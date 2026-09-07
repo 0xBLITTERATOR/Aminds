@@ -1,7 +1,6 @@
 # R0440 — Platform Output: the framebuffer copy off Core 0 (the DMA line copy)
 
-**Status:** **PLANNED — Gate 0 complete, Gate 1 (ADR-0048) drafted,
-Gate 2 (blind Opus) pending; opened 2026-09-06** as ADR-0047 D5's next
+**Status:** **PLANNED — Gates 0-1 complete, Gate 2 attempt 1 FAIL applied, attempt 2 pending; opened 2026-09-06** as ADR-0047 D5's next
 step after R0439 (measured, not shipped) and as **C-DN8's disposition**
 (ADR-0047 D3, ratified: "the copy is off Core 0 or halved or both, and
 the release re-measures busy + output under the frozen method").
@@ -47,22 +46,25 @@ IN (*as ADR-0048 stands after Gate 2 — this paragraph outranks the ADR
 under §11.1 and is swept accordingly*): a Pi 4 DMA channel driver
 confined to `src/hal/rpi4/` (channel selection from the firmware's
 usable-channel mask, lowest usable **full** channel 0-6; the global
-enable; one 32-byte-aligned control block per staging buffer; polled
-completion — no interrupt); two staging line buffers (ping-pong), each
+enable written read-modify-write; one 64-byte-aligned control block per
+staging buffer; polled, bounded completion — no interrupt; the below-1 GB
+check of both ranges); two staging line buffers (ping-pong), each
 one line of the granted framebuffer width, converted by the existing
 12-bit → XRGB8888 mapping (ADR-0044 D5, unchanged); per line: convert
-into the free staging buffer, clean it to the point of coherency, arm
-the channel (CONBLK_AD, CS.ACTIVE) with source = the staging buffer's
-legacy master address and destination = the framebuffer row's; before
-reusing a buffer, wait for the channel to be idle (a stall counter is
-kept and printed — expected zero); at init, clean-and-invalidate the
+into the free staging buffer (so the conversion overlaps the previous
+line's copy), clean it to the point of coherency, **wait for the channel
+to be idle — `CS.ACTIVE == 0` before every `CONBLK_AD` write, bounded,
+with stall/timeout/error counters printed, expected zero** — then arm
+(CONBLK_AD, CS.ACTIVE|END) with source = the staging buffer's legacy
+master address and destination = the framebuffer row's; at init, clean-and-invalidate the
 framebuffer range once so no dirty ARM line can later overwrite a DMA'd
 pixel, and never write the framebuffer from the ARM again; `on_frame`
 stays a no-op (single-buffered, ADR-0044 D3); the R0436 bring-up stage
 re-run through the new path (the same eight bands — the visual VERIFY
 that the DMA path is pixel-identical to the direct one); the R-PO
-measurement stage reduced to its target configuration (`none`,
-`+fb`, `+fb+audio`, `none`) with the DMA sink — **the measurement
+measurement stage reduced to its target configuration with the
+interleaved thermal controls (`none`, `+fb`, `none`, `+fb+audio`,
+`none`) with the DMA sink — **the measurement
 ADR-0047 D5 names**; the pre-declared reading rule (ADR-0048 D5); the
 ADR-0044 D3 annotation.
 
@@ -89,7 +91,10 @@ read; every VERIFY named), §7.2 (every constant explained), §6.5;
 ADR-0008 (board code confined to `src/hal/rpi4/`; the board-agnostic
 boundary `am_display_sink.h` unchanged); ADR-0044 D3/D5 (buffer policy
 and mapping unchanged); ADR-0016 C10 (no heap — staging buffers and
-control blocks are static, 32-byte aligned). The DMA engine reads and
+control blocks are static, 64-byte aligned — the CB's 256-bit requirement
+and the cache line's 64). The engines are 30-bit: both ranges must lie
+below 0x4000_0000 with `ENABLE.PAGE` at 0 (checked at init, fallback
+otherwise). The DMA engine reads and
 writes RAM by legacy master addresses (datasheet §1.2.4: 0xC000_0000-
 0xFFFF_FFFF, the 1 GB uncached window) — the same alias the framebuffer
 allocate already returns and `ARM_TO_VC_BUS` already spells.
@@ -101,10 +106,15 @@ colours, same edges, no seam — the DMA path is pixel-identical); the
 stall counter reads 0 (a line's DMA of 3.6 KB completes long before the
 next line's 227 colour clocks elapse); and the R-PO stage prints
 `none`, `+fb`, `+fb+audio` with the DMA sink. *Projection, not a
-claim:* the display path's ~6% falls to well under 1% of the run, so
-busy + output lands **at or just above the 1.25× line** (busy is 1.25×;
-the audio tap's ~0.8% remains) — which is why the reading rule below
-names the at-the-line case explicitly.
+claim, and a RANGE:* what leaves Core 0 is the 1.1 MB/frame working set
+and its misses; what stays includes a per-line `dc cvac` + `dsb sy`
+that drains the same 3,648 bytes to the point of coherency, whose cost
+no source estimates (ADR-0048 D1, C-1). If most of the ~6% goes, busy +
+output lands **at or just above the 1.25× line** (busy is 1.25×; the
+audio tap's ~0.8% remains) — which is why the reading rule names the
+at-the-line case explicitly, and why it also names "measured, not
+shipped" (R0439's discipline) if the DMA path is not better than the
+direct draw's 118/117.
 
 ## Completion criteria
 
@@ -125,7 +135,16 @@ Unchanged.
 - **Gate 0 (2026-09-06, complete):** `docs/research_gate0.md`.
 - **Gate 1 (2026-09-06, complete):** `docs/adr/0048-display-dma-line-copy.md`
   (PROPOSED), `specs/dma_line_copy.md`.
-- **Gate 2:** blind Opus (the Platform Output owner's review), then
+- **Gate 2 (in progress):** attempt 1 blind Opus (2026-09-06) — FAIL,
+  "the decision itself is right": 3 blocking (the arm's invariant
+  `CS.ACTIVE == 0` before every `CONBLK_AD` write unstated and the
+  ping-pong's rationale false under the spec's sequence; "32-bit
+  addressing" contradicted by the source — 30-bit engines through the
+  `ENABLE.PAGE` 1 GB window, a dependency now decided and checked; an
+  A-v inference presented as the source's statement, and the ARM-side
+  cache facts unsourced), 8 conditions, 10 minor — all applied
+  2026-09-07, each citation re-verified by the author against the stored
+  extracts; `docs/gate2_review_attempt1.md`. Attempt 2 pending, then
   ratification.
 - **Gate 3:** Opus, release branch.
 - **Gate 4:** verify; bounds; hand-off.

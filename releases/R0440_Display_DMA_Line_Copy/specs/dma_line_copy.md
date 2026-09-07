@@ -38,38 +38,64 @@ or the host mock.
 #define DMA_TI_SRC_INC    (1u << 8)
 #define DMA_TI_SRC_WIDTH  (1u << 9)   /* 128-bit source reads       */
 
-typedef struct am_dma_cb {            /* Table 34 (F-DM3): 8 words, 32-byte aligned */
+typedef struct am_dma_cb {            /* Table 34 (F-DM3): 8 words, 256-bit aligned; 64 here so no CB shares a cache line */
     uint32_t ti, source_ad, dest_ad, txfr_len, stride, nextconbk, reserved0, reserved1;
-} __attribute__((aligned(32))) am_dma_cb_t;
+} __attribute__((aligned(64))) am_dma_cb_t;
 
 typedef struct am_dma_rpi4 {
     uint32_t mask;      /* the firmware's usable-channel mask (tag 0x60001), as returned */
     int      channel;   /* the chosen channel 0..6, or -1 = none usable -> fallback      */
     uint32_t debug0;    /* DEBUG readback after the first transfer (diagnostic)          */
     uint32_t cs_err;    /* CS with ERROR after the first transfer, if any (diagnostic)   */
-    uint32_t stalls;    /* polls that found ACTIVE still set before a buffer reuse       */
+    uint32_t stalls;    /* polls that found ACTIVE still set before an arm (previous line's copy) */
+    uint32_t timeouts;  /* bounded waits that expired -> the line dropped, fallback engaged       */
+    uint32_t errors;    /* CS.ERROR seen on the poll                                             */
 } am_dma_rpi4_t;
 
 int  am_dma_rpi4_init(am_dma_rpi4_t *d);            /* mask query, choose, ENABLE bit, CS.RESET; 0 = ok, -1 = no channel */
 void am_dma_rpi4_arm(const am_dma_rpi4_t *d, const am_dma_cb_t *cb);   /* clean cb; dsb; CONBLK_AD = bus(cb); CS = ACTIVE */
 int  am_dma_rpi4_busy(const am_dma_rpi4_t *d);      /* CS.ACTIVE != 0 */
+int  am_dma_rpi4_wait_idle(am_dma_rpi4_t *d);       /* bounded spin until !busy; samples CS.ERROR; dsb after the last read; 0 = idle, -1 = timeout */
+void am_dma_rpi4_reset_counters(am_dma_rpi4_t *d);  /* stalls/timeouts/errors = 0 (per run) */
 ```
 
 - **Mask query:** one property message, tag `0x00060001`, request
   length 0, response u32 (F-DM10), through the mailbox helper
   `am_fb_rpi4.c` already has (exposed to the driver, or the query placed
   in `am_fb_rpi4.c` and its result handed over — Gate 3's choice,
-  recorded).
+  recorded). **Ordering constraint, load-bearing (§16.3):** that helper
+  has ONE static message buffer (`g_mbox`, `am_fb_rpi4.c:78`) and
+  `am_fb_rpi4_init` reads the granted base/pitch/geometry OUT of it
+  after the allocate; the mask query therefore runs only after those
+  words have been latched into `am_fb_rpi4_t` — never between the
+  allocate and its readback.
 - **Choice:** the lowest set bit in `mask & 0x7F` (channels 0-6). None
   → `channel = -1`, return −1 (the sink falls back — §2.4).
-- **Enable/reset:** `ENABLE |= 1 << channel`; `CS = RESET`; a short
-  spin until `CS.ACTIVE == 0` (bounded; the count printed if non-zero).
+- **Enable/reset:** `ENABLE = ENABLE | (1 << channel)` — **read-modify-
+  write, load-bearing**: bits 31:28 PAGELITE and 27:24 PAGE (the 1 GB
+  window of "the 30-bit DMA engines (DMA0-6)", reset 0 — F-DM15) and the
+  other channels' enables live in this register, and "Disabling whilst
+  the DMA is operating will be fatal"; then `CS = RESET`; a short bounded
+  spin until `CS.ACTIVE == 0`; then **clear the DEBUG error flags once**
+  (write 1s to READ_ERROR / FIFO_ERROR / READ_LAST_NOT_SET_ERROR — W1C —
+  so a previous user's latched error does not print as ours).
+- **Below-1 GB check (F-DM15):** `am_dma_rpi4_init` is given the two
+  ranges (staging block; `fb->base .. + height × pitch`) and returns −1
+  (fallback) if either end exceeds `0x40000000`; both bus addresses are
+  recorded for the diagnostic line.
 - **Arm:** `dc cvac` the 32-byte CB, `dsb sy`, `CONBLK_AD =
   ARM_TO_VC_BUS(cb)`, `CS = ACTIVE` (the END/INT bits are W1C — writing
   `ACTIVE | END` clears a stale END; do so). Peripheral writes through
   `volatile uint32_t *`; a `dsb sy` before the first peripheral access
   after RAM writes (datasheet §1.3).
 - **Busy:** `(CS & ACTIVE) != 0`.
+- **Wait idle (the arm's invariant — ADR-0048 D1 step 3):** spin while
+  busy, counting `stalls` on the first busy read; the spin is **bounded**
+  by an iteration cap (Gate 3 sizes it from the generic timer to several
+  lines' worth — ~1 ms — and records the number); on expiry `timeouts++`
+  and return −1. On every poll sample `CS.ERROR` → `errors++`. After the
+  last `CS` read, `dsb sy` (datasheet §1.3's read barrier) before the
+  caller's next RAM stores.
 
 ## 2. `src/hal/rpi4/am_fb_rpi4.c/.h` — the sink
 
@@ -77,13 +103,16 @@ int  am_dma_rpi4_busy(const am_dma_rpi4_t *d);      /* CS.ACTIVE != 0 */
 
 `am_dma_rpi4_t dma;` `int dma_path;` (1 = the DMA path is live, 0 =
 direct-draw fallback); `uint32_t lines_dma;` (lines armed — diagnostic).
-Static, file-scope, 32-byte aligned, in .bss: `uint32_t
-g_stage[2][AM_FB_RPI4_REQ_WIDTH]` and `am_dma_cb_t g_cb[2]`; `unsigned
-g_next` (0/1).
+Static, file-scope, **64-byte aligned**, in .bss: `uint32_t
+g_stage[2][AM_FB_RPI4_REQ_WIDTH]` and `am_dma_cb_t g_cb[2]` (3,648 =
+57 × 64, so no staging line or CB shares a cache line with its
+neighbour); `unsigned g_next` (0/1).
 
 ### 2.2 Init (after the existing allocate/geometry code)
 
-1. `am_dma_rpi4_init(&fb->dma)`; `fb->dma_path = (channel >= 0)`.
+1. `am_dma_rpi4_init(&fb->dma, staging range, framebuffer range)` —
+   after the allocate's readback (the `g_mbox` constraint above);
+   `fb->dma_path = (channel >= 0)` (−1 also when a range is above 1 GB).
 2. If `dma_path`: clean-and-invalidate the whole framebuffer once
    (`dc civac` per 64-byte line over `height × pitch`, `dsb sy`) — the
    ARM will never write it again (D3); prefill both CBs' constant words
@@ -95,31 +124,45 @@ g_next` (0/1).
 ### 2.3 `fb_on_line` (the DMA path)
 
 ```
-if (!fb->ready || line == NULL || line->vpos >= fb->height) return;
-n = min(line->units, fb->width);
-i = g_next; g_next ^= 1;
-/* the buffer armed two lines ago must be done */
-while (am_dma_rpi4_busy(&fb->dma)) { fb->dma.stalls++; }   /* bounded: a line never takes > 1 field; count it */
-for (x = 0; x < n; x++) g_stage[i][x] = expand_12_to_xrgb8888(line->colour[x]);   /* plain stores, L1-resident */
-clean g_stage[i][0 .. n*4) with dc cvac per 64 B; dsb sy
+if (fb == NULL || !fb->ready || line == NULL || line->vpos >= fb->height) return;
+if (!fb->dma_path) { direct draw as today; return; }
+n = min(line->units, fb->width, AM_FB_RPI4_REQ_WIDTH);   /* the staging buffers' own size bounds n (C-8) */
+if (n == 0) return;                                        /* never delivered by the bus; guarded anyway (F-DM7) */
+i = g_next; g_next ^= 1;                                   /* the buffer NOT used by the previous line */
+for (x = 0; x < n; x++) g_stage[i][x] = expand_12_to_xrgb8888(line->colour[x]);   /* plain stores, L1-resident;
+                                                              this conversion OVERLAPS the previous line's copy */
+clean g_stage[i][0 .. n*4) with dc cvac per 64 B
 g_cb[i].dest_ad  = ARM_TO_VC_BUS((uint8_t *)fb->base + vpos * fb->pitch);
 g_cb[i].txfr_len = n * 4;
-am_dma_rpi4_arm(&fb->dma, &g_cb[i]);       /* cleans the CB, dsb, CONBLK_AD, CS = ACTIVE|END */
+clean g_cb[i] (one 64 B line); dsb sy
+/* THE ARM'S INVARIANT: the channel idle before every CONBLK_AD write - this waits for the
+   PREVIOUS LINE's transfer (CS.ACTIVE is the channel's, not a buffer's) */
+if (am_dma_rpi4_wait_idle(&fb->dma) != 0) { fb->dma_path = 0; return; }   /* timeout: drop this line, direct draw from now on */
+am_dma_rpi4_arm(&fb->dma, &g_cb[i]);       /* CONBLK_AD = bus(cb); CS = ACTIVE | END */
 fb->lines_dma++;
 ```
 
-*Why the poll is before the conversion and not after the arm:* the
-buffer about to be filled is the one the channel may still be reading
-(ping-pong); waiting there is the only wait the shape needs, and it is
-expected to find the channel idle (F-DM12) — the stall counter is the
-measurement.
+*Why the wait is after the conversion and immediately before the arm:*
+`CS.ACTIVE` is cleared when the channel's current transfer ends; the
+wait here is for line N−1's copy, and it is placed after line N's
+conversion and clean so that the conversion overlaps the copy — the
+second staging buffer exists for exactly that overlap. Reuse of a
+buffer is safe by construction: the buffer converted now was armed two
+lines ago, and that transfer completed before line N−1's arm (this same
+wait). Writing `CONBLK_AD` while `ACTIVE` is set is never done: the
+datasheet's start protocol is "CONBLK_AD … and then … ACTIVE", and the
+only licence it gives to alter a live descriptor is "when the DMA is
+paused".
 
 ### 2.4 Fallback
 
-If `!fb->dma_path`, `fb_on_line` is the R0436 direct draw exactly as it
-stands (the volatile per-pixel loop), and `am_fb_rpi4_flush` keeps its
-meaning. On the DMA path `am_fb_rpi4_flush` returns immediately (the
-ARM owns no framebuffer lines).
+If `!fb->dma_path` — no usable full channel, a range above 1 GB, or a
+wait timeout during the run — `fb_on_line` is the R0436 direct draw
+exactly as it stands (the volatile per-pixel loop), and
+`am_fb_rpi4_flush` keeps its meaning (its header comment says both).
+On the DMA path `am_fb_rpi4_flush` returns immediately (the ARM owns no
+framebuffer lines). A timeout switch mid-run is printed by the stage
+(the `timeouts` counter) so the capture cannot misattribute the path.
 
 ### 2.5 `on_frame`
 
@@ -127,17 +170,22 @@ Unchanged: a no-op (ADR-0044 D3).
 
 ## 3. `src/hal/rpi4/main.c`
 
-- **The R0436 bands stage:** unchanged in what it draws; after the field
-  it prints `[R0440] dma: mask=0x… channel=n debug=0x… cs_err=0x…
-  stalls=N lines=N` (or `channel=none, direct draw`), then the same
+- **The R0436 bands stage:** unchanged in what it draws; before the
+  field `am_dma_rpi4_reset_counters`; after it prints `[R0440] dma:
+  mask=0x… channel=n bus_stage=0x… bus_fb=0x… below1G=yes debug=0x…
+  cs_err=0x… stalls=N timeouts=N errors=N lines=N path=dma` (or
+  `channel=none, direct draw` / `path=fallback`), then the same
   eight-band expectation text. The `am_fb_rpi4_flush` call stays (a
   no-op on the DMA path, the fallback's flush otherwise).
-- **The R-PO stage, reduced to the target configuration:** `none`,
-  `+fb` (the sink as shipped — the DMA path), `+fb+audio`, `none`; the
-  `nullfill_*` and `efficient_on_line` variants and their runs are
-  removed; the printed rule line becomes ADR-0048 D5's three cases. The
-  `print_health` calls and the `[run]` lines stay. The stall counter is
-  printed after `+fb+audio`.
+- **The R-PO stage, reduced to the target configuration with the
+  interleaved controls kept:** `none`, `+fb` (the sink as shipped — the
+  DMA path), `none`, `+fb+audio`, `none`; the `nullfill_*` and
+  `efficient_on_line` variants and their runs are removed; the printed
+  text becomes ADR-0048 D5's validity criterion (controls flat at 125),
+  the release's own acceptance (`+fb` better than 118/117, else not
+  shipped) and the rule's three cases. The `print_health` calls and the
+  `[run]` lines stay. The counters are reset before and printed after
+  each configuration.
 - `#ifndef AM_ENGINE_PROFILE` guards stay as they are (the research
   image still skips the stage).
 

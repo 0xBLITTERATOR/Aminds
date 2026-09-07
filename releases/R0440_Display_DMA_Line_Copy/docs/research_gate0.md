@@ -1,6 +1,6 @@
 # R0440 (the DMA line copy) — Gate 0 research record
 
-**Status:** COMPLETE 2026-09-06. **Protocol:**
+**Status:** COMPLETE 2026-09-06; amended 2026-09-07 after Gate 2 attempt 1 (B-2 → F-DM15; B-3 → A-v and the ground-truth statement; C-1 → F-DM13; m-1/m-2/m-3/m-5/m-6 applied). **Protocol:**
 `docs/guides/GATE0_RESEARCH_PROTOCOL.md` — both families, applied to
 this release's ground truth, which is the **platform's** (the BCM2711
 datasheet and the firmware property interface), not the AHRM: no Amiga
@@ -46,6 +46,18 @@ removed actually is.
     29,399 bytes): **"Get DMA channels" 0x00060001**; the framebuffer
     tags already used by R0436 ("Allocate buffer" 0x40001 — returns the
     bus address; "Set depth" 0x48005; "Set pixel order" 0x48006).
+- **ARM-side ground truth (B-3):** the cache-maintenance facts the
+  design uses — `dc cvac`/`dc civac` by VA, the Point of Coherency, the
+  64-byte line stride, `dsb` ordering — are the Arm Architecture
+  Reference Manual's (DDI 0487, Manifest §4.3.1 as amended 2026-08-25,
+  cited by `src/hal/rpi4/mmu.c:5-8`); they are not re-swept here — they
+  are used exactly as R0436 used and VERIFIED them on the board
+  (`am_fb_rpi4.c:395-422`, the flush the first bands capture proved
+  necessary), and the one thing that remains unproven for THIS master
+  — that the BCM2711's PoC for these Normal-WB Inner-Shareable mappings
+  is at or beyond the point the legacy DMA reads — is a D4 VERIFY, not
+  an assumption. The "3.6 KB stays in L1" and "64-byte line" figures
+  are inherited from R0436's verified code, not from a stored source.
 - **Model / HAL as they stand:** `src/hal/rpi4/am_fb_rpi4.c`
   (`fb_on_line`: per-pixel volatile stores through the cached mapping;
   `am_fb_rpi4_flush`: `dc cvac` over the whole framebuffer;
@@ -73,7 +85,7 @@ streams), bare patterns with `LC_ALL=C /bin/grep -a`
   (4.1 at offset 80219; 4.2 at 82908) and the running page headers of
   pages 31-62 (the rest). Chapter 4 is the whole DMA corpus; it was
   extracted as one segment (`dma_chapter.txt`, 64,722 characters) and
-  read.
+  read (the stored copy `docs/sources/bcm2711_ch4_dma_controller.txt` is 64,822 bytes, pure ASCII; the 64,722 first written here was the pre-copy scratchpad count and is corrected).
 - `Legacy master addresses` / `ARM physical addresses` / `Full 35-bit
   address map` — 2 each (TOC + body §1.2.2-1.2.4): read in full.
 - `L2 cache` (11), `uncached` (7): §1.2.4's three RAM windows, the
@@ -91,13 +103,15 @@ streams), bare patterns with `LC_ALL=C /bin/grep -a`
 | P1 Table 35 (Lite CB) | consulted — Lite channels (7-10) drop STRIDE; not used (a full channel is chosen) |
 | P1 per-channel register tables (0_CS … 0_DEBUG) | **USED** — F-DM4 (offsets CS 0x00, CONBLK_AD 0x04, TI 0x08, SOURCE_AD 0x0c, DEST_AD 0x10, TXFR_LEN 0x14, STRIDE 0x18, NEXTCONBK 0x1c, DEBUG 0x20) |
 | P1 CS register bits | **USED** — F-DM5 (ACTIVE bit 0, END bit 1 W1C, INT bit 2, DREQ 3, PAUSED 4, ERROR 8, PRIORITY 19:16, PANIC_PRIORITY 23:20, WAIT_FOR_OUTSTANDING_WRITES 28, DISDEBUG 29, ABORT 30, RESET 31 W1SC) |
-| P1 TI register bits | **USED** — F-DM6 (INTEN 0, TDMODE 1, WAIT_RESP 3, DEST_INC 4, DEST_WIDTH 5 "1 = 128-bit destination write width", DEST_DREQ 6, DEST_IGNORE 7, SRC_INC 8, SRC_WIDTH 9 "1 = 128-bit source read width", SRC_DREQ 10, SRC_IGNORE 11, BURST_LENGTH 15:12, PERMAP 20:16, WAITS 25:21, NO_WIDE_BURSTS 26) |
+| P1 TI register bits | **USED** — F-DM6 (INTEN 0, TDMODE 1, WAIT_RESP 3, DEST_INC 4, DEST_WIDTH 5 "1 = Use 128-bit destination write width", DEST_DREQ 6, DEST_IGNORE 7, SRC_INC 8, SRC_WIDTH 9 "1 = Use 128-bit source read width", SRC_DREQ 10, SRC_IGNORE 11, BURST_LENGTH 15:12, PERMAP 20:16, WAITS 25:21, NO_WIDE_BURSTS 26) |
 | P1 TXFR_LEN / STRIDE | **USED** — F-DM7 (XLENGTH 15:0 "Transfer Length in bytes"; YLENGTH 29:16 in 2D mode; strides signed 16-bit) — one line is 3,648 bytes: a 1D transfer |
 | P1 DEBUG | consulted — LITE bit 28, VERSION 27:25, READ_ERROR/FIFO_ERROR: read back at bring-up for the diagnostic line |
-| P1 INT_STATUS 0xfe0 / ENABLE 0xff0 | **USED** — F-DM8 ("Global enable bits for each DMA channel") |
+| P1 INT_STATUS 0xfe0 / ENABLE 0xff0 | **USED** — F-DM8 ("Global enable bits for each DMA channel"; "Disabling whilst the DMA is operating will be fatal") and **F-DM15** (ENABLE bits 27:24 PAGE: "Set the 1G SDRAM ram page that the 30-bit DMA engines (DMA0-6) will access when addressing the 1G uncached range C000_0000->ffff_ffff … ( page<<30 \| addr[29:0] )", reset 0; 31:28 PAGELITE for DMA7-10) |
 | P1 DREQ table, PERMAP, WAITS, panic | consulted, irrelevant — memory-to-memory needs no DREQ |
 | P1 DMA4 register tables (11-14) | consulted, irrelevant — 40-bit addressing, a different CB layout; not chosen |
-| P1 §4.3 AXI Bursts | consulted — BURST_LENGTH semantics (up to 16 beats); the driver leaves it at the default 0 and records the choice |
+| P1 §4.3 AXI Bursts | consulted — BURST_LENGTH semantics (up to 16 beats); the driver leaves it at the default 0 and records the choice; **"DMA channel 0 and 15 are fitted with an external 128-bit 8 word read FIFO. This enables efficient memory to memory transfers to be performed"** (F-DM10's lowest-first rule prefers channel 0 on purpose) |
+| P1 §4.4 Error Handling | **USED** — F-DM12: a read-response error is recorded in DEBUG (W1C) and "The DMA will clear its active flag" — an errored line is invisible to a stall counter unless CS.ERROR is sampled |
+| P1 §4.1 alignment sentence | **USED** — F-DM6: "The DMA can deal with byte aligned transfers and will minimise bus traffic by buffering and packing misaligned accesses" — no source/destination alignment constraint; only the CB is 256-bit aligned |
 | P1 §1.2.4 Legacy master addresses | **USED** — F-DM9 ("Software accessing RAM using the DMA engines must use legacy addresses (between 0xC000_0000 and 0xFFFF_FFFF). This accesses a 1GB window …"; the 0x0/0x8 windows are the VPU L2 allocating/non-allocating views; peripherals at 0x7Enn_nnnn, ARM-visible at 0xFEnn_nnnn in Low Peripheral mode) |
 | P1 §1.3 ordering precautions | consulted — the ARM does not reorder-cope; barriers around peripheral accesses (the driver's `dsb` before arming) |
 | P2 Get DMA channels 0x60001 | **USED** — F-DM10 (response: u32 mask, "Bits 0-15: DMA channels 0-15 (0=do not use, 1=usable)"; "Caller assumes that the VC has enabled all the usable DMA channels") |
@@ -116,13 +130,16 @@ shown.
 
 ### A-v — what the sources DO say where they are silent
 
-- The datasheet does not say how the ARM must maintain its caches
-  around a DMA transfer (it is a VideoCore-side document). What it does
-  say: the DMA reads RAM through the 0xC000_0000 "uncached" window
-  (F-DM9) — i.e. it does not see the ARM's L1/L2. The ARM's own
-  architecture (the same `dc cvac` R0436 already needed for scan-out
-  coherency, D4-verified on the board) is the ground for the staging
-  clean; it is recorded as a VERIFY, not assumed (F-DM11).
+- The datasheet is silent on ARM cache maintenance around a DMA
+  transfer (it is a VideoCore-side document). What it DOES say adjacent
+  to it: the DMA reads RAM through the 0xC000_0000 window, and §1.2.4's
+  "uncached"/"allocating"/"non-allocating" distinctions are about the
+  **VPU L2** (the 0x0/0x8 windows), not the ARM's caches. Nothing in it
+  states that the legacy DMA masters snoop the ARM caches. **The design
+  therefore ASSUMES non-coherence — an inference, not a statement of the
+  source** — and proves it on the board (F-DM11, D4): the ARM's own
+  clean to the PoC (DDI 0487, R0436-verified) before the arm, and the
+  bands capture as the proof that the PoC is where this master reads.
 - The datasheet does not state a transfer time for a 3.6 KB
   memory-to-memory copy. Adjacent statement: up to 16-beat AXI bursts
   and 128-bit widths (F-DM6/§4.3); the one line's budget on the target
@@ -170,7 +187,11 @@ shown.
   accesses; INTEN clear (polled); TDMODE clear (1D); no DREQ bits;
   BURST_LENGTH left 0 (the datasheet's default; recorded).
 - **F-DM7 — TXFR_LEN**: XLENGTH = bytes; one line of the granted
-  framebuffer = `width × 4` ≤ pitch (3,648 on this board).
+  framebuffer = `width × 4` ≤ pitch (3,648 on this board; 3,648 < 2¹⁶).
+  The full-channel table is silent on a zero length and the DMA4 table
+  calls it illegal; the bus never delivers an empty line (`am_bus.c`'s
+  own `units > 0` guard) — the driver guards it anyway (§6.4: guard,
+  not guess).
 - **F-DM8 — ENABLE** at 0x7e007ff0: bit n enables channel n; the
   firmware "has enabled all the usable DMA channels" (P2) — the driver
   sets the bit anyway and records it (a write that is idempotent if
@@ -197,17 +218,35 @@ shown.
   must complete before its staging buffer is reused two lines later
   (ping-pong); the driver polls CS.ACTIVE before reuse and counts
   stalls; the count is printed by the R-PO stage.
-- **F-DM13 — What is removed from Core 0, and what is not**: removed —
-  912 DRAM-missing stores per line (the measured ~6%); kept — 912
-  L1-resident stores (the conversion), 57 cache-line cleans, three
-  peripheral accesses, one poll. The audio tap (~0.8%) is untouched.
-  *Projection*: busy + output lands at or just above 1.25×.
+- **F-DM13 — What is removed from Core 0, and what is not (stated
+  honestly, C-1)**: removed — the 1.1 MB/frame framebuffer working set
+  (its read-for-ownership misses, write-backs and cache pollution — the
+  measured ~6%); kept — 912 L1-resident stores (the conversion), three
+  peripheral accesses, one poll, **and a per-line `dc cvac` + `dsb sy`
+  that is a synchronous drain of the same 3,648 bytes to the PoC**,
+  whose cost no stored source estimates. The audio tap (~0.8%) is
+  untouched. *Projection, a RANGE*: most of the ~6% goes; busy + output
+  lands at or just above 1.25×; the measurement is the arbiter, and the
+  2D-batching lever (ADR-0048 alternative (I)) is the mitigation if the
+  drain dominates.
 - **F-DM14 — The 16-bpp alternative** (P2 Set depth; ADR-0044 D5):
   halves the bytes the ENGINE moves and the staging the CORE fills;
   once the copy is off Core 0 the engine's bandwidth is not the
   criterion's, so the halving is the next lever only if the core-side
   conversion itself proves to matter. Not taken now (the target
   configuration directly).
+- **F-DM15 — The 30-bit engines and the PAGE window (B-2)**: channels
+  0-6 are "the 30-bit DMA engines (DMA0-6)"; their RAM accesses through
+  0xC000_0000-0xFFFF_FFFF land at `page << 30 | addr[29:0]`, with
+  `ENABLE.PAGE` (bits 27:24) selecting the 1 GB page, reset 0. Every
+  buffer this release hands to the engine must therefore lie below
+  0x4000_0000 while PAGE stays 0 — a load-bearing dependency (the
+  framebuffer at 0x3EADD000 and .bss at the low load address satisfy it
+  on the measured board; `ARM_TO_VC_BUS`'s `& 0x3FFFFFFF` would alias,
+  not fault, above it) — and `ENABLE` must be written read-modify-write
+  ("Disabling whilst the DMA is operating will be fatal"; bits 31:28
+  PAGELITE and 27:24 PAGE share the register). ADR-0048 D2 decides it
+  and Gate 3 checks it.
 
 ## What Gate 1 decides (ADR-0048)
 
