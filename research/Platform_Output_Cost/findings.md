@@ -190,6 +190,16 @@ falsified by measurement; the pre-declared rule (which anticipated exactly
 this "if it is still short after the fill is efficient") governs, and E1
 evaluation opens.
 
+> **SUPERSEDED (2026-09-08, by the R0441 target result below).** The
+> "memory-bandwidth-bound / store bandwidth to the framebuffer" reading in
+> this sub-section was *provisional*: it was the best inference available
+> when only store-*coalescing* had been tested. R0441 then halved the store
+> BYTES (and the flush cache-lines) with no benefit, and R0440 moved the
+> store off Core 0 with a regression — together refuting the bandwidth
+> reading. The corrected conclusion (see "R0441 target result" below) is
+> that the cost is **per-pixel WORK on Core 0**, not store bandwidth. R0442
+> (the colour LUT) tests whether the conversion arithmetic is that work.
+
 ### Two candidate remedies (E1's evaluation to weigh, not decided here)
 
 1. **E1 (next-event scheduling of the model engines)** — make the *model*
