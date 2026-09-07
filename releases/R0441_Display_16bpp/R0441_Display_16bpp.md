@@ -1,6 +1,6 @@
 # R0441 — Platform Output: the 16-bpp framebuffer (RGB565)
 
-**Status:** **IN PROGRESS — Gates 0-2 complete, ADR-0049 RATIFIED 2026-09-07; Gate 3 (Opus, release branch) + the D6 representative-guest charge in progress; opened 2026-09-07** as **Lever A** of the
+**Status:** **IN PROGRESS — Gates 0-4 complete on the release branch; HANDED OFF for the target session; Gate 5 reads the capture; opened 2026-09-07** as **Lever A** of the
 two remaining RTF-3 recovery levers (`research/Platform_Output_Cost/lever_comparison.md`),
 Francesco's decision of 2026-09-07 to take the presentation-side lever
 first, and the first lever ADR-0047 D5 named for Q-DN-COST. **Milestone:**
@@ -85,7 +85,8 @@ Unchanged.
   (PROPOSED); the implementation spec follows at ratification.
 - **Gate 2 (2026-09-07, complete):** blind Opus — PASS WITH CONDITIONS (0 blocking, 3 conditions, 5 minor, all applied): C-1 both expansions/store widths kept and selected on granted depth; C-2 Gate 3 must capture the granted depth word, not echo the request; C-3 the acceptance basis re-anchored (16-bpp halves the display store cost; +fb32 display 117, +fb32+audio 116; threshold ≥120 unchanged). `docs/gate2_review_attempt1.md`. Awaiting ratification — Francesco's.
 - **Gate 2 — ratified 2026-09-07** ("ratifico"); implementation spec `specs/display_16bpp.md` written.
-- **Gate 3 (2026-09-07, in progress):** Opus, branch `release/r0441-display-16bpp`; `specs/display_16bpp.md` (the mapping, the depth request + granted-depth read-back + fallback, the host test, the stages); the representative busy guest (D6) in parallel, its own record.
+- **Gate 3 (2026-09-07, complete):** Opus, branch `release/r0441-display-16bpp` (ca035ce1 test-first; b390faa6 impl; 36564aac the D6 guest; 3c4cf54a notes). Verify 28,685/0; host test 4096/4096 OCS distinct; mutations (M4/M5 board-only D2 VERIFYs, recorded); cross images 517,256 `651acab0…` / 525,884 `e43fa01d…`. Notes: `docs/gate3_implementation_notes.md`.
+- **Gate 4 (2026-09-07, complete):** independent verify 28,685/0; cross images rebuilt identical; obligations mapped; the busy_real code-diff confirmed BPL1MOD-only. `tests/host/validation_report.md`. **Handed off: Francesco's one boot** (the shipped image; the `[R0441] fb:` line, the eight-band photo, the five-run R-PO block). Gate 5 reads D4's acceptance then D5's rule.
 - **Gate 4:** verify; bounds; hand-off.
 - **Target session:** Francesco.
 - **Gate 5:** D4's acceptance, then D5's rule.
