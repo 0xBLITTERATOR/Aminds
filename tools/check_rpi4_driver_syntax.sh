@@ -25,6 +25,23 @@ $CC $FLAGS "$ROOT/src/hal/rpi4/kbd_input.c"
 # image is produced and none is implied.
 echo "  freestanding syntax check: src/hal/rpi4/main.c (ADR-0016 C10 size assertions)"
 $CC $FLAGS "$ROOT/src/hal/rpi4/main.c"
+# R0441 (ADR-0049 D3): the RGB565 mapping is pure arithmetic and host-
+# testable (R0440's precedent). test_rgb565.c #includes the sink so it
+# exercises the REAL static expand_12_to_rgb565 and expand_12_to_xrgb8888
+# (guarding the C-1 fallback), asserting the sample colours, per-channel
+# injectivity, composite injectivity over all 4096 OCS colours, and the
+# unchanged XRGB8888 path. Unlike the syntax checks above this one must
+# EXECUTE its assertions, so it is compiled (freestanding, the same flag
+# posture) to a temp binary and RUN; set -e fails `verify` on either a
+# compile error or a non-zero test exit. Built with the DEFAULT (no swap)
+# RGB565 packing; the board byte/bit order is a D2 VERIFY, not host-testable.
+RGB565_SRC="$ROOT/releases/R0441_Display_16bpp/tests/host/test_rgb565.c"
+RGB565_BIN=$(mktemp "${TMPDIR:-/tmp}/test_rgb565.XXXXXX")
+echo "  freestanding compile+run: R0441 test_rgb565.c (ADR-0049 D1/D3 mapping)"
+$CC -std=c17 -ffreestanding -fno-builtin -mgeneral-regs-only -Wall -Wextra -Werror \
+    -I "$ROOT/include" -I "$ROOT/src/hal/rpi4" "$RGB565_SRC" -o "$RGB565_BIN"
+"$RGB565_BIN"
+rm -f "$RGB565_BIN"
 FW="-std=c17 -ffreestanding -fno-builtin -mgeneral-regs-only -Wall -Wextra -Werror -fsyntax-only -I $ROOT/include -I $ROOT/firmware/rp2040/include"
 echo "  freestanding syntax check: firmware/rp2040/src/am_kbd_state.c"
 $CC $FW "$ROOT/firmware/rp2040/src/am_kbd_state.c"

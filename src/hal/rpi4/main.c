@@ -211,13 +211,22 @@ static void nullfill_on_frame(void *ctx)
  * emit wide stores. Coherency (a per-frame flush, or an uncached/DMA path) is
  * the display/pacing release's design choice; this measures the FILL cost, the
  * ~5.6% erosion's source. Does not touch the frozen R0436 sink. Writes the
- * corrected R-in-low-byte order (matches expand_12_to_xrgb8888). */
+ * corrected R-in-low-byte order (matches expand_12_to_xrgb8888).
+ *
+ * R0441 (ADR-0049): this efficient fill is the shippable write path the
+ * D4 acceptance number (+fb16+audio) is measured on, so it MUST honour
+ * the granted depth exactly as the real sink does - at 16 the pitch is
+ * ~912*2 bytes and a 4-byte store per pixel would overrun the row. It
+ * branches on fb->depth: 16 -> RGB565 (the D1 bit-replication expansion,
+ * inlined here as the XRGB path is, so the compiler may batch), else the
+ * XRGB8888 word. It stays a non-volatile fill so wide stores are allowed;
+ * only the pixel width and packing follow the granted depth. */
 static void efficient_on_line(void *ctx, const am_display_line_t *line)
 {
     am_fb_rpi4_t *fb = (am_fb_rpi4_t *)ctx;
-    uint32_t *row;
     uint32_t x;
     uint32_t n;
+    uint8_t *row;
 
     if (fb == NULL || !fb->ready || line == NULL) {
         return;
@@ -229,15 +238,30 @@ static void efficient_on_line(void *ctx, const am_display_line_t *line)
     if (n > fb->width) {
         n = fb->width;
     }
-    row = (uint32_t *)(void *)((uint8_t *)fb->base
-                               + (uintptr_t)line->vpos * fb->pitch);
-    for (x = 0u; x < n; x++) {
-        uint32_t c = (uint32_t)line->colour[x];
-        uint32_t r = (c >> 8) & 0xFu;
-        uint32_t g = (c >> 4) & 0xFu;
-        uint32_t b = c & 0xFu;
+    row = (uint8_t *)fb->base + (uintptr_t)line->vpos * fb->pitch;
+    if (fb->depth == 16u) {
+        uint16_t *row16 = (uint16_t *)(void *)row;
+        for (x = 0u; x < n; x++) {
+            uint32_t c = (uint32_t)line->colour[x];
+            uint32_t r = (c >> 8) & 0xFu;
+            uint32_t g = (c >> 4) & 0xFu;
+            uint32_t b = c & 0xFu;
+            uint32_t r5 = (r << 1) | (r >> 3);
+            uint32_t g6 = (g << 2) | (g >> 2);
+            uint32_t b5 = (b << 1) | (b >> 3);
 
-        row[x] = (r | (r << 4)) | ((g | (g << 4)) << 8) | ((b | (b << 4)) << 16);
+            row16[x] = (uint16_t)((r5 << 11) | (g6 << 5) | b5);
+        }
+    } else {
+        uint32_t *row32 = (uint32_t *)(void *)row;
+        for (x = 0u; x < n; x++) {
+            uint32_t c = (uint32_t)line->colour[x];
+            uint32_t r = (c >> 8) & 0xFu;
+            uint32_t g = (c >> 4) & 0xFu;
+            uint32_t b = c & 0xFu;
+
+            row32[x] = (r | (r << 4)) | ((g | (g << 4)) << 8) | ((b | (b << 4)) << 16);
+        }
     }
 }
 
@@ -737,6 +761,31 @@ void kernel_main(uint64_t entry_exception_level)
             uart0_puts("        yellow, cyan, magenta, white, orange) top-to-bottom,\n");
             uart0_puts("        orange ONLY at the bottom, no mid-line seam. That IS\n");
             uart0_puts("        the pixel path; a black screen means it FAILED.\n");
+            /*
+             * R0441 (ADR-0049 D2/D8): the granted format the field above was
+             * drawn in. depth/pitch/order are READ BACK from the firmware
+             * (C-2); path is rgb565 when the granted depth is 16, else the
+             * XRGB8888 fallback (C-1). The eight bands are the D2-item-3
+             * byte/bit-order VERIFY: a red band showing blue means the board
+             * wants BGR565 -> rebuild with -DAM_FB_RPI4_RGB565_SWAP.
+             */
+            uart0_puts("[R0441] fb: granted depth=");
+            put_dec((uint64_t)g_fb.depth);
+            uart0_puts(" pitch=");
+            put_dec((uint64_t)g_fb.pitch);
+            uart0_puts(" order=");
+            uart0_puts(g_fb.order == 1u ? "RGB" : "BGR");
+            uart0_puts(" path=");
+            if (g_fb.depth == 16u) {
+#ifdef AM_FB_RPI4_RGB565_SWAP
+                uart0_puts("bgr565 (swap)");
+#else
+                uart0_puts("rgb565");
+#endif
+            } else {
+                uart0_puts("xrgb8888 fallback");
+            }
+            uart0_puts("\n");
             (void)am_machine_detach_display_sink(&g_machine);
             (void)am_machine_shutdown(&g_machine);
         }
@@ -918,10 +967,23 @@ void kernel_main(uint64_t entry_exception_level)
      * (research/Platform_Output_Cost/design.md). Times the BUSY guest three
      * ways with the frozen R0375 method: no sinks (must reproduce ~130 =
      * R0435's 1.30x baseline), + the framebuffer sink, + the audio sink.
-     * The +fb+audio ratio is the number RTF-3 closure reads: >= 125 (1.25x)
-     * closes RTF-3, < 125 suspends it and opens E1's evaluation (Francesco's
-     * condition). ADR-0046 R3: the framebuffer and audio costs measured
-     * together. Each run re-inits the machine, so the three are independent
+     *
+     * R0441 (ADR-0049 D4/D5): the sink now writes RGB565 when the firmware
+     * grants depth 16, halving the display store bytes. Two DISTINCT
+     * thresholds are read off +fb16+audio (the efficient fill + audio, the
+     * shippable path), NEVER conflated:
+     *   - D4 SHIP GATE (Francesco's, 2026-09-07): +fb16+audio >= 120 at
+     *     identical workload -> the release SHIPS; < 120 -> NOT shipped
+     *     (the sink stays 32-bpp XRGB8888) and the byte-proportionality
+     *     hypothesis reopens.
+     *   - D5 RTF-3 RULE: >= 1.25x (i.e. >= 125) CLOSES RTF-3; 1.24-1.25x
+     *     is Francesco's own recorded margin decision; below the 1.24x
+     *     margin band opens Q-DN-COST (Lever B) with the representative
+     *     busy guest (D6).
+     * VALIDITY FIRST (the standing discipline): the `none` controls must
+     * be FLAT within +/-1 and NONE below 124, or the block is void and
+     * re-run in a new session. ADR-0046 R3: fb and audio costs measured
+     * together. Each run re-inits the machine, so the runs are independent
      * and like-for-like (same 134,782,603-CCK budget). This is the
      * measurement RUN Francesco captures; the numbers are the deliverable.
      */
@@ -946,6 +1008,13 @@ void kernel_main(uint64_t entry_exception_level)
         put_dec((uint64_t)g_fb.width);
         uart0_putc('x');
         put_dec((uint64_t)g_fb.height);
+        /* R0441: the granted depth is what makes +fb16 a 16-bpp figure; if
+         * this reads 32 the firmware refused 16 and the block below is a
+         * 32-bpp measurement (the acceptance is then void, a new session). */
+        uart0_puts("@");
+        put_dec((uint64_t)g_fb.depth);
+        uart0_puts("bpp order=");
+        uart0_puts(g_fb.order == 1u ? "RGB" : "BGR");
         uart0_puts("\n");
 
         {
@@ -988,14 +1057,18 @@ void kernel_main(uint64_t entry_exception_level)
                                                  &g_audio_sink,
                                                  audio_drain_cb, &g_audio);
                 n4 = guest_measure_busy(&g_machine, NULL, NULL, NULL, NULL);
-                uart0_puts("[R-PO] EFFICIENT fill: +fbeff=");
+                uart0_puts("[R-PO] EFFICIENT fill (+fb16 when depth=16): +fbeff=");
                 put_dec((uint64_t)r_fbeff);
                 uart0_puts("  +fbeff+audio=");
                 put_dec((uint64_t)r_fbeff_aud);
                 uart0_puts(" (vs none ");
                 put_dec((uint64_t)n4);
-                uart0_puts(")\n        RE-MEASURE RULE: +fbeff+audio >=125 CLOSES RTF-3,"
-                           " <125 opens E1.\n");
+                uart0_puts(")\n"
+                           "        D4 SHIP GATE: +fb16+audio >=120 SHIPS, <120 NOT shipped\n"
+                           "                     (byte-proportionality reopened).\n"
+                           "        D5 RTF-3 RULE: >=125 (1.25x) CLOSES RTF-3; 124-125 is\n"
+                           "                     Francesco's margin; below the 124 band opens\n"
+                           "                     Q-DN-COST (Lever B) with the D6 busy guest.\n");
             }
             print_health("after n3 (end)");
 
@@ -1007,8 +1080,9 @@ void kernel_main(uint64_t entry_exception_level)
             put_dec((uint64_t)n2);
             uart0_putc(' ');
             put_dec((uint64_t)n3);
-            uart0_puts("\n        if these DECAY, the drops are heat, not the sink;\n"
-                       "        if FLAT (~125), the sink costs below are real.\n");
+            uart0_puts("\n        VALIDITY (D4): the none controls must be FLAT within +/-1\n"
+                       "        and NONE below 124, else this block is VOID (new session).\n"
+                       "        If they DECAY, the drops are heat, not the sink.\n");
             uart0_puts("[R-PO] config vs its PRECEDING none (thermal-matched):\n");
             uart0_puts("        +hook(no copy)=");
             put_dec((uint64_t)r_hook);
@@ -1022,8 +1096,9 @@ void kernel_main(uint64_t entry_exception_level)
             put_dec((uint64_t)r_all);
             uart0_puts(" (vs none ");
             put_dec((uint64_t)n2);
-            uart0_puts(")\n        RTF-3 reads +fb+audio vs its none: the DELTA is the\n"
-                       "        Platform Output cost; the ABSOLUTE closes(>=125)/suspends.\n");
+            uart0_puts(")\n        (+fb/+fb+audio here are the NAIVE per-pixel sink, a\n"
+                       "        diagnostic; the D4/D5 thresholds are read off the EFFICIENT\n"
+                       "        +fb16+audio above: D4 ships at >=120, D5 closes RTF-3 at >=125.)\n");
         }
     } else {
         uart0_puts("[R-PO] device init failed - cannot measure (send the capture)\n");

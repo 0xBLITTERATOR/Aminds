@@ -37,14 +37,29 @@
  */
 #define AM_FB_RPI4_REQ_WIDTH   912u
 #define AM_FB_RPI4_REQ_HEIGHT  313u
-#define AM_FB_RPI4_REQ_DEPTH   32u    /* XRGB8888 - the likely bring-up depth */
+/*
+ * R0441 (ADR-0049 D2/D3): the format contract. The sink now REQUESTS
+ * 16-bit RGB565 (R:5 in bits 15:11, G:6 in 10:5, B:5 in 4:0) to halve
+ * the framebuffer store bandwidth the display cost is bound by (F-16-1);
+ * RGB565 is lossless for OCS 4:4:4 (F-16-2). The firmware may refuse:
+ * the GRANTED depth is READ BACK into am_fb_rpi4_t.depth (not echoed
+ * from this constant, C-2), and the draw path selects the store width
+ * and expansion on fb->depth - 16 -> RGB565 + 2-byte store, else 32-bit
+ * XRGB8888 + 4-byte store (the fallback, C-1). Consumers read
+ * fb->depth / fb->pitch / fb->order, never a hardcode - the format is a
+ * struct fact. The in-memory byte/bit order (RGB565 vs BGR565) is a
+ * bring-up VERIFY (D2 item 3): AM_FB_RPI4_RGB565_SWAP is the one-line
+ * swap if the board demands it, as R0436's R-in-low-byte was.
+ */
+#define AM_FB_RPI4_REQ_DEPTH   16u    /* RGB565; granted depth read back into fb->depth */
 
 typedef struct am_fb_rpi4 {
     volatile uint32_t *base;   /* framebuffer base, ARM-visible virtual addr */
     uint32_t pitch;            /* bytes per row, as the firmware returns it  */
     uint32_t width;            /* pixels per row, as granted                 */
     uint32_t height;           /* rows, as granted                           */
-    uint32_t depth;            /* bits per pixel, as granted                 */
+    uint32_t depth;            /* bits per pixel, as GRANTED (read back, C-2) */
+    uint32_t order;            /* pixel order, as granted: 0=BGR, 1=RGB (D2)  */
     int      ready;            /* non-zero once the mailbox sequence succeeded */
 
     /*

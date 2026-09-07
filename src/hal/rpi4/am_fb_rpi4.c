@@ -142,6 +142,18 @@ static int mbox_call(void)
  */
 #define MBOX_PHYS_W_IDX 5u
 #define MBOX_PHYS_H_IDX 6u
+/*
+ * R0441 (ADR-0049 C-2/D2): the SET-DEPTH and SET-PIXORDER value words the
+ * firmware overwrites with the GRANTED depth and order ("the response may
+ * not be the same as the request so it must be checked" - the stored
+ * mailbox source, tags 0x48005/0x48006). Fixed offsets: a request always
+ * begins at word 2 (mbox_begin), and put_config_tags lays its four tags
+ * first and in a fixed order - phys W/H (words 2-6), virt W/H (7-11),
+ * depth (tag 12, len 13, req 14, VALUE 15), pixorder (tag 16, len 17,
+ * req 18, VALUE 19). Both the combined (attempt 1) and the config-only
+ * (attempt 2) messages start with these tags, so both indices hold. */
+#define MBOX_DEPTH_IDX  15u
+#define MBOX_ORDER_IDX  19u
 static uint32_t put_config_tags(uint32_t i)
 {
     g_mbox[i++] = TAG_SET_PHYS_WH;
@@ -218,6 +230,8 @@ int am_fb_rpi4_init(am_fb_rpi4_t *fb)
     uint32_t pitch_idx = 0u;
     uint32_t granted_w = 0u;
     uint32_t granted_h = 0u;
+    uint32_t granted_depth = 0u;
+    uint32_t granted_order = 0u;
 
     if (fb == NULL) {
         return 1;
@@ -227,6 +241,7 @@ int am_fb_rpi4_init(am_fb_rpi4_t *fb)
     fb->width = 0u;
     fb->height = 0u;
     fb->depth = 0u;
+    fb->order = 0u;
     fb->ready = 0;
     fb->resp_combined = 0u;
     fb->base_combined = 0u;
@@ -253,6 +268,8 @@ int am_fb_rpi4_init(am_fb_rpi4_t *fb)
         fb->attempt = 1;
         granted_w = g_mbox[MBOX_PHYS_W_IDX];
         granted_h = g_mbox[MBOX_PHYS_H_IDX];
+        granted_depth = g_mbox[MBOX_DEPTH_IDX];
+        granted_order = g_mbox[MBOX_ORDER_IDX];
     } else {
         /*
          * ATTEMPT 2 - set the mode in one message, then allocate + get
@@ -266,6 +283,8 @@ int am_fb_rpi4_init(am_fb_rpi4_t *fb)
         fb->resp_cfg = g_mbox[1];
         granted_w = g_mbox[MBOX_PHYS_W_IDX];
         granted_h = g_mbox[MBOX_PHYS_H_IDX];
+        granted_depth = g_mbox[MBOX_DEPTH_IDX];
+        granted_order = g_mbox[MBOX_ORDER_IDX];
 
         i = mbox_begin();
         i = put_alloc_tags(i, &base_idx, &pitch_idx);
@@ -304,9 +323,20 @@ int am_fb_rpi4_init(am_fb_rpi4_t *fb)
      * fall back to the requested values only if the firmware left them 0. */
     fb->width = (granted_w != 0u) ? granted_w : AM_FB_RPI4_REQ_WIDTH;
     fb->height = (granted_h != 0u) ? granted_h : AM_FB_RPI4_REQ_HEIGHT;
-    fb->depth = AM_FB_RPI4_REQ_DEPTH;
+    /*
+     * R0441 (ADR-0049 C-2/D2): the GRANTED depth and pixel order, read
+     * back from the firmware's own response words - not the request
+     * constant. Set-depth "may be the previous depth or 0 for
+     * unsupported" (the stored mailbox source), so 16 is not assured; the
+     * draw path branches on THIS value. If the firmware granted neither
+     * 16 (RGB565) nor 32 (the XRGB8888 fallback, C-1) the response is
+     * unusable and we refuse rather than draw a format we cannot emit.
+     */
+    fb->depth = granted_depth;
+    fb->order = granted_order;
 
-    if (fb->base == NULL || fb->pitch == 0u) {
+    if (fb->base == NULL || fb->pitch == 0u
+        || (fb->depth != 16u && fb->depth != 32u)) {
         return 3;   /* implausible response - do not draw into it */
     }
     fb->ready = 1;
@@ -340,6 +370,38 @@ static uint32_t expand_12_to_xrgb8888(uint16_t c)
 }
 
 /*
+ * R0441 (ADR-0049 D1): the 12-bit OCS 4:4:4 -> RGB565 expansion, by bit
+ * replication - the 4->8 (c | c<<4) idiom of expand_12_to_xrgb8888
+ * generalised to 5 and 6 bits (the high bits replicated into the vacated
+ * low bits), stated so it is not magic (§7.2):
+ *   r5 = (r4<<1)|(r4>>3);  g6 = (g4<<2)|(g4>>2);  b5 = (b4<<1)|(b4>>3);
+ * 0x0 -> 0 and 0xF -> the per-channel max in every channel. Each channel
+ * expansion is injective and the fields are disjoint (R 15:11, G 10:5,
+ * B 4:0), so the 4096 OCS colours map to 4096 distinct RGB565 words - no
+ * colour is lost or merged (F-16-2, asserted host-side in test_rgb565.c).
+ *
+ * The in-memory byte/bit order the firmware grants is a bring-up VERIFY
+ * (D2 item 3): the DEFAULT ships the RGB565 packing (R in 15:11);
+ * AM_FB_RPI4_RGB565_SWAP selects BGR565 if the eight-band capture shows
+ * a red band as blue, exactly as R0436's 32-bpp R-in-low-byte was a
+ * one-line fact.
+ */
+static uint16_t expand_12_to_rgb565(uint16_t c)
+{
+    uint32_t r4 = (uint32_t)((c >> 8) & 0xFu);
+    uint32_t g4 = (uint32_t)((c >> 4) & 0xFu);
+    uint32_t b4 = (uint32_t)(c & 0xFu);
+    uint32_t r5 = (r4 << 1) | (r4 >> 3);
+    uint32_t g6 = (g4 << 2) | (g4 >> 2);
+    uint32_t b5 = (b4 << 1) | (b4 >> 3);
+#ifndef AM_FB_RPI4_RGB565_SWAP
+    return (uint16_t)((r5 << 11) | (g6 << 5) | b5);   /* RGB565 */
+#else
+    return (uint16_t)((b5 << 11) | (g6 << 5) | r5);   /* BGR565 */
+#endif
+}
+
+/*
  * on_line: draw one completed Display-Representation line. Single-
  * buffered, straight into the one framebuffer as it arrives (ADR-0044
  * D3), tearing on scan-out by design. Geometry maps units -> columns and
@@ -366,9 +428,25 @@ static void fb_on_line(void *ctx, const am_display_line_t *line)
         n = fb->width;
     }
     row = (volatile uint8_t *)fb->base + (uintptr_t)line->vpos * fb->pitch;
-    for (x = 0u; x < n; x++) {
-        volatile uint32_t *px = (volatile uint32_t *)(row + (uintptr_t)x * 4u);
-        *px = expand_12_to_xrgb8888(line->colour[x]);
+    /*
+     * R0441 (ADR-0049 D1/C-1): select the expansion AND the store width on
+     * the GRANTED depth - 16 -> RGB565, a 2-byte store at stride x*2;
+     * otherwise the kept XRGB8888 expansion, a 4-byte store at x*4 (the
+     * fallback, reached when the firmware refused 16). fb->depth is
+     * read back in am_fb_rpi4_init and is guaranteed 16 or 32 there.
+     * `row` is base + vpos*pitch using the GRANTED pitch, so the byte
+     * stride is correct at either depth.
+     */
+    if (fb->depth == 16u) {
+        for (x = 0u; x < n; x++) {
+            volatile uint16_t *px = (volatile uint16_t *)(row + (uintptr_t)x * 2u);
+            *px = expand_12_to_rgb565(line->colour[x]);
+        }
+    } else {
+        for (x = 0u; x < n; x++) {
+            volatile uint32_t *px = (volatile uint32_t *)(row + (uintptr_t)x * 4u);
+            *px = expand_12_to_xrgb8888(line->colour[x]);
+        }
     }
 }
 
