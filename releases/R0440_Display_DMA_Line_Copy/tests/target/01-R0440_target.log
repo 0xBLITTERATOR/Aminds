@@ -1,0 +1,47 @@
+R0440 — Bare-Metal Target Validation (Francesco, 2026-09-07, one boot)
+Shipped image from release/r0440-display-dma-line-copy, config.txt unchanged.
+
+BANDS: the eight COLOR00 bands were presented in the expected colours
+(red, green, blue, yellow, cyan, magenta/purple, white/light-blue, orange),
+line-aligned, no seam, no streak — PIXEL-IDENTICAL to R0436's capture.
+After ~1 minute the screen changed to blue/grey horizontal bands: this is
+the R-PO stage's BUSY GUEST being DMA'd to the same single framebuffer
+(its Copper list rewrites COLOR00 down the frame; the bitplane is uniform,
+F-2) — expected, and clean (no streaks), which is additional coherency
+evidence that the DMA path draws a second, continuous workload correctly.
+
+--- key lines (full capture pasted by Francesco) ---
+
+[R0440] dma: mask=0x000037F5 channel=0 bus_stage=0xC0100040 bus_fb=0xFEADB000
+        below1G=yes debug=0x04018000 cs_err=0x0000000A stalls=229 timeouts=0 errors=0 lines=312 path=dma
+  (bands stage: channel 0 chosen — has the read FIFO; below1G=yes;
+   debug low error bits [0..2] CLEAR — 0x04018000 is VERSION/STATE/ID, not an error;
+   cs_err bit 8 (ERROR) CLEAR — 0x0A is END|DREQ; stalls=229 only because the
+   bands stage has trivial per-line work; timeouts=0 errors=0 — no line lost.)
+
+R0375 idle guest on this board: 2.12x real Amiga speed (17.907 s wall for 38 s).
+
+=== R-PO (the DMA sink) ===
+[dma none#1] path=dma lines=0     stalls=0 timeouts=0 errors=0   -> ratio 125
+[dma +fb]    path=dma lines=593762 stalls=0 timeouts=0 errors=0  -> ratio 115
+[dma none#2] path=dma lines=0     stalls=0 timeouts=0 errors=0   -> ratio 125
+[dma +fb+audio] path=dma lines=593762 stalls=0 timeouts=0 errors=0 -> ratio 114
+[dma none#3] path=dma lines=0     stalls=0 timeouts=0 errors=0   -> ratio 125
+health: 37.4 -> 41.8 C, throttled=0x0 throughout.
+lines=593762 = 134784170 / 227 exactly (one armed line per published line).
+
+=== the rule (ADR-0048 D5), applied ===
+Validity: none x3 = 125 125 125 — flat, none below 124 — VALID.
+Acceptance: +fb must be >= 118 (strictly better than the best direct-draw
+  figure, 117). MEASURED +fb = 115. 115 < 118 -> ACCEPTANCE FAILS.
+  Worse still, 115 < 117: the DMA path is a REGRESSION against the direct
+  draw, not a recovery.
+=> THE DMA PATH IS NOT SHIPPED. Read the rule on the direct-draw numbers
+   (findings.md): busy+output = 116 (1.16x) < 124 -> RTF-3 stays OPEN,
+   Q-DN-COST's evaluation opens; 16-bpp and 2D-batching are its
+   presentation-side levers, before the model side.
+
+Counters clean everywhere (stalls=0 in every R-PO run — the busy guest's
+227-CCK-per-line work always outlasts the 3.6 KB transfer; timeouts=0,
+errors=0). Coherency VERIFY (ADR-0048 D4): PASSED — bands pixel-identical,
+busy display clean. The path is CORRECT; it is slower.

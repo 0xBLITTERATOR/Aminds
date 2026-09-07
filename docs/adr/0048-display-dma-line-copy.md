@@ -16,6 +16,24 @@
   later, separate decision, not precluded. **R0440's Gate 3 opens.** At
   Gate 5 the review history moves to the release's `docs/adr_history.md`
   and this header is cleaned.
+  **Measured on the target 2026-09-07 (Gate 5), D5's rule applied — NOT
+  SHIPPED.** One boot: the bands were pixel-identical to R0436 and the
+  busy display was clean (D4's coherency VERIFY PASSED — the path is
+  CORRECT), and the counters were clean (stalls/timeouts/errors 0 in
+  every R-PO run). But the numbers are a REGRESSION: none x3 = 125 (flat,
+  valid), **+fb = 115, +fb+audio = 114** — below D5's acceptance (+fb ≥
+  118) and below the direct draw's own 117/118. The DMA line-copy did
+  not remove the display cost; it added to it. Likely cause (analysis,
+  not measured): the copy routes through a DRAM-backed staging buffer, so
+  Core 0 pays a synchronous per-line `dc cvac` drain that lazy eviction
+  used to overlap, and the engine then re-reads staging from DRAM and
+  writes the framebuffer — the DRAM traffic rises rather than falls. Per
+  D5's not-shipped branch: `dma_path` stays 0 (the direct draw ships, as
+  on `main`), the driver and this ADR are kept as measured precedent, the
+  branch is kept unmerged (head e6d3fec6), and the rule is read on the
+  direct-draw numbers (busy+output 1.16× < 1.24×) → RTF-3 stays open,
+  Q-DN-COST opens with 16-bpp as its first presentation-side lever.
+  Capture: `releases/R0440_Display_DMA_Line_Copy/tests/target/01-R0440_target.log`.
 - **Date:** authored 2026-09-06, amended 2026-09-07.
 - **Release:** R0440 (Platform Output — the DMA line copy). Gate 0
   record: `releases/R0440_Display_DMA_Line_Copy/docs/research_gate0.md`

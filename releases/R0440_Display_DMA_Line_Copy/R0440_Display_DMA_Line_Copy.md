@@ -1,6 +1,6 @@
 # R0440 — Platform Output: the framebuffer copy off Core 0 (the DMA line copy)
 
-**Status:** **IN PROGRESS — Gates 0-2 complete, ADR-0048 RATIFIED 2026-09-07; Gate 3 (Opus, release branch) in progress; opened 2026-09-06** as ADR-0047 D5's next
+**Status:** **CLOSED 2026-09-07 — IMPLEMENTED, MEASURED, NOT SHIPPED.** Gates 0-4 complete on `release/r0440-display-dma-line-copy` (head e6d3fec6, kept, not merged); Gate 5 read the target capture under ADR-0048 D5's pre-declared rule — a REGRESSION (+fb 115 < 118, and below the direct draw's 117): the DMA path is not shipped, the direct draw stays on `main`. The path is CORRECT (bands pixel-identical, coherency VERIFY passed, counters clean); it is slower. ADR-0048 kept (ratified; its D5 not-shipped branch fired). Identifier permanent (§10.1). **Opened 2026-09-06** as ADR-0047 D5's next
 step after R0439 (measured, not shipped) and as **C-DN8's disposition**
 (ADR-0047 D3, ratified: "the copy is off Core 0 or halved or both, and …
 the release re-measures busy + output under the frozen method").
@@ -162,8 +162,6 @@ Unchanged.
   minor — all applied; `docs/gate2_review_attempt2.md`. **The reviewer's
   disposition: no third blind review; a recorded mechanical verification
   pass instead** — `docs/gate2_verification_pass.md`. **Ratified by Francesco 2026-09-07** ("Ok chiaro, ratifico e vai avanti"; his question — is this multicore? — answered no and recorded in the ADR's status).
-- **Gate 3 (2026-09-07, in progress):** Opus (`gate-new-mechanism-implementation`), branch `release/r0440-display-dma-line-copy`; the driver, the sink, the stages per `specs/dma_line_copy.md`. Notes: `docs/gate3_implementation_notes.md`.
-- **Gate 3:** Opus, release branch.
-- **Gate 4:** verify; bounds; hand-off.
-- **Target session:** Francesco.
-- **Gate 5:** the rule, then freeze.
+- **Gate 3 (2026-09-07, complete):** Opus, branch `release/r0440-display-dma-line-copy` (head e6d3fec6). The driver, the staging sink, the reduced R-PO stage; a host arithmetic test (67 assertions) inside `verify`; two real defects found and fixed (the staging range inverted by the .bss link order; a second init that could leave two masters on the framebuffer); eleven mutations caught; verify 28,752/0. Notes: `docs/gate3_implementation_notes.md`.
+- **Gate 4 (2026-09-07, complete):** independent verify 28,752/0; cross images rebuilt with identical hashes; obligations mapped; hand-off. `tests/host/validation_report.md`.
+- **Gate 5 (2026-09-07) — NOT SHIPPED.** Target capture `tests/target/01-R0440_target.log`, D5's rule applied: validity OK (none×3 = 125), but **+fb = 115, +fb+audio = 114** — acceptance (+fb ≥ 118) FAILS and the DMA path is a REGRESSION against the direct draw (117/118). Coherency PROVEN (bands pixel-identical to R0436; the R-PO busy display clean; counters stalls/timeouts/errors 0 in every run) — the path is correct, it is slower. Rule read on the direct-draw numbers: busy+output 1.16× < 1.24× → RTF-3 stays open, **Q-DN-COST opens** with 16-bpp as its first presentation-side lever. Not merged; the branch, the DMA driver, the host test and the datasheet extraction kept as measured precedent.
