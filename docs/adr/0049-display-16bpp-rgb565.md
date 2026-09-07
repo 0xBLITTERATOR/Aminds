@@ -1,9 +1,14 @@
 # ADR-0049 — The Pi 4 framebuffer goes 16-bit (RGB565): halve the store bandwidth the display cost is bound by
 
-- **Status:** **PROPOSED, 2026-09-07** — awaiting the blind Gate 2
-  review (Opus, the Platform Output owner's review) and then Francesco's
-  ratification. Real-time execution is Historical Fidelity (Manifest
-  §4.5.1) and the authority over it is his (§6.3; Preface).
+- **Status:** **PROPOSED — awaiting Francesco's ratification,
+  2026-09-07.** Blind Gate 2 (Opus, the Platform Output owner's review):
+  **PASS WITH CONDITIONS** — 0 blocking, 3 conditions, 5 minor, all
+  applied (`releases/R0441_Display_16bpp/docs/gate2_review_attempt1.md`);
+  the RGB565 mapping re-derived lossless, every mailbox citation carried,
+  the model untouched, amendment discipline as ADR-0047/0048. Real-time
+  execution is Historical Fidelity (Manifest §4.5.1) and the authority
+  over it is his (§6.3; Preface). At R0441's Gate 5 the review history
+  moves to `docs/adr_history.md` and this header is cleaned.
 - **Date:** 2026-09-07.
 - **Release:** R0441 (Platform Output — the 16-bpp framebuffer). Gate 0
   record: `releases/R0441_Display_16bpp/docs/research_gate0.md` —
@@ -61,13 +66,20 @@ b5 = (b4 << 1) | (b4 >> 3);
 pixel16 = (uint16_t)((r5 << 11) | (g6 << 5) | b5);
 ```
 
-`0x0 → 0`, `0xF → all-ones`, an even spread. **Lossless for OCS
-(F-16-2):** the per-channel expansions are injective, so the 4096 OCS
-colours map to 4096 distinct RGB565 values — no colour is lost or
-merged, and the panel never showed more than OCS anyway. This is why
-Lever A carries no §7.3 fidelity cost. A new function
-`expand_12_to_rgb565` replaces `expand_12_to_xrgb8888` in the sink's
-draw path; the arithmetic is asserted host-side (D3).
+`0x0 → 0`, `0xF → all-ones` in every channel; monotonic and injective
+(not perfectly even — the 4→5 output set is {0,2,…,14,17,19,…,31}, a
+step of 3 at the midpoint and 2 elsewhere — but even spacing is not the
+property that matters; m-3). **Lossless for OCS (F-16-2):** the
+per-channel expansions are injective and pack into disjoint bit fields
+(R 15:11, G 10:5, B 4:0), so the 4096 OCS colours map to 4096 distinct
+RGB565 values — no colour is lost or merged, and the panel never showed
+more than OCS anyway. This is why Lever A carries no §7.3 fidelity cost.
+A new function `expand_12_to_rgb565` is added; the draw path selects it
+and a **2-byte store at stride `x*2`** when the granted depth is 16, and
+keeps `expand_12_to_xrgb8888` and the **4-byte store at `x*4`** for the
+fall-back-to-32bpp path (D2) — both expansions and both store widths
+remain, chosen on the granted depth, never one hard-coded. The
+arithmetic is asserted host-side (D3).
 
 ### D2 — Depth 16 requested; the granted format re-verified on the board (ADR-0044 D4's list, extended)
 
@@ -77,9 +89,15 @@ VERIFY (Francesco's, §34.5), exactly as R0436's 32-bit depth and
 byte order were:
 
 1. **The granted depth**, read back — Set-depth "may be the previous
-   depth or 0 for unsupported". If it is not 16, the sink **falls back
-   to 32-bit XRGB8888** (the shipped behaviour today), records it on the
-   UART, and the R-PO measurement for R0441 is void (a new session).
+   depth or 0 for unsupported". Gate 3 must **capture the granted depth
+   word from the mailbox response into `am_fb_rpi4_t`**, not echo the
+   request constant (today `fb->depth` is set from the request,
+   `am_fb_rpi4.c:307`; only the pitch is genuinely read back — and D3's
+   "the format is a struct fact" needs the depth to be one too). If the
+   granted depth is not 16, the sink **selects the 32-bit XRGB8888
+   expansion and the 4-byte store** (the shipped behaviour today),
+   records it on the UART, and the R-PO measurement for R0441 is void (a
+   new session).
 2. **The granted pitch.** The natural pitch at 912×16bpp is **1,824
    bytes** (912×2). The draw path uses the *granted* pitch, never
    `width×2`; the whole-framebuffer flush is over `height × pitch`, so a
@@ -112,14 +130,22 @@ format contract is a struct fact, not a scattered constant.
 
 ### D4 — Pre-declared target acceptance (Francesco's), and the failure branch
 
-**Acceptance for R0441's target session:** on the reference config, busy
-guest, frozen R0375 method, the R-PO stage — **`+fb16+audio ≥ 120`**.
-Francesco's terms: `none = 125` and `+fb32+audio = 117` (the efficient-
-fill 32-bpp display+audio reference; the measured `+fb+audio` direct was
-116-117), so `≥ 120` requires 16-bpp to recover **at least half** of the
-32-bpp fb erosion. Validity first (the standing discipline): the `none`
-controls must be flat within ±1 and none below 124, or the block is void
-and re-run in a new session.
+**Acceptance for R0441's target session (Francesco's threshold,
+2026-09-07):** on the reference config, busy guest, frozen R0375 method,
+the R-PO stage — **`+fb16+audio ≥ 120`**. The basis, stated precisely
+(the reviewer's C-3; the threshold value 120 is Francesco's, unchanged):
+16-bpp halves the DISPLAY store cost and leaves the audio tap untouched.
+The measured 32-bpp figures are `none = 125`, `+fb32` display efficient
+= 117 (an 8-point display erosion), `+fb32+audio` = 116 (the audio tap ≈
+1 point). Halving the display erosion recovers ~4 points → `+fb16`
+display ≈ 121, and with the unchanged audio tap `+fb16+audio` ≈ 120. So
+`≥ 120` reads "16-bpp recovers about half the display store cost, audio
+unchanged"; the earlier shorthand ("half the fb erosion" against a
+`+fb32+audio = 117` term) was arithmetically loose — the measured
+display+audio is 116, 117 is display-only — and is corrected here, the
+go/no-go number unchanged. Validity first (the standing discipline): the
+`none` controls must be flat within ±1 and none below 124, or the block
+is void and re-run in a new session.
 
 **Failure branch:** `+fb16+audio < 120` → **not shipped** (R0439/R0440's
 discipline: the release recorded as implemented, measured, not shipped;
@@ -137,11 +163,13 @@ After the acceptance above passes, read the RTF-3 rule on `+fb16+audio`:
 - **1.24-1.25× (at the line)** → **Francesco's own open, recorded margin
   decision**, taken first; this release freezes as the shipped output
   path either way.
-- **~1.20× (below the line, as projected)** → **Q-DN-COST opens** — with
-  **the representative busy guest (D6)** and Lever B's own ADR; a
-  *smaller* den_tick cut than the ~25% projected on the degenerate guest
-  then has to close a smaller gap. No margin revisitation; the busy guest
-  is the referent.
+- **below the 1.24× margin band** (the projected ~1.20×, and any result
+  in [1.20, 1.24)) → **Q-DN-COST opens** — with **the representative
+  busy guest (D6)** and Lever B's own ADR; a *smaller* den_tick cut than
+  the ~25% projected on the degenerate guest then has to close a smaller
+  gap. A result in [1.20, 1.24) both SHIPS (it clears D4's ≥ 1.20 gate)
+  AND opens Q-DN-COST: R0441 is the shipped output path and B closes the
+  rest. No margin revisitation; the busy guest is the referent.
 
 ### D6 — Lever B's pre-code prerequisite: the representative busy guest, authored in parallel
 
@@ -150,8 +178,11 @@ a Research activity authors a **representative busy guest** — real
 bitplane data across a full frame (BPL1MOD −40, or a per-frame BPL1PT
 reload, so the playfield is NON-uniform, unlike the current guest whose
 BPL1MOD 0 leaves it uniform from the fifth open line, F-2) — with its own
-committed golden under the frozen `am68k_timed_check` harness. **Lever B
-(Q-DN-COST) stays CLOSED TO CODE** until its pre-code re-measure of
+committed golden under the frozen `am68k_timed_check` harness, and its
+own Research record (it is a parallel research charge, outside R0441's D8
+change bounds and not gating R0441's Gate 3 — it improves every future
+RTF measurement, not only B's). **Lever B (Q-DN-COST) stays CLOSED TO
+CODE** until its pre-code re-measure of
 `den_tick`'s in-window cost on THIS guest exists: the current 194
 cyc/CCK was measured with Denise's colour shortcut active on a uniform
 playfield and understates a real bitmap. B's ADR is drafted only after
@@ -176,7 +207,8 @@ replacing `expand_12_to_xrgb8888` in the draw path; `AM_FB_RPI4_REQ_DEPTH`
 and the format-contract comment; the depth/pitch/byte-order VERIFY
 diagnostics; the fall-back-to-32bpp path), `src/hal/rpi4/main.c` (the
 bands stage and the R-PO stage print the granted depth/pitch/order and
-the acceptance/rule text of D4/D5), a new host test under the release's
+BOTH thresholds — D4's ship gate `+fb16+audio ≥ 120` AND D5's RTF-3 rule
+≥ 1.25×, not conflated, replacing the current ≥125/E1 stage text), a new host test under the release's
 `tests/host/`, `tools/check_rpi4_driver_syntax.sh` (the host test in
 `verify`, if it enumerates), ADR-0044 (D4/D5 annotations), the release
 folder, the state file. **No change to `src/machine/`,

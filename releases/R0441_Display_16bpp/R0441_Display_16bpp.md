@@ -1,7 +1,6 @@
 # R0441 — Platform Output: the 16-bpp framebuffer (RGB565)
 
-**Status:** **PLANNED — Gate 0 complete, Gate 1 (ADR-0049) drafted,
-Gate 2 (blind Opus) pending; opened 2026-09-07** as **Lever A** of the
+**Status:** **PLANNED — Gates 0-2 complete (Gate 2 blind Opus PASS WITH CONDITIONS, 0B/3C/5m all applied); ADR-0049 awaiting ratification; opened 2026-09-07** as **Lever A** of the
 two remaining RTF-3 recovery levers (`research/Platform_Output_Cost/lever_comparison.md`),
 Francesco's decision of 2026-09-07 to take the presentation-side lever
 first, and the first lever ADR-0047 D5 named for Q-DN-COST. **Milestone:**
@@ -84,8 +83,7 @@ Unchanged.
 - **Gate 0 (2026-09-07, complete):** `docs/research_gate0.md`.
 - **Gate 1 (2026-09-07, complete):** `docs/adr/0049-display-16bpp-rgb565.md`
   (PROPOSED); the implementation spec follows at ratification.
-- **Gate 2:** blind Opus (the Platform Output owner's review), then
-  ratification — Francesco's.
+- **Gate 2 (2026-09-07, complete):** blind Opus — PASS WITH CONDITIONS (0 blocking, 3 conditions, 5 minor, all applied): C-1 both expansions/store widths kept and selected on granted depth; C-2 Gate 3 must capture the granted depth word, not echo the request; C-3 the acceptance basis re-anchored (16-bpp halves the display store cost; +fb32 display 117, +fb32+audio 116; threshold ≥120 unchanged). `docs/gate2_review_attempt1.md`. Awaiting ratification — Francesco's.
 - **Gate 3:** Opus, release branch; the mapping, the depth/fallback, the
   host test, the stages; the representative busy guest in parallel (D6).
 - **Gate 4:** verify; bounds; hand-off.
