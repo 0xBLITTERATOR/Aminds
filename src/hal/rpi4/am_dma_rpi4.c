@@ -42,8 +42,15 @@
  * 0x7e007100 ... adjacent DMA Channels are offset by 0x100" (F-DM2).
  * Channel 15 lives elsewhere and is the VPU's; this driver uses 0-6. */
 #define DMA_CH_STRIDE  0x100u
-/* The two global registers at the top of the map (Table 33, F-DM8). */
-#define DMA_INT_STATUS (DMA_BASE + 0xFE0u)   /* read-only; diagnostics only  */
+/*
+ * The two global registers at the top of the map (Table 33, F-DM8).
+ * INT_STATUS is defined for the completeness of the register map and is
+ * deliberately NOT read: the DMA IRQ is masked at the interrupt controller
+ * and the diagnostic line prints DEBUG and CS instead (ADR-0048 D4 item 2),
+ * which are the channel's own error record. Stated, so that an unused
+ * address is not left looking like an oversight (§7.2).
+ */
+#define DMA_INT_STATUS (DMA_BASE + 0xFE0u)
 #define DMA_ENABLE     (DMA_BASE + 0xFF0u)   /* "Global enable bits ..."     */
 
 /* Per-channel register offsets (F-DM4). Only CS, CONBLK_AD and DEBUG are

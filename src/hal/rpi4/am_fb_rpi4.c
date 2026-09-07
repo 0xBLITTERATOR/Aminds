@@ -503,6 +503,19 @@ int am_fb_rpi4_init(am_fb_rpi4_t *fb)
      * repeat harmlessly - and the second CS.RESET aborts any transfer still
      * in flight from the previous stage, which is intended.
      */
+    /*
+     * If a PREVIOUS init left the channel live, stop it before anything
+     * else. The init below resets the channel again on the path where it
+     * succeeds (D2's intended abort), but not on the paths where it does
+     * not - and a second init that failed after a first that succeeded
+     * would otherwise leave the engine running while the fallback started
+     * drawing, which is exactly the one thing ADR-0048 D3 forbids. Costs
+     * one CS write on the second init and nothing on the first (`channel`
+     * is -1 there, and the call returns immediately).
+     */
+    if (fb->dma_path) {
+        am_dma_rpi4_stop(&fb->dma);
+    }
     fb->dma_path = 0;
     fb->lines_dma = 0u;
     {
