@@ -1,8 +1,8 @@
 # R0440 — Platform Output: the framebuffer copy off Core 0 (the DMA line copy)
 
-**Status:** **PLANNED — Gates 0-1 complete, Gate 2 attempt 1 FAIL applied, attempt 2 pending; opened 2026-09-06** as ADR-0047 D5's next
+**Status:** **PLANNED — Gates 0-1 complete; Gate 2: two blind attempts applied, mechanical verification pass recorded; ADR-0048 awaiting ratification; opened 2026-09-06** as ADR-0047 D5's next
 step after R0439 (measured, not shipped) and as **C-DN8's disposition**
-(ADR-0047 D3, ratified: "the copy is off Core 0 or halved or both, and
+(ADR-0047 D3, ratified: "the copy is off Core 0 or halved or both, and …
 the release re-measures busy + output under the frozen method").
 **Milestone:** Custom Chipset — the Platform Output track (ADR-0044's
 successor); the second Platform Output release for video. **Design
@@ -33,8 +33,9 @@ the **~6% of the busy run** the R-PO measurement attributed to the
 display path and showed to be bandwidth-bound (the efficient fill cost
 the same as the naive one). After this release the sink converts each
 line into a small **cache-resident staging buffer** and hands the copy
-to a **BCM2711 DMA channel**; the core's part is L1-resident stores, a
-57-line cache clean and three peripheral register accesses per line,
+to a **BCM2711 DMA channel**; the core's part is 912 cache-resident stores, a
+57-line cache clean and exactly three peripheral accesses per line (the
+poll's `CS` read, the `CONBLK_AD` write, the `CS` write),
 and the DRAM traffic is the DMA engine's, in parallel with the model.
 **No machine behaviour changes** — the Display Representation, its
 publication and the pixel mapping are untouched; this is the Platform
@@ -96,16 +97,18 @@ and the cache line's 64). The engines are 30-bit: both ranges must lie
 below 0x4000_0000 with `ENABLE.PAGE` at 0 (checked at init, fallback
 otherwise). The DMA engine reads and
 writes RAM by legacy master addresses (datasheet §1.2.4: 0xC000_0000-
-0xFFFF_FFFF, the 1 GB uncached window) — the same alias the framebuffer
-allocate already returns and `ARM_TO_VC_BUS` already spells.
+0xFFFF_FFFF, the 1 GB RAM window — "uncached" in the datasheet's own
+word, §1.2.3 and chapter 4, on the VideoCore's side; the ARM's caches
+are the ARM's to maintain, ADR-0048 D1/D3) — the same alias the
+framebuffer allocate already returns and `ARM_TO_VC_BUS` already spells.
 
 ## Expected behaviour
 
 On the board: the eight bands appear exactly as R0436's capture (same
 colours, same edges, no seam — the DMA path is pixel-identical); the
 stall counter reads 0 (a line's DMA of 3.6 KB completes long before the
-next line's 227 colour clocks elapse); and the R-PO stage prints
-`none`, `+fb`, `+fb+audio` with the DMA sink. *Projection, not a
+next line's 227 colour clocks elapse); and the R-PO stage prints its five runs
+— `none`, `+fb`, `none`, `+fb+audio`, `none` — with the DMA sink. *Projection, not a
 claim, and a RANGE:* what leaves Core 0 is the 1.1 MB/frame working set
 and its misses; what stays includes a per-line `dc cvac` + `dsb sy`
 that drains the same 3,648 bytes to the point of coherency, whose cost
@@ -113,8 +116,8 @@ no source estimates (ADR-0048 D1, C-1). If most of the ~6% goes, busy +
 output lands **at or just above the 1.25× line** (busy is 1.25×; the
 audio tap's ~0.8% remains) — which is why the reading rule names the
 at-the-line case explicitly, and why it also names "measured, not
-shipped" (R0439's discipline) if the DMA path is not better than the
-direct draw's 118/117.
+shipped" (R0439's discipline) if `+fb` on the DMA path does not read
+≥ 118 at identical workload.
 
 ## Completion criteria
 
@@ -144,8 +147,21 @@ Unchanged.
   A-v inference presented as the source's statement, and the ARM-side
   cache facts unsourced), 8 conditions, 10 minor — all applied
   2026-09-07, each citation re-verified by the author against the stored
-  extracts; `docs/gate2_review_attempt1.md`. Attempt 2 pending, then
-  ratification.
+  extracts; `docs/gate2_review_attempt1.md`. Attempt 2 blind Opus (2026-09-07) — FAIL, no design fault
+  (the sequence re-derived from the call structure and confirmed): 3
+  blocking, all citations — ADR-0044 D3 quoted with `am_fb_rpi4.h`'s
+  words; "§1.2.4's 'uncached'" wrong (the word is §1.2.3's and chapter
+  4's, and names the RAM window this design uses — on the VideoCore's
+  side); attempt 1's B-1/B-2 surviving in the Gate 0 record (a
+  two-of-three sweep) — 9 conditions (channel reset before the fallback;
+  the bands cannot detect a dropped line — counters are the detector;
+  the acceptance made numeric, ≥ 118 at identical workload, with the
+  not-shipped mechanism; validity tolerance ±1 / none below 124; init
+  idempotence; the L1 expectation unsourced; the one-line lag stated;
+  a live-register row for the PAGE dependency; PRIORITY 0 recorded), 9
+  minor — all applied; `docs/gate2_review_attempt2.md`. **The reviewer's
+  disposition: no third blind review; a recorded mechanical verification
+  pass instead** — `docs/gate2_verification_pass.md`. Then ratification.
 - **Gate 3:** Opus, release branch.
 - **Gate 4:** verify; bounds; hand-off.
 - **Target session:** Francesco.

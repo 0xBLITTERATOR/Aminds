@@ -1,6 +1,6 @@
 # R0440 (the DMA line copy) — Gate 0 research record
 
-**Status:** COMPLETE 2026-09-06; amended 2026-09-07 after Gate 2 attempt 1 (B-2 → F-DM15; B-3 → A-v and the ground-truth statement; C-1 → F-DM13; m-1/m-2/m-3/m-5/m-6 applied). **Protocol:**
+**Status:** COMPLETE 2026-09-06; amended 2026-09-07 after Gate 2 attempts 1 and 2 (attempt 1: B-2 → F-DM15; B-3 → A-v and the ground-truth statement; C-1 → F-DM13; m-1/m-2/m-3/m-5/m-6. Attempt 2: B-2 the "uncached" attribution corrected with §1.2.3 stored; B-3 F-DM10 and F-DM12 rewritten to the decided mechanism — the residues a two-of-three sweep left; C-6; m-8 DDI 0487 row; m-9). **Protocol:**
 `docs/guides/GATE0_RESEARCH_PROTOCOL.md` — both families, applied to
 this release's ground truth, which is the **platform's** (the BCM2711
 datasheet and the firmware property interface), not the AHRM: no Amiga
@@ -39,8 +39,10 @@ removed actually is.
     registers: Table 33 address map, 4.2.1.1 Control Block Data
     Structure, Tables 34/35 CB definitions, the per-channel register
     tables, the global INT_STATUS/ENABLE, the DREQ table; 4.3 AXI
-    Bursts) and **§1.2.4 "Legacy master addresses"** (RAM windows for
-    DMA) and §1.3 (ordering precautions).
+    Bursts) and **§1.2.3 "ARM physical addresses"** (the datasheet's
+    one "uncached" sentence about RAM's bus addresses — stored at attempt 2), **§1.2.4 "Legacy
+    master addresses"** (RAM windows for DMA) and §1.3 (ordering
+    precautions).
   - **P2 — the firmware Mailbox property interface** (the
     `raspberrypi/firmware` wiki, `Mailbox-property-interface.md`,
     29,399 bytes): **"Get DMA channels" 0x00060001**; the framebuffer
@@ -56,8 +58,12 @@ removed actually is.
   necessary), and the one thing that remains unproven for THIS master
   — that the BCM2711's PoC for these Normal-WB Inner-Shareable mappings
   is at or beyond the point the legacy DMA reads — is a D4 VERIFY, not
-  an assumption. The "3.6 KB stays in L1" and "64-byte line" figures
-  are inherited from R0436's verified code, not from a stored source.
+  an assumption. The "64-byte line" stride is inherited from R0436's verified
+  code (`am_fb_rpi4.c:402`, `:418`); the **3.6-KB-stays-in-L1
+  expectation is NOT** — R0436 had no staging buffer and verified no
+  residency; the Cortex-A72's L1-D size is in neither the stored corpus
+  nor §4.3.1's ground truth, so it is an engineering expectation whose
+  arbiter is D5's measurement (the projection is declared a range).
 - **Model / HAL as they stand:** `src/hal/rpi4/am_fb_rpi4.c`
   (`fb_on_line`: per-pixel volatile stores through the cached mapping;
   `am_fb_rpi4_flush`: `dc cvac` over the whole framebuffer;
@@ -88,8 +94,13 @@ streams), bare patterns with `LC_ALL=C /bin/grep -a`
   read (the stored copy `docs/sources/bcm2711_ch4_dma_controller.txt` is 64,822 bytes, pure ASCII; the 64,722 first written here was the pre-copy scratchpad count and is corrected).
 - `Legacy master addresses` / `ARM physical addresses` / `Full 35-bit
   address map` — 2 each (TOC + body §1.2.2-1.2.4): read in full.
-- `L2 cache` (11), `uncached` (7): §1.2.4's three RAM windows, the
-  PAGE/PAGELITE bits, the DMA4 cache-hint fields — read.
+- `L2 cache` (11), `uncached` (7): the seven `uncached` hits are ONE
+  in §1.2.3 ("the uncached bus address range on the VideoCore starting
+  at 0x0_0000_0000") and SIX in chapter 4's ENABLE PAGE/PAGELITE
+  descriptions ("the 1G uncached range C000_0000->ffff_ffff"); §1.2.4
+  has none — it speaks of the VPU L2's allocating/non-allocating views.
+  The `L2 cache` hits are §1.2.4's VPU-L2 windows, the DMA4 cache-hint
+  fields and §4.1's prefetch mode — read.
 - In P2: `Get DMA channels` (1), `Set depth` (1), `Allocate buffer`
   (1), `Set pixel order` (1) — read.
 
@@ -113,6 +124,8 @@ streams), bare patterns with `LC_ALL=C /bin/grep -a`
 | P1 §4.4 Error Handling | **USED** — F-DM12: a read-response error is recorded in DEBUG (W1C) and "The DMA will clear its active flag" — an errored line is invisible to a stall counter unless CS.ERROR is sampled |
 | P1 §4.1 alignment sentence | **USED** — F-DM6: "The DMA can deal with byte aligned transfers and will minimise bus traffic by buffering and packing misaligned accesses" — no source/destination alignment constraint; only the CB is 256-bit aligned |
 | P1 §1.2.4 Legacy master addresses | **USED** — F-DM9 ("Software accessing RAM using the DMA engines must use legacy addresses (between 0xC000_0000 and 0xFFFF_FFFF). This accesses a 1GB window …"; the 0x0/0x8 windows are the VPU L2 allocating/non-allocating views; peripherals at 0x7Enn_nnnn, ARM-visible at 0xFEnn_nnnn in Low Peripheral mode) |
+| P1 §1.2.3 ARM physical addresses | **USED** — F-DM11's adjacent statement: "The bus addresses for RAM are set up to map onto the uncached bus address range on the VideoCore starting at 0x0_0000_0000" — "uncached" on the VideoCore's side |
+| DDI 0487 (the Arm ARM, §4.3.1 ground truth via `mmu.c:5-8`) | **INHERITED, not re-swept** — `dc cvac`/`dc civac` by VA, the Point of Coherency and `dsb` ordering are used exactly as R0436 used and verified them on the board; the open question (is the PoC where this master reads?) is D4's VERIFY |
 | P1 §1.3 ordering precautions | consulted — the ARM does not reorder-cope; barriers around peripheral accesses (the driver's `dsb` before arming) |
 | P2 Get DMA channels 0x60001 | **USED** — F-DM10 (response: u32 mask, "Bits 0-15: DMA channels 0-15 (0=do not use, 1=usable)"; "Caller assumes that the VC has enabled all the usable DMA channels") |
 | P2 Allocate buffer / Set depth / Set pixel order | consulted — R0436's ground; the returned base is the framebuffer's bus address (F-DM9's alias) |
@@ -132,14 +145,19 @@ shown.
 
 - The datasheet is silent on ARM cache maintenance around a DMA
   transfer (it is a VideoCore-side document). What it DOES say adjacent
-  to it: the DMA reads RAM through the 0xC000_0000 window, and §1.2.4's
-  "uncached"/"allocating"/"non-allocating" distinctions are about the
-  **VPU L2** (the 0x0/0x8 windows), not the ARM's caches. Nothing in it
-  states that the legacy DMA masters snoop the ARM caches. **The design
-  therefore ASSUMES non-coherence — an inference, not a statement of the
-  source** — and proves it on the board (F-DM11, D4): the ARM's own
-  clean to the PoC (DDI 0487, R0436-verified) before the arm, and the
-  bands capture as the proof that the PoC is where this master reads.
+  to it: §1.2.3 maps RAM's bus addresses "onto the uncached bus address
+  range on the VideoCore starting at 0x0_0000_0000"; §1.2.4 defines that
+  RAM window and, separately, the VPU L2's allocating (0x0) and
+  non-allocating (0x8) views; chapter 4's ENABLE PAGE/PAGELITE
+  descriptions call the RAM window "the 1G uncached range
+  C000_0000->ffff_ffff". Every one of those is a statement about the
+  **VideoCore's** caches; nothing in them speaks of the **ARM's** caches
+  at all, and nothing states that the legacy DMA masters snoop them.
+  **The design therefore ASSUMES non-coherence with the ARM's caches —
+  an inference, not a statement of the source** — and proves it on the
+  board (F-DM11, D4): the ARM's own clean to the PoC (DDI 0487,
+  R0436-verified) before the arm, and the bands capture as the proof
+  that the PoC is where this master reads.
 - The datasheet does not state a transfer time for a 3.6 KB
   memory-to-memory copy. Adjacent statement: up to 16-beat AXI bursts
   and 128-bit widths (F-DM6/§4.3); the one line's budget on the target
@@ -202,9 +220,12 @@ shown.
   0x7Enn_nnnn (ARM 0xFEnn_nnnn).
 - **F-DM10 — Which channels are ours**: the firmware's mask (tag
   0x60001); a "1" bit = usable. The driver picks the lowest usable bit
-  among 0-6 (full channels: 2D-capable, 32-bit addressing, the Table 34
-  CB); if none, the sink falls back to the direct draw and says so —
-  the measurement then cannot be taken and the capture reports it.
+  among 0-6 (the full channels: Table 34's CB, 2D-capable, **30-bit
+  engines reaching RAM through the `ENABLE.PAGE` 1 GB window — F-DM15**;
+  lowest-first prefers channel 0 on purpose: its external read FIFO
+  "enables efficient memory to memory transfers"); if none, the sink
+  falls back to the direct draw and says so — the measurement then
+  cannot be taken and the capture reports it.
 - **F-DM11 — Cache maintenance owed by the ARM (VERIFY, D4-class)**:
   the staging buffer is written through the cached mapping and must be
   cleaned to the point of coherency before the channel is armed (`dc
@@ -214,15 +235,25 @@ shown.
   never writes it afterwards); the control block itself is written by
   the ARM and read by the engine — cleaned too, or placed in a
   non-cacheable mapping (the driver cleans it: no second mapping).
-- **F-DM12 — Time budget (measured, not assumed)**: one line's DMA
-  must complete before its staging buffer is reused two lines later
-  (ping-pong); the driver polls CS.ACTIVE before reuse and counts
-  stalls; the count is printed by the R-PO stage.
+- **F-DM12 — Time budget (measured, not assumed)**: `CS.ACTIVE` is
+  the CHANNEL's — cleared "at the end of the complete DMA transfer, i.e.
+  after a NEXTCONBK = 0x0000_0000 has been loaded" — so the wait before
+  EVERY arm is for the PREVIOUS line's transfer, which therefore has one
+  full line time (227 colour clocks ≈ 51 µs of wall time at 1.25×) plus
+  one conversion to complete; the ping-pong exists so that conversion
+  overlaps the copy, and reuse of a staging buffer is safe by
+  construction (its transfer completed before the previous arm). The
+  driver counts the polls that found the channel busy (stalls), the
+  bounded waits that expired (timeouts — the channel is reset and the
+  sink falls back) and `CS.ERROR` samples (errors); §4.4: an errored
+  transfer "will clear its active flag", so without the sample a failed
+  line would be invisible. All three are printed per run.
 - **F-DM13 — What is removed from Core 0, and what is not (stated
   honestly, C-1)**: removed — the 1.1 MB/frame framebuffer working set
   (its read-for-ownership misses, write-backs and cache pollution — the
-  measured ~6%); kept — 912 L1-resident stores (the conversion), three
-  peripheral accesses, one poll, **and a per-line `dc cvac` + `dsb sy`
+  measured ~6%); kept — 912 cache-resident stores (the conversion), exactly three
+  peripheral accesses (the poll's `CS` read, the `CONBLK_AD` write, the
+  `CS` write), **and a per-line `dc cvac` + `dsb sy`
   that is a synchronous drain of the same 3,648 bytes to the PoC**,
   whose cost no stored source estimates. The audio tap (~0.8%) is
   untouched. *Projection, a RANGE*: most of the ~6% goes; busy + output

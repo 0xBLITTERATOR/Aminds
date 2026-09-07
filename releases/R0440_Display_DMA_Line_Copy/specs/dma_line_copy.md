@@ -53,7 +53,8 @@ typedef struct am_dma_rpi4 {
 } am_dma_rpi4_t;
 
 int  am_dma_rpi4_init(am_dma_rpi4_t *d);            /* mask query, choose, ENABLE bit, CS.RESET; 0 = ok, -1 = no channel */
-void am_dma_rpi4_arm(const am_dma_rpi4_t *d, const am_dma_cb_t *cb);   /* clean cb; dsb; CONBLK_AD = bus(cb); CS = ACTIVE */
+void am_dma_rpi4_arm(const am_dma_rpi4_t *d, const am_dma_cb_t *cb);   /* clean cb; dsb; CONBLK_AD = bus(cb); CS = ACTIVE | END | INT */
+void am_dma_rpi4_stop(am_dma_rpi4_t *d);            /* CS = RESET; brief re-poll - the timeout path, before the fallback */
 int  am_dma_rpi4_busy(const am_dma_rpi4_t *d);      /* CS.ACTIVE != 0 */
 int  am_dma_rpi4_wait_idle(am_dma_rpi4_t *d);       /* bounded spin until !busy; samples CS.ERROR; dsb after the last read; 0 = idle, -1 = timeout */
 void am_dma_rpi4_reset_counters(am_dma_rpi4_t *d);  /* stalls/timeouts/errors = 0 (per run) */
@@ -83,9 +84,16 @@ void am_dma_rpi4_reset_counters(am_dma_rpi4_t *d);  /* stalls/timeouts/errors = 
   ranges (staging block; `fb->base .. + height × pitch`) and returns −1
   (fallback) if either end exceeds `0x40000000`; both bus addresses are
   recorded for the diagnostic line.
-- **Arm:** `dc cvac` the 32-byte CB, `dsb sy`, `CONBLK_AD =
-  ARM_TO_VC_BUS(cb)`, `CS = ACTIVE` (the END/INT bits are W1C — writing
-  `ACTIVE | END` clears a stale END; do so). Peripheral writes through
+- **Arm:** `dc cvac` the CB's one 64-byte line, `dsb sy` (**the arm
+  owns the CB clean** — `fb_on_line` does not clean it a second time,
+  m-3), `CONBLK_AD = ARM_TO_VC_BUS(cb)`, `CS = ACTIVE | END | INT` (END
+  and INT are W1C; a plain write is correct — every other RW field of CS
+  is wanted at its reset 0, PRIORITY/PANIC_PRIORITY included, recorded in
+  ADR-0048 D1). The DMA IRQ stays masked at the interrupt controller
+  (reset state; this release wires no IRQ).
+- **Stop (the timeout path):** `CS = RESET`, re-poll `ACTIVE` briefly;
+  called before `dma_path` is cleared so the engine and the ARM are
+  never both live on the framebuffer (ADR-0048 D3). Peripheral writes through
   `volatile uint32_t *`; a `dsb sy` before the first peripheral access
   after RAM writes (datasheet §1.3).
 - **Busy:** `(CS & ACTIVE) != 0`.
@@ -113,6 +121,12 @@ neighbour); `unsigned g_next` (0/1).
 1. `am_dma_rpi4_init(&fb->dma, staging range, framebuffer range)` —
    after the allocate's readback (the `g_mbox` constraint above);
    `fb->dma_path = (channel >= 0)` (−1 also when a range is above 1 GB).
+   **`am_fb_rpi4_init` runs twice in the shipped image** (`main.c`: the
+   bands stage and the R-PO stage), so this init is idempotent by
+   construction: the mask query, the `ENABLE` read-modify-write,
+   `CS.RESET`, the DEBUG clear and the CB prefill all repeat harmlessly,
+   and the second `CS.RESET` aborts any transfer still in flight from the
+   previous stage — intended.
 2. If `dma_path`: clean-and-invalidate the whole framebuffer once
    (`dc civac` per 64-byte line over `height × pitch`, `dsb sy`) — the
    ARM will never write it again (D3); prefill both CBs' constant words
@@ -132,13 +146,16 @@ i = g_next; g_next ^= 1;                                   /* the buffer NOT use
 for (x = 0; x < n; x++) g_stage[i][x] = expand_12_to_xrgb8888(line->colour[x]);   /* plain stores, L1-resident;
                                                               this conversion OVERLAPS the previous line's copy */
 clean g_stage[i][0 .. n*4) with dc cvac per 64 B
+dsb sy
 g_cb[i].dest_ad  = ARM_TO_VC_BUS((uint8_t *)fb->base + vpos * fb->pitch);
-g_cb[i].txfr_len = n * 4;
-clean g_cb[i] (one 64 B line); dsb sy
+g_cb[i].txfr_len = n * 4;                  /* the arm cleans the CB (m-3) */
 /* THE ARM'S INVARIANT: the channel idle before every CONBLK_AD write - this waits for the
    PREVIOUS LINE's transfer (CS.ACTIVE is the channel's, not a buffer's) */
-if (am_dma_rpi4_wait_idle(&fb->dma) != 0) { fb->dma_path = 0; return; }   /* timeout: drop this line, direct draw from now on */
-am_dma_rpi4_arm(&fb->dma, &g_cb[i]);       /* CONBLK_AD = bus(cb); CS = ACTIVE | END */
+if (am_dma_rpi4_wait_idle(&fb->dma) != 0) {
+    am_dma_rpi4_stop(&fb->dma);            /* CS = RESET first: never two masters on the framebuffer (D3) */
+    fb->dma_path = 0; return;              /* this line dropped; direct draw from now on; printed */
+}
+am_dma_rpi4_arm(&fb->dma, &g_cb[i]);       /* CONBLK_AD = bus(cb); CS = ACTIVE | END | INT */
 fb->lines_dma++;
 ```
 
@@ -181,9 +198,11 @@ Unchanged: a no-op (ADR-0044 D3).
   interleaved controls kept:** `none`, `+fb` (the sink as shipped — the
   DMA path), `none`, `+fb+audio`, `none`; the `nullfill_*` and
   `efficient_on_line` variants and their runs are removed; the printed
-  text becomes ADR-0048 D5's validity criterion (controls flat at 125),
-  the release's own acceptance (`+fb` better than 118/117, else not
-  shipped) and the rule's three cases. The `print_health` calls and the
+  text becomes ADR-0048 D5's validity criterion (controls flat within ±1,
+  none below 124), the release's own acceptance (`+fb` ≥ 118 at
+  identical workload, else not shipped — the not-shipped mechanism is
+  `dma_path` forced to 0 on the release branch, driver kept) and the
+  rule's three cases. The `print_health` calls and the
   `[run]` lines stay. The counters are reset before and printed after
   each configuration.
 - `#ifndef AM_ENGINE_PROFILE` guards stay as they are (the research

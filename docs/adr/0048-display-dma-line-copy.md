@@ -1,28 +1,32 @@
 # ADR-0048 — The framebuffer copy leaves Core 0: the Pi 4 display sink's DMA line copy
 
-- **Status:** **PROPOSED — attempt 2, 2026-09-07**, after the blind
-  Gate 2 review of attempt 1 (FAIL: B-1..B-3, C-1..C-8, m-1..m-10 —
-  `releases/R0440_Display_DMA_Line_Copy/docs/gate2_review_attempt1.md`;
-  every finding applied, each source citation re-verified by the author
-  against the stored extracts). Awaiting the second blind review, then
-  Francesco's ratification (§6.3: a HAL boundary's implementation changes by ADR;
+- **Status:** **PROPOSED — attempt 3 text, 2026-09-07** (authored
+  2026-09-06; amended after two blind Gate 2 reviews: attempt 1 FAIL
+  3B/8C/10m, attempt 2 FAIL 3B/9C/9m — all findings applied; the second
+  reviewer's disposition: no third blind review, a recorded mechanical
+  verification pass instead — `docs/gate2_verification_pass.md`).
+  Awaiting Francesco's ratification (§6.3: a HAL boundary's implementation changes by ADR;
   the real-time consequence is §4.5.1's).
-- **Date:** 2026-09-06.
+- **Date:** authored 2026-09-06, amended 2026-09-07.
 - **Release:** R0440 (Platform Output — the DMA line copy). Gate 0
   record: `releases/R0440_Display_DMA_Line_Copy/docs/research_gate0.md`
   — F-DM1–F-DM15.
 - **Discharges:** **ADR-0047 D3** (ratified: "the copy is off Core 0 or
-  halved or both, and the release re-measures busy + output under the
+  halved or both, and … the release re-measures busy + output under the
   frozen method") and **C-DN8's disposition** (fired 2026-09-06, owner
   the Platform Output ADR: "remedy on the presentation side"). Performs
   **ADR-0047 D5's** "display release → busy + output re-measure → the
   rule" step.
-- **Amends, in place and dated:** **ADR-0044 D3's draw path** — "draws
-  each completed Display-Representation line into it" becomes "converts
-  each completed line into a staging buffer and a DMA channel copies it
-  into the framebuffer"; D3's buffer policy (single-buffered, tear on
-  scan-out) and its deferrals (governor, double-buffering, swap) are
-  **unchanged**; D5's mapping (XRGB8888, R in the low byte, units →
+- **Amends, in place and dated:** **ADR-0044 D3's draw path** — inside
+  D3's bolded buffer-policy decision, "the sink draws each line directly
+  into the one VideoCore framebuffer as it arrives" becomes "the sink
+  converts each line into a staging buffer and a DMA channel copies it
+  into the framebuffer, lagging the model by up to one line"; the
+  *buffer* policy in the same sentence — single-buffered, tearing on
+  scan-out, no swap — and D3's deferrals (governor, double-buffering,
+  swap) are **unchanged**; `am_fb_rpi4.h`'s file header carries the same
+  clause ("draws each completed Display-Representation line into it")
+  and is amended with it (D6); D5's mapping (XRGB8888, R in the low byte, units →
   columns, vpos → rows) is **unchanged**; D4's VERIFY list gains the
   items in D4 below. Nothing in ADR-0046 changes.
 - **Ground truth:** the BCM2711 ARM Peripherals datasheet, chapter 4
@@ -37,10 +41,19 @@
   cites) and are used here exactly as R0436 used and **verified on the
   board** them (`am_fb_rpi4_flush`: the first bands capture showed the
   torn streaks the clean removed). The datasheet is silent on ARM cache
-  maintenance; nothing in it states that the legacy DMA masters snoop
-  the ARM caches, and §1.2.4's "uncached" is the VPU L2's, so this ADR
-  ASSUMES non-coherence (the conservative assumption) and D4 keeps
-  "is a clean to the PoC sufficient for this master" as a VERIFY.
+  maintenance. What it says adjacent to it: §1.2.3 maps RAM's bus
+  addresses (ARM RAM as the VideoCore sees it) "onto the uncached bus address range on the VideoCore
+  starting at 0x0_0000_0000" (its NOTE: the 1 MB system L2 "is used
+  primarily by the GPU", accesses routed "either via or around the L2
+  cache depending on the address range"); §1.2.4 defines that RAM window and,
+  separately, the VPU L2's allocating (0x0) and non-allocating (0x8)
+  views; chapter 4's ENABLE PAGE/PAGELITE descriptions call the RAM
+  window "the 1G uncached range C000_0000->ffff_ffff". Every one of
+  those is a statement about the **VideoCore's** caches; nothing in
+  them speaks of the **ARM's** caches at all. This ADR therefore
+  ASSUMES non-coherence with the ARM's caches — an inference, not a
+  statement of the source — and D4 keeps "is a clean to the PoC
+  sufficient for this master" as a VERIFY.
 
 ## Context
 
@@ -62,8 +75,11 @@ block from memory and copy by legacy master addresses (Gate 0 F-DM1–
 F-DM9); the firmware publishes which channels are the ARM's (F-DM10).
 A line is 3,648 bytes; a channel moves it in 128-bit beats while the
 core runs the next line's 227 colour clocks. What the core keeps is a
-conversion into a buffer that stays in L1 (3.6 KB) and a handful of
-register accesses.
+conversion into a 3.6 KB buffer — expected, not sourced, to stay
+cache-resident: the Cortex-A72's L1-D size is in neither the stored
+corpus nor §4.3.1's ground truth, so this is an engineering expectation
+whose arbiter is D5's measurement — and three peripheral accesses per
+line.
 
 ## Decisions
 
@@ -77,8 +93,9 @@ The Pi 4 sink's `on_line` no longer writes the framebuffer. Per line:
    granted mode must not overrun .bss) — with the **unchanged** ADR-0044
    D5 mapping into the free one of **two static staging line buffers**
    (ping-pong; each `AM_FB_RPI4_REQ_WIDTH × 4` bytes, **64-byte
-   aligned**, in .bss — ADR-0016 C10, no heap). Plain stores: the
-   buffer is 3.6 KB and stays cache-resident across frames.
+   aligned**, in .bss — ADR-0016 C10, no heap). Plain stores into a
+   3.6 KB buffer expected to stay cache-resident across frames (an
+   expectation, not a sourced fact — see Context).
 2. **Clean** that buffer to the point of coherency (`dc cvac` per
    64-byte line over the converted bytes, then `dsb sy`); write the
    buffer's control block's two per-line words (DEST_AD, TXFR_LEN) and
@@ -90,20 +107,29 @@ The Pi 4 sink's `on_line` no longer writes the framebuffer. Per line:
    transfer, i.e. after a NEXTCONBK = 0x0000_0000 has been loaded"),
    so this wait is for the PREVIOUS line's transfer; the datasheet's
    start protocol is "writing the address of a CB structure into the
-   CONBLK_AD register and then setting the ACTIVE bit", and the only
+   CONBLK_AD register … and then setting the ACTIVE bit", and the only
    permission it gives to alter a live descriptor is "when the DMA is
    paused" — a `CONBLK_AD` write while ACTIVE is never licensed. The
    wait is **bounded** (an iteration cap sized to several lines' worth
-   of the generic timer); on expiry the sink counts it, drops the line,
-   and switches to the direct-draw fallback (D2) for the rest of the
-   run — a stalled channel must not hang the one target session. A
+   of the generic timer); on expiry the sink counts it, **stops the
+   channel first** (`CS.RESET`, then a brief re-poll — §4.4's licensed
+   recoveries are a restart or an abort; two masters must never be live
+   on the framebuffer at once, D3), drops the line, and switches to the
+   direct-draw fallback (D2) for the rest of the run — a stalled channel
+   must not hang the one target session. A
    read barrier (`dsb`) follows the last `CS` read before the next
    line's RAM stores (datasheet §1.3). `CS.ERROR` is sampled on this
    same poll and counted (§4.4: an errored transfer clears ACTIVE, so
    without the sample a failed line would be invisible).
 4. **Arm**: `CONBLK_AD` ← the legacy address of that buffer's CB;
-   `CS` ← `ACTIVE | END` (END is write-1-to-clear; writing it clears
-   the previous transfer's flag). Completion is not awaited here.
+   `CS` ← `ACTIVE | END | INT` (END and INT are write-1-to-clear;
+   writing them clears the previous transfer's flags — INT included
+   because §4.4's error path "generate[s] an interrupt" regardless of
+   INTEN; the DMA IRQ stays masked at the interrupt controller, its
+   reset state, which this release does not touch). A plain write is
+   right: every other RW field of CS — PRIORITY, PANIC_PRIORITY,
+   WAIT_FOR_OUTSTANDING_WRITES, DISDEBUG — is wanted at its reset 0.
+   Completion is not awaited here.
 
 **Why two buffers, and why the wait sits where it does.** The wait is
 immediately before the arm, AFTER the conversion and the clean — so the
@@ -116,7 +142,12 @@ per frame because the representation is published per line (ADR-0037
 D5) and the cost model is per line; no chain (`NEXTCONBK = 0`) because
 a control-block list for a frame would need a frame of staging — the
 DRAM working set this ADR removes — and a lost line must not stall the
-next.
+next. **A stated property, not a discovery:** the framebuffer now lags
+the model by up to one line (the transfer armed for line N−1 is only
+guaranteed complete at line N's arm), and the field's last line is
+armed but not awaited (`on_frame` stays a no-op) — immaterial under
+D3's ratified tear-on-scan-out policy, inherited by the pacing release,
+which owns swap.
 
 The control block (Table 34, static, one per staging buffer): TI =
 `SRC_INC | DEST_INC | SRC_WIDTH | DEST_WIDTH` (128-bit reads and
@@ -126,7 +157,11 @@ writes — "the address will increment by 4, if DEST_WIDTH=0 else by
 TXFR_LEN = `n × 4` bytes (linear mode; 3,648 < 2¹⁶; a zero length is
 guarded out — the bus never delivers an empty line, `am_bus.c`'s own
 `units > 0` guard, and the full-channel table is silent on zero),
-STRIDE = 0, NEXTCONBK = 0. **Alignment:** the CB must be 256-bit
+STRIDE = 0, NEXTCONBK = 0. **`PRIORITY` and `PANIC_PRIORITY` are left
+at their reset value 0** — "Zero is the lowest priority" — because the
+transfer has a full line time plus a conversion to complete and nothing
+else contends; if the stall counter is non-zero at bring-up, raising
+`PRIORITY` is the first lever, before alternative (I). **Alignment:** the CB must be 256-bit
 aligned (the datasheet's requirement); source and destination need no
 alignment ("The DMA can deal with byte aligned transfers and will
 minimise bus traffic by buffering and packing misaligned accesses") —
@@ -140,9 +175,10 @@ rows, so nothing depends on write landing order.
 
 **What is and is not removed from Core 0 (C-1, stated honestly).**
 Removed: the 1.1 MB/frame working set — its read-for-ownership misses,
-write-backs and cache pollution. Kept: 912 L1-resident stores, three
-peripheral accesses and one poll per line — **and a per-line `dc cvac`
-+ `dsb sy` that is a synchronous drain of 3,648 bytes to the PoC**, the
+write-backs and cache pollution. Kept: 912 cache-resident stores and **exactly three peripheral
+accesses per line — the `CS` read of the poll, the `CONBLK_AD` write,
+the `CS` write** (the same enumeration everywhere) — **and a per-line
+`dc cvac` + `dsb sy` that is a synchronous drain of 3,648 bytes to the PoC**, the
 same byte count the direct draw wrote, whose cost no stored source
 estimates. The measured ~6% is more than a write drain, so the
 projection is that most of it goes; but it is a range, and D5's
@@ -188,15 +224,24 @@ usable DMA channels" holds, load-bearing if it does not). Then
 write-1-to-clear and would otherwise report a previous user's error as
 ours).
 
+**`am_fb_rpi4_init` runs twice in the shipped image** (the bands stage
+and the R-PO stage); the DMA init is therefore idempotent by
+construction — the mask query, the `ENABLE` read-modify-write,
+`CS.RESET`, the DEBUG clear and the CB prefill may all repeat, and the
+second `CS.RESET` aborts any transfer still in flight from the previous
+stage, which is intended.
+
 **If no full channel is usable, or a bound fails, or the bounded wait
-expires, the sink falls back to the direct draw of ADR-0044 D3 and says
-so on the UART**; the R-PO measurement is then not the DMA path's, and
+expires (after the channel is reset), the sink falls back to the direct
+draw of ADR-0044 D3 and says so on the UART**; the R-PO measurement is then not the DMA path's, and
 the capture reports which path ran.
 
 ### D3 — Coherency and ownership of the framebuffer
 
 Once the channel owns the copy, **the ARM never writes the framebuffer
-again**: at init, after the mailbox allocate, the sink clean-and-
+again while `dma_path` is 1**; the fallback re-takes ownership only after
+the channel has been reset (D1 step 3), so the two masters are never
+live at once: at init, after the mailbox allocate, the sink clean-and-
 invalidates the framebuffer range once (`dc civac`, the idiom the
 mailbox buffer already uses), so no dirty ARM line can later be evicted
 over a DMA'd pixel; `am_fb_rpi4_flush` is kept for the direct-draw
@@ -220,6 +265,12 @@ tear on scan-out, as ADR-0044 D3 decided; `on_frame` stays a no-op.
    line-aligned edges, no seam, no streak. A streak means a coherency
    step is missing (F-DM11); a wrong colour means a mapping regression
    (D5 of ADR-0044 is unchanged — so it would be an addressing error).
+   **What the photograph cannot show:** the bands are static across
+   fields and the framebuffer is never cleared, so a dropped or late
+   line is invisible in it — the capture is evidence of mapping and
+   coherency, not of completeness; the counters and `lines_dma`
+   (expected: one armed line per published line — `height` per field,
+   timeouts 0) are the completeness detector.
 4. The stall, timeout and error counters — **reset per run** and
    printed after the bands field and after each R-PO configuration:
    expected 0, 0, 0.
@@ -235,15 +286,21 @@ guest, the frozen R0375 method, the reference configuration
 output re-measure".
 
 **Validity first (the condition-trigger discipline):** the three `none`
-controls must be flat and at 125; if they decay or differ, the block
-is void and re-run, and no case below fires.
+controls must be **flat within ±1 and none below 124**; a spread greater
+than 1, or any control below 124, voids the block — the capture is still
+sent and recorded as void, no case below fires, and the re-run is a new
+session. `+fb`'s position in the run order (it no longer follows a
+`+hook` run) is licensed by this criterion.
 
-**The release's own acceptance, read before the rule:** `+fb` with the
-DMA sink must be **better than the frozen direct-draw figure** (118
-naive / 117 efficient, `findings.md`), with the bands pixel-identical
-and the counters at zero. **If it is not better, the DMA path is not
-shipped** — R0439's discipline: the sink keeps the direct draw (the D2
-fallback shape), the release is recorded as implemented, measured, not
+**The release's own acceptance, read before the rule:** `+fb` on the
+DMA path must read **≥ 118 — strictly better than the best direct-draw
+figure, 117 (the efficient fill; the naive fill read 118), at identical
+guest workload (the same steps and CCK as `findings.md`'s runs, or
+normalised per CCK)** — with the bands pixel-identical and the counters
+at zero. **If it does not, the DMA path is not shipped**, by an explicit
+mechanism (R0439's discipline): on the release branch `dma_path` is
+forced to 0 (the driver kept, unarmed — as R0439 kept its fast path on
+its branch), the release is recorded as implemented, measured, not
 shipped, and the rule below is read on the direct-draw numbers as they
 stand.
 
@@ -278,7 +335,9 @@ channel/DEBUG/stall diagnostics; the R-PO stage reduced to the target
 configuration — the `nullfill`/`efficient` research variants removed),
 `src/hal/rpi4/CMakeLists.txt` (the new file), `tools/check_rpi4_driver_syntax.sh`
 (the new file in the freestanding syntax check, if it enumerates
-files), ADR-0044 (D3/D4 annotations), the release folder, the state
+files), the `ARM_TO_VC_BUS` comment in `am_fb_rpi4.c` (its "L2-cache-
+bypassing ('uncached') alias" wording reconciled to the datasheet's:
+uncached on the VideoCore's side), ADR-0044 (D3/D4 annotations), the release folder, the state
 file. **No change to `src/machine/`, `include/aminds/`, the host mock,
 any frozen suite, the memory map (`mmu.c`), the audio device or the
 model's sink boundary.** `sizeof(am_machine_t)` unchanged by

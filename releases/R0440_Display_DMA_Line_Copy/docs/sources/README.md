@@ -13,3 +13,8 @@
 - **Mailbox property interface** — the `raspberrypi/firmware` wiki,
   https://raw.githubusercontent.com/wiki/raspberrypi/firmware/Mailbox-property-interface.md
   (29,399 bytes), stored verbatim as `firmware_mailbox_property_interface.md`.
+  - `bcm2711_1.2.3_arm_physical_addresses.txt` — §1.2.3 (added at Gate 2
+    attempt 2: it carries the datasheet's one "uncached" sentence about
+    the RAM bus window — "the uncached bus address range on the VideoCore
+    starting at 0x0_0000_0000" — which the record now quotes; the
+    0xC000_0000 window is called "the 1G uncached range" in chapter 4).
