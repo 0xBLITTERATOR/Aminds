@@ -127,6 +127,17 @@ single-buffered — the sink draws each line directly into the one
 VideoCore framebuffer as it arrives, tearing on scan-out, with no swap
 (`on_frame` is a no-op for the buffer in this release; double-buffering
 is the pacing release's, with the swap policy its measurement decides).**
+*Amended in place 2026-09-07 by ADR-0048 (R0440, ratified): the DRAW
+PATH clause — "draws each line directly … as it arrives" — becomes "the
+sink converts each line into a cache-resident staging buffer and a
+BCM2711 DMA channel copies it into the framebuffer, lagging the model by
+up to one line"; the BUFFER policy in this same sentence — single-
+buffered, tearing on scan-out, no swap, `on_frame` a no-op — and the
+deferrals to the pacing release are UNCHANGED. Measured reason: the
+direct draw's DRAM traffic cost the busy machine ~6% (research/
+Platform_Output_Cost); the copy leaves Core 0 (ADR-0047 D3, C-DN8's
+disposition). D5's mapping is unchanged; D4's VERIFY list gains
+ADR-0048 D4's items.*
 "No pacing" is true of the governor, not of the buffer, which is
 single. Tearing and the real refresh rate are expected and are the
 measurements the pacing release consumes, not defects here.

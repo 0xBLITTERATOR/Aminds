@@ -1,6 +1,6 @@
 # R0440 — Platform Output: the framebuffer copy off Core 0 (the DMA line copy)
 
-**Status:** **PLANNED — Gates 0-1 complete; Gate 2: two blind attempts applied, mechanical verification pass recorded; ADR-0048 awaiting ratification; opened 2026-09-06** as ADR-0047 D5's next
+**Status:** **IN PROGRESS — Gates 0-2 complete, ADR-0048 RATIFIED 2026-09-07; Gate 3 (Opus, release branch) in progress; opened 2026-09-06** as ADR-0047 D5's next
 step after R0439 (measured, not shipped) and as **C-DN8's disposition**
 (ADR-0047 D3, ratified: "the copy is off Core 0 or halved or both, and …
 the release re-measures busy + output under the frozen method").
@@ -161,7 +161,8 @@ Unchanged.
   a live-register row for the PAGE dependency; PRIORITY 0 recorded), 9
   minor — all applied; `docs/gate2_review_attempt2.md`. **The reviewer's
   disposition: no third blind review; a recorded mechanical verification
-  pass instead** — `docs/gate2_verification_pass.md`. Then ratification.
+  pass instead** — `docs/gate2_verification_pass.md`. **Ratified by Francesco 2026-09-07** ("Ok chiaro, ratifico e vai avanti"; his question — is this multicore? — answered no and recorded in the ADR's status).
+- **Gate 3 (2026-09-07, in progress):** Opus (`gate-new-mechanism-implementation`), branch `release/r0440-display-dma-line-copy`; the driver, the sink, the stages per `specs/dma_line_copy.md`. Notes: `docs/gate3_implementation_notes.md`.
 - **Gate 3:** Opus, release branch.
 - **Gate 4:** verify; bounds; hand-off.
 - **Target session:** Francesco.

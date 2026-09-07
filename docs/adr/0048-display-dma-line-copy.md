@@ -1,12 +1,21 @@
 # ADR-0048 — The framebuffer copy leaves Core 0: the Pi 4 display sink's DMA line copy
 
-- **Status:** **PROPOSED — attempt 3 text, 2026-09-07** (authored
-  2026-09-06; amended after two blind Gate 2 reviews: attempt 1 FAIL
-  3B/8C/10m, attempt 2 FAIL 3B/9C/9m — all findings applied; the second
-  reviewer's disposition: no third blind review, a recorded mechanical
-  verification pass instead — `docs/gate2_verification_pass.md`).
-  Awaiting Francesco's ratification (§6.3: a HAL boundary's implementation changes by ADR;
-  the real-time consequence is §4.5.1's).
+- **Status:** **RATIFIED by Francesco, 2026-09-07** ("Ok chiaro, ratifico e
+  vai avanti"), D1–D5 as they stand after two blind Gate 2 reviews
+  (attempt 1 FAIL 3B/8C/10m; attempt 2 FAIL 3B/9C/9m — no design fault
+  either time, every finding applied) and the reviewer-prescribed
+  mechanical verification pass (`docs/gate2_verification_pass.md`).
+  **Ratification note recorded:** Francesco asked whether this moves the
+  project to a multicore solution; the answer, given and confirmed:
+  **no** — the DMA controller is a peripheral bus master (the Pi's
+  analogue of Agnus's DMA), the three other Cortex-A72 cores stay parked
+  in `wfe`, the model stays single-threaded on Core 0, the channel is
+  polled; a second core for the copy was the larger alternative (SMP
+  bring-up, inter-core coherency, queues — ADR-0046 R2's anticipated
+  shape) and §6.5 chose the minimal hardware means. Multicore remains a
+  later, separate decision, not precluded. **R0440's Gate 3 opens.** At
+  Gate 5 the review history moves to the release's `docs/adr_history.md`
+  and this header is cleaned.
 - **Date:** authored 2026-09-06, amended 2026-09-07.
 - **Release:** R0440 (Platform Output — the DMA line copy). Gate 0
   record: `releases/R0440_Display_DMA_Line_Copy/docs/research_gate0.md`
