@@ -508,6 +508,39 @@ int main(void)
         }
     }
 
+    /* --- 8b. the staging block's extent, whatever the linker did ------ */
+    {
+        uintptr_t first = 0u;
+        uintptr_t last = 0u;
+        uintptr_t cb_lo = (uintptr_t)&g_cb[0];
+        uintptr_t cb_hi = (uintptr_t)&g_cb[1] + sizeof g_cb[1] - 1u;
+        uintptr_t st_lo = (uintptr_t)&g_stage[0][0];
+        uintptr_t st_hi = (uintptr_t)&g_stage[1][0] + sizeof g_stage[1] - 1u;
+
+        staging_block_extent(&first, &last);
+        check(first <= cb_lo && first <= st_lo && last >= cb_hi
+              && last >= st_hi && first < last,
+              "the staging block's extent covers BOTH the control blocks and"
+              " the staging buffers");
+
+        /*
+         * And the property the addresses alone cannot show: the union does
+         * not care which range comes first. On THIS host the linker places
+         * g_stage below g_cb, so an implementation that simply took
+         * (g_stage's first, g_cb's last) would pass the check above - and
+         * would be inverted in the cross image, where g_cb comes SEVEN PAGES
+         * FIRST. That is the defect this pair of assertions exists for; it
+         * was found by reading the linked image, not by the check.
+         */
+        range_union(100u, 199u, 300u, 399u, &first, &last);
+        check(first == 100u && last == 399u,
+              "range_union(a, b) with a first -> the whole span");
+        range_union(300u, 399u, 100u, 199u, &first, &last);
+        check(first == 100u && last == 399u,
+              "range_union(b, a) with b first -> the SAME span: the union is"
+              " order-independent, so the .bss link order cannot invert it");
+    }
+
     /* --- 9. the anti-drift guard on the one duplicated formula -------- */
     {
         static const uintptr_t k_samples[5] = {

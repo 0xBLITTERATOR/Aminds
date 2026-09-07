@@ -303,6 +303,46 @@ static int query_dma_mask(uint32_t *out_mask)
 }
 
 /*
+ * The union of two address ranges, ORDER-INDEPENDENT. It is its own
+ * function because that property - that it does not care which range comes
+ * first - is exactly what has to be tested, and it can be tested with plain
+ * values instead of with whatever addresses a particular linker chose (on
+ * the host the two objects below land in declaration order, so asserting on
+ * their addresses alone would not catch an implementation that assumed it).
+ */
+static void range_union(uintptr_t a_first, uintptr_t a_last,
+                        uintptr_t b_first, uintptr_t b_last,
+                        uintptr_t *first, uintptr_t *last)
+{
+    *first = (a_first < b_first) ? a_first : b_first;
+    *last = (a_last > b_last) ? a_last : b_last;
+}
+
+/*
+ * R0440 (ADR-0048 D2): the extent of everything in .bss that the ENGINE
+ * reads - the two control blocks and the two staging buffers - as one
+ * range, for the below-1 GB check (F-DM15).
+ *
+ * THE LINK ORDER IS NOT ASSUMED, because it is not the source order: in the
+ * R0440 image the linker placed g_cb at 0x0010_0040 and g_stage at
+ * 0x0010_7040, seven pages apart and in the OPPOSITE order to their
+ * declaration here. A range built as "g_stage[0] .. end of g_cb[1]" - the
+ * first draft of this code, caught by reading the linked image - was
+ * therefore inverted and would have checked nothing. The union is a
+ * conservative superset: it may span unrelated .bss objects, which is
+ * harmless for a bound whose whole content is "everything the engine
+ * touches lies below 0x4000_0000".
+ */
+static void staging_block_extent(uintptr_t *first, uintptr_t *last)
+{
+    range_union((uintptr_t)&g_cb[0],
+                (uintptr_t)&g_cb[1] + sizeof g_cb[1] - 1u,
+                (uintptr_t)&g_stage[0][0],
+                (uintptr_t)&g_stage[1][0] + sizeof g_stage[1] - 1u,
+                first, last);
+}
+
+/*
  * R0440 (ADR-0048 D1): the two control blocks' CONSTANT words. Only
  * dest_ad and txfr_len change per line. Re-run on every am_fb_rpi4_init
  * (the shipped image inits twice) - idempotent by construction.
@@ -467,20 +507,18 @@ int am_fb_rpi4_init(am_fb_rpi4_t *fb)
     fb->lines_dma = 0u;
     {
         uint32_t mask = 0u;
-        uintptr_t stage_first = (uintptr_t)&g_stage[0][0];
-        uintptr_t stage_last = (uintptr_t)&g_cb[1] + sizeof(g_cb[1]) - 1u;
+        uintptr_t stage_first = 0u;
+        uintptr_t stage_last = 0u;
         uintptr_t fb_first = (uintptr_t)fb->base;
         uintptr_t fb_last = fb_first
                             + (uintptr_t)fb->height * (uintptr_t)fb->pitch - 1u;
 
-        /* The staging block checked as ONE range: the two staging buffers
-         * and the two control blocks are consecutive .bss objects, and it is
-         * their whole extent the engine reads. The link map puts .bss at the
-         * low load address (well below 1 GB on this board), but that is
-         * checked, not assumed - the addresses are printed either way. */
-        if (stage_last < stage_first) {
-            stage_last = stage_first;   /* defensive: never a wrapped range */
-        }
+        /* The staging block checked as ONE range: everything in .bss the
+         * ENGINE reads. The link map puts .bss at the low load address (well
+         * below 1 GB on this board), but that is checked, not assumed - and
+         * the addresses are printed either way. */
+        staging_block_extent(&stage_first, &stage_last);
+
         /* A failed query is a mask of 0 - no usable channel - so that
          * am_dma_rpi4_init runs either way and the struct is never left at
          * its .bss zeros, where `channel` 0 would read as a VALID channel.
