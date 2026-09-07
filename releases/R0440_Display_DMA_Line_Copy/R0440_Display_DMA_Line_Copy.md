@@ -1,6 +1,6 @@
 # R0440 — Platform Output: the framebuffer copy off Core 0 (the DMA line copy)
 
-**Status:** **IN PROGRESS — Gates 0-2 complete, ADR-0048 RATIFIED 2026-09-07; Gate 3 (Opus, release branch) in progress; opened 2026-09-06** as ADR-0047 D5's next
+**Status:** **IN PROGRESS — Gates 0-4 complete on the release branch; HANDED OFF for the target session; Gate 5 reads the capture; opened 2026-09-06** as ADR-0047 D5's next
 step after R0439 (measured, not shipped) and as **C-DN8's disposition**
 (ADR-0047 D3, ratified: "the copy is off Core 0 or halved or both, and …
 the release re-measures busy + output under the frozen method").
@@ -162,7 +162,8 @@ Unchanged.
   minor — all applied; `docs/gate2_review_attempt2.md`. **The reviewer's
   disposition: no third blind review; a recorded mechanical verification
   pass instead** — `docs/gate2_verification_pass.md`. **Ratified by Francesco 2026-09-07** ("Ok chiaro, ratifico e vai avanti"; his question — is this multicore? — answered no and recorded in the ADR's status).
-- **Gate 3 (2026-09-07, in progress):** Opus (`gate-new-mechanism-implementation`), branch `release/r0440-display-dma-line-copy`; the driver, the sink, the stages per `specs/dma_line_copy.md`. Notes: `docs/gate3_implementation_notes.md`.
+- **Gate 3 (2026-09-07, complete):** Opus, branch `release/r0440-display-dma-line-copy` (a2f54f6a the acceptance test first; 7495507e the driver, the sink, the stages; b30d5075 two test gaps closed; f42e1617 the staging range inverted by the .bss link order — F-DM15's bound had checked nothing; 738127b8 a second init could have left two masters on the framebuffer; afae06cb notes). Verify 28,684 → **28,752 / 0**; 67 host assertions on the DMA arithmetic inside verify; eleven mutations caught; both cross builds green; `sizeof(am_machine_t)` unchanged; bounds exactly the spec's. Notes: `docs/gate3_implementation_notes.md`.
+- **Gate 4 (2026-09-07, complete):** independent verify 28,752 / 0; cross images rebuilt with identical hashes (shipped 521,272 bytes `842ae5c7…`); the per-line sequence and the two fixes read in the code; obligations mapped; `tests/host/validation_report.md`. **Handed off: Francesco's one boot** (the shipped image from the branch; the `[R0440] dma:` line, the bands photograph, the five-run R-PO block). Gate 5 reads D5's rule on the capture.
 - **Gate 3:** Opus, release branch.
 - **Gate 4:** verify; bounds; hand-off.
 - **Target session:** Francesco.
