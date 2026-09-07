@@ -139,7 +139,7 @@ Unchanged.
 - **Gate 1 (2026-09-06, complete):** `docs/adr/0048-display-dma-line-copy.md`
   (PROPOSED), `specs/dma_line_copy.md`.
 - **Gate 2 (in progress):** attempt 1 blind Opus (2026-09-06) — FAIL,
-  "the decision itself is right": 3 blocking (the arm's invariant
+  "The decision itself is right": 3 blocking (the arm's invariant
   `CS.ACTIVE == 0` before every `CONBLK_AD` write unstated and the
   ping-pong's rationale false under the spec's sequence; "32-bit
   addressing" contradicted by the source — 30-bit engines through the

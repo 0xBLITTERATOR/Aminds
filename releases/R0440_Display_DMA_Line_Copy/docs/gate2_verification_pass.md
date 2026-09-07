@@ -44,7 +44,7 @@ The second blind reviewer's disposition: no third blind review; instead a record
 
 - record — `" 0x40001 — returns the bus address; "`: not a quotation; the span between two quoted mailbox tag names ("Allocate buffer" … "Set depth") that the regex paired. The tag names themselves match the stored wiki.
 - spec — `"none — direct draw"`: this release's own UART string.
-- release — `"the decision itself is right"`: a quotation of `gate2_review_attempt1.md` (line 46), which the corpus excludes by construction; verified present there.
+- release — `"The decision itself is right"`: a quotation of `gate2_review_attempt1.md` line 46 ("**The decision itself is right, and I say so before the findings.**"), which the corpus excludes by construction; verified with a case-insensitive grep after a first case-sensitive grep returned 0 against the lower-case rendering the release document carried — the release document now quotes it with the source's capital.
 - release — `"32-bit addressing"` and `"§1.2.4's 'uncached'"`: the two erroneous phrases quoted **as the findings' names** in the Gate plan's account of attempt 1 and attempt 2 — mentions of errors, attributed as errors, not claims.
 
 ## 4. Result
