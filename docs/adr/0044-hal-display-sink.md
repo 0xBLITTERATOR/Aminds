@@ -144,6 +144,8 @@ measurements the pacing release consumes, not defects here.
 
 ### D4 — The bring-up VERIFY items are Francesco's Bare-Metal Target Validation (§34.5)
 
+*Amended in place 2026-09-07 by ADR-0049 (R0441, ratified): the chosen depth is now 16-bit RGB565, not 32-bit XRGB8888; the VERIFY list gains the granted-depth read-back, the 16-bpp pitch (1,824 bytes) and its alignment, and the RGB565-vs-BGR565 byte/bit order — the analogue of R0436's 32-bit R-in-low-byte, settled by the eight-band capture. If the firmware refuses 16, the sink falls back to 32-bit XRGB8888. See ADR-0049 D2.*
+
 The mailbox tag sequence (allocate buffer, set physical/virtual size,
 set depth, set pixel order, get pitch), the returned framebuffer base
 and pitch, and whether the Pi 4 firmware in this configuration yields a
@@ -157,7 +159,14 @@ The host mock (D5) proves the model-side path with no hardware.
 - **Colour:** the Display Representation's 12-bit RGB (4:4:4) expands to
   the framebuffer's depth (D4's chosen depth — 32-bit XRGB8888 the
   likely bring-up choice; each 4-bit component replicated to 8 bits,
-  `c | c<<4`, the exact expansion stated so it is not magic).
+  `c | c<<4`, the exact expansion stated so it is not magic). *Amended
+  in place 2026-09-07 by ADR-0049 (R0441, ratified): the shipped depth
+  is 16-bit RGB565, and the expansion is the same bit-replication
+  generalised to 5 and 6 bits — `r5=(r4<<1)|(r4>>3)`, `g6=(g4<<2)|(g4>>2)`,
+  `b5=(b4<<1)|(b4>>3)`, packed `(r5<<11)|(g6<<5)|b5` — injective, so
+  lossless for OCS 4:4:4. The 32-bit `c|c<<4` path is kept for the
+  depth-32 fallback (ADR-0049 D1). Geometry and the host mock below are
+  unchanged.*
 - **Geometry:** `units` periods per line (904/908/912) map to
   framebuffer columns; the field's lines to rows; progressive for now
   (the interlace field alternation reaches rows in the pacing release,

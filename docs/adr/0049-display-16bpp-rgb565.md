@@ -1,14 +1,16 @@
 # ADR-0049 — The Pi 4 framebuffer goes 16-bit (RGB565): halve the store bandwidth the display cost is bound by
 
-- **Status:** **PROPOSED — awaiting Francesco's ratification,
-  2026-09-07.** Blind Gate 2 (Opus, the Platform Output owner's review):
-  **PASS WITH CONDITIONS** — 0 blocking, 3 conditions, 5 minor, all
-  applied (`releases/R0441_Display_16bpp/docs/gate2_review_attempt1.md`);
-  the RGB565 mapping re-derived lossless, every mailbox citation carried,
-  the model untouched, amendment discipline as ADR-0047/0048. Real-time
+- **Status:** **RATIFIED by Francesco, 2026-09-07** ("ratifico"),
+  D1–D8 as they stand after the blind Gate 2 (Opus, PASS WITH CONDITIONS
+  — 0 blocking, 3 conditions, 5 minor, all applied;
+  `releases/R0441_Display_16bpp/docs/gate2_review_attempt1.md`): the
+  RGB565 mapping re-derived lossless, every mailbox citation carried, the
+  model untouched, amendment discipline as ADR-0047/0048. Real-time
   execution is Historical Fidelity (Manifest §4.5.1) and the authority
-  over it is his (§6.3; Preface). At R0441's Gate 5 the review history
-  moves to `docs/adr_history.md` and this header is cleaned.
+  over it is his (§6.3; Preface). **R0441's Gate 3 opens; Lever B's
+  representative-guest charge (D6) opens in parallel.** At Gate 5 the
+  review history moves to `docs/adr_history.md` and this header is
+  cleaned.
 - **Date:** 2026-09-07.
 - **Release:** R0441 (Platform Output — the 16-bpp framebuffer). Gate 0
   record: `releases/R0441_Display_16bpp/docs/research_gate0.md` —
