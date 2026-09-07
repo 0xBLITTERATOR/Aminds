@@ -114,6 +114,15 @@ add_executable(aminds_rpi4_boot
     # boundary is include/aminds/am_display_sink.h. Not hardware-validated
     # here - the mailbox sequence is Francesco's bring-up VERIFY (D4).
     am_fb_rpi4.c
+    # R0440 (ADR-0048 D1/D2/D6): the BCM2711 DMA channel that copies each
+    # converted line into the framebuffer, so the copy leaves Core 0. Driven
+    # from am_fb_rpi4.c and from nowhere else; board-specific (BCM2711 DMA
+    # controller), confined to src/hal/rpi4/ per ADR-0008. Not
+    # hardware-validated here - the channel the firmware grants, the
+    # 0xC000_0000 alias and the cache coherency are Francesco's bring-up
+    # VERIFY (D4); the arithmetic is proven host-side inside `verify`
+    # (releases/R0440_Display_DMA_Line_Copy/tests/host/test_dma_arith.c).
+    am_dma_rpi4.c
     # R0438 (ADR-0046 D3/D4/D5): the BCM2711 PWM audio device and its SPSC
     # ring, the Pi 4 implementation of the HAL audio sink. Board-specific
     # (BCM2711 PWM/clock/GPIO), confined to src/hal/rpi4/ per ADR-0008; the

@@ -2,6 +2,16 @@
  * am_fb_rpi4.c - R0436 (ADR-0044 D3/D5): the BCM2711 VideoCore mailbox
  * framebuffer and its Display-Representation draw.
  *
+ * R0440 (ADR-0048 D1/D3/D6) amends the DRAW PATH, and only that: on_line
+ * now converts each line into one of two cache-resident staging buffers and
+ * a BCM2711 DMA channel copies it into the framebuffer, so the ~6 % of the
+ * busy run that was Core 0's DRAM traffic becomes the engine's. The buffer
+ * policy (single-buffered, tear on scan-out, no swap), the ADR-0044 D5
+ * colour mapping and the geometry are UNCHANGED. The R0436 per-pixel draw
+ * survives verbatim as the fallback, taken when the firmware offers no full
+ * channel, when a buffer lies outside the engines' 1 GB window, or when a
+ * bounded wait expires mid-run.
+ *
  * SOURCES (No Magic, §7.2): the mailbox register offsets and the channel
  * numbering are the "BCM2711 ARM Peripherals" datasheet's VideoCore
  * mailbox section; the property tags and their argument layouts are the
@@ -54,16 +64,37 @@
 #define TAG_ALLOCATE_FB   0x00040001u   /* in: alignment; out: base, size      */
 #define TAG_GET_PITCH     0x00040008u   /* out: bytes per row                  */
 
+/*
+ * R0440 (ADR-0048 D2): which DMA channels the firmware leaves to us
+ * (firmware property-interface doc, "Get DMA channels"): request length 0,
+ * response one u32, "Bits 0-15: DMA channels 0-15 (0=do not use, 1=usable)".
+ * "Caller assumes that the VC has enabled all the usable DMA channels" -
+ * which is why the driver's ENABLE write is idempotent if that holds and
+ * load-bearing if it does not.
+ */
+#define TAG_GET_DMA_CHANNELS 0x00060001u
+
 #define PIXORDER_RGB 1u
 
 /*
  * ARM physical -> VideoCore bus address (datasheet §1.2.4). The GPU sees
- * ARM RAM through its own bus aliases; 0xC0000000 selects the L2-cache
- * -bypassing ("uncached") alias, the standard choice for a message
- * buffer the ARM and GPU must both see coherently. The low-1GB mask is
- * safe because the mailbox message buffer is a small .bss object in low
- * RAM. WHICH alias the firmware in this configuration wants is a VERIFY
- * item (D4).
+ * ARM RAM through its own bus aliases; 0xC0000000 selects the RAM window
+ * the datasheet calls "the 1G uncached range C000_0000->ffff_ffff"
+ * (chapter 4's ENABLE PAGE/PAGELITE descriptions) and whose bus addresses
+ * §1.2.3 maps "onto the uncached bus address range on the VideoCore
+ * starting at 0x0_0000_0000". R0440 (ADR-0048's Gate 2, attempt 2)
+ * reconciles the earlier wording here - "the L2-cache-bypassing
+ * ('uncached') alias" - to the source's: UNCACHED IS SAID OF THE
+ * VIDEOCORE'S caches, not the ARM's, about which the datasheet says
+ * nothing at all. The ARM's caches remain the ARM's to maintain, which is
+ * what the cleans in this file and in am_dma_rpi4.c do. It is the standard
+ * choice for a message buffer the ARM and GPU must both see coherently,
+ * and (R0440) it is the address form the DMA engines require for RAM
+ * (§1.2.4, F-DM9). The low-1GB mask is safe because the mailbox message
+ * buffer is a small .bss object in low RAM - and, for the DMA path, because
+ * am_dma_rpi4_init CHECKS both ranges against 0x4000_0000 rather than
+ * trusting it. WHICH alias the firmware in this configuration wants is a
+ * VERIFY item (D4).
  */
 #define ARM_TO_VC_BUS(p) ((((uint32_t)(uintptr_t)(p)) & 0x3FFFFFFFu) | 0xC0000000u)
 
@@ -76,6 +107,30 @@
  */
 #define MBOX_BUF_WORDS 36u
 static volatile uint32_t g_mbox[MBOX_BUF_WORDS] __attribute__((aligned(16)));
+
+/*
+ * R0440 (ADR-0048 D1): the two STAGING LINE BUFFERS and their control
+ * blocks. Static and in .bss, per ADR-0016 C10 (no heap on target), and
+ * 64-BYTE ALIGNED: one staging line is AM_FB_RPI4_REQ_WIDTH x 4 = 3,648
+ * bytes = 57 x 64, so neither staging line nor control block shares a
+ * Cortex-A72 cache line with its neighbour - the ARM cleans one while the
+ * engine may be reading the other.
+ *
+ * WHY TWO. The wait for the channel sits AFTER the conversion and the clean
+ * and immediately before the arm, so line N's conversion overlaps line N-1's
+ * copy; that overlap is the second buffer's only reason (with the wait
+ * before the conversion, one buffer would be exactly as safe and the second
+ * would be state without a reason, §7.2). Reuse is safe by construction: the
+ * buffer being converted now was armed two lines ago and its transfer
+ * completed before the previous line's arm - this same wait.
+ *
+ * They are sized by the REQUESTED width, not the granted one, because they
+ * are .bss objects fixed at link time; `n` is clamped to both (the sink
+ * boundary promises no bound on `units`).
+ */
+static uint32_t g_stage[2][AM_FB_RPI4_REQ_WIDTH] __attribute__((aligned(64)));
+static am_dma_cb_t g_cb[2];
+static unsigned g_next;   /* which staging buffer the next line uses: 0 or 1 */
 
 /*
  * Cache maintenance for the message buffer. main.c enables the MMU and
@@ -211,6 +266,86 @@ static int base_usable(uint32_t raw_base, uint32_t raw_pitch)
     return (raw_base & 0x3FFFFFFFu) != 0u && raw_pitch != 0u;
 }
 
+/*
+ * R0440 (ADR-0048 D2): ask the firmware which DMA channels are ours.
+ *
+ * THE ORDERING IS LOAD-BEARING (§16.3, stated so it is not discovered):
+ * g_mbox is ONE static message buffer, and am_fb_rpi4_init reads the
+ * granted geometry, base and pitch OUT of it after the allocate. This
+ * second message overwrites those words, so it runs only after they have
+ * been latched into am_fb_rpi4_t - never between the allocate and its
+ * readback. That is why the call site is at the very END of
+ * am_fb_rpi4_init. Returns 1 and the mask on success, 0 on a mailbox
+ * failure (the sink then falls back to the direct draw).
+ */
+static int query_dma_mask(uint32_t *out_mask)
+{
+    uint32_t i;
+    uint32_t mask_idx;
+
+    g_mbox[1] = MBOX_CODE_REQUEST;
+    i = 2u;
+    g_mbox[i++] = TAG_GET_DMA_CHANNELS;
+    g_mbox[i++] = 4u;   /* value buffer: one u32 (request length 0)  */
+    g_mbox[i++] = 0u;   /* request/response indicator                */
+    mask_idx = i;
+    g_mbox[i++] = 0u;   /* the mask, written back here               */
+    g_mbox[i++] = MBOX_TAG_END;
+    g_mbox[0] = i * (uint32_t)sizeof(uint32_t);
+
+    if (!mbox_call()) {
+        return 0;
+    }
+    if (out_mask != NULL) {
+        *out_mask = g_mbox[mask_idx];
+    }
+    return 1;
+}
+
+/*
+ * R0440 (ADR-0048 D1): the two control blocks' CONSTANT words. Only
+ * dest_ad and txfr_len change per line. Re-run on every am_fb_rpi4_init
+ * (the shipped image inits twice) - idempotent by construction.
+ */
+static void dma_prefill_cbs(void)
+{
+    unsigned i;
+
+    for (i = 0u; i < 2u; i++) {
+        g_cb[i].ti = AM_DMA_RPI4_TI_SRC_INC | AM_DMA_RPI4_TI_SRC_WIDTH
+                     | AM_DMA_RPI4_TI_DEST_INC | AM_DMA_RPI4_TI_DEST_WIDTH;
+        g_cb[i].source_ad = AM_DMA_RPI4_BUS(&g_stage[i][0]);
+        g_cb[i].dest_ad = 0u;     /* per line */
+        g_cb[i].txfr_len = 0u;    /* per line */
+        g_cb[i].stride = 0u;      /* linear mode: no stride */
+        g_cb[i].nextconbk = 0u;   /* no chain: ACTIVE clears at the end     */
+        g_cb[i].reserved0 = 0u;   /* Table 34: "Reserved - set to zero."    */
+        g_cb[i].reserved1 = 0u;
+    }
+    g_next = 0u;
+}
+
+/*
+ * R0440 (ADR-0048 D3): once the channel owns the copy, the ARM must hold no
+ * dirty line of the framebuffer - one could otherwise be evicted later over
+ * a pixel the engine had already written. `dc civac` cleans AND invalidates
+ * one line by virtual address; the same idiom, and the same 64-byte
+ * Cortex-A72 stride, mbox_buf_clean_invalidate and am_fb_rpi4_flush already
+ * use. Run once per init, over the whole granted buffer, and never again:
+ * on the DMA path the ARM does not write these bytes at all.
+ */
+static void fb_clean_invalidate(const am_fb_rpi4_t *fb)
+{
+    uintptr_t p = (uintptr_t)fb->base;
+    uintptr_t end = p + (uintptr_t)fb->height * (uintptr_t)fb->pitch;
+
+    __asm__ volatile("dsb sy" ::: "memory");
+    for (; p < end; p += 64u) {
+        __asm__ volatile("dc civac, %0" :: "r"(p) : "memory");
+    }
+    __asm__ volatile("dsb sy" ::: "memory");
+}
+
 int am_fb_rpi4_init(am_fb_rpi4_t *fb)
 {
     uint32_t i;
@@ -310,6 +445,58 @@ int am_fb_rpi4_init(am_fb_rpi4_t *fb)
         return 3;   /* implausible response - do not draw into it */
     }
     fb->ready = 1;
+
+    /*
+     * R0440 (ADR-0048 D1/D2/D3) - THE DMA LINE COPY, set up last.
+     *
+     * Last for the g_mbox reason above: every word this function reads out
+     * of the message buffer has been latched into `fb` by now, so the mask
+     * query may safely overwrite it. On any failure - the mailbox refusing
+     * the query, no usable FULL channel, or either range outside the 30-bit
+     * engines' 1 GB window - dma_path stays 0 and on_line is R0436's direct
+     * draw, unchanged; main.c prints which path is live, so no capture can
+     * misattribute a measurement.
+     *
+     * Idempotent by construction: main.c calls am_fb_rpi4_init twice (the
+     * bands stage and the R-PO stage), so the query, the ENABLE
+     * read-modify-write, CS.RESET, the DEBUG clear and this prefill all
+     * repeat harmlessly - and the second CS.RESET aborts any transfer still
+     * in flight from the previous stage, which is intended.
+     */
+    fb->dma_path = 0;
+    fb->lines_dma = 0u;
+    {
+        uint32_t mask = 0u;
+        uintptr_t stage_first = (uintptr_t)&g_stage[0][0];
+        uintptr_t stage_last = (uintptr_t)&g_cb[1] + sizeof(g_cb[1]) - 1u;
+        uintptr_t fb_first = (uintptr_t)fb->base;
+        uintptr_t fb_last = fb_first
+                            + (uintptr_t)fb->height * (uintptr_t)fb->pitch - 1u;
+
+        /* The staging block checked as ONE range: the two staging buffers
+         * and the two control blocks are consecutive .bss objects, and it is
+         * their whole extent the engine reads. The link map puts .bss at the
+         * low load address (well below 1 GB on this board), but that is
+         * checked, not assumed - the addresses are printed either way. */
+        if (stage_last < stage_first) {
+            stage_last = stage_first;   /* defensive: never a wrapped range */
+        }
+        /* A failed query is a mask of 0 - no usable channel - so that
+         * am_dma_rpi4_init runs either way and the struct is never left at
+         * its .bss zeros, where `channel` 0 would read as a VALID channel.
+         * main.c's line says what a zero mask means. */
+        if (!query_dma_mask(&mask)) {
+            mask = 0u;
+        }
+        if (am_dma_rpi4_init(&fb->dma, mask, stage_first, stage_last,
+                             fb_first, fb_last) == 0) {
+            fb->dma_path = 1;
+        }
+        if (fb->dma_path) {
+            fb_clean_invalidate(fb);
+            dma_prefill_cbs();
+        }
+    }
     return 0;
 }
 
@@ -340,13 +527,23 @@ static uint32_t expand_12_to_xrgb8888(uint16_t c)
 }
 
 /*
- * on_line: draw one completed Display-Representation line. Single-
- * buffered, straight into the one framebuffer as it arrives (ADR-0044
- * D3), tearing on scan-out by design. Geometry maps units -> columns and
- * the line's own vpos -> row (D5), clamped to the granted framebuffer so
- * a longer line or a taller field never writes out of bounds. Progressive
- * for now - interlace field alternation reaches rows at the pacing
- * release (D5).
+ * on_line: place one completed Display-Representation line into the
+ * framebuffer. Single-buffered, tearing on scan-out by design (ADR-0044
+ * D3). Geometry maps units -> columns and the line's own vpos -> row (D5),
+ * clamped to the granted framebuffer so a longer line or a taller field
+ * never writes out of bounds. Progressive for now - interlace field
+ * alternation reaches rows at the pacing release (D5).
+ *
+ * R0440 (ADR-0048 D1) amends HOW it gets there, and nothing else: the line
+ * is converted into the free one of two cache-resident staging buffers,
+ * that buffer is cleaned to the Point of Coherency, and a DMA channel is
+ * armed to copy it into the row - so Core 0 pays 912 cache-resident stores,
+ * a 57-line clean and three peripheral accesses instead of 3,648 bytes of
+ * DRAM traffic. The framebuffer therefore LAGS the model by up to one line
+ * (the transfer armed for line N-1 is only guaranteed complete at line N's
+ * arm) and the field's last line is armed but not awaited - immaterial
+ * under D3's ratified tear-on-scan-out policy, and stated rather than
+ * discovered.
  */
 static void fb_on_line(void *ctx, const am_display_line_t *line)
 {
@@ -354,6 +551,9 @@ static void fb_on_line(void *ctx, const am_display_line_t *line)
     volatile uint8_t *row;
     uint32_t x;
     uint32_t n;
+    unsigned i;
+    uintptr_t p;
+    uintptr_t end;
 
     if (fb == NULL || !fb->ready || line == NULL) {
         return;
@@ -361,15 +561,98 @@ static void fb_on_line(void *ctx, const am_display_line_t *line)
     if (line->vpos >= fb->height) {
         return;   /* off the bottom of the granted buffer */
     }
+
+    if (!fb->dma_path) {
+        /*
+         * THE FALLBACK - R0436's draw, verbatim: no usable full channel, a
+         * buffer outside the engines' 1 GB window, or a bounded wait that
+         * expired mid-run (the channel was reset first, so the ARM is the
+         * only master here - ADR-0048 D3).
+         */
+        n = line->units;
+        if (n > fb->width) {
+            n = fb->width;
+        }
+        row = (volatile uint8_t *)fb->base + (uintptr_t)line->vpos * fb->pitch;
+        for (x = 0u; x < n; x++) {
+            volatile uint32_t *px =
+                (volatile uint32_t *)(row + (uintptr_t)x * 4u);
+            *px = expand_12_to_xrgb8888(line->colour[x]);
+        }
+        return;
+    }
+
+    /* Clamped to the granted width AND to the staging buffers' own size:
+     * the sink boundary promises no bound on `units`, and a wider granted
+     * mode must not overrun .bss (ADR-0048 D1, condition C-8). */
     n = line->units;
     if (n > fb->width) {
         n = fb->width;
     }
-    row = (volatile uint8_t *)fb->base + (uintptr_t)line->vpos * fb->pitch;
-    for (x = 0u; x < n; x++) {
-        volatile uint32_t *px = (volatile uint32_t *)(row + (uintptr_t)x * 4u);
-        *px = expand_12_to_xrgb8888(line->colour[x]);
+    if (n > AM_FB_RPI4_REQ_WIDTH) {
+        n = AM_FB_RPI4_REQ_WIDTH;
     }
+    if (n == 0u) {
+        return;   /* the bus never delivers an empty line (am_bus.c guards
+                   * units > 0) and the full-channel table is silent on a
+                   * zero length: guarded, not guessed (F-DM7) */
+    }
+
+    i = g_next;
+    g_next ^= 1u;   /* the buffer the PREVIOUS line did not use */
+
+    /* Plain stores into a 3.6 KB buffer expected - an engineering
+     * expectation, not a sourced fact (ADR-0048's Context) - to stay
+     * cache-resident. This conversion OVERLAPS the previous line's copy. */
+    for (x = 0u; x < n; x++) {
+        g_stage[i][x] = expand_12_to_xrgb8888(line->colour[x]);
+    }
+
+    /* Clean exactly the converted bytes to the Point of Coherency: the
+     * engine reads them from RAM (64-byte Cortex-A72 line; the buffer is
+     * 64-byte aligned, so this covers [0, n*4) and nothing else). */
+    p = (uintptr_t)&g_stage[i][0];
+    end = p + (uintptr_t)n * 4u;
+    for (; p < end; p += 64u) {
+        __asm__ volatile("dc cvac, %0" :: "r"(p) : "memory");
+    }
+    __asm__ volatile("dsb sy" ::: "memory");
+
+    /* The two per-line words. The ARM cleans the control block inside the
+     * arm, not here (one clean, not two). */
+    g_cb[i].dest_ad = AM_DMA_RPI4_BUS((volatile uint8_t *)fb->base
+                                      + (uintptr_t)line->vpos * fb->pitch);
+    g_cb[i].txfr_len = n * 4u;
+
+    /*
+     * THE ARM'S INVARIANT (ADR-0048 D1 step 3): the channel idle before
+     * every CONBLK_AD write. CS.ACTIVE is the CHANNEL's, so this waits for
+     * the PREVIOUS line's transfer - which has had the model's whole line
+     * time plus this line's conversion to complete. On expiry the channel is
+     * RESET FIRST (never two masters on the framebuffer, D3), this line is
+     * dropped, and the rest of the run is the direct draw; the `timeouts`
+     * counter is what the capture reports, so the path cannot be
+     * misattributed.
+     */
+    if (am_dma_rpi4_wait_idle(&fb->dma) != 0) {
+        am_dma_rpi4_stop(&fb->dma);
+        fb->dma_path = 0;
+        return;
+    }
+
+    /*
+     * The DEBUG/CS readback ADR-0048 D4 item 2 asks for, taken ONCE - after
+     * the first transfer has been waited to completion, which is here, on
+     * the second line. It is the only line of the run that costs a fourth
+     * peripheral access; every other line costs exactly three (the poll's CS
+     * read, the CONBLK_AD write, the CS write).
+     */
+    if (fb->lines_dma == 1u) {
+        am_dma_rpi4_sample_debug(&fb->dma);
+    }
+
+    am_dma_rpi4_arm(&fb->dma, &g_cb[i]);
+    fb->lines_dma++;
 }
 
 /*
@@ -403,6 +686,14 @@ am_display_sink_t am_fb_rpi4_sink(am_fb_rpi4_t *fb)
  * Continuous-display coherency (this per-frame clean vs. mapping the
  * framebuffer non-cacheable / write-combining) is the pacing release's
  * decision; for the single one-shot draw this explicit flush is enough.
+ *
+ * R0440 (ADR-0048 D3/D6): A NO-OP ON THE DMA PATH. The ARM writes no
+ * framebuffer pixel there and holds no dirty line of it (am_fb_rpi4_init
+ * cleaned-and-invalidated the whole range once); the engine writes RAM
+ * through the window the VideoCore scans out. Cleaning here would be work
+ * with nothing to clean - and the contract change is stated in the header
+ * rather than left for a caller to discover. On the FALLBACK it keeps its
+ * R0436 meaning exactly, which is why main.c still calls it.
  */
 void am_fb_rpi4_flush(const am_fb_rpi4_t *fb)
 {
@@ -410,6 +701,9 @@ void am_fb_rpi4_flush(const am_fb_rpi4_t *fb)
     uintptr_t end;
 
     if (fb == NULL || !fb->ready || fb->base == NULL) {
+        return;
+    }
+    if (fb->dma_path) {
         return;
     }
     p = (uintptr_t)fb->base;

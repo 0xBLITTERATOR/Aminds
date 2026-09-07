@@ -190,56 +190,16 @@ static void audio_drain_cb(void *ctx)
     am_audio_rpi4_drain((am_audio_rpi4_t *)ctx);
 }
 
-/* R-PO: a display sink that reads NOTHING (the bus still calls
- * am_chipset_display_line and this on_line, but no pixels are copied), to
- * split the framebuffer cost into the per-line hook+accessor vs the actual
- * 912-pixel copy. */
-static void nullfill_on_line(void *ctx, const am_display_line_t *line)
-{
-    (void)ctx;
-    (void)line;
-}
-static void nullfill_on_frame(void *ctx)
-{
-    (void)ctx;
-}
-
-/* R-PO: an EFFICIENT framebuffer fill for the re-measure - the representative
- * shippable write path vs R0436's naive per-pixel VOLATILE loop. The volatile
- * in am_fb_rpi4's on_line forces one store per pixel and blocks the compiler
- * from batching/vectorising; a plain (non-volatile) uint32_t* fill lets it
- * emit wide stores. Coherency (a per-frame flush, or an uncached/DMA path) is
- * the display/pacing release's design choice; this measures the FILL cost, the
- * ~5.6% erosion's source. Does not touch the frozen R0436 sink. Writes the
- * corrected R-in-low-byte order (matches expand_12_to_xrgb8888). */
-static void efficient_on_line(void *ctx, const am_display_line_t *line)
-{
-    am_fb_rpi4_t *fb = (am_fb_rpi4_t *)ctx;
-    uint32_t *row;
-    uint32_t x;
-    uint32_t n;
-
-    if (fb == NULL || !fb->ready || line == NULL) {
-        return;
-    }
-    if (line->vpos >= fb->height) {
-        return;
-    }
-    n = line->units;
-    if (n > fb->width) {
-        n = fb->width;
-    }
-    row = (uint32_t *)(void *)((uint8_t *)fb->base
-                               + (uintptr_t)line->vpos * fb->pitch);
-    for (x = 0u; x < n; x++) {
-        uint32_t c = (uint32_t)line->colour[x];
-        uint32_t r = (c >> 8) & 0xFu;
-        uint32_t g = (c >> 4) & 0xFu;
-        uint32_t b = c & 0xFu;
-
-        row[x] = (r | (r << 4)) | ((g | (g << 4)) << 8) | ((b | (b << 4)) << 16);
-    }
-}
+/*
+ * R0440 (ADR-0048 D6, and the ADR's own Consequences): the R-PO stage's two
+ * RESEARCH VARIANTS - `nullfill` (a sink that copies nothing, to split the
+ * per-line hook from the pixel copy) and `efficient_on_line` (a non-volatile,
+ * batchable fill) - are REMOVED with this release. They answered their
+ * question: the efficient fill cost the same as the naive one, so the ~6 %
+ * is bandwidth and not instructions (research/Platform_Output_Cost/
+ * findings.md, which keeps their record). Neither will ship, and the stage
+ * below is now the TARGET CONFIGURATION and its thermal controls only.
+ */
 
 #endif /* !AM_ENGINE_PROFILE */
 
@@ -333,6 +293,38 @@ static am_display_sink_t g_fb_sink;
  */
 static am_audio_rpi4_t  g_audio;
 static am_audio_sink_t  g_audio_sink;
+
+#ifndef AM_ENGINE_PROFILE   /* the R-PO stage's helpers; the stage is skipped
+                             * in the research image */
+/* R0440: reset the DMA path's per-RUN state, so each configuration in the
+ * R-PO stage reports its own counters and not the accumulation of all of
+ * them (ADR-0048 D4 item 4 - "reset per run"). */
+static void dma_run_reset(void)
+{
+    am_dma_rpi4_reset_counters(&g_fb.dma);
+    g_fb.lines_dma = 0u;
+}
+
+/* R0440: the DMA counters after one configuration. `lines` is the
+ * completeness detector - one armed line per published line - and `path`
+ * says whether the figure just printed belongs to the DMA sink at all. */
+static void print_dma_counters(const char *label)
+{
+    uart0_puts("        [dma ");
+    uart0_puts(label);
+    uart0_puts("] path=");
+    uart0_puts(g_fb.dma_path ? "dma" : "fallback");
+    uart0_puts(" lines=");
+    put_dec((uint64_t)g_fb.lines_dma);
+    uart0_puts(" stalls=");
+    put_dec((uint64_t)g_fb.dma.stalls);
+    uart0_puts(" timeouts=");
+    put_dec((uint64_t)g_fb.dma.timeouts);
+    uart0_puts(" errors=");
+    put_dec((uint64_t)g_fb.dma.errors);
+    uart0_puts("\n");
+}
+#endif /* !AM_ENGINE_PROFILE */
 
 /* ------------------------------------------------------------------ */
 
@@ -694,6 +686,11 @@ void kernel_main(uint64_t entry_exception_level)
             (void)am_machine_attach_display_sink(&g_machine, &g_fb_sink);
             (void)am_machine_reset(&g_machine);
 
+            /* R0440 (ADR-0048 D4 item 4): the counters are per RUN, so this
+             * field reports its own stalls/timeouts/errors and not the
+             * accumulation of everything since boot. */
+            am_dma_rpi4_reset_counters(&g_fb.dma);
+
             /*
              * Paint eight COLOR00 bands, LINE-ALIGNED and for EXACTLY ONE
              * field. The first bring-up elapsed a fixed 227*40 CCK per band
@@ -730,6 +727,62 @@ void kernel_main(uint64_t entry_exception_level)
              * (D4 coherency; the first capture showed torn/stale streaks
              * where cache lines had not yet been evicted). */
             am_fb_rpi4_flush(&g_fb);
+
+            /*
+             * R0440 (ADR-0048 D4 items 1, 2 and 4) - THE DMA DIAGNOSTIC
+             * LINE. Everything Francesco's one boot needs to read the bands
+             * capture: which channels the firmware offered, which was taken,
+             * the two legacy bus addresses the engine was given and whether
+             * both lie in the 30-bit engines' 1 GB window, the DEBUG/CS
+             * readback taken once after the FIRST transfer, and the three
+             * counters for this field alone. `lines` is the completeness
+             * detector the photograph cannot be: a dropped line is invisible
+             * in a static picture, so `lines` should equal the granted
+             * height (313 rows published in one field) with timeouts 0.
+             */
+            uart0_puts("[R0440] dma: mask=0x");
+            put_hex32(g_fb.dma.mask);
+            uart0_puts(" channel=");
+            if (g_fb.dma.channel >= 0) {
+                put_dec((uint64_t)g_fb.dma.channel);
+            } else {
+                uart0_puts("none, direct draw");
+            }
+            uart0_puts(" bus_stage=0x");
+            put_hex32(g_fb.dma.bus_stage);
+            uart0_puts(" bus_fb=0x");
+            put_hex32(g_fb.dma.bus_fb);
+            uart0_puts("\n        below1G=");
+            uart0_puts(g_fb.dma.range_ok ? "yes" : "NO");
+            uart0_puts(" debug=0x");
+            put_hex32(g_fb.dma.debug0);
+            uart0_puts(" cs_err=0x");
+            put_hex32(g_fb.dma.cs_err);
+            uart0_puts(" stalls=");
+            put_dec((uint64_t)g_fb.dma.stalls);
+            uart0_puts(" timeouts=");
+            put_dec((uint64_t)g_fb.dma.timeouts);
+            uart0_puts(" errors=");
+            put_dec((uint64_t)g_fb.dma.errors);
+            uart0_puts(" lines=");
+            put_dec((uint64_t)g_fb.lines_dma);
+            uart0_puts(" path=");
+            uart0_puts(g_fb.dma_path ? "dma\n" : "fallback\n");
+            uart0_puts("        EXPECTED: a channel 0-6, below1G=yes,"
+                       " debug=0x00000000,\n"
+                       "        cs_err with bit 8 CLEAR, stalls/timeouts/errors"
+                       " 0 0 0, lines=");
+            put_dec((uint64_t)g_fb.height);
+            uart0_puts(", path=dma.\n        mask=0x00000000 means the firmware"
+                       " offered no channel (or the\n        query failed);"
+                       " path=fallback means the R0436 direct draw ran and"
+                       "\n        the R-PO numbers below are NOT the DMA"
+                       " path's.\n"
+                       "        The bands themselves must be PIXEL-IDENTICAL"
+                       " to R0436's capture:\n        a streak means a"
+                       " coherency step is missing, a wrong colour means an"
+                       "\n        addressing error (the mapping is unchanged"
+                       " - ADR-0048 D4 item 3).\n");
 
             uart0_puts("[R0436] painted eight line-aligned COLOR00 bands over one\n");
             uart0_puts("        field with the framebuffer sink attached - expect\n");
@@ -915,24 +968,48 @@ void kernel_main(uint64_t entry_exception_level)
      * and the PMU runs carry their own ratio/MHz controls - ~5 min saved) */
     /* ---------------------------------------------------------------
      * R-PO MEASUREMENT STAGE - the Platform Output cost for RTF-3
-     * (research/Platform_Output_Cost/design.md). Times the BUSY guest three
-     * ways with the frozen R0375 method: no sinks (must reproduce ~130 =
-     * R0435's 1.30x baseline), + the framebuffer sink, + the audio sink.
-     * The +fb+audio ratio is the number RTF-3 closure reads: >= 125 (1.25x)
-     * closes RTF-3, < 125 suspends it and opens E1's evaluation (Francesco's
-     * condition). ADR-0046 R3: the framebuffer and audio costs measured
-     * together. Each run re-inits the machine, so the three are independent
-     * and like-for-like (same 134,782,603-CCK budget). This is the
-     * measurement RUN Francesco captures; the numbers are the deliverable.
+     * (research/Platform_Output_Cost/design.md), REDUCED BY R0440 TO ITS
+     * TARGET CONFIGURATION (ADR-0048 D5, D6).
+     *
+     * Five runs, in this order: `none`, `+fb` (the DMA sink as shipped),
+     * `none`, `+fb+audio`, `none` - the frozen R0375 method, the frozen busy
+     * guest, the same 134,782,603-CCK budget in every run, the machine
+     * re-inited by each so they are independent and like-for-like. The three
+     * interleaved `none` controls are the thermal instrument the stage
+     * already had; the research variants that used to sit between them
+     * (`+hook`, the efficient fill) are removed - they will not ship and
+     * their record is research/Platform_Output_Cost/findings.md.
+     *
+     * This is the measurement ADR-0047 D5 named and ADR-0048 D5 pre-declared
+     * the reading rule for. It is Francesco's ONE boot: the numbers, the
+     * counters and the bands photograph are the deliverable, and the rule is
+     * printed below so the capture carries its own interpretation.
      */
-    uart0_puts("\n=== Aminds R-PO - Platform Output cost (RTF-3) ===\n");
+    uart0_puts("\n=== Aminds R-PO - Platform Output cost (RTF-3),"
+               " the DMA sink ===\n");
     if (am_fb_rpi4_init(&g_fb) == 0 && am_audio_rpi4_init(&g_audio) == 0) {
-        unsigned r_hook;
         unsigned r_fb;
         unsigned r_all;
 
         g_fb_sink = am_fb_rpi4_sink(&g_fb);
         g_audio_sink = am_audio_rpi4_sink(&g_audio);
+
+        /* R0440: which path this stage's `+fb` figure actually belongs to.
+         * am_fb_rpi4_init has just run for the SECOND time in this image
+         * (the bands stage was the first), so the channel has been reset
+         * again and the control blocks re-prefilled - ADR-0048 D2. */
+        uart0_puts("[R0440] dma: mask=0x");
+        put_hex32(g_fb.dma.mask);
+        uart0_puts(" channel=");
+        if (g_fb.dma.channel >= 0) {
+            put_dec((uint64_t)g_fb.dma.channel);
+        } else {
+            uart0_puts("none, direct draw");
+        }
+        uart0_puts(" below1G=");
+        uart0_puts(g_fb.dma.range_ok ? "yes" : "NO");
+        uart0_puts(" path=");
+        uart0_puts(g_fb.dma_path ? "dma\n" : "fallback\n");
 
         /* Print the granted framebuffer base+pitch: if the fill cost is
          * anomalously high, the first question is whether this base maps
@@ -951,79 +1028,85 @@ void kernel_main(uint64_t entry_exception_level)
         {
             /* THERMAL CONTROL. The A72 throttles under sustained load, so
              * back-to-back runs decay from heat, not only from the sink.
-             * Interleave a `none` control BEFORE each config so each cost is
+             * A `none` control runs BEFORE each configuration so each cost is
              * (config - its preceding none) at nearly the same temperature;
-             * the four `none` values also trace the thermal decay directly. */
-            am_display_sink_t null_sink;
-            unsigned n0, n1, n2, n3;
-
-            null_sink.on_line = nullfill_on_line;
-            null_sink.on_frame = nullfill_on_frame;
-            null_sink.ctx = (void *)0;
+             * the three `none` values also trace the thermal decay directly,
+             * and ADR-0048 D5 makes them the block's VALIDITY criterion. */
+            unsigned n0, n1, n2;
 
             print_health("before n0 (cold)");
+            dma_run_reset();
             n0 = guest_measure_busy(&g_machine, NULL, NULL, NULL, NULL);
+            print_dma_counters("none#1");
             print_health("after n0");
-            r_hook = guest_measure_busy(&g_machine, &null_sink, NULL, NULL, NULL);
-            print_health("after +hook");
-            n1 = guest_measure_busy(&g_machine, NULL, NULL, NULL, NULL);
+
+            dma_run_reset();
             r_fb = guest_measure_busy(&g_machine, &g_fb_sink, NULL, NULL, NULL);
-            n2 = guest_measure_busy(&g_machine, NULL, NULL, NULL, NULL);
+            print_dma_counters("+fb");
+            print_health("after +fb");
+
+            dma_run_reset();
+            n1 = guest_measure_busy(&g_machine, NULL, NULL, NULL, NULL);
+            print_dma_counters("none#2");
+
+            dma_run_reset();
             r_all = guest_measure_busy(&g_machine, &g_fb_sink, &g_audio_sink,
                                        audio_drain_cb, &g_audio);
-            n3 = guest_measure_busy(&g_machine, NULL, NULL, NULL, NULL);
+            print_dma_counters("+fb+audio");
+            print_health("after +fb+audio");
 
-            {
-                am_display_sink_t eff_sink;
-                unsigned r_fbeff;
-                unsigned r_fbeff_aud;
-                unsigned n4;
+            dma_run_reset();
+            n2 = guest_measure_busy(&g_machine, NULL, NULL, NULL, NULL);
+            print_dma_counters("none#3");
+            print_health("after n2 (end)");
 
-                eff_sink.on_line = efficient_on_line;
-                eff_sink.on_frame = nullfill_on_frame;
-                eff_sink.ctx = (void *)&g_fb;
-                r_fbeff = guest_measure_busy(&g_machine, &eff_sink,
-                                             NULL, NULL, NULL);
-                r_fbeff_aud = guest_measure_busy(&g_machine, &eff_sink,
-                                                 &g_audio_sink,
-                                                 audio_drain_cb, &g_audio);
-                n4 = guest_measure_busy(&g_machine, NULL, NULL, NULL, NULL);
-                uart0_puts("[R-PO] EFFICIENT fill: +fbeff=");
-                put_dec((uint64_t)r_fbeff);
-                uart0_puts("  +fbeff+audio=");
-                put_dec((uint64_t)r_fbeff_aud);
-                uart0_puts(" (vs none ");
-                put_dec((uint64_t)n4);
-                uart0_puts(")\n        RE-MEASURE RULE: +fbeff+audio >=125 CLOSES RTF-3,"
-                           " <125 opens E1.\n");
-            }
-            print_health("after n3 (end)");
-
-            uart0_puts("[R-PO] thermal control - none x4 (run order): ");
+            uart0_puts("[R-PO] thermal control - none x3 (run order): ");
             put_dec((uint64_t)n0);
             uart0_putc(' ');
             put_dec((uint64_t)n1);
             uart0_putc(' ');
             put_dec((uint64_t)n2);
-            uart0_putc(' ');
-            put_dec((uint64_t)n3);
-            uart0_puts("\n        if these DECAY, the drops are heat, not the sink;\n"
-                       "        if FLAT (~125), the sink costs below are real.\n");
+            uart0_puts("\n        VALIDITY FIRST (ADR-0048 D5): these three must be"
+                       " FLAT WITHIN 1\n        AND NONE BELOW 124. A spread greater"
+                       " than 1, or any control below\n        124, VOIDS this block"
+                       " - the capture is still sent and recorded as\n        void, no"
+                       " case of the rule fires, and the re-run is a new session.\n");
             uart0_puts("[R-PO] config vs its PRECEDING none (thermal-matched):\n");
-            uart0_puts("        +hook(no copy)=");
-            put_dec((uint64_t)r_hook);
-            uart0_puts(" (vs none ");
-            put_dec((uint64_t)n0);
-            uart0_puts(")   +fb=");
+            uart0_puts("        +fb=");
             put_dec((uint64_t)r_fb);
             uart0_puts(" (vs none ");
-            put_dec((uint64_t)n1);
+            put_dec((uint64_t)n0);
             uart0_puts(")   +fb+audio=");
             put_dec((uint64_t)r_all);
             uart0_puts(" (vs none ");
-            put_dec((uint64_t)n2);
-            uart0_puts(")\n        RTF-3 reads +fb+audio vs its none: the DELTA is the\n"
-                       "        Platform Output cost; the ABSOLUTE closes(>=125)/suspends.\n");
+            put_dec((uint64_t)n1);
+            uart0_puts(")\n");
+            uart0_puts("        THIS RELEASE'S OWN ACCEPTANCE, read first:"
+                       " +fb >= 118 on the DMA\n        path - strictly better than"
+                       " the best direct-draw figure, 117 (the\n        efficient"
+                       " fill; the naive fill read 118) - at identical guest"
+                       "\n        workload (the same steps and cck as findings.md's"
+                       " runs, or\n        normalised per cck), with the bands"
+                       " pixel-identical and the counters\n        at zero. IF IT DOES"
+                       " NOT, THE DMA PATH IS NOT SHIPPED: dma_path is\n        forced"
+                       " to 0 on the release branch, the driver kept and unarmed, the"
+                       "\n        release recorded as implemented, measured, not"
+                       " shipped, and the rule\n        below is read on the"
+                       " direct-draw numbers as they stand.\n");
+            uart0_puts("        THEN THE RULE (ADR-0048 D5, Francesco's, unchanged),"
+                       " on +fb+audio:\n"
+                       "          >= 125 (with the controls at 125) -> RTF-3 CLOSES;"
+                       " this release freezes.\n"
+                       "          124-125, at the line -> the margin is Francesco's"
+                       " own recorded\n            decision, taken first; Q-DN-COST's"
+                       " trigger is conditionally met and\n            is resolved by"
+                       " it. This release freezes as the shipped output path.\n"
+                       "          < 124 -> RTF-3 stays open and Q-DN-COST's evaluation"
+                       " opens; the\n            16-bpp lever and the 2D-batching lever"
+                       " are evaluated inside it,\n            on the presentation side,"
+                       " before the model side is touched.\n"
+                       "        No margin revisitation; the busy guest is the"
+                       " referent.\n");
         }
     } else {
         uart0_puts("[R-PO] device init failed - cannot measure (send the capture)\n");

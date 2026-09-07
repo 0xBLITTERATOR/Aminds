@@ -5,9 +5,13 @@
  * This is the platform's implementation of the HAL display sink
  * (am_display_sink_t): it allocates a linear framebuffer through the
  * BCM2711 VideoCore mailbox property interface (channel 8) and its
- * on_line callback draws each completed Display-Representation line into
- * it, single-buffered and free-running (ADR-0044 D3 - no governor, tear
- * on scan-out; the pacing release decides double-buffering).
+ * on_line callback converts each completed Display-Representation line
+ * into a staging buffer, from which a DMA channel copies it into the
+ * framebuffer, lagging the model by up to one line (R0440, ADR-0048 D1 -
+ * this clause is ADR-0048's amendment of ADR-0044 D3's draw path, dated
+ * 2026-09-07; ADR-0048 D6 names this header). The BUFFER policy is
+ * unchanged: single-buffered and free-running (ADR-0044 D3 - no governor,
+ * tear on scan-out; the pacing release decides double-buffering).
  *
  * Per ADR-0008 this is a CONCRETE Pi 4 driver, confined to src/hal/rpi4/
  * and never included from src/machine/. The board-agnostic boundary is
@@ -26,6 +30,7 @@
 
 #include <stdint.h>
 #include "aminds/am_display_sink.h"
+#include "am_dma_rpi4.h"   /* R0440 (ADR-0048): the channel that does the copy */
 
 /*
  * The framebuffer geometry requested from the firmware. Width is one
@@ -64,6 +69,19 @@ typedef struct am_fb_rpi4 {
     uint32_t base_split;       /* split attempt: raw base word              */
     uint32_t pitch_split;      /* split attempt: raw pitch word             */
     int      attempt;          /* which attempt gave a usable FB: 1, 2, 0=none */
+
+    /*
+     * R0440 (ADR-0048 D1/D2): the DMA line copy. `dma_path` is 1 while the
+     * channel owns the framebuffer and 0 on the direct-draw fallback - no
+     * usable full channel, a range the 30-bit engines cannot reach, or a
+     * bounded wait that expired mid-run (the channel is reset first, D3).
+     * `lines_dma` counts the lines actually armed: one per published line,
+     * so `height` per field, and the ONLY completeness detector - the bands
+     * capture cannot show a dropped line (D4 item 3).
+     */
+    am_dma_rpi4_t dma;
+    int           dma_path;
+    uint32_t      lines_dma;
 } am_fb_rpi4_t;
 
 /*
@@ -87,6 +105,14 @@ am_display_sink_t am_fb_rpi4_sink(am_fb_rpi4_t *fb);
  * Clean the drawn framebuffer out of the ARM D-cache so the GPU scans out
  * every written pixel (D4 coherency VERIFY). Call after drawing when the
  * framebuffer is mapped cacheable. No-op if the framebuffer is not ready.
+ *
+ * R0440 (ADR-0048 D3/D6) CHANGES THIS CONTRACT, and says so rather than
+ * changing it quietly: on the DMA path (`dma_path` != 0) this is a NO-OP,
+ * because the ARM no longer writes the framebuffer at all and holds no
+ * dirty line of it - the engine writes RAM through the 0xC000_0000 window
+ * the VideoCore scans out. It keeps its R0436 meaning, exactly, on the
+ * direct-draw FALLBACK. Callers need not know which: calling it after a
+ * field is correct on both paths.
  */
 void am_fb_rpi4_flush(const am_fb_rpi4_t *fb);
 
