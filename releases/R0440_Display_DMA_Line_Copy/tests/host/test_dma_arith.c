@@ -441,6 +441,31 @@ int main(void)
                   "a 5,000-unit line is clamped to the staging buffer's own"
                   " size - .bss is never overrun");
 
+        /*
+         * A GRANTED WIDTH WIDER THAN THE STAGING BUFFERS. This is the case
+         * condition C-8 is about, and the only one in which the second
+         * clamp does any work: the staging buffers are .bss objects sized by
+         * AM_FB_RPI4_REQ_WIDTH at link time, so a firmware that grants 1,024
+         * columns must NOT produce a 1,024-word conversion. With the granted
+         * width equal to the requested one (the measured board) the width
+         * clamp alone would hide this - the mutation run for these notes
+         * found exactly that gap, which is why this case exists.
+         */
+        {
+            uint32_t saved_width = g_test_fb.width;
+
+            g_test_fb.width = 1024u;
+            set_reg(0x04u, 0u);
+            set_reg(0x00u, 0u);
+            g_next = 0u;
+            sink.on_line(sink.ctx, line_of(4u, 1024u, 0x0888u));
+            check_u32(g_cb[0].txfr_len, AM_FB_RPI4_REQ_WIDTH * 4u,
+                      "a granted width of 1,024 is clamped to the staging"
+                      " buffers' own 912 - .bss is not overrun (C-8)");
+            g_test_fb.width = saved_width;
+            g_next = 0u;
+        }
+
         /* The guards. */
         {
             uint32_t before = g_test_fb.lines_dma;
