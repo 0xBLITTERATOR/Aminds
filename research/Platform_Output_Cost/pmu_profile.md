@@ -410,3 +410,58 @@ the border, 194 in the window.
 as evaluated and NOT adopted as a scheduler, and proposes the recovery
 the data point to** — drafted next, Gate 2 blind review, then
 ratification. The capture is appended to `08-R0438_Platform_Output_Cost.log`.
+
+---
+
+# Session 3 — the unprofiled ~40% (built 2026-09-07, awaiting the capture)
+
+## Why
+
+Sessions 1-2 attributed ~59% of the busy run to the nine chipset
+engines and left **~40% unprofiled** — the CPU interpreter, the bus
+grant loop, the timing tick, and `am_chipset_tick`'s own glue. Every
+lever after R0440 (Q-DN-COST, the audio next-event idea, any build
+change) is chosen against where that 40% actually is; without it, an
+intervention there is projection. This session measures it, from the
+same instrument, byte-identical when off (the shipped kernel rebuilt
+from these sources is `d1d4834c…`, 515,760 bytes — unchanged).
+
+## The four new slots (aminds/am_engine_profile.h, session 3)
+
+| slot | wraps | classed by | note |
+|---|---|---|---|
+| `cpu` | `am_cpu_execute_instruction` (am_machine.c) | — | **per INSTRUCTION**, not per CCK; INCLUDES the colour clocks its bus cycles consume through the grant loop (`cck:grant`). The interpreter's own cost = `cpu` − `cck:grant`. Its line prints calls and net_cyc/call, not cyc/CCK. |
+| `cck` | `enter_one_cck` (am_bus.c) at its three call sites | 0 `elapse` (am_bus_elapse: stopped CPU / explicit), 1 `grant` (the grant loop inside an instruction), 2 `debt` (settle_debt at a boundary) | the whole colour clock, wherever entered |
+| `tim` | `am_timing_tick` | — | inside `enter_one_cck` |
+| `chip` | `am_chipset_tick` whole | — | inside `enter_one_cck`; minus the nine engines (session 2, same model) = the tick's own glue |
+
+Derived: **bus glue** = `cck` − `tim` − `chip` (per colour clock);
+**step glue** = the whole run − `cpu` − `cck:elapse` − `cck:debt` (the
+grant-loop CCKs are inside `cpu`). The run order puts `cal` then the
+four session-3 slots FIRST, so a short session (five runs) yields the
+40% datum; the nine engines follow (runs 5-13).
+
+## Byte-identity and build
+
+`AM_ENGINE_PROF_BEGIN/END` around the six new sites (one CPU, three
+CCK, tim, chip) expand to nothing without `AM_ENGINE_PROFILE`. Proven:
+`build-rpi4/kernel8.img` rebuilt from the session-3 tree is
+`d1d4834c7d0a19e68f2152cd1ffcc64501c290fa7a454252cf677dcfd6f0a1c8`,
+515,760 bytes — identical to the pre-instrument shipped image. Research
+image `build-rpi4-pmu/kernel8.img` **525,212 bytes**, sha256
+`a8d10761aac95e84…`, static checks 14/14. `am_bus.c` and `am_machine.c`
+carry the same OFF-by-default include the frozen `am_chipset.c` does.
+
+## Hand-off (Francesco's, one boot — combinable with R0440's session)
+
+Independent of R0440: this profiles the MODEL, which is byte-identical
+between `main` and R0440's branch (R0440 touches only `src/hal/rpi4`).
+Build from `main`: `cmake --build build-rpi4-pmu` → the 525,212-byte
+image. Boot, capture the `=== Aminds R-PMU/3 ===` block; the `cpu`,
+`cck` (three classes), `tim`, `chip` lines are session 3's datum. If
+the session is short, the five runs after `cal` are enough; the nine
+engines can wait for another boot.
+
+## Result
+
+*Awaiting the capture.*

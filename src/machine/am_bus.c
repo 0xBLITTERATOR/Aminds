@@ -5,6 +5,12 @@
 #include "aminds/am_audio_sink.h"     /* R0438 (ADR-0046) - the audio hook   */
 #include <stddef.h>
 #include <string.h>
+/* Research instrument, OFF by default: the AM_ENGINE_PROF_* pairs around
+ * enter_one_cck's three call sites and, inside it, around am_timing_tick
+ * and am_chipset_tick expand to nothing unless AM_ENGINE_PROFILE is
+ * defined (the build-rpi4-pmu research build only), leaving this
+ * translation unit byte-identical. See that header. */
+#include "aminds/am_engine_profile.h"
 
 /*
  * One granted word bus cycle is four 68000 clock periods (research
@@ -81,11 +87,15 @@ static am_status_t enter_one_cck(am_bus_t *bus, struct am_memory *storage)
         }
     }
 
+    AM_ENGINE_PROF_BEGIN(TIM, 0u)
     status = am_timing_tick(bus->timing);
+    AM_ENGINE_PROF_END(TIM)
     if (status != AM_OK) {
         return status;
     }
+    AM_ENGINE_PROF_BEGIN(CHIP, 0u)
     status = am_chipset_tick(bus->chipset, bus->timing, storage);
+    AM_ENGINE_PROF_END(CHIP)
     if (status != AM_OK) {
         /*
          * R0436 (ADR-0044 Gate 3 note 1): the display hook fires ONLY on
@@ -200,7 +210,9 @@ static am_status_t settle_debt(am_bus_t *bus, struct am_memory *storage)
     am_status_t status;
 
     while (bus->cycle_cck_debt > 0u) {
+        AM_ENGINE_PROF_BEGIN(CCK, 2u)     /* class 2: settle_debt, the boundary catch-up */
         status = enter_one_cck(bus, storage);
+        AM_ENGINE_PROF_END(CCK)
         if (status != AM_OK) {
             return status;
         }
@@ -532,7 +544,9 @@ am_status_t am_bus_cpu_cycle(am_bus_t *bus, uint32_t address,
             } else {
                 waits++;        /* what H-3 is a hypothesis ABOUT */
             }
+            AM_ENGINE_PROF_BEGIN(CCK, 1u) /* class 1: the grant loop inside an instruction */
             status = enter_one_cck(bus, storage);
+            AM_ENGINE_PROF_END(CCK)
             if (status != AM_OK) {
                 return status;
             }
@@ -648,7 +662,9 @@ am_status_t am_bus_elapse(am_bus_t *bus, uint32_t cck,
     }
 
     for (i = 0u; i < cck; i++) {
+        AM_ENGINE_PROF_BEGIN(CCK, 0u)     /* class 0: am_bus_elapse (stopped CPU, explicit elapse) */
         status = enter_one_cck(bus, storage);
+        AM_ENGINE_PROF_END(CCK)
         if (status != AM_OK) {
             return status;
         }

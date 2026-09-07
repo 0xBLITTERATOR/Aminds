@@ -1058,13 +1058,28 @@ void kernel_main(uint64_t entry_exception_level)
      * Denise's BORDER is listed apart - it is not idle (every period still
      * emits the border colour) but a run of identical units is batchable.
      */
-    uart0_puts("\n=== Aminds R-PMU/2 - per-engine per-class cycle profile of"
-               " am_chipset_tick (E1 bound) ===\n");
+    uart0_puts("\n=== Aminds R-PMU/3 - per-slot per-class cycle profile: the"
+               " unprofiled 40% + the nine engines ===\n");
     uart0_puts("[PMU] enabling the A72 cycle counter"
                " (PMCCFILTR/PMCNTENSET/PMCR.E|C|LC)...\n");
     if (am_pmu_rpi4_enable()) {
         static const char *const k_names[AM_ENGINE_PROF_COUNT] = {
-            "cal", "cia", "aud", "dsk", "ser", "bpl", "cop", "spr", "den", "blt"
+            "cal", "cia", "aud", "dsk", "ser", "bpl", "cop", "spr", "den", "blt",
+            "cpu", "cck", "tim", "chip"
+        };
+        /* Session 3 runs FIRST after cal, so a short session yields the
+         * unprofiled-40% datum in five runs; the engines follow. */
+        static const int k_order[AM_ENGINE_PROF_COUNT] = {
+            AM_ENGINE_PROF_CAL, AM_ENGINE_PROF_CPU, AM_ENGINE_PROF_CCK,
+            AM_ENGINE_PROF_TIM, AM_ENGINE_PROF_CHIP,
+            AM_ENGINE_PROF_CIA, AM_ENGINE_PROF_AUD, AM_ENGINE_PROF_DSK,
+            AM_ENGINE_PROF_SER, AM_ENGINE_PROF_BPL, AM_ENGINE_PROF_COP,
+            AM_ENGINE_PROF_SPR, AM_ENGINE_PROF_DEN, AM_ENGINE_PROF_BLT
+        };
+        /* 1 = the slot's calls are NOT one per colour clock (cpu: one per
+         * instruction), so cyc/CCK and %ofCCK are not printed for it. */
+        static const unsigned k_percall[AM_ENGINE_PROF_COUNT] = {
+            0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 1u, 0u, 0u, 0u
         };
         static const char *const k_cls[AM_ENGINE_PROF_COUNT][AM_ENGINE_PROF_CLASSES] = {
             { "all",     "-",           "-",       "-"     },   /* cal */
@@ -1076,11 +1091,16 @@ void kernel_main(uint64_t entry_exception_level)
             { "dmaoff",  "wait",        "active",  "-"     },   /* cop */
             { "all",     "-",           "-",       "-"     },   /* spr */
             { "vclosed", "border",      "window",  "-"     },   /* den */
-            { "all",     "-",           "-",       "-"     }    /* blt */
+            { "all",     "-",           "-",       "-"     },   /* blt */
+            { "instr",   "-",           "-",       "-"     },   /* cpu: per instruction, incl. its bus CCKs */
+            { "elapse",  "grant",       "debt",    "-"     },   /* cck: by call site */
+            { "all",     "-",           "-",       "-"     },   /* tim */
+            { "all",     "-",           "-",       "-"     }    /* chip: the whole tick */
         };
         /* Bit c set = class c is STRICTLY IDLE for E1 (engine has nothing to do). */
         static const unsigned k_idle[AM_ENGINE_PROF_COUNT] = {
-            0u, 0x1u, 0x1u, 0u, 0u, 0x3u, 0x3u, 0u, 0x1u, 0u
+            0u, 0x1u, 0x1u, 0u, 0u, 0x3u, 0x3u, 0u, 0x1u, 0u,
+            0u, 0u, 0u, 0u
         };
         uint64_t cyc[AM_ENGINE_PROF_COUNT][AM_ENGINE_PROF_CLASSES];
         uint64_t calls[AM_ENGINE_PROF_COUNT][AM_ENGINE_PROF_CLASSES];
@@ -1093,14 +1113,18 @@ void kernel_main(uint64_t entry_exception_level)
         int id;
         unsigned c;
 
-        uart0_puts("[PMU] counter advancing: yes. Ten busy-guest runs, one engine"
-                   " each;\n      run 0 ('cal') wraps an EMPTY interval = the"
-                   " instrument's overhead.\n");
+        uart0_puts("[PMU] counter advancing: yes. Fourteen busy-guest runs, one"
+                   " slot each;\n      run 0 ('cal') wraps an EMPTY interval = the"
+                   " instrument's overhead;\n      runs 1-4 (cpu, cck, tim, chip)"
+                   " = SESSION 3, the unprofiled 40%;\n      runs 5-13 = the nine"
+                   " engines (session 2's classes). A short session may\n"
+                   "      stop after run 4: each run's own line carries its data.\n");
         print_health("before PMU runs");
-        for (id = 0; id < (int)AM_ENGINE_PROF_COUNT; id++) {
+        for (int k = 0; k < (int)AM_ENGINE_PROF_COUNT; k++) {
             uint64_t c0;
             uint64_t c1;
 
+            id = k_order[k];
             am_engine_prof_reset();
             am_engine_prof_active = id;
             c0 = am_pmu_rpi4_cycles();
@@ -1161,7 +1185,8 @@ void kernel_main(uint64_t entry_exception_level)
                 raw_m = (cyc[id][c] * 1000u) / calls[id][c];
                 net_m = (raw_m > cal_m) ? raw_m - cal_m : 0u;
                 net_cycles = (net_m * calls[id][c]) / 1000u;
-                frac_m = (total_cck != 0u) ? (calls[id][c] * 100000u) / total_cck : 0u;
+                frac_m = (total_cck != 0u && k_percall[id] == 0u)
+                         ? (calls[id][c] * 100000u) / total_cck : 0u;
                 pct_m = (run_cyc[id] != 0u) ? (net_cycles * 100000u) / run_cyc[id] : 0u;
                 if ((k_idle[id] >> c) & 1u) {
                     idle_pct_m += pct_m;
@@ -1174,12 +1199,20 @@ void kernel_main(uint64_t entry_exception_level)
                 uart0_putc(':');
                 uart0_puts(k_cls[id][c]);
                 uart0_puts("   ");
-                put_milli(frac_m);
-                uart0_puts("%   ");
-                put_milli(net_m);
-                uart0_puts("   ");
-                put_milli((net_m * 2u) / 3u);          /* /1.5 GHz -> milli-ns */
-                uart0_puts("   ");
+                if (k_percall[id] != 0u) {
+                    uart0_puts("(per call: calls=");
+                    put_dec(calls[id][c]);
+                    uart0_puts(" net_cyc/call=");
+                    put_milli(net_m);
+                    uart0_puts(")   ");
+                } else {
+                    put_milli(frac_m);
+                    uart0_puts("%   ");
+                    put_milli(net_m);
+                    uart0_puts("   ");
+                    put_milli((net_m * 2u) / 3u);          /* /1.5 GHz -> milli-ns */
+                    uart0_puts("   ");
+                }
                 put_milli(pct_m);
                 uart0_puts("%");
                 if ((k_idle[id] >> c) & 1u) {

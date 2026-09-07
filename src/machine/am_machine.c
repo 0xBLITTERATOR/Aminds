@@ -1,5 +1,10 @@
 #include "aminds/am_machine.h"
 #include <stddef.h>
+/* Research instrument, OFF by default: the AM_ENGINE_PROF_* pair around the
+ * instruction execution below expands to nothing unless AM_ENGINE_PROFILE
+ * is defined (the build-rpi4-pmu research build only), leaving this
+ * translation unit byte-identical. See that header. */
+#include "aminds/am_engine_profile.h"
 
 /*
  * The M68000 User's Manual Table 8-14, row RESET: 40(6/0). The machine
@@ -354,7 +359,9 @@ am_status_t am_machine_step(am_machine_t *machine)
     /* (5) CLAUSE (iii), exactly as R0352 built it, with R0406's
      *     read-only consumption of the RESET pulse appended to its
      *     success path. */
+    AM_ENGINE_PROF_BEGIN(CPU, 0u)
     status = am_cpu_execute_instruction(&machine->cpu, &machine->memory);
+    AM_ENGINE_PROF_END(CPU)
     if (status != AM_OK) {
         /*
          * ADR-0015 Decision 6: the step returns THAT status, charges no

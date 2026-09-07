@@ -79,6 +79,27 @@ enum am_engine_prof_id {
     AM_ENGINE_PROF_SPR,
     AM_ENGINE_PROF_DEN,
     AM_ENGINE_PROF_BLT,
+    /*
+     * SESSION 3 (2026-09-07) - the ~40% of the busy run OUTSIDE the nine
+     * engines, unprofiled until now. Four sites, one run each:
+     *   CPU  = am_cpu_execute_instruction, per INSTRUCTION (its calls are
+     *          instructions, not colour clocks), INCLUDING the colour
+     *          clocks the instruction's bus cycles consume through the
+     *          grant loop - the interpreter's own cost is CPU minus the
+     *          CCK slot's grant-loop class;
+     *   CCK  = enter_one_cck, the whole colour clock, classed by CALL
+     *          SITE: 0 = am_bus_elapse (a stopped CPU, an explicit
+     *          elapse), 1 = the grant loop inside an instruction's bus
+     *          cycle, 2 = settle_debt (the catch-up at a boundary);
+     *   TIM  = am_timing_tick;
+     *   CHIP = am_chipset_tick whole - minus the nine engines (session 2,
+     *          same model) = the tick's own glue.
+     * Bus glue = CCK - TIM - CHIP; step glue = the run - CPU - CCK[0,2].
+     */
+    AM_ENGINE_PROF_CPU,
+    AM_ENGINE_PROF_CCK,
+    AM_ENGINE_PROF_TIM,
+    AM_ENGINE_PROF_CHIP,
     AM_ENGINE_PROF_COUNT
 };
 
