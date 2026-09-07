@@ -1,0 +1,62 @@
+R0441 — Bare-Metal Target Validation (Francesco, 2026-09-08, one boot)
+Shipped image from release/r0441-display-16bpp; config.txt unchanged.
+
+FRAMEBUFFER: 16-bpp GRANTED.
+  [R0441] fb: granted depth=16 pitch=1824 order=RGB path=rgb565
+  The firmware accepted the depth-16 request (no fallback). pitch 1824
+  (=912x2), order RGB — the eight bands appeared in the EXPECTED colours,
+  NO R/B swap needed (AM_FB_RPI4_RGB565_SWAP not set). Bands clean (no
+  streak) = the 16-bpp direct draw + flush is coherent (photo 1). Photo 2
+  (the streaky bands + a light-blue block after a few minutes) is the R-PO
+  stage's diagnostic FILLS overwriting the single framebuffer without a
+  per-frame flush — expected tearing, as R0440's photo 2 was; NOT a
+  shipped-path defect.
+
+R-PO (this image's R0436-era stage — nullfill/efficient/hook diagnostics,
+NOT the R0440 DMA stage which was never merged):
+  none x4 (run order): 123 123 123 123  (FLAT; temp 34.5->41 C, throttled=0)
+  +hook = 123  +fb(naive) = 114  +fb+audio(naive) = 113
+  EFFICIENT fill (the shippable one, the acceptance reads it):
+    +fbeff (16bpp display) = 114   +fbeff+audio = 113   (vs none 123)
+
+=== D4 VALIDITY: the block is VOID by the pre-declared floor ===
+The criterion: none flat within +/-1 AND none below 124 -> void.
+none = 123 < 124  ->  VOID.  Strictly, no ship/close case fires.
+WHY none = 123 not 125 (the baseline delta, explained before reading on):
+  NOT thermal (34.5 C cold, none FLAT across the session, throttled=0 -
+  colder than R0440's 42-45 C session, yet SLOWER). It is R0441's own
+  code image: the sink/main.c edits shifted the busy hot path ~1.2% under
+  -O3 -flto (the same layout effect R0439 showed). A re-run gives the SAME
+  123 - 123 is this IMAGE's baseline, not the environment's. So the floor
+  (124), anchored to the 125 of the 32-bpp image, is MIS-ANCHORED for this
+  image; a relative floor (no decay) or a per-image cold-none anchor would
+  have been correct. (Author's error in ADR-0049 D4, surfaced.)
+
+=== THE FINDING (valid regardless of the void absolute) ===
+The RELATIVE erosion is a same-session, flat-control comparison and does
+not depend on the baseline:
+  16-bpp display erosion = (123 -> 114) = +7.7% of the run
+  32-bpp display erosion = (125 -> 117) = +6.8% of the run   (findings.md)
+=> HALVING THE FRAMEBUFFER BYTES DID NOT HALVE THE DISPLAY COST. It did
+   not reduce it at all - it is marginally WORSE (the strh vs str, and the
+   conversion op count, are per-pixel; the byte width is not the cost).
+   D4's failure branch: THE BYTE-PROPORTIONALITY HYPOTHESIS IS REFUTED.
+
+=== THE DEEPER CONCLUSION (triangulated across R0440 + R0441) ===
+Three attempts, three non-recoveries:
+  R0439 (Denise fast path, model)    -> regression
+  R0440 (DMA line copy, off Core 0)  -> regression (DRAM crossed twice)
+  R0441 (16-bpp, half the bytes)     -> no help (byte width is not the cost)
+The display cost is PER-PIXEL WORK on Core 0 - ~912x313 = 285k colour
+conversions + stores per frame - NOT framebuffer byte bandwidth and NOT
+the store target. The lever that follows is reducing the per-pixel work:
+a 4096-entry colour LUT (replace the ~10-op 12-bit->pixel conversion with
+ONE indexed load), and/or dirty-line skipping (redraw only changed lines).
+Neither byte-width nor DMA can help; the two failed attempts have located
+the cost.
+
+=== SHIP GATE (D4) ===
++fb16+audio >= 120 to ship. Measured 113 - a 7-point miss, larger than the
+2-point baseline shift, so it fails at ANY baseline. R0441 DOES NOT SHIP;
+the shipped sink stays 32-bpp XRGB8888 on main. Formal Gate 5 close and
+the floor-definition fix are Francesco's (the block is void by his floor).

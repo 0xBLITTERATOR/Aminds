@@ -11,6 +11,27 @@
   representative-guest charge (D6) opens in parallel.** At Gate 5 the
   review history moves to `docs/adr_history.md` and this header is
   cleaned.
+- **TARGET RESULT (2026-09-08) — D4 failure branch FIRED; awaiting
+  Francesco's formal Gate 5 close.** The board granted depth 16 cleanly
+  (`pitch=1824 order=RGB`, bands correct, no swap); the R-PO stage read
+  `none`=123 (flat, cool, throttled=0), `+fbeff`=114, **`+fbeff+audio`=113
+  (1.13×)**. The ship gate (D4, `≥ 120`) MISSES by 7 points → **R0441 not
+  shipped**; the shipped sink stays 32-bpp XRGB8888. **The byte-
+  proportionality hypothesis is REFUTED** (D4's failure branch and this
+  ADR's own "Future implications", exactly as pre-declared): 16-bpp display
+  erosion (+7.7%) ≥ 32-bpp's (+6.8%) — halving the bytes did not reduce the
+  cost, so the cost is per-pixel WORK on Core 0, not byte bandwidth. Two
+  items are Francesco's, carried to him now (they are why this stays
+  RATIFIED-not-yet-closed): **(a)** the D4 validity floor is technically
+  VOID because `none`=123 < 124 — but 123 is R0441's own benign code-layout
+  shift (cool, flat, not thermal), so the floor was mis-anchored to the
+  32-bpp image's 125 and should have been relative; **I own this error and
+  do not reinterpret the floor after the fact to escape the void**; the
+  formal close and the floor-definition fix are his. **(b)** the D5 rule
+  reads on a void/failed measurement, so it is not applied unilaterally.
+  Capture: `releases/R0441_Display_16bpp/tests/target/01-R0441_target.log`;
+  synthesis: `research/Platform_Output_Cost/findings.md` (the colour-LUT
+  redirect the triangulation points to).
 - **Date:** 2026-09-07.
 - **Release:** R0441 (Platform Output — the 16-bpp framebuffer). Gate 0
   record: `releases/R0441_Display_16bpp/docs/research_gate0.md` —

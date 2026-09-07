@@ -219,3 +219,69 @@ throughout, `none` x4 = 125 125 125 125, `+hook=125`, `+fb=118`,
 outcome (E1 evaluation open) rests on two boots, not one, and the 8 C
 difference in starting temperature moved nothing — the sink cost is not
 thermal.
+
+## R0441 target result (2026-09-08) — 16-bpp measured; byte-proportionality REFUTED
+
+Lever A shipped to the board (release/r0441-display-16bpp). The firmware
+GRANTED depth 16 (`granted depth=16 pitch=1824 order=RGB path=rgb565`, no
+fallback); the eight bands appeared in the expected colours, no R/B swap.
+Capture log: `releases/R0441_Display_16bpp/tests/target/01-R0441_target.log`.
+Cool session: temp 34.5→41 C, `throttled=0x0` throughout, `none` FLAT.
+
+| run | ratio | note |
+|-----|-------|------|
+| none x4 | 123,123,123,123 | busy, 1.5 GHz, cool — FLAT (control valid within ±1) |
+| +hook | 123 | per-line hook ~0, as before |
+| +fbeff (16bpp display) | 114 | display erosion 123→114 |
+| +fbeff+audio | 113 | audio tap ~1 pt; **the R0441 figure = 1.13x** |
+
+**The D4 validity floor is technically VOID, and I own the error.** The
+pre-declared floor was "`none` flat within ±1 AND `none` ≥ 124". `none` came
+in at 123, so the block is strictly void. But 123 is NOT thermal decay
+(cool, flat, throttled=0) — it is R0441's own code image shifting the busy
+hot path ~1.2% under -O3 -flto (the same layout sensitivity R0439 showed);
+a re-run yields the same 123. The floor was **mis-anchored** to the 32-bpp
+image's 125; it should have been a relative floor (no decay across the
+session) or a per-image cold-`none` anchor. Author's error, surfaced, not
+worked around — the criterion is not reinterpreted after the fact to escape
+the void; the formal Gate 5 close and the floor-definition fix are
+Francesco's.
+
+**The finding is robust regardless of the void absolute**, because it rests
+on the RELATIVE erosion within one flat-control session:
+
+- 16-bpp display erosion = 123 → 114 = **+7.7%** of the run
+- 32-bpp display erosion = 125 → 117 = **+6.8%** of the run (above)
+
+**Halving the framebuffer bytes did NOT reduce the display cost** — it is
+marginally worse. **The byte-proportionality hypothesis (F-16-1, D4's
+premise) is REFUTED** — D4's failure branch fires exactly as pre-declared,
+and ADR-0049's "Future implications" anticipated this precise outcome. The
+display cost is **per-pixel WORK on Core 0** (~285K colour conversions +
+stores/frame: 912×313), NOT framebuffer byte bandwidth and NOT the store
+target — the store *width* (str vs strh) and the byte count are both
+irrelevant; the ~10-op conversion executed per pixel is the cost.
+
+### The triangulation across three attempts (the decisive synthesis)
+
+| lever | mechanism | result |
+|-------|-----------|--------|
+| R0439 | Denise fast path (model) | regression (+24 cyc/CCK in window) |
+| R0440 | DMA line copy off Core 0 | regression (DRAM crossed twice) |
+| R0441 | 16-bpp (half the bytes) | no help (byte width is not the cost) |
+
+Three non-recoveries locate the cost precisely: it is neither the model
+engine's speed, nor the store bandwidth, nor the byte count. It is the
+**per-pixel conversion work on Core 0**. The lever that follows is reducing
+that work directly:
+
+1. **A 4096-entry colour LUT** — precompute every 12-bit→pixel value once;
+   the per-pixel path becomes ONE indexed load replacing the ~10-op
+   conversion. Fidelity-neutral (same output), and it attacks the term the
+   three failed levers proved is dominant.
+2. **Dirty-line skipping** — redraw only lines whose Display Representation
+   changed since the last frame. Orthogonal to the LUT; compounds with it.
+
+R0441 SHIP GATE: `+fb16+audio ≥ 120` required; measured 113 — a 7-point
+miss, larger than the 2-point baseline shift, so it fails at ANY honest
+baseline. **R0441 does not ship**; the shipped sink stays 32-bpp XRGB8888.
