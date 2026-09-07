@@ -688,8 +688,11 @@ void kernel_main(uint64_t entry_exception_level)
 
             /* R0440 (ADR-0048 D4 item 4): the counters are per RUN, so this
              * field reports its own stalls/timeouts/errors and not the
-             * accumulation of everything since boot. */
+             * accumulation of everything since boot. am_fb_rpi4_init has just
+             * zeroed lines_dma; it is zeroed again here so the count belongs
+             * to this field whatever ran before it. */
             am_dma_rpi4_reset_counters(&g_fb.dma);
+            g_fb.lines_dma = 0u;
 
             /*
              * Paint eight COLOR00 bands, LINE-ALIGNED and for EXACTLY ONE
@@ -773,7 +776,9 @@ void kernel_main(uint64_t entry_exception_level)
                        "        cs_err with bit 8 CLEAR, stalls/timeouts/errors"
                        " 0 0 0, lines=");
             put_dec((uint64_t)g_fb.height);
-            uart0_puts(", path=dma.\n        mask=0x00000000 means the firmware"
+            uart0_puts(" or one less\n        (one armed line per PUBLISHED"
+                       " line, and the field starts mid-line),"
+                       "\n        path=dma.\n        mask=0x00000000 means the firmware"
                        " offered no channel (or the\n        query failed);"
                        " path=fallback means the R0436 direct draw ran and"
                        "\n        the R-PO numbers below are NOT the DMA"
