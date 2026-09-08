@@ -138,3 +138,41 @@ precisely: the per-period collision computation, not the colour/serialiser
 path. This is the edge of what host research can decide without the target PMU
 (which would confirm the split on the A72 and measure any candidate exact
 speed-up of the collision path).
+
+## Proposed move IF the target confirms collision is the bottleneck (2026-09-08)
+
+`den_collide` computes `hits = f(code, present)` for a fixed `clxcon`
+(`code` 6-bit planar code, `present` 8-bit sprite-group presence,
+`am_chipset.c:7387-7470`). `clxcon` is written only at reset and on a register
+write (`am_chipset.c:1508`) — rare — so the mapping is STABLE between writes.
+The lever is therefore a **collision LUT**, the same proven family as R0442's
+colour LUT: precompute `hits` into a small table keyed by (code, present),
+rebuilt only when `clxcon` changes; the per-pixel path becomes
+`clxdat |= clx_lut[...]` — ~2 ops replacing the ~15-20-op branchy loop (the
+i=1..6 plane-presence loop, the k=0..3 sprite loop, the pairwise sprite checks).
+Feasible sizes: a single 64×256 = 16,384-entry uint16 table (32 KB), or the
+factored form (cpf1/cpf2 from code = 64 entries; sp[0..3] from present = 256
+entries; combine 6 bits → hits = 64 entries) which is <1 KB. The R0433
+closed-form fast path (code==0/present==0) is simply entry [0] — the LUT
+subsumes it.
+
+**Fidelity-exact:** CLXDAT is recomputed bit-identically EVERY period (no
+batching, no lookahead), so a mid-line CPU read of $00E (CLXDAT reads-and-
+clears) stays exact — zero fidelity change, guarded by `test_denise_collisions`
++ the golden.
+
+**Key property — this lever is HOST-measurable, unlike the display levers.**
+`den_collide` is pure model code, so the collision LUT's speed-up can be
+confirmed on host with the same gprof method BEFORE any target session; the
+target only confirms the A72 magnitude. So "how we move" is largely target-free.
+
+**Caveat:** if a guest churns `clxcon` per line the table rebuild could offset
+the win — guard with a lazy/dirty rebuild (mark on write, rebuild on next use).
+A Gate-0 detail.
+
+**Flow (unchanged gates):** Q-DN-COST stays CLOSED to code until the target
+confirms collision is the cost (Single_Session_Target_Plan Images B/C). Then:
+Gate 0 (domain/factoring) → ADR under Q-DN-COST amending ADR-0039 (collision) →
+blind Gate 2 → Francesco ratifies → implement, golden proves bit-identical
+CLXDAT, host gprof shows den_collide collapse → target re-measure batched into
+the next sitting.
