@@ -11,8 +11,21 @@
   representative-guest charge (D6) opens in parallel.** At Gate 5 the
   review history moves to `docs/adr_history.md` and this header is
   cleaned.
-- **TARGET RESULT (2026-09-08) — D4 failure branch FIRED; awaiting
-  Francesco's formal Gate 5 close.** The board granted depth 16 cleanly
+- **GATE 5 CLOSED — R0441 NOT SHIPPED (Francesco's decision 2026-09-08, "non
+  spediamo R0441").** The release is IMPLEMENTED, MEASURED, NOT SHIPPED (as
+  R0439/R0440): the branch `release/r0441-display-16bpp` is kept, not merged;
+  the shipped sink stays 32-bpp XRGB8888. The D4 failure branch fired robustly
+  (1.13× vs the ≥1.20× gate — a 7-point miss, far larger than the 2-point
+  validity-floor shift, so it fails at any honest baseline; the floor
+  technicality is moot). The **validity-floor mis-anchoring** (my error: an
+  absolute floor pinned to the 32-bpp image's 125, when it should be a
+  same-session relative floor) is **RESOLVED going forward** — ADR-0050 D4
+  (R0442) adopted the corrected form (a relative floor + throttled=0x0 gate, no
+  cross-image absolute), which target-validated cleanly. R0441's lasting value
+  is its NEGATIVE result: it refuted byte-proportionality and triangulated the
+  per-pixel-work cost, which led to R0442 (the colour LUT, SHIPPED, +1.19×).
+- **TARGET RESULT (2026-09-08) — D4 failure branch FIRED (see the Gate 5 close
+  above).** The board granted depth 16 cleanly
   (`pitch=1824 order=RGB`, bands correct, no swap); the R-PO stage read
   `none`=123 (flat, cool, throttled=0), `+fbeff`=114, **`+fbeff+audio`=113
   (1.13×)**. The ship gate (D4, `≥ 120`) MISSES by 7 points → **R0441 not
