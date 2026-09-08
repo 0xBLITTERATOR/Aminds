@@ -1,5 +1,16 @@
 # ADR-0039 — Denise, part 3: collision detection (CLXCON / CLXDAT)
 
+> **Implementation amended in place 2026-09-08 by ADR-0051 (R0443, ratified) —
+> IMPLEMENTATION ONLY, no decision or convention changed.** `den_collide`
+> applies this ADR's collision rules via a precomputed LUT
+> (`hits = hits_lut[(cpf_lut[code]<<4) | sp_lut[present]]`, the tables derived
+> from the plane/sprite/combination logic below and rebuilt eagerly on every
+> `clxcon` change including reset) instead of a per-pixel branchy computation.
+> CLXDAT is bit-identical at every colour clock; this ADR's decisions,
+> conventions (C-CX1..C-CX8, F-CX2..F-CX5), the window rule and the
+> unprogrammed-CLXDAT=$0001 fact are unchanged. Rationale: `den_collide` was
+> measured ~50% of the model run (Q-DN-COST). See ADR-0051.
+
 - **Status:** **RATIFIED by Francesco, 2026-09-04** — his reply
   "continua" to the ratification summary that presented this ADR as the
   only pending decision after attempt 3's PASS WITH CONDITIONS (the

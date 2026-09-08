@@ -1,7 +1,10 @@
 # ADR-0051 — Denise collision detection goes table-driven: a precomputed collision LUT (Q-DN-COST)
 
-- **Status:** **PROPOSED 2026-09-08 — Gate 2 complete, AWAITING RATIFICATION
-  (Francesco's).** Blind Gate 2 (Opus): **PASS WITH CONDITIONS** — 0 BLOCKING,
+- **Status:** **RATIFIED by Francesco, 2026-09-08 ("Ratifico").** Includes his
+  one-time recorded exception to ADR-0049 D6 (proceed on the host measurement;
+  the target confirms the A72 magnitude and closes D6 — this release only).
+  **R0443 Gate 3 opens.** At Gate 5 the review history moves to
+  `docs/adr_history.md` and this header is cleaned. Blind Gate 2 (Opus): **PASS WITH CONDITIONS** — 0 BLOCKING,
   4 conditions (C1 reset must rebuild the tables or unprogrammed CLXDAT reads
   $0000 not $0001; C2 test the state machine not just table contents; C3
   eager rebuild + struct-after-`den_hist` for determinism; C4 both `clxcon`
