@@ -7769,7 +7769,9 @@ static void den_tick(am_chipset_t *chipset, const struct am_timing *timing)
          * before step 6 stores them: nothing is read back out of a
          * buffer (ADR-0039 D1's C6).
          */
+        AM_ENGINE_PROF_BEGIN(DENCOL, in_window ? 1u : 0u)
         den_collide(chipset, code, present, in_window);
+        AM_ENGINE_PROF_END(DENCOL)
 
         /*
          * STEP 6 - EMIT. One 12-bit colour and one six-bit planar code

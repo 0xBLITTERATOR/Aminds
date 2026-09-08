@@ -1065,7 +1065,7 @@ void kernel_main(uint64_t entry_exception_level)
     if (am_pmu_rpi4_enable()) {
         static const char *const k_names[AM_ENGINE_PROF_COUNT] = {
             "cal", "cia", "aud", "dsk", "ser", "bpl", "cop", "spr", "den", "blt",
-            "cpu", "cck", "tim", "chip"
+            "cpu", "cck", "tim", "chip", "dncol"
         };
         /* Session 3 runs FIRST after cal, so a short session yields the
          * unprofiled-40% datum in five runs; the engines follow. */
@@ -1074,12 +1074,13 @@ void kernel_main(uint64_t entry_exception_level)
             AM_ENGINE_PROF_TIM, AM_ENGINE_PROF_CHIP,
             AM_ENGINE_PROF_CIA, AM_ENGINE_PROF_AUD, AM_ENGINE_PROF_DSK,
             AM_ENGINE_PROF_SER, AM_ENGINE_PROF_BPL, AM_ENGINE_PROF_COP,
-            AM_ENGINE_PROF_SPR, AM_ENGINE_PROF_DEN, AM_ENGINE_PROF_BLT
+            AM_ENGINE_PROF_SPR, AM_ENGINE_PROF_DEN, AM_ENGINE_PROF_DENCOL,
+            AM_ENGINE_PROF_BLT
         };
         /* 1 = the slot's calls are NOT one per colour clock (cpu: one per
          * instruction), so cyc/CCK and %ofCCK are not printed for it. */
         static const unsigned k_percall[AM_ENGINE_PROF_COUNT] = {
-            0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 1u, 0u, 0u, 0u
+            0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 1u, 0u, 0u, 0u, 0u
         };
         static const char *const k_cls[AM_ENGINE_PROF_COUNT][AM_ENGINE_PROF_CLASSES] = {
             { "all",     "-",           "-",       "-"     },   /* cal */
@@ -1095,12 +1096,13 @@ void kernel_main(uint64_t entry_exception_level)
             { "instr",   "-",           "-",       "-"     },   /* cpu: per instruction, incl. its bus CCKs */
             { "elapse",  "grant",       "debt",    "-"     },   /* cck: by call site */
             { "all",     "-",           "-",       "-"     },   /* tim */
-            { "all",     "-",           "-",       "-"     }    /* chip: the whole tick */
+            { "all",     "-",           "-",       "-"     },   /* chip: the whole tick */
+            { "outwin",  "inwin",       "-",       "-"     }    /* dncol: den_collide alone (R0442) */
         };
         /* Bit c set = class c is STRICTLY IDLE for E1 (engine has nothing to do). */
         static const unsigned k_idle[AM_ENGINE_PROF_COUNT] = {
             0u, 0x1u, 0x1u, 0u, 0u, 0x3u, 0x3u, 0u, 0x1u, 0u,
-            0u, 0u, 0u, 0u
+            0u, 0u, 0u, 0u, 0u
         };
         uint64_t cyc[AM_ENGINE_PROF_COUNT][AM_ENGINE_PROF_CLASSES];
         uint64_t calls[AM_ENGINE_PROF_COUNT][AM_ENGINE_PROF_CLASSES];

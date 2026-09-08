@@ -100,6 +100,15 @@ enum am_engine_prof_id {
     AM_ENGINE_PROF_CCK,
     AM_ENGINE_PROF_TIM,
     AM_ENGINE_PROF_CHIP,
+    /*
+     * R0442 research (2026-09-08): den_collide ALONE, wrapped at its call
+     * site inside den_tick, so DENCOL/DEN gives collision detection's share
+     * of Denise on the target A72 - the host gprof profile found den_collide
+     * is ~50% of the whole model (research/Host_Function_Profile), and this
+     * confirms that split on the real core. Appended last so every prior
+     * enum value is unchanged; byte-identical when AM_ENGINE_PROFILE is off.
+     */
+    AM_ENGINE_PROF_DENCOL,
     AM_ENGINE_PROF_COUNT
 };
 
