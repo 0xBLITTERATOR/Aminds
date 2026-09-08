@@ -74,36 +74,44 @@ This is a locating result: it tells us where NOT to look (the CPU/dispatch),
 confirms the target PMU independently, and leaves the standing lever list
 unchanged — but now on measured, not assumed, ground.
 
-## Addendum — den_tick anatomy (busy vs busy_real, -fno-inline) 2026-09-08
+## Addendum — den_tick anatomy: den_collide is ~HALF the model (2026-09-08)
 
-To see WHAT inside `am_chipset_tick` costs, a second build `-O2 -pg
--fno-inline` (engines kept as separate functions) was profiled on BOTH the
-busy guest and `busy_real` (BPL1MOD -40, the representative non-uniform
-playfield, ADR-0049 D6).
+To split Denise cleanly, TWO builds were used. The first, a global `-O2 -pg
+-fno-inline`, was **discarded as distorted** — with every helper a real call,
+the flat profile was dominated by the call overhead of billion-call helpers
+(`aud_requiet` 539M, `blt_line_pixel` ~961M), so its self-% and its apparent
+"den_collide 3.4%→9.8% busy→busy_real" delta were **artefacts of that
+distortion, not real** (an earlier draft of this addendum reported that delta;
+it is retracted here).
 
-**Methodological caveat (important):** `-fno-inline` makes every helper a real
-call, so the flat profile is dominated by the CALL OVERHEAD of billion-call
-helpers that are inlined-and-cheap in the shipped `-O3 -flto` build —
-`aud_requiet` (538,938,333 calls ≈ 4/CCK), `blt_line_pixel` (~958M),
-`den_collide` (539,136,680 ≈ 4/CCK). **Their self-% here is NOT the shipped
-cost** and must not be quoted as such. The trustworthy signals are the exact
-call counts and the busy→busy_real DELTA at identical counts.
+The clean measurement is a **targeted** build: `-O2 -pg` with `noinline` on
+ONLY the five Denise functions (`den_tick`, `den_colour`, `den_sprites`,
+`den_collide`, `den_load`), everything else inlined as shipped. This resolves
+Denise without the global call-overhead distortion.
 
-**The clean signal — `den_collide` is the workload-sensitive Denise hotspot:**
+**Result — `den_collide` (collision detection) is ~half the entire run, on
+BOTH guests:**
 
-| function | calls | busy self% | busy_real self% |
-|----------|------:|-----------:|----------------:|
-| `den_collide` | 539,136,680 (4/CCK) | 3.44 | **9.77** |
-| `bpl_tick` | 134,784,170 | 4.12 | 3.71 |
-| `aud_tick` | 134,784,170 | 4.06 | 3.37 |
+| build / guest | `den_collide` self% | `am_chipset_tick` self% | sum |
+|---|---:|---:|---:|
+| Denise-noinline, **busy** (uniform) | 47.3 | 20.4 | 67.7 |
+| Denise-noinline, **busy_real** (repr.) | 50.0 | 22.6 | 72.5 |
+| fully inlined, busy / busy_real (reference) | — | 68.8 / 70.7 | — |
 
-`den_collide`'s cost nearly **triples** on the representative playfield at the
-SAME call count — each call does more work when the playfield is non-uniform,
-because the uniform busy guest lets Denise's colour/quiet shortcut skip most
-of it (F-2). This confirms F-2 on host and, more usefully, pinpoints
-**per-period collision accumulation as the Denise component a real bitmap
-makes expensive** — precisely the cost the current 194 cyc/CCK in-window
-figure understates, which is why Q-DN-COST is gated on a `busy_real` re-measure.
+**Cross-check:** in the fully-inlined build the engines are all inside
+`am_chipset_tick` (68.8% busy / 70.7% busy_real); splitting out den_collide
+gives den_collide + am_chipset_tick = 67.7% / 72.5% — the SAME totals. So
+den_collide's ~half-the-run self-time is real, not noinline overhead.
+
+**Corrected conclusion:** collision detection (`den_collide`) is the single
+dominant hotspot in the whole model — **~47-50% of the run — and it is NOT
+strongly workload-sensitive between these two guests** (uniform vs non-uniform
+playfield move it only ~47→50%). This overturns the retracted "collision is
+cheap on the uniform guest / expensive on a real bitmap" reading. `den_collide`
+runs once per display period, unconditionally, computing collision bits for
+every pixel even though CLXDAT is rarely read; even its 3-operation closed-form
+fast path (code=0/present=0, `am_chipset.c:7347`) aggregates to ~half the run
+at that call frequency. The PMU "Denise 42.6%" is, in the main, THIS.
 
 **Is den_collide a lever? Not a cheap one (recorded, not opened).**
 `den_collide` reads CLXCON and ORs this period's hits into CLXDAT once per
@@ -115,10 +123,18 @@ performance tradeoff for Q-DN-COST to weigh (with the target PMU re-measure),
 not a cheap semantics-neutral optimisation. Recorded as a candidate; NOT
 opened (Q-DN-COST stays gated).
 
-**Net:** the host profiling campaign has located the compute cost precisely —
-it is the per-CCK chipset tick, Denise-dominated, and within Denise the
-playfield-sensitive part is collision/pixel accumulation. Every cheap,
+**Net:** the host profiling campaign has located the compute cost precisely,
+and the headline is sharper than "Denise 42%": **collision detection
+(`den_collide`) alone is ~half the entire model run**, roughly two-thirds of
+the chipset tick, on both guests. Everything else is small — the CPU
+interpreter ~1.5%, the "40%" diffuse machinery (bus/timing/memory) with no
+hotspot, and the other engines (bpl/aud/cop/spr) a few % each. Every cheap,
 semantics-neutral compute lever (build flags, dispatch, interpreter) is ruled
-out by measurement; the remaining compute headroom (Denise) is real but
-fidelity-sensitive and stays behind its gates. This is the edge of what host
-research can decide without the target PMU.
+out by measurement. The ONE concentrated compute opportunity in the whole
+model is `den_collide` — but it is fidelity-sensitive (collisions accumulate
+continuously on real hardware) so it is not a free win, and it stays behind
+Q-DN-COST's gates. What a future Denise lever should target is now known
+precisely: the per-period collision computation, not the colour/serialiser
+path. This is the edge of what host research can decide without the target PMU
+(which would confirm the split on the A72 and measure any candidate exact
+speed-up of the collision path).
