@@ -53,6 +53,14 @@
 #define TAG_SET_PIXORDER  0x00048006u   /* 0 = BGR, 1 = RGB                    */
 #define TAG_ALLOCATE_FB   0x00040001u   /* in: alignment; out: base, size      */
 #define TAG_GET_PITCH     0x00040008u   /* out: bytes per row                  */
+/*
+ * R0444 (ADR-0052 D2): "set virtual offset" - move the scan-out origin
+ * within the (2x-height) virtual framebuffer. Value words are (x, y); the
+ * firmware writes back the granted offset (firmware property-interface doc,
+ * "Set virtual offset": the response must be checked). This is the page
+ * flip: the GPU's scan-out base moves, the ARM copies nothing.
+ */
+#define TAG_SET_VIRT_OFFSET 0x00048009u
 
 #define PIXORDER_RGB 1u
 
@@ -142,6 +150,18 @@ static int mbox_call(void)
  */
 #define MBOX_PHYS_W_IDX 5u
 #define MBOX_PHYS_H_IDX 6u
+/*
+ * R0444 (ADR-0052 D2/§1.1): the VIRTUAL W/H value words sit at fixed
+ * offsets for the same reason the physical ones do - a request always
+ * begins at word 2 and this tag is always second, so after the five words
+ * of the physical tag (2..6) the virtual tag is TAG(7) size(8) code(9)
+ * W(10) H(11). The firmware overwrites the virtual-H word with the GRANTED
+ * virtual height, which am_fb_rpi4_init reads back to decide whether a real
+ * 2x back buffer was allocated (double buffering) or the single-buffer
+ * fallback applies.
+ */
+#define MBOX_VIRT_W_IDX 10u
+#define MBOX_VIRT_H_IDX 11u
 static uint32_t put_config_tags(uint32_t i)
 {
     g_mbox[i++] = TAG_SET_PHYS_WH;
@@ -153,8 +173,15 @@ static uint32_t put_config_tags(uint32_t i)
     g_mbox[i++] = TAG_SET_VIRT_WH;
     g_mbox[i++] = 8u;
     g_mbox[i++] = 0u;
-    g_mbox[i++] = AM_FB_RPI4_REQ_WIDTH;
-    g_mbox[i++] = AM_FB_RPI4_REQ_HEIGHT;
+    g_mbox[i++] = AM_FB_RPI4_REQ_WIDTH;         /* word MBOX_VIRT_W_IDX */
+    /*
+     * R0444 (ADR-0052 D2/§1.1): request TWICE the physical height as the
+     * VIRTUAL height, so the allocation holds two stacked field buffers and
+     * the flip pages between them. The physical (displayed) height is
+     * unchanged above. If the firmware grants less than 2x, init falls back
+     * to single buffer.
+     */
+    g_mbox[i++] = 2u * AM_FB_RPI4_REQ_HEIGHT;   /* word MBOX_VIRT_H_IDX */
 
     g_mbox[i++] = TAG_SET_DEPTH;
     g_mbox[i++] = 4u;
@@ -231,6 +258,7 @@ int am_fb_rpi4_init(am_fb_rpi4_t *fb)
     uint32_t pitch_idx = 0u;
     uint32_t granted_w = 0u;
     uint32_t granted_h = 0u;
+    uint32_t granted_virt_h = 0u;
 
     if (fb == NULL) {
         return 1;
@@ -249,6 +277,11 @@ int am_fb_rpi4_init(am_fb_rpi4_t *fb)
     fb->base_split = 0u;
     fb->pitch_split = 0u;
     fb->attempt = 0;
+    fb->virt_height = 0u;
+    fb->double_buffered = 0;
+    fb->back_parity = 0u;
+    fb->flip_resp = 0u;
+    fb->flip_yoff = 0u;
 
     /*
      * ATTEMPT 1 - set the mode and allocate in ONE property message, the
@@ -266,6 +299,7 @@ int am_fb_rpi4_init(am_fb_rpi4_t *fb)
         fb->attempt = 1;
         granted_w = g_mbox[MBOX_PHYS_W_IDX];
         granted_h = g_mbox[MBOX_PHYS_H_IDX];
+        granted_virt_h = g_mbox[MBOX_VIRT_H_IDX];
     } else {
         /*
          * ATTEMPT 2 - set the mode in one message, then allocate + get
@@ -279,6 +313,7 @@ int am_fb_rpi4_init(am_fb_rpi4_t *fb)
         fb->resp_cfg = g_mbox[1];
         granted_w = g_mbox[MBOX_PHYS_W_IDX];
         granted_h = g_mbox[MBOX_PHYS_H_IDX];
+        granted_virt_h = g_mbox[MBOX_VIRT_H_IDX];
 
         i = mbox_begin();
         i = put_alloc_tags(i, &base_idx, &pitch_idx);
@@ -322,6 +357,18 @@ int am_fb_rpi4_init(am_fb_rpi4_t *fb)
     if (fb->base == NULL || fb->pitch == 0u) {
         return 3;   /* implausible response - do not draw into it */
     }
+
+    /*
+     * R0444 (ADR-0052 D2/§1.1): decide double buffering from the GRANTED
+     * virtual height. Only when the firmware gave at least 2x the physical
+     * height is the second half a real back buffer; otherwise fall back to
+     * single buffer (flip becomes a no-op, main.c records it on the UART).
+     * Fall back to the requested 2x only if the firmware left the readback 0.
+     */
+    fb->virt_height = (granted_virt_h != 0u) ? granted_virt_h
+                                             : (2u * AM_FB_RPI4_REQ_HEIGHT);
+    fb->double_buffered = (fb->virt_height >= 2u * fb->height) ? 1 : 0;
+    fb->back_parity = 0u;
 
     /* R0442 (ADR-0050 D1): fill the colour LUT once, before any line is
      * drawn. 4096 iterations at boot; the table is derived from the mapping
@@ -376,6 +423,7 @@ static void fb_on_line(void *ctx, const am_display_line_t *line)
 {
     am_fb_rpi4_t *fb = (am_fb_rpi4_t *)ctx;
     volatile uint8_t *row;
+    uintptr_t back_off;
     uint32_t x;
     uint32_t n;
 
@@ -389,7 +437,19 @@ static void fb_on_line(void *ctx, const am_display_line_t *line)
     if (n > fb->width) {
         n = fb->width;
     }
-    row = (volatile uint8_t *)fb->base + (uintptr_t)line->vpos * fb->pitch;
+    /*
+     * R0444 (ADR-0052 D2/§1.3): draw into the BACK buffer's half. When
+     * double-buffered the governor toggles back_parity each field, so the
+     * field is composed off-screen and presented by the flip; when single-
+     * buffered back_parity is forced 0 and this is the one buffer, exactly
+     * as before this release.
+     */
+    back_off = fb->double_buffered
+             ? (uintptr_t)(fb->back_parity & 1u) * (uintptr_t)fb->height
+               * (uintptr_t)fb->pitch
+             : 0u;
+    row = (volatile uint8_t *)fb->base + back_off
+        + (uintptr_t)line->vpos * fb->pitch;
     for (x = 0u; x < n; x++) {
         volatile uint32_t *px = (volatile uint32_t *)(row + (uintptr_t)x * 4u);
         /* R0442 (ADR-0050 D1/D2): one L1-cached indexed load replaces the
@@ -437,17 +497,61 @@ void am_fb_rpi4_flush(const am_fb_rpi4_t *fb)
 {
     uintptr_t p;
     uintptr_t end;
+    uintptr_t back_off;
 
     if (fb == NULL || !fb->ready || fb->base == NULL) {
         return;
     }
-    p = (uintptr_t)fb->base;
+    /* R0444 (ADR-0052 §1.3): clean the CURRENT back buffer's half only
+     * (height * pitch from the back base), not the whole 2x allocation -
+     * the front half is already in RAM and being scanned out. */
+    back_off = fb->double_buffered
+             ? (uintptr_t)(fb->back_parity & 1u) * (uintptr_t)fb->height
+               * (uintptr_t)fb->pitch
+             : 0u;
+    p = (uintptr_t)fb->base + back_off;
     end = p + (uintptr_t)fb->height * (uintptr_t)fb->pitch;
     __asm__ volatile("dsb sy" ::: "memory");
     for (; p < end; p += 64u) {
         __asm__ volatile("dc cvac, %0" :: "r"(p) : "memory");
     }
     __asm__ volatile("dsb sy" ::: "memory");
+}
+
+/*
+ * R0444 (ADR-0052 D2): the ZERO-COPY page flip. One "set virtual offset"
+ * mailbox request (tag 0x00048009) moves the GPU's scan-out origin to
+ * y = parity * height within the 2x-height virtual framebuffer - the ARM
+ * copies nothing, so this is the O(1) present the <= 0.03x cost mandate
+ * needs (a CPU whole-frame copy would be ~57 MB/s on Core 0). The granted
+ * offset is read back (the firmware doc requires the response be checked;
+ * whether the flip actually pages the scan-out, and whether the granted
+ * geometry allowed the 2x virtual height, are the D4(a) bring-up VERIFY).
+ * When the firmware refused 2x (single-buffer fallback) this is a no-op and
+ * issues no mailbox traffic.
+ */
+void am_fb_rpi4_flip(am_fb_rpi4_t *fb, unsigned parity)
+{
+    uint32_t i;
+    uint32_t yoff_idx;
+
+    if (fb == NULL || !fb->ready || !fb->double_buffered) {
+        return;
+    }
+    parity &= 1u;
+
+    i = mbox_begin();
+    g_mbox[i++] = TAG_SET_VIRT_OFFSET;
+    g_mbox[i++] = 8u;                       /* value buffer: two words (x, y) */
+    g_mbox[i++] = 0u;                       /* request code                   */
+    g_mbox[i++] = 0u;                       /* x offset = 0                   */
+    yoff_idx = i;
+    g_mbox[i++] = parity * fb->height;      /* y offset = parity * height     */
+    (void)mbox_post(i);
+
+    /* Checked, per the source's "the response must be checked" (D4a). */
+    fb->flip_resp = g_mbox[1];
+    fb->flip_yoff = g_mbox[yoff_idx];
 }
 
 

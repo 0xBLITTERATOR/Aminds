@@ -28,4 +28,23 @@ unsigned guest_measure_busy(am_machine_t *m,
                             const struct am_audio_sink *aud,
                             void (*drain)(void *), void *drain_ctx);
 
+/*
+ * R0444 (ADR-0052 D5 / §4): the same busy-guest timed run as
+ * guest_measure_busy, but with the governor's per-field code path attached.
+ * `on_field(field_ctx)` is called at every PAL field boundary (the model's
+ * frame counter advancing) - main.c uses it to run the governor's per-field
+ * work: the real-time deadline arithmetic, the zero-copy flip round-trip and
+ * the elastic controller. Whether that callback ALSO busy-waits the throttle
+ * is main.c's choice: with the wait it is the paced field-rate check (D4c,
+ * reads ~1.0x); WITHOUT the wait it is the D5 capacity measurement (the
+ * governor's compute+flip+resampler cost only, every real-time-sync idle
+ * excluded - N1). Returns the real-time ratio x100 exactly as
+ * guest_measure_busy, or 0 on failure.
+ */
+unsigned guest_measure_pacing(am_machine_t *m,
+                              const struct am_display_sink *disp,
+                              const struct am_audio_sink *aud,
+                              void (*drain)(void *), void *drain_ctx,
+                              void (*on_field)(void *), void *field_ctx);
+
 #endif
