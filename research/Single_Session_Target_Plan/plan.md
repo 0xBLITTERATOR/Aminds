@@ -142,3 +142,29 @@ C is a non-committed build-time step. None of this is a release or an ADR; the
 only release in flight is R0442 (Image A), whose ADR-0050 is already ratified.
 Sending the captures back is the hand-off; reading them against the rules above
 is the next session's Gate 5 / decision work.
+
+---
+
+## Addendum (2026-09-08) — R0443 collision LUT SHIPPED; confirm its A72 magnitude
+
+R0443 (the Denise collision LUT) shipped to main. The host measured ~+18% on
+the representative guest (busy_real 6.12x->7.45x) and ~0 (a ~1% regression) on
+the uniform busy guest; the A72 magnitude is owed. Fold into the same sitting:
+
+- **Images B and C now run on the SHIPPED (LUT) image** — the DENCOL PMU slot
+  will show `den_collide` is now small on the A72 (the LUT collapsed it); `den`
+  (Denise) total drops on busy_real relative to the pre-R0443 ~42.6%.
+- **Image E (optional, the direct A72 delta):** the same PMU/timed image built
+  from the pre-R0443 commit (parent of merge 62b80d19) run on busy_real, to
+  read the A72 busy_real ratio WITHOUT the LUT, versus the shipped image WITH
+  it. This is the clean before/after that confirms the host's ~18% transfers to
+  the A72. Skippable if the DENCOL drop in Images B/C is convincing on its own.
+
+Pre-declared reading: if the A72 shows den_collide small on the shipped image
+and busy_real materially faster than the pre-R0443 build, R0443's host result is
+confirmed on the target. If the A72 shows NO win (the compiler/branch-predictor
+on the A72 already made the old branchy loop as cheap as the LUT, as happened on
+the uniform host guest), that is recorded — R0443 stays shipped (bit-identical,
+not a regression on real content) but the win is host-only, a datum for future
+levers. Either way R0443 is already shipped on fidelity grounds; this only sizes
+the performance benefit on the target.

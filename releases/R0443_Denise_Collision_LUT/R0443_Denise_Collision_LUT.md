@@ -10,10 +10,9 @@ RETRACTED (it rested on a -pg/-fno-inline profiling artifact; den_collide is not
 ~50% in the shipped -O3 -flto build). **A72 magnitude to be confirmed in the
 batched target session** (single-session plan). `docs/gate4_result.md`. Opened
 2026-09-08 as Q-DN-COST / Lever B (ADR-0047 D4,
->>>>>>> release/r0443-denise-collision-lut
-ADR-0049 D5/D6), the model-side Denise cost the profiling campaign located:
-`den_collide` (collision detection) is ~47-50% of the whole model run
-(`research/Host_Function_Profile/findings.md`, cross-checked). **Milestone:**
+ADR-0049 D5/D6), the model-side Denise cost the profiling campaign located
+(the shipped win is on representative content; the ~47-50% figure once cited
+here was a profiling artifact, see the Status). **Milestone:**
 Custom Chipset. **Design owner:** ADR-0039 (Denise collisions); ADR-0051 amends
 its implementation only (semantics and CLXDAT bit-identical). **Model policy:**
 Opus for Gate 2 (a performance restructure of ratified collision logic —
