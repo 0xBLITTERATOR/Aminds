@@ -1,9 +1,15 @@
 # R0442 — Platform Output: the colour LUT (table-driven 12-bit→XRGB8888)
 
-**Status:** **ADR-0050 RATIFIED 2026-09-08 ("Ratifico"); Gate 3 in progress
-on `release/r0442-display-colour-lut`.** The D4 ship bar is the engineering
-default (ships iff coherent and not a regression — Francesco set no sharper
-number). Opened 2026-09-08 as the colour-LUT lever triangulated by
+**Status:** **ADR-0050 RATIFIED 2026-09-08 ("Ratifico"); Gates 3-4 COMPLETE
+on `release/r0442-display-colour-lut` (pushed) — HANDED OFF for the target
+session.** verify green (test_colour_lut #108; host oracle enrolled, clean
+under -Werror); cross build green; kernel8.img 516,872 bytes sha256
+5d355a1d…; diff = am_fb_rpi4.c + main.c + CMakeLists.txt + release folder;
+sizeof(am_machine_t) unchanged. Hand-off: `docs/gate4_handoff.md` (on the
+branch). Gate 5 reads D4 validity (relative floor + throttled=0x0), the +lut
+vs +fbeff finding, D3's ship rule, then D5's RTF-3 rule. The D4 ship bar is
+the engineering default (ships iff coherent and not a regression — Francesco
+set no sharper number). Opened 2026-09-08 as the colour-LUT lever triangulated by
 the R0441 target finding (three prior attempts each excluded the store side;
 the residual is per-pixel work on Core 0). **Milestone:** Custom Chipset —
 the Platform Output track. **Design owner:** the Platform Output ADRs
