@@ -67,7 +67,12 @@ is left open and NAMED as accepted rework: if it does,
 `on_frame` gains those arguments then, an ADR-0008-style signature
 extension, not a surprise mid-implementation. The interlace field
 alternation reaches framebuffer rows at the pacing release; this release
-draws one field progressively.
+draws one field progressively. *(Re-deferred in place 2026-09-08 by ADR-0052
+D6 (R0444, the pacing release): the governor is about TIME, not interlace
+geometry, so it takes no interlace rows and no `on_frame` signature extension
+— the interlace-to-rows mapping moves to the Historical Boot milestone, with
+real interlaced software as its trigger. The sink boundary stays unchanged at
+R0444.)*
 
 The struct shape is the input bridge's (`am_input_bridge`'s
 callback-plus-context, ADR-0034 — a shape precedent only); the CALL-SITE
@@ -176,7 +181,9 @@ The host mock (D5) proves the model-side path with no hardware.
 - **Geometry:** `units` periods per line (904/908/912) map to
   framebuffer columns; the field's lines to rows; progressive for now
   (the interlace field alternation reaches rows in the pacing release,
-  not here — one field per draw).
+  not here — one field per draw). *(Re-deferred in place 2026-09-08 by
+  ADR-0052 D6: the pacing release (R0444) takes no interlace rows — the
+  mapping moves to Historical Boot; see the D1 annotation above.)*
 - **The host mock:** a test `am_display_sink` that records every
   `on_line` into a frame buffer in host memory; the Gate 4 suite runs
   the R0427–R0431 listings with the mock attached and reconstructs a

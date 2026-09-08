@@ -1,7 +1,10 @@
 # R0444 — Platform Output: pacing / the Real-Time Governor
 
-**Status:** **Gate 0 COMPLETE 2026-09-08 (Francesco's mandate); Gate 1 (ADR-0052)
-next.** The missing Platform Output component — paces the free-running model
+**Status:** **Gates 0-2 COMPLETE 2026-09-08; ADR-0052 PROPOSED — AWAITING
+RATIFICATION (Francesco's).** Two blind Opus reviews: attempt 1 FAIL (1 BLOCKING
+— the acceptance metric was incoherent, fixed by measuring capacity with the
+real-time waits excluded), attempt 2 PASS WITH CONDITIONS (all applied).
+`docs/gate2_review_attempt1.md`. The missing Platform Output component — paces the free-running model
 (ADR-0044 D3) to real Amiga rate, completes the Custom Chipset milestone's
 Platform Output track, closes RTF-3 after measurement (against the corrected
 **1.15×** criterion), and enables the Historical Boot milestone. **Milestone:**
