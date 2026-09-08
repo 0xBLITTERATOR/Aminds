@@ -1,7 +1,8 @@
 # ADR-0052 — The Real-Time Governor: pace the model to real Amiga time (own-the-scan-out), double-buffer with a zero-copy flip, elastic audio
 
-- **Status:** **PROPOSED 2026-09-08 — Gate 2 complete, AWAITING RATIFICATION
-  (Francesco's, §6.3).** Two blind Opus reviews: attempt 1 FAIL (1 BLOCKING —
+- **Status:** **RATIFIED by Francesco, 2026-09-08 ("ratifico"). R0444 Gate 3
+  opens.** At Gate 5 the review history moves to `docs/adr_history.md` and this
+  header is cleaned. Two blind Opus reviews: attempt 1 FAIL (1 BLOCKING —
   the acceptance metric was incoherent, a correctly-throttling governor reads
   1.0× and would fail both criteria; fixed by measuring capacity with every
   real-time-sync wait excluded — plus 5 conditions, 3 minor); attempt 2 **PASS
