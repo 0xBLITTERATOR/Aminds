@@ -1,0 +1,26 @@
+CMakeFiles/aminds_rpi4_boot.dir/main.c.obj: \
+ /home/francesco/projects/Aminds/src/hal/rpi4/main.c \
+ /home/francesco/projects/Aminds/src/hal/rpi4/uart0.h \
+ /home/francesco/projects/Aminds/src/hal/rpi4/mmu.h \
+ /home/francesco/.local/opt/arm-gnu-toolchain-15.2.rel1-aarch64-aarch64-none-elf/lib/gcc/aarch64-none-elf/15.2.1/include/stdint.h \
+ /home/francesco/.local/opt/arm-gnu-toolchain-15.2.rel1-aarch64-aarch64-none-elf/lib/gcc/aarch64-none-elf/15.2.1/include/stdint-gcc.h \
+ /home/francesco/projects/Aminds/src/hal/rpi4/guest.h \
+ /home/francesco/projects/Aminds/src/hal/rpi4/../../../include/aminds/am_machine.h \
+ /home/francesco/projects/Aminds/src/hal/rpi4/../../../include/aminds/am_status.h \
+ /home/francesco/projects/Aminds/src/hal/rpi4/../../../include/aminds/am_cpu.h \
+ /home/francesco/.local/opt/arm-gnu-toolchain-15.2.rel1-aarch64-aarch64-none-elf/lib/gcc/aarch64-none-elf/15.2.1/include/stddef.h \
+ /home/francesco/projects/Aminds/src/hal/rpi4/../../../include/aminds/am_memory.h \
+ /home/francesco/projects/Aminds/src/hal/rpi4/../../../include/aminds/am_timing.h \
+ /home/francesco/projects/Aminds/src/hal/rpi4/../../../include/aminds/am_chipset.h \
+ /home/francesco/projects/Aminds/src/hal/rpi4/../../../include/aminds/am_cia.h \
+ /home/francesco/projects/Aminds/src/hal/rpi4/../../../include/aminds/am_bus.h \
+ /home/francesco/projects/Aminds/src/hal/rpi4/../../../include/aminds/am_display_sink.h \
+ /home/francesco/projects/Aminds/src/hal/rpi4/../../../include/aminds/am_audio_sink.h \
+ /home/francesco/projects/Aminds/src/hal/rpi4/am_fb_rpi4.h \
+ /home/francesco/projects/Aminds/src/hal/rpi4/am_audio_rpi4.h \
+ /home/francesco/projects/Aminds/src/hal/rpi4/am_pmu_rpi4.h \
+ /home/francesco/projects/Aminds/src/hal/rpi4/../../../include/aminds/am_engine_profile.h \
+ /home/francesco/projects/Aminds/src/hal/rpi4/../../../include/aminds/am_input_bridge.h \
+ /home/francesco/projects/Aminds/src/hal/rpi4/../../../include/aminds/am_packet.h \
+ /home/francesco/.local/opt/arm-gnu-toolchain-15.2.rel1-aarch64-aarch64-none-elf/lib/gcc/aarch64-none-elf/15.2.1/include/stdbool.h \
+ /home/francesco/projects/Aminds/src/hal/rpi4/../../../include/aminds/am_kbd_model.h

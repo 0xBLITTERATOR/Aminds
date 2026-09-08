@@ -1,15 +1,16 @@
 # R0443 — Denise collision LUT (Q-DN-COST / Lever B)
 
-**Status:** **ADR-0051 RATIFIED 2026-09-08; Gates 3-4 COMPLETE on
-`release/r0443-denise-collision-lut` (pushed) — bit-identical, MEASURED; the
-win is workload-dependent and the disposition is Francesco's.** Fidelity:
-exhaustive equivalence (1.07B cases) + goldens bit-identical + verify green.
-Performance (QEMU/M1, -O3 -flto): **busy_real ~+18% (6.12×→7.45×)**, uniform
-busy ~1% slower → the pre-declared busy-guest gate does NOT pass, the
-representative guest wins. The earlier ~2× projection is RETRACTED (it rested on
-a -pg/-fno-inline profiling artifact; den_collide is not ~50% in the shipped
-build). Ship/no-ship touches the pre-declared criterion → Francesco's.
-`docs/gate4_result.md`. Opened 2026-09-08 as Q-DN-COST / Lever B (ADR-0047 D4,
+**Status:** **SHIPPED — merged to main 2026-09-08 by Francesco's decision.**
+ADR-0051 RATIFIED; Gates 3-4 complete; bit-identical (exhaustive equivalence
+1.07B cases + goldens + verify green). Francesco chose to ship for the
+representative-content win — **busy_real ~+18% (6.12×→7.45×)** at zero fidelity
+cost — accepting the ~1% micro-regression on the uniform busy guest (the guest
+known-unrepresentative for collision, F-2). The earlier ~2× projection was
+RETRACTED (it rested on a -pg/-fno-inline profiling artifact; den_collide is not
+~50% in the shipped -O3 -flto build). **A72 magnitude to be confirmed in the
+batched target session** (single-session plan). `docs/gate4_result.md`. Opened
+2026-09-08 as Q-DN-COST / Lever B (ADR-0047 D4,
+>>>>>>> release/r0443-denise-collision-lut
 ADR-0049 D5/D6), the model-side Denise cost the profiling campaign located:
 `den_collide` (collision detection) is ~47-50% of the whole model run
 (`research/Host_Function_Profile/findings.md`, cross-checked). **Milestone:**

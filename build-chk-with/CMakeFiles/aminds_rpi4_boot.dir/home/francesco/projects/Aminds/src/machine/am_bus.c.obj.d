@@ -1,0 +1,30 @@
+CMakeFiles/aminds_rpi4_boot.dir/home/francesco/projects/Aminds/src/machine/am_bus.c.obj: \
+ /home/francesco/projects/Aminds/src/machine/am_bus.c \
+ /home/francesco/projects/Aminds/src/hal/rpi4/../../../include/aminds/am_bus.h \
+ /home/francesco/.local/opt/arm-gnu-toolchain-15.2.rel1-aarch64-aarch64-none-elf/lib/gcc/aarch64-none-elf/15.2.1/include/stdint.h \
+ /home/francesco/.local/opt/arm-gnu-toolchain-15.2.rel1-aarch64-aarch64-none-elf/lib/gcc/aarch64-none-elf/15.2.1/include/stdint-gcc.h \
+ /home/francesco/projects/Aminds/src/hal/rpi4/../../../include/aminds/am_status.h \
+ /home/francesco/projects/Aminds/src/hal/rpi4/../../../include/aminds/am_timing.h \
+ /home/francesco/projects/Aminds/src/hal/rpi4/../../../include/aminds/am_chipset.h \
+ /home/francesco/projects/Aminds/src/hal/rpi4/../../../include/aminds/am_cia.h \
+ /home/francesco/projects/Aminds/src/hal/rpi4/../../../include/aminds/am_display_sink.h \
+ /home/francesco/projects/Aminds/src/hal/rpi4/../../../include/aminds/am_audio_sink.h \
+ /home/francesco/.local/opt/arm-gnu-toolchain-15.2.rel1-aarch64-aarch64-none-elf/lib/gcc/aarch64-none-elf/15.2.1/include/stddef.h \
+ /home/francesco/.local/opt/arm-gnu-toolchain-15.2.rel1-aarch64-aarch64-none-elf/aarch64-none-elf/include/string.h \
+ /home/francesco/.local/opt/arm-gnu-toolchain-15.2.rel1-aarch64-aarch64-none-elf/aarch64-none-elf/include/_ansi.h \
+ /home/francesco/.local/opt/arm-gnu-toolchain-15.2.rel1-aarch64-aarch64-none-elf/aarch64-none-elf/include/newlib.h \
+ /home/francesco/.local/opt/arm-gnu-toolchain-15.2.rel1-aarch64-aarch64-none-elf/aarch64-none-elf/include/_newlib_version.h \
+ /home/francesco/.local/opt/arm-gnu-toolchain-15.2.rel1-aarch64-aarch64-none-elf/aarch64-none-elf/include/sys/config.h \
+ /home/francesco/.local/opt/arm-gnu-toolchain-15.2.rel1-aarch64-aarch64-none-elf/aarch64-none-elf/include/machine/ieeefp.h \
+ /home/francesco/.local/opt/arm-gnu-toolchain-15.2.rel1-aarch64-aarch64-none-elf/aarch64-none-elf/include/sys/features.h \
+ /home/francesco/.local/opt/arm-gnu-toolchain-15.2.rel1-aarch64-aarch64-none-elf/aarch64-none-elf/include/sys/reent.h \
+ /home/francesco/.local/opt/arm-gnu-toolchain-15.2.rel1-aarch64-aarch64-none-elf/aarch64-none-elf/include/_ansi.h \
+ /home/francesco/.local/opt/arm-gnu-toolchain-15.2.rel1-aarch64-aarch64-none-elf/aarch64-none-elf/include/sys/cdefs.h \
+ /home/francesco/.local/opt/arm-gnu-toolchain-15.2.rel1-aarch64-aarch64-none-elf/aarch64-none-elf/include/machine/_default_types.h \
+ /home/francesco/.local/opt/arm-gnu-toolchain-15.2.rel1-aarch64-aarch64-none-elf/aarch64-none-elf/include/sys/_types.h \
+ /home/francesco/.local/opt/arm-gnu-toolchain-15.2.rel1-aarch64-aarch64-none-elf/aarch64-none-elf/include/machine/_types.h \
+ /home/francesco/.local/opt/arm-gnu-toolchain-15.2.rel1-aarch64-aarch64-none-elf/aarch64-none-elf/include/sys/lock.h \
+ /home/francesco/.local/opt/arm-gnu-toolchain-15.2.rel1-aarch64-aarch64-none-elf/aarch64-none-elf/include/sys/_locale.h \
+ /home/francesco/.local/opt/arm-gnu-toolchain-15.2.rel1-aarch64-aarch64-none-elf/aarch64-none-elf/include/strings.h \
+ /home/francesco/.local/opt/arm-gnu-toolchain-15.2.rel1-aarch64-aarch64-none-elf/aarch64-none-elf/include/sys/string.h \
+ /home/francesco/projects/Aminds/src/hal/rpi4/../../../include/aminds/am_engine_profile.h

@@ -127,11 +127,17 @@ void kernel_main(uint64_t entry_exception_level);
  * the erratum's own remedy working as intended. ADR-0046 D6 lists this
  * file and mmu.h among its bounds.
  *
+ * R0443 (ADR-0051 D5) grows am_chipset_t by the collision LUT's two
+ * per-machine tables (clx_cpf_lut[64] + clx_sp_lut[256] = 320 bytes of
+ * uint8, no padding, declared after den_hist). 1,319,016 -> 1,319,336,
+ * read off the failing freestanding check inside `verify`. ADR-0051 D5
+ * lists this file, mmu.h and am_chipset.h among its bounds.
+ *
  * The bound that actually matters is the second one: whatever the
  * struct's size, it must not fit the reserved stack, or ADR-0016 C10's
  * rule would be advice rather than arithmetic.
  */
-_Static_assert(sizeof(am_machine_t) == 1319016u,
+_Static_assert(sizeof(am_machine_t) == 1319336u,
                "am_machine_t changed size: update the figure in this comment "
                "and in mmu.h, both of which state it (R0398/F-3)");
 _Static_assert(sizeof(am_machine_t) > 16u * 1024u,

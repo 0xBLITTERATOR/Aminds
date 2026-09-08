@@ -19,6 +19,14 @@
 #include "aminds/am_engine_profile.h"
 
 /*
+ * R0443 (ADR-0051): the collision LUT is rebuilt eagerly whenever clxcon
+ * changes. Forward-declared here because both writers - reset and the CLXCON
+ * register write - call it, and both precede its definition (which sits with
+ * den_collide). See den_collide_rebuild's definition for the arithmetic.
+ */
+static void den_collide_rebuild(am_chipset_t *chipset);
+
+/*
  * R0395 - THE FIXED DMA SLOT GRID, and the resolution of finding F-13.
  *
  * F-13 recorded that the AHRM labels the two parity classes
@@ -315,6 +323,14 @@ am_status_t am_chipset_init(am_chipset_t *chipset)
      * than a recorded sibling.
      */
     chipset->ser_quiet = 0x03u;
+    /*
+     * R0443 (ADR-0051): the collision tables must be consistent with clxcon
+     * from the FIRST colour clock, not only after a reset - am_chipset_init's
+     * memset leaves clxcon = 0 but the tables zeroed, which is INCONSISTENT
+     * (clxcon = 0 must give CLXDAT $0001, the "all planes disabled ->
+     * collisions continuous" fact, node0025). Build them here too.
+     */
+    den_collide_rebuild(chipset);
     status = am_cia_init(&chipset->cia_a);
     if (status != AM_OK) {
         return status;
@@ -875,6 +891,8 @@ am_status_t am_chipset_reset(am_chipset_t *chipset)
      */
     chipset->clxcon = 0u;   /* R0429 (ADR-0039 D1, convention C-CX4) */
     chipset->clxdat = 0u;
+    den_collide_rebuild(chipset);   /* R0443: tables consistent with clxcon=0 so an
+                                     * unprogrammed machine reads CLXDAT=$0001 (C1) */
     chipset->bplcon1 = 0u;
     chipset->bplcon2 = 0u;
     for (i = 0u; i < 32u; i++) {
@@ -1506,6 +1524,8 @@ am_status_t am_chipset_custom_write(am_chipset_t *chipset, uint8_t reg, uint16_t
          * to drop and no dead state to keep out of the determinism
          * memcmp. den_collide reads all three fields (ADR-0039 D3). */
         chipset->clxcon = value;
+        den_collide_rebuild(chipset);   /* R0443: eager rebuild - the LUT is a
+                                         * pure function of clxcon (C2/C3/C4) */
         return AM_OK;
     case AM_CHIPSET_CUSTOM_COLOR00: case AM_CHIPSET_CUSTOM_COLOR01:
     case AM_CHIPSET_CUSTOM_COLOR02: case AM_CHIPSET_CUSTOM_COLOR03:
@@ -7307,128 +7327,42 @@ static uint16_t den_sprites(am_chipset_t *chipset, unsigned q, uint16_t p,
  * nothing and no sprite bit can appear. hits is PF1_PF2 or 0.
  * ====================================================================
  */
-static void den_collide(am_chipset_t *chipset, uint8_t code, uint8_t present,
-                        int in_window)
-{
-    uint16_t clxcon = chipset->clxcon;
-    uint16_t mvbp = (uint16_t)(clxcon & AM_CHIPSET_CLXCON_MVBP_MASK);
-    uint16_t hits = 0u;
-    unsigned i;
-    unsigned k;
-    int cpf1 = 1;
-    int cpf2 = 1;
-    int sp[4];
+/*
+ * R0443 (ADR-0051) - COLLISION DETECTION IS TABLE-DRIVEN. `hits` is a pure
+ * function of (code, present, clxcon); clxcon changes rarely (reset + the
+ * CLXCON register write), so the two clxcon-dependent tables
+ * (chipset->clx_cpf_lut, chipset->clx_sp_lut) are rebuilt eagerly on every
+ * clxcon change by den_collide_rebuild, and the clxcon-INDEPENDENT combination
+ * table g_clx_hits_lut is built once. den_collide then does one indexed OR.
+ * The arithmetic in build/rebuild is EXACTLY ADR-0039 steps 2-4 (the same the
+ * pre-R0443 per-pixel den_collide ran), lifted to a per-clxcon build; CLXDAT
+ * is bit-identical every period. The window rule (C-CX1), the OR-accumulation
+ * (C-CX2) and every convention (C-CX6/7/8, F-CX2..F-CX5) are unchanged - see
+ * ADR-0039 and den_collide_reference (the preserved monolithic form, kept as
+ * the exhaustive host oracle, compiled out of the shipped image).
+ */
+static uint16_t g_clx_hits_lut[64];   /* (cpf<<4)|sp -> CLXDAT bits; clxcon-independent */
+static int g_clx_hits_ready = 0;
 
-    /*
-     * STEP 1 - ONLY INSIDE THE WINDOW, convention C-CX1 over a SILENCE.
-     *
-     * node015B's "on the screen" qualifies its DISPLAY sentence, not its
-     * collision sentence, which carries no window qualifier at all.
-     * What supports the narrower rule is that the playfield operands are
-     * structurally ABSENT in the border - R0427's code is 0 there - and
-     * that node006F displays nothing there either; the model records
-     * sprite presence everywhere (ADR-0038 D5), so the window-
-     * independent answer was equally available and was REJECTED as the
-     * default. Trigger: a hardware capture of two sprites overlapping in
-     * the border. It also answers the question ADR-0038's C-DS4 left
-     * open.
-     */
-    if (!in_window) {
+/* Build g_clx_hits_lut once: ADR-0039 step 4, over the 2-bit cpf and 4-bit sp
+ * domain. Pure combination logic, no clxcon term - built once, shared. */
+static void den_collide_build_hits_lut(void)
+{
+    unsigned idx;
+
+    if (g_clx_hits_ready) {
         return;
     }
+    for (idx = 0u; idx < 64u; idx++) {
+        int cpf1 = (int)((idx >> 5) & 1u);   /* index = (cpf1<<5)|(cpf2<<4)|sp */
+        int cpf2 = (int)((idx >> 4) & 1u);
+        int sp[4];
+        uint16_t hits = 0u;
+        unsigned k;
 
-    /*
-     * R0433 (ADR-0042 D3) - THE CLOSED FORM OF THE code = 0,
-     * present = 0 CASE, in three operations, EXACT for those operands.
-     * The header above derives it; the named constants are the same
-     * ones steps 2 and 4 use, so 6 and 0x3F have exactly one spelling
-     * in this function (Gate 2 attempt 2's C-10).
-     */
-    if (code == 0u && present == 0u) {
-        hits = (((clxcon >> AM_CHIPSET_CLXCON_ENBP_SHIFT) & clxcon
-                 & AM_CHIPSET_CLXCON_MVBP_MASK) == 0u)
-               ? AM_CHIPSET_CLXDAT_PF1_PF2 : 0u;
-    } else {
-        /*
-         * STEP 2 - PLAYFIELD PRESENCE (F-CX2, F-CX3).
-         *
-         * "Playfield 1 is all odd-numbered enabled bitplanes. Playfield 2 is
-         * all even-numbered enabled bitplanes" (node0026), and a playfield
-         * is PRESENT at this pixel iff EVERY ENABLED plane of it carries its
-         * match value - an AND, which the loop below spells as "any
-         * mismatch clears the accumulator".
-         *
-         * BOTH START TRUE, and that is the whole of node0025's NOTE:
-         * "Disabled bitplanes cannot prevent collisions. Therefore if all
-         * bitplanes are disabled, collisions will be continuous, regardless
-         * of the match values". The PER-PLAYFIELD case - ENBP1 alone leaves
-         * playfield 2 present everywhere, so bits 5-8 fire wherever a sprite
-         * is - is a DERIVATION from node0026's "enabled" plus the AND
-         * structure and not a printed sentence: convention C-CX8, trigger a
-         * hardware capture with one playfield's planes enabled and the
-         * other's all disabled.
-         *
-         * `code` IS R0427'S BPU-MASKED PLANAR CODE, which carries two facts
-         * this function does not restate. First, the display MODE plays no
-         * part - "collision detection does not change when you select either
-         * single- or dual-playfield mode ... depends only on the actual bits
-         * present in the odd-numbered or even-numbered bitplanes"
-         * (node015C) - because the code is the same value in every mode.
-         * Second, A PLANE ABOVE BPU CONTRIBUTES 0 and can therefore never
-         * match MVBP = 1: convention C-CX6, a CONSEQUENCE of R0427's masking
-         * rather than a corpus statement, in C-DN3's family, trigger a
-         * hardware capture of a collision against a plane outside BPU whose
-         * latch holds data.
-         *
-         * SPELLED cpf1/cpf2 AND NOT pf1/pf2: den_tick already has pf1/pf2
-         * for den_colour's dual-playfield codes, which are a different
-         * thing entirely (ADR-0039 D3).
-         */
-        for (i = 1u; i <= 6u; i++) {
-            unsigned bit = (unsigned)(i - 1u);
-
-            if ((clxcon & (uint16_t)(1u << (AM_CHIPSET_CLXCON_ENBP_SHIFT + bit))) == 0u) {
-                continue;
-            }
-            if (((unsigned)(code >> bit) & 1u) != ((unsigned)(mvbp >> bit) & 1u)) {
-                if ((i & 1u) != 0u) {
-                    cpf1 = 0;
-                } else {
-                    cpf2 = 0;
-                }
-            }
-        }
-
-        /*
-         * STEP 3 - PAIR PRESENCE (F-CX5, node0157: "For playfield priority
-         * and collision purposes only, sprites are treated as four groups of
-         * two sprites each"). The EVEN channel always; the ODD one only
-         * under its ENSP bit - "the even-numbered sprites always are
-         * included in the collision detection" (node015D).
-         *
-         * ATTACHMENT PLAYS NO PART, convention C-CX7: `present` is R0428's
-         * per-CHANNEL record (C-DS4), no source relates ATT to collision,
-         * and counting an attached pair's channels by their own bits under
-         * the same ENSP rule is the only reading that does not invent a
-         * second meaning for ENSPx. Trigger: a hardware capture of an
-         * attached pair against a playfield with ENSP clear.
-         */
         for (k = 0u; k < 4u; k++) {
-            unsigned even = (unsigned)(present >> (2u * k)) & 1u;
-            unsigned odd = (unsigned)(present >> (2u * k + 1u)) & 1u;
-            unsigned ensp = (unsigned)(clxcon >> (AM_CHIPSET_CLXCON_ENSP_SHIFT + k)) & 1u;
-
-            sp[k] = (even != 0u) || (odd != 0u && ensp != 0u);
+            sp[k] = (int)((idx >> k) & 1u);
         }
-
-        /*
-         * STEP 4 - THE FIFTEEN BITS, Table 7-3 row by row (F-CX3). Bit 15
-         * is "not used" and is never set: there are fifteen ORs here and no
-         * sixteenth, which is why no mask is needed to keep it clear.
-         *
-         * clxdat is ORed and never assigned: a bit set in a period stays set
-         * until a CPU read clears it (convention C-CX2).
-         */
         if (cpf1 && cpf2) {
             hits = (uint16_t)(hits | AM_CHIPSET_CLXDAT_PF1_PF2);
         }
@@ -7442,27 +7376,155 @@ static void den_collide(am_chipset_t *chipset, uint8_t code, uint8_t present,
                 }
             }
         }
-        if (sp[0] && sp[1]) {
-            hits = (uint16_t)(hits | AM_CHIPSET_CLXDAT_SP01_SP23);
+        if (sp[0] && sp[1]) { hits = (uint16_t)(hits | AM_CHIPSET_CLXDAT_SP01_SP23); }
+        if (sp[0] && sp[2]) { hits = (uint16_t)(hits | AM_CHIPSET_CLXDAT_SP01_SP45); }
+        if (sp[0] && sp[3]) { hits = (uint16_t)(hits | AM_CHIPSET_CLXDAT_SP01_SP67); }
+        if (sp[1] && sp[2]) { hits = (uint16_t)(hits | AM_CHIPSET_CLXDAT_SP23_SP45); }
+        if (sp[1] && sp[3]) { hits = (uint16_t)(hits | AM_CHIPSET_CLXDAT_SP23_SP67); }
+        if (sp[2] && sp[3]) { hits = (uint16_t)(hits | AM_CHIPSET_CLXDAT_SP45_SP67); }
+        g_clx_hits_lut[idx] = hits;
+    }
+    g_clx_hits_ready = 1;
+}
+
+/*
+ * Rebuild the clxcon-dependent tables. Called after EVERY clxcon change - the
+ * CLXCON register write (am_chipset.c CLXCON case) and reset (clxcon = 0). The
+ * two loops are ADR-0039 steps 2 (playfield presence cpf1/cpf2 from code) and
+ * 3 (sprite-group presence sp[0..3] from present), lifted from per-pixel to
+ * per-clxcon. clx_cpf_lut packs (cpf1<<1)|cpf2; clx_sp_lut packs sp[k] in bit k
+ * - together they index g_clx_hits_lut as ((cpf<<4)|sp).
+ */
+static void den_collide_rebuild(am_chipset_t *chipset)
+{
+    uint16_t clxcon = chipset->clxcon;
+    uint16_t mvbp = (uint16_t)(clxcon & AM_CHIPSET_CLXCON_MVBP_MASK);
+    unsigned code;
+    unsigned present;
+    unsigned i;
+    unsigned k;
+
+    den_collide_build_hits_lut();
+
+    for (code = 0u; code < 64u; code++) {   /* ADR-0039 step 2 (C-CX6/C-CX8) */
+        int cpf1 = 1;
+        int cpf2 = 1;
+
+        for (i = 1u; i <= 6u; i++) {
+            unsigned bit = (unsigned)(i - 1u);
+
+            if ((clxcon & (uint16_t)(1u << (AM_CHIPSET_CLXCON_ENBP_SHIFT + bit))) == 0u) {
+                continue;
+            }
+            if (((code >> bit) & 1u) != ((unsigned)(mvbp >> bit) & 1u)) {
+                if ((i & 1u) != 0u) {
+                    cpf1 = 0;
+                } else {
+                    cpf2 = 0;
+                }
+            }
         }
-        if (sp[0] && sp[2]) {
-            hits = (uint16_t)(hits | AM_CHIPSET_CLXDAT_SP01_SP45);
-        }
-        if (sp[0] && sp[3]) {
-            hits = (uint16_t)(hits | AM_CHIPSET_CLXDAT_SP01_SP67);
-        }
-        if (sp[1] && sp[2]) {
-            hits = (uint16_t)(hits | AM_CHIPSET_CLXDAT_SP23_SP45);
-        }
-        if (sp[1] && sp[3]) {
-            hits = (uint16_t)(hits | AM_CHIPSET_CLXDAT_SP23_SP67);
-        }
-        if (sp[2] && sp[3]) {
-            hits = (uint16_t)(hits | AM_CHIPSET_CLXDAT_SP45_SP67);
-        }
+        chipset->clx_cpf_lut[code] =
+            (uint8_t)(((unsigned)cpf1 << 1) | (unsigned)cpf2);
     }
 
-    chipset->clxdat = (uint16_t)(chipset->clxdat | hits);
+    for (present = 0u; present < 256u; present++) {   /* ADR-0039 step 3 (C-CX7) */
+        unsigned sp = 0u;
+
+        for (k = 0u; k < 4u; k++) {
+            unsigned even = (present >> (2u * k)) & 1u;
+            unsigned odd = (present >> (2u * k + 1u)) & 1u;
+            unsigned ensp = (unsigned)(clxcon >> (AM_CHIPSET_CLXCON_ENSP_SHIFT + k)) & 1u;
+
+            if (even != 0u || (odd != 0u && ensp != 0u)) {
+                sp |= (1u << k);
+            }
+        }
+        chipset->clx_sp_lut[present] = (uint8_t)sp;
+    }
+}
+
+#ifdef AM_COLLISION_LUT_SELFTEST
+/*
+ * The pre-R0443 monolithic den_collide computation, preserved VERBATIM as the
+ * exhaustive host-equivalence oracle (ADR-0051 D2, C-M2 - the oracle is the
+ * preserved function, never a re-typed copy). Compiled out of the shipped
+ * image (AM_COLLISION_LUT_SELFTEST is defined only by test_collision_lut.c).
+ */
+static uint16_t den_collide_reference(const am_chipset_t *chipset, uint8_t code,
+                                      uint8_t present)
+{
+    uint16_t clxcon = chipset->clxcon;
+    uint16_t mvbp = (uint16_t)(clxcon & AM_CHIPSET_CLXCON_MVBP_MASK);
+    uint16_t hits = 0u;
+    unsigned i;
+    unsigned k;
+    int cpf1 = 1;
+    int cpf2 = 1;
+    int sp[4];
+
+    if (code == 0u && present == 0u) {
+        hits = (((clxcon >> AM_CHIPSET_CLXCON_ENBP_SHIFT) & clxcon
+                 & AM_CHIPSET_CLXCON_MVBP_MASK) == 0u)
+               ? AM_CHIPSET_CLXDAT_PF1_PF2 : 0u;
+    } else {
+        for (i = 1u; i <= 6u; i++) {
+            unsigned bit = (unsigned)(i - 1u);
+
+            if ((clxcon & (uint16_t)(1u << (AM_CHIPSET_CLXCON_ENBP_SHIFT + bit))) == 0u) {
+                continue;
+            }
+            if (((unsigned)(code >> bit) & 1u) != ((unsigned)(mvbp >> bit) & 1u)) {
+                if ((i & 1u) != 0u) { cpf1 = 0; } else { cpf2 = 0; }
+            }
+        }
+        for (k = 0u; k < 4u; k++) {
+            unsigned even = (unsigned)(present >> (2u * k)) & 1u;
+            unsigned odd = (unsigned)(present >> (2u * k + 1u)) & 1u;
+            unsigned ensp = (unsigned)(clxcon >> (AM_CHIPSET_CLXCON_ENSP_SHIFT + k)) & 1u;
+
+            sp[k] = (even != 0u) || (odd != 0u && ensp != 0u);
+        }
+        if (cpf1 && cpf2) { hits = (uint16_t)(hits | AM_CHIPSET_CLXDAT_PF1_PF2); }
+        for (k = 0u; k < 4u; k++) {
+            if (sp[k]) {
+                if (cpf1) { hits = (uint16_t)(hits | (uint16_t)(AM_CHIPSET_CLXDAT_PF1_SP01 << k)); }
+                if (cpf2) { hits = (uint16_t)(hits | (uint16_t)(AM_CHIPSET_CLXDAT_PF2_SP01 << k)); }
+            }
+        }
+        if (sp[0] && sp[1]) { hits = (uint16_t)(hits | AM_CHIPSET_CLXDAT_SP01_SP23); }
+        if (sp[0] && sp[2]) { hits = (uint16_t)(hits | AM_CHIPSET_CLXDAT_SP01_SP45); }
+        if (sp[0] && sp[3]) { hits = (uint16_t)(hits | AM_CHIPSET_CLXDAT_SP01_SP67); }
+        if (sp[1] && sp[2]) { hits = (uint16_t)(hits | AM_CHIPSET_CLXDAT_SP23_SP45); }
+        if (sp[1] && sp[3]) { hits = (uint16_t)(hits | AM_CHIPSET_CLXDAT_SP23_SP67); }
+        if (sp[2] && sp[3]) { hits = (uint16_t)(hits | AM_CHIPSET_CLXDAT_SP45_SP67); }
+    }
+    return hits;
+}
+#endif /* AM_COLLISION_LUT_SELFTEST */
+
+static void den_collide(am_chipset_t *chipset, uint8_t code, uint8_t present,
+                        int in_window)
+{
+    /*
+     * STEP 1 - ONLY INSIDE THE WINDOW, convention C-CX1 (unchanged). Outside
+     * the window the playfield operands are structurally absent and nothing
+     * is displayed; collision is not evaluated.
+     */
+    if (!in_window) {
+        return;
+    }
+    /*
+     * One indexed OR replacing the per-pixel branchy computation (ADR-0051).
+     * clx_cpf_lut/clx_sp_lut are kept current by den_collide_rebuild on every
+     * clxcon change, so this is bit-identical to the pre-R0443 den_collide
+     * every period. clxdat is ORed and never assigned (C-CX2). The & 0x3F is
+     * defensive - code is already 6-bit (b & 0x3F at den_colour) - and bounds
+     * the index into the 64-entry cpf table.
+     */
+    chipset->clxdat = (uint16_t)(chipset->clxdat |
+        g_clx_hits_lut[((unsigned)chipset->clx_cpf_lut[code & 0x3Fu] << 4)
+                       | (unsigned)chipset->clx_sp_lut[present]]);
 }
 
 /*

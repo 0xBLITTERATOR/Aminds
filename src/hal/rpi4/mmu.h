@@ -19,7 +19,7 @@
  * treated as Device-nGnRnE memory type", and "The data cache has no
  * effect when the MMU is disabled."
  *
- * am_machine_t is 1,319,016 bytes (R0398: was 1,310,912 before
+ * am_machine_t is 1,319,336 bytes (R0398: was 1,310,912 before
  * R0394 added the profile pointer, and 1,310,928 until the R0406-R0418
  * chipset releases grew it; R0426 added the blitter's eighty bytes,
  * R0427 Denise's playfield 5,616, R0428 Denise's sprites 1,872, R0429
@@ -27,7 +27,9 @@
  * interlace flops 8 - three bytes and five of alignment, am_timing_t
  * going 24 to 32 - R0436 the HAL display-sink hook 8, one pointer on
  * am_bus_t (ADR-0044 D2), and R0438 the HAL audio-sink hook 8, a second
- * pointer on am_bus_t (ADR-0046 D2); the figure is asserted in main.c,
+ * pointer on am_bus_t (ADR-0046 D2), and R0443 the collision LUT's two
+ * per-machine tables 320 - clx_cpf_lut[64] + clx_sp_lut[256] on
+ * am_chipset_t (ADR-0051 D5); the figure is asserted in main.c,
  * which `verify` now compiles, rather than trusted here). Without translation tables every
  * load and store across it goes to DRAM unbuffered, un-gathered and in
  * strict order, whatever SCTLR_EL1.C says. The page tables are not an
