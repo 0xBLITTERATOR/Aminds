@@ -1,7 +1,15 @@
 # R0443 — Denise collision LUT (Q-DN-COST / Lever B)
 
-**Status:** **Gates 0-2 complete; ADR-0051 PROPOSED — AWAITING RATIFICATION
-(Francesco's).** Opened 2026-09-08 as Q-DN-COST / Lever B (ADR-0047 D4,
+**Status:** **ADR-0051 RATIFIED 2026-09-08; Gates 3-4 COMPLETE on
+`release/r0443-denise-collision-lut` — bit-identical, MEASURED; the win is
+workload-dependent and the disposition is Francesco's.** Fidelity: exhaustive
+equivalence (1.07B cases) + goldens bit-identical + verify green. Performance
+(QEMU/M1, -O3 -flto): **busy_real ~+18% (6.12×→7.45×)**, but the uniform busy
+guest ~1% slower — so the pre-declared busy-guest gate does NOT pass, while the
+representative guest wins. My earlier ~2× projection was WRONG (it rested on an
+instrumented-profile artifact; den_collide is not ~50% in the shipped build).
+Ship/no-ship touches the pre-declared criterion → Francesco's. `docs/gate4_result.md`.
+Opened 2026-09-08 as Q-DN-COST / Lever B (ADR-0047 D4,
 ADR-0049 D5/D6), the model-side Denise cost the profiling campaign located:
 `den_collide` (collision detection) is ~47-50% of the whole model run
 (`research/Host_Function_Profile/findings.md`, cross-checked). **Milestone:**

@@ -2588,7 +2588,12 @@ typedef struct am_chipset {
      *             struct, so seven bytes of tail padding follow it and
      *             sizeof(am_machine_t) does not move (ADR-0042 D5's
      *             own measurement obligation - the figure is measured
-     *             at Gate 3, never predicted).
+     *             at Gate 3, never predicted). (R0443/ADR-0051 inserts
+     *             clx_cpf_lut/clx_sp_lut after den_hist, shifting den_cur
+     *             and these two local offsets by +320; den_cur still sits
+     *             in tail padding, so the claim - adding it cost no size -
+     *             is unchanged; sizeof(am_machine_t) grew by the tables,
+     *             not by den_cur.)
      * den_units - hires periods emitted into the buffer being built so
      *             far, i.e. the index of the next entry. The line's
      *             length is COUNTED, never queried from the timing.
@@ -2614,6 +2619,19 @@ typedef struct am_chipset {
     uint64_t den_hist[6];
     uint16_t clxcon;
     uint16_t clxdat;
+    /*
+     * R0443 (ADR-0051): the collision LUT's per-machine tables, a PURE
+     * FUNCTION of clxcon (rebuilt eagerly on every clxcon change, incl. reset),
+     * so they are byte-identical across two same-script machines (obligation
+     * 9(iii)) and carry no execution history. Declared AFTER den_hist so the
+     * prefix determinism memcmp up to offsetof(am_chipset_t, den_hist) is
+     * unaffected, exactly as clxcon/clxdat above were (ADR-0039 D1). den_collide
+     * indexes them per period: hits = g_clx_hits_lut[(clx_cpf_lut[code]<<4) |
+     * clx_sp_lut[present]]. The constant combination table g_clx_hits_lut is
+     * file-static in am_chipset.c (clxcon-independent), not here.
+     */
+    uint8_t  clx_cpf_lut[64];   /* code -> (cpf1<<1)|cpf2 */
+    uint8_t  clx_sp_lut[256];   /* present -> sp0|sp1<<1|sp2<<2|sp3<<3 */
     uint16_t bplcon1;
     uint16_t bplcon2;
     uint16_t den_color[32];

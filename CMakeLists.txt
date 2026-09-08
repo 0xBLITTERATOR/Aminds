@@ -1085,6 +1085,17 @@ target_link_libraries(test_display_sink PRIVATE aminds_machine)
 add_executable(test_audio_sink tests/machine/test_audio_sink.c)
 target_link_libraries(test_audio_sink PRIVATE aminds_machine)
 
+# --- R0443 the collision LUT - host equivalence test (ADR-0051 D2) -------------
+# Compiles am_chipset.c with AM_COLLISION_LUT_SELFTEST (#include "am_chipset.c")
+# so the static den_collide / den_collide_reference / g_clx_hits_lut are reached,
+# and asserts the LUT path == the preserved pre-R0443 oracle over code x present
+# x a broad clxcon sample (--full sweeps all 2^16 clxcon = 1.07B cases), plus the
+# reset->$0001 and write-then-use state machine (Gate 2 C1/C2). The seven sibling
+# symbols am_chipset.c references (cia/memory/timing) are stubbed in the test, so
+# the single TU links standalone; no aminds_machine link. -I src/machine + include.
+add_executable(test_collision_lut releases/R0443_Denise_Collision_LUT/tests/host/test_collision_lut.c)
+target_include_directories(test_collision_lut PRIVATE src/machine include)
+
 # --- R0352 Machine Timing - The Timed Bus Path --------------------------------
 # The Machine Bus (am_bus), Memory's bus attachment and untimed storage path,
 # the grant loop, and am_machine_step's clause (iii): a step is now one
@@ -2619,6 +2630,7 @@ add_test(NAME disk_dma COMMAND test_disk_dma)
 add_test(NAME blitter COMMAND test_blitter)
 add_test(NAME display_sink COMMAND test_display_sink)
 add_test(NAME audio_sink COMMAND test_audio_sink)
+add_test(NAME collision_lut COMMAND test_collision_lut)
 add_test(NAME denise_playfield COMMAND test_denise_playfield)
 add_test(NAME denise_sprites COMMAND test_denise_sprites)
 add_test(NAME denise_collisions COMMAND test_denise_collisions)
@@ -2988,6 +3000,8 @@ add_custom_target(verify
     COMMAND $<TARGET_FILE:test_display_sink>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0438 HAL audio sink - Platform Output boundary, the mixed stereo tap, host mock - test suite..."
     COMMAND $<TARGET_FILE:test_audio_sink>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0443 collision LUT - host equivalence vs the preserved oracle plus state machine..."
+    COMMAND $<TARGET_FILE:test_collision_lut>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0395 fixed DMA slot grid check..."
     COMMAND $<TARGET_FILE:test_chipset_slot_grid>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0391 MOVE matrix page-image check..."
@@ -3019,7 +3033,7 @@ add_custom_target(verify
     COMMAND ${CMAKE_COMMAND} -E echo "      tools/vecflat.py piped into build/am68k_vectors."
     WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
     COMMENT "Aminds acceptance checks: R0001 through the most recent frozen release. (R0401 replaced an enumeration of several hundred release identifiers that had stopped at R0355 and was wrong the moment any release froze - the exact defect class this release exists to eliminate. CORRECTNESS_CAMPAIGN_STATE.md is authoritative for what is frozen.)"
-    DEPENDS test_bus_trace test_chipset_slot_grid test_display_sink test_audio_sink test_mcl68_suite test_machine_skeleton test_cpu_reset test_cpu_instruction_cycle
+    DEPENDS test_bus_trace test_chipset_slot_grid test_display_sink test_audio_sink test_collision_lut test_mcl68_suite test_machine_skeleton test_cpu_reset test_cpu_instruction_cycle
             test_cpu_moveq test_cpu_clr test_cpu_not test_cpu_swap test_cpu_ext
             test_cpu_move test_cpu_add test_cpu_sub test_cpu_cmp test_cpu_and
             test_cpu_or test_cpu_eor test_cpu_bra test_cpu_bcc test_cpu_bsr_rts
