@@ -1,7 +1,12 @@
 # ADR-0050 — The Pi 4 draw path goes table-driven: a precomputed colour LUT for the 12-bit→XRGB8888 conversion
 
-- **Status:** **PROPOSED 2026-09-08 — Gate 2 complete, AWAITING RATIFICATION
-  (Francesco's).** Two blind Opus reviews: attempt 1 FAIL (1 BLOCKING — the
+- **Status:** **RATIFIED by Francesco, 2026-09-08 ("Ratifico").** The D4
+  ship bar is the engineering default — **ships iff coherent and not a
+  regression** (`+lut` ratio ≥ `+fbeff` within the ±1 band); Francesco set no
+  sharper pre-declared `+lut+audio` number, so the not-a-regression rule
+  governs (a free, byte-identical improvement is kept regardless of the
+  magnitude of the recovery, and the recovery's size still reads D5's RTF-3
+  rule). **R0442 Gate 3 opens.** Two blind Opus reviews: attempt 1 FAIL (1 BLOCKING — the
   host-oracle run mechanism as written could not execute — 2 conditions, 5
   minor; all applied, no design change); attempt 2 **PASS WITH CONDITIONS** (0
   blocking; B1 confirmed genuinely fixed, C1/C2/M1–M5 all resolved; 2

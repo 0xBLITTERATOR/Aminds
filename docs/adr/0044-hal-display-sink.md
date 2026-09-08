@@ -160,13 +160,19 @@ The host mock (D5) proves the model-side path with no hardware.
   the framebuffer's depth (D4's chosen depth — 32-bit XRGB8888 the
   likely bring-up choice; each 4-bit component replicated to 8 bits,
   `c | c<<4`, the exact expansion stated so it is not magic). *Amended
-  in place 2026-09-07 by ADR-0049 (R0441, ratified): the shipped depth
-  is 16-bit RGB565, and the expansion is the same bit-replication
-  generalised to 5 and 6 bits — `r5=(r4<<1)|(r4>>3)`, `g6=(g4<<2)|(g4>>2)`,
-  `b5=(b4<<1)|(b4>>3)`, packed `(r5<<11)|(g6<<5)|b5` — injective, so
-  lossless for OCS 4:4:4. The 32-bit `c|c<<4` path is kept for the
-  depth-32 fallback (ADR-0049 D1). Geometry and the host mock below are
-  unchanged.*
+  in place 2026-09-07 by ADR-0049 (R0441): the RGB565 alternative expands
+  the same bit-replication to 5 and 6 bits — `r5=(r4<<1)|(r4>>3)`,
+  `g6=(g4<<2)|(g4>>2)`, `b5=(b4<<1)|(b4>>3)`, packed `(r5<<11)|(g6<<5)|b5`
+  — injective, so lossless for OCS 4:4:4. **Correction 2026-09-08: R0441
+  was MEASURED and did NOT ship (byte-proportionality refuted on the
+  board); the shipped depth is and remains 32-bit XRGB8888 (`c|c<<4`).**
+  The RGB565 code lives on the unmerged R0441 branch. Geometry and the
+  host mock below are unchanged.* **Amended in place 2026-09-08 by ADR-0050
+  (R0442, ratified): the mapping arithmetic above is unchanged, but the
+  32-bit XRGB8888 draw path applies it via a precomputed 4096-entry table
+  (`g_xrgb_lut`, built once at init from `expand_12_to_xrgb8888`) — one
+  L1-cached indexed load per pixel replacing the inline conversion; output
+  byte-identical. Mechanism only; no fidelity or geometry change.**
 - **Geometry:** `units` periods per line (904/908/912) map to
   framebuffer columns; the field's lines to rows; progressive for now
   (the interlace field alternation reaches rows in the pacing release,

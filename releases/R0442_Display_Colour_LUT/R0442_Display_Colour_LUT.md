@@ -1,7 +1,9 @@
 # R0442 — Platform Output: the colour LUT (table-driven 12-bit→XRGB8888)
 
-**Status:** **Gates 0-2 complete; ADR-0050 PROPOSED — AWAITING RATIFICATION
-(Francesco's).** Opened 2026-09-08 as the colour-LUT lever triangulated by
+**Status:** **ADR-0050 RATIFIED 2026-09-08 ("Ratifico"); Gate 3 in progress
+on `release/r0442-display-colour-lut`.** The D4 ship bar is the engineering
+default (ships iff coherent and not a regression — Francesco set no sharper
+number). Opened 2026-09-08 as the colour-LUT lever triangulated by
 the R0441 target finding (three prior attempts each excluded the store side;
 the residual is per-pixel work on Core 0). **Milestone:** Custom Chipset —
 the Platform Output track. **Design owner:** the Platform Output ADRs
