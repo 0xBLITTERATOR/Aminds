@@ -1,6 +1,6 @@
 # R0444 — Platform Output: pacing / the Real-Time Governor
 
-**Status:** **Gates 0-2 COMPLETE 2026-09-08; ADR-0052 PROPOSED — AWAITING
+**Status:** **ADR-0052 RATIFIED 2026-09-08; Gates 3-4 COMPLETE on `release/r0444-pacing-governor` (pushed) — HANDED OFF for the target session.** Cross builds + host verify green (129 suites; sizeof unchanged, model untouched); kernel8.img 521,320 bytes sha 8a8b4c2c; diff only src/hal/rpi4/. Hand-off: `docs/gate4_handoff.md`. Gate 5 reads D5: capacity >= 1.15x (<=> overhead <= 0.03x) + paced ~1.0x -> RTF-3 CLOSES + Historical Boot opens; else not shipped + optimize governor. The missing Platform Output component
 RATIFICATION (Francesco's).** Two blind Opus reviews: attempt 1 FAIL (1 BLOCKING
 — the acceptance metric was incoherent, fixed by measuring capacity with the
 real-time waits excluded), attempt 2 PASS WITH CONDITIONS (all applied).
