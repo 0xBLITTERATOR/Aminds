@@ -211,6 +211,19 @@ static int base_usable(uint32_t raw_base, uint32_t raw_pitch)
     return (raw_base & 0x3FFFFFFFu) != 0u && raw_pitch != 0u;
 }
 
+/*
+ * R0442 (ADR-0050 D1): precomputed 12-bit-OCS -> 32-bit XRGB8888 table.
+ * 4096 entries (the whole 0x0RGB domain), 16 KB in BSS (no heap,
+ * ADR-0016 C10), filled once in am_fb_rpi4_init from expand_12_to_xrgb8888
+ * (the mapping arithmetic stays the single source of truth; the table is
+ * derived at init, not a magic blob - No Magic, ADR-0044 D5 unchanged). The
+ * per-pixel draw (fb_on_line) then does ONE L1-cached indexed load in place
+ * of the ~10-op inline conversion; output is byte-identical (D2). The
+ * generator is defined below, so it is forward-declared here.
+ */
+static uint32_t g_xrgb_lut[4096];
+static uint32_t expand_12_to_xrgb8888(uint16_t c);
+
 int am_fb_rpi4_init(am_fb_rpi4_t *fb)
 {
     uint32_t i;
@@ -309,6 +322,17 @@ int am_fb_rpi4_init(am_fb_rpi4_t *fb)
     if (fb->base == NULL || fb->pitch == 0u) {
         return 3;   /* implausible response - do not draw into it */
     }
+
+    /* R0442 (ADR-0050 D1): fill the colour LUT once, before any line is
+     * drawn. 4096 iterations at boot; the table is derived from the mapping
+     * function so the arithmetic remains the single source of truth. */
+    {
+        uint32_t c;
+        for (c = 0u; c < 4096u; c++) {
+            g_xrgb_lut[c] = expand_12_to_xrgb8888((uint16_t)c);
+        }
+    }
+
     fb->ready = 1;
     return 0;
 }
@@ -368,7 +392,12 @@ static void fb_on_line(void *ctx, const am_display_line_t *line)
     row = (volatile uint8_t *)fb->base + (uintptr_t)line->vpos * fb->pitch;
     for (x = 0u; x < n; x++) {
         volatile uint32_t *px = (volatile uint32_t *)(row + (uintptr_t)x * 4u);
-        *px = expand_12_to_xrgb8888(line->colour[x]);
+        /* R0442 (ADR-0050 D1/D2): one L1-cached indexed load replaces the
+         * ~10-op inline expand_12_to_xrgb8888(line->colour[x]); byte-
+         * identical. The & 0x0FFF bounds the index to the 4096-entry table
+         * (defensive - a stale source word can never index past it; and
+         * identity holds anyway, expand reads only the low 12 bits). */
+        *px = g_xrgb_lut[line->colour[x] & 0x0FFFu];
     }
 }
 

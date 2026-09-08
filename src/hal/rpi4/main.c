@@ -241,6 +241,50 @@ static void efficient_on_line(void *ctx, const am_display_line_t *line)
     }
 }
 
+/* R0442 (ADR-0050 D4): the SAME efficient (non-volatile) fill as
+ * efficient_on_line, differing ONLY in a table lookup replacing the inline
+ * conversion - so +lut vs +fbeff isolates exactly the conversion-arithmetic
+ * cost the colour LUT removes, one variable, identical store discipline. The
+ * local g_rpo_lut mirrors the shipped am_fb_rpi4.c g_xrgb_lut (the host test
+ * proves the shipped path byte-identical); it is filled once by fill_rpo_lut
+ * before the measurement. The eight-band coherency stage renders through the
+ * REAL shipped sink (am_fb_rpi4_sink -> fb_on_line -> g_xrgb_lut). */
+static uint32_t g_rpo_lut[4096];
+static void fill_rpo_lut(void)
+{
+    uint32_t c;
+    for (c = 0u; c < 4096u; c++) {
+        uint32_t r = (c >> 8) & 0xFu;
+        uint32_t g = (c >> 4) & 0xFu;
+        uint32_t b = c & 0xFu;
+        g_rpo_lut[c] = (r | (r << 4)) | ((g | (g << 4)) << 8)
+                       | ((b | (b << 4)) << 16);
+    }
+}
+static void lut_on_line(void *ctx, const am_display_line_t *line)
+{
+    am_fb_rpi4_t *fb = (am_fb_rpi4_t *)ctx;
+    uint32_t *row;
+    uint32_t x;
+    uint32_t n;
+
+    if (fb == NULL || !fb->ready || line == NULL) {
+        return;
+    }
+    if (line->vpos >= fb->height) {
+        return;
+    }
+    n = line->units;
+    if (n > fb->width) {
+        n = fb->width;
+    }
+    row = (uint32_t *)(void *)((uint8_t *)fb->base
+                               + (uintptr_t)line->vpos * fb->pitch);
+    for (x = 0u; x < n; x++) {
+        row[x] = g_rpo_lut[line->colour[x] & 0x0FFFu];
+    }
+}
+
 #endif /* !AM_ENGINE_PROFILE */
 
 /* R-PO: print the SoC's core temperature and throttle flags, to answer
@@ -988,14 +1032,49 @@ void kernel_main(uint64_t entry_exception_level)
                                                  &g_audio_sink,
                                                  audio_drain_cb, &g_audio);
                 n4 = guest_measure_busy(&g_machine, NULL, NULL, NULL, NULL);
-                uart0_puts("[R-PO] EFFICIENT fill: +fbeff=");
+                uart0_puts("[R-PO] EFFICIENT (inline) fill: +fbeff=");
                 put_dec((uint64_t)r_fbeff);
                 uart0_puts("  +fbeff+audio=");
                 put_dec((uint64_t)r_fbeff_aud);
                 uart0_puts(" (vs none ");
                 put_dec((uint64_t)n4);
-                uart0_puts(")\n        RE-MEASURE RULE: +fbeff+audio >=125 CLOSES RTF-3,"
-                           " <125 opens E1.\n");
+                uart0_puts(")\n");
+
+                {
+                    /* R0442 (ADR-0050 D4): the colour-LUT path, SAME store
+                     * discipline as +fbeff, table lookup vs arithmetic the
+                     * only difference. +lut vs +fbeff isolates the lever. */
+                    am_display_sink_t lut_sink;
+                    unsigned r_lut;
+                    unsigned r_lut_aud;
+                    unsigned n5;
+
+                    fill_rpo_lut();
+                    lut_sink.on_line = lut_on_line;
+                    lut_sink.on_frame = nullfill_on_frame;
+                    lut_sink.ctx = (void *)&g_fb;
+                    r_lut = guest_measure_busy(&g_machine, &lut_sink,
+                                               NULL, NULL, NULL);
+                    r_lut_aud = guest_measure_busy(&g_machine, &lut_sink,
+                                                   &g_audio_sink,
+                                                   audio_drain_cb, &g_audio);
+                    n5 = guest_measure_busy(&g_machine, NULL, NULL, NULL, NULL);
+                    uart0_puts("[R-PO] R0442 colour LUT: +lut=");
+                    put_dec((uint64_t)r_lut);
+                    uart0_puts("  +lut+audio=");
+                    put_dec((uint64_t)r_lut_aud);
+                    uart0_puts(" (vs none ");
+                    put_dec((uint64_t)n5);
+                    uart0_puts(", vs +fbeff ");
+                    put_dec((uint64_t)r_fbeff);
+                    uart0_puts(")\n        VALIDITY (D4): none flat within +/-1 AND"
+                               " throttled=0x0 throughout (else void).\n"
+                               "        SHIP (D3): +lut >= +fbeff (not a"
+                               " regression) AND bands coherent.\n"
+                               "        RTF-3 (D5): +lut+audio >=125 CLOSES;"
+                               " 124-125 Francesco's margin; <124 opens"
+                               " dirty-line skipping.\n");
+                }
             }
             print_health("after n3 (end)");
 
