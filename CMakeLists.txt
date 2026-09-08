@@ -1096,6 +1096,19 @@ target_link_libraries(test_audio_sink PRIVATE aminds_machine)
 add_executable(test_collision_lut releases/R0443_Denise_Collision_LUT/tests/host/test_collision_lut.c)
 target_include_directories(test_collision_lut PRIVATE src/machine include)
 
+# --- R0442 the colour LUT - host equivalence test (ADR-0050 D2) ----------------
+# Compiles the Pi 4 sink TU am_fb_rpi4.c hosted (#include "am_fb_rpi4.c") and
+# asserts the draw path's table index g_xrgb_lut[colour & 0x0FFF] reproduces
+# the inline expand_12_to_xrgb8888(colour) over the WHOLE uint16 source domain
+# - the byte-identity guarantee (D2). It is the first EXECUTED host test over
+# an src/hal/rpi4 TU (the others link the model, not the HAL); the sink
+# references no external symbol (every helper is static, reachable from an
+# extern), so the single TU compiles and links standalone under
+# -Wall -Wextra -Werror, with no target_link_libraries. -I src/hal/rpi4 and
+# -I include put the sink and the aminds/ headers on the path.
+add_executable(test_colour_lut releases/R0442_Display_Colour_LUT/tests/host/test_colour_lut.c)
+target_include_directories(test_colour_lut PRIVATE src/hal/rpi4 include)
+
 # --- R0352 Machine Timing - The Timed Bus Path --------------------------------
 # The Machine Bus (am_bus), Memory's bus attachment and untimed storage path,
 # the grant loop, and am_machine_step's clause (iii): a step is now one
@@ -2631,6 +2644,7 @@ add_test(NAME blitter COMMAND test_blitter)
 add_test(NAME display_sink COMMAND test_display_sink)
 add_test(NAME audio_sink COMMAND test_audio_sink)
 add_test(NAME collision_lut COMMAND test_collision_lut)
+add_test(NAME colour_lut COMMAND test_colour_lut)
 add_test(NAME denise_playfield COMMAND test_denise_playfield)
 add_test(NAME denise_sprites COMMAND test_denise_sprites)
 add_test(NAME denise_collisions COMMAND test_denise_collisions)
@@ -3002,6 +3016,8 @@ add_custom_target(verify
     COMMAND $<TARGET_FILE:test_audio_sink>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0443 collision LUT - host equivalence vs the preserved oracle plus state machine..."
     COMMAND $<TARGET_FILE:test_collision_lut>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0442 colour LUT - host equivalence test - draw-path table vs inline, byte-identical..."
+    COMMAND $<TARGET_FILE:test_colour_lut>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0395 fixed DMA slot grid check..."
     COMMAND $<TARGET_FILE:test_chipset_slot_grid>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0391 MOVE matrix page-image check..."
@@ -3033,7 +3049,7 @@ add_custom_target(verify
     COMMAND ${CMAKE_COMMAND} -E echo "      tools/vecflat.py piped into build/am68k_vectors."
     WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
     COMMENT "Aminds acceptance checks: R0001 through the most recent frozen release. (R0401 replaced an enumeration of several hundred release identifiers that had stopped at R0355 and was wrong the moment any release froze - the exact defect class this release exists to eliminate. CORRECTNESS_CAMPAIGN_STATE.md is authoritative for what is frozen.)"
-    DEPENDS test_bus_trace test_chipset_slot_grid test_display_sink test_audio_sink test_collision_lut test_mcl68_suite test_machine_skeleton test_cpu_reset test_cpu_instruction_cycle
+    DEPENDS test_bus_trace test_chipset_slot_grid test_display_sink test_audio_sink test_collision_lut test_colour_lut test_mcl68_suite test_machine_skeleton test_cpu_reset test_cpu_instruction_cycle
             test_cpu_moveq test_cpu_clr test_cpu_not test_cpu_swap test_cpu_ext
             test_cpu_move test_cpu_add test_cpu_sub test_cpu_cmp test_cpu_and
             test_cpu_or test_cpu_eor test_cpu_bra test_cpu_bcc test_cpu_bsr_rts

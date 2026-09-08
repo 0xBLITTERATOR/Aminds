@@ -1,0 +1,36 @@
+R0442 colour LUT — Bare-Metal Target Validation (Francesco, 2026-09-08, Boot 1)
+Image A (release/r0442-display-colour-lut, kernel8 sha 5d355a1d). Reference
+config: force_turbo=1, heatsink. R0374/R0375 PASS; R0375 ran at 2.03x (rulez).
+
+BANDS (photo): eight clean horizontal stripes, no mid-line seam, orange only at
+the bottom -> COHERENT. The table-driven draw is wired correctly. (Exact hues
+are byte-identical to the shipped 32-bpp path by construction; camera/monitor
+white-balance aside, this is a coherency check, not a colour re-verify.)
+
+R-PO (busy guest, frozen R0375 method):
+  none x4 (run order): 123 123 123 123   -> FLAT
+  health: temp 33.0 -> 40.4 C, throttled=0x0 THROUGHOUT
+  => VALIDITY (D4) PASS: none flat within +/-1 AND throttled=0x0 throughout.
+
+  +fbeff (inline conversion, the oracle baseline): 115   +fbeff+audio: 114
+  +lut   (R0442 colour LUT):                       119   +lut+audio:   118
+  (legacy R0436 naive block, for reference: +fb=120, +fb+audio=118)
+
+=== READING (ADR-0050) ===
+SHIP (D3): +lut (119) >= +fbeff (115), not a regression, AND bands coherent
+  -> R0442 SHIPS. The colour LUT recovers ~HALF the display erosion: the
+  display cost was none 123 -> +fbeff 115 = 8 points; the LUT lifts it to 119,
+  recovering ~4 of the 8 - exactly the "recover about half" projection. This
+  also CONFIRMS the R0441 finding: the per-pixel conversion arithmetic was a
+  real share of the display cost (replacing the ~10-op convert with one indexed
+  load bought ~4 points). (Run-to-run wall noise is ~5-8%, so the magnitude is
+  approximate; the direction - LUT >= inline - is what D3 reads and it holds,
+  consistent on both the display-only and +audio pairs.)
+
+RTF-3 (D5): +lut+audio = 118 = 1.18x. Rule: >=125 closes; 124-125 Francesco's
+  margin; <124 opens the next lever. 118 < 124 -> RTF-3 does NOT close;
+  **dirty-line skipping opens** (ADR-0050 D6), the next presentation-side lever.
+
+DISPOSITION: R0442 SHIPS (merge the branch to main); RTF-3 stays OPEN at 1.18x;
+dirty-line skipping is the next lever. R0443's collision LUT (already shipped)
+and its A72 confirmation are Boots 2-3 (PMU images), independent of this.

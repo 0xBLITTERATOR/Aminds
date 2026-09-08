@@ -1,0 +1,33 @@
+R0443 A72 confirmation — PMU profile, SHIPPED (LUT) image, BUSY guest
+(Francesco, 2026-09-08, Boot 2, Image B). temp 38.9->46.2 C, throttled=0x0.
+
+=== THE R0443 CONFIRMATION: den_collide is now FREE on the A72 ===
+[PMU] dncol: outwin calls=227,341,996 cyc=2,046,077,964 (= 9.00 cyc/call raw)
+             inwin  calls=311,794,684 cyc=2,806,152,173 (= 9.00 cyc/call raw)
+The instrument's own overhead ('cal') is 9.000 cyc/call. den_collide's raw cost
+is EXACTLY ~9 cyc/call = the measurement floor, so its NET cost is ~0 (the
+report prints net_cyc/CCK 0.000, contrib 0.000%). The collision LUT collapsed
+den_collide to a load+OR that the 9-cycle instrument floor can't even resolve.
+CONFIRMED on the real Cortex-A72: collision detection is now effectively free.
+(The "%ofCCK" 168%+231% is just the call frequency - den_collide runs ~4x/CCK,
+539M calls total; not a cost.)
+
+=== Denise on the UNIFORM busy guest (as host predicted) ===
+[PMU] den:window 201.958 cyc/CCK, 30.783% of run; den total ~39.5%.
+den:window was 194 cyc/CCK pre-R0443 (session 2) -> 202 now: ~+4% on the
+UNIFORM guest, matching the host's "~1% slower on uniform busy". The uniform
+playfield's collision already took the cheap fast path, so the LUT's two loads
+are marginally slower here - and the WIN is on real content (Boot 3 / host
+busy_real +18%). Since dncol is now ~0, den:window's 202 cyc/CCK is almost
+entirely the NON-collision Denise per-pixel work (serialiser, colour lookup,
+sprite mux, priority) - THAT, not collision, is Denise's remaining cost.
+
+=== The ~50% collision claim is now definitively REFUTED by the target ===
+dncol net ~0 yet Denise is still ~39.5% -> collision was never ~50% of the real
+cost; the host gprof's ~50% was the -pg/-fno-inline call-overhead artifact, as
+already retracted. The real Denise cost is the serialiser/colour path.
+
+=== RTF-3 / E1 context (busy, this image) ===
+E1 BOUND (strictly idle) = 5.503%; + Denise border (batchable) = 10.542%;
+needed >= 7.2% (1.16x -> 1.25x). aud:1ch 7.1%, bpl:inDDF 3.96%, den:window
+30.8%. den:window (the serialiser/colour path) is now the largest single lever.

@@ -1,15 +1,14 @@
 # R0442 — Platform Output: the colour LUT (table-driven 12-bit→XRGB8888)
 
-**Status:** **ADR-0050 RATIFIED 2026-09-08 ("Ratifico"); Gates 3-4 COMPLETE
-on `release/r0442-display-colour-lut` (pushed) — HANDED OFF for the target
-session.** verify green (test_colour_lut #108; host oracle enrolled, clean
-under -Werror); cross build green; kernel8.img 516,872 bytes sha256
-5d355a1d…; diff = am_fb_rpi4.c + main.c + CMakeLists.txt + release folder;
-sizeof(am_machine_t) unchanged. Hand-off: `docs/gate4_handoff.md` (on the
-branch). Gate 5 reads D4 validity (relative floor + throttled=0x0), the +lut
-vs +fbeff finding, D3's ship rule, then D5's RTF-3 rule. The D4 ship bar is
-the engineering default (ships iff coherent and not a regression — Francesco
-set no sharper number). Opened 2026-09-08 as the colour-LUT lever triangulated by
+**Status:** **SHIPPED — target-validated (Boot 1, 2026-09-08) and merged to
+main.** ADR-0050 RATIFIED; Gates 3-5 complete. Target R-PO (validity PASS:
+none flat 123, throttled=0x0 throughout): `+lut` = 1.19× vs `+fbeff` = 1.15×
+→ the colour LUT recovers ~HALF the display erosion (8-point erosion, ~4
+recovered), bands coherent → **D3 ships**. RTF-3 (D5): `+lut+audio` = 1.18×
+< 1.25× → RTF-3 stays OPEN; below the 1.24× band → **dirty-line skipping opens**
+(ADR-0050 D6). Confirms the R0441 finding (the per-pixel conversion arithmetic
+was a real cost). Capture: `tests/target/01-R0442_target.log`. Opened
+2026-09-08 as the colour-LUT lever triangulated by
 the R0441 target finding (three prior attempts each excluded the store side;
 the residual is per-pixel work on Core 0). **Milestone:** Custom Chipset —
 the Platform Output track. **Design owner:** the Platform Output ADRs

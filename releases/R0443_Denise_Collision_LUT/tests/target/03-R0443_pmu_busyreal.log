@@ -1,0 +1,30 @@
+R0443 A72 confirmation — PMU profile, SHIPPED (LUT) image, busy_real guest
+(Francesco, 2026-09-08, Boot 3, Image C). temp 41.3->45.7 C, throttled=0x0.
+Same CCK (134,784,170) as busy - busy_real is timing-invariant (BPL1MOD -40).
+
+=== den_collide free on the A72, and CONTENT-INDEPENDENT ===
+[PMU] dncol: outwin cyc=2,046,077,967  inwin cyc=2,806,152,173
+These are ~IDENTICAL to Boot 2 (busy): 9.00 cyc/call raw = the instrument floor
+-> net ~0 on busy_real too. Key point: dncol is the SAME on the uniform and the
+non-uniform playfield, because the LUT is one load+OR regardless of code/present
+- collision is now CONTENT-INDEPENDENT and free. Before R0443, the branchy
+den_collide cost MORE on busy_real's real bitmap (that extra cost is what the
+host measured as the ~18% win 6.22s->5.10s); with the LUT that content-dependent
+cost is gone. The target confirms the mechanism; the host sized the win. (A
+direct A72 before/after needs Image E, pre-R0443 busy_real - optional.)
+
+=== Denise on busy_real (real bitmap) ===
+den:vclosed 78.4 cyc/CCK (3.63%), den:border 94.9 cyc/CCK (5.84% - higher than
+busy's 80.6, real border content), den:window 204.3 cyc/CCK (30.66%). den total
+~40.1%. With collision ~0, den:window is the serialiser + den_colour + sprite
+mux + priority path - Denise's remaining, and the model's single largest,
+compute term.
+
+=== RTF-3 picture (busy machine, this image) ===
+E1 BOUND (strictly idle) = 5.463%; + Denise border (batchable) = 11.301%
+together; needed >= 7.2% (1.16x->1.25x). Other terms: aud:1ch 7.1%,
+bpl:inDDF 3.92%, cia:Etick 1.51%. The biggest single lever remaining is
+den:window's serialiser/colour path (~31%), which - unlike collision - is the
+core pixel pipeline (stateful, history-dependent), not a pure function of its
+inputs, so not a simple LUT. Presentation-side, dirty-line skipping (R0442 D5,
+opened) attacks the pixel COUNT and is the next cheap lever.
