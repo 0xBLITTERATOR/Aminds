@@ -2386,6 +2386,44 @@ if(M68K_GCC AND M68K_OBJCOPY)
         COMMAND ${CMAKE_COMMAND} -E cat ${CMAKE_BINARY_DIR}/busy68k.out
         DEPENDS ${CMAKE_BINARY_DIR}/busy68k.bin am68k_timed_check)
 
+    # ADR-0049 D6 - the REPRESENTATIVE busy-machine timed guest
+    # (busy_real.c): busy.c's sibling, identical in every timing-relevant
+    # respect but writing BPL1MOD = -40 so every open line re-fetches real
+    # bitplane data (a NON-UNIFORM playfield that keeps den_pf_quiet
+    # disengaged), instead of busy.c's BPL1MOD = 0 which runs off into
+    # zeroed RAM (F-2). Lever B's (Q-DN-COST) pre-code prerequisite: it is
+    # the workload on which den_tick's in-window cost must be re-measured
+    # before B opens to code. Same output contract, same DELAY_CAL, same
+    # am68k_timed_check harness. Its own target, outside `verify`, like
+    # busy68k. Calibration and golden: research/Representative_Busy_Guest/.
+    # (Authored on the R0441 branch; landed on main 2026-09-09 as a research
+    # artifact independent of R0441's not-shipped outcome - it serves every
+    # future RTF / Denise measurement, not only R0441.)
+    add_custom_command(OUTPUT ${CMAKE_BINARY_DIR}/busyreal68k.bin
+        COMMAND ${M68K_ENV} ${M68K_GCC} ${M68K_CFLAGS} -c ${EXEC_DIR}/crt0.s
+                -o ${CMAKE_BINARY_DIR}/crt0_busyreal.o
+        COMMAND ${M68K_ENV} ${M68K_GCC} ${M68K_CFLAGS} -DDELAY_CAL=707470u
+                -c ${EXEC_DIR}/busy_real.c -o ${CMAKE_BINARY_DIR}/busyreal68k.o
+        COMMAND ${M68K_ENV} ${M68K_GCC} ${M68K_CFLAGS} -c ${EXEC_DIR}/runtime68k.c
+                -o ${CMAKE_BINARY_DIR}/runtime_busyreal.o
+        COMMAND ${M68K_ENV} ${M68K_GCC} ${M68K_CFLAGS} -T ${EXEC_DIR}/link.ld
+                ${CMAKE_BINARY_DIR}/crt0_busyreal.o ${CMAKE_BINARY_DIR}/busyreal68k.o
+                ${CMAKE_BINARY_DIR}/runtime_busyreal.o
+                -o ${CMAKE_BINARY_DIR}/busyreal68k.elf
+        COMMAND ${M68K_ENV} ${M68K_OBJCOPY} -O binary
+                ${CMAKE_BINARY_DIR}/busyreal68k.elf ${CMAKE_BINARY_DIR}/busyreal68k.bin
+        DEPENDS ${EXEC_DIR}/busy_real.c ${EXEC_DIR}/crt0.s ${EXEC_DIR}/runtime68k.c
+                ${EXEC_DIR}/link.ld
+        COMMENT "RTF/D6: compiling the representative busy-machine timed guest")
+
+    add_custom_target(busyreal68k
+        COMMAND ${CMAKE_COMMAND} -E echo
+                "RTF/D6: running the representative busy guest - about a minute of wall clock"
+        COMMAND $<TARGET_FILE:am68k_timed_check> ${CMAKE_BINARY_DIR}/busyreal68k.bin
+                "Amind Busy!!" > ${CMAKE_BINARY_DIR}/busyreal68k.out
+        COMMAND ${CMAKE_COMMAND} -E cat ${CMAKE_BINARY_DIR}/busyreal68k.out
+        DEPENDS ${CMAKE_BINARY_DIR}/busyreal68k.bin am68k_timed_check)
+
     add_custom_target(timed68k
         COMMAND ${CMAKE_COMMAND} -E echo
                 "R0362: running the timed guest - about a minute of wall clock"
