@@ -1,15 +1,22 @@
 # ADR-0053 — Denise pixel pipeline: two exact per-colour-clock hoists (the batched serialiser/history shift, and the colour-path decode)
 
-- **Status:** **PROPOSED** (Gate 1, 2026-09-09) — awaiting Gate 2 (blind
-  Opus) and Francesco's ratification. Amends **ADR-0037** (Denise, part 1)
-  in the *implementation* only — D3's steps 1–3 are computed for the colour
-  clock's four periods at once, and D4's `den_colour` receives its
-  colour-path decode from the caller — and amends **ADR-0042 D3**'s
-  placement sentence ("nothing moves above the loop") to "nothing of the
-  per-period *tail* moves above the loop". No decision, no convention
-  (C-DN1…C-DN10, C-DS9, C-CX*) and no output changes: the Display
-  Representation, `den_out`, `den_sr_left`, `den_hist`, CLXDAT and every
-  published contract are **bit-identical at every colour clock**.
+- **Status:** **PROPOSED** (Gate 1, 2026-09-09) — Gate 2 attempt 1 (blind
+  Opus, `releases/R0445_Denise_Pipeline_Hoists/docs/gate2_review_attempt1.md`)
+  returned FAIL on one citation defect (B1) with ten conditions and five
+  minors, the engineering independently re-derived and found sound; all
+  applied in this text; attempt 2 pending; then Francesco's ratification.
+  Amends **ADR-0037** (Denise, part 1) in the *implementation* only — D3's
+  steps 1–3 are computed for the colour clock's four periods at once, and
+  D4's `den_colour` receives its colour-path decode from the caller — and
+  amends the ratified *sentences about that implementation* in three places:
+  **ADR-0042 D3**'s placement sentence ("nothing moves above the loop") and
+  its illustrative per-period code sketch; **ADR-0037 D3's Gate 3 rendering
+  R-4** ("BPLCON0/BPLCON2/the palette per period"); and **ADR-0037's
+  2026-09-04 R0433 annotation** ("both INSIDE the per-period loop … nothing
+  moves above the loop"). No decision, no convention (C-DN1…C-DN10, C-DS9,
+  C-CX*) and no output changes: the Display Representation, `den_out`,
+  `den_sr_left`, `den_sr`, `den_hist`, CLXDAT and every published contract
+  are **bit-identical at every colour clock**.
 - **Date:** 2026-09-09.
 - **Release:** R0445 (Denise pipeline hoists — housekeeping). Gate 0 record:
   `releases/R0445_Denise_Pipeline_Hoists/docs/research_gate0.md`
@@ -19,27 +26,32 @@
 - **What this is, and is not.** A consolidation of two exact
   micro-restructurings found by the Denise-cost research (cycle 1), shipped
   as housekeeping because they are free of fidelity exposure and measurably
-  positive. It is **not** the Denise lever: the research's own conclusion is
-  that the headroom is structural (S2, deferred per-line Denise), and this
-  ADR neither pre-empts nor depends on that.
+  positive on the host. It is **not** the Denise lever: the research's own
+  conclusion is that the headroom is structural (S2, deferred per-line
+  Denise), and this ADR neither pre-empts nor depends on that.
 
 ## Context
 
-RTF-3's operational criterion is busy + output ≥ **1.15×** (Manifest §4.5.1
-as corrected 2026-09-08). Measured on the target: busy+output = 1.18× (R0442
-Boot 1); the governor's own cost (R0444, ADR-0052 D5) is the pending reading.
-Denise is the model's largest compute term — `den:window` ~204 cyc/CCK, ~31%
-of the run on the Cortex-A72 (Boot 3, busy_real) — and Francesco opened
-Q-DN-COST as **research** on 2026-09-09 to attack it under two hard
-constraints, determinism and the Manifest.
+RTF-3's operational criterion is busy + output ≥ **1.15×** — Francesco's
+§4.5.1 decision, corrected 2026-09-08 (the 1.25× in earlier ADRs is stale;
+the Manifest's §4.5.1 itself carries no number — it classifies real-time
+pacing as a Historical Fidelity requirement, and the threshold is his).
+Measured on the target: busy+output = 1.18× (R0442 Boot 1); the governor's
+own cost (R0444, ADR-0052 D5) is the pending reading. Denise is the model's
+largest compute term — `den:window` 204.3 cyc/CCK, ~31% of the run on the
+Cortex-A72 (Boot 3, busy_real,
+`releases/R0443_Denise_Collision_LUT/tests/target/03-R0443_pmu_busyreal.log`)
+— and Francesco opened Q-DN-COST as **research** on 2026-09-09 to attack it
+under two hard constraints, determinism and the Manifest.
 
 Cycle 1 of that research (`research/Denise_Cost/findings.md`) established,
 by differential measurement at the shipped `-O3 -flto` level (the only
 method that has told the truth in this campaign — instrumented attribution
 misled four times), that `den_tick`'s ~27% is diffuse: sprites ~6%, emit
-stores ~4.5%, the shift-register loops ~1.7%, the colour decode ~1.3%, the
-rest per-period dispatch overhead. Two of those terms were removed **exactly**
-on scratch branches, each proven bit-identical on every oracle:
+stores ~4.5%, the shift-register loops ~1.6–1.7% (§6 measured 1.6%, §8's
+reconciled table 1.7%), the colour decode ~1.3%, the rest per-period
+dispatch overhead. Two of those terms were removed **exactly** on scratch
+branches, each proven bit-identical on every oracle:
 
 - **S1** — the six-plane serialiser and history shift registers (ADR-0037 D3
   steps 1–3) advanced once per colour clock by four periods' worth instead of
@@ -49,12 +61,18 @@ on scratch branches, each proven bit-identical on every oracle:
   aliasing through the `chipset` pointer) hoisted to once per colour clock in
   `den_tick` (findings §7, §8).
 
-Measured separately ~1.7% and ~1.3% (busy_real); **measured together on the
-consolidated release branch: busy_real −4.4%, busy −4.2%** (interleaved ×4
-against a fresh main baseline, every R0445 run under every main run;
-`MEASURED ON QEMU/M1`, A72 `TO VERIFY`). The combined gain exceeds the sum
-because the two hoists leave `den_tick`'s per-period loop with fewer
-memory-resident operands, which the optimizer exploits jointly.
+Measured separately ~1.7% and ~1.3% (busy_real, §8); **measured together on
+the consolidated release branch: busy_real 5.118 → 4.892 s (−4.4%; 7.42× →
+7.77× real Amiga speed on the host), busy 5.073 → 4.858 s (−4.2%; 7.49× →
+7.82×)** — medians of 4 interleaved runs against a fresh main baseline,
+every R0445 run under every main run; `MEASURED ON QEMU/M1`, A72 `TO
+VERIFY`. That the combined gain exceeds the sum of the parts is an
+**inference, not a measurement**: the three figures were taken against
+three different baselines in different QEMU sessions (§5's 5.116 s, §8's
+5.275 s, this branch's 5.118 s), so part of the 3.0% → 4.4% gap may be
+session variance; the plausible mechanism (both hoists leave the per-period
+loop with fewer memory-resident operands, §7's aliasing analysis) is
+recorded as such.
 
 Francesco's decision 2026-09-09 ("ok procediamo con S1+S1b"): ship the two as
 a housekeeping release, in the form R0443 established — an implementation-
@@ -67,7 +85,11 @@ only amendment of ratified Denise ADRs, the goldens as proof.
 `den_tick` keeps its per-colour-clock structure and its per-period loop.
 **Above** the loop, under the R0433 playfield-quiescence guard
 (`den_pf_quiet == 0`), it computes the four periods' tapped, BPU-masked
-plane bits `bq[0..3]` in one pass over the two shift registers:
+plane bits `bq[0..3]` in one pass over the two shift registers. The block is
+a `static` helper, **`den_shift_cck(chipset, hires, bpu, pf1h, pf2h, bq)`**,
+with exactly one call site in `den_tick` (single spelling; inlined at
+`-O3 -flto`) — extracted so that D3(ii) can drive it against the preserved
+reference:
 
 - **Serialiser (step 1, C-DN5).** `nshift` = 4 (HIRES) or 2 (LORES) is the
   number of shifting periods in the colour clock; `k = min(nshift,
@@ -78,8 +100,11 @@ plane bits `bq[0..3]` in one pass over the two shift registers:
   serialisers shift left by k at once, `den_sr_left −= k`, and `den_out`
   takes the last period's latch. This is identical to k successive single
   shifts, **including the run-dry-mid-clock case** (den_sr_left reaching 0
-  between two periods of the same colour clock) — the case the design must
-  and does reproduce.
+  between two periods of the same colour clock). The latch variable is
+  initialised to 0, not to `den_out`: period 0 is always a shifting period
+  (HIRES, or q even), so a latch carried in from the previous colour clock
+  is never observed — the initialiser is a definite value, not a claim that
+  the latch can hold across a clock boundary.
 - **History and tap (steps 2–3).** Per plane, the four periods' output bits
   are pushed in one 4-bit shift (`den_hist[i] = (den_hist[i] << 4) | push`,
   oldest period highest). Period q's tap was read after its own push with
@@ -92,6 +117,17 @@ The per-period loop then consumes `bq[q]` exactly where it consumed `b`:
 window compare, colour selection, sprite merge, collision, the three buffer
 writes and the hold are **unchanged and stay per period**.
 
+**Why the reorder is exact — the load-bearing fact.** Pre-change, steps 1–3
+were interleaved with the per-period tail; now all four periods' steps 1–3
+run first. This is exact only because **nothing in the tail writes any input
+of the batched block**: `den_sr`, `den_sr_left`, `den_out` and `den_hist`
+are written only by reset/init, `den_load` and the block itself;
+`bplcon0/1/2` only by reset and the register-write path — none reachable
+from `den_sprites`, `den_collide` or `den_colour`; and `den_out`'s
+intermediate per-period values are read by nothing outside the block. This
+coupling was previously enforced by construction and is now load-bearing —
+which is exactly what D3(ii)'s preserved-reference test exists to check.
+
 **Why the guard may be taken once per colour clock (ADR-0042 D3).**
 `den_pf_quiet` is cleared only inside `den_load` (structural check 15), whose
 two callers (`bpl_tick`'s plane-1 landing and the BPL1DAT write case) run
@@ -100,7 +136,9 @@ one guard reads above the loop is the value four guards read per period.
 Under the predicate every value the block would write is the value already
 held (den_sr_left 0 spends nothing, den_out = 0, every history 0 → every tap
 0), so `bq` stays at its zero initialisation — the same values ADR-0042 D3's
-argument proved for the per-period guard.
+argument proved for the per-period guard. ADR-0042 D2's "not invalidated"
+list (BPLCON0/1/2 need not clear the flag) survives unchanged: under
+quiescence `den_colour` is not called and `b` is 0 whatever BPLCON0 holds.
 
 **Why this is not ADR-0042's rejected alternative (G).** (G) collapsed the
 whole per-period loop into a gated clock above it, and was rejected (B-3) for
@@ -112,86 +150,142 @@ of those sites is touched, and `tests/check_denise_structure.sh`'s fifteen
 checks pass unchanged (verified on the branch). ADR-0042's alternative (J)
 (R0439's out-of-window fast path, a per-period *branch* added) is also not
 this: D1 removes work from every colour clock without adding a per-period
-predicate — which is why it measured positive where (J) regressed.
+predicate — which is why it measured positive on the host where (J) was
+neutral on the host and regressed on the A72.
 
 ### D2 — `den_colour`'s colour path is decoded once per colour clock by its caller (S1b)
 
 `den_tick` decodes, beside HIRES and BPU (which ADR-0037 D3 already samples
 once per call), `cpath ∈ {0 ordinary, 1 dual playfield, 2 HAM, 3 EHB}` from
 the same four conditions in ADR-0037 D4's order of precedence — DBLPF; else
-HOMOD ∧ ¬HIRES ∧ BPU ≥ 5; else ¬HOMOD ∧ BPU = 6; else ordinary — and
-`pf2_in_front` from BPLCON2's PF2PRI, and passes both to
+HOMOD ∧ ¬HIRES ∧ BPU ≥ 5; else ¬HOMOD ∧ BPU = 6; else ordinary — through a
+`static` helper **`den_cpath(uint16_t bplcon0)`** with exactly one call site
+in `den_tick` (one spelling of the precedence, the same discipline ADR-0037
+D8 imposes on node0071's window rule — and the spelling D3(ii) tests), and
+`pf2_in_front` from BPLCON2's PF2PRI (one macro test), and passes both to
 `den_colour(chipset, b, cpath, pf2_in_front, &code, &pf1, &pf2)`.
 `den_colour`'s body keeps its four paths, their order and every convention
 verbatim; it tests `cpath` where it re-derived the conditions, and reads
-`pf2_in_front` where it re-read BPLCON2. Hold-and-modify still reads
-`den_hold` per period — the one genuinely per-period input. The single call
-site is unchanged.
+`pf2_in_front` where it re-read BPLCON2. Every branch of the pre-change
+chain returned (the DBLPF block on all three sub-paths, HAM's switch on all
+four arms), so no fall-through changes: HOMOD with HIRES, or with BPU < 5,
+reached ordinary selection before and reaches `cpath = 0` now. HAM's
+`bpu >= 5` admits BPU 7 as it always did (BPU 7 masks every plane, so the
+HAM control bits are 0 and the result is `den_color[0]`). Hold-and-modify
+still reads `den_hold` per period, and the palette is still read per period
+through `chipset` (C-DN1's mid-line COLOR00 timing) — the two genuinely
+per-period inputs. The single call site is unchanged.
 
-Exactness: `bplcon0` and `bplcon2` cannot change between the periods of one
-colour clock (register writes land at colour-clock granularity, before
-`den_tick` runs in ADR-0037 D6's engine order), so the once-per-clock decode
-equals the per-period decode; the per-period reload the change removes was
-forced by aliasing through the `chipset` pointer (the loop stores
-`den_line/den_code/den_spr/den_hold` through it), not by any fact of Denise.
+Exactness: **ADR-0037 D3's Gate 3 rendering R-4 already states, ratified,
+that "no writer runs between two periods of one colour clock"** — register
+writes land at colour-clock granularity before `den_tick` in ADR-0037 D6's
+engine order — so the once-per-clock decode equals the per-period decode. The
+per-period reload the change removes was forced by aliasing through the
+`chipset` pointer (the loop stores `den_line/den_code/den_spr/den_hold`
+through it), not by any fact of Denise. R-4's own sentence ("BPLCON0/BPLCON2/
+the palette per period") becomes "the palette per period" and is annotated
+in place (D5).
 
 ### D3 — Exactness is proven on every existing oracle AND by a preserved-reference host test
 
 **(i) The existing oracles, all bit-identical** (verified on the consolidated
-branch before this ADR was written): `verify` 129 suites green including the
-`denise_state_*` per-clock goldens — which record `den_out` and `den_sr_left`
-**every colour clock** and are the sharpest check for D1 — the frozen guests
-busy (134,784,170 CCK / 26,885,971 steps), busy_real (same) and rulez
-(134,782,603 / 26,916,013), the cross-instance `am_chipset_t` memcmp, the
-fifteen Denise structural checks, and the Release `-Werror` build.
+branch before and after the comment restoration): `verify` 129 suites green
+including the nineteen `denise_state_*` per-clock goldens — which record
+`cck clxdat den_hold den_units den_out den_sr_left spr_out[8] spr_sr_left[8]`
+**every colour clock** (`test_denise_quiescence.c`), so `den_out` and
+`den_sr_left` are checked directly per clock; **`den_sr[6]` and `den_hist[6]`
+are NOT recorded by any golden** — they reach the oracles only indirectly,
+through the published `den_line`/`den_code` for in-window periods; the
+frozen guests busy (134,784,170 CCK / 26,885,971 steps), busy_real (same) and
+rulez (134,782,603 / 26,916,013); the cross-instance `am_chipset_t` memcmp;
+the fifteen Denise structural checks; the Release `-Werror` build.
 
 **(ii) A preserved-reference equivalence test — `test_denise_hoists`**
 (new, `releases/R0445_Denise_Pipeline_Hoists/tests/host/test_denise_hoists.c`,
 enrolled in `verify` as R0443's `test_collision_lut` is: `#include
-"am_chipset.c"` under a self-test define). The goldens prove the shipped
-scenarios; this test proves the **domain**, including states the goldens may
-not reach (every `den_sr_left` from 0 to 16 in both resolutions — the
-run-dry-mid-clock cases — every BPU, every PF1H/PF2H, random serialiser and
-history contents, the guard both ways). The oracle is the **preserved
-pre-change code**, not a re-typed copy (the C-M2 rule of ADR-0051): the
-per-period steps 1–3 block and the pre-change `den_colour` are retained
-verbatim as `static` reference functions under `#ifdef
-AM_DENISE_HOISTS_SELFTEST`, compiled into no shipped or host build. For D1 the
-test drives the batched block and the reference on two identical chipset
-states and asserts `bq[0..3]`, `den_sr[6]`, `den_sr_left`, `den_out` and
-`den_hist[6]` equal after the clock; for D2 it asserts `den_colour`'s
-`(rgb, code, pf1, pf2)` equal to the reference's over all 2^16 `bplcon0` ×
-2 PF2PRI × 64 `b` × a set of `den_hold`/colour-table values. To make the D1
-block testable it is extracted as a `static` helper `den_shift_cck(...)`
-called once from `den_tick` (single call site; inlined at `-O3 -flto`, so
-the shipped code is unchanged in shape) — this extraction is part of D1.
+"am_chipset.c"` under `AM_DENISE_HOISTS_SELFTEST`). It is the **only direct
+check on `den_sr` and `den_hist`**, and it proves the **domain**, including
+states the goldens may not reach. The oracle is the **preserved pre-change
+code** (ADR-0051's C-M2 rule), obtained as follows because the pre-change
+steps 1–3 were never a function:
+
+- **D1 reference `den_shift_reference`:** the per-period block is extracted
+  **mechanically** from `main:src/machine/am_chipset.c` at the merge base
+  (commit `1826cc62`, lines 7627–7762 — the `for (q …)` head through the end
+  of step 3, before "STEP 4 — THE WINDOW COMPARE"), wrapped as a `static`
+  function under the self-test define; the **only permitted edits** are the
+  wrapper (signature, the loop closed after step 3) and writing each
+  period's `b` into `ref_bq[q]`. Gate 3 records, in the test's header, the
+  `diff` of the reference body against the `main` text showing nothing else
+  changed.
+- **D2 reference `den_colour_reference`:** the pre-change `den_colour`
+  copied wholesale from the same commit (it was a function), with the same
+  diff recorded.
+
+The D1 test drives `den_shift_cck` and `den_shift_reference` on two identical
+chipset states for **three consecutive colour clocks per case** (a single
+clock would miss `den_out` carried across a clock boundary and `den_sr_left`
+crossing zero between clocks rather than within one) and asserts, after
+every clock, `bq[0..3]`, `den_sr[6]`, `den_sr_left`, `den_out` and
+`den_hist[6]` equal, over: `hires ∈ {0,1}` × `den_pf_quiet ∈ {0,1}` ×
+`den_sr_left ∈ [0,16]` × `bpu ∈ [0,7]` × `pf1h ∈ [0,15]` × `pf2h ∈ [0,15]` ×
+random `den_sr[6]`/`den_hist[6]`/`den_out` seeds (a fixed PRNG seed, the count
+stated in the test). The D2 test asserts `den_cpath(bplcon0)` equal to the
+pre-change chain's outcome over **all 65,536 `bplcon0`**, and new-`den_colour`
+(fed by `den_cpath`) equal to `den_colour_reference` in `(rgb, code, pf1,
+pf2)` over all 65,536 `bplcon0` × 2 PF2PRI × 64 `b` × a `den_hold` set, with
+the domain **pinned against aliasing**: `den_color[0..31]` pairwise distinct
+(asserted at start), and six `den_hold` values whose three 4-bit components
+are pairwise distinct and non-zero (`$123 $456 $789 $ABC $DEF $F21`, asserted
+at start) — so a wrong palette index or a wrong HAM modify arm cannot pass.
 
 ### D4 — Acceptance and ship rule (pre-declared)
 
-**Ships iff** (a) every oracle in D3(i) is bit-identical, (b)
+**Ships to main iff** (a) every oracle in D3(i) is bit-identical, (b)
 `test_denise_hoists` passes over its whole domain, and (c) the host
-interleaved `-O3 -flto` timing is **not a regression** on either guest (the
-R0442/R0443 form; measured on the consolidated branch: busy_real −4.4%, busy
-−4.2%). **Failure branches:** any golden or equivalence difference → NOT
-shipped, it is a Gate-3 defect to fix, never a tolerance to add; a host
-regression → recorded and not shipped.
+interleaved `-O3 -flto` timing is **not a regression on either guest** —
+busy being the criterion's normative referent and busy_real the
+representative one — with Gate 4 recording, for both guests, wall clock
+**and the Amiga-speed multiple** (Francesco's standing Gate 4 rule; on the
+branch: busy_real 7.42× → 7.77×, busy 7.49× → 7.82×). **Failure branches:**
+any golden or equivalence difference → NOT shipped, a Gate-3 defect to fix,
+never a tolerance to add; a host regression → recorded and not shipped.
 
 **The A72 magnitude is TO VERIFY, and the sign has once disagreed with the
-host** (R0439: host-neutral, A72 regression). Two dispositions are possible
-and the choice is Francesco's at ratification:
+host** (R0439: host −0.6% busy, A72 regression). Two dispositions are
+possible and the choice is Francesco's at ratification:
 
 - **(recommended) Ship on the host evidence, as R0443 did**, with the A72
-  confirmation batched into the next target session on a PMU image of main
-  (`den:window` on busy_real, same PMU set as Boot 3), and a **pre-declared
-  revert rule**: if `den:window` reads worse than Boot 3's 204.3 cyc/CCK by
-  more than the instrument's own run-to-run spread on that guest, R0445 is
-  reverted by a single revert commit (main is exact either way). Reasoning:
-  the change cannot regress fidelity; tonight's pacing image (R0444 branch,
-  already staged) is unaffected; and R0439's regression came from a per-period
-  branch added, which D1/D2 do not add — they remove per-period work.
+  confirmation batched into the next target session under this
+  **pre-declared, numeric rule**:
+  - *Arms:* two PMU research images (`-DAM_RESEARCH_PMU`, the `den` slot,
+    guest **busy_real** — the representative guest and the one with the
+    Boot 3 reference) built from **the R0445 merge commit and its first
+    parent**, so they differ by R0445 alone whatever else main then carries
+    (R0444 included). One boot each, same session, same board state
+    (`throttled = 0x0`, both). The PMU image runs each slot once per boot;
+    a third boot repeating the baseline arm, if the session allows, records
+    the spread but is not required.
+  - *Metric:* `den:window` **net cyc/CCK** (the instrument's `cal`
+    subtracted), plus `den:border` and `den:vclosed` recorded for
+    completeness.
+  - *Reading:* **R0445 is KEPT iff the R0445 arm's `den:window` is at least
+    2% below the baseline arm's** (with a ~4.4% host delta, 2% is the
+    half-transfer point — below it the A72 reading is declared NULL, not a
+    win in noise). **A NULL reading (within ±2%) or a WORSE reading →
+    R0445 is REVERTED** by one revert commit (main is exact either way): the
+    release's sole justification is target performance, §7.3 places
+    Maintainability above Performance, the batched form is subtler than the
+    per-period one, and R0439's Gate 4 already refused to ship a hot-path
+    change with no measured benefit.
+  - *Why ship first:* the change cannot regress fidelity; tonight's pacing
+    image (R0444 branch, already staged) is unaffected; R0439's regression
+    came from a per-period branch added, which D1/D2 do not add — they
+    remove per-period work; and a revert is one commit.
 - Hold the merge until the A72 confirmation (strict ADR-0049 D6 form). Costs
   a target image slot for a ~4% housekeeping win and leaves the branch
-  waiting on the scarcest resource.
+  waiting on the scarcest resource. The same two-arm rule applies, read
+  before the merge.
 
 ADR-0049 D6's own prerequisite — `den_tick`'s in-window cost re-measured on
 the representative guest on the target — has been met (Boot 3), so no
@@ -200,20 +294,26 @@ exception to D6 is requested or needed.
 ### D5 — Bounds
 
 `src/machine/am_chipset.c` only, in the model: `den_tick`'s steps 1–3 block
-(D1, as the helper `den_shift_cck`), the per-clock `cpath`/`pf2_in_front`
-decode and the `den_colour` signature and its three path tests (D2), the two
-reference functions under the self-test define (D3), and the **explanatory
-comments restored** — the prototype had dropped ADR-0037's in-code account of
-the 6 (F-DN7/C-DN10), the 2·d (C-DN9/F-DN3), the dry serialiser (C-DN5) and
-the BPU mask (F-DN2/C-DN3); a shipped build must carry them (§7.2 No Magic),
-relocated to the batched steps. No header change, `sizeof(am_machine_t)`
-unchanged (1,319,336 — asserted), no heap (ADR-0016 C10), no change to the
-CPU, the bus, the fetch engine, sprites, collision, the display path or any
-Denise convention. New: the host test and its CMake enrolment; the release
-folder; ADR-0037 and ADR-0042 annotated in place (dated, implementation-only,
-pointing here); the state file. **No new PMU slot, no new golden** (the
-existing per-clock goldens are the proof; regenerating them would destroy
-their value as an oracle).
+as the helper `den_shift_cck` (D1), the helper `den_cpath` and the per-clock
+`cpath`/`pf2_in_front` decode, the `den_colour` signature and its three path
+tests (D2), the two reference functions under the self-test define (D3), and
+the **explanatory comments restored** — the prototype had dropped ADR-0037's
+in-code account of the 6 (F-DN7/C-DN10), the 2·d (C-DN9/F-DN3), the dry
+serialiser (C-DN5) and the BPU mask (F-DN2/C-DN3); a shipped build must carry
+them (§7.2 No Magic), relocated to the batched steps. No header change,
+`sizeof(am_machine_t)` unchanged (1,319,336 — asserted), no heap (ADR-0016
+C10), no change to the CPU, the bus, the fetch engine, sprites, collision,
+the display path or any Denise convention. New: the host test and its CMake
+enrolment; the release folder; **four in-place, dated, implementation-only
+annotations**: ADR-0037 D3 (the batched form), ADR-0037 D3's rendering R-4
+(BPLCON0/BPLCON2 now once per clock; the palette per period), ADR-0037's
+R0433 annotation (steps 1–3 no longer inside the loop), and ADR-0042 D3 (the
+placement sentence AND its "Per period q" code sketch, which is illustrative
+and now stale for steps 1–3); the state file. **No new PMU slot, no new
+golden** (the existing per-clock goldens are the proof; regenerating them
+would destroy their value as an oracle). Gate 3 needs no model escalation
+(Gate 2 attempt 1's own judgement, recorded): a mechanical extraction plus a
+test whose oracle is specified.
 
 ## Alternatives considered and rejected
 
@@ -235,17 +335,25 @@ their value as an oracle).
   tolerances.
 - **(E) Wait for S2 and skip these.** Rejected by Francesco's decision; S2 will
   subsume them if and when it ships, at no cost — nothing here constrains it.
+- **(F) Test D2 by re-spelling the `cpath` ternary inside the test.**
+  Rejected (Gate 2 attempt 1, C2): both spellings could be right while
+  `den_tick`'s is wrong. The helper `den_cpath` is the one spelling, and the
+  test drives it.
 
 ## Consequences
 
 - Denise's per-colour-clock cost falls by the two hoists; the model runs
-  ~4% faster on the host at zero fidelity exposure. Busy+output on the A72
-  projects from 1.18× toward ~1.21× (ESTIMATED from the host delta; A72 TO
-  VERIFY). RTF-3's reading is unchanged in kind — already ≥ 1.15×; the pacing
-  release (R0444) remains the release that closes it.
-- ADR-0037 D3/D4 and ADR-0042 D3 are annotated in place; their decisions and
-  conventions are untouched. ADR-0042's alternative (G) stays rejected: the
-  per-period tail is still per period.
+  ~4% faster on the host at zero fidelity exposure. On the A72 the effect is
+  a measurement to take (D4), not a projection: if the host delta transferred
+  whole, busy+output 1.18× × 1.044 ≈ 1.23×; the output share of the run is
+  untouched and the transfer is unverified, so the honest statement is
+  **"1.18× → somewhere in 1.18–1.23×, ESTIMATED; A72 TO VERIFY"**. RTF-3's
+  reading is unchanged in kind — already ≥ 1.15×; the pacing release (R0444)
+  remains the release that closes it.
+- ADR-0037 D3/D4 (and R-4, and the R0433 annotation) and ADR-0042 D3 are
+  annotated in place; their decisions and conventions are untouched.
+  ADR-0042's alternative (G) stays rejected: the per-period tail is still per
+  period.
 - The shipped kernel is not byte-identical (the model changed); its
   size/sha are recorded at Gate 5. `am_machine_t` is unchanged.
 - The Denise-cost research keeps its conclusion: the remaining headroom is
@@ -253,8 +361,9 @@ their value as an oracle).
 
 ## Future implications
 
-- The A72 confirmation (next target session, PMU image of main) either
-  confirms the magnitude or triggers D4's revert rule.
+- The A72 confirmation (next target session, the two-arm rule of D4) either
+  keeps R0445 or reverts it; either outcome is recorded in the state file
+  with the numbers.
 - If S2 (deferred per-line Denise) is later ratified, it replaces
   `den_tick`'s per-clock body wholesale, D1/D2 included; the
   `test_denise_hoists` reference functions then retire with the code they

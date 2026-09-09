@@ -6857,7 +6857,8 @@ static uint16_t den_colour(const am_chipset_t *chipset, uint8_t b, uint8_t cpath
         return chipset->den_color[0];
     }
 
-    if (cpath == 2u) {   /* HOLD-AND-MODIFY: HOMOD, !DBLPF, !HIRES, BPU 5/6 - decoded per CCK */
+    if (cpath == 2u) {   /* HOLD-AND-MODIFY: HOMOD, !DBLPF, !HIRES, BPU >= 5 (7 admitted; it
+                          * masks every plane, so ctrl = 0 and COLOR00 results) - per CCK */
         /*
          * HOLD-AND-MODIFY (F-DN11, node008F's four bullets, Table
          * 3-19). All four conditions are tested and none is assumed:
@@ -7693,7 +7694,11 @@ static void den_tick(am_chipset_t *chipset, const struct am_timing *timing)
         unsigned nshift = hires ? 4u : 2u;   /* shifting periods this colour clock */
         unsigned k = ((unsigned)chipset->den_sr_left < nshift)
                      ? (unsigned)chipset->den_sr_left : nshift;
-        uint8_t last = chipset->den_out;
+        /* Period 0 is ALWAYS a shifting period (hires, or q even), so a latch
+         * carried in from the previous colour clock is never observed: 0 is
+         * a definite initial value, not a claim that the latch can hold
+         * across a clock boundary. */
+        uint8_t last = 0u;
 
         /*
          * STEP 1 - THE SERIALIZER, IN TWO CASES (ADR-0037 D3 step 1), for

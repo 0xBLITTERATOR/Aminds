@@ -34,26 +34,40 @@ opened by Francesco 2026-09-09 under the constraints determinism + Manifest.
   `den_tick` in ADR-0037 D6's order). The per-period reload was
   aliasing-forced (the loop stores through `chipset`), not semantic. HAM's
   `den_hold` is the one per-period input and stays per period.
-- **F-DH4 — Measured (findings §5, §8; this release's Gate 0 measurement).**
-  Separately: S1 −1.7%, S1b −1.3% (busy_real). **Together on the consolidated
-  branch (`release/r0445-denise-pipeline-hoists`, rebased on main
-  1826cc62): busy_real 5.118 → 4.892 s (−4.4%), busy 5.073 → 4.858 s
-  (−4.2%), medians of 4 interleaved runs, every R0445 run below every main
-  run.** `MEASURED ON QEMU/M1` (4 vCPU guest on Apple Silicon), `-O3 -flto`;
-  A72 `TO VERIFY`. Recorded caveat: R0439 was host-neutral and regressed on
-  the A72 by adding a per-period branch; S1/S1b add none and remove per-period
-  work, but the A72 sign is still a measurement, not an inference (ADR-0053
-  D4's revert rule).
+- **F-DH4 — Measured (findings §8's reconciled table; this release's Gate 0
+  measurement).** Separately: S1 −1.7% (§8; §5's own first table reads ~1.6%
+  against its own baseline), S1b −1.3% (busy_real). **Together on the
+  consolidated branch (`release/r0445-denise-pipeline-hoists`, rebased on
+  main 1826cc62): busy_real 5.118 → 4.892 s (−4.4%; 7.42× → 7.77× real
+  Amiga speed for 38.001 s of Amiga time), busy 5.073 → 4.858 s (−4.2%;
+  7.49× → 7.82×), medians of 4 interleaved runs, every R0445 run below every
+  main run.** `MEASURED ON QEMU/M1` (4 vCPU guest on Apple Silicon),
+  `-O3 -flto`; A72 `TO VERIFY`. The three deltas were taken against three
+  different baselines in three QEMU sessions, so "combined > sum" is an
+  inference (aliasing, §7), not a measurement. Recorded caveat: R0439 was
+  host-neutral (−0.6% busy) and regressed on the A72 by adding a per-period
+  branch; S1/S1b add none and remove per-period work, but the A72 sign is
+  still a measurement, not an inference (ADR-0053 D4's two-arm rule).
 - **F-DH5 — The touched ratified text, enumerated with dispositions.**
   ADR-0037 D3 step 1 (cases A/B, C-DN5) — *form changes, values identical*;
   D3 steps 2–3 (the 6 = F-DN7/C-DN10, 2·d = C-DN9/F-DN3, BPU mask
   F-DN2/C-DN3, 64-bit history) — *form changes, values identical; comments
   restored in code*; D3's "four periods per colour clock" — *unchanged, the
-  tail is still per period*; D4 (order of the four colour paths) — *encoded
-  in `cpath` in the same order; body unchanged*; D6 (engine order) —
-  *untouched*; ADR-0042 D1/D2 (the flags) — *untouched*; D3 ("nothing moves
-  above the loop") — *amended in its placement sentence only: the shift block
-  moves, the tail does not*; alternatives (G) and (J) — *stay rejected;
+  tail is still per period*; **D3's Gate 3 rendering R-4** (`0037:278-281`,
+  "BPLCON0/BPLCON2/the palette per period … no writer runs between two
+  periods of one colour clock") — *its second clause is the ratified ground
+  of D2; its first clause becomes "the palette per period": annotated in
+  place*; **ADR-0037's 2026-09-04 R0433 annotation** (`0037:340-356`, "steps
+  1, 2 and 3 now sit under ONE SKIP … both INSIDE the per-period loop …
+  nothing moves above the loop") — *falsified for steps 1–3 by D1: annotated
+  in place*; D4 (order of the four colour paths) — *encoded in `cpath` in the
+  same order; body unchanged*; D6 (engine order) — *untouched*; ADR-0042
+  D1/D2 (the flags; the "not invalidated" list for BPLCON0/1/2) —
+  *untouched, and the list survives: under quiescence `den_colour` is not
+  called*; D3 ("nothing moves above the loop", `0042:194`) **and its "Per
+  period q" code sketch** (`0042:199-218`) — *amended for steps 1–3 only:
+  the shift block moves, the tail does not; the sketch is illustrative and
+  now stale for those steps*; alternatives (G) and (J) — *stay rejected;
   neither is this change*; ADR-0038 D8 / ADR-0039 D5 single-site checks —
   *unchanged, 15/15 pass on the branch*; ADR-0051 — *untouched*
   (`den_collide` and its tables are not in the diff).
