@@ -120,6 +120,20 @@ reading).
   `den_cpath`, the two preserved references (diffs in the test header),
   `test_denise_hoists`, the sixteenth structural check, five annotations.
 - **Gate 4 (2026-09-09, complete):** `docs/gate4_result.md`.
-- **Gate 5 (2026-09-09):** `docs/adr_history.md`; `--no-ff` merge to main;
-  shipped image and the two A72 arm images built and recorded (below); the
-  A72 reading batched into the next target session.
+- **Gate 5 (2026-09-09, complete):** `docs/adr_history.md`; merged to main
+  `--no-ff` as **`eb883876`** (first parent `1826cc62`, second `8d9e5006`).
+  Images built from the two commits, staged in `~/aminds-target-images/`:
+  - **shipped** `kernel8-r0445-shipped.img` — main `eb883876`, default
+    configuration: **518,472 bytes, sha256 `e84c0c4f27e4cfac…`** (R0443's
+    shipped image was 516,872 — the helpers and the restored code add
+    1,600 bytes);
+  - **A72 arm R0445** `kernel8-E-r0445-arm.img` — `eb883876`,
+    `-DAMINDS_ENGINE_PROFILE=ON`, busy_real swap (busyreal68k.bin sha
+    `abe15d52…`, 854 bytes): **527,340 bytes, sha256 `26f6f75d2e2049ae…`**;
+  - **A72 arm baseline** `kernel8-E-base-arm.img` — `1826cc62`, same
+    configuration and swap: **526,444 bytes, sha256 `c0f6d9879912163c…`**.
+  The two arms differ by R0445 alone. The A72 reading (ADR-0053 D4: one
+  boot each, `den:window` net cyc/CCK, kept iff the R0445 arm is ≥ 7% below
+  the baseline arm, otherwise reverted under the pre-declared branch) is
+  batched into the next target session after tonight's R0444 pacing boot
+  (whose image, built from the R0444 branch, is unaffected).
