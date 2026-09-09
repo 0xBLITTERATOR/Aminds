@@ -1,0 +1,37 @@
+# R0445 two-arm reading, BASE arm — kernel8-E-base-arm.img (main 1826cc62 = before R0445,
+# -DAMINDS_ENGINE_PROFILE=ON, busy_real swap; 526,444 b sha256 c0f6d987…). Francesco's boot,
+# 2026-09-09 evening. Raw UART as pasted (bring-up stages PASS; R0375 1.81x on the timed guest
+# in this profile build). Validity: throttled=0x0 throughout; temp 39.4 -> 44.8 °C.
+[health before PMU runs] temp_mC=39396 throttled=0x00000000
+[PMU] cal: run_cycles=51276445966 ratio=111 MHz~1497   all: calls=134784170 cycles=1213057530
+[PMU] cpu: ratio=112   instr: calls=26885971 cycles=19090988290
+[PMU] cck: ratio=111   elapse 40329478/12495343826  grant 13792778/4176528645  debt 80661914/24814055697
+[PMU] tim: ratio=111   all: cycles=1299154121
+[PMU] chip: ratio=111  all: cycles=38557020086
+[PMU] cia: ratio=110   noE 107827336/1013413987  Etick 26956834/1028675934
+[PMU] aud: ratio=110   1ch 134780856/4858069464
+[PMU] dsk: ratio=111   all: cycles=1213057740
+[PMU] ser: ratio=111   all: cycles=1213059858
+[PMU] bpl: ratio=106   idle 24197034/297028212  open-outDDF 32640256/700675054  inDDF 77946880/2792509468
+[PMU] cop: ratio=108   wait 134571518/1649222694  active 209334/10336788
+[PMU] spr: ratio=111   all: cycles=1218507508
+[PMU] den: run_cycles=52259170926 ratio=109 MHz~1499
+        vclosed: calls=24193907 cycles=2114938274
+        border: calls=32154424 cycles=3351251222
+        window: calls=78435839 cycles=16723268321
+[PMU] dncol: ratio=105  outwin 227341996/2046077964  inwin 311794684/2806152173
+[PMU] blt: ratio=111   all: cycles=1213057544
+[health after PMU runs] temp_mC=44753 throttled=0x00000000
+[PMU] instrument overhead ('cal') = 9.000 cycles/call; CCK/run=134784170
+[PMU] engine:class   %ofCCK   net_cyc/CCK   net_ns/CCK   contrib_%run
+[PMU] den:vclosed   17.950%   78.416   52.277   3.630%  [idle]
+[PMU] den:border    23.856%   95.223   63.482   5.858%
+[PMU] den:window    58.193%   204.209   136.139   30.649%
+[PMU] dncol:outwin  0.000 net   dncol:inwin 0.000 net (the LUT is at the instrument floor)
+[PMU] chip:all      277.064 net_cyc/CCK   73.015%
+[PMU] cpu:instr     net_cyc/call=701.072   37.204%
+[PMU] aud:1ch 27.044 (7.088%)  cia:Etick 29.160 (1.529%)  bpl:inDDF 26.825 (3.904%)  cop:wait 3.255
+[PMU] E1 BOUND = 5.451%; + Denise border 5.858% -> 11.309%
+# Reading: den:window net = 204.209 cyc/CCK — the BASE figure for ADR-0053 D4 (kept iff the R0445
+# arm reads <= 204.209 x 0.93 = 189.91). Boot 3 (2026-09-08, same code class) read 204.347: the
+# instrument's run-to-run spread on this guest is ~0.07 %.
