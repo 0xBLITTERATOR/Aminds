@@ -1,18 +1,16 @@
 # ADR-0053 — Denise pixel pipeline: two exact per-colour-clock hoists (the batched serialiser/history shift, and the colour-path decode)
 
-- **Status:** **RATIFIED by Francesco 2026-09-09 ("Ratifico")** — with
+- **Status:** **RATIFIED by Francesco 2026-09-09 ("Ratifico") — with
   D4's recommended disposition (ship on the host evidence; A72 two-arm
   confirmation batched) and the 7% `den:window` threshold confirmed as
-  proposed. Gate 3 open on `release/r0445-denise-pipeline-hoists`. Drafted
-  as PROPOSED at Gate 1 the same day. Two blind Opus reviews
-  (`releases/R0445_Denise_Pipeline_Hoists/docs/gate2_review_attempt1.md`,
-  `gate2_review_attempt2.md`): attempt 1 FAIL on one citation defect (B1)
-  with ten conditions and five minors; attempt 2 PASS WITH CONDITIONS (no
-  blocker; B1 and C1–C10 verified closed; seven new conditions C11–C17 and
-  six minors). All applied in this text. Both reviewers independently
-  re-derived D1 (6.9M and 4.5M clock comparisons, 0 differences) and D2 (all
-  65,536 BPLCON0, 0 differences), ran the structural checks (15/15) and
-  reproduced the nineteen `denise_state_*` goldens on the branch.
+  proposed; Gates 3–4 complete; SHIPPED — merged to main `--no-ff`; A72
+  reading pending under D4.** This is the clean ratified text; the Gate 2
+  history (two blind Opus reviews — attempt 1 FAIL on a citation defect,
+  attempt 2 PASS WITH CONDITIONS, both re-deriving D1/D2 independently with
+  0 differences), the ratification and the Gate 3/4 record are in
+  `releases/R0445_Denise_Pipeline_Hoists/docs/adr_history.md` (and
+  `docs/gate2_review_attempt1.md`, `docs/gate2_review_attempt2.md`,
+  `docs/gate4_result.md`).
   Amends **ADR-0037** (Denise, part 1) in the *implementation* only — D3's
   steps 1–3 are computed for the colour clock's four periods at once, and
   D4's `den_colour` receives its colour-path decode from the caller — and
@@ -70,22 +68,24 @@ branches, each proven bit-identical on every oracle:
   aliasing through the `chipset` pointer) hoisted to once per colour clock in
   `den_tick` (findings §7, §8).
 
-Measured separately ~1.7% and ~1.3% (busy_real, §8). **Measured together —
-on the inline PROTOTYPE form of the consolidated branch (commit `e511b5fc`),
-before Gate 3's helper split:** busy_real 5.118 → 4.892 s (−4.4%; 7.42× →
-7.77× real Amiga speed on the host), busy 5.073 → 4.858 s (−4.2%; 7.49× →
-7.82×) — medians of 4 interleaved runs against a fresh main baseline, every
-R0445 run under every main run; `MEASURED ON QEMU/M1`, A72 `TO VERIFY`.
-These are the prototype's figures; **D4 requires Gate 4 to re-measure the
-shipped, helper-split form and this ADR to carry that number** (a helper
-split can give back what a hoist gained; "inlined at `-O3 -flto`" is an
-expectation until measured). That the combined gain exceeds the sum of the
-parts is an **inference, not a measurement**: the three figures were taken
-against three different baselines in different QEMU sessions (§5's 5.116 s,
-§8's 5.275 s, this branch's 5.118 s), so part of the 3.0% → 4.4% gap may be
-session variance; the plausible mechanism (both hoists leave the per-period
-loop with fewer memory-resident operands, §7's aliasing analysis) is
-recorded as such.
+Measured separately ~1.7% and ~1.3% (busy_real, §8). **Measured together,
+SHIPPED form (Gate 4, commit `57157516`, the helper-split code that merges):
+busy_real 5.116 → 4.895 s (−4.3%; 7.43× → 7.76× real Amiga speed on the
+host, every R0445 run under every main run); busy 5.025 → 4.889 s (−2.7%
+median; 7.56× → 7.77×; 3 of 4 runs under every main run, one outlier)** —
+medians of 4 interleaved runs against a fresh main baseline; `MEASURED ON
+QEMU/M1`, A72 `TO VERIFY` (`releases/R0445_Denise_Pipeline_Hoists/docs/
+gate4_result.md`). The inline PROTOTYPE form (commit `e511b5fc`, before the
+helper split) had measured busy_real −4.4%, busy −4.2%: the split cost
+nothing measurable on the representative guest; on busy the difference
+(−4.2% → −2.7%, or −3.0% without the outlier) is not decidable from four
+runs and is recorded, not explained. That the combined gain exceeds the sum
+of the parts is an **inference, not a measurement**: the figures were taken
+against different baselines in different QEMU sessions (§5's 5.116 s, §8's
+5.275 s, this branch's 5.118/5.116 s), so part of the gap may be session
+variance; the plausible mechanism (both hoists leave the per-period loop
+with fewer memory-resident operands, §7's aliasing analysis) is recorded as
+such.
 
 Francesco's decision 2026-09-09 ("ok procediamo con S1+S1b"): ship the two as
 a housekeeping release, in the form R0443 established — an implementation-
@@ -284,7 +284,9 @@ busy being the criterion's normative referent and busy_real the
 representative one — with Gate 4 recording, for both guests, wall clock
 **and the Amiga-speed multiple** (Francesco's standing Gate 4 rule), and
 this ADR's Context updated to the shipped form's numbers (the prototype's
-−4.4%/−4.2% stay labelled as the prototype's). **Failure branches:** any
+−4.4%/−4.2% stay labelled as the prototype's). **Gate 4 result (2026-09-09):
+(a)–(c) bit-identical on every oracle; (d) busy_real −4.3% (7.43× → 7.76×),
+busy −2.7% (7.56× → 7.77×) — passes; `docs/gate4_result.md`.** **Failure branches:** any
 golden or equivalence difference → NOT shipped, a Gate-3 defect to fix,
 never a tolerance to add; a host regression → recorded and not shipped; a
 shipped-form gain materially below the prototype's is a finding to explain
@@ -390,9 +392,8 @@ loop" — now once per colour clock; its `:341` "the shape ADR-0042 chose for
 steps 1–3 is kept for steps 4–5" remains true of the tail); the state file.
 **No new PMU slot, no new golden** (the existing per-clock goldens are the
 proof; regenerating them would destroy their value as an oracle). Gate 3
-needs no model escalation (both Gate 2 attempts' own judgement, recorded):
-a mechanical extraction with the recipe above plus a test whose oracle is
-specified.
+needs no model escalation (the Gate 2 judgement, recorded): a mechanical
+extraction with the recipe above plus a test whose oracle is specified.
 
 ## Alternatives considered and rejected
 
@@ -415,8 +416,9 @@ specified.
 - **(E) Wait for S2 and skip these.** Rejected by Francesco's decision; S2 will
   subsume them if and when it ships, at no cost — nothing here constrains it.
 - **(F) Test D2 by re-spelling the `cpath` ternary inside the test.**
-  Rejected: both spellings could be right while `den_tick`'s is wrong. The
-  helper `den_cpath` is the one spelling, and the test drives it.
+  Rejected (a Gate 2 finding): both spellings could be right while
+  `den_tick`'s is wrong. The helper `den_cpath` is the one spelling, and the
+  test drives it.
 - **(G) Leave the tail-does-not-write-the-block invariant unchecked.**
   Rejected: it is the fact D1's exactness rests on, the isolated test cannot
   see a violation, and the structural-check file's own rule applies — a

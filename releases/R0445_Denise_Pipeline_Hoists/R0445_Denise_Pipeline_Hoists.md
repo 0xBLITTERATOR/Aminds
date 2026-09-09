@@ -1,7 +1,12 @@
 # R0445 — Denise pipeline hoists (housekeeping: S1 + S1b from the Denise-cost research)
 
-**Status:** **OPEN — Gates 0–2 complete; ADR-0053 PROPOSED, awaiting
-Francesco's ratification.** Gate 2 attempt 1 (blind Opus) FAIL on one
+**Status:** **SHIPPED — ADR-0053 RATIFIED by Francesco 2026-09-09
+("Ratifico"; D4 ship-on-host-evidence + the 7% threshold confirmed); Gates
+3–4 complete (`docs/gate4_result.md`: bit-identical on every oracle,
+shipped form busy_real −4.3% / busy −2.7% on the host); merged to main
+`--no-ff`; the A72 reading is pending under D4's two-arm rule (kept iff
+`den:window` ≥ 7% better on busy_real, otherwise reverted).** Gate 2
+attempt 1 (blind Opus) FAIL on one
 citation defect (B1: the 1.15× criterion attributed to Manifest text instead
 of Francesco's §4.5.1 decision) + C1–C10 + M1–M5; attempt 2 (blind Opus) PASS
 WITH CONDITIONS (no blocker; all of attempt 1 verified closed; C11–C17 —
@@ -111,8 +116,10 @@ reading).
   citation; C1–C10; M1–M5; all applied) `docs/gate2_review_attempt1.md`;
   attempt 2 PASS WITH CONDITIONS (C11–C17, M-N1–N6; all applied)
   `docs/gate2_review_attempt2.md`. Awaiting ratification.
-- **Gate 3:** on `release/r0445-denise-pipeline-hoists` (already holds the
-  two research commits rebased onto main): helper split, reference test,
-  comments, annotations.
-- **Gate 4:** the oracles + timing + bounds.
-- **Gate 5:** merge (per D4); target confirmation batched.
+- **Gate 3 (2026-09-09, complete):** commit `57157516` — `den_shift_cck`,
+  `den_cpath`, the two preserved references (diffs in the test header),
+  `test_denise_hoists`, the sixteenth structural check, five annotations.
+- **Gate 4 (2026-09-09, complete):** `docs/gate4_result.md`.
+- **Gate 5 (2026-09-09):** `docs/adr_history.md`; `--no-ff` merge to main;
+  shipped image and the two A72 arm images built and recorded (below); the
+  A72 reading batched into the next target session.
