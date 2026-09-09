@@ -191,6 +191,20 @@ predicate holds).
 
 ### D3 — The gate, inside the loop and its helpers
 
+> **Amended in place 2026-09-09 by ADR-0053 (R0445, ratified) —
+> IMPLEMENTATION ONLY.** The sentence "Nothing moves above the loop" now
+> reads: *nothing of the per-period TAIL moves above the loop.* Steps 1–3
+> (serialisers, history, tap) and their `den_pf_quiet` guard are computed
+> once per colour clock, above the loop, in `den_shift_cck`; the window
+> test, the colour selection and its guard, `den_sprites`, `den_collide`,
+> the three buffer writes and the hold stay per period, inside the loop,
+> so every single-site check this decision names (6, 8, 10, 11, 12, 14)
+> is unchanged and alternative (G) stays rejected. The illustrative
+> "Per period q" sketch below is therefore STALE in two respects: its
+> "step 1-2" block no longer runs per period, and `den_colour` now takes
+> `(chipset, b, cpath, pf2_in_front, …)` (ADR-0053 D2). D1's predicate
+> and D2's invalidation rules are untouched. See ADR-0053 D1.
+
 Nothing moves above the loop; `hstart`, `hstop`, `vertical_open` and
 the four locals are computed as today, and the window test stays the
 per-period one (no second spelling of node0071's rule, no third caller

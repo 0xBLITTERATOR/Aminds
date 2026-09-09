@@ -241,7 +241,13 @@ one event, recorded twice on purpose.)
 ADR-0042 D3 already took for steps 1-3 — "one guard over steps 1, 2 and
 3, inside the per-period loop", because under `den_pf_quiet` every
 value those steps would produce is already present — now taken for
-steps 4, 5 and 5c under a wider predicate.
+steps 4, 5 and 5c under a wider predicate. *(Amended in place 2026-09-09
+by ADR-0053 D1, R0445, implementation only: steps 1, 2 and 3 and their
+one guard are now taken ONCE PER COLOUR CLOCK, above the per-period
+loop, in `den_shift_cck` — no longer "inside the per-period loop". The
+tail's shape this decision extended — steps 4, 5 and 5c per period — is
+unchanged, and D2 (withdrawn by R0439) would have to be re-derived on
+that new substrate if ever re-opened.)*
 
 **Predicate**, evaluated once per tick from the locals `den_tick`
 already computes once per tick (`hstart`, `hstop`, `vertical_open` —
