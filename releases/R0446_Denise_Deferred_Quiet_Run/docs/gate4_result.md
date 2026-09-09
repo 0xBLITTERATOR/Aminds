@@ -226,3 +226,39 @@ gain is real and large where the display is idle (rulez +23 %), and the
 reproduce for either form. Option (a) with the second A72 reading as the
 real gate is the least-committing of the three, and it is the one that
 costs one boot rather than an ADR amendment.
+
+## 5. Addendum (2026-09-09, after Francesco chose (b)) — the attribution re-checked from the other side
+
+Before Amendment A1 was written, the main session re-checked §2's
+attribution by moving regions of the PROTOTYPE file into the release tree
+and vice versa (busy_real, interleaved, `-O3 -flto`, `MEASURED ON
+QEMU/M1`; raw samples in `tests/host/amendment_a1_timing_raw.txt`):
+
+| variant | busy_real vs base |
+|---|---|
+| release tree (shipped) | +0.4 … +1.2 % |
+| prototype | +4.2 … +5.4 % |
+| V5 — prototype `am_chipset.c` wholesale in the release tree | +4.7 % |
+| V6 — prototype file with the release's den region (`den_window`/`den_emit`/`den_tick`/`den_quiet_run`) | +0.2 % |
+| V7 — release without `am_chipset_denise_sync` | +0.85 % |
+| V7b — release with the prototype's `den_flush` | +0.80 % |
+| V8 — release with the prototype's reset/init | +0.61 % |
+| V10 — release with the prototype's `den_quiet_run` verbatim | +4.4 % |
+| V12 — release with `den_emit_run` (pointer stores) | +4.6 … +4.9 % |
+| V13 — release with `den_emit_run` (indexed stores, Amendment A1's form) | +4.8 % |
+
+The attribution stands, from both sides: the quiet run's per-period
+`den_emit` call is the whole shortfall, and nothing else in the release
+costs anything measurable. The linked `den_flush` is 708 bytes in every
+slow build and 1,688–1,840 bytes in every fast one (`nm -S`): with the
+run fill the compiler vectorises the three stores; with the per-period
+call it does not.
+
+One process defect is recorded here because it was recorded in the state
+file first: the session's first round of "attribution variants" (an index
+form, a pointer form, two inlining variants) had NOT actually changed the
+quiet-run loop — their edit scripts had not applied — and the session
+briefly recorded that the attribution "does not reproduce". The variants
+above were verified by reading the built source before timing (`grep` of
+the loop body in each worktree), and the state file entry was corrected
+the same evening.

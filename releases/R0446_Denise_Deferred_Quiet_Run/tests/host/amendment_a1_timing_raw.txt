@@ -1,0 +1,43 @@
+# R0446 Amendment A1 — host timing, raw (busy_real, am68k_timed_check, Release -O3 -flto, interleaved; MEASURED ON QEMU/M1, 2026-09-09)
+# Bisection runs (7 rounds each) — the release tree ('shipped'), the prototype ('proto'), and one region of the prototype file at a time:
+## job busswjhw3
+busy_real base                 median 4.9796s  vs base +0.00%
+busy_real shipped              median 4.9296s  vs base +1.01%
+busy_real V3 proto-structure   median 4.9275s  vs base +1.06%
+busy_real V4 always_inline     median 5.6643s  vs base -12.09%
+busy_real proto                median 4.7396s  vs base +5.06%
+## job bvnwb7ws7
+busy_real base                     median 4.9918s  vs base +0.00%
+busy_real shipped                  median 4.9617s  vs base +0.61%
+busy_real V5 proto am_chipset.c    median 4.7688s  vs base +4.68%
+busy_real proto                    median 4.7535s  vs base +5.01%
+## job boe0h1jie
+busy_real base                           median 4.9447s  vs base +0.00%
+busy_real shipped                        median 4.9079s  vs base +0.75%
+busy_real V7 branch+proto flush,-sync    median 4.9031s  vs base +0.85%
+busy_real V8 branch+proto reset          median 4.9149s  vs base +0.61%
+busy_real proto                          median 4.6965s  vs base +5.28%
+## job b01isbh2m
+busy_real base                           median 4.9964s  vs base +0.00%
+busy_real shipped                        median 4.9719s  vs base +0.49%
+busy_real V6 proto+branch den region     median 4.9858s  vs base +0.21%
+busy_real proto                          median 4.7420s  vs base +5.37%
+## job bmkhaqrmr
+busy_real base                           median 4.9560s  vs base +0.00%
+busy_real shipped                        median 4.9072s  vs base +0.99%
+busy_real V7b branch+proto den_flush     median 4.9168s  vs base +0.80%
+busy_real proto                          median 4.7098s  vs base +5.23%
+## job bu28vpo3e
+busy_real base                           median 4.9518s  vs base +0.00%  (all: 4.911 4.918 4.921 4.942 4.952 4.959 4.968 5.011 5.065)
+busy_real shipped                        median 4.9307s  vs base +0.43%  (all: 4.908 4.909 4.909 4.928 4.931 4.946 4.957 4.959 4.964)
+busy_real V10 proto quiet run verbatim   median 4.7433s  vs base +4.39%  (all: 4.701 4.706 4.713 4.729 4.743 4.767 4.774 4.789 4.794)
+busy_real V12 den_emit_run (A1)          median 4.7343s  vs base +4.59%  (all: 4.702 4.720 4.721 4.728 4.734 4.735 4.746 4.751 4.795)
+busy_real proto                          median 4.7512s  vs base +4.22%  (all: 4.712 4.713 4.713 4.728 4.751 4.754 4.757 4.770 4.792)
+## job brfig7qut
+busy_real base                           median 4.9876s  vs base +0.00%  (all: 4.928 4.942 4.949 4.961 4.988 5.016 5.043 5.045 5.066)
+busy_real shipped                        median 4.9287s  vs base +1.20%  (all: 4.877 4.879 4.906 4.917 4.929 4.934 4.983 5.030 5.227)
+busy_real V12 den_emit_run pointers      median 4.7570s  vs base +4.85%  (all: 4.687 4.711 4.730 4.757 4.757 4.773 4.810 5.024 5.341)
+busy_real V13 den_emit_run indexed       median 4.7608s  vs base +4.77%  (all: 4.699 4.733 4.737 4.747 4.761 4.771 4.784 4.798 4.805)
+busy_real proto                          median 4.7734s  vs base +4.49%  (all: 4.683 4.694 4.717 4.769 4.773 4.794 4.805 4.819 4.883)
+# Variant key: V3 = release + helpers inlined by hand (quiet run unchanged); V4 = always_inline on six helpers; V5 = prototype am_chipset.c in the release tree; V6 = prototype file + release den region; V7 = release − sync hook; V7b = release + prototype den_flush; V8 = release + prototype reset/init; V10 = release + prototype den_quiet_run verbatim; V12 = release + den_emit_run (pointer stores); V13 = release + den_emit_run (indexed stores, the amendment's form).
+# Linked den_flush size (nm -S): shipped/V3/V6 708 B; proto/V5/V10/V12 1,840 B; V13 1,688 B.

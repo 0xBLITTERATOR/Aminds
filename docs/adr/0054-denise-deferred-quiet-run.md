@@ -1,6 +1,6 @@
 # ADR-0054 — The deferred Denise and the quiet run: Denise's work runs at the first observation, never observably late; idle runs emit as one
 
-- **Status:** **RATIFIED by Francesco 2026-09-09 ("Ok ratifico")** — the
+- **Status:** **RATIFIED by Francesco 2026-09-09 ("Ok ratifico"); D3 Amendment A1 PROPOSED 2026-09-09 (his option (b) under D5's failure branch: the run emit as a second, named emit site; checks 8/11 re-decided) — awaiting its Gate 2 and his ratification** — the
   D5 threshold (3.5 %: spike median `wall_ms` ≤ 96.5 % of base) confirmed
   as proposed and unmovable after the reading; check 18's two argued
   exclusions and the log arrays' loop reset ratified as §6.3 decisions.
@@ -300,6 +300,86 @@ rest explicitly:
   (a never-ticked chipset carries no pending run), the exclusion written in
   the script as check 6 writes its own. Today that population is exactly
   `test_denise_hoists.c` and `test_collision_lut.c`.
+
+### D3 — Amendment A1 (2026-09-09, Francesco's option (b) under D5's failure branch): the RUN emit is a second, named emit site
+
+**Why.** Gate 4 measured the D3 form — `den_emit` called once per period
+from `den_quiet_run` — at **busy_real +1.05 %** against D5's +5 % floor
+(`releases/R0446_Denise_Deferred_Quiet_Run/docs/gate4_result.md`); the
+prototype's own loop on the same host measured +4.98 %, and an attribution
+arm (the shipped tree with only that loop swapped in) recovered the whole
+gap. The attribution was then re-checked from the other side before this
+amendment was written (`docs/gate4_result.md` §5): the prototype's whole
+`am_chipset.c` in the release tree reads +4.7 %; the prototype's file with
+the release's `den_tick`/`den_quiet_run`/helpers swapped in reads +0.2 %;
+the sync hook, the reset loops and `den_flush` each read within noise of
+the shipped form; and the release tree with the prototype's `den_quiet_run`
+alone reads +4.4 %. Every other part of the release is exact and free. The
+cost is structural, not incidental: a call per period, with the `den_units`
+bound tested and `den_units` written back through `chipset` on every
+iteration, inside the very loop the quiet run exists to collapse into a
+fill — and the compiler treats the two shapes differently (the linked
+`den_flush` is 708 bytes with the per-period call, 1,688–1,840 bytes with
+the run fill: the fill is vectorised, the per-period call is not). D5's
+failure branch put the choice to Francesco; he chose (b), 2026-09-09.
+
+**The decision.** A fill of n identical periods and a per-period emit are
+**two operations, not two spellings of one**, and the ADR names both:
+
+- **`den_emit(chipset, merged, code, present, rgb)`** — one period: the
+  three stores and `den_units++` under `den_units <
+  AM_CHIPSET_DEN_LINE_PERIODS`, then `den_hold = rgb` outside the bound
+  (unchanged; `den_tick`'s per-period tail is its only caller).
+- **`den_emit_run(chipset, merged, code, present, rgb, n)`** — n identical
+  periods: `m = min(n, AM_CHIPSET_DEN_LINE_PERIODS − den_units)` computed
+  ONCE, the three stores written for i < m by explicit index
+  (`chipset->den_line[cur][units + i] = merged;` etc. — indexed stores the
+  structural check can see, not pointer aliases), `den_units += m`, then
+  `den_hold = rgb` once. `den_quiet_run` is its only caller. Behaviourally
+  identical to m calls of `den_emit` with the same arguments (the bound is
+  the same bound, applied once instead of per period; the hold is the same
+  value written once instead of m times).
+
+**The invariants, re-decided to two named sites** (ADR-0038 D4/D5 amended in
+place by this amendment — the precedent is this ADR's own check 12):
+
+- **Check 8 (re-written):** `den_spr` is assigned outside reset in **exactly
+  two functions, `den_emit` and `den_emit_run`**, and each store sits under
+  a `den_units` bound: in `den_emit` within four lines after the
+  `chipset->den_units < AM_CHIPSET_DEN_LINE_PERIODS` guard (the existing
+  idiom); in `den_emit_run` within a loop whose limit `m` derives from
+  `AM_CHIPSET_DEN_LINE_PERIODS - units` (the check greps that derivation
+  inside the function). "One guard, three buffers" becomes "one guard per
+  site, three buffers, two named sites". The reason is unchanged: the
+  chipset tick may not fail (ADR-0015), so every store sits behind a bound.
+- **Check 11 (re-written):** `chipset->den_hold = rgb;` appears at **exactly
+  two sites, in `den_emit` and `den_emit_run`**, both from the PLAYFIELD
+  colour `rgb` and never from `merged` (ADR-0038 D4 / C-DS9 unchanged in
+  substance: the override of node008F is still spelled from the playfield
+  colour at every site that holds).
+- Checks 6, 10, 12, 14, 15, 16, 17, 18 are unaffected; check 17 gains
+  `den_emit_run`'s single call site (inside `den_quiet_run`).
+
+**Measured (Gate 1 of this amendment; busy_real, interleaved ×9 in one
+run, `-O3 -flto`, `MEASURED ON QEMU/M1`, A72 TO VERIFY under D5's second
+reading):** shipped D3 form **+1.20 %**, this amendment's `den_emit_run`
+with indexed stores **+4.77 %** (4.7608 s median), the same helper with
+pointer stores +4.85 %, the prototype's own loop +4.49 % — the three run
+forms are one population, the per-period form is not. Against D5's +5 %
+floor this host reads the PROTOTYPE at +4.2…+5.4 % across the evening's
+runs (Gate 4's caveat stands: the floor was derived from a host that read
++7.0 %); the amendment recovers the prototype's whole gain, which is what
+option (b) asked. Raw samples: `releases/R0446_Denise_Deferred_Quiet_Run/tests/host/amendment_a1_timing_raw.txt`.
+
+**What does not change.** The observation contract (D1), the quiet run's
+equivalence (D2 — the run emit produces the same m periods and the same
+hold), D4's sync, D5's oracles, thresholds and A72 rule (the second A72
+reading, on images from the merge commit and its first parent, still gates
+the ship at ≥ 3.5 %), and every convention. Alternative (D) of this ADR
+("keep the prototype's duplicated window/emit/hold sites and re-decide
+checks 6/8/11") is NOT what this amendment does: the window stays single-
+spelled (`den_window`), the run's stores are explicit indexed stores under
+a named, checked bound, and the two emit sites are two operations.
 
 ### D4 — Observation for tests and instruments: `am_chipset_denise_sync`
 
