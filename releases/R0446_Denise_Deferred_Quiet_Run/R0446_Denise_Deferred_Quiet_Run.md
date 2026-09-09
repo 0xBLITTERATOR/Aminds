@@ -1,22 +1,11 @@
 # R0446 — Denise deferred + quiet run (the S2′ candidate of the Denise-cost research)
 
-**Status:** **OPEN — Gates 0–1 complete (2026-09-09); Gate 2 attempt 1
-(blind Opus) FAIL on three accounting defects (B1 a direct writer of a Denise
-input in the test tree, B2 the sync sweep's counts, B3 the A72 metric's run
-and derivation) + C1–C13 + M1–M7, the exactness re-derived sound; all
-applied; attempt 2 FAIL again on three second-order recurrences (the writer
-sweep had skipped `releases/`, the observer criterion missed alias reads —
-all 24 goldens need the sync — and the A72 bias/resolution figures were
-wrong) + C1–C7 + M1–M9; all applied; attempt 3 FAIL on one paragraph (D5's
-statistic: a median of six undefined, "≈ 4 units" contradicting 3.5 %) +
-C1–C9 + M1–M9; all applied; attempt 4 (closure-scoped) PASS WITH
-CONDITIONS — all nineteen items closed, N1–N3 (raw capture as evidence, the
-six runs' positions, the research pointer) + N4–N9, all applied. **Gate 2
-COMPLETE; ADR-0054 PROPOSED, awaiting ratification.** Gate 3 is gated twice: Francesco's ratification AND the A72
-reading (ADR-0054 D5: non-profile arms `kernel8-S2-base.img` vs
-`kernel8-S2-spike.img`, median of each boot's six `none` `wall_ms` — spike
-≤ 96.5 % of base, validity and identical-workload checks — Francesco's
-number — else the ADR is withdrawn as R0439 was).**
+**Status:** **ADR-0054 RATIFIED by Francesco 2026-09-09 ("Ok ratifico") —
+the 3.5 % / ≤ 96.5 % threshold confirmed, check 18's exclusions and the log
+arrays' loop reset ratified. Gates 0–2 complete (four blind Opus reviews,
+`docs/adr_history.md`). WAITING FOR THE TARGET: Gate 3 opens iff the first
+A72 reading (`docs/target_session_handoff.md` §3) meets D5; below it the
+release is withdrawn as R0439 was. Gate 3 brief ready: `docs/gate3_brief.md`.**
 Opened autonomously after R0445's ratification, from the research's one
 recommendation (`research/Denise_Cost/report.md`). **Milestone:** Custom
 Chipset. **Design owners:** ADR-0037 D3/D5/D6, ADR-0038 D4/D5/D8, ADR-0039

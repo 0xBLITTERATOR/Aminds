@@ -1,24 +1,15 @@
 # ADR-0054 — The deferred Denise and the quiet run: Denise's work runs at the first observation, never observably late; idle runs emit as one
 
-- **Status:** **PROPOSED** (Gate 1, 2026-09-09) — Gate 2 attempt 1 (blind
-  Opus, `releases/R0446_Denise_Deferred_Quiet_Run/docs/gate2_review_attempt1.md`)
-  returned FAIL on three accounting defects (the contract's precondition
-  violated once in the test tree; the sync sweep's counts; the A72 metric's
-  run and derivation) with thirteen conditions and seven minors — the
-  exactness argument re-derived independently and found to hold; all
-  applied; **attempt 2 FAIL** again on three new accounting defects — the
-  writer sweep had skipped `releases/` (two white-box harnesses), the
-  observer criterion had missed pointer-alias reads (all twenty-four goldens
-  need the sync), the A72 bias and resolution figures were wrong — with
-  seven conditions and nine minors, the design again re-derived sound; all
-  applied; **attempt 3 FAIL on one paragraph** — D5's statistic (a median
-  of six readings undefined, "≈ 4 units" contradicting "≥ 3.5 %") — with
-  nine conditions and nine minors, the design re-derived sound a third
-  time; all applied; **attempt 4 (closure-scoped) PASS WITH CONDITIONS** —
-  all nineteen items verified closed, no new blocking defect, three
-  pre-boot conditions (the raw capture as evidence, the six runs' positions,
-  the research pointer) and six minors, all applied in this text. **Gate 2
-  complete — awaiting Francesco's ratification.**
+- **Status:** **RATIFIED by Francesco 2026-09-09 ("Ok ratifico")** — the
+  D5 threshold (3.5 %: spike median `wall_ms` ≤ 96.5 % of base) confirmed
+  as proposed and unmovable after the reading; check 18's two argued
+  exclusions and the log arrays' loop reset ratified as §6.3 decisions.
+  This is the clean ratified text; the Gate 2 history — four blind Opus
+  reviews (FAIL / FAIL / FAIL on one paragraph / PASS WITH CONDITIONS), the
+  design re-derived exact independently each time, every finding applied —
+  is in `releases/R0446_Denise_Deferred_Quiet_Run/docs/adr_history.md` and
+  `docs/gate2_review_attempt1..4.md`. Drafted as PROPOSED at Gate 1 the same
+  day.
   **Gate 3 is additionally gated on the A72 arm reading (D5): if the spike
   arm shows no model-side gain on the target, this ADR is withdrawn before
   any implementation on the release branch, as R0439 was.** Amends
