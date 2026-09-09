@@ -123,6 +123,7 @@ typedef struct am_audio_rpi4 {
      * to +-2 %. No sample is ever discarded or repeated, so no click. */
     uint32_t rs_frac;   /* 16.16 position inside buf[tail] (0 .. 0xFFFF) */
     uint32_t rs_step;   /* 16.16 ring samples consumed per output pair   */
+    uint32_t half_pairs; /* R0447 diagnostic: drains that broke between the two words of a pair */
 
     /* D5 VERIFY diagnostics, captured at init and readable after: the
      * clock-manager control (bit 7 = BUSY/running) and divisor readbacks,
@@ -183,6 +184,7 @@ uint32_t am_audio_rpi4_pwm_sta(void);
 uint32_t am_audio_rpi4_ring_fill(const am_audio_rpi4_t *dev);
 /* R0447: zero produced/dropped/drained/underruns/elastic_* (per-run readings). */
 void am_audio_rpi4_reset_counters(am_audio_rpi4_t *dev);
+uint32_t am_audio_rpi4_pwm_flags_clear(void);   /* R0447 diagnostic: PWM_STA read-and-clear */
 
 /*
  * R0444 (ADR-0052 D3 / §4 N1): put the device in measurement mode so the

@@ -470,6 +470,26 @@ static void gov_field_measure(void *ctx)
  * On the board this run reads ~1.0x, which is what proves pacing holds real
  * time.
  */
+/* R0447 diagnostic: the paced field WITHOUT the mailbox flip - elastic
+ * controller + throttle wait only. If the scale is clean here and not with
+ * the flip, the flip's blocking mailbox round-trip (>> the FIFO's 144 us)
+ * is the crackle, and audio delivery must leave the core (DMA). */
+static void gov_field_paced_noflip(void *ctx)
+{
+    am_machine_t *m = (am_machine_t *)ctx;
+    uint64_t deadline = gov_deadline(m->timing.cck);
+
+    am_audio_rpi4_elastic_field(&g_audio);
+    for (;;) {
+        uint64_t now;
+        am_audio_rpi4_drain(&g_audio);
+        __asm__ volatile("mrs %0, cntpct_el0" : "=r"(now));
+        if ((int64_t)(now - deadline) >= 0) {
+            break;
+        }
+    }
+}
+
 static void gov_field_paced(void *ctx)
 {
     am_machine_t *m = (am_machine_t *)ctx;
@@ -1094,37 +1114,44 @@ void kernel_main(uint64_t entry_exception_level)
      * R0447 path (tap -> ring -> resampling drain -> PWM), 10 s of Amiga
      * time, before any measurement stage. The ear is acceptance criterion 3.
      * --------------------------------------------------------------- */
-    uart0_puts("\n=== Aminds R0447 LISTEN - C-major scale C4..C5 (8 notes x 0.5 s, looped 10 s), paced ===\n");
+    uart0_puts("\n=== Aminds R0447 LISTEN - C-major scale, TWICE: A = paced WITHOUT the flip, B = paced WITH the flip ===\n");
     if (am_fb_rpi4_init(&g_fb) == 0 && am_audio_rpi4_init(&g_audio) == 0) {
-        unsigned r_scale;
+        unsigned pass;
         g_audio_sink = am_audio_rpi4_sink(&g_audio);
-        uart0_puts("[R0447 LISTEN] LISTEN NOW - left channel of the 3.5mm jack.\n");
-        am_audio_rpi4_reset_counters(&g_audio);
-        uart0_puts("[R0447 LISTEN] PWM_STA before the run = 0x");
-        put_hex32(am_audio_rpi4_pwm_sta());
-        uart0_puts(" fill=");
-        put_dec((uint64_t)am_audio_rpi4_ring_fill(&g_audio));
-        uart0_puts("\n");
-        gov_prime();
-        r_scale = guest_play_scale(&g_machine, &g_audio_sink, audio_drain_cb, &g_audio,
-                                   gov_field_paced, &g_machine,
-                                   (uint64_t)AM_TIMING_CCK_HZ_PAL * 10u);
-        uart0_puts("[R0447 LISTEN] paced ratio=");
-        put_dec((uint64_t)r_scale);
-        uart0_puts(" (expect ~100); scale run: ring_dropped=");
-        put_dec((uint64_t)g_audio.dropped);
-        uart0_puts(" produced=");
-        put_dec((uint64_t)g_audio.produced);
-        uart0_puts(" drained=");
-        put_dec((uint64_t)g_audio.drained);
-        uart0_puts(" final_fill=");
-        put_dec((uint64_t)am_audio_rpi4_ring_fill(&g_audio));
-        uart0_puts(" underruns=");
-        put_dec((uint64_t)g_audio.underruns);
-        uart0_puts(" rs_step=");
-        put_dec((uint64_t)g_audio.rs_step);
-        uart0_puts("/65536 (1.0 = 65536; the resampler's steady ratio, no sample dropped or repeated)\n");
-        print_health("after the scale");
+        for (pass = 0u; pass < 2u; pass++) {
+            unsigned r_scale;
+            uint32_t flags;
+            uart0_puts(pass == 0u ? "[R0447 LISTEN A] NO FLIP - LISTEN NOW (10 s)\n"
+                                  : "[R0447 LISTEN B] WITH FLIP - LISTEN NOW (10 s)\n");
+            am_audio_rpi4_reset_counters(&g_audio);
+            (void)am_audio_rpi4_pwm_flags_clear();
+            gov_prime();
+            r_scale = guest_play_scale(&g_machine, &g_audio_sink, audio_drain_cb, &g_audio,
+                                       pass == 0u ? gov_field_paced_noflip : gov_field_paced,
+                                       &g_machine, (uint64_t)AM_TIMING_CCK_HZ_PAL * 10u);
+            flags = am_audio_rpi4_pwm_flags_clear();
+            uart0_puts(pass == 0u ? "[R0447 LISTEN A] " : "[R0447 LISTEN B] ");
+            uart0_puts("paced ratio=");
+            put_dec((uint64_t)r_scale);
+            uart0_puts(" ring_dropped=");
+            put_dec((uint64_t)g_audio.dropped);
+            uart0_puts(" produced=");
+            put_dec((uint64_t)g_audio.produced);
+            uart0_puts(" drained=");
+            put_dec((uint64_t)g_audio.drained);
+            uart0_puts(" final_fill=");
+            put_dec((uint64_t)am_audio_rpi4_ring_fill(&g_audio));
+            uart0_puts(" underruns=");
+            put_dec((uint64_t)g_audio.underruns);
+            uart0_puts(" rs_step=");
+            put_dec((uint64_t)g_audio.rs_step);
+            uart0_puts(" half_pairs=");
+            put_dec((uint64_t)g_audio.half_pairs);
+            uart0_puts(" PWM_STA(after)=0x");
+            put_hex32(flags);
+            uart0_puts(" [bit4 GAPO1 bit5 GAPO2 bit2 WERR bit3 RERR bit8 BERR]\n");
+        }
+        print_health("after the scales");
     } else {
         uart0_puts("[R0447 LISTEN] fb/audio init failed - no scale.\n");
     }

@@ -336,6 +336,12 @@ void am_audio_rpi4_drain(am_audio_rpi4_t *dev)
         }
         MMIO32(PWM_FIF1) = sample_to_pwm(s.right);
         if ((MMIO32(PWM_STA) & PWM_STA_FULL1) != 0u) {
+            /* R0447 diagnostic: the FIFO filled between the two words of a
+             * pair. The channels take FIFO words alternately, so from here
+             * the words land in the wrong channel until the count realigns -
+             * a candidate for the crackle Francesco hears. Counted; the cure
+             * (a pair-safe or DMA delivery) is decided on the count. */
+            dev->half_pairs++;
             break;
         }
         MMIO32(PWM_FIF1) = sample_to_pwm(s.left);
@@ -343,6 +349,15 @@ void am_audio_rpi4_drain(am_audio_rpi4_t *dev)
             break;
         }
     }
+}
+
+/* R0447 diagnostic: read-and-clear the PWM error/gap flags (GAPO1/2, WERR,
+ * RERR, BERR) so a run's own gaps are visible. */
+uint32_t am_audio_rpi4_pwm_flags_clear(void)
+{
+    uint32_t sta = MMIO32(PWM_STA);
+    MMIO32(PWM_STA) = PWM_STA_CLEAR_ERRORS;
+    return sta;
 }
 
 /*
@@ -372,6 +387,7 @@ void am_audio_rpi4_reset_counters(am_audio_rpi4_t *dev)
     dev->underruns = 0u;
     dev->elastic_drops = 0u;
     dev->elastic_dups = 0u;
+    dev->half_pairs = 0u;
 }
 
 void am_audio_rpi4_set_measurement_mode(am_audio_rpi4_t *dev, int on)
