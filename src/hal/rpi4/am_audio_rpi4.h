@@ -68,7 +68,8 @@
  */
 #define AM_AUDIO_RPI4_TARGET_FILL   (AM_AUDIO_RPI4_RING_CAP / 2u)   /* 2048 */
 #define AM_AUDIO_RPI4_ELASTIC_DEADBAND (AM_AUDIO_RPI4_RING_CAP / 16u) /* 256 */
-#define AM_AUDIO_RPI4_ELASTIC_MAX      16u   /* R0447: max samples dropped/duplicated per field (800/s ~ 1.4 %) */
+#define AM_AUDIO_RPI4_RS_STEP_ONE      0x10000u  /* R0447: resample step 1.0 (16.16) */
+#define AM_AUDIO_RPI4_RS_STEP_MAX_DEV  1311u     /* R0447: +-2.0 % of 0x10000 - the controller's reach */
 
 typedef struct am_audio_rpi4_sample {
     int16_t left;
@@ -114,6 +115,14 @@ typedef struct am_audio_rpi4 {
     int      measurement_mode; /* N1: producer drops on overrun, never blocks */
     uint32_t elastic_drops;    /* elastic controller dropped an oldest sample  */
     uint32_t elastic_dups;     /* elastic controller duplicated a newest sample*/
+    /* R0447: the elastic controller is a SLOWLY-VARYING RESAMPLE RATIO
+     * (ADR-0052 D3's second option), not a drop/duplicate: the drain reads
+     * the ring through a 16.16 fractional position with linear
+     * interpolation, advancing rs_step per output pair (0x10000 = 1.0);
+     * the per-field controller sets rs_step from the fill error, bounded
+     * to +-2 %. No sample is ever discarded or repeated, so no click. */
+    uint32_t rs_frac;   /* 16.16 position inside buf[tail] (0 .. 0xFFFF) */
+    uint32_t rs_step;   /* 16.16 ring samples consumed per output pair   */
 
     /* D5 VERIFY diagnostics, captured at init and readable after: the
      * clock-manager control (bit 7 = BUSY/running) and divisor readbacks,
