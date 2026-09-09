@@ -14,8 +14,11 @@
   applied; **attempt 3 FAIL on one paragraph** — D5's statistic (a median
   of six readings undefined, "≈ 4 units" contradicting "≥ 3.5 %") — with
   nine conditions and nine minors, the design re-derived sound a third
-  time; all applied in this text; a closure-scoped attempt 4 follows; then
-  Francesco's ratification.
+  time; all applied; **attempt 4 (closure-scoped) PASS WITH CONDITIONS** —
+  all nineteen items verified closed, no new blocking defect, three
+  pre-boot conditions (the raw capture as evidence, the six runs' positions,
+  the research pointer) and six minors, all applied in this text. **Gate 2
+  complete — awaiting Francesco's ratification.**
   **Gate 3 is additionally gated on the A72 arm reading (D5): if the spike
   arm shows no model-side gain on the target, this ADR is withdrawn before
   any implementation on the release branch, as R0439 was.** Amends
@@ -34,7 +37,10 @@
   `releases/R0446_Denise_Deferred_Quiet_Run/docs/research_gate0.md`
   (F-DD1…F-DD8); research: `research/Denise_Cost/findings.md` §9–§10 and
   `report.md` — **both exist only on the scratch branch
-  `research/denise-s2-defer`** (head `c5449e66`), not on main; that branch
+  `research/denise-s2-defer`** (head `06a666ec`, which carries the
+  corrected §9/§10; the staged arm images were built at `c5449e66`, whose
+  model code is byte-equivalent — the difference is an `extern`
+  declaration, profile-only code and comments), not on main; that branch
   also carries the measured prototype.
 
 ## Context
@@ -141,11 +147,11 @@ D1-class state is not exempted from that rule by argument. The drop is
 therefore equivalent, and checks 5/9/13/15 (every Denise field has its own
 reset line) guard that equivalence — **check 5's list gains the four
 scalars and the two arrays** (D3). The determinism proof rests on more than
-the prefix memcmp: the **five full-struct cross-instance memcmps**
+the prefix memcmp: the **four full-struct cross-instance memcmps**
 (`test_denise_sprites.c:2218`, `test_denise_playfield.c:1969`,
-`test_denise_collisions.c:1309`, `test_timing_master_clock.c:212`, and the
-second prefix at `test_denise_collisions.c:1251`) compare the new fields
-too, and hold because identical trajectories carry identical pending runs
+`test_denise_collisions.c:1309`, `test_timing_master_clock.c:212`) compare
+the new fields too — and the two prefix memcmps (`test_timing_master_clock.c:918`,
+`test_denise_collisions.c:1251`) stop before them — and hold because identical trajectories carry identical pending runs
 AND identical log residue — which the loop reset also makes true after a
 RESET instruction.
 
@@ -321,7 +327,8 @@ reads, 13 through the `c` alias in `format_clock_record` and the four
 quiescence predicates, 20 assertion lines carrying 30 predicate-helper
 calls such as `!pf_quiet(&g_m.chipset)` — under deferral the landing is
 logged, not executed, so such an assertion would read the flag one flush
-too early — plus 4 alias reads inside `sample()` itself);
+too early; the 4 predicate calls through the alias `c` inside `sample()`
+itself are outside this criterion's count and covered by the head sync);
 `test_denise_collisions.c` **35** (direct `clxdat` reads, not through the
 read-and-clear path; two structurally special: the hash of the
 **in-progress** buffer `den_line[den_cur]` at `:231`, precisely what the
@@ -411,8 +418,9 @@ asymmetry.
   branch's merge base on main (`3e5f10c5`, R0445 included; main's `src/`,
   `include/`, `tests/` and `CMakeLists.txt` are byte-identical to it today),
   default configuration, busy_real swap: 518,472 B, sha256
-  `3c6d3c5b1941e274…`; **`kernel8-S2-spike.img`** — the research branch head
-  (`c5449e66`), `-DAM_RESEARCH_DENISE_DEFER`, same configuration and swap:
+  `3c6d3c5b1941e274…`; **`kernel8-S2-spike.img`** — the research branch at
+  `c5449e66` (model code byte-equivalent to the head `06a666ec`),
+  `-DAM_RESEARCH_DENISE_DEFER`, same configuration and swap:
   522,600 B, sha256 `5eff1e00ea5fcd2c…`; they differ by the spike alone (the
   guest swap is a generated `guest_image_busy.h` not in git — the two
   sha256s above and the recorded recipe are the pin). One boot each, same
@@ -428,10 +436,26 @@ asymmetry.
   arithmetic; the two are not "the same terms"). The integer `none` ratio is
   recorded as corroboration only: at a base of 115–125 the threshold is
   ≥ 5 units (4.03–4.375 units is 3.5 %, so four units never clears it).
+  **Which lines:** the ordinary boot performs thirteen `guest_measure_busy`
+  runs, each printing one unlabelled `[run]` line; the six `none` runs are
+  the **1st, 3rd, 5th, 7th, 10th and 13th** `[run]` lines (n0 is bracketed
+  by `[health before n0 (cold)]` / `[health after n0]`), and each `none`'s
+  integer ratio is also printed in the thermal-control / EFFICIENT / LUT
+  summary lines, which cross-checks the mapping. **Evidence:** the RAW UART
+  capture of each boot — all thirteen `[run]` lines and every `[health …]`
+  line — is committed under the release's `tests/target/` as the reading;
+  a human summary is not the evidence (the R0441/R0442 logs kept the
+  summary only and dropped the `[run]` lines this statistic needs).
+  **Boot order and thermal state, recorded:** base first, then spike, each
+  from a cold power-on, the `[health]` temperatures kept with the capture
+  (R0441/R0442 showed the ratio flat across a 7 °C in-boot rise, so the
+  residual cross-boot bias is inside the ±1-unit validity band).
   **Validity, carried from R0442's D4:** each boot's six `none` ratios flat
-  within ±1 and `throttled = 0x0` throughout; **identical workload:**
-  `steps` and `cck` equal across the two arms' runs (else the reading is
-  void, not re-read). Below the threshold this ADR is **withdrawn** —
+  within ±1 and `throttled = 0x0` throughout — a boot that fails either is
+  VOID for that arm (not read; re-booted once in the same session if time
+  allows, otherwise the reading is not taken and nothing is decided);
+  **identical workload:** `steps` and `cck` equal across the two arms' runs
+  (else the reading is void, not re-read). Below the threshold this ADR is **withdrawn** —
   recorded like R0439, the research conclusion updated ("the quiet run does
   not transfer to the A72"), no code on the release branch. **The 3.5 % is
   Francesco's number to confirm at ratification and may not move after the
@@ -467,8 +491,11 @@ and `total_cck` is re-sourced from the CHIP slot (the one slot that is
 exactly one call per colour clock); the quiet run's clock coverage is
 counted under the profile (`am_engine_prof_quiet_clocks`, declared in
 `include/aminds/am_engine_profile.h` beside the other profile globals and
-cleared by `am_engine_prof_reset`, per run) and printed beside the class
-table; the timing-taking classifier wrapper `am_ep_den_class` is deleted
+cleared by `am_engine_prof_reset`, so the printed figure is PER RUN —
+directly comparable with `total_cck`, which is per run — and the printed
+sentence says "this run", not "over all runs") and printed beside the class
+table; `check_denise_structure.sh`'s own banner ("FIFTEEN facts", stale
+since R0445's sixteenth) becomes "EIGHTEEN"; the timing-taking classifier wrapper `am_ep_den_class` is deleted
 with the `#else` branch it served (it would otherwise trip
 `-Werror=unused-function`); the stage banner's "Fourteen" becomes "Fifteen"
 (a one-word pre-existing text defect in the same research-only block, fixed

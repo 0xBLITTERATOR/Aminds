@@ -9,8 +9,10 @@ sweep had skipped `releases/`, the observer criterion missed alias reads —
 all 24 goldens need the sync — and the A72 bias/resolution figures were
 wrong) + C1–C7 + M1–M9; all applied; attempt 3 FAIL on one paragraph (D5's
 statistic: a median of six undefined, "≈ 4 units" contradicting 3.5 %) +
-C1–C9 + M1–M9; all applied; closure-scoped attempt 4 pending; ADR-0054
-PROPOSED. Gate 3 is gated twice: Francesco's ratification AND the A72
+C1–C9 + M1–M9; all applied; attempt 4 (closure-scoped) PASS WITH
+CONDITIONS — all nineteen items closed, N1–N3 (raw capture as evidence, the
+six runs' positions, the research pointer) + N4–N9, all applied. **Gate 2
+COMPLETE; ADR-0054 PROPOSED, awaiting ratification.** Gate 3 is gated twice: Francesco's ratification AND the A72
 reading (ADR-0054 D5: non-profile arms `kernel8-S2-base.img` vs
 `kernel8-S2-spike.img`, median of each boot's six `none` `wall_ms` — spike
 ≤ 96.5 % of base, validity and identical-workload checks — Francesco's
@@ -95,10 +97,14 @@ two-arm A72 reading, then `--no-ff` merge; or the pre-declared withdrawal).
   M1–M7; all applied) `docs/gate2_review_attempt1.md`; attempt 2 FAIL
   (new B1–B3, C1–C7, M1–M9; all applied) `docs/gate2_review_attempt2.md`;
   attempt 3 FAIL (B1 the statistic; C1–C9; M1–M9; all applied)
-  `docs/gate2_review_attempt3.md`; attempt 4 (closure-scoped)
-  `docs/gate2_review_attempt4.md`.
+  `docs/gate2_review_attempt3.md`; attempt 4 (closure-scoped) PASS WITH
+  CONDITIONS (N1–N3, N4–N9; all applied) `docs/gate2_review_attempt4.md`.
+  **Gate 2 complete.**
 - **A72 first reading:** next target session — `kernel8-S2-base.img`
   (518,472 B `3c6d3c5b`) vs `kernel8-S2-spike.img` (522,600 B `5eff1e00`),
-  ordinary boot, median `wall_ms` of the six `none` runs; optional
-  `kernel8-S2-spike-arm.img` for the class picture.
+  ordinary boot, base first then spike, each from cold; the raw UART
+  capture (thirteen `[run]` lines + `[health]` lines per boot) committed
+  under `tests/target/`; median `wall_ms` of the six `none` runs (`[run]`
+  lines 1, 3, 5, 7, 10, 13); optional `kernel8-S2-spike-arm.img` for the
+  class picture.
 - **Gate 3–5:** as above, after ratification and the reading.
