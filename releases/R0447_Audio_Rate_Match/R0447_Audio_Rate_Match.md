@@ -1,16 +1,14 @@
 # R0447 — Audio rate match: the PWM drains at the model's tap rate
 
-**Status:** **OPEN — boot 2 (DIVI 2 / 487): the clock runs (drain rate 54,871
-pairs/s, −1.0 % from nominal — the same −1.0 % R0438's 26,101 vs 26,367
-showed) but the paced run delivered only 5,900 pairs/s (`drained=223,142`,
-`ring_dropped=1.88 M`): the DELIVERY CADENCE, not the clock — `DRAIN_EVERY
-4096` steps (~5.8 ms) against a 16-word PWM FIFO that empties in 144 µs, and
-the governor's throttle busy-wait draining nothing for milliseconds. Scope
-extended to the same defect family (below): cadence derived from the FIFO
-depth (32 steps), drain inside the busy-wait, and the elastic correction made
-proportional (clamped 16/field) so a real ±1 % residual is absorbed. Image
-`kernel8-r0447c-audio.img` HANDED OFF as boot 3. C-AO-R1 = 487 levels at
-55,441 Hz, Francesco's to ratify.** Opened 2026-09-09 from R0444's
+**Status:** **BOOT 3 PASSES criteria 1, 2 and 4 (`tests/target/03-R0447_target.log`):
+the paced run delivers 2,105,122 of 2,105,650 pairs (99.975 %), `ring_dropped`
+352 (start-up), `final_fill` 2125, `underruns` 0; the residual is the PWM
+0.12 % slow (elastic drops 66/s, inside the proportional clamp); the drain-rate
+print's −1.0 % is the 3 s-window method (R0438 showed the same at 1024), not
+the clock; governor overhead 0.01×, paced 1.00×, busy+output 124 → 122 (the
+audio column now carries the real delivery cost, pre-stated). WAITING on
+criterion 3 — Francesco's listening — and on his ratification of C-AO-R1 (487
+levels at 55,441 Hz); then Gate 5 (merge).** Opened 2026-09-09 from R0444's
 Gate 5 reading (the audio ring saturates in paced mode). **Milestone:**
 Custom Chipset — Platform Output. **Design owners:** ADR-0046 D3/D5 (the
 DAC-clock deferral and the range/divisor VERIFY), ADR-0052 D3 (the elastic

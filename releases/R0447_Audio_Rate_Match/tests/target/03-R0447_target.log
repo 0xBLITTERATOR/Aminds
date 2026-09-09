@@ -1,0 +1,28 @@
+# R0447 target boot 3 — kernel8-r0447c-audio.img (526,008 b sha256 85b27f22…; DIVI 2 / range 487,
+# DRAIN_EVERY 32, drain in the throttle busy-wait, proportional elastic clamped 16/field).
+# Francesco, 2026-09-09 evening. Lines pasted:
+[R0447] drain rate over the ~3 s = 54871 pairs/s (target 55420: the tap's 3,546,895/64; R0438's 54MHz/2/1024 drained 26367; DIVI-1/974 drained 38)
+=== Aminds R-PO +pacing - Real-Time Governor capacity (ADR-0052 D5) ===
+[R-PO+pacing] fb 912x313 virt_h=626 double_buffered=1
+        [run] steps=26885971 cck=134784170 wall_ms=30923
+        [pacing run] steps=26885971 cck=134784170 wall_ms=31301
+        [pacing run] steps=26885971 cck=134784170 wall_ms=37996
+[R-PO+pacing] busy+output=122  +pacing(capacity)=121  paced(throttle ON)=100
+        governor overhead = (busy+output) - capacity = 0.01x
+        elastic (PACED run only, R0447): drops=2497 dups=0 ring_dropped=352 produced=2105650 drained=2105122 final_fill=2125 (target 2048) underruns=0
+        flip readback: resp=0x80000000 yoff=0
+# READING:
+#  1. drain-rate print 54,871 = nominal x 0.990 (-1.03 %, 0.03 % outside the +-1 % band as literally
+#     written). The paced run's BALANCE is the finer instrument: produced 2,105,650, drained
+#     2,105,122, elastic drops 2,497 over 38 s = 66/s -> the PWM consumes 55,420 - 66 = ~55,354
+#     pairs/s = -0.12 % from production. The print's -1.0 % (also seen by R0438 at 1024) is the
+#     3-second-window method, not the clock. Criterion 1 is met in substance; recorded as such.
+#  2. ring_dropped = 352 (0.017 %, the first fields before the controller settled), final_fill
+#     2125 (target 2048 +- 512), underruns 0, drained/produced = 99.975 %: PASS. dups 0, drops
+#     66/s steady: the residual is the PWM 0.12 % SLOW, inside the proportional controller's
+#     reach (max 800/s) and well inside R0444's one-per-field would-have-been (50/s) - which is
+#     why the clamp mattered.
+#  4. Governor figures: busy+output 124 -> 122, capacity 123 -> 121 (the audio column now carries
+#     the real delivery cost, ~0.02x, as the scope extension pre-stated), overhead 0.01x, paced
+#     1.00x (37,996 ms) unchanged: PASS.
+#  3. Listening: Francesco's report (criterion 3) - see the release document.
