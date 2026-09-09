@@ -1313,6 +1313,9 @@ static void den_load(am_chipset_t *chipset);
 static void den_flush(am_chipset_t *chipset);   /* RESEARCH S2 */
 static int den_input_select(uint8_t reg);
 #endif
+#ifdef AM_ENGINE_PROFILE
+static unsigned am_ep_den_class_hv(const am_chipset_t *chipset, unsigned hpos, unsigned vpos);
+#endif
 #ifdef AM_RESEARCH_DENISE_DEFER_STATS
 struct am_research_denise_stats {
     unsigned long long flushes, flush_write, flush_load_overflow, flush_clxdat, flush_line;
