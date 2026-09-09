@@ -152,3 +152,50 @@ cost ceiling (output-changing, cost-attribution only, never shippable): (a) the
 per-period `den_sprites` call (539M/run, called in the border too), (b) the
 12 emit stores per CCK into `den_line/den_code/den_spr`, (c) the window compare
 + colour path. Whichever probe moves the wall clock is where S1/S2 should aim.
+
+## §6 — Differential cost probes of the per-period tail at -O3 -flto (2026-09-09)
+
+**The method that survives the shipped optimization level:** three research-only
+Release builds of current main, each skipping ONE sub-part of `den_tick`'s
+per-period tail (output-changing — cost attribution only, never shippable),
+timed round-robin against the untouched baseline binary. `MEASURED ON QEMU/M1`.
+Scratch branch `research/denise-probes` (edits reverted; the binaries are the
+record).
+
+| variant | what is skipped | busy_real wall | Δ | busy wall | Δ |
+|---|---|---:|---:|---:|---:|
+| baseline (main) | — | 5.128 s | — | 5.019 s | — |
+| **C** | window compare true-branch + `den_colour` (border path forced; also disables the in-window collide OR and passes `in_window=0` to sprites) | **4.449 s** | **−13.2%** | 4.380 s | −12.7% |
+| **A** | the per-period `den_sprites` call (present=0) | **4.798 s** | **−6.4%** | 4.744 s | −5.5% |
+| **B** | the three emit stores (`den_line/den_code/den_spr`; `den_units++` kept) | **4.892 s** | **−4.6%** | 4.802 s | −4.3% |
+
+Three rounds each, clusters within ±0.01 s — the deltas are real.
+
+**The cost map of `den_tick` in the optimized build (busy_real):**
+window + colour path ≈ **13%** · sprites ≈ **6%** · emit stores ≈ **4.5%** ·
+shift-register loops ≈ **1.6%** (S1, §5) → ≈ 25%, which reconciles with the
+~27% the function-level profile attributed to `den_tick`'s body. The map is
+closed and consistent across both guests.
+
+**Conclusions.**
+1. **`den_colour` (the colour/code selection) and the window path are the
+   dominant Denise cost — not the serialiser.** Probe C is an upper bound (it
+   also removes the in-window collide OR, which the target showed ≈ free, and
+   changes sprites' `in_window` argument), so the colour path proper is
+   ~10-13%. It runs ~2.3×/CCK (312M calls, in-window periods only).
+2. `den_sprites` ≈ 6%: called every period, border included (ADR-0038 D5
+   records presence everywhere) — a second, smaller exact-restructure target.
+3. The emit ≈ 4.5%: 12 stores/CCK into three separate arrays (`den_line`
+   uint16, `den_code` uint8, `den_spr` uint8 — three cache lines per period).
+   Packing would touch the published contract/sink boundary — noted, not a
+   first target.
+4. Together these bound what **single-core exact restructuring (S1-family)**
+   can win inside Denise: up to ~25% of the run if all were made free (they
+   cannot be — each does real work), realistically a fraction of that. This
+   number is also the single-core alternative any multicore S3 must beat after
+   its sync cost.
+
+**Next:** read `den_colour` to find why a lookup costs ~13% at -O3 (mode decode
+per period? the four-path branch? the out-parameter writes?) and design an
+exact per-CCK hoist (the mode bits are constant within a CCK, like S1's
+parameters; HAM's hold is the stateful part to keep per period).
