@@ -323,7 +323,7 @@ batches.
 
 **Second form — the landings logged, whole-line batches (2026-09-09).** The
 plane-1 landing is logged per line (index = the pending clock it precedes,
-plus the six words `bpl_dat` held; capacity 64 ≥ a hires line's 57; overflow
+plus the six words `bpl_dat` held; capacity 64 > the 49 a hires line can carry under the DDF clamps (the earlier "57" ignored them); overflow
 falls back to a flush) instead of flushing; `den_load` became
 `den_load_words(chipset, words)` + a wrapper. Exactness: the oracle traces are
 **IDENTICAL on busy_real, busy and rulez** again (184,700 / 184,700 / 184,501
@@ -427,8 +427,12 @@ kept symmetric with the base: DEN classes accounted per replayed clock inside
 quiet run, `total_cck` from the CHIP slot; `-DAMINDS_ENGINE_PROFILE=ON`
 `-DAM_RESEARCH_DENISE_DEFER`, busy_real swap; 529,900 bytes, sha256
 `0071b5a38617da6b…`) against the already-staged `kernel8-E-r0445-arm.img` (its
-base): the **`cal` run's `ratio=`** (run 0, every wrap inactive on both arms) is
-the comparator; `chip:all` cyc/CCK is recorded alongside; the `den`/`dncol`
-runs are not comparable across a deferred and a per-clock build (the wraps
-sit at different sites). ADR-0054 D5 pre-declares the reading: Gate 3 opens
-iff ≥ +3.5 % (half the host's whole-run +7.0 %; residual bias < 0.5 %).
+base): **superseded 2026-09-09 by ADR-0054 D5 (Gate 2 attempts 2–3):** the
+engine-profile comparator carries an instrumentation asymmetry (10 inactive
+wrap tests per quiet clock on the per-clock arm, on a ≈ 388 cyc/CCK budget —
+the Boot 3 percentages are contribution-to-run), so the pre-declared reading
+uses NON-profile arms (`kernel8-S2-base.img` main 3e5f10c5 vs
+`kernel8-S2-spike.img` this branch c5449e66, busy_real): the median `wall_ms`
+of each boot's six `none` runs, spike ≤ 96.5 % of base, `none` flat ±1,
+`throttled = 0x0`, identical `steps`/`cck`. The profile arm stays optional
+for the class picture only (`den:quiet/RUN` + its clock-coverage line).

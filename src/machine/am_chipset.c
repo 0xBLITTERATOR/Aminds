@@ -1317,7 +1317,7 @@ static int den_input_select(uint8_t reg);
 static unsigned am_ep_den_class_hv(const am_chipset_t *chipset, unsigned hpos, unsigned vpos);
 #endif
 #ifdef AM_ENGINE_PROFILE
-uint64_t am_engine_prof_quiet_clocks;   /* RESEARCH S2: colour clocks emitted by quiet runs (DEN class 3) */
+uint64_t am_engine_prof_quiet_clocks;   /* defined here, declared in am_engine_profile.h (ADR-0054 D6) */
 #endif
 #ifdef AM_RESEARCH_DENISE_DEFER_STATS
 struct am_research_denise_stats {

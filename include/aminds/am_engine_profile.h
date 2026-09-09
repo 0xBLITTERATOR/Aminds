@@ -126,6 +126,7 @@ extern int am_engine_prof_active;
 /* Accumulated cycles and BEGIN/END pair count, per engine and class. */
 extern uint64_t am_engine_prof_cycles[AM_ENGINE_PROF_COUNT][AM_ENGINE_PROF_CLASSES];
 extern uint64_t am_engine_prof_calls[AM_ENGINE_PROF_COUNT][AM_ENGINE_PROF_CLASSES];
+extern uint64_t am_engine_prof_quiet_clocks;   /* RESEARCH S2 (ADR-0054 D6): colour clocks emitted by quiet runs (DEN class 3), per run */
 
 /* The platform's monotonic core-cycle counter. Provided by the HAL. */
 uint64_t am_engine_prof_now(void);

@@ -1312,7 +1312,6 @@ void kernel_main(uint64_t entry_exception_level)
             }
         }
         {
-            extern uint64_t am_engine_prof_quiet_clocks;
             uart0_puts("[PMU] den:quiet/RUN covers ");
             put_dec(am_engine_prof_quiet_clocks);
             uart0_puts(" colour clocks over all runs (its %ofCCK column counts RUNS, not clocks; S2)\n");

@@ -15,6 +15,7 @@ uint64_t am_engine_prof_calls[AM_ENGINE_PROF_COUNT][AM_ENGINE_PROF_CLASSES];
 
 void am_engine_prof_reset(void)
 {
+    am_engine_prof_quiet_clocks = 0u;   /* RESEARCH S2 (ADR-0054 D6): per run */
     unsigned i;
     unsigned c;
 
