@@ -50,8 +50,62 @@ symbols, and gives the table above. Recorded so the next profile does not
 repeat it — the same family of instrumentation artifact that inflated
 `den_collide` to "~50%" earlier in this campaign.
 
-## Next measurements (charter §Method)
+## §3 — Dependency analysis for S2/S3 (from the source, 2026-09-09)
 
-- A finer split *inside* `den_tick` (serialiser vs priority vs hold vs emit).
-- The S2/S3 dependency analysis: every per-CCK Denise input and every
-  CPU-readable per-CCK Denise output.
+**Per-CCK Denise INPUTS** (what `den_tick`/`den_colour`/`den_sprites` read each
+colour clock): `bplcon0` (HIRES, BPU), `bplcon1` (PF1H/PF2H scroll), `diwstrt`/
+`diwstop` (the window, recomputed EVERY CCK — C-DN1), `den_color[32]`, `clxcon`,
+the sprite registers/state, `den_pf_quiet`; and the bitplane data itself —
+`den_sr[6]`/`den_sr_left` loaded by `den_load` at each BPLxDAT landing. Every one
+is written at CCK granularity by the CPU/Copper (register writes) or by DMA
+(`den_load`), and `den_tick` samples them once per call, at the top — the
+per-period loop sees them constant within a CCK.
+
+**Denise OUTPUTS the CPU can READ back mid-line:** exactly one — **CLXDAT**
+(`am_chipset_custom_read_effect`, read-and-clear, per-period-exact by ADR-0039).
+`VPOSR`/`VHPOSR` are timing's, `JOYxDAT`/`POTx` are not Denise's, and the
+display line itself is only published at the line boundary (the sink). So:
+
+- **S2 (deferred per-line Denise) is semantically admissible:** the inputs are a
+  CCK-stamped event log (register writes + BPLxDAT landings), and the only
+  observable that constrains deferral is CLXDAT. The replay horizon is
+  therefore "up to the CCK of the next CLXDAT read (or the line end)"; a program
+  that never reads CLXDAT can be replayed a whole line at a time. The dependency
+  is **organisational for the pixel/colour output** (published per line anyway)
+  and **inevitable only for CLXDAT** — a bounded, well-defined horizon, not a
+  blocker. This is the "is the dependency inevitable or organisational" answer
+  the charter asked for.
+- **S3 (helper core) inherits exactly that horizon:** the helper computes a pure
+  function of the log; the model core must only synchronise before a CLXDAT
+  read (and at the line boundary for the sink). The parallel fraction is
+  bounded by Denise's ~31-40% (Amdahl ceiling ~1.45-1.65× before sync cost).
+
+## §4 — S1 design: batch the four hires periods of a CCK, exactly
+
+`den_tick`'s per-CCK body (~27%) is dominated by two six-plane loops run per
+period: **step 2/3** (`den_hist[i] = (den_hist[i]<<1) | out_bit; tap =
+(den_hist[i] >> (6+2d)) & 1`) runs **4×6 = 24 iterations per CCK**, and **step 1**
+(`den_sr[i] <<= 1`, output bit 15) runs 2× (lores) or 4× (hires) per CCK, ×6
+planes. Each is a pure **shift register**. Because `hires/bpu/pf1h/pf2h/hstart/
+hstop/vertical_open` are hoisted above the loop (constant within the CCK), the
+four periods' shift-register work is algebraically batchable **with an identical
+result**:
+
+- serialiser: one shift by `k = min(shifts_this_cck, den_sr_left)` bits per
+  plane (k∈{0,1,2} lores / {0..4} hires — the **run-dry-mid-CCK** case where
+  `den_sr_left` reaches 0 between periods must be reproduced exactly), extracting
+  the k output bits;
+- history: form the four per-period bits per plane (in lores the odd periods
+  repeat `den_out`, C-DN5/step-1 case B), do **one** `den_hist[i] <<= 4 | bits`,
+  and extract the four taps as a 4-bit field at `(6+2d)` — no per-period shift;
+- then run the existing per-period tail (window compare, colour, sprites,
+  collide-LUT, emit) unchanged, feeding it the precomputed `b[q]`.
+
+Exact by construction (a shift register batched is the same shift register);
+verified by the `denise_state_*` per-clock goldens (which record `den_out`,
+`den_sr_left`, `den_hist`-derived outputs every CCK), the frozen busy/rulez/
+busy_real goldens and the cross-instance memcmp. **No architecture change, no
+convention touched — the cheapest strategy, prototyped first (scratch branch
+`research/denise-s1-batch`).** The gprof gain of the prototype is the finer
+"split inside den_tick" measurement, made on the real thing rather than an
+instrumented approximation.
