@@ -6789,20 +6789,24 @@ static void den_load(am_chipset_t *chipset)
  * single-playfield branch, which never reads them, cannot read an
  * undefined value either.
  */
-static uint16_t den_colour(const am_chipset_t *chipset, uint8_t b, uint8_t *out_code,
+/* RESEARCH S1b (research/Denise_Cost §7, scratch branch, NOT main): the
+ * colour PATH (cpath: 0 ordinary, 1 dual playfield, 2 HAM, 3 EHB) and PF2PRI
+ * are decoded ONCE per colour clock by den_tick and passed in - they are
+ * constant within a CCK (register writes land at CCK granularity), and the
+ * per-period reload of bplcon0/bplcon2 this replaces was forced only by
+ * aliasing through the chipset pointer. The four paths and every convention
+ * below are unchanged; HAM still reads den_hold per period. */
+static uint16_t den_colour(const am_chipset_t *chipset, uint8_t b, uint8_t cpath,
+                           int pf2_in_front, uint8_t *out_code,
                            uint8_t *out_pf1, uint8_t *out_pf2)
 {
     uint8_t code = (uint8_t)(b & 0x3Fu);
-    int hires = (chipset->bplcon0 & AM_CHIPSET_BPLCON0_HIRES) != 0u;
-    int homod = (chipset->bplcon0 & AM_CHIPSET_BPLCON0_HOMOD) != 0u;
-    int dblpf = (chipset->bplcon0 & AM_CHIPSET_BPLCON0_DBLPF) != 0u;
-    uint8_t bpu = (uint8_t)((chipset->bplcon0 >> AM_CHIPSET_BPLCON0_BPU_SHIFT) & 7u);
 
     *out_code = code;
     *out_pf1 = 0u;
     *out_pf2 = 0u;
 
-    if (dblpf) {
+    if (cpath == 1u) {   /* DUAL PLAYFIELD */
         /*
          * DUAL PLAYFIELD (F-DN10, node007A/node007C, Tables 3-10/3-11).
          * "All odd-numbered bitplanes are grouped together and all
@@ -6829,7 +6833,6 @@ static uint16_t den_colour(const am_chipset_t *chipset, uint8_t b, uint8_t *out_
          */
         uint8_t pf1 = (uint8_t)((b & 1u) | (((b >> 2) & 1u) << 1) | (((b >> 4) & 1u) << 2));
         uint8_t pf2 = (uint8_t)(((b >> 1) & 1u) | (((b >> 3) & 1u) << 1) | (((b >> 5) & 1u) << 2));
-        int pf2_in_front = (chipset->bplcon2 & AM_CHIPSET_BPLCON2_PF2PRI) != 0u;
         uint8_t front = pf2_in_front ? pf2 : pf1;
         uint8_t back = pf2_in_front ? pf1 : pf2;
         unsigned front_base = pf2_in_front ? 8u : 0u;
@@ -6846,7 +6849,7 @@ static uint16_t den_colour(const am_chipset_t *chipset, uint8_t b, uint8_t *out_
         return chipset->den_color[0];
     }
 
-    if (homod && !hires && bpu >= 5u) {
+    if (cpath == 2u) {   /* HOLD-AND-MODIFY: HOMOD, !DBLPF, !HIRES, BPU 5/6 - decoded per CCK */
         /*
          * HOLD-AND-MODIFY (F-DN11, node008F's four bullets, Table
          * 3-19). All four conditions are tested and none is assumed:
@@ -6884,7 +6887,7 @@ static uint16_t den_colour(const am_chipset_t *chipset, uint8_t b, uint8_t *out_
         }
     }
 
-    if (!homod && bpu == 6u) {
+    if (cpath == 3u) {   /* EXTRA HALF-BRITE: !HOMOD, !DBLPF, BPU 6 - decoded per CCK */
         /*
          * EXTRA HALF-BRITE (F-DN12, node0098): "Set HOMOD=0 (bit 11)
          * and DBLPF=0 (bit 10) ... the information in bitplane 6
@@ -7582,6 +7585,13 @@ static void den_tick(am_chipset_t *chipset, const struct am_timing *timing)
     uint8_t pf1h = (uint8_t)(chipset->bplcon1 & AM_CHIPSET_BPLCON1_PF1H_MASK);
     uint8_t pf2h = (uint8_t)((chipset->bplcon1 >> AM_CHIPSET_BPLCON1_PF2H_SHIFT)
                              & AM_CHIPSET_BPLCON1_PF1H_MASK);
+    /* RESEARCH S1b: den_colour's path, decoded once per CCK (see den_colour). */
+    int homod = (chipset->bplcon0 & AM_CHIPSET_BPLCON0_HOMOD) != 0u;
+    int dblpf = (chipset->bplcon0 & AM_CHIPSET_BPLCON0_DBLPF) != 0u;
+    uint8_t cpath = dblpf ? 1u
+                  : ((homod && !hires && bpu >= 5u) ? 2u
+                  : ((!homod && bpu == 6u) ? 3u : 0u));
+    int pf2_in_front = (chipset->bplcon2 & AM_CHIPSET_BPLCON2_PF2PRI) != 0u;
     uint16_t hstart;
     uint16_t hstop;
     int vertical_open;
@@ -7751,7 +7761,7 @@ static void den_tick(am_chipset_t *chipset, const struct am_timing *timing)
              */
             rgb = (chipset->den_pf_quiet != 0u)
                       ? chipset->den_color[0]
-                      : den_colour(chipset, b, &code, &pf1, &pf2);
+                      : den_colour(chipset, b, cpath, pf2_in_front, &code, &pf1, &pf2);
         } else {
             code = 0u;
             rgb = chipset->den_color[0];
