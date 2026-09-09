@@ -103,5 +103,31 @@ re-examined (a D3 tuning, its own follow-up); failure of 1 → the fallback.
 - **Gate 3 (complete):** the branch; cross build green; image
   `kernel8-r0447-audio.img` staged (size/sha in the state file).
 - **Gate 4:** host verify (HAL syntax + host mocks); the target VERIFY above.
+  - *Boots 1–7 (2026-09-09):* `tests/target/01…05-R0447_target.log` — DIVI 1
+    dead → DIVI 2/487; the cadence (drain inside the throttle wait,
+    `DRAIN_EVERY` 32); the resampler (no drop/dup); UART lines removed from
+    the paced run (each was a crackle). Ring clean on every boot from 3 on;
+    crackles persisted.
+  - *Boot 8:* A (no flip) and B (flip) identical counters (`half_pairs` 0).
+  - *Boot 9 (`kernel8-r0447i-audio.img`, `06-R0447_target.log`):*
+    **C (the scale synthesised by the HAL, no model) CLEAN; A (model, paced,
+    no flip) CLEAN; B (model, paced, with the flip) CRACKLES**, in the first
+    notes of each scale. The model's own stream is exact on the host
+    (221,680 taps of the scale guest: every value a sine value × 64, no index
+    skip, run lengths 6–14 taps as the periods predict, right channel 0).
+    So the gap is the core spinning inside the flip's mailbox round-trip
+    for longer than the FIFO's 144 µs — the same mechanism as boot 2's
+    cadence and boot 6's UART lines.
+  - *Boot 10 (`kernel8-r0447k-audio.img`, staged):* the cure and its
+    measurement. `am_fb_rpi4_set_wait_hook` runs the audio drain inside the
+    mailbox spin loops (the driver knows nothing of audio); the instrument
+    counts drains that found the FIFO already empty (`fifo_empty_drains`),
+    the longest inter-drain interval (`max_drain_gap_us`) and GAPO after a
+    1 s warm-up. Order: **F** = flip + hook (expected clean,
+    `fifo_empty_drains` 0), then **B** = boot 9's flip (control, expected
+    > 0). The scale first, per Francesco's instruction.
 - **Gate 5:** merge after the target confirms 1–4; annotations; the
-  convention recorded in the state file's register.
+  convention recorded in the state file's register. **Recorded for the
+  follow-up, not opened here:** any core-blocking wait longer than 144 µs
+  is an audio gap under polled delivery; the durable architecture is
+  DMA (DREQ-paced) delivery from the ring to the PWM FIFO — its own ADR.

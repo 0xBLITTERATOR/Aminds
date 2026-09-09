@@ -87,6 +87,7 @@
 
 /* PWM_STA bits (datasheet PWM_STA table). */
 #define PWM_STA_FULL1 0x0001u   /* bit 0: the FIFO is full */
+#define PWM_STA_EMPT1 0x0002u   /* bit 1: the FIFO is empty */
 #define PWM_STA_BERR  0x0100u   /* bit 8: bus error (register-write collision) */
 #define PWM_STA_STA1  0x0200u   /* bit 9: channel 1 is transmitting */
 /* Write-1-to-clear error bits: WERR1 RERR1 GAPO1-4 BERR (datasheet PWM_STA). */
@@ -306,6 +307,18 @@ void am_audio_rpi4_drain(am_audio_rpi4_t *dev)
     if (dev == NULL || !dev->ready) {
         return;
     }
+    {
+        /* R0447 boot 10 - the starvation instrument (see the header). */
+        uint64_t now;
+        __asm__ volatile("mrs %0, cntpct_el0" : "=r"(now));
+        if ((MMIO32(PWM_STA) & PWM_STA_EMPT1) != 0u) {
+            dev->fifo_empty_drains++;
+        }
+        if (dev->last_drain_t != 0u && (now - dev->last_drain_t) > dev->max_drain_gap) {
+            dev->max_drain_gap = now - dev->last_drain_t;
+        }
+        dev->last_drain_t = now;
+    }
     /* R0447: each output pair is read at a fractional position between the
      * two oldest ring samples (linear interpolation) and the position
      * advances by rs_step; rs_step = 1.0 consumes one ring sample per
@@ -388,6 +401,9 @@ void am_audio_rpi4_reset_counters(am_audio_rpi4_t *dev)
     dev->elastic_drops = 0u;
     dev->elastic_dups = 0u;
     dev->half_pairs = 0u;
+    dev->fifo_empty_drains = 0u;
+    dev->max_drain_gap = 0u;
+    dev->last_drain_t = 0u;
 }
 
 void am_audio_rpi4_set_measurement_mode(am_audio_rpi4_t *dev, int on)

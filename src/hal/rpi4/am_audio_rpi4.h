@@ -124,6 +124,19 @@ typedef struct am_audio_rpi4 {
     uint32_t rs_frac;   /* 16.16 position inside buf[tail] (0 .. 0xFFFF) */
     uint32_t rs_step;   /* 16.16 ring samples consumed per output pair   */
     uint32_t half_pairs; /* R0447 diagnostic: drains that broke between the two words of a pair */
+    /* R0447 boot 10 - THE STARVATION INSTRUMENT. Boot 9's verdict: the
+     * HAL-synthesised scale (C) and the model's scale paced WITHOUT the
+     * flip (A) are clean; WITH the flip (B) it crackles, in the first notes
+     * of each scale. The model's own stream is exact on the host (221,680
+     * taps, every value a sine value, no skip), so the gap is the core
+     * blocked inside the flip's mailbox round-trip longer than the 8-pair
+     * FIFO's 144 us. Counted here, not inferred: fifo_empty_drains = drains
+     * that found the FIFO ALREADY EMPTY (EMPT1) on entry - each is a gap
+     * that has happened; max_drain_gap = the longest interval between two
+     * drains (timer ticks). */
+    uint32_t fifo_empty_drains;
+    uint64_t max_drain_gap;
+    uint64_t last_drain_t;
 
     /* D5 VERIFY diagnostics, captured at init and readable after: the
      * clock-manager control (bit 7 = BUSY/running) and divisor readbacks,
