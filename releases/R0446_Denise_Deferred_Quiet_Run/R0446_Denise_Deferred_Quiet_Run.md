@@ -1,11 +1,16 @@
 # R0446 — Denise deferred + quiet run (the S2′ candidate of the Denise-cost research)
 
-**Status:** **ADR-0054 RATIFIED by Francesco 2026-09-09 ("Ok ratifico") —
-the 3.5 % / ≤ 96.5 % threshold confirmed, check 18's exclusions and the log
-arrays' loop reset ratified. Gates 0–2 complete (four blind Opus reviews,
-`docs/adr_history.md`). WAITING FOR THE TARGET: Gate 3 opens iff the first
-A72 reading (`docs/target_session_handoff.md` §3) meets D5; below it the
-release is withdrawn as R0439 was. Gate 3 brief ready: `docs/gate3_brief.md`.**
+**Status:** **Gates 0–4 complete on the release branch; ONE DECISION IS
+FRANCESCO'S BEFORE GATE 5.** ADR-0054 RATIFIED 2026-09-09 ("Ok ratifico");
+the first A72 reading PASSED (spike median `wall_ms` 28,023.5 vs base
+30,071.0 — **6.81 % faster**, bar 3.5 %), so Gate 3 opened. Gate 3 is
+implemented and Gate 4 is measured: **every exactness oracle is
+bit-identical and the eighteen structural checks are green, but ADR-0054
+D5's host performance floor is NOT met** — busy_real **+1.05 %** against
+a **+5 %** floor. D5's failure branch applies verbatim and the choice it
+reserves is Francesco's; the numbers, the attribution and the three
+options are in `docs/gate4_result.md` §4. **The release is NOT frozen and
+the second A72 reading has not been taken.**
 Opened autonomously after R0445's ratification, from the research's one
 recommendation (`research/Denise_Cost/report.md`). **Milestone:** Custom
 Chipset. **Design owners:** ADR-0037 D3/D5/D6, ADR-0038 D4/D5/D8, ADR-0039
@@ -71,12 +76,14 @@ instrumentation asymmetry).
 ## Completion criteria
 
 Gate 0 (done: `docs/research_gate0.md`, F-DD1…F-DD8); Gate 1 (ADR-0054);
-Gate 2 (blind Opus; ratification Francesco's); the A72 spike-arm reading
-(Francesco's boot); Gate 3 (Opus subagent, on the release branch, from the
-research prototype restructured per D3/D4); Gate 4 (every oracle + trace
-goldens + timing ≥ +5 % busy_real + the eighteen structural checks +
-`sizeof`); Gate 5 (the
-two-arm A72 reading, then `--no-ff` merge; or the pre-declared withdrawal).
+Gate 2 (blind Opus; ratification Francesco's — done); the A72 spike-arm
+reading (Francesco's boot — done, PASSED at 6.81 %); Gate 3 (Opus subagent,
+on the release branch, from the research prototype restructured per D3/D4
+— **done**); Gate 4 (every oracle + trace goldens + timing ≥ +5 %
+busy_real + the eighteen structural checks + `sizeof` — **every criterion
+met except the timing floor**, which reads +1.05 % and hands D5's reserved
+choice to Francesco); Gate 5 (the two-arm A72 reading, then `--no-ff`
+merge; or the pre-declared withdrawal) — **not started**.
 
 ## Gate plan
 
@@ -96,4 +103,59 @@ two-arm A72 reading, then `--no-ff` merge; or the pre-declared withdrawal).
   under `tests/target/`; median `wall_ms` of the six `none` runs (`[run]`
   lines 1, 3, 5, 7, 10, 13); optional `kernel8-S2-spike-arm.img` for the
   class picture.
-- **Gate 3–5:** as above, after ratification and the reading.
+- **A72 first reading (2026-09-09, PASSED):** base
+  `kernel8-S2-base.img` median `none` `wall_ms` **30,071.0**, spike
+  `kernel8-S2-spike.img` **28,023.5** — **6.81 % faster**, against the
+  ratified 3.5 % bar; `none` 126 → 135, busy+output 119 → 128 on
+  busy_real, timed guest 1.98× → 3.45×. Raw captures under
+  `tests/target/`. **The arm that was read is the PROTOTYPE (own-loop)
+  form**, `c5449e66`; the shipped helper form has not been read on the
+  A72.
+- **Gate 3 (2026-09-09, complete):** implemented on
+  `release/r0446-denise-deferred-quiet-run` by the
+  `gate-new-mechanism-implementation` subagent, in five commits, goldens
+  first. `docs/gate3_implementation_notes.md` carries six renderings, two
+  deviations, three test-authoring bugs found and fixed, and the mutation
+  verification of all eighteen checks (sixteen mutations; one — 17c —
+  was NOT caught by the ADR's four-token append sequence, which is why
+  the check now names `den_defer_hpos0` too).
+- **Gate 4 (2026-09-09, complete — SPLIT VERDICT):**
+  `docs/gate4_result.md`, raw samples in `tests/host/gate4_timing_raw.txt`.
+  **Exactness: all green.** `verify` green; the 24 `denise_state_*`
+  goldens reproduce byte for byte WITHOUT regeneration, with the harness
+  syncing; the three trace goldens reproduce (46,176 / 46,176 / 46,126
+  records; floors 44,169 / 44,169 / 44,119 lines, 2,006 samples each,
+  377 / 474 / 313 distinct line hashes); `busy68k` and `busyreal68k`
+  134,784,170 CCK, `timed68k` 134,782,603; `test_denise_hoists` PASS in
+  Debug and Release; 18/18 structural checks; no heap; Release
+  `-O3 -flto -Werror` clean with no new warning; both cross builds
+  (default and `-DAMINDS_ENGINE_PROFILE=ON`) compile with warning sets
+  byte-identical to main's; `sizeof(am_machine_t)` **1,320,176** (the
+  compiler's figure, `am_chipset_t` 8,376 → 9,216), asserted at all three
+  sites. **Performance: the floor is missed.** Interleaved ×15,
+  `-O3 -flto`, `MEASURED ON QEMU/M1`, four arms:
+
+  | guest | base | shipped | prototype | attribution arm |
+  |---|---|---|---|---|
+  | busy_real | 7.6684× | **7.7499× (+1.05 %)** | 8.0705× (+4.98 %) | 8.0509× (+4.75 %) |
+  | busy | 7.7529× | **7.9265× (+2.19 %)** | 8.2842× (+6.41 %) | 8.3065× (+6.66 %) |
+  | rulez | 12.1169× | **15.8067× (+23.34 %)** | 20.6415× (+41.30 %) | 20.5834× (+41.13 %) |
+
+  The attribution arm is the shipped tree with `den_emit` swapped for the
+  prototype's own loop and nothing else changed: it recovers the whole
+  gap, so **the entire shortfall is `den_emit`** — `den_window`,
+  `den_load_words`, the sync hook, the landing log, the checks and the
+  test syncs cost nothing measurable. Two caveats are recorded rather
+  than glossed: this host does not reproduce the research host's +7.0 %
+  for the prototype either (it reads +4.3…+5.4 % on busy_real), so the
+  +5 % floor derived from that figure is being applied where it was never
+  observed; and the A72 read the PROTOTYPE form, never `den_emit`.
+- **THE DECISION BEFORE GATE 5 (Francesco's, ADR-0054 D5):** (a) ship the
+  shipped form and let the second A72 reading decide; (b) amend ADR-0054
+  to adopt the prototype's own loop, re-deciding check 11 and RE-WRITING
+  check 8 to see the aliased stores (a ratification); (c) do not ship,
+  the R0439 precedent. Stated in full, with this Gate's own non-binding
+  reading, in `docs/gate4_result.md` §4.
+- **Gate 5:** not started. After the decision: `--no-ff` merge, then the
+  second A72 reading from the merge commit and its first parent (D5), or
+  the pre-declared withdrawal/revert branch.
