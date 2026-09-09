@@ -1314,7 +1314,7 @@ void kernel_main(uint64_t entry_exception_level)
         {
             uart0_puts("[PMU] den:quiet/RUN covers ");
             put_dec(am_engine_prof_quiet_clocks);
-            uart0_puts(" colour clocks over all runs (its %ofCCK column counts RUNS, not clocks; S2)\n");
+            uart0_puts(" colour clocks in THIS run (reset per run; its %ofCCK column counts RUNS, not clocks; S2)\n");
         }
         uart0_puts("[PMU] E1 BOUND (strictly idle classes summed) = ");
         put_milli(idle_pct_m);
