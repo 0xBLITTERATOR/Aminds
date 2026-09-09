@@ -1,9 +1,13 @@
 # R0446 — Denise deferred + quiet run (the S2′ candidate of the Denise-cost research)
 
-**Status:** **OPEN — Gates 0–1 complete (2026-09-09); Gate 2 (blind Opus)
-in progress; ADR-0054 PROPOSED. Gate 3 is gated twice: Francesco's
-ratification AND the A72 spike-arm reading (ADR-0054 D5: model-only busy_real
-`ratio=` ≥ +3 % over the base arm, else the ADR is withdrawn as R0439 was).**
+**Status:** **OPEN — Gates 0–1 complete (2026-09-09); Gate 2 attempt 1
+(blind Opus) FAIL on three accounting defects (B1 a direct writer of a Denise
+input in the test tree, B2 the sync sweep's counts, B3 the A72 metric's run
+and derivation) + C1–C13 + M1–M7, the exactness re-derived sound; all
+applied; attempt 2 pending; ADR-0054 PROPOSED. Gate 3 is gated twice:
+Francesco's ratification AND the A72 spike-arm reading (ADR-0054 D5: the
+`cal`-run `ratio=` ≥ +3.5 % over the base arm — Francesco's number — else
+the ADR is withdrawn as R0439 was).**
 Opened autonomously after R0445's ratification, from the research's one
 recommendation (`research/Denise_Cost/report.md`). **Milestone:** Custom
 Chipset. **Design owners:** ADR-0037 D3/D5/D6, ADR-0038 D4/D5/D8, ADR-0039
@@ -21,18 +25,23 @@ Denise's per-clock work runs at the first observation or input change after
 its clock (deferred, never observably late — CLXDAT reads and the published
 line are flush points); inside a flush, a run with both quiescence flags set
 and no landing inside is emitted as one loop (the quiet run). Measured on the
-host (prototype): **busy_real +7.0 % (7.55× → 8.12×), busy +8.1 %, rulez
-+43 %**, bit-identical on every oracle. Projected busy+output on the A72
+host (prototype, `MEASURED ON QEMU/M1`, `-O3 -flto`, interleaved ×4):
+**busy_real +7.0 % (7.55× → 8.12×), busy +8.1 %, rulez +43 %**, bit-identical
+on every oracle. Projected busy+output on the A72
 1.18× → ~1.26× (ESTIMATED; A72 TO VERIFY).
 
 ## Scope
 
-IN (as ADR-0054 stands): the pending run + landing log (D1), `den_quiet_run`
-(D2), the two helpers `den_window`/`den_emit` and the re-decided check 12 +
-new check 17 (D3), `am_chipset_denise_sync` and the harness/suite sync calls
-(D4), `test_denise_trace` with three goldens generated from main before the
-change (D5), the `sizeof` sweep (+840 B), the annotations, the release
-folder and state file.
+IN (as ADR-0054 stands): the pending run + landing log (D1),
+`den_quiet_run` (D2), the two helpers `den_window`/`den_emit`, check 12
+re-decided, checks 3/15/16 amended, checks 17/18 new (D3),
+`am_chipset_denise_sync` and the sync calls in the five suites (35/17/14/8/1
+sites; two special) plus `test_interlace_timing.c`'s probe routed through
+`chip_write` (D4/B1), `test_denise_trace` with three goldens generated from
+main before the change (D5), the profiling instrument's preserved DEN
+classes + quiet-run class + `total_cck` from CHIP (D6), the `sizeof` sweep
+(+840 B), the annotations (ADR-0037/0038 incl. D6/0039/0042/0053), the
+release folder and state file.
 
 ## Exclusions
 
@@ -53,7 +62,8 @@ the research charter's constraint 1 (no tolerances); the RTF-3 criterion
 Nothing visible changes; tests that inspect Denise state sync first. Host:
 the quiet run's gain retained through the helpers (≥ +5 % busy_real, D5).
 A72: two pre-declared readings (spike arm before Gate 3; two-arm rule before
-ship), kept iff `ratio=` ≥ +3 % over the base arm.
+ship), both on the `cal` run's `ratio=`, kept iff ≥ +3.5 % over the base arm
+(half the host's whole-run +7.0 %; the < 0.5 % instrumentation bias named).
 
 ## Completion criteria
 
@@ -68,7 +78,9 @@ two-arm A72 reading, then `--no-ff` merge; or the pre-declared withdrawal).
 
 - **Gate 0 (2026-09-09, complete):** `docs/research_gate0.md`.
 - **Gate 1 (2026-09-09, complete):** `docs/adr/0054-denise-deferred-quiet-run.md`.
-- **Gate 2 (2026-09-09):** blind Opus — `docs/gate2_review_attempt1.md`.
+- **Gate 2 (2026-09-09):** blind Opus — attempt 1 FAIL (B1–B3, C1–C13,
+  M1–M7; all applied) `docs/gate2_review_attempt1.md`; attempt 2
+  `docs/gate2_review_attempt2.md`.
 - **A72 spike arm:** next target session (`kernel8-S2-spike-arm.img` vs
   `kernel8-E-r0445-arm.img`).
 - **Gate 3–5:** as above, after ratification and the reading.
