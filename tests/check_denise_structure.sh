@@ -175,7 +175,7 @@ HDR="include/aminds/am_chipset.h"
 BLT="tests/check_blitter_structure.sh"
 STRIP_CC="${CC:-cc}"
 
-echo "R0427/R0428/R0429/R0433 Denise structural check (ADR-0037 D8.12, ADR-0038 D8.11, ADR-0039 D5.10, ADR-0042 D5)"
+echo "R0427/R0428/R0429/R0433/R0445 Denise structural check (ADR-0037 D8.12, ADR-0038 D8.11, ADR-0039 D5.10, ADR-0042 D5, ADR-0053 D5)"
 
 code=$("$STRIP_CC" -fpreprocessed -dD -E "$SRC" 2>/dev/null)
 if [ -z "$code" ]; then
@@ -527,5 +527,57 @@ for flag in den_pf_quiet den_spr_quiet; do
         FAIL=1
     fi
 done
+
+# --- (16) the four shift-register fields' writers, R0445 ----------------
+# ADR-0053 D1/D5 (2026-09-09): den_shift_cck computes ADR-0037 D3's steps
+# 1-3 for the colour clock's four periods ABOVE den_tick's per-period
+# loop. That reorder is exact ONLY because nothing in the per-period tail
+# (window, colour, sprites, collision, emit, hold) writes any input of the
+# batched block. The preserved-reference test (test_denise_hoists) drives
+# the block in isolation and cannot see a future tail write, so the
+# invariant is pinned HERE, in the idiom of checks 8/11/14/15: outside
+# reset, den_sr and den_sr_left are assigned in exactly two functions -
+# den_load (the plane-1 load) and den_shift_cck - and den_out and den_hist
+# in exactly one, den_shift_cck. The count is taken over the model's code
+# with the AM_DENISE_HOISTS_SELFTEST block removed textually (check 6's
+# idiom for AM_ENGINE_PROFILE): den_shift_reference, the preserved oracle,
+# writes the same fields and is compiled into no shipped or host build.
+model16=$(printf '%s\n' "$engine" \
+    | awk '/^#ifdef AM_DENISE_HOISTS_SELFTEST/ { skip = 1; next }
+           skip && /^#endif/                 { skip = 0; next }
+           !skip')
+bad16=""
+for field in den_sr den_sr_left den_out den_hist; do
+    case "$field" in
+        den_sr|den_hist) pat="chipset->$field\\[[^]]*\\][[:space:]]*=[^=]"
+                         ;;
+        *)               pat="chipset->$field[[:space:]]*=[^=]"
+                         ;;
+    esac
+    case "$field" in
+        den_sr|den_sr_left) want="den_load den_shift_cck " ;;
+        *)                  want="den_shift_cck " ;;
+    esac
+    fns=$(printf '%s\n' "$model16" \
+          | awk -v f="$pat" '/^[a-zA-Z_].*\(/ { fn=$0 } $0 ~ f { print fn }' \
+          | sed -E 's/.*[^a-zA-Z_](den_load|den_shift_cck|den_shift_reference|den_tick|den_sprites|den_collide|den_colour|bpl_tick|am_chipset_init|am_chipset_custom_write|am_chipset_tick)\(.*/\1/' \
+          | sort -u | tr '\n' ' ')
+    if [ "$fns" != "$want" ]; then
+        bad16="$bad16 $field:[${fns}] (want [${want}])"
+    fi
+done
+if [ -z "$bad16" ]; then
+    echo "  [PASS] outside reset, den_sr and den_sr_left are written only by den_load"
+    echo "         and den_shift_cck, and den_out and den_hist only by den_shift_cck"
+    echo "         (ADR-0053 D1/D5). den_shift_cck runs ADR-0037 D3's steps 1-3 for"
+    echo "         the four periods ABOVE the per-period loop, which is exact only"
+    echo "         while the tail writes none of those fields - the load-bearing"
+    echo "         coupling the isolated equivalence test cannot see, pinned here"
+else
+    echo "  [FAIL] shift-register field writers outside reset:$bad16"
+    echo "         ADR-0053 D5 licenses den_load + den_shift_cck for den_sr and"
+    echo "         den_sr_left, and den_shift_cck alone for den_out and den_hist"
+    FAIL=1
+fi
 
 exit $FAIL

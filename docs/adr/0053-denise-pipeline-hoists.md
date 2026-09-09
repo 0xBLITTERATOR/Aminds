@@ -1,7 +1,10 @@
 # ADR-0053 — Denise pixel pipeline: two exact per-colour-clock hoists (the batched serialiser/history shift, and the colour-path decode)
 
-- **Status:** **PROPOSED** (Gate 1, 2026-09-09) — **Gate 2 complete,
-  awaiting Francesco's ratification.** Two blind Opus reviews
+- **Status:** **RATIFIED by Francesco 2026-09-09 ("Ratifico")** — with
+  D4's recommended disposition (ship on the host evidence; A72 two-arm
+  confirmation batched) and the 7% `den:window` threshold confirmed as
+  proposed. Gate 3 open on `release/r0445-denise-pipeline-hoists`. Drafted
+  as PROPOSED at Gate 1 the same day. Two blind Opus reviews
   (`releases/R0445_Denise_Pipeline_Hoists/docs/gate2_review_attempt1.md`,
   `gate2_review_attempt2.md`): attempt 1 FAIL on one citation defect (B1)
   with ten conditions and five minors; attempt 2 PASS WITH CONDITIONS (no

@@ -217,6 +217,20 @@ THREE families across `src/`, `include/`, `tests/` and `tools/`.
 
 ### D3 — The pixel engine `den_tick`: four hires periods per colour clock, one mechanism for latency and scroll
 
+> **Implementation amended in place 2026-09-09 by ADR-0053 (R0445,
+> ratified) — IMPLEMENTATION ONLY, no decision or convention changed.**
+> Steps 1, 2 and 3 below are now computed for the colour clock's four
+> periods AT ONCE, above the per-period loop, by the helper
+> `den_shift_cck` (one call site): the six serialisers shift by
+> k = min(shifting periods, `den_sr_left`) bits in one step, the six
+> histories take the four periods' bits in one 4-bit push (oldest
+> highest, so bit 0 is still the last `den_out` bit), and period q's tap
+> is bit (3 − q) of the 4-bit field at 6 + 2·d. Every value — `den_out`,
+> `den_sr_left`, `den_sr`, `den_hist`, the tapped BPU-masked bits — is
+> identical at every colour clock (the per-clock goldens, and the
+> preserved-reference test `test_denise_hoists`). Steps 4–8 stay per
+> period, inside the loop. See ADR-0053 D1.
+
 `den_tick(chipset, timing)` runs once per colour clock (D6 for its
 place) and performs, for q = 0, 1, 2, 3 (the four hires pixel periods
 of colour clock `hpos`, period index u = 4·hpos + q in the line):
@@ -278,7 +292,12 @@ of colour clock `hpos`, period index u = 4·hpos + q in the line):
    R-4:* HIRES, BPU, PF1H, PF2H and the window bounds are read once at
    the head of each colour clock and BPLCON0/BPLCON2/the palette per
    period — behaviourally identical to "read at the emit period",
-   because no writer runs between two periods of one colour clock. It is NOT stated to
+   because no writer runs between two periods of one colour clock.
+   *(Amended in place 2026-09-09 by ADR-0053 D2, R0445, implementation
+   only: on the strength of this rendering's second clause, BPLCON0 and
+   BPLCON2 are now also read once at the head of the colour clock —
+   `den_cpath`, PF2PRI — and only the palette and `den_hold` remain per
+   period; the values are identical.)* It is NOT stated to
    equal 4·hpos + q (*Gate 2 attempt 3: B1* withdrew that identity: it is
    false on line 0, see the line boundary below, and it bought nothing).
 
@@ -353,7 +372,12 @@ per plane whatever the delay (Alternatives).
 > is a constant the kept steps write. COLOR00 is still read PER PERIOD
 > (C-DN1's timing exactly), the window test is still the per-period one,
 > `bpl_vertical_open` still has two callers, and nothing moves above the
-> loop.
+> loop. *(Amended in place 2026-09-09 by ADR-0053 D1, R0445,
+> implementation only: steps 1, 2 and 3 and their one skip now sit ABOVE
+> the per-period loop, once per colour clock, in `den_shift_cck` — the
+> flag is invariant across the four periods, so one guard reads what
+> four read; the colour-selection skip and everything else in this
+> paragraph stay inside the loop, per period, exactly as written.)*
 >
 > **D3's own rendering "A scan line is not an event in Denise" is
 > amended with it** (ADR-0042 D5, Gate 2 attempt 2's C-5). Nothing about
