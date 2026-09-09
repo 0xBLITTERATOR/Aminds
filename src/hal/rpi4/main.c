@@ -1039,6 +1039,9 @@ void kernel_main(uint64_t entry_exception_level)
                 } while (now < end);
             }
 
+            uart0_puts("[R0447] drain rate over the ~3 s = ");
+            put_dec((uint64_t)g_audio.drained / 3u);
+            uart0_puts(" pairs/s (target 55420: the tap's 3,546,895/64; R0438's 54MHz/2/1024 drained 26367)\n");
             uart0_puts("[R0438] paced ~3s with the audio sink attached: produced=");
             put_dec((uint64_t)g_audio.produced);
             uart0_puts(" drained=");
@@ -1279,7 +1282,9 @@ void kernel_main(uint64_t entry_exception_level)
         am_audio_rpi4_set_measurement_mode(&g_audio, 0);
 
         /* D4(c) paced field-rate check: the governor THROTTLE ON. If pacing
-         * holds real Amiga time this reads ~1.00x (100). */
+         * holds real Amiga time this reads ~1.00x (100). R0447: counters
+         * zeroed here so the figures printed below are the PACED run's own. */
+        am_audio_rpi4_reset_counters(&g_audio);
         gov_prime();
         r_paced = guest_measure_pacing(&g_machine, &g_fb_sink, &g_audio_sink,
                                        audio_drain_cb, &g_audio,
@@ -1304,14 +1309,23 @@ void kernel_main(uint64_t entry_exception_level)
         }
         /* D4(d): the elastic controller's activity and where the ring
          * settled - the input to tuning TARGET_FILL/gain on the board. */
-        uart0_puts("        elastic: drops=");
+        uart0_puts("        elastic (PACED run only, R0447): drops=");
         put_dec((uint64_t)g_audio.elastic_drops);
         uart0_puts(" dups=");
         put_dec((uint64_t)g_audio.elastic_dups);
+        uart0_puts(" ring_dropped=");
+        put_dec((uint64_t)g_audio.dropped);
+        uart0_puts(" produced=");
+        put_dec((uint64_t)g_audio.produced);
+        uart0_puts(" drained=");
+        put_dec((uint64_t)g_audio.drained);
         uart0_puts(" final_fill=");
         put_dec((uint64_t)am_audio_rpi4_ring_fill(&g_audio));
+        uart0_puts(" (target 2048)");
         uart0_puts(" underruns=");
         put_dec((uint64_t)g_audio.underruns);
+        uart0_puts("\n        R0447 READ: ring_dropped ~0 and final_fill near 2048 = the PWM rate matches the tap;"
+                   "\n        drops/dups small and steady = the elastic residual (+0.038 % -> ~21 dups/s expected).");
         uart0_puts("\n        flip readback: resp=0x");
         put_hex32(g_fb.flip_resp);
         uart0_puts(" yoff=");

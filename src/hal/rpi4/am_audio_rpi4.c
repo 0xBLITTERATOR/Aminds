@@ -100,7 +100,30 @@
  * D5 VERIFY: this default is the documented Pi analogue-audio choice, not
  * a measured one.
  */
-#define PWM_RANGE   1024u
+/*
+ * R0447 — THE PWM RATE IS MATCHED TO THE MODEL'S TAP (ADR-0046 D5's central
+ * VERIFY, completed from R0444's target boot; ADR-0052 D3's premise
+ * corrected). The bus publishes one mixed stereo pair every 64 colour
+ * clocks (ADR-0046 D2), i.e. at real Amiga time 3,546,895 / 64 =
+ * 55,420.2 pairs/s. The R0438 default — 54 MHz / DIVI 2 / range 1024 —
+ * drains 26,367 pairs/s (each pair is one word per channel from the shared
+ * FIFO, one PWM period): a 2.10x mismatch, so a paced machine (R0444) drops
+ * every other sample in the ring. The "~5 %" ADR-0052 D3 assumed was a
+ * misreading of R0438's produced-minus-drained, which is the ring's size.
+ *
+ * With the 54 MHz oscillator undivided (DIVI 1) the range that lands on the
+ * tap is round(54,000,000 / 55,420.2) = 974.4 -> 974: 55,441.5 pairs/s,
+ * +0.038 % fast. That residual is 21 pairs/s, well inside the elastic
+ * controller's one-duplicate-per-field (50/s) reach (ADR-0052 D3), so the
+ * ring settles at TARGET_FILL instead of saturating. Resolution: 974 levels
+ * = 9.93 bits (was 10.0) - recorded as a Platform Output convention. The
+ * DIVI 2 / range 487 pairing gives the same rate at 8.93 bits and is the
+ * fallback if the board refuses DIVI 1 (the D5 VERIFY of this release).
+ */
+#define AM_AUDIO_RPI4_OSC_HZ   54000000u
+#define AM_AUDIO_RPI4_CM_DIVI  1u
+#define AM_AUDIO_RPI4_TAP_HZ_X100 5542023u   /* 3,546,895 / 64 = 55,420.23, x100 */
+#define PWM_RANGE   974u   /* round(54e6 / 55420.23); 54e6 / 974 = 55,441.5 pairs/s */
 
 /*
  * Signed 16-bit sample -> unsigned PWM value in [0, PWM_RANGE). Bias to
@@ -112,12 +135,12 @@
 static uint32_t sample_to_pwm(int16_t s)
 {
     uint32_t u = (uint32_t)((int32_t)s + 32768);   /* 0..65535 */
-    return u >> 6;                                   /* 0..1023  */
+    return (u * PWM_RANGE) >> 16;                    /* 0..PWM_RANGE-1 (R0447: 974 levels) */
 }
 
 /*
  * Space consecutive writes across the CPU<->PWM clock-domain boundary. The
- * PWM runs at osc/div (~27 MHz), far slower than the ~1.5 GHz CPU; the
+ * PWM runs at osc/div (54 MHz since R0447; 27 MHz before), far slower than the ~1.5 GHz CPU; the
  * datasheet requires >= 2 PWM clock cycles between register writes, and
  * boot-3 proved the cost of ignoring it: PWM_STA showed BERR set and STA1
  * (transmitting) never set - the PWEN write had collided and been lost.
@@ -183,7 +206,7 @@ int am_audio_rpi4_init(am_audio_rpi4_t *dev)
             break;   /* clock has stopped */
         }
     }
-    MMIO32(CM_PWMDIV) = CM_PASSWD | CM_DIV_INT(2);
+    MMIO32(CM_PWMDIV) = CM_PASSWD | CM_DIV_INT(AM_AUDIO_RPI4_CM_DIVI);   /* R0447: 54 MHz undivided */
     MMIO32(CM_PWMCTL) = CM_PASSWD | CM_CTL_SRC_OSC | CM_CTL_ENAB;
     for (guard = 0u; guard < 100000u; guard++) {
         if ((MMIO32(CM_PWMCTL) & CM_CTL_BUSY) != 0u) {
@@ -334,6 +357,22 @@ uint32_t am_audio_rpi4_ring_fill(const am_audio_rpi4_t *dev)
         return 0u;
     }
     return (dev->head - dev->tail) & (AM_AUDIO_RPI4_RING_CAP - 1u);
+}
+
+/* R0447: zero the bring-up and elastic counters so a stage can read ONE
+ * run's figures (R0444's capture printed counters accumulated since init,
+ * which could not attribute the drops to the paced run). */
+void am_audio_rpi4_reset_counters(am_audio_rpi4_t *dev)
+{
+    if (dev == NULL) {
+        return;
+    }
+    dev->produced = 0u;
+    dev->dropped = 0u;
+    dev->drained = 0u;
+    dev->underruns = 0u;
+    dev->elastic_drops = 0u;
+    dev->elastic_dups = 0u;
 }
 
 void am_audio_rpi4_set_measurement_mode(am_audio_rpi4_t *dev, int on)

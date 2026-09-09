@@ -142,6 +142,15 @@ the buffer, which exists.
 
 ### D5 — The bring-up VERIFY items are Francesco's Bare-Metal Target Validation (§34.5)
 
+> **Completed in part 2026-09-09 by R0447 (the range/divisor VERIFY).** The
+> "wanted sample rate" is the tap's own: 3,546,895 / 64 = 55,420 pairs/s
+> (D2). R0438's default (54 MHz / 2 / 1024 = 26,367/s) was the documented Pi
+> choice, not a measured match; under the Real-Time Governor (ADR-0052) it
+> drops every other sample. R0447 sets DIVI 1 / range 974 → 55,441/s
+> (+0.038 %, absorbed by ADR-0052 D3's controller) at 9.93 bits — Platform
+> Output convention C-AO-R1, Francesco's to ratify with that release; the
+> board's own drain-rate print is the VERIFY's reading.
+
 Which Pi 4 audio device (PWM onto the 3.5 mm A/V jack, I2S, or HDMI
 audio), its clock divisor, sample format and achievable buffer
 depth/latency, and whether the free-running rate is audibly acceptable,

@@ -171,6 +171,8 @@ uint32_t am_audio_rpi4_pwm_sta(void);
  * dev is NULL.
  */
 uint32_t am_audio_rpi4_ring_fill(const am_audio_rpi4_t *dev);
+/* R0447: zero produced/dropped/drained/underruns/elastic_* (per-run readings). */
+void am_audio_rpi4_reset_counters(am_audio_rpi4_t *dev);
 
 /*
  * R0444 (ADR-0052 D3 / §4 N1): put the device in measurement mode so the
