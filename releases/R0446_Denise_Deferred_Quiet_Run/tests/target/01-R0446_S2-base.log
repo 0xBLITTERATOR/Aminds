@@ -1,0 +1,35 @@
+# R0446 first A72 reading (ADR-0054 D5), BASE arm — kernel8-S2-base.img (main 3e5f10c5 incl.
+# R0445, default configuration, busy_real swap; 518,472 b sha256 3c6d3c5b…). Francesco's boot,
+# 2026-09-09 evening, fourth boot of the session (board warm: [health before n0] 42.3 °C — the
+# validity criteria are within-boot: none flat ±1 and throttled 0x0, both met; 42.3 -> 46.7 °C).
+# Raw UART as pasted (bring-up PASS; R0375 1.98x).
+=== Aminds R-PO - Platform Output cost (RTF-3) ===
+[R-PO] fb base=0x000000003EADD000 pitch=3648 912x313
+        [health before n0 (cold)] temp_mC=42318 throttled=0x00000000
+        [run] steps=26885971 cck=134784170 wall_ms=30072        <- none n0
+        [health after n0] temp_mC=43292 throttled=0x00000000
+        [run] steps=26885971 cck=134784170 wall_ms=30146        <- +hook
+        [health after +hook] temp_mC=44266 throttled=0x00000000
+        [run] steps=26885971 cck=134784170 wall_ms=30081        <- none n1
+        [run] steps=26885971 cck=134784170 wall_ms=30949        <- +fb
+        [run] steps=26885971 cck=134784170 wall_ms=30061        <- none n2
+        [run] steps=26885971 cck=134784170 wall_ms=31442        <- +fb+audio
+        [run] steps=26885971 cck=134784170 wall_ms=30078        <- none n3
+        [run] steps=26885971 cck=134784170 wall_ms=32132        <- +fbeff
+        [run] steps=26885971 cck=134784170 wall_ms=32673        <- +fbeff+audio
+        [run] steps=26885971 cck=134784170 wall_ms=30062        <- none n4
+[R-PO] EFFICIENT (inline) fill: +fbeff=118  +fbeff+audio=116 (vs none 126)
+        [run] steps=26885971 cck=134784170 wall_ms=31181        <- +lut
+        [run] steps=26885971 cck=134784170 wall_ms=31693        <- +lut+audio
+        [run] steps=26885971 cck=134784170 wall_ms=30070        <- none n5
+[R-PO] R0442 colour LUT: +lut=121  +lut+audio=119 (vs none 126, vs +fbeff 118)
+        [health after n3 (end)] temp_mC=46701 throttled=0x00000000
+[R-PO] thermal control - none x4 (run order): 126 126 126 126
+[R-PO] config vs its PRECEDING none (thermal-matched):
+        +hook(no copy)=126 (vs none 126)   +fb=122 (vs none 126)   +fb+audio=120 (vs none 126)
+# READING: the six none wall_ms = 30072 30081 30061 30078 30062 30070; sorted 30061 30062 30070
+# 30072 30078 30081; MEDIAN (mean of 3rd and 4th) = 30071.0 ms. steps=26885971 cck=134784170 on
+# every run. Integer none = 126 x6 (flat). The spike arm is KEPT-for-Gate-3 iff its median
+# wall_ms <= 0.965 x 30071.0 = 29018.5 ms (integer ratio corroboration: >= 131).
+# Side reading (main with R0445, busy_real): none 126 (busy was 123 on 2026-09-08 without R0445);
+# +lut+audio = 119 vs none 126 -> busy+output 1.19x on the representative guest.
