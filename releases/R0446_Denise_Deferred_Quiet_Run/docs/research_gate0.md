@@ -24,7 +24,7 @@ ADRs for (b); the research record for the measurements.
   registers whose model lives outside the pipeline and reads nothing
   `den_tick` writes; VPOSR/VHPOSR are Agnus/timing). The second observable
   is the **published display line**, read by the bus's display hook at
-  `hpos == 0` after the chipset tick (`am_bus.c:135-148`) through
+  `hpos == 0` after the chipset tick (`am_bus.c:135-147`) through
   `am_chipset_display_line`, which returns the line `den_tick`'s own
   `hpos == 0` step published (ADR-0037 D5). ADR-0039 **C-CX3** already fixes
   the read granularity: "a CPU read sees and clears the bits as of the end
@@ -46,16 +46,28 @@ ADRs for (b); the research record for the measurements.
   by **the plane-1 landing in `bpl_tick`** (`den_load`); `bpl_dat[]` is read
   only by `den_load`. So within the model the complete set of instants at
   which a Denise input changes is: a custom write to one of those selects, a
-  landing, reset. **Tree-wide, the same sweep (`src`, `tests`, `research`)
-  finds exactly ONE direct writer outside the model:
-  `tests/machine/test_interlace_timing.c:1269` (`g_m.chipset.den_color[1] =
-  0x0000u`, the COLOR01 probe cleared mid-run).** Under deferral that write
-  would be seen by pending clocks that precede it; the scenario survives only
-  because BPU = 0 there (COLOR01 is never read) — luck, not design. ADR-0054
-  D1 states the contract's scope accordingly (register path, landing, reset;
-  direct writers must sync first), D6 routes that site through the file's
-  own `chip_write`, and check 18 pins that no file outside
-  `src/machine/am_chipset.c` assigns a Denise input field.
+  landing, reset. **Over EVERY tracked source (`src`, `tests`, `tools`,
+  `research`, `releases` — `releases/*/tests/host` is live, CMake-enrolled
+  code), keyed on the chipset object (`chipset.`/`chipset->`/`am_chipset_t`
+  operands — field names alone would also catch `test_bitplane_dma.c`'s
+  test-local `bpl_setup_t.diwstrt`), the sweep finds THREE files with direct
+  writers outside the model:** (i) `tests/machine/test_interlace_timing.c:1269`
+  (`g_m.chipset.den_color[1] = 0x0000u`, the COLOR01 probe cleared mid-run on
+  a LIVE, ticking machine) — under deferral that write would be seen by
+  pending clocks that precede it; the scenario survives only because BPU = 0
+  there (COLOR01 is never read) — luck, not design; routed through the
+  file's own `chip_write` at Gate 3; (ii)
+  `releases/R0445_Denise_Pipeline_Hoists/tests/host/test_denise_hoists.c`
+  (`:132 den_color[i]`, `:166 bplcon0`, `:168 bplcon2` on its static
+  chipsets) and (iii) `releases/R0443_Denise_Collision_LUT/tests/host/test_collision_lut.c`
+  (`:36/:104/:122 clxcon`) — white-box harnesses that `#include
+  "am_chipset.c"` under a `*_SELFTEST` define and NEVER call
+  `am_chipset_tick`: a never-ticked chipset carries no pending run, so the
+  writes cannot precede any deferred clock — excluded by that argument,
+  written into check 18 as check 6 writes its `AM_ENGINE_PROFILE`
+  exclusion. ADR-0054 D1 states the contract's scope accordingly (register
+  path, landing, reset; direct writers must sync first); check 18 (D3) pins
+  the precondition over that population.
 - **F-DD3 — Exactness of deferral (findings §9; the oracle).** If no Denise
   input changes between a colour clock and its replay, `den_tick` replayed
   later computes exactly what it would have computed at its clock — it is a
@@ -137,25 +149,36 @@ ADRs for (b); the research record for the measurements.
   third `bpl_vertical_open` caller → `den_window`; fourth `den_spr` site and
   second `den_hold` site → `den_emit`; third `clxdat` writer → none; second
   producer of presence/collision bits → ADR-0038 D6 licence + check 12
-  re-decided*; `sizeof(am_machine_t)` (`main.c:140`, `mmu.h`) —
+  re-decided* — five objections, each dispositioned; **check 5** (every D1
+  field has its own reset line) — *gains the four pending-run scalars (new
+  machine state, ADR-0042 D1's precedent)*; **the sed function whitelists**
+  of checks 3/15/16 — *gain `den_load_words` (each amendment is two edits,
+  want-list and whitelist)*; `sizeof(am_machine_t)` (`main.c:140`, `mmu.h`) —
   *+840 bytes (the load log): 1,320,176; sweep*; the cross-instance memcmp
   (`test_timing_master_clock.c`) — *holds: pending state is a deterministic
   function of the input trajectory*; the twenty-four `denise_state_*`
-  goldens — *NOT regenerated: the nineteen `MODE_REGISTER` scenarios
-  reproduce with a sync before each per-clock record, the five
-  `MODE_PROGRAM` scenarios reproduce through the publication path with no
-  sync*. **Suites that read Denise pipeline state directly and need the sync
-  hook before observing — the sweep's criterion: comment-stripped source
-  lines reading, through `chipset.`, any of `den_out den_sr den_sr_left
+  goldens — *NOT regenerated: ALL twenty-four record per-clock state through
+  `sample()` — the five `MODE_PROGRAM` scenarios too, at instruction
+  granularity, so they are not a control group — and all reproduce with ONE
+  sync at the head of `sample()`; what that proves is stated in ADR-0054
+  D4*. **Suites that read Denise pipeline state directly and need the sync
+  hook before observing — the sweep's criterion, alias-aware:
+  comment-stripped source lines reading any of `den_out den_sr den_sr_left
   den_hist den_hold den_units den_line den_code den_spr den_cur den_done_*
   den_line_vpos den_pf_quiet den_spr_quiet clxdat spr_out spr_sr_a spr_sr_b
-  spr_sr_left`:** `test_denise_collisions.c` **35** (direct `clxdat` reads,
-  not through the read-and-clear path; two structurally special sites — the
-  hash of the IN-PROGRESS buffer `den_line[den_cur]` at `:231`, and the
-  two-instance comparison at `:1008–1016` which must sync BOTH instances
-  before asserting `same_pixels && clxdat_a != clxdat_b`),
-  `test_denise_playfield.c` 17, `test_denise_sprites.c` 14,
-  `test_denise_quiescence.c` 8 (the record), `test_timing_master_clock.c` 1.
+  spr_sr_left` directly through `chipset.`, through a `const am_chipset_t
+  *c` alias (`c->`), or by a helper called with `&g_m.chipset`/`&m->chipset`,
+  over `tests/` and `releases/*/tests/host`:** `test_denise_quiescence.c`
+  **42** (8 direct, 13 via the `c` alias in `format_clock_record` and the
+  four quiescence predicates, 21 predicate-helper call sites);
+  `test_denise_collisions.c` **35** (direct `clxdat` reads, not through the
+  read-and-clear path; two structurally special sites — the hash of the
+  IN-PROGRESS buffer `den_line[den_cur]` at `:231`, and the two-instance
+  comparison at `:1008–1016` which must sync BOTH instances before
+  asserting `same_pixels && clxdat_a != clxdat_b`), `test_denise_playfield.c`
+  17, `test_denise_sprites.c` 14, `test_timing_master_clock.c` 1; the other
+  suites' `&…chipset` helper calls (serial, audio, copper, DMA) read their
+  own engines' state — inspected, excluded.
   Pinned by the model's DDF clamps: a hires line carries at most
   (220 − 24)/4 = **49** plane-1 landings (lores 25), not 57 — the log's 64
   is the next power of two and is not load-bearing (overflow flushes).
@@ -165,19 +188,22 @@ ADRs for (b); the research record for the measurements.
   flush: the replay loop. Measured net (forms 1–2): −1.4 % / −2.3 %
   (`MEASURED ON QEMU/M1`) — the price the quiet run pays back sevenfold. `am_chipset_t`
   +840 bytes. No heap.
-- **F-DD8 — A72: TO VERIFY, and the arm exists.** `kernel8-S2-spike-arm.img`
-  (research `22d31e9c` — the instrument decision of ADR-0054 D6 applied:
-  per-clock DEN classes preserved inside the flush, a quiet-run class,
-  `total_cck` from CHIP; `-DAMINDS_ENGINE_PROFILE=ON
-  -DAM_RESEARCH_DENISE_DEFER`, busy_real swap; **529,900 b, sha256
-  `0071b5a38617da6b…`**) against the staged `kernel8-E-r0445-arm.img` (its
-  base, same configuration). The compared figure is the **`cal` run's
-  `ratio=`** (run 0: every wrap inactive on both arms, the arms differ only
-  by the code under test); the `den` and `dncol` runs are not comparable
-  across a deferred and a per-clock build; `chip:all` net cyc/CCK is recorded
-  alongside. Residual bias < 0.5 % in the spike's favour (fewer inactive wrap
-  tests per clock), named in D5 against a 3.5 % threshold. This reading
-  arrives with the next target session and gates Gate 3 (ADR-0054 D5).
+- **F-DD8 — A72: TO VERIFY, and the arms exist.** Gate 2 attempt 2 showed
+  the engine-profile comparator carries an instrumentation bias (10 inactive
+  wrap tests per quiet clock on the per-clock arm against ~2–4 per run on the
+  deferred arm, on a budget of ≈ 388 cyc/CCK — the Boot 3 percentages are
+  contribution-to-run, not %ofCCK — i.e. 0.5–1.4 % in the spike's favour),
+  so the reading uses **images without the profile**, reading the ordinary
+  boot's repeated model-only busy_real `none` ratios: `kernel8-S2-base.img`
+  (main `3e5f10c5`, default configuration, busy_real swap; 518,472 B,
+  sha256 `3c6d3c5b1941e274…`) vs `kernel8-S2-spike.img` (research
+  `c5449e66`, `-DAM_RESEARCH_DENISE_DEFER`, same; 522,600 B,
+  `5eff1e00ea5fcd2c…`) — they differ by the spike alone; median of each
+  boot's `none` readings; one A72 unit ≈ 0.8–0.9 % at ~115–125. The profile
+  arm `kernel8-S2-spike-arm.img` (`c5449e66`, D6's instrument; 530,076 B,
+  `e2511f320e3f786c…`) is optional, for the class picture only. This reading
+  arrives with the next target session and gates Gate 3 (ADR-0054 D5:
+  ≥ +3.5 %, Francesco's number).
 
 ## Dependency analysis / model policy
 
