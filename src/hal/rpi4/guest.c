@@ -17,6 +17,7 @@
 #include "guest.h"
 #include "guest_image.h"
 #include "guest_image_busy.h"
+#include "guest_image_scale.h"   /* R0447: the listening guest */
 #include "aminds/am_display_sink.h"
 #include "aminds/am_audio_sink.h"
 #include "uart0.h"
@@ -517,4 +518,99 @@ unsigned guest_measure_pacing(am_machine_t *m,
         return 0u;
     }
     return (unsigned)((38000u * 100u) / ms);   /* ratio x100 */
+}
+
+/*
+ * R0447 - THE LISTENING RUN. The scale guest (tests/execution/scale.c: a
+ * C-major scale on AUD0, forever, no display) run with the audio sink
+ * attached and the governor's paced per-field callback, for `budget_cck`
+ * colour clocks of Amiga time (10 s = 35,468,950), so what the ear hears is
+ * the model's own audio through the R0447 delivery path at real time. Same
+ * loader and loop as guest_measure_pacing; no line count (the guest prints
+ * nothing) and a time budget instead of the guest's own STOP. Returns the
+ * real-time ratio x100 (expect ~100 when paced), 0 on failure.
+ */
+unsigned guest_play_scale(am_machine_t *m,
+                          const am_audio_sink_t *aud,
+                          void (*drain)(void *), void *drain_ctx,
+                          void (*on_field)(void *), void *field_ctx,
+                          uint64_t budget_cck)
+{
+    unsigned char vector_image[8];
+    uint64_t steps = 0;
+    uint64_t t0;
+    uint64_t t1;
+    uint32_t address = LOAD_ADDRESS;
+    uint32_t last_frame;
+    unsigned i;
+    uint64_t ms;
+
+    if (am_machine_init(m) != AM_OK) {
+        return 0u;
+    }
+    for (i = 0u; i < GUEST_IMAGE_SCALE_SIZE; i++) {
+        if (am_memory_storage_write8(&m->memory, address,
+                                     k_guest_image_scale[i]) != AM_OK) {
+            (void)am_machine_shutdown(m);
+            return 0u;
+        }
+        address++;
+    }
+    vector_image[0] = (unsigned char)(BOOT_SSP >> 24);
+    vector_image[1] = (unsigned char)((BOOT_SSP >> 16) & 0xFFu);
+    vector_image[2] = (unsigned char)((BOOT_SSP >> 8) & 0xFFu);
+    vector_image[3] = (unsigned char)(BOOT_SSP & 0xFFu);
+    vector_image[4] = (unsigned char)(ENTRY_ADDRESS >> 24);
+    vector_image[5] = (unsigned char)((ENTRY_ADDRESS >> 16) & 0xFFu);
+    vector_image[6] = (unsigned char)((ENTRY_ADDRESS >> 8) & 0xFFu);
+    vector_image[7] = (unsigned char)(ENTRY_ADDRESS & 0xFFu);
+    if (am_memory_load_rom(&m->memory, vector_image, 8u) != AM_OK
+            || am_machine_reset(m) != AM_OK
+            || am_memory_set_overlay(&m->memory, 0) != AM_OK) {
+        (void)am_machine_shutdown(m);
+        return 0u;
+    }
+    if (aud != NULL) {
+        (void)am_machine_attach_audio_sink(m, aud);
+    }
+
+    last_frame = m->timing.frame;
+    t0 = timer_now();
+    while (!m->cpu.stopped && m->timing.cck < budget_cck) {
+        if (steps++ >= STEP_CAP) {
+            break;
+        }
+        if (am_machine_step(m) != AM_OK) {
+            break;
+        }
+        if (m->timing.frame != last_frame) {
+            last_frame = m->timing.frame;
+            if (on_field != NULL) {
+                on_field(field_ctx);
+            }
+        }
+        if (drain != NULL && (steps % DRAIN_EVERY) == 0u) {
+            drain(drain_ctx);
+        }
+    }
+    t1 = timer_now();
+
+    if (aud != NULL) {
+        (void)am_machine_detach_audio_sink(m);
+    }
+    (void)am_machine_shutdown(m);
+
+    ms = ((t1 - t0) * 1000u) / timer_hz();
+    uart0_puts("        [scale run] steps=");
+    put_dec_width(steps, 0);
+    uart0_puts(" cck=");
+    put_dec_width(m->timing.cck, 0);
+    uart0_puts(" wall_ms=");
+    put_dec_width(ms, 0);
+    uart0_puts("\n");
+    if (ms == 0u) {
+        return 0u;
+    }
+    /* ratio x100 = (Amiga ms / wall ms) x 100; Amiga ms = cck * 1000 / CCK_HZ */
+    return (unsigned)(((m->timing.cck * 1000u / AM_TIMING_CCK_HZ_PAL) * 100u) / ms);
 }

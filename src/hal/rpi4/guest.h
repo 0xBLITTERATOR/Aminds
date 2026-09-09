@@ -47,4 +47,12 @@ unsigned guest_measure_pacing(am_machine_t *m,
                               void (*drain)(void *), void *drain_ctx,
                               void (*on_field)(void *), void *field_ctx);
 
+/* R0447: the listening run - the scale guest, audio sink + governor callback,
+ * for budget_cck colour clocks of Amiga time; returns the ratio x100. */
+unsigned guest_play_scale(am_machine_t *m,
+                          const am_audio_sink_t *aud,
+                          void (*drain)(void *), void *drain_ctx,
+                          void (*on_field)(void *), void *field_ctx,
+                          uint64_t budget_cck);
+
 #endif

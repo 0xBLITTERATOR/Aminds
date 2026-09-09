@@ -2423,6 +2423,27 @@ if(M68K_GCC AND M68K_OBJCOPY)
                 ${EXEC_DIR}/link.ld
         COMMENT "RTF/D6: compiling the representative busy-machine timed guest")
 
+    # R0447: the LISTENING guest - a C-major scale on AUD0, forever, no display.
+    # Embedded in the target image (guest_image_scale.h) for the audio VERIFY;
+    # not a fidelity referent, so no golden and not in verify.
+    add_custom_command(OUTPUT ${CMAKE_BINARY_DIR}/scale68k.bin
+        COMMAND ${M68K_ENV} ${M68K_GCC} ${M68K_CFLAGS} -c ${EXEC_DIR}/crt0.s
+                -o ${CMAKE_BINARY_DIR}/crt0_scale.o
+        COMMAND ${M68K_ENV} ${M68K_GCC} ${M68K_CFLAGS}
+                -c ${EXEC_DIR}/scale.c -o ${CMAKE_BINARY_DIR}/scale68k.o
+        COMMAND ${M68K_ENV} ${M68K_GCC} ${M68K_CFLAGS} -c ${EXEC_DIR}/runtime68k.c
+                -o ${CMAKE_BINARY_DIR}/runtime_scale.o
+        COMMAND ${M68K_ENV} ${M68K_GCC} ${M68K_CFLAGS} -T ${EXEC_DIR}/link.ld
+                ${CMAKE_BINARY_DIR}/crt0_scale.o ${CMAKE_BINARY_DIR}/scale68k.o
+                ${CMAKE_BINARY_DIR}/runtime_scale.o
+                -o ${CMAKE_BINARY_DIR}/scale68k.elf
+        COMMAND ${M68K_ENV} ${M68K_OBJCOPY} -O binary
+                ${CMAKE_BINARY_DIR}/scale68k.elf ${CMAKE_BINARY_DIR}/scale68k.bin
+        DEPENDS ${EXEC_DIR}/scale.c ${EXEC_DIR}/crt0.s ${EXEC_DIR}/runtime68k.c
+                ${EXEC_DIR}/link.ld
+        COMMENT "R0447: compiling the listening guest (C-major scale on AUD0)")
+    add_custom_target(scale68k_bin DEPENDS ${CMAKE_BINARY_DIR}/scale68k.bin)
+
     add_custom_target(busyreal68k
         COMMAND ${CMAKE_COMMAND} -E echo
                 "RTF/D6: running the representative busy guest - about a minute of wall clock"

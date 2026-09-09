@@ -1328,6 +1328,34 @@ void kernel_main(uint64_t entry_exception_level)
         uart0_puts(" (target 2048)");
         uart0_puts(" underruns=");
         put_dec((uint64_t)g_audio.underruns);
+        /* R0447 LISTEN: the scale guest, paced, 10 s of Amiga time, its own
+         * counters - the ear's evidence for acceptance criterion 3. */
+        uart0_puts("\n[R0447 LISTEN] C-major scale C4..C5, 8 notes x 0.5 s, looped for 10 s of Amiga time,\n"
+                   "        paced by the governor through the R0447 path - LISTEN NOW (left channel).\n");
+        am_audio_rpi4_reset_counters(&g_audio);
+        gov_prime();
+        {
+            unsigned r_scale = guest_play_scale(&g_machine, &g_audio_sink,
+                                                audio_drain_cb, &g_audio,
+                                                gov_field_paced, &g_machine,
+                                                (uint64_t)AM_TIMING_CCK_HZ_PAL * 10u);
+            uart0_puts("[R0447 LISTEN] paced ratio=");
+            put_dec((uint64_t)r_scale);
+            uart0_puts(" (expect ~100); scale run counters: drops=");
+            put_dec((uint64_t)g_audio.elastic_drops);
+            uart0_puts(" dups=");
+            put_dec((uint64_t)g_audio.elastic_dups);
+            uart0_puts(" ring_dropped=");
+            put_dec((uint64_t)g_audio.dropped);
+            uart0_puts(" produced=");
+            put_dec((uint64_t)g_audio.produced);
+            uart0_puts(" drained=");
+            put_dec((uint64_t)g_audio.drained);
+            uart0_puts(" final_fill=");
+            put_dec((uint64_t)am_audio_rpi4_ring_fill(&g_audio));
+            uart0_puts(" underruns=");
+            put_dec((uint64_t)g_audio.underruns);
+        }
         uart0_puts("\n        R0447 READ: ring_dropped ~0 and final_fill near 2048 = the PWM rate matches the tap;"
                    "\n        drops/dups small and steady = the elastic residual (+0.038 % -> ~21 dups/s expected).");
         uart0_puts("\n        flip readback: resp=0x");
