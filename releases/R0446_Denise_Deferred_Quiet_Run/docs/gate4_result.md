@@ -31,7 +31,7 @@ reading, after this Gate and before ship, is what would.
 | `rulez68k` | ALL CHECKS PASSED, 134,782,603 CCK |
 | `test_denise_hoists` (R0445's preserved reference) | PASS, Debug and Release `-O3 -flto` |
 | cross-instance memcmps (4 full-struct, 2 prefix) | hold — sprites, playfield, collisions, master clock |
-| `bash tests/check_denise_structure.sh` | **18/18** (17 PASS lines: check 15 emits one per flag) |
+| `bash tests/check_denise_structure.sh` | **18/18**, exit 0 (19 PASS lines: check 15 emits one per flag) |
 | `bash tests/check_no_dynamic_allocation.sh` | PASS |
 | `bash tests/check_blitter_structure.sh` | untouched, still green (check 2 asserts it) |
 
