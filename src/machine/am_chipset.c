@@ -9239,6 +9239,11 @@ am_status_t am_chipset_tick(am_chipset_t *chipset, const struct am_timing *timin
 #ifdef AM_RESEARCH_DENISE_DEFER
     /* RESEARCH S2: defer this clock's den_tick; the line boundary flushes
      * the previous line's run and publishes at its own clock (see den_flush). */
+#ifdef AM_ENGINE_PROFILE
+    /* the per-class DEN wrap cannot measure a deferred call; the `chip` slot
+     * and each run's ratio= remain comparable (findings §10) */
+    (void)&am_ep_den_class;
+#endif
     if (timing->hpos == 0u) {
         DEFER_STAT(flush_line);
         den_flush(chipset);
