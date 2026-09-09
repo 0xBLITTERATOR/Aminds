@@ -67,10 +67,20 @@ opened by Francesco 2026-09-09 under the constraints determinism + Manifest.
   called*; D3 ("nothing moves above the loop", `0042:194`) **and its "Per
   period q" code sketch** (`0042:199-218`) — *amended for steps 1–3 only:
   the shift block moves, the tail does not; the sketch is illustrative and
-  now stale for those steps*; alternatives (G) and (J) — *stay rejected;
-  neither is this change*; ADR-0038 D8 / ADR-0039 D5 single-site checks —
-  *unchanged, 15/15 pass on the branch*; ADR-0051 — *untouched*
-  (`den_collide` and its tables are not in the diff).
+  now stale for those steps and for the `den_colour` signature it shows*;
+  alternatives (G) and (J) — *stay rejected; neither is this change*;
+  **ADR-0047's lineage sentence** (`0047:240-243`, "the decision ADR-0042 D3
+  already took for steps 1-3 — 'one guard over steps 1, 2 and 3, inside the
+  per-period loop'") — *falsified for steps 1–3 by D1 exactly as ADR-0042 D3
+  is: annotated in place; its `:341` ("the shape ADR-0042 chose for steps
+  1-3 is kept for steps 4-5") stays true of the tail; ADR-0047 D2 (withdrawn,
+  unshipped) would have to be re-derived on D1's shape if ever re-opened —
+  ADR-0053 Future implications*; ADR-0038 D8 / ADR-0039 D5 single-site
+  checks — *unchanged, 15/15 pass on the branch*; ADR-0051 — *untouched*
+  (`den_collide` and its tables are not in the diff); ADR-0026/0038/0039/
+  0051's other mentions of `den_tick` — *all about the tail, untouched
+  (attempt 2's sweep)*. With ADR-0047 added the enumeration is believed
+  complete (two blind sweeps).
 - **F-DH6 — Dependency analysis / model policy.** No new architecture, no new
   state, no header change (`sizeof(am_machine_t)` 1,319,336 held), no new
   PMU slot, no golden regenerated. Escalation: Gate 2 to Opus by the R0443
