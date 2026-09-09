@@ -1,6 +1,6 @@
 # R0445 — Denise pipeline hoists (housekeeping: S1 + S1b from the Denise-cost research)
 
-**Status:** **SHIPPED — ADR-0053 RATIFIED by Francesco 2026-09-09
+**Status:** **SHIPPED and A72-CONFIRMED 2026-09-09 (two-arm rule: `den:window` 204.209 → 182.177 net cyc/CCK, −10.8 % against the ≤ −7 % bar — KEPT; `chip:all` −4.7 %, whole machine 111 → 114; `tests/target/04-…` and `05-…`). ADR-0053 RATIFIED by Francesco 2026-09-09
 ("Ratifico"; D4 ship-on-host-evidence + the 7% threshold confirmed); Gates
 3–4 complete (`docs/gate4_result.md`: bit-identical on every oracle,
 shipped form busy_real −4.3% / busy −2.7% on the host); merged to main
