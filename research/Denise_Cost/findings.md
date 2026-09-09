@@ -199,3 +199,33 @@ closed and consistent across both guests.
 per period? the four-path branch? the out-parameter writes?) and design an
 exact per-CCK hoist (the mode bits are constant within a CCK, like S1's
 parameters; HAM's hold is the stateful part to keep per period).
+
+## §7 — Why `den_colour` costs ~13%, and the S1b design (2026-09-09)
+
+`den_colour` (am_chipset.c ~6792) is called ~2.3×/CCK (in-window periods) and
+per call: re-reads `bplcon0` and decodes `hires/homod/dblpf/bpu` (4 loads/tests),
+walks the path chain (DBLPF? → HAM `homod && !hires && bpu>=5`? → EHB `!homod &&
+bpu==6`? → ordinary), reads `bplcon2` in the DBLPF path, and writes three
+out-params through pointers (`*out_code/*out_pf1/*out_pf2`) — which also forces
+`code/pf1/pf2` in `den_tick` to live in memory (address-taken). The actual
+lookup is one load. So most of the per-call cost is **redundant per-period
+decode**.
+
+**Why the compiler does not remove it:** everything decoded is constant within a
+CCK (register writes land at CCK granularity; `den_tick` samples `hires/bpu`
+once per call for that reason), but the period loop stores through the same
+`chipset` pointer (`den_line/den_code/den_spr`, `den_hold`), so by aliasing the
+compiler must **reload `bplcon0` every period** even with `den_colour` inlined.
+The hoist has to be done by hand — exactly as `den_tick` already does for
+`hires/bpu/pf1h/pf2h/hstart/hstop`.
+
+**S1b design (exact):** decode the colour PATH once per CCK at the top of
+`den_tick` — `cpath ∈ {ORD, DBLPF, HAM, EHB}` from the same four conditions, and
+`pf2_in_front` from `bplcon2` — and pass them to `den_colour`, whose body keeps
+its four paths and every ADR-0037 convention verbatim but tests `cpath` instead
+of re-decoding registers. HAM still reads `den_hold` per period (the one
+genuinely per-period input). Single call site unchanged (structural checks).
+Prototype on `research/denise-s1b-colour` from **main** (not on top of S1), so
+its gain is attributed cleanly; the same oracles (per-clock goldens, frozen
+guests, memcmp) prove exactness; the same interleaved `-O3 -flto` timing
+measures it.
