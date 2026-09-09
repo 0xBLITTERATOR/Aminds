@@ -1,23 +1,13 @@
 # ADR-0050 — The Pi 4 draw path goes table-driven: a precomputed colour LUT for the 12-bit→XRGB8888 conversion
 
-- **Status:** **RATIFIED by Francesco, 2026-09-08 ("Ratifico").** The D4
-  ship bar is the engineering default — **ships iff coherent and not a
-  regression** (`+lut` ratio ≥ `+fbeff` within the ±1 band); Francesco set no
-  sharper pre-declared `+lut+audio` number, so the not-a-regression rule
-  governs (a free, byte-identical improvement is kept regardless of the
-  magnitude of the recovery, and the recovery's size still reads D5's RTF-3
-  rule). **R0442 Gate 3 opens.** Two blind Opus reviews: attempt 1 FAIL (1 BLOCKING — the
-  host-oracle run mechanism as written could not execute — 2 conditions, 5
-  minor; all applied, no design change); attempt 2 **PASS WITH CONDITIONS** (0
-  blocking; B1 confirmed genuinely fixed, C1/C2/M1–M5 all resolved; 2
-  conditions B1-a/B1-b — cite `test_rgb565.c` as git-history/unmerged, and
-  flag the host test as novel to `verify` so Gate 3 proves the `-Werror`
-  compile+run — both applied). `releases/R0442_Display_Colour_LUT/docs/gate2_review_attempt1.md`.
-  Amends **ADR-0044 D5** in the *mechanism* only — the colour mapping
-  arithmetic is unchanged and the output is byte-identical; the annotation
-  records that the 32-bpp XRGB8888 draw path applies D5's mapping via a
-  precomputed table instead of inline. At Gate 5 the review history moves to
-  `docs/adr_history.md` and this header is cleaned.
+- **Status:** **RATIFIED by Francesco 2026-09-08; SHIPPED — target-validated
+  (Boot 1) and merged to main.** The D4 ship bar was the engineering default
+  (ships iff coherent and not a regression). Amends **ADR-0044 D5** in the
+  *mechanism* only — the colour mapping arithmetic is unchanged and the output
+  is byte-identical; the 32-bpp XRGB8888 draw path applies D5's mapping via a
+  precomputed table instead of inline. Gate 2 (two blind Opus reviews) and the
+  ship reading are recorded in `releases/R0442_Display_Colour_LUT/docs/adr_history.md`
+  (and `docs/gate2_review_attempt1.md`).
 - **Date:** 2026-09-08.
 - **Release:** R0442 (Platform Output — the colour LUT). Gate 0 record:
   `releases/R0442_Display_Colour_LUT/docs/research_gate0.md` — F-LUT-1…4.

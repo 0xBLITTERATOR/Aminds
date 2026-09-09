@@ -1,20 +1,17 @@
 # ADR-0051 — Denise collision detection goes table-driven: a precomputed collision LUT (Q-DN-COST)
 
-- **Status:** **RATIFIED by Francesco, 2026-09-08 ("Ratifico").** Includes his
+- **Status:** **RATIFIED by Francesco 2026-09-08; SHIPPED — merged to main; A72
+  confirmed at the target (den_collide free, dncol net ~0).** Includes his
   one-time recorded exception to ADR-0049 D6 (proceed on the host measurement;
-  the target confirms the A72 magnitude and closes D6 — this release only).
-  **R0443 Gate 3 opens.** At Gate 5 the review history moves to
-  `docs/adr_history.md` and this header is cleaned. Blind Gate 2 (Opus): **PASS WITH CONDITIONS** — 0 BLOCKING,
-  4 conditions (C1 reset must rebuild the tables or unprogrammed CLXDAT reads
-  $0000 not $0001; C2 test the state machine not just table contents; C3
-  eager rebuild + struct-after-`den_hist` for determinism; C4 both `clxcon`
-  writers rebuild), 4 minor — **all applied** (`docs/gate2_review_attempt1.md`).
-  The mechanism, the factored decomposition and the bit-identical-CLXDAT
-  guarantee were verified sound against the source. Amends **ADR-0039** (Denise
-  collision detection) in the *implementation* only — the collision semantics and the
-  value of CLXDAT at every colour clock are unchanged and bit-identical; the
-  annotation records that `den_collide` applies ADR-0039's logic via a
-  precomputed table instead of a per-pixel branchy computation.
+  the target confirmed the A72 magnitude and closed D6 — this release only).
+  Amends **ADR-0039** (Denise collision detection) in the *implementation* only
+  — the collision semantics and the value of CLXDAT at every colour clock are
+  unchanged and bit-identical; `den_collide` applies ADR-0039's logic via a
+  precomputed table instead of a per-pixel branchy computation. Gate 2 (two
+  blind Opus reviews — the second caught the C1 reset-init fidelity trap) and
+  the ship reading are recorded in
+  `releases/R0443_Denise_Collision_LUT/docs/adr_history.md` (and
+  `docs/gate2_review_attempt1.md`).
 - **Date:** 2026-09-08.
 - **Release:** R0443 (Denise collision LUT). Gate 0 record:
   `releases/R0443_Denise_Collision_LUT/docs/research_gate0.md` — F-CL1…F-CL5.
