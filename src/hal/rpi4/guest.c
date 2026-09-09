@@ -290,10 +290,20 @@ int guest_run(am_machine_t *m)
  * per-line framebuffer fill and per-64-CCK audio tap+drain are exactly the
  * Platform Output cost being measured. `drain` (if non-NULL) is called
  * every DRAIN_EVERY steps so the audio device consumes the ring at its own
- * rate without blocking the timed run (opportunistic; audio quality is not
- * the point here, CPU charge is). Detaches both sinks before returning.
+ * rate without blocking the timed run. Detaches both sinks before returning.
+ *
+ * R0447 (boot 2 of 2026-09-09): the cadence is a DELIVERY requirement, not
+ * a convenience. The PWM FIFO holds 16 words = 8 stereo pairs; at the tap's
+ * 55,420 pairs/s (ADR-0046 D2, matched by R0447) it empties in 144 us, and
+ * an empty FIFO makes the PWM insert gaps (PWM_STA GAPO) that no ring
+ * counter sees. The busy guest executes ~707k steps/s (26.9M steps in 38 s),
+ * so 144 us ~ 100 steps; the old 4096 (~5.8 ms) delivered ~5,900 pairs/s of
+ * 55,420 (boot 2: drained=223,142 of produced+dropped=2.1M). 32 steps
+ * (~45 us, a 3x margin under the FIFO time) keeps it fed; the call is a few
+ * MMIO writes and costs <0.1 % of the run. The audio cost R-PO measures is
+ * therefore the REAL delivery cost from here on.
  */
-#define DRAIN_EVERY 4096u
+#define DRAIN_EVERY 32u
 
 unsigned guest_measure_busy(am_machine_t *m,
                             const am_display_sink_t *disp,

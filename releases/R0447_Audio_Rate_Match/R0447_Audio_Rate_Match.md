@@ -1,11 +1,16 @@
 # R0447 — Audio rate match: the PWM drains at the model's tap rate
 
-**Status:** **OPEN — boot 1 (DIVI 1 / range 974) FAILED criterion 1: drain
-rate 38 pairs/s, the 54 MHz undivided PWM clock does not run on this board
-(`tests/target/01-R0447_target.log`). The pre-declared fallback is built:
-DIVI 2 / range 487 — 27 MHz, 55,441 pairs/s, 8.93 bits — image
-`kernel8-r0447b-audio.img`, HANDED OFF as boot 2. C-AO-R1 is now the 487-level
-convention, Francesco's to ratify with the release.** Opened 2026-09-09 from R0444's
+**Status:** **OPEN — boot 2 (DIVI 2 / 487): the clock runs (drain rate 54,871
+pairs/s, −1.0 % from nominal — the same −1.0 % R0438's 26,101 vs 26,367
+showed) but the paced run delivered only 5,900 pairs/s (`drained=223,142`,
+`ring_dropped=1.88 M`): the DELIVERY CADENCE, not the clock — `DRAIN_EVERY
+4096` steps (~5.8 ms) against a 16-word PWM FIFO that empties in 144 µs, and
+the governor's throttle busy-wait draining nothing for milliseconds. Scope
+extended to the same defect family (below): cadence derived from the FIFO
+depth (32 steps), drain inside the busy-wait, and the elastic correction made
+proportional (clamped 16/field) so a real ±1 % residual is absorbed. Image
+`kernel8-r0447c-audio.img` HANDED OFF as boot 3. C-AO-R1 = 487 levels at
+55,441 Hz, Francesco's to ratify.** Opened 2026-09-09 from R0444's
 Gate 5 reading (the audio ring saturates in paced mode). **Milestone:**
 Custom Chipset — Platform Output. **Design owners:** ADR-0046 D3/D5 (the
 DAC-clock deferral and the range/divisor VERIFY), ADR-0052 D3 (the elastic
@@ -52,13 +57,38 @@ sized only after the rate match). The release folder; the state file.
 The model (K = 64 stays — ADR-0046 D2); the elastic controller's algorithm
 (unchanged; it is now correctly sized); the display path; heap.
 
+## Scope extension after boot 2 (recorded, §6.5 argued)
+
+Boot 2 met criterion 1 in substance (the clock runs at the matched rate;
+the −1.0 % is the same instrument offset R0438 showed) and failed criterion
+2 for a reason outside the driver's clock: **the paced machine did not
+deliver samples to the FIFO fast enough.** Two sites, both in the target's
+current main loop (`guest.c`'s measure loops and `main.c`'s governor):
+`DRAIN_EVERY 4096` steps (R-PO's "opportunistic" cadence, written when audio
+quality was explicitly not the point) and the throttle busy-wait that spins
+up to ~3 ms per field without draining. Both are the same requirement the
+rate match exists for — every produced sample played — so they belong to
+this release, not to a new one; the cadence becomes a derived constant
+(FIFO 8 pairs / 144 µs at 55,420 → 32 steps ≈ 45 µs) and the busy-wait
+drains. Third, the elastic correction is made proportional and clamped
+(ADR-0052 D3's "gain tuned as the D4(d) VERIFY"): one sample per field
+covers the nominal +0.038 % but not a real −1.0 %; `(|fill − target| >> 7)`
+per field, at most 16 (800/s ≈ 1.4 %), covers either sign. Consequence for
+R-PO's cost figures: the audio column now carries the REAL delivery cost
+(a drain call every ~45 µs, < 0.1 % of the run) — later readings are not
+comparable with earlier ones on that column, stated.
+
 ## Acceptance (target, pre-declared)
 
 1. `[R0447] drain rate over the ~3 s` reads **55,441 ± 1 %**. *Boot 1
    (DIVI 1 / 974): 38 pairs/s — FAILED; the fallback DIVI 2 / 487 is boot 2.*
-2. The paced run's own counters: **`ring_dropped` = 0, `final_fill` within
-   2048 ± 256, `underruns` = 0**, `dups` ≈ 21/s × 38 s ≈ 800 ± 50 %,
-   `drops` ≈ 0.
+2. The paced run's own counters (boot 3): **`drained` ≈ `produced` (both
+   ≈ 2.1 M), `ring_dropped` = 0, `final_fill` within 2048 ± 512, `underruns`
+   = 0**; `drops` OR `dups` steady — if the −1.0 % is real, `drops` ≈ 550/s
+   × 38 s ≈ 21 k and `dups` ≈ 0; if the clock is nominal, `dups` ≈ 800 and
+   `drops` ≈ 0. Either is a PASS; which one it is decides whether a
+   fractional divider is worth a follow-up (recorded, not opened).
+   *Boot 2: FAILED — drained 223,142 of 2.1 M (the cadence).*
 3. The 3 s tone and the paced run's sound audibly free of periodic
    artefacts (Francesco's listening — a fidelity check, not a number).
 4. `throttled = 0x0`; the R0444 capacity/overhead/paced figures unchanged

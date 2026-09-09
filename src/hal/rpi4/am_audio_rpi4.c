@@ -424,24 +424,46 @@ void am_audio_rpi4_elastic_field(am_audio_rpi4_t *dev)
     }
     fill = (dev->head - dev->tail) & (AM_AUDIO_RPI4_RING_CAP - 1u);
 
+    /* R0447: the correction is PROPORTIONAL to the fill error and clamped -
+     * (|fill - target| >> 7) samples per field, at most AM_AUDIO_RPI4_ELASTIC_MAX
+     * (16). One sample per field (R0444) reaches 50 samples/s, enough for the
+     * +0.038 % nominal residual (21/s) but not for the ~1 % the board's drain
+     * rate print suggests (55,420 - 54,871 = 549/s); 16 per field = 800/s
+     * covers 1.4 %. Inside the deadband nothing moves; at the deadband edge
+     * the step is 2, at a full ring 16. Still a slow controller, not a
+     * resample (ADR-0052 D3); a nudge of at most 16 in 1,108 samples/field. */
     if (fill > AM_AUDIO_RPI4_TARGET_FILL + AM_AUDIO_RPI4_ELASTIC_DEADBAND) {
-        /* Too full: drop the oldest sample (consumer catches up by one). */
-        if (dev->tail != dev->head) {
+        uint32_t k = (fill - AM_AUDIO_RPI4_TARGET_FILL) >> 7;
+        if (k > AM_AUDIO_RPI4_ELASTIC_MAX) {
+            k = AM_AUDIO_RPI4_ELASTIC_MAX;
+        }
+        /* Too full: drop the k oldest samples (the consumer catches up). */
+        while (k != 0u && dev->tail != dev->head) {
             dev->tail = (dev->tail + 1u) & (AM_AUDIO_RPI4_RING_CAP - 1u);
             dev->elastic_drops++;
+            k--;
         }
     } else if (!dev->measurement_mode
                && fill != 0u
                && fill + AM_AUDIO_RPI4_ELASTIC_DEADBAND
                       < AM_AUDIO_RPI4_TARGET_FILL) {
-        /* Too empty: duplicate the newest queued sample once, if the ring
-         * has room (leave one slot, matching am_audio_rpi4_ring_free). */
-        uint32_t next = (dev->head + 1u) & (AM_AUDIO_RPI4_RING_CAP - 1u);
-        if (next != dev->tail) {
-            uint32_t last = (dev->head - 1u) & (AM_AUDIO_RPI4_RING_CAP - 1u);
+        uint32_t k = (AM_AUDIO_RPI4_TARGET_FILL - fill) >> 7;
+        if (k > AM_AUDIO_RPI4_ELASTIC_MAX) {
+            k = AM_AUDIO_RPI4_ELASTIC_MAX;
+        }
+        /* Too empty: duplicate the newest queued sample k times, while the
+         * ring has room (leave one slot, matching am_audio_rpi4_ring_free). */
+        while (k != 0u) {
+            uint32_t next = (dev->head + 1u) & (AM_AUDIO_RPI4_RING_CAP - 1u);
+            uint32_t last;
+            if (next == dev->tail) {
+                break;
+            }
+            last = (dev->head - 1u) & (AM_AUDIO_RPI4_RING_CAP - 1u);
             dev->buf[dev->head] = dev->buf[last];
             dev->head = next;
             dev->elastic_dups++;
+            k--;
         }
     }
 }

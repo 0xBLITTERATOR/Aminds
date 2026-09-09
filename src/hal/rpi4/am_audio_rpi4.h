@@ -68,6 +68,7 @@
  */
 #define AM_AUDIO_RPI4_TARGET_FILL   (AM_AUDIO_RPI4_RING_CAP / 2u)   /* 2048 */
 #define AM_AUDIO_RPI4_ELASTIC_DEADBAND (AM_AUDIO_RPI4_RING_CAP / 16u) /* 256 */
+#define AM_AUDIO_RPI4_ELASTIC_MAX      16u   /* R0447: max samples dropped/duplicated per field (800/s ~ 1.4 %) */
 
 typedef struct am_audio_rpi4_sample {
     int16_t left;

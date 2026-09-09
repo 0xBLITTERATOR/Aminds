@@ -478,6 +478,10 @@ static void gov_field_paced(void *ctx)
     gov_present_and_track();
     for (;;) {
         uint64_t now;
+        /* R0447: the throttle wait can last milliseconds (1.2x machine, 20 ms
+         * field -> ~3 ms idle); the PWM FIFO empties in 144 us. Drain while
+         * waiting, or the idle time becomes audio gaps. */
+        am_audio_rpi4_drain(&g_audio);
         __asm__ volatile("mrs %0, cntpct_el0" : "=r"(now));
         if ((int64_t)(now - deadline) >= 0) {
             break;   /* deadline reached (signed compare tolerates wrap) */
