@@ -1,0 +1,37 @@
+# R0446 first A72 reading (ADR-0054 D5), SPIKE arm — kernel8-S2-spike.img (research/denise-s2-defer
+# @ c5449e66, -DAM_RESEARCH_DENISE_DEFER, default configuration, busy_real swap; 522,600 b sha256
+# 5eff1e00…). Francesco's boot, 2026-09-09 evening, immediately after the base arm. Board warm
+# ([health before n0] 40.9 °C -> 45.2 °C at the end); within-boot validity met: none flat (135 x6)
+# and throttled 0x0 throughout; steps=26885971 cck=134784170 on every run (identical to the base).
+# Raw UART as pasted (bring-up PASS; R0375 timed guest 3.45x — was 1.98x on the base arm: rulez
+# has no display, so every Denise line is a quiet run).
+=== Aminds R-PO - Platform Output cost (RTF-3) ===
+        [health before n0 (cold)] temp_mC=40857 throttled=0x00000000
+        [run] steps=26885971 cck=134784170 wall_ms=28025        <- none n0
+        [health after n0] temp_mC=44266 throttled=0x00000000
+        [run] steps=26885971 cck=134784170 wall_ms=28020        <- +hook
+        [health after +hook] temp_mC=43292 throttled=0x00000000
+        [run] steps=26885971 cck=134784170 wall_ms=28024        <- none n1
+        [run] steps=26885971 cck=134784170 wall_ms=28872        <- +fb
+        [run] steps=26885971 cck=134784170 wall_ms=28023        <- none n2
+        [run] steps=26885971 cck=134784170 wall_ms=29240        <- +fb+audio
+        [run] steps=26885971 cck=134784170 wall_ms=28023        <- none n3
+        [run] steps=26885971 cck=134784170 wall_ms=30113        <- +fbeff
+        [run] steps=26885971 cck=134784170 wall_ms=30488        <- +fbeff+audio
+        [run] steps=26885971 cck=134784170 wall_ms=28019        <- none n4
+[R-PO] EFFICIENT (inline) fill: +fbeff=126  +fbeff+audio=124 (vs none 135)
+        [run] steps=26885971 cck=134784170 wall_ms=29122        <- +lut
+        [run] steps=26885971 cck=134784170 wall_ms=29494        <- +lut+audio
+        [run] steps=26885971 cck=134784170 wall_ms=28025        <- none n5
+[R0442 colour LUT] +lut=130  +lut+audio=128 (vs none 135, vs +fbeff 126)
+        [health after n3 (end)] temp_mC=45240 throttled=0x00000000
+[R-PO] thermal control - none x4 (run order): 135 135 135 135
+[R-PO] config vs its PRECEDING none (thermal-matched):
+        +hook(no copy)=135 (vs none 135)   +fb=131 (vs none 135)   +fb+audio=129 (vs none 135)
+# READING (ADR-0054 D5, pre-declared): six none wall_ms = 28025 28024 28023 28023 28019 28025;
+# sorted 28019 28023 28023 28024 28025 28025; MEDIAN = 28023.5 ms. Base median 30071.0 ms.
+# 28023.5 / 30071.0 = 0.9319 -> the spike is 6.81 % FASTER; the rule required <= 96.5 % (29018.5).
+# => GATE 3 OF R0446 OPENS. Corroboration: integer none 126 -> 135 (+9 units, rule >= 5); the
+# in-boot spread of the six none values is 6 ms (0.02 %) on both arms.
+# Side readings: busy+output (+lut+audio) 119 -> 128 = 1.28x on the representative guest; the timed
+# guest (no display) 1.98x -> 3.45x. Both arms differ by the spike alone.

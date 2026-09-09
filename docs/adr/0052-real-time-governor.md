@@ -1,19 +1,16 @@
 # ADR-0052 — The Real-Time Governor: pace the model to real Amiga time (own-the-scan-out), double-buffer with a zero-copy flip, elastic audio
 
-- **Status:** **RATIFIED by Francesco, 2026-09-08 ("ratifico"). R0444 Gate 3
-  opens.** At Gate 5 the review history moves to `docs/adr_history.md` and this
-  header is cleaned. Two blind Opus reviews: attempt 1 FAIL (1 BLOCKING —
-  the acceptance metric was incoherent, a correctly-throttling governor reads
-  1.0× and would fail both criteria; fixed by measuring capacity with every
-  real-time-sync wait excluded — plus 5 conditions, 3 minor); attempt 2 **PASS
-  WITH CONDITIONS** (B1 confirmed genuinely resolved, C1–C5/M1 resolved; 2 new
-  conditions N1 [exclude ALL sync-waits, not just the throttle] + N2 [annotate
-  ADR-0044 D1/D5 in place] + minors N3/N4 — ALL applied). Both reviews confirmed
-  the architecture (D1/D2/D3) sound and every citation clean.
-  `releases/R0444_Pacing_Governor/docs/gate2_review_attempt1.md`. Resolves ADR-0044 D3's two deferrals (the
-  Real-Time Governor, and the double-buffering/swap policy) **and ADR-0046 D3's
-  elastic-audio / DAC-clock-governor deferral** on the R0436/R0438 bring-up
-  measurements.
+- **Status:** **RATIFIED by Francesco 2026-09-08 ("ratifico"); SHIPPED —
+  target-validated 2026-09-09 and merged to main: capacity 117 (≥ 115),
+  governor overhead 0.01× (≤ 0.03×), paced 1.00× (37,996 ms for 38,000 ms of
+  Amiga time), underruns 0, flip accepted — D5's pre-declared consequence:
+  RTF-3 CLOSED.** D4(d)'s second half — the elastic controller's gain — is
+  NOT discharged: one sample per field against a measured ~5.2 % (~27
+  samples/field) mismatch saturates the ring; tuning is R0447's (this ADR's
+  own "tuned as the D4(d) VERIFY"). This is the clean ratified text; the Gate 2
+  history (two blind Opus reviews) and the Gate 5 reading are in
+  `releases/R0444_Pacing_Governor/docs/adr_history.md`,
+  `docs/gate2_review_attempt1.md` and `docs/gate5_reading.md`.
 - **Date:** 2026-09-08.
 - **Release:** R0444 (Platform Output — pacing). Gate 0 record:
   `releases/R0444_Pacing_Governor/docs/research_gate0.md` — F-PG1…F-PG4.

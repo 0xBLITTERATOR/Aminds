@@ -1,15 +1,13 @@
 # R0444 — Platform Output: pacing / the Real-Time Governor
 
-**Status:** **ADR-0052 RATIFIED 2026-09-08; Gates 3-4 COMPLETE on
-`release/r0444-pacing-governor` (pushed) — HANDED OFF for the target session.**
-Cross builds + host verify green (129 suites; sizeof unchanged, model
-untouched); kernel8.img 521,320 bytes sha 8a8b4c2c; diff only src/hal/rpi4/.
-Hand-off: `docs/gate4_handoff.md`; image staged `~/aminds-target-images/kernel8-pacing.img`.
-Gate 5 reads D5: `+pacing` capacity ≥ 1.15× (⇔ overhead ≤ 0.03×) + paced ~1.0×
-→ RTF-3 CLOSES + Historical Boot opens; else not shipped + optimize governor.
-Two blind Opus Gate 2 reviews (attempt 1 FAIL on the incoherent acceptance
-metric — fixed; attempt 2 PASS WITH CONDITIONS, all applied);
-`docs/gate2_review_attempt1.md`. The missing Platform Output component — paces the free-running model
+**Status:** **SHIPPED — target-validated 2026-09-09 (`docs/gate5_reading.md`,
+`tests/target/01-R0444_target.log`): capacity 117 ≥ 115, overhead 0.01× ≤
+0.03×, paced 1.00×, underruns 0, flip accepted, bands clean; valid (`none`
+123×4 flat, `throttled = 0x0`). D5's pre-declared consequence: merged to main
+`--no-ff`, RTF-3 CLOSED, Historical Boot opens. D4(d)'s elastic gain NOT
+discharged (one sample/field vs a measured ~5.2 % mismatch → ring saturates,
+`final_fill = 4095`): R0447.** ADR-0052 RATIFIED 2026-09-08; image
+kernel8.img 521,320 bytes sha 8a8b4c2c. The missing Platform Output component — paces the free-running model
 (ADR-0044 D3) to real Amiga rate, completes the Custom Chipset milestone's
 Platform Output track, closes RTF-3 after measurement (against the corrected
 **1.15×** criterion), and enables the Historical Boot milestone. **Milestone:**

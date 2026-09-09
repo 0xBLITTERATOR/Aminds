@@ -3,8 +3,11 @@
 - **Status:** **RATIFIED by Francesco 2026-09-09 ("Ratifico") — with
   D4's recommended disposition (ship on the host evidence; A72 two-arm
   confirmation batched) and the 7% `den:window` threshold confirmed as
-  proposed; Gates 3–4 complete; SHIPPED — merged to main `--no-ff`; A72
-  reading pending under D4.** This is the clean ratified text; the Gate 2
+  proposed; Gates 3–4 complete; SHIPPED — merged to main `--no-ff`; **A72
+  CONFIRMED 2026-09-09 under D4's two-arm rule: `den:window` 204.209 →
+  182.177 net cyc/CCK (−10.8 %, rule ≤ −7 %), `chip:all` −4.7 %, whole
+  machine +2.7 % — R0445 IS KEPT** (`releases/R0445_Denise_Pipeline_Hoists/
+  tests/target/04-…E-base-arm.log`, `05-…E-r0445-arm.log`).** This is the clean ratified text; the Gate 2
   history (two blind Opus reviews — attempt 1 FAIL on a citation defect,
   attempt 2 PASS WITH CONDITIONS, both re-deriving D1/D2 independently with
   0 differences), the ratification and the Gate 3/4 record are in

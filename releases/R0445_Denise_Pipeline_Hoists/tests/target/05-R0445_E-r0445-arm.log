@@ -1,0 +1,27 @@
+# R0445 two-arm reading, R0445 arm — kernel8-E-r0445-arm.img (merge eb883876 = main WITH R0445,
+# -DAMINDS_ENGINE_PROFILE=ON, busy_real swap; 527,340 b sha256 26f6f75d…). Francesco's boot,
+# 2026-09-09 evening, immediately after the base arm. Raw UART as pasted (bring-up PASS; R0375
+# 1.78x in this profile build). Validity: throttled=0x0 throughout; temp 40.4 -> 47.2 °C.
+[health before PMU runs] temp_mC=40370 throttled=0x00000000
+[PMU] cal: run_cycles=49728459171 ratio=114 MHz~1491  wall_ms=33149   (base: 51276445966 / 111 / 34181)
+[PMU] cpu: ratio=116   instr: calls=26885971 cycles=18732267854      (base 19090988290)
+[PMU] cck: ratio=114   elapse 11944301959  grant 4014828347  debt 23893515326
+[PMU] chip: ratio=114  all: cycles=36799646460                      (base 38557020086)
+[PMU] den: run_cycles=50789492322 ratio=112 MHz~1496
+        vclosed: calls=24193907 cycles=2085878624                  (base 2114938274)
+        border: calls=32154424 cycles=3255744116                   (base 3351251222)
+        window: calls=78435839 cycles=14995137708                  (base 16723268321)
+[PMU] dncol: ratio=108  outwin 227341996/2046077964  inwin 311794684/2818826733
+[health after PMU runs] temp_mC=47188 throttled=0x00000000
+[PMU] instrument overhead ('cal') = 9.000 cycles/call; CCK/run=134784170
+[PMU] engine:class   %ofCCK   net_cyc/CCK   net_ns/CCK   contrib_%run
+[PMU] den:vclosed   17.950%   77.215   51.476   3.678%   (base 78.416)
+[PMU] den:border    23.856%   92.253   61.502   5.840%   (base 95.223)
+[PMU] den:window    58.193%  182.177  121.451  28.134%   (base 204.209)
+[PMU] chip:all      100.000%  264.026  176.017  71.332%  (base 277.064)
+[PMU] cpu:instr     net_cyc/call=687.730 (base 701.072)
+[PMU] E1 BOUND = 5.528%; + Denise border 5.840% -> 11.368%
+# READING (ADR-0053 D4, pre-declared): den:window 182.177 vs base 204.209 = -10.8 %; the rule
+# required <= 189.91 (-7 %). R0445 IS KEPT. Corroboration: chip:all -4.7 %, cal-run ratio
+# 111 -> 114 (+2.7 % whole-machine), cal wall 34,181 -> 33,149 ms (-3.0 %); den:border -3.1 %,
+# den:vclosed -1.5 % (the shift-register batch also runs in the border). dncol unchanged (floor).

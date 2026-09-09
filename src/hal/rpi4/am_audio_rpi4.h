@@ -52,6 +52,23 @@
 #define AM_AUDIO_RPI4_RING_POW2  12u
 #define AM_AUDIO_RPI4_RING_CAP   (1u << AM_AUDIO_RPI4_RING_POW2)   /* 4096 */
 
+/*
+ * R0444 (ADR-0052 D3): the elastic controller's tuning constants. Both are
+ * D4(d) bring-up VERIFY figures (settled on the board over a minutes-long
+ * run holding underruns=0), #defined and documented here rather than
+ * buried as literals.
+ *
+ * TARGET_FILL is the ring fill level the controller steers toward - half
+ * the usable ring, so there is equal slack to absorb a burst of production
+ * (toward overrun) or a burst of drain (toward underrun). DEADBAND is the
+ * no-action band around the target: the controller nudges by at most ONE
+ * sample per field, and only once the fill has drifted outside +/- DEADBAND,
+ * so the adjustment is SLOW (a tracking loop, D3), never a per-sample
+ * fixed-ratio resample. RING_CAP/16 = 256 samples ~= 4.6 ms at 55.4 kHz.
+ */
+#define AM_AUDIO_RPI4_TARGET_FILL   (AM_AUDIO_RPI4_RING_CAP / 2u)   /* 2048 */
+#define AM_AUDIO_RPI4_ELASTIC_DEADBAND (AM_AUDIO_RPI4_RING_CAP / 16u) /* 256 */
+
 typedef struct am_audio_rpi4_sample {
     int16_t left;
     int16_t right;
@@ -76,6 +93,26 @@ typedef struct am_audio_rpi4 {
     uint32_t underruns;  /* times the drain held the last sample (empty ring) */
 
     int ready;           /* non-zero once the PWM device init succeeded      */
+
+    /*
+     * R0444 (ADR-0052 D3): the elastic controller's state. It sits ON TOP
+     * of the ADR-0046 tap/mix and underrun-hold (all unchanged): a SLOW
+     * once-per-field tracking loop that keeps the ring fill near
+     * AM_AUDIO_RPI4_TARGET_FILL against the ~5% producer/consumer rate
+     * mismatch R0438 measured, WITHOUT a per-sample resample. Each field it
+     * may drop the oldest queued sample (fill too high) or duplicate the
+     * newest (fill too low) - at most one, and only outside the deadband.
+     * elastic_drops/dups count those nudges (bring-up diagnostics).
+     *
+     * measurement_mode makes the producer strictly DROP on overrun and the
+     * controller take no fill-raising action, so nothing can pace the D5
+     * capacity measurement on the ring (N1). It does NOT change the shipped
+     * playback path (which already drops on a full ring); it only guarantees
+     * the non-blocking invariant for the measurement.
+     */
+    int      measurement_mode; /* N1: producer drops on overrun, never blocks */
+    uint32_t elastic_drops;    /* elastic controller dropped an oldest sample  */
+    uint32_t elastic_dups;     /* elastic controller duplicated a newest sample*/
 
     /* D5 VERIFY diagnostics, captured at init and readable after: the
      * clock-manager control (bit 7 = BUSY/running) and divisor readbacks,
@@ -127,5 +164,30 @@ uint32_t am_audio_rpi4_ring_free(const am_audio_rpi4_t *dev);
  * show whether the FIFO is still full after the drain loop (PWM not
  * consuming) vs cycling. Reads hardware; no state. */
 uint32_t am_audio_rpi4_pwm_sta(void);
+
+/*
+ * R0444 (ADR-0052 D3): the ring fill level (samples currently queued,
+ * producer's view). The controller's input and a bring-up readout. 0 if
+ * dev is NULL.
+ */
+uint32_t am_audio_rpi4_ring_fill(const am_audio_rpi4_t *dev);
+
+/*
+ * R0444 (ADR-0052 D3 / §4 N1): put the device in measurement mode so the
+ * producer strictly drops on overrun and the elastic controller takes no
+ * fill-raising action - the non-blocking guarantee the D5 capacity
+ * measurement needs. `on` non-zero enables. No effect on the shipped
+ * playback path.
+ */
+void am_audio_rpi4_set_measurement_mode(am_audio_rpi4_t *dev, int on);
+
+/*
+ * R0444 (ADR-0052 D3): the elastic controller, run ONCE PER FIELD by the
+ * governor. A slow tracking loop: nudges the ring by at most one sample per
+ * field toward AM_AUDIO_RPI4_TARGET_FILL, only once the fill has drifted
+ * outside the deadband. Never a per-sample resample. No-op if dev is NULL
+ * or not ready.
+ */
+void am_audio_rpi4_elastic_field(am_audio_rpi4_t *dev);
 
 #endif /* AMINDS_HAL_RPI4_AM_AUDIO_RPI4_H */

@@ -1,0 +1,66 @@
+# R0444 — target boot capture (Francesco, 2026-09-09 evening), image kernel8-pacing.img
+# (521,320 b, sha256 8a8b4c2c…, branch release/r0444-pacing-governor). Raw UART text
+# as pasted; the photo of the eight bands (red, green, blue, yellow, cyan, magenta,
+# white, orange top-to-bottom, orange only at the bottom, no seam) was inspected and
+# is clean. Sections before R-PO are the standing bring-up stages (all PASS).
+
+=== Aminds R0374 - Target Configuration ===
+[BOOT] 1-2 entry reached, .bss cleared; firmware entry EL=2, running at EL1
+[BOOT] 3 building translation tables, enabling MMU + D-cache + I-cache
+[BOOT] 4 MMU and caches ENABLED - this line came through the new mapping
+[BOOT] 5 C environment live, machine model linked
+[BOOT] 6 am_machine_init -> AM_OK
+[BOOT] 7 am_memory_load_rom -> AM_OK
+[BOOT] 8 am_machine_reset -> AM_OK
+*** R0374 PASS
+=== Aminds R0375 - R0362's timed guest, on this board ===
+20 lines, 26916013 steps, 134782603 colour clocks = 38.000 s of Amiga time
+host wall clock 18.871 s (generic timer at 54000000 Hz) -> this machine runs at 2.01x real Amiga speed on a Raspberry Pi 4,
+=== RESULT: ALL CHECKS PASSED ===
+*** R0375 PASS ***
+=== Aminds R0436 - Denise to the VideoCore framebuffer ===
+[R0436] mailbox framebuffer init -> OK (attempt 1)  base=0x000000003E9C0000 pitch=3648 912x313@32bpp (granted geometry)
+=== Aminds R0438 - Paula to the PWM audio device ===
+[R0438] PWM audio init -> OK (ring cap=4096)
+[R0438] D5: CM_PWMCTL=0x00000091 (BUSY/running=1) CM_PWMDIV=0x00002000 PWM_CTL=0x00002121 PWM_STA=0x00000002
+[R0438] paced ~3s with the audio sink attached: produced=82397 drained=78303 underruns=0 dropped=0 PWM_STA=0x00000032
+
+=== Aminds R-PO - Platform Output cost (RTF-3) ===
+[R-PO] fb base=0x000000003E9C0000 pitch=3648 912x313
+        [health before n0 (cold)] temp_mC=34038 throttled=0x00000000
+        [run] steps=26885971 cck=134784170 wall_ms=30703
+        [health after n0] temp_mC=36473 throttled=0x00000000
+        [run] steps=26885971 cck=134784170 wall_ms=30741
+        [health after +hook] temp_mC=36473 throttled=0x00000000
+        [run] steps=26885971 cck=134784170 wall_ms=30714
+        [run] steps=26885971 cck=134784170 wall_ms=31624
+        [run] steps=26885971 cck=134784170 wall_ms=30713
+        [run] steps=26885971 cck=134784170 wall_ms=31900
+        [run] steps=26885971 cck=134784170 wall_ms=30795
+        [run] steps=26885971 cck=134784170 wall_ms=32824
+        [run] steps=26885971 cck=134784170 wall_ms=33109
+        [run] steps=26885971 cck=134784170 wall_ms=30795
+[R-PO] EFFICIENT (inline) fill: +fbeff=115  +fbeff+audio=114 (vs none 123)
+        [run] steps=26885971 cck=134784170 wall_ms=31793
+        [run] steps=26885971 cck=134784170 wall_ms=32134
+        [run] steps=26885971 cck=134784170 wall_ms=30747
+[R-PO] R0442 colour LUT: +lut=119  +lut+audio=118 (vs none 123, vs +fbeff 115)
+        [health after n3 (end)] temp_mC=40857 throttled=0x00000000
+[R-PO] thermal control - none x4 (run order): 123 123 123 123
+[R-PO] config vs its PRECEDING none (thermal-matched):
+        +hook(no copy)=123 (vs none 123)   +fb=120 (vs none 123)   +fb+audio=119 (vs none 123)
+
+=== Aminds R-PO +pacing - Real-Time Governor capacity (ADR-0052 D5) ===
+[R-PO+pacing] fb 912x313 virt_h=626 double_buffered=1
+        [run] steps=26885971 cck=134784170 wall_ms=31964
+        [pacing run] steps=26885971 cck=134784170 wall_ms=32427
+        [pacing run] steps=26885971 cck=134784170 wall_ms=37996
+[R-PO+pacing] busy+output=118  +pacing(capacity)=117  paced(throttle ON)=100
+        governor overhead = (busy+output) - capacity = 0.01x
+        elastic: drops=3806 dups=0 final_fill=4095 underruns=0
+        flip readback: resp=0x80000000 yoff=0
+        PRE-DECLARED (D5): capacity >=115 (1.15x) <=> overhead <=3 (0.03x)
+        -> SHIP + RTF-3 CLOSES; below -> NOT shipped, optimize governor first.
+        paced(throttle ON) ~100 (1.00x) proves pacing holds real time (D4c).
+
+=== Aminds R0422 - keyboard UART ingest, on this board === (stage reached; keyboard not attached)

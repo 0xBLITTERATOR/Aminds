@@ -27,6 +27,7 @@
 #include "aminds/am_memory.h"
 #include "aminds/am_cpu.h"
 #include "aminds/am_bus.h"
+#include "aminds/am_timing.h"   /* R0444: AM_TIMING_CCK_HZ_PAL (PAL colour clock) */
 #include "aminds/am_input_bridge.h"
 #include "aminds/am_kbd_model.h"
 
@@ -383,6 +384,107 @@ static am_display_sink_t g_fb_sink;
  */
 static am_audio_rpi4_t  g_audio;
 static am_audio_sink_t  g_audio_sink;
+
+#ifndef AM_ENGINE_PROFILE
+/* ------------------------------------------------------------------ */
+/*
+ * R0444 (ADR-0052 D1) - THE REAL-TIME GOVERNOR, own-the-scan-out.
+ *
+ * The model is the time authority. After the model advances one PAL field,
+ * the governor waits until the AArch64 GENERIC TIMER has advanced the same
+ * amount of real Amiga time: N colour clocks are N / 3,546,895 s (D1), which
+ * in generic-timer ticks is N * CNTFRQ_EL0 / 3,546,895. The colour-clock
+ * frequency is the model's own AM_TIMING_CCK_HZ_PAL (3,546,895 Hz - reused,
+ * not a second magic literal, No Magic 7.2). CNTFRQ_EL0 is READ at runtime
+ * rather than hardcoded; R0375 established it at 54,000,000 Hz on this board,
+ * which is the documented expectation, not the source of truth.
+ *
+ * The per-field deadline is derived from the model's TOTAL elapsed CCK
+ * (cck_now - cck0), so it self-corrects and needs no fixed CCK-per-field
+ * constant (PAL long/short fields differ - ADR-0040). The governor state is
+ * file-static (ADR-0016 C10: HAL-side, never in am_machine_t). This block is
+ * compiled out of the AM_ENGINE_PROFILE research image, whose +pacing stage
+ * is skipped, so the callbacks are never unused there.
+ */
+static struct {
+    uint64_t t0;      /* CNTPCT_EL0 at the first field of the run     */
+    uint64_t cck0;    /* model cck at that first field                */
+    uint64_t freq;    /* CNTFRQ_EL0, read at runtime (expect 54 MHz)  */
+    int      primed;  /* 0 until the first field captures t0/cck0     */
+} g_gov;
+
+/* Read CNTFRQ_EL0 and arm the governor for a fresh run: the first field
+ * captures t0/cck0, and the back buffer starts at parity 0. */
+static void gov_prime(void)
+{
+    __asm__ volatile("mrs %0, cntfrq_el0" : "=r"(g_gov.freq));
+    g_gov.primed = 0;
+    g_fb.back_parity = 0u;
+}
+
+/* The governor's per-field DEADLINE in generic-timer ticks (D1). Priming the
+ * timebase on the first field. */
+static uint64_t gov_deadline(uint64_t cck_now)
+{
+    if (!g_gov.primed) {
+        __asm__ volatile("mrs %0, cntpct_el0" : "=r"(g_gov.t0));
+        g_gov.cck0 = cck_now;
+        g_gov.primed = 1;
+    }
+    return g_gov.t0
+         + ((cck_now - g_gov.cck0) * g_gov.freq) / (uint64_t)AM_TIMING_CCK_HZ_PAL;
+}
+
+/* The per-field governor work common to both variants: present the field by
+ * the zero-copy flip and swap the back-buffer parity, then run the elastic
+ * audio controller once. */
+static void gov_present_and_track(void)
+{
+    unsigned p = g_fb.back_parity & 1u;
+
+    am_fb_rpi4_flip(&g_fb, p);        /* present the just-drawn buffer (D2) */
+    g_fb.back_parity = p ^ 1u;        /* draw the next field into the other  */
+    am_audio_rpi4_elastic_field(&g_audio);   /* slow tracking, once/field (D3) */
+}
+
+/*
+ * D5 CAPACITY variant (throttle OFF). Runs the full governor code path -
+ * deadline arithmetic (computed to charge its cost), the flip round-trip and
+ * the elastic controller - but OMITS the throttle busy-wait and every other
+ * real-time-sync idle (N1), so the timed ratio reads the machine's residual
+ * CAPACITY: the governor's compute+flip+resampler overhead only.
+ */
+static void gov_field_measure(void *ctx)
+{
+    am_machine_t *m = (am_machine_t *)ctx;
+    volatile uint64_t deadline = gov_deadline(m->timing.cck);
+
+    (void)deadline;   /* computed to charge its cost; intentionally NOT waited */
+    gov_present_and_track();
+}
+
+/*
+ * D4(c) PACED variant (throttle ON). The real governor loop: after the
+ * per-field work, busy-wait the generic timer to the field's real-time
+ * deadline, holding a faster-than-real-time model to exact real Amiga rate.
+ * On the board this run reads ~1.0x, which is what proves pacing holds real
+ * time.
+ */
+static void gov_field_paced(void *ctx)
+{
+    am_machine_t *m = (am_machine_t *)ctx;
+    uint64_t deadline = gov_deadline(m->timing.cck);
+
+    gov_present_and_track();
+    for (;;) {
+        uint64_t now;
+        __asm__ volatile("mrs %0, cntpct_el0" : "=r"(now));
+        if ((int64_t)(now - deadline) >= 0) {
+            break;   /* deadline reached (signed compare tolerates wrap) */
+        }
+    }
+}
+#endif /* !AM_ENGINE_PROFILE */
 
 /* ------------------------------------------------------------------ */
 
@@ -1112,6 +1214,113 @@ void kernel_main(uint64_t entry_exception_level)
         }
     } else {
         uart0_puts("[R-PO] device init failed - cannot measure (send the capture)\n");
+    }
+
+    /* ---------------------------------------------------------------
+     * R-PO +pacing STAGE - the Real-Time Governor's capacity metric
+     * (ADR-0052 D5, spec 4). THE COHERENT ACCEPTANCE: a running paced
+     * machine reads ~1.0x by design (success, not failure), so the number
+     * that decides RTF-3 is the residual CAPACITY - the busy guest run with
+     * the FULL governor code path active (deadline arithmetic + the
+     * zero-copy flip round-trip + the elastic controller, per field) but
+     * EVERY real-time-sync idle EXCLUDED (no throttle-wait, no vblank-align,
+     * ring in drop-on-overrun, N1). Pre-declared reading:
+     *   capacity >= 1.15x (>=115)  <=>  governor overhead <= 0.03x (<=3)
+     * ships and CLOSES RTF-3; below that -> NOT shipped, optimize the
+     * governor first. Baseline busy+output = 1.18x is pinned (R0442 Boot 1);
+     * this stage also RE-MEASURES busy+output in-session so the overhead
+     * subtraction is like-for-like on this boot's temperature.
+     *
+     * These are the numbers Francesco captures on the board; the build only
+     * proves the code path compiles and runs. The bring-up VERIFY items D4
+     * (a: flip pages scan-out / 2x granted; b: vblank vs field-boundary
+     * flip; c: paced rate holds real time; d: elastic underruns=0 over
+     * minutes) remain the target session's.
+     * --------------------------------------------------------------- */
+    uart0_puts("\n=== Aminds R-PO +pacing - Real-Time Governor capacity (ADR-0052 D5) ===\n");
+    if (am_fb_rpi4_init(&g_fb) == 0 && am_audio_rpi4_init(&g_audio) == 0) {
+        unsigned r_busyout;
+        unsigned r_capacity;
+        unsigned r_paced;
+
+        g_fb_sink = am_fb_rpi4_sink(&g_fb);
+        g_audio_sink = am_audio_rpi4_sink(&g_audio);
+
+        /* D4(a): did the firmware grant a real 2x back buffer, or are we in
+         * the single-buffer fallback (flip a no-op, capacity single-buffered)? */
+        uart0_puts("[R-PO+pacing] fb ");
+        put_dec((uint64_t)g_fb.width);
+        uart0_putc('x');
+        put_dec((uint64_t)g_fb.height);
+        uart0_puts(" virt_h=");
+        put_dec((uint64_t)g_fb.virt_height);
+        uart0_puts(" double_buffered=");
+        put_dec((uint64_t)(unsigned)g_fb.double_buffered);
+        uart0_puts("\n");
+        if (!g_fb.double_buffered) {
+            uart0_puts("        SINGLE-BUFFER FALLBACK (D2 alt B): firmware refused a 2x\n"
+                       "        virtual height; the flip is a no-op and the capacity below\n"
+                       "        is single-buffered. Recorded, not silent.\n");
+        }
+
+        /* busy+output on the SHIPPED colour-LUT sink + audio: the baseline
+         * the governor overhead subtracts from (same sink the pacing run
+         * draws through, so the subtraction isolates the governor). */
+        r_busyout = guest_measure_busy(&g_machine, &g_fb_sink, &g_audio_sink,
+                                       audio_drain_cb, &g_audio);
+
+        /* D5 CAPACITY: governor code path active, throttle + all sync-waits
+         * EXCLUDED, ring drop-on-overrun (N1). */
+        am_audio_rpi4_set_measurement_mode(&g_audio, 1);
+        gov_prime();
+        r_capacity = guest_measure_pacing(&g_machine, &g_fb_sink, &g_audio_sink,
+                                          audio_drain_cb, &g_audio,
+                                          gov_field_measure, &g_machine);
+        am_audio_rpi4_set_measurement_mode(&g_audio, 0);
+
+        /* D4(c) paced field-rate check: the governor THROTTLE ON. If pacing
+         * holds real Amiga time this reads ~1.00x (100). */
+        gov_prime();
+        r_paced = guest_measure_pacing(&g_machine, &g_fb_sink, &g_audio_sink,
+                                       audio_drain_cb, &g_audio,
+                                       gov_field_paced, &g_machine);
+
+        uart0_puts("[R-PO+pacing] busy+output=");
+        put_dec((uint64_t)r_busyout);
+        uart0_puts("  +pacing(capacity)=");
+        put_dec((uint64_t)r_capacity);
+        uart0_puts("  paced(throttle ON)=");
+        put_dec((uint64_t)r_paced);
+        uart0_puts("\n        governor overhead = (busy+output) - capacity = ");
+        if (r_busyout >= r_capacity) {
+            unsigned oh = r_busyout - r_capacity;
+            put_dec((uint64_t)(oh / 100u));
+            uart0_putc('.');
+            put_dec((uint64_t)((oh / 10u) % 10u));
+            put_dec((uint64_t)(oh % 10u));
+            uart0_puts("x\n");
+        } else {
+            uart0_puts("0.00x (capacity >= busy+output: governor cost below the noise)\n");
+        }
+        /* D4(d): the elastic controller's activity and where the ring
+         * settled - the input to tuning TARGET_FILL/gain on the board. */
+        uart0_puts("        elastic: drops=");
+        put_dec((uint64_t)g_audio.elastic_drops);
+        uart0_puts(" dups=");
+        put_dec((uint64_t)g_audio.elastic_dups);
+        uart0_puts(" final_fill=");
+        put_dec((uint64_t)am_audio_rpi4_ring_fill(&g_audio));
+        uart0_puts(" underruns=");
+        put_dec((uint64_t)g_audio.underruns);
+        uart0_puts("\n        flip readback: resp=0x");
+        put_hex32(g_fb.flip_resp);
+        uart0_puts(" yoff=");
+        put_dec((uint64_t)g_fb.flip_yoff);
+        uart0_puts("\n        PRE-DECLARED (D5): capacity >=115 (1.15x) <=> overhead <=3 (0.03x)\n"
+                   "        -> SHIP + RTF-3 CLOSES; below -> NOT shipped, optimize governor first.\n"
+                   "        paced(throttle ON) ~100 (1.00x) proves pacing holds real time (D4c).\n");
+    } else {
+        uart0_puts("[R-PO+pacing] device init failed - cannot measure (send the capture)\n");
     }
 #endif /* !AM_ENGINE_PROFILE */
 
