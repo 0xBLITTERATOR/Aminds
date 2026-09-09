@@ -421,8 +421,9 @@ architecture: Denise runs later than its clock, never observably so.
 **A72:** TO VERIFY. R0439's per-CCK cousin regressed on the A72 while
 host-neutral; this form has no per-period predicate and was host-positive by
 7–8 %, but the sign is a measurement. Prepared for the next target session:
-`kernel8-S2-spike-arm.img` (this branch, `-DAMINDS_ENGINE_PROFILE=ON`,
-busy_real swap) against the already-staged `kernel8-E-r0445-arm.img` (its
+`kernel8-S2-spike-arm.img` (this branch `58067ba0`, `-DAMINDS_ENGINE_PROFILE=ON`
+`-DAM_RESEARCH_DENISE_DEFER`, busy_real swap; 530,220 bytes, sha256
+`769fbcf08fbbbfa0…`) against the already-staged `kernel8-E-r0445-arm.img` (its
 base): the per-run `ratio=` (model-only busy_real speed, printed by every
 profile run) and `chip:all` cyc/CCK are directly comparable; the `den` slot
 is NOT (under deferral the tick-site wrapper measures a deferred call).
