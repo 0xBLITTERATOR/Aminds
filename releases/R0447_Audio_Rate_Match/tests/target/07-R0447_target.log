@@ -1,0 +1,13 @@
+# R0447 boot 10 - kernel8-r0447k-audio.img (branch 220279e1), 2026-09-09.
+# Raw UART lines as pasted by Francesco. His listening verdict: "Listen F
+# senza scoppiettii, listen B presenta sempre gli scoppiettii fastidiosissimi"
+# - F (flip with the audio drain in the mailbox wait) no crackles; B (the
+# boot 9 flip) still has the very annoying crackles.
+=== Aminds R0447 LISTEN - C-major scale, TWICE: F = flip WITH the drain in the mailbox wait (cure), B = flip as boot 9 (control) ===
+[R0447 LISTEN F] FLIP + DRAIN IN THE MAILBOX WAIT - LISTEN NOW (10 s)
+        [scale run] steps=7083386 cck=35468950 wall_ms=9985
+[R0447 LISTEN F] fifo_empty_drains=0 max_drain_gap_us=29 paced ratio=100 ring_dropped=0 produced=554202 drained=552284 final_fill=1918 underruns=0 rs_step=65508 half_pairs=0 PWM_STA(after)=0x00000032 [GAPO cleared 1 s in; bit4 GAPO1 bit5 GAPO2 bit2 WERR bit3 RERR bit8 BERR]
+[R0447 LISTEN B] FLIP AS BOOT 9 (control) - LISTEN NOW (10 s)
+        [scale run] steps=7083386 cck=35468950 wall_ms=9985
+[R0447 LISTEN B] fifo_empty_drains=7 max_drain_gap_us=1846 paced ratio=100 ring_dropped=0 produced=554202 drained=554156 final_fill=1964 underruns=0 rs_step=65541 half_pairs=0 PWM_STA(after)=0x00000032 [GAPO cleared 1 s in; bit4 GAPO1 bit5 GAPO2 bit2 WERR bit3 RERR bit8 BERR]
+        [health after the scales] temp_mC=36473 throttled=0x00000000

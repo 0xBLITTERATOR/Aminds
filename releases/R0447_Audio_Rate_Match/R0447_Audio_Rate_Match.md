@@ -1,6 +1,15 @@
 # R0447 — Audio rate match: the PWM drains at the model's tap rate
 
-**Status:** **BOOT 3 PASSES criteria 1, 2 and 4 (`tests/target/03-R0447_target.log`):
+**Status:** **TARGET-VALIDATED 2026-09-09 — ALL FOUR CRITERIA PASS; Gate 5 (merge) done;
+C-AO-R1 awaits Francesco's ratification.** Criterion 3 passed on boot 10
+(`tests/target/07-R0447_target.log`): the paced scale with the flip is clean
+by ear once the audio drain runs inside the flip's mailbox wait
+(`fifo_empty_drains` 0, worst inter-drain gap 29 µs), and the same run
+without it crackles (7 empty-FIFO drains, worst gap 1,846 µs) — the cause
+measured, not inferred. Criterion 1's better instrument is the resampler's
+steady-state step (0.9996–1.0001: the PWM consumes within ±0.05 % of the
+tap's rate; the 3 s-window print is biased low by the ring's pre-fill).
+Boots 1–10 are the release's record. *Earlier status:* **BOOT 3 PASSES criteria 1, 2 and 4 (`tests/target/03-R0447_target.log`):
 the paced run delivers 2,105,122 of 2,105,650 pairs (99.975 %), `ring_dropped`
 352 (start-up), `final_fill` 2125, `underruns` 0; the residual is the PWM
 0.12 % slow (elastic drops 66/s, inside the proportional clamp); the drain-rate
@@ -89,6 +98,10 @@ comparable with earlier ones on that column, stated.
    *Boot 2: FAILED — drained 223,142 of 2.1 M (the cadence).*
 3. The 3 s tone and the paced run's sound audibly free of periodic
    artefacts (Francesco's listening — a fidelity check, not a number).
+   *Boots 3–9: crackles — traced boot by boot to delivery gaps (drop/dup
+   clicks → the resampler; UART lines → removed; the flip's mailbox wait →
+   the wait hook). Boot 10: PASSED — F clean by ear, `fifo_empty_drains`
+   0, `max_drain_gap_us` 29; the control B crackles, 7 / 1,846.*
 4. `throttled = 0x0`; the R0444 capacity/overhead/paced figures unchanged
    within ±1 (the change adds nothing to the governor's path).
 Failure of 2 with 1 passing → the elastic controller's target/deadband is
@@ -118,16 +131,28 @@ re-examined (a D3 tuning, its own follow-up); failure of 1 → the fallback.
     So the gap is the core spinning inside the flip's mailbox round-trip
     for longer than the FIFO's 144 µs — the same mechanism as boot 2's
     cadence and boot 6's UART lines.
-  - *Boot 10 (`kernel8-r0447k-audio.img`, staged):* the cure and its
-    measurement. `am_fb_rpi4_set_wait_hook` runs the audio drain inside the
+  - *Boot 10 (`kernel8-r0447k-audio.img`, `07-R0447_target.log`) — PASSED:*
+    F clean by ear (`fifo_empty_drains` 0, `max_drain_gap_us` 29), B
+    crackles (`fifo_empty_drains` 7, `max_drain_gap_us` 1,846): the flip's
+    mailbox round-trip is the last blocking wait, and the hook closes it.
+    GAPO reads set (0x30) on both F and B after the 1 s clear, so GAPO is not
+    the discriminator; `fifo_empty_drains` is. The image had been built as
+    the cure and its measurement: `am_fb_rpi4_set_wait_hook` runs the audio drain inside the
     mailbox spin loops (the driver knows nothing of audio); the instrument
     counts drains that found the FIFO already empty (`fifo_empty_drains`),
     the longest inter-drain interval (`max_drain_gap_us`) and GAPO after a
     1 s warm-up. Order: **F** = flip + hook (expected clean,
     `fifo_empty_drains` 0), then **B** = boot 9's flip (control, expected
     > 0). The scale first, per Francesco's instruction.
-- **Gate 5:** merge after the target confirms 1–4; annotations; the
-  convention recorded in the state file's register. **Recorded for the
-  follow-up, not opened here:** any core-blocking wait longer than 144 µs
+- **Gate 5 (2026-09-09):** shipped form = boot 10's F made permanent (the
+  hook installed once after the audio init, so every mailbox wait in every
+  stage feeds the FIFO; LISTEN reduced to one paced scale with the counters
+  — the standing audio VERIFY of every image); merged to main `--no-ff`;
+  ADR-0046 D5 and ADR-0052 D3 annotated in place with the shipped numbers;
+  C-AO-R1 recorded in the state file's register, ratification Francesco's.
+  Shipped image `kernel8-r0447-shipped.img` **526,296 bytes, sha256 `659d3471…`**
+  (staged in `~/aminds-target-images/`; its first stage after bring-up is the
+  scale).
+  **Recorded for the follow-up, not opened here:** any core-blocking wait longer than 144 µs
   is an audio gap under polled delivery; the durable architecture is
   DMA (DREQ-paced) delivery from the ring to the PWM FIFO — its own ADR.

@@ -939,6 +939,15 @@ void kernel_main(uint64_t entry_exception_level)
 
         uart0_puts("[R0438] PWM audio init -> ");
         if (au_status == 0) {
+            /* R0447 (boot 10, C-AO-R1): from here on, EVERY mailbox wait
+             * feeds the PWM FIFO. The flip's round-trip blocked the core
+             * for up to 1,846 us against the FIFO's 144 us (boot 10 B:
+             * 7 empty-FIFO drains in 9 s, heard as crackles); with the
+             * drain installed as the framebuffer driver's wait hook the
+             * same run read 0 and a 29 us worst gap, and was clean by ear
+             * (boot 10 F). The hook is installed once and stays: the
+             * driver runs it whenever it spins, in every later stage. */
+            am_fb_rpi4_set_wait_hook(audio_drain_cb, &g_audio);
             uart0_puts("OK (ring cap=");
             put_dec((uint64_t)AM_AUDIO_RPI4_RING_CAP);
             uart0_puts(")\n");
@@ -1116,19 +1125,20 @@ void kernel_main(uint64_t entry_exception_level)
      * tries the cure first: F = the flip with the audio drain installed as
      * the mailbox wait hook; B = boot 9's flip as the control. The scale
      * first, per Francesco's instruction. */
-    uart0_puts("\n=== Aminds R0447 LISTEN - C-major scale, TWICE: F = flip WITH the drain in the mailbox wait (cure), B = flip as boot 9 (control) ===\n");
+    /* The shipped form (boot 10 F): ONE paced scale, the flip with the
+     * drain in the mailbox wait, the starvation counters printed. This is
+     * the standing audio VERIFY of every image (Francesco: the diatonic
+     * scale is the first test), not a diagnostic. */
+    uart0_puts("\n=== Aminds R0447 LISTEN - C-major scale, paced, with the flip ===\n");
     if (am_fb_rpi4_init(&g_fb) == 0 && am_audio_rpi4_init(&g_audio) == 0) {
-        unsigned pass;
         g_audio_sink = am_audio_rpi4_sink(&g_audio);
-        for (pass = 0u; pass < 2u; pass++) {
+        {
             unsigned r_scale;
             uint32_t flags;
             uint64_t freq;
             __asm__ volatile("mrs %0, cntfrq_el0" : "=r"(freq));
-            uart0_puts(pass == 0u ? "[R0447 LISTEN F] FLIP + DRAIN IN THE MAILBOX WAIT - LISTEN NOW (10 s)\n"
-                                  : "[R0447 LISTEN B] FLIP AS BOOT 9 (control) - LISTEN NOW (10 s)\n");
+            uart0_puts("[R0447 LISTEN] LISTEN NOW (10 s)\n");
             am_audio_rpi4_reset_counters(&g_audio);
-            am_fb_rpi4_set_wait_hook(pass == 0u ? audio_drain_cb : NULL, &g_audio);
             g_gapo_armed = 0;
             (void)am_audio_rpi4_pwm_flags_clear();
             gov_prime();
@@ -1136,8 +1146,7 @@ void kernel_main(uint64_t entry_exception_level)
                                        gov_field_paced,
                                        &g_machine, (uint64_t)AM_TIMING_CCK_HZ_PAL * 10u);
             flags = am_audio_rpi4_pwm_flags_clear();
-            am_fb_rpi4_set_wait_hook(NULL, NULL);
-            uart0_puts(pass == 0u ? "[R0447 LISTEN F] " : "[R0447 LISTEN B] ");
+            uart0_puts("[R0447 LISTEN] ");
             uart0_puts("fifo_empty_drains=");
             put_dec((uint64_t)g_audio.fifo_empty_drains);
             uart0_puts(" max_drain_gap_us=");
@@ -1163,7 +1172,7 @@ void kernel_main(uint64_t entry_exception_level)
             put_hex32(flags);
             uart0_puts(" [GAPO cleared 1 s in; bit4 GAPO1 bit5 GAPO2 bit2 WERR bit3 RERR bit8 BERR]\n");
         }
-        print_health("after the scales");
+        print_health("after the scale");
     } else {
         uart0_puts("[R0447 LISTEN] fb/audio init failed - no scale.\n");
     }
