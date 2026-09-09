@@ -1041,7 +1041,7 @@ void kernel_main(uint64_t entry_exception_level)
 
             uart0_puts("[R0447] drain rate over the ~3 s = ");
             put_dec((uint64_t)g_audio.drained / 3u);
-            uart0_puts(" pairs/s (target 55420: the tap's 3,546,895/64; R0438's 54MHz/2/1024 drained 26367)\n");
+            uart0_puts(" pairs/s (target 55420: the tap's 3,546,895/64; R0438's 54MHz/2/1024 drained 26367; DIVI-1/974 drained 38)\n");
             uart0_puts("[R0438] paced ~3s with the audio sink attached: produced=");
             put_dec((uint64_t)g_audio.produced);
             uart0_puts(" drained=");

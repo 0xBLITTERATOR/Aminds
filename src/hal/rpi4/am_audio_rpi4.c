@@ -115,15 +115,21 @@
  * tap is round(54,000,000 / 55,420.2) = 974.4 -> 974: 55,441.5 pairs/s,
  * +0.038 % fast. That residual is 21 pairs/s, well inside the elastic
  * controller's one-duplicate-per-field (50/s) reach (ADR-0052 D3), so the
- * ring settles at TARGET_FILL instead of saturating. Resolution: 974 levels
- * = 9.93 bits (was 10.0) - recorded as a Platform Output convention. The
- * DIVI 2 / range 487 pairing gives the same rate at 8.93 bits and is the
- * fallback if the board refuses DIVI 1 (the D5 VERIFY of this release).
+ * ring settles at TARGET_FILL instead of saturating. The first attempt,
+ * DIVI 1 / range 974 (9.93 bits), drained 38 pairs/s on the board (R0447
+ * boot 1) - the fallback DIVI 2 / range 487 (8.93 bits, the same rate) is
+ * the configuration in force, recorded as Platform Output convention
+ * C-AO-R1.
  */
 #define AM_AUDIO_RPI4_OSC_HZ   54000000u
-#define AM_AUDIO_RPI4_CM_DIVI  1u
+/* R0447 boot 1 (2026-09-09): DIVI 1 / range 974 drained 38 pairs/s on the
+ * board - the PWM clock does not run usefully at 54 MHz undivided. The
+ * pre-declared fallback is in force: DIVI 2 (27 MHz, the clock R0438 proved
+ * running) with range 487 = round(27e6 / 55,420.23) -> 27e6 / 487 =
+ * 55,441.5 pairs/s (+0.038 %), 487 levels = 8.93 bits. */
+#define AM_AUDIO_RPI4_CM_DIVI  2u
 #define AM_AUDIO_RPI4_TAP_HZ_X100 5542023u   /* 3,546,895 / 64 = 55,420.23, x100 */
-#define PWM_RANGE   974u   /* round(54e6 / 55420.23); 54e6 / 974 = 55,441.5 pairs/s */
+#define PWM_RANGE   487u   /* round(27e6 / 55420.23); 27e6 / 487 = 55,441.5 pairs/s */
 
 /*
  * Signed 16-bit sample -> unsigned PWM value in [0, PWM_RANGE). Bias to
@@ -140,7 +146,7 @@ static uint32_t sample_to_pwm(int16_t s)
 
 /*
  * Space consecutive writes across the CPU<->PWM clock-domain boundary. The
- * PWM runs at osc/div (54 MHz since R0447; 27 MHz before), far slower than the ~1.5 GHz CPU; the
+ * PWM runs at osc/div (27 MHz; R0447's DIVI-1 attempt did not run on the board), far slower than the ~1.5 GHz CPU; the
  * datasheet requires >= 2 PWM clock cycles between register writes, and
  * boot-3 proved the cost of ignoring it: PWM_STA showed BERR set and STA1
  * (transmitting) never set - the PWEN write had collided and been lost.
@@ -206,7 +212,7 @@ int am_audio_rpi4_init(am_audio_rpi4_t *dev)
             break;   /* clock has stopped */
         }
     }
-    MMIO32(CM_PWMDIV) = CM_PASSWD | CM_DIV_INT(AM_AUDIO_RPI4_CM_DIVI);   /* R0447: 54 MHz undivided */
+    MMIO32(CM_PWMDIV) = CM_PASSWD | CM_DIV_INT(AM_AUDIO_RPI4_CM_DIVI);   /* R0447: DIVI 2 = 27 MHz (DIVI 1 failed on the board) */
     MMIO32(CM_PWMCTL) = CM_PASSWD | CM_CTL_SRC_OSC | CM_CTL_ENAB;
     for (guard = 0u; guard < 100000u; guard++) {
         if ((MMIO32(CM_PWMCTL) & CM_CTL_BUSY) != 0u) {

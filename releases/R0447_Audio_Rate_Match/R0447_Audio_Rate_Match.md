@@ -1,10 +1,11 @@
 # R0447 — Audio rate match: the PWM drains at the model's tap rate
 
-**Status:** **OPEN — Gates 0, 1 and 3 complete on
-`release/r0447-audio-rate-match` (HAL only), host verify in progress; image
-`kernel8-r0447-audio.img` staged; HANDED OFF for the next target session.
-The Platform Output convention C-AO-R1 (9.93-bit samples at 55,441 Hz) is
-Francesco's to ratify with this release.** Opened 2026-09-09 from R0444's
+**Status:** **OPEN — boot 1 (DIVI 1 / range 974) FAILED criterion 1: drain
+rate 38 pairs/s, the 54 MHz undivided PWM clock does not run on this board
+(`tests/target/01-R0447_target.log`). The pre-declared fallback is built:
+DIVI 2 / range 487 — 27 MHz, 55,441 pairs/s, 8.93 bits — image
+`kernel8-r0447b-audio.img`, HANDED OFF as boot 2. C-AO-R1 is now the 487-level
+convention, Francesco's to ratify with the release.** Opened 2026-09-09 from R0444's
 Gate 5 reading (the audio ring saturates in paced mode). **Milestone:**
 Custom Chipset — Platform Output. **Design owners:** ADR-0046 D3/D5 (the
 DAC-clock deferral and the range/divisor VERIFY), ADR-0052 D3 (the elastic
@@ -24,13 +25,15 @@ existing elastic controller absorbs with ~21 duplicates per second.
 
 ## The convention (Francesco's to ratify) — C-AO-R1
 
-**Output sample format on the Pi 4 analogue path: 974 PWM levels per channel
-(9.93 bits) at 55,441 samples/s per channel, PWM clock 54 MHz undivided.**
+**Output sample format on the Pi 4 analogue path: 487 PWM levels per channel
+(8.93 bits) at 55,441 samples/s per channel, PWM clock 27 MHz (54 MHz / 2).**
 Was: 1024 levels (10 bits) at 26,367/s. Reason: the rate must match the
 model's tap (a fidelity requirement — every produced sample is played, none
-dropped), and 974 is the range the 54 MHz source gives at that rate. The
-fallback if the board refuses DIVI 1 is DIVI 2 / range 487 (8.93 bits), same
-rate — decided by the target VERIFY, recorded either way.
+dropped); the 974-level / 54 MHz-undivided form (9.93 bits) was tried first
+and the board did not run the PWM at that clock (boot 1: 38 pairs/s), so the
+pre-declared fallback at the same rate is the convention. The resolution
+loss against R0438's 10 bits is 1.07 bits; Paula's own samples are 8-bit
+(× 6-bit volume), and the carrier moves from 26.4 kHz to 55.4 kHz.
 
 ## Scope
 
@@ -51,8 +54,8 @@ The model (K = 64 stays — ADR-0046 D2); the elastic controller's algorithm
 
 ## Acceptance (target, pre-declared)
 
-1. `[R0447] drain rate over the ~3 s` reads **55,441 ± 1 %** (else DIVI 1
-   was refused → the fallback DIVI 2 / 487 is built and re-verified; recorded).
+1. `[R0447] drain rate over the ~3 s` reads **55,441 ± 1 %**. *Boot 1
+   (DIVI 1 / 974): 38 pairs/s — FAILED; the fallback DIVI 2 / 487 is boot 2.*
 2. The paced run's own counters: **`ring_dropped` = 0, `final_fill` within
    2048 ± 256, `underruns` = 0**, `dups` ≈ 21/s × 38 s ≈ 800 ± 50 %,
    `drops` ≈ 0.
