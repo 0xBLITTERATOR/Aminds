@@ -112,6 +112,15 @@ static void mbox_buf_clean_invalidate(void)
  * the firmware set the success code. Polling, no interrupts - the same
  * posture as uart0.c.
  */
+static void (*g_wait_hook)(void *);
+static void *g_wait_hook_ctx;
+
+void am_fb_rpi4_set_wait_hook(void (*hook)(void *), void *ctx)
+{
+    g_wait_hook = hook;
+    g_wait_hook_ctx = ctx;
+}
+
 static int mbox_call(void)
 {
     uint32_t addr = ARM_TO_VC_BUS(g_mbox);
@@ -122,14 +131,18 @@ static int mbox_call(void)
 
     /* Wait for room, then post the message. */
     while (MMIO32(MBOX_STATUS) & MBOX_STATUS_FULL) {
-        /* spin */
+        if (g_wait_hook != NULL) {
+            g_wait_hook(g_wait_hook_ctx);   /* R0447 boot 10: feed the audio FIFO while spinning */
+        }
     }
     MMIO32(MBOX_WRITE) = msg;
 
     /* Wait for and drain OUR channel's reply. */
     for (;;) {
         while (MMIO32(MBOX_STATUS) & MBOX_STATUS_EMPTY) {
-            /* spin */
+            if (g_wait_hook != NULL) {
+                g_wait_hook(g_wait_hook_ctx);
+            }
         }
         got = MMIO32(MBOX_READ);
         if ((got & 0xFu) == (MBOX_CHANNEL_PROP & 0xFu)) {

@@ -142,6 +142,27 @@ the buffer, which exists.
 
 ### D5 — The bring-up VERIFY items are Francesco's Bare-Metal Target Validation (§34.5)
 
+> **Completed in part 2026-09-09 by R0447 (the range/divisor VERIFY).** The
+> "wanted sample rate" is the tap's own: 3,546,895 / 64 = 55,420 pairs/s
+> (D2). R0438's default (54 MHz / 2 / 1024 = 26,367/s) was the documented Pi
+> choice, not a measured match; under the Real-Time Governor (ADR-0052) it
+> drops every other sample. R0447 set DIVI 1 / range 974 → 55,441/s at
+> 9.93 bits first; the board does not run the PWM at the undivided 54 MHz
+> (boot 1: 38 pairs/s), so the shipped form is the pre-declared fallback
+> **DIVI 2 / range 487 = 27 MHz / 487 = 55,441.5 pairs/s at 8.93 bits** —
+> Platform Output convention C-AO-R1, Francesco's to ratify with that
+> release. The VERIFY's reading (boot 10, `tests/target/07-…`): the
+> resampling controller's steady-state step 0.9996–1.0001 (the PWM
+> consumes within ±0.05 % of the tap's 55,420/s — the stage's own "drain
+> rate over ~3 s" print reads 1 % low because its window includes the
+> ring's pre-fill, a method bias, not the clock); paced run `ring_dropped`
+> 0, `underruns` 0, `final_fill` ≈ 1,918 of 2,048; the scale clean by ear
+> once every core-blocking wait feeds the FIFO (the flip's mailbox wait was
+> the last one: 7 empty-FIFO drains and a 1,846 µs gap in 9 s without the
+> hook, 0 and 29 µs with it). Standing rule from that boot: under polled
+> delivery no wait on the core may exceed the FIFO's 144 µs; the durable
+> form is DMA delivery, its own ADR.
+
 Which Pi 4 audio device (PWM onto the 3.5 mm A/V jack, I2S, or HDMI
 audio), its clock divisor, sample format and achievable buffer
 depth/latency, and whether the free-running rate is audibly acceptable,

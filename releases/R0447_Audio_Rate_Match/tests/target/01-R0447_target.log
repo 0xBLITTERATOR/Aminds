@@ -1,0 +1,20 @@
+# R0447 target boot 1 — kernel8-r0447-audio.img (523,008 b sha256 0a65dc1e…; DIVI 1 / range 974).
+# Francesco, 2026-09-09 evening (6th boot of the session). Lines pasted:
+[R0447] drain rate over the ~3 s = 38 pairs/s (target 55420: the tap's 3,546,895/64; R0438's 54MHz/2/1024 drained 26367)
+=== Aminds R-PO +pacing - Real-Time Governor capacity (ADR-0052 D5) ===
+[R-PO+pacing] fb 912x313 virt_h=626 double_buffered=1
+        [run] steps=26885971 cck=134784170 wall_ms=30420
+        [pacing run] steps=26885971 cck=134784170 wall_ms=30817
+        [pacing run] steps=26885971 cck=134784170 wall_ms=37996
+[R-PO+pacing] busy+output=124  +pacing(capacity)=123  paced(throttle ON)=100
+        governor overhead = (busy+output) - capacity = 0.01x
+        elastic (PACED run only, R0447): drops=1903 dups=0 ring_dropped=2103576 produced=2426 drained=523 final_fill=4095 (target 2048) underruns=0
+        flip readback: resp=0x80000000 yoff=0
+# READING: acceptance criterion 1 FAILED — the drain rate is 38 pairs/s, not 55,441: with DIVI 1
+# the PWM clock does not run at 54 MHz on this board (the FIFO drained 523 pairs in the whole
+# 38 s paced run). The pre-declared failure branch applies: the FALLBACK DIVI 2 / range 487
+# (27 MHz PWM clock — the configuration R0438 proved runs — same 55,441 pairs/s, 8.93 bits) is
+# built (kernel8-r0447b-audio.img, 523,032 b sha256 55526e7c…) and re-verified as boot 2. The
+# governor's own numbers are unaffected: busy+output 124 (busy guest, main with R0444+R0445 —
+# was 118 before R0445), capacity 123, overhead 0.01x, paced 1.00x (37,996 ms). Listening: not
+# meaningful at 38 pairs/s.

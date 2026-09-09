@@ -1,0 +1,21 @@
+# R0447 target boot 2 — kernel8-r0447b-audio.img (523,032 b sha256 55526e7c…; DIVI 2 / range 487).
+# Francesco, 2026-09-09 evening. Lines pasted:
+[R0447] drain rate over the ~3 s = 54871 pairs/s (target 55420: the tap's 3,546,895/64; R0438's 54MHz/2/1024 drained 26367; DIVI-1/974 drained 38)
+=== Aminds R-PO +pacing - Real-Time Governor capacity (ADR-0052 D5) ===
+[R-PO+pacing] fb 912x313 virt_h=626 double_buffered=1
+        [run] steps=26885971 cck=134784170 wall_ms=30501
+        [pacing run] steps=26885971 cck=134784170 wall_ms=30964
+        [pacing run] steps=26885971 cck=134784170 wall_ms=37996
+[R-PO+pacing] busy+output=124  +pacing(capacity)=122  paced(throttle ON)=100
+        governor overhead = (busy+output) - capacity = 0.02x
+        elastic (PACED run only, R0447): drops=1903 dups=0 ring_dropped=1880957 produced=225045 drained=223142 final_fill=4095 (target 2048) underruns=0
+        flip readback: resp=0x80000000 yoff=0
+# READING: criterion 1 — the clock RUNS at the matched configuration: 54,871 pairs/s = nominal
+# 55,441 x 0.990, the same -1.0 % R0438 showed at DIVI 2 / 1024 (26,101 vs 26,367): an offset of
+# the instrument or of the PWM period, not of the divisor choice (the paced run of boot 3 tells
+# which: drops ~550/s if real). Criterion 2 FAILED, for a cause outside the clock: drained =
+# 223,142 over 38 s = 5,900 pairs/s while the tap offered 2.1 M — the drain is called every
+# DRAIN_EVERY = 4096 steps (~5.8 ms) against a 16-word FIFO that empties in 144 us, and the
+# governor's throttle busy-wait drains nothing. Fixed in boot 3 (kernel8-r0447c-audio.img):
+# DRAIN_EVERY 32, drain inside the busy-wait, proportional elastic correction clamped at 16/field.
+# Governor figures unchanged: busy+output 124, capacity 122, overhead 0.02x, paced 1.00x.

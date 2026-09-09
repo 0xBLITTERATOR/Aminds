@@ -470,14 +470,32 @@ static void gov_field_measure(void *ctx)
  * On the board this run reads ~1.0x, which is what proves pacing holds real
  * time.
  */
+/* R0447 boot 9 retired gov_field_paced_noflip (A = no flip, clean; kept in
+ * 06-R0447_target.log); the instrument stays. */
+static int g_gapo_armed;   /* R0447 boot 10: the instrument armed once, 1 s into the run (start-up gaps excluded) */
+static void gov_arm_instrument(const am_machine_t *m)
+{
+    if (!g_gapo_armed && m->timing.cck >= (uint64_t)AM_TIMING_CCK_HZ_PAL) {
+        (void)am_audio_rpi4_pwm_flags_clear();
+        g_audio.fifo_empty_drains = 0u;
+        g_audio.max_drain_gap = 0u;
+        g_gapo_armed = 1;
+    }
+}
+
 static void gov_field_paced(void *ctx)
 {
     am_machine_t *m = (am_machine_t *)ctx;
     uint64_t deadline = gov_deadline(m->timing.cck);
 
+    gov_arm_instrument(m);
     gov_present_and_track();
     for (;;) {
         uint64_t now;
+        /* R0447: the throttle wait can last milliseconds (1.2x machine, 20 ms
+         * field -> ~3 ms idle); the PWM FIFO empties in 144 us. Drain while
+         * waiting, or the idle time becomes audio gaps. */
+        am_audio_rpi4_drain(&g_audio);
         __asm__ volatile("mrs %0, cntpct_el0" : "=r"(now));
         if ((int64_t)(now - deadline) >= 0) {
             break;   /* deadline reached (signed compare tolerates wrap) */
@@ -921,6 +939,15 @@ void kernel_main(uint64_t entry_exception_level)
 
         uart0_puts("[R0438] PWM audio init -> ");
         if (au_status == 0) {
+            /* R0447 (boot 10, C-AO-R1): from here on, EVERY mailbox wait
+             * feeds the PWM FIFO. The flip's round-trip blocked the core
+             * for up to 1,846 us against the FIFO's 144 us (boot 10 B:
+             * 7 empty-FIFO drains in 9 s, heard as crackles); with the
+             * drain installed as the framebuffer driver's wait hook the
+             * same run read 0 and a 29 us worst gap, and was clean by ear
+             * (boot 10 F). The hook is installed once and stays: the
+             * driver runs it whenever it spins, in every later stage. */
+            am_fb_rpi4_set_wait_hook(audio_drain_cb, &g_audio);
             uart0_puts("OK (ring cap=");
             put_dec((uint64_t)AM_AUDIO_RPI4_RING_CAP);
             uart0_puts(")\n");
@@ -1039,6 +1066,9 @@ void kernel_main(uint64_t entry_exception_level)
                 } while (now < end);
             }
 
+            uart0_puts("[R0447] drain rate over the ~3 s = ");
+            put_dec((uint64_t)g_audio.drained / 3u);
+            uart0_puts(" pairs/s (target 55420: the tap's 3,546,895/64; R0438's 54MHz/2/1024 drained 26367; DIVI-1/974 drained 38)\n");
             uart0_puts("[R0438] paced ~3s with the audio sink attached: produced=");
             put_dec((uint64_t)g_audio.produced);
             uart0_puts(" drained=");
@@ -1077,6 +1107,77 @@ void kernel_main(uint64_t entry_exception_level)
      * and like-for-like (same 134,782,603-CCK budget). This is the
      * measurement RUN Francesco captures; the numbers are the deliverable.
      */
+#ifndef AM_ENGINE_PROFILE
+    /* ---------------------------------------------------------------
+     * R0447 LISTEN - by Francesco's instruction (2026-09-09) as early as it
+     * runs: right after the bring-up stages (the very-first position hung on
+     * boot 5 before the run began; cause not yet located - the progress
+     * prints below are the instrument), before every measurement stage. The
+     * C-major scale on AUD0, paced to real time by the governor through the
+     * R0447 path (tap -> ring -> resampling drain -> PWM), 10 s of Amiga
+     * time, before any measurement stage. The ear is acceptance criterion 3.
+     * --------------------------------------------------------------- */
+    /* R0447 boot 10. Boot 9's verdict: C (HAL synth) and A (paced, no
+     * flip) clean, B (paced, with the flip) crackles in the first notes of
+     * each scale. The flip is one mailbox round-trip during which the core
+     * spins and the 8-pair FIFO (144 us) runs dry. This boot measures the
+     * gap (fifo_empty_drains, max_drain_gap, GAPO after a 1 s warm-up) and
+     * tries the cure first: F = the flip with the audio drain installed as
+     * the mailbox wait hook; B = boot 9's flip as the control. The scale
+     * first, per Francesco's instruction. */
+    /* The shipped form (boot 10 F): ONE paced scale, the flip with the
+     * drain in the mailbox wait, the starvation counters printed. This is
+     * the standing audio VERIFY of every image (Francesco: the diatonic
+     * scale is the first test), not a diagnostic. */
+    uart0_puts("\n=== Aminds R0447 LISTEN - C-major scale, paced, with the flip ===\n");
+    if (am_fb_rpi4_init(&g_fb) == 0 && am_audio_rpi4_init(&g_audio) == 0) {
+        g_audio_sink = am_audio_rpi4_sink(&g_audio);
+        {
+            unsigned r_scale;
+            uint32_t flags;
+            uint64_t freq;
+            __asm__ volatile("mrs %0, cntfrq_el0" : "=r"(freq));
+            uart0_puts("[R0447 LISTEN] LISTEN NOW (10 s)\n");
+            am_audio_rpi4_reset_counters(&g_audio);
+            g_gapo_armed = 0;
+            (void)am_audio_rpi4_pwm_flags_clear();
+            gov_prime();
+            r_scale = guest_play_scale(&g_machine, &g_audio_sink, audio_drain_cb, &g_audio,
+                                       gov_field_paced,
+                                       &g_machine, (uint64_t)AM_TIMING_CCK_HZ_PAL * 10u);
+            flags = am_audio_rpi4_pwm_flags_clear();
+            uart0_puts("[R0447 LISTEN] ");
+            uart0_puts("fifo_empty_drains=");
+            put_dec((uint64_t)g_audio.fifo_empty_drains);
+            uart0_puts(" max_drain_gap_us=");
+            put_dec((g_audio.max_drain_gap * 1000000u) / freq);
+            uart0_puts(" ");
+            uart0_puts("paced ratio=");
+            put_dec((uint64_t)r_scale);
+            uart0_puts(" ring_dropped=");
+            put_dec((uint64_t)g_audio.dropped);
+            uart0_puts(" produced=");
+            put_dec((uint64_t)g_audio.produced);
+            uart0_puts(" drained=");
+            put_dec((uint64_t)g_audio.drained);
+            uart0_puts(" final_fill=");
+            put_dec((uint64_t)am_audio_rpi4_ring_fill(&g_audio));
+            uart0_puts(" underruns=");
+            put_dec((uint64_t)g_audio.underruns);
+            uart0_puts(" rs_step=");
+            put_dec((uint64_t)g_audio.rs_step);
+            uart0_puts(" half_pairs=");
+            put_dec((uint64_t)g_audio.half_pairs);
+            uart0_puts(" PWM_STA(after)=0x");
+            put_hex32(flags);
+            uart0_puts(" [GAPO cleared 1 s in; bit4 GAPO1 bit5 GAPO2 bit2 WERR bit3 RERR bit8 BERR]\n");
+        }
+        print_health("after the scale");
+    } else {
+        uart0_puts("[R0447 LISTEN] fb/audio init failed - no scale.\n");
+    }
+#endif /* !AM_ENGINE_PROFILE */
+
     uart0_puts("\n=== Aminds R-PO - Platform Output cost (RTF-3) ===\n");
     if (am_fb_rpi4_init(&g_fb) == 0 && am_audio_rpi4_init(&g_audio) == 0) {
         unsigned r_hook;
@@ -1279,7 +1380,9 @@ void kernel_main(uint64_t entry_exception_level)
         am_audio_rpi4_set_measurement_mode(&g_audio, 0);
 
         /* D4(c) paced field-rate check: the governor THROTTLE ON. If pacing
-         * holds real Amiga time this reads ~1.00x (100). */
+         * holds real Amiga time this reads ~1.00x (100). R0447: counters
+         * zeroed here so the figures printed below are the PACED run's own. */
+        am_audio_rpi4_reset_counters(&g_audio);
         gov_prime();
         r_paced = guest_measure_pacing(&g_machine, &g_fb_sink, &g_audio_sink,
                                        audio_drain_cb, &g_audio,
@@ -1304,14 +1407,26 @@ void kernel_main(uint64_t entry_exception_level)
         }
         /* D4(d): the elastic controller's activity and where the ring
          * settled - the input to tuning TARGET_FILL/gain on the board. */
-        uart0_puts("        elastic: drops=");
+        uart0_puts("        elastic (PACED run only, R0447): drops=");
         put_dec((uint64_t)g_audio.elastic_drops);
         uart0_puts(" dups=");
         put_dec((uint64_t)g_audio.elastic_dups);
+        uart0_puts(" ring_dropped=");
+        put_dec((uint64_t)g_audio.dropped);
+        uart0_puts(" produced=");
+        put_dec((uint64_t)g_audio.produced);
+        uart0_puts(" drained=");
+        put_dec((uint64_t)g_audio.drained);
         uart0_puts(" final_fill=");
         put_dec((uint64_t)am_audio_rpi4_ring_fill(&g_audio));
+        uart0_puts(" (target 2048)");
         uart0_puts(" underruns=");
         put_dec((uint64_t)g_audio.underruns);
+        uart0_puts(" rs_step=");
+        put_dec((uint64_t)g_audio.rs_step);
+        uart0_puts("/65536");
+        uart0_puts("\n        R0447 READ: ring_dropped ~0 and final_fill near 2048 = the PWM rate matches the tap;"
+                   "\n        drops/dups small and steady = the elastic residual (+0.038 % -> ~21 dups/s expected).");
         uart0_puts("\n        flip readback: resp=0x");
         put_hex32(g_fb.flip_resp);
         uart0_puts(" yoff=");

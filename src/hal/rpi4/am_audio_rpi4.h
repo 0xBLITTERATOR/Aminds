@@ -68,6 +68,8 @@
  */
 #define AM_AUDIO_RPI4_TARGET_FILL   (AM_AUDIO_RPI4_RING_CAP / 2u)   /* 2048 */
 #define AM_AUDIO_RPI4_ELASTIC_DEADBAND (AM_AUDIO_RPI4_RING_CAP / 16u) /* 256 */
+#define AM_AUDIO_RPI4_RS_STEP_ONE      0x10000u  /* R0447: resample step 1.0 (16.16) */
+#define AM_AUDIO_RPI4_RS_STEP_MAX_DEV  1311u     /* R0447: +-2.0 % of 0x10000 - the controller's reach */
 
 typedef struct am_audio_rpi4_sample {
     int16_t left;
@@ -113,6 +115,28 @@ typedef struct am_audio_rpi4 {
     int      measurement_mode; /* N1: producer drops on overrun, never blocks */
     uint32_t elastic_drops;    /* elastic controller dropped an oldest sample  */
     uint32_t elastic_dups;     /* elastic controller duplicated a newest sample*/
+    /* R0447: the elastic controller is a SLOWLY-VARYING RESAMPLE RATIO
+     * (ADR-0052 D3's second option), not a drop/duplicate: the drain reads
+     * the ring through a 16.16 fractional position with linear
+     * interpolation, advancing rs_step per output pair (0x10000 = 1.0);
+     * the per-field controller sets rs_step from the fill error, bounded
+     * to +-2 %. No sample is ever discarded or repeated, so no click. */
+    uint32_t rs_frac;   /* 16.16 position inside buf[tail] (0 .. 0xFFFF) */
+    uint32_t rs_step;   /* 16.16 ring samples consumed per output pair   */
+    uint32_t half_pairs; /* R0447 diagnostic: drains that broke between the two words of a pair */
+    /* R0447 boot 10 - THE STARVATION INSTRUMENT. Boot 9's verdict: the
+     * HAL-synthesised scale (C) and the model's scale paced WITHOUT the
+     * flip (A) are clean; WITH the flip (B) it crackles, in the first notes
+     * of each scale. The model's own stream is exact on the host (221,680
+     * taps, every value a sine value, no skip), so the gap is the core
+     * blocked inside the flip's mailbox round-trip longer than the 8-pair
+     * FIFO's 144 us. Counted here, not inferred: fifo_empty_drains = drains
+     * that found the FIFO ALREADY EMPTY (EMPT1) on entry - each is a gap
+     * that has happened; max_drain_gap = the longest interval between two
+     * drains (timer ticks). */
+    uint32_t fifo_empty_drains;
+    uint64_t max_drain_gap;
+    uint64_t last_drain_t;
 
     /* D5 VERIFY diagnostics, captured at init and readable after: the
      * clock-manager control (bit 7 = BUSY/running) and divisor readbacks,
@@ -171,6 +195,9 @@ uint32_t am_audio_rpi4_pwm_sta(void);
  * dev is NULL.
  */
 uint32_t am_audio_rpi4_ring_fill(const am_audio_rpi4_t *dev);
+/* R0447: zero produced/dropped/drained/underruns/elastic_* (per-run readings). */
+void am_audio_rpi4_reset_counters(am_audio_rpi4_t *dev);
+uint32_t am_audio_rpi4_pwm_flags_clear(void);   /* R0447 diagnostic: PWM_STA read-and-clear */
 
 /*
  * R0444 (ADR-0052 D3 / §4 N1): put the device in measurement mode so the

@@ -1,0 +1,17 @@
+# R0447 target boot 4 — kernel8-r0447d-audio.img (528,016 b sha256 fa7c2fdf…): the LISTEN stage
+# (C-major scale, paced 10 s) after the pacing stage. Francesco, 2026-09-09 evening.
+# LISTENING (criterion 3): "ho sentito la scala diatonica ma sono ancora presenti scoppiettii" -
+# the scale is heard, crackles remain. Lines pasted:
+[R0447 LISTEN] C-major scale C4..C5, 8 notes x 0.5 s, looped for 10 s of Amiga time,
+        paced by the governor through the R0447 path - LISTEN NOW (left channel).
+        [scale run] steps=7083386 cck=35468950 wall_ms=9985
+[R0447 LISTEN] paced ratio=100 (expect ~100); scale run counters: drops=884 dups=0 ring_dropped=0 produced=554202 drained=553246 final_fill=2200 underruns=0
+        flip readback: resp=0x80000000 yoff=313
+# READING: delivery is now right (ring_dropped 0, underruns 0, final_fill 2200, paced 1.00x: 9,985 ms
+# for 10,000 ms of Amiga time) and the residual is the PWM ~0.16 % slow (884 corrections in
+# 554,202 samples). THE CRACKLES ARE THE CORRECTIONS THEMSELVES: 884 in 10 s = 88 discarded raw
+# samples per second, each a waveform discontinuity. A drop/duplicate controller clicks whenever it
+# acts, whatever the rate match; ppm-level oscillator drift alone would still click. Boot 5
+# (kernel8-r0447e-audio.img): the drain becomes a slowly-varying-ratio RESAMPLER with linear
+# interpolation (ADR-0052 D3's second option) - the correction is continuous, no sample is ever
+# dropped or repeated; and, by Francesco's instruction, the scale is the FIRST stage of the image.

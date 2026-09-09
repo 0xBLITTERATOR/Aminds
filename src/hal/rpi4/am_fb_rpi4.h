@@ -114,6 +114,17 @@ am_display_sink_t am_fb_rpi4_sink(am_fb_rpi4_t *fb);
 void am_fb_rpi4_flip(am_fb_rpi4_t *fb, unsigned parity);
 
 /*
+ * R0447 (boot 10): a hook the driver calls while it SPINS on the mailbox
+ * (waiting for room, waiting for the reply). The flip's round-trip blocks
+ * the core for longer than the PWM FIFO's 144 us, which boot 9 heard as
+ * crackles on every field with the flip and on none without it; with the
+ * audio drain installed here the wait feeds the FIFO exactly as the
+ * governor's throttle wait does since boot 3. The driver knows nothing of
+ * audio - it runs whatever is installed, or nothing. NULL uninstalls.
+ */
+void am_fb_rpi4_set_wait_hook(void (*hook)(void *), void *ctx);
+
+/*
  * Clean the drawn framebuffer out of the ARM D-cache so the GPU scans out
  * every written pixel (D4 coherency VERIFY). Call after drawing when the
  * framebuffer is mapped cacheable. Cleans only the CURRENT back buffer's

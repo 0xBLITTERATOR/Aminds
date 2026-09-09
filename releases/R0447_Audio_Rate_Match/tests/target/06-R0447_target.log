@@ -1,0 +1,21 @@
+# R0447 boot 9 - kernel8-r0447i-audio.img (branch 237459bb), 2026-09-09.
+# Raw UART lines as pasted by Francesco. His listening verdict: "C e A non
+# scoppiettano. B presenta degli scoppiettii all'incirca durante le prime 5
+# note di entrambe le scale eseguite" - C and A clean; B crackles, roughly
+# during the first five notes of each of the scales it played.
+=== Aminds R0447 LISTEN C - the SAME scale synthesised by the HAL (no Amiga model), same ring/drain/PWM ===
+[R0447 LISTEN C] SYNTH - LISTEN NOW (10 s)
+[R0447 LISTEN C] produced=554415 ring_dropped=0 drained=552375 final_fill=2040 underruns=33 rs_step=65531 half_pairs=0 PWM_STA(after)=0x00000601
+
+=== Aminds R0447 LISTEN - C-major scale, TWICE: A = paced WITHOUT the flip, B = paced WITH the flip ===
+[R0447 LISTEN A] NO FLIP - LISTEN NOW (10 s)
+        [scale run] steps=7083386 cck=35468950 wall_ms=9985
+[R0447 LISTEN A] paced ratio=100 ring_dropped=0 produced=554202 drained=552291 final_fill=1911 underruns=0 rs_step=65508 half_pairs=0 PWM_STA(after)=0x00000032 [bit4 GAPO1 bit5 GAPO2 bit2 WERR bit3 RERR bit8 BERR]
+[R0447 LISTEN B] WITH FLIP - LISTEN NOW (10 s)
+        [scale run] steps=7083386 cck=35468950 wall_ms=9985
+[R0447 LISTEN B] paced ratio=100 ring_dropped=0 produced=554202 drained=554118 final_fill=1995 underruns=0 rs_step=65561 half_pairs=0 PWM_STA(after)=0x00000032 [bit4 GAPO1 bit5 GAPO2 bit2 WERR bit3 RERR bit8 BERR]
+        [health after the scales] temp_mC=35012 throttled=0x00000000
+
+=== Aminds R-PO - Platform Output cost (RTF-3) ===
+[R-PO] fb base=0x000000003E9C0000 pitch=3648 912x313
+        [health before n0 (cold)] temp_mC=35986 throttled=0x00000000

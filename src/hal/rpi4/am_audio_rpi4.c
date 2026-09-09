@@ -87,6 +87,7 @@
 
 /* PWM_STA bits (datasheet PWM_STA table). */
 #define PWM_STA_FULL1 0x0001u   /* bit 0: the FIFO is full */
+#define PWM_STA_EMPT1 0x0002u   /* bit 1: the FIFO is empty */
 #define PWM_STA_BERR  0x0100u   /* bit 8: bus error (register-write collision) */
 #define PWM_STA_STA1  0x0200u   /* bit 9: channel 1 is transmitting */
 /* Write-1-to-clear error bits: WERR1 RERR1 GAPO1-4 BERR (datasheet PWM_STA). */
@@ -100,7 +101,36 @@
  * D5 VERIFY: this default is the documented Pi analogue-audio choice, not
  * a measured one.
  */
-#define PWM_RANGE   1024u
+/*
+ * R0447 — THE PWM RATE IS MATCHED TO THE MODEL'S TAP (ADR-0046 D5's central
+ * VERIFY, completed from R0444's target boot; ADR-0052 D3's premise
+ * corrected). The bus publishes one mixed stereo pair every 64 colour
+ * clocks (ADR-0046 D2), i.e. at real Amiga time 3,546,895 / 64 =
+ * 55,420.2 pairs/s. The R0438 default — 54 MHz / DIVI 2 / range 1024 —
+ * drains 26,367 pairs/s (each pair is one word per channel from the shared
+ * FIFO, one PWM period): a 2.10x mismatch, so a paced machine (R0444) drops
+ * every other sample in the ring. The "~5 %" ADR-0052 D3 assumed was a
+ * misreading of R0438's produced-minus-drained, which is the ring's size.
+ *
+ * With the 54 MHz oscillator undivided (DIVI 1) the range that lands on the
+ * tap is round(54,000,000 / 55,420.2) = 974.4 -> 974: 55,441.5 pairs/s,
+ * +0.038 % fast. That residual is 21 pairs/s, well inside the elastic
+ * controller's one-duplicate-per-field (50/s) reach (ADR-0052 D3), so the
+ * ring settles at TARGET_FILL instead of saturating. The first attempt,
+ * DIVI 1 / range 974 (9.93 bits), drained 38 pairs/s on the board (R0447
+ * boot 1) - the fallback DIVI 2 / range 487 (8.93 bits, the same rate) is
+ * the configuration in force, recorded as Platform Output convention
+ * C-AO-R1.
+ */
+#define AM_AUDIO_RPI4_OSC_HZ   54000000u
+/* R0447 boot 1 (2026-09-09): DIVI 1 / range 974 drained 38 pairs/s on the
+ * board - the PWM clock does not run usefully at 54 MHz undivided. The
+ * pre-declared fallback is in force: DIVI 2 (27 MHz, the clock R0438 proved
+ * running) with range 487 = round(27e6 / 55,420.23) -> 27e6 / 487 =
+ * 55,441.5 pairs/s (+0.038 %), 487 levels = 8.93 bits. */
+#define AM_AUDIO_RPI4_CM_DIVI  2u
+#define AM_AUDIO_RPI4_TAP_HZ_X100 5542023u   /* 3,546,895 / 64 = 55,420.23, x100 */
+#define PWM_RANGE   487u   /* round(27e6 / 55420.23); 27e6 / 487 = 55,441.5 pairs/s */
 
 /*
  * Signed 16-bit sample -> unsigned PWM value in [0, PWM_RANGE). Bias to
@@ -112,12 +142,12 @@
 static uint32_t sample_to_pwm(int16_t s)
 {
     uint32_t u = (uint32_t)((int32_t)s + 32768);   /* 0..65535 */
-    return u >> 6;                                   /* 0..1023  */
+    return (u * PWM_RANGE) >> 16;                    /* 0..PWM_RANGE-1 (R0447: 974 levels) */
 }
 
 /*
  * Space consecutive writes across the CPU<->PWM clock-domain boundary. The
- * PWM runs at osc/div (~27 MHz), far slower than the ~1.5 GHz CPU; the
+ * PWM runs at osc/div (27 MHz; R0447's DIVI-1 attempt did not run on the board), far slower than the ~1.5 GHz CPU; the
  * datasheet requires >= 2 PWM clock cycles between register writes, and
  * boot-3 proved the cost of ignoring it: PWM_STA showed BERR set and STA1
  * (transmitting) never set - the PWEN write had collided and been lost.
@@ -157,6 +187,8 @@ int am_audio_rpi4_init(am_audio_rpi4_t *dev)
     dev->measurement_mode = 0;
     dev->elastic_drops = 0u;
     dev->elastic_dups = 0u;
+    dev->rs_frac = 0u;                      /* R0447 */
+    dev->rs_step = AM_AUDIO_RPI4_RS_STEP_ONE;
 
     /*
      * Route GPIO 40 and 41 to ALT0 (= PWM1_0/PWM1_1 on BCM2711, datasheet
@@ -183,7 +215,7 @@ int am_audio_rpi4_init(am_audio_rpi4_t *dev)
             break;   /* clock has stopped */
         }
     }
-    MMIO32(CM_PWMDIV) = CM_PASSWD | CM_DIV_INT(2);
+    MMIO32(CM_PWMDIV) = CM_PASSWD | CM_DIV_INT(AM_AUDIO_RPI4_CM_DIVI);   /* R0447: DIVI 2 = 27 MHz (DIVI 1 failed on the board) */
     MMIO32(CM_PWMCTL) = CM_PASSWD | CM_CTL_SRC_OSC | CM_CTL_ENAB;
     for (guard = 0u; guard < 100000u; guard++) {
         if ((MMIO32(CM_PWMCTL) & CM_CTL_BUSY) != 0u) {
@@ -275,52 +307,70 @@ void am_audio_rpi4_drain(am_audio_rpi4_t *dev)
     if (dev == NULL || !dev->ready) {
         return;
     }
-    /*
-     * Push samples into the PWM FIFO while it has room. This release POLLS
-     * (no DMA/IRQ) - the simplest drain a free-running bring-up needs
-     * (ADR-0046 D3); DMA pacing is the elastic release's (§A.3).
-     *
-     * On an EMPTY ring the device HOLDS THE LAST DELIVERED SAMPLE (the
-     * underrun policy, ADR-0046 D4/C6, ratification condition R1): it feeds
-     * dev->last again rather than a forced-silence zero, avoiding a click.
-     * This is a PLATFORM OUTPUT convention - it never feeds back into the
-     * machine model and carries no Historical-Fidelity claim about Paula.
-     */
+    {
+        /* R0447 boot 10 - the starvation instrument (see the header). */
+        uint64_t now;
+        __asm__ volatile("mrs %0, cntpct_el0" : "=r"(now));
+        if ((MMIO32(PWM_STA) & PWM_STA_EMPT1) != 0u) {
+            dev->fifo_empty_drains++;
+        }
+        if (dev->last_drain_t != 0u && (now - dev->last_drain_t) > dev->max_drain_gap) {
+            dev->max_drain_gap = now - dev->last_drain_t;
+        }
+        dev->last_drain_t = now;
+    }
+    /* R0447: each output pair is read at a fractional position between the
+     * two oldest ring samples (linear interpolation) and the position
+     * advances by rs_step; rs_step = 1.0 consumes one ring sample per
+     * output, 1.02 consumes 2 % more (the ring drains), 0.98 fewer (it
+     * fills). The rate correction is therefore continuous - a slightly
+     * stretched or squeezed waveform, never a dropped or repeated sample. */
     while ((MMIO32(PWM_STA) & PWM_STA_FULL1) == 0u) {
         am_audio_rpi4_sample_t s;
 
         if (dev->tail == dev->head) {
-            /* underrun: hold the last delivered sample */
             s = dev->last;
             dev->underruns++;
         } else {
-            s = dev->buf[dev->tail];
-            dev->tail = (dev->tail + 1u) & (AM_AUDIO_RPI4_RING_CAP - 1u);
+            uint32_t next = (dev->tail + 1u) & (AM_AUDIO_RPI4_RING_CAP - 1u);
+            am_audio_rpi4_sample_t s0 = dev->buf[dev->tail];
+            am_audio_rpi4_sample_t s1 = (next != dev->head) ? dev->buf[next] : s0;
+            int32_t f = (int32_t)(dev->rs_frac & 0xFFFFu);
+
+            s.left  = (int16_t)(s0.left  + (((int32_t)s1.left  - s0.left)  * f >> 16));
+            s.right = (int16_t)(s0.right + (((int32_t)s1.right - s0.right) * f >> 16));
             dev->last = s;
-            dev->drained++;
+            dev->rs_frac += dev->rs_step;
+            while (dev->rs_frac >= 0x10000u && dev->tail != dev->head) {
+                dev->tail = (dev->tail + 1u) & (AM_AUDIO_RPI4_RING_CAP - 1u);
+                dev->rs_frac -= 0x10000u;
+                dev->drained++;
+            }
         }
-        /* On BCM2711 the jack channels are SWAPPED vs older Pis (D5, boot-4):
-         * channel 1 (the first FIFO word, GPIO 40) = RIGHT, channel 2 (the
-         * second word, GPIO 41) = LEFT (Pi 4 schematic; matches Circle's
-         * AudioLeft=41/AudioRight=40). So write RIGHT then LEFT. Both channels
-         * share FIF1 in this bring-up (VERIFY, D5). */
         MMIO32(PWM_FIF1) = sample_to_pwm(s.right);
         if ((MMIO32(PWM_STA) & PWM_STA_FULL1) != 0u) {
+            /* R0447 diagnostic: the FIFO filled between the two words of a
+             * pair. The channels take FIFO words alternately, so from here
+             * the words land in the wrong channel until the count realigns -
+             * a candidate for the crackle Francesco hears. Counted; the cure
+             * (a pair-safe or DMA delivery) is decided on the count. */
+            dev->half_pairs++;
             break;
         }
         MMIO32(PWM_FIF1) = sample_to_pwm(s.left);
-
-        /*
-         * A one-shot underrun-hold drain would spin forever feeding the
-         * held sample once the ring runs dry. Break after the ring is
-         * empty AND we have topped the FIFO once, so the caller's loop
-         * paces the next drain - the free-running measurement, not a busy
-         * spin.
-         */
         if (dev->tail == dev->head) {
             break;
         }
     }
+}
+
+/* R0447 diagnostic: read-and-clear the PWM error/gap flags (GAPO1/2, WERR,
+ * RERR, BERR) so a run's own gaps are visible. */
+uint32_t am_audio_rpi4_pwm_flags_clear(void)
+{
+    uint32_t sta = MMIO32(PWM_STA);
+    MMIO32(PWM_STA) = PWM_STA_CLEAR_ERRORS;
+    return sta;
 }
 
 /*
@@ -334,6 +384,26 @@ uint32_t am_audio_rpi4_ring_fill(const am_audio_rpi4_t *dev)
         return 0u;
     }
     return (dev->head - dev->tail) & (AM_AUDIO_RPI4_RING_CAP - 1u);
+}
+
+/* R0447: zero the bring-up and elastic counters so a stage can read ONE
+ * run's figures (R0444's capture printed counters accumulated since init,
+ * which could not attribute the drops to the paced run). */
+void am_audio_rpi4_reset_counters(am_audio_rpi4_t *dev)
+{
+    if (dev == NULL) {
+        return;
+    }
+    dev->produced = 0u;
+    dev->dropped = 0u;
+    dev->drained = 0u;
+    dev->underruns = 0u;
+    dev->elastic_drops = 0u;
+    dev->elastic_dups = 0u;
+    dev->half_pairs = 0u;
+    dev->fifo_empty_drains = 0u;
+    dev->max_drain_gap = 0u;
+    dev->last_drain_t = 0u;
 }
 
 void am_audio_rpi4_set_measurement_mode(am_audio_rpi4_t *dev, int on)
@@ -373,30 +443,28 @@ void am_audio_rpi4_set_measurement_mode(am_audio_rpi4_t *dev, int on)
 void am_audio_rpi4_elastic_field(am_audio_rpi4_t *dev)
 {
     uint32_t fill;
+    int32_t err;
+    int32_t dev_step;
 
     if (dev == NULL || !dev->ready) {
         return;
     }
     fill = (dev->head - dev->tail) & (AM_AUDIO_RPI4_RING_CAP - 1u);
-
-    if (fill > AM_AUDIO_RPI4_TARGET_FILL + AM_AUDIO_RPI4_ELASTIC_DEADBAND) {
-        /* Too full: drop the oldest sample (consumer catches up by one). */
-        if (dev->tail != dev->head) {
-            dev->tail = (dev->tail + 1u) & (AM_AUDIO_RPI4_RING_CAP - 1u);
-            dev->elastic_drops++;
-        }
-    } else if (!dev->measurement_mode
-               && fill != 0u
-               && fill + AM_AUDIO_RPI4_ELASTIC_DEADBAND
-                      < AM_AUDIO_RPI4_TARGET_FILL) {
-        /* Too empty: duplicate the newest queued sample once, if the ring
-         * has room (leave one slot, matching am_audio_rpi4_ring_free). */
-        uint32_t next = (dev->head + 1u) & (AM_AUDIO_RPI4_RING_CAP - 1u);
-        if (next != dev->tail) {
-            uint32_t last = (dev->head - 1u) & (AM_AUDIO_RPI4_RING_CAP - 1u);
-            dev->buf[dev->head] = dev->buf[last];
-            dev->head = next;
-            dev->elastic_dups++;
-        }
+    /* R0447: proportional control of the RESAMPLE STEP, once per field.
+     * err = fill - target (samples); step = 1.0 + err * 0.64/65536, i.e.
+     * +-2 % at +-2048 (a full or empty ring), clamped there. The ring
+     * settles where the step equals the production/consumption rate ratio:
+     * for the board's 0.12 % slow PWM that is ~120 samples under target -
+     * a stable offset, corrected continuously, never by a discontinuity.
+     * In measurement mode (throttle OFF, the machine running ~1.2x) the
+     * producer drops on overrun as before (N1); the step is still set, and
+     * simply saturates at +2 %. */
+    err = (int32_t)fill - (int32_t)AM_AUDIO_RPI4_TARGET_FILL;
+    dev_step = (err * 41) / 64;                     /* 0.64 per sample */
+    if (dev_step > (int32_t)AM_AUDIO_RPI4_RS_STEP_MAX_DEV) {
+        dev_step = (int32_t)AM_AUDIO_RPI4_RS_STEP_MAX_DEV;
+    } else if (dev_step < -(int32_t)AM_AUDIO_RPI4_RS_STEP_MAX_DEV) {
+        dev_step = -(int32_t)AM_AUDIO_RPI4_RS_STEP_MAX_DEV;
     }
+    dev->rs_step = (uint32_t)((int32_t)AM_AUDIO_RPI4_RS_STEP_ONE + dev_step);
 }

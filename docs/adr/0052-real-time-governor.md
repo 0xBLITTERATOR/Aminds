@@ -82,6 +82,26 @@ Historical Boot; eliminating it would require lock-to-display, which D1 rejects.
 
 ### D3 — Elastic audio: a slow tracking controller, not a per-sample fixed resample (F-PG2, ANNEX §A.3)
 
+> **Erratum, annotated in place 2026-09-09 (R0447 Gate 0, F-AR3).** The
+> "~5 % rate mismatch" below misread R0438's figures: that run was paced TO
+> the PWM, so produced − drained = 4,094 is the ring's capacity, not a rate
+> difference. The real mismatch under this ADR's governor is **2.10×** — the
+> tap produces 55,420 pairs/s at real time (ADR-0046 D2, 3,546,895/64), the
+> R0438 PWM configuration (54 MHz / 2 / 1024) drains 26,367 — so in R0444's
+> paced run the ring saturated (`final_fill = 4095`) and the ring's
+> drop-on-overrun discarded ~52 % of samples. The controller's one-per-field
+> correction is adequate only once the DAC clock is matched to the tap, which
+> is R0447 (shipped as DIVI 2, range 487 → 55,441 pairs/s, +0.038 % — the
+> DIVI 1 / 974 form does not run on the board). **R0447 also replaced this
+> D3's one-sample-per-field drop/duplicate with a slowly-varying resample
+> ratio** (16.16 step, ±2 % clamp, linear interpolation, set once per field
+> from the fill error): boot 3 heard the per-field drop/duplicate as clicks
+> (884 in 10 s), and D3's own second option was taken. Its steady-state
+> step on the board is 0.9996–1.0001 (`tests/target/07-R0447_target.log`).
+> D3's control law (slow, once per field, on the ring fill) is unchanged;
+> its actuator is the ratio. See
+> `releases/R0447_Audio_Rate_Match/docs/research_gate0.md`.
+
 The model produces audio at the fixed **K=64 CCK tap (ADR-0046 D2)** — one
 mixed stereo sample every 64 colour clocks, ≈ 3,546,895/64 ≈ **55.4 kHz** —
 now real-time-paced by D1; the PWM consumes at its configured rate (R0438
