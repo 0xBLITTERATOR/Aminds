@@ -1700,6 +1700,30 @@ target_link_libraries(test_denise_quiescence PRIVATE aminds_machine)
 target_compile_definitions(test_denise_quiescence
     PRIVATE AM_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
 
+# R0446 - Custom Chipset, the deferred Denise and the quiet run
+# (ADR-0054 D5): THE DENISE TRACE ORACLE. The research oracle of
+# research/Denise_Cost cycle 2 promoted to a host test, because the
+# exactness claim it proved on a scratch branch is the claim R0446
+# ships. Three real guests, 2,000,000 steps each; every published
+# display line's hash and, every 997 steps, a CLXDAT read-and-clear plus
+# the whole Denise + sprite-converter state hash, against goldens
+# GENERATED FROM THE PRE-CHANGE ENGINE in their own commit (ADR-0042's
+# rule, unchanged) - with pre-declared non-degeneracy floors so that a
+# guest which stopped early cannot reproduce a golden and pass.
+#
+# The guests are FROZEN BINARIES under tests/machine/frozen/ and
+# tests/execution/frozen/, not build products: `verify` must run on a
+# clean checkout with no m68k cross toolchain (the reason every m68k
+# target below states for itself), and a golden means nothing without
+# the exact guest image it was taken from. AM_SOURCE_DIR is the
+# test_denise_quiescence / test_cpu_move_matrix precedent - validation
+# machinery only (Manifest Sec 15.7). The suite also carries its own
+# --generate <dir> mode: it IS the generator.
+add_executable(test_denise_trace tests/machine/test_denise_trace.c)
+target_link_libraries(test_denise_trace PRIVATE aminds_machine)
+target_compile_definitions(test_denise_trace
+    PRIVATE AM_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
+
 # R0434 - Real-Time Fidelity Recovery, RTF-3's third release: THE
 # SERIAL QUIESCENCE GATE (ADR-0043, ratified 2026-09-04). The release
 # changes nothing a program can observe; its content is an EQUIVALENCE,
@@ -2695,6 +2719,7 @@ add_test(NAME denise_playfield COMMAND test_denise_playfield)
 add_test(NAME denise_sprites COMMAND test_denise_sprites)
 add_test(NAME denise_collisions COMMAND test_denise_collisions)
 add_test(NAME denise_quiescence COMMAND test_denise_quiescence)
+add_test(NAME denise_trace COMMAND test_denise_trace)
 add_test(NAME interlace_timing COMMAND test_interlace_timing)
 add_test(NAME serial_uart COMMAND test_serial_uart)
 add_test(NAME serial_quiescence COMMAND test_serial_quiescence)
@@ -3020,6 +3045,8 @@ add_custom_target(verify
     COMMAND $<TARGET_FILE:test_denise_collisions>
     COMMAND ${CMAKE_COMMAND} -E echo "Running Real-Time Fidelity Recovery - the Denise quiescence gate: the equivalence at every colour clock, against twenty-three goldens the PRE-CHANGE engine wrote - test suite..."
     COMMAND $<TARGET_FILE:test_denise_quiescence>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running Custom Chipset - the Denise trace oracle: three real guests, 2,000,000 steps each, every published line and every 997th step's observable state, against goldens the PRE-CHANGE engine wrote - test suite..."
+    COMMAND $<TARGET_FILE:test_denise_trace>
     COMMAND ${CMAKE_COMMAND} -E echo "Running Custom Chipset - interlace timing: LACE, the field flop LOF and the NTSC line flop - the master clock first input from a participant - test suite..."
     COMMAND $<TARGET_FILE:test_interlace_timing>
     COMMAND ${CMAKE_COMMAND} -E echo "Running Custom Chipset - the controller ports and potentiometers, the model first input surface - test suite..."
