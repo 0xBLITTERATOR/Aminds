@@ -140,6 +140,24 @@ const path is the ownership-respecting way to inspect.)
 
 ### D3 — The evaluation, per hires period, inside `den_tick` after `den_sprites`
 
+>
+> **Amended in place 2026-09-09 by ADR-0054 (R0446, ratified) — a SECOND
+> NAMED CALL SITE, re-decided rather than evaded.** `den_collide` is now
+> called from exactly TWO sites, both inside Denise: `den_tick`'s
+> per-period tail, after `den_sprites` (this decision's ordering reason,
+> unchanged and still checked), and `den_quiet_run`, ONCE PER RUN with
+> `code = present = 0` by construction. In the quiet run the ordering
+> reason is VACUOUS — no sprite phase runs — and the OR is idempotent
+> over an operand that depends only on `clxcon`, which cannot change
+> inside a run because a CLXCON write is a flush. Check 12's expected
+> site list and its own sed whitelist both name `den_quiet_run`; check 14
+> (`clxdat` has exactly two writers) is UNTOUCHED, because the quiet run
+> ORs through `den_collide` and never writes `clxdat` itself. And C-CX3's
+> "as of the end of the last completed colour clock" is preserved by
+> making the CLXDAT read a flush site: every pending clock IS a completed
+> clock. See ADR-0054 D2/D3.
+
+
 For the period, with `code` (R0427's six-bit planar code — 0 in the
 border), `present` (R0428's eight presence bits — each channel's own
 code ≠ 0) and `in_window` already computed:
@@ -266,6 +284,16 @@ the test itself stays pixel-exact planar overlap; the two are not in
 conflict.
 
 ### D5 — Gate 3 bounds and Gate 4 obligations
+
+>
+> **Amended in place 2026-09-09 by ADR-0054 (R0446, ratified).** Check 12
+> is re-decided from one call site to TWO NAMED ones (see D3 above);
+> checks 13 and 14 are unchanged. The `clxcon`/`clxdat` declaration rule
+> this decision recorded — new Denise state is declared AFTER `den_hist`
+> so the prefix determinism memcmps keep their meaning — is followed by
+> R0446's own pending-run and landing-log fields, for the same reason and
+> with the same wording at the declarations. See ADR-0054 D1.
+
 
 Gate 3 (Opus, `gate-new-mechanism-implementation`) — bounds complete as
 of HEAD 1df446f and re-derived at Gate 3 by re-running the recorded

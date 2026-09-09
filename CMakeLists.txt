@@ -3045,7 +3045,7 @@ add_custom_target(verify
     COMMAND $<TARGET_FILE:test_denise_collisions>
     COMMAND ${CMAKE_COMMAND} -E echo "Running Real-Time Fidelity Recovery - the Denise quiescence gate: the equivalence at every colour clock, against twenty-three goldens the PRE-CHANGE engine wrote - test suite..."
     COMMAND $<TARGET_FILE:test_denise_quiescence>
-    COMMAND ${CMAKE_COMMAND} -E echo "Running Custom Chipset - the Denise trace oracle: three real guests, 2,000,000 steps each, every published line and every 997th step's observable state, against goldens the PRE-CHANGE engine wrote - test suite..."
+    COMMAND ${CMAKE_COMMAND} -E echo "Running Custom Chipset - the Denise trace oracle: three real guests, 2,000,000 steps each, every published line and, every 997 steps, the whole observable Denise state, against goldens the PRE-CHANGE engine wrote - test suite..."
     COMMAND $<TARGET_FILE:test_denise_trace>
     COMMAND ${CMAKE_COMMAND} -E echo "Running Custom Chipset - interlace timing: LACE, the field flop LOF and the NTSC line flop - the master clock first input from a participant - test suite..."
     COMMAND $<TARGET_FILE:test_interlace_timing>

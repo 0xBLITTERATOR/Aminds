@@ -204,6 +204,25 @@ predicate holds).
 > "step 1-2" block no longer runs per period, and `den_colour` now takes
 > `(chipset, b, cpath, pf2_in_front, …)` (ADR-0053 D2). D1's predicate
 > and D2's invalidation rules are untouched. See ADR-0053 D1.
+>
+> **Amended again in place 2026-09-09 by ADR-0054 (R0446, ratified) —
+> FOR THE QUIET CASE ONLY.** When BOTH quiescence flags are set and no
+> plane-1 landing falls inside a pending run, that run's clocks are
+> emitted by `den_quiet_run` instead of one `den_tick` each: the window
+> computed once (through `den_window`), one interval overlap to decide
+> whether ANY period is inside, 4·cnt emits through `den_emit`, and at
+> most one `den_collide`. That IS alternative (G)'s collapsed loop,
+> ADOPTED here — but only where the two flags already say every period
+> is the same period, and with each of (G)'s five objections ANSWERED
+> rather than accepted: the second window spelling becomes `den_window`
+> (check 6 unchanged), the fourth `den_spr` assignment becomes `den_emit`
+> (check 8 unchanged), the second `den_hold` site becomes `den_emit`
+> (check 11 unchanged), the third `clxdat` writer becomes none — the OR
+> goes through `den_collide` (check 14 unchanged) — and the second
+> producer of presence is licensed by the shared predicate (ADR-0038 D6
+> annotated), with check 12 re-decided to two NAMED sites. The
+> UNGATED path in this decision's own sketch is untouched: it still runs
+> per period, inside the loop. See ADR-0054 D2/D3.
 
 Nothing moves above the loop; `hstart`, `hstop`, `vertical_open` and
 the four locals are computed as today, and the window test stays the
@@ -300,6 +319,19 @@ CLXDAT read at every colour clock of one line while idle, window open;
 line boundary); (viii) an NTSC long line and a 313-line PAL field.
 
 ### D5 — Gate 3 bounds and Gate 4 obligations
+
+> **Amended in place 2026-09-09 by ADR-0054 (R0446, ratified).** Check 15
+> is amended in two places, not one: `den_pf_quiet`'s clear moved with
+> the load body into `den_load_words`, so the check's want-list AND its
+> sed function whitelist name the callee. The REASON the clear sits in a
+> callee grows stronger rather than weaker — that callee is now shared by
+> the two wrapper call sites AND the deferral's replay. The two flags'
+> own reset lines, their one-clear-site rule and `den_tick`'s
+> setter-only discipline are unchanged, and the twenty-four per-clock
+> goldens D4 produced are NOT regenerated: they are the oracle precisely
+> because they came from the per-clock engine, and ADR-0054 D4's
+> `am_chipset_denise_sync` is what lets the harness observe at the same
+> instants. See ADR-0054 D3/D4.
 
 **Files:** `include/aminds/am_chipset.h` (two fields after `den_hist`;
 the engine's description), `src/machine/am_chipset.c` (`den_tick`'s
@@ -430,6 +462,18 @@ early-out`) AND code patterns (*C-9*): `chipset->den_spr[`,
   bits against ADR-0038 D6 and ADR-0039 D3. The in-loop shape keeps
   every single-site guard and every producer, and gates the two halves
   independently.
+
+  > **Amended in place 2026-09-09 by ADR-0054 (R0446, ratified) —
+  > ADOPTED FOR THE QUIET CASE, with every objection above answered one
+  > by one.** What made (G) unaffordable at R0433 was not the collapsed
+  > loop but its five structural prices; ADR-0054 D3 pays none of them
+  > (`den_window`, `den_emit`, the OR through `den_collide`, the licensed
+  > second producer, check 12 re-decided to two named sites). What made
+  > it *worth* paying for was not available at R0433 either: the run's
+  > EXTENT, which only the deferral knows. R0439 tried the same saving
+  > per CLOCK and lost 5 % on the A72 because its predicate taxed the
+  > in-window periods; one predicate per RUN taxes nothing. The rejection
+  > above stands for the PER-CLOCK ungated path, which is unchanged.
 - **(H) A cached collision constant `den_hits_idle`.** Rejected (*C-6*):
   three operations compute it; a field would need an invalidation
   site, a reset line, a golden field and a mutation for nothing.
