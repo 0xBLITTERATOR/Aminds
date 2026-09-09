@@ -229,3 +229,45 @@ Prototype on `research/denise-s1b-colour` from **main** (not on top of S1), so
 its gain is attributed cleanly; the same oracles (per-clock goldens, frozen
 guests, memcmp) prove exactness; the same interleaved `-O3 -flto` timing
 measures it.
+
+## §8 — S1b result, the probe-C correction, and the first-cycle conclusion (2026-09-09)
+
+**S1b (den_colour path hoisted once per CCK) — exact, small.** verify 129 suites
+green (per-clock goldens intact), busy/busy_real/rulez bit-identical, Release
+`-Werror` clean (branch `research/denise-s1b-colour`). Interleaved `-O3 -flto`
+against the same-run baseline (QEMU drifted slower this run; only the deltas
+count):
+
+| guest | baseline | S1 (shift batch) | S1b (colour hoist) |
+|---|---:|---:|---:|
+| busy_real | 5.275 s | 5.183 s (**−1.7%**) | 5.204 s (**−1.3%**) |
+| busy | 5.168 s | 5.129 s (−0.8%) | 5.100 s (−1.3%, noisier) |
+
+**Probe C was inflated — the method's own caveat.** Forcing `in_window = 0` is
+a constant the optimizer propagates through the rest of the period body: the
+window's true branch, `den_colour`, the in-window parts of `den_sprites`' merge
+and the collide OR are all pruned as dead code. So its −13% bounded "everything
+that depends on the window", not the colour path. S1b recovering only ~1.3% is
+the proof. **Rule for future probes:** remove an opaque *call* (probe A) or a
+*store* (probe B); never force a *condition* the optimizer can fold. Recorded.
+
+**The revised cost map of `den_tick`'s ~27% at `-O3 -flto` (busy_real):**
+sprite phase ≈ **6%** (probe A, clean) · emit stores ≈ **4.5%** (probe B, clean)
+· shift-register loops ≈ **1.7%** (S1, exact) · colour decode ≈ **1.3%** (S1b,
+exact) · **the remaining ~13% is diffuse per-period overhead** — loop control,
+the `p`/window computation, `den_hold`, `den_out`, the pf-quiet checks, and the
+per-period call/state traffic of four sub-steps × four periods with
+aliasing-forced reloads through `chipset`. No single sub-part dominates.
+
+**First-cycle conclusion.** Exact single-core micro-restructuring *inside* the
+per-period loop is largely exhausted at ~1-2% per lever (S1 + S1b ≈ 3%
+combined, both exact and shippable as housekeeping if wanted; sprites and the
+emit are the only larger single terms and are bounded at ~6% and ~4.5%). Denise
+is expensive not because of one hot line but because of its **structure**: a
+fine-grained per-CCK, per-period dispatch that keeps state in memory and
+reloads it. **The headroom is structural — S2, deferred per-line Denise**
+(§3 showed it admissible: the event log + a CLXDAT-bounded horizon), where the
+908 periods of a line run in register-resident tight loops with no aliasing
+reloads and a vectorizable shape — and S3 is S2 on a helper core. That is what
+the second cycle should prototype, on the scratch branch, under the same
+oracles.
