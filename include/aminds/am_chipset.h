@@ -2632,6 +2632,79 @@ typedef struct am_chipset {
      */
     uint8_t  clx_cpf_lut[64];   /* code -> (cpf1<<1)|cpf2 */
     uint8_t  clx_sp_lut[256];   /* present -> sp0|sp1<<1|sp2<<2|sp3<<3 */
+    /*
+     * R0446 (ADR-0054 D1) - THE DEFERRED DENISE'S PENDING RUN, and the
+     * OBSERVATION CONTRACT it establishes.
+     *
+     * den_tick's per-clock work no longer runs at its own colour clock
+     * except at hpos 0: every other clock is APPENDED here - one
+     * CONTIGUOUS span [den_defer_hpos0, den_defer_hpos0 + den_defer_n)
+     * inside the one line den_defer_vpos - and the whole run is replayed,
+     * in order, one den_tick per clock, at the FIRST OBSERVATION after
+     * it: an input write through am_chipset_custom_write (which is where
+     * the CPU, a Copper MOVE and sprite DMA all arrive), a landing
+     * overflow, a CLXDAT read, the line boundary, or
+     * am_chipset_denise_sync. See den_flush in am_chipset.c.
+     *
+     * THE CONTRACT, WITH ITS SCOPE STATED. For every Denise input written
+     * through am_chipset_custom_write, by the plane-1 landing in
+     * bpl_tick, or by reset - which in src/ is every writer there is - no
+     * input changes between a deferred clock and its replay, because
+     * every such write flushes first. A PROGRAM therefore cannot
+     * distinguish this machine from the per-clock one: every value it can
+     * read is produced after the clocks that determine it have all been
+     * replayed. CODE OUTSIDE THE MODEL THAT ASSIGNS A DENISE INPUT FIELD
+     * DIRECTLY IS OUTSIDE THE CONTRACT AND MUST CALL
+     * am_chipset_denise_sync FIRST; tests/check_denise_structure.sh
+     * check 18 is what keeps that population empty.
+     *
+     * These are MACHINE STATE in ADR-0042 D1's sense - two machines fed
+     * identical inputs carry identical pending runs at every instant, so
+     * every cross-instance memcmp holds - and they are DECLARED AFTER
+     * den_hist for the reason clxcon/clxdat and the two quiescence flags
+     * are: test_timing_master_clock.c and test_denise_collisions.c
+     * compare this struct's PREFIX up to offsetof(am_chipset_t,
+     * den_hist), and a field declared before it would break those frozen
+     * assertions for a reason no reader would connect to the deferral.
+     *
+     * TWO COUPLINGS THE CONTRACT RESTS ON, NAMED (Manifest Sec 16.3):
+     *
+     *  (a) The log's index semantics below - "the pending clock it
+     *      precedes" - and the same-clock ordering argument depend on the
+     *      ENGINE ORDER bpl_tick < cop_tick < spr_tick < den's slot in
+     *      am_chipset_tick, which check_blitter_structure.sh's
+     *      seven-engine order and checks 1/2 of the Denise script pin.
+     *  (b) hpos0 + k reconstructs each pending clock's hpos only because
+     *      am_chipset_tick runs EXACTLY ONCE PER COLOUR CLOCK in hpos
+     *      order (ADR-0015's contract) and a run NEVER CROSSES hpos 0 -
+     *      the append is strictly the `else` of the boundary branch,
+     *      which check 17 pins.
+     */
+    uint8_t  den_defer_n;
+    uint8_t  den_defer_hpos0;
+    uint16_t den_defer_vpos;
+    /*
+     * R0446 (ADR-0054 D1) - THE LANDING LOG, D2's precondition. The
+     * plane-1 landing in bpl_tick does not flush: it is LOGGED -
+     * den_defer_load_idx[i] is the PENDING CLOCK IT PRECEDES (the landing
+     * runs before that clock's den_tick would, and the clock's append
+     * happens after bpl_tick in the same tick), den_defer_load_dat[i] the
+     * six words bpl_dat held at the landing. The flush replays each
+     * logged landing immediately before the clock it precedes; landings
+     * logged after the last pending clock apply at the end of the flush.
+     * Each landing stays its own conversion (C-DN7): the log never merges
+     * two.
+     *
+     * CAPACITY 64, AND THE CONSTANT IS NOT LOAD-BEARING. The model's own
+     * fetch window is clamped to DDF $18..$D8 (AM_CHIPSET_DDF_MIN/MAX)
+     * and plane 1 lands once per hires unit of 4 colour clocks, so a line
+     * carries at most (220 - 24)/4 = 49 landings (lores 25). 64 is the
+     * next power of two; on overflow the run flushes and the landing
+     * loads directly, which is still exact.
+     */
+    uint8_t  den_defer_nload;
+    uint8_t  den_defer_load_idx[64];
+    uint16_t den_defer_load_dat[64][6];
     uint16_t bplcon1;
     uint16_t bplcon2;
     uint16_t den_color[32];
@@ -3513,6 +3586,41 @@ am_status_t am_chipset_beam_read(const am_chipset_t *chipset,
  */
 am_status_t am_chipset_display_line(const am_chipset_t *chipset,
                                     am_display_line_t *out);
+
+/*
+ * R0446 (ADR-0054 D4) - THE DEFERRED DENISE'S OBSERVATION HOOK.
+ *
+ * Flushes the pending run: every colour clock appended since the last
+ * flush is replayed, in order, so that Denise's internal state is the
+ * state the per-clock engine would hold at this instant.
+ *
+ * THE MODEL NEVER CALLS IT. Its own consumers - the CLXDAT read, the
+ * line-boundary publication, every Denise input write - flush
+ * internally, which is what makes the deferral invisible to a program.
+ * This entry point exists for OBSERVERS OUTSIDE THE MODEL that read
+ * Denise pipeline state directly: the acceptance suites that hash
+ * den_sr/den_out/den_hist/clxdat and the converter arrays, and any
+ * future instrument that does the same. check 17 of
+ * tests/check_denise_structure.sh asserts that src/ contains no caller,
+ * because "the model never calls it" is a property to enforce rather
+ * than to remember.
+ *
+ * IT IS OBSERVATIONALLY NEUTRAL, which is what lets a harness call it
+ * freely: replaying [a,b) and then [b,c) is replaying [a,c), so a flush
+ * at an instant the model would never flush changes no later observable.
+ * That is also why ADR-0054 D4 can keep the twenty-four per-clock
+ * denise_state_* goldens - produced by the PER-CLOCK engine - as the
+ * oracle: a value that reproduces after a sync is the value the
+ * per-clock engine held at that instant.
+ *
+ * It MUTATES the chipset (that is its purpose), so the pointer is not
+ * const - the reason ADR-0054 rejected making am_chipset_display_line
+ * itself sync.
+ *
+ * Params: chipset - must be initialized.
+ * Returns: AM_OK, AM_ERROR_INVALID_ARGUMENT, AM_ERROR_NOT_INITIALIZED.
+ */
+am_status_t am_chipset_denise_sync(am_chipset_t *chipset);
 
 /*
  * R0437 (ADR-0045) - PAULA'S AUDIO OUTPUT REPRESENTATION, the audio
