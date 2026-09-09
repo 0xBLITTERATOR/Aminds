@@ -8488,7 +8488,9 @@ static void den_quiet_run(am_chipset_t *chipset, unsigned h, unsigned cnt, unsig
     chipset->den_units = (uint16_t)(units + m);
     chipset->den_hold = rgb;
     if (any_in) {
+        AM_ENGINE_PROF_BEGIN(DENCOL, 1u)
         den_collide(chipset, 0u, 0u, 1);
+        AM_ENGINE_PROF_END(DENCOL)
     }
 }
 
@@ -8537,7 +8539,9 @@ static void den_flush(am_chipset_t *chipset)
              * hpos 0 (never inside a run). */
             if (chipset->den_pf_quiet != 0u && chipset->den_spr_quiet != 0u
                     && next_load > k) {
+                AM_ENGINE_PROF_BEGIN(DEN, 3u)   /* class 3 = quiet run, ONE call per run */
                 den_quiet_run(chipset, h0 + k, next_load - k, v);
+                AM_ENGINE_PROF_END(DEN)
                 DEFER_STAT(quiet_runs);
 #ifdef AM_RESEARCH_DENISE_DEFER_STATS
                 am_research_denise_stats.quiet_clocks += next_load - k;
@@ -8546,7 +8550,9 @@ static void den_flush(am_chipset_t *chipset)
                 continue;
             }
 #endif
+            AM_ENGINE_PROF_BEGIN(DEN, am_ep_den_class_hv(chipset, h0 + k, v))
             den_tick(chipset, h0 + k, v);
+            AM_ENGINE_PROF_END(DEN)
             k++;
         }
         /* landings logged after the last pending clock (e.g. this clock's
@@ -8714,21 +8720,26 @@ static unsigned am_ep_cop_class(const am_chipset_t *chipset,
     return 2u;                          /* fetching / executing / waking */
 }
 
-static unsigned am_ep_den_class(const am_chipset_t *chipset,
-                                const struct am_timing *timing)
+static unsigned am_ep_den_class_hv(const am_chipset_t *chipset, unsigned hpos, unsigned vpos)
 {
     uint16_t hstart = (uint16_t)(chipset->diwstrt & 0x00FFu);
     uint16_t hstop = (uint16_t)((chipset->diwstop & 0x00FFu) + 256u);
-    uint16_t p0 = (uint16_t)(2u * timing->hpos);   /* den_tick's p for q < 2 */
+    uint16_t p0 = (uint16_t)(2u * hpos);           /* den_tick's p for q < 2 */
     uint16_t p1 = (uint16_t)(p0 + 1u);             /* ... and for q >= 2      */
 
-    if (!bpl_vertical_open(chipset, timing->vpos)) {
+    if (!bpl_vertical_open(chipset, vpos)) {
         return 0u;                      /* vertical window closed: blanking */
     }
     if ((p0 >= hstart && p0 < hstop) || (p1 >= hstart && p1 < hstop)) {
         return 2u;                      /* a period of this CCK is in the window */
     }
     return 1u;                          /* border: every period emits COLOR00 */
+}
+
+static unsigned am_ep_den_class(const am_chipset_t *chipset,
+                                const struct am_timing *timing)
+{
+    return am_ep_den_class_hv(chipset, timing->hpos, timing->vpos);
 }
 #endif /* AM_ENGINE_PROFILE */
 
@@ -9247,7 +9258,9 @@ am_status_t am_chipset_tick(am_chipset_t *chipset, const struct am_timing *timin
     if (timing->hpos == 0u) {
         DEFER_STAT(flush_line);
         den_flush(chipset);
+        AM_ENGINE_PROF_BEGIN(DEN, am_ep_den_class_hv(chipset, 0u, timing->vpos))
         den_tick(chipset, 0u, timing->vpos);
+        AM_ENGINE_PROF_END(DEN)
     } else {
         if (chipset->den_defer_n == 0u) {
             chipset->den_defer_hpos0 = (uint8_t)timing->hpos;

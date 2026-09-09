@@ -137,7 +137,7 @@ void kernel_main(uint64_t entry_exception_level);
  * struct's size, it must not fit the reserved stack, or ADR-0016 C10's
  * rule would be advice rather than arithmetic.
  */
-_Static_assert(sizeof(am_machine_t) == 1319336u,
+_Static_assert(sizeof(am_machine_t) == 1320176u,
                "am_machine_t changed size: update the figure in this comment "
                "and in mmu.h, both of which state it (R0398/F-3)");
 _Static_assert(sizeof(am_machine_t) > 16u * 1024u,
@@ -1176,7 +1176,7 @@ void kernel_main(uint64_t entry_exception_level)
             { "idle",    "open-outDDF", "inDDF",   "-"     },   /* bpl */
             { "dmaoff",  "wait",        "active",  "-"     },   /* cop */
             { "all",     "-",           "-",       "-"     },   /* spr */
-            { "vclosed", "border",      "window",  "-"     },   /* den */
+            { "vclosed", "border",      "window",  "quiet/RUN" },   /* den: class 3 = one call per quiet run (S2) */
             { "all",     "-",           "-",       "-"     },   /* blt */
             { "instr",   "-",           "-",       "-"     },   /* cpu: per instruction, incl. its bus CCKs */
             { "elapse",  "grant",       "debt",    "-"     },   /* cck: by call site */
@@ -1247,8 +1247,11 @@ void kernel_main(uint64_t entry_exception_level)
         }
         print_health("after PMU runs");
 
+        /* RESEARCH S2: the CHIP slot is the one-call-per-colour-clock slot;
+         * under the deferred Denise the DEN slot's calls are replayed clocks
+         * plus one call per QUIET RUN (class 3), so it no longer counts CCKs. */
         for (c = 0u; c < AM_ENGINE_PROF_CLASSES; c++) {
-            total_cck += calls[AM_ENGINE_PROF_DEN][c];
+            total_cck += calls[AM_ENGINE_PROF_CHIP][c];
         }
         cal_m = (calls[AM_ENGINE_PROF_CAL][0] != 0u)
                 ? (cyc[AM_ENGINE_PROF_CAL][0] * 1000u) / calls[AM_ENGINE_PROF_CAL][0]
