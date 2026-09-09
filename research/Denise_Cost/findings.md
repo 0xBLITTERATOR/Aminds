@@ -109,3 +109,46 @@ convention touched — the cheapest strategy, prototyped first (scratch branch
 `research/denise-s1-batch`).** The gprof gain of the prototype is the finer
 "split inside den_tick" measurement, made on the real thing rather than an
 instrumented approximation.
+
+## §5 — S1 prototype result: exact, but small (2026-09-09)
+
+Prototype on scratch branch `research/denise-s1-batch` (commit there; never
+main): steps 1-3 of `den_tick` batched over the CCK's four periods exactly as §4
+designed.
+
+**Fidelity — exact on every oracle:** `verify` 129 suites green including the
+`denise_state_*` per-clock goldens (which record `den_out` and `den_sr_left`
+every CCK — the sharpest check for this change); busy and busy_real
+134,784,170 CCK / 26,885,971 steps and rulez 134,782,603 bit-identical; the
+Release build `-Werror` clean.
+
+**Speed — `MEASURED ON QEMU/M1`, `-O3 -flto`, interleaved ×4 against a clean
+current-main baseline (git worktree):**
+
+| guest | baseline (main) | S1 | Δ |
+|---|---:|---:|---|
+| busy (uniform) | ~5.02 s | ~5.00 s | ≈ neutral (~0.4%, within noise; one warm-up outlier) |
+| busy_real (representative) | 5.116 s | 5.036 s | **~1.6% faster** (all 4 S1 runs below all 4 baseline runs) |
+
+**Conclusion — and the recurring lesson, for the third time this campaign.**
+The `-O2 -pg` profile attributed ~27% to `den_tick`'s own body, and the body's
+obvious work is the two six-plane shift-register loops (24 + 12-24 iterations
+per CCK). Removing three-quarters of those iterations exactly bought ~1.6% on
+real content and ~0 on the uniform guest. Therefore **the shift-register loops
+are not where the optimized build spends `den_tick`'s time** — `-O3 -flto`
+already unrolls/keeps them in registers. Instrumented-profile attribution
+(PGO → "interpreter", `-fno-inline` → "collision 50%", now `-O2 -pg` → "shift
+loops") keeps failing to survive the shipped optimization level; **only
+differential measurement at `-O3 -flto` has told the truth** (R0441, R0442,
+R0443, and now S1).
+
+**Disposition of S1:** a small, exact, zero-risk, zero-architecture positive —
+kept on the scratch branch as a *minor candidate* (it could ship as a
+housekeeping win with the goldens as proof), but it is **not the lever**.
+
+**Next (the method that works):** differential cost probes of the per-period
+tail at `-O3 -flto` — research-only builds that skip ONE sub-part to bound its
+cost ceiling (output-changing, cost-attribution only, never shippable): (a) the
+per-period `den_sprites` call (539M/run, called in the border too), (b) the
+12 emit stores per CCK into `den_line/den_code/den_spr`, (c) the window compare
++ colour path. Whichever probe moves the wall clock is where S1/S2 should aim.
