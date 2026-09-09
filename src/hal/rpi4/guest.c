@@ -594,16 +594,14 @@ unsigned guest_play_scale(am_machine_t *m,
             if (drain != NULL && (steps % DRAIN_EVERY) == 0u) {
                 drain(drain_ctx);
             }
-            /* R0447: a progress line per Amiga second, so a hang locates
-             * itself (boot 5 hung before the first line of output). */
-            if (m->timing.cck >= next_mark) {
-                next_mark += (uint64_t)AM_TIMING_CCK_HZ_PAL;
-                uart0_puts("        [scale] cck=");
-                put_dec_width(m->timing.cck, 0);
-                uart0_puts(" wall_ms=");
-                put_dec_width(((timer_now() - t0) * 1000u) / timer_hz(), 0);
-                uart0_puts("\n");
-            }
+            /* R0447 boot 6: NO UART OUTPUT INSIDE A PACED AUDIO RUN. The
+             * polled UART blocks the core ~3 ms per line at 115200 baud; the
+             * PWM FIFO empties in 144 us; Francesco heard every progress line
+             * as a crackle. The per-second marks served their purpose (boot 5's
+             * hang was before the run) and are gone; only the run's start and
+             * end lines remain. Recorded as a Platform Output rule: no UART
+             * while audio is live, or the drain must be interrupt/DMA-driven. */
+            (void)next_mark;
         }
     }
     t1 = timer_now();

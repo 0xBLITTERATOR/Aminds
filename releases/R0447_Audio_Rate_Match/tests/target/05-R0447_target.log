@@ -1,0 +1,21 @@
+# R0447 target boot 6 — kernel8-r0447f-audio.img (526,024 b sha256 7efe7ee5…): the LISTEN stage
+# after the bring-up stages, the RESAMPLING drain, a progress line per Amiga second inside the run.
+# Francesco, 2026-09-09 evening. LISTENING: "sentivo scoppiettii insieme alla scala, sembra che
+# questi fossero collegati al log sulla seriale, ogni qualvolta veniva loggato [scale] cck=…".
+[R0438] D5: CM_PWMCTL=0x00000091 (BUSY/running=1) CM_PWMDIV=0x00002000 PWM_CTL=0x00002121 PWM_STA=0x00000002
+[R0447] drain rate over the ~3 s = 54870 pairs/s
+[R0438] paced ~3s with the audio sink attached: produced=168706 drained=164612 underruns=0 dropped=0 PWM_STA=0x00000032
+=== Aminds R0447 LISTEN - C-major scale C4..C5 (8 notes x 0.5 s, looped 10 s), paced ===
+[R0447 LISTEN] PWM_STA before the run = 0x00000002 fill=0
+        [scale] cck=3546895 wall_ms=991 ... [scale] cck=35468950 wall_ms=9986   (ten lines, one per Amiga second)
+        [scale run] steps=7083386 cck=35468950 wall_ms=9986
+[R0447 LISTEN] paced ratio=100 (expect ~100); scale run: ring_dropped=0 produced=554202 drained=552227 final_fill=1975 underruns=0 rs_step=65548/65536
+        [health after the scale] temp_mC=37934 throttled=0x00000000
+# READING: the audio path is now sound - no sample dropped or repeated (ring_dropped 0, underruns
+# 0), the ring settled at 1975 with the resampler at 1.0002 (the PWM a hair FAST this boot, 37.9 °C
+# vs 45 °C+ earlier: the oscillator's temperature term), paced 1.00x. THE REMAINING CRACKLES ARE
+# THE INSTRUMENT: each progress line is ~35 chars on the polled 115200-baud UART = ~3 ms with the
+# core blocked, the PWM FIFO (144 us) empties, the PWM inserts a gap (GAPO). Francesco heard each
+# line. Boot 7 (kernel8-r0447g-audio.img): no UART output inside the paced run. Platform Output
+# rule recorded: no UART while audio is live, or the drain must be interrupt/DMA-driven (a future
+# release - the proper Pi audio path is DMA to the PWM FIFO, ADR-0046 D4's "the device drains").
