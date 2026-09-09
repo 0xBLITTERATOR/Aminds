@@ -7586,6 +7586,8 @@ static void den_tick(am_chipset_t *chipset, const struct am_timing *timing)
     uint16_t hstop;
     int vertical_open;
     unsigned q;
+    unsigned i;
+    uint8_t bq[4];
 
     if (timing->hpos == 0u) {
         chipset->den_done_units = chipset->den_units;
@@ -7624,9 +7626,83 @@ static void den_tick(am_chipset_t *chipset, const struct am_timing *timing)
     hstop = (uint16_t)((chipset->diwstop & 0x00FFu) + 256u);
     vertical_open = bpl_vertical_open(chipset, timing->vpos);
 
+    /*
+     * RESEARCH S1 (research/Denise_Cost/findings.md §4; scratch branch
+     * research/denise-s1-batch, NOT main): steps 1-3 BATCHED over the colour
+     * clock's four hires periods. hires/bpu/pf1h/pf2h/hstart/hstop/
+     * vertical_open are sampled once above and are constant within the CCK
+     * (register writes land at CCK granularity), so the six-plane serialiser
+     * and history SHIFT REGISTERS advance by their four periods' worth in
+     * ONE shift each, and each period's tap is read as bit (3-q) of the 4-bit
+     * field at its tap position - the same registers, the same bits, the same
+     * den_out and den_sr_left at the end of the CCK (both recorded per clock
+     * by the denise_state_* goldens). The per-period tail below (window,
+     * colour, sprites, collide, emit, hold) is UNCHANGED and consumes bq[q]
+     * exactly where it consumed b. Exact by construction: a shift register
+     * batched is the same shift register. The den_pf_quiet guard is hoisted
+     * unchanged (the flag is re-derived only at the line boundary).
+     */
+    bq[0] = 0u; bq[1] = 0u; bq[2] = 0u; bq[3] = 0u;
+    if (chipset->den_pf_quiet == 0u) {
+        uint8_t outq[4];
+        unsigned nshift = hires ? 4u : 2u;   /* shifting periods this CCK */
+        unsigned k = ((unsigned)chipset->den_sr_left < nshift)
+                     ? (unsigned)chipset->den_sr_left : nshift;
+        uint8_t last = chipset->den_out;
+
+        /* STEP 1 batched (ADR-0037 D3 step 1, C-DN5): the j-th shifting
+         * period outputs bit (15-j) of each plane's PRE-shift serialiser
+         * while j < k (k = the shifts the serialiser can still spend); a
+         * dry shifting period (j >= k) outputs 0; a lores odd period holds
+         * (case B). Then all six planes shift by k at once and den_sr_left
+         * spends k - identical to k successive single shifts. */
+        for (q = 0u; q < 4u; q++) {
+            if (hires || (q & 1u) == 0u) {
+                unsigned j = hires ? q : (q >> 1);
+                uint8_t out = 0u;
+
+                if (j < k) {
+                    for (i = 0u; i < 6u; i++) {
+                        out = (uint8_t)(out | (uint8_t)(((chipset->den_sr[i] >> (15u - j)) & 1u) << i));
+                    }
+                }
+                last = out;
+            }
+            outq[q] = last;
+        }
+        for (i = 0u; i < 6u; i++) {
+            chipset->den_sr[i] = (uint16_t)(chipset->den_sr[i] << k);
+        }
+        chipset->den_sr_left = (uint8_t)(chipset->den_sr_left - k);
+        chipset->den_out = outq[3];
+
+        /* STEPS 2/3 batched (ADR-0037 D3; F-DN7's 6, C-DN9's 2*d, F-DN2/C-DN3's
+         * BPU mask at the tap - all unchanged): push the four periods' bits in
+         * one 4-bit shift per plane. Period q's tap was read AFTER its own push
+         * with 3-q pushes still to come, so it is bit (tap + 3 - q) of the
+         * final register = bit (3-q) of the 4-bit field at tap. */
+        for (i = 0u; i < 6u; i++) {
+            unsigned d = ((i & 1u) == 0u) ? (unsigned)pf1h : (unsigned)pf2h;
+            unsigned tap = 6u + 2u * d;
+            uint64_t push = ((uint64_t)((outq[0] >> i) & 1u) << 3)
+                          | ((uint64_t)((outq[1] >> i) & 1u) << 2)
+                          | ((uint64_t)((outq[2] >> i) & 1u) << 1)
+                          |  (uint64_t)((outq[3] >> i) & 1u);
+
+            chipset->den_hist[i] = (chipset->den_hist[i] << 4) | push;
+            if (bpu != 7u && (unsigned)(i + 1u) <= (unsigned)bpu) {
+                unsigned field = (unsigned)((chipset->den_hist[i] >> tap) & 0xFu);
+
+                bq[0] = (uint8_t)(bq[0] | (uint8_t)(((field >> 3) & 1u) << i));
+                bq[1] = (uint8_t)(bq[1] | (uint8_t)(((field >> 2) & 1u) << i));
+                bq[2] = (uint8_t)(bq[2] | (uint8_t)(((field >> 1) & 1u) << i));
+                bq[3] = (uint8_t)(bq[3] | (uint8_t)((field & 1u) << i));
+            }
+        }
+    }
+
     for (q = 0u; q < 4u; q++) {
-        unsigned i;
-        uint8_t b = 0u;
+        uint8_t b = bq[q];
         uint8_t code = 0u;
         uint8_t pf1 = 0u;
         uint8_t pf2 = 0u;
@@ -7635,129 +7711,6 @@ static void den_tick(am_chipset_t *chipset, const struct am_timing *timing)
         uint16_t merged;
         uint16_t p;
         int in_window;
-
-        /*
-         * R0433 (ADR-0042 D3) - THE PLAYFIELD SKIP, ONE GUARD OVER
-         * STEPS 1, 2 AND 3, INSIDE THE PER-PERIOD LOOP.
-         *
-         * With den_pf_quiet set, D1's predicate holds: den_sr_left is
-         * 0, so step 1's shift would spend nothing and would write
-         * den_out = 0 over a den_out that is already 0; every history
-         * word is 0, so step 2 would shift a 0 into a register of
-         * zeros and leave it a register of zeros; and step 3's tap
-         * reads bit 6 + 2*d of a zero history FOR ANY BPU AND ANY
-         * BPLCON1, so `b` stays 0 - which is exactly the value it is
-         * initialised to at the top of this loop body. Every one of
-         * the six taps, the six shifts and the six history writes the
-         * guard skips would have produced a value the guard's absence
-         * already carries.
-         *
-         * NOTHING MOVES ABOVE THE LOOP. hires, bpu, pf1h, pf2h,
-         * hstart, hstop and vertical_open are computed exactly as they
-         * were, the window test below is still the per-period one, and
-         * bpl_vertical_open still has two callers (check 6): a gate
-         * above the loop would have needed a second spelling of
-         * node0071's rule, a fourth den_spr assignment, a second
-         * den_hold site and a third clxdat writer, and would have made
-         * this function a second producer of presence and collision
-         * bits (ADR-0042's rejected alternative (G), Gate 2 attempt
-         * 1's B-3).
-         */
-        if (chipset->den_pf_quiet == 0u) {
-            /*
-             * STEP 1 - THE SERIALIZER, IN TWO CASES (ADR-0037 D3 step 1).
-             *
-             * CASE A, A PIXEL BOUNDARY (hires, or q even): take bit 15 of
-             * every serializer into the held output latch, shift all six
-             * left, and spend one of the sixteen bits. "The MSB is output
-             * first, and is, therefore, always on the left" (F-DN5).
-             *
-             * CASE B, LORES WITH q ODD: nothing happens at all. den_out
-             * holds, so the pixel's second period repeats its first - the
-             * sixteenth pixel of a word included, which is the case a
-             * "shift every other period" reading silently drops.
-             *
-             * A DRY SERIALIZER EMITS 0 (convention C-DN5, over the corpus's
-             * silence about BPU != 0 with no BPL1DAT arriving): code 0 is
-             * background in single playfield and transparent in dual, so
-             * this is the rendering that adds no rule. The only "turned off
-             * mid-display" sentence in the corpus (node00BE's vertical bar)
-             * is about SPRITES, is R0428's, and is rendered by den_sprites -
-             * where it EMERGES from the reload-at-every-comparison rule
-             * rather than being implemented. Trigger: a hardware capture
-             * of a BPLEN-off display with BPU != 0.
-             */
-            if (hires || (q & 1u) == 0u) {
-                uint8_t out = 0u;
-
-                if (chipset->den_sr_left > 0u) {
-                    for (i = 0u; i < 6u; i++) {
-                        out = (uint8_t)(out | (uint8_t)(((chipset->den_sr[i] >> 15) & 1u) << i));
-                        chipset->den_sr[i] = (uint16_t)(chipset->den_sr[i] << 1);
-                    }
-                    chipset->den_sr_left--;
-                }
-                chipset->den_out = out;
-            }
-
-            /*
-             * STEP 2 - THE HISTORY, one bit per plane per HIRES period, bit
-             * 0 = this period. STEP 3 - THE DELAY TAP, bit 6 + 2*d.
-             *
-             * ONE MECHANISM FOR TWO FACTS, which is ADR-0037 D3's central
-             * rendering and its reason for choosing a history register over
-             * a queue of pending loads:
-             *
-             *   THE 6 is F-DN7's fetch-to-display latency. The manual gives
-             *   it as a DIFFERENCE between window start and data-fetch start
-             *   - 8.5 colour clocks in lores, 4.5 in hires - and F-BP12's
-             *   cell order puts plane 1's landing at unit + 7 (lores) or
-             *   unit + 3 (hires), so in BOTH modes the first pixel of a word
-             *   appears 1.5 colour clocks = SIX HIRES PERIODS after its
-             *   BPL1DAT lands. The equality of the two latencies is a
-             *   LABELLED INFERENCE from the two standard pairs, convention
-             *   C-DN10; trigger, a hardware or Visual-derived trace of the
-             *   first pixel against the BPL1DAT landing.
-             *
-             *   THE 2*d is BPLCON1's scroll. "For each pixel of delay, the
-             *   on-screen data shifts one pixel to the right"; the unit is
-             *   one LORES pixel in both modes, because "in high resolution
-             *   mode, scrolling is in increments of 2 pixels" (node0088) -
-             *   two hires periods, convention C-DN9. PF1H delays the ODD
-             *   planes 1, 3, 5; PF2H the EVEN planes 2, 4, 6 (F-DN3), which
-             *   is what lets the two playfields scroll separately.
-             *
-             * The tap is therefore at most bit 6 + 30 = 36, which is why
-             * den_hist is 64 bits and no wider.
-             */
-            for (i = 0u; i < 6u; i++) {
-                unsigned d = ((i & 1u) == 0u) ? (unsigned)pf1h : (unsigned)pf2h;
-                unsigned tap = 6u + 2u * d;
-
-                chipset->den_hist[i] = (uint64_t)((chipset->den_hist[i] << 1)
-                                                  | (uint64_t)((chipset->den_out >> i) & 1u));
-                /*
-                 * BPU MASKING, AT THE TAP. Table 3-5's BPU code names planes
-                 * 1 through n and no other (F-DN2), so a plane above the
-                 * count contributes 0 - which is also F-DN11's "the data
-                 * from the sixth plane is automatically supplied with the
-                 * value as 0" for BPU = 5. The latches and the history keep
-                 * their data either way: BPU is a DISPLAY decision, not a
-                 * loading one.
-                 *
-                 * BPU = 7 MASKS EVERY PLANE, convention C-DN3: node0068
-                 * prints "Value not used" for 111 and CC-14 already renders
-                 * that as "the fetch engine claims nothing", so Denise
-                 * showing only the background mirrors it rather than
-                 * inventing a seventh-plane rule. BPU = 0 falls out of the
-                 * same test - "Shows only a background color; no playfield
-                 * is visible" (node0068).
-                 */
-                if (bpu != 7u && (unsigned)(i + 1u) <= (unsigned)bpu) {
-                    b = (uint8_t)(b | (uint8_t)((uint8_t)((chipset->den_hist[i] >> tap) & 1u) << i));
-                }
-            }
-        }
 
         /*
          * STEP 4 - THE WINDOW COMPARE, at THIS period's lores position.
