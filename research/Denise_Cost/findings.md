@@ -271,3 +271,158 @@ reloads it. **The headroom is structural — S2, deferred per-line Denise**
 reloads and a vectorizable shape — and S3 is S2 on a helper core. That is what
 the second cycle should prototype, on the scratch branch, under the same
 oracles.
+
+## §9 — Cycle 2, the S2 spike: deferred Denise, first form (2026-09-09)
+
+**Mandate:** Francesco, "ok procedi con S2" (2026-09-09), after R0445 shipped
+S1+S1b. Scratch branch `research/denise-s2-defer` from main `3e5f10c5`; no
+code on main.
+
+**Spike design — the cheapest exact form of S2.** No event log and no shadow
+register file: `den_tick` is not run at its own colour clock but appended to
+a pending run `[hpos0, hpos0+n)` of the current line, and the run is replayed
+in order at the first of (1) a write to any register `den_tick` reads (all
+CPU/Copper/sprite-DMA writes go through `am_chipset_custom_write`; predicate
+`den_input_select`), (2) a plane-1 landing (`den_load`), (3) a CLXDAT read
+(the one mid-line-observable output, §3), (4) the line boundary. Exact by
+construction — every replayed `den_tick` sees exactly the inputs it would
+have seen, because every input write flushes first; the "log" is the fact the
+registers did not change. `den_tick`'s signature became `(chipset, hpos,
+vpos)` (it read nothing else from `timing`). Compile-time knob
+`AM_RESEARCH_DENISE_DEFER`; the knob-off build is main.
+
+**Exactness oracle — `research/Denise_Cost/tools/denise_trace.c`.** The
+frozen guest goldens fix serial timing only, not the display, so the spike
+has its own oracle: a trace of every published display line (FNV-1a over
+colour/code/sprites/units/vpos) plus, every 997 steps, a CLXDAT read through
+the read-and-clear path (a flush point, as for a program) and a hash of the
+whole Denise + sprite-converter state. Built against the OFF and ON
+libraries and diffed. **Result: IDENTICAL on busy_real, busy and rulez** —
+8,000,000 steps each (≈ 11 s of Amiga time), 176,675 published lines per
+guest, 8,024 state samples, non-degenerate content (377 / 547 / 313 distinct
+line hashes). The ON build also reproduces busy_real's serial golden
+(26,885,971 steps / 134,784,170 CCK).
+
+**Speed — `MEASURED ON QEMU/M1`, `-O3 -flto`, interleaved ×4, OFF vs ON:**
+
+| guest | defer OFF | defer ON | Δ |
+|---|---:|---:|---|
+| busy_real | 5.018 s (7.57×) | 5.142 s (7.39×) | **−2.5 % (slower)**, every ON run above every OFF run |
+| busy | 4.948 s (7.68×) | 5.064 s (7.50×) | **−2.3 % (slower)**, every ON run above every OFF run |
+
+**Reading, before the batch statistics are in:** running the *same*
+`den_tick` body back to back instead of interleaved with the other engines
+does not pay — it costs ~2.4 % (the per-clock bookkeeping, the flush loop,
+and no locality gain). One structural caveat is built into this first form:
+the plane-1 landing is a Denise input, so *inside the display window the
+run is flushed every 8 colour clocks (lores) or 4 (hires)* — batches are long
+only in the border and the vertical blank, which is not where the cost is.
+The next step logs the loads per line (the one event class that fragments the
+window) so the in-window batching is actually exercised, and counts the
+batches.
+
+**Second form — the landings logged, whole-line batches (2026-09-09).** The
+plane-1 landing is logged per line (index = the pending clock it precedes,
+plus the six words `bpl_dat` held; capacity 64 ≥ a hires line's 57; overflow
+falls back to a flush) instead of flushing; `den_load` became
+`den_load_words(chipset, words)` + a wrapper. Exactness: the oracle traces are
+**IDENTICAL on busy_real, busy and rulez** again (184,700 / 184,700 / 184,501
+trace lines). **Batch statistics (busy_real, 8M steps; identical on busy):**
+191,444 flushes — 176,675 at the line boundary, 8,024 at the oracle's CLXDAT
+samples, 6,800 at register writes, 0 overflows; 39.9M clocks replayed;
+2,898,708 landings logged; **mean run 208.6 clocks, 175,660 runs of 128+
+clocks (92 %)** — the display window is now inside the batches.
+
+| guest | defer OFF | defer ON (2nd form) | Δ |
+|---|---:|---:|---|
+| busy_real | 5.033 s (7.55×) | 5.106 s (7.44×) | **−1.4 % (slower)**, every ON run above every OFF run |
+| busy | 4.947 s (7.68×) | 5.058 s (7.51×) | **−2.3 % (slower)**, every ON run above every OFF run |
+
+**Conclusion on the structural hypothesis, dispatch/locality form: REFUTED.**
+With ~209 consecutive `den_tick` calls per batch and the display window inside
+them, the model is not faster — it is 1.4–2.3 % slower than the interleaved
+per-clock form (the per-clock bookkeeping, the flush loop, the load log). The
+per-period body costs what it costs wherever it is called from; there is no
+icache/branch/data-locality dividend to collect by reordering the same work.
+S2's estimated 1.35–1.58× (cycle-1 checkpoint) rested on this and on a
+register-resident rewrite of the line kernel; the first leg is gone, the
+second is untested and is a multi-session rewrite of `den_tick` and its three
+callees with no measured basis yet. What the deferral DOES provide is the
+extent of a run before it executes — the precondition for the one lever the
+charter listed as untried: a per-LINE (per-run) idle/border path, tested once
+per batch instead of once per period (R0439's per-CCK form regressed because
+its predicate cost the in-window periods more than the skip saved elsewhere;
+a per-run predicate touches no in-window period). Measured next, in the same
+spike.
+
+## §10 — Cycle 2, third form: the QUIET RUN — deferral turned into a gain (2026-09-09)
+
+**Design.** The deferral's one dividend is knowing a run's extent before it
+executes. With both quiescence flags set (ADR-0042 D1: no bitplane data in
+the serialisers/history, no sprite armed/loading/held) and no landing before
+the next logged one, every period of the clocks `[k, next_load)` is the same
+period: b = 0, colour COLOR00 in and out of the window (D3's colour skip),
+present 0 (den_spr_quiet), code 0, `den_hold` = COLOR00, and the in-window
+collision is `clxdat |= hits(0, 0)` — an idempotent OR of a word constant
+within the run (CLXCON writes flush). `den_quiet_run(chipset, h, cnt, v)`
+emits the 4·cnt periods as one loop (window compare reduced to "does any
+period fall inside": `vertical_open && 2h < hstop && 2(h+cnt) > hstart`),
+advances `den_units` under the same bound, sets `den_hold`, ORs once if any
+period was in-window. Both flags are constant over the span: `den_pf_quiet`
+is cleared only by `den_load` (the next is at `next_load`), `den_spr_quiet`
+only by an SPRx write (flushed first) and set only at hpos 0 (never inside
+a run). This is **the per-LINE form of the idle path R0439 tried per clock**:
+one predicate per run, no per-period predicate anywhere — the in-window
+periods are untouched, which is exactly where R0439's per-CCK form lost.
+
+**Exactness:** oracle traces **IDENTICAL on busy_real, busy and rulez** (third
+form vs OFF), the same 184,700 / 184,700 / 184,501 trace lines; CLXDAT
+identical at all 8,024 samples. **Coverage (STATS):** quiet clocks =
+**36.8 %** of replayed clocks on busy_real (179,628 runs), **41.9 %** on busy
+(331,368 runs), **100 %** on rulez (no display: 184,441 runs, one per line).
+
+**Speed — `MEASURED ON QEMU/M1`, `-O3 -flto`, interleaved ×4, OFF vs ON (3rd form):**
+
+| guest | defer OFF | defer ON + quiet run | Δ | Amiga-speed |
+|---|---:|---:|---|---|
+| **busy_real** | 5.033 s | **4.681 s** | **+7.0 %** faster, every ON run below every OFF run | 7.55× → 8.12× |
+| **busy** | 4.950 s | **4.551 s** | **+8.1 %** | 7.68× → 8.35× |
+| rulez (no display) | 3.211 s | **1.828 s** | **+43.1 %** | 11.84× → 20.78× |
+
+**Reading.** (1) Net of the deferral's own cost (−1.4 % / −2.3 %, §9 second
+form), the quiet run is worth ~8.5–10 % on the busy guests — consistent with
+the A72's vclosed 3.63 % + border 5.84 % = 9.5 % share (Boot 3) being spent
+almost entirely on the kept per-period work (three stores, the bound test,
+the hold, two helper entries, the loop) that a run-level emit collapses.
+(2) The rulez number says something on its own: **an idle Denise costs ~43 %
+of a display-less run today** — the per-period border/vblank path is not
+cheap, it is merely cheaper than the window. (3) The window itself is
+untouched — this lever does nothing for `den:window`'s ~31 %; that remains
+the structural residue, now known NOT to yield to reordering (§9).
+
+**What this is architecturally — to be decided by ADR, not here.** The
+quiet run is alternative (G)'s collapsed loop *restricted to the quiet
+case*, which ADR-0042 rejected on Architectural-Correctness grounds (§7.3
+puts it above Performance): as prototyped it adds a third `bpl_vertical_open`
+caller (check 6), a second `den_hold` site (11), a second `den_collide` call
+site (12), a second `den_line/den_code/den_spr/den_units` writer (8), a
+second spelling of the window arithmetic, and `den_load`'s call-site count
+changes (3). A candidate ADR must either restore the single-site invariants
+by extracting shared helpers (one window helper, one emit helper called from
+both paths — the same discipline `den_shift_cck`/`den_cpath` used) or re-decide
+them explicitly; and it must decide the observation contract of a deferred
+Denise (a program sees exactly today's values at every observable point —
+CLXDAT read, published line — proven by the trace oracle, which would become
+a golden-backed host test; the per-clock `denise_state_*` goldens observe
+`den_out` mid-line from the test harness and would need a sync hook or a
+flush-at-observation reading). The deferral itself is the enabling
+architecture: Denise runs later than its clock, never observably so.
+
+**A72:** TO VERIFY. R0439's per-CCK cousin regressed on the A72 while
+host-neutral; this form has no per-period predicate and was host-positive by
+7–8 %, but the sign is a measurement. Prepared for the next target session:
+`kernel8-S2-spike-arm.img` (this branch, `-DAMINDS_ENGINE_PROFILE=ON`,
+busy_real swap) against the already-staged `kernel8-E-r0445-arm.img` (its
+base): the per-run `ratio=` (model-only busy_real speed, printed by every
+profile run) and `chip:all` cyc/CCK are directly comparable; the `den` slot
+is NOT (under deferral the tick-site wrapper measures a deferred call).

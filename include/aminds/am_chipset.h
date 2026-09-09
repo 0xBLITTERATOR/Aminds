@@ -2632,6 +2632,19 @@ typedef struct am_chipset {
      */
     uint8_t  clx_cpf_lut[64];   /* code -> (cpf1<<1)|cpf2 */
     uint8_t  clx_sp_lut[256];   /* present -> sp0|sp1<<1|sp2<<2|sp3<<3 */
+    /* RESEARCH S2 (research/denise-s2-defer, NOT main): the deferred
+     * Denise's pending run - colour clocks [hpos0, hpos0+n) of line vpos
+     * whose den_tick has not run yet (see den_flush in am_chipset.c). */
+    uint8_t  den_defer_n;
+    uint8_t  den_defer_hpos0;
+    uint16_t den_defer_vpos;
+    /* RESEARCH S2, second form: the line's plane-1 LANDINGS logged instead
+     * of flushing - index = the pending clock they precede, and the six
+     * words bpl_dat held at the landing. 64 >= the 57 landings a hires line
+     * can carry; overflow falls back to a flush (still exact). */
+    uint8_t  den_defer_nload;
+    uint8_t  den_defer_load_idx[64];
+    uint16_t den_defer_load_dat[64][6];
     uint16_t bplcon1;
     uint16_t bplcon2;
     uint16_t den_color[32];

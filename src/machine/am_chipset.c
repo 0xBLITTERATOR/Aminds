@@ -308,6 +308,10 @@ am_status_t am_chipset_init(am_chipset_t *chipset)
      * Recorded as rendering R-2 in the Gate 3 notes.)
      */
     chipset->den_pf_quiet = 1u;
+    chipset->den_defer_n = 0u;   /* RESEARCH S2 */
+    chipset->den_defer_nload = 0u;
+    chipset->den_defer_hpos0 = 0u;
+    chipset->den_defer_vpos = 0u;
     chipset->den_spr_quiet = 1u;
     /*
      * R0434 (ADR-0043 D1/D2) - THE UART'S QUIESCENCE MASK, here for
@@ -921,6 +925,10 @@ am_status_t am_chipset_reset(am_chipset_t *chipset)
      * 2's C-7b).
      */
     chipset->den_pf_quiet = 1u;
+    chipset->den_defer_n = 0u;   /* RESEARCH S2 */
+    chipset->den_defer_nload = 0u;
+    chipset->den_defer_hpos0 = 0u;
+    chipset->den_defer_vpos = 0u;
     chipset->den_spr_quiet = 1u;
     chipset->den_hold = 0u;
     chipset->den_line_vpos = 0u;
@@ -1301,6 +1309,22 @@ static void blt_start(am_chipset_t *chipset, uint16_t size);
  * third site cannot appear silently.
  */
 static void den_load(am_chipset_t *chipset);
+#ifdef AM_RESEARCH_DENISE_DEFER
+static void den_flush(am_chipset_t *chipset);   /* RESEARCH S2 */
+static int den_input_select(uint8_t reg);
+#endif
+#ifdef AM_RESEARCH_DENISE_DEFER_STATS
+struct am_research_denise_stats {
+    unsigned long long flushes, flush_write, flush_load_overflow, flush_clxdat, flush_line;
+    unsigned long long clocks_replayed, loads_logged, quiet_runs, quiet_clocks;
+    unsigned long long run_hist[9];   /* 0:1 1:2-3 2:4-7 3:8-15 4:16-31 5:32-63 6:64-127 7:128+ 8:loads-only */
+};
+extern struct am_research_denise_stats am_research_denise_stats;
+struct am_research_denise_stats am_research_denise_stats;
+#define DEFER_STAT(field) (am_research_denise_stats.field++)
+#else
+#define DEFER_STAT(field) ((void)0)
+#endif
 
 am_status_t am_chipset_custom_write(am_chipset_t *chipset, uint8_t reg, uint16_t value)
 {
@@ -1313,6 +1337,12 @@ am_status_t am_chipset_custom_write(am_chipset_t *chipset, uint8_t reg, uint16_t
     if (!chipset->initialized) {
         return AM_ERROR_NOT_INITIALIZED;
     }
+#ifdef AM_RESEARCH_DENISE_DEFER
+    if (den_input_select(reg)) {
+        DEFER_STAT(flush_write);
+        den_flush(chipset);     /* RESEARCH S2: a Denise input changes - replay first */
+    }
+#endif
     switch (reg) {
     case AM_CHIPSET_CUSTOM_INTENA:
         target = &chipset->intena;
@@ -2940,6 +2970,10 @@ am_status_t am_chipset_custom_read_effect(am_chipset_t *chipset, uint8_t reg,
     case AM_CHIPSET_CUSTOM_DSKBYTR:
         break;      /* R0416's composition follows the switch */
     case AM_CHIPSET_CUSTOM_CLXDAT:
+#ifdef AM_RESEARCH_DENISE_DEFER
+        DEFER_STAT(flush_clxdat);
+        den_flush(chipset);     /* RESEARCH S2: the one mid-line-observable output */
+#endif
         /*
          * R0429 (ADR-0039 D2) - COLLISION DATA, READ AND CLEAR.
          *
@@ -3783,7 +3817,32 @@ static void bpl_tick(am_chipset_t *chipset, const struct am_timing *timing,
                  * triggers a conversion on EACH write (C-DN7). This
                  * call carries an event, not a fact.
                  */
+#ifdef AM_RESEARCH_DENISE_DEFER
+                /* RESEARCH S2, second form: LOG the landing at the pending
+                 * clock it precedes (this clock's den_tick is appended after
+                 * bpl_tick), with the words bpl_dat holds now. */
+                if (chipset->den_defer_nload < 64u) {
+                    unsigned li = chipset->den_defer_nload;
+                    unsigned w;
+
+                    if (chipset->den_defer_n == 0u && li == 0u) {
+                        chipset->den_defer_hpos0 = (uint8_t)timing->hpos;
+                        chipset->den_defer_vpos = timing->vpos;
+                    }
+                    chipset->den_defer_load_idx[li] = chipset->den_defer_n;
+                    for (w = 0u; w < 6u; w++) {
+                        chipset->den_defer_load_dat[li][w] = chipset->bpl_dat[w];
+                    }
+                    chipset->den_defer_nload = (uint8_t)(li + 1u);
+                    DEFER_STAT(loads_logged);
+                } else {
+                    DEFER_STAT(flush_load_overflow);
+                    den_flush(chipset);
+                    den_load(chipset);
+                }
+#else
                 den_load(chipset);
+#endif
             }
             chipset->bpl_pt[plane - 1u] =
                 (uint32_t)(chipset->bpl_pt[plane - 1u] + 2u) & AM_CHIPSET_BPL_PT_MASK;
@@ -6737,7 +6796,10 @@ static void blt_tick(am_chipset_t *chipset, const struct am_timing *timing,
  * observation: bpl_tick's plane-1 landing and am_chipset_custom_write's
  * BPL1DAT case. tests/check_denise_structure.sh asserts it.
  */
-static void den_load(am_chipset_t *chipset)
+/* RESEARCH S2: the load body, parameterised on the six words so a LOGGED
+ * landing (second form) replays with the words bpl_dat held at its own
+ * clock; den_load itself is unchanged in effect. */
+static void den_load_words(am_chipset_t *chipset, const uint16_t *words)
 {
     unsigned i;
 
@@ -6761,9 +6823,14 @@ static void den_load(am_chipset_t *chipset)
     chipset->den_pf_quiet = 0u;
 
     for (i = 0u; i < 6u; i++) {
-        chipset->den_sr[i] = chipset->bpl_dat[i];
+        chipset->den_sr[i] = words[i];
     }
     chipset->den_sr_left = 16u;
+}
+
+static void den_load(am_chipset_t *chipset)
+{
+    den_load_words(chipset, chipset->bpl_dat);
 }
 
 /*
@@ -8104,7 +8171,7 @@ static void den_shift_reference(am_chipset_t *chipset, int hires, uint8_t bpu,
 }
 #endif /* AM_DENISE_HOISTS_SELFTEST */
 
-static void den_tick(am_chipset_t *chipset, const struct am_timing *timing)
+static void den_tick(am_chipset_t *chipset, unsigned hpos, unsigned vpos)
 {
     int hires = (chipset->bplcon0 & AM_CHIPSET_BPLCON0_HIRES) != 0u;
     uint8_t bpu = (uint8_t)((chipset->bplcon0 >> AM_CHIPSET_BPLCON0_BPU_SHIFT) & 7u);
@@ -8122,12 +8189,12 @@ static void den_tick(am_chipset_t *chipset, const struct am_timing *timing)
     unsigned q;
     uint8_t bq[4];
 
-    if (timing->hpos == 0u) {
+    if (hpos == 0u) {
         chipset->den_done_units = chipset->den_units;
         chipset->den_done_vpos = chipset->den_line_vpos;
         chipset->den_cur ^= 1u;
         chipset->den_units = 0u;
-        chipset->den_line_vpos = timing->vpos;
+        chipset->den_line_vpos = vpos;
     }
 
     /*
@@ -8157,7 +8224,7 @@ static void den_tick(am_chipset_t *chipset, const struct am_timing *timing)
      */
     hstart = (uint16_t)(chipset->diwstrt & 0x00FFu);
     hstop = (uint16_t)((chipset->diwstop & 0x00FFu) + 256u);
-    vertical_open = bpl_vertical_open(chipset, timing->vpos);
+    vertical_open = bpl_vertical_open(chipset, vpos);
 
     /*
      * STEPS 1, 2 AND 3 FOR THE COLOUR CLOCK'S FOUR PERIODS AT ONCE -
@@ -8194,7 +8261,7 @@ static void den_tick(am_chipset_t *chipset, const struct am_timing *timing)
          * in the border area" (F-DN4, node0067). No serializer state is
          * disturbed: the border hides the pixels, it does not stop them.
          */
-        p = (uint16_t)(2u * timing->hpos + ((q >= 2u) ? 1u : 0u));
+        p = (uint16_t)(2u * hpos + ((q >= 2u) ? 1u : 0u));
         in_window = (vertical_open && p >= hstart && p < hstop);
         if (in_window) {
             /*
@@ -8344,7 +8411,7 @@ static void den_tick(am_chipset_t *chipset, const struct am_timing *timing)
                 | chipset->den_hist[4] | chipset->den_hist[5]) == 0u) {
         chipset->den_pf_quiet = 1u;
     }
-    if (timing->hpos == 0u && chipset->den_spr_quiet == 0u) {
+    if (hpos == 0u && chipset->den_spr_quiet == 0u) {
         unsigned n;
         int quiet = 1;
 
@@ -8359,6 +8426,159 @@ static void den_tick(am_chipset_t *chipset, const struct am_timing *timing)
         }
     }
 }
+
+/*
+ * RESEARCH S2 (research/Denise_Cost, scratch branch research/denise-s2-defer,
+ * NOT main) - THE DEFERRED DENISE, spike form. Under AM_RESEARCH_DENISE_DEFER
+ * den_tick is not run at its own colour clock: the clock is appended to a
+ * PENDING RUN (den_defer_hpos0, den_defer_n, den_defer_vpos - always one
+ * contiguous span inside one line) and the whole run is replayed, in order,
+ * at the first of: (1) a write to any register den_tick reads - COLORxx,
+ * BPLCON0/1/2, DIWSTRT/STOP, CLXCON, SPRxPOS/CTL/DATA/DATB (CPU, Copper and
+ * sprite DMA all go through am_chipset_custom_write), (2) a plane-1 landing
+ * (den_load, from bpl_tick or a BPL1DAT write), (3) a CLXDAT read (the only
+ * Denise output the CPU can observe mid-line, ADR-0039), (4) the line
+ * boundary (hpos 0, before that clock's own den_tick publishes the line).
+ * EXACT BY CONSTRUCTION: den_tick reads only its own state, the registers
+ * above and (hpos, vpos); no input changes between a deferred clock and its
+ * replay because every input write flushes first, so each replayed den_tick
+ * sees exactly the inputs it would have seen at its own clock. What changes
+ * is only WHEN the work is done - up to a whole line's worth of den_tick
+ * calls back to back - which is the structural hypothesis this spike
+ * measures (findings §8: the cost is per-period dispatch and aliasing, not
+ * one hot line). No event log, no shadow registers: the "log" is the fact
+ * that the registers did not change.
+ */
+#ifdef AM_RESEARCH_DENISE_DEFER
+/*
+ * RESEARCH S2, third form: the quiet run - `cnt` colour clocks from `h` on
+ * line `v`, both quiescence flags set, no landing inside. Reproduces exactly
+ * what den_tick would do for each of their 4*cnt periods (ADR-0037 D3 steps
+ * 4-8 under ADR-0042 D3's two skips): colour COLOR00, code 0, present 0,
+ * den_hold = COLOR00, den_units advanced under the same bound; the window
+ * compare reduced to "does any period fall inside" (the collision OR is
+ * idempotent and clxcon is constant within the run - CLXCON writes flush).
+ * No serialiser, history, latch or converter state is touched - under the
+ * predicate den_tick would not touch it either.
+ */
+static void den_quiet_run(am_chipset_t *chipset, unsigned h, unsigned cnt, unsigned v)
+{
+    uint16_t hstart = (uint16_t)(chipset->diwstrt & 0x00FFu);
+    uint16_t hstop = (uint16_t)((chipset->diwstop & 0x00FFu) + 256u);
+    int vertical_open = bpl_vertical_open(chipset, v);
+    uint16_t rgb = chipset->den_color[0];
+    unsigned p0 = 2u * h;
+    unsigned p1 = 2u * (h + cnt);            /* exclusive */
+    int any_in = vertical_open && (p0 < hstop) && (p1 > hstart);
+    unsigned units = chipset->den_units;
+    unsigned want = 4u * cnt;
+    unsigned room = (units < AM_CHIPSET_DEN_LINE_PERIODS) ? (AM_CHIPSET_DEN_LINE_PERIODS - units) : 0u;
+    unsigned m = (want < room) ? want : room;
+    unsigned cur = chipset->den_cur;
+    uint16_t *line = &chipset->den_line[cur][units];
+    uint8_t *code = &chipset->den_code[cur][units];
+    uint8_t *spr = &chipset->den_spr[cur][units];
+    unsigned i;
+
+    for (i = 0u; i < m; i++) {
+        line[i] = rgb;
+        code[i] = 0u;
+        spr[i] = 0u;
+    }
+    chipset->den_units = (uint16_t)(units + m);
+    chipset->den_hold = rgb;
+    if (any_in) {
+        den_collide(chipset, 0u, 0u, 1);
+    }
+}
+
+static void den_flush(am_chipset_t *chipset)
+{
+    unsigned n = chipset->den_defer_n;
+    unsigned nl = chipset->den_defer_nload;
+
+    if (n != 0u || nl != 0u) {
+        unsigned h0 = chipset->den_defer_hpos0;
+        unsigned v = chipset->den_defer_vpos;
+        unsigned k;
+        unsigned li = 0u;
+
+#ifdef AM_RESEARCH_DENISE_DEFER_STATS
+        {
+            unsigned b = 0u, x = n;
+            while (x > 1u && b < 7u) { x >>= 1; b++; }   /* 0:1 1:2-3 2:4-7 ... 7:128+ */
+            am_research_denise_stats.flushes++;
+            am_research_denise_stats.clocks_replayed += n;
+            am_research_denise_stats.run_hist[n == 0u ? 8u : b]++;
+        }
+#endif
+        chipset->den_defer_n = 0u;
+        chipset->den_defer_nload = 0u;
+        k = 0u;
+        while (k < n) {
+            unsigned next_load;
+
+            while (li < nl && chipset->den_defer_load_idx[li] == k) {
+                den_load_words(chipset, chipset->den_defer_load_dat[li]);
+                li++;
+            }
+            next_load = (li < nl) ? (unsigned)chipset->den_defer_load_idx[li] : n;
+#ifndef AM_RESEARCH_DENISE_DEFER_NO_QUIET_RUN
+            /* RESEARCH S2, third form - THE QUIET RUN. With both quiescence
+             * flags set and no landing before next_load, every period of the
+             * clocks [k, next_load) is the same: b = 0, colour COLOR00 in and
+             * out of the window (ADR-0042 D3's colour skip), no sprite
+             * (den_spr_quiet), code 0, present 0, and in-window collision =
+             * the idempotent OR of one clxcon-constant word. Emitted as one
+             * run - the per-LINE form of the idle path R0439 tried per clock.
+             * Both flags are constant over the span: den_pf_quiet is cleared
+             * only by den_load (the next one is at next_load), den_spr_quiet
+             * only by an SPRx write (which flushed first) and set only at
+             * hpos 0 (never inside a run). */
+            if (chipset->den_pf_quiet != 0u && chipset->den_spr_quiet != 0u
+                    && next_load > k) {
+                den_quiet_run(chipset, h0 + k, next_load - k, v);
+                DEFER_STAT(quiet_runs);
+#ifdef AM_RESEARCH_DENISE_DEFER_STATS
+                am_research_denise_stats.quiet_clocks += next_load - k;
+#endif
+                k = next_load;
+                continue;
+            }
+#endif
+            den_tick(chipset, h0 + k, v);
+            k++;
+        }
+        /* landings logged after the last pending clock (e.g. this clock's
+         * own, before its den_tick is appended) apply now, before whatever
+         * triggered the flush */
+        while (li < nl) {
+            den_load_words(chipset, chipset->den_defer_load_dat[li]);
+            li++;
+        }
+    }
+}
+
+/* The registers den_tick (and den_sprites, den_colour, den_collide) read. */
+static int den_input_select(uint8_t reg)
+{
+    if (reg >= AM_CHIPSET_CUSTOM_SPR0POS && reg <= AM_CHIPSET_CUSTOM_SPR7DATB) {
+        return 1;
+    }
+    if (reg >= AM_CHIPSET_CUSTOM_COLOR00 && reg <= AM_CHIPSET_CUSTOM_COLOR31) {
+        return 1;
+    }
+    switch (reg) {
+    case AM_CHIPSET_CUSTOM_DIWSTRT: case AM_CHIPSET_CUSTOM_DIWSTOP:
+    case AM_CHIPSET_CUSTOM_BPLCON0: case AM_CHIPSET_CUSTOM_BPLCON1:
+    case AM_CHIPSET_CUSTOM_BPLCON2: case AM_CHIPSET_CUSTOM_CLXCON:
+    case AM_CHIPSET_CUSTOM_BPL1DAT:
+        return 1;
+    default:
+        return 0;
+    }
+}
+#endif
 
 /*
  * THE DISPLAY REPRESENTATION'S ACCESSOR (ADR-0037 Decision 5).
@@ -9016,9 +9236,25 @@ am_status_t am_chipset_tick(am_chipset_t *chipset, const struct am_timing *timin
      * D1's own scalars, and cannot fail. The derive block below has
      * nothing to derive from it.
      */
+#ifdef AM_RESEARCH_DENISE_DEFER
+    /* RESEARCH S2: defer this clock's den_tick; the line boundary flushes
+     * the previous line's run and publishes at its own clock (see den_flush). */
+    if (timing->hpos == 0u) {
+        DEFER_STAT(flush_line);
+        den_flush(chipset);
+        den_tick(chipset, 0u, timing->vpos);
+    } else {
+        if (chipset->den_defer_n == 0u) {
+            chipset->den_defer_hpos0 = (uint8_t)timing->hpos;
+            chipset->den_defer_vpos = timing->vpos;
+        }
+        chipset->den_defer_n++;
+    }
+#else
     AM_ENGINE_PROF_BEGIN(DEN, am_ep_den_class(chipset, timing))
-    den_tick(chipset, timing);
+    den_tick(chipset, timing->hpos, timing->vpos);
     AM_ENGINE_PROF_END(DEN)
+#endif
     /*
      * R0426 (ADR-0036 Decisions 5, 6, 7 and 8) - THE BLITTER, LAST, and
      * Manifest Sec 16.4 asks for both halves of the ordering. Here BOTH
