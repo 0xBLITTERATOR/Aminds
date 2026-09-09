@@ -182,7 +182,7 @@ everything up to and including Gate 2's Architecture Review verdict):
 - **Primary model: Fable, effort Max**, for every step of research,
   design, technical specification, and approval review during the
   Machine Timing milestone's design phase. This user's own
-  `~/.claude/settings.json` already forces `effortLevel: max`
+  `~/.claude/settings.json` *(2026-09-09: this used to say "already forces `effortLevel: max` globally"; the file carries no `effortLevel` key today — read it, do not assume it)* was configured to force `effortLevel: max`
   globally — confirm Max effort is actually in effect for the work at
   hand rather than assuming it silently, per the No Magic Principle
   (Manifest §7.2). Confirming means reading the settings actually in
