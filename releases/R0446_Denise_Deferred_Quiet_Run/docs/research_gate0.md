@@ -58,9 +58,9 @@ ADRs for (b); the research record for the measurements.
   there (COLOR01 is never read) — luck, not design; routed through the
   file's own `chip_write` at Gate 3; (ii)
   `releases/R0445_Denise_Pipeline_Hoists/tests/host/test_denise_hoists.c`
-  (`:132 den_color[i]`, `:166 bplcon0`, `:168 bplcon2` on its static
+  (`:211 den_color[i]`, `:245 bplcon0`, `:247 bplcon2` on its static
   chipsets) and (iii) `releases/R0443_Denise_Collision_LUT/tests/host/test_collision_lut.c`
-  (`:36/:104/:122 clxcon`) — white-box harnesses that `#include
+  (`:60/:128/:146 clxcon`) — white-box harnesses that `#include
   "am_chipset.c"` under a `*_SELFTEST` define and NEVER call
   `am_chipset_tick`: a never-ticked chipset carries no pending run, so the
   writes cannot precede any deferred clock — excluded by that argument,
@@ -169,8 +169,9 @@ ADRs for (b); the research record for the measurements.
   spr_sr_left` directly through `chipset.`, through a `const am_chipset_t
   *c` alias (`c->`), or by a helper called with `&g_m.chipset`/`&m->chipset`,
   over `tests/` and `releases/*/tests/host`:** `test_denise_quiescence.c`
-  **42** (8 direct, 13 via the `c` alias in `format_clock_record` and the
-  four quiescence predicates, 21 predicate-helper call sites);
+  **41 lines** (8 direct, 13 via the `c` alias in `format_clock_record` and
+  the four quiescence predicates, 20 assertion lines carrying 30
+  predicate-helper calls; plus 4 alias reads inside `sample()` itself);
   `test_denise_collisions.c` **35** (direct `clxdat` reads, not through the
   read-and-clear path; two structurally special sites — the hash of the
   IN-PROGRESS buffer `den_line[den_cur]` at `:231`, and the two-instance

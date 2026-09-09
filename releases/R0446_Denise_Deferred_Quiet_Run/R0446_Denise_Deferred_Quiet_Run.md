@@ -7,11 +7,14 @@ and derivation) + C1–C13 + M1–M7, the exactness re-derived sound; all
 applied; attempt 2 FAIL again on three second-order recurrences (the writer
 sweep had skipped `releases/`, the observer criterion missed alias reads —
 all 24 goldens need the sync — and the A72 bias/resolution figures were
-wrong) + C1–C7 + M1–M9; all applied; attempt 3 pending; ADR-0054 PROPOSED.
-Gate 3 is gated twice: Francesco's ratification AND the A72 reading
-(ADR-0054 D5: non-profile arms `kernel8-S2-base.img` vs
-`kernel8-S2-spike.img`, median model-only `none` ratio ≥ +3.5 % —
-Francesco's number — else the ADR is withdrawn as R0439 was).**
+wrong) + C1–C7 + M1–M9; all applied; attempt 3 FAIL on one paragraph (D5's
+statistic: a median of six undefined, "≈ 4 units" contradicting 3.5 %) +
+C1–C9 + M1–M9; all applied; closure-scoped attempt 4 pending; ADR-0054
+PROPOSED. Gate 3 is gated twice: Francesco's ratification AND the A72
+reading (ADR-0054 D5: non-profile arms `kernel8-S2-base.img` vs
+`kernel8-S2-spike.img`, median of each boot's six `none` `wall_ms` — spike
+≤ 96.5 % of base, validity and identical-workload checks — Francesco's
+number — else the ADR is withdrawn as R0439 was).**
 Opened autonomously after R0445's ratification, from the research's one
 recommendation (`research/Denise_Cost/report.md`). **Milestone:** Custom
 Chipset. **Design owners:** ADR-0037 D3/D5/D6, ADR-0038 D4/D5/D8, ADR-0039
@@ -39,9 +42,10 @@ on every oracle. Projected busy+output on the A72
 IN (as ADR-0054 stands): the pending run + landing log (D1),
 `den_quiet_run` (D2), the two helpers `den_window`/`den_emit`, check 12
 re-decided, checks 3/15/16 amended, checks 17/18 new (D3),
-`am_chipset_denise_sync` and the sync calls in the five suites (42/35/17/14/1
-sites alias-aware; one sync at the head of `sample()` covers all 24 goldens;
-two special sites) plus `test_interlace_timing.c`'s probe routed through
+`am_chipset_denise_sync` and the sync calls in the five suites (41/35/17/14/1
+lines alias-aware; one sync at the head of `sample()` covers all 24 goldens
+and the invariants, plus the 20 predicate assertions and the 8 direct
+reads; two special sites) plus `test_interlace_timing.c`'s probe routed through
 `chip_write` (D4/B1), check 5 extended and the sed whitelists of 3/15/16, `test_denise_trace` with three goldens generated from
 main before the change (D5), the profiling instrument's preserved DEN
 classes + quiet-run class + `total_cck` from CHIP (D6), the `sizeof` sweep
@@ -67,9 +71,11 @@ the research charter's constraint 1 (no tolerances); the RTF-3 criterion
 Nothing visible changes; tests that inspect Denise state sync first. Host:
 the quiet run's gain retained through the helpers (≥ +5 % busy_real, D5).
 A72: two pre-declared readings (before Gate 3; two-arm rule before ship),
-both on NON-profile images' repeated model-only `none` ratios (median),
-kept iff ≥ +3.5 % over the base (half the host's whole-run +7.0 %; ≈ 4 A72
-units; no instrumentation asymmetry).
+both on NON-profile images' six model-only `none` runs per boot — the
+median `wall_ms` (mean of the 3rd and 4th), spike ≤ 96.5 % of base, `none`
+flat ±1, `throttled = 0x0`, `steps`/`cck` identical across arms; the integer
+ratio (≥ 5 units) corroborates only (half the host's whole-run +7.0 %; no
+instrumentation asymmetry).
 
 ## Completion criteria
 
@@ -88,9 +94,11 @@ two-arm A72 reading, then `--no-ff` merge; or the pre-declared withdrawal).
 - **Gate 2 (2026-09-09):** blind Opus — attempt 1 FAIL (B1–B3, C1–C13,
   M1–M7; all applied) `docs/gate2_review_attempt1.md`; attempt 2 FAIL
   (new B1–B3, C1–C7, M1–M9; all applied) `docs/gate2_review_attempt2.md`;
-  attempt 3 `docs/gate2_review_attempt3.md`.
+  attempt 3 FAIL (B1 the statistic; C1–C9; M1–M9; all applied)
+  `docs/gate2_review_attempt3.md`; attempt 4 (closure-scoped)
+  `docs/gate2_review_attempt4.md`.
 - **A72 first reading:** next target session — `kernel8-S2-base.img`
   (518,472 B `3c6d3c5b`) vs `kernel8-S2-spike.img` (522,600 B `5eff1e00`),
-  ordinary boot, median `none`; optional `kernel8-S2-spike-arm.img` for
-  the class picture.
+  ordinary boot, median `wall_ms` of the six `none` runs; optional
+  `kernel8-S2-spike-arm.img` for the class picture.
 - **Gate 3–5:** as above, after ratification and the reading.

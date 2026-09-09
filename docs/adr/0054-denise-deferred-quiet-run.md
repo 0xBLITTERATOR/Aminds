@@ -11,7 +11,11 @@
   observer criterion had missed pointer-alias reads (all twenty-four goldens
   need the sync), the A72 bias and resolution figures were wrong — with
   seven conditions and nine minors, the design again re-derived sound; all
-  applied in this text; attempt 3 pending; then Francesco's ratification.
+  applied; **attempt 3 FAIL on one paragraph** — D5's statistic (a median
+  of six readings undefined, "≈ 4 units" contradicting "≥ 3.5 %") — with
+  nine conditions and nine minors, the design re-derived sound a third
+  time; all applied in this text; a closure-scoped attempt 4 follows; then
+  Francesco's ratification.
   **Gate 3 is additionally gated on the A72 arm reading (D5): if the spike
   arm shows no model-side gain on the target, this ADR is withdrawn before
   any implementation on the release branch, as R0439 was.** Amends
@@ -29,8 +33,9 @@
 - **Release:** R0446 (Denise deferred + quiet run). Gate 0 record:
   `releases/R0446_Denise_Deferred_Quiet_Run/docs/research_gate0.md`
   (F-DD1…F-DD8); research: `research/Denise_Cost/findings.md` §9–§10 and
-  `report.md` (scratch branch `research/denise-s2-defer`, the measured
-  prototype).
+  `report.md` — **both exist only on the scratch branch
+  `research/denise-s2-defer`** (head `c5449e66`), not on main; that branch
+  also carries the measured prototype.
 
 ## Context
 
@@ -127,13 +132,22 @@ discarded clocks would have written — `den_line/den_code/den_spr`,
 `den_units`, `den_cur`, `den_done_*`, `den_line_vpos`, `den_sr`,
 `den_sr_left`, `den_out`, `den_hist`, `den_hold`, `clxdat`, the converters,
 `spr_out` — and sets both flags to 1, **and clears the pending run and the
-log** (`den_defer_n`, `den_defer_hpos0`, `den_defer_vpos`, `den_defer_nload`
-— the index and data arrays are dead once `nload` is 0 and need no reset
-loop, stated); the drop is therefore equivalent, and checks 5/9/13/15
-(every Denise field has its own reset line) guard that equivalence —
-**check 5's list gains the four scalars** (D3), because new machine state
-with no reset-line guard is exactly what ADR-0042 D1's precedent added
-check 5 for.
+log**: the four scalars `den_defer_n`, `den_defer_hpos0`, `den_defer_vpos`,
+`den_defer_nload` on their own lines, and the two log arrays
+`den_defer_load_idx[64]`/`den_defer_load_dat[64][6]` by loops over their own
+indices — R0427's recorded rendering for `den_line/den_code/den_spr`, which
+are equally dead once `den_units` is 0 and are reset all the same; new
+D1-class state is not exempted from that rule by argument. The drop is
+therefore equivalent, and checks 5/9/13/15 (every Denise field has its own
+reset line) guard that equivalence — **check 5's list gains the four
+scalars and the two arrays** (D3). The determinism proof rests on more than
+the prefix memcmp: the **five full-struct cross-instance memcmps**
+(`test_denise_sprites.c:2218`, `test_denise_playfield.c:1969`,
+`test_denise_collisions.c:1309`, `test_timing_master_clock.c:212`, and the
+second prefix at `test_denise_collisions.c:1251`) compare the new fields
+too, and hold because identical trajectories carry identical pending runs
+AND identical log residue — which the loop reset also makes true after a
+RESET instruction.
 
 **Two couplings the contract rests on, named (§16.3).** (a) The log's index
 semantics below ("the pending clock it precedes") and the same-clock
@@ -215,10 +229,13 @@ rest explicitly:
   `AM_ENGINE_PROFILE`, keeps its excluded status). `den_tick` and
   `den_quiet_run` both call it.
 - **`den_emit(chipset, merged, code, present, rgb)`** — the one site of the
-  three buffer stores under the `den_units` bound (check 8), `den_units++`,
-  and `den_hold = rgb` (check 11, ADR-0038 D4/C-DS9: the PLAYFIELD colour,
-  never the merged one; the parameter is named `rgb` so the check's grep
-  reads it). `den_tick`'s per-period tail and `den_quiet_run`'s loop both
+  three buffer stores and `den_units++` **under** the `den_units` bound
+  (check 8), and of `den_hold = rgb` **outside** it, unconditional, exactly
+  as `den_tick` has it today (`am_chipset.c:8293-8299`) — the hold is the
+  pixel's colour, not a buffer index, and moving it under the bound would
+  change behaviour on a saturated line, which check 11 (a site count) would
+  not catch (check 11, ADR-0038 D4/C-DS9: the PLAYFIELD colour, never the
+  merged one; the parameter is named `rgb` so the check's grep reads it). `den_tick`'s per-period tail and `den_quiet_run`'s loop both
   call it. Gate 4 measures whether the helper form keeps the quiet run's
   gain (D5): per period it re-introduces the bound test and two stores
   through `chipset` into the loop the quiet run exists to collapse, so the
@@ -228,9 +245,11 @@ rest explicitly:
   sites**, both inside Denise — `den_tick`'s per-period tail, after
   `den_sprites` (the ordering reason: `present` is this period's), and
   `den_quiet_run`, once per run with `present ≡ 0` by construction (no
-  sprite phase runs, so the ordering reason is vacuous there). Check 14
-  (`clxdat` two writers) is **preserved**: the quiet run ORs through
-  `den_collide`, never on its own.
+  sprite phase runs, so the ordering reason is vacuous there). Two edits:
+  the expected site list AND the check's sed function whitelist (which
+  today maps only `den_tick(`) gain `den_quiet_run`. Check 14 (`clxdat` two
+  writers) is **preserved**: the quiet run ORs through `den_collide`, never
+  on its own.
 - **ADR-0038 D6's single producer of `present`, licensed:** `den_sprites` is
   the one place that computes a period's presence — even in the quiet case,
   where its first statement writes 0. `den_quiet_run` produces `present ≡ 0`
@@ -252,8 +271,10 @@ rest explicitly:
   two call sites (the BPL1DAT case; the landing's overflow fallback). The
   constraint ADR-0037 D6 meant — the plane-1 conversion happens at a bounded,
   argued set of sites — is restated over the body: **`den_load_words` is
-  called from exactly three sites** (`den_load`'s body; `den_flush`'s in-run
-  replay; `den_flush`'s trailing replay), each named in the check.
+  called from exactly three sites in exactly two functions** (`den_load`'s
+  body; `den_flush`'s in-run replay; `den_flush`'s trailing replay), so the
+  new clause's own sed whitelist names **`den_load` and `den_flush`** (not
+  `den_load_words`, which is the callee).
 - **Check 17 (new):** `den_flush` is called from exactly the five sites D1
   names; `den_quiet_run` from exactly one, inside `den_flush`, and the
   ordered token sequence within `den_flush`'s body is `den_pf_quiet != 0u`,
@@ -261,18 +282,27 @@ rest explicitly:
   conjuncts, the third being what makes "no landing inside the run" true;
   the clock append is pinned as the ordered sequence `hpos == 0u`,
   `den_flush(`, `den_tick(chipset, 0u`, `else`, `den_defer_n++` in
-  `am_chipset_tick`'s body (the idiom of checks 1 and 12); and
+  `am_chipset_tick`'s body (the idiom of checks 1 and 12), the first token
+  anchored to the line immediately preceding `den_flush(` — `am_chipset_tick`
+  already contains an earlier `hpos == 0u` (the CIA TOD block) that an
+  unanchored match would take; and
   **`am_chipset_denise_sync` has no caller in `src/`** — the hook is a
   public mutating entry point in the shipped header, and "the model never
   calls it" (D4) is enforced, not remembered.
-- **Check 18 (new):** over every tracked source outside
-  `src/machine/am_chipset.c`, keyed on the chipset object (`chipset.` /
-  `chipset->` / `am_chipset_t` operands), no assignment to a Denise input
-  field (`bplcon0/1/2`, `diwstrt/diwstop`, `den_color[]`, `clxcon`,
-  `spr_pos/ctl/data/datb[]`, `bpl_dat[]`); files that define an
-  `AM_*_SELFTEST` macro and contain no `am_chipset_tick(` are excluded by
-  the argument in D1 (a never-ticked chipset carries no pending run), the
-  exclusion written in the script as check 6 writes its own.
+- **Check 18 (new):** over every tracked **`*.c`/`*.h`** outside
+  `src/machine/am_chipset.c` (the population is source, not prose — the
+  literal `chipset.den_color[1] = 0x0000u` also occurs in this release's own
+  Gate 0 record and review), comment-stripped and keyed on the chipset
+  object (`chipset.` / `chipset->` / `am_chipset_t` operands), no assignment
+  to a Denise input field (`bplcon0/1/2`, `diwstrt/diwstop`, `den_color[]`,
+  `clxcon`, `spr_pos/ctl/data/datb[]`, `bpl_dat[]`); files whose `#define`d
+  macro name matches the **anchored** pattern `^AM_[A-Z0-9_]*_SELFTEST$`
+  (not merely containing `_SELFTEST` — `am_keymap.h` defines
+  `AM_SPECIAL_SELFTEST_BAD`) and that contain no `am_chipset_tick(`,
+  `am_machine_step(` or `am_bus_elapse(` are excluded by the argument in D1
+  (a never-ticked chipset carries no pending run), the exclusion written in
+  the script as check 6 writes its own. Today that population is exactly
+  `test_denise_hoists.c` and `test_collision_lut.c`.
 
 ### D4 — Observation for tests and instruments: `am_chipset_denise_sync`
 
@@ -286,11 +316,12 @@ den_line den_code den_spr den_cur den_done_* den_line_vpos den_pf_quiet
 den_spr_quiet clxdat spr_out spr_sr_a spr_sr_b spr_sr_left` — directly
 through `chipset.`, through a `const am_chipset_t *c` alias (`c->`), or by
 calling a helper with `&g_m.chipset`/`&m->chipset`), over `tests/` and
-`releases/*/tests/host`: **`test_denise_quiescence.c` 42** (8 direct, 13
-through the `c` alias in `format_clock_record` and the four quiescence
-predicates, 21 predicate-helper call sites such as
-`!pf_quiet(&g_m.chipset)` — under deferral the landing is logged, not
-executed, so such an assertion would read the flag one flush too early);
+`releases/*/tests/host`: **`test_denise_quiescence.c` 41 lines** (8 direct
+reads, 13 through the `c` alias in `format_clock_record` and the four
+quiescence predicates, 20 assertion lines carrying 30 predicate-helper
+calls such as `!pf_quiet(&g_m.chipset)` — under deferral the landing is
+logged, not executed, so such an assertion would read the flag one flush
+too early — plus 4 alias reads inside `sample()` itself);
 `test_denise_collisions.c` **35** (direct `clxdat` reads, not through the
 read-and-clear path; two structurally special: the hash of the
 **in-progress** buffer `den_line[den_cur]` at `:231`, precisely what the
@@ -303,9 +334,15 @@ suites) read their own engines' state, not Denise's — inspected, excluded.
 Gate 3: in `test_denise_quiescence.c` ONE sync at the head of `sample()`
 (which every scenario — the nineteen `MODE_REGISTER` and, contrary to the
 previous text, ALSO the five `MODE_PROGRAM`, whose `sample()` emits the
-per-clock record too, at instruction granularity — passes through) plus a
-sync before each predicate-helper assertion via a test-local wrapper; a
-sync before each read in the other four suites. The research profiler
+per-clock record too, at instruction granularity — passes through, and
+which reads the four predicates before it records, so the head sync covers
+the safety/liveness invariants too), a sync before each of the 20
+predicate-helper assertion lines via a test-local wrapper, **and a sync
+before each of the 8 direct reads** (`:1840-1854` converter state,
+`:1968-2036` `clxdat`, `:2080` `den_sr_left` — several of them mid-line
+after an `elapse1`; they would fail loudly as CHECKs, not corrupt an
+oracle, but they are inside the count and must be covered); a sync before
+each read in the other four suites. The research profiler
 (`AM_ENGINE_PROFILE`) is handled by D6's instrument decision. **The
 twenty-four `denise_state_*` goldens are NOT regenerated:** produced from
 the per-clock engine, all twenty-four must reproduce byte for byte with the
@@ -331,8 +368,10 @@ CLXDAT read-and-clear plus the Denise/converter state hash, over
 non-degeneracy** (from the research's 8M-step figures scaled: ≈ 44,169
 lines and at most 2,006 samples at period 997): ≥ 40,000 published lines,
 ≥ 2,000 samples — the binding floor, it is what detects a guest that stops
-early — and ≥ 313 distinct line hashes per guest (the hash covers `vpos`, so
-this asserts that a full PAL field was published, not content variety), the
+early — and ≥ 312 distinct line hashes per guest (a full PAL field's line
+numbers: the hash covers `vpos`, so this asserts that a full field was
+published, not content variety; 313 was rulez's observed value at 8M steps
+and would leave no headroom), the
 actual figures recorded at Gate 3; a generation that misses them is not a
 golden. Plus R0445's
 `test_denise_hoists`, the eighteen structural checks, Release `-Werror`
@@ -369,28 +408,42 @@ with no wraps in either arm — repeated readings, zero instrumentation
 asymmetry.
 - *Arms for the first reading (before Gate 3), staged in
   `~/aminds-target-images/`:* **`kernel8-S2-base.img`** — the research
-  branch's merge base on main (`3e5f10c5`, R0445 included), default
-  configuration, busy_real swap: 518,472 B, sha256 `3c6d3c5b1941e274…`;
-  **`kernel8-S2-spike.img`** — the research branch head (`c5449e66`),
-  `-DAM_RESEARCH_DENISE_DEFER`, same configuration and swap: 522,600 B,
-  sha256 `5eff1e00ea5fcd2c…`; they differ by the spike alone. One boot each,
-  same session, `throttled = 0x0`. *Metric:* the **median of the boot's
-  `none` readings** (integer ×100; on the A72 one unit is ≈ 0.8–0.9 % at a
-  ratio of ~115–125, so the threshold below is ≈ 4 units). **Gate 3 opens
-  iff the spike's median is ≥ +3.5 % over the base's** — half of the host's
-  whole-run +7.0 %, in whole-run terms (R0445's rule used a per-slot metric
-  and its own arithmetic; the two are not "the same terms"). Below that
-  this ADR is **withdrawn** — recorded like R0439, the research conclusion
-  updated ("the quiet run does not transfer to the A72"), no code on the
-  release branch. **The 3.5 % is Francesco's number to confirm at
-  ratification and may not move after the reading.** The profile arm
-  `kernel8-S2-spike-arm.img` (`c5449e66`, D6's instrument applied; 530,076 B,
-  `e2511f320e3f786c…`) stays staged as an OPTIONAL third boot for the class
-  picture only (`den:quiet/RUN` with its clock-coverage line, against
-  `kernel8-E-r0445-arm.img`); it decides nothing.
+  branch's merge base on main (`3e5f10c5`, R0445 included; main's `src/`,
+  `include/`, `tests/` and `CMakeLists.txt` are byte-identical to it today),
+  default configuration, busy_real swap: 518,472 B, sha256
+  `3c6d3c5b1941e274…`; **`kernel8-S2-spike.img`** — the research branch head
+  (`c5449e66`), `-DAM_RESEARCH_DENISE_DEFER`, same configuration and swap:
+  522,600 B, sha256 `5eff1e00ea5fcd2c…`; they differ by the spike alone (the
+  guest swap is a generated `guest_image_busy.h` not in git — the two
+  sha256s above and the recorded recipe are the pin). One boot each, same
+  session. **The statistic, defined:** each boot's R-PO stage runs `none`
+  **six times** (n0–n3 in the thermal-control line, n4 and n5 inside the
+  EFFICIENT and LUT lines) and prints for each a `[run] steps=… cck=…
+  wall_ms=…` line; the compared figure is **the median of the six `wall_ms`
+  values — for six values, the mean of the third and fourth in sorted
+  order** (≈ 0.003 % resolution at ~30 s, against the integer ratio's 0.83 %
+  per unit). **Gate 3 opens iff the spike's median `wall_ms` is ≤ 96.5 % of
+  the base's (≥ 3.5 % faster)** — half of the host's whole-run +7.0 %, in
+  whole-run terms (R0445's rule used a per-slot metric and its own
+  arithmetic; the two are not "the same terms"). The integer `none` ratio is
+  recorded as corroboration only: at a base of 115–125 the threshold is
+  ≥ 5 units (4.03–4.375 units is 3.5 %, so four units never clears it).
+  **Validity, carried from R0442's D4:** each boot's six `none` ratios flat
+  within ±1 and `throttled = 0x0` throughout; **identical workload:**
+  `steps` and `cck` equal across the two arms' runs (else the reading is
+  void, not re-read). Below the threshold this ADR is **withdrawn** —
+  recorded like R0439, the research conclusion updated ("the quiet run does
+  not transfer to the A72"), no code on the release branch. **The 3.5 % is
+  Francesco's number to confirm at ratification and may not move after the
+  reading.** The profile arm `kernel8-S2-spike-arm.img` (`c5449e66`, D6's
+  instrument applied; 530,076 B, `e2511f320e3f786c…`) stays staged as an
+  OPTIONAL third boot for the class picture only (`den:quiet/RUN` with its
+  clock-coverage line, against `kernel8-E-r0445-arm.img`); it decides
+  nothing.
 - *After Gate 4, before ship:* two images from the `--no-ff` merge commit
   and its first parent, default configuration, busy_real, same session:
-  **kept iff the spike-side median `none` improves by ≥ 3.5 %**; otherwise
+  **kept iff the spike-side median `wall_ms` (same statistic, same validity
+  and identical-workload checks) is ≥ 3.5 % lower**; otherwise
   reverted under a pre-declared branch identical in form to ADR-0053 D4's
   (one revert; annotations keep a dated closing note; status → REVERTED;
   the test and goldens retire with the code). This ADR does NOT ship on
@@ -412,7 +465,14 @@ fourth DEN class (`quiet/RUN`, one call per run, its clock count reported
 beside it), the quiet run's single `den_collide` carries the DENCOL wrap,
 and `total_cck` is re-sourced from the CHIP slot (the one slot that is
 exactly one call per colour clock); the quiet run's clock coverage is
-counted under the profile and printed beside the class table. **Two
+counted under the profile (`am_engine_prof_quiet_clocks`, declared in
+`include/aminds/am_engine_profile.h` beside the other profile globals and
+cleared by `am_engine_prof_reset`, per run) and printed beside the class
+table; the timing-taking classifier wrapper `am_ep_den_class` is deleted
+with the `#else` branch it served (it would otherwise trip
+`-Werror=unused-function`); the stage banner's "Fourteen" becomes "Fifteen"
+(a one-word pre-existing text defect in the same research-only block, fixed
+in passing and named here). **Two
 qualifications, stated:** (a) the POPULATION of classes 0–2 changes — the
 quiet clocks leave `vclosed`/`border` for class 3, so those two classes
 measure only the non-quiet residue and pre-R0446 captures are not comparable
