@@ -576,21 +576,34 @@ unsigned guest_play_scale(am_machine_t *m,
 
     last_frame = m->timing.frame;
     t0 = timer_now();
-    while (!m->cpu.stopped && m->timing.cck < budget_cck) {
-        if (steps++ >= STEP_CAP) {
-            break;
-        }
-        if (am_machine_step(m) != AM_OK) {
-            break;
-        }
-        if (m->timing.frame != last_frame) {
-            last_frame = m->timing.frame;
-            if (on_field != NULL) {
-                on_field(field_ctx);
+    {
+        uint64_t next_mark = (uint64_t)AM_TIMING_CCK_HZ_PAL;   /* one Amiga second */
+        while (!m->cpu.stopped && m->timing.cck < budget_cck) {
+            if (steps++ >= STEP_CAP) {
+                break;
             }
-        }
-        if (drain != NULL && (steps % DRAIN_EVERY) == 0u) {
-            drain(drain_ctx);
+            if (am_machine_step(m) != AM_OK) {
+                break;
+            }
+            if (m->timing.frame != last_frame) {
+                last_frame = m->timing.frame;
+                if (on_field != NULL) {
+                    on_field(field_ctx);
+                }
+            }
+            if (drain != NULL && (steps % DRAIN_EVERY) == 0u) {
+                drain(drain_ctx);
+            }
+            /* R0447: a progress line per Amiga second, so a hang locates
+             * itself (boot 5 hung before the first line of output). */
+            if (m->timing.cck >= next_mark) {
+                next_mark += (uint64_t)AM_TIMING_CCK_HZ_PAL;
+                uart0_puts("        [scale] cck=");
+                put_dec_width(m->timing.cck, 0);
+                uart0_puts(" wall_ms=");
+                put_dec_width(((timer_now() - t0) * 1000u) / timer_hz(), 0);
+                uart0_puts("\n");
+            }
         }
     }
     t1 = timer_now();
