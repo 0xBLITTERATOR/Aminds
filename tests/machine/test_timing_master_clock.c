@@ -920,6 +920,12 @@ static void test_machine_step_is_one_instruction(void)
           "stepping the machine leaves every PRE-R0427 chipset field byte-for-byte "
           "unchanged - the per-CCK participant hook is a real call, and every engine "
           "behind it is gated by a register a NOP step never writes");
+    /* R0446 (ADR-0054 D4): den_units is Denise pipeline state read
+     * DIRECTLY, from outside the model, so the pending run is replayed
+     * first. The sync is observationally neutral (D1), so what this
+     * still asserts is what it always asserted - the count the elapsed
+     * colour clocks owe. */
+    (void)am_chipset_denise_sync(&m.chipset);
     CHECK(m.chipset.den_units == 880u,
           "*** and the ONE participant that is gated by nothing did its work: Denise "
           "emitted 4 x 200 = 800 hires pixel periods over the 100 NOP steps' 200 "

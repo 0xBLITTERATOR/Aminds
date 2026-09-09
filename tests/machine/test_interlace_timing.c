@@ -1266,7 +1266,15 @@ static void test_group9_copper_across_fields(void)
         uint32_t field = g_m.timing.frame;
         int was_long;
 
-        g_m.chipset.den_color[1] = 0x0000u;      /* the probe, cleared */
+        /* THE PROBE, CLEARED - and since R0446 (ADR-0054 D1) through the
+         * REGISTER PATH rather than by assigning den_color[1] directly.
+         * This is a LIVE, TICKING machine, so a direct assignment would
+         * change a Denise input behind the deferral's back: it survived
+         * only because this scenario never reads COLOR01 (BPU = 0). The
+         * write flushes, which is the contract; check 18 of
+         * tests/check_denise_structure.sh now keeps that population
+         * empty rather than leaving it to luck. */
+        chip_write(&g_m, AM_CHIPSET_CUSTOM_COLOR01, 0x0000u);
         steps = 0u;
         while (g_m.timing.frame == field && steps < 3000000u) {
             if (am_machine_step(&g_m) != AM_OK) {

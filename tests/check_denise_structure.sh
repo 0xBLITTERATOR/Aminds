@@ -4,7 +4,7 @@
 # 12, extended by ADR-0038 D8 obligation 11 and ADR-0039 D5 obligation
 # 10).
 #
-# FIFTEEN facts about the SOURCE that no running-machine test can assert,
+# EIGHTEEN facts about the SOURCE that no running-machine test can assert,
 # because each of them is a property of where code SITS rather than of
 # what it computes. They are checked here for the reason
 # check_blitter_structure.sh's own four are: a constraint nobody checks
@@ -162,6 +162,80 @@
 #       would make CLXDAT writable, which node0060's direction column
 #       forbids.
 #
+# R0446 EXTENDS IT WITH TWO MORE AND NOTHING ELSE (ADR-0054 D3's own
+# list), and both exist because the DEFERRED DENISE moves work away from
+# the clock that owns it - which makes two facts load-bearing that were
+# free before.
+#
+#  (17) THE FLUSH SITES, THE QUIET RUN'S GUARD, THE CLOCK APPEND'S
+#       PLACEMENT, AND THE SYNC HOOK'S ABSENCE FROM src/ (ADR-0054
+#       D1/D2/D4).
+#
+#       den_flush is called from exactly the FIVE sites D1 names -
+#       am_chipset_custom_write's input hook, bpl_tick's landing
+#       overflow, am_chipset_custom_read_effect's CLXDAT case,
+#       am_chipset_tick's line boundary and am_chipset_denise_sync - and
+#       the count is the whole exactness argument: a sixth site would be
+#       harmless, but a MISSING one is a clock replayed against an input
+#       it never saw.
+#
+#       den_quiet_run is called from exactly ONE site, inside den_flush,
+#       and the ordered token sequence there is den_pf_quiet != 0u,
+#       den_spr_quiet != 0u, next_load > k, den_quiet_run( - ALL THREE
+#       CONJUNCTS. The third is what makes "no landing inside the run"
+#       true, and it is the one a reader would most plausibly drop as
+#       redundant; without it a run would swallow a plane-1 landing and
+#       paint the border where a playfield belongs.
+#
+#       The CLOCK APPEND is pinned as the ordered sequence hpos == 0u,
+#       den_flush(, den_tick(chipset, 0u, else, den_defer_n++ in
+#       am_chipset_tick's body - the idiom of checks (1) and (12) - with
+#       the FIRST TOKEN ANCHORED to the line immediately preceding the
+#       den_flush( call, because am_chipset_tick already contains an
+#       earlier hpos == 0u (the CIA TOD block) that an unanchored match
+#       would take. The append being strictly the `else` of the boundary
+#       branch is coupling (b) of am_chipset.h: it is why a run never
+#       crosses hpos 0 and why hpos0 + k reconstructs each pending
+#       clock's hpos.
+#
+#       And am_chipset_denise_sync HAS NO CALLER IN src/. It is a public
+#       MUTATING entry point in the shipped header, and ADR-0054 D4's
+#       "the model never calls it" is enforced here rather than
+#       remembered: a model that synced itself would be a model with a
+#       flush site nobody argued.
+#
+#  (18) NOTHING OUTSIDE am_chipset.c ASSIGNS A DENISE INPUT FIELD
+#       (ADR-0054 D1's observation contract, its precondition).
+#
+#       The contract says: no input changes between a deferred clock and
+#       its replay, because every input write flushes first. That holds
+#       for writes through am_chipset_custom_write, the plane-1 landing
+#       and reset - which in src/ is every writer there is. Code that
+#       assigns bplcon0/1/2, diwstrt/diwstop, den_color[], clxcon,
+#       spr_pos/ctl/data/datb[] or bpl_dat[] DIRECTLY is outside the
+#       contract, and this check is what keeps that population empty.
+#
+#       The population is SOURCE, not prose: every tracked *.c and *.h
+#       outside src/machine/am_chipset.c, comment-stripped (the literal
+#       chipset.den_color[1] = 0x0000u also occurs in this release's own
+#       Gate 0 record and its Gate 2 reviews, which are documents and not
+#       code), and keyed on the CHIPSET OBJECT - chipset. / chipset-> and
+#       any identifier the file declares as am_chipset_t - rather than on
+#       field names alone, which would also catch test_bitplane_dma.c's
+#       test-local bpl_setup_t.diwstrt.
+#
+#       TWO FILES ARE EXCLUDED BY ARGUMENT, and the exclusion is written
+#       into the script as check (6) writes its own AM_ENGINE_PROFILE
+#       one: a file that #defines a macro whose name matches the ANCHORED
+#       pattern ^AM_[A-Z0-9_]*_SELFTEST$ (anchored deliberately -
+#       am_keymap.h defines AM_SPECIAL_SELFTEST_BAD, which is not a
+#       self-test harness) and that contains no am_chipset_tick(,
+#       am_machine_step( or am_bus_elapse( is a white-box harness on a
+#       chipset that IS NEVER TICKED. A chipset that is never ticked
+#       carries no pending run, so a direct write cannot precede any
+#       deferred clock. Today that population is exactly
+#       test_denise_hoists.c and test_collision_lut.c.
+#
 # COMMENTS ARE STRIPPED BEFORE EVERY GREP, exactly as
 # check_blitter_structure.sh and check_bus_discipline.sh do it and for
 # the same reason: this file's own prose and am_chipset.c's would
@@ -175,7 +249,7 @@ HDR="include/aminds/am_chipset.h"
 BLT="tests/check_blitter_structure.sh"
 STRIP_CC="${CC:-cc}"
 
-echo "R0427/R0428/R0429/R0433/R0445 Denise structural check (ADR-0037 D8.12, ADR-0038 D8.11, ADR-0039 D5.10, ADR-0042 D5, ADR-0053 D5)"
+echo "R0427/R0428/R0429/R0433/R0445/R0446 Denise structural check (ADR-0037 D8.12, ADR-0038 D8.11, ADR-0039 D5.10, ADR-0042 D5, ADR-0053 D5, ADR-0054 D3)"
 
 code=$("$STRIP_CC" -fpreprocessed -dD -E "$SRC" 2>/dev/null)
 if [ -z "$code" ]; then
@@ -233,16 +307,37 @@ sites=$(printf '%s\n' "$engine" \
                /(^|[^a-zA-Z_])den_load\(chipset\)/ { print fn }' \
         | sed -E 's/.*[^a-zA-Z_](am_chipset_custom_write|bpl_tick)\(.*/\1/' \
         | sort -u | tr '\n' ' ')
-if [ "$n" -eq 2 ] && [ "$sites" = "am_chipset_custom_write bpl_tick " ]; then
+# R0446 (ADR-0054 D3): the load BODY moved into den_load_words, so
+# den_load's own count no longer bounds the plane-1 conversion. The
+# constraint ADR-0037 D6 MEANT - the conversion happens at a bounded,
+# argued set of sites - is RESTATED over the body: den_load_words is
+# called from exactly THREE sites in exactly TWO functions (den_load's
+# body; den_flush's in-run replay; den_flush's trailing replay). Its own
+# whitelist names den_load and den_flush, the CALLERS, and not
+# den_load_words, which is the callee.
+nw=$(printf '%s\n' "$engine" | grep -cE '(^|[^a-zA-Z_])den_load_words\(chipset')
+wsites=$(printf '%s\n' "$engine" \
+         | awk '/^[a-zA-Z_].*\(/ { fn=$0 }
+                /(^|[^a-zA-Z_])den_load_words\(chipset/ { print fn }' \
+         | sed -E 's/.*[^a-zA-Z_](den_load|den_flush)\(.*/\1/' \
+         | sort -u | tr '\n' ' ')
+if [ "$n" -eq 2 ] && [ "$sites" = "am_chipset_custom_write bpl_tick " ] \
+        && [ "$nw" -eq 3 ] && [ "$wsites" = "den_flush den_load " ]; then
     echo "  [PASS] den_load is CALLED from exactly TWO places, in exactly two"
     echo "         functions - bpl_tick's plane-1 landing and am_chipset_custom_write's"
     echo "         BPL1DAT case (ADR-0037 D6). It is the project's first direct"
     echo "         cross-engine call and its blast radius is this count; a third site"
-    echo "         must be argued, not discovered"
+    echo "         must be argued, not discovered. AND den_load_words, the BODY the"
+    echo "         deferral's replay shares with it, is called from exactly THREE"
+    echo "         sites in exactly TWO functions - den_load and den_flush (ADR-0054"
+    echo "         D3): the landing log replays a landing with the words it SAW, so"
+    echo "         the conversion count is bounded over the body and not only over"
+    echo "         the wrapper"
 else
     echo "  [FAIL] den_load is called $n times, in functions: $sites"
-    echo "         ADR-0037 D6 licenses exactly two, in bpl_tick and"
-    echo "         am_chipset_custom_write, and nowhere else"
+    echo "         (want 2, in bpl_tick and am_chipset_custom_write);"
+    echo "         den_load_words is called $nw times, in functions: $wsites"
+    echo "         (want 3, in den_load and den_flush)"
     FAIL=1
 fi
 
@@ -267,22 +362,29 @@ fi
 # --- (5) every D1 field has its own reset line ------------------------
 missing=""
 for field in bplcon1 bplcon2 den_sr_left den_out den_hold den_line_vpos \
-             den_cur den_units den_done_vpos den_done_units; do
+             den_cur den_units den_done_vpos den_done_units \
+             den_defer_n den_defer_hpos0 den_defer_vpos den_defer_nload; do
     if ! printf '%s\n' "$reset_body" | grep -qE "chipset->$field[[:space:]]*="; then
         missing="$missing $field"
     fi
 done
-for field in den_color den_sr den_hist den_line den_code; do
+for field in den_color den_sr den_hist den_line den_code \
+             den_defer_load_idx den_defer_load_dat; do
     if ! printf '%s\n' "$reset_body" | grep -qE "chipset->$field\["; then
         missing="$missing $field[]"
     fi
 done
 if [ -z "$missing" ]; then
-    echo "  [PASS] every ADR-0037 D1 field is assigned in am_chipset_reset - the ten"
-    echo "         scalars on their own lines and the five arrays through loops over"
+    echo "  [PASS] every ADR-0037 D1 field - and, since R0446, every ADR-0054 D1"
+    echo "         pending-run field - is assigned in am_chipset_reset: the FOURTEEN"
+    echo "         scalars on their own lines and the SEVEN arrays through loops over"
     echo "         their own indices. Reset may not memset the struct (\`initialized\`"
     echo "         must survive) and one omission is a non-deterministic machine after"
-    echo "         a RESET instruction (C-DN6)"
+    echo "         a RESET instruction (C-DN6). The pending run and the landing log are"
+    echo "         not exempted by the argument that the dropped clocks are dead -"
+    echo "         den_line/den_code/den_spr are equally dead and are reset all the"
+    echo "         same, and identical trajectories must carry identical log RESIDUE or"
+    echo "         the four full-struct cross-instance memcmps split (ADR-0054 D1)"
 else
     echo "  [FAIL] these Denise fields have no reset assignment:$missing"
     FAIL=1
@@ -306,16 +408,30 @@ model_code=$(printf '%s\n' "$code" \
            !skip')
 defs=$(printf '%s\n' "$model_code" | grep -cE '^static int bpl_vertical_open')
 callers=$(printf '%s\n' "$model_code" | grep -cE '[^a-zA-Z_]bpl_vertical_open\(chipset')
+# R0446 (ADR-0054 D3): the two callers are NAMED, not merely counted. The
+# quiet run needs the window too, and extracting den_window rather than
+# repeating the arithmetic is what keeps this check at two - so the check
+# must be able to say WHICH two, or a third caller could appear while a
+# second one vanished.
+caller_fns=$(printf '%s\n' "$model_code" \
+             | awk '/^[a-zA-Z_].*\(/ { fn=$0 }
+                    /[^a-zA-Z_]bpl_vertical_open\(chipset/ { print fn }' \
+             | sed -E 's/.*[^a-zA-Z_](bpl_tick|den_window|den_tick|den_quiet_run)\(.*/\1/' \
+             | sort -u | tr '\n' ' ')
 complements=$(printf '%s\n' "$code" | grep -cE '\(~\(chipset->diwstop >> 15\)\)')
-if [ "$defs" -eq 1 ] && [ "$callers" -eq 2 ] && [ "$complements" -eq 1 ]; then
-    echo "  [PASS] bpl_vertical_open is defined ONCE and called TWICE - by bpl_tick"
-    echo "         since R0410 and by den_tick since R0427 - and node0071's V8 = /V7"
+if [ "$defs" -eq 1 ] && [ "$callers" -eq 2 ] \
+        && [ "$caller_fns" = "bpl_tick den_window " ] && [ "$complements" -eq 1 ]; then
+    echo "  [PASS] bpl_vertical_open is defined ONCE and called TWICE, by bpl_tick"
+    echo "         since R0410 and by den_window since R0446 (it was den_tick's own"
+    echo "         call from R0427 until ADR-0054 D3 extracted the window into the ONE"
+    echo "         spelling den_tick and den_quiet_run share) - and node0071's V8 = /V7"
     echo "         complement rule appears exactly once in the file. ADR-0037 D8"
     echo "         forbids a second spelling, and node002C is why one serves both:"
     echo "         \"the vertical bitplane DMA timing is identical to the display"
     echo "         windows\""
 else
-    echo "  [FAIL] bpl_vertical_open: $defs definitions, $callers callers,"
+    echo "  [FAIL] bpl_vertical_open: $defs definitions, $callers callers in"
+    echo "         functions: $caller_fns (want bpl_tick den_window),"
     echo "         $complements spellings of the V8 = /V7 complement (want 1, 2, 1)"
     FAIL=1
 fi
@@ -414,10 +530,13 @@ fi
 
 # --- (12) den_collide at one call site, after den_sprites -------------
 n=$(printf '%s\n' "$engine" | grep -cE '(^|[^a-zA-Z_])den_collide\(chipset')
+# R0446 (ADR-0054 D3): the whitelist gains den_quiet_run, and so does the
+# expected site list - the check is RE-DECIDED to two named sites rather
+# than evaded.
 sites=$(printf '%s\n' "$engine" \
         | awk '/^[a-zA-Z_].*\(/ { fn=$0 }
                /(^|[^a-zA-Z_])den_collide\(chipset/ { print fn }' \
-        | sed -E 's/.*[^a-zA-Z_](den_tick)\(.*/\1/' \
+        | sed -E 's/.*[^a-zA-Z_](den_tick|den_quiet_run)\(.*/\1/' \
         | sort -u | tr '\n' ' ')
 order=$(printf '%s\n' "$engine" \
         | sed -n '/^static void den_tick/,/^}/p' \
@@ -425,18 +544,26 @@ order=$(printf '%s\n' "$engine" \
         | sed -E 's/\(chipset//')
 expected_pair='den_sprites
 den_collide'
-if [ "$n" -eq 1 ] && [ "$sites" = "den_tick " ] && [ "$order" = "$expected_pair" ]; then
-    echo "  [PASS] den_collide is CALLED from exactly ONE place, that place is inside"
-    echo "         den_tick, and it comes AFTER den_sprites (ADR-0039 D3/D5). The order"
-    echo "         is the reason the helper can read the period own sprite presence:"
-    echo "         den_sprites is the one site that computes it (ADR-0038 D6), and a"
-    echo "         collision phase placed before it would evaluate the PREVIOUS period"
-    echo "         sprites - a defect no picture would ever show"
+if [ "$n" -eq 2 ] && [ "$sites" = "den_quiet_run den_tick " ] \
+        && [ "$order" = "$expected_pair" ]; then
+    echo "  [PASS] den_collide is CALLED from exactly TWO NAMED places, both inside"
+    echo "         Denise - den_tick's per-period tail, AFTER den_sprites, and"
+    echo "         den_quiet_run, once per run (ADR-0039 D3/D5 as re-decided by"
+    echo "         ADR-0054 D3). The ORDER inside den_tick is the reason the helper can"
+    echo "         read the period's own sprite presence: den_sprites is the one site"
+    echo "         that computes it (ADR-0038 D6), and a collision phase placed before"
+    echo "         it would evaluate the PREVIOUS period's sprites - a defect no"
+    echo "         picture would ever show. In den_quiet_run that ordering reason is"
+    echo "         VACUOUS by construction: no sprite phase runs, present is 0 for"
+    echo "         every period of the run, and the OR is idempotent over a"
+    echo "         clxcon-constant operand. Check 14 is untouched: the quiet run ORs"
+    echo "         THROUGH den_collide and never writes clxdat itself"
 else
     echo "  [FAIL] den_collide is called $n times, in functions: $sites"
     echo "         den_tick calls, in order:"
     printf '%s\n' "$order" | sed 's/^/           /'
-    echo "         ADR-0039 D5 licenses exactly one call, in den_tick, after den_sprites"
+    echo "         ADR-0054 D3 licenses exactly two calls - den_tick (after"
+    echo "         den_sprites) and den_quiet_run - and nowhere else"
     FAIL=1
 fi
 
@@ -481,7 +608,8 @@ fi
 # --- (15) the two quiescence flags, R0433 ------------------------------
 for flag in den_pf_quiet den_spr_quiet; do
     case "$flag" in
-        den_pf_quiet)  want_clear="den_load" ;;
+        den_pf_quiet)  want_clear="den_load_words" ;;   # R0446 (ADR-0054 D3): the
+                                                        # clear moved with the body
         den_spr_quiet) want_clear="am_chipset_custom_write" ;;
     esac
 
@@ -491,7 +619,7 @@ for flag in den_pf_quiet den_spr_quiet; do
                 | awk -v f="chipset->$flag[[:space:]]*=[[:space:]]*0u;" \
                       '/^[a-zA-Z_].*\(/ { fn=$0 }
                        $0 ~ f { print fn }' \
-                | sed -E 's/.*[^a-zA-Z_](den_load|am_chipset_custom_write|den_tick|den_sprites|den_collide|bpl_tick|am_chipset_init)\(.*/\1/' \
+                | sed -E 's/.*[^a-zA-Z_](den_load_words|den_load|am_chipset_custom_write|den_tick|den_sprites|den_collide|den_quiet_run|bpl_tick|am_chipset_init)\(.*/\1/' \
                 | sort -u | tr '\n' ' ')
     nset=$(printf '%s\n' "$code" \
            | grep -cE "chipset->$flag[[:space:]]*=[[:space:]]*1u;")
@@ -513,12 +641,14 @@ for flag in den_pf_quiet den_spr_quiet; do
         echo "  [PASS] $flag is CLEARED in exactly ONE function - $want_clear - SET in"
         echo "         exactly THREE (am_chipset_init, am_chipset_reset, den_tick) and"
         echo "         has its own line in am_chipset_reset (ADR-0042 D1/D2). The clear"
-        echo "         site is the constraint: den_pf_quiet is cleared inside den_load"
-        echo "         so that BOTH of its callers clear it - the BPL1DAT case and"
-        echo "         bpl_tick's plane-1 landing - and den_spr_quiet in the ONE SPRx"
-        echo "         case all three sprite-register writers reach. A clear at a"
-        echo "         caller instead of the callee would gate every DMA-fed display,"
-        echo "         which is exactly the defect ADR-0042's Gate 2 attempt 1 found"
+        echo "         site is the constraint: den_pf_quiet is cleared inside"
+        echo "         den_load_words, the CALLEE the two wrapper call sites AND the"
+        echo "         deferral's replay all share (ADR-0054 D3 moved it there with the"
+        echo "         load body - the reason grows stronger, not weaker), and"
+        echo "         den_spr_quiet in the ONE SPRx case all three sprite-register"
+        echo "         writers reach. A clear at a caller instead of the callee would"
+        echo "         gate every DMA-fed display, which is exactly the defect"
+        echo "         ADR-0042's Gate 2 attempt 1 found"
     else
         echo "  [FAIL] $flag: $nclear clear(s) outside reset in functions: $clear_fns"
         echo "         (want exactly 1, in $want_clear); $nset set(s) in functions:"
@@ -555,28 +685,167 @@ for field in den_sr den_sr_left den_out den_hist; do
                          ;;
     esac
     case "$field" in
-        den_sr|den_sr_left) want="den_load den_shift_cck " ;;
+        den_sr|den_sr_left) want="den_load_words den_shift_cck " ;;   # R0446 (ADR-0054 D3)
         *)                  want="den_shift_cck " ;;
     esac
     fns=$(printf '%s\n' "$model16" \
           | awk -v f="$pat" '/^[a-zA-Z_].*\(/ { fn=$0 } $0 ~ f { print fn }' \
-          | sed -E 's/.*[^a-zA-Z_](den_load|den_shift_cck|den_shift_reference|den_tick|den_sprites|den_collide|den_colour|bpl_tick|am_chipset_init|am_chipset_custom_write|am_chipset_tick)\(.*/\1/' \
+          | sed -E 's/.*[^a-zA-Z_](den_load_words|den_load|den_shift_cck|den_shift_reference|den_tick|den_sprites|den_collide|den_colour|den_quiet_run|bpl_tick|am_chipset_init|am_chipset_custom_write|am_chipset_tick)\(.*/\1/' \
           | sort -u | tr '\n' ' ')
     if [ "$fns" != "$want" ]; then
         bad16="$bad16 $field:[${fns}] (want [${want}])"
     fi
 done
 if [ -z "$bad16" ]; then
-    echo "  [PASS] outside reset, den_sr and den_sr_left are written only by den_load"
-    echo "         and den_shift_cck, and den_out and den_hist only by den_shift_cck"
+    echo "  [PASS] outside reset, den_sr and den_sr_left are written only by"
+    echo "         den_load_words (den_load's body since ADR-0054 D3) and"
+    echo "         den_shift_cck, and den_out and den_hist only by den_shift_cck"
     echo "         (ADR-0053 D1/D5). den_shift_cck runs ADR-0037 D3's steps 1-3 for"
     echo "         the four periods ABOVE the per-period loop, which is exact only"
     echo "         while the tail writes none of those fields - the load-bearing"
     echo "         coupling the isolated equivalence test cannot see, pinned here"
 else
     echo "  [FAIL] shift-register field writers outside reset:$bad16"
-    echo "         ADR-0053 D5 licenses den_load + den_shift_cck for den_sr and"
-    echo "         den_sr_left, and den_shift_cck alone for den_out and den_hist"
+    echo "         ADR-0053 D5, as amended by ADR-0054 D3, licenses den_load_words +"
+    echo "         den_shift_cck for den_sr and den_sr_left, and den_shift_cck alone"
+    echo "         for den_out and den_hist"
+    FAIL=1
+fi
+
+# --- (17) the flush sites, the quiet run's guard, the append, the hook --
+# R0446 (ADR-0054 D1/D2/D4). See this file's header for why each half is
+# load-bearing.
+nflush=$(printf '%s\n' "$engine" | grep -cE '(^|[^a-zA-Z_])den_flush\(chipset')
+flush_fns=$(printf '%s\n' "$code" \
+            | awk '/^[a-zA-Z_].*\(/ { fn=$0 }
+                   /(^|[^a-zA-Z_])den_flush\(chipset/ { print fn }' \
+            | sed -E 's/.*[^a-zA-Z_](am_chipset_custom_write|bpl_tick|am_chipset_custom_read_effect|am_chipset_tick|am_chipset_denise_sync|den_flush|den_tick|den_quiet_run)\(.*/\1/' \
+            | sort -u | tr '\n' ' ')
+nquiet=$(printf '%s\n' "$engine" | grep -cE '(^|[^a-zA-Z_])den_quiet_run\(chipset')
+quiet_fns=$(printf '%s\n' "$engine" \
+            | awk '/^[a-zA-Z_].*\(/ { fn=$0 }
+                   /(^|[^a-zA-Z_])den_quiet_run\(chipset/ { print fn }' \
+            | sed -E 's/.*[^a-zA-Z_](den_flush|den_tick|am_chipset_tick)\(.*/\1/' \
+            | sort -u | tr '\n' ' ')
+# the three conjuncts, in order, immediately before the call
+guard=$(printf '%s\n' "$code" \
+        | sed -n '/^static void den_flush/,/^}/p' \
+        | grep -oE 'den_pf_quiet != 0u|den_spr_quiet != 0u|next_load > k|den_quiet_run\(' \
+        | tr '\n' ' ')
+guard_want='den_pf_quiet != 0u den_spr_quiet != 0u next_load > k den_quiet_run( '
+# the clock append in am_chipset_tick, with the boundary test ANCHORED to
+# the line before the den_flush( call (an unanchored hpos == 0u would
+# match the CIA TOD block far above it)
+tick_body=$(printf '%s\n' "$code" | sed -n '/^am_status_t am_chipset_tick/,/^}/p')
+fl=$(printf '%s\n' "$tick_body" | grep -nE '(^|[^a-zA-Z_])den_flush\(chipset' \
+     | head -1 | cut -d: -f1)
+anchor_ok=0
+if [ -n "$fl" ] && [ "$fl" -gt 1 ] \
+        && printf '%s\n' "$tick_body" | sed -n "$((fl - 1))p" | grep -q 'hpos == 0u'; then
+    anchor_ok=1
+fi
+# den_defer_hpos0 is in the sequence too, and it is not decoration: the
+# RUN ORIGIN must be recorded inside the same `else`. Hoisting it above
+# the branch keeps den_defer_n++ where it belongs and still breaks
+# coupling (b) - Gate 3 found exactly that mutation slipping through the
+# four-token form, and the token was added rather than the mutation
+# excused.
+append=$(printf '%s\n' "$tick_body" | sed -n "${fl:-1},\$p" \
+         | grep -oE 'den_flush\(|den_tick\(chipset, 0u|else|den_defer_hpos0|den_defer_n[+][+]' \
+         | head -5 | tr '\n' ' ')
+append_want='den_flush( den_tick(chipset, 0u else den_defer_hpos0 den_defer_n++ '
+# the hook has no caller in src/ - the DEFINITION is not a call
+nsync=$(grep -rn 'am_chipset_denise_sync(' src/ 2>/dev/null \
+        | grep -vc 'am_status_t am_chipset_denise_sync(')
+if [ "$nflush" -eq 5 ] \
+        && [ "$flush_fns" = "am_chipset_custom_read_effect am_chipset_custom_write am_chipset_denise_sync am_chipset_tick bpl_tick " ] \
+        && [ "$nquiet" -eq 1 ] && [ "$quiet_fns" = "den_flush " ] \
+        && [ "$guard" = "$guard_want" ] \
+        && [ "$anchor_ok" -eq 1 ] && [ "$append" = "$append_want" ] \
+        && [ "$nsync" -eq 0 ]; then
+    echo "  [PASS] den_flush is called from exactly the FIVE sites ADR-0054 D1 names -"
+    echo "         am_chipset_custom_write's input hook, bpl_tick's landing overflow,"
+    echo "         am_chipset_custom_read_effect's CLXDAT case, am_chipset_tick's line"
+    echo "         boundary and am_chipset_denise_sync - and den_quiet_run from exactly"
+    echo "         ONE, inside den_flush, under ALL THREE conjuncts in order"
+    echo "         (den_pf_quiet, den_spr_quiet, next_load > k), the third being what"
+    echo "         makes \"no landing inside the run\" true. The clock append is the"
+    echo "         \`else\` of the boundary branch - hpos == 0u on the line immediately"
+    echo "         before den_flush(, then den_tick(chipset, 0u, then else, then the"
+    echo "         run origin den_defer_hpos0, then den_defer_n++ - which is coupling"
+    echo "         (b) of am_chipset.h: a run never"
+    echo "         crosses hpos 0, so hpos0 + k reconstructs each pending clock's hpos."
+    echo "         And am_chipset_denise_sync has NO CALLER in src/: ADR-0054 D4's \"the"
+    echo "         model never calls it\" is enforced, not remembered"
+else
+    echo "  [FAIL] den_flush: $nflush call(s) in functions: $flush_fns"
+    echo "         (want 5: am_chipset_custom_read_effect am_chipset_custom_write"
+    echo "         am_chipset_denise_sync am_chipset_tick bpl_tick)"
+    echo "         den_quiet_run: $nquiet call(s) in functions: $quiet_fns (want 1, den_flush)"
+    echo "         guard tokens: [$guard]"
+    echo "         want:         [$guard_want]"
+    echo "         append tokens: [$append] (boundary test anchored: $anchor_ok)"
+    echo "         want:          [$append_want] (anchored: 1)"
+    echo "         am_chipset_denise_sync callers in src/: $nsync (want 0)"
+    FAIL=1
+fi
+
+# --- (18) nothing outside am_chipset.c assigns a Denise input field -----
+# R0446 (ADR-0054 D1/D3). See this file's header for the population, the
+# object-keyed criterion and the two argued exclusions.
+den_inputs='bplcon0|bplcon1|bplcon2|diwstrt|diwstop|den_color|clxcon|spr_pos|spr_ctl|spr_data|spr_datb|bpl_dat'
+bad18=""
+skipped18=""
+for f in $(git ls-files '*.c' '*.h' 2>/dev/null); do
+    if [ "$f" = "src/machine/am_chipset.c" ]; then
+        continue
+    fi
+    # the two argued exclusions: a *_SELFTEST harness on a chipset that is
+    # never ticked carries no pending run (ADR-0054 D1)
+    if awk '/^[[:space:]]*#[[:space:]]*define[[:space:]]/ { print $2 }' "$f" \
+           | sed 's/(.*//' | grep -qE '^AM_[A-Z0-9_]*_SELFTEST$' \
+       && ! grep -qE 'am_chipset_tick\(|am_machine_step\(|am_bus_elapse\(' "$f"; then
+        skipped18="$skipped18 $f"
+        continue
+    fi
+    body=$("$STRIP_CC" -fpreprocessed -dD -E "$f" 2>/dev/null)
+    if [ -z "$body" ]; then
+        echo "  [FAIL] could not strip comments from $f - the check cannot run over the"
+        echo "         whole population, and is reported as failed rather than silently"
+        echo "         narrowed (R0387's rule)"
+        FAIL=1
+        continue
+    fi
+    # key 1: the chipset object reached through a member named `chipset`
+    hits=$(printf '%s\n' "$body" \
+           | grep -cE "chipset(\.|->)($den_inputs)(\[[^]]*\])?[[:space:]]*=[^=]")
+    # key 2: any identifier this file declares as am_chipset_t
+    for obj in $(printf '%s\n' "$body" \
+                 | grep -oE 'am_chipset_t[[:space:]]+\**[a-zA-Z_][a-zA-Z0-9_]*' \
+                 | grep -oE '[a-zA-Z_][a-zA-Z0-9_]*$' | sort -u); do
+        n18=$(printf '%s\n' "$body" \
+              | grep -cE "(^|[^a-zA-Z0-9_])$obj(\.|->)($den_inputs)(\[[^]]*\])?[[:space:]]*=[^=]")
+        hits=$((hits + n18))
+    done
+    if [ "$hits" -ne 0 ]; then
+        bad18="$bad18 $f($hits)"
+    fi
+done
+if [ -z "$bad18" ]; then
+    echo "  [PASS] no tracked *.c or *.h outside src/machine/am_chipset.c assigns a"
+    echo "         DENISE INPUT FIELD on a chipset object - bplcon0/1/2,"
+    echo "         diwstrt/diwstop, den_color[], clxcon, spr_pos/ctl/data/datb[] or"
+    echo "         bpl_dat[]. That is the PRECONDITION of ADR-0054 D1's observation"
+    echo "         contract: Denise's deferred work is exact because every input write"
+    echo "         flushes first, and a direct assignment from outside the model would"
+    echo "         change an input behind a pending clock's back. Excluded by the"
+    echo "         argument in D1, and by name:$skipped18 - *_SELFTEST harnesses that"
+    echo "         never tick a chipset, so their chipsets carry no pending run"
+else
+    echo "  [FAIL] these files assign a Denise input field on a chipset object:$bad18"
+    echo "         ADR-0054 D1 requires such code to go through"
+    echo "         am_chipset_custom_write, or to call am_chipset_denise_sync first"
+    echo "         and be argued into this check's exclusion"
     FAIL=1
 fi
 
