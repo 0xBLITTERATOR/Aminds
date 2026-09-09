@@ -5,7 +5,7 @@ every boot to a file (the whole log, not a summary) and commit each under
 its release's `tests/target/`. `throttled` must read `0x0` throughout every
 boot; a boot with any other value is void for its arm.
 
-## 1. R0444 — pacing governor (first, unchanged from its hand-off)
+## 1. R0444 — pacing governor — DONE 2026-09-09 (SHIPPED, RTF-3 CLOSED; `releases/R0444_Pacing_Governor/docs/gate5_reading.md`)
 
 `kernel8-pacing.img` (521,320 B, sha `8a8b4c2c`). Read per
 `releases/R0444_Pacing_Governor/docs/gate4_handoff.md`: the bands (double-
@@ -43,9 +43,22 @@ Optional, if time allows: `kernel8-S2-spike-arm.img` (profile, 530,076 B,
 `e2511f32`) against `kernel8-E-r0445-arm.img` — the class picture only
 (`den:quiet/RUN` + its clock-coverage line); it decides nothing.
 
+## 4. R0447 — audio rate match (one ordinary boot, after the others)
+
+`kernel8-r0447-audio.img` (523,008 B, `0a65dc1e`) — main + the PWM clock
+matched to the tap (54 MHz / 1, range 974). Read: `[R0447] drain rate over
+the ~3 s = …` should be **≈ 55,441 pairs/s** (was 26,367); in the pacing
+stage the line `elastic (PACED run only, R0447): … ring_dropped=0 …
+final_fill≈2048 … underruns=0`, `dups` a few hundred over the run. And
+**listen**: the 3 s tone at the start and the paced run should be free of
+the periodic artefacts the saturated ring produced. If the drain rate reads
+~27,700 the board refused DIVI 1 — tell me, the fallback (range 487) is
+built next.
+
 ## What each outcome triggers (all mine, after your captures)
 
 - R0444: Gate 5 reading → RTF-3 closes and Historical Boot opens, or the
   governor is optimised first.
 - R0445: kept, or reverted by one commit with the pre-declared record.
 - R0446: Gate 3 on Opus with `docs/gate3_brief.md`, or withdrawal.
+- R0447: merge + the C-AO-R1 convention recorded, or the fallback image.
