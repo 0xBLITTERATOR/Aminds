@@ -85,9 +85,11 @@ measurement.
   `den_quiet_run`) under `AM_RESEARCH_DENISE_DEFER`, statistics under
   `AM_RESEARCH_DENISE_DEFER_STATS`, `tools/denise_trace.c`.
 - Target arm prepared: `~/aminds-target-images/kernel8-S2-spike-arm.img`
-  (research branch `58067ba0`, `-DAMINDS_ENGINE_PROFILE=ON`
-  `-DAM_RESEARCH_DENISE_DEFER`, busy_real swap; **530,220 bytes, sha256
-  `769fbcf08fbbbfa0…`**; `sizeof(am_machine_t)` 1,320,176 on this branch) vs the
+  (research branch `22d31e9c`, the profiling instrument kept symmetric with
+  the base — see findings §10; `-DAMINDS_ENGINE_PROFILE=ON`
+  `-DAM_RESEARCH_DENISE_DEFER`, busy_real swap; **529,900 bytes, sha256
+  `0071b5a38617da6b…`**; `sizeof(am_machine_t)` 1,320,176 on this branch) vs the
   staged `kernel8-E-r0445-arm.img` (its base, same configuration): compare
-  the per-run `ratio=` and `chip:all` net cyc/CCK; the `den` slot is not
-  comparable under deferral.
+  the `cal` run's `ratio=` (both arms' wraps inactive) and `chip:all` net
+  cyc/CCK; the `den`/`dncol` runs are not comparable across the two builds.
+  Candidate ADR: ADR-0054 (R0446, PROPOSED, Gate 2 in progress).

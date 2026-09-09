@@ -421,9 +421,14 @@ architecture: Denise runs later than its clock, never observably so.
 **A72:** TO VERIFY. R0439's per-CCK cousin regressed on the A72 while
 host-neutral; this form has no per-period predicate and was host-positive by
 7–8 %, but the sign is a measurement. Prepared for the next target session:
-`kernel8-S2-spike-arm.img` (this branch `58067ba0`, `-DAMINDS_ENGINE_PROFILE=ON`
-`-DAM_RESEARCH_DENISE_DEFER`, busy_real swap; 530,220 bytes, sha256
-`769fbcf08fbbbfa0…`) against the already-staged `kernel8-E-r0445-arm.img` (its
-base): the per-run `ratio=` (model-only busy_real speed, printed by every
-profile run) and `chip:all` cyc/CCK are directly comparable; the `den` slot
-is NOT (under deferral the tick-site wrapper measures a deferred call).
+`kernel8-S2-spike-arm.img` (this branch `22d31e9c` — the profiling instrument
+kept symmetric with the base: DEN classes accounted per replayed clock inside
+`den_flush`, class 3 = the quiet run (one call per run), DENCOL wrapped in the
+quiet run, `total_cck` from the CHIP slot; `-DAMINDS_ENGINE_PROFILE=ON`
+`-DAM_RESEARCH_DENISE_DEFER`, busy_real swap; 529,900 bytes, sha256
+`0071b5a38617da6b…`) against the already-staged `kernel8-E-r0445-arm.img` (its
+base): the **`cal` run's `ratio=`** (run 0, every wrap inactive on both arms) is
+the comparator; `chip:all` cyc/CCK is recorded alongside; the `den`/`dncol`
+runs are not comparable across a deferred and a per-clock build (the wraps
+sit at different sites). ADR-0054 D5 pre-declares the reading: Gate 3 opens
+iff ≥ +3.5 % (half the host's whole-run +7.0 %; residual bias < 0.5 %).
