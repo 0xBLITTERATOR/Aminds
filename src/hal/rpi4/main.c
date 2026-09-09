@@ -1114,6 +1114,79 @@ void kernel_main(uint64_t entry_exception_level)
      * R0447 path (tap -> ring -> resampling drain -> PWM), 10 s of Amiga
      * time, before any measurement stage. The ear is acceptance criterion 3.
      * --------------------------------------------------------------- */
+    /* R0447 diagnostic C: the same C-major scale SYNTHESISED BY THE HAL - no
+     * Amiga model at all - pushed into the same ring at the tap rate (one
+     * pair per 1/55,420 s by the generic timer) and drained by the same
+     * resampling drain into the same PWM. If C is clean and the model's
+     * scale is not, the crackle is in Paula's sample stream; if C crackles
+     * too, it is in the delivery/PWM domain. 16-sample sine, 100/127
+     * amplitude, exactly scale.c's waveform and periods. */
+    uart0_puts("\n=== Aminds R0447 LISTEN C - the SAME scale synthesised by the HAL (no Amiga model), same ring/drain/PWM ===\n");
+    if (am_fb_rpi4_init(&g_fb) == 0 && am_audio_rpi4_init(&g_audio) == 0) {
+        static const int8_t k_sine[16] = { 0, 38, 71, 92, 100, 92, 71, 38, 0, -38, -71, -92, -100, -92, -71, -38 };
+        static const uint32_t k_per[8] = { 847u, 755u, 672u, 635u, 565u, 504u, 449u, 424u };
+        uint64_t freq, t0, now, next;
+        uint64_t produced_pairs = 0u;
+        uint32_t cck_acc = 0u;          /* colour clocks since the last sample step */
+        unsigned idx = 0u, note = 0u;
+        uint64_t note_end;
+        uint32_t flags;
+        am_audio_sink_t sink = am_audio_rpi4_sink(&g_audio);
+        __asm__ volatile("mrs %0, cntfrq_el0" : "=r"(freq));
+        am_audio_rpi4_reset_counters(&g_audio);
+        (void)am_audio_rpi4_pwm_flags_clear();
+        uart0_puts("[R0447 LISTEN C] SYNTH - LISTEN NOW (10 s)\n");
+        __asm__ volatile("mrs %0, cntpct_el0" : "=r"(t0));
+        next = t0;
+        note_end = t0 + freq / 2u;
+        for (;;) {
+            __asm__ volatile("mrs %0, cntpct_el0" : "=r"(now));
+            if (now - t0 >= freq * 10u) {
+                break;
+            }
+            if (now >= note_end) {
+                note = (note + 1u) & 7u;
+                note_end += freq / 2u;
+            }
+            /* one tap every 64 CCK = freq*64/3546895 timer ticks (~975 at 54 MHz) */
+            while (now >= next) {
+                int16_t v;
+                /* Paula: the sample advances every k_per CCK; the tap every 64 CCK */
+                cck_acc += 64u;
+                while (cck_acc >= k_per[note]) {
+                    cck_acc -= k_per[note];
+                    idx = (idx + 1u) & 15u;
+                }
+                v = (int16_t)(k_sine[idx] * 256);   /* 8-bit sample at full volume, as the mixer scales it */
+                sink.on_sample(sink.ctx, v, 0);
+                produced_pairs++;
+                next += ((uint64_t)64u * freq) / (uint64_t)AM_TIMING_CCK_HZ_PAL;
+            }
+            am_audio_rpi4_drain(&g_audio);
+            /* the per-field elastic step, every 20 ms */
+            if (((now - t0) * 50u / freq) != (((now - t0) - 1u) * 50u / freq)) {
+                am_audio_rpi4_elastic_field(&g_audio);
+            }
+        }
+        flags = am_audio_rpi4_pwm_flags_clear();
+        uart0_puts("[R0447 LISTEN C] produced=");
+        put_dec(produced_pairs);
+        uart0_puts(" ring_dropped=");
+        put_dec((uint64_t)g_audio.dropped);
+        uart0_puts(" drained=");
+        put_dec((uint64_t)g_audio.drained);
+        uart0_puts(" final_fill=");
+        put_dec((uint64_t)am_audio_rpi4_ring_fill(&g_audio));
+        uart0_puts(" underruns=");
+        put_dec((uint64_t)g_audio.underruns);
+        uart0_puts(" rs_step=");
+        put_dec((uint64_t)g_audio.rs_step);
+        uart0_puts(" half_pairs=");
+        put_dec((uint64_t)g_audio.half_pairs);
+        uart0_puts(" PWM_STA(after)=0x");
+        put_hex32(flags);
+        uart0_puts("\n");
+    }
     uart0_puts("\n=== Aminds R0447 LISTEN - C-major scale, TWICE: A = paced WITHOUT the flip, B = paced WITH the flip ===\n");
     if (am_fb_rpi4_init(&g_fb) == 0 && am_audio_rpi4_init(&g_audio) == 0) {
         unsigned pass;
