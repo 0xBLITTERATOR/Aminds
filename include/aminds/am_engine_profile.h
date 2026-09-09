@@ -127,6 +127,16 @@ extern int am_engine_prof_active;
 extern uint64_t am_engine_prof_cycles[AM_ENGINE_PROF_COUNT][AM_ENGINE_PROF_CLASSES];
 extern uint64_t am_engine_prof_calls[AM_ENGINE_PROF_COUNT][AM_ENGINE_PROF_CLASSES];
 
+/*
+ * R0446 (ADR-0054 D6): the colour clocks the DEN class 3 (quiet/RUN)
+ * calls COVER. Class 3 is one BEGIN/END pair PER RUN, so its own
+ * %ofCCK and net_cyc/CCK columns count RUNS and not clocks; this counter
+ * is the figure to read beside them. Reset per run by
+ * am_engine_prof_reset, like every accumulator above, so it is directly
+ * comparable with the run's total_cck.
+ */
+extern uint64_t am_engine_prof_quiet_clocks;
+
 /* The platform's monotonic core-cycle counter. Provided by the HAL. */
 uint64_t am_engine_prof_now(void);
 

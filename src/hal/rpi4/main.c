@@ -134,11 +134,20 @@ void kernel_main(uint64_t entry_exception_level);
  * read off the failing freestanding check inside `verify`. ADR-0051 D5
  * lists this file, mmu.h and am_chipset.h among its bounds.
  *
+ * R0446 (ADR-0054 D5/D6) grows am_chipset_t by the deferred Denise's
+ * pending run and its landing log - den_defer_n/hpos0/vpos/nload plus
+ * den_defer_load_idx[64] and den_defer_load_dat[64][6], declared after
+ * den_hist - so am_chipset_t goes 8,376 -> 9,216 and the machine
+ * 1,319,336 -> 1,320,176, 840 more. THE COMPILER'S FIGURE, measured at
+ * Gate 3 and asserted here, never predicted (ADR-0054 D5's own
+ * obligation). ADR-0054 D6 lists this file, mmu.h and am_chipset.h among
+ * its bounds.
+ *
  * The bound that actually matters is the second one: whatever the
  * struct's size, it must not fit the reserved stack, or ADR-0016 C10's
  * rule would be advice rather than arithmetic.
  */
-_Static_assert(sizeof(am_machine_t) == 1319336u,
+_Static_assert(sizeof(am_machine_t) == 1320176u,
                "am_machine_t changed size: update the figure in this comment "
                "and in mmu.h, both of which state it (R0398/F-3)");
 _Static_assert(sizeof(am_machine_t) > 16u * 1024u,
@@ -1385,7 +1394,13 @@ void kernel_main(uint64_t entry_exception_level)
             { "idle",    "open-outDDF", "inDDF",   "-"     },   /* bpl */
             { "dmaoff",  "wait",        "active",  "-"     },   /* cop */
             { "all",     "-",           "-",       "-"     },   /* spr */
-            { "vclosed", "border",      "window",  "-"     },   /* den */
+            /* R0446 (ADR-0054 D6): class 3 is ONE CALL PER QUIET RUN, not per
+             * colour clock, so its %ofCCK and net_cyc/CCK columns count RUNS -
+             * the clock-coverage line printed below the table is the figure to
+             * read. And the POPULATION of classes 0-2 changes: the quiet clocks
+             * leave vclosed/border for class 3, so pre-R0446 captures are NOT
+             * comparable with post-R0446 ones (a break in the series). */
+            { "vclosed", "border",      "window",  "quiet/RUN" },   /* den */
             { "all",     "-",           "-",       "-"     },   /* blt */
             { "instr",   "-",           "-",       "-"     },   /* cpu: per instruction, incl. its bus CCKs */
             { "elapse",  "grant",       "debt",    "-"     },   /* cck: by call site */
@@ -1409,12 +1424,18 @@ void kernel_main(uint64_t entry_exception_level)
         int id;
         unsigned c;
 
-        uart0_puts("[PMU] counter advancing: yes. Fourteen busy-guest runs, one"
+        /* R0446 (ADR-0054 D6): "Fourteen" was a pre-existing one-word text
+         * defect - R0443 added the DENCOL slot and made AM_ENGINE_PROF_COUNT
+         * fifteen without touching this sentence. Fixed in passing and named
+         * in the ADR, with the enumeration completed to match (run 13 is
+         * dncol, run 14 blt - k_order's own tail). */
+        uart0_puts("[PMU] counter advancing: yes. Fifteen busy-guest runs, one"
                    " slot each;\n      run 0 ('cal') wraps an EMPTY interval = the"
                    " instrument's overhead;\n      runs 1-4 (cpu, cck, tim, chip)"
-                   " = SESSION 3, the unprofiled 40%;\n      runs 5-13 = the nine"
-                   " engines (session 2's classes). A short session may\n"
-                   "      stop after run 4: each run's own line carries its data.\n");
+                   " = SESSION 3, the unprofiled 40%;\n      runs 5-14 = the ten"
+                   " engine slots (session 2's classes, dncol included).\n"
+                   "      A short session may stop after run 4: each run's own"
+                   " line carries its data.\n");
         print_health("before PMU runs");
         for (int k = 0; k < (int)AM_ENGINE_PROF_COUNT; k++) {
             uint64_t c0;
@@ -1456,8 +1477,12 @@ void kernel_main(uint64_t entry_exception_level)
         }
         print_health("after PMU runs");
 
+        /* R0446 (ADR-0054 D6): total_cck comes from the CHIP slot, the one
+         * slot that is still exactly ONE CALL PER COLOUR CLOCK. Under the
+         * deferred Denise the DEN slot's calls are replayed clocks PLUS one
+         * call per quiet run (class 3), so it no longer counts CCKs. */
         for (c = 0u; c < AM_ENGINE_PROF_CLASSES; c++) {
-            total_cck += calls[AM_ENGINE_PROF_DEN][c];
+            total_cck += calls[AM_ENGINE_PROF_CHIP][c];
         }
         cal_m = (calls[AM_ENGINE_PROF_CAL][0] != 0u)
                 ? (cyc[AM_ENGINE_PROF_CAL][0] * 1000u) / calls[AM_ENGINE_PROF_CAL][0]
@@ -1517,6 +1542,14 @@ void kernel_main(uint64_t entry_exception_level)
                 uart0_puts("\n");
             }
         }
+        /* R0446 (ADR-0054 D6): class 3's clock COVERAGE, printed beside the
+         * table because the table's own columns count runs. Reset per run by
+         * am_engine_prof_reset, so it is directly comparable with total_cck,
+         * which is per run too. */
+        uart0_puts("[PMU] den:quiet/RUN covers ");
+        put_dec(am_engine_prof_quiet_clocks);
+        uart0_puts(" colour clocks in THIS run (reset per run; its %ofCCK"
+                   " column counts RUNS, not clocks; ADR-0054 D6)\n");
         uart0_puts("[PMU] E1 BOUND (strictly idle classes summed) = ");
         put_milli(idle_pct_m);
         uart0_puts("% of the run\n[PMU] + Denise border (batchable, not idle) = ");
