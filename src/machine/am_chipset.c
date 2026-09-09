@@ -1316,6 +1316,9 @@ static int den_input_select(uint8_t reg);
 #ifdef AM_ENGINE_PROFILE
 static unsigned am_ep_den_class_hv(const am_chipset_t *chipset, unsigned hpos, unsigned vpos);
 #endif
+#ifdef AM_ENGINE_PROFILE
+uint64_t am_engine_prof_quiet_clocks;   /* RESEARCH S2: colour clocks emitted by quiet runs (DEN class 3) */
+#endif
 #ifdef AM_RESEARCH_DENISE_DEFER_STATS
 struct am_research_denise_stats {
     unsigned long long flushes, flush_write, flush_load_overflow, flush_clxdat, flush_line;
@@ -8545,6 +8548,9 @@ static void den_flush(am_chipset_t *chipset)
                 AM_ENGINE_PROF_BEGIN(DEN, 3u)   /* class 3 = quiet run, ONE call per run */
                 den_quiet_run(chipset, h0 + k, next_load - k, v);
                 AM_ENGINE_PROF_END(DEN)
+#ifdef AM_ENGINE_PROFILE
+                am_engine_prof_quiet_clocks += (uint64_t)(next_load - k);   /* the clocks class 3 covers */
+#endif
                 DEFER_STAT(quiet_runs);
 #ifdef AM_RESEARCH_DENISE_DEFER_STATS
                 am_research_denise_stats.quiet_clocks += next_load - k;
@@ -9254,9 +9260,7 @@ am_status_t am_chipset_tick(am_chipset_t *chipset, const struct am_timing *timin
     /* RESEARCH S2: defer this clock's den_tick; the line boundary flushes
      * the previous line's run and publishes at its own clock (see den_flush). */
 #ifdef AM_ENGINE_PROFILE
-    /* the per-class DEN wrap cannot measure a deferred call; the `chip` slot
-     * and each run's ratio= remain comparable (findings §10) */
-    (void)&am_ep_den_class;
+    (void)&am_ep_den_class;   /* the timing-taking wrapper is used by the #else branch only */
 #endif
     if (timing->hpos == 0u) {
         DEFER_STAT(flush_line);

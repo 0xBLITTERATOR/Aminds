@@ -2640,8 +2640,9 @@ typedef struct am_chipset {
     uint16_t den_defer_vpos;
     /* RESEARCH S2, second form: the line's plane-1 LANDINGS logged instead
      * of flushing - index = the pending clock they precede, and the six
-     * words bpl_dat held at the landing. 64 >= the 57 landings a hires line
-     * can carry; overflow falls back to a flush (still exact). */
+     * words bpl_dat held at the landing. 64 > the 49 landings a hires line
+     * can carry under the DDF clamps $18..$D8 (lores 25); overflow falls
+     * back to a flush (still exact). */
     uint8_t  den_defer_nload;
     uint8_t  den_defer_load_idx[64];
     uint16_t den_defer_load_dat[64][6];

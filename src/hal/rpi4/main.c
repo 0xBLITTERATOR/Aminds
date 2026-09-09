@@ -1200,7 +1200,7 @@ void kernel_main(uint64_t entry_exception_level)
         int id;
         unsigned c;
 
-        uart0_puts("[PMU] counter advancing: yes. Fourteen busy-guest runs, one"
+        uart0_puts("[PMU] counter advancing: yes. Fifteen busy-guest runs, one"
                    " slot each;\n      run 0 ('cal') wraps an EMPTY interval = the"
                    " instrument's overhead;\n      runs 1-4 (cpu, cck, tim, chip)"
                    " = SESSION 3, the unprofiled 40%;\n      runs 5-13 = the nine"
@@ -1310,6 +1310,12 @@ void kernel_main(uint64_t entry_exception_level)
                 }
                 uart0_puts("\n");
             }
+        }
+        {
+            extern uint64_t am_engine_prof_quiet_clocks;
+            uart0_puts("[PMU] den:quiet/RUN covers ");
+            put_dec(am_engine_prof_quiet_clocks);
+            uart0_puts(" colour clocks over all runs (its %ofCCK column counts RUNS, not clocks; S2)\n");
         }
         uart0_puts("[PMU] E1 BOUND (strictly idle classes summed) = ");
         put_milli(idle_pct_m);
