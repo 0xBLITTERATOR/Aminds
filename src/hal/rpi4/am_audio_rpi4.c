@@ -151,6 +151,12 @@ int am_audio_rpi4_init(am_audio_rpi4_t *dev)
     dev->drained = 0u;
     dev->underruns = 0u;
     dev->ready = 0;
+    /* R0444 (ADR-0052 D3): the elastic controller starts idle and out of
+     * measurement mode; the ring is empty, so fill == target is reached as
+     * production begins. */
+    dev->measurement_mode = 0;
+    dev->elastic_drops = 0u;
+    dev->elastic_dups = 0u;
 
     /*
      * Route GPIO 40 and 41 to ALT0 (= PWM1_0/PWM1_1 on BCM2711, datasheet
@@ -313,6 +319,84 @@ void am_audio_rpi4_drain(am_audio_rpi4_t *dev)
          */
         if (dev->tail == dev->head) {
             break;
+        }
+    }
+}
+
+/*
+ * R0444 (ADR-0052 D3): the ring fill level (samples queued), producer's
+ * view - the same head-tail-masked count am_audio_rpi4_ring_free is the
+ * complement of.
+ */
+uint32_t am_audio_rpi4_ring_fill(const am_audio_rpi4_t *dev)
+{
+    if (dev == NULL) {
+        return 0u;
+    }
+    return (dev->head - dev->tail) & (AM_AUDIO_RPI4_RING_CAP - 1u);
+}
+
+void am_audio_rpi4_set_measurement_mode(am_audio_rpi4_t *dev, int on)
+{
+    if (dev == NULL) {
+        return;
+    }
+    dev->measurement_mode = on ? 1 : 0;
+}
+
+/*
+ * R0444 (ADR-0052 D3): the elastic controller, one call per field. It sits
+ * on top of the unchanged ADR-0046 ring: a SLOW tracking loop that steers
+ * the fill toward AM_AUDIO_RPI4_TARGET_FILL against the ~5% rate mismatch
+ * R0438 measured. At most ONE sample is moved per field, and only once the
+ * fill has drifted outside the deadband, so this is decisively cheaper than
+ * the per-sample fixed-ratio resample D3 rejects (one comparison and, rarely,
+ * one pointer bump per ~20 ms field).
+ *
+ * Too full (drifting toward overrun / latency): DROP the oldest queued
+ * sample - advance the consumer index once. Too empty (drifting toward
+ * underrun): DUPLICATE the newest queued sample - re-enqueue it once, so the
+ * drain has one more to play before the underrun-hold (ADR-0046 R1, the
+ * safety net, still beneath). In measurement_mode the fill-raising branch is
+ * suppressed so the controller can never add work that paces the D5 capacity
+ * run; the drop branch is harmless (it only frees a slot).
+ *
+ * CONCURRENCY NOTE (honest disclosure, 7.2): the drop branch moves the
+ * consumer index (tail), the dup branch the producer index (head). Today the
+ * whole governor - the producer tap, this controller and the drain - runs in
+ * the single pacing loop on Core 0, so both are safe. If the multicore path
+ * (currently HOLD, Gate 0) is ever opened, the fill-RAISING (head) move must
+ * move to the producer context alongside the N4 board-agnostic separation;
+ * the drop is already a consumer-side action, and R1's underrun-hold stays
+ * the safety net for the empty direction either way.
+ */
+void am_audio_rpi4_elastic_field(am_audio_rpi4_t *dev)
+{
+    uint32_t fill;
+
+    if (dev == NULL || !dev->ready) {
+        return;
+    }
+    fill = (dev->head - dev->tail) & (AM_AUDIO_RPI4_RING_CAP - 1u);
+
+    if (fill > AM_AUDIO_RPI4_TARGET_FILL + AM_AUDIO_RPI4_ELASTIC_DEADBAND) {
+        /* Too full: drop the oldest sample (consumer catches up by one). */
+        if (dev->tail != dev->head) {
+            dev->tail = (dev->tail + 1u) & (AM_AUDIO_RPI4_RING_CAP - 1u);
+            dev->elastic_drops++;
+        }
+    } else if (!dev->measurement_mode
+               && fill != 0u
+               && fill + AM_AUDIO_RPI4_ELASTIC_DEADBAND
+                      < AM_AUDIO_RPI4_TARGET_FILL) {
+        /* Too empty: duplicate the newest queued sample once, if the ring
+         * has room (leave one slot, matching am_audio_rpi4_ring_free). */
+        uint32_t next = (dev->head + 1u) & (AM_AUDIO_RPI4_RING_CAP - 1u);
+        if (next != dev->tail) {
+            uint32_t last = (dev->head - 1u) & (AM_AUDIO_RPI4_RING_CAP - 1u);
+            dev->buf[dev->head] = dev->buf[last];
+            dev->head = next;
+            dev->elastic_dups++;
         }
     }
 }

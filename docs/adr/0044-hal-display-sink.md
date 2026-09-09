@@ -119,6 +119,12 @@ helper keeps the HAL sink type out of the machine's own header (§14.3).
 
 ### D3 — The Pi 4 implementation: a VideoCore mailbox framebuffer, free-running (F-PO3)
 
+> **Superseded in its "free-running" clause 2026-09-09 by ADR-0052 (R0444,
+> SHIPPED, target-validated):** the model is now paced to real Amiga time
+> by the Real-Time Governor (own-the-scan-out on the generic timer), and the
+> framebuffer is double-buffered with a zero-copy page flip. Everything
+> else in this decision (the mailbox framebuffer, the mapping) stands.
+
 `src/hal/rpi4/` gains a framebuffer module: it allocates and configures
 a linear framebuffer through the VideoCore mailbox (channel 8, the tag
 sequence a bring-up VERIFY item, D4), and its `on_line`/`on_frame`
