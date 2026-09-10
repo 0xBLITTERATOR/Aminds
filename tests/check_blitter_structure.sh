@@ -45,6 +45,26 @@
 #       not memset the struct and a field that is zero today by accident
 #       is a non-deterministic machine tomorrow.
 #
+# R0450 (ADR-0036 Amendment A1, A1.6) ADDS TWO MORE, both about the LINE
+# datapath, and both backed by a white-box assertion in
+# tests/machine/test_blitter_line_kickstart.c (a structural clause
+# nobody can see fail is a comment too):
+#
+#   (6) blt_mod[3] IS NOT READ IN blt_line_pixel - zero occurrences in
+#       the function's comment-stripped body. C-BL21: a LINE vertical
+#       step moves C AND D by BLTCMOD; BLTDMOD is not consulted in LINE
+#       mode. A reintroduced `dm = blt_modulo(chipset->blt_mod[3])` is
+#       the ratified rendering coming back, and Kickstart 1.3's hand with
+#       it would lose every vertical line.
+#
+#   (7) blt_a_hold IS ASSIGNED IN blt_start EXACTLY ONCE - the LINE start
+#       bit, rot16(blt_adat, START) at BLTSIZE (C-BL20). Zero is the
+#       ratified rendering (the load's stale rotation); two is a second
+#       spelling of the start bit, which is how the AREA path would get
+#       one it must not have (an AREA BLTSIZE leaves blt_a_hold as the
+#       load left it). The white-box assertion reads the scalar after
+#       the BLTSIZE write and before the first step, in both modes.
+#
 # COMMENTS ARE STRIPPED BEFORE EVERY GREP, exactly as check (3) and
 # check (4) of check_bus_discipline.sh do it and for the same reason:
 # this file's own prose and am_chipset.c's would otherwise trip it. If
@@ -190,6 +210,40 @@ if grep -q 'AM_CHIPSET_INT_BLIT' "$HDR" \
 else
     echo "  [FAIL] the header is missing one of ADR-0036 D8's three macros or one of"
     echo "         D6/D7's two inline functions"
+    FAIL=1
+fi
+
+# --- (6) blt_mod[3] is not read in blt_line_pixel (R0450, C-BL21) ------
+# The range starts at the DEFINITION (a line not ending in ';' - the
+# prototype near the top of the file would otherwise open a range that
+# runs to the next function's end). A range that does not contain the
+# function's own C-modulo read is a range that missed the function, and
+# is reported as a failure rather than passing on nothing.
+lp=$(printf '%s\n' "$code" | sed -n '/^static void blt_line_pixel(.*[^;]$/,/^}/p')
+lp_ok=$(printf '%s\n' "$lp" | grep -c 'blt_mod\[2\]')
+n=$(printf '%s\n' "$lp" | grep -c 'blt_mod\[3\]')
+if [ "$lp_ok" -ge 1 ] && [ "$n" -eq 0 ]; then
+    echo "  [PASS] blt_mod[3] is read 0 times in blt_line_pixel - a LINE vertical step"
+    echo "         moves C AND D by BLTCMOD and BLTDMOD is not consulted in LINE mode"
+    echo "         (ADR-0036 Amendment A1, C-BL21)"
+else
+    echo "  [FAIL] blt_line_pixel: blt_mod[3] appears $n time(s) (function found: $lp_ok"
+    echo "         BLTCMOD read(s)) - ADR-0036 A1's C-BL21 licenses none"
+    FAIL=1
+fi
+
+# --- (7) blt_a_hold is assigned in blt_start exactly once (R0450, C-BL20)
+bs=$(printf '%s\n' "$code" | sed -n '/^static void blt_start(.*[^;]$/,/^}/p')
+bs_ok=$(printf '%s\n' "$bs" | grep -c 'blt_build_sequence(chipset)')
+n=$(printf '%s\n' "$bs" | grep -cE 'chipset->blt_a_hold[[:space:]]*=([^=]|$)')
+if [ "$bs_ok" -ge 1 ] && [ "$n" -eq 1 ]; then
+    echo "  [PASS] blt_a_hold is assigned in blt_start exactly ONCE - the LINE start bit,"
+    echo "         rot16(blt_adat, START) at BLTSIZE (ADR-0036 Amendment A1, C-BL20); the"
+    echo "         white-box assertion in test_blitter_line_kickstart reads it before the"
+    echo "         first step in both modes"
+else
+    echo "  [FAIL] blt_start assigns blt_a_hold $n time(s) (function found: $bs_ok) -"
+    echo "         ADR-0036 A1's C-BL20 is exactly one assignment, under LINE = 1"
     FAIL=1
 fi
 

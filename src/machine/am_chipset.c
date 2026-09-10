@@ -2270,6 +2270,15 @@ am_status_t am_chipset_custom_write(am_chipset_t *chipset, uint8_t reg, uint16_t
      * loading an odd BLTAPTL loses bit 0 to the mask, which is the
      * pointer register's own documented behaviour (C-BL4 carries the
      * qualification).
+     *
+     * KICKSTART 1.3 IS THAT PROGRAM (ADR-0036 Amendment A1, A1.2): its
+     * line routine uses a consistent 1x setup (2dy - dx, 2(dy - dx),
+     * 2dy), so the accumulator it loads is ODD whenever dx is odd - 7
+     * of the hand's 14 visible lines - and this mask drops its bit 0.
+     * DECISION-NEUTRAL: an odd accumulator plus even increments is never
+     * zero, so e >= 0 and e - 1 >= 0 agree at every step and no pixel
+     * moves (test_blitter_line_kickstart runs the seven with the odd
+     * values as the ROM writes them).
      */
     case AM_CHIPSET_CUSTOM_BLTCPTH:
         chipset->blt_pt[2] = (uint32_t)((chipset->blt_pt[2] & 0x0000FFFFu)
@@ -2355,6 +2364,18 @@ am_status_t am_chipset_custom_write(am_chipset_t *chipset, uint8_t reg, uint16_t
      * needs every bit of it), and blt_rot16 is its one spelling.
      *
      * LOADS LEAVE blt_a_old / blt_b_old ALONE - also C-BL13.
+     *
+     * C-BL13 GOVERNS EVERY LOAD, IN BOTH MODES (ADR-0036 Amendment A1
+     * narrows it by channel and consequence, not by mode): the rotation
+     * below happens at the load, by the count then in force. What
+     * differs is whether the loaded A value is the one a pixel USES: in
+     * AREA mode A is re-derived per word (D3 step 0), and in LINE mode
+     * the start bit is re-derived at BLTSIZE as rot16(blt_adat, START)
+     * (C-BL20, in blt_start) - so a LINE program that writes BLTADAT
+     * before BLTCON0, or not at all since its previous LINE blit
+     * (Kickstart 1.3 does both), still starts at START's bit. B's
+     * load-time rotation stays in force in LINE mode: it is C-BL5's
+     * texture.
      */
     case AM_CHIPSET_CUSTOM_BLTCDAT:
         chipset->blt_cdat = value;
@@ -5962,7 +5983,11 @@ static void ser_tick(am_chipset_t *chipset, int *changed)
 #define BLT_SING          ((uint16_t)0x0002u)  /* BLTCON1 bit 1, LINE = 1 */
 
 /*
- * THE LOAD-TIME ROTATION (ADR-0036 D3 step 0, convention C-BL13).
+ * THE SHIFTER'S ROTATION, ONE SPELLING FOR THREE CALLERS (ADR-0036 D3
+ * step 0 and convention C-BL13; Amendment A1, C-BL20): the BLTADAT and
+ * BLTBDAT loads call it with the count in force at the write, and
+ * blt_start calls it once more with LINE = 1, where the start bit is
+ * rot16(blt_adat, START as of BLTSIZE).
  *
  * Both halves of the 32-bit shifter hold the written word and the whole
  * is rotated RIGHT by the count - which is what makes it a rotation
@@ -5970,10 +5995,11 @@ static void ser_tick(am_chipset_t *chipset, int *changed)
  * texture: rotatebits.asm loads BLTBDAT with BSH = 15 and needs all
  * sixteen bits to survive, which a zero fill would not allow.
  *
- * THE DIRECTION FOLLOWS DESC AS OF THE WRITE (C-BL13, attempt-1 c10),
+ * THE DIRECTION FOLLOWS DESC AS OF THE CALL (C-BL13, attempt-1 c10),
  * and only while LINE = 0: with LINE = 1 that bit is SING and the
- * rotation is always rightward, which is exactly what D4 needs -
- * ror16($8000, START) = $8000 >> START, the pixel's bit.
+ * rotation is always rightward. That is why blt_start's LINE caller
+ * needs no direction of its own (A1.2, C-9): LINE is 1 at that moment,
+ * and ror16($8000, START) = $8000 >> START, the pixel's bit.
  */
 static uint16_t blt_rot16(const am_chipset_t *chipset, uint16_t value, uint8_t count)
 {
@@ -6126,6 +6152,22 @@ static void blt_build_sequence(am_chipset_t *chipset)
  * A WRITE WHILE BBUSY = 1 RESTARTS THE BLIT, by running this same path:
  * convention C-BL6, over node0124's "none of the blitter registers
  * should be written" and node005D's "unpredictable results".
+ *
+ * WITH LINE = 1 THE START BIT IS SET HERE (ADR-0036 Amendment A1, C-BL20):
+ * blt_a_hold := rot16(blt_adat, START), START = BLTCON0 bits 15-12 as in
+ * force at this write, through blt_rot16 (rightward, LINE being 1). The
+ * rotation the BLTADAT load made (C-BL13) is SUPERSEDED - as D3 step 0
+ * already has A's load-time value superseded per word in AREA mode - so
+ * a LINE blit starts at START's bit whatever order the program wrote
+ * BLTCON0 and BLTADAT in (Kickstart 1.3 writes BLTADAT first) and whether
+ * or not it wrote BLTADAT since its previous LINE blit (Kickstart's
+ * second-plane blit does not: the continuation case). The ratified D4
+ * rendered that order as the load's stale rotation; the ROM draws a
+ * closed outline on the machine it shipped in (A1.5's evidence class,
+ * admitted by Francesco 2026-09-10 as a secondary source), which that
+ * rendering cannot. AN AREA BLTSIZE LEAVES blt_a_hold AS THE LOAD LEFT
+ * IT; the first word re-derives it (D3 step 2). Trigger: C-BL20's
+ * register row.
  */
 static void blt_start(am_chipset_t *chipset, uint16_t size)
 {
@@ -6143,6 +6185,10 @@ static void blt_start(am_chipset_t *chipset, uint16_t size)
     chipset->blt_busy = 1u;
     chipset->blt_zero = 1u;
     chipset->blt_deny_count = 0u;
+    if ((chipset->blt_con1 & BLT_LINE) != 0u) {
+        chipset->blt_a_hold =
+            blt_rot16(chipset, chipset->blt_adat, (uint8_t)((chipset->blt_con0 >> 12) & 0x000Fu));
+    }
     blt_build_sequence(chipset);
 }
 
@@ -6311,13 +6357,17 @@ static void blt_area_word(am_chipset_t *chipset)
  * ONE PIXEL OF THE LINE DATAPATH (ADR-0036 D4), evaluated at the pixel's
  * FOURTH slot so that the pixel's own write is in its own cycle.
  *
- * THE MACHINE IS THE CLASSIC BRESENHAM AT TWICE THE SCALE (C-BL4), which
- * is what node0129's three coefficients are: BLTAPTL = 4dy - 2dx (the
- * error term 2dy - dx doubled), BLTAMOD = 4(dy - dx), BLTBMOD = 4dy. The
- * accumulator IS BLTAPTL - node0020, "used as an accumulator register" -
- * so the program's initial SIGN is simply the sign of the value it
- * loaded, and a program loading an inconsistent SIGN is followed for the
- * first pixel only.
+ * THE MACHINE IS BRESENHAM, AND IT IS SCALE-FREE (C-BL4 as rewritten by
+ * ADR-0036 Amendment A1): it follows the SIGN of the accumulator and adds
+ * the programmed modulos, so ANY CONSISTENT SETUP TRIPLE draws the same
+ * line. node0128/node0129 give a consistent 2x triple (BLTAPTL = 4dy -
+ * 2dx, BLTAMOD = 4(dy - dx), BLTBMOD = 4dy); Kickstart 1.3's line routine
+ * a consistent 1x one (2dy - dx, 2(dy - dx), 2dy); node0020's "(2Y-X)"
+ * with node001F's "(4Y-4X) and (4Y)" pairs a 1x accumulator with 2x
+ * modulos, which is consistent at no scale. The accumulator IS BLTAPTL -
+ * node0020, "used as an accumulator register" - so the program's
+ * initial SIGN is simply the sign of the value it loaded, and a program
+ * loading an inconsistent SIGN is followed for the first pixel only.
  *
  * OCTANT DECODING (F-BL3, derived on all eight rows of Table 6-3 against
  * Figure 6-8): SUD = 1 iff the major axis is horizontal, AUL = 1 iff the
@@ -6335,7 +6385,14 @@ static void blt_area_word(am_chipset_t *chipset)
  *
  * TIE RULE: SIGN = 0 for acc = 0 (node0129's "< 0" test), so a zero
  * error term takes the minor step - C-BL4's tie convention, trigger a
- * hardware pixel dump of a line with a zero initial term.
+ * hardware pixel dump of a line with a zero initial term. THE TIE IS
+ * CONSEQUENTIAL FOR THE BOOT SCREEN (Amendment A1): it places one pixel
+ * each of Kickstart 1.3's lines #27 (a zero initial term) and #33 (one
+ * zero term mid-line), and test_blitter_line_kickstart marks both as
+ * asserting the convention, not a hardware fact.
+ *
+ * THE START BIT IS NOT DERIVED HERE: blt_start sets blt_a_hold for a
+ * LINE blit (C-BL20), and this function only moves it.
  */
 static void blt_line_pixel(am_chipset_t *chipset, struct am_memory *storage)
 {
@@ -6425,13 +6482,24 @@ static void blt_line_pixel(am_chipset_t *chipset, struct am_memory *storage)
                 }
             }
         } else {
+            /*
+             * A VERTICAL STEP MOVES C AND D BY BLTCMOD, BOTH - BLTDMOD
+             * IS NOT CONSULTED IN LINE MODE (ADR-0036 Amendment A1,
+             * C-BL21). node0129's setup loads BLTCMOD = BLTDMOD, where
+             * the two renderings agree; Kickstart 1.3 never writes
+             * BLTDMOD (0 in all 28 of its line programs) and draws a
+             * closed outline on the machine it shipped in, which D
+             * stepped by BLTDMOD = 0 cannot: D would never leave the
+             * start row, so a line with vertical steps collapses into it.
+             * Trigger: C-BL21's register row (BLTDMOD != BLTCMOD, or
+             * BLTCPT != BLTDPT at setup).
+             */
             int32_t cm = blt_modulo(chipset->blt_mod[2]);
-            int32_t dm = blt_modulo(chipset->blt_mod[3]);
 
-            if (vert_up) { cm = -cm; dm = -dm; }
+            if (vert_up) { cm = -cm; }
             chipset->blt_pt[2] = (uint32_t)((uint32_t)((int32_t)chipset->blt_pt[2] + cm)
                                             & AM_CHIPSET_BPL_PT_MASK);
-            chipset->blt_pt[3] = (uint32_t)((uint32_t)((int32_t)chipset->blt_pt[3] + dm)
+            chipset->blt_pt[3] = (uint32_t)((uint32_t)((int32_t)chipset->blt_pt[3] + cm)
                                             & AM_CHIPSET_BPL_PT_MASK);
             chipset->blt_line_dot_done = 0u;    /* a new scan line - ONEDOT */
         }

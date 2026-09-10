@@ -1,0 +1,77 @@
+M1 D steps by BLTDMOD again (the ratified rendering)
+  structural (6)=FAIL (7)=pass other-structural-fails=0 | test_blitter_line_kickstart FAILs=25 (ROM programs 20, white-box 0) | test_blitter FAILs=0
+      [FAIL] *** ALL 28 PROGRAMS DRAW EXACTLY THE ORACLE'S PIXELS, IN THE ROM'S ORDER - 684 orac
+      [FAIL] *** C-BL21: a steep 18-pixel line with BLTCMOD = 8 and BLTDMOD = $0000 draws every 
+      [FAIL] *** C-BL21: a steep 18-pixel line with BLTCMOD = 8 and BLTDMOD = $0018 draws every 
+      [FAIL] *** C-BL21: a steep 18-pixel line with BLTCMOD = 8 and BLTDMOD = $FFF0 draws every 
+      [FAIL] *** C-BL21 with BLTCPT != BLTDPT (separate C and D rasters, BLTDMOD 0): EVERY pixel
+M2 the blt_start assignment removed (the ratified rendering)
+  structural (6)=pass (7)=FAIL other-structural-fails=0 | test_blitter_line_kickstart FAILs=29 (ROM programs 22, white-box 4) | test_blitter FAILs=0
+      [FAIL] *** at every LINE BLTSIZE, BEFORE the first step, blt_a_hold = rot16(BLTADAT, START
+      [FAIL] *** ALL 28 PROGRAMS DRAW EXACTLY THE ORACLE'S PIXELS, IN THE ROM'S ORDER - 683 orac
+      [FAIL] *** C-BL20: START changed to 11 AFTER the load - the line starts at bit 11 of its w
+      [FAIL] *** CONTINUATION: the second LINE blit, with NO BLTADAT load since the first, start
+      [FAIL] *** LINE: after the BLTSIZE write and BEFORE the first step blt_a_hold = rot16($800
+      [FAIL] LINE: BLTADAT $0003 with START 1 gives rot16 = $8001 at BLTSIZE - the rotation of D
+      [FAIL] LINE, no load since the previous LINE blit: BLTSIZE re-derives rot16(blt_adat, STAR
+M3 a second, behaviour-neutral blt_a_hold assignment in blt_start
+  structural (6)=pass (7)=FAIL other-structural-fails=0 | test_blitter_line_kickstart FAILs=0 (ROM programs 0, white-box 0) | test_blitter FAILs=0
+M4 the assignment made unconditional (AREA too)
+  structural (6)=pass (7)=pass other-structural-fails=0 | test_blitter_line_kickstart FAILs=1 (ROM programs 0, white-box 1) | test_blitter FAILs=0
+      [FAIL] *** AREA: after the BLTSIZE write and BEFORE the first step blt_a_hold is STILL $10
+M5 the wrong count: BSH (BLTCON1 15-12) instead of START
+  structural (6)=pass (7)=pass other-structural-fails=0 | test_blitter_line_kickstart FAILs=38 (ROM programs 26, white-box 4) | test_blitter FAILs=32
+      [FAIL] *** at every LINE BLTSIZE, BEFORE the first step, blt_a_hold = rot16(BLTADAT, START
+      [FAIL] *** ALL 28 PROGRAMS DRAW EXACTLY THE ORACLE'S PIXELS, IN THE ROM'S ORDER - 690 orac
+      [FAIL] *** C-BL20: START changed to 11 AFTER the load - the line starts at bit 11 of its w
+      [FAIL] continuation probe, first blit: a 21-pixel horizontal line from x = 2 - the bit mov
+      [FAIL] *** CONTINUATION: the second LINE blit, with NO BLTADAT load since the first, start
+      [FAIL] *** C-BL21: a steep 18-pixel line with BLTCMOD = 8 and BLTDMOD = $0000 draws every 
+      [FAIL] *** C-BL21: a steep 18-pixel line with BLTCMOD = 8 and BLTDMOD = $0018 draws every 
+      [FAIL] *** C-BL21: a steep 18-pixel line with BLTCMOD = 8 and BLTDMOD = $FFF0 draws every 
+      [FAIL] *** C-BL21 with BLTCPT != BLTDPT (separate C and D rasters, BLTDMOD 0): EVERY pixel
+      [FAIL] *** LINE: after the BLTSIZE write and BEFORE the first step blt_a_hold = rot16($800
+      [FAIL] LINE: BLTADAT $0003 with START 1 gives rot16 = $8001 at BLTSIZE - the rotation of D
+      [FAIL] LINE, no load since the previous LINE blit: BLTSIZE re-derives rot16(blt_adat, STAR
+M6 a harmless read of blt_mod[3] in blt_line_pixel
+  structural (6)=FAIL (7)=pass other-structural-fails=0 | test_blitter_line_kickstart FAILs=0 (ROM programs 0, white-box 0) | test_blitter FAILs=0
+M7 the rotation LEFT instead of blt_rot16 (inline, one assignment)
+  structural (6)=pass (7)=pass other-structural-fails=0 | test_blitter_line_kickstart FAILs=38 (ROM programs 26, white-box 4) | test_blitter FAILs=4
+      [FAIL] *** at every LINE BLTSIZE, BEFORE the first step, blt_a_hold = rot16(BLTADAT, START
+      [FAIL] *** ALL 28 PROGRAMS DRAW EXACTLY THE ORACLE'S PIXELS, IN THE ROM'S ORDER - 688 orac
+      [FAIL] *** C-BL20: START changed to 11 AFTER the load - the line starts at bit 11 of its w
+      [FAIL] continuation probe, first blit: a 21-pixel horizontal line from x = 2 - the bit mov
+      [FAIL] *** CONTINUATION: the second LINE blit, with NO BLTADAT load since the first, start
+      [FAIL] *** C-BL21: a steep 18-pixel line with BLTCMOD = 8 and BLTDMOD = $0000 draws every 
+      [FAIL] *** C-BL21: a steep 18-pixel line with BLTCMOD = 8 and BLTDMOD = $0018 draws every 
+      [FAIL] *** C-BL21: a steep 18-pixel line with BLTCMOD = 8 and BLTDMOD = $FFF0 draws every 
+      [FAIL] *** C-BL21 with BLTCPT != BLTDPT (separate C and D rasters, BLTDMOD 0): EVERY pixel
+      [FAIL] *** LINE: after the BLTSIZE write and BEFORE the first step blt_a_hold = rot16($800
+      [FAIL] LINE: BLTADAT $0003 with START 1 gives rot16 = $8001 at BLTSIZE - the rotation of D
+      [FAIL] LINE, no load since the previous LINE blit: BLTSIZE re-derives rot16(blt_adat, STAR
+M8 rotating the moving bit (blt_a_hold) instead of blt_adat
+  structural (6)=pass (7)=pass other-structural-fails=0 | test_blitter_line_kickstart FAILs=34 (ROM programs 23, white-box 3) | test_blitter FAILs=32
+      [FAIL] *** at every LINE BLTSIZE, BEFORE the first step, blt_a_hold = rot16(BLTADAT, START
+      [FAIL] *** ALL 28 PROGRAMS DRAW EXACTLY THE ORACLE'S PIXELS, IN THE ROM'S ORDER - 686 orac
+      [FAIL] *** C-BL20: START changed to 11 AFTER the load - the line starts at bit 11 of its w
+      [FAIL] continuation probe, first blit: a 21-pixel horizontal line from x = 2 - the bit mov
+      [FAIL] *** CONTINUATION: the second LINE blit, with NO BLTADAT load since the first, start
+      [FAIL] *** C-BL21: a steep 18-pixel line with BLTCMOD = 8 and BLTDMOD = $0000 draws every 
+      [FAIL] *** C-BL21: a steep 18-pixel line with BLTCMOD = 8 and BLTDMOD = $0018 draws every 
+      [FAIL] *** C-BL21: a steep 18-pixel line with BLTCMOD = 8 and BLTDMOD = $FFF0 draws every 
+      [FAIL] *** C-BL21 with BLTCPT != BLTDPT (separate C and D rasters, BLTDMOD 0): EVERY pixel
+      [FAIL] *** LINE: after the BLTSIZE write and BEFORE the first step blt_a_hold = rot16($800
+      [FAIL] LINE, no load since the previous LINE blit: BLTSIZE re-derives rot16(blt_adat, STAR
+M9 START taken from blt_con0 bits 11-8 (the USE nibble)
+  structural (6)=pass (7)=pass other-structural-fails=0 | test_blitter_line_kickstart FAILs=37 (ROM programs 26, white-box 4) | test_blitter FAILs=34
+      [FAIL] *** at every LINE BLTSIZE, BEFORE the first step, blt_a_hold = rot16(BLTADAT, START
+      [FAIL] *** ALL 28 PROGRAMS DRAW EXACTLY THE ORACLE'S PIXELS, IN THE ROM'S ORDER - 688 orac
+      [FAIL] continuation probe, first blit: a 21-pixel horizontal line from x = 2 - the bit mov
+      [FAIL] *** CONTINUATION: the second LINE blit, with NO BLTADAT load since the first, start
+      [FAIL] *** C-BL21: a steep 18-pixel line with BLTCMOD = 8 and BLTDMOD = $0000 draws every 
+      [FAIL] *** C-BL21: a steep 18-pixel line with BLTCMOD = 8 and BLTDMOD = $0018 draws every 
+      [FAIL] *** C-BL21: a steep 18-pixel line with BLTCMOD = 8 and BLTDMOD = $FFF0 draws every 
+      [FAIL] *** C-BL21 with BLTCPT != BLTDPT (separate C and D rasters, BLTDMOD 0): EVERY pixel
+      [FAIL] *** LINE: after the BLTSIZE write and BEFORE the first step blt_a_hold = rot16($800
+      [FAIL] LINE: BLTADAT $0003 with START 1 gives rot16 = $8001 at BLTSIZE - the rotation of D
+      [FAIL] LINE, no load since the previous LINE blit: BLTSIZE re-derives rot16(blt_adat, STAR

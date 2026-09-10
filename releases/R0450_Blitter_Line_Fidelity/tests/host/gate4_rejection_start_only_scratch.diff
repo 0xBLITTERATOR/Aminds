@@ -1,0 +1,5 @@
+6145a6146,6149
+>     if ((chipset->blt_con1 & BLT_LINE) != 0u) {   /* R0450 REJECTION RUN: START correction only */
+>         chipset->blt_a_hold =
+>             blt_rot16(chipset, chipset->blt_adat, (uint8_t)((chipset->blt_con0 >> 12) & 0x000Fu));
+>     }

@@ -1832,6 +1832,22 @@ target_link_libraries(test_disk_dma PRIVATE aminds_machine)
 add_executable(test_blitter tests/machine/test_blitter.c)
 target_link_libraries(test_blitter PRIVATE aminds_machine)
 
+# R0450 - Blitter LINE fidelity (ADR-0036 Amendment A1, RATIFIED by
+# Francesco 2026-09-10 with the evidence-class ruling of A1.5): the LINE
+# start bit is rot16(BLTADAT, START) at BLTSIZE (C-BL20) and a LINE
+# vertical step moves D by BLTCMOD (C-BL21). The suite replays Kickstart
+# 1.3's 28 line programs from the COMMITTED per-program write stream
+# (releases/R0450_Blitter_Line_Fidelity/tests/host/, addresses, registers
+# and values only - no ROM bytes, no instruction words, milestone rule 1)
+# against an oracle it computes itself, plus the C-BL20, continuation and
+# C-BL21 probes and the white-box assertion behind the structural
+# clauses. AM_SOURCE_DIR is the test_denise_quiescence precedent -
+# validation machinery only (Manifest Sec 15.7).
+add_executable(test_blitter_line_kickstart tests/machine/test_blitter_line_kickstart.c)
+target_link_libraries(test_blitter_line_kickstart PRIVATE aminds_machine)
+target_compile_definitions(test_blitter_line_kickstart
+    PRIVATE AM_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
+
 # R0427 - Custom Chipset: DENISE, THE PLAYFIELD SERIALIZER, THE COLOUR
 # TABLE AND THE DISPLAY REPRESENTATION (ADR-0037, RATIFIED by Francesco
 # 2026-09-03 after four blind Opus Gate 2 attempts). The model's FIRST
@@ -2731,6 +2747,7 @@ add_test(NAME audio_quiescence COMMAND test_audio_quiescence)
 add_test(NAME audio_output COMMAND test_audio_output)
 add_test(NAME disk_dma COMMAND test_disk_dma)
 add_test(NAME blitter COMMAND test_blitter)
+add_test(NAME blitter_line_kickstart COMMAND test_blitter_line_kickstart)
 add_test(NAME display_sink COMMAND test_display_sink)
 add_test(NAME audio_sink COMMAND test_audio_sink)
 add_test(NAME collision_lut COMMAND test_collision_lut)
@@ -3054,6 +3071,8 @@ add_custom_target(verify
     COMMAND $<TARGET_FILE:test_serial_quiescence>
     COMMAND ${CMAKE_COMMAND} -E echo "Running Custom Chipset - the blitter, the last Agnus DMA engine, the first participant with no slot of its own and the first with a yield rule about the 68000 - test suite..."
     COMMAND $<TARGET_FILE:test_blitter>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running Historical Boot - blitter LINE fidelity: the 28 Kickstart 1.3 line programs from the committed write stream, the C-BL20 and C-BL21 probes and the white-box assertion, ADR-0036 Amendment A1 - test suite..."
+    COMMAND $<TARGET_FILE:test_blitter_line_kickstart>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0426 blitter structural check..."
     COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_blitter_structure.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running Custom Chipset - Denise, the playfield serializer, the colour table and the first Display Representation: the first participant that produces pixels - test suite..."
@@ -3189,7 +3208,8 @@ add_custom_target(verify
             test_copper test_sprite_dma test_audio_dma test_audio_quiescence
             test_audio_output
             test_disk_dma
-            test_blitter test_denise_playfield test_denise_sprites
+            test_blitter test_blitter_line_kickstart
+            test_denise_playfield test_denise_sprites
             test_denise_collisions test_denise_quiescence
             test_interlace_timing
             test_serial_uart test_serial_quiescence test_ports test_cia_serial
