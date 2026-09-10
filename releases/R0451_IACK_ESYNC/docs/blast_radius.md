@@ -70,7 +70,7 @@ commands, same working directory), recording each exit code.
 | commands run | 167 | 167 |
 | exit 0 | **167** | **166** |
 | failing | — | `test_machine_boundary_poll` (9 of its 135 checks) |
-| structural scripts (`check_bus_discipline.sh`, `check_no_dynamic_allocation.sh`, `check_blitter_structure.sh`, `check_denise_structure.sh`, two derivation checks, `check_rpi4_driver_syntax.sh`) and `verify_repository.sh` | pass | **pass** |
+| structural scripts (`check_bus_discipline.sh`, `check_no_dynamic_allocation.sh`, `check_blitter_structure.sh`, `check_denise_structure.sh`, two derivation checks, `check_rpi4_driver_syntax.sh`) and `verify_repository.sh` | pass | **pass** *[qualified 2026-09-11, Gate 2 attempt 1 C-5 / attempt 2 M-1: `check_bus_discipline.sh` passes because its check (3) cannot see `am_memory_iack_cycle` — a blind spot, not compliance; ADR-0024 A1.2.2 extends it]* |
 
 (`evidence/verify/verify_base_summary.txt`, `verify_scratch_summary.txt`,
 `test_machine_boundary_poll_scratch.log`.)
@@ -132,7 +132,13 @@ exactly two (`evidence/verify/rev2_*`):
 No golden moves.
 
 **Disposition:** these are **assertions of a frozen release's suite
-(R0353), not goldens**. They are exact-CCK statements of the convention
+(R0353), not goldens** *[2026-09-11, Gate 2 attempt 2 M-6: more exactly,
+of the LIVE regression suite R0353 contributed — R0353's frozen record
+(its folder, its `tests/README.md`, its freeze commit) is not touched;
+ADR-0024 A1.2.6 states the governing reading of Manifest §36.2. A1.2.6
+also names three premise checks (:444, :677, :702) re-narrated with their
+conditions unchanged — `evidence/verify/rev3_suite_entry_sweep.txt`; the
+name sweep's raw output is `evidence/verify/rev2_name_sweep_*.txt`]*. They are exact-CCK statements of the convention
 this release overturns, so their revision is the release's named
 casualty — the ADR-0024 precedent ("Named casualties:
 `test_memory_map.c:561-565` … pinned deliberately"). Gate 3 re-derives
@@ -196,6 +202,30 @@ extra site would be `test_cpu_timing_exposure`'s publication check, again
 a suite, not a golden.)
 
 ## 5. Kickstart 1.3 — the interrupt-heavy measurement
+
+*[Re-measured 2026-09-11 (Gate 2 attempt 2, C-2): the figures below were
+taken at `b2ba6bfd` with R0449's then-uncommitted LINE patch ("lf"), before
+R0450 (the ratified LINE fix) and R0452 (the disk sense lines in the model)
+merged. Re-run on `main` at `633cf84e` with no patch
+(`evidence/kickstart/ks_iack_rev2.c`, which drops the instrument's own
+sense-line emulation because the model now derives the lines, and accepts
+the Interrupt cell at kind EXACT; outputs `evidence/kickstart/rev2_main_633cf84e_*`),
+1000 frames each:*
+
+| | base | scratch rev 2 P0 (EXACT) | scratch rev 2 P1 |
+|---|---|---|---|
+| entries (L1/L2/L3) | 1064 (157/16/891) | 1066 (159/16/891) | 1066 (159/16/891) |
+| uncontended (16–31 CCK) | 730, mean 22.04 (22:702 23:27 24:1) | 717, mean 27.63 (25:1 26:255 27:10 28:318 29:7 30:126) | 718 |
+| IACK lengths (CCK: n) | — | 5:174 6:200 7:283 8:179 9:230 (mean 7.09) | — |
+| starved entries (≈ 35,000–37,000 CCK) | 2 | 4 | 2 |
+| first bitplane-DMA switch-off | frame 321 | frame 326 | frame 321 |
+| display enabled (the hand) | frame 394 | frame 394 | frame 395 |
+| frame hash at 400 / 700 / 1000 | `8cb947e0…` | `8cb947e0…` | `8cb947e0…` |
+| wall, 1000 frames (single run) | 2.557 s | 2.540 s | 2.557 s |
+
+*Every figure equals the "+ lf" columns below except the uncontended mean,
+which the table below took from the no-LINE-fix runs (22.08 → 27.22); on
+the current base it is 22.04 → 27.63. ADR-0024 A1.4 cites these.]*
 
 The only real interrupt-driven workload on hand: the Kickstart 1.3 ROM,
 read from its path OUTSIDE the tree (sha256 `ee05862d…`, never copied),
@@ -306,7 +336,11 @@ residual from the measurement, not from ADR-0035's sentence.
 
 ## 8. Answers to the release document's questions 2 and 3
 
-**Question 2.** Measured: one suite (`test_machine_boundary_poll`, 9
+**Question 2.** *[Superseded 2026-09-11 by §2's correction and ADR-0024
+A1.2.6: 14 assertions in two live suites (13 in R0353's, 1 in R0326's with
+X-C7 EXACT), plus 3 premise re-narrations; and §5's Kickstart figures are
+re-measured on `main` at `633cf84e` — see the note at the head of §5.]*
+Measured: one suite (`test_machine_boundary_poll`, 9
 checks) changes; no golden; no frozen guest (zero entries); four other
 exposed suites pass because they assert ordering. Every probed entry is
 longer by +4..+6 CCK (range +3..+8 including one slot-parity CCK; the
@@ -315,7 +349,8 @@ expected sign; the Kickstart boot's uncontended entries grow by +5.14 CCK
 on average and the machine-time share is 0.008 %.
 
 **Question 3.** No golden must be regenerated. The change is confined to
-exact assertions in one frozen release's suite, which the amendment names
+exact assertions in one frozen release's suite *[2026-09-11: the live
+suites R0353 and R0326 contributed — ADR-0024 A1.2.6]*, which the amendment names
 as its casualties; no regeneration approval from Francesco is required by
 this measurement.
 

@@ -1,0 +1,28 @@
+# R0451 name sweep (Gate 2 attempt 1 C-1a; committed at attempt 2 M-6): LC_ALL=C grep -n "X_C7_\|ENTRY_GRANTED\|ENTRY_REMAINDER\|ENTRY_REAL\|TIMING_KIND_CONVENTION" tests/machine/test_machine_boundary_poll.c at 633cf84e
+97:#define X_C7_PUBLISHED_N   44u
+98:#define X_C7_PUBLISHED_R   5u
+99:#define X_C7_PUBLISHED_W   3u
+100:#define X_C7_TOTAL_CCK     22u
+109:#define ENTRY_GRANTED_WORD_CYCLES  5u
+110:#define ENTRY_GRANTED_CCK          10u
+111:#define ENTRY_REMAINDER_CCK        12u
+114:#define ENTRY_REAL_READS   2u
+115:#define ENTRY_REAL_WRITES  3u
+464:    CHECK(m.cpu.last_instruction_timing.kind == (uint16_t)AM_CPU_TIMING_KIND_CONVENTION
+465:          && m.cpu.last_instruction_timing.n == X_C7_PUBLISHED_N
+466:          && m.cpu.last_instruction_timing.r == X_C7_PUBLISHED_R
+467:          && m.cpu.last_instruction_timing.w == X_C7_PUBLISHED_W,
+471:    CHECK(m.timing.cck == before + X_C7_TOTAL_CCK,
+495:    CHECK(probe.bus.cpu_word_cycles == ENTRY_GRANTED_WORD_CYCLES,
+500:    CHECK(probe.timing.cck == probe_before + ENTRY_GRANTED_CCK,
+503:    CHECK(X_C7_TOTAL_CCK - ENTRY_GRANTED_CCK == ENTRY_REMAINDER_CCK,
+551:    CHECK(granted == ENTRY_REAL_READS + ENTRY_REAL_WRITES,
+553:    CHECK((unsigned)m.cpu.last_instruction_timing.w == ENTRY_REAL_WRITES,
+556:    CHECK((unsigned)m.cpu.last_instruction_timing.r == ENTRY_REAL_READS + 3u,
+689:    CHECK(m.timing.cck == before_entry + X_C7_TOTAL_CCK + 1u,
+694:    CHECK(m.cpu.last_instruction_timing.kind == (uint16_t)AM_CPU_TIMING_KIND_CONVENTION
+695:          && m.cpu.last_instruction_timing.n == X_C7_PUBLISHED_N,
+740:    CHECK(m.timing.cck == before + X_C7_TOTAL_CCK, "and the entry charged X-C7's 22 CCK");
+765:    CHECK(m.timing.cck == before + X_C7_TOTAL_CCK && m.cpu.pc == HANDLER_BASE,
+786:    CHECK(m.cpu.pc == HANDLER_BASE && m.timing.cck == before + X_C7_TOTAL_CCK,
+796:    CHECK(m.cpu.pc == HANDLER_BASE && m.timing.cck == before + X_C7_TOTAL_CCK,

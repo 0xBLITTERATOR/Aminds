@@ -1,0 +1,7 @@
+# R0451 name sweep: LC_ALL=C grep -n "X_C7\|x_c7\|X-C7\|TIMING_KIND_CONVENTION, 44u" tests/machine/test_cpu_timing_exposure.c at 633cf84e
+747: * NUMBERED CONVENTION, X-C7, with the four-clock-acknowledge footnote
+756:static void test_the_interrupt_primitive_publishes_convention_x_c7(void)
+762:    printf("test_the_interrupt_primitive_publishes_convention_x_c7\n");
+782:    CHECK(timing_is(&cpu, (uint16_t)AM_CPU_TIMING_KIND_CONVENTION, 44u, 5u, 3u),
+783:          "*** X-C7 (R0353, ADR-0015 Decision 10): the taken interrupt publishes Table 8-14's "
+824:    test_the_interrupt_primitive_publishes_convention_x_c7();

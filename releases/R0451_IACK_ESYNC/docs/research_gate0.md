@@ -30,11 +30,21 @@ disposition. Nothing in §6 was typed from memory.
 
 | source | form | what the page count says | what the text layer surrenders | the second mechanism for the rest |
 |---|---|---|---|---|
-| **M68000 8-/16-/32-Bit Microprocessors User's Manual** (Motorola 1993, Freescale reprint; "UM") | `MC68000UM.pdf`, 2,318,145 bytes, sha256 `89b690b1…efda18e1`, fetched this session from `cache.nxp.com/docs/en/reference-manual/MC68000UM.pdf` (the `www.nxp.com` path returned a 404 page) — 189 physical pages, the same 189-page reprint R0404/R0408 used | Sections 1–11, Appendix A, **Appendix B (pp. 185–189 = B-1…B-5)** | 184 pages carry text; **pp. 185–189 carry none** — they are five CCITT-G4 scans (2144 px wide; image objects 677/681/685/689/693), exactly as R0408 found | decoded with R0408's committed `g4dec.py` (every one of 13,512 rows closes at exactly 2144 px — re-measured), all five pages READ as images; Figures B-4/B-5/B-6's state axes counted programmatically (glyph clusters), §F-IA3 |
-| the UM's vector-drawn figures (e.g. Figure 5-11) | line art in the content stream, labels in the text layer | — | labels only | **rendered** from the page's path operators by `evidence/tools/pdfdraw.py` (no raster tool exists on this host) and read; label positions taken from the text matrix by `pdfpos.py` (§F-IA7) |
+| **M68000 8-/16-/32-Bit Microprocessors User's Manual** (Motorola 1993, Freescale reprint; "UM") | `MC68000UM.pdf`, 2,318,145 bytes, sha256 `89b690b1…efda18e1`, fetched this session from `cache.nxp.com/docs/en/reference-manual/MC68000UM.pdf` (the `www.nxp.com` path returned a 404 page) — 189 physical pages, the same 189-page reprint R0404/R0408 used | Sections 1–11, Appendix A, **Appendix B (pp. 185–189 = B-1…B-5)** | 184 pages carry text; **pp. 185–189 carry none** — they are five CCITT-G4 scans (2144 px wide; image objects 677/681/685/689/693), exactly as R0408 found | decoded with R0408's committed `g4dec.py` (every one of 13,512 rows closes at exactly 2144 px — re-measured), all five pages READ as images; Figures B-4/B-5/B-6's state axes counted programmatically (glyph clusters), §F-IA2 *[label corrected 2026-09-11, B-2: was §F-IA3]* |
+| the UM's vector-drawn figures (e.g. Figure 5-11) | line art in the content stream, labels in the text layer | — | labels only | **rendered** from the page's path operators by `evidence/tools/pdfdraw.py` (no raster tool exists on this host) and read; label positions taken from the text matrix by `pdfpos.py` (§F-IA5 *[label corrected 2026-09-11, B-2: was §F-IA7]*) |
 | **M68000 Family Programmer's Reference Manual** (M68000PM/AD Rev. 1; "PRM") | `M68000PRM.pdf`, 4,725,896 bytes, sha256 `06e4864b…9914661f`, fetched from `cache.nxp.com`; **RC4-40 encrypted** (Standard handler V1/R3) — the reason R0325 recorded it as unextractable | 646 physical pages | after decryption with the empty user password (verified against `/U`) and LZW decoding of the content streams (`pdfdecrypt.py`): 644 pages carry text | pp. 1 and 646 have no text layer: both are full-page DCT images, opened — the front cover ("PROGRAMMER'S REFERENCE MANUAL (Includes CPU32 Instructions)", M68000PM/AD REV. 1) and the back cover (Motorola contacts) |
 | **Amiga Hardware Reference Manual** ("AHRM") | the session's node cache `scratchpad/ahrm_full/`, 746 nodes | — | the text of every node | figure nodes are unreachable by text; the one node dispositioned USED below (node014B) was link-followed: its outbound links are node014A, node014C and node0240 (the index) — **no figure node** (A-iv-quater) |
 | ROM Kernel Reference Manuals | **not available locally** (milestone rule 2) | — | — | every Amiga-software fact below is cited to the project's existing record (R0407's F-II6) or labelled |
+
+*[Added 2026-09-11 (Gate 2 attempt 2, M-11): the use of the User's Manual
+under §4.3.1. That list names the Programmer's Reference Manual, not the
+UM. The project's standing disclosure for the UM is R0325's research record,
+row S2 (`releases/R0325_Machine_Timing_Master_Clock/docs/research_machine_timing_ground_truth.md`):
+"the same vendor's canonical source for bus operation and instruction
+timing — the PRM does not carry Section 8's timing tables at all". It is
+the same substitution ADR-0012's Context discloses. This record rests on the
+UM throughout under that disclosure. The PRM is swept as a second corpus
+(§6) and decides nothing here.]*
 
 **A correction to a standing note, recorded because it misleads (A-v):**
 R0404's research record says that in this reprint the cross-reference
@@ -95,7 +105,7 @@ that a frozen release's artifacts are not modified is §36.2.]*
   duration and the instant it ends, never a value.
 
 **B-i (independent evidence checked):** four passages in two different
-chapters (§3, §5, §6, Appendix B) and two independent figures (5-11,
+chapters *[sic — four: corrected 2026-09-11, Gate 2 attempt 2 M-12]* (§3, §5, §6, Appendix B) and two independent figures (5-11,
 B-6) describe the same cycle consistently; the PRM's Table B-1 (p. B-2)
 gives the same vectors 25–31 at $064–$07C as the UM's Table 6-2 (p. 6-7)
 and ADR-0012's implementation. No source disagrees.
@@ -189,6 +199,16 @@ and ADR-0012's implementation. No source disagrees.
   four clocks. (Recorded as found: Table 7-15's single-asterisk footnote
   is **not printed** on p. 7-11 — only "+" and "**" are; the asterisk
   stands on the Interrupt row with no note. It changes nothing.)
+  *[Correction, 2026-09-11 (Gate 2 attempt 2, B-3): "three bus widths, one
+  internal count" is wrong on both counts. The MC68010's bus is 16 bits
+  like the MC68000's (Figure 3-1 draws both with A23–A1 / D15–D0), so the
+  three tables cover two bus widths. Table 9-19's 46 (5/4) is 9 cycles × 4
+  = 36, which leaves **10** internal clocks, not 12 (its entry performs
+  four writes). What stands: the MC68000 (44 − 32) and the MC68008
+  (72 − 60) share the same 12 internal clocks. Table 9-19's contribution is
+  its footnote alone, which names the acknowledge among the cycles
+  "assumed to take four clock periods". ADR-0024 A1.1 uses the 12 only for
+  the MC68000/MC68008 pair and Table 9-19 only for its footnote.]*
 - **Hardware range, and the model's:** L = 10..19 (F-IA2) → entry **50..59
   clocks = 25..29.5 CCK**, i.e. **+6..+15 clocks** over the printed 44.
   Under CC-11 (ADR-0024 D3) the model realizes L ∈ {10, 12, 14, 16, 18}
@@ -331,7 +351,10 @@ and NO window resolution (the scratch's `am_memory_iack_cycle`,
 `evidence/scratch_iack.diff`). It keeps ADR-0015 D13's guarantee (the CPU
 still makes zero storage-sextet calls) and passes
 `tests/check_bus_discipline.sh` unchanged (measured, `blast_radius.md`
-§2). Two representation questions follow for Gate 1: the bus trace has no
+§2). *[Qualified 2026-09-11 (Gate 2 attempt 1 C-5, attempt 2 M-1): it
+passes because check (3)'s pattern cannot see the new function, which is
+a blind spot, not compliance. ADR-0024 A1.2.2 extends the check and adds
+a confinement check.]* Two representation questions follow for Gate 1: the bus trace has no
 function-code field, so an IACK record is distinguishable from a ROM read
 only by the pair (address `$FFFFFx`, class ESYNC) — sufficient, but a
 decision; and the MC68000 has no A0 pin, so the recorded address's A0 is
@@ -450,24 +473,33 @@ B-4 best case, B-5 worst case — axes counted), B-4 (§B.1 prose, §B.2
 prose), B-5 (Figure B-6 — axis counted). The UM's list of figures (p. 9,
 xiv) names exactly these six Appendix B figures.
 
+*[Regenerated 2026-09-11 (Gate 2 attempt 2, B-2): the tables below were
+generated with finding labels from an earlier numbering of the findings,
+and one row cited a nonexistent F-IA10. `evidence/tools/dispositions.py`
+was corrected so that each label names the finding that actually cites the
+page (checked mechanically: the F-IA section containing "p. <folio>"), and
+the tables were regenerated from the same `sweeps_out.txt`. Dispositions
+unchanged except p115 (7-10): USED → consulted, since no finding cites that
+page. The hits and their counts are unchanged.]*
+
 **UM-S1** `VPA\|valid peripheral address` - 31 hits (from `sweeps_out.txt`)
 
 | hit | folio | disposition |
 |---|---|---|
-| p029 | 3-1 | **USED** - Figure 3-1 (MC68000, MC68HC000, MC68010): ADDRESS BUS A23-A1 - the MC68000 has no A0 pin (F-IA1, F-IA7) |
+| p029 | 3-1 | **USED** - Figure 3-1 (MC68000, MC68HC000, MC68010): ADDRESS BUS A23-A1 - the MC68000 has no A0 pin (F-IA1) |
 | p030 | 3-2 | **irrelevant** - Figure 3-2 (MC68HC001) and following signal-group figures (names only) |
 | p031 | 3-3 | **irrelevant** - MC68008 signal-group figures |
-| p036 | 3-8 | **USED** - Sec 3.7: E = 10 clocks (6 low/4 high), free-running, phase undefined at power-on; VPA "also indicates that the processor should use automatic vectoring for an interrupt" (F-IA2, F-IA3) |
+| p036 | 3-8 | **USED** - Sec 3.7: E = 10 clocks (6 low/4 high), free-running, phase undefined at power-on; VPA "also indicates that the processor should use automatic vectoring for an interrupt" (F-IA1, F-IA2) |
 | p038 | 3-10 | **irrelevant** - Table 3-4 signal summary (directions/levels) |
 | p041 | 4-3 | **consulted** - 8-bit-bus (Sec 4) read-cycle walk: same "When VPA is asserted during S4, the cycle becomes a peripheral cycle" - corroborates 5-4, not needed |
 | p043 | 4-5 | **consulted** - as 4-3 (8-bit write cycle) |
 | p045 | 4-7 | **consulted** - as 4-3 (8-bit read-modify-write) |
 | p046 | 4-8 | **consulted** - as 4-3 (RMW write half, S16) |
-| p050 | 5-4 | **USED** - word read-cycle walk: "When VPA is asserted during S4, the cycle becomes a peripheral cycle (refer to Appendix B)" (F-IA3) |
+| p050 | 5-4 | **USED** - word read-cycle walk: "When VPA is asserted during S4, the cycle becomes a peripheral cycle (refer to Appendix B)" (F-IA2) |
 | p052 | 5-6 | **consulted** - write-cycle walk, same S4 sentence |
 | p054 | 5-8 | **consulted** - RMW read half, same S4 sentence |
-| p055 | 5-9 | **USED** - Sec 5.1.4 CPU Space Cycle: FC all high; "Only the interrupt acknowledge cycle, in which A16-A19 are high, applies to all the microprocessors described in this manual" (F-IA2, F-IA9) |
-| p056 | 5-10 | **USED** - IACK/autovector prose ("the interrupting device asserts VPA instead of DTACK"; vector = $18 + level; "both data strobes are asserted") and Figure 5-11 - rendered from its vector paths and read (F-IA2, F-IA7) |
+| p055 | 5-9 | **USED** - Sec 5.1.4 CPU Space Cycle: FC all high; "Only the interrupt acknowledge cycle, in which A16-A19 are high, applies to all the microprocessors described in this manual" (F-IA1) |
+| p056 | 5-10 | **USED** - IACK/autovector prose ("the interrupting device asserts VPA instead of DTACK"; vector = $18 + level; "both data strobes are asserted") and Figure 5-11 - rendered from its vector paths and read (F-IA1, F-IA5) |
 | p057 | 5-11 | **irrelevant** - breakpoint acknowledge cycle (MC68010 only), Figure 5-12 |
 | p078 | 5-32 | **irrelevant** - Sec 5.8 asynchronous operation: VPA "only for M6800 peripheral cycles" |
 | p098 | 6-13 | **consulted** - Sec 6.3.3/6.3.4: DTACK, VPA (AVEC) or BERR terminate an IACK; spurious/uninitialized vectors - no decision here |
@@ -491,9 +523,9 @@ xiv) names exactly these six Appendix B figures.
 | hit | folio | disposition |
 |---|---|---|
 | p009 | xiv | **index** - List of figures: B-1..B-6, incl. "B-6 Autovector Operation Timing Diagram" - the Appendix B figure count (six), all six opened |
-| p029 | 3-1 | **USED** - Figure 3-1 (MC68000, MC68HC000, MC68010): ADDRESS BUS A23-A1 - the MC68000 has no A0 pin (F-IA1, F-IA7) |
+| p029 | 3-1 | **USED** - Figure 3-1 (MC68000, MC68HC000, MC68010): ADDRESS BUS A23-A1 - the MC68000 has no A0 pin (F-IA1) |
 | p030 | 3-2 | **irrelevant** - Figure 3-2 (MC68HC001) and following signal-group figures (names only) |
-| p036 | 3-8 | **USED** - Sec 3.7: E = 10 clocks (6 low/4 high), free-running, phase undefined at power-on; VPA "also indicates that the processor should use automatic vectoring for an interrupt" (F-IA2, F-IA3) |
+| p036 | 3-8 | **USED** - Sec 3.7: E = 10 clocks (6 low/4 high), free-running, phase undefined at power-on; VPA "also indicates that the processor should use automatic vectoring for an interrupt" (F-IA1, F-IA2) |
 | p038 | 3-10 | **irrelevant** - Table 3-4 signal summary (directions/levels) |
 | p147 | 10-7 | **irrelevant** - DC characteristics (VPA input leakage) |
 | p148 | 10-8 | **irrelevant** - DC characteristics |
@@ -517,29 +549,29 @@ xiv) names exactly these six Appendix B figures.
 | hit | folio | disposition |
 |---|---|---|
 | p009 | xiv | **index** - List of figures: B-1..B-6, incl. "B-6 Autovector Operation Timing Diagram" - the Appendix B figure count (six), all six opened |
-| p056 | 5-10 | **USED** - IACK/autovector prose ("the interrupting device asserts VPA instead of DTACK"; vector = $18 + level; "both data strobes are asserted") and Figure 5-11 - rendered from its vector paths and read (F-IA2, F-IA7) |
+| p056 | 5-10 | **USED** - IACK/autovector prose ("the interrupting device asserts VPA instead of DTACK"; vector = $18 + level; "both data strobes are asserted") and Figure 5-11 - rendered from its vector paths and read (F-IA1, F-IA5) |
 | p092 | 6-7 | **consulted** - Table 6-2: autovectors 25-31 at $064-$07C - ADR-0012 fact, re-confirmed, no decision |
 
 **UM-S4** `interrupt acknowledge\|IACK\|acknowledge cycle` - 16 hits (from `sweeps_out.txt`)
 
 | hit | folio | disposition |
 |---|---|---|
-| p007 | xii | **index** - List of figures: 5-11 "Interrupt Acknowledge Cycle Timing Diagram" (5-10), 5-12 - locator; 5-11 opened (F-IA7) |
+| p007 | xii | **index** - List of figures: 5-11 "Interrupt Acknowledge Cycle Timing Diagram" (5-10), 5-12 - locator; 5-11 opened (F-IA5) |
 | p025 | 2-11 | **irrelevant** - instruction summary: BKPT "run breakpoint acknowledge cycle" (MC68010 only) |
 | p031 | 3-3 | **irrelevant** - MC68008 signal-group figures |
-| p032 | 3-4 | **USED** - Sec 3.1/3.2: during an IACK "address lines A1, A2, and A3 provide the level number ... A23-A4 and A0 are driven to logic high"; vector on D7-D0 (F-IA2) |
+| p032 | 3-4 | **USED** - Sec 3.1/3.2: during an IACK "address lines A1, A2, and A3 provide the level number ... A23-A4 and A0 are driven to logic high"; vector on D7-D0 (F-IA1) |
 | p034 | 3-6 | **irrelevant** - "acknowledge" = bus grant acknowledge |
-| p055 | 5-9 | **USED** - Sec 5.1.4 CPU Space Cycle: FC all high; "Only the interrupt acknowledge cycle, in which A16-A19 are high, applies to all the microprocessors described in this manual" (F-IA2, F-IA9) |
-| p056 | 5-10 | **USED** - IACK/autovector prose ("the interrupting device asserts VPA instead of DTACK"; vector = $18 + level; "both data strobes are asserted") and Figure 5-11 - rendered from its vector paths and read (F-IA2, F-IA7) |
+| p055 | 5-9 | **USED** - Sec 5.1.4 CPU Space Cycle: FC all high; "Only the interrupt acknowledge cycle, in which A16-A19 are high, applies to all the microprocessors described in this manual" (F-IA1) |
+| p056 | 5-10 | **USED** - IACK/autovector prose ("the interrupting device asserts VPA instead of DTACK"; vector = $18 + level; "both data strobes are asserted") and Figure 5-11 - rendered from its vector paths and read (F-IA1, F-IA5) |
 | p057 | 5-11 | **irrelevant** - breakpoint acknowledge cycle (MC68010 only), Figure 5-12 |
-| p088 | 6-3 | **USED** - Table 6-1: FC2-FC0 = 111 is CPU Space, "used by interrupt acknowledge cycles" (F-IA9) |
-| p089 | 6-4 | **USED** - Sec 6.2: the four logical steps of exception processing (F-IA7) |
-| p096 | 6-11 | **USED** - Sec 6.2.5: "For interrupts, the vector number is obtained by a processor bus cycle classified as an interrupt acknowledge cycle" (F-IA7) |
-| p097 | 6-12 | **USED** - Sec 6.3.2 narrative: copy SR, set S, suppress T, set mask, then the IACK, then the stacking and vector fetch (F-IA7) |
+| p088 | 6-3 | **USED** - Table 6-1: FC2-FC0 = 111 is CPU Space, "used by interrupt acknowledge cycles" (F-IA1; F-IA7 by table name) |
+| p089 | 6-4 | **USED** - Sec 6.2: the four logical steps of exception processing (F-IA5) |
+| p096 | 6-11 | **USED** - Sec 6.2.5: "For interrupts, the vector number is obtained by a processor bus cycle classified as an interrupt acknowledge cycle" (F-IA9) |
+| p097 | 6-12 | **USED** - Sec 6.3.2 narrative: copy SR, set S, suppress T, set mask, then the IACK, then the stacking and vector fetch (F-IA5) |
 | p098 | 6-13 | **consulted** - Sec 6.3.3/6.3.4: DTACK, VPA (AVEC) or BERR terminate an IACK; spurious/uninitialized vectors - no decision here |
 | p099 | 6-14 | **irrelevant** - Sec 6.3.6: MC68010 breakpoint acknowledge |
-| p127 | 8-11 | **USED** - Table 8-14: "Interrupt 44 (5/3)*", footnote "* The interrupt acknowledge cycle is assumed to take four clock periods." (F-IA4) |
-| p140 | 9-13 | **USED** - Table 9-19 (MC68010): "Interrupt* 46 (5/4)", footnote "The interrupt acknowledge and breakpoint cycles are assumed to take four clock periods." - B-i corroboration (F-IA4) |
+| p127 | 8-11 | **USED** - Table 8-14: "Interrupt 44 (5/3)*", footnote "* The interrupt acknowledge cycle is assumed to take four clock periods." (F-IA3, F-IA4) |
+| p140 | 9-13 | **USED** - Table 9-19 (MC68010): "Interrupt* 46 (5/4)", footnote "The interrupt acknowledge and breakpoint cycles are assumed to take four clock periods." - B-i corroboration of the footnote only (F-IA3) |
 
 **UM-S5** `M6800([^0-9]\|$)` - 17 hits (from `sweeps_out.txt`)
 
@@ -549,15 +581,15 @@ xiv) names exactly these six Appendix B figures.
 | p006 | xi | **index** - TOC: lists Appendix B with B.1/B.2 in this reprint (the pages are the scanned B-1..B-5, pp.185-189) - locator |
 | p008 | xiii | **index** - List of figures: 10-6 (best-case M6800 timing) - locator |
 | p009 | xiv | **index** - List of figures: B-1..B-6, incl. "B-6 Autovector Operation Timing Diagram" - the Appendix B figure count (six), all six opened |
-| p036 | 3-8 | **USED** - Sec 3.7: E = 10 clocks (6 low/4 high), free-running, phase undefined at power-on; VPA "also indicates that the processor should use automatic vectoring for an interrupt" (F-IA2, F-IA3) |
+| p036 | 3-8 | **USED** - Sec 3.7: E = 10 clocks (6 low/4 high), free-running, phase undefined at power-on; VPA "also indicates that the processor should use automatic vectoring for an interrupt" (F-IA1, F-IA2) |
 | p041 | 4-3 | **consulted** - 8-bit-bus (Sec 4) read-cycle walk: same "When VPA is asserted during S4, the cycle becomes a peripheral cycle" - corroborates 5-4, not needed |
 | p043 | 4-5 | **consulted** - as 4-3 (8-bit write cycle) |
 | p045 | 4-7 | **consulted** - as 4-3 (8-bit read-modify-write) |
 | p046 | 4-8 | **consulted** - as 4-3 (RMW write half, S16) |
-| p050 | 5-4 | **USED** - word read-cycle walk: "When VPA is asserted during S4, the cycle becomes a peripheral cycle (refer to Appendix B)" (F-IA3) |
+| p050 | 5-4 | **USED** - word read-cycle walk: "When VPA is asserted during S4, the cycle becomes a peripheral cycle (refer to Appendix B)" (F-IA2) |
 | p052 | 5-6 | **consulted** - write-cycle walk, same S4 sentence |
 | p054 | 5-8 | **consulted** - RMW read half, same S4 sentence |
-| p055 | 5-9 | **USED** - Sec 5.1.4 CPU Space Cycle: FC all high; "Only the interrupt acknowledge cycle, in which A16-A19 are high, applies to all the microprocessors described in this manual" (F-IA2, F-IA9) |
+| p055 | 5-9 | **USED** - Sec 5.1.4 CPU Space Cycle: FC all high; "Only the interrupt acknowledge cycle, in which A16-A19 are high, applies to all the microprocessors described in this manual" (F-IA1) |
 | p057 | 5-11 | **irrelevant** - breakpoint acknowledge cycle (MC68010 only), Figure 5-12 |
 | p078 | 5-32 | **irrelevant** - Sec 5.8 asynchronous operation: VPA "only for M6800 peripheral cycles" |
 | p155 | 10-15 | **consulted** - Sec 10.11 and its note 2 (E falls with the strobes) - ADR-0024 I-5's anchor source, unchanged by this release |
@@ -567,18 +599,18 @@ xiv) names exactly these six Appendix B figures.
 
 | hit | folio | disposition |
 |---|---|---|
-| p036 | 3-8 | **USED** - Sec 3.7: E = 10 clocks (6 low/4 high), free-running, phase undefined at power-on; VPA "also indicates that the processor should use automatic vectoring for an interrupt" (F-IA2, F-IA3) |
+| p036 | 3-8 | **USED** - Sec 3.7: E = 10 clocks (6 low/4 high), free-running, phase undefined at power-on; VPA "also indicates that the processor should use automatic vectoring for an interrupt" (F-IA1, F-IA2) |
 | p155 | 10-15 | **consulted** - Sec 10.11 and its note 2 (E falls with the strobes) - ADR-0024 I-5's anchor source, unchanged by this release |
 
 **UM-S7** `Table 8-14\|exception processing execution times` - 5 hits (from `sweeps_out.txt`)
 
 | hit | folio | disposition |
 |---|---|---|
-| p115 | 7-10 | **USED** - Sec 7.12 header (MC68008 exception times) - B-i cross-check (F-IA4) |
-| p116 | 7-11 | **USED** - Table 7-15: MC68008 Interrupt 72(9/6)* - same 12 internal clocks as 44(5/3); the single-asterisk footnote is NOT printed on this page (only "+" and "**") - recorded (F-IA4) |
-| p126 | 8-10 | **USED** - Sec 8.12: "The numbers of clock periods include the times for all stacking, the vector fetch, and the fetch of the first instruction of the handler routine" (F-IA4) |
-| p127 | 8-11 | **USED** - Table 8-14: "Interrupt 44 (5/3)*", footnote "* The interrupt acknowledge cycle is assumed to take four clock periods." (F-IA4) |
-| p140 | 9-13 | **USED** - Table 9-19 (MC68010): "Interrupt* 46 (5/4)", footnote "The interrupt acknowledge and breakpoint cycles are assumed to take four clock periods." - B-i corroboration (F-IA4) |
+| p115 | 7-10 | **consulted** - Sec 7.12 header (MC68008 exception times) - locates Table 7-15; the B-i cross-check itself cites p. 7-11 (F-IA3) |
+| p116 | 7-11 | **USED** - Table 7-15: MC68008 Interrupt 72(9/6)* - same 12 internal clocks as 44(5/3); the single-asterisk footnote is NOT printed on this page (only "+" and "**") - recorded (F-IA3) |
+| p126 | 8-10 | **USED** - Sec 8.12: "The numbers of clock periods include the times for all stacking, the vector fetch, and the fetch of the first instruction of the handler routine" (F-IA3) |
+| p127 | 8-11 | **USED** - Table 8-14: "Interrupt 44 (5/3)*", footnote "* The interrupt acknowledge cycle is assumed to take four clock periods." (F-IA3, F-IA4) |
+| p140 | 9-13 | **USED** - Table 9-19 (MC68010): "Interrupt* 46 (5/4)", footnote "The interrupt acknowledge and breakpoint cycles are assumed to take four clock periods." - B-i corroboration of the footnote only (F-IA3) |
 
 **PRM-S1** `VPA\|valid peripheral address` - 0 hits (from `sweeps_out.txt`)
 
@@ -678,7 +710,7 @@ xiv) names exactly these six Appendix B figures.
 | node00FE | - | consulted - expansion-connector pin list: /VPA (48), E Clock (50), /VMA (51) are on the connector; names only, no cycle behaviour |
 | node0117 | - | consulted - CIA-A at BFEx01 (A12*), CIA-B at BFDx00 (A13*) |
 | node014A | - | consulted - same port/address table |
-| node014B | - | USED - "The system hardware selects the CIAs when the upper three address bits are 101" (F-IA10: an IACK at $FFFFFx cannot select a CIA although VMA is asserted); outbound links: node014A, node014C, node0240 (index) - no figure node |
+| node014B | - | USED - "The system hardware selects the CIAs when the upper three address bits are 101" (F-IA8: an IACK at $FFFFFx cannot select a CIA although VMA is asserted); outbound links: node014A, node014C, node0240 (index) - no figure node |
 | node02C9 | - | irrelevant - Zorro signal-name table |
 
 
