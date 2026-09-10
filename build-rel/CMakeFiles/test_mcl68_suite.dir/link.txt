@@ -1,0 +1,1 @@
+/usr/bin/cc -O3 -DNDEBUG -Wl,--wrap=am_memory_read8 -Wl,--wrap=am_memory_read16 -Wl,--wrap=am_memory_read32 -Wl,--wrap=am_memory_write8 -Wl,--wrap=am_memory_write16 -Wl,--wrap=am_memory_write32 CMakeFiles/test_mcl68_suite.dir/tests/mcl68/mcl68_run.c.o CMakeFiles/test_mcl68_suite.dir/tests/vectors/vecmem.c.o -o test_mcl68_suite  libaminds_machine.a

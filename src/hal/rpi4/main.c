@@ -197,14 +197,19 @@ static void put_dec(uint64_t v)
     }
 }
 
-#ifndef AM_ENGINE_PROFILE   /* the R-PO stage's own sinks; the stage is skipped in the research image */
 /* R-PO: the drain callback guest_measure_busy calls periodically so the PWM
  * device consumes its ring during the timed run (opportunistic; the cost of
- * the tap+drain is what is being measured). */
+ * the tap+drain is what is being measured).
+ * R0448: defined OUTSIDE the R-PO block since R0447 installs it as the
+ * framebuffer driver's mailbox wait hook in the R0438 stage, which every
+ * image runs - the engine-profile image included. R0447's last commit
+ * left it inside and the profile cross build did not compile (erratum). */
 static void audio_drain_cb(void *ctx)
 {
     am_audio_rpi4_drain((am_audio_rpi4_t *)ctx);
 }
+
+#ifndef AM_ENGINE_PROFILE   /* the R-PO stage's own sinks; the stage is skipped in the research image */
 
 /* R-PO: a display sink that reads NOTHING (the bus still calls
  * am_chipset_display_line and this on_line, but no pixels are copied), to

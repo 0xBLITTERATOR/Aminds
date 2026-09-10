@@ -1,0 +1,1 @@
+/usr/bin/cc -O3 -DNDEBUG CMakeFiles/test_denise_collisions.dir/tests/machine/test_denise_collisions.c.o -o test_denise_collisions  libaminds_machine.a

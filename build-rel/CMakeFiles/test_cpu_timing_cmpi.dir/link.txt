@@ -1,0 +1,1 @@
+/usr/bin/cc -O3 -DNDEBUG CMakeFiles/test_cpu_timing_cmpi.dir/tests/machine/test_cpu_timing_cmpi.c.o -o test_cpu_timing_cmpi  libaminds_machine.a

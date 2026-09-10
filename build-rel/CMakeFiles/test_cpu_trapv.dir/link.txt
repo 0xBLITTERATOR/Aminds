@@ -1,0 +1,1 @@
+/usr/bin/cc -O3 -DNDEBUG CMakeFiles/test_cpu_trapv.dir/tests/machine/test_cpu_trapv.c.o -o test_cpu_trapv  libaminds_machine.a

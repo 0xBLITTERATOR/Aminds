@@ -1,7 +1,7 @@
 # R0447 — Audio rate match: the PWM drains at the model's tap rate
 
 **Status:** **TARGET-VALIDATED 2026-09-09 — ALL FOUR CRITERIA PASS; Gate 5 (merge) done;
-C-AO-R1 RATIFIED by Francesco 2026-09-10 ("ratifica di C-AO-R1"). RELEASE CLOSED.** Criterion 3 passed on boot 10
+C-AO-R1 RATIFIED by Francesco 2026-09-10 ("ratifica di C-AO-R1"). RELEASE CLOSED.** *Erratum (found 2026-09-10 by R0448): the last commit left `audio_drain_cb` inside the R-PO stage's `#ifndef AM_ENGINE_PROFILE` block while referencing it from the R0438 stage, so the ENGINE-PROFILE cross build of main did not compile from the merge until R0448 moved the definition; the shipped default image was unaffected. This release's Gate 4 built only the default configuration for its last two images — the two-configuration build is part of every cross-build Gate 4 from here.* Criterion 3 passed on boot 10
 (`tests/target/07-R0447_target.log`): the paced scale with the flip is clean
 by ear once the audio drain runs inside the flip's mailbox wait
 (`fifo_empty_drains` 0, worst inter-drain gap 29 µs), and the same run

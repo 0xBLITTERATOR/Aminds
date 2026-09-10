@@ -1,0 +1,1 @@
+/usr/bin/cc -O3 -DNDEBUG CMakeFiles/test_cpu_timing_multiprecision.dir/tests/machine/test_cpu_timing_multiprecision.c.o -o test_cpu_timing_multiprecision  libaminds_machine.a
