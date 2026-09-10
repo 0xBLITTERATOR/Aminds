@@ -75,21 +75,22 @@ from their output on the cache (746 nodes, `LC_ALL=C /bin/grep -a -l -E`):
 
 | node | title | disposition |
 |---|---|---|
-| 000C | 1 / Development Guidelines / 68010–040 compatibility | irrelevant ("identification" of CPUs) |
+| 000C | 1 / Development Guidelines / 68010–040 compatibility | irrelevant (the exception frame's "type identification") |
 | 0042 | A / STREQU, STRHOR, STRLONG, STRVBL | irrelevant (STRLONG "identification") |
-| 0060 | (register table) | irrelevant (chip identification registers) |
+| 0060 | (register table) | irrelevant (STRLONG's "identification"; the node also lists DENISEID) |
 | 00A2 | C / Determining Chip Revisions | irrelevant (chip IDs) |
-| 00A9 | C / Genlock Extensions | irrelevant (ECS genlock SEL bits) |
+| 00A9 | C / Genlock Extensions | irrelevant (the ZDBPSEL bitplane-select bits) |
 | 00AB | C / Other ECS Modifications | irrelevant |
 | 00AD | C / ECS Registers | irrelevant |
 | 00F6 | E / Parallel Port | irrelevant (parallel RDY*) |
 | 0102, 0103, 0104 | E / Parallel Interface Spec. (J8, timing) | irrelevant (parallel RDY*) |
 | 0111 | E / External Disk Interface Spec. / Identification Mode | USED — the loop "from an external device"; "$0000 0000 - no drive present"; "active low and must therefore be inverted to be consistent with the above table" (D2, SRC-DK1) |
-| 018B | 8 / Controller Port / Digital I/O | irrelevant ("identification" of controllers) |
+| 018B | 8 / Controller Port / Digital I/O | irrelevant (POTGO bits 07-01, "chip revision identification number") |
 | 0261 | Disk Index | index |
 | 02C8 | K / AUTOCONFIG / Register Bit Assignments | irrelevant (board identification) |
 
 *Reached by following links, not by either pattern (stated as such):*
+node0003 and node0006 (Introduction — USED for D1: the built-in drive and "up to three additional disk drives"); node018E (Disk Subsystem Timing, Chinon diagrams — consulted: times DRIVE SELECT → STEP and STEP → TRACK 00, no sense output against a select; "avoid using this information in applications");
 node0112 (External Disk Interface Spec. / Limitations — USED: "A maximum
 of 3 external devices may reside on this interface, but specific
 implementations may support fewer external devices"; point 3's device
@@ -111,7 +112,7 @@ become an output"; PB6 is SEL3*).
 - node01AA, RDY-: *"When a disk drive's motor is on, this line indicates
   the selected disk is installed and rotating at speed. The driver
   ignores this signal. When the motor is off this is used as a ID data
-  line."* node018F PA5: *"only valid when the motor is ON."*
+  line."* node018F PA5: *"only valid when the motor is ON, at other times configuration information may obscure the meaning of this input."*
 - node01AA, WPRO-: *"A selected drive pulls this signal low whenever it
   has a write-protected diskette installed."*
 - node018F PB7: *"All drive motors turn off after system reset. After

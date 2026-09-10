@@ -8,7 +8,8 @@ repaired per Gate 2 attempt 1 C-8; `docs/gate0_hand_investigation.md`).
 FAIL — B-1 (sweeps listed from memory; node01AB unread), B-2 (a timing
 citation), C-1…C-7, m-1…m-13 — applied in ADR-0055 rev 3 and in this
 document (`docs/gate2_review_attempt1.md`, `…attempt2.md`); attempt 3
-pending.
+(blind Opus, closure-scoped) PASS WITH CONDITIONS — C-1…C-4, m-1…m-13
+applied (`…attempt3.md`); **ready for ratification.**
 Ratification Francesco's — **together with R0450's ADR-0036 Amendment
 A1, on which this release's visible outcome depends.** Opened with the
 Historical Boot milestone by Francesco's instruction, 2026-09-10.
@@ -42,7 +43,7 @@ IN:
    empty; derived from CIA-B PB3's pin at every CIA-A PRA read), the two
    public CIA entries `am_cia_port_b_pin` and `am_cia_port_a_input_bits`,
    the one call in `am_memory.c`'s CIA read dispatch,
-   `tests/machine/test_disk_sense.c` (ADR-0055 D5's ten cases), the
+   `tests/machine/test_disk_sense.c` (ADR-0055 D5's eleven cases), the
    structural clause, the in-place annotations (ADR-0031 Context / D2 /
    D9, ADR-0022 D1 + `am_cia.h`'s field comment, D5).
 2. **The ROM loading path (F-KS5 option A, decided):** a CMake cache
@@ -60,9 +61,12 @@ IN:
    (C-6):** the Kickstart image is configured ONLY in the build directory
    `build-rpi4-kickstart/`; `.gitignore` names it and `kickstart_image.h`
    explicitly (added at Gate 1, in this commit); and the configure step
-   REFUSES, with the reason, when `AMINDS_KICKSTART_ROM` is set and
-   `CMAKE_BINARY_DIR` is inside a git work tree and not ignored
-   (`git check-ignore -q`). The linked `.elf` and `kernel8.img` therefore
+   REFUSES, with the reason, **before `kickstart_image.h` is written**,
+   and **fails closed** (C-3): when `AMINDS_KICKSTART_ROM` is set, git is
+   a configure-time dependency; git unavailable → refuse; `CMAKE_BINARY_DIR`
+   inside a work tree and `git check-ignore -q "<dir>/"` (trailing slash)
+   returning anything but 0 — 128 included → refuse; allowed only when git
+   positively reports the directory ignored, or outside every work tree. The linked `.elf` and `kernel8.img` therefore
    exist only in an ignored directory and in the staged copy on
    Francesco's machine; L1-d's trigger (ROM bytes about to leave the
    machine) is not reached by anything this release does.
@@ -90,7 +94,9 @@ IN:
    row, not the residual's). **Invariant, new:** the drain callback never
    prints (a print inside it would recurse through the hook);
    `am_audio_rpi4_drain` does not print today and a structural check
-   pins it. Classified as Platform Output behaviour (Francesco's ADR-0046
+   pins it — HAL-side, so in the cross checks (a clause in
+   `tools/check_rpi4_boot_image.sh`: no `uart0_` call inside
+   `am_audio_rpi4.c`), run at every cross Gate 4 (m-7). Classified as Platform Output behaviour (Francesco's ADR-0046
    classification rule). The polled-delivery residual's trigger ("the
    first stage … that adds a core wait") FIRES with this release; its
    disposition: the UART TX wait is fed; the row stays open, owner
@@ -118,14 +124,24 @@ Host (Gate 4):
    configurations. **WITHOUT the ROM variable** (C-3 — byte identity is
    impossible: the image links the model sources this release changes):
    the `.elf` has no `k_kickstart_rom` and no `guest_run_kickstart`
-   symbol (`nm`); every existing target stage is unchanged in behaviour;
-   the image differs from main's only through ADR-0055's model change and
-   the UART hook, each named in the Gate 4 record. **WITH the variable:**
+   symbol (`nm`); the image differs from main's only through ADR-0055's
+   model change and the UART hook, each named in the Gate 4 record; and
+   **"every existing target stage is unchanged in behaviour" is a
+   reasoned claim with named evidence (C-4 (a)):** ADR-0055's derivation
+   changes a CIA-A PRA read only while CIA-B PB3 is an output driven low;
+   host `verify`'s goldens and frozen guests — which include the target
+   stages' guests — are bit-identical (acceptance 1); no existing stage's
+   guest drives PB3 low (the Gate 4 record says how that was checked: a
+   grep of the guests' sources for `$BFD100`/`$BFD300` writes and a host
+   run of each with a PB3 watch). **WITH the variable:**
    the image builds in `build-rpi4-kickstart/`, passes
    `tools/check_rpi4_boot_image.sh` including its 1 MiB ceiling (≈ 528 KB
    + 256 KB), is staged as
    `~/aminds-target-images/kernel8-r0449-kickstart.img` (size and sha
-   recorded here; never pushed), and a file with one byte changed is
+   recorded here; never pushed); a configure with the variable into an
+   UN-ignored scratch directory inside the work tree (a name not on the
+   ignore list, deleted afterwards) is **refused, with the reason, and no
+   header is written** (C-3); and a file with one byte changed is
    refused at configure time — the tampered copy made OUTSIDE every git
    work tree, at `/home/francesco/Amiga_ROM/.tamper-test.rom`, and
    deleted after the run (m-12).
@@ -133,13 +149,16 @@ Host (Gate 4):
 Target (Gate 4, Francesco's alone):
 4. The scale plays clean (the standing first test).
 5. The Kickstart stage: the runner's opening line (ROM size, sha
-   prefix, reset SSP/PC) and the LED transition; ≥ 60 s of Amiga time
+   prefix, reset PC — the SSP/header words are NOT printed until
+   Francesco rules on identification words, §3 of the state file, m-13)
+   and the LED transition; ≥ 60 s of Amiga time
    paced at 1.00× (the status lines' ratio 100) with `throttled = 0x0`;
    no failing step.
 6. **The hand screen on the Pi's display**, photographed by Francesco and
    scrutinised by him pixel-wise against the host frame before any claim
    (the standing rule for visual captures); its appearance ≈ 8 s after
-   the Kickstart stage starts. **What a match proves (C-7):** that the
+   the Kickstart stage starts (informational, not a pass/fail band —
+   m-8). **What a match proves (C-7):** that the
    Platform Output path (governor, framebuffer, flip) presents what the
    model computes. It does NOT prove the image historically correct —
    the target runs the same model. In particular the disk label's text,
@@ -148,15 +167,18 @@ Target (Gate 4, Francesco's alone):
    are there to check against — a question, not a claim) and a second
    trigger: hardware evidence Francesco chooses to admit.
 7. **`fifo_empty_drains = 0`** (and `max_drain_gap_us` below 144 µs)
-   over a stretch of the Kickstart stage that includes status lines
-   (C-4: the guest makes no sound — AUD0–3EN are never set in the host
+   over a stretch of the Kickstart stage that includes status lines —
+   the counters reset after the stage's load, reset and governor prime
+   (R0447's procedure, `main.c` ~:1155-1158), the status figure cumulative
+   from there (m-6) — (C-4: the guest makes no sound — AUD0–3EN are never set in the host
    runs — so an ear cannot tell pass from fail; the instrument can).
 
 ## Gate plan
 
 - **Gate 0 (complete):** `docs/research_gate0.md`, `docs/gate0_hand_investigation.md`.
-- **Gate 1 (complete 2026-09-10):** this document; ADR-0055 rev 2.
-- **Gate 2:** attempt 1 FAIL (applied); attempt 2 pending (blind Opus).
+- **Gate 1 (complete 2026-09-10):** this document; ADR-0055 rev 3.
+- **Gate 2 (complete):** attempts 1 and 2 FAIL (applied); attempt 3 PASS
+  WITH CONDITIONS (applied).
 - **Ratification:** Francesco's — ADR-0055 (with D1's configuration
   statement) and R0450's ADR-0036 Amendment A1 together.
 - **Gate 3 (Opus):** after R0450 is merged, on

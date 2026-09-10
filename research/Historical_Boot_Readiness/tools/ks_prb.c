@@ -1,6 +1,8 @@
 /* Research instrument (Historical Boot readiness, C3.1): run a whole ROM image
  * on the host machine model for N PAL frames and report where it gets to.
- * Not part of the repository. */
+ * Committed as research evidence (the ROM image itself is never committed).
+ * This variant (R0449 ADR-0055 D2/D6): the gated sense-line derivation plus a
+ * log of every CIA-B port-B pin change, sampled at instruction granularity. */
 #include <stdio.h>
 #include <stdint.h>
 #include <stdlib.h>
@@ -37,7 +39,7 @@ static void on_line(void *ctx, const am_display_line_t *l)
     if (nb) g_nonblack_lines++;
 }
 
-/* EXPERIMENT (R0449 Gate 2 C-6c): ADR-0055 rev 2's gated derivation, emulated at instruction
+/* EXPERIMENT (R0449 ADR-0055 D6): ADR-0055 rev 2's gated derivation, emulated at instruction
  * granularity - DF0 (SEL0* = CIA-B PB3) present and empty; DF1-3 absent (pull-ups). */
 static void sense_refresh(am_machine_t *m)
 {

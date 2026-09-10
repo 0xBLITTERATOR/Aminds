@@ -1,9 +1,9 @@
 # ADR-0055 — The internal drive, present and empty: the disk sense lines on CIA-A PA2–PA5, derived from CIA-B's SEL0* before every guest read
 
-- **Status:** PROPOSED 2026-09-10, **revision 3**. Gate 2 attempt 1 (blind Opus) FAIL → revision 2; attempt 2 (blind Opus) FAIL — B-1 the sweeps still listed from memory and node01AB (the target of node01AA's RDY- link) unread, B-2 a timing sentence resting on a node that does not say it; C-1…C-7; m-1…m-13 — **all applied here** (`releases/R0449_Kickstart_Cold_Start/docs/gate2_review_attempt1.md`, `…attempt2.md`). Attempt 3 pending. Ratification Francesco's — **including D1, a machine-configuration statement of the kind he fixes in writing.**
+- **Status:** PROPOSED 2026-09-10, **revision 3 + attempt-3 conditions**. Gate 2 attempt 1 (blind Opus) FAIL → revision 2; attempt 2 (blind Opus) FAIL — B-1 the sweeps still listed from memory and node01AB (the target of node01AA's RDY- link) unread, B-2 a timing sentence resting on a node that does not say it; C-1…C-7; m-1…m-13 — all applied in revision 3; **attempt 3 (blind Opus, closure-scoped) PASS WITH CONDITIONS — C-1…C-4, m-1…m-13 applied here; no further attempt needed** (`releases/R0449_Kickstart_Cold_Start/docs/gate2_review_attempt1.md`, `…attempt2.md`, `…attempt3.md`). Ratification Francesco's — **including D1, a machine-configuration statement of the kind he fixes in writing.**
 - **Owner release:** R0449 (Historical Boot, release 1).
 - **Amends in place (the complete surface):** ADR-0031 Context (`docs/adr/0031-*.md:68-71`, "No drive, no medium" → "the internal drive present, no medium"); ADR-0031 D2's absent-drive posture sentence (`:132-134` — STANDS unchanged: "no calls → read DMA waits indefinitely, DSKBYTR stays empty (faithful: no medium, no data)"); ADR-0031 D9's CIABPRB deferral (`:313-314` — **partially discharged**: the SELECT bits' meaning for the sense lines; step, side and motor stay deferred to the drive layer); ADR-0022 D1's wiring-data decision and the field comment `include/aminds/am_cia.h:177-186` (`port_a_input` bits 2–5 become derived wiring); `am_cia_port_a_pin`'s header comment (`am_cia.h:214-222` — for CIA-A bits 2–5 the value is as of the last PRA read, C-1); ADR-0022 D5's FLAG/INDEX deferral (unchanged, named).
-- **Ground truth:** AHRM node01AA (signals when driving a disk), node01AB (device I.D., Appendix H), node01A9 (summary table: the sense pins' 1 kΩ pull-ups), node0110 (J7 pin assignment), node0111 (identification mode, Appendix E), node0112 (limitations), node0114 (the internal drive's J10 connector), node00FB (external disk connector), node018F (Table 8-5), node0117/node014A (CIA port maps), node0135 (PBON); R0449 Gate 0 F-KS3 (`docs/research_gate0.md`, both sweeps' complete hit lists from their output); the host evidence of this ADR (D6: the gated runs, the PRB log). The ROM's behaviour on the host model is evidence about model + ROM, never a hardware source (milestone rule 2).
+- **Ground truth:** AHRM node0003 and node0006 (the built-in drive; up to three additional drives), node01AA (signals when driving a disk), node01AB (device I.D., Appendix H), node01A9 (summary table: the sense pins' 1 kΩ pull-ups), node0110 (J7 pin assignment), node0111 (identification mode, Appendix E), node0112 (limitations), node0114 (the internal drive's J10 connector), node00FB (external disk connector), node018F (Table 8-5), node018E (disk subsystem timing, Chinon), node0117/node014A (CIA port maps), node0135 (PBON); R0449 Gate 0 F-KS3 (`docs/research_gate0.md`, both sweeps' complete hit lists from their output); the host evidence of this ADR (D6: the gated runs, the PRB log). The ROM's behaviour on the host model is evidence about model + ROM, never a hardware source (milestone rule 2).
 
 ## Context
 
@@ -52,8 +52,8 @@ about which drive answers and when:
   identification mode. See below."* — whose "See below" is **node0111**
   (Appendix E, Identification Mode).
 - The two identification nodes: **node01AB** gives the sequence — motor
-  on, select, deselect, motor off, then 32 select/read-RDY/deselect
-  iterations — and *"Convert the 32 values of RDY- into a two 16-bit
+  on, select, deselect, motor off, select, deselect, then 32
+  select/read-RDY/deselect iterations (34 selects in all) — and *"Convert the 32 values of RDY- into a two 16-bit
   word … This 32-bit quantity is the device I.D."*, with a table whose
   first rows are *"0000 … 0000 Reserved ($0000 0000)"* and *"1111 …
   1111 Amiga standard 3.25($FFFF FFFF)"*; it says nothing about
@@ -80,8 +80,12 @@ about which drive answers and when:
 
 ### D1 — The machine: DF0 present and empty; no external drives (a configuration statement — Francesco's)
 
-**The reference A500 has its internal drive DF0 present (node0114's J10
-connector), with no diskette in it; no external drive is attached
+**The reference A500 has its internal drive DF0 present — node0003:
+*"Built-in 3.5 inch double sided disk drive with expansion floppy disk
+ports for connecting up to three additional disk drives"*; node0006:
+*"Floppy disk storage is provided by a built-in, 3.5 inch floppy disk
+drive"*; node0114 is Appendix E's (unqualified) internal-connector listing,
+read for the reference machine — with no diskette in it; no external drive is attached
 (node00FB, node0112: the external selects may be unimplemented or
 unpopulated); no medium exists anywhere.** It reconciles with ADR-0031:
 the DRIVE exists (it answers the sense lines); the MEDIUM does not, and
@@ -96,12 +100,15 @@ The configuration alternatives, in one place (m-7):
   ships; the boot passes the probe on the host (D6).
 - **(ii) No drive at all** — ADR-0031's literal "no drive, no medium".
   Faithful to a machine without a drive, which the reference A500 is not
-  (node0114 documents its internal connector). Measured: the ROM believes
-  a diskette is present (PA2 = 1 on DF0), arms a read, and the boot
-  stalls.
+  (node0114 documents its internal connector). Observed (model + ROM): with
+  SEL0* low the pulled-up PA2 reads 1, the ROM arms a track read, and the
+  boot stalls; that the ROM "believes a diskette is present" is the
+  HYPOTHESIS the observation is consistent with.
 - **(iii) DF0 plus one or more external drives.** Out of scope: an
   external drive answers node01AB's identification sequence with its
   device I.D., which needs the drive layer's shift register.
+- **(iv) DF0 with a medium (an ADF).** Out of scope for R0449: the ADF
+  layer is release 2 (D4); it is the configuration that boots Workbench.
 
 ### D2 — The four lines, as a function of what is selected
 
@@ -128,21 +135,38 @@ that states an inversion; node01AB abstains on the point — it neither
 affirms nor denies one — so node0111 governs the inversion; the label of
 `$0000 0000` ("no drive present" in E, "Reserved" in H) is a genuine
 conflict with no model impact (the model decides the line, not the
-label) and is recorded as **SRC-DK1**. **Host evidence, model + ROM
-(milestone rule 2):** Kickstart 1.3 runs exactly node01AB's sequence on
-each of SEL1*, SEL2*, SEL3* at frame 108 — 34 select falling edges per
-unit (the motor-on and motor-off selects plus 32 reads), and on DF0 none
-of that pattern (`research/Historical_Boot_Readiness/runs/ks13_gated_prb_450.log`);
-with the pull-ups the boot does not stall on DF1–3 and never selects them
-again for a read. So on this model the ROM treats the all-ones answer as
-"no standard drive" — consistent with node0111's inverted reading, and
-it is evidence, not a source.
+label) and is recorded as **SRC-DK1**. The rejected reading, named (m-1):
+node01AB taken literally — no inversion — would decode the pull-up
+all-ones as `$FFFF FFFF`, "Amiga standard 3.25", i.e. a standard drive on
+every unpopulated select; node0111's explicit inversion governs instead.
 
-**C-DK2 (DF0's RDY* with the motor off).** The ROM does not run the
-identification sequence on DF0 (the PRB log), and node0114 shows the
-internal drive on its own motor line MTR0D*, not the MTRXD* flip-flop the
-identification sequence initialises through; whether an internal drive
-presents an ID stream is not in the corpus. The model presents RDY* = 1.
+**Host evidence (model + ROM, milestone rule 2) — observed:** on the
+current main library with the gated derivation emulated
+(`research/Historical_Boot_Readiness/tools/ks_prb.c`, built as
+`gcc -O2 -I include -o ks_prb research/Historical_Boot_Readiness/tools/ks_prb.c build/libaminds_machine.a`;
+`runs/ks13_gated_prb_450.log`, 450 frames, CIA-B PB pins sampled at
+instruction granularity), Kickstart 1.3 runs node01AB's sequence on each
+of SEL1*, SEL2*, SEL3* at frame 108 — 34 select falling edges per unit
+(one with the motor on, 33 with it off; steps 3–4 in one PRB write); on
+DF0 none of that pattern (30 select edges at frames 320–445, motor off,
+around step pulses); DF1–3 are never selected again in 450 frames; no
+stall. **Inferred (HYPOTHESIS, consistent with the observation and with
+node0111's inverted reading):** that the ROM concluded "no drive" on
+DF1–3.
+
+**C-DK2 (DF0's RDY* with the motor off).** What the corpus says about
+the identification mechanism's scope: node0111 describes it "from an
+external device", and node01AB sits under the *External* Disk Connector
+Interface — neither states it for the internal drive, so whether an
+internal drive presents an ID stream is not in the corpus. Beside that,
+the motor statements do NOT exclude the internal drive from latching the
+motor line: node018F PB7 — *"Each drive will latch the motor signal at
+the time its select signal turns on"*; node01AA — MTRXD- *"is the motor
+control line for all four disk drives"* and *"All external drives must
+have logic equivalent to a D flip-flop"*. (node0114's MTR0D* on the
+internal connector is at most an inference about separate wiring, and is
+not relied on.) Observed: Kickstart 1.3 does not run the sequence on DF0
+(host PRB log, 450 frames). The model presents RDY* = 1.
 
 **C-DK1 (TK0* = 1 on DF0).** The sources define TK0* by the head's
 position; the model has no head. "Not over track 0" keeps a program from
@@ -205,8 +229,12 @@ so for CIA-A bits 2–5.
   The only timing it gives around a select edge is node0110 pin 8's
   1.4 µs MTRXD* setup and hold, a constraint on the system, not on the
   drive's outputs. The model answers at the ESYNC anchor of the PRA
-  read, which ADR-0024 D4 places at least one E period after the PRB
-  write's own anchor.*
+  read, which ADR-0024 D2/D4 place (D2's 5..9 CCK transfer, D4's anchor)
+  at least one E period after the PRB write's own anchor.* The disk
+  timing node node018E (Chinon diagrams, with the caution "you should
+  avoid using this information in applications") times DRIVE SELECT →
+  STEP (1 µs min) and STEP → TRACK 00, but no sense output against a
+  select — so the absence claim holds.
 
 ### D4 — What it does not decide
 
@@ -295,7 +323,9 @@ SEL0* from CIA-B's PB3 pin and writes only PA2–PA5):
   `dmacon=03D0`, `color1=000` — the ROM's hand screen
   (`runs/ks13_gated_lineFix_700_hand.png`);
 - the CIA-B PRB log (`runs/ks13_gated_prb_450.log`): the identification
-  sequence on SEL1–3* at frame 108, none on DF0 (D2).
+  sequence on SEL1–3* at frame 108, none on DF0 (D2) — sampled at
+  instruction granularity, which cannot miss a select edge (each PRB
+  write is its own instruction).
 
 The hand itself is R0450's acceptance, not this ADR's.
 
@@ -350,6 +380,6 @@ selected (verified at Gate 4, not assumed).
 | row | status | trigger; owner |
 |---|---|---|
 | **C-DK1** TK0* = 1 on DF0 (no head position modelled) | convention, PROPOSED (R0449) | a program that steps outward waiting for TK0*, or hardware evidence of a head-less answer; owner: the drive layer (Historical Boot release 2) |
-| **C-DK2** RDY* = 1 on DF0 with the motor off — the internal drive's ID answer is not in the corpus; Kickstart 1.3 does not identify DF0 (host PRB log) | convention, PROPOSED (R0449) | a program that runs the identification sequence on SEL0*, or evidence of what an internal drive answers; owner: the drive layer |
-| **SRC-DK1** the `$0000 0000` I.D. label: "no drive present" (node0111) vs "Reserved" (node01AB); node0111 alone states the inversion | source conflict, no model impact, PROPOSED (R0449) | an authorized source that settles the label (the RKRM *Devices* manual, when available); owner: R0449 / the drive layer |
+| **C-DK2** RDY* = 1 on DF0 with the motor off — the internal drive's ID answer is not in the corpus (node0111 "from an external device"); Kickstart 1.3 does not identify DF0 (host PRB log, 450 frames) | convention, PROPOSED (R0449) | a program that runs the identification sequence on SEL0*, or evidence of what an internal drive answers; owner: the drive layer |
+| **SRC-DK1** the `$0000 0000` I.D. label: "no drive present" (node0111) vs "Reserved" (node01AB); node0111 alone states the inversion; node01AB read literally (no inversion) would decode the pull-up all-ones as "Amiga standard 3.25" — the rejected reading | source conflict, no model impact, PROPOSED (R0449) | an authorized source that settles the label (the RKRM *Devices* manual, when available); owner: R0449 / the drive layer |
 | **D1's configuration** DF0 present and empty, no external drives | configuration, PROPOSED — ratified with this ADR | Francesco adding a drive or a medium; owner: Francesco |
