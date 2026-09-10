@@ -244,7 +244,7 @@ ones.
 | item | owner | trigger |
 |---|---|---|
 | **L1-d** license decision — including whether a locally built `kernel8.img` embedding the Kickstart ROM may leave Francesco's machine | Francesco — **DEFERRED 2026-09-10 by his instruction ("posticipiamo L1-d sino a quando non sarà necessario")** | the first moment it becomes necessary, and the session must STOP and raise it then, not before: a built image or any artefact containing ROM bytes about to leave his machine (shared, pushed, attached to a report), or a public release/distribution decision of the project. Until then: no such artefact leaves the machine, and the rule above (ROM never committed, never in the tree, never pushed inside an image) stands by construction |
-| **H-6** (interrupt entry 3..7.5 CCK short) | R0449 Gate 0 | its own trigger fired at this opening: close or carry in writing |
+| **H-6** (interrupt entry 3..7.5 CCK short — ADR-0024 D5's disclosed one-sided deviation: no IACK cycle where hardware runs an E cycle of 10..19 clocks) | **CARRIED 2026-09-10 in writing (R0449 Gate 0, F-KS6): its own release R0450 — the IACK as an ESYNC cycle, reusing ADR-0024's mechanism** | trigger: R0450 opens after R0449's Gate 1 and before any Historical Validation work; owner: R0450. Not a boot risk (< 0.1 % of machine time at the boot's interrupt rate, ESTIMATED); a fidelity debt |
 | ~~L2-d Kickstart acquisition~~ | — | RESOLVED 2026-09-10 (see the ROM rule above) |
 | ~~Roadmap v1.4 approval~~ | — | APPROVED 2026-09-10 |
 
@@ -272,3 +272,4 @@ ones.
 | release | what | status |
 |---|---|---|
 | **R0449** | Kickstart 1.3 cold start — the real ROM executed from reset on the target, the first ROM-painted frame captured | OPENED 2026-09-10, Gate 0 in progress |
+| **R0450** | IACK as an ESYNC cycle — repays H-6 (ADR-0024 D5's disclosed deviation) | PLANNED 2026-09-10; opens after R0449's Gate 1 |
