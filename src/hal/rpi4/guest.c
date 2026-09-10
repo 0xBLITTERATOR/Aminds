@@ -632,3 +632,204 @@ unsigned guest_play_scale(am_machine_t *m,
     /* ratio x100 = (Amiga ms / wall ms) x 100; Amiga ms = cck * 1000 / CCK_HZ */
     return (unsigned)(((m->timing.cck * 1000u / AM_TIMING_CCK_HZ_PAL) * 100u) / ms);
 }
+
+#ifdef AMINDS_KICKSTART
+/*
+ * R0449 - THE KICKSTART STAGE. The real System ROM, executed from reset on
+ * the target, under the shipped governor, until power-off.
+ *
+ * kickstart_image.h is GENERATED at configure time into the build directory
+ * (src/hal/rpi4/CMakeLists.txt, after the placement and sha256 checks) and
+ * carries the ROM's bytes; it exists only in an ignored directory or outside
+ * every work tree (milestone rule 1). Nothing in this block is compiled into
+ * an image configured without AMINDS_KICKSTART_ROM.
+ */
+#include "kickstart_image.h"
+#include "aminds/am_cia.h"
+
+/* Finding 5: the stage's UNIQUE banner. Under -flto the runner may be
+ * inlined away, so Gate 4 proves this block present or absent by grepping
+ * kernel8.img for this string, never by `nm`. It must appear nowhere else. */
+#define KS_BANNER "=== Aminds R0449 - Kickstart 1.3 cold start ==="
+
+/* One status line every 5 s of Amiga time (scope item 4(b)). */
+#define KS_STATUS_CCK ((uint64_t)5u * (uint64_t)AM_TIMING_CCK_HZ_PAL)
+
+static void ks_put_hex(uint32_t v, int digits)
+{
+    static const char hex[] = "0123456789ABCDEF";
+    int i;
+
+    for (i = digits - 1; i >= 0; i--) {
+        uart0_putc(hex[(v >> (4 * i)) & 0xFu]);
+    }
+}
+
+int guest_run_kickstart(am_machine_t *m,
+                        const am_display_sink_t *disp,
+                        const am_audio_sink_t *aud,
+                        void (*drain)(void *), void *drain_ctx,
+                        void (*on_start)(void *),
+                        void (*on_field)(void *),
+                        void (*on_status)(void *), void *ctx)
+{
+    static const char sha[] = KICKSTART_ROM_SHA256;
+    uint64_t steps = 0;
+    uint64_t next_status = KS_STATUS_CCK;
+    uint64_t mark_cck;
+    uint64_t mark_t;
+    uint64_t max_step_cck = 0;
+    uint64_t hz = timer_hz();
+    uint32_t last_frame;
+    int led;
+    int i;
+
+    if (am_machine_init(m) != AM_OK) {
+        uart0_puts("[R0449 KS] [FAIL] am_machine_init\n");
+        return 4;
+    }
+    /* The ROM into the 256 KB window at $FC0000, then the reset: the
+     * overlay (ADR-0016 D4) maps it at $000000, so the reset vectors are
+     * the ROM's own. The overlay is the ROM's to release through CIA-A
+     * PA0 - unlike the RAM guests above, this runner never clears it. */
+    if (am_memory_load_rom(&m->memory, k_kickstart_rom,
+                           (uint32_t)KICKSTART_ROM_SIZE) != AM_OK
+            || am_machine_reset(m) != AM_OK) {
+        uart0_puts("[R0449 KS] [FAIL] ROM load or reset\n");
+        (void)am_machine_shutdown(m);
+        return 4;
+    }
+
+    /* THE OPENING LINE: the banner, the ROM's size, a sha256 prefix and the
+     * reset PC. NOT the SSP or any header word - identification words stay
+     * unprinted until Francesco rules on them (state file §3, m-13). The
+     * sha is the one CMake verified the file against at configure time. */
+    uart0_puts("\n" KS_BANNER " ROM ");
+    put_dec_width((uint64_t)KICKSTART_ROM_SIZE, 0);
+    uart0_puts(" bytes, sha256 ");
+    for (i = 0; i < 16 && sha[i] != '\0'; i++) {
+        uart0_putc(sha[i]);
+    }
+    uart0_puts("... (checked at configure time), reset PC=$");
+    ks_put_hex(m->cpu.pc, 8);
+    uart0_puts("\n");
+
+    /* CIA-A PA1 drives the power LED (scope item 4(a)): its level at reset,
+     * then every change as it happens. Sampled after EVERY step: on the host
+     * model the ROM produces a 15-CCK pulse on this pin that a sparser
+     * sampler misses (gate3_notes.md). The level is reported, not read as
+     * bright or dim. */
+    led = am_cia_port_a_pin(&m->chipset.cia_a, 1u);
+    uart0_puts("[R0449 KS] LED: CIA-A PA1 pin=");
+    put_dec_width((uint64_t)led, 0);
+    uart0_puts(" at reset\n");
+
+    if (disp != NULL) {
+        (void)am_machine_attach_display_sink(m, disp);
+    }
+    if (aud != NULL) {
+        (void)am_machine_attach_audio_sink(m, aud);
+    }
+
+    /* The governor prime and the audio counters' reset, AFTER the load, the
+     * reset and the prints above (R0447's procedure): the counters see the
+     * stage's own stepping and nothing before it. */
+    if (on_start != NULL) {
+        on_start(ctx);
+    }
+
+    last_frame = m->timing.frame;
+    mark_cck = m->timing.cck;
+    mark_t = timer_now();
+    for (;;) {
+        uint32_t pc = m->cpu.pc;
+        uint64_t cck0 = m->timing.cck;
+        am_status_t st = am_machine_step(m);
+
+        if (st != AM_OK) {
+            uart0_puts("\n[R0449 KS] [FAIL] am_machine_step -> status ");
+            put_dec_width((uint64_t)(unsigned)st, 0);
+            uart0_puts(" at PC=$");
+            ks_put_hex(pc, 8);
+            uart0_puts(" frame=");
+            put_dec_width((uint64_t)m->timing.frame, 0);
+            uart0_puts(" cck=");
+            put_dec_width(m->timing.cck, 0);
+            uart0_puts(" - halting\n");
+            return 2;
+        }
+        /* The longest single step of the window, in colour clocks: no drain
+         * can run inside a step, so a step longer than the PWM FIFO's 144 us
+         * is where fifo_empty_drains would come from (gate3_notes.md). */
+        if (m->timing.cck - cck0 > max_step_cck) {
+            max_step_cck = m->timing.cck - cck0;
+        }
+        steps++;
+        if (m->timing.frame != last_frame) {
+            last_frame = m->timing.frame;
+            if (on_field != NULL) {
+                on_field(ctx);
+            }
+        }
+        if (drain != NULL && (steps % DRAIN_EVERY) == 0u) {
+            drain(drain_ctx);
+        }
+        {
+            int p = am_cia_port_a_pin(&m->chipset.cia_a, 1u);
+
+            if (p != led) {
+                uart0_puts("[R0449 KS] LED: CIA-A PA1 pin ");
+                put_dec_width((uint64_t)led, 0);
+                uart0_puts("->");
+                put_dec_width((uint64_t)p, 0);
+                uart0_puts(" at frame ");
+                put_dec_width((uint64_t)m->timing.frame, 0);
+                uart0_puts(" cck ");
+                put_dec_width(m->timing.cck, 0);
+                uart0_puts("\n");
+                led = p;
+            }
+        }
+        if (m->timing.cck >= next_status) {
+            uint64_t now = timer_now();
+            uint64_t d_cck = m->timing.cck - mark_cck;
+            uint64_t d_t = now - mark_t;
+            /* Amiga time over wall time for THIS 5 s window, x100, rounded
+             * to nearest: 100 = exactly real time. Per window, not since the
+             * start, so a slow stretch cannot hide in an average. */
+            uint64_t den = (uint64_t)AM_TIMING_CCK_HZ_PAL * d_t;
+            uint64_t ratio = (den != 0u)
+                ? ((d_cck * hz * 100u) + den / 2u) / den : 0u;
+
+            uart0_puts("[R0449 KS] t=");
+            put_dec_width(next_status / (uint64_t)AM_TIMING_CCK_HZ_PAL, 0);
+            uart0_puts("s frame=");
+            put_dec_width((uint64_t)m->timing.frame, 0);
+            uart0_puts(" pc=$");
+            ks_put_hex(m->cpu.pc, 8);
+            uart0_puts(" dmacon=$");
+            ks_put_hex(m->chipset.dmacon, 4);
+            uart0_puts(" bplcon0=$");
+            ks_put_hex(m->chipset.bplcon0, 4);
+            uart0_puts(" color00=$");
+            ks_put_hex(m->chipset.den_color[0], 4);
+            uart0_puts(" ratio=");
+            put_dec_width(ratio, 0);
+            uart0_puts(" max_step_cck=");
+            put_dec_width(max_step_cck, 0);
+            if (on_status != NULL) {
+                on_status(ctx);
+            }
+            uart0_puts("\n");
+            next_status += KS_STATUS_CCK;
+            max_step_cck = 0;
+            /* The next window starts where this one was measured, so the
+             * windows tile wall time: the line's own print time (the machine
+             * stands still while the UART sends it) is charged to the next
+             * window, whose governor catches it up. */
+            mark_cck = m->timing.cck;
+            mark_t = now;
+        }
+    }
+}
+#endif /* AMINDS_KICKSTART */

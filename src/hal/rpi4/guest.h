@@ -55,4 +55,32 @@ unsigned guest_play_scale(am_machine_t *m,
                           void (*on_field)(void *), void *field_ctx,
                           uint64_t budget_cck);
 
+#ifdef AMINDS_KICKSTART
+/*
+ * R0449 - THE KICKSTART STAGE (release document scope item 3; compiled only
+ * into the image configured with AMINDS_KICKSTART_ROM). Loads the embedded
+ * Kickstart 1.3 rev 34.5 ROM, resets the machine and steps it FOR EVER under
+ * the paced governor with the display and audio sinks attached - no keyboard
+ * (finding 1), no guest seed, no HOSTSTUB stop, no step cap. Returns only on
+ * failure (a failing step prints its PC first); the caller then halts.
+ *
+ * The HAL's own halves stay in main.c and arrive as callbacks, all with ctx:
+ *   drain(drain_ctx) - every DRAIN_EVERY steps (the audio FIFO feed);
+ *   on_start(ctx)    - once, after the load, the reset and the sinks' attach,
+ *                      before the first step: the governor prime and the
+ *                      audio counters' reset;
+ *   on_field(ctx)    - at every PAL field boundary: the paced governor;
+ *   on_status(ctx)   - inside each 5 s status line, after the machine-side
+ *                      fields: appends the HAL-side ones (the audio counters,
+ *                      the SoC's throttle flags); the runner ends the line.
+ */
+int guest_run_kickstart(am_machine_t *m,
+                        const am_display_sink_t *disp,
+                        const am_audio_sink_t *aud,
+                        void (*drain)(void *), void *drain_ctx,
+                        void (*on_start)(void *),
+                        void (*on_field)(void *),
+                        void (*on_status)(void *), void *ctx);
+#endif
+
 #endif
