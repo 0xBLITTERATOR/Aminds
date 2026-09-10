@@ -13,7 +13,7 @@ numbers confirmed by execution; all applied (revision 3,
 `docs/gate2_review_attempt2.md`, `docs/gate3_stale_comment_sweep.md`).
 Attempt 3 (blind Opus) PASS WITH CONDITIONS — applied
 (`docs/gate2_review_attempt3.md`). **RATIFIED by Francesco 2026-09-10 ("ratifico"), with the evidence-class
-ruling granted (recorded in the Gate 0 protocol). Gate 3 (Opus) OPEN.** **Milestone:** Historical Boot.
+ruling granted (recorded in the Gate 0 protocol). Gate 3 (Opus) OPEN.** **Gate 3 and host Gate 4 DONE 2026-09-10 on `release/r0450-blitter-line-fidelity` (not merged): `docs/gate3_notes.md`, `docs/gate4_result.md` — every oracle holds, the three single-correction runs end white, the hand is drawn with the display enabled at frame 394. Gate 5 and the target capture (acceptance 4, Francesco's) remain.** **Milestone:** Historical Boot.
 **Design owner:** ADR-0036 D4/D10/D11 (amended in place). **Model
 policy:** Gate 2 by `gate-architecture-review` (Opus) — a ratified
 convention (C-BL13) is narrowed and two conventions added on inferred
