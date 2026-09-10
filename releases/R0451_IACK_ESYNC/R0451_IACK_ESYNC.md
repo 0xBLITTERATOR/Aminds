@@ -1,6 +1,6 @@
 # R0451 — The autovectored interrupt acknowledge as an E-synchronized cycle (repays H-6)
 
-**Status:** OPENED 2026-09-10 — Gate 0 IN PROGRESS. Opened late: its
+**Status:** Gate 0 COMPLETE 2026-09-10 (`docs/research_gate0.md` F-IA1…F-IA9, `docs/blast_radius.md`: one frozen suite's 9 assertions move, no golden, Kickstart 1.3 pixel-identical). **Gate 1: ADR-0024 Amendment A1 PROPOSED** (the acknowledge as one CPU-space ESYNC word cycle through a new memory entry point; X-C7 re-based; C-IA1 placement at the entry's start; HYP-VPA1 numbered; the nine frozen assertions a named casualty needing Francesco's explicit approval). Gate 2 blind Opus pending. Model policy (Gate 0, rule 10): Gate 2 and Gate 3 on Opus. *Opened:* OPENED 2026-09-10 — Gate 0 IN PROGRESS. Opened late: its
 recorded trigger ("opens after R0449's Gate 1") fired when R0449's Gate 1
 closed, and Francesco's standing instruction is to open the next release
 autonomously after a ratification; the session omitted it at the
@@ -10,11 +10,11 @@ path only; they touch the blitter, the CIA sense lines and the HAL).
 **Milestone:** Historical Boot. **Design owners:** ADR-0024 D5 (the
 disclosed deviation and its named resolution: "a dedicated release makes
 the entry's IACK cycle ESYNC, reusing this mechanism unchanged"),
-ADR-0015 (X-C7 = MC68000 PRM Table 8-14's 44(5/3), X-P16 — no acknowledge
+ADR-0015 (X-C7 = MC68000 User's Manual Table 8-14's 44(5/3) — corrected from "PRM", Gate 0 F-IA4 —, X-P16 — no acknowledge
 cycle modelled), ADR-0013. **Model policy:** decided at this Gate 0's
 dependency analysis. **Ground truth:** MC68000 User's Manual Appendix B
 (the autovectored IACK "completes a normal M6800 read cycle", F-ES6,
-Figure B-6), the PRM's Table 8-14.
+Figure B-6), the User's Manual's Table 8-14 (§8.12, p. 8-11 — corrected from "the PRM's", F-IA4).
 
 ## Objective
 
@@ -35,7 +35,7 @@ shortfall on every interrupt entry (H-6).
    run against `verify` — which suites, goldens and frozen guests change
    (their CCK counts, interrupt latencies, any bit-exact golden that
    records an interrupt's timing), by how much, and whether each change is
-   the expected sign and size (every entry longer by 6..19 clocks
+   the expected sign and size (every entry longer by +6..+15 clocks on hardware, +3..+7 CCK of E wait in the model plus at most one slot-parity CCK — corrected from "6..19", F-IA3;
    depending on E phase). ADR-0024 D5 kept the constant precisely because
    every timing suite since R0353 rests on X-C7; this release overturns a
    ratified convention and must show what moves.
