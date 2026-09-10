@@ -730,7 +730,7 @@ file.
 | item | owner | trigger |
 |---|---|---|
 | **L1-d** license decision | Francesco | a date or event he names |
-| **L2-d** Kickstart acquisition path | Francesco | before Historical Boot opens |
+| ~~**L2-d** Kickstart acquisition path~~ | — | **RESOLVED 2026-09-10 (Francesco: "ho la rom")** — `/home/francesco/Amiga_ROM/Kickstart_v1.3_Rev_34.005_A500.rom`, 262,144 bytes, native byte order (header `1111 4EF9 00FC00D2`: the 256 KB Kickstart magic and `JMP $FC00D2`), version/revision words 34/5 at offset 0xC, `exec 34.2 (28 Oct 1987)`, sha256 `ee05862d8102a084…`. **Standing rule: the ROM image is NEVER committed, never copied into the repository tree, and never pushed inside a built image** — Commodore-Amiga copyright (L1-d, the licence decision, stays open); the build must take it from a path outside the tree, and any generated artefact that embeds it stays untracked (`.gitignore`) and local |
 | Roadmap **v1.4 approval** | Francesco | at his leisure — the proposal is complete |
 | ~~Exec-Architecture principle ratification~~ | — | **RATIFIED 2026-08-28** (§25 noted in place; the Paula schedule mark discharged) |
 | ~~P1-f~~ | — | **resolved at R0404** (absorbed as this milestone's Gate 0) |
