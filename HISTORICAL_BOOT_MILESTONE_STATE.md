@@ -85,7 +85,7 @@ redone under the protocol by the first release):**
   G11 CIA-A TOD source a convention; G12 RTC (no battclock in 1.3);
   G13 the HOSTSTUB stop in every runner.
 
-**R0449 OPENED 2026-09-10 — KICKSTART 1.3 COLD START (Historical Boot,
+**R0449 GATE 0 COMPLETE 2026-09-10 — THE HAND IS NOT DRAWN BECAUSE OF A MODEL DEFECT IN THE BLITTER LINE ENGINE (two sub-defects, both predicted and demonstrated; a scratch correction makes the ROM draw the complete hand and enable the display at frame 394 ≈ 7.9 s; `releases/R0449_Kickstart_Cold_Start/docs/gate0_hand_investigation.md`): R0450 OPENED for it (ADR-0036 Amendment A1 PROPOSED); R0449's own ADR-0055 (the disk sense lines under the no-drive posture) PROPOSED; both to a blind Gate 2, then Francesco's ratification together. IACK (H-6) renumbered R0451.** **R0449 OPENED 2026-09-10 — KICKSTART 1.3 COLD START (Historical Boot,
 release 1): `releases/R0449_Kickstart_Cold_Start/`.** Objective: the
 machine executes the real System ROM from reset on the target, and the
 first frame Kickstart itself paints reaches the Pi's display — the hand
@@ -244,7 +244,7 @@ ones.
 | item | owner | trigger |
 |---|---|---|
 | **L1-d** license decision — including whether a locally built `kernel8.img` embedding the Kickstart ROM may leave Francesco's machine | Francesco — **DEFERRED 2026-09-10 by his instruction ("posticipiamo L1-d sino a quando non sarà necessario")** | the first moment it becomes necessary, and the session must STOP and raise it then, not before: a built image or any artefact containing ROM bytes about to leave his machine (shared, pushed, attached to a report), or a public release/distribution decision of the project. Until then: no such artefact leaves the machine, and the rule above (ROM never committed, never in the tree, never pushed inside an image) stands by construction |
-| **H-6** (interrupt entry 3..7.5 CCK short — ADR-0024 D5's disclosed one-sided deviation: no IACK cycle where hardware runs an E cycle of 10..19 clocks) | **CARRIED 2026-09-10 in writing (R0449 Gate 0, F-KS6): its own release R0450 — the IACK as an ESYNC cycle, reusing ADR-0024's mechanism** | trigger: R0450 opens after R0449's Gate 1 and before any Historical Validation work; owner: R0450. Not a boot risk (< 0.1 % of machine time at the boot's interrupt rate, ESTIMATED); a fidelity debt |
+| **H-6** (interrupt entry 3..7.5 CCK short — ADR-0024 D5's disclosed one-sided deviation: no IACK cycle where hardware runs an E cycle of 10..19 clocks) | **CARRIED 2026-09-10 in writing (R0449 Gate 0, F-KS6): its own release R0451 — the IACK as an ESYNC cycle, reusing ADR-0024's mechanism** | trigger: R0451 opens after R0449's Gate 1 and before any Historical Validation work; owner: R0451. Not a boot risk (< 0.1 % of machine time at the boot's interrupt rate, ESTIMATED); a fidelity debt |
 | ~~L2-d Kickstart acquisition~~ | — | RESOLVED 2026-09-10 (see the ROM rule above) |
 | ~~Roadmap v1.4 approval~~ | — | APPROVED 2026-09-10 |
 
@@ -272,4 +272,5 @@ ones.
 | release | what | status |
 |---|---|---|
 | **R0449** | Kickstart 1.3 cold start — the real ROM executed from reset on the target, the first ROM-painted frame captured | OPENED 2026-09-10, Gate 0 in progress |
-| **R0450** | IACK as an ESYNC cycle — repays H-6 (ADR-0024 D5's disclosed deviation) | PLANNED 2026-09-10; opens after R0449's Gate 1 |
+| **R0450** | Blitter LINE fidelity — the start bit and the D pointer corrected on Kickstart 1.3's own line program (ADR-0036 Amendment A1; C-BL13 narrowed to AREA, C-BL20/21 new) — the defect that kept the hand from being drawn | OPENED 2026-09-10; Gate 1 drafted, Gate 2 pending |
+| **R0451** | IACK as an ESYNC cycle — repays H-6 (ADR-0024 D5's disclosed deviation) | PLANNED 2026-09-10; opens after R0449's Gate 1 |

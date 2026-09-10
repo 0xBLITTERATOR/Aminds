@@ -121,8 +121,8 @@ cycle; hardware's autovectored acknowledge is an E cycle of 10..19
 clocks) and names its resolution: "a dedicated release makes the entry's
 IACK cycle ESYNC, reusing this mechanism unchanged." Its row's trigger —
 "no later than the Historical Boot milestone opens" — has fired.
-**Disposition: CARRIED into this milestone as its own release, R0450
-(IACK as an ESYNC cycle), opened after R0449's Gate 1 and before any
+**Disposition: CARRIED into this milestone as its own release, R0451
+(IACK as an ESYNC cycle; R0450 is the blitter LINE correction found by this Gate 0), opened after R0449's Gate 1 and before any
 Historical Validation work** — not folded into R0449 (§6.5: R0449 is the
 ROM path and the disk lines; the IACK cycle is a timing mechanism with
 its own suites). Magnitude for R0449's purposes: at the boot's interrupt

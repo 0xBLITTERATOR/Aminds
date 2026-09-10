@@ -1,8 +1,7 @@
 # R0449 — Kickstart 1.3 cold start: the real System ROM executed from reset, its first frame on the target's display
 
 **Status:** OPENED 2026-09-10 (the Historical Boot milestone's first
-release, opened with the milestone by Francesco's instruction). **Gate 0
-IN PROGRESS.** **Milestone:** Historical Boot (Roadmap v1.4, approved
+release, opened with the milestone by Francesco's instruction). **Gate 0 COMPLETE 2026-09-10** (`docs/research_gate0.md` F-KS1–F-KS6; `docs/gate0_hand_investigation.md`: the hand is not drawn because of a MODEL DEFECT in the blitter LINE engine → its own release R0450, ADR-0036 Amendment A1). **Gate 1: ADR-0055 (the disk sense lines under the no-drive posture) PROPOSED; blind Gate 2 pending; ratification Francesco's.** R0449 depends on R0450 for the hand; without it the ROM's outcome on the target would be the white screen. **Milestone:** Historical Boot (Roadmap v1.4, approved
 2026-09-10). **Design owners:** ADR-0016 (memory map, overlay), ADR-0022
 (CIAs), ADR-0031 (disk DMA — the "no drive" posture this release gives a
 convention to), ADR-0044/0052 (display path and governor the ROM's frame
