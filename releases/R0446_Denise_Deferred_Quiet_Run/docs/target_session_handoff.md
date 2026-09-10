@@ -62,3 +62,20 @@ built next.
 - R0445: kept, or reverted by one commit with the pre-declared record.
 - R0446: Gate 3 on Opus with `docs/gate3_brief.md`, or withdrawal.
 - R0447: merge + the C-AO-R1 convention recorded, or the fallback image.
+
+## 4. R0446 — SECOND A72 reading (ADR-0054 D5, the ship gate; added 2026-09-10)
+
+Sections 1–3 are DONE (R0444 shipped; R0445 kept; R0446's first reading
+passed at 6.81 %). What remains is the reading that decides whether R0446
+stays on main: **`kernel8-R0446-base.img`** (main before the merge,
+`d5e28095`, 526,296 B, `0a7d9186`) **first**, then
+**`kernel8-R0446-spike.img`** (the merge commit `5f059e84`, 528,152 B,
+`10cd40d6`), each from a cold power-on. Same instrument as section 3, same
+positions of the six `none` runs, same statistic (median `wall_ms`, mean of
+the 3rd and 4th sorted), same threshold: **KEPT iff spike ≤ 96.5 % of
+base**; same validity gates (`none` flat ±1, `throttled = 0x0`, identical
+`steps`/`cck`). Paste the whole UART of each boot. Both images play the
+C-major scale first (R0447's standing audio VERIFY, ~10 s) — nothing to
+decide there, but if you hear a crackle, say so. Below the threshold the
+merge is reverted (one commit), pre-declared; at or above it R0446 is
+SHIPPED and ADR-0054's status closes.

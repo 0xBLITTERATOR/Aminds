@@ -1,6 +1,6 @@
 # R0446 — Denise deferred + quiet run (the S2′ candidate of the Denise-cost research)
 
-**Status:** **Francesco chose (b) 2026-09-09; ADR-0054 Amendment A1 (D3: `den_emit_run` as the second named emit site, checks 8/11/17 re-decided) is DRAFTED, MEASURED (+4.77 % busy_real vs the shipped form's +1.20 % and the prototype's +4.49 % in one interleaved run) and REVIEWED — blind Gate 2 (Opus, 2026-09-10) PASS WITH CONDITIONS, 0 blocking, C1–C9/M1–M6 applied (`docs/gate2_amendment_a1_review.md`); **RATIFIED by Francesco 2026-09-10 ("Ratifico"), including the one-time disposition of D5's +5 % host floor (not met at +4.77 %; re-based to "within noise of the prototype's same-run reading"). Gate 3 addendum (Opus) in progress; then Gate 4 re-run in full, Gate 5 with the second A72 reading.** *Earlier status:* **Gates 0–4 complete on the release branch; ONE DECISION IS
+**Status:** **Francesco chose (b) 2026-09-09; ADR-0054 Amendment A1 (D3: `den_emit_run` as the second named emit site, checks 8/11/17 re-decided) is DRAFTED, MEASURED (+4.77 % busy_real vs the shipped form's +1.20 % and the prototype's +4.49 % in one interleaved run) and REVIEWED — blind Gate 2 (Opus, 2026-09-10) PASS WITH CONDITIONS, 0 blocking, C1–C9/M1–M6 applied (`docs/gate2_amendment_a1_review.md`); **RATIFIED by Francesco 2026-09-10 ("Ratifico"), including the one-time disposition of D5's +5 % host floor (not met at +4.77 %; re-based to "within noise of the prototype's same-run reading"). Gate 3 addendum + Gate 4 re-run DONE (every oracle exact; timing +4.63 % vs the prototype's +4.60 % in one run — PASS under the ratified criterion). **GATE 5: merged to main `--no-ff` = `5f059e84` (first parent `d5e28095`); the two arm images for D5's SECOND A72 READING are staged — the ship is decided by that reading: KEPT iff spike ≤ 96.5 % of base, otherwise reverted under the pre-declared branch.** *Earlier status:* **Gates 0–4 complete on the release branch; ONE DECISION IS
 FRANCESCO'S BEFORE GATE 5.** ADR-0054 RATIFIED 2026-09-09 ("Ok ratifico");
 the first A72 reading PASSED (spike median `wall_ms` 28,023.5 vs base
 30,071.0 — **6.81 % faster**, bar 3.5 %), so Gate 3 opened. Gate 3 is
@@ -164,6 +164,30 @@ merge; or the pre-declared withdrawal) — **not started**.
   ratification (with the D5 floor disposition, C5).
 - **Gate 3 addendum / Gate 4 re-run:** after ratification (the amendment's
   own text says what).
-- **Gate 5:** not started. After the decision: `--no-ff` merge, then the
+- **Gate 3 addendum + Gate 4 re-run (2026-09-10, Opus):**
+  `docs/gate3_amendment_a1_notes.md`, `docs/gate4_amendment_a1_result.md`,
+  `tests/host/gate4_amendment_a1_timing_raw.txt` — every oracle exact, 9/9
+  mutations caught, a1 +4.63 % / prototype +4.60 % / base 0 in one
+  interleaved ×9 run (busy +6.81 %, rulez +68.3 %).
+- **Gate 5 (2026-09-10):** `docs/adr_history.md` (Amendment A1 section);
+  merged to main `--no-ff` as **`5f059e84`** (first parent `d5e28095`, the
+  main that carries R0447). Host `verify` on the merged main: see the state
+  file. The two arm images for the SECOND A72 reading (D5: NON-profile,
+  default configuration, busy_real swapped in as the busy guest via
+  `tools/embed_guest.py` — `busyreal68k.bin` sha `abe15d52`, 854 bytes —
+  built from the merge commit and its first parent, differing by R0446
+  alone), staged in `~/aminds-target-images/`:
+  - **`kernel8-R0446-base.img`** — `d5e28095`: **526,296 bytes, sha256
+    `0a7d9186…`**;
+  - **`kernel8-R0446-spike.img`** — `5f059e84`: **528,152 bytes, sha256
+    `10cd40d6…`**.
+  Reading (pre-declared, unmovable — ADR-0054 D5): base first, then spike,
+  each from cold; the median `wall_ms` of the six `none` runs (`[run]` lines
+  1, 3, 5, 7, 10, 13); **KEPT iff spike ≤ 96.5 % of base**; validity: the
+  six `none` ratios flat ±1, `throttled = 0x0`, `steps`/`cck` identical
+  across arms; raw UART captures committed under `tests/target/`. Below the
+  threshold: one revert of `5f059e84`, pre-declared. Both images carry
+  R0447's audio stage (the scale plays first, ~10 s per boot).
+- **Gate 5 (superseded plan text):** After the decision: `--no-ff` merge, then the
   second A72 reading from the merge commit and its first parent (D5), or
   the pre-declared withdrawal/revert branch.
