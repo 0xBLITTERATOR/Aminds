@@ -41,6 +41,35 @@ node00D3, node00FB, node0110, node0111, node0112, node0114, node0117,
 node014A, node018F, node01A9, node01AA, node01AB, node0135; the MC68000 PRM; the ROM's behaviour on the host
 model as evidence (milestone rule 2).
 
+## Findings recorded after the split (2026-09-10, from the stopped Gate 3's orientation) — decisions for R0449's own Gate 3
+
+1. **No keyboard in the Kickstart runner.** `am_machine` has attach calls
+   for display and audio only; binding the keyboard model to a running
+   machine (CIA-A binding, tick, poll site, event delivery) is the Input
+   milestone's R-e, not opened — a new capability under §28.3, not
+   R0449's. The runner attaches display and audio only; the host
+   evidence ran without a keyboard too, so the target sees what the host
+   saw. Recorded as a scope correction of the Gate 1 text ("display,
+   audio and keyboard sinks attached" → display and audio).
+2. **Staging is allowed; pushing is not.** Staging the built image in
+   `~/aminds-target-images/` keeps it on Francesco's machine (L1-d's
+   trigger is ROM bytes about to LEAVE the machine); acceptance 3 stands;
+   the Gate 3 brief's "do not copy it there" was over-cautious and is
+   withdrawn.
+3. **Fail-closed, refined:** `git rev-parse` returns 128 both outside any
+   repository and on errors (e.g. "dubious ownership"), so the check first
+   looks for a `.git` in any parent of the build directory: none → allowed
+   (outside every work tree); one → `git check-ignore -q "<dir>/"` must
+   return 0, anything else refused.
+4. **`AMINDS_KICKSTART_ROM` with `AMINDS_ENGINE_PROFILE=ON` is refused at
+   configure time** (the paced governor is compiled out of the profile
+   image).
+5. **The "no Kickstart symbols" check uses a banner string, not `nm`:**
+   under `-flto` the runner may be inlined away, so the positive control
+   could lack the symbol too; the check is the Kickstart stage's unique
+   UART banner string present in the image built with the ROM and absent
+   from the one built without it (both sides checked).
+
 ## Objective
 
 The Raspberry Pi 4 executes Kickstart 1.3 rev 34.5 from reset under the

@@ -34,6 +34,14 @@ boot 6 removed because they crackled) — the release's own audible test.
 OUT: DMA delivery (the residual's durable form, its own ADR); any model
 change; the Kickstart stage (R0449, which uses this).
 
+## Note (2026-09-10)
+
+The hook is installed once, where the mailbox hook is, so EVERY stage
+after it drains audio while it prints — not only the LISTEN stage; Gate 4
+names this as the one behavioural difference from main for the other
+stages (their prints take the same time; the drain only fills otherwise
+idle spin time).
+
 ## Acceptance (pre-declared)
 
 1. Both cross builds clean, warning sets identical to main's apart from
