@@ -160,3 +160,69 @@ Preconditions: image local (done); never-commit rule honoured by construction; *
 ## Candidate first release (three sentences)
 
 *Historical Boot 1 — Kickstart 1.3 cold start to the first ROM-driven frame*: a configure-time, out-of-tree, untracked embedding of the local image plus a `kickstart_run` entry (no guest seed, no HOSTSTUB) that resets and steps the ROM under the shipped governor with display, audio and keyboard attached, with TXD and the LED bit echoed on the Pi UART as diagnostics. Its one model-side change is faithful absent-disk line semantics on CIA-A PA2-PA5 so the trackdisk probe fails fast instead of being told a disk is present, and its visible outcome is whatever Kickstart itself paints — the hand screen if the probe path permits — captured on the target by Francesco and scrutinised before any claim. Its Gate 0 must open with a host-side dry run of the image (an `am_diagrom_run`-shaped instrument) to settle G2/G3/G5 as facts rather than hypotheses, and must close or carry H-6, whose trigger fires at this opening; the licence question that remains Francesco's is whether a built `kernel8.img` embedding the ROM may ever leave his machine.
+
+---
+
+## Part D — Host dry run of the real image (2026-09-10, after the ROM became available)
+
+Instrument: `tools/ks_dryrun.c` (built against the host library; loads the
+image through `am_memory_load_rom`, resets, steps under the model's own
+clock with a display sink that keeps the last frame; prints machine state
+every 25 frames, the PC histogram over the ROM, the last 4,096 PCs, the
+copper list at `COP1LC`; dumps the frame as PPM). `tools/ks_dryrun_nodisk.c`
+is the same with ONE line added before the run: CIA-A `port_a_input` bit 2
+(DSKCHANGE*) driven LOW, i.e. "no diskette" per node01AA. The ROM image was
+read in place and is not part of this record; the logs carry register
+values only. Logs and frames in `runs/`.
+
+**D1 — the image runs.** `am_memory_load_rom` accepts it; reset takes SSP
+`$11114EF9`/PC `$FC00D2`; no step ever fails; no access outside ROM, chip
+RAM or slow RAM (`pc-elsewhere=0`). Timeline (PAL frames, 50 = 1 s):
+
+| frame | what the registers say | source of the reading |
+|---|---|---|
+| 0 | `pc=$FC00D2 sr=$2700 ovl=1`, everything zero | `ks13_18s.log:1` |
+| 17 | `COLOR00=$444` (the first grey), `ovl=0`, CIA-A `DDRA=$03 PRA=$02` (OVL driven low, LED bit high), CPU busy at `$FC060E/$FC0610`, `INTREQ=$0020` (VERTB pending, `INTENA=0`) | `:2` |
+| 100 | `COLOR00=$888` (the second grey), `DMACON=$0200`, `INTENA=$4004` | `:6` |
+| 150 | `COLOR00=$FFF`, `DMACON=$03F0` (bitplane, copper, blitter, sprite, disk DMA on), `INTENA=$602C`, `BPLCON0=$1302`, `DIWSTRT=$2C81`, `DDFSTRT=$38`, `COP1LC=$420`, CIA-A `PRA=$FC` (LED on) | `:8` |
+| 250 | exec running (`$FC0000` bucket 1.5 M steps); the copper list at `$420` is graphics' default list (BPL1PT = 0, five sprite pointers); frame all `$FFF` | `:12` |
+| 500 (disk-present idle levels) | **CPU in STOP at `$FC0F94` (`sr=$2000`) — exec's idle loop; trackdisk has selected DF0 with the motor on (CIA-B `PRB=$77`) and ARMED a read: `DSKPT=$2064`, `DSKLEN=$9CBE` (DMAEN, 7,358 words), `ADKCON=$1100`; `INTENA` gains DSKBLK; the screen `COLOR00=$780` with a `$380` band, `BPLCON0=0`** — and it stays exactly there to frame 900 (36.8 M of 39.4 M steps stopped) | `:22`, `:38`, histogram |
+| 500 (DSKCHANGE* low) | **no read ever armed (`DSKLEN=$4000`), motor never on (`PRB=$FF`); the CPU busy in a 246-PC polling loop around `$FCC1E8–$FCC218`; `COLOR00=$FFF`, `BPLCON0=$0302` (no bitplane enabled), `DIWSTRT=$0581 DIWSTOP=$40C1`, `bpl_pt[0]=$5AC2` (a bitmap exists), `COP1LC` still `$420`; frame all white** | `ks13_nodisk_10s.log:22` |
+
+**D2 — what this settles (facts, not hypotheses any more).**
+- G1's model side is fine: the ratified map, the overlay derivation from
+  CIA-A PRA, the reset sequence and the 68000 model carry Kickstart 1.3
+  from `$FC00D2` through exec's initialisation into a running system with
+  a copper-driven display in under three seconds of Amiga time, on the
+  first try, with no step failure. The G3 fear (a push under the overlay)
+  did not materialise: the overlay was released at or before frame 17 and
+  execution continued normally.
+- **G2 is the blocker exactly as predicted, and its first half is a
+  one-bit fact:** with the idle `1` on DSKCHANGE* the trackdisk believes a
+  disk is present, arms a track read that the model can never complete
+  (ADR-0031 D3: no medium, "read DMA waits indefinitely") and the whole
+  system parks in exec's idle STOP behind it. With the line LOW the probe
+  concludes "no disk" and the boot proceeds into strap's disk-polling loop.
+- **The hand is still not drawn within 10 s with the disk absent.** A bitmap
+  is allocated and `DIWSTRT/DIWSTOP` are written to a small window, but no
+  view with an enabled bitplane is ever displayed and `COP1LC` never
+  leaves graphics' default list. Whether that is the model (a facility
+  the drawing path needs — blitter, a timing detail, an interrupt — or
+  the CPU) or the ROM's own behaviour on a machine with no drive at all
+  (a real A500 with no drive connected does not exist; every A500 has
+  DF0) is **the first question of the milestone's Gate 0**. The colours
+  `$780`/`$380` seen in the disk-present run at the moment `BPLCON0` drops
+  to 0 are a transient of the same path (the disk-absent run shows `$780`
+  at frame 300 too), not an error colour.
+
+**D3 — what this changes in Part C.** G2 splits: (G2a) the disk-absent
+line semantics — CHNG* low at power-on / no disk, per node01AA — is the
+one model-side change the first release needs and it is a convention on
+CIA-A PA2 (with TK0*/RDY*/WPRO* decided in the same breath); (G2b) the
+hand-screen drawing path after the probe is the open investigation, to be
+run on the host with this instrument extended (a trace of the strap loop's
+CIA/custom accesses, the copper lists graphics builds, blitter activity)
+BEFORE any target session. The candidate first release's visible outcome
+therefore has a fallback already measured: the ROM's own grey→grey→white
+sequence and its running system are reachable today on the host; the hand
+is the goal, not yet the certainty.
