@@ -6143,6 +6143,10 @@ static void blt_start(am_chipset_t *chipset, uint16_t size)
     chipset->blt_busy = 1u;
     chipset->blt_zero = 1u;
     chipset->blt_deny_count = 0u;
+    if ((chipset->blt_con1 & BLT_LINE) != 0u) {
+        chipset->blt_a_hold =
+            blt_rot16(chipset, chipset->blt_adat, (uint8_t)((chipset->blt_con0 >> 12) & 0x000Fu));
+    }
     blt_build_sequence(chipset);
 }
 
@@ -6426,12 +6430,11 @@ static void blt_line_pixel(am_chipset_t *chipset, struct am_memory *storage)
             }
         } else {
             int32_t cm = blt_modulo(chipset->blt_mod[2]);
-            int32_t dm = blt_modulo(chipset->blt_mod[3]);
 
-            if (vert_up) { cm = -cm; dm = -dm; }
+            if (vert_up) { cm = -cm; }
             chipset->blt_pt[2] = (uint32_t)((uint32_t)((int32_t)chipset->blt_pt[2] + cm)
                                             & AM_CHIPSET_BPL_PT_MASK);
-            chipset->blt_pt[3] = (uint32_t)((uint32_t)((int32_t)chipset->blt_pt[3] + dm)
+            chipset->blt_pt[3] = (uint32_t)((uint32_t)((int32_t)chipset->blt_pt[3] + cm)
                                             & AM_CHIPSET_BPL_PT_MASK);
             chipset->blt_line_dot_done = 0u;    /* a new scan line - ONEDOT */
         }
