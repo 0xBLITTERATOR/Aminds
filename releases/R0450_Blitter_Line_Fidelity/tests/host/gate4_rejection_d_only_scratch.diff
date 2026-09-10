@@ -1,0 +1,4 @@
+6429c6429
+<             int32_t dm = blt_modulo(chipset->blt_mod[3]);
+---
+>             int32_t dm = blt_modulo(chipset->blt_mod[2]);   /* R0450 REJECTION RUN: D correction only */

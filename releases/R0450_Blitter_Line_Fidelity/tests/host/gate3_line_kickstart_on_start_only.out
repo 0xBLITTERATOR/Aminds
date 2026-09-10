@@ -1,0 +1,99 @@
+R0450 - Blitter LINE fidelity (ADR-0036 Amendment A1): Kickstart 1.3's 28 line programs, the C-BL20/C-BL21 probes, the white-box assertion
+test_group1_kickstart_programs
+  [PASS] the committed write stream loads (releases/R0450_Blitter_Line_Fidelity/tests/host/kickstart13_blitter_write_stream.txt)
+  [PASS] ...36 programs from reset through BLTSIZE #36, with the two plane bases and the bitmap's bytes per row in its header
+  [PASS] a machine composes
+  [FAIL] #5 plane 1 LF $EA START  0 oct(SUD,SUL,AUL)=(0,0,0) dx 22 dy  0 (128, 51)->(128, 73): 23 pixels, 22 visible - DIFFERS from the oracle
+         22 bit(s) in 22 word(s) differ
+  [FAIL] #6 plane 2 LF $2A START  0 oct(SUD,SUL,AUL)=(0,0,0) dx 22 dy  0 (128, 51)->(128, 73) [no BLTADAT: continuation]: 23 pixels, 22 visible - DIFFERS from the oracle
+         22 bit(s) in 22 word(s) differ
+  [FAIL] #9 plane 1 LF $EA START  7 oct(SUD,SUL,AUL)=(0,0,1) dx 22 dy  0 (183, 73)->(183, 51): 23 pixels, 22 visible - DIFFERS from the oracle
+         29 bit(s) in 23 word(s) differ
+  [FAIL] #10 plane 2 LF $2A START  7 oct(SUD,SUL,AUL)=(0,0,1) dx 22 dy  0 (183, 73)->(183, 51) [no BLTADAT: continuation]: 23 pixels, 22 visible - DIFFERS from the oracle
+         29 bit(s) in 23 word(s) differ
+  [FAIL] #13 plane 1 LF $EA START  3 oct(SUD,SUL,AUL)=(0,0,0) dx 11 dy 11 (195, 51)->(206, 62): 12 pixels, 11 visible - DIFFERS from the oracle
+         16 bit(s) in 12 word(s) differ
+  [FAIL] #14 plane 2 LF $2A START  3 oct(SUD,SUL,AUL)=(0,0,0) dx 11 dy 11 (195, 51)->(206, 62) [no BLTADAT: continuation]: 12 pixels, 11 visible - DIFFERS from the oracle
+         16 bit(s) in 12 word(s) differ
+  [FAIL] #15 plane 1 LF $EA START 14 oct(SUD,SUL,AUL)=(0,0,0) dx 72 dy  0 (206, 62)->(206,134): 73 pixels, 73 visible - DIFFERS from the oracle
+         72 bit(s) in 72 word(s) differ
+  [FAIL] #16 plane 2 LF $2A START 14 oct(SUD,SUL,AUL)=(0,0,0) dx 72 dy  0 (206, 62)->(206,134) [no BLTADAT: continuation]: 73 pixels, 73 visible - DIFFERS from the oracle
+         72 bit(s) in 72 word(s) differ
+  [PASS] #17 plane 1 LF $EA START 14 oct(SUD,SUL,AUL)=(1,0,1) dx  9 dy  0 (206,134)->(197,134): 10 pixels, 10 visible - the delta over all 512 KB of chip RAM equals the oracle's
+  [PASS] #18 plane 2 LF $2A START 14 oct(SUD,SUL,AUL)=(1,0,1) dx  9 dy  0 (206,134)->(197,134) [no BLTADAT: continuation]: 10 pixels, 10 visible - the delta over all 512 KB of chip RAM equals the oracle's
+  [FAIL] #19 plane 1 LF $EA START  5 oct(SUD,SUL,AUL)=(0,0,1) dx 38 dy  0 (197,134)->(197, 96): 39 pixels, 38 visible - DIFFERS from the oracle
+         47 bit(s) in 39 word(s) differ
+  [FAIL] #20 plane 2 LF $2A START  5 oct(SUD,SUL,AUL)=(0,0,1) dx 38 dy  0 (197,134)->(197, 96) [no BLTADAT: continuation]: 39 pixels, 38 visible - DIFFERS from the oracle
+         47 bit(s) in 39 word(s) differ
+  [PASS] #21 plane 1 LF $EA START  5 oct(SUD,SUL,AUL)=(1,0,1) dx 63 dy  0 (197, 96)->(134, 96): 64 pixels, 64 visible - the delta over all 512 KB of chip RAM equals the oracle's
+  [PASS] #22 plane 2 LF $2A START  5 oct(SUD,SUL,AUL)=(1,0,1) dx 63 dy  0 (197, 96)->(134, 96) [no BLTADAT: continuation]: 64 pixels, 64 visible - the delta over all 512 KB of chip RAM equals the oracle's
+  [FAIL] #23 plane 1 LF $EA START  6 oct(SUD,SUL,AUL)=(0,1,1) dx  2 dy  2 (134, 96)->(132, 94): 3 pixels, 2 visible - DIFFERS from the oracle
+         13 bit(s) in 3 word(s) differ
+  [FAIL] #24 plane 2 LF $2A START  6 oct(SUD,SUL,AUL)=(0,1,1) dx  2 dy  2 (134, 96)->(132, 94) [no BLTADAT: continuation]: 3 pixels, 2 visible - DIFFERS from the oracle
+         13 bit(s) in 3 word(s) differ
+  [PASS] #25 plane 1 LF $EA START  4 oct(SUD,SUL,AUL)=(1,0,1) dx  9 dy  0 (132, 94)->(123, 94): 10 pixels, 10 visible - the delta over all 512 KB of chip RAM equals the oracle's
+  [PASS] #26 plane 2 LF $2A START  4 oct(SUD,SUL,AUL)=(1,0,1) dx  9 dy  0 (132, 94)->(123, 94) [no BLTADAT: continuation]: 10 pixels, 10 visible - the delta over all 512 KB of chip RAM equals the oracle's
+  [FAIL] #27 plane 1 LF $EA START 11 oct(SUD,SUL,AUL)=(0,1,0) dx  2 dy  1 (123, 94)->(122, 96): 3 pixels, 2 visible - DIFFERS from the oracle [*** a pixel here rests on C-BL4's TIE convention, not on a hardware fact]
+         8 bit(s) in 3 word(s) differ
+         tie pixel k=1 at (122, 95) - C-BL4 steps the minor axis on acc = 0
+  [FAIL] #28 plane 2 LF $2A START 11 oct(SUD,SUL,AUL)=(0,1,0) dx  2 dy  1 (123, 94)->(122, 96) [no BLTADAT: continuation]: 3 pixels, 2 visible - DIFFERS from the oracle [*** a pixel here rests on C-BL4's TIE convention, not on a hardware fact]
+         8 bit(s) in 3 word(s) differ
+         tie pixel k=1 at (122, 95) - C-BL4 steps the minor axis on acc = 0
+  [PASS] #29 plane 1 LF $EA START 10 oct(SUD,SUL,AUL)=(1,0,1) dx  7 dy  0 (122, 96)->(115, 96): 8 pixels, 8 visible - the delta over all 512 KB of chip RAM equals the oracle's
+  [PASS] #30 plane 2 LF $2A START 10 oct(SUD,SUL,AUL)=(1,0,1) dx  7 dy  0 (122, 96)->(115, 96) [no BLTADAT: continuation]: 8 pixels, 8 visible - the delta over all 512 KB of chip RAM equals the oracle's
+  [FAIL] #31 plane 1 LF $EA START  3 oct(SUD,SUL,AUL)=(0,0,0) dx  9 dy  0 (115, 96)->(115,105): 10 pixels, 9 visible - DIFFERS from the oracle
+         16 bit(s) in 10 word(s) differ
+  [FAIL] #32 plane 2 LF $2A START  3 oct(SUD,SUL,AUL)=(0,0,0) dx  9 dy  0 (115, 96)->(115,105) [no BLTADAT: continuation]: 10 pixels, 9 visible - DIFFERS from the oracle
+         16 bit(s) in 10 word(s) differ
+  [FAIL] #33 plane 1 LF $EA START  3 oct(SUD,SUL,AUL)=(1,0,1) dx 10 dy  7 (115,105)->(105,112): 11 pixels, 11 visible - DIFFERS from the oracle [*** a pixel here rests on C-BL4's TIE convention, not on a hardware fact]
+         13 bit(s) in 9 word(s) differ
+         tie pixel k=5 at (110, 109) - C-BL4 steps the minor axis on acc = 0
+  [FAIL] #34 plane 2 LF $2A START  3 oct(SUD,SUL,AUL)=(1,0,1) dx 10 dy  7 (115,105)->(105,112) [no BLTADAT: continuation]: 11 pixels, 11 visible - DIFFERS from the oracle [*** a pixel here rests on C-BL4's TIE convention, not on a hardware fact]
+         13 bit(s) in 9 word(s) differ
+         tie pixel k=5 at (110, 109) - C-BL4 steps the minor axis on acc = 0
+  [FAIL] #35 plane 1 LF $EA START  9 oct(SUD,SUL,AUL)=(0,0,1) dx 61 dy  0 (105,112)->(105, 51): 62 pixels, 60 visible - DIFFERS from the oracle
+         65 bit(s) in 60 word(s) differ
+  [FAIL] #36 plane 2 LF $2A START  9 oct(SUD,SUL,AUL)=(0,0,1) dx 61 dy  0 (105,112)->(105, 51) [no BLTADAT: continuation]: 62 pixels, 60 visible - DIFFERS from the oracle
+         65 bit(s) in 60 word(s) differ
+  [PASS] *** 28 LINE programs, and the 14 second-plane ones load NO BLTADAT - the continuation case, exactly as the stream marks them
+  [PASS] ...the stream's LINE/AREA labels and continuation markers agree with the writes themselves
+  [PASS] ...every LINE program is W = 2, SING = 0, BLTCPT = BLTDPT, BLTDMOD never written, USEA/USEC/USED with USEB clear - the setup the oracle covers
+  [PASS] ...and every one is a CONSISTENT 1x Bresenham triple: dx = h - 1 = (BLTBMOD - BLTAMOD)/2, dy = BLTBMOD/2, BLTAPTL written as 2dy - dx (ODD for odd dx - D1's pointer mask drops that bit, decision-neutrally) and SIGN its sign
+  [PASS] ...the fourteen visible (LF $EA) lines specify 351 pixels, the amendment's own figure (A1.1, M-1)
+  [PASS] every blit of the stream ran to its end
+  [PASS] *** at every LINE BLTSIZE, BEFORE the first step, blt_a_hold = rot16(BLTADAT, START as of BLTSIZE) - never the load's stale rotation, never the previous blit's final bit (C-BL20)
+  [FAIL] *** ALL 28 PROGRAMS DRAW EXACTLY THE ORACLE'S PIXELS, IN THE ROM'S ORDER - 684 oracle pixels visibly change a bit, 602 bit(s) differ in total
+  [PASS] *** exactly four programs place a pixel by the tie rule - #27 and #33 (visible) and their plane-2 twins #28 and #34 - and THOSE ASSERT C-BL4's CONVENTION, NOT A HARDWARE FACT; the other 24 are tie-free
+test_group3_probes
+  [PASS] a machine composes
+  [PASS] C-BL20 probe: BLTADAT $8000 loaded with ASH 3 is rotated AT THE LOAD to $1000 (C-BL13 still governs the load in LINE mode)
+  [PASS] *** C-BL20: START changed to 11 AFTER the load - the line starts at bit 11 of its word (x = 11), START as of BLTSIZE, and every pixel of the 10-pixel line is where the oracle puts it; the ratified rendering (the load's stale rotation) would start it at x = 3
+  [PASS] a machine composes
+  [PASS] continuation probe, first blit: a 21-pixel horizontal line from x = 2 - the bit moves across a word boundary
+  [PASS] ...after it the MOVING bit is not START's any more, while BLTADAT still holds the $8000 the program loaded (the bit moves in blt_a_hold, D4 step 6)
+  [PASS] *** CONTINUATION: the second LINE blit, with NO BLTADAT load since the first, starts at ITS OWN START (x = 5) - rot16(BLTADAT, START) at BLTSIZE - and not from the first blit's final bit position (C-BL20's continuation clause)
+  [PASS] a machine composes
+  [FAIL] *** C-BL21: a steep 18-pixel line with BLTCMOD = 8 and BLTDMOD = $0000 draws every pixel on its own row - D steps by BLTCMOD and BLTDMOD is not consulted in LINE mode
+         19 bit(s) differ
+  [PASS] a machine composes
+  [FAIL] *** C-BL21: a steep 18-pixel line with BLTCMOD = 8 and BLTDMOD = $0018 draws every pixel on its own row - D steps by BLTCMOD and BLTDMOD is not consulted in LINE mode
+         40 bit(s) differ
+  [PASS] a machine composes
+  [FAIL] *** C-BL21: a steep 18-pixel line with BLTCMOD = 8 and BLTDMOD = $FFF0 draws every pixel on its own row - D steps by BLTCMOD and BLTDMOD is not consulted in LINE mode
+         34 bit(s) differ
+  [PASS] a machine composes
+  [FAIL] *** C-BL21 with BLTCPT != BLTDPT (separate C and D rasters, BLTDMOD 0): EVERY pixel's word lands in D's raster at D's own row, the C word of the SAME offset ORed with the pixel - the chosen rendering ASSERTED: D steps by BLTCMOD from BLTDPT. "D := C's address" and "pixel 0 at BLTDPT, later pixels at C's address" (A1.3) would both write into C's raster
+         128 bit(s) differ
+  [PASS] ...and C's raster is untouched, word for word
+test_group4_whitebox
+  [PASS] a machine composes
+  [PASS] AREA: BLTADAT $0001 loaded with ASH 4 presents ror16($0001, 4) = $1000
+  [PASS] *** AREA: after the BLTSIZE write and BEFORE the first step blt_a_hold is STILL $1000 - an AREA BLTSIZE leaves it as the load left it (its first word re-derives it, D3 step 2)
+  [PASS] a machine composes
+  [PASS] LINE: BLTADAT $8000 loaded with ASH 4 presents $0800 at the load (C-BL13, rightward because LINE = 1)
+  [PASS] *** LINE: after the BLTSIZE write and BEFORE the first step blt_a_hold = rot16($8000, 11) = $0010 - START as of BLTSIZE, not the load's $0800 (C-BL20)
+  [PASS] a machine composes
+  [PASS] LINE: BLTADAT $0003 with START 1 gives rot16 = $8001 at BLTSIZE - the rotation of D3 step 0's one spelling, not a zero-filled shift ($0001)
+  [PASS] LINE, no load since the previous LINE blit: BLTSIZE re-derives rot16(blt_adat, START) from the register the program loaded - the continuation, at the scalar
+
+25 BLITTER LINE CHECK(S) FAILED
