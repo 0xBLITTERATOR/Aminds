@@ -45,6 +45,9 @@ Interface — B.1 Data Transfer Operation …", and pp. 185–189 are that
 appendix, in prose and figures, as scans. R0408's Gate 2 already repaired
 the consequence; the R0404 sentence itself (frozen, §11.2) stands
 unannotated and is named here so the next reader does not trust it.
+*[Correction, 2026-09-11 (Gate 2 attempt 1, B-1): "§11.2" is the wrong
+citation. Manifest §11.2 is the authority order after a freeze; the rule
+that a frozen release's artifacts are not modified is §36.2.]*
 
 ---
 
@@ -141,6 +144,15 @@ and ADR-0012's implementation. No source disagrees.
   bus-trace evidence). If hardware asserted VPA later than S4, every IACK
   and every CIA access would be longer by the same late-assertion delay —
   one-sided, like H-6 itself.
+  *[Correction, 2026-09-11 (Gate 2 attempt 1, C-2): "longer by the same
+  delay" is wrong in shape. The cycle ends at the first E anchor at or
+  after start + 5 CCK; a VPA recognised d CCK late moves that minimum to
+  start + 5 + d, and the cycle still ends on an anchor. Each cycle is
+  therefore longer by a whole number of E periods, ⌊d/5⌋ or ⌈d/5⌉
+  depending on its start phase — for d < 5 CCK, unchanged or exactly one
+  E period (5 CCK) longer — and only the MEAN over uniformly distributed
+  phases equals d. One-sided stands. ADR-0024 A1.2.5 carries the
+  corrected statement.]*
 
 ### F-IA3 — Table 8-14, its footnote, and the composition rule (SOURCED)
 
@@ -158,6 +170,14 @@ and ADR-0012's implementation. No source disagrees.
   **44 − 4 + L = 40 + L clocks**, L the acknowledge's own length. This is
   not a model convention; it is the table's stated condition and the
   section's stated rule for when the condition is not met.
+  *[Qualified, 2026-09-11 (Gate 2 attempt 1, M-2): "not a model
+  convention" overstates it slightly. p. 8-1 speaks of "a longer memory
+  cycle"; that the acknowledge is one of the cycles the rule covers rests
+  on the bridge below — the table counts the acknowledge among its five
+  reads (this decomposition, and Table 9-19's footnote naming it among the
+  cycles "assumed to take four clock periods"). 40 + L is a well-supported
+  reading of two passages of one manual, not a sentence the manual
+  prints; ADR-0024 A1.1 adopts it as such.]*
 - **The decomposition (B-i, a worked cross-check inside the source):**
   (5/3) is 8 bus cycles × 4 = 32 clocks, so 44 leaves **12 internal
   clocks**. The MC68008's Table 7-15 (p. 7-11) prints "Interrupt 72
@@ -241,6 +261,12 @@ that way rather than resolve a tension that was never there.
   (327), `S1S2S3S4wwwwS5S6` (369) — i.e. a full S0–S7 cycle, a second
   full S0–S7 cycle, then `S0 S1 S2 S3 S4 w w w w S5 S6`. The two layers of
   one figure disagree about the second cycle.
+  *[Added, 2026-09-11 (Gate 2 attempt 1, C-3): they disagree about WHAT
+  precedes the acknowledge — an idle interval of about two clocks (line
+  art) or a full bus cycle (text layer) — but agree that something of
+  NON-ZERO length does. A placement with a zero offset (P0) is therefore a
+  departure from the figure, not a convention over a silence; ADR-0024
+  A1.2.4 labels it so and grounds it on H-2.]*
 - **What that settles (B-ii):** both layers agree on the ORDER — a
   "STACK PCL" step, then the IACK, then the remaining stacking and the
   vector fetch — and that order is the only thing taken from the figure.

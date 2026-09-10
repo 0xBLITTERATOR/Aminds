@@ -1,0 +1,135 @@
+--- base/src/machine/am_cpu.c	2026-09-11 00:09:43.000000000 +0200
++++ iack/src/machine/am_cpu.c	2026-09-11 00:34:45.577181796 +0200
+@@ -1854,6 +1854,16 @@
+     return AM_OK;
+ }
+ 
++/* R0451 SCRATCH: 0 = IACK at the entry's start (default); 1 = after the
++ * vector read (placement-sensitivity probe). g_r0451_iack_level is the
++ * pending acknowledge's level while an autovectored entry is composed,
++ * 0 otherwise. */
++#ifndef AM_R0451_PLACE_DEFAULT
++#define AM_R0451_PLACE_DEFAULT 0
++#endif
++int am_r0451_iack_place = AM_R0451_PLACE_DEFAULT;
++static uint8_t g_r0451_iack_level = 0u;
++
+ am_status_t am_cpu_raise_exception(am_cpu_t *cpu, am_memory_t *memory, uint8_t vector_number)
+ {
+     am_status_t status;
+@@ -1875,6 +1885,12 @@
+     if (status != AM_OK) {
+         return status; /* cpu completely untouched: the vector read failed first */
+     }
++    if (g_r0451_iack_level != 0u && am_r0451_iack_place == 1) {
++        status = am_memory_iack_cycle(memory, g_r0451_iack_level);
++        if (status != AM_OK) {
++            return status;
++        }
++    }
+ 
+     old_sr = cpu->sr; /* the PRE-exception sr is what gets pushed, not the post-entry one */
+     new_ssp = cpu->ssp - 6u; /* frame is 6 bytes: pc (4) then sr (2), always targets ssp explicitly */
+@@ -2009,7 +2025,16 @@
+     /* Composed VERBATIM (ADR-0012): interrupts are a Group 1 exception and use the
+      * SAME simple 6-byte (PC, SR) frame this primitive already pushes - the sr it
+      * pushes is the PRE-interrupt one, mask included, which is what RTE restores. */
++    if (am_r0451_iack_place == 0) {
++        status = am_memory_iack_cycle(memory, interrupt_level);
++        if (status != AM_OK) {
++            *out_taken = 0;
++            return status;
++        }
++    }
++    g_r0451_iack_level = interrupt_level;
+     status = am_cpu_raise_exception(cpu, memory, vector_number);
++    g_r0451_iack_level = 0u;
+     if (status != AM_OK) {
+         *out_taken = 0;
+         return status; /* NO mask update: entry did not complete */
+@@ -2038,7 +2063,7 @@
+      *     Published only on this path: a NOT-taken request returned far
+      *     above, leaving cpu, memory and this field bit-for-bit
+      *     untouched, and a FAILED entry returned without completing. */
+-    timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_CONVENTION,
++    timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT,
+                         &k_timing_interrupt_autovector_x_c7);
+     *out_taken = 1;
+     return AM_OK;
+--- base/src/machine/am_memory.c	2026-09-11 00:09:43.000000000 +0200
++++ iack/src/machine/am_memory.c	2026-09-11 00:34:45.585181818 +0200
+@@ -1005,6 +1005,54 @@
+     return AM_OK;
+ }
+ 
++#ifdef AM_R0451_COUNT
++extern unsigned long long am_r0451_iack_count;
++extern unsigned long long am_r0451_hist[16];
++#endif
++am_status_t am_memory_iack_cycle(am_memory_t *memory, uint8_t level)
++{
++    if (memory == NULL) {
++        return AM_ERROR_INVALID_ARGUMENT;
++    }
++    if (level < 1u || level > 7u) {
++        return AM_ERROR_INVALID_ARGUMENT;
++    }
++    if (!memory->initialized) {
++        return AM_ERROR_NOT_INITIALIZED;
++    }
++    /* R0451 SCRATCH: one word cycle, CPU space, class ESYNC, no transfer. */
++#ifdef AM_R0451_COUNT
++    if (memory->bus != NULL) {
++        uint64_t c0 = memory->bus->timing->cck;
++        am_status_t st;
++        (void)am_bus_settle(memory->bus, memory);
++        c0 = memory->bus->timing->cck;
++        st = bus_cycle(memory, 0x00FFFFF0u | ((uint32_t)level << 1), 0,
++                       AM_BUS_WIDTH_WORD, AM_BUS_ACCESS_ESYNC);
++        am_r0451_hist[(memory->bus->timing->cck - c0) < 16u ? (memory->bus->timing->cck - c0) : 15u]++;
++        am_r0451_iack_count++;
++        return st;
++    }
++#endif
++    return bus_cycle(memory, 0x00FFFFF0u | ((uint32_t)level << 1), 0,
++                     AM_BUS_WIDTH_WORD, AM_BUS_ACCESS_ESYNC);
++}
++#ifdef AM_R0451_COUNT
++#include <stdio.h>
++#include <stdlib.h>
++unsigned long long am_r0451_iack_count = 0ull;
++unsigned long long am_r0451_hist[16];
++static void r0451_report(void)
++{
++    unsigned i;
++    if (am_r0451_iack_count == 0ull) { return; }
++    fprintf(stderr, "R0451-IACK count=%llu durations(CCK):", am_r0451_iack_count);
++    for (i = 0; i < 16u; i++) { if (am_r0451_hist[i]) { fprintf(stderr, " %u:%llu", i, am_r0451_hist[i]); } }
++    fprintf(stderr, "\n");
++}
++__attribute__((constructor)) static void r0451_reg(void) { atexit(r0451_report); }
++#endif
++
+ am_status_t am_memory_read16(am_memory_t *memory, uint32_t address,
+                               uint16_t *out_value)
+ {
+--- base/include/aminds/am_memory.h	2026-09-11 00:09:43.000000000 +0200
++++ iack/include/aminds/am_memory.h	2026-09-11 00:34:38.269161908 +0200
+@@ -568,6 +568,17 @@
+                               uint8_t value);
+ 
+ /*
++ * R0451 SCRATCH (Gate 0 blast-radius measurement, never shipped): the
++ * autovectored interrupt-acknowledge bus cycle - a CPU-space (FC=111)
++ * word read at A23-A4 high, A3-A1 = level, terminated by VPA as an
++ * M6800 read cycle (UM Sec 5.1.4, Appendix B.2 / Figure B-6). No
++ * storage transfer: the vector number is generated internally. Timed
++ * as AM_BUS_ACCESS_ESYNC when a bus is attached; a no-op otherwise
++ * (bench posture).
++ */
++am_status_t am_memory_iack_cycle(am_memory_t *memory, uint8_t level);
++
++/*
+  * The untimed storage path (ADR-0015 Decision 3): six functions that
+  * NEVER consult the bus, whether one is attached or not. They exist
+  * because three real callers must reach storage WITHOUT asking for a

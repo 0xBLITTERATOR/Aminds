@@ -1,0 +1,114 @@
+=== Aminds R0326 CPU Instruction Timing Exposure verification ===
+
+test_timing_struct_has_no_padding
+  [PASS] *** sizeof(am_cpu_instruction_timing_t) is exactly 8 - four uint16_t with no padding bytes, so the frozen whole-struct memcmp determinism comparisons stay exact
+  [PASS] AM_CPU_TIMING_KIND_NONE is 0, so am_cpu_init's own memset yields "no successful execution yet" for free
+test_init_publishes_nothing
+  [PASS] after am_cpu_init the field reads NONE 0(0/0) - no successful execution has happened
+test_reset_clears_the_field_to_none
+  [PASS] a NOP first puts real data in the field, so the reset below has something to clear
+  [PASS] am_cpu_reset succeeds
+  [PASS] *** am_cpu_reset clears the field back to NONE 0(0/0); the RESET SEQUENCE's own documented cost - Table 8-14, RESET 40(6/0) - is deliberately NOT published here: reset-sequence timing is ADR-0013 obligation C(i), owned by ADR-0015
+test_nop_publishes_the_table_8_12_cell
+  [PASS] NOP executes
+  [PASS] *** NOP publishes EXACT 4(1/0) - Table 8-12, row NOP, Register column
+  [PASS] a second NOP executes
+  [PASS] a second NOP publishes 4(1/0) again - the field describes ONE execution, it does not accumulate
+test_move_l_dn_ai_publishes_the_table_8_3_cell
+  [PASS] MOVE.L D1,(A0) executes
+  [PASS] *** MOVE.L Dn,(An) publishes EXACT 12(1/2) - Table 8-3 (Move Long), row Dn, column (An): the single 32-bit store is TWO documented word write cycles, ADR-0013 3(a)
+test_move_w_ai_dn_publishes_the_table_8_2_cell
+  [PASS] MOVE.W (A0),D1 executes
+  [PASS] *** MOVE.W (An),Dn publishes EXACT 8(2/0) - Table 8-2 (Move Byte and Word), row (An), column Dn
+test_move_w_ai_dn_trapped_publishes_the_address_error_convention
+  [PASS] MOVE.W (An),Dn with an odd An returns AM_OK - ADR-0011's trapped-success contract
+  [PASS] pc is the Address Error handler's address: the trap really fired
+  [PASS] *** an execution consumed by an Address Error publishes CONVENTION 50(4/7) - Table 8-14, row Address Error - NOT the instruction's own 8(2/0) cell: convention X-C2 under hypothesis H-8, the entry cost alone, since no source documents the aborted instruction's pre-fault clocks
+test_odd_pc_publishes_the_address_error_convention
+  [PASS] an odd pc returns AM_OK - the Address Error entry itself succeeded
+  [PASS] pc is the Address Error handler's address
+  [PASS] *** the instruction-FETCH Address Error path publishes the same CONVENTION 50(4/7) - Table 8-14, row Address Error - through the single publication point inside am_cpu_raise_address_error, with no wrapper or call-site edit
+test_bcc_publishes_the_four_table_8_9_cells
+  [PASS] BEQ.B with Z set executes
+  [PASS] the byte branch was really taken
+  [PASS] *** Bcc byte displacement, branch taken publishes EXACT 10(2/0) - Table 8-9, row Bcc Byte, column Branch Taken
+  [PASS] BEQ.B with Z clear executes
+  [PASS] the byte branch really fell through
+  [PASS] *** Bcc byte displacement, branch NOT taken publishes EXACT 8(1/0) - Table 8-9, row Bcc Byte, column Branch Not Taken: an outcome only the resolver knows
+  [PASS] BEQ.W with Z set executes
+  [PASS] the word branch was really taken
+  [PASS] *** Bcc word displacement, branch taken publishes EXACT 10(2/0) - Table 8-9, row Bcc Word, column Branch Taken
+  [PASS] BEQ.W with Z clear executes
+  [PASS] the word branch really fell through, past the extension word
+  [PASS] *** Bcc word displacement, branch NOT taken publishes EXACT 12(2/0) - Table 8-9, row Bcc Word, column Branch Not Taken - larger than its own taken cell, which is exactly why a static per-row number could not describe this family
+test_bcc_publication_covers_the_whole_family
+  [PASS] BNE.B with Z clear executes
+  [PASS] *** a second condition, BNE, publishes the same Table 8-9 taken cell 10(2/0) - one edit in the shared resolver covers all fourteen conditions
+  [PASS] BNE.B with Z set executes
+  [PASS] BNE not taken publishes the Table 8-9 byte not-taken cell 8(1/0)
+test_bra_publishes_its_own_row_not_the_resolver_s
+  [PASS] BRA.B executes
+  [PASS] *** BRA.B publishes Table 8-9's own BRA cell 10(2/0) from handle_bra's own body - not via resolve_conditional_branch, which it has never called
+  [PASS] BRA.W executes
+  [PASS] BRA.W publishes the same 10(2/0): Table 8-9 prints one cell for both displacement forms, and BRA - unlike Bcc - has no not-taken case at all
+test_lsl_w_dn_publishes_the_table_8_7_formula
+  [PASS] LSL.W #1,D1 publishes EXACT 8(1/0) - Table 8-7's own 6+2n formula evaluated with the handler's own shift count
+  [PASS] LSL.W #2,D1 publishes EXACT 10(1/0) - Table 8-7's own 6+2n formula evaluated with the handler's own shift count
+  [PASS] LSL.W #3,D1 publishes EXACT 12(1/0) - Table 8-7's own 6+2n formula evaluated with the handler's own shift count
+  [PASS] LSL.W #4,D1 publishes EXACT 14(1/0) - Table 8-7's own 6+2n formula evaluated with the handler's own shift count
+  [PASS] LSL.W #5,D1 publishes EXACT 16(1/0) - Table 8-7's own 6+2n formula evaluated with the handler's own shift count
+  [PASS] LSL.W #6,D1 publishes EXACT 18(1/0) - Table 8-7's own 6+2n formula evaluated with the handler's own shift count
+  [PASS] LSL.W #7,D1 publishes EXACT 20(1/0) - Table 8-7's own 6+2n formula evaluated with the handler's own shift count
+  [PASS] LSL.W #8,D1 publishes EXACT 22(1/0) - Table 8-7's own 6+2n formula evaluated with the handler's own shift count
+test_divu_non_zero_divisor_publishes_the_tabulated_maximum
+  [PASS] DIVU.W D1,D0 divides 100 by 5
+  [PASS] *** DIVU's successful division publishes MAXIMUM 140(1/0) - Table 8-4, row DIVU, column op <ea>,Dn, the STARRED cell ("maximum basic value", the source's own "less than 10% difference between best- and worst-case"); charging the maximum is ADR-0013 3(c)'s recorded convention, and the Dn source form adds 0 effective-address time
+  [PASS] DIVU.W D1,D0 overflows
+  [PASS] the overflow outcome really happened - V is set
+  [PASS] *** DIVU's overflow-with-V-set outcome publishes the same MAXIMUM 140(1/0): Table 8-4 prints ONE cell for the division, and inventing a smaller figure for the early-out would fabricate
+test_divu_zero_divisor_publishes_the_divide_by_zero_entry
+  [PASS] DIVU.W with a zero divisor traps
+  [PASS] pc is the Zero Divide handler's address
+  [PASS] *** the zero-divisor outcome publishes EXACT 38(4/3) - Table 8-14, row Divide by Zero, published centrally by am_cpu_raise_exception; the printed cell's own "+" word-effective-address term is 0 for this Dn-source form
+test_stop_in_supervisor_mode_publishes_convention_x_c1
+  [PASS] STOP #$2700 executes in supervisor mode
+  [PASS] *** STOP publishes EXACT 4(0/0) - X-C1 DISCHARGED (R0425, ADR-0035). The prefetch model IS the fetch-ahead X-C1 recorded as missing: STOP's opcode comes from the lookahead and its immediate from the overlay-aware no-bus prefetch read, both charged to predecessors, and STOP prefetches nothing (it halts) - so it matches the printed Table 8-12 cell 4(0/0) exactly, and the 8(2/0) convention is retired
+test_stop_in_user_mode_publishes_the_privilege_violation_entry
+  [PASS] STOP in user mode returns AM_OK
+  [PASS] pc is the Privilege Violation handler's address
+  [PASS] *** STOP's privileged rejection publishes EXACT 34(4/3) - Table 8-14, row Privilege Violation - not STOP's own cell: one form, two outcomes, two different documented costs
+test_trap_publishes_the_table_8_14_entry
+  [PASS] TRAP #0 executes
+  [PASS] *** TRAP #0 publishes EXACT 34(4/3) - Table 8-14, row TRAP Instruction - with no edit to handle_trap at all: its only outcome is an entry, so the central publication covers it and the row needs only its gate
+  [PASS] TRAP #15 executes
+  [PASS] TRAP #15 publishes the same 34(4/3): both ends of the 32-47 vector range map to the one TRAP Instruction row
+test_add_w_ai_dn_publishes_base_plus_effective_address
+  [PASS] ADD.W (A0),D1 executes
+  [PASS] *** ADD.W (An),Dn publishes EXACT 8(2/0) - the "+" composition: Table 8-4, row ADD/ADDA, size Byte-Word, column op <ea>,Dn is 4(1/0)+, and Table 8-1 (Effective Address Calculation Times), row (An), column Byte-Word is 4(1/0); neither printed cell is stored pre-added, the sum is formed at publication
+test_the_rollout_posture_has_ended
+  [PASS] a proof-set NOP executes first
+  [PASS] the field holds real data, 4(1/0), before the un-attached form runs
+  [PASS] MULU.W (A0),D0 executes
+  [PASS] *** the campaign's last placeholder now publishes EXACT 42(2/0) - Table 8-4's own documented MULU formula 38+2n evaluated at n=0 for a zero source, composed with Table 8-1's (An) word EA time. No dispatch row reads UNAVAILABLE any more
+test_a_trapped_form_publishes_the_entry_it_reaches
+  [PASS] the trapped form returns AM_OK
+  [PASS] the Address Error entry really happened
+  [PASS] *** an execution consumed by an Address Error publishes the ENTRY's own cost, CONVENTION 50(4/7) - convention X-C2, not the instruction's own figure: the instruction never completed, and every handler leaves its publish off the trapped path so the central publisher's value is the one that stands
+test_a_failing_memory_access_leaves_the_cpu_untouched
+  [PASS] an injected operand-read failure (R0355) returns AM_ERROR_INVALID_ARGUMENT
+  [PASS] *** the whole am_cpu_t is byte-for-byte unchanged after a mid-instruction Memory failure - the publication sits after the handler's last fallible operation, so a half-executed instruction publishes nothing
+test_an_uninitialized_cpu_leaves_the_field_untouched
+  [PASS] an uninitialized CPU is rejected with AM_ERROR_NOT_INITIALIZED
+  [PASS] the whole am_cpu_t, the timing field included, is byte-for-byte unchanged
+test_publication_is_deterministic
+  [PASS] *** two CPUs AND their memories, driven through an identical mixed sequence - published forms, an UNAVAILABLE form and a failing execution - stay byte-for-byte identical at every step, returning identical statuses: publication is a pure function of the same inputs
+test_the_interrupt_primitive_publishes_convention_x_c7
+  [PASS] the field holds the NOP's own 4(1/0) before the interrupt is presented
+  [PASS] a level 0 request is declined - the valid idle encoding
+  [PASS] a NOT-taken request publishes NOTHING - the field still reads the NOP's 4(1/0), exactly as cpu and memory are left completely untouched
+  [PASS] a level 7 interrupt request is accepted
+  [PASS] the interrupt was really taken - entry completed
+  [FAIL] *** X-C7 (R0353, ADR-0015 Decision 10): the taken interrupt publishes Table 8-14's Interrupt row 44(5/3) AS PRINTED, kind CONVENTION - its footnote, "the interrupt acknowledge cycle is assumed to take four clock periods", is disclosed through the kind and not silently corrected, because the Amiga's acknowledge is autovectored and E-clock-synchronised and H-6 remains OPEN
+  [PASS] and the entry cleared the stopped state - already clear here, since this CPU was running: the exit from STOP is the entry primitive's, never the caller's
+
+=== RESULT: 1 CHECK(S) FAILED ===

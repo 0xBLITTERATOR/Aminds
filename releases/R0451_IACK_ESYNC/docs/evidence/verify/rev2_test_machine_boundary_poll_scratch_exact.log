@@ -1,0 +1,150 @@
+=== Aminds R0353 Machine Timing - Boundary Poll, Clause (ii), STOP, X-C7 verification ===
+
+test_a_level_0_poll_leaves_clause_iii_byte_identical
+  [PASS] a reset chipset presents level 0 - "all lines negated indicates no interrupt request" (M68000 UM Sec 6.3.2), the valid idle encoding
+  [PASS] am_chipset_ipl reports that level - since R0407 the level Paula DERIVES from INTENA/INTREQ, which after a reset are both zero (ADR-0023 D3/D6)
+  [PASS] the bus's sample history starts at 0: no level has been presented yet
+  [PASS] a NOP step with level 0 presented returns AM_OK
+  [PASS] *** the step still charges EXACTLY 2 CCK - NOP's Table 8-12 4(1/0), one word bus cycle with a zero remainder: wiring the poll in changed nothing about clause (iii) when nothing is pending
+  [PASS] the charge came from the instruction's own published EXACT cell, n == 4 - the poll published nothing of its own
+  [PASS] the NOP really executed
+  [PASS] a NOP leaves the CPU running: the stopped state is untouched
+  [PASS] the poll recorded the level it saw - still 0, so the sample history is unchanged
+  [PASS] the reference machine steps identically
+  [PASS] two machines stepped with level 0 presented are STATE-EQUAL - the poll is a pure read when no interrupt is pending
+  [PASS] both machines' wiring is sound - the checked fact the state-equality exclusion rests on
+test_a_masked_interrupt_is_not_taken_and_the_step_is_clause_iii
+  [PASS] the MOVE #$2500,SR step returns AM_OK
+  [PASS] the CPU itself loaded interrupt mask 5
+  [PASS] MOVE #imm,SR charged its Table 8-12 16(3/0) = 8 CCK, leaving an EVEN boundary
+  [PASS] the next step, with level 5 presented, returns AM_OK
+  [PASS] *** the NOP executed - a level EQUAL to the mask is inhibited, so the step is clause (iii) and not clause (ii)
+  [PASS] nothing was pushed: a not-taken request leaves cpu AND memory completely untouched (ADR-0012's own contract, unchanged)
+  [PASS] the step charged exactly the NOP's 2 CCK - a not-taken poll costs no machine time of its own
+  [PASS] the field holds the NOP's own cell, not X-C7: a not-taken request publishes NOTHING
+  [PASS] and the value present is the one THIS step produced, never a stale one
+  [PASS] *** prev_ipl was updated even though the request was declined - the sample history records what was PRESENTED, not what was taken (level-7 edge detection needs the presented level)
+  [PASS] the mask is unchanged: no entry happened, so nothing updated it
+test_a_taken_interrupt_is_the_whole_step
+  [PASS] the MOVE #$2000,SR step returns AM_OK
+  [PASS] the CPU itself loaded interrupt mask 0
+  [PASS] the boundary the interrupt is recognised at is EVEN - so the entry pays no parity wait and the step's total is the documented one exactly
+  [PASS] the step with level 5 presented returns AM_OK
+  [PASS] *** the step IS clause (ii): pc is the level-5 autovector's handler (vector 29 at $074, Table 6-2), and the NOP at PROGRAM_BASE+4 was NOT executed
+  [PASS] the simple 6-byte (PC, SR) Group 1 frame was pushed - Figure 6-5, not Address Error's Group 0 frame
+  [PASS] the interrupt mask was set to the acknowledged level (Sec 6.2.5 / Sec 6.3.2)
+  [PASS] the stopped state is untouched - it was 0, the CPU was running, and a taken entry clears a flag that was already clear
+  [FAIL] *** X-C7: the entry published Table 8-14's Interrupt row 44(5/3) AS PRINTED, kind CONVENTION - the four-clock-acknowledge footnote is disclosed, not silently corrected, and H-6 (the Amiga's real VPA/E-clock acknowledge) stays open
+  [FAIL] *** the clause-(ii) step charged EXACTLY 22 CCK - 44 documented clock periods at ADR-0013 Decision 1's 2 clocks per colour clock - through the SAME am_bus_instruction_boundary clause (iii) uses: one charging path, no special case
+  [PASS] the boundary closed the entry's accounting and left no debt owed
+  [PASS] the poll recorded the presented level
+  [PASS] the probe machine lowers its mask the same way
+  [PASS] the entry primitive, called directly on the wired machine, takes the request
+  [FAIL] *** the wired entry performs FIVE granted word bus cycles - the vector read32 (2), the pc push32 (2) and the sr push16 (1) - verified against the body of am_cpu_raise_exception, not assumed
+  [PASS] settling the last grant's own debt returns AM_OK
+  [FAIL] those five cycles cost 10 CCK of real bus time (2 CCK each, F-9's four clock periods per 16-bit cycle), so the boundary remainder is 22 - 10 = 12 CCK
+  [PASS] 10 granted + 12 remainder == 22: the specification's Sec 6 arithmetic, restated here so the split is asserted and not merely narrated
+test_the_entry_s_real_accesses_are_the_recorded_difference
+  [PASS] a level 3 request above a zero mask is taken
+  [FAIL] the entry's five granted word cycles are its whole real bus traffic
+  [PASS] X-P16: the documented THREE write cycles are performed exactly - the frame push is complete, pc push32 (2) plus sr push16 (1)
+  [PASS] *** X-P16: actual (2/3) against the published documented (5/3) - THREE fewer read cycles, from two separately named causes: the handler-prefetch PAIR the fetch-ahead S-1 does not model (-2, X-P15's phenomenon), and the interrupt-acknowledge cycle this model does not perform at all (-1, ADR-0012's own scope boundary; H-6 open)
+  [PASS] and X-C7's own cell satisfies the invariant that gates X-C6, 4*(r+w) <= n: 44 >= 4*(5+3) = 32, so a taken entry can never reach the negative-remainder branch
+test_stop_halts_the_cpu_at_one_cck_per_step
+  [PASS] a freshly reset CPU is not stopped
+  [PASS] the STOP step returns AM_OK
+  [PASS] *** STOP really halts now: handle_stop sets the CPU's own stopped flag, and the "halt half is unobservable" posture R0301 disclosed ends here
+  [PASS] STOP loaded the full sr from its immediate operand
+  [PASS] pc advanced past both of STOP's words - the CPU is halted AT the next instruction, not before its own
+  [PASS] the STOP step charged 2 CCK - X-C1 DISCHARGED (R0425): STOP does ZERO bus reads, so this is the deferred-elapse settlement at its boundary, not real bus time
+  [PASS] ten halted steps all return AM_OK - halting is not an error
+  [PASS] *** clause (i): each undisturbed halted step is EXACTLY ONE CCK - the smallest amount of machine time after which the whole machine is again observable (ADR-0013 Decision 2)
+  [PASS] *** the CPU is BYTE-IDENTICAL across all ten halted steps - a stopped CPU is never offered an instruction, so nothing of it can change
+  [PASS] and pc in particular did not advance: the NOP after STOP was never fetched
+  [PASS] a halted step grants no bus cycle and owes no time - it is idle machine time, ticked through the same per-CCK order every other CCK is entered through
+  [PASS] the published field still reads STOP's own discharged X-C1 4(0/0) EXACT (R0425): a halted step executes nothing, so it publishes nothing and leaves no stale-looking fresh value
+  [PASS] ten idle CCK stayed inside line 0 - the beam moved with the halt, as it must: machine time never stops just because the CPU has
+test_stop_exits_only_through_a_taken_interrupt
+  [PASS] the STOP #$2300 step returns AM_OK
+  [PASS] the CPU is stopped with the mask STOP itself loaded, 3
+  [PASS] a step with level 3 presented returns AM_OK
+  [PASS] *** an INHIBITED level does not wake a stopped CPU - only an ACKNOWLEDGED interrupt does (User's Manual Sec 6, STOP)
+  [PASS] and that step was still clause (i)'s single CCK
+  [PASS] the poll still recorded the presented level
+  [PASS] *** one halted step has left the boundary on an ODD slot - clause (i)'s single CCK flips the slot parity every time
+  [PASS] the step with level 4 presented returns AM_OK
+  [PASS] *** the stopped state is cleared by the CPU MODULE, inside the entry primitive, on a taken and COMPLETED entry - the machine loop never writes cpu->stopped (ADR-0015 Decision 10, union item 13; Manifest Sec 15.6, one writer per state element)
+  [PASS] pc is the level-4 autovector's handler (vector 28)
+  [PASS] the mask was raised to the acknowledged level
+  [FAIL] *** the exit step charged X-C7's full 22 CCK PLUS one parity-denial CCK - leaving the stopped state IS clause (ii), never a free transition, and clause (iii)'s own "bus waits included" applies to it identically: the documented total is charged in full and the wait sits on top of it, never inside it
+  [FAIL] and it published X-C7, exactly as an entry from a running CPU does: the entry path is one path, whether or not the CPU was stopped
+  [PASS] the denial re-phased the machine: the boundary is even
+  [PASS] the following step returns AM_OK
+  [PASS] *** the next step is clause (iii) again - the handler's first NOP, charged its own 2 CCK: ADR-0012's two halves, a stopped state and a polling loop, are closed TOGETHER in this one function
+test_level_7_is_edge_triggered_and_does_not_retrigger
+  [PASS] reset leaves the mask at 7 - and level 7 is taken anyway, so this test also exercises the mask-piercing half of the recognition rule
+  [PASS] the step at the 0 -> 7 transition returns AM_OK
+  [PASS] *** level 7 PIERCES the mask - it "cannot be inhibited by the interrupt priority mask, thus providing a 'nonmaskable interrupt' capability" - now observable through the machine step rather than only through a direct primitive call
+  [FAIL] and the entry charged X-C7's 22 CCK
+  [PASS] the bus's sample history now holds 7
+  [PASS] two further steps with 7 still held return AM_OK
+  [PASS] *** a HELD level 7 does not retrigger: both steps executed the handler's own NOPs. Real hardware generates a level 7 interrupt "each time the interrupt request level changes from some lower level to level 7" (Sec 6.3.2) - a TRANSITION, not a held state, which is why the sampler must remember the previous level at all
+  [PASS] and those two steps cost 2 CCK each, not 22: no entry happened
+  [PASS] the history still holds 7 while 7 is still held
+  [PASS] a step with the level withdrawn returns AM_OK
+  [PASS] the withdrawal is recorded - the history tracks what is PRESENTED, so the next rise is a genuine edge
+  [PASS] the step at the new 0 -> 7 transition returns AM_OK
+  [FAIL] *** dropping the level and re-raising it DOES retrigger - the edge is what is detected, and detecting it is exactly what ADR-0012 could not do without a sampler
+test_levels_one_to_six_are_level_sensitive
+  [PASS] the MOVE #$2000,SR step returns AM_OK
+  [PASS] the first step with level 6 held returns AM_OK
+  [FAIL] level 6 above a zero mask is taken - the entry is the whole step
+  [PASS] the mask is now 6, so the SAME held level 6 is inhibited by the CPU's own rule
+  [PASS] the handler's MOVE #$2000,SR step returns AM_OK
+  [PASS] the handler lowered the mask back to 0
+  [PASS] the next step with level 6 STILL held returns AM_OK
+  [FAIL] *** a HELD level 6 retriggers as soon as the mask allows it - levels 1-6 are LEVEL-sensitive, and only level 7's edge rule is special. The edge rule must therefore never be generalised to the other six levels
+  [PASS] prev_ipl carried 6 across all of it, and gated nothing: it is consulted for level 7 and for nothing else
+test_the_pushed_sr_is_the_pre_entry_copy_read_back_from_storage
+  [PASS] the MOVE #$2205,SR step returns AM_OK
+  [PASS] the pre-entry sr is $2205 - mask 2, X and C set
+  [PASS] the level-6 entry step returns AM_OK
+  [PASS] the post-entry sr is $2605 - the mask raised to 6, Supervisor still set, Trace still clear, and all five CCR bits untouched
+  [PASS] the frame's sr word is readable at the new top of stack
+  [PASS] the frame's pc long is readable at the new top of stack + 2
+  [PASS] ssp really moved down by the 6-byte frame
+  [PASS] *** ADR-0013 Decision 6's structural confirmation, re-established against the IMPLEMENTED bus path: the SR in the frame is the PRE-ENTRY copy, MASK INCLUDED ($2205, mask 2 - not the post-entry $2605) - which is exactly what RTE must restore. Real hardware copies sr, then sets S / clears T / sets the mask, then pushes the copy; this implementation pushes the pre-entry sr and applies the mask afterwards, and the FINAL state is identical in every field
+  [PASS] and the frame's own mask field reads 2 - the level the CPU was running at when the interrupt arrived, not the level it acknowledged
+  [PASS] the frame's pc is the address of the instruction that would have been executed had the interrupt not been taken (Sec 6.3.2) - the boundary poll satisfies that precondition naturally, because a step polls at an instruction boundary
+  [PASS] the pushed value and the live value genuinely DIFFER - this test is exercising the ordering property, not passing through a case where both happen to be equal
+test_reset_zeroes_the_new_state_and_the_bench_posture_survives
+  [PASS] am_machine_init leaves ipl, prev_ipl, external_ipl and stopped all zero - each gets its default from the same memset every other field does
+  [PASS] the STOP #$2700 step returns AM_OK
+  [PASS] the CPU is halted with the mask STOP loaded, 7
+  [PASS] one halted step with level 6 held returns AM_OK
+  [PASS] *** R0407: all three fields are now non-zero - a stopped CPU, a held (but inhibited) level 6, and the sample the poll recorded. This assertion used to read the chipset FIELD and is reworded to the accessor plus CC-9's composition, which is what the poll itself does: Paula presents 0, the connector drives 6, the wires carry 6
+  [PASS] am_machine_reset returns AM_OK
+  [PASS] *** R0407 (ADR-0023 D4, the reviewer's NF-9): reset zeroes the CONNECTOR's drive too, so the wires carry nothing at all afterwards. Asserted on the field this test actually drove - checking only chipset.ipl would have gone VACUOUS the moment the drive moved to the bus, which is exactly the failure mode a migration produces when the assertions are renamed without being re-read
+  [PASS] *** reset zeroes the sample history - the first level presented after a reset is always a fresh edge
+  [PASS] *** reset clears the stopped state - am_cpu_reset's own commit block, so a failed reset still leaves the CPU completely untouched
+  [PASS] and reset still ends at cck == 20: R0353 changed nothing about the reset sequence's own cost (ADR-0015 Decision 9)
+  [PASS] the wiring is untouched by reset, as before
+  [PASS] an initialized-but-never-reset machine sits at the origin of time
+  [PASS] it steps without error - a legitimate bench posture, not an error
+  [PASS] and the step was clause (iii): the poll saw level 0 on a never-reset machine and declined, exactly as it does on a reset one
+  [PASS] no new state was disturbed by stepping a never-reset machine
+  [PASS] 40 steps on each of two independent machines all return AM_OK
+  [PASS] *** two machines driven through STOP, halted steps, a taken entry and ordinary instructions are STATE-EQUAL - determinism holds across all three clauses, with the two new state fields included in the comparison
+  [PASS] both measured the same machine time, and the run really cost more than 40 idle CCK
+  [PASS] each machine's wiring is sound and points only into ITSELF, unchanged by the run
+test_new_api_argument_validation
+  [PASS] am_chipset_ipl(NULL, out) is rejected
+  [PASS] am_chipset_ipl with a NULL output pointer is rejected - the level is the whole result, so there is nothing to report without it
+  [PASS] am_chipset_ipl before init is rejected
+  [PASS] no rejected call wrote through the output pointer
+  [PASS] a live chipset reports its presented level
+  [PASS] and reading the presented level advances no machine time: the poll is a read, and the boundary CCK it happens at is the one the step begins on (H-7's convention)
+  [PASS] am_chipset_tick returns AM_OK (real CIA work since R0406, edge sampling and the level derivation since R0407, still infallible on the real-work path)
+  [PASS] *** and the tick presented nothing: R0353's sentence "no source drives ipl" is retired - INTENA/INTREQ drive it now - but the RESULT is the same on a machine whose Paula has not been programmed, because an empty INTREQ derives level 0
+
+=== RESULT: 11 CHECK(S) FAILED ===

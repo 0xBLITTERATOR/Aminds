@@ -98,6 +98,39 @@ retrigger still happens). The other 126 checks of the suite pass, among
 them X-C7's own publication (44(5/3), CONVENTION), X-P16's write count
 and the 4(r+w) ≤ n invariant.
 
+**Correction, 2026-09-11 (Gate 2 attempt 1, C-1a): the inventory was
+taken from the failing set, which is the Family A corollary (b) defect.**
+Swept from the suite itself instead (every CHECK over `X_C7_*`, `ENTRY_*`
+or the X-C7 kind; `grep -n` on the file), the assertions that encode the
+entry shape A1 changes are **eleven**, not nine. The two extra ones pass
+on the scratch only because they compare constants:
+- **:503**, `X_C7_TOTAL_CCK - ENTRY_GRANTED_CCK == ENTRY_REMAINDER_CCK`
+  (22 − 10 = 12; under A1 it is six cycles, 12 CCK, remainder 10);
+- **:556**, `r == ENTRY_REAL_READS + 3u`, narrated "the
+  interrupt-acknowledge cycle this model does not perform at all". That is
+  false under A1. Once `ENTRY_REAL_READS` becomes 3 (as :551's revision
+  needs), the check must become `+ 2u`.
+
+With X-C7 published EXACT (ADR-0024 A1.2.3, revision 2), three kind checks
+join the set: :464 and :694 in this suite, and one in R0326's
+`test_cpu_timing_exposure.c`
+(`test_the_interrupt_primitive_publishes_convention_x_c7`, :756, check at
+:782).
+
+**Re-measured on `main` at `246fe66c`** with the EXACT scratch
+(`evidence/scratch_iack_rev2.diff`, which also rejects a level outside
+1..7). Of 170 `verify` commands, the base passes 170. The scratch fails
+exactly two (`evidence/verify/rev2_*`):
+- `test_machine_boundary_poll`: 11 checks (the CHECK statements at :464,
+  :471, :495, :500, :551, :689, :694, :740, :765, :786, :796);
+- `test_cpu_timing_exposure`: 1 check (:782).
+
+**The true casualty set is 14 assertions**, plus the constants at :96–115:
+- 13 in R0353's suite (the 11 failing, plus :503 and :556);
+- 1 in R0326's.
+
+No golden moves.
+
 **Disposition:** these are **assertions of a frozen release's suite
 (R0353), not goldens**. They are exact-CCK statements of the convention
 this release overturns, so their revision is the release's named
@@ -238,7 +271,8 @@ free.
 Pattern `X-C7|X_C7|x_c7|44\(5/3\)|X-P16|X_P16|H-6\b|\bIACK\b|interrupt[- ]acknowledge`
 over all tracked files outside `releases/` (inside `releases/`, only
 frozen folders R0325, R0352, R0353, R0354, R0367, R0408, R0425, R0436 hit
-— never edited, §11.2). Live sites Gate 3 must touch or annotate:
+— never edited, §11.2 *[corrected 2026-09-11, Gate 2 attempt 1 B-1: the
+rule is Manifest §36.2; §11.2 is the authority order]*). Live sites Gate 3 must touch or annotate:
 
 | file (hits) | what goes stale |
 |---|---|
@@ -248,8 +282,11 @@ frozen folders R0325, R0352, R0353, R0354, R0367, R0408, R0425, R0436 hit
 | `include/aminds/am_machine.h` (4) | :252–253, :313–315 |
 | `include/aminds/am_bus.h` (1) | :252 (H-6 in the event-accurate list) and the ESYNC class doc (a CPU-space ESYNC cycle joins the CIA windows) |
 | `include/aminds/am_memory.h` | the new entry point's contract (none today) |
-| `tests/machine/test_machine_boundary_poll.c` (38) | the nine checks of §2 and their narration |
-| `tests/machine/test_cpu_timing_exposure.c` (10) | narration of X-C7/H-6 (the check itself passes) |
+| `tests/machine/test_machine_boundary_poll.c` (38) | the nine checks of §2 and their narration *[2026-09-11: thirteen assertions and the constants at :96–115, per §2's correction]* |
+| `tests/machine/test_cpu_timing_exposure.c` (10) | narration of X-C7/H-6 (the check itself passes) *[2026-09-11: with X-C7 EXACT, the check at :782 is a casualty, per §2's correction]* |
+| `src/machine/am_memory.c` file header (:11-37) *[added 2026-09-11, Gate 2 attempt 1 C-6]* | "the six public accessors … the CPU's TIMED bus-cycle path" (a seventh timed entry joins) and the CIA rows as ESYNC's only members |
+| `src/machine/am_machine.c` (:317-319) *[added 2026-09-11, C-6]* | "its frame pushes and vector read already ran as timed bus cycles through the six accessors" |
+| `tests/check_bus_discipline.sh` *[added 2026-09-11, C-5]* | check (3)'s pattern learns `am_memory_iack_cycle`; a sibling of check (1) confines its calls to `am_cpu.c` |
 | `tests/machine/test_esync_access.c` (2) | :47–49 ("ADR-0024 D5 keeps X-C7's printed 44(5/3)") |
 | `tests/machine/test_cpu_interrupt.c` (1), `test_machine_timed_bus.c` (1), `test_cpu_timing_miscellaneous.c` (1) | narration only (the last is CHK's own 44(5/3), a coincidence of value — not affected) |
 | `CMakeLists.txt` (4) | R0353 suite comment and echo label |
