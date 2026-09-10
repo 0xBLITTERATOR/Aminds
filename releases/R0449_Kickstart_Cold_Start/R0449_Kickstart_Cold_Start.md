@@ -209,12 +209,24 @@ Target (Gate 4, Francesco's alone):
    a register row with an owner (R0450's Gate 2: the ROM's blit programs
    are there to check against — a question, not a claim) and a second
    trigger: hardware evidence Francesco chooses to admit.
-7. **`fifo_empty_drains = 0`** (and `max_drain_gap_us` below 144 µs)
-   over a stretch of the Kickstart stage that includes status lines —
-   the counters reset after the stage's load, reset and governor prime
-   (R0447's procedure, `main.c` ~:1155-1158), the status figure cumulative
-   from there (m-6) — (C-4: the guest makes no sound — AUD0–3EN are never set in the host
-   runs — so an ear cannot tell pass from fail; the instrument can).
+7. **AMENDED 2026-09-11, BEFORE ANY TARGET READING (G3-F1, the host Gate 4
+   finding):** `fifo_empty_drains` does **not increase between the t=15 s
+   status line and the last status line** (≥ t=60 s) — i.e. across the
+   stretch where the ROM's display is on and every step is short (host:
+   `max_step_cck` = 97 from t=15 s). `max_drain_gap_us` is informational
+   (a running maximum since the stage start). **Why amended, and why now:**
+   between ≈ 2 and 7 s after reset the model's Copper walks memory past its
+   list (intuition's view with a NULL LOF list, COP2LC → `$276`) and holds
+   the chip bus for up to 68,241 CCK (≈ 19 ms) inside ONE CPU step; no
+   HAL drain can run inside a model step, so the FIFO empties there by
+   construction — a wait the HAL does not own (the polled-delivery
+   residual's own clause), predicted from the host, not a defect of R0449's
+   own scope. The criterion as first written would fail for that reason
+   alone and measure nothing R0449 changes; it is re-scoped to the stretch
+   it can judge, recorded before the reading (condition-trigger
+   discipline: a pre-declared number may be amended with its reason BEFORE
+   the reading, never after). The guest makes no tone (AUD0–3EN clear;
+   one DC step at ≈ 6.4 s, possibly one click on the jack).
 
 ## Gate plan
 
@@ -238,8 +250,8 @@ Target (Gate 4, Francesco's alone):
   sheet: power on → the R0447 scale plays (listen; the standing first
   test) → the Kickstart stage starts (the UART opening line, the LED
   transition) → the hand appears ≈ 8 s later (photograph it) → let it
-  run ≥ 60 s of Amiga time (status lines with ratio 100 and
-  `fifo_empty_drains` 0) → paste the whole UART.
+  run ≥ 60 s of Amiga time (status lines with ratio 100; `fifo_empty_drains`
+  flat from the t=15 s line on — acceptance 7 as amended) → paste the whole UART.
   **Then ONE extra ordinary boot** of the main image built WITHOUT the
   ROM (the R-PO stage runs): the A72 real-time reading owed by R0450,
   R0452 and R0453 together — the `none` ratio on busy_real against the
