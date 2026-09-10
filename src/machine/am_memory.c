@@ -559,6 +559,25 @@ static uint8_t timed_byte_read(const am_memory_t *memory, uint32_t address)
     /* R0406, clause (3). */
     cia = cia_for_cycle(memory, address & 0x00FFFFFFu, &reg);
     if (cia != NULL) {
+        /*
+         * R0452 (ADR-0055 D3): the disk sense lines are refreshed from
+         * CIA-B's SEL0* pin IMMEDIATELY BEFORE every guest read of CIA-A
+         * PRA, and here only - this is the one byte read every CPU access
+         * to a CIA composes from, so no write, DDR change, PBON underflow
+         * or RESET can reach the program stale (C-1). Memory -> Chipset is
+         * the ratified direction for this function family (the OVL clause
+         * below; am_chipset_custom_strobe).
+         *
+         * The status is discarded for the structural reason am_cia_read's
+         * is, stated above: an attached chipset is always initialized
+         * (am_machine_init is the one wiring site), and a NULL chipset
+         * cannot reach this line (cia_for_cycle returns NULL without one).
+         * Were it ever to fail, CIA-A keeps its previous - pulled-up or
+         * last-derived - wiring, never an invented one.
+         */
+        if (cia == &memory->chipset->cia_a && reg == AM_CIA_REG_PRA) {
+            (void)am_chipset_disk_sense(memory->chipset);
+        }
         (void)am_cia_read(cia, reg, &value);
         return value;
     }

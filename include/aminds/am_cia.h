@@ -181,6 +181,17 @@ typedef struct am_cia {
      * because of passive pull-ups" (node0153). Both default to 0xFF at
      * reset; a future driver (keyboard, disk) lowers bits by wiring,
      * not by patching the chip.
+     *
+     * R0452 (ADR-0055 D3): on CIA-A, port_a_input bits 2-5 (the disk
+     * sense lines CHNG*, WPRO*, TK0*, RDY*, node0117) are DERIVED
+     * wiring - the internal drive DF0, present and empty, answers when
+     * CIA-B PB3 (SEL0*) selects it. They are recomputed from that pin
+     * immediately before every guest read of CIA-A PRA (am_memory.c,
+     * through am_chipset_disk_sense -> am_cia_port_a_input_bits, mask
+     * 0x3C), so between two such reads this field holds a CACHE of the
+     * wiring, correct as of the last PRA read. Bits 0, 1, 6 and 7 keep
+     * the idle behaviour above. Writers: am_cia.c alone
+     * (tests/check_disk_sense_structure.sh).
      */
     uint8_t port_a_input;
     uint8_t port_b_input;
@@ -218,8 +229,40 @@ am_status_t am_cia_tod_tick(am_cia_t *cia);
  * behaviour derived from the chip. Returns 0 or 1; a bit above 7 or a
  * NULL/uninitialized cia returns 1 (the pulled-up level - a defensive
  * read of a floating line, never a crash path).
+ *
+ * R0452 (ADR-0055 D3, C-1): for CIA-A bits 2-5 the input level this
+ * reads is the one derived at the last guest read of PRA - the disk
+ * sense lines are refreshed there and nowhere else. A reader OUTSIDE
+ * the guest (a debugger, a state dump, a drive-layer diagnostic) must
+ * call am_chipset_disk_sense first, the rule ADR-0054 D4 set for
+ * am_chipset_denise_sync. No caller in src/ passes a CIA-A bit 2-5
+ * (tests/check_disk_sense_structure.sh).
  */
 int am_cia_port_a_pin(const am_cia_t *cia, uint8_t bit);
+
+/*
+ * R0452 (ADR-0055 D3) - port B's pin: the latch where DDRB makes the
+ * bit an output, the pulled-up input where it does not, and node0135's
+ * PBON override on PB6/PB7. It is the static prb_read that a PRB register
+ * read uses, so the two can never disagree. The machine reads PB3
+ * (SEL0*, the internal drive's select, node0117) through it. Returns 0
+ * or 1; total in the am_cia_port_a_pin shape (a bit above 7 or a
+ * NULL/uninitialized cia returns 1).
+ */
+int am_cia_port_b_pin(const am_cia_t *cia, uint8_t bit);
+
+/*
+ * R0452 (ADR-0055 D3) - the board presents new levels on port A's input
+ * lines: only the `mask` bits of `port_a_input` change, to `value`'s.
+ * Wiring data (ADR-0022 D1), never a register write. Its one caller in
+ * the model is am_chipset_disk_sense, with the literal mask 0x3Cu
+ * (PA2-PA5), so PA0 (OVL), PA1 (LED), PA6 and PA7 cannot be reached from
+ * the disk path (tests/check_disk_sense_structure.sh pins the literal).
+ *
+ * Returns: AM_OK, AM_ERROR_INVALID_ARGUMENT (NULL),
+ *          AM_ERROR_NOT_INITIALIZED (the field is then untouched).
+ */
+am_status_t am_cia_port_a_input_bits(am_cia_t *cia, uint8_t mask, uint8_t value);
 
 /*
  * R0419 - the CIA-A serial-receive seam (ADR-0034 D2/D3, F-KB3/F-KB4).

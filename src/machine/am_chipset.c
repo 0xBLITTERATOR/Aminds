@@ -3223,6 +3223,57 @@ am_status_t am_chipset_disk_output(am_chipset_t *chipset, uint16_t *out_word,
 }
 
 /*
+ * R0452 - THE DISK SENSE LINES (ADR-0055 D2/D3): the internal drive DF0,
+ * present and empty, answering on CIA-A PA2-PA5 when CIA-B's SEL0*
+ * selects it. am_chipset.h states the contract; this is the mechanism.
+ *
+ * It lives here because this module owns both CIAs (ADR-0022 D2) and the
+ * derivation is BOARD WIRING between them - neither chip knows the other
+ * exists. It stores nothing of its own: the answer goes into CIA-A's
+ * port_a_input and is rewritten before every guest read of PRA, which is
+ * what makes a stale value unobservable to the guest (D3, C-1).
+ *
+ * THE PIN, NOT THE LATCH (D3): SEL0* is PB3's effective level through
+ * am_cia_port_b_pin - the latch only where DDRB makes PB3 an output,
+ * otherwise the pull-up - so a PRB write with PB3 still an input selects
+ * nothing, and a later DDRB write alone can select DF0 (D5 case 3).
+ *
+ * THE TABLE (D2), PA5..PA2:
+ *   SEL0* = 0 (DF0 selected): 1 1 1 0 = $38
+ *     PA2 CHNG* low - node01AA: the change latch "is set when the drive
+ *       is first powered on, or whenever there is no diskette in the
+ *       drive", and "A selected drive will drive this signal low whenever
+ *       its internal 'disk change' latch is set". SOURCED.
+ *     PA3 WPRO* high - pulled low only with "a write-protected diskette
+ *       installed" (node01AA). SOURCED.
+ *     PA4 TK0* high - convention C-DK1: no head is modelled.
+ *     PA5 RDY* high - nothing "installed and rotating" with the motor on
+ *       (node01AA); with the motor off, convention C-DK2.
+ *   SEL0* = 1: 1 1 1 1 = $3C - every sense line is driven by "a selected
+ *     drive"; unselected they sit at their pull-ups (node01A9's 1 kOhm;
+ *     the CIA's own, ADR-0022 D1). SEL1*-SEL3* select nothing on this
+ *     machine (D1: no external drives), so they are not read.
+ *
+ * FALLIBLE OPERATIONS: one - am_cia_port_a_input_bits, which cannot fail
+ * on an initialized chipset's own CIA-A (am_chipset_init initializes
+ * both instances, am_cia_reset re-initializes rather than clearing); its
+ * status is returned as it stands. am_cia_port_b_pin is total.
+ */
+am_status_t am_chipset_disk_sense(am_chipset_t *chipset)
+{
+    int sel0;
+
+    if (chipset == NULL) {
+        return AM_ERROR_INVALID_ARGUMENT;
+    }
+    if (!chipset->initialized) {
+        return AM_ERROR_NOT_INITIALIZED;
+    }
+    sel0 = am_cia_port_b_pin(&chipset->cia_b, 3u);
+    return am_cia_port_a_input_bits(&chipset->cia_a, 0x3Cu, sel0 ? 0x3Cu : 0x38u);
+}
+
+/*
  * R0409 - THE BEAM READ (ADR-0025 Decision 2). The composition and
  * nothing else: this function stores no state, caches no counter and
  * advances no clock.

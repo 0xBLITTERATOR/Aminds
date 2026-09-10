@@ -406,6 +406,57 @@ int am_cia_port_a_pin(const am_cia_t *cia, uint8_t bit)
     return (port_read(cia->pra, cia->ddra, cia->port_a_input) >> bit) & 1u;
 }
 
+/*
+ * R0452 (ADR-0055 D3) - port B's pin, the am_cia_port_a_pin shape.
+ *
+ * It is prb_read and nothing else, so the pin a board-wiring caller sees
+ * and the byte a program reads from PRB are ONE spelling: the latch where
+ * DDRB makes the bit an output, the pulled-up input where it does not
+ * (node0131), and node0135's PBON override on PB6/PB7 ("This function
+ * overrides the DDRB control bit and forces the appropriate PB line to
+ * become an output"). The machine's one caller reads PB3 (SEL0*), which is
+ * not a PBON bit; the entry takes any bit because the drive layer will
+ * read SEL1*-SEL3* and MTR* through it.
+ *
+ * Total, like am_cia_port_a_pin: a NULL or uninitialized chip, or a bit
+ * above 7, reads 1 - a floating, pulled-up line, never a crash path.
+ */
+int am_cia_port_b_pin(const am_cia_t *cia, uint8_t bit)
+{
+    if (cia == NULL || !cia->initialized || bit > 7u) {
+        return 1;
+    }
+    return (prb_read(cia) >> bit) & 1u;
+}
+
+/*
+ * R0452 (ADR-0055 D3) - the board's wiring presents new levels on some of
+ * port A's input lines. Only the `mask` bits of `port_a_input` change, to
+ * `value`'s; the others keep whatever the wiring already presents.
+ *
+ * WHY A MASKED ENTRY AND NOT A FIELD WRITE: port A carries four unrelated
+ * wires on CIA-A (node0117: PA0 OVL, PA1 LED, PA2-PA5 the disk sense
+ * lines, PA6-PA7 the fire buttons), and the disk derivation owns four of
+ * them. Its one caller passes the literal mask 0x3Cu, and
+ * tests/check_disk_sense_structure.sh pins that literal, so the overlay
+ * wire PA0 - which memory re-derives from this same field after every PRA
+ * or DDRA write - cannot be reached from the disk path (ADR-0055 D5 cases
+ * 6 and 7). This is still WIRING DATA in ADR-0022 D1's sense: it changes
+ * what an input-direction pin reads, never a register, so node0131's
+ * read-the-pins rule and the DDR gating in port_read are untouched.
+ */
+am_status_t am_cia_port_a_input_bits(am_cia_t *cia, uint8_t mask, uint8_t value)
+{
+    if (cia == NULL) {
+        return AM_ERROR_INVALID_ARGUMENT;
+    }
+    if (!cia->initialized) {
+        return AM_ERROR_NOT_INITIALIZED;
+    }
+    cia->port_a_input = (uint8_t)((cia->port_a_input & (uint8_t)~mask) | (value & mask));
+    return AM_OK;
+}
+
 /* ------------------------------------------------------------------ */
 /* Register file                                                       */
 /* ------------------------------------------------------------------ */

@@ -1093,14 +1093,23 @@ target_link_libraries(test_audio_sink PRIVATE aminds_machine)
 # reset->$0001 and write-then-use state machine (Gate 2 C1/C2). The seven sibling
 # symbols am_chipset.c references (cia/memory/timing) are stubbed in the test, so
 # the single TU links standalone; no aminds_machine link. -I src/machine + include.
-add_executable(test_collision_lut releases/R0443_Denise_Collision_LUT/tests/host/test_collision_lut.c)
+#
+# R0452 (ADR-0055 D3): am_chipset.c now also references am_cia_port_b_pin
+# and am_cia_port_a_input_bits (am_chipset_disk_sense). The frozen test file
+# is not edited (Manifest Sec 11.2/11.3); the two extra stubs come from
+# tests/machine/single_tu_link_stubs.c, added here - and they TRAP, because
+# this harness never reaches the disk derivation. Same for test_denise_hoists.
+add_executable(test_collision_lut releases/R0443_Denise_Collision_LUT/tests/host/test_collision_lut.c
+               tests/machine/single_tu_link_stubs.c)
 target_include_directories(test_collision_lut PRIVATE src/machine include)
 
 # R0445 (ADR-0053 D3.ii) - the Denise pipeline hoists' preserved-reference
 # equivalence test: den_shift_cck vs the mechanically extracted pre-R0445
 # steps 1-3, and den_cpath + den_colour vs the pre-R0445 den_colour, both
 # oracles under AM_DENISE_HOISTS_SELFTEST. Same single-TU shape as R0443's.
-add_executable(test_denise_hoists releases/R0445_Denise_Pipeline_Hoists/tests/host/test_denise_hoists.c)
+# R0452: + tests/machine/single_tu_link_stubs.c, as for test_collision_lut.
+add_executable(test_denise_hoists releases/R0445_Denise_Pipeline_Hoists/tests/host/test_denise_hoists.c
+               tests/machine/single_tu_link_stubs.c)
 target_include_directories(test_denise_hoists PRIVATE src/machine include)
 
 # --- R0442 the colour LUT - host equivalence test (ADR-0050 D2) ----------------
@@ -1790,6 +1799,18 @@ target_compile_definitions(test_serial_quiescence
 # Paula.
 add_executable(test_disk_dma tests/machine/test_disk_dma.c)
 target_link_libraries(test_disk_dma PRIVATE aminds_machine)
+
+# R0452 (ADR-0055, Historical Boot milestone): the disk sense lines - the
+# internal drive DF0, present and empty, answering on CIA-A PA2-PA5 when
+# CIA-B's SEL0* selects it, derived from PB3's pin immediately before
+# every guest read of CIA-A PRA. ADR-0055 D5's eleven cases, through the
+# machine's timed CIA path, plus the three unit entries. Its structural
+# twin, tests/check_disk_sense_structure.sh, runs in `verify` beside the
+# blitter and Denise checks. NO EXTERNAL ORACLE: SingleStepTests and MCL68
+# never touch the CIA windows, and the Kickstart run that motivates the
+# release stays outside `verify` (the ROM never enters the tree).
+add_executable(test_disk_sense tests/machine/test_disk_sense.c)
+target_link_libraries(test_disk_sense PRIVATE aminds_machine)
 
 # R0426 - Custom Chipset: THE BLITTER (ADR-0036, RATIFIED by Francesco
 # 2026-09-02 after a blind Opus Gate 2 PASS WITH CONDITIONS). The LAST
@@ -2746,6 +2767,7 @@ add_test(NAME audio_dma COMMAND test_audio_dma)
 add_test(NAME audio_quiescence COMMAND test_audio_quiescence)
 add_test(NAME audio_output COMMAND test_audio_output)
 add_test(NAME disk_dma COMMAND test_disk_dma)
+add_test(NAME disk_sense COMMAND test_disk_sense)
 add_test(NAME blitter COMMAND test_blitter)
 add_test(NAME blitter_line_kickstart COMMAND test_blitter_line_kickstart)
 add_test(NAME display_sink COMMAND test_display_sink)
@@ -3065,6 +3087,8 @@ add_custom_target(verify
     COMMAND $<TARGET_FILE:test_audio_output>
     COMMAND ${CMAKE_COMMAND} -E echo "Running Custom Chipset - disk DMA, the double-write arming interlock, the drive boundary and the first memory-writing DMA channel in the model - test suite..."
     COMMAND $<TARGET_FILE:test_disk_dma>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running Historical Boot - the disk sense lines: the internal drive DF0 present and empty, CIA-A PA2-PA5 derived from CIA-B SEL0* before every guest read - test suite..."
+    COMMAND $<TARGET_FILE:test_disk_sense>
     COMMAND ${CMAKE_COMMAND} -E echo "Running Custom Chipset - the serial UART, the first bit-serial machinery in the model and its first character-stream boundary - test suite..."
     COMMAND $<TARGET_FILE:test_serial_uart>
     COMMAND ${CMAKE_COMMAND} -E echo "Running Real-Time Fidelity Recovery - the serial quiescence gate: the equivalence at every colour clock, against eighteen goldens the PRE-CHANGE engine wrote - test suite..."
@@ -3079,6 +3103,8 @@ add_custom_target(verify
     COMMAND $<TARGET_FILE:test_denise_playfield>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0427 Denise structural check..."
     COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_denise_structure.sh
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0452 disk sense structural check..."
+    COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_disk_sense_structure.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running Custom Chipset - Denise part 2, the sprite serializers, attachment, video priority and the merge: the model first non-transitive priority resolver - test suite..."
     COMMAND $<TARGET_FILE:test_denise_sprites>
     COMMAND ${CMAKE_COMMAND} -E echo "Running Custom Chipset - Denise part 3, collision detection: the model first pixel-derived software-readable state and its first read-and-clear register - test suite..."
@@ -3207,7 +3233,7 @@ add_custom_target(verify
             test_esync_access test_agnus_skeleton test_bitplane_dma
             test_copper test_sprite_dma test_audio_dma test_audio_quiescence
             test_audio_output
-            test_disk_dma
+            test_disk_dma test_disk_sense
             test_blitter test_blitter_line_kickstart
             test_denise_playfield test_denise_sprites
             test_denise_collisions test_denise_quiescence

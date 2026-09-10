@@ -3331,7 +3331,9 @@ am_status_t am_chipset_custom_read_effect(am_chipset_t *chipset, uint8_t reg,
  * WILL be extended. Manifest Sec 4.6 forbids promising otherwise. No
  * drive, no medium and no ADF layer exists or is built here (F-DK7); the
  * boundary is DEFINED so that layer can plug in later without
- * re-deciding anything.
+ * re-deciding anything. [R0452, ADR-0055 D1: the internal drive DF0 now
+ * EXISTS, present and empty, as far as its four sense lines go -
+ * am_chipset_disk_sense below; no medium and no ADF layer, still.]
  *
  * WHY THEY ARE FUNCTIONS AND NOT A PASSIVE FIELD, since the CIA's own
  * `port_x_input` is the nearest in-house alternative and was considered
@@ -3368,7 +3370,9 @@ am_status_t am_chipset_custom_read_effect(am_chipset_t *chipset, uint8_t reg,
  *
  * ABSENT-DRIVE POSTURE: with no caller, a read DMA waits indefinitely
  * and DSKBYTR stays empty. That is faithful - no medium, no data - and
- * it is the posture this release actually ships with.
+ * it is the posture this release actually ships with. [R0452, ADR-0055
+ * D1: the posture STANDS unchanged with DF0 present and empty - it is
+ * the absent MEDIUM that delivers no words.]
  *
  * `out_present` on the output side reports whether a word was waiting;
  * when it is 0, `*out_word` is untouched and nothing is consumed. A word
@@ -3383,6 +3387,32 @@ am_status_t am_chipset_custom_read_effect(am_chipset_t *chipset, uint8_t reg,
 am_status_t am_chipset_disk_input(am_chipset_t *chipset, uint16_t word);
 am_status_t am_chipset_disk_output(am_chipset_t *chipset, uint16_t *out_word,
                                    int *out_present);
+
+/*
+ * THE DISK SENSE LINES (R0452, ADR-0055 D2/D3) - the internal drive DF0,
+ * present and empty (D1, a ratified machine configuration: no diskette,
+ * no external drives), answering on CIA-A PA2-PA5.
+ *
+ * Reads CIA-B PB3's PIN (SEL0*, through am_cia_port_b_pin) and writes
+ * CIA-A's port_a_input bits 2-5 through am_cia_port_a_input_bits with the
+ * literal mask 0x3Cu: $38 (PA5..PA2 = 1110, CHNG* low) with DF0 selected,
+ * $3C (1111, the pull-ups) otherwise. Nothing else is touched; no state
+ * of its own; sizeof(am_machine_t) unchanged.
+ *
+ * WHEN IT RUNS: immediately before every guest read of CIA-A PRA, from
+ * am_memory.c's CIA read dispatch - the one site in the model
+ * (tests/check_disk_sense_structure.sh). Between two such reads CIA-A's
+ * bits 2-5 hold the value derived at the last one, so a stale answer can
+ * be stored but never reach a program (D3, C-1). A reader OUTSIDE the
+ * guest - a debugger, a state dump, a future drive-layer diagnostic -
+ * must call this first, the rule ADR-0054 D4 set for
+ * am_chipset_denise_sync. It MUTATES CIA-A, so the pointer is not const.
+ *
+ * Params: chipset - must be initialized.
+ * Returns: AM_OK, AM_ERROR_INVALID_ARGUMENT (NULL),
+ *          AM_ERROR_NOT_INITIALIZED (CIA-A is then untouched).
+ */
+am_status_t am_chipset_disk_sense(am_chipset_t *chipset);
 
 /*
  * THE SERIAL BOUNDARY (R0417, ADR-0032 Decisions 3 and 5) - two
