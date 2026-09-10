@@ -154,6 +154,19 @@ fi
 # guest recompiled for the occasion tests a different program. This
 # asserts the embedded image against the frozen artefact's own hash.
 # ------------------------------------------------------------------
+echo "=== Checking the audio drain never prints (R0453) ==="
+# The drain runs as the UART's TX-wait hook (uart0_set_wait_hook): a print
+# inside the audio driver would recurse through that wait. Comments are
+# stripped first so prose mentioning uart0_ does not count.
+AUD="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/src/hal/rpi4/am_audio_rpi4.c"
+NPRINT=$(sed -e 's://.*$::' "${AUD}" | perl -0777 -pe 's{/\*.*?\*/}{}gs' | grep -c 'uart0_' || true)
+if [ "${NPRINT}" -eq 0 ]; then
+    echo "  [PASS] am_audio_rpi4.c makes no uart0_ call (the drain may run inside the UART wait)"
+else
+    echo "  [FAIL] am_audio_rpi4.c makes ${NPRINT} uart0_ reference(s) - the drain would recurse through the UART wait hook"
+    FAIL=1
+fi
+
 echo "=== Checking the embedded guest image (R0375) ==="
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 FROZEN="${HERE}/tests/execution/frozen/rulez68k.bin"

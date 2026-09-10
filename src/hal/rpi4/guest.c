@@ -594,14 +594,21 @@ unsigned guest_play_scale(am_machine_t *m,
             if (drain != NULL && (steps % DRAIN_EVERY) == 0u) {
                 drain(drain_ctx);
             }
-            /* R0447 boot 6: NO UART OUTPUT INSIDE A PACED AUDIO RUN. The
-             * polled UART blocks the core ~3 ms per line at 115200 baud; the
-             * PWM FIFO empties in 144 us; Francesco heard every progress line
-             * as a crackle. The per-second marks served their purpose (boot 5's
-             * hang was before the run) and are gone; only the run's start and
-             * end lines remain. Recorded as a Platform Output rule: no UART
-             * while audio is live, or the drain must be interrupt/DMA-driven. */
-            (void)next_mark;
+            /* R0453: ONE STATUS LINE PER AMIGA SECOND, DURING THE AUDIO.
+             * R0447 boot 6 removed these lines because the polled UART blocked
+             * the core ~3 ms per line against the PWM FIFO's 144 us and
+             * Francesco heard each one as a crackle. Since R0453 the UART's
+             * TX wait runs the audio drain (uart0_set_wait_hook), so the lines
+             * are back - as the release's own audible test: the scale must
+             * stay clean by ear with them, and fifo_empty_drains stay 0. */
+            if (m->timing.cck >= next_mark) {
+                uart0_puts("        [scale] second ");
+                put_dec_width(next_mark / (uint64_t)AM_TIMING_CCK_HZ_PAL, 0);
+                uart0_puts(" cck=");
+                put_dec_width(m->timing.cck, 0);
+                uart0_puts("\n");
+                next_mark += (uint64_t)AM_TIMING_CCK_HZ_PAL;
+            }
         }
     }
     t1 = timer_now();

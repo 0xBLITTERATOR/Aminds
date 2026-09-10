@@ -21,4 +21,17 @@ int  uart0_rx_ready(void);
 int  uart0_getc_nb(void);   /* the waiting byte 0..255, or -1 if none */
 void uart0_puts(const char *s);
 
+/*
+ * R0453 - a hook the driver calls while it SPINS on a full TX FIFO. The
+ * polled UART blocks the core ~87 us per character at 115200 8N1 once
+ * its FIFO is full, ~3 ms per line (R0447 boot 6, heard as crackles);
+ * with the audio drain installed here the wait feeds the PWM FIFO, the
+ * same shape as am_fb_rpi4_set_wait_hook (R0447) - C-AO-R1's companion
+ * rule "every core wait feeds the FIFO". The driver knows nothing of
+ * audio. INVARIANT: the hook must never print (it would recurse through
+ * this wait) - tools/check_rpi4_boot_image.sh pins that the audio
+ * driver makes no uart0_ call. NULL uninstalls.
+ */
+void uart0_set_wait_hook(void (*hook)(void *), void *ctx);
+
 #endif

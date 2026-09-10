@@ -962,6 +962,10 @@ void kernel_main(uint64_t entry_exception_level)
              * (boot 10 F). The hook is installed once and stays: the
              * driver runs it whenever it spins, in every later stage. */
             am_fb_rpi4_set_wait_hook(audio_drain_cb, &g_audio);
+            /* R0453: the polled UART's TX wait feeds the FIFO too, so a
+             * stage may print while audio is live (every later stage: the
+             * drain fills what was idle spin time). */
+            uart0_set_wait_hook(audio_drain_cb, &g_audio);
             uart0_puts("OK (ring cap=");
             put_dec((uint64_t)AM_AUDIO_RPI4_RING_CAP);
             uart0_puts(")\n");
