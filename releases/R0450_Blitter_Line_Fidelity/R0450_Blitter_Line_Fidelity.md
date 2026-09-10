@@ -4,15 +4,16 @@
 first model defect). Gate 0 = the R0449 investigation record
 (`../R0449_Kickstart_Cold_Start/docs/gate0_hand_investigation.md`) plus
 `docs/research_gate0.md` here (the AHRM re-read). **Gate 1 = ADR-0036
-Amendment A1 (PROPOSED, revision 2, in `docs/adr/0036-…md`). Gate 2
+Amendment A1 (PROPOSED, revision 3, in `docs/adr/0036-…md`). Gate 2
 attempt 1 (blind Opus) FAIL — B-1 a misattributed node012D example, B-2
 three on-topic nodes unread; C-1…C-9; M-1…M-7; all applied
 (`docs/gate2_review_attempt1.md`). Attempt 2 (blind Opus) FAIL — three
 citation seams in the Gate 0 record, C-1…C-6, M-1…M-10; design and
 numbers confirmed by execution; all applied (revision 3,
 `docs/gate2_review_attempt2.md`, `docs/gate3_stale_comment_sweep.md`).
-Attempt 3 pending. Ratification Francesco's, WITH his ruling on the
-evidence class (ADR-0036 A1.5).** **Milestone:** Historical Boot.
+Attempt 3 (blind Opus) PASS WITH CONDITIONS — applied
+(`docs/gate2_review_attempt3.md`). **Ready for ratification, WITH his
+ruling on the evidence class (ADR-0036 A1.5).** **Milestone:** Historical Boot.
 **Design owner:** ADR-0036 D4/D10/D11 (amended in place). **Model
 policy:** Gate 2 by `gate-architecture-review` (Opus) — a ratified
 convention (C-BL13) is narrowed and two conventions added on inferred
@@ -51,7 +52,11 @@ and SING = 0 in all 28; `$CA` is the flood segments' AREA function).
 1. `verify` green with the new suite; every golden and frozen guest
    bit-identical (busy/busy_real 134,784,170 CCK, timed 134,782,603);
    `sizeof(am_machine_t)` 1,320,176.
-2. The 28 ROM line programs: pixel sets equal to the independently
+2. **The rejection, shown (R-2):** the readiness instrument with
+   DSKCHANGE* low on scratch libraries with the START correction only, the
+   D correction only, and neither — each ends on the white screen (logs
+   and frames committed); any other outcome goes back to Gate 2.
+2b. The 28 ROM line programs: pixel sets equal to the independently
    derived sets (j_k = ⌊(2k·dy + dx)/(2dx)⌋, ties per C-BL4 — #27 and
    #33 asserting the convention), and the readiness instrument with
    DSKCHANGE* low shows the complete hand with the display enabled

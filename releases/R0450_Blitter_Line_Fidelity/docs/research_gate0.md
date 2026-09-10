@@ -140,7 +140,7 @@ Revision 1 said "node012D's key point is general and exemplified on B".
 point; the worked B example ("1<<4") is node011F's, and it is a BDATA
 result, not a texture. Corrected reading: node011F carries the warning,
 the B result and the mechanism sentence; node012D carries the general key
-point with no example, and its linked listings (simpleline, rotatebits)
+point with no example, and its three linked listings (clearmem, which loads no immediate data; simpleline; rotatebits)
 load immediate A — and rotatebits immediate B — only after setting the
 count, so they do not discriminate; node0128 names START "the A shift
 value". The corpus's only word on a program that loads LINE-mode A before
@@ -167,5 +167,5 @@ tie rule.
 
 No new state; two local datapath changes; one convention narrowed, two
 added, all under ADR-0036 → an in-place amendment, Gate 2 by
-`gate-architecture-review` (Opus), ratification Francesco's; Gates 3–4
-main session (decided once, per rule 13: Gate 2 and Gate 3 on Opus — the release is escalated by its Gate 0 finding; not re-decided per Gate).
+`gate-architecture-review` (Opus), ratification Francesco's; Gate 3 on Opus (rule 13, decided once — the release is escalated by its
+Gate 0 finding); Gate 4 main session .

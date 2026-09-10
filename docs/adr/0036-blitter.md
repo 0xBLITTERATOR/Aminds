@@ -1057,7 +1057,10 @@ M-1…M-10 — all applied (`releases/R0450_Blitter_Line_Fidelity/docs/gate2_rev
 execution: both corrections together, and neither alone, let the ROM
 enable its display; all 28 programs in the ROM's order match the j_k
 oracle (0 mismatches over 340 pixels; 276–306 under the ratified model).
-Attempt 3 pending. Ratification Francesco's, **and it includes a
+Attempt 3 (blind Opus, closure-scoped) PASS WITH
+CONDITIONS — R-1, R-2 and m-1…m-5 applied; no fourth attempt needed
+(`…attempt3.md`). **Ready for ratification, with the evidence-class
+ruling.** Ratification Francesco's, **and it includes a
 separate ruling of his on an evidence class (E below) without which the
 amendment's hardware inference has no standing under §4.3.1.**
 
@@ -1117,7 +1120,10 @@ the display at frame ≈ 394 (R0449's `tests/host/ks13_gated_lineFix_fr700_hand.
   before the second plane) both; they DO change iff the value differs —
   four of Kickstart's visible lines are in the class yet get the same bit
   under both rules, because their stale ASH equals their START (#5, #17,
-  #21, #33 — recomputed from the log). Programs in the manual's order
+  #21, #33 — recomputed from the log) — and, for the stale value to be a
+  rightward rotation at all, the load happens with LINE or DESC = 0 in
+  BLTCON1 (the load's direction follows DESC as of the write). Programs in
+  the manual's order
   (BLTCON0 and BLTCON1 — with LINE or DESC = 0, so the load rotates
   rightward — then BLTADAT, then BLTSIZE; simpleline.asm, rotatebits.asm)
   get the same value under both rules, and rotatebits' lines also never
@@ -1330,10 +1336,21 @@ these two programs are themselves unsourced conventions over the same
 undefined case — D4 step 1's own words call the ROM's order "the
 warning's 'unpredictable results', rendered deterministically", and no
 node states that D steps by BLTDMOD in LINE mode. Refusing the class
-therefore does NOT return the model to sourced ground: it keeps two
-conventions whose only rationale is that they were chosen first, over
-two whose rationale is that the reference ROM completes its boot display
-under them. The consequence of refusal: renderings under which the
+therefore does NOT return the model to sourced ground — but the two sides
+are not symmetric either, and the asymmetry is this: **the ratified
+renderings apply AREA-mode or general corpus statements literally** (the
+load-time shift of node012D and node011F's mechanism; the per-channel
+modulo of node011B and node001F), over a case the corpus leaves undefined
+and while the corpus itself declines to carry the AREA picture into LINE
+mode (node012C, node0128 — A1.4, F-BLK2); **the amended renderings'
+reason, absent the class, is only that the ROM completes its display on
+the model** — which is Manifest §4.3's rejected question ("How do we make
+this application work?"). With the class admitted, the amendment answers
+§4.3's correct question ("What behavior of the original machine allowed
+this application to work?"): the original machine draws a closed outline
+from this program. So refusal leaves the ratified conventions in force and
+R0450 stops; granting lets the amended ones stand on an admitted source.
+The consequence of refusal: renderings under which the
 reference Kickstart cannot complete its boot display stay in force
 (measured: the white screen), and the milestone's first objective waits
 for hardware evidence (a pixel dump of a LINE blit on an original
@@ -1414,6 +1431,12 @@ milestone rule 1):
   in `blt_start` exactly once.
 - Every existing suite, golden and frozen guest bit-identical (the frozen
   guests draw no lines — verified by the run, not assumed).
+- **Gate 3/4 evidence of the rejection (R-2):** the readiness instrument
+  with DSKCHANGE* low on three scratch libraries — START correction only,
+  D correction only, neither — each committed with its log and final
+  frame, each expected to end on the white screen (the attempt-2
+  reviewer measured all three so, frame 520); a different outcome goes
+  back to Gate 2.
 - **Gate 4 end to end:** the readiness instrument (unmodified, with
   R0449's ADR-0055 lines or the gated emulation) on the amended library:
   the display enabled by the ROM (`dmacon` with BPLEN, strap's palette
