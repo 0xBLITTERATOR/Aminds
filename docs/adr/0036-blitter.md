@@ -1,6 +1,6 @@
 # ADR-0036 — Blitter: the OCS block-image transfer engine
 
-- **Status:** **RATIFIED by Francesco, 2026-09-02**; **Amendment A1 (R0450) PROPOSED 2026-09-10, revision 2 after Gate 2 attempt 1 (FAIL; B-1, B-2, C-1…C-9, M-1…M-7 applied) — D4's LINE start bit and D pointer re-decided on Kickstart 1.3 evidence, subject to Francesco's admission of that evidence class; see the end of this document** ("ok procedi con
+- **Status:** **RATIFIED by Francesco, 2026-09-02**; **Amendment A1 (R0450) RATIFIED by Francesco 2026-09-10 ("ratifico"), together with the evidence-class ruling (A1.5) — D4's LINE start bit and D pointer re-decided on Kickstart 1.3 evidence; see the end of this document** ("ok procedi con
   il Gate3", after the attempt-2 PASS WITH CONDITIONS below was carried
   to him with its conditions applied). Gate 3 implementation follows on
   Opus within D11's bounds. **Gate 3/4 annotations (2026-09-03, rule
@@ -117,10 +117,10 @@ no dynamic allocation, byte-wise deterministic), the blitter adds:
 |---|---|---|
 | `blt_con0`, `blt_con1` | u16 | BLTCON0/BLTCON1 as written; **the SIGN bit of `blt_con1` MUTATES during a LINE blit** (D4) — the program loads its initial value (node0129) and the hardware keeps it, and the register is write-only, so the mutation has no register-read observable. ASH and BSH do not mutate: the moving pixel bit and the rotating texture live in `blt_a_hold`/`blt_b_hold` (D4) |
 | `blt_afwm`, `blt_alwm` | u16 | first/last word masks |
-| `blt_pt[4]` | u32 | pointers, index 0..3 = A,B,C,D; composed from H (bits 18-16) and L (bits 15-1) writes and masked with `AM_CHIPSET_BPL_PT_MASK` ($07FFFE) after every write and every advance — BPLxPT's exact composing shape. Sources (*c2*): the width is node0020's 18-bit pointer and node011B's "On machines with 512 KB of Chip memory, the most significant 13 bits are ignored" (32 − 13 = 19 address bits, exactly the mask — the sentence behind D5's chip-RAM-only claim); the low bit is node011B's "Because the blitter works only on words, the least significant bit of the address is ignored" and node012D's "The least significant bit of all pointers and modulos is ignored" (F-BL5). `blt_pt[0]`'s low word doubles as the LINE accumulator (D4); the mask does not corrupt it for the documented setup (*C7*): node0129's 4dy − 2dx is even by construction, so bit 0 carries nothing, and its int16 sign is bit 15, untouched by a mask that clears bits 31-19 and 0; a program loading an odd BLTAPTL loses its bit 0 to the mask, which is the pointer register's own documented behaviour |
+| `blt_pt[4]` | u32 | pointers, index 0..3 = A,B,C,D; composed from H (bits 18-16) and L (bits 15-1) writes and masked with `AM_CHIPSET_BPL_PT_MASK` ($07FFFE) after every write and every advance — BPLxPT's exact composing shape. Sources (*c2*): the width is node0020's 18-bit pointer and node011B's "On machines with 512 KB of Chip memory, the most significant 13 bits are ignored" (32 − 13 = 19 address bits, exactly the mask — the sentence behind D5's chip-RAM-only claim); the low bit is node011B's "Because the blitter works only on words, the least significant bit of the address is ignored" and node012D's "The least significant bit of all pointers and modulos is ignored" (F-BL5). `blt_pt[0]`'s low word doubles as the LINE accumulator (D4); the mask does not corrupt it for the documented setup (*C7*): node0129's 4dy − 2dx is even by construction, so bit 0 carries nothing, and its int16 sign is bit 15, untouched by a mask that clears bits 31-19 and 0; a program loading an odd BLTAPTL loses its bit 0 to the mask, which is the pointer register's own documented behaviour *[Amendment A1 (R0450), RATIFIED 2026-09-10: the ROM's 1× accumulator is odd whenever dx is odd and this mask drops bit 0 — decision-neutral (odd + even increments never reaches 0); A1.2.]* |
 | `blt_mod[4]` | u16 | modulos as written, used as signed 16-bit with bit 0 ignored (F-BL5) |
 | `blt_adat`, `blt_bdat`, `blt_cdat` | u16 | the three DATA registers, AS WRITTEN — by a program's BLTxDAT write or by the channel's DMA fetch: ONE register per channel fed by both sources, Figure 6-13's "A new"/"B new" (F-BL13), so a fetch overwrites a program's value (C-BL17). They are the pipeline's INPUT, never shifted in place (*B2*) |
-| `blt_a_hold`, `blt_b_hold` | u16 | the PRESENTED A and B values — the barrel shifters' outputs, what enters the minterm (Figure 6-13's shifter outputs). Written (a) by a program's BLTADAT/BLTBDAT write, shifted at the load by the count then in force (D2, D3 step 0 — node012D: "Shifts are done on immediate data as soon as it is loaded"; node011F: loading a data register "'draws' the data through the machine and shifts it"), and (b) by the AREA pipeline per word (D3 steps 1–3). C has no shifter: `blt_cdat` is presented directly. In LINE mode `blt_a_hold` carries the moving pixel bit and `blt_b_hold` the rotating texture (D4) |
+| `blt_a_hold`, `blt_b_hold` | u16 | the PRESENTED A and B values — the barrel shifters' outputs, what enters the minterm (Figure 6-13's shifter outputs). Written (a) by a program's BLTADAT/BLTBDAT write, shifted at the load by the count then in force (D2, D3 step 0 — node012D: "Shifts are done on immediate data as soon as it is loaded"; node011F: loading a data register "'draws' the data through the machine and shifts it"), and (b) by the AREA pipeline per word (D3 steps 1–3). C has no shifter: `blt_cdat` is presented directly. In LINE mode `blt_a_hold` carries the moving pixel bit and `blt_b_hold` the rotating texture (D4) *[Amendment A1 (R0450), RATIFIED 2026-09-10: a third writer of `blt_a_hold` — BLTSIZE with LINE = 1 sets rot16(`blt_adat`, START) (C-BL20); see the end of this document.]* |
 | `blt_a_old`, `blt_b_old` | u16 | the previous word of A and of B, the shifter's second input (Figure 6-13 "A old"/"B old"; node011F: "For the first word of the blit, zeros are shifted in" → both 0 at blit start; NOT reset per row — node011F's "on all other rows the blitter will shift in the bits that it shifted out of the previous row") |
 | `blt_d_hold`, `blt_d_addr`, `blt_d_pending` | u16, u32, u8 | the one-word destination pipeline (D5) |
 | `blt_fill_carry` | u8 | the fill carry across a row's words (D3) |
@@ -149,9 +149,9 @@ observable is continuous across R0426 for a machine that never blits.
 | $042 | BLTCON1 | `blt_con1` := value |
 | $044 / $046 | BLTAFWM / BLTALWM | masks |
 | $048/$04A, $04C/$04E, $050/$052, $054/$056 | BLTCPTH/L, BLTBPTH/L, BLTAPTH/L, BLTDPTH/L | pointer halves, composed and masked as D1 says — the map's order is C, B, A, D (F-BL1) |
-| $058 | BLTSIZE | decode w/h into `blt_width`/`blt_height`; `blt_word` := `blt_row` := 0; `blt_a_old` := `blt_b_old` := 0; `blt_d_pending` := 0; `blt_line_dot_done` := 0; `blt_busy` := 1; `blt_zero` := 1; `blt_deny_count` := 0; the first slot sequence is built (D5). BBUSY is set AT THE WRITE — A500 = Fat Agnus 8370/8371 (node0005), and node0123's Fat Agnus statement (F-BL9) is the one that applies. The first step executes in the first `blt_tick` that follows the write — the NEXT colour clock for a CPU write; for a Copper MOVE the blit is LIVE in the same colour clock and steps at the next open slot (C-BL18 as corrected at Gate 3, D5 "Start instant") |
+| $058 | BLTSIZE | decode w/h into `blt_width`/`blt_height`; `blt_word` := `blt_row` := 0; `blt_a_old` := `blt_b_old` := 0; `blt_d_pending` := 0; `blt_line_dot_done` := 0; `blt_busy` := 1; `blt_zero` := 1; `blt_deny_count` := 0; the first slot sequence is built (D5). BBUSY is set AT THE WRITE — A500 = Fat Agnus 8370/8371 (node0005), and node0123's Fat Agnus statement (F-BL9) is the one that applies. The first step executes in the first `blt_tick` that follows the write — the NEXT colour clock for a CPU write; for a Copper MOVE the blit is LIVE in the same colour clock and steps at the next open slot (C-BL18 as corrected at Gate 3, D5 "Start instant") *[Amendment A1 (R0450), RATIFIED 2026-09-10: with LINE = 1 it also sets `blt_a_hold` := rot16(`blt_adat`, START) (C-BL20).]* |
 | $060, $062, $064, $066 | BLTCMOD, BLTBMOD, BLTAMOD, BLTDMOD | `blt_mod[2,1,0,3]` |
-| $070, $072, $074 | BLTCDAT, BLTBDAT, BLTADAT | `blt_cdat` := value; `blt_bdat` := value AND `blt_b_hold` := rot(value, BSH); `blt_adat` := value AND `blt_a_hold` := rot(value, ASH) — the load-time shift of D3 step 0, with the count in force AT THE WRITE (node011F's warning: set the count first) and the direction in force at the write (right; left when BLTCON1's DESC bit is set at that moment — C-BL13, *c10*) |
+| $070, $072, $074 | BLTCDAT, BLTBDAT, BLTADAT | `blt_cdat` := value; `blt_bdat` := value AND `blt_b_hold` := rot(value, BSH); `blt_adat` := value AND `blt_a_hold` := rot(value, ASH) — the load-time shift of D3 step 0, with the count in force AT THE WRITE (node011F's warning: set the count first) and the direction in force at the write (right; left when BLTCON1's DESC bit is set at that moment — C-BL13, *c10*) *[Amendment A1 (R0450), RATIFIED 2026-09-10: in LINE mode the A value a pixel uses is re-derived at BLTSIZE from START (C-BL20); the load-time rotation still happens and is superseded.]* |
 | $05A, $05C, $05E | ECS BLTCON0L, BLTSIZV, BLTSIZH | UNCHANGED — the window's placeholder (accepted, discarded): on OCS Agnus these offsets are unassigned (F-BL12). A program writing them is out of Roadmap §12's scope by definition |
 | $000 | BLTDDAT | UNCHANGED, on both paths: a CPU write is accepted and discarded (node0060: "Blitter destination early read (dummy address)"; node001C: "a dummy address"); a CPU read stays the window placeholder — CC-27 is NOT joined, node001C's "cannot be read by the micro" (Gate 0 record, "In-repo inherited items") |
 
@@ -219,6 +219,7 @@ FCI is bit 2 by node001A's register map, over node0122's prose "bit
      FINDING, not a convention (the record's F-BL6 is annotated), and A's
      load-time hold is superseded at the blit's first word; it is
      observable only in LINE mode (D4).
+  *[Amendment A1 (R0450), RATIFIED 2026-09-10: after A1, A's load-time value is observable in NEITHER mode except through a load during a running blit (C-BL13 with C-BL6); in LINE mode it is superseded at BLTSIZE (C-BL20).]*
    - **B is presented as loaded**: with USEB = 0 the minterm sees
      `blt_b_hold` as the load left it, for every word — the warning's
      example ("the resulting BDATA that is used is "1<<4"", the count at
@@ -307,6 +308,7 @@ BLTAMOD = 4(dy − dx); BLTBMOD = 4dy; BLTADAT = $8000; BLTAFWM = BLTALWM
 = the bitplane's byte width; BLTSIZE h = dx + 1, w = 2. The model
 reads those registers back as the following machine — the classic
 Bresenham with error term 2dy − dx at twice the scale (C-BL4), which is
+  *[Amendment A1 (R0450), RATIFIED 2026-09-10: C-BL4 rewritten — the model is scale-free for any consistent setup triple; node0020/node001F pair a 1× accumulator with 2× modulos, node0128/0129 give a consistent 2×, the ROM a consistent 1× (A1.2).]*
 what the three coefficients are:
 
 - **Octant decoding** (F-BL3, derived on all eight rows of Table 6-3
@@ -320,6 +322,7 @@ what the three coefficients are:
 - **Per pixel k** (k = 0 … h−1), in this order:
   1. Pixel A value: a := `blt_a_hold` & `blt_afwm` & `blt_alwm` — the
      loaded, load-shifted A value (D3 step 0: BLTADAT = $8000 written
+  *[Amendment A1 (R0450), RATIFIED 2026-09-10: step 1 amended: `blt_a_hold` is set at BLTSIZE to rot16(BLTADAT, START as of BLTSIZE) — C-BL20; the "stale count's rotation" rendering below is superseded.]*
      after START is set, as both listings do — simpleline.asm writes
      BLTCON0 then BLTADAT, rotatebits.asm writes BLTCON0, BLTCON1 then
      BLTADAT — gives ror16($8000, START) = $8000 >> START, the pixel's
@@ -377,6 +380,7 @@ what the three coefficients are:
        `blt_a_hold` := low16(`blt_a_hold` << 1), and if 0 then $0001
        and 2 is subtracted (word wrap). A vertical step adds ±BLTCMOD
        to `blt_pt[2]` and ±BLTDMOD to `blt_pt[3]` (sign-extended, bit
+  *[Amendment A1 (R0450), RATIFIED 2026-09-10: step 6 amended: a vertical step adds ±BLTCMOD to BOTH `blt_pt[2]` and `blt_pt[3]`; BLTDMOD is not consulted in LINE mode — C-BL21.]*
        0 cleared; the sign from AUL/SUL) and clears
        `blt_line_dot_done`. All pointers masked to
        `AM_CHIPSET_BPL_PT_MASK`.
@@ -771,8 +775,8 @@ convention below names it as its trigger).
 | C-BL1 | **every blit step, idle included, holds one obtained slot** (D5; reversed from the record's draft) | hardware trace showing the CPU inside a blit's idle slots with BLTPRI = 1 |
 | C-BL2 | nasty-off = three consecutive refused CPU-eligible slots, then one released even slot (D7) | CPU-throughput trace against a nasty-off blit |
 | C-BL3 | LINE = 4 slots per pixel, `[C][-][-][D]`, no flush (D5) | bus trace of a line blit |
-| C-BL4 | Bresenham at 2× scale; SIGN recomputed from BLTAPTL; tie (acc = 0) steps the minor axis; program's initial SIGN honoured for pixel 0 only (D4) | hardware pixel dump of a zero-term line, or of an inconsistent-SIGN program |
-| C-BL5 | texture bit for pixel k = bit 0 of the load-rotated B value rotated left k times = written-word bit (BSH − k) mod 16, replicated across the B word (D4) | a program whose line LF reads B outside the pixel position, with a hardware dump |
+| C-BL4 | Bresenham at 2× scale; SIGN recomputed from BLTAPTL; tie (acc = 0) steps the minor axis; program's initial SIGN honoured for pixel 0 only (D4) | hardware pixel dump of a zero-term line, or of an inconsistent-SIGN program *[Amendment A1 (R0450), RATIFIED 2026-09-10: rewritten: scale-free for any consistent triple; the tie rule places two pixels of Kickstart 1.3's hand (#27, #33) — A1.2.]* |
+| C-BL5 | texture bit for pixel k = bit 0 of the load-rotated B value rotated left k times = written-word bit (BSH − k) mod 16, replicated across the B word (D4) | a program whose line LF reads B outside the pixel position, with a hardware dump *[Amendment A1 (R0450), RATIFIED 2026-09-10: unchanged — B's load-time rotation stays C-BL5's source in LINE mode (A1.2).]* |
 | C-BL6 | writes during a blit land immediately; BLTSIZE restarts (D2) | any source defining the "undefined" case |
 | C-BL7 | BFD gates SKIP exactly as it gates WAIT — one rule (D8) | a source or trace distinguishing SKIP's BFD from WAIT's |
 | C-BL8 | reset: all blitter state 0 (D1) | a source stating a non-zero reset value |
@@ -780,7 +784,7 @@ convention below names it as its trigger).
 | C-BL10 | CPU reads of write-only blitter registers → window placeholder (D2) | the placeholder's own owner (display milestone) |
 | C-BL11 | immediate flush: the pending D is written in the first slot after the last word's cycle — one slot more than the formula, the smallest departure (D5) | hardware trace of a blit tail (rows 9/B/D's "- D" form would confirm the outliers instead) |
 | C-BL12 | BLTEN/DMAEN cleared mid-blit PAUSES the blit; BBUSY stays set (D5) | a source or trace showing abort or completion instead |
-| C-BL13 | immediate data: the sourced parts are WHEN (at the load, by the count then in force — node012D, node011F), that a disabled A is re-derived per word with masks and old-word chain (node011F "About disabling", Figure 6-4's alternative), and that a disabled B presents the load-time value (node011F's warning example); the conventional parts: the load's form is a ROTATION (both shifter halves = the written word) rather than a zero fill, its direction follows DESC as of the write (*c10*), loads leave the old-word registers alone, and the two channel rules are not cross-applied (D3 step 0) | a hardware result for an immediate-B AREA blit with a non-zero BSH (rotation vs zero fill), for an immediate A or B whose count changes between the load and BLTSIZE, or for a load between words of a running blit |
+| C-BL13 | immediate data: the sourced parts are WHEN (at the load, by the count then in force — node012D, node011F), that a disabled A is re-derived per word with masks and old-word chain (node011F "About disabling", Figure 6-4's alternative), and that a disabled B presents the load-time value (node011F's warning example); the conventional parts: the load's form is a ROTATION (both shifter halves = the written word) rather than a zero fill, its direction follows DESC as of the write (*c10*), loads leave the old-word registers alone, and the two channel rules are not cross-applied (D3 step 0) | a hardware result for an immediate-B AREA blit with a non-zero BSH (rotation vs zero fill), for an immediate A or B whose count changes between the load and BLTSIZE, or for a load between words of a running blit *[Amendment A1 (R0450), RATIFIED 2026-09-10: narrowed by channel and consequence; the row's replacement text and trigger are drafted in A1.2 (LINE-mode A decided by C-BL20; AREA A moot; B live in both modes; a load during a running blit jointly with C-BL6).]* |
 | C-BL14 | no A or B memory access in LINE mode, whatever USEA/USEB (D4) | bus trace of a line blit |
 | C-BL15 | fill: IFE wins when both IFE and EFE are set; the mechanism runs in ascending mode too (D3) | a source defining either |
 | C-BL16 | LINE: w field not consulted, h = pixel count (D4) | a program relying on w ≠ 2 in LINE mode |
@@ -934,6 +938,7 @@ chipset struct's scalars and step the machine by colour clocks):
   is the smallest rule that reproduces the listing for all 16 values of
   d1; the residual (B at non-pixel positions) is C-BL5's trigger.
 - **One uniform rule for immediate data on both channels.** Four were
+  *[Amendment A1 (R0450), RATIFIED 2026-09-10: its (c) relies on node011F's worked example as a result — it is a result for the B channel only (A1.4).]*
   weighed (*B2*): (a) load-time rotation presented unchanged in AREA
   mode — the Gate 1 draft — makes Figure 6-4's own alternative wrong
   (word 0 = $FFFF instead of $07FF); (b) load-time zero-filled shift —
@@ -1026,6 +1031,7 @@ chipset struct's scalars and step the machine by colour clocks):
 - Programs that poll DMACONR for BBUSY, wait on the Copper with BFD =
   0, or take the BLIT interrupt now see the blitter's real progress;
   Kickstart 1.3's own use of the blitter (graphics.library) becomes
+  *[Amendment A1 (R0450), RATIFIED 2026-09-10: false as ratified: Kickstart 1.3's line program did not draw correctly until A1 (R0449's Gate 0 is the evidence).]*
   possible to run when the Historical Boot milestone reaches it.
 - The Gate 0 record's C-BL1 is annotated (not rewritten) with the
   reversal and its two supporting statements.
@@ -1050,7 +1056,7 @@ chipset struct's scalars and step the machine by colour clocks):
 
 ## Amendment A1 (R0450) — the LINE datapath's start bit and D pointer, re-decided on the evidence of Kickstart 1.3's own line program
 
-**Status:** PROPOSED 2026-09-10, **revision 3**: Gate 2 attempt 1 (blind Opus) FAIL → revision 2; attempt 2
+**Status:** **RATIFIED by Francesco 2026-09-10 ("ratifico") — with the evidence-class ruling of A1.5 granted as proposed and recorded in `docs/guides/GATE0_RESEARCH_PROTOCOL.md`.** Drafted as PROPOSED 2026-09-10, **revision 3**: Gate 2 attempt 1 (blind Opus) FAIL → revision 2; attempt 2
 (blind Opus) FAIL — three citation seams in the Gate 0 record, C-1…C-6,
 M-1…M-10 — all applied (`releases/R0450_Blitter_Line_Fidelity/docs/gate2_review_attempt1.md`,
 `…attempt2.md`). The attempt-2 reviewer confirmed the design by
@@ -1318,7 +1324,7 @@ Commodore system software on the original machine it shipped with.*
   symptom (mitigated: each correction is predicted pixel-exactly from the
   register values before it is applied).
 
-**The ruling requested:** that Francesco admit this class as a secondary
+**The ruling — GRANTED by Francesco 2026-09-10 ("ratifico"):** that Francesco admit this class as a secondary
 evidence source for conventions with hardware triggers — never as a
 primary source, never overriding a primary-source statement, always with
 its reliability evaluated per use (the Emu68 precedent's shape). If

@@ -171,6 +171,32 @@ retraction as attempt 4 verified it). F-13's ADR-0027 recurrence —
 `releases/R0411_Copper/docs/gate2_review_attempt1.md` (blocker F-2)
 and ADR-0027's status block; F-13's origin is R0395's record.
 
+**An admitted secondary evidence class (Francesco's ruling, 2026-09-10,
+ratifying ADR-0036 Amendment A1 — "ratifico"; recorded here because this
+protocol outlives every milestone):** *the universally observed behaviour
+of original Commodore system software on the original machine it shipped
+with* is admitted as a SECONDARY evidence source (Manifest §4.3.1's
+"additional information sources … when their reliability is evaluated"),
+on these terms, every time it is used:
+- it is used only for what original hardware visibly shows (for the
+  founding case: the Kickstart 1.3 hand screen's closed outline and
+  contained fills) — never for a pixel position, a timing figure or any
+  detail the observation cannot carry;
+- only original-hardware observation counts — emulator captures are not
+  admitted (circular);
+- the input must be exact and verifiable (the software identified by its
+  sha256, the relevant code decoded at stated offsets, never quoted as
+  bytes);
+- its reliability is evaluated in writing at each use (failure modes: a
+  wrong decode; a different model defect producing the same symptom);
+- it never overrides a primary-source statement; it decides only cases
+  the primary sources leave undefined, and the decision it supports is a
+  convention with a hardware trigger;
+- Francesco's own recollection of original hardware, when he offers it,
+  is an instance of this class (first use, 2026-09-10: the hand screen's
+  disk label reads upside down on a real A500).
+Founding case: ADR-0036 A1.5 (C-BL20/C-BL21), R0450.
+
 **Operational checklist:**
 
 - [ ] **B-i.** Any claim resting on a SINGLE source states what

@@ -9,7 +9,7 @@ FAIL — B-1 (sweeps listed from memory; node01AB unread), B-2 (a timing
 citation), C-1…C-7, m-1…m-13 — applied in ADR-0055 rev 3 and in this
 document (`docs/gate2_review_attempt1.md`, `…attempt2.md`); attempt 3
 (blind Opus, closure-scoped) PASS WITH CONDITIONS — C-1…C-4, m-1…m-13
-applied (`…attempt3.md`); **ready for ratification.**
+applied (`…attempt3.md`); **RATIFIED by Francesco 2026-09-10 ("ratifico"), D1's configuration included. Gate 3 (Opus) opens after R0450 merges.**
 Ratification Francesco's — **together with R0450's ADR-0036 Amendment
 A1, on which this release's visible outcome depends.** Opened with the
 Historical Boot milestone by Francesco's instruction, 2026-09-10.

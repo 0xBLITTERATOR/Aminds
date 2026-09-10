@@ -66,6 +66,7 @@ rev 3 the class is SOURCED: node0060's own legend, B-8 below);
 **the model's FIRST memory-WRITING DMA channel (D9)**; and **the
 first register with both a readable value and a read side effect
 (DSKBYTR, D6)**. No drive, no medium, no ADF layer exists
+*[ADR-0055 (R0449), RATIFIED 2026-09-10: the reference machine now has its internal drive DF0 PRESENT and EMPTY — it answers the CIA-A sense lines (CHNG* low when selected); no medium and no ADF layer exist, as here.]*
 or is built here (F-DK7 — the deferred layer's trigger stays
 intact); the drive boundary is DEFINED so that layer can plug in
 later without re-deciding anything.
@@ -131,7 +132,7 @@ later without re-deciding anything.
    WORDEQUAL and DSKSYN, which a passive field cannot without a
    polling step. Absent-drive
    posture: no calls → read DMA waits indefinitely, DSKBYTR stays
-   empty (faithful: no medium, no data). **CC-25 — the feed is
+   empty (faithful: no medium, no data) *[ADR-0055 (R0449), RATIFIED 2026-09-10: this posture STANDS unchanged — it is exactly what a present, empty drive delivers under ADR-0055 D1.]*. **CC-25 — the feed is
    WORD-granular** (the DMA quantum); DSKBYTR presents the last
    word's LOW byte in DATA. The manual describes byte-at-a-time
    arrival; modeling byte granularity would need a bit-clock the
@@ -311,7 +312,7 @@ later without re-deciding anything.
    intact, now with a named socket: D2's boundary); GCR beyond
    the stored bits; CIABPRB drive select/step consumption (the
    ports are modeled CIA state already — their DRIVE meaning
-   arrives with the drive layer).
+   arrives with the drive layer). *[ADR-0055 (R0449), RATIFIED 2026-09-10: PARTIALLY DISCHARGED — the SELECT bits' meaning for the sense lines (SEL0* gates DF0's answer on CIA-A PA2–PA5); step, side and motor stay deferred to the drive layer.]*
 
 ## Alternatives rejected
 
