@@ -271,3 +271,8 @@ reloads it. **The headroom is structural — S2, deferred per-line Denise**
 reloads and a vectorizable shape — and S3 is S2 on a helper core. That is what
 the second cycle should prototype, on the scratch branch, under the same
 oracles.
+
+
+## Outcome (2026-09-10)
+
+S2′ shipped as R0446 (ADR-0054 + Amendment A1): bit-identical on every oracle; host busy_real +4.6 % in the amended form (the per-period helper form read +1.05 % and was replaced — the run fill must be one bounded loop, not a per-period call); A72 second reading 5.19 % faster on the shipped form (first reading 6.81 % on the prototype). Whole machine with every sink 1.19× → 1.25×. See `releases/R0446_Denise_Deferred_Quiet_Run/docs/gate5_reading.md`.

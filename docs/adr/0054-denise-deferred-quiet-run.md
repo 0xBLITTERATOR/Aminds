@@ -1,6 +1,6 @@
 # ADR-0054 — The deferred Denise and the quiet run: Denise's work runs at the first observation, never observably late; idle runs emit as one
 
-- **Status:** **RATIFIED by Francesco 2026-09-09 ("Ok ratifico"); D3 Amendment A1 RATIFIED by Francesco 2026-09-10 ("Ratifico" — the run emit as a second, named emit site, checks 8/11/17 re-decided, AND the one-time disposition of D5's host floor as proposed)** — the
+- **Status:** **SHIPPED and A72-CONFIRMED 2026-09-10 — the second D5 reading: spike median `wall_ms` 28,141.0 vs base 29,681.5 = 94.81 % (5.19 % faster) against the ≤ 96.5 % bar; merged to main `5f059e84`; `releases/R0446_Denise_Deferred_Quiet_Run/docs/gate5_reading.md`.** RATIFIED by Francesco 2026-09-09 ("Ok ratifico"); D3 Amendment A1 RATIFIED by Francesco 2026-09-10 ("Ratifico" — the run emit as a second, named emit site, checks 8/11/17 re-decided, AND the one-time disposition of D5's host floor as proposed)** — the
   D5 threshold (3.5 %: spike median `wall_ms` ≤ 96.5 % of base) confirmed
   as proposed and unmovable after the reading; check 18's two argued
   exclusions and the log arrays' loop reset ratified as §6.3 decisions.
