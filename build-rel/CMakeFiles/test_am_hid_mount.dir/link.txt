@@ -1,0 +1,1 @@
+/usr/bin/cc -O3 -DNDEBUG CMakeFiles/test_am_hid_mount.dir/firmware/rp2040/tests/test_am_hid_mount.c.o CMakeFiles/test_am_hid_mount.dir/firmware/rp2040/src/am_hid_mount.c.o -o test_am_hid_mount

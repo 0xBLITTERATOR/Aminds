@@ -1,0 +1,1 @@
+/usr/bin/cc -O3 -DNDEBUG CMakeFiles/test_collision_lut.dir/releases/R0443_Denise_Collision_LUT/tests/host/test_collision_lut.c.o -o test_collision_lut

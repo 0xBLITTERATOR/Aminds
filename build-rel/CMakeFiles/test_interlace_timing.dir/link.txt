@@ -1,0 +1,1 @@
+/usr/bin/cc -O3 -DNDEBUG CMakeFiles/test_interlace_timing.dir/tests/machine/test_interlace_timing.c.o -o test_interlace_timing  libaminds_machine.a

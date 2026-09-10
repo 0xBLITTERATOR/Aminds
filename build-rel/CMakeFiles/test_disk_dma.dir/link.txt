@@ -1,0 +1,1 @@
+/usr/bin/cc -O3 -DNDEBUG CMakeFiles/test_disk_dma.dir/tests/machine/test_disk_dma.c.o -o test_disk_dma  libaminds_machine.a

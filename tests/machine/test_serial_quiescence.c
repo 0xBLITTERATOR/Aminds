@@ -1320,7 +1320,7 @@ static int function_name_of(const char *line, char *out, size_t n)
     const char *p;
     size_t len;
     size_t start;
-    char trimmed[512];
+    char trimmed[1024];   /* R0448: sized to the caller's `line[1024]` - the 512 tripped -Wformat-truncation under -Werror at -O2+ */
 
     if (line[0] == ' ' || line[0] == '\t' || line[0] == '#' || line[0] == '/'
             || line[0] == '*' || line[0] == '}' || line[0] == '\n'

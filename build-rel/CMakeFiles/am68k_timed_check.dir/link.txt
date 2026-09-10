@@ -1,0 +1,1 @@
+/usr/bin/cc -O3 -DNDEBUG CMakeFiles/am68k_timed_check.dir/tests/execution/am68k_timed_check.c.o -o am68k_timed_check  libaminds_machine.a

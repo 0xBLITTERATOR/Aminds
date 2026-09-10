@@ -1,0 +1,1 @@
+/usr/bin/cc -O3 -DNDEBUG CMakeFiles/bench_dispatch_cost.dir/tests/bench/bench_dispatch_cost.c.o -o bench_dispatch_cost  libaminds_machine.a

@@ -1,0 +1,1 @@
+/usr/bin/cc -O3 -DNDEBUG CMakeFiles/test_am_hid_report.dir/firmware/rp2040/tests/test_am_hid_report.c.o CMakeFiles/test_am_hid_report.dir/firmware/rp2040/src/am_hid_report.c.o CMakeFiles/test_am_hid_report.dir/firmware/rp2040/src/am_keymap.c.o -o test_am_hid_report

@@ -1,0 +1,13 @@
+# Hashes of file build rules.
+c319dcbe0bcc24180a34a302bfdf88d1 CMakeFiles/busy68k
+95d454776a2125d3548cf6d7ad424ffd CMakeFiles/busyreal68k
+a8bbb32894618999b7e24dd5d4d184ee CMakeFiles/execution68k
+70df070e8413118668f1507392dde2d5 CMakeFiles/scale68k_bin
+215e2172f414bfb99837371004fd454a CMakeFiles/timed68k
+6c06b544bb75a0112bbfe363c7c7c746 CMakeFiles/verify
+f2e164fe5ac1fd40d226859c30f79878 busy68k.bin
+ab14d4d094ee2dbfb8325dc658fb0614 busyreal68k.bin
+2ca0e6788dc6ae78d3580367b851d940 rulez68k.bin
+cf1ee28c72ec1ad865f575a72af0f673 scale68k.bin
+18d88bac2bb523113e2a481b83b30e8c smoke68k.bin
+2997f8ce478e1bc200969597306d20b7 suite68k.bin

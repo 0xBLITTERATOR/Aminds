@@ -1,0 +1,1 @@
+/usr/bin/cc -O3 -DNDEBUG CMakeFiles/test_cpu_reset_stop.dir/tests/machine/test_cpu_reset_stop.c.o -o test_cpu_reset_stop  libaminds_machine.a

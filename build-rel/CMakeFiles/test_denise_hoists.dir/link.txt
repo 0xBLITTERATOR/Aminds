@@ -1,0 +1,1 @@
+/usr/bin/cc -O3 -DNDEBUG CMakeFiles/test_denise_hoists.dir/releases/R0445_Denise_Pipeline_Hoists/tests/host/test_denise_hoists.c.o -o test_denise_hoists
