@@ -1,6 +1,6 @@
 # ADR-0036 — Blitter: the OCS block-image transfer engine
 
-- **Status:** **RATIFIED by Francesco, 2026-09-02**; **Amendment A1 (R0450, 2026-09-10) PROPOSED — D4's LINE start bit and D pointer re-decided on Kickstart 1.3 evidence; see the end of this document** ("ok procedi con
+- **Status:** **RATIFIED by Francesco, 2026-09-02**; **Amendment A1 (R0450) PROPOSED 2026-09-10, revision 2 after Gate 2 attempt 1 (FAIL; B-1, B-2, C-1…C-9, M-1…M-7 applied) — D4's LINE start bit and D pointer re-decided on Kickstart 1.3 evidence, subject to Francesco's admission of that evidence class; see the end of this document** ("ok procedi con
   il Gate3", after the attempt-2 PASS WITH CONDITIONS below was carried
   to him with its conditions applied). Gate 3 implementation follows on
   Opus within D11's bounds. **Gate 3/4 annotations (2026-09-03, rule
@@ -1048,134 +1048,301 @@ chipset struct's scalars and step the machine by colour clocks):
 
 ---
 
-## Amendment A1 (R0450, PROPOSED 2026-09-10) — the LINE datapath's start bit and D pointer, re-decided on the evidence of Kickstart 1.3's own line program
+## Amendment A1 (R0450) — the LINE datapath's start bit and D pointer, re-decided on the evidence of Kickstart 1.3's own line program
 
-**Status:** PROPOSED; blind Gate 2 pending; ratification Francesco's.
+**Status:** PROPOSED 2026-09-10, **revision 2** after Gate 2 attempt 1
+(blind Opus, FAIL — two blocking citation/completeness findings and nine
+conditions, all applied here;
+`releases/R0450_Blitter_Line_Fidelity/docs/gate2_review_attempt1.md`).
+Gate 2 attempt 2 pending. Ratification Francesco's, **and it includes a
+separate ruling of his on an evidence class (E below) without which the
+amendment's hardware inference has no standing under §4.3.1.**
 
-### Why
+### A1.1 — Why
 
 R0449's Gate 0 ran Kickstart 1.3 rev 34.5 on the host model
 (`releases/R0449_Kickstart_Cold_Start/docs/gate0_hand_investigation.md`).
-The ROM draws its "insert Workbench" hand with three AREA blits, fourteen
-LINE blits and blitter-assisted floods. The AREA blits and the floods'
-segment blits are correct; **the fourteen LINE blits drew 159 of the
-≈ 430 pixels their programs specify**, the outline stayed open, every
-flood leaked over the whole 320 × 200 bitmap, the drawing never
+The ROM draws its "insert Workbench" hand with three AREA blits,
+**fourteen line pairs — 28 LINE blits, one per bitplane, 14 of them
+visible** (M-3) — and blitter-assisted floods. The fourteen visible
+(plane-1, LF `$EA`) lines specify Σ(dx + 1) = **351** pixels (M-1:
+derived from `baseline_blit_programs_and_pixel_diffs.log`, programs #5,
+9, 13, 15, 17, … 35, with dx = (BLTBMOD − BLTAMOD)/2 and dy = BLTBMOD/2 at
+the ROM's scale); the model drew a fraction of them, the outline stayed
+open, the floods leaked over the whole 320 × 200 bitmap, the drawing never
 finished, and strap never installed the palette nor re-enabled bitplane
-DMA — the all-white screen. Two causes, each demonstrated by prediction
-and by a scratch correction that makes the ROM draw the complete hand
-and enable the display at frame 394 (evidence files under
-`releases/R0449_Kickstart_Cold_Start/tests/host/gate0_hand/`):
+DMA — the all-white screen. Two causes, each predicted and demonstrated,
+and a scratch correction that makes the ROM finish the hand and enable
+the display at frame ≈ 394 (R0449's `tests/host/ks13_gated_lineFix_fr700_hand.png`):
 
-1. **The start bit.** The ROM's `Draw()` writes, per line, BLTBMOD,
-   BLTAMOD, BLTAFWM/ALWM, **BLTADAT = $8000, BLTCMOD, and only then
-   BLTCON0:BLTCON1** (with START = x1 & 15 in BLTCON0 15-12), BLTAPTL,
-   BLTCPT/BLTDPT, BLTBDAT, BLTSIZE (ROM offsets `$56E8–$577A`, decoded by
-   hand). D4 step 1 renders the A value from the load-time rotation of
-   D3 step 0 — the count in force AT THE ADAT WRITE — so every line
-   started at the PREVIOUS blit's START (blit #9: predicted and observed
-   x = 176 from the previous ASH 0 instead of 183; #15: 195 for 3; #25:
-   134 for 6 — exact). D4's own text foresaw this program and called
-   its outcome "the warning's 'unpredictable results', rendered
-   deterministically" — but this program runs on every A500 and draws
-   the hand there, so on the hardware the LINE start bit is NOT the
-   stale rotation.
-2. **The D pointer's vertical step.** The ROM never writes BLTDMOD
-   (0 in every line program; BLTCMOD = 40). D4 step 6 adds ±BLTDMOD to
-   `blt_pt[3]` on a vertical step, so every pixel of a line with
-   vertical steps was written into the START row's word while C was
-   read from the right rows (blit #9: 23 vertical pixels collapsed into
-   one word, pixels 177–183 cleared; blit #5: no pixel changed).
-   node0129 prescribes "BLTDMOD = width of the bitplane in bytes" as
-   setup, node0020 is silent; a program that leaves it 0 still draws on
-   the hardware, so the hardware does not step D by BLTDMOD in LINE
-   mode.
+1. **The start bit.** The ROM's line routine writes, per line pair,
+   BLTBMOD, BLTAMOD, BLTAFWM/ALWM, **BLTADAT = `$8000` (at `$56FA`)**,
+   BLTCMOD, then — inside the per-plane loop (`$5740` onward) — BLTCON0 :
+   BLTCON1 as one long (START in BLTCON0 15-12, at `$5766`), BLTAPTL,
+   BLTCPT and BLTDPT from ONE register (`$576E/$5772`, M-6), BLTBDAT,
+   BLTSIZE (`$577A`) (offsets and instruction decodes recorded in the
+   investigation; decoded by hand against the PRM and re-verified by the
+   Gate 2 reviewer). Under D4 step 1 as ratified, the A value is the
+   load-time rotation of D3 step 0 — the count in force AT THE ADAT
+   WRITE — so each visible line started at the PREVIOUS blit's START
+   (blit #9: x = 176 for ASH 0 instead of 183; #15: 195 for 3; #25: 134
+   for 6 — predicted and observed exactly). **And BLTADAT is written ONCE
+   per pair, before the plane loop** (C-5): each second-plane blit
+   started with no fresh load, from the first plane's FINAL bit position
+   (the bit moves in `blt_a_hold` as the line is drawn, D4 step 6).
+2. **The D pointer's vertical step.** The ROM never writes BLTDMOD (0 in
+   all 28 programs; BLTCMOD = 40). D4 step 6 adds ±BLTDMOD to `blt_pt[3]`
+   on a vertical step, so every pixel of a line with vertical steps was
+   written into the START row's word while C was read from the right
+   rows (blit #9: 23 vertical pixels collapsed into one word; #5: no
+   pixel changed).
 
-### The decisions (D4 amended in place)
+### A1.2 — The decisions (D4 amended in place)
 
-- **D4 step 1 (LINE only):** at BLTSIZE (`blt_start`, LINE = 1),
-  `blt_a_hold := rot16(blt_adat, START)` with START = BLTCON0 15-12 **as
-  in force at BLTSIZE**, direction right (LINE never uses DESC's
-  direction — D4 already says so). The load-time rotation at the BLTADAT
-  write still happens (it is the AREA rule, C-BL13) and is simply
-  superseded at the start of a LINE blit. With the manual's order
-  (BLTCON0 first, then BLTADAT, as simpleline.asm and rotatebits.asm do)
-  the two rules give the same value — D11's oracles are unchanged by
-  construction; with the ROM's order they now give START's bit, the bit
-  the hardware demonstrably uses.
-- **D4 step 6 (LINE only):** a vertical step adds ±BLTCMOD to BOTH
-  `blt_pt[2]` and `blt_pt[3]`; **BLTDMOD is not consulted in LINE
-  mode.** (The horizontal word steps already move both pointers by 2.)
-  Rendering choice, stated: the scratch correction and this text step D
-  by C's modulo; the alternative "D's address := C's address at every
-  pixel" is indistinguishable while BLTCPT = BLTDPT at setup, as
-  node0129 requires and as the ROM does; the trigger below names the
-  program that would tell them apart.
-- **C-BL13 narrowed to AREA mode:** its sourced parts (node012D "shifts
-  are done on immediate data as soon as it is loaded"; node011F's
-  warning) and its conventional parts stand for AREA blits; for LINE
-  blits the start bit is D4 step 1 as amended. The reconciliation,
-  stated (§6.4, Family B — source weighting): node011F's sentence is a
-  WARNING to programmers ("will lead to unpredictable results"), not a
-  description of the result; node012D's key point is stated for the
-  blitter in general and its example is the B texture; neither says
-  what a LINE blit does with an A word loaded before START, and the one
-  program whose result on hardware is beyond doubt — the ROM that ships
-  in the machine — loads it before. The amendment follows the program
-  and keeps the sentences where they are not contradicted.
-- **C-BL4's wording:** node0020 prints the accumulator's loading at 1×
-  scale ("2Y − X") where node0129 prints 4dy − 2dx; the ROM uses 1×
-  (BLTAPTL = 2dy − dx). The model's machine is scale-free (it follows
-  the sign and adds the programmed modulos), so nothing changes; the
-  convention's text cites both nodes rather than "twice the scale".
-- **Two new conventions (D10's table):**
-  - **C-BL20** — LINE: the start bit is rot16(BLTADAT, START) with START
-    as of BLTSIZE (D4 step 1 as amended). Trigger: a hardware trace or
-    pixel dump of a LINE blit whose ASH changes between the ADAT load
-    and BLTSIZE with a result other than START's bit.
-  - **C-BL21** — LINE: the D pointer steps by BLTCMOD on a vertical
-    step; BLTDMOD is not consulted (D4 step 6 as amended). Trigger: a
-    hardware pixel dump of a LINE blit with BLTDMOD ≠ BLTCMOD, or with
-    BLTCPT ≠ BLTDPT at setup (which also decides "D steps by C's
-    modulo" against "D := C").
+- **D4 step 1 (LINE only) — C-BL20:** at BLTSIZE with LINE = 1,
+  `blt_start` sets `blt_a_hold := blt_rot16(blt_adat, START)` — START =
+  BLTCON0 15-12 as in force at BLTSIZE, through `blt_rot16`, the rotation's
+  one spelling (`am_chipset.c` ~:5970-5992; it rotates right because
+  LINE = 1 at that moment — C-9). The load-time rotation at the BLTADAT
+  write still happens (C-BL13) and is superseded at the start of a LINE
+  blit, exactly as ratified D3 step 0 already has A's load-time value
+  superseded at use in AREA mode (re-derived per word, Figure 6-4) — **the
+  amendment extends that ratified A-channel rule to LINE mode** (C-1).
+  **Which programs change:** every LINE blit that is not immediately
+  preceded, after its final BLTCON0 write, by its own BLTADAT load — the
+  ROM's order (ADAT before BLTCON0) and the ROM's continuation (no ADAT
+  before the second plane) both; programs in the manual's order
+  (BLTCON0, then BLTADAT, then BLTSIZE — simpleline.asm, rotatebits.asm)
+  get the same value under both rules, and rotatebits' lines also never
+  move the bit (dy = 0 on its minor axis) — D11's two oracles are
+  unchanged, **verified by execution** at Gate 2 (the reviewer built
+  `test_blitter` against the original and a patched copy: identical
+  output, all checks passing).
+- **D4 step 6 (LINE only) — C-BL21:** a vertical step adds ±BLTCMOD to
+  BOTH `blt_pt[2]` and `blt_pt[3]`; **BLTDMOD is not consulted in LINE
+  mode**; the horizontal word steps already move both pointers by 2.
+- **C-BL13 narrowed by channel and consequence, not by mode** (C-2):
+  C-BL13 keeps governing every immediate-data LOAD in both modes — WHEN
+  (at the load, by the count then in force), the rotation form, the
+  direction as of the write (DESC), the old-word registers untouched. In
+  LINE mode the A value a pixel uses is re-derived at BLTSIZE (C-BL20),
+  as in AREA mode it is re-derived per word; **B's load-time rotation
+  stays in force in LINE mode and remains C-BL5's source** (D4 step 2 —
+  "the load-rotated B value" — is unchanged); a BLTADAT or BLTBDAT load
+  DURING a running LINE blit overwrites the moving bit / the texture
+  through the mode-blind write path — **C-BL6's case**, which it names.
+- **C-BL4 rewritten** (C-6): the setup scales, cited: node0020 loads the
+  accumulator as "(2Y-X)"; **node001F** loads BLTAMOD/BLTBMOD as
+  "(4Y-4X) and (4Y)" — Appendix A thus pairs a 1× accumulator with 2×
+  modulos, not a consistent Bresenham at any scale; node0128/node0129
+  give a consistent 2× setup (4dy − 2dx, 4(dy − dx), 4dy); the ROM uses a
+  consistent 1× triple (2dy − dx, 2(dy − dx), 2dy — derived from its
+  BLTBMOD/BLTAMOD/BLTSIZE writes; the BLTAPTL write itself lies outside
+  the decoded window, so its value is INFERRED from the logged pointer).
+  The model follows the SIGN of the accumulator and adds the programmed
+  modulos, so **any consistent triple draws the same line**. The tie
+  rule (acc = 0 → minor step) is unchanged and **is now consequential
+  for the boot screen:** line #27 (a zero-term line — C-BL4's own trigger
+  case, APTL = 0) and line #33 (one zero term mid-line) each place one
+  pixel by it, (122, 95) and (110, 109); the other twelve visible lines
+  are tie-free. Recorded in C-BL4's register row.
+- **D1's C7 note** (C-6): at the ROM's 1× scale the accumulator is ODD
+  whenever dx is odd (7 of the 14 visible lines: #13, 17, 21, 25, 29, 31,
+  35), and D1's pointer mask (`$07FFFE`) drops bit 0 — Kickstart is the
+  program D1's note foresaw ("a program loading an odd BLTAPTL loses its
+  bit 0"). **Decision-neutral:** an odd accumulator plus even increments
+  is never zero, so `e ≥ 0 ⇔ e − 1 ≥ 0` for every step; the note says so.
+- **Register rows:** C-BL20 — the LINE start bit is rot16(BLTADAT,
+  START) as of BLTSIZE; trigger: a hardware trace or pixel dump of a
+  LINE blit whose ASH changes between the ADAT load and BLTSIZE, **or of
+  a continuation blit (no ADAT load since a previous LINE blit that moved
+  the bit — the ROM's second-plane pattern, decided jointly with D1's
+  "ASH and BSH do not mutate")**, with a result other than START's bit;
+  owner: R0450 / the milestone release flow (M-4). C-BL21 — the D pointer
+  steps by BLTCMOD in LINE mode; trigger: a hardware pixel dump of a LINE
+  blit with BLTDMOD ≠ BLTCMOD, or with BLTCPT ≠ BLTDPT at setup (which
+  also decides against the alternatives below); a pointer write during a
+  running LINE blit is C-BL6's (M-5); owner: R0450 / the milestone
+  release flow. Kickstart writes BLTCPT and BLTDPT from one register, so
+  it cannot tell the renderings apart — which is why the trigger names a
+  program that can (M-6).
 
-### Evidence standing (§6.4, stated rather than assumed)
+### A1.3 — Alternatives considered (§7.5, C-4)
 
-The hardware behaviour is INFERRED: from the ROM's register program
-(read from the image at the offsets named, decoded against the PRM), and
-from the fact that this ROM draws the hand screen on the A500 it shipped
-in — a fact every A500 with Kickstart 1.3 exhibits and no AHRM node
-states. The AHRM carries the setup prescriptions (node0129), the LINE
-DRAW register semantics (node001A: "The A bit is automatically moved
-across the word by the hardware"), the accumulator (node0020) and the
-two immediate-data sentences (node011F, node012D); it carries no pixel
-dump of a line blit. The model's own run of the ROM is evidence about
-model + ROM together. Francesco ratifies the inference as the basis of a
-convention pair with hardware triggers — the same standing every C-BL
-row has.
+Each names the program that would tell it apart from the chosen rule.
 
-### Gate 3 constraints and Gate 4 obligations (R0450)
+- **Start bit — re-derived per pixel from BLTADAT with a moving count.**
+  Rejected: it needs START to mutate or a new position scalar (new state),
+  contradicting D1's "ASH and BSH do not mutate"; indistinguishable from
+  the chosen rule for every program the model has seen.
+- **Start bit — re-rotated at the BLTCON0 write.** Rejected: it couples
+  BLTCON0's write path to BLTADAT and to BLTCON1's state at that moment,
+  and reintroduces exactly the write-order dependence the amendment
+  removes; a program writing BLTCON0, then BLTADAT, then BLTCON0 again
+  with another START would tell them apart.
+- **Start bit — keep D4 as ratified** (the stale rotation). Rejected: the
+  ROM that ships in the machine draws with its order; the evidence (E)
+  says the hardware does not behave that way.
+- **D pointer — D := C's address at every pixel.** Not chosen:
+  indistinguishable while BLTCPT = BLTDPT at setup (node0129 requires
+  it; the ROM does it); the smallest change is the modulo; BLTCPT ≠ BLTDPT
+  at setup tells them apart.
+- **D pointer — pixel 0 at BLTDPT, later pixels at C's address.**
+  Consistent with every C = D program, the ROM's included. Named so the
+  list is complete and C-BL21's trigger is known to be live; the Gate 2
+  reviewer notes that non-admitted literature (emulator and demoscene
+  sources, not authorized under §4.3.1 or milestone rule 2) describes a
+  behaviour of this shape — **named, not used as evidence**; the
+  BLTCPT ≠ BLTDPT probe distinguishes it too.
+- **A new ADR instead of an amendment.** Rejected: the change re-decides
+  D4's own two steps and D10's rows; ADR-0036 owns them (the ADR-0053 /
+  ADR-0054 precedent of in-place amendment).
 
-- Exactly two code changes in `src/machine/am_chipset.c`: `blt_start`
-  (LINE: `blt_a_hold` from `blt_adat`/START) and `blt_line_pixel` (LINE
-  vertical step: D by `blt_mod[2]`); no header, no state, no `sizeof`
-  movement; comments carry the new rule and the narrowed C-BL13.
-- New host test `test_blitter_line_kickstart.c` in `verify`: the sixteen
-  exact line programs recorded in
-  `releases/R0449_Kickstart_Cold_Start/tests/host/gate0_hand/baseline_blit_programs_and_pixel_diffs.log`
-  (register values as the ROM wrote them, in the ROM's order), each
-  asserting the pixel set the amended machine produces = the set of the
-  Bresenham line between the program's endpoints (derived independently
-  in the test from the decoded (x1,y1,x2,y2)), plus the manual-order
-  programs of D11's two oracles unchanged (regression), plus one program
-  with ASH changed between the ADAT load and BLTSIZE asserting C-BL20,
-  and one with BLTDMOD ≠ BLTCMOD asserting C-BL21.
-- Every existing suite, golden and frozen guest bit-identical (the
-  frozen guests draw no lines — to be verified by the run, not assumed).
-- Gate 4 end-to-end: the readiness instrument with DSKCHANGE* low on
-  the amended library draws the complete hand and enables the display
-  (the frame committed as evidence, frame number recorded).
-- Structural check: `check_blitter_structure.sh` (or the blitter's own
-  checks in the existing script) gains "BLTDMOD (`blt_mod[3]`) is read
-  in `blt_line_pixel` nowhere" and "`blt_a_hold` is assigned in
-  `blt_start` exactly once, under `BLT_LINE`".
+### A1.4 — The immediate-data reconciliation, restated (§6.4, Family B — C-1, B-1)
+
+What the corpus carries, node by node:
+- **node011F** (Shifts and Masks) carries the WARNING — *"Be sure to load
+  the blitter immediate data registers only after setting the shift
+  count in BLTCON0/BLTCON1, as loading the data registers first will lead
+  to unpredictable results"* — a worked RESULT for the B channel — *"if
+  the last person left BSHIFT to be '4', and I load BDATA with '1' and
+  then change BSHIFT to '2', the resulting BDATA that is used is '1<<4',
+  not '1<<2'"* — and the mechanism sentence — *"The act of loading one of
+  the data registers 'draws' the data through the machine and shifts
+  it."*
+- **node012D** (Blitter Key Points) carries the general key point
+  *"Shifts are done on immediate data as soon as it is loaded"* **and no
+  worked example**; its linked listings (node02DF simpleline.asm,
+  node02E0 rotatebits.asm) load immediate A — and rotatebits immediate
+  B — only AFTER setting the count, so they do not discriminate. (Revision
+  1 credited node012D with a "B texture" example it does not carry — B-1,
+  corrected.)
+- **node0128** names START "the A shift value" — so node011F's advice
+  covers LINE-mode A, and the corpus's only word on a program that loads
+  LINE-mode A before START is "unpredictable results".
+- **node001E** (BLTxDAT, LINE DRAW): *"BLTADAT is used as an index
+  register and must be preloaded with 8000"*; node001D (BLTSIZE): writing
+  it *"should be done last, after all pointers and control registers have
+  been initialized"* — both about what a program must do, neither about
+  when the shift is taken.
+
+The reconciliation: **no sentence is contradicted.** The load-time shift
+still happens at the load (node012D, node011F's mechanism); in LINE mode
+its result is superseded at BLTSIZE by START's rotation, as ratified D3
+step 0 already has A's load-time value superseded at use in AREA mode.
+node011F's B result stands untouched (C-BL5, C-BL13 for B). What changes
+is D4's *rendering of an undefined case* — the ratified text called the
+ROM's order "the warning's 'unpredictable results', rendered
+deterministically" and chose the stale rotation; the amendment chooses
+START's bit, on evidence the ratified text did not have.
+
+### A1.5 — E: the evidence class, and the ruling this amendment needs from Francesco (C-3)
+
+The hardware behaviour is INFERRED from two things: (1) the ROM's
+register program — a determinate input, read from the image at the
+offsets named and decoded by hand, re-verified independently at Gate 2;
+(2) **the outcome of that program on the A500 it shipped in — the
+"insert Workbench" hand screen, drawn with a closed outline and contained
+fills.** (2) is in none of the §4.3.1 primary sources; the RKRMs, which
+might describe `Draw()`, are not available locally, so their silence is
+unverified. It is therefore an *additional information source* in
+§4.3.1's sense ("may be considered only when their reliability is
+evaluated"), not "the same standing every C-BL row has" (revision 1's
+claim, withdrawn).
+
+**The class, named:** *the universally observed behaviour of original
+Commodore system software on the original machine it shipped with.*
+**Reliability evaluation (§4.3.1):**
+- The input is exact and verifiable (the image's sha256 is recorded; the
+  program is decoded at stated offsets).
+- The observation is universal and uncontroversial for the gross outcome
+  (every A500 with Kickstart 1.3 and no bootable disk shows the hand; it
+  is the most photographed screen of the machine), and **it is used only
+  for the gross outcome**: the lines are drawn to their programmed
+  length from their programmed start and the fills are contained. That
+  bounds the hardware's behaviour for this program enough to reject D4's
+  two ratified renderings — each would leave the outline open.
+- It does NOT establish pixel positions: the two tie pixels (#27, #33)
+  stay on C-BL4, a convention; nothing here claims a pixel-exact
+  reference image of the hand.
+- Its failure mode is a wrong decode of the program (mitigated: two
+  independent decodes) or a model defect elsewhere producing the same
+  symptom (mitigated: each correction is predicted pixel-exactly from the
+  register values before it is applied).
+
+**The ruling requested:** that Francesco admit this class as a secondary
+evidence source for conventions with hardware triggers — never as a
+primary source, never overriding a primary-source statement, always with
+its reliability evaluated per use (the Emu68 precedent's shape). If
+granted, it is recorded ONCE as a standing rule in
+`HISTORICAL_BOOT_MILESTONE_STATE.md` and serves every later Historical
+Boot release that meets the same question. If refused, C-BL20/C-BL21 fall
+back to HYPOTHESIS and cannot become architectural dependencies (§4.3.1's
+last sentence) — the amendment is then not ratifiable and R0450 stops.
+
+### A1.6 — Gate 3 bounds and Gate 4 obligations (C-7, C-8, C-9)
+
+**Gate 3 code:** `blt_start` (LINE: `blt_a_hold := blt_rot16(blt_adat,
+START)`) and `blt_line_pixel` (LINE vertical step: D by `blt_mod[2]`) in
+`src/machine/am_chipset.c`; no struct change, `sizeof` unchanged.
+**Gate 3 comments and annotations made stale — the sweep's list (C-8):**
+`include/aminds/am_chipset.h` ~:2310-2319 (`blt_a_hold`'s writer list);
+the header comments of `blt_start` (`am_chipset.c` ~:6106-6129) and
+`blt_line_pixel` (~:6312-6338, "TWICE THE SCALE"); the BLTADAT write-path
+comment (~:2329-2360); `tests/machine/test_blitter.c` ~:2007's message
+("vertical major step through BLTCMOD/BLTDMOD"); the state-file rows for
+C-BL4, C-BL5 and C-BL13; and ADR-0036's own passages, each annotated in
+place with a dated pointer here: D1 `blt_a_hold` row (a third writer —
+BLTSIZE in LINE mode), D1 `blt_pt[0]` row's C7 note, D2 row $058
+(BLTSIZE's effects), D2 row $070–$074 (the LINE supersession), D3 step 0
+("observable only in LINE mode" — after the amendment A's load-time
+value is observable in neither mode except through C-BL6's running-blit
+load), D4 preamble ("twice the scale"), D4 step 1, D4 step 6, D10's C-BL4,
+C-BL5 and C-BL13 rows, the Alternatives' "one uniform rule for immediate
+data" (its (c) relies on node011F's example as a result — it is a
+result for B only), and the Consequences' Kickstart sentence (it was
+false as ratified; R0449 is the evidence). `CMakeLists.txt`: the new
+test's target, its `add_test` and its `verify` dependency.
+
+**Gate 3/4 test — `tests/machine/test_blitter_line_kickstart.c`, in
+`verify`** (C-7; it drives registers directly and embeds no ROM code —
+milestone rule 1):
+- **The programs:** the 28 LINE programs of the hand, by number — pairs
+  #5/6, #9/10, #13/14, #15/16, … #35/36 — taken from a **per-program
+  write stream** committed as evidence at Gate 3 (values as written, in
+  the ROM's order, including BLTSIZE and the ABSENT BLTADAT write before
+  each second-plane blit; the current log is a snapshot at BLTSIZE and
+  lacks both). Gate 3 regenerates it with the investigation's instrument
+  extended to log writes, and commits it.
+- **The oracle, computed in the test independently of the model:** per
+  program, (x1, y1) from BLTCPT and START; the octant from SUD/SUL/AUL;
+  dx = h − 1, cross-checked against (BLTBMOD − BLTAMOD)/2, and dy =
+  BLTBMOD/2; pixel k at major offset k and minor offset
+  **j_k = ⌊(2·k·dy + dx) / (2·dx)⌋**, ties resolved toward the minor step
+  — **C-BL4's convention, and #27 and #33 are marked as asserting it,
+  not a hardware fact.**
+- **Discriminating plane-2 programs:** the fourteen LF `$2A` programs
+  (C·¬A, texture `$FFFF`) clear bits; as recorded they wrote zeros into a
+  zeroed plane and could not fail. The test pre-sets plane 2 on each
+  line's pixels and runs each pair in the ROM's order with no BLTADAT
+  write before the second blit — the continuation case.
+- **Probes:** C-BL20 (ASH changed between the ADAT load and BLTSIZE); the
+  continuation probe (two LINE blits, one ADAT load); C-BL21 with
+  BLTDMOD ≠ BLTCMOD **and** with BLTCPT ≠ BLTDPT (so the chosen rendering
+  is asserted, not only the rejected one excluded); the D11 listing
+  oracles unchanged.
+- **White-box assertion backing the structural clause (C-9):** an AREA
+  BLTSIZE leaves `blt_a_hold` as the load left it; a LINE BLTSIZE sets
+  `rot16(blt_adat, START)`.
+- **Structural clauses** in `check_blitter_structure.sh`'s style
+  (comment-stripped source, a `sed` range on the function, `grep -c`):
+  `blt_mod[3]` read in `blt_line_pixel` 0 times; `blt_a_hold` assigned
+  in `blt_start` exactly once.
+- Every existing suite, golden and frozen guest bit-identical (the frozen
+  guests draw no lines — verified by the run, not assumed).
+- **Gate 4 end to end:** the readiness instrument (unmodified, with
+  R0449's ADR-0055 lines or the gated emulation) on the amended library:
+  the display enabled by the ROM (`dmacon` with BPLEN, strap's palette
+  written) and the drawing complete and contained; the frame committed.
+  **"Complete hand" means exactly that** — no hardware reference image
+  of the hand exists in the corpus, and two of its pixels rest on C-BL4.

@@ -1,5 +1,7 @@
 # Historical Boot readiness — exploratory research (Roadmap §6)
 
+**Redaction note (2026-09-10):** B1.4/B1.6/B1.7's ROM words are withheld (milestone rule 1, conservative reading); the identification words B1.1–B1.3/B1.5 (header, version, size — the fields node0171/node02E3 describe) are kept pending Francesco's ruling on whether identification words fall under the rule; the earlier hex remains in git history.
+
 **Standing:** Research, not a release. No Gates, no Freeze, may be discarded. Prepares the Historical Boot milestone's first Gate 0; it does not replace it — a Gate 0 must redo the source sweeps under `docs/guides/GATE0_RESEARCH_PROTOCOL.md` with full per-node dispositions. Written 2026-09-10 on the `wt-main` worktree at `ae63f910`; nothing outside `research/Historical_Boot_Readiness/` was touched.
 
 **Configured model (§7.2):** `claude-fable-5-1`; no milestone pin (`.claude/settings.json` carries only `permissions`).
@@ -59,10 +61,10 @@ Abbreviations: `mem`=`src/machine/am_memory.c`, `memh`=`include/aminds/am_memory
 | B1.1 | `$000000` | `1111 4EF9 00FC 00D2` | word 0 `$1111` = ID code; word 1 `$4EF9` = JMP; longword at 4 = `$00FC00D2` = initial PC | node0171 verbatim; the 68000 takes longword 0 as SSP → `$11114EF9`, odd (P1-R3) |
 | B1.2 | `$00000C` | `0022 0005` | version 34, revision 5 → 34.5 (1.3) | file name; `SF:733` |
 | B1.3 | `$000010`/`$000018` | `0022 0002` / `exec 34.2 (28 Oct 1987)` | exec 34.2 | — |
-| B1.4 | `$0000D2` | `4FF9 0004 0000 203C 0002 0000 5380 6EFC` | entry code, decoded by hand against the PRM encodings: **`LEA $00040000,A7`**, then `MOVE.L #$20000,D0 / SUBQ.L #1,D0 / BGT.S` — a countdown loop. **Verify at Gate 0** | the odd SSP is replaced before anything else — but a push from `$40000` lands at `$3FFFC`, INSIDE the overlay while OVL is set → G3 |
+| B1.4 | `$0000D2` | (four instructions; encodings withheld — milestone rule 1) | entry code, decoded by hand against the PRM encodings: **`LEA $00040000,A7`**, then `MOVE.L #$20000,D0 / SUBQ.L #1,D0 / BGT.S` — a countdown loop. **Verify at Gate 0** | the odd SSP is replaced before anything else — but a push from `$40000` lands at `$3FFFC`, INSIDE the overlay while OVL is set → G3 |
 | B1.5 | `$03FFEC` | `0004 0000` | `$00040000` = ROM size | node02E3 (`MAGIC_SIZEOFFSET EQU -$14` from `$01000000`) — SOURCED |
-| B1.6 | `$03FFE8` | `1526 7DB3` | role NOT asserted | — |
-| B1.7 | `$03FFF0` | `FFC0 0019 001A 001B 001C 001D 001E 001F` | role NOT asserted; HYPOTHESIS: `$19…$1F` = autovector numbers 25…31 | no local source |
+| B1.6 | `$03FFE8` | (one longword; value withheld — milestone rule 1) | role NOT asserted | — |
+| B1.7 | `$03FFF0` | (eight words; values withheld — milestone rule 1) | role NOT asserted; HYPOTHESIS: the last seven are autovector numbers 25…31 | no local source |
 | B1.8 | strings | modules: `exec.library` (`$A8`), `expansion`, `graphics`, `layers`, `intuition`, `dos`, `mathffp`, `ramlib`, `icon`, `info`, `version`, `romboot` libraries, `workbench.task`; devices `audio`, `console`, `gameport`, `input`, `keyboard`, `timer`, `trackdisk`; resources `cia` (`ciaa`/`ciab`), `disk`, `keymap`, `misc`, `potgo`; `strap 34.4 (9 Dec 1987)`, `dos 34.3`, `intuition 34.3 (16 Nov 1987)`, rest `34.1 (18 Aug 1987)` | **no `battclock` string** → no RTC probe expected (HYPOTHESIS by absence); `"expansion ram"` at `$4E7A`; `"Workbench Screen"` at `$1E888`; `"Kickstart version %ld.%ld. Workbench version %ld.%ld"` at `$2F5E8` |
 
 ### B2. What the AHRM carries (each node read this session)
