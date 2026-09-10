@@ -82,6 +82,34 @@
 #       end of a 912-entry array in a tick that ADR-0015 forbids to
 #       fail.
 #
+#       R0446 AMENDMENT A1 (ADR-0054 "D3 - Amendment A1", RATIFIED
+#       2026-09-10) RE-WRITES THIS CHECK TO TWO NAMED SITES, den_emit
+#       and den_emit_run, because a fill of n identical periods and a
+#       per-period emit are two OPERATIONS and not two spellings of one
+#       (the per-period call inside the quiet run's loop gave back four
+#       of the five points the run exists to save). Three things change
+#       and each has its own reason. The COUNT goes to two and is
+#       accompanied by a FUNCTION-SITE LIST in the checks-12/14/16
+#       idiom, because a bare count of two names nowhere. The -A4
+#       "inside the guard" sub-check STAYS AT ONE and now covers
+#       den_emit ALONE: den_emit_run spells the same bound on its LOCAL
+#       `units`, which the anchor on `chipset->den_units <` cannot see,
+#       so a numeric-only edit (2 assignments, 1 guarded) would have
+#       produced a check that passes while asserting nothing whatever
+#       about the new site. And den_emit_run's bound is pinned instead
+#       by its own SPELLINGS, which ADR-0054 A1 therefore makes
+#       NORMATIVE: `AM_CHIPSET_DEN_LINE_PERIODS - units` is a bound only
+#       if `units` is chipset->den_units, only if the store index base
+#       is `units`, and only if the loop limit is `m` - so the check
+#       reads all of them, plus the single write-back and the fact that
+#       den_units appears exactly twice in the body. The room ternary is
+#       matched ANCHORED on `) : 0u;` so that an off-by-one `- units +
+#       1` fails where a loose substring grep would pass, and the stores
+#       are matched INDEXED so that a pointer alias - the nominally
+#       fastest form, rejected on principle - fails rather than hides.
+#       The blind spot is named in the PASS text and here: this pins
+#       spellings, not arithmetic.
+#
 #   (9) EVERY ADR-0038 D1 FIELD HAS ITS OWN RESET ASSIGNMENT - the four
 #       sprite arrays and den_spr, by the same rendering R0427 recorded
 #       (loops over their own indices, naming these fields and no
@@ -99,6 +127,22 @@
 #       and the override is invisible in the emitted line whenever no
 #       sprite is armed, which is precisely why it needs a structural
 #       guard rather than only a behavioural one.
+#
+#       R0446 AMENDMENT A1 RE-WRITES THIS CHECK TO TWO NAMED SITES TOO -
+#       den_emit and den_emit_run - AND STRENGTHENS IT, which is the
+#       point worth stating rather than assuming. Until now this check
+#       was a BARE COUNT of one, and at one a count IS a site pin: there
+#       is only one place it can be. At two it is not - any second
+#       `chipset->den_hold = rgb;` anywhere in the file, in den_colour
+#       or den_tick or den_flush, would satisfy "2 and 2" if the one in
+#       den_emit_run were removed or moved, and the check protecting the
+#       node008F override would have been weakened as a side effect of a
+#       performance amendment. So the counts stay (den_hold = twice,
+#       den_hold = rgb twice, which is what keeps `merged` out) and the
+#       check GAINS the function-site list it never had. The substance
+#       of ADR-0038 D4 is untouched: both sites take the PLAYFIELD
+#       colour, and both keep the hold OUTSIDE the bound, which is why
+#       den_emit_run is equivalent to n calls of den_emit and not to m.
 #
 # R0429 EXTENDS IT WITH THREE MORE AND NOTHING ELSE (ADR-0039 D5's own
 # list: den_collide's single site, the two reset lines, and clxdat's two
@@ -197,6 +241,15 @@
 #       branch is coupling (b) of am_chipset.h: it is why a run never
 #       crosses hpos 0 and why hpos0 + k reconstructs each pending
 #       clock's hpos.
+#
+#       R0446 AMENDMENT A1 ADDS ONE CLAUSE: den_emit_run is called from
+#       exactly ONE site, and that site is inside den_quiet_run - the
+#       same nquiet/quiet_fns idiom, one level down. The run fill is a
+#       second emit site licensed for the quiet run and for NOTHING
+#       ELSE; checks 8 and 11 would still read "two sites" if den_tick
+#       called it too, so the constraint that keeps the in-window path
+#       on den_emit lives here, where call sites are counted, rather
+#       than there, where assignments are.
 #
 #       And am_chipset_denise_sync HAS NO CALLER IN src/. It is a public
 #       MUTATING entry point in the shipped header, and ADR-0054 D4's
@@ -457,21 +510,75 @@ else
 fi
 
 
-# --- (8) the den_spr bound, R0428 --------------------------------------
+# --- (8) the den_spr bound, R0428, re-written by ADR-0054 A1 ------------
+# The count is now TWO and the sites are NAMED (checks 12/14/16's idiom),
+# because ADR-0054 "D3 - Amendment A1" licenses a second emit site. The
+# -A4 guarded sub-check STAYS AT ONE and now covers den_emit alone:
+# den_emit_run spells its bound on the LOCAL `units`, so the anchor cannot
+# see it, and a numeric-only edit would have left the new site's bound
+# unchecked entirely. den_emit_run's bound is pinned instead by its own
+# NORMATIVE spellings, over its comment-stripped body.
 n=$(printf '%s\n' "$engine" | grep -cE 'chipset->den_spr\[[^]]*\]\[[^]]*\][[:space:]]*=')
 guarded=$(printf '%s\n' "$engine" \
           | grep -A4 -E 'chipset->den_units[[:space:]]*<[[:space:]]*AM_CHIPSET_DEN_LINE_PERIODS' \
           | grep -c 'chipset->den_spr\[')
-if [ "$n" -eq 1 ] && [ "$guarded" -eq 1 ]; then
-    echo "  [PASS] den_spr is assigned in exactly ONE place outside reset and that place"
-    echo "         is INSIDE the AM_CHIPSET_DEN_LINE_PERIODS guard that already bounds"
-    echo "         den_line and den_code (ADR-0038 D5). One guard, three buffers: the"
-    echo "         chipset tick may not fail (ADR-0015), so the bound is a guard on the"
-    echo "         store and every store must sit behind it"
+spr_fns=$(printf '%s\n' "$engine" \
+          | awk '/^[a-zA-Z_].*\(/ { fn=$0 }
+                 /chipset->den_spr\[[^]]*\]\[[^]]*\][[:space:]]*=/ { print fn }' \
+          | sed -E 's/.*[^a-zA-Z_](den_emit|den_emit_run|den_tick|den_quiet_run|den_flush)\(.*/\1/' \
+          | sort -u | tr '\n' ' ')
+run_body=$(printf '%s\n' "$engine" | sed -n '/^static void den_emit_run/,/^}/p')
+u_prov=$(printf '%s\n' "$run_body" \
+         | grep -cE '^[[:space:]]*unsigned units = chipset->den_units;$')
+c_prov=$(printf '%s\n' "$run_body" \
+         | grep -cE '^[[:space:]]*unsigned cur = chipset->den_cur;$')
+room=$(printf '%s\n' "$run_body" \
+       | grep -cE '\?[[:space:]]*\(AM_CHIPSET_DEN_LINE_PERIODS - units\)[[:space:]]*:[[:space:]]*0u;')
+mmin=$(printf '%s\n' "$run_body" \
+       | grep -cE '^[[:space:]]*unsigned m = \(n < room\) \? n : room;$')
+loop=$(printf '%s\n' "$run_body" \
+       | grep -cE '^[[:space:]]*for \(i = 0u; i < m; i\+\+\) \{$')
+stor=$(printf '%s\n' "$run_body" \
+       | grep -cE 'chipset->den_(line|code|spr)\[cur\]\[units \+ i\][[:space:]]*=')
+back=$(printf '%s\n' "$run_body" \
+       | grep -cE 'chipset->den_units = \(uint16_t\)\(units \+ m\);')
+nunits=$(printf '%s\n' "$run_body" | grep -c 'chipset->den_units')
+shape="$u_prov $c_prov $room $mmin $loop $stor $back $nunits"
+shape_want='1 1 1 1 1 3 1 2'
+if [ "$n" -eq 2 ] && [ "$guarded" -eq 1 ] \
+        && [ "$spr_fns" = "den_emit den_emit_run " ] \
+        && [ "$shape" = "$shape_want" ]; then
+    echo "  [PASS] den_spr is assigned outside reset at exactly TWO NAMED SITES -"
+    echo "         den_emit and den_emit_run (ADR-0038 D5 as re-decided by ADR-0054"
+    echo "         D3 Amendment A1). One guard, three buffers, at each site: the"
+    echo "         chipset tick may not fail (ADR-0015), so the bound is a guard on"
+    echo "         the store and every store must sit behind it. den_emit's store is"
+    echo "         inside the AM_CHIPSET_DEN_LINE_PERIODS guard the -A4 anchor reads"
+    echo "         (still exactly ONE, and it now covers den_emit ALONE, because"
+    echo "         den_emit_run spells the same bound on its LOCAL \`units\`)."
+    echo "         den_emit_run's bound is pinned by its NORMATIVE spellings instead:"
+    echo "         units and cur read from chipset->den_units / chipset->den_cur, the"
+    echo "         ANCHORED room ternary (so an off-by-one \`- units + 1\` fails where"
+    echo "         a loose substring grep would pass), m = min(n, room), the loop"
+    echo "         limit m, three INDEXED stores [cur][units + i] - not pointer"
+    echo "         aliases, which would be invisible here - the single write-back"
+    echo "         (uint16_t)(units + m), and exactly two mentions of den_units in the"
+    echo "         body, the read and the write-back, so no second advance can hide"
+    echo "         after the loop. NAMED BLIND SPOT: these greps pin SPELLINGS, not"
+    echo "         ARITHMETIC. A differently-spelled store elsewhere in the file is"
+    echo "         caught by the site list, one inside den_emit_run by the store"
+    echo "         count, one outside am_chipset.c by check 18"
 else
-    echo "  [FAIL] den_spr has $n assignments outside reset and $guarded of them are"
-    echo "         inside the den_units bound guard - ADR-0038 D5 licenses exactly one,"
-    echo "         guarded"
+    echo "  [FAIL] den_spr has $n assignments outside reset (want 2), $guarded of them"
+    echo "         inside the den_units bound guard (want 1 - den_emit's), in"
+    echo "         functions: $spr_fns (want den_emit den_emit_run);"
+    echo "         den_emit_run's normative shape [$shape]"
+    echo "         want                          [$shape_want]"
+    echo "         (units provenance, cur provenance, anchored room ternary, m ="
+    echo "         min(n, room), for (i = 0u; i < m; i++), three [cur][units + i]"
+    echo "         stores, the (uint16_t)(units + m) write-back, den_units mentioned"
+    echo "         exactly twice). ADR-0054 D3 Amendment A1 licenses exactly these"
+    echo "         two sites, spelled exactly this way"
     FAIL=1
 fi
 
@@ -511,20 +618,39 @@ else
     FAIL=1
 fi
 
-# --- (11) den_hold takes the PLAYFIELD colour, at one site --------------
+# --- (11) den_hold takes the PLAYFIELD colour, at two named sites -------
+# R0446 (ADR-0054 D3 Amendment A1): the count goes to TWO and the check
+# GAINS a function-site list it never had. At one, a bare count IS a site
+# pin; at two it is not - any second `chipset->den_hold = rgb;` anywhere
+# in the file would satisfy the counts if the one in den_emit_run were
+# removed or moved. The list is the checks-12/14 idiom.
 n=$(printf '%s\n' "$engine" | grep -cE 'chipset->den_hold[[:space:]]*=')
 from_rgb=$(printf '%s\n' "$engine" | grep -cE 'chipset->den_hold[[:space:]]*=[[:space:]]*rgb;')
-if [ "$n" -eq 1 ] && [ "$from_rgb" -eq 1 ]; then
-    echo "  [PASS] den_hold is assigned outside reset at exactly ONE site, from the"
-    echo "         PLAYFIELD path's colour \`rgb\` and not from the merged one (ADR-0038"
-    echo "         D4, convention C-DS9). This is where the release overrides a literal"
-    echo "         sentence of node008F on the strength of the same node's placement of"
-    echo "         the hold and of Figure 4-13's \"output to video priority\" downstream"
-    echo "         of it - an override that is INVISIBLE in the emitted line whenever no"
-    echo "         sprite is armed, which is exactly why it needs a structural guard"
+hold_fns=$(printf '%s\n' "$engine" \
+           | awk '/^[a-zA-Z_].*\(/ { fn=$0 }
+                  /chipset->den_hold[[:space:]]*=/ { print fn }' \
+           | sed -E 's/.*[^a-zA-Z_](den_emit|den_emit_run|den_tick|den_colour|den_quiet_run|den_flush)\(.*/\1/' \
+           | sort -u | tr '\n' ' ')
+if [ "$n" -eq 2 ] && [ "$from_rgb" -eq 2 ] \
+        && [ "$hold_fns" = "den_emit den_emit_run " ]; then
+    echo "  [PASS] den_hold is assigned outside reset at exactly TWO NAMED SITES -"
+    echo "         den_emit and den_emit_run - and BOTH take the PLAYFIELD path's"
+    echo "         colour \`rgb\` and not the merged one (ADR-0038 D4 / C-DS9, as"
+    echo "         re-decided by ADR-0054 D3 Amendment A1; the substance is unchanged"
+    echo "         and only the number of licensed sites moved). This is where the"
+    echo "         release overrides a literal sentence of node008F on the strength of"
+    echo "         the same node's placement of the hold and of Figure 4-13's \"output"
+    echo "         to video priority\" downstream of it - an override that is INVISIBLE"
+    echo "         in the emitted line whenever no sprite is armed, which is exactly"
+    echo "         why it needs a structural guard. At TWO sites the counts alone no"
+    echo "         longer pin WHERE, so the function list is what does it: a second"
+    echo "         hold in den_colour, den_tick or den_flush now FAILS even though the"
+    echo "         counts would still read 2 and 2"
 else
-    echo "  [FAIL] den_hold has $n assignments outside reset, $from_rgb of them from the"
-    echo "         playfield colour \`rgb\` - ADR-0038 D4 licenses exactly one, from rgb"
+    echo "  [FAIL] den_hold has $n assignments outside reset (want 2), $from_rgb of them"
+    echo "         from the playfield colour \`rgb\` (want 2), in functions: $hold_fns"
+    echo "         (want den_emit den_emit_run) - ADR-0038 D4 as re-decided by"
+    echo "         ADR-0054 D3 Amendment A1 licenses exactly those two, both from rgb"
     FAIL=1
 fi
 
@@ -727,6 +853,14 @@ quiet_fns=$(printf '%s\n' "$engine" \
                    /(^|[^a-zA-Z_])den_quiet_run\(chipset/ { print fn }' \
             | sed -E 's/.*[^a-zA-Z_](den_flush|den_tick|am_chipset_tick)\(.*/\1/' \
             | sort -u | tr '\n' ' ')
+# R0446 (ADR-0054 D3 Amendment A1): the RUN FILL exists for the quiet run
+# and for nothing else. Same nquiet/quiet_fns idiom, one level down.
+nrun=$(printf '%s\n' "$engine" | grep -cE '(^|[^a-zA-Z_])den_emit_run\(chipset')
+run_fns=$(printf '%s\n' "$engine" \
+          | awk '/^[a-zA-Z_].*\(/ { fn=$0 }
+                 /(^|[^a-zA-Z_])den_emit_run\(chipset/ { print fn }' \
+          | sed -E 's/.*[^a-zA-Z_](den_quiet_run|den_tick|den_flush)\(.*/\1/' \
+          | sort -u | tr '\n' ' ')
 # the three conjuncts, in order, immediately before the call
 guard=$(printf '%s\n' "$code" \
         | sed -n '/^static void den_flush/,/^}/p' \
@@ -760,6 +894,7 @@ nsync=$(grep -rn 'am_chipset_denise_sync(' src/ 2>/dev/null \
 if [ "$nflush" -eq 5 ] \
         && [ "$flush_fns" = "am_chipset_custom_read_effect am_chipset_custom_write am_chipset_denise_sync am_chipset_tick bpl_tick " ] \
         && [ "$nquiet" -eq 1 ] && [ "$quiet_fns" = "den_flush " ] \
+        && [ "$nrun" -eq 1 ] && [ "$run_fns" = "den_quiet_run " ] \
         && [ "$guard" = "$guard_want" ] \
         && [ "$anchor_ok" -eq 1 ] && [ "$append" = "$append_want" ] \
         && [ "$nsync" -eq 0 ]; then
@@ -769,7 +904,13 @@ if [ "$nflush" -eq 5 ] \
     echo "         boundary and am_chipset_denise_sync - and den_quiet_run from exactly"
     echo "         ONE, inside den_flush, under ALL THREE conjuncts in order"
     echo "         (den_pf_quiet, den_spr_quiet, next_load > k), the third being what"
-    echo "         makes \"no landing inside the run\" true. The clock append is the"
+    echo "         makes \"no landing inside the run\" true. And den_emit_run is called"
+    echo "         from exactly ONE site, inside den_quiet_run (ADR-0054 D3 Amendment"
+    echo "         A1): the run fill is a SECOND emit site licensed for the quiet run"
+    echo "         and for nothing else, so a call of it from den_tick - which would"
+    echo "         put the fill on the in-window path checks 8 and 11 name den_emit"
+    echo "         for - fails here rather than passing as \"still two sites\"."
+    echo "         The clock append is the"
     echo "         \`else\` of the boundary branch - hpos == 0u on the line immediately"
     echo "         before den_flush(, then den_tick(chipset, 0u, then else, then the"
     echo "         run origin den_defer_hpos0, then den_defer_n++ - which is coupling"
@@ -782,6 +923,7 @@ else
     echo "         (want 5: am_chipset_custom_read_effect am_chipset_custom_write"
     echo "         am_chipset_denise_sync am_chipset_tick bpl_tick)"
     echo "         den_quiet_run: $nquiet call(s) in functions: $quiet_fns (want 1, den_flush)"
+    echo "         den_emit_run: $nrun call(s) in functions: $run_fns (want 1, den_quiet_run)"
     echo "         guard tokens: [$guard]"
     echo "         want:         [$guard_want]"
     echo "         append tokens: [$append] (boundary test anchored: $anchor_ok)"
