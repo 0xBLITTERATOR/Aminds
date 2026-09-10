@@ -8318,6 +8318,20 @@ static void den_window(const am_chipset_t *chipset, unsigned vpos,
  * over an OVERRIDDEN sentence rather than over a silence (C-DS9), with a
  * hardware trigger; the structural check pins this single assignment
  * site, because the difference is invisible whenever no sprite is armed.
+ *
+ * [AMENDMENT A1, 2026-09-10 - ADR-0054 "D3 - Amendment A1", RATIFIED by
+ * Francesco. THE SECOND PARAGRAPH ABOVE IS SUPERSEDED IN TWO PLACES, and
+ * annotated here rather than rewritten because the BODY of this function
+ * is unchanged. den_quiet_run no longer ends here: it calls den_emit_run
+ * (below), which emits n identical periods in ONE bounded loop, and
+ * den_tick's per-period tail is now den_emit's ONLY caller. Checks 8 and
+ * 11 are therefore re-decided to TWO NAMED SITES - den_emit and
+ * den_emit_run - and check 8's -A4 "inside the guard" sub-check covers
+ * THIS function alone, den_emit_run's bound being pinned by its own
+ * normative spellings instead. Everything else this header argues - the
+ * bound's defensive-and-unreachable status, the hold OUTSIDE it, and
+ * `rgb` rather than `merged` - holds unchanged at both sites, and
+ * den_emit_run's header states each of them again for its own body.]
  */
 static void den_emit(am_chipset_t *chipset, uint16_t merged, uint8_t code,
                      uint8_t present, uint16_t rgb)
@@ -8568,6 +8582,98 @@ static void den_tick(am_chipset_t *chipset, unsigned hpos, unsigned vpos)
  */
 
 /*
+ * R0446 (ADR-0054 "D3 - Amendment A1", RATIFIED 2026-09-10) - THE RUN
+ * EMIT: n identical periods appended to the line being built, in ONE
+ * bounded loop. A fill of n identical periods and a per-period emit are
+ * TWO OPERATIONS, NOT TWO SPELLINGS OF ONE, and the amendment names both:
+ * den_emit above is den_tick's per-period tail, this is den_quiet_run's
+ * whole emit, and they are the two - and only two - sites checks 8 and 11
+ * now license.
+ *
+ * WHY IT EXISTS, in the measurement's own terms. Gate 4 read the
+ * per-period form (den_quiet_run calling den_emit 4*cnt times) at
+ * busy_real +1.05 % against the prototype's +4.98 % on the same host, and
+ * attributed essentially the whole gap to that call: per period it puts
+ * the den_units bound test and three stores reached THROUGH `chipset`
+ * back inside the very loop the quiet run exists to collapse, and the
+ * compiler may not hoist den_units/den_cur out of it because the buffer
+ * stores (uint16_t, uint8_t) may alias them. This form reads +4.77 %,
+ * within noise of the prototype's own +4.49 % in the same interleaved
+ * run (ADR-0054 D5's host floor, re-based to that structural intent by
+ * Francesco's one-time recorded disposition).
+ *
+ * EQUIVALENCE: den_emit_run(..., n) leaves the machine in exactly the
+ * state N CALLS OF den_emit with the same arguments would, for every
+ * n >= 1. With units = den_units and room = the space left under the
+ * bound, the first m = min(n, room) of those calls take the guarded
+ * branch and write indices units ... units+m-1; the remaining n-m fall
+ * through; and EVERY ONE of them writes den_hold = rgb, because the hold
+ * is outside the bound. This loop writes the same m indices, the same
+ * den_units = units + m, and the hold once - which is the same state.
+ *
+ * IT IS NOT EQUIVALENT TO m CALLS, and the difference is exactly the
+ * point den_emit's own header argues: when m < n - a SATURATED line - m
+ * calls (possibly none) would leave den_hold UNWRITTEN, and the hold is
+ * the pixel's colour, not a buffer index. The run keeps it, unconditional
+ * and outside the bound, for node008F's reason.
+ *
+ * n = 0 CANNOT OCCUR: den_quiet_run passes 4u * cnt, and den_flush admits
+ * the quiet run only under `next_load > k`, so cnt >= 1 and n >= 4. (At
+ * n = 0 the two would differ: zero calls of den_emit write nothing at
+ * all, this function would still write the hold.)
+ *
+ * THE BOUND IS DEFENSIVE AND UNREACHABLE, exactly as den_emit's is: a
+ * 227-colour-clock line emits 4 periods at hpos 0 plus 4 x 226 replayed =
+ * 908 <= AM_CHIPSET_DEN_LINE_PERIODS (912), so m == n always. It is a
+ * guard and not an abort because the chipset tick is infallible by
+ * ADR-0015's contract.
+ *
+ * CACHING units AND cur ACROSS THE LOOP IS SOUND, and this is the hidden
+ * coupling this header owes (Manifest Sec 16.3): nothing in the loop
+ * writes either - the three buffers are distinct objects from the two
+ * counters - and den_cur FLIPS ONLY AT hpos 0, which coupling (b) of
+ * ADR-0054 D1 (am_chipset.h's declarations) keeps OUTSIDE every run,
+ * because the append is strictly the `else` of the boundary branch. So
+ * the row a run fills cannot change under it.
+ *
+ * THE HOLD TAKES `rgb`, NEVER `merged` (ADR-0038 D4, convention C-DS9,
+ * the node008F override den_emit's header states in full). The only
+ * caller passes the same value for both, so the quiet run's emitted
+ * colour is COLOR00 in both buffers exactly as the per-period form
+ * produced - but the parameter that feeds the hold is `rgb`, and check 11
+ * greps for that name.
+ *
+ * THE INDEXED-STORE SPELLING AND THE ANCHORED TERNARY ARE NORMATIVE, not
+ * stylistic, because CHECK 8 READS THEM (tests/check_denise_structure.sh).
+ * The three stores are written `chipset->den_(line|code|spr)[cur][units +
+ * i] =` and not through pointer aliases - the alias form measured
+ * marginally faster (+4.85 %) and was REJECTED ON PRINCIPLE, since it is
+ * invisible to check 8's grep, and an evaded check is worse than an
+ * amended one (ADR-0054 D5's own words). The room ternary is spelled
+ * `? (AM_CHIPSET_DEN_LINE_PERIODS - units) : 0u;` so that the check can
+ * anchor on it: an off-by-one mutation `- units + 1` fails the anchored
+ * form, where a loose substring grep would pass it.
+ */
+static void den_emit_run(am_chipset_t *chipset, uint16_t merged, uint8_t code,
+                         uint8_t present, uint16_t rgb, unsigned n)
+{
+    unsigned units = chipset->den_units;
+    unsigned cur = chipset->den_cur;
+    unsigned room = (units < AM_CHIPSET_DEN_LINE_PERIODS)
+                    ? (AM_CHIPSET_DEN_LINE_PERIODS - units) : 0u;
+    unsigned m = (n < room) ? n : room;
+    unsigned i;
+
+    for (i = 0u; i < m; i++) {
+        chipset->den_line[cur][units + i] = merged;
+        chipset->den_code[cur][units + i] = code;
+        chipset->den_spr[cur][units + i] = present;
+    }
+    chipset->den_units = (uint16_t)(units + m);
+    chipset->den_hold = rgb;
+}
+
+/*
  * R0446 (ADR-0054 D2) - THE QUIET RUN: `cnt` colour clocks from `h` on
  * line `v`, both quiescence flags set and no landing inside, emitted as
  * ONE unit.
@@ -8622,15 +8728,12 @@ static void den_quiet_run(am_chipset_t *chipset, unsigned h, unsigned cnt,
     int vertical_open;
     uint16_t rgb = chipset->den_color[0];
     unsigned any_in;
-    unsigned i;
 
     den_window(chipset, v, &hstart, &hstop, &vertical_open);
     any_in = (vertical_open && (2u * h) < hstop
               && (2u * (h + cnt)) > hstart) ? 1u : 0u;
 
-    for (i = 0u; i < 4u * cnt; i++) {
-        den_emit(chipset, rgb, 0u, 0u, rgb);
-    }
+    den_emit_run(chipset, rgb, 0u, 0u, rgb, 4u * cnt);
     if (any_in != 0u) {
         /*
          * ONE OR FOR THE WHOLE RUN. den_collide is reached with the same
