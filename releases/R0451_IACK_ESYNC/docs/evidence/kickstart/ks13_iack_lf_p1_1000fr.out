@@ -1,0 +1,49 @@
+  BPLEN&DMAEN off at frame 1 cck=70826
+[frame 25] cck=1770604 pc=FC060E sr=2704 stopped=0 dmacon=0000 intena=0000 intreq=0020 bplcon0=0200 cop1lc=000000 color0=444 entries=0 fhash=c6b6942bb5699e83
+[frame 50] cck=3541201 pc=FC0610 sr=2704 stopped=0 dmacon=0000 intena=0000 intreq=0020 bplcon0=0200 cop1lc=000000 color0=444 entries=0 fhash=c6b6942bb5699e83
+[frame 75] cck=5311801 pc=FC099E sr=0000 stopped=0 dmacon=0200 intena=4004 intreq=0020 bplcon0=0200 cop1lc=000000 color0=888 entries=0 fhash=06e273c305ceac63
+[frame 100] cck=7082401 pc=FC099E sr=0000 stopped=0 dmacon=0200 intena=4004 intreq=0020 bplcon0=0200 cop1lc=000000 color0=888 entries=0 fhash=06e273c305ceac63
+  BPLEN&DMAEN ON at frame 109 cck=7719896
+[frame 125] cck=8853083 pc=FC39A8 sr=0000 stopped=0 dmacon=03F0 intena=602C intreq=0060 bplcon0=1302 cop1lc=000420 color0=FFF entries=16 fhash=469de21a8334dab3
+[frame 150] cck=10623680 pc=FE5B80 sr=0008 stopped=0 dmacon=03F0 intena=602C intreq=0060 bplcon0=1302 cop1lc=000420 color0=FFF entries=41 fhash=469de21a8334dab3
+[frame 175] cck=12394282 pc=FC16BC sr=0010 stopped=0 dmacon=03F0 intena=602C intreq=0060 bplcon0=1302 cop1lc=000420 color0=FFF entries=66 fhash=469de21a8334dab3
+[frame 200] cck=14164882 pc=FC1812 sr=0014 stopped=0 dmacon=03F0 intena=602C intreq=0060 bplcon0=1302 cop1lc=000420 color0=FFF entries=93 fhash=469de21a8334dab3
+[frame 225] cck=15935482 pc=FC15DC sr=0000 stopped=0 dmacon=03F0 intena=602C intreq=0060 bplcon0=1302 cop1lc=000420 color0=FFF entries=120 fhash=469de21a8334dab3
+[frame 250] cck=17706084 pc=FC5B24 sr=0004 stopped=0 dmacon=03F0 intena=602C intreq=0060 bplcon0=1302 cop1lc=000420 color0=FFF entries=148 fhash=469de21a8334dab3
+[frame 275] cck=19476603 pc=FC3130 sr=0018 stopped=0 dmacon=03D0 intena=602C intreq=0060 bplcon0=0000 cop1lc=000420 color0=780 entries=176 fhash=7d89bb6a976fa799
+[frame 300] cck=21247200 pc=FC3130 sr=0018 stopped=0 dmacon=03D0 intena=602C intreq=0060 bplcon0=0000 cop1lc=000420 color0=780 entries=206 fhash=7d89bb6a976fa799
+  BPLEN&DMAEN off at frame 321 cck=22734587
+[frame 325] cck=23017882 pc=FC1812 sr=0004 stopped=0 dmacon=02D0 intena=602C intreq=00E8 bplcon0=0000 cop1lc=000420 color0=780 entries=243 fhash=b98facb4fd22c8c3
+[frame 350] cck=24788482 pc=FC5E52 sr=0004 stopped=0 dmacon=02D0 intena=602C intreq=00E0 bplcon0=0000 cop1lc=000420 color0=780 entries=269 fhash=d2fd5412236da2c3
+[frame 375] cck=26559080 pc=FD16D0 sr=0000 stopped=0 dmacon=02D0 intena=602C intreq=00E0 bplcon0=0302 cop1lc=000420 color0=FFF entries=299 fhash=469de21a8334dab3
+  BPLEN&DMAEN ON at frame 395 cck=27975483
+[frame 400] cck=28329680 pc=FC0726 sr=0000 stopped=0 dmacon=03D0 intena=602C intreq=00E0 bplcon0=0302 cop1lc=000420 color0=FFF entries=331 fhash=8cb947e0d0f569ed
+[frame 425] cck=30100280 pc=FC0726 sr=0000 stopped=0 dmacon=03D0 intena=602C intreq=00E0 bplcon0=0302 cop1lc=000420 color0=FFF entries=361 fhash=8cb947e0d0f569ed
+[frame 450] cck=31870882 pc=FE9C42 sr=0004 stopped=0 dmacon=03D0 intena=602C intreq=00E0 bplcon0=0302 cop1lc=000420 color0=FFF entries=394 fhash=8cb947e0d0f569ed
+[frame 475] cck=33641482 pc=FE9C42 sr=0004 stopped=0 dmacon=03D0 intena=602C intreq=00E0 bplcon0=0302 cop1lc=000420 color0=FFF entries=424 fhash=8cb947e0d0f569ed
+[frame 500] cck=35412082 pc=FE9C42 sr=0004 stopped=0 dmacon=03D0 intena=602C intreq=00E0 bplcon0=0302 cop1lc=000420 color0=FFF entries=454 fhash=8cb947e0d0f569ed
+[frame 525] cck=37182680 pc=FC0726 sr=0000 stopped=0 dmacon=03D0 intena=602C intreq=00E0 bplcon0=0302 cop1lc=000420 color0=FFF entries=484 fhash=8cb947e0d0f569ed
+[frame 550] cck=38953280 pc=FC0726 sr=0000 stopped=0 dmacon=03D0 intena=602C intreq=00E0 bplcon0=0302 cop1lc=000420 color0=FFF entries=514 fhash=8cb947e0d0f569ed
+[frame 575] cck=40723882 pc=FE9C42 sr=0004 stopped=0 dmacon=03D0 intena=602C intreq=00E0 bplcon0=0302 cop1lc=000420 color0=FFF entries=547 fhash=8cb947e0d0f569ed
+[frame 600] cck=42494482 pc=FE9C42 sr=0004 stopped=0 dmacon=03D0 intena=602C intreq=00E0 bplcon0=0302 cop1lc=000420 color0=FFF entries=577 fhash=8cb947e0d0f569ed
+[frame 625] cck=44265082 pc=FE9C42 sr=0004 stopped=0 dmacon=03D0 intena=602C intreq=00E0 bplcon0=0302 cop1lc=000420 color0=FFF entries=607 fhash=8cb947e0d0f569ed
+[frame 650] cck=46035680 pc=FC0726 sr=0000 stopped=0 dmacon=03D0 intena=602C intreq=00E0 bplcon0=0302 cop1lc=000420 color0=FFF entries=637 fhash=8cb947e0d0f569ed
+[frame 675] cck=47806280 pc=FC0726 sr=0000 stopped=0 dmacon=03D0 intena=602C intreq=00E0 bplcon0=0302 cop1lc=000420 color0=FFF entries=667 fhash=8cb947e0d0f569ed
+[frame 700] cck=49576882 pc=FE9C42 sr=0004 stopped=0 dmacon=03D0 intena=602C intreq=00E0 bplcon0=0302 cop1lc=000420 color0=FFF entries=700 fhash=8cb947e0d0f569ed
+[frame 725] cck=51347482 pc=FE9C42 sr=0004 stopped=0 dmacon=03D0 intena=602C intreq=00E0 bplcon0=0302 cop1lc=000420 color0=FFF entries=730 fhash=8cb947e0d0f569ed
+[frame 750] cck=53118082 pc=FE9C42 sr=0004 stopped=0 dmacon=03D0 intena=602C intreq=00E0 bplcon0=0302 cop1lc=000420 color0=FFF entries=760 fhash=8cb947e0d0f569ed
+[frame 775] cck=54888680 pc=FC0726 sr=0000 stopped=0 dmacon=03D0 intena=602C intreq=00E0 bplcon0=0302 cop1lc=000420 color0=FFF entries=790 fhash=8cb947e0d0f569ed
+[frame 800] cck=56659280 pc=FC0726 sr=0000 stopped=0 dmacon=03D0 intena=602C intreq=00E0 bplcon0=0302 cop1lc=000420 color0=FFF entries=820 fhash=8cb947e0d0f569ed
+[frame 825] cck=58429882 pc=FE9C42 sr=0004 stopped=0 dmacon=03D0 intena=602C intreq=00E0 bplcon0=0302 cop1lc=000420 color0=FFF entries=853 fhash=8cb947e0d0f569ed
+[frame 850] cck=60200482 pc=FE9C42 sr=0004 stopped=0 dmacon=03D0 intena=602C intreq=00E0 bplcon0=0302 cop1lc=000420 color0=FFF entries=883 fhash=8cb947e0d0f569ed
+[frame 875] cck=61971082 pc=FE9C42 sr=0004 stopped=0 dmacon=03D0 intena=602C intreq=00E0 bplcon0=0302 cop1lc=000420 color0=FFF entries=913 fhash=8cb947e0d0f569ed
+[frame 900] cck=63741680 pc=FC0726 sr=0000 stopped=0 dmacon=03D0 intena=602C intreq=00E0 bplcon0=0302 cop1lc=000420 color0=FFF entries=943 fhash=8cb947e0d0f569ed
+[frame 925] cck=65512280 pc=FC0726 sr=0000 stopped=0 dmacon=03D0 intena=602C intreq=00E0 bplcon0=0302 cop1lc=000420 color0=FFF entries=973 fhash=8cb947e0d0f569ed
+[frame 950] cck=67282882 pc=FE9C42 sr=0004 stopped=0 dmacon=03D0 intena=602C intreq=00E0 bplcon0=0302 cop1lc=000420 color0=FFF entries=1006 fhash=8cb947e0d0f569ed
+[frame 975] cck=69053482 pc=FE9C42 sr=0004 stopped=0 dmacon=03D0 intena=602C intreq=00E0 bplcon0=0302 cop1lc=000420 color0=FFF entries=1036 fhash=8cb947e0d0f569ed
+[frame 1000] cck=70824082 pc=FE9C42 sr=0004 stopped=0 dmacon=03D0 intena=602C intreq=00E0 bplcon0=0302 cop1lc=000420 color0=FFF entries=1066 fhash=8cb947e0d0f569ed
+steps=9417001 entries=1066 entry-cck-total=126750 mean=118.902 wall=2.642 s
+entry-step CCK histogram: 26:257 27:7 28:322 29:7 30:123 31:2 32:1 56:5 58:5 59:4 60:1 63:332
+log2 buckets (entry CCK in [2^b, 2^(b+1))): 2^4:718 2^5:16 2^6:327 2^7:3 2^15:2
+longest entries: 36367 36271 132 130 128 125 123 106
+entries by acknowledged level: L1:159 L2:16 L3:891 L4:0 L5:0 L6:0 L7:0

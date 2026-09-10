@@ -1,0 +1,27 @@
+base   PROBE line 471: start cck=28 (mod5=3) delta=22 CCK
+base   PROBE line 495: granted word cycles=5
+base   PROBE line 500: probe start cck=28 (mod5=3) real bus time=10 CCK
+base   PROBE line 551: granted=5
+base   PROBE line 689: start cck=23 (mod5=3) delta=23 CCK
+base   PROBE line 740: start cck=20 (mod5=0) delta=22 CCK
+base   PROBE line 765: start cck=48 (mod5=3) delta=22 CCK
+base   PROBE line 786: start cck=28 (mod5=3) delta=22 CCK
+base   PROBE line 796: start cck=58 (mod5=3) delta=22 CCK
+scratch-p0   PROBE line 471: start cck=28 (mod5=3) delta=28 CCK
+scratch-p0   PROBE line 495: granted word cycles=6
+scratch-p0   PROBE line 500: probe start cck=28 (mod5=3) real bus time=18 CCK
+scratch-p0   PROBE line 551: granted=6
+scratch-p0   PROBE line 689: start cck=23 (mod5=3) delta=27 CCK
+scratch-p0   PROBE line 740: start cck=20 (mod5=0) delta=26 CCK
+scratch-p0   PROBE line 765: start cck=52 (mod5=2) delta=28 CCK
+scratch-p0   PROBE line 786: start cck=28 (mod5=3) delta=28 CCK
+scratch-p0   PROBE line 796: start cck=64 (mod5=4) delta=26 CCK
+scratch-p1   PROBE line 471: start cck=28 (mod5=3) delta=28 CCK
+scratch-p1   PROBE line 495: granted word cycles=6
+scratch-p1   PROBE line 500: probe start cck=28 (mod5=3) real bus time=18 CCK
+scratch-p1   PROBE line 551: granted=6
+scratch-p1   PROBE line 689: start cck=23 (mod5=3) delta=29 CCK
+scratch-p1   PROBE line 740: start cck=20 (mod5=0) delta=26 CCK
+scratch-p1   PROBE line 765: start cck=52 (mod5=2) delta=30 CCK
+scratch-p1   PROBE line 786: start cck=28 (mod5=3) delta=28 CCK
+scratch-p1   PROBE line 796: start cck=64 (mod5=4) delta=28 CCK

@@ -1,0 +1,16 @@
+[ 50%] Built target aminds_machine
+[ 75%] Built target am68k_host_run
+[ 75%] R0359: compiling the 68000 CPU test suite
+/home/francesco/m68k-cross/root/usr/bin/../lib/gcc-cross/m68k-linux-gnu/14/../../../../m68k-linux-gnu/bin/ld: warning: /tmp/claude-1000/-home-francesco-projects-Aminds/bb2d4b3e-4dd7-4fbc-bae5-1b9bacf30f9a/scratchpad/r0451_work/r-cnt/suite68k.elf has a LOAD segment with RWX permissions
+/home/francesco/m68k-cross/root/usr/bin/../lib/gcc-cross/m68k-linux-gnu/14/../../../../m68k-linux-gnu/bin/ld: warning: .note.gnu.build-id section discarded, --build-id ignored
+[100%] R0359: assembling the 68000 smoke program
+/home/francesco/m68k-cross/root/usr/bin/../lib/gcc-cross/m68k-linux-gnu/14/../../../../m68k-linux-gnu/bin/ld: warning: .note.gnu.build-id section discarded, --build-id ignored
+[100%] R0359 first-68000-execution acceptance (host-side)
+R0359: executing the 68000 smoke program...
+[am68k] loaded /tmp/claude-1000/-home-francesco-projects-Aminds/bb2d4b3e-4dd7-4fbc-bae5-1b9bacf30f9a/scratchpad/r0451_work/r-cnt/smoke68k.bin: 0x000FFC..0x001034
+[am68k] STOP reached after 85 steps, cck=754
+R0359: executing the 68000 CPU test suite...
+[am68k] loaded /tmp/claude-1000/-home-francesco-projects-Aminds/bb2d4b3e-4dd7-4fbc-bae5-1b9bacf30f9a/scratchpad/r0451_work/r-cnt/suite68k.bin: 0x000FFC..0x001A5B
+[am68k] STOP reached after 224517 steps, cck=1026550
+R0359: both guests matched their golden output.
+[100%] Built target execution68k

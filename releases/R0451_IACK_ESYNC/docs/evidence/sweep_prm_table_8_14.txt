@@ -1,0 +1,9 @@
+# repository sweep, b2ba6bfd, all tracked files, newlines flattened (A-iv-ter), bare match per file (A-iv-quinquies)
+# pattern: PRM('s)? Table 8-14|Programmer's Reference Manual('s)? Table 8-14|PRM[^.]{0,40}Table 8-14|Table 8-14[^.]{0,30}\(PRM|Table 8-14 of the PRM
+HIT docs/adr/0024-e-synchronized-access.md
+HIT releases/R0451_IACK_ESYNC/R0451_IACK_ESYNC.md
+# end
+# widened pattern (any Section-8 timing table attributed to the PRM): PRM('s)? Tables? 8-[0-9]+|Programmer's Reference Manual('s)? Tables? 8-[0-9]+|PRM[^.]{0,25}Tables? 8-(1[0-9]|[3-9])\b
+HIT docs/adr/0024-e-synchronized-access.md
+HIT releases/R0451_IACK_ESYNC/R0451_IACK_ESYNC.md
+# end
