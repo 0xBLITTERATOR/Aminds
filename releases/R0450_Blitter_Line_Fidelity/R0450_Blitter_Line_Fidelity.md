@@ -7,13 +7,20 @@ first model defect). Gate 0 = the R0449 investigation record
 Amendment A1 (PROPOSED, revision 2, in `docs/adr/0036-…md`). Gate 2
 attempt 1 (blind Opus) FAIL — B-1 a misattributed node012D example, B-2
 three on-topic nodes unread; C-1…C-9; M-1…M-7; all applied
-(`docs/gate2_review_attempt1.md`). Attempt 2 pending. Ratification
-Francesco's, WITH his ruling on the evidence class (ADR-0036 A1.5).** **Milestone:** Historical Boot.
+(`docs/gate2_review_attempt1.md`). Attempt 2 (blind Opus) FAIL — three
+citation seams in the Gate 0 record, C-1…C-6, M-1…M-10; design and
+numbers confirmed by execution; all applied (revision 3,
+`docs/gate2_review_attempt2.md`, `docs/gate3_stale_comment_sweep.md`).
+Attempt 3 pending. Ratification Francesco's, WITH his ruling on the
+evidence class (ADR-0036 A1.5).** **Milestone:** Historical Boot.
 **Design owner:** ADR-0036 D4/D10/D11 (amended in place). **Model
 policy:** Gate 2 by `gate-architecture-review` (Opus) — a ratified
 convention (C-BL13) is narrowed and two conventions added on inferred
-hardware behaviour; Gates 3–4 main session (two local changes + one test).
-**Ground truth:** AHRM node0129, node001A, node0020, node011F, node012D,
+hardware behaviour; Gate 3 on Opus (`gate-new-mechanism-implementation`), decided once under
+rule 13 — the release is escalated by its Gate 0 finding; Gate 4 main
+session.
+**Ground truth:** AHRM node001A, node001D, node001E, node001F, node0020,
+node011B, node011F, node0128, node0129, node012C, node012D,
 node02DF/node02E0 (the two listings); the ROM's register program as
 evidence.
 

@@ -1,6 +1,22 @@
-<!-- 2026-09-10 correction (R0450 Gate 2 attempt 1, C-7/M-1/M-3): the line programs are 28 (14 pairs), not "16"; the 14 visible lines specify 351 pixels; see ADR-0036 Amendment A1 rev 2. -->
-<!-- 2026-09-10: the ROM instruction words this report first quoted in hex are replaced by their hand-decoded mnemonics (offsets kept) — milestone rule 1, the conservative reading, after R0450 Gate 2 attempt 1's M-8; the hex quotations remain in git history (flagged to Francesco). -->
-<!-- Written by the Gate 0 host-investigation subagent, 2026-09-10; saved verbatim by the main session. Instrument sources: research/Historical_Boot_Readiness/tools/gate0_hand/; evidence files: tests/host/gate0_hand/ (register values, decoded instruction words at their ROM offsets, frames — no ROM image bytes). -->
+> **Notes added by the main session, 2026-09-10 (visible, per R0450 Gate 2 attempt 2 C-5):**
+>
+> -2026-09-10 correction (R0450 Gate 2 attempt 1, C-7/M-1/M-3): the line programs are 28 (14 pairs), not "16"; the 14 visible lines specify 351 pixels; see ADR-0036 Amendment A1 rev 2.
+>
+> -2026-09-10: the ROM instruction words this report first quoted in hex are replaced by their hand-decoded mnemonics (offsets kept) — milestone rule 1, the conservative reading, after R0450 Gate 2 attempt 1's M-8; the hex quotations remain in git history (flagged to Francesco).
+>
+> -Written by the Gate 0 host-investigation subagent, 2026-09-10; saved verbatim by the main session. Instrument sources: research/Historical_Boot_Readiness/tools/gate0_hand/; evidence files: tests/host/gate0_hand/ (register values, decoded instruction words at their ROM offsets, frames — no ROM image bytes).
+>
+> - This report's statement that node011F and node012D "stand contradicted
+>   for LINE-mode ADAT" is SUPERSEDED by ADR-0036 Amendment A1.4: no
+>   sentence is contradicted — the load-time shift still happens and is
+>   superseded at BLTSIZE in LINE mode, as ratified D3 step 0 already has
+>   A's load-time value superseded at use in AREA mode.
+> - Its figures "159 of ≈ 430 pixels" and "the 16 exact programs" are
+>   superseded: the visible lines specify 351 pixels; the line programs
+>   are 28 (14 pairs). See ADR-0036 A1.1 and A1.6.
+> - The two evidence logs' `op=` instruction-word fields are withheld
+>   (milestone rule 1).
+
 
 # R0449 Gate 0 — host investigation: why no hand screen with DSKCHANGE* low
 
