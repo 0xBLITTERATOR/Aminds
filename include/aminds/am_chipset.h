@@ -2312,11 +2312,14 @@ typedef struct am_chipset {
      *             outputs, what enters the minterm. Written (a) by a
      *             program's BLTADAT/BLTBDAT write, rotated at the load
      *             by the count THEN in force (node012D: "Shifts are done
-     *             on immediate data as soon as it is loaded"), and (b)
-     *             by the AREA pipeline per word. C has no shifter:
-     *             blt_cdat is presented directly. In LINE mode
-     *             blt_a_hold carries the moving pixel bit and
-     *             blt_b_hold the rotating texture (D4).
+     *             on immediate data as soon as it is loaded"), (b) by
+     *             the AREA pipeline per word, and (c) blt_a_hold only,
+     *             by the BLTSIZE write with LINE = 1: rot16(blt_adat,
+     *             START as of that write) - the LINE start bit, which
+     *             supersedes the load's rotation (ADR-0036 Amendment A1,
+     *             C-BL20). C has no shifter: blt_cdat is presented
+     *             directly. In LINE mode blt_a_hold carries the moving
+     *             pixel bit and blt_b_hold the rotating texture (D4).
      * blt_a_old /
      * blt_b_old  - the previous word of A and of B, the shifter's second
      *             input (Figure 6-13 "A old"/"B old"). Both 0 at the

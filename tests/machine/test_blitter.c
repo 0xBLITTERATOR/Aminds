@@ -487,9 +487,10 @@ static void test_group1_decode(void)
     chip_write(&g_m, AM_CHIPSET_CUSTOM_BLTCON1, (uint16_t)(DESC | LINEM));
     chip_write(&g_m, AM_CHIPSET_CUSTOM_BLTADAT, 0x8000u);
     CHECK(g_m.chipset.blt_a_hold == 0x4000u,
-          "...but with LINE = 1 that bit is SING, not DESC, and the rotation is ALWAYS "
-          "rightward - which is exactly what D4 needs: ror16($8000, START) is the "
-          "pixel's own bit, $8000 >> START");
+          "...but with LINE = 1 that bit is SING, not DESC, and the LOAD's rotation is "
+          "ALWAYS rightward (C-BL13 governs the load in both modes); the pixel's own bit, "
+          "ror16(BLTADAT, START) = $8000 >> START, is re-derived at BLTSIZE (ADR-0036 A1, "
+          "C-BL20 - asserted in test_blitter_line_kickstart)");
 
     /* ---- BLTSIZE's decode, F-BL4's two zero cases ---- */
     CHECK(compose(&g_m) == AM_OK, "a fresh machine composes");
@@ -2004,7 +2005,8 @@ static void test_group7_listings(void)
               "word k's bit (15 - d1) is raster bit (15 - k). This is the release's "
               "sharpest LINE-mode oracle - it exercises START (the pixel's position in "
               "the word), the texture (BSH = 15, one bit per pixel, rotating LEFT), the "
-              "vertical major step through BLTCMOD/BLTDMOD, the C fetch and the D write "
+              "vertical major step through BLTCMOD (C and D both - C-BL21, ADR-0036 A1; "
+              "the listing loads BLTDMOD = BLTCMOD), the C fetch and the D write "
               "of the SAME word in one pixel's cycle, and the $CA minterm, all at once");
         CHECK(rest_clean,
               "...and NOTHING ELSE in those words changed: LF $CA is AB + ~AC, so every "
