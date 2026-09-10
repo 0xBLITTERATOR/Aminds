@@ -1,0 +1,56 @@
+# R0451 — The autovectored interrupt acknowledge as an E-synchronized cycle (repays H-6)
+
+**Status:** OPENED 2026-09-10 — Gate 0 IN PROGRESS. Opened late: its
+recorded trigger ("opens after R0449's Gate 1") fired when R0449's Gate 1
+closed, and Francesco's standing instruction is to open the next release
+autonomously after a ratification; the session omitted it at the
+2026-09-10 ratification and opened it when Francesco asked why. Runs in
+parallel with R0450/R0449's Gate 3 (it touches the CPU's interrupt-entry
+path only; they touch the blitter, the CIA sense lines and the HAL).
+**Milestone:** Historical Boot. **Design owners:** ADR-0024 D5 (the
+disclosed deviation and its named resolution: "a dedicated release makes
+the entry's IACK cycle ESYNC, reusing this mechanism unchanged"),
+ADR-0015 (X-C7 = MC68000 PRM Table 8-14's 44(5/3), X-P16 — no acknowledge
+cycle modelled), ADR-0013. **Model policy:** decided at this Gate 0's
+dependency analysis. **Ground truth:** MC68000 User's Manual Appendix B
+(the autovectored IACK "completes a normal M6800 read cycle", F-ES6,
+Figure B-6), the PRM's Table 8-14.
+
+## Objective
+
+The model performs the autovectored interrupt acknowledge as an
+E-synchronized (M6800-style, VPA-terminated) read cycle through ADR-0024's
+existing ESYNC mechanism, instead of X-C7's printed constant, which
+assumes a four-clock acknowledge — removing the one-sided 3..7.5 CCK
+shortfall on every interrupt entry (H-6).
+
+## What Gate 0 must establish
+
+1. The sources, under the protocol: Appendix B's IACK cycle (Figure B-6,
+   the VPA path, the E-phase dependence), Table 8-14's 44(5/3) and its
+   four-clock-acknowledge footnote, ADR-0024's ESYNC anchor rule, and how
+   the entry's remaining clocks (the stacking, the vector fetch) are
+   composed around the acknowledge.
+2. **The blast radius, measured, not argued:** a scratch implementation
+   run against `verify` — which suites, goldens and frozen guests change
+   (their CCK counts, interrupt latencies, any bit-exact golden that
+   records an interrupt's timing), by how much, and whether each change is
+   the expected sign and size (every entry longer by 6..19 clocks
+   depending on E phase). ADR-0024 D5 kept the constant precisely because
+   every timing suite since R0353 rests on X-C7; this release overturns a
+   ratified convention and must show what moves.
+3. Whether any golden must be REGENERATED (a decision this project does
+   not take lightly — it would need Francesco's explicit approval as part
+   of the ADR), or whether the changes are confined to suites that assert
+   ranges.
+4. The dependency analysis: new architecture or a reuse of ADR-0024's
+   mechanism (the ADR's own words say reuse); the model policy.
+
+## Gate plan
+
+- Gate 0: `docs/research_gate0.md` and `docs/blast_radius.md`.
+- Gate 1: an amendment to ADR-0024 (D5 re-decided; X-C7 retired or
+  re-based) or a new ADR, per Gate 0.
+- Gate 2: blind Opus (a ratified convention is overturned).
+- Gate 3–5 per the Gate Model Policy; host-only unless Gate 0 finds a
+  target-visible effect.
