@@ -1,15 +1,19 @@
-# Aminds Strategic Roadmap — v1.4 (PROPOSAL)
+# Aminds Strategic Roadmap — v1.4
 ## Companion Document to the Aminds Development Manifest
 
-> **This is a proposal for Francesco's approval, not an adopted
-> document.** v1.3 remains in force until he approves it; both coexist
-> until then. The Roadmap is **non-normative** — it provides direction,
-> and the commitment lives in releases (Manifest §28.2).
+> **APPROVED by Francesco 2026-09-10 ("approvo Roadmap v1.4").** v1.4 is
+> the Roadmap in force from that date; v1.3 is superseded and kept for
+> history. The Roadmap is **non-normative** — it provides direction, and
+> the commitment lives in releases (Manifest §28.2).
 >
 > What changed against v1.3, and why, is in
-> `docs/roadmap_v1_4_covering_note.md`.
+> `docs/roadmap_v1_4_covering_note.md`. Between the proposal (2026-08-26)
+> and the approval the project executed under it: the Custom Chipset
+> milestone closed 2026-09-10 with every component of its order shipped,
+> the Platform Output milestone's items shipped inside it (R0436–R0447),
+> and the Historical Boot milestone opened the same day.
 
-**Document Version:** 1.4 (proposal)
+**Document Version:** 1.4 (approved 2026-09-10)
 **Status:** Living Document (non-normative)
 **Companion To:** Aminds Development Manifest v1.3 (Living Document)
 
@@ -19,6 +23,7 @@
 - **v1.1** — Resolved the open point on ARM64 platform portability (Section 12): validation is deferred, not scheduled within this Roadmap; portability is treated as an opportunity the disciplined HAL boundary leaves open for other developers, not a milestone this project commits to executing.
 - **v1.2** — Reconciled with Manifest v1.2: the reference target platform changed from Raspberry Pi 5 to Raspberry Pi 4 (ADR-0002); references updated in Section 3 and Section 12, which now also names Raspberry Pi 5 as the leading candidate for the deferred ARM64 portability opportunity, consistent with the Manifest.
 - **v1.3** — Renamed the project from "AMinds" to "Aminds" throughout, matching Manifest v1.3. Editorial change only.
+- **v1.4** — Proposed 2026-08-26, approved by Francesco 2026-09-10. Adds the Platform Output milestone between Custom Chipset and Historical Boot, the Custom Chipset component order (CIA A/B → Agnus → Copper → Paula → Blitter → Denise), the prefetch trigger before the Blitter, the per-component performance measurement cadence and the held performance reserve. Details and rationale: `docs/roadmap_v1_4_covering_note.md`.
 
 ---
 

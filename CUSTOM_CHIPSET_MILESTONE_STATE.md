@@ -1,5 +1,21 @@
 # CUSTOM CHIPSET MILESTONE — Persistent State
 
+> **CLOSED 2026-09-10 by Francesco's instruction ("chiudi custom chipset e
+> apri historical boot").** This file is now closed history, kept for
+> precedent like the CPU, Machine Timing and Memory System files. **The
+> resumption point is `HISTORICAL_BOOT_MILESTONE_STATE.md`.** Every
+> register row that was still open on closure is carried into that file's
+> register verbatim, with its owner and trigger; the closed rows stay here.
+> Closing state: the Roadmap v1.4 component order CIA A → CIA B → Agnus →
+> Copper → Paula → Blitter → Denise all SHIPPED and target-validated; the
+> Platform Output milestone's items (display R0436/0440/0442, audio
+> R0437/0438/0447, input R0419–R0424, real-time governor R0444) SHIPPED
+> inside it; RTF-3 CLOSED at R0444 against the 1.15× criterion and read at
+> 1.25× (busy+output 125) after R0446; the last releases R0445–R0448 shipped
+> and A72-confirmed; Kickstart 1.3 rev 34.5 available locally (L2-d) and
+> shown to boot on the host model (`research/Historical_Boot_Readiness/`).
+
+
 **Read this file first.** It is the resumption point for the active
 milestone, the way `CORRECTNESS_CAMPAIGN_STATE.md` was for the
 campaign. Non-normative: where this file and the Manifest, the Roadmap
@@ -731,7 +747,7 @@ file.
 |---|---|---|
 | **L1-d** license decision | Francesco | a date or event he names |
 | ~~**L2-d** Kickstart acquisition path~~ | — | **RESOLVED 2026-09-10 (Francesco: "ho la rom")** — `/home/francesco/Amiga_ROM/Kickstart_v1.3_Rev_34.005_A500.rom`, 262,144 bytes, native byte order (header `1111 4EF9 00FC00D2`: the 256 KB Kickstart magic and `JMP $FC00D2`), version/revision words 34/5 at offset 0xC, `exec 34.2 (28 Oct 1987)`, sha256 `ee05862d8102a084…`. **Standing rule: the ROM image is NEVER committed, never copied into the repository tree, and never pushed inside a built image** — Commodore-Amiga copyright (L1-d, the licence decision, stays open); the build must take it from a path outside the tree, and any generated artefact that embeds it stays untracked (`.gitignore`) and local |
-| Roadmap **v1.4 approval** | Francesco | at his leisure — the proposal is complete |
+| ~~Roadmap **v1.4 approval**~~ | — | **APPROVED 2026-09-10** ("approvo Roadmap v1.4") |
 | ~~Exec-Architecture principle ratification~~ | — | **RATIFIED 2026-08-28** (§25 noted in place; the Paula schedule mark discharged) |
 | ~~P1-f~~ | — | **resolved at R0404** (absorbed as this milestone's Gate 0) |
 

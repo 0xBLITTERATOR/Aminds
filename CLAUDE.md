@@ -24,8 +24,10 @@ Roadmap revision opens them.
 Before any release work on this repository:
 
 1. Read the active persistent state file. **Currently:
-   `CUSTOM_CHIPSET_MILESTONE_STATE.md`** — the Custom Chipset
-   milestone, opened 2026-08-26 by Francesco's explicit instruction.
+   `HISTORICAL_BOOT_MILESTONE_STATE.md`** — the Historical Boot
+   milestone, opened 2026-09-10 by Francesco's explicit instruction
+   (the same message closed Custom Chipset and approved Roadmap v1.4).
+   `CUSTOM_CHIPSET_MILESTONE_STATE.md` (closed 2026-09-10),
    `CORRECTNESS_CAMPAIGN_STATE.md`,
    `MEMORY_SYSTEM_MILESTONE_STATE.md`,
    `MACHINE_TIMING_MILESTONE_STATE.md` and `CPU_MILESTONE_STATE.md`
