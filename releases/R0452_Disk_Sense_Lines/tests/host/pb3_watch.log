@@ -1,0 +1,36 @@
+# R0452 Gate 4 - C-4 host runs with a PB3 watch (releases/R0452_Disk_Sense_Lines/tests/host/pb3_watch.c),
+# built: gcc -O2 -I include -o pb3_watch releases/R0452_Disk_Sense_Lines/tests/host/pb3_watch.c <build>/libaminds_machine.a -lm
+# library: release/r0452-disk-sense-lines at 29ab5136, default configuration
+# guests: sha256 of each image first
+sha256 b9137c749f846e73a03ef6f0b3f6f4a2d95e941c4fd8876722dcf8edf03b8ea5  rulez68k.bin
+sha256 da85ec842c8d55a2ff2dbabe771ad57e3ab06816becb12fcb4a816e5b3f8ea45  busy68k.bin
+sha256 abe15d522c0725964cfc147eda15faf09f05833e7c91f5481868966287156a95  busyreal68k.bin
+sha256 70c0f61af3c1fc3885abb364532bcbd82dceef40f178b644d60bbf401d3da3d0  scale68k.bin
+guest=tests/execution/frozen/rulez68k.bin cap_cck=140000000
+  end: STOP at cck=134782603 after 26916013 instructions (pc=001012)
+  CIA-B DDRB bit 3 ever set: no; PRB bit 3 ever set: no; any CIA-B DDRB/PRB change from reset: no
+  instructions after which PB3's pin read 0 (SEL0* asserted): 0
+  instructions after which CIA-A port_a_input & $3C != $3C (a PRA read with DF0 selected): 0
+  final: CIA-B ddrb=00 prb=00, PB3 pin=1; CIA-A port_a_input=FF
+  verdict: PB3 never low, no DF0-selected PRA read - the derivation is invisible to this guest
+guest=tests/machine/frozen/busy68k.bin cap_cck=140000000
+  end: STOP at cck=134784170 after 26885971 instructions (pc=001012)
+  CIA-B DDRB bit 3 ever set: no; PRB bit 3 ever set: no; any CIA-B DDRB/PRB change from reset: no
+  instructions after which PB3's pin read 0 (SEL0* asserted): 0
+  instructions after which CIA-A port_a_input & $3C != $3C (a PRA read with DF0 selected): 0
+  final: CIA-B ddrb=00 prb=00, PB3 pin=1; CIA-A port_a_input=FF
+  verdict: PB3 never low, no DF0-selected PRA read - the derivation is invisible to this guest
+guest=tests/machine/frozen/busyreal68k.bin cap_cck=140000000
+  end: STOP at cck=134784170 after 26885971 instructions (pc=001012)
+  CIA-B DDRB bit 3 ever set: no; PRB bit 3 ever set: no; any CIA-B DDRB/PRB change from reset: no
+  instructions after which PB3's pin read 0 (SEL0* asserted): 0
+  instructions after which CIA-A port_a_input & $3C != $3C (a PRA read with DF0 selected): 0
+  final: CIA-B ddrb=00 prb=00, PB3 pin=1; CIA-A port_a_input=FF
+  verdict: PB3 never low, no DF0-selected PRA read - the derivation is invisible to this guest
+guest=scale68k.bin cap_cck=50000000
+  end: cap at cck=50000003 after 9985339 instructions (pc=00108E)
+  CIA-B DDRB bit 3 ever set: no; PRB bit 3 ever set: no; any CIA-B DDRB/PRB change from reset: no
+  instructions after which PB3's pin read 0 (SEL0* asserted): 0
+  instructions after which CIA-A port_a_input & $3C != $3C (a PRA read with DF0 selected): 0
+  final: CIA-B ddrb=00 prb=00, PB3 pin=1; CIA-A port_a_input=FF
+  verdict: PB3 never low, no DF0-selected PRA read - the derivation is invisible to this guest
