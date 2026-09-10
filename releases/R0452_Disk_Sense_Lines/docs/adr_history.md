@@ -1,0 +1,12 @@
+# R0452 — ADR-0055: its Gate 2 history (moved out of the ratified text at Gate 5, 2026-09-10)
+
+The reviews were carried out under R0449 (before the §28.3 split); the files are in `releases/R0449_Kickstart_Cold_Start/docs/`.
+
+- **Attempt 1** (`gate2_review_attempt1.md`): FAIL — B-1 a misattributed PA5 citation (node01AA's "the driver ignores" moved onto the ID line; node0111 unswept); B-2 the derivation's event set declared complete and not (DDRB writes; PBON on SEL3*); B-3 four drives by bitmask; C-1…C-8 (the call site, seam alternatives, the amendment surface, §7.5 sections, test cases incl. the overlay hazard, the end-to-end oracle, Gate 1 not closed, the Gate 0 record); m-1…m-7. Revision 2 applied all (DF0 present and empty; derive at the PRA read from the pin; ten cases; the gated form measured — GO).
+- **Attempt 2** (`gate2_review_attempt2.md`): FAIL — B-1 the sweeps listed from memory, node01AB (the actual target of node01AA's RDY- link; its I.D. table conflicts with node0111's) unread; B-2 a timing sentence citing node0110 pin 8 for what it does not say; C-1…C-7; m-1…m-13. Revision 3 applied all (both sweeps generated from their output; SRC-DK1; host evidence that Kickstart 1.3 runs the identification sequence on SEL1–3*).
+- **Attempt 3** (`gate2_review_attempt3.md`): PASS WITH CONDITIONS — C-1 observed vs inferred split; C-2 C-DK2's basis; C-3 the configure refusal ordered and fail-closed; C-4 named evidence for "stages unchanged"; m-1…m-13. Applied.
+- **Ratification** 2026-09-10 ("ratifico"), with D1's configuration.
+
+The status line as it stood at ratification:
+
+- **Status:** **RATIFIED by Francesco 2026-09-10 ("ratifico") — including D1's machine configuration: DF0 present and empty, no external drives.** Drafted as PROPOSED 2026-09-10, **revision 3 + attempt-3 conditions**. Gate 2 attempt 1 (blind Opus) FAIL → revision 2; attempt 2 (blind Opus) FAIL — B-1 the sweeps still listed from memory and node01AB (the target of node01AA's RDY- link) unread, B-2 a timing sentence resting on a node that does not say it; C-1…C-7; m-1…m-13 — all applied in revision 3; **attempt 3 (blind Opus, closure-scoped) PASS WITH CONDITIONS — C-1…C-4, m-1…m-13 applied here; no further attempt needed** (`releases/R0449_Kickstart_Cold_Start/docs/gate2_review_attempt1.md`, `…attempt2.md`, `…attempt3.md`). Ratification Francesco's — **including D1, a machine-configuration statement of the kind he fixes in writing.**

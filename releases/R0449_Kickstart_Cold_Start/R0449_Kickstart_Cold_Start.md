@@ -240,3 +240,8 @@ Target (Gate 4, Francesco's alone):
   transition) → the hand appears ≈ 8 s later (photograph it) → let it
   run ≥ 60 s of Amiga time (status lines with ratio 100 and
   `fifo_empty_drains` 0) → paste the whole UART.
+  **Then ONE extra ordinary boot** of the main image built WITHOUT the
+  ROM (the R-PO stage runs): the A72 real-time reading owed by R0450,
+  R0452 and R0453 together — the `none` ratio on busy_real against the
+  R0446 second reading's 135, pre-declared ≥ 134 = no regression
+  (`../R0452_Disk_Sense_Lines/docs/gate5_timing.md`).
