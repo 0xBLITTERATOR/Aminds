@@ -1,7 +1,7 @@
 # R0447 — Audio rate match: the PWM drains at the model's tap rate
 
 **Status:** **TARGET-VALIDATED 2026-09-09 — ALL FOUR CRITERIA PASS; Gate 5 (merge) done;
-C-AO-R1 awaits Francesco's ratification.** Criterion 3 passed on boot 10
+C-AO-R1 RATIFIED by Francesco 2026-09-10 ("ratifica di C-AO-R1"). RELEASE CLOSED.** Criterion 3 passed on boot 10
 (`tests/target/07-R0447_target.log`): the paced scale with the flip is clean
 by ear once the audio drain runs inside the flip's mailbox wait
 (`fifo_empty_drains` 0, worst inter-drain gap 29 µs), and the same run
@@ -35,7 +35,7 @@ Governor and drops ~52 % of samples. With the oscillator undivided and a
 range of 974 the device drains 55,441 pairs/s (+0.038 %), a residual the
 existing elastic controller absorbs with ~21 duplicates per second.
 
-## The convention (Francesco's to ratify) — C-AO-R1
+## The convention — C-AO-R1 (RATIFIED by Francesco 2026-09-10)
 
 **Output sample format on the Pi 4 analogue path: 487 PWM levels per channel
 (8.93 bits) at 55,441 samples/s per channel, PWM clock 27 MHz (54 MHz / 2).**
