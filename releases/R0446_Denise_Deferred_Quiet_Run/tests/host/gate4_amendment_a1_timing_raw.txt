@@ -1,0 +1,104 @@
+# R0446 Gate 4 (Amendment A1) — host timing, RAW. MEASURED ON QEMU/M1
+# (virtualised aarch64, 4 CPUs); NOT the A72 reference target. No figure
+# in this file is a target figure.
+#
+# Binaries, all Release + -flto, built from their own trees:
+#   base  = …/scratchpad/b-base/am68k_timed_check   (main's merge base,
+#           CMAKE_HOME_DIRECTORY …/wt-base, CMAKE_C_FLAGS "-flto")
+#   a1    = …/scratchpad/b-a1/am68k_timed_check     (this branch at
+#           6639b26d, cmake -DCMAKE_BUILD_TYPE=Release
+#           -DCMAKE_C_FLAGS=-flto -DCMAKE_EXE_LINKER_FLAGS=-flto)
+#   proto = …/scratchpad/b-s2-on/am68k_timed_check  (the research
+#           prototype, -DAM_RESEARCH_DENISE_DEFER; the arm the A72 read)
+#
+# Corroboration that the a1 binary is the MEASURED form of the amendment:
+# the linked den_flush is 0x698 = 1,688 bytes (nm -S), the exact figure
+# ADR-0054 A1 records for V13 (indexed stores); proto's is 0x730 = 1,840,
+# also exact. base has no den_flush (pre-deferral).
+#
+# Method: three arms INTERLEAVED within each round (base, a1, proto, then
+# the next round), 9 rounds, guest build/busyreal68k.bin with the expected
+# output "Amind Busy!!", wall clock by Python time.perf_counter() around
+# the whole process. Nothing else heavy was running (load average 0.52
+# before the run; 4 CPUs, one process at a time).
+#
+# "vs base" is base_median / arm_median - 1 (a SPEED increase), the same
+# convention as tests/host/amendment_a1_timing_raw.txt, which is the file
+# the RATIFIED criterion's +4.77 % / +4.49 % come from. NOTE, because the
+# record carries both: docs/gate4_result.md's own table uses the other
+# convention, 1 - arm/base (a wall-time REDUCTION). The two are
+# indistinguishable at ~1 % and differ a lot at rulez, so both are given
+# for the two secondary guests below.
+#
+# Identical workload in every arm and every round (the validity check):
+# steps = 26,885,971 and cck = 134,784,170 on busy/busy_real, steps =
+# 26,916,013 and cck = 134,782,603 on rulez, "ALL CHECKS PASSED" every run.
+#
+## interleaved x9, busy_real (the RATIFIED criterion's guest)
+round  1  base     4.9120 s  steps/cck=('26885971', '134784170')  ok=True
+round  1  a1       4.6793 s  steps/cck=('26885971', '134784170')  ok=True
+round  1  proto    4.6810 s  steps/cck=('26885971', '134784170')  ok=True
+round  2  base     4.8913 s  steps/cck=('26885971', '134784170')  ok=True
+round  2  a1       4.6792 s  steps/cck=('26885971', '134784170')  ok=True
+round  2  proto    4.6749 s  steps/cck=('26885971', '134784170')  ok=True
+round  3  base     4.8959 s  steps/cck=('26885971', '134784170')  ok=True
+round  3  a1       4.6893 s  steps/cck=('26885971', '134784170')  ok=True
+round  3  proto    4.6960 s  steps/cck=('26885971', '134784170')  ok=True
+round  4  base     4.8907 s  steps/cck=('26885971', '134784170')  ok=True
+round  4  a1       4.6786 s  steps/cck=('26885971', '134784170')  ok=True
+round  4  proto    4.8159 s  steps/cck=('26885971', '134784170')  ok=True
+round  5  base     5.0272 s  steps/cck=('26885971', '134784170')  ok=True
+round  5  a1       4.7381 s  steps/cck=('26885971', '134784170')  ok=True
+round  5  proto    4.6854 s  steps/cck=('26885971', '134784170')  ok=True
+round  6  base     4.8976 s  steps/cck=('26885971', '134784170')  ok=True
+round  6  a1       4.6779 s  steps/cck=('26885971', '134784170')  ok=True
+round  6  proto    4.6748 s  steps/cck=('26885971', '134784170')  ok=True
+round  7  base     4.8961 s  steps/cck=('26885971', '134784170')  ok=True
+round  7  a1       4.6888 s  steps/cck=('26885971', '134784170')  ok=True
+round  7  proto    4.6729 s  steps/cck=('26885971', '134784170')  ok=True
+round  8  base     4.9042 s  steps/cck=('26885971', '134784170')  ok=True
+round  8  a1       4.6986 s  steps/cck=('26885971', '134784170')  ok=True
+round  8  proto    4.6715 s  steps/cck=('26885971', '134784170')  ok=True
+round  9  base     4.8904 s  steps/cck=('26885971', '134784170')  ok=True
+round  9  a1       4.6775 s  steps/cck=('26885971', '134784170')  ok=True
+round  9  proto    4.6962 s  steps/cck=('26885971', '134784170')  ok=True
+
+
+base   median   4.8961 s   Amiga  7.7615x   vs base  +0.00 %   work={('26885971', '134784170')}
+a1     median   4.6793 s   Amiga  8.1210x   vs base  +4.63 %   work={('26885971', '134784170')}
+proto  median   4.6810 s   Amiga  8.1181x   vs base  +4.60 %   work={('26885971', '134784170')}
+
+base   samples: 4.9120 4.8913 4.8959 4.8907 5.0272 4.8976 4.8961 4.9042 4.8904
+a1     samples: 4.6793 4.6792 4.6893 4.6786 4.7381 4.6779 4.6888 4.6986 4.6775
+proto  samples: 4.6810 4.6749 4.6960 4.8159 4.6854 4.6748 4.6729 4.6715 4.6962
+
+## medians, restated
+# base   4.8961 s   7.7615x Amiga   —
+# a1     4.6793 s   8.1210x Amiga   +4.63 %   (reduction convention: 4.43 %)
+# proto  4.6810 s   8.1181x Amiga   +4.60 %   (reduction convention: 4.39 %)
+#
+# VERDICT under the RATIFIED re-based criterion (ADR-0054 A1, "D5's host
+# floor — stated plainly, and disposed of in Francesco's hand"): the
+# shipped form must read WITHIN NOISE of the prototype's own reading in
+# the SAME interleaved run. +4.63 % against +4.60 % — 0.03 points apart,
+# far inside either arm's own spread across the nine rounds. PASS.
+# The +5 % literal floor is the one Francesco re-based; this run does not
+# meet it either (neither does the prototype, at +4.60 %), which is the
+# fact the disposition was written on.
+
+## the two secondary guests, ONE run each, for the record only
+busy   base     4.8627 s  ('20', '26885971', '134784170')  ok=True
+busy   a1       4.5525 s  ('20', '26885971', '134784170')  ok=True
+busy   proto    4.5426 s  ('20', '26885971', '134784170')  ok=True
+   a1     vs base  +6.81 %
+   proto  vs base  +7.05 %
+rulez  base     3.1137 s  ('20', '26916013', '134782603')  ok=True
+rulez  a1       1.8498 s  ('20', '26916013', '134782603')  ok=True
+rulez  proto    1.8475 s  ('20', '26916013', '134782603')  ok=True
+   a1     vs base +68.32 %
+   proto  vs base +68.54 %
+# rulez in the other convention: a1 -40.59 % wall, proto -40.66 % wall
+# (docs/gate4_result.md's superseded table read the D3 form at -23.34 %
+# and the prototype at -41.30 % in that same convention).
+# busy in the other convention: a1 -6.38 % wall, proto -6.59 % wall.
+# busy is NOT a regression, which is D5's other host condition.
