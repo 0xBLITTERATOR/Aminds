@@ -26,3 +26,5 @@ compile_commands.json
 # committed - the same rule /vectors/ carries, for the same reason.
 /diagrom/
 build-rpi4-pmu/
+build-rpi4-kickstart/
+kickstart_image.h

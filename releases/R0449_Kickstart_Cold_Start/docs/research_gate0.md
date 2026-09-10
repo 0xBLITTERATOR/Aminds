@@ -44,26 +44,58 @@ signals), node0110 (pin list — read: signal names only). All read;
 dispositions: 0117/014A used (the port bits), 018F/01AA used (the
 semantics), 0110 index only.
 
-**REPAIRED 2026-09-10 after Gate 2 attempt 1 (C-8, B-1).** The sweep
-pattern missed the spelling `RDY*` (with an asterisk), and node0110 was
-dispositioned "index only" while it carries, on pin 1, "If motor not on,
-identification mode. See below" — the pointer to the node that governs
-the value this release decides. Corrected sweep
-`CHNG|DSKCHANGE|DSKRDY|RDY[-*]|TK0|DSKTRACK0|WPRO|DSKPROT|SEL[0-3]|identification`
-adds: **node0110** — USED (pins 1, 11, 14, 15: the four lines' meanings
-in the J7 specification's own words; pin 8's 1.4 µs select setup/hold);
-**node0111** — USED (identification mode: the 32-bit serial ID read on
-RDY* with the motor off, "$0000 0000 - no drive present", "$FFFF FFFF -
-Amiga standard 3.25 diskette", active low, "from an external device");
-**node0112** — USED (at most 3 external devices, "specific
-implementations may support fewer"; point 3's device pull-ups cover the
-Amiga's open-collector outputs, pins 8–10 and 16–21, not the sense pins
-— corroborating that a deselected line reads the Amiga-side pull-up);
-**node0135** — USED (PBON: "overrides the DDRB control bit and forces
-the appropriate PB line to become an output" — PB6 is SEL3*). The lesson,
-in the protocol's terms: an A-iv-quater miss — a USED node's outbound
-link to the decisive node was not followed; a sweep is complete with
-respect to a reachability relation, not a pattern.
+**REPAIRED TWICE (Gate 2 attempts 1 and 2).** Attempt 1 found node0111
+unswept; attempt 2 found that the repair had again listed hits from
+memory rather than from the sweep's output (protocol A-ii, repeated by
+the repair — the lesson: **a disposition table is generated from the
+command's output, never typed**), and that node01AB — the actual target
+of node01AA's RDY- "See below" ("ID" links to node01AB) — was unread,
+while node0111 is node0110 pin 1's "See below". Both sweeps, complete,
+from their output on the cache (746 nodes, `LC_ALL=C /bin/grep -a -l -E`):
+
+*Sweep 1 — `CHNG|DSKCHANGE|DSKRDY|RDY-|TK0|DSKTRACK0|WPRO|DSKPROT` —
+11 nodes:*
+
+| node | title | disposition |
+|---|---|---|
+| 00FB | E / Amiga I/O Connector Pins / External Disk | USED — the A500 DB23; "SEL1B* is not drive 1, but rather the first external drive. Not all select lines may be implemented." (D1) |
+| 0110 | E / External Disk Interface Spec. / Pin Assignment (J7) | USED — pins 1, 11, 14, 15 (the four lines), pin 8 (MTRXD* setup/hold — a system constraint, not a sense timing) |
+| 0114 | E / Internal Connectors / Internal Disk | USED — the internal drive's J10: SEL0B*, CHNG*, TK0*, WPRO*, RDY*, MTR0D* (D1, C-DK2) |
+| 0117 | E / Port Signal Assignments for 8520 CIAs | USED — PA2–PA5, PB3–PB6 |
+| 012E | F 8520 CIAs (appendix main node) | consulted — the CIA-A/B address map; duplicates 014A's port bits |
+| 014A | F 8520 CIAs / Port Signal Assignments | USED — the port bits (corroborates 0117) |
+| 018F | 8 / Disk Timing / CIAAPRA/PRB — disk selection, control and sensing | USED — Table 8-5 (PA2's "remains low until a disk is inserted AND a step pulse is received"; PA5 abstains on the empty case) |
+| 01A9 | H External Disk Connector Interface / Summary Table | USED — the sense pins' class "I/O … (1k pullup)" (D2's not-DF0 row) |
+| 01AA | H External Disk Connector Interface / Signals When Driving a Disk | USED — the four lines' semantics; RDY-'s "See below" → 01AB |
+| 01AB | H External Disk Connector Interface / Device I.D. | USED — the identification sequence; its I.D. table ("Reserved ($0000 0000)", "Amiga standard 3.25($FFFF FFFF)"); no inversion stated (SRC-DK1) |
+| 025F | D Index | index |
+
+*Sweep 2 — `CHNG|DSKCHANGE|DSKRDY|RDY[-*]|TK0|DSKTRACK0|WPRO|DSKPROT|SEL[0-3]|identification`
+— 26 nodes (sweep 1's 11 plus):*
+
+| node | title | disposition |
+|---|---|---|
+| 000C | 1 / Development Guidelines / 68010–040 compatibility | irrelevant ("identification" of CPUs) |
+| 0042 | A / STREQU, STRHOR, STRLONG, STRVBL | irrelevant (STRLONG "identification") |
+| 0060 | (register table) | irrelevant (chip identification registers) |
+| 00A2 | C / Determining Chip Revisions | irrelevant (chip IDs) |
+| 00A9 | C / Genlock Extensions | irrelevant (ECS genlock SEL bits) |
+| 00AB | C / Other ECS Modifications | irrelevant |
+| 00AD | C / ECS Registers | irrelevant |
+| 00F6 | E / Parallel Port | irrelevant (parallel RDY*) |
+| 0102, 0103, 0104 | E / Parallel Interface Spec. (J8, timing) | irrelevant (parallel RDY*) |
+| 0111 | E / External Disk Interface Spec. / Identification Mode | USED — the loop "from an external device"; "$0000 0000 - no drive present"; "active low and must therefore be inverted to be consistent with the above table" (D2, SRC-DK1) |
+| 018B | 8 / Controller Port / Digital I/O | irrelevant ("identification" of controllers) |
+| 0261 | Disk Index | index |
+| 02C8 | K / AUTOCONFIG / Register Bit Assignments | irrelevant (board identification) |
+
+*Reached by following links, not by either pattern (stated as such):*
+node0112 (External Disk Interface Spec. / Limitations — USED: "A maximum
+of 3 external devices may reside on this interface, but specific
+implementations may support fewer external devices"; point 3's device
+pull-ups on the Amiga's open-collector outputs); node0135 (PBON — USED:
+"overrides the DDRB control bit and forces the appropriate PB line to
+become an output"; PB6 is SEL3*).
 
 - node01AA, CHNG- (pin 11): *"A selected drive will drive this signal low
   whenever its internal 'disk change' latch is set. This latch is set

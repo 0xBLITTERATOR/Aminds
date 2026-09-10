@@ -4,8 +4,11 @@
 repaired per Gate 2 attempt 1 C-8; `docs/gate0_hand_investigation.md`).
 **Gate 1 COMPLETE 2026-09-10** (this document, scope and acceptance fixed
 — Gate 2 attempt 1's C-7; ADR-0055 revision 2). **Gate 2:** attempt 1
-(blind Opus) FAIL — B-1…B-3, C-1…C-8, m-1…m-7, all applied in ADR-0055
-rev 2 and here (`docs/gate2_review_attempt1.md`); attempt 2 pending.
+(blind Opus) FAIL — applied in ADR-0055 rev 2; attempt 2 (blind Opus)
+FAIL — B-1 (sweeps listed from memory; node01AB unread), B-2 (a timing
+citation), C-1…C-7, m-1…m-13 — applied in ADR-0055 rev 3 and in this
+document (`docs/gate2_review_attempt1.md`, `…attempt2.md`); attempt 3
+pending.
 Ratification Francesco's — **together with R0450's ADR-0036 Amendment
 A1, on which this release's visible outcome depends.** Opened with the
 Historical Boot milestone by Francesco's instruction, 2026-09-10.
@@ -19,8 +22,8 @@ delivery — the UART wait hook). **Model policy (decided at Gate 1, per
 Gate 2 attempt 1 §8):** Gate 2 by `gate-architecture-review` (Opus);
 **Gate 3 by `gate-new-mechanism-implementation` (Opus)**; Gate 4 main
 session; no Fable escalation. **Ground truth:** AHRM node0171, node02E3,
-node00D3, node0110, node0111, node0112, node0117, node014A, node018F,
-node01AA, node0135; the MC68000 PRM; the ROM's behaviour on the host
+node00D3, node00FB, node0110, node0111, node0112, node0114, node0117,
+node014A, node018F, node01A9, node01AA, node01AB, node0135; the MC68000 PRM; the ROM's behaviour on the host
 model as evidence (milestone rule 2).
 
 ## Objective
@@ -49,14 +52,20 @@ IN:
    `ee05862d8102a08436ac4056da7d549db31625c7d47b24dfb7b3c9a5c113ca53`
    (Kickstart 1.3 rev 34.5 — any other file is REFUSED with the reason;
    a different ROM is a different release's decision), and (b) generates
-   `${CMAKE_BINARY_DIR}/kickstart_image.h` with `tools/embed_guest.py`'s
-   shape (a `static const unsigned char k_kickstart_rom[262144]`), in the
-   BUILD directory only — never under `src/`; `.gitignore` gains
-   `kickstart_image.h` so no path can track it. When unset, the build is
-   byte-identical to main's (asserted at Gate 4). **Milestone rule 1 by
-   construction:** the bytes live in the build directory and in the
-   staged image on Francesco's machine; L1-d's trigger (bytes about to
-   leave the machine) is not reached by anything this release does.
+   `${CMAKE_BINARY_DIR}/kickstart_image.h` (a `static const unsigned
+   char k_kickstart_rom[262144]`) **with CMake's own `file(SHA256 …)` and
+   `file(READ … HEX)`** — no new tool and no Python dependency in the
+   cross configure (C-6: `tools/embed_guest.py` hard-codes the guest's
+   name, comment and symbol). **Milestone rule 1, built, not claimed
+   (C-6):** the Kickstart image is configured ONLY in the build directory
+   `build-rpi4-kickstart/`; `.gitignore` names it and `kickstart_image.h`
+   explicitly (added at Gate 1, in this commit); and the configure step
+   REFUSES, with the reason, when `AMINDS_KICKSTART_ROM` is set and
+   `CMAKE_BINARY_DIR` is inside a git work tree and not ignored
+   (`git check-ignore -q`). The linked `.elf` and `kernel8.img` therefore
+   exist only in an ignored directory and in the staged copy on
+   Francesco's machine; L1-d's trigger (ROM bytes about to leave the
+   machine) is not reached by anything this release does.
 3. **The runner:** `guest_run_kickstart` in `src/hal/rpi4/guest.c` —
    `am_memory_load_rom(k_kickstart_rom, 262144)`, reset, step under the
    paced governor (`gov_field_paced`, with the flip and the audio drain
@@ -67,17 +76,26 @@ IN:
    bring-up stages, the R0447 scale (the standing first test), then the
    Kickstart stage for ever — the R-PO measurement stages are compiled
    out of that image (they are in every other image).
-4. **Diagnostics on the Pi UART, inside the R0447 rule:** (a) the CIA-A
-   PA1 (power LED) transitions, (b) a status line every 5 s of Amiga
-   time (frame, PC, DMACON, BPLCON0, COLOR00, the governor's paced
-   ratio, `fifo_empty_drains`), (c) Paula TXD decoded at SERPER's rate
-   (the R0417 decoder's logic, as the host instrument has it) printed
-   per completed line. **The polled UART's TX-FIFO wait gets the audio
-   drain as its wait hook** (`uart0_set_wait_hook`, the
-   `am_fb_rpi4_set_wait_hook` shape of R0447): the UART wait is a wait
-   the HAL owns, and C-AO-R1's companion rule ("the drain runs in every
-   wait the HAL owns") then covers it — the polled-delivery residual's
-   UART clause is discharged, not waived.
+4. **Diagnostics on the Pi UART:** (a) the CIA-A PA1 (power LED)
+   transitions, (b) a status line every 5 s of Amiga time (frame, PC,
+   DMACON, BPLCON0, COLOR00, the governor's paced ratio,
+   `fifo_empty_drains`, `max_drain_gap_us`); (the Paula TXD decoder of revision 1 is DROPPED — C-5: no
+   criterion needed it, and a per-step sampler costs pacing; G8 stays in
+   the register with its owner). **The polled UART's TX-FIFO wait gets
+   the audio drain as its wait hook** (`uart0_set_wait_hook`, the
+   `am_fb_rpi4_set_wait_hook` shape of R0447). This REPLACES, for the
+   Kickstart stage, R0447's practice "no UART inside a paced audio run"
+   with the other half of the ratified rule — C-AO-R1's companion rule
+   "every core wait feeds the FIFO" (C-4: the quotation is C-AO-R1's
+   row, not the residual's). **Invariant, new:** the drain callback never
+   prints (a print inside it would recurse through the hook);
+   `am_audio_rpi4_drain` does not print today and a structural check
+   pins it. Classified as Platform Output behaviour (Francesco's ADR-0046
+   classification rule). The polled-delivery residual's trigger ("the
+   first stage … that adds a core wait") FIRES with this release; its
+   disposition: the UART TX wait is fed; the row stays open, owner
+   unchanged (DMA delivery, its own ADR), for waits the HAL does not own
+   and for the cost of polling.
 
 OUT: the drive/ADF layer (release 2), mouse, autoconfig, RTC, serial
 input, any Workbench-era work; H-6 (carried as R0451, F-KS6); the
@@ -91,16 +109,26 @@ Host (Gate 4):
    bit-identical; `sizeof(am_machine_t)` unchanged.
 2. The readiness instrument, UNMODIFIED, on the merged library: ADR-0055
    D6's GO (frame 500: `stopped=0 dsk_len=4000 bplcon0=0302
-   diwstrt=0581`), and with R0450 merged the hand at frame ≈ 394 (the
-   frame committed).
-3. Both cross builds clean with warning sets identical to main's, in
-   both configurations, WITHOUT the ROM variable: `kernel8.img`
-   byte-identical to main's. WITH the variable: the image builds, is
-   staged as `~/aminds-target-images/kernel8-r0449-kickstart.img` (size
-   and sha recorded in this document; the image itself never pushed),
-   and a file with a different sha is refused at configure time
-   (asserted by a configure run against a copy with one byte changed,
-   made and deleted in the scratchpad).
+   diwstrt=0581 pra=FC`); with R0450 merged, the frame-400 status line
+   shows `dmacon=03D0` and `color1=000`, and the last-frame PPM is the
+   hand (committed as PNG). (The instrument prints status every 25
+   frames and dumps only the first and last frames, so "frame ≈ 394" is
+   the Gate 0 investigation's figure, not this criterion's — m-11.)
+3. Both cross builds clean, warning sets identical to main's, in both
+   configurations. **WITHOUT the ROM variable** (C-3 — byte identity is
+   impossible: the image links the model sources this release changes):
+   the `.elf` has no `k_kickstart_rom` and no `guest_run_kickstart`
+   symbol (`nm`); every existing target stage is unchanged in behaviour;
+   the image differs from main's only through ADR-0055's model change and
+   the UART hook, each named in the Gate 4 record. **WITH the variable:**
+   the image builds in `build-rpi4-kickstart/`, passes
+   `tools/check_rpi4_boot_image.sh` including its 1 MiB ceiling (≈ 528 KB
+   + 256 KB), is staged as
+   `~/aminds-target-images/kernel8-r0449-kickstart.img` (size and sha
+   recorded here; never pushed), and a file with one byte changed is
+   refused at configure time — the tampered copy made OUTSIDE every git
+   work tree, at `/home/francesco/Amiga_ROM/.tamper-test.rom`, and
+   deleted after the run (m-12).
 
 Target (Gate 4, Francesco's alone):
 4. The scale plays clean (the standing first test).
@@ -110,10 +138,19 @@ Target (Gate 4, Francesco's alone):
    no failing step.
 6. **The hand screen on the Pi's display**, photographed by Francesco and
    scrutinised by him pixel-wise against the host frame before any claim
-   (the standing rule for visual captures); its appearance time ≈ 8 s
-   after the Kickstart stage starts (the host's frame 394), within the
-   stage's status lines.
-7. No audible artefact while the Kickstart stage prints (the UART hook).
+   (the standing rule for visual captures); its appearance ≈ 8 s after
+   the Kickstart stage starts. **What a match proves (C-7):** that the
+   Platform Output path (governor, framebuffer, flip) presents what the
+   model computes. It does NOT prove the image historically correct —
+   the target runs the same model. In particular the disk label's text,
+   rotated 180° in the host frame while "V1.3" beside it is upright, is
+   a register row with an owner (R0450's Gate 2: the ROM's blit programs
+   are there to check against — a question, not a claim) and a second
+   trigger: hardware evidence Francesco chooses to admit.
+7. **`fifo_empty_drains = 0`** (and `max_drain_gap_us` below 144 µs)
+   over a stretch of the Kickstart stage that includes status lines
+   (C-4: the guest makes no sound — AUD0–3EN are never set in the host
+   runs — so an ear cannot tell pass from fail; the instrument can).
 
 ## Gate plan
 
@@ -125,5 +162,16 @@ Target (Gate 4, Francesco's alone):
 - **Gate 3 (Opus):** after R0450 is merged, on
   `release/r0449-kickstart-cold-start`.
 - **Gate 4:** host criteria 1–3; the target session 4–7 (hand-off).
-- **Gate 5:** `--no-ff` merge; register rows C-DK1, C-DK2 and D1's
-  configuration; the polled-delivery residual's UART clause discharged.
+- **Gate 5:** `--no-ff` merge; the CLEAN ADR-0055 text (decisions,
+  alternatives, consequences) with the Gate 2 attempt history moved to
+  `docs/adr_history.md` (the standing rule; revision 3 still carries
+  history markers); register rows C-DK1, C-DK2, SRC-DK1 and D1's
+  configuration from PROPOSED to their final status; the polled-delivery
+  residual's firing and disposition recorded (C-4).
+- **The target session (scarcest-resource rule, m-10):** ONE session,
+  ONE image (`kernel8-r0449-kickstart.img`, R0450 merged first). Run
+  sheet: power on → the R0447 scale plays (listen; the standing first
+  test) → the Kickstart stage starts (the UART opening line, the LED
+  transition) → the hand appears ≈ 8 s later (photograph it) → let it
+  run ≥ 60 s of Amiga time (status lines with ratio 100 and
+  `fifo_empty_drains` 0) → paste the whole UART.
