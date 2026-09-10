@@ -1,0 +1,22 @@
+UM-S1 [VPA|valid peripheral address] -> 31 hits: p029 p030 p031 p036 p038 p041 p043 p045 p046 p050 p052 p054 p055 p056 p057 p078 p098 p099 p147 p148 p151 p155 p156 p157 p158 p165 p171 p172 p173 p174 p175
+UM-S2 [VMA|valid memory address] -> 21 hits: p009 p029 p030 p036 p038 p147 p148 p151 p152 p155 p156 p157 p159 p160 p161 p162 p165 p171 p172 p173 p174
+UM-S3 [auto-?vector] -> 3 hits: p009 p056 p092
+UM-S4 [interrupt acknowledge|IACK|acknowledge cycle] -> 16 hits: p007 p025 p031 p032 p034 p055 p056 p057 p088 p089 p096 p097 p098 p099 p127 p140
+UM-S5 [M6800([^0-9]|$)] -> 17 hits: p002 p006 p008 p009 p036 p041 p043 p045 p046 p050 p052 p054 p055 p057 p078 p155 p156
+UM-S6 [(^|[^A-Za-z])E (clock|signal|goes|rises|falls|output)|[Ee]nable \(E\)|ENABLE \(E\)] -> 2 hits: p036 p155
+UM-S7 [Table 8-14|exception processing execution times] -> 5 hits: p115 p116 p126 p127 p140
+PRM-S1 [VPA|valid peripheral address] -> 0 hits:
+PRM-S2 [VMA|valid memory address] -> 0 hits:
+PRM-S3 [auto-?vector] -> 1 hits: p629
+PRM-S4 [interrupt acknowledge|IACK|acknowledge cycle] -> 1 hits: p157
+PRM-S5 [M6800([^0-9]|$)] -> 0 hits:
+PRM-S6 [(^|[^A-Za-z])E (clock|signal|goes|rises|falls|output)|[Ee]nable \(E\)|ENABLE \(E\)] -> 0 hits:
+PRM-S7 [Table 8-14|execution times?|44 ?\(5/3\)] -> 0 hits:
+AHRM-S1 [VPA|valid peripheral] -> 4 hits: node000A node00FE node0292 node02C9
+AHRM-S2 [VMA|valid memory address] -> 3 hits: node00FE node0292 node02C9
+AHRM-S3 [auto-?vector] -> 3 hits: node000C node02AC node02B1
+AHRM-S4 [interrupt acknowledge|IACK|acknowledge cycle|INTACK] -> 0 hits:
+AHRM-S5 [M6800([^0-9]|$)|6800 ] -> 4 hits: node0291 node0292 node029E node02B0
+AHRM-S6 [(^|[^A-Za-z])E (clock|Clock|signal|cycle)|E-clock|ECLK|[Ee]nable \(E\)] -> 6 hits: node00FE node0292 node029E node02B0 node02BD node02C9
+AHRM-S7 [vector number|interrupt vector|CPU space|function code] -> 5 hits: node01AD node028F node02A2 node02AC node02B4
+AHRM-S8 [A12] -> 5 hits: node00FE node0117 node014A node014B node02C9

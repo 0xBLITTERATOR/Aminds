@@ -1,0 +1,25 @@
+R0362: two seconds of Amiga time is 7093790 colour clocks (tolerance +/- 709)
+  line  1 at cck       3865 (first line: no interval yet)
+  line  2 at cck    7097553  interval 7093688 cck  (-102 from two seconds)
+  line  3 at cck   14191257  interval 7093704 cck  (-86 from two seconds)
+  line  4 at cck   21284963  interval 7093706 cck  (-84 from two seconds)
+  line  5 at cck   28378667  interval 7093704 cck  (-86 from two seconds)
+  line  6 at cck   35472364  interval 7093697 cck  (-93 from two seconds)
+  line  7 at cck   42566052  interval 7093688 cck  (-102 from two seconds)
+  line  8 at cck   49659738  interval 7093686 cck  (-104 from two seconds)
+  line  9 at cck   56753446  interval 7093708 cck  (-82 from two seconds)
+  line 10 at cck   63847151  interval 7093705 cck  (-85 from two seconds)
+  line 11 at cck   70940855  interval 7093704 cck  (-86 from two seconds)
+  line 12 at cck   78034557  interval 7093702 cck  (-88 from two seconds)
+  line 13 at cck   85128241  interval 7093684 cck  (-106 from two seconds)
+  line 14 at cck   92221928  interval 7093687 cck  (-103 from two seconds)
+  line 15 at cck   99315622  interval 7093694 cck  (-96 from two seconds)
+  line 16 at cck  106409326  interval 7093704 cck  (-86 from two seconds)
+  line 17 at cck  113503032  interval 7093706 cck  (-84 from two seconds)
+  line 18 at cck  120596736  interval 7093704 cck  (-86 from two seconds)
+  line 19 at cck  127690431  interval 7093695 cck  (-95 from two seconds)
+  line 20 at cck  134784117  interval 7093686 cck  (-104 from two seconds)
+
+20 lines, 26885971 steps, 134784170 colour clocks = 38.001 s of Amiga time
+host wall clock 5.239 s -> this machine runs at 7.253x real Amiga speed on this host, built optimised, NDEBUG
+=== RESULT: ALL CHECKS PASSED ===
