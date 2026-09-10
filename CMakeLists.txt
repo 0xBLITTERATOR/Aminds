@@ -3071,7 +3071,7 @@ add_custom_target(verify
     COMMAND $<TARGET_FILE:test_serial_quiescence>
     COMMAND ${CMAKE_COMMAND} -E echo "Running Custom Chipset - the blitter, the last Agnus DMA engine, the first participant with no slot of its own and the first with a yield rule about the 68000 - test suite..."
     COMMAND $<TARGET_FILE:test_blitter>
-    COMMAND ${CMAKE_COMMAND} -E echo "Running Historical Boot - blitter LINE fidelity: Kickstart 1.3's 28 line programs from the committed write stream, the C-BL20/C-BL21 probes and the white-box assertion (ADR-0036 Amendment A1) - test suite..."
+    COMMAND ${CMAKE_COMMAND} -E echo "Running Historical Boot - blitter LINE fidelity: the 28 Kickstart 1.3 line programs from the committed write stream, the C-BL20 and C-BL21 probes and the white-box assertion, ADR-0036 Amendment A1 - test suite..."
     COMMAND $<TARGET_FILE:test_blitter_line_kickstart>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0426 blitter structural check..."
     COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_blitter_structure.sh
