@@ -44,6 +44,27 @@ signals), node0110 (pin list — read: signal names only). All read;
 dispositions: 0117/014A used (the port bits), 018F/01AA used (the
 semantics), 0110 index only.
 
+**REPAIRED 2026-09-10 after Gate 2 attempt 1 (C-8, B-1).** The sweep
+pattern missed the spelling `RDY*` (with an asterisk), and node0110 was
+dispositioned "index only" while it carries, on pin 1, "If motor not on,
+identification mode. See below" — the pointer to the node that governs
+the value this release decides. Corrected sweep
+`CHNG|DSKCHANGE|DSKRDY|RDY[-*]|TK0|DSKTRACK0|WPRO|DSKPROT|SEL[0-3]|identification`
+adds: **node0110** — USED (pins 1, 11, 14, 15: the four lines' meanings
+in the J7 specification's own words; pin 8's 1.4 µs select setup/hold);
+**node0111** — USED (identification mode: the 32-bit serial ID read on
+RDY* with the motor off, "$0000 0000 - no drive present", "$FFFF FFFF -
+Amiga standard 3.25 diskette", active low, "from an external device");
+**node0112** — USED (at most 3 external devices, "specific
+implementations may support fewer"; point 3's device pull-ups cover the
+Amiga's open-collector outputs, pins 8–10 and 16–21, not the sense pins
+— corroborating that a deselected line reads the Amiga-side pull-up);
+**node0135** — USED (PBON: "overrides the DDRB control bit and forces
+the appropriate PB line to become an output" — PB6 is SEL3*). The lesson,
+in the protocol's terms: an A-iv-quater miss — a USED node's outbound
+link to the decisive node was not followed; a sweep is complete with
+respect to a reachability relation, not a pattern.
+
 - node01AA, CHNG- (pin 11): *"A selected drive will drive this signal low
   whenever its internal 'disk change' latch is set. This latch is set
   when the drive is first powered on, or whenever there is no diskette in
@@ -66,6 +87,11 @@ semantics), 0110 index only.
   (500ms), or for the DSKRDY* line to go low."*
 - node01AA, DRESB-: at power-up the drives are reset (~1 s), at RESET
   ~17 µs; drives respond by shutting their motor flip-flops off.
+
+*The paragraph below is rev 1's reading, SUPERSEDED by ADR-0055 rev 2
+(which gates on SEL0* only — DF0 present and empty, no external drives —
+and returns node01AA's "the driver ignores" to RDY-'s motor-on meaning,
+citing node0111 for the motor-off one). Kept for the record.*
 
 **What the sources decide, and what they leave to a convention.** All
 four lines are driven by *a selected drive*; with DF0 selected and no
@@ -139,4 +165,6 @@ ADR (small) or an amendment; a new HAL build path and runner (no HAL
 boundary change: the runner is `guest.c`'s shape without the guest). If
 F-KS4 finds a model defect, its own dependency analysis decides.
 Provisional: Gate 2 by `gate-architecture-review` (Opus) for the ADR;
-Gates 3–4 main session. Decided once at Gate 1.
+Gates 3–4 main session. **Decided at Gate 1 (2026-09-10), per Gate 2
+attempt 1 §8: Gate 3 on Opus (`gate-new-mechanism-implementation`) —
+rule 13's plain text for an escalated release; no Fable escalation.**
