@@ -243,7 +243,7 @@ ones.
 
 | item | owner | trigger |
 |---|---|---|
-| **L1-d** license decision — now including whether a locally built `kernel8.img` embedding the Kickstart ROM may leave Francesco's machine | Francesco | a date or event he names; before any built image with the ROM is shared |
+| **L1-d** license decision — including whether a locally built `kernel8.img` embedding the Kickstart ROM may leave Francesco's machine | Francesco — **DEFERRED 2026-09-10 by his instruction ("posticipiamo L1-d sino a quando non sarà necessario")** | the first moment it becomes necessary, and the session must STOP and raise it then, not before: a built image or any artefact containing ROM bytes about to leave his machine (shared, pushed, attached to a report), or a public release/distribution decision of the project. Until then: no such artefact leaves the machine, and the rule above (ROM never committed, never in the tree, never pushed inside an image) stands by construction |
 | **H-6** (interrupt entry 3..7.5 CCK short) | R0449 Gate 0 | its own trigger fired at this opening: close or carry in writing |
 | ~~L2-d Kickstart acquisition~~ | — | RESOLVED 2026-09-10 (see the ROM rule above) |
 | ~~Roadmap v1.4 approval~~ | — | APPROVED 2026-09-10 |
