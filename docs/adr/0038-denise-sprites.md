@@ -226,7 +226,7 @@ the next line's first positions (C-DS7, restated).
 > called out in `den_emit`'s header because check 11, being a site count,
 > would not catch a move under it. See ADR-0054 D3.
 >
-> *Amendment A1 of ADR-0054 (2026-09-10, awaiting ratification): the count
+> *Amendment A1 of ADR-0054 (RATIFIED 2026-09-10): the count
 > becomes TWO named sites, `den_emit` and `den_emit_run` (the quiet run's
 > fill), both `= rgb` and both outside the bound; check 11 gains a
 > function-site list so that two is a pin and not a bare count. C-DS9 is
@@ -326,7 +326,7 @@ exactly one site).
 > re-written to see aliased stores (ADR-0054 D5 names the alternative and
 > its price). See ADR-0054 D3.
 >
-> *Amendment A1 of ADR-0054 (2026-09-10, awaiting ratification): the
+> *Amendment A1 of ADR-0054 (RATIFIED 2026-09-10): the
 > per-period call cost the quiet run its gain (Gate 4), so `den_quiet_run`
 > now fills through `den_emit_run` — a second named writer of `den_spr`
 > with the same bound computed once and INDEXED stores, not pointer

@@ -1,6 +1,6 @@
 # ADR-0054 — The deferred Denise and the quiet run: Denise's work runs at the first observation, never observably late; idle runs emit as one
 
-- **Status:** **RATIFIED by Francesco 2026-09-09 ("Ok ratifico"); D3 Amendment A1 PROPOSED 2026-09-09 (his option (b) under D5's failure branch: the run emit as a second, named emit site; checks 8/11 re-decided) — awaiting its Gate 2 and his ratification** — the
+- **Status:** **RATIFIED by Francesco 2026-09-09 ("Ok ratifico"); D3 Amendment A1 RATIFIED by Francesco 2026-09-10 ("Ratifico" — the run emit as a second, named emit site, checks 8/11/17 re-decided, AND the one-time disposition of D5's host floor as proposed)** — the
   D5 threshold (3.5 %: spike median `wall_ms` ≤ 96.5 % of base) confirmed
   as proposed and unmovable after the reading; check 18's two argued
   exclusions and the log arrays' loop reset ratified as §6.3 decisions.
@@ -309,8 +309,8 @@ rest explicitly:
 *Status: PROPOSED 2026-09-09; blind Gate 2 (Opus) 2026-09-10 PASS WITH
 CONDITIONS, 0 blocking, C1–C9 and M1–M6 applied in this text
 (`releases/R0446_Denise_Deferred_Quiet_Run/docs/gate2_amendment_a1_review.md`);
-awaiting Francesco's ratification, which includes the D5 floor disposition
-below.*
+**RATIFIED by Francesco 2026-09-10 ("Ratifico"), including the D5 floor
+disposition below.***
 
 **Why.** Gate 4 measured the D3 form — `den_emit` called once per period
 from `den_quiet_run` — at **busy_real +1.05 %** against D5's +5 % floor
@@ -452,7 +452,7 @@ noise of the prototype in the same interleaved run (+4.77 % against
 +4.49 %), and the per-period form is a separate population (+1.20 %). A
 pre-declared numeric condition may not be passed through silently; it may
 be excepted once, recorded and motivated (the R0443/ADR-0051 precedent).
-**Proposed disposition, for Francesco to ratify, reword or refuse:** *D5's
+**Disposition, RATIFIED by Francesco 2026-09-10 as proposed:** *D5's
 host floor is re-based for this amendment, as a one-time recorded
 exception with the motivation above, to its structural intent — the
 shipped form must read within noise of the prototype's own reading in the
