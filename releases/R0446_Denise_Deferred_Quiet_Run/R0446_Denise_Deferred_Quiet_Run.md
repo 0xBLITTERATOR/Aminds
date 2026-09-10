@@ -1,6 +1,6 @@
 # R0446 — Denise deferred + quiet run (the S2′ candidate of the Denise-cost research)
 
-**Status:** **Gates 0–4 complete on the release branch; ONE DECISION IS
+**Status:** **Francesco chose (b) 2026-09-09; ADR-0054 Amendment A1 (D3: `den_emit_run` as the second named emit site, checks 8/11/17 re-decided) is DRAFTED, MEASURED (+4.77 % busy_real vs the shipped form's +1.20 % and the prototype's +4.49 % in one interleaved run) and REVIEWED — blind Gate 2 (Opus, 2026-09-10) PASS WITH CONDITIONS, 0 blocking, C1–C9/M1–M6 applied (`docs/gate2_amendment_a1_review.md`); AWAITING FRANCESCO'S RATIFICATION, which includes the disposition of D5's +5 % host floor (not met at +4.77 %; proposed: a one-time recorded exception re-basing it to "within noise of the prototype's same-run reading"). Then Gate 3 addendum (Opus), Gate 4 re-run in full, Gate 5 with the second A72 reading.** *Earlier status:* **Gates 0–4 complete on the release branch; ONE DECISION IS
 FRANCESCO'S BEFORE GATE 5.** ADR-0054 RATIFIED 2026-09-09 ("Ok ratifico");
 the first A72 reading PASSED (spike median `wall_ms` 28,023.5 vs base
 30,071.0 — **6.81 % faster**, bar 3.5 %), so Gate 3 opened. Gate 3 is
@@ -156,6 +156,14 @@ merge; or the pre-declared withdrawal) — **not started**.
   check 8 to see the aliased stores (a ratification); (c) do not ship,
   the R0439 precedent. Stated in full, with this Gate's own non-binding
   reading, in `docs/gate4_result.md` §4.
+- **Decision (2026-09-09): (b).** Re-attribution from both sides
+  (`docs/gate4_result.md` §5, `tests/host/amendment_a1_timing_raw.txt`,
+  `tests/host/amendment_a1_den_flush_disasm.txt`); Amendment A1 drafted in
+  `docs/adr/0054`; blind Gate 2 of the amendment 2026-09-10 PASS WITH
+  CONDITIONS (`docs/gate2_amendment_a1_review.md`), all applied; awaiting
+  ratification (with the D5 floor disposition, C5).
+- **Gate 3 addendum / Gate 4 re-run:** after ratification (the amendment's
+  own text says what).
 - **Gate 5:** not started. After the decision: `--no-ff` merge, then the
   second A72 reading from the merge commit and its first parent (D5), or
   the pre-declared withdrawal/revert branch.

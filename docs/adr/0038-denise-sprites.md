@@ -225,6 +225,12 @@ the next line's first positions (C-DS7, restated).
 > keeps that count at one; the hold's placement outside the bound is
 > called out in `den_emit`'s header because check 11, being a site count,
 > would not catch a move under it. See ADR-0054 D3.
+>
+> *Amendment A1 of ADR-0054 (2026-09-10, awaiting ratification): the count
+> becomes TWO named sites, `den_emit` and `den_emit_run` (the quiet run's
+> fill), both `= rgb` and both outside the bound; check 11 gains a
+> function-site list so that two is a pin and not a bare count. C-DS9 is
+> unchanged in substance.*
 
 
 Let g be the winning sprite group (0–3), v1 := PF1P (BPLCON2 bits 2-0),
@@ -319,6 +325,14 @@ exactly one site).
 > pointer aliases, which is why check 8 is unchanged rather than
 > re-written to see aliased stores (ADR-0054 D5 names the alternative and
 > its price). See ADR-0054 D3.
+>
+> *Amendment A1 of ADR-0054 (2026-09-10, awaiting ratification): the
+> per-period call cost the quiet run its gain (Gate 4), so `den_quiet_run`
+> now fills through `den_emit_run` — a second named writer of `den_spr`
+> with the same bound computed once and INDEXED stores, not pointer
+> aliases — and check 8 is re-written to two named sites with the run's
+> bound pinned by its spellings. The bound is not traded; the site count
+> is.*
 
 
 `den_line[..][u]` receives D4's colour (the merged one); `den_code`

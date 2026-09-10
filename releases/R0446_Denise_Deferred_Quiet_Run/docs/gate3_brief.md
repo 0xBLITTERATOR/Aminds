@@ -61,7 +61,10 @@ prototype wherever they differ.
    macro matching `^AM_[A-Z0-9_]*_SELFTEST$` and no `am_chipset_tick(`,
    `am_machine_step(`, `am_bus_elapse(` — today `test_denise_hoists.c`,
    `test_collision_lut.c`); banner "FIFTEEN" → "EIGHTEEN". Every check
-   mutation-verified as R0445's check 16 was.
+   mutation-verified as R0445's check 16 was. *[Amendment A1, 2026-09-10:
+   this delta is superseded for checks 8, 11 and 17 — see ADR-0054 "D3 —
+   Amendment A1" for the re-written specification and the mutation set; the
+   addendum's own brief is `docs/gate3_amendment_a1_brief.md`.]*
 7. **Tests:** `test_interlace_timing.c:1269` → `chip_write`;
    `test_denise_quiescence.c`: one sync at the head of `sample()`, a
    test-local synced wrapper for the 20 predicate-assertion lines, a sync

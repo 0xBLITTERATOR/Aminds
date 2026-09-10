@@ -1,5 +1,12 @@
 # R0446 — Gate 4 (host) result
 
+> **Dated pointer (2026-09-10):** the "spike (SHIPPED)" arm measured below is
+> NO LONGER the shipped form. Under D5's failure branch Francesco chose
+> option (b); ADR-0054 "D3 — Amendment A1" replaces the quiet run's
+> per-period `den_emit` with `den_emit_run`. §§1–4 stand as the record of
+> the superseded form; §5 is the re-attribution; Gate 4 is re-run in full
+> on the amended form after ratification (`docs/gate4_amendment_a1_result.md`).
+
 **Verdict: every exactness oracle PASSES; ADR-0054 D5's performance floor
 does NOT.** busy_real gains **+1.05 %** against a floor of **+5 %**. D5's
 failure branch applies verbatim — *"busy_real gain < 5 % with the helpers
