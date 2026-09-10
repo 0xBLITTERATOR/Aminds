@@ -1,5 +1,19 @@
 # R0449 — Kickstart 1.3 cold start: the real System ROM executed from reset on the target, its first screen on the Pi's display
 
+> **SPLIT 2026-09-10 under Manifest §28.3** (Francesco: "perché non hai
+> aperto una nuova release?" … "è fondamentale seguire Manifest"). This
+> release bundled three changes that each require their own release: the
+> disk sense lines (ADR-0055 — a validated machine behaviour changes, new
+> specifications and tests, ADR-0031/0022 amended) → **R0452**; the UART
+> wait hook (a Platform Output behaviour change with a new acceptance
+> criterion) → **R0453**; and its own objective — the ROM loading path,
+> the Kickstart runner and the target session — which **stays R0449**. The
+> scope items 1 (the model) and 4's UART hook below are superseded by
+> those two releases; the Gate 0–2 records in this folder remain the
+> record for ADR-0055 (R0452 points here). R0449 now depends on R0450,
+> R0452 and R0453 being merged first.
+
+
 **Status:** **Gate 0 COMPLETE** (`docs/research_gate0.md` F-KS1–F-KS6,
 repaired per Gate 2 attempt 1 C-8; `docs/gate0_hand_investigation.md`).
 **Gate 1 COMPLETE 2026-09-10** (this document, scope and acceptance fixed
