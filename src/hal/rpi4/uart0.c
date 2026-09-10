@@ -9,6 +9,7 @@
  * releases/R0123_CPU_Bare_Metal_Bring_Up/specs/uart0_pl011_driver.md
  * for the full derivation and sources.
  */
+#include <stddef.h>
 #include "uart0.h"
 #include <stdint.h>
 
@@ -93,9 +94,21 @@ void uart0_init(void)
     MMIO32(UART0_CR) = (1u << 0) | (1u << 8) | (1u << 9);
 }
 
+static void (*g_uart0_wait_hook)(void *);
+static void *g_uart0_wait_hook_ctx;
+
+void uart0_set_wait_hook(void (*hook)(void *), void *ctx)
+{
+    g_uart0_wait_hook = hook;
+    g_uart0_wait_hook_ctx = ctx;
+}
+
 void uart0_putc(char c)
 {
     while ((MMIO32(UART0_FR) & UART0_FR_TXFF) != 0u) {
+        if (g_uart0_wait_hook != NULL) {
+            g_uart0_wait_hook(g_uart0_wait_hook_ctx);   /* R0453: feed the audio FIFO while spinning */
+        }
     }
     MMIO32(UART0_DR) = (uint32_t)(uint8_t)c;
 }
