@@ -12,11 +12,16 @@
 int am_engine_prof_active = -1;
 uint64_t am_engine_prof_cycles[AM_ENGINE_PROF_COUNT][AM_ENGINE_PROF_CLASSES];
 uint64_t am_engine_prof_calls[AM_ENGINE_PROF_COUNT][AM_ENGINE_PROF_CLASSES];
+uint64_t am_engine_prof_quiet_clocks;   /* R0446 (ADR-0054 D6) */
 
 void am_engine_prof_reset(void)
 {
     unsigned i;
     unsigned c;
+
+    /* R0446 (ADR-0054 D6): PER RUN, like everything else here, so the
+     * printed figure is directly comparable with total_cck. */
+    am_engine_prof_quiet_clocks = 0u;
 
     for (i = 0u; i < (unsigned)AM_ENGINE_PROF_COUNT; i++) {
         for (c = 0u; c < AM_ENGINE_PROF_CLASSES; c++) {

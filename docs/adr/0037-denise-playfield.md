@@ -217,6 +217,24 @@ THREE families across `src/`, `include/`, `tests/` and `tools/`.
 
 ### D3 — The pixel engine `den_tick`: four hires periods per colour clock, one mechanism for latency and scroll
 
+>
+> **Amended in place 2026-09-09 by ADR-0054 (R0446, ratified) — WHEN the
+> work runs, not what it computes.** `den_tick`'s per-clock work is no
+> longer executed at its own colour clock except at `hpos == 0`: every
+> other clock is appended to a pending run and replayed, in order, one
+> `den_tick` per clock, at the first observation after it (ADR-0054 D1's
+> five flush sites). The signature narrows to
+> `den_tick(chipset, hpos, vpos)` — it read nothing else from `timing` —
+> so a replayed clock can be told which clock it is. Step 4's window
+> arithmetic moves into `den_window` and step 6's three stores, the bound
+> and the hold into `den_emit`, both bodies unchanged, so that the quiet
+> run can share them without a second spelling (ADR-0054 D3); every
+> single-site check this decision's neighbours name (6, 8, 11) is
+> therefore unchanged. **No emitted value, no published line and no
+> CLXDAT read differs**: a program cannot distinguish the two machines,
+> because every input write flushes first. See ADR-0054 D1.
+
+
 > **Implementation amended in place 2026-09-09 by ADR-0053 (R0445,
 > ratified) — IMPLEMENTATION ONLY, no decision or convention changed.**
 > Steps 1, 2 and 3 below are now computed for the colour clock's four
@@ -584,6 +602,21 @@ reopening trigger and owner (D10).
 > question and not an answer to it.
 
 ### D6 — Engine order: `den_tick` after the fetch engine and the Copper, before the blitter
+
+>
+> **Amended in place 2026-09-09 by ADR-0054 (R0446, ratified).** The
+> ORDER is unchanged and, since R0446, LOAD-BEARING for a second reason:
+> it is coupling (a) of the deferred Denise's observation contract. The
+> landing log's index means "the pending clock this landing precedes",
+> which is true only because `bpl_tick` runs before Denise's slot in the
+> same tick. Two things change in the slot itself: `den_tick` runs there
+> only at `hpos == 0` (after the previous line's run is flushed), and
+> every other clock is appended — check 17 pins that placement. And the
+> two-call-site bound this decision puts on `den_load` is RESTATED over
+> the load BODY: `den_load_words` is called from exactly three sites in
+> exactly two functions (`den_load`, `den_flush`), because a logged
+> landing replays with the words it saw. See ADR-0054 D1/D3.
+
 
 `den_tick` runs in `am_chipset_tick` AFTER `bpl_tick`, `cop_tick` and
 `spr_tick` and BEFORE `blt_tick`. Constraints and freedoms, per

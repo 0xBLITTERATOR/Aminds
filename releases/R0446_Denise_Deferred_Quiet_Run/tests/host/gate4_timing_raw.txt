@@ -1,0 +1,39 @@
+R0446 Gate 4 - interleaved x15 timing, raw samples. MEASURED ON QEMU/M1.
+Method: cmake -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_FLAGS=-flto -DCMAKE_EXE_LINKER_FLAGS=-flto;
+        am68k_timed_check <guest.bin> "Amind Busy!!"; python time.perf_counter;
+        arms interleaved within each pass; median of 15.
+Arms: base  = main b9758e98 (src/include/tests/CMakeLists identical to the branch merge point a7de9639)
+      spike = the SHIPPED form, release/r0446-denise-deferred-quiet-run c86a2b94
+      proto = research/denise-s2-defer 06a666ec, -DAM_RESEARCH_DENISE_DEFER (the arm the A72 read)
+      diag  = the shipped tree with den_emit swapped for the prototype's own loop inside
+              den_quiet_run, nothing else changed (attribution only; never committed)
+Guests: tests/machine/frozen/busyreal68k.bin, tests/machine/frozen/busy68k.bin,
+        tests/execution/frozen/rulez68k.bin - identical workload in every arm
+        (every run reported the same colour-clock line and ALL CHECKS PASSED).
+Amiga-speed multiple = 38.001 s / wall (38.000 s for rulez).
+
+guest      arm      median_s    amiga_x    vs base
+busy_real  base       4.9555    7.6684x           
+busy_real  spike      4.9034    7.7499x    +1.05 %
+busy_real  proto      4.7086    8.0705x    +4.98 %
+busy_real  diag       4.7201    8.0509x    +4.75 %
+   raw base : 4.9682, 4.9870, 4.9415, 5.2686, 4.9235, 4.9028, 5.2450, 4.9523, 4.9755, 4.9760, 4.9575, 4.8951, 4.9047, 4.9519, 4.9555
+   raw spike: 4.9199, 4.8949, 4.8978, 4.9522, 4.8953, 4.8684, 4.9381, 4.9046, 4.9132, 4.9183, 4.9408, 4.8907, 4.8715, 4.8868, 4.9034
+   raw proto: 4.7031, 4.8491, 4.7143, 4.6961, 4.6959, 4.7852, 4.7397, 4.7086, 4.6752, 4.7668, 4.6861, 4.6791, 4.7019, 4.7411, 4.7327
+   raw diag : 4.7207, 4.7634, 4.7172, 4.7213, 4.6895, 4.7898, 4.7287, 4.7245, 4.7089, 4.7201, 4.6899, 4.6929, 4.6965, 4.7307, 4.7115
+busy       base       4.9015    7.7529x           
+busy       spike      4.7942    7.9265x    +2.19 %
+busy       proto      4.5872    8.2842x    +6.41 %
+busy       diag       4.5748    8.3065x    +6.66 %
+   raw base : 4.9062, 4.9470, 4.8920, 4.9004, 4.8855, 5.0200, 4.9332, 4.9054, 4.8882, 4.9911, 5.3222, 4.8840, 4.8862, 4.8895, 4.9015
+   raw spike: 4.8331, 4.8116, 4.7811, 4.7660, 4.7789, 4.8454, 4.7942, 4.8078, 4.7928, 4.8536, 4.7620, 4.7692, 4.7821, 4.8238, 4.8178
+   raw proto: 4.5709, 4.6125, 4.5794, 4.5430, 4.5539, 4.6075, 4.6078, 4.5839, 4.5872, 4.5923, 4.5584, 4.5592, 4.6113, 4.6284, 4.6163
+   raw diag : 4.5748, 4.5555, 4.5709, 4.5559, 4.5494, 4.6418, 4.6687, 4.5791, 4.6369, 4.5845, 4.5662, 4.5822, 4.5628, 4.5657, 4.6190
+rulez      base       3.1361   12.1169x           
+rulez      spike      2.4040   15.8067x   +23.34 %
+rulez      proto      1.8410   20.6415x   +41.30 %
+rulez      diag       1.8461   20.5834x   +41.13 %
+   raw base : 3.1719, 3.1433, 3.1442, 3.1157, 3.1171, 3.2065, 3.1347, 3.1289, 3.1744, 3.1795, 3.1310, 3.1204, 3.1323, 3.1493, 3.1361
+   raw spike: 2.4040, 2.4101, 2.3972, 2.3859, 2.3915, 2.4280, 2.4251, 2.4077, 2.4501, 2.4446, 2.3880, 2.3999, 2.4339, 2.3967, 2.4038
+   raw proto: 1.8427, 1.8961, 1.8395, 1.8291, 1.8498, 1.8530, 1.8392, 1.8398, 1.8521, 1.8374, 1.8383, 1.8327, 1.8572, 1.8455, 1.8410
+   raw diag : 1.8579, 1.8523, 1.9243, 1.8366, 1.8393, 1.8591, 1.8424, 1.8393, 1.8449, 1.8639, 1.8315, 1.8461, 1.9169, 1.8399, 1.8546

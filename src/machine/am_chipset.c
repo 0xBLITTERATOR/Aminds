@@ -922,6 +922,38 @@ am_status_t am_chipset_reset(am_chipset_t *chipset)
      */
     chipset->den_pf_quiet = 1u;
     chipset->den_spr_quiet = 1u;
+    /*
+     * R0446 (ADR-0054 D1) - RESET DROPS THE PENDING RUN AND THE LANDING
+     * LOG, EXACTLY.
+     *
+     * The discarded clocks would have written den_line/den_code/den_spr,
+     * den_units, den_cur, den_done_*, den_line_vpos, den_sr, den_sr_left,
+     * den_out, den_hist, den_hold, clxdat, the converters and spr_out -
+     * every one of which this function has just zeroed. So dropping the
+     * run is EQUIVALENT to replaying it and then resetting, and these
+     * lines are what make that equivalence a fact about the code.
+     *
+     * THE FOUR SCALARS ON THEIR OWN LINES AND THE TWO LOG ARRAYS BY
+     * LOOPS over their own indices - R0427's recorded rendering for
+     * den_line/den_code/den_spr, which are equally dead once den_units is
+     * 0 and are reset all the same. New state is not exempted from that
+     * rule by argument: identical trajectories must carry identical log
+     * RESIDUE too, or the four full-struct cross-instance memcmps split
+     * two behaviourally identical machines after a RESET instruction.
+     * (check 5 asserts the spelling.)
+     */
+    chipset->den_defer_n = 0u;
+    chipset->den_defer_hpos0 = 0u;
+    chipset->den_defer_vpos = 0u;
+    chipset->den_defer_nload = 0u;
+    for (i = 0u; i < 64u; i++) {
+        unsigned w;
+
+        chipset->den_defer_load_idx[i] = 0u;
+        for (w = 0u; w < 6u; w++) {
+            chipset->den_defer_load_dat[i][w] = 0u;
+        }
+    }
     chipset->den_hold = 0u;
     chipset->den_line_vpos = 0u;
     chipset->den_cur = 0u;
@@ -1302,6 +1334,23 @@ static void blt_start(am_chipset_t *chipset, uint16_t size);
  */
 static void den_load(am_chipset_t *chipset);
 
+/*
+ * R0446 (ADR-0054 D1) - THE DEFERRED DENISE'S TWO WRITE-PATH HELPERS,
+ * declared here for the same reason den_load above is: Denise is defined
+ * with the other engines at the bottom of the file, and the FIRST of the
+ * five flush sites is the hook at the head of am_chipset_custom_write
+ * just below.
+ */
+static void den_flush(am_chipset_t *chipset);
+static int den_input_select(uint8_t reg);
+#ifdef AM_ENGINE_PROFILE
+/* R0446 (ADR-0054 D6): den_flush classifies each REPLAYED clock, and the
+ * classifier is defined with the other am_ep_* helpers below the
+ * engines. Research-only code, in no shipped or host build. */
+static unsigned am_ep_den_class_hv(const am_chipset_t *chipset,
+                                   unsigned hpos, unsigned vpos);
+#endif
+
 am_status_t am_chipset_custom_write(am_chipset_t *chipset, uint8_t reg, uint16_t value)
 {
     uint16_t *target;
@@ -1312,6 +1361,18 @@ am_status_t am_chipset_custom_write(am_chipset_t *chipset, uint8_t reg, uint16_t
     }
     if (!chipset->initialized) {
         return AM_ERROR_NOT_INITIALIZED;
+    }
+    /*
+     * R0446 (ADR-0054 D1) - FLUSH SITE 1 OF 5: A DENISE INPUT IS ABOUT TO
+     * CHANGE, so the clocks that were meant to see the OLD value run
+     * first. This one hook covers every writer there is on the register
+     * path - the CPU, a Copper MOVE (cop_execute) and sprite DMA
+     * (spr_deliver) all arrive at am_chipset_custom_write - and it is
+     * what makes the observation contract in am_chipset.h true: no input
+     * changes between a deferred clock and its replay.
+     */
+    if (den_input_select(reg)) {
+        den_flush(chipset);
     }
     switch (reg) {
     case AM_CHIPSET_CUSTOM_INTENA:
@@ -2941,6 +3002,17 @@ am_status_t am_chipset_custom_read_effect(am_chipset_t *chipset, uint8_t reg,
         break;      /* R0416's composition follows the switch */
     case AM_CHIPSET_CUSTOM_CLXDAT:
         /*
+         * R0446 (ADR-0054 D1) - FLUSH SITE 3 OF 5: CLXDAT IS THE ONE
+         * CPU-READABLE OUTPUT OF THE DENISE PIPELINE (F-DD1), so it is
+         * the one read that can observe a deferred clock. The flush makes
+         * the read see the bits "as of the end of the last completed
+         * colour clock" exactly as ADR-0039's C-CX3 states, because every
+         * pending clock IS a completed colour clock. Every custom read,
+         * byte or word, reaches this path (am_memory.c's
+         * custom_read_word), so no read can see a stale clxdat.
+         */
+        den_flush(chipset);
+        /*
          * R0429 (ADR-0039 D2) - COLLISION DATA, READ AND CLEAR.
          *
          * "This address reads (and clears) the collision detection
@@ -3782,8 +3854,50 @@ static void bpl_tick(am_chipset_t *chipset, const struct am_timing *timing,
                  * Copper MOVE to BPL1DAT into one load, and node0023
                  * triggers a conversion on EACH write (C-DN7). This
                  * call carries an event, not a fact.
+                 *
+                 * R0446 (ADR-0054 D1) - AND SINCE THE DEFERRAL IT IS
+                 * LOGGED RATHER THAN EXECUTED, which is D2's whole
+                 * precondition: a landing that flushed would end every
+                 * quiet run at the first fetch of the line.
+                 *
+                 * The index is THE PENDING CLOCK THE LANDING PRECEDES -
+                 * this clock's den_tick is appended after bpl_tick, in
+                 * the same tick, by the engine order coupling (a) the
+                 * header names - and the payload is the six words
+                 * bpl_dat holds NOW, so the replay converts exactly what
+                 * this landing saw even though later landings will have
+                 * overwritten bpl_dat by then.
+                 *
+                 * WHICHEVER OF THE LOG OR THE CLOCK APPEND FIRST OBSERVES
+                 * AN EMPTY RUN SETS ITS ORIGIN. Two landings cannot both
+                 * precede one appended clock: there is one plane-1
+                 * landing per colour clock, and any two clocks are
+                 * separated by an append unless hpos 0 intervened, which
+                 * flushes.
+                 *
+                 * ON OVERFLOW - the 50th landing of a line the DDF clamps
+                 * to at most 49 - the run is flushed and the landing
+                 * loads directly. Still exact; see the header for why 64
+                 * is not a load-bearing constant.
                  */
-                den_load(chipset);
+                if (chipset->den_defer_nload < 64u) {
+                    unsigned li = chipset->den_defer_nload;
+                    unsigned w;
+
+                    if (chipset->den_defer_n == 0u && li == 0u) {
+                        chipset->den_defer_hpos0 = (uint8_t)timing->hpos;
+                        chipset->den_defer_vpos = timing->vpos;
+                    }
+                    chipset->den_defer_load_idx[li] = chipset->den_defer_n;
+                    for (w = 0u; w < 6u; w++) {
+                        chipset->den_defer_load_dat[li][w] = chipset->bpl_dat[w];
+                    }
+                    chipset->den_defer_nload = (uint8_t)(li + 1u);
+                } else {
+                    /* FLUSH SITE 2 OF 5. */
+                    den_flush(chipset);
+                    den_load(chipset);
+                }
             }
             chipset->bpl_pt[plane - 1u] =
                 (uint32_t)(chipset->bpl_pt[plane - 1u] + 2u) & AM_CHIPSET_BPL_PT_MASK;
@@ -6736,8 +6850,21 @@ static void blt_tick(am_chipset_t *chipset, const struct am_timing *timing,
  * EXACTLY TWO CALL SITES, and the count is a constraint rather than an
  * observation: bpl_tick's plane-1 landing and am_chipset_custom_write's
  * BPL1DAT case. tests/check_denise_structure.sh asserts it.
+ *
+ * R0446 (ADR-0054 D3) - THE BODY IS PARAMETERISED ON ITS SIX WORDS,
+ * because a LOGGED landing (the header's landing log) must replay with
+ * the words bpl_dat held at ITS OWN colour clock, not with whatever a
+ * later landing has since put there. den_load itself is unchanged in
+ * effect - it is the wrapper that passes chipset->bpl_dat.
+ *
+ * THE CONSTRAINT ADR-0037 D6 MEANT is therefore RESTATED OVER THE BODY:
+ * den_load keeps its two call sites AND den_load_words is called from
+ * exactly THREE sites in exactly TWO functions - den_load's body,
+ * den_flush's in-run replay and den_flush's trailing replay. Check 3
+ * asserts both halves, so neither the wrapper nor the body can grow a
+ * site silently.
  */
-static void den_load(am_chipset_t *chipset)
+static void den_load_words(am_chipset_t *chipset, const uint16_t *words)
 {
     unsigned i;
 
@@ -6761,9 +6888,14 @@ static void den_load(am_chipset_t *chipset)
     chipset->den_pf_quiet = 0u;
 
     for (i = 0u; i < 6u; i++) {
-        chipset->den_sr[i] = chipset->bpl_dat[i];
+        chipset->den_sr[i] = words[i];
     }
     chipset->den_sr_left = 16u;
+}
+
+static void den_load(am_chipset_t *chipset)
+{
+    den_load_words(chipset, chipset->bpl_dat);
 }
 
 /*
@@ -8104,7 +8236,123 @@ static void den_shift_reference(am_chipset_t *chipset, int hires, uint8_t bpu,
 }
 #endif /* AM_DENISE_HOISTS_SELFTEST */
 
-static void den_tick(am_chipset_t *chipset, const struct am_timing *timing)
+/*
+ * R0446 (ADR-0054 D3) - THE DISPLAY WINDOW, ONE SPELLING, and DENISE'S
+ * ONE CALLER OF bpl_vertical_open.
+ *
+ * The arithmetic below was den_tick's alone until the quiet run needed
+ * it too; extracting it rather than repeating it is what keeps check 6
+ * reading "defined once, TWO callers" - bpl_tick and this helper - and
+ * keeps node0071's V8 = /V7 complement rule at its single spelling. The
+ * body is R0427's, moved and not rewritten.
+ *
+ * THE WINDOW IS RECOMPUTED EVERY COLOUR CLOCK from the registers as they
+ * stand (C-DN1): a Copper MOVE to DIWSTRT moves the border mid-line,
+ * which is one of the effects the publication boundary's option (b)
+ * exists to reproduce.
+ *
+ * HSTART is DIWSTRT bits 7-0 with H8 = 0 and HSTOP is DIWSTOP bits 7-0
+ * with H8 = 1 - "the HSTOP value you write is the actual value minus
+ * 256" (F-DN8, node0071) - in LORES PIXEL POSITIONS, the window's own
+ * documented resolution ("one low resolution pixel", node006F; "always
+ * interpreted in low resolution, non-interlaced mode", node0070).
+ *
+ * THE VERTICAL HALF IS bpl_vertical_open'S, CALLED AND NOT COPIED.
+ * ADR-0037 D8 forbids a second spelling, and R0410's fetch-gate helper
+ * is correct here for the source's own reason: node002C, "the vertical
+ * bitplane DMA timing is identical to the display windows".
+ *
+ * A window may legally extend to lores position 511, past the 454
+ * positions a 227-colour-clock line has (F-DN8's ranges). Nothing clamps
+ * it: the positions that exist are the line's, and the window simply
+ * stays open to the line's end. It also cannot degenerate - hstart <= 255
+ * < 256 <= hstop by construction - which is what lets den_quiet_run
+ * reduce the per-period compare to one interval overlap.
+ */
+static void den_window(const am_chipset_t *chipset, unsigned vpos,
+                       uint16_t *out_hstart, uint16_t *out_hstop,
+                       int *out_vertical_open)
+{
+    *out_hstart = (uint16_t)(chipset->diwstrt & 0x00FFu);
+    *out_hstop = (uint16_t)((chipset->diwstop & 0x00FFu) + 256u);
+    *out_vertical_open = bpl_vertical_open(chipset, (uint16_t)vpos);
+}
+
+/*
+ * R0446 (ADR-0054 D3) - THE EMIT, ONE SPELLING (ADR-0037 D3 step 6).
+ *
+ * den_tick's per-period tail and den_quiet_run's loop both end here, so
+ * the three buffer stores and den_units++ keep the ONE site inside the
+ * AM_CHIPSET_DEN_LINE_PERIODS bound that check 8 asserts, and den_hold
+ * keeps the ONE assignment from `rgb` that check 11 asserts. The body is
+ * den_tick's own, moved and not rewritten - including the fact that the
+ * hold is OUTSIDE the bound.
+ *
+ * THE BOUND IS DEFENSIVE AND UNREACHABLE, named as such rather than
+ * presented as a rule (Manifest Sec 7.2): AM_CHIPSET_DEN_LINE_PERIODS is
+ * 4 x 228, the longest line either timing profile produces, and the
+ * boundary resets den_units at every hpos 0. It is a GUARD and not an
+ * abort because the chipset tick is infallible by ADR-0015's contract -
+ * a colour clock may not be lost - the same shape bpl_tick's own
+ * unreachable hpos == 0 backstop has.
+ *
+ * den_hold IS UPDATED UNCONDITIONALLY, OUTSIDE THE BOUND, because it is
+ * the pixel's colour and not a buffer index: HAM's "pixel immediately to
+ * the left" is what the PLAYFIELD PATH produced, border included, across
+ * lines (C-DN2 as refined by ADR-0038's C-DS9). Moving it under the
+ * bound would change behaviour on a saturated line - and check 11, being
+ * a site count, would not catch it.
+ *
+ * AND IT TAKES `rgb`, NOT `merged`, WHICH IS THE ONE PLACE THIS MODEL
+ * OVERRIDES A LITERAL SENTENCE OF THE MANUAL. node008F's own words are
+ * "the color of the pixel immediately to the left of this pixel is
+ * duplicated and then modified", and read literally "the color of the
+ * pixel" is the DISPLAYED, merged one. The discriminator is the same
+ * node's placement of the hold - "the value in the color output
+ * circuitry is held, and one of the three components ... is modified by
+ * bits coming from certain preselected bitplanes", the circuitry that
+ * FOLLOWS the bitplanes - together with Figure 4-13, which sends the
+ * sprite converters' output "to video priority", downstream of the value
+ * being held. The literal reading would also make a HAM picture change
+ * to the right of EVERY sprite, which no source describes. A convention
+ * over an OVERRIDDEN sentence rather than over a silence (C-DS9), with a
+ * hardware trigger; the structural check pins this single assignment
+ * site, because the difference is invisible whenever no sprite is armed.
+ *
+ * [AMENDMENT A1, 2026-09-10 - ADR-0054 "D3 - Amendment A1", RATIFIED by
+ * Francesco. THE SECOND PARAGRAPH ABOVE IS SUPERSEDED IN TWO PLACES, and
+ * annotated here rather than rewritten because the BODY of this function
+ * is unchanged. den_quiet_run no longer ends here: it calls den_emit_run
+ * (below), which emits n identical periods in ONE bounded loop, and
+ * den_tick's per-period tail is now den_emit's ONLY caller. Checks 8 and
+ * 11 are therefore re-decided to TWO NAMED SITES - den_emit and
+ * den_emit_run - and check 8's -A4 "inside the guard" sub-check covers
+ * THIS function alone, den_emit_run's bound being pinned by its own
+ * normative spellings instead. Everything else this header argues - the
+ * bound's defensive-and-unreachable status, the hold OUTSIDE it, and
+ * `rgb` rather than `merged` - holds unchanged at both sites, and
+ * den_emit_run's header states each of them again for its own body.]
+ */
+static void den_emit(am_chipset_t *chipset, uint16_t merged, uint8_t code,
+                     uint8_t present, uint16_t rgb)
+{
+    if (chipset->den_units < AM_CHIPSET_DEN_LINE_PERIODS) {
+        chipset->den_line[chipset->den_cur][chipset->den_units] = merged;
+        chipset->den_code[chipset->den_cur][chipset->den_units] = code;
+        chipset->den_spr[chipset->den_cur][chipset->den_units] = present;
+        chipset->den_units++;
+    }
+    chipset->den_hold = rgb;
+}
+
+/*
+ * R0446 (ADR-0054 D1): the signature is NARROWED to what this function
+ * reads - it read nothing else from `timing` - because under the
+ * deferral it is replayed for a clock that is no longer the machine's
+ * current one. Passing the two scalars is what makes "replay clock
+ * hpos0 + k of line vpos" expressible at all.
+ */
+static void den_tick(am_chipset_t *chipset, unsigned hpos, unsigned vpos)
 {
     int hires = (chipset->bplcon0 & AM_CHIPSET_BPLCON0_HIRES) != 0u;
     uint8_t bpu = (uint8_t)((chipset->bplcon0 >> AM_CHIPSET_BPLCON0_BPU_SHIFT) & 7u);
@@ -8122,42 +8370,19 @@ static void den_tick(am_chipset_t *chipset, const struct am_timing *timing)
     unsigned q;
     uint8_t bq[4];
 
-    if (timing->hpos == 0u) {
+    if (hpos == 0u) {
         chipset->den_done_units = chipset->den_units;
         chipset->den_done_vpos = chipset->den_line_vpos;
         chipset->den_cur ^= 1u;
         chipset->den_units = 0u;
-        chipset->den_line_vpos = timing->vpos;
+        chipset->den_line_vpos = (uint16_t)vpos;
     }
 
     /*
-     * THE WINDOW, RECOMPUTED EVERY COLOUR CLOCK from the registers as
-     * they stand (C-DN1): a Copper MOVE to DIWSTRT moves the border
-     * mid-line, which is one of the effects the publication boundary's
-     * option (b) exists to reproduce.
-     *
-     * HSTART is DIWSTRT bits 7-0 with H8 = 0 and HSTOP is DIWSTOP bits
-     * 7-0 with H8 = 1 - "the HSTOP value you write is the actual value
-     * minus 256" (F-DN8, node0071) - in LORES PIXEL POSITIONS, the
-     * window's own documented resolution ("one low resolution pixel",
-     * node006F; "always interpreted in low resolution, non-interlaced
-     * mode", node0070).
-     *
-     * THE VERTICAL HALF IS bpl_vertical_open'S, CALLED AND NOT COPIED.
-     * V8 = /V7 has exactly one spelling in this file (ADR-0037 D8
-     * forbids a second), and it is the one R0410 wrote for the fetch
-     * gate - which is correct here for the source's own reason:
-     * node002C, "the vertical bitplane DMA timing is identical to the
-     * display windows".
-     *
-     * A window may legally extend to lores position 511, past the 454
-     * positions a 227-colour-clock line has (F-DN8's ranges). Nothing
-     * clamps it: the positions that exist are the line's, and the window
-     * simply stays open to the line's end.
+     * THE WINDOW, at ITS ONE SPELLING since R0446 (ADR-0054 D3): see
+     * den_window's own header for the arithmetic and its sources.
      */
-    hstart = (uint16_t)(chipset->diwstrt & 0x00FFu);
-    hstop = (uint16_t)((chipset->diwstop & 0x00FFu) + 256u);
-    vertical_open = bpl_vertical_open(chipset, timing->vpos);
+    den_window(chipset, vpos, &hstart, &hstop, &vertical_open);
 
     /*
      * STEPS 1, 2 AND 3 FOR THE COLOUR CLOCK'S FOUR PERIODS AT ONCE -
@@ -8194,7 +8419,7 @@ static void den_tick(am_chipset_t *chipset, const struct am_timing *timing)
          * in the border area" (F-DN4, node0067). No serializer state is
          * disturbed: the border hides the pixels, it does not stop them.
          */
-        p = (uint16_t)(2u * timing->hpos + ((q >= 2u) ? 1u : 0u));
+        p = (uint16_t)(2u * hpos + ((q >= 2u) ? 1u : 0u));
         in_window = (vertical_open && p >= hstart && p < hstop);
         if (in_window) {
             /*
@@ -8254,49 +8479,14 @@ static void den_tick(am_chipset_t *chipset, const struct am_timing *timing)
         AM_ENGINE_PROF_END(DENCOL)
 
         /*
-         * STEP 6 - EMIT. One 12-bit colour and one six-bit planar code
-         * per period, into the buffer being built.
-         *
-         * THE BOUND IS ASSERTED HERE (ADR-0037 D3 step 6) and it is
-         * DEFENSIVE AND UNREACHABLE, named as such rather than presented
-         * as a rule (Manifest Sec 7.2): AM_CHIPSET_DEN_LINE_PERIODS is
-         * 4 x 228, the longest line either timing profile produces, and
-         * the boundary above resets den_units at every hpos 0. It is a
-         * GUARD and not an abort because the chipset tick is infallible
-         * by ADR-0015's contract - a colour clock may not be lost - the
-         * same shape bpl_tick's own unreachable hpos == 0 backstop has.
-         *
-         * den_hold IS UPDATED UNCONDITIONALLY, because it is the pixel's
-         * colour and not a buffer index: HAM's "pixel immediately to the
-         * left" is what the PLAYFIELD PATH produced, border included,
-         * across lines (C-DN2 as refined by ADR-0038's C-DS9).
-         *
-         * AND IT TAKES `rgb`, NOT `merged`, WHICH IS THE ONE PLACE THIS
-         * RELEASE OVERRIDES A LITERAL SENTENCE OF THE MANUAL. node008F's
-         * own words are "the color of the pixel immediately to the left
-         * of this pixel is duplicated and then modified", and read
-         * literally "the color of the pixel" is the DISPLAYED, merged
-         * one. The discriminator is the same node's placement of the
-         * hold - "the value in the color output circuitry is held, and
-         * one of the three components ... is modified by bits coming
-         * from certain preselected bitplanes", the circuitry that
-         * FOLLOWS the bitplanes - together with Figure 4-13, which sends
-         * the sprite converters' output "to video priority", downstream
-         * of the value being held. The literal reading would also make a
-         * HAM picture change to the right of EVERY sprite, which no
-         * source describes. A convention over an OVERRIDDEN sentence
-         * rather than over a silence (C-DS9), with a hardware trigger; a
-         * structural check pins this single assignment site, because the
-         * difference is invisible whenever no sprite is armed - which is
-         * also what leaves R0427's frozen behaviour untouched.
+         * STEP 6 - EMIT, at its ONE SPELLING since R0446 (ADR-0054 D3):
+         * one 12-bit colour, one six-bit planar code and one presence
+         * byte per period into the buffer being built, under the bound,
+         * plus the unconditional hold. See den_emit's own header for the
+         * bound's status, for why the hold sits outside it, and for the
+         * one sentence of the manual this model overrides.
          */
-        if (chipset->den_units < AM_CHIPSET_DEN_LINE_PERIODS) {
-            chipset->den_line[chipset->den_cur][chipset->den_units] = merged;
-            chipset->den_code[chipset->den_cur][chipset->den_units] = code;
-            chipset->den_spr[chipset->den_cur][chipset->den_units] = present;
-            chipset->den_units++;
-        }
-        chipset->den_hold = rgb;
+        den_emit(chipset, merged, code, present, rgb);
     }
 
     /*
@@ -8344,7 +8534,7 @@ static void den_tick(am_chipset_t *chipset, const struct am_timing *timing)
                 | chipset->den_hist[4] | chipset->den_hist[5]) == 0u) {
         chipset->den_pf_quiet = 1u;
     }
-    if (timing->hpos == 0u && chipset->den_spr_quiet == 0u) {
+    if (hpos == 0u && chipset->den_spr_quiet == 0u) {
         unsigned n;
         int quiet = 1;
 
@@ -8358,6 +8548,348 @@ static void den_tick(am_chipset_t *chipset, const struct am_timing *timing)
             chipset->den_spr_quiet = 1u;
         }
     }
+}
+
+/*
+ * ====================================================================
+ * R0446 - THE DEFERRED DENISE AND THE QUIET RUN (ADR-0054 D1/D2).
+ *
+ * den_tick above is no longer called at its own colour clock except at
+ * hpos 0. Every other clock is APPENDED to the pending run declared in
+ * am_chipset.h - one contiguous span inside one line - and the run is
+ * REPLAYED, in order, one den_tick per clock, at the first of the five
+ * flush sites D1 names: an input write through am_chipset_custom_write,
+ * a landing overflow, a CLXDAT read, the line boundary, and
+ * am_chipset_denise_sync.
+ *
+ * WHY IT IS EXACT. den_tick reads only its own Denise state, the
+ * registers den_input_select lists, and (hpos, vpos). No input changes
+ * between a deferred clock and its replay, because every input write
+ * flushes first and the plane-1 landing - the one input that does NOT
+ * flush - is logged with the words it saw and replayed in its own place
+ * in the run. Each replayed den_tick therefore sees exactly the inputs
+ * it would have seen at its own clock. What changes is only WHEN the
+ * work is done.
+ *
+ * WHY IT IS WORTH DOING, which is D2 rather than D1: knowing a run's
+ * EXTENT in advance is what allows the idle part of Denise's work - the
+ * border and the vertical blank, 37-42 % of a busy guest's clocks and
+ * 100 % of an idle display's - to be emitted per RUN instead of per
+ * period. R0439 tried the same saving per CLOCK and lost on the A72
+ * because its predicate taxed the in-window periods; one predicate per
+ * run taxes nothing.
+ * ====================================================================
+ */
+
+/*
+ * R0446 (ADR-0054 "D3 - Amendment A1", RATIFIED 2026-09-10) - THE RUN
+ * EMIT: n identical periods appended to the line being built, in ONE
+ * bounded loop. A fill of n identical periods and a per-period emit are
+ * TWO OPERATIONS, NOT TWO SPELLINGS OF ONE, and the amendment names both:
+ * den_emit above is den_tick's per-period tail, this is den_quiet_run's
+ * whole emit, and they are the two - and only two - sites checks 8 and 11
+ * now license.
+ *
+ * WHY IT EXISTS, in the measurement's own terms. Gate 4 read the
+ * per-period form (den_quiet_run calling den_emit 4*cnt times) at
+ * busy_real +1.05 % against the prototype's +4.98 % on the same host, and
+ * attributed essentially the whole gap to that call: per period it puts
+ * the den_units bound test and three stores reached THROUGH `chipset`
+ * back inside the very loop the quiet run exists to collapse, and the
+ * compiler may not hoist den_units/den_cur out of it because the buffer
+ * stores (uint16_t, uint8_t) may alias them. This form reads +4.77 %,
+ * within noise of the prototype's own +4.49 % in the same interleaved
+ * run (ADR-0054 D5's host floor, re-based to that structural intent by
+ * Francesco's one-time recorded disposition).
+ *
+ * EQUIVALENCE: den_emit_run(..., n) leaves the machine in exactly the
+ * state N CALLS OF den_emit with the same arguments would, for every
+ * n >= 1. With units = den_units and room = the space left under the
+ * bound, the first m = min(n, room) of those calls take the guarded
+ * branch and write indices units ... units+m-1; the remaining n-m fall
+ * through; and EVERY ONE of them writes den_hold = rgb, because the hold
+ * is outside the bound. This loop writes the same m indices, the same
+ * den_units = units + m, and the hold once - which is the same state.
+ *
+ * IT IS NOT EQUIVALENT TO m CALLS, and the difference is exactly the
+ * point den_emit's own header argues: when m < n - a SATURATED line - m
+ * calls (possibly none) would leave den_hold UNWRITTEN, and the hold is
+ * the pixel's colour, not a buffer index. The run keeps it, unconditional
+ * and outside the bound, for node008F's reason.
+ *
+ * n = 0 CANNOT OCCUR: den_quiet_run passes 4u * cnt, and den_flush admits
+ * the quiet run only under `next_load > k`, so cnt >= 1 and n >= 4. (At
+ * n = 0 the two would differ: zero calls of den_emit write nothing at
+ * all, this function would still write the hold.)
+ *
+ * THE BOUND IS DEFENSIVE AND UNREACHABLE, exactly as den_emit's is: a
+ * 227-colour-clock line emits 4 periods at hpos 0 plus 4 x 226 replayed =
+ * 908 <= AM_CHIPSET_DEN_LINE_PERIODS (912), so m == n always. It is a
+ * guard and not an abort because the chipset tick is infallible by
+ * ADR-0015's contract.
+ *
+ * CACHING units AND cur ACROSS THE LOOP IS SOUND, and this is the hidden
+ * coupling this header owes (Manifest Sec 16.3): nothing in the loop
+ * writes either - the three buffers are distinct objects from the two
+ * counters - and den_cur FLIPS ONLY AT hpos 0, which coupling (b) of
+ * ADR-0054 D1 (am_chipset.h's declarations) keeps OUTSIDE every run,
+ * because the append is strictly the `else` of the boundary branch. So
+ * the row a run fills cannot change under it.
+ *
+ * THE HOLD TAKES `rgb`, NEVER `merged` (ADR-0038 D4, convention C-DS9,
+ * the node008F override den_emit's header states in full). The only
+ * caller passes the same value for both, so the quiet run's emitted
+ * colour is COLOR00 in both buffers exactly as the per-period form
+ * produced - but the parameter that feeds the hold is `rgb`, and check 11
+ * greps for that name.
+ *
+ * THE INDEXED-STORE SPELLING AND THE ANCHORED TERNARY ARE NORMATIVE, not
+ * stylistic, because CHECK 8 READS THEM (tests/check_denise_structure.sh).
+ * The three stores are written `chipset->den_(line|code|spr)[cur][units +
+ * i] =` and not through pointer aliases - the alias form measured
+ * marginally faster (+4.85 %) and was REJECTED ON PRINCIPLE, since it is
+ * invisible to check 8's grep, and an evaded check is worse than an
+ * amended one (ADR-0054 D5's own words). The room ternary is spelled
+ * `? (AM_CHIPSET_DEN_LINE_PERIODS - units) : 0u;` so that the check can
+ * anchor on it: an off-by-one mutation `- units + 1` fails the anchored
+ * form, where a loose substring grep would pass it.
+ */
+static void den_emit_run(am_chipset_t *chipset, uint16_t merged, uint8_t code,
+                         uint8_t present, uint16_t rgb, unsigned n)
+{
+    unsigned units = chipset->den_units;
+    unsigned cur = chipset->den_cur;
+    unsigned room = (units < AM_CHIPSET_DEN_LINE_PERIODS)
+                    ? (AM_CHIPSET_DEN_LINE_PERIODS - units) : 0u;
+    unsigned m = (n < room) ? n : room;
+    unsigned i;
+
+    for (i = 0u; i < m; i++) {
+        chipset->den_line[cur][units + i] = merged;
+        chipset->den_code[cur][units + i] = code;
+        chipset->den_spr[cur][units + i] = present;
+    }
+    chipset->den_units = (uint16_t)(units + m);
+    chipset->den_hold = rgb;
+}
+
+/*
+ * R0446 (ADR-0054 D2) - THE QUIET RUN: `cnt` colour clocks from `h` on
+ * line `v`, both quiescence flags set and no landing inside, emitted as
+ * ONE unit.
+ *
+ * Under the two flags EVERY PERIOD OF THOSE CLOCKS IS THE SAME PERIOD,
+ * and each equality is ADR-0042 D3's or ADR-0038's, not a new claim:
+ * b = 0 for all four periods (den_pf_quiet, so den_shift_cck is skipped
+ * entirely - ADR-0053's own gate), colour COLOR00 both in and out of the
+ * window (D3's colour skip in, node0067's border colour out), code 0,
+ * present 0 (den_spr_quiet is exactly den_sprites' early-out
+ * condition), den_hold = COLOR00, and the in-window collision
+ * clxdat |= hits(0, 0) - an OR that is IDEMPOTENT and whose operand is
+ * constant within the run, because a CLXCON write would have flushed.
+ *
+ * SO THE PER-PERIOD LOOP COLLAPSES TO: the window computed ONCE, one
+ * interval overlap to decide whether ANY period is inside, 4*cnt emits,
+ * and at most one den_collide.
+ *
+ * THE OVERLAP TEST IS EXACT, not conservative. The clocks [h, h+cnt)
+ * produce p = 2*hpos + (q >= 2), i.e. the CONTIGUOUS set
+ * {2h ... 2(h+cnt)-1}, so "some p with hstart <= p < hstop" is exactly
+ * 2h < hstop && 2(h+cnt) > hstart - odd hstart and a run ending on the
+ * edge included. It cannot degenerate into a false positive on an empty
+ * window either: hstart <= 255 < 256 <= hstop by construction
+ * (den_window's header).
+ *
+ * THE FLAGS ARE CONSTANT ACROSS THE RUN, which is what the caller
+ * guarantees: den_pf_quiet is cleared only by den_load_words and the
+ * next landing BOUNDS the run; den_spr_quiet is cleared only by an SPRx
+ * write, which flushed first, and set only at the end of the hpos == 0
+ * tick, never inside a run.
+ *
+ * NO SERIALISER, HISTORY, LATCH OR CONVERTER STATE IS TOUCHED - under
+ * the predicate den_tick would not touch it either, and the two
+ * end-of-tick re-derivations would both be no-ops (den_pf_quiet is
+ * already 1; the sprite one runs at hpos 0 only, and hpos 0 is never
+ * inside a run).
+ *
+ * ADR-0038 D6's SINGLE PRODUCER OF `present` IS LICENSED HERE, not
+ * evaded: den_sprites is still the one place that COMPUTES a period's
+ * presence, and this function produces present == 0 without it. The
+ * second producer is licensed because its value is derived from the very
+ * predicate (den_spr_quiet) that governs den_sprites' own early-out -
+ * the same fact, read once per run instead of once per period. ADR-0038
+ * D6 is annotated in place.
+ */
+static void den_quiet_run(am_chipset_t *chipset, unsigned h, unsigned cnt,
+                          unsigned v)
+{
+    uint16_t hstart;
+    uint16_t hstop;
+    int vertical_open;
+    uint16_t rgb = chipset->den_color[0];
+    unsigned any_in;
+
+    den_window(chipset, v, &hstart, &hstop, &vertical_open);
+    any_in = (vertical_open && (2u * h) < hstop
+              && (2u * (h + cnt)) > hstart) ? 1u : 0u;
+
+    den_emit_run(chipset, rgb, 0u, 0u, rgb, 4u * cnt);
+    if (any_in != 0u) {
+        /*
+         * ONE OR FOR THE WHOLE RUN. den_collide is reached with the same
+         * two operands every in-window period would have given it -
+         * code 0 and present 0 - and its effect on clxdat is a bitwise
+         * OR of a value that depends only on clxcon, so n applications
+         * and one application are the same state (ADR-0039 D3's own
+         * accumulate-only rule). It goes THROUGH den_collide rather than
+         * touching clxdat here, which is what keeps check 14's "clxdat
+         * has exactly two writers" untouched; check 12 is re-decided to
+         * name this second CALL SITE explicitly (ADR-0054 D3).
+         */
+        AM_ENGINE_PROF_BEGIN(DENCOL, 1u)
+        den_collide(chipset, 0u, 0u, 1);
+        AM_ENGINE_PROF_END(DENCOL)
+    }
+}
+
+/*
+ * R0446 (ADR-0054 D1) - THE FLUSH: replay the pending run, in order,
+ * with each logged landing applied immediately before the clock it
+ * precedes.
+ *
+ * The five call sites are D1's, and check 17 asserts that they are
+ * exactly five. The quiet-run guard below is the ONE site D2 licenses,
+ * and its three conjuncts are checked in that order: both flags, and
+ * `next_load > k` - which is what makes "no landing inside the run"
+ * true, since next_load is the index of the next logged landing (or n
+ * when there is none).
+ *
+ * THE RE-TEST BEFORE EVERY CLOCK IS DELIBERATE. A run's clocks may turn
+ * quiet mid-flush - the end-of-tick re-derivation sets den_pf_quiet when
+ * the serialiser history drains - so the remaining clocks go quiet,
+ * which is exactly what the per-clock engine produces.
+ *
+ * THE ORDER OF THE TWO REPLAY LOOPS. Landings logged AFTER the last
+ * pending clock - typically this very colour clock's own landing, logged
+ * before its den_tick was appended - are applied at the END, before
+ * whatever triggered the flush. That is the real machine's order: a
+ * same-clock Copper BPL1DAT MOVE is an input write, so it flushes, and
+ * the flush replays the logged DMA landing before the MOVE applies its
+ * own load - bpl_tick before cop_tick, coupling (a) in the header.
+ */
+static void den_flush(am_chipset_t *chipset)
+{
+    unsigned n = chipset->den_defer_n;
+    unsigned nl = chipset->den_defer_nload;
+
+    if (n != 0u || nl != 0u) {
+        unsigned h0 = chipset->den_defer_hpos0;
+        unsigned v = chipset->den_defer_vpos;
+        unsigned li = 0u;
+        unsigned k = 0u;
+
+        /* Cleared FIRST: a replayed den_tick reaches no flush site, but
+         * the invariant "inside den_flush the run is empty" costs one
+         * store and removes the question. */
+        chipset->den_defer_n = 0u;
+        chipset->den_defer_nload = 0u;
+
+        while (k < n) {
+            unsigned next_load;
+
+            while (li < nl && chipset->den_defer_load_idx[li] == k) {
+                den_load_words(chipset, chipset->den_defer_load_dat[li]);
+                li++;
+            }
+            next_load = (li < nl) ? (unsigned)chipset->den_defer_load_idx[li] : n;
+            if (chipset->den_pf_quiet != 0u && chipset->den_spr_quiet != 0u
+                    && next_load > k) {
+                AM_ENGINE_PROF_BEGIN(DEN, 3u)   /* class 3 = quiet run, ONE call per run */
+                den_quiet_run(chipset, h0 + k, next_load - k, v);
+                AM_ENGINE_PROF_END(DEN)
+#ifdef AM_ENGINE_PROFILE
+                /* The clocks class 3 covers, so its per-RUN accounting can
+                 * be read against total_cck (ADR-0054 D6). */
+                am_engine_prof_quiet_clocks += (uint64_t)(next_load - k);
+#endif
+                k = next_load;
+                continue;
+            }
+            AM_ENGINE_PROF_BEGIN(DEN, am_ep_den_class_hv(chipset, h0 + k, v))
+            den_tick(chipset, h0 + k, v);
+            AM_ENGINE_PROF_END(DEN)
+            k++;
+        }
+        while (li < nl) {
+            den_load_words(chipset, chipset->den_defer_load_dat[li]);
+            li++;
+        }
+    }
+}
+
+/*
+ * R0446 (ADR-0054 D1) - THE INPUT SELECT: the registers den_tick and its
+ * callees (den_shift_cck, den_colour, den_sprites, den_collide) READ.
+ *
+ * A write to any of them must flush first, or a deferred clock would be
+ * replayed against an input it never saw. The list is F-DD2's sweep of
+ * den_tick's read set, and it is deliberately a WHITELIST rather than a
+ * blacklist: a register added to Denise's read set without being added
+ * here would be a silent exactness defect, whereas a register listed
+ * here in error costs only a flush.
+ *
+ *   SPR0POS..SPR7DATB  the eight sprite channels' four registers each
+ *                      (den_sprites' comparators and converters)
+ *   COLOR00..COLOR31   the colour table (den_colour, and COLOR00 is the
+ *                      border and the quiet run's whole output)
+ *   DIWSTRT / DIWSTOP  the display window (den_window)
+ *   BPLCON0            HIRES, BPU, HOMOD, DBLPF
+ *   BPLCON1            PF1H / PF2H, the scroll taps
+ *   BPLCON2            PF2PRI, the playfield priority
+ *   CLXCON             the collision enables (den_collide's LUTs)
+ *   BPL1DAT            the parallel-to-serial trigger (den_load)
+ *
+ * BPLxDAT for x != 1 is NOT here and that is correct rather than an
+ * omission: planes 2-6 are read only BY den_load, at the plane-1
+ * trigger, and the BPL1DAT case flushes before that write lands.
+ */
+static int den_input_select(uint8_t reg)
+{
+    if (reg >= AM_CHIPSET_CUSTOM_SPR0POS && reg <= AM_CHIPSET_CUSTOM_SPR7DATB) {
+        return 1;
+    }
+    if (reg >= AM_CHIPSET_CUSTOM_COLOR00 && reg <= AM_CHIPSET_CUSTOM_COLOR31) {
+        return 1;
+    }
+    switch (reg) {
+    case AM_CHIPSET_CUSTOM_DIWSTRT:
+    case AM_CHIPSET_CUSTOM_DIWSTOP:
+    case AM_CHIPSET_CUSTOM_BPLCON0:
+    case AM_CHIPSET_CUSTOM_BPLCON1:
+    case AM_CHIPSET_CUSTOM_BPLCON2:
+    case AM_CHIPSET_CUSTOM_CLXCON:
+    case AM_CHIPSET_CUSTOM_BPL1DAT:
+        return 1;
+    default:
+        return 0;
+    }
+}
+
+/*
+ * R0446 (ADR-0054 D4) - THE OBSERVATION HOOK, FLUSH SITE 5 OF 5. See
+ * am_chipset.h for the contract, for why the model itself never calls it
+ * and for why calling it is observationally neutral.
+ */
+am_status_t am_chipset_denise_sync(am_chipset_t *chipset)
+{
+    if (chipset == NULL) {
+        return AM_ERROR_INVALID_ARGUMENT;
+    }
+    if (!chipset->initialized) {
+        return AM_ERROR_NOT_INITIALIZED;
+    }
+    den_flush(chipset);
+    return AM_OK;
 }
 
 /*
@@ -8494,15 +9026,23 @@ static unsigned am_ep_cop_class(const am_chipset_t *chipset,
     return 2u;                          /* fetching / executing / waking */
 }
 
-static unsigned am_ep_den_class(const am_chipset_t *chipset,
-                                const struct am_timing *timing)
+/*
+ * R0446 (ADR-0054 D6): the DEN classifier takes (hpos, vpos) rather than
+ * the timing, because under the deferral it must classify the clock
+ * BEING REPLAYED and not the machine's current one - which is what keeps
+ * the per-clock DEN accounting that produced this ADR's own numbers.
+ * The timing-taking wrapper it used to carry is deleted with the
+ * per-clock call site it served; nothing else called it.
+ */
+static unsigned am_ep_den_class_hv(const am_chipset_t *chipset,
+                                   unsigned hpos, unsigned vpos)
 {
     uint16_t hstart = (uint16_t)(chipset->diwstrt & 0x00FFu);
     uint16_t hstop = (uint16_t)((chipset->diwstop & 0x00FFu) + 256u);
-    uint16_t p0 = (uint16_t)(2u * timing->hpos);   /* den_tick's p for q < 2 */
+    uint16_t p0 = (uint16_t)(2u * hpos);           /* den_tick's p for q < 2 */
     uint16_t p1 = (uint16_t)(p0 + 1u);             /* ... and for q >= 2      */
 
-    if (!bpl_vertical_open(chipset, timing->vpos)) {
+    if (!bpl_vertical_open(chipset, (uint16_t)vpos)) {
         return 0u;                      /* vertical window closed: blanking */
     }
     if ((p0 >= hstart && p0 < hstop) || (p1 >= hstart && p1 < hstop)) {
@@ -9015,10 +9555,31 @@ am_status_t am_chipset_tick(am_chipset_t *chipset, const struct am_timing *timin
      * registers and the clock, writes only ADR-0037 D1's and ADR-0038
      * D1's own scalars, and cannot fail. The derive block below has
      * nothing to derive from it.
+     *
+     * R0446 (ADR-0054 D1) - AND SINCE THE DEFERRAL THIS SLOT DOES NOT
+     * RUN den_tick except at hpos 0. At the LINE BOUNDARY the previous
+     * line's pending run is flushed (FLUSH SITE 4 OF 5) and this clock's
+     * own den_tick runs immediately, so the line is published at exactly
+     * the instant ADR-0037 D5 fixes and the bus's display hook - which
+     * reads after the tick - reads what it read before. Every other
+     * clock is APPENDED: the run's origin is recorded when the run is
+     * empty, and the append is strictly the `else` of the boundary
+     * branch, which is coupling (b) in am_chipset.h - a run never
+     * crosses hpos 0, so hpos0 + k reconstructs each pending clock's
+     * hpos. check 17 pins both.
      */
-    AM_ENGINE_PROF_BEGIN(DEN, am_ep_den_class(chipset, timing))
-    den_tick(chipset, timing);
-    AM_ENGINE_PROF_END(DEN)
+    if (timing->hpos == 0u) {
+        den_flush(chipset);
+        AM_ENGINE_PROF_BEGIN(DEN, am_ep_den_class_hv(chipset, 0u, timing->vpos))
+        den_tick(chipset, 0u, timing->vpos);
+        AM_ENGINE_PROF_END(DEN)
+    } else {
+        if (chipset->den_defer_n == 0u) {
+            chipset->den_defer_hpos0 = (uint8_t)timing->hpos;
+            chipset->den_defer_vpos = timing->vpos;
+        }
+        chipset->den_defer_n++;
+    }
     /*
      * R0426 (ADR-0036 Decisions 5, 6, 7 and 8) - THE BLITTER, LAST, and
      * Manifest Sec 16.4 asks for both halves of the ordering. Here BOTH

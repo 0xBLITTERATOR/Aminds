@@ -225,6 +225,27 @@ static void chip_write(am_machine_t *m, uint8_t sel, uint16_t value)
     (void)am_chipset_custom_write(&m->chipset, sel, value);
 }
 
+/*
+ * R0446 (ADR-0054 D4) - THE OBSERVATION SYNC, and it is a TEST-LAYER
+ * helper for a reason.
+ *
+ * Since the deferred Denise, den_tick's per-clock work runs at the first
+ * OBSERVATION after its clock rather than at the clock itself. A program
+ * cannot tell - every path it can read flushes internally - but this
+ * suite is not a program: it reads Denise's pipeline state directly out
+ * of am_chipset_t, which is exactly the population D4 puts outside the
+ * contract and hands this entry point. Every direct read below is
+ * preceded by one of these.
+ *
+ * A sync is OBSERVATIONALLY NEUTRAL (D1: replaying [a,b) then [b,c) is
+ * replaying [a,c)), so no assertion in this suite is weakened by it, and
+ * the goldens it does not touch are unaffected.
+ */
+static void den_sync(am_machine_t *m)
+{
+    (void)am_chipset_denise_sync(&m->chipset);
+}
+
 static am_status_t bus_write16(am_machine_t *m, uint32_t address, uint16_t value)
 {
     return am_memory_write16(&m->memory, address, value);
@@ -1984,6 +2005,7 @@ static void test_group11_invariance(void)
     CHECK(compose(&g_m) == AM_OK && am_machine_reset(&g_m) == AM_OK,
           "a machine composes and RESETS - am_machine_init does not reset, and this "
           "assertion is about am_machine_reset's own twenty colour clocks");
+    den_sync(&g_m);   /* R0446 (ADR-0054 D4): a direct read of Denise state */
     CHECK(g_m.chipset.den_units == 80u,
           "*** den_units is EIGHTY immediately after am_machine_reset, and that is not "
           "a defect to be fixed but the reset's own tick structure (ADR-0037 D1, Gate "
@@ -2070,6 +2092,7 @@ static void test_group11_invariance(void)
 
     /* ---- NTSC's alternating line lengths, with the phase pinned ---- */
     compose_profile(&g_m, &am_machine_profile_a500_ntsc);   /* init AND reset */
+    den_sync(&g_m);   /* R0446 (ADR-0054 D4): a direct read of Denise state */
     CHECK(g_m.chipset.den_units == 80u, "an NTSC machine resets the same way");
     CHECK(finish_line(&g_m), "the NTSC machine reaches its first boundary");
     line = line_of(&g_m);
@@ -2166,6 +2189,7 @@ static void test_group11_invariance(void)
           "am_chipset_t, the two line buffers included, so the fifteen cross-instance "
           "memcmp determinism suites cover the whole new block for nothing (ADR-0037 "
           "D1, ADR-0028's argument for the fourth time)");
+    den_sync(&g_a);   /* R0446 (ADR-0054 D4): a direct read of Denise state */
     CHECK(g_a.chipset.den_done_units == 908u && g_a.chipset.den_units <= 908u,
           "...and the frame really did run: the last completed line is a full 908 "
           "periods and the line being built is inside the bound");
@@ -2268,15 +2292,18 @@ static void test_group12_structural_consequences(void)
     /* ---- den_load's two sites: C-DN7's two loads in one colour clock ---- */
     CHECK(compose(&g_m) == AM_OK, "a machine composes for the double-load check");
     chip_write(&g_m, AM_CHIPSET_CUSTOM_BPL1DAT, 0x00FFu);
+    den_sync(&g_m);   /* R0446 (ADR-0054 D4): a direct read of Denise state */
     CHECK(g_m.chipset.den_sr[0] == 0x00FFu && g_m.chipset.den_sr_left == 16u,
           "a BPL1DAT write loads the serializers and sets sixteen bits remaining - "
           "\"The parallel-to-serial conversion is triggered whenever bitplane #1 is "
           "written\" (F-DN5, node0023)");
     CHECK(elapse(&g_m, 1u), "one colour clock passes");
+    den_sync(&g_m);   /* R0446 (ADR-0054 D4): a direct read of Denise state */
     CHECK(g_m.chipset.den_sr_left == 14u,
           "...and one colour clock spends TWO of them in lores - two lores pixels per "
           "colour clock (F-DN6)");
     chip_write(&g_m, AM_CHIPSET_CUSTOM_BPL1DAT, 0x0F0Fu);
+    den_sync(&g_m);   /* R0446 (ADR-0054 D4): a direct read of Denise state */
     CHECK(g_m.chipset.den_sr[0] == 0x0F0Fu && g_m.chipset.den_sr_left == 16u,
           "*** a second BPL1DAT write MID-WORD replaces the serializers at once and "
           "restarts the sixteen: convention C-DN7, and the reason den_load is a DIRECT "
@@ -2284,6 +2311,7 @@ static void test_group12_structural_consequences(void)
           "flag would merge a DMA landing and a same-colour-clock Copper MOVE into one "
           "load, and node0023 triggers a conversion on EACH write");
     chip_write(&g_m, AM_CHIPSET_CUSTOM_BPL2DAT, 0xAAAAu);
+    den_sync(&g_m);   /* R0446 (ADR-0054 D4): a direct read of Denise state */
     CHECK(g_m.chipset.bpl_dat[1] == 0xAAAAu && g_m.chipset.den_sr[1] == 0x0000u,
           "...while a BPL2DAT write stores the latch and triggers NOTHING - only plane "
           "1's write signals \"the completion of all bitplanes for that word\"");
@@ -2294,6 +2322,8 @@ static void test_group12_structural_consequences(void)
     ok = 1;
     for (i = 0u; i < FRAME_LINES * LINE_CCK; i++) {
         (void)elapse(&g_m, 1u);
+        den_sync(&g_m);   /* R0446 (ADR-0054 D4): the bound is read at EVERY
+                           * clock, so the sync is per clock too */
         if (g_m.chipset.den_units > AM_CHIPSET_DEN_LINE_PERIODS) {
             ok = 0;
         }

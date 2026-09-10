@@ -366,6 +366,19 @@ exception to D6 is requested or needed.
 
 ### D5 — Bounds
 
+> **Amended in place 2026-09-09 by ADR-0054 (R0446, ratified).** Two
+> things follow the deferral. (i) Check 16's writer list becomes
+> `den_load_words den_shift_cck` for `den_sr`/`den_sr_left` — a
+> REPLACEMENT, not an addition: the load body moved into
+> `den_load_words` so that a LOGGED plane-1 landing can replay with the
+> words it saw, and the check's own sed whitelist gains the callee. The
+> invariant D1 rests on — nothing in the per-period tail writes an input
+> of the batched block — is unchanged and still pinned here. (ii)
+> `den_shift_cck` is exactly where the QUIET RUN runs: under
+> `den_pf_quiet` it is skipped entirely, which is why a run of quiet
+> clocks has b = 0 for every one of its 4·cnt periods and can be emitted
+> as one. See ADR-0054 D2/D3.
+
 `src/machine/am_chipset.c` only, in the model: `den_tick`'s steps 1–3 block
 as the helper `den_shift_cck` (D1), the helper `den_cpath` and the per-clock
 `cpath`/`pf2_in_front` decode, the `den_colour` signature and its three path

@@ -1,0 +1,1074 @@
+# den_flush as linked (objdump -d, am68k_timed_check, Release -O3 -flto, aarch64 host; 2026-09-10) — the evidence behind Amendment A1's compiler statement (Gate 2 C4).
+# shipped D3 form: 178 lines, 0 SIMD (q/v-register) stores, 16 strh + 8 strb (the per-period loop unrolled, scalar), 1 call site of den_tick.
+# V13 (Amendment A1, indexed stores): 425 lines, 2 SIMD stores + 2 dup (the den_line fill), 4 calls of memset (the den_code / den_spr fills), 2 call sites of den_tick.
+# prototype: 461 lines, 8 SIMD stores + 8 dup/movi, no memset, 2 call sites of den_tick.
+
+==================== b-r0446-ship
+000000000000d7e0 <den_flush.lto_priv.0>:
+    d7e0:	stp	x29, x30, [sp, #-96]!
+    d7e4:	mov	x29, sp
+    d7e8:	stp	x19, x20, [sp, #16]
+    d7ec:	mov	x19, x0
+    d7f0:	stp	x25, x26, [sp, #64]
+    d7f4:	stp	x27, x28, [sp, #80]
+    d7f8:	ldrb	w28, [x0, #980]
+    d7fc:	ldrb	w26, [x0, #984]
+    d800:	orr	w0, w28, w26
+    d804:	cbz	w0, d974 <den_flush.lto_priv.0+0x194>
+    d808:	stp	x21, x22, [sp, #32]
+    d80c:	mov	w25, #0x0                   	// #0
+    d810:	add	x21, x19, #0x2, lsl #12
+    d814:	stp	x23, x24, [sp, #48]
+    d818:	mov	w20, #0x0                   	// #0
+    d81c:	mov	w24, #0xc                   	// #12
+    d820:	strb	wzr, [x19, #980]
+    d824:	mov	w27, #0x10                  	// #16
+    d828:	strb	wzr, [x19, #984]
+    d82c:	ldrb	w23, [x19, #981]
+    d830:	ldrh	w22, [x19, #982]
+    d834:	cbz	w28, d8f0 <den_flush.lto_priv.0+0x110>
+    d838:	nop
+    d83c:	nop
+    d840:	cmp	w26, w20
+    d844:	b.ls	da34 <den_flush.lto_priv.0+0x254>  // b.plast
+    d848:	umaddl	x1, w20, w24, x19
+    d84c:	add	x0, x19, w20, uxtw
+    d850:	b	d89c <den_flush.lto_priv.0+0xbc>
+    d854:	strb	wzr, [x21, #1015]
+    d858:	add	w20, w20, #0x1
+    d85c:	add	x1, x1, #0xc
+    d860:	ldrh	w2, [x1, #1038]
+    d864:	strh	w2, [x19, #1886]
+    d868:	ldrh	w2, [x1, #1040]
+    d86c:	strh	w2, [x19, #1888]
+    d870:	ldrh	w2, [x1, #1042]
+    d874:	strh	w2, [x19, #1890]
+    d878:	ldrh	w2, [x1, #1044]
+    d87c:	strh	w2, [x19, #1892]
+    d880:	ldrh	w2, [x1, #1046]
+    d884:	strh	w2, [x19, #1894]
+    d888:	ldrh	w2, [x1, #1048]
+    d88c:	strh	w2, [x19, #1896]
+    d890:	strb	w27, [x21, #1012]
+    d894:	cmp	w26, w20
+    d898:	b.eq	d988 <den_flush.lto_priv.0+0x1a8>  // b.none
+    d89c:	ldrb	w2, [x0, #985]
+    d8a0:	add	x0, x0, #0x1
+    d8a4:	cmp	w2, w25
+    d8a8:	b.eq	d854 <den_flush.lto_priv.0+0x74>  // b.none
+    d8ac:	ldrb	w0, [x21, #1015]
+    d8b0:	cmp	w26, w20
+    d8b4:	b.ls	da9c <den_flush.lto_priv.0+0x2bc>  // b.plast
+    d8b8:	add	x1, x19, w20, uxtw
+    d8bc:	ldrb	w2, [x1, #985]
+    d8c0:	add	w1, w23, w25
+    d8c4:	cbz	w0, d8d8 <den_flush.lto_priv.0+0xf8>
+    d8c8:	ldrb	w0, [x21, #1016]
+    d8cc:	cmp	w0, #0x0
+    d8d0:	ccmp	w2, w25, #0x0, ne	// ne = any
+    d8d4:	b.hi	d990 <den_flush.lto_priv.0+0x1b0>  // b.pmore
+    d8d8:	add	w25, w25, #0x1
+    d8dc:	mov	w2, w22
+    d8e0:	mov	x0, x19
+    d8e4:	bl	ad20 <den_tick>
+    d8e8:	cmp	w28, w25
+    d8ec:	b.hi	d840 <den_flush.lto_priv.0+0x60>  // b.pmore
+    d8f0:	cmp	w26, w20
+    d8f4:	b.ls	da90 <den_flush.lto_priv.0+0x2b0>  // b.plast
+    d8f8:	sub	w0, w26, #0x1
+    d8fc:	mov	w2, #0xc                   	// #12
+    d900:	sub	w0, w0, w20
+    d904:	add	x1, x19, #0xc
+    d908:	add	x0, x0, w20, uxtw
+    d90c:	umaddl	x20, w20, w2, x19
+    d910:	add	x0, x0, x0, lsl #1
+    d914:	add	x0, x1, x0, lsl #2
+    d918:	nop
+    d91c:	nop
+    d920:	ldrh	w1, [x20, #1050]
+    d924:	add	x20, x20, #0xc
+    d928:	strh	w1, [x19, #1886]
+    d92c:	ldrh	w1, [x20, #1040]
+    d930:	strh	w1, [x19, #1888]
+    d934:	ldrh	w1, [x20, #1042]
+    d938:	strh	w1, [x19, #1890]
+    d93c:	ldrh	w1, [x20, #1044]
+    d940:	strh	w1, [x19, #1892]
+    d944:	ldrh	w1, [x20, #1046]
+    d948:	strh	w1, [x19, #1894]
+    d94c:	ldrh	w1, [x20, #1048]
+    d950:	strh	w1, [x19, #1896]
+    d954:	cmp	x0, x20
+    d958:	b.ne	d920 <den_flush.lto_priv.0+0x140>  // b.any
+    d95c:	add	x19, x19, #0x2, lsl #12
+    d960:	mov	w0, #0x10                  	// #16
+    d964:	strb	w0, [x19, #1012]
+    d968:	strb	wzr, [x19, #1015]
+    d96c:	ldp	x21, x22, [sp, #32]
+    d970:	ldp	x23, x24, [sp, #48]
+    d974:	ldp	x19, x20, [sp, #16]
+    d978:	ldp	x25, x26, [sp, #64]
+    d97c:	ldp	x27, x28, [sp, #80]
+    d980:	ldp	x29, x30, [sp], #96
+    d984:	ret
+    d988:	add	w1, w23, w25
+    d98c:	b	d8d8 <den_flush.lto_priv.0+0xf8>
+    d990:	ldrh	w0, [x19, #50]
+    d994:	sub	w6, w2, w25
+    d998:	ldrh	w4, [x19, #48]
+    d99c:	mov	w8, #0x0                   	// #0
+    d9a0:	ldrh	w7, [x19, #1822]
+    d9a4:	mvn	w3, w0, lsr #15
+    d9a8:	lsr	w5, w4, #8
+    d9ac:	ubfiz	w3, w3, #8, #1
+    d9b0:	orr	w3, w3, w0, lsr #8
+    d9b4:	cmp	w22, w3
+    d9b8:	ccmp	w22, w5, #0x0, cc	// cc = lo, ul, last
+    d9bc:	b.cs	da40 <den_flush.lto_priv.0+0x260>  // b.hs, b.nlast
+    d9c0:	ldrh	w1, [x19, #1902]
+    d9c4:	lsl	w6, w6, #2
+    d9c8:	mov	w4, #0x0                   	// #0
+    d9cc:	sxtw	x5, w1
+    d9d0:	add	w0, w1, #0x1
+    d9d4:	add	w4, w4, #0x1
+    d9d8:	cmp	w1, #0x38f
+    d9dc:	b.ls	d9f0 <den_flush.lto_priv.0+0x210>  // b.plast
+    d9e0:	strh	w7, [x19, #1898]
+    d9e4:	cbnz	w8, da64 <den_flush.lto_priv.0+0x284>
+    d9e8:	mov	w25, w2
+    d9ec:	b	d8e8 <den_flush.lto_priv.0+0x108>
+    d9f0:	ldrb	w3, [x21, #1014]
+    d9f4:	and	w1, w0, #0xffff
+    d9f8:	lsl	x0, x3, #3
+    d9fc:	sub	x0, x0, x3
+    da00:	add	x0, x3, x0, lsl #3
+    da04:	add	x3, x5, x0, lsl #4
+    da08:	add	x0, x19, x0, lsl #4
+    da0c:	add	x0, x0, x5
+    da10:	add	x3, x19, x3, lsl #1
+    da14:	add	x0, x0, #0x1, lsl #12
+    da18:	strh	w7, [x3, #1908]
+    da1c:	strb	wzr, [x0, #1460]
+    da20:	strb	wzr, [x0, #3284]
+    da24:	strh	w1, [x19, #1902]
+    da28:	cmp	w6, w4
+    da2c:	b.hi	d9cc <den_flush.lto_priv.0+0x1ec>  // b.pmore
+    da30:	b	d9e0 <den_flush.lto_priv.0+0x200>
+    da34:	ldrb	w0, [x21, #1015]
+    da38:	mov	w2, w28
+    da3c:	b	d8c0 <den_flush.lto_priv.0+0xe0>
+    da40:	and	w0, w0, #0xff
+    da44:	add	w0, w0, #0x100
+    da48:	cmp	w0, w1, lsl #1
+    da4c:	b.ls	d9c0 <den_flush.lto_priv.0+0x1e0>  // b.plast
+    da50:	add	w0, w2, w23
+    da54:	and	w4, w4, #0xff
+    da58:	cmp	w4, w0, lsl #1
+    da5c:	cset	w8, cc	// cc = lo, ul, last
+    da60:	b	d9c0 <den_flush.lto_priv.0+0x1e0>
+    da64:	ldrb	w0, [x19, #660]
+    da68:	adrp	x1, a0000 <strlen@GLIBC_2.17>
+    da6c:	ldrb	w4, [x19, #724]
+    da70:	add	x1, x1, #0xa0
+    da74:	ldrh	w3, [x19, #658]
+    da78:	mov	w25, w2
+    da7c:	orr	w0, w4, w0, lsl #4
+    da80:	ldrh	w0, [x1, x0, lsl #1]
+    da84:	orr	w0, w0, w3
+    da88:	strh	w0, [x19, #658]
+    da8c:	b	d8e8 <den_flush.lto_priv.0+0x108>
+    da90:	ldp	x21, x22, [sp, #32]
+    da94:	ldp	x23, x24, [sp, #48]
+    da98:	b	d974 <den_flush.lto_priv.0+0x194>
+    da9c:	mov	w2, w28
+    daa0:	b	d8c0 <den_flush.lto_priv.0+0xe0>
+
+==================== b-r0446-v13
+000000000000d7e0 <den_flush.lto_priv.0>:
+    d7e0:	stp	x29, x30, [sp, #-144]!
+    d7e4:	mov	x29, sp
+    d7e8:	stp	x19, x20, [sp, #16]
+    d7ec:	mov	x19, x0
+    d7f0:	stp	x23, x24, [sp, #48]
+    d7f4:	stp	x25, x26, [sp, #64]
+    d7f8:	ldrb	w24, [x0, #980]
+    d7fc:	ldrb	w26, [x0, #984]
+    d800:	orr	w0, w24, w26
+    d804:	cbz	w0, d9d4 <den_flush.lto_priv.0+0x1f4>
+    d808:	stp	x21, x22, [sp, #32]
+    d80c:	mov	w0, w24
+    d810:	add	x21, x19, #0x2, lsl #12
+    d814:	stp	x27, x28, [sp, #80]
+    d818:	mov	w25, #0x0                   	// #0
+    d81c:	mov	w28, #0x0                   	// #0
+    d820:	strb	wzr, [x19, #980]
+    d824:	mov	w27, #0x10                  	// #16
+    d828:	strb	wzr, [x19, #984]
+    d82c:	ldrb	w22, [x19, #981]
+    d830:	ldrh	w23, [x19, #982]
+    d834:	cbz	w24, d950 <den_flush.lto_priv.0+0x170>
+    d838:	cmp	w26, w28
+    d83c:	b.ls	d904 <den_flush.lto_priv.0+0x124>  // b.plast
+    d840:	mov	w1, #0xc                   	// #12
+    d844:	add	x0, x19, w28, uxtw
+    d848:	mov	w20, w28
+    d84c:	umaddl	x1, w28, w1, x19
+    d850:	b	d89c <den_flush.lto_priv.0+0xbc>
+    d854:	strb	wzr, [x21, #1015]
+    d858:	add	w20, w20, #0x1
+    d85c:	add	x1, x1, #0xc
+    d860:	ldrh	w2, [x1, #1038]
+    d864:	strh	w2, [x19, #1886]
+    d868:	ldrh	w2, [x1, #1040]
+    d86c:	strh	w2, [x19, #1888]
+    d870:	ldrh	w2, [x1, #1042]
+    d874:	strh	w2, [x19, #1890]
+    d878:	ldrh	w2, [x1, #1044]
+    d87c:	strh	w2, [x19, #1892]
+    d880:	ldrh	w2, [x1, #1046]
+    d884:	strh	w2, [x19, #1894]
+    d888:	ldrh	w2, [x1, #1048]
+    d88c:	strh	w2, [x19, #1896]
+    d890:	strb	w27, [x21, #1012]
+    d894:	cmp	w26, w20
+    d898:	b.eq	d9e8 <den_flush.lto_priv.0+0x208>  // b.none
+    d89c:	ldrb	w2, [x0, #985]
+    d8a0:	add	x0, x0, #0x1
+    d8a4:	cmp	w2, w25
+    d8a8:	b.eq	d854 <den_flush.lto_priv.0+0x74>  // b.none
+    d8ac:	ldrb	w0, [x21, #1015]
+    d8b0:	cmp	w26, w20
+    d8b4:	b.ls	de38 <den_flush.lto_priv.0+0x658>  // b.plast
+    d8b8:	add	x1, x19, w20, uxtw
+    d8bc:	ldrb	w4, [x1, #985]
+    d8c0:	add	w1, w22, w25
+    d8c4:	cbz	w0, d8d8 <den_flush.lto_priv.0+0xf8>
+    d8c8:	ldrb	w0, [x21, #1016]
+    d8cc:	cmp	w0, #0x0
+    d8d0:	ccmp	w4, w25, #0x0, ne	// ne = any
+    d8d4:	b.hi	d9f0 <den_flush.lto_priv.0+0x210>  // b.pmore
+    d8d8:	add	w25, w25, #0x1
+    d8dc:	mov	w2, w23
+    d8e0:	mov	x0, x19
+    d8e4:	bl	ad20 <den_tick>
+    d8e8:	cmp	w24, w25
+    d8ec:	b.ls	d94c <den_flush.lto_priv.0+0x16c>  // b.plast
+    d8f0:	cmp	w26, w28
+    d8f4:	b.ls	d914 <den_flush.lto_priv.0+0x134>  // b.plast
+    d8f8:	mov	w28, w20
+    d8fc:	cmp	w26, w28
+    d900:	b.hi	d840 <den_flush.lto_priv.0+0x60>  // b.pmore
+    d904:	ldrb	w0, [x21, #1015]
+    d908:	mov	w20, w28
+    d90c:	mov	w4, w24
+    d910:	b	d8c0 <den_flush.lto_priv.0+0xe0>
+    d914:	ldrb	w5, [x21, #1015]
+    d918:	add	w4, w22, w25
+    d91c:	mov	w2, w23
+    d920:	mov	x0, x19
+    d924:	mov	w1, w4
+    d928:	cbz	w5, d93c <den_flush.lto_priv.0+0x15c>
+    d92c:	ldrb	w5, [x21, #1016]
+    d930:	cmp	w5, #0x0
+    d934:	ccmp	w24, w25, #0x0, ne	// ne = any
+    d938:	b.hi	dc2c <den_flush.lto_priv.0+0x44c>  // b.pmore
+    d93c:	add	w25, w25, #0x1
+    d940:	bl	ad20 <den_tick>
+    d944:	cmp	w24, w25
+    d948:	b.hi	d914 <den_flush.lto_priv.0+0x134>  // b.pmore
+    d94c:	mov	w0, w20
+    d950:	cmp	w26, w0
+    d954:	b.ls	dc18 <den_flush.lto_priv.0+0x438>  // b.plast
+    d958:	sub	w1, w26, #0x1
+    d95c:	mov	w3, #0xc                   	// #12
+    d960:	sub	w1, w1, w0
+    d964:	add	x2, x19, #0xc
+    d968:	add	x1, x1, w0, uxtw
+    d96c:	umaddl	x0, w0, w3, x19
+    d970:	add	x1, x1, x1, lsl #1
+    d974:	add	x1, x2, x1, lsl #2
+    d978:	nop
+    d97c:	nop
+    d980:	ldrh	w2, [x0, #1050]
+    d984:	add	x0, x0, #0xc
+    d988:	strh	w2, [x19, #1886]
+    d98c:	ldrh	w2, [x0, #1040]
+    d990:	strh	w2, [x19, #1888]
+    d994:	ldrh	w2, [x0, #1042]
+    d998:	strh	w2, [x19, #1890]
+    d99c:	ldrh	w2, [x0, #1044]
+    d9a0:	strh	w2, [x19, #1892]
+    d9a4:	ldrh	w2, [x0, #1046]
+    d9a8:	strh	w2, [x19, #1894]
+    d9ac:	ldrh	w2, [x0, #1048]
+    d9b0:	strh	w2, [x19, #1896]
+    d9b4:	cmp	x1, x0
+    d9b8:	b.ne	d980 <den_flush.lto_priv.0+0x1a0>  // b.any
+    d9bc:	add	x19, x19, #0x2, lsl #12
+    d9c0:	mov	w0, #0x10                  	// #16
+    d9c4:	strb	w0, [x19, #1012]
+    d9c8:	strb	wzr, [x19, #1015]
+    d9cc:	ldp	x21, x22, [sp, #32]
+    d9d0:	ldp	x27, x28, [sp, #80]
+    d9d4:	ldp	x19, x20, [sp, #16]
+    d9d8:	ldp	x23, x24, [sp, #48]
+    d9dc:	ldp	x25, x26, [sp, #64]
+    d9e0:	ldp	x29, x30, [sp], #144
+    d9e4:	ret
+    d9e8:	add	w1, w22, w25
+    d9ec:	b	d8d8 <den_flush.lto_priv.0+0xf8>
+    d9f0:	ldrh	w0, [x19, #50]
+    d9f4:	ldrh	w5, [x19, #48]
+    d9f8:	str	d15, [sp, #96]
+    d9fc:	mvn	w2, w0, lsr #15
+    da00:	ldr	h15, [x19, #1822]
+    da04:	lsr	w6, w5, #8
+    da08:	ubfiz	w2, w2, #8, #1
+    da0c:	orr	w2, w2, w0, lsr #8
+    da10:	cmp	w23, w2
+    da14:	ccmp	w23, w6, #0x0, cc	// cc = lo, ul, last
+    da18:	b.cs	da38 <den_flush.lto_priv.0+0x258>  // b.hs, b.nlast
+    da1c:	ldrh	w5, [x19, #1902]
+    da20:	cmp	w5, #0x38f
+    da24:	b.ls	dc24 <den_flush.lto_priv.0+0x444>  // b.plast
+    da28:	str	h15, [x19, #1898]
+    da2c:	ldr	d15, [sp, #96]
+    da30:	mov	w25, w4
+    da34:	b	d8e8 <den_flush.lto_priv.0+0x108>
+    da38:	and	w0, w0, #0xff
+    da3c:	add	w0, w0, #0x100
+    da40:	cmp	w0, w1, lsl #1
+    da44:	b.ls	da1c <den_flush.lto_priv.0+0x23c>  // b.plast
+    da48:	add	w1, w4, w22
+    da4c:	and	w0, w5, #0xff
+    da50:	ldrh	w5, [x19, #1902]
+    da54:	cmp	w0, w1, lsl #1
+    da58:	cset	w6, cc	// cc = lo, ul, last
+    da5c:	cmp	w5, #0x38f
+    da60:	b.hi	dbe4 <den_flush.lto_priv.0+0x404>  // b.pmore
+    da64:	sub	w25, w4, w25
+    da68:	mov	w0, #0x390                 	// #912
+    da6c:	sub	w1, w0, w5
+    da70:	ldrb	w7, [x21, #1014]
+    da74:	lsl	w25, w25, #2
+    da78:	cmp	w25, w1
+    da7c:	csel	w25, w25, w1, ls	// ls = plast
+    da80:	sub	w1, w25, #0x1
+    da84:	cmp	w1, #0x6
+    da88:	b.ls	de30 <den_flush.lto_priv.0+0x650>  // b.plast
+    da8c:	add	w2, w5, #0x3ba
+    da90:	lsr	w1, w25, #3
+    da94:	dup	v31.8h, v15.h[0]
+    da98:	and	x2, x2, #0xffff
+    da9c:	umaddl	x0, w7, w0, x2
+    daa0:	add	x0, x19, x0, lsl #1
+    daa4:	add	x1, x0, w1, uxtw #4
+    daa8:	str	q31, [x0], #16
+    daac:	cmp	x1, x0
+    dab0:	b.ne	daa8 <den_flush.lto_priv.0+0x2c8>  // b.any
+    dab4:	and	w1, w25, #0xfffffff8
+    dab8:	tst	x25, #0x7
+    dabc:	b.eq	db8c <den_flush.lto_priv.0+0x3ac>  // b.none
+    dac0:	mov	w9, w7
+    dac4:	ubfiz	x0, x7, #3, #8
+    dac8:	sub	x0, x0, x9
+    dacc:	add	w8, w5, w1
+    dad0:	add	w2, w1, #0x1
+    dad4:	add	x0, x9, x0, lsl #3
+    dad8:	add	x8, x8, x0, lsl #4
+    dadc:	lsl	x0, x0, #4
+    dae0:	add	x8, x19, x8, lsl #1
+    dae4:	str	h15, [x8, #1908]
+    dae8:	cmp	w25, w2
+    daec:	b.ls	db8c <den_flush.lto_priv.0+0x3ac>  // b.plast
+    daf0:	add	w8, w5, w2
+    daf4:	add	w2, w1, #0x2
+    daf8:	add	x8, x0, x8
+    dafc:	add	x8, x19, x8, lsl #1
+    db00:	str	h15, [x8, #1908]
+    db04:	cmp	w25, w2
+    db08:	b.ls	db8c <den_flush.lto_priv.0+0x3ac>  // b.plast
+    db0c:	add	w8, w5, w2
+    db10:	add	w2, w1, #0x3
+    db14:	add	x8, x0, x8
+    db18:	add	x8, x19, x8, lsl #1
+    db1c:	str	h15, [x8, #1908]
+    db20:	cmp	w25, w2
+    db24:	b.ls	db8c <den_flush.lto_priv.0+0x3ac>  // b.plast
+    db28:	add	w8, w5, w2
+    db2c:	add	w2, w1, #0x4
+    db30:	add	x8, x0, x8
+    db34:	add	x8, x19, x8, lsl #1
+    db38:	str	h15, [x8, #1908]
+    db3c:	cmp	w25, w2
+    db40:	b.ls	db8c <den_flush.lto_priv.0+0x3ac>  // b.plast
+    db44:	add	w8, w5, w2
+    db48:	add	w2, w1, #0x5
+    db4c:	add	x8, x0, x8
+    db50:	add	x8, x19, x8, lsl #1
+    db54:	str	h15, [x8, #1908]
+    db58:	cmp	w25, w2
+    db5c:	b.ls	db8c <den_flush.lto_priv.0+0x3ac>  // b.plast
+    db60:	add	w2, w5, w2
+    db64:	add	w1, w1, #0x6
+    db68:	add	x2, x0, x2
+    db6c:	add	x2, x19, x2, lsl #1
+    db70:	str	h15, [x2, #1908]
+    db74:	cmp	w25, w1
+    db78:	b.ls	db8c <den_flush.lto_priv.0+0x3ac>  // b.plast
+    db7c:	add	w1, w5, w1
+    db80:	add	x0, x0, x1
+    db84:	add	x0, x19, x0, lsl #1
+    db88:	str	h15, [x0, #1908]
+    db8c:	mov	w0, w5
+    db90:	mov	w8, #0x390                 	// #912
+    db94:	mov	x3, #0x15b4                	// #5556
+    db98:	mov	w2, w25
+    db9c:	mov	w1, #0x0                   	// #0
+    dba0:	stp	w5, w4, [sp, #132]
+    dba4:	umaddl	x7, w7, w8, x0
+    dba8:	str	w6, [sp, #140]
+    dbac:	stp	x7, x2, [sp, #112]
+    dbb0:	add	x0, x7, x3
+    dbb4:	add	x0, x19, x0
+    dbb8:	bl	9700 <memset@plt>
+    dbbc:	ldp	x7, x2, [sp, #112]
+    dbc0:	mov	x4, #0x1cd4                	// #7380
+    dbc4:	mov	w1, #0x0                   	// #0
+    dbc8:	add	x7, x7, x4
+    dbcc:	add	x0, x19, x7
+    dbd0:	bl	9700 <memset@plt>
+    dbd4:	ldp	w5, w4, [sp, #132]
+    dbd8:	ldr	w6, [sp, #140]
+    dbdc:	add	w25, w5, w25
+    dbe0:	and	w5, w25, #0xffff
+    dbe4:	str	h15, [x19, #1898]
+    dbe8:	strh	w5, [x19, #1902]
+    dbec:	cbz	w6, da2c <den_flush.lto_priv.0+0x24c>
+    dbf0:	ldrb	w0, [x19, #660]
+    dbf4:	adrp	x1, a0000 <strlen@GLIBC_2.17>
+    dbf8:	ldrb	w5, [x19, #724]
+    dbfc:	add	x1, x1, #0xa0
+    dc00:	ldrh	w2, [x19, #658]
+    dc04:	orr	w0, w5, w0, lsl #4
+    dc08:	ldrh	w0, [x1, x0, lsl #1]
+    dc0c:	orr	w0, w0, w2
+    dc10:	strh	w0, [x19, #658]
+    dc14:	b	da2c <den_flush.lto_priv.0+0x24c>
+    dc18:	ldp	x21, x22, [sp, #32]
+    dc1c:	ldp	x27, x28, [sp, #80]
+    dc20:	b	d9d4 <den_flush.lto_priv.0+0x1f4>
+    dc24:	mov	w6, #0x0                   	// #0
+    dc28:	b	da64 <den_flush.lto_priv.0+0x284>
+    dc2c:	ldrh	w0, [x19, #50]
+    dc30:	ldrh	w2, [x19, #48]
+    dc34:	str	d15, [sp, #96]
+    dc38:	mvn	w1, w0, lsr #15
+    dc3c:	ldr	h15, [x19, #1822]
+    dc40:	lsr	w5, w2, #8
+    dc44:	ubfiz	w1, w1, #8, #1
+    dc48:	orr	w1, w1, w0, lsr #8
+    dc4c:	cmp	w23, w1
+    dc50:	ccmp	w23, w5, #0x0, cc	// cc = lo, ul, last
+    dc54:	b.cc	de48 <den_flush.lto_priv.0+0x668>  // b.lo, b.ul, b.last
+    dc58:	and	w0, w0, #0xff
+    dc5c:	add	w0, w0, #0x100
+    dc60:	cmp	w0, w4, lsl #1
+    dc64:	b.ls	de48 <den_flush.lto_priv.0+0x668>  // b.plast
+    dc68:	add	w22, w24, w22
+    dc6c:	and	w2, w2, #0xff
+    dc70:	ldrh	w23, [x19, #1902]
+    dc74:	cmp	w2, w22, lsl #1
+    dc78:	cset	w27, cc	// cc = lo, ul, last
+    dc7c:	cmp	w23, #0x38f
+    dc80:	b.hi	ddf4 <den_flush.lto_priv.0+0x614>  // b.pmore
+    dc84:	sub	w3, w24, w25
+    dc88:	ldrb	w4, [x21, #1014]
+    dc8c:	mov	w0, #0x390                 	// #912
+    dc90:	sub	w1, w0, w23
+    dc94:	lsl	w21, w3, #2
+    dc98:	cmp	w21, w1
+    dc9c:	csel	w21, w21, w1, ls	// ls = plast
+    dca0:	sub	w1, w21, #0x1
+    dca4:	cmp	w1, #0x6
+    dca8:	b.ls	de40 <den_flush.lto_priv.0+0x660>  // b.plast
+    dcac:	add	w2, w23, #0x3ba
+    dcb0:	lsr	w1, w21, #3
+    dcb4:	dup	v30.8h, v15.h[0]
+    dcb8:	and	x2, x2, #0xffff
+    dcbc:	umaddl	x0, w4, w0, x2
+    dcc0:	add	x0, x19, x0, lsl #1
+    dcc4:	add	x1, x0, w1, uxtw #4
+    dcc8:	str	q30, [x0], #16
+    dccc:	cmp	x1, x0
+    dcd0:	b.ne	dcc8 <den_flush.lto_priv.0+0x4e8>  // b.any
+    dcd4:	and	w1, w21, #0xfffffff8
+    dcd8:	tst	x21, #0x7
+    dcdc:	b.eq	ddac <den_flush.lto_priv.0+0x5cc>  // b.none
+    dce0:	mov	w5, w4
+    dce4:	ubfiz	x0, x4, #3, #8
+    dce8:	sub	x0, x0, x5
+    dcec:	add	w3, w1, w23
+    dcf0:	add	w2, w1, #0x1
+    dcf4:	add	x0, x5, x0, lsl #3
+    dcf8:	add	x3, x3, x0, lsl #4
+    dcfc:	lsl	x0, x0, #4
+    dd00:	add	x3, x19, x3, lsl #1
+    dd04:	str	h15, [x3, #1908]
+    dd08:	cmp	w21, w2
+    dd0c:	b.ls	ddac <den_flush.lto_priv.0+0x5cc>  // b.plast
+    dd10:	add	w3, w2, w23
+    dd14:	add	w2, w1, #0x2
+    dd18:	add	x3, x0, x3
+    dd1c:	add	x3, x19, x3, lsl #1
+    dd20:	str	h15, [x3, #1908]
+    dd24:	cmp	w21, w2
+    dd28:	b.ls	ddac <den_flush.lto_priv.0+0x5cc>  // b.plast
+    dd2c:	add	w3, w23, w2
+    dd30:	add	w2, w1, #0x3
+    dd34:	add	x3, x0, x3
+    dd38:	add	x3, x19, x3, lsl #1
+    dd3c:	str	h15, [x3, #1908]
+    dd40:	cmp	w21, w2
+    dd44:	b.ls	ddac <den_flush.lto_priv.0+0x5cc>  // b.plast
+    dd48:	add	w3, w23, w2
+    dd4c:	add	w2, w1, #0x4
+    dd50:	add	x3, x0, x3
+    dd54:	add	x3, x19, x3, lsl #1
+    dd58:	str	h15, [x3, #1908]
+    dd5c:	cmp	w21, w2
+    dd60:	b.ls	ddac <den_flush.lto_priv.0+0x5cc>  // b.plast
+    dd64:	add	w3, w23, w2
+    dd68:	add	w2, w1, #0x5
+    dd6c:	add	x3, x0, x3
+    dd70:	add	x3, x19, x3, lsl #1
+    dd74:	str	h15, [x3, #1908]
+    dd78:	cmp	w21, w2
+    dd7c:	b.ls	ddac <den_flush.lto_priv.0+0x5cc>  // b.plast
+    dd80:	add	w2, w23, w2
+    dd84:	add	w1, w1, #0x6
+    dd88:	add	x2, x0, x2
+    dd8c:	add	x2, x19, x2, lsl #1
+    dd90:	str	h15, [x2, #1908]
+    dd94:	cmp	w21, w1
+    dd98:	b.ls	ddac <den_flush.lto_priv.0+0x5cc>  // b.plast
+    dd9c:	add	w1, w23, w1
+    dda0:	add	x0, x0, x1
+    dda4:	add	x0, x19, x0, lsl #1
+    dda8:	str	h15, [x0, #1908]
+    ddac:	mov	w0, w23
+    ddb0:	mov	w3, #0x390                 	// #912
+    ddb4:	mov	w25, w21
+    ddb8:	add	w21, w23, w21
+    ddbc:	and	w23, w21, #0xffff
+    ddc0:	mov	x2, x25
+    ddc4:	umaddl	x22, w4, w3, x0
+    ddc8:	mov	x0, #0x15b4                	// #5556
+    ddcc:	mov	w1, #0x0                   	// #0
+    ddd0:	add	x0, x22, x0
+    ddd4:	add	x0, x19, x0
+    ddd8:	bl	9700 <memset@plt>
+    dddc:	mov	x1, #0x1cd4                	// #7380
+    dde0:	add	x0, x22, x1
+    dde4:	mov	x2, x25
+    dde8:	add	x0, x19, x0
+    ddec:	mov	w1, #0x0                   	// #0
+    ddf0:	bl	9700 <memset@plt>
+    ddf4:	str	h15, [x19, #1898]
+    ddf8:	strh	w23, [x19, #1902]
+    ddfc:	cbz	w27, de64 <den_flush.lto_priv.0+0x684>
+    de00:	ldrb	w0, [x19, #660]
+    de04:	adrp	x1, a0000 <strlen@GLIBC_2.17>
+    de08:	ldrb	w3, [x19, #724]
+    de0c:	add	x1, x1, #0xa0
+    de10:	ldrh	w2, [x19, #658]
+    de14:	ldr	d15, [sp, #96]
+    de18:	orr	w0, w3, w0, lsl #4
+    de1c:	ldrh	w0, [x1, x0, lsl #1]
+    de20:	orr	w0, w0, w2
+    de24:	strh	w0, [x19, #658]
+    de28:	mov	w0, w20
+    de2c:	b	d950 <den_flush.lto_priv.0+0x170>
+    de30:	mov	w1, #0x0                   	// #0
+    de34:	b	dac0 <den_flush.lto_priv.0+0x2e0>
+    de38:	mov	w4, w24
+    de3c:	b	d8c0 <den_flush.lto_priv.0+0xe0>
+    de40:	mov	w1, #0x0                   	// #0
+    de44:	b	dce0 <den_flush.lto_priv.0+0x500>
+    de48:	ldrh	w23, [x19, #1902]
+    de4c:	cmp	w23, #0x38f
+    de50:	b.ls	de70 <den_flush.lto_priv.0+0x690>  // b.plast
+    de54:	mov	w0, w20
+    de58:	str	h15, [x19, #1898]
+    de5c:	ldr	d15, [sp, #96]
+    de60:	b	d950 <den_flush.lto_priv.0+0x170>
+    de64:	ldr	d15, [sp, #96]
+    de68:	mov	w0, w20
+    de6c:	b	d950 <den_flush.lto_priv.0+0x170>
+    de70:	mov	w27, #0x0                   	// #0
+    de74:	b	dc84 <den_flush.lto_priv.0+0x4a4>
+    de78:	nop
+    de7c:	nop
+
+==================== b-s2-on
+000000000000dac0 <den_flush.lto_priv.0>:
+    dac0:	stp	x29, x30, [sp, #-112]!
+    dac4:	mov	x29, sp
+    dac8:	stp	x19, x20, [sp, #16]
+    dacc:	mov	x19, x0
+    dad0:	stp	x23, x24, [sp, #48]
+    dad4:	stp	x25, x26, [sp, #64]
+    dad8:	ldrb	w23, [x0, #980]
+    dadc:	ldrb	w26, [x0, #984]
+    dae0:	orr	w0, w23, w26
+    dae4:	cbz	w0, dcb4 <den_flush.lto_priv.0+0x1f4>
+    dae8:	stp	x21, x22, [sp, #32]
+    daec:	mov	w0, w23
+    daf0:	add	x21, x19, #0x2, lsl #12
+    daf4:	stp	x27, x28, [sp, #80]
+    daf8:	mov	w25, #0x0                   	// #0
+    dafc:	mov	w28, #0x0                   	// #0
+    db00:	ldrh	w1, [x19, #982]
+    db04:	mov	w24, #0xc                   	// #12
+    db08:	str	w1, [sp, #108]
+    db0c:	mov	w27, #0x10                  	// #16
+    db10:	strb	wzr, [x19, #980]
+    db14:	strb	wzr, [x19, #984]
+    db18:	ldrb	w22, [x19, #981]
+    db1c:	cbz	w23, dc34 <den_flush.lto_priv.0+0x174>
+    db20:	cmp	w26, w28
+    db24:	b.ls	dbe8 <den_flush.lto_priv.0+0x128>  // b.plast
+    db28:	umaddl	x1, w28, w24, x19
+    db2c:	add	x0, x19, w28, uxtw
+    db30:	mov	w20, w28
+    db34:	b	db80 <den_flush.lto_priv.0+0xc0>
+    db38:	strb	wzr, [x21, #1015]
+    db3c:	add	w20, w20, #0x1
+    db40:	add	x1, x1, #0xc
+    db44:	ldrh	w2, [x1, #1038]
+    db48:	strh	w2, [x19, #1886]
+    db4c:	ldrh	w2, [x1, #1040]
+    db50:	strh	w2, [x19, #1888]
+    db54:	ldrh	w2, [x1, #1042]
+    db58:	strh	w2, [x19, #1890]
+    db5c:	ldrh	w2, [x1, #1044]
+    db60:	strh	w2, [x19, #1892]
+    db64:	ldrh	w2, [x1, #1046]
+    db68:	strh	w2, [x19, #1894]
+    db6c:	ldrh	w2, [x1, #1048]
+    db70:	strh	w2, [x19, #1896]
+    db74:	strb	w27, [x21, #1012]
+    db78:	cmp	w26, w20
+    db7c:	b.eq	dcc8 <den_flush.lto_priv.0+0x208>  // b.none
+    db80:	ldrb	w2, [x0, #985]
+    db84:	add	x0, x0, #0x1
+    db88:	cmp	w2, w25
+    db8c:	b.eq	db38 <den_flush.lto_priv.0+0x78>  // b.none
+    db90:	ldrb	w0, [x21, #1015]
+    db94:	cmp	w26, w20
+    db98:	b.ls	e198 <den_flush.lto_priv.0+0x6d8>  // b.plast
+    db9c:	add	x1, x19, w20, uxtw
+    dba0:	ldrb	w2, [x1, #985]
+    dba4:	add	w1, w22, w25
+    dba8:	cbz	w0, dbbc <den_flush.lto_priv.0+0xfc>
+    dbac:	ldrb	w0, [x21, #1016]
+    dbb0:	cmp	w0, #0x0
+    dbb4:	ccmp	w2, w25, #0x0, ne	// ne = any
+    dbb8:	b.hi	dcd0 <den_flush.lto_priv.0+0x210>  // b.pmore
+    dbbc:	ldr	w2, [sp, #108]
+    dbc0:	mov	x0, x19
+    dbc4:	add	w25, w25, #0x1
+    dbc8:	bl	b0e0 <den_tick>
+    dbcc:	cmp	w23, w25
+    dbd0:	b.ls	dc30 <den_flush.lto_priv.0+0x170>  // b.plast
+    dbd4:	cmp	w26, w28
+    dbd8:	b.ls	dbf8 <den_flush.lto_priv.0+0x138>  // b.plast
+    dbdc:	mov	w28, w20
+    dbe0:	cmp	w26, w28
+    dbe4:	b.hi	db28 <den_flush.lto_priv.0+0x68>  // b.pmore
+    dbe8:	ldrb	w0, [x21, #1015]
+    dbec:	mov	w20, w28
+    dbf0:	mov	w2, w23
+    dbf4:	b	dba4 <den_flush.lto_priv.0+0xe4>
+    dbf8:	ldrb	w5, [x21, #1015]
+    dbfc:	add	w4, w22, w25
+    dc00:	ldr	w2, [sp, #108]
+    dc04:	mov	x0, x19
+    dc08:	mov	w1, w4
+    dc0c:	cbz	w5, dc20 <den_flush.lto_priv.0+0x160>
+    dc10:	ldrb	w5, [x21, #1016]
+    dc14:	cmp	w5, #0x0
+    dc18:	ccmp	w23, w25, #0x0, ne	// ne = any
+    dc1c:	b.hi	df30 <den_flush.lto_priv.0+0x470>  // b.pmore
+    dc20:	add	w25, w25, #0x1
+    dc24:	bl	b0e0 <den_tick>
+    dc28:	cmp	w23, w25
+    dc2c:	b.hi	dbf8 <den_flush.lto_priv.0+0x138>  // b.pmore
+    dc30:	mov	w0, w20
+    dc34:	cmp	w26, w0
+    dc38:	b.ls	df1c <den_flush.lto_priv.0+0x45c>  // b.plast
+    dc3c:	sub	w1, w26, #0x1
+    dc40:	mov	w3, #0xc                   	// #12
+    dc44:	sub	w1, w1, w0
+    dc48:	add	x2, x19, #0xc
+    dc4c:	add	x1, x1, w0, uxtw
+    dc50:	umaddl	x0, w0, w3, x19
+    dc54:	add	x1, x1, x1, lsl #1
+    dc58:	add	x1, x2, x1, lsl #2
+    dc5c:	nop
+    dc60:	ldrh	w2, [x0, #1050]
+    dc64:	add	x0, x0, #0xc
+    dc68:	strh	w2, [x19, #1886]
+    dc6c:	ldrh	w2, [x0, #1040]
+    dc70:	strh	w2, [x19, #1888]
+    dc74:	ldrh	w2, [x0, #1042]
+    dc78:	strh	w2, [x19, #1890]
+    dc7c:	ldrh	w2, [x0, #1044]
+    dc80:	strh	w2, [x19, #1892]
+    dc84:	ldrh	w2, [x0, #1046]
+    dc88:	strh	w2, [x19, #1894]
+    dc8c:	ldrh	w2, [x0, #1048]
+    dc90:	strh	w2, [x19, #1896]
+    dc94:	cmp	x1, x0
+    dc98:	b.ne	dc60 <den_flush.lto_priv.0+0x1a0>  // b.any
+    dc9c:	add	x19, x19, #0x2, lsl #12
+    dca0:	mov	w0, #0x10                  	// #16
+    dca4:	strb	w0, [x19, #1012]
+    dca8:	strb	wzr, [x19, #1015]
+    dcac:	ldp	x21, x22, [sp, #32]
+    dcb0:	ldp	x27, x28, [sp, #80]
+    dcb4:	ldp	x19, x20, [sp, #16]
+    dcb8:	ldp	x23, x24, [sp, #48]
+    dcbc:	ldp	x25, x26, [sp, #64]
+    dcc0:	ldp	x29, x30, [sp], #112
+    dcc4:	ret
+    dcc8:	add	w1, w22, w25
+    dccc:	b	dbbc <den_flush.lto_priv.0+0xfc>
+    dcd0:	ldrh	w0, [x19, #50]
+    dcd4:	ldrh	w5, [x19, #48]
+    dcd8:	ldr	w3, [sp, #108]
+    dcdc:	mvn	w4, w0, lsr #15
+    dce0:	ldr	h30, [x19, #1822]
+    dce4:	lsr	w6, w5, #8
+    dce8:	ubfiz	w4, w4, #8, #1
+    dcec:	orr	w4, w4, w0, lsr #8
+    dcf0:	cmp	w3, w4
+    dcf4:	ccmp	w3, w6, #0x0, cc	// cc = lo, ul, last
+    dcf8:	b.cc	df04 <den_flush.lto_priv.0+0x444>  // b.lo, b.ul, b.last
+    dcfc:	and	w0, w0, #0xff
+    dd00:	add	w0, w0, #0x100
+    dd04:	cmp	w0, w1, lsl #1
+    dd08:	b.ls	df04 <den_flush.lto_priv.0+0x444>  // b.plast
+    dd0c:	add	w0, w2, w22
+    dd10:	and	w5, w5, #0xff
+    dd14:	ldrh	w9, [x19, #1902]
+    dd18:	cmp	w5, w0, lsl #1
+    dd1c:	cset	w11, cc	// cc = lo, ul, last
+    dd20:	cmp	w9, #0x38f
+    dd24:	b.hi	decc <den_flush.lto_priv.0+0x40c>  // b.pmore
+    dd28:	ldrb	w6, [x21, #1014]
+    dd2c:	mov	w5, w9
+    dd30:	mov	w1, #0x390                 	// #912
+    dd34:	sub	w4, w2, w25
+    dd38:	sub	w0, w1, w9
+    dd3c:	mov	x13, #0x1cd4                	// #7380
+    dd40:	lsl	w4, w4, #2
+    dd44:	mov	x15, #0x15b4                	// #5556
+    dd48:	umaddl	x6, w6, w1, x5
+    dd4c:	cmp	w4, w0
+    dd50:	csel	w4, w4, w0, ls	// ls = plast
+    dd54:	add	x8, x6, #0x3ba
+    dd58:	add	x12, x6, x15
+    dd5c:	add	x5, x6, x13
+    dd60:	sub	w10, w4, #0x1
+    dd64:	lsl	x14, x8, #1
+    dd68:	add	x7, x19, x12
+    dd6c:	add	x8, x19, x8, lsl #1
+    dd70:	add	x5, x19, x5
+    dd74:	mov	w1, w4
+    dd78:	cmp	w10, #0x6
+    dd7c:	b.ls	e168 <den_flush.lto_priv.0+0x6a8>  // b.plast
+    dd80:	add	x0, x1, x6
+    dd84:	add	w15, w0, #0x3ba
+    dd88:	add	x0, x0, x13
+    dd8c:	cmp	x12, x15, lsl #1
+    dd90:	ccmp	x0, x14, #0x4, lt	// lt = tstop
+    dd94:	b.gt	e168 <den_flush.lto_priv.0+0x6a8>
+    dd98:	cmp	w10, #0xe
+    dd9c:	b.ls	e188 <den_flush.lto_priv.0+0x6c8>  // b.plast
+    dda0:	dup	v31.8h, v30.h[0]
+    dda4:	mov	x1, x8
+    dda8:	movi	v29.4s, #0x0
+    ddac:	and	x10, x4, #0xfffffff0
+    ddb0:	mov	x0, #0x0                   	// #0
+    ddb4:	stp	q31, q31, [x1], #32
+    ddb8:	str	q29, [x7, x0]
+    ddbc:	str	q29, [x5, x0]
+    ddc0:	add	x0, x0, #0x10
+    ddc4:	cmp	x10, x0
+    ddc8:	b.ne	ddb4 <den_flush.lto_priv.0+0x2f4>  // b.any
+    ddcc:	tst	x4, #0xf
+    ddd0:	b.eq	dec4 <den_flush.lto_priv.0+0x404>  // b.none
+    ddd4:	and	w10, w4, #0xf
+    ddd8:	and	w0, w4, #0xfffffff0
+    dddc:	sub	w1, w10, #0x1
+    dde0:	cmp	w1, #0x6
+    dde4:	b.ls	de28 <den_flush.lto_priv.0+0x368>  // b.plast
+    dde8:	add	x1, x6, w0, uxtw
+    ddec:	movi	v29.2s, #0x0
+    ddf0:	add	w6, w1, #0x3ba
+    ddf4:	add	x1, x19, x1
+    ddf8:	mov	x13, #0x1600                	// #5632
+    ddfc:	add	x12, x1, x13
+    de00:	lsl	x6, x6, #1
+    de04:	mov	x14, #0x1c00                	// #7168
+    de08:	add	x1, x1, x14
+    de0c:	and	w13, w10, #0xfffffff8
+    de10:	add	w0, w0, w13
+    de14:	str	q31, [x19, x6]
+    de18:	stur	d29, [x12, #-76]
+    de1c:	stur	d29, [x1, #212]
+    de20:	tst	x10, #0x7
+    de24:	b.eq	dec4 <den_flush.lto_priv.0+0x404>  // b.none
+    de28:	str	h30, [x8, w0, uxtw #1]
+    de2c:	add	w1, w0, #0x1
+    de30:	strb	wzr, [x7, w0, uxtw]
+    de34:	strb	wzr, [x5, w0, uxtw]
+    de38:	cmp	w4, w1
+    de3c:	b.ls	dec4 <den_flush.lto_priv.0+0x404>  // b.plast
+    de40:	str	h30, [x8, w1, uxtw #1]
+    de44:	add	w6, w0, #0x2
+    de48:	strb	wzr, [x7, w1, uxtw]
+    de4c:	strb	wzr, [x5, w1, uxtw]
+    de50:	cmp	w4, w6
+    de54:	b.ls	dec4 <den_flush.lto_priv.0+0x404>  // b.plast
+    de58:	str	h30, [x8, w6, uxtw #1]
+    de5c:	add	w1, w0, #0x3
+    de60:	strb	wzr, [x7, w6, uxtw]
+    de64:	strb	wzr, [x5, w6, uxtw]
+    de68:	cmp	w4, w1
+    de6c:	b.ls	dec4 <den_flush.lto_priv.0+0x404>  // b.plast
+    de70:	str	h30, [x8, w1, uxtw #1]
+    de74:	add	w6, w0, #0x4
+    de78:	strb	wzr, [x7, w1, uxtw]
+    de7c:	strb	wzr, [x5, w1, uxtw]
+    de80:	cmp	w4, w6
+    de84:	b.ls	dec4 <den_flush.lto_priv.0+0x404>  // b.plast
+    de88:	str	h30, [x8, w6, uxtw #1]
+    de8c:	add	w1, w0, #0x5
+    de90:	strb	wzr, [x7, w6, uxtw]
+    de94:	strb	wzr, [x5, w6, uxtw]
+    de98:	cmp	w4, w1
+    de9c:	b.ls	dec4 <den_flush.lto_priv.0+0x404>  // b.plast
+    dea0:	str	h30, [x8, w1, uxtw #1]
+    dea4:	add	w0, w0, #0x6
+    dea8:	strb	wzr, [x7, w1, uxtw]
+    deac:	strb	wzr, [x5, w1, uxtw]
+    deb0:	cmp	w4, w0
+    deb4:	b.ls	dec4 <den_flush.lto_priv.0+0x404>  // b.plast
+    deb8:	str	h30, [x8, w0, uxtw #1]
+    debc:	strb	wzr, [x7, w0, uxtw]
+    dec0:	strb	wzr, [x5, w0, uxtw]
+    dec4:	add	w4, w9, w4
+    dec8:	and	w9, w4, #0xffff
+    decc:	str	h30, [x19, #1898]
+    ded0:	strh	w9, [x19, #1902]
+    ded4:	cbz	w11, defc <den_flush.lto_priv.0+0x43c>
+    ded8:	ldrb	w0, [x19, #660]
+    dedc:	adrp	x1, a0000 <strlen@GLIBC_2.17>
+    dee0:	ldrb	w5, [x19, #724]
+    dee4:	add	x1, x1, #0xa0
+    dee8:	ldrh	w4, [x19, #658]
+    deec:	orr	w0, w5, w0, lsl #4
+    def0:	ldrh	w0, [x1, x0, lsl #1]
+    def4:	orr	w0, w0, w4
+    def8:	strh	w0, [x19, #658]
+    defc:	mov	w25, w2
+    df00:	b	dbcc <den_flush.lto_priv.0+0x10c>
+    df04:	ldrh	w9, [x19, #1902]
+    df08:	cmp	w9, #0x38f
+    df0c:	b.ls	df28 <den_flush.lto_priv.0+0x468>  // b.plast
+    df10:	mov	w25, w2
+    df14:	str	h30, [x19, #1898]
+    df18:	b	dbcc <den_flush.lto_priv.0+0x10c>
+    df1c:	ldp	x21, x22, [sp, #32]
+    df20:	ldp	x27, x28, [sp, #80]
+    df24:	b	dcb4 <den_flush.lto_priv.0+0x1f4>
+    df28:	mov	w11, #0x0                   	// #0
+    df2c:	b	dd28 <den_flush.lto_priv.0+0x268>
+    df30:	ldrh	w0, [x19, #50]
+    df34:	ldrh	w2, [x19, #48]
+    df38:	ldr	w3, [sp, #108]
+    df3c:	mvn	w1, w0, lsr #15
+    df40:	ldr	h31, [x19, #1822]
+    df44:	lsr	w5, w2, #8
+    df48:	ubfiz	w1, w1, #8, #1
+    df4c:	orr	w1, w1, w0, lsr #8
+    df50:	cmp	w3, w1
+    df54:	ccmp	w3, w5, #0x0, cc	// cc = lo, ul, last
+    df58:	b.cc	e1a0 <den_flush.lto_priv.0+0x6e0>  // b.lo, b.ul, b.last
+    df5c:	and	w0, w0, #0xff
+    df60:	add	w0, w0, #0x100
+    df64:	cmp	w0, w4, lsl #1
+    df68:	b.ls	e1a0 <den_flush.lto_priv.0+0x6e0>  // b.plast
+    df6c:	add	w0, w23, w22
+    df70:	ldrh	w5, [x19, #1902]
+    df74:	lsl	w0, w0, #1
+    df78:	cmp	w0, w2, uxtb
+    df7c:	cset	w8, hi	// hi = pmore
+    df80:	cmp	w5, #0x38f
+    df84:	b.hi	e130 <den_flush.lto_priv.0+0x670>  // b.pmore
+    df88:	ldrb	w2, [x21, #1014]
+    df8c:	mov	w4, w5
+    df90:	mov	w3, #0x390                 	// #912
+    df94:	sub	w0, w23, w25
+    df98:	sub	w1, w3, w5
+    df9c:	mov	x12, #0x15b4                	// #5556
+    dfa0:	lsl	w0, w0, #2
+    dfa4:	mov	x11, #0x1cd4                	// #7380
+    dfa8:	umaddl	x2, w2, w3, x4
+    dfac:	cmp	w0, w1
+    dfb0:	csel	w0, w0, w1, ls	// ls = plast
+    dfb4:	add	x3, x2, #0x3ba
+    dfb8:	add	x10, x2, x12
+    dfbc:	add	x4, x2, x11
+    dfc0:	sub	w9, w0, #0x1
+    dfc4:	lsl	x12, x3, #1
+    dfc8:	add	x6, x19, x10
+    dfcc:	add	x3, x19, x3, lsl #1
+    dfd0:	add	x4, x19, x4
+    dfd4:	mov	w7, w0
+    dfd8:	cmp	w9, #0x6
+    dfdc:	b.ls	e1c8 <den_flush.lto_priv.0+0x708>  // b.plast
+    dfe0:	add	x1, x7, x2
+    dfe4:	add	w13, w1, #0x3ba
+    dfe8:	add	x1, x1, x11
+    dfec:	cmp	x10, x13, lsl #1
+    dff0:	ccmp	x1, x12, #0x4, lt	// lt = tstop
+    dff4:	b.gt	e1c8 <den_flush.lto_priv.0+0x708>
+    dff8:	cmp	w9, #0xe
+    dffc:	b.ls	e1b8 <den_flush.lto_priv.0+0x6f8>  // b.plast
+    e000:	dup	v30.8h, v31.h[0]
+    e004:	mov	x7, x3
+    e008:	movi	v29.4s, #0x0
+    e00c:	and	x9, x0, #0xfffffff0
+    e010:	mov	x1, #0x0                   	// #0
+    e014:	stp	q30, q30, [x7], #32
+    e018:	str	q29, [x6, x1]
+    e01c:	str	q29, [x4, x1]
+    e020:	add	x1, x1, #0x10
+    e024:	cmp	x9, x1
+    e028:	b.ne	e014 <den_flush.lto_priv.0+0x554>  // b.any
+    e02c:	tst	x0, #0xf
+    e030:	b.eq	e128 <den_flush.lto_priv.0+0x668>  // b.none
+    e034:	and	w7, w0, #0xf
+    e038:	and	w1, w0, #0xfffffff0
+    e03c:	sub	w9, w7, #0x1
+    e040:	cmp	w9, #0x6
+    e044:	b.ls	e088 <den_flush.lto_priv.0+0x5c8>  // b.plast
+    e048:	add	x2, x2, w1, uxtw
+    e04c:	movi	v29.2s, #0x0
+    e050:	add	w9, w2, #0x3ba
+    e054:	add	x2, x19, x2
+    e058:	mov	x10, #0x1600                	// #5632
+    e05c:	add	x10, x2, x10
+    e060:	lsl	x9, x9, #1
+    e064:	mov	x11, #0x1c00                	// #7168
+    e068:	add	x2, x2, x11
+    e06c:	and	w11, w7, #0xfffffff8
+    e070:	add	w1, w1, w11
+    e074:	str	q30, [x19, x9]
+    e078:	stur	d29, [x10, #-76]
+    e07c:	stur	d29, [x2, #212]
+    e080:	tst	x7, #0x7
+    e084:	b.eq	e128 <den_flush.lto_priv.0+0x668>  // b.none
+    e088:	str	h31, [x3, w1, uxtw #1]
+    e08c:	add	w2, w1, #0x1
+    e090:	strb	wzr, [x6, w1, uxtw]
+    e094:	strb	wzr, [x4, w1, uxtw]
+    e098:	cmp	w0, w2
+    e09c:	b.ls	e128 <den_flush.lto_priv.0+0x668>  // b.plast
+    e0a0:	str	h31, [x3, w2, uxtw #1]
+    e0a4:	add	w7, w1, #0x2
+    e0a8:	strb	wzr, [x6, w2, uxtw]
+    e0ac:	strb	wzr, [x4, w2, uxtw]
+    e0b0:	cmp	w0, w7
+    e0b4:	b.ls	e128 <den_flush.lto_priv.0+0x668>  // b.plast
+    e0b8:	str	h31, [x3, w7, uxtw #1]
+    e0bc:	add	w2, w1, #0x3
+    e0c0:	strb	wzr, [x6, w7, uxtw]
+    e0c4:	strb	wzr, [x4, w7, uxtw]
+    e0c8:	cmp	w0, w2
+    e0cc:	b.ls	e128 <den_flush.lto_priv.0+0x668>  // b.plast
+    e0d0:	str	h31, [x3, w2, uxtw #1]
+    e0d4:	add	w7, w1, #0x4
+    e0d8:	strb	wzr, [x6, w2, uxtw]
+    e0dc:	strb	wzr, [x4, w2, uxtw]
+    e0e0:	cmp	w0, w7
+    e0e4:	b.ls	e128 <den_flush.lto_priv.0+0x668>  // b.plast
+    e0e8:	str	h31, [x3, w7, uxtw #1]
+    e0ec:	add	w2, w1, #0x5
+    e0f0:	strb	wzr, [x6, w7, uxtw]
+    e0f4:	strb	wzr, [x4, w7, uxtw]
+    e0f8:	cmp	w0, w2
+    e0fc:	b.ls	e128 <den_flush.lto_priv.0+0x668>  // b.plast
+    e100:	str	h31, [x3, w2, uxtw #1]
+    e104:	add	w1, w1, #0x6
+    e108:	strb	wzr, [x6, w2, uxtw]
+    e10c:	strb	wzr, [x4, w2, uxtw]
+    e110:	cmp	w0, w1
+    e114:	b.ls	e128 <den_flush.lto_priv.0+0x668>  // b.plast
+    e118:	mov	w2, w1
+    e11c:	str	h31, [x3, w1, uxtw #1]
+    e120:	strb	wzr, [x6, x2]
+    e124:	strb	wzr, [x4, x2]
+    e128:	add	w0, w5, w0
+    e12c:	and	w5, w0, #0xffff
+    e130:	str	h31, [x19, #1898]
+    e134:	strh	w5, [x19, #1902]
+    e138:	cbz	w8, dc30 <den_flush.lto_priv.0+0x170>
+    e13c:	ldrb	w0, [x19, #660]
+    e140:	adrp	x1, a0000 <strlen@GLIBC_2.17>
+    e144:	ldrb	w3, [x19, #724]
+    e148:	add	x1, x1, #0xa0
+    e14c:	ldrh	w2, [x19, #658]
+    e150:	orr	w0, w3, w0, lsl #4
+    e154:	ldrh	w0, [x1, x0, lsl #1]
+    e158:	orr	w0, w0, w2
+    e15c:	strh	w0, [x19, #658]
+    e160:	mov	w0, w20
+    e164:	b	dc34 <den_flush.lto_priv.0+0x174>
+    e168:	mov	x0, #0x0                   	// #0
+    e16c:	str	h30, [x8, x0, lsl #1]
+    e170:	strb	wzr, [x7, x0]
+    e174:	strb	wzr, [x5, x0]
+    e178:	add	x0, x0, #0x1
+    e17c:	cmp	x1, x0
+    e180:	b.ne	e16c <den_flush.lto_priv.0+0x6ac>  // b.any
+    e184:	b	dec4 <den_flush.lto_priv.0+0x404>
+    e188:	dup	v31.8h, v30.h[0]
+    e18c:	mov	w10, w4
+    e190:	mov	w0, #0x0                   	// #0
+    e194:	b	dde8 <den_flush.lto_priv.0+0x328>
+    e198:	mov	w2, w23
+    e19c:	b	dba4 <den_flush.lto_priv.0+0xe4>
+    e1a0:	ldrh	w5, [x19, #1902]
+    e1a4:	cmp	w5, #0x38f
+    e1a8:	b.ls	e1e8 <den_flush.lto_priv.0+0x728>  // b.plast
+    e1ac:	mov	w0, w20
+    e1b0:	str	h31, [x19, #1898]
+    e1b4:	b	dc34 <den_flush.lto_priv.0+0x174>
+    e1b8:	dup	v30.8h, v31.h[0]
+    e1bc:	mov	w7, w0
+    e1c0:	mov	w1, #0x0                   	// #0
+    e1c4:	b	e048 <den_flush.lto_priv.0+0x588>
+    e1c8:	mov	x1, #0x0                   	// #0
+    e1cc:	str	h31, [x3, x1, lsl #1]
+    e1d0:	strb	wzr, [x6, x1]
+    e1d4:	strb	wzr, [x4, x1]
+    e1d8:	add	x1, x1, #0x1
+    e1dc:	cmp	x7, x1
+    e1e0:	b.ne	e1cc <den_flush.lto_priv.0+0x70c>  // b.any
+    e1e4:	b	e128 <den_flush.lto_priv.0+0x668>
+    e1e8:	mov	w8, #0x0                   	// #0
+    e1ec:	b	df88 <den_flush.lto_priv.0+0x4c8>

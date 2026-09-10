@@ -214,6 +214,21 @@ static am_status_t compose(am_machine_t *m)
  *                  Group 11 drives the sprite registers with it, and
  *                  group 1's listing reaches them from the 68000.
  */
+/*
+ * R0446 (ADR-0054 D4) - THE OBSERVATION SYNC. Since the deferred Denise,
+ * den_tick's per-clock work runs at the first OBSERVATION after its
+ * clock. A program cannot tell - every path it can read flushes
+ * internally - but this suite reads Denise's pipeline state and the
+ * sprite converters DIRECTLY out of am_chipset_t, which is the
+ * population D4 puts outside the contract and hands this entry point.
+ * A sync is observationally neutral (D1), so no assertion here is
+ * weakened by it.
+ */
+static void den_sync(am_machine_t *m)
+{
+    (void)am_chipset_denise_sync(&m->chipset);
+}
+
 static void chip_write(am_machine_t *m, uint8_t sel, uint16_t value)
 {
     (void)am_chipset_custom_write(&m->chipset, sel, value);
@@ -2080,6 +2095,7 @@ static void test_group9c_ctl_midshift(void)
                                     "nine pixels into the sprite's sixteen");
     chip_write(&g_m, (uint8_t)(AM_CHIPSET_CUSTOM_SPR0POS + 1u),
                ctl_word(0u, PRI_HSTART, 0));
+    den_sync(&g_m);   /* R0446 (ADR-0054 D4): a direct read of Denise state */
     CHECK(g_m.chipset.spr_armed[0] == 0u,
           "the SPRxCTL write disarms the channel at once - R0412's own write semantics, "
           "unchanged by this release");
@@ -2344,6 +2360,7 @@ static void test_group10_invariance(void)
         unsigned b;
 
         for (n = 0u; n < 8u; n++) {
+        den_sync(&g_m);   /* R0446 (ADR-0054 D4): a direct read of Denise state */
             if (g_m.chipset.spr_sr_a[n] != 0u || g_m.chipset.spr_sr_b[n] != 0u
                     || g_m.chipset.spr_sr_left[n] != 0u || g_m.chipset.spr_out[n] != 0u) {
                 zeroed = 0;
@@ -2396,6 +2413,8 @@ static void test_group11_structural(void)
             bound_ok = 0;
             break;
         }
+        den_sync(&g_m);   /* R0446 (ADR-0054 D4): the bound is read at EVERY
+                           * clock, so the sync is per clock too */
         if (g_m.chipset.den_units > AM_CHIPSET_DEN_LINE_PERIODS) {
             bound_ok = 0;
         }
@@ -2415,12 +2434,14 @@ static void test_group11_structural(void)
           "writing, all valid until the machine's next line boundary (ADR-0037 D5's "
           "lifetime contract C-DN8, extended to the third buffer by ADR-0038 D5). The "
           "accessor recomputes nothing: it hands back what den_tick recorded");
+    den_sync(&g_m);   /* R0446 (ADR-0054 D4): a direct read of Denise state */
     CHECK(line.sprites == &g_m.chipset.den_spr[g_m.chipset.den_cur ^ 1u][0],
           "...and `sprites` points at den_spr[den_cur ^ 1] specifically - the COMPLETED "
           "line, not the one being built");
 
     /* ---- collision is CLAIMED at R0429 (ADR-0039 D2) ---- */
     CHECK(compose(&g_m) == AM_OK, "a fresh machine composes");
+    den_sync(&g_m);   /* R0446 (ADR-0054 D4): a direct read of Denise state */
     CHECK(bus_write16(&g_m, REG_CLXCON, 0x1234u) == AM_OK
               && g_m.chipset.clxcon == 0x1234u
               && bus_read16(&g_m, REG_CLXDAT) == 0x0001u
@@ -2433,6 +2454,7 @@ static void test_group11_structural(void)
           "consumes the period's values directly (ADR-0039 D1's C6)");
 
     /* ---- the bus path reaches the same registers the helpers use ---- */
+    den_sync(&g_m);   /* R0446 (ADR-0054 D4): a direct read of Denise state */
     CHECK(bus_write16(&g_m, REG_SPRDATA(3), 0xBEEFu) == AM_OK
               && g_m.chipset.spr_data[3] == 0xBEEFu
               && g_m.chipset.spr_armed[3] == 1u,
@@ -2440,6 +2462,7 @@ static void test_group11_structural(void)
           "select arithmetic this suite's helpers use is checked against node0060's own "
           "address table rather than assumed (F-DS1, node0040: \"Writing to the A buffer "
           "enables (arms) the sprite\")");
+    den_sync(&g_m);   /* R0446 (ADR-0054 D4): a direct read of Denise state */
     CHECK(bus_write16(&g_m, REG_SPRCTL(3), 0x0000u) == AM_OK
               && g_m.chipset.spr_armed[3] == 0u,
           "...and a write to SPRxCTL disarms it again");
@@ -2460,6 +2483,9 @@ static void test_group11_structural(void)
         arm_sprite(&g_b, 0u, PRI_HSTART, 0, 0xFFFFu, 0x0000u);
         (void)finish_line(&g_a);
         (void)finish_line(&g_b);
+        den_sync(&g_a);   /* R0446 (ADR-0054 D4): both instances, before
+                           * their line buffers are compared */
+        den_sync(&g_b);
         same = memcmp(&g_a.chipset.den_line[0][0], &g_b.chipset.den_line[0][0],
                       sizeof(g_a.chipset.den_line)) == 0
                && memcmp(&g_a.chipset.den_spr[0][0], &g_b.chipset.den_spr[0][0],

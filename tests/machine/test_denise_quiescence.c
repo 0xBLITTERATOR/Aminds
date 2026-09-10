@@ -443,6 +443,31 @@ static int spr_quiet(const am_chipset_t *c)
 #endif
 }
 
+/*
+ * R0446 (ADR-0054 D4) - THE SYNCED VIEW, and it reads as one at every
+ * site: `pf_quiet(synced(&g_m))` says, in the expression itself, that
+ * the flag is read AFTER the pending run has been replayed.
+ *
+ * Since the deferred Denise, den_tick's per-clock work runs at the first
+ * OBSERVATION after its clock. A program cannot tell - every path it can
+ * read flushes internally - but this suite is the sharpest case of the
+ * population D4 puts outside that contract: it reads the two quiescence
+ * FLAGS, which are derived state no register can see, and under deferral
+ * a landing is LOGGED rather than executed, so an unsynced assertion
+ * would read den_pf_quiet ONE FLUSH TOO EARLY.
+ *
+ * A sync is OBSERVATIONALLY NEUTRAL (D1: replaying [a,b) then [b,c) is
+ * replaying [a,c)), which is the whole reason the twenty-four
+ * denise_state_* goldens are NOT regenerated: they came from the
+ * PER-CLOCK engine, and a value that reproduces after a sync is the
+ * value the per-clock engine held at that instant.
+ */
+static const am_chipset_t *synced(am_machine_t *m)
+{
+    (void)am_chipset_denise_sync(&m->chipset);
+    return &m->chipset;
+}
+
 
 /* ------------------------------------------------------------------ *
  * THE RECORDS (ADR-0042 D4's two kinds, in D4's own field order).
@@ -1577,7 +1602,18 @@ static void emit(pass_result_t *r, FILE *out, FILE *golden, const char *record)
 static void sample(const scenario_t *sc, pass_result_t *r, FILE *out, FILE *golden,
                    int at_line_boundary)
 {
-    const am_chipset_t *c = &g_m.chipset;
+    /*
+     * R0446 (ADR-0054 D4) - ONE SYNC AT THE HEAD, and it covers this
+     * whole function: the four predicate reads just below (the
+     * safety/liveness invariants), the thirteen reads through `c` in
+     * format_clock_record, and therefore every record this suite writes
+     * or checks. EVERY scenario passes through here - the nineteen
+     * MODE_REGISTER ones and the five MODE_PROGRAM ones alike, whose
+     * sample() emits the per-clock record too, at instruction
+     * granularity - so this one line is what lets the twenty-four
+     * per-clock goldens stand unregenerated.
+     */
+    const am_chipset_t *c = synced(&g_m);
     int pf = pf_quiet(c);
     int spr = spr_quiet(c);
     int opf = oracle_pf_quiet(c);
@@ -1823,13 +1859,13 @@ static void test_group3_placement(void)
     printf("test_group3_the_sprite_flag_placement_contract\n");
 
     setup_spridle(&g_m);
-    CHECK(spr_quiet(&g_m.chipset) && oracle_spr_quiet(&g_m.chipset),
+    CHECK(spr_quiet(synced(&g_m)) && oracle_spr_quiet(synced(&g_m)),
           "the sprite half is quiescent on an idle machine: nothing armed, nothing "
           "loaded, nothing held");
 
     CHECK(drive_to(&g_m, 101u, 30u), "the beam reaches line 101, colour clock 30");
     arm_sprite(&g_m, 6u, 200u, 0, 0xFFFFu, 0x0000u);
-    CHECK(!spr_quiet(&g_m.chipset),
+    CHECK(!spr_quiet(synced(&g_m)),
           "*** arming channel 6 CLEARS den_spr_quiet at the write site - the SPRx case "
           "is one case for all thirty-two offsets, and sprite DMA delivers through the "
           "same case (spr_deliver -> am_chipset_custom_write), which is why one clear "
@@ -1837,12 +1873,12 @@ static void test_group3_placement(void)
 
     /* to the disarm, mid-word */
     CHECK(drive_to(&g_m, 101u, 103u), "the beam reaches colour clock 103, mid-word");
-    CHECK(g_m.chipset.spr_sr_left[6] > 0u && g_m.chipset.spr_sr_left[6] < 16u,
+    CHECK(synced(&g_m)->spr_sr_left[6] > 0u && synced(&g_m)->spr_sr_left[6] < 16u,
           "*** the converter is MID-WORD: HSTART 200 is even, so the comparator "
           "matched at q = 0 of colour clock 100 and the sixteen shifts run at q = 0 "
           "and q = 2 of clocks 100..107");
     disarm_sprite(&g_m, 6u);
-    CHECK(g_m.chipset.spr_armed[6] == 0u && g_m.chipset.spr_sr_left[6] > 0u,
+    CHECK(synced(&g_m)->spr_armed[6] == 0u && synced(&g_m)->spr_sr_left[6] > 0u,
           "SPRxCTL disarms and the current sixteen bits FINISH anyway (C-DS10, "
           "node00C8's unconditional run)");
 
@@ -1851,7 +1887,7 @@ static void test_group3_placement(void)
         if (!elapse1(&g_m)) {
             break;
         }
-        if (g_m.chipset.spr_sr_left[6] == 0u && g_m.chipset.spr_out[6] != 0u) {
+        if (synced(&g_m)->spr_sr_left[6] == 0u && synced(&g_m)->spr_out[6] != 0u) {
             witness_seen = 1;
             witness_cck = (unsigned)g_m.timing.hpos;
             break;
@@ -1863,7 +1899,7 @@ static void test_group3_placement(void)
           "zeroes the counter in the SAME period, and spr_out is cleared only at the "
           "next even q. Without the spr_out term the gated model would carry a stale "
           "code the ungated model clears one period later (attempt 1's B-2)");
-    CHECK(witness_seen && !spr_quiet(&g_m.chipset) && !oracle_spr_quiet(&g_m.chipset),
+    CHECK(witness_seen && !spr_quiet(synced(&g_m)) && !oracle_spr_quiet(synced(&g_m)),
           "...and at that instant the PREDICATE is false and the flag is 0, which is "
           "what the third term buys");
     (void)witness_cck;
@@ -1877,7 +1913,7 @@ static void test_group3_placement(void)
         if (g_m.timing.hpos == 0u) {
             break;
         }
-        if (oracle_spr_quiet(&g_m.chipset) && spr_quiet(&g_m.chipset)) {
+        if (oracle_spr_quiet(synced(&g_m)) && spr_quiet(synced(&g_m))) {
             stayed_down = 0;
         }
     }
@@ -1888,7 +1924,7 @@ static void test_group3_placement(void)
           "TRAJECTORY, re-derived at the line boundary and nowhere else - and a "
           "re-derivation moved to every clock would fail HERE and nowhere else, "
           "because it paints identical pixels");
-    CHECK(oracle_spr_quiet(&g_m.chipset) && spr_quiet(&g_m.chipset),
+    CHECK(oracle_spr_quiet(synced(&g_m)) && spr_quiet(synced(&g_m)),
           "*** and at the instant after the hpos == 0 tick the flag reads 1: liveness, "
           "late by at most one line, never unsafe. The re-derivation sits at the END "
           "of that tick, so the tick's own q = 0 has already cleared any spr_out the "
@@ -1903,12 +1939,12 @@ static void test_group4_reset(void)
     printf("test_group4_reset_and_init\n");
 
     CHECK(compose(&g_m), "a machine composes");
-    CHECK(pf_quiet(&g_m.chipset) && spr_quiet(&g_m.chipset),
+    CHECK(pf_quiet(synced(&g_m)) && spr_quiet(synced(&g_m)),
           "*** both flags are 1 on a freshly composed machine: am_chipset_init memsets "
           "and then writes every field whose canonical value is not zero, and these "
           "two are two of them. A 0 here would still be SOUND and would converge - "
           "which is exactly why it needs its own assertion rather than the invariant");
-    CHECK(oracle_pf_quiet(&g_m.chipset) && oracle_spr_quiet(&g_m.chipset),
+    CHECK(oracle_pf_quiet(synced(&g_m)) && oracle_spr_quiet(synced(&g_m)),
           "and the two PREDICATES agree, computed from the serializers, the histories "
           "and the eight converters rather than read out of the flags");
 
@@ -1922,10 +1958,10 @@ static void test_group4_reset(void)
         load_latches(&g_m, w);
     }
     arm_sprite(&g_m, 1u, 150u, 0, 0xFFFFu, 0xFFFFu);
-    CHECK(!pf_quiet(&g_m.chipset) && !spr_quiet(&g_m.chipset),
+    CHECK(!pf_quiet(synced(&g_m)) && !spr_quiet(synced(&g_m)),
           "with the six latches loaded and a sprite armed, BOTH flags are 0 - so the "
           "reset check below runs on a dirty machine and not on an already-clean one");
-    CHECK(elapse1(&g_m) && !pf_quiet(&g_m.chipset),
+    CHECK(elapse1(&g_m) && !pf_quiet(synced(&g_m)),
           "and one colour clock later the playfield half is still 0: the serializers "
           "are shifting");
     /*
@@ -1939,7 +1975,7 @@ static void test_group4_reset(void)
      * here, with no colour clock in between, it cannot.
      */
     CHECK(am_chipset_reset(&g_m.chipset) == AM_OK, "the chipset is reset directly");
-    CHECK(pf_quiet(&g_m.chipset) && spr_quiet(&g_m.chipset),
+    CHECK(pf_quiet(synced(&g_m)) && spr_quiet(synced(&g_m)),
           "*** and am_chipset_reset puts BOTH flags back to 1 with their own explicit "
           "lines, WITH NO COLOUR CLOCK IN BETWEEN. A field left out of reset keeps its "
           "pre-reset value, and one omission is a non-deterministic machine after a "
@@ -1947,7 +1983,7 @@ static void test_group4_reset(void)
           "nothing - and neither can any check taken after a tick");
 
     CHECK(compose(&g_m) && am_machine_reset(&g_m) == AM_OK
-              && pf_quiet(&g_m.chipset) && spr_quiet(&g_m.chipset),
+              && pf_quiet(synced(&g_m)) && spr_quiet(synced(&g_m)),
           "and after am_machine_reset both flags read 1 as well - here they may have "
           "been re-derived by the reset sequence's own twenty colour clocks rather "
           "than written, and this check says no more than that");
@@ -1965,7 +2001,7 @@ static void test_group5_clxdat(void)
 
     CHECK(compose(&g_m) && am_machine_reset(&g_m) == AM_OK,
           "an unprogrammed machine composes and is reset");
-    CHECK(g_m.chipset.clxdat == CLX_PF1_PF2 && g_m.chipset.clxcon == 0x0000u,
+    CHECK(synced(&g_m)->clxdat == CLX_PF1_PF2 && g_m.chipset.clxcon == 0x0000u,
           "*** CLXDAT READS $0001 IMMEDIATELY AFTER RESET, on a machine whose Denise "
           "is fully quiescent. Reset leaves DIWSTRT = DIWSTOP = 0, which is an OPEN "
           "window, and CLXCON = 0 disables every plane - so PF1-PF2 is \"continuous\" "
@@ -1973,9 +2009,9 @@ static void test_group5_clxdat(void)
           "change it, because the closed form inside den_collide computes the SAME "
           "bit the six-plane loop computed");
     park_the_copper(&g_m);
-    CHECK(chip_clx(&g_m) == CLX_PF1_PF2 && g_m.chipset.clxdat == 0x0000u,
+    CHECK(chip_clx(&g_m) == CLX_PF1_PF2 && synced(&g_m)->clxdat == 0x0000u,
           "a CPU read reports the bit and CLEARS the register (C-CX2's read-and-clear)");
-    CHECK(elapse1(&g_m) && g_m.chipset.clxdat == CLX_PF1_PF2,
+    CHECK(elapse1(&g_m) && synced(&g_m)->clxdat == CLX_PF1_PF2,
           "*** and the NEXT colour clock sets it again - C-CX3's granularity, "
           "unchanged by the gate: the OR happens at every in-window period whether the "
           "engine is quiescent or not, so a read between two ticks is followed by "
@@ -2033,7 +2069,7 @@ static void test_group5_clxdat(void)
             bad++;
             break;
         }
-        if (g_m.chipset.clxdat != want) {
+        if (synced(&g_m)->clxdat != want) {
             bad++;
         }
     }
@@ -2058,12 +2094,12 @@ static void test_group6_resume(void)
 
     /* ---- (iii-b) from DMA ---- */
     setup_dmawake(&g_m);
-    CHECK(pf_quiet(&g_m.chipset),
+    CHECK(pf_quiet(synced(&g_m)),
           "the engine is quiescent before BPLEN goes on: nothing has ever been loaded");
     CHECK(drive_to(&g_m, 101u, 30u), "the beam reaches line 101, colour clock 30");
     chip_write(&g_m, AM_CHIPSET_CUSTOM_DMACON,
                (uint16_t)(DMACON_SET | DMACON_DMAEN | DMACON_BPLEN));
-    CHECK(pf_quiet(&g_m.chipset),
+    CHECK(pf_quiet(synced(&g_m)),
           "*** the DMACON write does NOT clear the flag, and it must not: enabling "
           "bitplane DMA changes no serializer, no history and no tap. What ends "
           "quiescence is the LANDING, one clock later, and that is why the "
@@ -2072,12 +2108,12 @@ static void test_group6_resume(void)
         if (!elapse1(&g_m)) {
             break;
         }
-        if (!pf_quiet(&g_m.chipset)) {
+        if (!pf_quiet(synced(&g_m))) {
             lit = 1;
             break;
         }
     }
-    CHECK(lit && g_m.chipset.den_sr_left > 0u,
+    CHECK(lit && synced(&g_m)->den_sr_left > 0u,
           "*** and the fetch engine's plane-1 landing WAKES IT: den_load's own first "
           "line clears den_pf_quiet, so both of its two callers clear it and a "
           "DMA-fed display is never gated. With the clear at the BPL1DAT register case "
@@ -2115,13 +2151,13 @@ static void test_group6_resume(void)
 
         code_word(w, 0x07u);
         load_latches(&g_m, w);
-        CHECK(!pf_quiet(&g_m.chipset),
+        CHECK(!pf_quiet(synced(&g_m)),
               "a CPU BPL1DAT write clears the flag at den_load, whatever BPU says - "
               "BPU is a DISPLAY decision and the serializers load either way");
         /* sixteen lores pixels = eight colour clocks, then the history
          * keeps the data alive for 64 more hires periods */
         CHECK(drive_to(&g_m, 101u, 54u), "fourteen colour clocks pass");
-        short_ok = !pf_quiet(&g_m.chipset);
+        short_ok = !pf_quiet(synced(&g_m));
         CHECK(short_ok,
               "*** twenty hires periods after the serializers ran dry the flag is "
               "STILL 0: den_sr_left is 0 and den_out is 0, but the six histories are "
@@ -2129,7 +2165,7 @@ static void test_group6_resume(void)
               "term would gate here and freeze the very bits a BPU raise is about to "
               "display");
         CHECK(drive_to(&g_m, 101u, 105u), "and fifty more colour clocks pass");
-        long_ok = pf_quiet(&g_m.chipset);
+        long_ok = pf_quiet(synced(&g_m));
         CHECK(long_ok,
               "*** two hundred hires periods after the drain the flag is 1 again: the "
               "histories are 64 bits wide, every one has shifted out, and the "
@@ -2186,7 +2222,7 @@ static void test_group8_sprites(void)
           "`rgb`, the PLAYFIELD colour, and never a stale `sprite_rgb` - which on an "
           "idle line would have painted the local's initial 0 over the background");
 
-    CHECK(spr_quiet(&g_m.chipset) == 0,
+    CHECK(spr_quiet(synced(&g_m)) == 0,
           "the flag is still 0 while the channel is armed: an armed converter reloads "
           "at every comparator match, so it never stops on its own (F-DS13)");
     disarm_sprite(&g_m, 4u);
@@ -2194,11 +2230,11 @@ static void test_group8_sprites(void)
         if (!elapse1(&g_m)) {
             break;
         }
-        if (spr_quiet(&g_m.chipset)) {
+        if (spr_quiet(synced(&g_m))) {
             break;
         }
     }
-    CHECK(spr_quiet(&g_m.chipset) && oracle_spr_quiet(&g_m.chipset),
+    CHECK(spr_quiet(synced(&g_m)) && oracle_spr_quiet(synced(&g_m)),
           "*** and after SPRxCTL disarms it the channel finishes its sixteen bits and "
           "sprite quiescence is RE-ENTERED at the next line boundary - the half of "
           "scenario (iv) the ADR's first draft never reached, because it armed a "

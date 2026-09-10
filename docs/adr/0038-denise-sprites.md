@@ -215,6 +215,24 @@ the next line's first positions (C-DS7, restated).
 
 ### D4 — Video priority: the resolver, from Table 7-2 and node0159's own case
 
+>
+> **Amended in place 2026-09-09 by ADR-0054 (R0446, ratified) — the SITE
+> moves, the RULE does not.** `den_hold = rgb` — the playfield colour and
+> never the merged one, convention C-DS9 — now lives in `den_emit`, the
+> one helper `den_tick`'s per-period tail and `den_quiet_run` share, and
+> it is still OUTSIDE the `den_units` bound and still the ONE assignment
+> site check 11 counts. Extracting it rather than repeating it is what
+> keeps that count at one; the hold's placement outside the bound is
+> called out in `den_emit`'s header because check 11, being a site count,
+> would not catch a move under it. See ADR-0054 D3.
+>
+> *Amendment A1 of ADR-0054 (RATIFIED 2026-09-10): the count
+> becomes TWO named sites, `den_emit` and `den_emit_run` (the quiet run's
+> fill), both `= rgb` and both outside the bound; check 11 gains a
+> function-site list so that two is a pin and not a bare count. C-DS9 is
+> unchanged in substance.*
+
+
 Let g be the winning sprite group (0–3), v1 := PF1P (BPLCON2 bits 2-0),
 v2 := PF2P (bits 5-3). **A sprite group g is in front of playfield PFn
 iff g < vn** (Table 7-2: value v places the playfield in front of the
@@ -297,6 +315,26 @@ exactly one site).
 
 ### D5 — The Display Representation gains sprite presence; the merge is the only write
 
+>
+> **Amended in place 2026-09-09 by ADR-0054 (R0446, ratified) — the SITE
+> moves, the BOUND does not.** The three buffer stores and `den_units++`
+> now live in `den_emit`, still inside the one
+> `AM_CHIPSET_DEN_LINE_PERIODS` guard check 8 asserts, and `den_emit` is
+> still the only writer of `den_spr` outside reset. `den_quiet_run` emits
+> its run's periods THROUGH `den_emit` rather than storing through
+> pointer aliases, which is why check 8 is unchanged rather than
+> re-written to see aliased stores (ADR-0054 D5 names the alternative and
+> its price). See ADR-0054 D3.
+>
+> *Amendment A1 of ADR-0054 (RATIFIED 2026-09-10): the
+> per-period call cost the quiet run its gain (Gate 4), so `den_quiet_run`
+> now fills through `den_emit_run` — a second named writer of `den_spr`
+> with the same bound computed once and INDEXED stores, not pointer
+> aliases — and check 8 is re-written to two named sites with the run's
+> bound pinned by its spellings. The bound is not traded; the site count
+> is.*
+
+
 `den_line[..][u]` receives D4's colour (the merged one); `den_code`
 stays the PLANAR code of the playfield (unchanged — collision "depends
 only on the actual bits present in the odd-numbered or even-numbered
@@ -315,6 +353,19 @@ the buffer's ONLY reader, which strengthens rather than changes what
 *C9* decided. The window question was decided as C-CX1.)*
 
 ### D6 — Order: `spr_tick` before `den_tick` is now a CONSTRAINT
+
+>
+> **Amended in place 2026-09-09 by ADR-0054 (R0446, ratified) — a SECOND
+> PRODUCER of `present` is LICENSED, explicitly.** `den_sprites` remains
+> the one place that COMPUTES a period's presence. `den_quiet_run`
+> produces `present ≡ 0` without calling it, and the second producer is
+> licensed because its value is derived from the very predicate
+> (`den_spr_quiet`) that governs `den_sprites`' own early-out — the same
+> fact, read once per run instead of once per period. The ORDER this
+> decision constrains is unchanged, and gains a second reason: it is
+> coupling (a) of ADR-0054 D1's observation contract. See ADR-0054
+> D2/D3.
+
 
 ADR-0037 D6 left the `spr_tick`/`den_tick` order free and predicted this
 release would fix it. It is fixed: `spr_tick` lands a line's DATA/DATB at
@@ -335,6 +386,17 @@ Sprite DMA sequencing, VSTART/VSTOP, reuse, the field restart: R0412's,
 untouched.
 
 ### D8 — Gate 3 bounds and Gate 4 obligations
+
+>
+> **Amended in place 2026-09-09 by ADR-0054 (R0446, ratified).**
+> `den_sprites`' single call site (check 10) is unchanged — it is still
+> called only from `den_tick` — and so is `den_tick`'s own position by
+> name (check 1). What R0446 adds is that `den_tick` is now called from
+> TWO places itself: `am_chipset_tick`'s `hpos == 0` branch and
+> `den_flush`'s replay. That is not a widening of this decision's
+> single-site claims, which are about the helpers' callers inside Denise;
+> it is the deferral, pinned by checks 17 and 18. See ADR-0054 D1/D3.
+
 
 Gate 3 (Opus, `gate-new-mechanism-implementation`) implements D1–D6
 with these bounds, exhaustive:

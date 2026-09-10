@@ -270,6 +270,25 @@ static uint16_t bus_read16(am_machine_t *m, uint32_t address)
 
 /* CLXDAT through the BUS - the historically faithful path, the one that
  * exercises am_memory.c's READ_EFFECT dispatch. It COSTS machine time. */
+/*
+ * R0446 (ADR-0054 D4) - THE OBSERVATION SYNC. Since the deferred Denise,
+ * den_tick's per-clock work runs at the first OBSERVATION after its
+ * clock. This suite reads clxdat WHITE-BOX, straight out of
+ * am_chipset_t, rather than through the read-and-clear path (the whole
+ * point of the white-box reads: a bus read would take four colour clocks
+ * and clear the register), so it is exactly the population D4 puts
+ * outside the contract and hands this entry point. Every direct read
+ * below is preceded by one of these.
+ *
+ * A sync is OBSERVATIONALLY NEUTRAL (D1), so every assertion here means
+ * what it meant. chip_clx and bus_clx need no sync: the read-and-clear
+ * path IS a flush site (D1 site 3).
+ */
+static void den_sync(am_machine_t *m)
+{
+    (void)am_chipset_denise_sync(&m->chipset);
+}
+
 static uint16_t bus_clx(am_machine_t *m)
 {
     return bus_read16(m, REG_CLXDAT);
@@ -429,6 +448,7 @@ static uint16_t one_clock(am_machine_t *m)
     if (!elapse(m, 1u)) {
         return 0xEEEEu;
     }
+    den_sync(m);   /* R0446 (ADR-0054 D4): a white-box read of Denise state */
     return m->chipset.clxdat;
 }
 
@@ -471,6 +491,7 @@ static void test_group1_continuous(void)
     printf("test_group1_continuous\n");
 
     CHECK(stage(&g_m, BPU(1), 0x0000u), "a machine stages with CLXCON = 0");
+    den_sync(&g_m);   /* R0446 (ADR-0054 D4): a white-box read of Denise state */
     CHECK(bus_clx(&g_m) == CLX_PF1_PF2 && g_m.chipset.clxdat == 0x0000u,
           "*** A BUS READ OF $DFF00E RETURNS $0001 AND LEAVES CLXDAT EXACTLY 0. Both "
           "halves matter: the value is the continuous bit an unprogrammed, "
@@ -491,6 +512,7 @@ static void test_group1_continuous(void)
             all_bpu_ok = 0;
             continue;
         }
+        den_sync(&g_m);   /* R0446 (ADR-0054 D4): a white-box read of Denise state */
         got = g_m.chipset.clxdat;
         if (got != CLX_PF1_PF2) {
             all_bpu_ok = 0;
@@ -512,6 +534,7 @@ static void test_group1_continuous(void)
               "a machine stages with EVERY match value set and NO plane enabled");
         (void)bus_clx(&g_m);
         CHECK(elapse(&g_m, 1u), "one colour clock passes");
+        den_sync(&g_m);   /* R0446 (ADR-0054 D4): a white-box read of Denise state */
         with_matches = g_m.chipset.clxdat;
 
         CHECK(stage(&g_m, BPU(1), (uint16_t)(CLX_ENBP(1)
@@ -519,6 +542,7 @@ static void test_group1_continuous(void)
               "and again with plane 1 ENABLED and every match value still set");
         (void)bus_clx(&g_m);
         CHECK(elapse(&g_m, 1u), "one colour clock passes");
+        den_sync(&g_m);   /* R0446 (ADR-0054 D4): a white-box read of Denise state */
         with_one_enable = g_m.chipset.clxdat;
 
         CHECK(with_matches == CLX_PF1_PF2 && with_one_enable == 0x0000u,
@@ -544,6 +568,7 @@ static void test_group1_continuous(void)
         if (!finish_line(&g_m)) {
             closed_ok = 0;
         }
+        den_sync(&g_m);   /* R0446 (ADR-0054 D4): a white-box read of Denise state */
         if (g_m.chipset.clxdat != 0x0000u) {
             closed_ok = 0;
         }
@@ -787,6 +812,7 @@ static void test_group3_pairs(void)
     arm_sprite(&g_m, 1u, 100u, 0, 0xFFFFu, 0x0000u);
     (void)bus_clx(&g_m);
     CHECK(finish_line(&g_m), "a whole line completes with sprite 1 alone");
+    den_sync(&g_m);   /* R0446 (ADR-0054 D4): a white-box read of Denise state */
     off = g_m.chipset.clxdat;
 
     CHECK(stage(&g_m, BPU(0), (uint16_t)(pf1_only | CLX_ENSP(0))),
@@ -794,6 +820,7 @@ static void test_group3_pairs(void)
     arm_sprite(&g_m, 1u, 100u, 0, 0xFFFFu, 0x0000u);
     (void)bus_clx(&g_m);
     CHECK(finish_line(&g_m), "a whole line completes");
+    den_sync(&g_m);   /* R0446 (ADR-0054 D4): a white-box read of Denise state */
     on = g_m.chipset.clxdat;
 
     CHECK(off == 0x0000u && on == CLX_PF1_SP(0),
@@ -812,6 +839,7 @@ static void test_group3_pairs(void)
         if (!finish_line(&g_m)) {
             pairs_ok = 0;
         }
+        den_sync(&g_m);   /* R0446 (ADR-0054 D4): a white-box read of Denise state */
         if (g_m.chipset.clxdat != pair_bit[c]) {
             pairs_ok = 0;
         }
@@ -828,6 +856,7 @@ static void test_group3_pairs(void)
     arm_sprite(&g_m, 1u, 100u, 1, 0xFFFFu, 0x0000u);    /* ATT in the ODD CTL */
     (void)bus_clx(&g_m);
     CHECK(finish_line(&g_m), "a line completes with an ATTACHED pair");
+    den_sync(&g_m);   /* R0446 (ADR-0054 D4): a white-box read of Denise state */
     att_off = g_m.chipset.clxdat;
 
     CHECK(stage(&g_m, BPU(0), (uint16_t)(pf1_only | CLX_ENSP(0))),
@@ -836,6 +865,7 @@ static void test_group3_pairs(void)
     arm_sprite(&g_m, 1u, 100u, 1, 0xFFFFu, 0x0000u);
     (void)bus_clx(&g_m);
     CHECK(finish_line(&g_m), "a line completes");
+    den_sync(&g_m);   /* R0446 (ADR-0054 D4): a white-box read of Denise state */
     att_on = g_m.chipset.clxdat;
 
     CHECK(att_off == off && att_on == on
@@ -906,10 +936,12 @@ static void test_group4_read_and_clear(void)
 
     (void)bus_clx(&g_m);
     CHECK(elapse(&g_m, 1u), "one further colour clock passes");
+    den_sync(&g_m);   /* R0446 (ADR-0054 D4): a white-box read of Denise state */
     after = g_m.chipset.clxdat;
     CHECK(after == CLX_PF1_PF2,
           "...and bits set AGAIN after further pixels: the clear is not a disable");
 
+    den_sync(&g_m);   /* R0446 (ADR-0054 D4): a white-box read of Denise state */
     kept = g_m.chipset.clxdat;
     {
         uint16_t value = 0xEEEEu;
@@ -917,6 +949,7 @@ static void test_group4_read_and_clear(void)
         const_path = am_chipset_custom_read(&g_m.chipset, AM_CHIPSET_CUSTOM_CLXDAT,
                                             &value);
     }
+    den_sync(&g_m);   /* R0446 (ADR-0054 D4): a white-box read of Denise state */
     CHECK(const_path == AM_ERROR_INVALID_ARGUMENT && g_m.chipset.clxdat == kept,
           "*** THE CONST PATH NEVER CLEARS IT: am_chipset_custom_read - "
           "`const am_chipset_t *` by ADR-0023 D2 - REJECTS the CLXDAT select as a "
@@ -926,6 +959,7 @@ static void test_group4_read_and_clear(void)
           "(ADR-0031 D6's class, second member)");
 
     /* ---- a WRITE to $00E is a direction mismatch and changes nothing ---- */
+    den_sync(&g_m);   /* R0446 (ADR-0054 D4): a white-box read of Denise state */
     kept = g_m.chipset.clxdat;
     CHECK(bus_write16(&g_m, REG_CLXDAT, 0xFFFFu) == AM_OK
               && g_m.chipset.clxdat != 0xFFFFu,
@@ -982,6 +1016,7 @@ static void test_group5_modes(void)
         if (!elapse(&g_m, 12u)) {
             all_same = 0;
         }
+        den_sync(&g_m);   /* R0446 (ADR-0054 D4): a white-box read of Denise state */
         answer[mode] = g_m.chipset.clxdat;
         picture[mode] = line_hash(&g_m, 4u * (SCAN_H + 1u), 4u * (SCAN_H + 11u));
     }
@@ -1045,6 +1080,7 @@ static void test_group6_copper(void)
     CHECK(g_m.chipset.den_color[31] == 0x0ABCu,
           "the Copper list DID execute - its MOVE to COLOR31 $1BE landed, which is the "
           "positive control the next assertion needs");
+    den_sync(&g_m);   /* R0446 (ADR-0054 D4): a white-box read of Denise state */
     CHECK(g_m.chipset.clxdat == 0x0000u,
           "*** ...and its MOVE to $00E landed NOWHERE: CLXDAT is still 0 after two "
           "lines, not $FFFF. cop_move_allowed refuses every offset below $040 "
@@ -1106,6 +1142,7 @@ static void test_group7_window(void)
     CHECK(finish_line(&g_m), "a line completes");
     (void)bus_clx(&g_m);
     CHECK(finish_line(&g_m), "and the measured line completes");
+    den_sync(&g_m);   /* R0446 (ADR-0054 D4): a white-box read of Denise state */
     closed = g_m.chipset.clxdat;
 
     CHECK(compose(&g_m) == AM_OK, "a machine composes with the window shut, CLXCON 0");
@@ -1117,6 +1154,7 @@ static void test_group7_window(void)
     CHECK(finish_line(&g_m), "a line completes");
     (void)bus_clx(&g_m);
     CHECK(finish_line(&g_m), "and the measured line completes");
+    den_sync(&g_m);   /* R0446 (ADR-0054 D4): a white-box read of Denise state */
     closed_all = g_m.chipset.clxdat;
 
     /* ---- and the SAME overlap with the window open ---- */
@@ -1125,6 +1163,7 @@ static void test_group7_window(void)
     arm_sprite(&g_m, 2u, 100u, 0, 0xFFFFu, 0x0000u);
     (void)bus_clx(&g_m);
     CHECK(finish_line(&g_m), "the measured line completes");
+    den_sync(&g_m);   /* R0446 (ADR-0054 D4): a white-box read of Denise state */
     open_bits = g_m.chipset.clxdat;
 
     CHECK(closed == 0x0000u && closed_all == 0x0000u && open_bits == CLX_SP01_SP23,
@@ -1255,6 +1294,7 @@ static void test_group9_invariance(void)
           "den_hist) that test_timing_master_clock.c has asserted since R0427. R0429's "
           "two scalars are declared AFTER den_hist precisely so that frozen assertion "
           "keeps its meaning (ADR-0039 D1, Gate 2 attempt 1's B2)");
+    den_sync(&g_m);   /* R0446 (ADR-0054 D4): a white-box read of Denise state */
     CHECK(g_m.chipset.den_units == 880u,
           "...and den_units is still 880 after those steps: 4 x 200 periods over the "
           "200 colour clocks, on top of the 80 am_machine_reset itself emits. R0429 "
@@ -1266,6 +1306,7 @@ static void test_group9_invariance(void)
                                            "the machine but does not run reset's own "
                                            "twenty colour clocks; am_machine_reset "
                                            "does, and D5 obligation 9(ii) says so");
+    den_sync(&g_m);   /* R0446 (ADR-0054 D4): a white-box read of Denise state */
     CHECK(g_m.chipset.clxdat == CLX_PF1_PF2 && g_m.chipset.clxcon == 0x0000u,
           "*** (ii) CLXDAT READS $0001 IMMEDIATELY AFTER RESET on an unprogrammed "
           "machine, and CLXCON is 0. Reset leaves DIWSTRT = DIWSTOP = 0, which is an "
@@ -1276,6 +1317,7 @@ static void test_group9_invariance(void)
           "memcmp across time must respect it");
     chip_write(&g_m, AM_CHIPSET_CUSTOM_CLXCON, 0xFFFFu);
     CHECK(am_machine_reset(&g_m) == AM_OK, "the machine is reset again");
+    den_sync(&g_m);   /* R0446 (ADR-0054 D4): a white-box read of Denise state */
     CHECK(g_m.chipset.clxcon == 0x0000u && g_m.chipset.clxdat == CLX_PF1_PF2,
           "...and an explicit am_machine_reset puts CLXCON back to 0 from $FFFF - the "
           "reset line is SPELLED, not inherited from a memset that am_chipset_reset is "
@@ -1287,6 +1329,7 @@ static void test_group9_invariance(void)
             steps_ok = 0;
         }
     }
+    den_sync(&g_m);   /* R0446 (ADR-0054 D4): a white-box read of Denise state */
     CHECK(steps_ok && g_m.chipset.clxdat == CLX_PF1_PF2,
           "...and it is still EXACTLY $0001 after 100 NOP steps: with no sprite armed "
           "and no plane enabled no other bit can set, and bit 0 is sticky until a read "
@@ -1306,6 +1349,9 @@ static void test_group9_invariance(void)
             frame_ok = 0;
         }
     }
+    den_sync(&g_a);   /* R0446 (ADR-0054 D4): BOTH instances, so the
+                       * cross-instance comparison still compares equals */
+    den_sync(&g_b);
     CHECK(frame_ok && memcmp(&g_a.chipset, &g_b.chipset, sizeof(g_a.chipset)) == 0
               && g_a.chipset.clxdat != 0x0000u,
           "*** (iii) two machines driven by the same script are BYTE-IDENTICAL across "
@@ -1356,6 +1402,9 @@ static void test_group10_structural(void)
             same_pixels = 0;
         }
     }
+    den_sync(&g_a);   /* R0446 (ADR-0054 D4): BOTH instances, so the
+                       * cross-instance comparison still compares equals */
+    den_sync(&g_b);
     if (memcmp(&g_a.chipset.den_line[0][0], &g_b.chipset.den_line[0][0],
                sizeof(g_a.chipset.den_line)) != 0
             || memcmp(&g_a.chipset.den_code[0][0], &g_b.chipset.den_code[0][0],
@@ -1376,6 +1425,7 @@ static void test_group10_structural(void)
     CHECK(stage(&g_m, BPU(1), (uint16_t)(CLX_ENBP(1) | CLX_MVBP(1))),
           "a machine stages with every bit suppressed");
     (void)bus_clx(&g_m);
+    den_sync(&g_m);   /* R0446 (ADR-0054 D4): a white-box read of Denise state */
     CHECK(bus_write16(&g_m, REG_CLXCON, 0x00C3u) == AM_OK
               && g_m.chipset.clxdat == 0x0000u,
           "a CPU write to CLXCON leaves clxdat alone - the write path never touches it");
