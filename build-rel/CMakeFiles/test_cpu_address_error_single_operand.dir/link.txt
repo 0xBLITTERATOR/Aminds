@@ -1,1 +1,0 @@
-/usr/bin/cc -O3 -DNDEBUG CMakeFiles/test_cpu_address_error_single_operand.dir/tests/machine/test_cpu_address_error_single_operand.c.o -o test_cpu_address_error_single_operand  libaminds_machine.a

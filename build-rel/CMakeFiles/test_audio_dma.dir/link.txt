@@ -1,1 +1,0 @@
-/usr/bin/cc -O3 -DNDEBUG CMakeFiles/test_audio_dma.dir/tests/machine/test_audio_dma.c.o -o test_audio_dma  libaminds_machine.a

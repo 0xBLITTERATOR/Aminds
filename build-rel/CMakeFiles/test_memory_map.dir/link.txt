@@ -1,1 +1,0 @@
-/usr/bin/cc -O3 -DNDEBUG -Wl,--wrap=am_memory_read8 -Wl,--wrap=am_memory_read16 -Wl,--wrap=am_memory_read32 -Wl,--wrap=am_memory_write8 -Wl,--wrap=am_memory_write16 -Wl,--wrap=am_memory_write32 CMakeFiles/test_memory_map.dir/tests/machine/test_memory_map.c.o CMakeFiles/test_memory_map.dir/tests/machine/memfault.c.o -o test_memory_map  libaminds_machine.a

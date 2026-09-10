@@ -1,1 +1,0 @@
-/usr/bin/cc -O3 -DNDEBUG CMakeFiles/test_display_sink.dir/tests/machine/test_display_sink.c.o -o test_display_sink  libaminds_machine.a

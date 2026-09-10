@@ -1,1 +1,0 @@
-/usr/bin/cc -O3 -DNDEBUG CMakeFiles/test_denise_trace.dir/tests/machine/test_denise_trace.c.o -o test_denise_trace  libaminds_machine.a

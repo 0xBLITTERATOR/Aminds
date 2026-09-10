@@ -1,1 +1,0 @@
-/usr/bin/cc -O3 -DNDEBUG -Wl,--wrap=am_memory_read8 -Wl,--wrap=am_memory_read16 -Wl,--wrap=am_memory_read32 -Wl,--wrap=am_memory_write8 -Wl,--wrap=am_memory_write16 -Wl,--wrap=am_memory_write32 CMakeFiles/am68k_vectors.dir/tests/vectors/am68k_vectors.c.o CMakeFiles/am68k_vectors.dir/tests/vectors/vecmem.c.o -o am68k_vectors  libaminds_machine.a

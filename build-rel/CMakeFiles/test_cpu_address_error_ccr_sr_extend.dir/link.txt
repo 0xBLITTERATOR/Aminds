@@ -1,1 +1,0 @@
-/usr/bin/cc -O3 -DNDEBUG CMakeFiles/test_cpu_address_error_ccr_sr_extend.dir/tests/machine/test_cpu_address_error_ccr_sr_extend.c.o -o test_cpu_address_error_ccr_sr_extend  libaminds_machine.a

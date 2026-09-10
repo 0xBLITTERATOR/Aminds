@@ -1,1 +1,0 @@
-/usr/bin/cc -O3 -DNDEBUG CMakeFiles/test_cpu_address_error_movem.dir/tests/machine/test_cpu_address_error_movem.c.o -o test_cpu_address_error_movem  libaminds_machine.a

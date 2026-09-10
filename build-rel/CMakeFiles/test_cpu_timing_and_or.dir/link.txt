@@ -1,1 +1,0 @@
-/usr/bin/cc -O3 -DNDEBUG CMakeFiles/test_cpu_timing_and_or.dir/tests/machine/test_cpu_timing_and_or.c.o -o test_cpu_timing_and_or  libaminds_machine.a

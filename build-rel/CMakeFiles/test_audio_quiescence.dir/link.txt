@@ -1,1 +1,0 @@
-/usr/bin/cc -O3 -DNDEBUG CMakeFiles/test_audio_quiescence.dir/tests/machine/test_audio_quiescence.c.o -o test_audio_quiescence  libaminds_machine.a

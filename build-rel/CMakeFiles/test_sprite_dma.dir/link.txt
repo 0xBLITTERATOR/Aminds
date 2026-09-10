@@ -1,1 +1,0 @@
-/usr/bin/cc -O3 -DNDEBUG CMakeFiles/test_sprite_dma.dir/tests/machine/test_sprite_dma.c.o -o test_sprite_dma  libaminds_machine.a

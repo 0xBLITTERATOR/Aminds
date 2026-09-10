@@ -1,1 +1,0 @@
-/usr/bin/cc -O3 -DNDEBUG CMakeFiles/bench_trace_hook_cost.dir/tests/bench/bench_trace_hook_cost.c.o -o bench_trace_hook_cost  libaminds_machine.a

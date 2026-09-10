@@ -1,1 +1,0 @@
-/usr/bin/cc -O3 -DNDEBUG CMakeFiles/test_cpu_timing_andi_eori_ori.dir/tests/machine/test_cpu_timing_andi_eori_ori.c.o -o test_cpu_timing_andi_eori_ori  libaminds_machine.a

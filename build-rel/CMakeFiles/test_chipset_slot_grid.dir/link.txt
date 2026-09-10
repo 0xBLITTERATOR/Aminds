@@ -1,1 +1,0 @@
-/usr/bin/cc -O3 -DNDEBUG CMakeFiles/test_chipset_slot_grid.dir/tests/machine/test_chipset_slot_grid.c.o -o test_chipset_slot_grid  libaminds_machine.a

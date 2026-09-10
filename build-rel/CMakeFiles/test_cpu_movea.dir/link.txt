@@ -1,1 +1,0 @@
-/usr/bin/cc -O3 -DNDEBUG CMakeFiles/test_cpu_movea.dir/tests/machine/test_cpu_movea.c.o -o test_cpu_movea  libaminds_machine.a

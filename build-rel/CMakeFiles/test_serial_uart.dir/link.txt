@@ -1,1 +1,0 @@
-/usr/bin/cc -O3 -DNDEBUG CMakeFiles/test_serial_uart.dir/tests/machine/test_serial_uart.c.o -o test_serial_uart  libaminds_machine.a

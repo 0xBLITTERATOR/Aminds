@@ -1,0 +1,345 @@
+experiment: CIA-A port_a_input=FB (tk0=0 rdy=0 wpro=0 all=0 feed=0)
+[frame 25] cck=1770604 pc=FC060E exec       sr=2704 stopped=0 | dmacon=0000 intena=0000 intreq=0020 bplcon0=0200 diwstrt=0000 diwstop=0000 ddf=0000/0000 cop1lc=000000 cop_pc[min..max]=000000..000000 color0=444 | ciaA pra=02 ciaB prb=00 | blits=0 done=0 busy=0 | bm@000000 last-change-fr=0 changes=0 | loop entries=0 found=0 bound=0
+   intreq raises: b5=2 | ciaA icr: | ciaB icr: | ciaA ta=0000/FFFF cra=00 tb=0000/FFFF crb=00 icrm=00 tod=000019 | ciaB ta=0000/FFFF cra=00 tb=0000/FFFF crb=00 icrm=00 tod=001E78 | fed=0
+[frame 50] cck=3541201 pc=FC0610 exec       sr=2704 stopped=0 | dmacon=0000 intena=0000 intreq=0020 bplcon0=0200 diwstrt=0000 diwstop=0000 ddf=0000/0000 cop1lc=000000 cop_pc[min..max]=000000..000000 color0=444 | ciaA pra=02 ciaB prb=00 | blits=0 done=0 busy=0 | bm@000000 last-change-fr=0 changes=0 | loop entries=0 found=0 bound=0
+   intreq raises: b5=2 | ciaA icr: | ciaB icr: | ciaA ta=0000/FFFF cra=00 tb=0000/FFFF crb=00 icrm=00 tod=000032 | ciaB ta=0000/FFFF cra=00 tb=0000/FFFF crb=00 icrm=00 tod=003CF0 | fed=0
+[frame 75] cck=5311801 pc=FC099E exec       sr=0000 stopped=0 | dmacon=0200 intena=4004 intreq=0020 bplcon0=0200 diwstrt=0000 diwstop=0000 ddf=0000/0000 cop1lc=000000 cop_pc[min..max]=000000..000000 color0=888 | ciaA pra=02 ciaB prb=00 | blits=0 done=0 busy=0 | bm@000000 last-change-fr=0 changes=0 | loop entries=0 found=0 bound=0
+   intreq raises: b5=2 | ciaA icr: | ciaB icr: | ciaA ta=0000/FFFF cra=00 tb=0000/FFFF crb=00 icrm=00 tod=00004B | ciaB ta=0000/FFFF cra=00 tb=0000/FFFF crb=00 icrm=00 tod=005B68 | fed=0
+[frame 100] cck=7082401 pc=FC099E exec       sr=0000 stopped=0 | dmacon=0200 intena=4004 intreq=0020 bplcon0=0200 diwstrt=0000 diwstop=0000 ddf=0000/0000 cop1lc=000000 cop_pc[min..max]=000000..000000 color0=888 | ciaA pra=02 ciaB prb=00 | blits=0 done=0 busy=0 | bm@000000 last-change-fr=0 changes=0 | loop entries=0 found=0 bound=0
+   intreq raises: b5=2 | ciaA icr: | ciaB icr: | ciaA ta=0000/FFFF cra=00 tb=0000/FFFF crb=00 icrm=00 tod=000064 | ciaB ta=0000/FFFF cra=00 tb=0000/FFFF crb=00 icrm=00 tod=0079E0 | fed=0
+[frame 125] cck=8853080 pc=FC39B4 audio      sr=0009 stopped=0 | dmacon=03F0 intena=602C intreq=0060 bplcon0=1302 diwstrt=2C81 diwstop=F4C1 ddf=0038/00D0 cop1lc=000420 cop_pc[min..max]=00046C..00046C color0=FFF | ciaA pra=F8 ciaB prb=FF | blits=1 done=1 busy=0 | bm@001F40 last-change-fr=121 changes=1 | loop entries=0 found=0 bound=0
+   intreq raises: b5=18 b6=1 | ciaA icr: | ciaB icr: | ciaA ta=0000/FFFF cra=00 tb=C8AA/FFFF crb=08 icrm=0A tod=000006 | ciaB ta=0000/FFFF cra=00 tb=0000/FFFF crb=80 icrm=04 tod=000138 | fed=0
+[frame 150] cck=10623680 pc=FE5B80 kmap/kbd/gp/inp/con sr=0008 stopped=0 | dmacon=03F0 intena=602C intreq=0060 bplcon0=1302 diwstrt=2C81 diwstop=F4C1 ddf=0038/00D0 cop1lc=000420 cop_pc[min..max]=00046C..0004C2 color0=FFF | ciaA pra=F8 ciaB prb=FF | blits=1 done=1 busy=0 | bm@001F40 last-change-fr=121 changes=1 | loop entries=0 found=0 bound=0
+   intreq raises: b5=43 b6=1 | ciaA icr: | ciaB icr: | ciaA ta=0000/FFFF cra=00 tb=C8AA/FFFF crb=08 icrm=0A tod=00001F | ciaB ta=0000/FFFF cra=00 tb=0000/FFFF crb=80 icrm=04 tod=000138 | fed=0
+[frame 175] cck=12394282 pc=FC16BC exec       sr=0010 stopped=0 | dmacon=03F0 intena=602C intreq=0060 bplcon0=1302 diwstrt=2C81 diwstop=F4C1 ddf=0038/00D0 cop1lc=000420 cop_pc[min..max]=00046C..000516 color0=FFF | ciaA pra=F8 ciaB prb=FF | blits=1 done=1 busy=0 | bm@001F40 last-change-fr=121 changes=1 | loop entries=0 found=0 bound=0
+   intreq raises: b5=68 b6=1 | ciaA icr: | ciaB icr: | ciaA ta=0000/FFFF cra=00 tb=C8AA/FFFF crb=08 icrm=0A tod=000038 | ciaB ta=0000/FFFF cra=00 tb=0000/FFFF crb=80 icrm=04 tod=000138 | fed=0
+[frame 200] cck=14164882 pc=FC1812 exec       sr=0014 stopped=0 | dmacon=03F0 intena=602C intreq=0060 bplcon0=1302 diwstrt=2C81 diwstop=F4C1 ddf=0038/00D0 cop1lc=000420 cop_pc[min..max]=00046C..0004C2 color0=FFF | ciaA pra=F8 ciaB prb=FF | blits=1 done=1 busy=0 | bm@001F40 last-change-fr=121 changes=1 | loop entries=0 found=0 bound=0
+   intreq raises: b2=2 b5=93 b6=1 | ciaA icr: | ciaB icr: | ciaA ta=0000/FFFF cra=00 tb=C8AA/FFFF crb=08 icrm=0A tod=000051 | ciaB ta=0000/FFFF cra=00 tb=0000/FFFF crb=80 icrm=04 tod=000138 | fed=0
+[frame 225] cck=15935480 pc=FC15E0 exec       sr=0000 stopped=0 | dmacon=03F0 intena=602C intreq=0060 bplcon0=1302 diwstrt=2C81 diwstop=F4C1 ddf=0038/00D0 cop1lc=000420 cop_pc[min..max]=00046C..00046C color0=FFF | ciaA pra=F8 ciaB prb=FF | blits=1 done=1 busy=0 | bm@001F40 last-change-fr=121 changes=1 | loop entries=0 found=0 bound=0
+   intreq raises: b2=4 b5=118 b6=1 | ciaA icr: | ciaB icr: | ciaA ta=0000/FFFF cra=00 tb=C8AA/FFFF crb=08 icrm=0A tod=00006A | ciaB ta=0000/FFFF cra=00 tb=0000/FFFF crb=80 icrm=04 tod=000138 | fed=0
+[frame 250] cck=17706080 pc=FC6BDC graphics   sr=0004 stopped=0 | dmacon=03F0 intena=602C intreq=0060 bplcon0=1302 diwstrt=2C81 diwstop=F4C1 ddf=0038/00D0 cop1lc=000420 cop_pc[min..max]=00046C..00046C color0=FFF | ciaA pra=F8 ciaB prb=FF | blits=1 done=1 busy=0 | bm@001F40 last-change-fr=121 changes=1 | loop entries=0 found=0 bound=0
+   intreq raises: b2=7 b5=143 b6=1 | ciaA icr: | ciaB icr: | ciaA ta=0000/FFFF cra=00 tb=C8AA/FFFF crb=08 icrm=0A tod=000083 | ciaB ta=0000/FFFF cra=00 tb=0000/FFFF crb=80 icrm=04 tod=000138 | fed=0
+[frame 275] cck=19476604 pc=FC3130 exec       sr=0018 stopped=0 | dmacon=03D0 intena=602C intreq=0060 bplcon0=0000 diwstrt=2C81 diwstop=F4C1 ddf=0038/00D0 cop1lc=000420 cop_pc[min..max]=000276..00B0DC color0=780 | ciaA pra=F8 ciaB prb=FF | blits=1 done=1 busy=0 | bm@00031A last-change-fr=262 changes=3 | loop entries=0 found=0 bound=0
+   intreq raises: b2=10 b5=168 b6=1 | ciaA icr: | ciaB icr: | ciaA ta=0000/FFFF cra=00 tb=C8AA/FFFF crb=08 icrm=0A tod=00009C | ciaB ta=0000/FFFF cra=00 tb=0000/FFFF crb=80 icrm=04 tod=000138 | fed=0
+[frame 300] cck=21247201 pc=FC3130 exec       sr=0018 stopped=0 | dmacon=03D0 intena=602C intreq=0060 bplcon0=0000 diwstrt=2C81 diwstop=F4C1 ddf=0038/00D0 cop1lc=000420 cop_pc[min..max]=000276..00B0D8 color0=780 | ciaA pra=F8 ciaB prb=FF | blits=1 done=1 busy=0 | bm@00031A last-change-fr=262 changes=3 | loop entries=0 found=0 bound=0
+   intreq raises: b2=15 b5=193 b6=1 | ciaA icr: | ciaB icr: | ciaA ta=0000/FFFF cra=00 tb=C8AA/FFFF crb=08 icrm=0A tod=0000B5 | ciaB ta=0000/FFFF cra=00 tb=0000/FFFF crb=80 icrm=04 tod=000138 | fed=0
+[frame 325] cck=23017882 pc=FC1812 exec       sr=0004 stopped=0 | dmacon=02D0 intena=602C intreq=00E8 bplcon0=0000 diwstrt=2C81 diwstop=F4C1 ddf=0038/00D0 cop1lc=000420 cop_pc[min..max]=00046C..000CFE color0=780 | ciaA pra=F8 ciaB prb=FF | blits=1 done=1 busy=0 | bm@00031A last-change-fr=325 changes=6 | loop entries=0 found=0 bound=0
+   intreq raises: b2=19 b3=9 b5=218 b6=1 b7=1 | ciaA icr: b1=9 | ciaB icr: | ciaA ta=0000/FFFF cra=00 tb=0863/0863 crb=08 icrm=0A tod=0000CE | ciaB ta=0000/FFFF cra=00 tb=0000/FFFF crb=80 icrm=04 tod=000138 | fed=0
+[frame 350] cck=24788482 pc=FC6BFC graphics   sr=0008 stopped=0 | dmacon=02D0 intena=602C intreq=00E0 bplcon0=0000 diwstrt=2C81 diwstop=F4C1 ddf=0038/00D0 cop1lc=000420 cop_pc[min..max]=000276..00046E color0=780 | ciaA pra=F8 ciaB prb=FF | blits=1 done=1 busy=0 | bm@00031A last-change-fr=325 changes=6 | loop entries=0 found=0 bound=0
+   intreq raises: b2=19 b3=9 b5=243 b6=1 b7=1 | ciaA icr: b1=9 | ciaB icr: | ciaA ta=0000/FFFF cra=00 tb=0863/0863 crb=08 icrm=0A tod=0000E7 | ciaB ta=0000/FFFF cra=00 tb=0000/FFFF crb=80 icrm=04 tod=000138 | fed=0
+[frame 375] cck=26559082 pc=FC5A78 graphics   sr=0011 stopped=0 | dmacon=02D0 intena=602C intreq=00E0 bplcon0=0302 diwstrt=0581 diwstop=40C1 ddf=0038/00D0 cop1lc=000420 cop_pc[min..max]=00046C..00B8E4 color0=FFF | ciaA pra=F8 ciaB prb=FF | blits=556 done=555 busy=1 | bm@00031A last-change-fr=371 changes=12 | loop entries=1 found=258 bound=258
+   intreq raises: b2=23 b3=9 b5=268 b6=1 b7=1 | ciaA icr: b1=9 | ciaB icr: | ciaA ta=0000/FFFF cra=00 tb=0863/0863 crb=08 icrm=0A tod=000100 | ciaB ta=0000/FFFF cra=00 tb=0000/FFFF crb=80 icrm=04 tod=000138 | fed=0
+[frame 400] cck=28329682 pc=FE9C42 trackdisk  sr=0004 stopped=0 | dmacon=03D0 intena=602C intreq=00E0 bplcon0=0302 diwstrt=0581 diwstop=40C1 ddf=0038/00D0 cop1lc=000420 cop_pc[min..max]=00046C..00B8E4 color0=FFF | ciaA pra=F8 ciaB prb=FF | blits=634 done=634 busy=0 | bm@00031A last-change-fr=393 changes=13 | loop entries=1 found=421 bound=421
+   intreq raises: b2=27 b3=11 b5=293 b6=1 b7=1 | ciaA icr: b1=11 | ciaB icr: | ciaA ta=0000/FFFF cra=00 tb=0863/0863 crb=08 icrm=0A tod=000119 | ciaB ta=0000/FFFF cra=00 tb=0000/FFFF crb=80 icrm=04 tod=000138 | fed=0
+[frame 425] cck=30100282 pc=FE9C42 trackdisk  sr=0004 stopped=0 | dmacon=03D0 intena=602C intreq=00E0 bplcon0=0302 diwstrt=0581 diwstop=40C1 ddf=0038/00D0 cop1lc=000420 cop_pc[min..max]=00046C..00B8E4 color0=FFF | ciaA pra=F8 ciaB prb=FF | blits=634 done=634 busy=0 | bm@00031A last-change-fr=393 changes=13 | loop entries=1 found=421 bound=421
+   intreq raises: b2=32 b3=11 b5=318 b6=1 b7=1 | ciaA icr: b1=11 | ciaB icr: | ciaA ta=0000/FFFF cra=00 tb=0863/0863 crb=08 icrm=0A tod=000132 | ciaB ta=0000/FFFF cra=00 tb=0000/FFFF crb=80 icrm=04 tod=000138 | fed=0
+[frame 450] cck=31870882 pc=FE9C76 trackdisk  sr=0004 stopped=0 | dmacon=03D0 intena=602C intreq=00E0 bplcon0=0302 diwstrt=0581 diwstop=40C1 ddf=0038/00D0 cop1lc=000420 cop_pc[min..max]=00046C..00B8E4 color0=FFF | ciaA pra=F8 ciaB prb=FF | blits=634 done=634 busy=0 | bm@00031A last-change-fr=393 changes=13 | loop entries=1 found=421 bound=421
+   intreq raises: b2=39 b3=12 b5=343 b6=1 b7=1 | ciaA icr: b1=12 | ciaB icr: | ciaA ta=0000/FFFF cra=00 tb=0863/0863 crb=08 icrm=0A tod=00014B | ciaB ta=0000/FFFF cra=00 tb=0000/FFFF crb=80 icrm=04 tod=000138 | fed=0
+[frame 475] cck=33641482 pc=FE9C76 trackdisk  sr=0004 stopped=0 | dmacon=03D0 intena=602C intreq=00E0 bplcon0=0302 diwstrt=0581 diwstop=40C1 ddf=0038/00D0 cop1lc=000420 cop_pc[min..max]=00046C..00B8E4 color0=FFF | ciaA pra=F8 ciaB prb=FF | blits=634 done=634 busy=0 | bm@00031A last-change-fr=393 changes=13 | loop entries=1 found=421 bound=421
+   intreq raises: b2=44 b3=12 b5=368 b6=1 b7=1 | ciaA icr: b1=12 | ciaB icr: | ciaA ta=0000/FFFF cra=00 tb=0863/0863 crb=08 icrm=0A tod=000164 | ciaB ta=0000/FFFF cra=00 tb=0000/FFFF crb=80 icrm=04 tod=000138 | fed=0
+[frame 500] cck=35412082 pc=FE971C trackdisk  sr=0004 stopped=0 | dmacon=03D0 intena=602C intreq=00E0 bplcon0=0302 diwstrt=0581 diwstop=40C1 ddf=0038/00D0 cop1lc=000420 cop_pc[min..max]=00046C..00B8E4 color0=FFF | ciaA pra=F8 ciaB prb=FF | blits=634 done=634 busy=0 | bm@00031A last-change-fr=393 changes=13 | loop entries=1 found=421 bound=421
+   intreq raises: b2=49 b3=12 b5=393 b6=1 b7=1 | ciaA icr: b1=12 | ciaB icr: | ciaA ta=0000/FFFF cra=00 tb=0863/0863 crb=08 icrm=0A tod=00017D | ciaB ta=0000/FFFF cra=00 tb=0000/FFFF crb=80 icrm=04 tod=000138 | fed=0
+[frame 525] cck=37182682 pc=FE971C trackdisk  sr=0004 stopped=0 | dmacon=03D0 intena=602C intreq=00E0 bplcon0=0302 diwstrt=0581 diwstop=40C1 ddf=0038/00D0 cop1lc=000420 cop_pc[min..max]=00046C..00B8E4 color0=FFF | ciaA pra=F8 ciaB prb=FF | blits=634 done=634 busy=0 | bm@00031A last-change-fr=393 changes=13 | loop entries=1 found=421 bound=421
+   intreq raises: b2=54 b3=12 b5=418 b6=1 b7=1 | ciaA icr: b1=12 | ciaB icr: | ciaA ta=0000/FFFF cra=00 tb=0863/0863 crb=08 icrm=0A tod=000196 | ciaB ta=0000/FFFF cra=00 tb=0000/FFFF crb=80 icrm=04 tod=000138 | fed=0
+[frame 550] cck=38953282 pc=FE971C trackdisk  sr=0004 stopped=0 | dmacon=03D0 intena=602C intreq=00E0 bplcon0=0302 diwstrt=0581 diwstop=40C1 ddf=0038/00D0 cop1lc=000420 cop_pc[min..max]=00046C..00B8E4 color0=FFF | ciaA pra=F8 ciaB prb=FF | blits=634 done=634 busy=0 | bm@00031A last-change-fr=393 changes=13 | loop entries=1 found=421 bound=421
+   intreq raises: b2=59 b3=12 b5=443 b6=1 b7=1 | ciaA icr: b1=12 | ciaB icr: | ciaA ta=0000/FFFF cra=00 tb=0863/0863 crb=08 icrm=0A tod=0001AF | ciaB ta=0000/FFFF cra=00 tb=0000/FFFF crb=80 icrm=04 tod=000138 | fed=0
+[frame 575] cck=40723801 pc=FE8646 strap      sr=0004 stopped=0 | dmacon=03D0 intena=602C intreq=00E0 bplcon0=0302 diwstrt=0581 diwstop=40C1 ddf=0038/00D0 cop1lc=000420 cop_pc[min..max]=000422..00B8E4 color0=FFF | ciaA pra=F8 ciaB prb=FF | blits=634 done=634 busy=0 | bm@00031A last-change-fr=393 changes=13 | loop entries=1 found=421 bound=421
+   intreq raises: b2=66 b3=13 b5=468 b6=1 b7=1 | ciaA icr: b1=13 | ciaB icr: | ciaA ta=0000/FFFF cra=00 tb=0863/0863 crb=08 icrm=0A tod=0001C8 | ciaB ta=0000/FFFF cra=00 tb=0000/FFFF crb=80 icrm=04 tod=000138 | fed=0
+[frame 600] cck=42494403 pc=FE8642 strap      sr=0000 stopped=0 | dmacon=03D0 intena=602C intreq=00E0 bplcon0=0302 diwstrt=0581 diwstop=40C1 ddf=0038/00D0 cop1lc=000420 cop_pc[min..max]=000424..00B8E4 color0=FFF | ciaA pra=F8 ciaB prb=FF | blits=634 done=634 busy=0 | bm@00031A last-change-fr=393 changes=13 | loop entries=1 found=421 bound=421
+   intreq raises: b2=71 b3=13 b5=493 b6=1 b7=1 | ciaA icr: b1=13 | ciaB icr: | ciaA ta=0000/FFFF cra=00 tb=0863/0863 crb=08 icrm=0A tod=0001E1 | ciaB ta=0000/FFFF cra=00 tb=0000/FFFF crb=80 icrm=04 tod=000138 | fed=0
+[frame 625] cck=44265082 pc=FE9C76 trackdisk  sr=0004 stopped=0 | dmacon=03D0 intena=602C intreq=00E0 bplcon0=0302 diwstrt=0581 diwstop=40C1 ddf=0038/00D0 cop1lc=000420 cop_pc[min..max]=00046C..00B8E4 color0=FFF | ciaA pra=F8 ciaB prb=FF | blits=634 done=634 busy=0 | bm@00031A last-change-fr=393 changes=13 | loop entries=1 found=421 bound=421
+   intreq raises: b2=76 b3=13 b5=518 b6=1 b7=1 | ciaA icr: b1=13 | ciaB icr: | ciaA ta=0000/FFFF cra=00 tb=0863/0863 crb=08 icrm=0A tod=0001FA | ciaB ta=0000/FFFF cra=00 tb=0000/FFFF crb=80 icrm=04 tod=000138 | fed=0
+[frame 650] cck=46035682 pc=FE9C42 trackdisk  sr=0004 stopped=0 | dmacon=03D0 intena=602C intreq=00E0 bplcon0=0302 diwstrt=0581 diwstop=40C1 ddf=0038/00D0 cop1lc=000420 cop_pc[min..max]=00046C..00B8E4 color0=FFF | ciaA pra=F8 ciaB prb=FF | blits=634 done=634 busy=0 | bm@00031A last-change-fr=393 changes=13 | loop entries=1 found=421 bound=421
+   intreq raises: b2=81 b3=13 b5=543 b6=1 b7=1 | ciaA icr: b1=13 | ciaB icr: | ciaA ta=0000/FFFF cra=00 tb=0863/0863 crb=08 icrm=0A tod=000213 | ciaB ta=0000/FFFF cra=00 tb=0000/FFFF crb=80 icrm=04 tod=000138 | fed=0
+[frame 675] cck=47806282 pc=FE9C42 trackdisk  sr=0004 stopped=0 | dmacon=03D0 intena=602C intreq=00E0 bplcon0=0302 diwstrt=0581 diwstop=40C1 ddf=0038/00D0 cop1lc=000420 cop_pc[min..max]=00046C..00B8E4 color0=FFF | ciaA pra=F8 ciaB prb=FF | blits=634 done=634 busy=0 | bm@00031A last-change-fr=393 changes=13 | loop entries=1 found=421 bound=421
+   intreq raises: b2=86 b3=13 b5=568 b6=1 b7=1 | ciaA icr: b1=13 | ciaB icr: | ciaA ta=0000/FFFF cra=00 tb=0863/0863 crb=08 icrm=0A tod=00022C | ciaB ta=0000/FFFF cra=00 tb=0000/FFFF crb=80 icrm=04 tod=000138 | fed=0
+[frame 700] cck=49576882 pc=FE9C76 trackdisk  sr=0004 stopped=0 | dmacon=03D0 intena=602C intreq=00E0 bplcon0=0302 diwstrt=0581 diwstop=40C1 ddf=0038/00D0 cop1lc=000420 cop_pc[min..max]=00046C..00B8E4 color0=FFF | ciaA pra=F8 ciaB prb=FF | blits=634 done=634 busy=0 | bm@00031A last-change-fr=393 changes=13 | loop entries=1 found=421 bound=421
+   intreq raises: b2=93 b3=14 b5=593 b6=1 b7=1 | ciaA icr: b1=14 | ciaB icr: | ciaA ta=0000/FFFF cra=00 tb=0863/0863 crb=08 icrm=0A tod=000245 | ciaB ta=0000/FFFF cra=00 tb=0000/FFFF crb=80 icrm=04 tod=000138 | fed=0
+steps=6247842 frames=700 nonblack_lines=212605
+fine PC histogram $FCB000-$FCC7FF (>=200 steps):
+  FCBDA8 392
+  FCBDAC 392
+  FCBDB0 392
+  FCBDB4 392
+  FCBDB8 392
+  FCBDBA 392
+  FCBDC0 392
+  FCBDC4 392
+  FCBDC6 392
+  FCBDC8 392
+  FCBDCC 392
+  FCBDCE 392
+  FCBDD0 392
+  FCBDD2 392
+  FCBDD8 392
+  FCBDDC 392
+  FCBDDE 392
+  FCBDE0 392
+  FCBDE4 392
+  FCBDE6 392
+  FCBDE8 392
+  FCBDEA 392
+  FCBDF0 392
+  FCBDF2 392
+  FCBDF6 392
+  FCBE2C 392
+  FCBE30 392
+  FCBE34 392
+  FCBE38 392
+  FCBE3C 392
+  FCBE40 392
+  FCBE44 392
+  FCBE48 392
+  FCBE4C 392
+  FCBE4E 392
+  FCBE50 392
+  FCBE52 392
+  FCBE56 392
+  FCBE58 392
+  FCBE5A 392
+  FCBE5C 392
+  FCBE62 392
+  FCBE64 392
+  FCBE68 392
+  FCBE6C 392
+  FCBE70 392
+  FCBE74 392
+  FCBE78 356
+  FCBE7C 356
+  FCBE7E 356
+  FCBE80 356
+  FCBE82 356
+  FCBE84 356
+  FCBE86 356
+  FCBE8A 356
+  FCBE8C 356
+  FCBE8E 356
+  FCBE90 356
+  FCBE96 356
+  FCBE98 356
+  FCBE9C 356
+  FCBEA0 356
+  FCBEA4 356
+  FCBEA8 356
+  FCBF14 356
+  FCBF18 356
+  FCBF1C 356
+  FCBF4E 356
+  FCBF52 356
+  FCBF56 356
+  FCBF5A 356
+  FCBF90 356
+  FCBF94 356
+  FCBF98 356
+  FCBF9C 356
+  FCBFD4 356
+  FCBFD8 356
+  FCBFDA 356
+  FCBFDC 356
+  FCBFDE 356
+  FCBFE0 356
+  FCBFE2 356
+  FCBFE6 356
+  FCBFE8 356
+  FCBFEA 356
+  FCBFEE 356
+  FCBFF0 356
+  FCBFF2 356
+  FCBFF4 356
+  FCBFFA 356
+  FCBFFC 356
+  FCC000 356
+  FCC004 356
+  FCC008 357
+  FCC00C 356
+  FCC00E 352
+  FCC012 352
+  FCC016 352
+  FCC048 403
+  FCC04C 403
+  FCC0B4 403
+  FCC0B6 403
+  FCC0B8 403
+  FCC0BA 403
+  FCC0BC 403
+  FCC0BE 403
+  FCC148 403
+  FCC14A 403
+  FCC14C 403
+  FCC16C 403
+  FCC16E 490
+  FCC170 490
+  FCC182 421
+  FCC186 421
+  FCC18A 421
+  FCC18E 421
+  FCC192 421
+  FCC196 421
+  FCC198 421
+  FCC19A 421
+  FCC19C 422
+  FCC19E 421
+  FCC1A0 421
+  FCC1A2 421
+  FCC1A6 422
+  FCC1AC 421
+  FCC1AE 421
+  FCC1B4 421
+  FCC1B6 421
+  FCC1BA 421
+  FCC1BC 421
+  FCC1BE 422
+  FCC1C0 421
+  FCC1C2 421
+  FCC1C4 421
+  FCC1C6 421
+  FCC1C8 421
+  FCC1CA 421
+  FCC1CC 421
+  FCC1CE 421
+  FCC1D2 421
+  FCC1D6 909
+  FCC1DA 908
+  FCC1E2 908
+  FCC1E4 908
+  FCC1E6 909
+  FCC1E8 908
+  FCC1EA 908
+  FCC214 956
+  FCC216 956
+  FCC218 956
+  FCC21A 956
+  FCC21C 956
+  FCC21E 956
+  FCC220 908
+  FCC222 373
+  FCC224 399
+  FCC226 399
+  FCC22A 399
+  FCC22C 399
+  FCC22E 399
+  FCC230 399
+  FCC232 399
+  FCC250 772
+  FCC252 772
+  FCC254 772
+  FCC256 772
+  FCC258 772
+  FCC25A 772
+  FCC25C 421
+  FCC260 421
+  FCC262 421
+  FCC264 421
+  FCC266 421
+  FCC268 421
+  FCC26A 421
+  FCC26C 421
+  FCC26E 421
+  FCC270 421
+  FCC272 421
+  FCC276 421
+  FCC27C 421
+  FCC27E 421
+  FCC284 421
+  FCC286 421
+  FCC28A 421
+  FCC28C 421
+  FCC28E 421
+  FCC290 421
+  FCC292 421
+  FCC294 421
+  FCC298 2756
+  FCC29A 2756
+  FCC29E 2757
+  FCC2A0 2744
+  FCC2A2 2744
+  FCC2A4 2744
+  FCC2A6 2744
+  FCC2AA 253
+  FCC2AE 253
+  FCC2B2 253
+  FCC2BA 241
+  FCC2BC 241
+  FCC2BE 372
+  FCC2C0 372
+  FCC2C2 372
+  FCC2C8 2744
+  FCC2CA 2744
+  FCC2CC 2744
+  FCC2CE 2744
+  FCC2D0 2746
+  FCC2D2 2745
+  FCC2D4 421
+  FCC2D8 421
+  FCC2DA 422
+  FCC2DC 421
+  FCC2DE 421
+  FCC2E2 421
+  FCC2E4 392
+  FCC2E8 392
+  FCC2EC 392
+  FCC2F0 392
+  FCC2F4 392
+  FCC2F6 392
+  FCC2F8 392
+  FCC342 381
+  FCC344 392
+  FCC348 392
+  FCC34C 392
+  FCC350 392
+  FCC35A 220
+  FCC35C 392
+  FCC35E 392
+  FCC360 392
+  FCC366 392
+  FCC368 392
+  FCC36A 392
+  FCC36C 392
+  FCC372 392
+  FCC374 392
+  FCC378 392
+  FCC37A 392
+  FCC380 392
+  FCC382 392
+  FCC384 392
+  FCC386 393
+  FCC388 392
+  FCC38A 392
+  FCC38E 392
+  FCC390 392
+  FCC394 392
+  FCC396 392
+  FCC39A 392
+  FCC39E 392
+  FCC3A2 392
+  FCC3A6 392
+  FCC3AA 392
+  FCC3AE 392
+  FCC3B4 392
+  FCC3B6 392
+  FCC3BA 392
+  FCC3BC 392
+  FCC3BE 392
+  FCC3C4 392
+  FCC3C6 392
+  FCC3CA 392
+  FCC3CE 392
+  FCC3D0 392
+  FCC3D2 392
+  FCC3D8 392
+  FCC3DA 392
+  FCC3DE 392
+  FCC3E0 392
+  FCC3E2 392
+  FCC3E6 392
+  FCC3EC 220
+  FCC3EE 392
+  FCC3F2 392
+  FCC3F4 392
+  FCC3F8 392
+  FCC3FA 392
+  FCC3FC 392
+  FCC400 392
+plane1 dumped from 00031A: /var/tmp/gate0_hand_out/pat.plane1.pbm
+frame dumped: /var/tmp/gate0_hand_out/pat.last.ppm
+regs at end: A0=00C04730 A1=00C014E2 A2=00000001 A3=00FE86EE A4=00001558 A5=00C014B6 A6=00C03AA4 SP=00C014A6 D0..D7=0000000D 000C61C2 00000000 00000000 00000000 00000000 FFFFFFFF 00000000

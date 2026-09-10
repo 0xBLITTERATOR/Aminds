@@ -1,1 +1,0 @@
-/usr/bin/cc -O3 -DNDEBUG CMakeFiles/test_cpu_exg.dir/tests/machine/test_cpu_exg.c.o -o test_cpu_exg  libaminds_machine.a

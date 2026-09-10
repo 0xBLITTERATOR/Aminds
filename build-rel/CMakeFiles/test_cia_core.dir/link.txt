@@ -1,1 +1,0 @@
-/usr/bin/cc -O3 -DNDEBUG CMakeFiles/test_cia_core.dir/tests/machine/test_cia_core.c.o -o test_cia_core  libaminds_machine.a

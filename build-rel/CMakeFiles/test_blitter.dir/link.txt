@@ -1,1 +1,0 @@
-/usr/bin/cc -O3 -DNDEBUG CMakeFiles/test_blitter.dir/tests/machine/test_blitter.c.o -o test_blitter  libaminds_machine.a

@@ -1,1 +1,0 @@
-/usr/bin/cc -O3 -DNDEBUG CMakeFiles/test_kbd_cia_integration.dir/tests/machine/test_kbd_cia_integration.c.o -o test_kbd_cia_integration  libaminds_machine.a

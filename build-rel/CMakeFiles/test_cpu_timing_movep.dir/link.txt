@@ -1,1 +1,0 @@
-/usr/bin/cc -O3 -DNDEBUG CMakeFiles/test_cpu_timing_movep.dir/tests/machine/test_cpu_timing_movep.c.o -o test_cpu_timing_movep  libaminds_machine.a
