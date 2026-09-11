@@ -58,6 +58,39 @@ subagents at their frontmatter defaults). No milestone pin.
 
 ## 1. Where the work stands
 
+> **SUSPENDED 2026-09-11 by Francesco ("appena arrivi al primo punto di
+> consistenza sospendi le attività").** Both background agents were
+> stopped, everything they had produced was committed, and nothing is
+> left uncommitted. Resume here:
+>
+> - **R0451 (IACK as ESYNC; ADR-0024 A1 RATIFIED 2026-09-11).**
+>   - **Gate 3 is done** on branch `release/r0451-iack-esync-gate3`
+>     (`44a03eff`; local worktree `scratchpad/wt-r0451`). It holds the
+>     entry point, P0, X-C7 EXACT, the 14 + 3 suite edits, the new
+>     `test_iack_esync` (100 checks), the guard's checks (3) and (7), and
+>     the in-place annotations.
+>   - **Gate 4 evidence is collected** in
+>     `docs/evidence/gate4/`:
+>     - `verify` is green, 171 commands against main's 170;
+>     - A1.5 item 14 PASSES: the hand at frame 394 as in the base, and the
+>       frame hash `8cb947e0…` at 400, 700 and 1000 as in the base;
+>     - the mutation runs, where M2 exposed a test gap that is now fixed;
+>     - the frozen guests' wall times and `execution68k`.
+>   - **STILL TO DO:** write `docs/gate3_notes.md` and
+>     `docs/gate4_result.md` from that evidence; then Gate 5 (the merge,
+>     the ADR's clean text with its history moved to `docs/adr_history.md`,
+>     and the register: H-6 and X-C7 DISCHARGED; C-IA1, HYP-VPA1, the
+>     X-P16 remainder and the `--wrap` harness coupling entered).
+>   - The old remote branch `release/r0451-iack-esync` (`1c9324fe`, Gate 0
+>     content identical to main's `fb2f4d26`) was left untouched rather
+>     than force-pushed.
+> - **R0454 (audio DMA delivery).** Gates 0 and 1 are done (ADR-0056
+>   PROPOSED). **Gate 2 attempt 1 was interrupted before any verdict**:
+>   no review file exists. On resume, relaunch it blind on Opus.
+> - **R0449 and R0453** are unchanged: they wait for Francesco's target
+>   session (boot 1 `kernel8-r0449-kickstart.img`, then boot 2
+>   `kernel8-r0449-main-rpo.img`).
+
 **Starting facts (2026-09-10, `research/Historical_Boot_Readiness/findings.md`
 — exploratory Research, Roadmap §6; its sweeps are NOT a Gate 0 and must be
 redone under the protocol by the first release):**
