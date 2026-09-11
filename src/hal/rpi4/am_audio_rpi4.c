@@ -309,6 +309,9 @@ int am_audio_rpi4_init(am_audio_rpi4_t *dev, uint32_t dma_mask)
     dev->fifo_full_seen = 0u;
     dev->rs_step_min = 0xFFFFFFFFu;
     dev->rs_step_max = 0u;
+    dev->rs_fields = 0u;                   /* ADR-0056 A2.2(3) */
+    dev->rs_step_min5 = 0xFFFFFFFFu;
+    dev->rs_step_max5 = 0u;
     dev->d8.valid = 0;
     dev->fifo_probe_ticks = 0u;
     dev->fifo_probe_method = 0;
@@ -592,6 +595,9 @@ void am_audio_rpi4_reset_counters(am_audio_rpi4_t *dev)
     dev->fifo_full_seen = 0u;
     dev->rs_step_min = 0xFFFFFFFFu;
     dev->rs_step_max = 0u;
+    dev->rs_fields = 0u;                   /* ADR-0056 A2.2(3) */
+    dev->rs_step_min5 = 0xFFFFFFFFu;
+    dev->rs_step_max5 = 0u;
     dev->d8.valid = 0;
     if (dev->chain != NULL) {
         am_pwm_dma_counters_reset(dev->chain);
@@ -623,6 +629,9 @@ void am_audio_rpi4_window_open(am_audio_rpi4_t *dev)
     dev->max_drain_gap = 0u;
     dev->rs_step_min = 0xFFFFFFFFu;
     dev->rs_step_max = 0u;
+    dev->rs_fields = 0u;                   /* ADR-0056 A2.2(3) */
+    dev->rs_step_min5 = 0xFFFFFFFFu;
+    dev->rs_step_max5 = 0u;
     if (dev->chain != NULL) {
         am_pwm_dma_counters_reset(dev->chain);
     }
@@ -649,6 +658,8 @@ void am_audio_rpi4_window_snapshot(am_audio_rpi4_t *dev)
     dev->d8.fifo_full_seen = dev->fifo_full_seen;
     dev->d8.rs_step_min = dev->rs_step_min;
     dev->d8.rs_step_max = dev->rs_step_max;
+    dev->d8.rs_step_min5 = dev->rs_step_min5;
+    dev->d8.rs_step_max5 = dev->rs_step_max5;
     dev->d8.final_fill = am_audio_rpi4_queue_fill(dev);
     dev->d8.pwm_sta = am_audio_rpi4_pwm_flags_clear();   /* D8: read again at the run's end */
     dev->d8.valid = 1;
@@ -796,5 +807,17 @@ void am_audio_rpi4_elastic_field(am_audio_rpi4_t *dev)
     }
     if (dev->rs_step > dev->rs_step_max) {
         dev->rs_step_max = dev->rs_step;
+    }
+    /* ADR-0056 A2.2(3): the same range from 250 fields (5 s of Amiga time)
+     * after the prime - D8.5's band and clamp are read on this pair. */
+    if (dev->rs_fields < 250u) {
+        dev->rs_fields++;
+    } else {
+        if (dev->rs_step < dev->rs_step_min5) {
+            dev->rs_step_min5 = dev->rs_step;
+        }
+        if (dev->rs_step > dev->rs_step_max5) {
+            dev->rs_step_max5 = dev->rs_step;
+        }
     }
 }

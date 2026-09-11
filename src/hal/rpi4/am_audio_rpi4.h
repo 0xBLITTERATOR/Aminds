@@ -167,6 +167,12 @@ typedef struct am_audio_rpi4 {
     uint32_t fifo_full_seen;
     uint32_t rs_step_min;
     uint32_t rs_step_max;
+    /* ADR-0056 A2.2(3): the step's range from 250 fields (5 s of Amiga
+     * time, the prime's own clock) after the prime; counted per field in
+     * am_audio_rpi4_elastic_field, so no timer read is added. */
+    uint32_t rs_fields;
+    uint32_t rs_step_min5;
+    uint32_t rs_step_max5;
     /* D8's snapshot, taken at the run's end BEFORE any print
      * (am_audio_rpi4_window_snapshot); main.c prints it. */
     struct am_audio_rpi4_d8 {
@@ -181,6 +187,8 @@ typedef struct am_audio_rpi4 {
         uint32_t ring_short;
         uint32_t rs_step_min;          /* 0xFFFFFFFF = no field in the window */
         uint32_t rs_step_max;
+        uint32_t rs_step_min5;         /* A2.2(3): from 250 fields after the prime; 0xFFFFFFFF = none */
+        uint32_t rs_step_max5;
         uint32_t dma_errors;
         uint32_t dma_stalls;
         uint32_t dma_fallbacks;

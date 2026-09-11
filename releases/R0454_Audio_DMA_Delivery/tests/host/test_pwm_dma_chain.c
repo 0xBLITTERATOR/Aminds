@@ -1509,6 +1509,97 @@ static void t_reinit(void)
     CHECK(reinits == 30u, "only %u runs reached their re-init", (unsigned)reinits);
 }
 
+/* ---- T12: ADR-0056 A2.2(1)'s print budget, on the unit's engine ------ */
+
+/* Park at A2's premise boundary: N = 8, S = 256, prefilled (C_0..C_6),
+ * the engine in C_0 with at most `rem_pairs` pairs left - so six fresh
+ * segments ahead - and the ring stranded below S (255 pairs). The window
+ * opens there. */
+static void a2_boundary(uint32_t rem_pairs)
+{
+    simcfg_t still = { 0u, 0u, 0u, 0u, 0u, 1 };
+    uint32_t i;
+
+    setup(AM_PWM_DMA_NSEG, 256u, &CFG_CALM);
+    CHECK(am_pwm_dma_chain_arm(&g_ch) == 0, "arm");
+    TS.avail = 7u * 256u;
+    TS.prefill = 1;
+    produce_call();
+    C = still;
+    for (i = 0u; i < 40000u
+         && !(E.cur_idx == AM_PWM_DMA_CB_C(0) && E.len <= rem_pairs * 8u); i++) {
+        advance(1u);
+    }
+    CHECK(E.cur_idx == AM_PWM_DMA_CB_C(0) && E.len <= rem_pairs * 8u,
+          "could not park the engine at the end of C_0");
+    TS.avail = 255u;
+    produce_call();
+    am_pwm_dma_counters_reset(&g_ch);
+}
+
+/* A print: `pairs` of wall time with producer calls every 8 words (the UART
+ * TX spin calls the producer) and no production; then production resumes. */
+static void a2_stall_then_recover(uint32_t pairs)
+{
+    uint32_t w;
+
+    for (w = 0u; w < 2u * pairs; w += 8u) {
+        advance(8u);
+        produce_call();
+    }
+    TS.avail += 7u * 256u;
+    for (w = 0u; w < 40u; w++) {
+        produce_call();
+        advance(8u);
+    }
+}
+
+static void t_print_budget(void)
+{
+    printf("T12 ADR-0056 A2.2(1): the print budget (f0 - 1) x S at its boundary, and a stall past the whole queue\n");
+
+    /* (1) From the boundary (f0 = 6): 5 x S less one call's slack is clean ... */
+    a2_boundary(2u);
+    a2_stall_then_recover(5u * 256u - 8u);
+    CHECK(g_ch.cnt.hold_episodes == 0u && g_ch.cnt.late_links == 0u && g_ch.cnt.min_fresh >= 1u
+              && g_viol == 0,
+          "5 x S - 8 pairs from six ahead: holds %u late %u min_fresh %u (want 0, 0, >= 1)",
+          (unsigned)g_ch.cnt.hold_episodes, (unsigned)g_ch.cnt.late_links,
+          (unsigned)g_ch.cnt.min_fresh);
+    printf("  (1a) 5 x S - 8 pairs: holds %u late %u min_fresh %u\n", (unsigned)g_ch.cnt.hold_episodes,
+           (unsigned)g_ch.cnt.late_links, (unsigned)g_ch.cnt.min_fresh);
+
+    /* ... and 5 x S plus one call's slack gives a late link. */
+    a2_boundary(2u);
+    a2_stall_then_recover(5u * 256u + 8u);
+    CHECK(g_ch.cnt.late_links >= 1u && g_viol == 0,
+          "5 x S + 8 pairs from six ahead: late %u (want >= 1)", (unsigned)g_ch.cnt.late_links);
+    printf("  (1b) 5 x S + 8 pairs: holds %u late %u min_fresh %u\n", (unsigned)g_ch.cnt.hold_episodes,
+           (unsigned)g_ch.cnt.late_links, (unsigned)g_ch.cnt.min_fresh);
+
+    /* (2) A stall longer than the whole queue at its start (chain plus
+     * ring - the ring IS appended during the stall) gives a hold. */
+    {
+        simcfg_t still = { 0u, 0u, 0u, 0u, 0u, 1 };
+
+        setup(AM_PWM_DMA_NSEG, 256u, &CFG_CALM);
+        CHECK(am_pwm_dma_chain_arm(&g_ch) == 0, "arm");
+        TS.avail = 7u * 256u;
+        TS.prefill = 1;
+        produce_call();
+        C = still;
+        TS.avail = 512u;
+        am_pwm_dma_counters_reset(&g_ch);
+        a2_stall_then_recover(7u * 256u + 512u + 300u);
+        CHECK(g_ch.cnt.hold_episodes >= 1u && g_viol == 0,
+              "a stall past the whole queue (chain + ring): holds %u (want >= 1)",
+              (unsigned)g_ch.cnt.hold_episodes);
+        printf("  (2) whole queue + 300 pairs: holds %u late %u min_fresh %u\n",
+               (unsigned)g_ch.cnt.hold_episodes, (unsigned)g_ch.cnt.late_links,
+               (unsigned)g_ch.cnt.min_fresh);
+    }
+}
+
 /* ---- negative controls: the checker bites -------------------------------- */
 static void t_negative(void)
 {
@@ -1593,6 +1684,7 @@ int main(void)
     t_unknown();
     t_selftests();
     t_reinit();
+    t_print_budget();
     t_negative();
     printf("  %lu checks, %d failure(s)\n", g_checks, g_fail);
     if (g_fail == 0) {

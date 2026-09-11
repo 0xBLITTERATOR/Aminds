@@ -513,6 +513,20 @@ static void print_d8_line(const char *tag)
     }
     uart0_puts(" rs_step_max=");
     put_dec((uint64_t)d->rs_step_max);
+    /* ADR-0056 A2.2(3): the pair from 5 s after the prime ("none" if no
+     * field reached it - which fails D8.5 on a binding stage). */
+    uart0_puts(" rs_step_min5=");
+    if (d->rs_step_min5 == 0xFFFFFFFFu) {
+        uart0_puts("none");
+    } else {
+        put_dec((uint64_t)d->rs_step_min5);
+    }
+    uart0_puts(" rs_step_max5=");
+    if (d->rs_step_min5 == 0xFFFFFFFFu) {
+        uart0_puts("none");
+    } else {
+        put_dec((uint64_t)d->rs_step_max5);
+    }
     uart0_puts(" dma_errors=");
     put_dec((uint64_t)d->dma_errors);
     uart0_puts(" dma_stalls=");
