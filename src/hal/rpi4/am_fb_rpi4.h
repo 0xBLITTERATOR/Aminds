@@ -82,14 +82,35 @@ typedef struct am_fb_rpi4 {
     unsigned back_parity;      /* the half fb_on_line draws into: 0 or 1       */
     uint32_t flip_resp;        /* D4 VERIFY: last set-virtual-offset response  */
     uint32_t flip_yoff;        /* D4 VERIFY: granted y offset read back        */
+
+    /*
+     * R0456 (ADR-0052 Amendment A1.1): the half am_fb_rpi4_flip most
+     * recently presented (0 or 1; 0 in the single-buffer fallback, which
+     * has no offset but still records what it cleaned). am_fb_rpi4_init
+     * resets this to 0 to match its own reset of the scan-out to y=0, so
+     * the record survives every re-init. main.c's gov_prime reads it to
+     * start the NEXT run drawing into the OTHER half - the field-after-
+     * prime gap A1.1 closes (the first field after a prime that started
+     * on the half already on screen would otherwise present stale data).
+     */
+    unsigned last_flip_parity;
 } am_fb_rpi4_t;
 
 /*
  * Runs the VideoCore mailbox framebuffer allocate/configure sequence and
- * fills `fb`. Returns 0 on success (fb->ready set), non-zero on a
- * mailbox failure or an implausible response. Idempotent enough to call
- * once at boot. No allocation; `fb` is caller-owned static storage
- * (ADR-0016 C10, the target's no-heap rule).
+ * fills `fb`. Returns 0 on success (fb->ready set); non-zero on a mailbox
+ * failure (2), an implausible base/pitch response (3), or - R0456,
+ * ADR-0052 Amendment A1.1 - a returned bus address whose alias bits are
+ * not the datasheet's uncached range (bus>>30 != 3, code 4; the raw word
+ * stays in fb->base_combined/base_split for the caller to print). On
+ * success this ALSO, by construction (A1.2): zeroes and cleans the WHOLE
+ * allocation (both halves when double-buffered) so no stage can ever
+ * present another stage's pixels or an uninitialised byte, deriving the
+ * cache-clean stride from CTR_EL0.DminLine; and resets the scan-out to
+ * y=0 and fb->last_flip_parity to 0 to match, every time it runs.
+ * Idempotent enough to call once at boot, or again per stage. No
+ * allocation; `fb` is caller-owned static storage (ADR-0016 C10, the
+ * target's no-heap rule).
  */
 int am_fb_rpi4_init(am_fb_rpi4_t *fb);
 
@@ -102,14 +123,23 @@ int am_fb_rpi4_init(am_fb_rpi4_t *fb);
 am_display_sink_t am_fb_rpi4_sink(am_fb_rpi4_t *fb);
 
 /*
- * R0444 (ADR-0052 D2): present the field by a ZERO-COPY page flip. Issues
- * one VideoCore "set virtual offset" mailbox request (tag 0x00048009) to
- * move the GPU's scan-out base to y = parity * height - no CPU copy. The
- * granted offset is read back into fb->flip_yoff (the source requires the
- * response to be checked). No-op (and no mailbox traffic) when the buffer
- * is not double-buffered - the single-buffer fallback presents by continuous
- * scan-out, as before this release. `parity` selects which half to display
- * (0 = low half, 1 = high half at y = height).
+ * R0444 (ADR-0052 D2), extended by R0456 (ADR-0052 Amendment A1.1):
+ * present the field. FIRST, before any early return, cleans the `parity`
+ * half (or the one buffer in the single-buffer fallback) out of the ARM
+ * D-cache to RAM - keyed on the `parity` ARGUMENT, never on
+ * fb->back_parity, so every caller is correct by construction. THEN, and
+ * only when double-buffered, issues one VideoCore "set virtual offset"
+ * mailbox request (tag 0x00048009) to move the GPU's scan-out base to
+ * y = parity * height. No CPU copy of PIXEL data either way (the D2
+ * zero-copy property survives), but the clean's own cost means the flip
+ * is no longer an O(1) present - it is measured (A1.3). The granted
+ * offset is read back into fb->flip_yoff (the source requires the
+ * response to be checked). Records the presented half in
+ * fb->last_flip_parity either way, so the next gov_prime (main.c) starts
+ * drawing into the OTHER half. No mailbox traffic in the single-buffer
+ * fallback - it presents by continuous scan-out, as before this release.
+ * `parity` selects which half to display (0 = low half, 1 = high half at
+ * y = height). No-op (no clean, no record) if `fb` is NULL or not ready.
  */
 void am_fb_rpi4_flip(am_fb_rpi4_t *fb, unsigned parity);
 
@@ -129,7 +159,11 @@ void am_fb_rpi4_set_wait_hook(void (*hook)(void *), void *ctx);
  * every written pixel (D4 coherency VERIFY). Call after drawing when the
  * framebuffer is mapped cacheable. Cleans only the CURRENT back buffer's
  * half (height * pitch from the back base, R0444 §1.3), not the whole 2x
- * allocation. No-op if the framebuffer is not ready.
+ * allocation. No-op if the framebuffer is not ready. This is the R0436
+ * bands stage's OWN one-shot clean - that stage never flips, so this
+ * explicit flush stays its only clean (R0456, ADR-0052 Amendment A1.2). A
+ * CONTINUOUSLY presented display's coherency is am_fb_rpi4_flip's job,
+ * every present (A1.1); this function is not part of that path.
  */
 void am_fb_rpi4_flush(const am_fb_rpi4_t *fb);
 

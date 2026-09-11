@@ -428,12 +428,15 @@ static struct {
 } g_gov;
 
 /* Read CNTFRQ_EL0 and arm the governor for a fresh run: the first field
- * captures t0/cck0, and the back buffer starts at parity 0. */
+ * captures t0/cck0. R0456 (ADR-0052 Amendment A1.1): the back buffer
+ * starts on the half OTHER than the one am_fb_rpi4 last flipped to, not
+ * always parity 0 - starting on the half already on screen would present
+ * it again stale, the one bounded exception A1.1 closes. */
 static void gov_prime(void)
 {
     __asm__ volatile("mrs %0, cntfrq_el0" : "=r"(g_gov.freq));
     g_gov.primed = 0;
-    g_fb.back_parity = 0u;
+    g_fb.back_parity = (g_fb.last_flip_parity & 1u) ^ 1u;
 }
 
 /* The governor's per-field DEADLINE in generic-timer ticks (D1). Priming the
@@ -1399,8 +1402,14 @@ void kernel_main(uint64_t entry_exception_level)
 
         /* D4(c) paced field-rate check: the governor THROTTLE ON. If pacing
          * holds real Amiga time this reads ~1.00x (100). R0447: counters
-         * zeroed here so the figures printed below are the PACED run's own. */
+         * zeroed here so the figures printed below are the PACED run's own.
+         * R0456 (ADR-0052 Amendment A1.3, N-6): g_gapo_armed is cleared
+         * here too - after the LISTEN scale it stays SET (armed once, 1 s
+         * in), so without this the paced run's gov_arm_instrument does
+         * nothing and the counters below would be the scale's, not this
+         * run's own. */
         am_audio_rpi4_reset_counters(&g_audio);
+        g_gapo_armed = 0;
         gov_prime();
         r_paced = guest_measure_pacing(&g_machine, &g_fb_sink, &g_audio_sink,
                                        audio_drain_cb, &g_audio,
@@ -1412,6 +1421,14 @@ void kernel_main(uint64_t entry_exception_level)
         put_dec((uint64_t)r_capacity);
         uart0_puts("  paced(throttle ON)=");
         put_dec((uint64_t)r_paced);
+        /* A1.3: the audio reading on a drawing stage - fifo_empty_drains=0
+         * and max_drain_gap_us<144 is the "designed to hold" rule read, not
+         * assumed (g_gov.freq is CNTFRQ_EL0, just re-read by the gov_prime
+         * above). */
+        uart0_puts("  fifo_empty_drains=");
+        put_dec((uint64_t)g_audio.fifo_empty_drains);
+        uart0_puts(" max_drain_gap_us=");
+        put_dec((g_audio.max_drain_gap * 1000000u) / g_gov.freq);
         uart0_puts("\n        governor overhead = (busy+output) - capacity = ");
         if (r_busyout >= r_capacity) {
             unsigned oh = r_busyout - r_capacity;
@@ -1449,8 +1466,10 @@ void kernel_main(uint64_t entry_exception_level)
         put_hex32(g_fb.flip_resp);
         uart0_puts(" yoff=");
         put_dec((uint64_t)g_fb.flip_yoff);
-        uart0_puts("\n        PRE-DECLARED (D5): capacity >=115 (1.15x) <=> overhead <=3 (0.03x)\n"
-                   "        -> SHIP + RTF-3 CLOSES; below -> NOT shipped, optimize governor first.\n"
+        uart0_puts("\n        PRE-DECLARED (A1.3, Francesco 2026-09-11): capacity >=115\n"
+                   "        (1.15x) BINDING; overhead reported, not binding.\n"
+                   "        -> SHIP + RTF-3 CLOSES if capacity >=115; below -> ships the\n"
+                   "        clear only (A1.7-2), optimize the governor next release.\n"
                    "        paced(throttle ON) ~100 (1.00x) proves pacing holds real time (D4c).\n");
     } else {
         uart0_puts("[R-PO+pacing] device init failed - cannot measure (send the capture)\n");
