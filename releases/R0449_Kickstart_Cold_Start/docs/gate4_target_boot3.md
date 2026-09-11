@@ -12,9 +12,26 @@ colore prima della mano, i trattini non sono presenti. Sembra tutto
 perfetto ma durante l'avvio sento suoni dall'uscita audio e mentre la
 scala suona le 8 bande colorate lampeggiano."
 
+**Photograph:** `../tests/target/03-R0456diag_boot3_hand_photo.jpg`,
+sent by Francesco. The session scrutinised it against the host frame
+`../tests/host/ks13_gated_lineFix_fr700_hand.png`:
+- a uniform white field, with no streak anywhere, left, right or at the
+  edges;
+- the hand, the floppy and the label in the host frame's shapes and
+  colours: blue body, grey shutter with its dark window, black outline,
+  "AMIGA Workbench" upside down, "V1.3" upright;
+- the same position, right of centre;
+- the host frame's black columns at the far right are not distinguishable
+  in the photo. The HDMI scaler's overscan can crop them. This is a
+  question for R0456's clean-slate decision, not a mismatch.
+
+The boot 1 photograph (with the streaks) was pasted into the conversation
+and exists as no file; its content is described in
+`gate4_target_boot1.md`.
+
 ## Readings
 
-1. **G4T-F1 is CONFIRMED.** The streaks of boot 1 are gone with the clean
+1. **G4T-F1 is CONFIRMED** (and photographed). The streaks of boot 1 are gone with the clean
    before the flip. The diagnosis ("the paced present flips without
    cleaning the drawn half to the PoC") moves from HYPOTHESIS to MEASURED,
    by the one change that removes the symptom.
