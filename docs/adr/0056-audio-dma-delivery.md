@@ -1,6 +1,6 @@
 # ADR-0056 — Audio DMA delivery: the PWM FIFO fed by a DREQ-paced DMA-Lite channel from a segment chain with per-segment holds
 
-- **Status:** **Amendment A2 (R0454 Gate 4 target findings G4T-A1–A3, D8's reading rule) PROPOSED 2026-09-11, revision 4, READY FOR RATIFICATION (Gate 2 attempt 4 PASS WITH CONDITIONS, applied); see the end of this document.** **Amendment A1 (R0454 Gate 3 finding F2, the watchdog's rule-1 origin) RATIFIED by Francesco in writing, 2026-09-11 ("Ratifico e aspetto le nuove versioni per Pi"), revision 2; see the end of this document.** **RATIFIED by Francesco in writing, 2026-09-11 ("ratifico R0454")**, revision 4, covering D9's decisions as recommended:
+- **Status:** **Amendment A2 (R0454 Gate 4 target findings G4T-A1–A3, D8's reading rule) RATIFIED by Francesco in writing, 2026-09-11 ("ratifico"), revision 4, with R-a; see the end of this document.** **Amendment A1 (R0454 Gate 3 finding F2, the watchdog's rule-1 origin) RATIFIED by Francesco in writing, 2026-09-11 ("Ratifico e aspetto le nuove versioni per Pi"), revision 2; see the end of this document.** **RATIFIED by Francesco in writing, 2026-09-11 ("ratifico R0454")**, revision 4, covering D9's decisions as recommended:
   1. the ADR-0052 D3 amendment, carried in R0454 under §28.3 as inseparable from its objective;
   2. the ≤ 0.58 ms recovery bound;
   3. the prefill to `TARGET_FILL` (≈ 42 ms), with Kickstart's `rs_step` band reported only;
@@ -218,7 +218,7 @@ into the PWM FIFO while it has room.
     *f* = 5 up to ≈ 4 s, and Kickstart's Copper phase (≈ 2–7 s after
     reset) lies inside that ramp.
   - With it, *f* ≥ 6 from the first append.
-    *(Amendment A2, PROPOSED: after a call that appends, not before every
+    *(Amendment A2, RATIFIED 2026-09-11: after a call that appends, not before every
     call. The clean
     scale reads `min_fresh_segments` = 5, because the throttle wait
     produces nothing and the fresh count dips each field. A2.2(1) states
@@ -931,9 +931,9 @@ the ratified rule makes, at the same call.
 
 ---
 
-## Amendment A2 (R0454, PROPOSED 2026-09-11, revision 4) — D8 read as ratified on the Kickstart stage: a declared run end, in-run prints inside a derived budget, the band read from 5 s
+## Amendment A2 (R0454, RATIFIED 2026-09-11, revision 4) — D8 read as ratified on the Kickstart stage: a declared run end, in-run prints inside a derived budget, the band read from 5 s
 
-**Status:** PROPOSED, revision 4. It comes from R0454's Gate 4 target
+**Status:** **RATIFIED by Francesco in writing, 2026-09-11 ("ratifico")**, revision 4, with R-a (A2.6). It comes from R0454's Gate 4 target
 reading (boots 3 and 4, Francesco, 2026-09-11;
 `releases/R0454_Audio_DMA_Delivery/docs/gate4_target_boot3.md` and
 `gate4_target_boot4.md`).
@@ -959,7 +959,6 @@ reading (boots 3 and 4, Francesco, 2026-09-11;
   **PASS WITH CONDITIONS.** Every figure was re-read against the captures
   and the code. The one condition, C-1 (A2.6(1) named revision 3), is
   applied.
-- **READY FOR RATIFICATION.**
 - **Ratification** is Francesco's. It is followed by a Gate 3 addendum and
   a re-read on the target.
 
