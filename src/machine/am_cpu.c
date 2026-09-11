@@ -1417,28 +1417,41 @@ static const am_cpu_timing_cell_t k_timing_stop = { 4u, 0u, 0u };
 static const am_cpu_timing_cell_t k_timing_address_error_entry = { 50u, 4u, 7u };
 
 /*
- * X-C7 / hypothesis H-6 (R0353, ADR-0015 Decision 10). Table 8-14's
- * Interrupt row, 44(5/3), AS PRINTED - published by the autovectored
- * entry path below, kind CONVENTION rather than EXACT because the
- * printed cell carries a footnote this machine does not satisfy: "the
- * interrupt acknowledge cycle is assumed to take four clock periods".
- * The Amiga's acknowledge is autovectored, VPA-terminated and
- * E-clock-synchronised, and the User's Manual yields no duration
- * formula for it without Appendix B's figures - so H-6 stays OPEN and
- * the E-clock model is deferred to the milestone that must build one
- * regardless (the CIAs are E-clock peripherals, so every CIA access
- * needs it). Publishing the printed cell and declaring the deviation
- * through kind is the disclosure; inventing a corrected duration would
- * be fabrication (Manifest Sec 6.4). Trigger for revisiting: the
- * E-clock model, or bus-trace evidence.
+ * THE INTERRUPT CELL - the User's Manual's Table 8-14 (Sec 8.12,
+ * p. 8-11) Interrupt row, 44(5/3), AS PRINTED, published EXACT by the
+ * autovectored entry path below.
+ *
+ * X-C7 DISCHARGED by ADR-0024 Amendment A1 (R0451, ratified by Francesco
+ * 2026-09-11). R0353 (ADR-0015 Decision 10) published this cell as
+ * numbered convention X-C7, kind CONVENTION, because it carries a
+ * footnote the machine did not then satisfy: "the interrupt acknowledge
+ * cycle is assumed to take four clock periods" - the Amiga's acknowledge
+ * is VPA-terminated and E-synchronised, and the model performed none.
+ * A1 removes that ground. The entry now PERFORMS the acknowledge, as one
+ * ESYNC word cycle at its start (am_memory_iack_cycle, convention C-IA1),
+ * and Section 8's own composition rule - "a longer memory cycle causes
+ * the generation of wait states that must be added to the total
+ * instruction times" (p. 8-1) - applies to it as to any cycle the table
+ * counts: its nominal 2 CCK are inside the cell's 22 and its (dur - 2)
+ * compose on top, ADR-0024 D4's rule for every CIA access since R0408.
+ * The machine therefore charges 20 + dur CCK plus any chip-bus slot wait
+ * - the manual's 40 + L under CC-11 - and the printed cell is EXACT
+ * (ADR-0014 D1: "the documented cell or formula"; A1.2.3). H-6 is repaid.
+ * The number X-C7 is not reused; the constant keeps its name so the
+ * history stays greppable.
  *
  * The 5 documented reads are the interrupt-acknowledge cycle (1), the
  * vector fetch (2) and the fetch of the first instruction of the
  * handler routine (2) - Table 8-14's own header says its times include
- * all three. This model performs only the vector fetch's two, so its
- * real counts are (2/3): exception-list entry X-P16, two causes, both
- * named (S-1's fetch-ahead for the prefetch pair, ADR-0012's own scope
- * boundary for the acknowledge cycle).
+ * "all stacking, the vector fetch, and the fetch of the first
+ * instruction of the handler routine", and the acknowledge is the fifth
+ * counted read. The model now performs the acknowledge and the vector
+ * fetch, so its real counts are (3/3) against (5/3): exception-list
+ * entry X-P16, its acknowledge half discharged by A1 and ONE cause
+ * remaining - the handler-prefetch pair, which the entry never performs
+ * because it is not reached through am_cpu_execute_instruction, where
+ * ADR-0035's tail fetch-ahead lives (A1.2.7; owner the CPU-validation
+ * track, A1.7).
  */
 static const am_cpu_timing_cell_t k_timing_interrupt_autovector_x_c7 = { 44u, 5u, 3u };
 
@@ -1718,14 +1731,18 @@ static void timing_publish_movem(am_cpu_t *cpu, uint16_t kind,
  *   - 9 (Trace): no code generates it yet;
  *   - 10/11 (A-line/F-line): Table 8-14 has NO row for them, so
  *     publishing anything would fabricate (Manifest Sec 6.4);
- *   - 24-31 (interrupt entry): excluded until H-6 - the autovectored
+ *   - 24-31 (interrupt entry): excluded, because the entry path
+ *     publishes the Interrupt cell ITSELF, as it has since R0353. R0326
+ *     wrote this exclusion "until H-6 - the autovectored
  *     interrupt-acknowledge duration and the E-clock phase - is
- *     resolved at the bus-wiring Release. Table 8-14's Interrupt
- *     44(5/3) carries the footnote "The interrupt acknowledge cycle is
- *     assumed to take four clock periods", which the Amiga's
- *     VPA-terminated autovector acknowledge does not satisfy. This is
- *     what keeps R0324's am_cpu_request_autovector_interrupt
- *     publication-free and byte-for-byte unmodified.
+ *     resolved", when Table 8-14's Interrupt 44(5/3) carried a footnote
+ *     ("The interrupt acknowledge cycle is assumed to take four clock
+ *     periods") the Amiga's VPA-terminated acknowledge did not satisfy.
+ *     H-6 is resolved by ADR-0024 Amendment A1 (R0451): the entry
+ *     performs the acknowledge as an E-synchronized cycle and publishes
+ *     the cell EXACT. The mapping here is deliberately NOT extended
+ *     (A1's Amends item 7, ADR-0014 D2): a second publication point for
+ *     one cell would be two spellings of it.
  *
  * Vectors 5 (Divide by Zero) and 6 (CHK) are printed with a "+": their
  * base cell is published here, and the form's own word effective-address
@@ -2006,6 +2023,40 @@ am_status_t am_cpu_request_autovector_interrupt(am_cpu_t *cpu, am_memory_t *memo
 
     vector_number = (uint8_t)(24u + interrupt_level); /* Table 6-2: levels 1-7 -> vectors 25-31 */
 
+    /*
+     * R0451 (ADR-0024 Amendment A1) - THE INTERRUPT ACKNOWLEDGE, performed
+     * FIRST: one CPU-space word read, class ESYNC, at $FFFFF0 | level << 1,
+     * through the memory module's one entry point for it
+     * (am_memory_iack_cycle - the address lies in ROM's row of the map,
+     * so no accessor could issue it at the right class). A no-op at the
+     * bench posture, like every accessor.
+     *
+     * WHY HERE - convention C-IA1, placement P0, ratified with A1
+     * (A1.2.4). The acknowledge starts at the boundary, before the vector
+     * read and the pushes: H-2's standing convention (each step's bus
+     * cycles front-loaded, its internal time elapsed at the end) applied
+     * to the entry. It departs in form from UM Figure 5-11, whose two
+     * layers both show a non-zero step before the acknowledge but
+     * disagree on its kind (a stack write, or an idle interval); P0 has
+     * the smallest worst case while that stays unresolved. Owner: the
+     * bus-trace/Visual68000 track, which one trace of an entry under DMA
+     * load settles, with H-2 and ADR-0015's push order.
+     *
+     * ON FAILURE: *out_taken = 0 and the status is returned, with cpu
+     * untouched - no mask update and no publication. ADR-0012's
+     * implementation invariant below is not disturbed: this call PRECEDES
+     * the composed am_cpu_raise_exception, and nothing is inserted
+     * between that call's AM_OK check and the mask update. Machine time
+     * the acknowledge already consumed stays consumed (ADR-0015 D6: a
+     * grant that happened cannot be uncharged); the CPU has written
+     * nothing, the acknowledge transferring no data.
+     */
+    status = am_memory_iack_cycle(memory, interrupt_level);
+    if (status != AM_OK) {
+        *out_taken = 0;
+        return status; /* NO mask update, NO publication: the entry did not even begin */
+    }
+
     /* Composed VERBATIM (ADR-0012): interrupts are a Group 1 exception and use the
      * SAME simple 6-byte (PC, SR) frame this primitive already pushes - the sr it
      * pushes is the PRE-interrupt one, mask included, which is what RTE restores. */
@@ -2033,12 +2084,15 @@ am_status_t am_cpu_request_autovector_interrupt(am_cpu_t *cpu, am_memory_t *memo
      *     boundary poll reads the flag and never assigns to it. Already
      *     clear for a running CPU, which is the ordinary case. */
     cpu->stopped = 0;
-    /* (b) Convention X-C7 - see k_timing_interrupt_autovector_x_c7
-     *     above for the printed cell, the disclosed footnote and H-6.
+    /* (b) The Interrupt cell, 44(5/3), kind EXACT - X-C7 DISCHARGED by
+     *     ADR-0024 A1 (R0451); see k_timing_interrupt_autovector_x_c7
+     *     above for why the printed cell is exact once the acknowledge
+     *     is performed, and for X-P16's remaining handler-prefetch pair.
      *     Published only on this path: a NOT-taken request returned far
      *     above, leaving cpu, memory and this field bit-for-bit
-     *     untouched, and a FAILED entry returned without completing. */
-    timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_CONVENTION,
+     *     untouched, and a FAILED entry - its acknowledge, its vector
+     *     read or a push - returned without completing. */
+    timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT,
                         &k_timing_interrupt_autovector_x_c7);
     *out_taken = 1;
     return AM_OK;
