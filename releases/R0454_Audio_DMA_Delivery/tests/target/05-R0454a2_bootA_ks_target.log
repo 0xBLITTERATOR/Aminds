@@ -1,0 +1,143 @@
+=== Aminds R0374 - Target Configuration ===
+[BOOT] 1-2 entry reached, .bss cleared; firmware entry EL=2, running at EL1
+[BOOT] 3 building translation tables, enabling MMU + D-cache + I-cache
+[BOOT] 4 MMU and caches ENABLED - this line came through the new mapping
+[BOOT] 5 C environment live, machine model linked
+[BOOT] 6 am_machine_init -> AM_OK
+[BOOT] 7 am_memory_load_rom -> AM_OK
+[BOOT] 8 am_machine_reset -> AM_OK
+
+--- CPU state after reset ---
+D0=00000000 D1=00000000 D2=00000000 D3=00000000 D4=00000000 D5=00000000 D6=00000000 D7=00000000
+A0=00000000 A1=00000000 A2=00000000 A3=00000000 A4=00000000 A5=00000000 A6=00000000
+USP=00000000 SSP=00071234 PC=00FC5678 SR=2700
+
+--- Timing after reset ---
+cck=20  hpos=20  vpos=0  frame=0
+
+--- Expected ---
+SSP=00071234  PC=00FC5678  cck=20  hpos=20  vpos=0  frame=0
+
+*** R0374 PASS: the reset ran through the bus, the overlay
+    and the ROM window, on the target, with MMU and caches on.
+
+=== Aminds R0375 - R0362's timed guest, on this board ===
+Same binary, same machine, different platform: any divergence
+below is a porting defect, because nothing else changed.
+
+R0362: two seconds of Amiga time is 7093790 colour clocks (tolerance +/- 709)
+The first line proves life; the rest arrive about two seconds
+of Amiga time apart. If nothing appears for minutes, it is hung.
+
+  line  1 at cck        625 (first line: no interval yet)
+  line  2 at cck    7094413  interval 7093788 cck  (-2 from two seconds)
+  line  3 at cck   14188202  interval 7093789 cck  (-1 from two seconds)
+  line  4 at cck   21281988  interval 7093786 cck  (-4 from two seconds)
+  line  5 at cck   28375770  interval 7093782 cck  (-8 from two seconds)
+  line  6 at cck   35469556  interval 7093786 cck  (-4 from two seconds)
+  line  7 at cck   42563342  interval 7093786 cck  (-4 from two seconds)
+  line  8 at cck   49657128  interval 7093786 cck  (-4 from two seconds)
+  line  9 at cck   56750914  interval 7093786 cck  (-4 from two seconds)
+  line 10 at cck   63844699  interval 7093785 cck  (-5 from two seconds)
+  line 11 at cck   70938485  interval 7093786 cck  (-4 from two seconds)
+  line 12 at cck   78032271  interval 7093786 cck  (-4 from two seconds)
+  line 13 at cck   85126057  interval 7093786 cck  (-4 from two seconds)
+  line 14 at cck   92219843  interval 7093786 cck  (-4 from two seconds)
+  line 15 at cck   99313627  interval 7093784 cck  (-6 from two seconds)
+  line 16 at cck  106407414  interval 7093787 cck  (-3 from two seconds)
+  line 17 at cck  113501198  interval 7093784 cck  (-6 from two seconds)
+  line 18 at cck  120594988  interval 7093790 cck  (+0 from two seconds)
+  line 19 at cck  127688776  interval 7093788 cck  (-2 from two seconds)
+  line 20 at cck  134782562  interval 7093786 cck  (-4 from two seconds)
+
+20 lines, 26916013 steps, 134782603 colour clocks = 38.000 s of Amiga time
+host wall clock 11.172 s (generic timer at 54000000 Hz) -> this machine runs at 3.40x real Amiga speed on a Raspberry Pi 4,
+built -O3 -mcpu=cortex-a72 -flto, freestanding AArch64, MMU and both caches enabled.
+=== RESULT: ALL CHECKS PASSED ===
+
+*** R0375 PASS ***
+
+=== Aminds R0436 - Denise to the VideoCore framebuffer ===
+[R0436] mailbox framebuffer init -> OK (attempt 1)  base=0x000000003E9C0000 pitch=3648 912x313@32bpp (granted geometry)
+[R0436] D4: one-message resp=0x0000000080000000 base=0x00000000FE9C0000 pitch=3648
+        split cfg-resp=0x0000000000000000 alloc-resp=0x0000000000000000 base=0x0000000000000000 pitch=0
+[R0436] painted eight line-aligned COLOR00 bands over one
+        field with the framebuffer sink attached - expect
+        EIGHT clean horizontal stripes (red, green, blue,
+        yellow, cyan, magenta, white, orange) top-to-bottom,
+        orange ONLY at the bottom, no mid-line seam. That IS
+        the pixel path; a black screen means it FAILED.
+
+=== Aminds R0438 - Paula to the PWM audio device ===
+[R0454] firmware DMA channel mask (tag 0x00060001) = 0x000037F5
+[R0438] PWM audio init -> OK (ring cap=4096)
+[R0454] audio delivery: DMA (mask=0x000037F5 ch=7 DMA-Lite DEBUG.LITE=1) self-test pacing=PASS refetch=not-run fallback=none quiesce_timeouts=0
+[R0438] D5: CM_PWMCTL=0x00000091 (BUSY/running=1) CM_PWMDIV=0x00002000 PWM_CTL=0x00002121 PWM_STA=0x00000002
+[R0447] drain rate over the ~3 s = 55722 pairs/s (target 55420: the tap's 3,546,895/64; R0438's 54MHz/2/1024 drained 26367; DIVI-1/974 drained 38)
+[R0438] paced ~3s with the audio sink attached: produced=171262 drained=167936 underruns=0 dropped=0 PWM_STA=0x00000600
+        ~3s tone on the LEFT channel of the 3.5mm jack (AUD0 is a
+        LEFT-side channel). drained should be large and dropped ~0 now
+        the loop is paced to the PWM; rate/latency/drift are the elastic
+        release's (D5, F-AS4).
+
+=== Aminds R0447 LISTEN - C-major scale, paced, with the flip ===
+[R0454 scale] audio delivery: DMA (mask=0x000037F5 ch=7 DMA-Lite DEBUG.LITE=1) self-test pacing=PASS refetch=not-run fallback=none quiesce_timeouts=0
+[R0447 LISTEN] LISTEN NOW (10 s)
+        [scale] second 1 cck=3546895
+        [scale] second 2 cck=7093791
+        [scale] second 3 cck=10640689
+        [scale] second 4 cck=14187580
+        [scale] second 5 cck=17734476
+        [scale] second 6 cck=21281374
+        [scale] second 7 cck=24828265
+        [scale] second 8 cck=28375161
+        [scale] second 9 cck=31922059
+        [scale] second 10 cck=35468950
+        [scale run] steps=7083386 cck=35468950 wall_ms=9979
+[R0447 LISTEN] fifo_empty_drains=0 max_drain_gap_us=40 paced ratio=100 ring_dropped=0 produced=554202 drained=554147 ring_fill_after_prints=55 underruns=0 rs_step=65514 half_pairs=0 PWM_STA(after)=0x00000600 [GAPO cleared 1 s in; bit4 GAPO1 bit5 GAPO2 bit2 WERR bit3 RERR bit8 BERR]
+[R0454 scale] D8 [prime, run end]: path=dma dma_hold_episodes=0 dma_late_links=0 min_fresh_segments=5 max_producer_gap_us=40
+        fifo_empty_seen=0 fifo_full_seen=0 ring_short=4735516 rs_step_min=65456 rs_step_max=65750 rs_step_min5=65456 rs_step_max5=65528 dma_errors=0 dma_stalls=0 dma_fallbacks=0
+        final_fill=2133 (whole queue at run end; target 2304) PWM_STA(end)=0x00000600 [bit2 WERR1 bit3 RERR1 bit4 GAPO1 bit5 GAPO2 bit8 BERR]
+[R0454 scale] audio delivery: DMA (mask=0x000037F5 ch=7 DMA-Lite DEBUG.LITE=1) self-test pacing=PASS refetch=PASS fallback=none quiesce_timeouts=0
+[R0454 D8.10] R-AD3 FIFO depth: FULL1->EMPT1 = 568 us, method=cpu-fill (FULL1 never seen under the DMA) - expect ~577 us for 64 words (~144 us for 16)
+        [health after the scale] temp_mC=32090 throttled=0x00000000
+
+=== Aminds R0449 - Kickstart 1.3 cold start === ROM 262144 bytes, sha256 ee05862d8102a084... (checked at configure time), reset PC=$00FC00D2
+[R0449 KS] LED: CIA-A PA1 pin=1 at reset
+[R0449 KS] LED: CIA-A PA1 pin 1->0 at frame 16 cck 1179727
+[R0449 KS] LED: CIA-A PA1 pin 0->1 at frame 16 cck 1179742
+[R0449 KS] LED: CIA-A PA1 pin 1->0 at frame 107 cck 7642872
+[R0449 KS] t=5s frame=250 pc=$00FE9E6A dmacon=$03D0 bplcon0=$2302 color00=$0FFF ratio=100 max_step_cck=248 fifo_empty_drains=0 max_drain_gap_us=145 throttled=0x00000000 temp_mC=33551
+[R0449 KS] t=10s frame=500 pc=$00FE9E32 dmacon=$03D0 bplcon0=$0302 color00=$0FFF ratio=100 max_step_cck=93 fifo_empty_drains=0 max_drain_gap_us=145 throttled=0x00000000 temp_mC=33551
+[R0449 KS] t=15s frame=751 pc=$00FE9716 dmacon=$03D0 bplcon0=$2302 color00=$0FFF ratio=100 max_step_cck=93 fifo_empty_drains=0 max_drain_gap_us=145 throttled=0x00000000 temp_mC=32577
+[R0449 KS] t=20s frame=1001 pc=$00FE9C88 dmacon=$03D0 bplcon0=$2302 color00=$0FFF ratio=100 max_step_cck=93 fifo_empty_drains=0 max_drain_gap_us=145 throttled=0x00000000 temp_mC=33064
+[R0449 KS] t=25s frame=1252 pc=$00FE5A64 dmacon=$03D0 bplcon0=$0302 color00=$0FFF ratio=100 max_step_cck=93 fifo_empty_drains=0 max_drain_gap_us=145 throttled=0x00000000 temp_mC=33551
+[R0449 KS] t=30s frame=1502 pc=$00FE9C94 dmacon=$03D0 bplcon0=$2302 color00=$0FFF ratio=100 max_step_cck=93 fifo_empty_drains=0 max_drain_gap_us=145 throttled=0x00000000 temp_mC=34038
+[R0449 KS] t=35s frame=1752 pc=$00FE9E68 dmacon=$03D0 bplcon0=$0302 color00=$0FFF ratio=100 max_step_cck=93 fifo_empty_drains=0 max_drain_gap_us=145 throttled=0x00000000 temp_mC=33064
+[R0449 KS] t=40s frame=2003 pc=$00FE9E36 dmacon=$03D0 bplcon0=$2302 color00=$0FFF ratio=100 max_step_cck=93 fifo_empty_drains=0 max_drain_gap_us=145 throttled=0x00000000 temp_mC=35012
+[R0449 KS] t=45s frame=2253 pc=$00FE971C dmacon=$03D0 bplcon0=$2302 color00=$0FFF ratio=100 max_step_cck=93 fifo_empty_drains=0 max_drain_gap_us=145 throttled=0x00000000 temp_mC=34525
+[R0449 KS] t=50s frame=2504 pc=$00FE9374 dmacon=$03D0 bplcon0=$0302 color00=$0FFF ratio=100 max_step_cck=93 fifo_empty_drains=0 max_drain_gap_us=145 throttled=0x00000000 temp_mC=34038
+[R0449 KS] t=55s frame=2754 pc=$00FE9C52 dmacon=$03D0 bplcon0=$2302 color00=$0FFF ratio=100 max_step_cck=93 fifo_empty_drains=0 max_drain_gap_us=145 throttled=0x00000000 temp_mC=34525
+[R0449 KS] t=60s frame=3004 pc=$00FE9C42 dmacon=$03D0 bplcon0=$0302 color00=$0FFF ratio=100 max_step_cck=93 fifo_empty_drains=0 max_drain_gap_us=145 throttled=0x00000000 temp_mC=34038
+[R0454 KS] D8 [prime, run end]: path=dma dma_hold_episodes=0 dma_late_links=0 min_fresh_segments=4 max_producer_gap_us=145
+        fifo_empty_seen=0 fifo_full_seen=0 ring_short=1874754 rs_step_min=64992 rs_step_max=65737 rs_step_min5=65043 rs_step_max5=65522 dma_errors=0 dma_stalls=0 dma_fallbacks=0
+        final_fill=2187 (whole queue at run end; target 2304) PWM_STA(end)=0x00000600 [bit2 WERR1 bit3 RERR1 bit4 GAPO1 bit5 GAPO2 bit8 BERR]
+[R0454 KS] audio delivery: DMA (mask=0x000037F5 ch=7 DMA-Lite DEBUG.LITE=1) self-test pacing=PASS refetch=PASS fallback=none quiesce_timeouts=0
+
+[R0449 KS] t=65s frame=3255 pc=$00FC071A dmacon=$03D0 bplcon0=$2302 color00=$0FFF ratio=100 max_step_cck=93 fifo_empty_drains=0 max_drain_gap_us=145 throttled=0x00000000 temp_mC=35499
+[R0449 KS] t=70s frame=3505 pc=$00FE863C dmacon=$03D0 bplcon0=$2302 color00=$0FFF ratio=100 max_step_cck=93 fifo_empty_drains=0 max_drain_gap_us=145 throttled=0x00000000 temp_mC=34038
+[R0449 KS] t=75s frame=3756 pc=$00FC0722 dmacon=$03D0 bplcon0=$0302 color00=$0FFF ratio=100 max_step_cck=93 fifo_empty_drains=0 max_drain_gap_us=145 throttled=0x00000000 temp_mC=35499
+[R0449 KS] t=80s frame=4006 pc=$00FC072E dmacon=$03D0 bplcon0=$2302 color00=$0FFF ratio=100 max_step_cck=93 fifo_empty_drains=0 max_drain_gap_us=145 throttled=0x00000000 temp_mC=34525
+[R0449 KS] t=85s frame=4256 pc=$00FE9C94 dmacon=$03D0 bplcon0=$0302 color00=$0FFF ratio=100 max_step_cck=93 fifo_empty_drains=0 max_drain_gap_us=145 throttled=0x00000000 temp_mC=35499
+[R0449 KS] t=90s frame=4507 pc=$00FC0722 dmacon=$03D0 bplcon0=$2302 color00=$0FFF ratio=100 max_step_cck=93 fifo_empty_drains=0 max_drain_gap_us=145 throttled=0x00000000 temp_mC=34525
+[R0449 KS] t=95s frame=4757 pc=$00FC0718 dmacon=$03D0 bplcon0=$2302 color00=$0FFF ratio=100 max_step_cck=93 fifo_empty_drains=0 max_drain_gap_us=145 throttled=0x00000000 temp_mC=36473
+[R0449 KS] t=100s frame=5008 pc=$00FE9C3E dmacon=$03D0 bplcon0=$0302 color00=$0FFF ratio=100 max_step_cck=93 fifo_empty_drains=0 max_drain_gap_us=145 throttled=0x00000000 temp_mC=35986
+[R0449 KS] t=105s frame=5258 pc=$00FE8646 dmacon=$03D0 bplcon0=$2302 color00=$0FFF ratio=100 max_step_cck=93 fifo_empty_drains=0 max_drain_gap_us=145 throttled=0x00000000 temp_mC=35986
+[R0449 KS] t=110s frame=5508 pc=$00FC072E dmacon=$03D0 bplcon0=$0302 color00=$0FFF ratio=100 max_step_cck=93 fifo_empty_drains=0 max_drain_gap_us=145 throttled=0x00000000 temp_mC=35986
+[R0449 KS] t=115s frame=5759 pc=$00FE9E6A dmacon=$03D0 bplcon0=$2302 color00=$0FFF ratio=100 max_step_cck=93 fifo_empty_drains=0 max_drain_gap_us=145 throttled=0x00000000 temp_mC=35986
+[R0449 KS] t=120s frame=6009 pc=$00FE9E36 dmacon=$03D0 bplcon0=$2302 color00=$0FFF ratio=100 max_step_cck=93 fifo_empty_drains=0 max_drain_gap_us=145 throttled=0x00000000 temp_mC=35986
+[R0449 KS] t=125s frame=6260 pc=$00FE9E6A dmacon=$03D0 bplcon0=$0302 color00=$0FFF ratio=100 max_step_cck=93 fifo_empty_drains=0 max_drain_gap_us=145 throttled=0x00000000 temp_mC=35986
+[R0449 KS] t=130s frame=6510 pc=$00FE9C80 dmacon=$03D0 bplcon0=$2302 color00=$0FFF ratio=100 max_step_cck=93 fifo_empty_drains=0 max_drain_gap_us=145 throttled=0x00000000 temp_mC=35986
+[R0449 KS] t=135s frame=6760 pc=$00FE9C5A dmacon=$03D0 bplcon0=$0302 color00=$0FFF ratio=100 max_step_cck=93 fifo_empty_drains=0 max_drain_gap_us=145 throttled=0x00000000 temp_mC=35499
+[R0449 KS] t=140s frame=7011 pc=$00FE9C48 dmacon=$03D0 bplcon0=$2302 color00=$0FFF ratio=100 max_step_cck=93 fifo_empty_drains=0 max_drain_gap_us=145 throttled=0x00000000 temp_mC=36960
+[R0449 KS] t=145s frame=7261 pc=$00FC0726 dmacon=$03D0 bplcon0=$2302 color00=$0FFF ratio=100 max_step_cck=93 fifo_empty_drains=0 max_drain_gap_us=145 throttled=0x00000000 temp_mC=36960
