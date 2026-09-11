@@ -847,37 +847,13 @@ static void t_long_batch(void)
 static unsigned long g_q_probes, g_q_retry_seen;
 
 /*
- * THE KNOWN CONFLICT (reported, ADR-0056 D7 rule 1's origin; see
- * docs/gate3_notes.md). Rule 1 counts three laps "from the completion of the
- * link's dsb". When the link is made while the engine is still inside
- * C_tail (a late link at queue depth 0), C_tail has already loaded
- * NEXTCONBK = H_tail, so the engine ENTERS the re-linked H_tail later -
- * after up to a whole segment - and plays one lap there: D4's own second
- * case, legitimate. Seen there more than three laps after the link, rule 1
- * as written trips a stall. A trip is classified as this conflict only if
- * the engine entered the hold AFTER its re-link became visible and has not
- * played more than two laps of it since (the oracle holds that bound
- * independently); any other trip is a failure.
+ * ADR-0056 A1 (RATIFIED 2026-09-11): watchdog rule 1 is timed from the first
+ * sighting of the re-linked hold, not from the link's dsb. Counted from the
+ * link, the ratified rule tripped on D4's own legitimate late-entry paths
+ * (docs/gate3_notes.md F2: 18 trips in T5, one in T5c with D8 clean). Under
+ * A1 NO trip is acceptable on a healthy schedule: every trip in T5, T5b,
+ * T5c and T11 is a failure.
  */
-static unsigned long g_known_conflict;
-static unsigned long g_known_conflict_runs_s[257];
-
-static int trip_is_known_conflict(void)
-{
-    int idx;
-    uint32_t hn;
-
-    if (g_ch.reason != AM_PWM_DMA_REASON_STALL_HOLD) {
-        return 0;
-    }
-    idx = cb_idx_of_bus(g_ch.reason_word);
-    if (idx < 0 || !is_hold_idx((uint32_t)idx)) {
-        return 0;
-    }
-    hn = hold_no((uint32_t)idx);
-    return O.vis_set[hn] && O.entry_time[hn] > O.vis_time[hn]
-           && O.vis_pairs[hn] <= 2u * AM_PWM_DMA_HOLD_PAIRS;
-}
 
 static void probe_queue(void)
 {
@@ -931,16 +907,6 @@ static int random_run(uint32_t nseg, uint32_t spairs, uint32_t calls, const simc
         }
         produce_call();
         if (g_ch.state == AM_PWM_DMA_FAILED) {
-            if (trip_is_known_conflict()) {
-                /* Counted and reported; the run ends here (the fallback is
-                 * sticky, as rule 1 as written makes it). Everything the
-                 * engine played up to now was checked by the oracle. */
-                g_known_conflict++;
-                g_known_conflict_runs_s[spairs]++;
-                CHECK(g_viol == 0, "N=%u S=%u: %d violation(s) before the known-conflict trip",
-                      (unsigned)nseg, (unsigned)spairs, g_viol);
-                return 0;
-            }
             CHECK(0, "a false trip in a legitimate run (N=%u S=%u): %s word 0x%08X",
                   (unsigned)nseg, (unsigned)spairs, am_pwm_dma_reason_name(g_ch.reason),
                   (unsigned)g_ch.reason_word);
@@ -1040,12 +1006,6 @@ static void t_campaign(void)
            g_stale_cfetch, g_stale_hfetch);
     printf("  D6 queue reads probed: %lu (a boundary crossed mid-read and retried: %lu)\n",
            g_q_probes, g_q_retry_seen);
-    printf("  [KNOWN CONFLICT, reported] ADR-0056 D7 rule 1 as written (origin: the link's dsb) tripped a\n"
-           "  stall %lu x on the legitimate path of D4's second case (a late link made while the engine was\n"
-           "  inside C_tail; the engine then entered the re-linked H_tail and played at most two laps):\n"
-           "  S=1: %lu  S=4: %lu  S=16: %lu  S=256: %lu. Every trip was classified; 0 unclassified.\n",
-           g_known_conflict, g_known_conflict_runs_s[1], g_known_conflict_runs_s[4],
-           g_known_conflict_runs_s[16], g_known_conflict_runs_s[256]);
     CHECK(g_q_probes > 100u && g_q_retry_seen > 0u, "D6's retry path was never exercised");
     CHECK(bad == 0u, "%u failing runs", (unsigned)bad);
     CHECK(g_stale_cfetch > 0u, "the C_tail fetch race was never exercised");
@@ -1060,13 +1020,11 @@ static void t_campaign(void)
  * protected interval less one segment - (N-2) x S pairs; 22 ms at S = 256,
  * against the 27.7 ms interval - with production keeping up. No
  * starvation hold, and the whole-queue read within one pair of the truth.
- * RULE 1 AS WRITTEN STILL TRIPS HERE (the known conflict, second path): at
- * queue depth 1 the engine can cross into C_tail between the producer's one
- * CONBLK_AD read and the link's visibility - not a late link by D8's
- * definition, min_fresh = 1 - so it fetches C_tail with NEXTCONBK = H_tail,
- * plays all of C_tail and enters the re-linked H_tail more than three laps
- * after the link's dsb. Such trips are classified (as in T5) and reported
- * with the D8 counters the run had at that point; any other trip fails.
+ * At queue depth 1 the engine can cross into C_tail between the producer's
+ * one CONBLK_AD read and the link's visibility (not a late link by D8's
+ * definition), play all of C_tail and enter the re-linked H_tail more than
+ * three laps after the link: the ratified rule 1 tripped there (F2). Under
+ * ADR-0056 A1 no trip is acceptable: any trip fails.
  */
 static void t_compliant(void)
 {
@@ -1076,8 +1034,6 @@ static void t_compliant(void)
     uint32_t bad = 0u;
     unsigned long appends = 0u;
     uint32_t minfresh = 0xFFFFFFFFu;
-    uint32_t trips = 0u;
-    uint32_t trips_d8_clean = 0u;
 
     printf("T5b the D8 regime (min_fresh >= 1): N=8, S in {64, 256}, waits up to 80%% of (N-2) x S pairs\n");
     for (b = 0u; b < 2u; b++) {
@@ -1118,15 +1074,6 @@ static void t_compliant(void)
                 }
             }
             appends += g_ch.cnt.appends;
-            if (g_ch.state == AM_PWM_DMA_FAILED && g_viol == 0 && trip_is_known_conflict()) {
-                trips++;
-                g_known_conflict++;
-                if (g_ch.cnt.late_links == 0u && g_ch.cnt.min_fresh >= 1u
-                        && g_ch.cnt.hold_episodes == 0u) {
-                    trips_d8_clean++;   /* a run D8.2 and D8.4 would otherwise PASS */
-                }
-                continue;
-            }
             if (g_ch.cnt.min_fresh < minfresh) {
                 minfresh = g_ch.cnt.min_fresh;
             }
@@ -1142,10 +1089,6 @@ static void t_compliant(void)
     }
     printf("  24 runs, %lu appends; runs that completed: min_fresh_segments >= %u, no starvation hold\n",
            appends, (unsigned)minfresh);
-    printf("  [KNOWN CONFLICT, reported] rule 1 as written tripped in %u of 24 runs of this regime; in %u of\n"
-           "  them the run's D8 counters were clean at the trip (late_links 0, min_fresh >= 1, no hold):\n"
-           "  a D8-passing run turned into dma_stalls = 1 and a sticky fallback. 0 unclassified.\n",
-           (unsigned)trips, (unsigned)trips_d8_clean);
     CHECK(bad == 0u, "%u failing compliant runs", (unsigned)bad);
 }
 
@@ -1157,8 +1100,9 @@ static void t_compliant(void)
  * engine crosses into C_6 - fetching it with NEXTCONBK = H_6 - before the
  * link C_6/H_6 -> C_7 is made. The engine then plays all of C_6 (122 words)
  * and enters the re-linked H_6, legitimately (D4's second case). Calls every
- * 8 words. Rule 1 as written trips there with D8's counters clean; the
- * classification must say so, and no other trip may happen.
+ * 8 words. The ratified rule 1 tripped there with D8's counters clean (F2);
+ * under ADR-0056 A1 the sighting of H_6 comes more than three laps after its
+ * link and the engine leaves within two laps of it: no trip.
  */
 static void t_conflict_path2(void)
 {
@@ -1190,19 +1134,18 @@ static void t_conflict_path2(void)
         advance(8u);
         produce_call();
     }
-    if (g_ch.state == AM_PWM_DMA_FAILED) {
-        CHECK(trip_is_known_conflict() && g_viol == 0 && g_ch.cnt.late_links == 0u
-              && g_ch.cnt.min_fresh >= 1u && g_ch.cnt.hold_episodes == 0u,
-              "an unclassified trip: %s", am_pwm_dma_reason_name(g_ch.reason));
-        g_known_conflict++;
-        printf("  [KNOWN CONFLICT, reproduced] rule 1 as written tripped %s %llu words (%.2f ms) after the\n"
-               "  link's dsb, with D8 clean: late_links 0, min_fresh 1, no hold episode, oracle clean\n",
-               am_pwm_dma_reason_name(g_ch.reason),
-               (unsigned long long)(g_now - g_ch.t_link[hold_index(6)]),
-               (double)(g_now - g_ch.t_link[hold_index(6)]) / (double)MS_TICKS);
-    } else {
-        printf("  no trip: the engine played C_6, one lap of the re-linked H_6, then C_7\n");
-    }
+    CHECK(g_ch.state == AM_PWM_DMA_RUNNING, "a trip on D4's legitimate path (ADR-0056 A1): %s",
+          am_pwm_dma_reason_name(g_ch.reason));
+    /* The scenario discriminates the origin: H_6 sighted more than three
+     * laps after its link (the ratified origin would have tripped here). */
+    CHECK(g_ch.seen[hold_index(6)]
+          && g_ch.t_seen[hold_index(6)] - g_ch.t_link[hold_index(6)] > 3u * LAP_TICKS,
+          "the scenario: H_6 was not sighted more than three laps after its link (seen %d, %llu words)",
+          g_ch.seen[hold_index(6)],
+          (unsigned long long)(g_ch.t_seen[hold_index(6)] - g_ch.t_link[hold_index(6)]));
+    printf("  no trip: the engine played C_6, one lap of the re-linked H_6 (first sighted %llu words after\n"
+           "  the link), then C_7\n",
+           (unsigned long long)(g_ch.t_seen[hold_index(6)] - g_ch.t_link[hold_index(6)]));
     CHECK(g_viol == 0, "%d violation(s)", g_viol);
 }
 
@@ -1261,6 +1204,7 @@ static void t_stalls(void)
     uint64_t t_freeze;
     uint64_t t_trip = 0u;
     uint32_t i;
+    uint32_t hi;
 
     printf("T8 a stall: rule 2 in a segment, rule 1 in a re-linked hold; none in a self-linked hold\n");
 
@@ -1297,7 +1241,7 @@ static void t_stalls(void)
     F.frozen = 1;
     TS.avail = 4u;
     produce_call();   /* links the hold the engine is frozen in */
-    t_freeze = g_ch.t_link[hold_index(g_ch.tail == 0 ? (int)AM_PWM_DMA_NSEG - 1 : g_ch.tail - 1)];
+    hi = hold_index(g_ch.tail == 0 ? (int)AM_PWM_DMA_NSEG - 1 : g_ch.tail - 1);
     t_trip = 0u;
     for (i = 0u; i < 100u && g_ch.state != AM_PWM_DMA_FAILED; i++) {
         advance(4u);
@@ -1308,9 +1252,15 @@ static void t_stalls(void)
     }
     CHECK(g_ch.reason == AM_PWM_DMA_REASON_STALL_HOLD, "rule 1 did not trip: %s",
           am_pwm_dma_reason_name(g_ch.reason));
-    CHECK(t_trip - t_freeze > 3u * LAP_TICKS && t_trip - t_freeze <= 3u * LAP_TICKS + 12u,
-          "rule 1 tripped %llu words after the link's dsb (want just over 3 laps = 96)",
-          (unsigned long long)(t_trip - t_freeze));
+    /* ADR-0056 A1: timed from the first sighting (the first call after the
+     * link's call), not from the link's dsb. */
+    CHECK(g_ch.seen[hi], "rule 1: the re-linked hold was never sighted");
+    CHECK(t_trip - g_ch.t_seen[hi] > 3u * LAP_TICKS && t_trip - g_ch.t_seen[hi] <= 3u * LAP_TICKS + 12u,
+          "rule 1 tripped %llu words after the first sighting (want just over 3 laps = 96)",
+          (unsigned long long)(t_trip - g_ch.t_seen[hi]));
+    printf("  (b) rule 1: link -> sighting %llu words, sighting -> trip %llu words\n",
+           (unsigned long long)(g_ch.t_seen[hi] - g_ch.t_link[hi]),
+           (unsigned long long)(t_trip - g_ch.t_seen[hi]));
 
     /* (c) no false trip: a self-linked hold sampled every lap - TXFR_LEN
      * identical at every call - for 100 ms, with calls 2.3 ms apart too.
@@ -1337,6 +1287,111 @@ static void t_stalls(void)
     CHECK(g_ch.state == AM_PWM_DMA_PREFILL, "a false trip in the prefill's H_init: %s",
           am_pwm_dma_reason_name(g_ch.reason));
     CHECK(g_viol == 0, "%d violation(s)", g_viol);
+}
+
+/* ---- T8c/T8d: ADR-0056 A1's genuine-stall cases ------------------------ */
+
+/* Park a deterministic engine (N = 8, S = 256, prefilled), then make a LATE
+ * link while the engine is `words_in` words into the tail's segment C_6.
+ * Returns the tail hold's index. */
+static uint32_t a1_late_link(uint32_t words_in)
+{
+    simcfg_t still = { 0u, 0u, 0u, 0u, 0u, 1 };
+    uint32_t i;
+
+    setup(AM_PWM_DMA_NSEG, 256u, &CFG_CALM);
+    CHECK(am_pwm_dma_chain_arm(&g_ch) == 0, "arm");
+    TS.avail = 7u * 256u;
+    TS.prefill = 1;
+    produce_call();
+    am_pwm_dma_counters_reset(&g_ch);
+    C = still;
+    for (i = 0u; i < 20000u
+         && !(E.cur_idx == AM_PWM_DMA_CB_C(6) && E.len == 2048u - 4u * words_in); i++) {
+        advance(1u);
+    }
+    CHECK(E.cur_idx == AM_PWM_DMA_CB_C(6), "could not park the engine in C_6");
+    TS.avail = 256u;
+    produce_call();   /* the late link: the engine is in C_tail */
+    CHECK(g_ch.cnt.late_links == 1u && g_ch.linked[hold_index(6)], "the late link was not made");
+    return hold_index(6);
+}
+
+/*
+ * T8c - a genuine stall after a LATE entry (A1.3 item 7). The engine enters
+ * the re-linked H_6 about one segment after the link, freezes 5 words in,
+ * and no call comes for `gap` words; then calls every 8 words. Rule 1 must
+ * trip STALL_HOLD three laps plus at most one call after the first
+ * sighting, whatever the gap: detection is delayed, never lost.
+ */
+static void t_a1_late_entry_stall(void)
+{
+    static const uint32_t gaps[] = { 0u, 8u, 97u, 500u, 4000u };
+    uint32_t g;
+
+    printf("T8c ADR-0056 A1: a genuine stall after a late entry into the re-linked hold\n");
+    for (g = 0u; g < 5u; g++) {
+        uint32_t hn = a1_late_link(10u);
+        uint64_t t_trip = 0u;
+        uint32_t i;
+
+        for (i = 0u; i < 20000u && E.cur_idx != AM_PWM_DMA_CB_H(6); i++) {
+            advance(1u);
+        }
+        CHECK(E.cur_idx == AM_PWM_DMA_CB_H(6), "the engine never entered H_6");
+        advance(5u);
+        F.frozen = 1;
+        advance(gaps[g]);
+        for (i = 0u; i < 400u && g_ch.state != AM_PWM_DMA_FAILED; i++) {
+            produce_call();
+            if (g_ch.state == AM_PWM_DMA_FAILED) {
+                t_trip = g_now;
+                break;
+            }
+            advance(8u);
+        }
+        CHECK(g_ch.state == AM_PWM_DMA_FAILED && g_ch.reason == AM_PWM_DMA_REASON_STALL_HOLD,
+              "gap %u: rule 1 did not trip (%s)", (unsigned)gaps[g], am_pwm_dma_reason_name(g_ch.reason));
+        CHECK(g_ch.seen[hn] && t_trip - g_ch.t_seen[hn] > 3u * LAP_TICKS
+              && t_trip - g_ch.t_seen[hn] <= 3u * LAP_TICKS + 8u,
+              "gap %u: sighting -> trip %llu words (want (96, 104])", (unsigned)gaps[g],
+              (unsigned long long)(t_trip - g_ch.t_seen[hn]));
+        printf("  gap %4u words: link -> sighting %llu, sighting -> trip %llu, link -> trip %llu words\n",
+               (unsigned)gaps[g], (unsigned long long)(g_ch.t_seen[hn] - g_ch.t_link[hn]),
+               (unsigned long long)(t_trip - g_ch.t_seen[hn]),
+               (unsigned long long)(t_trip - g_ch.t_link[hn]));
+        CHECK(g_viol == 0, "gap %u: %d violation(s)", (unsigned)gaps[g], g_viol);
+    }
+}
+
+/*
+ * T8d - the re-fetch premise failing on a LATER hold (A1.3 item 8). The
+ * self-test passes on H_init; then a starving tail hold is re-linked and the
+ * engine does not re-fetch it, so it loops there playing R1. Rule 1 must
+ * catch it (STALL_HOLD): the silicon surprise D8.9 reads, on a hold other
+ * than the one the self-test exercises.
+ */
+static void t_a1_later_hold_no_refetch(void)
+{
+    uint32_t i;
+
+    printf("T8d ADR-0056 A1: a later hold not re-fetched after its re-link\n");
+    setup(AM_PWM_DMA_NSEG, 4u, &CFG_CALM);
+    start_and_starve(AM_PWM_DMA_NSEG, 4u);   /* the self-test passed on H_init */
+    CHECK(g_ch.refetch == 1 && g_ch.state == AM_PWM_DMA_RUNNING, "the self-test did not pass");
+    F.no_refetch = 1;
+    g_quiet = 1;   /* the oracle sees D4's bound broken: that is the fault */
+    TS.avail = 4u;
+    produce_call();   /* links the hold the engine loops in */
+    for (i = 0u; i < 400u && g_ch.state != AM_PWM_DMA_FAILED; i++) {
+        advance(5u);
+        produce_call();
+    }
+    g_quiet = 0;
+    CHECK(g_ch.state == AM_PWM_DMA_FAILED && g_ch.reason == AM_PWM_DMA_REASON_STALL_HOLD,
+          "a later hold that is not re-fetched was not caught (%s)", am_pwm_dma_reason_name(g_ch.reason));
+    CHECK(g_viol > 0, "the oracle did not see D4's bound broken by the no-re-fetch engine");
+    printf("  caught: %s after %u calls\n", am_pwm_dma_reason_name(g_ch.reason), (unsigned)i);
 }
 
 /* ---- T9: an unknown CONBLK_AD ----------------------------------------- */
@@ -1428,24 +1483,23 @@ static void t_reinit(void)
     uint32_t seed;
     uint32_t bad = 0u;
 
-    printf("T11 re-init while live (stop, rewrite, re-arm, prefill) under random interleavings\n");
-    unsigned long kc0;
+    static const uint32_t ss[] = { 4u, 16u, 64u, 256u };
     uint32_t reinits = 0u;
 
+    printf("T11 re-init while live (stop, rewrite, re-arm, prefill) under random interleavings\n");
     for (seed = 0u; seed < 30u; seed++) {
+        /* S up to 256: the S <= 16 restriction existed only for F2's
+         * conflict, which ADR-0056 A1 removes. */
+        uint32_t s = ss[(seed / 3u) % 4u];
+
         g_rng = 0x5555AAAA12345678ull ^ ((uint64_t)seed << 28);
-        kc0 = g_known_conflict;
-        /* S <= 16: C_tail's remainder plus one hold lap stays inside rule 1's
-         * three laps, so the known conflict cannot end a run before its
-         * re-init (T5 shows where it does). */
-        bad += (uint32_t)random_run((seed % 3u == 0u) ? 2u : 8u, (seed & 1u) ? 4u : 16u,
-                                    4000u, (seed & 2u) ? &CFG_WILD : &CFG_CALM,
+        bad += (uint32_t)random_run((seed % 3u == 0u) ? 2u : 8u, s,
+                                    (s == 256u) ? 12000u : 4000u,
+                                    (seed & 2u) ? &CFG_WILD : &CFG_CALM,
                                     (seed % 5u == 4u) ? 2 : 1);
-        if (g_known_conflict == kc0 || g_arms == 2u) {
-            /* (a run ended before its midway re-init by the known conflict
-             * has nothing to check here) */
-            CHECK(g_arms == 2u && g_quiesces >= 1u, "seed %u: arms %lu quiesces %lu",
-                  (unsigned)seed, g_arms, g_quiesces);
+        CHECK(g_arms == 2u && g_quiesces >= 1u, "seed %u S=%u: arms %lu quiesces %lu",
+              (unsigned)seed, (unsigned)s, g_arms, g_quiesces);
+        if (g_arms == 2u) {
             reinits++;
         }
     }
@@ -1534,6 +1588,8 @@ int main(void)
     t_n2_wrap();
     t_runtime_error();
     t_stalls();
+    t_a1_late_entry_stall();
+    t_a1_later_hold_no_refetch();
     t_unknown();
     t_selftests();
     t_reinit();
@@ -1541,10 +1597,8 @@ int main(void)
     printf("  %lu checks, %d failure(s)\n", g_checks, g_fail);
     if (g_fail == 0) {
         printf("  [PASS] every fresh segment played exactly once and in order; R1 held; D4's bound held; "
-               "no UNCLASSIFIED watchdog trip; every fallback taken and sticky\n");
-        printf("  [KNOWN CONFLICT, reported - not a pass] ADR-0056 D7 rule 1's origin: %lu false stall(s)"
-               " on D4's legitimate\n  late-entry path, every one classified (docs/gate3_notes.md)\n",
-               g_known_conflict);
+               "no watchdog trip on any legitimate schedule (ADR-0056 A1); every genuine stall caught; "
+               "every fallback taken and sticky\n");
         printf("=== RESULT: ALL CHECKS PASSED ===\n");
         return 0;
     }

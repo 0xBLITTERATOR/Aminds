@@ -285,7 +285,9 @@ typedef struct am_pwm_dma_chain {
     uint32_t next_seq;
     int      tail;            /* the last appended slot, -1 = H_init */
     int      linked[1u + AM_PWM_DMA_NSEG];     /* hold index: its in-memory link is no longer self */
-    uint64_t t_link[1u + AM_PWM_DMA_NSEG];     /* when that link's dsb completed */
+    uint64_t t_link[1u + AM_PWM_DMA_NSEG];     /* when that link's dsb completed (the self-test's origin) */
+    int      seen[1u + AM_PWM_DMA_NSEG];       /* A1: the engine sighted in this re-linked hold */
+    uint64_t t_seen[1u + AM_PWM_DMA_NSEG];     /* A1: the first sighting's time - watchdog rule 1's origin */
 
     /* Watchdog rule 2 (D7): the last (CONBLK_AD, TXFR_LEN) seen in a segment. */
     int      r2_valid;

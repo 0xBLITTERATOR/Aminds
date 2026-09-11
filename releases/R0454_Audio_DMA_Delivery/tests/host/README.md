@@ -7,9 +7,10 @@
   and drives its part 1 against a simulated engine, which fetches CBs from a
   simulated DRAM at every transfer start, and a simulated cache, where a store
   becomes visible only at its clean or an earlier random eviction. It is
-  registered in `CMakeLists.txt` and runs in `verify`. It reports ADR-0056 D7
-  rule 1's known conflict (`../docs/gate3_notes.md` F2) as classified, never
-  as a pass.
+  registered in `CMakeLists.txt` and runs in `verify`. Since ADR-0056
+  Amendment A1 (`../docs/gate3_addendum_a1.md`) any watchdog trip on a
+  healthy schedule fails; T8, T8c and T8d check that genuine stalls are
+  still caught.
 - `mutate_pwm_dma_chain.py` — the mutation set run at Gate 4, outside
   `verify`: `python3 mutate_pwm_dma_chain.py <worktree> <scratch-dir>`.
   Results are in `../docs/gate4_host_result.md`.

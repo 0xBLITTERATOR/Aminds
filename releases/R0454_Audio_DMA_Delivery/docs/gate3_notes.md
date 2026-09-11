@@ -212,7 +212,7 @@ Both self-test busy-waits read the register **before** the timer.
 On the board the gap is nanoseconds with DAIF masked, but the order is the
 only correct one.
 
-### F2 — the ratified watchdog rule 1 false-trips on D4's legitimate path (REPORTED, UNRESOLVED)
+### F2 — the ratified watchdog rule 1 false-trips on D4's legitimate path (REPORTED; RESOLVED by ADR-0056 Amendment A1, ratified 2026-09-11 — `gate3_addendum_a1.md`)
 
 **The text** (D7): "the engine seen in a hold whose in-memory link is not
 self for more than **three laps (0.87 ms), counted from the completion of

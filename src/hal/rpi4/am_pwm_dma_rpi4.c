@@ -187,6 +187,8 @@ void am_pwm_dma_chain_bind(am_pwm_dma_chain_t *ch, am_pwm_dma_store_t *st,
     for (i = 0u; i < 1u + AM_PWM_DMA_NSEG; i++) {
         ch->linked[i] = 0;
         ch->t_link[i] = 0u;
+        ch->seen[i] = 0;
+        ch->t_seen[i] = 0u;
     }
     ch->next_seq = 1u;
     ch->tail = -1;
@@ -317,7 +319,9 @@ int am_pwm_dma_chain_arm(am_pwm_dma_chain_t *ch)
  * before that barrier completes (a Normal-WB store can reach DRAM by
  * eviction ahead of its clean). 2. Link in both places the engine may load
  * from: C_tail and H_tail (only H_init for the first), cleaned, dsb; the
- * completion of that dsb is watchdog rule 1's origin. 3. tail = k, seq.
+ * completion of that dsb is the re-fetch self-test's origin (D7 stage 2),
+ * and it opens a new generation of the tail's hold for watchdog rule 1,
+ * whose origin is the first later sighting (ADR-0056 A1). 3. tail = k, seq.
  */
 static void append_segment(am_pwm_dma_chain_t *ch, uint32_t k,
                            const am_pwm_dma_source_t *src)
@@ -362,6 +366,7 @@ static void append_segment(am_pwm_dma_chain_t *ch, uint32_t k,
     }
     pt->barrier(pt->ctx);
     ch->linked[th] = 1;
+    ch->seen[th] = 0;          /* A1 P3: reset exactly where linked rises */
     ch->t_link[th] = pt->now(pt->ctx);
 
     /* 3. The bookkeeping. H_k is self-linked again (a fresh tail). */
@@ -423,15 +428,26 @@ void am_pwm_dma_service(am_pwm_dma_chain_t *ch, const am_pwm_dma_source_t *src,
             ch->r2_since = now;
         }
     } else {
-        /* Rule 1: in a hold whose in-memory link is NOT self for more than
-         * three laps (0.87 ms) from the completion of the link's dsb - D4's
-         * two-lap maximum plus one lap of margin. In a self-linked hold
-         * rule 2 does not apply (TXFR_LEN cycles through 32 values). */
+        /* Rule 1 (ADR-0056 D7 as amended by A1): in a hold whose in-memory
+         * link is NOT self for more than three laps (0.87 ms), counted from
+         * the first call that sees the engine in that hold after the link.
+         * The sighting call records its time AFTER this call's CONBLK_AD
+         * read (program order) and does not judge. A healthy engine leaves
+         * within two laps of the first sighting (D4); the third lap is the
+         * margin (CB-fetch latency, bus contention, timer-read reordering).
+         * The premises (A1.2): the watchdog runs before the appends in a
+         * call; seen[] is reset only where linked[] rises; a slot is freed
+         * only past the engine; the timer is monotonic and this call is not
+         * re-entrant. In a self-linked hold rule 2 does not apply (TXFR_LEN
+         * cycles through 32 values). */
         uint32_t hi = (e.kind == POS_HINIT) ? 0u : 1u + e.slot;
         int starving;
 
         ch->r2_valid = 0;
-        if (ch->linked[hi] && now - ch->t_link[hi] > 3u * ch->lap_ticks) {
+        if (ch->linked[hi] && !ch->seen[hi]) {
+            ch->seen[hi] = 1;                     /* the first sighting */
+            ch->t_seen[hi] = pt->now(pt->ctx);    /* after the position read */
+        } else if (ch->linked[hi] && now - ch->t_seen[hi] > 3u * ch->lap_ticks) {
             chain_fail(ch, AM_PWM_DMA_REASON_STALL_HOLD, conblk);
             return;
         }
