@@ -33,7 +33,22 @@ HAL bus-master mechanism, as R0440 was. **Gate 1: ADR-0056 PROPOSED 2026-09-11**
 - the counters and a pre-declared Gate 4 reading;
 - the polled path kept as the disclosed fallback.
 
-The blind Gate 2 on Opus is next.
+**Gate 2 attempt 1 (`docs/gate2_review_attempt1.md`): FAIL.** Three
+blocking findings: the append protocol in hold recovery, the shared hold
+against R1, and four citations. Eight conditions and eleven minors; the
+architecture was endorsed.
+
+**ADR-0056 revision 2 (2026-09-11)** re-specifies the protocol:
+- per-segment holds;
+- publish-then-link in memory, with no pause and no register write;
+- the controller observing the whole output queue (an ADR-0052 D3
+  amendment, `TARGET_FILL` 2,304, ≈ 41.6 ms latency);
+- an arming self-test and runtime fallback;
+- the re-init order;
+- the mask passed in by `main.c`;
+- complete instruments and a pre-declared reading pinned to R0449 boot 2.
+
+The record-side repairs are committed. **Gate 2 attempt 2 is next.**
 
 **Why now: the trigger fired twice.** This release is the owner named in the
 live register (`HISTORICAL_BOOT_MILESTONE_STATE.md`, "Polled audio

@@ -1,329 +1,457 @@
-# ADR-0056 — Audio DMA delivery: the PWM FIFO fed by a DREQ-paced DMA-Lite channel from a segment chain with a self-looping hold
+# ADR-0056 — Audio DMA delivery: the PWM FIFO fed by a DREQ-paced DMA-Lite channel from a segment chain with per-segment holds
 
-- **Status:** PROPOSED 2026-09-11 (Gate 1 of R0454). Blind Gate 2
-  (`gate-architecture-review`, Opus) is pending; Gate 0 escalated Gates
-  2–3 under rule 13, because this is a new HAL bus-master mechanism, as
-  R0440 was. Ratification is Francesco's.
+- **Status:** PROPOSED, revision 2, 2026-09-11 (Gate 1 of R0454).
+  - Revision 1 failed its blind Gate 2
+    (`releases/R0454_Audio_DMA_Delivery/docs/gate2_review_attempt1.md`:
+    3 blocking, 8 conditions, 11 minors). The architecture was endorsed;
+    D4/D5's protocol was not. This revision re-specifies the protocol and
+    applies every finding.
+  - A blind Gate 2, attempt 2 (Opus), is next. Ratification is
+    Francesco's; the decisions that are his are listed in D9.
 - **Date:** 2026-09-11
-- **Release:** R0454 (`releases/R0454_Audio_DMA_Delivery/`). The Gate 0
-  record is `docs/research_gate0.md`, findings F-AD1–F-AD15, with
-  datasheet extracts in `docs/sources/`; the DMA chapter is cited from
-  R0440's `sources/`.
-- **Amends** (§24.2, controlled redefinitions; each passage annotated in
-  place at Gate 3):
+- **Release:** R0454 (`releases/R0454_Audio_DMA_Delivery/`).
+  - The Gate 0 record is `docs/research_gate0.md` (F-AD1–F-AD15, with
+    dated corrections).
+  - Datasheet extracts are in `docs/sources/`: chapter 8, §4.2.1.3,
+    §4.3–4.6 and §5.3, plus Figure 14 decoded.
+  - Chapter 4 up to §4.4 is cited from R0440's `sources/`.
+- **Amends** (§24.2, by analogy for validated Platform Output behaviour;
+  each passage is annotated in place at Gate 3):
   1. **ADR-0046 D4.** "the Pi 4 audio device drains it at its physical
-     rate" now happens through a DMA engine from a segment chain (D1–D4
-     below). The underrun policy R1, "repeats the last delivered sample",
-     is **kept as the same audible behaviour**, re-implemented (D5).
-  2. **ADR-0046 D5's standing rule**, "under polled delivery no wait on
-     the core may exceed the FIFO's 144 µs". It is replaced for the DMA
-     path by D3's bound: no wait may exceed the chain's fresh depth. It
-     survives verbatim for the polled fallback (D7).
+     rate" now means a DMA engine draining a segment chain (D1–D5). R1,
+     "repeats the last delivered sample", is **kept**. D5 makes it true by
+     construction, and it is re-implemented, not redefined.
+  2. **ADR-0046 D5's standing rule** ("no wait on the core may exceed the
+     FIFO's 144 µs"). On the DMA path it is replaced by D3's protected
+     interval. It survives for the polled fallback (D7) as a
+     **conservative** rule: the FIFO is 64 words, so the true figure is
+     ≈ 577 µs (Figure 14; R0447 boot 2's data; F-AD4 re-disposed).
+  3. **ADR-0052 D3's observable.** "The ring fill" becomes **the whole
+     output queue**: the ring fill plus the DMA chain's queued pairs (D6).
+     Its `TARGET_FILL` is re-declared (C-AD1). The law and its gain are
+     unchanged.
+  4. **Register rows.**
+     - *Polled audio delivery*: its 144 µs figure is marked
+       conservative, and its GAPO clause is re-read by D8's protocol.
+     - *G3-F1's audio side*: owned and closed here, on D8's reading.
+     - *`final_fill` read after prints*: absorbed by D8.
+  5. **ADR-0048's Consequences bullet**, "A new board-confined driver
+     (`am_dma_rpi4`) exists". That driver exists only on the unmerged
+     branch `e6d3fec6`; this ADR's driver is a different file
+     (`am_pwm_dma_rpi4.c`), so the two are never confused.
 - **Not amended:**
-  - ADR-0046 D1 (the sink boundary), D2 (the tap and the mix) and R2;
+  - ADR-0046 D1, D2 and R2;
   - C-AO-R1 (DIVI 2 / range 487, 55,441.5 pairs/s);
-  - ADR-0052's control law and its tuning constants;
-  - the machine model. This is Platform Output only (ADR-0046's
-    classification rule).
+  - ADR-0052's control law and gain;
+  - the machine model, since this is Platform Output only.
 
 ## Context
 
-Today the drain (`am_audio_rpi4_drain`) is polled: the core pushes each
-output pair into the PWM FIFO while the FIFO has room.
-- It runs every 32 model steps (`guest.c`'s `DRAIN_EVERY`) and inside every
-  wait the HAL owns: the flip's mailbox wait (R0447) and the UART TX spin
-  (R0453).
-- Any core-blocking wait longer than the time the FIFO takes to empty is an
-  audible gap (the register's "Polled audio delivery" row).
-- G3-F1 (R0449 host Gate 4) measured a wait the HAL cannot own: during
-  Kickstart 1.3's boot a single model step holds the core for up to 68,241
-  CCK (19.24 ms, F-AD11). The Copper holds the chip bus inside one CPU
-  step, and no HAL loop runs until the step returns.
-- The register names the durable fix and its owner: "DMA (DREQ-paced)
-  delivery from the ring to the PWM FIFO, the durable form that frees the
-  core entirely".
+Today the drain (`am_audio_rpi4_drain`) is polled. The core pushes pairs
+into the PWM FIFO while it has room.
+- **Where it runs:** every 32 model steps (`guest.c`'s `DRAIN_EVERY`), in
+  the governor's throttle wait (`main.c`, `gov_field_paced`), in the R0438
+  stage's loop, and in every wait the HAL owns: the flip's mailbox wait
+  (R0447) and the UART TX spin (R0453).
+- **The measured wait the HAL cannot own (G3-F1).** A single Kickstart 1.3
+  model step holds the core while the Copper holds the chip bus.
+  - It lasts 68,241 CCK: 19.24 ms of Amiga time.
+  - On the target it took **11,216 µs of wall time** (R0449 boot 1,
+    `max_step_cck=68241`, `max_drain_gap_us=11216`), the model running at
+    ≈ 1.7× inside it.
+  - No HAL loop runs until the step returns.
 
-**What Gate 0 established** (F-AD1–F-AD15; datasheet = BCM2711 ARM
-Peripherals):
-- **The PWM instance and its DREQ.** PWM1 drives the jack (GPIO 40/41 ALT0,
-  §5.3 and §8.4). DREQ 1 is "DSI0 / PWM1", muxed by `PACTL_CS` bit 23,
-  whose reset value 1 selects PWM1 (§4.2.1.3) (F-AD2).
-- **The PWM's DMA register.** `PWM_DMAC` has `ENAB` (bit 31), `PANIC` and
-  `DREQ` thresholds, both resetting to 7. The shipped driver never writes
-  it (F-AD3).
-- **A self-sustaining chain.** `ACTIVE` "is automatically cleared at the
-  end of the complete DMA transfer, i.e. after a NEXTCONBK = 0x0000_0000
-  has been loaded". A chain that never loads a zero therefore runs without
-  the core (F-AD5).
-- **The engine's position.** `CONBLK_AD` "will return the address of the
-  currently active CB" (F-AD10).
-- **Pacing.** The TI fields that pace the transfer are `PERMAP`,
-  `DEST_DREQ` and `WAIT_RESP` (F-AD6).
-- **The channel family.** DMA-Lite channels 7–10 are "intended for low
-  bandwidth peripheral servicing", and their CB is the full CB with word 4
-  reserved (F-AD7).
-- **Changing a loaded link.** The `NEXTCONBK` register "can be overwritten
-  so that the linked list of Control Block data structures can be altered.
-  However it is only safe to do this when the DMA is paused" (R0440's
-  chapter 4 extract, `_NEXTCONBK` registers).
-- **Coherency** is R0440's discipline, verified on this board: clean to the
-  PoC before the engine reads (F-AD14).
-- **Address reach.** Buffers and CBs must lie below `0x4000_0000` (the
-  `PAGELITE` window) (F-AD15).
-- **The FIFO depth is unresolved.** The datasheet's only depth statement is
-  "sixty-four 32-bit words", and the project's carried "16 words / 144 µs"
-  has no source (F-AD4, R-AD3). Nothing below depends on the FIFO's depth.
+**What Gate 0 and its review established:**
+- **PWM1 drives the jack** (GPIO 40/41 ALT0: §5.3 and §8.5 "Quick
+  Reference", p. 128).
+- **Its DREQ is DREQ 1**, "DSI0 / PWM1", muxed by `PACTL_CS` bit 23,
+  whose reset value 1 selects PWM1 (§4.2.1.3). §8.5 writes it "PWM1 DMA
+  is mapped to DMA channel 1 (muxed with DSI0)": a DREQ line, which
+  `PERMAP` = 1 selects, not DMA engine channel 1 (F-AD2).
+- **`PWM_DMAC`** has `ENAB` (bit 31), `PANIC` (15:8) and `DREQ` (7:0),
+  both thresholds resetting to 7 (§8.6) (F-AD3).
+- **The FIFO is 64 × 32-bit words** (Figure 14's label "64x32 bit fifo";
+  §8.1's "sixty-four 32-bit words"; R0447 boot 2 measured 34 pairs per
+  refill from empty).
+- **How a chain runs, and restarts.** `ACTIVE` "is automatically cleared
+  at the end of the complete DMA transfer, i.e. after a NEXTCONBK =
+  0x0000_0000 has been loaded". At a transfer's end `CONBLK_AD` "will be
+  updated with the ADDR field of the NEXTCONBK Control Block register",
+  and the DMA "will begin its transfer by loading the contents of the
+  addressed CB". **So every CB, a self-linked one included, is fetched
+  from memory at the start of each transfer** (F-AD5; R0440 extract,
+  `CONBLK_AD`).
+- **Readbacks.** `CONBLK_AD` "will return the address of the currently
+  active CB" (F-AD10). `TXFR_LEN` "is updated by the DMA engine as the
+  transfer progresses, so it will indicate the data left to [transfer]"
+  (R0440 extract, `_TXFR_LEN`).
+- **DMA-Lite** (§4.5, p. 64, now stored) "will have about half the
+  bandwidth … and [is] intended for low bandwidth peripheral servicing".
+  Its four differences: a 128-bit internal structure, no 2D, a 16-bit
+  length, and no SRC/DEST_IGNORE. `DEBUG` bit 28 `LITE` is "Set if the DMA
+  is a reduced performance LITE engine".
+- **A source tension, recorded (Family B).**
+  - §4.2.1 says only `CS`, `CONBLK_AD` and `DEBUG` are directly writable.
+  - §4.2.1.1 and Table 45 say `NEXTCONBK` "can be overwritten … only safe
+    … when paused".
+  - R0440 read the first. **This design writes no `NEXTCONBK` register
+    and never pauses** (D4), so it does not depend on either reading.
+- **Coherency** is R0440's verified discipline (clean to the PoC before
+  the engine reads, F-AD14). The address reach is below `0x4000_0000`
+  (`PAGELITE`, F-AD15).
 
 ## Decisions
 
-### D1 — One DMA-Lite channel, DREQ-paced by PWM1, chosen from the firmware's mask
+### D1 — One DREQ-paced channel, preferably DMA-Lite, chosen from the firmware's mask
 
-- **The channel.** At init the driver reads the firmware's usable-channel
-  mask (tag `0x00060001`, R0440's F-DM10) and takes the **lowest usable
-  DMA-Lite channel (7–10)**. If none is usable, it takes the lowest usable
-  full channel (0–6). R0440 preferred channel 0 for its external read
-  FIFO (F-DM10), a memory-copy feature this stream does not need. If
-  neither is usable, the path falls back (D7). The chosen channel and its
-  family are printed at bring-up.
-- **The CB for each segment** (F-AD6):
-  - `TI`: `PERMAP` = 1, `DEST_DREQ` = 1, `WAIT_RESP` = 1, `SRC_INC` = 1,
-    `DEST_INC` = 0, `SRC_DREQ` = 0, `TDMODE` = 0, `INTEN` = 0, and
-    `BURST_LENGTH`/`WAITS` 0;
-  - destination: `PWM_FIF1`'s legacy bus address (`0x7E20C818`);
-  - source: the segment's bus address (`ARM_TO_VC_BUS`, R0440's
-    translation);
-  - word 4 zero (reserved on Lite, `STRIDE` 0 on full);
-  - words 6–7 zero.
-- **The PWM side, all three writes explicit** (§7.2, No Magic):
-  - `PACTL_CS` bit 23 set by read-modify-write. It is already 1 at reset,
-    but the write is explicit; the other bits are written back as read.
+- **The channel.** `main.c` asks the firmware for its usable-channel mask
+  (tag `0x00060001`) through a new public `am_fb_rpi4_query_dma_mask`.
+  - The framebuffer driver owns the single property-mailbox buffer
+    `g_mbox`. The query runs after `am_fb_rpi4_init` and before
+    `am_audio_rpi4_init`, never concurrently with another mailbox
+    message.
+  - `main.c` passes the mask to `am_audio_rpi4_init`. The audio driver
+    makes no mailbox call, and neither does the producer, which the boot
+    check enforces (D8).
+  - The driver takes the **lowest usable DMA-Lite channel (7–10)**,
+    otherwise the lowest usable full channel (0–6), otherwise the polled
+    fallback (D7).
+  - At bring-up it prints the channel, its family and `DEBUG.LITE`.
+- **Every segment's CB** (Table 34/35; word 4 zero, reserved on Lite;
+  words 6–7 zero). Every TI field is set by name:
+  - `INTEN` 0, `TDMODE` 0, `WAIT_RESP` 1;
+  - `DEST_INC` 0, `DEST_WIDTH` 0 (32-bit), `DEST_DREQ` 1, `DEST_IGNORE` 0;
+  - `SRC_INC` 1, `SRC_WIDTH` 0, `SRC_DREQ` 0, `SRC_IGNORE` 0;
+  - `BURST_LENGTH` 0, `PERMAP` 1, `WAITS` 0, `NO_WIDE_BURSTS` 0.
+
+  `WAIT_RESP` follows §4.2.1.3: "the DMA WAIT_RESP mechanism can be used to
+  ensure that only one write is in flight at any one time". The
+  destination is `PWM_FIF1`'s legacy bus address `0x7E20C818`; the source
+  is the buffer's bus address (R0440's `ARM_TO_VC_BUS`).
+- **The PWM side** (§7.2, No Magic):
+  - `PACTL_CS` bit 23 set by read-modify-write, other bits written back
+    as read;
   - `PWM_DMAC` = `ENAB` | `PANIC` 7 | `DREQ` 7. These are the datasheet's
-    reset thresholds, written explicitly. Tuning them waits on R-AD3.
-  - `PWM_CTL` keeps today's configuration: both channels, `USEF`, and PWM
-    mode per C-AO-R1.
-- **Unchanged from today:** the channel's `ENABLE` bit (R0440 D2's
-  read-modify-write), the reset of the channel before the chain is armed,
-  and `CS` priorities at their defaults.
+    reset thresholds, written explicitly; whether they compare against
+    fill level or free space is unstated (§8.6), and D8 records it;
+  - `PWM_CTL` as today (C-AO-R1).
+- **Channel `CS` priorities stay 0**, as in R0440. `PANIC_PRIORITY` "is
+  used when the panic bit of the selected peripheral channel is 1"; raising
+  it is alternative (K), with a trigger.
+- **As in R0440 D2:** the channel's `ENABLE` bit is set by
+  read-modify-write, the channel is reset (`CS.RESET`, a bounded wait) and
+  `DEBUG`'s error flags cleared before arming.
+- **An error interrupt** (§4.4) stays masked by DAIF (`boot.S`, "all of
+  DAIF masked"). No vector table exists.
 
-### D2 — The output buffer is a ring of N segments, one CB each, and every word pair stays aligned
+### D2 — N = 8 segments of S = 256 pairs, each with its own hold
 
-- **The geometry: N = 8 segments of S = 256 output pairs.** One pair is 2
-  words, in today's word order (`sample_to_pwm(right)` then `left`), so a
-  segment is 2 KiB. One segment is 4.62 ms at 55,441.5 pairs/s, and the
-  whole ring is 36.9 ms. The storage is static in `.bss`, 32-byte aligned
-  (CBs), below `0x4000_0000` (F-AD15; ADR-0016 C10: no heap on target).
-- **Every transfer length is an even number of words** (segments and the
-  hold buffer). The FIFO words alternate between the two channels in a
-  single continuous stream, so a pair can never split. The polled drain's
-  `half_pairs` failure mode cannot occur (R0447's diagnostic).
-- **Why 8 × 256.** The depth is set by D3's bound. The segment size trades
-  position resolution against the per-refill overhead: one CB and one
-  `CONBLK_AD` decode per 4.62 ms. This is a Platform Output convention
-  (C-AD1) with a stated trigger (D8).
+- **The segments.** Each segment *i* is 256 pairs × 2 words = 2 KiB,
+  4.6175 ms at 55,441.5 pairs/s. Word order is today's
+  (`sample_to_pwm(right)`, then `left`), and every length is an even
+  number of words, so a pair never splits.
+- **The CBs.** Each segment has its CB `C_i`. Each `C_i` has a **hold CB
+  `H_i`**, whose source is a 16-pair (128 B, 0.29 ms) hold buffer `h_i`
+  filled with segment *i*'s last pair.
+- **The arming hold.** One more hold, `H_init`, has `h_init` filled with
+  `sample_to_pwm(0)` pairs, which matches the polled path's initial
+  `last = 0`.
+- **Storage.** All of it is static `.bss`, below `0x4000_0000`. **Every CB
+  and every buffer is 64-byte aligned**, so no CB shares a Cortex-A72
+  cache line with any other object (R0440 D1's rule). The total is about
+  18 KiB.
 
-### D3 — The producer keeps every segment the engine is not reading filled with fresh audio; the fresh depth is the declared latency
+### D3 — The protected interval, in wall time
 
-- **The producer** is the drain, `am_audio_rpi4_drain`, still called from
-  all of today's sites: `DRAIN_EVERY`, the mailbox hook and the UART hook.
-  - It reads `CONBLK_AD` and maps the address to a segment index or to the
-    hold CB.
-  - For every segment that is neither the one the engine is reading nor
-    already queued fresh, it resamples output pairs from the ring (R0447's
-    interpolator, **unchanged**) into that segment.
-  - It cleans the written range to the PoC (`dc cvac` + `dsb sy`, scoped to
-    the segment), and appends the segment to the chain (D4).
-  - It writes a segment **only when it can fill all of it with fresh
-    audio**. With an empty ring it appends nothing, and the chain runs into
-    the hold (D5).
-- **The bound replaces D5's 144 µs rule.** Once a segment boundary has
-  passed, a core-blocking wait of up to (N − 1) segments, **32.3 ms**, is
-  inaudible. G3-F1's 19.24 ms is covered with a 13 ms margin.
-- **The latency, declared** (Platform Output convention C-AD1): the fresh
-  depth adds up to 36.9 ms of output latency on top of the ring's target
-  fill (ADR-0052's `TARGET_FILL` = 2048 samples ≈ 36.9 ms), about 74 ms
-  in all. ADR-0052's law and constants are unchanged. A lower target fill
-  is a tuning question for a later release (D8), not this one.
-- **Steady state.** The ring is drained at the output rate, as today. The
-  ring fill the controller reads is lower by a constant equal to the DMA
-  buffer's content, and the control loop steers it back to the target by
-  its unchanged law. That the loop settles on the board is Gate 4's VERIFY
-  (D6).
+- **The rule.** At every producer call, the producer keeps every segment
+  that is neither being played nor held filled with fresh audio, as the
+  ring allows (D4, D6).
+- **What is protected.** Measured from a call that leaves *f* ≥ 6 fresh
+  segments queued ahead of the engine, the chain plays at least
+  *f* × 4.6175 ms, **27.7 ms of wall time**, before it can reach a hold.
+  - It is wall time because the engine drains at the PWM's physical rate.
+  - A model step of *c* CCK takes c / (3,546,895 × *v*) wall seconds, *v*
+    being the machine's speed inside it. G3-F1 is 19.24 ms at *v* = 1.0,
+    16.7 ms at the RTF-3 floor (*v* = 1.15), and **11.2 ms as measured**.
+- **The instrument behind the bound** is `max_producer_gap_us`, the wall
+  time between two producer calls (D8).
 
-### D4 — Appending a segment: the chain is patched in memory, or in the register only while paused
+### D4 — Appending a segment: publish, then link in memory; no pause, no register write
 
-Each fresh CB's `NEXTCONBK` is written, before the CB is published, to
-point to the **hold CB** H (D5). To append segment k after the current
-tail T:
-1. Write and clean k's samples and CB (k.`NEXTCONBK` = H).
-2. Read `CONBLK_AD`.
-   - **If the engine is on neither T nor H**, T's CB has not been loaded
-     yet. Write T.`NEXTCONBK` = k in memory and clean it: one aligned
-     32-bit store, so the engine loads either the old or the new value,
-     both consistent.
-   - **If the engine is on T or H**, the loaded `NEXTCONBK` register
-     already points to H. Pause the channel (clear `CS.ACTIVE`), wait for
-     `CS.PAUSED`, write the channel's `NEXTCONBK` register = k, and set
-     `ACTIVE` again. Also write T.`NEXTCONBK` = k in memory, for the next
-     lap. This is exactly the case the datasheet makes safe: "only safe to
-     do this when the DMA is paused".
-3. k becomes the tail.
+- **The bookkeeping.**
+  - Every segment carries a sequence number `seq`, assigned when it is
+    appended. `tail` is the last appended segment, or `H_init` before the
+    first.
+  - At each call the producer reads `CONBLK_AD` once and maps it to (*e*,
+    in-segment or in-hold).
+  - A segment is **free** only if its `seq` is below *e*'s, that is, the
+    engine has been observed past both it and its hold. Segment state
+    derives from the engine's observed position, never from the
+    producer's belief.
+- **To append segment *k*:**
+  1. **Publish before linking.** Write *k*'s 256 pairs. Write `h_k`
+     (*k*'s last pair ×16). Write `C_k`, with `NEXTCONBK` = `H_k`, and
+     `H_k`, with `NEXTCONBK` = `H_k` (self). Clean all of them to the PoC,
+     then `dsb sy`. Nothing that makes *k* reachable is stored before
+     this barrier completes, because a Normal-WB store can reach DRAM by
+     eviction ahead of its clean.
+  2. **Link in both places the engine may load from.** Write
+     `C_tail.NEXTCONBK` = `C_k` and `H_tail.NEXTCONBK` = `C_k`, clean both
+     lines, `dsb sy`.
+  3. `tail` = *k*; `seq_k` = next.
+- **Why every race converges.**
+  - If the engine has not yet fetched `C_tail`, it follows `C_k` directly.
+  - If it already holds `C_tail` in its registers, whose loaded
+    `NEXTCONBK` is `H_tail`, it plays **one lap of `H_tail`**: 0.29 ms
+    of the last delivered pair, which is R1. It then re-fetches `H_tail`
+    from memory (Context) and finds `C_k`.
+  - If it is inside `H_tail` (a hold), it finishes the lap and re-fetches
+    `H_tail`, which now points to `C_k`.
+  - A fetch that races the clean reads either the old self-link (one
+    more lap) or the new link. Both are well-formed aligned words in one
+    64-byte line, and the next lap converges.
+- **No segment is ever skipped,** because each append links only from the
+  current tail, in `seq` order. Recovery therefore resumes at the
+  **oldest** fresh segment by construction.
+- **Not used:** no pause, and no `NEXTCONBK` register write (the §4.2.1
+  tension in Context). The cost is at most one extra hold lap (0.29 ms,
+  R1-compliant) per recovery, and only when the engine was already on the
+  tail.
 
-The pause lasts a few register accesses. The PWM keeps sounding from its
-FIFO meanwhile, and any drain of the FIFO during the pause is one DREQ
-cycle of delay, not a gap. Gate 4 checks this: `STA.GAPO1` stays clear
-across forced pauses (D6).
+### D5 — Holds keep R1 by construction
 
-### D5 — Underrun: the hold CB loops on itself, so an empty chain sounds exactly like ADR-0046 R1's hold
+- **The invariant.** When the engine reaches a hold, it plays **the last
+  pair it has just delivered**: `H_i` follows `C_i`, and `h_i` holds
+  *i*'s last pair. `h_i` and `H_i` are written only when segment *i* is
+  (re)filled, which D4 allows only after the engine has been observed
+  past `C_i` and `H_i`. **No hold is ever rewritten while reachable.**
+- **What an underrun sounds like** (a wait longer than D3's interval, or
+  an empty ring): the engine plays the last delivered pair for as long as
+  the underrun lasts. That is ADR-0046 R1's hold. It never replays stale
+  segment audio, because a segment is reached only through a link written
+  after it was filled.
+- **The host unit asserts the invariant.** For every underrun schedule,
+  the held value equals the last delivered pair.
 
-- **The hold.** H is a CB whose `NEXTCONBK` is H itself. Its source is a
-  small hold buffer of 16 pairs (32 words, 0.29 ms per lap), each pair set
-  to the last pair of the most recently appended fresh segment. The
-  producer rewrites the hold buffer (and cleans it) whenever it appends a
-  segment. In steady state the engine never plays H, so the rewrite is
-  safe. In an underrun, H plays the last pair written before it.
-- **What that sounds like.** When the engine exhausts the fresh chain it
-  enters H and **repeats the last delivered sample** for as long as the
-  underrun lasts, the phenomenology R1 ratified. It never replays stale
-  segment audio from an earlier lap: a segment is only ever reached
-  through a `NEXTCONBK` written after it was filled.
-- **Recovery.** The producer appends as in D4 step 2 (the engine is on H,
-  so the register patch applies). The engine leaves H after at most one
-  hold lap, 0.29 ms.
-- **R1 stands as a convention; only its mechanism moves** from the CPU's
-  per-word write to the chain's terminal CB. R1 remains a Platform Output
-  behaviour with no Paula claim.
+### D6 — The elastic controller observes the whole output queue
 
-### D6 — Instruments, and the Gate 4 reading
+- **The observable (amends ADR-0052 D3).** The controller's input
+  becomes, once per field:
+  - the ring fill, plus
+  - the queued fresh segments × 256, plus
+  - the current segment's remainder, `TXFR_LEN` / 8 (0 in a hold).
 
-**The counters** replace the polled-era counters on the DMA path:
-- `dma_hold_entries`: the number of times the producer observed
-  `CONBLK_AD` = H after a fresh segment. This is the underrun count: 0 on
-  a clean run.
-- `min_fresh_segments`: the smallest number of queued fresh segments seen
-  at a refill (a watermark).
-- `dma_pauses`: D4's register patches.
-- `CS.ERROR` and `DEBUG`, read and printed at each status line, as in
-  ADR-0048 D4.
-- `CS.DREQ_STOPS_DMA`, sampled, as evidence that the channel is paced by
-  PWM1's DREQ (F-AD8).
+  DMA pairs are counted as ring samples. They differ by `rs_step`, within
+  ±2 %, so the DMA part's scale error is at most ≈ 40 samples, inside the
+  controller's 256-sample deadband.
+- **Why.** Revision 1's ring-only input carries a one-segment sawtooth
+  (256 samples at 4.62 ms). Sampled once per 20 ms field it modulates
+  `rs_step` by ≈ 0.25 %, the oscillation ANNEX §A.3 warns of ("an
+  undamped fill-level follower oscillates audibly"). The whole queue is
+  smooth at the output rate.
+- **`TARGET_FILL` re-declared: 2,304 samples** (41.6 ms), the old 2,048
+  plus one segment. This is C-AD1.
+  - The DMA chain holds 6–7 segments; the ring keeps ≈ one segment of
+    slack for whole-segment refills.
+  - **Total output latency ≈ 41.6 ms against today's ≈ 37 ms** (ADR-0052
+    D3's 2,048; the FIFO's 64 words add ≈ 0.6 ms in both). ANNEX §A.3
+    ("the audio ring buffer's depth **is** the audio latency") and
+    Manifest §21.4 ("must avoid introducing timing behavior that changes
+    the original machine experience") are honoured by keeping the queue
+    shallow and declared.
+- **Unchanged:** the resampler (R0447) and the law, `err × 41 / 64`
+  (`am_audio_rpi4.c`).
 
-**The polled path's counters are removed from the DMA path:**
-`fifo_empty_drains` would be meaningless there, and `max_drain_gap_us`
-stays as a measure of core waits only.
+### D7 — The polled path is the disclosed, self-testing fallback
 
-**The Gate 4 reading rule**, pre-declared:
-- R0447's scale and Kickstart 1.3's boot with audio live are **clean by
-  ear**.
-- `dma_hold_entries` = 0 on paced runs, after the stage's prime.
-- `CS.ERROR` = 0.
-- `min_fresh_segments` ≥ 2 through Kickstart's Copper-held phase.
-- The ADR-0052 loop settles: `rs_step` within its measured band, and
-  `underruns` (ring empty) 0.
-- The R-PO reading at the cadence: `busy+output` not below the polled
-  path's figure (the DMA path removes the per-32-step STA polls, so the
-  expected sign is ≥).
+**The arming self-test.**
+- After arming on `H_init` and the first appends, the producer must see
+  consumption within 10 ms, measured on the generic timer: `CONBLK_AD`
+  leaving `H_init`, or `TXFR_LEN` changing.
+- If it does not, the driver falls back: channel reset (bounded),
+  `PWM_DMAC.ENAB` = 0, `PWM_CTL.CLRF`, then the polled drain. It prints
+  `audio: polled (DMA did not start)`.
+- It prints `audio: polled (no DMA channel)` when the mask offers none.
 
-A failure of any of these sends the release back: the DMA path does not
-ship, as in ADR-0048 D5.
+**A runtime `CS.ERROR`** is counted and the channel reset. `ENAB` = 0,
+`CLRF`, and the run continues polled. **Two writers are never live on
+`FIF1`**: the polled drain runs only in polled mode (ADR-0048 D3's rule).
 
-### D7 — The polled path remains as the disclosed fallback
+**The polled fallback keeps today's code**, `DRAIN_EVERY` = 32 and D5's
+conservative 144 µs rule. On the DMA path the wait hooks (mailbox, UART)
+and every call site (the throttle wait, `DRAIN_EVERY`, the R0438 loop)
+call the producer. When nothing is free it costs one `CONBLK_AD` read.
 
-If no usable channel exists (D1), or the channel reports `CS.ERROR` at
-arming, the driver keeps today's polled drain, unchanged, with its
-counters. It prints `audio: polled (no DMA channel)` at bring-up, and D5's
-144 µs rule from ADR-0046 applies to it verbatim. The wait hooks (mailbox,
-UART) stay installed on both paths. On the DMA path they call the
-producer, which keeps the chain topped up during long HAL-owned waits,
-and cost one `CONBLK_AD` read when nothing is free (F-AD12).
+**Re-initialisation** (`am_audio_rpi4_init` runs once per stage, and the
+hooks stay installed):
+1. `ready` = 0;
+2. channel `CS.RESET` (bounded);
+3. `PWM_DMAC.ENAB` = 0;
+4. `CLRF`;
+5. rewrite the segments, CBs and holds;
+6. re-arm on `H_init`.
 
-### D8 — Conventions and residuals entered
+The producer returns immediately while `!ready`.
 
-- **C-AD1** (Platform Output convention): the geometry 8 × 256 pairs; the
-  declared fresh depth of 36.9 ms (32.3 ms protected); the hold buffer of
-  16 pairs. **Trigger:** a measured core wait above 25 ms (the margin
-  halved), or Francesco's report of perceptible audio latency. Either
-  re-decides N or S.
-- **R-AD3, carried** (FIFO depth, 16 against 64 words): not load-bearing
-  here. **Trigger:** the first tuning of `PWM_DMAC`'s thresholds, or a
-  release that states a FIFO-empty time as fact. **Owner:** Platform
-  Output.
-- **Latency lowering** (ADR-0052's `TARGET_FILL` with DMA's depth in front
-  of it): **trigger:** Francesco's latency report, or the display-sync
-  work of Historical Validation. **Owner:** a later Platform Output
-  release.
-- **Unbounded waits:** a wait longer than 32.3 ms sounds as R1's hold (D5),
-  not as a crackle, and is counted. The register's "Unbounded denial under
-  a Copper MOVE run" row is unchanged.
+### D8 — Instruments, and the pre-declared Gate 4 reading
+
+**Counters on the DMA path:**
+- `dma_hold_episodes`: counted when a producer call finds the engine in
+  `H_tail` with `H_tail`'s link still self, one per episode, cleared when
+  the engine leaves. A true hold spans at least one call, because leaving
+  it needs an append, so every episode is counted. The at-most-one-lap
+  recovery lap of D4 is by design, and it is not an underrun.
+- `min_fresh_segments`: the watermark of queued fresh segments at a call.
+- `max_producer_gap_us`: the wall time between producer calls.
+- `fifo_empty_seen`: `PWM_STA.EMPT1` sampled at each producer call, the
+  successor of `fifo_empty_drains` for FIFO starvation.
+- `ring_short`: calls where a free segment existed, fewer than N − 1 were
+  queued, and the ring lacked a segment's worth of samples.
+- `dma_errors`, `dma_fallbacks`; and `CS.ERROR`, `DEBUG`, `DREQ_STOPS_DMA`
+  sampled at each status line.
+- `final_fill` (the whole queue), **sampled at the run's end before any
+  print** (the register row it absorbs).
+
+**PWM flags.** Read and clear `STA` (GAPO1/2, WERR1, RERR1, BERR) once
+after the stage's prime (the stage's first second of Amiga time, the
+point where R0447's instrument re-arms). Read `STA` again at the run's
+end while the stream still runs.
+
+**The reading rule**, pre-declared, on the target, for the scale, the
+R-PO +pacing stage and Kickstart 1.3's stage:
+1. Clean by ear (Francesco).
+2. `dma_hold_episodes` = 0, `fifo_empty_seen` = 0 and `dma_errors` = 0,
+   with `STA` at the end showing GAPO1 = WERR1 = BERR = 0.
+3. `max_producer_gap_us` < 27,700 through Kickstart's Copper phase.
+4. `min_fresh_segments` ≥ 1 through that phase. The derivation is
+   6 − 11.2 / 4.6175 = 3.6 at the measured gap, and 1.8 at the *v* = 1.0
+   bound.
+5. The controller settles: `rs_step` within ±2 % (its reach) and inside
+   the R0447 band after the prime, and `ring_short` stable after the
+   prime.
+6. **R-PO**, the baseline pinned to R0449 boot 2 (2026-09-11): `none` 137
+   ×4 flat, `+lut+audio` 128, capacity 127, overhead 0.02×.
+   - Validity: `none` flat within ±1 and `throttled` = 0x0.
+   - **`+lut+audio` ≥ 127 and capacity ≥ 115** (RTF-3's 1.15× floor;
+     ADR-0052 D5's bars). The tolerance ±1 follows ADR-0048 D5.
+7. Left and right: R0438's tone on the left, and the scale on its
+   documented side.
+8. The Kickstart reading runs on R0449's stage (branch
+   `release/r0449-kickstart-cold-start`, or `main` once R0449 merges).
+
+Failing 2–6 sends the release back; the DMA path does not ship (ADR-0048
+D5's branch).
+
+**Boot-image check clauses:** no `uart0_` call and no mailbox call in the
+producer; `H_init` self-linked at arming.
+
+### D9 — Conventions, residuals, and Francesco's decisions
+
+**Conventions:**
+- **C-AD1** (Platform Output): 8 × 256 pairs; the protected interval of
+  27.7 ms; `TARGET_FILL` 2,304 on the whole queue (≈ 41.6 ms total
+  latency); 16-pair holds.
+  - Trigger: `max_producer_gap_us` above 20 ms on any paced run, or
+    Francesco's report of perceptible audio latency.
+  - Owner: Platform Output (the next audio release).
+
+**Residuals, each with an owner and a trigger:**
+- **R-AD3**, the FIFO depth: resolved to 64 words, pending a direct
+  VERIFY (the time `EMPT1` takes to set with a full FIFO and `ENAB` = 0).
+  Trigger: any session with spare time, or the first `PWM_DMAC` tuning.
+  Owner: Platform Output.
+- **The DREQ/PANIC threshold semantics** (level or free space, §8.6
+  silent). Trigger: a `fifo_empty_seen` > 0 on the DMA path. Owner:
+  R0454's successor.
+- **Alternative (K)**, `PANIC_PRIORITY`. Same trigger and owner.
+- **Longer waits than D3's interval** sound as R1's hold and are counted
+  by `dma_hold_episodes`. The register's Copper-MOVE row is unchanged.
+  Owner: this release's register rows.
+- **The polled fallback's own residual** (the 144 µs rule, conservative).
+  Trigger: a fallback observed on the target. Owner: Platform Output.
+- **The last partial segment of a run** (fewer than 256 samples) is never
+  played. That is harmless, and recorded.
+
+**Francesco's decisions at ratification:**
+1. The amendment of ADR-0052 D3's observable (D6), with `TARGET_FILL`
+   2,304 and ≈ 41.6 ms latency.
+2. Accepting at most one 0.29 ms R1 hold lap per recovery in exchange
+   for no pause and no register write (D4).
+3. C-AD1's geometry.
+4. R-AD3 resolved to 64 words pending the VERIFY, with 144 µs kept as a
+   conservative fallback rule.
 
 ## Alternatives considered
 
-- **(A) Keep polling, and drain on push**, from the audio sink's per-tap
-  callback inside the model's bus loop (R0447 boot 10's prepared form).
-  - It covers G3-F1, since the model keeps producing inside a
-    Copper-held step, at a per-sample MMIO status read.
-  - It does not cover a wait in which the model does not run, such as a
-    firmware call or a future driver's wait. It keeps the core polling,
-    and it couples a HAL MMIO path into the model's tick.
-  - Rejected. It fixes the measured case, not the class, and the register
-    names DMA as the durable form.
-- **(B) A plain circular chain (the last CB pointing back to the first)**,
-  with no hold CB.
-  - It is simpler, but an underrun replays up to 36.9 ms of stale audio in
-    a loop, a new and worse phenomenology than R1's hold. It would need
-    its own convention and ratification.
-  - Rejected in favour of D5, which keeps R1.
-- **(C) The producer writes hold samples into every freed segment it
-  cannot fill fresh.**
-  - It keeps R1's sound only if the producer runs during the underrun,
-    which it does not in the case that matters (a stall). It also queues
-    hold audio ahead of fresh audio when the ring refills, a latency jump.
-  - Rejected.
-- **(D) A full DMA channel (0–6), as R0440 used.** It works with the same
-  CB layout. The Lite family is the datasheet's stated fit, and it leaves
-  the full channels for bandwidth work. Kept as D1's second choice.
-- **(E) Interrupt-driven refill** (`INTEN` on each CB's end, with an IRQ
-  handler).
-  - It would refill during a stall, but this HAL has no interrupt path:
-    `boot.S` runs "all of DAIF masked" and installs no vector table.
-  - It adds a vector table and a handler for no gain over D3's depth.
-  - Rejected. Revisit with multicore.
-- **(F) Moving the drain to a second core.** Out of scope: multicore is a
-  separate decision (the ADR-0048 ratification note).
+- **(A) Keep polling, and drain on push** from the audio sink's per-tap
+  callback inside the model's bus loop (the alternative named in the
+  register's G3-F1 row).
+  - It covers G3-F1, since the model produces inside the step, at a
+    per-sample MMIO read.
+  - It does not cover a wait in which the model does not run, it keeps
+    the core polling, and it couples a HAL MMIO path into the model's
+    tick. Rejected.
+- **(B) A plain circular chain, with no hold.** An underrun would replay
+  up to 36.9 ms of stale audio: a new phenomenology against R1. Rejected.
+- **(C) The producer writes hold samples into freed segments.** It needs
+  the producer to run during the stall, and it queues hold audio ahead of
+  fresh. Rejected.
+- **(D) A full DMA channel (0–6).** It works with the same CB layout and
+  is D1's second choice.
+- **(E) An interrupt-driven refill.** No IRQ path exists (DAIF masked, no
+  vector table). Rejected; revisit with multicore.
+- **(F) A producer on a second core.** Out of scope (the ADR-0048
+  ratification note).
+- **(G) Per-segment holds** (or a double-buffered hold with the same
+  invariant). **Adopted as D5.** Revision 1's single shared hold,
+  rewritten on each append, broke R1 in recovery.
+- **(H) Leave a hold by re-linking the hold CB in memory,** with no pause
+  and no register write. **Adopted as D4.** Revision 1's pause-and-patch
+  of the `NEXTCONBK` register collapsed a refill batch in recovery, lost
+  patches to the fetch window, and rested on the §4.2.1 tension.
+- **(I) Keep the ring-only observable** and re-declare D8's `rs_step`
+  band. It accepts a 0.25 % modulation against ANNEX §A.3. Rejected for
+  D6.
+- **(J) Size N × S to the measured 11.2 ms gap** (for example 4 × 256).
+  It halves the chain, but G3-F1's Amiga-time bound (19.24 ms at *v* =
+  1.0) would not be covered. Rejected: with D6 the depth no longer costs
+  latency one-for-one.
+- **(K) Raise `PANIC_PRIORITY` above `PRIORITY`,** so that PANIC has an
+  effect. Deferred with a trigger (D9). R0440's verified configuration
+  kept 0.
 
 ## Consequences
 
-- **Core cost.** On the DMA path the per-32-step `PWM_STA` polls go. The
-  producer does one `CONBLK_AD` read per call, and real work once per
-  segment, 4.62 ms. The expected effect on `busy+output` is ≥ 0; Gate 4
-  measures it (the realtime-is-fidelity rule).
-- **Latency.** Up to 36.9 ms is added on the DMA path (C-AD1, declared).
-- **The hooks** (R0447, R0453) stay and change their job: they now top up
-  the chain (F-AD12). `guest.c`'s `DRAIN_EVERY` becomes a refill cadence,
-  and its value is Gate 3's choice, bounded by D3 and recorded.
+- **Core cost.** On the DMA path the per-32-step `PWM_STA` polls give way
+  to one `CONBLK_AD` read per call. Real work happens once per segment
+  (4.6 ms). Gate 4 measures the net effect against R0449 boot 2 (D8.6).
+- **Latency** ≈ 41.6 ms, declared (C-AD1).
 - **Code.**
-  - `am_audio_rpi4.c/.h` gain the channel, the segments, the hold and the
-    producer. The ring, the resampler and the controller are unchanged.
-  - A small DMA helper is added, shared in shape with R0440's `dma_reg()`.
-    Its unmerged branch is a reference, not a merge: `am_dma_rpi4` is
-    re-derived for the Lite CB and the looping chain.
-  - `main.c` and `guest.c` change only their prints and the fallback
-    banner.
+  - `src/hal/rpi4/am_pwm_dma_rpi4.c/.h`: new, the channel, the chain and
+    the holds.
+  - `am_audio_rpi4.c/.h`: the producer, the whole-queue observable, the
+    counters and the fallback.
+  - `am_fb_rpi4.c/.h`: `am_fb_rpi4_query_dma_mask`.
+  - `main.c`: the mask query and the prints. `guest.c`: the prints.
   - No `src/machine` change.
-- **Host checks.**
-  - A host-buildable unit of the producer's chain logic, with a simulated
-    engine: segment selection, the append race (the engine on T or H), the
-    hold-buffer update, the counters and the fallback.
-  - `tools/check_rpi4_boot_image.sh` learns two clauses: the hold CB's
-    self-link, and no `uart0_` call in the producer.
-- **Target:** Francesco's validation, batched with the next session, on
-  D6's reading.
+- **Host checks.** A host-buildable, **adversarial** unit of the chain
+  logic, against a simulated engine that fetches CBs from memory at every
+  transfer start. Its cases:
+  - two appends inside one hold lap;
+  - the engine fetching `C_tail` between the `CONBLK_AD` read and the
+    link's clean;
+  - a fetch racing a hold's re-link;
+  - every underrun schedule;
+  - re-init while live;
+  - the self-test and error fallbacks.
+
+  It asserts that every fresh segment plays exactly once and in order, and
+  D5's invariant.
+- **Target:** Francesco's validation on D8's reading.
 
 ## Future implications
 
-- The same chain-with-hold pattern serves any future streaming output (a
-  PCM/I²S DAC path) at the cost of a different DREQ number.
-- Multicore, if it ever comes, can move the producer off Core 0 without
-  touching D1–D5.
-- R-AD3's measurement (the FIFO's true depth) is a one-line VERIFY that any
-  target session can add: the time `EMPT1` takes to set after `ENAB` is
-  cleared with a full FIFO.
+- The same chain-with-holds pattern serves a future PCM/I²S output, at a
+  different DREQ.
+- Multicore could move the producer without touching D1–D5.
+- R-AD3's direct VERIFY is a one-line addition to any session.
