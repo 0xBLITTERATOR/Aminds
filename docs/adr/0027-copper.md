@@ -17,7 +17,7 @@
 > claimant and the record format is unchanged.
 
 
-- **Amendment A1** (R0458: a Copper MOVE to a protected register halts the Copper, CC-18 replaced): **RATIFIED by Francesco in writing, 2026-09-11 ("Ratifico tutto"), revision 2, with A1.6's decisions: WinUAE and vAmiga admitted as secondary chipset cross-checks ("Ammetto winUaE e vaniva come riscontro secondario"); his recollection of a real A500 on the record ("Il mio ricordo dell'amiga 500 non ha quegli artefatti verdi all'avvio della rom"); see the end of this document.**
+- **Amendment A1** (R0458: a Copper MOVE to a protected register halts the Copper, CC-18 replaced): **RATIFIED by Francesco in writing, 2026-09-11 ("Ratifico tutto"), with WinUAE and vAmiga admitted as secondary chipset cross-checks and his A500 recollection on the record; target-validated the same day and SHIPPED by R0458 (merge `132f71e1`); see the end of this document.**
 - **Status:** **RATIFIED by Francesco, in writing, 2026-08-28**
   ("OK ratifico ADR-0027"). Previously: Accepted subject to
   ratification (2026-08-28, revision 2 + condition pass; the Gate 2 re-attempt returned PASS
@@ -419,24 +419,9 @@ WAIT/SKIP consume the beam counters R0409 exposed.
 
 ---
 
-## Amendment A1 (R0458, RATIFIED 2026-09-11, revision 2) — a Copper MOVE to a register it may not write halts the Copper until the vertical-blank reload or a CPU jump strobe (CC-18 replaced)
+## Amendment A1 (R0458, RATIFIED and SHIPPED 2026-09-11, revision 2) — a Copper MOVE to a register it may not write halts the Copper until the vertical-blank reload or a CPU jump strobe (CC-18 replaced)
 
-**Status:** **RATIFIED by Francesco in writing, 2026-09-11 ("Ratifico tutto")**, revision 2, with A1.6's three decisions (below). It comes from R0458's Gate 0,
-`releases/R0458_KS13_PreHand_Screens/docs/research_gate0.md`.
-- **Gate 2 attempt 1** (blind, Opus; `gate2_review_attempt1.md`): FAIL on
-  three citation defects (B-1 to B-3). The engineering was endorsed by
-  independent reproduction: the root cause, the halt and the mechanism.
-- **Revision 2** applies B-1 to B-3, C-1 to C-9 and m-1 to m-5.
-- **Gate 2 attempt 2** (focused verification, Opus;
-  `gate2_review_attempt2.md`): FAIL on one citation (NB-1). NB-1, NC-1 to
-  NC-6 and n-1 to n-13 were repaired at `1bde9d6e`.
-- **Gate 2 attempt 3** (focused verification, Opus;
-  `gate2_review_attempt3.md`): **PASS WITH CONDITIONS.** Its condition
-  C3-1 and minors m3-1 to m3-7 are applied. No further attempt is needed.
-- **Next:** a focused verification pass, then Francesco's ratification.
-  Until then the code keeps CC-18 (Manifest §11.1).
-- **Release:** it is its own release under §28.3, because a validated
-  machine behaviour changes.
+**Status:** **RATIFIED by Francesco in writing, 2026-09-11 ("Ratifico tutto")**, revision 2, with A1.6's three decisions (below). **Target-validated** on the Pi the same day: the pre-hand screens are clean, and `max_step_cck` is 248. **SHIPPED by R0458** (merge `132f71e1`). This is the clean ratified text. The Gate 0 record is `releases/R0458_KS13_PreHand_Screens/docs/research_gate0.md`. The Gate 2 history (three attempts) and the target reading are in `releases/R0458_KS13_PreHand_Screens/docs/adr_history.md`. It is its own release under §28.3.
 
 **Amends** (each annotated in place at Gate 3):
 - **ADR-0027 itself:**

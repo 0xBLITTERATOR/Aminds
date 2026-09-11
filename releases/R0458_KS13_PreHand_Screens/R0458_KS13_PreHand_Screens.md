@@ -1,6 +1,14 @@
 # R0458 — Kickstart 1.3's pre-hand screens: a Copper MOVE to a protected register halts the Copper
 
-**Status:**
+**Status:** **FROZEN 2026-09-11 (Gate 5).** Merged to `main` as `132f71e1`.
+- **Target-validated by Francesco** in the final session, boot A: the
+  pre-hand screens are clean, the hand arrives at about 4 s, and
+  `max_step_cck` is 248.
+- **The history** is in `docs/adr_history.md`.
+
+The record below is the release's history as written.
+
+*Earlier status:*
 - OPENED 2026-09-11, from R0454 boot 3's finding G4T-V1.
 - **Gate 0 is complete:** `docs/research_gate0.md`, a deep investigation
   run on Fable 5.1.

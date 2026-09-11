@@ -83,6 +83,13 @@ into the PWM FIFO while it has room.
     t=5 s the step watermark was already 68,241 while the wait was
     10,131 µs.
   - No HAL loop runs until the step returns.
+  *(R0458, ADR-0027 A1, shipped 2026-09-11: these Copper-held steps were
+  the model's convention CC-18, not the machine's. Under CC-18′ the
+  Kickstart 1.3 boot's longest step is 248 CCK, measured on the target in
+  the final session. The delivery's rationale stands: any core-blocking
+  wait the polled FIFO cannot bridge, whether or not the HAL owns it,
+  including the stage's own prints (A2). But this measurement no longer
+  motivates it for Kickstart.)*
 
 **What Gate 0 and its review established:**
 - **PWM1 drives the jack** (GPIO 40/41 ALT0: §5.3 and §8.5 "Quick
@@ -230,7 +237,8 @@ into the PWM FIFO while it has room.
   - A model step of *c* CCK takes c / (3,546,895 × *v*) wall seconds, *v*
     being the machine's speed inside it. G3-F1 is 19.24 ms at *v* = 1.0
     and 16.7 ms at the RTF-3 floor (*v* = 1.15). The longest core wait
-    measured in that phase is 11.2 ms (Context).
+    measured in that phase is 11.2 ms (Context). *(R0458, ADR-0027 A1, shipped 2026-09-11: G3-F1 was
+    CC-18's. The 27.7 ms protection stands as D3's design margin.)*
 - **The instrument behind the bound** is `max_producer_gap_us`, the wall
   time between two producer calls (D8).
 
@@ -603,7 +611,8 @@ check cannot see it.
 
 - **(A) Keep polling, and drain on push** from the audio sink's per-tap
   callback inside the model's bus loop (the alternative named in the
-  register's G3-F1 row).
+  register's G3-F1 row). *(R0458, ADR-0027 A1, shipped 2026-09-11: G3-F1 was CC-18's; the
+  rejection's other grounds stand.)*
   - It covers G3-F1, since the model produces inside the step, at a
     per-sample MMIO read.
   - It does not cover a wait in which the model does not run, it keeps
@@ -633,7 +642,8 @@ check cannot see it.
 - **(J) Size N × S to the measured 11.2 ms gap** (for example 4 × 256).
   It halves the chain, but G3-F1's Amiga-time bound (19.24 ms at *v* =
   1.0) would not be covered. Rejected: with D6 the depth no longer costs
-  latency one-for-one.
+  latency one-for-one. *(R0458, ADR-0027 A1, shipped 2026-09-11: G3-F1 was CC-18's; the
+  chain's depth is kept as D3's margin.)*
 - **(K) Raise `PANIC_PRIORITY` above `PRIORITY`,** so that PANIC has an
   effect. Deferred with a trigger (D9). R0440's verified configuration
   kept 0.

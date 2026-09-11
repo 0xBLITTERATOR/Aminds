@@ -527,6 +527,9 @@ it wrongly.)
     most a one-line tear.
   - A G3-F1 step of 68,241 CCK (R0449 boot 1) can carry about 300 rows.
     It likely went unseen because that phase's screens are uniform.
+    *(R0458, ADR-0027 A1, shipped 2026-09-11: that step was CC-18's; the
+    Kickstart boot's longest is now 248 CCK, about 1.1 lines, so this
+    case dissolves for it. The one-line steady-state case remains.)*
   - Trigger: a tear observed at the frame boundary, or G3-F1's own rows
     (the model-step and DMA-delivery owners) changing the step length.
     Owner: Platform Output, with G3-F1's owner.
