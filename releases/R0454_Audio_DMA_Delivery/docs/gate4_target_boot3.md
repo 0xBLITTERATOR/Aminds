@@ -60,10 +60,14 @@ instrument's own status prints.**
     it.
 - **Why it is not heard:** Paula is silent on these screens, so the hold
   repeats a silent pair. On a sounding stage, the same print would hold
-  the last pair for about 20 ms.
-- **The polled image** (R0456 boot 1) prints about 230 characters per
-  status (20 ms, less than its queue). Its counter stays flat, which is
-  consistent with the mechanism.
+  the last pair for the print's excess over the queue, about 24–32 ms.
+- **The polled image** (R0456 boot 1) prints about 190 characters per
+  status (about 16.5 ms, less than its queue). Its counter rose
+  142 → 214 within [5, 10] s, which is G3-F1, and is flat from t = 10 s.
+  That is consistent with the mechanism.
+  *(Corrected 2026-09-11 from ADR-0056 A2's Gate 2 attempt 1, m-2: this
+  said about 230 characters, 20 ms, and "stays flat", and gave the hold
+  as about 20 ms.)*
 - **So this is not a verdict on the delivery.** It measures the
   diagnostic prints the stage itself makes. The pre-declared window,
   [prime, run end], counted from the prime, cannot exclude them on a run
