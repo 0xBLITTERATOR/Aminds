@@ -1,5 +1,20 @@
 # Three Pending Decisions — prepared 2026-08-26
 
+> **Outcomes, recorded 2026-09-11 (R0455).** None of the three is still
+> pending as this document frames it.
+> - **A2 (ADR-0020):** already decided when this was written, as its own
+>   section says.
+> - **L2 (Kickstart 1.3 acquisition):** RESOLVED 2026-09-10 ("ho la
+>   rom"). The ROM is read in place at
+>   `/home/francesco/Amiga_ROM/Kickstart_v1.3_Rev_34.005_A500.rom` and
+>   never copied into the repository or into a built image. The rules are
+>   in `HISTORICAL_BOOT_MILESTONE_STATE.md`.
+> - **L1 (the license):** carried as **L1-d** and **DEFERRED by
+>   Francesco on 2026-09-10** ("posticipiamo L1-d sino a quando non sarà
+>   necessario"). It is raised, and work stops, the first time any
+>   artefact containing ROM bytes is about to leave his machine, or on a
+>   distribution decision (the state file's §3).
+
 **These are Francesco's to make.** This document prepares each so that
 deciding is a short act rather than a research project. It decides
 none of them.

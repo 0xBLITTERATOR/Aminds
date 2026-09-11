@@ -1,5 +1,12 @@
 # R0453 — The polled UART's TX wait feeds the audio FIFO
 
+> **Status, recorded 2026-09-11 by R0455 (Documentary Consistency):**
+> **MERGED 2026-09-10** to `main` (`bb54b99b`), with host Gate 4 green
+> (`docs/gate4_result.md`). The target listening (the scale with its
+> per-second lines: clean, `fifo_empty_drains` 0) is batched into R0449's
+> session, with its revert pre-declared. The "OPENED" line below is kept
+> as written.
+
 **Status:** OPENED 2026-09-10 by splitting R0449 under Manifest §28.3 (a
 validated Platform Output behaviour changes and new acceptance criteria are
 required). **Gate 0:** the R0447 record (boots 6 and 10: the polled UART

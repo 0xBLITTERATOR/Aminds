@@ -109,11 +109,12 @@ backstop for when the full Manifest isn't in front of you mid-session.
 - `docs/guides/CONCURRENT_RELEASE_PROTOCOL.md` — concurrent release batching
   (dependency gating, serialized integration, rollback) and the Gate
   Model Policy (which model runs which Gate — see below).
-- `ADR-*` — architectural decision records, one per significant
-  architectural choice.
-- `RXXXX_ShortName/` — one folder per release: Release Document,
-  `specs/`, `tests/` (`host/`, `target/`), `docs/` (validation evidence
-  summaries). Release identifiers are sequential and permanent
+- `docs/adr/NNNN-*.md` — architectural decision records, one per
+  significant architectural choice.
+- `releases/RXXXX_ShortName/` — one folder per release: Release
+  Document, `specs/`, `tests/` (`host/`, `target/`), `docs/`
+  (validation evidence summaries), `src/` (Manifest §30.2). *(R0455:
+  these two bullets gave the paths as `ADR-*` and `RXXXX_ShortName/`.)* Release identifiers are sequential and permanent
   (§10.1) — never reused, even for an abandoned release.
 - `.claude/settings.json` — project-scope configuration, versioned.
   **It carries no model pin.** *(R0400: this bullet described the

@@ -1,5 +1,12 @@
 # R0450 — Blitter LINE fidelity: the start bit and the D pointer, corrected on Kickstart 1.3's own evidence
 
+> **Status, recorded 2026-09-11 by R0455 (Documentary Consistency):**
+> **SHIPPED 2026-09-10** — merged to `main` (`b4b198df`). Host Gate 4 was
+> all green: 28 ROM line programs exact, and the amended library draws
+> the hand. The ADR history is in `docs/adr_history.md`, and the target
+> confirmation rides on R0449's session. The "OPENED" line below is the
+> line as written; the Gate 5 act did not update it (§36.2).
+
 **Status:** OPENED 2026-09-10 from R0449's Gate 0 finding (the milestone's
 first model defect). Gate 0 = the R0449 investigation record
 (`../R0449_Kickstart_Cold_Start/docs/gate0_hand_investigation.md`) plus

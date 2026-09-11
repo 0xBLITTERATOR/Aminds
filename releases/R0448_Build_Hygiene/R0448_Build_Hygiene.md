@@ -1,5 +1,10 @@
 # R0448 — Build hygiene (housekeeping): verify compiles in Release, the Pi 4 image's segments are a decision, R0447's profile-build erratum
 
+> **Status, recorded 2026-09-11 by R0455 (Documentary Consistency):**
+> **SHIPPED 2026-09-10** — merged to `main` (`bc479f77`), as recorded in
+> the Custom Chipset milestone's ledger. The status line below ("Gate 4
+> in…") predates its Gate 4 and 5 and is kept as written (§36.2).
+
 **Status:** Gates 0–3 complete on `release/r0448-build-hygiene`; Gate 4 in
 progress (host `verify` in BOTH configurations, both cross builds). Opened
 autonomously 2026-09-10 after R0446 closed, to discharge two register

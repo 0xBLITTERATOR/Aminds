@@ -24,34 +24,46 @@ is in the Manifest and the machine-configuration record).
 
 ## Where the project actually is
 
-**[CUSTOM_CHIPSET_MILESTONE_STATE.md](./CUSTOM_CHIPSET_MILESTONE_STATE.md)**
-— the active state file. It names the last frozen release, what is open,
-and the exact next action, and it is updated at every freeze, so it does
-not go stale. `CLAUDE.md`'s "Start here, every session" item 1 names the
-same file; a reader arriving from either document lands in one place.
+**[HISTORICAL_BOOT_MILESTONE_STATE.md](./HISTORICAL_BOOT_MILESTONE_STATE.md)**
+is the active state file. It records:
+- the release ledger of the current milestone;
+- the live register (open hypotheses, conventions and residuals, each
+  with an owner and a trigger);
+- the exact point to resume from.
 
-In broad strokes, as of the Custom Chipset milestone:
+It is updated at every step, so it does not go stale. `CLAUDE.md`'s
+"Start here, every session" item 1 names the same file, so a reader
+arriving from either document lands in one place. Every release has its
+own folder under [`releases/`](./releases/); the decision records are
+under [`docs/adr/`](./docs/adr/).
 
-- The **MC68000 CPU** model, the **memory system** (arbitrated chip/slow
-  windows, the overlay), and the **deterministic machine timing** (the
-  colour-clock bus, DMA arbitration, the interrupt path) are complete
-  and frozen — their milestones closed as closed-history state files
-  (`CPU_MILESTONE_STATE.md`, `MEMORY_SYSTEM_MILESTONE_STATE.md`,
-  `MACHINE_TIMING_MILESTONE_STATE.md`).
-- The **OCS custom chipset** is reconstructed engine by engine — Agnus's
-  beam and DMA, the Copper, the bitplane fetch and Denise's display
-  pipeline (playfields, sprites, collisions, HAM), Paula's audio, disk
-  and UART, the CIAs, the blitter.
-- **Bare-metal Raspberry Pi 4 bring-up** has reached Platform Output: the
-  VideoCore framebuffer path is hardware-validated on the board, and
-  Paula's audio has been heard through the 3.5 mm jack. Work in progress
-  moves the framebuffer copy off the CPU core (DMA) and measures whether
-  the machine holds real Amiga speed with output attached.
+In broad strokes, as of the Historical Boot milestone (opened
+2026-09-10, Roadmap v1.4):
 
-*(This section replaced a hand-maintained "Current Release" pointer that
-had gone stale by 396 releases — a pointer edited every release is wrong
-most of the time; a pointer to the file that is updated at every freeze
-cannot be.)*
+- **Frozen milestones.** The **MC68000 CPU** model, the **memory
+  system** (arbitrated chip and slow windows, the overlay) and the
+  **deterministic machine timing** (the colour-clock bus, DMA
+  arbitration, the interrupt path) are complete and frozen. Their
+  milestones are closed-history state files.
+- **The OCS custom chipset** is reconstructed engine by engine, in the
+  Roadmap's order: CIA A/B, Agnus, Copper, Paula, Blitter, Denise. The
+  Custom Chipset milestone closed on 2026-09-10 with every component
+  shipped and target-validated
+  ([`CUSTOM_CHIPSET_MILESTONE_STATE.md`](./CUSTOM_CHIPSET_MILESTONE_STATE.md),
+  closed history).
+- **Platform Output** shipped inside that milestone, on the Raspberry Pi
+  4: the VideoCore framebuffer, audio through the 3.5 mm jack, keyboard
+  input, and the real-time governor that holds real Amiga speed.
+- **Historical Boot** (the current milestone): the original Kickstart
+  1.3 ROM boots on the host model to its "insert Workbench" hand screen.
+  The cold start on the Pi itself waits on the owner's target session.
+  The open releases, and what each is waiting for, are in the state
+  file's ledger.
+
+*(This section points at the state file instead of naming a "current
+release", by the rule R0400 set: a pointer edited by hand every release
+is wrong most of the time. R0455 corrected it after it had kept naming a
+closed state file.)*
 
 ## Quick start
 

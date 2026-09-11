@@ -1,5 +1,12 @@
 # R0452 — The internal drive, present and empty: the disk sense lines on CIA-A PA2–PA5 (ADR-0055)
 
+> **Status, recorded 2026-09-11 by R0455 (Documentary Consistency):**
+> **SHIPPED 2026-09-10** — merged to `main` (`4aa494d7`). `verify` was
+> exact (+107 checks), 20 mutations were caught, and D6 was GO. The host
+> timing note is `docs/gate5_timing.md`, the ADR history
+> `docs/adr_history.md`, and the A72 reading rides on R0449's session.
+> The "OPENED" line below is kept as written (§36.2).
+
 **Status:** OPENED 2026-09-10 by splitting R0449 under Manifest §28.3 (a
 validated machine behaviour changes, new specifications and acceptance
 tests are required, and an architectural decision amends ADR-0031/ADR-0022

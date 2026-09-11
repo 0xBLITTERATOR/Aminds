@@ -1,5 +1,12 @@
 # R0446 — Denise deferred + quiet run (the S2′ candidate of the Denise-cost research)
 
+> **Status, recorded 2026-09-11 by R0455 (Documentary Consistency):**
+> **SHIPPED** — merged to `main` (`5f059e84`), and **A72-CONFIRMED on
+> 2026-09-10** by the second D5 reading (ADR-0054's status: spike median
+> 94.81 % of base, against the ≤ 96.5 % bar). The status line below stops
+> at the Gate 4 re-run because the Gate 5 act did not update it. It is
+> kept as written (§36.2).
+
 **Status:** **Francesco chose (b) 2026-09-09; ADR-0054 Amendment A1 (D3: `den_emit_run` as the second named emit site, checks 8/11/17 re-decided) is DRAFTED, MEASURED (+4.77 % busy_real vs the shipped form's +1.20 % and the prototype's +4.49 % in one interleaved run) and REVIEWED — blind Gate 2 (Opus, 2026-09-10) PASS WITH CONDITIONS, 0 blocking, C1–C9/M1–M6 applied (`docs/gate2_amendment_a1_review.md`); **RATIFIED by Francesco 2026-09-10 ("Ratifico"), including the one-time disposition of D5's +5 % host floor (not met at +4.77 %; re-based to "within noise of the prototype's same-run reading"). Gate 3 addendum + Gate 4 re-run DONE (every oracle exact; timing +4.63 % vs the prototype's +4.60 % in one run — PASS under the ratified criterion). **SHIPPED and A72-CONFIRMED 2026-09-10: the second D5 reading KEPT it — spike 28,141.0 vs base 29,681.5 ms = 94.81 % (5.19 % faster) against ≤ 96.5 %; both boots valid; whole machine busy+output 119 → 125, timed guest 2.05× → 3.39×; scale clean on both (`docs/gate5_reading.md`, `tests/target/03-`, `04-`). Merged to main `--no-ff` = `5f059e84`. RELEASE CLOSED.** *Earlier status:* **Gates 0–4 complete on the release branch; ONE DECISION IS
 FRANCESCO'S BEFORE GATE 5.** ADR-0054 RATIFIED 2026-09-09 ("Ok ratifico");
 the first A72 reading PASSED (spike median `wall_ms` 28,023.5 vs base

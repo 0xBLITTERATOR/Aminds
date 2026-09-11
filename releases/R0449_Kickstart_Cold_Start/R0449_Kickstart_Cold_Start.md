@@ -14,6 +14,19 @@
 > R0452 and R0453 being merged first.
 
 
+**Current status (2026-09-11, R0455):**
+- Gates 0–4 (host) are done on branch
+  `release/r0449-kickstart-cold-start` (`e263ef84`: `docs/gate3_notes.md`,
+  `docs/gate4_result.md`).
+- The two target images are staged locally on Francesco's machine and are
+  never pushed (L1-d).
+- It **waits on Francesco's target session**: boot 1
+  `kernel8-r0449-kickstart.img` (the scale, the hand, a photo, ≥ 60 s, the
+  UART log), then boot 2 `kernel8-r0449-main-rpo.img` (R-PO `none` ≥ 134).
+- Then Gate 5: merge, ADR history, register.
+
+The status history below is kept as written.
+
 **Status:** **Gate 0 COMPLETE** (`docs/research_gate0.md` F-KS1–F-KS6,
 repaired per Gate 2 attempt 1 C-8; `docs/gate0_hand_investigation.md`).
 **Gate 1 COMPLETE 2026-09-10** (this document, scope and acceptance fixed

@@ -1,5 +1,10 @@
 # Strategic Roadmap v1.4 — Covering Note
 
+> **Status, 2026-09-11 (R0455): APPROVED by Francesco on 2026-09-10**
+> ("approvo Roadmap v1.4", in the same message that closed Custom Chipset
+> and opened Historical Boot). v1.4 is the Roadmap in force, and v1.3 is
+> history. The paragraph below is the note as written on 2026-08-26.
+
 **Status: a proposal for Francesco's approval.** v1.3 remains in force
 until he approves; both coexist. The Roadmap is non-normative — it
 provides direction, and the commitment lives in releases (§28.2). No
