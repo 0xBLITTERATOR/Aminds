@@ -1,6 +1,6 @@
 # ADR-0056 — Audio DMA delivery: the PWM FIFO fed by a DREQ-paced DMA-Lite channel from a segment chain with per-segment holds
 
-- **Status:** **Amendment A1 (R0454 Gate 3 finding F2, the watchdog's rule-1 origin) PROPOSED 2026-09-11, revision 2; see the end of this document.** **RATIFIED by Francesco in writing, 2026-09-11 ("ratifico R0454")**, revision 4, covering D9's decisions as recommended:
+- **Status:** **Amendment A1 (R0454 Gate 3 finding F2, the watchdog's rule-1 origin) PROPOSED 2026-09-11, revision 2, READY FOR RATIFICATION (Gate 2 attempt 3 PASS WITH CONDITIONS, applied); see the end of this document.** **RATIFIED by Francesco in writing, 2026-09-11 ("ratifico R0454")**, revision 4, covering D9's decisions as recommended:
   1. the ADR-0052 D3 amendment, carried in R0454 under §28.3 as inseparable from its objective;
   2. the ≤ 0.58 ms recovery bound;
   3. the prefill to `TARGET_FILL` (≈ 42 ms), with Kickstart's `rs_step` band reported only;
@@ -699,8 +699,17 @@ check cannot see it.
 - **Gate 2 attempt 1** (blind, Opus;
   `releases/R0454_Audio_DMA_Delivery/docs/gate2_review_a1_attempt1.md`):
   FAIL on one citation defect (B-1). The technical decision was endorsed.
-- **In revision 2:** B-1, C-1–C-6 and m-1–m-7 applied. A mechanical
-  verification pass follows, then Francesco's ratification.
+- **In revision 2:** B-1, C-1–C-6 and m-1–m-7 applied.
+- **Attempt 2** (mechanical verification, Opus; `gate2_review_a1_attempt2.md`):
+  every attempt-1 finding confirmed applied, and the numbers reproduced from
+  `2ff51412`. FAIL on one new locator (V-1: the review was listed as
+  branch-only evidence). V-1 and v-1–v-5 were applied.
+- **Attempt 3** (mechanical verification of V-1, Opus;
+  `gate2_review_a1_attempt3.md`): **PASS WITH CONDITIONS**. V-1 is fixed.
+  Its one condition, c-1 (alternative (b)'s worst case), and the minors
+  w-1–w-3 are applied, and c-1 was confirmed by reading the repaired
+  lines, as attempt 3 prescribed.
+- **READY FOR RATIFICATION.**
 - **The procedure** follows the R0446 precedent: ADR-0054 D3 Amendment A1,
   raised at that release's Gate 4 under D5's failure branch, for amending a
   ratified ADR inside its own open release. The steps are a blind Gate 2,
@@ -818,9 +827,10 @@ the ratified rule makes, at the same call.
 
   Either way the fallback follows, and it discards up to 36.9 ms of queued
   audio anyway (D7).
-- **One extra timer read,** on the first sighting of a re-linked hold only,
-  and one store per append (the reset of `seen`). In steady state no hold
-  is entered, so the new watchdog branch never runs.
+- **One extra timer read and two stores** (`seen`, `t_seen`) on the first
+  sighting of a re-linked hold only, and one store per append (the reset of
+  `seen`). In steady state no hold is entered, so the new watchdog branch
+  never runs.
 
 **Unaffected: the re-fetch self-test** (D7 stage 2).
 - `H_init` is the hold the engine occupies at the link, so "from the
@@ -884,12 +894,12 @@ the ratified rule makes, at the same call.
 - **What carries over from a clean pre-A1 reading to the A1 build:**
   - **D8.1–5, 7, 9 and 10.** By the corollary, a run the ratified rule did
     not trip is a run the amended rule would not trip. The only other
-    differences are one timer read on a first sighting and one store per
-    append.
+    differences are one timer read and two stores on a first sighting, and
+    one store per append.
   - **D8.6 (R-PO capacity)** is a property of the image measured. The Gate
     5 image inherits it only if it differs from the measured image by A1's
-    diff (in steady state one store per append; the watchdog branch never
-    runs) and by integration edits outside the paced
+    diff (in steady state one store per append; the new watchdog branch
+    never runs) and by integration edits outside the paced
     path. R0454's Gate 5 record must show that diff. Otherwise D8.6 is
     re-read.
 
@@ -899,8 +909,9 @@ the ratified rule makes, at the same call.
   normal use (path 2).
 - **(b) Widen rule 1 to one segment plus three laps (≈ 5.5 ms), counted
   from the link.**
-  - **Its merits:** it is safe on both paths and adds no state, and its
-    worst-case detection time is fixed, independent of the call interval.
+  - **Its merits:** it is safe on both paths and adds no state. Its worst
+    case is fixed from the link (≈ 5.5 ms plus one call interval),
+    independent of when the engine enters the hold.
   - **Why A1.2 is chosen instead:** A1.2 carries no geometry constant,
     which (b) would have to track through any change to C-AD1.
   - **Detection time compared:** both rules wait up to one call interval
@@ -908,8 +919,8 @@ the ratified rule makes, at the same call.
     - If the engine is already in the hold at the link, or enters it soon
       after, A1.2 detects up to one segment sooner.
     - If the engine enters about one segment after the link (a late link
-      near the start of `C_tail`), the two are comparable, and (b) can be
-      one call interval sooner.
+      near the start of `C_tail`, or A1.1's path 2), the two are
+      comparable, and (b) can be one call interval sooner.
 - **(c) Drop rule 1 and rely on rule 2.** Rejected: rule 2 applies only
   inside a segment (N-2), so a stall in a re-linked hold would go
   undetected.
