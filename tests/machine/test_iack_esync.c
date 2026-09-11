@@ -795,6 +795,21 @@ static void test_8_a_participant_failure_during_the_e_wait(void)
     CHECK(m->timing.cck < boundary + dur && m->bus.cycle_cck_debt > 0u,
           "the failure came before the anchor, and the rest of the wait is left "
           "outstanding rather than silently forgiven");
+    /*
+     * GATE 4 ADDITION (mutation M2, recorded in docs/gate4_result.md):
+     * the check above only BOUNDED the instant, and a mutant that ignored
+     * the acknowledge's status survived it - the injected failure is
+     * sticky, so the vector read re-raised it one colour clock later with
+     * every other observable identical. The instant is pinned instead,
+     * from ADR-0015 D4's per-CCK order: the clock ticks, THEN the
+     * participant, so the colour clock after the tap is entered (tap + 1)
+     * and its chipset tick fails; returned AT ONCE, nothing further is
+     * attempted - no vector read, no second colour clock.
+     */
+    CHECK(m->timing.cck == tap + 1u,
+          "*** and it is returned AT ONCE: machine time stops at tap + 1, the colour clock "
+          "whose chipset tick failed - no vector read is attempted after a failed "
+          "acknowledge (A1.2.2: a bus failure is returned unchanged)");
 
     /* (b) Through the machine step, where the boundary remainder lives. */
     setup_fault_machine(m, boundary, &fault, &sink, &tr);
