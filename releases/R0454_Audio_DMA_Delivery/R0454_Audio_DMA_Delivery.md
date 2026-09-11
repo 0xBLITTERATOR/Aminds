@@ -19,7 +19,9 @@ Model Policy default; sources stored in `docs/sources/`):
   64 words (R-AD3).
 
 **Model policy (Gate 0's decision, rule 10):** Gates 2–3 on Opus, a new
-HAL bus-master mechanism, as R0440 was. **Gate 1: ADR-0056 PROPOSED 2026-09-11**
+HAL bus-master mechanism, as R0440 was. *[The revision-1 decisions listed
+below are SUPERSEDED by revisions 2 and 3; the ADR is authoritative.]*
+**Gate 1: ADR-0056 PROPOSED 2026-09-11**
 (`docs/adr/0056-audio-dma-delivery.md`; it amends ADR-0046 D4 and D5's
 144 µs rule). It decides:
 - a DMA-Lite channel paced by PWM1's DREQ 1;
@@ -48,7 +50,27 @@ architecture was endorsed.
 - the mask passed in by `main.c`;
 - complete instruments and a pre-declared reading pinned to R0449 boot 2.
 
-The record-side repairs are committed. **Gate 2 attempt 2 is next.**
+The record-side repairs are committed. **Gate 2 attempt 2 (`docs/gate2_review_attempt2.md`): FAIL** on two
+citation locators, with nine conditions. The D4/D5 protocol was endorsed,
+including by an executable model.
+
+**ADR-0056 revision 3 (2026-09-11)** applies it:
+- the prefill at each stage start;
+- a two-stage self-test (pacing, then the re-fetch premise) and a stall
+  watchdog;
+- the recovery bound corrected to ≤ 0.58 ms and counted
+  (`dma_late_links`);
+- the controller's scale-error argument corrected, and its read protocol;
+- the fallback sequence (ENAB, outstanding writes, reset, CLRF), a sticky
+  fallback, and the driver recording status for `main.c` to print;
+- counter windows after the prime, `fifo_full_seen`, and the `rs_step`
+  range;
+- the R-PO validity rule (`none` ≥ 136, identical workload) with
+  Francesco's capacity-only bar;
+- residual owners and triggers.
+
+**Next: a mechanical verification pass** (R0440's precedent), then
+ratification.
 
 **Why now: the trigger fired twice.** This release is the owner named in the
 live register (`HISTORICAL_BOOT_MILESTONE_STATE.md`, "Polled audio
@@ -96,7 +118,7 @@ at 0 on paced runs. The machine model does not change.
 
 ## Scope
 
-**IN (to be confirmed by Gate 0):**
+**IN (to be confirmed by Gate 0):** *[2026-09-11, C-8(b): also IN, stated under §28.3 as inseparable from the objective, is ADR-0056 D6's amendment of ADR-0052 D3's observable (the whole output queue, `TARGET_FILL` 2,304). The "stays" below means the control law and its gain, not the observable. Francesco decides it at ratification.]*
 - a DMA channel driving the PWM FIFO under its DREQ;
 - the output buffer between the drain and the engine: its depth as a
   declared latency, its layout, its cache-coherency discipline, and how
@@ -160,6 +182,6 @@ at 0 on paced runs. The machine model does not change.
   - scrutiny of the captures before any claim.
 - **Gate 5:** merge, ADR history, register.
 
-**Integration order:** after R0449 and R0451 unless Gate 0 finds no
+**Integration order** *[2026-09-11: R0451 has shipped; R0454 now follows R0449 and **R0456**, which also touches `am_fb_rpi4.c` and ADR-0052, so R0454's Gate 3 rebases on R0456's merge]*: after R0449 and R0451 unless Gate 0 finds no
 overlap; R0449's `main.c` and `guest.c` stages are the nearest shared
 code.

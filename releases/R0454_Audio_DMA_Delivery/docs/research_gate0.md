@@ -493,7 +493,7 @@ guessed — §7.2).
   R0440's does, at the same ordering constraint (after the audio
   device's own mailbox-free init — this release's driver has no
   competing mailbox call, unlike the framebuffer's `g_mbox` single-buffer
-  hazard ADR-0048 D2 records, so the ordering constraint does not bind
+  hazard ADR-0048 D2 records, so the ordering constraint does not bind *[corrected 2026-09-11 (Gate 2 attempt 2, m-2): the mask query itself is a mailbox call, and ADR-0056 D1 states its ordering: once per boot, after `am_fb_rpi4_init` and before `am_audio_rpi4_init`, through the framebuffer driver's `g_mbox`]*
   here, stated so it is not silently assumed to).
 
 - **F-AD10 — How the producer learns the engine's position (SOURCED
@@ -656,7 +656,7 @@ guessed — §7.2).
   coherency idiom, F-AD15's PAGE window), it is a Family-B B-iv reuse of
   an already-resolved, still-valid record, named as such, not a fresh
   claim resting on trust alone.
-- **B-ii.** No disagreement between sources on any decided point.
+- **B-ii.** No disagreement between sources on any decided point. *[Corrected 2026-09-11 (Gate 2 attempt 2, m-2): there is one. §4.2.1 lists only CS, CONBLK_AD and DEBUG as directly writable, while §4.2.1.1 and Table 45 say NEXTCONBK "can be overwritten … only safe … when paused". ADR-0056 revision 2 onward records it in Context and avoids depending on either reading: it writes no NEXTCONBK register.]*
   F-AD4 is a genuine gap (the corpus is silent-by-omission on the true
   FIFO depth, only prose-asserting a possibly-unrelated 64), not a
   disagreement between two sources both making a depth claim — recorded
