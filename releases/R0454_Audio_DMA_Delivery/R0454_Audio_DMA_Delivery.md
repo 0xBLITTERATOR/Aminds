@@ -3,7 +3,24 @@
 **Status:** OPENED 2026-09-11, the day ADR-0024 A1 (R0451) was ratified.
 This follows Francesco's standing instruction to open the next release in
 the pipeline after a ratification, including a planned release whose
-recorded trigger has fired. Gate 0 is IN PROGRESS.
+recorded trigger has fired. **Gate 0 COMPLETE 2026-09-11**
+(`docs/research_gate0.md`, F-AD1–F-AD15, run on Sonnet per the Gate
+Model Policy default; sources stored in `docs/sources/`):
+- PWM1 drives the jack through GPIO 40/41 ALT0, and DREQ 1 is muxed to
+  PWM1 at reset (PACTL_CS bit 23 = 1).
+- A control-block chain that loops back never clears ACTIVE, so the
+  channel free-runs a circular buffer.
+- `CONBLK_AD` gives the engine's position.
+- DMA-Lite channels (7–10) are "intended for low bandwidth peripheral
+  servicing".
+- The underrun phenomenology changes under DMA (Gate 1 decision, for
+  ratification).
+- The carried "16-word FIFO" has no datasheet source; the datasheet says
+  64 words (R-AD3).
+
+**Model policy (Gate 0's decision, rule 10):** Gates 2–3 on Opus, a new
+HAL bus-master mechanism, as R0440 was. **Gate 1: a new ADR amending
+ADR-0046 D4 in place**, in drafting.
 
 **Why now: the trigger fired twice.** This release is the owner named in the
 live register (`HISTORICAL_BOOT_MILESTONE_STATE.md`, "Polled audio
