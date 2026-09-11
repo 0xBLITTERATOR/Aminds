@@ -1,6 +1,6 @@
 # ADR-0024 — E-synchronized CIA access
 
-- **Status:** **RATIFIED** by Francesco in writing, 2026-08-28 — **Amendment A1 (R0451, the autovectored acknowledge as an ESYNC cycle) PROPOSED 2026-09-10, revision 6 2026-09-11; see the end of this document.** Originally ratified ("ok
+- **Status:** **RATIFIED** by Francesco in writing, 2026-08-28 — **Amendment A1 (R0451, the autovectored acknowledge as an ESYNC cycle) RATIFIED by Francesco in writing, 2026-09-11 ("Ratifico P0 sì alle correzioni") — all five A1.6 decisions: the amendment, the live-suite revision at its true scope, X-C7 EXACT, C-IA1 = P0, and the §28.3 minor corrections (a) and (b); see the end of this document.** Originally ratified ("ok
   ratifica"), after his own three-check pre-ratification verification
   (executed per-phase test all five phases; the sweep re-run
   confirmed against the transfer-at-anchor shape by two independent
@@ -186,9 +186,10 @@ them.
    > is the authority order after a freeze. The rule that frozen
    > artifacts are not modified is **§36.2** (with §24.2 for a controlled
    > redefinition). (d) Status: this decision is **re-decided by
-   > Amendment A1** (the entry performs the acknowledge; X-C7
-   > discharged), and the H-6 disposition above is superseded by it —
-   > effective at A1's ratification; until then A1 is PROPOSED.
+   > Amendment A1**, RATIFIED 2026-09-11 (the entry performs the
+   > acknowledge; X-C7 discharged), and the H-6 disposition above is
+   > superseded by it. Corrections (a)–(c) were approved by Francesco
+   > under Manifest §28.3 in the same act.
 
 6. **One spelling of the E period** (Gate 2 F-9): a shared
    `AM_TIMING_E_PERIOD_CCK` (= 5) joins `am_timing.h`, and BOTH
@@ -284,9 +285,20 @@ them.
 
 ---
 
-## Amendment A1 (R0451, PROPOSED 2026-09-10, revision 6 2026-09-11) — the autovectored interrupt acknowledge as an E-synchronized cycle
+## Amendment A1 (R0451, RATIFIED 2026-09-11) — the autovectored interrupt acknowledge as an E-synchronized cycle
 
-**Status:** PROPOSED, revision 6 (Gate 1 of R0451).
+**Status:** **RATIFIED by Francesco in writing, 2026-09-11: "Ratifico P0 sì
+alle correzioni".** The ratification covers the five decisions of A1.6:
+1. the amendment;
+2. the live-suite revision at its true scope (14 assertions, 3 premise
+   re-narrations) under A1.2.6's reading of §36.2;
+3. X-C7 published EXACT;
+4. C-IA1 = P0;
+5. the §28.3 minor corrections, both sets (a) and (b).
+
+Implementation: R0451 Gate 3 (Opus). The Gate 2 history below moves to
+`releases/R0451_IACK_ESYNC/docs/adr_history.md` at Gate 5.
+Ratified text: revision 6.
 
 **Review.** Blind Gate 2 (`gate-architecture-review`, Opus), escalated under
 rule 13 at Gate 0: a new bus-cycle kind on the timed bus path, and a ratified
