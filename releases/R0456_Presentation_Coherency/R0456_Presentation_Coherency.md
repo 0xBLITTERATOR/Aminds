@@ -18,8 +18,8 @@
   paced R-PO run re-arms the audio instrument) and the ten minors.
 - **Francesco fixed the binding bar on 2026-09-11: capacity ≥ 1.15×**
   ("Fissiamo la soglia a 1.15x").
-- **READY FOR RATIFICATION** (A1.7's remaining items: what ships if the
-  bar fails, C-PC1, and the amendment itself).
+- **RATIFIED by Francesco 2026-09-11** ("ratifico R0456"), with A1.7 as
+  recommended. Gate 3 on Sonnet is next.
 
 **Milestone:** Historical Boot (a Platform Output behaviour, under
 ADR-0046's classification rule).

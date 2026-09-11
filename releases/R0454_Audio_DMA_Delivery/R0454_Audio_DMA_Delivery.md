@@ -83,7 +83,9 @@ n-1…n-7:
 - R-AD3's procedure;
 - the register rows written.
 
-**READY FOR RATIFICATION.**
+**RATIFIED by Francesco 2026-09-11** ("ratifico R0454"), with D9's five
+decisions as recommended. Gate 3 on Opus is next. It rebases on R0456's
+merge before integrating.
 
 **Why now: the trigger fired twice.** This release is the owner named in the
 live register (`HISTORICAL_BOOT_MILESTONE_STATE.md`, "Polled audio

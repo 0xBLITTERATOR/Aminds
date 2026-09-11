@@ -1,6 +1,14 @@
 # ADR-0056 — Audio DMA delivery: the PWM FIFO fed by a DREQ-paced DMA-Lite channel from a segment chain with per-segment holds
 
-- **Status:** PROPOSED, revision 4, 2026-09-11 (Gate 1 of R0454).
+- **Status:** **RATIFIED by Francesco in writing, 2026-09-11 ("ratifico R0454")**, revision 4, covering D9's decisions as recommended:
+  1. the ADR-0052 D3 amendment, carried in R0454 under §28.3 as inseparable from its objective;
+  2. the ≤ 0.58 ms recovery bound;
+  3. the prefill to `TARGET_FILL` (≈ 42 ms), with Kickstart's `rs_step` band reported only;
+  4. C-AD1;
+  5. R-AD3, the FIFO at 64 words, pending its VERIFY.
+
+  Gate 3 runs on Opus (rule 13). The Gate 2 history moves to the release's `docs/adr_history.md` at Gate 5.
+- **Earlier status:** PROPOSED, revision 4, 2026-09-11 (Gate 1 of R0454).
   **Gate 2 closed: attempt 3 PASS WITH CONDITIONS**
   (`…/docs/gate2_review_attempt3.md`). Its conditions N-1…N-6 and minors
   n-1…n-7 are applied in this revision. **READY FOR RATIFICATION.**
