@@ -209,6 +209,15 @@ static void audio_drain_cb(void *ctx)
     am_audio_rpi4_drain((am_audio_rpi4_t *)ctx);
 }
 
+/* R0454 (ADR-0056 D8): the run's end, before any print - guest.c calls this
+ * right after a paced run's loop (guest_set_run_end_hook), so D8's counters
+ * and final_fill are snapshotted before the "[scale run]" / "[pacing run]"
+ * line and everything after it run the producer through the UART's wait. */
+static void audio_run_end_cb(void *ctx)
+{
+    am_audio_rpi4_window_snapshot((am_audio_rpi4_t *)ctx);
+}
+
 #ifndef AM_ENGINE_PROFILE   /* the R-PO stage's own sinks; the stage is skipped in the research image */
 
 /* R-PO: a display sink that reads NOTHING (the bus still calls
@@ -399,6 +408,128 @@ static am_display_sink_t g_fb_sink;
 static am_audio_rpi4_t  g_audio;
 static am_audio_sink_t  g_audio_sink;
 
+/*
+ * R0454 (ADR-0056 D1): the firmware's usable-DMA-channel mask (tag
+ * 0x00060001), queried ONCE per boot in the first stage that initialises
+ * audio - after am_fb_rpi4_init, before am_audio_rpi4_init, never
+ * concurrently with another mailbox message (the framebuffer driver owns
+ * the one message buffer) - and passed to every am_audio_rpi4_init. 0 if the
+ * query failed: no channel, the audio stays polled, and says so.
+ */
+static uint32_t g_dma_mask;
+
+/*
+ * R0454 (ADR-0056 D1, D7, D8.9): the audio driver's RECORDED delivery status
+ * - the driver never prints (it runs inside the UART's wait). Printed at
+ * every stage's init, so a sticky fallback's reason is visible each time.
+ */
+static void print_selftest(int r)
+{
+    uart0_puts(r > 0 ? "PASS" : (r < 0 ? "FAIL" : "not-run"));
+}
+
+static void print_audio_delivery(const char *tag)
+{
+    const am_pwm_dma_chain_t *c = g_audio.chain;
+
+    uart0_puts(tag);
+    uart0_puts(" audio delivery: ");
+    uart0_puts(g_audio.dma != NULL ? "DMA" : "POLLED");
+    if (c != NULL) {
+        uart0_puts(" (mask=0x");
+        put_hex32(c->mask);
+        uart0_puts(" ch=");
+        if (c->channel >= 0) {
+            put_dec((uint64_t)(unsigned)c->channel);
+            uart0_puts(c->lite ? " DMA-Lite" : " full");
+            uart0_puts(" DEBUG.LITE=");
+            if (c->debug_lite >= 0) {
+                put_dec((uint64_t)(unsigned)c->debug_lite);
+            } else {
+                uart0_puts("n/a");
+            }
+        } else {
+            uart0_puts("none");
+        }
+        uart0_puts(") self-test pacing=");
+        print_selftest(c->pacing);
+        uart0_puts(" refetch=");
+        print_selftest(c->refetch);
+        uart0_puts(" fallback=");
+        uart0_puts(am_pwm_dma_reason_name(c->reason));
+        if (c->reason != AM_PWM_DMA_REASON_NONE) {
+            uart0_puts(" word=0x");
+            put_hex32(c->reason_word);
+        }
+        uart0_puts(" quiesce_timeouts=");
+        put_dec((uint64_t)c->quiesce_timeouts);
+    }
+    uart0_puts("\n");
+}
+
+#ifndef AM_ENGINE_PROFILE   /* its users, the reading stages, are skipped in the research image */
+/*
+ * R0454 (ADR-0056 D8): the pre-declared reading's line, from the snapshot
+ * taken at the run's end before any print. The window is [prime, run end];
+ * the prime is the stage's first second of Amiga time. The self-test
+ * results close the line (D8.9).
+ */
+static void print_d8_line(const char *tag)
+{
+    const struct am_audio_rpi4_d8 *d = &g_audio.d8;
+    uint64_t freq;
+
+    __asm__ volatile("mrs %0, cntfrq_el0" : "=r"(freq));
+    uart0_puts(tag);
+    if (!d->valid) {
+        uart0_puts(" D8: no snapshot (the run did not end through guest.c)\n");
+        return;
+    }
+    uart0_puts(" D8 [prime, run end]: path=");
+    uart0_puts(d->dma ? "dma" : "polled");
+    uart0_puts(" dma_hold_episodes=");
+    put_dec((uint64_t)d->dma_hold_episodes);
+    uart0_puts(" dma_late_links=");
+    put_dec((uint64_t)d->dma_late_links);
+    uart0_puts(" min_fresh_segments=");
+    if (d->min_fresh_segments == 0xFFFFFFFFu) {
+        uart0_puts("none");
+    } else {
+        put_dec((uint64_t)d->min_fresh_segments);
+    }
+    uart0_puts(" max_producer_gap_us=");
+    put_dec((d->max_producer_gap * 1000000u) / freq);
+    uart0_puts("\n        fifo_empty_seen=");
+    put_dec((uint64_t)d->fifo_empty_seen);
+    uart0_puts(" fifo_full_seen=");
+    put_dec((uint64_t)d->fifo_full_seen);
+    uart0_puts(" ring_short=");
+    put_dec((uint64_t)d->ring_short);
+    uart0_puts(" rs_step_min=");
+    if (d->rs_step_min == 0xFFFFFFFFu) {
+        uart0_puts("none");
+    } else {
+        put_dec((uint64_t)d->rs_step_min);
+    }
+    uart0_puts(" rs_step_max=");
+    put_dec((uint64_t)d->rs_step_max);
+    uart0_puts(" dma_errors=");
+    put_dec((uint64_t)d->dma_errors);
+    uart0_puts(" dma_stalls=");
+    put_dec((uint64_t)d->dma_stalls);
+    uart0_puts(" dma_fallbacks=");
+    put_dec((uint64_t)d->dma_fallbacks);
+    uart0_puts("\n        final_fill=");
+    put_dec((uint64_t)d->final_fill);
+    uart0_puts(" (whole queue at run end; target ");
+    put_dec((uint64_t)AM_AUDIO_RPI4_TARGET_FILL);
+    uart0_puts(") PWM_STA(end)=0x");
+    put_hex32(d->pwm_sta);
+    uart0_puts(" [bit2 WERR1 bit3 RERR1 bit4 GAPO1 bit5 GAPO2 bit8 BERR]\n");
+    print_audio_delivery(tag);
+}
+#endif /* !AM_ENGINE_PROFILE */
+
 #ifndef AM_ENGINE_PROFILE
 /* ------------------------------------------------------------------ */
 /*
@@ -490,9 +621,10 @@ static int g_gapo_armed;   /* R0447 boot 10: the instrument armed once, 1 s into
 static void gov_arm_instrument(const am_machine_t *m)
 {
     if (!g_gapo_armed && m->timing.cck >= (uint64_t)AM_TIMING_CCK_HZ_PAL) {
-        (void)am_audio_rpi4_pwm_flags_clear();
-        g_audio.fifo_empty_drains = 0u;
-        g_audio.max_drain_gap = 0u;
+        /* R0454 (ADR-0056 D8): THE PRIME - the window [prime, run end]
+         * opens here: PWM_STA read and cleared, fifo_empty_drains and
+         * max_drain_gap zeroed as before, and every D8 counter with them. */
+        am_audio_rpi4_window_open(&g_audio);
         g_gapo_armed = 1;
     }
 }
@@ -508,7 +640,10 @@ static void gov_field_paced(void *ctx)
         uint64_t now;
         /* R0447: the throttle wait can last milliseconds (1.2x machine, 20 ms
          * field -> ~3 ms idle); the PWM FIFO empties in 144 us. Drain while
-         * waiting, or the idle time becomes audio gaps. */
+         * waiting, or the idle time becomes audio gaps. *[R0454: the FIFO is
+         * 64 words, about 577 us (ADR-0056 R-AD3); 144 us is the polled
+         * fallback's conservative rule. On the DMA path this call is the
+         * producer, which refills freed segments.]* */
         am_audio_rpi4_drain(&g_audio);
         __asm__ volatile("mrs %0, cntpct_el0" : "=r"(now));
         if ((int64_t)(now - deadline) >= 0) {
@@ -949,13 +1084,28 @@ void kernel_main(uint64_t entry_exception_level)
      * --------------------------------------------------------------- */
     uart0_puts("\n=== Aminds R0438 - Paula to the PWM audio device ===\n");
     {
-        int au_status = am_audio_rpi4_init(&g_audio);
+        int au_status;
+
+        /* R0454 (ADR-0056 D1): the DMA channel mask, once per boot - the
+         * framebuffer driver's init ran in the stage above, and no other
+         * mailbox message is in flight. */
+        if (am_fb_rpi4_query_dma_mask(&g_dma_mask)) {
+            uart0_puts("[R0454] firmware DMA channel mask (tag 0x00060001) = 0x");
+            put_hex32(g_dma_mask);
+            uart0_puts("\n");
+        } else {
+            g_dma_mask = 0u;
+            uart0_puts("[R0454] firmware DMA channel mask query FAILED - no channel, audio stays polled\n");
+        }
+        au_status = am_audio_rpi4_init(&g_audio, g_dma_mask);
 
         uart0_puts("[R0438] PWM audio init -> ");
         if (au_status == 0) {
             /* R0447 (boot 10, C-AO-R1): from here on, EVERY mailbox wait
              * feeds the PWM FIFO. The flip's round-trip blocked the core
-             * for up to 1,846 us against the FIFO's 144 us (boot 10 B:
+             * for up to 1,846 us against the FIFO's 144 us *[R0454: 64
+             * words, about 577 us - ADR-0056 R-AD3; 144 us was the carried
+             * 16-word figure]* (boot 10 B:
              * 7 empty-FIFO drains in 9 s, heard as crackles); with the
              * drain installed as the framebuffer driver's wait hook the
              * same run read 0 and a 29 us worst gap, and was clean by ear
@@ -966,9 +1116,13 @@ void kernel_main(uint64_t entry_exception_level)
              * stage may print while audio is live (every later stage: the
              * drain fills what was idle spin time). */
             uart0_set_wait_hook(audio_drain_cb, &g_audio);
+            /* R0454 (ADR-0056 D8): the run-end snapshot, installed once like
+             * the two wait hooks. */
+            guest_set_run_end_hook(audio_run_end_cb, &g_audio);
             uart0_puts("OK (ring cap=");
             put_dec((uint64_t)AM_AUDIO_RPI4_RING_CAP);
             uart0_puts(")\n");
+            print_audio_delivery("[R0454]");
             /*
              * D5 diagnostics so a silent PWM is pinpointed, not guessed:
              * CM_PWMCTL bit 7 (0x80) is the clock BUSY/running flag - if it
@@ -1138,7 +1292,8 @@ void kernel_main(uint64_t entry_exception_level)
     /* R0447 boot 10. Boot 9's verdict: C (HAL synth) and A (paced, no
      * flip) clean, B (paced, with the flip) crackles in the first notes of
      * each scale. The flip is one mailbox round-trip during which the core
-     * spins and the 8-pair FIFO (144 us) runs dry. This boot measures the
+     * spins and the 8-pair FIFO (144 us) runs dry *[R0454: the FIFO is 64
+     * words = 32 pairs, about 577 us - ADR-0056 R-AD3]*. This boot measures the
      * gap (fifo_empty_drains, max_drain_gap, GAPO after a 1 s warm-up) and
      * tries the cure first: F = the flip with the audio drain installed as
      * the mailbox wait hook; B = boot 9's flip as the control. The scale
@@ -1148,8 +1303,9 @@ void kernel_main(uint64_t entry_exception_level)
      * the standing audio VERIFY of every image (Francesco: the diatonic
      * scale is the first test), not a diagnostic. */
     uart0_puts("\n=== Aminds R0447 LISTEN - C-major scale, paced, with the flip ===\n");
-    if (am_fb_rpi4_init(&g_fb) == 0 && am_audio_rpi4_init(&g_audio) == 0) {
+    if (am_fb_rpi4_init(&g_fb) == 0 && am_audio_rpi4_init(&g_audio, g_dma_mask) == 0) {
         g_audio_sink = am_audio_rpi4_sink(&g_audio);
+        print_audio_delivery("[R0454 scale]");
         {
             unsigned r_scale;
             uint32_t flags;
@@ -1178,7 +1334,10 @@ void kernel_main(uint64_t entry_exception_level)
             put_dec((uint64_t)g_audio.produced);
             uart0_puts(" drained=");
             put_dec((uint64_t)g_audio.drained);
-            uart0_puts(" final_fill=");
+            /* R0454: the ring alone, read after the prints (the register's
+             * method bias); D8's final_fill below is the whole queue at the
+             * run's end. */
+            uart0_puts(" ring_fill_after_prints=");
             put_dec((uint64_t)am_audio_rpi4_ring_fill(&g_audio));
             uart0_puts(" underruns=");
             put_dec((uint64_t)g_audio.underruns);
@@ -1189,6 +1348,21 @@ void kernel_main(uint64_t entry_exception_level)
             uart0_puts(" PWM_STA(after)=0x");
             put_hex32(flags);
             uart0_puts(" [GAPO cleared 1 s in; bit4 GAPO1 bit5 GAPO2 bit2 WERR bit3 RERR bit8 BERR]\n");
+            print_d8_line("[R0454 scale]");
+            /* R0454 (ADR-0056 D8.10): R-AD3's VERIFY at this stage's end -
+             * the FIFO's FULL1 -> EMPT1 time. The stream stops here; the
+             * next stage re-initialises the device. */
+            {
+                int method = am_audio_rpi4_fifo_depth_probe(&g_audio);
+
+                uart0_puts("[R0454 D8.10] R-AD3 FIFO depth: FULL1->EMPT1 = ");
+                put_dec((g_audio.fifo_probe_ticks * 1000000u) / freq);
+                uart0_puts(" us, method=");
+                uart0_puts(method == 1 ? "dma (ENAB=0 with the FIFO full)"
+                         : (method == 2 ? "cpu-fill (FULL1 never seen under the DMA)"
+                                        : "NOT MEASURED"));
+                uart0_puts(" - expect ~577 us for 64 words (~144 us for 16)\n");
+            }
         }
         print_health("after the scale");
     } else {
@@ -1197,13 +1371,14 @@ void kernel_main(uint64_t entry_exception_level)
 #endif /* !AM_ENGINE_PROFILE */
 
     uart0_puts("\n=== Aminds R-PO - Platform Output cost (RTF-3) ===\n");
-    if (am_fb_rpi4_init(&g_fb) == 0 && am_audio_rpi4_init(&g_audio) == 0) {
+    if (am_fb_rpi4_init(&g_fb) == 0 && am_audio_rpi4_init(&g_audio, g_dma_mask) == 0) {
         unsigned r_hook;
         unsigned r_fb;
         unsigned r_all;
 
         g_fb_sink = am_fb_rpi4_sink(&g_fb);
         g_audio_sink = am_audio_rpi4_sink(&g_audio);
+        print_audio_delivery("[R0454 R-PO]");
 
         /* Print the granted framebuffer base+pitch: if the fill cost is
          * anomalously high, the first question is whether this base maps
@@ -1357,13 +1532,14 @@ void kernel_main(uint64_t entry_exception_level)
      * minutes) remain the target session's.
      * --------------------------------------------------------------- */
     uart0_puts("\n=== Aminds R-PO +pacing - Real-Time Governor capacity (ADR-0052 D5) ===\n");
-    if (am_fb_rpi4_init(&g_fb) == 0 && am_audio_rpi4_init(&g_audio) == 0) {
+    if (am_fb_rpi4_init(&g_fb) == 0 && am_audio_rpi4_init(&g_audio, g_dma_mask) == 0) {
         unsigned r_busyout;
         unsigned r_capacity;
         unsigned r_paced;
 
         g_fb_sink = am_fb_rpi4_sink(&g_fb);
         g_audio_sink = am_audio_rpi4_sink(&g_audio);
+        print_audio_delivery("[R0454 R-PO+pacing]");
 
         /* D4(a): did the firmware grant a real 2x back buffer, or are we in
          * the single-buffer fallback (flip a no-op, capacity single-buffered)? */
@@ -1401,6 +1577,10 @@ void kernel_main(uint64_t entry_exception_level)
          * holds real Amiga time this reads ~1.00x (100). R0447: counters
          * zeroed here so the figures printed below are the PACED run's own. */
         am_audio_rpi4_reset_counters(&g_audio);
+        /* R0454 (ADR-0056 D8): the prime re-armed for this reading stage -
+         * the window opens 1 s of Amiga time into the paced run (the same
+         * gap R0456's N-6 names). */
+        g_gapo_armed = 0;
         gov_prime();
         r_paced = guest_measure_pacing(&g_machine, &g_fb_sink, &g_audio_sink,
                                        audio_drain_cb, &g_audio,
@@ -1435,9 +1615,10 @@ void kernel_main(uint64_t entry_exception_level)
         put_dec((uint64_t)g_audio.produced);
         uart0_puts(" drained=");
         put_dec((uint64_t)g_audio.drained);
-        uart0_puts(" final_fill=");
+        /* R0454: the ring alone, after the prints; D8's final_fill (the
+         * whole queue at the run's end, target 2,304) is on the D8 line. */
+        uart0_puts(" ring_fill_after_prints=");
         put_dec((uint64_t)am_audio_rpi4_ring_fill(&g_audio));
-        uart0_puts(" (target 2048)");
         uart0_puts(" underruns=");
         put_dec((uint64_t)g_audio.underruns);
         uart0_puts(" rs_step=");
@@ -1452,6 +1633,7 @@ void kernel_main(uint64_t entry_exception_level)
         uart0_puts("\n        PRE-DECLARED (D5): capacity >=115 (1.15x) <=> overhead <=3 (0.03x)\n"
                    "        -> SHIP + RTF-3 CLOSES; below -> NOT shipped, optimize governor first.\n"
                    "        paced(throttle ON) ~100 (1.00x) proves pacing holds real time (D4c).\n");
+        print_d8_line("[R0454 R-PO+pacing]");
     } else {
         uart0_puts("[R-PO+pacing] device init failed - cannot measure (send the capture)\n");
     }

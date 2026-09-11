@@ -141,4 +141,13 @@ void am_fb_rpi4_flush(const am_fb_rpi4_t *fb);
  */
 int am_fb_rpi4_query_health(uint32_t *out_temp_mC, uint32_t *out_throttled);
 
+/*
+ * R0454 (ADR-0056 D1): the firmware's usable-DMA-channel mask (property tag
+ * 0x00060001, bits 0-15 = channels 0-15, 1 = usable). One mailbox round
+ * trip through this driver's single message buffer, so the CALLER orders it:
+ * once per boot, after am_fb_rpi4_init, never concurrently with another
+ * message. Returns 1 and *out_mask on success, 0 on a mailbox failure.
+ */
+int am_fb_rpi4_query_dma_mask(uint32_t *out_mask);
+
 #endif /* AMINDS_HAL_RPI4_AM_FB_RPI4_H */

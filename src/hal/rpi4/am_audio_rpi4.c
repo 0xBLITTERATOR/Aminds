@@ -18,6 +18,16 @@
  * marked VERIFY and set to a documented default the board confirms or
  * corrects - it is NOT asserted here as measured fact. The host mock
  * (tests/machine/test_audio_sink.c) proves the model side with no board.
+ *
+ * R0454 (ADR-0056): THE FIFO IS FED BY DMA. am_audio_rpi4_drain is now the
+ * PRODUCER: it fills the segments of a DREQ-paced DMA chain
+ * (am_pwm_dma_rpi4.c) from the ring through the unchanged R0447 resampler,
+ * and the engine drains them at the PWM's rate, holding the last delivered
+ * pair when it outruns the producer (ADR-0046 R1, by construction). The
+ * polled drain below is kept, unchanged, as the disclosed, self-testing
+ * fallback (D7). This file makes no mailbox call and never prints - it
+ * runs inside the UART's and the mailbox's wait hooks
+ * (tools/check_rpi4_boot_image.sh enforces both).
  */
 #include "am_audio_rpi4.h"
 #include <stddef.h>
@@ -162,14 +172,146 @@ static void pwm_delay(void)
     }
 }
 
-int am_audio_rpi4_init(am_audio_rpi4_t *dev)
+/*
+ * R0447's resampler, one output pair: read at the fractional position
+ * between the two oldest ring samples (linear interpolation) and advance by
+ * rs_step; rs_step = 1.0 consumes one ring sample per output, 1.02 consumes
+ * 2 % more (the ring drains), 0.98 fewer (it fills). The rate correction is
+ * therefore continuous - a slightly stretched or squeezed waveform, never a
+ * dropped or repeated sample. The caller guarantees the ring is not empty.
+ * R0454: moved VERBATIM out of the polled drain's loop so that the polled
+ * drain and the DMA producer run ONE resampler (ADR-0056: "the resampler
+ * (unchanged) fills segments"); the arithmetic is character-for-character
+ * R0447's.
+ */
+static am_audio_rpi4_sample_t rs_take(am_audio_rpi4_t *dev)
+{
+    am_audio_rpi4_sample_t s;
+    uint32_t next = (dev->tail + 1u) & (AM_AUDIO_RPI4_RING_CAP - 1u);
+    am_audio_rpi4_sample_t s0 = dev->buf[dev->tail];
+    am_audio_rpi4_sample_t s1 = (next != dev->head) ? dev->buf[next] : s0;
+    int32_t f = (int32_t)(dev->rs_frac & 0xFFFFu);
+
+    s.left  = (int16_t)(s0.left  + (((int32_t)s1.left  - s0.left)  * f >> 16));
+    s.right = (int16_t)(s0.right + (((int32_t)s1.right - s0.right) * f >> 16));
+    dev->last = s;
+    dev->rs_frac += dev->rs_step;
+    while (dev->rs_frac >= 0x10000u && dev->tail != dev->head) {
+        dev->tail = (dev->tail + 1u) & (AM_AUDIO_RPI4_RING_CAP - 1u);
+        dev->rs_frac -= 0x10000u;
+        dev->drained++;
+    }
+    return s;
+}
+
+/*
+ * R0454 (ADR-0056 D7 step 4): clear the FIFO with init's spacing between
+ * PWM register writes (the BERR precedent, R0438 boot 3) and PWM_CTL
+ * written exactly as init writes it: CLRF1, then both channels enabled in
+ * FIFO mode. Run after the chain's steps 1-3 (the engine quiesced), so no
+ * word lands after CLRF and shifts the channels' alternation (8.6 FIF1).
+ */
+static void pwm_fifo_restart(void)
+{
+    pwm_delay();
+    MMIO32(PWM_CTL) = PWM_CTL_CLRF1;
+    pwm_delay();
+    MMIO32(PWM_CTL) = PWM_CTL_PWEN1 | PWM_CTL_USEF1
+                    | PWM_CTL_PWEN2 | PWM_CTL_USEF2;
+    pwm_delay();
+    MMIO32(PWM_STA) = PWM_STA_BERR;
+}
+
+/* ---- R0454: what the chain asks this device (am_pwm_dma_source_t) ---- */
+
+/* D3: the first link waits until the ring holds TARGET_FILL. */
+static int dma_prefill_ready(void *ctx)
+{
+    const am_audio_rpi4_t *dev = (const am_audio_rpi4_t *)ctx;
+
+    return am_audio_rpi4_ring_fill(dev) >= AM_AUDIO_RPI4_TARGET_FILL;
+}
+
+/*
+ * Can the ring deliver `npairs` output pairs through the resampler without
+ * running dry? The n outputs advance the 16.16 position from rs_frac by
+ * n x rs_step, so the last one reads ring sample floor((rs_frac + (n-1) x
+ * rs_step) / 65536) and the batch consumes floor((rs_frac + n x rs_step) /
+ * 65536) samples; requiring one more than that keeps every output of the
+ * segment on a queued sample - the resampler's underrun branch is never
+ * taken inside a segment (the chain's hold is the only underrun, D5).
+ */
+static int dma_can_fill(void *ctx, uint32_t npairs)
+{
+    const am_audio_rpi4_t *dev = (const am_audio_rpi4_t *)ctx;
+    uint64_t need = (((uint64_t)dev->rs_frac
+                      + (uint64_t)npairs * (uint64_t)dev->rs_step) >> 16) + 1u;
+
+    return (uint64_t)am_audio_rpi4_ring_fill(dev) >= need;
+}
+
+/* Fill one segment: `npairs` pairs, each sample_to_pwm(right) then
+ * sample_to_pwm(left) - today's word order (D2). */
+static void dma_fill(void *ctx, uint32_t *words, uint32_t npairs)
+{
+    am_audio_rpi4_t *dev = (am_audio_rpi4_t *)ctx;
+    uint32_t i;
+
+    for (i = 0u; i < npairs; i++) {
+        am_audio_rpi4_sample_t s;
+
+        if (dev->tail == dev->head) {
+            s = dev->last;         /* unreachable after dma_can_fill; counted if not */
+            dev->underruns++;
+        } else {
+            s = rs_take(dev);
+        }
+        words[2u * i] = sample_to_pwm(s.right);
+        words[2u * i + 1u] = sample_to_pwm(s.left);
+    }
+}
+
+int am_audio_rpi4_init(am_audio_rpi4_t *dev, uint32_t dma_mask)
 {
     uint32_t sel;
     uint32_t guard;
+    uint64_t freq;
+    am_pwm_dma_chain_t *chain;
 
     if (dev == NULL) {
         return 1;
     }
+
+    /*
+     * R0454 (ADR-0056 D7) re-initialisation, steps 1-2: the producer stops
+     * (ready = 0: it returns at once) and a live chain is quiesced - PWM
+     * DMAC.ENAB = 0, the bounded wait for DREQ_STOPS_DMA and no outstanding
+     * write, CS.RESET - before anything below touches the clock or the PWM,
+     * whose configuration then performs step 4 (CTL = 0, CLRF1, CTL). The
+     * chain is the board's one (bound on the first call with the mask main.c
+     * queried once); lap and millisecond ticks derive from the timer and
+     * C-AO-R1's rate: one 16-pair lap is 16 x 487 x 2 / 54 MHz = 288.6 us.
+     */
+    dev->ready = 0;
+    __asm__ volatile("mrs %0, cntfrq_el0" : "=r"(freq));
+    chain = am_pwm_dma_rpi4_open(dma_mask,
+                                 ((uint64_t)AM_PWM_DMA_HOLD_PAIRS * PWM_RANGE
+                                  * AM_AUDIO_RPI4_CM_DIVI * freq) / AM_AUDIO_RPI4_OSC_HZ,
+                                 freq / 1000u,
+                                 sample_to_pwm(0), sample_to_pwm(0));
+    am_pwm_dma_chain_stop(chain);
+    dev->chain = chain;
+    dev->dma = NULL;
+    dev->dma_src.prefill_ready = dma_prefill_ready;
+    dev->dma_src.can_fill = dma_can_fill;
+    dev->dma_src.fill = dma_fill;
+    dev->dma_src.ctx = dev;
+    dev->fifo_full_seen = 0u;
+    dev->rs_step_min = 0xFFFFFFFFu;
+    dev->rs_step_max = 0u;
+    dev->d8.valid = 0;
+    dev->fifo_probe_ticks = 0u;
+    dev->fifo_probe_method = 0;
 
     /* The ring and counters, zeroed - the producer/consumer start empty. */
     dev->head = 0u;
@@ -251,6 +393,21 @@ int am_audio_rpi4_init(am_audio_rpi4_t *dev)
     dev->dbg_clk_div = MMIO32(CM_PWMDIV);
     dev->dbg_pwm_ctl = MMIO32(PWM_CTL);   /* confirm PWEN1/USEF1 actually took */
     dev->dbg_pwm_sta = MMIO32(PWM_STA);
+
+    /*
+     * R0454 (ADR-0056 D7) steps 3-5: rewrite the chain, arm on H_init, the
+     * pacing self-test (<= 5 ms), the prefill. On a failure the chain has
+     * quiesced the engine (steps 1-3) and step 4 follows here; the device
+     * then runs the polled drain, whose held `last` is 0 - H_init's own
+     * sample_to_pwm(0). A chain that fell back earlier returns at once
+     * (sticky); the restart is then redundant with the configuration just
+     * written, and harmless.
+     */
+    if (am_pwm_dma_chain_arm(chain) == 0) {
+        dev->dma = chain;
+    } else {
+        pwm_fifo_restart();
+    }
     dev->ready = 1;
     return 0;
 }
@@ -302,9 +459,49 @@ uint32_t am_audio_rpi4_ring_free(const am_audio_rpi4_t *dev)
     return (AM_AUDIO_RPI4_RING_CAP - 1u) - used;   /* leave one slot */
 }
 
+/*
+ * R0454 (ADR-0056): the producer on the DMA path. One timer read and one
+ * PWM_STA sample per call (D7's cost), the gap and FIFO instruments (D8),
+ * then the chain's work (am_pwm_dma_service: CS and CONBLK_AD read once,
+ * the watchdog, the appends). If the chain fell back inside this call, step
+ * 4 of D7's sequence runs here and the device is on the polled drain from
+ * the next call, `last` being the last pair the resampler delivered. A dsb
+ * on entry and on exit (D1; section 1.3's rule), because this reads the DMA
+ * block and the PWM and runs inside the UART and mailbox polls.
+ */
+static void dma_produce(am_audio_rpi4_t *dev)
+{
+    uint64_t now;
+    uint32_t sta;
+
+    __asm__ volatile("dsb sy" ::: "memory");
+    __asm__ volatile("mrs %0, cntpct_el0" : "=r"(now));
+    if (dev->last_drain_t != 0u && (now - dev->last_drain_t) > dev->max_drain_gap) {
+        dev->max_drain_gap = now - dev->last_drain_t;
+    }
+    dev->last_drain_t = now;
+    sta = MMIO32(PWM_STA);
+    if ((sta & PWM_STA_EMPT1) != 0u) {
+        dev->fifo_empty_drains++;
+    }
+    if ((sta & PWM_STA_FULL1) != 0u) {
+        dev->fifo_full_seen++;
+    }
+    am_pwm_dma_service(dev->dma, &dev->dma_src, now);
+    if (am_pwm_dma_failed(dev->dma)) {
+        pwm_fifo_restart();   /* D7 step 4 */
+        dev->dma = NULL;      /* step 5: the polled drain, sticky */
+    }
+    __asm__ volatile("dsb sy" ::: "memory");
+}
+
 void am_audio_rpi4_drain(am_audio_rpi4_t *dev)
 {
     if (dev == NULL || !dev->ready) {
+        return;
+    }
+    if (dev->dma != NULL) {
+        dma_produce(dev);
         return;
     }
     {
@@ -332,20 +529,7 @@ void am_audio_rpi4_drain(am_audio_rpi4_t *dev)
             s = dev->last;
             dev->underruns++;
         } else {
-            uint32_t next = (dev->tail + 1u) & (AM_AUDIO_RPI4_RING_CAP - 1u);
-            am_audio_rpi4_sample_t s0 = dev->buf[dev->tail];
-            am_audio_rpi4_sample_t s1 = (next != dev->head) ? dev->buf[next] : s0;
-            int32_t f = (int32_t)(dev->rs_frac & 0xFFFFu);
-
-            s.left  = (int16_t)(s0.left  + (((int32_t)s1.left  - s0.left)  * f >> 16));
-            s.right = (int16_t)(s0.right + (((int32_t)s1.right - s0.right) * f >> 16));
-            dev->last = s;
-            dev->rs_frac += dev->rs_step;
-            while (dev->rs_frac >= 0x10000u && dev->tail != dev->head) {
-                dev->tail = (dev->tail + 1u) & (AM_AUDIO_RPI4_RING_CAP - 1u);
-                dev->rs_frac -= 0x10000u;
-                dev->drained++;
-            }
+            s = rs_take(dev);   /* R0454: the same R0447 arithmetic, moved into rs_take */
         }
         MMIO32(PWM_FIF1) = sample_to_pwm(s.right);
         if ((MMIO32(PWM_STA) & PWM_STA_FULL1) != 0u) {
@@ -404,6 +588,152 @@ void am_audio_rpi4_reset_counters(am_audio_rpi4_t *dev)
     dev->fifo_empty_drains = 0u;
     dev->max_drain_gap = 0u;
     dev->last_drain_t = 0u;
+    /* R0454 (ADR-0056 D8). */
+    dev->fifo_full_seen = 0u;
+    dev->rs_step_min = 0xFFFFFFFFu;
+    dev->rs_step_max = 0u;
+    dev->d8.valid = 0;
+    if (dev->chain != NULL) {
+        am_pwm_dma_counters_reset(dev->chain);
+    }
+}
+
+uint32_t am_audio_rpi4_queue_fill(am_audio_rpi4_t *dev)
+{
+    uint32_t fill;
+
+    if (dev == NULL) {
+        return 0u;
+    }
+    fill = am_audio_rpi4_ring_fill(dev);
+    if (dev->dma != NULL) {
+        fill += am_pwm_dma_queued_pairs(dev->dma);
+    }
+    return fill;
+}
+
+void am_audio_rpi4_window_open(am_audio_rpi4_t *dev)
+{
+    if (dev == NULL) {
+        return;
+    }
+    (void)am_audio_rpi4_pwm_flags_clear();   /* D8: "Read and clear STA after the prime" */
+    dev->fifo_empty_drains = 0u;
+    dev->fifo_full_seen = 0u;
+    dev->max_drain_gap = 0u;
+    dev->rs_step_min = 0xFFFFFFFFu;
+    dev->rs_step_max = 0u;
+    if (dev->chain != NULL) {
+        am_pwm_dma_counters_reset(dev->chain);
+    }
+}
+
+void am_audio_rpi4_window_snapshot(am_audio_rpi4_t *dev)
+{
+    const am_pwm_dma_chain_t *c;
+
+    if (dev == NULL) {
+        return;
+    }
+    c = dev->chain;
+    dev->d8.dma = (dev->dma != NULL) ? 1 : 0;
+    dev->d8.dma_hold_episodes = (c != NULL) ? c->cnt.hold_episodes : 0u;
+    dev->d8.dma_late_links = (c != NULL) ? c->cnt.late_links : 0u;
+    dev->d8.min_fresh_segments = (c != NULL) ? c->cnt.min_fresh : 0xFFFFFFFFu;
+    dev->d8.ring_short = (c != NULL) ? c->cnt.ring_short : 0u;
+    dev->d8.dma_errors = (c != NULL) ? c->cnt.errors : 0u;
+    dev->d8.dma_stalls = (c != NULL) ? c->cnt.stalls : 0u;
+    dev->d8.dma_fallbacks = (c != NULL) ? c->cnt.fallbacks : 0u;
+    dev->d8.max_producer_gap = dev->max_drain_gap;
+    dev->d8.fifo_empty_seen = dev->fifo_empty_drains;
+    dev->d8.fifo_full_seen = dev->fifo_full_seen;
+    dev->d8.rs_step_min = dev->rs_step_min;
+    dev->d8.rs_step_max = dev->rs_step_max;
+    dev->d8.final_fill = am_audio_rpi4_queue_fill(dev);
+    dev->d8.pwm_sta = am_audio_rpi4_pwm_flags_clear();   /* D8: read again at the run's end */
+    dev->d8.valid = 1;
+}
+
+/* Generic-timer helpers for the D8.10 probe's bounded waits. */
+static uint64_t probe_now(void)
+{
+    uint64_t v;
+
+    __asm__ volatile("mrs %0, cntpct_el0" : "=r"(v));
+    return v;
+}
+
+int am_audio_rpi4_fifo_depth_probe(am_audio_rpi4_t *dev)
+{
+    uint64_t freq;
+    uint64_t t0 = 0u;
+    uint64_t deadline;
+    int method = 0;
+
+    if (dev == NULL || !dev->ready) {
+        return 0;
+    }
+    __asm__ volatile("mrs %0, cntfrq_el0" : "=r"(freq));
+    __asm__ volatile("dsb sy" ::: "memory");
+    dev->fifo_probe_ticks = 0u;
+
+    if (dev->dma != NULL) {
+        /* D8.10 as written: the FIFO full under the DREQ-paced refill, then
+         * ENAB = 0 and time until EMPT1. */
+        deadline = probe_now() + freq / 1000u;
+        while ((MMIO32(PWM_STA) & PWM_STA_FULL1) == 0u && probe_now() < deadline) {
+            /* spin: a HAL-owned bounded wait */
+        }
+        if ((MMIO32(PWM_STA) & PWM_STA_FULL1) != 0u) {
+            t0 = probe_now();
+            am_pwm_dma_rpi4_dreq_disable();
+            method = 1;
+        }
+    }
+    if (method == 1) {
+        deadline = t0 + freq / 200u;   /* 5 ms: 8.7x the expected 577 us */
+        while ((MMIO32(PWM_STA) & PWM_STA_EMPT1) == 0u && probe_now() < deadline) {
+            /* spin */
+        }
+        if ((MMIO32(PWM_STA) & PWM_STA_EMPT1) != 0u) {
+            dev->fifo_probe_ticks = probe_now() - t0;
+        } else {
+            method = 0;
+        }
+    }
+    /* The stream stops here: the chain is quiesced (steps 1-3). */
+    if (dev->dma != NULL) {
+        am_pwm_dma_chain_stop(dev->dma);
+        dev->dma = NULL;
+    }
+    if (method == 0 && dev->fifo_probe_ticks == 0u) {
+        /* Method 2 (JUDGEMENT CALL, gate3_notes): FULL1 was never reached
+         * under the DMA, or the path is polled. Fill the FIFO from the core
+         * with the last delivered pair until FULL1 (bounded: the FIFO holds
+         * 64 words; 256 writes is 4x), then time until EMPT1 as above. */
+        uint32_t w;
+
+        pwm_fifo_restart();
+        for (w = 0u; w < 256u && (MMIO32(PWM_STA) & PWM_STA_FULL1) == 0u; w++) {
+            MMIO32(PWM_FIF1) = ((w & 1u) == 0u) ? sample_to_pwm(dev->last.right)
+                                                : sample_to_pwm(dev->last.left);
+        }
+        if ((MMIO32(PWM_STA) & PWM_STA_FULL1) != 0u) {
+            t0 = probe_now();
+            deadline = t0 + freq / 200u;
+            while ((MMIO32(PWM_STA) & PWM_STA_EMPT1) == 0u && probe_now() < deadline) {
+                /* spin */
+            }
+            if ((MMIO32(PWM_STA) & PWM_STA_EMPT1) != 0u) {
+                dev->fifo_probe_ticks = probe_now() - t0;
+                method = 2;
+            }
+        }
+    }
+    dev->fifo_probe_method = method;
+    dev->ready = 0;   /* the device is stopped until the next init */
+    __asm__ volatile("dsb sy" ::: "memory");
+    return method;
 }
 
 void am_audio_rpi4_set_measurement_mode(am_audio_rpi4_t *dev, int on)
@@ -415,30 +745,23 @@ void am_audio_rpi4_set_measurement_mode(am_audio_rpi4_t *dev, int on)
 }
 
 /*
- * R0444 (ADR-0052 D3): the elastic controller, one call per field. It sits
- * on top of the unchanged ADR-0046 ring: a SLOW tracking loop that steers
- * the fill toward AM_AUDIO_RPI4_TARGET_FILL against the ~5% rate mismatch
- * R0438 measured. At most ONE sample is moved per field, and only once the
- * fill has drifted outside the deadband, so this is decisively cheaper than
- * the per-sample fixed-ratio resample D3 rejects (one comparison and, rarely,
- * one pointer bump per ~20 ms field).
+ * R0444 (ADR-0052 D3): the elastic controller, one call per field: a SLOW
+ * tracking loop that steers the output queue toward
+ * AM_AUDIO_RPI4_TARGET_FILL. *[R0454, ADR-0056 D6: this comment described
+ * R0444's one-sample-per-field drop/duplicate law with a deadband; R0447
+ * replaced that law with the resample step below and nothing used the
+ * deadband since. Corrected here.]* Its input is THE WHOLE OUTPUT QUEUE
+ * (am_audio_rpi4_queue_fill: the ring plus the DMA chain's queued pairs,
+ * read by D6's protocol - smooth at the output rate, where the ring alone
+ * would carry a 256-sample sawtooth at 4.6 ms, sampled once per field, the
+ * modulation ANNEX A.3 warns of). DMA pairs are counted as ring samples;
+ * they differ by rs_step, a quasi-static offset of about 1 sample at the
+ * measured steady state and at most about 41 at the clamp (D6).
  *
- * Too full (drifting toward overrun / latency): DROP the oldest queued
- * sample - advance the consumer index once. Too empty (drifting toward
- * underrun): DUPLICATE the newest queued sample - re-enqueue it once, so the
- * drain has one more to play before the underrun-hold (ADR-0046 R1, the
- * safety net, still beneath). In measurement_mode the fill-raising branch is
- * suppressed so the controller can never add work that paces the D5 capacity
- * run; the drop branch is harmless (it only frees a slot).
- *
- * CONCURRENCY NOTE (honest disclosure, 7.2): the drop branch moves the
- * consumer index (tail), the dup branch the producer index (head). Today the
- * whole governor - the producer tap, this controller and the drain - runs in
- * the single pacing loop on Core 0, so both are safe. If the multicore path
- * (currently HOLD, Gate 0) is ever opened, the fill-RAISING (head) move must
- * move to the producer context alongside the N4 board-agnostic separation;
- * the drop is already a consumer-side action, and R1's underrun-hold stays
- * the safety net for the empty direction either way.
+ * CONCURRENCY NOTE (honest disclosure, 7.2): the controller writes only
+ * rs_step; the ring's indices are the tap's (head) and the drain/producer's
+ * (tail). Today all of them run on Core 0 in one loop; a multicore build
+ * would move rs_step's writer to the consumer's context (ADR-0046 R2).
  */
 void am_audio_rpi4_elastic_field(am_audio_rpi4_t *dev)
 {
@@ -449,7 +772,7 @@ void am_audio_rpi4_elastic_field(am_audio_rpi4_t *dev)
     if (dev == NULL || !dev->ready) {
         return;
     }
-    fill = (dev->head - dev->tail) & (AM_AUDIO_RPI4_RING_CAP - 1u);
+    fill = am_audio_rpi4_queue_fill(dev);   /* R0454: the whole queue (D6) */
     /* R0447: proportional control of the RESAMPLE STEP, once per field.
      * err = fill - target (samples); step = 1.0 + err * 0.64/65536, i.e.
      * +-2 % at +-2048 (a full or empty ring), clamped there. The ring
@@ -467,4 +790,11 @@ void am_audio_rpi4_elastic_field(am_audio_rpi4_t *dev)
         dev_step = -(int32_t)AM_AUDIO_RPI4_RS_STEP_MAX_DEV;
     }
     dev->rs_step = (uint32_t)((int32_t)AM_AUDIO_RPI4_RS_STEP_ONE + dev_step);
+    /* R0454 (ADR-0056 D8): the step's range from the prime (window_open). */
+    if (dev->rs_step < dev->rs_step_min) {
+        dev->rs_step_min = dev->rs_step;
+    }
+    if (dev->rs_step > dev->rs_step_max) {
+        dev->rs_step_max = dev->rs_step;
+    }
 }

@@ -167,6 +167,37 @@ else
     FAIL=1
 fi
 
+# R0454 (ADR-0056 D1, D8 "Boot-image check clauses"): the DMA path's
+# producer runs in the same hooks - the UART's TX wait AND the framebuffer
+# driver's mailbox wait - so neither file on that path may print (uart0_)
+# or make a mailbox call (the framebuffer driver's am_fb_rpi4_* entry points,
+# or any mbox/MBOX machinery of its own). The mask is queried by main.c and
+# passed in. Comments are stripped first, as above.
+echo "=== Checking the DMA audio path never prints and never calls the mailbox (R0454) ==="
+for SRCF in am_audio_rpi4.c am_pwm_dma_rpi4.c; do
+    P="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/src/hal/rpi4/${SRCF}"
+    if [ ! -f "${P}" ]; then
+        echo "  [FAIL] ${SRCF} not found"
+        FAIL=1
+        continue
+    fi
+    CODE=$(sed -e 's://.*$::' "${P}" | perl -0777 -pe 's{/\*.*?\*/}{}gs')
+    NU=$(printf '%s\n' "${CODE}" | grep -c 'uart0_' || true)
+    NM_=$(printf '%s\n' "${CODE}" | grep -ciE 'am_fb_rpi4_|mbox' || true)
+    if [ "${NU}" -eq 0 ]; then
+        echo "  [PASS] ${SRCF} makes no uart0_ call"
+    else
+        echo "  [FAIL] ${SRCF} makes ${NU} uart0_ reference(s) - the producer would recurse through the UART wait hook"
+        FAIL=1
+    fi
+    if [ "${NM_}" -eq 0 ]; then
+        echo "  [PASS] ${SRCF} makes no mailbox call (no am_fb_rpi4_*, no mbox)"
+    else
+        echo "  [FAIL] ${SRCF} makes ${NM_} mailbox reference(s) - the producer would recurse through the mailbox wait hook"
+        FAIL=1
+    fi
+done
+
 echo "=== Checking the embedded guest image (R0375) ==="
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 FROZEN="${HERE}/tests/execution/frozen/rulez68k.bin"

@@ -47,6 +47,17 @@ unsigned guest_measure_pacing(am_machine_t *m,
                               void (*drain)(void *), void *drain_ctx,
                               void (*on_field)(void *), void *field_ctx);
 
+/*
+ * R0454 (ADR-0056 D8): a hook called at the END of each paced run
+ * (guest_measure_pacing, guest_play_scale) - right after the run's loop,
+ * outside its timed interval and BEFORE the run's own "[... run]" line, so
+ * the audio driver can snapshot its counters "at the run's end, before any
+ * print". Installed once by main.c; NULL uninstalls. guest.c knows nothing
+ * of audio - it runs whatever is installed, or nothing (the shape of
+ * uart0_set_wait_hook and am_fb_rpi4_set_wait_hook).
+ */
+void guest_set_run_end_hook(void (*hook)(void *), void *ctx);
+
 /* R0447: the listening run - the scale guest, audio sink + governor callback,
  * for budget_cck colour clocks of Amiga time; returns the ratio x100. */
 unsigned guest_play_scale(am_machine_t *m,

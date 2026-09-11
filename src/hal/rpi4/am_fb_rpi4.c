@@ -611,3 +611,40 @@ int am_fb_rpi4_query_health(uint32_t *out_temp_mC, uint32_t *out_throttled)
     }
     return 1;
 }
+
+/*
+ * R0454 (ADR-0056 D1): which DMA channels the firmware leaves to the ARM -
+ * the firmware property interface's "Get DMA channels", tag 0x00060001:
+ * request length 0, response one u32, "Bits 0-15: DMA channels 0-15 (0=do
+ * not use, 1=usable)"; "Caller assumes that the VC has enabled all the
+ * usable DMA channels" (releases/R0440_Display_DMA_Line_Copy/docs/sources/
+ * firmware_mailbox_property_interface.md; R0440's query_dma_mask on the
+ * unmerged branch e6d3fec6, re-written here as a public call).
+ *
+ * THE ORDERING IS THE CALLER'S (ADR-0056 D1): g_mbox is this driver's ONE
+ * message buffer, and am_fb_rpi4_init reads the granted geometry out of it,
+ * so main.c calls this once per boot AFTER am_fb_rpi4_init and never
+ * concurrently with another message. Returns 1 and the mask on success, 0
+ * on a mailbox failure (the caller then passes 0: no channel, polled audio).
+ */
+#define TAG_GET_DMA_CHANNELS 0x00060001u
+
+int am_fb_rpi4_query_dma_mask(uint32_t *out_mask)
+{
+    uint32_t i;
+    uint32_t mask_idx;
+
+    i = mbox_begin();
+    g_mbox[i++] = TAG_GET_DMA_CHANNELS;
+    g_mbox[i++] = 4u;   /* value buffer: one u32 (request length 0) */
+    g_mbox[i++] = 0u;   /* request/response indicator               */
+    mask_idx = i;
+    g_mbox[i++] = 0u;   /* the mask, written back here              */
+    if (!mbox_post(i)) {
+        return 0;
+    }
+    if (out_mask != NULL) {
+        *out_mask = g_mbox[mask_idx];
+    }
+    return 1;
+}
