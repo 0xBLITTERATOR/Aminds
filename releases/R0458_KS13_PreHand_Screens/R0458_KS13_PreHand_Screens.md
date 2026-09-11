@@ -7,8 +7,11 @@
 - **Gate 1:** ADR-0027 Amendment A1, PROPOSED 2026-09-11.
 - **Gate 2 attempt 1** (blind, Opus): FAIL on three citation defects. The
   engineering was endorsed by independent reproduction.
-- **Revision 2** applies it. A focused verification pass follows, then
-  Francesco's ratification.
+- **Revision 2** applies it.
+- **Gate 2 attempt 2** (focused verification): FAIL on one citation. It was
+  repaired at `1bde9d6e`.
+- **Gate 2 attempt 3: PASS WITH CONDITIONS,** applied. **READY FOR
+  RATIFICATION.**
 
 ## Why this release exists (§28.3)
 
@@ -23,8 +26,9 @@ disappear." The host model reproduces it in every run:
 **The cause is the model's convention CC-18** (ADR-0027 D4): a Copper MOVE
 to a register it may not write is suppressed, and the Copper continues.
 Kickstart 1.3 points the Copper's second list three times at memory that
-begins with an illegal MOVE. The `$4C0` case alone carries the argument. Under CC-18 the Copper walks up to 68 KB of chip RAM
-per frame, and later executes garbage.
+begins with an illegal MOVE. The `$4C0` case alone carries the argument.
+Under CC-18 the Copper walks up to 68 KB of chip RAM per frame, and later
+executes garbage.
 
 Correcting it changes a validated machine behaviour, which is §28.3's
 criterion. It needs an amendment of ratified text and new acceptance
@@ -47,8 +51,9 @@ tests, so it is its own release.
     MOVE does not halt;
   - annotations in `test_agnus_skeleton.c` and in `am_bus.c`'s comment;
   - `am_ep_cop_class` and the header and `cop_execute` comments.
-- **The register pass and the ADR annotations:** every row and ratified
-  ADR passage that ADR-0027 A1's Amends list names. That includes
+- **The register pass and the ADR annotations:** every item ADR-0027 A1's
+  Amends list names: the rows, the ratified ADR passages, and R0449's Gate
+  0 record. That includes
   ADR-0052 A1.6 and ADR-0056's Context, D3, and Alternatives (A) and (J).
 
 ## Acceptance (pre-declared at Gate 1, for Gate 4)
@@ -75,12 +80,13 @@ tests, so it is its own release.
    `ALL_DONE` at 1,611,724. The CPU is not touched, and no corpus case
    uses the Copper.
 4. **Real time** (the standing every-component-release rule): the frozen
-   R0375 measurement on the target, within 3.40–3.46×. This session's boots
-   read:
+   R0375 measurement on the target, within **3.40–3.46×**. The band is this
+   session's observed 3.42–3.44×, widened by ±0.02×. The boots read:
    - 3.42× (R0456 `gate4_target_boot1.md:42`);
    - 3.43× (R0454 `03-R0454a1_boot3_ks_target.log:54`);
-   - 3.44× (R0454 `04-R0454a1_boot4_rpo_target.log:54`). The Copper is not exercised there, so no
-   change is expected.
+   - 3.44× (R0454 `04-R0454a1_boot4_rpo_target.log:54`).
+
+   The Copper is not exercised there, so no change is expected.
 5. **Target (Francesco's alone):** the Kickstart image shows black, grey
    `$444`, grey `$888`, white, then the hand, **with no green and no
    bands**. The hand is photographed, and appears about 4 s after the
@@ -99,7 +105,7 @@ tests, so it is its own release.
   - **The images:** `kernel8-r0454a2-ks.img` and `kernel8-r0454a2-rpo.img`
     carry this amendment if Francesco ratifies it (ADR-0056 A2.3). That is
     the configuration that ships. This applies by analogy the instruction
-    R0377 records for the Pi 4 performance campaign.
+    R0377 records for its campaign (R0374–R0377, the target bring-up).
   - R0458's acceptance 5 is read on the Kickstart image.
   - R0454's G3-F1 tolerance rests on R0454 boot 3's first window. It is
     not read vacuously on an image where the Copper no longer holds the

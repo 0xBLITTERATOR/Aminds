@@ -17,7 +17,7 @@
 > claimant and the record format is unchanged.
 
 
-- **Amendment A1** (R0458: a Copper MOVE to a protected register halts the Copper, CC-18 replaced): **PROPOSED 2026-09-11, revision 2; see the end of this document.**
+- **Amendment A1** (R0458: a Copper MOVE to a protected register halts the Copper, CC-18 replaced): **PROPOSED 2026-09-11, revision 2; Gate 2 attempt 3 PASS WITH CONDITIONS, applied; READY FOR RATIFICATION; see the end of this document.**
 - **Status:** **RATIFIED by Francesco, in writing, 2026-08-28**
   ("OK ratifico ADR-0027"). Previously: Accepted subject to
   ratification (2026-08-28, revision 2 + condition pass; the Gate 2 re-attempt returned PASS
@@ -411,6 +411,13 @@ WAIT/SKIP consume the beam counters R0409 exposed.
   three citation defects (B-1 to B-3). The engineering was endorsed by
   independent reproduction: the root cause, the halt and the mechanism.
 - **Revision 2** applies B-1 to B-3, C-1 to C-9 and m-1 to m-5.
+- **Gate 2 attempt 2** (focused verification, Opus;
+  `gate2_review_attempt2.md`): FAIL on one citation (NB-1). NB-1, NC-1 to
+  NC-6 and n-1 to n-13 were repaired at `1bde9d6e`.
+- **Gate 2 attempt 3** (focused verification, Opus;
+  `gate2_review_attempt3.md`): **PASS WITH CONDITIONS.** Its condition
+  C3-1 and minors m3-1 to m3-7 are applied. No further attempt is needed.
+- **READY FOR RATIFICATION.**
 - **Next:** a focused verification pass, then Francesco's ratification.
   Until then the code keeps CC-18 (Manifest §11.1).
 - **Release:** it is its own release under §28.3, because a validated
@@ -538,7 +545,7 @@ record §3.3; hypothesis grade throughout):
   class, gross outcome only).
   - An original 1.3 A500 does not show the green HAM frame or the bands.
     The green frame requires the Copper to run past 503 illegal MOVEs from
-    `$4C0`, and the bands past 99 from `$276`. So a refused MOVE does not
+    `$4C0` (research record §3.2(b)), and the bands past 99 from `$276`. So a refused MOVE does not
     let the Copper continue through the following memory.
   - It does **not** decide the exit (strobe versus VB), the halt instant or
     the COPEN behaviour.
@@ -557,7 +564,8 @@ record §3.3; hypothesis grade throughout):
     - the cycle path never re-arms the IR1 fetch after an invalid MOVE
       (`validmove`, around lines 9122–9134);
     - `COPJMP` resumes it on a strobe (`startstrobe`, around lines
-      2936–2945).
+      2936–2945), and the vertical blank's `COPJMP(1, true)` (around line
+      10934) resumes it at the frame.
   - **vAmiga** (commit `db1d4e5a`):
     - `CopperEvents.cpp:144–145` stops the Copper on an illegal address
       ("Stop the Copper if address is illegal");
@@ -666,8 +674,9 @@ recorded with H-1's trigger and pinned by a test.
   machine, and its trigger decides it.
 - **G3-F1 dissolves for this boot**, and so does the field boundary's
   300-row case.
-  - **After R0458 the Kickstart stage no longer exercises long core
-    waits.** R0454's DMA delivery keeps its general rationale: any
+  - **After R0458 the Kickstart stage no longer has G3-F1's long model
+    steps** (ADR-0056 A2.3). Its in-run status print remains, bounded by
+    ADR-0056 A2.2(1). R0454's DMA delivery keeps its general rationale: any
     core-blocking wait longer than the polled FIFO's budget, whether the
     HAL owns it or not (the polled-audio row; ADR-0056 Context). After A1,
     a legal MOVE run is still one, per the narrowed unbounded-denial row.
@@ -679,7 +688,8 @@ recorded with H-1's trigger and pinned by a test.
     instruction "niente configurazioni intermedie e niente misure
     comparative — si punta direttamente alla configurazione target", which
     `releases/R0377_Target_Performance_Measurement/R0377_Target_Performance_Measurement.md`
-    records as standing for the Pi 4 performance campaign.
+    records as standing for its campaign (R0374–R0377, the target
+    bring-up).
   - The G3-F1 tolerance rests on boot 3's first window, and is not read
     vacuously.
 - **Legal MOVE runs are unchanged:** node0048's "steals memory cycles" still
@@ -718,4 +728,5 @@ recorded with H-1's trigger and pinned by a test.
 3. **Optional: your recollection of a real A500** (Kickstart 1.3, 512 KB +
    A501) booting grey → grey → white → the hand with no other colour. It
    would be the first concrete instance of the admitted class on the
-   record for this question. A recollection of green or bands would fire the trigger.
+   record for this question. A recollection of green or bands would fire
+   the trigger.

@@ -507,5 +507,5 @@ orchestrating session decides.
   The `$4C0` case alone carries the argument.
 - **§4.2 and its exits:** "or a Copper self-strobe" is not an exit from a
   halt, because a halted Copper executes nothing. The exits are a CPU
-  access to COPJMP1/2 and the VB reload. The self-strobe case in the
-  demonstration's discussion is moot while the Copper is halted.
+  access to COPJMP1/2 and the VB reload. §4.4's proposed self-strobe test
+  (:399) is moot while the Copper is halted.
