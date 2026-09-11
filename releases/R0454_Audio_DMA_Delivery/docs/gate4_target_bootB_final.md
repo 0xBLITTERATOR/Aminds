@@ -57,6 +57,12 @@ profile or a host A/B would then attribute the loss.
 - **Every D8 item passes on both images,** on the scale, R-PO and
   Kickstart, **except D8.5's band clause.** That clause fails on the scale
   twice (boots A and B) and on R-PO.
+  *[Corrected 2026-09-11, ADR-0056 A3 Gate 2 attempt 1 m-6: "every D8
+  item passes" overstates. D8.1 (by ear) was not read on R-PO in any
+  session: boot 4's D8.1 row quotes boot 3's Kickstart words, and this
+  session's run sheet asked for no listening on boot B. D8.7 (the sides)
+  was read on boot A only. Every item that was read passes, except D8.5's
+  band clause.]*
 - **Under the pre-declared rule** (A2.3, "no further exception"; D8's
   dispositions), R0454 does not pass Gate 4, and the DMA path would not
   ship.
@@ -65,6 +71,16 @@ profile or a host A/B would then attribute the loss.
 ## Francesco's disposition (2026-09-11)
 
 **"1 Regola alla lettera"**: the pre-declared rule applies as written.
+- **The options he chose from** (the session's message, verbatim, recorded
+  under ADR-0056 A3 Gate 2 attempt 1 m-5):
+  > 1. **Regola alla lettera:** R0454 torna indietro, niente DMA, serve un
+  >    A3 e un'altra sessione sul Pi.
+  > 2. **Eccezione singola, registrata e motivata** (la mia
+  >    raccomandazione): la clausola confronta statistiche diverse, quindi
+  >    non indica un difetto dell'audio. R0454 viene rilasciato e un A3
+  >    corregge il criterio per il futuro.
+
+  He chose option 1, against the session's recommendation.
 - **R0454 does not pass Gate 4.** D8.5's band clause failed on the scale
   and on R-PO, and A2.3 admits no further exception.
 - **The DMA path does not ship** (D8's dispositions, ADR-0048 D5's branch).
