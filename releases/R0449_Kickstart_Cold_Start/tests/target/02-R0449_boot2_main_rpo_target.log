@@ -1,0 +1,150 @@
+=== Aminds R0374 - Target Configuration ===
+[BOOT] 1-2 entry reached, .bss cleared; firmware entry EL=2, running at EL1
+[BOOT] 3 building translation tables, enabling MMU + D-cache + I-cache
+[BOOT] 4 MMU and caches ENABLED - this line came through the new mapping
+[BOOT] 5 C environment live, machine model linked
+[BOOT] 6 am_machine_init -> AM_OK
+[BOOT] 7 am_memory_load_rom -> AM_OK
+[BOOT] 8 am_machine_reset -> AM_OK
+
+--- CPU state after reset ---
+D0=00000000 D1=00000000 D2=00000000 D3=00000000 D4=00000000 D5=00000000 D6=00000000 D7=00000000
+A0=00000000 A1=00000000 A2=00000000 A3=00000000 A4=00000000 A5=00000000 A6=00000000
+USP=00000000 SSP=00071234 PC=00FC5678 SR=2700
+
+--- Timing after reset ---
+cck=20  hpos=20  vpos=0  frame=0
+
+--- Expected ---
+SSP=00071234  PC=00FC5678  cck=20  hpos=20  vpos=0  frame=0
+
+*** R0374 PASS: the reset ran through the bus, the overlay
+    and the ROM window, on the target, with MMU and caches on.
+
+=== Aminds R0375 - R0362's timed guest, on this board ===
+Same binary, same machine, different platform: any divergence
+below is a porting defect, because nothing else changed.
+
+R0362: two seconds of Amiga time is 7093790 colour clocks (tolerance +/- 709)
+The first line proves life; the rest arrive about two seconds
+of Amiga time apart. If nothing appears for minutes, it is hung.
+
+  line  1 at cck        625 (first line: no interval yet)
+  line  2 at cck    7094413  interval 7093788 cck  (-2 from two seconds)
+  line  3 at cck   14188202  interval 7093789 cck  (-1 from two seconds)
+  line  4 at cck   21281988  interval 7093786 cck  (-4 from two seconds)
+  line  5 at cck   28375770  interval 7093782 cck  (-8 from two seconds)
+  line  6 at cck   35469556  interval 7093786 cck  (-4 from two seconds)
+  line  7 at cck   42563342  interval 7093786 cck  (-4 from two seconds)
+  line  8 at cck   49657128  interval 7093786 cck  (-4 from two seconds)
+  line  9 at cck   56750914  interval 7093786 cck  (-4 from two seconds)
+  line 10 at cck   63844699  interval 7093785 cck  (-5 from two seconds)
+  line 11 at cck   70938485  interval 7093786 cck  (-4 from two seconds)
+  line 12 at cck   78032271  interval 7093786 cck  (-4 from two seconds)
+  line 13 at cck   85126057  interval 7093786 cck  (-4 from two seconds)
+  line 14 at cck   92219843  interval 7093786 cck  (-4 from two seconds)
+  line 15 at cck   99313627  interval 7093784 cck  (-6 from two seconds)
+  line 16 at cck  106407414  interval 7093787 cck  (-3 from two seconds)
+  line 17 at cck  113501198  interval 7093784 cck  (-6 from two seconds)
+  line 18 at cck  120594988  interval 7093790 cck  (+0 from two seconds)
+  line 19 at cck  127688776  interval 7093788 cck  (-2 from two seconds)
+  line 20 at cck  134782562  interval 7093786 cck  (-4 from two seconds)
+
+20 lines, 26916013 steps, 134782603 colour clocks = 38.000 s of Amiga time
+host wall clock 11.332 s (generic timer at 54000000 Hz) -> this machine runs at 3.35x real Amiga speed on a Raspberry Pi 4,
+built -O3 -mcpu=cortex-a72 -flto, freestanding AArch64, MMU and both caches enabled.
+=== RESULT: ALL CHECKS PASSED ===
+
+*** R0375 PASS ***
+
+=== Aminds R0436 - Denise to the VideoCore framebuffer ===
+[R0436] mailbox framebuffer init -> OK (attempt 1)  base=0x000000003E9C0000 pitch=3648 912x313@32bpp (granted geometry)
+[R0436] D4: one-message resp=0x0000000080000000 base=0x00000000FE9C0000 pitch=3648
+        split cfg-resp=0x0000000000000000 alloc-resp=0x0000000000000000 base=0x0000000000000000 pitch=0
+[R0436] painted eight line-aligned COLOR00 bands over one
+        field with the framebuffer sink attached - expect
+        EIGHT clean horizontal stripes (red, green, blue,
+        yellow, cyan, magenta, white, orange) top-to-bottom,
+        orange ONLY at the bottom, no mid-line seam. That IS
+        the pixel path; a black screen means it FAILED.
+
+=== Aminds R0438 - Paula to the PWM audio device ===
+[R0438] PWM audio init -> OK (ring cap=4096)
+[R0438] D5: CM_PWMCTL=0x00000091 (BUSY/running=1) CM_PWMDIV=0x00002000 PWM_CTL=0x00002121 PWM_STA=0x00000002
+[R0447] drain rate over the ~3 s = 55116 pairs/s (target 55420: the tap's 3,546,895/64; R0438's 54MHz/2/1024 drained 26367; DIVI-1/974 drained 38)
+[R0438] paced ~3s with the audio sink attached: produced=169433 drained=166239 underruns=659 dropped=0 PWM_STA=0x00000631
+        ~3s tone on the LEFT channel of the 3.5mm jack (AUD0 is a
+        LEFT-side channel). drained should be large and dropped ~0 now
+        the loop is paced to the PWM; rate/latency/drift are the elastic
+        release's (D5, F-AS4).
+
+=== Aminds R0447 LISTEN - C-major scale, paced, with the flip ===
+[R0447 LISTEN] LISTEN NOW (10 s)
+        [scale] second 1 cck=3546895
+        [scale] second 2 cck=7093791
+        [scale] second 3 cck=10640689
+        [scale] second 4 cck=14187580
+        [scale] second 5 cck=17734476
+        [scale] second 6 cck=21281374
+        [scale] second 7 cck=24828265
+        [scale] second 8 cck=28375161
+        [scale] second 9 cck=31922059
+        [scale] second 10 cck=35468950
+        [scale run] steps=7083386 cck=35468950 wall_ms=9979
+[R0447 LISTEN] fifo_empty_drains=0 max_drain_gap_us=22 paced ratio=100 ring_dropped=0 produced=554202 drained=553176 final_fill=940 underruns=0 rs_step=65510 half_pairs=0 PWM_STA(after)=0x00000601 [GAPO cleared 1 s in; bit4 GAPO1 bit5 GAPO2 bit2 WERR bit3 RERR bit8 BERR]
+        [health after the scale] temp_mC=34525 throttled=0x00000000
+
+=== Aminds R-PO - Platform Output cost (RTF-3) ===
+[R-PO] fb base=0x000000003E9C0000 pitch=3648 912x313
+        [health before n0 (cold)] temp_mC=35499 throttled=0x00000000
+        [run] steps=26885971 cck=134784170 wall_ms=27572
+        [health after n0] temp_mC=35012 throttled=0x00000000
+        [run] steps=26885971 cck=134784170 wall_ms=27582
+        [health after +hook] temp_mC=36960 throttled=0x00000000
+        [run] steps=26885971 cck=134784170 wall_ms=27583
+        [run] steps=26885971 cck=134784170 wall_ms=28391
+        [run] steps=26885971 cck=134784170 wall_ms=27583
+        [run] steps=26885971 cck=134784170 wall_ms=29334
+        [run] steps=26885971 cck=134784170 wall_ms=27595
+        [run] steps=26885971 cck=134784170 wall_ms=29662
+        [run] steps=26885971 cck=134784170 wall_ms=30616
+        [run] steps=26885971 cck=134784170 wall_ms=27588
+[R-PO] EFFICIENT (inline) fill: +fbeff=128  +fbeff+audio=124 (vs none 137)
+        [run] steps=26885971 cck=134784170 wall_ms=28669
+        [run] steps=26885971 cck=134784170 wall_ms=29613
+        [run] steps=26885971 cck=134784170 wall_ms=27582
+[R-PO] R0442 colour LUT: +lut=132  +lut+audio=128 (vs none 137, vs +fbeff 128)
+        VALIDITY (D4): none flat within +/-1 AND throttled=0x0 throughout (else void).
+        SHIP (D3): +lut >= +fbeff (not a regression) AND bands coherent.
+        RTF-3 (D5): +lut+audio >=125 CLOSES; 124-125 Francesco's margin; <124 opens dirty-line skipping.
+        [health after n3 (end)] temp_mC=39883 throttled=0x00000000
+[R-PO] thermal control - none x4 (run order): 137 137 137 137
+        if these DECAY, the drops are heat, not the sink;
+        if FLAT (~125), the sink costs below are real.
+[R-PO] config vs its PRECEDING none (thermal-matched):
+        +hook(no copy)=137 (vs none 137)   +fb=133 (vs none 137)   +fb+audio=129 (vs none 137)
+        RTF-3 reads +fb+audio vs its none: the DELTA is the
+        Platform Output cost; the ABSOLUTE closes(>=125)/suspends.
+
+=== Aminds R-PO +pacing - Real-Time Governor capacity (ADR-0052 D5) ===
+[R-PO+pacing] fb 912x313 virt_h=626 double_buffered=1
+        [run] steps=26885971 cck=134784170 wall_ms=29334
+        [pacing run] steps=26885971 cck=134784170 wall_ms=29867
+        [pacing run] steps=26885971 cck=134784170 wall_ms=37995
+[R-PO+pacing] busy+output=129  +pacing(capacity)=127  paced(throttle ON)=100
+        governor overhead = (busy+output) - capacity = 0.02x
+        elastic (PACED run only, R0447): drops=0 dups=0 ring_dropped=276 produced=2105726 drained=2109148 final_fill=424 (target 2048) underruns=0 rs_step=65512/65536
+        R0447 READ: ring_dropped ~0 and final_fill near 2048 = the PWM rate matches the tap;
+        drops/dups small and steady = the elastic residual (+0.038 % -> ~21 dups/s expected).
+        flip readback: resp=0x80000000 yoff=0
+        PRE-DECLARED (D5): capacity >=115 (1.15x) <=> overhead <=3 (0.03x)
+        -> SHIP + RTF-3 CLOSES; below -> NOT shipped, optimize governor first.
+        paced(throttle ON) ~100 (1.00x) proves pacing holds real time (D4c).
+
+=== Aminds R0422 - keyboard UART ingest, on this board ===
+Wire the RP2040's UART TX to GPIO15 (RXD0), 115200 8N1,
+grounds common. Every decoded packet prints below.
+Counters print every 5,000,000 polls whatever happens, so
+silence is distinguishable from a hung loop. They are RUNNING
+TOTALS since boot, not per-interval: what matters is whether a
+figure MOVES while you type, never the figure itself.
