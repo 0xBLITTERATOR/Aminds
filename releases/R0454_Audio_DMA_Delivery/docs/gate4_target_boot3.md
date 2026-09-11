@@ -34,9 +34,10 @@
   (photograph), as in R0456 boot 1. `max_producer_gap_us=11,420`, below
   D8.3's 27,700.
 - **The polled path's clicks:** `fifo_empty_drains` stays at 0, against
-  142 → 214 on the polled image (R0456 boot 1). **Francesco should confirm
-  by ear** that the clicks before the hand are gone. That is D8.1, and
-  R0454's purpose.
+  142 → 214 on the polled image (R0456 boot 1). **D8.1 PASS by ear:**
+  Francesco, the same day, wrote "si i click prima della mano sono
+  spariti" (yes, the clicks before the hand are gone). That is R0454's
+  purpose.
 
 ### What fails or cannot be read, and why
 
