@@ -10,8 +10,11 @@
 - **Revision 2** applies it.
 - **Gate 2 attempt 2** (focused verification): FAIL on one citation. It was
   repaired at `1bde9d6e`.
-- **Gate 2 attempt 3: PASS WITH CONDITIONS,** applied. **READY FOR
-  RATIFICATION.**
+- **Gate 2 attempt 3: PASS WITH CONDITIONS,** applied.
+- **RATIFIED by Francesco 2026-09-11 ("Ratifico tutto"),** with WinUAE and
+  vAmiga admitted as secondary chipset cross-checks, and his A500
+  recollection (no green artefacts) on the record.
+- **Gate 3** (the main session) follows.
 
 ## Why this release exists (§28.3)
 

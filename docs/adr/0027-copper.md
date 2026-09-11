@@ -17,7 +17,7 @@
 > claimant and the record format is unchanged.
 
 
-- **Amendment A1** (R0458: a Copper MOVE to a protected register halts the Copper, CC-18 replaced): **PROPOSED 2026-09-11, revision 2; Gate 2 attempt 3 PASS WITH CONDITIONS, applied; READY FOR RATIFICATION; see the end of this document.**
+- **Amendment A1** (R0458: a Copper MOVE to a protected register halts the Copper, CC-18 replaced): **RATIFIED by Francesco in writing, 2026-09-11 ("Ratifico tutto"), revision 2, with A1.6's decisions: WinUAE and vAmiga admitted as secondary chipset cross-checks ("Ammetto winUaE e vaniva come riscontro secondario"); his recollection of a real A500 on the record ("Il mio ricordo dell'amiga 500 non ha quegli artefatti verdi all'avvio della rom"); see the end of this document.**
 - **Status:** **RATIFIED by Francesco, in writing, 2026-08-28**
   ("OK ratifico ADR-0027"). Previously: Accepted subject to
   ratification (2026-08-28, revision 2 + condition pass; the Gate 2 re-attempt returned PASS
@@ -403,9 +403,9 @@ WAIT/SKIP consume the beam counters R0409 exposed.
 
 ---
 
-## Amendment A1 (R0458, PROPOSED 2026-09-11, revision 2) — a Copper MOVE to a register it may not write halts the Copper until the vertical-blank reload or a CPU jump strobe (CC-18 replaced)
+## Amendment A1 (R0458, RATIFIED 2026-09-11, revision 2) — a Copper MOVE to a register it may not write halts the Copper until the vertical-blank reload or a CPU jump strobe (CC-18 replaced)
 
-**Status:** PROPOSED, revision 2. It comes from R0458's Gate 0,
+**Status:** **RATIFIED by Francesco in writing, 2026-09-11 ("Ratifico tutto")**, revision 2, with A1.6's three decisions (below). It comes from R0458's Gate 0,
 `releases/R0458_KS13_PreHand_Screens/docs/research_gate0.md`.
 - **Gate 2 attempt 1** (blind, Opus; `gate2_review_attempt1.md`): FAIL on
   three citation defects (B-1 to B-3). The engineering was endorsed by
@@ -417,7 +417,6 @@ WAIT/SKIP consume the beam counters R0409 exposed.
 - **Gate 2 attempt 3** (focused verification, Opus;
   `gate2_review_attempt3.md`): **PASS WITH CONDITIONS.** Its condition
   C3-1 and minors m3-1 to m3-7 are applied. No further attempt is needed.
-- **READY FOR RATIFICATION.**
 - **Next:** a focused verification pass, then Francesco's ratification.
   Until then the code keeps CC-18 (Manifest §11.1).
 - **Release:** it is its own release under §28.3, because a validated
@@ -586,8 +585,12 @@ record §3.3; hypothesis grade throughout):
     WinUAE-derived core. No version is recorded, so it corroborates the
     gross outcome of that core, not the pinned revisions. It is not a
     further line of evidence.
-- **Francesco's recollection of a real A500 boot:** not yet on the record
-  (A1.6(3)).
+- **Francesco's recollection of a real A500 boot** (the admitted class,
+  gross outcome only): "Il mio ricordo dell'amiga 500 non ha quegli
+  artefatti verdi all'avvio della rom" (2026-09-11). His A500 shows no
+  green artefacts when the ROM starts. This is the first instance of the
+  class on the record for this question, and it corroborates the gross
+  outcome.
 
 **H-1 is adopted as a convention with a hardware trigger, not as fact**
 (§6.4): the gross-outcome argument, plus emulator cross-checks. The
@@ -714,18 +717,21 @@ recorded with H-1's trigger and pinned by a test.
 - **The reference corpus and MCL68 do not use the Copper,** so they are
   unchanged.
 
-### A1.6 — Decisions for Francesco
+### A1.6 — Decisions for Francesco (all taken 2026-09-11)
 
-1. **Ratify A1:** CC-18 is replaced by the halt, as a convention on the
+1. **RATIFIED ("Ratifico tutto").** CC-18 is replaced by the halt, as a convention on the
    admitted class plus emulator cross-checks, with a hardware trigger. It
    is not a fact.
-2. **Admit WinUAE and vAmiga source code** as hypothesis-grade secondary
+2. **ADMITTED ("Ammetto winUaE e vaniva come riscontro secondario"),**
+   recorded in `docs/guides/GATE0_RESEARCH_PROTOCOL.md`. WinUAE and vAmiga
+   source code are admitted as hypothesis-grade secondary
    cross-checks for chipset behaviour, on the Emu68 terms: never code
    donors, cited at pinned commits. This is the first such use.
    **If declined,** A1.3 rests on the admitted class and on the primary
    strobe reading (node0050, node0051), and the emulators are recorded as
    consulted, not relied on.
-3. **Optional: your recollection of a real A500** (Kickstart 1.3, 512 KB +
+3. **GIVEN:** no green artefacts at the ROM's start on his A500 (A1.2).
+   The question asked was: his recollection of a real A500 (Kickstart 1.3, 512 KB +
    A501) booting grey → grey → white → the hand with no other colour. It
    would be the first concrete instance of the admitted class on the
    record for this question. A recollection of green or bands would fire

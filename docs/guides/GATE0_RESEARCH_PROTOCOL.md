@@ -197,6 +197,31 @@ on these terms, every time it is used:
   disk label reads upside down on a real A500).
 Founding case: ADR-0036 A1.5 (C-BL20/C-BL21), R0450.
 
+**An admitted secondary source: emulator source code for chipset
+behaviour (Francesco's ruling, 2026-09-11, ratifying ADR-0027 Amendment
+A1: "Ratifico tutto"; "Ammetto winUaE e vaniva come riscontro
+secondario").** The published source code of **WinUAE** and **vAmiga** is
+admitted as a SECONDARY cross-check on custom-chip behaviour. It sits on
+the same footing as Emu68 for the CPU. The terms apply every time it is
+used:
+- **Hypothesis grade only.** It decides nothing the primary sources
+  state. It supports only a convention with a hardware trigger, where the
+  primary sources are silent.
+- **Never a code donor.** It is read, never copied into Aminds (WinUAE is
+  GPL, vAmiga is MPL-2.0).
+- **Cited at a pinned commit.** Not a branch, and not an annotated tag
+  object. For example, WinUAE `5.0.0` is commit `975a167c`.
+- **Reliability evaluated in writing.** The two implementations often
+  share one rule, so their independence is not presumed. FS-UAE runs
+  WinUAE's core and is not a further source. A disagreement between
+  revisions is recorded as a dissent.
+- **Not a change to the class above.** Emulator CAPTURES remain
+  inadmissible as observations of original hardware (circular). This
+  ruling admits reading an emulator's source as a statement of its
+  authors' understanding, not its output as evidence about the machine.
+
+Founding case: ADR-0027 A1.2 and A1.3 (CC-18′), R0458.
+
 **Operational checklist:**
 
 - [ ] **B-i.** Any claim resting on a SINGLE source states what
