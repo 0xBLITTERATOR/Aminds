@@ -481,7 +481,8 @@ orchestrating session decides.
 ## Corrections (2026-09-11, from Gate 2 attempt 1; the record above is left as written)
 
 - **§3.3, WinUAE.**
-  - **5.0.0** (tag commit `2b2973e1`) does **not** resume a stopped Copper
+  - **5.0.0** (tag `5.0.0`, commit `975a167c`; `2b2973e1` is the annotated
+    tag object) does **not** resume a stopped Copper
     on a CPU strobe. `COPJMP` keeps it stopped (`wasstopped = … COP_stop &&
     !vblank`), so its only exit is the vertical blank.
   - **WinUAE master** (commit `d9a702b5`) and **vAmiga** (commit
@@ -504,3 +505,7 @@ orchestrating session decides.
   the rows by title.
 - **§2.4, "twice":** a third bad pointer exists, COP2LC `$000` at f109.
   The `$4C0` case alone carries the argument.
+- **§4.2 and its exits:** "or a Copper self-strobe" is not an exit from a
+  halt, because a halted Copper executes nothing. The exits are a CPU
+  access to COPJMP1/2 and the VB reload. The self-strobe case in the
+  demonstration's discussion is moot while the Copper is halted.

@@ -428,7 +428,11 @@ WAIT/SKIP consume the beam counters R0409 exposed.
     MOVEs" from the reset state;
   - **the Consequences' §24.3 pre-first-VB bullet:** Kickstart 1.3 is
     exactly such a guest, enabling COPEN at f109 with neither strobe nor a
-    prior reload.
+    prior reload;
+  - **the Consequences' bullet "State-file rows, verbatim at
+    ratification":** it restates CC-18 as "write suppressed, Copper
+    continues … node0057 enumerates the only stop mechanisms", and SRC-2
+    as well.
 - **Other ratified ADRs:**
   - **ADR-0052 A1.6**, "the step-granular field boundary": the G3-F1
     300-row case;
@@ -452,7 +456,8 @@ WAIT/SKIP consume the beam counters R0409 exposed.
 - **D1 and D3.**
 - **D4's other contents:** MOVE, WAIT, SKIP, the SRC-2 ranges and a legal
   MOVE's two slots.
-- **D5.**
+- **D5, D6 and D7:** the vertical-blank reload, the COPER chain (INTREQ is
+  ≥ $80), and the scope.
 
 ### A1.1 — The conflict, and the finding it reverses
 
@@ -477,8 +482,8 @@ WAIT/SKIP consume the beam counters R0409 exposed.
       describe the illegal-access path.
     - **The primary sources are silent**, so F-3's "the sources speak, and
       they speak the other way" does not hold. It is a convention over a
-      silence, which is what ADR-0027 itself recorded CC-18 as, with the
-      trigger "hardware evidence".
+      silence. ADR-0027 recorded CC-18 as a convention with the trigger
+      "hardware evidence", even though D4 argued it from node0057's "only".
   - **(b) The observable cost F-3 named** ("one stray MOVE … stops the
     Copper for the remainder of the frame, losing every subsequent
     mid-screen write"). It is real, and under A1 it is the model's
@@ -492,14 +497,17 @@ WAIT/SKIP consume the beam counters R0409 exposed.
     (`$4C0`, 64 bytes past copinit's 96-byte allocation, zeroed by exec's
     chip-RAM clear), and it is in force from f111 to intuition's first
     LoadView.
-  - Two more bad pointers occur and are not needed for the argument: COP2LC
-    `$000` at f109, and intuition's LoadView through a NULL `LOFCprList`
-    (address 4, ExecBase `$C00276`, truncated to `$276`).
+  - Two more bad pointers occur: COP2LC `$000` at f109, and intuition's
+    LoadView through a NULL `LOFCprList` (address 4, ExecBase `$C00276`,
+    truncated to `$276`). The `$4C0` case alone carries the argument.
 - **What CC-18 does with the `$4C0` pointer.** The Copper walks 17,097
   illegal MOVEs (68 KB) per frame, and the CPU gets about 3 % of its slots
   for 3 s. The walk then reaches memory intuition wrote and executes
-  garbage: the green HAM frame and the `$780`/`$380` bands Francesco saw on
-  the Pi. The hand appears at 7.9 s.
+  garbage: **the green HAM frame**, reached past 503 illegal MOVEs from
+  `$4C0`.
+- **What CC-18 does with the `$276` pointer.** It produces **the
+  `$780`/`$380` bands**, past 99 illegal MOVEs from `$276` (research record
+  §2.2 items 5–6). Francesco saw both on the Pi. The hand appears at 7.9 s.
 
 ### A1.2 — What the sources establish, and what they do not
 
@@ -509,8 +517,13 @@ research record §3.1, with node0036 and node0047 added as irrelevant):
   CDANG); node0029 (COPCON, cleared at reset).
 - **The documented stops:** node004B (the impossible WAIT) and node0057
   (COPEN).
-- **The reload paths:** node0050 (the vertical-blank restart at COP1LC, "no
-  matter what the Copper is doing") and node0051 (the strobes).
+- **The reload paths:**
+  - the vertical-blank reload: node002A ("COP1LC is automatically used at
+    the beginning of each vertical blank time"), ratified as unconditional
+    in D5. node0050's "no matter what the Copper is doing" sits in the
+    "end of vertical blanking" sentence, which D5 records as the timing
+    outlier, so it is not relied on;
+  - the strobes: node0050 and node0051.
 - **The cycle shape:** node002A.
 - **No node says what follows a refused MOVE.**
 - **node0050's "Instruction fetch continues sequentially until the Copper
@@ -524,9 +537,9 @@ record §3.3; hypothesis grade throughout):
 - **Commodore's own Kickstart 1.3 on the original machine** (the admitted
   class, gross outcome only).
   - An original 1.3 A500 does not show the green HAM frame or the bands.
-    Both require the Copper to run past 503 illegal MOVEs from `$4C0`.
-    So a refused MOVE does not let the Copper continue through the
-    following memory.
+    The green frame requires the Copper to run past 503 illegal MOVEs from
+    `$4C0`, and the bands past 99 from `$276`. So a refused MOVE does not
+    let the Copper continue through the following memory.
   - It does **not** decide the exit (strobe versus VB), the halt instant or
     the COPEN behaviour.
 - **Emulator source code**, read as a cross-check and never as a code
@@ -534,7 +547,7 @@ record §3.3; hypothesis grade throughout):
   chipset behaviour in this project**; earlier ADRs recorded WinUAE as not
   consulted, and the Emu68 approval is CPU-scoped. The admission is put to
   Francesco (A1.6).
-  - **WinUAE 5.0.0** (tag commit `2b2973e1`, `custom.cpp`):
+  - **WinUAE 5.0.0** (tag `5.0.0`, commit `975a167c`, `custom.cpp`):
     - `test_copper_dangerous` stops the Copper after the IR2 fetch is
       charged;
     - **it does not resume on a CPU strobe.** `COPJMP` computes `wasstopped
@@ -552,16 +565,18 @@ record §3.3; hypothesis grade throughout):
       `COP_REQ_DMA` resumes it on a strobe;
     - the vertical blank resumes it too.
   - **Boundaries.** All three treat every destination below $80 as illegal
-    without CDANG and below $40 with it on OCS. That matches node0052 (the
-    model's SRC-2 reading) and node00AC's ECS CDANG-set clause.
+    without CDANG and below $40 with it on OCS, which matches node0052 (the
+    model's SRC-2 reading). Their ECS CDANG-set rule (every register
+    writable) matches node00AC's ECS CDANG-set clause.
     - node00AC's own OCS lower bound ($03E) differs, as SRC-2 already
       records.
     - node00AC's ECS CDANG-clear clause also differs: neither emulator
       implements it.
   - **Independence is not established.** The implementations share the
     identical three-way rule, and no calibration basis is cited.
-  - **Francesco's FS-UAE run** (`evidence_fsuae_2026-09-11.md`) runs
-    WinUAE's core. It corroborates that source end to end; it is not a
+  - **Francesco's FS-UAE run** (`evidence_fsuae_2026-09-11.md`) runs a
+    WinUAE-derived core. No version is recorded, so it corroborates the
+    gross outcome of that core, not the pinned revisions. It is not a
     further line of evidence.
 - **Francesco's recollection of a real A500 boot:** not yet on the record
   (A1.6(3)).
@@ -580,9 +595,9 @@ A500. This is C-BL13's shape at R0450.
 - **Halts the Copper.** A halted Copper is off the bus: it claims no slot,
   fetches nothing and compares nothing.
 - **Leaves the halt only by:**
-  - the **vertical-blank reload** at (hpos 0, vpos 0) from COP1LC, which
-    node0050 gives "no matter what the Copper is doing". HALTED is tested
-    after that reload;
+  - the **vertical-blank reload** at (hpos 0, vpos 0) from COP1LC, which is
+    unconditional (D5, node002A; the three emulators agree). HALTED is
+    tested after that reload;
   - a **CPU access to COPJMP1 or COPJMP2**, read or write (node0051; F-4's
     read strobe). The model already implements both exits; each sets FETCH1
     and reloads the PC.
@@ -590,8 +605,9 @@ A500. This is C-BL13's shape at R0450.
 
 **The strobe exit.** The strobe loads the location "into the Copper
 program counter … from which its next instruction will be fetched"
-(node0050, node0051), and the AHRM's startup rule relies on a strobe for a
-"determined startup address and state" (node002A, node0056). WinUAE master
+(node0050, node0051), and the AHRM's startup rule relies on a strobe: it
+"insures a determined startup address and state" (node002A) and "ensures a
+known start address and known state" (node0056). WinUAE master
 and vAmiga agree. **WinUAE 5.0.0 dissents** (VB only) and is recorded as
 such. The Kickstart boot does not discriminate between the two: a VB-only
 variant produces identical output over 600 frames, because no CPU strobe
@@ -621,7 +637,8 @@ recorded with H-1's trigger and pinned by a test.
 
 - **(a) Keep CC-18.** Rejected: the model then contradicts the gross
   outcome of Commodore's own OS on the machine (the admitted class), and
-  no source supports continuing.
+  no source, read in context, supports continuing (node0050's sequencing
+  sentence, A1.2).
 - **(b) A halt that only the vertical-blank reload ends** (WinUAE 5.0.0's
   behaviour). Not chosen:
   - the strobe is the documented way to load the program counter and
@@ -650,16 +667,19 @@ recorded with H-1's trigger and pinned by a test.
 - **G3-F1 dissolves for this boot**, and so does the field boundary's
   300-row case.
   - **After R0458 the Kickstart stage no longer exercises long core
-    waits.** R0454's DMA delivery keeps its general rationale (the waits
-    the HAL does not own, ADR-0056 A2), but its motivating G3-F1
-    measurement is annotated as CC-18's.
+    waits.** R0454's DMA delivery keeps its general rationale: any
+    core-blocking wait longer than the polled FIFO's budget, whether the
+    HAL owns it or not (the polled-audio row; ADR-0056 Context). After A1,
+    a legal MOVE run is still one, per the narrowed unbounded-denial row.
+    Its motivating G3-F1 measurement is annotated as CC-18's.
   - How R0454's pre-declared Kickstart readings are taken is fixed by
     ADR-0056 A2.3's composition rule, now under its own Gate 2 re-review.
-    The images carry this amendment if Francesco ratifies it: that is the
-    configuration that ships, under his standing instruction "niente
-    configurazioni intermedie e niente misure comparative — si punta
-    direttamente alla configurazione target" (quoted in
-    `releases/R0377_Target_Performance_Measurement/R0377_Target_Performance_Measurement.md`).
+    The images carry this amendment if Francesco ratifies it, because that
+    is the configuration that ships. This applies by analogy his
+    instruction "niente configurazioni intermedie e niente misure
+    comparative — si punta direttamente alla configurazione target", which
+    `releases/R0377_Target_Performance_Measurement/R0377_Target_Performance_Measurement.md`
+    records as standing for the Pi 4 performance campaign.
   - The G3-F1 tolerance rests on boot 3's first window, and is not read
     vacuously.
 - **Legal MOVE runs are unchanged:** node0048's "steals memory cycles" still
@@ -668,8 +688,8 @@ recorded with H-1's trigger and pinned by a test.
   init), the Copper halts at the first zero pair and is re-armed at each VB
   reload.
 - **Tests,** as executed by Gate 2 attempt 1 under the halt:
-  - **Four `test_copper.c` assertions flip:** the three group-3 ones, and
-    the MOVE to $040 without CDANG, which now halts.
+  - **Four `test_copper.c` group-3 assertions flip,** including the MOVE to
+    $040 without CDANG, which now halts.
   - **`test_denise_collisions.c` group 6's positive control** (ADR-0039 D5
     obligation 6) relied on the list continuing past a MOVE to $00E. It is
     re-shaped.
@@ -692,7 +712,10 @@ recorded with H-1's trigger and pinned by a test.
 2. **Admit WinUAE and vAmiga source code** as hypothesis-grade secondary
    cross-checks for chipset behaviour, on the Emu68 terms: never code
    donors, cited at pinned commits. This is the first such use.
+   **If declined,** A1.3 rests on the admitted class and on the primary
+   strobe reading (node0050, node0051), and the emulators are recorded as
+   consulted, not relied on.
 3. **Optional: your recollection of a real A500** (Kickstart 1.3, 512 KB +
    A501) booting grey → grey → white → the hand with no other colour. It
    would be the first concrete instance of the admitted class on the
-   record. A recollection of green or bands would fire the trigger.
+   record for this question. A recollection of green or bands would fire the trigger.

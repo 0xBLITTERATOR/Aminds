@@ -22,8 +22,8 @@ disappear." The host model reproduces it in every run:
 
 **The cause is the model's convention CC-18** (ADR-0027 D4): a Copper MOVE
 to a register it may not write is suppressed, and the Copper continues.
-Kickstart 1.3 points the Copper's second list twice at memory that begins
-with an illegal MOVE. Under CC-18 the Copper walks up to 68 KB of chip RAM
+Kickstart 1.3 points the Copper's second list three times at memory that
+begins with an illegal MOVE. The `$4C0` case alone carries the argument. Under CC-18 the Copper walks up to 68 KB of chip RAM
 per frame, and later executes garbage.
 
 Correcting it changes a validated machine behaviour, which is §28.3's
@@ -37,8 +37,8 @@ tests, so it is its own release.
 - **The model:** `src/machine/am_chipset.c` (`cop_execute`, `cop_tick`)
   and `include/aminds/am_chipset.h` (one new `cop_state` value).
 - **Tests** (A1.5, as executed at Gate 2 attempt 1):
-  - `tests/machine/test_copper.c`: four assertions flip (the three in
-    group 3, and the MOVE to $040 without CDANG);
+  - `tests/machine/test_copper.c`: four group-3 assertions flip, including
+    the MOVE to $040 without CDANG;
   - `tests/machine/test_denise_collisions.c`: group 6's positive control is
     re-shaped;
   - new cases: HALTED off the bus (the CPU's exact even-slot count), a
@@ -47,10 +47,9 @@ tests, so it is its own release.
     MOVE does not halt;
   - annotations in `test_agnus_skeleton.c` and in `am_bus.c`'s comment;
   - `am_ep_cop_class` and the header and `cop_execute` comments.
-- **The register pass** (research record §4.4): CC-18, the
-  unbounded-denial row narrowed to legal MOVE runs, G3-F1 (the Kickstart
-  boot's 68,241-CCK steps were CC-18's), the step-granular field boundary,
-  and R0449's superseded flicker hypothesis.
+- **The register pass and the ADR annotations:** every row and ratified
+  ADR passage that ADR-0027 A1's Amends list names. That includes
+  ADR-0052 A1.6 and ADR-0056's Context, D3, and Alternatives (A) and (J).
 
 ## Acceptance (pre-declared at Gate 1, for Gate 4)
 
@@ -67,16 +66,20 @@ tests, so it is its own release.
      build's hand at f600.
    - No frame with COLOR00 `$4C0`, `$780` or `$380`.
    - The longest CPU step ≤ 248 CCK.
-   - **The base** is `main` at `4cf368c3`, where both figures were measured
-     by Gate 0 and again by Gate 2. If the base moves before Gate 4, the
+   - **The base.** Gate 0 measured both figures at `96cd5df3`, and Gate 2
+     measured them again at `4cf368c3`. The `src/` and `include/` diff
+     between the two is empty. If the base moves before Gate 4, the
      figures are re-derived against the A1-off control built at the same
      base, and the tuple sequence must match the prediction.
 3. The reference corpus and MCL68: unchanged, ALL FIVE 254,887 and
    `ALL_DONE` at 1,611,724. The CPU is not touched, and no corpus case
    uses the Copper.
 4. **Real time** (the standing every-component-release rule): the frozen
-   R0375 measurement on the target, within noise of its record (3.42–3.44×
-   in this session's boots). The Copper is not exercised there, so no
+   R0375 measurement on the target, within 3.40–3.46×. This session's boots
+   read:
+   - 3.42× (R0456 `gate4_target_boot1.md:42`);
+   - 3.43× (R0454 `03-R0454a1_boot3_ks_target.log:54`);
+   - 3.44× (R0454 `04-R0454a1_boot4_rpo_target.log:54`). The Copper is not exercised there, so no
    change is expected.
 5. **Target (Francesco's alone):** the Kickstart image shows black, grey
    `$444`, grey `$888`, white, then the hand, **with no green and no
@@ -95,8 +98,8 @@ tests, so it is its own release.
   sitting with R0454's A2 re-read.
   - **The images:** `kernel8-r0454a2-ks.img` and `kernel8-r0454a2-rpo.img`
     carry this amendment if Francesco ratifies it (ADR-0056 A2.3). That is
-    the configuration that ships, per his standing instruction quoted in
-    R0377.
+    the configuration that ships. This applies by analogy the instruction
+    R0377 records for the Pi 4 performance campaign.
   - R0458's acceptance 5 is read on the Kickstart image.
   - R0454's G3-F1 tolerance rests on R0454 boot 3's first window. It is
     not read vacuously on an image where the Copper no longer holds the

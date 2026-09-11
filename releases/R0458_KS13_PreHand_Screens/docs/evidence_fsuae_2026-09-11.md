@@ -24,8 +24,10 @@ white → the hand at f212, 4.24 s).
 - **H-1's status is unchanged:** a convention on convergent secondary
   evidence, with a hardware trigger (a Copper bus trace of a MOVE to a
   protected register on an OCS A500).
-- **A1.6(2) remains open and optional:** Francesco's recollection of a
+- **A1.6(3) remains open and optional:** Francesco's recollection of a
   real A500 boot.
 
 **Disposition:** cited in A1.2's secondary list when Gate 2's findings are
 applied. The blind review already running is not interrupted.
+
+*(2026-09-11, Gate 2 attempt 2, n-10: the FS-UAE version was not recorded. The run corroborates the gross outcome of a WinUAE-derived core, not the pinned WinUAE revisions.)*
