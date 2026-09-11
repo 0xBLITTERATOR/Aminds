@@ -1,6 +1,6 @@
 # ADR-0056 — Audio DMA delivery: the PWM FIFO fed by a DREQ-paced DMA-Lite channel from a segment chain with per-segment holds
 
-- **Status:** **Amendment A1 (R0454 Gate 3 finding F2, the watchdog's rule-1 origin) **RATIFIED by Francesco in writing, 2026-09-11 ("Ratifico e aspetto le nuove versioni per Pi")**, revision 2; see the end of this document.** **RATIFIED by Francesco in writing, 2026-09-11 ("ratifico R0454")**, revision 4, covering D9's decisions as recommended:
+- **Status:** **Amendment A2 (R0454 Gate 4 target findings G4T-A1–A3, D8's reading rule) PROPOSED 2026-09-11; see the end of this document.** **Amendment A1 (R0454 Gate 3 finding F2, the watchdog's rule-1 origin) RATIFIED by Francesco in writing, 2026-09-11 ("Ratifico e aspetto le nuove versioni per Pi"), revision 2; see the end of this document.** **RATIFIED by Francesco in writing, 2026-09-11 ("ratifico R0454")**, revision 4, covering D9's decisions as recommended:
   1. the ADR-0052 D3 amendment, carried in R0454 under §28.3 as inseparable from its objective;
   2. the ≤ 0.58 ms recovery bound;
   3. the prefill to `TARGET_FILL` (≈ 42 ms), with Kickstart's `rs_step` band reported only;
@@ -923,3 +923,157 @@ the ratified rule makes, at the same call.
 - **(c) Drop rule 1 and rely on rule 2.** Rejected: rule 2 applies only
   inside a segment (N-2), so a stall in a re-linked hold would go
   undetected.
+
+---
+
+## Amendment A2 (R0454, PROPOSED 2026-09-11) — D8's reading rule made readable: the Kickstart window excludes the stage's own prints, `ring_short` counts a ring falling behind, the band is read from 5 s
+
+**Status:** PROPOSED. It comes from R0454's Gate 4 target reading (boots 3
+and 4, Francesco, 2026-09-11; `releases/R0454_Audio_DMA_Delivery/docs/gate4_target_boot3.md`
+and `gate4_target_boot4.md`). A blind Gate 2 (Opus) follows, then
+Francesco's ratification, then a Gate 3 addendum and a re-read of the
+Kickstart stage on the target. It is carried in R0454 under §28.3 for the
+same reason as A1: the instrument it corrects is R0454's own, unfrozen and
+not yet validated. Until ratification the code keeps D8 as ratified
+(Manifest §11.1).
+
+**Amends:** D8's counter list (`ring_short`, `rs_step_min`/`max`) and D8's
+reading rule, items 2, 4 and 5 as applied to the Kickstart stage, and
+item 5 on every stage. The rest of D8, its dispositions, and D1–D7 are
+unchanged. Each amended passage is annotated in place at Gate 3.
+
+### A2.1 — The three conflicts, measured
+
+**G4T-A1 — the Kickstart stage's window counts the stage's own
+diagnostic prints.**
+- **The rule.** D8's window is [prime, run end]. The Kickstart stage never
+  ends, so the Gate 3 integration takes D8's snapshot at each 5 s status
+  (`run_end()`) and lets the counters run on from the prime.
+- **The cost of a status.** Each status then prints **739 characters:
+  64 ms** at 115,200 baud, synchronously. That is the status line, three
+  D8 lines and the delivery line.
+- **Why the chain runs dry.** The machine does not step during a print,
+  so the ring gets no new pairs, while the whole queue holds 41.6 ms
+  (TARGET_FILL 2,304 pairs). The chain runs dry once per print.
+- **Measured on boot 3.**
+  - `dma_hold_episodes` read 0 → 1 → 2 → 3 at t = 5, 10, 15 and 20 s:
+    exactly one per preceding print.
+  - `dma_late_links` read 0 → 1 → 4 → 7.
+  - `min_fresh_segments` read 3 at t = 5 s (D8.4's derivation predicts
+    3.6), then 0.
+  - The t = 5 s snapshot precedes the first print, and it is clean.
+- **The polled image** prints about 230 characters (20 ms) per status. Its
+  starvation counter stays flat, which is consistent.
+- So D8.2 and D8.4 fail on Kickstart because of the instrument, not the
+  delivery. Silence hid it from the ear: Paula is quiet on those screens.
+
+**G4T-A2 — D8.5's `ring_short` clause cannot be met by a correct run.**
+- **D8 defines** `ring_short` as calls where "a free segment existed,
+  fewer than N − 1 segments were queued, and the ring lacked a segment's
+  worth". D8.5 requires that it "does not increase after the prime".
+- **In steady state** a segment frees every 4.6 ms, and the ring refills
+  256 pairs in about the same time. Every producer call in between finds
+  one free slot and a short ring.
+- **Measured on otherwise clean runs:** 4,907,546 (boot 3, scale),
+  4,981,949 (boot 4, scale) and 38,808 (boot 4, R-PO).
+- The counter measures the ordinary refill interval, not a ring falling
+  behind.
+
+**G4T-A3 — D8.5's band clause cannot be read.**
+- The clause reads `rs_step` inside R0447's band (65,508–65,561) "from 5 s
+  after the prime". The instrument prints the minimum and maximum since
+  the prime, first 5 s included.
+- **Measured:** 65,442–65,754 on the scale, and 65,418–66,847 on R-PO.
+- The ±2 % clause is a clamp, so "within ±2 %" holds by construction and
+  says nothing. What it can usefully say is whether the step sat at the
+  clamp.
+
+### A2.2 — The decisions
+
+1. **The Kickstart stage's window restarts after each status's prints.**
+   - **What happens at each status:** `run_end()` takes the snapshot, the
+     status and D8 lines print, and then `am_audio_rpi4_window_open()`
+     re-arms every D8 counter, as the prime does. Each Kickstart window is
+     therefore [end of status k's prints, status k + 1].
+   - **The reading rule** applies per window, to every window from the
+     t = 10 s line on. The first window is [prime, t = 5 s], which
+     includes the Copper phase, and it applies too.
+   - **R0449's acceptance 7** ("`fifo_empty_drains` does not increase from
+     the t = 15 s line on") becomes "is 0 in every window from the
+     t = 15 s line on": the same condition, stated per window.
+   - This follows D8's own principle, "sampled at the run's end before any
+     print". A stage's own diagnostic output is not the delivery's to
+     carry.
+2. **`ring_short` is redefined, and D8.5's `ring_short` clause is
+   retired as a pass/fail item.**
+   - **The new definition:** calls where **two or more** segment slots
+     were free and the ring lacked a segment's worth. That means the chain
+     has lost a whole segment of margin because production fell behind.
+     It is reported on every stage.
+   - **The binding starvation criteria stay** D8.2 (`dma_hold_episodes` =
+     0, `dma_late_links` = 0) and D8.4 (`min_fresh_segments` ≥ 1). Each
+     already fails when the ring falls behind far enough to matter.
+3. **`rs_step` is also recorded from 5 s after the window opens.**
+   - The new fields are `rs_step_min5` and `rs_step_max5`, taken on the
+     generic timer, alongside the since-prime pair.
+   - **D8.5 reads R0447's band on the from-5 s pair,** on the scale and on
+     R-PO. On Kickstart it is reported only, as before.
+   - **The ±2 % clause becomes:** "from 5 s after the window opens, the step
+     never sits at the clamp" (neither 64,226 nor 66,847). This is a
+     readable statement of "the controller settles within its reach".
+
+### A2.3 — Acceptance, and the Gate 3 addendum's scope
+
+**Scope:**
+- `am_pwm_dma_rpi4.c`: `ring_short`'s condition (two or more free slots);
+  the host unit gains a case where exactly one slot is free with a short
+  ring (not counted) and one where two are free (counted).
+- `am_audio_rpi4.c`: `rs_step_min5`/`max5` from 5 s after
+  `window_open`, reset by it.
+- `main.c`: `print_d8_line` prints the new pair.
+- In the integration with R0449 (the Kickstart stage): `ks_on_status`
+  calls `am_audio_rpi4_window_open(&g_audio)` after its prints.
+- `verify`, the cross builds and the boot-image check green.
+
+**The target re-read:** a new `kernel8-r0454a2-ks.img` (boot 3's reading,
+per window) and `kernel8-r0454a2-rpo.img` (boot 4's D8.5 on the from-5 s
+pair), in one sitting.
+
+**What carries over from boots 3 and 4:** D8.1, D8.3, D8.6, D8.9 and D8.10,
+and D8.2 and D8.4 on the scale and R-PO. These do not depend on A2: A2
+changes no delivery code, only counters and a window. D8.7 (the sides) is
+still owed, by ear.
+
+### A2.4 — Alternatives
+
+- **(a) Shorten the Kickstart status prints below the queue's 41.6 ms**, by
+  dropping the D8 lines or printing them every Nth status. That treats
+  the symptom in one stage and leaves the window's definition wrong for
+  any stage that prints. Not chosen as the correction. It stays open as
+  the register row below.
+- **(b) Enlarge the queue beyond 64 ms.** That adds latency to every stage
+  in order to carry a diagnostic print. Rejected.
+- **(c) Keep `ring_short` binding with its new definition.** That was
+  considered, but on Kickstart the G3-F1 Copper-held steps starve the ring
+  for up to 19 ms by construction. D8.4's derivation already budgets for
+  that, and a second binding criterion would contradict it. Rejected.
+- **(d) Excuse boot 3's failures as instrument artefacts without changing
+  D8.** That would change a pre-declared reading after seeing the data.
+  Francesco's discipline admits a one-time, recorded exception only when
+  the cause is fully identified, and here a corrected re-read costs one
+  sitting. Not chosen.
+
+### A2.5 — Consequences and register
+
+- **Register:** "a status print longer than the queue (41.6 ms) starves
+  the audio". It is harmless on silent screens, and on a sounding stage it
+  would hold the last pair for the excess time every 5 s. Trigger: any
+  stage with sound and status prints, or a change to the print volume.
+  Owner: Platform Output.
+- **The frozen R0449 acceptance 7** is not edited. A2.2(1) states its
+  per-window form, and R0449's Gate 5 record cites it.
+
+### A2.6 — Decisions for Francesco
+
+1. Ratification of A2.2(1)–(3), with A2.4(d) rejected (re-read rather than
+   excuse).
