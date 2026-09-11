@@ -568,3 +568,197 @@ M-8 of attempt 1 stays declined, and is recorded as declined.
 - "no new ADR";
 - Gate 3 on Opus;
 - host-only Gates 3–5.
+
+---
+
+## 11. Verification of revision 5
+
+**What this is.** A bounded check of how revision 5 (`40eafed2`) applied
+this review's findings. It is not a new full review. It covers:
+- the rev 4 → rev 5 diff of the ADR;
+- the new evidence files;
+- the release document and state-file rows.
+
+The same reviewer and model (`claude-opus-5`, frontmatter default, no
+override, no effort key in either settings file) ran it the same day.
+
+`git diff 9a9afc00 40eafed2 -- src include tests CMakeLists.txt` is empty,
+and ADR-0024 is the only ADR changed. Scratch work was done under the session
+scratchpad (`a5/`) and removed. The ROM was read in place.
+
+### 11.1 Verdict for revision 5
+
+**Every attempt-4 condition (C-1, C-2, C-3) and minor (M-1…M-6) is applied,
+and applied correctly.** Revision 5 introduces no citation that fails to
+carry its claim.
+
+**One new text condition remains, V-1.** It concerns revision 5's new
+argument for P0, which cannot have been reviewed before now. There are also
+four new minors.
+
+**Recommendation:** READY FOR RATIFICATION once V-1 is applied. V-1 is two
+sentences of text, with no measurement and no design change. A further Gate
+2 pass is not needed: the author can apply it against §11.3, and Francesco
+can check it there.
+
+### 11.2 C-1: the paired measurement and the new argument
+
+**The measurement, reproduced by a second implementation.** I rebuilt the
+EXACT scratch plus `evidence/scratch_iack_rev4_pair.diff` on `40eafed2`'s
+sources and linked the committed `evidence/kickstart/ks_iack_pair.c`. It
+forks one child per variant, where my attempt-4 instrument used a byte copy
+with pointer relocation. I ran it for 1000 frames:
+- the output is **byte-identical** to the committed
+  `rev4_pair_main_9a9afc00.out` except for wall time;
+- the parent's trajectory is line-identical to
+  `rev2_main_633cf84e_p0.out`;
+- 1,066 entries were predicted, all 1,066 taken, and no child failed.
+
+The two independent instruments agree on every printed figure and range.
+
+**Correction to my §2.5.** I printed two uncontended means as ±0.10 that
+are ±0.09 (68/717 = 0.0948). Revision 5's table has them right.
+
+**The new arithmetic** (A1.2.4 "Why P0", ground 1, `:597-609`; A1.3
+`:839-841`; A1.6 item 4 `:995-997`).
+
+The errors are signed differences between placements on the same entries.
+Exact contended sums over n = 345 (my attempt-4 run, which agrees with the
+committed output to every printed digit):
+
+| variant − P0 | sum | mean |
+|---|---|---|
+| P1 | +2,500 | +7.246 |
+| PCL-first | +2,514 | +7.287 |
+| 1 CCK idle first | −331 | −0.959 |
+| 2 CCK idle first | −670 | −1.942 |
+
+Taking PCL-first as the truth under the text layer, and idle-first
+(k = 1 or 2) as the truth under the line art, each placement's worst case is:
+
+| placement | worst case | ADR says |
+|---|---|---|
+| P0 | 7.29 short (text layer) | 7.3 ✓ |
+| PCL-first | 8.246–9.229 long (line art) | **8.3**–9.2 |
+| idle first | 8.246–9.229 short (text layer) | **8.3**–9.2 |
+| P1 | 8.206–9.188 long (line art) | 8.2–9.2 ✓ |
+
+- The two "8.3" figures come from adding rounded means (7.29 + 0.96 = 8.25),
+  a double-rounding artefact. The exact value is 8.25, which rounds to 8.2.
+  A1.6 item 4 already says "8.2–9.2" for all of them.
+- The ordering and the conclusion are unchanged: P0 has the smallest worst
+  case among the four measured placements, by 0.92 CCK.
+
+**Is the argument sound? Yes, as a stated decision rule.**
+- It assumes neither layer of Figure 5-11, which B-ii forbids it to rank.
+- It keeps the step's kind recorded as unresolved, with an owner and a
+  trigger ("P0 stays until…", "What P0 leaves").
+- It does not count sources or votes (B-iii).
+- A convention chosen under an unresolved source, by a named rule and with
+  its residual disclosed, is §24.3's shape, and §6.4 and §7.2 are respected.
+
+**Is it honestly bounded? Mostly.** A1.2.4 states:
+- the narrow margin ("7.3 against 8.2");
+- the one workload;
+- CC-11's one alignment;
+- the mechanism as a HYPOTHESIS;
+- the negligible machine-time share.
+
+A1.6 item 4 carries the result and "the margin is narrow". It does not
+repeat the one-alignment and hypothesis bounds (minor N-2).
+
+One bound is missing, and it matters for how much weight ground 1 carries.
+That is V-1 below.
+
+### 11.3 Remaining condition
+
+**V-1. "Smallest worst case" is a minimax criterion. Under the symmetric
+expectation B-ii implies, the placements tie.**
+
+B-ii gives no ground to rank the two readings, so weight them equally. The
+mean error of each placement is then:
+
+| placement | mean error, CCK |
+|---|---|
+| P0 | ½ · 7.287 + ½ · ½ (0.959 + 1.942) = **4.37** |
+| PCL-first | ½ · 0 + ½ · ½ (8.246 + 9.229) = **4.37** |
+| P1 | **4.37** |
+| 1 CCK idle first | **4.37** |
+| 2 CCK idle first | 4.86 |
+
+The tie is exact, not a coincidence of these numbers. For any placement
+lying between the two readings, the error under one reading plus the error
+under the other equals the gap between the readings. With equal weights the
+expected error is half that gap, whatever the placement.
+
+So Fidelity is **indifferent** among P0, PCL-first, 1-CCK idle-first and P1
+in expectation, and prefers P0 only under a worst-case (minimax) rule, by
+0.9 CCK.
+- Ground 1 is not wrong.
+- But it is a choice of criterion, and presenting it as "Fidelity … P0 has
+  the smallest worst case", first in §7.3 order, invites Francesco to read a
+  Fidelity win.
+- In fact, under the symmetric expectation, the effective tie-break is
+  ground 2 (H-2, rank 2).
+
+*Repair (text only).* In A1.2.4 ground 1 and A1.6 item 4, add:
+- that the criterion is minimax;
+- that under equal weighting of the two readings P0, PCL-first, 1-CCK
+  idle-first and P1 tie at 4.37 CCK per contended entry;
+- so the choice rests on minimax together with H-2.
+
+### 11.4 C-2, C-3, M-1…M-6
+
+| finding | status | evidence |
+|---|---|---|
+| **C-2** | **applied** | `rev5_adr_hit_dispositions.txt`: I re-ran §7's pattern at `9a9afc00` over ADR-0012/13/14/15/16/22/23/35 and got **29 hits, the identical list**. The other ADRs A1 cites (0031, 0038, 0054, 0055) have 0 hits. Every disposition reads correctly against its line. Amends item 9 (`:371-380`) now carries D4 `:134-139` with the reason A1.2.7 gives, split into the §28.3 and §24.2 halves. Item 11 (`:403-414`) groups the rest correctly. Nit: the `:20` row quotes `:25`'s words; line 20 is the family list, and the disposition is still right. |
+| **C-3** | **applied** | `:742-745`: `a025806e` for R0353 (source state `36fb127a`) and `a9887986` for R0326 (source state `db3a3378`), all four verified with git. The §36.2 phrase is verbatim. |
+| **M-1** | applied | A1.6 item 5 is restructured into two sets, with both split cases stated. The (b)-withheld wording puts no figure beside the ratified "(4/3)". |
+| **M-2** | applied | `:781-785`: R0406 `446fae23` rewrote the `am_chipset_tick` check's message with its condition unchanged (verified: no `CHECK(` line in that diff). The counts 4 + 1 + 3 = 8 are right. |
+| **M-3** | applied | item 10: 7 sites listed + ADR-0015 D3's 2 = 9; 70; 4; the rest. All re-counted. |
+| **M-4** | applied | "pp. 8-10–8-11" (`:442`) |
+| **M-5** | applied | `:727-729`; 313 × 227 = 71,051 CCK, odd ✓ |
+| **M-6** | applied | item 10 names `am_memory.c:935-940` with the "only host errors" sentence (lines verified) |
+
+**New citations in revision 5, each opened:**
+- the pair evidence files: they exist and reproduce;
+- the table values: they match the output;
+- "≈ 0.004 %": 2,514 / 70.8 M = 0.0035 %;
+- the attempt-4 summary in the Review block;
+- R0406's commit;
+- the freeze pairs.
+
+All carry their claims.
+
+### 11.5 New minors (author's discretion)
+
+- **N-1.** Two figures read "8.3–9.2" and should read "8.2–9.2" (or
+  8.25–9.23): A1.2.4 `:603-604` and A1.3 `:840`. The exact value is 8.246.
+- **N-2.** Two things in A1.6 item 4 (`:984-1004`):
+  - it does not repeat A1.2.4's bounds (CC-11's one alignment; the mechanism
+    a hypothesis). Add half a line, so the item is self-contained at
+    hand-over;
+  - "uncontended entries (two thirds): no placement matters in the mean"
+    (also `:584`) is loose for the 1-CCK idle, whose uncontended mean is
+    −0.48 CCK. Say "within half a CCK".
+- **N-3.** A1.3 `:839`: "Each is exact under its own reading" means zero by
+  construction of the comparison, and for idle-first only when the idle
+  length is right (a 1-against-2 CCK mismatch costs 0.98). "Matches its own
+  reading" is more accurate.
+- **N-4.** The release document's status line and the
+  `HISTORICAL_BOOT_MILESTONE_STATE.md` R0451 row already say "READY FOR
+  RATIFICATION". Once V-1 is applied that is true; until then, add "after
+  attempt 4 §11's V-1".
+
+### 11.6 What remains Francesco's
+
+The five decisions of A1.6 are unchanged.
+
+For **decision 4 (C-IA1)**, the measured facts are now complete:
+- uncontended entries are unaffected by the placement;
+- contended entries (a third of Kickstart's) move by −7.3 CCK or +1–2 CCK
+  depending on the unresolved kind of the step before the acknowledge;
+- P0 is recommended on a minimax rule, by 0.9 CCK, and on H-2;
+- in expectation, Fidelity does not separate P0 from the figure-consistent
+  placements (V-1);
+- one bus trace of an entry under DMA load settles it.

@@ -1,6 +1,6 @@
 # ADR-0024 — E-synchronized CIA access
 
-- **Status:** **RATIFIED** by Francesco in writing, 2026-08-28 — **Amendment A1 (R0451, the autovectored acknowledge as an ESYNC cycle) PROPOSED 2026-09-10, revision 5 2026-09-11; see the end of this document.** Originally ratified ("ok
+- **Status:** **RATIFIED** by Francesco in writing, 2026-08-28 — **Amendment A1 (R0451, the autovectored acknowledge as an ESYNC cycle) PROPOSED 2026-09-10, revision 6 2026-09-11; see the end of this document.** Originally ratified ("ok
   ratifica"), after his own three-check pre-ratification verification
   (executed per-phase test all five phases; the sweep re-run
   confirmed against the transfer-at-anchor shape by two independent
@@ -284,9 +284,9 @@ them.
 
 ---
 
-## Amendment A1 (R0451, PROPOSED 2026-09-10, revision 5 2026-09-11) — the autovectored interrupt acknowledge as an E-synchronized cycle
+## Amendment A1 (R0451, PROPOSED 2026-09-10, revision 6 2026-09-11) — the autovectored interrupt acknowledge as an E-synchronized cycle
 
-**Status:** PROPOSED, revision 5 (Gate 1 of R0451).
+**Status:** PROPOSED, revision 6 (Gate 1 of R0451).
 
 **Review.** Blind Gate 2 (`gate-architecture-review`, Opus), escalated under
 rule 13 at Gate 0: a new bus-cycle kind on the timed bus path, and a ratified
@@ -298,6 +298,9 @@ convention overturned.
 - **Attempt 4 (`…attempt4.md`) returned PASS WITH CONDITIONS**, with no
   blocking finding. Its C-1 measured the placement effect under DMA load,
   which changes what Francesco is told about C-IA1 (A1.2.4, A1.6 item 4).
+  Its verification of revision 5 (§11 of that file) confirmed every
+  condition applied and added one text condition, V-1 (the minimax rule
+  named, with the equal-weight tie), applied in revision 6.
 - This revision applies every finding of the four attempts, with one exception:
   attempt 1's optional M-8 (committing image crops of the scanned manual
   pages) is **declined**. The quotations are verbatim with page and figure
@@ -581,7 +584,7 @@ A1.2.3).
      | 2 CCK idle first | −0.09 | −1.94 |
 
      - **Uncontended entries:** the placement only reassigns E phases, and
-       no placement matters in the mean.
+       no placement moves the mean by more than 0.5 CCK.
      - **Contended entries:** the effect is one-sided, and its sign is set
        by the kind of the pre-acknowledge step, which is unresolved. If the
        step is a stack write (the text layer), P0 leaves each contended
@@ -596,18 +599,25 @@ A1.2.3).
        about 2,500 CCK in 20 s of Amiga time (≈ 0.004 %).
    - **Why P0.** Three grounds, in §7.3 order:
      1. **Fidelity under an unresolved source: P0 has the smallest worst
-        case.** Protocol B-ii gives no ground to rank one layer of the
-        figure above the other, so neither reading may be assumed. Worst-case
-        mean error per contended entry, taken over the two readings:
+        case (a minimax rule).** Protocol B-ii gives no ground to rank one
+        layer of the figure above the other, so neither reading may be
+        assumed. Worst-case mean error per contended entry, taken over the
+        two readings:
         - P0: 7.3 CCK short, if the text layer is right;
-        - PCL first: 8.3–9.2 long, if the line art is right;
-        - idle first: 8.3–9.2 short, if the text layer is right;
+        - PCL first: 8.2–9.2 long, if the line art is right;
+        - idle first: 8.2–9.2 short, if the text layer is right;
         - P1: 8.2–9.2 long, if the line art is right.
 
         Every figure-consistent choice bets on one reading and loses more if
-        that reading is wrong. The margin is narrow (7.3 against 8.2), and
-        it is the only Fidelity ground available until the kind of the step
-        is known.
+        that reading is wrong.
+        - **This is a minimax rule, and only minimax separates the
+          placements.** Weighting the two readings equally, which B-ii also
+          allows, gives every placement lying between them the same expected
+          error: half the gap between the readings, 4.1–4.6 CCK per
+          contended entry depending on whether the line art's step is 1 or 2
+          CCK. Under that rule the placements tie exactly.
+        - So Fidelity prefers P0 only under minimax, by 0.9 CCK (7.3 against
+          8.2). The real tie-break is ground 2, H-2.
      2. **Architectural Correctness (rank 2): H-2.** P0 is the model's
         standing convention H-2, applied to the entry. Each step's bus
         cycles are front-loaded and its internal time is elapsed at the end
@@ -836,8 +846,9 @@ A1.2.3).
   interval, then the acknowledge).
   - In form, either matches the figure on the one point it settles, a
     non-zero offset.
-  - Both were measured, paired (A1.2.4). Each is exact under its own reading
-    and has a worst-case error of 8.3–9.2 CCK per contended entry under the
+  - Both were measured, paired (A1.2.4). Each matches the model's timing
+    under its own reading and has a worst-case error of 8.2–9.2 CCK per
+    contended entry under the
     other reading. P0's worst case is 7.3.
   - Not chosen, on A1.2.4's three grounds: the smallest worst case, H-2,
     and the null uncontended effect.
@@ -986,19 +997,24 @@ A1.2.3).
      non-zero step before the acknowledge. The figure leaves the step's kind
      unresolved: a stack write (text layer) or an idle interval (line art).
    - What each placement does (paired measurement, Kickstart 1.3):
-     - **uncontended entries (two thirds):** no placement matters in the
-       mean;
+     - **uncontended entries (two thirds):** no placement moves the mean by
+       more than 0.5 CCK;
      - **contended entries (a third):** if the step is a stack write, P0 is
        about 7.3 CCK short per entry, the same direction as the shortfall
        this release repays; if it is idle, P0 is 1–2 CCK long.
-   - P0 is recommended because, while the kind is unresolved, it has the
-     smallest worst case: 7.3 CCK, against 8.2–9.2 for every
-     figure-consistent choice. It is also H-2's convention, and it is null
-     for uncontended entries. The margin is narrow.
+   - P0 is recommended on two grounds:
+     - **the smallest worst case:** while the kind is unresolved, P0's worst
+       case is 7.3 CCK, against 8.2–9.2 for every figure-consistent choice.
+       This is a minimax rule. With the two readings weighted equally, all
+       placements tie (4.1–4.6 CCK of expected error), so Fidelity
+       separates them only under minimax, by 0.9 CCK;
+     - **H-2's convention,** which is the real tie-break.
+   - The figures come from one workload at CC-11's one E alignment, and the
+     mechanism behind the contended effect is a hypothesis.
    - Its boot observable is a one-frame shift of Kickstart's display-enable
      against P1, with the hand pixel-identical. The machine-time share is
      negligible either way.
-   - The alternative is a figure-consistent placement: exact if its reading
+   - The alternative is a figure-consistent placement: right if its reading
      is right, worse if it is wrong. It would re-decide ADR-0015's order
      piecemeal (a stack write first) or break H-2 (idle first). Choosing it
      changes only A1.2.4, A1.3's placement items, A1.4's Kickstart figures
