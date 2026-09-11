@@ -2527,6 +2527,28 @@ if(M68K_GCC AND M68K_OBJCOPY)
         COMMENT "R0447: compiling the listening guest (C-major scale on AUD0)")
     add_custom_target(scale68k_bin DEPENDS ${CMAKE_BINARY_DIR}/scale68k.bin)
 
+    # R0459: the MUSIC guest - Wagner's "Walkurenritt" (public domain), the
+    # project's own four-voice stereo reduction of its opening 30 s, on
+    # AUD0-3. Embedded in the target image (guest_image_valkyries.h) after
+    # the scale; like the scale, not a fidelity referent, not in verify.
+    add_custom_command(OUTPUT ${CMAKE_BINARY_DIR}/valkyries68k.bin
+        COMMAND ${M68K_ENV} ${M68K_GCC} ${M68K_CFLAGS} -c ${EXEC_DIR}/crt0.s
+                -o ${CMAKE_BINARY_DIR}/crt0_valkyries.o
+        COMMAND ${M68K_ENV} ${M68K_GCC} ${M68K_CFLAGS}
+                -c ${EXEC_DIR}/valkyries.c -o ${CMAKE_BINARY_DIR}/valkyries68k.o
+        COMMAND ${M68K_ENV} ${M68K_GCC} ${M68K_CFLAGS} -c ${EXEC_DIR}/runtime68k.c
+                -o ${CMAKE_BINARY_DIR}/runtime_valkyries.o
+        COMMAND ${M68K_ENV} ${M68K_GCC} ${M68K_CFLAGS} -T ${EXEC_DIR}/link.ld
+                ${CMAKE_BINARY_DIR}/crt0_valkyries.o ${CMAKE_BINARY_DIR}/valkyries68k.o
+                ${CMAKE_BINARY_DIR}/runtime_valkyries.o
+                -o ${CMAKE_BINARY_DIR}/valkyries68k.elf
+        COMMAND ${M68K_ENV} ${M68K_OBJCOPY} -O binary
+                ${CMAKE_BINARY_DIR}/valkyries68k.elf ${CMAKE_BINARY_DIR}/valkyries68k.bin
+        DEPENDS ${EXEC_DIR}/valkyries.c ${EXEC_DIR}/valkyries_score.h ${EXEC_DIR}/crt0.s
+                ${EXEC_DIR}/runtime68k.c ${EXEC_DIR}/link.ld
+        COMMENT "R0459: compiling the music guest (four voices, stereo)")
+    add_custom_target(valkyries68k_bin DEPENDS ${CMAKE_BINARY_DIR}/valkyries68k.bin)
+
     add_custom_target(busyreal68k
         COMMAND ${CMAKE_COMMAND} -E echo
                 "RTF/D6: running the representative busy guest - about a minute of wall clock"

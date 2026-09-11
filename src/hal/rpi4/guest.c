@@ -18,6 +18,7 @@
 #include "guest_image.h"
 #include "guest_image_busy.h"
 #include "guest_image_scale.h"   /* R0447: the listening guest */
+#include "guest_image_valkyries.h"   /* R0459: the music guest */
 #include "aminds/am_display_sink.h"
 #include "aminds/am_audio_sink.h"
 #include "uart0.h"
@@ -530,11 +531,20 @@ unsigned guest_measure_pacing(am_machine_t *m,
  * nothing) and a time budget instead of the guest's own STOP. Returns the
  * real-time ratio x100 (expect ~100 when paced), 0 on failure.
  */
-unsigned guest_play_scale(am_machine_t *m,
-                          const am_audio_sink_t *aud,
-                          void (*drain)(void *), void *drain_ctx,
-                          void (*on_field)(void *), void *field_ctx,
-                          uint64_t budget_cck)
+/*
+ * R0459: the listening run above, for ANY embedded audio guest - the image
+ * and the label its per-second lines carry are parameters. The scale runs
+ * through it unchanged (guest_play_scale below), and so does the music
+ * guest (guest_play_music). The guest may also end on its own: crt0's STOP
+ * ends the loop, as the budget does.
+ */
+static unsigned guest_play_image(am_machine_t *m,
+                                 const unsigned char *image, uint32_t image_size,
+                                 const char *tag,
+                                 const am_audio_sink_t *aud,
+                                 void (*drain)(void *), void *drain_ctx,
+                                 void (*on_field)(void *), void *field_ctx,
+                                 uint64_t budget_cck)
 {
     unsigned char vector_image[8];
     uint64_t steps = 0;
@@ -548,9 +558,9 @@ unsigned guest_play_scale(am_machine_t *m,
     if (am_machine_init(m) != AM_OK) {
         return 0u;
     }
-    for (i = 0u; i < GUEST_IMAGE_SCALE_SIZE; i++) {
+    for (i = 0u; i < image_size; i++) {
         if (am_memory_storage_write8(&m->memory, address,
-                                     k_guest_image_scale[i]) != AM_OK) {
+                                     image[i]) != AM_OK) {
             (void)am_machine_shutdown(m);
             return 0u;
         }
@@ -602,7 +612,9 @@ unsigned guest_play_scale(am_machine_t *m,
              * are back - as the release's own audible test: the scale must
              * stay clean by ear with them, and fifo_empty_drains stay 0. */
             if (m->timing.cck >= next_mark) {
-                uart0_puts("        [scale] second ");
+                uart0_puts("        [");
+                uart0_puts(tag);
+                uart0_puts("] second ");
                 put_dec_width(next_mark / (uint64_t)AM_TIMING_CCK_HZ_PAL, 0);
                 uart0_puts(" cck=");
                 put_dec_width(m->timing.cck, 0);
@@ -619,7 +631,9 @@ unsigned guest_play_scale(am_machine_t *m,
     (void)am_machine_shutdown(m);
 
     ms = ((t1 - t0) * 1000u) / timer_hz();
-    uart0_puts("        [scale run] steps=");
+    uart0_puts("        [");
+    uart0_puts(tag);
+    uart0_puts(" run] steps=");
     put_dec_width(steps, 0);
     uart0_puts(" cck=");
     put_dec_width(m->timing.cck, 0);
@@ -631,6 +645,33 @@ unsigned guest_play_scale(am_machine_t *m,
     }
     /* ratio x100 = (Amiga ms / wall ms) x 100; Amiga ms = cck * 1000 / CCK_HZ */
     return (unsigned)(((m->timing.cck * 1000u / AM_TIMING_CCK_HZ_PAL) * 100u) / ms);
+}
+
+unsigned guest_play_scale(am_machine_t *m,
+                          const am_audio_sink_t *aud,
+                          void (*drain)(void *), void *drain_ctx,
+                          void (*on_field)(void *), void *field_ctx,
+                          uint64_t budget_cck)
+{
+    return guest_play_image(m, k_guest_image_scale, GUEST_IMAGE_SCALE_SIZE, "scale",
+                            aud, drain, drain_ctx, on_field, field_ctx, budget_cck);
+}
+
+/*
+ * R0459 - THE MUSIC RUN. Wagner's "Walkurenritt" (public domain), the
+ * project's own four-voice stereo reduction of its opening 30 s
+ * (tests/execution/valkyries.c): AUD0 and AUD3 on the left, AUD1 and AUD2
+ * on the right. The guest times itself by the beam (1500 frames) and ends
+ * with STOP; the budget is a bound.
+ */
+unsigned guest_play_music(am_machine_t *m,
+                          const am_audio_sink_t *aud,
+                          void (*drain)(void *), void *drain_ctx,
+                          void (*on_field)(void *), void *field_ctx,
+                          uint64_t budget_cck)
+{
+    return guest_play_image(m, k_guest_image_valkyries, GUEST_IMAGE_VALKYRIES_SIZE, "music",
+                            aud, drain, drain_ctx, on_field, field_ctx, budget_cck);
 }
 
 #ifdef AMINDS_KICKSTART
