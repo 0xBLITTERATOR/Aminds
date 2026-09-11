@@ -10,7 +10,7 @@ For every boot:
   /dev/ttyUSB0`, and paste the whole log;
 - **boots 1 and 3:** take a photograph of the hand screen.
 
-## Boot 1 — `kernel8-r0456-ks.img`
+## Boot 1 — `kernel8-r0456-ks.img` — DONE 2026-09-11, ALL OK (`../../docs/gate4_target_boot1.md`)
 
 785,748 B, sha256 `4f1b77b7…`; R0449 + R0456. This is **R0456's
 presentation.**
@@ -33,10 +33,10 @@ R0422 keyboard banner appears. The session reads:
 - capacity;
 - the paced line's `fifo_empty_drains` and `max_drain_gap_us`.
 
-## Boot 3 — `kernel8-r0454-ks.img`
+## Boot 3 — `kernel8-r0454a1-ks.img` (restaged 2026-09-11 with ADR-0056 A1)
 
-798,232 B, sha256 `2d28004e…`; R0449 + R0456 + R0454. This is **R0454's
-audio via DMA on Kickstart.**
+798,824 B, sha256 `655a7d0e…`; R0449 + R0456 + R0454 with Amendment A1.
+This is **R0454's audio via DMA on Kickstart.**
 - **At start-up:** a line with the DMA channel, `LITE`, and the self-test
   result (both stages must PASS).
 - **The scale:** clean.
@@ -47,19 +47,22 @@ audio via DMA on Kickstart.**
   counters.
 - Let it run ≥ 60 s.
 
-## Boot 4 — `kernel8-r0454-rpo.img`
+## Boot 4 — `kernel8-r0454a1-rpo.img` (restaged 2026-09-11 with ADR-0056 A1)
 
-542,186 B, sha256 `92d0ae65…`. This is **R0454's R-PO** (ADR-0056 D8.6)
-and the one-shot FIFO timing (D8.10). Let the run finish.
+542,744 B, sha256 `6996d5c4…`, from the same merged tree as boot 3
+(R0449 + R0456 + R0454 with A1), without the ROM. This is **R0454's R-PO**
+(ADR-0056 D8.6) and the one-shot FIFO timing (D8.10). Let the run finish.
 
 **Report after each boot:** the log, what you saw, and what you heard. If
 any boot prints `fallback=`, report it as it is: the reason is in the
 line.
 
-**The rule for boots 3 and 4, pre-declared (ADR-0056 A1.3).** These images
-carry D7's rule 1 as ratified, before Amendment A1. A
-`fallback=stall-rule-1-hold` line cannot tell A1's conflict (F2) from a
-genuine stall. If it appears, it **voids that boot's DMA reading**: the
-boot is neither a pass nor excused as F2, and its reading is re-taken on an
-A1 build. A clean reading carries over to the A1 build, except D8.6 (R-PO
-capacity), which A1.3 conditions on the Gate 5 image's diff.
+**Boots 3 and 4 are A1 builds** (restaged 2026-09-11, after Francesco
+ratified A1). The pre-A1 images are renamed `…-preA1-SUPERSEDED.img` in
+`~/aminds-target-images/`; do not use them.
+- **A `fallback=` line is now a real reading.** F2's false trip is gone, so
+  any fallback means what its reason says.
+- **Boot 4's composition is the one that ships.** The pre-A1 R-PO image
+  was built from R0454's branch alone, without R0456's per-field clean.
+  This one comes from the merged tree, so D8.6's capacity reading applies
+  to the integrated image.
