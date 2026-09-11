@@ -17,7 +17,7 @@
 > claimant and the record format is unchanged.
 
 
-- **Status:** **RATIFIED by Francesco, in writing, 2026-08-28**
+- **Status:** **Amendment A1 (R0458: a Copper MOVE to a protected register halts the Copper, CC-18 replaced) PROPOSED 2026-09-11; see the end of this document.** **RATIFIED by Francesco, in writing, 2026-08-28**
   ("OK ratifico ADR-0027"). Previously: Accepted subject to
   ratification (2026-08-28, revision 2 + condition pass; the Gate 2 re-attempt returned PASS
   WITH CONDITIONS — twelve, all text, applied and diff-verifiable;
@@ -399,3 +399,167 @@ WAIT/SKIP consume the beam counters R0409 exposed.
 - Denise consumes the Copper's mid-screen register writes (the
   device's whole purpose); the interlace-timing release takes
   node005C.
+
+---
+
+## Amendment A1 (R0458, PROPOSED 2026-09-11) — a Copper MOVE to a register it may not write halts the Copper until a jump strobe or the vertical-blank reload (CC-18 replaced)
+
+**Status:** PROPOSED. It comes from R0458's Gate 0,
+`releases/R0458_KS13_PreHand_Screens/docs/research_gate0.md`. A blind
+Gate 2 (Opus) follows, then Francesco's ratification. Until ratification
+the code keeps CC-18 (Manifest §11.1). It is its own release under §28.3,
+because a validated machine behaviour changes.
+
+**Amends:**
+- D4's paragraph "A BLOCKED move — CC-18 … the Copper CONTINUES";
+- Alternative (D), which recorded the halt as the rejected rival;
+- the Consequences paragraph on "an unbroken stream of suppressed MOVEs";
+- the state-file rows CC-18 and "unbounded denial under a Copper MOVE
+  run".
+
+Each passage is annotated in place at Gate 3. The rest of D4 is
+unchanged: MOVE, WAIT, SKIP, the destination ranges (SRC-2), and a legal
+MOVE's two slots. D1–D3 and D5 are unchanged too.
+
+### A1.1 — The conflict
+
+- **ADR-0027 left the question open, with a trigger.** It adopted CC-18
+  on node0052's full sentence, which gates the WRITE ("prevents a runaway
+  Copper … from accidentally affecting system memory"), and on node0057's
+  "No stop instruction is provided for the Copper". The halt was recorded
+  as the rival, with the trigger "hardware evidence".
+- **What the evidence now shows.** Kickstart 1.3 sets its second Copper
+  list twice to memory whose first instruction is a MOVE to `$000`
+  (research record §2.2, each writer traced to its instruction):
+  1. graphics init sets `gb_LOFlist := copinit + $A0` (`$4C0`, 64 bytes
+     past copinit's 96-byte allocation, zeroed by exec's chip-RAM clear);
+  2. intuition's first LoadView copies a list pointer through a NULL
+     `LOFCprList`, which reads address 4 (ExecBase `$C00276` → `$276`
+     after the 18-bit truncation).
+- **What CC-18 does with that.** The Copper walks 17,097 illegal MOVEs,
+  68 KB, per frame. The CPU gets about 3 % of its slots for 3 s. The walk
+  then reaches memory intuition wrote and executes garbage: the green HAM
+  frame and the `$780`/`$380` bands Francesco saw on the Pi. The hand
+  arrives at 7.9 s.
+- **So the model has diverged from every observed 1.3 boot.** The OS
+  shipped, and it boots cleanly on the machine, twice per boot relying on
+  what happens after an illegal MOVE.
+
+### A1.2 — What the sources establish, and what they do not
+
+- **Primary (the AHRM corpus, the complete sweep in research record §3.1):**
+  - The AHRM establishes the gate: node0052 ("cannot be written by the
+    Copper"), node0029 and Appendix C.
+  - It establishes the documented stops: node004B and node0057, the
+    impossible WAIT and COPEN.
+  - It establishes the reload paths: node0050 and node0051, a strobe and
+    the VB reload at COP1LC.
+  - **It is silent on what the Copper does after fetching a MOVE whose
+    destination it cannot write.**
+  - node0057's "No stop instruction is provided" describes the documented
+    instruction set. It does not describe the illegal-access path.
+  - node0052's sentence is compatible with both readings.
+- **Secondary (Manifest §4.3.1, each evaluated in research record §3.3):**
+  - **Commodore's own Kickstart 1.3 on the original machine** (the
+    admitted class, gross outcome only). It depends on a halt twice per
+    boot and boots cleanly.
+  - **Francesco's recollection** of the real A500, the same class: no such
+    artefacts.
+  - **Two independent, hardware-calibrated emulators.** WinUAE 5.0.0
+    (`custom.cpp`, `test_copper_dangerous`) and vAmiga (`CopperEvents.cpp`)
+    both stop the Copper on an illegal MOVE, until a COPJMP strobe or the
+    vertical blank. Their register boundaries are exactly AHRM Appendix
+    C's (node00AC). They are code, not documents, so they are hypothesis
+    grade, read as a cross-check and never as a code donor (the Emu68
+    footing).
+  - **Nothing points the other way.**
+
+**H-1 is therefore adopted as a convention with a hardware trigger, not
+as fact** (§6.4). Its trigger is a Copper bus trace of a MOVE to a
+protected register on an OCS A500. This is the same shape as C-BL13 at
+R0450: a convention replaced when its own trigger fires in the admitted
+evidence class.
+
+### A1.3 — The decision
+
+**CC-18 is replaced by CC-18′.** A Copper MOVE whose destination
+`cop_move_allowed` refuses:
+- consumes its two fetch slots (4 CCK). This is node002A's cycle shape,
+  as before: the IR2 fetch is the cycle the MOVE executes in.
+- **Then halts the Copper.** A halted Copper is off the bus: it claims no
+  slot, fetches nothing and compares nothing.
+- **Leaves the halt only by the existing reload paths:** a COPJMP1/2
+  strobe, by a CPU access in either direction or a Copper self-strobe, or
+  the vertical-blank reload at (hpos 0, vpos 0) from COP1LC. The model
+  already implements both; each sets FETCH1 and reloads the PC.
+
+**Mechanism:**
+- one new `cop_state` value, `AM_CHIPSET_COP_HALTED`, added after WAKEUP.
+  FETCH1 stays pinned to 0, and the reset state is unchanged (CC-17);
+- in `cop_execute`, a refused MOVE sets HALTED instead of returning to
+  FETCH1;
+- in `cop_tick`, HALTED returns before the WAIT comparison and the slot
+  claim.
+
+**Left open, with the same trigger** (neither is exercised by the
+Kickstart boot):
+- whether toggling DMACON's COPEN restarts a halted Copper at its current
+  PC. The two emulators disagree. The model keeps its current COPEN
+  semantics, under which a halted Copper stays halted until a strobe or
+  the VB reload;
+- the exact instant, within the IR2 cycle, at which the halt takes
+  effect.
+
+### A1.4 — Alternatives
+
+- **(a) Keep CC-18.** Rejected: the model then contradicts the observed
+  gross outcome of Commodore's own OS on the machine, in the admitted
+  class, and no source supports continuing.
+- **(b) Halt until the vertical-blank reload only** (the rev-1 rival, as
+  first drafted). Rejected: both secondary implementations also resume on
+  a jump strobe, and the strobe is the documented way to restart the
+  Copper (node0051, node0056). Under (b) a CPU strobe written to recover a
+  list would be ignored until the next frame, with no source for that.
+- **(c) Halt on any fetch from outside chip RAM, or on any "poorly formed"
+  list.** Rejected: no source defines a malformed list beyond the
+  protected-register gate, and it would invent a mechanism.
+
+### A1.5 — Consequences
+
+- **The host Kickstart 1.3 boot**, demonstrated on a scratch patch
+  (research record §4.3), goes black → `$444` → `$888` → white → **the hand
+  at f212, 4.24 s**, where it was f394. It shows no green frame and no
+  bands, and its longest CPU step is **248 CCK** (was 68,239). The hand's
+  pixels are identical.
+- **G3-F1 dissolves for this boot.** The 68,241-CCK Copper-held steps
+  were CC-18's. So do the step-granular field boundary's 300-row case and
+  the polled path's clicks in this phase.
+  - R0454's DMA delivery keeps its general rationale: waits the HAL does
+    not own, such as the stage's own status prints (ADR-0056 A2).
+  - Its motivating measurement, however, is annotated as CC-18's
+    artefact, not the machine's.
+- **Legal MOVE runs are unchanged.** A list of legal MOVEs still starves
+  the CPU (node0048, "steals memory cycles … from the 680x0"). The
+  unbounded-denial row is narrowed to legal runs, where it stays true.
+- **From the model's own reset state** (COPEN with no location-register
+  init), the Copper now halts at the first zero pair. It is re-armed at
+  each VB reload and halts again, so the CPU is not starved.
+- **Tests:**
+  - `test_copper.c` group 3: three assertions flip, and the halt/resume
+    cases are added;
+  - `test_agnus_skeleton.c`'s `park_the_copper` is kept and annotated;
+  - `am_bus.c`'s comment gains one sentence.
+- **R0449's Gate 0 hypothesis** ("the copper-garbage flicker should also
+  occur on a real A500") is superseded by this amendment's evidence.
+- **The reference corpus and MCL68 do not use the Copper**, so they are
+  unchanged.
+
+### A1.6 — Decisions for Francesco
+
+1. **Ratify A1:** CC-18 is replaced by the halt, as a convention on
+   convergent secondary evidence, with a hardware trigger. It is not a
+   fact.
+2. **Optional corroboration, in the admitted class.** Does he recall the
+   real A500 (Kickstart 1.3, 512 KB + A501) going grey → grey → white →
+   the hand with no other colour, the hand within about 4–5 seconds? A
+   "yes" corroborates. A "no" is weighed against A1.2, not over it.
