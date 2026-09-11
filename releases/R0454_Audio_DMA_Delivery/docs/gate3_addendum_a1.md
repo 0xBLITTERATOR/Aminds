@@ -107,3 +107,19 @@ from this branch alone, so it lacked R0456's per-field clean. That clean is
 on the paced path, so a D8.6 capacity read on that image could not carry
 over to the integrated image (A1.3). The new R-PO image is the
 configuration that ships.
+
+**The staged images** (2026-09-11). They are staged in
+`~/aminds-target-images/`, never committed and never pushed. The scratch
+merge is local commit `c67917b8`, never pushed. It carries the
+integration-note resolutions: the check script keeps both clauses;
+`main.c`'s two hunks; `am_audio_rpi4_init(&g_audio, g_dma_mask)` in the
+Kickstart stage; `run_end()` at each 5 s status instant; `print_d8_line("[R0454 KS]")`
+after the status line's health fields.
+
+| image | configuration | size | sha256 | cross check |
+|---|---|---|---|---|
+| `kernel8-r0454a1-ks.img` | the Kickstart ROM read in place, from a build directory outside every git work tree (CMake: "allowed"; ROM 262,144 B, `ee05862d…13ca53`) | 798,824 B | `655a7d0eef3bcbe16328607100708f3d82ce536b09e91dd294b26aa4f428f6c8` | 20 PASS, 0 FAIL |
+| `kernel8-r0454a1-rpo.img` | default, no ROM | 542,744 B | `6996d5c44f8c0c873060d88970d7b6ea9917d93237fc732e437ba9db2d5a2af2` | 20 PASS, 0 FAIL |
+
+Both builds show only the four known `freestanding.c:113` warnings. The
+pre-A1 images are renamed `kernel8-r0454-{ks,rpo}-preA1-SUPERSEDED.img`.
