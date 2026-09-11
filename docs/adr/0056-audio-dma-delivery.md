@@ -1296,7 +1296,8 @@ session (boots A and B, 2026-09-11;
     reading.
 - **Next:** Francesco's ratification. The three blind Gate 2 reviews are
   `releases/R0454_Audio_DMA_Delivery/docs/gate2_review_a3_attempt1.md`,
-  `…attempt2.md` and `…attempt3.md`.
+  `…attempt2.md` and `…attempt3.md`; the mechanical verification pass of
+  revision 4 is `…attempt4.md`.
 - **Gate 3 addendum:** runs on Opus, the base ADR's rule-13 escalation,
   unchanged (rule 14).
 - **Release (§28.3).** A3 is carried in R0454, for the same reason as A1
@@ -1410,8 +1411,8 @@ modelled.**
     - ring drops;
     - the queue's own slow motion, the settle.
   - One field's step, even at −100 units, moves the real queue by about
-    1.7 samples, 100 / 65,536 × 1,107.05, where 1,107.05 pairs is one
-    field's production (the model's PAL field, below).
+    1.7 samples, 100 / 65,536 × 1,106.6, where 1,106.6 pairs is the tap's
+    own production over one field (the model's PAL field, below).
 - **Both paths sample at the same point.** On the polled path the sample is
   the ring alone, which the drain empties at the same PWM rate, and the
   uncounted FIFO adds up to 32 pairs.
@@ -1795,7 +1796,9 @@ ratification):
     `am_timing.c` clears the flop at every wrap that finds LACE clear
     (ADR-0040's C-IL3). No A3 stage interlaces: the scale writes no
     `BPLCON0`, the busy guest writes `0x1200`
-    (`tests/execution/busy.c:195`), and Kickstart reads `$2302`/`$0302`
+    (`tests/execution/busy.c:195`), the music guest writes no `BPLCON0`
+    either (`tests/execution/valkyries.c`), and Kickstart reads
+    `$2302`/`$0302`
     (`05-…:110-121`). The same capture settles it by counting:
     `frame=250` at t = 5 s, `frame=500` at 10 s and `frame=3004` at 60 s
     are 70,824-CCK fields.
@@ -1850,13 +1853,17 @@ ratification):
   - the 250-field edge;
   - the reset;
   - that the snapshot is unchanged by later updates;
-  - a scripted sawtooth sequence reaching `q_dl_dmax5` ≥ 86;
+  - a scripted sawtooth at the derived phase advance, 0.32441 of a segment
+    per field, whose wrap fields drive `q_dl_dmax5` to about 173;
+  - **a no-wrap sawtooth of 83-pair steps, which must stay below 86.** It
+    is the case that tests the threshold's semantics, 83.05 < 86 < 134;
   - a scripted lead-dip sequence staying ≤ 39.
 - **The mutation set,** each of which the test must kill:
   1. the live step in place of the snapshot;
   2. an unsigned lead;
-  3. "≤" in place of "<" in a minimum's update — killable only through the
-     companion lead, which is why A3.5 records it;
+  3. "≤" in place of "<" in `rs_step_min5`'s update — killable only
+     through the companion lead, which is why A3.5 records it. The other
+     three minima carry no companion, so there the mutant is equivalent;
   4. a first difference taken across the window's edge;
   5. the lead's sign inverted in `q_dl`;
   6. the mean's count including pre-window fields;
@@ -1908,8 +1915,10 @@ there: R0459 merged after the A2 images were built. Gate 3 disposes of it.
   D7 makes sticky for the rest of the boot — would first appear at the next
   stage's line, and would be attributed to the wrong stage.
 - **Its in-run prints fit A2.2(1)'s budget.** One line per Amiga second,
-  36 characters, about 3.1 ms, against 18.5 ms at the scale's own f₀ = 5.
-  That disposes of A2.5's in-run-print row for it.
+  38–40 characters, about 3.5 ms: it is the scale's own line, printed by
+  the same `guest_play_image` path with the stage's tag. Against P + W ≤
+  18.5 ms at the scale's own f₀ = 5, with W the steady-state producer gap
+  of 41–86 µs, that disposes of A2.5's in-run-print row for it.
 - **Its D8 counters are reported,** not binding. It is a listening object
   (A3.5's re-read).
 
@@ -1932,7 +1941,7 @@ there: R0459 merged after the A2 images were built. Gate 3 disposes of it.
   instruments above are reported.
 
 **Decisions for Francesco:**
-1. **Whether to ratify A3 revision 3.** It trades as follows:
+1. **Whether to ratify A3 revision 4.** It trades as follows:
    - **The binding band check** becomes the end-of-run step against R0447's
      end-of-run band. It is like with like, but weak: every recorded end
      value meets it, crackling runs included. It is also fragile per
@@ -1943,7 +1952,9 @@ there: R0459 merged after the A2 images were built. Gate 3 disposes of it.
      the DMA path.
    - **Your ear becomes the binding guard** for pitch wobble, with item 5's
      disposition: heard on the scale or R-PO, the DMA path does not ship.
-2. **Whether `q_dl_dmax5` < 86 pairs binds already at this reading.**
+2. **Whether `q_dl_dmax5` binds already at this reading.** Binding would
+   mean: zone 3 (≥ 86 pairs) fails and the DMA path does not ship; zone 2
+   passes, and still obliges the register row's investigation.
    - **Recommended: report-only.** The instrument has never run on
      silicon. Its bound of 39 pairs is derived, but a first reading
      validates the derivation.
