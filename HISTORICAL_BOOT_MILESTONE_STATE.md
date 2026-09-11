@@ -78,6 +78,13 @@ subagents at their frontmatter defaults). No milestone pin.
 > 7. **R0458**: ADR-0027 A1 RATIFIED 2026-09-11; Gate 3 and host Gate 4
 >    done on its branch (the hand at f212, no green, no bands). Waits on the
 >    target reading. R0449's freeze waits for it (a clean screen first).
+> 9. **THE NEXT TARGET SESSION** (one sitting, two boots):
+>    `releases/R0454_Audio_DMA_Delivery/tests/target/session_run_sheet_final.md`.
+>    The images `kernel8-r0454a2-ks.img` and `kernel8-r0454a2-rpo.img` are
+>    built from main + R0449 + R0458 + R0454 (A1 + A2), with verify green on
+>    the merged tree. It reads R0458 (the pre-hand screens), R0454 (D8 per
+>    A2, with the sides) and R0449's clean screen. Then the Gate 5s, in the
+>    order R0458 → R0449 → R0454.
 > 8. **R0454's target reading** (boots 3–4): D8.1, D8.3, D8.6, D8.9 and
 >    D8.10 PASS, and D8.2/D8.4 pass on the scale and R-PO. Open: G4T-A1
 >    (Kickstart's counters broken by the stage's own 64 ms status prints),
