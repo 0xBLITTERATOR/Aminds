@@ -1123,20 +1123,25 @@ enum {
  * one. Change this enumerator's value and a memset-initialized chipset
  * starts in a different state from a reset one.
  *
- * THERE IS NO HALTED STATE, and its absence is CC-18 (ADR-0027
- * Decision 4 / Alternative D, adopted at revision 2): a MOVE the CDANG
- * gate blocks has its WRITE suppressed and the Copper CONTINUES.
- * node0052's full sentence gates the write ("Preventing the Copper from
- * accessing the blitter control registers prevents a runaway Copper ...
- * from accidentally affecting system memory" - the runaway RUNS,
- * harmlessly), and node0057 enumerates the only two stop mechanisms
- * there are: the impossible WAIT, and COPEN.
+ * HALTED - R0458 (ADR-0027 Amendment A1, ratified 2026-09-11; CC-18'):
+ * a MOVE the CDANG gate refuses consumes its two fetch slots and HALTS
+ * the Copper: off the bus, no fetch, no compare. Only the vertical-blank
+ * reload (cop_tick, (0,0), unconditional - D5) and a CPU access to
+ * COPJMP1/2 (am_chipset_custom_strobe) leave it; both already set FETCH1
+ * and reload the PC. The primary sources are silent on a refused MOVE;
+ * the halt is a convention on the admitted class (Kickstart 1.3 relies
+ * on it twice per boot; Francesco's A500) plus WinUAE/vAmiga as
+ * secondary cross-checks, with a hardware trigger. It REPLACES CC-18
+ * (write suppressed, Copper continues), whose "node0057 enumerates the
+ * only stop mechanisms" reading A1 retracts: node0057 does not say
+ * "only".
  */
 enum {
     AM_CHIPSET_COP_FETCH1 = 0,   /* PINNED 0 - CC-17; reads IR1 at cop_pc */
     AM_CHIPSET_COP_FETCH2,       /* reads IR2, then decodes and executes */
     AM_CHIPSET_COP_WAITING,      /* off the bus (F-CP3) - no slot claims */
-    AM_CHIPSET_COP_WAKEUP        /* F-CP1's "one extra memory cycle to wake up" */
+    AM_CHIPSET_COP_WAKEUP,       /* F-CP1's "one extra memory cycle to wake up" */
+    AM_CHIPSET_COP_HALTED        /* R0458 (ADR-0027 A1): a refused MOVE - off the bus until VB or a CPU strobe */
 };
 
 /*
@@ -1585,7 +1590,7 @@ typedef struct am_chipset {
      *             OBSERVABLE STATE, not a register: COPINS $08C is the
      *             dummy address the Copper generates while loading it,
      *             not an address anyone writes (Decision 1).
-     * cop_state - one of the four AM_CHIPSET_COP_* values above.
+     * cop_state - one of the five AM_CHIPSET_COP_* values above.
      * cop_claimed - THIS colour clock's claim, the same SINGLE-SPELLING
      *             pattern bpl_claimed is (ADR-0027 D3): the tick
      *             decides and records, am_chipset_copper_claims reads

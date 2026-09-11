@@ -507,7 +507,11 @@ am_status_t am_bus_cpu_cycle(am_bus_t *bus, uint32_t address,
              * at a WAIT (F-CP3), which is what real lists do and what
              * test_copper.c's group 9 asserts as an exact count - total
              * starvation for a MOVE run's duration, progress the moment
-             * the list waits.
+             * the list waits. R0458 (ADR-0027 A1, CC-18'): this holds of
+             * LEGAL MOVE runs only - a MOVE to a protected register now
+             * halts the Copper off the bus, so a run through non-list
+             * memory (Kickstart 1.3's copinit + $A0) stops at its first
+             * such pair instead of starving the CPU.
              * The Sec 24.3 row records the residual and names a
              * diagnostic step budget as the option if debugging ever
              * needs one; a step budget would be a debug aid, never
