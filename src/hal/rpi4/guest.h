@@ -55,6 +55,15 @@ unsigned guest_play_scale(am_machine_t *m,
                           void (*on_field)(void *), void *field_ctx,
                           uint64_t budget_cck);
 
+/* R0459: the music guest (Wagner, "Walkurenritt", four voices in stereo,
+ * 30 s of Amiga time, timed by the guest itself) - the listening run's
+ * loader and loop, labelled "[music]". */
+unsigned guest_play_music(am_machine_t *m,
+                          const am_audio_sink_t *aud,
+                          void (*drain)(void *), void *drain_ctx,
+                          void (*on_field)(void *), void *field_ctx,
+                          uint64_t budget_cck);
+
 #ifdef AMINDS_KICKSTART
 /*
  * R0449 - THE KICKSTART STAGE (release document scope item 3; compiled only

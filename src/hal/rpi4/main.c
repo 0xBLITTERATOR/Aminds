@@ -1253,6 +1253,60 @@ void kernel_main(uint64_t entry_exception_level)
     } else {
         uart0_puts("[R0447 LISTEN] fb/audio init failed - no scale.\n");
     }
+
+    /* ---------------------------------------------------------------
+     * R0459 MUSIC - by Francesco's instruction (2026-09-11): after the
+     * scale, 30 s of music "in stereo with every voice Paula has". Wagner's
+     * "Walkurenritt" (public domain), the project's own four-voice
+     * reduction (tests/execution/valkyries.c): the theme on AUD0 and the
+     * whirl on AUD3 (LEFT), the theme an octave down on AUD1 and the bass
+     * on AUD2 (RIGHT). Paced to real time by the governor, through the
+     * same delivery path as the scale; the guest times itself by the beam
+     * and ends at 30.0 s of Amiga time. The ear is the acceptance: the
+     * melody recognisable, in tune, in time, both sides sounding, clean.
+     * --------------------------------------------------------------- */
+    uart0_puts("\n=== Aminds R0459 MUSIC - Wagner, Ride of the Valkyries (4 voices, stereo, 30 s) ===\n");
+    if (am_fb_rpi4_init(&g_fb) == 0 && am_audio_rpi4_init(&g_audio) == 0) {
+        g_audio_sink = am_audio_rpi4_sink(&g_audio);
+        {
+            unsigned r_music;
+            uint32_t flags;
+            uint64_t freq;
+            __asm__ volatile("mrs %0, cntfrq_el0" : "=r"(freq));
+            uart0_puts("[R0459 MUSIC] LISTEN NOW (30 s): theme LEFT and RIGHT (octave down), whirl LEFT, bass RIGHT\n");
+            am_audio_rpi4_reset_counters(&g_audio);
+            g_gapo_armed = 0;
+            (void)am_audio_rpi4_pwm_flags_clear();
+            gov_prime();
+            r_music = guest_play_music(&g_machine, &g_audio_sink, audio_drain_cb, &g_audio,
+                                       gov_field_paced,
+                                       &g_machine, (uint64_t)AM_TIMING_CCK_HZ_PAL * 32u);
+            flags = am_audio_rpi4_pwm_flags_clear();
+            uart0_puts("[R0459 MUSIC] ");
+            uart0_puts("fifo_empty_drains=");
+            put_dec((uint64_t)g_audio.fifo_empty_drains);
+            uart0_puts(" max_drain_gap_us=");
+            put_dec((g_audio.max_drain_gap * 1000000u) / freq);
+            uart0_puts(" paced ratio=");
+            put_dec((uint64_t)r_music);
+            uart0_puts(" ring_dropped=");
+            put_dec((uint64_t)g_audio.dropped);
+            uart0_puts(" produced=");
+            put_dec((uint64_t)g_audio.produced);
+            uart0_puts(" drained=");
+            put_dec((uint64_t)g_audio.drained);
+            uart0_puts(" underruns=");
+            put_dec((uint64_t)g_audio.underruns);
+            uart0_puts(" rs_step=");
+            put_dec((uint64_t)g_audio.rs_step);
+            uart0_puts(" PWM_STA(after)=0x");
+            put_hex32(flags);
+            uart0_puts("\n");
+        }
+        print_health("after the music");
+    } else {
+        uart0_puts("[R0459 MUSIC] fb/audio init failed - no music.\n");
+    }
 #endif /* !AM_ENGINE_PROFILE */
 
 #ifdef AMINDS_KICKSTART
