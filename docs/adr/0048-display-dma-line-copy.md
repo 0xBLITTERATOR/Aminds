@@ -428,6 +428,12 @@ construction (nothing in the model moves).
 - A new board-confined driver (`am_dma_rpi4`) exists for any later HAL
   need (audio buffers are SPSC by value per ADR-0046 R2 — no change
   implied).
+  *[Annotated in place 2026-09-11 (R0454, ADR-0056 "Amends" item 5):
+  `am_dma_rpi4` exists only on the unmerged branch `e6d3fec6`; it was never
+  shipped. The audio DMA driver that ships is a different file,
+  `src/hal/rpi4/am_pwm_dma_rpi4.c` (ADR-0056), which reuses R0440's verified
+  findings and idioms (the legacy bus alias, the clean-to-PoC discipline,
+  the channel reset and `ENABLE` read-modify-write) but not its code.]*
 - If D5's third case fires, Q-DN-COST opens with the presentation side
   exhausted except for 16 bpp, which it evaluates first.
 
