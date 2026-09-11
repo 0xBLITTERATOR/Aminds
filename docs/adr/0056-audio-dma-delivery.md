@@ -1,6 +1,6 @@
 # ADR-0056 — Audio DMA delivery: the PWM FIFO fed by a DREQ-paced DMA-Lite channel from a segment chain with per-segment holds
 
-- **Status:** **Amendment A2 (R0454 Gate 4 target findings G4T-A1–A3, D8's reading rule) PROPOSED 2026-09-11, revision 2 (Gate 2 attempt 1 FAIL, B-1 technical; R-a adopted); see the end of this document.** **Amendment A1 (R0454 Gate 3 finding F2, the watchdog's rule-1 origin) RATIFIED by Francesco in writing, 2026-09-11 ("Ratifico e aspetto le nuove versioni per Pi"), revision 2; see the end of this document.** **RATIFIED by Francesco in writing, 2026-09-11 ("ratifico R0454")**, revision 4, covering D9's decisions as recommended:
+- **Status:** **Amendment A2 (R0454 Gate 4 target findings G4T-A1–A3, D8's reading rule) PROPOSED 2026-09-11, revision 3 (Gate 2 attempt 1 FAIL on B-1, technical, and R-a adopted; attempt 2 FAIL on one citation, the design endorsed); see the end of this document.** **Amendment A1 (R0454 Gate 3 finding F2, the watchdog's rule-1 origin) RATIFIED by Francesco in writing, 2026-09-11 ("Ratifico e aspetto le nuove versioni per Pi"), revision 2; see the end of this document.** **RATIFIED by Francesco in writing, 2026-09-11 ("ratifico R0454")**, revision 4, covering D9's decisions as recommended:
   1. the ADR-0052 D3 amendment, carried in R0454 under §28.3 as inseparable from its objective;
   2. the ≤ 0.58 ms recovery bound;
   3. the prefill to `TARGET_FILL` (≈ 42 ms), with Kickstart's `rs_step` band reported only;
@@ -218,6 +218,10 @@ into the PWM FIFO while it has room.
     *f* = 5 up to ≈ 4 s, and Kickstart's Copper phase (≈ 2–7 s after
     reset) lies inside that ramp.
   - With it, *f* ≥ 6 from the first append.
+    *(Amendment A2, PROPOSED: at a call, not at every instant. The clean
+    scale reads `min_fresh_segments` = 5, because the throttle wait
+    produces nothing and the fresh count dips each field. A2.2(1) states
+    its print budget per stage, from the fresh count at the print.)*
 - **What is protected.** Measured from a call that leaves *f* ≥ 6 fresh
   segments queued ahead of the engine, the chain plays at least
   *f* × 4.6175 ms, **27.7 ms of wall time**, before it can reach a hold.
@@ -926,9 +930,9 @@ the ratified rule makes, at the same call.
 
 ---
 
-## Amendment A2 (R0454, PROPOSED 2026-09-11, revision 2) — D8 read as ratified on the Kickstart stage: a declared run end, in-run prints inside a derived budget, the band read from 5 s
+## Amendment A2 (R0454, PROPOSED 2026-09-11, revision 3) — D8 read as ratified on the Kickstart stage: a declared run end, in-run prints inside a derived budget, the band read from 5 s
 
-**Status:** PROPOSED, revision 2. It comes from R0454's Gate 4 target
+**Status:** PROPOSED, revision 3. It comes from R0454's Gate 4 target
 reading (boots 3 and 4, Francesco, 2026-09-11;
 `releases/R0454_Audio_DMA_Delivery/docs/gate4_target_boot3.md` and
 `gate4_target_boot4.md`).
@@ -939,8 +943,14 @@ reading (boots 3 and 4, Francesco, 2026-09-11;
     shipped chain code: holds 1, late links 2, `min_fresh` 0.
   - Revision 2 adopts the review's repair R-a, and applies C-1 to C-10 and
     m-1 to m-8.
-- **Attempt 2** is a full blind review, with a host-executed check of the
-  Kickstart stage's print budget.
+- **Gate 2 attempt 2** (a full blind review, Opus;
+  `gate2_review_a2_attempt2.md`): FAIL on one citation (B-1, A2.4(d)'s
+  statement of the exception rule).
+  - The design was endorsed, and host-reproduced on the shipped chain code
+    and the unit's engine. The run end at t = 60 s is sound, and the
+    budget's algebra is exact at its boundary.
+  - Revision 3 applies B-1, C-1 to C-3 and m-1 to m-8.
+- **Attempt 3** is a mechanical check.
 - **Ratification** is Francesco's. It is followed by a Gate 3 addendum and
   a re-read on the target.
 
@@ -961,6 +971,9 @@ Until ratification the code keeps D8 as ratified (Manifest §11.1).
     A2.3.
 - D9's residual "Waits longer than D3's interval": its trigger fired;
   A2.5 gives the disposition.
+- D3's "*f* ≥ 6 from the first append." The clean scale reads
+  `min_fresh_segments` = 5: in the throttle wait nothing is produced, so
+  the fresh count dips each field (A2.2(1)).
 
 Not amended:
 - A1.3's inheritance rule stands. D8.6 is simply re-read on the A2 R-PO
@@ -990,8 +1003,8 @@ longer than the queue.**
   - `min_fresh_segments` 3, then 0.
   - The t = 5 s window's own longest wait (10,189 µs) predicts 3 or more
     (6 − 10.19 / 4.6175 = 3.8; the ratified derivation gives 3.6 at
-    11.2 ms). The t = 5 s snapshot precedes the first print, and it is
-    clean.
+    11.2 ms). The t = 5 s snapshot precedes the first status print, and
+    it is clean.
 - **The polled image** (R0456 boot 1) prints about 190 characters per
   status, about 16.5 ms, which is less than its queue. Its counter rose
   142 → 214 within [5, 10] s, which is G3-F1, and is flat from t = 10 s.
@@ -1006,10 +1019,11 @@ longer than the queue.**
   paced stage that is the ordinary refill interval.
 - **Measured:** 4,907,546 and 4,981,949 (the scale), and 38,808 (R-PO
   +pacing).
-- **Why the stages differ by about 520 to 1.** The counter counts calls:
-  call density in the throttle wait differs between the stages, and so
-  does the queue's operating point (the R-PO paced run starts over-full,
-  after the capacity run).
+- **Why the stages differ.** The raw counts differ by about 126 to 1, and
+  the counts per second of window by about 520 to 1. The counter counts
+  calls, and call density in the throttle wait differs between the
+  stages. So may the queue's operating point: that the R-PO paced run
+  starts over-full after the capacity run is a hypothesis (G4T-A3).
 - It is not a measure of the ring falling behind, and "does not increase
   after the prime" is unattainable.
 
@@ -1039,26 +1053,51 @@ derived budget (the review's R-a).**
   - The D8 lines and the delivery line then print **once**.
   - The stage keeps running and presenting afterwards. Its later prints
     fall outside the window, as the scale's and R-PO's do.
-- **In-run prints must fit a budget:** P + W ≤ (6 − 1) × 4.6175 ms =
-  **23.1 ms**.
-  - P is the print's duration: characters × 10 bits / 115,200, CR
-    included, plus the health query's mailbox round-trip. The longest
-    mailbox round-trip measured so far is the flip's, 1,846 µs (R0447 boot
-    10).
-  - W is the longest producer wait of the model the image carries.
-  - 6 is D3's steady-state fresh-segment count. The budget is D8.4's own
-    derivation, rearranged: the fresh count at the first call after the
-    stall stays ≥ 1.
-- **What is printed in-run:** R0449's status line alone. Its per-status D8
-  lines and per-status delivery line are removed.
-- **The status line's cost:** about 190 characters, about 16.6 ms, plus
-  ≤ 1.85 ms, so P ≈ 18.5 ms.
-- **With R0458's composition** (A2.3), W is the steady-state producer gap:
-  41–85 µs on the scale and R-PO, and a longest host step of 248 CCK. The
-  budget holds with about 4.5 ms of margin.
-- **Without it,** W = 11.4 ms and the budget is 11.7 ms, so in-run status
-  lines are suppressed before the t = 15 s line (the Copper phase:
-  `max_step_cck` = 93 from t = 15 s).
+  - **After t = 60 s** the D8 block (about 555 characters, 48 ms) starves
+    the chain outside the window. That produces an R1 hold, silent on
+    Kickstart. R0449's later status lines cannot see it, because a
+    starvation hold keeps the FIFO fed (boot 3: 3 holds with
+    `fifo_empty_seen` = 0).
+- **In-run prints must fit a budget:** P + W ≤ (f₀ − 1) × 4.6175 ms.
+  - **f₀ is the fresh count at the print's start.** From f₀ fresh segments
+    ahead, the chain stays at ≥ 1 through a stall of P + W. This is D8.4's
+    own derivation, rearranged, and the attempt-2 review confirmed it at
+    the boundary on the unit's engine: from f₀ = 6, 5 × S − 8 pairs is
+    clean and 5 × S + 8 is a late link. f₀ = 6 corresponds to a whole
+    queue of ≥ 1,791 pairs at that instant.
+  - **P is the print's duration:** characters × 10 bits / 115,200, CR
+    included.
+    - This is conservative: the UART's 32-entry transmit FIFO (BCM2711
+      §11.1, "Separate 32x8 transmit … FIFO") lets the machine resume
+      before the last 32 characters leave, up to 2.8 ms earlier.
+    - The health query's mailbox round-trip is added as an **assumption**,
+      ≤ 1.85 ms. That figure is the flip's worst drain gap in R0447 boot
+      10, not a measured health-query time.
+  - **W** is the longest producer wait of the model the image carries.
+- **The premise, on Kickstart.** Boot 3's whole-queue snapshots at three
+  status instants read 2,264, 2,191 and 2,262 pairs. Because the status
+  lands 0.4 field later each time, a 60 s run samples every phase. So at
+  a Kickstart status instant, f₀ ≥ 6, with a protection of
+  (2,191 − 511) / 55,441.5 ≈ **30 ms**.
+- **Not every stage meets the premise.** The clean scale reads
+  `min_fresh_segments` = 5, because the throttle wait produces nothing and
+  the count dips each field. From 5, P ≈ 18.4 ms would give a late link.
+  The budget is therefore stated per stage, through f₀.
+- **What is printed in-run:**
+  - R0449's status line: about 190 characters on the wire, **16.5 ms**;
+  - the LED transition lines: 59 characters, 5.1 ms, at a few instants in
+    the first seconds;
+  - nothing else. The per-status D8 lines and per-status delivery line are
+    removed.
+- **The margin.**
+  - With the status line, P ≈ 16.5 + 1.85 = 18.4 ms.
+  - W, under R0458's Copper halt, is the steady-state producer gap: 41–85
+    µs on the scale and R-PO, and a longest host step of 248 CCK.
+  - From the Kickstart evidence (about 30 ms of protection) the margin is
+    about **11 ms**. From the floor f₀ = 6 (23.1 ms) it is about **4.6
+    ms**.
+  - The attempt-2 host model found the line clean at every field phase for
+    machine speeds up to 3× real time.
 - **The error-class evidence** (the review's C-1) is observed over the
   whole run, since nothing is re-armed:
   - `dma_errors`, `dma_stalls`, `dma_fallbacks` and `fifo_empty_seen` are
@@ -1083,10 +1122,15 @@ of the vacuous one.**
 - **What is recorded:** `rs_step_min5` and `rs_step_max5`, from **250
   fields** after the prime. That is Amiga time, the prime's own clock, and
   it is counted in the per-field controller, so no timer read is added.
-  They are reset by the prime, and an empty pair prints `none`.
+  They and their field count are reset by the prime and by
+  `am_audio_rpi4_reset_counters`, and an empty pair prints `none`.
 - **D8.5's band** is read on the from-5 s pair, on the scale and R-PO
-  (the ratified clause, now readable). On Kickstart it is reported only,
-  as ratified.
+  (the ratified clause, now readable).
+- **On Kickstart the band stays report-only,** as ratified, but on a new
+  ground. D8.5's Copper-phase reason no longer applies under R0458. The
+  ground now is that R0447's band was measured on the scale's and R-PO's
+  workloads, and Kickstart's first reading under R0458 is the one that
+  could found a band of its own, as a later pre-declaration.
 - **The ±2 % clause is replaced by a new pre-declared criterion,** which
   replaces a vacuous one: from 5 s after the prime, the step is never at a
   clamp, **64,225** or **66,847**. It binds on the scale and R-PO. On
@@ -1095,41 +1139,41 @@ of the vacuous one.**
 
 ### A2.3 — Composition, acceptance, the Gate 3 addendum, the re-read
 
-**Composition (the review's C-10), pre-declared.** The A2 images are built
-on the merged tree R0449 → R0456 → R0454 (A1 + A2). Whether they also carry
-**R0458's ADR-0027 A1** (the Copper halts on an illegal MOVE) depends on
-Francesco's ratification of that amendment.
-- **If ratified, they carry it,** because that is the configuration that
-  ships.
-  - The Kickstart boot then has no G3-F1 waits. D8.3 and D8.4 on Kickstart
-    are read as they print.
-  - The delivery's tolerance of G3-F1-length waits rests on boot 3's first
-    window, [prime, t = 5 s]: `min_fresh` 3 at a 10.2 ms wait, 0 holds,
-    0 late links, 0 errors. That window is before any print, so its reading
-    is unaffected by G4T-A1, and it stands as evidence. It is no longer a
-    requirement of the configuration that ships.
-- **If not ratified,** the images are built without it, the in-run status
-  lines are suppressed before t = 15 s (A2.2(1)), and D8.3 and D8.4 read
-  the G3-F1 phase in full.
+**Composition, decided.** ADR-0027 A1 (R0458, the Copper halts on a
+refused MOVE) was RATIFIED by Francesco on 2026-09-11 (`dd91174d`).
+- **What the images carry.** The A2 images are built on the merged tree
+  R0449 → R0456 → R0458 → R0454 (A1 + A2). The R0458 code is its Gate 3
+  commit `3a1d9a7a` on `release/r0458-copper-halt`, host `verify` green.
+  **If that code is not ready when the images are built, the images
+  wait.** No image is built without it.
+- **What the Kickstart boot then reads.** It has no G3-F1 waits, so D8.3
+  and D8.4 on Kickstart are read as they print.
+- **The G3-F1 evidence.** The delivery's tolerance of G3-F1-length waits
+  rests on boot 3's first window, [prime, t = 5 s]: `min_fresh` 3 at a
+  10.2 ms wait, 0 holds, 0 late links, 0 errors. That window is before any
+  status print, so G4T-A1 does not affect it, and it stands as evidence.
+  It is no longer a requirement of the configuration that ships.
 
 **The Gate 3 scope:**
 - In the Kickstart integration (`guest.c` and `main.c`, the R0449 stage):
   - `run_end()` only at the t = 60 s status;
   - the D8 lines and the delivery line printed once after it;
-  - the per-status D8 and delivery lines removed;
-  - the in-run suppression before t = 15 s, only if the image lacks
-    R0458.
+  - the per-status D8 and delivery lines removed.
 - `am_audio_rpi4.c`: `rs_step_min5`/`max5`, counted in fields from the
   prime.
 - `main.c`: `print_d8_line` prints them, `none` when empty.
-- **A host case on the unit's engine** (the review's B-1 requirement):
-  - steady state, then a production stall whose length, in pairs, is the
-    budget's (5 × S), then recovery: the window stays clean (holds 0, late
-    links 0, `min_fresh` ≥ 1);
-  - a stall of more than 7 × S: a hold.
+- **Two host cases on the unit's engine** (attempt 1's B-1 requirement,
+  in attempt 2's corrected form):
+  1. **From the premise's boundary state:** 6 fresh segments ahead, the
+     current segment within one call of its end, and the ring holding
+     less than S. A stall of 5 × S less one call's slack stays clean
+     (holds 0, late links 0, `min_fresh` ≥ 1). A stall of 5 × S plus
+     one call's slack gives a late link.
+  2. **A stall longer than the whole queue at its start** (chain plus ring)
+     gives a hold.
 
-  The ordering is asserted, not millisecond thresholds, because the unit's
-  engine runs on its own time scale.
+  Both are expressed in pairs, because the unit's engine runs on its own
+  time scale.
 - The integration diff committed under
   `releases/R0454_Audio_DMA_Delivery/docs/`, so that the images' source is
   recorded (the review's m-7).
@@ -1161,12 +1205,20 @@ exception is admitted on it.
   (`min_fresh_segments` = 5), so the count can read above zero on a clean
   run. D8.2 and D8.4 already bind the audible consequence, and
   `min_fresh_segments` already reports depth.
-- **(d) Excuse boot 3's failures without changing D8.** Rejected. The
-  project's precedent admits a one-time, recorded exception to a
-  pre-declared condition only when its cause is fully identified and a
-  re-measurement is impractical (ADR-0051, "The D6 target-gate, and
-  Francesco's one-time exception (recorded)"; ADR-0054 A1's re-based host
-  floor). Here the re-read costs one sitting.
+- **(d) Excuse boot 3's failures without changing D8.** Not chosen.
+  - **The project's rule, in the record's own terms.** "A pre-declared
+    numeric condition may not be passed through silently; it may be
+    excepted once, recorded and motivated (the R0443/ADR-0051 precedent)"
+    (ADR-0054 A1, D5's host-floor disposition).
+  - **When it was used before.** The live register's RTF-3 row (RULING
+    2026-09-06) applied it where "the condition detects structural
+    deficits" and the trigger was not one, followed by a pre-declared
+    re-measure rule with "NO further exceptions". ADR-0051 granted its
+    exception with the target confirmation still owed.
+  - **Why A2 does not use it.** Boot 3's trigger is a diagnostic artefact,
+    the stage's own prints, which such an exception could cover. A2
+    corrects the instrument instead and re-reads in one sitting. That
+    re-read is the pre-declared rule, with no further exception.
 
 ### A2.5 — Register
 
@@ -1175,18 +1227,24 @@ exception is admitted on it.
   - The disposition: the cause is the stage's own in-run prints (G4T-A1),
     repaired by A2.2(1)'s budget.
   - The row stays open with its trigger.
-- **A new row: in-run prints on any stage are bounded by P + W ≤ 23.1 ms**
+- **A new row: a stage's in-run prints are bounded by P + W ≤ (f₀ − 1) ×
+  4.6175 ms**, where f₀ is that stage's fresh count at the print instant
   (A2.2(1)).
+  - On Kickstart, f₀ ≥ 6 (boot 3's snapshots).
+  - On the scale, f₀ = 5 gives 18.5 ms, and its per-second lines (about
+    2.6 ms) fit.
   - Owner: Platform Output.
-  - Trigger: a stage that adds in-run prints or a longer wait, or D8
-    counters non-zero on a paced run.
+  - Trigger: `dma_hold_episodes` or `dma_late_links` > 0, or
+    `min_fresh_segments` = 0, on a paced run; or a stage that adds in-run
+    prints or a longer wait.
 - **A new row: G4T-A1 to G4T-A3.**
   - Owner: R0454, blocking its Gate 5.
   - Trigger: the A2 re-read.
 
 ### A2.6 — Decisions for Francesco
 
-1. **Ratify A2 revision 2**, with R-a (a declared Kickstart run end and a
-   print budget). R-b is the alternative.
-2. The images' composition follows **his ratification of ADR-0027 A1**
-   (R0458). They carry it if he ratifies it (A2.3).
+1. **Ratify A2 revision 3**, with R-a: a declared Kickstart run end at
+   t = 60 s, and in-run prints under a stated, evidenced budget. R-b is
+   the alternative.
+2. **Nothing to decide on composition.** His ratification of ADR-0027 A1
+   already settled it: the images carry R0458 (A2.3).
