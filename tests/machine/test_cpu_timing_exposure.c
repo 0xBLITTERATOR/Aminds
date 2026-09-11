@@ -29,7 +29,10 @@
  * WHAT IS DELIBERATELY NOT HERE, and who owns it: any charging, wiring
  * or clock interaction (the bus-wiring Release / ADR-0015 - nothing in
  * R0326 changes the machine's observable execution timeline);
- * interrupt-entry cost, vectors 24-31 (H-6); the reset SEQUENCE's own
+ * interrupt-entry cost, vectors 24-31 (H-6 - repaid at R0451 by
+ * ADR-0024 A1; the last test below asserts the entry's publication,
+ * since R0353 and EXACT since R0451, and the cost is the machine
+ * suites'); the reset SEQUENCE's own
  * cost, Table 8-14 RESET 40(6/0) (ADR-0013 obligation C(i)); Trace
  * (vector 9) and A-line/F-line (10/11 - Table 8-14 has no row for
  * them, so publishing one would fabricate); the ACTUAL access counts
@@ -752,14 +755,31 @@ static void test_publication_is_deterministic(void)
  * publication behaviour is deliberate and asserted, never incidental -
  * survives in its new form. R0326's own zero-diff-on-am_cpu.h posture
  * ended with R0352; this is the first Release to change the primitive.
+ *
+ * REVISED AGAIN AT R0451, recorded the same way (ADR-0024 Amendment A1,
+ * ratified by Francesco 2026-09-11; A1.2.6 names this check among the
+ * fourteen). The entry now PERFORMS the interrupt acknowledge, as one
+ * E-synchronized CPU-space word cycle at its start, so the printed
+ * cell's footnote - "the interrupt acknowledge cycle is assumed to take
+ * four clock periods" - is no longer a condition this machine fails to
+ * satisfy: the acknowledge's real length composes on top of the cell,
+ * as a CIA access's E wait composes on top of an instruction's (ADR-0024
+ * D4). X-C7 is DISCHARGED and H-6 repaid, and the same cell, 44(5/3),
+ * is published EXACT (A1.2.3; R0425's X-C1 -> EXACT is the precedent).
+ * The test was named ..._publishes_convention_x_c7 until R0451; it is
+ * renamed for what it now asserts, and its fixed fact - a taken entry
+ * publishes the Interrupt cell, a not-taken request nothing - is
+ * unchanged. At this bench posture (no bus attached) the acknowledge is
+ * a no-op, like every accessor, so the publication is all there is to
+ * observe here; the timed behaviour is test_iack_esync.c's.
  */
-static void test_the_interrupt_primitive_publishes_convention_x_c7(void)
+static void test_the_interrupt_primitive_publishes_the_interrupt_cell_exact(void)
 {
     am_cpu_t cpu = {0};
     am_memory_t memory = {0};
     int taken = 0;
 
-    printf("test_the_interrupt_primitive_publishes_convention_x_c7\n");
+    printf("test_the_interrupt_primitive_publishes_the_interrupt_cell_exact\n");
     seed_instruction(&cpu, &memory, 0x00000100u, AM_CPU_OPCODE_NOP);
     am_cpu_execute_instruction(&cpu, &memory);
     CHECK(timing_is(&cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, 4u, 1u, 0u),
@@ -779,12 +799,12 @@ static void test_the_interrupt_primitive_publishes_convention_x_c7(void)
     CHECK(am_cpu_request_autovector_interrupt(&cpu, &memory, 7u, &taken) == AM_OK,
           "a level 7 interrupt request is accepted");
     CHECK(taken == 1, "the interrupt was really taken - entry completed");
-    CHECK(timing_is(&cpu, (uint16_t)AM_CPU_TIMING_KIND_CONVENTION, 44u, 5u, 3u),
-          "*** X-C7 (R0353, ADR-0015 Decision 10): the taken interrupt publishes Table 8-14's "
-          "Interrupt row 44(5/3) AS PRINTED, kind CONVENTION - its footnote, \"the interrupt "
-          "acknowledge cycle is assumed to take four clock periods\", is disclosed through the "
-          "kind and not silently corrected, because the Amiga's acknowledge is autovectored "
-          "and E-clock-synchronised and H-6 remains OPEN");
+    CHECK(timing_is(&cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, 44u, 5u, 3u),
+          "*** the taken interrupt publishes Table 8-14's Interrupt row 44(5/3) AS PRINTED, "
+          "kind EXACT - R0451 (ADR-0024 A1.2.3): X-C7 (R0353, ADR-0015 Decision 10) is "
+          "DISCHARGED, because the entry now performs the autovectored, E-synchronized "
+          "acknowledge the footnote's \"four clock periods\" assumed away, and its excess "
+          "composes on top of the cell; H-6 is repaid");
     CHECK(cpu.stopped == 0,
           "and the entry cleared the stopped state - already clear here, since this CPU was "
           "running: the exit from STOP is the entry primitive's, never the caller's");
@@ -821,7 +841,7 @@ int main(void)
     test_an_uninitialized_cpu_leaves_the_field_untouched();
 
     test_publication_is_deterministic();
-    test_the_interrupt_primitive_publishes_convention_x_c7();
+    test_the_interrupt_primitive_publishes_the_interrupt_cell_exact();
 
     printf("\n");
     if (g_failures == 0) {

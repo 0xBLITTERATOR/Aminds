@@ -137,6 +137,15 @@ execution.
      BRA via its own non-resolver-shared handler), JMP/JSR (X-P11),
      RTS/RTR/RTE, and exception entry (TRAP X-P2, Privilege Violation
      X-P3, Divide-by-Zero X-P4, Address Error X-P5, interrupt X-P16).
+
+     > **Annotation, 2026-09-11 — ADR-0024 A1 (R0451, ratified 2026-09-11); a §28.3 correction approved
+     > by Francesco in the same act (A1.6 item 5, set (b)).** "Interrupt
+     > X-P16" does **not** belong in this list: the shipped model does
+     > not refill the queue at an interrupt entry. The entry is not
+     > reached through `am_cpu_execute_instruction`, where the tail
+     > fetch-ahead lives, so the handler-prefetch pair is never performed
+     > after it. The other exception entries listed are instruction-
+     > originated and are unaffected by this correction.
    - **SR-changing instructions (added at Gate 2, Condition B2 — the
      first draft omitted this despite `am_cpu.c:1242` documenting it):**
      MOVE to SR (12 modes) and ANDI/ORI/EORI to SR (3) change the S/T
@@ -160,6 +169,19 @@ execution.
    H-6 (the E-clock model), NOT this release. X-P16 therefore is not
    pre-declared EXACT.
 
+   > **Annotation, 2026-09-11 — ADR-0024 A1 (R0451, ratified 2026-09-11); corrected under §28.3
+   > (approved by Francesco, A1.6 item 5, set (b)) and extended under
+   > §24.2.** "It reaches (4/3)" is **false of the shipped model**, and
+   > has been since R0425: the interrupt entry is not reached through
+   > `am_cpu_execute_instruction`, so it received no handler-prefetch
+   > pair and performed **(2/3)** (the vector read's two reads and the
+   > three pushes — measured, R0451 `blast_radius.md` §7). With A1 the
+   > entry performs the acknowledge, one of the five documented reads, so
+   > it performs **(3/3)**: X-P16's acknowledge half is discharged (the
+   > cycle is performed and the cell published EXACT, X-C7 discharged),
+   > and its remainder is the handler-prefetch pair (A1.2.7; owner the
+   > CPU-validation track, A1.7). X-P16 stays PARTIAL.
+
 5. **S-1 retired; per-member discharge mapping (completed at Gate 2,
    Condition M3).** With opcode reads attributed to the queue across
    instruction boundaries, the printed Section-8 cells become
@@ -176,6 +198,13 @@ execution.
      (reaches (4/3); IACK read stays X-C7/ADR-0012/H-6); X-P6 (odd-pc
      address error — see Decision 8); X-P5 (read count discharges, but
      the X-C2 pre-fault-clocks convention stands).
+     > **Annotation, 2026-09-11 — ADR-0024 A1 (R0451, ratified 2026-09-11); §28.3 correction
+     > (A1.6 item 5, set (b)).** For X-P16 read: performed **(2/3)** at
+     > R0425, not (4/3) — no handler-prefetch pair follows an interrupt
+     > entry (see the annotation under Decision 4). With A1 it performs
+     > **(3/3)**: the IACK read is performed (E-synchronized, X-C7
+     > discharged), and the prefetch pair is what remains. PARTIAL
+     > still, for the prefetch half rather than the acknowledge half.
    - **RTR — dual status, handled explicitly:** RTR is both **X-C5** (a
      numbered convention: real 20(4/0) exceeds the printed pop count)
      AND an **X-P13** prefetch member (the −1 shape). The prefetch model

@@ -208,6 +208,15 @@ relationships), 6.4, 6.5, 7.2, 7.3.
    seeding, and observation (Sec 15.7). The six existing accessors are
    from this ADR onward documented as **the CPU's bus-cycle path**.
 
+   > **Annotation, 2026-09-11 — ADR-0024 A1 (R0451, ratified 2026-09-11).** The CPU's timed path gains
+   > a **seventh entry**, `am_memory_iack_cycle`: the autovectored
+   > interrupt acknowledge, timed (one granted ESYNC word cycle, counted
+   > in `cpu_word_cycles`), with **no window and no data moved**. The six
+   > accessors remain the CPU's path for every access that addresses
+   > memory; the seventh is the one CPU-space cycle the A500 issues.
+   > ADR-0015 D13's guarantee holds: the CPU still makes no storage-sextet
+   > call.
+
 4. **The grant loop and the per-CCK order list** (obligations (c), H-3):
    a pending CPU access is granted at the first CPU-eligible free slot
    at or after its start CCK. Per CCK, in this order and no other:
@@ -386,6 +395,14 @@ relationships), 6.4, 6.5, 7.2, 7.3.
     can be simultaneously pending. Until R0353, R0352's step executes
     STOP without halting (today's behaviour), disclosed as interim.
 
+    > **Annotation, 2026-09-11 — ADR-0024 A1 (R0451, ratified 2026-09-11). X-C7 DISCHARGED:**
+    > Table 8-14's cell is published EXACT, its footnote's condition now
+    > modelled (40 + L) — the entry performs the autovectored acknowledge
+    > as one E-synchronized cycle through ADR-0024's mechanism, and its
+    > excess over four clocks composes on top of the printed cell (D4's
+    > rule for every CIA access). **H-6 repaid.** The number X-C7 is not
+    > reused.
+
 11. **The implementation is two Releases.** **R0352**: the bus module,
     Memory's attachment and storage path, the grant loop, clause (iii),
     the failure contract, X-C6, reset, X-P15, the determinism-helper
@@ -448,6 +465,12 @@ relationships), 6.4, 6.5, 7.2, 7.3.
   totals and boundary-event placement cycle-accurate; intra-instruction
   placement, parity-wait counts and entry durations event-accurate
   (H-2, H-3, H-6, H-7).
+  > **Annotation, 2026-09-11 — ADR-0024 A1 (R0451, ratified 2026-09-11).** Entry durations stay
+  > event-accurate, on a changed ground: no longer H-6 (repaid — the
+  > acknowledge is performed, E-synchronized), but C-IA1 (its placement),
+  > HYP-VPA1 (VPA's timing) and CC-11 (the even-clock grid), with H-3 and
+  > H-7 remaining from this list. See ADR-0013 D3's annotation: "H-6
+  > DISCHARGED" is not a claim of cycle accuracy.
 - New registered items: X-C6, X-C7, X-P15; S-2's trigger transfer.
   The conventions ledger after R0353: X-C1…X-C7; exceptions X-P1…X-P15;
   simplifications S-1…S-4.
@@ -473,6 +496,15 @@ relationships), 6.4, 6.5, 7.2, 7.3.
   internal cycle order (this model reads the vector before the frame
   pushes; hardware pushes first): placement within H-2's event-accuracy
   class, totals unaffected (pass 1, R2).
+
+  > **Annotation, 2026-09-11 — ADR-0024 A1 (R0451, ratified 2026-09-11).** "Totals unaffected" is no
+  > longer true of the interrupt entry. The entry now performs an
+  > E-synchronized acknowledge, so its internal cycle order decides the
+  > acknowledge's E phase, and with it the entry's total (convention
+  > C-IA1: the acknowledge at the entry's start). The push order noted
+  > here, C-IA1 and H-2 are parked together with the bus-trace/Visual68000
+  > track: one trace of an autovectored entry under DMA load settles all
+  > three.
 - **Real-time pacing** remains platform-layer (ADR-0013), consuming
   `timing` and the Hz constants; nothing here touches the HAL boundary.
 - **Interrupt sources**: when Paula exists, `am_chipset_ipl` becomes

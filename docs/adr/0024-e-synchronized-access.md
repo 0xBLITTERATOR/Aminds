@@ -76,6 +76,13 @@ them.
    ESYNC = duration derived from the master clock's E phase at cycle
    start.
 
+   > **Annotation, 2026-09-11 — ADR-0024 A1 (R0451, ratified 2026-09-11).** ESYNC's membership is no
+   > longer "the two CIA windows" alone. The autovectored interrupt
+   > acknowledge is an ESYNC cycle too, reached OUTSIDE the map through
+   > `am_memory_iack_cycle` (A1.2.2): its class is fixed by the cycle's
+   > VPA termination, not by an address window, and the map's rows are
+   > unchanged.
+
 2. **The cost function — now sourced at both ends:** an ESYNC cycle
    completes at the next E-period **anchor**; its duration in CCK is
    `5 + ((5 - (cck % 5)) % 5)` — the one C-safe spelling, carried
@@ -219,6 +226,9 @@ them.
   reasoning, with the Development Convenience component named and
   subordinated; the deviation is disclosed instead of the change
   smuggled.
+  > **Annotation, 2026-09-11 — ADR-0024 A1 (R0451, ratified 2026-09-11): taken by A1.** The dedicated
+  > release D5 named performed it: the entry performs the acknowledge
+  > and X-C7 is discharged, its cell published EXACT (A1.2.1, A1.2.3).
 - **(D) Transfer at grant (rev 1's silent shape).** Rejected —
   blocking F-4: it moves every CIA read/write up to two E ticks from
   its historical instant, precisely the class of skew Kickstart-era
@@ -287,40 +297,11 @@ them.
 
 ## Amendment A1 (R0451, RATIFIED 2026-09-11) — the autovectored interrupt acknowledge as an E-synchronized cycle
 
-**Status:** **RATIFIED by Francesco in writing, 2026-09-11: "Ratifico P0 sì
-alle correzioni".** The ratification covers the five decisions of A1.6:
-1. the amendment;
-2. the live-suite revision at its true scope (14 assertions, 3 premise
-   re-narrations) under A1.2.6's reading of §36.2;
-3. X-C7 published EXACT;
-4. C-IA1 = P0;
-5. the §28.3 minor corrections, both sets (a) and (b).
-
-Implementation: R0451 Gate 3 (Opus). The Gate 2 history below moves to
-`releases/R0451_IACK_ESYNC/docs/adr_history.md` at Gate 5.
-Ratified text: revision 6.
-
-**Review.** Blind Gate 2 (`gate-architecture-review`, Opus), escalated under
-rule 13 at Gate 0: a new bus-cycle kind on the timed bus path, and a ratified
-convention overturned.
-- Attempts 1, 2 and 3 returned FAIL, bounded
-  (`releases/R0451_IACK_ESYNC/docs/gate2_review_attempt1.md`, `…attempt2.md`,
-  `…attempt3.md`). The design was endorsed each time; attempt 3's two
-  blockers were a wrong finding label and a wrong freeze commit.
-- **Attempt 4 (`…attempt4.md`) returned PASS WITH CONDITIONS**, with no
-  blocking finding. Its C-1 measured the placement effect under DMA load,
-  which changes what Francesco is told about C-IA1 (A1.2.4, A1.6 item 4).
-  Its verification of revision 5 (§11 of that file) confirmed every
-  condition applied and added one text condition, V-1 (the minimax rule
-  named, with the equal-weight tie), applied in revision 6.
-- This revision applies every finding of the four attempts, with one exception:
-  attempt 1's optional M-8 (committing image crops of the scanned manual
-  pages) is **declined**. The quotations are verbatim with page and figure
-  locations, and the committed tools (`evidence/tools/pdf*.py`, R0408's
-  `g4dec.py`) re-derive them from the public PDF, whose sha256 is recorded.
-
-**Ratification** is Francesco's, and five decisions inside it are named for
-him (A1.6).
+**Status:** **RATIFIED by Francesco in writing, 2026-09-11 ("Ratifico P0 sì
+alle correzioni")**, covering the five decisions of A1.6. **SHIPPED by
+R0451** (merged to `main` on 2026-09-11). The Gate 2 history of this
+amendment (four blind reviews and six revisions) is in
+`releases/R0451_IACK_ESYNC/docs/adr_history.md`.
 
 **Evidence:**
 - `releases/R0451_IACK_ESYNC/docs/research_gate0.md` (F-IA1…F-IA9);
@@ -328,7 +309,7 @@ him (A1.6).
   touch the branch (`evidence/scratch_iack.diff`; revision 2's EXACT variant
   `evidence/scratch_iack_rev2.diff`);
 - `verify` and Kickstart 1.3 re-measured on `main` at `246fe66c`/`633cf84e`
-  (the same code).
+  (the same code), and again at Gate 4 (`docs/gate4_result.md`).
 
 **Amends** (§24.2, controlled redefinitions; the shape of this ADR's own
 header). Each passage listed is annotated in place at Gate 3 with the
@@ -1001,7 +982,7 @@ A1.2.3).
    - 14 assertions with new expected values or kind: 13 in R0353's file, 1
      in R0326's;
    - 3 premise checks re-narrated, with their conditions unchanged.
-3. **X-C7's kind: EXACT** (A1.2.3). Both Gate 2 reviewers and this amendment
+3. **X-C7's kind: EXACT** (A1.2.3). The independent reviews and this amendment
    recommend it. The alternative, CONVENTION, would be a §24.3 item in
    disagreement with ADR-0014 D1.
 4. **C-IA1, the acknowledge at the entry's start (P0)** (A1.2.4).
@@ -1028,9 +1009,7 @@ A1.2.3).
      negligible either way.
    - The alternative is a figure-consistent placement: right if its reading
      is right, worse if it is wrong. It would re-decide ADR-0015's order
-     piecemeal (a stack write first) or break H-2 (idle first). Choosing it
-     changes only A1.2.4, A1.3's placement items, A1.4's Kickstart figures
-     and A1.5 items 1–2, and needs a bounded Gate 2 re-check of those.
+     piecemeal (a stack write first) or break H-2 (idle first).
    - One bus trace of an entry under DMA load settles the question.
 5. **Manifest §28.3: the minor corrections this release carries in ratified
    text.** They change no behaviour, and §28.3 allows them in an active

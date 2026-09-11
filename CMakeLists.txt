@@ -1146,6 +1146,12 @@ target_link_libraries(test_machine_timed_bus PRIVATE aminds_machine)
 # re-examination is discharged against the implemented bus path. See
 # docs/adr/0015-timed-bus-path.md and
 # releases/R0353_Machine_Timing_Boundary_Poll_Stop/specs/.
+# R0451 (ADR-0024 Amendment A1): X-C7 is DISCHARGED - the entry performs
+# the interrupt acknowledge as an E-synchronized cycle and publishes the
+# same cell EXACT, charged 20 + dur CCK plus any slot wait. This live suite
+# carries the disclosed revision (13 assertions and 3 premise narrations,
+# re-derived from the rule inside the test); R0353's frozen record is
+# untouched. The echo label below drops "X-C7" for the same reason.
 add_executable(test_machine_boundary_poll tests/machine/test_machine_boundary_poll.c)
 target_link_libraries(test_machine_boundary_poll PRIVATE aminds_machine)
 
@@ -1448,6 +1454,22 @@ target_link_libraries(test_machine_interrupts PRIVATE aminds_machine)
 # / 10.11 / 3.7.
 add_executable(test_esync_access tests/machine/test_esync_access.c)
 target_link_libraries(test_esync_access PRIVATE aminds_machine)
+
+# R0451 (ADR-0024 Amendment A1, Historical Boot milestone): the autovectored
+# interrupt acknowledge as an E-synchronized bus cycle - one CPU-space word
+# read, class ESYNC, at $FFFFF0 | level << 1, performed at the entry's start
+# through am_memory_iack_cycle (convention C-IA1). ONE suite, and its eleven
+# groups are A1.5 items 1-11 in order: the entry total at all five boundary
+# phases (20 + dur + slot wait), both anchor parities, the UNCONDITIONED
+# vector read, the acknowledge under a saturated chip bus, the trace record,
+# the bench no-op, level validation, a participant failure during the E
+# wait, a vector-read failure after the acknowledge, X-P16's real (3/3), and
+# the Interrupt cell 44(5/3) published EXACT (X-C7 discharged). Item 12 is
+# the revision of test_machine_boundary_poll and test_cpu_timing_exposure;
+# item 13 is check_bus_discipline.sh's mutation run (the release's
+# tests/host/). No oracle covers an interrupt entry through a bus.
+add_executable(test_iack_esync tests/machine/test_iack_esync.c)
+target_link_libraries(test_iack_esync PRIVATE aminds_machine)
 
 # R0409 (ADR-0025, Custom Chipset milestone): the Agnus skeleton - the
 # beam registers, DMACON, and VERTB. ONE suite, and its six groups are
@@ -2759,6 +2781,7 @@ add_test(NAME cia_core COMMAND test_cia_core)
 add_test(NAME machine_cia COMMAND test_machine_cia)
 add_test(NAME machine_interrupts COMMAND test_machine_interrupts)
 add_test(NAME esync_access COMMAND test_esync_access)
+add_test(NAME iack_esync COMMAND test_iack_esync)
 add_test(NAME agnus_skeleton COMMAND test_agnus_skeleton)
 add_test(NAME bitplane_dma COMMAND test_bitplane_dma)
 add_test(NAME copper COMMAND test_copper)
@@ -3059,7 +3082,7 @@ add_custom_target(verify
     COMMAND $<TARGET_FILE:test_cpu_timing_mul_div>
     COMMAND ${CMAKE_COMMAND} -E echo "Running Machine Timing - The Timed Bus Path - test suite..."
     COMMAND $<TARGET_FILE:test_machine_timed_bus>
-    COMMAND ${CMAKE_COMMAND} -E echo "Running Machine Timing - Boundary Poll, Clause ii, STOP, X-C7 - test suite..."
+    COMMAND ${CMAKE_COMMAND} -E echo "Running Machine Timing - Boundary Poll, Clause ii, STOP, the interrupt entry - test suite..."
     COMMAND $<TARGET_FILE:test_machine_boundary_poll>
     COMMAND ${CMAKE_COMMAND} -E echo "Running Memory System - The Historical Map - test suite..."
     COMMAND $<TARGET_FILE:test_memory_map>
@@ -3071,6 +3094,8 @@ add_custom_target(verify
     COMMAND $<TARGET_FILE:test_machine_interrupts>
     COMMAND ${CMAKE_COMMAND} -E echo "Running Custom Chipset - E-synchronized CIA access, the third bus access class - test suite..."
     COMMAND $<TARGET_FILE:test_esync_access>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running Historical Boot - the autovectored interrupt acknowledge as an E-synchronized cycle - test suite..."
+    COMMAND $<TARGET_FILE:test_iack_esync>
     COMMAND ${CMAKE_COMMAND} -E echo "Running Custom Chipset - the Agnus skeleton, the beam registers, DMACON and VERTB - test suite..."
     COMMAND $<TARGET_FILE:test_agnus_skeleton>
     COMMAND ${CMAKE_COMMAND} -E echo "Running Custom Chipset - bitplane DMA, the fetch engine, the slot theft and the threaded storage path - test suite..."
@@ -3230,7 +3255,7 @@ add_custom_target(verify
             test_machine_timed_bus test_machine_boundary_poll
             test_memory_map test_cpu_dispatch_index test_cpu_dispatch_restore
             test_cia_core test_machine_cia test_machine_interrupts
-            test_esync_access test_agnus_skeleton test_bitplane_dma
+            test_esync_access test_iack_esync test_agnus_skeleton test_bitplane_dma
             test_copper test_sprite_dma test_audio_dma test_audio_quiescence
             test_audio_output
             test_disk_dma test_disk_sense

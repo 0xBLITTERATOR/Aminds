@@ -19280,20 +19280,24 @@ typedef struct am_cpu {
      *   am_cpu_raise_address_error also publishes: those primitives
      *   cannot know their caller, so a direct invocation publishes
      *   exactly as an execution-path one does.
-     * - am_cpu_request_autovector_interrupt publishes CONVENTION
-     *   X-C7 on a TAKEN, COMPLETED entry, and nothing at all otherwise
-     *   (R0353, ADR-0015 Decision 10). X-C7 is Table 8-14's Interrupt
-     *   row, 44(5/3), AS PRINTED - including its own footnote, "the
-     *   interrupt acknowledge cycle is assumed to take four clock
-     *   periods", which the Amiga's autovectored, VPA-terminated,
-     *   E-clock-synchronised acknowledge does not satisfy. That is
-     *   hypothesis H-6, and it stays OPEN: the E-clock model is
-     *   deferred to the milestone that must build one regardless (every
-     *   CIA access needs it). Publishing the printed cell as a numbered
-     *   CONVENTION discloses the assumption instead of guessing a
-     *   corrected value (Manifest Sec 6.4). A NOT-taken request
-     *   publishes nothing and leaves this field bit-for-bit untouched,
-     *   exactly as it leaves cpu and memory untouched.
+     * - am_cpu_request_autovector_interrupt publishes the Interrupt
+     *   cell, kind EXACT, on a TAKEN, COMPLETED entry, and nothing at
+     *   all otherwise. The cell is Table 8-14's Interrupt row, 44(5/3),
+     *   AS PRINTED. R0353 (ADR-0015 Decision 10) published it as
+     *   numbered convention X-C7, kind CONVENTION, because of its own
+     *   footnote - "the interrupt acknowledge cycle is assumed to take
+     *   four clock periods" - which the Amiga's autovectored,
+     *   VPA-terminated, E-clock-synchronised acknowledge does not
+     *   satisfy, while the model performed no acknowledge at all
+     *   (hypothesis H-6). R0451 (ADR-0024 Amendment A1, ratified
+     *   2026-09-11) DISCHARGES X-C7 and repays H-6: the entry now
+     *   PERFORMS the acknowledge as one E-synchronized bus cycle, whose
+     *   excess over four clocks composes on top of the printed cell
+     *   exactly as a CIA access's E wait composes on top of an
+     *   instruction's (ADR-0024 D4) - so the printed cell is EXACT
+     *   (A1.2.3). A NOT-taken request publishes nothing and leaves this
+     *   field bit-for-bit untouched, exactly as it leaves cpu and memory
+     *   untouched.
      */
     am_cpu_instruction_timing_t last_instruction_timing;
 
@@ -19629,6 +19633,16 @@ am_status_t am_cpu_raise_address_error(am_cpu_t *cpu, am_memory_t *memory,
  * WHEN TAKEN, in order:
  *   1. vector_number = 24 + interrupt_level (Table 6-2 / Sec 5: level
  *      1 = vector $19 at $064 ... level 7 = vector $1F at $07C).
+ *   1a. R0451 (ADR-0024 Amendment A1): THE INTERRUPT ACKNOWLEDGE is
+ *      performed first - am_memory_iack_cycle(memory, interrupt_level),
+ *      one CPU-space word read, class ESYNC, at $FFFFF0 | level << 1,
+ *      moving no data (the vector number is generated internally).
+ *      Placed at the entry's START, before the vector read: convention
+ *      C-IA1 (A1.2.4). With no bus attached it is a no-op. On any
+ *      failure from it: that status is returned immediately,
+ *      *out_taken = 0, cpu completely untouched - no mask update, no
+ *      publication - and nothing written to memory; machine time
+ *      already consumed stays consumed (ADR-0015 D6).
  *   2. am_cpu_raise_exception is COMPOSED VERBATIM - interrupts are a
  *      Group 1 exception (Table 6-3) and use the SIMPLE 6-byte (PC,
  *      SR) frame (Figure 6-5), byte-for-byte the frame that primitive
@@ -19658,10 +19672,11 @@ am_status_t am_cpu_raise_address_error(am_cpu_t *cpu, am_memory_t *memory,
  *      state (Manifest Sec 15.6) - the polling loop that calls this
  *      primitive never touches `stopped`. Clearing an already-clear
  *      flag is the ordinary case: a running CPU takes interrupts too.
- *   6. Convention X-C7 is PUBLISHED to last_instruction_timing: Table
- *      8-14's Interrupt row 44(5/3), as printed, kind CONVENTION. See
- *      that field's own contract above for the disclosed
- *      four-clock-acknowledge footnote and for H-6.
+ *   6. The Interrupt cell is PUBLISHED to last_instruction_timing: Table
+ *      8-14's Interrupt row 44(5/3), as printed, kind EXACT since R0451
+ *      (convention X-C7, kind CONVENTION, until then - discharged by
+ *      ADR-0024 A1). See that field's own contract above for the
+ *      footnote and why the acknowledge now satisfies it.
  *   7. *out_taken = 1, AM_OK.
  *
  * Steps 5-7 all follow step 4 and none of them precedes it - see the
@@ -19700,15 +19715,22 @@ am_status_t am_cpu_raise_address_error(am_cpu_t *cpu, am_memory_t *memory,
  * pointing at the next instruction. Stated, not enforceable here.
  *
  * NOT MODELED HERE (ADR-0012's own scope boundary, revised by R0353
- * where R0353 genuinely closed something): any interrupt SOURCE - Paula
- * drives the real IPL lines, Custom Chipset milestone; the
- * interrupt-acknowledge BUS CYCLE, whose real duration on the Amiga is
- * hypothesis H-6, open (it is also the one read cycle X-C7's published
- * `r` counts and this model does not perform); device-vectored
- * interrupts; Spurious (vector 24) and Uninitialized (vector 15)
- * Interrupt; exception priority arbitration beyond the trivial boundary
- * case. This primitive still models the CPU's RESPONSE to a request,
- * never its arrival, persistence or withdrawal.
+ * where R0353 genuinely closed something, and by R0451): any interrupt
+ * SOURCE - Paula drives the real IPL lines, Custom Chipset milestone;
+ * device-vectored interrupts (a DTACK-terminated acknowledge is not an
+ * A500 case and would need its own class decision, ADR-0024 A1.7);
+ * Spurious (vector 24) and Uninitialized (vector 15) Interrupt;
+ * exception priority arbitration beyond the trivial boundary case.
+ * This primitive still models the CPU's RESPONSE to a request, never
+ * its arrival, persistence or withdrawal.
+ *
+ * CLOSED BY R0451 (ADR-0024 Amendment A1), and no longer to be read as a
+ * gap here: the interrupt-acknowledge BUS CYCLE, which R0353 listed above
+ * as hypothesis H-6, open ("the one read cycle X-C7's published `r`
+ * counts and this model does not perform"). It is performed now - step
+ * 1a - and is one of the published cell's five reads; the real count is
+ * (3/3), the two missing reads being the handler-prefetch pair
+ * (exception-list entry X-P16's remainder).
  *
  * CLOSED BY R0353, and no longer to be read as gaps here: the
  * instruction-boundary poll and level 7's EDGE-TRIGGERED path both
@@ -19729,11 +19751,12 @@ am_status_t am_cpu_raise_address_error(am_cpu_t *cpu, am_memory_t *memory,
  * Params: cpu - the CPU the request is presented to; sr is READ (for
  *               the recognition decision) and, on a taken interrupt,
  *               sr/pc/ssp are updated, `stopped` is cleared and
- *               last_instruction_timing receives X-C7.
- *         memory - the Memory subsystem the vector is read from and
- *                  the frame is pushed to. Must already be
- *                  initialized. Untouched entirely when the request is
- *                  not taken.
+ *               last_instruction_timing receives the Interrupt cell
+ *               44(5/3), kind EXACT (X-C7 until R0451).
+ *         memory - the Memory subsystem the acknowledge is issued
+ *                  through (R0451), the vector is read from and the
+ *                  frame is pushed to. Must already be initialized.
+ *                  Untouched entirely when the request is not taken.
  *         interrupt_level - the level presented on IPL2-IPL0, 0-7. 0
  *               is the valid idle encoding; anything above 7 cannot be
  *               encoded on three lines and is rejected.

@@ -158,6 +158,13 @@ cell, never a derived one (Sec 6.4, 7.2).
    50(4/7) with kind `CONVENTION` under hypothesis H-8 (the aborted
    instruction's pre-fault time is undocumented; the entry cost alone is
    published). No failure path (`status != AM_OK`) ever writes the
+   > **Annotation, 2026-09-11 — ADR-0024 A1 (R0451, ratified 2026-09-11).** H-6 is resolved (the
+   > entry performs the E-synchronized acknowledge), but **the mapping is
+   > not extended**: `am_cpu_raise_exception` still publishes nothing for
+   > vectors 24–31, because the entry path publishes the Interrupt cell
+   > itself, as it has since R0353. It now publishes it as **EXACT**
+   > (A1.2.3; X-C7 discharged).
+
    field: the frozen "cpu untouched on failure" contract extends to it
    verbatim.
 3. **Freshness is structural, never inferred.** `am_cpu_opcode_entry_t`
@@ -287,6 +294,11 @@ cell, never a derived one (Sec 6.4, 7.2).
   (autovector IACK duration, E-clock phase) is resolved at the
   bus-wiring Release; the mapping in Decision 2 is extended there, not
   here.
+  > **Annotation, 2026-09-11 — ADR-0024 A1 (R0451, ratified 2026-09-11).** H-6 resolves in R0451,
+  > and the mapping in Decision 2 is **not** extended there either: the
+  > entry path has published the Interrupt cell itself since R0353
+  > (convention X-C7, kind CONVENTION), and publishes the same cell
+  > 44(5/3) as EXACT from R0451 (X-C7 discharged).
 - **Trace (vector 9)** and any A-line/F-line decode acquire mapping
   entries only when a Release generates them, with Table 8-14 rows or
   registered conventions of their own.

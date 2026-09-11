@@ -33,11 +33,19 @@
 # on, and the fact survives only as a discipline. Check (4) is that
 # discipline's whole enforcement.
 
+# R0451 (ADR-0024 Amendment A1, A1.2.2) adds a SEVENTH entry to the
+# timed path - am_memory_iack_cycle, the autovectored interrupt
+# acknowledge - and teaches this script to SEE it. Before that change
+# the script passed only because it could not see the function, which is
+# a blind spot, not compliance. Check (3)'s pattern learns the name, and
+# check (7) confines its calls within src/machine/ to am_cpu.c.
+
 set -u
 FAIL=0
 CHECK4_FAIL=0
 CHECK5_FAIL=0
 CHECK6_FAIL=0
+CHECK7_FAIL=0
 
 echo "=== Checking bus-path structural discipline (ADR-0015 Decision 13) ==="
 
@@ -101,6 +109,11 @@ done
 # arbiter has already granted and charge the same cycle twice; and any
 # am_bus_* call at all, which is the edge that would close the loop.
 #
+# R0451 (ADR-0024 A1.2.2): the pattern also names am_memory_iack_cycle,
+# the seventh timed entry. It issues a timed bus cycle exactly as the six
+# accessors do, so a participant calling it would re-enter the bus in the
+# same way - and until this release the grep below could not see it.
+#
 # COMMENTS ARE STRIPPED BEFORE THE GREP, and that is not fastidiousness:
 # am_chipset.c's own prose names am_bus_reset four times while
 # explaining why the chipset does NOT reset the bus's fields, and
@@ -125,15 +138,17 @@ for participant_tu in src/machine/am_chipset.c src/machine/am_cia.c; do
         continue
     fi
     if printf '%s\n' "$code" \
-            | grep -nE 'am_memory_(read|write)(8|16|32)[[:space:]]*\(|am_bus_[a-z_]+[[:space:]]*\('; then
+            | grep -nE 'am_memory_(read|write)(8|16|32)[[:space:]]*\(|am_memory_iack_cycle[[:space:]]*\(|am_bus_[a-z_]+[[:space:]]*\('; then
         echo "  [FAIL] $participant_tu contains a CODE call to a timed memory accessor"
-        echo "         or to am_bus_* (see matches above) - a clocked participant may"
+        echo "         (the six, or am_memory_iack_cycle) or to am_bus_* (see matches"
+        echo "         above) - a clocked participant may"
         echo "         use only am_memory_storage_*, which is what makes the"
         echo "         Memory -> Bus -> Chipset -> Memory chain TERMINATE (ADR-0026)"
         FAIL=1
     else
-        echo "  [PASS] $participant_tu calls no timed accessor and no am_bus_* function"
-        echo "         - the chipset reaches storage only through the untimed sextet"
+        echo "  [PASS] $participant_tu calls no timed accessor (the six, nor"
+        echo "         am_memory_iack_cycle) and no am_bus_* function - the chipset"
+        echo "         reaches storage only through the untimed sextet"
     fi
 done
 
@@ -374,6 +389,62 @@ if [ "$CHECK6_FAIL" -eq 0 ]; then
         echo "         much as that it does not leak (ADR-0046 D2)"
         FAIL=1
     fi
+fi
+
+# (7) R0451 (ADR-0024 Amendment A1, A1.2.2) - the interrupt acknowledge's
+#     ONE legitimate call site.
+#
+# am_memory_iack_cycle issues the autovectored interrupt-acknowledge bus
+# cycle: one CPU-space word read, class ESYNC, with no window and no
+# transfer. The A500 issues exactly one such cycle, at an autovectored
+# interrupt entry, so exactly one caller is legitimate:
+# am_cpu_request_autovector_interrupt in am_cpu.c. A call anywhere else
+# in src/machine/ would put a timed acknowledge on the bus where no
+# interrupt is being acknowledged - machine time and a bus-trace record
+# with no entry behind them.
+#
+# SHAPED LIKE CHECK (4), for its reasons: the DIRECTORY is swept, so a
+# new machine-layer TU is covered without anyone remembering to add it
+# to a list; am_memory.c is EXCLUDED as the DEFINING translation unit
+# (M-25 - a guard that fired on the definition of the thing it guards
+# would be deleted within a release); COMMENTS ARE STRIPPED and CALL
+# SHAPE is matched, because am_cpu.c's, am_memory.c's and this file's
+# prose name the function; and if the stripper is unavailable the check
+# FAILS LOUDLY rather than passing on unstripped text (R0387's rule).
+# tests/ is outside the sweep: A1.5's validation suite calls the
+# function directly, which is what a test is for.
+echo ""
+echo "=== Checking interrupt-acknowledge confinement (ADR-0024 A1.2.2) ==="
+for tu in src/machine/*.c; do
+    case "$tu" in
+        src/machine/am_memory.c) continue ;;   # the defining TU - M-25
+        src/machine/am_cpu.c) continue ;;      # the one legitimate call site
+    esac
+    code=$("$STRIP_CC" -fpreprocessed -dD -E "$tu" 2>/dev/null)
+    if [ -z "$code" ]; then
+        echo "  [FAIL] could not strip comments from $tu with"
+        echo "         '$STRIP_CC -fpreprocessed -dD -E' - the check cannot run, and"
+        echo "         is reported as failed rather than silently skipped"
+        FAIL=1
+        CHECK7_FAIL=1
+        continue
+    fi
+    if printf '%s\n' "$code" \
+            | grep -nE 'am_memory_iack_cycle[[:space:]]*\('; then
+        echo "  [FAIL] $tu calls am_memory_iack_cycle (see matches above) - the"
+        echo "         autovectored interrupt acknowledge is performed by"
+        echo "         am_cpu_request_autovector_interrupt in am_cpu.c ALONE"
+        echo "         (ADR-0024 A1.2.2). A second caller would put an acknowledge"
+        echo "         cycle on the bus with no interrupt entry behind it"
+        FAIL=1
+        CHECK7_FAIL=1
+    fi
+done
+# Reported on CHECK (7)'s OWN result, never on the script's, like check (4).
+if [ "$CHECK7_FAIL" -eq 0 ]; then
+    echo "  [PASS] src/machine/ outside am_cpu.c (and am_memory.c, which defines it)"
+    echo "         contains zero CODE calls to am_memory_iack_cycle - the interrupt"
+    echo "         acknowledge has one call site, the autovectored entry"
 fi
 
 exit $FAIL

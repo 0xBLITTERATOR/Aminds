@@ -1,0 +1,85 @@
+=== R0451 Gate 4: code mutations against the A1 acceptance tests ===
+  [AS EXPECTED] control - the unmutated implementation
+      test_iack_esync              exit 0   99 pass    0 FAIL
+      test_machine_boundary_poll   exit 0  135 pass    0 FAIL
+      test_cpu_timing_exposure     exit 0   86 pass    0 FAIL
+  [KILLED] M1 the acknowledge call removed (the brief's own mutation)
+      test_iack_esync              exit 1   72 pass   27 FAIL
+          [FAIL] *** a boundary at E phase 0 (cck 20, hpos 20): the entry charges 20 + dur 5 + slot wait 1 = 26 CCK - ADR-0024 A1.2.3, the anchor at hpos 25 is 
+          [FAIL] *** a boundary at E phase 1 (cck 21, hpos 21): the entry charges 20 + dur 9 + slot wait 0 = 29 CCK - ADR-0024 A1.2.3, the anchor at hpos 30 is 
+          [FAIL] *** phase 1 - the model's worst acknowledge, 9 CCK = 18 clocks - is now ASSERTED (the R0353 suite's determinism test takes it twice and never a
+      test_machine_boundary_poll   exit 1  126 pass    9 FAIL
+          [FAIL] *** the clause-(ii) step charged 20 + dur + slot wait CCK, computed from the boundary by the rule (ADR-0024 A1.2.3; here 20 + 7 + 1 = 28): the 
+          [FAIL] *** the wired entry performs SIX granted word bus cycles - R0451 (ADR-0024 A1): the acknowledge (1, ESYNC), then the vector read32 (2), the pc 
+          [FAIL] those six cycles cost, in REAL bus time, their nominal 12 CCK plus the acknowledge's E wait (dur - 2) plus the vector read's parity CCK - compu
+      test_cpu_timing_exposure     exit 0   86 pass    0 FAIL
+  [SURVIVED] M2 the acknowledge's status ignored
+      test_iack_esync              exit 0   99 pass    0 FAIL
+      test_machine_boundary_poll   exit 0  135 pass    0 FAIL
+      test_cpu_timing_exposure     exit 0   86 pass    0 FAIL
+  [KILLED] M3 placement moved after the whole frame (not C-IA1's P0)
+      test_iack_esync              exit 1   84 pass   15 FAIL
+          [FAIL] *** a boundary at E phase 0 (cck 20, hpos 20): the entry charges 20 + dur 5 + slot wait 1 = 26 CCK - ADR-0024 A1.2.3, the anchor at hpos 25 is 
+          [FAIL] the first record is the acknowledge, the second the chip-RAM vector read (vector 31 at $07C) - C-IA1, the acknowledge at the entry's start
+          [FAIL] *** anchor at hpos 25 (odd): the chip-RAM vector read paid 1 parity CCK before its grant - H-3's rule applied to the ANCHOR, never to the bound
+      test_machine_boundary_poll   exit 1  130 pass    5 FAIL
+          [FAIL] *** the clause-(ii) step charged 20 + dur + slot wait CCK, computed from the boundary by the rule (ADR-0024 A1.2.3; here 20 + 7 + 1 = 28): the 
+          [FAIL] those six cycles cost, in REAL bus time, their nominal 12 CCK plus the acknowledge's E wait (dur - 2) plus the vector read's parity CCK - compu
+          [FAIL] and the entry charged 20 + dur + slot wait CCK, from the rule (R0451, ADR-0024 A1; here 20 + 5 + 1 = 26, where R0353 charged X-C7's 22)
+      test_cpu_timing_exposure     exit 0   86 pass    0 FAIL
+  [KILLED] M4 the Interrupt cell published CONVENTION again
+      test_iack_esync              exit 1   97 pass    2 FAIL
+          [FAIL] *** BENCH: the entry publishes Table 8-14's Interrupt cell 44(5/3), kind EXACT - X-C7 is DISCHARGED (ADR-0024 A1.2.3): the footnote's condition
+          [FAIL] *** WIRED: the same cell, the same kind - one publication, whatever the posture
+      test_machine_boundary_poll   exit 1  133 pass    2 FAIL
+          [FAIL] *** the entry published Table 8-14's Interrupt row 44(5/3) AS PRINTED, kind EXACT - R0451 (ADR-0024 A1.2.3): X-C7 is DISCHARGED, because the fo
+          [FAIL] and it published the Interrupt cell 44(5/3), kind EXACT (R0451: X-C7 discharged), exactly as an entry from a running CPU does: the entry path i
+      test_cpu_timing_exposure     exit 1   85 pass    1 FAIL
+          [FAIL] *** the taken interrupt publishes Table 8-14's Interrupt row 44(5/3) AS PRINTED, kind EXACT - R0451 (ADR-0024 A1.2.3): X-C7 (R0353, ADR-0015 De
+  [KILLED] M5 the acknowledge issued UNCONDITIONED (the map's ROM class)
+      test_iack_esync              exit 1   79 pass   20 FAIL
+          [FAIL] *** a boundary at E phase 0 (cck 20, hpos 20): the entry charges 20 + dur 5 + slot wait 1 = 26 CCK - ADR-0024 A1.2.3, the anchor at hpos 25 is 
+          [FAIL] *** a boundary at E phase 1 (cck 21, hpos 21): the entry charges 20 + dur 9 + slot wait 0 = 29 CCK - ADR-0024 A1.2.3, the anchor at hpos 30 is 
+          [FAIL] *** phase 1 - the model's worst acknowledge, 9 CCK = 18 clocks - is now ASSERTED (the R0353 suite's determinism test takes it twice and never a
+      test_machine_boundary_poll   exit 1  128 pass    7 FAIL
+          [FAIL] *** the clause-(ii) step charged 20 + dur + slot wait CCK, computed from the boundary by the rule (ADR-0024 A1.2.3; here 20 + 7 + 1 = 28): the 
+          [FAIL] those six cycles cost, in REAL bus time, their nominal 12 CCK plus the acknowledge's E wait (dur - 2) plus the vector read's parity CCK - compu
+          [FAIL] *** the exit step charged 20 + dur + slot wait CCK, computed from the boundary by the rule (R0451, ADR-0024 A1.2.3; here 20 + 7 + 0 = 27, where
+      test_cpu_timing_exposure     exit 0   86 pass    0 FAIL
+  [KILLED] M6 the acknowledge issued ARBITRATED (contends for a slot)
+      test_iack_esync              exit 1   77 pass   22 FAIL
+          [FAIL] *** a boundary at E phase 0 (cck 20, hpos 20): the entry charges 20 + dur 5 + slot wait 1 = 26 CCK - ADR-0024 A1.2.3, the anchor at hpos 25 is 
+          [FAIL] *** a boundary at E phase 1 (cck 21, hpos 21): the entry charges 20 + dur 9 + slot wait 0 = 29 CCK - ADR-0024 A1.2.3, the anchor at hpos 30 is 
+          [FAIL] *** phase 1 - the model's worst acknowledge, 9 CCK = 18 clocks - is now ASSERTED (the R0353 suite's determinism test takes it twice and never a
+      test_machine_boundary_poll   exit 1  128 pass    7 FAIL
+          [FAIL] *** the clause-(ii) step charged 20 + dur + slot wait CCK, computed from the boundary by the rule (ADR-0024 A1.2.3; here 20 + 7 + 1 = 28): the 
+          [FAIL] those six cycles cost, in REAL bus time, their nominal 12 CCK plus the acknowledge's E wait (dur - 2) plus the vector read's parity CCK - compu
+          [FAIL] *** the exit step charged 20 + dur + slot wait CCK, computed from the boundary by the rule (R0451, ADR-0024 A1.2.3; here 20 + 7 + 0 = 27, where
+      test_cpu_timing_exposure     exit 0   86 pass    0 FAIL
+  [KILLED] M7 the level missing from A3-A1
+      test_iack_esync              exit 1   96 pass    3 FAIL
+          [FAIL] *** for EACH level 1..7: exactly one acknowledge record per entry, a word READ at $FFFFF0 | L<<1 (A3-A1 = the level, A23-A4 high - UM p. 5-10),
+          [FAIL] and the same machine accepts a legal level at once - one record, dur CCK - so the rejections above were not vacuous
+          [FAIL] *** the acknowledge COMPLETED: its record is there, at the anchor, with its full duration
+      test_machine_boundary_poll   exit 0  135 pass    0 FAIL
+      test_cpu_timing_exposure     exit 0   86 pass    0 FAIL
+  [KILLED] M8 a level outside 1..7 masked instead of rejected
+      test_iack_esync              exit 1   94 pass    5 FAIL
+          [FAIL] *** level 0 is rejected with AM_ERROR_INVALID_ARGUMENT - "no interrupt request" is never acknowledged
+          [FAIL] *** level 8 is rejected - three request lines cannot encode it, and it is never masked to 0 (ADR-0016 D3's posture: rejected, never clamped)
+          [FAIL] level $FF is rejected - never masked to 7
+      test_machine_boundary_poll   exit 0  135 pass    0 FAIL
+      test_cpu_timing_exposure     exit 0   86 pass    0 FAIL
+  [KILLED] M9 validation order: the level checked before initialization
+      test_iack_esync              exit 1   98 pass    1 FAIL
+          [FAIL] and the order is the accessors' (am_memory_load_rom's): NULL, then initialization, then the argument
+      test_machine_boundary_poll   exit 0  135 pass    0 FAIL
+      test_cpu_timing_exposure     exit 0   86 pass    0 FAIL
+  [KILLED] M10 the acknowledge issued as a WRITE cycle
+      test_iack_esync              exit 1   96 pass    3 FAIL
+          [FAIL] *** for EACH level 1..7: exactly one acknowledge record per entry, a word READ at $FFFFF0 | L<<1 (A3-A1 = the level, A23-A4 high - UM p. 5-10),
+          [FAIL] *** X-P16: the entry REALLY performs (3/3) - the acknowledge (1) and the vector read (2); pc push32 (2) and sr push16 (1)
+          [FAIL] *** against the published (5/3): the writes match and exactly TWO reads are missing - the handler-prefetch pair, X-P16's remainder (A1.2.7). Th
+      test_machine_boundary_poll   exit 0  135 pass    0 FAIL
+      test_cpu_timing_exposure     exit 0   86 pass    0 FAIL
+=== AT LEAST ONE MUTANT SURVIVED ===

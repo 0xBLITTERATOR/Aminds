@@ -162,6 +162,17 @@ H-items for what the sources do not settle.
    replaced. The masked address is what reaches `am_bus_cpu_cycle`, so
    §23.2's future trace hook sees the address the hardware put on its
    pins.
+
+   > **Annotation, 2026-09-11 — ADR-0024 A1 (R0451, ratified 2026-09-11): a one-line controlled
+   > extension (§24.2) — CPU space is not a window.** The one CPU-space
+   > cycle the A500 issues, the autovectored interrupt acknowledge
+   > (address $FFFFF0 | level << 1, FC = 111), is performed OUTSIDE this
+   > table, by `am_memory_iack_cycle`. Its class (ESYNC) is fixed by the
+   > cycle's termination (VPA), not by its address, which would otherwise
+   > resolve to the System ROM row above as a 2-CCK UNCONDITIONED read.
+   > The table's rows, frozen by Francesco on 2026-09-02, are
+   > **untouched**.
+
 2. **One shared resolver** feeds all twelve accessors (timed six +
    storage sextet): window, offset, storage kind, timing class, per
    16-bit cycle (U1). Region classes on the TIMED path: `CHIP`
@@ -184,6 +195,12 @@ H-items for what the sources do not settle.
    "byte-identical to the bench behaviour" description of the sextet —
    a §24.2 controlled redefinition, disclosed here and corrected in
    `am_memory.h`'s doc block in the same release (U8).**
+
+   > **Annotation, 2026-09-11 — ADR-0024 A1 (R0451, ratified 2026-09-11).** The resolver still feeds
+   > the twelve accessors and nothing else: the seventh timed entry,
+   > `am_memory_iack_cycle`, resolves nothing, because CPU space is not a
+   > window (the one-line extension annotated under Decision 1 above).
+
 3. **`am_bus_cpu_cycle` gains the class parameter**:
    `am_bus_cpu_cycle(bus, address, is_write, width, am_bus_access_class_t cls)`
    with `cls ∈ {ARBITRATED, UNCONDITIONED}`. `ARBITRATED` behaves

@@ -1,0 +1,2 @@
+main's (pre-R0451) script on a participant + am_machine.c call: exit 0
+0

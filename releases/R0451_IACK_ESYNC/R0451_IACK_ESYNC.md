@@ -1,6 +1,15 @@
 # R0451 — The autovectored interrupt acknowledge as an E-synchronized cycle (repays H-6)
 
-**Current status (2026-09-11, R0455):**
+**Status: SHIPPED 2026-09-11 (Gate 5).**
+- ADR-0024 A1 was ratified the same day.
+- Gate 4 (host): `verify` 171/171; ten code mutants killed; item 13 PASS;
+  Kickstart 1.3 item 14 PASS (`docs/gate4_result.md`).
+- The branch `release/r0451-iack-esync-gate3` was merged `--no-ff` into
+  `main`.
+- The amendment's Gate 2 history is in `docs/adr_history.md`.
+- Register: H-6 and X-C7 DISCHARGED.
+
+**Earlier current status (2026-09-11, R0455):**
 - **ADR-0024 Amendment A1 was RATIFIED by Francesco on 2026-09-11**
   ("Ratifico P0 sì alle correzioni").
 - Gate 3 is done on branch `release/r0451-iack-esync-gate3` (`44a03eff`).

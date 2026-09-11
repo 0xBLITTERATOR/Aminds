@@ -1,0 +1,8 @@
+# R0451 Gate 4: verify at the branch head (Debug, -Wall -Wextra -Werror), 2026-09-11
+# commands counted by docs/evidence/tools/gen_runner.py over the verify target: branch 171, main (f41d1cd9) 170
+exit: 0 (Built target verify)
+[FAIL] lines: 0
+suite RESULT lines 'ALL CHECKS PASSED': 133
+test_iack_esync: 100 PASS, 0 FAIL
+test_machine_boundary_poll: 135 PASS, 0 FAIL
+test_cpu_timing_exposure: 86 PASS, 0 FAIL
