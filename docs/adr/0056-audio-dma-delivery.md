@@ -1,6 +1,6 @@
 # ADR-0056 — Audio DMA delivery: the PWM FIFO fed by a DREQ-paced DMA-Lite channel from a segment chain with per-segment holds
 
-- **Status:** **Amendment A2 (R0454 Gate 4 target findings G4T-A1–A3, D8's reading rule) RATIFIED by Francesco in writing, 2026-09-11 ("ratifico"), revision 4, with R-a; see the end of this document.** **Amendment A1 (R0454 Gate 3 finding F2, the watchdog's rule-1 origin) RATIFIED by Francesco in writing, 2026-09-11 ("Ratifico e aspetto le nuove versioni per Pi"), revision 2; see the end of this document.** **RATIFIED by Francesco in writing, 2026-09-11 ("ratifico R0454")**, revision 4, covering D9's decisions as recommended:
+- **Status:** **Amendment A3 (R0454 final session, D8.5 like with like) PROPOSED 2026-09-11; see the end of this document.** **Amendment A2 (R0454 Gate 4 target findings G4T-A1–A3, D8's reading rule) RATIFIED by Francesco in writing, 2026-09-11 ("ratifico"), revision 4, with R-a; see the end of this document.** **Amendment A1 (R0454 Gate 3 finding F2, the watchdog's rule-1 origin) RATIFIED by Francesco in writing, 2026-09-11 ("Ratifico e aspetto le nuove versioni per Pi"), revision 2; see the end of this document.** **RATIFIED by Francesco in writing, 2026-09-11 ("ratifico R0454")**, revision 4, covering D9's decisions as recommended:
   1. the ADR-0052 D3 amendment, carried in R0454 under §28.3 as inseparable from its objective;
   2. the ≤ 0.58 ms recovery bound;
   3. the prefill to `TARGET_FILL` (≈ 42 ms), with Kickstart's `rs_step` band reported only;
@@ -1278,3 +1278,108 @@ exception is admitted on it.
    the alternative.
 2. **Nothing to decide on composition.** His ratification of ADR-0027 A1
    already settled it: the images carry R0458 (A2.3).
+
+---
+
+## Amendment A3 (R0454, PROPOSED 2026-09-11) — D8.5's band compares like with like: the end-of-run step against R0447's end-of-run band
+
+**Status:** PROPOSED. It comes from R0454's final target session (boots A
+and B, 2026-09-11;
+`releases/R0454_Audio_DMA_Delivery/docs/gate4_target_bootA_final.md` and
+`gate4_target_bootB_final.md`).
+- **Francesco's disposition:** "1 Regola alla lettera". R0454 did not pass
+  Gate 4, the DMA path does not ship, and R0454 returns to its
+  specification for this amendment and a new target reading.
+- **Next:** a blind Gate 2 (Opus), then Francesco's ratification.
+- **Release:** carried in R0454 under §28.3, as A1 and A2 are.
+
+**Amends:** D8.5's band clause, as made readable by A2.2(3). The clamp
+clause of A2.2(3) and the rest of D8 are unchanged.
+
+### A3.1 — The defect in the clause
+
+- **What R0447's band is.** It is the step each LISTEN run printed **at its
+  end**: 65,508 and 65,561 (`releases/R0447_Audio_Rate_Match/tests/target/06-R0447_target.log:13,16`),
+  and 65,508 and 65,541 (`07-R0447_target.log:9,12`). It is the spread
+  of an end-of-run statistic across boots.
+- **What D8.5 compares against it.** The clause, as ratified in revision 4
+  and made readable by A2, compares the **extremes of a window** with that
+  band. Two different statistics are compared, so a controller that
+  settles exactly where R0447's did can still fail. The final session
+  shows exactly that:
+  - the scale's from-5 s extremes were 65,456/65,460–65,529, and its
+    end-of-run steps 65,514 (twice);
+  - R-PO's extremes were 65,408–65,623, and its end-of-run step 65,512.
+- **What the clause was for.** "The controller settles." Its root is ANNEX
+  §A.3: "the control loop must be damped (an undamped fill-level follower
+  oscillates audibly)"
+  (`ANNEX_Reactivity_Mechanisms.md`, §A.3).
+
+### A3.2 — The decision
+
+D8.5's band clause becomes two clauses, both binding on the scale and
+R-PO. On Kickstart they are reported only, as ratified.
+
+1. **The settled value, compared like with like.** The step printed at
+   the run's end lies inside R0447's end-of-run band, 65,508–65,561.
+   - Why the band transfers from the polled path to the DMA path: at
+     steady state the step must equal the production-to-consumption rate
+     ratio, or the fill would drift. That ratio is set by the two clocks
+     (the tap's 3,546,895 / 64 Hz and the PWM's), not by the controller's
+     observable or its target. So the settled step is the same on both
+     paths, and R0447's end values are its reference.
+2. **No clamp from 5 s after the prime** (A2.2(3), unchanged). The step
+   never reaches 64,225 or 66,847 in the from-5 s window.
+
+**The from-5 s extremes stay reported,** with no pass/fail of their own.
+
+**Audible oscillation**, which is what ANNEX §A.3 warns of, is judged by
+D8.1: clean by ear, Francesco. That is the ANNEX's own criterion, and D8.1
+already binds on every stage.
+
+### A3.3 — What A3 does not do
+
+- **It does not pass the final session.**
+  - The final session's end-of-run steps (65,514, 65,514 and 65,512) lie
+    inside the band, and this is disclosed. They are not a reading of A3.
+  - A3 is read at a **new sitting**, where every D8 item is read again
+    (A2.3's rule).
+  - Francesco's disposition of the final session stands.
+- **It does not fix a bound for the window's spread.**
+  - No R0447 or R0454 record measured the polled path's window extremes,
+    so a band for them could only be chosen from the DMA path's own data,
+    which the discipline forbids.
+  - Register row: a pre-declared window-spread bound, derived when a
+    reference exists. Owner: Platform Output. Trigger: an oscillation
+    heard by ear (D8.1), or a later release that measures the polled
+    path's window extremes.
+
+### A3.4 — Alternatives
+
+- **(a) Keep the clause as written.** Rejected: it compares two different
+  statistics, so it can fail a controller that settles exactly where
+  R0447's did.
+- **(b) Derive a window band from the controller's gain and the queue's
+  per-field swing.** Not chosen: the derivation would rest on a modelled
+  swing, not a measured reference, and D8.1 already judges audible
+  oscillation.
+- **(c) A 0.25 % peak-to-peak bound**, the modulation ADR-0056's
+  Alternative (I) calls audible. Not chosen:
+  - that figure describes a periodic sawtooth, not a slow settle;
+  - it would be chosen after seeing the DMA path's spreads (R-PO's is
+    0.33 %);
+  - it conflates drift with oscillation.
+
+### A3.5 — Acceptance, and decisions for Francesco
+
+- **Gate 3:**
+  - `main.c`'s `print_d8_line` prints the end-of-run step beside the
+    from-5 s pair, under the label `rs_step_end`;
+  - the in-place annotations;
+  - no delivery code changes.
+- **The re-read:** one sitting, both images, every D8 item, D8.1 by ear
+  included.
+- **Francesco decides:**
+  - whether to ratify A3;
+  - when the new sitting happens. The DMA path is not needed for the
+    milestone's objective.
