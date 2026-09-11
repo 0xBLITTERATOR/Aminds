@@ -1,8 +1,15 @@
 # R0459 — The music stage: 30 seconds of Wagner's "Walkürenritt" in stereo, on all four Paula voices
 
-**Status:** OPENED 2026-09-11 by Francesco's instruction. Gates 0–4 (host)
-are complete on `release/r0459-music-stage`. It **waits on Francesco's
-target reading**, by ear.
+**Status:** **FROZEN 2026-09-11 (Gate 5).** Merged to `main` as `cac3c98b`.
+- **Target-validated by Francesco.** By ear: the theme recognisable, in
+  tune and in time; the bright theme and the whirl on the left, the low
+  theme and the bass on the right; no clicks or gaps.
+- **The counters** (`tests/target/01-R0459_boot1_ks_target.log`):
+  `fifo_empty_drains=0`, paced 100, `underruns=0`. The target produced
+  exactly the host's 1,660,015 samples.
+
+*Earlier status:* OPENED 2026-09-11 by Francesco's instruction. Gates
+0–4 (host) complete on `release/r0459-music-stage`.
 - **Model:** Opus 5, the main session. This is a proven pattern (a new
   embedded audio guest like R0447's scale), with no new architecture and
   no ADR. The Gate Model Policy's default is Sonnet, and this is recorded
