@@ -397,7 +397,10 @@ lines:
     lap of margin for the clean's latency and call sampling).
     *(Amendment A1, PROPOSED: the origin moves to the first producer call
     that observes the engine in the re-linked hold. Counted from the link,
-    the rule false-trips on D4's own recovery paths.)*
+    the rule false-trips on D4's own recovery paths. The new origin
+    absorbs the clean's latency and call sampling, so the third lap gets a
+    new purpose: CB-fetch latency, bus contention and timer-read
+    reordering (A1.2).)*
   - **rule 2, only while `CONBLK_AD` maps to a segment CB:** `CONBLK_AD`
     and `TXFR_LEN` unchanged across calls spanning more than 2 ms (43 % of
     a segment). In a segment, `TXFR_LEN` falls monotonically, so equality
@@ -709,11 +712,13 @@ check cannot see it.
 - It stays in R0454 because the mechanism it corrects is R0454's own: it is
   unfrozen and not validated on the target. No validated behaviour changes.
 
-**Evidence** (on branch `release/r0454-audio-dma-delivery` at `2ff51412`
-only, not on `main`):
-- `releases/R0454_Audio_DMA_Delivery/docs/gate3_notes.md` F2;
-- the host unit `tests/host/test_pwm_dma_chain.c`;
-- the review's reproduction (its Appendices A and B).
+**Evidence.**
+- On branch `release/r0454-audio-dma-delivery` at `2ff51412` only, not on
+  `main`:
+  - `releases/R0454_Audio_DMA_Delivery/docs/gate3_notes.md` F2;
+  - the host unit `releases/R0454_Audio_DMA_Delivery/tests/host/test_pwm_dma_chain.c`.
+- On `main`: the Gate 2 attempt 1 review's reproduction, its Appendices A
+  and B (`releases/R0454_Audio_DMA_Delivery/docs/gate2_review_a1_attempt1.md`).
 
 **Amends D7:**
 - rule 1 of the stall watchdog;
@@ -800,7 +805,8 @@ the ratified rule makes, at the same call.
   entry.**
   - Engine already in the hold at the link: at most one call interval later
     than the ratified rule.
-  - Late-entry path: up to one segment later. The review measured 611 words
+  - Late-entry path: up to one segment plus one call interval later. The
+    review measured 611 words
     (5.5 ms) from the link to the trip, with calls every 8 words.
   - Detection is never lost.
 - **The bound on the call interval** is `max_producer_gap_us` (D8.3's bar
@@ -812,8 +818,9 @@ the ratified rule makes, at the same call.
 
   Either way the fallback follows, and it discards up to 36.9 ms of queued
   audio anyway (D7).
-- **One extra timer read,** on the first sighting of a re-linked hold only.
-  In steady state no hold is entered, so the new branch never runs.
+- **One extra timer read,** on the first sighting of a re-linked hold only,
+  and one store per append (the reset of `seen`). In steady state no hold
+  is entered, so the new watchdog branch never runs.
 
 **Unaffected: the re-fetch self-test** (D7 stage 2).
 - `H_init` is the hold the engine occupies at the link, so "from the
@@ -877,10 +884,12 @@ the ratified rule makes, at the same call.
 - **What carries over from a clean pre-A1 reading to the A1 build:**
   - **D8.1–5, 7, 9 and 10.** By the corollary, a run the ratified rule did
     not trip is a run the amended rule would not trip. The only other
-    difference is one timer read on a first sighting.
+    differences are one timer read on a first sighting and one store per
+    append.
   - **D8.6 (R-PO capacity)** is a property of the image measured. The Gate
     5 image inherits it only if it differs from the measured image by A1's
-    diff (idle in steady state) and by integration edits outside the paced
+    diff (in steady state one store per append; the watchdog branch never
+    runs) and by integration edits outside the paced
     path. R0454's Gate 5 record must show that diff. Otherwise D8.6 is
     re-read.
 
@@ -893,9 +902,14 @@ the ratified rule makes, at the same call.
   - **Its merits:** it is safe on both paths and adds no state, and its
     worst-case detection time is fixed, independent of the call interval.
   - **Why A1.2 is chosen instead:** A1.2 carries no geometry constant,
-    which (b) would have to track through any change to C-AD1. It also
-    detects faster whenever calls are frequent: one call interval after
-    three laps, where (b) always takes ≈ 5.5 ms.
+    which (b) would have to track through any change to C-AD1.
+  - **Detection time compared:** both rules wait up to one call interval
+    after their threshold.
+    - If the engine is already in the hold at the link, or enters it soon
+      after, A1.2 detects up to one segment sooner.
+    - If the engine enters about one segment after the link (a late link
+      near the start of `C_tail`), the two are comparable, and (b) can be
+      one call interval sooner.
 - **(c) Drop rule 1 and rely on rule 2.** Rejected: rule 2 applies only
   inside a segment (N-2), so a stall in a re-linked hold would go
   undetected.
