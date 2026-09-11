@@ -1307,9 +1307,10 @@ clause of A2.2(3) and the rest of D8 are unchanged.
   band. Two different statistics are compared, so a controller that
   settles exactly where R0447's did can still fail. The final session
   shows exactly that:
-  - the scale's from-5 s extremes were 65,456/65,460–65,529, and its
-    end-of-run steps 65,514 (twice);
-  - R-PO's extremes were 65,408–65,623, and its end-of-run step 65,512.
+  - the scale's from-5 s extremes were 65,456–65,528 (boot A) and
+    65,460–65,529 (boot B), and its end-of-run step 65,514 on both;
+  - R-PO's extremes were 65,408–65,623, and its end-of-run step 65,512
+    (`gate4_target_bootA_final.md`, `gate4_target_bootB_final.md`).
 - **What the clause was for.** "The controller settles." Its root is ANNEX
   §A.3: "the control loop must be damped (an undamped fill-level follower
   oscillates audibly)"
@@ -1324,10 +1325,18 @@ R-PO. On Kickstart they are reported only, as ratified.
    the run's end lies inside R0447's end-of-run band, 65,508–65,561.
    - Why the band transfers from the polled path to the DMA path: at
      steady state the step must equal the production-to-consumption rate
-     ratio, or the fill would drift. That ratio is set by the two clocks
-     (the tap's 3,546,895 / 64 Hz and the PWM's), not by the controller's
-     observable or its target. So the settled step is the same on both
-     paths, and R0447's end values are its reference.
+     ratio, or the fill would drift. That ratio is set by the two clocks,
+     not by the controller's observable or its target:
+     - the tap, 3,546,895 / 64 = 55,420.23 pairs per Amiga second
+       (`am_audio_rpi4.c`, `AM_AUDIO_RPI4_TAP_HZ_X100`), one Amiga second
+       per wall second when paced;
+     - the PWM, 27 MHz / 487 = 55,441.5 pairs/s (`PWM_RANGE`, DIVI 2),
+       the same register values on both paths.
+
+     Nominally that is 65,536 × 55,420.23 / 55,441.5 ≈ **65,511**, before
+     the crystal's tolerance and the pacer's residual. So the settled step
+     is the same on both paths, and R0447's end values are its measured
+     reference.
 2. **No clamp from 5 s after the prime** (A2.2(3), unchanged). The step
    never reaches 64,225 or 66,847 in the from-5 s window.
 
@@ -1338,6 +1347,11 @@ D8.1: clean by ear, Francesco. That is the ANNEX's own criterion, and D8.1
 already binds on every stage.
 
 ### A3.3 — What A3 does not do
+
+**The precedent.** A2.2(2) retired `ring_short` on the same terms: "This
+corrects a structurally unmeetable criterion before a re-read. It is not
+an excuse of boots 3–4". A3 corrects a criterion that compares two
+different statistics, before a new reading, and excuses nothing.
 
 - **It does not pass the final session.**
   - The final session's end-of-run steps (65,514, 65,514 and 65,512) lie
@@ -1363,8 +1377,9 @@ already binds on every stage.
   per-field swing.** Not chosen: the derivation would rest on a modelled
   swing, not a measured reference, and D8.1 already judges audible
   oscillation.
-- **(c) A 0.25 % peak-to-peak bound**, the modulation ADR-0056's
-  Alternative (I) calls audible. Not chosen:
+- **(c) A 0.25 % peak-to-peak bound**, the modulation D6 names as the
+  oscillation ANNEX §A.3 warns of (and Alternative (I) declines to
+  accept). Not chosen:
   - that figure describes a periodic sawtooth, not a slow settle;
   - it would be chosen after seeing the DMA path's spreads (R-PO's is
     0.33 %);
