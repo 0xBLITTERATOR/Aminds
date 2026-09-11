@@ -13,6 +13,13 @@
   - the clear moves into `am_fb_rpi4_init`;
   - a pre-declared reading with a validity rule and a pinned baseline;
   - the binding bar is put to Francesco (A1.7).
+- **Gate 2 attempt 2:** FAIL, bounded. Revision 3 applied it.
+- **Gate 2 attempt 3: PASS WITH CONDITIONS.** Revision 4 applies N-6 (the
+  paced R-PO run re-arms the audio instrument) and the ten minors.
+- **Francesco fixed the binding bar on 2026-09-11: capacity ≥ 1.15×**
+  ("Fissiamo la soglia a 1.15x").
+- **READY FOR RATIFICATION** (A1.7's remaining items: what ships if the
+  bar fails, C-PC1, and the amendment itself).
 
 **Milestone:** Historical Boot (a Platform Output behaviour, under
 ADR-0046's classification rule).
@@ -67,8 +74,9 @@ the form it specifies:
 - `CTR_EL0` gives the stride, and an init check covers the alias bits;
 - the driver records the last flipped parity, and `gov_prime` starts on
   the other half;
-- `main.c` prints `fifo_empty_drains` and `max_drain_gap_us` on the
-  paced R-PO line and re-words its printed D5 rule;
+- `main.c` clears `g_gapo_armed` before the R-PO paced run (N-6), prints
+  `fifo_empty_drains` and `max_drain_gap_us` on its line, and re-words
+  its printed D5 rule to the fixed bar (capacity ≥ 1.15×);
 - the source-level check clause, with its mutation pair.
 
 **OUT:** the model; the R0436 bands stage's own one-shot flush (it never

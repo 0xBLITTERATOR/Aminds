@@ -64,3 +64,18 @@ and exists as no file; its content is described in
    Kickstart itself makes no tone. Its one expected event is a DC step at
    ≈ 6.4 s, possibly one click. **Asked Francesco** whether what he hears
    is one of these, or something else.
+   **Francesco's answer (2026-09-11): the sounds came after the scale and
+   before the Kickstart screen.** That is the Kickstart stage's
+   Copper-held phase, where boot 1's counters show the FIFO emptying again
+   and again: `fifo_empty_drains` 0 → 142 at t=5 s → 219 at t=10 s, then
+   flat, with steps of up to 11.2 ms of wall time (G3-F1).
+   - **Why an empty FIFO is audible.** `PWM_CTL` is `0x2121`: PWEN1,
+     USEF1, PWEN2, USEF2, with **RPTL1 = RPTL2 = 0**, which is "0:
+     Transmission interrupts when FIFO is empty" (§8.6). The datasheet
+     forbids anything else here: "sharing channels must have their RPTL
+     bit set to zero".
+   - So every starvation interrupts the output, a click, and no PWM setting
+     can hold the last sample while the core is away.
+   - **This is the audible confirmation of G3-F1's audio side, and of
+     R0454's purpose.** Owner: R0454 (DMA delivery). R0449's acceptance 7
+     was already scoped to exclude that phase.

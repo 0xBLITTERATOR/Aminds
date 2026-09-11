@@ -1,6 +1,6 @@
 # ADR-0052 — The Real-Time Governor: pace the model to real Amiga time (own-the-scan-out), double-buffer with a zero-copy flip, elastic audio
 
-- **Status:** **Amendment A1 (R0456, presentation coherency) PROPOSED 2026-09-11, revision 3; see the end of this document.** **RATIFIED by Francesco 2026-09-08 ("ratifico"); SHIPPED —
+- **Status:** **Amendment A1 (R0456, presentation coherency) PROPOSED 2026-09-11, revision 4; see the end of this document.** **RATIFIED by Francesco 2026-09-08 ("ratifico"); SHIPPED —
   target-validated 2026-09-09 and merged to main: capacity 117 (≥ 115),
   governor overhead 0.01× (≤ 0.03×), paced 1.00× (37,996 ms for 38,000 ms of
   Amiga time), underruns 0, flip accepted — D5's pre-declared consequence:
@@ -240,17 +240,17 @@ milestone, its trigger is real interlaced software.
 
 ---
 
-## Amendment A1 (R0456, PROPOSED 2026-09-11, revision 3) — continuous-display coherency: the flip presents only what is in RAM, and every presenting stage starts from a clean slate
+## Amendment A1 (R0456, PROPOSED 2026-09-11, revision 4) — continuous-display coherency: the flip presents only what is in RAM, and every presenting stage starts from a clean slate
 
-**Status:** PROPOSED, revision 3 (Gate 1 of R0456).
-- Gate 2 attempts 1 and 2 (`…/docs/gate2_review_attempt1.md`,
-  `…attempt2.md`) were FAIL, bounded; the design was endorsed both times.
-  Revision 3 applies attempt 2's B-2, N-1…N-5 and M-1…M-16.
-- Attempt 3, a verification pass, is next. Ratification is Francesco's,
-  with A1.7.
+**Status:** PROPOSED, revision 4 (Gate 1 of R0456).
+- Gate 2: attempts 1 and 2 were FAIL, bounded; **attempt 3 was PASS WITH
+  CONDITIONS** (`releases/R0456_Presentation_Coherency/docs/gate2_review_attempt3.md`).
+  Revision 4 applies its condition N-6 and its ten minors.
+- **READY FOR RATIFICATION,** with A1.7's decisions.
 - **Gate model** (rule 14, a documented choice): Gate 0 found no new
-  architecture. The Gate 2 reviews run on Opus because this amends a
-  ratified Platform Output decision; Gate 3 runs on the main session.
+  architecture. The Gate 2 reviews ran on Opus because this amends a
+  ratified Platform Output decision. **Gate 3 runs on Sonnet** (the Gate
+  Model Policy's default), as a subagent.
 
 **Ground truth:**
 - **The Arm side** (the cache clean by VA to the Point of Coherency, and
@@ -276,9 +276,15 @@ milestone, its trigger is real interlaced software.
   - R0436's single-height allocation read `0x3EADD000`
     (`validation_report.md:81`).
 
-  The bus word returned is the uncached alias (`0xFE9C0000`). This is a
-  dependency: a register row (A1.6), with an init check that the alias
-  bits read `0b11` (bus address >> 30 = 3), so it holds by construction.
+  The bus word returned is `0xFE9C0000`, inside what the datasheet calls
+  "the 1G uncached range C000_0000->ffff_ffff" (chapter 4, Table 62,
+  `ENABLE`'s PAGE and PAGELITE fields, R0440's stored extract).
+  - This is a dependency: a register row (A1.6), with an init check that
+    the alias bits read `0b11` (bus address >> 30 = 3), so it holds by
+    construction.
+  - **If the check fails,** `am_fb_rpi4_init` prints the returned word and
+    fails. The stage then prints its own init failure and presents
+    nothing: no stale-cache presentation can ship silently.
 
 **Evidence:**
 - `releases/R0456_Presentation_Coherency/docs/research_gate0.md`;
@@ -336,6 +342,8 @@ it wrongly.)
     on screen;
   - Gate 3 removes it: the driver records the last flipped parity, and
     `gov_prime` starts on the other half.
+  - `am_fb_rpi4_init` sets the virtual offset to 0 and re-sets the
+    recorded parity to 0 to match, so the record survives every re-init.
 - **Audio during the clean.** Every 1,024 lines (64 KiB, 18 calls per
   field) the clean calls the framebuffer driver's existing wait hook,
   which the HAL sets to the audio drain (R0447).
@@ -379,8 +387,12 @@ it wrongly.)
   (530,640 B, sha256 `d2f08964…`, main `fb2f4d26`'s default image):
   - busy+output 129, capacity 127, overhead 0.02×;
   - `+lut+audio` 128, `none` 137 ×4.
-- **The bars.** One binding bar is chosen by Francesco (A1.7). The
-  recommendation is **(i)**:
+- **The bars.** **Francesco fixed the binding bar on 2026-09-11, before
+  boot 4 was read: "Fissiamo la soglia a 1.15x". That is (i).**
+  - The overhead is reported, not binding.
+  - (ii) is kept below as the option he did not choose.
+
+  The options as they were offered:
   - **(i) Capacity ≥ 115, binding.** This is RTF-3's fidelity floor, the
     purpose of D5.
   - **(ii) Overhead ≤ 0.03×, binding as well.** At boot 2's figures that
@@ -388,8 +400,9 @@ it wrongly.)
     the printed line: the ratio is an integer, so ±1 is ±0.01×, and 0.03×
     passes while 0.04× fails.
 - **The clean's own share is attributed within one image, never across
-  images** (LTO re-lays out the CPU code between images: the diagnostic
-  `b8738ce7` rebuilt against `fb2f4d26`, and R0452's −0.7 … −2.2 %). The
+  images.** LTO re-lays out the CPU code between images: the diagnostic
+  `b8738ce7` rebuilt against `fb2f4d26` showed it, and R0452 measured
+  −0.7 … −2.2 % on the host (host figures; the A72 reading was flat). The
   share is the in-session overhead delta, (busy+output − capacity) −
   0.02×.
   - Valid only if that image's `none` is within ±1 of 137 and its
@@ -400,8 +413,12 @@ it wrongly.)
   - in the Kickstart stage, `fifo_empty_drains` does not increase from the
     t=15 s line on (R0449's acceptance 7);
   - on the R-PO paced run, **`fifo_empty_drains` = 0 and
-    `max_drain_gap_us` < 144**, both printed. The paced run arms them
-    already; the print is added at Gate 3.
+    `max_drain_gap_us` < 144**, both printed, counted from 1 s into the
+    run. **Today the instrument is not re-armed there.** `g_gapo_armed` is
+    reset only before the scale (`main.c`) and in R0449's `ks_on_start`,
+    so after the scale it stays set, and `gov_arm_instrument` does nothing
+    in the R-PO paced run. At Gate 3 the R-PO paced run clears
+    `g_gapo_armed` before it starts, and the print is added.
 - **On screen:**
   - the bands stage shows eight steady bands, until the scale's init
     clears them (about R0438's 3 s tone later);
@@ -486,7 +503,8 @@ it wrongly.)
 - **G4T-F2 is the first visual evidence that the flip pages the
   scan-out** (D4(a)). `yoff=0` could not show it: the firmware says the
   read-back "may be the previous offset or 0 for unsupported".
-- The model and host `verify` are unchanged.
+- The model is unchanged, and host `verify`'s content is unchanged (it
+  recompiles `am_fb_rpi4.c`, see above).
 - **The session plan** (the next target session, one sitting):
   1. R0449's Kickstart stage with R0456, a local image built from R0449's
      branch plus R0456 (never pushed, L1-d): the photograph and the
@@ -499,7 +517,12 @@ it wrongly.)
 - **C-PC1**, the clear colour (black). Trigger: a stage that needs a
   border colour instead. Owner: Platform Output.
 - **A1.4(b)**, the NC mapping. Trigger: A1.3's binding bar failing, or a
-  later presentation measurement asking for it. Owner: Platform Output.
+  later R-PO reading showing the clean's attributed share above 0.02×
+  (A1.4(b)). Owner: Platform Output.
+- **R0453's release document cites §28.3 for a Platform Output behaviour
+  change** (frozen, so recorded here and not edited). §28.3's literal
+  criteria there were "new acceptance tests"; the behaviour clause
+  applies by analogy.
 - **The scan-out-reads-RAM dependency** (an inference, twice verified).
   Its observable is the raw allocate word, printed every boot (`[R0436]
   D4: … base=`), and the init check on the alias bits. Trigger: that
@@ -511,7 +534,7 @@ it wrongly.)
   - In steady state (`max_step_cck` = 97, under a 227-CCK line) it is at
     most a one-line tear.
   - A G3-F1 step of 68,241 CCK (R0449 boot 1) can carry about 300 rows.
-    It went unseen because that phase's screens are uniform.
+    It likely went unseen because that phase's screens are uniform.
   - Trigger: a tear observed at the frame boundary, or G3-F1's own rows
     (the model-step and DMA-delivery owners) changing the step length.
     Owner: Platform Output, with G3-F1's owner.
@@ -527,9 +550,10 @@ it wrongly.)
 
 ### A1.7 — Francesco's decisions
 
-1. **The binding cost bar, before boot 4 is read:**
-   - (i) capacity ≥ 115 alone, with the overhead reported (recommended);
-   - or (ii) both bars.
+1. **The binding cost bar: DECIDED 2026-09-11 by Francesco** ("Fissiamo la
+   soglia a 1.15x"), before any cost reading: (i), capacity ≥ 115 alone,
+   with the overhead reported. The same reading of D5 applies to R0454's
+   ADR-0056 D8.6, which already reads capacity.
 2. **What ships if the binding bar fails:** the clear only (recommended).
 3. **C-PC1:** black for everything outside the model's output.
 4. **Ratification of the amendment.**
