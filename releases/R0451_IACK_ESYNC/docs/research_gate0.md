@@ -73,7 +73,12 @@ that a frozen release's artifacts are not modified is §36.2.]*
   "used by interrupt acknowledge cycles".
 - **Its address.** p. 5-10: "The interrupt acknowledge cycle places the
   level of the interrupt being acknowledged on address bits A3–A1 and
-  drives all other address lines high." §3.1, p. 3-4: "address lines A1,
+  drives all other address lines high." *[Added 2026-09-11 (Gate 2
+  attempt 3, C-5): the MC68000's own statement is §3.1 "ADDRESS BUS
+  (A23–A1)", p. 3-3: "During interrupt acknowledge cycles, address lines A1,
+  A2, and A3 provide the level number of the interrupt being acknowledged,
+  and address lines A23–A4 are driven to logic high." It names no A0, and it
+  is the most direct source for the recorded address.]* §3.1, p. 3-4: "address lines A1,
   A2, and A3 provide the level number of the interrupt being acknowledged,
   and address lines A23–A4 and A0 are driven to logic high." (A0 exists as
   a pin only on the 8-bit-capable parts: Figure 3-1, p. 3-1, gives the
@@ -147,7 +152,9 @@ and ADR-0012's implementation. No source disagrees.
   those required to synchronize with the E clock." ADR-0024's cost
   function (5 + ((5 − cck%5)%5) CCK, best case 10 clocks) is exactly this
   case. **No authorized source says when the A500 asserts VPA** — for a
-  CIA access or for the IACK (§F-IA8's AHRM sweep: nothing). ADR-0024
+  CIA access or for the IACK (§F-IA8's AHRM sweep: nothing *[label corrected
+  2026-09-11, Gate 2 attempt 3 B-1: §F-IA6 (the AHRM sweeps of §6.3); F-IA8
+  is the VMA/CIA-decode finding]*). ADR-0024
   adopted the premise implicitly for every CIA access in R0408; it was
   never numbered. R0451 inherits it and should NUMBER it at Gate 1 (owner
   R0451; trigger: an authorized A500 source for the VPA decode timing, or
@@ -481,6 +488,14 @@ page (checked mechanically: the F-IA section containing "p. <folio>"), and
 the tables were regenerated from the same `sweeps_out.txt`. Dispositions
 unchanged except p115 (7-10): USED → consulted, since no finding cites that
 page. The hits and their counts are unchanged.]*
+*[Regenerated again 2026-09-11 (Gate 2 attempt 3, C-5): dispositions are now
+given PER HIT where a page hits two sweeps for different reasons
+(`dispositions.py`'s `O` table). UM-S4's p031 (3-3) was "irrelevant — MC68008
+signal-group figures", a reason true only of that page's UM-S1 hit. It is
+§3.1 "ADDRESS BUS (A23–A1)", the MC68000's own statement of the acknowledge
+address, and is now USED (F-IA1). UM-S4's p034 (3-6) was "'acknowledge' =
+bus grant acknowledge". The hit is §3.5's "interrupt acknowledge (FC2–FC0
+and A19–A16 high)", now consulted.]*
 
 **UM-S1** `VPA\|valid peripheral address` - 31 hits (from `sweeps_out.txt`)
 
@@ -558,9 +573,9 @@ page. The hits and their counts are unchanged.]*
 |---|---|---|
 | p007 | xii | **index** - List of figures: 5-11 "Interrupt Acknowledge Cycle Timing Diagram" (5-10), 5-12 - locator; 5-11 opened (F-IA5) |
 | p025 | 2-11 | **irrelevant** - instruction summary: BKPT "run breakpoint acknowledge cycle" (MC68010 only) |
-| p031 | 3-3 | **irrelevant** - MC68008 signal-group figures |
+| p031 | 3-3 | **USED** - Sec 3.1 "ADDRESS BUS (A23-A1)": "During interrupt acknowledge cycles, address lines A1, A2, and A3 provide the level number of the interrupt being acknowledged, and address lines A23-A4 are driven to logic high." - the MC68000's own statement of the acknowledge address, with no A0 (F-IA1) |
 | p032 | 3-4 | **USED** - Sec 3.1/3.2: during an IACK "address lines A1, A2, and A3 provide the level number ... A23-A4 and A0 are driven to logic high"; vector on D7-D0 (F-IA1) |
-| p034 | 3-6 | **irrelevant** - "acknowledge" = bus grant acknowledge |
+| p034 | 3-6 | **consulted** - Sec 3.5: the interrupt request "must remain asserted until the processor signals interrupt acknowledge (FC2-FC0 and A19-A16 high)" - consistent with F-IA1's CPU-space cycle, no decision |
 | p055 | 5-9 | **USED** - Sec 5.1.4 CPU Space Cycle: FC all high; "Only the interrupt acknowledge cycle, in which A16-A19 are high, applies to all the microprocessors described in this manual" (F-IA1) |
 | p056 | 5-10 | **USED** - IACK/autovector prose ("the interrupting device asserts VPA instead of DTACK"; vector = $18 + level; "both data strobes are asserted") and Figure 5-11 - rendered from its vector paths and read (F-IA1, F-IA5) |
 | p057 | 5-11 | **irrelevant** - breakpoint acknowledge cycle (MC68010 only), Figure 5-12 |

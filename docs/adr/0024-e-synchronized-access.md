@@ -1,6 +1,6 @@
 # ADR-0024 — E-synchronized CIA access
 
-- **Status:** **RATIFIED** by Francesco in writing, 2026-08-28 — **Amendment A1 (R0451, the autovectored acknowledge as an ESYNC cycle) PROPOSED 2026-09-10, revision 3 2026-09-11; see the end of this document.** Originally ratified ("ok
+- **Status:** **RATIFIED** by Francesco in writing, 2026-08-28 — **Amendment A1 (R0451, the autovectored acknowledge as an ESYNC cycle) PROPOSED 2026-09-10, revision 4 2026-09-11; see the end of this document.** Originally ratified ("ok
   ratifica"), after his own three-check pre-ratification verification
   (executed per-phase test all five phases; the sweep re-run
   confirmed against the transfer-at-anchor shape by two independent
@@ -284,17 +284,18 @@ them.
 
 ---
 
-## Amendment A1 (R0451, PROPOSED 2026-09-10, revision 3 2026-09-11) — the autovectored interrupt acknowledge as an E-synchronized cycle
+## Amendment A1 (R0451, PROPOSED 2026-09-10, revision 4 2026-09-11) — the autovectored interrupt acknowledge as an E-synchronized cycle
 
-**Status:** PROPOSED, revision 3 (Gate 1 of R0451).
+**Status:** PROPOSED, revision 4 (Gate 1 of R0451).
 
 **Review.** Blind Gate 2 (`gate-architecture-review`, Opus), escalated under
 rule 13 at Gate 0: a new bus-cycle kind on the timed bus path, and a ratified
 convention overturned.
-- Attempts 1 and 2 returned FAIL, bounded
-  (`releases/R0451_IACK_ESYNC/docs/gate2_review_attempt1.md`, `…attempt2.md`).
-  The design was endorsed both times.
-- This revision applies every finding of both attempts, with one exception:
+- Attempts 1, 2 and 3 returned FAIL, bounded
+  (`releases/R0451_IACK_ESYNC/docs/gate2_review_attempt1.md`, `…attempt2.md`,
+  `…attempt3.md`). The design was endorsed each time; attempt 3's two
+  blockers were a wrong finding label and a wrong freeze commit.
+- This revision applies every finding of the three attempts, with one exception:
   attempt 1's optional M-8 (committing image crops of the scanned manual
   pages) is **declined**. The quotations are verbatim with page and figure
   locations, and the committed tools (`evidence/tools/pdf*.py`, R0408's
@@ -330,7 +331,9 @@ content given here (D5's annotation is already in place):
    - exception-entry duration stays **event-accurate** (§17.6);
    - its ground changes: it no longer rests on H-6, and now rests on C-IA1
      (the acknowledge's placement), HYP-VPA1 (VPA's timing) and CC-11 (the
-     even-clock grid);
+     even-clock grid), together with H-3 (the slot-parity CCK the entry can
+     carry, A1.2.3) and H-7 (the poll boundary it starts at), which remain
+     from ADR-0015's list;
    - the annotation says so, so that "H-6 DISCHARGED" is never read as a
      claim of cycle accuracy.
 3. **ADR-0015 D3** (`:208-209`): "the six existing accessors … the CPU's
@@ -369,7 +372,18 @@ content given here (D5's annotation is already in place):
       CPU's TIMED bus-cycle path", and the CIA rows as ESYNC's only
       members);
     - `am_machine.c:317-319` ("its frame pushes and vector read already ran
-      as timed bus cycles through the six accessors").
+      as timed bus cycles through the six accessors");
+    - `include/aminds/am_memory.h:41` and `:458` ("THE SIX ACCESSORS BELOW
+      ARE THE CPU'S BUS-CYCLE PATH", the public echo of ADR-0015 D3), and
+      `:331-332` (`am_memory_attach_bus`: "turning the six accessors below
+      into the CPU's timed bus-cycle path");
+    - `am_memory.c:935` (the banner "The six timed accessors - the CPU's
+      bus-cycle path").
+
+    The full sweep of that premise, with a disposition for every hit, is
+    `evidence/verify/rev4_six_accessor_sweep.txt`: 98 hits, of which 9 are
+    stale sites listed here, 70 are the `--wrap` harnesses (A1.7), and the
+    rest are unaffected or false hits.
 11. **Not amended, recorded so every sweep hit has a disposition.**
     ADR-0022 (`:342`, `:385`, `:472`) and ADR-0023 (`:299`) mention H-6.
     Each is a forward statement that the E-synchronized release closes H-6's
@@ -434,8 +448,11 @@ A1.2.3).
      "places the level of the interrupt being acknowledged on address bits
      A3–A1 and drives all other address lines high".
    - **Why the recorded address ends in 0.** The MC68000's address bus is
-     A23–A1 (Figure 3-1, p. 3-1). p. 3-4's "A23–A4 and A0 are driven to
-     logic high" applies to the parts that have an A0 pin. The cycle is
+     A23–A1 (§3.1, p. 3-3, and Figure 3-1, p. 3-1). §3.1 states the
+     acknowledge address for that bus: "address lines A1, A2, and A3 provide
+     the level number of the interrupt being acknowledged, and address lines
+     A23–A4 are driven to logic high". It names no A0. p. 3-4's "A23–A4 and
+     A0 are driven to logic high" applies to the parts that have an A0 pin. The cycle is
      word-strobed (Figure 5-11's note, p. 5-10: "both data strobes are
      asserted"). Like every word cycle in this model, it is represented by
      its even word address, so the recorded bit 0 is 0 by representation.
@@ -535,12 +552,23 @@ A1.2.3).
      (Future Implications, `:472-475`). That order is parked, whole, with
      the bus-trace track. Three reasons let this ground prevail over the
      Fidelity preference here:
-     1. **The error is not systematic.** E "is a free-running clock that
-        runs regardless of the state of the MPU bus" (UM §3.7, p. 3-8), so
-        its phase at an entry is not tied to the program. The offset
-        reassigns E phases among entries: per entry, up to ±4 CCK of E wait
-        plus a slot-parity CCK, but zero in the mean. It biases no total in
-        the mean.
+     1. **The error is unbiased over power-ons, and measured small for
+        Kickstart.**
+        - E "is generated by an internal ring counter that may come up in
+          any state. (At power-on, it is impossible to guarantee phase
+          relationship of E to CLK.)" (UM §3.7, p. 3-8; the ground CC-11
+          already uses).
+        - Over power-on phases, the offset shifts each entry's E wait by up
+          to ±4 CCK (plus a slot-parity CCK), with zero mean.
+        - **Within one run the relation is fixed.** E-locked code, such as an
+          idle loop whose period is a multiple of 10 clocks, sees the same
+          phase at every entry, so P0 shifts every such entry's E wait by the
+          same amount. The acknowledge's phase relative to the same run's
+          CIA accesses is shifted too.
+        - Measured on the one interrupt-heavy workload available (Kickstart
+          1.3, `633cf84e`), the effect does not accumulate. The uncontended
+          entry mean is 27.63 CCK at P0 and 27.64 at P1, although the
+          acknowledge-length histogram is not uniform.
      2. **The true offset is unsourced in length and in kind.** Choosing
         1 CCK idle, or a 2-CCK write, would be a convention too, with no
         better sourcing than P0.
@@ -591,10 +619,11 @@ A1.2.3).
      checks. It was generated in two sweeps:
      - a name sweep over `X_C7_*`, `ENTRY_*` and the X-C7 kind, re-run on
        the scratch (`blast_radius.md` §2, corrected);
-     - a premise sweep: every CHECK in the six test functions that take a
-       bus-attached entry, with its condition and narration read against A1
-       and dispositioned (`evidence/verify/rev3_suite_entry_sweep.txt`, 72
-       CHECKs, plus the narration hits).
+     - a premise sweep: every CHECK in the seven test functions that take a
+       bus-attached entry (the suite's 11 entries), with its condition and
+       narration read against A1 and dispositioned
+       (`evidence/verify/rev3_suite_entry_sweep.txt`, 91 CHECKs, plus the
+       narration hits).
    - **14 assertions change their expected value or kind:**
      - **In `tests/machine/test_machine_boundary_poll.c` (R0353), 13:**
        - nine exact-CCK or cycle-count checks that fail on the scratch:
@@ -637,8 +666,9 @@ A1.2.3).
      value inside the test:
      - `dur` from `cck mod 5`;
      - the slot wait from the anchor's `hpos` parity (H-3's
-       `cpu_slot_is_eligible`), since `cck` parity equals `hpos` parity only
-       on line 0;
+       `cpu_slot_is_eligible`), since `cck` parity does not equal `hpos`
+       parity in general (a PAL line is 227 CCK, so they differ on every odd
+       line);
      - for :765 and :796, the value is chained through the earlier entries
        of the same test, whose growth moved those boundaries (48 → 52 and
        58 → 64).
@@ -651,9 +681,20 @@ A1.2.3).
        and R0326's frozen records are not touched:
        - their release folders;
        - R0353's `tests/README.md`, which names the suite and its 135 checks;
-       - their freeze commits, `36fb127a` and `db3a3378`.
-     - **What is edited.** The files in `tests/machine/` are the project's
-       live regression suites, which those releases contributed. §36.2's own
+       - their freeze commits: `36fb127a` for R0353, and `a9887986` for
+         R0326 (whose source state is `db3a3378`, the commit it froze).
+     - **What is edited.** The files in `tests/machine/` are the suites those
+       releases contributed, which `verify` runs today. The project's records
+       call them **frozen suites with disclosed revisions**:
+       - R0353's release document (`:13-14`), on "the disclosed … rewrite of
+         R0326's frozen `test_the_interrupt_primitive_publishes_nothing`";
+       - R0353's `tests/README.md`, "Revised frozen suite (disclosed, one
+         cause)";
+       - `MACHINE_TIMING_MILESTONE_STATE.md:942` and `:1365`, on R0327's
+         correction to R0326's frozen file.
+
+       "Live regression suite" below means the same thing: the file in
+       `tests/machine/`, as distinct from the frozen record. §36.2's own
        closing sentence names the path for changing them: "Any correction or
        evolution must occur through a new release".
      - **Why it is allowed.** §36.2 allows a baseline to break when
@@ -750,6 +791,17 @@ A1.2.3).
   carries no function code (ADR-0016 decodes by address alone), and adding
   one would widen every cycle for the single CPU-space cycle the A500
   issues.
+- **The CPU passes the address it drives** (e.g.
+  `am_memory_cpu_space_cycle(memory, address)`), and Memory supplies only
+  the VPA class. Not chosen:
+  - the A500 issues exactly one CPU-space cycle, and its address is fully
+    determined by the level (UM p. 3-3, p. 5-10);
+  - taking the level keeps the entry point's domain to the seven legal
+    values, which it validates, instead of accepting arbitrary CPU-space
+    addresses that the board never decodes.
+
+  `am_memory_iack_cycle` thus places the CPU's pin encoding inside Memory,
+  the module that owns the board decode.
 - **A new ADR.** Rejected. D5 named this resolution and the mechanism is
   this ADR's; the one new interface exists only to reach D2.
 
@@ -770,9 +822,16 @@ A1.2.3).
     entries) to 27.63 (717).
   - Acknowledge lengths are 5:174, 6:200, 7:283, 8:179 and 9:230 CCK (mean
     7.09).
-  - The share of machine time is under 0.01 %.
-  - The earlier Gate 0 figures (`b2ba6bfd` with R0449's scratch LINE patch)
-    are the same in every respect except the no-patch uncontended mean.
+  - Share of machine time: the non-starved entries add 4,286 CCK over
+    70.8 M, under 0.01 %. The raw total of entry time rises by 74,716 CCK
+    (0.105 %), because of two extra starved entries (four against two).
+    Those are trajectory coincidences with long blits (`blast_radius.md`
+    §5), not a per-entry cost.
+  - The earlier Gate 0 "+ lf" outputs (`b2ba6bfd` with R0449's scratch LINE
+    patch) are line-identical to these. Two earlier figures differ because
+    they came from different runs: the uncontended mean (22.08 → 27.22) and
+    the acknowledge histogram (5:251 … 9:223, mean 6.92) were no-patch runs,
+    and the wall times there were five-run means.
 - **An intermediate ROM event moves:** the first bitplane-DMA switch-off
   goes from frame 321 to 326 (sampled at frame end). This is the observable
   that C-IA1's placement also moves.
@@ -796,8 +855,9 @@ A1.2.3).
 ### A1.5 — Acceptance (purpose-built tests; the Gate 3 brief binds them)
 
 1. **The entry total at all five boundary phases:** `20 + dur(p) + slot
-   wait`, dur 5..9. Phase 1 (dur 9) is taken twice by the suite but never
-   asserted today.
+   wait`, dur 5..9. Phase 1 (dur 9) is taken twice by the suite (once per
+   machine in `test_reset_zeroes_the_new_state_and_the_bench_posture_survives`,
+   `:986-998`) but never asserted today.
 2. **Both anchor parities:** one slot-parity CCK before a chip-RAM vector
    read after an anchor at an odd `hpos`, none after an even one.
 3. **An acknowledge followed by an UNCONDITIONED vector read** (overlay
@@ -861,16 +921,25 @@ A1.2.3).
    - It departs from Figure 5-11, both of whose layers show a non-zero step
      before the acknowledge.
    - It is chosen on H-2's uniformity, which §7.3 ranks below Fidelity,
-     because the error is unbiased in the mean and the true offset is
-     unsourced in length and kind.
+     because:
+     - the error is unbiased over power-on E phases (UM §3.7's ring
+       counter), though fixed within one run;
+     - it is measured not to accumulate for Kickstart (uncontended mean
+       27.63 at P0 against 27.64 at P1);
+     - the true offset is unsourced in length and in kind.
    - Its measured observable is a one-frame shift of Kickstart's
      display-enable against P1, with the hand pixel-identical.
    - The alternative is a figure-consistent placement, which would
      re-decide ADR-0015's order piecemeal or break H-2.
 5. **Manifest §28.3: the minor corrections this release carries** in
-   ratified text. These are the D5 Corrections block's items (a)–(c): a
-   misattributed manual, a false "tension" premise and a mis-cited Manifest
-   section. They change no behaviour. §28.3 allows them in an active release
+   ratified text. They change no behaviour:
+   - the D5 Corrections block's items (a)–(c): a misattributed manual, a
+     false "tension" premise and a mis-cited Manifest section;
+   - the correction of ADR-0035 D4/D5's "reaches (4/3)" (Amends item 9).
+     That count has been false since R0425: the shipped entry performs
+     (2/3). The half of the annotation that records A1's own effect (3/3
+     with the acknowledge) is the §24.2 redefinition, not a minor
+     correction. §28.3 allows them in an active release
    "only if explicitly approved". If he does not approve, they go to the
    housekeeping release with the other §11.2 hits.
 
@@ -892,3 +961,18 @@ A1.2.3).
   frozen map, and any change to the map's top row must revisit A1.2.8.
 - **A DTACK-terminated (vectored) acknowledge** is not an A500 case. It would
   need its own class decision, because such a cycle is not E-locked.
+- **The `-Wl,--wrap` interposition harnesses** assume the six timed
+  accessors are the CPU's whole bus interface:
+  - `tests/machine/memfault.h` (the `MEMFAULT_SUITES`);
+  - `tests/vectors/vecmem.c`;
+  - `test_cpu_timing_access_count`, which counts CPU bus cycles.
+
+  After A1, an interrupt entry performs one bus cycle they can neither see
+  nor fault. Nothing moves today: no harness-linked test takes a
+  bus-attached entry, and the bench acknowledge is a no-op
+  (`rev4_six_accessor_sweep.txt`). The first counting or flat-memory test
+  that took an interrupt would otherwise count (2/3) and pass silently.
+  **Owner:** the CPU-validation track. **Trigger:** the first
+  harness-linked test that takes an interrupt entry. That test's release
+  must also wrap `am_memory_iack_cycle`, or state why it does not need to.
+  This is recorded in the register at Gate 5.

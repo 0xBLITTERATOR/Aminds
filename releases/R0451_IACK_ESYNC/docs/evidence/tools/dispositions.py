@@ -87,6 +87,12 @@ A = {
  'node014A': 'consulted - same port/address table',
  'node014B': 'USED - "The system hardware selects the CIAs when the upper three address bits are 101" (F-IA8: an IACK at $FFFFFx cannot select a CIA although VMA is asserted); outbound links: node014A, node014C, node0240 (index) - no figure node',
 }
+# 2026-09-11 (Gate 2 attempt 3, C-5): dispositions PER HIT where a page hits two sweeps for
+# different reasons - the per-page reason above is true only of the page's other hit.
+O = {
+ ('UM-S4', 'p031'): ('3-3', 'USED', 'Sec 3.1 "ADDRESS BUS (A23-A1)": "During interrupt acknowledge cycles, address lines A1, A2, and A3 provide the level number of the interrupt being acknowledged, and address lines A23-A4 are driven to logic high." - the MC68000\'s own statement of the acknowledge address, with no A0 (F-IA1)'),
+ ('UM-S4', 'p034'): ('3-6', 'consulted', 'Sec 3.5: the interrupt request "must remain asserted until the processor signals interrupt acknowledge (FC2-FC0 and A19-A16 high)" - consistent with F-IA1\'s CPU-space cycle, no decision'),
+}
 rows = []
 used = {'UM': U, 'PRM': P}
 for line in out:
@@ -101,7 +107,7 @@ for line in out:
         if corpus == 'AHRM':
             d = A[h]; rows.append('| %s | - | %s |' % (h, d))
         else:
-            f, k, why = used[corpus][h]
+            f, k, why = O.get((lab, h), used[corpus][h])
             if corpus == 'UM': assert folio[h[1:]] == f, (h, folio[h[1:]], f)
             rows.append('| %s | %s | **%s** - %s |' % (h, f, k, why))
     rows.append('')

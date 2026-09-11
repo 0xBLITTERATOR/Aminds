@@ -21,7 +21,9 @@ session) unless labelled; raw outputs are under `evidence/`.
 3. Only **five** `verify` suites take a bus-attached interrupt entry at all
    (27 entries in total); four of them assert ordering, not entry time,
    and pass unchanged.
-4. **Kickstart 1.3 (the one interrupt-heavy workload available):** 1,064
+4. *[2026-09-11 (Gate 2 attempts 2 C-2 / 3 M-1): this item mixes the no-patch
+   runs' means with the "+ lf" runs' hand frame; §5's head note gives the
+   figures re-measured on `main` at `633cf84e`.]* **Kickstart 1.3 (the one interrupt-heavy workload available):** 1,064
    entries in 20 s of Amiga time; acknowledge lengths spread over all five
    E phases (5:251 6:224 7:173 8:193 9:223 CCK); an uncontended entry
    grows from 22.08 to 27.22 CCK on average; the hand screen appears at the
@@ -223,9 +225,13 @@ the Interrupt cell at kind EXACT; outputs `evidence/kickstart/rev2_main_633cf84e
 | frame hash at 400 / 700 / 1000 | `8cb947e0…` | `8cb947e0…` | `8cb947e0…` |
 | wall, 1000 frames (single run) | 2.557 s | 2.540 s | 2.557 s |
 
-*Every figure equals the "+ lf" columns below except the uncontended mean,
-which the table below took from the no-LINE-fix runs (22.08 → 27.22); on
-the current base it is 22.04 → 27.63. ADR-0024 A1.4 cites these.]*
+*The "+ lf" outputs below are line-identical to these runs. Two figures
+below come from different runs and so differ: the uncontended mean (22.08
+→ 27.22) and the IACK histogram (5:251 … 9:223, mean 6.92) were taken from
+the no-LINE-fix runs, and the wall times below are five-run means. On the
+current base the uncontended mean is 22.04 → 27.63 at P0 (27.64 at P1:
+19,842 / 718) and the IACK histogram is 5:174 6:200 7:283 8:179 9:230. ADR-0024 A1.4 cites these.
+(Wording corrected 2026-09-11, Gate 2 attempt 3 M-1.)]*
 
 The only real interrupt-driven workload on hand: the Kickstart 1.3 ROM,
 read from its path OUTSIDE the tree (sha256 `ee05862d…`, never copied),
@@ -316,6 +322,7 @@ rule is Manifest §36.2; §11.2 is the authority order]*). Live sites Gate 3 mus
 | `tests/machine/test_cpu_timing_exposure.c` (10) | narration of X-C7/H-6 (the check itself passes) *[2026-09-11: with X-C7 EXACT, the check at :782 is a casualty, per §2's correction]* |
 | `src/machine/am_memory.c` file header (:11-37) *[added 2026-09-11, Gate 2 attempt 1 C-6]* | "the six public accessors … the CPU's TIMED bus-cycle path" (a seventh timed entry joins) and the CIA rows as ESYNC's only members |
 | `src/machine/am_machine.c` (:317-319) *[added 2026-09-11, C-6]* | "its frame pushes and vector read already ran as timed bus cycles through the six accessors" |
+| the "six accessors are the CPU's bus path" premise and the `--wrap` harnesses *[added 2026-09-11, Gate 2 attempt 3 C-3]* | 98 hits, each dispositioned in `evidence/verify/rev4_six_accessor_sweep.txt`: 9 stale sites (ADR-0015 D3 :208-209; `am_memory.h:41`, `:331-332`, `:458`; `am_memory.c:11`, `:935`; `am_machine.c:319`) go on Gate 3's list (ADR-0024 A1 Amends item 10); 70 harness lines (`memfault`, `vecmem`, `test_cpu_timing_access_count`, their CMake link lines) are a coupling residual (A1.7) — nothing moves today |
 | `tests/check_bus_discipline.sh` *[added 2026-09-11, C-5]* | check (3)'s pattern learns `am_memory_iack_cycle`; a sibling of check (1) confines its calls to `am_cpu.c` |
 | `tests/machine/test_esync_access.c` (2) | :47–49 ("ADR-0024 D5 keeps X-C7's printed 44(5/3)") |
 | `tests/machine/test_cpu_interrupt.c` (1), `test_machine_timed_bus.c` (1), `test_cpu_timing_miscellaneous.c` (1) | narration only (the last is CHK's own 44(5/3), a coincidence of value — not affected) |
