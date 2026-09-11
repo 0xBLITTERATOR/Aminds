@@ -34,7 +34,7 @@ own code comment.
 - **F-PC5, MEASURED on the board (boot 3).** With the back half cleaned
   before every flip and both halves cleared at the Kickstart stage's
   start, the streaks are gone (photograph). The scale stage, which
-  presents through the same flip, read `max_drain_gap_us` 82 against
+  presents through the same flip *[qualified 2026-09-11, Gate 2 attempt 2 N-2: the scale stage draws nothing, so 82 µs is a FLOOR of the clean's core cost, not its cost on a drawing stage; ADR-0052 A1.3 reads the cost]*, read `max_drain_gap_us` 82 against
   22–23 without the clean: about 60 µs added to the longest core wait,
   under the FIFO's 144 µs (conservative, per R0454's Gate 2 C-6; 64
   words ≈ 577 µs).

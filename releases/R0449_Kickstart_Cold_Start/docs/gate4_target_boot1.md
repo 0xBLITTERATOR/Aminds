@@ -40,7 +40,10 @@ glitter e artefatti dinamici (si muovono)".
   never written by Kickstart's lines (the host frame shows them black), so
   they keep earlier content.
 - **Owner:** a new release, **R0456 (presentation coherency)**. Manifest
-  §28.3 applies: a validated Platform Output behaviour changes. The
+  §28.3 applies: a validated Platform Output behaviour changes. *[Corrected
+  2026-09-11 (R0456 Gate 2): §28.3's literal criteria here are "new
+  technical specifications" and "new acceptance tests"; "a validated
+  machine behavior changes" applies to Platform Output only by analogy.]* The
   continuous-display coherency choice (a per-field clean or a
   non-cacheable mapping) was named as open in `am_fb_rpi4.c`'s comment and
   never decided, so R0456 carries an ADR amendment for Francesco's

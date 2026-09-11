@@ -1,8 +1,10 @@
 # R0456 — source contribution
 
-To be written at Gate 3, in `src/hal/rpi4/`:
-- `am_fb_rpi4_clear`;
-- the clean in `gov_present_and_track`;
-- the clear at every presenting stage's start.
-
-The diagnostic's form is `research/r0456-diag-clean-ks` (`7c1e25f4`).
+To be written at Gate 3, in `src/hal/rpi4/` (ADR-0052 A1, revision 3):
+- in `am_fb_rpi4.c/.h`: the clean inside `am_fb_rpi4_flip`, keyed on its
+  `parity` argument, before any early return, with the wait hook every
+  1,024 lines; the clear inside `am_fb_rpi4_init`; the `CTR_EL0` stride
+  and the alias-bit check; the last-flipped parity;
+- in `main.c`: `gov_prime` starting on the other half, the paced R-PO audio
+  print, and the re-worded D5 rule;
+- `tools/check_rpi4_boot_image.sh`: the source-level clause.

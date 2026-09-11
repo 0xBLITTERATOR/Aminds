@@ -57,46 +57,52 @@ decision.
 
 ## Scope
 
-**IN:**
-- ADR-0052 Amendment A1:
-  - (a) the drawn half cleaned to the PoC before every flip;
-  - (b) both halves cleared and cleaned at the start of every stage that
-    presents through the governor (the scale, R-PO +pacing, Kickstart);
-  - (c) the Normal-NC / write-combining mapping, weighed as the
-    alternative;
-- the implementation in `src/hal/rpi4/`: `am_fb_rpi4_clear`, and the
-  clean in `gov_present_and_track`;
-- the target reading: the Kickstart image, plus R-PO with the clean
-  against R0449 boot 2's figures.
+**IN:** ADR-0052 Amendment A1, **revision 3**, is the specification. In
+the form it specifies:
+- the clean runs inside `am_fb_rpi4_flip`, keyed on its `parity`
+  argument, before any early return (the single-buffer fallback
+  included), with the audio wait hook every 1,024 lines;
+- the clear runs inside `am_fb_rpi4_init`: the whole allocation, in every
+  stage, by construction;
+- `CTR_EL0` gives the stride, and an init check covers the alias bits;
+- the driver records the last flipped parity, and `gov_prime` starts on
+  the other half;
+- `main.c` prints `fifo_empty_drains` and `max_drain_gap_us` on the
+  paced R-PO line and re-words its printed D5 rule;
+- the source-level check clause, with its mutation pair.
 
-**OUT:** the model; ADR-0044 D3's free-running single-buffer stages (the
-R0436 bands stage already flushes); vblank-timed flips (ADR-0052 D2's
-refinement).
+**OUT:** the model; the R0436 bands stage's own one-shot flush (it never
+flips, and it is unchanged); vblank-timed flips (D2's refinement); the
+Normal Non-cacheable mapping (A1.4(b), with its trigger).
 
 ## Evidence already in hand
 
 - Diagnostic images from `research/r0456-diag-clean-ks` (`7c1e25f4`) and
-  `research/r0456-diag-clean-rpo` (`b8738ce7`), never merged.
-- **Boot 3:** the Kickstart diagnostic. Clean, photographed. The scale
-  stage's `max_drain_gap_us` was 82 µs with the clean, against 22–23 µs
-  without it: a first sight of the clean's cost.
-- **Boot 4:** the R-PO diagnostic, the cost against boot 2. Pending
-  (Francesco).
+  `research/r0456-diag-clean-rpo` (`b8738ce7`), never merged. They clean
+  at the call site; the clean itself is the same.
+- **Boot 3:** the Kickstart diagnostic, clean and photographed. The scale
+  stage's `max_drain_gap_us` read 82 µs with the clean against 22–23 µs
+  without. **The scale draws nothing, so this is a floor of the clean's
+  core cost, not its cost on a drawing stage.**
+- **Boot 4** (the R-PO diagnostic): if run, a **preliminary** in-session
+  overhead delta (A1.3). Pending.
 
 ## Gates
 
 - **Gate 0:** `docs/research_gate0.md`.
-- **Gate 1:** ADR-0052 A1.
-- **Gate 2:** blind review (Opus: an amendment to a ratified Platform
-  Output decision).
-- **Ratification:** Francesco's.
-- **Gate 3:** the diagnostic's two edits generalised to every presenting
-  stage.
-- **Gate 4:** host checks plus Francesco's target reading. Pre-declared:
-  - the hand screen matches the host frame (photograph);
-  - no band flashing during the scale;
-  - R-PO +pacing capacity ≥ 115 and governor overhead ≤ 0.03× (ADR-0052
-    D5's own bars), measured against R0449 boot 2's 127 and 0.02×.
+- **Gate 1:** ADR-0052 A1, revision 3.
+- **Gate 2:** attempts 1 and 2 FAIL, bounded; attempt 3, a verification
+  pass, is next.
+- **Ratification:** Francesco's, with A1.7's decisions: the binding cost
+  bar, what ships if it fails, and C-PC1.
+- **Gate 3:** the main session, in the form above.
+- **Gate 4:** the host checks, plus **ADR-0052 A1.3's pre-declared
+  reading**, which is authoritative here:
+  - validity and the pinned baseline;
+  - the binding bar Francesco chooses;
+  - the in-image attribution rule;
+  - the audio reading on a drawing stage;
+  - the on-screen expectations.
 - **Gate 5.**
 
 R0449 freezes after R0456 ships and its Kickstart image is re-read clean
