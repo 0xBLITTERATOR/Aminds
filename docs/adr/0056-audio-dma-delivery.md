@@ -1,6 +1,6 @@
 # ADR-0056 — Audio DMA delivery: the PWM FIFO fed by a DREQ-paced DMA-Lite channel from a segment chain with per-segment holds
 
-- **Status:** **Amendment A3 (R0454 final session, D8.5 like with like) PROPOSED 2026-09-11, revision 2 after Gate 2 attempt 1 (FAIL); see the end of this document.** **Amendment A2 (R0454 Gate 4 target findings G4T-A1–A3, D8's reading rule) RATIFIED by Francesco in writing, 2026-09-11 ("ratifico"), revision 4, with R-a; see the end of this document.** **Amendment A1 (R0454 Gate 3 finding F2, the watchdog's rule-1 origin) RATIFIED by Francesco in writing, 2026-09-11 ("Ratifico e aspetto le nuove versioni per Pi"), revision 2; see the end of this document.** **RATIFIED by Francesco in writing, 2026-09-11 ("ratifico R0454")**, revision 4, covering D9's decisions as recommended:
+- **Status:** **Amendment A3 (R0454 final session, D8.5 like with like) PROPOSED 2026-09-11, revision 3 after Gate 2 attempts 1 and 2 (FAIL, FAIL); see the end of this document.** **Amendment A2 (R0454 Gate 4 target findings G4T-A1–A3, D8's reading rule) RATIFIED by Francesco in writing, 2026-09-11 ("ratifico"), revision 4, with R-a; see the end of this document.** **Amendment A1 (R0454 Gate 3 finding F2, the watchdog's rule-1 origin) RATIFIED by Francesco in writing, 2026-09-11 ("Ratifico e aspetto le nuove versioni per Pi"), revision 2; see the end of this document.** **RATIFIED by Francesco in writing, 2026-09-11 ("ratifico R0454")**, revision 4, covering D9's decisions as recommended:
   1. the ADR-0052 D3 amendment, carried in R0454 under §28.3 as inseparable from its objective;
   2. the ≤ 0.58 ms recovery bound;
   3. the prefill to `TARGET_FILL` (≈ 42 ms), with Kickstart's `rs_step` band reported only;
@@ -1281,15 +1281,16 @@ exception is admitted on it.
 
 ---
 
-## Amendment A3 (R0454, PROPOSED 2026-09-11, revision 2) — D8.5's band: the end-of-run step against R0447's end-of-run band, the window reported with the instruments that explain it
+## Amendment A3 (R0454, PROPOSED 2026-09-11, revision 3) — D8.5's band: the end-of-run step against R0447's end-of-run band, the window reported with the instruments that explain it
 
-**Status:** PROPOSED, revision 2. It comes from R0454's final target
+**Status:** PROPOSED, revision 3. It comes from R0454's final target
 session (boots A and B, 2026-09-11;
 `releases/R0454_Audio_DMA_Delivery/docs/gate4_target_bootA_final.md`,
 `gate4_target_bootB_final.md`).
 - **Francesco's disposition** was "1 Regola alla lettera", option 1 of
   two, against the session's recommendation of a one-time exception. The
-  options are recorded verbatim in `gate4_target_bootB_final.md`.
+  options are recorded verbatim in `gate4_target_bootB_final.md`. Option
+  1 was itself "serve un A3 e un'altra sessione sul Pi".
   - R0454 did not pass Gate 4, and the DMA path does not ship.
   - R0454 returns to its specification for this amendment and a new target
     reading.
@@ -1303,6 +1304,8 @@ session (boots A and B, 2026-09-11;
 **Amends** (each annotated in place at Gate 3):
 - D8.5, the band clause (the "controller settles" item);
 - D8's counter list, with the instruments of A3.5;
+- **D8's dispositions paragraph,** for a pitch wobble heard on the scale
+  or R-PO (A3.2(4));
 - A2.2(3)'s band bullet;
 - D3's prefill rationale and D9 decision 3, where they give "under R0447's
   band at the check" as a reason. The prefill itself is unchanged;
@@ -1312,7 +1315,7 @@ session (boots A and B, 2026-09-11;
 
 **Unchanged:**
 - D8.5's clamp clause (A2.2(3));
-- every other D8 item;
+- every other D8 item and every other disposition;
 - the decisions D1–D7;
 - R0447's band itself, which is used as ratified.
 
@@ -1324,28 +1327,48 @@ session (boots A and B, 2026-09-11;
   - 65,508 and 65,561 (`releases/R0447_Audio_Rate_Match/tests/target/06-R0447_target.log:13,16`);
   - 65,508 and 65,541 (`07-R0447_target.log:9,12`).
 - **Two kinds of run make it up:**
-  - The 65,508s are clean runs: A with no flip, and F with the flip and
-    the drain in the mailbox wait.
-  - 65,561 and 65,541 are the B control runs, which Francesco heard
-    crackle (`06-…:2-5`; `07-…:2-5`, with 7 FIFO empties and a 1,846 µs
-    gap at `:12`). Gaps cut consumption, and the step rises with them.
-- **R0447 had no window instrument.**
+  - The two 65,508s are clean runs: A with no flip (boot 9), and F with
+    the flip and the drain in the mailbox wait (boot 10).
+  - 65,561 and 65,541 are B runs, which Francesco heard crackle
+    (`06-…:2-5`; `07-…:2-5`):
+    - boot 9's B was the treatment, "B = paced WITH the flip" (`06-…:10`);
+    - boot 10's B was its control, with 7 FIFO empties and a 1,846 µs gap
+      (`07-…:12`).
+
+    Gaps cut consumption, and the step rises with them.
+- **So the band's width comes from gap-shifted runs.** Its clean edge is
+  two samples at 65,508.
+- **R0447 had no window instrument,** and its band runs had no in-run
+  prints. Today's scale prints ten lines in-run.
 
 **D8.5 compares a window's extremes with that band.** This comparison was
 not discovered by the final session; it was known when ratified.
 - **Gate 2 attempt 3's N-5 flagged it:** "R0447's band, 65,508–65,561,
   comes from end-of-run values. Its lower edge sits at the observed
   equilibrium" (`gate2_review_attempt3.md:225-227`).
-- **Revision 4 kept the comparison on purpose, on a model that predicted
-  a pass.** It prefilled to `TARGET_FILL`, so that the approach comes from
-  above, and made the band binding on the scale and R-PO. The model then
-  "stays at 65,509–65,522 from second 6" (`:139`, `:235-236`).
+- **Its N-5(b) also named the sampling mechanism,** for Kickstart and for
+  "today's ring-only path" (`:237-241`).
+- **What the ratified model covered.** Attempt 3's queue model had two
+  cases: a scale-like one and a Kickstart-like one (`:136-140`).
+  - On the scale it predicted a pass: prefilled to `TARGET_FILL`, the
+    approach comes from above and "stays at 65,509–65,522 from second 6"
+    (`:139`, `:235-236`).
+  - Revision 4 adopted that prefill and made the band binding on the scale
+    and R-PO.
+- **R-PO's binding had no model.** It was a pre-declared extension: "R0447
+  measured its band on the scale alone. D8.5 extended it to R-PO by
+  pre-declaration" (A2.2(3)).
+  - R-PO's paced run starts over-full: A2.1 carried this as a hypothesis,
+    with `ring_dropped=194` and `rs_step_max` at the clamp, 66,847
+    (`06-R0454a2_bootB_rpo_target.log:146,156`).
+  - No model covered that start.
 
-**The target diverged from that model.**
+**The target diverged from the scale's model, and R-PO was never
+modelled.**
 - **On all three binding readings, the whole-run minimum is also the
   from-5 s minimum:**
   - scale 65,456 (`05-R0454a2_bootA_ks_target.log:99`);
-  - scale 65,460 (`06-R0454a2_bootB_rpo_target.log:99`);
+  - scale 65,460 (`06-…:99`);
   - R-PO 65,408 (`06-…:156`).
 - So each run reached its lowest step after 5 s, 54–104 units under its
   own end-of-run step:
@@ -1354,69 +1377,120 @@ not discovered by the final session; it was known when ratified.
 - A proportional loop approaching from above does not undershoot by
   settling. **These are not a slow settle.** Revision 1 of this amendment
   called them one without evidence, and is withdrawn on that point.
-- **Not disclosed in revision 1:** boots 3–4 also printed end values:
-  65,514 (`03-…:97`), 65,513 and 65,511 (`04-…:97,146`).
+- **The seen data, in full.** Boots 3–4 also printed end values: 65,514
+  (`03-…:97`), 65,513 and 65,511 (`04-…:97,146`).
   - All six DMA-path end values lie inside the band.
   - So do all 25 end-of-run values in the repository's target logs, on both
     paths (R0446–R0459). That includes three runs heard to crackle
     (65,541, 65,548 and 65,561) and one with 33 underruns (65,531).
 
-**The mechanism, derived from the code and independent of any reading.**
+**The lower extremes: the lead mechanism, derived from the code.**
 - **Where the controller samples.** It samples the whole queue once per
   field, in `gov_present_and_track`. That runs after the field's compute
   and its flip, and **before** the throttle wait (branch `main.c:600-606`,
   `:646-652`).
 - **Why the sample moves with the field's lead.** At that instant the tap
-  has produced audio exactly up to the field's end in Amiga time, which
-  the pacer maps to the field's deadline. The PWM has consumed at
+  has produced audio up to the field's end in Amiga time, within one
+  64-CCK tap. `gov_deadline` maps that instant to wall time, as the
+  field's deadline (branch `main.c:586-595`). The PWM has consumed at
   55,441.5 pairs/s up to the sample instant. So the sampled queue is:
-  - a constant,
-  - plus 55.44 pairs per ms of **lead** L, where L = the field's deadline
-    − the sample instant.
+  - the queue referred to the deadline,
+  - plus 55.44 pairs per ms of **lead** L, where L = the deadline − the
+    sample instant. L is negative on a field that overruns.
 - **The sensitivity.** The law is `err × 41 / 64` (`am_audio_rpi4.c`,
-  `am_audio_rpi4_elastic_field`), so each field's step moves by **35.5
-  units per ms** of lead. That is 41/64 × 55.44.
-  - A field whose compute plus flip runs 1 ms longer than usual samples the
-    queue 55 pairs lower. It then sets a step 35 units lower for that one
-    field.
-  - The real queue does not move with it. One field at −100 units changes
-    the queue by about 1.7 samples.
-- **The same sampling point serves both paths.** On the polled path the
-  sample is the ring alone, which the drain empties at the same PWM rate.
-- **What it predicts.** The observed dips, 54–58 units on the scale and 104
-  on R-PO, correspond to fields finishing about 1.5–1.6 ms and 2.9 ms later
-  than the run's last field. The flip's mailbox wait alone has measured
-  1,846 µs: the drain gap of R0447 boot 10's control run, whose flip had no
-  drain in that wait (`07-…:12`).
-- **This is a hypothesis for these readings.** A3.5's instruments test it.
-  The derivation itself is exact, from the code's constants.
+  `am_audio_rpi4_elastic_field`), so the step moves by **35.5 units per
+  ms** of lead. That is 41/64 × 55.44.
+  - The sensitivity is exact.
+  - The linear relation holds within:
+    - ±1 unit of truncation;
+    - the FIFO's uncounted content;
+    - ring drops;
+    - the queue's own slow motion, the settle.
+  - One field's step, even at −100 units, moves the real queue by about
+    1.7 samples, 100 / 65,536 × 1,110.6.
+- **Both paths sample at the same point.** On the polled path the sample is
+  the ring alone, which the drain empties at the same PWM rate, and the
+  uncounted FIFO adds up to 32 pairs.
+- **What the dips then imply.** The sensitivity fixes the conversion.
+  - The observed dips, 54–58 units on the scale and 104 on R-PO, imply
+    fields that finished about 1.5–1.6 ms and 2.9 ms later than the run's
+    last field.
+  - These are lower bounds if the lowest field lies early in the window,
+    where the settle lifts the step.
+  - The re-read measures the leads directly (A3.5).
+- **Known sources of that jitter:**
+  - **The flip's mailbox wait.** It ran up to 1,846 µs in R0447 boot 10,
+    that boot's longest drain gap, isolated to the flip by the F/B
+    contrast (29 µs against 1,846 µs), on the flip as it stood before
+    R0456.
+  - **The scale's in-run prints.** Each is 38–40 characters, 6–8 past the
+    UART's 32-entry FIFO, so it shortens its field's lead by about
+    0.5–0.7 ms, a dip of 18–25 units.
+  - Together these can cover the scale's 1.5–1.6 ms. R-PO's 2.9 ms needs a
+    share of compute time as well.
+- **Two corroborations, not fitted.** They are the attempt-2 reviewer's
+  arithmetic on this ADR's constants, and they are model-grade
+  (`gate2_review_a3_attempt2.md` §4, Appendix A.3).
+  - **Kickstart's status line**, about 190 characters inside a field's
+    compute (A2.2(1)), stalls the core about 13.7 ms past the FIFO, plus up
+    to 1.85 ms for the health query.
+    - That predicts a dip of 487–553 units.
+    - The capture shows 469–520 below 65,512 (`rs_step_min5` = 65,043 and
+      `rs_step_min` = 64,992, `05-…:123`).
+  - **R-PO's run-end snapshot** reads `final_fill` = 2,110 (`06-…:157`).
+    - The end step, 65,512, implies a sampled queue of 2,265–2,266.
+    - The difference, 155 pairs, is a last-field lead of about 2.8 ms.
+    - A capacity of 1.22 leaves about 3.6 ms per field.
+- **This is a hypothesis for these readings.** A3.5's lead-corrected
+  instrument can refute it.
+
+**The upper extremes: D6's own settle.** They come from the model of the
+ADR's law in `gate2_review_a3_attempt2.md` (Appendix A.1). That is a
+model, hypothesis-grade.
+- **The per-field gain** is 0.01086, so 250 fields decay an excursion by a
+  factor of 0.0653.
+- **The scale.** From the since-prime maxima, 65,750 and 65,749
+  (`05-…:99`, `06-…:99`), the law predicts about 65,527 at the window's
+  first field. The captures read `rs_step_max5` = 65,528 and 65,529.
+- **R-PO.** From a whole queue full at the paced run's start, the law gives
+  66,847 at the prime, as read, and 65,617 at 6 s. The capture reads
+  65,623.
+  - **R-PO's upper failure, 65,623 above 65,561, is therefore its
+    over-full start** decaying. It is not jitter.
+  - A2.1's hypothesis is now quantitatively consistent with the law.
 
 **What the clause therefore compares.**
-- The window's extremes are dominated by the per-field jitter of the
-  host's compute and flip times, at 35.5 units per ms. That is a property
-  of the workload and the HAL, not of D6's damping.
-- R0447's band never contained that jitter: it is four single samples.
-- An extreme over about 200 fields (the scale: the prime at 1 s, the window
-  from 6 s to 10 s) or about 1,600 (R-PO's 38 s paced run) is therefore
-  biased toward failure against the spread of four samples, for
-  **any** controller sampled this way.
-- The ratified model had no per-field jitter on the scale and R-PO. That
-  is why it predicted a pass.
-- **D8.5 itself already gives this mechanism for Kickstart** ("the
+- **Neither extreme answers D8.5's question**, "has the loop settled to
+  R0447's end-of-run band?":
+  - the window's lower extremes measure the host's per-field lead jitter,
+    at 35.5 units per ms, a property of the workload and the HAL;
+  - its upper extremes measure the tail of D6's settle from each stage's
+    start state.
+- **R0447's band contains neither.** Its width comes from gap-shifted runs,
+  and its clean edge is two single samples.
+- **An extreme is biased toward failure** against that band, for any
+  controller sampled this way. That holds over about 200 fields (the
+  scale: the prime at 1 s, the window from 6 s to 10 s) or about 1,600
+  (R-PO's 38 s paced run).
+- **Why the scale's model predicted a pass:** it had no per-field jitter.
+- **D8.5 itself gives the sampling mechanism for Kickstart** ("the
   controller's sampling instant moves with each field's compute time",
-  `:509-512`). It only assumed the mechanism absent on the other two
-  stages.
+  `:509-510`), as N-5(b) did for the ring-only path. It assumed the
+  mechanism absent on the scale and R-PO.
 
 **Why a second amendment of D8.5 after a failed reading is not an
 opportunistic revisit:**
-- It rescues nothing. Francesco's disposition stands: R0454 did not pass,
-  the DMA path does not ship.
-- It is read at a new sitting, on every D8 item.
-- It rests on a derivation from the code's constants, which predicts the
-  observed dips without fitting them. It does not rest on the fact that
-  the end values happen to lie inside the band.
-- It adds instruments that can **refute** that derivation at the re-read
-  (A3.5). If they do, the register row fires (A3.4).
+- **It rescues nothing.** Francesco's disposition stands: R0454 did not
+  pass, and the DMA path does not ship. The new binding clause is weak,
+  and this is disclosed: every recorded end value meets it, crackling runs
+  included (above, and A3.2(1)).
+- **It is read at a new sitting,** on every D8 item.
+- **It rests on derivations from the code's constants,** not on where the
+  end values happened to fall:
+  - the sensitivity;
+  - the settle's decay.
+- **It adds an instrument that can refute the lead derivation** at the
+  re-read (A3.5). If it does, the register row fires (A3.4).
 
 ### A3.2 — The decision
 
@@ -1454,15 +1528,21 @@ reported only, as ratified.
   that passes D8.2, and clause 1 is read only together with D8.2.
 - **Its power, stated.**
   - **What it detects:** a shift of the equilibrium, such as a rate or
-    configuration error.
+    configuration error. The detection is asymmetric: a downward shift of
+    about 3 units, but an upward shift only of about 50 (0.08 %).
   - **What it does not detect:**
     - crackle: the crackling R0447 runs lie inside the band, and D8.2
       binds gaps instead;
     - sub-clamp modulation: a single end sample often lands inside the band
       whatever the modulation.
-  - **Its fragility.** The floor lies 2.9 units, about 0.08 ms of lead,
-    under the nominal equilibrium. So a clean run whose last field
-    finishes 0.1 ms late can fail.
+  - **Every recorded end value meets it:** 25 of 25, crackling runs
+    included.
+- **Its fragility, stated.**
+  - The floor lies 2.9 units under the nominal equilibrium, about 0.08 ms
+    of lead. So a clean run whose last field finishes 0.1 ms late can fail.
+  - The end sample is one deterministic field of a deterministic workload,
+    so the fragility is per image, not per boot. A change to that field's
+    host work (A3.5's instruments, or a layout change) moves it.
   - 21 of the repository's 25 end values lie within 65,508–65,514. The
     other four come from R0447 runs with 33 underruns (65,531) or heard
     crackle (65,541, 65,548 and 65,561).
@@ -1471,27 +1551,43 @@ reported only, as ratified.
 **2. No clamp from 5 s after the prime (binding, A2.2(3) unchanged).**
 
 **3. The window, reported with the instruments that explain it.**
-- **Reported:** the from-5 s extremes, `rs_step_min5` and `rs_step_max5`,
-  as today, and the instruments of A3.5.
+- **Reported:**
+  - the from-5 s extremes, `rs_step_min5` and `rs_step_max5`, as today;
+  - their mean, `rs_step_mean5`;
+  - the leads;
+  - the lead-corrected queue of A3.5.
 - **No pass/fail of their own.** What they feed is set out in A3.4.
 
-**4. Audible oscillation keeps item 5's disposition.**
+**4. A heard pitch wobble keeps item 5's disposition.**
 - **The requirement.** ANNEX §A.3 requires a damped loop, and names
   audible oscillation as the harm of an undamped one ("the control loop
   must be damped (an undamped fill-level follower oscillates audibly)",
   `ANNEX_Reactivity_Mechanisms.md:117-118`).
 - **After A3,** damping below the clamp rests on the loop's design, D6's
-  first-order proportional law. No measured pass/fail check covers it.
-- **The harm is judged by D8.1, by ear.** A3 fixes its disposition:
-  - A click, a gap or a pitch wobble heard on the scale or on R-PO's paced
-    run takes **item 5's disposition**. It sends the release back, and the
-    DMA path does not ship.
-  - It is not item 1's "defect to find before any freeze". The protection
-    therefore keeps the disposition class it had.
+  first-order proportional law. No measured pass/fail check covers it: the
+  lead-corrected instrument reports, and it does not bind (A3.4, and
+  Decision 2).
+- **The harm is judged by D8.1, by ear.** A3 amends D8's dispositions for
+  that one harm.
+  - A **pitch wobble** heard on the scale or on R-PO's paced run takes
+    item 5's disposition. It sends the release back, and the DMA path does
+    not ship.
+  - Everything else stays as ratified:
+    - clicks and gaps heard stay in item 1's class ("a defect to find
+      before any freeze"), with D8.2 as the binding counter of gaps;
+    - Kickstart's D8.1, on a silent Paula, stays in item 1's class.
+- **The reason for narrowing to wobble.** Wobble is the harm §A.3 names,
+  and the only harm whose measured guard A3 removes. Clicks and gaps keep
+  both their counters and their disposition.
+- **Its limit, stated.** This keeps the protection's class, not its
+  power: an instrumented threshold becomes a listener's judgement. No
+  source in the record fixes the audibility of 0.1–0.3 % single-field
+  excursions, and A3 asserts none.
 - **The reading must be made on both binding stages** (A3.5). It has never
   been made on R-PO.
-- **What stays counted, per ANNEX §A.3's second clause:**
-  - every adjustment (the step and its window);
+- **What stays counted,** per ANNEX §A.3's second clause:
+  - the controller adjusts once per field, so the adjustment count is the
+    field count, and the window reports the adjustments' magnitudes;
   - every underrun (`underruns`, `fifo_empty_seen`).
 
 ### A3.3 — What A3 does not do
@@ -1501,27 +1597,28 @@ reported only, as ratified.
     they are not a reading of A3.
   - A3 is read at a new sitting, on every D8 item (A2.3's rule).
 - **It does not fix a bound for the window.**
-  - No record has measured the window on the polled path.
-  - A3.5 measures it at the re-read, from the same tree, stage and
-    sitting.
+  - No record has measured the lead-corrected queue.
+  - A3.5 measures it at the re-read.
   - The bound is derived afterwards, by the row's owner (A3.4).
+- **It does not remove the lead term at its source.** Alternative (g), and
+  the residual in A3.4.
 - **The precedent, on similar terms, not the same.**
   - A2.2(2) retired `ring_short` because it was structurally unmeetable:
     "This corrects a structurally unmeetable criterion before a re-read. It
     is not an excuse of boots 3–4".
   - The window clause is not unmeetable: a run with little per-field
-    jitter can meet it.
-  - It is **structurally mis-aimed**: its statistic is dominated by host
-    timing jitter, which R0447's band never contained (A3.1). A3 corrects
-    it before a new reading, and excuses nothing.
+    jitter, starting at equilibrium, can meet it.
+  - It is **structurally mis-aimed**: its extremes measure host lead jitter
+    and the settle's tail, and R0447's band contains neither (A3.1). A3
+    corrects it before a new reading, and excuses nothing.
 
 ### A3.4 — Alternatives and the register
 
 **Alternatives:**
-- **(a) Keep the clause as written.** Rejected. Its statistic measures the
-  host's per-field timing jitter at 35.5 units per ms. It is biased toward
-  failure against four single samples, for any controller sampled at
-  compute end (A3.1).
+- **(a) Keep the clause as written.** Rejected. Its lower extremes measure
+  host lead jitter, and its upper extremes the settle from each stage's
+  start. Both are biased toward failure against four single samples
+  (A3.1).
 - **(b) A window band derived from a model of the per-field jitter.** Not
   chosen:
   - it would rest on a modelled compute-time distribution;
@@ -1530,121 +1627,244 @@ reported only, as ratified.
   oscillation ANNEX §A.3 warns of, which Alternative (I) would have
   accepted and the ADR rejected for D6. Not chosen:
   - D6's figure describes a periodic segment sawtooth;
-  - the observed dips are single-field lead excursions, which a
-    peak-to-peak bound cannot tell from it;
+  - the observed dips are, on A3.1's hypothesis, single-field lead
+    excursions, and a peak-to-peak bound cannot tell the two apart;
   - it would be chosen after seeing the DMA path's spreads (R-PO's is
     0.33 %).
 
-  Its signature, a field-to-field jump of up to 256 × 41 / 64 = 164
-  units, becomes a trigger instead (below).
-- **(d) Measure the window on the polled path in the same sitting.**
-  **Adopted, report-only (A3.5).**
-  - It needs a third image from the same tree, with the DMA mask forced to
-    zero. That is D7's polled path, the fallback R0454 ships.
-  - The cost is one extra boot in the same sitting.
-  - It gives the like-for-like window reference that the register row
-    needs.
-- **(e) Bind the window against the polled reference.** Not chosen.
+  The sawtooth's own signature is used instead: every field jumps (A3.5).
+- **(d) A polled reference image in the same sitting.** Rejected, in
+  revision 3.
+  - **Not like-for-like for the window's extremes.** D3's prefill is the
+    DMA path's alone, and the polled path starts from an empty ring. So
+    its settle differs:
+    - by D6's law, the polled scale reads about 65,456–65,462 at 6 s, an
+      approach from below. That alone equals the DMA path's dip;
+    - its R-PO paced run starts over-full with the ring alone, not the
+      ring and the chain.
+
+    These figures come from the attempt-2 reviewer's model. It misfits the
+    polled scale's end by about 5 units, so they are orders of magnitude.
+  - **Not needed for the discriminator.** The lead-corrected queue (A3.5)
+    is its own reference: it removes the lead term by construction, and
+    its bound is derived from the code's constants.
+  - So the extra boot buys nothing A3 uses, and target sittings are the
+    scarcest resource.
+- **(e) Bind the window against a polled reference.** Not chosen.
   - Two runs' extremes of noisy per-field samples: with equal distributions,
     either exceeds the other about half the time.
-  - A binding comparison without a derived margin would be a coin toss.
+  - The different start states make it worse.
+- **(f) Bind the window mean, `rs_step_mean5`.** Reported, not bound.
+  - It is lead-insensitive, and it estimates the equilibrium that clause
+    1's transfer argument concerns.
+  - But the settle lifts it by the stage's start state: about 6–7 units on
+    both stages by D6's law, and more on R-PO's over-full start. Its
+    position against the band would then measure the start state, not the
+    equilibrium.
+- **(g) Remove the lead term at its source**, by sampling the queue at a
+  fixed lead or lead-correcting the controller's observable. Not in A3.
+  - It changes a validated Platform Output behaviour on both paths, D6 and
+    ADR-0052 D3, so it is its own release (§28.3).
+  - The residual it leaves is registered (below).
 
-**The register row** (written in the live register at A3's ratification):
-- **The row:** a pre-declared window bound for `rs_step`.
-- **The magnitudes seen, all from-5 s:**
-  - scale 65,456–65,528 and 65,460–65,529;
-  - R-PO 65,408–65,623;
-  - Kickstart 65,043–65,522, reported only.
-- **Owner:** the next Platform Output audio release (C-AD1's owner).
-- **Triggers** (named events):
-  1. **At the A3 re-read:**
-     - the least-lead field is not the lowest-step field
-       (`lead_at_min5_us` ≠ `lead_min5_us`). The lead mechanism of A3.1
-       would then not explain the dip. A false positive is possible when
-       two fields' leads lie within one step unit (28 µs), and the trigger
-       opens an investigation, not a failure;
-     - `rs_dmax5` ≥ 164, the segment-sawtooth signature;
-     - a pitch wobble heard under D8.1. That is also item 5's failure
-       (A3.2(4)).
-  2. **The polled reference's reading (alternative (d)):** it supplies
-     the like-for-like window reference, and the owner derives the bound
-     from it.
-  3. **The next Platform Output audio release** opens with this row in
-     scope.
+**The register** (these rows are written in the live register at A3's
+ratification):
+1. **A pre-declared window bound for the controller.**
+   - **The magnitudes seen, all from-5 s:**
+     - lower extremes (lead): scale 65,456 and 65,460; R-PO 65,408;
+       Kickstart 65,043 (reported only);
+     - upper extremes (settle): scale 65,528 and 65,529; R-PO 65,623,
+       from its over-full start; Kickstart 65,522.
+   - **Owner:** the next Platform Output audio release (C-AD1's owner).
+   - **Triggers:**
+     - **At the A3 re-read:** `q_dl_dmax5` ≥ 86 pairs (A3.5). That
+       happens if the lead derivation fails, or if a sawtooth-like
+       regression of D6 is present. The owner then investigates.
+     - **The same reading, if clean,** supplies the measured reference
+       from which the owner derives the bound.
+     - **The next Platform Output audio release** opens with this row in
+       scope.
+2. **The output's pitch carries host timing, on both paths.** This is the
+   lead term, alternative (g).
+   - **The size:** about 0.16 % for one field on R-PO, and about 0.72 %
+     for a field at each Kickstart status print (65,043 against 65,512).
+     Paula is silent there today.
+   - **Owner:** the next Platform Output audio release.
+   - **Triggers:**
+     - a tonal stage with in-run prints or a long in-compute wait;
+     - a pitch wobble heard on any stage;
+     - `q_dl` confirming the lead derivation at the re-read, since the
+       term is then established on silicon.
+3. **R-PO's paced run starts over-full.** The ring is not re-primed after
+   the capacity run (A2.1).
+   - **The effect:** its upper extreme sits above the band, and it drops
+     pairs at the start.
+   - **Owner:** the next Platform Output audio release.
+   - **Triggers:**
+     - any window bound made binding on R-PO (row 1);
+     - a click heard at the start of R-PO's paced run.
 
 ### A3.5 — Acceptance, the Gate 3 addendum, the re-read, and decisions for Francesco
 
-**The Gate 3 addendum.** It changes instruments and one build option, not
-delivery.
-- **`am_audio_rpi4.c/.h`** (the device owns its snapshot, §15.6):
-  - `rs_step_end`, captured in `am_audio_rpi4_window_snapshot` and the
-    `d8` struct. The controller's later calls leave it unchanged. This
-    matters on Kickstart, whose stage runs on after t = 60 s.
-  - From 250 fields after the prime:
-    - `rs_out5`, the fields whose step lies outside 65,508–65,561;
-    - `rs_dmax5`, the largest field-to-field |Δ `rs_step`|;
-    - the lead in µs, handed over by the governor at each field:
-      - `lead_at_min5_us`, at the field that set `rs_step_min5`;
-      - `lead_min5_us`, the smallest;
-      - `lead_end_us`, at the last field.
-  - All are reset by the prime and by `am_audio_rpi4_reset_counters`, and
-    snapshotted at the run end.
+**The instruments.**
+- **The lead's contract.**
+  - The governor reads the generic timer right after the controller's
+    sample, on **paced fields only**. It hands over L = the deadline − now,
+    as **signed** microseconds (`int32_t`).
+  - It does so through one call, declared in `am_audio_rpi4.h`:
+    `am_audio_rpi4_field_lead(dev, lead_us)`.
+  - The lead pairs with the fill and the step of the controller call just
+    made; the device keeps that call's sampled fill.
+  - An unpaced field hands over nothing and is not counted.
+- **The lead-corrected queue.** Per paced field:
+  - `q_dl` = the sampled fill − L × 55,441.5 / 10⁶ pairs, in integer
+    arithmetic: L × 110,883 / 2,000,000, in 64 bits.
+  - This is the queue referred to the deadline, which the lead no longer
+    moves.
+- **Recorded from 250 fields after the prime,** on paced fields:
+  - `q_dl_min5` and `q_dl_max5`;
+  - `q_dl_dmax5`, the largest |Δ `q_dl`| between consecutive counted
+    fields. The first counted field has no predecessor, so no difference
+    crosses the window's edge;
+  - `lead_min5_us` (signed) and `lead_end_us`, at the last paced field;
+  - `rs_step_mean5`, a 64-bit sum and a count;
+  - `rs_step_end`, the step set at the last field.
+- **How the minima update:** on strict "<", so the first field to reach a
+  minimum keeps it.
+- **The snapshot.** All are reset by the prime and by
+  `am_audio_rpi4_reset_counters`, and taken in
+  `am_audio_rpi4_window_snapshot` into the `d8` struct. The controller's
+  later calls leave the snapshot unchanged, which matters on Kickstart,
+  whose stage runs on after t = 60 s.
+
+**`q_dl_dmax5`'s two figures, derived from the code's constants.**
+- **On a correct run, at most 35 + ⌈S / 64⌉ pairs**, where S is the
+  stage's longest model step in CCK. It is the sum of:
+  - the real queue's change per field: at most 2 pairs at |step −
+    equilibrium| ≤ 110 units;
+  - the FIFO's uncounted content: at most 32 pairs, the full 64 words,
+    whichever threshold semantics hold;
+  - the production granularity: the field callback fires on the first step
+    after the frame changes, so ⌈S / 64⌉ pairs;
+  - truncation and the DMA-pair offset: 1 pair.
+- **At S = 248 CCK**, the longest step measured on Kickstart's boot
+  (`max_step_cck`, final boot A), the bound is **39 pairs**.
+  - The scale and R-PO do not print S. So A3.5's Gate 3 prints
+    `max_step_cck` on both, and the bound is read with it.
+  - On Kickstart the status fields dip about 520 units, so the first term
+    grows to 9 pairs: a bound of 46.
+- A ring drop after 5 s would add a jump. Drops are counted.
+- **The regression's signature, at least 86 pairs.** A ring-only
+  observable carries D6's 256-pair segment sawtooth. A field lasts 71,051
+  / 3,546,895 s = 20.032 ms and a segment 4.6175 ms, so the sample's phase
+  advances 0.338 of a segment each field. **Every** field then jumps by
+  256 × 0.338 ≈ 86.6 pairs, or by 169.4 at a wrap.
+- **The trigger** sits at the regression's smallest jump, 86 pairs, above
+  a correct run's bound (39, or 46 on Kickstart), for any stage whose S
+  stays under 3,264 CCK.
+  - If A3.1's lead derivation is wrong, `q_dl` keeps the raw dips (about
+    160 pairs on R-PO) and fires it too.
+  - It is report-only at this reading (Decision 2).
+
+**The Gate 3 addendum.** It changes instruments, not delivery.
+- **A pure, MMIO-free unit, `src/hal/rpi4/am_audio_rs_window.c/.h`.**
+  - It holds the per-field statistics: A2's `rs_step_min`/`max` and
+    `min5`/`max5`, moved unchanged, and the new instruments.
+  - `am_audio_rpi4.c` feeds it the step and fill, and the lead call feeds
+    it the lead.
+  - It is compiled on the target and on the host.
+  - This gives A2's never host-checked from-5 s pair a host check too.
 - **`main.c`:**
-  - the governor reads the generic timer right after the controller's
-    sample, and hands over *deadline − now* on paced fields;
-  - `print_d8_line` prints the new fields from the snapshot, `none` when
-    empty.
-- **The build option:** one that forces the DMA mask to zero, for
-  alternative (d)'s image. The code path is D7's, unchanged.
-- **Host checks:**
-  - the snapshot is unchanged by post-run controller calls;
-  - `rs_out5`, `rs_dmax5` and the three leads, on a scripted step and lead
-    sequence;
+  - the lead call in `gov_field_paced`;
+  - the new snapshot fields in `print_d8_line`, `none` when empty;
+  - `max_step_cck` printed on the scale and R-PO, as Kickstart's stage
+    already prints it.
+- **The host test,
+  `releases/R0454_Audio_DMA_Delivery/tests/host/test_audio_rs_window.c`**,
+  follows the `test_pwm_dma_chain` pattern. It checks, on scripted step,
+  fill and lead sequences:
+  - every statistic, with a negative lead included;
+  - the 250-field edge;
   - the reset;
-  - an empty snapshot prints `none`.
-- **The annotations** of the Amends list, **with A2's owed D8 annotations**
-  (the window paragraph, the PWM-flags paragraph, the counter list and
-  item 5). D8.5 must no longer read as three binding clauses, two of which
-  (±2 % and `ring_short`) are gone.
+  - that the snapshot is unchanged by later updates;
+  - a scripted sawtooth sequence reaching `q_dl_dmax5` ≥ 86;
+  - a scripted lead-dip sequence staying ≤ 39.
+- **The mutation set,** each of which the test must kill:
+  1. the live step in place of the snapshot;
+  2. an unsigned lead;
+  3. "≤" in place of "<" in a minimum's update;
+  4. a first difference taken across the window's edge;
+  5. the lead's sign inverted in `q_dl`;
+  6. the mean's count including pre-window fields.
+- **The print path is target-only.** The boot-image check gains a static
+  clause: `print_d8_line` references each new snapshot field.
+- **The annotations** of the Amends list, **with A2's owed D8
+  annotations** (the window paragraph, the PWM-flags paragraph, the
+  counter list and item 5). D8.5 must no longer read as three binding
+  clauses, two of which (±2 % and `ring_short`) are gone.
 - **`verify`**, the cross builds and the boot-image check are green.
+
+**Before the images.** The unattributed slowdown row (the live register's
+row for it) has fired: R0375 read 3.21× on the R0459 image. The A3 images
+carry R0459, and D8.6 binds at capacity ≥ 115; boot B read 122.
+- The images are staged only after the row's measurement activity,
+  `research/Target_Speed_Variance/plan.md`, has been read.
+- **A D8.6 reading under 115 is a failure (A2.3).** No exception is
+  pre-declared.
+  - If that activity attributes the loss to image layout, the layout
+    remedy is its own release, merged before the A3 images are built.
 
 **The images, from one tree:** `main` at the build (which carries R0449,
 R0456, R0458 and R0459), plus R0454 with A1, A2 and A3. The integration
 diff is committed under `releases/R0454_Audio_DMA_Delivery/docs/`, as A2.3
-required.
-1. `kernel8-r0454a3-ks.img`: the scale, the music stage (R0459) and
-   Kickstart.
-2. `kernel8-r0454a3-rpo.img`: the scale and R-PO.
-3. `kernel8-r0454a3-rpo-polled.img`: image 2 with the mask forced to
-   zero. Report-only, alternative (d).
+required. Both images carry R0459's music stage, which lies outside the
+Kickstart-only block.
+1. `kernel8-r0454a3-ks.img`: the scale, the music stage and Kickstart.
+2. `kernel8-r0454a3-rpo.img`: the scale, the music stage and R-PO. The
+   music's 30 s of audio run before R-PO's thermal control, as on every
+   image since R0459.
 
-**The re-read, one sitting:**
+**The re-read, one sitting, two boots:**
 - **Every D8 item the images print is read,** D8.6 included. A failure is
   a failure (A2.3).
 - **D8.1, by ear, on both binding stages.** The run sheet names:
-  - the scale;
-  - **R-PO's paced run**: about 38 s of the busy guest's looped sample on
-    one channel (`tests/execution/busy.c:20`), after the unpaced capacity
-    run. Listen for pitch wobble as well as clicks.
-  - R0459's music stage on image 1, a tonal 30 s. It is report-only as a
+  - **the scale**, for clicks and for pitch wobble;
+  - **R-PO's paced run**, for the same. It is the third run: it starts
+    after the first `[pacing run]` line (the capacity run's end) and ends
+    at the second.
+    - It carries about 38 s of the busy guest's looped sample on one
+      channel (`tests/execution/busy.c:20`).
+    - The busy+output run and the capacity run before it are unpaced, and
+      they are not D8.1 objects;
+  - **R0459's music stage**, a tonal 30 s. It is report-only as a
     listening object.
-- **Clause 1 and the clamp** on the scale and R-PO. The window and A3.5's
-  instruments are reported. Image 3's window is set beside image 2's.
-- **The ≈ 3 % slowdown row** is read on image 2: its trigger is `none` ≤
-  134 or `+lut+audio` < 125. D8.6's validity is read as pre-declared.
+- **D8.7, the sides, on the run sheet** as A2.3 had it.
+- **Clause 1 and the clamp** on the scale and R-PO. The window and the
+  instruments above are reported.
 
 **Decisions for Francesco:**
-1. **Whether to ratify A3 revision 2.** In short:
-   - the end-of-run step is compared against R0447's end-of-run band;
-   - the clamp is kept;
-   - the window is reported, with instruments that test the lead
-     mechanism;
-   - a heard wobble keeps item 5's disposition.
-2. **Whether to include the third image** (the polled reference). It costs
-   one boot. It is recommended: without it, the window bound has no
-   reference.
-3. **When the sitting happens.** It is not needed for the milestone's
-   objective, "the first successful historical software execution"
-   (`HISTORICAL_BOOT_MILESTONE_STATE.md:12`). Kickstart 1.3 reached the
-   hand on the polled path, R0449 FROZEN. `main` keeps the polled path in
-   the meantime.
+1. **Whether to ratify A3 revision 3.** It trades as follows:
+   - **The binding band check** becomes the end-of-run step against R0447's
+     end-of-run band. It is like with like, but weak: every recorded end
+     value meets it, crackling runs included. It is also fragile per
+     image, by about 0.1 ms of lead.
+   - **The clamp** stays binding.
+   - **The window** is reported, not bound. Until the register row's bound
+     exists, no measured pass/fail check bears on sub-clamp modulation on
+     the DMA path.
+   - **Your ear becomes the binding guard** for pitch wobble, with item 5's
+     disposition: heard on the scale or R-PO, the DMA path does not ship.
+2. **Whether `q_dl_dmax5` < 86 pairs binds already at this reading.**
+   - **Recommended: report-only.** The instrument has never run on
+     silicon. Its bound of 39 pairs is derived, but a first reading
+     validates the derivation.
+   - **Binding** would restore a measured damping check now. It would also
+     risk failing the DMA path again on an observation term no one has yet
+     seen.
+3. **When the sitting happens.**
+   - It follows the speed-variance reading.
+   - It is not needed for the milestone's objective, "the first successful
+     historical software execution"
+     (`HISTORICAL_BOOT_MILESTONE_STATE.md:12`). Kickstart 1.3 reached the
+     hand on the polled path, R0449 FROZEN.
+   - `main` keeps the polled path in the meantime.
