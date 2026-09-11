@@ -1,0 +1,36 @@
+# R0451 rev 5 (Gate 2 attempt 4, C-2): every hit of blast_radius.md section 7's pattern
+#   X-C7|X_C7|x_c7|44\(5/3\)|X-P16|X_P16|H-6\b|\bIACK\b|interrupt[- ]acknowledge
+# in the ADRs A1 amends or cites (0012, 0013, 0014, 0015, 0016, 0022, 0023, 0035) at 9a9afc00,
+# generated with LC_ALL=C grep -n -E, one disposition per line. (ADR-0024's own hits are A1 and D5.)
+
+docs/adr/0012-autovectored-interrupt-entry.md:388  device-vectored interrupts, the interrupt-acknowledge bus cycle,  |  AMENDED - A1 Amends item 8 (the acknowledge machinery now exists)
+docs/adr/0013-cck-master-clock-and-machine-step.md:259  duration (Table 8-14's Interrupt 44(5/3) assumes a four-clock  |  AMENDED - item 2 (D3 accuracy classification: event-accurate, re-grounded)
+docs/adr/0013-cck-master-clock-and-machine-step.md:261  E-clock-synchronised cycle — H-6) are *event-accurate* (order  |  AMENDED - item 2
+docs/adr/0013-cck-master-clock-and-machine-step.md:263  H-3, H-6, H-7).  |  AMENDED - item 2
+docs/adr/0013-cck-master-clock-and-machine-step.md:356  point per H-7; autovector acknowledge duration per H-6), the STOP  |  UNAFFECTED - historical: R0327's scope statement ("autovector acknowledge duration per H-6"), true when written
+docs/adr/0013-cck-master-clock-and-machine-step.md:363  - **H-6 and H-7** (autovectored interrupt-acknowledge duration and the  |  UNAFFECTED - historical: H-6's registration (its discharge is recorded in the live register at Gate 5)
+docs/adr/0014-cpu-instruction-timing-exposure.md:155  particular 24–31 (interrupt entry is excluded until H-6 is resolved  |  AMENDED - item 7 (H-6 resolves; the D2 mapping is NOT extended: the entry path publishes the cell itself)
+docs/adr/0014-cpu-instruction-timing-exposure.md:286  - **Interrupt entry (vectors 24–31)** publishes nothing until H-6  |  AMENDED - item 7
+docs/adr/0014-cpu-instruction-timing-exposure.md:287  (autovector IACK duration, E-clock phase) is resolved at the  |  AMENDED - item 7
+docs/adr/0015-timed-bus-path.md:369  attached as numbered convention **X-C7 = Table 8-14's 44(5/3) as  |  AMENDED - item 4 (D10: X-C7 DISCHARGED)
+docs/adr/0015-timed-bus-path.md:371  `CONVENTION` by the entry path. H-6 stays open: the on-hand UM text  |  AMENDED - item 4
+docs/adr/0015-timed-bus-path.md:393  boundary poll, clause (ii), X-C7, the STOP state, level-7 edge,  |  UNAFFECTED - historical: R0353's scope in D11's two-release split
+docs/adr/0015-timed-bus-path.md:436  flag, `handle_stop` edit, X-C7 publication in the entry path),  |  UNAFFECTED - historical: R0353's file list
+docs/adr/0015-timed-bus-path.md:450  (H-2, H-3, H-6, H-7).  |  AMENDED - item 2 (Consequences' accuracy line)
+docs/adr/0015-timed-bus-path.md:451  - New registered items: X-C6, X-C7, X-P15; S-2's trigger transfer.  |  UNAFFECTED - historical: the items R0353 registered
+docs/adr/0015-timed-bus-path.md:452  The conventions ledger after R0353: X-C1…X-C7; exceptions X-P1…X-P15;  |  UNAFFECTED - historical: the ledger after R0353
+docs/adr/0015-timed-bus-path.md:464  builds the E-clock model (CIA VPA cycles) and refines X-C7 (H-6);  |  NOT AMENDED - a fulfilled forward statement ("builds the E-clock model ... and refines X-C7 (H-6)"): R0408 built the model, A1 refines X-C7 to EXACT; same class as item 11
+docs/adr/0022-cia-8520-pair.md:342  H-6's residual per-phase VPA table. One source: Figure 10-6.  |  NOT AMENDED - item 11 (forward statement, fulfilled by ADR-0024 D5 and A1)
+docs/adr/0022-cia-8520-pair.md:385  its own review, and its bus-timing half (E-sync + H-6 residual)  |  NOT AMENDED - item 11
+docs/adr/0022-cia-8520-pair.md:472  - The E-synchronized access release discharges H-M4 and closes H-6's  |  NOT AMENDED - item 11
+docs/adr/0023-interrupt-backbone.md:299  boundary:** E-synchronized CIA access (H-M4) and H-6's residual  |  NOT AMENDED - item 11
+docs/adr/0035-cpu-prefetch-queue.md:20  X-P2–X-P6, X-P8–X-P11, X-P13, X-P15, X-P16, and X-C1** (dispositioned  |  UNAFFECTED - "X-P16 ... discharge only PARTIALLY": still true after A1 (the handler-prefetch pair remains)
+docs/adr/0035-cpu-prefetch-queue.md:25  pre-declared); **X-P16 and X-P6 discharge only PARTIALLY** (see  |  UNAFFECTED - same
+docs/adr/0035-cpu-prefetch-queue.md:139  X-P3, Divide-by-Zero X-P4, Address Error X-P5, interrupt X-P16).  |  AMENDED - item 9 (D4: "refilled ... on exception entry (... interrupt X-P16)" is false of the shipped model: the interrupt entry is not reached through am_cpu_execute_instruction, where the tail fetch-ahead lives; a pre-existing defect, the section 28.3 half of A1.6 item 5)
+docs/adr/0035-cpu-prefetch-queue.md:157  **interrupt (X-P16) this is only a PARTIAL discharge** — it reaches  |  AMENDED - item 9 ("reaches (4/3)")
+docs/adr/0035-cpu-prefetch-queue.md:159  acknowledge cycle, which stays CONVENTION under X-C7 / ADR-0012 /  |  AMENDED - item 9
+docs/adr/0035-cpu-prefetch-queue.md:160  H-6 (the E-clock model), NOT this release. X-P16 therefore is not  |  AMENDED - item 9
+docs/adr/0035-cpu-prefetch-queue.md:175  - **→ PARTIAL (stay CONVENTION for their non-prefetch half):** X-P16  |  AMENDED - item 9
+docs/adr/0035-cpu-prefetch-queue.md:176  (reaches (4/3); IACK read stays X-C7/ADR-0012/H-6); X-P6 (odd-pc  |  AMENDED - item 9
+
+# 29 hits, all dispositioned.

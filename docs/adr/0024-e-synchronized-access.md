@@ -1,6 +1,6 @@
 # ADR-0024 — E-synchronized CIA access
 
-- **Status:** **RATIFIED** by Francesco in writing, 2026-08-28 — **Amendment A1 (R0451, the autovectored acknowledge as an ESYNC cycle) PROPOSED 2026-09-10, revision 4 2026-09-11; see the end of this document.** Originally ratified ("ok
+- **Status:** **RATIFIED** by Francesco in writing, 2026-08-28 — **Amendment A1 (R0451, the autovectored acknowledge as an ESYNC cycle) PROPOSED 2026-09-10, revision 5 2026-09-11; see the end of this document.** Originally ratified ("ok
   ratifica"), after his own three-check pre-ratification verification
   (executed per-phase test all five phases; the sweep re-run
   confirmed against the transfer-at-anchor shape by two independent
@@ -284,9 +284,9 @@ them.
 
 ---
 
-## Amendment A1 (R0451, PROPOSED 2026-09-10, revision 4 2026-09-11) — the autovectored interrupt acknowledge as an E-synchronized cycle
+## Amendment A1 (R0451, PROPOSED 2026-09-10, revision 5 2026-09-11) — the autovectored interrupt acknowledge as an E-synchronized cycle
 
-**Status:** PROPOSED, revision 4 (Gate 1 of R0451).
+**Status:** PROPOSED, revision 5 (Gate 1 of R0451).
 
 **Review.** Blind Gate 2 (`gate-architecture-review`, Opus), escalated under
 rule 13 at Gate 0: a new bus-cycle kind on the timed bus path, and a ratified
@@ -295,7 +295,10 @@ convention overturned.
   (`releases/R0451_IACK_ESYNC/docs/gate2_review_attempt1.md`, `…attempt2.md`,
   `…attempt3.md`). The design was endorsed each time; attempt 3's two
   blockers were a wrong finding label and a wrong freeze commit.
-- This revision applies every finding of the three attempts, with one exception:
+- **Attempt 4 (`…attempt4.md`) returned PASS WITH CONDITIONS**, with no
+  blocking finding. Its C-1 measured the placement effect under DMA load,
+  which changes what Francesco is told about C-IA1 (A1.2.4, A1.6 item 4).
+- This revision applies every finding of the four attempts, with one exception:
   attempt 1's optional M-8 (committing image crops of the scanned manual
   pages) is **declined**. The quotations are verbatim with page and figure
   locations, and the committed tools (`evidence/tools/pdf*.py`, R0408's
@@ -365,8 +368,16 @@ content given here (D5's annotation is already in place):
 8. **ADR-0012** (`:388-392`): "the interrupt-acknowledge bus cycle … out
    of scope by construction — each requires machinery … that does not
    exist". The machinery now exists and the cycle is performed (A1.2.1).
-9. **ADR-0035 D4/D5** (`:155-160`, `:175-176`), X-P16's "reaches (4/3)":
-   annotated from the measurement (A1.2.7).
+9. **ADR-0035 D4/D5**, annotated from the measurement (A1.2.7):
+   - D5's X-P16 "reaches (4/3)" (`:155-160`, `:175-176`);
+   - D4's refill list (`:134-139`), which names "exception entry (…
+     interrupt X-P16)" among the points where the queue is refilled from
+     the new PC. That is false of the shipped model: the interrupt entry is
+     not reached through `am_cpu_execute_instruction`, where the tail
+     fetch-ahead lives.
+
+   Both are pre-existing defects. Correcting them is the §28.3 half of A1.6
+   item 5; recording A1's own effect (3/3) is the §24.2 half.
 10. **Code-comment sites** (added to `blast_radius.md` §7):
     - `am_memory.c`'s file header (`:11-37`: "the six public accessors … the
       CPU's TIMED bus-cycle path", and the CIA rows as ESYNC's only
@@ -377,18 +388,30 @@ content given here (D5's annotation is already in place):
       ARE THE CPU'S BUS-CYCLE PATH", the public echo of ADR-0015 D3), and
       `:331-332` (`am_memory_attach_bus`: "turning the six accessors below
       into the CPU's timed bus-cycle path");
-    - `am_memory.c:935` (the banner "The six timed accessors - the CPU's
-      bus-cycle path").
+    - `am_memory.c:935-940` (the banner "The six timed accessors - the
+      CPU's bus-cycle path", and its next sentence, "NULL/uninitialised are
+      the only host errors on this path", which the acknowledge's level
+      validation makes a third).
 
     The full sweep of that premise, with a disposition for every hit, is
-    `evidence/verify/rev4_six_accessor_sweep.txt`: 98 hits, of which 9 are
-    stale sites listed here, 70 are the `--wrap` harnesses (A1.7), and the
-    rest are unaffected or false hits.
-11. **Not amended, recorded so every sweep hit has a disposition.**
-    ADR-0022 (`:342`, `:385`, `:472`) and ADR-0023 (`:299`) mention H-6.
-    Each is a forward statement that the E-synchronized release closes H-6's
-    residual. ADR-0024 D5 fulfilled the data-access half and A1 fulfils the
-    acknowledge half, so no annotation is needed.
+    `evidence/verify/rev4_six_accessor_sweep.txt`. Of its 98 hits:
+    - 9 are stale sites (7 listed here, and ADR-0015 D3's two lines in item
+      3);
+    - 70 are the `--wrap` harnesses (A1.7);
+    - 4 are A1's own text;
+    - the rest are unaffected or false hits.
+11. **Not amended.** Every hit of `blast_radius.md` §7's pattern in the
+    ADRs A1 amends or cites has a per-line disposition
+    (`evidence/verify/rev5_adr_hit_dispositions.txt`, 29 hits). Those not
+    amended fall into three groups:
+    - ADR-0022 (`:342`, `:385`, `:472`), ADR-0023 (`:299`) and ADR-0015
+      (`:464`) are forward statements that the E-synchronized work closes
+      H-6's residual or refines X-C7. ADR-0024 D5 fulfilled the data-access
+      half and A1 fulfils the acknowledge half, so no annotation is needed.
+    - ADR-0013 (`:356`, `:363`) and ADR-0015 (`:393`, `:436`, `:451-452`)
+      are historical scope and ledger statements, true when written.
+    - ADR-0035 (`:20`, `:25`), "X-P16 … discharge only PARTIALLY", stays
+      true after A1.
 
 ### A1.1 — Why
 
@@ -416,7 +439,7 @@ record, row S2):
 The bridge between the table's footnote and that rule is that **the table
 counts the acknowledge among its five reads.** Three observations support
 it:
-- **§8.12's header** (p. 8-10) says the times "include the times for all
+- **§8.12's header** (pp. 8-10–8-11) says the times "include the times for all
   stacking, the vector fetch, and the fetch of the first instruction of the
   handler routine". That accounts for 3 writes and 4 reads, so the fifth
   counted read is the acknowledge (`am_cpu.c`'s X-C7 block argues it the
@@ -539,51 +562,85 @@ A1.2.3).
      (an idle interval). Protocol B-ii gives no ground on which one layer of
      one figure outranks the other, so the kind and the length of the
      pre-acknowledge step are recorded as **unresolved**.
-   - **Fidelity ranks on the one point the figure settles.** The step is
-     non-zero, and P0 makes it zero. Take the step as about 1 CCK (the line
-     art) or 2 CCK (a write cycle). Any placement with a non-zero offset is
-     then at least as close as P0 under both readings, and closer under at
-     least one. P0 is the one placement both layers contradict.
-   - **Why P0 prevails anyway (Architectural Correctness, rank 2).** It is
-     the model's standing convention H-2, applied to the entry. Each step's
-     bus cycles are front-loaded and its internal time is elapsed at the
-     end (`am_bus.c:876-883`). The entry's pushes already follow the vector
-     read, ADR-0015's recorded deviation from hardware's push-first order
-     (Future Implications, `:472-475`). That order is parked, whole, with
-     the bus-trace track. Three reasons let this ground prevail over the
-     Fidelity preference here:
-     1. **The error is unbiased over power-ons, and measured small for
-        Kickstart.**
-        - E "is generated by an internal ring counter that may come up in
-          any state. (At power-on, it is impossible to guarantee phase
-          relationship of E to CLK.)" (UM §3.7, p. 3-8; the ground CC-11
-          already uses).
-        - Over power-on phases, the offset shifts each entry's E wait by up
-          to ±4 CCK (plus a slot-parity CCK), with zero mean.
-        - **Within one run the relation is fixed.** E-locked code, such as an
-          idle loop whose period is a multiple of 10 clocks, sees the same
-          phase at every entry, so P0 shifts every such entry's E wait by the
-          same amount. The acknowledge's phase relative to the same run's
-          CIA accesses is shifted too.
-        - Measured on the one interrupt-heavy workload available (Kickstart
-          1.3, `633cf84e`), the effect does not accumulate. The uncontended
-          entry mean is 27.63 CCK at P0 and 27.64 at P1, although the
-          acknowledge-length histogram is not uniform.
-     2. **The true offset is unsourced in length and in kind.** Choosing
-        1 CCK idle, or a 2-CCK write, would be a convention too, with no
-        better sourcing than P0.
-     3. **A mixed placement carries its own unquantified error.** Examples
-        are a stack write before the acknowledge while the vector read stays
-        ahead of the other pushes, or internal time before the first cycle.
-        Either would re-decide ADR-0015's parked order piecemeal, or break
-        H-2, for a gain the figure cannot size.
-   - **Impact** (§24.3, with its sign). Measured on `main` at `633cf84e`
-     (`evidence/kickstart/rev2_main_633cf84e_*`), P0 against P1 (the
-     acknowledge after the vector read): Kickstart 1.3's display-enable is
-     at frame 394 (P0) against 395 (P1). The first bitplane-DMA switch-off
-     is at frame 326 (P0) against 321 (P1, and the base). The hand screen
-     is identical in all three (frame hash `8cb947e0…` at frames 400, 700
-     and 1000).
+   - **Fidelity, on the one point the figure settles.** The step is
+     non-zero, and P0 makes it zero. In form, P0 is the one placement both
+     layers contradict.
+   - **What each placement does, measured and paired.** Every one of
+     Kickstart 1.3's 1,066 entries was re-taken from its own pre-entry state
+     under each placement (a `fork()` of the running machine per variant;
+     `evidence/kickstart/ks_iack_pair.c`, output `rev4_pair_main_9a9afc00.out`,
+     scratch `evidence/scratch_iack_rev4_pair.diff`). The table gives the
+     mean difference from P0 in CCK; idle placements are net of their idle,
+     which comes out of the 12 internal clocks.
+
+     | placement | uncontended entries (717) | contended, under DMA load (345) |
+     |---|---|---|
+     | P1 (after the vector read) | +0.09 | +7.25 |
+     | PCL first (the text layer's reading) | −0.04 | +7.29 |
+     | 1 CCK idle first (the line art's reading) | −0.48 | −0.96 |
+     | 2 CCK idle first | −0.09 | −1.94 |
+
+     - **Uncontended entries:** the placement only reassigns E phases, and
+       no placement matters in the mean.
+     - **Contended entries:** the effect is one-sided, and its sign is set
+       by the kind of the pre-acknowledge step, which is unresolved. If the
+       step is a stack write (the text layer), P0 leaves each contended
+       entry about 7.3 CCK short, the same direction as the shortfall this
+       release repays. If it is an idle interval (the line art), P0 is 1–2
+       CCK long.
+     - **Mechanism, a HYPOTHESIS not established here:** at P0 the E wait
+       overlaps DMA that would otherwise delay the chip cycles that follow;
+       a chip cycle first serialises the two waits.
+     - **Scope of the measurement:** CC-11's one E alignment, on the one
+       interrupt-heavy workload available. The whole contended effect is
+       about 2,500 CCK in 20 s of Amiga time (≈ 0.004 %).
+   - **Why P0.** Three grounds, in §7.3 order:
+     1. **Fidelity under an unresolved source: P0 has the smallest worst
+        case.** Protocol B-ii gives no ground to rank one layer of the
+        figure above the other, so neither reading may be assumed. Worst-case
+        mean error per contended entry, taken over the two readings:
+        - P0: 7.3 CCK short, if the text layer is right;
+        - PCL first: 8.3–9.2 long, if the line art is right;
+        - idle first: 8.3–9.2 short, if the text layer is right;
+        - P1: 8.2–9.2 long, if the line art is right.
+
+        Every figure-consistent choice bets on one reading and loses more if
+        that reading is wrong. The margin is narrow (7.3 against 8.2), and
+        it is the only Fidelity ground available until the kind of the step
+        is known.
+     2. **Architectural Correctness (rank 2): H-2.** P0 is the model's
+        standing convention H-2, applied to the entry. Each step's bus
+        cycles are front-loaded and its internal time is elapsed at the end
+        (`am_bus.c:876-883`). The entry's pushes already follow the vector
+        read, ADR-0015's recorded deviation from hardware's push-first order
+        (Future Implications, `:472-475`), which is parked, whole, with the
+        bus-trace track. A figure-consistent placement would either
+        re-decide that order piecemeal (a stack write before the
+        acknowledge) or break H-2 (internal time before the first cycle).
+     3. **Unbiased over power-ons; null for uncontended entries.** E "is
+        generated by an internal ring counter that may come up in any state.
+        (At power-on, it is impossible to guarantee phase relationship of E
+        to CLK.)" (UM §3.7, p. 3-8; the ground CC-11 already uses). Over
+        power-on phases the offset shifts an uncontended entry's E wait by
+        up to ±4 CCK (plus a slot-parity CCK), with zero mean.
+        - Within one run the relation is fixed: E-locked code sees the same
+          phase at every entry, so P0 shifts every such entry by the same
+          amount, and it also shifts the acknowledge's phase relative to the
+          same run's CIA accesses.
+        - Measured for Kickstart, the uncontended effect does not accumulate:
+          the uncontended mean is 27.63 CCK at P0 and 27.64 at P1, although
+          the acknowledge-length histogram is not uniform.
+   - **What P0 leaves** (§24.3). Under the text layer's reading, contended
+     entries stay about 7.3 CCK short, one-sided. Under the line art's
+     reading, they are 1–2 CCK long. One bus trace of an entry under DMA
+     load settles which.
+   - **Impact on the boot** (§24.3, with its sign). Measured on `main` at
+     `633cf84e` (`evidence/kickstart/rev2_main_633cf84e_*`), P0 against P1:
+     - Kickstart 1.3's display-enable is at frame 394 (P0) against 395 (P1);
+     - the first bitplane-DMA switch-off is at frame 326 (P0) against 321
+       (P1, and the base);
+     - the hand screen is identical in all three (frame hash `8cb947e0…` at
+       frames 400, 700 and 1000).
    - **P0 stays until** bus-trace evidence of the entry's cycle order exists.
      **Owner:** the CPU-validation track (the bus-trace/Visual68000 track),
      which already owns H-2 and ADR-0015's push order. One trace settles all
@@ -667,8 +724,9 @@ A1.2.3).
      - `dur` from `cck mod 5`;
      - the slot wait from the anchor's `hpos` parity (H-3's
        `cpu_slot_is_eligible`), since `cck` parity does not equal `hpos`
-       parity in general (a PAL line is 227 CCK, so they differ on every odd
-       line);
+       parity in general (a PAL line is 227 CCK, so within a field they
+       differ on every odd line; a long interlaced field of 313 lines has an
+       odd CCK count and flips the relation for the following field);
      - for :765 and :796, the value is chained through the earlier entries
        of the same test, whose growth moved those boundaries (48 → 52 and
        58 → 64).
@@ -681,8 +739,10 @@ A1.2.3).
        and R0326's frozen records are not touched:
        - their release folders;
        - R0353's `tests/README.md`, which names the suite and its 135 checks;
-       - their freeze commits: `36fb127a` for R0353, and `a9887986` for
-         R0326 (whose source state is `db3a3378`, the commit it froze).
+       - their freeze commits, each with the source state it froze (§36.2's
+         list includes the "source state associated with the release"):
+         `a025806e` for R0353 (source state `36fb127a`, titled "R0353
+         FROZEN") and `a9887986` for R0326 (source state `db3a3378`).
      - **What is edited.** The files in `tests/machine/` are the suites those
        releases contributed, which `verify` runs today. The project's records
        call them **frozen suites with disclosed revisions**:
@@ -718,9 +778,11 @@ A1.2.3).
        - R0353's file was edited by eight releases after its freeze: R0355
          `a7acd779`, R0357 `b737ca83`, R0358 `e4e32ac3`, R0406 `446fae23`,
          R0407 `819a02bc`, R0409 `f282637e`, R0410 `120a1743` and R0425
-         `4e4bda22`. Four of them changed CHECK lines (R0357, R0407, R0410,
-         R0425); the other four edited helpers, seeds or comments. The
-         closest precedent is R0425: the same file and the same kind of
+         `4e4bda22`. Four of them changed CHECK statements (R0357, R0407,
+         R0410, R0425). R0406 (`446fae23`) rewrote the narration of the
+         `am_chipset_tick` check while keeping its condition, the closest
+         precedent for A1's three premise re-narrations. The other three
+         edited helpers, seeds or comments. The closest value precedent is R0425: the same file and the same kind of
          change, exact-CCK assertions resting on a convention its ADR
          discharged (`STOP_STEP_CCK` 4 → 2, X-C1 → EXACT, ADR-0035's
          "declared, expected churn").
@@ -772,11 +834,13 @@ A1.2.3).
 - **A figure-consistent placement.** Two candidates: the text layer's (a
   stack write, then the acknowledge), or the line art's (a short idle
   interval, then the acknowledge).
-  - On the one point the figure settles, a non-zero offset, either is at
-    least as close as P0 (A1.2.4).
-  - Not chosen, on the Architectural Correctness ground stated in A1.2.4,
-    which §7.3 ranks below Fidelity. The three reasons that ground prevails
-    here are A1.2.4's.
+  - In form, either matches the figure on the one point it settles, a
+    non-zero offset.
+  - Both were measured, paired (A1.2.4). Each is exact under its own reading
+    and has a worst-case error of 8.3–9.2 CCK per contended entry under the
+    other reading. P0's worst case is 7.3.
+  - Not chosen, on A1.2.4's three grounds: the smallest worst case, H-2,
+    and the null uncontended effect.
   - This is a choice Francesco makes at ratification (A1.6), not one hidden
     as a tie.
 - **Keep X-C7 CONVENTION.** Rejected. Its only ground is removed (A1.2.3),
@@ -918,30 +982,47 @@ A1.2.3).
    recommend it. The alternative, CONVENTION, would be a §24.3 item in
    disagreement with ADR-0014 D1.
 4. **C-IA1, the acknowledge at the entry's start (P0)** (A1.2.4).
-   - It departs from Figure 5-11, both of whose layers show a non-zero step
-     before the acknowledge.
-   - It is chosen on H-2's uniformity, which §7.3 ranks below Fidelity,
-     because:
-     - the error is unbiased over power-on E phases (UM §3.7's ring
-       counter), though fixed within one run;
-     - it is measured not to accumulate for Kickstart (uncontended mean
-       27.63 at P0 against 27.64 at P1);
-     - the true offset is unsourced in length and in kind.
-   - Its measured observable is a one-frame shift of Kickstart's
-     display-enable against P1, with the hand pixel-identical.
-   - The alternative is a figure-consistent placement, which would
-     re-decide ADR-0015's order piecemeal or break H-2.
-5. **Manifest §28.3: the minor corrections this release carries** in
-   ratified text. They change no behaviour:
-   - the D5 Corrections block's items (a)–(c): a misattributed manual, a
-     false "tension" premise and a mis-cited Manifest section;
-   - the correction of ADR-0035 D4/D5's "reaches (4/3)" (Amends item 9).
-     That count has been false since R0425: the shipped entry performs
-     (2/3). The half of the annotation that records A1's own effect (3/3
-     with the acknowledge) is the §24.2 redefinition, not a minor
-     correction. §28.3 allows them in an active release
-   "only if explicitly approved". If he does not approve, they go to the
-   housekeeping release with the other §11.2 hits.
+   - It departs in form from Figure 5-11, both of whose layers show a
+     non-zero step before the acknowledge. The figure leaves the step's kind
+     unresolved: a stack write (text layer) or an idle interval (line art).
+   - What each placement does (paired measurement, Kickstart 1.3):
+     - **uncontended entries (two thirds):** no placement matters in the
+       mean;
+     - **contended entries (a third):** if the step is a stack write, P0 is
+       about 7.3 CCK short per entry, the same direction as the shortfall
+       this release repays; if it is idle, P0 is 1–2 CCK long.
+   - P0 is recommended because, while the kind is unresolved, it has the
+     smallest worst case: 7.3 CCK, against 8.2–9.2 for every
+     figure-consistent choice. It is also H-2's convention, and it is null
+     for uncontended entries. The margin is narrow.
+   - Its boot observable is a one-frame shift of Kickstart's display-enable
+     against P1, with the hand pixel-identical. The machine-time share is
+     negligible either way.
+   - The alternative is a figure-consistent placement: exact if its reading
+     is right, worse if it is wrong. It would re-decide ADR-0015's order
+     piecemeal (a stack write first) or break H-2 (idle first). Choosing it
+     changes only A1.2.4, A1.3's placement items, A1.4's Kickstart figures
+     and A1.5 items 1–2, and needs a bounded Gate 2 re-check of those.
+   - One bus trace of an entry under DMA load settles the question.
+5. **Manifest §28.3: the minor corrections this release carries in ratified
+   text.** They change no behaviour, and §28.3 allows them in an active
+   release "only if explicitly approved". There are two sets:
+   - **(a)** the D5 Corrections block's items (a)–(c): a misattributed
+     manual, a false "tension" premise and a mis-cited Manifest section;
+   - **(b)** the correction of ADR-0035's two pre-existing defects (Amends
+     item 9): D5's "reaches (4/3)", false since R0425 (the shipped entry
+     performs (2/3)), and D4's refill list naming the interrupt entry.
+
+   If he approves both, they are applied at Gate 3.
+   - **If he withholds (a):** D5's Corrections block is removed, and those
+     three corrections go to the housekeeping release with the other §11.2
+     hits.
+   - **If he withholds (b):** ADR-0035's annotation records only A1's
+     effect: "with ADR-0024 A1 the interrupt entry performs the acknowledge
+     (one of the five documented reads); the handler-prefetch pair remains".
+     It states no figure beside the ratified "(4/3)" that would imply a
+     count. The two defects then go to the housekeeping release as a
+     register row.
 
 ### A1.7 — Future implications
 
