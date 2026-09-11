@@ -64,9 +64,16 @@ subagents at their frontmatter defaults). No milestone pin.
 > on `main` again. The order of work:
 > 1. **R0455**: FROZEN 2026-09-11.
 > 2. **R0451**: SHIPPED 2026-09-11.
-> 3. **R0454** (audio DMA delivery): ADR-0056 RATIFIED 2026-09-11; Gate 3
->    in progress (after R0456 at integration).
-> 4. **R0449 and R0453**: waiting on Francesco's target session.
+> 3. **R0456** (presentation coherency): ADR-0052 A1 RATIFIED 2026-09-11;
+>    Gates 3–4 (host) done on its branch; waits on the target session.
+> 4. **R0454** (audio DMA delivery): ADR-0056 RATIFIED 2026-09-11; Gates
+>    3–4 (host) done on its branch. Its Gate 3 finding F2 is proposed as
+>    ADR-0056 Amendment A1, which is in blind Gate 2 and then goes to
+>    Francesco; F2 blocks Gate 5. It integrates after R0456.
+> 5. **R0449 and R0453**: waiting on Francesco's target session.
+>
+> **The next target session** is one sitting of four boots:
+> `releases/R0456_Presentation_Coherency/tests/target/session_run_sheet_2026-09-11.md`.
 >
 > The narrative below is the milestone's history, and the ledger in §5 is
 > authoritative.
