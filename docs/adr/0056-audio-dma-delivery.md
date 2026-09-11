@@ -1,6 +1,6 @@
 # ADR-0056 — Audio DMA delivery: the PWM FIFO fed by a DREQ-paced DMA-Lite channel from a segment chain with per-segment holds
 
-- **Status:** **Amendment A2 (R0454 Gate 4 target findings G4T-A1–A3, D8's reading rule) PROPOSED 2026-09-11, revision 3 (Gate 2 attempt 1 FAIL on B-1, technical, and R-a adopted; attempt 2 FAIL on one citation, the design endorsed); see the end of this document.** **Amendment A1 (R0454 Gate 3 finding F2, the watchdog's rule-1 origin) RATIFIED by Francesco in writing, 2026-09-11 ("Ratifico e aspetto le nuove versioni per Pi"), revision 2; see the end of this document.** **RATIFIED by Francesco in writing, 2026-09-11 ("ratifico R0454")**, revision 4, covering D9's decisions as recommended:
+- **Status:** **Amendment A2 (R0454 Gate 4 target findings G4T-A1–A3, D8's reading rule) PROPOSED 2026-09-11, revision 4 (Gate 2 attempt 1 FAIL on B-1, technical, and R-a adopted; attempts 2 and 3 FAIL on text only, the design endorsed); see the end of this document.** **Amendment A1 (R0454 Gate 3 finding F2, the watchdog's rule-1 origin) RATIFIED by Francesco in writing, 2026-09-11 ("Ratifico e aspetto le nuove versioni per Pi"), revision 2; see the end of this document.** **RATIFIED by Francesco in writing, 2026-09-11 ("ratifico R0454")**, revision 4, covering D9's decisions as recommended:
   1. the ADR-0052 D3 amendment, carried in R0454 under §28.3 as inseparable from its objective;
   2. the ≤ 0.58 ms recovery bound;
   3. the prefill to `TARGET_FILL` (≈ 42 ms), with Kickstart's `rs_step` band reported only;
@@ -218,7 +218,8 @@ into the PWM FIFO while it has room.
     *f* = 5 up to ≈ 4 s, and Kickstart's Copper phase (≈ 2–7 s after
     reset) lies inside that ramp.
   - With it, *f* ≥ 6 from the first append.
-    *(Amendment A2, PROPOSED: at a call, not at every instant. The clean
+    *(Amendment A2, PROPOSED: after a call that appends, not before every
+    call. The clean
     scale reads `min_fresh_segments` = 5, because the throttle wait
     produces nothing and the fresh count dips each field. A2.2(1) states
     its print budget per stage, from the fresh count at the print.)*
@@ -930,9 +931,9 @@ the ratified rule makes, at the same call.
 
 ---
 
-## Amendment A2 (R0454, PROPOSED 2026-09-11, revision 3) — D8 read as ratified on the Kickstart stage: a declared run end, in-run prints inside a derived budget, the band read from 5 s
+## Amendment A2 (R0454, PROPOSED 2026-09-11, revision 4) — D8 read as ratified on the Kickstart stage: a declared run end, in-run prints inside a derived budget, the band read from 5 s
 
-**Status:** PROPOSED, revision 3. It comes from R0454's Gate 4 target
+**Status:** PROPOSED, revision 4. It comes from R0454's Gate 4 target
 reading (boots 3 and 4, Francesco, 2026-09-11;
 `releases/R0454_Audio_DMA_Delivery/docs/gate4_target_boot3.md` and
 `gate4_target_boot4.md`).
@@ -950,7 +951,11 @@ reading (boots 3 and 4, Francesco, 2026-09-11;
     and the unit's engine. The run end at t = 60 s is sound, and the
     budget's algebra is exact at its boundary.
   - Revision 3 applies B-1, C-1 to C-3 and m-1 to m-8.
-- **Attempt 3** is a mechanical check.
+- **Gate 2 attempt 3** (mechanical, Opus; `gate2_review_a2_attempt3.md`):
+  FAIL on five one-line figures and citations (NB-1 to NB-5; three of them
+  came from attempt 2's own suggested wording). Revision 4 applies NB-1 to
+  NB-5 and n-1 to n-4.
+- **Attempt 4** is a mechanical check of those lines.
 - **Ratification** is Francesco's. It is followed by a Gate 3 addendum and
   a re-read on the target.
 
@@ -1053,7 +1058,8 @@ derived budget (the review's R-a).**
   - The D8 lines and the delivery line then print **once**.
   - The stage keeps running and presenting afterwards. Its later prints
     fall outside the window, as the scale's and R-PO's do.
-  - **After t = 60 s** the D8 block (about 555 characters, 48 ms) starves
+  - **After t = 60 s** the D8 block (about 555 characters or more, ≥ 48 ms,
+    since the A2 lines gain `rs_step_min5`/`max5`) starves
     the chain outside the window. That produces an R1 hold, silent on
     Kickstart. R0449's later status lines cannot see it, because a
     starvation hold keeps the FIFO fed (boot 3: 3 holds with
@@ -1074,28 +1080,35 @@ derived budget (the review's R-a).**
       ≤ 1.85 ms. That figure is the flip's worst drain gap in R0447 boot
       10, not a measured health-query time.
   - **W** is the longest producer wait of the model the image carries.
-- **The premise, on Kickstart.** Boot 3's whole-queue snapshots at three
-  status instants read 2,264, 2,191 and 2,262 pairs. Because the status
-  lands 0.4 field later each time, a 60 s run samples every phase. So at
-  a Kickstart status instant, f₀ ≥ 6, with a protection of
-  (2,191 − 511) / 55,441.5 ≈ **30 ms**.
+- **The premise, on Kickstart.** `run_end()` snapshots before the status
+  line prints, so each snapshot is a print-start instant. Boot 3's four
+  whole-queue snapshots read **1,791, 2,264, 2,191 and 2,262 pairs**. The
+  status lands 0.4 field later each time, so a 60 s run samples every
+  phase.
+  - **f₀ ≥ 6 at all four.**
+    - 1,791 = 6 × S + 255, with the ring stranded below S.
+    - The protection is (whole queue − 511) / 55,441.5 pairs per second,
+      where 511 is those 255 plus the one segment D8.4 keeps.
+  - The first snapshot sits at the floor: 23.1 ms of protection, a margin
+    of about **4.7 ms**.
+  - The other three give ≥ 30.3 ms, a margin of about **11.9 ms**.
 - **Not every stage meets the premise.** The clean scale reads
   `min_fresh_segments` = 5, because the throttle wait produces nothing and
-  the count dips each field. From 5, P ≈ 18.4 ms would give a late link.
-  The budget is therefore stated per stage, through f₀.
+  the count dips each field. From 5 the budget is 18.5 ms, and the status
+  line's P + W ≈ 18.4 ms sits on it with no usable margin (inside one
+  call's slack). The budget is therefore stated per stage, through f₀.
 - **What is printed in-run:**
   - R0449's status line: about 190 characters on the wire, **16.5 ms**;
-  - the LED transition lines: 59 characters, 5.1 ms, at a few instants in
-    the first seconds;
+  - the LED transition lines: 60–61 characters, 5.3 ms each. Boot 3 has two
+    back to back at frame 16, about 10.4 ms together, within budget;
   - nothing else. The per-status D8 lines and per-status delivery line are
     removed.
 - **The margin.**
   - With the status line, P ≈ 16.5 + 1.85 = 18.4 ms.
   - W, under R0458's Copper halt, is the steady-state producer gap: 41–85
     µs on the scale and R-PO, and a longest host step of 248 CCK.
-  - From the Kickstart evidence (about 30 ms of protection) the margin is
-    about **11 ms**. From the floor f₀ = 6 (23.1 ms) it is about **4.6
-    ms**.
+  - From boot 3's snapshots, the margin is about **4.7 ms** at the first
+    snapshot (the floor, f₀ = 6) and about **11.9 ms** at the other three.
   - The attempt-2 host model found the line clean at every field phase for
     machine speeds up to 3× real time.
 - **The error-class evidence** (the review's C-1) is observed over the
@@ -1127,10 +1140,11 @@ of the vacuous one.**
 - **D8.5's band** is read on the from-5 s pair, on the scale and R-PO
   (the ratified clause, now readable).
 - **On Kickstart the band stays report-only,** as ratified, but on a new
-  ground. D8.5's Copper-phase reason no longer applies under R0458. The
-  ground now is that R0447's band was measured on the scale's and R-PO's
-  workloads, and Kickstart's first reading under R0458 is the one that
-  could found a band of its own, as a later pre-declaration.
+  ground: D8.5's Copper-phase reason no longer applies under R0458.
+  - R0447 measured its band on the scale alone.
+  - D8.5 extended it to R-PO by pre-declaration.
+  - A2 makes no such declaration for Kickstart. Kickstart's first reading
+    under R0458 could found one, as a later pre-declaration.
 - **The ±2 % clause is replaced by a new pre-declared criterion,** which
   replaces a vacuous one: from 5 s after the prime, the step is never at a
   clamp, **64,225** or **66,847**. It binds on the scale and R-PO. On
@@ -1210,11 +1224,14 @@ exception is admitted on it.
     numeric condition may not be passed through silently; it may be
     excepted once, recorded and motivated (the R0443/ADR-0051 precedent)"
     (ADR-0054 A1, D5's host-floor disposition).
-  - **When it was used before.** The live register's RTF-3 row (RULING
-    2026-09-06) applied it where "the condition detects structural
-    deficits" and the trigger was not one, followed by a pre-declared
-    re-measure rule with "NO further exceptions". ADR-0051 granted its
-    exception with the target confirmation still owed.
+  - **When it was used before.**
+    - The live register's RTF-3 row (RULING 2026-09-06) applied it where
+      "the condition detects structural deficits" and the trigger was
+      judged not to be one. A pre-declared re-measure rule with "NO further
+      exceptions" followed, and that rule fired when the re-measure refuted
+      the exception's premise.
+    - ADR-0051 granted its exception with the target confirmation still
+      owed.
   - **Why A2 does not use it.** Boot 3's trigger is a diagnostic artefact,
     the stage's own prints, which such an exception could cover. A2
     corrects the instrument instead and re-reads in one sitting. That
@@ -1231,8 +1248,8 @@ exception is admitted on it.
   4.6175 ms**, where f₀ is that stage's fresh count at the print instant
   (A2.2(1)).
   - On Kickstart, f₀ ≥ 6 (boot 3's snapshots).
-  - On the scale, f₀ = 5 gives 18.5 ms, and its per-second lines (about
-    2.6 ms) fit.
+  - On the scale, f₀ = 5 gives 18.5 ms. Its per-second lines (38–40
+    characters, about 3.5 ms) fit, as its clean reading shows.
   - Owner: Platform Output.
   - Trigger: `dma_hold_episodes` or `dma_late_links` > 0, or
     `min_fresh_segments` = 0, on a paced run; or a stage that adds in-run
