@@ -278,12 +278,21 @@ int main(int argc, char **argv)
         opcode = (uint16_t)(((uint16_t)vecmem_read8(m->cpu.pc) << 8)
                             | vecmem_read8(m->cpu.pc + 1u));
         if (opcode == MCL68_HALT) {
-            printf("  SIMHALT reached at pc=0x%06lX after %lu instructions\n",
-                   (unsigned long)m->cpu.pc, steps);
-            printf("\n  [PASS] *** the ENTIRE MCL68 suite passed: all 1,082 "
-                   "assertions, 58 opcode families ***\n");
-            printf("\n=== RESULT: ALL CHECKS PASSED ===\n");
-            return 0;
+            /* R0457: NOT a pass. The suite's only SIMHALT sits past the
+             * `jmp ALL_DONE` and is never reached (see MCL68_ALL_DONE);
+             * control arriving at a $FFFF word means it left the program.
+             * From R0425 to R0457 this branch reported "the ENTIRE suite
+             * passed" after 1,351 instructions: every opcode read came
+             * from the model's map instead of the image (vecmem.c), the
+             * CPU slid through ORI.B, and landed on a $FFFF word inside
+             * the image at $191C. Success is ALL_DONE and the frontier,
+             * nothing else. */
+            printf("  [FAIL] a $FFFF word (SIMHALT) was reached at pc=0x%06lX after %lu "
+                   "instructions - the suite never reaches its SIMHALT; control left the "
+                   "program (the recorded frontier is %lu)\n",
+                   (unsigned long)m->cpu.pc, steps, MCL68_EXPECTED_MIN_STEPS);
+            printf("\n=== RESULT: 1 CHECK(S) FAILED ===\n");
+            return 1;
         }
 
         prev_pc = m->cpu.pc;

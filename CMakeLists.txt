@@ -2621,6 +2621,7 @@ target_link_options(am68k_frames PRIVATE
     -Wl,--wrap=am_memory_write8
     -Wl,--wrap=am_memory_write16
     -Wl,--wrap=am_memory_write32
+    -Wl,--wrap=am_memory_prefetch_read16   # R0457: the opcode read (ADR-0035), see vecmem.c
 )
 
 # --- R0369: MCL68, the integration instrument -------------------------------
@@ -2652,6 +2653,7 @@ target_link_options(test_mcl68_suite PRIVATE
     -Wl,--wrap=am_memory_write8
     -Wl,--wrap=am_memory_write16
     -Wl,--wrap=am_memory_write32
+    -Wl,--wrap=am_memory_prefetch_read16   # R0457: the opcode read (ADR-0035), see vecmem.c
 )
 
 # --- R0367: the reference-vector track --------------------------------------
@@ -2681,6 +2683,7 @@ target_link_options(am68k_vectors PRIVATE
     -Wl,--wrap=am_memory_write8
     -Wl,--wrap=am_memory_write16
     -Wl,--wrap=am_memory_write32
+    -Wl,--wrap=am_memory_prefetch_read16   # R0457: the opcode read (ADR-0035), see vecmem.c
 )
 
 # --- Verification -----------------------------------------------------------
@@ -3167,6 +3170,8 @@ add_custom_target(verify
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0002-R0227 static architecture check..."
     COMMAND ${CMAKE_COMMAND} -E echo "Running CPU Integration - the MicroCoreLabs MCL68 opcode suite as a real 68000 program - test suite..."
     COMMAND $<TARGET_FILE:test_mcl68_suite>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0457 flat-memory harness wrap check..."
+    COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_vecmem_wraps.sh
     COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_no_dynamic_allocation.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0352 bus-path structural check..."
     COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_bus_discipline.sh
