@@ -45,7 +45,7 @@ frees the core entirely".
 - **2026-09-11, G3-F1 (R0449 host Gate 4):** a single model step can hold
   the core for ~19 ms. During Kickstart 1.3's boot the Copper holds the
   chip bus for up to 68,241 CCK inside one CPU step. No polled drain can
-  run inside a step, so the 16-word PWM FIFO (144 µs at 55,441 pairs/s)
+  run inside a step, so the 16-word PWM FIFO (144 µs at 55,441 pairs/s) *[2026-09-11, Gate 2 attempt 1 C-6: the FIFO is 64 words, ≈ 577 µs (Figure 14 and R0447 boot 2's own data), so 144 µs was 4× conservative; see `docs/research_gate0.md` F-AD4]*
   empties by construction. This is a wait the HAL does not own, and R0449's
   acceptance 7 had to be amended around it.
 

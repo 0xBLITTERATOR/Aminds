@@ -238,7 +238,7 @@ between **DSI0** and **PWM1** by `DMA_CNTRL_MUX_2` (bit 23 of the
 3 windows: the GPIO pull-control register bit names (irrelevant — a
 different table, `PUD` resistor select), **the §5.3 Alternative Function
 Assignments table row — `GPIO40 Low PWM1_0 … GPIO41 Low PWM1_1 …`
-(ALT0 column)** — **USED**, and **the §8.4 "Modes of Operation" summary
+(ALT0 column)** — **USED**, and **the §8.4 "Modes of Operation" summary *[Corrected 2026-09-11 (Gate 2 attempt 1, B-3a): that table is §8.5 "Quick Reference", p. 128; "8.4. Modes of Operation 128" is the page's running footer. §8.5 also states "PWM1 DMA is mapped to DMA channel 1 (muxed with DSI0)", a second primary statement of F-AD2. Its "DMA channel 1" is what §4.2.1.3 calls DREQ 1 (the peripheral pacing line, PERMAP = 1), not DMA engine channel 1.]*
 — `GPIO40 PWM1_0 GPIO41 PWM1_1 GPIO45 PWM0_1`** — **USED**, a second,
 independent confirmation inside the PWM chapter itself. Both are
 primary-source, register-table statements — a strictly stronger citation
@@ -278,7 +278,13 @@ introduces the DREQ mechanism generally). **USED** — F-AD6's second
 half: the datasheet's own general DREQ discussion recommends
 `WAIT_RESP` precisely for "peripherals that can't provide any spare
 storage for any in-flight data" — the PWM FIFO's exact shape (whatever
-its true depth, F-AD4).
+its true depth, F-AD4). *[Corrected 2026-09-11 (Gate 2 attempt 1, B-3b):
+those words are in the DMA4 TI register's `D_DREQ` field description
+(R0440 extract, p. 54), a DMA4-only table. The general §4.2.1.3 prose
+makes the point in its own words: "If the peripheral is unable to do this,
+the DMA WAIT_RESP mechanism can be used to ensure that only one write is in
+flight at any one time" (`sources/bcm2711_4.2_dreq_table_pp61-62.txt`).
+F-AD6 quotes that sentence, correctly.]*
 
 ### Sweep 15 — `LC_ALL=C grep -a -o -i -E '4\.5\. DMA LITE Engines.{0,1600}' full_text_flat.txt`
 1 window, read in full. **USED** — F-AD7: Lite engines are "intended for
@@ -313,7 +319,7 @@ guessed — §7.2).
   datasheet's own tables**, independent of R0438's forum citation:
   §5.3's Alternative Function table — `"GPIO40 Low PWM1_0 … GPIO41 Low
   PWM1_1"` — and §8.4's own summary — `"GPIO40 PWM1_0 GPIO41 PWM1_1
-  GPIO45 PWM0_1"`. §4.2.1.3's DREQ-to-peripheral map (Table, sweep 9)
+  GPIO45 PWM0_1"` *[§8.5, not §8.4: see the correction under sweep 10]*. §4.2.1.3's DREQ-to-peripheral map (Table, sweep 9)
   gives: `"1 DSI0 / PWM1 **"`, with the footnote: `"** The alternate
   DREQs are available by changing the DMA_CNTRL_MUX bits in the
   PACTL_CS register (at address 0x7E20 4E00)… 23 DMA_CNTRL_MUX_2 This
@@ -344,6 +350,19 @@ guessed — §7.2).
   and to confirm or adjust the `PANIC`/`DREQ` thresholds against
   whatever the true FIFO depth turns out to be (F-AD4).
 
+- *[Re-dispositioned 2026-09-11 (Gate 2 attempt 1, C-6): **the FIFO is 64
+  words**. Figure 14 was opened (the image XObject decoded from the PDF at
+  the recorded sha256: `sources/bcm2711_fig14_pwm_block.png`). It labels
+  the FIFO "64x32 bit fifo", between the block's `dma` port and the two
+  channels. R0447 boot 2's own capture agrees: 223,142 pairs drained in
+  26,885,971 / 4,096 = 6,564 drains, with the throttle wait draining
+  nothing (`releases/R0447_Audio_Rate_Match/tests/target/02-R0447_target.log:11,16-20`).
+  That is 34.0 pairs = 68 words per refill from an emptied FIFO, where 16
+  words would admit 8. Two datasheet statements and one measurement agree;
+  nothing supports 16. The "144 µs" figure (16 words) is therefore 4×
+  conservative: 64 words ≈ 577 µs at 55,441.5 pairs/s. A direct VERIFY
+  (the time `EMPT1` takes to set with a full FIFO) stays in Future
+  implications. The finding as first written follows.]*
 - **F-AD4 — The PWM FIFO's depth is NOT reliably sourced, and the
   project's carried figure needs reconciling (Family B finding, sweep
   5).** The only depth statement in the entire corpus is the Overview's
@@ -712,7 +731,7 @@ conflict (the two releases touch disjoint concerns within `main.c`).
   Gate 0 would keep, per R0440's pattern) into that `docs/sources/`
   directory, re-deriving it from the sha256-verified PDF and the quoted
   extractor script if the scratchpad has since been cleared.
-- **R-AD2** — Figure 14 ("PWM block diagram") and Figure 15 ("Serial bit
+- **R-AD2** *[DISCHARGED 2026-09-11: Figure 14 opened and stored (see F-AD4's re-disposition); Figure 15 is the M/S timing sketch, irrelevant to PWM mode, as read by the Gate 2 reviewer]* — Figure 14 ("PWM block diagram") and Figure 15 ("Serial bit
   transmission when M/S Mode enabled") were never opened as images (no
   PDF renderer on this host); their content was inferred safe-to-skip
   from adjacent prose and from the shipped driver's own configuration
@@ -721,7 +740,7 @@ conflict (the two releases touch disjoint concerns within `main.c`).
   tool is available to them. Trigger: before this record is relied upon
   as figure-complete, OR if any Gate 2/3 finding turns on PWM-block
   internal routing detail this record's prose reading might have missed.
-- **R-AD3** — the PWM FIFO's true depth (16 words, the project's carried
+- **R-AD3** *[RESOLVED 2026-09-11 to 64 words (F-AD4's re-disposition), pending one direct VERIFY]* — the PWM FIFO's true depth (16 words, the project's carried
   figure, vs. 64, the datasheet's one prose statement, F-AD4) is
   unresolved by this record. Owner: Gate 1 (the ADR should state which
   figure it designs against and why, or measure it) — practically
