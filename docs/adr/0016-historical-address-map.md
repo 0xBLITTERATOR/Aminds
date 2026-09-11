@@ -182,7 +182,9 @@ H-items for what the sources do not settle.
    (H-M1: reads $0000, writes ignored). The custom-register window is
    arbitrated **by inference H-M7, not by F-M4** (node0005 addresses
    only chip/slow/ROM/fast — C8); CIA windows time as unconditioned
-   until the E clock exists (H-M4); ROM is **unconditioned** (H-4's
+   until the E clock exists (H-M4) *[R0455, 2026-09-11: that clock exists
+   since R0408 — ADR-0024 moved both CIA rows to ESYNC (Amends 1 there);
+   this sentence records the R0355 state]*; ROM is **unconditioned** (H-4's
    convention, settled here: no slot-eligibility test, 2 CCK per word
    cycle, no parity wait).
    **The storage sextet is a host API, not a bus (U6/C7):** it resolves

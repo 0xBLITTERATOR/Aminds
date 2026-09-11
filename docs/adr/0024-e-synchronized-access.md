@@ -1,6 +1,6 @@
 # ADR-0024 — E-synchronized CIA access
 
-- **Status:** **RATIFIED** by Francesco in writing, 2026-08-28 — **Amendment A1 (R0451, the autovectored acknowledge as an ESYNC cycle) RATIFIED by Francesco in writing, 2026-09-11 ("Ratifico P0 sì alle correzioni") — all five A1.6 decisions: the amendment, the live-suite revision at its true scope, X-C7 EXACT, C-IA1 = P0, and the §28.3 minor corrections (a) and (b); see the end of this document.** Originally ratified ("ok
+- **Status:** **RATIFIED** by Francesco in writing, 2026-08-28 — **Amendment A1 (R0451, the autovectored acknowledge as an ESYNC cycle) RATIFIED by Francesco in writing, 2026-09-11 ("Ratifico P0 sì alle correzioni") — all five A1.6 decisions: the amendment, the live-suite revision at its true scope, X-C7 EXACT, C-IA1 = P0, and the §28.3 minor corrections (a) and (b); SHIPPED by R0451 (merge `e06e3b2a`, 2026-09-11); see the end of this document.** Originally ratified ("ok
   ratifica"), after his own three-check pre-ratification verification
   (executed per-phase test all five phases; the sweep re-run
   confirmed against the transfer-at-anchor shape by two independent

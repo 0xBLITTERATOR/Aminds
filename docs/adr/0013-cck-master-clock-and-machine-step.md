@@ -24,7 +24,7 @@ are recorded verbatim in `releases/R0325_Machine_Timing_Master_Clock/docs/`)
 > obligation this ADR assigns to "ADR-0014" or to "R0327" transfers
 > intact to ADR-0015 and to the bus-wiring Release, whatever its
 > identifier.** R0325's own frozen documents and the three verbatim Gate
-> 2 reviews are deliberately left unedited (Manifest Sec 11.2).
+> 2 reviews are deliberately left unedited (Manifest Sec 11.2 *[R0455, 2026-09-11: the frozen-artifact rule is Manifest §36.2; §11.2 is the authority order after a freeze]*).
 
 ## Context
 

@@ -445,7 +445,7 @@ relationships), 6.4, 6.5, 7.2, 7.3.
   Decision 4 introduces — union item 10), `test_machine_skeleton.c` and
   `test_timing_master_clock.c` (the state-equality helper in both
   affected suites, caused by the Gate 0 collision finding and disclosed
-  under Sec 11.2/24.2 — NOT the revision R0325 forewarned, which was
+  under Sec 11.2/24.2 *[R0455, 2026-09-11: the frozen-artifact rule is Manifest §36.2; §11.2 is the authority order after a freeze]* — NOT the revision R0325 forewarned, which was
   the exact-CCK one; and, distinctly disclosed with Decision 9 as its
   cause, `test_machine_reset_returns_time_to_the_origin`'s `cck == 0`
   assertion becomes `cck == 20` — a revision outside the per-step

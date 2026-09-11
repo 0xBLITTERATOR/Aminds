@@ -1,7 +1,13 @@
 # R0455 — Documentary Consistency (second pass)
 
-**Status:** OPENED 2026-09-11. **Part A (D1–D8) applied the same day.**
-Part B (D9) follows R0451's merge. Opened on Francesco's instruction: "non trovo nella
+**Status:** **FROZEN (Gate 5) 2026-09-11.**
+- Part A (D1–D8) was applied in `6e9d8189`.
+- Part B (D9, the "§11.2" citations, and R0451's J13 sites) was applied
+  after R0451's merge.
+- Gate 4 is in `docs/gate4_result.md`: `verify` green, comment-only code
+  diff.
+
+Opened on Francesco's instruction: "non trovo nella
 directory di progetto le directory con i documenti delle ultime release,
 riallinea tutta la documentazione (il riferimento è sempre il manifest più
 i vari ADR e la roadmap) e poi prosegui". **New ADR:** none.

@@ -1096,7 +1096,7 @@ target_link_libraries(test_audio_sink PRIVATE aminds_machine)
 #
 # R0452 (ADR-0055 D3): am_chipset.c now also references am_cia_port_b_pin
 # and am_cia_port_a_input_bits (am_chipset_disk_sense). The frozen test file
-# is not edited (Manifest Sec 11.2/11.3); the two extra stubs come from
+# is not edited (Manifest Sec 36.2/11.3; R0455 corrected "11.2"); the two extra stubs come from
 # tests/machine/single_tu_link_stubs.c, added here - and they TRAP, because
 # this harness never reaches the disk derivation. Same for test_denise_hoists.
 add_executable(test_collision_lut releases/R0443_Denise_Collision_LUT/tests/host/test_collision_lut.c

@@ -11884,7 +11884,7 @@ static am_status_t handle_ext_l(am_cpu_t *cpu, am_memory_t *memory, uint16_t opc
  * WHAT THE 62 RETIRED HANDLERS KNEW, and where each finding now lives -
  * the named inventory ADR-0017 requires (its "Reading cost" section).
  * The ~14 frozen specs documents those handlers cited are NOT edited
- * (Manifest Sec 11.2); the references below carry forward to them, and
+ * (Manifest Sec 36.2 - R0455 corrected "11.2"); the references below carry forward to them, and
  * the 62
  * PUBLIC AM_CPU_OPCODE_MOVE_* constants - with their 3,517 lines of
  * recorded derivation - are RETAINED in am_cpu.h, so nothing that

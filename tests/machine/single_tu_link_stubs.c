@@ -12,7 +12,7 @@
  * more references from am_chipset.c - am_chipset_disk_sense reads CIA-B's
  * PB3 through am_cia_port_b_pin and writes CIA-A through
  * am_cia_port_a_input_bits - and a frozen release's files are not edited
- * (Manifest Sec 11.2/11.3: frozen releases are validated history and must
+ * (Manifest Sec 36.2/11.3 - R0455 corrected "11.2": frozen releases are validated history and must
  * stay reproducible). So the two new stubs live HERE, in a live file, and
  * CMakeLists.txt adds this file to those two executables' sources. The
  * frozen test files stay byte-identical.

@@ -84,7 +84,7 @@ Copper-visible changes (every moved slot is odd).
    sentence is false under the corrected map); the state file's
    narrative lines carrying old anchors are corrected. Frozen
    RELEASE artifacts (R0395's folder, R0412's documents, archived
-   reviews, the campaign file) are never touched (§11.2) — this
+   reviews, the campaign file) are never touched (§11.2 *[R0455, 2026-09-11: the frozen-artifact rule is Manifest §36.2; §11.2 is the authority order after a freeze]*) — this
    ADR's erratum section points at them; ratified ADRs are
    annotated in place, which is the convention, not an edit of
    substance.

@@ -7,7 +7,7 @@ successors: the "not a Machine Bus (yet)" half by ADR-0015 (the six
 accessors ARE the timed bus-cycle path since R0352), and the
 interim-store half by ADR-0016 (the historical address map since
 R0355). R0003's own frozen specification is deliberately NOT edited
-(Manifest Sec 11.2); this status line is the retirement record.
+(Manifest Sec 11.2 *[R0455, 2026-09-11: the frozen-artifact rule is Manifest §36.2; §11.2 is the authority order after a freeze]*); this status line is the retirement record.
 **Release:** R0003_CPU_Reset_Sequence
 **Date:** 2026-08-09
 

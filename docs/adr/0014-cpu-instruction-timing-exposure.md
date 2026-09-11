@@ -20,7 +20,7 @@ and in the Release's Gate 1 artifacts)
 > before this date — ADR-0013 itself, `MACHINE_TIMING_MILESTONE_STATE.md`,
 > and R0325's frozen documents and verbatim Gate 2 reviews — means the
 > timed-bus-path ADR, i.e. ADR-0015. The frozen and verbatim records are
-> not edited (Manifest Sec 11.2); ADR-0013 and the milestone state file
+> not edited (Manifest Sec 11.2 *[R0455, 2026-09-11: the frozen-artifact rule is Manifest §36.2; §11.2 is the authority order after a freeze]*); ADR-0013 and the milestone state file
 > receive a one-line editorial note; this paragraph is the authoritative
 > mapping.
 

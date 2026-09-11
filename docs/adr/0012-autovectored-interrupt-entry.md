@@ -158,7 +158,7 @@ later closed.
   `am_cpu_raise_exception` returns - is therefore not merely the tidier
   option; it is the ONLY option that leaves both frozen tests green
   without editing them, which this project's own freeze discipline
-  (Manifest Sec 11.2) would not permit absent a very strong reason that
+  (Manifest Sec 11.2 *[R0455, 2026-09-11: the frozen-artifact rule is Manifest §36.2; §11.2 is the authority order after a freeze]*) would not permit absent a very strong reason that
   does not exist here.
 
 - **Introduce `am_cpu_request_autovector_interrupt` as a new public

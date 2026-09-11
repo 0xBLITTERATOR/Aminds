@@ -58,9 +58,13 @@
  * 16-bit cycle carries its window's ADR-0016 Decision 3 access class
  * to the bus. Chip RAM and the custom-register window are ARBITRATED
  * (the H-3 even-slot contention, custom registers by inference H-M7);
- * ROM (H-4's convention), the CIA pages (H-M4, until the E clock
- * exists), placeholder devices and unmapped space are UNCONDITIONED -
- * an immediate 2-CCK grant that still counts in cpu_word_cycles (U5).
+ * ROM (H-4's convention), placeholder devices and unmapped space are
+ * UNCONDITIONED - an immediate 2-CCK grant that still counts in
+ * cpu_word_cycles (U5). The CIA pages were UNCONDITIONED "until the E
+ * clock exists" (H-M4); since R0408 (ADR-0024) they are ESYNC, and since
+ * R0451 (ADR-0024 A1) the autovectored acknowledge is an ESYNC cycle too,
+ * reached outside the window table (am_memory_iack_cycle). R0455
+ * corrected this paragraph, which still gave the R0356 state.
  *
  * THE CONST CONTRACT, stated rather than left as an idiom (ADR-0015
  * Decision 2, obligation (b)), RESTATED at R0406 (ADR-0022's own
