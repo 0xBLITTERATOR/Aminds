@@ -19,8 +19,21 @@ Model Policy default; sources stored in `docs/sources/`):
   64 words (R-AD3).
 
 **Model policy (Gate 0's decision, rule 10):** Gates 2–3 on Opus, a new
-HAL bus-master mechanism, as R0440 was. **Gate 1: a new ADR amending
-ADR-0046 D4 in place**, in drafting.
+HAL bus-master mechanism, as R0440 was. **Gate 1: ADR-0056 PROPOSED 2026-09-11**
+(`docs/adr/0056-audio-dma-delivery.md`; it amends ADR-0046 D4 and D5's
+144 µs rule). It decides:
+- a DMA-Lite channel paced by PWM1's DREQ 1;
+- 8 segments × 256 pairs, one CB each, with the fresh depth of 36.9 ms
+  declared as latency (C-AD1), covering a 32.3 ms wait against G3-F1's
+  19.24 ms;
+- appends patched in memory, or in the NEXTCONBK register only while
+  paused;
+- **a self-looping hold CB, so an underrun sounds exactly like ADR-0046
+  R1's hold**, with R1 kept;
+- the counters and a pre-declared Gate 4 reading;
+- the polled path kept as the disclosed fallback.
+
+The blind Gate 2 on Opus is next.
 
 **Why now: the trigger fired twice.** This release is the owner named in the
 live register (`HISTORICAL_BOOT_MILESTONE_STATE.md`, "Polled audio
