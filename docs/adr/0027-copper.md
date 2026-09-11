@@ -515,8 +515,7 @@ Kickstart boot):
 - **(a) Keep CC-18.** Rejected: the model then contradicts the observed
   gross outcome of Commodore's own OS on the machine, in the admitted
   class, and no source supports continuing.
-- **(b) Halt until the vertical-blank reload only** (the rev-1 rival, as
-  first drafted). Rejected: both secondary implementations also resume on
+- **(b) Halt until the vertical-blank reload only.** Rejected: both secondary implementations also resume on
   a jump strobe, and the strobe is the documented way to restart the
   Copper (node0051, node0056). Under (b) a CPU strobe written to recover a
   list would be ignored until the next frame, with no source for that.
