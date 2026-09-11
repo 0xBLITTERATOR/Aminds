@@ -1760,8 +1760,8 @@ ratification):
   advances 0.338 of a segment each field. **Every** field then jumps by
   256 × 0.338 ≈ 86.6 pairs, or by 169.4 at a wrap.
 - **The trigger** sits at the regression's smallest jump, 86 pairs, above
-  a correct run's bound (39, or 46 on Kickstart), for any stage whose S
-  stays under 3,264 CCK.
+  a correct run's bound (39, or 46 on Kickstart). It stays above the bound
+  for any S up to 3,200 CCK on the scale and R-PO.
   - If A3.1's lead derivation is wrong, `q_dl` keeps the raw dips (about
     160 pairs on R-PO) and fires it too.
   - It is report-only at this reading (Decision 2).
