@@ -1,6 +1,6 @@
 # ADR-0056 — Audio DMA delivery: the PWM FIFO fed by a DREQ-paced DMA-Lite channel from a segment chain with per-segment holds
 
-- **Status:** **Amendment A1 (R0454 Gate 3 finding F2, the watchdog's rule-1 origin) PROPOSED 2026-09-11, revision 2, READY FOR RATIFICATION (Gate 2 attempt 3 PASS WITH CONDITIONS, applied); see the end of this document.** **RATIFIED by Francesco in writing, 2026-09-11 ("ratifico R0454")**, revision 4, covering D9's decisions as recommended:
+- **Status:** **Amendment A1 (R0454 Gate 3 finding F2, the watchdog's rule-1 origin) **RATIFIED by Francesco in writing, 2026-09-11 ("Ratifico e aspetto le nuove versioni per Pi")**, revision 2; see the end of this document.** **RATIFIED by Francesco in writing, 2026-09-11 ("ratifico R0454")**, revision 4, covering D9's decisions as recommended:
   1. the ADR-0052 D3 amendment, carried in R0454 under §28.3 as inseparable from its objective;
   2. the ≤ 0.58 ms recovery bound;
   3. the prefill to `TARGET_FILL` (≈ 42 ms), with Kickstart's `rs_step` band reported only;
@@ -395,7 +395,7 @@ lines:
     self for more than **three laps (0.87 ms), counted from the
     completion of the link's `dsb sy`** (D4's two-lap maximum plus one
     lap of margin for the clean's latency and call sampling).
-    *(Amendment A1, PROPOSED: the origin moves to the first producer call
+    *(Amendment A1, RATIFIED 2026-09-11: the origin moves to the first producer call
     that observes the engine in the re-linked hold. Counted from the link,
     the rule false-trips on D4's own recovery paths. The new origin
     absorbs the clean's latency and call sampling, so the third lap gets a
@@ -409,7 +409,7 @@ lines:
     through 32 values, so two samples could match by chance. There the
     output is already R1's hold, and rule 1 catches a stall as soon as an
     append links the hold, so no coverage is lost.
-    *(Amendment A1, PROPOSED: two corrections to this paragraph.
+    *(Amendment A1, RATIFIED 2026-09-11: two corrections to this paragraph.
     (1) Under A1, rule 1 catches such a stall three laps after the first
     sighting of the re-linked hold, not as soon as the append links it.
     (2) "The output is already R1's hold" holds for a starving engine that
@@ -693,9 +693,9 @@ check cannot see it.
 
 ---
 
-## Amendment A1 (R0454, PROPOSED 2026-09-11, revision 2) — the stall watchdog's rule 1 is timed from the first sighting of the re-linked hold
+## Amendment A1 (R0454, RATIFIED 2026-09-11, revision 2) — the stall watchdog's rule 1 is timed from the first sighting of the re-linked hold
 
-**Status:** PROPOSED (R0454 Gate 3 finding F2), revision 2.
+**Status:** **RATIFIED by Francesco in writing, 2026-09-11 ("Ratifico e aspetto le nuove versioni per Pi")**, revision 2 (R0454 Gate 3 finding F2). The Gate 3 addendum (A1.3's ten items) follows on the release branch.
 - **Gate 2 attempt 1** (blind, Opus;
   `releases/R0454_Audio_DMA_Delivery/docs/gate2_review_a1_attempt1.md`):
   FAIL on one citation defect (B-1). The technical decision was endorsed.
@@ -709,7 +709,6 @@ check cannot see it.
   Its one condition, c-1 (alternative (b)'s worst case), and the minors
   w-1–w-3 are applied, and c-1 was confirmed by reading the repaired
   lines, as attempt 3 prescribed.
-- **READY FOR RATIFICATION.**
 - **The procedure** follows the R0446 precedent: ADR-0054 D3 Amendment A1,
   raised at that release's Gate 4 under D5's failure branch, for amending a
   ratified ADR inside its own open release. The steps are a blind Gate 2,
