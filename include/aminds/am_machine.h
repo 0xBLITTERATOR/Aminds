@@ -248,12 +248,16 @@ am_status_t am_machine_reset(am_machine_t *machine);
  *
  *   2. CLAUSE (ii), if the CPU TAKES the request: the entry IS the
  *      whole step. Its frame pushes and vector read are ordinary timed
- *      bus cycles, and the step charges the boundary from what the
- *      entry PUBLISHED - convention X-C7, Table 8-14's Interrupt
- *      44(5/3) as printed - read from last_instruction_timing.n exactly
- *      as clause (iii) reads it. One charging path, no special case. A
- *      stopped CPU leaves the stopped state through this clause and
- *      through no other.
+ *      bus cycles - and, since R0451 (ADR-0024 A1), so is its interrupt
+ *      acknowledge, one E-synchronized CPU-space cycle at its start -
+ *      and the step charges the boundary from what the entry PUBLISHED
+ *      - Table 8-14's Interrupt 44(5/3) as printed, convention X-C7
+ *      until R0451 and EXACT since (X-C7 discharged) - read from
+ *      last_instruction_timing.n exactly as clause (iii) reads it, the
+ *      acknowledge's E wait composing on top (20 + dur CCK plus any
+ *      slot wait). One charging path, no special case. A stopped CPU
+ *      leaves the stopped state through this clause and through no
+ *      other.
  *
  *   3. CLAUSE (i), if the CPU is STOPPED and nothing was taken: exactly
  *      one CCK, and the CPU is not offered an instruction. STOP's
@@ -313,6 +317,10 @@ am_status_t am_machine_reset(am_machine_t *machine);
  * milestone. H-6 (the Amiga's own autovectored acknowledge duration and
  * E-clock phase) is likewise open, which is exactly why the entry cost
  * is published as convention X-C7 rather than as an exact figure.
+ * (R0451, ADR-0024 A1: that paragraph is R0353's and is kept as
+ * written. Paula arrived at R0407; H-6 is REPAID - the entry performs
+ * the acknowledge as an E-synchronized cycle - and the entry cost is
+ * published EXACT, X-C7 discharged.)
  *
  * A machine that has been initialized but never reset steps
  * deterministically from the init-state CPU - pc 0, all registers 0 -

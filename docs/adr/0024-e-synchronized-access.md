@@ -76,6 +76,13 @@ them.
    ESYNC = duration derived from the master clock's E phase at cycle
    start.
 
+   > **Annotation, 2026-09-11 — ADR-0024 A1 (R0451, ratified 2026-09-11).** ESYNC's membership is no
+   > longer "the two CIA windows" alone. The autovectored interrupt
+   > acknowledge is an ESYNC cycle too, reached OUTSIDE the map through
+   > `am_memory_iack_cycle` (A1.2.2): its class is fixed by the cycle's
+   > VPA termination, not by an address window, and the map's rows are
+   > unchanged.
+
 2. **The cost function — now sourced at both ends:** an ESYNC cycle
    completes at the next E-period **anchor**; its duration in CCK is
    `5 + ((5 - (cck % 5)) % 5)` — the one C-safe spelling, carried
@@ -219,6 +226,9 @@ them.
   reasoning, with the Development Convenience component named and
   subordinated; the deviation is disclosed instead of the change
   smuggled.
+  > **Annotation, 2026-09-11 — ADR-0024 A1 (R0451, ratified 2026-09-11): taken by A1.** The dedicated
+  > release D5 named performed it: the entry performs the acknowledge
+  > and X-C7 is discharged, its cell published EXACT (A1.2.1, A1.2.3).
 - **(D) Transfer at grant (rev 1's silent shape).** Rejected —
   blocking F-4: it moves every CIA read/write up to two E ticks from
   its historical instant, precisely the class of skew Kickstart-era

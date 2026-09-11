@@ -28,7 +28,11 @@
  * exception priority arbitration, the interrupt-acknowledge cycle,
  * spurious/uninitialized interrupt vectors, and device-vectored
  * interrupts. Each requires machinery this Release deliberately does
- * not build; testing them now would mean inventing it.
+ * not build; testing them now would mean inventing it. (R0451, ADR-0024
+ * A1: the interrupt-acknowledge cycle is performed since, at the start
+ * of every autovectored entry. At this file's bench posture - no bus
+ * attached - it is a no-op, so nothing here observes it; its tests are
+ * test_iack_esync.c's.)
  */
 #include "aminds/am_cpu.h"
 #include "memfault.h" /* R0355 (ADR-0016 D8): injected accessor failures */

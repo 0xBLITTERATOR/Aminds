@@ -390,6 +390,16 @@ that was absent in ADR-0010 and present here.
   all out of scope by construction — each requires machinery (a bus
   error model, a peripheral, a bus cycle, pending state, a stopped
   state) that does not exist in this codebase.
+  > **Annotation, 2026-09-11 — ADR-0024 A1 (R0451, ratified 2026-09-11).** For the
+  > interrupt-acknowledge bus cycle, the machinery now exists and the
+  > cycle is **performed**: one CPU-space word read, class ESYNC, at
+  > $FFFFF0 | level << 1, at the start of every autovectored entry
+  > (`am_memory_iack_cycle`, called by `am_cpu_request_autovector_interrupt`
+  > before it composes `am_cpu_raise_exception`; A1.2.1). ADR-0012's
+  > implementation invariant is untouched: the acknowledge precedes the
+  > composed call, and nothing is inserted between that call's AM_OK and
+  > the mask update. (STOP-state exit and the stopped state were closed
+  > earlier, by R0353.)
 - The interrupt frame push is NOT alignment-checked at an odd `ssp`,
   inheriting R0323's own deliberate boundary for the trap machinery's
   own pushes (a genuine double-fault/HALT question requiring CPU state

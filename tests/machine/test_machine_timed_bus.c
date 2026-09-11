@@ -38,8 +38,9 @@
  *
  * NOT covered here, deliberately and by R0352's own scope boundary
  * (ADR-0015 Decision 11): the boundary interrupt poll, clause (ii)'s
- * exception-processing step, X-C7, the STOP state, level-7 edge
- * detection and exception priority arbitration - all R0353's. Also out
+ * exception-processing step, X-C7 (discharged since by R0451, ADR-0024
+ * A1), the STOP state, level-7 edge detection and exception priority
+ * arbitration - all R0353's. Also out
  * of scope: real DMA participants, the region model, the bus-cycle
  * trace hook, and TAS's locked cycle (S-2 stands).
  *

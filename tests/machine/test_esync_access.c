@@ -45,11 +45,14 @@
  *
  * NOT covered here, deliberately:
  *   - the interrupt entry's own IACK cycle, which hardware
- *     E-synchronizes (F-ES6) and this model deliberately does not:
- *     ADR-0024 D5 keeps X-C7's printed 44(5/3) as a DISCLOSED Sec 24.3
- *     deviation, short by 6..15 clocks per autovectored entry, always
- *     in the same direction. There is no assertion for a deviation;
- *     there is a record of it, and it is in the ADR.
+ *     E-synchronizes (F-ES6). As R0408 wrote this item, the model
+ *     deliberately did not: ADR-0024 D5 kept X-C7's printed 44(5/3) as a
+ *     DISCLOSED Sec 24.3 deviation, short by 6..15 clocks per
+ *     autovectored entry, always in the same direction. R0451 (ADR-0024
+ *     Amendment A1, ratified 2026-09-11) re-decided D5: the entry now
+ *     performs the acknowledge as one ESYNC cycle through this file's
+ *     mechanism, unchanged, and X-C7 is discharged. It is still not
+ *     covered HERE - its acceptance tests are test_iack_esync.c's.
  *   - which Phi-2 edge the 8520 actually counts on. CC-12 fixes the
  *     model's order (the E tick fires before the anchored transfer, so
  *     an anchored read is POST-tick); node0146 says only "counts 02

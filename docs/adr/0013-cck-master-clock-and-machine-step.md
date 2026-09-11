@@ -261,6 +261,20 @@ by ADR-0014 at R0327, which may refine it without superseding this ADR)
    E-clock-synchronised cycle — H-6) are *event-accurate* (order
    preserved, exact CCK approximate) pending bus-trace evidence (H-2,
    H-3, H-6, H-7).
+
+   > **Annotation, 2026-09-11 — ADR-0024 A1 (R0451, ratified 2026-09-11).** Exception-entry duration
+   > stays **event-accurate** (§17.6), but its ground changes. It no
+   > longer rests on H-6: the Amiga's autovectored acknowledge is now
+   > performed, as one E-synchronized cycle whose excess composes on top
+   > of Table 8-14's 44(5/3) (the manual's 40 + L). It rests instead on
+   > **C-IA1** (the acknowledge's placement at the entry's start, a
+   > convention against Figure 5-11's unresolved pre-acknowledge step),
+   > **HYP-VPA1** (when the A500 asserts VPA, unsourced) and **CC-11**
+   > (the even-clock grid), together with **H-3** (the slot-parity CCK
+   > the entry can carry after the acknowledge's anchor) and **H-7**
+   > (the poll boundary it starts at), which remain from ADR-0015's list.
+   > "H-6 DISCHARGED" is therefore **not** a claim that the entry is
+   > cycle-accurate.
 4. **The video standard is an explicit `am_timing_init` parameter**; the
    machine selects **PAL** through `AM_MACHINE_VIDEO_STANDARD` — confirmed
    by Francesco on 2026-08-22 as the provisional reference configuration

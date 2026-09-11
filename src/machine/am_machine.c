@@ -317,12 +317,21 @@ am_status_t am_machine_step(am_machine_t *machine)
              * (3) CLAUSE (ii): the entry IS the whole step. Its frame
              *     pushes and vector read already ran as timed bus
              *     cycles through the six accessors - nothing new was
-             *     wired for them - and the boundary now charges the
-             *     remainder of what the entry PUBLISHED, read from
+             *     wired for them - and, since R0451 (ADR-0024 A1), so
+             *     did its interrupt ACKNOWLEDGE, one ESYNC cycle at the
+             *     entry's start through the seventh timed entry,
+             *     am_memory_iack_cycle. Nothing new is wired here for
+             *     that either: the boundary now charges the remainder
+             *     of what the entry PUBLISHED, read from
              *     last_instruction_timing.n exactly as clause (iii)
-             *     reads it. The published value is convention X-C7,
-             *     Table 8-14's Interrupt 44(5/3); charging a CONVENTION
-             *     as published is ADR-0013 Decision 3(c), never a
+             *     reads it. The published value is Table 8-14's
+             *     Interrupt 44(5/3) - convention X-C7 until R0451, kind
+             *     EXACT since (X-C7 discharged) - and the remainder is
+             *     computed from the NOMINAL granted time, so the
+             *     acknowledge's E wait composes on top of the cell
+             *     exactly as a CIA access's does (ADR-0024 D4): 20 +
+             *     dur CCK plus any slot wait. Charging the published
+             *     value as published is ADR-0013 Decision 3(c), never a
              *     discount applied here.
              */
             return am_bus_instruction_boundary(&machine->bus,

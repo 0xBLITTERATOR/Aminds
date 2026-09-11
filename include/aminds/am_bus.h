@@ -186,7 +186,12 @@ typedef enum am_bus_width {
  *     convention), every placeholder device, and unmapped space.
  *   - ESYNC: the cycle synchronizes to the 68000's E clock, and its
  *     DURATION is therefore a function of the E phase it starts at,
- *     not a constant. The two CIA windows, and today nothing else.
+ *     not a constant. The two CIA windows - and, since R0451 (ADR-0024
+ *     A1), the autovectored interrupt acknowledge: one CPU-space word
+ *     read, VPA-terminated like a CIA access, issued by
+ *     am_memory_iack_cycle outside the window table (its class is fixed
+ *     by the cycle's termination, not by an address window). Nothing
+ *     else.
  *
  * WHAT ESYNC IS (ADR-0024 Decisions 1, 2 and 4). A CIA-window access is
  * a VPA peripheral cycle: the processor asserts VPA, waits for the E
@@ -252,7 +257,12 @@ typedef enum am_bus_access_class {
  * H-2, H-3, H-6 and H-7 - every one of which reads "event-accurate
  * until bus-trace evidence exists" - can eventually be settled by
  * evidence instead of convention, and so that a run can be compared
- * against a reference trace cycle by cycle.
+ * against a reference trace cycle by cycle. (R0451, ADR-0024 A1: H-6 is
+ * REPAID by modelling - the entry performs the E-synchronized
+ * acknowledge - and what trace evidence must now settle in its place is
+ * convention C-IA1, the acknowledge's placement, with HYP-VPA1. The
+ * acknowledge's record is identified by the pair (address $FFFFFx,
+ * class ESYNC), A1.2.8.)
  *
  * THREE PROPERTIES IT MUST HAVE, and each shapes the design:
  *
