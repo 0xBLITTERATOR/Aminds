@@ -1,0 +1,3 @@
+[am68k] STOP reached after 85 steps, cck=754
+[am68k] STOP reached after 224517 steps, cck=1026550
+R0359: both guests matched their golden output.

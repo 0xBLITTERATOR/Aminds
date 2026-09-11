@@ -1,0 +1,18 @@
+=== R0451 A1.5 item 13: check_bus_discipline.sh mutation run ===
+  [AS EXPECTED] control - the unmutated tree: exit 0, and /Checking interrupt-acknowledge confinement/ reported
+  [AS EXPECTED] check (3): a CALL in participant am_chipset.c: exit 1, and /\[FAIL\] src/machine/am_chipset.c contains a CODE call to a timed memory accessor/ reported
+          [FAIL] src/machine/am_chipset.c contains a CODE call to a timed memory accessor
+          [FAIL] src/machine/am_chipset.c calls am_memory_iack_cycle (see matches above) - the
+  [AS EXPECTED] check (3): a CALL in participant am_cia.c: exit 1, and /\[FAIL\] src/machine/am_cia.c contains a CODE call to a timed memory accessor/ reported
+          [FAIL] src/machine/am_cia.c contains a CODE call to a timed memory accessor
+          [FAIL] src/machine/am_cia.c calls am_memory_iack_cycle (see matches above) - the
+  [AS EXPECTED] check (7): a CALL in am_machine.c (not a participant): exit 1, and /\[FAIL\] src/machine/am_machine.c calls am_memory_iack_cycle/ reported
+          [FAIL] src/machine/am_machine.c calls am_memory_iack_cycle (see matches above) - the
+  [AS EXPECTED] check (7): a CALL in am_bus.c: exit 1, and /\[FAIL\] src/machine/am_bus.c calls am_memory_iack_cycle/ reported
+          [FAIL] src/machine/am_bus.c calls am_memory_iack_cycle (see matches above) - the
+  [AS EXPECTED] check (7): a CALL in a NEW src/machine TU (the directory is swept): exit 1, and /\[FAIL\] src/machine/am_r0451_new_tu.c calls am_memory_iack_cycle/ reported
+          [FAIL] src/machine/am_r0451_new_tu.c calls am_memory_iack_cycle (see matches above) - the
+  [AS EXPECTED] comments only, in am_machine.c and am_chipset.c (stripped: no fire): exit 0
+  [AS EXPECTED] a second call in am_cpu.c, the licensed TU (no fire): exit 0
+  [AS EXPECTED] no comment stripper: the checks FAIL LOUDLY (exit 1)
+=== every expectation held ===
