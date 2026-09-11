@@ -43,7 +43,11 @@
  *     16-bit bus cycle it performs, and machine time advances
  *     accordingly. With no bus attached - NULL, the zero-init value -
  *     no time passes, which is the bench posture every subsystem-alone
- *     test suite uses.
+ *     test suite uses. R0451 (ADR-0024 A1): the path has a SEVENTH
+ *     timed entry, am_memory_iack_cycle - the autovectored interrupt
+ *     acknowledge, one CPU-space ESYNC word cycle with no window and no
+ *     transfer, under the same bench posture. The six remain the CPU's
+ *     path for every access that addresses memory.
  *   - THE am_memory_storage_* SEXTET IS THE UNTIMED HOST PATH. It
  *     NEVER consults the bus. Since R0355 it is no longer
  *     byte-identical to the bench accessors - see its own block
@@ -329,7 +333,9 @@ am_status_t am_memory_reset(am_memory_t *memory);
 
 /*
  * Attaches a Machine Bus, turning the six accessors below into the
- * CPU's timed bus-cycle path (ADR-0015 Decision 2).
+ * CPU's timed bus-cycle path (ADR-0015 Decision 2) - and, since R0451
+ * (ADR-0024 A1), the seventh timed entry after them too:
+ * am_memory_iack_cycle, the interrupt acknowledge.
  *
  * ALL WIRING IS PERFORMED BY am_machine_init, AND BY NOTHING ELSE
  * (ADR-0015 Decision 1) - am_machine_init is the one component that
@@ -456,8 +462,11 @@ am_status_t am_memory_set_overlay(am_memory_t *memory, int active);
 
 /*
  * THE SIX ACCESSORS BELOW ARE THE CPU'S BUS-CYCLE PATH (ADR-0015
- * Decision 3), decoding through the historical map (ADR-0016). For
- * each of them:
+ * Decision 3), decoding through the historical map (ADR-0016) - for
+ * every access that addresses memory. R0451 (ADR-0024 A1) adds a
+ * SEVENTH timed entry after them, am_memory_iack_cycle, for the one
+ * CPU-space cycle the A500 issues; it decodes nothing and moves no data,
+ * and its own contract follows the six. For each of the six:
  *
  *   - Validation is NULL/initialized ONLY, completed before the first
  *     bus cycle. The range check is RETIRED: every 32-bit address is
@@ -566,6 +575,70 @@ am_status_t am_memory_read8(am_memory_t *memory, uint32_t address,
  */
 am_status_t am_memory_write8(am_memory_t *memory, uint32_t address,
                               uint8_t value);
+
+/*
+ * THE SEVENTH TIMED ENTRY: THE AUTOVECTORED INTERRUPT-ACKNOWLEDGE BUS
+ * CYCLE (R0451, ADR-0024 Amendment A1, RATIFIED 2026-09-11).
+ *
+ * At an autovectored interrupt entry the MC68000 runs ONE word-strobed
+ * read cycle in CPU space: it "places the level of the interrupt being
+ * acknowledged on address bits A3-A1 and drives all other address lines
+ * high" (M68000 User's Manual p. 5-10; Sec 3.1). On the A500 that cycle
+ * is terminated by VPA, so it completes as an M6800 read cycle
+ * synchronised to the E clock (UM Appendix B, p. B-4, Figure B-6). This
+ * function issues exactly that one cycle, and nothing else:
+ *
+ *   - ADDRESS $FFFFF0 | level << 1: A23-A4 high, A3-A1 the level. Bit 0
+ *     is 0 by representation - the 68000 has no A0 pin (Sec 3.1), the
+ *     cycle is word-strobed, and every word cycle in this model is
+ *     carried by its even word address (A1.2.1).
+ *   - CLASS AM_BUS_ACCESS_ESYNC, fixed by the cycle's TERMINATION (VPA,
+ *     research record F-IA7) and not by its address. That is why it does
+ *     NOT go through the window table: $FFFFFx lies in ADR-0016's System
+ *     ROM row, and resolving it would make it a 2-CCK UNCONDITIONED ROM
+ *     read - silently the wrong class. CPU space is not a window
+ *     (ADR-0016 D1/D2, as extended by A1).
+ *   - NO WINDOW RESOLUTION AND NO STORAGE TRANSFER. The vector number is
+ *     generated internally (UM p. 5-10), so ADR-0024 D4's transfer at the
+ *     anchor is vacuous for this cycle. What it contributes is its
+ *     duration - 5..9 CCK by the E phase it starts at, ADR-0024 D2's
+ *     cost function unchanged - and the instant it ends.
+ *
+ * It is issued through the same internal timed path the six accessors
+ * above use, so it counts in the bus's cpu_word_cycles, composes ON TOP
+ * of the entry's documented total exactly as a CIA access composes on
+ * top of an instruction's (ADR-0024 D4: the machine charges 20 + dur CCK
+ * plus any chip-bus slot wait, the manual's 40 + L), and the bus trace
+ * records it like any cycle: e_wait = its full duration, cck at the
+ * anchor (A1.2.8 - the pair (address $FFFFFx, class ESYNC) identifies it,
+ * and no memory access can produce that pair under ADR-0016's map). It
+ * cannot select a CIA: A23-A21 are 111, not 101 (AHRM node014B), so it
+ * has no device side effect.
+ *
+ * VALIDATION, all of it complete BEFORE machine time moves - the
+ * accessors' contract, plus one argument:
+ *   - memory NULL: AM_ERROR_INVALID_ARGUMENT;
+ *   - memory not initialized: AM_ERROR_NOT_INITIALIZED;
+ *   - level outside 1..7: AM_ERROR_INVALID_ARGUMENT. Rejected, never
+ *     masked or clamped - ADR-0016 D3's posture for an access class.
+ *     Three request lines encode 1..7; level 0 is "no interrupt request"
+ *     and is never acknowledged.
+ * With no bus attached it is a no-op returning AM_OK - the bench posture
+ * every accessor above has. A bus failure is returned unchanged.
+ *
+ * ONE LEGITIMATE CALLER: am_cpu_request_autovector_interrupt, which
+ * performs it at the entry's START, before the vector read (convention
+ * C-IA1, placement P0, ADR-0024 A1.2.4). tests/check_bus_discipline.sh
+ * forbids it in the participant translation units and confines every
+ * call in src/machine/ to am_cpu.c.
+ *
+ * Params: memory - must be initialized.
+ *         level - the interrupt level being acknowledged, 1..7.
+ * Returns: AM_OK, AM_ERROR_INVALID_ARGUMENT (NULL memory or a level
+ *          outside 1..7), AM_ERROR_NOT_INITIALIZED, or a propagated bus
+ *          status.
+ */
+am_status_t am_memory_iack_cycle(am_memory_t *memory, uint8_t level);
 
 /*
  * The untimed storage path (ADR-0015 Decision 3): six functions that

@@ -37,9 +37,26 @@
  *     never written by the machine loop (ADR-0015 Decision 10, union
  *     item 13). ADR-0012's two halves - a stopped state and a polling
  *     loop - land together, in this one Release.
- *   - X-C7: the autovectored interrupt entry publishes Table 8-14's
- *     Interrupt row 44(5/3) AS PRINTED, kind CONVENTION, with its
- *     four-clock-acknowledge footnote disclosed and H-6 still open.
+ *   - X-C7 (as R0353 wrote it): the autovectored interrupt entry
+ *     publishes Table 8-14's Interrupt row 44(5/3) AS PRINTED, kind
+ *     CONVENTION, with its four-clock-acknowledge footnote disclosed and
+ *     H-6 still open.
+ *
+ *     R0451 REVISION (ADR-0024 Amendment A1, ratified by Francesco
+ *     2026-09-11; disclosed, ONE cause). The entry now PERFORMS the
+ *     interrupt acknowledge, as one E-synchronized CPU-space word cycle
+ *     at its start (convention C-IA1), so the cell is published EXACT:
+ *     X-C7 is DISCHARGED and H-6 repaid. The entry's charge is the
+ *     documented 22 CCK with the acknowledge's E wait and the vector
+ *     read's H-3 parity CCK on top: 20 + dur + slot wait. Fourteen
+ *     assertions of the two live suites change their expected value or
+ *     kind - thirteen in this file, one in test_cpu_timing_exposure.c -
+ *     and three premise checks here keep their conditions and are
+ *     re-narrated (A1.2.6). Every new expected value is COMPUTED BELOW
+ *     FROM THE RULE (a1_iack_dur, a1_slot_wait, a1_entry_cck), never
+ *     copied from observed output. R0353's frozen record is untouched
+ *     (Manifest Sec 36.2): this is the live regression suite it
+ *     contributed, revised by the release that approved the change.
  *   - Level-7 EDGE sensitivity (NMI) against the level-sensitivity of
  *     levels 1-6, using the bus's own prev_ipl sample history.
  *   - The R0324-style structural confirmation ADR-0013 Decisions 5/6
@@ -53,7 +70,10 @@
  * with R0407 and are covered by test_machine_interrupts.c, which this
  * file deliberately does not duplicate); the E-clock model (H-6 open,
  * deferred to the milestone that must build one anyway for CIA
- * accesses); trace; exception priority arbitration beyond the trivial
+ * accesses - R0451: built by R0408 for the CIAs, applied to the
+ * acknowledge by ADR-0024 A1; its own properties are
+ * test_iack_esync.c's, and this file asserts only the entry totals it
+ * changes); trace; exception priority arbitration beyond the trivial
  * boundary case (R0407 checked that trigger and did not trip it - there
  * is still only one boundary-pending source).
  */
@@ -93,6 +113,12 @@ static int g_failures = 0;
  * Decision 10): Table 8-14's Interrupt row, 44(5/3), AS PRINTED. 44
  * clock periods is 22 CCK at ADR-0013 Decision 1's exact 2 clocks per
  * colour clock.
+ *
+ * R0451 (ADR-0024 A1): X-C7 is DISCHARGED - the same printed cell is
+ * now published EXACT. The names are kept: they name the cell R0353
+ * attached, and the number X-C7 is not reused. X_C7_TOTAL_CCK is the
+ * DOCUMENTED total and no longer the entry's charge, which is
+ * a1_entry_cck() below.
  */
 #define X_C7_PUBLISHED_N   44u
 #define X_C7_PUBLISHED_R   5u
@@ -101,18 +127,94 @@ static int g_failures = 0;
 
 /*
  * The REAL bus traffic of a wired entry, verified against the body of
- * am_cpu_raise_exception rather than assumed (specification Sec 6):
- * the vector read32 is TWO word cycles, the pc push32 is TWO and the sr
- * push16 is ONE - five granted word cycles, 10 CCK, leaving a boundary
- * remainder of 22 - 10 = 12 CCK.
+ * am_cpu_raise_exception rather than assumed (specification Sec 6).
+ * R0353 counted five granted word cycles, 10 CCK, and a boundary
+ * remainder of 22 - 10 = 12 CCK: the vector read32 (2), the pc push32
+ * (2) and the sr push16 (1).
+ *
+ * R0451 (ADR-0024 A1): SIX. The acknowledge comes first - one ESYNC
+ * word cycle performed by am_cpu_request_autovector_interrupt before it
+ * composes am_cpu_raise_exception - so the NOMINAL granted time, which
+ * the boundary subtracts at 2 CCK per granted cycle, is 12 CCK and the
+ * remainder is 22 - 12 = 10 CCK. The REAL bus time is no longer a
+ * constant: the acknowledge lasts dur CCK, and the vector read after it
+ * may pay one parity CCK - a1_entry_real_bus_cck() below.
  */
-#define ENTRY_GRANTED_WORD_CYCLES  5u
-#define ENTRY_GRANTED_CCK          10u
-#define ENTRY_REMAINDER_CCK        12u
+#define ENTRY_GRANTED_WORD_CYCLES  6u
+#define ENTRY_GRANTED_CCK          12u
+#define ENTRY_REMAINDER_CCK        10u
 
-/* The real (r/w) split of those five cycles: two reads, three writes. */
-#define ENTRY_REAL_READS   2u
+/* The real (r/w) split of those six cycles: three reads (R0451: the
+ * acknowledge and the vector read's two; R0353's value was 2), three
+ * writes. */
+#define ENTRY_REAL_READS   3u
 #define ENTRY_REAL_WRITES  3u
+
+/* NOP is Table 8-12's 4(1/0): one word cycle, 2 CCK from an even
+ * boundary. Named for the chained derivations below (R0451). */
+#define NOP_STEP_CCK   2u
+
+/*
+ * R0451 (ADR-0024 Amendment A1, A1.2.6) - THE RULE the entry's expected
+ * values are derived from, inside this test and never from observed
+ * output:
+ *
+ *   - dur: the acknowledge is an ESYNC cycle starting AT the boundary
+ *     (convention C-IA1), so it lasts 5 + ((5 - cck % 5) % 5) CCK -
+ *     ADR-0024 D2's cost function, in its one C-safe spelling;
+ *   - the slot wait: the chip-RAM vector read that follows pays one H-3
+ *     parity CCK iff the ANCHOR's hpos is ODD, as cpu_slot_is_eligible
+ *     decides (even hpos = CPU-eligible). It is taken from hpos, never
+ *     from cck parity: a PAL line is 227 CCK, so the two differ on every
+ *     odd line;
+ *   - the entry: the documented 22 CCK with the acknowledge's nominal
+ *     2 replaced by its real dur, plus the slot wait - 20 + dur + slot,
+ *     the manual's 40 + L (A1.2.3).
+ *
+ * Valid for an uncontended entry (no DMA claimant) that does not cross
+ * a line end, which is every entry in this file: they all lie early in
+ * line 0 of the first field. a1_hpos_of() serves the chained
+ * derivations, where the boundary is itself derived: in the first field
+ * after a reset, cck and hpos both count from 0 and every PAL line is
+ * 227 CCK, so hpos = cck mod 227.
+ */
+#define A1_NOMINAL_CYCLE_CCK  2u   /* F-9: four clock periods per 16-bit cycle */
+
+static uint64_t a1_iack_dur(uint64_t cck)
+{
+    return 5u + ((5u - (cck % 5u)) % 5u);
+}
+
+static uint64_t a1_slot_wait(uint16_t boundary_hpos, uint64_t dur)
+{
+    uint64_t anchor_hpos = ((uint64_t)boundary_hpos + dur) % AM_TIMING_LINE_CCK_SHORT;
+
+    return (anchor_hpos & 1u) != 0u ? 1u : 0u;
+}
+
+static uint64_t a1_entry_cck(uint64_t boundary_cck, uint16_t boundary_hpos)
+{
+    uint64_t dur = a1_iack_dur(boundary_cck);
+
+    return (X_C7_TOTAL_CCK - A1_NOMINAL_CYCLE_CCK) + dur
+         + a1_slot_wait(boundary_hpos, dur);
+}
+
+/* The entry's REAL bus time - what a direct primitive call followed by a
+ * settle measures: the nominal 12 CCK, the acknowledge's E wait
+ * (dur - 2) on top, and the vector read's slot wait. */
+static uint64_t a1_entry_real_bus_cck(uint64_t boundary_cck, uint16_t boundary_hpos)
+{
+    uint64_t dur = a1_iack_dur(boundary_cck);
+
+    return ENTRY_GRANTED_CCK + (dur - A1_NOMINAL_CYCLE_CCK)
+         + a1_slot_wait(boundary_hpos, dur);
+}
+
+static uint16_t a1_hpos_of(uint64_t first_field_cck)
+{
+    return (uint16_t)(first_field_cck % AM_TIMING_LINE_CCK_SHORT);
+}
 
 /* R0425 (ADR-0035): X-C1 DISCHARGED. STOP now publishes EXACT 4(0/0) and
  * performs ZERO bus reads (both words prefetched, and STOP prefetches
@@ -408,8 +510,8 @@ static void test_a_masked_interrupt_is_not_taken_and_the_step_is_clause_iii(void
           "of its own");
     CHECK(m.cpu.last_instruction_timing.kind == (uint16_t)AM_CPU_TIMING_KIND_EXACT
           && m.cpu.last_instruction_timing.n == 4u,
-          "the field holds the NOP's own cell, not X-C7: a not-taken request publishes "
-          "NOTHING");
+          "the field holds the NOP's own cell, not the Interrupt cell: a not-taken request "
+          "publishes NOTHING");
     CHECK(memcmp(&timing_before, &m.cpu.last_instruction_timing, sizeof(timing_before)) != 0
           || timing_before.n == 4u,
           "and the value present is the one THIS step produced, never a stale one");
@@ -427,7 +529,9 @@ static void test_a_taken_interrupt_is_the_whole_step(void)
     am_machine_t m = {0};
     am_machine_t probe = {0};
     uint64_t before;
+    uint16_t before_hpos;
     uint64_t probe_before;
+    uint16_t probe_before_hpos;
     int taken = 0;
 
     printf("test_a_taken_interrupt_is_the_whole_step\n");
@@ -442,11 +546,15 @@ static void test_a_taken_interrupt_is_the_whole_step(void)
     CHECK(am_machine_step(&m) == AM_OK, "the MOVE #$2000,SR step returns AM_OK");
     CHECK(mask_of(&m) == 0u, "the CPU itself loaded interrupt mask 0");
     CHECK((m.timing.hpos & 1u) == 0u,
-          "the boundary the interrupt is recognised at is EVEN - so the entry pays no parity "
-          "wait and the step's total is the documented one exactly");
+          "the boundary the interrupt is recognised at is EVEN. R0451 (ADR-0024 A1): that no "
+          "longer decides the entry's parity wait - the entry starts with the ESYNC "
+          "acknowledge, which takes no slot, and it is the acknowledge's ANCHOR that decides "
+          "whether the chip-RAM vector read pays an H-3 parity CCK (here hpos 28 + 7 = 35, "
+          "odd: it does). The step's total is derived from the rule below");
 
     m.bus.external_ipl = 5u;
     before = m.timing.cck;
+    before_hpos = m.timing.hpos;
     CHECK(am_machine_step(&m) == AM_OK, "the step with level 5 presented returns AM_OK");
 
     CHECK(m.cpu.pc == HANDLER_BASE,
@@ -461,23 +569,29 @@ static void test_a_taken_interrupt_is_the_whole_step(void)
           "the stopped state is untouched - it was 0, the CPU was running, and a taken entry "
           "clears a flag that was already clear");
 
-    CHECK(m.cpu.last_instruction_timing.kind == (uint16_t)AM_CPU_TIMING_KIND_CONVENTION
+    CHECK(m.cpu.last_instruction_timing.kind == (uint16_t)AM_CPU_TIMING_KIND_EXACT
           && m.cpu.last_instruction_timing.n == X_C7_PUBLISHED_N
           && m.cpu.last_instruction_timing.r == X_C7_PUBLISHED_R
           && m.cpu.last_instruction_timing.w == X_C7_PUBLISHED_W,
-          "*** X-C7: the entry published Table 8-14's Interrupt row 44(5/3) AS PRINTED, kind "
-          "CONVENTION - the four-clock-acknowledge footnote is disclosed, not silently "
-          "corrected, and H-6 (the Amiga's real VPA/E-clock acknowledge) stays open");
-    CHECK(m.timing.cck == before + X_C7_TOTAL_CCK,
-          "*** the clause-(ii) step charged EXACTLY 22 CCK - 44 documented clock periods at "
-          "ADR-0013 Decision 1's 2 clocks per colour clock - through the SAME "
-          "am_bus_instruction_boundary clause (iii) uses: one charging path, no special case");
+          "*** the entry published Table 8-14's Interrupt row 44(5/3) AS PRINTED, kind EXACT - "
+          "R0451 (ADR-0024 A1.2.3): X-C7 is DISCHARGED, because the four-clock-acknowledge "
+          "footnote's condition is now modelled (the acknowledge is an E-synchronized cycle "
+          "whose excess composes on top of the cell) and H-6 is repaid");
+    CHECK(m.timing.cck == before + a1_entry_cck(before, before_hpos),
+          "*** the clause-(ii) step charged 20 + dur + slot wait CCK, computed from the boundary "
+          "by the rule (ADR-0024 A1.2.3; here 20 + 7 + 1 = 28): the documented 22 CCK - 44 "
+          "clock periods at ADR-0013 Decision 1's 2 clocks per colour clock - charged in full "
+          "through the SAME am_bus_instruction_boundary clause (iii) uses, with the "
+          "acknowledge's E wait and the vector read's parity CCK ON TOP: one charging path, "
+          "no special case");
     CHECK(m.bus.cpu_word_cycles == 0u && m.bus.cycle_cck_debt == 0u,
           "the boundary closed the entry's accounting and left no debt owed");
     CHECK(m.bus.prev_ipl == 5u, "the poll recorded the presented level");
 
     /*
-     * The 10 + 12 SPLIT of those 22 CCK, observed directly. The step's
+     * The 12 + 10 SPLIT of those 22 CCK (R0451, ADR-0024 A1: R0353's was
+     * 10 + 12, before the entry performed the acknowledge), observed
+     * directly. The step's
      * own boundary charge zeroes cpu_word_cycles, so the split is
      * measured on a second machine by invoking the entry primitive
      * itself - the same public call the step makes, on the same wired,
@@ -489,23 +603,30 @@ static void test_a_taken_interrupt_is_the_whole_step(void)
     CHECK(am_machine_step(&probe) == AM_OK, "the probe machine lowers its mask the same way");
     probe.bus.cpu_word_cycles = 0u;
     probe_before = probe.timing.cck;
+    probe_before_hpos = probe.timing.hpos;
     CHECK(am_cpu_request_autovector_interrupt(&probe.cpu, &probe.memory, 5u, &taken) == AM_OK
           && taken == 1,
           "the entry primitive, called directly on the wired machine, takes the request");
     CHECK(probe.bus.cpu_word_cycles == ENTRY_GRANTED_WORD_CYCLES,
-          "*** the wired entry performs FIVE granted word bus cycles - the vector read32 (2), "
-          "the pc push32 (2) and the sr push16 (1) - verified against the body of "
+          "*** the wired entry performs SIX granted word bus cycles - R0451 (ADR-0024 A1): the "
+          "acknowledge (1, ESYNC), then the vector read32 (2), the pc push32 (2) and the sr "
+          "push16 (1) - verified against the bodies of the entry primitive and "
           "am_cpu_raise_exception, not assumed");
     CHECK(am_bus_settle(&probe.bus, &probe.memory) == AM_OK, "settling the last grant's own debt returns AM_OK");
-    CHECK(probe.timing.cck == probe_before + ENTRY_GRANTED_CCK,
-          "those five cycles cost 10 CCK of real bus time (2 CCK each, F-9's four clock "
-          "periods per 16-bit cycle), so the boundary remainder is 22 - 10 = 12 CCK");
+    CHECK(probe.timing.cck == probe_before + a1_entry_real_bus_cck(probe_before, probe_before_hpos),
+          "those six cycles cost, in REAL bus time, their nominal 12 CCK plus the "
+          "acknowledge's E wait (dur - 2) plus the vector read's parity CCK - computed from the "
+          "boundary by the rule (here 12 + 5 + 1 = 18); the boundary remainder is computed from "
+          "the NOMINAL time, 22 - 12 = 10 CCK (ADR-0024 D4)");
     CHECK(X_C7_TOTAL_CCK - ENTRY_GRANTED_CCK == ENTRY_REMAINDER_CCK,
-          "10 granted + 12 remainder == 22: the specification's Sec 6 arithmetic, restated "
-          "here so the split is asserted and not merely narrated");
+          "12 nominal granted + 10 remainder == 22: the specification's Sec 6 arithmetic as "
+          "ADR-0024 A1 restates it (six cycles; R0353's five gave 10 + 12), asserted here so "
+          "the split is asserted and not merely narrated");
 }
 
-/* --- 3b. X-P16: documented (5/3) against the model's real (2/3) ---------- */
+/* --- 3b. X-P16: documented (5/3) against the model's real (3/3) ---------- *
+ * (R0451, ADR-0024 A1.2.7: R0353's real count was (2/3); the acknowledge
+ * half of X-P16 is discharged.) */
 
 static void test_the_entry_s_real_accesses_are_the_recorded_difference(void)
 {
@@ -525,43 +646,48 @@ static void test_the_entry_s_real_accesses_are_the_recorded_difference(void)
     /*
      * EXCEPTION-LIST ENTRY X-P16, enforced rather than narrated - the
      * same discipline expect_recorded_difference applies to X-P2/X-P9/
-     * X-P15. The published cell is 44(5/3); the model really performs
-     * (2/3). The three missing reads have TWO distinct, separately
-     * named causes, and they are kept apart deliberately:
+     * X-P15. The published cell is 44(5/3).
+     *
+     * As R0353 wrote it, the model really performed (2/3), and the three
+     * missing reads had two separately named causes: the handler-prefetch
+     * pair (-2) and the interrupt ACKNOWLEDGE cycle itself (-1), "which
+     * this model does not perform at all" - out of scope by ADR-0012's
+     * construction, with its Amiga duration hypothesis H-6.
+     *
+     * R0451 (ADR-0024 A1.2.7): the acknowledge is PERFORMED now - one
+     * ESYNC word cycle at the entry's start - so the model really
+     * performs (3/3), and ONE cause remains:
      *
      *   -2 reads: the fetch of the first instruction of the handler
      *             routine, which Table 8-14's own header says its times
      *             include ("all stacking, the vector fetch, and the
      *             fetch of the first instruction of the handler
-     *             routine"). This model does not reproduce the prefetch
-     *             stream - disclosed simplification S-1 - exactly the
-     *             pair X-P15 records for RESET.
-     *   -1 read: the interrupt ACKNOWLEDGE cycle itself, which this
-     *             model does not perform at all. ADR-0012 lists the
-     *             interrupt-acknowledge bus cycle as out of scope by
-     *             construction, and its real duration on the Amiga is
-     *             hypothesis H-6, still open. It is the very cycle
-     *             Table 8-14's footnote assumes takes four clock
-     *             periods.
+     *             routine"). The interrupt entry is not reached through
+     *             am_cpu_execute_instruction, where ADR-0035's tail
+     *             fetch-ahead lives, so the pair is never performed -
+     *             X-P16's remainder, owned by the CPU-validation track
+     *             (A1.7).
      *
      * The three writes match exactly, as they do in every entry the
      * campaign has measured.
      */
     CHECK(taken == 1, "a level 3 request above a zero mask is taken");
     CHECK(granted == ENTRY_REAL_READS + ENTRY_REAL_WRITES,
-          "the entry's five granted word cycles are its whole real bus traffic");
+          "the entry's six granted word cycles (R0451: the acknowledge is one of them) are its "
+          "whole real bus traffic");
     CHECK((unsigned)m.cpu.last_instruction_timing.w == ENTRY_REAL_WRITES,
           "X-P16: the documented THREE write cycles are performed exactly - the frame push is "
           "complete, pc push32 (2) plus sr push16 (1)");
-    CHECK((unsigned)m.cpu.last_instruction_timing.r == ENTRY_REAL_READS + 3u,
-          "*** X-P16: actual (2/3) against the published documented (5/3) - THREE fewer read "
-          "cycles, from two separately named causes: the handler-prefetch PAIR the fetch-ahead "
-          "S-1 does not model (-2, X-P15's phenomenon), and the interrupt-acknowledge cycle "
-          "this model does not perform at all (-1, ADR-0012's own scope boundary; H-6 open)");
+    CHECK((unsigned)m.cpu.last_instruction_timing.r == ENTRY_REAL_READS + 2u,
+          "*** X-P16: actual (3/3) against the published documented (5/3) - TWO fewer read "
+          "cycles, ONE cause: the handler-prefetch PAIR, which the interrupt entry never "
+          "performs (the tail fetch-ahead lives in am_cpu_execute_instruction, which the entry "
+          "does not pass through - ADR-0024 A1.2.7). R0451 discharged the other half: the "
+          "acknowledge is performed now, and it is one of the three reads");
     CHECK(m.cpu.last_instruction_timing.n
               >= 4u * (uint16_t)(m.cpu.last_instruction_timing.r
                                  + m.cpu.last_instruction_timing.w),
-          "and X-C7's own cell satisfies the invariant that gates X-C6, 4*(r+w) <= n: "
+          "and the Interrupt cell satisfies the invariant that gates X-C6, 4*(r+w) <= n: "
           "44 >= 4*(5+3) = 32, so a taken entry can never reach the negative-remainder branch");
 }
 
@@ -635,6 +761,7 @@ static void test_stop_exits_only_through_a_taken_interrupt(void)
     am_machine_t m = {0};
     uint64_t before_masked;
     uint64_t before_entry;
+    uint16_t entry_hpos;
 
     printf("test_stop_exits_only_through_a_taken_interrupt\n");
     seed_machine(&m);
@@ -662,23 +789,33 @@ static void test_stop_exits_only_through_a_taken_interrupt(void)
     /*
      * Above the mask: taken, and the exit is clause (ii).
      *
-     * THE PARITY WAIT A HALTED STEP CREATES, asserted rather than
-     * worked around. Clause (i) is exactly ONE CCK - an ODD number - so
-     * every halted step FLIPS the boundary's slot parity. The STOP step
-     * left an even boundary; one halted step has made it odd; so the
-     * wake-up entry's first bus cycle is not eligible at the slot it
-     * starts on and pays exactly one denial CCK before it is granted.
-     * That is H-3's wait, on top of a documented total, exactly as
-     * R0352 observed for a mis-phased instruction - and it is a real
-     * property of a stopped 68000, not an artefact: a CPU halted for an
-     * odd number of colour clocks wakes up out of phase with the slot
-     * grid.
+     * THE PARITY A HALTED STEP CREATES. Clause (i) is exactly ONE CCK -
+     * an ODD number - so every halted step FLIPS the boundary's slot
+     * parity: the STOP step left an even boundary, and one halted step
+     * has made it odd. That is a real property of a stopped 68000, not
+     * an artefact - a CPU halted for an odd number of colour clocks
+     * wakes up out of phase with the slot grid.
+     *
+     * As R0353 wrote this block, the wake-up entry's first bus cycle -
+     * then the vector read - was not eligible at the slot it started on
+     * and paid exactly one denial CCK before it was granted, H-3's wait
+     * on top of the documented total.
+     *
+     * R0451 (ADR-0024 A1): the entry's first bus cycle is now the ESYNC
+     * acknowledge, and an ESYNC cycle NEVER contends for a slot - so the
+     * odd boundary costs no denial at all. Whether the vector read after
+     * the acknowledge pays a parity CCK is decided by the acknowledge's
+     * ANCHOR (here hpos 23 + 7 = 30, even: it does not). The odd boundary
+     * still matters, through a different mechanism: it is the E phase the
+     * acknowledge starts at that sets dur.
      */
     CHECK((m.timing.hpos & 1u) != 0u,
           "*** one halted step has left the boundary on an ODD slot - clause (i)'s single CCK "
-          "flips the slot parity every time");
+          "flips the slot parity every time (R0451: the ESYNC acknowledge the entry starts "
+          "with takes no slot, so the odd boundary no longer costs the entry a denial CCK)");
     m.bus.external_ipl = 4u;
     before_entry = m.timing.cck;
+    entry_hpos = m.timing.hpos;
     CHECK(am_machine_step(&m) == AM_OK, "the step with level 4 presented returns AM_OK");
     CHECK(m.cpu.stopped == 0,
           "*** the stopped state is cleared by the CPU MODULE, inside the entry primitive, on "
@@ -686,20 +823,30 @@ static void test_stop_exits_only_through_a_taken_interrupt(void)
           "Decision 10, union item 13; Manifest Sec 15.6, one writer per state element)");
     CHECK(m.cpu.pc == HANDLER_BASE, "pc is the level-4 autovector's handler (vector 28)");
     CHECK(mask_of(&m) == 4u, "the mask was raised to the acknowledged level");
-    CHECK(m.timing.cck == before_entry + X_C7_TOTAL_CCK + 1u,
-          "*** the exit step charged X-C7's full 22 CCK PLUS one parity-denial CCK - leaving "
-          "the stopped state IS clause (ii), never a free transition, and clause (iii)'s own "
-          "\"bus waits included\" applies to it identically: the documented total is charged "
-          "in full and the wait sits on top of it, never inside it");
-    CHECK(m.cpu.last_instruction_timing.kind == (uint16_t)AM_CPU_TIMING_KIND_CONVENTION
+    CHECK(m.timing.cck == before_entry + a1_entry_cck(before_entry, entry_hpos),
+          "*** the exit step charged 20 + dur + slot wait CCK, computed from the boundary by "
+          "the rule (R0451, ADR-0024 A1.2.3; here 20 + 7 + 0 = 27, where R0353's model charged "
+          "22 + one parity-denial CCK) - leaving the stopped state IS clause (ii), never a free "
+          "transition, and clause (iii)'s own \"bus waits included\" applies to it identically: "
+          "the documented total is charged in full and every wait sits on top of it, never "
+          "inside it");
+    CHECK(m.cpu.last_instruction_timing.kind == (uint16_t)AM_CPU_TIMING_KIND_EXACT
           && m.cpu.last_instruction_timing.n == X_C7_PUBLISHED_N,
-          "and it published X-C7, exactly as an entry from a running CPU does: the entry path "
-          "is one path, whether or not the CPU was stopped");
+          "and it published the Interrupt cell 44(5/3), kind EXACT (R0451: X-C7 discharged), "
+          "exactly as an entry from a running CPU does: the entry path is one path, whether or "
+          "not the CPU was stopped");
 
-    /* And afterwards the machine is running again: clause (iii). The
-     * denial re-phased the bus, so the boundary is even again and the
-     * handler's NOP pays nothing extra. */
-    CHECK((m.timing.hpos & 1u) == 0u, "the denial re-phased the machine: the boundary is even");
+    /* And afterwards the machine is running again: clause (iii). As
+     * R0353 wrote it, the denial had re-phased the bus. R0451 (ADR-0024
+     * A1): there is no denial any more, and the boundary is even for a
+     * different reason - an uncontended chip-vector entry that does not
+     * cross a line end ALWAYS ends on an even hpos: from an odd anchor
+     * the vector read's parity CCK re-phases it, from an even one it is
+     * already in phase, and the remaining 20 CCK of the entry are even.
+     * So the handler's NOP pays nothing extra. */
+    CHECK((m.timing.hpos & 1u) == 0u,
+          "the entry left the machine on an EVEN boundary (R0451: not a denial's re-phasing - "
+          "an uncontended chip-vector entry ends on an even hpos from either anchor parity)");
     m.bus.external_ipl = 0u;
     before_entry = m.timing.cck;
     CHECK(am_machine_step(&m) == AM_OK, "the following step returns AM_OK");
@@ -715,6 +862,7 @@ static void test_level_7_is_edge_triggered_and_does_not_retrigger(void)
 {
     am_machine_t m = {0};
     uint64_t before;
+    uint64_t chain;
 
     printf("test_level_7_is_edge_triggered_and_does_not_retrigger\n");
     seed_machine(&m);
@@ -732,12 +880,17 @@ static void test_level_7_is_edge_triggered_and_does_not_retrigger(void)
     /* Rising edge 0 -> 7: taken. */
     m.bus.external_ipl = 7u;
     before = m.timing.cck;
+    /* R0451: the chain every later boundary of this test is derived
+     * from - this entry's rule-derived total, then the steps below. */
+    chain = before + a1_entry_cck(before, m.timing.hpos);
     CHECK(am_machine_step(&m) == AM_OK, "the step at the 0 -> 7 transition returns AM_OK");
     CHECK(m.cpu.pc == HANDLER_BASE,
           "*** level 7 PIERCES the mask - it \"cannot be inhibited by the interrupt priority "
           "mask, thus providing a 'nonmaskable interrupt' capability\" - now observable "
           "through the machine step rather than only through a direct primitive call");
-    CHECK(m.timing.cck == before + X_C7_TOTAL_CCK, "and the entry charged X-C7's 22 CCK");
+    CHECK(m.timing.cck == chain,
+          "and the entry charged 20 + dur + slot wait CCK, from the rule (R0451, ADR-0024 A1; "
+          "here 20 + 5 + 1 = 26, where R0353 charged X-C7's 22)");
     CHECK(m.bus.prev_ipl == 7u, "the bus's sample history now holds 7");
 
     /* HELD at 7: NOT retriggered, three steps running. */
@@ -752,25 +905,32 @@ static void test_level_7_is_edge_triggered_and_does_not_retrigger(void)
     CHECK(m.timing.cck == before + 4u,
           "and those two steps cost 2 CCK each, not 22: no entry happened");
     CHECK(m.bus.prev_ipl == 7u, "the history still holds 7 while 7 is still held");
+    chain += 2u * NOP_STEP_CCK;
 
     /* Drop to 0, then raise 7 again: retriggered. */
     m.bus.external_ipl = 0u;
     CHECK(am_machine_step(&m) == AM_OK, "a step with the level withdrawn returns AM_OK");
+    chain += NOP_STEP_CCK; /* the withdrawal step executes the handler's third NOP */
     CHECK(m.bus.prev_ipl == 0u,
           "the withdrawal is recorded - the history tracks what is PRESENTED, so the next "
           "rise is a genuine edge");
     m.bus.external_ipl = 7u;
     before = m.timing.cck;
     CHECK(am_machine_step(&m) == AM_OK, "the step at the new 0 -> 7 transition returns AM_OK");
-    CHECK(m.timing.cck == before + X_C7_TOTAL_CCK && m.cpu.pc == HANDLER_BASE,
+    CHECK(before == chain
+              && m.timing.cck == chain + a1_entry_cck(chain, a1_hpos_of(chain))
+              && m.cpu.pc == HANDLER_BASE,
           "*** dropping the level and re-raising it DOES retrigger - the edge is what is "
-          "detected, and detecting it is exactly what ADR-0012 could not do without a sampler");
+          "detected, and detecting it is exactly what ADR-0012 could not do without a sampler "
+          "(R0451: the boundary is CHAINED through this test's first entry and the three NOPs, "
+          "and the entry derived from it by the rule - here 52 and 20 + 8 + 0 = 28)");
 }
 
 static void test_levels_one_to_six_are_level_sensitive(void)
 {
     am_machine_t m = {0};
     uint64_t before;
+    uint64_t chain;
 
     printf("test_levels_one_to_six_are_level_sensitive\n");
     seed_machine(&m);
@@ -782,21 +942,28 @@ static void test_levels_one_to_six_are_level_sensitive(void)
 
     m.bus.external_ipl = 6u;
     before = m.timing.cck;
+    /* R0451: the chain the retrigger's boundary is derived from. */
+    chain = before + a1_entry_cck(before, m.timing.hpos);
     CHECK(am_machine_step(&m) == AM_OK, "the first step with level 6 held returns AM_OK");
-    CHECK(m.cpu.pc == HANDLER_BASE && m.timing.cck == before + X_C7_TOTAL_CCK,
-          "level 6 above a zero mask is taken - the entry is the whole step");
+    CHECK(m.cpu.pc == HANDLER_BASE && m.timing.cck == chain,
+          "level 6 above a zero mask is taken - the entry is the whole step, charged "
+          "20 + dur + slot wait from the rule (R0451, ADR-0024 A1; here 20 + 7 + 1 = 28)");
     CHECK(mask_of(&m) == 6u,
           "the mask is now 6, so the SAME held level 6 is inhibited by the CPU's own rule");
 
     CHECK(am_machine_step(&m) == AM_OK, "the handler's MOVE #$2000,SR step returns AM_OK");
     CHECK(mask_of(&m) == 0u, "the handler lowered the mask back to 0");
+    chain += MOVE_TO_SR_STEP_CCK;
 
     before = m.timing.cck;
     CHECK(am_machine_step(&m) == AM_OK, "the next step with level 6 STILL held returns AM_OK");
-    CHECK(m.cpu.pc == HANDLER_BASE && m.timing.cck == before + X_C7_TOTAL_CCK,
+    CHECK(m.cpu.pc == HANDLER_BASE && before == chain
+              && m.timing.cck == chain + a1_entry_cck(chain, a1_hpos_of(chain)),
           "*** a HELD level 6 retriggers as soon as the mask allows it - levels 1-6 are "
           "LEVEL-sensitive, and only level 7's edge rule is special. The edge rule must "
-          "therefore never be generalised to the other six levels");
+          "therefore never be generalised to the other six levels (R0451: the boundary is "
+          "CHAINED through the first entry and the handler's MOVE, and the entry derived from "
+          "it by the rule - here 64 and 20 + 6 + 0 = 26)");
     CHECK(m.bus.prev_ipl == 6u,
           "prev_ipl carried 6 across all of it, and gated nothing: it is consulted for "
           "level 7 and for nothing else");

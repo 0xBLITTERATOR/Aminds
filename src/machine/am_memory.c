@@ -68,6 +68,18 @@
  * precondition, and delegates the rest. Seven more addresses respond
  * through it, two of them in a THIRD direction category - the STROBE
  * class, which answers reads as well as writes (F-CP12).
+ *
+ * R0451 (ADR-0024 Amendment A1, ratified 2026-09-11) amends two
+ * statements above without rewriting them. "The six public accessors"
+ * are no longer the CPU's WHOLE timed path: a SEVENTH timed entry,
+ * am_memory_iack_cycle, issues the autovectored interrupt acknowledge -
+ * one CPU-space word cycle, timed, with no window resolution and no
+ * storage transfer. And the two CIA rows are no longer ESYNC's only
+ * members: the acknowledge is an ESYNC cycle too, reached OUTSIDE the
+ * window table, because its class is fixed by the cycle's VPA
+ * termination and not by its address (which the table would resolve to
+ * ROM, UNCONDITIONED - the wrong class). The table itself is untouched:
+ * CPU space is not a window (ADR-0016 D1/D2's one-line extension).
  */
 #include "aminds/am_memory.h"
 #include "aminds/am_bus.h"
@@ -938,6 +950,12 @@ am_status_t am_memory_load_rom(am_memory_t *memory,
 /* errors on this path - the range check is RETIRED (ADR-0016 D1), and */
 /* what used to be out-of-range is now a mapped window or the H-M1     */
 /* convention.                                                         */
+/*                                                                     */
+/* R0451 (ADR-0024 A1): the CPU's timed path has a SEVENTH entry after */
+/* the six, am_memory_iack_cycle - the interrupt acknowledge, timed,   */
+/* windowless, moving no data - and it adds a THIRD host error: a      */
+/* level outside 1..7, rejected before any bus cycle like the other    */
+/* two. For the six below, NULL/uninitialised remain the only ones.    */
 /* ------------------------------------------------------------------ */
 
 am_status_t am_memory_read32(am_memory_t *memory, uint32_t address,
@@ -1100,6 +1118,44 @@ am_status_t am_memory_write8(am_memory_t *memory, uint32_t address,
      * re-derived after a CIA-A PRA/DDRA write (ADR-0022 D6). */
     timed_byte_write(memory, address, value);
     return AM_OK;
+}
+
+/*
+ * R0451 (ADR-0024 Amendment A1, A1.2.2) - THE AUTOVECTORED INTERRUPT
+ * ACKNOWLEDGE, the one CPU-space cycle the A500 issues, and the seventh
+ * entry to the timed path. The whole contract is am_memory.h's; what
+ * this body has to get right is short:
+ *
+ *   - VALIDATION FIRST, the accessors' order (am_memory_load_rom's
+ *     shape: NULL, then initialization, then the argument), all of it
+ *     before bus_cycle can move machine time. A level outside 1..7 is
+ *     REJECTED, never masked or clamped (ADR-0016 D3's posture): masking
+ *     8 to 0 or 255 to 7 would acknowledge a level no request line
+ *     carried.
+ *   - ONE bus_cycle, and nothing around it. The address is the one the
+ *     CPU drives (UM p. 5-10: level on A3-A1, every other line high),
+ *     already inside the 24-bit bus, so there is nothing to mask; the
+ *     class is ESYNC because the cycle is VPA-terminated (F-IA7), which
+ *     is why resolve_timed_cycle is NOT consulted - it would answer ROM,
+ *     UNCONDITIONED, 2 CCK, the wrong class. is_write is 0 (a read
+ *     cycle) and the width WORD (both strobes, UM Figure 5-11's note).
+ *   - NO TRANSFER after it: the vector number is generated internally.
+ *     So neither path_word_read nor any storage helper follows, and the
+ *     bus-absent no-op is bus_cycle's own.
+ */
+am_status_t am_memory_iack_cycle(am_memory_t *memory, uint8_t level)
+{
+    if (memory == NULL) {
+        return AM_ERROR_INVALID_ARGUMENT;
+    }
+    if (!memory->initialized) {
+        return AM_ERROR_NOT_INITIALIZED;
+    }
+    if (level < 1u || level > 7u) {
+        return AM_ERROR_INVALID_ARGUMENT;
+    }
+    return bus_cycle(memory, 0x00FFFFF0u | ((uint32_t)level << 1), 0,
+                     AM_BUS_WIDTH_WORD, AM_BUS_ACCESS_ESYNC);
 }
 
 /* ------------------------------------------------------------------ */
