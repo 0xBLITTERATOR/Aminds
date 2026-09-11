@@ -3,7 +3,9 @@
 **Status:** OPENED 2026-09-11, from R0449's target session.
 - **Gate 0 is complete in substance:** a diagnosis confirmed on the board
   by a diagnostic image (`docs/research_gate0.md`).
-- **Gate 1 is in drafting:** ADR-0052 Amendment A1.
+- **Gate 1:** ADR-0052 Amendment A1 PROPOSED 2026-09-11 (A1.1 clean
+  before the flip; A1.2 clean slate per presenting stage; A1.3 the
+  pre-declared reading; A1.4 the NC-mapping alternative).
 
 **Milestone:** Historical Boot (a Platform Output behaviour, under
 ADR-0046's classification rule).
