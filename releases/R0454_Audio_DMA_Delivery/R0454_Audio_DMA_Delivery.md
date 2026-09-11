@@ -87,6 +87,19 @@ n-1…n-7:
 decisions as recommended. Gate 3 on Opus is next. It rebases on R0456's
 merge before integrating.
 
+**Gate 3 and host Gate 4 DONE 2026-09-11** (Opus). See
+`docs/gate3_notes.md` and `docs/gate4_host_result.md`.
+- Host `verify` is green: 172 commands, including the adversarial unit.
+- Two target images are staged: R-PO, and Kickstart (R0449 + R0456 +
+  R0454).
+- **One reported conflict in the ratified text:** D7 watchdog rule 1's
+  origin false-trips on D4's legitimate late-entry path (F2).
+  - The code keeps rule 1 as ratified.
+  - A one-line amendment is proposed, with evidence.
+  - Francesco decides it before Gate 5.
+- R0456 has not merged. The integration resolutions are in the Gate 3
+  notes.
+
 **Why now: the trigger fired twice.** This release is the owner named in the
 live register (`HISTORICAL_BOOT_MILESTONE_STATE.md`, "Polled audio
 delivery"): "a Platform Output follow-up release with its own ADR — DMA
