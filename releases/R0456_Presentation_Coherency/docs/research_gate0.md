@@ -44,7 +44,7 @@ own code comment.
   flips then alternate halves every field, and nothing ever draws the
   bands into half 1.
 - **F-PC7.** A clean of one half is 912 × 313 × 4 B = 1.14 MB, that is
-  17,836 `dc cvac` at the 64-byte stride, once per field. Its core cost
+  17,836 `dc cvac` at the 64-byte stride *[corrected: 1,141,824 / 64 = 17,841]*, once per field. Its core cost
   is Gate 4's measurement (boot 4; R0440's analysis names the synchronous
   clean as a cost that lazy eviction had overlapped).
 
@@ -56,7 +56,7 @@ own code comment.
 2. **Map the framebuffer Normal-NC (or write-combining).** No clean is
    needed, and stores go to the bus. It needs a new MAIR attribute and a
    page-granular mapping for the 2.3 MB region: `mmu.c` has only two
-   attributes and 2 MB blocks today, and the framebuffer's base is
+   attributes and 2 MB blocks today *[Corrected 2026-09-11 (Gate 2 attempt 1, B-1a): `mmu.c` has two MAIR attributes, but the framebuffer at `0x3E9C0000` lies inside a single 1 GiB Normal block (`g_level1[0]`, `mmu.c:108-111`); 2 MiB blocks exist only above 3 GiB. An NC mapping needs that block split into a level-2 table after the firmware grants the address (ADR-0052 A1.4(b))]*, and the framebuffer's base is
    granted at run time by the firmware. The store cost of 1.14 MB per
    field through a non-cacheable path is unmeasured. It is larger in
    scope, and nothing verifies it on the board.

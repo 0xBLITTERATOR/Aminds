@@ -1,6 +1,6 @@
 # ADR-0052 — The Real-Time Governor: pace the model to real Amiga time (own-the-scan-out), double-buffer with a zero-copy flip, elastic audio
 
-- **Status:** **Amendment A1 (R0456, presentation coherency) PROPOSED 2026-09-11; see the end of this document.** **RATIFIED by Francesco 2026-09-08 ("ratifico"); SHIPPED —
+- **Status:** **Amendment A1 (R0456, presentation coherency) PROPOSED 2026-09-11, revision 2; see the end of this document.** **RATIFIED by Francesco 2026-09-08 ("ratifico"); SHIPPED —
   target-validated 2026-09-09 and merged to main: capacity 117 (≥ 115),
   governor overhead 0.01× (≤ 0.03×), paced 1.00× (37,996 ms for 38,000 ms of
   Amiga time), underruns 0, flip accepted — D5's pre-declared consequence:
@@ -240,102 +240,206 @@ milestone, its trigger is real interlaced software.
 
 ---
 
-## Amendment A1 (R0456, PROPOSED 2026-09-11) — continuous-display coherency: clean what is flipped, start every presenting stage from a clean slate
+## Amendment A1 (R0456, PROPOSED 2026-09-11, revision 2) — continuous-display coherency: the flip presents only what is in RAM, and every presenting stage starts from a clean slate
 
-**Status:** PROPOSED (Gate 1 of R0456). A blind Gate 2 review is next.
-Ratification is Francesco's.
+**Status:** PROPOSED, revision 2 (Gate 1 of R0456).
+- Revision 1's blind Gate 2
+  (`releases/R0456_Presentation_Coherency/docs/gate2_review_attempt1.md`)
+  returned FAIL, bounded: the mechanism sound, three citations wrong, and
+  seven conditions. This revision applies them.
+- Gate 2 attempt 2 (a verification pass) is next. Ratification is
+  Francesco's, together with the decisions in A1.7.
+
+**Ground truth:**
+- **The Arm side** (the cache clean by VA to the Point of Coherency, and
+  `dsb` ordering): the Arm Architecture Reference Manual (DDI 0487),
+  Manifest §4.3.1 as amended 2026-08-25, cited by `mmu.c:5-8`. It is
+  inherited, not re-swept, exactly as R0440's Gate 0 did.
+- **The 64-byte stride** is R0436's code, verified on this board
+  (`am_fb_rpi4.c`'s flush). Gate 3 derives it from `CTR_EL0.DminLine` at
+  init, per the same manual, so the constant is not a magic number.
+- **That the scan-out reads RAM and ignores the ARM caches** is not a
+  datasheet sentence (the BCM2711 datasheet has no coherency statement).
+  It is an **inference verified on the board twice**: R0436's F-TGT2 and
+  R0449 boot 3.
+- **The firmware's buffer.** The framebuffer's address is the one the
+  firmware returns (`0x3E9C0000` after masking, R0436). That this is RAM
+  the ARM maps Normal-WB, and that the GPU reads it uncached, is a
+  dependency. It is recorded as a register row (A1.6).
 
 **Evidence:**
-- `releases/R0456_Presentation_Coherency/docs/research_gate0.md` (F-PC1…F-PC7);
-- R0449's target session: boot 1 (streaks), boot 3 (the diagnostic,
-  clean, photographed), boot 4 (the cost, pending).
+- `releases/R0456_Presentation_Coherency/docs/research_gate0.md`;
+- R0449's session: boot 1 (the streaks), boot 3 (clean, photographed),
+  boot 4 (the cost, pending);
+- R0436's `tests/host/validation_report.md` F-TGT2.
 
-**Amends** (a controlled redefinition of a validated Platform Output
-behaviour, §24.2 by analogy; ADR-0046's classification rule):
-- **D2**, "draw the field into the offscreen half, and present it with …
-  (0x00048009)". It gains a coherency step (A1.1) and a clean slate
-  (A1.2).
-- **R0444's specification §3**, the governor loop: annotated in place, as
-  the loop has no flush.
-- **ADR-0044 D3**, and the deferral in `am_fb_rpi4.c`'s flush comment
-  ("Continuous-display coherency … is the pacing release's decision"):
-  annotated in place as decided here.
+**Amends** (a controlled redefinition of validated Platform Output
+behaviour, §24.2 by analogy; ADR-0046's classification rule). Each item is
+annotated in place at Gate 3.
+1. **D2's present.** "present it with … (0x00048009)" now means: the flip
+   cleans the half it presents, then posts the mailbox message (A1.1).
+   **D2's "The flip is O(1)" no longer holds.** The present includes one
+   clean of 1,141,824 bytes, 17,841 cache lines at 64 bytes per field.
+   Its cost is measured (A1.3).
+2. **D5's equivalence** ("overhead ≤ 0.03× ⇔ capacity ≥ 1.15×"). It held
+   at D5's pinned 1.18× baseline. At today's 1.29× (R0449 boot 2) the two
+   bars differ, so A1.3 states which binds. That choice is Francesco's
+   (A1.7).
+3. **R0444's specification §3** (the loop, which has no flush), and **R0444's
+   Gate 5 reading.** Its "the double-buffered path presents coherently"
+   rested on the bands stage, which flushes. It is annotated as not
+   covering a continuous display.
+4. **`am_fb_rpi4.c`'s flush comment.** Its "Continuous-display coherency …
+   is the pacing release's decision" is now decided here. **R0436's F-TGT2**
+   gave this decision to the pacing release, with the trigger "the first
+   release that updates the display every field". The trigger fired at
+   R0444 and was missed because the item never reached the live register.
+   A1.6 records it.
+5. **The printed rule in `main.c`'s R-PO +pacing stage** ("PRE-DECLARED
+   (D5): capacity >=115 (1.15x) <=> overhead <=3 (0.03x)") is re-worded to
+   A1.3's rule.
 
-### A1.1 — The drawn half is cleaned to the PoC before every flip
+(ADR-0044 is **not** amended: it has no coherency text. Revision 1 named
+it wrongly.)
 
-- **The rule.** In the governor's per-field present
-  (`gov_present_and_track`), `am_fb_rpi4_flush` (a `dc cvac` over the
-  current back half, 64-byte stride, bracketed by `dsb sy`) runs
-  **before** `am_fb_rpi4_flip` presents that half.
-- **Why it is needed.** The framebuffer is Normal write-back memory
-  (`mmu.c`), and the GPU scans out RAM. Without the clean, pixel lines the
-  field re-wrote can stay dirty in the cache, and the screen shows older
-  RAM content: G4T-F1, a static screen's worst case. The clean is R0436's
-  D4-verified mechanism, and boot 3 verified it on a continuous display
-  (F-PC5).
-- **What it costs.** One clean of 1.14 MB per field, 17,836 lines
-  (F-PC7). The core-time cost is measured, never assumed; the reading
-  rule is A1.3.
+### A1.1 — The flip presents only what is in RAM
 
-### A1.2 — Every stage that presents through the governor starts from a clean slate
+- **`am_fb_rpi4_flip(fb, parity)` itself** cleans the half it is about to
+  present to the PoC, then `dsb sy`, then posts the mailbox message.
+  `mbox_call` adds its own barrier before the mailbox write.
+- Every caller is correct by construction, the governor today and any
+  later presenter. This is the driver-level form of revision 1's
+  call-site flush.
+- Cleaning **only the presented half** is sufficient. The other half was
+  cleaned when it was last presented, and nothing writes to the half on
+  screen during a paced run.
+- **Audio stays fed during the clean.** The clean calls the framebuffer
+  driver's existing wait hook, which the HAL sets to the audio drain
+  (R0447), every 1,024 lines (64 KiB, 18 calls per field). ADR-0046 D5's
+  rule therefore holds: the polled drain's FIFO, 64 words ≈ 577 µs (R0454
+  Gate 2's finding), never waits longer than one 64 KiB clean.
+- **Why the clean is needed.** Without it, lines re-written every field
+  can stay dirty in the cache and the GPU shows older RAM (G4T-F1, a
+  static screen's worst case). R0436's verified mechanism is extended
+  from a one-shot to every present.
 
-- **The rule.** Before its first field, each stage that presents through
-  the flip (the R0447 scale, R-PO +pacing, the Kickstart stage and any
-  later one) zeroes **both** halves and cleans them to the PoC, with a
-  new `am_fb_rpi4_clear`. The front half then never shows an earlier
-  stage's content.
-- **What it fixes.**
-  - G4T-F2: R0436's bands in one half, flashing against the other during
-    the scale.
-  - Columns and rows that a line never reaches keep a defined black. The
-    host frame shows them black (the right-edge columns of boot 1).
-- **The colour.** Zero, which `g_xrgb_lut` renders as black. This is a
-  Platform Output convention (C-PC1): the area outside a line's units is
-  the display's, not Denise's.
+### A1.2 — Every presenting stage starts from a clean slate, by construction
 
-### A1.3 — The reading, pre-declared
+- **`am_fb_rpi4_init`**, which every stage calls before it draws, zeroes
+  and cleans **the whole allocation**: both halves when double-buffered,
+  the one buffer in the single-buffer fallback. It does so after the
+  firmware grants the buffer, and calls the wait hook every 1,024 lines.
+  - No stage can present another stage's pixels.
+  - Rows and columns that a line never reaches stay a defined black.
+  - The R0436 bands stage then draws and flushes as today.
+- **This fixes G4T-F2** (the bands flashing during the scale), and it holds
+  for any later stage without a per-stage call. That answers the review's
+  "by construction".
+- **The colour:** zero, black (C-PC1, a Platform Output convention). The
+  area outside the model's line output is the display's, not Denise's.
 
-The Gate 4 reading on the target, under D5's own bars:
-- the Kickstart hand screen matches the host frame in a photograph;
-- no band flashing during the scale;
-- R-PO +pacing **capacity ≥ 115 and governor overhead ≤ 0.03×**, read
-  against R0449 boot 2's pinned **capacity 127 and overhead 0.02×** on
-  the same image family. Validity: `none` flat within ±1 and
-  `throttled = 0x0`.
-- **If the overhead with the clean exceeds 0.03×,** the clean does not
-  ship as the continuous mechanism, and A1.4's alternative (b) becomes
-  the next release's decision, with its own measurement.
+### A1.3 — The reading, pre-declared (before boot 4 is read)
+
+- **Validity:** `none` flat within ±1, and `throttled = 0x0`. The
+  comparison is valid only if every `[run]`/`[pacing run]` line shows the
+  same steps and CCK as boot 2 (26,885,971 / 134,784,170): the guest
+  workload must be identical (the measurement-discipline rule).
+- **The baseline, pinned:** R0449 boot 2, image `kernel8-r0449-main-rpo.img`
+  (530,640 B, sha256 `d2f08964…`, main `fb2f4d26`'s default image):
+  - busy+output 129, capacity 127, overhead 0.02×;
+  - `+lut+audio` 128, `none` 137 ×4.
+- **The bars.** One binding bar is chosen by Francesco (A1.7). The
+  recommendation is **(i)**:
+  - **(i) Capacity ≥ 115, binding.** This is RTF-3's fidelity floor, the
+    purpose of D5. The overhead is reported: (busy+output) − capacity,
+    and the clean's own share, capacity(diag) against capacity(boot 2).
+  - **(ii) Overhead ≤ 0.03×, binding as well.** At boot 2's figures that
+    leaves ≈ 0.01×, about 150 µs per field, for the clean.
+- **Audio on a drawing stage:** in the Kickstart stage, `fifo_empty_drains`
+  does not increase from the t=15 s line on (R0449's acceptance 7). On the
+  R-PO paced run, `underruns` = 0.
+- **On screen:**
+  - the bands stage shows eight steady bands;
+  - the scale shows a steady screen, with no flashing;
+  - the Kickstart stage matches the host frame (photograph).
+
+  The host frame's black right-edge columns cannot be told from the TV's
+  surround in a photograph. They are not assessed.
+- **If the binding bar fails:**
+  - R0456 ships **the clear only** (A1.2), which fixes G4T-F2 at a
+    one-time cost per stage;
+  - the per-field clean goes to A1.4(b) as the next release's decision;
+  - R0449's freeze waits for it, since a clean screen is Francesco's rule.
 
 ### A1.4 — Alternatives considered
 
-- **(a) Keep relying on natural eviction** (today). Rejected: it is the
-  defect (G4T-F1).
+- **(a) Rely on natural eviction** (today). Rejected: it is the defect.
 - **(b) Map the framebuffer Normal-NC or write-combining.**
-  - It would need no clean. But it needs a third MAIR attribute and a
-    page-granular mapping of a run-time-granted 2.3 MB region: `mmu.c`
-    has two attributes and 2 MB blocks.
-  - Its store cost is unmeasured, and nothing verifies it on the board.
-  - Not chosen now. It becomes the decision if A1.3's cost bar fails, or
-    if a later presentation measurement asks for it.
-- **(c) Clean only the lines a field changed.** Premature: it needs change
-  tracking, and the whole-half clean's cost is not yet shown to matter.
-- **(d) Draw R0436's bands into both halves.** It fixes the one symptom
-  but not the class, which is any stage following any other. Rejected in
-  favour of A1.2.
+  - The framebuffer lies inside `mmu.c`'s first 1 GiB Normal block
+    (`g_level1[0]`, `mmu.c:108-111`).
+  - An NC mapping needs a third MAIR attribute and that block split into a
+    level-2 table, whose 2 MiB entries covering the 2.3 MB buffer become
+    NC. The buffer's address is granted by the firmware at run time,
+    after the MMU is on, so the split means editing live translation
+    tables (break-before-make, TLB maintenance).
+  - The store cost through an NC path is unmeasured.
+  - Not chosen now. It is the next decision if A1.3's binding bar fails.
+- **(c) Clean each row as it is drawn**, in `fb_on_line`. It spreads the
+  cost. But R0440 measured a per-line synchronous clean as a net loss (its
+  D5 reading), so it is not chosen.
+- **(d) Clean only the lines a field changed.** It needs change tracking.
+  Premature.
+- **(e) Draw R0436's bands into both halves.** It fixes one symptom, not
+  the class. Rejected in favour of A1.2.
+- **(f) A call-site flush in the governor** (revision 1). It is correct,
+  but every future presenter must remember it. Replaced by A1.1's
+  driver-level form.
 
 ### A1.5 — Consequences
 
 - `src/hal/rpi4/` only:
-  - `am_fb_rpi4_clear` (`am_fb_rpi4.c/.h`);
-  - the flush call in `gov_present_and_track`;
-  - the clear at each presenting stage's start (`main.c`).
-- `tools/check_rpi4_boot_image.sh` gains a clause: the flush precedes the
-  flip in the present.
+  - `am_fb_rpi4_flip` gains the clean;
+  - `am_fb_rpi4_init` gains the clear;
+  - the flush loop calls the wait hook every 1,024 lines;
+  - the stride comes from `CTR_EL0`;
+  - `main.c`'s printed D5 rule is re-worded.
+- `tools/check_rpi4_boot_image.sh` gains a **source-level** clause, since
+  LTO inlines the function: `am_fb_rpi4_flip`'s body cleans before it
+  posts.
 - The model and host `verify` are unchanged.
-- R0449's Kickstart stage inherits A1 when R0456 merges first. R0449
-  freezes only after its image is re-read clean.
-- **Register:**
-  - C-PC1, the clear colour, with its trigger: a stage that needs a
-    border colour instead;
-  - A1.4(b) with its trigger (A1.3's bar).
+- **The session plan** (the next target session, one sitting):
+  1. R0449's Kickstart stage with R0456, a local image built from R0449's
+     branch plus R0456 (never pushed, L1-d): the photograph and the
+     audio counters;
+  2. main plus R0456's R-PO image: A1.3's reading.
+- R0449 freezes after its Kickstart image is re-read clean.
+
+### A1.6 — Register entries (Gate 5)
+
+- **C-PC1**, the clear colour (black). Trigger: a stage that needs a
+  border colour instead. Owner: Platform Output.
+- **A1.4(b)**, the NC mapping. Trigger: A1.3's binding bar failing, or a
+  later presentation measurement asking for it. Owner: Platform Output.
+- **The scan-out-reads-RAM dependency** (an inference, twice verified).
+  Trigger: any firmware or `config.txt` change to the framebuffer's
+  allocation, or a streak reappearing. Owner: Platform Output.
+- **The step-granular field boundary.** One model step can cross the frame
+  boundary, so a row of the next field can land in the half about to be
+  presented before the flip. The effect pre-exists; it shows at most as a
+  one-line tear. Trigger: a tear observed at the frame boundary. Owner:
+  Platform Output.
+- **The process lesson.** R0436's F-TGT2 carried an owner and a trigger in
+  a validation report that never reached the live register. That is why
+  the trigger was missed at R0444. The row records it as closed, and the
+  practice is noted: every owner and trigger goes into the register when
+  written.
+
+### A1.7 — Francesco's decisions
+
+1. **The binding cost bar, before boot 4 is read:**
+   - (i) capacity ≥ 115 alone, with the overhead reported (recommended);
+   - or (ii) both bars.
+2. **What ships if the binding bar fails:** the clear only (recommended).
+3. **C-PC1:** black for everything outside the model's output.
+4. **Ratification of the amendment.**
 

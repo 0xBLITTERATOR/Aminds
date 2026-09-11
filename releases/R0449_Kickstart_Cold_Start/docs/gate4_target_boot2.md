@@ -1,5 +1,10 @@
 # R0449 session — boot 2 (`kernel8-r0449-main-rpo.img`, merged `main`), 2026-09-11
 
+**Image:** `~/aminds-target-images/kernel8-r0449-main-rpo.img`, 530,640 B,
+sha256 `d2f08964121510c6ae313e430d7145a24de468f417ffcd0815c3be4f0001be7f`.
+This is main `fb2f4d26`'s default image, which contains the R0450, R0452 and
+R0453 merges (checked with `git merge-base --is-ancestor`) and precedes
+R0451. *[Recorded 2026-09-11, R0456 Gate 2 attempt 1 C-3.]*
 **Capture:** `../tests/target/02-R0449_boot2_main_rpo_target.log` (raw UART
 as pasted by Francesco). This image carries no R0449 code: it is `main`
 with R0450, R0452 and R0453 merged. It serves as the A72 reading those

@@ -3,16 +3,26 @@
 **Status:** OPENED 2026-09-11, from R0449's target session.
 - **Gate 0 is complete in substance:** a diagnosis confirmed on the board
   by a diagnostic image (`docs/research_gate0.md`).
-- **Gate 1:** ADR-0052 Amendment A1 PROPOSED 2026-09-11 (A1.1 clean
-  before the flip; A1.2 clean slate per presenting stage; A1.3 the
-  pre-declared reading; A1.4 the NC-mapping alternative).
+- **Gate 1:** ADR-0052 Amendment A1 PROPOSED 2026-09-11.
+- **Gate 2 attempt 1: FAIL, bounded** (three citations; conditions on the
+  audio during the clean, the cost bar, comparability, sources, the clear
+  by construction, on-screen expectations, Amends and register).
+- **Revision 2 applies it:**
+  - the clean moves into `am_fb_rpi4_flip`, with the audio hook every
+    1,024 lines;
+  - the clear moves into `am_fb_rpi4_init`;
+  - a pre-declared reading with a validity rule and a pinned baseline;
+  - the binding bar is put to Francesco (A1.7).
 
 **Milestone:** Historical Boot (a Platform Output behaviour, under
 ADR-0046's classification rule).
 
-**Why a release** (Manifest §28.3): a validated Platform Output behaviour
-changes. ADR-0052 D2's paced present has been shipped and target-validated
-since R0444.
+**Why a release** (Manifest §28.3): the change needs "new technical
+specifications" (ADR-0052 A1) and "new acceptance tests" (A1.3's reading).
+The clause's "a validated machine behavior changes" applies only by
+analogy, since this is Platform Output (ADR-0052's paced present has been
+shipped and target-validated since R0444). *[Corrected 2026-09-11, Gate 2
+attempt 1 B-1b.]*
 
 ## Objective
 
