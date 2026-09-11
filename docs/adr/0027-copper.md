@@ -117,7 +117,8 @@ WAIT/SKIP consume the beam counters R0409 exposed.
    `cop2lc` (uint32, same shape), `copcon` (uint16), `cop_ir1`,
    `cop_ir2` (the internal instruction register — observable state,
    COPINS's referent), `cop_state` (uint8: FETCH1 / FETCH2 /
-   WAITING / WAKEUP — no HALTED state at rev 2; FETCH1 pinned = 0). **Reset — convention CC-17**: the
+   WAITING / WAKEUP — no HALTED state at rev 2; FETCH1 pinned = 0).
+   *(Amendment A1, R0458, ratified 2026-09-11: a fifth value, HALTED, follows WAKEUP; FETCH1 stays pinned = 0.)* **Reset — convention CC-17**: the
    hardware's own startup is UNDETERMINED by the source's admission
    (node002A: a jump register "initialized and its jump strobe
    address hit after power-up … insures a determined startup address
@@ -192,7 +193,13 @@ WAIT/SKIP consume the beam counters R0409 exposed.
      instruction is provided for the Copper**", enumerating the
      only two stop mechanisms (the impossible WAIT; COPEN). Rev 1's
      halt is the recorded rival; deterministic either way;
-     discharge: hardware evidence; row at ratification. **A
+     discharge: hardware evidence; row at ratification.
+     *(Amendment A1, R0458, ratified 2026-09-11: CC-18 is REPLACED by CC-18′. A refused MOVE consumes its
+     two slots and HALTS the Copper until the vertical-blank reload or a
+     CPU access to COPJMP1/2. node0057 does not say "only"; the primary
+     sources are silent, and the halt rests on the admitted class plus
+     WinUAE/vAmiga cross-checks, with a hardware trigger. The two-slot
+     cost below stands.)* **A
      suppressed MOVE still consumes its two slots — 4 CCK — because
      the gate blocks the DESTINATION, never the cycle**: node002A's
      own "RD = RAM data moved by MOVE instruction at IR2 time
@@ -301,7 +308,8 @@ WAIT/SKIP consume the beam counters R0409 exposed.
   affecting system memory" — the runaway RUNS, harmlessly), and
   node0057 enumerates the only stop mechanisms. Rev 1's
   halt-until-reload is the rejected rival, recorded in CC-18's
-  row.
+  row. *(Amendment A1, R0458, ratified 2026-09-11: (D) is SUPERSEDED. The halt is adopted as CC-18′, and
+  "node0057 enumerates the only stop mechanisms" is retracted.)*
 - **(E) Compare WAIT only at claimed slots.** Rejected: the source
   says the waiting Copper is OFF the bus; its comparison is
   internal, per-CCK, and costs one masked compare in the tick.
@@ -319,6 +327,9 @@ WAIT/SKIP consume the beam counters R0409 exposed.
   before then relies on the strobe (which now fires on its
   documented read) — the CC-17 zero-PC window is real only for a
   guest that enables COPEN with NEITHER strobe nor VB, disclosed.
+  *(Amendment A1, R0458, ratified 2026-09-11: Kickstart 1.3 is exactly such a guest: it enables COPEN at f109
+  with neither a strobe nor a prior reload. Under CC-18′ the Copper halts
+  at the first refused pair from PC 0.)*
 - The tick gains the Copper stage after the bitplane engine, gated
   behind `DMAEN && COPEN` (one mask test idle); Gate 4 measures the
   per-CCK delta (the R0408 shape).
@@ -342,6 +353,9 @@ WAIT/SKIP consume the beam counters R0409 exposed.
   starves the CPU indefinitely — re-armed every frame by the VB
   reload, since `cop1lc` is also 0 (the §24.3 zero-PC row,
   corrected: the window is NOT bounded by the first VB).
+  *(Amendment A1, R0458, ratified 2026-09-11: under CC-18′ the Copper halts at the first zero pair and is
+  re-armed at each VB reload, so the CPU is not starved. The unbounded
+  denial holds for LEGAL MOVE runs only.)*
   **Amends, extended:** `am_bus.c`'s bounded-denial comment and its
   acceptance assertion are amended by this release. **§24.3 row:**
   "Unbounded denial under a Copper MOVE run | faithful (the
@@ -366,7 +380,9 @@ WAIT/SKIP consume the beam counters R0409 exposed.
   release flow"); CC-18 ("**blocked MOVE: write suppressed, Copper
   continues** — node0052's full sentence gates the WRITE and
   node0057 enumerates the only stop mechanisms; rev 1's halt is the
-  recorded rival | trigger: hardware evidence; owner: ditto");
+  recorded rival | trigger: hardware evidence; owner: ditto")
+  *(Amendment A1, R0458, ratified 2026-09-11: the CC-18 row is rewritten as CC-18′ at R0458's Gate 5, with its
+  trigger and the open details of A1.3.)*;
   SRC-2 ("Copper destination ranges — THREE printed statements:
   node0052 ($80+/CDANG $40-$7E/never $00-$3E, modelled — its own
   '$FF' ceiling contradicted by node0054's $100/$180 MOVEs and read

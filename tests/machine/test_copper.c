@@ -717,14 +717,34 @@ static void test_group2_move(void)
 }
 
 /* ================================================================== *
- * GROUP 3 - the CDANG gate: SUPPRESS AND CONTINUE (CC-18, inverted at
- *           revision 2 on node0052's full sentence)
+ * GROUP 3 - the CDANG gate: A REFUSED MOVE HALTS THE COPPER
+ *           (CC-18', R0458 / ADR-0027 Amendment A1, ratified
+ *           2026-09-11; it replaced CC-18 "suppress and continue")
  * ================================================================== */
+
+/* Elapses one colour clock at a time until the Copper is HALTED; the
+ * beam position of that colour clock is reported. */
+static int run_to_halt(am_machine_t *m, uint32_t guard, uint16_t *out_h)
+{
+    while (guard-- > 0u) {
+        if (am_bus_elapse(&m->bus, 1u, &m->memory) != AM_OK) {
+            return 0;
+        }
+        if (m->chipset.cop_state == (uint8_t)AM_CHIPSET_COP_HALTED) {
+            if (out_h != NULL) {
+                *out_h = m->timing.hpos;
+            }
+            return 1;
+        }
+    }
+    return 0;
+}
+
 static void test_group3_cdang(void)
 {
     printf("test_group3_cdang\n");
 
-    /* A blocked MOVE, then an allowed one: the list must CONTINUE. */
+    /* A refused MOVE, then an allowed one: the list must HALT. */
     CHECK(compose(&g_m) == AM_OK, "a machine composes");
     list_put(&g_m, LIST1, 0u, move_ir1(OFF_BLTDDAT), 0xFFFFu);   /* $000 - never */
     list_put(&g_m, LIST1, 1u, move_ir1(OFF_BPL1MOD), (uint16_t)MARK1);
@@ -732,33 +752,33 @@ static void test_group3_cdang(void)
     if (drive_to_hpos(&g_m, 0x0020u)) {
         arm(&g_m, LIST1);
         CHECK(am_bus_elapse(&g_m.bus, 20u, &g_m.memory) == AM_OK
-                  && g_m.chipset.bpl1mod == (int16_t)MARK1,
-              "*** a MOVE to $000 is BLOCKED and THE NEXT INSTRUCTION EXECUTES - "
-              "convention CC-18, inverted at revision 2 on node0052's full sentence: "
-              "the gate \"prevents a runaway Copper ... from accidentally affecting "
-              "system memory\", so the runaway RUNS, harmlessly; and node0057 states "
-              "outright that \"No stop instruction is provided for the Copper\"");
+                  && g_m.chipset.cop_state == (uint8_t)AM_CHIPSET_COP_HALTED
+                  && g_m.chipset.bpl1mod != (int16_t)MARK1
+                  && g_m.chipset.cop_pc == LIST1 + 4u,
+              "*** a MOVE to $000 is REFUSED and THE COPPER HALTS: the next "
+              "instruction never executes, and the PC stands past the refused pair - "
+              "CC-18' (ADR-0027 A1): the primary sources are silent on a refused MOVE; "
+              "Kickstart 1.3 relies on the halt (copinit + $A0), Francesco's A500 "
+              "shows no garbage, WinUAE and vAmiga halt");
     } else {
         CHECK(0, "the machine reached hpos $20");
     }
 
-    /* ...and it still costs its two slots (NF-7a, sourced to node002A). */
+    /* ...and it still costs its two slots: the halt lands on the IR2
+     * cycle, exactly where an allowed MOVE's write lands. */
     {
-        uint16_t v_blocked = 0u;
-        uint16_t h_blocked = 0u;
-        uint16_t v_plain = 0u;
+        uint16_t h_halt = 0u;
         uint16_t h_plain = 0u;
-        int got_blocked;
+        int got_halt;
         int got_plain;
 
         CHECK(compose(&g_m) == AM_OK, "a machine composes");
         list_put(&g_m, LIST1, 0u, move_ir1(OFF_BLTDDAT), 0xFFFFu);
-        list_put(&g_m, LIST1, 1u, move_ir1(OFF_BPL1MOD), (uint16_t)MARK1);
-        list_put(&g_m, LIST1, 2u, wait_ir1(0xFFu, 0xFEu), wait_ir2(0x7Fu, 0xFEu));
-        got_blocked = drive_to_hpos(&g_m, 0x0020u);
-        if (got_blocked) {
+        list_put(&g_m, LIST1, 1u, wait_ir1(0xFFu, 0xFEu), wait_ir2(0x7Fu, 0xFEu));
+        got_halt = drive_to_hpos(&g_m, 0x0020u);
+        if (got_halt) {
             arm(&g_m, LIST1);
-            got_blocked = run_to_mark(&g_m, 64u, &v_blocked, &h_blocked);
+            got_halt = run_to_halt(&g_m, 64u, &h_halt);
         }
         CHECK(compose(&g_a) == AM_OK, "a second machine composes");
         list_put(&g_a, LIST1, 0u, move_ir1(OFF_BPL1MOD), (uint16_t)MARK1);
@@ -766,19 +786,17 @@ static void test_group3_cdang(void)
         got_plain = drive_to_hpos(&g_a, 0x0020u);
         if (got_plain) {
             arm(&g_a, LIST1);
-            got_plain = run_to_mark(&g_a, 64u, &v_plain, &h_plain);
+            got_plain = run_to_mark(&g_a, 64u, NULL, &h_plain);
         }
-        CHECK(got_blocked && got_plain && h_blocked == (uint16_t)(h_plain + 4u),
-              "*** and the SUPPRESSED MOVE STILL COSTS ITS 4 CCK: the same list with "
-              "the blocked instruction removed reaches its marker exactly four colour "
-              "clocks earlier. node002A makes this sourced rather than chosen - \"RD = "
-              "RAM data moved by MOVE instruction at IR2 time directly from RAM to the "
-              "address given by the DA field\" - the fetch and the write are ONE cycle, "
-              "so the gate blocks the destination and never the cycle");
+        CHECK(got_halt && got_plain && h_halt == h_plain,
+              "*** and the REFUSED MOVE STILL COSTS ITS TWO SLOTS: the halt takes effect "
+              "on the colour clock an allowed MOVE's write lands on - node002A: \"RD = "
+              "RAM data moved by MOVE instruction at IR2 time\"; the gate blocks the "
+              "destination, never the cycle");
     }
 
-    /* COPCON's own address is inside the never-range - the source's own
-     * irony, and an observable: a list cannot grant itself CDANG. */
+    /* COPCON's own address is inside the never-range: a list cannot
+     * grant itself CDANG - and now the attempt halts it. */
     CHECK(compose(&g_m) == AM_OK, "a machine composes");
     list_put(&g_m, LIST1, 0u, move_ir1(OFF_COPCON), COPCON_CDANG);
     list_put(&g_m, LIST1, 1u, move_ir1(OFF_BPL1MOD), (uint16_t)MARK1);
@@ -786,30 +804,31 @@ static void test_group3_cdang(void)
     if (drive_to_hpos(&g_m, 0x0020u)) {
         arm(&g_m, LIST1);
         (void)am_bus_elapse(&g_m.bus, 20u, &g_m.memory);
-        CHECK(g_m.chipset.copcon == 0x0000u && g_m.chipset.bpl1mod == (int16_t)MARK1,
+        CHECK(g_m.chipset.copcon == 0x0000u && g_m.chipset.bpl1mod != (int16_t)MARK1
+                  && g_m.chipset.cop_state == (uint8_t)AM_CHIPSET_COP_HALTED,
               "*** a Copper list CANNOT GRANT ITSELF CDANG: COPCON's own address $02E "
-              "is inside node0052's never-range ($00-$3E), which the source states "
-              "while explaining the protection it provides - and the list continues");
+              "is inside node0052's never-range ($00-$3E) - and under CC-18' the "
+              "attempt halts the list");
     } else {
         CHECK(0, "the machine reached hpos $20");
     }
 
-    /* $40-$7E: the CDANG range itself. Nothing in it is claimed by this
-     * milestone (ADR-0027 Decision 7), so what is asserted is what is
-     * true: the gate changes the DESTINATION's fate, not the list's. */
+    /* $40-$7E: the CDANG range. Without CDANG the MOVE is refused and
+     * the Copper halts; with it the list runs on. */
     {
-        int continued_without;
+        int halted_without;
         int continued_with;
 
         CHECK(compose(&g_m) == AM_OK, "a machine composes");
         list_put(&g_m, LIST1, 0u, move_ir1(OFF_BLTCON0), 0xFFFFu);
         list_put(&g_m, LIST1, 1u, move_ir1(OFF_BPL1MOD), (uint16_t)MARK1);
         list_put(&g_m, LIST1, 2u, wait_ir1(0xFFu, 0xFEu), wait_ir2(0x7Fu, 0xFEu));
-        continued_without = drive_to_hpos(&g_m, 0x0020u);
-        if (continued_without) {
+        halted_without = drive_to_hpos(&g_m, 0x0020u);
+        if (halted_without) {
             arm(&g_m, LIST1);
             (void)am_bus_elapse(&g_m.bus, 20u, &g_m.memory);
-            continued_without = (g_m.chipset.bpl1mod == (int16_t)MARK1);
+            halted_without = (g_m.chipset.bpl1mod != (int16_t)MARK1
+                              && g_m.chipset.cop_state == (uint8_t)AM_CHIPSET_COP_HALTED);
         }
         CHECK(compose(&g_a) == AM_OK, "a machine composes");
         list_put(&g_a, LIST1, 0u, move_ir1(OFF_BLTCON0), 0xFFFFu);
@@ -822,12 +841,10 @@ static void test_group3_cdang(void)
             (void)am_bus_elapse(&g_a.bus, 20u, &g_a.memory);
             continued_with = (g_a.chipset.bpl1mod == (int16_t)MARK1);
         }
-        CHECK(continued_without && continued_with,
-              "*** the $40-$7E range runs either way: SRC-2 is resolved on node0052's "
-              "ranges ($00-$3E never, $40-$7E under CDANG, $80+ always), and with no "
-              "blitter in this milestone every destination in that range is unclaimed "
-              "and vanishes whichever side of the gate it falls on (ADR-0027 D7, "
-              "stated rather than left as a silent equivalence)");
+        CHECK(halted_without && continued_with,
+              "*** the $40-$7E range is the gate's own: WITHOUT CDANG a MOVE there is "
+              "refused and the Copper halts; WITH CDANG the list runs on - SRC-2 on "
+              "node0052's ranges ($00-$3E never, $40-$7E under CDANG, $80+ always)");
         CHECK(g_a.chipset.copcon == COPCON_CDANG && g_m.chipset.copcon == 0u,
               "...and the CPU's own path to COPCON is never CDANG-gated: the two "
               "machines differ in exactly the bit the test set");
@@ -847,6 +864,98 @@ static void test_group3_cdang(void)
               "manual's own sample list (node0054) MOVEs to BPLCON0 $100 and COLOR00 "
               "$180 with CDANG never set, so \"$80 and above\" is the working reading "
               "and the ceiling is recorded as contradicted");
+    } else {
+        CHECK(0, "the machine reached hpos $20");
+    }
+}
+
+/* ================================================================== *
+ * GROUP 3b - HALTED: off the bus, and its two exits (R0458)
+ * ================================================================== */
+static int halt_at_list1(am_machine_t *m)
+{
+    if (compose(m) != AM_OK) {
+        return 0;
+    }
+    list_put(m, LIST1, 0u, move_ir1(OFF_BLTDDAT), 0xFFFFu);
+    list_put(m, LIST1, 1u, move_ir1(OFF_BPL1MOD), (uint16_t)MARK1);
+    list_put(m, LIST1, 2u, wait_ir1(0xFFu, 0xFEu), wait_ir2(0x7Fu, 0xFEu));
+    if (!drive_to_hpos(m, 0x0020u)) {
+        return 0;
+    }
+    arm(m, LIST1);
+    return run_to_halt(m, 64u, NULL);
+}
+
+static void test_group3b_halted(void)
+{
+    unsigned i;
+    int off_bus;
+
+    printf("test_group3b_halted\n");
+
+    /* Off the bus: no Copper claim on any colour clock, no fetch. */
+    CHECK(halt_at_list1(&g_m), "the Copper halts on a refused MOVE");
+    off_bus = 1;
+    for (i = 0u; i < 400u && off_bus; i++) {
+        if (am_bus_elapse(&g_m.bus, 1u, &g_m.memory) != AM_OK
+                || am_chipset_copper_claims(&g_m.chipset)
+                || g_m.chipset.cop_pc != LIST1 + 4u) {
+            off_bus = 0;
+        }
+    }
+    CHECK(off_bus && g_m.chipset.cop_state == (uint8_t)AM_CHIPSET_COP_HALTED,
+          "*** a HALTED Copper is OFF THE BUS: no slot claimed and no word fetched "
+          "over 400 colour clocks - every even slot is the CPU's again");
+
+    /* A COPEN toggle does not restart it (left open by A1.3, with the
+     * trigger; the model keeps it halted until an exit). */
+    CHECK(halt_at_list1(&g_m), "the Copper halts on a refused MOVE");
+    chip_write(&g_m, AM_CHIPSET_CUSTOM_DMACON, (uint16_t)DMACON_COPEN);   /* clear */
+    (void)am_bus_elapse(&g_m.bus, 8u, &g_m.memory);
+    chip_write(&g_m, AM_CHIPSET_CUSTOM_DMACON, (uint16_t)(DMACON_SET | DMACON_COPEN));
+    (void)am_bus_elapse(&g_m.bus, 40u, &g_m.memory);
+    CHECK(g_m.chipset.cop_state == (uint8_t)AM_CHIPSET_COP_HALTED
+              && g_m.chipset.bpl1mod != (int16_t)MARK1,
+          "*** a COPEN toggle KEEPS the Copper HALTED (ADR-0027 A1.3, left open with "
+          "the hardware trigger)");
+
+    /* Exit 1: the vertical-blank reload, even with COPEN off. */
+    CHECK(halt_at_list1(&g_m), "the Copper halts on a refused MOVE");
+    chip_write(&g_m, AM_CHIPSET_CUSTOM_DMACON, (uint16_t)DMACON_COPEN);   /* clear */
+    CHECK(drive_to(&g_m, 0u, 2u), "the beam reaches the next frame's (0, 2)");
+    CHECK(g_m.chipset.cop_state == (uint8_t)AM_CHIPSET_COP_FETCH1
+              && g_m.chipset.cop_pc == LIST1,
+          "*** the VERTICAL-BLANK RELOAD clears HALTED, COPEN off or not: the state is "
+          "FETCH1 and the PC is COP1LC again (D5, node002A: \"COP1LC is automatically "
+          "used at the beginning of each vertical blank time\")");
+
+    /* Exit 2: a CPU READ of COPJMP1 (F-4: the manual's own startup strobes
+     * with a read), through the bus. */
+    CHECK(halt_at_list1(&g_m), "the Copper halts on a refused MOVE");
+    list_put(&g_m, LIST2, 0u, move_ir1(OFF_BPL1MOD), (uint16_t)MARK1);
+    list_put(&g_m, LIST2, 1u, wait_ir1(0xFFu, 0xFEu), wait_ir2(0x7Fu, 0xFEu));
+    chip_write(&g_m, AM_CHIPSET_CUSTOM_COP1LCH, (uint16_t)((LIST2 >> 16) & 0x0007u));
+    chip_write(&g_m, AM_CHIPSET_CUSTOM_COP1LCL, (uint16_t)(LIST2 & 0xFFFEu));
+    (void)bus_read16(&g_m, 0x00DFF000u + OFF_COPJMP1);
+    CHECK(run_to_mark(&g_m, 64u, NULL, NULL),
+          "*** a CPU READ of COPJMP1 RESUMES a halted Copper at COP1LC (node0050/"
+          "node0051; F-4's read strobe): the new list's MOVE lands");
+
+    /* SKIP over a refused MOVE: the model never fetches the skipped pair,
+     * so it does NOT halt (recorded divergence, ADR-0027 A1.3). */
+    CHECK(compose(&g_m) == AM_OK, "a machine composes");
+    list_put(&g_m, LIST1, 0u, wait_ir1(0x00u, 0x00u), skip_ir2(0x7Fu, 0xFEu));   /* always skips */
+    list_put(&g_m, LIST1, 1u, move_ir1(OFF_BLTDDAT), 0xFFFFu);
+    list_put(&g_m, LIST1, 2u, move_ir1(OFF_BPL1MOD), (uint16_t)MARK1);
+    list_put(&g_m, LIST1, 3u, wait_ir1(0xFFu, 0xFEu), wait_ir2(0x7Fu, 0xFEu));
+    if (drive_to_hpos(&g_m, 0x0020u)) {
+        arm(&g_m, LIST1);
+        CHECK(run_to_mark(&g_m, 64u, NULL, NULL)
+                  && g_m.chipset.cop_state != (uint8_t)AM_CHIPSET_COP_HALTED,
+              "*** a satisfied SKIP over a refused MOVE does NOT halt: the model never "
+              "fetches the skipped pair (D4's SKIP shape). WinUAE and vAmiga halt here - "
+              "the recorded divergence of ADR-0027 A1.3, with the same trigger");
     } else {
         CHECK(0, "the machine reached hpos $20");
     }
@@ -1724,6 +1833,7 @@ int main(void)
     test_group2_move();
     printf("\n");
     test_group3_cdang();
+    test_group3b_halted();
     printf("\n");
     test_group4_wait_vectors();
     printf("\n");
