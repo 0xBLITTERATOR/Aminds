@@ -61,3 +61,18 @@ profile or a host A/B would then attribute the loss.
   dispositions), R0454 does not pass Gate 4, and the DMA path would not
   ship.
 - **The disposition is Francesco's.**
+
+## Francesco's disposition (2026-09-11)
+
+**"1 Regola alla lettera"**: the pre-declared rule applies as written.
+- **R0454 does not pass Gate 4.** D8.5's band clause failed on the scale
+  and on R-PO, and A2.3 admits no further exception.
+- **The DMA path does not ship** (D8's dispositions, ADR-0048 D5's branch).
+  `main` keeps the polled path.
+- **R0454 returns to its specification.** An ADR-0056 Amendment A3
+  corrects D8.5's band criterion, which compares a window's extremes
+  against a band made of end-of-run values. It follows the usual course:
+  a blind Gate 2, Francesco's ratification, then a new target reading of
+  every D8 item under the corrected criterion.
+- The branch `release/r0454-audio-dma-delivery` keeps the DMA code, with
+  A1 and A2, unmerged.
