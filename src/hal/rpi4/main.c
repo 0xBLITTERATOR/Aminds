@@ -209,7 +209,9 @@ static void audio_drain_cb(void *ctx)
     am_audio_rpi4_drain((am_audio_rpi4_t *)ctx);
 }
 
-#ifndef AM_ENGINE_PROFILE   /* the R-PO stage's own sinks; the stage is skipped in the research image */
+/* R0449: also compiled out of the Kickstart image, which compiles the R-PO
+ * stages out (their only users; -Werror would reject them unused). */
+#if !defined(AM_ENGINE_PROFILE) && !defined(AMINDS_KICKSTART)   /* the R-PO stage's own sinks; the stage is skipped in the research image */
 
 /* R-PO: a display sink that reads NOTHING (the bus still calls
  * am_chipset_display_line and this on_line, but no pixels are copied), to
@@ -306,7 +308,7 @@ static void lut_on_line(void *ctx, const am_display_line_t *line)
     }
 }
 
-#endif /* !AM_ENGINE_PROFILE */
+#endif /* !AM_ENGINE_PROFILE && !AMINDS_KICKSTART */
 
 /* R-PO: print the SoC's core temperature and throttle flags, to answer
  * thermal-vs-not directly. throttled bit1 = ARM freq capped NOW, bit2 =
@@ -464,6 +466,7 @@ static void gov_present_and_track(void)
     am_audio_rpi4_elastic_field(&g_audio);   /* slow tracking, once/field (D3) */
 }
 
+#ifndef AMINDS_KICKSTART   /* R0449: its one user, the R-PO +pacing stage, is compiled out of the Kickstart image */
 /*
  * D5 CAPACITY variant (throttle OFF). Runs the full governor code path -
  * deadline arithmetic (computed to charge its cost), the flip round-trip and
@@ -479,6 +482,7 @@ static void gov_field_measure(void *ctx)
     (void)deadline;   /* computed to charge its cost; intentionally NOT waited */
     gov_present_and_track();
 }
+#endif /* !AMINDS_KICKSTART */
 
 /*
  * D4(c) PACED variant (throttle ON). The real governor loop: after the
@@ -519,6 +523,58 @@ static void gov_field_paced(void *ctx)
         }
     }
 }
+
+#ifdef AMINDS_KICKSTART
+/*
+ * R0449 - the Kickstart stage's two HAL-side callbacks (guest_run_kickstart
+ * owns the loop; the governor and the audio device are this file's).
+ *
+ * ks_on_start: called once after the ROM load, the reset and the sinks'
+ * attach, before the first step - the governor prime, then R0447's counter
+ * procedure (the LISTEN stage's four lines): zero the audio counters, re-arm
+ * the instrument (gov_field_paced zeroes fifo_empty_drains/max_drain_gap once
+ * more 1 s of Amiga time in, start-up gaps excluded - R0447 boot 10), clear
+ * the PWM flags. Every status line's figure is cumulative from that arm.
+ */
+static void ks_on_start(void *ctx)
+{
+    (void)ctx;
+    gov_prime();
+    am_audio_rpi4_reset_counters(&g_audio);
+    g_gapo_armed = 0;
+    (void)am_audio_rpi4_pwm_flags_clear();
+}
+
+/*
+ * ks_on_status: the HAL half of each 5 s status line - the FIFO starvation
+ * counters (acceptance 7) and the SoC's throttle flags and temperature
+ * (acceptance 5 asks throttled = 0x0 over the run, and a stage that never
+ * ends has no "after" at which print_health could read it). One mailbox
+ * round-trip per 5 s; the framebuffer driver's wait hook drains the audio
+ * FIFO while it spins (R0447).
+ */
+static void ks_on_status(void *ctx)
+{
+    uint64_t freq;
+    uint32_t temp_mC = 0u;
+    uint32_t thr = 0u;
+
+    (void)ctx;
+    __asm__ volatile("mrs %0, cntfrq_el0" : "=r"(freq));
+    uart0_puts(" fifo_empty_drains=");
+    put_dec((uint64_t)g_audio.fifo_empty_drains);
+    uart0_puts(" max_drain_gap_us=");
+    put_dec((g_audio.max_drain_gap * 1000000u) / freq);
+    if (am_fb_rpi4_query_health(&temp_mC, &thr)) {
+        uart0_puts(" throttled=0x");
+        put_hex32(thr);
+        uart0_puts(" temp_mC=");
+        put_dec((uint64_t)temp_mC);
+    } else {
+        uart0_puts(" health=query-failed");
+    }
+}
+#endif /* AMINDS_KICKSTART */
 #endif /* !AM_ENGINE_PROFILE */
 
 /* ------------------------------------------------------------------ */
@@ -1199,6 +1255,35 @@ void kernel_main(uint64_t entry_exception_level)
     }
 #endif /* !AM_ENGINE_PROFILE */
 
+#ifdef AMINDS_KICKSTART
+    /* ---------------------------------------------------------------
+     * R0449 - THE KICKSTART STAGE, for ever (release document scope item
+     * 3). Only in the image configured with AMINDS_KICKSTART_ROM: the
+     * bring-up stages and the R0447 scale above run first (the scale is the
+     * standing first test), then Kickstart 1.3 rev 34.5 from reset, paced
+     * by the governor, drawing through the framebuffer sink and feeding the
+     * audio sink, until power-off. The R-PO measurement stages below are
+     * compiled out of this image (they are in every other one), and nothing
+     * after this stage runs in it: guest_run_kickstart returns only on a
+     * failure, and kernel_main then returns into boot.S's wfe loop.
+     * --------------------------------------------------------------- */
+    if (am_fb_rpi4_init(&g_fb) == 0 && am_audio_rpi4_init(&g_audio) == 0) {
+        int ks;
+
+        g_fb_sink = am_fb_rpi4_sink(&g_fb);
+        g_audio_sink = am_audio_rpi4_sink(&g_audio);
+        ks = guest_run_kickstart(&g_machine, &g_fb_sink, &g_audio_sink,
+                                 audio_drain_cb, &g_audio,
+                                 ks_on_start, gov_field_paced, ks_on_status,
+                                 &g_machine);
+        uart0_puts("\n*** R0449: the Kickstart stage STOPPED (code ");
+        put_dec((uint64_t)(unsigned)ks);
+        uart0_puts(") - send the whole capture, do not interpret it. Halting. ***\n");
+    } else {
+        uart0_puts("[R0449] fb/audio init failed - no Kickstart stage. Halting.\n");
+    }
+    return;
+#else
     uart0_puts("\n=== Aminds R-PO - Platform Output cost (RTF-3) ===\n");
     if (am_fb_rpi4_init(&g_fb) == 0 && am_audio_rpi4_init(&g_audio) == 0) {
         unsigned r_hook;
@@ -1474,6 +1559,7 @@ void kernel_main(uint64_t entry_exception_level)
     } else {
         uart0_puts("[R-PO+pacing] device init failed - cannot measure (send the capture)\n");
     }
+#endif /* AMINDS_KICKSTART */
 #endif /* !AM_ENGINE_PROFILE */
 
 #ifdef AM_ENGINE_PROFILE
