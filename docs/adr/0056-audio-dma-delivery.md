@@ -1283,7 +1283,7 @@ exception is admitted on it.
 
 ## Amendment A3 (R0454, PROPOSED 2026-09-11, revision 4) — D8.5's band: the end-of-run step against R0447's end-of-run band, the window reported with the instruments that explain it
 
-**Status:** PROPOSED, revision 4. Gate 2 closed: attempt 3 PASS WITH CONDITIONS, C-1–C-6 and m-1–m-7 applied in this revision. It comes from R0454's final target
+**Status:** PROPOSED, revision 4. Gate 2 closed: attempt 3 PASS WITH CONDITIONS (C-1–C-6, m-1–m-7), and attempt 4, a mechanical verification pass, PASS WITH CONDITIONS (c-1–c-3, m-1–m-5). Every one is applied in this revision. It comes from R0454's final target
 session (boots A and B, 2026-09-11;
 `releases/R0454_Audio_DMA_Delivery/docs/gate4_target_bootA_final.md`,
 `gate4_target_bootB_final.md`).
