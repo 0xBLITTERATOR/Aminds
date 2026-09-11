@@ -1,6 +1,6 @@
 # ADR-0056 — Audio DMA delivery: the PWM FIFO fed by a DREQ-paced DMA-Lite channel from a segment chain with per-segment holds
 
-- **Status:** **Amendment A1 (R0454 Gate 3 finding F2, the watchdog's rule-1 origin) PROPOSED 2026-09-11; see the end of this document.** **RATIFIED by Francesco in writing, 2026-09-11 ("ratifico R0454")**, revision 4, covering D9's decisions as recommended:
+- **Status:** **Amendment A1 (R0454 Gate 3 finding F2, the watchdog's rule-1 origin) PROPOSED 2026-09-11, revision 2; see the end of this document.** **RATIFIED by Francesco in writing, 2026-09-11 ("ratifico R0454")**, revision 4, covering D9's decisions as recommended:
   1. the ADR-0052 D3 amendment, carried in R0454 under §28.3 as inseparable from its objective;
   2. the ≤ 0.58 ms recovery bound;
   3. the prefill to `TARGET_FILL` (≈ 42 ms), with Kickstart's `rs_step` band reported only;
@@ -394,7 +394,10 @@ lines:
   - **rule 1:** the engine seen in a hold whose in-memory link is **not**
     self for more than **three laps (0.87 ms), counted from the
     completion of the link's `dsb sy`** (D4's two-lap maximum plus one
-    lap of margin for the clean's latency and call sampling);
+    lap of margin for the clean's latency and call sampling).
+    *(Amendment A1, PROPOSED: the origin moves to the first producer call
+    that observes the engine in the re-linked hold. Counted from the link,
+    the rule false-trips on D4's own recovery paths.)*
   - **rule 2, only while `CONBLK_AD` maps to a segment CB:** `CONBLK_AD`
     and `TXFR_LEN` unchanged across calls spanning more than 2 ms (43 % of
     a segment). In a segment, `TXFR_LEN` falls monotonically, so equality
@@ -403,6 +406,13 @@ lines:
     through 32 values, so two samples could match by chance. There the
     output is already R1's hold, and rule 1 catches a stall as soon as an
     append links the hold, so no coverage is lost.
+    *(Amendment A1, PROPOSED: two corrections to this paragraph.
+    (1) Under A1, rule 1 catches such a stall three laps after the first
+    sighting of the re-linked hold, not as soon as the append links it.
+    (2) "The output is already R1's hold" holds for a starving engine that
+    loops in a self-linked hold. It does not hold for a stalled engine: a
+    stalled engine writes nothing, so the FIFO empties and the PWM gaps
+    (RPTL = 0, alternative (L)).)*
 
 Each is counted (`dma_errors`, `dma_stalls`) and triggers the fallback.
 
@@ -680,90 +690,212 @@ check cannot see it.
 
 ---
 
-## Amendment A1 (R0454, PROPOSED 2026-09-11) — the stall watchdog's rule 1 is timed from the first sighting of the re-linked hold
+## Amendment A1 (R0454, PROPOSED 2026-09-11, revision 2) — the stall watchdog's rule 1 is timed from the first sighting of the re-linked hold
 
-**Status:** PROPOSED (R0454 Gate 3 finding F2). A blind Gate 2 review
-(Opus) is next; ratification is Francesco's. This follows the R0446
-precedent for an amendment of a ratified ADR found at Gate 3: the code
-keeps the ratified rule until the amendment is ratified (Manifest §11.1).
+**Status:** PROPOSED (R0454 Gate 3 finding F2), revision 2.
+- **Gate 2 attempt 1** (blind, Opus;
+  `releases/R0454_Audio_DMA_Delivery/docs/gate2_review_a1_attempt1.md`):
+  FAIL on one citation defect (B-1). The technical decision was endorsed.
+- **In revision 2:** B-1, C-1–C-6 and m-1–m-7 applied. A mechanical
+  verification pass follows, then Francesco's ratification.
+- **The procedure** follows the R0446 precedent: ADR-0054 D3 Amendment A1,
+  raised at that release's Gate 4 under D5's failure branch, for amending a
+  ratified ADR inside its own open release. The steps are a blind Gate 2,
+  Francesco's ratification, then a Gate 3 addendum. Until ratification the
+  code keeps the ratified form (Manifest §11.1).
 
-**Evidence:** `releases/R0454_Audio_DMA_Delivery/docs/gate3_notes.md` F2,
-and the host unit `tests/host/test_pwm_dma_chain.c` on branch
-`release/r0454-audio-dma-delivery` (`2ff51412`).
+**Release (§28.3).**
+- A1 changes a specification and requires new acceptance tests.
+- It stays in R0454 because the mechanism it corrects is R0454's own: it is
+  unfrozen and not validated on the target. No validated behaviour changes.
 
-**Amends:** D7's rule 1 of the stall watchdog. The rest of D7 (rule 2, the
-self-test, the fallback sequence) and D4's bound are unchanged.
+**Evidence** (on branch `release/r0454-audio-dma-delivery` at `2ff51412`
+only, not on `main`):
+- `releases/R0454_Audio_DMA_Delivery/docs/gate3_notes.md` F2;
+- the host unit `tests/host/test_pwm_dma_chain.c`;
+- the review's reproduction (its Appendices A and B).
+
+**Amends D7:**
+- rule 1 of the stall watchdog;
+- the rule-2 paragraph's sentence "rule 1 catches a stall as soon as an
+  append links the hold", which A1 makes false. Its other sentence, "the
+  output is already R1's hold", was already wrong for a stalled engine (not
+  a starving one), and is corrected in the same annotation.
+
+Both are annotated in place. The rest of D7 is unchanged (rule 2, the
+self-test, the fallback sequence), and so is D4's bound.
 
 ### A1.1 — The conflict
 
-- **D7's rule 1, as ratified:** a trip when the engine is seen in a hold
+- **D7's rule 1, as ratified:** it trips when the engine is seen in a hold
   whose in-memory link is not self "for more than three laps (0.87 ms),
   counted from the completion of the link's `dsb sy`".
-- **D4's bound** is ≤ two laps **in the hold** after the link is visible.
-  The engine may **enter** an already re-linked tail hold well after the
-  link: after the remainder of `C_tail`, up to one segment (4.6 ms). It
-  then plays one lap there, which is D4's own second bullet.
-- **Two paths.** Measured from the link, such an entry exceeds three laps
-  on two paths, both reproduced in the host unit:
+- **D4's bound:** at most two laps **in the hold** after the link is
+  visible.
+- **A later entry is legitimate.** The engine may **enter** an already
+  re-linked tail hold well after the link: after the remainder of
+  `C_tail`, up to one segment (4.6 ms) later. It then plays one lap there,
+  which is D4's own second bullet.
+- **Two paths.** Counted from the link, such an entry exceeds three laps on
+  two paths, both reproduced in the host unit and again by the review:
   1. a late link made while the engine is inside `C_tail` (18 trips in
      T5);
-  2. at queue depth 1, the engine crossing from `C_{tail−1}` into
-     `C_tail` between the call's `CONBLK_AD` read and the link's
-     visibility. This one is **not** a late link by D8's definition. T5c
-     reproduces it deterministically, with D8's counters clean: a trip
-     1.15 ms after the link.
-- **The consequence.** A trip is a stall, and the fallback is sticky
-  (D7). One such trip would fail D8.2 and silently turn the rest of the
-  boot polled.
+  2. at queue depth 1, the engine crossing from `C_{tail−1}` into `C_tail`
+     between the call's `CONBLK_AD` read and the link's visibility. This
+     one is **not** a late link by D8's definition. T5c reproduces it
+     deterministically: a trip 128 words (1.15 ms) after the link, with
+     D8's counters clean.
+- **The consequence.** A trip counts as a stall, and the fallback is
+  sticky (D7). One such trip would fail D8.2 and turn the rest of the boot
+  polled. The only visible sign would be the recorded reason in the log.
 
 ### A1.2 — The decision
 
 **Rule 1 becomes:** the engine seen in a hold whose in-memory link is not
 self for more than three laps, **counted from the first producer call that
-observes the engine in that hold after the link, timed after that call's
-`CONBLK_AD` read.** The sighting call itself does not judge.
+observes the engine in that hold after the link.** That call records the
+time after its `CONBLK_AD` read, in program order. The sighting call itself
+does not judge.
 
-- **Why it is safe:**
-  - an engine already in the hold when the link becomes visible leaves
-    within two laps of visibility, which is at or before its first
-    sighting;
-  - an engine entering later leaves within one lap of its entry, which
-    is at or before the first sighting.
+**The bound: two laps after the first sighting.** A healthy engine leaves a
+re-linked hold within two laps of the first sighting (the review, §2.2).
+- If it was in the hold, or had just fetched it, when the link became
+  visible, it leaves within two laps of visibility (D4). The sighting is
+  after visibility.
+- If it entered later, it leaves within one lap of its entry. The sighting
+  is at or after the entry.
 
-  So a healthy engine never exceeds three laps from a sighting.
-- **What it costs:**
-  - a genuine stall in a re-linked hold is detected three laps after the
-    first sighting, instead of three laps after the link, which is at most
-    one producer-call interval later;
-  - one extra timer read, on the first sighting only.
-- **Unaffected:** the re-fetch self-test (D7 stage 2). `H_init` is the
-  hold the engine occupies at the link, so "from the `dsb`" is exact
-  there.
+**The margin: the third lap (288.6 µs).** The new origin is an
+observation of the engine itself, so it already absorbs the clean's latency
+and call sampling. The lap now covers three things:
+- the engine's CB-fetch latency;
+- a lap slowed by bus contention;
+- any hardware reordering of the timer read against the earlier Device
+  load. No stored source establishes that a `CNTPCT_EL0` read is ordered
+  after an earlier Device load in hardware, and the safety does not depend
+  on it: the skew is at most the loads in flight, orders of magnitude below
+  one lap. F1's fix to the self-tests stands on the same footing.
+
+**The premises the safety rests on,** each one edit from a false trip (the
+review's mutants Mb and Mc show this):
+- **P1:** D4's bound, ratified.
+- **P2:** within a producer call the watchdog runs before the appends, so
+  the sighting belongs to a call strictly after the link's call.
+- **P3:** `seen[h]` is reset exactly where `linked[h]` rises, the only
+  place it does. A slot is freed only once the engine has been observed
+  past it (D4's free rule). So a sighting always belongs to the current
+  generation of the hold.
+- **P4:** the timer is monotonic and the producer is not re-entrant (no
+  hook, UART or mailbox call inside it), so `now` − `t_seen` cannot wrap.
+
+**The corollary: A1 only removes trips.** Because `t_seen` ≥ `t_link`, on
+the same engine trajectory every trip the amended rule makes is also a trip
+the ratified rule makes, at the same call.
+
+**What it costs.**
+- **When stalls are detected:** at the first call more than three laps
+  after the first sighting. The first sighting is at most one call interval
+  after the later of the link and the engine's entry. So the worst case is
+  **three laps plus two call intervals, from the later of the link and the
+  entry.**
+  - Engine already in the hold at the link: at most one call interval later
+    than the ratified rule.
+  - Late-entry path: up to one segment later. The review measured 611 words
+    (5.5 ms) from the link to the trip, with calls every 8 words.
+  - Detection is never lost.
+- **The bound on the call interval** is `max_producer_gap_us` (D8.3's bar
+  is 27.7 ms).
+- **What the delay sounds like:**
+  - a frozen engine: the FIFO empties and the PWM gaps (RPTL = 0,
+    alternative (L));
+  - an engine that does not re-fetch: R1's hold.
+
+  Either way the fallback follows, and it discards up to 36.9 ms of queued
+  audio anyway (D7).
+- **One extra timer read,** on the first sighting of a re-linked hold only.
+  In steady state no hold is entered, so the new branch never runs.
+
+**Unaffected: the re-fetch self-test** (D7 stage 2).
+- `H_init` is the hold the engine occupies at the link, so "from the
+  `dsb`" is exact there.
+- Its busy-wait tests the position before the time.
+- Once it passes, the engine never returns to `H_init`.
 
 ### A1.3 — Evidence and acceptance
 
-- **The scratch evidence** (the same unit compiled against the amended
-  logic): 0 trips anywhere.
-  - T5: all 243 runs complete, 6.2 M fresh pairs, where the ratified rule
-    truncated 18 runs;
+**The scratch evidence.**
+- **The shipped unit against the amended logic:** 1,163 checks, **1
+  failure**. The failure is T8(b), whose window is timed from `t_link`: the
+  rule tripped 109 words after the link, which is 8 words to the sighting
+  and then 101 words, three laps plus one call. Everything else passes, with 0 rule-1 trips:
+  - T5: all 243 runs complete, 6,232,150 fresh pairs, where the ratified
+    rule truncated 18 runs;
   - T5c: the engine plays `C_6`, one lap of `H_6`, then `C_7`;
-  - T8's stall detection still trips, three laps after the sighting;
   - T11: all 30 re-init runs.
-- **Gate 3 (addendum):** apply the ≈ 15-line diff in `gate3_notes.md` F2.
-  The unit's "known conflict" classification then becomes an assertion of
-  **zero** rule-1 trips on every healthy schedule, and T8 must still
-  detect.
-- **The target reading** is D8's, unchanged. A `fallback=stall-rule-1-hold`
-  line on the board before this amendment ships identifies this conflict.
+- **The review's variant** (the classifier set to "no trip is ever
+  acceptable", T8(b) re-based, and cases A1-a to A1-d added): 2,955 checks,
+  0 failures.
+  - 522 randomised runs, 99 of them with a live re-init: 0 rule-1 trips.
+  - The largest value judged while the engine was still in the hold: 61
+    words, against the 96-word threshold.
+
+**The Gate 3 addendum's scope.**
+1. The diff in `gate3_notes.md` F2: two struct fields, one reset, and four
+   lines in the watchdog.
+2. The stale origin comments in `am_pwm_dma_rpi4.c` rewritten: the line
+   "the completion of that dsb is watchdog rule 1's origin" and the
+   watchdog's rule-1 comment.
+3. Comments on the two new fields in `am_pwm_dma_rpi4.h`.
+4. `am_pwm_dma_chain_bind` initialises `seen[]` and `t_seen[]`, as it does
+   every sibling field.
+5. The unit's "known conflict" classification becomes an assertion of
+   **zero** rule-1 trips on every healthy schedule.
+6. **T8(b)** re-based on `t_seen`: the trip comes more than 96 words after
+   the sighting, and at most 96 words plus one call's slack.
+7. **A late-entry stall case** (the review's A1-a): gaps of 0, 8, 97, 500
+   and 4,000 words before the first sighting. Each gives `STALL_HOLD`, with
+   the sighting-to-trip time in (96, 104] words.
+8. **A later hold that is not re-fetched** (the review's A1-b): the
+   self-test passes on `H_init`, then the re-link of a later hold is not
+   fetched. It must give `STALL_HOLD`.
+9. **The mutation set:**
+   - re-anchor M7, whose anchor is the ratified rule's line;
+   - add the review's Ma (`t_seen` read before the position), Mb (`seen`
+     not reset at the link), Mc (the sighting call judges) and Md (the
+     threshold at two laps);
+   - the ratified origin must fail the zero-trip assertion.
+10. T11's S ≤ 16 restriction lifted, since its only reason was the known
+    conflict.
+
+**The target reading** is D8's, unchanged.
+- **A `fallback=stall-rule-1-hold` line cannot tell this conflict from a
+  genuine stall in a re-linked hold.** Both print the same reason.
+- **The rule for images built before A1** (the prepared session's boots 3
+  and 4), pre-declared: a rule-1 fallback **voids that boot's DMA
+  reading**. It is neither a pass nor excused as F2. The reading is
+  re-taken on an A1 build.
+- **What carries over from a clean pre-A1 reading to the A1 build:**
+  - **D8.1–5, 7, 9 and 10.** By the corollary, a run the ratified rule did
+    not trip is a run the amended rule would not trip. The only other
+    difference is one timer read on a first sighting.
+  - **D8.6 (R-PO capacity)** is a property of the image measured. The Gate
+    5 image inherits it only if it differs from the measured image by A1's
+    diff (idle in steady state) and by integration edits outside the paced
+    path. R0454's Gate 5 record must show that diff. Otherwise D8.6 is
+    re-read.
 
 ### A1.4 — Alternatives
 
 - **(a) Keep the ratified rule.** Rejected: a latent sticky fallback in
   normal use (path 2).
-- **(b) Widen rule 1 to one segment plus three laps (≈ 5.5 ms) from the
-  link.** It is safe on both paths, but it delays genuine-stall detection
-  by up to 5.5 ms on every hold, with no gain over A1.2. Not chosen.
-- **(c) Drop rule 1 and rely on rule 2.** Rule 2 applies only inside a
-  segment (N-2), so a stall in a re-linked hold would go undetected.
-  Rejected.
-
+- **(b) Widen rule 1 to one segment plus three laps (≈ 5.5 ms), counted
+  from the link.**
+  - **Its merits:** it is safe on both paths and adds no state, and its
+    worst-case detection time is fixed, independent of the call interval.
+  - **Why A1.2 is chosen instead:** A1.2 carries no geometry constant,
+    which (b) would have to track through any change to C-AD1. It also
+    detects faster whenever calls are frequent: one call interval after
+    three laps, where (b) always takes ≈ 5.5 ms.
+- **(c) Drop rule 1 and rely on rule 2.** Rejected: rule 2 applies only
+  inside a segment (N-2), so a stall in a re-linked hold would go
+  undetected.

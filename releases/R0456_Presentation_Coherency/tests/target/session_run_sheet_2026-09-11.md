@@ -55,3 +55,11 @@ and the one-shot FIFO timing (D8.10). Let the run finish.
 **Report after each boot:** the log, what you saw, and what you heard. If
 any boot prints `fallback=`, report it as it is: the reason is in the
 line.
+
+**The rule for boots 3 and 4, pre-declared (ADR-0056 A1.3).** These images
+carry D7's rule 1 as ratified, before Amendment A1. A
+`fallback=stall-rule-1-hold` line cannot tell A1's conflict (F2) from a
+genuine stall. If it appears, it **voids that boot's DMA reading**: the
+boot is neither a pass nor excused as F2, and its reading is re-taken on an
+A1 build. A clean reading carries over to the A1 build, except D8.6 (R-PO
+capacity), which A1.3 conditions on the Gate 5 image's diff.
