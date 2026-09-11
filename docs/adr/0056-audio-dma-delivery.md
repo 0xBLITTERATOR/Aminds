@@ -1,6 +1,6 @@
 # ADR-0056 — Audio DMA delivery: the PWM FIFO fed by a DREQ-paced DMA-Lite channel from a segment chain with per-segment holds
 
-- **Status:** **Amendment A2 (R0454 Gate 4 target findings G4T-A1–A3, D8's reading rule) PROPOSED 2026-09-11, revision 4 (Gate 2 attempt 1 FAIL on B-1, technical, and R-a adopted; attempts 2 and 3 FAIL on text only, the design endorsed); see the end of this document.** **Amendment A1 (R0454 Gate 3 finding F2, the watchdog's rule-1 origin) RATIFIED by Francesco in writing, 2026-09-11 ("Ratifico e aspetto le nuove versioni per Pi"), revision 2; see the end of this document.** **RATIFIED by Francesco in writing, 2026-09-11 ("ratifico R0454")**, revision 4, covering D9's decisions as recommended:
+- **Status:** **Amendment A2 (R0454 Gate 4 target findings G4T-A1–A3, D8's reading rule) PROPOSED 2026-09-11, revision 4, READY FOR RATIFICATION (Gate 2 attempt 4 PASS WITH CONDITIONS, applied); see the end of this document.** **Amendment A1 (R0454 Gate 3 finding F2, the watchdog's rule-1 origin) RATIFIED by Francesco in writing, 2026-09-11 ("Ratifico e aspetto le nuove versioni per Pi"), revision 2; see the end of this document.** **RATIFIED by Francesco in writing, 2026-09-11 ("ratifico R0454")**, revision 4, covering D9's decisions as recommended:
   1. the ADR-0052 D3 amendment, carried in R0454 under §28.3 as inseparable from its objective;
   2. the ≤ 0.58 ms recovery bound;
   3. the prefill to `TARGET_FILL` (≈ 42 ms), with Kickstart's `rs_step` band reported only;
@@ -955,7 +955,11 @@ reading (boots 3 and 4, Francesco, 2026-09-11;
   FAIL on five one-line figures and citations (NB-1 to NB-5; three of them
   came from attempt 2's own suggested wording). Revision 4 applies NB-1 to
   NB-5 and n-1 to n-4.
-- **Attempt 4** is a mechanical check of those lines.
+- **Gate 2 attempt 4** (mechanical, Opus; `gate2_review_a2_attempt4.md`):
+  **PASS WITH CONDITIONS.** Every figure was re-read against the captures
+  and the code. The one condition, C-1 (A2.6(1) named revision 3), is
+  applied.
+- **READY FOR RATIFICATION.**
 - **Ratification** is Francesco's. It is followed by a Gate 3 addendum and
   a re-read on the target.
 
@@ -1260,7 +1264,7 @@ exception is admitted on it.
 
 ### A2.6 — Decisions for Francesco
 
-1. **Ratify A2 revision 3**, with R-a: a declared Kickstart run end at
+1. **Ratify A2 revision 4**, with R-a: a declared Kickstart run end at
    t = 60 s, and in-run prints under a stated, evidenced budget. R-b is
    the alternative.
 2. **Nothing to decide on composition.** His ratification of ADR-0027 A1
