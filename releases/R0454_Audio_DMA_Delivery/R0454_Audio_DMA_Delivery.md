@@ -69,8 +69,21 @@ including by an executable model.
   Francesco's capacity-only bar;
 - residual owners and triggers.
 
-**Next: a mechanical verification pass** (R0440's precedent), then
-ratification.
+**Gate 2 attempt 3 (`docs/gate2_review_attempt3.md`): PASS WITH
+CONDITIONS**, with no blocking finding. The protocol model was re-run
+(450 runs) and the prefill modelled. **Revision 4** applies N-1…N-6 and
+n-1…n-7:
+- the watchdog's margins;
+- the counter window [prime, run end];
+- D8.6's validity;
+- the prefill to `TARGET_FILL`;
+- Kickstart's `rs_step` band reported only;
+- the self-test placement;
+- the fallback race;
+- R-AD3's procedure;
+- the register rows written.
+
+**READY FOR RATIFICATION.**
 
 **Why now: the trigger fired twice.** This release is the owner named in the
 live register (`HISTORICAL_BOOT_MILESTONE_STATE.md`, "Polled audio

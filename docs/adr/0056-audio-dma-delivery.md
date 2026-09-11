@@ -1,6 +1,9 @@
 # ADR-0056 — Audio DMA delivery: the PWM FIFO fed by a DREQ-paced DMA-Lite channel from a segment chain with per-segment holds
 
-- **Status:** PROPOSED, revision 3, 2026-09-11 (Gate 1 of R0454).
+- **Status:** PROPOSED, revision 4, 2026-09-11 (Gate 1 of R0454).
+  **Gate 2 closed: attempt 3 PASS WITH CONDITIONS**
+  (`…/docs/gate2_review_attempt3.md`). Its conditions N-1…N-6 and minors
+  n-1…n-7 are applied in this revision. **READY FOR RATIFICATION.**
   - Gate 2 attempt 1: FAIL on revision 1's protocol.
   - Gate 2 attempt 2 (`…/docs/gate2_review_attempt2.md`): FAIL on two
     citation locators, with nine conditions. **The D4/D5 protocol was
@@ -193,10 +196,15 @@ into the PWM FIFO while it has room.
   that is neither being played nor held filled with fresh audio, as the
   ring allows (D4, D6).
 - **The prefill.** At each stage start, the first link out of `H_init` is
-  made only once the ring holds `TARGET_FILL` − 256 samples, that is,
-  enough to fill six segments at once. Until then the engine plays
-  `H_init`: ≈ 37 ms of held `sample_to_pwm(0)` at each stage start, a
+  made only once the ring holds `TARGET_FILL` (2,304 samples). That fills
+  all seven free segments at once, leaving ≈ 512 samples in the ring, and
+  six lie ahead once the first plays. Until then the engine plays
+  `H_init`: ≈ 42 ms of held `sample_to_pwm(0)` at each stage start, a
   Platform Output choice (C-AD1, D9).
+  - Prefilling to the target makes the controller approach its
+    equilibrium from above. From below (`TARGET_FILL` − 256) it would
+    still sit under R0447's band 5 s after the prime (the attempt-3
+    model).
   - Without it, the queue can grow only at the controller's reach (±2 %).
     The attempt-2 review's model showed *f* = 3 in the first 2 s and
     *f* = 5 up to ≈ 4 s, and Kickstart's Copper phase (≈ 2–7 s after
@@ -265,7 +273,9 @@ into the PWM FIFO while it has room.
   recovery, and only when the engine was already on the tail or in its
   hold. Such an append is counted (`dma_late_links`, D8).
 - **The one silicon premise** is that a self-linked hold is re-fetched from
-  memory at every transfer start. It is sourced (Context), and it is the
+  memory at every transfer start.
+  The attempt-3 model confirmed the bound as exactly two laps, counted from
+  the link's visibility in DRAM. It is sourced (Context), and it is the
   point where silicon could surprise. D7's self-test reads it, and D8
   names it as a target VERIFY.
 
@@ -318,8 +328,11 @@ into the PWM FIFO while it has room.
   - **Total output latency ≈ 41.6 ms against today's ≈ 37 ms** (the code
     constant 2,048; the FIFO adds at most ≈ 0.6 ms in both, depending on
     the threshold semantics). As an ESTIMATE, the picture itself is
-    presented about one field (20 ms) after it is drawn, so sound would
-    trail the picture by roughly 22 ms, against roughly 17 ms today. ANNEX
+    presented about one field (20 ms) after it is drawn: ADR-0052 D2 flips
+    at the field boundary, and the latency annex's display row gives
+    "Tight double: +0–20 ms" (`ANNEX_Latency_Budget_Platform_Output.md:62`).
+    So sound would trail the picture by roughly 22 ms, against roughly
+    17 ms today. ANNEX
     §A.3
     ("the audio ring buffer's depth **is** the audio latency") and
     Manifest §21.4 ("must avoid introducing timing behavior that changes
@@ -330,23 +343,28 @@ into the PWM FIFO while it has room.
 
 ### D7 — The polled path is the disclosed, self-testing fallback
 
-**The arming self-test, in two stages.** Every wait is bounded on the
-generic timer.
-- **Pacing.** After arming on `H_init`, the producer must observe at
-  least two distinct `TXFR_LEN` values within 5 ms. `H_init`'s lap is
-  0.29 ms, so 5 ms is about 17 laps: enough to rule out a coincidence,
-  short enough to fall back before audio starts.
-- **Re-fetch (the silicon premise).** After the first link out of
-  `H_init`, `CONBLK_AD` must leave `H_init` within three laps, 0.87 ms.
-  The bound follows D4's two-lap maximum, plus one lap of margin.
+**The arming self-test, in two stages.** Each is a bounded busy-wait on
+the generic timer, a HAL-owned wait.
+- **Pacing, inside `am_audio_rpi4_init`** after arming on `H_init`: the
+  driver must observe at least two distinct `TXFR_LEN` values within 5 ms.
+  `H_init`'s lap is 0.29 ms, so 5 ms is about 17 laps: enough to rule out
+  a coincidence, short enough to fall back before audio starts.
+- **Re-fetch (the silicon premise), inside the producer call that makes
+  the first link after the prefill,** once per stage: `CONBLK_AD` must
+  leave `H_init` within three laps, 0.87 ms, counted from the completion
+  of the link's `dsb sy`. The bound is D4's two-lap maximum plus one lap of
+  margin.
 - **If either stage fails,** the driver falls back and records the stage
   that failed.
 
 **The fallback sequence** (a failed self-test, a runtime error, a stall,
 or an unknown `CONBLK_AD`):
 1. `PWM_DMAC.ENAB` = 0;
-2. a bounded wait for `DEBUG.OUTSTANDING_WRITES` = 0 (Table 49);
-3. `CS.RESET` (bounded);
+2. a bounded wait for both `CS.DREQ_STOPS_DMA` = 1 ("paused and not
+   transferring data due to the DREQ being inactive", F-AD8) and
+   `DEBUG.OUTSTANDING_WRITES` = 0 (Table 49). This closes the race of a
+   write granted by a DREQ sampled before `ENAB` fell;
+3. `CS.RESET` (bounded), then a `pwm_delay`;
 4. `PWM_CTL.CLRF`, with init's `pwm_delay` spacing between PWM register
    writes (the BERR precedent) and `PWM_CTL` written as init writes it;
 5. the polled drain, whose held `last` is the producer's last delivered
@@ -365,10 +383,18 @@ each stage.
 lines:
 - `CS.ERROR` set (§4.4 clears `ACTIVE`, so the engine stops);
 - **the stall watchdog:**
-  - the engine seen in a hold whose in-memory link is **not** self for
-    more than two laps;
-  - or `CONBLK_AD` and `TXFR_LEN` unchanged across calls spanning more
-    than 2 ms (seven hold laps, or 43 % of a segment).
+  - **rule 1:** the engine seen in a hold whose in-memory link is **not**
+    self for more than **three laps (0.87 ms), counted from the
+    completion of the link's `dsb sy`** (D4's two-lap maximum plus one
+    lap of margin for the clean's latency and call sampling);
+  - **rule 2, only while `CONBLK_AD` maps to a segment CB:** `CONBLK_AD`
+    and `TXFR_LEN` unchanged across calls spanning more than 2 ms (43 % of
+    a segment). In a segment, `TXFR_LEN` falls monotonically, so equality
+    means a real stall. In a self-linked hold (`H_init` during the
+    prefill, or a tail hold after a run plays out) `TXFR_LEN` cycles
+    through 32 values, so two samples could match by chance. There the
+    output is already R1's hold, and rule 1 catches a stall as soon as an
+    append links the hold, so no coverage is lost.
 
 Each is counted (`dma_errors`, `dma_stalls`) and triggers the fallback.
 
@@ -385,16 +411,21 @@ hooks stay installed):
 1. `ready` = 0;
 2. the fallback sequence's steps 1–4;
 3. rewrite the segments, CBs and holds;
-4. re-arm on `H_init`;
-5. the prefill (D3);
-6. the self-test.
+4. re-arm on `H_init`, and the pacing self-test (a busy-wait of at most
+   5 ms);
+5. enter the prefill: the first link waits for the ring threshold (D3),
+   and the call that makes it runs the re-fetch self-test.
 
 The producer returns immediately while `!ready`.
 
 ### D8 — Instruments, and the pre-declared Gate 4 reading
 
-**Every counter's window** starts after the stage's **prime** (the stage's
-first second of Amiga time, R0447's re-arm point) and is reset per stage.
+**Every counter's window** is **[prime, run end]**. It starts after the
+stage's **prime** (the stage's first second of Amiga time, R0447's re-arm
+point) and ends at the run's end, where **all counters are snapshotted
+before any print**, as `final_fill` is. The chain's play-out into its tail
+hold after a run, and the printing that follows, lie outside the window.
+Windows are reset per stage.
 The prime is re-armed in all three reading stages: the scale,
 R-PO +pacing and Kickstart. Re-arming it in R-PO +pacing is a Gate 3
 obligation (the same gap as R0456's N-6).
@@ -438,26 +469,32 @@ R-PO +pacing stage and Kickstart 1.3's stage:
    derivation is 6 − 11.2 / 4.6175 = 3.6 at the longest measured wait, and
    1.8 at the *v* = 1.0 bound.
 5. The controller settles: `rs_step_min` and `rs_step_max` after the prime
-   lie within ±2 % (its reach), and inside R0447's band (65,508–65,561)
-   from 5 s after the prime; `ring_short` does not increase after the
-   prime.
-6. **R-PO.** The bar is the one Francesco fixed on 2026-09-11 for R0456:
-   **capacity ≥ 115**. The overhead is reported, not binding.
-   - Valid only if `none` is flat within ±1, **`none` ≥ 136**,
-     `throttled` = 0x0, and the workload is identical: every `[run]` line
-     reads `steps=26885971 cck=134784170`, as boot 2 printed.
-   - If `none` < 136, the comparison with R0449 boot 2 (`none` 137 ×4,
-     `+lut+audio` 128, capacity 127) is void. The bar is then read against
-     the same image's own `none`, and the absolute capacity ≥ 115 still
-     binds.
-   - `+lut+audio` is reported against boot 2's 128 as information. The
-     ±1 is the controls' flatness, not a tolerance on the bar.
+   lie within ±2 % (its reach) on all three stages; `ring_short` does not
+   increase after the prime. **On the scale and R-PO +pacing,** they also
+   lie inside R0447's band (65,508–65,561) from 5 s after the prime. **On
+   Kickstart the band is reported only.** During the Copper phase the
+   controller's sampling instant moves with each field's compute time:
+   the direction of that effect is certain, and its size is modelled, not
+   measured.
+6. **R-PO.** The bar is the one Francesco fixed on 2026-09-11 for R0456,
+   **capacity ≥ 115** (ADR-0052 A1.3 and A1.7(1), which names this D8.6).
+   The overhead is reported, not binding.
+   - **Binding validity:** `none` flat within ±1, `throttled` = 0x0, and
+     the workload identical (every `[run]` line reads
+     `steps=26885971 cck=134784170`, as boot 2 printed).
+   - **The informational comparison** with R0449 boot 2 (`none` 137 ×4,
+     `+lut+audio` 128, capacity 127) is made only if `none` ≥ 136. Below
+     that it is void, and the absolute bar alone decides.
+   - The ±1 is the controls' flatness, not a tolerance on the bar.
 7. Left and right: R0438's tone on the left, and the scale on its
    documented side.
 8. The Kickstart reading runs on R0449's stage (branch
    `release/r0449-kickstart-cold-start`, or `main` once R0449 merges).
 9. **The re-fetch VERIFY:** the self-test's recorded result, printed by
    `main.c`, shows both stages passed.
+10. **R-AD3's VERIFY** (the FIFO depth), run at a stage end: with the FIFO
+    full (`FULL1`), set `ENAB` = 0 and time until `EMPT1` sets. Expect
+    ≈ 577 µs for 64 words.
 
 **Dispositions:**
 - Failing items 2–6 or 9 sends the release back, and the DMA path does
@@ -488,12 +525,11 @@ check cannot see it.
 
 **Residuals, each with an owner and a trigger:**
 - **The re-fetch premise** (D4). Owner: R0454. Trigger: R0454's Gate 4
-  session. Its reading is D8.9. The row stays in the register until that
-  session discharges it.
+  session. Its reading is D8.9. Its register row is written now, and
+  stays until that session discharges it.
 - **R-AD3**, the FIFO depth: resolved to 64 words, pending a direct
-  VERIFY (the time `EMPT1` takes to set with a full FIFO and `ENAB` = 0).
-  Owner: R0454. Trigger: R0454's Gate 4 session, the same sitting as
-  D8.9.
+  VERIFY (D8.10's procedure). Owner: R0454. Trigger: R0454's Gate 4
+  session, the same sitting as D8.9.
 - **The DREQ/PANIC threshold semantics** (§8.6 is silent). Owner: R0454.
   Trigger: its Gate 4 session, read by `fifo_full_seen`, or
   `fifo_empty_seen` > 0 on any DMA run.
@@ -525,10 +561,14 @@ check cannot see it.
    from its objective.
 2. **The recovery cost:** at most 0.58 ms of R1 hold per recovery, in
    exchange for no pause and no register write (D4).
-3. **The prefill** (D3): ≈ 37 ms of held mid-level silence at each stage
-   start, in exchange for full protection from the first fresh pair.
-   Recommended. The alternative is a disclosed ramp of about 4 s with
-   reduced protection, overlapping Kickstart's Copper phase.
+3. **The prefill** (D3): ≈ 42 ms of held mid-level silence at each stage
+   start (to `TARGET_FILL`), in exchange for full protection from the
+   first fresh pair. Recommended.
+   - The alternatives: prefilling to `TARGET_FILL` − 256 (≈ 37 ms, whose
+     controller approach sits under R0447's band at the check), or no
+     prefill at all (a disclosed ramp of about 4 s with reduced protection,
+     overlapping Kickstart's Copper phase).
+   - Kickstart's `rs_step` band is reported only (D8.5).
 4. **C-AD1's geometry.**
 5. **R-AD3** resolved to 64 words pending the VERIFY, with 144 µs kept as
    a conservative fallback rule.
@@ -574,8 +614,12 @@ check cannot see it.
 - **(L) The PWM's own repeat-last (`RPTL`).** Excluded by the datasheet:
   "sharing channels must have their RPTL i bit set to zero" (§8.6). With
   RPTL = 0, "Transmission interrupts when FIFO is empty". That is why
-  every FIFO starvation is audible today, and R0449's session heard it in
-  Kickstart's Copper phase.
+  every FIFO starvation is audible today. R0449's session heard sounds in
+  Kickstart's Copper phase
+  (`releases/R0449_Kickstart_Cold_Start/docs/gate4_target_boot3.md`,
+  "Francesco's answer"). The attribution to FIFO starvation rests on
+  their timing ("after the scale and before the Kickstart screen") and on
+  boot 1's counters in that phase.
 
 ## Consequences
 

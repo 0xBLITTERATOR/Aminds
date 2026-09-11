@@ -12,7 +12,7 @@ line gives the section and the printed page.
 | `bcm2711_ch8_pwm_pp127-132.txt` | 127–132 | Chapter 8, Pulse Width Modulator: overview (the FIFO sentence), modes, register map, CTL/STA/DMAC/RNG/DAT/FIF1 |
 | `bcm2711_4.2_dreq_table_pp61-62.txt` | 61–62 | §4.2.1.3's Peripheral DREQ Signals table and its footnote (the DSI0/PWM1 mux, PACTL_CS) |
 | `bcm2711_5.3_alt_functions_pp79-80.txt` | 79–80 | §5.3's alternative-function assignments (GPIO40/41 ALT0 = PWM1) and the peripheral-function table |
-| `bcm2711_4.3-4.6_bursts_lite_dma4_pp63-64.txt` | 63–64 | §4.3–§4.5 (p. 63: AXI bursts; **§4.5 DMA LITE Engines** (the four differences; "intended for low bandwidth peripheral servicing"), §4.6 DMA4 Engines (p. 64). *Added 2026-09-11 (Gate 2 attempt 1, B-3c): R0440's chapter-4 extract ends inside §4.4.* |
+| `bcm2711_4.3-4.6_bursts_lite_dma4_pp63-64.txt` | 63–64 | p. 63: §4.3 AXI Bursts, §4.4 Error Handling, **§4.5 DMA LITE Engines** (the four differences; "intended for low bandwidth peripheral servicing"); p. 64: §4.6 DMA4 Engines. *Added 2026-09-11 (Gate 2 attempt 1, B-3c): R0440's chapter-4 extract ends inside §4.4.* |
 | `bcm2711_fig14_pwm_block.png` | 127 | Figure 14, PWM block diagram, decoded from the PDF's image XObject: "64x32 bit fifo" |
 
 Chapter 4 up to §4.4 and the address-map sections are already stored
