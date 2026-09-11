@@ -475,3 +475,32 @@ orchestrating session decides.
 3. Whether the R0454 rows (G3-F1 as the motivating measurement) and the
    R0456 300-row case are annotated as dissolved for the Kickstart boot in
    the same release (recommended: yes, in R0458's Gate 5 register pass).
+
+---
+
+## Corrections (2026-09-11, from Gate 2 attempt 1; the record above is left as written)
+
+- **§3.3, WinUAE.**
+  - **5.0.0** (tag commit `2b2973e1`) does **not** resume a stopped Copper
+    on a CPU strobe. `COPJMP` keeps it stopped (`wasstopped = … COP_stop &&
+    !vblank`), so its only exit is the vertical blank.
+  - **WinUAE master** (commit `d9a702b5`) and **vAmiga** (commit
+    `db1d4e5a`) resume on a strobe.
+  - Master's stop is expressed in the cycle path by never re-arming the IR1
+    fetch after an invalid MOVE (`validmove`). The unsatisfiable-WAIT form
+    exists only in `immediate_copper`'s custom-disabled path.
+  - "Hardware-calibrated" and the implementations' independence are not
+    established.
+- **§3.3, boundaries.** The emulators' boundaries match node0052 and
+  node00AC's ECS CDANG-set clause. They do **not** match node00AC's OCS
+  lower bound ($03E) or its ECS CDANG-clear clause.
+- **§3.3, "Francesco's recollection"** is not on the record. The
+  G4T-V1 report and the boot-3 report both concern the Pi. The
+  recollection is asked for in ADR-0027 A1.6(3).
+- **§3.1:** node0036 and node0047 (`copper` hits) are dispositioned as
+  irrelevant.
+- **§4.4, register row numbers** at current `main`: 160, 154, 243, 242
+  and 255 are now 162, 165, 254, 253 and 266. The ADR's Amends list cites
+  the rows by title.
+- **§2.4, "twice":** a third bad pointer exists, COP2LC `$000` at f109.
+  The `$4C0` case alone carries the argument.
