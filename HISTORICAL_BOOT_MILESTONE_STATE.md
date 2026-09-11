@@ -71,9 +71,8 @@ subagents at their frontmatter defaults). No milestone pin.
 >    ADR-0056 Amendment A1, RATIFIED 2026-09-11; its Gate 3 addendum
 >    is done on the branch, and boots 3–4 are restaged on A1 builds. F2's
 >    row closes at Gate 5, after the target reading. It integrates after R0456.
-> 5. **R0449 and R0453**: R0449's Kickstart image was re-read clean on
->    screen (R0456 boot 1, R0454 boot 3); its Gate 5 follows R0454's
->    integration order.
+> 5. **R0449**: **FROZEN 2026-09-11** (merge `c31130ce`). **R0453**: merged
+>    2026-09-10.
 > 6. **R0457**: FROZEN 2026-09-11 (MCL68's vacuous pass since R0425 fixed).
 > 7. **R0458**: **FROZEN 2026-09-11** (merge `132f71e1`); the pre-hand
 >    screens are clean on the target.
@@ -347,7 +346,7 @@ ones.
 
 | release | what | status |
 |---|---|---|
-| **R0449** | Kickstart 1.3 cold start — the ROM loading path, the Kickstart runner and the target session (SPLIT 2026-09-10 under §28.3: the disk lines → R0452, the UART hook → R0453) | **Gates 0–4 (host) DONE** on `release/r0449-kickstart-cold-start` (`e263ef84`); target images staged locally (never pushed, L1-d); **waits on Francesco's target session** (boot 1 kickstart image, boot 2 main R-PO), then Gate 5 |
+| **R0449** | Kickstart 1.3 cold start — the ROM loading path, the Kickstart runner and the target session (SPLIT 2026-09-10 under §28.3: the disk lines → R0452, the UART hook → R0453) | **FROZEN 2026-09-11 (Gate 5, merge `c31130ce`)** — target-validated by Francesco across three sittings (R0449 boots 1–2, R0456 boot 1, the final session's boot A): acceptance 4–7 PASS; the hand screen clean and photographed; the pre-hand screens clean after R0458. The ROM is read in place at configure time and never enters the tree (L1-d stays deferred). The polled-delivery residual's G3-F1 firing was CC-18's (R0458); R0454 carries the DMA delivery |
 | **R0450** | Blitter LINE fidelity — the start bit and the D pointer corrected on Kickstart 1.3's own line program (ADR-0036 A1, ratified with the evidence-class ruling; C-BL13 narrowed by channel, C-BL20/21 new) | **SHIPPED 2026-09-10 (merge `b4b198df`)** — host Gate 4 all green: 28 ROM programs exact (351 px), single-correction runs end white, the amended library draws the hand; target confirmation inside R0449's session |
 | **R0452** | Disk sense lines — DF0 present and empty (ADR-0055, ratified) — split from R0449 under Manifest §28.3 | **SHIPPED 2026-09-10 (merge `4aa494d7`)** — verify exact (+107 checks), 20 mutations caught, D6 GO; on merged main the UNMODIFIED readiness instrument draws the hand; host timing −0.7 % / −2.2 % from LTO layout (the code never runs — `docs/gate5_timing.md`), A72 reading in R0449's session |
 | **R0453** | The polled UART's TX wait feeds the audio FIFO — split from R0449 under §28.3; Platform Output behaviour, no ADR (C-AO-R1's companion rule) | **MERGED 2026-09-10 (`bb54b99b`)** — host Gate 4 green; the target listening (the scale with per-second lines, clean, `fifo_empty_drains` 0) batched into R0449's session; revert pre-declared  **TARGET-CONFIRMED 2026-09-11** (R0449 session: the scale clean by Francesco's ear in boot 3, `fifo_empty_drains` 0 in boots 1–3; the revert not needed) |
