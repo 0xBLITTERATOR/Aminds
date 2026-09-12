@@ -8,6 +8,13 @@ configuration that boots Workbench."*
 **Gate 0 is where this release actually starts.** What follows is the
 survey that justified opening it, not its research record.
 
+## Which milestone owns it — answered 2026-09-13
+
+**Platform Input**, added to the Roadmap (v1.5) on Francesco's
+instruction, whose scope names *"i lettori floppy (questi ultimi
+virtuali via file adf)"* explicitly. This release is the drive and the
+medium; R0463 is how the medium reaches the board.
+
 ## The scope question, answered before it was asked
 
 Opening this release does **not** need a Roadmap revision, and the

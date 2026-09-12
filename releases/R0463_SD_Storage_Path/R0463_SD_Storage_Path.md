@@ -11,6 +11,20 @@ own hardware VERIFY and its own failure modes, and R0462 was opened for
 a different objective (the drive and the medium layer). Bundling them
 would hide a driver inside a chipset release.
 
+## Which milestone owns it — answered 2026-09-13
+
+**Platform Input**, added to the Roadmap (v1.5) on Francesco's
+instruction the day after this release opened, precisely because
+neither R0462 nor R0463 had a home: Platform Output's objective is
+*"make the reconstructed machine seen and heard"*, and storage is
+neither. The new milestone's scope is his: *"la gestione della
+tastiera, del mouse, del joystick e dei lettori floppy (questi ultimi
+virtuali via file adf)."* This release is how the ADF files reach the
+machine.
+
+This closes the Gate 2 attempt-1 condition C-14, which asked the
+question and was right to.
+
 ## Why it exists
 
 `src/hal/` today holds the framebuffer, the PWM audio device, UART0,

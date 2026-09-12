@@ -95,7 +95,12 @@ backstop for when the full Manifest isn't in front of you mid-session.
 ## Where things live
 
 - `Aminds_Development_Manifest_v1.3.md` — normative. The constitution.
-- `Aminds_Strategic_Roadmap_v1.4.md` — non-normative. Milestone order
+- `Aminds_Strategic_Roadmap_v1.5.md` — non-normative. **Current since
+  2026-09-13**, when Francesco instructed the addition of the **Platform
+  Input** milestone (keyboard, mouse, joystick, and floppy drives
+  virtual via ADF files), placed after Historical Boot and before
+  Historical Validation. v1.5 also repaired a v1.4 defect: Section 7's
+  sequence diagram had never listed Platform Output. Milestone order
   *(2026-09-04: this bullet said v1.3; v1.4 has been the current
   Roadmap since 2026-08-26 — it carries the Platform Output milestone,
   the performance measurement cadence and the held build reserve, and
