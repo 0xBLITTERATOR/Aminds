@@ -114,3 +114,75 @@ Amiga DD image (11 × 2 × 80 × 512). It is Commodore software and it is
 treated exactly as the Kickstart ROM is: **never committed, never copied
 into the repository tree, never pushed inside a built image.** This
 release moves it to an SD card; it does not bring it into git.
+
+---
+
+# Gate 0, second finding: no file service — but the two hardest pieces are already reachable
+
+Source: `releases/R0440_Display_DMA_Line_Copy/docs/sources/firmware_mailbox_property_interface.md`,
+the complete firmware property-interface document the project already
+committed at R0440 and already exercises (framebuffer, health). 1,115
+lines, searched in full.
+
+## (a) There is no storage or file service. Recorded, not presumed.
+
+The document's **complete service list**, every heading in it: VideoCore
+revision; board model / revision / MAC / serial; ARM and VC memory;
+clocks; command line; DMA channels; power get/set/timing; clock
+get/set/state/measured/max/min; turbo; voltage; temperature; memory
+allocate / lock / unlock / release; execute code; Dispmanx resource
+handle; EDID block; and the frame-buffer family (allocate, release,
+blank, physical/virtual size, depth, pixel order, alpha, pitch, virtual
+offset, overscan, palette, cursor, gamma).
+
+Token counts over the whole document:
+
+| token | occurrences |
+|---|---|
+| `file`, `filesystem`, `FAT`, `directory`, `storage`, `disk`, `sector`, `partition`, `load`, `block device` | **0 each** |
+| `SD` | 1 |
+| `eMMC` / `EMMC` | 2 |
+
+**So the driver cannot be avoided.** That was the question worth asking
+first, and the answer is no. But the three hits are not noise:
+
+## (b) The mailbox *does* own the SD card's power and the EMMC clock
+
+- **Power device ID `0x00000000` = "SD Card"** — get and set power
+  state, with a documented "device does not exist" bit.
+- **Clock ID `0x00000001` = EMMC**, inside the get/set clock-rate
+  family, and the document states what those IDs mean: *"All clocks are
+  the **base clocks** for those peripherals, e.g. 3MHz for UART,
+  50/100MHz for EMMC, not the dividers applied using the peripheral."*
+  `Get clock rate measured` exists beside `Get clock rate`, so the
+  actual rate can be **read back** rather than assumed — the kind of
+  observable this project prefers.
+
+This matters more than it looks. Bringing up an SD controller from cold
+usually founders on exactly two things — getting the peripheral powered
+and getting its base clock to a known rate — and on this platform both
+sit behind a **documented interface that this codebase already drives**
+(`am_fb_rpi4.c`'s mailbox path, and the health query `main.c` calls
+every 5 s). Whatever source ends up supplying the register map, it does
+not have to supply the clock tree or the power rail.
+
+## (c) The caveat that must not be lost
+
+The Pi 4 has **both** an EMMC and an EMMC2 (the datasheet's interrupt
+table says so: "62 EMMC & EMMC2"). This document names clock ID 1 simply
+**"EMMC"** and does not say which controller that is, nor which one is
+wired to the card slot. **That is not settled here and must not be
+assumed** — it is Gate 0's outstanding item 2, and its second half is a
+hardware VERIFY.
+
+## What the two findings together mean for the ADR
+
+The source question Francesco will be asked is now **narrower and
+cheaper than it looked an hour ago**: not "admit a specification family
+to build a whole SD stack", but "admit what is needed for the host
+controller's register map and the card command set, given that power
+and clock are already covered by an admitted, exercised interface".
+
+Gate 0 continues with item 2 — which controller, and what the firmware
+leaves behind — since that determines whether the SDHCI standard is
+even the right document to ask for.
