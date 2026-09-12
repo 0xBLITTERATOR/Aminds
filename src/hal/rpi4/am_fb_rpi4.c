@@ -562,17 +562,52 @@ static void fb_on_line(void *ctx, const am_display_line_t *line)
 {
     am_fb_rpi4_t *fb = (am_fb_rpi4_t *)ctx;
     volatile uint8_t *row;
+    volatile uint8_t *row2;
     uintptr_t back_off;
     uint32_t x;
     uint32_t n;
+    uint32_t win_row;
+    uint32_t top;
 
     if (fb == NULL || !fb->ready || line == NULL) {
         return;
     }
-    if (line->vpos >= fb->height) {
-        return;   /* off the bottom of the granted buffer */
+    /*
+     * R0461 (ADR-0058 D1/D3, RATIFIED 2026-09-12) - THE PRESENTED
+     * RECTANGLE. Only the standard PAL display window is presented:
+     * lines 44..299 and periods 258..897, the numbers spelled once, on
+     * the machine side (AM_CHIPSET_PAL_STD_WINDOW_*). A line outside the
+     * window is dropped; inside it, period u goes to column u - 258 and
+     * the line to rows 2*(vpos - 44) and +1, which makes a lores pixel
+     * two columns by two rows - square, the aspect Commodore published
+     * for PAL lores.
+     */
+    if (line->vpos < AM_CHIPSET_PAL_STD_WINDOW_FIRST_LINE) {
+        return;
     }
-    n = line->units;
+    win_row = (uint32_t)(line->vpos - AM_CHIPSET_PAL_STD_WINDOW_FIRST_LINE);
+    if (win_row >= AM_CHIPSET_PAL_STD_WINDOW_LINES) {
+        return;   /* below the window */
+    }
+    top = win_row * 2u;
+    if (top + 1u >= fb->height) {
+        return;   /* the firmware granted fewer rows than the window needs */
+    }
+    /*
+     * The columns this line can fill. A PAL line publishes 908 periods,
+     * so the window's last period always exists; the clamp is the
+     * contract for a short line, and the columns it cannot fill are set
+     * to the clear colour - BLACK, by C-PC1 (ADR-0052). Leaving them
+     * would show the field-before-last's pixels, because this is the
+     * back buffer, not a fresh one.
+     */
+    n = 0u;
+    if (line->units > AM_CHIPSET_PAL_STD_WINDOW_FIRST_PERIOD) {
+        n = line->units - AM_CHIPSET_PAL_STD_WINDOW_FIRST_PERIOD;
+    }
+    if (n > AM_CHIPSET_PAL_STD_WINDOW_PERIODS) {
+        n = AM_CHIPSET_PAL_STD_WINDOW_PERIODS;
+    }
     if (n > fb->width) {
         n = fb->width;
     }
@@ -588,7 +623,8 @@ static void fb_on_line(void *ctx, const am_display_line_t *line)
                * (uintptr_t)fb->pitch
              : 0u;
     row = (volatile uint8_t *)fb->base + back_off
-        + (uintptr_t)line->vpos * fb->pitch;
+        + (uintptr_t)top * fb->pitch;
+    row2 = row + fb->pitch;
     for (x = 0u; x < n; x++) {
         volatile uint32_t *px = (volatile uint32_t *)(row + (uintptr_t)x * 4u);
         /* R0442 (ADR-0050 D1/D2): one L1-cached indexed load replaces the
@@ -596,7 +632,16 @@ static void fb_on_line(void *ctx, const am_display_line_t *line)
          * identical. The & 0x0FFF bounds the index to the 4096-entry table
          * (defensive - a stale source word can never index past it; and
          * identity holds anyway, expand reads only the low 12 bits). */
-        *px = g_xrgb_lut[line->colour[x] & 0x0FFFu];
+        uint32_t v = g_xrgb_lut[line->colour[x
+                        + AM_CHIPSET_PAL_STD_WINDOW_FIRST_PERIOD] & 0x0FFFu];
+
+        *px = v;
+        *(volatile uint32_t *)(row2 + (uintptr_t)x * 4u) = v;   /* D3: x2 */
+    }
+    /* A short line's unfillable columns: black, not last-but-one field. */
+    for (; x < AM_CHIPSET_PAL_STD_WINDOW_PERIODS && x < fb->width; x++) {
+        *(volatile uint32_t *)(row + (uintptr_t)x * 4u) = 0u;
+        *(volatile uint32_t *)(row2 + (uintptr_t)x * 4u) = 0u;
     }
 }
 
