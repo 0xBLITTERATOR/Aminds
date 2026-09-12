@@ -55,5 +55,6 @@ ADR records it in his words.
 **Gate 0 DONE** (revision 3). **Gate 1 DONE**: ADR-0058 revision 3
 PROPOSED; the mapping's rule is in the ADR's D3 rather than a separate
 specification, and `specs/README.md` says so. **Gate 2**: attempt 1 FAIL,
-attempt 2 FAIL (both documentary, the decision endorsed), a verification
-pass next, then ratification.
+attempt 2 FAIL (both documentary, the decision endorsed), attempt 3 (the
+verification pass) **PASS WITH CONDITIONS**, all six applied.
+**ADR-0058 RATIFIED by Francesco 2026-09-12.** **Gate 3 in progress.**

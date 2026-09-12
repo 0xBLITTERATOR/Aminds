@@ -1,10 +1,10 @@
 # ADR-0058 — The display fidelity mapping: what is presented, and in what shape
 
-- **Status:** PROPOSED, **revision 3**, 2026-09-12 (Gate 1 of R0461).
+- **Status:** **RATIFIED by Francesco 2026-09-12 ("ratifico"), revision 3.**
   Gate 2: attempt 1 FAIL; attempt 2 FAIL (two blocking findings, both
   documentary, the decision endorsed); attempt 3, the verification pass,
   **PASS WITH CONDITIONS** (six, all documentary) — every one applied
-  here. **Awaiting Francesco's ratification.**
+  here.
   **At Gate 5 the review history moves to the release's
   `docs/adr_history.md` and this text is cleaned**: the status block and
   the inline "(attempt N's …)" parentheticals go with it, as ADR-0048 and
@@ -390,7 +390,7 @@ choices of the platform layer, none of them machine behaviour.
 
 ## Decisions for Francesco
 
-1. **Ratify ADR-0058 revision 3** — the window (D1), square pixels as
+1. **Ratify ADR-0058 revision 3. RATIFIED 2026-09-12 ("ratifico").** — the window (D1), square pixels as
    Commodore declared them (D2), 640 × 512 with nothing resampled (D3),
    the cost read where it is read today (D4), and **no scanline
    simulation** (D5).
