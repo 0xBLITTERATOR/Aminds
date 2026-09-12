@@ -1,6 +1,6 @@
 # ADR-0052 — The Real-Time Governor: pace the model to real Amiga time (own-the-scan-out), double-buffer with a zero-copy flip, elastic audio
 
-- **Status:** **Amendment A1 (R0456, presentation coherency) RATIFIED by Francesco 2026-09-11 ("ratifico R0456"), revision 4, with A1.7's decisions as recommended: the binding bar capacity ≥ 1.15× (his, fixed earlier the same day), the clear only if that bar fails, and C-PC1 black; see the end of this document.** **RATIFIED by Francesco 2026-09-08 ("ratifico"); SHIPPED —
+- **Status:** **Amendment A1 (R0456, presentation coherency) RATIFIED by Francesco 2026-09-11 ("ratifico R0456") and SHIPPED by R0456 (merge `11b69b79`, target-validated the same day: capacity 125 ≥ 115), with A1.7's decisions: the binding bar capacity ≥ 1.15×, the clear only if that bar fails, and C-PC1 black; see the end of this document.** **RATIFIED by Francesco 2026-09-08 ("ratifico"); SHIPPED —
   target-validated 2026-09-09 and merged to main: capacity 117 (≥ 115),
   governor overhead 0.01× (≤ 0.03×), paced 1.00× (37,996 ms for 38,000 ms of
   Amiga time), underruns 0, flip accepted — D5's pre-declared consequence:
@@ -254,21 +254,7 @@ milestone, its trigger is real interlaced software.
 
 ## Amendment A1 (R0456, RATIFIED 2026-09-11) — continuous-display coherency: the flip presents only what is in RAM, and every presenting stage starts from a clean slate
 
-**Status:** **RATIFIED by Francesco in writing, 2026-09-11 ("ratifico R0456").** Revision 4 is the ratified text. The ratification covers A1.7:
-1. the binding bar, capacity ≥ 1.15×, fixed by Francesco earlier the same day;
-2. the clear only, if that bar fails;
-3. C-PC1, black.
-
-Gate 3 runs on Sonnet. The Gate 2 history below moves to
-`releases/R0456_Presentation_Coherency/docs/adr_history.md` at Gate 5.
-- Gate 2: attempts 1 and 2 were FAIL, bounded; **attempt 3 was PASS WITH
-  CONDITIONS** (`releases/R0456_Presentation_Coherency/docs/gate2_review_attempt3.md`).
-  Revision 4 applies its condition N-6 and its ten minors.
-- **READY FOR RATIFICATION,** with A1.7's decisions.
-- **Gate model** (rule 14, a documented choice): Gate 0 found no new
-  architecture. The Gate 2 reviews ran on Opus because this amends a
-  ratified Platform Output decision. **Gate 3 runs on Sonnet** (the Gate
-  Model Policy's default), as a subagent.
+**Status:** **RATIFIED by Francesco in writing, 2026-09-11 ("ratifico R0456"),** revision 4, with A1.7's decisions: (1) the binding bar, capacity ≥ 1.15×; (2) the clear only, if that bar fails; (3) C-PC1, black. **Target-validated 2026-09-11** (boot 1 clean on screen; boot 2 capacity 125 ≥ 115, valid) and **SHIPPED by R0456** (merge `11b69b79`). This is the clean ratified text; the Gate 2 history (three blind Opus reviews), the ratification and the target reading are in `releases/R0456_Presentation_Coherency/docs/adr_history.md`.
 
 **Ground truth:**
 - **The Arm side** (the cache clean by VA to the Point of Coherency, and
@@ -553,6 +539,9 @@ it wrongly.)
     most a one-line tear.
   - A G3-F1 step of 68,241 CCK (R0449 boot 1) can carry about 300 rows.
     It likely went unseen because that phase's screens are uniform.
+    *(R0458, ADR-0027 A1, shipped 2026-09-11: that step was CC-18's; the
+    Kickstart boot's longest is now 248 CCK, about 1.1 lines, so this
+    case dissolves for it. The one-line steady-state case remains.)*
   - Trigger: a tear observed at the frame boundary, or G3-F1's own rows
     (the model-step and DMA-delivery owners) changing the step length.
     Owner: Platform Output, with G3-F1's owner.

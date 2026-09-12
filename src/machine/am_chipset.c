@@ -4128,17 +4128,20 @@ static int cop_move_allowed(const am_chipset_t *chipset, uint16_t offset)
  * F-CP2/F-CP4: IR1 bit 0 = 0 is MOVE; with it set, IR2 bit 0 chooses
  * WAIT (0) or SKIP (1).
  *
- * A BLOCKED MOVE IS SUPPRESSED AND THE COPPER CONTINUES - convention
- * CC-18, and it is the second thing revision 1 got wrong. The sources
- * gate the WRITE, not the machine: node0052's full sentence is
- * "Preventing the Copper from accessing the blitter control registers
- * prevents a runaway Copper ... from accidentally affecting system
- * memory" - the runaway RUNS, harmlessly - and node0057 states outright
- * that "No stop instruction is provided for the Copper", enumerating
- * the only two mechanisms there are. Revision 1's halt-until-reload is
- * the recorded rival; discharge: hardware evidence.
+ * A REFUSED MOVE HALTS THE COPPER - convention CC-18', R0458 (ADR-0027
+ * Amendment A1, ratified 2026-09-11), replacing CC-18 ("suppressed, and
+ * the Copper continues"). The primary sources are silent on what follows
+ * a refused MOVE: node0052 gates the write, node0057 names the
+ * documented stops without saying "only". Kickstart 1.3 points COP2LC
+ * at a list whose first pair is a MOVE to $000 (copinit + $A0) and boots
+ * cleanly on the machine; under CC-18 the Copper walked 68 KB of chip RAM
+ * per frame and executed garbage (the green HAM frame, the $780/$380
+ * bands). WinUAE and vAmiga halt too (secondary, pinned commits in the
+ * ADR). The halted Copper leaves only at the vertical-blank reload or a
+ * CPU access to COPJMP1/2; a halted Copper executes nothing, so it cannot
+ * strobe itself. Discharge: a Copper bus trace on an OCS A500.
  *
- * AND IT STILL COSTS ITS TWO SLOTS, which is not an implementation
+ * A REFUSED MOVE STILL COSTS ITS TWO SLOTS, which is not an implementation
  * convenience: node002A's own cycle note - "RD = RAM data moved by MOVE
  * instruction at IR2 time directly from RAM to the address given by the
  * DA field" - makes the fetch and the write ONE cycle, so the gate can
@@ -4158,10 +4161,12 @@ static void cop_execute(am_chipset_t *chipset, const struct am_timing *timing)
          * in the $000-$1FE window (F-CP2). */
         uint16_t offset = (uint16_t)(chipset->cop_ir1 & 0x01FEu);
 
-        chipset->cop_state = (uint8_t)AM_CHIPSET_COP_FETCH1;
-        if (cop_move_allowed(chipset, offset)) {
-            (void)am_chipset_custom_write_offset(chipset, offset, chipset->cop_ir2);
+        if (!cop_move_allowed(chipset, offset)) {
+            chipset->cop_state = (uint8_t)AM_CHIPSET_COP_HALTED;   /* CC-18' (R0458) */
+            return;
         }
+        chipset->cop_state = (uint8_t)AM_CHIPSET_COP_FETCH1;
+        (void)am_chipset_custom_write_offset(chipset, offset, chipset->cop_ir2);
         return;
     }
     if ((chipset->cop_ir2 & 0x0001u) == 0u) {
@@ -4289,6 +4294,13 @@ static void cop_tick(am_chipset_t *chipset, const struct am_timing *timing,
 
     if ((chipset->dmacon & (AM_CHIPSET_DMACON_DMAEN | AM_CHIPSET_DMACON_COPEN))
             != (AM_CHIPSET_DMACON_DMAEN | AM_CHIPSET_DMACON_COPEN)) {
+        return;
+    }
+
+    /* R0458 (ADR-0027 A1, CC-18'): a halted Copper is off the bus - no
+     * slot claim, no fetch, no compare. Tested AFTER the VB reload above,
+     * which (with a CPU strobe) is its only exit. */
+    if (chipset->cop_state == (uint8_t)AM_CHIPSET_COP_HALTED) {
         return;
     }
 
@@ -9137,6 +9149,9 @@ static unsigned am_ep_cop_class(const am_chipset_t *chipset,
     if ((chipset->dmacon & (AM_CHIPSET_DMACON_DMAEN | AM_CHIPSET_DMACON_COPEN))
             != (AM_CHIPSET_DMACON_DMAEN | AM_CHIPSET_DMACON_COPEN)) {
         return 0u;                      /* DMA off */
+    }
+    if (chipset->cop_state == (uint8_t)AM_CHIPSET_COP_HALTED) {
+        return 0u;                      /* R0458: halted - nothing to do, as DMA off */
     }
     if (chipset->cop_state == (uint8_t)AM_CHIPSET_COP_WAITING
             && (!cop_condition_met(chipset, timing) || !cop_blitter_gate(chipset))) {

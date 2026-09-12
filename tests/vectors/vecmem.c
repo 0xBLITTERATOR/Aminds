@@ -25,6 +25,15 @@
  * The storage sextet is NOT wrapped: the harness seeds and inspects
  * through flat memory directly, and a wrapped sextet would only add a
  * second way to reach the same array.
+ *
+ * R0457. A SEVENTH accessor is wrapped: am_memory_prefetch_read16, the
+ * opcode-value read R0425 (ADR-0035) introduced. It resolves through the
+ * model's own map, so without this wrap every opcode came from the Amiga
+ * 500's storage instead of this array - $0000 outside chip RAM, a legal
+ * ORI.B - and the CPU executed a different instruction in every case.
+ * R0367's Gate 0 had measured exactly that failure (NOP at 6 %); it came
+ * back silently at R0425 because nothing tied the wrap list to the set of
+ * accessors the CPU calls. tests/check_vecmem_wraps.sh now does.
  */
 #include "vecmem.h"
 #include "aminds/am_memory.h"
@@ -122,4 +131,15 @@ am_status_t __wrap_am_memory_write32(am_memory_t *memory, uint32_t address,
     (void)__wrap_am_memory_write16(memory, address + 2u,
                                    (uint16_t)(value & 0xFFFFu));
     return AM_OK;
+}
+
+/*
+ * R0457. The opcode-value read (ADR-0035, R0425). In the model it is
+ * am_memory_read16's value path minus the bus charge; here, as for the
+ * six, flat memory and no charge - the same value the harness seeded.
+ */
+am_status_t __wrap_am_memory_prefetch_read16(const am_memory_t *memory, uint32_t address,
+                                              uint16_t *out_value)
+{
+    return __wrap_am_memory_read16(memory, address, out_value);
 }

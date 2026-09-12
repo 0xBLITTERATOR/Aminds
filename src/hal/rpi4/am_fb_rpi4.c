@@ -121,6 +121,50 @@ void am_fb_rpi4_set_wait_hook(void (*hook)(void *), void *ctx)
     g_wait_hook_ctx = ctx;
 }
 
+/*
+ * R0456 (ADR-0052 Amendment A1.1/A1.2): the cache-clean line stride, in
+ * bytes, used by the presenting/clearing clean below. R0436's flush used
+ * a hardcoded 64 (the Cortex-A72's line size); this is DERIVED instead
+ * (No Magic, §7.2) from CTR_EL0.DminLine - "the log2 of the number of
+ * (4-byte) words in the smallest data cache line" (Arm Architecture
+ * Reference Manual DDI 0487, Manifest §4.3.1, the same source mmu.c:5-8
+ * already cites) - read once, in am_fb_rpi4_init. 64u is a safe default
+ * before the first init ever runs.
+ */
+static uint32_t g_clean_stride = 64u;
+
+/*
+ * R0456 (ADR-0052 Amendment A1.1/A1.2): clean [addr, addr+len) out of the
+ * ARM D-cache to RAM, one g_clean_stride-byte line at a time (`dc cvac`
+ * cleans without invalidating - R0436's am_fb_rpi4_flush already
+ * establishes this is the right op for a write-back mapping the GPU must
+ * see). Bracketed by `dsb sy`. Calls the driver's wait hook every 1,024
+ * lines (A1.1: "64 KiB, 18 calls per field" at the 64-byte stride) so a
+ * stage with audio already running (the hook set to the drain, R0447)
+ * keeps its FIFO fed during the clean instead of starving across it.
+ * Shared by am_fb_rpi4_init's whole-allocation clear and am_fb_rpi4_flip's
+ * per-present clean - the two A1 call sites, not a general-purpose export.
+ */
+static void fb_clean_lines(uintptr_t addr, uintptr_t len)
+{
+    uintptr_t p = addr;
+    uintptr_t end = addr + len;
+    uint32_t since_wait = 0u;
+
+    __asm__ volatile("dsb sy" ::: "memory");
+    for (; p < end; p += g_clean_stride) {
+        __asm__ volatile("dc cvac, %0" :: "r"(p) : "memory");
+        since_wait++;
+        if (since_wait >= 1024u) {
+            since_wait = 0u;
+            if (g_wait_hook != NULL) {
+                g_wait_hook(g_wait_hook_ctx);
+            }
+        }
+    }
+    __asm__ volatile("dsb sy" ::: "memory");
+}
+
 static int mbox_call(void)
 {
     uint32_t addr = ARM_TO_VC_BUS(g_mbox);
@@ -252,6 +296,35 @@ static int base_usable(uint32_t raw_base, uint32_t raw_pitch)
 }
 
 /*
+ * R0444 (ADR-0052 D2/§1.1), factored out at R0456 so am_fb_rpi4_init can
+ * also use it (ADR-0052 Amendment A1.1): post the "set virtual offset"
+ * mailbox request (tag 0x00048009) moving the GPU's scan-out base to
+ * y = parity * height, read back the granted offset (the firmware doc
+ * requires the response be checked), and record the parity presented.
+ * Callable before fb->ready is set (am_fb_rpi4_init's own reset to y=0),
+ * unlike the public am_fb_rpi4_flip - it does no NULL/ready/double-
+ * buffered check of its own; both callers already know it is safe to call.
+ */
+static void fb_post_virt_offset(am_fb_rpi4_t *fb, unsigned parity)
+{
+    uint32_t i;
+    uint32_t yoff_idx;
+
+    i = mbox_begin();
+    g_mbox[i++] = TAG_SET_VIRT_OFFSET;
+    g_mbox[i++] = 8u;                       /* value buffer: two words (x, y) */
+    g_mbox[i++] = 0u;                       /* request code                   */
+    g_mbox[i++] = 0u;                       /* x offset = 0                   */
+    yoff_idx = i;
+    g_mbox[i++] = parity * fb->height;      /* y offset = parity * height     */
+    (void)mbox_post(i);
+
+    fb->flip_resp = g_mbox[1];
+    fb->flip_yoff = g_mbox[yoff_idx];
+    fb->last_flip_parity = parity & 1u;
+}
+
+/*
  * R0442 (ADR-0050 D1): precomputed 12-bit-OCS -> 32-bit XRGB8888 table.
  * 4096 entries (the whole 0x0RGB domain), 16 KB in BSS (no heap,
  * ADR-0016 C10), filled once in am_fb_rpi4_init from expand_12_to_xrgb8888
@@ -295,6 +368,7 @@ int am_fb_rpi4_init(am_fb_rpi4_t *fb)
     fb->back_parity = 0u;
     fb->flip_resp = 0u;
     fb->flip_yoff = 0u;
+    fb->last_flip_parity = 0u;
 
     /*
      * ATTEMPT 1 - set the mode and allocate in ONE property message, the
@@ -372,6 +446,20 @@ int am_fb_rpi4_init(am_fb_rpi4_t *fb)
     }
 
     /*
+     * R0456 ground truth (ADR-0052 Amendment A1.1): the returned bus
+     * address's alias bits must read 0b11 (bus>>30==3) - the datasheet's
+     * uncached 1G range (chapter 4, Table 62, ENABLE's PAGE/PAGELITE
+     * fields) the GPU's scan-out is verified to read coherently (R0436
+     * F-TGT2; R0449 boot 3). The raw word is already captured above in
+     * fb->base_combined/base_split for the caller to print; if the alias
+     * is wrong, init fails HERE rather than presenting through a mapping
+     * nothing has verified.
+     */
+    if (((g_mbox[base_idx] >> 30) & 0x3u) != 0x3u) {
+        return 4;
+    }
+
+    /*
      * R0444 (ADR-0052 D2/§1.1): decide double buffering from the GRANTED
      * virtual height. Only when the firmware gave at least 2x the physical
      * height is the second half a real back buffer; otherwise fall back to
@@ -382,6 +470,44 @@ int am_fb_rpi4_init(am_fb_rpi4_t *fb)
                                              : (2u * AM_FB_RPI4_REQ_HEIGHT);
     fb->double_buffered = (fb->virt_height >= 2u * fb->height) ? 1 : 0;
     fb->back_parity = 0u;
+
+    /*
+     * R0456 (ADR-0052 Amendment A1.2): every presenting stage starts from
+     * a clean slate, BY CONSTRUCTION - zero the WHOLE allocation (both
+     * halves when double-buffered, one buffer otherwise) so no stage can
+     * ever present another stage's pixels, or a byte no line ever reaches,
+     * and clean it to RAM so the GPU's first scan-out reads real zeros.
+     * The stride is derived HERE from CTR_EL0.DminLine (4 << DminLine
+     * bytes - the Arm ARM, Manifest §4.3.1), not R0436's hardcoded 64.
+     */
+    {
+        uint64_t ctr;
+        uintptr_t zero_len;
+        volatile uint8_t *zp = (volatile uint8_t *)fb->base;
+        uintptr_t z;
+
+        __asm__ volatile("mrs %0, ctr_el0" : "=r"(ctr));
+        g_clean_stride = 4u << ((uint32_t)(ctr >> 16) & 0xFu);
+
+        zero_len = (uintptr_t)(fb->double_buffered ? 2u * fb->height : fb->height)
+                 * (uintptr_t)fb->pitch;
+        for (z = 0u; z < zero_len; z++) {
+            zp[z] = 0u;
+        }
+        fb_clean_lines((uintptr_t)fb->base, zero_len);
+    }
+
+    /*
+     * R0456 (ADR-0052 Amendment A1.1): reset the scan-out to y=0 and match
+     * fb->last_flip_parity to it, so main.c's gov_prime ("start on the
+     * OTHER half") is correct on every re-init, not just the first. The
+     * single-buffer fallback has no offset to post; the record still
+     * resets to 0.
+     */
+    fb->last_flip_parity = 0u;
+    if (fb->double_buffered) {
+        fb_post_virt_offset(fb, 0u);
+    }
 
     /* R0442 (ADR-0050 D1): fill the colour LUT once, before any line is
      * drawn. 4096 iterations at boot; the table is derived from the mapping
@@ -502,9 +628,11 @@ am_display_sink_t am_fb_rpi4_sink(am_fb_rpi4_t *fb)
  * happened and torn/stale streaks where it had not. `dc cvac` cleans (but
  * does not invalidate) each cache line by virtual address, pushing every
  * written pixel to RAM; a 64-byte line stride covers the Cortex-A72.
- * Continuous-display coherency (this per-frame clean vs. mapping the
- * framebuffer non-cacheable / write-combining) is the pacing release's
- * decision; for the single one-shot draw this explicit flush is enough.
+ * Continuous-display coherency for a CONTINUOUSLY PRESENTED display is
+ * DECIDED (R0456, ADR-0052 Amendment A1.1): am_fb_rpi4_flip cleans the
+ * presented half on every present. This explicit one-shot flush stays
+ * the R0436 bands stage's OWN clean - that stage never flips, so this is
+ * its only clean (A1.2).
  */
 void am_fb_rpi4_flush(const am_fb_rpi4_t *fb)
 {
@@ -532,39 +660,49 @@ void am_fb_rpi4_flush(const am_fb_rpi4_t *fb)
 }
 
 /*
- * R0444 (ADR-0052 D2): the ZERO-COPY page flip. One "set virtual offset"
- * mailbox request (tag 0x00048009) moves the GPU's scan-out origin to
+ * R0444 (ADR-0052 D2), extended by R0456 (ADR-0052 Amendment A1.1):
+ * present the field. FIRST, before any early return, clean the `parity`
+ * half (the one buffer in the single-buffer fallback) out of the ARM
+ * D-cache to RAM - keyed on the `parity` ARGUMENT, never on
+ * fb->back_parity, so every caller is correct by construction. Records
+ * the presented parity in fb->last_flip_parity either way (so the next
+ * gov_prime in main.c starts drawing into the OTHER half - A1.1's
+ * field-after-prime fix).
+ *
+ * THEN, and only when double-buffered, posts one "set virtual offset"
+ * mailbox request (tag 0x00048009) moving the GPU's scan-out origin to
  * y = parity * height within the 2x-height virtual framebuffer - the ARM
- * copies nothing, so this is the O(1) present the <= 0.03x cost mandate
- * needs (a CPU whole-frame copy would be ~57 MB/s on Core 0). The granted
- * offset is read back (the firmware doc requires the response be checked;
- * whether the flip actually pages the scan-out, and whether the granted
- * geometry allowed the 2x virtual height, are the D4(a) bring-up VERIFY).
- * When the firmware refused 2x (single-buffer fallback) this is a no-op and
- * issues no mailbox traffic.
+ * still copies no PIXEL data (the D2 zero-copy property survives; the
+ * clean is cache maintenance, not a frame copy), but the flip is no
+ * longer an O(1) present - its cost is measured (A1.3). The granted
+ * offset is read back (the firmware doc requires the response be
+ * checked; whether the flip actually pages the scan-out, and whether the
+ * granted geometry allowed the 2x virtual height, are the D4(a) bring-up
+ * VERIFY). When the firmware refused 2x (single-buffer fallback) the
+ * clean still runs but no mailbox message is posted.
  */
 void am_fb_rpi4_flip(am_fb_rpi4_t *fb, unsigned parity)
 {
-    uint32_t i;
-    uint32_t yoff_idx;
+    uintptr_t back_off;
 
-    if (fb == NULL || !fb->ready || !fb->double_buffered) {
+    if (fb == NULL || !fb->ready) {
         return;
     }
     parity &= 1u;
 
-    i = mbox_begin();
-    g_mbox[i++] = TAG_SET_VIRT_OFFSET;
-    g_mbox[i++] = 8u;                       /* value buffer: two words (x, y) */
-    g_mbox[i++] = 0u;                       /* request code                   */
-    g_mbox[i++] = 0u;                       /* x offset = 0                   */
-    yoff_idx = i;
-    g_mbox[i++] = parity * fb->height;      /* y offset = parity * height     */
-    (void)mbox_post(i);
+    back_off = fb->double_buffered
+             ? (uintptr_t)parity * (uintptr_t)fb->height * (uintptr_t)fb->pitch
+             : 0u;
+    fb_clean_lines((uintptr_t)fb->base + back_off,
+                   (uintptr_t)fb->height * (uintptr_t)fb->pitch);
 
-    /* Checked, per the source's "the response must be checked" (D4a). */
-    fb->flip_resp = g_mbox[1];
-    fb->flip_yoff = g_mbox[yoff_idx];
+    if (!fb->double_buffered) {
+        fb->last_flip_parity = parity;   /* SINGLE-BUFFER FALLBACK (D2 alt B):
+                                           * record it, but no mailbox traffic. */
+        return;
+    }
+
+    fb_post_virt_offset(fb, parity);   /* also sets fb->last_flip_parity */
 }
 
 

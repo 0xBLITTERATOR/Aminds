@@ -14,7 +14,34 @@
 > R0452 and R0453 being merged first.
 
 
-**Current status (2026-09-11, R0455):**
+**Status: FROZEN 2026-09-11 (Gate 5).** Merged to `main` as `c31130ce`.
+
+**The target acceptance, read across three sittings (Francesco):**
+- **R0449's own session.** Boot 1 showed the hand, with stale streaks
+  (G4T-F1, fixed by R0456). Boot 2's R-PO showed no regression (`none` 137
+  ≥ 134).
+- **R0456 boot 1.** The hand is clean on screen.
+- **The final session, boot A**
+  (`../R0454_Audio_DMA_Delivery/docs/gate4_target_bootA_final.md`):
+  - acceptance 4: the scale is clean;
+  - acceptance 5: the banner and the LED, ≥ 60 s at `ratio=100`,
+    `throttled=0x0`, no failing step;
+  - acceptance 6: the hand screen is clean, photographed;
+  - acceptance 7: `fifo_empty_drains` is 0 on every line;
+  - after R0458, the pre-hand screens are clean too, which met
+    Francesco's freeze condition.
+
+**After the merge:**
+- `verify` exit 0;
+- the default and Kickstart cross builds show the four known warnings;
+- the boot-image check gives 16 PASS and 0 FAIL on both.
+
+Nothing of the ROM is in the tree. It is read in place at configure
+time, from a build directory outside every work tree.
+
+The status below is the release's history as written.
+
+**Earlier status (2026-09-11, R0455):**
 - Gates 0–4 (host) are done on branch
   `release/r0449-kickstart-cold-start` (`e263ef84`: `docs/gate3_notes.md`,
   `docs/gate4_result.md`).

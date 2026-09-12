@@ -2539,6 +2539,28 @@ if(M68K_GCC AND M68K_OBJCOPY)
         COMMENT "R0447: compiling the listening guest (C-major scale on AUD0)")
     add_custom_target(scale68k_bin DEPENDS ${CMAKE_BINARY_DIR}/scale68k.bin)
 
+    # R0459: the MUSIC guest - Wagner's "Walkurenritt" (public domain), the
+    # project's own four-voice stereo reduction of its opening 30 s, on
+    # AUD0-3. Embedded in the target image (guest_image_valkyries.h) after
+    # the scale; like the scale, not a fidelity referent, not in verify.
+    add_custom_command(OUTPUT ${CMAKE_BINARY_DIR}/valkyries68k.bin
+        COMMAND ${M68K_ENV} ${M68K_GCC} ${M68K_CFLAGS} -c ${EXEC_DIR}/crt0.s
+                -o ${CMAKE_BINARY_DIR}/crt0_valkyries.o
+        COMMAND ${M68K_ENV} ${M68K_GCC} ${M68K_CFLAGS}
+                -c ${EXEC_DIR}/valkyries.c -o ${CMAKE_BINARY_DIR}/valkyries68k.o
+        COMMAND ${M68K_ENV} ${M68K_GCC} ${M68K_CFLAGS} -c ${EXEC_DIR}/runtime68k.c
+                -o ${CMAKE_BINARY_DIR}/runtime_valkyries.o
+        COMMAND ${M68K_ENV} ${M68K_GCC} ${M68K_CFLAGS} -T ${EXEC_DIR}/link.ld
+                ${CMAKE_BINARY_DIR}/crt0_valkyries.o ${CMAKE_BINARY_DIR}/valkyries68k.o
+                ${CMAKE_BINARY_DIR}/runtime_valkyries.o
+                -o ${CMAKE_BINARY_DIR}/valkyries68k.elf
+        COMMAND ${M68K_ENV} ${M68K_OBJCOPY} -O binary
+                ${CMAKE_BINARY_DIR}/valkyries68k.elf ${CMAKE_BINARY_DIR}/valkyries68k.bin
+        DEPENDS ${EXEC_DIR}/valkyries.c ${EXEC_DIR}/valkyries_score.h ${EXEC_DIR}/crt0.s
+                ${EXEC_DIR}/runtime68k.c ${EXEC_DIR}/link.ld
+        COMMENT "R0459: compiling the music guest (four voices, stereo)")
+    add_custom_target(valkyries68k_bin DEPENDS ${CMAKE_BINARY_DIR}/valkyries68k.bin)
+
     add_custom_target(busyreal68k
         COMMAND ${CMAKE_COMMAND} -E echo
                 "RTF/D6: running the representative busy guest - about a minute of wall clock"
@@ -2633,6 +2655,7 @@ target_link_options(am68k_frames PRIVATE
     -Wl,--wrap=am_memory_write8
     -Wl,--wrap=am_memory_write16
     -Wl,--wrap=am_memory_write32
+    -Wl,--wrap=am_memory_prefetch_read16   # R0457: the opcode read (ADR-0035), see vecmem.c
 )
 
 # --- R0369: MCL68, the integration instrument -------------------------------
@@ -2664,6 +2687,7 @@ target_link_options(test_mcl68_suite PRIVATE
     -Wl,--wrap=am_memory_write8
     -Wl,--wrap=am_memory_write16
     -Wl,--wrap=am_memory_write32
+    -Wl,--wrap=am_memory_prefetch_read16   # R0457: the opcode read (ADR-0035), see vecmem.c
 )
 
 # --- R0367: the reference-vector track --------------------------------------
@@ -2693,6 +2717,7 @@ target_link_options(am68k_vectors PRIVATE
     -Wl,--wrap=am_memory_write8
     -Wl,--wrap=am_memory_write16
     -Wl,--wrap=am_memory_write32
+    -Wl,--wrap=am_memory_prefetch_read16   # R0457: the opcode read (ADR-0035), see vecmem.c
 )
 
 # --- Verification -----------------------------------------------------------
@@ -3180,6 +3205,8 @@ add_custom_target(verify
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0002-R0227 static architecture check..."
     COMMAND ${CMAKE_COMMAND} -E echo "Running CPU Integration - the MicroCoreLabs MCL68 opcode suite as a real 68000 program - test suite..."
     COMMAND $<TARGET_FILE:test_mcl68_suite>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0457 flat-memory harness wrap check..."
+    COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_vecmem_wraps.sh
     COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_no_dynamic_allocation.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0352 bus-path structural check..."
     COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_bus_discipline.sh

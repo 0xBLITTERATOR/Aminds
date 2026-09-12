@@ -1060,13 +1060,17 @@ static void test_group6_copper(void)
 {
     printf("test_group6_copper\n");
 
-    /* ---- a MOVE to $00E changes nothing, and the list DID run ---- */
+    /* ---- a MOVE to $00E changes nothing, and the list DID run ----
+     * R0458 (ADR-0027 A1, CC-18'): a refused MOVE now HALTS the Copper,
+     * so the positive control (the MOVE to COLOR31) runs FIRST and the
+     * refused MOVE to $00E second; the list's WAIT after it is never
+     * reached. The assertion's point is unchanged: $00E lands nowhere. */
     CHECK(stage(&g_m, BPU(1), (uint16_t)(CLX_ENBP(1) | CLX_MVBP(1))),
           "a machine stages with playfield 1 absent, so nothing can set a bit");
-    put(&g_m, COPPER_LIST + 0u, OFF_CLXDAT);
-    put(&g_m, COPPER_LIST + 2u, 0xFFFFu);
-    put(&g_m, COPPER_LIST + 4u, OFF_COLOR31);
-    put(&g_m, COPPER_LIST + 6u, 0x0ABCu);
+    put(&g_m, COPPER_LIST + 0u, OFF_COLOR31);
+    put(&g_m, COPPER_LIST + 2u, 0x0ABCu);
+    put(&g_m, COPPER_LIST + 4u, OFF_CLXDAT);
+    put(&g_m, COPPER_LIST + 6u, 0xFFFFu);
     put(&g_m, COPPER_LIST + 8u, 0xFFFFu);
     put(&g_m, COPPER_LIST + 10u, 0xFFFEu);
     chip_write(&g_m, AM_CHIPSET_CUSTOM_COP1LCH, 0x0000u);
@@ -1088,6 +1092,8 @@ static void test_group6_copper(void)
           "inclusive\"), which is the MECHANISM; node0060's \"*\" on CLXDAT is the "
           "SOURCE FACT that mechanism reproduces. No new gate exists for the "
           "READ_EFFECT class, and none is needed");
+    CHECK(g_m.chipset.cop_state == (uint8_t)AM_CHIPSET_COP_HALTED,
+          "...and the refused MOVE halted the Copper (CC-18', R0458)");
 
     /* ---- and a MOVE to $098 lands in clxcon ---- */
     CHECK(stage(&g_m, BPU(1), 0x0000u), "a machine stages with CLXCON = 0");

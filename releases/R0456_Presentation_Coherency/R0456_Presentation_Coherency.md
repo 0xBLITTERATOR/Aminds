@@ -1,6 +1,16 @@
 # R0456 — Presentation coherency: the paced present cleans what it flips, and every presenting stage starts from a clean slate
 
-**Status:** OPENED 2026-09-11, from R0449's target session.
+**Status:** **FROZEN 2026-09-11 (Gate 5).** Merged to `main` as `11b69b79`.
+- **Target-validated by Francesco:** boot 1 was clean on screen
+  (`docs/gate4_target_boot1.md`). Boot 2 read capacity 125 ≥ 115, binding
+  and valid (`docs/gate4_target_boot2.md`).
+- **After the merge:** `verify` exit 0. The default cross image is
+  byte-identical to the validated one.
+- **ADR-0052 A1's history** is in `docs/adr_history.md`.
+
+The gate record below is the release's history as it was written.
+
+*Earlier status:* OPENED 2026-09-11, from R0449's target session.
 - **Gate 0 is complete in substance:** a diagnosis confirmed on the board
   by a diagnostic image (`docs/research_gate0.md`).
 - **Gate 1:** ADR-0052 Amendment A1 PROPOSED 2026-09-11.

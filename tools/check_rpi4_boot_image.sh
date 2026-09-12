@@ -197,6 +197,50 @@ for SRCF in am_audio_rpi4.c am_pwm_dma_rpi4.c; do
         FAIL=1
     fi
 done
+# ------------------------------------------------------------------
+# R0456 (ADR-0052 Amendment A1.1/A1.5). LTO inlines am_fb_rpi4_flip into
+# its one caller (main.c's gov_present_and_track), so the DISASSEMBLY
+# carries no function boundary to check against - this is source-level,
+# on am_fb_rpi4.c itself. A1.1: "the flip presents only what is in RAM"
+# depends on the clean running before the single-buffer fallback's early
+# return AND before the mailbox post, on every path, by construction; a
+# clean added anywhere else (or removed) is a silent regression back to
+# G4T-F1 (the stale-cache streaks). RPI4_FB_SRC lets Gate 4 point this
+# clause at a scratch MUTATED copy without touching the tracked file, to
+# prove the clause actually bites (the mutation pair, gate4_host_result.md).
+# ------------------------------------------------------------------
+echo "=== Checking am_fb_rpi4_flip cleans before its early return / mailbox post (R0456, ADR-0052 A1.1) ==="
+FB="${RPI4_FB_SRC:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/src/hal/rpi4/am_fb_rpi4.c}"
+if [ ! -f "${FB}" ]; then
+    echo "  [FAIL] ${FB} not found"
+    FAIL=1
+else
+    # Comments stripped first (the same discipline as the audio-drain check
+    # above) so a comment describing the right order cannot fake a PASS,
+    # then just am_fb_rpi4_flip's own body is extracted.
+    BODY=$(sed -e 's://.*$::' "${FB}" | perl -0777 -pe 's{/\*.*?\*/}{}gs' \
+           | awk '/^void am_fb_rpi4_flip\(/,/^}/')
+    if [ -z "${BODY}" ]; then
+        echo "  [FAIL] am_fb_rpi4_flip not found in ${FB}"
+        FAIL=1
+    else
+        L_CLEAN=$(printf '%s\n' "${BODY}" | grep -n 'fb_clean_lines(' | head -1 | cut -d: -f1)
+        L_FALLBACK=$(printf '%s\n' "${BODY}" | grep -n '!fb->double_buffered' | head -1 | cut -d: -f1)
+        L_POST=$(printf '%s\n' "${BODY}" | grep -n 'fb_post_virt_offset(' | head -1 | cut -d: -f1)
+        if [ -z "${L_CLEAN}" ]; then
+            echo "  [FAIL] am_fb_rpi4_flip has no fb_clean_lines( call - the clean was removed"
+            FAIL=1
+        elif [ -z "${L_FALLBACK}" ] || [ -z "${L_POST}" ]; then
+            echo "  [FAIL] am_fb_rpi4_flip is missing its single-buffer branch or its mailbox post"
+            FAIL=1
+        elif [ "${L_CLEAN}" -lt "${L_FALLBACK}" ] && [ "${L_CLEAN}" -lt "${L_POST}" ]; then
+            echo "  [PASS] am_fb_rpi4_flip cleans (line ${L_CLEAN}) before its single-buffer early return (line ${L_FALLBACK}) and before the mailbox post (line ${L_POST})"
+        else
+            echo "  [FAIL] am_fb_rpi4_flip cleans at line ${L_CLEAN} - after the single-buffer return (line ${L_FALLBACK}) or the mailbox post (line ${L_POST})"
+            FAIL=1
+        fi
+    fi
+fi
 
 echo "=== Checking the embedded guest image (R0375) ==="
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"

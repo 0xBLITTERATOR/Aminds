@@ -218,7 +218,9 @@ static void audio_run_end_cb(void *ctx)
     am_audio_rpi4_window_snapshot((am_audio_rpi4_t *)ctx);
 }
 
-#ifndef AM_ENGINE_PROFILE   /* the R-PO stage's own sinks; the stage is skipped in the research image */
+/* R0449: also compiled out of the Kickstart image, which compiles the R-PO
+ * stages out (their only users; -Werror would reject them unused). */
+#if !defined(AM_ENGINE_PROFILE) && !defined(AMINDS_KICKSTART)   /* the R-PO stage's own sinks; the stage is skipped in the research image */
 
 /* R-PO: a display sink that reads NOTHING (the bus still calls
  * am_chipset_display_line and this on_line, but no pixels are copied), to
@@ -315,7 +317,7 @@ static void lut_on_line(void *ctx, const am_display_line_t *line)
     }
 }
 
-#endif /* !AM_ENGINE_PROFILE */
+#endif /* !AM_ENGINE_PROFILE && !AMINDS_KICKSTART */
 
 /* R-PO: print the SoC's core temperature and throttle flags, to answer
  * thermal-vs-not directly. throttled bit1 = ARM freq capped NOW, bit2 =
@@ -573,12 +575,15 @@ static struct {
 } g_gov;
 
 /* Read CNTFRQ_EL0 and arm the governor for a fresh run: the first field
- * captures t0/cck0, and the back buffer starts at parity 0. */
+ * captures t0/cck0. R0456 (ADR-0052 Amendment A1.1): the back buffer
+ * starts on the half OTHER than the one am_fb_rpi4 last flipped to, not
+ * always parity 0 - starting on the half already on screen would present
+ * it again stale, the one bounded exception A1.1 closes. */
 static void gov_prime(void)
 {
     __asm__ volatile("mrs %0, cntfrq_el0" : "=r"(g_gov.freq));
     g_gov.primed = 0;
-    g_fb.back_parity = 0u;
+    g_fb.back_parity = (g_fb.last_flip_parity & 1u) ^ 1u;
 }
 
 /* The governor's per-field DEADLINE in generic-timer ticks (D1). Priming the
@@ -606,6 +611,7 @@ static void gov_present_and_track(void)
     am_audio_rpi4_elastic_field(&g_audio);   /* slow tracking, once/field (D3) */
 }
 
+#ifndef AMINDS_KICKSTART   /* R0449: its one user, the R-PO +pacing stage, is compiled out of the Kickstart image */
 /*
  * D5 CAPACITY variant (throttle OFF). Runs the full governor code path -
  * deadline arithmetic (computed to charge its cost), the flip round-trip and
@@ -621,6 +627,7 @@ static void gov_field_measure(void *ctx)
     (void)deadline;   /* computed to charge its cost; intentionally NOT waited */
     gov_present_and_track();
 }
+#endif /* !AMINDS_KICKSTART */
 
 /*
  * D4(c) PACED variant (throttle ON). The real governor loop: after the
@@ -665,6 +672,58 @@ static void gov_field_paced(void *ctx)
         }
     }
 }
+
+#ifdef AMINDS_KICKSTART
+/*
+ * R0449 - the Kickstart stage's two HAL-side callbacks (guest_run_kickstart
+ * owns the loop; the governor and the audio device are this file's).
+ *
+ * ks_on_start: called once after the ROM load, the reset and the sinks'
+ * attach, before the first step - the governor prime, then R0447's counter
+ * procedure (the LISTEN stage's four lines): zero the audio counters, re-arm
+ * the instrument (gov_field_paced zeroes fifo_empty_drains/max_drain_gap once
+ * more 1 s of Amiga time in, start-up gaps excluded - R0447 boot 10), clear
+ * the PWM flags. Every status line's figure is cumulative from that arm.
+ */
+static void ks_on_start(void *ctx)
+{
+    (void)ctx;
+    gov_prime();
+    am_audio_rpi4_reset_counters(&g_audio);
+    g_gapo_armed = 0;
+    (void)am_audio_rpi4_pwm_flags_clear();
+}
+
+/*
+ * ks_on_status: the HAL half of each 5 s status line - the FIFO starvation
+ * counters (acceptance 7) and the SoC's throttle flags and temperature
+ * (acceptance 5 asks throttled = 0x0 over the run, and a stage that never
+ * ends has no "after" at which print_health could read it). One mailbox
+ * round-trip per 5 s; the framebuffer driver's wait hook drains the audio
+ * FIFO while it spins (R0447).
+ */
+static void ks_on_status(void *ctx)
+{
+    uint64_t freq;
+    uint32_t temp_mC = 0u;
+    uint32_t thr = 0u;
+
+    (void)ctx;
+    __asm__ volatile("mrs %0, cntfrq_el0" : "=r"(freq));
+    uart0_puts(" fifo_empty_drains=");
+    put_dec((uint64_t)g_audio.fifo_empty_drains);
+    uart0_puts(" max_drain_gap_us=");
+    put_dec((g_audio.max_drain_gap * 1000000u) / freq);
+    if (am_fb_rpi4_query_health(&temp_mC, &thr)) {
+        uart0_puts(" throttled=0x");
+        put_hex32(thr);
+        uart0_puts(" temp_mC=");
+        put_dec((uint64_t)temp_mC);
+    } else {
+        uart0_puts(" health=query-failed");
+    }
+}
+#endif /* AMINDS_KICKSTART */
 #endif /* !AM_ENGINE_PROFILE */
 
 /* ------------------------------------------------------------------ */
@@ -1382,8 +1441,91 @@ void kernel_main(uint64_t entry_exception_level)
     } else {
         uart0_puts("[R0447 LISTEN] fb/audio init failed - no scale.\n");
     }
+
+    /* ---------------------------------------------------------------
+     * R0459 MUSIC - by Francesco's instruction (2026-09-11): after the
+     * scale, 30 s of music "in stereo with every voice Paula has". Wagner's
+     * "Walkurenritt" (public domain), the project's own four-voice
+     * reduction (tests/execution/valkyries.c): the theme on AUD0 and the
+     * whirl on AUD3 (LEFT), the theme an octave down on AUD1 and the bass
+     * on AUD2 (RIGHT). Paced to real time by the governor, through the
+     * same delivery path as the scale; the guest times itself by the beam
+     * and ends at 30.0 s of Amiga time. The ear is the acceptance: the
+     * melody recognisable, in tune, in time, both sides sounding, clean.
+     * --------------------------------------------------------------- */
+    uart0_puts("\n=== Aminds R0459 MUSIC - Wagner, Ride of the Valkyries (4 voices, stereo, 30 s) ===\n");
+    if (am_fb_rpi4_init(&g_fb) == 0 && am_audio_rpi4_init(&g_audio) == 0) {
+        g_audio_sink = am_audio_rpi4_sink(&g_audio);
+        {
+            unsigned r_music;
+            uint32_t flags;
+            uint64_t freq;
+            __asm__ volatile("mrs %0, cntfrq_el0" : "=r"(freq));
+            uart0_puts("[R0459 MUSIC] LISTEN NOW (30 s): theme LEFT and RIGHT (octave down), whirl LEFT, bass RIGHT\n");
+            am_audio_rpi4_reset_counters(&g_audio);
+            g_gapo_armed = 0;
+            (void)am_audio_rpi4_pwm_flags_clear();
+            gov_prime();
+            r_music = guest_play_music(&g_machine, &g_audio_sink, audio_drain_cb, &g_audio,
+                                       gov_field_paced,
+                                       &g_machine, (uint64_t)AM_TIMING_CCK_HZ_PAL * 32u);
+            flags = am_audio_rpi4_pwm_flags_clear();
+            uart0_puts("[R0459 MUSIC] ");
+            uart0_puts("fifo_empty_drains=");
+            put_dec((uint64_t)g_audio.fifo_empty_drains);
+            uart0_puts(" max_drain_gap_us=");
+            put_dec((g_audio.max_drain_gap * 1000000u) / freq);
+            uart0_puts(" paced ratio=");
+            put_dec((uint64_t)r_music);
+            uart0_puts(" ring_dropped=");
+            put_dec((uint64_t)g_audio.dropped);
+            uart0_puts(" produced=");
+            put_dec((uint64_t)g_audio.produced);
+            uart0_puts(" drained=");
+            put_dec((uint64_t)g_audio.drained);
+            uart0_puts(" underruns=");
+            put_dec((uint64_t)g_audio.underruns);
+            uart0_puts(" rs_step=");
+            put_dec((uint64_t)g_audio.rs_step);
+            uart0_puts(" PWM_STA(after)=0x");
+            put_hex32(flags);
+            uart0_puts("\n");
+        }
+        print_health("after the music");
+    } else {
+        uart0_puts("[R0459 MUSIC] fb/audio init failed - no music.\n");
+    }
 #endif /* !AM_ENGINE_PROFILE */
 
+#ifdef AMINDS_KICKSTART
+    /* ---------------------------------------------------------------
+     * R0449 - THE KICKSTART STAGE, for ever (release document scope item
+     * 3). Only in the image configured with AMINDS_KICKSTART_ROM: the
+     * bring-up stages and the R0447 scale above run first (the scale is the
+     * standing first test), then Kickstart 1.3 rev 34.5 from reset, paced
+     * by the governor, drawing through the framebuffer sink and feeding the
+     * audio sink, until power-off. The R-PO measurement stages below are
+     * compiled out of this image (they are in every other one), and nothing
+     * after this stage runs in it: guest_run_kickstart returns only on a
+     * failure, and kernel_main then returns into boot.S's wfe loop.
+     * --------------------------------------------------------------- */
+    if (am_fb_rpi4_init(&g_fb) == 0 && am_audio_rpi4_init(&g_audio) == 0) {
+        int ks;
+
+        g_fb_sink = am_fb_rpi4_sink(&g_fb);
+        g_audio_sink = am_audio_rpi4_sink(&g_audio);
+        ks = guest_run_kickstart(&g_machine, &g_fb_sink, &g_audio_sink,
+                                 audio_drain_cb, &g_audio,
+                                 ks_on_start, gov_field_paced, ks_on_status,
+                                 &g_machine);
+        uart0_puts("\n*** R0449: the Kickstart stage STOPPED (code ");
+        put_dec((uint64_t)(unsigned)ks);
+        uart0_puts(") - send the whole capture, do not interpret it. Halting. ***\n");
+    } else {
+        uart0_puts("[R0449] fb/audio init failed - no Kickstart stage. Halting.\n");
+    }
+    return;
+#else
     uart0_puts("\n=== Aminds R-PO - Platform Output cost (RTF-3) ===\n");
     if (am_fb_rpi4_init(&g_fb) == 0 && am_audio_rpi4_init(&g_audio, g_dma_mask) == 0) {
         unsigned r_hook;
@@ -1589,7 +1731,12 @@ void kernel_main(uint64_t entry_exception_level)
 
         /* D4(c) paced field-rate check: the governor THROTTLE ON. If pacing
          * holds real Amiga time this reads ~1.00x (100). R0447: counters
-         * zeroed here so the figures printed below are the PACED run's own. */
+         * zeroed here so the figures printed below are the PACED run's own.
+         * R0456 (ADR-0052 Amendment A1.3, N-6): g_gapo_armed is cleared
+         * here too - after the LISTEN scale it stays SET (armed once, 1 s
+         * in), so without this the paced run's gov_arm_instrument does
+         * nothing and the counters below would be the scale's, not this
+         * run's own. */
         am_audio_rpi4_reset_counters(&g_audio);
         /* R0454 (ADR-0056 D8): the prime re-armed for this reading stage -
          * the window opens 1 s of Amiga time into the paced run (the same
@@ -1606,6 +1753,14 @@ void kernel_main(uint64_t entry_exception_level)
         put_dec((uint64_t)r_capacity);
         uart0_puts("  paced(throttle ON)=");
         put_dec((uint64_t)r_paced);
+        /* A1.3: the audio reading on a drawing stage - fifo_empty_drains=0
+         * and max_drain_gap_us<144 is the "designed to hold" rule read, not
+         * assumed (g_gov.freq is CNTFRQ_EL0, just re-read by the gov_prime
+         * above). */
+        uart0_puts("  fifo_empty_drains=");
+        put_dec((uint64_t)g_audio.fifo_empty_drains);
+        uart0_puts(" max_drain_gap_us=");
+        put_dec((g_audio.max_drain_gap * 1000000u) / g_gov.freq);
         uart0_puts("\n        governor overhead = (busy+output) - capacity = ");
         if (r_busyout >= r_capacity) {
             unsigned oh = r_busyout - r_capacity;
@@ -1644,13 +1799,16 @@ void kernel_main(uint64_t entry_exception_level)
         put_hex32(g_fb.flip_resp);
         uart0_puts(" yoff=");
         put_dec((uint64_t)g_fb.flip_yoff);
-        uart0_puts("\n        PRE-DECLARED (D5): capacity >=115 (1.15x) <=> overhead <=3 (0.03x)\n"
-                   "        -> SHIP + RTF-3 CLOSES; below -> NOT shipped, optimize governor first.\n"
+        uart0_puts("\n        PRE-DECLARED (A1.3, Francesco 2026-09-11): capacity >=115\n"
+                   "        (1.15x) BINDING; overhead reported, not binding.\n"
+                   "        -> SHIP + RTF-3 CLOSES if capacity >=115; below -> ships the\n"
+                   "        clear only (A1.7-2), optimize the governor next release.\n"
                    "        paced(throttle ON) ~100 (1.00x) proves pacing holds real time (D4c).\n");
         print_d8_line("[R0454 R-PO+pacing]");
     } else {
         uart0_puts("[R-PO+pacing] device init failed - cannot measure (send the capture)\n");
     }
+#endif /* AMINDS_KICKSTART */
 #endif /* !AM_ENGINE_PROFILE */
 
 #ifdef AM_ENGINE_PROFILE

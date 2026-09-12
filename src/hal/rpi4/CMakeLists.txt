@@ -95,6 +95,156 @@ if(AMINDS_ENGINE_PROFILE)
     add_compile_definitions(AM_ENGINE_PROFILE)
 endif()
 
+# R0449 (Historical Boot, release 1) - THE KICKSTART ROM PATH (F-KS5 option
+# A; release document scope item 2, findings 3 and 4). Unset - the default -
+# and this build is exactly the ordinary image. Set, it names the Kickstart
+# 1.3 rev 34.5 System ROM by an ABSOLUTE path OUTSIDE the tree, and
+# configure embeds it as a generated header for the Kickstart stage:
+#
+#   cmake -B build-rpi4-kickstart -S src/hal/rpi4 \
+#         -DCMAKE_TOOLCHAIN_FILE="$(pwd)/tools/rpi4-baremetal.toolchain.cmake" \
+#         -DAMINDS_KICKSTART_ROM=/home/francesco/Amiga_ROM/Kickstart_v1.3_Rev_34.005_A500.rom
+#
+# MILESTONE RULE 1, BUILT RATHER THAN CLAIMED: the ROM's bytes are never
+# committed, copied into the tree or pushed. The generated header, the .elf
+# and kernel8.img all carry them, so they may exist only in a directory git
+# ignores (build-rpi4-kickstart/, named in .gitignore with the header) or
+# outside every work tree. The checks run in THIS order, and every refusal
+# happens BEFORE the header is written (a stale header from an earlier
+# configure of the same directory is removed on refusal):
+#   (a) AMINDS_ENGINE_PROFILE=ON is refused (finding 4): the Kickstart stage
+#       runs under the paced governor, which the profile image compiles out.
+#   (b) FAIL-CLOSED PLACEMENT (C-3, refined by finding 3). `git rev-parse`
+#       answers 128 both outside any repository and on errors ("dubious
+#       ownership"), so it cannot tell "outside" from "unknown". Instead: look
+#       for a .git (a directory, or a worktree's .git file) in the build
+#       directory or any parent. None -> outside every work tree -> allowed.
+#       One -> `git check-ignore -q "<build dir>/"` (trailing slash) must
+#       return 0; anything else - 1 (not ignored), 128 (an error), git not
+#       found - is refused.
+#   (c) The file: an absolute path to exactly 262,144 bytes whose sha256 is
+#       the one below (Kickstart 1.3 rev 34.5; any other file is REFUSED - a
+#       different ROM is a different release's decision).
+#   (d) The header, by CMake itself: file(READ ... HEX), no new tool and no
+#       Python dependency in the cross configure (C-6).
+# Disclosed limit: (c) and (d) are two reads of the same file; a file
+# replaced between them within one configure run is not caught there. The
+# ROM is also a configure dependency below, so a change to it AFTER
+# configure re-runs these checks at the next build.
+set(AMINDS_KICKSTART_ROM "" CACHE FILEPATH
+    "Kickstart 1.3 rev 34.5 ROM, absolute path outside the tree (R0449); empty = the ordinary image")
+if(AMINDS_KICKSTART_ROM)
+    set(AMINDS_KS_SIZE 262144)
+    set(AMINDS_KS_SHA256
+        "ee05862d8102a08436ac4056da7d549db31625c7d47b24dfb7b3c9a5c113ca53")
+    set(AMINDS_KS_HEADER "${CMAKE_BINARY_DIR}/kickstart_image.h")
+
+    # The reason arrives as several string arguments; ARGV joins them all.
+    # (ARGV is a ;-list, so a reason must not contain a semicolon.)
+    function(aminds_ks_refuse)
+        string(JOIN "" _why ${ARGV})
+        file(REMOVE "${AMINDS_KS_HEADER}")
+        message(FATAL_ERROR
+            "R0449: AMINDS_KICKSTART_ROM=${AMINDS_KICKSTART_ROM} REFUSED - ${_why} "
+            "No kickstart_image.h was written.")
+    endfunction()
+
+    # (a)
+    if(AMINDS_ENGINE_PROFILE)
+        aminds_ks_refuse("AMINDS_ENGINE_PROFILE is ON: the Kickstart stage runs "
+            "under the paced governor, which the profile image compiles out "
+            "(finding 4). Configure the Kickstart image without the profile.")
+    endif()
+
+    # (b)
+    set(_ks_dir "${CMAKE_BINARY_DIR}")
+    set(_ks_worktree "")
+    while(TRUE)
+        if(EXISTS "${_ks_dir}/.git")
+            set(_ks_worktree "${_ks_dir}")
+            break()
+        endif()
+        get_filename_component(_ks_parent "${_ks_dir}" DIRECTORY)
+        if(_ks_parent STREQUAL "" OR _ks_parent STREQUAL _ks_dir)
+            break()
+        endif()
+        set(_ks_dir "${_ks_parent}")
+    endwhile()
+    if(_ks_worktree STREQUAL "")
+        message(STATUS "R0449: build directory is outside every git work tree - allowed")
+    else()
+        find_program(AMINDS_GIT_EXECUTABLE git)
+        if(NOT AMINDS_GIT_EXECUTABLE)
+            aminds_ks_refuse("the build directory is inside the git work tree "
+                "${_ks_worktree} and git was not found, so its ignore status "
+                "cannot be established (fail-closed, C-3).")
+        endif()
+        execute_process(
+            COMMAND "${AMINDS_GIT_EXECUTABLE}" check-ignore -q "${CMAKE_BINARY_DIR}/"
+            WORKING_DIRECTORY "${_ks_worktree}"
+            RESULT_VARIABLE _ks_rc
+            OUTPUT_QUIET
+            ERROR_VARIABLE _ks_err)
+        if(NOT _ks_rc STREQUAL "0")
+            aminds_ks_refuse("the build directory ${CMAKE_BINARY_DIR} is inside the "
+                "git work tree ${_ks_worktree} and `git check-ignore -q` did not "
+                "report it ignored (exit ${_ks_rc}${_ks_err}). The image would carry "
+                "the ROM's bytes into an unignored directory (milestone rule 1) - "
+                "use build-rpi4-kickstart/ or a directory outside the tree.")
+        endif()
+        message(STATUS "R0449: build directory is ignored by git in ${_ks_worktree} - allowed")
+    endif()
+
+    # (c)
+    if(NOT IS_ABSOLUTE "${AMINDS_KICKSTART_ROM}")
+        aminds_ks_refuse("not an absolute path.")
+    endif()
+    if(NOT EXISTS "${AMINDS_KICKSTART_ROM}" OR IS_DIRECTORY "${AMINDS_KICKSTART_ROM}")
+        aminds_ks_refuse("no such file.")
+    endif()
+    file(SIZE "${AMINDS_KICKSTART_ROM}" _ks_size)
+    if(NOT _ks_size EQUAL AMINDS_KS_SIZE)
+        aminds_ks_refuse("the file is ${_ks_size} bytes, not ${AMINDS_KS_SIZE} "
+            "(Kickstart 1.3 rev 34.5).")
+    endif()
+    file(SHA256 "${AMINDS_KICKSTART_ROM}" _ks_sha)
+    if(NOT _ks_sha STREQUAL AMINDS_KS_SHA256)
+        aminds_ks_refuse("sha256 ${_ks_sha} is not Kickstart 1.3 rev 34.5's "
+            "${AMINDS_KS_SHA256}. A different ROM is a different release's decision.")
+    endif()
+
+    # (d) 262,144 bytes -> 524,288 hex digits -> "0xNN," sixteen to a line.
+    # CMake's regex has no {n} quantifier, hence the REPEATed row pattern.
+    file(READ "${AMINDS_KICKSTART_ROM}" _ks_hex HEX)
+    string(LENGTH "${_ks_hex}" _ks_hexlen)
+    math(EXPR _ks_want "${AMINDS_KS_SIZE} * 2")
+    if(NOT _ks_hexlen EQUAL _ks_want)
+        aminds_ks_refuse("read ${_ks_hexlen} hex digits, expected ${_ks_want}.")
+    endif()
+    string(REGEX REPLACE "([0-9a-f][0-9a-f])" "0x\\1," _ks_body "${_ks_hex}")
+    string(REPEAT "0x[0-9a-f][0-9a-f]," 16 _ks_row)
+    string(REGEX REPLACE "(${_ks_row})" "    \\1\n" _ks_body "${_ks_body}")
+    file(WRITE "${AMINDS_KS_HEADER}"
+"/* kickstart_image.h - GENERATED at configure time by src/hal/rpi4/CMakeLists.txt
+ * (R0449) from AMINDS_KICKSTART_ROM, after the placement check and the size and
+ * sha256 checks. IT CARRIES THE KICKSTART ROM'S BYTES: never commit, copy or
+ * push it, nor the image built from it (Historical Boot milestone rule 1;
+ * .gitignore names this file and build-rpi4-kickstart/). */
+#ifndef AMINDS_HAL_RPI4_KICKSTART_IMAGE_H
+#define AMINDS_HAL_RPI4_KICKSTART_IMAGE_H
+#define KICKSTART_ROM_SIZE   ${AMINDS_KS_SIZE}u
+#define KICKSTART_ROM_SHA256 \"${AMINDS_KS_SHA256}\"
+static const unsigned char k_kickstart_rom[${AMINDS_KS_SIZE}] = {
+${_ks_body}};
+#endif
+")
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${AMINDS_KICKSTART_ROM}")
+    add_compile_definitions(AMINDS_KICKSTART=1)
+    include_directories(${CMAKE_BINARY_DIR})
+    message(STATUS "R0449: Kickstart ROM accepted (${_ks_size} bytes, sha256 "
+        "${AMINDS_KS_SHA256}); header generated - this is the Kickstart image")
+endif()
+
 # R0374: the machine model, linked into kernel8.img for the first time.
 # src/machine is platform-independent by construction (ADR-0008), so it
 # is compiled here unmodified - this campaign's zero-diff requirement is
