@@ -35,6 +35,14 @@ at `f8770cb7`, which is `main` `7c68b0c2` plus this release's Gate 3.
 C5 is 8,448 B smaller than C4, and its symbol table no longer carries
 `k_guest_image_valkyries`: the music stage really did leave.
 
+**These seven images do NOT yet print their own name.** From 2026-09-12
+every image announces itself on the UART's first line, by Francesco's
+instruction — but these were already built and staged, and he asked that
+they not be rebuilt for it. So for this sitting the image is identified by
+**the file you copy to the card**, and the hashes above are the check if a
+capture ever needs attributing after the fact. Every image built after
+this sitting carries the name line.
+
 ## What is new on the screen, and what it means
 
 Every image now prints a `[PMU]` block right after the R0375 lines. It is
