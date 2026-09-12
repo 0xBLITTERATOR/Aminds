@@ -2,6 +2,33 @@
 
 **Opened 2026-09-12**, by Francesco's instruction ("procedi con fedeltà
 display"), as the first release of the Platform Output milestone.
+**FROZEN 2026-09-12**, the same day, having been designed, reviewed
+three times blind, ratified, implemented, host-checked and validated on
+the board inside one sitting.
+
+## Status at freeze
+
+| gate | outcome |
+|---|---|
+| 0 — research | revision 3. Two-family sweep; the AHRM's border sentence and Commodore's published 44/44 are the load-bearing sources, committed under `docs/sources/` |
+| 1 — specification | ADR-0058, three revisions |
+| 2 — review | three blind Opus passes: FAIL, FAIL (both documentary, the decision endorsed), PASS WITH CONDITIONS. All applied. `docs/adr_history.md` |
+| ratification | Francesco, 2026-09-12, "ratifico" |
+| 3 — implementation | the window authored once on the machine side, the 640 × 512 request derived from it, the crop in the shipped sink and in both replica sinks; `test_display_window` (13 checks) and `check_display_window_spelling.sh` (mutation-tested) in `verify`; `verify` 29,012 PASS / 0 FAIL |
+| 4 — acceptance | **PASS** on boot 3, every pre-declared item met. `docs/gate4_result.md` |
+| 5 — freeze | this section; the ADR cleaned and its history moved |
+
+**What shipped:** the platform presents the standard PAL display window
+and nothing else — 640 × 512, horizontal 1 : 1, vertical ×2, square
+lores pixels, no border, no scanline simulation, nothing resampled
+inside the window.
+
+**What it left open, each with an owner and a trigger in
+`PLATFORM_OUTPUT_MILESTONE_STATE.md`:** presenting a border (D6.2), the
+physical pixel aspect ≈ 1.040 (D2), the firmware scaler's own filtering
+(D6.6), the replica-sink coupling, and the interlace field-to-rows
+hand-off, whose owner this release moved from the closed Historical Boot
+milestone to Platform Output.
 
 ## Why it exists
 
