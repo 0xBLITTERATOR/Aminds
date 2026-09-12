@@ -1,0 +1,78 @@
+BCM2711 ARM Peripherals — the COMPLETE evidence for R0463's Gate 0 finding
+=========================================================================
+
+Source: the BCM2711 ARM Peripherals datasheet, release 4 (18 Jan 2022,
+build githash cfcff44-clean), sha256
+d6e16ea089a1716e80621f99a26e130a2379f0a81d945dc22e4f80dc49dcdc78 — the
+SAME document R0440 and R0454 already cite, extracted with the same
+extract_pdf_text.py. The PDF itself is a vendor document and is not
+committed, exactly as R0454's sources/README.md records.
+
+Extracted text length: 4241892 characters.
+
+1. EVERY CHAPTER IN THE DOCUMENT (A-iv, the source survey)
+---------------------------------------------------------
+  Chapter 1.  Introduction
+  Chapter 2.  Auxiliaries
+  Chapter 3.  BSC
+  Chapter 4.  DMA Controller
+  Chapter 5.  General Purpose I/O
+  Chapter 6.  Interrupts
+  Chapter 7.  PCM / I2S Audio
+  Chapter 8.  Pulse Width Modulator
+  Chapter 9.  SPI
+  Chapter 10. System Timer
+  Chapter 11. UART
+  Chapter 12. Timer
+  Chapter 13. ARM Mailboxes
+
+  Thirteen chapters. NONE of them is an SD, eMMC, SDHCI or mass-media
+  chapter. (For contrast, the BCM2835 document this one says it is
+  'based in large part on' does carry an External Mass Media
+  Controller chapter — but that is a DIFFERENT CHIP and therefore a
+  secondary cross-check for BCM2711, never primary.)
+
+2. EVERY OCCURRENCE OF EVERY RELEVANT TOKEN (A-ii, nothing elided)
+------------------------------------------------------------------
+
+  SD                     1 occurrence(s)
+      ... I0 RX 8 BSC/SPI Slave TX BCM2711 ARM Peripherals 4.2. DMA Controller Registers 61 DREQ Peripheral 9 BSC/SPI Slave RX 10 HDMI0 11 e.MMC 12 UART0 TX 13 SD HOST 14 UART0 RX 15 DSI1 16 SPI1 TX 17 HDMI1 18 SPI1 RX 19 UART3 TX / SPI4 TX ** 20 UART3 RX / SPI4 RX ** 21 UART5 TX / SPI5 TX ** 22 UART5 RX / SPI5 ...
+
+  SDHCI                  0 occurrence(s)
+
+  SDIO                   0 occurrence(s)
+
+  e.MMC / eMMC           1 occurrence(s)
+      ... 5 PWM0 6 SPI0 TX 7 SPI0 RX 8 BSC/SPI Slave TX BCM2711 ARM Peripherals 4.2. DMA Controller Registers 61 DREQ Peripheral 9 BSC/SPI Slave RX 10 HDMI0 11 e.MMC 12 UART0 TX 13 SD HOST 14 UART0 RX 15 DSI1 16 SPI1 TX 17 HDMI1 18 SPI1 RX 19 UART3 TX / SPI4 TX ** 20 UART3 RX / SPI4 RX ** 21 UART5 TX / SPI5 TX **  ...
+
+  EMMC / EMMC2           2 occurrence(s)
+      ... C 12 Multicore Sync 0 28 DMA 14 44 DSI 1 60 CPG 13 MultiCore Sync 1 29 AUX 45 Pixel Valve 0 61 RNG 14 MultiCore Sync 2 30 ARM 46 Pixel Valve 1 & 4 62 EMMC & EMMC2 15 MultiCore Sync 3 31 DMA 15 47 CPR 63 ETH_PCIe secure The 4 timer interrupts in Table 102 come from the "System Timer" described in Chap ...
+      ... lticore Sync 0 28 DMA 14 44 DSI 1 60 CPG 13 MultiCore Sync 1 29 AUX 45 Pixel Valve 0 61 RNG 14 MultiCore Sync 2 30 ARM 46 Pixel Valve 1 & 4 62 EMMC & EMMC2 15 MultiCore Sync 3 31 DMA 15 47 CPR 63 ETH_PCIe secure The 4 timer interrupts in Table 102 come from the "System Timer" described in Chapter 10 . ...
+
+  Secure Digital         0 occurrence(s)
+
+  Arasan                 0 occurrence(s)
+
+  filesystem             0 occurrence(s)
+
+  FAT                    0 occurrence(s)
+
+  CMD<n> (SD command)    0 occurrence(s)
+
+  block size             0 occurrence(s)
+
+3. THE FINDING
+--------------
+  The datasheet NAMES four SD/eMMC peripherals and documents the
+  register interface of NONE of them:
+    - DREQ 11  = 'e.MMC'    (Table, section 4.2, DMA Controller)
+    - DREQ 13  = 'SD HOST'  (same table)
+    - VC IRQ 62 = 'EMMC & EMMC2' (the interrupt table, chapter 6)
+  That is the whole of it. There is no base address, no register map,
+  no command interface, no initialisation sequence, no clock control
+  for any of them anywhere in the document.
+
+  Stated the way A-v requires — not 'the sources are silent', but
+  exactly what was searched and found: the complete extracted text of
+  the whole document was searched for each token above, and the
+  occurrence counts and contexts are reproduced in full in section 2.
