@@ -1,6 +1,6 @@
 # ADR-0059 — The SD storage path: admitting three specifications, and reading a disk image once
 
-- **Status:** **PROPOSED 2026-09-12, revision 1. AWAITING FRANCESCO.**
+- **Status:** **PROPOSED 2026-09-12, revision 2. AWAITING FRANCESCO.**
   Its D1 is a **§4.3.1 act** and therefore his alone (§6.3). The Gate 2
   history moves to `releases/R0463_SD_Storage_Path/docs/adr_history.md`
   at Gate 5.
@@ -8,10 +8,9 @@
 - **Release:** R0463 (`releases/R0463_SD_Storage_Path/`), with the Gate 0
   record at `docs/research_gate0.md` and its evidence under
   `docs/sources/`.
-- **Amends:** nothing in `src/machine/`. One ratified passage is
-  *touched by implication and named here so it is not amended by
-  accident*: **ADR-0055 D2's `WPRO*` row** — see D5, which is R0462's
-  to carry, not this release's.
+- **Amends:** nothing. `src/machine/` is untouched, and — as revision 2
+  establishes — **ADR-0055 D2's `WPRO*` row is left exactly as
+  ratified**, because a persistent medium is not write-protected.
 
 ## Context
 
@@ -134,29 +133,80 @@ copied file on an empty card usually is contiguous, and relying on that
 is exactly the hidden assumption §7.2 forbids for the sake of a few
 lines.
 
-### D5 — Read-only, and therefore `WPRO*` asserted
+### D5 — Writes are applied in RAM and written back in place; persistence is a requirement
 
-This release **reads and does not write**. Booting Workbench needs no
-write path, and a FAT write path can corrupt the very card that holds
-`kernel8.img`.
+Francesco, 2026-09-12: **"la persistenza è un requisito non
+negoziabile."** It is therefore not a later phase. A design whose
+changes vanish at power-off would be the intermediate configuration his
+standing instruction forbids.
 
-**But read-only must not mean that writes vanish.** Workbench writes —
-icons, preferences, `.info` files. A machine that accepts the guest's
-writes and discards them **lies to the software running on it**, which
-is the opposite of what §1.5 preserves.
+**The mechanism has two halves, and only together are they the target
+configuration.**
 
-**The faithful answer is already in the machine, unused.** ADR-0055 D2
-ships `PA3 WPRO*` at **1** (not protected) on the strength of node01AA:
-*"A selected drive pulls this signal low whenever it has a
-write-protected diskette installed."* A read-only medium **is** a
-write-protected diskette. So `WPRO*` must be asserted whenever one is
-mounted, and Workbench then behaves exactly as it did with the tab
-open — a state every Amiga user knew.
+1. **In RAM.** The guest's writes are decoded and applied to the image
+   already held in memory (D3). The card is **never** written sector by
+   sector as the guest writes: a 50 Hz deadline and a card write must
+   not meet.
+2. **Written back.** The modified image is written to the same file on
+   the card, so the change survives a power cycle.
 
-**This is R0462's to implement**, because `WPRO*` is a machine-model
-line and ADR-0055 D2 is the ratified text that changes. It is decided
-here only in the sense that R0463's read-only choice is what makes it
-necessary; R0462 carries the amendment.
+**`WPRO*` stays as ADR-0055 D2 already ships it — 1, not
+protected — and that ADR needs no amendment.** Revision 1 of this
+document proposed asserting `WPRO*` for a read-only medium; with
+persistence that is simply wrong, and the earlier reasoning is
+withdrawn. The principle it rested on survives intact and is in fact
+better served: **the machine must not lie to the software running on
+it.** Now it does not have to — the write is accepted, applied, and
+kept.
+
+**Why the write-back is far safer than "FAT write support" sounds.**
+
+An ADF is **always exactly 901,120 bytes and never changes size**. So
+writing it back requires **no allocation of any kind**: the cluster
+chain was already walked at load time (D4), and the same clusters are
+overwritten in place.
+
+- the FAT itself is **never modified** — no free-cluster search, no
+  chain extension, no chain truncation;
+- the directory entry is **never modified** — no size change, and the
+  timestamp is deliberately left alone;
+- nothing outside that one file's own data clusters is ever written.
+
+**The consequence for the danger that motivated read-only:** a bug in
+this path corrupts *that ADF*, not the card. `kernel8.img`'s clusters
+are not in the chain being written and cannot be reached from it. That
+is a categorically smaller blast radius than a general FAT writer, and
+it is what makes persistence shippable now rather than someday.
+
+**Four guards, all cheap, all checked before the first byte is
+written:**
+
+1. the target LBAs are exactly the chain captured at load, recomputed
+   and compared — not re-derived at flush time;
+2. every target LBA is asserted to lie **outside** the reserved
+   sectors, both FAT copies and the directory region; any that does not
+   aborts the flush loudly;
+3. the file's directory entry still reports exactly the size that was
+   loaded;
+4. no flush begins while a guest write is in flight.
+
+**When the flush happens is a real decision and is deferred to Gate 1**,
+not glossed here. Bare metal has **no power-off event**: the appliance
+is unplugged. The candidate is to flush when the guest's disk-write
+activity has been quiet for a bounded interval — the software analogue
+of the drive light going out — and to print a line when it completes,
+so Francesco can see that the disk is safe to pull. Gate 1 owes the
+interval, its derivation, and what happens if the machine is unplugged
+first.
+
+**One residual risk, disclosed and bounded.** Power loss *during* a
+flush leaves that one ADF part old and part new. The standard remedy —
+write a temporary file and rename — needs exactly the allocation and
+directory writes this decision excluded, so it is **not** taken; the
+risk is accepted, recorded, and confined to a single file. The
+mitigation is a convention rather than code: **the directory holds
+working copies, and masters live elsewhere.** That is Francesco's to
+adopt, and it costs nothing.
 
 ### D6 — The directory, Francesco's convention
 
@@ -187,12 +237,22 @@ On the host: the FAT layer against a synthetic image with a
 deliberately **fragmented** file, an 8.3 name and a long name, and a
 directory that does not exist.
 
-On the board, one boot: the Pi lists `/aminds/disks/` and reads
-`Wb13_1.adf` into RAM, printing the entry count, the byte count, the
-elapsed time and the **SHA-256 of the loaded bytes** — which must equal
-the hash computed on the host from the same file. Hash equality is the
-whole acceptance: it proves the partition, the chain walk and every
-byte at once.
+On the board, **two boots, and the pair is the acceptance**:
+
+- **Boot 1 — the read.** The Pi lists `/aminds/disks/`, reads
+  `Wb13_1.adf` into RAM, and prints the entry count, the byte count,
+  the elapsed time and the **SHA-256 of the loaded bytes**, which must
+  equal the hash computed on the host from the same file. Hash equality
+  proves the partition, the chain walk and every byte at once.
+- **Boot 2 — the persistence.** The same image, with a known pattern
+  written into a known sector of the RAM copy, flushed; then **the
+  board is power-cycled**, the file re-read, and the pattern found.
+  Printing the new SHA-256 lets the host confirm it independently.
+  **Only a power cycle proves persistence** — re-reading without one
+  would prove nothing that the RAM copy does not already prove.
+
+The two boots also discharge D7's first VERIFY between them: the second
+boot's read happens on a card this machine itself last wrote.
 
 ## Alternatives considered and rejected
 
@@ -213,9 +273,20 @@ byte at once.
 - **(E) Assume files are contiguous and skip the FAT chain.** Rejected
   under §7.2 — a hidden assumption bought for a few lines, which fails
   silently and only on a fragmented card.
-- **(F) Implement writing now.** Rejected under §6.5 and safety: the
-  card holds `kernel8.img`. D5's `WPRO*` makes read-only honest rather
-  than merely limited, which is what removes the pressure.
+- **(F) Ship without persistence and add it later.** Rejected by
+  Francesco: *"la persistenza è un requisito non negoziabile."* It is
+  also the intermediate configuration his standing instruction forbids.
+- **(G) Write through to the card as the guest writes.** Rejected: it
+  puts a card write inside the 50 Hz deadline, which is the whole thing
+  D3 exists to prevent.
+- **(H) Write a temporary file and rename it, for crash safety.**
+  Rejected: it requires allocation, a FAT mutation and a directory
+  write — precisely the three things D5's in-place rule excludes in
+  order to keep `kernel8.img` unreachable. The crash window is
+  disclosed instead, and confined to one file.
+- **(I) Assert `WPRO*` and stay read-only** (revision 1's D5).
+  Superseded: it was the honest answer only while persistence was
+  optional, and Workbench would refuse every save.
 
 ## Consequences
 
@@ -228,7 +299,13 @@ byte at once.
   respect, and the release returns here rather than papering over it.
 - R0462 is unblocked on the host immediately and depends on this release
   only for target validation — a concurrent pair with a serialized
-  integration.
+  integration. **Its scope grows with this revision**: persistence
+  means the guest's written MFM must be decoded back into sectors, so
+  R0462 owes an MFM **decoder** as well as an encoder. That cost is
+  real and is recorded against R0462, not hidden in a consequence.
+- **Persistence is what makes the disk track finishable.** Historical
+  Validation needs software that can save its own state; a machine that
+  forgets everything at power-off could not be validated against it.
 - Disk **swapping** becomes reachable, which puts the faithful `CHNG*`
   latch within reach and retires conventions C-DK1 and C-DK2 instead of
   extending them. That is R0462's gain, created by this decision.
@@ -238,12 +315,14 @@ byte at once.
 - **The SDHCI conformance premise** — secondary evidence only. Owner:
   R0463. Trigger: any register in the standard block that does not
   behave as the specification says on the first boot.
-- **`WPRO*` asserted for a read-only medium** — amends ADR-0055 D2.
-  Owner: **R0462**. Trigger: this ADR's ratification.
-- **The write path**, absent by decision. Owner: Platform Output.
-  Trigger: Francesco wanting Workbench's writes to persist — at which
-  point the safety question (the card holds `kernel8.img`) is the first
-  thing the release must answer, not the last.
+- **The flush-on-power-loss window** — one ADF can be left part old and
+  part new. Owner: R0463. Trigger: an ADF found corrupted after an
+  unplug, or Francesco wanting crash safety, which costs the temp-file
+  path and its allocation.
+- **The flush trigger's interval**, owed by Gate 1. Owner: R0463.
+- **The MFM write path in the drive layer** — decoding the guest's
+  written words back into sectors. Owner: **R0462**. Trigger: this
+  ADR's ratification.
 - **`/aminds/disks/`** — a convention. Owner: Francesco.
 
 ## The decision this ADR asks for
