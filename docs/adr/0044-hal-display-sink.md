@@ -157,6 +157,15 @@ measurements the pacing release consumes, not defects here.
 
 *Amended in place 2026-09-07 by ADR-0049 (R0441, ratified): the chosen depth is now 16-bit RGB565, not 32-bit XRGB8888; the VERIFY list gains the granted-depth read-back, the 16-bpp pitch (1,824 bytes) and its alignment, and the RGB565-vs-BGR565 byte/bit order — the analogue of R0436's 32-bit R-in-low-byte, settled by the eight-band capture. If the firmware refuses 16, the sink falls back to 32-bit XRGB8888. See ADR-0049 D2.*
 
+*Extended in place 2026-09-12 by ADR-0058 D7 (R0461, ratified): the
+requested geometry changes from 912 × 313 to 640 × 512, so the granted
+geometry read-back is re-owed at the new request, and three items join
+the list — that the presented rectangle IS the window and not an
+off-by-one neighbourhood of it; that the picture has no border; and
+that the bands stage now shows SEVEN stripes, not eight (see the
+expectation written out in `main.c`). ADR-0049's in-place amendment of
+this decision is the precedent.*
+
 The mailbox tag sequence (allocate buffer, set physical/virtual size,
 set depth, set pixel order, get pitch), the returned framebuffer base
 and pitch, and whether the Pi 4 firmware in this configuration yields a
@@ -190,6 +199,20 @@ The host mock (D5) proves the model-side path with no hardware.
   not here — one field per draw). *(Re-deferred in place 2026-09-08 by
   ADR-0052 D6: the pacing release (R0444) takes no interlace rows — the
   mapping moves to Historical Boot; see the D1 annotation above.)*
+  **Amended in place 2026-09-12 by ADR-0058 D1/D3 (R0461, ratified):
+  the sink no longer presents the whole line and the whole field. It
+  presents the standard PAL display WINDOW and nothing else — periods
+  258..897 and lines 44..299 — because a PAL set showed what the window
+  opens, not what Denise generates. Period `u` maps to column
+  `u − 258` (1:1, nothing resampled) and each window line to TWO rows,
+  `2·(vpos − 44)` and `+1`, which makes a lores pixel two columns by two
+  rows: square, the aspect Commodore published for PAL lores (44/44).
+  Lines outside the window are dropped; a short line's unfillable
+  columns are set to black (ADR-0052 C-PC1). The four numbers are
+  authored once, on the machine side
+  (`AM_CHIPSET_PAL_STD_WINDOW_*`, ADR-0058 D6.8), and this mapping is
+  checked on the host against the model's own gate
+  (`test_display_window`, 13 checks).**
 - **The host mock:** a test `am_display_sink` that records every
   `on_line` into a frame buffer in host memory; the Gate 4 suite runs
   the R0427–R0431 listings with the mock attached and reconstructs a

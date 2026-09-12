@@ -25,18 +25,34 @@
 #define AMINDS_HAL_RPI4_AM_FB_RPI4_H
 
 #include <stdint.h>
+#include "aminds/am_chipset.h"
 #include "aminds/am_display_sink.h"
 
 /*
- * The framebuffer geometry requested from the firmware. Width is one
- * historical hires line's worth of periods (the longest, 912 - ADR-0044
- * D5: units periods map to columns) and height one PAL field's lines
- * plus the wrap line. The firmware MAY return different geometry; the
- * draw path clamps to whatever am_fb_rpi4_init records, which is the
- * VERIFY item (D4).
+ * The framebuffer geometry requested from the firmware.
+ *
+ * R0461 (ADR-0058 D1/D3, RATIFIED 2026-09-12) REPLACED THE WHOLE LINE
+ * AND FIELD with the standard PAL display WINDOW, doubled vertically:
+ * 640 x 512. Until this release the request was 912 x 313 - every
+ * period Denise can emit and every line of the field, border and blank
+ * included - because ADR-0044 D5 mapped units to columns directly. That
+ * presented what the chip GENERATES; a PAL set presents what the window
+ * OPENS, and ADR-0058 D1 chose the window.
+ *
+ * The numbers are NOT spelled here. They are machine semantics, authored
+ * once on the model side and consumed here
+ * (AM_CHIPSET_PAL_STD_WINDOW_*, ADR-0058 D6.8). Horizontal is 1:1 - one
+ * period, one column, nothing resampled. Vertical is x2 - each window
+ * line drawn to two rows - which is what makes a lores pixel square
+ * (two columns by two rows), the aspect Commodore published for PAL
+ * lores, and is the only integer choice that neither invents nor
+ * discards a pixel (ADR-0058 D2/D3).
+ *
+ * The firmware MAY return different geometry; the draw path clamps to
+ * whatever am_fb_rpi4_init records, which is the VERIFY item (D4).
  */
-#define AM_FB_RPI4_REQ_WIDTH   912u
-#define AM_FB_RPI4_REQ_HEIGHT  313u
+#define AM_FB_RPI4_REQ_WIDTH   AM_CHIPSET_PAL_STD_WINDOW_PERIODS
+#define AM_FB_RPI4_REQ_HEIGHT  (AM_CHIPSET_PAL_STD_WINDOW_LINES * 2u)
 #define AM_FB_RPI4_REQ_DEPTH   32u    /* XRGB8888 - the likely bring-up depth */
 
 typedef struct am_fb_rpi4 {

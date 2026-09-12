@@ -1365,6 +1365,33 @@ enum {
 #define AM_CHIPSET_DEN_LINE_PERIODS 912u
 
 /*
+ * THE STANDARD PAL DISPLAY WINDOW, in the Display Representation's own
+ * units, and the ONE place the numbers are spelled (ADR-0058 D6.8;
+ * ADR-0037 D3's single-spelling rule applied across the layer boundary).
+ *
+ * WHY IT LIVES HERE AND NOT IN THE HAL. These are machine semantics: the
+ * window is what DIWSTRT/DIWSTOP open, and the live window is Denise's,
+ * recomputed every colour clock. The platform layer needs the STANDARD
+ * value as a fixed presentation rectangle (ADR-0058 D1) and must not
+ * derive it a second time - a second spelling would drift silently
+ * (§16.3). So the model authors it and the HAL consumes it; never the
+ * reverse, which would make the model take its window from a platform
+ * constant.
+ *
+ * SOURCED. The AHRM gives the standard pair: "The normal PAL DIWSTRT is
+ * ($2C81). The normal PAL DIWSTOP is ($2CC1)." HSTART is DIWSTRT's low
+ * byte, 0x81 = 129; HSTOP is DIWSTOP's low byte + 256, 0xC1 + 256 = 449;
+ * the gate is half-open, so the window is lores pixels 129..448 - 320 of
+ * them. Vertically the complement rule (node0071) makes $2C..$2CC1 mean
+ * lines 44..299, 256 of them. A lores pixel is two periods, so the
+ * window is 640 periods: 258..897, which bpl's own compare produces.
+ */
+#define AM_CHIPSET_PAL_STD_WINDOW_FIRST_PERIOD 258u
+#define AM_CHIPSET_PAL_STD_WINDOW_PERIODS      640u
+#define AM_CHIPSET_PAL_STD_WINDOW_FIRST_LINE    44u
+#define AM_CHIPSET_PAL_STD_WINDOW_LINES        256u
+
+/*
  * THE 18-BIT POINTER'S LIVE FIELD - bits 18:1, bit 0 forced 0
  * (ADR-0026 D1/D2). 2^18 words IS the 512 KB chip space, exactly, and
  * that is the whole reason this mask is a PRECONDITION of the tick's

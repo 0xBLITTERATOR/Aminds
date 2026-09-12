@@ -1157,6 +1157,13 @@ target_include_directories(test_audio_rs_window PRIVATE src/hal/rpi4 include)
 add_executable(test_pmu_arithmetic releases/R0460_Image_Layout_Policy/tests/host/test_pmu_arithmetic.c)
 target_include_directories(test_pmu_arithmetic PRIVATE src/hal/rpi4 include)
 
+# R0461 (ADR-0058 D7): the presented rectangle checked against the
+# model's OWN GATE - the same DIWSTRT/DIWSTOP comparison am_chipset.c
+# evaluates per period - so a correction to the window derivation fails
+# here instead of leaving the platform presenting the old rectangle.
+add_executable(test_display_window releases/R0461_Display_Fidelity_Mapping/tests/host/test_display_window.c)
+target_include_directories(test_display_window PRIVATE include)
+
 # --- R0352 Machine Timing - The Timed Bus Path --------------------------------
 # The Machine Bus (am_bus), Memory's bus attachment and untimed storage path,
 # the grant loop, and am_machine_step's clause (iii): a step is now one
@@ -2858,6 +2865,7 @@ add_test(NAME colour_lut COMMAND test_colour_lut)
 add_test(NAME pwm_dma_chain COMMAND test_pwm_dma_chain)
 add_test(NAME audio_rs_window COMMAND test_audio_rs_window)
 add_test(NAME pmu_arithmetic COMMAND test_pmu_arithmetic)
+add_test(NAME display_window COMMAND test_display_window)
 add_test(NAME denise_playfield COMMAND test_denise_playfield)
 add_test(NAME denise_sprites COMMAND test_denise_sprites)
 add_test(NAME denise_collisions COMMAND test_denise_collisions)
@@ -3254,6 +3262,10 @@ add_custom_target(verify
     COMMAND $<TARGET_FILE:test_pmu_arithmetic>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0460 PMU confinement - every PMU register stays in the HAL..."
     COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_pmu_confinement.sh
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0461 display window - the presented rectangle vs the model own gate, ADR-0058 D7..."
+    COMMAND $<TARGET_FILE:test_display_window>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0461 window single-spelling check - the four numbers live once, in am_chipset.h..."
+    COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_display_window_spelling.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0395 fixed DMA slot grid check..."
     COMMAND $<TARGET_FILE:test_chipset_slot_grid>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0391 MOVE matrix page-image check..."
@@ -3285,7 +3297,7 @@ add_custom_target(verify
     COMMAND ${CMAKE_COMMAND} -E echo "      tools/vecflat.py piped into build/am68k_vectors."
     WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
     COMMENT "Aminds acceptance checks: R0001 through the most recent frozen release. (R0401 replaced an enumeration of several hundred release identifiers that had stopped at R0355 and was wrong the moment any release froze - the exact defect class this release exists to eliminate. CORRECTNESS_CAMPAIGN_STATE.md is authoritative for what is frozen.)"
-    DEPENDS test_bus_trace test_chipset_slot_grid test_display_sink test_audio_sink test_collision_lut test_denise_hoists test_colour_lut test_pmu_arithmetic test_pwm_dma_chain test_audio_rs_window test_mcl68_suite test_machine_skeleton test_cpu_reset test_cpu_instruction_cycle
+    DEPENDS test_bus_trace test_chipset_slot_grid test_display_sink test_audio_sink test_collision_lut test_denise_hoists test_colour_lut test_pmu_arithmetic test_display_window test_pwm_dma_chain test_audio_rs_window test_mcl68_suite test_machine_skeleton test_cpu_reset test_cpu_instruction_cycle
             test_cpu_moveq test_cpu_clr test_cpu_not test_cpu_swap test_cpu_ext
             test_cpu_move test_cpu_add test_cpu_sub test_cpu_cmp test_cpu_and
             test_cpu_or test_cpu_eor test_cpu_bra test_cpu_bcc test_cpu_bsr_rts

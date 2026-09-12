@@ -55,6 +55,13 @@ not a busy-wait on wall estimates.
 
 ### D2 — Double-buffer with a ZERO-COPY flip (F-PG3, under the cost mandate)
 
+*Amended in place 2026-09-12 by ADR-0058 D1/D3 (R0461, ratified): the
+framebuffer requested is no longer 912 × 313 but 640 × 512 — the standard
+PAL display window, horizontally 1:1 and vertically doubled. Everything
+about the flip below is unchanged in KIND: still 2× height virtually
+(1,024 rows now), still one mailbox message, still zero copy. Only the
+sizes move, and the per-field clean's own figure with them (see A1.1).*
+
 Own-the-scan-out pairs with **double buffering** to remove the tearing the
 single-buffer free-running draw had. The buffer is **presented by a page flip,
 not a CPU copy:** allocate a virtual framebuffer of **2× height**, draw the
@@ -209,6 +216,19 @@ D6's "no change to the sink boundary" holds — the boundary is untouched here.
 Recorded, not silently dropped (§7.2): its owner is the Historical Boot
 milestone, its trigger is real interlaced software.
 
+*Amended in place 2026-09-12 by ADR-0058 D3 (R0461, ratified), on two
+counts. **(a) The owner moved.** The Historical Boot milestone CLOSED on
+2026-09-12 with this item still open, so it would have had no owner at
+all; it passes to Platform Output, the milestone that now holds display
+geometry, with its trigger unchanged (real interlaced software).
+**(b) The decision it must make is now narrower and better posed.**
+R0461 draws each window line to TWO rows, so an interlaced pair has a
+natural home: the two fields' lines interleave into the rows the
+progressive case duplicates — 640 × 512 is already the interlaced
+window's own size, and the hand-off becomes "write odd rows from the
+odd field" rather than "choose a vertical scale". That is a
+consequence, not a decision: R0461 takes no interlace rows either.*
+
 ## Alternatives considered and rejected
 
 - **(A) lock-to-display** (HDMI vsync is the time authority): distorts real-time
@@ -303,6 +323,9 @@ annotated in place at Gate 3.
    cleans the half it presents, then posts the mailbox message (A1.1).
    **D2's "The flip is O(1)" no longer holds.** The present includes one
    clean of 1,141,824 bytes, 17,841 cache lines at 64 bytes per field.
+   *(2026-09-12, ADR-0058: 1,310,720 bytes, 20,480 lines, under the
+   640 × 512 window. The statement's substance — the present is not
+   O(1) — is unchanged.)*
    Its cost is measured (A1.3).
 2. **D5's equivalence** ("overhead ≤ 0.03× ⇔ capacity ≥ 1.15×"). It held
    at D5's pinned 1.18× baseline. At today's 1.29× (R0449 boot 2) the two
@@ -337,7 +360,12 @@ it wrongly.)
   Then `dsb sy`, then the mailbox message (`mbox_call` adds its own
   barrier). Every caller is correct by construction.
 - **The range and its traffic.** The clean walks 1,141,824 bytes, 17,841
-  lines. Only dirty lines still cached are written back, which is no new
+  lines. *(Amended in place 2026-09-12 by ADR-0058 D1/D3, R0461,
+  ratified: with the 640 × 512 window presented instead of 912 × 313,
+  the half is 1,310,720 bytes, 20,480 cache lines — 1.15× the figure
+  above. The code computes it from `height × pitch` and needed no
+  change; the NUMBER stated here did. ADR-0058 D4's cost table reads
+  this row.)* Only dirty lines still cached are written back, which is no new
   DRAM traffic over lazy eviction, only made synchronous.
 - **Cleaning only the presented half is sufficient.** The other half was
   cleaned when it was last presented, and during a paced run nothing
@@ -365,7 +393,13 @@ it wrongly.)
 
 - **`am_fb_rpi4_init`**, which every stage calls before it draws, zeroes
   and cleans **the whole allocation**: both halves when double-buffered,
-  the one buffer in the single-buffer fallback. It does so after the
+  the one buffer in the single-buffer fallback. *(Amended in place
+  2026-09-12 by ADR-0058 D1/D3, R0461, ratified: "the whole allocation"
+  is now 640 × 1,024 rather than 912 × 626 — 2,621,440 bytes. The code
+  derives it and did not change; the extent stated here did. The second
+  bullet below is what makes the crop safe: under a grant SHORTER than
+  the window the sink drops the rows it cannot reach, and they stay the
+  defined black this clear leaves.)* It does so after the
   firmware grants the buffer, and calls the wait hook every 1,024 lines.
   - No stage can present another stage's pixels.
   - Rows and columns that a line never reaches stay a defined black.
@@ -538,6 +572,12 @@ it wrongly.)
   - In steady state (`max_step_cck` = 97, under a 227-CCK line) it is at
     most a one-line tear.
   - A G3-F1 step of 68,241 CCK (R0449 boot 1) can carry about 300 rows.
+    *(Amended in place 2026-09-12 by ADR-0058 D3, R0461, ratified: rows
+    DOUBLE, because each window line is drawn to two of them — the
+    steady-state case is a two-row tear, and this one about 600 rows.
+    Its extent in MACHINE LINES, which is what the residual is really
+    about, is unchanged; only the row count the eye sees doubles. The
+    window crop also removes the border rows from the tear's reach.)*
     It likely went unseen because that phase's screens are uniform.
     *(R0458, ADR-0027 A1, shipped 2026-09-11: that step was CC-18's; the
     Kickstart boot's longest is now 248 CCK, about 1.1 lines, so this
