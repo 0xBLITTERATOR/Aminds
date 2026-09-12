@@ -1,13 +1,17 @@
 # ADR-0057 — The image layout policy, and the instrument that decides it
 
-- **Status:** PROPOSED, **revision 2**, 2026-09-12 (Gate 1 of R0460), after
-  a blind Gate 2 attempt 1 returned FAIL on six findings. Gate 2 attempt 2
-  next, then Francesco's ratification.
+- **Status:** PROPOSED, **revision 3**, 2026-09-12 (Gate 1 of R0460).
+  Gate 2: attempt 1 FAIL (six blocking findings), **attempt 2 PASS WITH
+  CONDITIONS** (nineteen conditions, ten minors) — all applied in this
+  revision. A verification pass, then Francesco's ratification.
 - **Gate 3 runs on Opus** (rule 13; the escalation finding is recorded in
   `docs/research_gate0.md`, and the Gate 0/1 model deviation with it, per
   rule 14).
-- **Release:** R0460, opened 2026-09-12 under Manifest §28.3 as the owner
-  release of the answered slowdown row.
+- **Release:** R0460, opened 2026-09-12 under Manifest §28.3 — "new
+  technical specifications are required" **and** "an architectural decision
+  modifies existing boundaries", the second being the ADR-0008 amendment
+  and the link-time contract below (attempt 2's m-F) — as the owner release
+  of the answered slowdown row.
 - **Specifications:** `releases/R0460_Image_Layout_Policy/specs/`
   (`pmu_instrument.md`, `image_layout_policy.md`). This ADR decides; the
   specifications state the sequence, the matrix and the numbers.
@@ -105,7 +109,8 @@ here are the ones a reviewer must be able to check:
    was the constraint revision 1 wrote and then made unsatisfiable.
    **Every counter prints with its wrap count; one printed without it is
    unreadable.**
-3. **The six events are three pairs, not six singletons:**
+3. **The six events are two measured pairs and two singletons, not six
+   unrelated counters** (attempt 2's m-E):
    `INST_RETIRED` (the denominator of everything), `L1I_CACHE_REFILL` with
    `L1I_CACHE`, and `BR_MIS_PRED` with `BR_PRED`, plus
    `L1D_CACHE_REFILL`. Rates, not raw counts, are what the rule reads.
@@ -123,26 +128,36 @@ here are the ones a reviewer must be able to check:
    `#ifdef AM_ENGINE_PROFILE`. Because the instrument now **ships** (D5),
    that clear becomes unconditional. This is a change to the bare-metal
    bootstrap, it is named here rather than arriving inside a Gate 3 diff,
-   and ADR-0008 is annotated in place. **It is one of the two items in this
-   ADR that are Francesco's under §6.3.**
+   and **ADR-0008 is annotated in place at Gate 3** (attempt 2's m-D: this
+   read as though the annotation already existed). **It is one of the three
+   items in this ADR that are Francesco's under §6.3.**
 
 ### D3 — The candidates, and which of them the rule can choose
 
 `specs/image_layout_policy.md` §1 is normative.
 
-| # | candidate | selectable |
+| # | candidate | role |
 |---|---|---|
-| C0 | today's defaults, 16/8/4 | **yes** — the control and the fallback |
-| C1 | `-falign-functions=32` | no — attribution only |
-| C2 | `-falign-functions=64` | no — **calibration**: its answer is known (−6.90 %), so it is the boot that tests whether the instrument can see what it must explain |
-| C3 | `-falign-loops=32` | no — attribution only |
-| C4 | **the pinned hot path**: `-ffunction-sections` and an explicit order at the head of `.text` | **yes** |
-| C5 | **C4 plus a 1 KiB perturbation** | **yes**, as C4's stability evidence — the literal event that cost 6 % when R0459's music stage landed |
+| C0 | today's defaults, 16/8/4 | **selectable** — the control and the fallback |
+| C2 | `-falign-functions=64` | **calibration, not selectable**: its answer is known (−6.90 %), so it is the boot that tests whether the instrument can see what it must explain |
+| C4 | **the pinned hot path**: `-ffunction-sections` and an explicit order at the head of `.text` | **selectable** |
+| C5 | **C4 under perturbation** — C4's tree with R0459's music-stage delta removed, so the non-pinned text is re-partitioned exactly as adding it was | **not selectable** — C4's stability evidence, read only through the rule's clause 3 |
 
 Revision 1 made stability disqualifying for every candidate while giving
-most of them one image, so the rule could not choose them. That is fixed by
-saying which candidates the rule may choose, and by spending the freed
-boots on C5.
+most of them one image, so the rule could not choose them; revision 2 fixed
+that for three candidates and reintroduced it for C5, and left
+`-falign-functions=32` and `-falign-loops=32` in the table with no boot at
+all. **Both are now dropped** — Gate 0's static test found no support for
+an alignment mechanism and C2 brackets that family at its known-bad end —
+and they are recorded here as **considered and not measured**. C5 is
+declared not selectable, so the rule cannot elect "C4 plus a perturbation"
+as the project's policy.
+
+**C4 changes two things at once**, and the record should not pretend
+otherwise: `-ffunction-sections` is itself a layout perturbation — it
+removes the translation-unit grouping of `.text` — and the explicit order
+is applied on top of it. If C4 wins, the policy is the pair; no future
+release may cite C4's win as evidence for pinning alone.
 
 **C4 creates a link-time contract, and it is checked, not assumed.** Under
 `-flto` the hot functions' assembler names carry backend suffixes
@@ -196,8 +211,18 @@ the platform build and the model's symbols.
      "the repaired images unrun" although `attribution.md` §9.3 reports the
      repaired reading. R0460 inherits that instrument and closes the row.
 
-### D6 — Conventions and disclosed limits
+### D6 — Platform Output conventions and disclosed limits
 
+**These are Platform Output conventions in Francesco's sense** — choices
+about what the platform presents and measures, not about what the machine
+is — and they are classified as such here so they are ratified as such
+(attempt 2's N-19).
+
+0. **Every shipped image prints a `[PMU]` block on its console**, Kickstart
+   included, permanently. That is a visible change to what the
+   reconstructed machine emits, decided for measurement reasons, and it is
+   put to Francesco as a convention rather than arriving as a consequence
+   of D5.
 1. **The instrument perturbs what it measures**, and D5 answers it: because
    it ships in the image rather than behind a build switch, the measured
    images and the shipped image share a layout. Boot 1 against the
@@ -251,14 +276,18 @@ the platform build and the model's symbols.
 
 1. **Ratify ADR-0057 revision 2**, which decides the instrument, the
    candidates and the rule — not the policy, which the sitting decides.
-2. **Two items are yours under §6.3**, and they are named rather than left
-   inside a Gate 3 diff:
-   - **the bootstrap change**: `boot.S` clears `MDCR_EL2.TPM`/`TPMCR`
-     unconditionally, because the instrument ships (D2.5, ADR-0008
-     annotated);
-   - **the link-time contract**: C4 couples the platform's link script to
-     the model's LTO-generated symbol names, checked by a build-time
-     assertion (D3, §16.3).
+2. **Three items are yours**, and they are named rather than left inside a
+   Gate 3 diff:
+   - **the bootstrap change** (§6.3): `boot.S` clears
+     `MDCR_EL2.TPM`/`TPMCR` unconditionally, because the instrument ships
+     (D2.5; ADR-0008 annotated at Gate 3);
+   - **the link-time contract** (§16.3): C4 couples the platform's link
+     script to the model's LTO-generated symbol names, checked by a
+     build-time assertion (D3);
+   - **the permanent `[PMU]` print** in every shipped image, Kickstart
+     included — a Platform Output convention under your standing rule
+     (D6.0). The blind reviewer added this one; the session had left it
+     implicit in D5.
 3. **The sitting is eight boots**, about fifteen minutes with the three
    capacity readings, and it is the only target time this release asks
    for.
