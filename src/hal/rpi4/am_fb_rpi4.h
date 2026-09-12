@@ -162,7 +162,11 @@ void am_fb_rpi4_flip(am_fb_rpi4_t *fb, unsigned parity);
 /*
  * R0447 (boot 10): a hook the driver calls while it SPINS on the mailbox
  * (waiting for room, waiting for the reply). The flip's round-trip blocks
- * the core for longer than the PWM FIFO's 144 us, which boot 9 heard as
+ * the core for longer than the PWM FIFO drains in - then believed 144 us,
+ * and MEASURED by R0454's D8.10 VERIFY on 2026-09-12 as 64 words = 32
+ * pairs, 568 us against ~577 us predicted (ADR-0056 R-AD3, discharged).
+ * The observation is unaffected: the flip's round-trip was heard, and a
+ * wait long enough to empty 32 pairs is longer still - which boot 9 heard as
  * crackles on every field with the flip and on none without it; with the
  * audio drain installed here the wait feeds the FIFO exactly as the
  * governor's throttle wait does since boot 3. The driver knows nothing of

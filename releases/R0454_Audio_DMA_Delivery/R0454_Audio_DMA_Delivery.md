@@ -1,6 +1,7 @@
 # R0454 — Audio DMA delivery: the PWM FIFO fed by the DMA engine, paced by its DREQ
 
-**Status: READY TO FREEZE, 2026-09-12 — one by-ear item outstanding.**
+**Status: FROZEN 2026-09-12.** Every pre-declared acceptance item —
+instrumented and by ear — is discharged.
 
 | gate | outcome |
 |---|---|
@@ -8,8 +9,8 @@
 | ratification | Francesco: the base and A1, A2 on 2026-09-11; A3 on 2026-09-12 |
 | 3 | implemented on `release/r0454-audio-dma-delivery`; `verify` 29,013 PASS / 0 FAIL on the tree merged with `main` |
 | 4 | **every instrumented item PASSES** across four sittings (`docs/gate4_result_a3.md`). A3's binding `rs_step_end` inside 65,508–65,561 on **six readings of six**; capacity **126** ≥ 115 on the DMA path; the DMA re-fetch premise and R-AD3's 64-word FIFO **discharged on silicon**; no fallback, error, stall or watchdog false trip on any boot |
-| 4, by ear | **D8.1 clean — confirmed by Francesco 2026-09-12 ("ti confermo i toni puliti"). D8.7, the SIDES, is the one item still owing**: R0438's ~3 s tone on the LEFT channel and the scale on its documented side. It has read "not reported" on every boot since 2026-09-11 and is not inferable from a log |
-| 5 | the ADR cleaned and its history moved; **the freeze itself waits on D8.7 alone** |
+| 4, by ear | **both discharged by Francesco, 2026-09-12.** D8.1, clean: *"ti confermo i toni puliti"*. **D8.7, the sides: "La risposta è SI"** — R0438's ~3 s tone and the scale both on the LEFT channel of the jack, AUD0's documented side. D8.7 had read "not reported" on every boot since 2026-09-11 and is not inferable from a log; it is the last thing this release was waiting for |
+| 5 | the ADR cleaned and its fourteen-pass history moved to `docs/adr_history.md`; the superseded "16 words / 144 µs" FIFO statement corrected in the last of its four files; **FROZEN** |
 
 **The one finding worth carrying forward** is A3.1's lead mechanism,
 confirmed quantitatively on the last boot: the Kickstart stage read the
