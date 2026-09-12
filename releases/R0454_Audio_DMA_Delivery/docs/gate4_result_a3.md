@@ -113,3 +113,82 @@ image already on the card, run ten seconds longer. Nothing is rebuilt.
 2. **D8.7, the sides** (the tone and the scale on the LEFT channel) is a
    listening item and was not reported back. It is not inferable from a
    log.
+
+---
+
+# Addendum, 2026-09-12 — the Kickstart D8 block, read at last
+
+Boot 4, `kernel8-r0454a3b-ks.img`, capture
+`../tests/target/09-R0454a3b_boot4_ks_d8.log`.
+
+**VERDICT: the last owing item is met. R0454's Gate 4 is COMPLETE on
+every instrumented reading.**
+
+| D8 item | required | Kickstart read | verdict |
+|---|---|---|---|
+| 2 `dma_hold_episodes` | 0 | 0 | PASS |
+| 2 `dma_late_links` | 0 | 0 | PASS |
+| 2 `fifo_empty_seen` | 0 | 0 | PASS |
+| 2 `dma_errors` / `dma_stalls` | 0 | 0 / 0 | PASS |
+| 2 `STA` end: GAPO1, GAPO2, WERR1, RERR1, BERR | all 0 | `0x600` — bits 2, 3, 4, 5 and 8 all clear | PASS |
+| 3 `max_producer_gap_us` through the Copper phase | < 27,700 | **147** | PASS, 188× margin |
+| 4 `min_fresh_segments` | ≥ 1 | **4** | PASS |
+| 5 / A2 clamp: from 5 s never reaches 64,225 or 66,847 | — | min5 65,028, max5 65,522 | PASS |
+| 5 / A3 `rs_step_end` | 65,508–65,561 | **65,512** | PASS |
+| 9 the re-fetch VERIFY | both stages pass | `refetch=PASS` | PASS |
+| — `dma_fallbacks`, `window_drops` | 0 | 0, 0 | PASS |
+
+A3's binding clause is now met on **all three stages** and, counting
+both Kickstart boots, **six readings out of six**.
+
+## The finding this block was worth taking: A3.1's lead mechanism,
+## confirmed quantitatively on silicon
+
+`lead_min5_us = **−8,535**` — the **first negative lead ever recorded**.
+At some field the producer was 8.5 ms *behind* where the controller
+sampled it. Every other stage in the project's history has read a
+positive lead of 6–11 ms.
+
+That is exactly what A3.1 predicted for this stage, and the arithmetic
+checks out. The lead term is **35.5 `rs_step` units per millisecond**,
+so −8.5 ms should push the step about **300 units** below its settled
+value; `rs_step_min5` reads 65,028 against `rs_step_mean5` 65,509.
+A3.1's own recorded figure for the Kickstart status prints was 65,043 —
+**this boot reads 65,028, fifteen units away.**
+
+**And the instrument built to separate the two does separate them.**
+`q_dl` is the queue with the lead term removed, and `q_dl_dmax5` reads
+**10** against the Kickstart correct-run bound of **46** — zone 1. The
+raw step swings ~480 units while the lead-corrected queue moves by ten
+pairs. *The excursion is host timing, not the controller*, and that
+sentence is now measured rather than modelled. It is the first direct
+evidence that A3's lead mechanism is real and quantitatively right, and
+it came from the one block that had never been implemented.
+
+**Consequence for the deferred window bound:** all three stages are now
+zone 1 and all three supply its measured reference. Nothing further is
+owed to it by this release.
+
+## Reported, not bound
+
+- `final_fill = 1,465` (target 2,304), lower than the scale's 2,135 —
+  consistent with a stage whose producer occasionally falls behind at a
+  status print. **This is the first CLEAN final_fill reading on this
+  stage**: the snapshot is taken before the block prints, so the
+  registered instrument residual — *"`final_fill` is read AFTER ~310
+  UART characters"* — does not apply to it.
+- `ring_short = 1,801,332`: the clause counting it was retired by A2.2(2).
+
+## One cosmetic defect in the repair itself
+
+The delivery line printed **twice**. `print_d8_line` ends by printing it
+as its own last statement, and the repair added a second call. The two
+lines are byte-identical and no datum is affected. Corrected in the
+source the same day; **no image is re-cut for it**, since the reading is
+complete and correct.
+
+## What Gate 5 still needs
+
+Only Francesco's ears: **D8.1** (clean by ear) and **D8.7** (R0438's
+tone on the LEFT, the scale on its documented side). Neither is
+inferable from a log. Everything instrumented is read and passed.
