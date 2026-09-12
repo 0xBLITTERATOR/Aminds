@@ -25,12 +25,44 @@ model at speeds that differ by up to 6.9 % depending on the image alone
 (`research/Target_Speed_Variance/reading.md`). What layout policy does the
 project build with, and on what evidence?
 
-**A note on the corpus.** The Authorized Technical Ground Truth (§4.3.1) is
-the Amiga and 68000 documentation, and it has nothing to say here: this is
-a question about the **host platform**, and its ground truth is ARM's own
-documentation for the core, the toolchain's own statement of what it does,
-and measurement on the board. The two-family discipline
-(`docs/guides/GATE0_RESEARCH_PROTOCOL.md`) is applied to that corpus.
+**A note on the corpus, corrected 2026-09-12 on Francesco's question.**
+This paragraph previously said that §4.3.1's Authorized Technical Ground
+Truth "is the Amiga and 68000 documentation, and it has nothing to say
+here". **That was false, and it misdescribed the Manifest.** Since
+2026-08-25 — on Francesco's own approval, when R0374 became the first
+release to depend on a statement about AArch64 — §4.3.1 carries a **second,
+normative group**:
+
+> *"The primary technical references for the HOST PLATFORM on which it is
+> reconstructed are: Arm Architecture Reference Manual for A-profile
+> architecture (ARM DDI 0487); BCM2711 ARM Peripherals (Raspberry Pi 4
+> reference platform datasheet)."*
+
+So this release's questions **do** have a normative ground truth, and the
+corpus is graded against it rather than assembled ad hoc:
+
+- **Ground truth (host group, §4.3.1):** the Arm ARM (DDI 0487) and the
+  BCM2711 datasheet. The Arm ARM is the authority for the *architectural*
+  facts this release leans on — that `PMEVCNTRn_EL0` are 32-bit and
+  `PMCCNTR_EL0` is 64-bit in AArch64, that overflow sets a bit in
+  `PMOVSCLR_EL0`, that `PMCR_EL0.N` reads back `MDCR_EL2.HPMN` at
+  Non-secure EL1.
+- **The Cortex-A72 TRM is NOT in that list.** It is ARM's own document for
+  this exact core, and §4.3.1's own clause governs it: *"Additional
+  information sources may be considered only when their reliability is
+  evaluated."* **Its reliability, evaluated:** it is the vendor's
+  implementation document for the part this board carries, it is the only
+  source for implementation-defined facts the architecture leaves open —
+  the 48 KB 3-way L1I, the 32 KB 2-way L1D, six counters, which events
+  Table 11-24 implements — and it cannot outrank the Arm ARM where the two
+  meet. Where this record cites the TRM for an *architectural* fact rather
+  than an implementation one, that is a weighting defect, and §3's B-6
+  disposes of the ones that remain.
+- **The project's own measurement on this board** (S7) outranks both for
+  "what happens here", per Francesco's standing rules on measurement.
+
+The two-family discipline (`docs/guides/GATE0_RESEARCH_PROTOCOL.md`) is
+applied to that corpus.
 
 ---
 
@@ -248,6 +280,29 @@ comfortably measurable, which Gate 1 must face rather than assume away:
   it is stronger than the table for the question "is this event implemented
   here?". The instrument prints `PMCR_EL0.N` and `PMCEID0/1_EL0` at run
   time so the check is repeated on every reading rather than inherited.
+- **B-6. The TRM is not the host group's ground truth, and where the two
+  meet the Arm ARM wins** (added 2026-09-12 with the corpus correction
+  above). The architectural facts this release leans on — the event
+  counters' width, the overflow flag, the cycle counter's 64-bit overflow
+  under `PMCR_EL0.LC`, `PMCR_EL0.N` reading back `MDCR_EL2.HPMN` — belong
+  to the Arm ARM (DDI 0487), which §4.3.1 names and which this record has
+  **not** consulted. They are discharged as follows, and the residue is
+  stated rather than hidden:
+  - **the counters' width and the overflow register**: the TRM's own PMU
+    register summary gives `PMEVCNTRn_EL0` and `PMOVSCLR_EL0` as 32-bit on
+    this implementation, which is what matters here, and the project has
+    **measured** these counters wrapping on this board (S7.1). Two
+    independent sources, one of them the silicon;
+  - **`PMCR_EL0.LC`**: the TRM states it exactly, and the excerpt is
+    committed. It is an implementation's description of an architectural
+    bit, and no contradiction with the architecture is known;
+  - **`PMCR_EL0.N` reading back `HPMN`**: this is architectural and the
+    record does **not** have it from a ground-truth source. It is therefore
+    treated as an assumption to be discharged **on the board**: the
+    instrument prints `PMCR_EL0.N`, and acceptance requires `n = 6`. If the
+    architecture behaved otherwise, the printed value would say so.
+  - **The residue, named:** a future release that needs an architectural
+    PMU fact should fetch DDI 0487 rather than lean further on the TRM.
 - **B-1. Revision.** S2 (r0p1) was fetched first and its L1 text is the
   same, but the board's core is not necessarily r0p1. S1 (r0p3) supersedes
   it, and every citation above is S1's. **What the project does not yet

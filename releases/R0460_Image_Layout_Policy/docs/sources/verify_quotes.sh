@@ -40,6 +40,8 @@ check a72_trm_r0p3_pmu_register_widths.txt "RW 32-bit Performance Monitors Event
 check a72_trm_r0p3_pmu_register_widths.txt "PMOVSCLR_EL0"
 check a72_trm_r0p3_mdcr_el2_hpmn.txt "Defines the number of Performance Monitors counters that are accessible from Non-"
 check a72_trm_r0p3_pmceid.txt "PMCEID0_EL0"
+check a72_trm_r0p3_pmcr_el0_lc.txt "Long cycle count enable"
+check a72_trm_r0p3_pmcr_el0_lc.txt "Overflow on increment that changes PMCCNTR_EL0[63] from 1 to 0"
 check toolchain_alignment_defaults.txt "16"
 check gcc_optimize_options_quotations.txt "Align the start of functions to the next power-of-two greater than or"
 check gcc_optimize_options_quotations.txt ".text.hot for most"

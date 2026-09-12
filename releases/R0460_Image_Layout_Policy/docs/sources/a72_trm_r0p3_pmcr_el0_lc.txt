@@ -1,0 +1,24 @@
+# Arm Cortex-A72 MPCore TRM r0p3 - PMCR_EL0.LC, the bit that decides whether the
+# cycle counter overflows at 32 or at 64 bits. This is load-bearing for R0460:
+# with LC = 1 the cycle count cannot wrap over an eleven-second run.
+# Extracted 2026-09-12; verified by verify_quotes.sh.
+Reserved, RES0.
+
+[6]
+
+LC
+
+Long cycle count enable. Selects which PMCCNTR_EL0 bit generates an overflow recorded in PMOVSR[31]:
+
+0 Overflow on increment that changes PMCCNTR_EL0[31] from 1 to 0.
+
+1 Overflow on increment that changes PMCCNTR_EL0[63] from 1 to 0.
+
+[5]
+
+DP
+
+Disable cycle counter, PMCCNTR_EL0 when event counting is prohibited:
+
+0 Cycle counter operates regardless of the non-invasive debug authentication settings.
+

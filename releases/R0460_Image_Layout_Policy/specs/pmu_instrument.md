@@ -71,7 +71,7 @@ model never sees a PMU register, and nothing is added to `src/machine`.
 
 | # | register | event | number | why |
 |---|---|---|---|---|
-| — | `PMCCNTR_EL0` | cycles | — | **64-bit in AArch64**, so it cannot wrap over an 11-second run. It does not consume an event counter |
+| — | `PMCCNTR_EL0` | cycles | — | 64 bits wide, and **with `PMCR_EL0.LC` = 1 it overflows at bit 63**, so it cannot wrap over an 11-second run. It does not consume an event counter |
 | 0 | `PMEVCNTR0` | `INST_RETIRED` | `0x08` | the workload's identity, and the denominator of every rate |
 | 1 | `PMEVCNTR1` | `L1I_CACHE_REFILL` | `0x01` | the instruction side's misses |
 | 2 | `PMEVCNTR2` | `L1I_CACHE` | `0x14` | their denominator — a refill count without one cannot be compared between images |
@@ -101,11 +101,20 @@ Programming, once, before the timed run:
 4. `PMOVSCLR_EL0 = 0xFFFFFFFF` (clear stale flags).
 5. `PMCNTENSET_EL0 = 0x8000003F` (six event counters and the cycle
    counter).
-6. `PMCR_EL0 |= E | P | C | LC`, then `isb`. **`LC` is set for continuity
-   with the prior art and nothing here depends on it**: in AArch64
-   `PMCCNTR_EL0` is 64 bits and its overflow flag is never read. The bit's
-   own definition is not cited, because no decision rests on it (attempt
-   1's m-6, attempt 2's m-C).
+6. `PMCR_EL0 |= E | P | C | LC`, then `isb`.
+   **`LC` is load-bearing, and it is now sourced.** The TRM gives it as
+   *"Long cycle count enable. Selects which PMCCNTR_EL0 bit generates an
+   overflow recorded in PMOVSR[31]: 0 Overflow on increment that changes
+   PMCCNTR_EL0[31] from 1 to 0. 1 Overflow on increment that changes
+   PMCCNTR_EL0[63] from 1 to 0."*
+   (`docs/sources/a72_trm_r0p3_pmcr_el0_lc.txt`). So the cycle count is
+   free of wrapping **because LC is set**, not by nature — and the prior
+   art's comment (*"LC … required: a 30 s run at 1.5 GHz is 4.5e10 cycles,
+   past 2^32"*) is right.
+   *[Corrected 2026-09-12, on Francesco's question about the Manifest:
+   attempt 1's m-6 and attempt 2's m-C were answered by saying nothing
+   depended on `LC`. Something does — the whole argument that cycles cannot
+   wrap.]*
 7. **The probe:** read every counter, spin a loop the compiler cannot
    remove, read again.
    - **Must advance:** `PMCCNTR_EL0`, `INST_RETIRED`, `L1I_CACHE`,
@@ -133,7 +142,11 @@ count and the wall clock measure the same interval to within the
 instrument's own cost.
 
 During the run: `am_pmu_rpi4_poll()` **at the twenty line boundaries of the
-frozen R0375 guest**, which are ~0.55 s apart.
+frozen R0375 guest**. It reads `PMOVSCLR_EL0` and accumulates a high word
+for each of the six event counters **and for bit 31, the cycle counter's
+own overflow flag** — belt and braces: if `LC` were ever cleared or
+unimplemented, the poll would count the wraps instead of losing them, and
+the reading would say so rather than reading plausibly and being wrong.
 - **The margin, derived at its worst case** (Gate 2 attempt 2, m-A).
   Twenty boundaries bound **nineteen** intervals, and the widest interval
   belongs to the slowest image: 11.913 s / 19 = **0.627 s**. The fastest
