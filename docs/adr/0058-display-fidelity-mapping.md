@@ -1,196 +1,260 @@
 # ADR-0058 — The display fidelity mapping: what is presented, and in what shape
 
-- **Status:** PROPOSED, revision 1, 2026-09-12 (Gate 1 of R0461). Gate 2 is
-  a blind independent review; then Francesco's ratification.
-- **Release:** R0461 (Platform Output — the display fidelity mapping), the
-  first release of the Platform Output milestone.
+- **Status:** PROPOSED, **revision 2**, 2026-09-12 (Gate 1 of R0461), after
+  a blind Gate 2 returned FAIL on three blocking findings and a deep
+  investigation overturned revision 1's central number. Gate 2 is a fresh
+  blind review, then Francesco's ratification.
+- **Release:** R0461, the first release of the Platform Output milestone.
 - **It decides what the Roadmap named and reserved** (v1.4, §Platform
-  Output): *"Mapping 320×256 PAL onto a modern HDMI output is a
-  preservation decision … Integer scaling, aspect ratio, scanline
-  treatment and frame pacing are all choices about what is being
-  preserved. Named here, not decided here."* Frame pacing was settled by
-  ADR-0052; this ADR settles the other three.
-- **Amends ADR-0044 D5** (the sink's geometry) and **ADR-0052 D2**'s
-  framebuffer request. Nothing in `src/machine` changes.
+  Output): scaling, aspect ratio and scanline treatment. Frame pacing was
+  settled by ADR-0052.
+- **Amends:** ADR-0044 D5 (the sink's geometry); ADR-0052 D2 (the
+  framebuffer request), A1.1 (the per-field clean's stated extent), A1.2
+  (the init clear's extent) and D6 C4 (the interlace item's owner);
+  `src/hal/rpi4/am_fb_rpi4.h`'s geometry constants and the comments
+  deriving them. Nothing in `src/machine` changes.
 
 ## Context
 
-**What the original showed** (AHRM chapter 3, the passages committed in
-`releases/R0461_Display_Fidelity_Mapping/docs/sources/`):
-- *"The normal PAL DIWSTRT is ($2C81). The normal PAL DIWSTOP is
-  ($2CC1)."*
-- *"With a PAL system, the beam produces 312 lines, of which 256 are
-  normally visible"*.
-- *"In low resolution mode, the normal playfield has a width of 320
-  pixels"*.
-- *"Standard home television screens are best suited for low resolution
-  displays"*.
+### What the original was, in its makers' own terms
 
-The project's own model derives the same window from those register
-values: lines **44..299** (256 lines) and lores pixels **129..449** (320
-pixels).
+- **The standard PAL window** is `$2C81`/`$2CC1` — lines 44..299 and lores
+  pixels 129..449 — that is **320 × 256** (AHRM ch. 3; the project's model
+  derives the same from the same register values).
+- **In the units the HAL is handed**, the Display Representation is in
+  **hires pixel periods, four per colour clock**
+  (`include/aminds/am_chipset.h`), so that window is **640 periods × 256
+  lines**, periods 258..897 of the 908 a PAL line emits. *(Revision 1 said
+  320 columns. It was wrong, and Francesco's photograph corroborates the
+  640: the hand graphic sits where only a 640-period window can put it.)*
+- **A PAL lores pixel is square.** Commodore published the figure for
+  exactly these 1.3-era modes: *"PAL Lores 44/44"*, and *"On PAL displays,
+  the pixels of Lores screens … are square … To draw a square 100 pixels
+  wide in one of these PAL modes, you could simply draw a square that is
+  100 pixels x 100 pixels"* (AmigaMail Vol. 2, V-11, Carolyn Scheppner,
+  Commodore-Amiga Technical Support; the same number the OS reports in
+  `DisplayInfo.Resolution`, "ticks-per-pixel X/Y"). Its NTSC sibling,
+  44/52, agrees with the physical derivation to 1.3 %, which is what makes
+  it a considered statement rather than a convenience. The excerpt and its
+  reliability evaluation are committed under the release's `docs/sources/`.
 
-**What Aminds presents today:** the whole field, **912 × 313**, blanking
-included — one column per colour-clock period and one row per line
-(ADR-0044 D5).
+### What Aminds presents today, and what the board does with it
 
-**What the board does with it, measured** from Francesco's photograph of
-the Kickstart insert-disk screen
-(`releases/R0454_Audio_DMA_Delivery/tests/target/05-R0454a2_bootA_hand_photo.jpg`):
-the picture is a band across the full width, letterboxed above and below,
-of measured aspect ≈ **2.9 : 1** against 912/313 = **2.91**. **The
-firmware scales the framebuffer to the display preserving its aspect.**
-So the shape requested is the shape that appears.
+- The framebuffer is requested at **912 × 313** — the whole field,
+  blanking included.
+- **The firmware scales it to the display preserving its aspect**,
+  measured from Francesco's photograph: a band of ≈ 2.9 : 1 against
+  912/313 = 2.91. *(One photograph is not a platform model: a second
+  reading, integer ×2 scaling, also fits. D3 is chosen so that the
+  outcome is acceptable under both — see D6.6.)*
 
-**The three consequences, none of them chosen:** blanking is presented as
-picture; the 320 × 256 window appears at 1.25 : 1 where a 4:3 tube showed
-it; and the picture occupies a fraction of the screen.
+### The decision Francesco made, and the one he corrected
 
-**Francesco's decision of 2026-09-12**, given the option space of Gate 0:
-**"procediamo con B"** — present the window, and present it at the
-original's proportions.
+Offered "the pixels or the proportions", he chose the proportions
+(2026-09-12). **The investigation then showed the two were not opposites:**
+for PAL lores, the original's declared proportions *are* square. Revision 1's
+1.0667 assumed the window fills the 4:3 face — which the AHRM itself
+refutes: *"A starting position of ($81,$2C) centers a normal size display,
+**leaving a border of eight low resolution pixels around the display
+window**."* Told that, he chose **square pixels, 640 × 512**.
 
 ## Decisions
 
 ### D1 — Only the normally visible window is presented
 
-The presented rectangle is the PAL standard display window: **320 × 256**,
-lines 44..299 and lores pixels 129..449 of the beam.
+The presented rectangle is the standard PAL display window: **periods
+258..897 and lines 44..299** — 640 × 256 — of what the model emits.
 
 - **Blanking is not presented.** A real Amiga showed the border, never the
   blanking.
-- **The rectangle is FIXED, in beam coordinates.** It is *not* the
-  program's current `DIWSTRT`/`DIWSTOP`: the framebuffer's geometry cannot
-  follow a register the program may change per frame, and a presentation
-  that resized itself would be its own fidelity defect.
-- **A program that opens a wider window is therefore clipped.** That is a
-  real consequence of this decision, it is registered with a trigger
-  (D6), and it does not affect the Kickstart-era scope this milestone
-  inherits.
-- The border inside the window is presented as the machine emits it: it is
-  `COLOR00`, which is machine state, not a platform choice.
+- **The rectangle is FIXED in beam coordinates.** It is not the program's
+  current `DIWSTRT`/`DIWSTOP`: the model recomputes that window every
+  colour clock, and a presentation that resized itself would be its own
+  defect.
+- **No border is added.** The tube did show one, and the only size a
+  primary source gives is the AHRM's schematic *"eight low resolution
+  pixels"* — written of an NTSC figure, inconsistent with the AHRM's own
+  tables (which imply 24 a side horizontally), and its right edge would
+  cross the beam's line wrap. **Presenting a border is registered as an
+  alternative with a trigger (D6.2), not adopted on a schematic sentence.**
+- Inside the window the border colour is presented as the machine emits
+  it: `COLOR00` is machine state, not a platform choice.
 
-### D2 — It is presented at 4:3, the tube's proportions
+### D2 — The pixel aspect is 1 : 1, Commodore's declared value
 
-**The pixel aspect is 1.0667** — (4/3) ÷ (320/256) — so the 320 × 256
-window appears as a 4:3 rectangle.
+**A PAL lores pixel is presented square.**
 
-- **Why 4:3 and not square pixels:** §1.5's target is *"preservation of
-  the original interaction experience"*, and the experience was a 4:3
-  television. Square pixels would present every Amiga screen 6.7 % too
-  narrow — a circle drawn by the machine would not be round.
-- **Why 1.0667 and not BT.601's 59:54 (1.0926):** the digital-television
-  sampling aspect describes 720 × 576 sampling of the analogue line, not
-  the Amiga's 320 normally-visible lores pixels. The 2.4 % difference is
-  recorded as an alternative considered and not chosen (Alternatives).
-- **This is a convention, and it is declared as one.** What a given tube
-  showed depended on its own adjustment; 4:3 is the standard the sets were
-  built to, and it is the honest reference.
+- **Why.** It is the value Commodore published for this mode, the value
+  the operating system reported to applications, and therefore the value
+  the era's software was written against: a circle its author drew round
+  in pixels is round. §1.5's target is *"preservation of the original
+  interaction experience"*, and that experience was composed on this
+  geometry.
+- **The physical alternative, recorded: ≈ 1.040.** From the Amiga's pixel
+  period (140.97 ns) and PAL's active area (≈ 52 µs, ≈ 287.5 lines;
+  ITU-R BT.470-6), a lores pixel on a correctly adjusted tube was about
+  4 % wider than tall. It is a clean derivation from outside the project's
+  corpus, and it is **not** chosen: the difference is smaller than the
+  variation between two sets, because the 1084S's only size control was a
+  rear **Vertical Height** pot and it had no width control at all. A
+  number that a screwdriver changed is not the number to build on.
+- **1.0667 is rejected**, and not merely as unsourced: the AHRM's border
+  sentence refutes its premise.
+- **A correction independent of the choice:** revision 1 attributed the
+  ratio 59 : 54 to ITU-R BT.601. **That ratio does not appear in
+  BT.601-7**, which specifies 720 samples at 13.5 MHz for a 4:3 picture;
+  59 : 54 is a downstream convention, and applied to an Amiga pixel rather
+  than to a 13.5 MHz sample it collapses into the 1.040 above.
 
-### D3 — How: an exact 4:3 framebuffer, integer rows, a fixed column pattern
+### D3 — The geometry: 640 × 512, and nothing is resampled
 
-**The framebuffer becomes 1024 × 768** — exactly 4:3 — and the window is
-mapped into it with no interpolation:
+**The framebuffer becomes 640 × 512.**
 
-- **Vertically: ×3, exact.** 256 × 3 = 768. Each model line is written to
-  three consecutive rows.
-- **Horizontally: 320 → 1024, the exact rational 16/5.** Every five source
-  pixels become sixteen output pixels, in the fixed pattern 3, 3, 3, 3, 4.
-  No blending, no filter: a **fixed column map**, deterministic, and
-  identical every frame.
-- **Nothing is resampled in the model's colour space**: the pattern
-  repeats source pixels, so every output pixel carries a colour the
-  machine actually produced. This is what keeps D2's aspect correction
-  from becoming an image-processing step.
+- **Horizontally: 1 : 1.** Each emitted period is one column. **There is no
+  column map at all** — hires content keeps every pixel, lores content
+  keeps its two-period pairs.
+- **Vertically: ×2, exact.** Each model line is written to two rows.
+- **A lores pixel is therefore two columns by two rows — square** — and a
+  hires pixel is one by two, which is what the machine's own geometry
+  says it is.
+- **The platform layer adds nothing and discards nothing.** Every output
+  pixel carries a colour the machine produced, and every colour the
+  machine produced in the window appears. This is the property the other
+  candidate geometries could not have: 640 × 480 needed an irregular
+  15/8 vertical, 1024 × 768 an irregular 8/5 horizontal, and 341 × 256
+  discarded 47 % of the periods.
+- **The virtual height doubles for the flip**, as ADR-0052 D2 requires:
+  640 × 1024 × 4 bytes = 2,621,440 (today 2,283,648).
 
-**Why not the cheaper 341 × 256** (one row per line, 320 → 341): it is
-1.332 : 1, within 0.1 % of 4:3, and it costs no row tripling. It is
-**pre-declared as the fallback**, not the choice, because its column
-pattern doubles one pixel in fifteen — a visible irregularity at the
-Amiga's coarse resolution, where 16/5 is uniform.
+### D4 — The cost, computed and read where it is read today
 
-### D4 — The cost is measured before it is accepted
+Per field, against today's path (which draws all 313 lines × 908 periods):
 
-The line-copy path is the project's measured hot path on the output side
-(R0440, R0442, ADR-0052 D5's capacity), and D3 multiplies its writes by
-about 3.4 (1024 columns × 3 rows against 912 × 1).
+| | today | D3 | ratio |
+|---|---|---|---|
+| framebuffer stores | 284,204 | 327,680 | **1.15×** |
+| per-field cache clean (ADR-0052 A1.1) | 1,141,824 B | 1,310,720 B | 1.15× |
+| allocation, flip included (A1.2) | 2,283,648 B | 2,621,440 B | 1.15× |
 
-**Pre-declared, before any target time is spent:**
-1. Gate 3 measures the new path **on the host**, against today's, with the
-   frozen method.
-2. **If the host measurement projects capacity below 118** — three points
-   above ADR-0056 D8.6's binding 115, the margin R0460's measured 6.3 %
-   image variance makes prudent — **the fallback D3 names (341 × 256) is
-   built instead**, and the ADR is annotated with the measurement that
-   forced it.
-3. Only then is a target reading asked for, and it is read on the R-PO
-   stage that already exists. **No new sitting is opened for this alone**
-   (Francesco's instruction of 2026-09-12).
+- **No host projection is offered.** This project has three records of
+  off-target reasoning about this path failing on the board (R0440's DMA
+  copy, R0441's RGB565, ADR-0052 A1.3's host/A72 disagreement), and the
+  terms that dominate — DRAM traffic shared with scan-out, and cache
+  maintenance — do not exist on the host.
+- **The reading is the R-PO stage that already exists**, with its ratified
+  bars: **capacity ≥ 115** (ADR-0056 D8.6) and **busy+output ≥ 1.15×**
+  (RTF-3). At 1.15× on a draw that costs 7–8 points of capacity, the
+  expected loss is about one point; that is a projection from the
+  project's own readings, not a measurement, and the reading decides.
+- **No sitting is opened for this alone.** It rides an already-scheduled
+  one, **on its own image** — never on R0454's, whose D8.6 comparison is
+  valid only on the image it was pinned to.
+- **A photograph is part of the acceptance**, not an afterthought: a
+  fidelity release that reads a number and never looks at the screen has
+  checked the wrong thing.
 
 ### D5 — Scanline treatment: none
 
-No scanline simulation, no filter, no shadow-mask emulation.
+No scanline simulation, no filter, no shadow-mask emulation. A CRT's line
+structure is an artefact of the display device, not of the Amiga; it would
+cost per-pixel work on the path D4 guards; and it is **decided, not
+deferred** — if it is ever wanted it is a new decision with its own cost.
 
-- What the machine produced is what is presented; a CRT's line structure
-  is an artefact of the display device, not of the Amiga.
-- It would cost per-pixel work on the path D4 is already guarding.
-- **Decided, not deferred**: if Francesco wants it later it is a new
-  decision with its own cost, not a gap in this one.
+### D6 — Platform Output conventions, residuals and what is registered
 
-### D6 — Conventions, residuals, and what is registered
+These are Platform Output conventions in Francesco's sense — presentation
+choices of the platform layer, none of them machine behaviour.
 
-1. **Platform Output conventions** (Francesco's standing rule): the
-   presented rectangle (D1), the 4:3 convention (D2), the no-filter rule
-   (D3/D5) are presentation choices of the platform layer, recorded as
-   such, and none of them is machine behaviour.
-2. **Residual — overscan is clipped.** Owner: Platform Output. Trigger:
-   the first program in scope that opens a display window wider or taller
-   than the standard one, or Francesco seeing content cut off.
+1. **The presented rectangle** (D1), **the square-pixel convention** (D2)
+   and **the no-filter rule** (D3/D5).
+2. **Residual — no border, and overscan is clipped.** Owner: Platform
+   Output. Trigger: a program in scope that opens a window wider, taller
+   **or shifted** relative to the standard one; or Francesco seeing
+   content cut off or the picture sitting off-centre.
 3. **Residual — interlace.** The model has interlace timing (ADR-0040);
-   the presentation is progressive and takes one field. Owner: Platform
-   Output. Trigger: a program that interlaces in scope.
-4. **Residual — the 4:3 convention itself.** Trigger: a source that
-   establishes the A500's own geometry on a specific reference monitor
-   better than the standard does.
-5. **The aspect claim rests on a mirror of the AHRM**, the canonical copy
-   being unreachable behind an expired certificate. Trigger: any decision
-   that turns on the wording rather than on these values.
+   the presentation is progressive and takes one field. This **re-homes
+   ADR-0052 D6 C4**, whose owner was the Historical Boot milestone, closed
+   2026-09-12. Owner: Platform Output. Trigger: interlaced software in
+   scope. (A 512-row buffer takes an interlaced 512-line picture at
+   exactly ×1.)
+4. **Residual — the aspect convention.** 1 : 1 is declared; ≈ 1.040 is the
+   physical alternative. Trigger: a Commodore source that revises 44 : 44,
+   or Francesco judging the picture wrong on the screen.
+5. **Disclosed, unsourced:** the horizontal position of blanking in beam
+   coordinates is in no primary source; the AHRM gives 368 displayable
+   lores pixels and the RKRM 362, a 1.6 % discrepancy inside Commodore's
+   own documents; the emulator sources that do position it disagree with
+   each other. **Nothing in D1–D3 depends on any of it** — the window's
+   own coordinates are sourced — and it is registered so that a future
+   border or overscan decision knows what it lacks.
+6. **The firmware's own scale is the pipeline's last stage** (§21.3), and
+   it is not modelled. Under a continuous aspect-preserving fit, 640 × 512
+   becomes 1350 × 1080 on a 1920 × 1080 display; under integer scaling it
+   becomes ×2 = 1280 × 1024. **Both are acceptable**, which is why this
+   geometry does not need the platform question answered before it ships.
+   Trigger: a display on which neither happens.
+7. **The window's coordinates now exist in two layers.** The model derives
+   them from `DIWSTRT`/`DIWSTOP`; the platform holds them as constants.
+   Gate 3 gives them **one spelling** — named constants in a shared header
+   with the AHRM citation attached — and a repository check that they
+   appear once, in the style of `tests/check_bus_discipline.sh`.
+
+### D7 — What Gate 3 must verify on the board, and what fails silently without it
+
+- **The granted geometry**, read back from the mailbox: 640 × 512 with
+  virtual 640 × 1024. If the firmware refuses the doubled height,
+  `double_buffered` stays 0, the flip becomes a no-op and **tearing
+  returns with no message**. The stage prints the grant; the acceptance
+  reads it.
+- **The window's placement**: that the presented rectangle is the window
+  and not an off-by-one neighbourhood of it — checked on the host against
+  the model's own gate, and on the board by the photograph.
 
 ## Alternatives
 
-- **(A) Present the window with square pixels** (320 × 256, or an integer
-  multiple). Sharpest, cheapest, and 6.7 % wrong in shape. **Rejected by
-  Francesco's choice**, and the reason is §1.5: the experience, not the
-  pixel grid, is what is preserved.
-- **(B′) 4:3 by BT.601's 59:54.** 2.4 % different from D2. Not chosen: it
-  describes digital sampling of the analogue line, not the Amiga's
-  normally-visible window.
-- **(C) Keep the raw 912 × 313 field.** Rejected: it presents blanking as
-  picture, which nothing ever showed.
-- **(D) Let the firmware correct the aspect.** Not available: the board
-  preserves the framebuffer's aspect and letterboxes — the measurement in
-  Context is what closes this door.
-- **(E) A user-selectable mode.** Rejected under §7.2: a switch is not a
-  decision, and this project ships one recorded behaviour.
+- **(A) Square pixels at 1 : 1 — adopted** (D2, D3).
+- **(B) The physical convention, ≈ 1.040.** Recorded, not chosen (D2).
+- **(C) 1.0667, the window filling 4:3.** Rejected: the AHRM's border
+  sentence refutes its premise.
+- **(D) Present the AHRM's unblanked raster, 368 × 283 lores.** Rejected:
+  it is the area the beam sweeps, which the AHRM says is *larger than the
+  face of the screen can display*; its horizontal position is unsourced;
+  and its right edge crosses the line wrap. It would replace one
+  unsourced premise with three.
+- **(E) 640 × 480, 1024 × 768, 1280 × 960.** All exactly 4:3, all rejected
+  with 1.0667.
+- **(F) 1280 × 1024** — the same square geometry at ×2. Rejected on cost:
+  4.6× the stores for a picture the firmware can produce by scaling.
+- **(G) Keep the raw 912 × 313 field.** Rejected: it presents blanking as
+  picture.
+- **(H) A user-selectable mode.** Rejected under §7.2: a switch is not a
+  decision.
 
 ## Consequences
 
-- Every Amiga screen appears in the proportions the machine was seen in,
-  filling far more of the display than today.
-- The output path does about 3.4× the writes it does now, guarded by D4's
-  pre-declared measurement and fallback.
-- ADR-0044 D5's "units → columns, vpos → row" becomes "the window's units
-  → the column map, the window's lines → three rows each", and ADR-0052
-  D2's request changes from 912 × 313 to 1024 × 768 (virtual height
-  doubled for the flip, unchanged in principle).
-- Programs outside the standard window are clipped until the residual's
-  trigger fires.
+- Every Amiga screen is presented as its own software was written to be
+  seen, with nothing added and nothing discarded by the platform.
+- The output path does 1.15× the writes it does now.
+- ADR-0044 D5's identity mapping ends: for the first time what appears is
+  not one-to-one with what the machine emits — it is one-to-two
+  vertically, and a crop horizontally.
+- Programs outside the standard window are clipped until D6.2 fires.
+
+## Future implications
+
+- A non-Pi ARM64 HAL inherits the decision but not the geometry: the
+  convention is 1 : 1 and the window; the buffer size is that board's
+  choice.
+- The interlace residual has a clean landing here: 512 rows take a 512-line
+  interlaced picture at ×1, with no change of shape.
+- If the border residual ever fires, the rectangle grows and the aspect
+  does not: the border is presented at the same 1 : 1.
 
 ## Decisions for Francesco
 
-1. **Ratify ADR-0058 revision 1** — the window (D1), 4:3 (D2), the exact
-   4:3 buffer with no interpolation (D3), the cost guard (D4), and **no
-   scanline simulation (D5)**, which is the one part of your "B" that this
-   ADR decides rather than inherits.
-2. **Nothing else needs your time now.** The cost is measured on the host
-   first, and a target reading is asked for only if it passes.
+1. **Ratify ADR-0058 revision 2** — the window (D1), square pixels as
+   Commodore declared them (D2), 640 × 512 with nothing resampled (D3),
+   the cost read where it is read today (D4), and **no scanline
+   simulation** (D5).
+2. **Nothing else needs your time now.** The reading rides a sitting you
+   are already going to have, and it is one image.
