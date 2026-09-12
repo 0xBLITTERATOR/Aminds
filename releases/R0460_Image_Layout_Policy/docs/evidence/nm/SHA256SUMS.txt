@@ -1,0 +1,3 @@
+6f8c26f6537ef1d69a23f092c5f64ea4b84db6a48da0391404c1e87867c8bd60  x-r0459-rpo/aminds_rpi4_boot.elf
+34c5ecbdeb6f3216fb78dd647aea9af1f34623c2ed612116a9a29224318299a5  x-r0459-ks/aminds_rpi4_boot.elf
+090ec48e78eec7528d9b681061209c1df18a46a1ff3f5abd309add10dc6d84ba  lay-v3-align64/aminds_rpi4_boot.elf

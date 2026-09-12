@@ -1,194 +1,185 @@
-# Arm Cortex-A72 MPCore TRM r0p3 - Table 11-24 PMU events (numbers and mnemonics).
-# Extracted 2026-09-12 with pdfminer; excerpt for citation only. NOTE: the table's
-# columns extract as separate runs - the mnemonics first, then their numbers.
-31
+# Arm Cortex-A72 MPCore TRM r0p3, Table 11-24 PMU events.
+# Extracted 2026-09-12 with pdfminer; verified to contain the mnemonics and the
+# numbers R0460 uses. NOTE the table's columns extract as separate runs: the
+# mnemonics come first, then the block of event numbers they belong to.
+The following table shows the events that are generated and the numbers that the PMU uses to reference
+the events.
 
-78
+The table also shows the bit position of each event on the event bus. Event reference numbers that are not
+listed are reserved.
 
-34
+Table 11-24  PMU events
 
-0
+Event
+number
 
-Reserved
+Event mnemonic
 
-Size
+PMUEVENTx[24:0]
+busev
 
-DES_2
+Event name
 
-The following table shows the PMPIDR4 bit assignments.
+PMU event
+bus (to
+trace)ev
 
-Figure 11-13  PMPIDR4 bit assignments
+0x00
 
-ARM 100095_0003_06_en
+SW_INCR
 
-Copyright © 2014-2016 ARM Limited or its affiliates. All rights
-reserved.
+0x01
 
-Non-Confidential
+0x02
 
-11-423
+0x03
 
+0x04
 
-11 Performance Monitor Unit
-11.7 Memory-mapped register descriptions
+0x05
 
-Table 11-18  PMPIDR4 bit assignments
+0x08
 
-Bits Name Function
+0x09
 
-[31:8]
+0x0A
+
+L1I_CACHE_REFILL
+
+L1I_TLB_REFILL
+
+L1D_CACHE_REFILL
+
+L1D_CACHE
+
+L1D_TLB_REFILL
+
+INST_RETIRED
+
+EXC_TAKEN
+
+EXC_RETURN
 
 -
 
-Reserved, RES0.
+[0]
 
-[7:4]
+[1]
 
-Size
-
-0x0 Size of the component. Log2 the number of 4KB pages from the start of the component to the end of the
-
-component ID registers.
-
-[3:0] DES_2 0x4
-
-ARM Limited. This is the least significant nibble JEP106 continuation code.
-
-The PMPIDR4 can be accessed through the internal memory-mapped interface and the external debug
-interface, offset 0xFD0.
-
-Performance Monitors Peripheral Identification Register 5-7
-
-No information is held in the Performance Monitors Peripheral ID5, Performance Monitors Peripheral
-ID6, and Performance Monitors Peripheral ID7 Registers. They are reserved for future use and are RES0.
-
-11.7.13 
-
-Performance Monitors Component Identification Registers
-
-There are four read-only Performance Monitors Component Identification Registers, Performance
-Monitors Component ID0 through Performance Monitors Component ID3. The following table shows
-these registers.
-
-Table 11-19  Summary of the Performance Monitors Component Identification Registers
-
-Register Value Offset
-
-PMCIDR0 0x0D
-
-0xFF0
-
-PMCIDR1 0x90
-
-0xFF4
-
-PMCIDR2 0x05
-
-0xFF8
-
-PMCIDR3 0xB1
-
-0xFFC
-
-The Performance Monitors Component Identification Registers identify Performance Monitors as ARM
-PMUv3 architecture. The Component ID registers are:
-• Performance Monitors Component Identification Register 0 on page 11-424.
-• Performance Monitors Component Identification Register 1 on page 11-425.
-• Performance Monitors Component Identification Register 2 on page 11-426.
-• Performance Monitors Component Identification Register 3 on page 11-426.
-
-Performance Monitors Component Identification Register 0
-
-The PMCIDR0 characteristics are:
-
-Purpose
-
-Provides information to identify a Performance Monitors component.
-
-Usage constraints
-
-The PMCIDR0 can be accessed through the internal memory-mapped interface and the external
-debug interface.
-
-The accessibility to the PMCIDR0 by condition code is:
-
-Off DLK OSLK EPMAD SLK Default
+[2]
 
 -
 
 -
 
+[6:3]
+
+[7]
+
+[8]
+
+0x0B
+
+CID_WRITE_RETIRED
+
+-
+
+0x10
+
+BR_MIS_PRED
+
+CPU_CYCLES
+
+BR_PRED
+
+MEM_ACCESS
+
+L1I_CACHE
+
+L1D_CACHE_WB
+
+L2D_CACHE
+
+L2D_CACHE_REFILL
+
+L2D_CACHE_WB
+
+BUS_ACCESS
+
+MEMORY_ERROR
+
+INST_SPEC
+
+0x11
+
+0x12
+
+0x13
+
+0x14
+
+0x15
+
+0x16
+
+0x17
+
+0x18
+
+0x19
+
+0x1A
+
+0x1B
+
+ev
+
+[9]
+
+-
+
+[10]
+
+-
+
+[11]
+
+[12]
+
+-
+
+[13]
+
+[14]
+
 -
 
 -
 
-RO RO
-
-Table 11-1  External register access conditions on page 11-398 describes the condition codes.
-
-ARM 100095_0003_06_en
-
-Copyright © 2014-2016 ARM Limited or its affiliates. All rights
-reserved.
-
-Non-Confidential
-
-11-424
-
-
-11 Performance Monitor Unit
-11.7 Memory-mapped register descriptions
-
-Configurations
-
-The PMCIDR0 is in the Debug power domain.
-
-Attributes
-
-See the register summary in Table 11-7  Memory-mapped PMU register summary
-on page 11-408.
-
-The following figure shows the PMCIDR0 bit assignments.
-
-31
-
-78
-
-0
-
-Reserved
-
-PRMBL_0
-
-The following table shows the PMCIDR0 bit assignments.
-
-Figure 11-14  PMCIDR0 bit assignments
-
-Table 11-20  PMCIDR0 bit assignments
-
-Bits Name
-
-Function
-
-[31:8]
-
 -
 
-Reserved, RES0
+[0]
 
-[7:0]
+[1]
 
-PRMBL_0 0x0D
+[2]
 
-Preamble byte 0
+[3]
 
-The PMCIDR0 can be accessed through the internal memory-mapped interface and the external debug
-interface, offset 0xFF0.
+[5:4]
 
-Performance Monitors Component Identification Register 1
+[7:6]
 
-The PMCIDR1 characteristics are:
+[11:8]
 
-Purpose
+[12]
 
-Provides information to identify a Performance Monitors component.
+[13]
+
+[14]
+
+[15]
+
+[16]
+
+[17]

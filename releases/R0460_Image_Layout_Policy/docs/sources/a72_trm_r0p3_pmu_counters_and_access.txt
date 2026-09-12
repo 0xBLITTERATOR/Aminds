@@ -1,5 +1,6 @@
-# Arm Cortex-A72 MPCore TRM r0p3 - PMCR_EL0's accessibility.
-# Extracted 2026-09-12 with pdfminer; excerpt for citation only.
+# Arm Cortex-A72 MPCore TRM r0p3 - the PMU's counter count and PMCR_EL0's
+# accessibility. Extracted 2026-09-12 with pdfminer; verified.
+
 These events provide useful information about the behavior of the processor that you can use when
 debugging or profiling code.
 
@@ -15,20 +16,3 @@ reserved.
 Non-Confidential
 
 11-396
-
-
-11 Performance Monitor Unit
-11.2 PMU functional description
-
-Interrupt and
-overflow
-registers
-
-nPMUIRQ 
-
-Figure 11-1  PMU block diagram
-
-11.2 
-
-PMU functional description
-

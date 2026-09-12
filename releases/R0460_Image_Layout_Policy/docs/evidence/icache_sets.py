@@ -19,8 +19,19 @@ import collections
 import subprocess
 import sys
 
+# The hot path of the FROZEN R0375 GUEST (tests/execution/rulez.c), which is
+# the workload every image in the sitting ran. Its inner loop is
+#     1: subq.l #1,%0 ; bne 1b
+# (rulez.c:63-64) executed ~28 M times, with 20 TRAP #15 print lines. So the
+# handlers that matter are handle_subq_l_dn and handle_bne - NOT
+# handle_move_generic, which this guest reaches only in its prints and which
+# is 5,560 B, a third of the population if it is counted.
+# *[Corrected 2026-09-12, R0460 Gate 2 attempt 1 C-4: the first version of
+# this script counted the four functions the sitting's note happened to name
+# plus handle_move_generic, which is not this guest's hot path.]*
 HOT = ["am_machine_step", "am_chipset_tick", "am_bus_cpu_cycle",
-       "am_memory_read16", "handle_move_generic"]
+       "am_bus_instruction_boundary", "am_memory_read16",
+       "am_memory_storage_read16", "handle_subq_l_dn", "handle_bne"]
 SETS = 256          # 48 KB / 3 ways / 64 B
 LINE = 64
 

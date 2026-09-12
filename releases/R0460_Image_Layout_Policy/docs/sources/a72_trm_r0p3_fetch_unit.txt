@@ -1,33 +1,31 @@
-# Arm Cortex-A72 MPCore TRM r0p3 (ARM 100095_0003_06_en) - the instruction fetch unit.
-# Extracted 2026-09-12 from ARM's own PDF with pdfminer; excerpt for citation only.
-reserved.
-
-Non-Confidential
-
-2-25
-
-
-2 Functional Description
-2.1 About the Cortex-A72 processor functions
-
-2.1.1 
-
-Components of the processor
-
-The main components of the processor are:
-
-•
-Instruction fetch.
-•
-Instruction decode.
-•
-Instruction dispatch.
-Integer execute.
-•
-• Load/Store unit.
-• L2 memory system.
-• Advanced SIMD and Floating-point unit.
+# Arm Cortex-A72 MPCore TRM r0p3 (ARM 100095_0003_06_en), 2 Functional Description,
+# 2.1.2 Instruction fetch. Extracted 2026-09-12 with pdfminer from ARM's PDF;
+# excerpt for citation only. Verified to contain the passages Gate 0 quotes.
 • GIC CPU interface.
 • Generic Timer.
 • Debug and trace.
+
+Instruction fetch
+
+The instruction fetch unit fetches instructions from L1 instruction cache and delivers up to three
+instructions per cycle to the instruction decode unit. It supports dynamic and static branch prediction.
+
+The instruction fetch unit includes:
+• L1 instruction cache that is a 48KB 3-way set-associative cache with a 64-byte cache line and
+optional dual-bit parity protection per 32 bits in the Data RAM and 36 bits in the Tag RAM.
+48-entry fully-associative L1 instruction Translation Lookaside Buffer (TLB) with native support for
+4KB, 64KB, and 1MB page sizes.
+2-level dynamic predictor with Branch Target Buffer (BTB) for fast target generation.
+
+•
+
+•
+• Static branch predictor.
+•
+Indirect predictor.
+• Return stack.
+
+Instruction decode
+
+The instruction decode unit decodes the following instruction sets:
 

@@ -1,73 +1,40 @@
-# Arm Cortex-A72 MPCore TRM r0p3 - 6.1 About the L1 memory system.
-# Extracted 2026-09-12 with pdfminer; excerpt for citation only.
+# Arm Cortex-A72 MPCore TRM r0p3, 6.1 About the L1 memory system.
+# Extracted 2026-09-12 with pdfminer; verified to contain the quoted passages.
 
-2. Performs a lookup for the requested VA, current ASID, current VMID, and memory space in the
+6.1 
 
-unified L2 TLB if there is a miss in the relevant L1 TLB.
+About the L1 memory system
 
-3. Performs a hardware translation table walk if there is a miss in the L2 TLB.
+The L1 memory system consists of separate instruction and data caches.
 
-When executing in AArch64 at a particular Exception level, you can configure the hardware translation
-table walk to use either the 4KB translation granule or the 64KB translation granule. Program the
-Translation Granule bit, TG0, in the appropriate translation control register:
+The L1 instruction memory system has the following features:
 
-• TCR_EL1.
-• TCR_EL2.
-• TCR_EL3.
-• VTCR_EL2.
+6 Level 1 Memory System
+6.1 About the L1 memory system
 
-When executing in AArch32 in a particular mode, you can configure the MMU to perform translation
-table walks using either the Short Descriptor Translation Table or the Long Descriptor Translation table
-format, by programming the Extended Address Enable bit, EAE, in the appropriate translation table
-control register. Only the Long Descriptor Translation format is supported in Hyp mode.
+48KB 3-way set-associative instruction cache.
 
-You can configure the MMU to perform translation table walks in Cacheable regions, by programming
-the IRGN bits:
+•
+• Fixed line length of 64 bytes.
+• Parity protection per 16 bits.
+•
+• Least Recently Used (LRU) cache replacement policy.
+• MBIST support.
 
-AArch32 • Translation table base registers (TTBR0/TTBR1_ELx) when using the Short Descriptor
+Instruction cache that behaves as Physically-indexed and physically-tagged (PIPT).
 
-translation table format.
+32KB 2-way set-associative data cache.
 
-• TCR_ELx register when using the Long Descriptor translation table format.
+The L1 data memory system has the following features:
+•
+• Fixed line length of 64 bytes.
+• ECC protection per 32 bits.
+• Data cache that is PIPT.
+• Out-of-order, speculative, non-blocking load requests to Normal memory and non-speculative, non-
 
-AArch64 In the appropriate TCR_ELx register.
+blocking load requests to Device memory.
 
-For Stage2 translations, the IRGN bits must be programmed in the VTCR_EL2 register.
-
-If the encoding of the IRGN bits is WriteBack, an L2 data cache lookup is performed and data is read
-from the data cache. If the encoding of the IRGN bits is Write-Through or Non-cacheable, an access to
-external memory is performed.
-
-In the case of an L2TLB miss, the hardware does a translation table walk provided the MMU is enabled,
-and the translation using the base register has not been disabled by:
-
-• Setting the PD0 or PD1 bit in the 4.5.15 Translation Table Base Control Register on page 4-265, to
-
-disallow translation using either TTBR0 or TTBR1 respectively, when using AArch32 along with the
-Short Descriptor Format.
-
-• Setting of the EPD0 or EPD1 bit in the TCR_EL1 register when using AArch64 or when using the
-
-Long Descriptor format in AArch32.
-
-If the translation table walk is disabled for a particular base register, the processor returns a Translation
-Fault. If the TLB finds a matching entry, it uses the information in the entry as follows:
-• The access permission bits and the domain, when using the Short Descriptor format in AArch32 state,
-determine if the access is permitted. If the matching entry does not pass the permission checks, the
-MMU signals a Permission fault. See the ARM® Architecture Reference Manual ARMv8 for:
-—  A description of the various faults.
-—  The fault codes.
-—  Information regarding the registers where the fault codes are set.
-
-• The memory region attributes specified in the TLB entry determine if the access is:
-
-—  Secure or Non-secure.
-—  Inner, Outer or not Cacheable.
-
-ARM 100095_0003_06_en
-
-Copyright © 2014-2016 ARM Limited or its affiliates. All rights
-reserved.
-
-Non-Confidential
+• LRU cache replacement policy.
+• Hardware prefetcher that generates prefetches targeting both the L1 data cache and the L2 cache.
+• MBIST support.
 

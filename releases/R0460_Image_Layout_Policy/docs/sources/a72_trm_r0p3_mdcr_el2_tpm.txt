@@ -1,0 +1,24 @@
+# Arm Cortex-A72 MPCore TRM r0p3 - MDCR_EL2 (HDCR) TPM: trap of Performance
+# Monitors accesses, and its reset value. Extracted 2026-09-12 with pdfminer; verified.
+
+1 Hyp mode Performance Monitors counters enabled.
+
+When this bit is set to 1, access to the Performance Monitors counters that are reserved for use from Hyp mode is
+enabled. For more information, see the description of the HPMN field.
+
+[6]
+
+TPM
+
+Trap Performance Monitors accesses. The values are:
+
+0 Has no effect on Performance Monitors accesses. This is the reset value.
+
+1
+
+Trap valid Non-secure Performance Monitors accesses to Hyp mode.
+
+When this bit is set to 1, any valid Non-secure EL0 or EL1 access to the Performance Monitors registers is trapped
+to Hyp mode.
+
+ARM 100095_0003_06_en
