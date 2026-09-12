@@ -38,7 +38,43 @@ SECTIONS
     . = 0x80000;
 
     .text.boot : { *(.text.boot) } :text
-    .text      : { *(.text) *(.text.*) } :text
+    .text      : {
+        /* R0460 candidate C4 (ADR-0057 D3, RATIFIED 2026-09-12): the hot
+         * path PINNED at the head of .text, in a declared order, each on
+         * a cache line. It is active only when the build defines
+         * AMINDS_LAYOUT_PIN (-ffunction-sections is on in that build, so
+         * these input sections exist); every other build links exactly as
+         * before, because the patterns then match nothing.
+         *
+         * WHY PATTERNS AND NOT NAMES: under -flto the assembler names
+         * carry backend suffixes - am_machine_step.constprop.0,
+         * handle_bne.lto_priv.0 - and a suffix can change when unrelated
+         * code is added, which is the very event this candidate exists to
+         * neutralise. A pattern that silently stopped matching would leave
+         * a policy that looks applied and is not, so tools/check_layout_pin.sh
+         * asserts at build time that each pattern matched exactly once and
+         * that the final order is this one (Gate 2 attempt 2, C-3).
+         *
+         * The order is the guest's own hot path, outermost first. */
+        . = ALIGN(64);
+        *(.text.am_machine_step .text.am_machine_step.*)
+        . = ALIGN(64);
+        *(.text.am_bus_instruction_boundary .text.am_bus_instruction_boundary.*)
+        . = ALIGN(64);
+        *(.text.am_bus_cpu_cycle .text.am_bus_cpu_cycle.*)
+        . = ALIGN(64);
+        *(.text.am_chipset_tick .text.am_chipset_tick.*)
+        . = ALIGN(64);
+        *(.text.am_memory_read16 .text.am_memory_read16.*)
+        . = ALIGN(64);
+        *(.text.am_memory_storage_read16 .text.am_memory_storage_read16.*)
+        . = ALIGN(64);
+        *(.text.handle_subq_l_dn .text.handle_subq_l_dn.*)
+        . = ALIGN(64);
+        *(.text.handle_bne .text.handle_bne.*)
+        . = ALIGN(64);
+        *(.text) *(.text.*)
+    } :text
     .rodata    : { *(.rodata) *(.rodata.*) } :rodata
     .data      : { *(.data) *(.data.*) } :data
 

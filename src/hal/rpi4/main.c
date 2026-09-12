@@ -18,8 +18,8 @@
 #include "guest.h"
 #include "am_fb_rpi4.h"    /* R0436 (ADR-0044) - the VideoCore framebuffer sink */
 #include "am_audio_rpi4.h" /* R0438 (ADR-0046) - the PWM audio device + ring    */
+#include "am_pmu_rpi4.h"   /* R0460 (ADR-0057) - the shipped PMU instrument    */
 #ifdef AM_ENGINE_PROFILE
-#include "am_pmu_rpi4.h"               /* research: the A72 PMU cycle source  */
 #include "aminds/am_engine_profile.h"  /* research: per-engine accumulators   */
 #endif
 
@@ -315,6 +315,97 @@ static void lut_on_line(void *ctx, const am_display_line_t *line)
  * currently throttled, bit3 = soft temp limit; bits 17/18/19 = occurred
  * since boot. If temp climbs toward ~85C and a live bit sets as wall_ms
  * jumps, it is thermal; if temp stays low, it is not. */
+/*
+ * R0460 (ADR-0057 D2, RATIFIED 2026-09-12): the PMU block, printed once,
+ * immediately after the timed R0375 run and before anything else. EVERY
+ * image prints it, Kickstart included - a Platform Output convention
+ * Francesco ratified with the ADR - because the image's own layout is what
+ * the sitting measures, and a measurement build whose layout differed from
+ * the shipped one would measure the wrong thing.
+ *
+ * Every counter carries its wrap count: one printed without it is
+ * unreadable, and this project has the scar to prove it (2026-09-04: six
+ * counters printed as residues modulo 2^32, a research session lost).
+ * `cycles` carries w31, which must be 0 - a diagnostic that VOIDS the
+ * reading, never a correction added to the total.
+ */
+static void print_pmu_reading(void)
+{
+    am_pmu_rpi4_reading_t r;
+    uint64_t inst;
+
+    am_pmu_rpi4_end(&r);
+    r.health_ok = am_fb_rpi4_query_health(&r.temp_mC, &r.throttled) ? 1 : 0;
+
+    uart0_puts("[PMU] midr=0x");
+    put_hex32((uint32_t)r.midr);
+    uart0_puts(" n=");
+    put_dec((uint64_t)r.n);
+    uart0_puts(" pmceid0=0x");
+    put_hex32(r.pmceid0);
+    uart0_puts(" pmceid1=0x");
+    put_hex32(r.pmceid1);
+    uart0_puts(" probe=");
+    uart0_puts(r.valid ? "ok" : "FAIL - THIS READING IS VOID");
+    uart0_puts(" cntfrq=");
+    put_dec(r.cntfrq);
+    uart0_puts("\n[PMU] cycles=");
+    put_dec(r.cycles);
+    uart0_puts("(w31=");
+    put_dec((uint64_t)r.cycle_flag);
+    uart0_puts(") inst_retired=");
+    put_dec(r.event[0]);
+    uart0_puts("(w=");
+    put_dec((uint64_t)r.wraps[0]);
+    uart0_puts(") l1i_refill=");
+    put_dec(r.event[1]);
+    uart0_puts("(w=");
+    put_dec((uint64_t)r.wraps[1]);
+    uart0_puts(") l1i=");
+    put_dec(r.event[2]);
+    uart0_puts("(w=");
+    put_dec((uint64_t)r.wraps[2]);
+    uart0_puts(")\n[PMU] br_mis=");
+    put_dec(r.event[3]);
+    uart0_puts("(w=");
+    put_dec((uint64_t)r.wraps[3]);
+    uart0_puts(") br_pred=");
+    put_dec(r.event[4]);
+    uart0_puts("(w=");
+    put_dec((uint64_t)r.wraps[4]);
+    uart0_puts(") l1d_refill=");
+    put_dec(r.event[5]);
+    uart0_puts("(w=");
+    put_dec((uint64_t)r.wraps[5]);
+    uart0_puts(")\n[PMU] ");
+    inst = r.event[0];
+    if (inst != 0u && r.cycles != 0u) {
+        /* The rates the pre-declared rule reads, in integer arithmetic:
+         * IPC in hundredths, the miss rates per 1,000 instructions in
+         * hundredths, the mispredict share in hundredths of a percent. */
+        uart0_puts("ipc_x100=");
+        put_dec(am_pmu_ipc_x100(inst, r.cycles));
+        uart0_puts(" l1i_miss_per_1k_x100=");
+        put_dec(am_pmu_per_1k_x100(r.event[1], inst));
+        uart0_puts(" l1d_miss_per_1k_x100=");
+        put_dec(am_pmu_per_1k_x100(r.event[5], inst));
+        uart0_puts(" br_mis_pct_x100=");
+        put_dec(am_pmu_pct_x100(r.event[3], r.event[4]));
+    } else {
+        uart0_puts("rates=none (no instructions retired: the reading is VOID)");
+    }
+    uart0_puts("\n[PMU] health=");
+    if (r.health_ok) {
+        uart0_puts("ok temp_mC=");
+        put_dec((uint64_t)r.temp_mC);
+        uart0_puts(" throttled=0x");
+        put_hex32(r.throttled);
+    } else {
+        uart0_puts("NO REPLY - THIS READING IS VOID");
+    }
+    uart0_puts("\n");
+}
+
 static void print_health(const char *when)
 {
     uint32_t temp_mC = 0u;
@@ -821,13 +912,22 @@ void kernel_main(uint64_t entry_exception_level)
     (void)am_machine_shutdown(&g_machine);
 
     uart0_puts("\n=== Aminds R0375 - R0362's timed guest, on this board ===\n");
+    /* R0460 (ADR-0057 D2): the counters are begun immediately before the
+     * timed run and latched immediately after it, so that the cycle count
+     * and R0375's own wall clock measure the same interval. */
+    (void)am_pmu_rpi4_begin();
     uart0_puts("Same binary, same machine, different platform: any divergence\n");
     uart0_puts("below is a porting defect, because nothing else changed.\n\n");
 
-    if (guest_run(&g_machine) == 0) {
-        uart0_puts("\n*** R0375 PASS ***\n");
-    } else {
-        uart0_puts("\n*** R0375 FAILED - send the capture, do not interpret it ***\n");
+    {
+        int r0375_ok = (guest_run(&g_machine) == 0);
+
+        print_pmu_reading();
+        if (r0375_ok) {
+            uart0_puts("\n*** R0375 PASS ***\n");
+        } else {
+            uart0_puts("\n*** R0375 FAILED - send the capture, do not interpret it ***\n");
+        }
     }
 
     /* ---------------------------------------------------------------
@@ -1265,6 +1365,7 @@ void kernel_main(uint64_t entry_exception_level)
      * and ends at 30.0 s of Amiga time. The ear is the acceptance: the
      * melody recognisable, in tune, in time, both sides sounding, clean.
      * --------------------------------------------------------------- */
+#ifndef AMINDS_NO_MUSIC   /* R0460 candidate C5: the perturbation probe builds without it */
     uart0_puts("\n=== Aminds R0459 MUSIC - Wagner, Ride of the Valkyries (4 voices, stereo, 30 s) ===\n");
     if (am_fb_rpi4_init(&g_fb) == 0 && am_audio_rpi4_init(&g_audio) == 0) {
         g_audio_sink = am_audio_rpi4_sink(&g_audio);
@@ -1307,6 +1408,7 @@ void kernel_main(uint64_t entry_exception_level)
     } else {
         uart0_puts("[R0459 MUSIC] fb/audio init failed - no music.\n");
     }
+#endif /* !AMINDS_NO_MUSIC */
 #endif /* !AM_ENGINE_PROFILE */
 
 #ifdef AMINDS_KICKSTART

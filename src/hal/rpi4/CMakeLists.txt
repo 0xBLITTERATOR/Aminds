@@ -91,9 +91,58 @@ option(AMINDS_ENGINE_PROFILE
        "Per-engine PMU cycle profile research build (not the shipped image)"
        OFF)
 if(AMINDS_ENGINE_PROFILE)
-    # Reaches boot.S too (it is preprocessed): the MDCR_EL2 trap clear.
     add_compile_definitions(AM_ENGINE_PROFILE)
 endif()
+
+# ------------------------------------------------------------------
+# R0460 (ADR-0057, RATIFIED 2026-09-12) - the layout candidates.
+#
+# These options exist to BUILD THE SITTING'S MATRIX. None of them is a
+# shipped configuration until the sitting's pre-declared rule chooses one
+# (specs/image_layout_policy.md §4), and the release document records
+# which was chosen and at what measured cost.
+#
+#   AMINDS_LAYOUT=default   C0: the toolchain's own 16/8/4, unchosen and
+#                               today's build
+#   AMINDS_LAYOUT=align64   C2: -falign-functions=64, the KNOWN-BAD
+#                               calibration (-6.90 % measured 2026-09-12)
+#   AMINDS_LAYOUT=pin       C4: -ffunction-sections plus link.ld's pinned
+#                               hot path, asserted by
+#                               tools/check_layout_pin.sh
+#   AMINDS_NO_MUSIC=ON      C5: C4's tree with R0459's music stage removed
+#                               - a PERTURBATION PROBE, never a shipped
+#                               configuration: it is how the sitting asks
+#                               whether the pin survives unrelated code
+#                               landing among the non-pinned text, which is
+#                               the event that cost 6 % when the stage was
+#                               added.
+# ------------------------------------------------------------------
+set(AMINDS_LAYOUT "default" CACHE STRING
+    "R0460 layout candidate: default (C0), align64 (C2) or pin (C4)")
+set_property(CACHE AMINDS_LAYOUT PROPERTY STRINGS default align64 pin)
+option(AMINDS_NO_MUSIC
+       "R0460 candidate C5: build without R0459's music stage (a perturbation probe, not a shipped configuration)"
+       OFF)
+
+if(AMINDS_LAYOUT STREQUAL "align64")
+    add_compile_options(-falign-functions=64)
+elseif(AMINDS_LAYOUT STREQUAL "pin")
+    # -ffunction-sections must reach the LINK step as well: with -flto the
+    # code is generated there, so a compile-only flag produces no
+    # per-function sections at all and the link script's patterns match
+    # nothing. The build-time assertion caught exactly that on the first
+    # attempt (2026-09-12) - which is the whole reason it exists.
+    add_compile_options(-ffunction-sections)
+    add_link_options(-ffunction-sections)
+    add_compile_definitions(AMINDS_LAYOUT_PIN)
+elseif(NOT AMINDS_LAYOUT STREQUAL "default")
+    message(FATAL_ERROR
+        "AMINDS_LAYOUT=${AMINDS_LAYOUT} is not a candidate: use default, align64 or pin")
+endif()
+if(AMINDS_NO_MUSIC)
+    add_compile_definitions(AMINDS_NO_MUSIC)
+endif()
+message(STATUS "R0460 layout candidate: ${AMINDS_LAYOUT}, music stage: ${AMINDS_NO_MUSIC}")
 
 # R0449 (Historical Boot, release 1) - THE KICKSTART ROM PATH (F-KS5 option
 # A; release document scope item 2, findings 3 and 4). Unset - the default -
@@ -290,11 +339,18 @@ add_executable(aminds_rpi4_boot
     ${AMINDS_ROOT}/src/machine/am_timing.c
 )
 
+# R0460 (ADR-0057 D2/D5, RATIFIED 2026-09-12): the PMU measurement
+# instrument SHIPS, in every image. The image's own layout is what the
+# sitting measures, so a measurement build whose layout differed from the
+# shipped one would measure the wrong thing (D6.1, alternative (F)). The
+# file's research half - the per-engine profile's cycle source - stays
+# behind AM_ENGINE_PROFILE inside the file itself.
+target_sources(aminds_rpi4_boot PRIVATE am_pmu_rpi4.c)
+
 if(AMINDS_ENGINE_PROFILE)
-    # The instrument's two halves: the model-side accumulators (platform-
-    # independent) and the A72 PMU cycle source (board-specific, ADR-0008).
+    # The research instrument's model-side accumulators (platform-
+    # independent). Its board-specific half is in am_pmu_rpi4.c above.
     target_sources(aminds_rpi4_boot PRIVATE
-        am_pmu_rpi4.c
         ${AMINDS_ROOT}/src/machine/am_engine_profile.c
     )
 endif()
@@ -336,3 +392,18 @@ add_custom_target(verify
     DEPENDS aminds_rpi4_boot
     COMMENT "R0123 Host-Side static bring-up checks"
 )
+
+
+# R0460 (ADR-0057 D3): candidate C4's contract, asserted at build time. A
+# pinned pattern that stops matching must FAIL THE BUILD, never fall
+# through to *(.text*) and leave a policy that looks applied and is not.
+if(AMINDS_LAYOUT STREQUAL "pin")
+    add_custom_command(
+        TARGET aminds_rpi4_boot POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E env
+                RPI4_NM=${CMAKE_NM}
+                bash ${AMINDS_ROOT}/tools/check_layout_pin.sh
+                $<TARGET_FILE:aminds_rpi4_boot>
+        COMMENT "R0460 C4: asserting the pinned hot path's order"
+        VERBATIM)
+endif()

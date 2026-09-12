@@ -62,18 +62,22 @@ primary_core:
     msr     cnthctl_el2, x0
     msr     cntvoff_el2, xzr
 
-#ifdef AM_ENGINE_PROFILE
-    /* Research build ONLY (per-engine PMU profile, aminds/am_engine_
-     * profile.h): make sure EL2 does not trap EL1's PMU register
-     * accesses - MDCR_EL2.TPMCR (bit 5) and TPM (bit 6). Their reset
-     * value is 0, but the firmware's leaving them so is a fact to
-     * establish, not assume, and a trap here would hang the profiling
-     * session with no output. Like cnthctl_el2 above, it can only be
-     * done before the drop. Absent from the shipped kernel. */
+    /* EVERY build (R0460, ADR-0057 D2.5, RATIFIED by Francesco
+     * 2026-09-12, amending ADR-0008): make sure EL2 does not trap EL1's
+     * PMU register accesses - MDCR_EL2.TPMCR (bit 5) and TPM (bit 6).
+     * Their reset value is 0, but the firmware's leaving them so is a
+     * fact to establish, not assume, and a trap here would hang with no
+     * output. Like cnthctl_el2 above, it can only be done before the
+     * drop.
+     *   Until R0460 this was inside #ifdef AM_ENGINE_PROFILE, because
+     * only the research image read the counters. R0460's measurement
+     * instrument ships in every image - the image's own layout is what
+     * it measures, so a measurement build whose layout differs from the
+     * shipped one would measure the wrong thing - and the clear ships
+     * with it. */
     mrs     x0, mdcr_el2
     bic     x0, x0, #(3 << 5)
     msr     mdcr_el2, x0
-#endif
 
     /* Enter EL1 with a KNOWN SCTLR_EL1: MMU, caches and alignment
      * checking all off, RES1 bits set. mmu.c turns them on

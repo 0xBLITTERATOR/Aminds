@@ -1,25 +1,125 @@
 /*
- * am_pmu_rpi4.h - the Cortex-A72 PMU cycle counter as the cycle source of
- * the per-engine profile research instrument (aminds/am_engine_profile.h).
+ * am_pmu_rpi4.h - the Cortex-A72's performance counters, as Aminds' own
+ * measurement apparatus (ADR-0057 D2, RATIFIED 2026-09-12; the normative
+ * sequence is releases/R0460_Image_Layout_Policy/specs/pmu_instrument.md).
  *
- * Core-specific (ARMv8 PMUv3 system registers on the BCM2711's A72),
- * confined to src/hal/rpi4/ per ADR-0008; the model sees only the
- * board-agnostic am_engine_prof_now(). Compiled only into the research
- * build (-DAMINDS_ENGINE_PROFILE=ON), never the shipped kernel.
+ * TWO THINGS LIVE HERE, and they ship differently:
+ *  - the MEASUREMENT API below (begin/poll/end), which is compiled into
+ *    EVERY image, because R0460's whole subject is the image's layout and
+ *    a measurement image whose layout differs from the shipped one would
+ *    measure the wrong thing (ADR-0057 D6.1 and alternative (F));
+ *  - the per-engine profile's cycle source (am_engine_prof_now), which
+ *    stays behind AM_ENGINE_PROFILE and does NOT ship.
+ *
+ * Core-specific (ARMv8 PMUv3 on the BCM2711's A72) and confined to
+ * src/hal/rpi4 per ADR-0008: every mrs/msr of the PMU is in this file and
+ * in boot.S, and a source-level check asserts it.
+ *
+ * WHY THE WRAP COUNTING. The event counters are 32-bit ("RW 32-bit
+ * Performance Monitors Event Count Registers", Cortex-A72 TRM r0p3), and
+ * at this board's measured IPC of 2.16 at ~1.5 GHz INST_RETIRED reaches
+ * 2^32 in about 1.33 s. On 2026-09-04 this project printed six counters
+ * that looked plausible and were residues modulo 2^32, and it cost a
+ * research session (research/RealTime_Fidelity_Recovery/attribution.md
+ * 7.4). Every wrap is therefore counted through PMOVSCLR_EL0 and printed
+ * beside its counter; a counter printed without its wrap count is
+ * unreadable.
  */
 #ifndef AMINDS_HAL_RPI4_AM_PMU_RPI4_H
 #define AMINDS_HAL_RPI4_AM_PMU_RPI4_H
 
+#include <stddef.h>
 #include <stdint.h>
 
-/*
- * Enable the 64-bit cycle counter at EL1 and reset it. Returns 1 when a
- * probe shows it advancing, 0 when it reads constant (the counter is not
- * counting - the profile is then not available and must not be reported).
- */
-int am_pmu_rpi4_enable(void);
+/* The six events, in counter order (ADR-0057 D2.3): two measured pairs and
+ * two singletons, so that the rule reads RATES and not raw counts. */
+#define AM_PMU_RPI4_COUNTERS   6u
+#define AM_PMU_EV_INST_RETIRED      0x08u   /* counter 0: the denominator */
+#define AM_PMU_EV_L1I_CACHE_REFILL  0x01u   /* counter 1 */
+#define AM_PMU_EV_L1I_CACHE         0x14u   /* counter 2: its denominator */
+#define AM_PMU_EV_BR_MIS_PRED       0x10u   /* counter 3 */
+#define AM_PMU_EV_BR_PRED           0x12u   /* counter 4: its denominator */
+#define AM_PMU_EV_L1D_CACHE_REFILL  0x03u   /* counter 5 */
 
-/* Current PMCCNTR_EL0. The model's am_engine_prof_now() is the same read. */
+typedef struct am_pmu_rpi4_reading {
+    int      valid;          /* 0 = the probe failed: the reading is VOID */
+    uint64_t cycles;         /* the raw 64-bit PMCCNTR_EL0 read */
+    uint32_t cycle_flag;     /* PMOVSCLR bit 31 count: a DIAGNOSTIC. With
+                              * LC = 1 it must read 0; if it does not, the
+                              * reading is void. It is NEVER added to
+                              * `cycles` (Gate 2 attempt 3, C-8). */
+    uint64_t event[AM_PMU_RPI4_COUNTERS];   /* counter + (wraps << 32) */
+    uint32_t wraps[AM_PMU_RPI4_COUNTERS];
+    uint32_t n;              /* PMCR_EL0.N - at NS-EL1 this reads back
+                              * MDCR_EL2.HPMN, so it is also the HPMN
+                              * check, performed rather than assumed */
+    uint32_t pmceid0;
+    uint32_t pmceid1;
+    uint64_t midr;           /* the core's revision, recorded not assumed */
+    uint64_t cntfrq;
+    uint32_t temp_mC;        /* from the board's health query */
+    uint32_t throttled;
+    int      health_ok;      /* 0 = the mailbox did not reply: VOID */
+} am_pmu_rpi4_reading_t;
+
+/*
+ * THE ARITHMETIC, PURE. These are the only calculations the reading
+ * involves, and they are here - header-inline, no register access - so
+ * that the host test can check them (R0460's Gate 3; the register access
+ * is target-only, the arithmetic is not).
+ */
+
+/* A counter's true total: the 32-bit register plus one 2^32 per wrap. */
+static inline uint64_t am_pmu_total(uint32_t counter, uint32_t wraps)
+{
+    return (uint64_t)counter + ((uint64_t)wraps << 32);
+}
+
+/* Instructions per cycle, in hundredths. 0 when the reading is empty. */
+static inline uint64_t am_pmu_ipc_x100(uint64_t inst, uint64_t cycles)
+{
+    return (cycles != 0u) ? (inst * 100u) / cycles : 0u;
+}
+
+/* Misses per 1,000 instructions, in hundredths. */
+static inline uint64_t am_pmu_per_1k_x100(uint64_t events, uint64_t inst)
+{
+    return (inst != 0u) ? (events * 100000u) / inst : 0u;
+}
+
+/* A share of a denominator, in hundredths of a percent (mispredicts). */
+static inline uint64_t am_pmu_pct_x100(uint64_t part, uint64_t whole)
+{
+    return (whole != 0u) ? (part * 10000u) / whole : 0u;
+}
+
+/*
+ * Programme the six counters and the cycle counter, reset, enable, probe,
+ * re-zero, and read the identification registers. Returns 1 when the
+ * counters that MUST advance did - PMCCNTR_EL0, INST_RETIRED, L1I_CACHE,
+ * BR_PRED - and 0 otherwise. A zero on L1I_CACHE_REFILL, BR_MIS_PRED or
+ * L1D_CACHE_REFILL over the probe's short spin is a legitimate reading on
+ * a healthy board and is NOT a failure. A 0 VOIDS the reading, and the
+ * caller prints it as void rather than printing numbers.
+ */
+int am_pmu_rpi4_begin(void);
+
+/*
+ * Poll PMOVSCLR_EL0, accumulate one wrap per counter that overflowed, and
+ * clear the flags. Called at the timed guest's line boundaries - about
+ * 0.63 s apart at the slowest image, against a 1.33 s wrap period, a 2.1x
+ * margin - and never inside the model's step loop.
+ */
+void am_pmu_rpi4_poll(void);
+
+/* Stop counting and latch the totals into `out`. */
+void am_pmu_rpi4_end(am_pmu_rpi4_reading_t *out);
+
+#ifdef AM_ENGINE_PROFILE
+/* The per-engine profile's own cycle source. Research build only; it does
+ * not ship with the measurement API above. */
+int      am_pmu_rpi4_enable(void);
 uint64_t am_pmu_rpi4_cycles(void);
+#endif
 
 #endif /* AMINDS_HAL_RPI4_AM_PMU_RPI4_H */
