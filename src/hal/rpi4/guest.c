@@ -752,7 +752,7 @@ int guest_run_kickstart(am_machine_t *m,
                         void (*drain)(void *), void *drain_ctx,
                         void (*on_start)(void *),
                         void (*on_field)(void *),
-                        void (*on_status)(void *), void *ctx)
+                        void (*on_status)(void *, uint64_t), void *ctx)
 {
     static const char sha[] = KICKSTART_ROM_SHA256;
     uint64_t steps = 0;
@@ -899,7 +899,9 @@ int guest_run_kickstart(am_machine_t *m,
             uart0_puts(" max_step_cck=");
             put_dec_width(max_step_cck, 0);
             if (on_status != NULL) {
-                on_status(ctx);
+                /* The same seconds value the line itself printed above -
+                 * computed once, passed, never re-derived (R0454, A2.2(1)). */
+                on_status(ctx, next_status / (uint64_t)AM_TIMING_CCK_HZ_PAL);
             }
             uart0_puts("\n");
             next_status += KS_STATUS_CCK;

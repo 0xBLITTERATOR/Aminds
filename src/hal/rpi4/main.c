@@ -868,6 +868,14 @@ static void gov_field_paced(void *ctx)
  * more 1 s of Amiga time in, start-up gaps excluded - R0447 boot 10), clear
  * the PWM flags. Every status line's figure is cumulative from that arm.
  */
+/*
+ * R0454 (ADR-0056 D8 / A2.2(1)): the declared run end for a stage that
+ * never ends. Named, not spelled at the comparison, so the ADR's number
+ * and the code's are one thing (Manifest 7.2).
+ */
+#define AM_KS_D8_RUN_END_SECONDS 60u
+static int g_ks_d8_printed;
+
 static void ks_on_start(void *ctx)
 {
     (void)ctx;
@@ -875,6 +883,10 @@ static void ks_on_start(void *ctx)
     am_audio_rpi4_reset_counters(&g_audio);
     g_gapo_armed = 0;
     (void)am_audio_rpi4_pwm_flags_clear();
+    /* R0454 (ADR-0056 D8): which delivery path this stage actually got.
+     * Every other stage prints it; this one did not, which is half of the
+     * gap the 2026-09-12 sitting exposed - see ks_on_status below. */
+    print_audio_delivery("[R0454 KS]");
 }
 
 /*
@@ -885,7 +897,7 @@ static void ks_on_start(void *ctx)
  * round-trip per 5 s; the framebuffer driver's wait hook drains the audio
  * FIFO while it spins (R0447).
  */
-static void ks_on_status(void *ctx)
+static void ks_on_status(void *ctx, uint64_t seconds)
 {
     uint64_t freq;
     uint32_t temp_mC = 0u;
@@ -904,6 +916,36 @@ static void ks_on_status(void *ctx)
         put_dec((uint64_t)temp_mC);
     } else {
         uart0_puts(" health=query-failed");
+    }
+
+    /*
+     * R0454 (ADR-0056 D8, Amendment A2.2(1), RATIFIED 2026-09-11) - THE
+     * KICKSTART STAGE'S DECLARED RUN END.
+     *
+     * D8's reading rule is pre-declared "for the scale, the R-PO +pacing
+     * stage AND Kickstart 1.3's stage": items 2, 3, 4 and 5 name all
+     * three. The other two stages end, so guest.c's run-end hook
+     * snapshots them. THIS STAGE NEVER ENDS - guest_run_kickstart returns
+     * only on failure - so A2.2(1) declared its end at the t = 60 s
+     * status, and everything printed after it lies outside the window.
+     *
+     * Until 2026-09-12 that declaration existed in the ADR, in the Gate 3
+     * addendum and in two run sheets, and NOWHERE IN THE CODE: there was
+     * no Kickstart call of print_d8_line at all, so Francesco ran the
+     * image twice - once to t = 55 s and once to t = 270 s - waiting for
+     * a block that could not appear. This is that block. The defect was
+     * a run sheet written from the specification instead of from the
+     * code that has to produce the lines it promises.
+     *
+     * Snapshot FIRST, print after: the print itself runs the producer
+     * through the UART's wait, and D8 puts that outside the window.
+     */
+    if (seconds == AM_KS_D8_RUN_END_SECONDS && !g_ks_d8_printed) {
+        g_ks_d8_printed = 1;
+        am_audio_rpi4_window_snapshot(&g_audio);
+        uart0_puts("\n");
+        print_d8_line("[R0454 KS]");
+        print_audio_delivery("[R0454 KS]");
     }
 }
 #endif /* AMINDS_KICKSTART */
