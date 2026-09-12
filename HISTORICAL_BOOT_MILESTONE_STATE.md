@@ -28,10 +28,12 @@
 > release's own row below for the trigger and the disclosed cost of
 > waiting.
 >
-> **Every register row still open on closure keeps its owner and its
-> trigger** and is carried forward when the next milestone opens. The next
-> milestone is Francesco's to open (Roadmap v1.4 names Platform Output);
-> until he does, this file plus the Roadmap are the reading.
+> **The resumption point is now `PLATFORM_OUTPUT_MILESTONE_STATE.md`**,
+> opened 2026-09-12 by Francesco's instruction. The seventeen register
+> rows that milestone owns — the Platform Output and R0454 rows — are
+> carried into it verbatim with their owners and triggers; **every other
+> row that was still open at closure stays here**, with its own owner, to
+> be pulled in by the milestone that owns it.
 
 **Read this file first.** It is the resumption point for the active
 milestone. Non-normative: where this file and the Manifest, the Roadmap
