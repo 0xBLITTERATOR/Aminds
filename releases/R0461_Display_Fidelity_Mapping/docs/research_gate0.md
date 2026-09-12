@@ -1,5 +1,18 @@
 # R0461 — Gate 0: what the original showed, what we show, and what the board does with it
 
+> **REVISION 2, 2026-09-12, after Gate 2 attempt 1 (FAIL).** Revision 1
+> measured the picture in the wrong units: it wrote the standard window as
+> **320 columns** of the Display Representation. The Representation is in
+> **hires pixel periods, four per colour clock**
+> (`include/aminds/am_chipset.h`), so the window is **640 periods**, and
+> the model's own gate confirms it — periods **258..897** are open under
+> `$2C81`/`$2CC1` (`src/machine/am_chipset.c`, the window compare at
+> `p = 2*hpos + (q >= 2)`), which the session re-ran to check.
+> **Francesco's photograph corroborates the 640 reading and refutes the
+> 320 one:** the hand graphic sits at about 63 % of the band's width,
+> where a 320-period window could not put it. §4's defect 3 and §5's
+> option table are corrected below.
+
 **Model, as configured (§7.2; rule 14).** Opus 5, the orchestrating
 session. No milestone override applies.
 
@@ -31,6 +44,9 @@ derives it, in the model, with its AHRM citation:
   DIWSTOP's low byte + 256: `$81` → 129 and `$C1` → 449 — **320 low-
   resolution pixels**.
 - ADR-0040 records the same pair as "the standard window ($2C81/$2CC1)".
+- **In the units the HAL actually receives**, that window is
+  **640 periods × 256 lines** — periods 258..897 of the 908 a PAL line
+  emits. Every number below is in those units.
 
 **A PAL television is 4:3.** 320 × 256 filling a 4:3 frame means the
 original's pixels were **not square**: their aspect is
@@ -76,20 +92,33 @@ shape that appears.**
    pixels the 320 × 256 window appears at 1.25:1 where the original was
    4:3 — everything is about **6.7 % too narrow**, or equivalently too
    tall.
-3. **The picture is small.** The window occupies roughly a third of the
-   band's width and four fifths of its height, inside a letterbox that is
-   itself under half the screen.
+3. **The picture is small.** The window occupies about **70 %** of the
+   band's width (640 of 908 periods) and four fifths of its height, inside
+   a letterbox that is itself under half the screen. *(Revision 1 said "a
+   third", from the 320-period error; the photograph shows 70 %.)*
 
 None of this was decided. It is what the default produced.
 
 ## 5. The option space, with what each costs and what it preserves
 
-| # | option | what appears | cost | what it preserves |
-|---|---|---|---|---|
-| **A** | **Present the display window only** — ask for 320 × 256 and copy the window's units into it | the Amiga's own screen, filling the letterbox, square pixels (1.25:1) | small: the requested geometry and the copy's origin; no per-pixel work | the content, and nothing of the tube's proportions |
-| **B** | **A, plus pixel-aspect correction** — present at 4:3 by scaling horizontally by 1.0667 | the original's proportions | a horizontal resample per line, on the DMA line-copy path; it is not an integer factor, so pixels are no longer identical squares | the proportions; loses the exactness of the pixel grid |
-| **C** | **A, plus integer scaling** — e.g. ×3 or ×4 into a larger buffer | a sharp, exactly-scaled picture, still 1.25:1 | a per-pixel expansion on the copy path, and more framebuffer | the pixel grid; keeps the 6.7 % error |
-| **D** | **Keep today's raw field** | as now | none | nothing — it is the default, not a choice |
+**Corrected in revision 2, and costed per FIELD** — today's path draws all
+313 lines × 908 periods = 284,204 stores; a cropped path draws 256 lines
+only. The source is 640 periods wide.
+
+| geometry | aspect | horizontal map from 640 | vertical map from 256 | stores/field | vs today |
+|---|---|---|---|---|---|
+| 912 × 313 (today) | 2.914 | — | — | 284,204 | 1.00× |
+| **640 × 480** | **1.3333** | **1:1, no map at all** | 1.875 = 15/8 (seven lines doubled in eight) | 307,200 | **1.08×** |
+| 1024 × 768 | 1.3333 | 1.6 = 8/5 (two periods in five differ) | ×3 exact | 786,432 | 2.77× |
+| 1280 × 960 | 1.3333 | ×2 exact | 3.75 = 15/4 | 1,228,800 | 4.32× |
+| 768 × 576 | 1.3333 | 1.2 = 6/5 | 2.25 = 9/4 | 442,368 | 1.56× |
+| 341 × 256 | 1.3320 | 0.533 — a **downsample** discarding 47 % of the periods | ×1 | 87,296 | 0.31× |
+
+**What the correction changes.** In revision 1's wrong units, 1024 × 768
+looked uniform (16/5 on 320) and 341 × 256 looked irregular. In the right
+units the ordering inverts: **640 × 480 touches nothing horizontally —
+every emitted period appears exactly once, hires included — and costs
+8 %**, where 1024 × 768 is 40 % irregular horizontally and costs 177 %.
 
 **A is the floor.** Options B and C are the preservation trade the Roadmap
 named: **B keeps the tube's proportions and gives up the exact pixel grid;
