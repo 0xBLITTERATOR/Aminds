@@ -1,0 +1,40 @@
+# Arm Cortex-A72 MPCore TRM r0p3, 6.1 About the L1 memory system.
+# Extracted 2026-09-12 with pdfminer; verified to contain the quoted passages.
+
+6.1 
+
+About the L1 memory system
+
+The L1 memory system consists of separate instruction and data caches.
+
+The L1 instruction memory system has the following features:
+
+6 Level 1 Memory System
+6.1 About the L1 memory system
+
+48KB 3-way set-associative instruction cache.
+
+•
+• Fixed line length of 64 bytes.
+• Parity protection per 16 bits.
+•
+• Least Recently Used (LRU) cache replacement policy.
+• MBIST support.
+
+Instruction cache that behaves as Physically-indexed and physically-tagged (PIPT).
+
+32KB 2-way set-associative data cache.
+
+The L1 data memory system has the following features:
+•
+• Fixed line length of 64 bytes.
+• ECC protection per 32 bits.
+• Data cache that is PIPT.
+• Out-of-order, speculative, non-blocking load requests to Normal memory and non-speculative, non-
+
+blocking load requests to Device memory.
+
+• LRU cache replacement policy.
+• Hardware prefetcher that generates prefetches targeting both the L1 data cache and the L2 cache.
+• MBIST support.
+

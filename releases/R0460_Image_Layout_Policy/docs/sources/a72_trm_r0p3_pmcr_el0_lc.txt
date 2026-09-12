@@ -1,0 +1,26 @@
+# Arm Cortex-A72 MPCore TRM r0p3 - PMCR_EL0.LC, the bit that selects WHICH
+# PMCCNTR_EL0 bit raises the overflow flag in PMOVSR[31]. That is what this
+# passage says, and all it says: whether the counter COUNTS past 2^32 with
+# LC = 0 is an architectural question for DDI 0487, which R0460 has not
+# consulted. R0460 sets LC = 1 and watches the bit-31 flag as a diagnostic.
+# Extracted 2026-09-12; verified by verify_quotes.sh.
+Reserved, RES0.
+
+[6]
+
+LC
+
+Long cycle count enable. Selects which PMCCNTR_EL0 bit generates an overflow recorded in PMOVSR[31]:
+
+0 Overflow on increment that changes PMCCNTR_EL0[31] from 1 to 0.
+
+1 Overflow on increment that changes PMCCNTR_EL0[63] from 1 to 0.
+
+[5]
+
+DP
+
+Disable cycle counter, PMCCNTR_EL0 when event counting is prohibited:
+
+0 Cycle counter operates regardless of the non-invasive debug authentication settings.
+

@@ -1,0 +1,16 @@
+# Arm Cortex-A72 MPCore TRM r0p3 - MDCR_EL2/HDCR HPMN. Extracted 2026-09-12.
+
+[4:0]
+
+HPMN Defines the number of Performance Monitors counters that are accessible from Non-secure EL1, and from Non-
+
+secure EL0 if unprivileged access is enabled.
+
+This field behaves as if it contains an UNKNOWN value of less than or equal to PMCR.N, in all ways other than
+when reading back this field if:
+
+•
+•
+
+This field is set to 0.
+This field is set to a value greater than PMCR.N.

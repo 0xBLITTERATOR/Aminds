@@ -1,0 +1,18 @@
+# Arm Cortex-A72 MPCore TRM r0p3 - PMCR_EL0's accessibility by Exception level.
+# Extracted 2026-09-12 with pdfminer; verified.
+
+Provides information on the Performance Monitors implementation, including the
+number of counters implemented, and configures and controls the counters.
+
+The accessibility of the PMCR_EL0 by Exception level is:
+
+EL0
+
+EL1(NS) EL1(S) EL2 EL3(SCR.NS = 1) EL3(SCR.NS = 0)
+
+Config RW
+
+RW
+
+RW RW
+

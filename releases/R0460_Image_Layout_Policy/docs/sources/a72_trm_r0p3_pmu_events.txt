@@ -1,0 +1,373 @@
+# Arm Cortex-A72 MPCore TRM r0p3, Table 11-24 PMU events.
+# Extracted 2026-09-12 with pdfminer; verified to contain the mnemonics and the
+# numbers R0460 uses. NOTE the table's columns extract as separate runs: the
+# mnemonics come first, then the block of event numbers they belong to.
+The following table shows the events that are generated and the numbers that the PMU uses to reference
+the events.
+
+The table also shows the bit position of each event on the event bus. Event reference numbers that are not
+listed are reserved.
+
+Table 11-24  PMU events
+
+Event
+number
+
+Event mnemonic
+
+PMUEVENTx[24:0]
+busev
+
+Event name
+
+PMU event
+bus (to
+trace)ev
+
+0x00
+
+SW_INCR
+
+0x01
+
+0x02
+
+0x03
+
+0x04
+
+0x05
+
+0x08
+
+0x09
+
+0x0A
+
+L1I_CACHE_REFILL
+
+L1I_TLB_REFILL
+
+L1D_CACHE_REFILL
+
+L1D_CACHE
+
+L1D_TLB_REFILL
+
+INST_RETIRED
+
+EXC_TAKEN
+
+EXC_RETURN
+
+-
+
+[0]
+
+[1]
+
+[2]
+
+-
+
+-
+
+[6:3]
+
+[7]
+
+[8]
+
+0x0B
+
+CID_WRITE_RETIRED
+
+-
+
+0x10
+
+BR_MIS_PRED
+
+CPU_CYCLES
+
+BR_PRED
+
+MEM_ACCESS
+
+L1I_CACHE
+
+L1D_CACHE_WB
+
+L2D_CACHE
+
+L2D_CACHE_REFILL
+
+L2D_CACHE_WB
+
+BUS_ACCESS
+
+MEMORY_ERROR
+
+INST_SPEC
+
+0x11
+
+0x12
+
+0x13
+
+0x14
+
+0x15
+
+0x16
+
+0x17
+
+0x18
+
+0x19
+
+0x1A
+
+0x1B
+
+ev
+
+[9]
+
+-
+
+[10]
+
+-
+
+[11]
+
+[12]
+
+-
+
+[13]
+
+[14]
+
+-
+
+-
+
+-
+
+[0]
+
+[1]
+
+[2]
+
+[3]
+
+[5:4]
+
+[7:6]
+
+[11:8]
+
+[12]
+
+[13]
+
+[14]
+
+[15]
+
+[16]
+
+[17]
+
+Instruction architecturally executed
+(condition check pass) - Software
+increment
+
+Level 1 instruction cache refill
+
+Level 1 instruction TLB refill
+
+Level 1 data cache refill
+
+Level 1 data cache access
+
+Level 1 data TLB refill
+
+Instruction architecturally executed
+
+Exception taken
+
+Instruction architecturally executed
+(condition check pass) - Exception
+return
+
+Instruction architecturally executed
+(condition check pass) - Write to
+CONTEXTIDR
+
+Mispredicted or not predicted branch
+speculatively executed
+
+Cycle
+
+Predictable branch speculatively
+executed
+
+[19:18]
+
+Data memory access
+
+[20]
+
+[21]
+
+Level 1 instruction cache access
+
+Level 1 data cache Write-Back
+
+[23:22]
+
+Level 2 data cache access
+
+[24]
+
+[25]
+
+Level 2 data cache refill
+
+Level 2 data cache Write-Back
+
+[27:26]
+
+Bus access
+
+[28]
+
+Local memory error
+
+[30:29]
+
+Operation speculatively executed
+
+Event count is encoded as a plain binary number to accommodate count values of more than one in the same cycle.
+
+ARM 100095_0003_06_en
+
+Copyright © 2014-2016 ARM Limited or its affiliates. All rights
+reserved.
+
+Non-Confidential
+
+11-428
+
+
+Event
+number
+
+Event mnemonic
+
+PMUEVENTx[24:0]
+busev
+
+Event name
+
+PMU event
+bus (to
+trace)ev
+
+11 Performance Monitor Unit
+11.8 Events
+
+Table 11-24  PMU events (continued)
+
+-
+
+-
+
+-
+
+[15]
+
+[16]
+
+-
+
+-
+
+-
+
+-
+
+-
+
+[17]
+
+[18]
+
+[19]
+
+[20]
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+0x1C
+
+TTBR_WRITE_RETIRED
+
+0x1D
+
+0x1E
+
+0x40
+
+0x41
+
+0x42
+
+0x43
+
+0x46
+
+BUS_CYCLES
+
+CHAIN
+
+L1D_CACHE_LD
+
+L1D_CACHE_ST
+
+L1D_CACHE_REFILL_LD
+
+L1D_CACHE_REFILL_ST
+
+L1D_CACHE_WB_VICTIM
+
+0x47
+
+L1D_CACHE_WB_CLEAN
+
+0x48
+
+0x4C
+
+0x4D
+

@@ -1148,6 +1148,14 @@ target_include_directories(test_pwm_dma_chain PRIVATE src/hal/rpi4 include)
 # must reach the 86-pair trigger, a no-wrap one that must stay under it).
 add_executable(test_audio_rs_window releases/R0454_Audio_DMA_Delivery/tests/host/test_audio_rs_window.c)
 target_include_directories(test_audio_rs_window PRIVATE src/hal/rpi4 include)
+# R0460 (ADR-0057 D2): the PMU reading's arithmetic, host-checked. The
+# register access is target-only; the wrap arithmetic and the rates are
+# not - and they are the part that went wrong on 2026-09-04, when six
+# counters printed as residues modulo 2^32 and cost a research session.
+# They live as pure inline functions in am_pmu_rpi4.h so this test can
+# exist at all.
+add_executable(test_pmu_arithmetic releases/R0460_Image_Layout_Policy/tests/host/test_pmu_arithmetic.c)
+target_include_directories(test_pmu_arithmetic PRIVATE src/hal/rpi4 include)
 
 # --- R0352 Machine Timing - The Timed Bus Path --------------------------------
 # The Machine Bus (am_bus), Memory's bus attachment and untimed storage path,
@@ -2849,6 +2857,7 @@ add_test(NAME denise_hoists COMMAND test_denise_hoists)
 add_test(NAME colour_lut COMMAND test_colour_lut)
 add_test(NAME pwm_dma_chain COMMAND test_pwm_dma_chain)
 add_test(NAME audio_rs_window COMMAND test_audio_rs_window)
+add_test(NAME pmu_arithmetic COMMAND test_pmu_arithmetic)
 add_test(NAME denise_playfield COMMAND test_denise_playfield)
 add_test(NAME denise_sprites COMMAND test_denise_sprites)
 add_test(NAME denise_collisions COMMAND test_denise_collisions)
@@ -3241,6 +3250,10 @@ add_custom_target(verify
     COMMAND $<TARGET_FILE:test_pwm_dma_chain>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0454 A3 controller instrument window - the step window, the leads, q_dl and its jumps..."
     COMMAND $<TARGET_FILE:test_audio_rs_window>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0460 PMU reading arithmetic - the wrap totals and the rates..."
+    COMMAND $<TARGET_FILE:test_pmu_arithmetic>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0460 PMU confinement - every PMU register stays in the HAL..."
+    COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_pmu_confinement.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0395 fixed DMA slot grid check..."
     COMMAND $<TARGET_FILE:test_chipset_slot_grid>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0391 MOVE matrix page-image check..."
@@ -3272,7 +3285,7 @@ add_custom_target(verify
     COMMAND ${CMAKE_COMMAND} -E echo "      tools/vecflat.py piped into build/am68k_vectors."
     WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
     COMMENT "Aminds acceptance checks: R0001 through the most recent frozen release. (R0401 replaced an enumeration of several hundred release identifiers that had stopped at R0355 and was wrong the moment any release froze - the exact defect class this release exists to eliminate. CORRECTNESS_CAMPAIGN_STATE.md is authoritative for what is frozen.)"
-    DEPENDS test_bus_trace test_chipset_slot_grid test_display_sink test_audio_sink test_collision_lut test_denise_hoists test_colour_lut test_pwm_dma_chain test_audio_rs_window test_mcl68_suite test_machine_skeleton test_cpu_reset test_cpu_instruction_cycle
+    DEPENDS test_bus_trace test_chipset_slot_grid test_display_sink test_audio_sink test_collision_lut test_denise_hoists test_colour_lut test_pmu_arithmetic test_pwm_dma_chain test_audio_rs_window test_mcl68_suite test_machine_skeleton test_cpu_reset test_cpu_instruction_cycle
             test_cpu_moveq test_cpu_clr test_cpu_not test_cpu_swap test_cpu_ext
             test_cpu_move test_cpu_add test_cpu_sub test_cpu_cmp test_cpu_and
             test_cpu_or test_cpu_eor test_cpu_bra test_cpu_bcc test_cpu_bsr_rts

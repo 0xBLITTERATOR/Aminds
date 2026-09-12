@@ -220,6 +220,11 @@ into the PWM FIFO while it has room.
     equilibrium from above. From below (`TARGET_FILL` − 256) it would
     still sit under R0447's band 5 s after the prime (the attempt-3
     model).
+    - *(Amendment A3, RATIFIED 2026-09-12: the prefill is unchanged, but
+      this reason no longer carries the reading. D8.5's band is read on
+      the end-of-run step, which the start state does not move; what the
+      prefill still buys is D8.4's protection from the first fresh pair,
+      and a settle that approaches from above — A3.1, A3.4(f).)*
   - Without it, the queue can grow only at the controller's reach (±2 %).
     The attempt-2 review's model showed *f* = 3 in the first 2 s and
     *f* = 5 up to ≈ 4 s, and Kickstart's Copper phase (≈ 2–7 s after
@@ -460,6 +465,10 @@ point) and ends at the run's end, where **all counters are snapshotted
 before any print**, as `final_fill` is. The chain's play-out into its tail
 hold after a run, and the printing that follows, lie outside the window.
 Windows are reset per stage.
+*(Amendment A2, RATIFIED 2026-09-11: on Kickstart the run end is
+**declared** at the t = 60 s status, where `run_end()` snapshots every
+counter and the D8 lines print once; the stage keeps running afterwards,
+outside the window. A2.2(1).)*
 The prime is re-armed in all three reading stages: the scale,
 R-PO +pacing and Kickstart. Re-arming it in R-PO +pacing is a Gate 3
 obligation (the same gap as R0456's N-6).
@@ -482,7 +491,17 @@ obligation (the same gap as R0456's N-6).
   near 7 words, a free-space comparison keeps it near full.
 - `ring_short`: calls where a free segment existed, fewer than N − 1
   segments were queued, and the ring lacked a segment's worth.
+  - *(Amendment A2, RATIFIED 2026-09-11: it is a cadence and depth report
+    with **no pass/fail**. It counts calls, not starvation; D8.2 and D8.4
+    bind that — A2.2(2).)*
 - `rs_step_min` and `rs_step_max` after the prime.
+  - *(Amendment A2, RATIFIED 2026-09-11: plus `rs_step_min5`/`max5`, the
+    same pair from 250 fields after the prime — A2.2(3).)*
+  - *(Amendment A3, RATIFIED 2026-09-12: plus `rs_step_end` (binding),
+    `rs_step_mean5`, the signed leads `lead_min5_us`, `lead_end_us` and
+    `lead_at_step_min5_us`, the lead-corrected queue `q_dl` with
+    `q_dl_min5`/`max5`/`dmax5`, and `window_drops`. They live in the pure
+    unit `am_audio_rs_window.c`, which the host test checks — A3.5.)*
 - `dma_errors`, `dma_stalls`, `dma_fallbacks`, and the fallback's recorded
   reason.
 - `final_fill` (the whole queue), **sampled at the run's end before any
@@ -491,6 +510,8 @@ obligation (the same gap as R0456's N-6).
 **PWM flags.** Read and clear `STA` after the prime. Read it again at the
 run's end while the stream still runs: GAPO1, GAPO2, WERR1, RERR1 and
 BERR.
+*(Amendment A2, RATIFIED 2026-09-11: on Kickstart "the run's end" is the
+**declared** one, the t = 60 s status — A2.2(1).)*
 
 **The reading rule**, pre-declared, on the target, for the scale, the
 R-PO +pacing stage and Kickstart 1.3's stage:
@@ -510,6 +531,19 @@ R-PO +pacing stage and Kickstart 1.3's stage:
    controller's sampling instant moves with each field's compute time:
    the direction of that effect is certain, and its size is modelled, not
    measured.
+   - *(Amendment A2, RATIFIED 2026-09-11: `ring_short`'s clause is
+     **retired** — it counted calls, not starvation, and was structurally
+     unmeetable (A2.2(2)). The ±2 % clause is **replaced** by a clamp
+     criterion: from 5 s after the prime the step never reaches 64,225 or
+     66,847, read on the new `rs_step_min5`/`max5` pair (A2.2(3)).)*
+   - *(Amendment A3, RATIFIED 2026-09-12: the **band clause is
+     replaced**. The window's extremes measure the host's per-field lead
+     jitter (35.5 step units per ms) and the tail of D6's settle, and
+     R0447's band contains neither — it is four end-of-run samples. What
+     binds now is **`rs_step_end`, the last field's step, inside
+     65,508–65,561 inclusive**, read together with D8.2; the from-5 s pair
+     and A3's new instruments are **reported**. A heard pitch wobble takes
+     this item's disposition (below). A3.2.)*
 6. **R-PO.** The bar is the one Francesco fixed on 2026-09-11 for R0456,
    **capacity ≥ 115** (ADR-0052 A1.3 and A1.7(1), which names this D8.6).
    The overhead is reported, not binding.
@@ -535,6 +569,13 @@ R-PO +pacing stage and Kickstart 1.3's stage:
   not ship (ADR-0048 D5's branch). The polled path stays as today.
 - Failing item 1 (by ear) or item 7 (sides) is a defect to find before
   any freeze.
+  - *(Amendment A3, RATIFIED 2026-09-12: one exception. A **pitch
+    wobble** heard on the scale or on R-PO's paced run takes item 5's
+    disposition — the release goes back and the DMA path does not ship —
+    because A3 removes the only measured guard on sub-clamp modulation and
+    the ear becomes it. Clicks and gaps stay in this class, with D8.2
+    binding them; Kickstart's D8.1, on a silent Paula, stays here too.
+    A3.2(4).)*
 - Item 8 is a precondition, not a reading.
 
 **Boot-image check clauses:** no `uart0_` call and no mailbox call in the
@@ -599,7 +640,10 @@ check cannot see it.
    start (to `TARGET_FILL`), in exchange for full protection from the
    first fresh pair. Recommended.
    - The alternatives: prefilling to `TARGET_FILL` − 256 (≈ 37 ms, whose
-     controller approach sits under R0447's band at the check), or no
+     controller approach sits under R0447's band at the check
+     *[Amendment A3, RATIFIED 2026-09-12: "at the check" is now the
+     end-of-run step, which the start state does not move; the prefill's
+     reason is D8.4's protection]*), or no
      prefill at all (a disclosed ramp of about 4 s with reduced protection,
      overlapping Kickstart's Copper phase).
    - Kickstart's `rs_step` band is reported only (D8.5).
@@ -1152,6 +1196,9 @@ of the vacuous one.**
   `am_audio_rpi4_reset_counters`, and an empty pair prints `none`.
 - **D8.5's band** is read on the from-5 s pair, on the scale and R-PO
   (the ratified clause, now readable).
+  - *(Amendment A3, RATIFIED 2026-09-12: superseded. The band is read on
+    `rs_step_end`, and the from-5 s pair is reported — A3.2(1). A2's clamp
+    criterion below is unchanged.)*
 - **On Kickstart the band stays report-only,** as ratified, but on a new
   ground: D8.5's Copper-phase reason no longer applies under R0458.
   - R0447 measured its band on the scale alone.
@@ -1270,6 +1317,11 @@ exception is admitted on it.
 - **A new row: G4T-A1 to G4T-A3.**
   - Owner: R0454, blocking its Gate 5.
   - Trigger: the A2 re-read.
+  - *(Amendment A3, RATIFIED 2026-09-12: the trigger **fired** at the
+    final session (boots A and B, 2026-09-11). G4T-A1 and G4T-A2 were read
+    clean. G4T-A3 — D8.5's unreadable band and vacuous ±2 % clause —
+    continues as A3, which replaces the band clause; the row stays open,
+    owner unchanged, until R0454's re-read.)*
 
 ### A2.6 — Decisions for Francesco
 

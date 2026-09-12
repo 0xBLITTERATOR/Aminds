@@ -24,15 +24,20 @@ Roadmap revision opens them.
 Before any release work on this repository:
 
 1. Read the active persistent state file. **Currently:
-   `HISTORICAL_BOOT_MILESTONE_STATE.md`** — the Historical Boot
-   milestone, opened 2026-09-10 by Francesco's explicit instruction
-   (the same message closed Custom Chipset and approved Roadmap v1.4).
+   `PLATFORM_OUTPUT_MILESTONE_STATE.md`** — the Platform Output
+   milestone, opened 2026-09-12 by Francesco's instruction ("apriamo la
+   milestone successiva"), the same day the Historical Boot milestone
+   closed with its objective met (Kickstart 1.3 boots from reset to the
+   insert-disk hand on the Raspberry Pi 4, validated across three of his
+   sittings). `HISTORICAL_BOOT_MILESTONE_STATE.md` (closed 2026-09-12),
    `CUSTOM_CHIPSET_MILESTONE_STATE.md` (closed 2026-09-10),
    `CORRECTNESS_CAMPAIGN_STATE.md`,
    `MEMORY_SYSTEM_MILESTONE_STATE.md`,
    `MACHINE_TIMING_MILESTONE_STATE.md` and `CPU_MILESTONE_STATE.md`
    are closed history kept for precedent (the campaign file also holds
-   the full text of the live register the milestone file indexes).
+   the full text of the live register the milestone files index; the
+   Historical Boot file still carries the register rows the new milestone
+   did not take over).
    *Update this line when the active state file changes.*
 2. That file's own opening section names everything else to read
    (Manifest, Roadmap, ADRs, `CONCURRENT_RELEASE_PROTOCOL.md`) and how

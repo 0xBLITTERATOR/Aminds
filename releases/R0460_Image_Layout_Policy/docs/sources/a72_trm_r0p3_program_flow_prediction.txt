@@ -1,0 +1,34 @@
+# Arm Cortex-A72 MPCore TRM r0p3, 6.5 Program flow prediction.
+# Extracted 2026-09-12 with pdfminer; verified to contain the quoted passages.
+6.5 
+
+Program flow prediction
+
+The Cortex-A72 processor contains program flow prediction hardware, also known as branch prediction.
+
+With program flow prediction disabled, all taken branches incur a penalty associated with flushing the
+pipeline. To avoid this penalty, the branch prediction hardware operates at the front of the instruction
+pipeline. The branch prediction hardware consists of:
+• A Branch Target Buffer (BTB) to identify branches and provide targets for direct branches.
+•
+•
+• Return stack.
+• Static predictor.
+
+2-level global history-based direction predictor.
+Indirect predictor to provide targets for indirect branches.
+
+The combination of global history-based direction predictor and BTB are called dynamic predictor.
+
+This section contains the following subsections:
+•
+•
+•
+•
+•
+•
+
+6.5.1 Predicted and non-predicted instructions on page 6-295.
+6.5.2 Return stack predictions on page 6-295.
+6.5.3 Indirect predictor on page 6-296.
+6.5.4 Static predictor on page 6-296.
