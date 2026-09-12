@@ -70,8 +70,11 @@ named candidates, and no counter has yet been read.
 
 1. The model's output is unchanged: the frozen R0375 guest's step and CCK
    counts identical to the unit, in every image of the matrix.
-2. The sitting reads, for each candidate, R0375's wall clock **and** the
-   PMU counters named at Gate 1, each with its wrap count.
+2. The sitting reads, **for each candidate in the matrix**, R0375's wall
+   clock **and** the PMU counters named at Gate 1, each with its wrap count.
+   *[Corrected 2026-09-12, Gate 2 attempt 2's N-4: "each candidate" could
+   not be met while two candidates had no boot; they are dropped from the
+   matrix instead.]*
 3. The policy is chosen by that reading against a rule written before it.
 4. The chosen policy's image is not slower than today's `main` build.
 5. RTF-3's operational criterion (busy+output ≥ 1.15×) and D8.6's capacity
@@ -83,4 +86,6 @@ named candidates, and no counter has yet been read.
 **Gate 1 DONE**: `specs/pmu_instrument.md` and
 `specs/image_layout_policy.md`; ADR-0057 revision 2 PROPOSED.
 **Gate 2**: attempt 1 FAIL (`docs/gate2_review_attempt1.md`), attempt 2
-pending.
+**PASS WITH CONDITIONS** (`docs/gate2_review_attempt2.md`) — nineteen
+conditions and ten minors, all applied in ADR-0057 revision 3 and the two
+specifications. A verification pass, then ratification.
