@@ -1,0 +1,1 @@
+/usr/bin/cc -g CMakeFiles/test_machine_cia.dir/tests/machine/test_machine_cia.c.o -o test_machine_cia  libaminds_machine.a

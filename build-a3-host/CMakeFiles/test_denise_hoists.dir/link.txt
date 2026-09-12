@@ -1,0 +1,1 @@
+/usr/bin/cc -g CMakeFiles/test_denise_hoists.dir/releases/R0445_Denise_Pipeline_Hoists/tests/host/test_denise_hoists.c.o CMakeFiles/test_denise_hoists.dir/tests/machine/single_tu_link_stubs.c.o -o test_denise_hoists

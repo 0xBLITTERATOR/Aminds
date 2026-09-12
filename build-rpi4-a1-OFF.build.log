@@ -1,0 +1,58 @@
+[  5%] Building C object CMakeFiles/aminds_rpi4_boot.dir/uart0.c.obj
+[ 10%] Building C object CMakeFiles/aminds_rpi4_boot.dir/freestanding.c.obj
+[ 15%] Building C object CMakeFiles/aminds_rpi4_boot.dir/mmu.c.obj
+[ 20%] Building ASM object CMakeFiles/aminds_rpi4_boot.dir/boot.S.obj
+[ 25%] Building C object CMakeFiles/aminds_rpi4_boot.dir/guest.c.obj
+[ 30%] Building C object CMakeFiles/aminds_rpi4_boot.dir/am_fb_rpi4.c.obj
+[ 35%] Building C object CMakeFiles/aminds_rpi4_boot.dir/am_audio_rpi4.c.obj
+[ 40%] Building C object CMakeFiles/aminds_rpi4_boot.dir/am_pwm_dma_rpi4.c.obj
+[ 45%] Building C object CMakeFiles/aminds_rpi4_boot.dir/main.c.obj
+[ 50%] Building C object CMakeFiles/aminds_rpi4_boot.dir/kbd_input.c.obj
+[ 55%] Building C object CMakeFiles/aminds_rpi4_boot.dir/tmp/claude-1000/-home-francesco-projects-Aminds/bb2d4b3e-4dd7-4fbc-bae5-1b9bacf30f9a/scratchpad/wt-r0454/src/hal/am_input_bridge.c.obj
+[ 60%] Building C object CMakeFiles/aminds_rpi4_boot.dir/tmp/claude-1000/-home-francesco-projects-Aminds/bb2d4b3e-4dd7-4fbc-bae5-1b9bacf30f9a/scratchpad/wt-r0454/src/machine/am_bus.c.obj
+[ 65%] Building C object CMakeFiles/aminds_rpi4_boot.dir/tmp/claude-1000/-home-francesco-projects-Aminds/bb2d4b3e-4dd7-4fbc-bae5-1b9bacf30f9a/scratchpad/wt-r0454/src/machine/am_chipset.c.obj
+[ 70%] Building C object CMakeFiles/aminds_rpi4_boot.dir/tmp/claude-1000/-home-francesco-projects-Aminds/bb2d4b3e-4dd7-4fbc-bae5-1b9bacf30f9a/scratchpad/wt-r0454/src/machine/am_cia.c.obj
+[ 80%] Building C object CMakeFiles/aminds_rpi4_boot.dir/tmp/claude-1000/-home-francesco-projects-Aminds/bb2d4b3e-4dd7-4fbc-bae5-1b9bacf30f9a/scratchpad/wt-r0454/src/machine/am_kbd_model.c.obj
+[ 80%] Building C object CMakeFiles/aminds_rpi4_boot.dir/tmp/claude-1000/-home-francesco-projects-Aminds/bb2d4b3e-4dd7-4fbc-bae5-1b9bacf30f9a/scratchpad/wt-r0454/src/machine/am_cpu.c.obj
+[ 85%] Building C object CMakeFiles/aminds_rpi4_boot.dir/tmp/claude-1000/-home-francesco-projects-Aminds/bb2d4b3e-4dd7-4fbc-bae5-1b9bacf30f9a/scratchpad/wt-r0454/src/machine/am_machine.c.obj
+[ 90%] Building C object CMakeFiles/aminds_rpi4_boot.dir/tmp/claude-1000/-home-francesco-projects-Aminds/bb2d4b3e-4dd7-4fbc-bae5-1b9bacf30f9a/scratchpad/wt-r0454/src/machine/am_memory.c.obj
+[ 95%] Building C object CMakeFiles/aminds_rpi4_boot.dir/tmp/claude-1000/-home-francesco-projects-Aminds/bb2d4b3e-4dd7-4fbc-bae5-1b9bacf30f9a/scratchpad/wt-r0454/src/machine/am_timing.c.obj
+[100%] Linking C executable aminds_rpi4_boot.elf
+In function 'emit',
+    inlined from 'snprintf.constprop' at /tmp/claude-1000/-home-francesco-projects-Aminds/bb2d4b3e-4dd7-4fbc-bae5-1b9bacf30f9a/scratchpad/wt-r0454/src/hal/rpi4/freestanding.c:187:17:
+/tmp/claude-1000/-home-francesco-projects-Aminds/bb2d4b3e-4dd7-4fbc-bae5-1b9bacf30f9a/scratchpad/wt-r0454/src/hal/rpi4/freestanding.c:113:24: warning: writing 1 byte into a region of size 0 [-Wstringop-overflow=]
+  113 |         buffer[*count] = c;
+      |                        ^
+/tmp/claude-1000/-home-francesco-projects-Aminds/bb2d4b3e-4dd7-4fbc-bae5-1b9bacf30f9a/scratchpad/wt-r0454/src/hal/rpi4/main.c: In function 'snprintf.constprop':
+/tmp/claude-1000/-home-francesco-projects-Aminds/bb2d4b3e-4dd7-4fbc-bae5-1b9bacf30f9a/scratchpad/wt-r0454/src/hal/rpi4/main.c:160:13: note: at offset -1 into destination object 'g_dump' of size 512
+  160 | static char g_dump[512];
+      |             ^
+In function 'emit',
+    inlined from 'snprintf.constprop' at /tmp/claude-1000/-home-francesco-projects-Aminds/bb2d4b3e-4dd7-4fbc-bae5-1b9bacf30f9a/scratchpad/wt-r0454/src/hal/rpi4/freestanding.c:186:17:
+/tmp/claude-1000/-home-francesco-projects-Aminds/bb2d4b3e-4dd7-4fbc-bae5-1b9bacf30f9a/scratchpad/wt-r0454/src/hal/rpi4/freestanding.c:113:24: warning: writing 1 byte into a region of size 0 [-Wstringop-overflow=]
+  113 |         buffer[*count] = c;
+      |                        ^
+/tmp/claude-1000/-home-francesco-projects-Aminds/bb2d4b3e-4dd7-4fbc-bae5-1b9bacf30f9a/scratchpad/wt-r0454/src/hal/rpi4/main.c: In function 'snprintf.constprop':
+/tmp/claude-1000/-home-francesco-projects-Aminds/bb2d4b3e-4dd7-4fbc-bae5-1b9bacf30f9a/scratchpad/wt-r0454/src/hal/rpi4/main.c:160:13: note: at offset -1 into destination object 'g_dump' of size 512
+  160 | static char g_dump[512];
+      |             ^
+In function 'emit',
+    inlined from 'snprintf.constprop' at /tmp/claude-1000/-home-francesco-projects-Aminds/bb2d4b3e-4dd7-4fbc-bae5-1b9bacf30f9a/scratchpad/wt-r0454/src/hal/rpi4/freestanding.c:185:17:
+/tmp/claude-1000/-home-francesco-projects-Aminds/bb2d4b3e-4dd7-4fbc-bae5-1b9bacf30f9a/scratchpad/wt-r0454/src/hal/rpi4/freestanding.c:113:24: warning: writing 1 byte into a region of size 0 [-Wstringop-overflow=]
+  113 |         buffer[*count] = c;
+      |                        ^
+/tmp/claude-1000/-home-francesco-projects-Aminds/bb2d4b3e-4dd7-4fbc-bae5-1b9bacf30f9a/scratchpad/wt-r0454/src/hal/rpi4/main.c: In function 'snprintf.constprop':
+/tmp/claude-1000/-home-francesco-projects-Aminds/bb2d4b3e-4dd7-4fbc-bae5-1b9bacf30f9a/scratchpad/wt-r0454/src/hal/rpi4/main.c:160:13: note: at offset -1 into destination object 'g_dump' of size 512
+  160 | static char g_dump[512];
+      |             ^
+In function 'emit',
+    inlined from 'snprintf.constprop' at /tmp/claude-1000/-home-francesco-projects-Aminds/bb2d4b3e-4dd7-4fbc-bae5-1b9bacf30f9a/scratchpad/wt-r0454/src/hal/rpi4/freestanding.c:184:17:
+/tmp/claude-1000/-home-francesco-projects-Aminds/bb2d4b3e-4dd7-4fbc-bae5-1b9bacf30f9a/scratchpad/wt-r0454/src/hal/rpi4/freestanding.c:113:24: warning: writing 1 byte into a region of size 0 [-Wstringop-overflow=]
+  113 |         buffer[*count] = c;
+      |                        ^
+/tmp/claude-1000/-home-francesco-projects-Aminds/bb2d4b3e-4dd7-4fbc-bae5-1b9bacf30f9a/scratchpad/wt-r0454/src/hal/rpi4/main.c: In function 'snprintf.constprop':
+/tmp/claude-1000/-home-francesco-projects-Aminds/bb2d4b3e-4dd7-4fbc-bae5-1b9bacf30f9a/scratchpad/wt-r0454/src/hal/rpi4/main.c:160:13: note: at offset -1 into destination object 'g_dump' of size 512
+  160 | static char g_dump[512];
+      |             ^
+Producing kernel8.img
+[100%] Built target aminds_rpi4_boot

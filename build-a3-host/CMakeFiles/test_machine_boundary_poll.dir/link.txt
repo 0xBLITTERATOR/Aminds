@@ -1,0 +1,1 @@
+/usr/bin/cc -g CMakeFiles/test_machine_boundary_poll.dir/tests/machine/test_machine_boundary_poll.c.o -o test_machine_boundary_poll  libaminds_machine.a

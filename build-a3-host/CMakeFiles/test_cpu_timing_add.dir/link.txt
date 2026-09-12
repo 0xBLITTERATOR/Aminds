@@ -1,0 +1,1 @@
+/usr/bin/cc -g CMakeFiles/test_cpu_timing_add.dir/tests/machine/test_cpu_timing_add.c.o -o test_cpu_timing_add  libaminds_machine.a

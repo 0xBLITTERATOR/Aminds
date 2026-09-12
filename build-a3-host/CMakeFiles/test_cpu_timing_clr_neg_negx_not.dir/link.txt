@@ -1,0 +1,1 @@
+/usr/bin/cc -g CMakeFiles/test_cpu_timing_clr_neg_negx_not.dir/tests/machine/test_cpu_timing_clr_neg_negx_not.c.o -o test_cpu_timing_clr_neg_negx_not  libaminds_machine.a

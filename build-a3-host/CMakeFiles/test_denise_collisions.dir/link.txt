@@ -1,0 +1,1 @@
+/usr/bin/cc -g CMakeFiles/test_denise_collisions.dir/tests/machine/test_denise_collisions.c.o -o test_denise_collisions  libaminds_machine.a

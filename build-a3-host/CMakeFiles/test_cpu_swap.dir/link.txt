@@ -1,0 +1,1 @@
+/usr/bin/cc -g CMakeFiles/test_cpu_swap.dir/tests/machine/test_cpu_swap.c.o -o test_cpu_swap  libaminds_machine.a

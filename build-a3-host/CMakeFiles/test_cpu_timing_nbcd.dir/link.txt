@@ -1,0 +1,1 @@
+/usr/bin/cc -g CMakeFiles/test_cpu_timing_nbcd.dir/tests/machine/test_cpu_timing_nbcd.c.o -o test_cpu_timing_nbcd  libaminds_machine.a

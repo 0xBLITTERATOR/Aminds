@@ -1,0 +1,1 @@
+/usr/bin/cc -g CMakeFiles/test_denise_quiescence.dir/tests/machine/test_denise_quiescence.c.o -o test_denise_quiescence  libaminds_machine.a

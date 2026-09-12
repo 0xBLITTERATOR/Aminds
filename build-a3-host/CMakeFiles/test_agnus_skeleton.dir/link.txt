@@ -1,0 +1,1 @@
+/usr/bin/cc -g CMakeFiles/test_agnus_skeleton.dir/tests/machine/test_agnus_skeleton.c.o -o test_agnus_skeleton  libaminds_machine.a

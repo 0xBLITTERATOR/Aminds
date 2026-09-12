@@ -1,0 +1,2 @@
+/usr/bin/ar qc libaminds_machine.a CMakeFiles/aminds_machine.dir/src/machine/am_cpu.c.o CMakeFiles/aminds_machine.dir/src/machine/am_memory.c.o CMakeFiles/aminds_machine.dir/src/machine/am_timing.c.o CMakeFiles/aminds_machine.dir/src/machine/am_chipset.c.o CMakeFiles/aminds_machine.dir/src/machine/am_cia.c.o CMakeFiles/aminds_machine.dir/src/machine/am_kbd_model.c.o CMakeFiles/aminds_machine.dir/src/machine/am_bus.c.o CMakeFiles/aminds_machine.dir/src/machine/am_machine.c.o
+/usr/bin/ranlib libaminds_machine.a

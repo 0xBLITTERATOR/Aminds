@@ -1,0 +1,1 @@
+/usr/bin/cc -g CMakeFiles/test_cpu_move_usp.dir/tests/machine/test_cpu_move_usp.c.o -o test_cpu_move_usp  libaminds_machine.a

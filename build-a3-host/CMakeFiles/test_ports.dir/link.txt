@@ -1,0 +1,1 @@
+/usr/bin/cc -g CMakeFiles/test_ports.dir/tests/machine/test_ports.c.o -o test_ports  libaminds_machine.a

@@ -1,0 +1,1 @@
+/usr/bin/cc -g CMakeFiles/test_cpu_adda.dir/tests/machine/test_cpu_adda.c.o -o test_cpu_adda  libaminds_machine.a

@@ -1,0 +1,1 @@
+/usr/bin/cc -g CMakeFiles/test_cpu_dispatch_index.dir/tests/machine/test_cpu_dispatch_index.c.o -o test_cpu_dispatch_index  libaminds_machine.a
