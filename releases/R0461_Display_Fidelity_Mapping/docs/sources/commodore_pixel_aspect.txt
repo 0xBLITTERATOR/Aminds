@@ -1,0 +1,56 @@
+# Commodore's own published pixel aspect for the 1.3-era display modes —
+# the source ADR-0058 D2 rests on.
+#
+# S1. AmigaMail Vol. 2, V-11, "Finding the Aspect Ratio", Carolyn
+#     Scheppner (Commodore-Amiga Technical Support), on the Amiga
+#     Developer CD. Fetched 2026-09-12 from
+#     http://amigadev.elowar.com/read/ADCD_2.1/AmigaMail_Vol2_guide/node00CB.html
+#     (the canonical host serves plain http with a 200; its https
+#     certificate has expired and was NOT bypassed).
+#
+#     WEIGHT: an additional source under Manifest §4.3.1, with its
+#     reliability evaluated — Commodore-authored, published by Commodore
+#     on its own developer CD, and it is the document that explains what
+#     the RKRM's own DisplayInfo.Resolution field holds. It is not one of
+#     the three named manuals, so it is weighed, not assumed. Its NTSC
+#     value is independently checked below.
+
+"The pixel aspect ratio describes the ratio of the width (x Aspect) to
+ height (y Aspect) of the pixels in a Screen or ViewPort. […] The aspect
+ ratios for the display modes available to the 1.3 system are
+ ( xaspect / yaspect ):
+
+         NTSC Lores      44/52
+         PAL Lores       44/44
+
+         Halve the X aspect for Hires modes.
+         Halve the Y aspect for interlaced modes.
+
+ These aspect values are more accurate than the values in the original
+ IFF document."
+
+"On PAL displays, the pixels of Lores screens and Hires Interlace screens
+ are square, as they have an aspect ratio of 44/44 and 22/22,
+ respectively. To draw a square 100 pixels wide in one of these PAL
+ modes, you could simply draw a square that is 100 pixels x 100 pixels."
+
+# S2. RKRM Includes and Autodocs, graphics/displayinfo.h — the field the
+#     operating system reports the same number in:
+#
+#     struct DisplayInfo { … Point Resolution;  /* ticks-per-pixel X/Y */ … }
+#
+# S3. The independent check, on NTSC, where the same document gives 44/52
+#     = 0.846: the physical derivation from the Amiga's pixel period and
+#     the NTSC active area gives 0.858, i.e. Commodore's figure is right
+#     to 1.3 %. The 1985 IFF document's 10:11 = 0.909 is 6 % out, and
+#     AmigaMail says so itself. That is what makes 44/44 a considered
+#     statement rather than a convenience.
+#
+# S4. What the AHRM says that REFUTES the alternative premise (that the
+#     320x256 window fills the 4:3 face), from chapter 3:
+#
+#     "To overcome the distortion that can occur at the extreme edges of
+#      the screen, the scanning beam sweeps over a larger area than the
+#      front face of the screen can display. A starting position of
+#      ($81,$2C) centers a normal size display, leaving a border of eight
+#      low resolution pixels around the display window."
