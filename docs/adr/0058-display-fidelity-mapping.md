@@ -1,25 +1,44 @@
 # ADR-0058 — The display fidelity mapping: what is presented, and in what shape
 
-- **Status:** PROPOSED, **revision 2**, 2026-09-12 (Gate 1 of R0461), after
-  a blind Gate 2 returned FAIL on three blocking findings and a deep
-  investigation overturned revision 1's central number. Gate 2 is a fresh
-  blind review, then Francesco's ratification.
+- **Status:** PROPOSED, **revision 3**, 2026-09-12 (Gate 1 of R0461).
+  Gate 2: attempt 1 FAIL (three blocking findings); attempt 2 FAIL (two
+  blocking findings, both documentary, with the decision endorsed) — all
+  applied here. Gate 2 is a verification pass, then Francesco's
+  ratification.
 - **Release:** R0461, the first release of the Platform Output milestone.
 - **It decides what the Roadmap named and reserved** (v1.4, §Platform
   Output): scaling, aspect ratio and scanline treatment. Frame pacing was
   settled by ADR-0052.
-- **Amends:** ADR-0044 D5 (the sink's geometry); ADR-0052 D2 (the
-  framebuffer request), A1.1 (the per-field clean's stated extent), A1.2
-  (the init clear's extent) and D6 C4 (the interlace item's owner);
-  `src/hal/rpi4/am_fb_rpi4.h`'s geometry constants and the comments
-  deriving them. Nothing in `src/machine` changes.
+- **Amends** — from a repository sweep, not from recollection
+  (`912`, `313`, `REQ_WIDTH`, `REQ_HEIGHT`, `on_line`, "full extent"):
+  - **ADR-0044 D5** (the sink's geometry) and **D4** (the bring-up VERIFY
+    list, which D7 extends — ADR-0049's in-place amendment of D4 is the
+    precedent);
+  - **ADR-0052 D2** (the framebuffer request), **A1.1** (the per-field
+    clean's stated extent), **A1.2** (the init clear's extent) and
+    **D6 C4** (the interlace item's owner);
+  - `src/hal/rpi4/am_fb_rpi4.h`'s geometry constants and the comments
+    deriving them;
+  - **`src/hal/rpi4/main.c`'s two replica sinks** — `efficient_on_line`
+    and `lut_on_line` — and the bands stage's "full extent" datum and its
+    `912-pixel copy` comment. **This is the amendment attempt 2 caught
+    (N-1): the R-PO stage does not draw through the shipped sink, and
+    `+lut+audio` — the figure ADR-0056 D8.6 binds on — runs through
+    `lut_on_line`.** Left unchanged under a 640 × 512 grant it would write
+    periods 0..639 into rows 0..311, draw the wrong rectangle, read about
+    30 % *cheaper* than today, and pass the bar on a path this release
+    does not ship.
+  - **Cited but not amended:** ADR-0047 `:394` and ADR-0048 `:89`, which
+    state "912 × 313 × 4 bytes per frame" as a historical measurement.
+  Nothing in `src/machine` changes.
 
 ## Context
 
 ### What the original was, in its makers' own terms
 
-- **The standard PAL window** is `$2C81`/`$2CC1` — lines 44..299 and lores
-  pixels 129..449 — that is **320 × 256** (AHRM ch. 3; the project's model
+- **The standard PAL window** is `$2C81`/`$2CC1`. The gate is half-open —
+  `p >= 129 && p < 449` and `vpos >= 44 && vpos < 300` — so the window is
+  lores pixels **129..448** and lines **44..299**: **320 × 256** (AHRM ch. 3; the project's model
   derives the same from the same register values).
 - **In the units the HAL is handed**, the Display Representation is in
   **hires pixel periods, four per colour clock**
@@ -32,8 +51,10 @@
   the pixels of Lores screens … are square … To draw a square 100 pixels
   wide in one of these PAL modes, you could simply draw a square that is
   100 pixels x 100 pixels"* (AmigaMail Vol. 2, V-11, Carolyn Scheppner,
-  Commodore-Amiga Technical Support; the same number the OS reports in
-  `DisplayInfo.Resolution`, "ticks-per-pixel X/Y"). Its NTSC sibling,
+  Commodore-Amiga Technical Support). The same figure is what the display
+  database's `DisplayInfo.Resolution` field holds, "ticks-per-pixel X/Y" —
+  **a Release 2 interface, quoted here for what the number is, not as the
+  1.3-era machine's own behaviour** (attempt 2's n-6). Its NTSC sibling,
   44/52, agrees with the physical derivation to 1.3 %, which is what makes
   it a considered statement rather than a convenience. The excerpt and its
   reliability evaluation are committed under the release's `docs/sources/`.
@@ -90,6 +111,11 @@ The presented rectangle is the standard PAL display window: **periods
   in pixels is round. §1.5's target is *"preservation of the original
   interaction experience"*, and that experience was composed on this
   geometry.
+- **The evidence is one document, and it is committed**:
+  `releases/R0461_Display_Fidelity_Mapping/docs/investigation_pixel_aspect.md`
+  carries the weighing, the ITU derivations, the 1084S facts and the
+  59 : 54 correction; `docs/sources/commodore_pixel_aspect.txt` carries
+  the quotations (attempt 2's N-10).
 - **The physical alternative, recorded: ≈ 1.040.** From the Amiga's pixel
   period (140.97 ns) and PAL's active area (≈ 52 µs, ≈ 287.5 lines;
   ITU-R BT.470-6), a lores pixel on a correctly adjusted tube was about
@@ -114,12 +140,26 @@ The presented rectangle is the standard PAL display window: **periods
   column map at all** — hires content keeps every pixel, lores content
   keeps its two-period pairs.
 - **Vertically: ×2, exact.** Each model line is written to two rows.
+- **The rule, in full, so Gate 3 invents nothing** (attempt 2's N-8):
+  - a line with `vpos < 44` or `vpos > 299` is **dropped**;
+  - otherwise source period `u`, for `258 ≤ u ≤ 897`, is written to column
+    `u − 258`, and the line is written to rows `2·(vpos − 44)` and
+    `2·(vpos − 44) + 1`;
+  - periods outside `258..897` are **not written**;
+  - **if a line publishes fewer than 898 periods** the missing columns are
+    filled with the clear colour, not left as they are: after the first
+    two fields the back buffer holds the field-before-last's pixels, so
+    "left alone" would show a two-field-old image rather than black;
+  - **NTSC is out of scope** (Roadmap §12: A500 PAL), and an
+    NTSC-configured machine is not presented by this decision.
 - **A lores pixel is therefore two columns by two rows — square** — and a
   hires pixel is one by two, which is what the machine's own geometry
   says it is.
-- **The platform layer adds nothing and discards nothing.** Every output
-  pixel carries a colour the machine produced, and every colour the
-  machine produced in the window appears. This is the property the other
+- **Within the presented rectangle, the platform layer adds nothing and
+  discards nothing.** Every output pixel carries a colour the machine
+  produced, and every colour the machine produced in the window appears.
+  **Outside it, D1 discards by decision**: 268 of the 908 periods on every
+  line and 56 of the 312 lines in every field (attempt 2's N-4). This is the property the other
   candidate geometries could not have: 640 × 480 needed an irregular
   15/8 vertical, 1024 × 768 an irregular 8/5 horizontal, and 341 × 256
   discarded 47 % of the periods.
@@ -132,9 +172,16 @@ Per field, against today's path (which draws all 313 lines × 908 periods):
 
 | | today | D3 | ratio |
 |---|---|---|---|
-| framebuffer stores | 284,204 | 327,680 | **1.15×** |
+| framebuffer stores | **312** × 908 = 283,296 | 256 × 640 × 2 = 327,680 | **1.16×** |
 | per-field cache clean (ADR-0052 A1.1) | 1,141,824 B | 1,310,720 B | 1.15× |
 | allocation, flip included (A1.2) | 2,283,648 B | 2,621,440 B | 1.15× |
+| colour-LUT loads | 283,296 | 163,840 | **0.58×** |
+
+*(A PAL field delivers **312** lines — `AM_TIMING_LINES_PER_FRAME_PAL`, and
+`am_timing.c` forces the field flop to 0 with LACE clear. The
+framebuffer's 313th row is the wrap line, which is why the clean and the
+allocation rows use 313 and the stores row does not. Revision 2 used 313
+throughout and reported 1.15×; attempt 2's N-3.)*
 
 - **No host projection is offered.** This project has three records of
   off-target reasoning about this path failing on the board (R0440's DMA
@@ -143,15 +190,58 @@ Per field, against today's path (which draws all 313 lines × 908 periods):
   maintenance — do not exist on the host.
 - **The reading is the R-PO stage that already exists**, with its ratified
   bars: **capacity ≥ 115** (ADR-0056 D8.6) and **busy+output ≥ 1.15×**
-  (RTF-3). At 1.15× on a draw that costs 7–8 points of capacity, the
-  expected loss is about one point; that is a projection from the
-  project's own readings, not a measurement, and the reading decides.
-- **No sitting is opened for this alone.** It rides an already-scheduled
-  one, **on its own image** — never on R0454's, whose D8.6 comparison is
-  valid only on the image it was pinned to.
+  (RTF-3). The draw costs 7–8 capacity points (ADR-0048's `none` 125
+  against the direct draw's 117/118), so at 1.16× the expected loss is
+  **about one point** — a projection from the project's own readings, not
+  a measurement.
+- **The R-PO stage must implement D1 and D3.** Its two sinks are replicas
+  of the shipped one (Amends, above). **A reading taken on a stage that
+  does not implement the crop is VOID**, whatever it says.
+- **What the reading can and cannot settle** (attempt 2's N-6). One point
+  is an order of magnitude inside the **6.3 % image-level variance R0460
+  measured and did not remove** — seven to eight points at these
+  capacities. So this reading is a **bar check, not an attribution**: it
+  answers "does the release still clear 115 and 1.15×?", and it cannot
+  answer "what did D3 cost?". No later release may quote it as if it
+  could.
+- **If a bar is missed** (attempt 2's N-5, on ADR-0052 A1.7's precedent):
+  the geometry stands — it is a ratified fidelity decision, not an
+  optimisation — and **a cost lever opens as its own release** under
+  §28.3, with the reading and the register row naming it. The geometry is
+  not traded away on one capacity point.
+- **Two ADR-0052 interactions, pre-disposed** (attempt 2's N-7):
+  A1.3 attributes the clean's own share only on an image whose
+  busy+output is within ±1 of 129, and D3 moves busy+output by design, so
+  **on this image the clean's share is not attributable by A1.3's rule** —
+  the binding bar alone decides. And **A1.4(b)'s trigger** (a clean share
+  above 0.02×) may be in play at 1.15× and may not be readable; it is
+  reported either way, and the row stays with its owner.
+- **No sitting is opened for this alone: it is ONE EXTRA BOOT inside the
+  sitting R0454 already needs**, on **R0461's own image** — never on
+  R0454's, whose D8.6 comparison is valid only on the image it was pinned
+  to. That boot's capture list is fixed here so it is conclusive in one:
+  the R-PO capacity and busy+output lines, the granted geometry, the
+  granted **virtual height** and **pitch**, `double_buffered`, and a
+  photograph (attempt 2's N-12 and n-4).
 - **A photograph is part of the acceptance**, not an afterthought: a
   fidelity release that reads a number and never looks at the screen has
   checked the wrong thing.
+
+### D4b — Why this comes out this way under §7.3
+
+Written down because the release turns on two §7.3 questions and the order
+decides both (attempt 2's N-9).
+
+1. **Fidelity against fidelity** — 1 : 1 against ≈ 1.040. Rank 1 does not
+   discriminate: both are defensible readings of the original, and the
+   difference is smaller than the reference monitor's own height control
+   produced between sets. **Rank 2, Architectural Correctness, decides**:
+   only 1 : 1 admits an exact integer mapping from the Display
+   Representation, so only 1 : 1 lets the platform layer present the
+   machine without inventing or discarding pixels.
+2. **Fidelity against performance** — the window at the declared aspect,
+   bought at 1.16× the writes. **Rank 1 over rank 5**, with the cost
+   guarded by a reading rather than allowed to decide the geometry (D4).
 
 ### D5 — Scanline treatment: none
 
@@ -192,8 +282,20 @@ choices of the platform layer, none of them machine behaviour.
    becomes 1350 × 1080 on a 1920 × 1080 display; under integer scaling it
    becomes ×2 = 1280 × 1024. **Both are acceptable**, which is why this
    geometry does not need the platform question answered before it ships.
-   Trigger: a display on which neither happens.
-7. **The window's coordinates now exist in two layers.** The model derives
+   Trigger: a display on which neither happens, **or a picture visibly
+   softened**. A third reading — ×1, no scaling — is refuted by the
+   photograph: 912 columns shown 1:1 would occupy under half the panel's
+   width, and the band occupies about 95 % of it (attempt 2's n-3).
+   **Under the continuous-fit reading the firmware performs a non-integer
+   2.109× upscale**, and if its scaler filters then the exactness D3 buys
+   ends at the framebuffer rather than at the panel. The stage is outside
+   the project's control; it is named, not claimed (attempt 2's N-4).
+7. **ADR-0052 A1.6's tear residual is stated in framebuffer rows**, and
+   those now double: a step that crosses the field boundary carries twice
+   as many rows of the next field into the half about to be presented.
+   The tear's extent in **machine lines** is unchanged, which is what the
+   residual is about; the row count in its text is not (attempt 2's n-9).
+8. **The window's coordinates now exist in two layers.** The model derives
    them from `DIWSTRT`/`DIWSTOP`; the platform holds them as constants.
    Gate 3 gives them **one spelling** — named constants in a shared header
    with the AHRM citation attached — and a repository check that they
@@ -229,6 +331,17 @@ choices of the platform layer, none of them machine behaviour.
   picture.
 - **(H) A user-selectable mode.** Rejected under §7.2: a switch is not a
   decision.
+- **(I) Publish the window's open range on the Display Representation** —
+  a field on `am_display_line_t`, so the platform reads the window instead
+  of holding its own copy. **It is the architecturally cleanest answer to
+  the one boundary this release strains** (D6.7's two-layer spelling), and
+  it is rejected here: it changes `src/machine` and the sink contract,
+  which this release excludes, and §6.5 forbids the incidental refactor.
+  Recorded so that D6.7's guard reads as a choice rather than the only
+  idea (attempt 2's N-11).
+- **(J) 960 × 768**, the deep investigation's own ×3 recommendation.
+  Rejected: ×1.5 columns per period **resamples hires content**, which is
+  the property D3 exists to keep.
 
 ## Consequences
 
@@ -237,7 +350,7 @@ choices of the platform layer, none of them machine behaviour.
 - The output path does 1.15× the writes it does now.
 - ADR-0044 D5's identity mapping ends: for the first time what appears is
   not one-to-one with what the machine emits — it is one-to-two
-  vertically, and a crop horizontally.
+  vertically, and **a crop on both axes**.
 - Programs outside the standard window are clipped until D6.2 fires.
 
 ## Future implications
