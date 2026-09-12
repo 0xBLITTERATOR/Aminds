@@ -1,0 +1,24 @@
+…/x-r0459-rpo/aminds_rpi4_boot.elf
+  hot functions 5, lines 258, sets touched 162, max lines/set 3, sets over 3 ways 0
+  lines-per-set histogram {1: 86, 2: 56, 3: 20}
+    am_chipset_tick                          0x00086990   7388 B  sets 166..25
+    am_bus_cpu_cycle                         0x00088930   1180 B  sets 36..55
+    handle_move_generic.lto_priv.0           0x000a6320   5560 B  sets 140..227
+    am_memory_read16                         0x000efa40    564 B  sets 233..241
+    am_machine_step.constprop.0              0x000f34a0   1516 B  sets 210..234
+…/x-r0459-ks/aminds_rpi4_boot.elf
+  hot functions 5, lines 257, sets touched 206, max lines/set 2, sets over 3 ways 0
+  lines-per-set histogram {1: 155, 2: 51}
+    am_chipset_tick                          0x00086380   7388 B  sets 142..1
+    am_bus_cpu_cycle                         0x0008b620   1180 B  sets 216..234
+    handle_move_generic.lto_priv.0           0x000a13e0   5560 B  sets 79..166
+    am_memory_read16                         0x000f1340    564 B  sets 77..85
+    am_machine_step.constprop.0              0x000f4b60   1516 B  sets 45..69
+…/lay-v3-align64/aminds_rpi4_boot.elf
+  hot functions 5, lines 255, sets touched 187, max lines/set 2, sets over 3 ways 0
+  lines-per-set histogram {1: 119, 2: 68}
+    am_chipset_tick                          0x00086e00   7388 B  sets 184..43
+    am_bus_cpu_cycle                         0x00088dc0   1180 B  sets 55..73
+    handle_move_generic.lto_priv.0           0x000a8100   5560 B  sets 4..90
+    am_memory_read16                         0x000f6800    564 B  sets 160..168
+    am_machine_step.constprop.0              0x000fa4c0   1516 B  sets 147..170
