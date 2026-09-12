@@ -1,6 +1,11 @@
 # R0461 — Gate 0: what the original showed, what we show, and what the board does with it
 
-> **REVISION 2, 2026-09-12, after Gate 2 attempt 1 (FAIL).** Revision 1
+> **REVISION 3, 2026-09-12, after Gate 2 attempts 1 and 2 (both FAIL).**
+> §1's aspect paragraph, §4's defect 2, §5's option table and §6's question
+> are revision 3's; the units correction below is revision 2's, kept as
+> history.
+>
+> **Revision 2.** Revision 1
 > measured the picture in the wrong units: it wrote the standard window as
 > **320 columns** of the Display Representation. The Representation is in
 > **hires pixel periods, four per colour clock**
@@ -30,6 +35,9 @@ additional sources whose reliability must be evaluated.
   releases passed their own Gates. That is a weaker link than reading the
   manual again, and it is named as such: **any value below that a decision
   turns on must be re-sourced from the AHRM before the ADR is ratified.**
+  *(**Discharged in revision 3**: the standard window from the AHRM
+  excerpt, the pixel aspect from Commodore's own publication — §1 and
+  §6.)*
 
 ## 1. The machine side — what the original presented
 
@@ -174,4 +182,4 @@ What remained genuinely open, and what he decided:
 
 **Both values this record flagged are now sourced:** the standard window
 from the AHRM excerpt, and the pixel aspect from Commodore's own
-publication. Gate 1's ADR-0058 revision 2 carries them.
+publication. Gate 1's ADR-0058 revision 3 carries them.

@@ -1,10 +1,14 @@
 # ADR-0058 — The display fidelity mapping: what is presented, and in what shape
 
 - **Status:** PROPOSED, **revision 3**, 2026-09-12 (Gate 1 of R0461).
-  Gate 2: attempt 1 FAIL (three blocking findings); attempt 2 FAIL (two
-  blocking findings, both documentary, with the decision endorsed) — all
-  applied here. Gate 2 is a verification pass, then Francesco's
-  ratification.
+  Gate 2: attempt 1 FAIL; attempt 2 FAIL (two blocking findings, both
+  documentary, the decision endorsed); attempt 3, the verification pass,
+  **PASS WITH CONDITIONS** (six, all documentary) — every one applied
+  here. **Awaiting Francesco's ratification.**
+  **At Gate 5 the review history moves to the release's
+  `docs/adr_history.md` and this text is cleaned**: the status block and
+  the inline "(attempt N's …)" parentheticals go with it, as ADR-0048 and
+  ADR-0052 did.
 - **Release:** R0461, the first release of the Platform Output milestone.
 - **It decides what the Roadmap named and reserved** (v1.4, §Platform
   Output): scaling, aspect ratio and scanline treatment. Frame pacing was
@@ -16,7 +20,9 @@
     precedent);
   - **ADR-0052 D2** (the framebuffer request), **A1.1** (the per-field
     clean's stated extent), **A1.2** (the init clear's extent) and
-    **D6 C4** (the interlace item's owner);
+    **D6 C4** (the interlace item's owner) and **A1.6** (the tear
+    residual's row count, which doubles; its extent in machine lines is
+    unchanged);
   - `src/hal/rpi4/am_fb_rpi4.h`'s geometry constants and the comments
     deriving them;
   - **`src/hal/rpi4/main.c`'s two replica sinks** — `efficient_on_line`
@@ -29,7 +35,9 @@
     30 % *cheaper* than today, and pass the bar on a path this release
     does not ship.
   - **Cited but not amended:** ADR-0047 `:394` and ADR-0048 `:89`, which
-    state "912 × 313 × 4 bytes per frame" as a historical measurement.
+    state "912 × 313 × 4 bytes per frame" as a historical measurement; and
+    ADR-0048 `:118`, `:122`, `:196`, which size the **unshipped** DMA
+    staging path — precedent only.
   Nothing in `src/machine` changes.
 
 ## Context
@@ -114,7 +122,8 @@ The presented rectangle is the standard PAL display window: **periods
 - **The evidence is one document, and it is committed**:
   `releases/R0461_Display_Fidelity_Mapping/docs/investigation_pixel_aspect.md`
   carries the weighing, the ITU derivations, the 1084S facts and the
-  59 : 54 correction; `docs/sources/commodore_pixel_aspect.txt` carries
+  59 : 54 correction; `releases/R0461_Display_Fidelity_Mapping/docs/sources/commodore_pixel_aspect.txt`
+  carries
   the quotations (attempt 2's N-10).
 - **The physical alternative, recorded: ≈ 1.040.** From the Amiga's pixel
   period (140.97 ns) and PAL's active area (≈ 52 µs, ≈ 287.5 lines;
@@ -146,8 +155,13 @@ The presented rectangle is the standard PAL display window: **periods
     `u − 258`, and the line is written to rows `2·(vpos − 44)` and
     `2·(vpos − 44) + 1`;
   - periods outside `258..897` are **not written**;
+  - **the second row may be written by any means Gate 3 chooses** — two
+    pixel stores, or one store pass and a row copy. D4's store figure
+    assumes the former; if Gate 3 chooses otherwise it re-derives that row
+    in its brief;
   - **if a line publishes fewer than 898 periods** the missing columns are
-    filled with the clear colour, not left as they are: after the first
+    filled with the clear colour — **black, by C-PC1** (ADR-0052) — not
+    left as they are: after the first
     two fields the back buffer holds the field-before-last's pixels, so
     "left alone" would show a two-field-old image rather than black;
   - **NTSC is out of scope** (Roadmap §12: A500 PAL), and an
@@ -195,8 +209,10 @@ throughout and reported 1.15×; attempt 2's N-3.)*
   **about one point** — a projection from the project's own readings, not
   a measurement.
 - **The R-PO stage must implement D1 and D3.** Its two sinks are replicas
-  of the shipped one (Amends, above). **A reading taken on a stage that
-  does not implement the crop is VOID**, whatever it says.
+  of the shipped one (Amends, above). Any **drawing**
+  configuration — `+fbeff`, `+lut`, `+lut+audio` — that does not implement
+  the crop yields a **VOID** reading, whatever it says. The `none` control
+  draws nothing by design and is unaffected.
 - **What the reading can and cannot settle** (attempt 2's N-6). One point
   is an order of magnitude inside the **6.3 % image-level variance R0460
   measured and did not remove** — seven to eight points at these
@@ -311,6 +327,15 @@ choices of the platform layer, none of them machine behaviour.
 - **The window's placement**: that the presented rectangle is the window
   and not an off-by-one neighbourhood of it — checked on the host against
   the model's own gate, and on the board by the photograph.
+- **The bands stage looks different now, and that is expected, not a
+  regression.** It renders through the shipped sink and picks its band
+  from the whole field (`main.c:1072`, `band = vpos * 8 / 313`), so after
+  D1 only lines 44..299 are presented: **band 0 disappears** (it covers
+  lines 0..38), band 1 shows its second half, and the rest are at doubled
+  row height — **seven bands, the first partial**. Francesco inspects
+  these captures himself, so the expectation is written before he sees
+  it. If the stage's diagnostic value is wanted intact, Gate 3 may re-base
+  the divisor on the presented span and record that.
 
 ## Alternatives
 
@@ -347,7 +372,7 @@ choices of the platform layer, none of them machine behaviour.
 
 - Every Amiga screen is presented as its own software was written to be
   seen, with nothing added and nothing discarded by the platform.
-- The output path does 1.15× the writes it does now.
+- The output path does **1.16×** the writes it does now (D4).
 - ADR-0044 D5's identity mapping ends: for the first time what appears is
   not one-to-one with what the machine emits — it is one-to-two
   vertically, and **a crop on both axes**.
@@ -365,9 +390,11 @@ choices of the platform layer, none of them machine behaviour.
 
 ## Decisions for Francesco
 
-1. **Ratify ADR-0058 revision 2** — the window (D1), square pixels as
+1. **Ratify ADR-0058 revision 3** — the window (D1), square pixels as
    Commodore declared them (D2), 640 × 512 with nothing resampled (D3),
    the cost read where it is read today (D4), and **no scanline
    simulation** (D5).
-2. **Nothing else needs your time now.** The reading rides a sitting you
-   are already going to have, and it is one image.
+2. **One extra boot**, inside the sitting R0454 already needs, on R0461's
+   own image, with D4's capture list — the R-PO capacity and busy+output
+   lines, the granted geometry, virtual height and pitch,
+   `double_buffered`, and a photograph. **Nothing beyond that.**
