@@ -64,6 +64,7 @@ triggers, not a queue.
 | release | scope | state |
 |---|---|---|
 | **R0454** | Audio DMA delivery — the PWM FIFO fed by a DREQ-paced DMA-Lite channel (ADR-0056) | **INHERITED, PARKED → its trigger FIRED 2026-09-12.** Ratified and implemented; awaiting two target boots and Gate 5 |
+| **R0461** | The display fidelity mapping — what is presented, and in what shape (ADR-0058) | **OPENED 2026-09-12** by Francesco's instruction. Gate 0 DONE (`7b0f6612`): the AHRM's normally-visible 320×256 window, today's raw 912×313 field, and — measured from his own photograph — the firmware preserving the framebuffer's aspect and letterboxing. **His choice: option B, the proportions.** **ADR-0058 PROPOSED** (`7ee63dde`): present only the window, at 4:3, in an exact 1024×768 buffer with integer rows and a fixed 16/5 column pattern; no scanline simulation; the 3.4× cost guarded by a pre-declared host measurement with a cheaper fallback. Blind Gate 2 running |
 
 ## Register — the rows this milestone owns
 
