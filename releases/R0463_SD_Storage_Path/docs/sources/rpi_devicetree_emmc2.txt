@@ -1,0 +1,71 @@
+Vendor description artifacts for the Pi 4's SD controller — R0463 Gate 0, item 2
+================================================================================
+
+EVIDENCE CLASS. These are NOT specifications and NOT Authorized
+Technical Ground Truth. They are vendor-published DESCRIPTION artifacts
+(a device tree and its binding schema) from the Raspberry Pi Linux fork.
+They are SECONDARY, hypothesis-grade, exactly the class the WinUAE and
+vAmiga policy defines for the chipset: they can say 'the vendor
+describes the hardware this way', never 'the hardware does this'. They
+are cited at pinned commits, never at a branch, and never copied from.
+
+SOURCE 1  arch/arm/boot/dts/broadcom/bcm2711.dtsi
+          repo   github.com/raspberrypi/linux
+          commit d06cb3534b6553a1f76bef2ddaf833e23dc12a4c (2025-01-10)
+          sha256 of the fetched file:
+          d4794cf54c7487286dbee7eb9f595a323e6fd01d6a57e922850d08d14b699fd9
+
+SOURCE 2  Documentation/devicetree/bindings/mmc/brcm,iproc-sdhci.yaml
+          repo   github.com/raspberrypi/linux
+          commit 09a8ec9a2d03efa2813d9d306424eb6802146b57 (2021-06-15)
+          sha256 of the fetched file:
+          8c142f97999311333e3fa1efe0055fe2a8f2de2fb6ac5295ba396dbfa41bc540
+
+--------------------------------------------------------------------
+QUOTED VERBATIM — source 1, the emmc2 node and the bus that carries it
+--------------------------------------------------------------------
+/*
+	 * emmc2 has different DMA constraints based on SoC revisions. It was
+	 * moved into its own bus, so as for RPi4's firmware to update them.
+	 * The firmware will find whether the emmc2bus alias is defined, and if
+	 * so, it'll edit the dma-ranges property below accordingly.
+	 */
+	emmc2bus: emmc2bus {
+		compatible = "simple-bus";
+		#address-cells = <2>;
+		#size-cells = <1>;
+
+		ranges = <0x0 0x7e000000  0x0 0xfe000000  0x01800000>;
+		dma-ranges = <0x0 0xc0000000  0x0 0x00000000  0x40000000>;
+
+		emmc2: mmc@7e340000 {
+			compatible = "brcm,bcm2711-emmc2";
+			reg = <0x0 0x7e340000 0x100>;
+			interrupts = <GIC_SPI 126 IRQ_TYPE_LEVEL_HIGH>;
+			clocks = <&clocks BCM2711_CLOCK_EMMC2>;
+			status = "disabled";
+		};
+	};
+
+--------------------------------------------------------------------
+QUOTED VERBATIM — source 2, title and the compatible enumeration
+--------------------------------------------------------------------
+# SPDX-License-Identifier: GPL-2.0
+%YAML 1.2
+---
+$id: http://devicetree.org/schemas/mmc/brcm,iproc-sdhci.yaml#
+$schema: http://devicetree.org/meta-schemas/core.yaml#
+
+title: Broadcom IPROC SDHCI controller
+
+maintainers:
+  - Ray Jui <ray.jui@broadcom.com>
+  - Scott Branden <scott.branden@broadcom.com>
+  - Nicolas Saenz Julienne <nsaenz@kernel.org>
+compatible:
+    enum:
+      - brcm,bcm2835-sdhci
+      - brcm,bcm2711-emmc2
+      - brcm,sdhci-iproc-cygnus
+      - brcm,sdhci-iproc
+      - brcm,bcm7211a0-sdhci

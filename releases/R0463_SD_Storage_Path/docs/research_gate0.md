@@ -186,3 +186,69 @@ and clock are already covered by an admitted, exercised interface".
 Gate 0 continues with item 2 — which controller, and what the firmware
 leaves behind — since that determines whether the SDHCI standard is
 even the right document to ask for.
+
+---
+
+# Gate 0, third finding: it is EMMC2, it is at `0xFE340000`, and Broadcom's own maintainers call it SDHCI
+
+Evidence: `sources/rpi_devicetree_emmc2.txt` — the two vendor artifacts
+quoted verbatim, each pinned to a commit.
+
+**Evidence class, stated before the content.** These are a device tree
+and a binding schema from the Raspberry Pi Linux fork: **vendor
+description artifacts, not specifications, and not §4.3.1 ground
+truth.** They are secondary and hypothesis-grade, precisely the class
+the WinUAE/vAmiga policy defines — they may say *"the vendor describes
+the hardware this way"*, never *"the hardware does this"*. Pinned
+commits, never a branch; never copied from.
+
+## What they say
+
+- **The controller.** `emmc2: mmc@7e340000`, `reg = <0x0 0x7e340000
+  0x100>`, `interrupts = <GIC_SPI 126 …>`, `clocks = <&clocks
+  BCM2711_CLOCK_EMMC2>`. The enclosing `emmc2bus` carries
+  `ranges = <0x0 0x7e000000  0x0 0xfe000000  0x01800000>`, so the legacy
+  bus address `0x7e340000` is **ARM physical `0xFE340000`** — the same
+  0x7e→0xfe mapping R0440's committed extract of §1.2.3 already
+  establishes for this project.
+- **Its class.** `brcm,bcm2711-emmc2` is enumerated in the binding
+  titled **"Broadcom IPROC SDHCI controller"**
+  (`brcm,iproc-sdhci.yaml`), maintained by Broadcom's own engineers,
+  alongside `brcm,sdhci-iproc` and `brcm,bcm2835-sdhci`.
+- **Its size.** The register window is `0x100` — **256 bytes, the size
+  of the SDHCI standard register block.** Consistent, not conclusive.
+- **The firmware edits it.** The comment says emmc2 was moved onto its
+  own bus *"so as for RPi4's firmware to update"* the DMA ranges. The
+  firmware is an active participant in this peripheral's configuration,
+  which sharpens rather than answers the outstanding VERIFY.
+
+## What this settles, and what it does not
+
+**Settled, to the standard of secondary evidence: the SD Host
+Controller Simplified Specification is the right document to ask
+Francesco for.** That was the precondition this record set for the ADR
+— *"whether EMMC2 really is SDHCI-conformant on this chip, from
+evidence rather than reputation"* — and three independent
+vendor-published facts now point the same way: the binding's title, the
+enumeration beside other SDHCI parts, and the 256-byte window.
+
+**The caveat raised in the second finding dissolves, by reading further
+in the same document.** The mailbox clock list does not stop at ID 1: it
+runs to `0x0000000c: EMMC2`, a **distinct** clock ID from `0x1: EMMC`.
+So the mailbox covers *this* controller's base clock specifically, and
+the earlier worry — that clock ID 1 might belong to the other
+controller — is answered by the source rather than assumed away. Power
+device ID `0x00000000` ("SD Card") remains as found.
+
+**Not settled, and still a hardware VERIFY:** what state the firmware
+leaves EMMC2 in when the kernel takes over. It loaded `kernel8.img`
+through this very controller and it edits the node's DMA ranges at boot.
+No document can answer that; only a boot can.
+
+## Gate 0's remaining items
+
+3. How much filesystem is actually needed (§6.5).
+4. Read-only versus read-write, with the cost of a write path that can
+   corrupt the boot card.
+
+Both are answerable at the desk, and both are inputs to the same ADR.
