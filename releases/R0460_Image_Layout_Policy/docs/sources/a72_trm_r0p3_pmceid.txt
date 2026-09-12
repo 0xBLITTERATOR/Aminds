@@ -1,0 +1,30 @@
+# Arm Cortex-A72 MPCore TRM r0p3 - PMCEID0_EL0, the implemented-event bitmap.
+# Extracted 2026-09-12.
+-
+
+PMSELR_EL0
+
+RW 32-bit Performance Monitors Event Counter Selection Register eq
+
+0xE20 PMCEID0_EL0
+
+RO
+
+32-bit
+
+11.4.2 Performance Monitors Common Event Identification Register 0, EL0
+on page 11-403
+
+0xE24 PMCEID1_EL0
+
+RO
+
+32-bit Performance Monitors Common Event ID Register 1 eq
+
+-
+
+-
+
+PMCCNTR_EL0
+
+RW 64-bit Performance Monitors Cycle Count Register eq

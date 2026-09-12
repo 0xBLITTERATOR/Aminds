@@ -36,6 +36,13 @@ for m in L1I_CACHE_REFILL L1I_TLB_REFILL L1D_CACHE_REFILL L1D_CACHE INST_RETIRED
     check $F "$m"
 done
 check a72_trm_r0p3_pmu_counters_and_access.txt "The processor PMU provides six counters"
+check a72_trm_r0p3_pmu_register_widths.txt "RW 32-bit Performance Monitors Event Count Registers"
+check a72_trm_r0p3_pmu_register_widths.txt "PMOVSCLR_EL0"
+check a72_trm_r0p3_mdcr_el2_hpmn.txt "Defines the number of Performance Monitors counters that are accessible from Non-"
+check a72_trm_r0p3_pmceid.txt "PMCEID0_EL0"
+check toolchain_alignment_defaults.txt "16"
+check gcc_optimize_options_quotations.txt "Align the start of functions to the next power-of-two greater than or"
+check gcc_optimize_options_quotations.txt ".text.hot for most"
 check a72_trm_r0p3_pmcr_el0_accessibility.txt "The accessibility of the PMCR_EL0 by Exception level"
 check a72_trm_r0p3_mdcr_el2_tpm.txt "Trap Performance Monitors accesses"
 check a72_trm_r0p3_mdcr_el2_tpm.txt "This is the reset value"

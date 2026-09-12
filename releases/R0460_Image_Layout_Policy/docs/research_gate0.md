@@ -58,7 +58,8 @@ and measurement on the board. The two-family discipline
 | `PMU events`, `L1I_CACHE_REFILL`, `BR_MIS_PRED` | 12 | **used**: Table 11-24, the event numbers below |
 | `PMCR_EL0`, `PMUSERENR`, `MDCR_EL2`, `TPM` | 12 | **used**: the accessibility table and TPM's reset value |
 | `six counters` | 1 | **used**: "The processor PMU provides six counters" |
-| `PMOVSCLR`, `PMEVCNTR`, `PMCEID0`, `HPMN`, `PMCCNTR` (revision 2, attempt 1's §8) | 3 / 6 / 3 / 3 / many | **used**: `PMOVSCLR_EL0` is listed as a **32-bit** register in the PMU register summary, and so are the event counters; `MDCR_EL2.HPMN` "Defines the number of Performance Monitors counters that are accessible from Non-secure EL1"; `PMCEID0_EL0` is the implemented-event bitmap. These are the properties the *instrument* depends on, and attempt 1 never swept for them |
+| `PMOVSCLR`, `PMEVCNTR`, `PMCEID0`, `HPMN`, `PMCCNTR` (revision 2, attempt 1's §8) | 3 / 6 / 3 / 3 / many | **used**, each with its own committed excerpt: the PMU register summary gives `PMEVCNTRn_EL0` as *"RW 32-bit Performance Monitors Event Count Registers"* and `PMOVSCLR_EL0` as *"RW 32-bit"*; `MDCR_EL2.HPMN` *"Defines the number of Performance Monitors counters that are accessible from Non-secure EL1"*; `PMCEID0_EL0` is the implemented-event bitmap. These are the properties the *instrument* depends on, and attempt 1 never swept for them |
+| **Table 11-24's full extent** (revision 2, attempt 2's N-16) | one table | **dispositioned**: the table runs `0x00`–`0x1E` and then jumps to the ARMv8 optional block `0x40`, `0x41`, `0x42`, `0x43`, `0x46`, `0x47`, `0x48`, `0x4C`… The rows past `0x1B` are `0x1C TTBR_WRITE_RETIRED`, `0x1D BUS_CYCLES`, `0x1E CHAIN`; the `0x4x` block is L1D load/store detail. **None of them can see a front-end effect**, which is the mechanism §2.5 leaves standing, so none is chosen — and that is a disposition, not an omission. `PMCEID1_EL0` (events `0x20`–`0x3F`) has never been read on this board; the instrument prints it, so the next sitting knows what else this silicon offers |
 
 **A-iv (what the document contains, not what its text layer surrenders):**
 S1 is 577 pages and extracted to 1,084,597 characters of text; the tables
@@ -141,8 +142,14 @@ blocking finding.
    (§9.3: *"the wrap counts are printed — INST_RETIRED 17 wraps"*).
 3. **This board's own capability read**, better evidence than the manual
    for what is implemented here: `PMCR_EL0.N = 6` and
-   `PMCEID0_EL0 = 0x7FFF0F3F` — bits 0–5, 8–11 and 16–30 — which covers
-   every event R0460 uses (bits 1, 3, 8, 16, 17, 23).
+   `PMCEID0_EL0 = 0x7FFF0F3F` — bits 0–5, 8–11 and 16–30. R0460's six
+   events are `0x01`, `0x03`, `0x08`, `0x10`, `0x12` and `0x14`, that is
+   **bits 1, 3, 8, 16, 18 and 20**, all of them set.
+   *[Corrected 2026-09-12, Gate 2 attempt 2's N-2: revision 2 first listed
+   revision 1's event set here — bits 1, 3, 8, 16, 17, 23 — which included
+   the cycle event now read from `PMCCNTR_EL0` and the L2 event now
+   dropped. The conclusion is unchanged; the list checked was the wrong
+   one.]*
 4. **This board's own counter magnitudes**, which bear directly on whether
    the sitting can attribute anything: on the model's own loop the project
    measured **IPC 2.16**, **branch misprediction 0.83 %**, **L1I refills

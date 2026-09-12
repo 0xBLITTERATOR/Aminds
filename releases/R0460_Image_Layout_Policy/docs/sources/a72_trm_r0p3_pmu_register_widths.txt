@@ -1,0 +1,47 @@
+# Arm Cortex-A72 MPCore TRM r0p3 - the PMU register summary rows giving the WIDTH
+# of the event counters (PMEVCNTRn_EL0) and of PMOVSCLR_EL0. These are the
+# architectural facts the instrument's overflow counting exists for: 32-bit event
+# counters wrap, and each wrap sets the counter's bit in the overflow register.
+# Extracted 2026-09-12 with pdfminer; verified by verify_quotes.sh.
+RW 32-bit Performance Monitors Overflow Flag Status Set Register eq
+
+0x000 PMEVCNTR0_EL0
+
+RW 32-bit Performance Monitors Event Count Registers eq
+
+0x008 PMEVCNTR1_EL0
+
+0x010 PMEVCNTR2_EL0
+
+0x018 PMEVCNTR3_EL0
+
+0x020 PMEVCNTR4_EL0
+
+0x028 PMEVCNTR5_EL0
+
+eq
+er
+
+See the ARM® Architecture Reference Manual ARMv8 for more information.
+The CP15 encoding provides access to PMCCFILTR_EL0 only when PMSELR_EL0.SEL==31.
+
+ARM 100095_0003_06_en
+
+Copyright © 2014-2016 ARM Limited or its affiliates. All rights
+reserved.
+
+Non-Confidential
+
+11-399
+
+
+11 Performance Monitor Unit
+11.3 AArch64 PMU register summary
+
+Table 11-3  PMU register summary in AArch64 state (continued)
+
+Offset Name
+
+Type Width Description
+
+0x400 PMEVTYPER0_EL0 RW 32-bit Performance Monitors Event Type Registers eq

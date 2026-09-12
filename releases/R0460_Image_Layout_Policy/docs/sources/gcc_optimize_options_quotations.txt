@@ -1,0 +1,23 @@
+# S4 - GCC's manual, "Optimize Options", the two passages R0460's Gate 0 quotes.
+#
+# PROVENANCE, stated plainly: this file is a TRANSCRIPTION of the online
+# manual as fetched on 2026-09-12 from
+#   https://gcc.gnu.org/onlinedocs/gcc-14.2.0/gcc/Optimize-Options.html
+# No GCC manual is installed on this machine, so unlike the TRM excerpts this
+# is not a cut from a local document. It is weighted accordingly: S4 is a
+# SECONDARY source for the flags' meaning, and what is in force is S3, the
+# toolchain's own -Q output (toolchain_alignment_defaults.txt), which is
+# primary and reproducible.
+
+-falign-functions, -falign-functions=n, -falign-functions=n:m,
+-falign-functions=n:m:n2, -falign-functions=n:m:n2:m2
+    "Align the start of functions to the next power-of-two greater than or
+     equal to n, skipping up to m-1 bytes."
+    Enabled at levels -O2, -O3.
+
+-freorder-functions
+    "Reorder functions in the object file in order to improve code locality.
+     This is implemented by using special subsections .text.hot for most
+     frequently executed functions and .text.unlikely for unlikely executed
+     functions."
+    Enabled at levels -O2, -O3, -Os.
