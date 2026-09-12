@@ -491,6 +491,9 @@ obligation (the same gap as R0456's N-6).
   near 7 words, a free-space comparison keeps it near full.
 - `ring_short`: calls where a free segment existed, fewer than N − 1
   segments were queued, and the ring lacked a segment's worth.
+  - *(Amendment A2, RATIFIED 2026-09-11: it is a cadence and depth report
+    with **no pass/fail**. It counts calls, not starvation; D8.2 and D8.4
+    bind that — A2.2(2).)*
 - `rs_step_min` and `rs_step_max` after the prime.
   - *(Amendment A2, RATIFIED 2026-09-11: plus `rs_step_min5`/`max5`, the
     same pair from 250 fields after the prime — A2.2(3).)*
@@ -507,6 +510,8 @@ obligation (the same gap as R0456's N-6).
 **PWM flags.** Read and clear `STA` after the prime. Read it again at the
 run's end while the stream still runs: GAPO1, GAPO2, WERR1, RERR1 and
 BERR.
+*(Amendment A2, RATIFIED 2026-09-11: on Kickstart "the run's end" is the
+**declared** one, the t = 60 s status — A2.2(1).)*
 
 **The reading rule**, pre-declared, on the target, for the scale, the
 R-PO +pacing stage and Kickstart 1.3's stage:
