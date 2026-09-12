@@ -1,8 +1,24 @@
 # R0460 — Gate 0 research: what the target's instruction side actually is, and what the toolchain actually does
 
+**Revision 2, 2026-09-12**, after Gate 2 attempt 1 (FAIL): the sources are
+re-cut and verified, the project's own prior art is swept and used, the
+static analysis is corrected to the guest's real hot path, and the
+escalation is recorded.
+
 **Model, as configured (§7.2; rule 14).** Opus 5, the orchestrating
 session. No milestone override applies (the Machine Timing design phase
 closed 2026-08-24).
+- **The escalation finding, recorded here as rule 14 requires** (Gate 2
+  attempt 1's C-13): R0460 introduces genuinely new platform architecture —
+  a declared build-layout policy, a permanent PMU instrument in the shipped
+  image, and a link-time contract between the platform build and the
+  model's symbols — so it is an escalated release and its Gate 3 runs on
+  Opus (rule 13).
+- **A deviation, recorded rather than smoothed:** rule 13 puts Gates 0 and
+  1 on Sonnet even in an escalated release. This Gate 0 and Gate 1 ran on
+  Opus, the session's own model, because the session cannot switch models
+  (`CLAUDE.md`, "Model changes are never a reason to stop"). Recorded per
+  rule 14.
 
 **The question this release decides.** The reference target runs the same
 model at speeds that differ by up to 6.9 % depending on the image alone
@@ -24,12 +40,13 @@ and measurement on the board. The two-family discipline
 
 | # | source | authority | how obtained |
 |---|---|---|---|
-| S1 | **Arm Cortex-A72 MPCore Processor Technical Reference Manual, r0p3**, ARM 100095_0003_06_en | **primary** for the core | fetched 2026-09-12, text extracted with `pdfminer` |
+| S1 | **Arm Cortex-A72 MPCore Processor Technical Reference Manual, r0p3**, ARM 100095_0003_06_en | **primary** for the core | fetched 2026-09-12, text extracted with `pdfminer`. The excerpts in `docs/sources/` are cut **anchored to the quoted passages** and `docs/sources/verify_quotes.sh` greps every quotation against them (installed after attempt 1's B-1, where four of five excerpts landed a page away from their target) |
 | S2 | The same TRM, **r0p1** (Arm documentation-service copy `5e7b6c28…`) | primary, wrong revision | fetched first; **superseded by S1**, see B-1 |
 | S3 | **The toolchain itself**: `aarch64-none-elf-gcc 15.2.1 (Arm GNU Toolchain 15.2.Rel1)`, `-Q --help=optimizers -O3 -mcpu=cortex-a72` | **primary** for what is in force | run 2026-09-12 |
 | S4 | **GCC 14.2 manual**, "Optimize Options" | secondary for the flags' meaning | fetched 2026-09-12 |
 | S5 | **The project's own measurement**: the seven-boot sitting | **primary** for what it costs here | 2026-09-12 |
-| S6 | **The built images themselves** (`nm` on the ELFs the sitting measured) | primary for where the code sits | 2026-09-12 |
+| S6 | **The built images themselves** (`nm` on the ELFs the sitting measured) | primary for where the code sits | 2026-09-12; the ELFs' sha256 and their `nm` dumps are committed under `docs/evidence/nm/`, so the static table below is reproducible |
+| **S7** | **The project's own prior art on this exact instrument**: `research/RealTime_Fidelity_Recovery/attribution.md`, `research/Platform_Output_Cost/pmu_profile.md`, `src/hal/rpi4/am_pmu_rpi4.c/.h`, `boot.S`'s profile block, commit `77acada7`, and the live register's own instrument row | **primary** for what this board does, and for what has already gone wrong | swept 2026-09-12, revision 2. **Attempt 1 missed it entirely** — Family A's reading-selection mechanism at repository scale, and the direct cause of that attempt's B-3 |
 
 **Searches run across S1's full text** (not by chapter, per A-i), with
 `LC_ALL=C /bin/grep -a` (A-iv-bis), and every hit's disposition:
@@ -41,6 +58,7 @@ and measurement on the board. The two-family discipline
 | `PMU events`, `L1I_CACHE_REFILL`, `BR_MIS_PRED` | 12 | **used**: Table 11-24, the event numbers below |
 | `PMCR_EL0`, `PMUSERENR`, `MDCR_EL2`, `TPM` | 12 | **used**: the accessibility table and TPM's reset value |
 | `six counters` | 1 | **used**: "The processor PMU provides six counters" |
+| `PMOVSCLR`, `PMEVCNTR`, `PMCEID0`, `HPMN`, `PMCCNTR` (revision 2, attempt 1's §8) | 3 / 6 / 3 / 3 / many | **used**: `PMOVSCLR_EL0` is listed as a **32-bit** register in the PMU register summary, and so are the event counters; `MDCR_EL2.HPMN` "Defines the number of Performance Monitors counters that are accessible from Non-secure EL1"; `PMCEID0_EL0` is the implemented-event bitmap. These are the properties the *instrument* depends on, and attempt 1 never swept for them |
 
 **A-iv (what the document contains, not what its text layer surrenders):**
 S1 is 577 pages and extracted to 1,084,597 characters of text; the tables
@@ -104,6 +122,49 @@ of functions to the next power-of-two greater than or equal to n, skipping
 up to m-1 bytes"; `-freorder-functions` "is implemented by using special
 subsections `.text.hot` … and `.text.unlikely`").
 
+### What S7 states — the project has built this instrument before, and broke it
+
+This is the section attempt 1 lacked, and its absence caused that attempt's
+blocking finding.
+
+1. **The counters are 32 bits, and they wrap.** On 2026-09-04 the project
+   ran a six-event PMU image and got numbers that looked plausible and were
+   residues: *"The six event counters are unusable: they wrapped. ARMv8.0
+   event counters are 32 bits (the cycle counter alone was set 64-bit with
+   `PMCR_EL0.LC`) … the printed values are residues modulo 2³² —
+   INST_RETIRED at 1.8 × 10⁹ against 1.4 × 10¹¹ cycles is the give-away"*
+   (`research/RealTime_Fidelity_Recovery/attribution.md`, §7.4). It cost a
+   research session.
+2. **The repair exists and is committed.** Commit `77acada7` polls
+   `PMOVSCLR_EL0` inside the run and accumulates a software high word per
+   counter, printing each counter with its wrap count. Its reading is valid
+   (§9.3: *"the wrap counts are printed — INST_RETIRED 17 wraps"*).
+3. **This board's own capability read**, better evidence than the manual
+   for what is implemented here: `PMCR_EL0.N = 6` and
+   `PMCEID0_EL0 = 0x7FFF0F3F` — bits 0–5, 8–11 and 16–30 — which covers
+   every event R0460 uses (bits 1, 3, 8, 16, 17, 23).
+4. **This board's own counter magnitudes**, which bear directly on whether
+   the sitting can attribute anything: on the model's own loop the project
+   measured **IPC 2.16**, **branch misprediction 0.83 %**, **L1I refills
+   245 in a whole run**, L1D refills 3,806, L2D refills 185
+   (`attribution.md` §9.3). A workload that resident cannot lose 7 % to
+   demand misses; whatever the layout does, it is unlikely to show up as a
+   refill count. Gate 1 must design for that, not hope against it.
+5. **`boot.S` already refuses the EL2 assumption**: *"make sure EL2 does
+   not trap EL1's PMU register accesses — MDCR_EL2.TPMCR (bit 5) and TPM
+   (bit 6). Their reset value is 0, but the firmware's leaving them so is a
+   fact to establish, not assume, and a trap here would hang the profiling
+   session with no output."* It clears them — but only under
+   `#ifdef AM_ENGINE_PROFILE`, which the shipped kernel does not define.
+6. **`src/hal/rpi4/am_pmu_rpi4.c`** is the existing HAL home for the
+   `mrs`, with an **advancing probe** (`am_pmu_rpi4_enable` returns 0 if the
+   counter does not move across a spin) that R0460 should keep rather than
+   reinvent.
+7. **The live register's row on this instrument**
+   (`HISTORICAL_BOOT_MILESTONE_STATE.md`) still says "the repaired images
+   unrun", which §9.3 shows is stale. R0460 inherits the instrument and
+   disposes of the row.
+
 ### The derivation this rests on
 
 48 KB / 3 ways / 64 B = **256 sets**, so the L1I set index is address bits
@@ -120,22 +181,37 @@ The plan's first candidate was I-cache aliasing among the hot functions. It
 is testable on the host, before spending a target sitting, and it was
 tested: `docs/evidence/icache_sets.py` counts how many distinct 64-byte
 lines of the hot path fall in each of the 256 sets
-(`docs/evidence/icache_sets_output.txt`).
+(`docs/evidence/icache_sets_output.txt`; the ELFs' hashes and `nm` dumps
+are in `docs/evidence/nm/`).
 
-| image | R0375 | lines | sets touched | max lines/set | sets over 3 ways |
-|---|---|---|---|---|---|
-| `r0459-rpo` (= `lay-v0`) | **3.410×** | 258 | 162 | **3** | 0 |
-| `r0459-ks` | **3.212×** | 257 | 206 | 2 | 0 |
-| `lay-v3-align64` | **3.190×** | 255 | 187 | 2 | 0 |
+**The population is the frozen R0375 guest's own hot path**, which is what
+every image in the sitting ran: `tests/execution/rulez.c`'s inner loop is
+`subq.l #1,%0 ; bne 1b` (`:63-64`), executed about 28 million times, with
+twenty `TRAP #15` print lines. So the handlers counted are
+`handle_subq_l_dn` and `handle_bne`, with `am_machine_step`,
+`am_chipset_tick`, `am_bus_cpu_cycle`, `am_bus_instruction_boundary`,
+`am_memory_read16` and `am_memory_storage_read16`.
+*[Corrected in revision 2, Gate 2 attempt 1's C-4: the first version
+counted `handle_move_generic`, 5,560 B and a third of the population, which
+this guest reaches only in its prints.]*
 
-**The simplest form of the hypothesis is refuted, and it is refuted the
-wrong way round:** no image has a single over-subscribed set, and the
-**fastest** image has the **worst** distribution (twenty sets holding three
-lines) while both slow ones hold at most two. Whatever costs 6–7 %, it is
-not first-order conflict misses between these five functions.
+| image | R0375 | lines | sets touched | max lines/set | sets at 3 lines | sets over 3 ways |
+|---|---|---|---|---|---|---|
+| `r0459-rpo` (= `lay-v0`) | **3.410×** | 207 | 154 | 3 | 2 | **0** |
+| `r0459-ks` | **3.212×** | 206 | 157 | 3 | 11 | **0** |
+| `lay-v3-align64` | **3.190×** | 204 | 173 | 2 | 0 | **0** |
 
-**What that leaves**, none of it assumed and all of it measurable with the
-six counters S1 documents:
+**What this refutes, stated to its exact bound** (attempt 1 stated it too
+broadly, C-6): **no image over-subscribes a single set with the hot path's
+own lines**, so first-order conflict *between these eight functions* cannot
+be the mechanism — a set holds three lines and none holds four. Nor does
+the distribution track speed: the slowest image of the three has the
+*cleanest* distribution. It does not refute conflict against the rest of
+the working set, and it says nothing about the branch predictor or the data
+side.
+
+**What that leaves**, none of it assumed — and, per S7.4, not all of it
+comfortably measurable, which Gate 1 must face rather than assume away:
 1. **The instruction side beyond these five functions** — the rest of the
    working set, and the L1I's own refill count (`0x01`, `0x14`).
 2. **The branch predictor**, whose structures S1 names and whose sizes it
@@ -146,11 +222,25 @@ six counters S1 documents:
 4. **The Kickstart image's own 262,144-byte `k_kickstart_rom`**, which
    displaces everything after it — the difference between the two images of
    the same source.
+5. **A warning from S7.4, carried into Gate 1.** On this board, on the
+   model's loop, the project has already measured 245 L1I refills in a whole
+   run, 0.83 % branch misprediction and IPC 2.16. If R0375's guest behaves
+   anywhere near that, **a 7 % loss cannot be paid for by demand misses**,
+   and a rule that attributes the loss to whichever counter moves by the
+   largest percentage would name a mechanism that cannot afford the bill.
+   Gate 1's rule must require the attributed counter's movement to be large
+   enough, in cycles, to account for the loss.
 
 ---
 
 ## 3. Family B — weighting
 
+- **B-0. The project's own record outranks the manual for this board.**
+  `PMCEID0_EL0 = 0x7FFF0F3F` read on this silicon (S7.3) is the convergent
+  cross-check on Table 11-24's event numbers that Family B-i asks for, and
+  it is stronger than the table for the question "is this event implemented
+  here?". The instrument prints `PMCR_EL0.N` and `PMCEID0/1_EL0` at run
+  time so the check is repeated on every reading rather than inherited.
 - **B-1. Revision.** S2 (r0p1) was fetched first and its L1 text is the
   same, but the board's core is not necessarily r0p1. S1 (r0p3) supersedes
   it, and every citation above is S1's. **What the project does not yet
@@ -173,11 +263,14 @@ six counters S1 documents:
 
 ## 4. What Gate 1 must specify
 
-1. **A PMU instrument** in the HAL: six counters, the events above, enabled
-   at EL1, snapshotted around the frozen R0375 run, printed with MIDR_EL1
-   and the throttle flags beside them. It is Platform Output measurement
-   apparatus, and it is the release's durable deliverable as much as the
-   policy is.
+1. **A PMU instrument** in the HAL, built on S7's prior art rather than
+   beside it: the 64-bit `PMCCNTR_EL0` for cycles, the event counters
+   overflow-counted through `PMOVSCLR_EL0`, every counter printed with its
+   wrap count, `PMCR_EL0.N`, `PMCEID0/1_EL0`, `MIDR_EL1` and the advancing
+   probe, and the `boot.S` clear of `MDCR_EL2.TPM`/`TPMCR` made
+   unconditional because the instrument now ships. It is Platform Output
+   measurement apparatus, and it is the release's durable deliverable as
+   much as the policy is.
 2. **A candidate set** of layout policies, each a build-level change with
    no effect on what the model computes:
    - today's default (16/8/4), as the control;
