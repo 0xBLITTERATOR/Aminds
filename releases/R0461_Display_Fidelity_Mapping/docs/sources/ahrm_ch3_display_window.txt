@@ -1,0 +1,34 @@
+# Amiga Hardware Reference Manual, chapter 3 (Playfield Hardware) — the
+# passages R0461 cites, fetched 2026-09-12 from the AmigaDevDocs mirror
+#   http://www.theflatnet.de/pub/cbm/amiga/AmigaDevDocs/hard_3.html
+#
+# PROVENANCE AND RELIABILITY, evaluated (§4.3.1's "additional information
+# sources" clause does not apply here — the AHRM IS the ground truth for
+# the machine — but the COPY does need weighing):
+#  - the canonical online copy (amigadev.elowar.com) could not be fetched:
+#    its certificate has expired, and this session did not disable
+#    certificate validation to reach it;
+#  - this mirror's text is convergent with the project's own model, which
+#    derives the same pair $2C81/$2CC1 and the same 256 lines from
+#    node0070/node0071 at earlier Gates;
+#  - it is a copy, not the book. A decision that turns on wording, rather
+#    than on these values, should be re-checked against the printed
+#    manual.
+
+"The normal NTSC DIWSTRT is ($2C81). The normal NTSC DIWSTOP is ($F4C1)."
+
+"The normal PAL DIWSTRT is ($2C81). The normal PAL DIWSTOP is ($2CC1)."
+
+"With a PAL system, the beam produces 312 lines, of which 256 are normally
+ visible"
+
+"the video beam produces about 262 video lines from top to bottom, of
+ which 200 normally are visible on the screen with an NTSC system"
+
+"In low resolution mode, the normal playfield has a width of 320 pixels"
+
+"High resolution mode gives finer horizontal resolution -- 640 pixels in
+ the same physical display area."
+
+"Standard home television screens are best suited for low resolution
+ displays"
