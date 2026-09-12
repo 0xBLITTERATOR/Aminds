@@ -90,28 +90,37 @@ builds must produce *structurally correct MFM sectors*, with headers
 and checksums, not merely words at the right times. That single
 experiment is worth more than any estimate.
 
-## The one architectural decision this release must put to Francesco
+## The architectural decision — MADE, 2026-09-12
 
-**How does the ADF reach the machine?** It is a HAL-boundary question
-(§6.3), so it is his, and Gate 0 will bring it with evidence rather
-than a guess. The two shapes:
+**How does the ADF reach the machine? Francesco's answer: "una
+directory nella SD della rpi4."**
 
-- **(a) Embedded at configure time**, exactly as the Kickstart ROM
-  already is. No new HAL, and the precedent is proven — but the disk is
-  then fixed at build time: no swapping, no eject, no persisted writes.
-  Historical Validation needs many disks, so this risks being an
-  intermediate configuration, which Francesco's standing instruction is
-  to avoid building.
-- **(b) A real storage path in the HAL** — SD/eMMC and a filesystem on
-  bare metal. It is what an appliance actually needs and what
-  Historical Validation will require anyway, and it is a substantial
-  subsystem of its own: plausibly its own release before this one.
+He chose a **real storage path in the HAL** over embedding the image at
+configure time as the Kickstart ROM is. Configure-time embedding is
+therefore **off the table for good**, and not as a first step either:
+it is exactly the intermediate configuration his standing instruction
+forbids, and he has now rejected it explicitly for this subsystem.
 
-Note that gaps 1–7 are **entirely host-testable and independent of this
-choice**: the MFM layer, the drive mechanism, the sense-line semantics
-and the pacing clock neither know nor care where the bytes came from.
-Gate 0's first job is to confirm that independence and, if it holds,
-this release can proceed on it while the medium's delivery is decided.
+**Consequences, stated plainly:**
+
+- It creates a **new HAL subsystem** — the SD card and enough of a
+  filesystem to list a directory and read a file. The HAL has none
+  today. That is **R0463**, opened the same day as a release of its own
+  under §28.3.
+- It makes **disk swapping a real behaviour**, not a hypothetical. That
+  is a gain, not a cost: it puts the faithful `CHNG*` **latch**
+  semantics within reach — *"remains low until a disk is inserted AND a
+  step pulse is received"* — instead of the constant ADR-0055 ships
+  today, and it retires conventions C-DK1 and C-DK2 rather than
+  extending them.
+- It leaves **writing** open. Workbench writes to disk, and a FAT write
+  path can corrupt the card the machine boots from. R0463 opens
+  read-only and brings that question back with its cost.
+
+**This release is not blocked by R0463.** Seven of its eight gaps are
+host-testable and indifferent to where the bytes come from; only target
+validation needs the card. The two run as a concurrent pair with a
+serialized integration.
 
 ## Objective
 
