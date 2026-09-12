@@ -144,6 +144,41 @@ if(AMINDS_NO_MUSIC)
 endif()
 message(STATUS "R0460 layout candidate: ${AMINDS_LAYOUT}, music stage: ${AMINDS_NO_MUSIC}")
 
+# ------------------------------------------------------------------
+# R0460, by Francesco's instruction (2026-09-12): every image announces
+# ITS OWN NAME on the UART, first, before anything else.
+#
+# A target sitting runs several images that differ only in build options
+# and whose output is otherwise identical. Attributing a capture by the
+# order the boots were done in is exactly how a reading gets pinned to the
+# wrong image. AMINDS_IMAGE_NAME is what the operator will call the file;
+# the configuration string beside it is derived from the options actually
+# in force, so the line remains true even if the file is renamed later.
+# ------------------------------------------------------------------
+set(AMINDS_IMAGE_NAME "" CACHE STRING
+    "The name this image will be known by on the UART (default: derived from the build options)")
+set(_img_cfg "layout=${AMINDS_LAYOUT}")
+if(AMINDS_KICKSTART_ROM)
+    string(APPEND _img_cfg " kickstart=yes")
+else()
+    string(APPEND _img_cfg " kickstart=no")
+endif()
+if(AMINDS_NO_MUSIC)
+    string(APPEND _img_cfg " music=off")
+else()
+    string(APPEND _img_cfg " music=on")
+endif()
+if(AMINDS_ENGINE_PROFILE)
+    string(APPEND _img_cfg " engine-profile=yes")
+endif()
+if(NOT AMINDS_IMAGE_NAME)
+    set(AMINDS_IMAGE_NAME "unnamed-build")
+endif()
+add_compile_definitions(
+    AMINDS_IMAGE_NAME="${AMINDS_IMAGE_NAME}"
+    AMINDS_IMAGE_CONFIG="${_img_cfg}")
+message(STATUS "R0460 image name: ${AMINDS_IMAGE_NAME} [${_img_cfg}]")
+
 # R0449 (Historical Boot, release 1) - THE KICKSTART ROM PATH (F-KS5 option
 # A; release document scope item 2, findings 3 and 4). Unset - the default -
 # and this build is exactly the ordinary image. Set, it names the Kickstart

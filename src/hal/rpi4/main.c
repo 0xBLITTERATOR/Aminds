@@ -799,6 +799,19 @@ void kernel_main(uint64_t entry_exception_level)
      * is firmware, SD card or UART clock - exactly as in R0123. */
     uart0_init();
     uart0_puts("\n");
+    /* R0460, by Francesco's instruction (2026-09-12): the IMAGE'S OWN NAME,
+     * first, before anything else. A sitting runs several images that
+     * differ only in build options and print identically; a capture whose
+     * image is inferred from the order of the boots is a capture that can
+     * be attributed to the wrong one. The name is baked in at configure
+     * time (AMINDS_IMAGE_NAME) and the build's own options are printed
+     * beside it, so the line stands on its own even if the file is later
+     * renamed. */
+    uart0_puts("=== Aminds IMAGE: ");
+    uart0_puts(AMINDS_IMAGE_NAME);
+    uart0_puts(" [");
+    uart0_puts(AMINDS_IMAGE_CONFIG);
+    uart0_puts("] ===\n");
     uart0_puts("=== Aminds R0374 - Target Configuration ===\n");
 
     uart0_puts("[BOOT] 1-2 entry reached, .bss cleared; firmware entry EL=");
