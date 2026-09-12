@@ -96,6 +96,32 @@ This is the boot R0461 needs, and the only one it gets.
 - **Look at the edges.** There must be **no border** — the picture is
   the window and stops there. If your set or monitor letterboxes it,
   say so; that is the display's own behaviour, not the image's.
+- **Expect black side bands, and expect 5 : 4 between them — not 4 : 3.**
+  This is written down because it is the easiest thing to misread as a
+  defect. On a 3840 × 2160 panel, an aspect-preserving fit of 640 × 512
+  gives a picture **2700 px wide with 570 px of black each side**. A 4 : 3
+  picture would be 2880 wide with 480 each side — so what you see is
+  about **6.7 % narrower** than a 4 : 3 frame. If the scaler is integer
+  instead, expect ×4 = 2560 × 2048, 640 px of black each side and a thin
+  56 px letterbox top and bottom. **All of these are correct outcomes.**
+  - **Why it is not 4 : 3.** The real machine's 4 : 3 is the whole PAL
+    frame, **border included**. The display window was never 4 : 3: it
+    sat inside a 4 : 3 frame with a border around it — the AHRM's own
+    *"leaving a border of eight low resolution pixels around the display
+    window"*. ADR-0058 D1 presents the window **without** the border,
+    because no primary source gives the border's size reliably (the
+    schematic sentence says 8 lores pixels; the AHRM's own tables imply
+    24 a side; its right edge would cross the line wrap). What is missing
+    to reach 4 : 3 is exactly the border D1 declined to invent.
+  - **Under the physical pixel aspect (≈ 1.040) the window would be
+    ≈ 1.30 — nearly 4 : 3.** D2 recorded that derivation and did **not**
+    adopt it, choosing the value Commodore published (44/44, square). The
+    4 % between them is smaller than the difference between two sets: the
+    1084S had a rear Vertical Height pot and no width control at all.
+  - **If, seeing it, you want 4 : 3 after all**, two triggers are already
+    registered and each is its own release: **D6.2** (present a border —
+    the rectangle grows, the pixel aspect does not) and **D2's ≈ 1.040
+    alternative**. Say which, and nothing needs re-deriving.
 - **The UART's first line must read** `=== Aminds IMAGE:
   kernel8-r0461-window.img [layout=default kickstart=no music=on] ===`.
   Also paste the `[R0436] D4:` line — it carries the geometry the
