@@ -27,6 +27,37 @@ Both trees pass `verify`: 29,012 PASS, 0 FAIL. Both pass
 **For every boot:** copy the image to the SD card as `kernel8.img`,
 capture the UART from power-on, and paste the whole log.
 
+## `config.txt`: nothing to change, and why
+
+Leave the SD card's `config.txt` exactly as it is (`src/hal/rpi4/config.txt`,
+unchanged since R0123 apart from `hdmi_force_hotplug` and `force_turbo`).
+
+- **The geometry does not come from `config.txt`.** It is requested
+  through the VideoCore mailbox at run time. The firmware has granted
+  every geometry asked of it so far, to the pixel — the logs show
+  `912x313@32bpp (granted geometry)` with `pitch=3648` = 912 × 4 — so
+  640 × 512 is expected to be granted exactly. **The `[R0436] mailbox
+  framebuffer init` line reports what was actually granted; that line is
+  the datum, not an assumption.**
+- **The firmware's scale preserves the aspect**, measured from your own
+  R0436 photograph (a band ≈ 2.9 : 1 against 912/313 = 2.91). So
+  640 × 512 should arrive pillarboxed at about 1350 × 1080 on a 1080p
+  panel, or ×2 = 1280 × 1024 if the scaler is integer. ADR-0058 D6.6
+  declares **both acceptable** — which is exactly why this geometry
+  could ship without first answering the firmware question.
+- **The one lever `config.txt` has is overscan**, and it is deliberately
+  not touched now: this boot's job is to read the crop, and changing the
+  card's configuration in the same boot would move two variables at once.
+  If the picture comes back **cropped or shifted** — the window's edge
+  cut, or the stripes not reaching the panel's edges — overscan is the
+  first suspect and `disable_overscan=1` is a one-line follow-up, on a
+  boot of its own.
+- **Change it only on ADR-0058 D6.6's own trigger:** a display on which
+  neither scale happens, or a picture that is **visibly softened**. Soft
+  edges would mean the firmware's scaler filters, and the exactness the
+  640 × 512 choice buys ends at the framebuffer instead of at the panel.
+  That stage is outside the project's control; it is named, not claimed.
+
 ---
 
 ## Boot 1 — `kernel8-r0454a3-ks.img` (Kickstart 1.3)
