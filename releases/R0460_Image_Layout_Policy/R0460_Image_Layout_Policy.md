@@ -10,10 +10,13 @@ Two of §28.3's conditions apply, and neither belongs to another release's
 objective:
 - **new technical specifications are required** — a build-layout policy
   the project does not have today;
-- **a validated machine behaviour changes** in the sense §21.4 cares
-  about: how fast the reconstructed machine runs on the reference target,
-  which Francesco ruled is Historical Fidelity, not optimisation
-  (2026-09-04).
+- **how fast the reconstructed machine runs on the reference target**,
+  which Francesco ruled is Historical Fidelity and not optimisation
+  (2026-09-04), and which two binding items are read against.
+  *[Corrected 2026-09-12, Gate 2 attempt 1's C-10: this bullet cited §21.4,
+  which is the Audio Pipeline Architecture section and does not carry the
+  claim. The §28.3 criterion stands on the first bullet and on Francesco's
+  ruling.]*
 
 It is also required by a ratified decision: **ADR-0056 A3.5** says the A3
 images are built only after this reading, and that if the reading
@@ -68,7 +71,7 @@ named candidates, and no counter has yet been read.
 1. The model's output is unchanged: the frozen R0375 guest's step and CCK
    counts identical to the unit, in every image of the matrix.
 2. The sitting reads, for each candidate, R0375's wall clock **and** the
-   PMU counters named at Gate 1.
+   PMU counters named at Gate 1, each with its wrap count.
 3. The policy is chosen by that reading against a rule written before it.
 4. The chosen policy's image is not slower than today's `main` build.
 5. RTF-3's operational criterion (busy+output ≥ 1.15×) and D8.6's capacity
@@ -76,4 +79,8 @@ named candidates, and no counter has yet been read.
 
 ## State
 
-**Gate 0 in progress.**
+**Gate 0 DONE** (revision 2 after Gate 2 attempt 1's findings).
+**Gate 1 DONE**: `specs/pmu_instrument.md` and
+`specs/image_layout_policy.md`; ADR-0057 revision 2 PROPOSED.
+**Gate 2**: attempt 1 FAIL (`docs/gate2_review_attempt1.md`), attempt 2
+pending.
