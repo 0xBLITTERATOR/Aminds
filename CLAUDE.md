@@ -23,10 +23,20 @@ Roadmap revision opens them.
 
 Before any release work on this repository:
 
-1. Read the active persistent state file. **Currently:
-   `HISTORICAL_BOOT_MILESTONE_STATE.md`** — the Historical Boot
-   milestone, opened 2026-09-10 by Francesco's explicit instruction
-   (the same message closed Custom Chipset and approved Roadmap v1.4).
+1. Read the active persistent state file. **Currently there is none: the
+   Historical Boot milestone CLOSED 2026-09-12** by Francesco's decision,
+   its objective met — Kickstart 1.3 boots from reset to the insert-disk
+   hand on the Raspberry Pi 4, target-validated across three sittings.
+   **Until he opens the next milestone** (Roadmap v1.4 names Platform
+   Output as the successor), the reading is
+   **`HISTORICAL_BOOT_MILESTONE_STATE.md`** — closed history now, but the
+   carrier of every register row that was still open at closure, each with
+   its owner and trigger — together with the Roadmap. **One release is
+   PARKED and not abandoned: R0454**, the audio DMA delivery, on
+   `release/r0454-audio-dma-delivery`; its trigger is the Platform Output
+   milestone opening. *(Historical Boot was opened 2026-09-10 by
+   Francesco's explicit instruction, the same message that closed Custom
+   Chipset and approved Roadmap v1.4.)*
    `CUSTOM_CHIPSET_MILESTONE_STATE.md` (closed 2026-09-10),
    `CORRECTNESS_CAMPAIGN_STATE.md`,
    `MEMORY_SYSTEM_MILESTONE_STATE.md`,
