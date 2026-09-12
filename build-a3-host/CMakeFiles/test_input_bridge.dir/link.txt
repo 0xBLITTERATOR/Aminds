@@ -1,0 +1,1 @@
+/usr/bin/cc -g CMakeFiles/test_input_bridge.dir/tests/machine/test_input_bridge.c.o CMakeFiles/test_input_bridge.dir/src/hal/am_input_bridge.c.o -o test_input_bridge

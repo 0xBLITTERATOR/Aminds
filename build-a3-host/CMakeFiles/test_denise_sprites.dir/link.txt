@@ -1,0 +1,1 @@
+/usr/bin/cc -g CMakeFiles/test_denise_sprites.dir/tests/machine/test_denise_sprites.c.o -o test_denise_sprites  libaminds_machine.a

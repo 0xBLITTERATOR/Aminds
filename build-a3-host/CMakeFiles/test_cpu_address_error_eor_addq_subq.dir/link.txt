@@ -1,0 +1,1 @@
+/usr/bin/cc -g CMakeFiles/test_cpu_address_error_eor_addq_subq.dir/tests/machine/test_cpu_address_error_eor_addq_subq.c.o -o test_cpu_address_error_eor_addq_subq  libaminds_machine.a

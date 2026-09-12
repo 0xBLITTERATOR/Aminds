@@ -355,6 +355,13 @@ add_executable(aminds_rpi4_boot
     # hardware-validated here - the device/divisor/format are Francesco's
     # bring-up VERIFY (D5).
     am_audio_rpi4.c
+    # R0454 (ADR-0056 D1-D5, D7): the DREQ-paced DMA chain that feeds PWM1's
+    # FIFO - the channel, the segment chain with per-segment holds, the
+    # self-tests and the fallback. Part 1 (the chain logic) is also compiled
+    # on the host by R0454's unit, against a simulated engine; part 2 (the
+    # MMIO port) is Francesco's bring-up VERIFY (ADR-0056 D8).
+    am_pwm_dma_rpi4.c
+    am_audio_rs_window.c   # R0454 (ADR-0056 A3.5): the controller's instrument window, pure
     main.c
     # R0422 (R-c): the keyboard-input platform driver and the
     # platform-neutral packet decoder it drives. am_cia.c and

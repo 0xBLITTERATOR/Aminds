@@ -1125,6 +1125,29 @@ target_include_directories(test_denise_hoists PRIVATE src/machine include)
 add_executable(test_colour_lut releases/R0442_Display_Colour_LUT/tests/host/test_colour_lut.c)
 target_include_directories(test_colour_lut PRIVATE src/hal/rpi4 include)
 
+# --- R0454 the audio DMA chain - host adversarial unit (ADR-0056 D4/D5/D7) -----
+# test_colour_lut's pattern: compiles the Pi 4 TU am_pwm_dma_rpi4.c hosted
+# (#include) and drives its part 1 - the chain logic - through a port that is
+# an adversarial simulated engine (a CB fetched from a simulated DRAM at every
+# transfer start) and cache (a store visible only at its clean or an earlier
+# random eviction). Asserts: every fresh segment exactly once and in order,
+# R1 on every hold, D4's two-lap bound, no store to a reachable line, the
+# watchdog and self-test fallbacks, re-init while live. Needs an AArch64 host,
+# as test_colour_lut does (part 2's cache/timer instructions compile, never run).
+add_executable(test_pwm_dma_chain releases/R0454_Audio_DMA_Delivery/tests/host/test_pwm_dma_chain.c)
+target_include_directories(test_pwm_dma_chain PRIVATE src/hal/rpi4 include)
+
+# R0454 (ADR-0056 A3.5, RATIFIED 2026-09-12): the elastic controller's
+# per-field instrument window, compiled hosted. am_audio_rs_window.c is pure
+# arithmetic by construction - no MMIO, no timer, no print - which is what
+# lets this test exist at all; A2's rs_step window lived inside the MMIO TU
+# and was never host-checked. Asserts the step statistics and their 250-field
+# edge, the end-of-run step, the mean, the leads with a negative one, q_dl
+# and its largest jump, the reset, the snapshot's immutability under later
+# fields, and the two sawtooth cases A3.5 pre-declares (a wrapping one that
+# must reach the 86-pair trigger, a no-wrap one that must stay under it).
+add_executable(test_audio_rs_window releases/R0454_Audio_DMA_Delivery/tests/host/test_audio_rs_window.c)
+target_include_directories(test_audio_rs_window PRIVATE src/hal/rpi4 include)
 # R0460 (ADR-0057 D2): the PMU reading's arithmetic, host-checked. The
 # register access is target-only; the wrap arithmetic and the rates are
 # not - and they are the part that went wrong on 2026-09-04, when six
@@ -2839,6 +2862,8 @@ add_test(NAME audio_sink COMMAND test_audio_sink)
 add_test(NAME collision_lut COMMAND test_collision_lut)
 add_test(NAME denise_hoists COMMAND test_denise_hoists)
 add_test(NAME colour_lut COMMAND test_colour_lut)
+add_test(NAME pwm_dma_chain COMMAND test_pwm_dma_chain)
+add_test(NAME audio_rs_window COMMAND test_audio_rs_window)
 add_test(NAME pmu_arithmetic COMMAND test_pmu_arithmetic)
 add_test(NAME display_window COMMAND test_display_window)
 add_test(NAME denise_playfield COMMAND test_denise_playfield)
@@ -3229,6 +3254,10 @@ add_custom_target(verify
     COMMAND $<TARGET_FILE:test_denise_hoists>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0442 colour LUT - host equivalence test - draw-path table vs inline, byte-identical..."
     COMMAND $<TARGET_FILE:test_colour_lut>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0454 audio DMA chain - the chain logic against an adversarial simulated engine and cache..."
+    COMMAND $<TARGET_FILE:test_pwm_dma_chain>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0454 A3 controller instrument window - the step window, the leads, q_dl and its jumps..."
+    COMMAND $<TARGET_FILE:test_audio_rs_window>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0460 PMU reading arithmetic - the wrap totals and the rates..."
     COMMAND $<TARGET_FILE:test_pmu_arithmetic>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0460 PMU confinement - every PMU register stays in the HAL..."
@@ -3268,7 +3297,7 @@ add_custom_target(verify
     COMMAND ${CMAKE_COMMAND} -E echo "      tools/vecflat.py piped into build/am68k_vectors."
     WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
     COMMENT "Aminds acceptance checks: R0001 through the most recent frozen release. (R0401 replaced an enumeration of several hundred release identifiers that had stopped at R0355 and was wrong the moment any release froze - the exact defect class this release exists to eliminate. CORRECTNESS_CAMPAIGN_STATE.md is authoritative for what is frozen.)"
-    DEPENDS test_bus_trace test_chipset_slot_grid test_display_sink test_audio_sink test_collision_lut test_denise_hoists test_colour_lut test_pmu_arithmetic test_display_window test_mcl68_suite test_machine_skeleton test_cpu_reset test_cpu_instruction_cycle
+    DEPENDS test_bus_trace test_chipset_slot_grid test_display_sink test_audio_sink test_collision_lut test_denise_hoists test_colour_lut test_pmu_arithmetic test_display_window test_pwm_dma_chain test_audio_rs_window test_mcl68_suite test_machine_skeleton test_cpu_reset test_cpu_instruction_cycle
             test_cpu_moveq test_cpu_clr test_cpu_not test_cpu_swap test_cpu_ext
             test_cpu_move test_cpu_add test_cpu_sub test_cpu_cmp test_cpu_and
             test_cpu_or test_cpu_eor test_cpu_bra test_cpu_bcc test_cpu_bsr_rts

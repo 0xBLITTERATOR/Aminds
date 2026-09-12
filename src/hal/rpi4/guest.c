@@ -44,6 +44,23 @@
 
 static char g_line[256];
 
+/* R0454 (ADR-0056 D8): the run-end hook (guest.h). */
+static void (*g_run_end_hook)(void *);
+static void *g_run_end_ctx;
+
+void guest_set_run_end_hook(void (*hook)(void *), void *ctx)
+{
+    g_run_end_hook = hook;
+    g_run_end_ctx = ctx;
+}
+
+static void run_end(void)
+{
+    if (g_run_end_hook != NULL) {
+        g_run_end_hook(g_run_end_ctx);
+    }
+}
+
 /* ---- small formatters; the model's snprintf is not wanted here ---- */
 
 static void put_dec_width(uint64_t v, int width)
@@ -315,6 +332,15 @@ int guest_run(am_machine_t *m)
  * (~45 us, a 3x margin under the FIFO time) keeps it fed; the call is a few
  * MMIO writes and costs <0.1 % of the run. The audio cost R-PO measures is
  * therefore the REAL delivery cost from here on.
+ *
+ * *[R0454, ADR-0056: the FIFO is 64 words = 32 pairs, about 577 us (the
+ * datasheet's Figure 14 and section 8.1; R0447 boot 2's own 34 pairs per
+ * refill from empty; R-AD3, pending its direct VERIFY), so the 16-word /
+ * 144 us figure above was 4x conservative. It is kept, as a CONSERVATIVE
+ * rule, for the polled fallback only (ADR-0056 D7), and so is DRAIN_EVERY.
+ * On the DMA path `drain` is the producer: it refills the chain's free
+ * segments (each 4.6 ms), and a call with nothing free costs a handful of
+ * register reads.]*
  */
 #define DRAIN_EVERY 32u
 
@@ -506,6 +532,7 @@ unsigned guest_measure_pacing(am_machine_t *m,
         }
     }
     t1 = timer_now();
+    run_end();   /* R0454 (ADR-0056 D8): the run's end, before any print */
 
     if (aud != NULL) {
         (void)am_machine_detach_audio_sink(m);
@@ -617,7 +644,8 @@ static unsigned guest_play_image(am_machine_t *m,
             }
             /* R0453: ONE STATUS LINE PER AMIGA SECOND, DURING THE AUDIO.
              * R0447 boot 6 removed these lines because the polled UART blocked
-             * the core ~3 ms per line against the PWM FIFO's 144 us and
+             * the core ~3 ms per line against the PWM FIFO's 144 us *[R0454:
+             * 64 words, about 577 us - ADR-0056 R-AD3]* and
              * Francesco heard each one as a crackle. Since R0453 the UART's
              * TX wait runs the audio drain (uart0_set_wait_hook), so the lines
              * are back - as the release's own audible test: the scale must
@@ -635,6 +663,7 @@ static unsigned guest_play_image(am_machine_t *m,
         }
     }
     t1 = timer_now();
+    run_end();   /* R0454 (ADR-0056 D8): the run's end, before any print */
 
     if (aud != NULL) {
         (void)am_machine_detach_audio_sink(m);
@@ -723,7 +752,7 @@ int guest_run_kickstart(am_machine_t *m,
                         void (*drain)(void *), void *drain_ctx,
                         void (*on_start)(void *),
                         void (*on_field)(void *),
-                        void (*on_status)(void *), void *ctx)
+                        void (*on_status)(void *, uint64_t), void *ctx)
 {
     static const char sha[] = KICKSTART_ROM_SHA256;
     uint64_t steps = 0;
@@ -870,7 +899,9 @@ int guest_run_kickstart(am_machine_t *m,
             uart0_puts(" max_step_cck=");
             put_dec_width(max_step_cck, 0);
             if (on_status != NULL) {
-                on_status(ctx);
+                /* The same seconds value the line itself printed above -
+                 * computed once, passed, never re-derived (R0454, A2.2(1)). */
+                on_status(ctx, next_status / (uint64_t)AM_TIMING_CCK_HZ_PAL);
             }
             uart0_puts("\n");
             next_status += KS_STATUS_CCK;

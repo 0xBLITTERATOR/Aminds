@@ -1,0 +1,1 @@
+/usr/bin/cc -g CMakeFiles/test_bitplane_dma.dir/tests/machine/test_bitplane_dma.c.o -o test_bitplane_dma  libaminds_machine.a

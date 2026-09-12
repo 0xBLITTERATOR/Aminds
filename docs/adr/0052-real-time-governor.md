@@ -109,6 +109,18 @@ Historical Boot; eliminating it would require lock-to-display, which D1 rejects.
 > its actuator is the ratio. See
 > `releases/R0447_Audio_Rate_Match/docs/research_gate0.md`.
 
+> **Amended in place 2026-09-11 (R0454, ADR-0056 D6, ratified with D9's
+> decision 1; annotated at R0454's Gate 3).** The controller's observable is
+> no longer "the ring fill" but **the whole output queue**: the ring fill
+> plus the DMA chain's queued fresh segments × 256 plus the current segment's
+> remainder (`TXFR_LEN` / 8; 0 in a hold), read by ADR-0056 D6's protocol
+> (`CONBLK_AD`, `TXFR_LEN`, `CONBLK_AD` again, retried on a change). The
+> target is declared for the first time in an ADR: `TARGET_FILL` = **2,304**
+> samples on the whole queue (C-AD1; the code constant 2,048 on the ring plus
+> one segment), ≈ 41.6 ms of output latency. The law (`err × 41 / 64`, ±2 %)
+> and its gain are unchanged. On the polled fallback the whole queue is the
+> ring. Code: `am_audio_rpi4_queue_fill`, `AM_AUDIO_RPI4_TARGET_FILL`.
+
 The model produces audio at the fixed **K=64 CCK tap (ADR-0046 D2)** — one
 mixed stereo sample every 64 colour clocks, ≈ 3,546,895/64 ≈ **55.4 kHz** —
 now real-time-paced by D1; the PWM consumes at its configured rate (R0438

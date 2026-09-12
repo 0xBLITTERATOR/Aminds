@@ -167,6 +167,36 @@ else
     FAIL=1
 fi
 
+# R0454 (ADR-0056 D1, D8 "Boot-image check clauses"): the DMA path's
+# producer runs in the same hooks - the UART's TX wait AND the framebuffer
+# driver's mailbox wait - so neither file on that path may print (uart0_)
+# or make a mailbox call (the framebuffer driver's am_fb_rpi4_* entry points,
+# or any mbox/MBOX machinery of its own). The mask is queried by main.c and
+# passed in. Comments are stripped first, as above.
+echo "=== Checking the DMA audio path never prints and never calls the mailbox (R0454) ==="
+for SRCF in am_audio_rpi4.c am_pwm_dma_rpi4.c am_audio_rs_window.c; do
+    P="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/src/hal/rpi4/${SRCF}"
+    if [ ! -f "${P}" ]; then
+        echo "  [FAIL] ${SRCF} not found"
+        FAIL=1
+        continue
+    fi
+    CODE=$(sed -e 's://.*$::' "${P}" | perl -0777 -pe 's{/\*.*?\*/}{}gs')
+    NU=$(printf '%s\n' "${CODE}" | grep -c 'uart0_' || true)
+    NM_=$(printf '%s\n' "${CODE}" | grep -ciE 'am_fb_rpi4_|mbox' || true)
+    if [ "${NU}" -eq 0 ]; then
+        echo "  [PASS] ${SRCF} makes no uart0_ call"
+    else
+        echo "  [FAIL] ${SRCF} makes ${NU} uart0_ reference(s) - the producer would recurse through the UART wait hook"
+        FAIL=1
+    fi
+    if [ "${NM_}" -eq 0 ]; then
+        echo "  [PASS] ${SRCF} makes no mailbox call (no am_fb_rpi4_*, no mbox)"
+    else
+        echo "  [FAIL] ${SRCF} makes ${NM_} mailbox reference(s) - the producer would recurse through the mailbox wait hook"
+        FAIL=1
+    fi
+done
 # ------------------------------------------------------------------
 # R0456 (ADR-0052 Amendment A1.1/A1.5). LTO inlines am_fb_rpi4_flip into
 # its one caller (main.c's gov_present_and_track), so the DISASSEMBLY
@@ -207,6 +237,68 @@ else
             echo "  [PASS] am_fb_rpi4_flip cleans (line ${L_CLEAN}) before its single-buffer early return (line ${L_FALLBACK}) and before the mailbox post (line ${L_POST})"
         else
             echo "  [FAIL] am_fb_rpi4_flip cleans at line ${L_CLEAN} - after the single-buffer return (line ${L_FALLBACK}) or the mailbox post (line ${L_POST})"
+            FAIL=1
+        fi
+    fi
+fi
+
+# ------------------------------------------------------------------
+# R0454 (ADR-0056 A3.5, RATIFIED 2026-09-12). Three clauses on the
+# controller's instrument window:
+#   (a) am_audio_rs_window.c is PURE - no MMIO, no system register. That
+#       is what lets the host test above compile it, and it is asserted
+#       here rather than asserted in a comment;
+#   (b) print_d8_line prints A3's fields FROM THE SNAPSHOT (d->rs.), never
+#       from the live window, because Kickstart's stage runs on after its
+#       declared run end;
+#   (c) the signed fields - the leads and q_dl - go through put_signed.
+#       put_dec takes a uint64_t, so a negative lead (a Kickstart status
+#       field is about -10 ms) would print as a twenty-digit number.
+# ------------------------------------------------------------------
+echo "=== Checking the controller's instrument window (R0454, ADR-0056 A3.5) ==="
+RSW="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/src/hal/rpi4/am_audio_rs_window.c"
+MAINC="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/src/hal/rpi4/main.c"
+if [ ! -f "${RSW}" ] || [ ! -f "${MAINC}" ]; then
+    echo "  [FAIL] am_audio_rs_window.c or main.c not found"
+    FAIL=1
+else
+    RSWCODE=$(sed -e 's://.*$::' "${RSW}" | perl -0777 -pe 's{/\*.*?\*/}{}gs')
+    NIMP=$(printf '%s\n' "${RSWCODE}" | grep -cE 'MMIO32|__asm__|mrs |cntpct|cntfrq' || true)
+    if [ "${NIMP}" -eq 0 ]; then
+        echo "  [PASS] am_audio_rs_window.c is pure (no MMIO32, no system register, no asm)"
+    else
+        echo "  [FAIL] am_audio_rs_window.c makes ${NIMP} impure reference(s) - the host test compiles this file"
+        FAIL=1
+    fi
+    BODY=$(sed -e 's://.*$::' "${MAINC}" | perl -0777 -pe 's{/\*.*?\*/}{}gs' \
+           | awk '/^static void print_d8_line\(/,/^}/')
+    if [ -z "${BODY}" ]; then
+        echo "  [FAIL] print_d8_line not found in main.c"
+        FAIL=1
+    else
+        MISS=""
+        for F in step_end step_mean5 lead_min5_us lead_at_step_min5_us lead_end_us qdl_min5 qdl_max5 qdl_dmax5; do
+            printf '%s\n' "${BODY}" | grep -q "rs\.${F}" || MISS="${MISS} ${F}"
+        done
+        printf '%s\n' "${BODY}" | grep -q 'window_drops' || MISS="${MISS} window_drops"
+        NLIVE=$(printf '%s\n' "${BODY}" | grep -c 'g_audio\.rs\.' || true)
+        NSIGNED=$(printf '%s\n' "${BODY}" | grep -c 'put_signed(' || true)
+        if [ -n "${MISS}" ]; then
+            echo "  [FAIL] print_d8_line does not print:${MISS}"
+            FAIL=1
+        else
+            echo "  [PASS] print_d8_line prints every A3 field of the snapshot"
+        fi
+        if [ "${NLIVE}" -eq 0 ]; then
+            echo "  [PASS] print_d8_line reads the snapshot, never the live window"
+        else
+            echo "  [FAIL] print_d8_line reads the live window ${NLIVE} time(s) - Kickstart runs on after its run end"
+            FAIL=1
+        fi
+        if [ "${NSIGNED}" -ge 5 ]; then
+            echo "  [PASS] the signed fields go through put_signed (${NSIGNED} calls)"
+        else
+            echo "  [FAIL] print_d8_line makes only ${NSIGNED} put_signed call(s) - a negative lead would print through put_dec"
             FAIL=1
         fi
     fi

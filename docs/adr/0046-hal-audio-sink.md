@@ -124,6 +124,16 @@ governor. This release's whole pacing content is "none, and here is why."
 
 ### D4 — The device buffer is a simple ring the device drains (named, not deferred)
 
+> **Amended in place 2026-09-11 (R0454, ADR-0056, ratified; annotated at
+> R0454's Gate 3).** "The Pi 4 audio device drains it at its physical rate"
+> now means a DMA-Lite channel paced by PWM1's DREQ, draining a chain of
+> 8 × 256-pair segments that the producer (`am_audio_rpi4_drain`) refills from
+> this ring (ADR-0056 D1–D5). **R1 is kept**, re-implemented rather than
+> redefined: every segment is followed by its own self-linked hold of its last
+> pair, so an engine that outruns the producer replays exactly the last
+> delivered pair (ADR-0056 D5). The polled drain below survives as the
+> disclosed, self-testing fallback (ADR-0056 D7).
+
 Delivery needs a buffer, so it is stated as a decision (not deferred, as
 R0436 named its single-buffer policy): `on_sample` writes into a
 **single-producer/single-consumer ring buffer**; the Pi 4 audio device
@@ -162,6 +172,14 @@ the buffer, which exists.
 > hook, 0 and 29 µs with it). Standing rule from that boot: under polled
 > delivery no wait on the core may exceed the FIFO's 144 µs; the durable
 > form is DMA delivery, its own ADR.
+>
+> **Amended in place 2026-09-11 (R0454, ADR-0056, ratified; annotated at
+> R0454's Gate 3).** On the DMA path this standing rule is replaced by
+> ADR-0056 D3's protected interval (27.7 ms of wall time from a call that
+> leaves six fresh segments queued). It survives for the polled fallback
+> (ADR-0056 D7) as a **conservative** rule: the FIFO is 64 words, so the true
+> figure is ≈ 577 µs (datasheet Figure 14 and §8.1; R0447 boot 2's data;
+> R-AD3, pending its direct VERIFY, ADR-0056 D8.10).
 
 Which Pi 4 audio device (PWM onto the 3.5 mm A/V jack, I2S, or HDMI
 audio), its clock divisor, sample format and achievable buffer

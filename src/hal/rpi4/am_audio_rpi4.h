@@ -39,6 +39,8 @@
 
 #include <stdint.h>
 #include "aminds/am_audio_sink.h"
+#include "am_audio_rs_window.h"
+#include "am_pwm_dma_rpi4.h"   /* R0454 (ADR-0056): the DMA delivery chain */
 
 /*
  * The device-side ring depth. A power of two so the head/tail wrap is a
@@ -53,21 +55,27 @@
 #define AM_AUDIO_RPI4_RING_CAP   (1u << AM_AUDIO_RPI4_RING_POW2)   /* 4096 */
 
 /*
- * R0444 (ADR-0052 D3): the elastic controller's tuning constants. Both are
- * D4(d) bring-up VERIFY figures (settled on the board over a minutes-long
- * run holding underruns=0), #defined and documented here rather than
- * buried as literals.
+ * R0444 (ADR-0052 D3), R0447, R0454: the elastic controller's constants.
  *
- * TARGET_FILL is the ring fill level the controller steers toward - half
- * the usable ring, so there is equal slack to absorb a burst of production
- * (toward overrun) or a burst of drain (toward underrun). DEADBAND is the
- * no-action band around the target: the controller nudges by at most ONE
- * sample per field, and only once the fill has drifted outside +/- DEADBAND,
- * so the adjustment is SLOW (a tracking loop, D3), never a per-sample
- * fixed-ratio resample. RING_CAP/16 = 256 samples ~= 4.6 ms at 55.4 kHz.
+ * TARGET_FILL is the level of THE WHOLE OUTPUT QUEUE the controller steers
+ * toward (ADR-0056 D6, amending ADR-0052 D3's observable): the ring fill
+ * plus the DMA chain's queued fresh segments x 256 plus the current
+ * segment's remainder. 2,304 samples (41.6 ms) = the code constant 2,048
+ * the ring carried before R0454, plus one 256-pair segment: the chain holds
+ * six to seven segments and the ring keeps about one segment of slack for
+ * whole-segment refills. It is also the prefill threshold: at each stage
+ * start the first link out of H_init waits until the ring holds it (D3).
+ * This is Platform Output convention C-AD1, ratified by Francesco
+ * 2026-09-11. On the polled fallback (ADR-0056 D7) the whole queue is the
+ * ring (plus the PWM FIFO, which nothing reads) and the same target applies.
+ *
+ * The control law itself is R0447's and unchanged: once per field the
+ * resample step is set from the error, err x 41 / 64, clamped to +/- 2 %
+ * (AM_AUDIO_RPI4_RS_STEP_MAX_DEV). (R0454, D6: the DEADBAND macro and the
+ * one-sample-per-field drop/duplicate law this comment used to describe
+ * were R0444's, retired by R0447; nothing used them, and the macro is gone.)
  */
-#define AM_AUDIO_RPI4_TARGET_FILL   (AM_AUDIO_RPI4_RING_CAP / 2u)   /* 2048 */
-#define AM_AUDIO_RPI4_ELASTIC_DEADBAND (AM_AUDIO_RPI4_RING_CAP / 16u) /* 256 */
+#define AM_AUDIO_RPI4_TARGET_FILL   ((AM_AUDIO_RPI4_RING_CAP / 2u) + AM_PWM_DMA_SEG_PAIRS)   /* 2304 (C-AD1) */
 #define AM_AUDIO_RPI4_RS_STEP_ONE      0x10000u  /* R0447: resample step 1.0 (16.16) */
 #define AM_AUDIO_RPI4_RS_STEP_MAX_DEV  1311u     /* R0447: +-2.0 % of 0x10000 - the controller's reach */
 
@@ -99,12 +107,11 @@ typedef struct am_audio_rpi4 {
     /*
      * R0444 (ADR-0052 D3): the elastic controller's state. It sits ON TOP
      * of the ADR-0046 tap/mix and underrun-hold (all unchanged): a SLOW
-     * once-per-field tracking loop that keeps the ring fill near
-     * AM_AUDIO_RPI4_TARGET_FILL against the ~5% producer/consumer rate
-     * mismatch R0438 measured, WITHOUT a per-sample resample. Each field it
-     * may drop the oldest queued sample (fill too high) or duplicate the
-     * newest (fill too low) - at most one, and only outside the deadband.
-     * elastic_drops/dups count those nudges (bring-up diagnostics).
+     * once-per-field tracking loop that keeps the whole output queue near
+     * AM_AUDIO_RPI4_TARGET_FILL. Since R0447 its actuator is the resample
+     * step below (rs_step), not a drop/duplicate. elastic_drops/dups are
+     * the retired R0444 law's counters; nothing increments them any more and
+     * they read 0 (kept because main.c's lines print them).
      *
      * measurement_mode makes the producer strictly DROP on overrun and the
      * controller take no fill-raising action, so nothing can pace the D5
@@ -129,14 +136,72 @@ typedef struct am_audio_rpi4 {
      * flip (A) are clean; WITH the flip (B) it crackles, in the first notes
      * of each scale. The model's own stream is exact on the host (221,680
      * taps, every value a sine value, no skip), so the gap is the core
-     * blocked inside the flip's mailbox round-trip longer than the 8-pair
-     * FIFO's 144 us. Counted here, not inferred: fifo_empty_drains = drains
-     * that found the FIFO ALREADY EMPTY (EMPT1) on entry - each is a gap
-     * that has happened; max_drain_gap = the longest interval between two
-     * drains (timer ticks). */
+     * blocked inside the flip's mailbox round-trip longer than the FIFO's
+     * run time. *[R0454: that was written as "the 8-pair FIFO's 144 us"; the
+     * FIFO is 64 words = 32 pairs, about 577 us (datasheet Figure 14 and
+     * section 8.1; R0447 boot 2's 34 pairs per refill; ADR-0056 R-AD3,
+     * pending its direct VERIFY). 144 us survives only as the polled
+     * fallback's conservative rule.]* Counted here, not inferred:
+     * fifo_empty_drains = producer/drain calls that found the FIFO ALREADY
+     * EMPTY (EMPT1) on entry - each is a gap that has happened (on the DMA
+     * path this is ADR-0056 D8's fifo_empty_seen); max_drain_gap = the
+     * longest interval between two calls (timer ticks; on the DMA path D8's
+     * max_producer_gap). */
     uint32_t fifo_empty_drains;
     uint64_t max_drain_gap;
     uint64_t last_drain_t;
+
+    /*
+     * R0454 (ADR-0056): the DMA delivery. `chain` is the board's one chain
+     * (am_pwm_dma_rpi4_open), kept even after a fallback so main.c can print
+     * its recorded status; `dma` is the same pointer while the DMA path is
+     * live and NULL on the polled path (no usable channel, a failed
+     * self-test, or a runtime fallback - sticky, D7). `dma_src` is what the
+     * chain asks this device for (the ring through the resampler).
+     */
+    am_pwm_dma_chain_t  *chain;
+    am_pwm_dma_chain_t  *dma;
+    am_pwm_dma_source_t  dma_src;
+    /* D8's device-side instruments: FULL1 in a call's sample (the DREQ
+     * threshold semantics: a level comparison keeps the FIFO near 7 words,
+     * a free-space one near full), and the resample step's range. */
+    uint32_t fifo_full_seen;
+    /* ADR-0056 A2.2(3) and A3.5: the controller's per-field instrument
+     * window - the step's range since the prime and from 250 fields after
+     * it, the end-of-run step A3's binding clause reads, the mean, the
+     * leads and the lead-corrected queue q_dl. It is a pure unit so the
+     * host can check it (am_audio_rs_window.h). */
+    am_audio_rs_window_t rs;
+    /* A3.5: `ring_dropped` is cumulative from am_audio_rpi4_reset_counters,
+     * not from the prime, so the prime records its value and the snapshot
+     * reports the window's own drops. Without that, a drop inside the
+     * window cannot be told from one before it, and q_dl's reading would
+     * be unsound. */
+    uint32_t drops_at_open;
+    /* D8's snapshot, taken at the run's end BEFORE any print
+     * (am_audio_rpi4_window_snapshot); main.c prints it. */
+    struct am_audio_rpi4_d8 {
+        int      valid;
+        int      dma;                  /* 1 = the DMA path was live at the snapshot */
+        uint32_t dma_hold_episodes;
+        uint32_t dma_late_links;
+        uint32_t min_fresh_segments;   /* 0xFFFFFFFF = no producer call in the window */
+        uint64_t max_producer_gap;     /* timer ticks */
+        uint32_t fifo_empty_seen;
+        uint32_t fifo_full_seen;
+        uint32_t ring_short;
+        am_audio_rs_snapshot_t rs;     /* A2.2(3) + A3.5; 0xFFFFFFFF = no field in the window */
+        uint32_t window_drops;         /* A3.5: ring drops inside [prime, run end] */
+        uint32_t dma_errors;
+        uint32_t dma_stalls;
+        uint32_t dma_fallbacks;
+        uint32_t final_fill;           /* the whole queue at the run's end */
+        uint32_t pwm_sta;              /* PWM_STA at the run's end (read and cleared) */
+    } d8;
+    /* D8.10 (R-AD3's VERIFY): the FULL1 -> EMPT1 time and how the FIFO was
+     * filled (am_audio_rpi4_fifo_depth_probe). */
+    uint64_t fifo_probe_ticks;
+    int      fifo_probe_method;
 
     /* D5 VERIFY diagnostics, captured at init and readable after: the
      * clock-manager control (bit 7 = BUSY/running) and divisor readbacks,
@@ -155,8 +220,19 @@ typedef struct am_audio_rpi4 {
  * static storage (ADR-0016 C10, the target's no-heap rule); it is fully
  * initialised here. The PWM clock divisor, range and GPIO routing are the
  * D5 VERIFY items - this sets documented defaults and the board confirms.
+ *
+ * R0454 (ADR-0056 D1, D7): `dma_mask` is the firmware's usable-DMA-channel
+ * mask, queried ONCE per boot by main.c (am_fb_rpi4_query_dma_mask) and
+ * passed to every init; this driver makes no mailbox call. Init runs D7's
+ * re-initialisation: a live chain is stopped first (the fallback sequence's
+ * steps 1-4), the PWM configured as before, then the chain is rewritten,
+ * armed on H_init and pacing-self-tested (a busy-wait of at most 5 ms) and
+ * the prefill entered. Any failure leaves the device on the polled path,
+ * recorded in dev->chain (main.c prints it); a fallback is sticky for the
+ * rest of the boot. Init itself still returns 0: polled delivery is a
+ * working device.
  */
-int am_audio_rpi4_init(am_audio_rpi4_t *dev);
+int am_audio_rpi4_init(am_audio_rpi4_t *dev, uint32_t dma_mask);
 
 /*
  * The HAL audio sink backed by `dev`. on_sample writes one mixed stereo
@@ -168,12 +244,17 @@ int am_audio_rpi4_init(am_audio_rpi4_t *dev);
 am_audio_sink_t am_audio_rpi4_sink(am_audio_rpi4_t *dev);
 
 /*
- * Drain the ring into the PWM FIFO: push queued samples while the FIFO has
- * room, and on an empty ring HOLD THE LAST SAMPLE (the underrun policy,
- * R1/C6). Called from the platform's own loop at the device's pace; this
- * release polls (no DMA/IRQ), which is the simplest drain a bring-up
- * measurement needs - DMA pacing is the elastic release's (§A.3). No-op if
- * the device is not ready.
+ * The producer (R0454, ADR-0056 D3/D4), called at every wait the HAL owns
+ * and every DRAIN_EVERY model steps - the same call sites and the same
+ * name as R0438's drain, so the hooks did not move. On the DMA path it
+ * issues a dsb on entry and exit (D1, section 1.3), reads the timer and
+ * PWM_STA once, and hands the chain the ring through the unchanged R0447
+ * resampler: every free segment is refilled while the ring holds a
+ * segment's worth. An underrun is the chain's hold (the last delivered pair,
+ * ADR-0046 R1 by construction, D5). On the polled path (the fallback, D7)
+ * it is R0438/R0447's drain, unchanged: push queued samples while the FIFO
+ * has room, and on an empty ring hold the last sample. No-op if the device
+ * is not ready. Never prints (it runs inside the UART's wait).
  */
 void am_audio_rpi4_drain(am_audio_rpi4_t *dev);
 
@@ -195,8 +276,36 @@ uint32_t am_audio_rpi4_pwm_sta(void);
  * dev is NULL.
  */
 uint32_t am_audio_rpi4_ring_fill(const am_audio_rpi4_t *dev);
-/* R0447: zero produced/dropped/drained/underruns/elastic_* (per-run readings). */
+/*
+ * R0454 (ADR-0056 D6): the whole output queue - the ring fill plus the DMA
+ * chain's queued fresh pairs and the current segment's remainder, read by
+ * D6's protocol. Equal to the ring fill on the polled path. The elastic
+ * controller's input and D8's final_fill.
+ */
+uint32_t am_audio_rpi4_queue_fill(am_audio_rpi4_t *dev);
+/* R0447: zero produced/dropped/drained/underruns/elastic_* (per-run readings).
+ * R0454: also D8's instruments and snapshot. */
 void am_audio_rpi4_reset_counters(am_audio_rpi4_t *dev);
+/*
+ * R0454 (ADR-0056 D8): the counter window [prime, run end]. window_open, at
+ * the prime (the stage's first second of Amiga time), reads-and-clears
+ * PWM_STA and resets every D8 counter; window_snapshot, at the run's end
+ * before any print, copies them, the whole queue (final_fill) and PWM_STA
+ * (read and cleared) into dev->d8.
+ */
+void am_audio_rpi4_window_open(am_audio_rpi4_t *dev);
+void am_audio_rpi4_window_snapshot(am_audio_rpi4_t *dev);
+/*
+ * R0454 (ADR-0056 D8.10): R-AD3's VERIFY, run at a stage end. With the
+ * FIFO full (FULL1) under the DMA, set PWM_DMAC.ENAB = 0 and time until
+ * EMPT1 (expect about 577 us for 64 words) - method 1. If FULL1 is never
+ * seen under the DMA within 1 ms (a level-comparison DREQ keeps the FIFO
+ * near 7 words), the chain is stopped, the FIFO filled by the core to
+ * FULL1 with the last delivered pair and timed the same way - method 2. 0 =
+ * not measured. The result is in dev->fifo_probe_ticks/_method. The stream
+ * is stopped afterwards: the device is not ready until the next init.
+ */
+int am_audio_rpi4_fifo_depth_probe(am_audio_rpi4_t *dev);
 uint32_t am_audio_rpi4_pwm_flags_clear(void);   /* R0447 diagnostic: PWM_STA read-and-clear */
 
 /*
@@ -210,11 +319,23 @@ void am_audio_rpi4_set_measurement_mode(am_audio_rpi4_t *dev, int on);
 
 /*
  * R0444 (ADR-0052 D3): the elastic controller, run ONCE PER FIELD by the
- * governor. A slow tracking loop: nudges the ring by at most one sample per
- * field toward AM_AUDIO_RPI4_TARGET_FILL, only once the fill has drifted
- * outside the deadband. Never a per-sample resample. No-op if dev is NULL
- * or not ready.
+ * governor. A slow tracking loop: since R0447 it sets the resample step
+ * from the fill error (err x 41 / 64, +/- 2 %); since R0454 the fill is the
+ * whole output queue (am_audio_rpi4_queue_fill, ADR-0056 D6). No-op if dev
+ * is NULL or not ready.
  */
 void am_audio_rpi4_elastic_field(am_audio_rpi4_t *dev);
+
+/*
+ * R0454 (ADR-0056 A3.5): that field's LEAD, handed over by the governor
+ * immediately after the controller's sample, on PACED fields only, as
+ * signed microseconds (the field's deadline minus the sample instant; it
+ * is negative on a field that overruns). It pairs with the fill and the
+ * step of the elastic_field call just made - never with a fresh read -
+ * and it is what q_dl subtracts to refer the queue to the deadline. An
+ * unpaced field hands over nothing and is counted in the step statistics
+ * only.
+ */
+void am_audio_rpi4_field_lead(am_audio_rpi4_t *dev, int32_t lead_us);
 
 #endif /* AMINDS_HAL_RPI4_AM_AUDIO_RPI4_H */

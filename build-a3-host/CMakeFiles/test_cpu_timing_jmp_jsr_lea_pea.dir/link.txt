@@ -1,0 +1,1 @@
+/usr/bin/cc -g CMakeFiles/test_cpu_timing_jmp_jsr_lea_pea.dir/tests/machine/test_cpu_timing_jmp_jsr_lea_pea.c.o -o test_cpu_timing_jmp_jsr_lea_pea  libaminds_machine.a

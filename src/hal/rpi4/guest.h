@@ -47,6 +47,17 @@ unsigned guest_measure_pacing(am_machine_t *m,
                               void (*drain)(void *), void *drain_ctx,
                               void (*on_field)(void *), void *field_ctx);
 
+/*
+ * R0454 (ADR-0056 D8): a hook called at the END of each paced run
+ * (guest_measure_pacing, guest_play_scale) - right after the run's loop,
+ * outside its timed interval and BEFORE the run's own "[... run]" line, so
+ * the audio driver can snapshot its counters "at the run's end, before any
+ * print". Installed once by main.c; NULL uninstalls. guest.c knows nothing
+ * of audio - it runs whatever is installed, or nothing (the shape of
+ * uart0_set_wait_hook and am_fb_rpi4_set_wait_hook).
+ */
+void guest_set_run_end_hook(void (*hook)(void *), void *ctx);
+
 /* R0447: the listening run - the scale guest, audio sink + governor callback,
  * for budget_cck colour clocks of Amiga time; returns the ratio x100. */
 unsigned guest_play_scale(am_machine_t *m,
@@ -79,9 +90,22 @@ unsigned guest_play_music(am_machine_t *m,
  *                      before the first step: the governor prime and the
  *                      audio counters' reset;
  *   on_field(ctx)    - at every PAL field boundary: the paced governor;
- *   on_status(ctx)   - inside each 5 s status line, after the machine-side
+ *   on_status(ctx, s) - inside each 5 s status line, after the machine-side
  *                      fields: appends the HAL-side ones (the audio counters,
  *                      the SoC's throttle flags); the runner ends the line.
+ *                      `s` is the line's own elapsed time in SECONDS of
+ *                      Amiga time, the same number the line prints.
+ *
+ *                      R0454 (ADR-0056 D8, Amendment A2.2(1), RATIFIED
+ *                      2026-09-11) is why it is passed. This stage NEVER
+ *                      ENDS, so D8's window [prime, run end] has no natural
+ *                      end and the amendment DECLARED one: the t = 60 s
+ *                      status. The HAL half has to recognise that instant,
+ *                      and the only honest way for it to do so is to be
+ *                      told which status this is - counting callbacks and
+ *                      calling the twelfth "60 s" would encode the runner's
+ *                      cadence in the caller, which is exactly the hidden
+ *                      constant No Magic forbids (Manifest 7.2).
  */
 int guest_run_kickstart(am_machine_t *m,
                         const am_display_sink_t *disp,
@@ -89,7 +113,7 @@ int guest_run_kickstart(am_machine_t *m,
                         void (*drain)(void *), void *drain_ctx,
                         void (*on_start)(void *),
                         void (*on_field)(void *),
-                        void (*on_status)(void *), void *ctx);
+                        void (*on_status)(void *, uint64_t), void *ctx);
 #endif
 
 #endif

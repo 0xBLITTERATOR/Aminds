@@ -1,0 +1,1 @@
+/usr/bin/cc -g CMakeFiles/test_cpu_address_error_add_sub.dir/tests/machine/test_cpu_address_error_add_sub.c.o -o test_cpu_address_error_add_sub  libaminds_machine.a

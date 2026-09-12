@@ -1,0 +1,1 @@
+/usr/bin/cc -g -Wl,--wrap=am_memory_read8 -Wl,--wrap=am_memory_read16 -Wl,--wrap=am_memory_read32 -Wl,--wrap=am_memory_write8 -Wl,--wrap=am_memory_write16 -Wl,--wrap=am_memory_write32 CMakeFiles/test_cpu_movem.dir/tests/machine/test_cpu_movem.c.o CMakeFiles/test_cpu_movem.dir/tests/machine/memfault.c.o -o test_cpu_movem  libaminds_machine.a

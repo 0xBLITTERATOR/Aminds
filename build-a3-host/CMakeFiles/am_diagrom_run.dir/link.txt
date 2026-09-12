@@ -1,0 +1,1 @@
+/usr/bin/cc -g CMakeFiles/am_diagrom_run.dir/tests/execution/am_diagrom_run.c.o -o am_diagrom_run  libaminds_machine.a
