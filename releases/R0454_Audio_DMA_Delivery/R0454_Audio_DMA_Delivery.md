@@ -1,6 +1,25 @@
 # R0454 — Audio DMA delivery: the PWM FIFO fed by the DMA engine, paced by its DREQ
 
-**Status:** OPENED 2026-09-11, the day ADR-0024 A1 (R0451) was ratified.
+**Status: READY TO FREEZE, 2026-09-12 — one by-ear item outstanding.**
+
+| gate | outcome |
+|---|---|
+| 0–2 | ADR-0056 and three amendments, **fourteen Gate 2 passes** (`docs/adr_history.md`) |
+| ratification | Francesco: the base and A1, A2 on 2026-09-11; A3 on 2026-09-12 |
+| 3 | implemented on `release/r0454-audio-dma-delivery`; `verify` 29,013 PASS / 0 FAIL on the tree merged with `main` |
+| 4 | **every instrumented item PASSES** across four sittings (`docs/gate4_result_a3.md`). A3's binding `rs_step_end` inside 65,508–65,561 on **six readings of six**; capacity **126** ≥ 115 on the DMA path; the DMA re-fetch premise and R-AD3's 64-word FIFO **discharged on silicon**; no fallback, error, stall or watchdog false trip on any boot |
+| 4, by ear | **D8.1 clean — confirmed by Francesco 2026-09-12 ("ti confermo i toni puliti"). D8.7, the SIDES, is the one item still owing**: R0438's ~3 s tone on the LEFT channel and the scale on its documented side. It has read "not reported" on every boot since 2026-09-11 and is not inferable from a log |
+| 5 | the ADR cleaned and its history moved; **the freeze itself waits on D8.7 alone** |
+
+**The one finding worth carrying forward** is A3.1's lead mechanism,
+confirmed quantitatively on the last boot: the Kickstart stage read the
+first **negative** lead in the project (−8,535 µs), the step dipped
+where 35.5 units per millisecond says it should, and the
+**lead-corrected** queue `q_dl_dmax5` moved by only **10** pairs against
+a bound of 46. The excursion is host timing and not the controller —
+measured, no longer modelled.
+
+*(Historical status:)* OPENED 2026-09-11, the day ADR-0024 A1 (R0451) was ratified.
 This follows Francesco's standing instruction to open the next release in
 the pipeline after a ratification, including a planned release whose
 recorded trigger has fired. **Gate 0 COMPLETE 2026-09-11**
@@ -86,6 +105,19 @@ n-1…n-7:
 **RATIFIED by Francesco 2026-09-11** ("ratifico R0454"), with D9's five
 decisions as recommended. Gate 3 on Opus is next. It rebases on R0456's
 merge before integrating.
+
+**Gate 3 and host Gate 4 DONE 2026-09-11** (Opus). See
+`docs/gate3_notes.md` and `docs/gate4_host_result.md`.
+- Host `verify` is green: 172 commands, including the adversarial unit.
+- Two target images are staged: R-PO, and Kickstart (R0449 + R0456 +
+  R0454).
+- **One reported conflict in the ratified text:** D7 watchdog rule 1's
+  origin false-trips on D4's legitimate late-entry path (F2).
+  - The code keeps rule 1 as ratified.
+  - A one-line amendment is proposed, with evidence.
+  - Francesco decides it before Gate 5.
+- R0456 has not merged. The integration resolutions are in the Gate 3
+  notes.
 
 **Why now: the trigger fired twice.** This release is the owner named in the
 live register (`HISTORICAL_BOOT_MILESTONE_STATE.md`, "Polled audio

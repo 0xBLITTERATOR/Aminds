@@ -1,26 +1,21 @@
 # ADR-0056 — Audio DMA delivery: the PWM FIFO fed by a DREQ-paced DMA-Lite channel from a segment chain with per-segment holds
 
-- **Status:** **Amendment A3 (R0454 final session, D8.5 like with like) PROPOSED 2026-09-11, revision 4 after Gate 2 attempts 1–3 (FAIL, FAIL, PASS WITH CONDITIONS — C-1–C-6 and m-1–m-7 applied); AWAITING FRANCESCO; see the end of this document.** **Amendment A2 (R0454 Gate 4 target findings G4T-A1–A3, D8's reading rule) RATIFIED by Francesco in writing, 2026-09-11 ("ratifico"), revision 4, with R-a; see the end of this document.** **Amendment A1 (R0454 Gate 3 finding F2, the watchdog's rule-1 origin) RATIFIED by Francesco in writing, 2026-09-11 ("Ratifico e aspetto le nuove versioni per Pi"), revision 2; see the end of this document.** **RATIFIED by Francesco in writing, 2026-09-11 ("ratifico R0454")**, revision 4, covering D9's decisions as recommended:
-  1. the ADR-0052 D3 amendment, carried in R0454 under §28.3 as inseparable from its objective;
-  2. the ≤ 0.58 ms recovery bound;
-  3. the prefill to `TARGET_FILL` (≈ 42 ms), with Kickstart's `rs_step` band reported only;
-  4. C-AD1;
-  5. R-AD3, the FIFO at 64 words, pending its VERIFY.
+- **Status:** **RATIFIED by Francesco in writing, 2026-09-11 ("ratifico
+  R0454"), with Amendments A1 and A2 ratified the same day and A3 on
+  2026-09-12 ("ratifico"). Target-validated on the Raspberry Pi 4 across
+  four of his sittings, the last on 2026-09-12.** The ratification
+  carried D9's five decisions: the ADR-0052 D3 amendment (carried here
+  under §28.3 as inseparable from this release's objective), the
+  ≤ 0.58 ms recovery bound, the prefill to `TARGET_FILL` (≈ 42 ms) with
+  Kickstart's `rs_step` band reported only, C-AD1, and R-AD3 — the FIFO
+  at 64 words, then pending its VERIFY and **since discharged on
+  silicon**: 568 µs measured against ≈ 577 µs predicted.
 
-  Gate 3 runs on Opus (rule 13). The Gate 2 history moves to the release's `docs/adr_history.md` at Gate 5.
-- **Earlier status:** PROPOSED, revision 4, 2026-09-11 (Gate 1 of R0454).
-  **Gate 2 closed: attempt 3 PASS WITH CONDITIONS**
-  (`…/docs/gate2_review_attempt3.md`). Its conditions N-1…N-6 and minors
-  n-1…n-7 are applied in this revision. **READY FOR RATIFICATION.**
-  - Gate 2 attempt 1: FAIL on revision 1's protocol.
-  - Gate 2 attempt 2 (`…/docs/gate2_review_attempt2.md`): FAIL on two
-    citation locators, with nine conditions. **The D4/D5 protocol was
-    endorsed**, including by an executable model: 1,200 randomised
-    interleavings with random evictions, and no segment skipped, repeated
-    or reordered, R1 always held, nothing rewritten while reachable.
-  - Revision 3 applies attempt 2's B-1, C-1…C-9 and m-1…m-15. The next
-    step is a mechanical verification pass (R0440's precedent), then
-    ratification by Francesco, with D9's decisions.
+  How this ADR and its three amendments were reviewed — fourteen blind
+  and mechanical Gate 2 passes in four sets, what each one changed, and
+  what the board said — is in
+  `releases/R0454_Audio_DMA_Delivery/docs/adr_history.md`.
+
 - **Date:** 2026-09-11
 - **Release:** R0454 (`releases/R0454_Audio_DMA_Delivery/`).
   - The Gate 0 record is `docs/research_gate0.md` (F-AD1–F-AD15, with
@@ -754,20 +749,12 @@ check cannot see it.
 
 ## Amendment A1 (R0454, RATIFIED 2026-09-11, revision 2) — the stall watchdog's rule 1 is timed from the first sighting of the re-linked hold
 
-**Status:** **RATIFIED by Francesco in writing, 2026-09-11 ("Ratifico e aspetto le nuove versioni per Pi")**, revision 2 (R0454 Gate 3 finding F2). The Gate 3 addendum (A1.3's ten items) follows on the release branch.
-- **Gate 2 attempt 1** (blind, Opus;
-  `releases/R0454_Audio_DMA_Delivery/docs/gate2_review_a1_attempt1.md`):
-  FAIL on one citation defect (B-1). The technical decision was endorsed.
-- **In revision 2:** B-1, C-1–C-6 and m-1–m-7 applied.
-- **Attempt 2** (mechanical verification, Opus; `gate2_review_a1_attempt2.md`):
-  every attempt-1 finding confirmed applied, and the numbers reproduced from
-  `2ff51412`. FAIL on one new locator (V-1: the review was listed as
-  branch-only evidence). V-1 and v-1–v-5 were applied.
-- **Attempt 3** (mechanical verification of V-1, Opus;
-  `gate2_review_a1_attempt3.md`): **PASS WITH CONDITIONS**. V-1 is fixed.
-  Its one condition, c-1 (alternative (b)'s worst case), and the minors
-  w-1–w-3 are applied, and c-1 was confirmed by reading the repaired
-  lines, as attempt 3 prescribed.
+**Status:** **RATIFIED by Francesco in writing, 2026-09-11 ("Ratifico e
+aspetto le nuove versioni per Pi"), revision 2** (R0454 Gate 3 finding
+F2), and **target-validated**: across the 2026-09-12 boots not one
+`fallback=stall-rule-1-hold` line appeared, so the false trip this
+amendment exists to prevent did not occur. Its three Gate 2 passes are
+in `releases/R0454_Audio_DMA_Delivery/docs/adr_history.md`.
 - **The procedure** follows the R0446 precedent: ADR-0054 D3 Amendment A1,
   raised at that release's Gate 4 under D5's failure branch, for amending a
   ratified ADR inside its own open release. The steps are a blind Gate 2,
@@ -987,34 +974,16 @@ the ratified rule makes, at the same call.
 
 ## Amendment A2 (R0454, RATIFIED 2026-09-11, revision 4) — D8 read as ratified on the Kickstart stage: a declared run end, in-run prints inside a derived budget, the band read from 5 s
 
-**Status:** **RATIFIED by Francesco in writing, 2026-09-11 ("ratifico")**, revision 4, with R-a (A2.6). It comes from R0454's Gate 4 target
-reading (boots 3 and 4, Francesco, 2026-09-11;
+**Status:** **RATIFIED by Francesco in writing, 2026-09-11
+("ratifico"), revision 4, with R-a (A2.6)**, and **target-validated on
+2026-09-12**: the declared run end it introduced is what made the
+Kickstart stage's D8 block readable at all, and every counter in it
+passed. It comes from R0454's Gate 4 target reading (boots 3 and 4,
+Francesco, 2026-09-11;
 `releases/R0454_Audio_DMA_Delivery/docs/gate4_target_boot3.md` and
-`gate4_target_boot4.md`).
-- **Gate 2 attempt 1** (blind, Opus; `gate2_review_a2_attempt1.md`):
-  FAIL on one technical finding, B-1. The diagnosis was endorsed.
-  - Revision 1's re-arm after each status's prints opened every window
-    inside the print's own starvation hold. The review reproduced it on the
-    shipped chain code: holds 1, late links 2, `min_fresh` 0.
-  - Revision 2 adopts the review's repair R-a, and applies C-1 to C-10 and
-    m-1 to m-8.
-- **Gate 2 attempt 2** (a full blind review, Opus;
-  `gate2_review_a2_attempt2.md`): FAIL on one citation (B-1, A2.4(d)'s
-  statement of the exception rule).
-  - The design was endorsed, and host-reproduced on the shipped chain code
-    and the unit's engine. The run end at t = 60 s is sound, and the
-    budget's algebra is exact at its boundary.
-  - Revision 3 applies B-1, C-1 to C-3 and m-1 to m-8.
-- **Gate 2 attempt 3** (mechanical, Opus; `gate2_review_a2_attempt3.md`):
-  FAIL on five one-line figures and citations (NB-1 to NB-5; three of them
-  came from attempt 2's own suggested wording). Revision 4 applies NB-1 to
-  NB-5 and n-1 to n-4.
-- **Gate 2 attempt 4** (mechanical, Opus; `gate2_review_a2_attempt4.md`):
-  **PASS WITH CONDITIONS.** Every figure was re-read against the captures
-  and the code. The one condition, C-1 (A2.6(1) named revision 3), is
-  applied.
-- **Ratification** is Francesco's. It is followed by a Gate 3 addendum and
-  a re-read on the target.
+`gate4_target_boot4.md`). Its four Gate 2 passes — one of which
+reproduced a real defect on the shipped chain code and supplied the
+repair — are in the same folder's `adr_history.md`.
 
 It is carried in R0454 under §28.3 for the same reason as A1: the
 instrument it corrects is R0454's own, unfrozen and not yet validated.
@@ -1335,25 +1304,26 @@ exception is admitted on it.
 
 ## Amendment A3 (R0454, RATIFIED 2026-09-12, revision 4) — D8.5's band: the end-of-run step against R0447's end-of-run band, the window reported with the instruments that explain it
 
-**Status:** **RATIFIED by Francesco 2026-09-12 ("ratifico"), revision 4**, with his two accompanying decisions recorded in A3.5. Gate 2 closed: attempt 3 PASS WITH CONDITIONS (C-1–C-6, m-1–m-7), and attempt 4, a mechanical verification pass, PASS WITH CONDITIONS (c-1–c-3, m-1–m-5). Every one is applied in this revision. It comes from R0454's final target
-session (boots A and B, 2026-09-11;
-`releases/R0454_Audio_DMA_Delivery/docs/gate4_target_bootA_final.md`,
-`gate4_target_bootB_final.md`).
-- **Francesco's disposition** was "1 Regola alla lettera", option 1 of
-  two, against the session's recommendation of a one-time exception. The
-  options are recorded verbatim in `gate4_target_bootB_final.md`. Option
-  1 was itself "serve un A3 e un'altra sessione sul Pi".
-  - R0454 did not pass Gate 4, and the DMA path does not ship.
-  - R0454 returns to its specification for this amendment and a new target
-    reading.
-- **Next:** the Gate 3 addendum on the branch, then the re-read, which
-  waits on the speed-variance reading (A3.5). The three blind Gate 2
-  reviews are
-  `releases/R0454_Audio_DMA_Delivery/docs/gate2_review_a3_attempt1.md`,
-  `…attempt2.md` and `…attempt3.md`; the mechanical verification pass of
-  revision 4 is `…attempt4.md`.
-- **Gate 3 addendum:** runs on Opus, the base ADR's rule-13 escalation,
-  unchanged (rule 14).
+**Status:** **RATIFIED by Francesco 2026-09-12 ("ratifico"), revision
+4**, with his two accompanying decisions recorded in A3.5 — the window
+reported and not binding, and the sitting deferred to the layout
+result. **Target-validated 2026-09-12:** the clause it introduced,
+`rs_step_end` inside 65,508–65,561, held on **six readings out of six**
+across three stages, and A3.1's lead mechanism was confirmed
+quantitatively — see `docs/gate4_result_a3.md`.
+
+It comes from R0454's final target session of 2026-09-11 (boots A and
+B; `releases/R0454_Audio_DMA_Delivery/docs/gate4_target_bootA_final.md`,
+`gate4_target_bootB_final.md`), at which **R0454 did not pass Gate 4**:
+Francesco's disposition was "1 Regola alla lettera", option 1 of two,
+**against** the session's recommendation of a one-time exception, and
+option 1 was itself "serve un A3 e un'altra sessione sul Pi". Its four
+Gate 2 passes and the four revisions they forced are in
+`adr_history.md`.
+
+- **Gate 3 addendum:** ran on Opus, the base ADR's rule-13 escalation,
+  unchanged (rule 14). Done, and the re-read it waited on — which was
+  itself deferred to R0460's layout result — was taken on 2026-09-12.
 - **Release (§28.3).** A3 is carried in R0454, for the same reason as A1
   and A2: "the instrument it corrects is R0454's own, unfrozen and not yet
   validated".
