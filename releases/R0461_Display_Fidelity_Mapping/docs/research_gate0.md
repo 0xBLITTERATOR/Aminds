@@ -48,12 +48,33 @@ derives it, in the model, with its AHRM citation:
   **640 periods × 256 lines** — periods 258..897 of the 908 a PAL line
   emits. Every number below is in those units.
 
-**A PAL television is 4:3.** 320 × 256 filling a 4:3 frame means the
-original's pixels were **not square**: their aspect is
-(4/3) ÷ (320/256) = **1.0667**, wider than tall. This is the fact every
-option below turns on, and it is the one this record does **not** have
-from a primary source: it is arithmetic on the 4:3 tube, and it must be
-re-sourced before ratification.
+**The pixel aspect — RESOLVED IN REVISION 3, and not as this record first
+had it.** Revision 1 wrote: *"A PAL television is 4:3. 320 × 256 filling a
+4:3 frame means the original's pixels were not square: their aspect is
+(4/3) ÷ (320/256) = 1.0667"*, and flagged it as needing a primary source
+before ratification. **That pre-condition is now DISCHARGED, and the
+answer is the opposite one:**
+
+- **1.0667 is refuted, not merely unsourced.** Its premise is that the
+  window fills the 4:3 face. The AHRM says it does not: *"To overcome the
+  distortion that can occur at the extreme edges of the screen, the
+  scanning beam sweeps over a larger area than the front face of the
+  screen can display. A starting position of ($81,$2C) centers a normal
+  size display, **leaving a border of eight low resolution pixels around
+  the display window**."*
+- **Commodore published the figure for this mode: PAL lores 44/44 —
+  square.** *"On PAL displays, the pixels of Lores screens … are square
+  … To draw a square 100 pixels wide in one of these PAL modes, you could
+  simply draw a square that is 100 pixels x 100 pixels"* (AmigaMail Vol. 2,
+  V-11; the same number the OS reports in `DisplayInfo.Resolution`). The
+  excerpt and its reliability evaluation are in
+  `docs/sources/commodore_pixel_aspect.txt`.
+- **The physical alternative is ≈ 1.040**, from the Amiga's pixel period
+  and PAL's active area — 4 % wider, and smaller than the variation the
+  1084S's own rear height control produced between sets.
+- The full weighing, including the correction of a misattribution of the
+  ratio 59 : 54 to ITU-R BT.601, is in
+  `docs/investigation_pixel_aspect.md`.
 
 ## 2. What Aminds emits today
 
@@ -88,10 +109,11 @@ shape that appears.**
 1. **Blanking is presented as picture.** The user sees a 2.9:1 band, of
    which the Amiga's own display window is a small rectangle; a real
    Amiga showed the border, never the blanking.
-2. **The aspect is wrong even for the part that is right.** With square
-   pixels the 320 × 256 window appears at 1.25:1 where the original was
-   4:3 — everything is about **6.7 % too narrow**, or equivalently too
-   tall.
+2. **The aspect is uncontrolled.** Today's rectangle is the whole field,
+   so the window's own proportion on screen is whatever 912 × 313 makes it.
+   *(Revision 1 said square pixels would be "6.7 % too narrow". That was
+   the 1.0667 premise talking, and it is refuted above: for PAL lores,
+   square is what Commodore declared the original's proportions to be.)*
 3. **The picture is small.** The window occupies about **70 %** of the
    band's width (640 of 908 periods) and four fifths of its height, inside
    a letterbox that is itself under half the screen. *(Revision 1 said "a
@@ -120,23 +142,36 @@ units the ordering inverts: **640 × 480 touches nothing horizontally —
 every emitted period appears exactly once, hires included — and costs
 8 %**, where 1024 × 768 is 40 % irregular horizontally and costs 177 %.
 
-**A is the floor.** Options B and C are the preservation trade the Roadmap
-named: **B keeps the tube's proportions and gives up the exact pixel grid;
-C keeps the exact pixel grid and gives up 6.7 % of the proportions.** They
-are mutually exclusive at integer factors — 4:3 from 320 × 256 requires a
-ratio of 1.0667 between the axes' factors, and no small integer pair gives
-it.
+**Revision 3: the trade the option table was built on does not exist.**
+The table above is the 4:3 family, and 4:3 is refuted. Under the square
+convention the candidates are the shapes of ratio 1.25, and one of them is
+exact on both axes:
+
+| geometry | horizontal from 640 periods | vertical from 256 lines | stores/field | vs today |
+|---|---|---|---|---|
+| **640 × 512** | **1:1, no map** | **×2 exact** | 327,680 | **1.16×** |
+| 1280 × 1024 | ×2 exact | ×4 exact | 1,310,720 | 4.63× |
+| 960 × 768 | ×1.5 — resamples hires | ×3 exact | 737,280 | 2.60× |
+
+**640 × 512 is the only geometry in either family in which the platform
+layer neither invents a pixel nor discards one inside the window.** It is
+what ADR-0058 revision 2 decides, on Francesco's choice of 2026-09-12.
+*(Today's figure is 312 × 908 = 283,296: a PAL field delivers 312 lines;
+the framebuffer's 313th row is the wrap line.)*
 
 ## 6. What Gate 1 needs from Francesco
 
-The question is his, and it is exactly the one the Roadmap reserved:
+**Revision 3 restates the question as it actually resolved.** Revision 1
+put it as *"Do we preserve the pixels, or the proportions?"*, and Francesco
+answered "the proportions". The investigation then showed the two are not
+opposites: **for PAL lores, the original's declared proportions are
+square.** Told that, he chose square pixels and 640 × 512 (2026-09-12).
 
-> **Do we preserve the pixels, or the proportions?**
+What remained genuinely open, and what he decided:
+- **the convention** — Commodore's declared 1 : 1, against the physical
+  ≈ 1.040. He took the declared one;
+- **the geometry** — 640 × 512, where nothing is resampled.
 
-with a third answer available — **present the window as it is (A) and
-decide the rest later** — which costs nothing now and leaves both doors
-open.
-
-Gate 1 writes the ADR around his answer, and re-sources the two values
-this record flagged: the standard window from the AHRM itself, and the
-4:3 assumption behind the 1.0667 pixel aspect.
+**Both values this record flagged are now sourced:** the standard window
+from the AHRM excerpt, and the pixel aspect from Commodore's own
+publication. Gate 1's ADR-0058 revision 2 carries them.
