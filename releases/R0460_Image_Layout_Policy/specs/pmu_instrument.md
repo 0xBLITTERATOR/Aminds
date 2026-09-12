@@ -12,13 +12,30 @@ Today the project can only observe that it is.
 
 ## 2. Interface
 
-One HAL unit, `src/hal/rpi4/am_pmu_rpi4.c/.h`, extended (not duplicated):
+One HAL unit, `src/hal/rpi4/am_pmu_rpi4.c/.h`, extended (not duplicated).
+
+**Two things about that unit change, and they are named because they are
+contracts, not details** (Gate 2 attempt 2, N-12):
+- the unit is today **entirely inside `#ifdef AM_ENGINE_PROFILE`**, and its
+  header says *"Compiled only into the research build … never the shipped
+  kernel"*. The measurement API below **ships**, so that guard and that
+  sentence are removed for it;
+- **`am_engine_prof_now()` and the engine-profile hooks stay behind
+  `AM_ENGINE_PROFILE`.** The model's profile cycle source must not ship
+  with the instrument.
+- The wrap logic is **recovered from commit `77acada7`**, which is not an
+  ancestor of `main` and whose code is not in the working tree: Gate 3
+  ports it rather than citing it.
+
+The interface:
 
 ```c
 /* Programme the six event counters and the cycle counter, reset them,
- * enable, and probe. Returns 1 when the probe shows the counters
- * advancing, 0 when they do not: a 0 VOIDS the reading and must be
- * printed as such, never silently ignored. */
+ * enable, and probe. Returns 1 when the counters that MUST advance did:
+ * PMCCNTR_EL0, INST_RETIRED, L1I_CACHE and BR_PRED. A zero on
+ * L1I_CACHE_REFILL, BR_MIS_PRED or L1D_CACHE_REFILL is a legitimate
+ * reading over a short spin on a healthy board and is NOT a probe
+ * failure. A 0 VOIDS the reading and is printed as such. */
 int      am_pmu_rpi4_begin(void);
 /* Poll PMOVSCLR_EL0, accumulate one software high word per counter and
  * clear the flags. Cheap: one mrs, and an msr only when a flag is set. */
@@ -29,7 +46,18 @@ void     am_pmu_rpi4_end(am_pmu_rpi4_reading_t *out);
 
 `am_pmu_rpi4_reading_t` carries, per counter, the 64-bit total and its wrap
 count; plus `PMCCNTR_EL0`, `PMCR_EL0.N`, `PMCEID0_EL0`, `PMCEID1_EL0`,
-`MIDR_EL1`, `CNTFRQ_EL0`, and the probe's verdict.
+`MIDR_EL1`, `CNTFRQ_EL0`, the probe's verdict — **and the board's
+`throttled` word and temperature, with an explicit "no reply" case**.
+
+**The throttle and temperature are not PMU state** (Gate 2 attempt 2,
+N-14). They come from the VideoCore mailbox, which is a different device
+with its own cache-maintenance protocol and its own bounded-poll failure
+mode, and today the only implementation lives inside the R-PO stage of
+`main.c`, which three of the eight boots never reach. Gate 3 recovers
+`77acada7`'s `mbox_query` into a HAL unit of its own, `am_board_rpi4`,
+which owns that state (§15.6); the reading carries its result. **A "no
+reply" is a validity failure of that boot, not a blank field**, because
+`throttled = 0x0` is a pre-declared validity condition.
 
 **Ownership (§15.6).** The counters' shadow state — the wrap high words and
 the snapshot — belongs to this unit alone. The prior instrument split it
@@ -64,24 +92,55 @@ Programming, once, before the timed run:
 1. `MDCR_EL2.TPM` and `TPMCR` are already clear — `boot.S` clears them
    unconditionally (§7 below).
 2. `PMCR_EL0.E = 0` (stop), then for each counter *n*:
-   `PMSELR_EL0 = n`; `PMEVTYPERn_EL0 = event` with **P = U = 0** so EL1 and
-   EL0 both count (the reset value is not architecturally guaranteed).
+   `PMEVTYPERn_EL0 = event`, written directly, with **P = U = 0** so EL1
+   and EL0 both count (the reset value is not architecturally guaranteed).
+   `PMSELR_EL0` is **not** used: it selects for `PMXEVTYPER_EL0`, and the
+   direct write does not need it (attempt 2's m-B; the prior art in
+   `77acada7` writes `PMEVTYPERn_EL0` directly too).
 3. `PMCCFILTR_EL0 = 0`.
 4. `PMOVSCLR_EL0 = 0xFFFFFFFF` (clear stale flags).
 5. `PMCNTENSET_EL0 = 0x8000003F` (six event counters and the cycle
    counter).
-6. `PMCR_EL0 |= E | P | C | LC`, then `isb`.
+6. `PMCR_EL0 |= E | P | C | LC`, then `isb`. **`LC` is set for continuity
+   with the prior art and nothing here depends on it**: in AArch64
+   `PMCCNTR_EL0` is 64 bits and its overflow flag is never read. The bit's
+   own definition is not cited, because no decision rests on it (attempt
+   1's m-6, attempt 2's m-C).
 7. **The probe:** read every counter, spin a loop the compiler cannot
-   remove, read again. Every enabled counter that is expected to advance
-   must have advanced. A failure returns 0 and the reading is void.
-8. Read and record `PMCR_EL0.N`, `PMCEID0/1_EL0`, `MIDR_EL1`, `CNTFRQ_EL0`.
+   remove, read again.
+   - **Must advance:** `PMCCNTR_EL0`, `INST_RETIRED`, `L1I_CACHE`,
+     `BR_PRED`. If any of these is still zero, the counters are not
+     counting: return 0, and the reading is void.
+   - **May legitimately read zero** over a short spin on a healthy board:
+     `L1I_CACHE_REFILL`, `BR_MIS_PRED`, `L1D_CACHE_REFILL`. A zero here is
+     a reading, not a failure.
+   - *(Gate 2 attempt 2, N-3: "every enabled counter that is expected to
+     advance" left the set unnamed, and the plain reading — all six —
+     would have voided every boot of a healthy board through the sitting's
+     own validity clause.)*
+8. **Re-zero after the probe:** `PMCR_EL0.P|C` again, so the probe's own
+   spin is not inside the run's totals (N-15).
+9. Read and record `PMCR_EL0.N`, `PMCEID0/1_EL0`, `MIDR_EL1`, `CNTFRQ_EL0`.
+   **`PMCR_EL0.N` read at Non-secure EL1 with EL2 implemented reads back
+   `MDCR_EL2.HPMN`**, so acceptance's `n=6` **is** the HPMN check,
+   performed on the board and printed rather than assumed (N-4 of attempt
+   1's B-4; attempt 2's m-H).
+
+**Where the bracket sits (N-15).** `am_pmu_rpi4_begin()` completes
+immediately before R0375's own `CNTPCT` start read, and
+`am_pmu_rpi4_end()` runs immediately after its stop read, so the cycle
+count and the wall clock measure the same interval to within the
+instrument's own cost.
 
 During the run: `am_pmu_rpi4_poll()` **at the twenty line boundaries of the
 frozen R0375 guest**, which are ~0.55 s apart.
-- **The margin, derived.** The fastest counter is `INST_RETIRED`: at the
-  IPC this board measured (2.16) and ~1.5 GHz, that is ~3.2×10⁹ per second,
-  so 2³² is reached in ~1.3 s. A poll every 0.55 s is a **2.4× margin**
-  against a double wrap, which is the only thing that loses a count.
+- **The margin, derived at its worst case** (Gate 2 attempt 2, m-A).
+  Twenty boundaries bound **nineteen** intervals, and the widest interval
+  belongs to the slowest image: 11.913 s / 19 = **0.627 s**. The fastest
+  counter is `INST_RETIRED`: at this board's measured IPC (2.16) and
+  ~1.5 GHz that is ~3.2 × 10⁹ per second, so 2³² is reached in **1.33 s**.
+  The margin against a double wrap — the only thing that loses a count — is
+  therefore **2.1×**, and **1.5×** even at the A72's 3-issue ceiling.
 - **No poll is inside the model's step loop**, and none is inside
   `src/machine`. The cost is twenty reads in a whole run.
 
@@ -93,7 +152,7 @@ One block, after the timed run and before any other print, on every image
 of the matrix:
 
 ```
-[PMU] midr=0x… n=6 pmceid0=0x… probe=ok cntfrq=54000000
+[PMU] midr=0x… n=6 pmceid0=0x… pmceid1=0x… probe=ok cntfrq=54000000
 [PMU] cycles=… inst_retired=…(w=…) l1i_refill=…(w=…) l1i=…(w=…)
 [PMU] br_mis=…(w=…) br_pred=…(w=…) l1d_refill=…(w=…)
 [PMU] ipc=… l1i_miss_per_1k_inst=… br_mis_pct=… l1d_miss_per_1k_inst=…
@@ -126,8 +185,14 @@ reads rates, not raw counts.
 - **`src/hal/rpi4/guest.c`:** the twenty line boundaries call the poll. No
   other call site.
 - **`main.c`:** prints the block.
-- **`tools/check_rpi4_boot_image.sh`:** a clause that the `mrs`/`msr` of
-  the PMU appear only in `am_pmu_rpi4.c` and `boot.S`.
+- **The confinement check is source-level, not image-level** (Gate 2
+  attempt 2, N-13). Under `-flto` an inlined `am_pmu_rpi4_poll()` leaves no
+  symbol for the image-level script to attribute its `mrs` to — the project
+  has already recorded LTO making three of that script's symbol checks
+  vacuous (R0435 D3). So the clause goes where it can bite: a
+  per-translation-unit sweep in the style of `tests/check_bus_discipline.sh`
+  asserting that the PMU's `mrs`/`msr` appear only in `am_pmu_rpi4.c` and
+  `boot.S`.
 
 ## 8. Acceptance
 
