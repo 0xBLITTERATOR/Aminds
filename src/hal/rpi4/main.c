@@ -216,7 +216,7 @@ static void audio_drain_cb(void *ctx)
 /* R-PO: a display sink that reads NOTHING (the bus still calls
  * am_chipset_display_line and this on_line, but no pixels are copied), to
  * split the framebuffer cost into the per-line hook+accessor vs the actual
- * 912-pixel copy. */
+ * per-window copy (R0461: 640 periods x 2 rows, not 912 x 1). */
 static void nullfill_on_line(void *ctx, const am_display_line_t *line)
 {
     (void)ctx;
@@ -239,28 +239,61 @@ static void efficient_on_line(void *ctx, const am_display_line_t *line)
 {
     am_fb_rpi4_t *fb = (am_fb_rpi4_t *)ctx;
     uint32_t *row;
+    uint32_t *row2;
     uint32_t x;
     uint32_t n;
+    uint32_t win_row;
+    uint32_t top;
 
     if (fb == NULL || !fb->ready || line == NULL) {
         return;
     }
-    if (line->vpos >= fb->height) {
+    /*
+     * R0461 (ADR-0058 D1/D3): the SAME crop as the shipped sink, to the
+     * letter. This stage is a measurement replica; a replica that
+     * presents a different rectangle measures a path that does not
+     * ship, and ADR-0058 D4 declares such a reading VOID. The crop is
+     * therefore part of the replica, not an optional extra.
+     */
+    if (line->vpos < AM_CHIPSET_PAL_STD_WINDOW_FIRST_LINE) {
         return;
     }
-    n = line->units;
+    win_row = (uint32_t)(line->vpos - AM_CHIPSET_PAL_STD_WINDOW_FIRST_LINE);
+    if (win_row >= AM_CHIPSET_PAL_STD_WINDOW_LINES) {
+        return;
+    }
+    top = win_row * 2u;
+    if (top + 1u >= fb->height) {
+        return;
+    }
+    n = 0u;
+    if (line->units > AM_CHIPSET_PAL_STD_WINDOW_FIRST_PERIOD) {
+        n = line->units - AM_CHIPSET_PAL_STD_WINDOW_FIRST_PERIOD;
+    }
+    if (n > AM_CHIPSET_PAL_STD_WINDOW_PERIODS) {
+        n = AM_CHIPSET_PAL_STD_WINDOW_PERIODS;
+    }
     if (n > fb->width) {
         n = fb->width;
     }
     row = (uint32_t *)(void *)((uint8_t *)fb->base
-                               + (uintptr_t)line->vpos * fb->pitch);
+                               + (uintptr_t)top * fb->pitch);
+    row2 = (uint32_t *)(void *)((uint8_t *)row + (uintptr_t)fb->pitch);
     for (x = 0u; x < n; x++) {
-        uint32_t c = (uint32_t)line->colour[x];
+        uint32_t c = (uint32_t)line->colour[x
+                        + AM_CHIPSET_PAL_STD_WINDOW_FIRST_PERIOD];
         uint32_t r = (c >> 8) & 0xFu;
         uint32_t g = (c >> 4) & 0xFu;
         uint32_t b = c & 0xFu;
+        uint32_t v = (r | (r << 4)) | ((g | (g << 4)) << 8)
+                   | ((b | (b << 4)) << 16);
 
-        row[x] = (r | (r << 4)) | ((g | (g << 4)) << 8) | ((b | (b << 4)) << 16);
+        row[x] = v;
+        row2[x] = v;
+    }
+    for (; x < AM_CHIPSET_PAL_STD_WINDOW_PERIODS && x < fb->width; x++) {
+        row[x] = 0u;
+        row2[x] = 0u;
     }
 }
 
@@ -288,23 +321,56 @@ static void lut_on_line(void *ctx, const am_display_line_t *line)
 {
     am_fb_rpi4_t *fb = (am_fb_rpi4_t *)ctx;
     uint32_t *row;
+    uint32_t *row2;
     uint32_t x;
     uint32_t n;
+    uint32_t win_row;
+    uint32_t top;
 
     if (fb == NULL || !fb->ready || line == NULL) {
         return;
     }
-    if (line->vpos >= fb->height) {
+    /*
+     * R0461 (ADR-0058 D1/D3): the SAME crop as the shipped sink, to the
+     * letter. This stage is a measurement replica; a replica that
+     * presents a different rectangle measures a path that does not
+     * ship, and ADR-0058 D4 declares such a reading VOID. The crop is
+     * therefore part of the replica, not an optional extra.
+     */
+    if (line->vpos < AM_CHIPSET_PAL_STD_WINDOW_FIRST_LINE) {
         return;
     }
-    n = line->units;
+    win_row = (uint32_t)(line->vpos - AM_CHIPSET_PAL_STD_WINDOW_FIRST_LINE);
+    if (win_row >= AM_CHIPSET_PAL_STD_WINDOW_LINES) {
+        return;
+    }
+    top = win_row * 2u;
+    if (top + 1u >= fb->height) {
+        return;
+    }
+    n = 0u;
+    if (line->units > AM_CHIPSET_PAL_STD_WINDOW_FIRST_PERIOD) {
+        n = line->units - AM_CHIPSET_PAL_STD_WINDOW_FIRST_PERIOD;
+    }
+    if (n > AM_CHIPSET_PAL_STD_WINDOW_PERIODS) {
+        n = AM_CHIPSET_PAL_STD_WINDOW_PERIODS;
+    }
     if (n > fb->width) {
         n = fb->width;
     }
     row = (uint32_t *)(void *)((uint8_t *)fb->base
-                               + (uintptr_t)line->vpos * fb->pitch);
+                               + (uintptr_t)top * fb->pitch);
+    row2 = (uint32_t *)(void *)((uint8_t *)row + (uintptr_t)fb->pitch);
     for (x = 0u; x < n; x++) {
-        row[x] = g_rpo_lut[line->colour[x] & 0x0FFFu];
+        uint32_t v = g_rpo_lut[line->colour[x
+                        + AM_CHIPSET_PAL_STD_WINDOW_FIRST_PERIOD] & 0x0FFFu];
+
+        row[x] = v;
+        row2[x] = v;
+    }
+    for (; x < AM_CHIPSET_PAL_STD_WINDOW_PERIODS && x < fb->width; x++) {
+        row[x] = 0u;
+        row2[x] = 0u;
     }
 }
 
@@ -1026,14 +1092,35 @@ void kernel_main(uint64_t entry_exception_level)
              * the real custom-register decode (am_chipset_custom_write_offset,
              * $180) between chunked field-elapses, exactly as a CPU write
              * to $DFF180 would reach it. With no bitplane DMA, Denise
-             * emits COLOR00 across the whole line, so each band is a full
-             * 912-period-wide stripe. Reading top to bottom, the bands
-             * prove three things at once: pixels reach the display, the
-             * granted geometry's full extent is drawn (912x313 unless the
-             * firmware granted less - the rectangle's size IS the D4
-             * datum), and vpos maps to framebuffer rows IN ORDER. It does
-             * NOT prove per-column playfield mapping - that needs real
-             * bitplane content and is a later Platform Output release's.
+             * emits COLOR00 across the whole line, so each band is a
+             * stripe the full presented width.
+             *
+             * R0461 (ADR-0058 D1/D3) CHANGES WHAT THIS STAGE LOOKS LIKE,
+             * and the change is written down here BEFORE the session so
+             * the photograph is read against an expectation, not against
+             * a memory. The bands are still chosen from the real vpos by
+             * vpos*8/313, so their edges fall at vpos 40, 79, 118, 157,
+             * 196, 235 and 274; the presented window is vpos 44..299.
+             * Therefore:
+             *   - RED (band 0, vpos 0..39) is entirely ABOVE the window
+             *     and is NOT SHOWN. Seven bands appear, not eight.
+             *   - GREEN is first and is PARTIAL: 35 of its 39 lines
+             *     (vpos 44..78), 70 of the 512 rows.
+             *   - blue, yellow, cyan, magenta and white appear whole,
+             *     78 rows each.
+             *   - ORANGE is last and is PARTIAL the other way: 26 of its
+             *     39 lines (vpos 274..299), 52 rows, and it reaches the
+             *     BOTTOM EDGE of the picture.
+             * An eighth stripe, a red one anywhere, or orange not
+             * touching the bottom would each mean the crop is wrong.
+             *
+             * Reading top to bottom, the bands prove three things at
+             * once: pixels reach the display, the presented rectangle is
+             * filled edge to edge (640x512 unless the firmware granted
+             * less - the rectangle's size IS the D4 datum), and vpos maps
+             * to framebuffer rows IN ORDER. It does NOT prove per-column
+             * playfield mapping - that needs real bitplane content and is
+             * a later Platform Output release's.
              *
              * Single-buffered and free-running (ADR-0044 D3): tearing and
              * the real refresh rate are expected, not defects.
@@ -1088,11 +1175,15 @@ void kernel_main(uint64_t entry_exception_level)
             am_fb_rpi4_flush(&g_fb);
 
             uart0_puts("[R0436] painted eight line-aligned COLOR00 bands over one\n");
-            uart0_puts("        field with the framebuffer sink attached - expect\n");
-            uart0_puts("        EIGHT clean horizontal stripes (red, green, blue,\n");
-            uart0_puts("        yellow, cyan, magenta, white, orange) top-to-bottom,\n");
-            uart0_puts("        orange ONLY at the bottom, no mid-line seam. That IS\n");
-            uart0_puts("        the pixel path; a black screen means it FAILED.\n");
+            uart0_puts("        field with the framebuffer sink attached. R0461\n");
+            uart0_puts("        presents ONLY the PAL window (vpos 44..299), so the\n");
+            uart0_puts("        red band is above it and does NOT appear - expect\n");
+            uart0_puts("        SEVEN clean horizontal stripes: green (short, 70 of\n");
+            uart0_puts("        512 rows), blue, yellow, cyan, magenta, white (78\n");
+            uart0_puts("        rows each), orange (short, 52 rows) reaching the\n");
+            uart0_puts("        BOTTOM edge, no mid-line seam. Eight stripes, any\n");
+            uart0_puts("        red, or orange short of the bottom = the crop is\n");
+            uart0_puts("        wrong. That IS the pixel path; black means FAILED.\n");
             (void)am_machine_detach_display_sink(&g_machine);
             (void)am_machine_shutdown(&g_machine);
         }
