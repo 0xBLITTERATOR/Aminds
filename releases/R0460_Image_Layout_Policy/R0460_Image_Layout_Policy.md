@@ -10,6 +10,9 @@ Two of §28.3's conditions apply, and neither belongs to another release's
 objective:
 - **new technical specifications are required** — a build-layout policy
   the project does not have today;
+- **an architectural decision modifies existing boundaries** — the
+  ADR-0008 bootstrap amendment and the link-time contract of ADR-0057 D3
+  (attempt 2's m-F);
 - **how fast the reconstructed machine runs on the reference target**,
   which Francesco ruled is Historical Fidelity and not optimisation
   (2026-09-04), and which two binding items are read against.
@@ -87,5 +90,7 @@ named candidates, and no counter has yet been read.
 `specs/image_layout_policy.md`; ADR-0057 revision 2 PROPOSED.
 **Gate 2**: attempt 1 FAIL (`docs/gate2_review_attempt1.md`), attempt 2
 **PASS WITH CONDITIONS** (`docs/gate2_review_attempt2.md`) — nineteen
-conditions and ten minors, all applied in ADR-0057 revision 3 and the two
-specifications. A verification pass, then ratification.
+conditions and ten minors; attempt 3, a blind verification pass,
+**PASS WITH CONDITIONS** (`docs/gate2_review_attempt3.md`) — twelve
+conditions and ten minors, all edits. Every one applied in **ADR-0057
+revision 4** and the two specifications. **Awaiting ratification.**

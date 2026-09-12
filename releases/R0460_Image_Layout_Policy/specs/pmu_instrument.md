@@ -40,7 +40,9 @@ int      am_pmu_rpi4_begin(void);
 /* Poll PMOVSCLR_EL0, accumulate one software high word per counter and
  * clear the flags. Cheap: one mrs, and an msr only when a flag is set. */
 void     am_pmu_rpi4_poll(void);
-/* Stop counting and latch: 64-bit totals = counter + (wraps << 32). */
+/* Stop counting and latch. Event counters: 64-bit total = counter +
+ * (wraps << 32). Cycle counter: the raw 64-bit PMCCNTR_EL0 read, with its
+ * bit-31 flag count carried beside it as a diagnostic, never added. */
 void     am_pmu_rpi4_end(am_pmu_rpi4_reading_t *out);
 ```
 
@@ -107,10 +109,17 @@ Programming, once, before the timed run:
    overflow recorded in PMOVSR[31]: 0 Overflow on increment that changes
    PMCCNTR_EL0[31] from 1 to 0. 1 Overflow on increment that changes
    PMCCNTR_EL0[63] from 1 to 0."*
-   (`docs/sources/a72_trm_r0p3_pmcr_el0_lc.txt`). So the cycle count is
-   free of wrapping **because LC is set**, not by nature — and the prior
-   art's comment (*"LC … required: a 30 s run at 1.5 GHz is 4.5e10 cycles,
-   past 2^32"*) is right.
+   (`docs/sources/a72_trm_r0p3_pmcr_el0_lc.txt`).
+   **What that quotation carries, and only that** *(attempt 3's C-7)*: with
+   `LC` = 1 the cycle counter's **overflow flag** moves from bit 31 to bit
+   63. Whether `PMCCNTR_EL0` *counts* past 2³² with `LC` = 0 is an
+   **architectural** question about AArch64, and it belongs to DDI 0487,
+   which this release has not consulted (Gate 0 §3, B-6). It is left open
+   and discharged operationally: `LC` is set, the bit-31 flag is watched as
+   a diagnostic (below), and the IPC plausibility check would catch a lost
+   wrap. The prior art's comment (*"LC … required: a 30 s run at 1.5 GHz is
+   4.5e10 cycles, past 2^32"*) is consistent with that and is not relied on
+   as the source.
    *[Corrected 2026-09-12, on Francesco's question about the Manifest:
    attempt 1's m-6 and attempt 2's m-C were answered by saying nothing
    depended on `LC`. Something does — the whole argument that cycles cannot
@@ -143,10 +152,15 @@ instrument's own cost.
 
 During the run: `am_pmu_rpi4_poll()` **at the twenty line boundaries of the
 frozen R0375 guest**. It reads `PMOVSCLR_EL0` and accumulates a high word
-for each of the six event counters **and for bit 31, the cycle counter's
-own overflow flag** — belt and braces: if `LC` were ever cleared or
-unimplemented, the poll would count the wraps instead of losing them, and
-the reading would say so rather than reading plausibly and being wrong.
+for each of the six event counters, **and separately counts bit 31, the
+cycle counter's own overflow flag, as a diagnostic** *(attempt 3's C-8)*.
+- **The cycle total is the raw 64-bit `PMCCNTR_EL0` read.** The bit-31
+  count is **never added to it**: with `LC` = 1 that flag must read **0**,
+  and if it does not, the reading is **void** — because either `LC` did not
+  take, or the counter behaves differently from the design's assumption,
+  and in both cases the number cannot be trusted.
+- It is printed as `cycles=…(w31=…)`, so the rule that a counter printed
+  without its wrap count is unreadable holds for the cycle counter too.
 - **The margin, derived at its worst case** (Gate 2 attempt 2, m-A).
   Twenty boundaries bound **nineteen** intervals, and the widest interval
   belongs to the slowest image: 11.913 s / 19 = **0.627 s**. The fastest
@@ -166,7 +180,7 @@ of the matrix:
 
 ```
 [PMU] midr=0x… n=6 pmceid0=0x… pmceid1=0x… probe=ok cntfrq=54000000
-[PMU] cycles=… inst_retired=…(w=…) l1i_refill=…(w=…) l1i=…(w=…)
+[PMU] cycles=…(w31=…) inst_retired=…(w=…) l1i_refill=…(w=…) l1i=…(w=…)
 [PMU] br_mis=…(w=…) br_pred=…(w=…) l1d_refill=…(w=…)
 [PMU] ipc=… l1i_miss_per_1k_inst=… br_mis_pct=… l1d_miss_per_1k_inst=…
 [PMU] throttled=0x… temp=…

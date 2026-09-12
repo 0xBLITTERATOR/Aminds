@@ -1,9 +1,13 @@
 # R0460 — Gate 0 research: what the target's instruction side actually is, and what the toolchain actually does
 
-**Revision 2, 2026-09-12**, after Gate 2 attempt 1 (FAIL): the sources are
-re-cut and verified, the project's own prior art is swept and used, the
-static analysis is corrected to the guest's real hot path, and the
-escalation is recorded.
+**Revision 3, 2026-09-12.** Revision 2 answered Gate 2 attempt 1 (FAIL):
+the sources re-cut and verified, the project's own prior art swept and
+used, the static analysis corrected to the guest's real hot path, the
+escalation recorded. Revision 3 adds attempt 2's citation conditions (the
+missing excerpts, the corrected PMCEID0 bit list, Table 11-24's tail),
+attempt 3's (PMOVSCLR's own row, the verifier made comment-blind), and the
+corpus correction Francesco's question prompted: §4.3.1 **does** carry a
+host-platform ground truth, and this record had said it did not.
 
 **Model, as configured (§7.2; rule 14).** Opus 5, the orchestrating
 session. No milestone override applies (the Machine Timing design phase

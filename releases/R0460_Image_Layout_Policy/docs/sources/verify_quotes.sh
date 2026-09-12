@@ -8,7 +8,11 @@ set -u
 cd "$(dirname "${BASH_SOURCE[0]}")"
 FAIL=0
 check() {  # check <file> <string>
-    if LC_ALL=C /bin/grep -a -q -F "$2" "$1"; then
+    # Comment lines are stripped first: a check must match the SOURCE's own
+    # text, never this repository's annotation of it. Without that, a file
+    # whose header names a register it does not quote reports PASS on its
+    # own comment (attempt 3's C-2).
+    if LC_ALL=C /bin/grep -a -v '^#' "$1" | LC_ALL=C /bin/grep -a -q -F "$2"; then
         echo "  [PASS] $1: \"$2\""
     else
         echo "  [FAIL] $1 does NOT contain: \"$2\""
@@ -32,12 +36,14 @@ check $F "Return stack"
 F=a72_trm_r0p3_pmu_events.txt
 for m in L1I_CACHE_REFILL L1I_TLB_REFILL L1D_CACHE_REFILL L1D_CACHE INST_RETIRED \
          BR_MIS_PRED CPU_CYCLES BR_PRED L1I_CACHE L2D_CACHE_REFILL \
-         0x01 0x03 0x08 0x10 0x11 0x12 0x14 0x17; do
+         TTBR_WRITE_RETIRED BUS_CYCLES CHAIN L1D_CACHE_LD \
+         0x01 0x03 0x08 0x10 0x11 0x12 0x14 0x17 0x1C 0x1E 0x40; do
     check $F "$m"
 done
 check a72_trm_r0p3_pmu_counters_and_access.txt "The processor PMU provides six counters"
 check a72_trm_r0p3_pmu_register_widths.txt "RW 32-bit Performance Monitors Event Count Registers"
 check a72_trm_r0p3_pmu_register_widths.txt "PMOVSCLR_EL0"
+check a72_trm_r0p3_pmu_register_widths.txt "RW 32-bit Performance Monitors Overflow Flag Status Register"
 check a72_trm_r0p3_mdcr_el2_hpmn.txt "Defines the number of Performance Monitors counters that are accessible from Non-"
 check a72_trm_r0p3_pmceid.txt "PMCEID0_EL0"
 check a72_trm_r0p3_pmcr_el0_lc.txt "Long cycle count enable"

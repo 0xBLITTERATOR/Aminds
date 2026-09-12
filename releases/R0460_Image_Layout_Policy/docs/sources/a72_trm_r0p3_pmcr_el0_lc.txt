@@ -1,6 +1,8 @@
-# Arm Cortex-A72 MPCore TRM r0p3 - PMCR_EL0.LC, the bit that decides whether the
-# cycle counter overflows at 32 or at 64 bits. This is load-bearing for R0460:
-# with LC = 1 the cycle count cannot wrap over an eleven-second run.
+# Arm Cortex-A72 MPCore TRM r0p3 - PMCR_EL0.LC, the bit that selects WHICH
+# PMCCNTR_EL0 bit raises the overflow flag in PMOVSR[31]. That is what this
+# passage says, and all it says: whether the counter COUNTS past 2^32 with
+# LC = 0 is an architectural question for DDI 0487, which R0460 has not
+# consulted. R0460 sets LC = 1 and watches the bit-31 flag as a diagnostic.
 # Extracted 2026-09-12; verified by verify_quotes.sh.
 Reserved, RES0.
 

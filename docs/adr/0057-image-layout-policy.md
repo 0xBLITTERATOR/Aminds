@@ -1,9 +1,11 @@
 # ADR-0057 — The image layout policy, and the instrument that decides it
 
-- **Status:** PROPOSED, **revision 3**, 2026-09-12 (Gate 1 of R0460).
-  Gate 2: attempt 1 FAIL (six blocking findings), **attempt 2 PASS WITH
-  CONDITIONS** (nineteen conditions, ten minors) — all applied in this
-  revision. A verification pass, then Francesco's ratification.
+- **Status:** PROPOSED, **revision 4**, 2026-09-12 (Gate 1 of R0460).
+  Gate 2: attempt 1 FAIL (six blocking findings); **attempt 2 PASS WITH
+  CONDITIONS** (nineteen conditions, ten minors); **attempt 3, a blind
+  verification pass, PASS WITH CONDITIONS** (twelve conditions, ten
+  minors, all edits). Every one is applied in this revision. **Awaiting
+  Francesco's ratification.**
 - **Gate 3 runs on Opus** (rule 13; the escalation finding is recorded in
   `docs/research_gate0.md`, and the Gate 0/1 model deviation with it, per
   rule 14).
@@ -105,8 +107,11 @@ here are the ones a reviewer must be able to check:
    wrapped … the printed values are residues modulo 2³²"*), and the repair
    is committed code (`77acada7`). R0460 uses it: `PMOVSCLR_EL0` is polled
    **at the frozen guest's twenty line boundaries**, 0.55 s apart, a 2.4×
-   margin against a double wrap — **outside the model's step loop**, which
-   was the constraint revision 1 wrote and then made unsatisfiable.
+   margin against a double wrap at the sitting's **worst case** (the
+   slowest image's 11.913 s over nineteen intervals is 0.627 s against a
+   1.33 s wrap period; 1.5× even at the core's 3-issue ceiling) —
+   **outside the model's step loop**, which was the constraint revision 1
+   wrote and then made unsatisfiable.
    **Every counter prints with its wrap count; one printed without it is
    unreadable.**
 3. **The six events are two measured pairs and two singletons, not six
@@ -192,10 +197,16 @@ the platform build and the model's symbols.
   more than 3 % — 300× the board's measured repeatability — the attribution
   is recorded as **failed**, the policy is chosen on the wall clock, and the
   mechanism stays a residual with an owner.
-- **The policy** is the fastest **selectable** candidate that also keeps its
-  two same-source images within 1 %, keeps C5 within 1 % of C4, and reads
-  capacity ≥ 115. **If nothing survives, the policy is C0** — declared
-  rather than inherited — with the residual recorded.
+- **The policy** is the fastest **selectable** candidate — C0 or C4, and
+  those two only — that also keeps its two same-source images within 1 %,
+  keeps C5 within 1 % of C4 in both configurations, and reads **capacity
+  ≥ 115 and busy+output ≥ 1.15×** (RTF-3's operational criterion). **If
+  nothing survives, the policy is C0** — declared rather than inherited —
+  with the residual recorded.
+- **Validity** also requires each boot's `INST_RETIRED` to be within ±2 %
+  of the boot-1 value **of its own configuration**: the release's premise
+  is that the images differ only in layout, and that clause is what tests
+  it.
 
 ### D5 — What ships either way
 
@@ -274,7 +285,7 @@ is — and they are classified as such here so they are ratified as such
 
 ## Decisions for Francesco
 
-1. **Ratify ADR-0057 revision 2**, which decides the instrument, the
+1. **Ratify ADR-0057 revision 4**, which decides the instrument, the
    candidates and the rule — not the policy, which the sitting decides.
 2. **Three items are yours**, and they are named rather than left inside a
    Gate 3 diff:

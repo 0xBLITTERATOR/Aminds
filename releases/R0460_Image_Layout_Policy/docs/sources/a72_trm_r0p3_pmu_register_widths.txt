@@ -45,3 +45,13 @@ Offset Name
 Type Width Description
 
 0x400 PMEVTYPER0_EL0 RW 32-bit Performance Monitors Event Type Registers eq
+
+# --- and, from the same summary, PMOVSCLR_EL0's own row ---
+0xC20 PMCNTENCLR_EL0 RW 32-bit Performance Monitors Count Enable Clear Register eq
+
+0xC80 PMOVSCLR_EL0
+
+RW 32-bit Performance Monitors Overflow Flag Status Register eq
+
+0xCA0 PMSWINC_EL0
+

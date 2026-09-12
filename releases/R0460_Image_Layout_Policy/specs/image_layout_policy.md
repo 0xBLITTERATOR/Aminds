@@ -21,12 +21,15 @@ declared C1 (`-falign-functions=32`) and C3 (`-falign-loops=32`)
 "attribution only" and then gave them no boot at all, which is the same
 defect: a candidate that is never built cannot attribute anything. **They
 are dropped from the matrix**, and recorded in ADR-0057's alternatives as
-considered and not measured — Gate 0's static test found no support for an
+considered and not measured (ADR-0057 D3 carries that record — attempt 3's
+m-j) — Gate 0's static test found no support for an
 alignment mechanism, and C2 already brackets the alignment family at its
-known-bad end. C5 is likewise **not selectable**: it has one image, so the
-1 % pair rule cannot be evaluated for it, and leaving it selectable would
-let rule 4 elect "C4 plus a kilobyte of junk" as the project's declared
-policy. The reserve column answers attempt 2's N-17.]*
+known-bad end. C5 is likewise **not selectable**, and for the strongest
+reason rather than the convenient one *(attempt 3's C-3)*: it is C4's tree
+with R0459's music stage deleted, so it **is not a shippable configuration
+at all** — it is a perturbation probe. It now has two images (boots 5 and
+7), so clause 3 evaluates both pairs; what disqualifies it is what it is,
+not how many boots it has. The reserve column answers attempt 2's N-17.]*
 
 ### 1.1 C5, defined so that it can be built twice and get the same image
 
@@ -38,13 +41,30 @@ passes tautologically. The event that actually cost 6 % was **real code
 landing among the rest of the text** — R0459's music stage — which
 re-arranges the non-pinned code and can change LTO's own name suffixes.
 
-**So C5 is:** C4's tree with `tests/execution/valkyries.c`'s stage and its
-embedded guest image (the R0459 delta, about 7 KiB of real, reachable,
-non-strippable code and data) **removed** from the R-PO image, so that the
-non-pinned text is re-partitioned exactly as adding it did — the same
-change, run backwards, on a tree where it is already present. It is built
-from the same commit as every other image, with one CMake option, and its
-sha256 is recorded like the others.
+**So C5 is:** C4's tree with R0459's music stage — the `main.c` block and
+`guest_play_music`, plus the embedded guest image
+`k_guest_image_valkyries` — **removed**, in both configurations (boots 5
+and 7), so the non-pinned text is re-partitioned exactly as adding it did:
+the same change, run backwards, on a tree where it is already present.
+- **The delta's split, measured** *(attempt 3's m-a)*: 6,640 B of it is the
+  embedded 68k guest image in `.rodata`
+  (`src/hal/rpi4/guest_image_valkyries.h`); well under 1 KiB is `.text`.
+  C5 is therefore **not** a 7 KiB text perturbation and must not be read as
+  one: what it moves is mostly `.rodata`, the small text block, and
+  whatever LTO re-partitions around them.
+- **The build switch does not exist yet** *(attempt 3's C-10)*. The music
+  stage is guarded only by `#ifndef AM_ENGINE_PROFILE` and deliberately
+  lies outside the Kickstart-only block (ADR-0056 A3.5). Gate 3 therefore
+  **adds** a CMake option for this measurement image — `AMINDS_NO_MUSIC` —
+  used by no shipped configuration and named as such in the build files.
+  **Evidence that the delta actually left**: the image's size and sha256,
+  which the matrix records anyway, and the absence of
+  `k_guest_image_valkyries` from its `nm` dump.
+- **What C5 replicates, cited** *(attempt 3's m-c)*: `kernel8-r0454a2-ks`
+  at 3.40× becoming `kernel8-r0459-ks` at 3.21×, same configuration, with
+  R0459's delta the only change (`research/Target_Speed_Variance/plan.md`,
+  the 2026-09-11 table). That is a different comparison from the ADR's
+  6.16 %, which is R-PO against Kickstart.
 
 **What falsifies C4** is pre-declared and is not only a wall clock:
 1. the build-time assertion fails — a pinned pattern stops matching, which
@@ -74,7 +94,7 @@ code is added — precisely the event C4 exists to neutralise. So:
 | 2 | C0, Kickstart | R0375 | the 6.16 % same-source gap, with counters; with 1, C0's own pair |
 | 3 | C4, R-PO | R0375 **and the R-PO capacity line** | the candidate |
 | 4 | C4, Kickstart | R0375 | with 3, C4's same-source pair — **the decision** |
-| 5 | C5, R-PO | R0375 **and the R-PO capacity line** | C4 under perturbation (§1.1) |
+| 5 | C5, R-PO | R0375 | C4 under perturbation (§1.1). **No capacity line** *(attempt 3's C-11)*: C5 deletes the 30 s music stage that runs immediately before the R-PO stages on every other image, so its capacity would arrive from a different thermal and delivery history and would not be comparable. Dropping it returns ~40 s to the sitting |
 | 6 | C2, R-PO | R0375 | the known-bad calibration: the instrument must be able to explain −6.90 % |
 | 7 | C5, Kickstart | R0375 | C5's own pair, so C4's stability is tested in both configurations, not one |
 | 8 | C0, R-PO | R0375 | control, repeated last |
@@ -83,7 +103,7 @@ code is added — precisely the event C4 exists to neutralise. So:
 matrix's weakest slot, because boots 1 and 8 already measure
 repeatability. It now carries C5's Kickstart image.]*
 
-**Why the R-PO line on boots 1, 3 and 5** (Gate 2 attempt 1, C-2): the
+**Why the R-PO line on boots 1 and 3** (Gate 2 attempt 1, C-2): the
 items this release exists to protect — RTF-3's busy+output and ADR-0056
 D8.6's capacity ≥ 115 — are read on the **busy** machine, not on R0375's
 idle guest. Those three boots continue past R0375 to the R-PO capacity
@@ -108,11 +128,13 @@ comparison between images nor D6.1's claim that boot 1 measures the
 instrument's own displacement can be checked afterwards (attempt 2's
 N-11).
 
-**Repeatability is measured on C0 and assumed to transfer.** Boots 1, 7 and
-8 measure it; C4, C5 and C2 get one boot each and inherit that figure. This
-is stated because the 1 % rule is applied to C4 on it: the board's
-repeatability is a property of the board (11.058 s twice, to the
-millisecond), not of the image.
+**Repeatability is measured on C0 and assumed to transfer.** **Boots 1 and
+8** measure it — the matrix's only same-image repeat, since boot 7 now
+carries C5's Kickstart image. C2 gets one boot; C4 and C5 get one boot per
+configuration *(attempt 3's C-3)*. This is stated because the 1 % rule is
+applied to C4 on it: the board's repeatability is a property of the board
+(11.058 s twice, to the millisecond), not of the image — and the price of
+spending boot 7 on C5 is that it now rests on two readings, not three.
 
 ## 3. Validity, pre-declared
 
@@ -125,11 +147,18 @@ The sitting is void unless:
   other boots — which binds only C0, the only image booted more than once
   — and its IPC is plausible (§4 of the instrument spec);
 - **every boot's `INST_RETIRED` is within ±2 % of boot 1's**, across
-  images. This is the release's own premise under test: the images are
-  supposed to differ **only** in layout, and a candidate whose host
-  instruction count moves more than that is not a layout variant at all —
-  the rule does not apply to it, and the record says so (attempt 2's
-  N-10). ±2 % is chosen as four times the within-image tolerance;
+  images — **each boot against the boot-1 value of its own
+  configuration**: R-PO boots against boot 1, Kickstart boots against boot
+  2 *(attempt 3's C-12: a Kickstart image's host path differs from R-PO's
+  by more than layout, and comparing across configurations would void C4's
+  decisive pair for the wrong reason)*. This is the release's own premise
+  under test: the images are supposed to differ **only** in layout, and a
+  candidate whose host instruction count moves more than that is not a
+  layout variant at all — the rule does not apply to it, and the record
+  says so (attempt 2's N-10). ±2 % is four times the within-image
+  tolerance. **If boot 4 fails it**, C4's rule-2 pair cannot be formed:
+  C4 is not decided by this sitting, and the record says so rather than
+  choosing anyway;
 - for the single-boot images (C4, C5, C2 and the Kickstart boots) validity
   is carried by: this cross-image check, a plausible IPC, wrap counts
   present, `probe=ok`, `throttled` 0x0, and identical step and CCK counts;
@@ -146,8 +175,12 @@ retired; misprediction as a percentage of `BR_PRED`).
 
 A counter attributes the loss only if **both**:
 - **its rate moves by more than 10 %.** The anchor is the control's own
-  spread, which boots 1, 2 and 8 measure — and because the sitting measures
-  it, the guard is pre-declared here: **if any counter's rate spread across
+  spread, which **boots 1 and 8** measure — the matrix's only same-image
+  repeat. Boot 2 is C0's *Kickstart* image, and the boot-1-against-boot-2
+  difference **is** the 6.16 % phenomenon this release exists to explain,
+  so anchoring on it would void nearly every counter's attribution on the
+  day *(attempt 3's C-4)*. Because the sitting measures the spread, the
+  guard is pre-declared here: **if any counter's rate spread across
   the control boots exceeds a third of 10 %, that counter's attribution is
   void for this sitting**, and is reported as void rather than the
   threshold being reinterpreted afterwards (attempt 2's N-8);
@@ -155,7 +188,12 @@ A counter attributes the loss only if **both**:
   Δcycles. The costs are pre-declared as **ranges** and the record shows
   the arithmetic at **both ends**: an L1 refill served by L2, **15–30
   cycles**; one served from DRAM, **100–200**; a branch mispredict,
-  **10–20 cycles**. Where the two ends disagree about whether the bill is
+  **10–20 cycles**. **These three are uncited engineering estimates and are
+  declared as such** *(attempt 3's C-5)*: no source in this release's
+  corpus gives them, the ranges are wide because of that, and the
+  "undetermined" verdict below is the guard. A release that needs them
+  tighter must cite the Cortex-A72 Software Optimization Guide and excerpt
+  it under the same discipline as the TRM. Where the two ends disagree about whether the bill is
   paid, the attribution is reported as **undetermined**, not resolved in
   either direction (attempt 2's N-7).
 - **If L1I or L1D refills are the mover**, the "served by L2" half of that
@@ -177,8 +215,9 @@ IPC 2.16) says this is a real possibility, not a formality. The policy is
 then chosen on the wall clock alone and the mechanism stays a residual with
 an owner.
 
-**Step 2 — the policy.** Among the **selectable** candidates (C0, C4, C5 as
-C4's stability evidence):
+**Step 2 — the policy.** Among the **selectable** candidates, which are
+**C0 and C4 only** *(attempt 3's C-1: this sentence still listed C5, in the
+very line that elects the project's policy)*. C5's whole role is clause 3.
 1. a candidate whose R0375 is slower than C0's on boot 1's image is
    **rejected**;
 2. a candidate whose two same-source images (3 and 4 for C4; 1 and 2 for
