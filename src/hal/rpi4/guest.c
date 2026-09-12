@@ -14,6 +14,7 @@
  * criterion. Without them the target would print twenty lines of text
  * and prove almost nothing.
  */
+#include "am_pmu_rpi4.h"
 #include "guest.h"
 #include "guest_image.h"
 #include "guest_image_busy.h"
@@ -170,6 +171,16 @@ int guest_run(am_machine_t *m)
             if (c == '\n') {
                 g_line[line_len] = '\0';
                 lines++;
+
+                /* R0460 (ADR-0057 D2.2): the PMU's wrap poll, here and
+                 * nowhere else. The event counters are 32-bit and
+                 * INST_RETIRED reaches 2^32 in about 1.33 s on this
+                 * board; these boundaries are ~0.63 s apart even on the
+                 * slowest image, a 2.1x margin against the double wrap
+                 * that would lose a count. It is OUTSIDE the model's step
+                 * loop - twenty reads in a whole run - and it is a no-op
+                 * unless am_pmu_rpi4_begin() succeeded. */
+                am_pmu_rpi4_poll();
 
                 /* The text, checked character by character against
                  * R0362's own expectation. */
