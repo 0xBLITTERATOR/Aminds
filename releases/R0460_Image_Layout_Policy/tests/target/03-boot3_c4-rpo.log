@@ -1,0 +1,67 @@
+# R0460's sitting, boot 3 - kernel8-r0460-c4-rpo.img
+# Performed by Francesco on the physical Raspberry Pi 4, 2026-09-12.
+# Transcribed from his paste; see README.md for what that means.
+
+=== Aminds R0374 - Target Configuration ===
+[BOOT] 1-2 entry reached, .bss cleared; firmware entry EL=2, running at EL1
+[BOOT] 3 building translation tables, enabling MMU + D-cache + I-cache
+[BOOT] 4 MMU and caches ENABLED - this line came through the new mapping
+[BOOT] 5 C environment live, machine model linked
+[BOOT] 6 am_machine_init -> AM_OK
+[BOOT] 7 am_memory_load_rom -> AM_OK
+[BOOT] 8 am_machine_reset -> AM_OK
+
+--- CPU state after reset ---
+D0=00000000 D1=00000000 D2=00000000 D3=00000000 D4=00000000 D5=00000000 D6=00000000 D7=00000000
+A0=00000000 A1=00000000 A2=00000000 A3=00000000 A4=00000000 A5=00000000 A6=00000000
+USP=00000000 SSP=00071234 PC=00FC5678 SR=2700
+
+--- Timing after reset ---
+cck=20  hpos=20  vpos=0  frame=0
+
+--- Expected ---
+SSP=00071234  PC=00FC5678  cck=20  hpos=20  vpos=0  frame=0
+
+*** R0374 PASS: the reset ran through the bus, the overlay
+    and the ROM window, on the target, with MMU and caches on.
+
+=== Aminds R0375 - R0362's timed guest, on this board ===
+Same binary, same machine, different platform: any divergence
+below is a porting defect, because nothing else changed.
+
+R0362: two seconds of Amiga time is 7093790 colour clocks (tolerance +/- 709)
+The first line proves life; the rest arrive about two seconds
+of Amiga time apart. If nothing appears for minutes, it is hung.
+
+  line  1 at cck        625 (first line: no interval yet)
+  line  2 at cck    7094413  interval 7093788 cck  (-2 from two seconds)
+  line  3 at cck   14188202  interval 7093789 cck  (-1 from two seconds)
+  line  4 at cck   21281988  interval 7093786 cck  (-4 from two seconds)
+  line  5 at cck   28375770  interval 7093782 cck  (-8 from two seconds)
+  line  6 at cck   35469556  interval 7093786 cck  (-4 from two seconds)
+  line  7 at cck   42563342  interval 7093786 cck  (-4 from two seconds)
+  line  8 at cck   49657128  interval 7093786 cck  (-4 from two seconds)
+  line  9 at cck   56750914  interval 7093786 cck  (-4 from two seconds)
+  line 10 at cck   63844699  interval 7093785 cck  (-5 from two seconds)
+  line 11 at cck   70938485  interval 7093786 cck  (-4 from two seconds)
+  line 12 at cck   78032271  interval 7093786 cck  (-4 from two seconds)
+  line 13 at cck   85126057  interval 7093786 cck  (-4 from two seconds)
+  line 14 at cck   92219843  interval 7093786 cck  (-4 from two seconds)
+  line 15 at cck   99313627  interval 7093784 cck  (-6 from two seconds)
+  line 16 at cck  106407414  interval 7093787 cck  (-3 from two seconds)
+  line 17 at cck  113501198  interval 7093784 cck  (-6 from two seconds)
+  line 18 at cck  120594988  interval 7093790 cck  (+0 from two seconds)
+  line 19 at cck  127688776  interval 7093788 cck  (-2 from two seconds)
+  line 20 at cck  134782562  interval 7093786 cck  (-4 from two seconds)
+
+20 lines, 26916013 steps, 134782603 colour clocks = 38.000 s of Amiga time
+host wall clock 11.885 s (generic timer at 54000000 Hz) -> this machine runs at 3.19x real Amiga speed on a Raspberry Pi 4,
+built -O3 -mcpu=cortex-a72 -flto, freestanding AArch64, MMU and both caches enabled.
+=== RESULT: ALL CHECKS PASSED ===
+[PMU] midr=0x410FD083 n=6 pmceid0=0x7FFF0F3F pmceid1=0x00000000 probe=ok cntfrq=54000000
+[PMU] cycles=17914323524(w31=0) inst_retired=34216039971(w=7) l1i_refill=290(w=0) l1i=13047378521(w=3)
+[PMU] br_mis=62680211(w=0) br_pred=8350653669(w=1) l1d_refill=4353(w=0)
+[PMU] ipc_x100=190 l1i_miss_per_1k_x100=0 l1d_miss_per_1k_x100=0 br_mis_pct_x100=75
+[PMU] health=ok temp_mC=31603 throttled=0x00000000
+
+*** R0375 PASS ***
