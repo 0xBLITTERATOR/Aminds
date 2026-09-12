@@ -1454,7 +1454,7 @@ void kernel_main(uint64_t entry_exception_level)
      * melody recognisable, in tune, in time, both sides sounding, clean.
      * --------------------------------------------------------------- */
     uart0_puts("\n=== Aminds R0459 MUSIC - Wagner, Ride of the Valkyries (4 voices, stereo, 30 s) ===\n");
-    if (am_fb_rpi4_init(&g_fb) == 0 && am_audio_rpi4_init(&g_audio) == 0) {
+    if (am_fb_rpi4_init(&g_fb) == 0 && am_audio_rpi4_init(&g_audio, g_dma_mask) == 0) {
         g_audio_sink = am_audio_rpi4_sink(&g_audio);
         {
             unsigned r_music;
@@ -1509,7 +1509,7 @@ void kernel_main(uint64_t entry_exception_level)
      * after this stage runs in it: guest_run_kickstart returns only on a
      * failure, and kernel_main then returns into boot.S's wfe loop.
      * --------------------------------------------------------------- */
-    if (am_fb_rpi4_init(&g_fb) == 0 && am_audio_rpi4_init(&g_audio) == 0) {
+    if (am_fb_rpi4_init(&g_fb) == 0 && am_audio_rpi4_init(&g_audio, g_dma_mask) == 0) {
         int ks;
 
         g_fb_sink = am_fb_rpi4_sink(&g_fb);
