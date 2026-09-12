@@ -26,7 +26,11 @@ Before any release work on this repository:
 1. Read the active persistent state file. **Currently:
    `PLATFORM_OUTPUT_MILESTONE_STATE.md`** — the Platform Output
    milestone, opened 2026-09-12 by Francesco's instruction ("apriamo la
-   milestone successiva"), the same day the Historical Boot milestone
+   milestone successiva"). **Both items it opened with closed the same
+   day: R0461 (the display fidelity mapping, ADR-0058) and R0454 (the
+   audio DMA delivery, ADR-0056) are frozen and merged. What remains is
+   the register — triggers, not a queue.** It was opened the same day the
+   Historical Boot milestone
    closed with its objective met (Kickstart 1.3 boots from reset to the
    insert-disk hand on the Raspberry Pi 4, validated across three of his
    sittings). `HISTORICAL_BOOT_MILESTONE_STATE.md` (closed 2026-09-12),

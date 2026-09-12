@@ -37,27 +37,34 @@ done, plus the debts those releases left behind.**
 
 ## The remaining scope, as it actually stands
 
-1. **The display fidelity ADR the Roadmap named and did not decide.**
-   Roadmap §Platform Output: *"Mapping 320×256 PAL onto a modern HDMI
-   output is a **preservation decision**, not only a technical one …
-   Integer scaling, aspect ratio, scanline treatment and frame pacing are
-   all choices about what is being preserved. **Named here, not decided
-   here.** It needs an ADR of its own, owned by the first display
-   release."* Frame pacing was settled by ADR-0052; **scaling, aspect ratio
-   and scanline treatment are still undecided**, and today's output is the
-   raw 912×313 field. This is Francesco's preservation call, not a
-   technical default.
-2. **R0454 — the audio DMA delivery. Its parking trigger has FIRED with
-   this opening.** The release is ready: ADR-0056 A1/A2/A3 ratified, Gate 3
-   done and green on `release/r0454-audio-dma-delivery` (`ef8a79de`). It
-   needs **two target boots** and its Gate 5. The known risk is recorded
-   below: D8.6 binds at capacity ≥ 115 with a 6 % margin, against a 6.3 %
-   image-level variance that R0460 measured and did not remove.
-3. **The debts below**, each already carrying an owner and a trigger.
+**Both items this milestone opened with are DONE, on the same day it
+opened (2026-09-12).**
 
-**Nothing else is scheduled.** Per Francesco's instruction of 2026-09-12,
-work that serves no objective is not produced: the rows below are
-triggers, not a queue.
+1. ~~The display fidelity ADR the Roadmap named and did not decide.~~
+   **DECIDED, SHIPPED AND VALIDATED: ADR-0058, release R0461.** The
+   Roadmap's three open questions are answered — scaling (640 × 512,
+   horizontal 1 : 1, vertical ×2), aspect ratio (1 : 1, Commodore's own
+   published value for PAL lores), scanline treatment (none). The
+   platform presents the standard PAL display window and nothing else.
+2. ~~R0454 — the audio DMA delivery.~~ **FROZEN AND MERGED.** The risk
+   that justified parking it did not materialise: capacity read **126**
+   against the 115 bar, eleven points of margin rather than the six that
+   was feared against R0460's 6.3 % variance.
+
+**What the milestone now holds is only the register below** — debts,
+conventions and open questions, each with an owner and a trigger.
+**Nothing is scheduled.** Per Francesco's instruction of 2026-09-12,
+work that serves no objective is not produced: those rows are triggers,
+not a queue, and the next release opens when one of them fires or when
+Francesco names an objective.
+
+**The one thing a reader should carry away** is the standing
+uncertainty, because it touches every future performance figure: the
+**6.3 % image-level variance** R0460 measured and did not remove. It now
+has **four monotonic points** in the branch-mispredict rate (0.23 % →
+3.40×, 0.24 % → 3.39×, 0.33 % → 3.34×, 0.72 % → 3.22×), gathered free
+across the sitting's four boots. Any cross-image comparison inside that
+band means nothing.
 
 ## Release ledger
 
