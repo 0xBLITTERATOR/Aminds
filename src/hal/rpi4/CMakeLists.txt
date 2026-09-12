@@ -277,6 +277,7 @@ add_executable(aminds_rpi4_boot
     # on the host by R0454's unit, against a simulated engine; part 2 (the
     # MMIO port) is Francesco's bring-up VERIFY (ADR-0056 D8).
     am_pwm_dma_rpi4.c
+    am_audio_rs_window.c   # R0454 (ADR-0056 A3.5): the controller's instrument window, pure
     main.c
     # R0422 (R-c): the keyboard-input platform driver and the
     # platform-neutral packet decoder it drives. am_cia.c and

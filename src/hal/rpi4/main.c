@@ -471,6 +471,23 @@ static void print_audio_delivery(const char *tag)
 
 #ifndef AM_ENGINE_PROFILE   /* its users, the reading stages, are skipped in the research image */
 /*
+ * R0454 (ADR-0056 A3.5, the review's C-5): a SIGNED decimal. The leads are
+ * signed - a field that overruns its deadline has a negative one, and a
+ * Kickstart status field is about -10 ms - and put_dec would print that as
+ * a twenty-digit number. The boot-image check asserts the signed fields go
+ * through here.
+ */
+static void put_signed(int64_t v)
+{
+    if (v < 0) {
+        uart0_puts("-");
+        put_dec((uint64_t)(-v));
+    } else {
+        put_dec((uint64_t)v);
+    }
+}
+
+/*
  * R0454 (ADR-0056 D8): the pre-declared reading's line, from the snapshot
  * taken at the run's end before any print. The window is [prime, run end];
  * the prime is the stage's first second of Amiga time. The self-test
@@ -508,27 +525,87 @@ static void print_d8_line(const char *tag)
     uart0_puts(" ring_short=");
     put_dec((uint64_t)d->ring_short);
     uart0_puts(" rs_step_min=");
-    if (d->rs_step_min == 0xFFFFFFFFu) {
+    if (d->rs.step_min == AM_AUDIO_RS_WINDOW_NO_STEP) {
         uart0_puts("none");
     } else {
-        put_dec((uint64_t)d->rs_step_min);
+        put_dec((uint64_t)d->rs.step_min);
     }
     uart0_puts(" rs_step_max=");
-    put_dec((uint64_t)d->rs_step_max);
+    put_dec((uint64_t)d->rs.step_max);
     /* ADR-0056 A2.2(3): the pair from 5 s after the prime ("none" if no
      * field reached it - which fails D8.5 on a binding stage). */
     uart0_puts(" rs_step_min5=");
-    if (d->rs_step_min5 == 0xFFFFFFFFu) {
+    if (d->rs.step_min5 == AM_AUDIO_RS_WINDOW_NO_STEP) {
         uart0_puts("none");
     } else {
-        put_dec((uint64_t)d->rs_step_min5);
+        put_dec((uint64_t)d->rs.step_min5);
     }
     uart0_puts(" rs_step_max5=");
-    if (d->rs_step_min5 == 0xFFFFFFFFu) {
+    if (d->rs.step_min5 == AM_AUDIO_RS_WINDOW_NO_STEP) {
         uart0_puts("none");
     } else {
-        put_dec((uint64_t)d->rs_step_max5);
+        put_dec((uint64_t)d->rs.step_max5);
     }
+    /* ADR-0056 A3 (RATIFIED 2026-09-12). rs_step_end is the BINDING one:
+     * the step of the last field before the run's end, read against
+     * R0447's end-of-run band, 65,508-65,561 inclusive. The rest is
+     * reported: the mean, the leads, and the lead-corrected queue q_dl,
+     * whose largest field-to-field jump is read in A3.5's three zones
+     * (<= 39 pairs, 46 on Kickstart: the lead account is confirmed;
+     * up to 86: an unmodelled term; >= 86: a regression or an anomaly).
+     * Report-only at this reading (Francesco, 2026-09-12). */
+    uart0_puts("\n        rs_step_end=");
+    if (d->rs.step_end == AM_AUDIO_RS_WINDOW_NO_STEP) {
+        uart0_puts("none");
+    } else {
+        put_dec((uint64_t)d->rs.step_end);
+    }
+    uart0_puts(" rs_step_mean5=");
+    if (d->rs.step_mean5 == AM_AUDIO_RS_WINDOW_NO_STEP) {
+        uart0_puts("none");
+    } else {
+        put_dec((uint64_t)d->rs.step_mean5);
+    }
+    uart0_puts(" lead_min5_us=");
+    if (d->rs.lead_n5 == 0u) {
+        uart0_puts("none");
+    } else {
+        put_signed((int64_t)d->rs.lead_min5_us);
+    }
+    uart0_puts(" lead_at_step_min5_us=");
+    if (d->rs.lead_n5 == 0u) {
+        uart0_puts("none");
+    } else {
+        put_signed((int64_t)d->rs.lead_at_step_min5_us);
+    }
+    uart0_puts(" lead_end_us=");
+    if (d->rs.lead_n5 == 0u) {
+        uart0_puts("none");
+    } else {
+        put_signed((int64_t)d->rs.lead_end_us);
+    }
+    uart0_puts(" q_dl_min5=");
+    if (d->rs.qdl_n5 == 0u) {
+        uart0_puts("none");
+    } else {
+        put_signed(d->rs.qdl_min5);
+    }
+    uart0_puts(" q_dl_max5=");
+    if (d->rs.qdl_n5 == 0u) {
+        uart0_puts("none");
+    } else {
+        put_signed(d->rs.qdl_max5);
+    }
+    uart0_puts(" q_dl_dmax5=");
+    if (d->rs.qdl_n5 < 2u) {
+        uart0_puts("none");
+    } else {
+        put_dec((uint64_t)d->rs.qdl_dmax5);
+    }
+    uart0_puts(" q_dl_fields=");
+    put_dec((uint64_t)d->rs.qdl_n5);
+    uart0_puts(" window_drops=");
+    put_dec((uint64_t)d->window_drops);
     uart0_puts(" dma_errors=");
     put_dec((uint64_t)d->dma_errors);
     uart0_puts(" dma_stalls=");
@@ -657,6 +734,21 @@ static void gov_field_paced(void *ctx)
 
     gov_arm_instrument(m);
     gov_present_and_track();
+    {
+        /* R0454 (ADR-0056 A3.5): this field's LEAD, read immediately after
+         * the controller's sample inside gov_present_and_track - the
+         * deadline minus now, signed microseconds, negative when the field
+         * overran. It refers the sampled queue to the deadline (q_dl), and
+         * so separates the host's per-field timing from the queue's own
+         * motion. Paced fields only: gov_field_measure does not call it. */
+        uint64_t nowl;
+        int64_t lead_ticks;
+
+        __asm__ volatile("mrs %0, cntpct_el0" : "=r"(nowl));
+        lead_ticks = (int64_t)(deadline - nowl);
+        am_audio_rpi4_field_lead(&g_audio,
+                                 (int32_t)((lead_ticks * 1000000) / (int64_t)g_gov.freq));
+    }
     for (;;) {
         uint64_t now;
         /* R0447: the throttle wait can last milliseconds (1.2x machine, 20 ms
@@ -1490,6 +1582,14 @@ void kernel_main(uint64_t entry_exception_level)
             uart0_puts(" PWM_STA(after)=0x");
             put_hex32(flags);
             uart0_puts("\n");
+            /* R0454 (ADR-0056 A3.5, the review's C-6): these are the first
+             * images to run the music stage on the DMA path, and a
+             * fallback is STICKY for the rest of the boot (D7). Without
+             * its own delivery line, a fallback that happened HERE would
+             * first appear on R-PO's or Kickstart's line and be attributed
+             * to the wrong stage. The stage's D8 counters are reported,
+             * not binding: it is a listening object. */
+            print_d8_line("[R0454 music]");
         }
         print_health("after the music");
     } else {

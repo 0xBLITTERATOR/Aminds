@@ -1137,6 +1137,18 @@ target_include_directories(test_colour_lut PRIVATE src/hal/rpi4 include)
 add_executable(test_pwm_dma_chain releases/R0454_Audio_DMA_Delivery/tests/host/test_pwm_dma_chain.c)
 target_include_directories(test_pwm_dma_chain PRIVATE src/hal/rpi4 include)
 
+# R0454 (ADR-0056 A3.5, RATIFIED 2026-09-12): the elastic controller's
+# per-field instrument window, compiled hosted. am_audio_rs_window.c is pure
+# arithmetic by construction - no MMIO, no timer, no print - which is what
+# lets this test exist at all; A2's rs_step window lived inside the MMIO TU
+# and was never host-checked. Asserts the step statistics and their 250-field
+# edge, the end-of-run step, the mean, the leads with a negative one, q_dl
+# and its largest jump, the reset, the snapshot's immutability under later
+# fields, and the two sawtooth cases A3.5 pre-declares (a wrapping one that
+# must reach the 86-pair trigger, a no-wrap one that must stay under it).
+add_executable(test_audio_rs_window releases/R0454_Audio_DMA_Delivery/tests/host/test_audio_rs_window.c)
+target_include_directories(test_audio_rs_window PRIVATE src/hal/rpi4 include)
+
 # --- R0352 Machine Timing - The Timed Bus Path --------------------------------
 # The Machine Bus (am_bus), Memory's bus attachment and untimed storage path,
 # the grant loop, and am_machine_step's clause (iii): a step is now one
@@ -2836,6 +2848,7 @@ add_test(NAME collision_lut COMMAND test_collision_lut)
 add_test(NAME denise_hoists COMMAND test_denise_hoists)
 add_test(NAME colour_lut COMMAND test_colour_lut)
 add_test(NAME pwm_dma_chain COMMAND test_pwm_dma_chain)
+add_test(NAME audio_rs_window COMMAND test_audio_rs_window)
 add_test(NAME denise_playfield COMMAND test_denise_playfield)
 add_test(NAME denise_sprites COMMAND test_denise_sprites)
 add_test(NAME denise_collisions COMMAND test_denise_collisions)
@@ -3226,6 +3239,8 @@ add_custom_target(verify
     COMMAND $<TARGET_FILE:test_colour_lut>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0454 audio DMA chain - the chain logic against an adversarial simulated engine and cache..."
     COMMAND $<TARGET_FILE:test_pwm_dma_chain>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0454 A3 controller instrument window - the step window, the leads, q_dl and its jumps..."
+    COMMAND $<TARGET_FILE:test_audio_rs_window>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0395 fixed DMA slot grid check..."
     COMMAND $<TARGET_FILE:test_chipset_slot_grid>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0391 MOVE matrix page-image check..."
@@ -3257,7 +3272,7 @@ add_custom_target(verify
     COMMAND ${CMAKE_COMMAND} -E echo "      tools/vecflat.py piped into build/am68k_vectors."
     WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
     COMMENT "Aminds acceptance checks: R0001 through the most recent frozen release. (R0401 replaced an enumeration of several hundred release identifiers that had stopped at R0355 and was wrong the moment any release froze - the exact defect class this release exists to eliminate. CORRECTNESS_CAMPAIGN_STATE.md is authoritative for what is frozen.)"
-    DEPENDS test_bus_trace test_chipset_slot_grid test_display_sink test_audio_sink test_collision_lut test_denise_hoists test_colour_lut test_pwm_dma_chain test_mcl68_suite test_machine_skeleton test_cpu_reset test_cpu_instruction_cycle
+    DEPENDS test_bus_trace test_chipset_slot_grid test_display_sink test_audio_sink test_collision_lut test_denise_hoists test_colour_lut test_pwm_dma_chain test_audio_rs_window test_mcl68_suite test_machine_skeleton test_cpu_reset test_cpu_instruction_cycle
             test_cpu_moveq test_cpu_clr test_cpu_not test_cpu_swap test_cpu_ext
             test_cpu_move test_cpu_add test_cpu_sub test_cpu_cmp test_cpu_and
             test_cpu_or test_cpu_eor test_cpu_bra test_cpu_bcc test_cpu_bsr_rts

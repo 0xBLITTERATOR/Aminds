@@ -307,11 +307,7 @@ int am_audio_rpi4_init(am_audio_rpi4_t *dev, uint32_t dma_mask)
     dev->dma_src.fill = dma_fill;
     dev->dma_src.ctx = dev;
     dev->fifo_full_seen = 0u;
-    dev->rs_step_min = 0xFFFFFFFFu;
-    dev->rs_step_max = 0u;
-    dev->rs_fields = 0u;                   /* ADR-0056 A2.2(3) */
-    dev->rs_step_min5 = 0xFFFFFFFFu;
-    dev->rs_step_max5 = 0u;
+    am_audio_rs_window_reset(&dev->rs);    /* ADR-0056 A2.2(3), A3.5 */
     dev->d8.valid = 0;
     dev->fifo_probe_ticks = 0u;
     dev->fifo_probe_method = 0;
@@ -323,6 +319,7 @@ int am_audio_rpi4_init(am_audio_rpi4_t *dev, uint32_t dma_mask)
     dev->last.right = 0;
     dev->produced = 0u;
     dev->dropped = 0u;
+    dev->drops_at_open = 0u;
     dev->drained = 0u;
     dev->underruns = 0u;
     dev->ready = 0;
@@ -583,6 +580,7 @@ void am_audio_rpi4_reset_counters(am_audio_rpi4_t *dev)
     }
     dev->produced = 0u;
     dev->dropped = 0u;
+    dev->drops_at_open = 0u;
     dev->drained = 0u;
     dev->underruns = 0u;
     dev->elastic_drops = 0u;
@@ -593,11 +591,7 @@ void am_audio_rpi4_reset_counters(am_audio_rpi4_t *dev)
     dev->last_drain_t = 0u;
     /* R0454 (ADR-0056 D8). */
     dev->fifo_full_seen = 0u;
-    dev->rs_step_min = 0xFFFFFFFFu;
-    dev->rs_step_max = 0u;
-    dev->rs_fields = 0u;                   /* ADR-0056 A2.2(3) */
-    dev->rs_step_min5 = 0xFFFFFFFFu;
-    dev->rs_step_max5 = 0u;
+    am_audio_rs_window_reset(&dev->rs);    /* ADR-0056 A2.2(3), A3.5 */
     dev->d8.valid = 0;
     if (dev->chain != NULL) {
         am_pwm_dma_counters_reset(dev->chain);
@@ -627,11 +621,10 @@ void am_audio_rpi4_window_open(am_audio_rpi4_t *dev)
     dev->fifo_empty_drains = 0u;
     dev->fifo_full_seen = 0u;
     dev->max_drain_gap = 0u;
-    dev->rs_step_min = 0xFFFFFFFFu;
-    dev->rs_step_max = 0u;
-    dev->rs_fields = 0u;                   /* ADR-0056 A2.2(3) */
-    dev->rs_step_min5 = 0xFFFFFFFFu;
-    dev->rs_step_max5 = 0u;
+    am_audio_rs_window_reset(&dev->rs);    /* ADR-0056 A2.2(3), A3.5 */
+    /* A3.5: `dropped` is cumulative from reset_counters, so the window's
+     * own drops are the difference from here (the snapshot takes it). */
+    dev->drops_at_open = dev->dropped;
     if (dev->chain != NULL) {
         am_pwm_dma_counters_reset(dev->chain);
     }
@@ -656,10 +649,8 @@ void am_audio_rpi4_window_snapshot(am_audio_rpi4_t *dev)
     dev->d8.max_producer_gap = dev->max_drain_gap;
     dev->d8.fifo_empty_seen = dev->fifo_empty_drains;
     dev->d8.fifo_full_seen = dev->fifo_full_seen;
-    dev->d8.rs_step_min = dev->rs_step_min;
-    dev->d8.rs_step_max = dev->rs_step_max;
-    dev->d8.rs_step_min5 = dev->rs_step_min5;
-    dev->d8.rs_step_max5 = dev->rs_step_max5;
+    am_audio_rs_window_snapshot(&dev->rs, &dev->d8.rs);
+    dev->d8.window_drops = dev->dropped - dev->drops_at_open;
     dev->d8.final_fill = am_audio_rpi4_queue_fill(dev);
     dev->d8.pwm_sta = am_audio_rpi4_pwm_flags_clear();   /* D8: read again at the run's end */
     dev->d8.valid = 1;
@@ -801,23 +792,19 @@ void am_audio_rpi4_elastic_field(am_audio_rpi4_t *dev)
         dev_step = -(int32_t)AM_AUDIO_RPI4_RS_STEP_MAX_DEV;
     }
     dev->rs_step = (uint32_t)((int32_t)AM_AUDIO_RPI4_RS_STEP_ONE + dev_step);
-    /* R0454 (ADR-0056 D8): the step's range from the prime (window_open). */
-    if (dev->rs_step < dev->rs_step_min) {
-        dev->rs_step_min = dev->rs_step;
+    /* R0454 (ADR-0056 D8, A2.2(3), A3.5): the step's range from the prime
+     * and from 250 fields after it, the end-of-run step, the mean - and
+     * the FILL this call sampled, which the governor's lead then refers to
+     * the field's deadline (am_audio_rpi4_field_lead). */
+    am_audio_rs_window_field(&dev->rs, dev->rs_step, fill);
+}
+
+/* ADR-0056 A3.5: see am_audio_rpi4.h. Pure bookkeeping - the governor has
+ * already read the timer; nothing here touches a register. */
+void am_audio_rpi4_field_lead(am_audio_rpi4_t *dev, int32_t lead_us)
+{
+    if (dev == NULL || !dev->ready) {
+        return;
     }
-    if (dev->rs_step > dev->rs_step_max) {
-        dev->rs_step_max = dev->rs_step;
-    }
-    /* ADR-0056 A2.2(3): the same range from 250 fields (5 s of Amiga time)
-     * after the prime - D8.5's band and clamp are read on this pair. */
-    if (dev->rs_fields < 250u) {
-        dev->rs_fields++;
-    } else {
-        if (dev->rs_step < dev->rs_step_min5) {
-            dev->rs_step_min5 = dev->rs_step;
-        }
-        if (dev->rs_step > dev->rs_step_max5) {
-            dev->rs_step_max5 = dev->rs_step;
-        }
-    }
+    am_audio_rs_window_lead(&dev->rs, lead_us);
 }

@@ -39,6 +39,7 @@
 
 #include <stdint.h>
 #include "aminds/am_audio_sink.h"
+#include "am_audio_rs_window.h"
 #include "am_pwm_dma_rpi4.h"   /* R0454 (ADR-0056): the DMA delivery chain */
 
 /*
@@ -165,14 +166,18 @@ typedef struct am_audio_rpi4 {
      * threshold semantics: a level comparison keeps the FIFO near 7 words,
      * a free-space one near full), and the resample step's range. */
     uint32_t fifo_full_seen;
-    uint32_t rs_step_min;
-    uint32_t rs_step_max;
-    /* ADR-0056 A2.2(3): the step's range from 250 fields (5 s of Amiga
-     * time, the prime's own clock) after the prime; counted per field in
-     * am_audio_rpi4_elastic_field, so no timer read is added. */
-    uint32_t rs_fields;
-    uint32_t rs_step_min5;
-    uint32_t rs_step_max5;
+    /* ADR-0056 A2.2(3) and A3.5: the controller's per-field instrument
+     * window - the step's range since the prime and from 250 fields after
+     * it, the end-of-run step A3's binding clause reads, the mean, the
+     * leads and the lead-corrected queue q_dl. It is a pure unit so the
+     * host can check it (am_audio_rs_window.h). */
+    am_audio_rs_window_t rs;
+    /* A3.5: `ring_dropped` is cumulative from am_audio_rpi4_reset_counters,
+     * not from the prime, so the prime records its value and the snapshot
+     * reports the window's own drops. Without that, a drop inside the
+     * window cannot be told from one before it, and q_dl's reading would
+     * be unsound. */
+    uint32_t drops_at_open;
     /* D8's snapshot, taken at the run's end BEFORE any print
      * (am_audio_rpi4_window_snapshot); main.c prints it. */
     struct am_audio_rpi4_d8 {
@@ -185,10 +190,8 @@ typedef struct am_audio_rpi4 {
         uint32_t fifo_empty_seen;
         uint32_t fifo_full_seen;
         uint32_t ring_short;
-        uint32_t rs_step_min;          /* 0xFFFFFFFF = no field in the window */
-        uint32_t rs_step_max;
-        uint32_t rs_step_min5;         /* A2.2(3): from 250 fields after the prime; 0xFFFFFFFF = none */
-        uint32_t rs_step_max5;
+        am_audio_rs_snapshot_t rs;     /* A2.2(3) + A3.5; 0xFFFFFFFF = no field in the window */
+        uint32_t window_drops;         /* A3.5: ring drops inside [prime, run end] */
         uint32_t dma_errors;
         uint32_t dma_stalls;
         uint32_t dma_fallbacks;
@@ -322,5 +325,17 @@ void am_audio_rpi4_set_measurement_mode(am_audio_rpi4_t *dev, int on);
  * is NULL or not ready.
  */
 void am_audio_rpi4_elastic_field(am_audio_rpi4_t *dev);
+
+/*
+ * R0454 (ADR-0056 A3.5): that field's LEAD, handed over by the governor
+ * immediately after the controller's sample, on PACED fields only, as
+ * signed microseconds (the field's deadline minus the sample instant; it
+ * is negative on a field that overruns). It pairs with the fill and the
+ * step of the elastic_field call just made - never with a fresh read -
+ * and it is what q_dl subtracts to refer the queue to the deadline. An
+ * unpaced field hands over nothing and is counted in the step statistics
+ * only.
+ */
+void am_audio_rpi4_field_lead(am_audio_rpi4_t *dev, int32_t lead_us);
 
 #endif /* AMINDS_HAL_RPI4_AM_AUDIO_RPI4_H */
