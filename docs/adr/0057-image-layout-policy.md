@@ -79,6 +79,21 @@ are designed for that, not against it.
 
 ### D1 — The image's layout is a declared policy, chosen by measurement on the target
 
+> **THE POLICY, DECIDED BY THE SITTING OF 2026-09-12 AND RECORDED HERE:**
+> **C0 — the toolchain's own defaults, `-falign-functions=16`,
+> `-falign-loops=8`, `-falign-jumps=4`, under
+> `aarch64-none-elf-gcc 15.2.1 (Arm GNU Toolchain 15.2.Rel1)` — now
+> DECLARED rather than inherited.** No candidate survived the
+> pre-declared rule: the pinned hot path (C4) delivered the stability the
+> release exists for (its two images agree to 0.38 %, against the
+> control's 6.34 %) but landed 0.29 % slower than the control, and the
+> rule rejects a candidate slower than C0. Rule 5 therefore applies.
+> **Its measured cost:** an image-level variance of **6.3 %** survives,
+> whose mechanism the sitting identified — branch mispredictions, 0.23 %
+> against 0.74 %, the only counter of six that moves — and whose bill the
+> pre-declared cost range leaves **undetermined**
+> (`releases/R0460_Image_Layout_Policy/docs/gate4_sitting_result.md`).
+
 The project states, in one place, what its images are built with and why.
 Until R0460 reads its sitting that statement is "the toolchain's defaults,
 16/8/4, unchosen", which is the honest description of today.
