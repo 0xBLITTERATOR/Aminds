@@ -23,8 +23,18 @@ $CC $FLAGS "$ROOT/src/hal/rpi4/kbd_input.c"
 # without one failing build. Syntax-checking main.c here puts those
 # assertions inside `verify`. It is a syntax check, not a link: no
 # image is produced and none is implied.
+# 2026-09-12 erratum, found by R0461's Gate 3: R0460 made main.c print
+# AMINDS_IMAGE_NAME and AMINDS_IMAGE_CONFIG, which the rpi4 CMakeLists
+# bakes in as compile definitions (defaulting to "unnamed-build"). This
+# check compiles main.c OUTSIDE that CMake scope, so from R0460 the
+# `verify` target failed here with "AMINDS_IMAGE_NAME undeclared" -
+# in a release that never ran `verify` after the change. Supplying them
+# here is the repair: it keeps the absence of the definition a DEFECT in
+# a real image, since the value below is visibly not an image name.
 echo "  freestanding syntax check: src/hal/rpi4/main.c (ADR-0016 C10 size assertions)"
-$CC $FLAGS "$ROOT/src/hal/rpi4/main.c"
+$CC $FLAGS -DAMINDS_IMAGE_NAME='"syntax-check-only"' \
+           -DAMINDS_IMAGE_CONFIG='"syntax-check-only"' \
+           "$ROOT/src/hal/rpi4/main.c"
 FW="-std=c17 -ffreestanding -fno-builtin -mgeneral-regs-only -Wall -Wextra -Werror -fsyntax-only -I $ROOT/include -I $ROOT/firmware/rp2040/include"
 echo "  freestanding syntax check: firmware/rp2040/src/am_kbd_state.c"
 $CC $FW "$ROOT/firmware/rp2040/src/am_kbd_state.c"
