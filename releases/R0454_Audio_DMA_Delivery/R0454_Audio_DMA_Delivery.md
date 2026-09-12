@@ -1,6 +1,25 @@
 # R0454 — Audio DMA delivery: the PWM FIFO fed by the DMA engine, paced by its DREQ
 
-**Status:** OPENED 2026-09-11, the day ADR-0024 A1 (R0451) was ratified.
+**Status: READY TO FREEZE, 2026-09-12 — one by-ear item outstanding.**
+
+| gate | outcome |
+|---|---|
+| 0–2 | ADR-0056 and three amendments, **fourteen Gate 2 passes** (`docs/adr_history.md`) |
+| ratification | Francesco: the base and A1, A2 on 2026-09-11; A3 on 2026-09-12 |
+| 3 | implemented on `release/r0454-audio-dma-delivery`; `verify` 29,013 PASS / 0 FAIL on the tree merged with `main` |
+| 4 | **every instrumented item PASSES** across four sittings (`docs/gate4_result_a3.md`). A3's binding `rs_step_end` inside 65,508–65,561 on **six readings of six**; capacity **126** ≥ 115 on the DMA path; the DMA re-fetch premise and R-AD3's 64-word FIFO **discharged on silicon**; no fallback, error, stall or watchdog false trip on any boot |
+| 4, by ear | **D8.1 clean — confirmed by Francesco 2026-09-12 ("ti confermo i toni puliti"). D8.7, the SIDES, is the one item still owing**: R0438's ~3 s tone on the LEFT channel and the scale on its documented side. It has read "not reported" on every boot since 2026-09-11 and is not inferable from a log |
+| 5 | the ADR cleaned and its history moved; **the freeze itself waits on D8.7 alone** |
+
+**The one finding worth carrying forward** is A3.1's lead mechanism,
+confirmed quantitatively on the last boot: the Kickstart stage read the
+first **negative** lead in the project (−8,535 µs), the step dipped
+where 35.5 units per millisecond says it should, and the
+**lead-corrected** queue `q_dl_dmax5` moved by only **10** pairs against
+a bound of 46. The excursion is host timing and not the controller —
+measured, no longer modelled.
+
+*(Historical status:)* OPENED 2026-09-11, the day ADR-0024 A1 (R0451) was ratified.
 This follows Francesco's standing instruction to open the next release in
 the pipeline after a ratification, including a planned release whose
 recorded trigger has fired. **Gate 0 COMPLETE 2026-09-11**
