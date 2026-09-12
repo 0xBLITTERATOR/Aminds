@@ -944,8 +944,12 @@ static void ks_on_status(void *ctx, uint64_t seconds)
         g_ks_d8_printed = 1;
         am_audio_rpi4_window_snapshot(&g_audio);
         uart0_puts("\n");
+        /* print_d8_line ENDS by printing the delivery line itself (its
+         * own last statement), which is why no second call belongs here.
+         * The 2026-09-12 boot printed it twice because this function did
+         * make one: cosmetic, the two lines were identical and the data
+         * unaffected, corrected here and NOT worth re-cutting an image. */
         print_d8_line("[R0454 KS]");
-        print_audio_delivery("[R0454 KS]");
     }
 }
 #endif /* AMINDS_KICKSTART */
