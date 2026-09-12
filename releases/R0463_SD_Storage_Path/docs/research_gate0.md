@@ -252,3 +252,113 @@ No document can answer that; only a boot can.
    corrupt the boot card.
 
 Both are answerable at the desk, and both are inputs to the same ADR.
+
+---
+
+# Gate 0, item 3: how much filesystem — and the simplification that removes most of the risk
+
+## The shape the medium actually demands
+
+`~/Amiga_Floppy/Wb13_1.adf` is **901,120 bytes** — 11 sectors × 2 sides
+× 80 cylinders × 512. A whole Amiga DD image is **under a megabyte**,
+on a board with gigabytes of RAM that the machine model does not use.
+
+**So the image is read ONCE, in full, into RAM, at the stage's start —
+and the card is never touched again while the machine runs.**
+
+That one decision removes most of this release's risk, and it is worth
+naming what it removes:
+
+- **No card access inside real time.** The governor paces fields to
+  50 Hz and the audio drain runs inside every wait; a card read taking
+  an unpredictable millisecond in the middle of a frame would fight
+  both. Reading before the machine starts means the filesystem code
+  never runs while a deadline exists.
+- **No re-entrancy with the audio drain or the mailbox wait hook.**
+- **No error path during emulation.** A card that fails, fails at
+  start-up, where a clear message can be printed and the stage can
+  decline to run — not halfway through a boot.
+- **No caching layer, no track-level read-ahead, no block cache.** All
+  three are standard in disk emulators and all three become unnecessary.
+
+## What must therefore be implemented, and what must not
+
+Needed, and no more (§6.5):
+
+1. Read LBA 0, parse the MBR partition table, find the FAT partition.
+2. Parse its BPB: bytes per sector, sectors per cluster, reserved
+   sectors, number of FATs, sectors per FAT, root cluster.
+3. Walk the FAT cluster chain — **not** assume the file is contiguous.
+   A freshly copied file on an empty card usually is, and relying on
+   that is exactly the hidden assumption §7.2 forbids; walking the
+   chain is barely more code than not walking it.
+4. Read directory entries: the named directory under the root, then its
+   files.
+5. Read one file's clusters into a buffer.
+
+Not needed, and deliberately absent: writing, allocation, free-cluster
+search, directory creation, timestamps, deletion, FAT12/FAT16 unless
+the card demands it, and any general VFS.
+
+**One genuine scope question inside item 3: long file names.**
+`Wb13_1.adf` fits 8.3 as `WB13_1.ADF`, so the target medium needs
+nothing. But `Workbench 1.3.adf` does not, and a directory listing that
+silently omits files Francesco can see on his own computer would be a
+defect disguised as a limitation. LFN parsing is read-only and modest.
+**Recommendation: include it**, and say so in the ADR rather than
+discovering it at the first surprise.
+
+# Gate 0, item 4: read-only — and the fidelity point that makes it honest
+
+**Recommendation: this release reads, and does not write.** Booting
+Workbench needs no write path, and a FAT write path can corrupt the
+very card the machine boots from — the card holding the disk images is
+the card holding `kernel8.img`.
+
+But "read-only" must not mean "writes vanish". Workbench *does* write:
+icons, preferences, `.info` files. If the guest's writes are accepted
+and silently discarded, **the machine lies to the software running on
+it**, which is the opposite of what §1.5 preserves.
+
+**The faithful answer already exists in the machine, unused.**
+ADR-0055's sense table ships `PA3 WPRO*` at **1** — not
+write-protected — on the strength of node01AA: *"A selected drive pulls
+this signal low whenever it has a write-protected diskette installed."*
+
+So: **a read-only medium must assert WPRO\*.** The guest then learns,
+through the register the real hardware used, that the diskette cannot
+be written; Workbench behaves exactly as it did with the write-protect
+tab open, which is a state every Amiga user knew. Nothing is
+discarded, nothing is faked, and the write path can arrive later
+without any behaviour having been invented in the meantime.
+
+**This is R0462's decision to implement, not R0463's** — WPRO* is a
+machine-model line, and ADR-0055 D2 is the ratified text that would be
+amended. It is recorded here because Gate 0 found it, and it is the
+kind of coupling that is lost if it is not written down at the moment
+it is noticed.
+
+# The source question, now complete
+
+Three bodies of knowledge are needed and **none of them is in §4.3.1**:
+
+| what | for | candidate source |
+|---|---|---|
+| the host controller's register block | EMMC2 at `0xFE340000` | **SD Host Controller Simplified Specification** (SD Association) |
+| the card's command set and initialisation | CMD0/CMD8/ACMD41/CMD17… | **SD Physical Layer Simplified Specification** (SD Association) |
+| the on-card layout | MBR, FAT32, directory entries, LFN | **the FAT specification** — Microsoft's published document |
+
+Two of the three are SD Association documents; the third is a separate
+publisher. That is the decision to bring to Francesco, and it is a
+§4.3.1 act of the same kind as the 2026-08-25 addition of the
+host-platform family.
+
+**What the project does NOT need to admit**, because Gate 0 removed
+it: any source for the clock tree or the power rail — the mailbox
+covers both through an interface already admitted and already driven.
+
+## Gate 0 is complete except for what only a boot can answer
+
+The one open item is the hardware VERIFY: what state the firmware
+leaves EMMC2 in, having loaded `kernel8.img` through it and having
+edited its DMA ranges. That belongs to Gate 4, not here.
