@@ -93,4 +93,6 @@ named candidates, and no counter has yet been read.
 conditions and ten minors; attempt 3, a blind verification pass,
 **PASS WITH CONDITIONS** (`docs/gate2_review_attempt3.md`) — twelve
 conditions and ten minors, all edits. Every one applied in **ADR-0057
-revision 4** and the two specifications. **Awaiting ratification.**
+revision 4** and the two specifications.
+**ADR-0057 RATIFIED by Francesco 2026-09-12**, the three §6.3 / Platform
+Output items included. **Gate 3 in progress.**

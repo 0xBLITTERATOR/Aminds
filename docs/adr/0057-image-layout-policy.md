@@ -1,6 +1,9 @@
 # ADR-0057 — The image layout policy, and the instrument that decides it
 
-- **Status:** PROPOSED, **revision 4**, 2026-09-12 (Gate 1 of R0460).
+- **Status:** **RATIFIED by Francesco 2026-09-12 ("ratifico"), revision
+  4**, including all three of the items §6.3 and his Platform Output rule
+  reserve to him: the `boot.S` bootstrap change, C4's link-time contract,
+  and the permanent `[PMU]` print. (Gate 1 of R0460.)
   Gate 2: attempt 1 FAIL (six blocking findings); **attempt 2 PASS WITH
   CONDITIONS** (nineteen conditions, ten minors); **attempt 3, a blind
   verification pass, PASS WITH CONDITIONS** (twelve conditions, ten
@@ -287,8 +290,9 @@ is — and they are classified as such here so they are ratified as such
 
 1. **Ratify ADR-0057 revision 4**, which decides the instrument, the
    candidates and the rule — not the policy, which the sitting decides.
+   **RATIFIED 2026-09-12 ("ratifico").**
 2. **Three items are yours**, and they are named rather than left inside a
-   Gate 3 diff:
+   Gate 3 diff. **All three RATIFIED 2026-09-12 with the ADR:**
    - **the bootstrap change** (§6.3): `boot.S` clears
      `MDCR_EL2.TPM`/`TPMCR` unconditionally, because the instrument ships
      (D2.5; ADR-0008 annotated at Gate 3);
