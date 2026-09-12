@@ -1,0 +1,73 @@
+# Arm Cortex-A72 MPCore TRM r0p3 - 6.5 Program flow prediction.
+# Extracted 2026-09-12 with pdfminer; excerpt for citation only.
+only one time. The cache is searched and the correct data is delivered or updated if the data resides in one
+of the caches. However, if the request misses the L1 or L2 cache, the line is not allocated into that cache.
+For a read that misses all caches, the required data is read to satisfy the memory request, but the line is
+not added to the cache. For a write that misses in all caches, the modified bytes are updated in memory.
+
+ Note 
+
+The No-Allocate allocation hint is only a performance hint. The processor might in some cases, allocate
+Write-Back No-Allocate lines into the L1 data cache or the L2.
+
+Write-Through
+
+The Cortex-A72 processor memory system treats all Write-Through pages as Non-cacheable.
+
+Non-cacheable
+
+Normal Non-cacheable memory is not looked up in any cache. The requests are sent directly to memory.
+Read requests might over-read in memory, for example, reading 64 bytes of memory for a 4-byte access,
+and a single external memory access might satisfy multiple memory requests. Write requests might
+merge with other write requests to the same bytes or nearby bytes.
+
+Device
+
+Device memory types are used for communicating with input and output devices and memory-mapped
+peripherals. They are not looked up in any cache.
+
+All the memory operations for a single instruction can be sent to the interconnect as multiple naturally
+aligned requests.
+
+Related information
+Chapter 5 Memory Management Unit on page 5-275.
+A.8 ACE and CHI interface signals on page Appx-A-540.
+
+6.4.2 
+
+Coherence
+
+All memory requests for pages that are marked as Inner Shareable in the page tables and are Write-Back
+Cacheable, regardless of allocation policy, are coherent in all the caches that comprise the inner domain.
+At a minimum, this includes the L1 data cache of the executing core, the L2 cache, and all other L1 data
+caches in the processor. The inner domain might contain additional caches outside the processor
+depending on how the system is configured.
+
+It is unpredictable whether memory requests for pages that are marked as Inner Non-shareable are
+coherent with the processor. No code must assume that Non-shareable pages are incoherent among the
+caches.
+
+The L1 data cache implements a MESI coherence protocol.
+
+ARM 100095_0003_06_en
+
+Copyright © 2014-2016 ARM Limited or its affiliates. All rights
+reserved.
+
+Non-Confidential
+
+6-291
+
+ 
+ 
+ 
+ 
+ 
+
+6 Level 1 Memory System
+6.4 L1 data memory system
+
+6.4.3 
+
+Cache disabled behavior
+

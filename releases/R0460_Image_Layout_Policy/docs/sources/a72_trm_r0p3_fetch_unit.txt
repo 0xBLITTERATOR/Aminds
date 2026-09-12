@@ -1,0 +1,33 @@
+# Arm Cortex-A72 MPCore TRM r0p3 (ARM 100095_0003_06_en) - the instruction fetch unit.
+# Extracted 2026-09-12 from ARM's own PDF with pdfminer; excerpt for citation only.
+reserved.
+
+Non-Confidential
+
+2-25
+
+
+2 Functional Description
+2.1 About the Cortex-A72 processor functions
+
+2.1.1 
+
+Components of the processor
+
+The main components of the processor are:
+
+•
+Instruction fetch.
+•
+Instruction decode.
+•
+Instruction dispatch.
+Integer execute.
+•
+• Load/Store unit.
+• L2 memory system.
+• Advanced SIMD and Floating-point unit.
+• GIC CPU interface.
+• Generic Timer.
+• Debug and trace.
+

@@ -1,0 +1,34 @@
+# Arm Cortex-A72 MPCore TRM r0p3 - PMCR_EL0's accessibility.
+# Extracted 2026-09-12 with pdfminer; excerpt for citation only.
+These events provide useful information about the behavior of the processor that you can use when
+debugging or profiling code.
+
+The processor PMU provides six counters. Each counter can count any of the events available in the
+processor. The absolute counts recorded might vary because of pipeline effects. This has negligible effect
+except in cases where the counters are enabled for a very short time.
+
+ARM 100095_0003_06_en
+
+Copyright © 2014-2016 ARM Limited or its affiliates. All rights
+reserved.
+
+Non-Confidential
+
+11-396
+
+
+11 Performance Monitor Unit
+11.2 PMU functional description
+
+Interrupt and
+overflow
+registers
+
+nPMUIRQ 
+
+Figure 11-1  PMU block diagram
+
+11.2 
+
+PMU functional description
+
