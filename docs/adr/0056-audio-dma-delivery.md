@@ -1281,9 +1281,9 @@ exception is admitted on it.
 
 ---
 
-## Amendment A3 (R0454, PROPOSED 2026-09-11, revision 4) — D8.5's band: the end-of-run step against R0447's end-of-run band, the window reported with the instruments that explain it
+## Amendment A3 (R0454, RATIFIED 2026-09-12, revision 4) — D8.5's band: the end-of-run step against R0447's end-of-run band, the window reported with the instruments that explain it
 
-**Status:** PROPOSED, revision 4. Gate 2 closed: attempt 3 PASS WITH CONDITIONS (C-1–C-6, m-1–m-7), and attempt 4, a mechanical verification pass, PASS WITH CONDITIONS (c-1–c-3, m-1–m-5). Every one is applied in this revision. It comes from R0454's final target
+**Status:** **RATIFIED by Francesco 2026-09-12 ("ratifico"), revision 4**, with his two accompanying decisions recorded in A3.5. Gate 2 closed: attempt 3 PASS WITH CONDITIONS (C-1–C-6, m-1–m-7), and attempt 4, a mechanical verification pass, PASS WITH CONDITIONS (c-1–c-3, m-1–m-5). Every one is applied in this revision. It comes from R0454's final target
 session (boots A and B, 2026-09-11;
 `releases/R0454_Audio_DMA_Delivery/docs/gate4_target_bootA_final.md`,
 `gate4_target_bootB_final.md`).
@@ -1294,7 +1294,9 @@ session (boots A and B, 2026-09-11;
   - R0454 did not pass Gate 4, and the DMA path does not ship.
   - R0454 returns to its specification for this amendment and a new target
     reading.
-- **Next:** Francesco's ratification. The three blind Gate 2 reviews are
+- **Next:** the Gate 3 addendum on the branch, then the re-read, which
+  waits on the speed-variance reading (A3.5). The three blind Gate 2
+  reviews are
   `releases/R0454_Audio_DMA_Delivery/docs/gate2_review_a3_attempt1.md`,
   `…attempt2.md` and `…attempt3.md`; the mechanical verification pass of
   revision 4 is `…attempt4.md`.
@@ -1941,7 +1943,8 @@ there: R0459 merged after the A2 images were built. Gate 3 disposes of it.
   instruments above are reported.
 
 **Decisions for Francesco:**
-1. **Whether to ratify A3 revision 4.** It trades as follows:
+1. **Whether to ratify A3 revision 4. RATIFIED 2026-09-12 ("ratifico").**
+   It trades as follows:
    - **The binding band check** becomes the end-of-run step against R0447's
      end-of-run band. It is like with like, but weak: every recorded end
      value meets it, crackling runs included. It is also fragile per
@@ -1952,16 +1955,22 @@ there: R0459 merged after the A2 images were built. Gate 3 disposes of it.
      the DMA path.
    - **Your ear becomes the binding guard** for pitch wobble, with item 5's
      disposition: heard on the scale or R-PO, the DMA path does not ship.
-2. **Whether `q_dl_dmax5` binds already at this reading.** Binding would
-   mean: zone 3 (≥ 86 pairs) fails and the DMA path does not ship; zone 2
-   passes, and still obliges the register row's investigation.
+2. **Whether `q_dl_dmax5` binds already at this reading. DECIDED
+   2026-09-12: not binding** ("Non vincolante"), as recommended. It is
+   read in the three zones and it feeds the register row; no zone fails
+   the release at this reading. Binding would have meant: zone 3
+   (≥ 86 pairs) fails and the DMA path does not ship; zone 2 passes, and
+   still obliges the register row's investigation.
    - **Recommended: report-only.** The instrument has never run on
      silicon. Its bound of 39 pairs is derived, but a first reading
      validates the derivation.
    - **Binding** would restore a measured damping check now. It would also
      risk failing the DMA path again on an observation term no one has yet
      seen.
-3. **When the sitting happens, and whether to share one.**
+3. **When the sitting happens, and whether to share one. DECIDED
+   2026-09-12: it waits for the layout result** ("Aspettiamo i risultati
+   sul layout"). The shared sitting is therefore not taken: the A3 images
+   are built after the speed-variance reading is recorded, not before it.
    - It follows the speed-variance reading.
    - **A saving, if you want it:** the A3 images can be built beforehand
      and taken to the speed-variance sitting, read only if that sitting's
