@@ -28,3 +28,6 @@ compile_commands.json
 build-rpi4-pmu/
 build-rpi4-kickstart/
 kickstart_image.h
+
+# Licensed reference documents (SD Association click-through, 2026-09-13): kept locally, never committed
+docs/references/

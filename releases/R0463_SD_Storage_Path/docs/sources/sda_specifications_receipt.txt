@@ -1,0 +1,52 @@
+SD Association simplified specifications — receipt record (ADR-0060 S1)
+======================================================================
+Received from Francesco on 2026-09-13. He downloaded the files and accepted
+the SD Association's click-through terms himself, and placed them in
+docs/references/. That directory is git-ignored (.gitignore, added the same
+day): the documents stay local and are never committed. This record holds
+only their identity. No content is reproduced beyond the identifying lines
+quoted below.
+
+1. RECEIVED — the one ADR-0060 S1 requires for the card's commands and
+   initialisation
+   file     docs/references/Part1PhysicalLayerSimplifiedSpecificationVer9.10Fin_20231201.pdf
+   sha256   ee86b20ec02b30797f14ceaf9f760feadb321de12cceb278b917aab7a65380e3
+   size     6,130,804 bytes; 409 pages
+   title    "SD Specifications Part 1 Physical Layer Simplified Specification
+            Version 9.10 December 1, 2023", Technical Committee, SD Card
+            Association
+   metadata /Title "Part 1 Physical Layer Simplified Specification Ver9.10
+            20231201"
+   coverage it contains CMD8 (98 occurrences) and ACMD41 (133), e.g. its
+            contents list "4.3.13 Send Interface Condition Command (CMD8)"
+            and "4.2.3.1 Initialization Command (ACMD41)".
+   abridgement, as ADR-0060 S1 anticipated: its contents list includes
+            "6.7.2 Bus Operating Conditions for 1.8V Signaling (Removed in
+            the Simplified Specification)". ADR-0059 is 3.3 V only, so this
+            section is not needed.
+
+2. RECEIVED, BUT NOT THE DOCUMENT S1 NAMES
+   file     docs/references/SDUC-Host-Implementation-Guideline_Ver1.00.pdf
+   sha256   806e0350ef0996ef2b78a459712e1297d1340228a28545c24e7fc9db86de286e
+   size     550,158 bytes; 18 pages
+   title    "SD Specifications SDUC Host Implementation Guideline Version
+            1.00 January 25, 2024", provided "as an SD Association
+            Simplified Specification"
+   coverage no SD Host Controller register content: "Present State",
+            "Host Control 1", "Capabilities Register", "Software Reset",
+            "Block Size Register" and "Buffer Data Port" all return 0 hits.
+   It names the document ADR-0060 S1 actually requires:
+            "Part A2 SD Host Controller Simplified Specification Ver 4.20
+             is a publicly available doc"
+   disposition: kept, but not used. It concerns SDUC (>2 TB) cards, which
+            are outside ADR-0059's scope.
+
+3. STILL MISSING — required by ADR-0060 S1 for HYP-SD1 (EMMC2's register
+   layout and meaning)
+   Part A2 SD Host Controller Simplified Specification, Version 4.20
+   (version as named by item 2; to be confirmed at receipt).
+   ADR-0059 D1: R0463's Gate 1 cannot begin until it is received and
+   pinned.
+
+Method: text extracted with pypdf 5.1.0, run from the session scratchpad.
+Only the searches named above were run.
