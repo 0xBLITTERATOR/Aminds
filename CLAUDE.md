@@ -24,24 +24,19 @@ Roadmap revision opens them.
 Before any release work on this repository:
 
 1. Read the active persistent state file. **Currently:
-   `PLATFORM_OUTPUT_MILESTONE_STATE.md`** — the Platform Output
-   milestone, opened 2026-09-12 by Francesco's instruction ("apriamo la
-   milestone successiva"). **Both items it opened with closed the same
-   day: R0461 (the display fidelity mapping, ADR-0058) and R0454 (the
-   audio DMA delivery, ADR-0056) are frozen and merged. What remains is
-   the register — triggers, not a queue.** It was opened the same day the
-   Historical Boot milestone
-   closed with its objective met (Kickstart 1.3 boots from reset to the
-   insert-disk hand on the Raspberry Pi 4, validated across three of his
-   sittings). `HISTORICAL_BOOT_MILESTONE_STATE.md` (closed 2026-09-12),
+   `PLATFORM_INPUT_MILESTONE_STATE.md`** — the Platform Input milestone
+   (keyboard, mouse, joystick, and floppy drives virtual via ADF files),
+   opened 2026-09-13 by Francesco's instruction ("chiudi Platform Output
+   e apri Platform Input"), the same message that closed Platform Output
+   with both its objectives met (R0461 and R0454, frozen and merged).
+   `PLATFORM_OUTPUT_MILESTONE_STATE.md` (closed 2026-09-13),
+   `HISTORICAL_BOOT_MILESTONE_STATE.md` (closed 2026-09-12),
    `CUSTOM_CHIPSET_MILESTONE_STATE.md` (closed 2026-09-10),
    `CORRECTNESS_CAMPAIGN_STATE.md`,
    `MEMORY_SYSTEM_MILESTONE_STATE.md`,
    `MACHINE_TIMING_MILESTONE_STATE.md` and `CPU_MILESTONE_STATE.md`
    are closed history kept for precedent (the campaign file also holds
-   the full text of the live register the milestone files index; the
-   Historical Boot file still carries the register rows the new milestone
-   did not take over).
+   the full text of the live register the milestone files index).
    *Update this line when the active state file changes.*
 2. That file's own opening section names everything else to read
    (Manifest, Roadmap, ADRs, `CONCURRENT_RELEASE_PROTOCOL.md`) and how

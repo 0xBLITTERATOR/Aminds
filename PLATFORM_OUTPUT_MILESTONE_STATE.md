@@ -1,7 +1,17 @@
 # PLATFORM OUTPUT MILESTONE — Persistent State
 
-**Read this file first.** It is the resumption point for the active
-milestone. Non-normative: where this file and the Manifest, the Roadmap
+> **CLOSED 2026-09-13 by Francesco's instruction** ("chiudi Platform
+> Output e apri Platform Input"), with both of its objectives met on the
+> day it opened: **R0461** (the display fidelity mapping, ADR-0058) and
+> **R0454** (the audio DMA delivery, ADR-0056), both frozen and merged.
+> Its still-open register rows were carried verbatim to
+> `PLATFORM_INPUT_MILESTONE_STATE.md`, which is the resumption point
+> now. **This file is closed history.** The two releases opened under it
+> for disk work (R0462, R0463) were re-homed to Platform Input, whose
+> scope names them.
+
+**Read this file first** (while it was active). It was the resumption
+point for the active milestone. Non-normative: where this file and the Manifest, the Roadmap
 or an ADR disagree, **they win** (§11.1) — fix this file.
 
 **OPENED 2026-09-12 by Francesco's instruction** ("apriamo la milestone
