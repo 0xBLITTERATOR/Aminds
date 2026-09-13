@@ -1,6 +1,12 @@
 # ADR-0059 — The SD storage path: the sources it needs, and a disk image read and written back only while the machine is stopped
 
-- **Status:** **PROPOSED 2026-09-13, revision 4. AWAITING FRANCESCO.**
+- **Status:** **ON HOLD 2026-09-13.** Gate 2 attempt 3 FAILed revision 4
+  (`releases/R0463_SD_Storage_Path/docs/gate2_review_attempt3.md`).
+  Francesco then ordered the source decisions separated: **D1 is withdrawn
+  in favour of ADR-0060 (proposed)**, and revision 5 is written after
+  ADR-0060's ratification, against its choices. The text below is
+  revision 4, unchanged.
+- **Previous status:** **PROPOSED 2026-09-13, revision 4. AWAITING FRANCESCO.**
   Revision 4 answers Gate 2 attempt 2 (blind, Opus; FAIL, four blocking
   findings), itself after attempt 1 (FAIL, five). Every finding of both
   is mapped to its repair in

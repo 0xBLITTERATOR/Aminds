@@ -53,7 +53,7 @@ this documentation)" — the author's own page.
 
 Build check with the kernel's exact flags
 -----------------------------------------
-src/hal/rpi4/CMakeLists.txt:47-53 and the R0435 -O3 -mcpu=cortex-a72
+src/hal/rpi4/CMakeLists.txt:46-54 and the R0435 -O3 -mcpu=cortex-a72
 reserve; configuration changed from the shipped ffconf.h only in
 FF_USE_LFN 0->1 (static buffer, no allocator), FF_CODE_PAGE 932->437,
 FF_FS_NORTC 0->1. Native aarch64 gcc:
@@ -69,8 +69,14 @@ FF_FS_NORTC 0->1. Native aarch64 gcc:
   src/hal/rpi4/freestanding.c defines memset (:39) and memcpy (:74) only;
   memcmp and strchr would have to be added.
 
-Behaviour that bears on ADR-0059 (read in the patched-free R0.16 ff.c)
+Behaviour that bears on ADR-0059 (line numbers below are UNPATCHED R0.16;
+in the pinned, patched ff.c they are :1557->:1560, :4206->:4211,
+find_volume :3407->:3410, its early return :3417->:3420)
 ---------------------------------------------------------------------
+Project age: source/00history.txt opens with "R0.00 (February 26, 2006)
+Prototype."
+Host tools: no mkfs.fat, mkfs.vfat or mformat on the session host
+(2026-09-13); an independent image-building tool is still to be chosen.
 1. A same-size overwrite allocates nothing. f_write follows the chain
    through create_chain(), which returns at :1557 "It is already followed
    by next cluster" before any free-cluster search.
