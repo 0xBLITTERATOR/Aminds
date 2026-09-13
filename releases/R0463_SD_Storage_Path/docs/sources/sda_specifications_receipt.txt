@@ -41,12 +41,25 @@ quoted below.
    disposition: kept, but not used. It concerns SDUC (>2 TB) cards, which
             are outside ADR-0059's scope.
 
-3. STILL MISSING — required by ADR-0060 S1 for HYP-SD1 (EMMC2's register
-   layout and meaning)
-   Part A2 SD Host Controller Simplified Specification, Version 4.20
-   (version as named by item 2; to be confirmed at receipt).
-   ADR-0059 D1: R0463's Gate 1 cannot begin until it is received and
-   pinned.
+3. RECEIVED LATER THE SAME DAY — required by ADR-0060 S1 for HYP-SD1
+   (EMMC2's register layout and meaning)
+   file     docs/references/PartA2_SD Host_Controller_Simplified_Specification_Ver4.20.pdf
+   sha256   e430d1d149696580274f876d1cc0624bc9b9dffc4e5a62cd76f1f658f3e6667d
+   size     2,459,579 bytes; 234 pages
+   title    "SD Specifications Part A2 SD Host Controller Simplified
+            Specification Version 4.20 July 25, 2018", Technical Committee,
+            SD Association
+   coverage the register map is present, e.g. its contents list "2.2.2 Block
+            Size Register (Cat.A Offset 004h)", "2.2.8 Buffer Data Port
+            Register (Cat.C Offset 020h)", "2.2.11 Host Control 1 Register
+            (Cat.C Offset 028h)", "2.2.15 Clock Control Register (Cat.C
+            Offset 02Ch)", "2.2.17 Software Reset Register (Cat.C Offset
+            02Fh)", "2.2.26 Capabilities Register (Cat.C Offset 040h)" and
+            "2.3.16 Host Controller Version Register (Cat.C Offset 0FEh)";
+            "1.8V Signaling Enable" occurs 7 times. No occurrence of "Removed
+            in the Simplified".
+   With both documents received and pinned, ADR-0060 S1's condition on
+   R0463's Gate 1 is met (Gate 1 still follows ADR-0059's ratification).
 
 Method: text extracted with pypdf 5.1.0, run from the session scratchpad.
 Only the searches named above were run.
