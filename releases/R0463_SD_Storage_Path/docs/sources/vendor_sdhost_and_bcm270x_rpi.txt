@@ -1,0 +1,88 @@
+Vendor device tree: the SDHOST node on the board, and bcm270x-rpi.dtsi
+=======================================================================
+For R0463 / ADR-0059 revision 5. Answers Gate 2 attempt 3 findings B-1
+(SDHOST evidence) and C-9 (the one include left unsearched), and ADR-0060
+S4's "one level of include beyond those already searched".
+
+Source: github.com/raspberrypi/linux, branch rpi-6.6.y, at the full
+commit bba53a117a4a5c29da892962332ff1605990e17a (the same pin as
+vendor_corpus_single_commit.txt). Fetched 2026-09-13 from
+https://raw.githubusercontent.com/raspberrypi/linux/<commit>/arch/arm/boot/dts/broadcom/<file>.
+Terms (ADR-0060 S4): secondary, hypothesis-grade; quoted, never copied.
+
+  sha256                                                            file
+  e454d66308f4c7f5726098def6c09377ddef329c78e36f9dd212fea3ec10a070  bcm2711-rpi-4-b.dts   (matches the corpus pin)
+  9982ce55fb90fc9abd7058f3bb621110f16ee1d5b380a7762c26b9b853275e39  bcm270x-rpi.dtsi      (matches the value Gate 2 attempt 3 reported)
+
+---- B-1: the legacy SDHOST controller is disabled on this board ----
+bcm2711-rpi-4-b.dts:416-418, verbatim:
+  &sdhost {
+  	status = "disabled";
+  };
+&sdhost is a different node from &sdhci. &sdhci is mmc@7e300000
+(bcm270x.dtsi, per vendor_corpus_single_commit.txt), and the comment
+"used to control the SDIO for wireless" sits above &sdhci in
+bcm283x-rpi-wifi-bt.dtsi. That comment is about &sdhci, NOT about
+SDHOST. ADR-0059 revision 4's alternative (C) misattributed it.
+
+---- C-9: bcm270x-rpi.dtsi (included by bcm2711-rpi-ds.dtsi) ----
+Searched for: sdhost, sdhci, emmc, mmc (case-insensitive). Every hit,
+with a disposition:
+
+  :16  sdhost = &sdhost;        alias. SDHOST is disabled on this board
+                                (above). Not EMMC2. No bearing.
+  :17  mmc = &mmc;              alias to &mmc (not EMMC2). No bearing.
+  :18  mmc1 = &mmc;             alias. No bearing.
+  :19  mmc0 = &sdhost;          alias. The Linux mmc numbering names
+                                SDHOST as mmc0. No bearing on EMMC2's
+                                address, supplies or quirks.
+  :90  sd_overclock = <&sdhost>,"brcm,overclock-50:0";   overlay parameter
+  :91  sd_force_pio = <&sdhost>,"brcm,force-pio?";       overlay parameter
+  :92  sd_pio_limit = <&sdhost>,"brcm,pio-limit:0";      overlay parameter
+  :93  sd_debug     = <&sdhost>,"brcm,debug";            overlay parameter
+                                These four are config.txt dtparam hooks
+                                on the disabled SDHOST node. No bearing.
+  :94-95 sdio_overclock = <&mmc>,"brcm,overclock-50:0", <&mmcnr>,...
+                                overlay parameter on the SDIO controllers.
+                                No bearing.
+  :158-162 &sdhci { pinctrl-names = "default"; pinctrl-0 = <&emmc_gpio48>;
+           bus-width = <4>; };
+                                A SECOND pin-mux for &sdhci (emmc_gpio48),
+                                beside the emmc_gpio34 one in the corpus.
+                                It concerns &sdhci, not EMMC2. The earlier
+                                corpus sentence calling emmc_gpio34 "the
+                                only pin-mux reference" was true only of
+                                the files then searched. CORRECTED here.
+  No hit for "emmc2" in this file.
+
+Disposition of the file: on-topic for the Pi's other SD/SDIO controllers.
+It carries NOTHING about EMMC2 (address, supplies, access quirks) and
+changes nothing in ADR-0059's hypotheses HYP-SD1..SD5 or CONV-SD1.
+
+---- Correction to vendor_corpus_single_commit.txt:40 ----
+That line lists bcm283x-rpi-usb-peripheral.dtsi among the board file's
+includes. At this commit bcm2711-rpi-4-b.dts:13 reads
+  //#include "bcm283x-rpi-usb-peripheral.dtsi"
+so the include is COMMENTED OUT. The file was searched anyway, so its
+disposition (no emmc2/mmc hit) stands. The include list should read nine
+active includes plus one commented out.
+
+---- ADR-0060 S4 / verification pass E-10: the reduced board schematics ----
+https://datasheets.raspberrypi.com/rpi4/raspberry-pi-4-reduced-schematics.pdf
+fetched 2026-09-13, sha256 0ee3fd2b4976b1d614fc817b0d28564226d3ee8656a9108ccb69c099715d2374,
+one page. Text layer extracted with pypdf 5.1.0 (pure-Python wheel, run from
+the session scratchpad only): 4,608 characters.
+Searched (case-sensitive): SD_, SDIO, EMMC, VDD_SD, SD_PWR, PWR_ON, CARD,
+1V8, 3V3, EXP, SD.
+  SD_, SDIO, EMMC, VDD_SD, SD_PWR, PWR_ON, CARD: 0 hits.
+  1V8, 3V3: rail labels only (e.g. "3V3", "1V8", "3V3_AUD", "1V05_VLI").
+    None is associated with an SD card in the text.
+  EXP: 1 hit, the "GPIO EXPANSION" header title.
+  SD: 12 hits, all inside other names (each checked): SDA, SDA0, SDA1, SDA2
+    (I2C), HDMI0_SDA and HDMI1_SDA (HDMI DDC), INT_SDA, and ID_SD twice (the
+    HAT EEPROM pin).
+Disposition: the reduced schematics' text layer shows no SD card slot, no
+EMMC2 signal and no SD supply. They do not address EMMC2's address,
+supplies or access quirks, and change nothing in HYP-SD3/SD4/SD5.
+LIMIT: only the text layer was examined, not the drawing. A graphical
+detail without text would not have been seen.

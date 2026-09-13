@@ -1,0 +1,189 @@
+R0462 - Emulator source evidence for the Amiga on-disk format (G1, G2a, G3, G4)
+==============================================================================
+Admission: ADR-0060 S6 (ratified 2026-09-13), widened by Francesco's
+instruction of 2026-09-13 to G2a (gap length, track length in bit cells).
+G2b (rotation speed) is NOT admitted; the lines marked [G2b NOT ADMITTED]
+are recorded only so the release knows a separate decision is needed.
+Grade: HYPOTHESIS. Read and quoted only; nothing copied into Aminds
+(WinUAE GPL, vAmiga MPL-2.0). Fetched 2026-09-13.
+
+PINS (full commit hashes; file sha256 of the file at that commit)
+-----------------------------------------------------------------
+WinUAE 5.0.0   975a167c7636d563db1c8b3292f690b6f30e71d2 (commit 2023-06-01, "5.0.0")
+  disk.cpp      9fa6731869ce1c9961402368c17429ab91488b321b8ecd6a39597982f51c60ae
+  diskutil.cpp  caf0dfc350182ebd9c5bea31f73af03d0b1b032efdb3f977ef67f62f8464c59b
+WinUAE master  d9a702b536283ea9680cde7c1991b44181120575 (commit 2026-09-07)
+  disk.cpp      fcf6dde3ee4409121113d7e3c1a9aa54f04c13942c6286dff0b2482d12b3dc0f
+  diskutil.cpp  caf0dfc350182ebd9c5bea31f73af03d0b1b032efdb3f977ef67f62f8464c59b (identical)
+vAmiga         db1d4e5a4898cf9ec220d4c4620c87ae20a1384c (commit 2026-09-10)
+  Core/rvlib/Images/Encoders/AmigaEncoder.cpp  2d2a81f5bb781609994f2ac6755226511d66c28e815122b641d09f2560fc8e9c
+  Core/rvlib/Images/Encoders/AmigaDecoder.cpp  c4be756b477e83d156245305df901dfb0c718cc12db23776deb34c2657d227c7
+  Core/rvlib/Images/Encoders/MFM.cpp           bd8b2f30899c05466d431c0b528340a630601d2e13d1716fc0645e50938c0b0d
+  Core/rvlib/Images/ADF/ADFFile.cpp            7c3590c27619d77d7e520a2664ae9dae90b3f153049f53370bcfe498d684f279
+  Core/rvlib/Devices/TrackDevice.cpp           95f72fad39a29cff9e661fb3ef3c494da72f43cf32fbb695271b1c9c8aa0331a
+  Core/Peripherals/Drive/FloppyDisk.cpp        bc900124675d2fe18099a9fe2d238a6c0c20099d4b7c75d3b7bdadd70ce41d81
+  Core/Peripherals/Drive/FloppyDrive.cpp       e30a593b1174ff07190a9b079e309beb89b163c27c89b11686456afe6c1b35f9
+  Core/Peripherals/Drive/DriveTypes.h          6d44d3a4e4d97e8d654b86c3ef3fc36da8826708d114761689ac5dd9c2033c75
+  Core/utlib/include/utl/primitives/BitView.h  08d775905d70e1bfe3e5a030501a87bd68e2e0b84c702a8c310e469ddc1f3750
+  Core/Components/Paula/DiskController/DiskControllerEvents.cpp
+                                               ab99e9a0a1e718e495808e1143e1ff19f620a5f2640b918ab659243ef13cc644
+Line numbers below are WinUAE 5.0.0 unless marked [master]. In master, the
+functions quoted are textually identical except decode_amigados, which gained
+a side parameter ("int tr = drv->cyl * 2 + tside;"). Their master start lines:
+mfmcode 2061, decode_amigados 2170, decode_buffer 2555, drive_at_index 1938.
+FLOPPY_WRITE_LEN_PAL is at 79 and FLOPPY_GAP_LEN at 84.
+
+G1 - SECTOR HEADER AND DATA CHECKSUMS
+-------------------------------------
+WinUAE disk.cpp (track synthesis from ADF, decode_amigados):
+ 2185  deven = ((secbuf[4] << 24) | (secbuf[5] << 16)
+ 2186      | (secbuf[6] << 8) | (secbuf[7]));
+ 2187  dodd = deven >> 1;
+ 2188  deven &= 0x55555555;
+ 2189  dodd &= 0x55555555;
+ 2191  mfmbuf[4] = dodd >> 16;
+ 2192  mfmbuf[5] = dodd;
+ 2193  mfmbuf[6] = deven >> 16;
+ 2194  mfmbuf[7] = deven;
+ 2207  for (i = 4; i < 24; i += 2) {
+ 2208      hck ^= (mfmbuf[i] << 16) | mfmbuf[i + 1];
+ 2210  deven = dodd = hck;
+ 2211  dodd >>= 1;
+ 2228  for (i = 32; i < 544; i += 2) {
+ 2229      dck ^= (mfmbuf[i] << 16) | mfmbuf[i + 1];
+ 2231  deven = dodd = dck;
+ 2232  dodd >>= 1;
+ 2240  mfmcode (mfmbuf + 4, 544 - 4 + 1);
+ 2039      uae_u32 v = (*mfm) & 0x55555555;        (inside mfmcode)
+WinUAE disk.cpp (checker, decode_buffer; same algorithm in diskutil.cpp:44-93):
+ 2506  return ((getmfmword (mbuf, shift) << 16) | getmfmword (mbuf + 1, shift)) & MFMMASK;
+ 2573  id = (odd << 1) | even;
+ 2586  chksum = odd ^ even;
+ 2597      chksum ^= odd ^ even;
+ 2611  if (((odd << 1) | even) != chksum) {
+ 2612      write_log (_T("Disk decode: track %d, checksum error on sector %d header\n"), ...
+ 2626  chksum = (odd << 1) | even;
+ 2637      chksum ^= odd ^ even;
+ 2639  if (chksum) {
+ 2640      write_log (_T("Disk decode: track %d, sector %d, data checksum error\n"), ...
+vAmiga AmigaEncoder.cpp:
+   98  u8 info[4] = { 0xFF, (u8)t, (u8)s, (u8)(11 - s) };
+   99  MFM::encodeOddEven(&it[8], info, sizeof(info));
+  102  for (isize i = 16; i < 48; i++)
+  103      it[i] = 0xAA;
+  106  MFM::encodeOddEven(&it[64], bytes.data(), bsize);
+  110  for(isize i = 8; i < 48; i += 4) {
+  111      bcheck[0] ^= it[i];
+  116  MFM::encodeOddEven(&it[48], bcheck, sizeof(bcheck));
+  120  for(isize i = 64; i < ssize; i += 4) {
+  121      dcheck[0] ^= it[i];
+  126  MFM::encodeOddEven(&it[56], dcheck, sizeof(dcheck));
+  130  for(isize i = 8; i < ssize; i++) {
+  131      it[i] = MFM::addClockBits(it[i], it[i-1]);
+vAmiga MFM.cpp:
+   62      dst[i] = (src[i] >> 1) & 0x55;
+   66      dst[i + count] = src[i] & 0x55;
+vAmiga AmigaDecoder.cpp: no checksum is verified (seekSectors 96-136 reads
+the info bytes and the data only).
+
+G3 - MFM CLOCK BITS AT BOUNDARIES
+---------------------------------
+WinUAE disk.cpp:
+ 2034  /* Megalomania does not like zero MFM words... */
+ 2037  uae_u32 lastword = 0;
+ 2040      uae_u32 lv = (lastword << 16) | v;
+ 2041      uae_u32 nlv = 0x55555555 & ~lv;
+ 2042      uae_u32 mfmbits = (nlv << 1) & (nlv >> 1);
+ 2043      *mfm++ = v | mfmbits;
+ 2044      lastword = v;
+ 2181  mfmbuf[0] = prevbit ? 0x2aaa : 0xaaaa;
+ 2182  mfmbuf[1] = 0xaaaa;
+ 2183  mfmbuf[2] = mfmbuf[3] = 0x4489;
+ 2238  mfmbuf[544] = 0;
+ 2246  prevbit = mfmbuf[i - 1] & 1;
+ 2247  // so that final word has correct MFM encoding
+ 2248  dstmfmbuf[dstmfmoffset % len] = mfmbuf[i];
+vAmiga AmigaEncoder.cpp:
+   85  it[0] = 0xAA; // (it[-1] & 1) ? 0x2A : 0xAA;
+   50  // Rectify the clock bits at the border
+   51  rectifyClockBit(bitView, 8 * ssize * s);
+   52  rectifyClockBit(bitView, 8 * ssize * (s + 1));
+  140  auto it = view.cyclic_begin(offset);
+  141  view.set(offset, it[-1] || it[1] ? 0 : 1);
+vAmiga MFM.cpp (addClockBits):
+   93  value &= 0x55;
+   96  u8 lShifted = (u8)(value << 1);
+   97  u8 rShifted = (u8)(value >> 1 | previous << 7);
+   98  u8 cBitsInv = (u8)(lShifted | rShifted);
+  101  u8 cBits = cBitsInv ^ 0xAA;
+
+G4 - ADF ORDER AND HEADER FIELDS
+--------------------------------
+WinUAE disk.cpp:
+ 1717  drv->num_tracks = size / (512 * (drv->num_secs = 11));
+ 1727  tid->offs = i * 512 * drv->num_secs;
+ 2030  zfile_fseek(diskfile, tid->offs + sector * 512, SEEK_SET);   (read_floppy_data)
+ 2147  int tr = drv->cyl * 2 + side;
+ 2170  secbuf[2] = secbuf[3] = 0xa1;
+ 2171  secbuf[4] = 0xff;
+ 2172  secbuf[5] = tr;
+ 2173  secbuf[6] = sec;
+ 2174  secbuf[7] = drv->num_secs - sec;
+ 2005  memset(secheaddst, 0, 16);     (label zero for a plain ADF)
+ 3470  side = 1 - ((data >> 2) & 1);
+ 2617  if (((id & 0x00ff0000) >> 16) != cyl * 2 + side) {
+ 2649  memcpy (writebuffer + trackoffs * 512, secbuf + 32, 512);
+vAmiga:
+ ADFFile.cpp 245   return 2;                         (numHeads)
+ ADFFile.cpp 253   case Density::DD: return 11;
+ ADFFile.cpp 281   auto mfm = encoder.encodeTrack(byteView(t), t);
+ TrackDevice.cpp 28-29  track2block.push_back(offset); offset += numSectors(t);
+ TrackDevice.cpp 201    return track2block[ts.track] + ts.sector;
+ TrackDevice.cpp 179    auto t = c * numHeads() + h;
+ DriveTypes.h 68        isize track() const { return 2 * cylinder + head; }
+ FloppyDrive.cpp 1449   selectSide((newValue & 0b100) ? 0 : 1);
+ AmigaEncoder.cpp 98    u8 info[4] = { 0xFF, (u8)t, (u8)s, (u8)(11 - s) };
+
+G2a - GAP AND TRACK LENGTH IN CELLS
+-----------------------------------
+WinUAE disk.cpp:
+   74  /* Writable track length with normal 2us bitcell/300RPM motor, 12688 PAL, 12784 NTSC */
+   75  /* DMA clock / (7 clocks per bit * 5 revs per second * 8 bits per byte) */
+   76  #define FLOPPY_WRITE_LEN_PAL 12668 // 3546895 / (7 * 5 * 8)
+   77  #define FLOPPY_WRITE_LEN_NTSC 12784 // 3579545 / (7 * 5 * 8)
+   78  #define FLOPPY_WRITE_LEN (currprefs.floppy_write_length > 256 ? currprefs.floppy_write_length / 2 : (currprefs.ntscmode ? (FLOPPY_WRITE_LEN_NTSC / 2) : (FLOPPY_WRITE_LEN_PAL / 2)))
+   80  /* This works out to 350 PAL, 408 NTSC */
+   81  #define FLOPPY_GAP_LEN (FLOPPY_WRITE_LEN - 11 * 544)
+ 2151  int len = drv->num_secs * 544 + FLOPPY_GAP_LEN;
+ 2155  memset (dstmfmbuf, 0xaa, len * 2);
+ 2156  dstmfmoffset += FLOPPY_GAP_LEN;
+ 2157  drv->skipoffset = (FLOPPY_GAP_LEN * 8) / 3 * 2;
+ 2158  drv->tracklen = len * 2 * 8;
+ 2243      dstmfmbuf[dstmfmoffset % len] = mfmbuf[i];
+ 2365  drv->indexoffset = 0;
+ 1920  if (mfmBitPosition == drv->indexoffset) {
+ 4336  if (drv->mfmpos == drv->skipoffset) {
+ 4337      int skipcnt = disk_jitter;
+ 4483  drv->tracklen = floppy_writemode > 0 ? FLOPPY_WRITE_MAXLEN : FLOPPY_WRITE_LEN * drv->ddhd * 8 * 2;
+ 3982  drv2->bigmfmbuf[drv2->mfmpos >> 4] = w;
+ 3983  drv2->bigmfmbuf[(drv2->mfmpos >> 4) + 1] = 0x5555;
+ 2549  memcpy(mbuf + fwlen, mbuf, fwlen * sizeof(uae_u16));
+vAmiga:
+ AmigaEncoder.cpp 19   static constexpr isize ssize  = 1088; // MFM sector size in bytes
+ AmigaEncoder.cpp 35   if (trackBuffer.empty()) trackBuffer.resize(16384, 0xAA);
+ AmigaEncoder.cpp 38   auto bitView = utl::MutableBitView(trackBuffer.data(), count * ssize * 8);
+ AmigaEncoder.cpp 58   return utl::BitView(view.data(), view.size() * 8);
+ BitView.h 38          : sp(data, (bitCount + 7) / 8), first(0), last(bitCount)
+ FloppyDisk.cpp 36     if (dia == Diameter::INCH_35  && den == Density::DD) numTrackBytes = 12668;
+ FloppyDisk.cpp 435    for (TrackNr t = 0; t < tracks; ++t) replaceTrack(t, adf.encode(t));
+ FloppyDisk.cpp 569    track[t] = MutableBitView(track[t].data(), numBits);
+ FloppyDrive.cpp 854   if (head.offset >= last) {
+ FloppyDrive.cpp 857       head.offset %= 8;
+ FloppyDrive.cpp 862       if (isSelected()) ciab.emulateFallingEdgeOnFlagPin();
+
+[G2b NOT ADMITTED] rotation, recorded only:
+ WinUAE disk.cpp 74-77 (above: 300 RPM and the PAL/NTSC colour clock underlie
+   FLOPPY_WRITE_LEN), 83 "#define NORMAL_FLOPPY_SPEED (7 * 256)".
+ vAmiga DiskControllerEvents.cpp 43  static constexpr double bytesPerTrack = 12668.0;
+ vAmiga DiskControllerEvents.cpp 47  isize rpm = drive ? drive->config.rpm : 300;
+ vAmiga DiskControllerEvents.cpp 55  delay = (SEC(1) * 60.0) / (double)rpm / bytesPerTrack;

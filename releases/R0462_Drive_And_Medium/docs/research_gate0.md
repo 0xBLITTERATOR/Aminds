@@ -364,3 +364,78 @@ Kickstart has accepted a track built on it (§4.3.1).
 **never committed, never copied into the tree, never pushed inside an
 image.** The evidence file records its size, its sha256, the four-byte
 format identifier and the result of the checksum — no content bytes.
+
+---
+
+## Addendum, 2026-09-13: G1, G2a, G3 and G4 from WinUAE and vAmiga
+
+**Admission.** ADR-0060 S6, ratified 2026-09-13, extends the WinUAE and
+vAmiga source-code admission to the Amiga disk's on-disk format. When asked,
+Francesco also placed the gap and the track length in bit cells inside it
+(*"Gap e traccia dentro"*): that is **G2a**. **G2b**, rotation speed, is not
+admitted.
+
+**Evidence.** Everything below is hypothesis grade, quoted only, at pinned
+commits: `sources/emulator_disk_format_g1_g2a_g3_g4.txt`. The pins are
+WinUAE 5.0.0 `975a167c…`, WinUAE master `d9a702b5…` (the quoted functions
+are unchanged) and vAmiga `db1d4e5a…`. The research was done by a subagent
+(Opus). The session re-read the G1, G3, G2a and G4 quotations at their
+lines before committing.
+
+| gap | finding | the two emulators |
+|---|---|---|
+| **G1** | Take each decoded big-endian longword L. Split it into an odd half `(L>>1) & $55555555` and an even half `L & $55555555`. **Header checksum** = XOR of both halves of 5 longwords: the format/track/sector/sectors-to-gap longword and the 4 label longwords. **Data checksum** = XOR of both halves of the 128 data longwords. Sync and `$AAAA` bytes are excluded. | **Agree.** WinUAE also *checks* both checksums (`disk.cpp:2586-2639`). vAmiga has no checker. |
+| **G3** | Clock bits are computed over the continuous stream: a clock bit is 1 only between two 0 data bits. The rule carries across odd/even halves, fields, the sync→header boundary and sector→sector boundaries. | **Agree in effect**, though implemented differently: WinUAE per word, vAmiga per byte with boundary rectification. |
+| **G4** | ADF offset = `(2·cyl + head)·11·512 + sector·512`. The header fields are `$FF`, track = `2·cyl + head`, sector, and `11 − sector`. The label is zero. | **Agree.** Side polarity agrees too, but which physical head is side 0 remains a drive question. |
+| **G2a** | **WinUAE:** a PAL track of 6,334 words (101,344 cells), with a gap of 350 words (5,600 cells) of `$AAAA` *before* sector 0. The index is at buffer position 0. **vAmiga:** an ADF track of exactly 11 × 1,088 bytes (95,744 cells) with **no gap**; the index fires at sector 0. | **Disagree.** WinUAE's length is also derived from 300 RPM and 7 colour clocks per bit (`disk.cpp:74-77`), which is G2b. |
+
+**Weighing (family B).**
+
+- **The emulators are not independent sources.** Their G1, G3 and G4 rules
+  are identical in effect, and neither cites a document. That is one
+  hypothesis, not two votes (B-iii).
+- **WinUAE's G1 checker is the stronger support.** It rejects sectors on
+  checksum, and its ADF write-back has to decode tracks written by
+  Kickstart itself. That is still only a reason to trust it, not an
+  observation of hardware.
+- **On G2a the primary source decides existence, not length.** RKRM
+  node015B (*"Nulls written as a gap"*) says a gap exists, which weighs
+  against vAmiga's zero-gap layout. The length stays open. WinUAE's figure
+  cannot be taken without a G2b value, and G2b is outside the admission.
+- **Known limits of this search.** vAmiga's history before 2026-08-23
+  (`AmigaEncoder.cpp` was merged from another codebase that day) was not
+  searched for dissent. WinUAE's comment gives `12688` where its `#define`
+  says `12668`.
+
+**Consistency check, not a confirmation.** A script written from the prose
+algorithm, not from emulator code, read `Wb13_1.adf` in place and printed no
+content bytes. On track 0, sector 0:
+
+- the file is 901,120 bytes and the algorithm is well defined on it;
+- the header checksum is `$00000004`, derived from the track and sector
+  numbers only;
+- the data checksum is non-zero with no bits outside `$55555555`;
+- the checker form of the data checksum XORs to zero.
+
+**What discharges each hypothesis.** The same acceptance test serves all of
+them: Kickstart 1.3, on the host model, reads a synthesised track. The
+failure it would report points to the gap:
+
+| trackdisk error | code | points to |
+|---|---|---|
+| `TDERR_BadHdrSum` | 24 | G1 (header) |
+| `TDERR_BadSecSum` | 25 | G1 (data) |
+| sync or preamble errors | 21, 22 | G3 |
+| `TDERR_BadSecID` | 23 | G4 |
+| `TDERR_BadSecHdr` | 27 | G4 |
+| `TDERR_TooFewSecs` | 26 | G2a |
+
+After the host test, Workbench must boot on the board.
+
+**What this leaves for R0462's ADR.**
+
+- G1, G3 and G4 are specified as hypotheses.
+- G2a needs a chosen gap length and position: WinUAE's layout, or a length
+  derived otherwise. WinUAE's number rests on a rotation speed.
+- **G2b is therefore a decision Francesco must be asked** before the ADR
+  fixes a track length.
