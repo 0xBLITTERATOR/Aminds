@@ -97,6 +97,29 @@ builds must produce *structurally correct MFM sectors*, with headers
 and checksums, not merely words at the right times. That single
 experiment is worth more than any estimate.
 
+## Gate 0 — complete, 2026-09-13 (`docs/research_gate0.md`)
+
+**Almost everything this release needs is specified by primary sources
+the project already admits.** The AHRM (Table 8-5 and the disk chapter)
+gives the drive, its mechanics and the `CHNG*` latch; the ROM Kernel
+Reference Manual: Devices, Appendix C, gives the sector layout, the
+`$4489` sync, the odd/even MFM encoding and — together with
+`trackdisk.h` — the geometry. Unlike R0463, **no new source family is
+needed for the main body of the work.**
+
+A desk check on the real `Wb13_1.adf`, read in place and never copied,
+confirmed the RKRM's boot-block rule on real Commodore data: `DOS\0`, and
+an end-around-carry sum of exactly `0xFFFFFFFF`.
+
+**One gap blocks the release: the algorithm of the sector header and data
+checksums (G1)** — named by Appendix C, defined nowhere consulted, and
+checked by trackdisk (`TDERR_BadHdrSum`, `TDERR_BadSecSum`). Three lesser
+gaps are carried as hypotheses: rotation speed and gap length (G2), MFM
+clock bits at block boundaries (G3), the ADF container beyond block 0
+(G4). **Where G1 may be sourced is Francesco's decision**; the record
+recommends extending the WinUAE/vAmiga ruling to disk-format questions,
+confirmed by Kickstart 1.3 actually accepting a synthesised track.
+
 ## The architectural decision — MADE, 2026-09-12
 
 **How does the ADF reach the machine? Francesco's answer: "una

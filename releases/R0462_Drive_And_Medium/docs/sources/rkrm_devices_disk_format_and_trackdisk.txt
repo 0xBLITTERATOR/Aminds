@@ -1,0 +1,489 @@
+ROM Kernel Reference Manual: Devices — Appendix C and the trackdisk chapter
+(R0462 Gate 0 evidence)
+
+CLASS: PRIMARY. Manifest §4.3.1 names the Commodore Amiga ROM Kernel Reference
+Manuals as primary technical references for the reconstructed machine.
+
+EDITION — and the version gap that must be weighed (protocol B-i). The Preface
+of this edition says, verbatim:
+  "This revised edition of the Amiga ROM Kernel Reference Manual: Devices provides detailed information about the Amiga's I/O subsystems. It has been updated for Release 2 (Kickstart V36 and up) of the Amiga operating system, however, most of the material and example programs are also compatible with version 1.3."
+The machine's target is Kickstart 1.3 (V34). This edition is Release 2 (V36+).
+Two facts bound the gap for THIS content: Appendix C dates the per-sector
+format byte itself to 'Amiga 1.0 format = $FF', i.e. the physical layout
+predates both editions; and trackdisk.h's sector constants are the same
+geometry the AHRM (a separate primary source) gives for the 1.3-era machine
+(node0006: '80 track, double sided, ... 11 sectors per track, 512 bytes per
+sector'). The gap is recorded, not assumed away.
+
+PROVENANCE. The ADCD 2.1 mirror at http://amigadev.elowar.com/read/ADCD_2.1/ —
+the same site this project's AHRM corpus (Hardware_Manual_guide) comes from.
+Fetched 2026-09-13T07:50Z. The mirror is not versioned; each node is pinned by
+the sha256 of the HTML as fetched.
+
+==== Devices_Manual_guide/node015A.html   sha256 50d514a81733f9db01d4b4c91a5f3d6e5f344d3d9482775c8cfd94d14c0c33fc ====
+Amiga® RKM Devices: Appendix C : Floppy Boot Process and Physical Layout
+The first two sectors on each floppy disk contain special boot
+information. These sectors are read into the system at an arbitrary
+position; therefore, the code must be position independent.  The first
+three longwords come from the include file devices/bootblock.h. The type
+must be BBID_DOS; the checksum must be correct (an additive carry
+wraparound sum of 0xffffffff). Execution starts at location 12 of the
+first sector read in.
+The code is called with an open trackdisk.device I/O request pointer in A1
+(see the ``Trackdisk'' chapter for more information). The boot code is
+free to use the IO request as it wishes (the code may trash A1, but must
+not trash the I/O request itself).
+The boot code must return values in two registers:  D0 and A0. D0 is a
+failure code - if it is non-zero then a system alert will be called, and
+the system will reboot.
+If D0 is zero then A0 must contain the start address to jump to.  The
+strap module will free the boot sector memory, free the boot picture
+memory, close the trackdisk.device I/O request, do any other cleanup that
+is required, then jump to the location pointed to by A0.
+Boot code may allocate memory, use trackdisk.device to load relocatable
+information into the memory, then return with D0=0 and A0 pointing to
+code. The system will clean up, then call the code.
+ Commodore-Amiga Disk Format 
+ MFM Track Encoding 
+[Back to Amiga Developer Docs]
+
+==== Devices_Manual_guide/node015B.html   sha256 b19004ddd76024dab4409e48f55458f3fb823c3b17046d31df62a387d045d08b ====
+Appendix C / Commodore-Amiga Disk Format
+The following are details about how the bits on the Commodore-Amiga
+disk are actually written.
+    Gross Data Organization:
+        3 1/2 inch (90mm) disk
+        double-sided
+        80 cylinders/160 tracks
+    Per-track Organization:
+        Nulls written as a gap, then 11 or 22 sectors of data.
+        No gaps written between sectors.
+    Per-sector Organization:
+        All data is MFM encoded.  This is the pre-encoded contents
+        of each sector:
+            two bytes of 00 data    (MFM = $AAAA each)
+            two bytes of A1*        ("standard sync byte" -- MFM
+                                     encoded A1 without a clock pulse)
+                                    (MFM = $4489 each)
+            one byte of format byte (Amiga 1.0 format = $FF)
+            one byte of track number
+            one byte of sector number
+            one byte of sectors until end of write (NOTE 1)
+                [above 4 bytes treated as one longword
+                 for purposes of MFM encoding]
+            16 bytes of OS recovery info (NOTE 2)
+                [treated as a block of 16 bytes for encoding]
+            four bytes of header checksum
+                [treated as a longword for encoding]
+            four bytes of data-area checksum
+                [treated as a longword for encoding]
+            512 bytes of data
+                [treated as a block of 512 bytes for encoding]
+    NOTE:
+    -----
+    The track number and sector number are constant for each particular
+    sector. However, the sector offset byte changes each time we rewrite
+    the track.
+    The Amiga does a full track read starting at a random position on the
+    track and going for slightly more than a full track read to assure
+    that all data gets into the buffer. The data buffer is examined to
+    determine where the first sector of data begins as compared to the
+    start of the buffer. The track data is block moved to the beginning
+    of the buffer so as to align some sector with the first location in
+    the buffer.
+    Because we start reading at a random spot, the read data may be
+    divided into three chunks: a series of sectors, the track gap, and
+    another series of sectors. The sector offset value tells the disk
+    software how many more sectors remain before the gap. From this the
+    software can figure out the buffer memory location of the last byte
+    of legal data in the buffer. It can then search past the gap for the
+    next sync byte and, having found it, can block move the rest of the
+    disk data so that all 11 sectors of data are contiguous.
+        Example:
+            The first-ever write of the track from a buffer looks
+            like this:
+            <GAP> |sector0|sector1|sector2|......|sector10|
+            sector offset values:
+                      11      10      9     .....     1
+            (If I find this one at the start of my read buffer, then I
+             know there are this many more sectors with no intervening
+             gaps before I hit a gap).  Here is a sample read of this
+             track:
+            <junk>|sector9|sector10|<gap>|sector0|...|sector8|<junk>
+            value of 'sectors till end of write':
+                      2        1     ....    11   ...    3
+            result of track re-aligning:
+            <GAP>|sector9|sector10|sector0|...|sector8|
+            new sectors till end of write:
+                     11       10      9    ...     1
+            so that when the track is rewritten, the sector offsets
+            are adjusted to match the way the data was written.
+    Sector Label Area
+    -----------------
+    This is operating system dependent data and relates to how AmigaDOS
+    assigns sectors to files.  Reserved for future use.
+[Back to Amiga Developer Docs]
+
+==== Devices_Manual_guide/node015C.html   sha256 d41808c99cc44827b09be733ed825d1706cfee618883c620a5f0fa06b2bf09e1 ====
+Appendix C / MFM Track Encoding
+When data is MFM encoded, the encoding is performed on the basis of a data
+block-size. In the sector encoding described above, there are bytes
+individually encoded; three segments of 4 bytes of data each, treated as
+longwords; one segment of 16 bytes treated as a block; two segments of
+longwords for the header and data checksums; and the data area of 512
+bytes treated as a block.
+When the data is encoded, the odd bits are encoded first, then the even
+bits of the block.
+The procedure is: Make a block of bytes formed from all odd bits of the
+block, encode as MFM.  Make a block of bytes formed from all even bits of
+the block, encode as MFM.  Even bits are shifted left one bit position
+before being encoded.
+The raw MFM data that must be presented to the disk controller will be
+twice as large as the unencoded data.  The relationship is:
+ 1 -> 01
+ 0 -> 10    ;if following a 0
+ 0 -> 00    ;if following a 1
+With clever manipulation, the blitter can be used to encode and decode the
+MFM.
+[Back to Amiga Developer Docs]
+
+==== Devices_Manual_guide/node00DE.html   sha256 26bfc26f18523ee32dfed25c1b5563d28914b7a4985cf2f2f431ace2b40e537c ====
+14 Trackdisk Device / Device Interface
+The trackdisk device operates like other Amiga devices.  To use it, you
+must first open the device, then send I/O requests to it, and then close
+it when finished.  See the "Introduction to Amiga System Devices"
+chapter for general information on device usage.
+The trackdisk device uses two different types of I/O request blocks,
+IOStdReq and IOExtTD and two types of commands, standard and extended.
+An IOExtTD is required for the extended trackdisk commands (those
+beginning with "ETD_"), but can be used for both types of commands.
+Thus, the IOExtTD is the type of I/O request that will be used in this
+chapter.
+    struct IOExtTD
+    {
+        struct  IOStdReq iotd_Req;
+        ULONG   iotd_Count;         /* Diskchange counter */
+        ULONG   iotd_SecLabel;      /* Sector label data */
+    };
+See the include file devices/trackdisk.h for the complete structure
+definition.
+The enhanced commands listed above - those beginning with "ETD_" - are
+similar to their standard counterparts but have additional features: they
+allow you to control whether a command will be executed if the disk has
+been changed and they allow you to read or write to the sector label
+portion of a sector.
+Enhanced commands require a larger I/O request, IOExtTD, than the IOStdReq
+request used by the standard commands.  IOExtTD contains extra information
+needed by the enhanced command; since the standard form of a command
+ignores the extra fields, IOExtTD requests can be used for both types. The
+extra information takes the form of two extra longwords at the end of the
+data structure.  These commands are performed only if the change count is
+less than or equal to the value in the iotd_Count field of the command's
+request block.
+The iotd_Count field keeps old I/O requests from being performed when the
+disk is changed.  Any request found with an iotd_Count less than the
+current change counter value will be returned with a characteristic error
+(TDERR_DiskChange) in the io_Error field. This allows stale I/O requests
+to be returned to the user after a disk has been changed. The current
+disk-change counter value can be obtained by TD_CHANGENUM.  If the user
+wants enhanced disk I/O but does not care about disk removal, then
+iotd_Count may be set to the maximum unsigned long integer value
+(0xFFFFFFFF).
+The iotd_SecLabel field allows access to the sector identification section
+of the sector header. Each sector has 16 bytes of descriptive data space
+available to it; the trackdisk device does not interpret this data.  If
+iotd_SecLabel is NULL, then this descriptive data is ignored.  If it is
+not NULL, then iotd_SecLabel should point to a series of contiguous
+16-byte chunks (one for each sector that is to be read or written).  These
+chunks will be written out to the sector's label region on a write or
+filled with the sector's label area on a read.  If a CMD_WRITE (the
+standard write call) is done, then the sector label area is left unchanged.
+ About Amiga Floppy Disks 		 Writing To The Trackdisk Device 
+ Opening The Trackdisk Device 		 Closing The Trackdisk Device 
+ Reading From The Trackdisk Device 
+[Back to Amiga Developer Docs]
+
+==== Devices_Manual_guide/node00FA.html   sha256 e9d6028023c3a9b67553a12e5af91b3d5e1af0fd3ce002c6b0f01f20d4dd996a ====
+14 Trackdisk Device / Trackdisk Device Errors
+The trackdisk device returns error codes whenever an operation is
+attempted.
+    DiskIO->iotd_Req.io_Length = TRACK_SIZE;
+    DiskIO->iotd_Req.io_Data = (APTR)Writebuffer;
+    DiskIO->iotd_Req.io_Offset = (ULONG)(TRACK_SIZE * tracknum);
+    DiskIO->iotd_Count = change_count;
+    DiskIO->iotd_Req.io_Command = ETD_WRITE;
+    if (DoIO((struct IORequest *)DiskIO))
+        printf("ETD_WRITE failed.  Error: %ld\n",DiskIO-iotd.io_Error);
+When an error occurs, these error numbers will be returned in the io_Error
+field of your IOExtTD block.
+              TRACKDISK DEVICE ERROR CODES
+        Error       Value         Explanation
+------------------  ----- -----------------------------
+TDERR_NotSpecified   20   Error could not be determined
+TDERR_NoSecHdr       21   Could not find sector header
+TDERR_BadSecPreamble 22   Error in sector preamble
+TDERR_BadSecID       23   Error in sector identifier
+TDERR_BadHdrSum      24   Header field has bad checksum
+TDERR_BadSecSum      25   Sector data field has bad checksum
+TDERR_TooFewSecs     26   Incorrect number of sectors on track
+TDERR_BadSecHdr      27   Unable to read sector header
+TDERR_WriteProt      28   Disk is write-protected
+TDERR_DiskChanged    29   Disk has been changed or is not currently present
+TDERR_SeekError      30   While verifying seek position, found seek error
+TDERR_NoMem          31   Not enough memory to do this operation
+TDERR_BadUnitNum     32   Bad unit number (unit # not attached)
+TDERR_BadDriveType   33   Bad drive type (not an Amiga 3 1/2 inch disk)
+TDERR_DriveInUse     34   Drive already in use (only one task exclusive)
+TDERR_PostReset      35   User hit reset; awaiting doom
+[Back to Amiga Developer Docs]
+
+==== Includes_and_Autodocs_2._guide/node005B.html (devices/trackdisk.h)   sha256 b368113925db7e800d35c21143f1f2f222a0a83d883d69618a3d93e716362980 ====
+**	$Filename: devices/trackdisk.h $
+**	$Release: 2.04 Includes, V37.4 $
+**	$Revision: 33.13 $
+**	$Date: 90/11/28 $
+/* OBSOLETE -- use the TD_GETNUMTRACKS command! */
+/*#define	NUMCYLS	80*/		/*  normal # of cylinders */
+/*#define	MAXCYLS	(NUMCYLS+20)*/	/* max # cyls to look for during cal */
+/*#define	NUMHEADS 2*/
+/*#define	NUMTRACKS (NUMCYLS*NUMHEADS)*/
+#define	NUMSECS	11
+#define NUMUNITS 4
+#define	TD_SECTOR 512
+#define	TD_SECSHIFT 9		/* log TD_SECTOR */
+#define	TD_GETNUMTRACKS	(CMD_NONSTD+10)	/* # of tracks for this type drive */
+/* labels are TD_LABELSIZE bytes per sector */
+#define	TD_LABELSIZE 16
+**  tracks are supported via the TD_GETNUMTRACKS command.
+#define	DRIVE3_5	1
+#define	DRIVE5_25	2
+#define	DRIVE3_5_150RPM	3
+#define	TDERR_BadUnitNum	32	/* asked for a unit > NUMUNITS */
+
+==== Includes_and_Autodocs_2._guide/node0040.html (devices/bootblock.h)   sha256 e62fee79be4321cf51ad338c00b819aa1363da88cf2f2862043e9a11f63921da ====
+Includes/devices/bootblock.h
+#ifndef DEVICES_BOOTBLOCK_H
+#define DEVICES_BOOTBLOCK_H
+/*
+**	$Filename: devices/bootblock.h $
+**	$Release: 2.04 Includes, V37.4 $
+**	$Revision: 36.6 $
+**	$Date: 90/11/05 $
+**
+**	floppy BootBlock definition
+**
+**	(C) Copyright 1985-1999 Amiga, Inc.
+**	    All Rights Reserved
+*/
+#ifndef EXEC_TYPES_H
+#include	"exec/types.h"
+#endif
+struct BootBlock {
+	UBYTE	bb_id[4];		/* 4 character identifier */
+	LONG	bb_chksum;		/* boot block checksum (balance) */
+	LONG	bb_dosblock;		/* reserved for DOS patch */
+};
+#define		BOOTSECTS	2	/* 1K bootstrap */
+#define BBID_DOS	{ 'D', 'O', 'S', '\0' }
+#define BBID_KICK	{ 'K', 'I', 'C', 'K' }
+#define BBNAME_DOS	0x444F5300	/* 'DOS\0' */
+#define BBNAME_KICK	0x4B49434B	/* 'KICK' */
+#endif	/* DEVICES_BOOTBLOCK_H */
+[Back to Amiga Developer Docs]
+
+==== devices/trackdisk.h — identity lines present in the fetched page ====
+  **	$Filename: devices/trackdisk.h $
+  **	$Release: 2.04 Includes, V37.4 $
+  **	$Revision: 33.13 $
+  **	$Date: 90/11/28 $
+  **	(C) Copyright 1985-1999 Amiga, Inc.
+
+==== Further trackdisk chapter nodes USED, verbatim (added after the complete chapter sweep) ====
+---- Devices_Manual_guide/node00DF.html   sha256 eab20cc4b5fa59d8bc9dcf4ffafca91aad682ae0d26b23ab9627f69c06cbd36a ----
+14 / Device Interface / About Amiga Floppy Disks
+The standard 3.5 inch Amiga floppy disk consists of a number of tracks
+that are NUMSECS (11) sectors of TD_SECTOR (512) usable data bytes plus
+TD_LABELSIZE (16) bytes of label area. There are usually 2 tracks per
+cylinder (2 heads) and 80 cylinders per disk.  The number of tracks can be
+found using the TD_GETNUMTRACKS command.
+For V36 and higher systems, the NUMSECS in some drives may be variable and
+may change when a disk is inserted.  Use TD_GETGEOMETRY to determine the
+current number of sectors.
+   Think Tracks not Cylinders.
+   ---------------------------
+   The result is given in tracks and not cylinders. On a standard 3.5"
+   drive, this gives useful space of 880K bytes plus 28K bytes of sector
+   label area per floppy disk.
+Although the disk is logically divided up into sectors, all I/O to the
+disk is done a track at a time. This allows access to the drive with no
+interleaving and increases the useful storage capacity by about 20
+percent.  Each disk drive on the system has its own buffer which holds the
+track data going to and from the drive.
+Normally, a read of a sector will only have to copy the data from the
+track buffer. If the track buffer contains another track's data, then the
+buffer will first be written back to the disk (if it is "dirty") and the
+new track will be read in.  All track boundaries are transparent to the
+programmer (except for FORMAT, SEEK, and RAWREAD/RAWWRITE commands)
+because you give the device an offset into the disk in the number of bytes
+from the start of the disk. The device ensures that the correct track is
+brought into memory.
+The performance of the disk is greatly enhanced if you make effective use
+of the track buffer. The performance of sequential reads will be up to an
+order of magnitude greater than reads scattered across the disk. In
+addition, only full-sector writes on sector boundaries are supported.
+The trackdisk device is based upon a standard device structure. It has the
+following restrictions:
+   *  All reads and writes must use an io_Length that is an integer
+      multiple of TD_SECTOR bytes (the sector size in bytes).
+   *  The offset field must be an integer multiple of TD_SECTOR.
+   *  The data buffer must be word-aligned.
+   *  Under pre-V36, the data buffer must be also be in Chip RAM.
+[Back to Amiga Developer Docs]
+
+---- Devices_Manual_guide/node00E8.html   sha256 a5dffabbb181f8d8a7127e28267066c6fd5e242014d5f6e1ee52542507a70f8e ----
+14 / Advanced Commands / Updating A Track Sector
+The Amiga trackdisk device does not write data sectors unless it is
+necessary (you request that a different track be used) or until the user
+requests that an update be performed. This improves system speed by
+caching disk operations.  The update commands ensure that any buffered
+data is flushed out to the disk. If the track buffer has not been changed
+since the track was read in, the update commands do nothing.
+You update a data sector by passing an IOExtTD to the device with
+CMD_UPDATE or ETD_UPDATE set in io_Command.  For ETD_UPDATE, you must also
+set iotd_Count to the current diskchange number.
+   DiskIO->iotd_Req.io_Command = TD_UPDATE;
+   DoIO((struct IORequest *)DiskIO);
+[Back to Amiga Developer Docs]
+
+---- Devices_Manual_guide/node00E9.html   sha256 5ef7f12cb69b6cc18b739b1d9d2a0b4f89c4327fccbfacdacb4d53f2617faa6f ----
+14 / Advanced Commands / Formatting A Track
+ETD_FORMAT and TD_FORMAT are used to write data to a track that either has
+not yet been formatted or has had a hard error on a standard write
+command. TD_FORMAT completely ignores all data currently on a track and
+does not check for disk change before performing the command. The device
+will format the requested tracks, filling each sector with the contents of
+the buffer pointed to by io_Data field. You should do a read pass to
+verify the data.
+If you have a hard write error during a normal write, you may find it
+possible to use the TD_FORMAT command to reformat the track as part of
+your error recovery process. ETD_FORMAT will write the sector label area
+if the iotd_SecLabel is non-NULL.
+You format a track by passing an IOExtTD to the device with TD_FORMAT or
+ETD_FORMAT set in io_Command, io_Data set to at least track worth of data,
+io_Offset field set to the byte offset of the track you want to write and
+the io_Length set to the length of a track. For ETD_FORMAT, you must also
+set iotd_Count to the current diskchange number.
+    #define TRACK_SIZE ((LONG) (NUMSECS * TD_SECTOR))
+    UBYTE *Writebuffer;
+    if (WriteBuffer = AllocMem(TRACK_SIZE,MEMF_CLEAR|MEMF_CHIP))
+        {
+        DiskIO->iotd_Req.io_Length=TRACK_SIZE;
+        DiskIO->iotd_Req.io_Data=(APTR)Writebuffer;
+        DiskIO->iotd_Req.io_Offset=(ULONG)(TRACK_SIZE * track);
+        DiskIO->iotd_Req.io_Command = TD_FORMAT;
+        DoIO((struct IORequest *)DiskIO);
+        }
+[Back to Amiga Developer Docs]
+
+---- Devices_Manual_guide/node00F7.html   sha256 5bedd0e92e4eb2c4e7d0402f844aca2a72a5206a5ff13126874d111982a5086f ----
+14 / Commands for Low-Level Access / Reading Raw Data From A Disk
+ETD_RAWREAD and TD_RAWREAD perform a raw read from a track on the disk.
+They seek to the specified track and read it into the user's buffer.
+No processing of the track is done. It will appear exactly as the bits
+come off the disk - typically in some legal flux format (such as MFM, FM,
+GCR, etc; if you don't know what these are, you shouldn't be using this
+call). Caveat programmer.
+This interface is intended for sophisticated programming only. You must
+fully understand digital magnetic recording to be able to utilize this
+call. It is also important that you understand that the MFM encoding
+scheme used by the higher level trackdisk routines may change without
+notice. Thus, this routine is only really useful for reading and decoding
+other disks such as MS-DOS formatted disks.
+You read raw data from a disk by passing an IOExtTD to the device with
+TD_RAWREAD or ETD_RAWREAD set in io_Command, the number of bytes to be
+read set in io_Length (maximum 32K), a pointer to the read buffer set in
+io_Data, and io_Offset set to the byte offset of the track where you want
+to the read to begin.  For ETD_RAWREAD, you must also set iotd_Count to
+the current diskchange number.
+  DiskIO->iotd_Req.io_Length = 1024;          /* number of bytes to read */
+  DiskIO->iotd_Req.io_Data = (APTR)Readbuffer; /* pointer to buffer */
+  DiskIO->iotd_Req.io_Offset = (ULONG)(TRACK_SIZE * track); /* track no. */
+  DiskIO->iotd_Req.io_Flags = IOTDF_INDEX      /* Set for index sync */
+  DiskIO->iotd_Count = change_count;           /* diskchange number */
+  DiskIO->iotd_Req.io_Command = ETD_RAWREAD;
+  DoIO((struct IORequest *)DiskIO);
+A raw read may be synched with the index pulse by setting the
+IOTDF_INDEXSYNC flag or synched with a $4489 sync pattern by setting the
+IOTDF_WORDSYNC flag.  See the "trackdisk.doc" of the Amiga ROM Kernel
+Reference Manual: Includes and Autodocs for more information about these
+flags.
+   Forewarned is Forearmed.
+   ------------------------
+   Amiga, Inc. may make enhancements to the disk format in the
+   future. Amiga, Inc. intends to provide compatibility within the
+   trackdisk device.  Anyone who uses these raw routines is bypassing
+   this upward-compatibility and does so at her own risk.
+[Back to Amiga Developer Docs]
+
+---- Devices_Manual_guide/node00F9.html   sha256 227b1e5536e11e943f9db6cdad58cd7a518596d026476aba4b60f64a9dd322ab ----
+14 / Low-Level Access Commands / Limitations For Synced Reads And Writes
+There is a delay between the index pulse and the start of bits coming in
+from the drive (e.g. dma started). It is in the range of 135-200
+microseconds. This delay breaks down as follows: 55 microseconds for
+software interrupt overhead (this is the time from interrupt to the write
+of the DSKLEN register); 66 microsecs for one horizontal line delay
+(remember that disk I/O is synchronized with Agnus' display fetches). The
+last variable (0-65 microseconds) is an additional scan line since DSKLEN
+is poked anywhere in the horizontal line. This leaves 15 microseconds
+unaccounted for. In short, you will almost never get bits within the first
+135 microseconds of the index pulse, and may not get it until 200
+microseconds. At 4 microsecs/bit, this works out to be between 4 and 7
+bytes of user data delay.
+   Forewarned is Forearmed.
+   ------------------------
+   Amiga, Inc. may make enhancements to the disk format in the
+   future. Amiga, Inc. intends to provide compatibility within the
+   trackdisk device.  Anyone who uses these raw routines is bypassing
+   this upward-compatibility and does so at her own risk.
+[Back to Amiga Developer Docs]
+
+==== THE COMPLETE TRACKDISK CHAPTER, node00DC..node00FB (32 nodes), each pinned ====
+  b2f9184dfc5c0524f83e8ed75f658dfeb3d94116fb44504181c9b9c8bf206165  node00DC  Amiga® RKM Devices: 14 Trackdisk Device
+  4256acb4ab2cfa19a50384bce9cb76b37eaeb5eb7804efa4babbd6a4eb084feb  node00DD  14 Trackdisk Device / Trackdisk Device Commands and Functions
+  26bfc26f18523ee32dfed25c1b5563d28914b7a4985cf2f2f431ace2b40e537c  node00DE  14 Trackdisk Device / Device Interface
+  eab20cc4b5fa59d8bc9dcf4ffafca91aad682ae0d26b23ab9627f69c06cbd36a  node00DF  14 / Device Interface / About Amiga Floppy Disks
+  fc3383aab68d159bbff8f8a340c97c576a7ea356c1330e72f564af1a03777980  node00E0  14 / Device Interface / Opening The Trackdisk Device
+  be5f3b4768c645b9733986bcba2bddd7e025680cf1b7f131839764e9ddf70ade  node00E1  14 / Device Interface / Reading From The Trackdisk Device
+  e715753d8cca35017d8bd1bd896dddc6a4067dbd941b8831a5d69c3172da5f0d  node00E2  14 / Device Interface / Writing To The Trackdisk Device
+  b92311f126bfbce9e29eda6773bfcb97c2f2d04cc8f9da1cb97feb1934985148  node00E3  14 / Device Interface / Closing The Trackdisk Device
+  b8b58da630f245d07b314fedbedd50f3db4e0d23b4bb403d75c11d633e327249  node00E4  14 Trackdisk Device / Advanced Commands
+  210579331647c973e20ef7c36cb96e9dfa4bf3afb8f481329b57b7f9e89989e0  node00E5  14 / Advanced Commands / Determining The Drive Geometry Table
+  820621afb0430d15691a890d1ea4a8c7824155886fc8de30001167ec99a63d12  node00E6  14 / Advanced Commands / Clearing The Track Buffer
+  9940abd39cb9fb7a4df43f297e442239b1a5a9e442c673cbdebe27d61b596b2b  node00E7  14 / Advanced Commands / Controlling The Drive Motor
+  a5dffabbb181f8d8a7127e28267066c6fd5e242014d5f6e1ee52542507a70f8e  node00E8  14 / Advanced Commands / Updating A Track Sector
+  5ef7f12cb69b6cc18b739b1d9d2a0b4f89c4327fccbfacdacb4d53f2617faa6f  node00E9  14 / Advanced Commands / Formatting A Track
+  b2e88f0fad053f3a9294d802c4c1a821a19538f2432f01bc057715f548a3e1ef  node00EA  14 / Advanced Commands / Ejecting A Disk
+  9b1cd78bc39c92297327e381a391b7fcf70fcf2f3be641208516db89e10eae38  node00EB  14 Trackdisk Device / Disk Status Commands
+  3bbced02868a3cea84372ce7a23b2b6e5b003a46fb4e454ff5920884215a0d2c  node00EC  14 / Disk Status Commands / Determining The Presence Of A Disk
+  5bd3e369c515d3a7a915d9b175ed500ea7084bd052d54e47bf38d9120c115c3e  node00ED  14 / Disk Status Commands / Determining The Write-Protect Status Of A Disk
+  1ab1270fafd31fa35ed51d92873633b4ec18e611592138c10935a9ce6d15eb45  node00EE  14 / Disk Status Commands / Determining The Drive Type
+  329e1a3edd9da2d460ac6c857a06afbe8f58290cf13a6d8e2617bcf135799eab  node00EF  14 / Disk Status Commands / Determining The Number Of Tracks Of A Drive
+  858863d10c8f24dbe137e8448f188ae7009094b8861ab5e21dee52f6b5f138c7  node00F0  14 / Disk Status Commands / Determining The Current Diskchange Number
+  302d2c09bf0a1aac02ed6815834a9d3bbbd01912551806fb738fe5947a804616  node00F1  14 Trackdisk Device / Commands for Diagnostics and Repair
+  2691f6cb58019b7f9e4d87970ad8513fc8a249f9c10fb046c426f52ae4201010  node00F2  14 / Diagnostics and Repair / Moving The Drive Head To A Specific Track
+  d0b89ea76e4ca8932f8480ad17d52638aabadbfc4f9cf1b12b29f6d382308ce0  node00F3  14 Trackdisk Device / Notification of Disk Changes
+  c758db74826846414de75511f0b37141b5792104ab11319c67381cc7b18a77cd  node00F4  14 / / Adding A Diskchange Software Interrupt Handler
+  9f346c05677c4929aea545a9c20d829aa5dc7d073c7eef2908e46da2a96010d9  node00F5  14 / / Removing A Diskchange Software Interrupt Handler
+  d193e8a78e979273d59cda5d3240494b681fbae5bb785a0114bc71dc20d7bbcc  node00F6  14 Trackdisk Device / Commands for Low-Level Access
+  5bedd0e92e4eb2c4e7d0402f844aca2a72a5206a5ff13126874d111982a5086f  node00F7  14 / Commands for Low-Level Access / Reading Raw Data From A Disk
+  3a0e57c94688690bd71207dc360540e37b65be6d46e07ce81385b97e40d9b0e7  node00F8  14 / Commands for Low-Level Access / Writing Raw Data To A Disk
+  227b1e5536e11e943f9db6cdad58cd7a518596d026476aba4b60f64a9dd322ab  node00F9  14 / Low-Level Access Commands / Limitations For Synced Reads And Writes
+  e9d6028023c3a9b67553a12e5af91b3d5e1af0fd3ce002c6b0f01f20d4dd996a  node00FA  14 Trackdisk Device / Trackdisk Device Errors
+  ff312fddb071fe20ee7bea7570ed3f36e06ea6c9ebd6d62633d68e34b39f75c0  node00FB  14 Trackdisk Device / Additional Information on the Trackdisk Device
+
+  Reached by navigation links but outside the chapter, recorded so they are not mistaken for it:
+  b98d1248c05f70aeae63b0805bbc357c1bd71c90a665e9b56b2f93d8f840e7b2  node00DB  (Input Device chapter — unrelated)
+  84aacaf88ea0261391e194bc9d60825f6d9168217ad6bd5924a3322e25986924  node019C  Devices/Dev_examples/Track_Copy.c (example program; no format content)
+
+  Sweep over all 32 chapter nodes: 'checksum' occurs ONLY in node00FA's error table;
+  'gap', 'rpm' and 'revolution' occur in none.

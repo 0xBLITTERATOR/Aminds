@@ -1,0 +1,32 @@
+Wb13_1.adf — desk verification of the boot block against the RKRM rule (R0462 Gate 0)
+
+HANDLING. The image is Commodore software and is treated exactly as the Kickstart
+ROM is: never committed, never copied into the tree, never pushed inside a built
+image. It was read in place at /home/francesco/Amiga_Floppy/Wb13_1.adf. This file
+records NO content bytes of the image beyond the four-byte format identifier,
+which is a constant defined in devices/bootblock.h.
+
+size    901120 bytes; 80 x 2 x 11 x 512 = 901120; equal: True
+sha256  921ccb7e662e0c281c3533a0a8e194eaa162abc8a4f35b79abb57249ad6dc4c5
+
+THE RULE (RKRM Devices, Appendix C, node015A): 'The first three longwords come from
+the include file devices/bootblock.h. The type must be BBID_DOS; the checksum must be
+correct (an additive carry wraparound sum of 0xffffffff).'  BOOTSECTS = 2 (1K).
+
+THE CHECK, performed 2026-09-13 on the first 1024 bytes of the file:
+  bytes 0-3 equal BBNAME_DOS 0x444F5300 ('DOS\0'):   True
+  end-around-carry sum of the 256 big-endian longwords: 0xFFFFFFFF  (rule requires 0xFFFFFFFF: True)
+  third longword (bb_dosblock, 'reserved for DOS patch'): 880
+
+WHAT THIS ESTABLISHES
+* The file's first 1024 bytes are the disk's first two sectors, in order, byte for
+  byte: a boot block with the RKRM's own identifier and a checksum that balances
+  under the RKRM's own rule. An ADF that reordered, offset or re-encoded its data
+  could not pass this.
+* It establishes NOTHING about the order of the remaining 1758 sectors in the file.
+  The ADF container is an emulator convention, not a Commodore format, and no
+  §4.3.1 source describes it; its layout beyond block 0 is a hypothesis (see the
+  Gate 0 record).
+* The value 880 is recorded as read. That 880 is the disk's middle block
+  (80 x 2 x 11 / 2) is arithmetic; what the block contains is AmigaDOS knowledge
+  not present in any source consulted, and nothing here depends on it.
