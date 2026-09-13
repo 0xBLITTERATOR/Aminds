@@ -4,6 +4,9 @@ Admission: ADR-0060 S6 (ratified 2026-09-13), widened by Francesco's
 instruction of 2026-09-13 to G2a (gap length, track length in bit cells).
 G2b (rotation speed) is NOT admitted; the lines marked [G2b NOT ADMITTED]
 are recorded only so the release knows a separate decision is needed.
+ADMITTED LATER THE SAME DAY: Francesco, asked about G2b, answered
+"Ammetti WinUAE/vAmiga"; the [G2b NOT ADMITTED] lines below are admitted
+from 2026-09-13 on (the markers are kept as written).
 Grade: HYPOTHESIS. Read and quoted only; nothing copied into Aminds
 (WinUAE GPL, vAmiga MPL-2.0). Fetched 2026-09-13.
 

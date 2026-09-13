@@ -437,5 +437,8 @@ After the host test, Workbench must boot on the board.
 - G1, G3 and G4 are specified as hypotheses.
 - G2a needs a chosen gap length and position: WinUAE's layout, or a length
   derived otherwise. WinUAE's number rests on a rotation speed.
-- **G2b is therefore a decision Francesco must be asked** before the ADR
-  fixes a track length.
+- **G2b was put to Francesco and admitted the same day** (*"Ammetti WinUAE/vAmiga"*): the
+  ADR may take WinUAE's 300 RPM and the track and gap it derives from it,
+  as hypotheses discharged by the acceptance test above. The G2b lines in
+  the evidence file, marked NOT ADMITTED when written, are admitted from
+  that decision on.

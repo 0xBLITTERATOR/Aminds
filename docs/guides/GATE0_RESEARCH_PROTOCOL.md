@@ -229,8 +229,10 @@ terms, also covers **the Amiga disk's on-disk format**: the sector header
 and data checksums, the MFM clock bit at block boundaries, and the ADF
 container's order, and — Francesco, asked directly: "Gap e traccia dentro"
 — the gap length and the track length in bit cells (R0462 G1, G2a, G3,
-G4). It does **not** cover rotation speed (G2b), which is drive behaviour
-and needs its own decision. Founding case: R0462.
+G4); and — asked again the same day, "Ammetti WinUAE/vAmiga" — the drive's rotation
+speed (G2b), which no primary source consulted gives. Other drive
+mechanics (step, settle, motor timing, sense lines) stay AHRM questions and
+are not covered. Founding case: R0462.
 
 **Third-party code in the image (Francesco's ruling, 2026-09-13,
 ratifying ADR-0060 S2/S3; the full reading of his ratification confirmed

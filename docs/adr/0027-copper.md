@@ -730,7 +730,8 @@ recorded with H-1's trigger and pinned by a test.
    donors, cited at pinned commits. This is the first such use.
    *(Extended 2026-09-13 by ADR-0060 S6, ratified: the same admission
    now also covers the Amiga disk's on-disk format — R0462's G1, G3, G4 and the
-   gap and track length in bit cells — and not rotation speed.)*
+   gap and track length in bit cells — and, by Francesco's further decision
+   the same day, the drive's rotation speed.)*
    **If declined,** A1.3 rests on the admitted class and on the primary
    strobe reading (node0050, node0051), and the emulators are recorded as
    consulted, not relied on.

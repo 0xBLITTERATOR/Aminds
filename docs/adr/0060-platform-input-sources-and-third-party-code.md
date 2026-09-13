@@ -9,6 +9,8 @@
     del disco", he answered *"Gap e traccia dentro"*.
   - **What revision 3 adds:** the errata of the post-ratification
     verification pass.
+  - **Rotation speed:** asked afterwards, he admitted it too (*"Ammetti WinUAE/vAmiga"*,
+    2026-09-13); S6's table records it.
   - **Where the history is:**
     `releases/R0463_SD_Storage_Path/docs/adr0060_history.md` and
     `adr0060_verification_pass.md`.
@@ -356,7 +358,8 @@ explicit decision, to **the Amiga disk's on-disk format**.
 | **G2a**, the gap length and the track length in bit cells (Francesco: *"Gap e traccia dentro"*) | yes |
 | **G3**, the MFM clock bit at block boundaries | yes |
 | **G4**, the ADF container's order | yes |
-| **G2b**, rotation speed | **no**: drive behaviour, which needs its own decision |
+| **G2b**, the drive's rotation speed (Francesco, asked separately: *"Ammetti WinUAE/vAmiga"*) | yes |
+| other drive mechanics: step, settle and motor timing, sense lines | **no**: AHRM questions |
 
 **Confirmation.** Kickstart 1.3 is Commodore's original ROM code checking a
 synthesised track. On the host model it either accepts the track or reports
@@ -406,7 +409,7 @@ S6 is an architectural dependency before that test passes.**
   - It takes on S3.7, the guard's stated independence, the timestamp
     source, and the ownership of the `FATFS`/`FIL` objects.
   - Its D1 becomes a pointer here.
-- **R0462.** It proceeds to its ADR, with G1, G2a, G3 and G4 read from
+- **R0462.** It proceeds to its ADR, with G1, G2a, G2b, G3 and G4 read from
   WinUAE and vAmiga at pinned commits.
 
 ## Register
@@ -430,4 +433,4 @@ S6 is an architectural dependency before that test passes.**
 | Vendor-artifact terms | source policy | Platform Input | any file used at a second commit |
 | G1, G2a, G3, G4 from WinUAE/vAmiga | hypotheses | R0462 | Kickstart accepting or rejecting a synthesised track on the host model |
 | S6's board confirmation | acceptance | R0462 | R0463's storage path available |
-| G2b rotation speed, outside S6 | hypothesis | R0462 | a timing mismatch on the host model or the board; Francesco extending S6 |
+| G2b rotation speed from WinUAE/vAmiga | hypothesis | R0462 | a timing or track-length mismatch on the host model or the board |
