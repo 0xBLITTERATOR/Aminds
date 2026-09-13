@@ -1,0 +1,346 @@
+R0462 - G5: the disk data path between the drive's serial data and chip RAM
+(Gate 0 addendum evidence; quotes only)
+============================================================================
+
+PART 1 - PRIMARY (Manifest 4.3.1). AHRM nodes from the project's local corpus
+(Hardware_Manual_guide, http://amigadev.elowar.com/read/ADCD_2.1/); the online
+copies of node0190/0192/0193/0194/0195/0196/0030/0031/0060/012B/0170/0012 were
+re-fetched 2026-09-13 and are byte-identical to the corpus (same sha256). RKRM
+Devices nodes fetched 2026-09-13 from the same mirror. Each pinned by sha256.
+
+---- AHRM node0031  05f008bb3bd1434384a852f29b7e00255e11b88e1b24236903d9ca17192701d4
+     A Register Summary / DSKDAT, DSKDATR
+  "DSKDAT     026      W       P     Disk DMA data write"
+  "DSKDATR    008      ER      P     Disk DMA data read (early read dummy address)"
+  "This register is the disk DMA data buffer. It contains two bytes of data that
+   are either sent (written) to or received (read) from the disk. The write mode
+   is enabled by bit 14 of the LENGTH register. The DMA controller automatically
+   transfers data to or from this register and RAM, and when the DMA data is
+   finished (length=0) it causes a disk block interrupt."
+
+---- AHRM node0193  7ffb1c0094b0681e1a6b265e06668d727e553d4e5e5818fcdd3b977329fd2585
+     8 / DSKBYTR - Disk Data Byte and Status Read (read-only)
+  "This register is the disk-microprocessor data buffer. In read mode, data from
+   the disk is placed into this register one byte at a time. As each byte is
+   received into the register, the DSKBYT bit is set true. DSKBYT is cleared when
+   the DSKBYTR register is read."
+  "DSKBYTR may be used to synchronize the processor to the disk rotation before
+   issuing a read or write under DMA control."
+  "15  DSKBYT  When set, indicates that this register contains a valid byte of
+   data (reset by reading this register)."
+  "12  WORDEQUAL  ... This bit is true only while the input stream matches the
+   sync register (as little as two microseconds)."
+
+---- AHRM node0030  1eb6e3096e03e10a914e3953e34de8ac926c00b1e4947a5589a39f8a746cf53b
+     A Register Summary / DSKBYTR
+  "This register is the disk-microprocessor data buffer. Data from the disk (in
+   read mode) is loaded into this register one byte at a time, and bit 15
+   (DSKBYT) is set true."
+  "15  DSKBYT  Disk byte ready (reset on read)"
+
+---- AHRM node0060  22560503b58a57b4b112f4b61f199a62bc15ef592ee03b868d222b0df55ab79a
+     B Custom Chip Register List (legend)
+  "&  Register used by DMA channel only."
+  "ER  Early read. This is a DMA data transfer to RAM, from either the disk or the
+   blitter. RAM timing requires data to be on the bus earlier than microprocessor
+   read cycles. These transfers are therefore initiated by Agnus timing, rather
+   than a read address on the destination address bus."
+  "DSKDATR   & *008  ER  P       Disk data early read (dummy address)"
+  "DSKDAT    & *026  W   P       Disk DMA data write"
+
+---- AHRM node012B  238d656a08b4fbc1f6fdb186d2d3601b4d7b2f54a67daae0943f9bb8ad9dbca8
+     6 Blitter Hardware / Blitter Operations and System DMA
+  "Disk DMA, audio DMA, display DMA, and sprite DMA all have the highest priority
+   level. ... Each of these four devices is allocated a group of time slots during
+   each horizontal scan of the video beam. If a device does not request one of its
+   allocated time slots, the slot is open for other uses. These devices are given
+   first priority because missed DMA cycles can cause lost data, noise in the
+   sound output, or on-screen interruptions."
+  "During a horizontal scan line (about 63 microseconds), there are 227.5 "color
+   clocks", or memory access cycles. A memory cycle is approximately 280 ns in
+   duration."
+  "The time-slot allocation per horizontal line is: 4 cycles for memory refresh
+   3 cycles for disk DMA 4 cycles for audio DMA (2 bytes per channel) ..."
+  (Figure 6-9, the slot positions $07/$09/$0B: read at R0414,
+   releases/R0414_Grid_Anchor_Corrective/docs/evidence/fig6_9_*.png; transcribed
+   in include/aminds/am_chipset.h:1240.)
+
+---- AHRM node023E  84f6c3e6df199fdc7866313a9559f0dd0cd82d694ff663c34a022567c2243851
+     J Custom Chip Pin Allocation List / Fat Agnus Pin Assignment
+  "18  DMAL  Request audio/disk DMA  I"
+
+---- AHRM node0194  990e5ce9619d4dbbd7370a0995c8e1d034c233fbd001ecaabbff716d536b23a0
+     8 / ADKCON and ADKCONR
+  "8  FAST  Value of 1 selects two microseconds per bit cell (usually MFM). Data
+   must be valid raw MFM. 0 selects four microseconds per bit (usually GCR)."
+  "10  WORDSYNC  Value of 1 enables synchronizing and starting of DMA on disk read
+   of a word."
+
+---- AHRM node018C  a79b847e7ae2a4cadb3511c8bfadfba9d25957f45588a11144ebc333ca5f2d56
+     8 Interface Hardware / Floppy Disk Controller
+  "It can DMA an entire track of raw MFM data into memory in a single disk
+   revolution. Special registers allow the CPU to synchronize with specific data,
+   or read input a byte at a time."
+
+---- AHRM node0004  328e189ba9970fb37b45aeb1a7fec54fc79561dd4c929f35446e090572f46cb1
+  "DMA controlled floppy disk read and write on a full track basis. This means
+   that the built-in disk can read over 5600 bytes of data in a single disk
+   revolution (11 sectors of 512 bytes each)."
+
+---- AHRM node0192  a935acca55d5926e5c2ef3332edea5c981c23f8da4d403108b91043fd6ef3389
+     8 / DSKLEN - Length, Direction, DMA Enable
+  "As each data word is transferred, the length value is decremented. After each
+   transfer occurs, the value of the pointer is incremented. The pointer points to
+   the the next word of data to written or read. When the length value counts
+   down to 0, the transfer stops."
+  "There is a hardware bug that causes the last three bits of data sent to the
+   disk to be lost. Also, the last word in a disk-read DMA operation may not come
+   in (that is, one less word may be read than you asked for)."
+
+---- AHRM node0195  d7a5806fcefa01f8f499b80e10205765c40a72402d99c467df231d84bc43fd62
+  "If the WORDSYNC bit is enabled in ADKCON, no data is transferred until a word
+   is found in the input stream that matches the word in the DSKSYNC register. On
+   read, DMA will start with the following word from the disk. During disk read
+   DMA, the controller will resync every time the word match is found."
+
+---- AHRM node0190  d2498431f08ce37807397bd56805710036ef55ff6769b512830f8604ab1ebd54
+  "Data is normally transferred to the disk by direct memory access (DMA). The
+   disk DMA is controlled by four items: Pointer ... Length ... Direction ...
+   DMA enable"
+
+---- AHRM node0191  01efcca319faecedb8de873c156d87b388174f61c261ee72f86c61d41615582b
+  "The lowest bit of the address must be zero, and the buffer must be in Chip
+   memory."
+
+---- AHRM node0196  704a7693503314aea0b0ffd43968b7f05120b132dfedbe5071296396924e1ebb
+  "DSKBLK (level 1, INTREQ bit 1) -- disk DMA has completed."
+
+---- AHRM node016D  d802837a31402587f714ec5602ee3852a2222f5887d88d344f32b27799a6c7c6
+  "Bit 1, DSKBLK, indicates "disk block finished." It is used to indicate that
+   the specified disk DMA task that you have requested has been completed."
+
+---- AHRM node0110  f03eaa1ac730c9b2b4cae0453a35b12e25f120d8fdc96834f733ee66726a7e23
+     E / External Disk Interface Specification / Pin Assignment (J7)
+  "2   DKRD*    I    MFM input data to Amiga."
+  "17  DKWDB*   OC   MFM output data from Amiga."
+  (The 23-pin list carries no handshake or flow-control line: RDY*, DKRD*,
+   MTRXD*, SELxB*, DRESB*, CHNG*, SIDEB*, WPRO*, TK0*, DKWEB*, DKWDB*, STEPB*,
+   DIRB, INDEX*, power and ground only.)
+
+---- AHRM node01AA  a7f251d9edef60c50408058254747eb70d4bf41ee2e61c54ffaa48e5fe684950
+  "DKRD- (Pin #2)  A selected drive will put out read data on this line."
+  "DKWDB- (Pin #17)  The system drives write data to all disks via this signal.
+   The data is only written when DKWEB- is active (low)."
+
+---- RKRM Devices node00F9  227b1e5536e11e943f9db6cdad58cd7a518596d026476aba4b60f64a9dd322ab
+     14 Trackdisk Device / Limitations For Synced Reads And Writes
+  "There is a delay between the index pulse and the start of bits coming in from
+   the drive (e.g. dma started). It is in the range of 135-200 microseconds. This
+   delay breaks down as follows: 55 microseconds for software interrupt overhead
+   (this is the time from interrupt to the write of the DSKLEN register); 66
+   microsecs for one horizontal line delay (remember that disk I/O is synchronized
+   with Agnus' display fetches). The last variable (0-65 microseconds) is an
+   additional scan line since DSKLEN is poked anywhere in the horizontal line."
+  "At 4 microsecs/bit, this works out to be between 4 and 7 bytes of user data
+   delay."
+
+---- RKRM Devices node010E  206faf88a3b93c1b0b554e1ab9d2ebed6ef2aee03cc8f92bbcb5ae315a1fbf77
+     15 Resources / Disk Resource
+  "The Disk resource obtains exclusive access to the floppy disk hardware"
+  (Unit allocation only: AllocUnit/FreeUnit/GetUnit/GetUnitID/GiveUnit/
+   ReadUnitID. No register, DMA, buffer or timing content.)
+
+---- RKRM Includes (Includes_and_Autodocs_2._guide)
+  hardware/custom.h   node00CD  1bf9a7e2aaef7e4245f1f0aa330af27eff4ee05bc25d6e0a33f00ed62d05b242
+     "UWORD dskdatr;" "UWORD dskbytr;" "APTR dskpt;" "UWORD dsklen;" "UWORD dskdat;"
+     "UWORD dsksync;"
+  hardware/intbits.h  node00CE  ba7006035e265655da9a2551856761dcd454fceed58c4caf140e6ebb8363bcb1
+     "#define  INTB_DSKSYNC (12)  /* Disk re-SYNChronized */"
+     "#define  INTB_DSKBLK  (1)   /* Disk Block done */"
+  hardware/dmabits.h  node00C8  47f3b1de4d6dba43f966ef216f2419309fbcc53a068106443cc7c29e5fbe5581
+     "#define DMAF_DISK    0x0010"
+  hardware/adkbits.h  node00C6  dce87b7cb2fb3540a53357c0422308ed5576ade7447cfd56ac65adb153f66db9
+     "#define  ADKB_WORDSYNC 10 /* enable DSKSYNC register matching */"
+  resources/disk.h    node0119  5e6c231d6b3f986ce44dff5988eaf2c1f69405f2f5fa8e8c878efb1516eb0517
+     "#define DSKDMAOFF 0x4000 /* idle command for dsklen register */"
+
+PART 2 - SECONDARY, HYPOTHESIS GRADE (ADR-0027 A1.6(2), the chipset clause).
+Read and quoted only; nothing copied into Aminds (WinUAE GPL, vAmiga MPL-2.0).
+Commit identity verified 2026-09-13: the git blob SHA-1 of every file quoted
+matches the GitHub contents API at the pinned commit.
+
+PINS (full commit hash; sha256 of the file at that commit)
+  WinUAE 5.0.0  975a167c7636d563db1c8b3292f690b6f30e71d2
+    disk.cpp    9fa6731869ce1c9961402368c17429ab91488b321b8ecd6a39597982f51c60ae
+    custom.cpp  9385a46bb06ce5112311a981a236811f480c150bdc2e0dfef311ed9ab9abff47
+  WinUAE master d9a702b536283ea9680cde7c1991b44181120575 (2026-09-07)
+    disk.cpp    fcf6dde3ee4409121113d7e3c1a9aa54f04c13942c6286dff0b2482d12b3dc0f
+    custom.cpp  75c93d506369b01a0621390b7bc53e473f04ea24fc205c265b28391d8b3eb93e
+  vAmiga db1d4e5a4898cf9ec220d4c4620c87ae20a1384c (2026-09-10)
+    Core/Components/Paula/DiskController/DiskController.cpp
+                a7007ec24258e292f414c7c81552d6aa12aae147f80cb85d22dcc51b43da5688
+    Core/Components/Paula/DiskController/DiskController.h
+                c7b0dff4d795c140794a7a00acb25b9e22a2392b5ad03b1c88e637d052593d3a
+    Core/Components/Paula/DiskController/DiskControllerRegs.cpp
+                e2d869e8157ef6d58f6b1cb11673d43f9019069fc528204e450fec1508a53eee
+    Core/Components/Paula/DiskController/DiskControllerEvents.cpp
+                ab99e9a0a1e718e495808e1143e1ff19f620a5f2640b918ab659243ef13cc644
+    Core/Components/Agnus/AgnusEvents.cpp
+                a3aa8d48050dea8aa4e8bfb7184d26a52f5cd6e6c5d6c9be0f611abca99cab22
+    Core/Components/Agnus/Sequencer/SequencerDas.cpp
+                f47cd080192da2e8964c32ddf0a027bce732a8ed16291a382e049df7c1d40373
+    Core/Components/Agnus/AgnusDma.cpp
+                6c023571404632ae62edaceb2a83b865562a683809c84e707a9a59a68042d5d6
+    Core/Peripherals/Drive/FloppyDrive.cpp
+                e30a593b1174ff07190a9b079e309beb89b163c27c89b11686456afe6c1b35f9
+
+2.1 WinUAE 5.0.0 (disk.cpp unless marked)
+  The buffer:
+   129  "static uae_u16 fifo[3];"
+   130  "static int fifo_inuse[3];"
+  5003-5016 (DSKDAT, the FIFO push):
+   5005  "if (fifo_inuse[2]) {"
+   5006  "    write_log(_T("DSKDAT: FIFO overflow!\n"));"
+   5007  "    return;"
+   5009  "fifo_inuse[2] = fifo_inuse[1];"  ... 5014 "fifo[0] = v;"  5015 "fifo_filled = 1;"
+  5018-5034 (DSKDATR, the FIFO pop, oldest first):
+   5022  "for (i = 2; i >= 0; i--) {"
+   5023  "    if (fifo_inuse[i]) {"  5024 "fifo_inuse[i] = 0;"  5025 "v = fifo[i];"
+   5031  "} else if (dskdmaen > 0 && dskdmaen < 3 && dsklength <= 0 && disk_fifostatus() < 0) {"
+   5032  "    disk_dmafinished();"
+  4139-4146 (disk_fifostatus): +1 = all three in use, -1 = all three empty, 0 otherwise.
+  Read side, serializer -> FIFO (doreaddma, 4148-4179), called once per bit:
+   4150  "if (dmaen(DMA_DISK) && dmaen(DMA_MASTER) && bitoffset == 15 && dma_enable && dskdmaen == DSKDMA_READ && dsklength >= 0) {"
+   4165  "if (disk_fifostatus () > 0) {"
+   4166  "    return -1;"
+   4167  "} else {"
+   4168  "    DSKDAT (word);"
+   4169  "    dsklength--;"
+  4318-4321 (the caller, disk_doupdate_read): "if (doreaddma () < 0) { word >>= 1; return; }"
+   (a full FIFO stops the emulated rotation until a slot drains it - an emulator
+   device, not a hardware claim)
+  Slot request, once per line (disk_dmal, 5037-5059):
+   5041  "if (dskdmaen == DSKDMA_WRITE) {"
+   5042  "    dmal = (1 + 2) * (fifo_inuse[0] ? 1 : 0) + (4 + 8) * (fifo_inuse[1] ? 1 : 0) + (16 + 32) * (fifo_inuse[2] ? 1 : 0);"
+   5043  "    dmal ^= 63;"        (write: request one slot per FREE entry)
+   5045  "    if (dsklength == 2) {"  5046 "dmal &= ~(16 + 32);"
+   5048  "    if (dsklength == 1 && dmal) {"  5049 "dmal &= ~(16 + 32 + 4 + 8);"
+   5054  "} else {"
+   5055  "    dmal = 16 * (fifo_inuse[0] ? 1 : 0) + 4 * (fifo_inuse[1] ? 1 : 0) + 1 * (fifo_inuse[2] ? 1 : 0);"
+                                  (read: request one slot per OCCUPIED entry)
+  custom.cpp 12522-12531 (events_dmal_hsync2, run from the hsync handler):
+   12525 "// 3 disk + 4 audio"
+   12526 "uae_u16 dmalt = audio_dmal();"  12527 "dmalt <<= (3 * 2);"  12528 "dmalt |= disk_dmal();"
+   12531 "dmal_alloc_mask = dmal;"
+  custom.cpp 73: "#define DMAL_FIRST_HPOS 11"; 10069 "// 3 disk + 4 audio"; 10070
+   "if (dmaloffset >= 0 && dmaloffset < 3 * 2 + 4 * 2) {"  (three disk slots, two
+   colour clocks apart, in WinUAE's own hpos frame)
+  custom.cpp 12385-12476 (dmal_emu, the transfer at the slot):
+   12387 "// Disk and Audio DMA bits are ignored by Agnus. Including DMA master bit."
+   12432 "if (disk_fifostatus() <= 0) {"  12444 "dat = chipmem_wget_indirect(pt);"  12456 "DSKDAT(dat);"
+   12460 "if (disk_fifostatus() >= 0) {"  12462 "dat = DSKDATR();"  12473 "chipmem_wput_indirect(pt, dat);"
+  Write side, FIFO -> serializer (disk_doupdate_write, 3936-4025), once per bit cell:
+   3962  "if (dmaen(DMA_DISK) && dmaen(DMA_MASTER) && dskdmaen == DSKDMA_WRITE && dsklength > 0 && fifo_filled) {"
+   3963  "    bitoffset++;"  3964 "bitoffset &= 15;"  3965 "if (!bitoffset) {"
+   3974  "        if (disk_fifostatus () >= 0) {"
+   3978  "            uae_u16 w = DSKDATR ();"
+   3982  "            drv2->bigmfmbuf[drv2->mfmpos >> 4] = w;"
+   3997  "        dsklength--;"
+   3998  "        if (dsklength <= 0) {"  4005 "disk_dmafinished();"
+  DSKBLK (disk_dmafinished, 3821-3828): 3823 "INTREQ_INT(1, 0);" 3826 "dskdmaen = DSKDMA_OFF;"
+  DSKBYTR (3913-3934, 4396-4417):
+   3915  "dskbytr_val_prev = dskbytr_val;"  3916 "dskbytr_val = word & 0xff;"  3917 "dskbytr_val |= 0x8000;"
+   3928  "static bool canloaddskbytr(void)"  3930 "if ((dsklen & 0xc000) == 0x4000) {" 3931 "return false;"
+   3933  "return (bitoffset & 7) == 7;"
+   4019  "if (canloaddskbytr()) {"  4020 "dskbytr_val = 0x8000;"   (write direction: flag, no data)
+   4405  "v = dskbytr_val;"  4406 "dskbytr_val &= ~0x8000;"       (cleared on read)
+   4408  "if (word == dsksync) {"  4409 "v |= 0x1000;"            (WORDEQUAL: live compare)
+   4414  "if (dskdmaen != DSKDMA_OFF && dmaen(DMA_DISK) && dmaen(DMA_MASTER))" 4415 "v |= 0x4000;"
+  Rate: 83 "#define NORMAL_FLOPPY_SPEED (7 * 256)"; 76 "#define FLOPPY_WRITE_LEN_PAL 12668 // 3546895 / (7 * 5 * 8)"
+  CPU read of $008: custom.cpp 14567-14573 dispatch has no "case 0x008" (falls through to the default).
+  DISK_start (4446-4457): 4454 "for (int i = 0; i < 3; i++) {" 4455 "fifo_inuse[i] = false;" 4457 "fifo_filled = 0;"
+
+2.2 WinUAE master d9a702b5 - what changed on this path since 5.0.0 (dissents between revisions)
+   132-133  fifo[3] / fifo_inuse[3]: unchanged. 3921-3934 DSKDAT: unchanged in shape.
+   3937  "uae_u16 DSKDATR(int slot)"
+   3956  "} else if (dskdmaen == DSKDMA_READ && dsklength == 0) {"
+   3957  "    // len==0 and (all slots empty or last slot read and one slot in use)"
+   3958  "    if (disk_fifostatus() < 0 || (slot == 2 && fifo_inuse[0] && !fifo_inuse[1] && !fifo_inuse[2])) {"
+   3959  "        disk_dmafinished();"
+   4270  "if (dmaen(DMA_DISK) && bitoffset == 15 && dma_enable && dskdmaen == DSKDMA_READ && dsklength >= 0) {"
+         (5.0.0 also tested dmaen(DMA_MASTER) here)
+   4283  "dsklength--;"
+   4284  "// Paula bug: when dsklength reaches zero, FIFO status is checked too early."
+   4285  "if (disk_fifostatus() < 0 && dsklength == 0) {"
+   4286  "    disk_dmafinished();"
+   4287  "} else {"
+   4288  "    DSKDAT(word);"
+   4302  "// wordsync interrupt is edge triggered"
+   4304  "// wordsync interrupt is inhibited if writing is active."
+   4305  "if (dskdmaen != DSKDMA_WRITE) {"  4306 "INTREQ_INT(12, 0);"
+   4459-4461 "if (doreaddma() < 0) { word >>= 1; return floppybits; }"
+   5176-5199 disk_dmal: same request rule as 5.0.0 (5181-5183 write per free entry, 5194 read per occupied entry)
+   custom.cpp 9681 "dmalt |= disk_dmal();" (once per line); 9733 "if (dmaen(DMA_DISK) && (((dmal >> 0) & 63) && (dmal_shifter & (DMAL_DSK0 | DMAL_DSK1 | DMAL_DSK2)))) {"
+   custom.cpp 5281 "static void dmal_emu_disk(struct rgabuf *rga, int slot, bool w)"; 5287 "if (disk_fifostatus() <= 0) {" ... 5307 "DSKDAT(dat);"; 5311 "if (disk_fifostatus() >= 0) {" 5313 "dat = DSKDATR(slot);" 5322 "chipmem_wput_indirect(pt, dat);"
+   Commits on disk.cpp between the pins (GitHub API, tonioni/WinUAE):
+     bae812fec4751916b122305c4d2dfc999006fa5e 2023-11-18 ""Also, the last word in a disk-read DMA operation may not come in (that is, one less word may be read than you asked for)" Paula disk bug emulation."
+     1f6b67b350c9cc931568395be18e231d0a4405d2 2023-12-15 "Removed incorrect dsklen==0 check."
+     e11ead6c5cf1488a871803c25c78a1a8b363d72e 2023-12-26 "Fix zero length disk dma not finishing when dsksync is detected."
+     bc78b11e7500969911767b48df6d494bf491e30b 2025-08-22 "WORDSYNC interrupt is inhibited if DSKLEN write bit is set."
+
+2.3 vAmiga db1d4e5a (Core/...)
+  DiskController.h:
+   79-82  "/* The drive controller's FIFO buffer. On each DSK_ROTATE event, a byte is read from the selected drive and put into this buffer. Each Disk DMA operation will read two bytes from the buffer and stores them at the desired location. */"
+   84  "u64 fifo;"  87 "u8 fifoCount;"
+   71  "u16 incoming;"  (70: "// The latest incoming byte (value shows up in DSKBYTER)")
+   310-313 "bool fifoIsEmpty() const { return fifoCount == 0; }" "bool fifoIsFull() const { return fifoCount == 6; }"
+           "bool fifoHasWord() const { return fifoCount >= 2; }" "bool fifoCanStoreWord() const { return fifoCount <= 4; }"
+   348-351 "In standard DMA mode, performDMA() is invoked three times per raster line, in each of the three DMA slots. Communication with the drive is managed by a FIFO buffer. Data is never read directly from or written to the drive. It is always exchanged via the FIFO."
+   358-365 "If the FIFO buffer is emulated asynchronously, the event scheduler is utilized to execute a DSK_ROTATE event from time to time. Whenever this event triggers, a byte is read from the disk drive and fed into the buffer. ..."
+   373-377 "Turbo DMA ... Neither does it uses the disk DMA slots, nor does it interact with the FIFO buffer."
+  DiskController.cpp:
+   244-254 writeFifo: 248 "// Remove oldest word if the FIFO is full"  249 "if (fifoCount == 6) fifoCount -= 2;"
+   281-293 readByte: 286 "incoming = drive ? drive->read8AndRotate() : 0;"  288 "// Set the byte ready flag (shows up in DSKBYT)"  289 "incoming |= 0x8000;"
+   296-305 readBit: 298 "dataReg = (u16)((u32)dataReg << 1 | (u32)bit);"  301 "if (++dataRegCount == 8) {"  303 "writeFifo((u8)dataReg);"
+   308  "if (dataReg == dsksync || (config.autoDskSync && syncCounter++ > 8*20000)) {"
+   315  "paula.raiseIrq(IrqSource::DSKSYN);"  318 "if (state == DriveDmaState::WAIT) {"  321 "clearFifo();"  322 "setState(DriveDmaState::READ);"
+   331-348 writeByte: 335 "if (fifoIsEmpty()) {"  338 "if (state == DriveDmaState::FLUSH) setState(DriveDmaState::OFF);"  343 "u8 outgoing = readFifo();"  346 "if (drive) drive->write8AndRotate(outgoing);"
+   351-380 performDMA: 356 "if ((dsklen & 0x3FFF) == 0) return;"  359 "if (state != DriveDmaState::READ && state != DriveDmaState::WRITE) return;"  362 "u32 count = drive ? config.speed : 1;"
+   383-423 performDMARead: 385 "// Only proceed if the FIFO contains enough data"  386 "if (!fifoHasWord()) return;"  391 "u16 word = readFifo16();"  400 "agnus.doDiskDmaWrite(word);"  403 "if ((--dsklen & 0x3FFF) == 0) {"  405 "paula.raiseIrq(IrqSource::DSKBLK);"  406 "setState(DriveDmaState::OFF);"
+   426-492 performDMAWrite: 428 "// Only proceed if the FIFO has enough free space"  429 "if (!fifoCanStoreWord()) return;"  439 "u16 word = agnus.doDiskDmaRead();"  448 "writeFifo(HI_BYTE(word));"  449 "writeFifo(LO_BYTE(word));"  452 "if ((--dsklen & 0x3FFF) == 0) {"  454 "paula.raiseIrq(IrqSource::DSKBLK);"
+   456-458 "/* The timing-accurate approach: Set state to DRIVE_DMA_FLUSH. The event handler recognises this state and switched to DRIVE_DMA_OFF once the FIFO has been emptied. */"
+   463-466 "/* I'm unsure of the timing-accurate approach works properly, because the disk IRQ would be triggered before the last byte has been written. Hence, we play safe here and flush the FIFO immediately. */"
+   468  "while (!fifoIsEmpty()) {"  470 "u8 value = readFifo();"  471 "if (drive) drive->write8AndRotate(value);"  473 "setState(DriveDmaState::OFF);"
+  DiskControllerRegs.cpp:
+   20-24  peekDSKDATR: 22 "// DSKDAT is a strobe register that cannot be accessed by the CPU"  23 "return 0;"
+   53-57  "if (!(newValue & 0x8000)) {" 55 "setState(DriveDmaState::OFF);" 56 "clearFifo();"
+   60  "if (oldValue & newValue & 0x8000) {"  67 "if ((dsklen & 0x3FFF) == 0) { paula.raiseIrq(IrqSource::DSKBLK); return; }"
+   73-76  "if (oldValue & newValue & 0x4000) {" 75 "setState(DriveDmaState::WRITE);" 76 "clearFifo();"
+   81-91  "if (GET_BIT(paula.adkcon, 10)) {" 84 "setState(DriveDmaState::WAIT);" ... 90 "setState(DriveDmaState::READ);" 91 "clearFifo();"
+   107-116 peekDSKBYTR: 109 "u16 result = computeDSKBYTR();"  112 "incoming &= 0x7FFF;"
+   130  "u16 result = incoming;"  133 "if (agnus.dskdma() && state != DriveDmaState::OFF) SET_BIT(result, 14);"  140 "if (agnus.clock - syncCycle <= USEC(2)) SET_BIT(result, 12);"
+  DiskControllerEvents.cpp:
+   19-26  serviceDiskEvent: 22 "transferByte();"  25 "scheduleNextDiskEvent();"
+   43  "static constexpr double bytesPerTrack = 12668.0;"  47 "isize rpm = drive ? drive->config.rpm : 300;"
+   55  "delay = (SEC(1) * 60.0) / (double)rpm / bytesPerTrack;"  60 "delay = 8 * 55.98;"  (the pre-v2.2 constant)
+  Agnus/Sequencer/SequencerDas.cpp 28-33: "if (enable & DSKEN) {" "p[0x07] = DAS_D0;" "p[0x09] = DAS_D1;" "p[0x0B] = DAS_D2;"
+  Agnus/AgnusEvents.cpp 730-735: "case DAS_D0: case DAS_D1: case DAS_D2: paula.diskController.performDMA(); break;"
+  Agnus/AgnusDma.cpp 85-95 doDiskDmaRead: 87 "u16 result = mem.peek16 <Accessor::AGNUS> (dskpt);" 94 "dskpt += 2;"
+                     291-301 doDiskDmaWrite: 293 "mem.poke16 <Accessor::AGNUS> (dskpt, value);" 300 "dskpt += 2;"
+  Peripherals/Drive/FloppyDrive.cpp 809-814: "FloppyDrive::read8AndRotate() { u8 result = read8(); if (motor) rotate(); return result; }"
+                     848-863 rotate(): 850 "long last = disk ? disk->track[head.track()].size() : 12668 * 8;"  852 "head.offset += 8;"  862 "if (isSelected()) ciab.emulateFallingEdgeOnFlagPin();"
+  Independence note: the only UAE citation in the disk controller/drive sources is FloppyDrive.cpp:1433 "// Drive motor logic from SAE / UAE" (motor, not the data path).
+
+PART 3 - A-i SWEEP RECORD (LC_ALL=C /bin/grep -a over the flattened text of all
+760 AHRM corpus nodes; bare pattern for the node list, context printed separately)
+  DSKBYT -> 9: 0011 0030 0060 018D 018E 0193 01AC 023F 025F
+  "byte ready" -> 1: 0030          DSKDAT -> 4: 0011 0031 0060 01AC      DSKDATR -> 3: 0011 0031 0060
+  WORDEQUAL -> 2: 0030 0193        DSKBLK -> 5: 0036 016D 016F 0196 025F
+  "data buffer" -> 5: 0013 0030 0031 003D 0193     FIFO -> 1: 02A1 (Zorro expansion bus text)
+  "one byte at a time" -> 2: 0030 0193             "shift register" -> 16 (all serial/UART/CIA/keyboard; none disk)
+  serializer|serialis -> 0          "flow control" -> 0          overrun -> 5: 003D 0181 01A0 01A3 0272 (UART, mouse; none disk)
+  "two microseconds" -> 2: 0193 0194                "disk DMA" -> 14: 002F 0031 0032 0033 0060 012B 016D 0170 0178 018E 0190 0192 0196 023E
+  "3 cycles for disk" -> 1: 012B    "raw MFM" -> 2: 018C 0194
+  Dispositions of the hits not already USED by R0416/R0462: 0011, 023F, 025F, 0261 (indices/lists);
+  0013 (AUDxDAT), 003D/01A0/01A3 (UART), 0181 (mouse), 02A1 (Zorro), 0178 (reset warning), 016F (priority table),
+  0036 (INTENA table), 002F/0170 (DMACON bit list), 023E (Fat Agnus pins - USED for DMAL), 01AC (equates).

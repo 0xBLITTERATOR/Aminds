@@ -442,3 +442,75 @@ After the host test, Workbench must boot on the board.
   as hypotheses discharged by the acceptance test above. The G2b lines in
   the evidence file, marked NOT ADMITTED when written, are admitted from
   that decision on.
+
+---
+
+## Addendum 2, 2026-09-13: G5 — how Paula holds disk words between the serializer and the DMA slots
+
+**Why this addendum exists.** The ADR-0061 draft found that the shipped
+controller cannot sustain the drive rate G2b admits. The code overwrites a
+one-word buffer (`am_chipset.c:3155-3161`, CC-26) and moves words only at
+the slots `$07`/`$09`/`$0B` (`am_chipset.c:5506-5510`). One word per 112 CCK
+arrives against three slots within 5 CCK per 227-CCK line. A script of
+those rules loses 48.9 % of read words and 65.5 % of write words; the
+session re-ran it.
+
+**Evidence.** `sources/paula_disk_data_path_g5.txt`, sha256 `9b8f6172…`.
+- The research was done by `gate-deep-investigation`, **on Fable**, because
+  the Opus quota is exhausted until 2026-09-15. This is a rule-14 deviation.
+- The session re-read the key quotations at their sources before
+  committing: WinUAE `disk.cpp:129` `fifo[3]`; vAmiga `DiskController.cpp:386`
+  `if (!fifoHasWord()) return;` at each slot; AHRM node023E pin 18 *"DMAL
+  Request audio/disk DMA I"*.
+
+**What the primary sources establish, by arithmetic on primary statements
+and not by hypothesis:**
+- **The rate.** At 2 µs per cell a word completes every 32 µs. node012B
+  gives *"3 cycles for disk DMA"* per line, and node018C says a whole track
+  is DMA'd in one revolution.
+- **The drive cannot be paced.** It has no handshake line (node0110,
+  node01AA), and DMAL is an input to Agnus: Paula requests (node023E).
+- **Therefore**, Paula holds **at least two words** between the serializer
+  and the slots, and **flow control is Paula's**. This rules out the draft's
+  D4.2 options (b) and (c).
+- **Not stated anywhere:** the exact depth, the request sampling, or the
+  write-side DSKBLK instant.
+
+**What both emulators model** (hypothesis grade, ADR-0027 A1.6(2), at the
+project's pins):
+- **A 3-word FIFO**, slot-bound to the three disk slots.
+- **Read side:** a slot moves a word only if one is queued.
+- **Write side:** a slot fetches a RAM word only if the FIFO has room, and
+  the serializer takes words at the drive's cadence.
+- **DSKBYTR** is fed from the serializer, independently of the FIFO.
+- **These are not two independent sources.** Neither cites a document, so
+  they count as one hypothesis, not two votes (B-iii).
+
+**Dissents, recorded:**
+
+| topic | WinUAE | vAmiga |
+|---|---|---|
+| request sampling | once per line | live per slot |
+| FIFO overflow | stalls rotation (an emulator device) | drops the oldest word |
+| write-side DSKBLK | at the serializer's take of the last word | at the last RAM fetch |
+
+WinUAE master also differs from 5.0.0 in two places: it models the "last
+word may not come in" FIFO race, and it inhibits WORDSYNC while writing.
+
+**Hypotheses handed to ADR-0061**, each discharged by Kickstart 1.3 reading
+and writing synthesised tracks on the host model with no lost word, and by
+trackdisk errors otherwise:
+
+| id | hypothesis |
+|---|---|
+| **H-G5.1** | FIFO depth 3. The primary floor is 2. |
+| **H-G5.2** | Flow control in the controller, sampled live at each slot. WinUAE's snapshot sampling is recorded as the dissent. |
+| **H-G5.3** | Overflow policy is a disclosure convention: the case is unreachable at depth 3 at the admitted rate. |
+| **H-G5.4** | DSKBLK on read fires when the last word is written to RAM. On write it is open; recommended: at the serializer's take of the last word. The track decode waits for the FIFO to drain. |
+| **H-G5.5** | DSKBYTR stays fed from the serializer. |
+
+**What this amends, through ADR-0061** (ADR-0031 is ratified):
+- ADR-0031 **D1, D3, D4, D8** and **CC-26**.
+- **CC-27** gains a recorded dissent.
+- **D5 bug 2** gains WinUAE master's race as a dissent.
+- No new component or seam.
