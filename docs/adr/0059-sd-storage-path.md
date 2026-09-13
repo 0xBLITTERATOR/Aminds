@@ -1,337 +1,433 @@
-# ADR-0059 — The SD storage path: admitting three specifications, and reading a disk image once
+# ADR-0059 — The SD storage path: the sources it needs, and a disk image read once and written back in place
 
-- **Status:** **PROPOSED 2026-09-12, revision 2. AWAITING FRANCESCO.**
-  Its D1 is a **§4.3.1 act** and therefore his alone (§6.3). The Gate 2
-  history moves to `releases/R0463_SD_Storage_Path/docs/adr_history.md`
-  at Gate 5.
-- **Date:** 2026-09-12
-- **Release:** R0463 (`releases/R0463_SD_Storage_Path/`), with the Gate 0
-  record at `docs/research_gate0.md` and its evidence under
-  `docs/sources/`.
-- **Amends:** nothing. `src/machine/` is untouched, and — as revision 2
-  establishes — **ADR-0055 D2's `WPRO*` row is left exactly as
-  ratified**, because a persistent medium is not write-protected.
+- **Status:** **PROPOSED 2026-09-13, revision 3. AWAITING FRANCESCO.**
+  Revision 3 answers Gate 2 attempt 1 (blind, Opus; FAIL, five blocking
+  findings); `releases/R0463_SD_Storage_Path/docs/gate2_attempt1_disposition.md`
+  maps every finding to its repair. Three parts are his alone: **D1**
+  (a §4.3.1 act), **D9** (a new HAL boundary, §6.3) and the choice
+  inside **D1.5**. The review history moves to the release's
+  `docs/adr_history.md` at Gate 5.
+- **Date:** 2026-09-13
+- **Release:** R0463, milestone **Platform Input** (Roadmap v1.5). Gate 0
+  record `releases/R0463_SD_Storage_Path/docs/research_gate0.md`,
+  evidence under its `docs/sources/`.
+- **Amends:** nothing. `src/machine/` is untouched, and ADR-0055 D2 —
+  including its `WPRO*` row — is left exactly as ratified.
 
 ## Context
 
 Francesco decided on 2026-09-12 that Amiga disk images reach the machine
-from **a directory on the Raspberry Pi 4's SD card**, rather than being
-embedded at configure time as the Kickstart ROM is. The HAL has no
-storage of any kind: no SD, no filesystem, no file API. This ADR is what
-that decision requires.
+from **a directory on the Raspberry Pi 4's SD card**, and that **the
+guest's writes must survive a power cycle** — *"la persistenza è un
+requisito non negoziabile."* The HAL has no storage of any kind today.
 
-Gate 0 established four things before any design was written, and two of
-them removed work rather than adding it.
+What Gate 0 established, with its evidence class stated each time:
 
-1. **The BCM2711 datasheet does not document the SD interface.** The
-   token `SD` occurs **once** in the whole document — a row of the DREQ
-   table — `e.MMC` once, `EMMC`/`EMMC2` twice in the interrupt table,
-   and `SDHCI`, `SDIO`, `Secure Digital`, `Arasan`, `filesystem` and
-   `FAT` **zero times each**. Thirteen chapters, none of them a
-   mass-media chapter. Evidence:
-   `sources/bcm2711_sd_emmc_absence.txt`.
-2. **The firmware mailbox has no file service** — its complete tag list
-   is enumerated in the Gate 0 record — **but it owns the two hardest
-   pieces anyway**: power device ID `0x00000000` ("SD Card") and clock
-   ID `0x0000000c` (**EMMC2**, distinct from `0x01` EMMC), with
-   `Get clock rate measured` to read the result back. Both sit behind an
-   interface this codebase already drives.
-3. **The controller is EMMC2 at ARM physical `0xFE340000`**, a
-   256-byte register window, GIC SPI 126 — and Broadcom's own
-   maintainers enumerate `brcm,bcm2711-emmc2` in a binding titled
-   *"Broadcom IPROC SDHCI controller"*. Evidence:
-   `sources/rpi_devicetree_emmc2.txt`, two vendor artifacts pinned to
-   commits. **They are description artifacts, not specifications:
-   secondary and hypothesis-grade**, the class the WinUAE/vAmiga policy
-   defines.
-4. **A whole Amiga DD image is 901,120 bytes** — under a megabyte, on a
-   board with gigabytes the machine model never uses.
+1. **The BCM2711 datasheet documents no SD interface.** Thirteen
+   chapters, none of them a mass-media chapter; the SD, eMMC and EMMC2
+   names it carries are DREQ-table and interrupt-table rows and GPIO
+   alternate functions, and it gives no register map for any SD
+   controller (`sources/bcm2711_sd_emmc_absence.txt`,
+   `sources/bcm2711_sd_alias_resweep.txt`). *Primary source, searched in
+   full.*
+2. **No firmware file service is described in any source obtained.**
+   Neither the committed mailbox document (which is provably incomplete —
+   it lacks `GET_THROTTLED`, which this project's code sends) nor the
+   vendor kernel's 118-tag enumeration names one. The firmware's boot-time
+   loader (`ramfsfile`, `initramfs`) loads a file but describes no way to
+   write it back. *Primary for the mailbox document as far as it goes;
+   vendor artifacts otherwise.*
+3. **The mailbox does carry the EMMC2 base clock** — clock ID
+   `0x0000000c` "EMMC2", distinct from `0x00000001` "EMMC" — with
+   `Get clock rate measured` to read it back, and a power device
+   `0x00000000` "SD Card" whose relation to this controller is **not**
+   shown. *Committed mailbox document.*
+4. **The controller is EMMC2**, legacy address `0x7E340000`, a 256-byte
+   window, and the vendor classifies it as an SDHCI controller — and **its
+   driver applies access rules to it that plain SDHCI does not have**
+   (32-bit writes only; back-to-back writes to one register can be lost,
+   which the driver's comment describes as a clock-domain-crossing
+   problem). The Pi 4 board
+   powers the card from its GPIO expander, leaves both supplies on at
+   boot, and has no card-detect. *Vendor description artifacts:
+   secondary, hypothesis-grade.*
+5. **A whole Amiga DD image is 901,120 bytes.**
+
+§4.3.1 governs what may be built on these:
+
+> *"Behavioral assumptions not supported by primary documentation or
+> physical hardware trace validation must be explicitly marked as
+> hypotheses."*
+>
+> *"Unvalidated assumptions cannot become architectural dependencies
+> until confirmed."*
+
+Two hypotheses therefore run through this ADR and are named where they
+are used: **HYP-SD1** (EMMC2's register layout is SDHCI's, with the
+vendor-described access constraints) and **HYP-SD2** (the card's MBR
+partition-table layout, which no document obtained specifies). The
+decisions below are written against them; **neither becomes an
+architectural dependency until D8's first boot confirms it.**
 
 ## Decisions
 
-### D1 — Admit three specifications to §4.3.1's host-platform group
+### D1 — The sources, and what Francesco is asked to admit
 
-**This decision is Francesco's and nothing else in this ADR can proceed
-without it.**
+**Nothing below the driver's register access, the card commands or the
+on-card layout can be written without D1.** §4.3.1: *"Additional
+information sources may be considered only when their reliability is
+evaluated."* The evaluation, per item:
 
-§4.3.1 requires that *"additional information sources may be considered
-only when their reliability is evaluated."* The evaluation, per source:
+**D1.1 — SD Host Controller Simplified Specification** (SD Association).
+*For:* EMMC2's register layout. *Reliability:* the SDA defines the
+standard; but its authority here is **conditional on HYP-SD1**, which
+rests on secondary evidence, and the vendor driver already treats EMMC2
+differently from the standard in *how* registers may be written. So the
+specification is admitted for register **layout and meaning**; access
+width and write spacing are governed by HYP-SD1 until the board confirms
+them. *"Simplified"* means an abridged edition: whether it contains
+everything this driver needs cannot be known until it is obtained, and if
+a needed section is missing the release returns here rather than filling
+the gap from a vendor driver.
 
-| document | publisher | what it is authoritative for | reliability |
-|---|---|---|---|
-| **SD Host Controller Simplified Specification** | SD Association | the register block at `0xFE340000` | The SDA defines the standard the controller implements. Its authority here is **conditional** on EMMC2 being SDHCI-conformant, which is established only to the standard of *secondary* evidence (finding 3). **That conditionality is the source's chief weakness and is recorded, not glossed**: the first target boot either confirms it or refutes D1's premise. |
-| **SD Physical Layer Simplified Specification** | SD Association | the card's command set and initialisation | The SDA defines the card itself; this is the card's own specification, not a description of it. Unconditional within its scope. |
-| **the FAT specification** | Microsoft | the on-card layout: MBR, BPB, FAT, directory entries, long names | **A data-format specification, not a hardware description.** Its authority is confined to what is written on the card and carries none over any register. Noted because §4.3.1's existing boundary sentence is about hardware sources and this one is not. |
+**D1.2 — SD Physical Layer Simplified Specification** (SD Association).
+*For:* the card's command set and initialisation. *Reliability:* the
+card's own specification, which every card this board will see claims to
+follow. *Failure modes:* the same abridgement; and a real card may
+deviate from it — a deviation the first boot would show as a failed
+command, which the driver must report rather than retry around.
 
-**The boundary sentence extends unchanged.** §4.3.1 already says a
-host-platform source *"is authoritative for host-platform questions
-only — … peripheral register behavior"* and *"carries NO authority over
-Amiga or MC68000 behavior"*. All three above take exactly that
-position. None of them says anything about an Amiga, and no Amiga source
-says anything about them.
+**D1.3 — Microsoft Extensible Firmware Initiative FAT32 File System
+Specification, *FAT: General Overview of On-Disk Format*, Version 1.03,
+December 6, 2000** (Microsoft Corporation; legal agreement updated March
+30, 2011). Identity, coverage and agreement text:
+`sources/microsoft_fat32_spec_identity_and_agreement.txt`.
+*For:* the BPB, the FAT, directory entries and long-name entries.
+*Reliability:* the format's owner's own specification, and a data-format
+document rather than a hardware description — its authority is confined
+to what is written on the card. **It does not cover the MBR** (zero
+occurrences of "MBR" or "Master Boot Record"); see D1.5.
+**Its terms are Francesco's to accept, and the session has already
+touched them:** the document is distributed under a Microsoft Agreement
+that states *"BY DOWNLOADING, COPYING OR OTHERWISE USING THE
+SPECIFICATION, YOU AGREE TO BE BOUND BY THE TERMS OF THIS AGREEMENT."*
+It was served from `download.microsoft.com` with no access gate, and
+**this session downloaded it on 2026-09-13** while gathering evidence.
+That is disclosed here rather than discovered later. The agreement grants
+a royalty-free licence to reproduce the specification for creating
+compliant products and a covenant not to sue over compliant
+implementations, **subject to limitations in its Sections 1(c)–(f)**,
+which are reproduced in the evidence file and must be read before
+accepting. The document itself is not committed.
 
-**The practical consequence Francesco should know before ratifying:**
-the SD Association's simplified specifications are free but are
-downloaded under a click-through licence. **That acceptance is his**, or
-is done on his explicit instruction — this project does not circumvent
-access controls, and a licence click-through is an access control.
-Nothing in this release proceeds on a document obtained around it.
+**D1.4 — Vendor-published description artifacts** (the Raspberry Pi
+Linux device trees, binding schemas, drivers and firmware tag header; the
+Raspberry Pi `config.txt` documentation). *For:* addresses, supplies,
+access quirks and firmware behaviour **as hypotheses only**.
+*Reliability:* maintained by the vendor alongside its own firmware and
+exercised by its own kernel on this board — which is why they are worth
+reading; but they describe how Linux drives the hardware, they can lag or
+lead a hardware revision, and none is a specification. *Terms:* pinned
+commits, never a branch; quoted, never copied; never code donors — the
+Emu68 and WinUAE/vAmiga terms, now stated for this class explicitly
+instead of borrowed. Revision 2 used this class without asking; that was
+Gate 2's B-4, and this is its repair.
 
-**What is NOT admitted, deliberately.** No source for the clock tree or
-the power rail: Gate 0 removed the need. No Linux, U-Boot or firmware
-source as anything but the secondary description artifacts already
-cited, at pinned commits, never as code donors — the terms the Emu68
-and WinUAE/vAmiga policies already fix.
+**D1.5 — The MBR: a choice for Francesco.** No document obtained
+specifies the partition table the card's boot partition sits in. The
+natural source, the UEFI specification's legacy-MBR section, **returned
+HTTP 403 to the session's automated fetch and was not circumvented.**
 
-### D2 — The controller, named once
+- **(i) Admit it.** Francesco obtains the UEFI specification in the
+  ordinary way and its legacy-MBR section joins D1.
+- **(ii) Treat the layout as HYP-SD2, confirmed by observation** — which
+  §4.3.1 admits. On the host, the parse is checked against the host
+  operating system's own reading of the same card image; on the board,
+  D8's SHA-256 equality **cannot pass on a wrong partition parse**, so
+  the hypothesis is confirmed or refuted by the first boot.
 
-EMMC2, ARM physical base **`0xFE340000`**, a 256-byte register window,
-driven at NS-EL1 with the MMU on and the region mapped Device-nGnRnE
-like every other peripheral this HAL touches. Power and base clock are
-set through the **mailbox** (power device `0x00000000`, clock
-`0x0000000c`), never by poking a clock manager this project has no
-source for.
+**Recommendation: (ii).** The table is sixteen bytes of well-known
+layout, the confirmation is decisive rather than circumstantial, and (i)
+adds a fifth document for no additional certainty. (i) is the more
+conservative reading of §4.3.1 and is his to prefer.
 
-The base address is spelled **once**, in the driver's own header, with
-the derivation attached: the vendor device tree gives the legacy bus
-address `0x7e340000`, and the `emmc2bus` node's own
-`ranges = <0x0 0x7e000000  0x0 0xfe000000  0x01800000>` maps it — the
-same 0x7e→0xfe mapping R0440's committed extract of §1.2.3 already
-establishes for this project.
+**What is deliberately not admitted:** any source for the clock tree or
+the power rails. The EMMC2 clock is set through the mailbox (D2); card
+power is not switched at all (D2).
 
-### D3 — The image is read ONCE, in full, before the machine runs
+**The boundary sentence extends unchanged.** §4.3.1 already makes a
+host-platform source authoritative *"for host-platform questions only"*
+with *"NO authority over Amiga or MC68000 behavior"*. Every item above
+takes exactly that position.
 
-The whole disk image is read into RAM at the stage's start, and **the
-card is never touched again while the machine is running.**
+**Licence acceptance for D1.1 and D1.2 is also Francesco's.** The SD
+Association's simplified specifications are free but gated by a
+click-through agreement; this session has **not** downloaded them, and
+nothing proceeds on a copy obtained around that gate.
 
-This is the decision that makes the release safe, and what it removes is
-the point:
+### D2 — The controller, named once, and what the driver will and will not touch
 
-- **no card access inside real time** — the governor paces fields at
-  50 Hz and the audio drain runs inside every wait; an unpredictable
-  millisecond mid-frame would fight both;
-- no re-entrancy with the audio drain or the mailbox wait hook;
-- **no error path during emulation** — a card that fails, fails at
-  start-up, where the stage can print and decline;
-- **no block cache, no track read-ahead, no lazy loading** — three
-  layers every disk emulator normally carries, all unnecessary at
-  901,120 bytes.
+- **Address.** EMMC2 at ARM physical **`0xFE340000`**. The derivation,
+  spelled once in the driver's header: legacy `0x7E340000` from the
+  vendor device tree, mapped by the datasheet's §1.2.4 — *"visible to the
+  ARM at 0x0_FEnn_nnnn if Low Peripheral mode is enabled"*
+  (`releases/R0440_Display_DMA_Line_Copy/docs/sources/bcm2711_1.2.4_legacy_master_addresses.txt`).
+  **Low Peripheral mode is in force on this configuration** by validated
+  observation — every shipped driver addresses the SoC at
+  `PERIPHERAL_BASE 0xFE000000` and has worked on the board — and by the
+  vendor documentation that high mode is set *"automatically if a
+  suitable DTB is loaded"*, while this project's `config.txt` loads none.
+  The window already lies in the MMU's device region
+  (`0xFE340000 ≥ MMU_DEVICE_BASE 0xFE000000`, `src/hal/rpi4/mmu.h:47`):
+  no translation-table change.
+- **Register access (HYP-SD1).** Layout and meaning per D1.1. Access as
+  the vendor driver describes it until the board confirms otherwise:
+  **32-bit writes only**; BLOCK_SIZE, BLOCK_COUNT and TRANSFER_MODE held
+  in shadow and written together with COMMAND, because back-to-back writes
+  to one register within two SD clock cycles can be lost; a
+  four-clock-period pause after writes while the clock is at or below
+  400 kHz; a 200 kHz minimum clock. **3.3 V signalling only** is this
+  ADR's own choice, not a vendor description: the board's I/O regulator can
+  also supply 1.8 V, and UHS signalling is outside §6.5's scope here.
+- **Memory barriers.** Datasheet §1.3's rule applies to switching between
+  peripherals: EMMC2 service code is bracketed with `dsb sy` at entry and
+  exit, as `am_fb_rpi4.c` and `am_audio_rpi4.c` already do.
+- **Clock** through the mailbox, clock ID `0x0000000c`, read back with
+  `Get clock rate measured`.
+- **Power is not switched.** The board description shows the card
+  supplied from GPIO-expander lines with both regulators on at boot, and
+  the firmware has just read `kernel8.img` from this card. How mailbox
+  power device `0x00000000` relates to those supplies is not shown, so
+  the driver **reads its state back as a diagnostic and never sets it**.
+  Nothing in the design depends on switching power.
+- **No card-detect** (the board has none), **no interrupt** (the driver
+  polls). For the record, the two sources agree on the line: GIC SPI 126
+  is INTID 158, which is VC peripheral IRQ 62 in the datasheet's SPI
+  96–159 range. The number does not enter the driver.
+- **Transfer mode: PIO**, through the host controller's buffer data
+  register. No ADMA and no DMA, so the image buffer is CPU-only memory and
+  needs no cache-coherence treatment. D7.5 measures whether PIO is fast
+  enough; it only ever runs at a stop point (D3).
+- **The mailbox is not shared concurrently.** Its one message buffer
+  belongs to `am_fb_rpi4.c` (every `g_mbox` reference is in that file),
+  and `src/hal/rpi4/main.c:570-578` already fixes the rule that no two
+  mailbox transactions overlap. The storage driver's queries are added to
+  that file as exported functions, exactly as the health and DMA-mask
+  queries were, and are called strictly in sequence.
+
+### D3 — The card is touched only while the machine is stopped
+
+**Load.** The whole image is read into RAM **before the machine starts**
+— in the Kickstart stage, before the framebuffer and audio devices are
+initialised (`src/hal/rpi4/main.c:1721`), so no audio FIFO is live and no
+field deadline exists during the read.
+
+**Every later card access happens at a stop point.** A stop point is an
+instant at which the machine is paused: no colour clocks advance, the
+card is read or written, and the machine resumes. There are exactly two
+reasons to stop — **a write-back** (D5) and **a disk swap** — and both
+use the same mechanism. During a stop point:
+
+- the audio drain keeps running inside the storage driver's wait loop at
+  a bound Gate 1 derives, on the precedent of `am_fb_rpi4.c`'s mailbox
+  wait (the hook every 1,024 polls), so the FIFO is fed with the ring's
+  remaining contents and then with silence rather than starved into gaps;
+- when the machine resumes, **the real-time governor is re-primed**, not
+  asked to catch up — Amiga time simply did not pass while it was
+  stopped.
+
+**This is a Platform Input convention, C-SW1, and it is recorded as
+one:** the reconstructed machine's time stops while the host touches the
+card. A real Amiga's time did not stop when a disk was inserted; software
+that measures insertion time would see the difference. The convention is
+owned, triggered and registered below — it is not presented as machine
+behaviour.
+
+**The image buffer.** One static buffer of exactly 901,120 bytes in the
+Pi 4 storage driver's `.bss` (no heap, ADR-0016 C10). Today's images have
+about 1.52 MiB of `.bss`; the addition leaves `_stack_top` far inside the
+`0x10000000` bound `tools/check_rpi4_boot_image.sh:98-99` enforces. Only
+DD images are accepted; any other size is refused with a printed message.
 
 ### D4 — Exactly this much filesystem, and no more (§6.5)
 
-Implemented: read LBA 0, parse the MBR partition table, find the FAT
-partition; parse its BPB; **walk the FAT cluster chain**; read the named
-directory; read a file's clusters into a buffer. **Long file names are
-included** — `Wb13_1.adf` fits 8.3, but a listing that silently omitted
-`Workbench 1.3.adf` would be a defect disguised as a limitation.
+- **MBR** — read LBA 0 and find the FAT partition (HYP-SD2, D1.5).
+- **FAT32 only.** The FAT type is determined by the specification's own
+  rule; a FAT12 or FAT16 volume is **refused with a printed message**,
+  never half-supported.
+- **BPB**, **the cluster chain walked** (never assumed contiguous — §7.2),
+  **the named directory read**, **long file names included**, **a file's
+  clusters read into the buffer**.
+- **Absent, not stubbed:** allocation, free-cluster search, directory
+  creation, timestamps, deletion, any VFS.
 
-Not implemented, and absent rather than stubbed: writing, allocation,
-free-cluster search, directory creation, timestamps, deletion, any VFS.
+### D5 — Writes are applied in RAM and written back in place
 
-**The cluster chain is walked, not assumed contiguous.** A freshly
-copied file on an empty card usually is contiguous, and relying on that
-is exactly the hidden assumption §7.2 forbids for the sake of a few
-lines.
+Persistence is a requirement, so both halves ship together.
 
-### D5 — Writes are applied in RAM and written back in place; persistence is a requirement
+1. **In RAM.** The guest's writes are decoded (R0462's MFM decoder) and
+   applied to the image held in memory. The card is never written as the
+   guest writes.
+2. **Written back** at a stop point (D3), to the same file, in place.
 
-Francesco, 2026-09-12: **"la persistenza è un requisito non
-negoziabile."** It is therefore not a later phase. A design whose
-changes vanish at power-off would be the intermediate configuration his
-standing instruction forbids.
+**`WPRO*` stays as ADR-0055 D2 ratified it**: a persistent medium is not
+write-protected, and the machine does not have to lie to the software
+about writes it would otherwise discard. Revision 1's proposal to assert
+`WPRO*` is withdrawn, and ADR-0055 is not amended.
 
-**The mechanism has two halves, and only together are they the target
-configuration.**
+**Why the write-back is safe enough to ship now.** A DD image never
+changes size, so writing it back needs **no allocation**: the cluster
+chain captured at load is overwritten in place. The FAT is never
+modified; the directory entry is never modified; nothing outside that
+file's own data clusters is written. A defect in this path can damage
+that image — it cannot reach `kernel8.img`, whose clusters are not in the
+chain.
 
-1. **In RAM.** The guest's writes are decoded and applied to the image
-   already held in memory (D3). The card is **never** written sector by
-   sector as the guest writes: a 50 Hz deadline and a card write must
-   not meet.
-2. **Written back.** The modified image is written to the same file on
-   the card, so the change survives a power cycle.
+**Four guards, checked before the first byte:** the target LBAs are the
+chain captured at load, compared rather than re-derived; every target LBA
+lies outside the reserved sectors, both FATs and the directory region, or
+the write-back aborts loudly; the directory entry still reports the size
+that was loaded; no write-back begins while a guest write is in flight.
 
-**`WPRO*` stays as ADR-0055 D2 already ships it — 1, not
-protected — and that ADR needs no amendment.** Revision 1 of this
-document proposed asserting `WPRO*` for a read-only medium; with
-persistence that is simply wrong, and the earlier reasoning is
-withdrawn. The principle it rested on survives intact and is in fact
-better served: **the machine must not lie to the software running on
-it.** Now it does not have to — the write is accepted, applied, and
-kept.
+**When.** At a stop point taken once the guest's disk-write activity has
+been quiet for an interval Gate 1 derives, with a printed line on
+completion so Francesco can see the disk is safe to remove. Bare metal has
+no power-off event; Gate 1 also owes what an unplug before that line
+costs.
 
-**Why the write-back is far safer than "FAT write support" sounds.**
+**Residual, disclosed.** Power lost *during* a write-back leaves that one
+image part old and part new. The standard cure — temporary file and
+rename — needs allocation and a directory write, which is exactly what
+keeps `kernel8.img` unreachable, so it is not taken. The mitigation is a
+convention: **the directory holds working copies; masters live
+elsewhere.**
 
-An ADF is **always exactly 901,120 bytes and never changes size**. So
-writing it back requires **no allocation of any kind**: the cluster
-chain was already walked at load time (D4), and the same clusters are
-overwritten in place.
+### D6 — The directory
 
-- the FAT itself is **never modified** — no free-cluster search, no
-  chain extension, no chain truncation;
-- the directory entry is **never modified** — no size change, and the
-  timestamp is deliberately left alone;
-- nothing outside that one file's own data clusters is ever written.
+**`/aminds/disks/`** on the card's FAT boot partition, spelled once; a
+missing directory is a printed message, never a silent empty list. A
+convention, Francesco's, with a trigger: his asking for another path, or
+a card layout on which the boot partition cannot hold it.
 
-**The consequence for the danger that motivated read-only:** a bug in
-this path corrupts *that ADF*, not the card. `kernel8.img`'s clusters
-are not in the chain being written and cannot be reached from it. That
-is a categorically smaller blast radius than a general FAT writer, and
-it is what makes persistence shippable now rather than someday.
+### D7 — The VERIFY items (§34.5, Francesco's)
 
-**Four guards, all cheap, all checked before the first byte is
-written:**
-
-1. the target LBAs are exactly the chain captured at load, recomputed
-   and compared — not re-derived at flush time;
-2. every target LBA is asserted to lie **outside** the reserved
-   sectors, both FAT copies and the directory region; any that does not
-   aborts the flush loudly;
-3. the file's directory entry still reports exactly the size that was
-   loaded;
-4. no flush begins while a guest write is in flight.
-
-**When the flush happens is a real decision and is deferred to Gate 1**,
-not glossed here. Bare metal has **no power-off event**: the appliance
-is unplugged. The candidate is to flush when the guest's disk-write
-activity has been quiet for a bounded interval — the software analogue
-of the drive light going out — and to print a line when it completes,
-so Francesco can see that the disk is safe to pull. Gate 1 owes the
-interval, its derivation, and what happens if the machine is unplugged
-first.
-
-**One residual risk, disclosed and bounded.** Power loss *during* a
-flush leaves that one ADF part old and part new. The standard remedy —
-write a temporary file and rename — needs exactly the allocation and
-directory writes this decision excluded, so it is **not** taken; the
-risk is accepted, recorded, and confined to a single file. The
-mitigation is a convention rather than code: **the directory holds
-working copies, and masters live elsewhere.** That is Francesco's to
-adopt, and it costs nothing.
-
-### D6 — The directory, Francesco's convention
-
-Proposed: **`/aminds/disks/`** on the card's FAT boot partition — the
-partition the firmware already reads, so he can drop files onto it from
-any computer without a second partition or a second card.
-
-The path is spelled once, and a missing directory is a clear printed
-message at start-up, never a silent empty listing. **This is a
-convention, not a derivation: it is his to change, and changing it
-costs one line.**
-
-### D7 — The VERIFY items, Francesco's (§34.5)
-
-1. **What state the firmware leaves EMMC2 in.** It loaded `kernel8.img`
-   through this controller and the vendor device tree says the firmware
-   *edits this node's DMA ranges at boot*. No document can answer it;
-   only a boot can. **This is the item most likely to cost a sitting**,
-   and it is named first for that reason.
-2. Whether the mailbox power and clock calls behave as documented on
-   this board, read back with `Get clock rate measured`.
-3. Whether the card is readable at the rate the whole-image read
-   assumes, and how long 901,120 bytes actually takes.
+1. **What state the firmware leaves EMMC2 in**, having read `kernel8.img`
+   through it and edited its DMA ranges (the vendor device tree says so).
+   The item most likely to cost a sitting, so the first boot is built to
+   answer it even if everything after it fails (D8).
+2. The mailbox read-backs: power device `0x00000000` state, clock
+   `0x0000000c` rate and measured rate.
+3. **HYP-SD1** — the access constraints, as observed.
+4. **HYP-SD2** — the partition parse, confirmed by D8's hash.
+5. How long PIO takes to read, and later to write back, 901,120 bytes.
 
 ### D8 — Acceptance, pre-declared
 
-On the host: the FAT layer against a synthetic image with a
-deliberately **fragmented** file, an 8.3 name and a long name, and a
-directory that does not exist.
+**On the host:** a synthetic FAT32 card image with a deliberately
+fragmented file, an 8.3 name, a long name and a missing directory; a
+FAT16 image that must be refused; the MBR parse compared with the host
+operating system's reading of the same image.
 
-On the board, **two boots, and the pair is the acceptance**:
+**On the board — two boots, and only the pair is the acceptance:**
 
-- **Boot 1 — the read.** The Pi lists `/aminds/disks/`, reads
-  `Wb13_1.adf` into RAM, and prints the entry count, the byte count,
-  the elapsed time and the **SHA-256 of the loaded bytes**, which must
-  equal the hash computed on the host from the same file. Hash equality
-  proves the partition, the chain walk and every byte at once.
-- **Boot 2 — the persistence.** The same image, with a known pattern
-  written into a known sector of the RAM copy, flushed; then **the
-  board is power-cycled**, the file re-read, and the pattern found.
-  Printing the new SHA-256 lets the host confirm it independently.
-  **Only a power cycle proves persistence** — re-reading without one
-  would prove nothing that the RAM copy does not already prove.
+- **Boot 1 — the read.** The image announces its own name (standing rule).
+  **Before touching the controller** it prints EMMC2's registers as found
+  and the D7.2 mailbox read-backs, so a boot that fails later has still
+  answered D7.1. Then it lists `/aminds/disks/`, reads `Wb13_1.adf`, and
+  prints the entry count, byte count, elapsed time and **SHA-256 of the
+  loaded bytes**, which must equal the host's hash of the same file.
+- **Boot 2 — the persistence.** A known pattern written into a known
+  sector of the RAM image, written back at a stop point; **the board is
+  power-cycled**; the file is re-read and the pattern found, with the new
+  SHA-256 printed for the host to confirm. Only a power cycle proves
+  persistence.
 
-The two boots also discharge D7's first VERIFY between them: the second
-boot's read happens on a card this machine itself last wrote.
+### D9 — The HAL storage interface
+
+A **board-agnostic declaration under `src/hal/`** — not
+`include/aminds/`, because the machine model must never see it (§14.3):
+list a directory; load a whole file into a caller-owned buffer; write a
+whole file back in place, same size, no allocation. Two implementations:
+the Pi 4 driver under `src/hal/rpi4/`, and a host implementation over a
+regular file, which is what lets R0462's drive layer be tested without a
+board. It follows the pattern of the display and audio sinks and the
+input bridge (ADR-0044, ADR-0046, ADR-0034). **A new HAL boundary, and
+therefore Francesco's to ratify (§6.3).**
 
 ## Alternatives considered and rejected
 
-- **(A) Embed the image at configure time, as the ROM is.** Rejected by
-  Francesco explicitly on 2026-09-12. It is also the intermediate
-  configuration his standing instruction forbids: Historical Validation
-  needs many disks, and a build-time disk cannot be swapped.
-- **(B) Ask the firmware to load the file.** Rejected on evidence: the
-  mailbox's complete tag list contains no storage or file service. The
-  absence is recorded in the Gate 0 record rather than presumed.
-- **(C) Drive the legacy SDHOST controller instead of EMMC2.**
-  Rejected: the vendor device tree wires EMMC2 to this board's card
-  slot, and the mailbox has a clock ID for it specifically. SDHOST would
-  add a second unknown for no gain.
-- **(D) Read the image lazily, track by track.** Rejected under D3: it
-  buys nothing at this size and puts card latency inside a 50 Hz
-  deadline.
-- **(E) Assume files are contiguous and skip the FAT chain.** Rejected
-  under §7.2 — a hidden assumption bought for a few lines, which fails
-  silently and only on a fragmented card.
-- **(F) Ship without persistence and add it later.** Rejected by
-  Francesco: *"la persistenza è un requisito non negoziabile."* It is
-  also the intermediate configuration his standing instruction forbids.
-- **(G) Write through to the card as the guest writes.** Rejected: it
-  puts a card write inside the 50 Hz deadline, which is the whole thing
-  D3 exists to prevent.
-- **(H) Write a temporary file and rename it, for crash safety.**
-  Rejected: it requires allocation, a FAT mutation and a directory
-  write — precisely the three things D5's in-place rule excludes in
-  order to keep `kernel8.img` unreachable. The crash window is
-  disclosed instead, and confined to one file.
-- **(I) Assert `WPRO*` and stay read-only** (revision 1's D5).
-  Superseded: it was the honest answer only while persistence was
-  optional, and Workbench would refuse every save.
+- **(A) Embed the image at configure time.** Rejected by Francesco
+  (2026-09-12); an intermediate configuration, and not swappable.
+- **(B) A runtime firmware file service.** Rejected under §6.4: no source
+  obtained describes one — neither the committed mailbox document nor the
+  vendor's 118-tag enumeration — and a service described nowhere cannot be
+  relied upon, whether or not it exists. The rejection no longer rests on
+  either list being complete, because neither is shown to be.
+- **(B′) The firmware's boot-time loader (`ramfsfile` / `initramfs`).**
+  Rejected on the persistence requirement: its documentation describes
+  loading a file into memory and no way to write it back; and on
+  swapping, since the file is named in `config.txt`. Whether it even
+  applies to a bare-metal `kernel8.img` with no Device Tree is not
+  established and does not need to be.
+- **(C) The legacy SDHOST controller.** Rejected: the board description
+  attaches the card slot to EMMC2 with its supplies, and the mailbox's
+  EMMC2 clock ID is specific to it.
+- **(D) Lazy, track-by-track reading.** Rejected: card access during a
+  run, for nothing at this size.
+- **(E) Assuming files are contiguous.** Rejected under §7.2.
+- **(F) Persistence later.** Rejected by Francesco.
+- **(G) Writing through to the card as the guest writes.** Rejected: card
+  access during a run.
+- **(H) Temporary file and rename.** Rejected: needs the allocation and
+  directory writes that keep `kernel8.img` unreachable.
+- **(I) Read-only with `WPRO*` asserted.** Superseded by the persistence
+  requirement.
+- **(J) Continuing the machine during write-back or swap.** Rejected: it
+  would put card access inside a field deadline; C-SW1 is the disclosed
+  price of not doing so.
+- **(K) Supporting FAT12/FAT16 as well.** Rejected under §6.5 until a
+  card needs it.
 
 ## Consequences
 
-- The HAL gains its first storage subsystem, behind the ADR-0008
-  boundary. `src/machine/` is untouched — the model neither knows nor
-  cares that a filesystem exists.
-- **D1's premise is conditional and the first boot tests it.** If EMMC2
-  turns out not to be SDHCI-conformant in some respect that matters,
-  the SD Host Controller specification is the wrong source for that
-  respect, and the release returns here rather than papering over it.
-- R0462 is unblocked on the host immediately and depends on this release
-  only for target validation — a concurrent pair with a serialized
-  integration. **Its scope grows with this revision**: persistence
-  means the guest's written MFM must be decoded back into sectors, so
-  R0462 owes an MFM **decoder** as well as an encoder. That cost is
-  real and is recorded against R0462, not hidden in a consequence.
-- **Persistence is what makes the disk track finishable.** Historical
-  Validation needs software that can save its own state; a machine that
-  forgets everything at power-off could not be validated against it.
-- Disk **swapping** becomes reachable, which puts the faithful `CHNG*`
-  latch within reach and retires conventions C-DK1 and C-DK2 instead of
-  extending them. That is R0462's gain, created by this decision.
+- The HAL gains its first storage path and its first new boundary since
+  the input bridge; `src/machine/` is untouched.
+- **HYP-SD1 and HYP-SD2 gate everything built on them.** If the first
+  boot refutes either, the release returns to this ADR instead of adapting
+  code to an unexplained observation.
+- R0462 can build and test its drive layer on the host at once, through
+  D9's host implementation; it needs this release only for target
+  validation. **Its scope includes an MFM decoder**, which persistence
+  requires.
+- Disk swapping is reachable through the same stop point, which puts the
+  faithful `CHNG*` latch within R0462's reach.
 
 ## Register (Gate 5)
 
-- **The SDHCI conformance premise** — secondary evidence only. Owner:
-  R0463. Trigger: any register in the standard block that does not
-  behave as the specification says on the first boot.
-- **The flush-on-power-loss window** — one ADF can be left part old and
-  part new. Owner: R0463. Trigger: an ADF found corrupted after an
-  unplug, or Francesco wanting crash safety, which costs the temp-file
-  path and its allocation.
-- **The flush trigger's interval**, owed by Gate 1. Owner: R0463.
-- **The MFM write path in the drive layer** — decoding the guest's
-  written words back into sectors. Owner: **R0462**. Trigger: this
-  ADR's ratification.
-- **`/aminds/disks/`** — a convention. Owner: Francesco.
+| item | class | owner | trigger |
+|---|---|---|---|
+| **HYP-SD1** — EMMC2 register layout per SDHCI, with the vendor-described access constraints | hypothesis | R0463 | D8 boot 1; any register not behaving as D1.1 and D2 say |
+| **HYP-SD2** — the MBR partition-table layout (if D1.5 (ii)) | hypothesis | R0463 | D8 boot 1's hash; any host/board parse disagreement |
+| **C-SW1** — the machine's time stops at a stop point (write-back, swap) | Platform Input convention | R0463, with R0462 | software that measures disk insertion or write timing; a pause long enough to be heard or seen |
+| **FAT32 only** | convention | R0463 | a card whose boot partition is FAT12/16 |
+| **DD images only (901,120 bytes)** | convention | R0462 | Francesco wanting HD or non-standard images |
+| **Write-back crash window** — one image part old, part new | residual | R0463 | an image found damaged after an unplug; Francesco wanting crash safety |
+| **Write-back quiet interval, and the drain bound during a stop** | owed by Gate 1 | R0463 | Gate 1 |
+| **MFM decoder** for guest writes | scope | R0462 | this ADR's ratification |
+| **Mailbox power device 0 vs the board's expander supplies** | VERIFY | R0463 | D8 boot 1's read-back |
+| **FAT specification agreement, SDA agreements** | licence | Francesco | D1's ratification |
+| **`/aminds/disks/`** | convention | Francesco | his asking for another path; a card layout that cannot hold it |
 
-## The decision this ADR asks for
+## The decisions this ADR asks for
 
-**D1: may the SD Host Controller Simplified Specification, the SD
-Physical Layer Simplified Specification and the FAT specification join
-§4.3.1's host-platform group, on the terms and with the reliability
-evaluation stated above — including that the SDA licence acceptance is
-yours?**
+1. **D1** — may D1.1, D1.2 and D1.3 join §4.3.1's host-platform group,
+   and D1.4's vendor-artifact class be admitted as secondary evidence, on
+   the terms and evaluations above — **including your acceptance of the
+   Microsoft agreement (which this session's download has already
+   touched) and the SD Association's**?
+2. **D1.5** — the MBR: **(ii)** hypothesis confirmed by observation
+   (recommended), or **(i)** admit the UEFI specification's legacy-MBR
+   section?
+3. **D9** — may the HAL gain the storage boundary described?
 
-Everything else here follows from Gate 0 and is ordinary release
-engineering. That one question is not.
+Everything else follows from those three and from Gate 0.

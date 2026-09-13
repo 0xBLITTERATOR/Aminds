@@ -33,7 +33,8 @@ extracted text of the document.
 | `filesystem` | **0** |
 | `FAT` | **0** |
 
-The document has **thirteen chapters** — Introduction, Auxiliaries,
+The document has **thirteen chapters** — *(Corrected 2026-09-13 — see "Attempt-1 corrections" at the end.)*
+Introduction, Auxiliaries,
 BSC, DMA Controller, GPIO, Interrupts, PCM/I²S, PWM, SPI, System Timer,
 UART, Timer, ARM Mailboxes — and **not one of them** is an SD, eMMC or
 mass-media chapter.
@@ -126,6 +127,10 @@ lines, searched in full.
 
 ## (a) There is no storage or file service. Recorded, not presumed.
 
+*(Corrected 2026-09-13 — see "Attempt-1 corrections" at the end.)* **WITHDRAWN as worded:** this was a list of headings, not tags;
+it omitted the onboard-LED family; and the document is provably not a
+complete enumeration of the firmware interface.
+
 The document's **complete service list**, every heading in it: VideoCore
 revision; board model / revision / MAC / serial; ARM and VC memory;
 clocks; command line; DMA channels; power get/set/timing; clock
@@ -141,7 +146,7 @@ Token counts over the whole document:
 |---|---|
 | `file`, `filesystem`, `FAT`, `directory`, `storage`, `disk`, `sector`, `partition`, `load`, `block device` | **0 each** |
 | `SD` | 1 |
-| `eMMC` / `EMMC` | 2 |
+| `eMMC` / `EMMC` | 2 *(Corrected 2026-09-13 — see "Attempt-1 corrections" at the end.)* (3: the third is the "50/100MHz for EMMC" sentence quoted below) |
 
 **So the driver cannot be avoided.** That was the question worth asking
 first, and the answer is no. But the three hits are not noise:
@@ -210,7 +215,9 @@ commits, never a branch; never copied from.
   `ranges = <0x0 0x7e000000  0x0 0xfe000000  0x01800000>`, so the legacy
   bus address `0x7e340000` is **ARM physical `0xFE340000`** — the same
   0x7e→0xfe mapping R0440's committed extract of §1.2.3 already
-  establishes for this project.
+  establishes for this project. *(Corrected 2026-09-13 — see "Attempt-1 corrections" at the end.)* **MISATTRIBUTED:** the sentence
+  is in the §1.2.4 extract, and it carries a condition — *"if Low
+  Peripheral mode is enabled"*.
 - **Its class.** `brcm,bcm2711-emmc2` is enumerated in the binding
   titled **"Broadcom IPROC SDHCI controller"**
   (`brcm,iproc-sdhci.yaml`), maintained by Broadcom's own engineers,
@@ -230,7 +237,10 @@ Francesco for.** That was the precondition this record set for the ADR
 — *"whether EMMC2 really is SDHCI-conformant on this chip, from
 evidence rather than reputation"* — and three independent
 vendor-published facts now point the same way: the binding's title, the
-enumeration beside other SDHCI parts, and the 256-byte window.
+enumeration beside other SDHCI parts, and the 256-byte window. *(Corrected 2026-09-13 — see "Attempt-1 corrections" at the end.)*
+**Miscounted:** two artifacts (one of which supplies both the title and the
+enumeration) plus a size this same record calls "consistent, not
+conclusive". SRC-1's exact defect, under B-iii.
 
 **The caveat raised in the second finding dissolves, by reading further
 in the same document.** The mailbox clock list does not stop at ID 1: it
@@ -238,7 +248,8 @@ runs to `0x0000000c: EMMC2`, a **distinct** clock ID from `0x1: EMMC`.
 So the mailbox covers *this* controller's base clock specifically, and
 the earlier worry — that clock ID 1 might belong to the other
 controller — is answered by the source rather than assumed away. Power
-device ID `0x00000000` ("SD Card") remains as found.
+device ID `0x00000000` ("SD Card") remains as found. *(Corrected 2026-09-13 — see "Attempt-1 corrections" at the end.)* One "SD
+Card" ID and two controllers: it is not shown to govern EMMC2's card.
 
 **Not settled, and still a hardware VERIFY:** what state the firmware
 leaves EMMC2 in when the kernel takes over. It loaded `kernel8.img`
@@ -310,6 +321,10 @@ discovering it at the first surprise.
 
 # Gate 0, item 4: read-only — and the fidelity point that makes it honest
 
+*(Corrected 2026-09-13 — see "Attempt-1 corrections" at the end.)* **SUPERSEDED the same day** by Francesco's requirement that the
+guest's writes persist (ADR-0059 revision 2). The WPRO* reasoning below is
+withdrawn; ADR-0055 D2 is not amended.
+
 **Recommendation: this release reads, and does not write.** Booting
 Workbench needs no write path, and a FAT write path can corrupt the
 very card the machine boots from — the card holding the disk images is
@@ -362,3 +377,128 @@ covers both through an interface already admitted and already driven.
 The one open item is the hardware VERIFY: what state the firmware
 leaves EMMC2 in, having loaded `kernel8.img` through it and having
 edited its DMA ranges. That belongs to Gate 4, not here.
+
+---
+
+# Attempt-1 corrections (2026-09-13)
+
+Gate 2 attempt 1 (`gate2_review_attempt1.md`, blind, Opus) returned
+**FAIL** with five blocking findings against this record and ADR-0059.
+Both of the most decisive were re-verified by the session before being
+accepted. Every correction below cites a committed evidence file.
+
+## B-1 — the 0x7e→0xfe mapping is §1.2.4, and it is conditional
+
+`bcm2711_1.2.3_arm_physical_addresses.txt` contains **no** `0x7e`. The
+sentence is in `bcm2711_1.2.4_legacy_master_addresses.txt`: *"legacy
+address 0x7Enn_nnnn is available in the 35-bit addressspace at
+0x4_7Enn_nnnn, and visible to the ARM at 0x0_FEnn_nnnn if Low Peripheral
+mode is enabled."* (text layer; "addressspace" is the extractor's join).
+
+**Is Low Peripheral mode in force?** Two independent lines:
+
+- **Validated observation (§4.3.1's own "validated observations").**
+  Every peripheral driver this HAL ships addresses the SoC at
+  `PERIPHERAL_BASE 0xFE000000` — `uart0.c`, the GPIO block
+  (`0xFE200000`), `am_fb_rpi4.c`, the PWM audio device — and all of them
+  have worked on this board across many of Francesco's sittings. A
+  high-peripheral-mode map would have put none of them where they were
+  found.
+- **Vendor documentation, secondary**
+  (`sources/rpi_config_txt_boot_loading.txt`): *"Set `arm_peri_high` to
+  `1` to enable high peripheral mode on Raspberry Pi 4. It is set
+  automatically if a suitable DTB is loaded."* This project's
+  `config.txt` sets neither `arm_peri_high` nor `device_tree`.
+
+**Positive:** `0xFE340000 ≥ MMU_DEVICE_BASE 0xFE000000`
+(`src/hal/rpi4/mmu.h:47`), so the existing translation table already maps
+the EMMC2 window Device-nGnRnE. No MMU change.
+
+## B-2 — the mailbox completeness claim is withdrawn
+
+The committed R0440 wiki page is **not** a complete enumeration:
+`GET_THROTTLED` (`0x00030046`) is absent from it (0 occurrences), and this
+project's own shipped code sends it (`src/hal/rpi4/am_fb_rpi4.c:778`).
+"Every heading in it" was also false on its face — the onboard-LED family
+was omitted.
+
+A second, more complete public enumeration was consulted: the vendor
+kernel's `raspberrypi-firmware.h`
+(`sources/vendor_firmware_tags_and_emmc2_driver.txt`), **118**
+property-tag constants (its two status codes excluded), which does contain `GET_THROTTLED`. Searched
+for FILE, STORAGE, DISK, LOAD, BLOCK, READ, MMC and SD in tag names: **no
+storage or file tag**. Its only SD-related tag is `SET_SDHOST_CLOCK`
+(`0x00038042`), which names the legacy SDHOST controller, not EMMC2.
+
+**What is now claimed, and what is not.** Completeness of either
+enumeration is **not shown and is not claimed**. The rejection of a
+runtime firmware file service no longer rests on absence: a firmware
+service described in **no** evaluable source cannot be relied upon under
+§6.4, whether or not it exists. Neither of the two most complete public
+enumerations describes one.
+
+## B-3 — the SD alias re-sweep, every family dispositioned
+
+`sources/bcm2711_sd_alias_resweep.txt` carries every occurrence with its
+context. In short: `SD_CARD_PRES/WRPROT/LED/VOLT/PWR0` are SoC
+card-control alternate functions (GPIO32–34, 44–45 rows) — **not used**,
+because the Pi 4 board description powers the card from GPIO-expander
+lines and declares no card-detect
+(`sources/rpi4b_board_dts_sd_supplies.txt`); `SD0_*`/`SD1_*` are
+controller signals routable to GPIO — **not used**; bare `SD0…SD17` are
+the SMI bus's data lines and `SDA0…SDA6` are I²C — **unrelated**. The
+original finding survives unchanged: no register map for any SD
+controller exists anywhere in the datasheet.
+
+## B-4 — the vendor-artifact class is put to Francesco, not self-admitted
+
+The device tree, binding, driver, firmware tag header and `config.txt`
+pages are one class — **vendor-published description artifacts** — and
+ADR-0059 revision 3 D1 now asks for it explicitly, with its reliability
+evaluation, instead of borrowing the WinUAE/vAmiga ruling, which covers
+chipset emulator source and nothing else.
+
+## B-5 — the firmware's boot-time load, examined and rejected on the record
+
+`sources/rpi_config_txt_boot_loading.txt`: `ramfsfile` is *"the optional
+filename on the boot partition of a `ramfs` to load"*; `ramfsaddr` *"the
+memory address to which the `ramfsfile` should be loaded"*; `initramfs`
+does both. These describe **loading only**. No text describes writing
+that memory back to the card, and the files are named in `config.txt`, so
+changing disk would mean editing the card and rebooting.
+
+**Rejected on Francesco's persistence requirement** ("la persistenza è un
+requisito non negoziabile") and on swapping. Whether the load works for a
+bare-metal `kernel8.img` with no Device Tree is **not established**, and
+does not need to be: the route fails the requirement whatever the answer.
+
+## New findings made while repairing
+
+- **EMMC2's register access is not plain SDHCI**, by the vendor driver
+  (secondary, `vendor_firmware_tags_and_emmc2_driver.txt`): *"we can only
+  write the controller with 32-bit writes"*; successive writes to the
+  same register *"within two SD-card clock cycles of each other"* may be
+  lost, so BLOCK_SIZE, BLOCK_COUNT and TRANSFER_MODE are shadowed until
+  COMMAND; below 400 kHz a four-clock-period delay follows writes; the
+  bcm2711 minimum clock is 200 kHz; quirk
+  `SDHCI_QUIRK_MULTIBLOCK_READ_ACMD12`. So the SDHCI premise is refined:
+  **register layout per SDHCI, register access constrained.**
+- **The card is powered from the GPIO expander**, both regulators
+  `regulator-boot-on`, and the board has `broken-cd`.
+- **The interrupt sources agree**: GIC SPI 126 = INTID 158 = 96 + VC IRQ
+  62. The driver will poll.
+- **The FAT specification has been identified** — Microsoft's *EFI FAT32
+  File System Specification v1.03* — and **does not specify the MBR**
+  (0 occurrences of "MBR" or "Master Boot Record"). It is distributed
+  under a Microsoft Agreement that states downloading constitutes
+  acceptance; **the session downloaded it** on 2026-09-13 and discloses
+  that in ADR-0059 D1.
+- **The UEFI specification's legacy-MBR page returned HTTP 403** to an
+  automated fetch. It was **not** circumvented.
+
+## Minor corrections
+
+m-3 two artifacts, not three facts (annotated in place); m-4 164 pages,
+text-layer survey (resweep file header); m-6 4,241,926 written / 4,241,892
+read back (resweep file header); m-7 EMMC/EMMC2 is one table row; m-8
+the mailbox document's EMMC count is 3 (annotated in place).

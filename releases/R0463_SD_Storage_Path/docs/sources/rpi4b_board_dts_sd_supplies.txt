@@ -1,0 +1,62 @@
+Raspberry Pi 4 Model B board device tree — how the SD card is powered
+(R0463 Gate 0, attempt-1 repairs B-3 and C-4)
+
+EVIDENCE CLASS: vendor-published description/documentation artifact. NOT a
+specification and NOT Authorized Technical Ground Truth. Secondary and
+hypothesis-grade: it may say 'the vendor describes it this way', never
+'the hardware does this'. Pinned to a commit; quoted, never copied from.
+
+SOURCE E  arch/arm/boot/dts/broadcom/bcm2711-rpi-4-b.dts — github.com/raspberrypi/linux
+          commit aece59283a161dfad67c700c2ae97f9dd996eb2f (2024-10-22)
+          sha256 e454d66308f4c7f5726098def6c09377ddef329c78e36f9dd212fea3ec10a070
+
+---- verbatim: sd_io_1v8_reg: regulator-sd-io-1v8 ----
+	sd_io_1v8_reg: regulator-sd-io-1v8 {
+		compatible = "regulator-gpio";
+		regulator-name = "vdd-sd-io";
+		regulator-min-microvolt = <1800000>;
+		regulator-max-microvolt = <3300000>;
+		regulator-boot-on;
+		regulator-always-on;
+		regulator-settling-time-us = <5000>;
+		gpios = <&expgpio 4 GPIO_ACTIVE_HIGH>;
+		states = <1800000 0x1>,
+			 <3300000 0x0>;
+		status = "okay";
+	};
+
+---- verbatim: sd_vcc_reg: regulator-sd-vcc ----
+	sd_vcc_reg: regulator-sd-vcc {
+		compatible = "regulator-fixed";
+		regulator-name = "vcc-sd";
+		regulator-min-microvolt = <3300000>;
+		regulator-max-microvolt = <3300000>;
+		regulator-boot-on;
+		enable-active-high;
+		gpio = <&expgpio 6 GPIO_ACTIVE_HIGH>;
+	};
+
+---- verbatim: the GPIO expander line names ----
+&expgpio 4 GPIO_ACTIVE_HIGH>;
+		states = <1800000 0x1>,
+			 <3300000 0x0>;
+		status = "okay";
+	};
+
+---- verbatim: the emmc2 node on this board ----
+&emmc2 {
+	vqmmc-supply = <&sd_io_1v8_reg>;
+	vmmc-supply = <&sd_vcc_reg>;
+	broken-cd;
+	status = "okay";
+};
+
+---- Reading used by ADR-0059 ----
+* The card's supply (vmmc) is a fixed 3.3 V regulator switched by expander line 6;
+  its I/O rail (vqmmc) is a 1.8-3.3 V regulator on expander line 4. Both carry
+  'regulator-boot-on'. So the firmware is described as leaving the card powered.
+* 'broken-cd': the board provides no card-detect to this controller.
+* How the mailbox power device 0x00000000 ('SD Card') relates to these two
+  regulators is NOT stated here or in any source obtained. ADR-0059 therefore
+  does not switch card power in its ordinary path, and reads the mailbox power
+  state back only as a diagnostic (VERIFY).

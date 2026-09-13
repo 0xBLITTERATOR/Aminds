@@ -1,0 +1,58 @@
+Raspberry Pi config.txt documentation — boot-time file loading, and peripheral mode
+(R0463 Gate 0, attempt-1 repairs B-5 and B-1)
+
+EVIDENCE CLASS: vendor-published description/documentation artifact. NOT a
+specification and NOT Authorized Technical Ground Truth. Secondary and
+hypothesis-grade: it may say 'the vendor describes it this way', never
+'the hardware does this'. Pinned to a commit; quoted, never copied from.
+
+SOURCE A  documentation/asciidoc/computers/config_txt/boot.adoc
+          repo github.com/raspberrypi/documentation, branch master
+          commit b01a5c1a6e17bacd7682df0fb28a64f9b1667a1e (2026-09-07)
+          sha256 983fb124bb2406d81df5449bc9326723ffdf143341833fb1b4c72062a9a8c6ae
+SOURCE B  documentation/asciidoc/computers/legacy_config_txt/boot.adoc
+          repo github.com/raspberrypi/documentation, branch master
+          commit b01a5c1a6e17bacd7682df0fb28a64f9b1667a1e (2026-09-07)
+          sha256 89f471a14be1243320220c5a6114998e961263561c88db42c6e75b5f7aa8de68
+
+---- SOURCE A, verbatim: ramfsfile / ramfsaddr / initramfs / auto_initramfs ----
+
+=== `ramfsfile`
+
+`ramfsfile` is the optional filename on the boot partition of a `ramfs` to load.
+
+NOTE: Newer firmware supports the loading of multiple `ramfs` files. You should separate the multiple file names with commas, taking care not to exceed the 80-character line length limit. All the loaded files are concatenated in memory and treated as a single `ramfs` blob. More information is available https://forums.raspberrypi.com/viewtopic.php?f=63&t=10532[on the forums].
+
+=== `ramfsaddr`
+
+`ramfsaddr` is the memory address to which the `ramfsfile` should be loaded.
+
+[[initramfs]]
+=== `initramfs`
+
+The `initramfs` command specifies both the ramfs filename *and* the memory address to which to load it. It performs the actions of both `ramfsfile` and `ramfsaddr` in one parameter. The address can also be `followkernel` (or `0`) to place it in memory after the kernel image. Example values are: `initramfs initramf.gz 0x00800000` or `initramfs init.gz followkernel`. As with `ramfsfile`, newer firmwares allow the loading of multiple files by comma-separating their names.
+
+NOTE: This option uses different syntax from all the other options, and you should not use the `=` character here.
+
+[[auto_initramfs]]
+=== `auto_initramfs`
+
+If `auto_initramfs` is set to `1`, the firmware looks for an `initramfs` file to match the kernel. The file must be in the same location as the kernel image, and the name is derived from the name of the kernel by replacing the `kernel` prefix with `initramfs`, and removing any extension such as `.img`. For example, `kernel8.img` requires `initramfs8`. You can make use of `auto_initramfs` with custom kernel names provided the names begin with `kernel` and `initramfs` respectively and everything else matches (except for the absence of the file extension on the initramfs). Otherwise, an explicit xref:config_txt.adoc#initramfs[`initramfs`] statement is required.
+
+---- SOURCE B, verbatim: arm_peri_high ----
+
+=== `arm_peri_high`
+
+Set `arm_peri_high` to `1` to enable high peripheral mode on Raspberry Pi 4. It is set automatically if a suitable DTB is loaded.
+
+NOTE: Enabling high peripheral mode without a compatible Device Tree will make your system fail to boot. Currently ARM stub support is missing, so you will also need to load a suitable file using `armstub`.
+
+---- What these texts do and do not say (the reading used by ADR-0059) ----
+* They describe the firmware LOADING a file from the boot partition into memory
+  at boot. Neither text describes any way to write that memory back to the card.
+* They say nothing about whether the load applies to a bare-metal kernel8.img
+  that loads no Device Tree; that is not established here, and ADR-0059 does
+  not need it established (its rejection of this route rests on persistence).
+* arm_peri_high: high peripheral mode is set automatically only 'if a suitable
+  DTB is loaded'. This project's config.txt (src/hal/rpi4/config.txt) sets
+  neither arm_peri_high nor device_tree.
