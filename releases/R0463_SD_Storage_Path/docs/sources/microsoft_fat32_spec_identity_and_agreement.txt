@@ -31,6 +31,26 @@ lost and some passages repeat. Counts below are over that recovered text.
   'Master Boot Record' occur zero times, and the six 'partition' hits are
   incidental (e.g. BPB_HiddSec, 'sectors preceding the partition').
 
+
+---- The document's own table of contents (attempt-2 m-5), recovered from its TOC hyperlink fields ----
+   1. Notational Conventions in this Document
+   2. General Comments (Applicable to FAT File System All Types)
+   3. Boot Sector and BPB
+   4. FAT Data Structure
+   5. FAT Type Determination
+   6. FAT Volume Initialization
+   7. FAT32 FSInfo Sector Structure and Backup Boot Sector
+   8. FAT Directory Structure
+   9. FAT Long Directory Entries
+  10. Name Limits and Character Sets
+  11. Name Matching In Short & Long Names
+  12. Naming Conventions and Long Names
+  13. Effect of Long Directory Entries on Down Level Versions of FAT
+  14. Validating The Contents of a Directory
+  15. Other Notes Relating to FAT Directories
+  15 sections. None is about partitions or a partition table: a second
+  mechanism, beside the token counts, behind 'the document does not specify the MBR'.
+
 ---- The Microsoft Agreement, as recovered (read it in full before accepting) ----
 NOTE: the agreement states that downloading constitutes acceptance. This session
 downloaded the document on 2026-09-13 while gathering Gate 0 evidence. That is

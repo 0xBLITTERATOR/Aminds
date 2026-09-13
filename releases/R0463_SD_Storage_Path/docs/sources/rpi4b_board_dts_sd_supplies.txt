@@ -36,12 +36,17 @@ SOURCE E  arch/arm/boot/dts/broadcom/bcm2711-rpi-4-b.dts — github.com/raspberr
 		gpio = <&expgpio 6 GPIO_ACTIVE_HIGH>;
 	};
 
----- verbatim: the GPIO expander line names ----
-&expgpio 4 GPIO_ACTIVE_HIGH>;
-		states = <1800000 0x1>,
-			 <3300000 0x0>;
-		status = "okay";
-	};
+---- verbatim: the GPIO expander line names (corrected 2026-09-13, attempt-2 m-6: this block previously carried a regulator fragment) ----
+&expgpio {
+	gpio-line-names = "BT_ON",		/*  0 */
+			  "WL_ON",
+			  "PWR_LED_OFF",
+			  "GLOBAL_RESET",
+			  "VDD_SD_IO_SEL",
+			  "CAM_GPIO",		/*  5 */
+			  "SD_PWR_ON",
+			  "SD_OC_N";
+};
 
 ---- verbatim: the emmc2 node on this board ----
 &emmc2 {

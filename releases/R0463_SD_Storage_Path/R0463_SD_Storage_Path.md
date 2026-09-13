@@ -39,46 +39,54 @@ Francesco's decision makes that a dependency of the whole disk track:
 disk images live in a directory on the Pi 4's SD card, so the ARM must
 read that card itself.
 
-## What it must decide, and has not yet
+## Status (2026-09-13)
 
-Gate 0 answers these against the **BCM2711 datasheet**, which §4.3.1
-already admits as host-platform ground truth and of which this project
-already commits extracts (R0440's chapter 4, R0454's chapter 8 and
-§5.3). Nothing below is asserted here:
+**Gate 0 answered, and amended by two Gate 2 passes.** Gate 2 attempt 1
+FAIL (five blocking), attempt 2 FAIL (four blocking, each re-verified by
+the session before being accepted); ADR-0059 **revision 4** is the
+answer to both. Gate 2 attempt 3 is next. **This document was amended
+before Gate 1, as §11.1 requires** (Gate 2 attempt 2, C-12): until
+today it still described a read-only release whose objective ended at
+reading a file, although Francesco made persistence non-negotiable on
+2026-09-12.
 
-1. **Which controller.** The BCM2711 exposes more than one SD/eMMC
-   interface and the firmware used one of them to load `kernel8.img`.
-   Which one is wired to the card slot on a Pi 4, and what state does
-   the firmware leave it in when the kernel takes over? **This is the
-   central question**, and the second half of it is a hardware VERIFY,
-   not a datasheet reading: taking over a controller another agent has
-   already initialised is where this class of driver usually fails.
-2. **Whether a shortcut exists.** The VideoCore mailbox property
-   interface is already in use for the framebuffer and for health. Does
-   it offer any storage or file service that would make a driver
-   unnecessary? Gate 0 must check rather than assume — if one exists it
-   changes the whole release, and if none exists that absence must be
-   recorded rather than presumed.
-3. **Read only, or read and write.** Read is enough to *boot*
-   Workbench. But Workbench **writes** to disk, and a FAT write path is
-   a categorically harder and more dangerous thing than a read path —
-   it can corrupt the card the machine boots from. The release opens
-   **read-only**, which is the defensible default, and brings the write
-   question to Francesco with its cost rather than deciding it quietly.
-4. **How much filesystem.** The boot partition is FAT; a directory
-   listing plus whole-file reads may be all that is needed. The
-   smallest correct scope (§6.5) is likely far less than a general
-   filesystem, and Gate 0 must say exactly how much less.
-5. **Where the directory is and what it is called** — a convention
-   Francesco owns, because he is the one who will put files in it.
+## What Gate 0 settled, in one paragraph each
+
+1. **Which controller.** EMMC2, at ARM physical `0xFE340000`, by vendor
+   description (a hypothesis, HYP-SD3). What the firmware leaves it in
+   remains a VERIFY answered by the first boot.
+2. **Whether a shortcut exists.** No source obtained describes a firmware
+   file service, and the boot-time loader cannot write back.
+3. **Read only, or read and write.** **Read and write**: persistence is a
+   requirement. Writes are applied to the medium and written back in
+   place, without allocation, at a stop point.
+4. **How much filesystem.** FAT32 only, the MBR, the BPB, the cluster
+   chain, one directory, long names, whole-file load and same-size
+   write-back. Nothing else.
+5. **The directory.** `/aminds/disks/`, Francesco's convention.
+
+## Scope
+
+- The EMMC2 PIO driver, with its as-found diagnostics.
+- The FAT32 read path and the in-place, guarded write-back.
+- **The stop point**: every card access happens while the machine's time
+  is held, the audio device holds its last sample, the wait hooks keep
+  running, and the stage re-primes on resume (convention C-SW1).
+- **The HAL storage interface** at `include/aminds/hal/am_storage.h`, its
+  Pi 4 and host implementations, and the repository check that keeps it
+  out of `src/machine/`.
 
 ## What it does NOT do
 
-It does not model anything. This is platform machinery behind the HAL
-boundary (ADR-0008): the machine model neither knows nor cares that a
-filesystem exists. No file in `src/machine/` changes.
+- It does not model anything: `src/machine/` is untouched.
+- **It does not implement swap.** It provides the stop point a swap will
+  use; the user's swap command belongs to a Platform Input input release,
+  and the medium's eject/insert interface to R0462.
+- It does not own the image's bytes: the medium does (R0462).
+- No FAT12/16, no non-DD images, no 1.8 V signalling, no power
+  switching, no interrupts, no allocation, no directory or FAT writes.
 
-## Dependency, and why the two releases can run together
+## Dependency, and why the two releases can run together## Dependency, and why the two releases can run together
 
 **R0462 (the drive and the medium) does not wait for this one to make
 progress.** Its survey established that seven of its eight gaps — the
@@ -96,9 +104,11 @@ both.
 
 ## Objective
 
-The Pi 4, from bare metal, lists a directory on its own SD card and
-reads a file out of it into memory — validated on the board by
-Francesco, with the file's hash checked against the host's.
+The Pi 4, from bare metal, loads a disk image from `/aminds/disks/` on
+its own SD card into the machine's medium, and writes the guest's changes
+back to the same file so that they survive a power cycle — validated by
+Francesco in **two boots**: the first proving every byte of the load
+against the host's hash, the second proving persistence across a
+power cycle.
 
-That is all. The disk image is R0462's business; this release only has
-to deliver bytes.
+The drive and the medium that make those bytes a diskette are R0462's.

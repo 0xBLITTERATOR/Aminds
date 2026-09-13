@@ -143,9 +143,14 @@ forbids, and he has now rejected it explicitly for this subsystem.
   step pulse is received"* — instead of the constant ADR-0055 ships
   today, and it retires conventions C-DK1 and C-DK2 rather than
   extending them.
-- It leaves **writing** open. Workbench writes to disk, and a FAT write
-  path can corrupt the card the machine boots from. R0463 opens
-  read-only and brings that question back with its cost.
+- It made **writing** a question, and Francesco closed it the same day:
+  *"la persistenza è un requisito non negoziabile."* R0463 writes the
+  image back in place at a stop point (ADR-0059 revision 4). **This
+  release therefore owes R0463 four things** (ADR-0059 D10): the
+  medium's storage for the image's 901,120 bytes, a writes-quiet query,
+  an eject/insert interface, and the decoder of the guest's written MFM.
+  *(Corrected 2026-09-13: this bullet said R0463 "opens read-only", which
+  stopped being true on 2026-09-12 — Gate 2 attempt 2 on R0463, C-12.)*
 
 **This release is not blocked by R0463.** Seven of its eight gaps are
 host-testable and indifferent to where the bytes come from; only target

@@ -502,3 +502,58 @@ m-3 two artifacts, not three facts (annotated in place); m-4 164 pages,
 text-layer survey (resweep file header); m-6 4,241,926 written / 4,241,892
 read back (resweep file header); m-7 EMMC/EMMC2 is one table row; m-8
 the mailbox document's EMMC count is 3 (annotated in place).
+
+---
+
+# Attempt-2 corrections (2026-09-13)
+
+Gate 2 attempt 2 (`gate2_review_attempt2.md`) confirmed every attempt-1
+correction above and raised four points against this record itself.
+
+## C-14 — the vendor corpus: one commit, a search, a disposition per file
+
+Every vendor file is now pinned to **`rpi-6.6.y` HEAD `bba53a11`**
+(2025-03-26), `sources/vendor_corpus_single_commit.txt`. **The five
+earlier pins, made at five different commits, are byte-identical at this
+one** — the drift attempt 2 asked to be evaluated does not exist.
+
+`emmc2` and `mmc` were searched in the board file and all ten files it
+includes. Dispositions: `bcm2711.dtsi` — USED (the controller node);
+`bcm2711-rpi-4-b.dts` — USED (supplies, `broken-cd`, expander names);
+`bcm2711-rpi.dtsi` — USED (the `emmc2bus` alias the firmware looks for);
+`bcm2711-rpi-ds.dtsi` — USED (`&emmc2 { mmc-ddr-3_3v; }`, the `sd` and
+`sd_poll_once` overrides, `mmc0 = &emmc2`); `bcm283x-rpi-wifi-bt.dtsi` —
+CONSULTED, its one pin-mux (`emmc_gpio34`) is under `&sdhci`, *"used to
+control the SDIO for wireless"*, not emmc2; `bcm270x.dtsi`,
+`bcm283x-rpi-led-deprecated.dtsi`, `bcm283x-rpi-usb-peripheral.dtsi`,
+`bcm271x-rpi-bt.dtsi`, `bcm283x-rpi-csi1-2lane.dtsi`,
+`bcm283x-rpi-i2c0mux_0_44.dtsi` — CONSULTED, no `mmc` line.
+**Not searched, recorded:** `bcm270x-rpi.dtsi`, which `bcm2711-rpi-ds.dtsi`
+includes one level deeper.
+
+The resweep's earlier reason for `SD0_*`/`SD1_*` being unused — "no GPIO
+pin-mux for it" — rested on the board file alone; it now rests on the
+board file and its ten includes, with the one exception above identified.
+
+## C-3 — the second leg for Low Peripheral mode is withdrawn
+
+The `arm_peri_high` text comes from the *Legacy config.txt options* page,
+and the vendor's `what_is_config_txt.adoc` says *"Some legacy `config.txt`
+options are no longer officially supported. These are listed in … Legacy
+config.txt options"*. And a `config.txt` that names no `device_tree` does
+not establish that no DTB is loaded. The conclusion stands on validated
+observation alone.
+
+## C-2 — the vendor-only facts are hypotheses, named
+
+HYP-SD3 (EMMC2 at legacy `0x7E340000` is the card-slot controller),
+HYP-SD4 (the card supplies are boot-on and not switched through the SoC),
+HYP-SD5 (no card-detect) — each confirmable by D8 boot 1. ADR-0059
+revision 4 tables them.
+
+## m-3, m-7 — two readings narrowed
+
+The `bcm2711.dtsi` comment says the firmware edits the `dma-ranges`
+**device-tree property**, not controller state; PIO makes it moot. The
+GIC SPI 96–159 range was read from Figure 7's **text layer**, and nothing
+depends on it because the driver polls.

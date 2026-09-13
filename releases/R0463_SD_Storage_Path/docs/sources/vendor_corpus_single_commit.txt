@@ -1,0 +1,188 @@
+The vendor corpus, re-pinned to ONE commit, searched and dispositioned
+(R0463 Gate 0, attempt-2 repairs C-14, C-2, C-3, C-4, m-6)
+
+EVIDENCE CLASS: vendor-published description artifacts (ADR-0059 D1.4). Secondary,
+hypothesis-grade; quoted, never copied; never code donors.
+
+COMMIT  github.com/raspberrypi/linux, branch rpi-6.6.y, HEAD bba53a117a4a5c29da892962332ff1605990e17a (2025-03-26),
+        every file below fetched at exactly this commit.
+
+---- Every file, its sha256 at this commit ----
+  d4794cf54c7487286dbee7eb9f595a323e6fd01d6a57e922850d08d14b699fd9   25987  arch/arm/boot/dts/broadcom/bcm2711.dtsi
+  e454d66308f4c7f5726098def6c09377ddef329c78e36f9dd212fea3ec10a070    8313  arch/arm/boot/dts/broadcom/bcm2711-rpi-4-b.dts
+  923f48b2105873a9f887fbc19099a6ca4705dde07aac31fec5d3ba7b604db5ca    1861  arch/arm/boot/dts/broadcom/bcm2711-rpi.dtsi
+  9ac238b4a3e39aaeb93ece8abcc9df365a8a70effe5d43560e30b55b86fe69c4    6334  arch/arm/boot/dts/broadcom/bcm270x.dtsi
+  f7f6d910d658d85ddb0d48a7f03d9f0c70ae0e6431ff411b4a4d979be50474f4   10865  arch/arm/boot/dts/broadcom/bcm2711-rpi-ds.dtsi
+  d107cf66fbae26525e42e3c9aa595aa1cb8215c9e95f856c19d04bd94a12f166     588  arch/arm/boot/dts/broadcom/bcm283x-rpi-wifi-bt.dtsi
+  399b1fd448d1ea9e06d9df3fc47af6219dfc3fa62aec010c8aea3bba80174f6a     344  arch/arm/boot/dts/broadcom/bcm283x-rpi-led-deprecated.dtsi
+  535fa013edbfea9de7ac88e3fc36c036f50f057cca959d6c0d9fd9464e679097     172  arch/arm/boot/dts/broadcom/bcm283x-rpi-usb-peripheral.dtsi
+  3f6c24bf8b3c82f8ac65d95447e41f976d7d59f61e83404211e6840bd393ac1f    1008  arch/arm/boot/dts/broadcom/bcm271x-rpi-bt.dtsi
+  76394f4cd01cec0c60308b8d0a701168839dd27d67e048893a8fed3a91f9b32e      80  arch/arm/boot/dts/broadcom/bcm283x-rpi-csi1-2lane.dtsi
+  ec3234c7e3c80c2c9f5a1428218d8563a83839c9aab5afc595355c549cf8cee6      71  arch/arm/boot/dts/broadcom/bcm283x-rpi-i2c0mux_0_44.dtsi
+  8c142f97999311333e3fa1efe0055fe2a8f2de2fb6ac5295ba396dbfa41bc540    1370  Documentation/devicetree/bindings/mmc/brcm,iproc-sdhci.yaml
+  8a415189ab60a699f9e5e102d549a3d5b5fc75e07af9906d74fa0ece278eacfb   12833  drivers/mmc/host/sdhci-iproc.c
+  4eef64f4ba698648299ea30978df83cc211728d6b7aba9fd1a04df627208e07e   11378  include/soc/bcm2835/raspberrypi-firmware.h
+  37bca06bbd8215b67c222998e0be6abb543539778079a306a0b5c6c8d451d17b   21798  block/partitions/msdos.c
+  b4e084eeee904626dd4fd4c83bee5cd90c756992f406e0015c5bdfb99d9b24a0    1655  include/linux/msdos_partition.h
+
+---- CROSS-COMMIT DRIFT (attempt-2 C-14): the five earlier pins, re-checked ----
+The Gate 0 record had pinned five of these files at five different commits
+(2021-06-15 .. 2025-01-10). Each was re-fetched at the single commit above:
+  arch/arm/boot/dts/broadcom/bcm2711.dtsi: earlier pin d06cb353 sha256 d4794cf54c748728…  now d4794cf54c748728…  IDENTICAL: True
+  arch/arm/boot/dts/broadcom/bcm2711-rpi-4-b.dts: earlier pin aece5928 sha256 e454d66308f4c7f5…  now e454d66308f4c7f5…  IDENTICAL: True
+  Documentation/devicetree/bindings/mmc/brcm,iproc-sdhci.yaml: earlier pin 09a8ec9a sha256 8c142f9799931133…  now 8c142f9799931133…  IDENTICAL: True
+  drivers/mmc/host/sdhci-iproc.c: earlier pin c75d96f4 sha256 8a415189ab60a699…  now 8a415189ab60a699…  IDENTICAL: True
+  include/soc/bcm2835/raspberrypi-firmware.h: earlier pin eb035f3a sha256 4eef64f4ba698648…  now 4eef64f4ba698648…  IDENTICAL: True
+So there is no drift to evaluate: the content every earlier citation rests on is
+byte-identical at one commit.
+
+---- A-i: 'emmc2' (and 'mmc') searched in every device-tree file the board file includes ----
+The board file bcm2711-rpi-4-b.dts includes: bcm2711.dtsi, bcm283x-rpi-wifi-bt.dtsi, bcm270x.dtsi, bcm2711-rpi.dtsi, bcm283x-rpi-led-deprecated.dtsi, bcm283x-rpi-usb-peripheral.dtsi, bcm271x-rpi-bt.dtsi, bcm2711-rpi-ds.dtsi, bcm283x-rpi-csi1-2lane.dtsi, bcm283x-rpi-i2c0mux_0_44.dtsi
+  arch/arm/boot/dts/broadcom/bcm2711.dtsi: 6 line(s)
+      413: * emmc2 has different DMA constraints based on SoC revisions. It was
+      415: * The firmware will find whether the emmc2bus alias is defined, and if
+      418: emmc2bus: emmc2bus {
+      426: emmc2: mmc@7e340000 {
+      427: compatible = "brcm,bcm2711-emmc2";
+      430: clocks = <&clocks BCM2711_CLOCK_EMMC2>;
+  arch/arm/boot/dts/broadcom/bcm2711-rpi-4-b.dts: 6 line(s)
+      188: /* EMMC2 is used to drive the SD card */
+      189: &emmc2 {
+      190: vqmmc-supply = <&sd_io_1v8_reg>;
+      191: vmmc-supply = <&sd_vcc_reg>;
+      271: &mmcnr {
+      434: linux,default-trigger = "mmc0";
+  arch/arm/boot/dts/broadcom/bcm2711-rpi.dtsi: 1 line(s)
+      14: emmc2bus = &emmc2bus;
+  arch/arm/boot/dts/broadcom/bcm270x.dtsi: 8 line(s)
+      36: /delete-node/ mmc@7e300000;
+      38: sdhci: mmc: mmc@7e300000 {
+      39: compatible = "brcm,bcm2835-mmc", "brcm,bcm2835-sdhci";
+      42: clocks = <&clocks BCM2835_CLOCK_EMMC>;
+      49: /* A clone of mmc but with non-removable set */
+      50: mmcnr: mmcnr@7e300000 {
+      51: compatible = "brcm,bcm2835-mmc", "brcm,bcm2835-sdhci";
+      54: clocks = <&clocks BCM2835_CLOCK_EMMC>;
+  arch/arm/boot/dts/broadcom/bcm2711-rpi-ds.dtsi: 9 line(s)
+      17: sd = <&emmc2>,"status";
+      19: sd_poll_once = <&emmc2>, "non-removable?";
+      54: mmc0 = &emmc2;
+      55: mmc1 = &mmcnr;
+      56: mmc2 = &sdhost;
+      197: &mmc {
+      201: &mmcnr {
+      353: &emmc2 {
+      354: mmc-ddr-3_3v;
+  arch/arm/boot/dts/broadcom/bcm283x-rpi-wifi-bt.dtsi: 3 line(s)
+      5: compatible = "mmc-pwrseq-simple";
+      14: pinctrl-0 = <&emmc_gpio34>;
+      17: mmc-pwrseq = <&wifi_pwrseq>;
+  arch/arm/boot/dts/broadcom/bcm283x-rpi-led-deprecated.dtsi: 0 line(s)
+  arch/arm/boot/dts/broadcom/bcm283x-rpi-usb-peripheral.dtsi: 0 line(s)
+  arch/arm/boot/dts/broadcom/bcm271x-rpi-bt.dtsi: 0 line(s)
+  arch/arm/boot/dts/broadcom/bcm283x-rpi-csi1-2lane.dtsi: 0 line(s)
+  arch/arm/boot/dts/broadcom/bcm283x-rpi-i2c0mux_0_44.dtsi: 0 line(s)
+
+NOTE: bcm2711-rpi-ds.dtsi itself includes bcm270x-rpi.dtsi, which was not fetched;
+it is one include deeper than the board file names, and is recorded as not searched.
+
+---- verbatim: bcm2711-rpi-ds.dtsi, the emmc2 override and the aliases/overrides naming it ----
+&emmc2 {
+	mmc-ddr-3_3v;
+};
+  sd = <&emmc2>,"status";   (present: True)
+  sd_poll_once = <&emmc2>, "non-removable?";   (present: True)
+  mmc0 = &emmc2;   (present: True)
+
+---- verbatim: bcm2711-rpi.dtsi, the emmc2bus alias line ----
+		emmc2bus = &emmc2bus;
+
+---- verbatim: bcm283x-rpi-wifi-bt.dtsi, in full (the only file with a GPIO pin-mux mmc reference) ----
+// SPDX-License-Identifier: GPL-2.0
+
+/ {
+	wifi_pwrseq: wifi-pwrseq {
+		compatible = "mmc-pwrseq-simple";
+	};
+};
+
+/* SDHCI is used to control the SDIO for wireless */
+&sdhci {
+	#address-cells = <1>;
+	#size-cells = <0>;
+	pinctrl-names = "default";
+	pinctrl-0 = <&emmc_gpio34>;
+	bus-width = <4>;
+	non-removable;
+	mmc-pwrseq = <&wifi_pwrseq>;
+	status = "okay";
+
+	brcmf: wifi@1 {
+		reg = <1>;
+		compatible = "brcm,bcm4329-fmac";
+	};
+};
+
+/* uart0 communicates with the BT module */
+&uart0 {
+	status = "okay";
+
+	bt: bluetooth {
+		compatible = "brcm,bcm43438-bt";
+		max-speed = <2000000>;
+	};
+};
+
+
+---- verbatim: bcm2711-rpi-4-b.dts, the GPIO expander line names (m-6) ----
+&expgpio {
+	gpio-line-names = "BT_ON",		/*  0 */
+			  "WL_ON",
+			  "PWR_LED_OFF",
+			  "GLOBAL_RESET",
+			  "VDD_SD_IO_SEL",
+			  "CAM_GPIO",		/*  5 */
+			  "SD_PWR_ON",
+			  "SD_OC_N";
+};
+
+---- verbatim: include/linux/msdos_partition.h, the MBR entry (C-4 option iii) ----
+/* SPDX-License-Identifier: GPL-2.0 */
+#ifndef _LINUX_MSDOS_PARTITION_H
+#define _LINUX_MSDOS_PARTITION_H
+
+#define MSDOS_LABEL_MAGIC		0xAA55
+
+struct msdos_partition {
+	u8 boot_ind;		/* 0x80 - active */
+	u8 head;		/* starting head */
+	u8 sector;		/* starting sector */
+	u8 cyl;			/* starting cylinder */
+	u8 sys_ind;		/* What partition type */
+	u8 end_head;		/* end head */
+	u8 end_sector;		/* end sector */
+	u8 end_cyl;		/* end cylinder */
+	__le32 start_sect;	/* starting sector counting from 0 */
+	__le32 nr_sects;	/* nr of sectors in partition */
+} __packed;
+
+---- block/partitions/msdos.c, the lines that place the table and its signature (C-4 option iii) ----
+  #define MSDOS_LABEL_MAGIC1	0x55
+  #define MSDOS_LABEL_MAGIC2	0xAA
+  return (p[0] == MSDOS_LABEL_MAGIC1 && p[1] == MSDOS_LABEL_MAGIC2);
+  struct msdos_partition *pt = (struct msdos_partition *) (p + 0x1be);
+  if (!msdos_magic_present(data + 510))
+  p = (struct msdos_partition *) (data + 0x1be);
+  p = (struct msdos_partition *)(data + 0x1be);
+  if (msdos_magic_present(data + 510) &&
+  if (!msdos_magic_present(data + 510)) {
+  p = (struct msdos_partition *) (data + 0x1be);
+  p = (struct msdos_partition *) (data + 0x1be);
+  p = (struct msdos_partition *) (data + 0x1be);
+
+---- raspberrypi/documentation: config_txt/what_is_config_txt.adoc (C-3) ----
+  commit b01a5c1a6e17bacd7682df0fb28a64f9b1667a1e (2026-09-07)
+  sha256 e42b112f7e45d88b31d1cb94aa0b13bf64718f85b0aa20959bb87daeaa60259c
+  verbatim: Some legacy `config.txt` options are no longer officially supported. These are listed in xref:../computers/legacy_config_txt.adoc[Legacy config.txt options] and aren't included in this article.
+  So arm_peri_high's page (legacy_config_txt/boot.adoc) is, by the vendor's own
+  statement, a list of options that are no longer officially supported.
