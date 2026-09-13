@@ -1,0 +1,88 @@
+FatFs R0.16 — evaluation evidence for R0463 (2026-09-13)
+=========================================================
+
+Requested by Francesco on 2026-09-13 ("valutare l'uso di fatfs"), after
+ADR-0059's third Gate 2 FAIL. Nothing below is vendored into the tree;
+the archive and patches were fetched to the session scratchpad only.
+
+Identity
+--------
+Home page:      http://elm-chan.org/fsw/ff/   (fetched 2026-09-13)
+Archive:        http://elm-chan.org/fsw/ff/arc/ff16.zip
+  sha256        99f7dc1f7e095356e4a9e3dbe29959090d8b948afe2bbc5441e52fdf4b85449e
+Patch 1:        http://elm-chan.org/fsw/ff/patch/ff16p1.diff   (2025-09-13)
+  sha256        7996ddc3135f3d534a8153f7d75d587030e5c8551b003c3b7ee823ffb7fc64bf
+Patch 2:        http://elm-chan.org/fsw/ff/patch/ff16p2.diff   (2026-07-10)
+  sha256        5cd39f1fc299f0f1dec9fa1ce544dc0bc048b2f6eb3b8161476ed20f9cf1e290
+ff.c after both patches (LF line endings; header reads "R0.16 w/patch 2")
+  sha256        3c30280ffe2d0fb19a5241d9ed9f20a2c3911c2861652ebf6ad57f74fb369250
+Patches are cumulative (p2's diff is against p1's result) and are
+distributed with LF endings against a CRLF ff.c; they apply cleanly only
+after the line endings are normalised.
+
+Licence (LICENSE.txt and the header of every source file, verbatim)
+------------------------------------------------------------------
+  FatFs module is an open source software. Redistribution and use of FatFs in
+  source and binary forms, with or without modification, are permitted provided
+  that the following condition is met:
+
+  1. Redistributions of source code must retain the above copyright notice,
+     this condition and the following disclaimer.
+
+  This software is provided by the copyright holder and contributors "AS IS"
+  and any warranties related to this software are DISCLAIMED.
+  The copyright owner or contributors be NOT LIABLE for any damages caused
+  by use of this software.
+
+LICENSE.txt adds: "It is free from the code anyone else wrote at current
+release" and "This is equivalent to the 1-clause BSD license."
+
+Known problems page (http://elm-chan.org/fsw/ff/patches.html), item 3
+---------------------------------------------------------------------
+CVE-2026-6682 (*) "A FAT BPB with broken FAT size field can collapse the
+files or lead a system crash."  — the only fixed CVE that applies to a
+FAT-only configuration; 6683 and 6687 concern exFAT, 6684 GPT, 6685,
+6686 and 6688 are not code defects. "To fix these problems (*), apply
+patch-2 to ff.c with patch-1."
+
+Sources FatFs itself names (home page, Resources)
+-------------------------------------------------
+"FAT32 Specification by Microsoft (The authorized document on FAT
+filesystem)"; "The basics of FAT filesystem (FatFs is written based on
+this documentation)" — the author's own page.
+
+Build check with the kernel's exact flags
+-----------------------------------------
+src/hal/rpi4/CMakeLists.txt:47-53 and the R0435 -O3 -mcpu=cortex-a72
+reserve; configuration changed from the shipped ffconf.h only in
+FF_USE_LFN 0->1 (static buffer, no allocator), FF_CODE_PAGE 932->437,
+FF_FS_NORTC 0->1. Native aarch64 gcc:
+
+  gcc -std=c17 -Wall -Wextra -Werror -ffreestanding -fno-builtin \
+      -mgeneral-regs-only -O3 -mcpu=cortex-a72 -c ff.c        -> clean
+  same for ffunicode.c                                         -> clean
+
+  size:  ff.o text 24067  data 0  bss 528;  ffunicode.o text 1506
+  undefined: disk_initialize disk_ioctl disk_read disk_status disk_write
+             ff_oem2uni ff_uni2oem ff_wtoupper (ffunicode.o)
+             memcmp memcpy memset strchr
+  src/hal/rpi4/freestanding.c defines memset (:39) and memcpy (:74) only;
+  memcmp and strchr would have to be added.
+
+Behaviour that bears on ADR-0059 (read in the patched-free R0.16 ff.c)
+---------------------------------------------------------------------
+1. A same-size overwrite allocates nothing. f_write follows the chain
+   through create_chain(), which returns at :1557 "It is already followed
+   by next cluster" before any free-cluster search.
+2. It DOES rewrite the directory entry. f_write sets FA_MODIFIED (:4206);
+   f_sync (:4228 onward, FAT branch) then moves to the entry's sector and
+   sets AM_ARC, rewrites the start cluster and size (same values),
+   DIR_ModTime from GET_FATTIME() (a fixed date under FF_FS_NORTC), and
+   zeroes DIR_LstAccDate. ADR-0059 revision 4 D5's "the directory entry is
+   never modified" would not hold.
+3. The FSInfo sector is written only when allocation changed
+   (sync_fs, "fsi_flag == 1"), i.e. never on a same-size overwrite.
+4. Volume discovery (find_volume/check_fs): sector 0 tried as a VBR, then
+   the four MBR entries' PTE_StLba, each checked by jump byte, 0xAA55 and
+   "FAT32   "; BPB_HiddSec is defined (:106) but not compared with the
+   partition start.
