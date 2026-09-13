@@ -658,8 +658,8 @@ ADR-0060's own rows are not repeated.
 ## What this ADR asks Francesco to ratify
 
 1. **The stop point (C-SW1).**
-   - **What:** the load before the prime, the write-back only after
-     t = 65 s status onward, and resume by `gov_prime()` alone.
+   - **What:** the load before the prime, the write-back only from
+     the t = 65 s status onward, and resume by `gov_prime()` alone.
    - **Why:** card access cannot fit inside a field.
    - **Cost:** a held frame and sample during each stop, and about 2 s of
      pitch low by up to 2 % afterwards (C-SW2).
