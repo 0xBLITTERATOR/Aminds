@@ -41,14 +41,21 @@ read that card itself.
 
 ## Status (2026-09-13)
 
-**Gate 0 answered, and amended by three Gate 2 passes.** Gate 2 attempts
-1, 2 and 3 FAILed (five, four and four blocking). Francesco then separated
-the source decisions into **ADR-0060 (ratified 2026-09-13: the SD
-Association specifications admitted, FatFs as the filesystem, vendor
-artifacts as secondary evidence)**. ADR-0059 **revision 5** answers attempt
-3 against those decisions; Gate 2 attempt 4 is next. **Gate 1 cannot begin
-before Francesco has received the two SD Association specifications**
-(ADR-0060 S1). **This document was amended
+**Gate 0 answered, and amended by five Gate 2 passes.**
+
+- **Attempts 1–3 FAILed**, on five, four and four blocking findings.
+- **Francesco then separated the source decisions** into **ADR-0060**,
+  ratified 2026-09-13: the SD Association specifications admitted, FatFs as
+  the filesystem, vendor artifacts as secondary evidence.
+- **Attempt 4 FAILed** on two local blockers.
+- **Attempt 5 returned PASS WITH CONDITIONS.** It ran blind, on Fable, a
+  rule-14 deviation.
+- **ADR-0059 revision 7 applies every condition** and is with Francesco for
+  ratification.
+
+**Both SD Association specifications are received and pinned** (Physical
+Layer 9.10 and Host Controller Part A2 4.20), so ADR-0060 S1's condition on
+Gate 1 is met. Gate 1 follows ratification. **This document was amended
 before Gate 1, as §11.1 requires** (Gate 2 attempt 2, C-12): until
 today it still described a read-only release whose objective ended at
 reading a file, although Francesco made persistence non-negotiable on

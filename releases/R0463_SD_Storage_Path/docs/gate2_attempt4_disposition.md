@@ -39,7 +39,7 @@ is committed before attempt 5.
 | C-2 | **Subject removed.** No link map (`FF_USE_FASTSEEK` 0). `f_lseek` is used only on a file opened `FA_READ`. |
 | C-3 | **Applied.** Guard 1 compares `fp->dir_sect` and the cluster sequence before any write, and the whitelist is complete before `f_write`. |
 | C-4 | **Applied.** Guard 5 requires `bw` = 901,120, and `f_sync` and `f_close` to return `FR_OK`, before the completion line. Allocation is refused at the seam, and guard 1 has already proven the chain covers the file. |
-| C-5 | **Applied.** Guard 3: write back only on change. The change indicator is added to D10's list from R0462, and R0462's draft ADR carries a `generation` counter. |
+| C-5 | **Applied.** Guard 3: write back only on change. The change indicator is added to D10's list from R0462, and R0462's ADR draft (in the session scratchpad, not yet in the repository) carries a `generation` counter; the dependency is decided in R0462's ADR. |
 | C-6 | **Subject removed.** `FF_USE_FASTSEEK` stays at upstream's 0, so ADR-0060's evaluated configuration is unchanged. |
 | C-7 | **Applied.** The storage file has no MMIO, takes an injected block device, and is compiled hosted unchanged. The host tests run it, not a replica. |
 | C-8 | **Applied.** The 118-tag enumeration (Context item 2) and `&sdhost`'s status (alternative C) are marked as corroboration that decides nothing. Alternative (C) stands on the EMMC2 mailbox clock and the board description. |

@@ -1,10 +1,10 @@
 # ADR-0059 — The SD storage path: a disk image loaded and written back only while the machine is stopped
 
-- **Status:** **PROPOSED 2026-09-13, revision 6. AWAITING GATE 2
-  (attempt 5), then FRANCESCO.**
-  - Revision 5 failed attempt 4 on two local blockers. Every attempt-4
-    finding is mapped to its repair in
-    `releases/R0463_SD_Storage_Path/docs/gate2_attempt4_disposition.md`.
+- **Status:** **PROPOSED 2026-09-13, revision 7. AWAITING FRANCESCO'S RATIFICATION.**
+  - Gate 2 attempt 5 (blind; Fable, a rule-14 deviation) returned **PASS
+    WITH CONDITIONS** on revision 6. Revision 7 applies every condition and
+    minor; the mapping is
+    `releases/R0463_SD_Storage_Path/docs/gate2_attempt5_disposition.md`.
   - The review history moves to the release's `docs/adr_history.md` at
     Gate 5.
 - **Date:** 2026-09-13
@@ -115,11 +115,11 @@ first boot confirms it. A refutation returns the release to this ADR.
 
 ADR-0060 decides the sources.
 
-**Gate 1 is blocked on one document.** R0463's Gate 1 cannot begin until
-both SD Association specifications are received and pinned (ADR-0060 S1).
-On 2026-09-13 the Physical Layer Simplified Specification 9.10 was
-received; the **Host Controller Simplified Specification (Part A2, 4.20)
-is still missing** (`sources/sda_specifications_receipt.txt`).
+**Both documents are received and pinned** (ADR-0060 S1), on 2026-09-13:
+the Physical Layer Simplified Specification 9.10 and the Host Controller
+Simplified Specification, Part A2 4.20. Both are git-ignored in
+`docs/references/` (`sources/sda_specifications_receipt.txt`). Gate 1
+follows this ADR's ratification.
 
 ### D2 — The controller, and what the driver will and will not touch
 
@@ -141,8 +141,10 @@ is still missing** (`sources/sda_specifications_receipt.txt`).
   `am_fb_rpi4.c` and `am_audio_rpi4.c` already do.
 
 **Clock.** The EMMC2 base clock (`0x0000000c`) is **read back, not set**,
-and printed as found. Whether to re-clock is Gate 1's decision, taken from
-boot 1's as-found dump (D7.1).
+and printed as found. **Gate 1 decides the clocking** from the two
+specifications: the Physical Layer's identification and default-speed
+rules, and Part A2's Clock Control register. Boot 1's as-found dump (D7.1)
+**confirms** that decision; it does not supply it.
 
 **Power.**
 - Mailbox power device `0x00000000` is read back as a diagnostic and never
@@ -196,8 +198,11 @@ card is read or written.
     ring drains and the chain reaches its R1 hold whatever N is. The 27.7 ms
     protected interval (ADR-0056 D3) therefore does not bind N, and the
     hold is rule 1's.
-- **How N is set.** Gate 1 sets N from the measured time per block so that
-  the polled bound holds. D7.6 measures the maximum interval.
+- **How N is set.** N is **1**, safe by construction before any
+  measurement. The hook runs inside every status poll, including the
+  buffer-ready poll, and after every block. D7.6 measures the maximum
+  interval between hook calls. N changes only if that measurement shows a
+  cost that matters, and only through a recorded change (Register).
 - **Enforcement.** `tools/check_rpi4_boot_image.sh`'s DMA-path clause
   (`:170-199`) is extended so the audio path's files make no storage call.
 
@@ -214,8 +219,9 @@ card is read or written.
   - Because the load precedes the prime, the governor and the ADR-0056 D8
     counters start after it. **No resume is needed.**
 - **The write-back stop** runs from the stage's `on_status` callback
-  (`guest.c:904`), and **only after the t = 60 s status**. ADR-0056 A2.2(1)
-  declares that status the Kickstart stage's D8 run end.
+  (`guest.c:904`), **from the t = 65 s status onward**. It never runs
+  inside the t = 60 s callback that prints the D8 block. ADR-0056 A2.2(1)
+  declares the t = 60 s status the Kickstart stage's D8 run end.
   - The window **[prime, t = 60 s]** never contains a stop.
   - A guest write made before t = 60 s stays in the medium until the first
     eligible status.
@@ -226,10 +232,22 @@ card is read or written.
     is a no-op in steady state.
   - **What is not reset:** the D8 counters, the resampler window,
     `d8.valid`, the PWM flags and `g_gapo_armed`.
-  - **The audio ring** is left to the elastic controller's **ratified
-    clamped slew**: ±2 %, *"clamped there"* (`am_audio_rpi4.c:780`). There
-    is no re-prime and no new procedure. The audible effect is a Platform
-    Output consequence (Register).
+  - **The audio chain during a stop.** The stage produces nothing, so the
+    DMA chain reaches a starvation hold. Each stop counts at least one
+    `dma_hold_episodes` (`am_pwm_dma_rpi4.c:454-464`). This is a designed
+    post-window hold, of the same class as the D8 block's own hold after
+    t = 60 s (`0056:1087-1092`): silent, and outside the snapshot.
+  - **The audio ring after a stop: convention C-SW2** (Platform Output,
+    declared as such). No re-prime runs. The queue refills only at the
+    elastic controller's reach, which is clamped at ±2 %
+    (`am_audio_rpi4.c:780`).
+    - This is the ramp ADR-0056 D3 avoided at stage start: *"the queue can
+      grow only at the controller's reach (±2 %)"*.
+    - Refilling `TARGET_FILL` at 2 % of the output rate takes, by
+      derivation, about 2 s. During that time the pitch is low by up to 2 %,
+      because a fill below target drives the step to its low clamp.
+    - D3's 27.7 ms protection is not in force until the queue has refilled.
+    - These figures are derived here and measured at D7.6.
 - **How a stop reads in the 5 s status.**
   - `on_status` runs after the window's `now` is sampled (`guest.c:875`)
     and before the status line's `"\n"` (`:906`). The next window starts at
@@ -326,16 +344,24 @@ byte is written**:
    - its `fp->dir_sect` with the load-time value;
    - its cluster sequence with the load-time sequence.
 
-   The sequence comes from `f_lseek` to each cluster boundary, recording
-   `fp->clust`. A read-only seek is clipped to the file's size (`ff.c:4642`)
-   and range-checks every link it follows (`:4685-4686`), so the walk ends.
+   The sequence comes from `f_lseek` to `min(k × cluster bytes, size)` for
+   k = 1..n, recording `fp->clust`. After a seek to k × cluster bytes,
+   `fp->clust` holds cluster k−1, so the walk yields the load's sequence in
+   the same order. No seek ever goes past the file's end (D4; ADR-0060
+   S3.7). A read-only seek range-checks every link it follows
+   (`ff.c:4685-4686`), and the walk's length is the caller's count.
 
    Any difference refuses the write-back. That covers a swapped card, a FAT
    changed since the load, and a relocated directory entry.
    **Unobserved removal cannot be detected** (CONV-SD2). A card with an
    identical layout passes, and writing to it lands on the same file.
 2. **The seam whitelist.** `disk_write` accepts only the load-time
-   data-sector list plus the one directory sector. Every sector of a
+   data-sector list plus the one directory sector. That sector is taken from
+   the `FA_WRITE` object's `fp->dir_sect`, which must equal the `FA_READ`
+   object's. **A data-sector list that intersects the cluster holding the
+   directory sector is refused before writing.** That cluster is computed
+   from `FATFS`'s public `database` and `csize` (`ff.h:179`, `:159`). This
+   catches a chain cross-linked into the image's own directory. Every sector of a
    multi-sector call is checked. Any other LBA is refused, the write-back is
    abandoned, and a message is printed.
    - **Independence.** The whitelist is independent of FatFs's write path.
@@ -351,7 +377,17 @@ byte is written**:
 4. **Never while a guest write is in flight** (R0462's writes-quiet query).
 5. **Completion is checked.** The completion line prints only if `f_write`
    reports 901,120 bytes written, and `f_sync` and `f_close` return
-   `FR_OK`. Otherwise an error line prints, with the codes.
+   `FR_OK`. Otherwise an error line prints, with the codes: a short write,
+   or an `f_sync` or `f_close` failure.
+
+**The allocation residual is closed.** Guard 1 and `f_read`'s refusal at
+load together close ADR-0060's residual that a chain inconsistent with the
+directory size makes FatFs allocate. ADR-0060's pointers to "ADR-0059
+revision 5" are errata for Gate 5 (Register).
+
+**What the guards do not catch: a cross-linked chain** into another file's
+clusters. Its sectors are read at load as image bytes, enter the whitelist,
+and are overwritten at write-back. This residual is registered.
 
 **When.**
 - The write-back runs at the first eligible status (D3), once guards 3 and
@@ -382,8 +418,9 @@ missing directory produces a printed message.
 1. **The state the firmware leaves EMMC2 in.** Boot 1's pre-touch register
    dump answers it.
 2. **The signalling voltage as found**, before the first card command, from
-   the host controller's 1.8 V signalling enable as the Host Controller
-   Simplified Specification defines it. A card in 1.8 V signalling is
+   *1.8V Signaling Enable* in Part A2's *Host Control 2 Register (Cat.C
+   Offset 03Eh)*, received 2026-09-13. The bit's exact use is written into
+   Gate 1's specification from that document. A card in 1.8 V signalling is
    refused.
 3. **The firmware revision**, through the mailbox.
 4. **The mailbox read-backs:** power device `0x00000000`, and clock
@@ -429,8 +466,8 @@ missing directory produces a printed message.
 
 **Boot 1.**
 - The image announces its name.
-- **Before touching the controller** it prints the firmware revision,
-  EMMC2's registers as found, the signalling state and the mailbox
+- **Before its first write to the controller** it prints the firmware
+  revision, EMMC2's registers as found, the signalling state and the mailbox
   read-backs.
 - It lists `/aminds/disks/` and loads `Wb13_1.adf` into the medium.
 - It prints the entry count, the byte count, the stop's duration and the
@@ -438,11 +475,15 @@ missing directory produces a printed message.
   same file.
 
 **Boot 2.**
-- **The guest writes the pattern.** There is no test code in the image.
-  Francesco, in Workbench 1.3 booted from a **working copy** of the image,
-  saves a small file of known content to DF0: from the Shell. That write
-  goes through R0462's decoder into the medium.
-- **After t = 60 s**, the write-back prints, in order:
+- **The guest writes the pattern, with no input device and no test code.**
+  - On the host, the working copy's `s/startup-sequence` is edited with the
+    pinned, independent ADF tool Gate 1 chooses, to append a command that
+    writes a small file of known content to DF0:.
+  - At boot, Kickstart and Workbench run that command, and the write goes
+    through R0462's decoder into the medium.
+  - This needs neither the keyboard, which has never been validated on
+    hardware, nor the mouse.
+- **From the t = 65 s status**, the write-back prints, in order:
   - the stop's duration;
   - the byte count written;
   - `f_sync`'s result;
@@ -451,8 +492,9 @@ missing directory produces a printed message.
 - **The board is power-cycled.**
 - Francesco reads the card **on his own computer, through its operating
   system**. His SHA-256 of the image must equal the printed one.
-- **A further boot** loads the image again, and the file is present in
-  Workbench with its content.
+- **A further boot** loads the image again. The startup-sequence's next
+  line prints the file's content to the Workbench console, so it can be read
+  on screen without any input device.
 
 ### D9 — Where the code lives, and who owns what
 
@@ -484,9 +526,21 @@ Gate 3.
   a DD image;
 - guard 1's walk buffer;
 - the directory sector;
-- the last write-back's change mark.
+- the last write-back's change mark;
+- the SHA-256 context.
 
 It owns **no image bytes**, and it is rebound on a swap by re-opening.
+
+**The on-board SHA-256** that boots 1 and 2 print.
+- It is written by Aminds from **FIPS 180-4**, the published standard, which
+  is considered under §4.3.1 with its reliability evaluated: it is the
+  defining document, and its published test vectors check any
+  implementation.
+- It is host-tested against those vectors.
+- It is a **permanent diagnostic** of the storage path, not test-only code.
+- It is **not third-party code**, and needs no ADR-0060 S3.6 decision.
+- No SHA-256 exists in the image today: `guest.c:757` holds a
+  configure-time string (`KICKSTART_ROM_SHA256`), which `:790-793` prints.
 
 **What keeps it allocation-free.**
 - `check_no_dynamic_allocation.sh` covers `src/hal/`.
@@ -541,8 +595,14 @@ The stage passes the medium's buffer to the load and the write-back.
   Rejected: its fragment loop has no iteration bound, so a cyclic chain
   never returns (Gate 2 attempt 4, B-2). A bad-cluster mark returns a
   silently short map.
-- **(Q) Re-priming the audio ring after a stop.** Rejected: it is not a
-  ratified procedure, and choosing one would change ADR-0056.
+- **(Q) Re-initialising the audio device after a stop, per ADR-0056 D7**
+  (`0056:444-454`). That procedure is ratified. It is rejected here because:
+  - it resets the resampler window and `d8.valid`
+    (`am_audio_rpi4.c:310-311`);
+  - it holds a mid-level output for ≈ 42 ms while prefilling (ADR-0056 D3);
+  - it re-runs the pacing self-tests.
+
+  C-SW2's slew costs less and touches no instrument.
 - **(M) The header under `include/aminds/hal/` or `include/aminds/`.**
   Rejected (D9).
 
@@ -568,15 +628,20 @@ ADR-0060's own rows are not repeated.
 | **CONV-SD2** (no card-detect) | convention | Platform Input | an image damaged by an unobserved card change; a need to detect removal |
 | **CONV-SD3** (no power or voltage switching) | convention | Platform Input | a card needing a power cycle or 1.8 V |
 | **C-SW1** (machine time stops at a stop point) | Platform Input convention | Platform Input | (a) D7.6's measured stop exceeds its bound; (b) a real-time-clock model or any host wall-clock coupling enters the machine; (c) keyboard or mouse ingest runs inside the Kickstart loop |
-| Audio after a stop: the ring recovers by the ratified ±2 % slew | Platform Output consequence | Platform Input | an audible artefact after a write-back that Francesco rejects; `dma_hold_episodes` counted after the prime |
-| Write-back only after the t = 60 s status | convention | Platform Input | a guest write lost because the board is unplugged before t = 60 s; an ADR-0056 D8 change |
+| **C-SW2** — no re-prime after a stop: about 2 s of refill at the controller's reach, pitch low by up to 2 %, 27.7 ms protection not in force until refilled (derived) | Platform Output convention | Platform Input | D7.6 measuring a refill time or pitch departure beyond these figures; Francesco rejecting the audible effect |
+| A stop's starvation hold (at least one `dma_hold_episodes` per stop, by design) | designed post-window hold | Platform Input | a hold episode inside the D8 window [prime, t = 60 s]; more than one episode per stop |
+| Cross-linked FAT chain into another file's clusters overwritten at write-back (the image's own directory cluster is refused) | residual | Platform Input | a foreign file or directory found damaged after a write-back |
+| On-board SHA-256 (FIPS 180-4, written by Aminds) | permanent diagnostic | R0463 Gates 3/4 | a mismatch against the published test vectors |
+| N = 1 hook cadence | convention | Platform Input | D7.6 showing the hook cost dominates a stop |
+| ADR-0060's stale "ADR-0059 revision 5" pointers and its closed allocation residual | errata | R0463 Gate 5 | Gate 5 |
+| Write-back only from the t = 65 s status onward | convention | Platform Input | a guest write lost because the board is unplugged before t = 65 s; an ADR-0056 D8 change |
 | Cycle refusal at load (duplicate cluster or sector) | guard | R0463 Gates 3/4 | D8's cyclic-chain test; any refused load on a real card |
 | Guard 1: directory-sector and cluster-sequence comparison | guard | R0463 Gates 3/4 | D8's tests; any refused write-back on a real card |
-| Change indicator and insert-before-first-step, from R0462 | dependency | R0462 ADR | R0462's ADR |
-| Stop-point items owed by Gate 1: N, the quiet interval, the stop bound, the list and walk-buffer sizes | owed | R0463 Gate 1 | Gate 1 |
+| From R0462: medium storage, insert before the first step, writes-quiet, change indicator, eject/insert, the written-MFM decoder | dependency | R0462 ADR | R0462's ADR |
+| Independent ADF tool, used to edit the boot-2 working copy's startup-sequence | owed | R0463 Gate 1 | tool choice |
+| Stop-point items owed by Gate 1: the clocking (from the specifications), the quiet interval, the stop bound, the list and walk-buffer sizes | owed | R0463 Gate 1 | Gate 1 |
 | Storage wait-hook setter and boot-image check clause | owed | R0463 Gate 3 | Gate 3 |
 | Confinement check and the `f_*` call and open-mode check | owed | R0463 Gate 3 | Gate 3 |
-| Host Controller Simplified Specification (Part A2) | hand-off | Francesco | R0463 Gate 1 entry |
 | Swap command path | dependency | the Platform Input input release (not opened) | its opening |
 | FAT32 only | convention | Platform Input | a card whose boot partition is not FAT32 |
 | DD images only | convention | Platform Input | Francesco wanting HD or non-standard images |
@@ -594,16 +659,18 @@ ADR-0060's own rows are not repeated.
 
 1. **The stop point (C-SW1).**
    - **What:** the load before the prime, the write-back only after
-     t = 60 s, and resume by `gov_prime()` alone.
+     t = 65 s status onward, and resume by `gov_prime()` alone.
    - **Why:** card access cannot fit inside a field.
-   - **Cost:** a held frame and sample during each stop, and a few seconds
-     of ±2 % audio slew afterwards.
+   - **Cost:** a held frame and sample during each stop, and about 2 s of
+     pitch low by up to 2 % afterwards (C-SW2).
 2. **The persistence design.**
    - **What:** in-place write-back through FatFs, guarded by the load-time
-     cycle check, the bounded walk and the seam whitelist; write-back only
-     on change.
-   - **Why:** no allocation, and nothing on the card except that file and
-     its entry can be written.
+     cycle check, the bounded walk and the seam whitelist (with the
+     directory-cluster refusal); write-back only on change.
+   - **Why:** no allocation, and nothing on the card except the sectors the
+     FAT maps to that file, plus its entry, can be written.
+   - **Residual:** a chain cross-linked into another file's clusters would
+     be overwritten.
    - **Cost:** a crash window, and a date that never changes.
 3. **The placement in `src/hal/rpi4/`.**
    - **Why:** ADR-0008's own Consequences.
