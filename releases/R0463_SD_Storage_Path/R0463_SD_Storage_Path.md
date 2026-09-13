@@ -41,10 +41,14 @@ read that card itself.
 
 ## Status (2026-09-13)
 
-**Gate 0 answered, and amended by two Gate 2 passes.** Gate 2 attempt 1
-FAIL (five blocking), attempt 2 FAIL (four blocking, each re-verified by
-the session before being accepted); ADR-0059 **revision 4** is the
-answer to both. Gate 2 attempt 3 is next. **This document was amended
+**Gate 0 answered, and amended by three Gate 2 passes.** Gate 2 attempts
+1, 2 and 3 FAILed (five, four and four blocking). Francesco then separated
+the source decisions into **ADR-0060 (ratified 2026-09-13: the SD
+Association specifications admitted, FatFs as the filesystem, vendor
+artifacts as secondary evidence)**. ADR-0059 **revision 5** answers attempt
+3 against those decisions; Gate 2 attempt 4 is next. **Gate 1 cannot begin
+before Francesco has received the two SD Association specifications**
+(ADR-0060 S1). **This document was amended
 before Gate 1, as §11.1 requires** (Gate 2 attempt 2, C-12): until
 today it still described a read-only release whose objective ended at
 reading a file, although Francesco made persistence non-negotiable on
@@ -60,21 +64,24 @@ reading a file, although Francesco made persistence non-negotiable on
 3. **Read only, or read and write.** **Read and write**: persistence is a
    requirement. Writes are applied to the medium and written back in
    place, without allocation, at a stop point.
-4. **How much filesystem.** FAT32 only, the MBR, the BPB, the cluster
-   chain, one directory, long names, whole-file load and same-size
-   write-back. Nothing else.
+4. **How much filesystem.** FatFs R0.16 with patch 2 (ADR-0060), FAT32
+   only, one directory, long names, whole-file load and same-size in-place
+   write-back behind Aminds' own seam guard. Aminds writes no FAT code.
 5. **The directory.** `/aminds/disks/`, Francesco's convention.
 
 ## Scope
 
 - The EMMC2 PIO driver, with its as-found diagnostics.
-- The FAT32 read path and the in-place, guarded write-back.
+- FatFs vendored in `third_party/fatfs/` on ADR-0060 S3's terms, its
+  `disk_*` seam, and the in-place, guarded write-back.
 - **The stop point**: every card access happens while the machine's time
-  is held, the audio device holds its last sample, the wait hooks keep
-  running, and the stage re-primes on resume (convention C-SW1).
-- **The HAL storage interface** at `include/aminds/hal/am_storage.h`, its
-  Pi 4 and host implementations, and the repository check that keeps it
-  out of `src/machine/`.
+  is held, the audio device holds its last sample and the wait hooks keep
+  running; the load runs before the stage's prime, the write-back only
+  after the t = 60 s D8 run end, and resume re-primes the governor only
+  (convention C-SW1).
+- **The storage code in `src/hal/rpi4/`** (an EMMC2 block driver and the
+  storage file), host-tested where pure, and the repository checks that
+  keep it and FatFs out of `src/machine/`.
 
 ## What it does NOT do
 
@@ -84,9 +91,11 @@ reading a file, although Francesco made persistence non-negotiable on
   and the medium's eject/insert interface to R0462.
 - It does not own the image's bytes: the medium does (R0462).
 - No FAT12/16, no non-DD images, no 1.8 V signalling, no power
-  switching, no interrupts, no allocation, no directory or FAT writes.
+  switching, no interrupts, no allocation, no file creation, no FAT
+  writes. (FatFs rewrites the file's own directory entry on sync; that is
+  the one directory write, ADR-0059 D5.)
 
-## Dependency, and why the two releases can run together## Dependency, and why the two releases can run together
+## Dependency, and why the two releases can run together
 
 **R0462 (the drive and the medium) does not wait for this one to make
 progress.** Its survey established that seven of its eight gaps — the
@@ -96,11 +105,13 @@ clock, the index pulse, the write path and the medium container itself
 can reach its own host-green Gate 3 with an ADF supplied by a test
 harness.
 
-What R0462 cannot do without R0463 is its **target validation**. The
-two are therefore a concurrent pair with a serialized integration, the
-shape `CONCURRENT_RELEASE_PROTOCOL.md` exists for: R0463 ships the
-bytes, R0462 ships the drive, and the sitting that proves either proves
-both.
+What R0462 cannot do without R0463 is its **target validation**, and
+R0463's own board acceptance loads into R0462's medium. The two are
+therefore a concurrent pair with a serialized integration, the shape
+`CONCURRENT_RELEASE_PROTOCOL.md` exists for: **R0463's board boots are
+serialised after R0462's Gate 3** (Gate 2 attempt 3, C-4); R0463 ships
+the bytes, R0462 ships the drive, and the sitting that proves either
+proves both.
 
 ## Objective
 
