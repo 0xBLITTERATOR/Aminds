@@ -7,12 +7,12 @@ the archive and patches were fetched to the session scratchpad only.
 
 Identity
 --------
-Home page:      http://elm-chan.org/fsw/ff/   (fetched 2026-09-13)
-Archive:        http://elm-chan.org/fsw/ff/arc/ff16.zip
+Home page:      https://elm-chan.org/fsw/ff/   (http:// only 301-redirects)   (fetched 2026-09-13)
+Archive:        https://elm-chan.org/fsw/ff/arc/ff16.zip
   sha256        99f7dc1f7e095356e4a9e3dbe29959090d8b948afe2bbc5441e52fdf4b85449e
-Patch 1:        http://elm-chan.org/fsw/ff/patch/ff16p1.diff   (2025-09-13)
+Patch 1:        https://elm-chan.org/fsw/ff/patch/ff16p1.diff   (2025-09-13)
   sha256        7996ddc3135f3d534a8153f7d75d587030e5c8551b003c3b7ee823ffb7fc64bf
-Patch 2:        http://elm-chan.org/fsw/ff/patch/ff16p2.diff   (2026-07-10)
+Patch 2:        https://elm-chan.org/fsw/ff/patch/ff16p2.diff   (2026-07-10)
   sha256        5cd39f1fc299f0f1dec9fa1ce544dc0bc048b2f6eb3b8161476ed20f9cf1e290
 ff.c after both patches (LF line endings; header reads "R0.16 w/patch 2")
   sha256        3c30280ffe2d0fb19a5241d9ed9f20a2c3911c2861652ebf6ad57f74fb369250
@@ -37,12 +37,17 @@ Licence (LICENSE.txt and the header of every source file, verbatim)
 LICENSE.txt adds: "It is free from the code anyone else wrote at current
 release" and "This is equivalent to the 1-clause BSD license."
 
-Known problems page (http://elm-chan.org/fsw/ff/patches.html), item 3
+Known problems page (https://elm-chan.org/fsw/ff/patches.html), item 3
 ---------------------------------------------------------------------
 CVE-2026-6682 (*) "A FAT BPB with broken FAT size field can collapse the
-files or lead a system crash."  — the only fixed CVE that applies to a
-FAT-only configuration; 6683 and 6687 concern exFAT, 6684 GPT, 6685,
-6686 and 6688 are not code defects. "To fix these problems (*), apply
+files or lead a system crash."  — fixed by patch 2; applies.
+CORRECTED 2026-09-13 against MITRE (cveawg.mitre.org): 6685 is REJECTED;
+6686 (f_lseek extending past EOF leaves new clusters uninitialised) and
+6688 (with LFN enabled, callers copying fno.fname into short buffers)
+are PUBLISHED and apply to this configuration as caller obligations,
+not fixed by any patch; 6683 and 6687 concern exFAT (off); 6684 GPT with
+FF_LBA64 (off). The earlier line calling 6685, 6686 and 6688 "not code
+defects" was wrong. "To fix these problems (*), apply
 patch-2 to ff.c with patch-1."
 
 Sources FatFs itself names (home page, Resources)
@@ -92,3 +97,47 @@ Host tools: no mkfs.fat, mkfs.vfat or mformat on the session host
    the four MBR entries' PTE_StLba, each checked by jump byte, 0xAA55 and
    "FAT32   "; BPB_HiddSec is defined (:106) but not compared with the
    partition start.
+   CORRECTED 2026-09-13 (patched file): BPB_HiddSec is at :109; check_fs
+   (:3385-3403) always requires a jump byte, recognises FAT32 only with
+   0xAA55 AND "FAT32   ", and its plausibility path accepts only
+   FAT12/16-shaped boot sectors; the MBR entries are read at :3447-3449
+   and tried at :3451-3453 without examining the type byte; mount refuses
+   BPB_BytsPerSec != 512 (:3592).
+5. DIR_ModTime is a DWORD (time and date, :160 patched); under FF_FS_NORTC
+   GET_FATTIME() is the constant FF_NORTC_YEAR/MON/MDAY (2025-01-01 as
+   pinned), so after the first write-back the entry's size and date never
+   change.
+
+Build check, CORRECTED 2026-09-13
+---------------------------------
+The kernel's real compiler and flags (build-rpi4 flags.make) are
+aarch64-none-elf-gcc 15.2.1 with
+  -std=gnu17 -Wall -Wextra -Werror -ffreestanding -fno-builtin
+  -mgeneral-regs-only -O3 -mcpu=cortex-a72 -flto
+(CMAKE_C_EXTENSIONS OFF is set only in the root CMakeLists.txt). The
+figures above were native gcc 14.2.0 at -std=c17 without LTO. See the
+re-measurement recorded below.
+
+Manifest §33.10 addendum (determinism; long-term availability)
+--------------------------------------------------------------
+Determinism: with FF_FS_NORTC 1, FF_USE_LFN 1 (static buffer),
+FF_FS_REENTRANT 0 and no allocator, FatFs has no clock, heap, thread or
+random input; given the same card contents and the same call sequence it
+issues the same disk_read/disk_write sequence.
+Long-term availability: single author, personal site; mitigated by the
+vendored, per-file hash-pinned copy (ADR-0060 S3.2), which makes the
+build independent of the site's continued existence.
+Licence, second upstream statement (home page): "You can use, modify
+and/or redistribute it for any purpose without any restriction under your
+responsibility." 
+
+Re-measurement with the kernel's toolchain (session, 2026-09-13)
+----------------------------------------------------------------
+/home/francesco/.local/opt/arm-gnu-toolchain-15.2.rel1-aarch64-aarch64-none-elf/bin/aarch64-none-elf-gcc
+"aarch64-none-elf-gcc (Arm GNU Toolchain 15.2.Rel1 (Build arm-15.86)) 15.2.1 20251203"
+  -std=gnu17 -Wall -Wextra -Werror -ffreestanding -fno-builtin
+  -mgeneral-regs-only -O3 -mcpu=cortex-a72          ff.c, ffunicode.c -> clean
+  same plus -flto                                    ff.c              -> clean
+  size (pre-LTO): ff.o text 21587 data 0 bss 528; ffunicode.o text 1422
+  (matches the post-ratification verification pass's figures)
+  lines: ff.c 7255, ff.h 448, ffunicode.c 15593 (patched, LF)

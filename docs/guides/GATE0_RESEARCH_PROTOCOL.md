@@ -227,22 +227,30 @@ ADR-0060 S6: "solo per S6 estendere l'ammissione di WinUAE/vAmiga ai
 formati del disco").** The same WinUAE and vAmiga admission, on the same
 terms, also covers **the Amiga disk's on-disk format**: the sector header
 and data checksums, the MFM clock bit at block boundaries, and the ADF
-container's order (R0462 G1, G3, G4). It does **not** cover drive or medium
-behaviour such as rotation speed, track length or gap length (G2), which
-needs its own decision. Founding case: R0462.
+container's order, and — Francesco, asked directly: "Gap e traccia dentro"
+— the gap length and the track length in bit cells (R0462 G1, G2a, G3,
+G4). It does **not** cover rotation speed (G2b), which is drive behaviour
+and needs its own decision. Founding case: R0462.
 
 **Third-party code in the image (Francesco's ruling, 2026-09-13,
-ratifying ADR-0060 S2/S3).** This is not a source class. It is recorded
+ratifying ADR-0060 S2/S3; the full reading of his ratification confirmed
+when asked: "Tutto ADR-0060, S6 = (a)").** This is not a source class. It is recorded
 here because it sits beside the "never a code donor" rule and must not be
 confused with it. **FatFs R0.16 with patch 2** is admitted as the platform
 filesystem library, on ADR-0060 S3's terms:
-- it lives in `third_party/fatfs/`, as unmodified upstream files checked
-  against pinned hashes, with `ffconf.h` the only project-owned file;
-- its licence notice is retained;
-- it is HAL-only and single-context, and never included by `src/machine/`;
-- every upgrade is its own release.
+- it lives in `third_party/fatfs/`, as upstream files or files derived by
+  the recorded procedure (CRLF normalised, patch 1 then patch 2), each
+  pinned by sha256 and checked, with `ffconf.h` the only project-owned file;
+- its licence notice is retained where upstream carries it;
+- it is HAL-only and single-context, and never included by `src/machine/`,
+  each enforced by a repository check;
+- every upgrade is its own release, and caller obligations bound
+  CVE-2026-6686 and CVE-2026-6688.
 
-This admits one library. It sets **no precedent**: any other third-party
+This admits one library into the Raspberry Pi 4 kernel image. (The RP2040
+keyboard firmware already links the Pico SDK and TinyUSB, unpinned and
+never decided under these terms; that is a registered reconciliation.) It
+sets **no precedent**: any other third-party
 code needs its own decision, and emulator source remains never a code
 donor.
 

@@ -48,3 +48,26 @@ ratified. If that is what Francesco meant:
 
 - S0 through S5 revert to proposed;
 - R0463 stays blocked, while R0462 proceeds.
+
+## The reading confirmed, and revision 3 — 2026-09-13
+
+- **Verification pass.** The resumed review returned errata E-1 to E-14,
+  unenforceable terms U-1 to U-8, missing Register rows, and two questions
+  (`adr0060_verification_pass.md`). The session verified the heaviest
+  findings itself before accepting them.
+- **Q-1: the reading of the ratification.** Francesco answered *"Tutto
+  ADR-0060, S6 = (a)"*, confirming the full reading.
+- **Q-2: G2.** He answered *"Gap e traccia dentro"*.
+  - Gap length and track length in bit cells (G2a) are inside the S6
+    extension.
+  - Rotation speed (G2b) stays out.
+  - Revision 2 had excluded all of G2 on the session's own reading; that is
+    corrected.
+- **Revision 3** applies every erratum, turns S3's terms into enforceable
+  checks (U-1 to U-8), adds caller obligations S3.7, adds the §33.10
+  evaluation and the Register rows, and records both answers.
+- **Revision 2's changes from revision 1**, for the record:
+  - decisions stated as taken;
+  - F2, F3, R2 and S6 (b) and (c) moved to Alternatives;
+  - S6 bounded, with G2 excluded (since narrowed);
+  - S1's fallback reworded.
