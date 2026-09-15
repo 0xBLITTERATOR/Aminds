@@ -36,10 +36,10 @@ disk slots.
 | **read length** | counted at the **push** (`:4169`) | counted at the **slot** (`:403`) |
 | **read slot** | pops the oldest only if one is queued (`custom.cpp:12460-12473`); requests one per occupied entry, once per line (`disk.cpp:5055`, `custom.cpp:12526-12531`) | only if a word is queued (`:383-386`), live at each slot |
 | **read DSKBLK** | when length is 0 **and** the FIFO is empty, at a pop (`disk.cpp:5031-5032`) | at the slot that moves the last word (`:403-406`) |
-| **clear points** | at arming, via `DISK_start` (`:4705-4706`, `:4746-4747`, `:4454-4457`) | at every DSKLEN write that disarms or arms (`DiskControllerRegs.cpp:52-91`); at the sync that starts a WORDSYNC read (`DiskController.cpp:318-321`) |
+| **clear points** | at arming via `DISK_start` (`:4705-4706`, `:4746-4747`, `:4454-4457`) — **but not on a re-arm while active**: a read keeps its state and updates only the length (`:4699-4704`), a write returns (`:4742-4745`) — *corrected after Gate 2 attempt 1, B-4.2* | at every DSKLEN write that disarms or arms (`DiskControllerRegs.cpp:52-91`); at the sync that starts a WORDSYNC read (`DiskController.cpp:318-321`) |
 | **write fetch** | only if the FIFO is not full (`custom.cpp:12432-12456`); requests per free entry, **capped by remaining length** (`disk.cpp:5041-5053`) | only if two bytes fit (`:428-429`) |
 | **write serializer** | starts only once a word has been pushed (`fifo_filled`, `:3962`, set at `:5015`, cleared at `:4457`); takes a word only if one is queued (`:3974`) | takes a byte only if one is queued (`:335-346`); the head rotates only when writing (an emulator device) |
-| **write length / DSKBLK** | counted at the **serializer's take**; DSKBLK at the take of the last word (`:3997-4005`) | counted at the **fetch**; DSKBLK at the last fetch, then an immediate flush, which its author doubts (`:452-470`) |
+| **write length / DSKBLK** | counted at the **serializer's take**; DSKBLK at the take of the last word (`:3997-4005`) | counted at the **fetch**; DSKBLK at the last fetch, then an immediate flush. Its author rejected the deferred flush *"because the disk IRQ would be triggered before the last byte has been written"* (`:452-470`, comment `:463-466`) — *corrected after Gate 2 attempt 1, B-4.1* |
 
 **Emulator devices, not imported:** WinUAE's rotation stall on a full FIFO,
 and vAmiga's head that rotates only when writing. A drive's surface moves
@@ -79,8 +79,7 @@ emulators' read DSKBLK instant and H-G5.4 (read).
 
 ### H-F3 — The FIFO clears at every DSKLEN arming and every disarm
 
-Both emulators clear at arming. vAmiga also clears at a disarm, and WinUAE's
-next arming clears anyway.
+vAmiga clears at every arm and disarm. WinUAE clears at a fresh arming but **not on a re-arm while active** (`disk.cpp:4699-4704`, `:4742-4745`); that is a WinUAE dissent (*corrected after Gate 2 attempt 1, B-4.2*).
 
 **No clear at the WORDSYNC sync.** Under H-F1 nothing is admitted before
 sync acceptance, so there is nothing to clear. vAmiga's clear there is
@@ -103,9 +102,10 @@ once-per-line request snapshot is recorded as the dissent.
 - **Fetch.** A write slot fetches a RAM word only if the FIFO has a free
   entry **and** words remain to be fetched (WinUAE's cap). The fetch counter
   is separate from the written counter.
-- **Serializer start.** The serializer is **not started** until the first
-  fetch (WinUAE `fifo_filled`). Before that, drive word boundaries pass with
-  **nothing recorded**, and the surface keeps its previous content.
+- **Serializer start** (*revised after Gate 2 attempt 1, B-1*). The
+  serializer starts when the FIFO holds three words, or all remaining words.
+  Starting at the first fetch, or at the first `$0B`, underruns when arming
+  falls inside the slot window (`docs/analysis/fifo_rule_sweep_result.txt`).
 - **Taking a word.** After the start, a word boundary takes the oldest word.
 - **Why an empty boundary cannot happen after the start:**
   - Three fetch slots per line refill the FIFO to three.
@@ -134,9 +134,11 @@ and not an amendment of its rule.
 completed". It feeds WORDEQUAL (M-8) and DSKDATR's read-back (CC-27). The
 FIFO is a separate structure, so CC-27's decision is unchanged.
 
-**The alternative, and why it is not proposed:** WinUAE's DSKDATR pops the
-FIFO. That is a CPU-visible change CC-27 decided against, and only hardware
-evidence reopens it.
+**Retracted after Gate 2 attempt 1 (B-4.3):** revision 1 said WinUAE's
+DSKDATR pops the FIFO as a CPU-visible alternative. That is false. WinUAE's
+CPU read switch has no `case 0x008` (`custom.cpp:14567-14571`), and
+`DSKDATR()` is reached only from the DMA slot (`:12462`). Neither emulator
+exposes FIFO contents to the CPU.
 
 ## 4. Conventions the ADR must carry
 

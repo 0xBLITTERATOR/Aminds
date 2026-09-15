@@ -1,7 +1,8 @@
 # ADR-0031 — Disk DMA: the controller on the three fixed slots
 
-> **PROPOSED Amendment A1 (R0464, 2026-09-15) — the controller FIFO — at
-> the end of this file.** It would amend decisions 1, 3, 4 and 8 and CC-26.
+> **PROPOSED Amendment A1 (R0464, 2026-09-15, revision 2) — the controller
+> FIFO — at the end of this file.** It would amend decisions 1–4 and 8, and
+> change CC-26 and M-11.
 > **The ratified text below is unchanged until Francesco ratifies A1.**
 
 > **AMENDED IN PLACE by ADR-0036 (R0426, 2026-09-03) — Decision 9's "one
@@ -389,17 +390,22 @@ later without re-deciding anything.
 
 ## Amendment A1 (R0464) — the controller FIFO: Paula holds words between the serializer and the DMA slots
 
-**Status:** **PROPOSED 2026-09-15. AWAITING GATE 2, then FRANCESCO.**
+**Status:** **PROPOSED 2026-09-15, revision 2. AWAITING GATE 2 (attempt 2),
+then FRANCESCO.**
 
-- **What it changes:** a validated machine behaviour (R0416). It is its own
-  release under §28.3 and Francesco's 2026-09-10 ruling.
-- **Where the research is:**
-  - `releases/R0464_Disk_Controller_FIFO/docs/research_gate0.md` (hypotheses
-    H-F1–H-F7 and their derivations);
-  - `releases/R0462_Drive_And_Medium/docs/research_gate0.md:448-510`
-    (addendum 2, the primary floor).
-- **Evidence:** `releases/R0464_Disk_Controller_FIFO/docs/sources/fifo_rules_emulators.txt`
-  and `releases/R0462_Drive_And_Medium/docs/sources/paula_disk_data_path_g5.txt`.
+- **Why it is its own release.** It changes a validated machine behaviour
+  (R0416), so it is a separate release under §28.3 and Francesco's
+  2026-09-10 ruling.
+- **Attempt 1.** Gate 2 attempt 1 (blind, Opus) returned FAIL on revision 1.
+  Every finding is mapped in
+  `releases/R0464_Disk_Controller_FIFO/docs/gate2_attempt1_disposition.md`.
+- **Research.** `releases/R0464_Disk_Controller_FIFO/docs/research_gate0.md`
+  (corrected); `releases/R0462_Drive_And_Medium/docs/research_gate0.md:448-510`
+  (addendum 2, the primary floor).
+- **Evidence.**
+  - `releases/R0464_Disk_Controller_FIFO/docs/sources/fifo_rules_emulators.txt`.
+  - **The exhaustive sweep of these rules:** `docs/analysis/fifo_rule_sweep.c`
+    and `docs/analysis/fifo_rule_sweep_result.txt`.
 
 ### A1.1 — Why
 
@@ -408,168 +414,261 @@ later without re-deciding anything.
 - `am_chipset_disk_input` overwrites the one-word buffer
   (`src/machine/am_chipset.c:3155-3161`, CC-26).
 - Words move only at hpos `$07`/`$09`/`$0B` (`:5506-5510`).
-- The write engine loads a RAM word at every slot (`:5518-5526`).
-- At the admitted rate of one word per 112 CCK (ADR-0060 S6, G2b), a
-  script of those rules loses **48.9 % of read words and 65.5 % of write
-  words**.
+- The write engine loads a RAM word at every slot (`:5524-5526`).
 
-Decision 8 recorded the rate as *"drive-side and unmodeled"*. The drive
-layer (R0462) now models it.
+At one word per 112 CCK (ADR-0060 S6, G2b), that loses **48.9 % of read
+words and 65.5 % of write words**. A primary 2 µs cell gives ≈ 113.5 CCK;
+the sweep covers 100–120 CCK. Decision 8 recorded the rate as *"drive-side
+and unmodeled"*, and the drive layer (R0462) now models it.
 
-**What the primary sources establish,** by arithmetic on primary statements
-(addendum 2):
+**What the primary sources give** (addendum 2):
 
-- Paula holds **at least two words**, and **flow control is Paula's**.
-- The drive interface has no handshake line (node0110, node01AA).
-- DMAL is Paula's request **input** to Agnus (node023E, pin 18).
-- The disk gets *"3 cycles for disk DMA"* per line (node012B).
+- Paula holds **at least two words**, with **flow control on Paula's side**.
+- The external drive interface (node0110, node01AA) has no handshake line.
+  Applying that to the internal drive is an inference.
+- Fat Agnus lists pin 18 *"DMAL Request audio/disk DMA I"* (node023E). That
+  Paula drives it is an inference.
+- The disk has *"3 cycles for disk DMA"* per line (node012B).
 
-**What the emulators supply** (hypothesis grade, ADR-0027 A1.6(2)): the
-depth of **three** and the rules below. They count as one hypothesis, not
-two votes.
+**What the emulators give** (hypothesis grade, ADR-0027 A1.6(2)): a depth of
+three, and most of the rules below. **No emulator runs this exact
+combination.** The combination is justified by the sweep, not by either
+emulator (A1.4).
 
-### A1.2 — The decisions (decisions 1, 3, 4 and 8 amended; CC-26 rewritten)
+### A1.2 — The decisions (decisions 1–4 and 8 amended; CC-26 and M-11 changed)
 
-1. **State (amends decision 1).**
-   - **Retired:** `dsk_datpend` (the tenth scalar).
-   - **Added:** a three-word FIFO `dsk_fifo[3]`, its count `dsk_fifo_n`, a
-     write-serializer start flag `dsk_wstarted`, and two disclosure
-     counters, `dsk_overflows` (C-F1) and `dsk_underruns` (C-F2).
-   - **Reset:** every field gets its own line in `am_chipset_reset`
-     (`:396-406`'s rule).
-   - **Unchanged:** `dsk_lencnt` still counts the words left **to move
-     between RAM and the FIFO** (H-F2, H-F5).
-   - **`dsk_dat` keeps being the last word the serializer completed** (read),
-     or took (write) (H-F7). WORDEQUAL (M-8) and DSKDATR's read-back (CC-27)
-     are therefore unchanged.
+**1. State (amends decision 1).**
 
-2. **Clearing.** Every DSKLEN write that arms or disarms clears
-   `dsk_fifo_n` and `dsk_wstarted` (H-F3).
+- **Retired:** `dsk_datpend`.
+- **Added:**
+  - a three-word FIFO `dsk_fifo[3]` and its count `dsk_fifo_n`;
+  - a write-serializer start flag `dsk_wstarted`;
+  - two saturating `uint16_t` counters, `dsk_overflows` (C-F1) and
+    `dsk_underruns` (C-F2). They reset only at chipset reset, and the field
+    order leaves no padding.
+- **Widened:** `dsk_lencnt` becomes `uint32_t` so that LENGTH 0 keeps its
+  ratified meaning (item 5).
+- **Reset:** every field has its own line (`:396-406`'s rule).
 
-3. **Read (amends decision 3).**
-   - **Serializer effects: unchanged and ungated** (M-6). An arriving word
-     sets DSKBYT/DATA, updates `dsk_dat`, WORDEQUAL and DSKSYN, and applies
-     WORDSYNC's sync and resync rules exactly as ratified.
-   - **Admission (H-F1).** The word also enters the FIFO when all of these
-     hold, and `dsk_lencnt` then decrements (H-F2):
-     - `dsk_active`, read direction;
-     - DMACON DMAEN and DSKEN set;
-     - the word accepted under WORDSYNC as ratified;
-     - `dsk_lencnt > 0`;
-     - FIFO not full.
-   - **Overflow.** A word meeting every condition except "not full" is not
-     admitted, and increments `dsk_overflows` (**C-F1**).
-   - **A read slot (H-F4).** At `$07`/`$09`/`$0B`, under the same gate, a
-     non-empty FIFO moves its **oldest** word to chip RAM at `dsk_pt`, and
-     `dsk_pt += 2` (masked). The slot sets `dma_slot_taken`. An empty FIFO
-     does nothing, and leaves the slot open.
-   - **Completion (H-F2).** When a slot empties the FIFO with
-     `dsk_lencnt == 0`, it raises DSKBLK and clears `dsk_active` and
-     `dsk_synced`.
-   - **Suspend.** A word completing while DSKEN or DMAEN is clear is not
-     admitted, and is lost (M-11's disclosure, restated for the FIFO). Queued
-     words **stay**, and move when the bits are set again.
+**2. `dsk_dat` is unchanged from the ratified behaviour.**
 
-4. **Write (amends decision 4) (H-F5).**
-   - **A write slot.** Under the gate, with `dsk_lencnt > 0` and a FIFO that
-     is not full, it fetches a RAM word into the FIFO: `dsk_pt += 2`,
-     `dsk_lencnt--`, `dsk_wstarted = 1`. It sets `dma_slot_taken`. Otherwise
-     it does nothing, and leaves the slot open.
-   - **`am_chipset_disk_output` (decision 2's output side),** called by the
-     drive at each word boundary.
-     - **Before `dsk_wstarted`:** it returns "no word", and the surface
-       keeps its content.
-     - **After the start, with a word queued:** it returns the oldest word,
-       and `dsk_dat` takes that word.
-     - **After the start, with the FIFO empty and `dsk_lencnt > 0`:** it
-       returns "no word" and increments `dsk_underruns` (**C-F2**).
-   - **Completion.** When a take empties the FIFO with `dsk_lencnt == 0`, it
-     raises DSKBLK and clears `dsk_active`.
-   - WORDSYNC still does not gate writes.
+- It is set:
+  - by an arriving word (M-6);
+  - by a write slot's fetch (`:5524-5525`, as ratified);
+  - by a CPU write to DSKDAT `$026` (`:2058`).
+- The write serializer's take does **not** touch it.
+- So DSKDATR's read-back (CC-27) and WORDEQUAL (M-8) are unchanged in both
+  directions.
 
-5. **The rate (decision 8 retired).**
-   - The three slots per line stay the allocation.
-   - The drive layer's cadence is the rate.
-   - The FIFO decouples the two.
+**3. Arming and clearing.**
 
-6. **The blitter (ADR-0036 D6, a consequence and not an amendment).**
-   - `dma_slot_taken` is set only by a slot that transfers, which is D6's own
-     wording.
-   - A read slot with an empty FIFO was already open.
-   - **A write slot with a full FIFO, or with nothing left to fetch, is now
-     open too.** That is newly observable during disk writes.
+- **What "arms" means.** A DSKLEN write with bit 15 set, when the previous
+  write's bit 15 was also set, *"starts the DMA"* (comment `:2015-2016`; code `:2038-2042`). This
+  includes a re-arm while a transfer is active.
+- **At every arming:** `dsk_fifo_n = 0` and `dsk_wstarted = 0`, and the
+  counter is latched as today. Queued words are discarded.
+- **At every bit-15-clear write** (the disarm, `:2043-2046`): the same
+  clearing.
+- **Unchanged:** `dsk_synced`, as ratified.
+- **The dissent.** WinUAE does *not* clear on a re-arm while active: a read
+  keeps its state and updates only the length (`disk.cpp:4699-4704`), and a
+  write returns (`:4742-4745`). vAmiga clears at every arm
+  (`DiskControllerRegs.cpp:52-91`).
 
-### A1.3 — Why these rules, over the emulators' alternatives
+**4. Read (amends decision 3).**
 
-- **Gated admission (WinUAE), not an ungated FIFO with drop-oldest
-  (vAmiga).**
-  - It keeps M-6 true without a second, data-carrying input path.
-  - It makes idle and suspended overflow impossible by construction.
-  - An ungated FIFO's contents are never CPU-observable under CC-27.
-- **Live sampling per slot (vAmiga), not a snapshot once per line
-  (WinUAE).**
-  - It is decision 3's existing per-slot structure.
-  - It is lossless at depth 3. Peak read occupancy is **2**: at most two
-    words complete in the 223–224 CCK gap between `$0B` and the next `$07`.
-  - WinUAE's snapshot is recorded as the dissent.
-- **Write DSKBLK at the take of the last word (WinUAE), not at the last fetch
-  (vAmiga).**
-  - It is the later instant.
-  - Under it, a program's step-5 `$4000` cannot cut the tail.
-  - vAmiga's own comment doubts its immediate flush.
-- **The serializer starts only after the first fetch (WinUAE `fifo_filled`).**
-  - Arming falls at any phase of the 112-CCK word cadence, and the first
-    fetch comes up to one line later.
-  - Starting earlier would make every write begin with an underrun.
-  - After the start, three fetch slots per line against at most two takes
-    keep the minimum occupancy at 1.
-- **Not imported:** WinUAE's rotation stall on a full FIFO, and vAmiga's
-  head that rotates only while writing. Both are emulator devices. A
-  surface moves with time, and node01AA gives the index *"once for each
-  revolution of its motor"*.
+- **The serializer path is unchanged and ungated** (M-6). An arriving word
+  sets DSKBYT/DATA, `dsk_dat`, WORDEQUAL and DSKSYN, and follows WORDSYNC's
+  sync and resync rules as ratified.
+- **Admission.** The word **also** enters the FIFO when all of these hold:
+  `dsk_active`, read direction, DMACON DMAEN and DSKEN set, the ratified
+  WORDSYNC `accepted` test (`:3147-3152`), and `dsk_lencnt > 0`.
+  - If the FIFO has room, the word is pushed and `dsk_lencnt--`.
+  - If the FIFO is full, `dsk_overflows++` (**C-F1**).
+- **A read slot.** Under the same gate, a slot at `$07`/`$09`/`$0B` moves the
+  oldest queued word to chip RAM, then `dsk_pt += 2` (masked). An empty FIFO
+  leaves the slot open.
+- **Completion.** When a slot empties the FIFO and `dsk_lencnt == 0`, the
+  controller raises DSKBLK and clears `dsk_active` and `dsk_synced`.
+- **Suspend (M-11, CHANGED).** While DMAEN or DSKEN is clear:
+  - arrivals are **not admitted**, so they are lost;
+  - queued words **stay**, and move when the bits return.
+
+  Ratified M-11 kept the **last** arrival across a suspend
+  (`tests/machine/test_disk_dma.c:1341-1344`). After A1, up to three words
+  queued **before** the suspend survive, and nothing from during it.
+
+**5. LENGTH 0 keeps its ratified meaning.**
+
+- **Ratified:** decrement-then-test, *"a LENGTH of 0 wraps and runs 65,536
+  words"* (`:5568-5571`; `am_chipset.h:1975-1979`).
+- **Under A1:** `dsk_lencnt` is latched as **65,536** when LENGTH is 0, and as
+  LENGTH otherwise. The `> 0` tests then give exactly the ratified count.
+- **The dissent.** Both emulators finish at once:
+  - vAmiga raises DSKBLK immediately (`DiskControllerRegs.cpp:66-67`);
+  - WinUAE finishes a read immediately when `dma_enable` holds
+    (`disk.cpp:4730-4733`), and a length-0 write returns without starting
+    (`:4735-4737`).
+
+**6. Write (amends decision 4).**
+
+- **A write slot.** Under the gate, with `dsk_lencnt > 0` and room in the
+  FIFO, the slot fetches a RAM word into the FIFO:
+  - `dsk_dat` takes the word (item 2);
+  - `dsk_pt += 2`;
+  - `dsk_lencnt--`.
+- **The serializer starts** when, after a fetch, the FIFO holds **three
+  words**, or holds **every remaining word** (`dsk_lencnt == 0`, count > 0).
+  - *Why:* arming falls anywhere in the slot window and the word cadence. A
+    serializer started earlier underruns. The sweep's variant that started
+    at the first `$0B` slot holding a word gave 1,784 underruns at 112 CCK.
+- **`am_chipset_disk_output`** (amends decision 2's output side) is called by
+  the drive at each word boundary. It returns whether a word is present.
+  - It **takes** a word only when all of these hold: `dsk_active`, write
+    direction, the DMACON gate open, and `dsk_wstarted`. This matches
+    WinUAE's serializer gate (`disk.cpp:3962`).
+  - If a word is queued, it returns the oldest one.
+  - If the FIFO is empty and `dsk_lencnt > 0`, it returns none and
+    increments `dsk_underruns` (**C-F2**).
+  - In every other case, it returns none.
+- **Completion.** When a take empties the FIFO and `dsk_lencnt == 0`, the
+  controller raises DSKBLK and clears `dsk_active`.
+  - This runs **outside `am_chipset_tick`**, so `am_chipset_disk_output`
+    re-derives IPL itself. It becomes a new caller of ADR-0023 D3's second
+    derivation point, exactly as `am_chipset_disk_input` already is (see its
+    comment, *"this function runs OUTSIDE am_chipset_tick"*, `:3181-3190`).
+  - Under §16.3, a drive call now mutates `intreq` and `dsk_active`.
+  - Gate 3 rewrites the header's output contract.
+- **WORDSYNC does not gate writes**, as ratified.
+
+**7. The rate (retires decision 8).** The three slots per line stay the
+allocation, and the drive layer's cadence is the rate. The FIFO decouples
+the two.
+
+**8. The blitter.**
+
+- **ADR-0036 D6's rule is unchanged.** `dma_slot_taken` is set *"at the point
+  where each actually performs its transfer"* (`0036:570-572`).
+- **It gains one observable.** A write slot with a full FIFO, or with nothing
+  left to fetch, is now open.
+- **One set site.** `dsk_tick` sets `dma_slot_taken` at a **single** site,
+  after either a read move or a write fetch. That keeps
+  `tests/check_blitter_structure.sh` check (3)'s *exactly four* writers
+  (`:139-155`), so ADR-0036 D11.7 is not amended.
+
+**9. Bench posture.** With a NULL storage view, `dsk_tick` returns before any
+slot (`:5511-5513`) while admission stays live. The FIFO therefore fills,
+and `dsk_overflows` climbs. This is stated, not fixed: the bench posture
+exists so tests can inspect the model without any memory transfer.
+
+### A1.3 — Why these rules
+
+**Gated admission (WinUAE) rather than vAmiga's ungated FIFO with
+drop-oldest.**
+- It keeps M-6's serializer path the only ungated one.
+- It makes overflow impossible while idle.
+- An ungated FIFO's contents are never CPU-visible: neither emulator returns
+  them on a CPU read of `$008` (WinUAE has no `case 0x008` in its read
+  switch, `custom.cpp:14567-14571`).
+
+**Live sampling per slot (vAmiga) rather than WinUAE's once-per-line
+request.**
+- It is decision 3's existing per-slot structure.
+- The sweep shows it lossless on read at every arming phase and word phase,
+  in both same-CCK orders and both line parities.
+- Peak occupancy is **2** at 112–120 CCK and **3** at 100–111 CCK.
+- WinUAE's snapshot is recorded as the dissent.
+
+**Serializer start at a full FIFO (or all remaining words).**
+- This is the rule that makes the hybrid lossless on write.
+- The sweep gives zero underruns at every phase and order, both parities,
+  100–120 CCK and lengths 1–3.
+- Its nearest emulator analogue is WinUAE's `fifo_filled` together with its
+  once-per-line fetch requests (`disk.cpp:3962`, `:5015`; `custom.cpp:12526-12531`),
+  which fill a whole window before the serializer sees an empty FIFO.
+- It is graded as **this model's convention**, verified by exhaustion, not as
+  an emulator rule.
+
+**Write DSKBLK at the take of the last word (WinUAE) rather than at the last
+fetch (vAmiga).**
+- vAmiga's own comment gives the reason. It rejected its deferred-flush
+  approach *"because the disk IRQ would be triggered before the last byte
+  has been written"*, and flushed immediately instead
+  (`DiskController.cpp:463-466`).
+- A DSKBLK at the last take is the instant after the last word leaves.
+
+**The take is gated on DMACON (WinUAE `disk.cpp:3962`).** An ungated take
+would drain the FIFO during a suspend.
+
+**LENGTH 0 keeps the ratified 65,536-word wrap**, rather than the emulators'
+immediate finish. This is §6.5: the ratified behaviour is not changed without
+a source that decides it, and neither emulator cites one.
+
+**Not imported:** WinUAE's rotation stall on a full FIFO, and vAmiga's head
+that rotates only when writing. Both are emulator devices.
 
 ### A1.4 — Hypotheses and conventions
 
+**Hypotheses.**
+
 | id | statement | grade | confirmed by |
 |---|---|---|---|
-| **H-F1** | gated read admission | emulator (WinUAE); vAmiga dissents | host bench (A1.5); Kickstart 1.3 reading a synthesised track through R0462 with no lost word |
-| **H-F2** | read length at admission; DSKBLK when the FIFO drains | both emulators' read DSKBLK instant | the same |
-| **H-F3** | clear at every arm and disarm | both emulators clear at arming | the same |
-| **H-F4** | live per-slot sampling | vAmiga; WinUAE dissents | host bench peak = 2 |
-| **H-F5** | write fetch capped; serializer starts after the first fetch; DSKBLK at the last take | WinUAE; vAmiga dissents on DSKBLK | host bench; Kickstart 1.3 writing a track read back through R0462 |
-| **depth 3** | three words | both emulators; the primary floor is 2 | the same |
-| **C-F1** | read overflow: not admitted, counted | convention, unreachable by A1.3's derivation | `dsk_overflows` = 0 in every A1.5 phase |
-| **C-F2** | write underrun after the start: nothing returned, counted | convention, unreachable by A1.3's derivation | `dsk_underruns` = 0 in every A1.5 phase |
+| **H-F1** | gated read admission | WinUAE; vAmiga dissents | A1.5; Kickstart 1.3 reading through R0462 with no lost word |
+| **H-F2** | read length counted at admission; DSKBLK when the FIFO drains | both emulators' read DSKBLK instant | the same |
+| **H-F3** | clear at every arming (including a re-arm while active) and at every disarm | vAmiga; **WinUAE dissents on a re-arm while active** | hardware evidence |
+| **H-F4** | live per-slot sampling | vAmiga; WinUAE dissents | A1.5 period sweep |
+| **H-F5** | the write fetch is capped by the remaining length; the serializer starts at a full FIFO or all remaining words; the take is gated on DMACON; DSKBLK at the last take | WinUAE for the cap, the gate and the DSKBLK instant; the start rule is **this model's convention** (A1.3) | A1.5; Kickstart 1.3 writing a track read back through R0462 |
+| **depth 3** | three words | both emulators; primary floor 2 | the same |
+
+**Conventions.**
+
+| id | statement | grade | confirmed by |
+|---|---|---|---|
+| **C-F1** | read overflow: not admitted, counted | disclosure, **reachable only after a DMACON suspend that spans a slot window** (sweep: 8,439 of 283,360 suspend cases; 0 without a suspend) | A1.5 asserts both |
+| **C-F2** | write underrun after the start: nothing returned, counted | disclosure, **reachable only after such a suspend** (sweep: 8,439 cases; 0 without a suspend) | A1.5 asserts both |
+| **LENGTH 0** | 65,536 words, as ratified | ratified; both emulators dissent | hardware evidence |
+| **M-11 (changed)** | during a suspend, arrivals are lost and queued words stay | this model's convention | software relying on suspend-resume without loss |
 
 ### A1.5 — Acceptance (Gate 3 defines; Gate 4 runs)
 
-**Host tests.** The bench feeds words at **112 CCK per word**, with no drive
-layer.
+**Host tests.** The bench feeds words with no drive layer. Each case runs at
+**every arming CCK over a long/short line pair**, at **every word phase**, in
+**both same-CCK orders**, from **both line parities**, and at word periods of
+**100–120 CCK**.
 
 - **Read:**
-  - arming at every hpos phase of a line;
   - with and without WORDSYNC;
   - resync mid-read;
-  - DSKEN and DMAEN toggled mid-read;
-  - re-arming without an intervening `$4000`.
+  - re-arming without `$4000`;
+  - LENGTH 0 counting 65,536 words.
 
-  In every case: every admitted word reaches RAM in order, the peak
-  occupancy is ≤ 2, `dsk_overflows` = 0, and DSKBLK fires at the slot that
-  moves the last word.
+  Every admitted word reaches RAM in order, peak occupancy is ≤ 3,
+  `dsk_overflows` = 0, and DSKBLK fires at the slot that moves the last word.
 - **Write:**
-  - arming at every phase;
-  - a DMACON suspend mid-write;
-  - lengths 1, 2, 3 and a full track.
+  - lengths 1, 2 and 3, and a full track.
 
-  In every case: the words are taken contiguously, with no underrun after
-  the start, and DSKBLK fires at the last take.
+  Words are taken contiguously, `dsk_underruns` = 0, and DSKBLK fires at the
+  last take.
+- **Suspend (read and write):** DMACON windows across the slot grid.
+  - The counters are **> 0 only** in windows that span a slot window, and
+    **= 0** everywhere else.
+  - The sweep's classification is reproduced by the unit under test.
 - **Serializer unchanged:** DSKBYT, WORDEQUAL and DSKSYN behave identically
-  with the FIFO full, empty, and the controller idle (M-6).
-- **Blitter:** a write slot with a full FIFO is open (ADR-0036 D6).
-- **R0416's `tests/machine/test_disk_dma.c`** is re-derived against A1.2.
-  Each assertion that relied on `dsk_datpend` is dispositioned.
-- **Gate 3 sweeps and dispositions:** `sizeof(am_machine_t)` asserted at its
-  two sites, and every source reference to `dsk_datpend`.
+  with the FIFO full, empty and idle (M-6). `dsk_dat` is identical to the
+  ratified value in both directions.
+- **Blitter:** a write slot with a full FIFO is open, and check (3) still
+  counts four writers.
+
+**R0416's `tests/machine/test_disk_dma.c`** is re-derived **by behaviour**:
+- group 3 (`:820`), read timing;
+- group 6 (`:1070`), write DMA, whose harness drains the output at every
+  fetch (`:381-393`) and must follow the serializer's start;
+- group 9 (`:1274`), whose resume assertion (`:1341-1344`) changes with M-11.
+
+Every changed assertion is listed with its reason.
+
+**Gate 3** also asserts `sizeof(am_machine_t)` at its sites, and dispositions
+every source reference to `dsk_datpend`.
 
 **Integration.** Kickstart 1.3 reading and writing through R0462 (ADR-0061)
 is the second confirmation. It is serialised after this release.
@@ -578,40 +677,59 @@ is the second confirmation. It is serialised after this release.
 
 - **Keep the one-word buffer and pace the drive.** Rejected: the interface
   has no handshake, and a surface moves with time.
-- **Drive-side flow control.** Rejected on the same primary ground.
-- **vAmiga's rules in full, or WinUAE's in full.** Rejected where A1.3 says
-  why. Each is recorded as a dissent.
-- **Depth 2, the primary floor.** Rejected: it is lossless only under live
-  sampling at exact phases, and both emulators use 3.
-- **Modelling WinUAE's DSKLEN = 1 special case or WinUAE master's
-  last-word race.** Rejected. Decision 5's reasoning on documented bugs
-  stands, and only hardware evidence reopens them.
+- **Drive-side flow control.** Rejected on the same ground.
+- **vAmiga's rules in full.** Rejected:
+  - an ungated FIFO with drop-oldest;
+  - DSKBLK at the fetch, which its own comment distrusts;
+  - a head that rotates only when writing.
+- **WinUAE's rules in full**, including the once-per-line snapshot and the
+  rotation stall. Rejected: the stall is an emulator device, and the snapshot
+  would replace decision 3's per-slot structure with no sourced gain.
+- **Serializer start at the first fetch, or at the first `$0B`.** Rejected:
+  the sweep shows underruns.
+- **LENGTH 0 finishing at once, as both emulators do.** Rejected under §6.5;
+  recorded as a dissent.
+- **Depth 2, the primary floor.** Rejected on margin: at 111 CCK per word the
+  read peak is 3.
+- **WinUAE's DSKLEN = 1 special case, and WinUAE master's "last word may not
+  come in" race.** Rejected. Decision 5's reasoning stands.
 
 ### A1.7 — Register
 
 | item | class | owner | trigger |
 |---|---|---|---|
-| H-F1, H-F2, H-F3, H-F5, depth 3 | hypotheses | R0464, then Platform Input | a lost or stale word in A1.5 or in R0462's Kickstart runs; hardware evidence of Paula's FIFO |
-| H-F4, with WinUAE's once-per-line sampling as dissent | hypothesis | Platform Input | hardware evidence of DMAL request timing |
-| Write DSKBLK instant, with vAmiga's at-fetch as dissent | hypothesis | Platform Input | a trackdisk write failure traced to it; hardware evidence |
-| C-F1, `dsk_overflows` | convention | Platform Input | the counter > 0 on any run |
-| C-F2, `dsk_underruns` | convention | Platform Input | the counter > 0 on any run |
-| Words completing during a DMACON suspend are lost (M-11, restated) | disclosure | Platform Input | software relying on suspend-and-resume without loss |
-| ADR-0036 D6: write slots open to the blitter when the FIFO is full | consequence | Platform Input | a blitter timing difference observed during disk writes |
+| H-F1, H-F2, H-F5, depth 3 | hypotheses | R0464, then Platform Input | a lost or stale word in A1.5 or in R0462's Kickstart runs; hardware evidence |
+| H-F3: clear on a re-arm while active (WinUAE dissents) | hypothesis | Platform Input | software that re-arms mid-transfer and expects its queued words; hardware evidence |
+| H-F4: live per-slot sampling (WinUAE's once-per-line dissents) | hypothesis | Platform Input | hardware evidence of DMAL request timing |
+| The serializer start rule | convention (this model's) | Platform Input | a write failure traced to the start instant; hardware evidence |
+| Write DSKBLK at the last take (vAmiga's at-fetch dissents) | hypothesis | Platform Input | a trackdisk write failure traced to it |
+| C-F1 `dsk_overflows`, C-F2 `dsk_underruns` | disclosures | Platform Input | a counter > 0 on any run without a DMACON suspend |
+| M-11 changed | convention | Platform Input | software relying on suspend-resume without loss |
+| LENGTH 0 = 65,536 (both emulators dissent) | ratified behaviour kept | Platform Input | hardware evidence |
+| Same-CCK ordering of the drive call against `dsk_tick` | covered by A1.5 (both orders) | R0464 Gate 3 | a test that depends on one order |
+| The 112-CCK margin: peak 2 at ≥ 112, 3 at 100–111 | measured margin | Platform Input | a drive cadence below 100 CCK per word |
+| ADR-0036 D6 observable: write slots open when full or finished | consequence | Platform Input | a blitter timing difference during disk writes |
+| Bench-posture counters climb with NULL storage | disclosure | R0464 Gate 3 | a bench test reading the counters |
 
 ### A1.8 — What Francesco is asked to ratify
 
-1. **The change to a validated controller.**
-   - *What:* a three-word FIFO replaces the one-word buffer, with the
-     read and write rules of A1.2.
+1. **The change to a validated controller: a three-word FIFO.**
    - *Why:* without it, about half of a real drive's words are lost.
-   - *Cost:* R0416's controller test is re-derived, `am_chipset_t` grows,
-     and the depth and rules are hypotheses until Kickstart reads and writes
-     through R0462.
-2. **Gated admission over vAmiga's ungated FIFO.**
-   - *Why:* it keeps the ratified M-6 serializer path the only ungated one.
-   - *Cost:* none observable under CC-27.
-3. **The write DSKBLK instant at the last take.**
-   - *Why:* it is the later instant, and a program cannot cut the tail.
-   - *Alternative:* vAmiga's at the last fetch.
-4. **The blitter-visible consequence during disk writes** (A1.2 item 6).
+   - *Cost:* R0416's test is re-derived, `am_chipset_t` grows, and the depth
+     and rules stay hypotheses until Kickstart reads and writes through
+     R0462.
+2. **The serializer start rule and DMACON-gated takes.**
+   - *Why:* they make the write path lossless in every phase (the sweep).
+   - *Alternative:* adopt WinUAE's once-per-line requests.
+3. **C-F1 and C-F2 as disclosures reachable only after a suspend.**
+   - *Why:* words cannot be kept across a suspend that spans a slot window
+     without inventing storage.
+4. **M-11's change.**
+   - *Cost:* the last arrival during a suspend is no longer kept; the queued
+     words from before it are.
+5. **LENGTH 0 kept at 65,536 words**, against both emulators' immediate
+   finish.
+   - *Why:* §6.5; no source decides it.
+6. **The re-arm-while-active clear**, against WinUAE's length-only update.
+   - *Why:* it matches the ratified arming, which re-latches the counter.
+7. **The blitter-visible open write slot.**

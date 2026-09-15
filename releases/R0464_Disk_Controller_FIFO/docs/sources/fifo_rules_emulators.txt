@@ -81,3 +81,19 @@ WinUAE disk.cpp:
 vAmiga DiskController.cpp:
  335-338  writeByte: if (fifoIsEmpty()) { if (state == DriveDmaState::FLUSH) setState(DriveDmaState::OFF);
  343-346  u8 outgoing = readFifo(); if (drive) drive->write8AndRotate(outgoing);   (the head rotates only when writing: an emulator device)
+
+5. ADDED AFTER GATE 2 ATTEMPT 1 (2026-09-15): CONDITIONALS, LENGTH 0, THE CPU READ SWITCH
+------------------------------------------------------------------------------------------
+WinUAE disk.cpp (DSKLEN):
+ 4699  if ((v & 0x8000) && (prevlen & 0x8000)) {
+ 4700-4704  if (dskdmaen == DSKDMA_READ && !(v & 0x4000)) { "// update only currently active DMA length, don't change DMA state" ... return; }
+ 4730-4733  if (dsklength == 0 && dma_enable) { disk_dmafinished (); return; }
+ 4735-4737  if ((v & 0x4000) && (prevlen & 0x4000)) { if (dsklength == 0) return;
+ 4742-4745  if (dskdmaen == DSKDMA_WRITE) { write_log(_T("warning: Disk write DMA length rewrite %d -> %d\n"), ...); return; }
+ (so the clears quoted in section 2 at 4705-4706 and 4746-4747 do not run on a re-arm while active)
+vAmiga DiskControllerRegs.cpp:
+ 66-67  "// Only proceed if there are bytes to process"  if ((dsklen & 0x3FFF) == 0) { paula.raiseIrq(IrqSource::DSKBLK); return; }
+vAmiga DiskController.cpp:
+ 463-466  "I'm unsure of the timing-accurate approach works properly, because the disk IRQ would be triggered before the last byte has been written. Hence, we play safe here and flush the FIFO immediately."
+WinUAE custom.cpp (the CPU read switch):
+ 14567  case 0x002: v = DMACONR(hpos); break;   ... 14571  case 0x00A: v = JOY0DAT(); break;   (no case 0x008)

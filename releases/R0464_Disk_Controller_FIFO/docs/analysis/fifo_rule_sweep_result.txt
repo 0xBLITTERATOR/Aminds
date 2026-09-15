@@ -1,0 +1,46 @@
+R0464 — exhaustive sweep of the repaired FIFO rules (session, 2026-09-15)
+=========================================================================
+Program: fifo_rule_sweep.c. It is session analysis evidence, not project
+code and not a test. Build it with `gcc -O2`; one run takes about 73 s.
+
+What it models, per colour clock:
+- Lines alternate 227 and 228 CCK, starting from either parity.
+- Disk slots fall at hpos 7, 9 and 11.
+- A word boundary occurs every P CCK, at every phase.
+- Both same-CCK orders of the drive event against the slot are covered.
+- Arming is tried at every CCK over one long/short line pair.
+- A DMACON gate can be closed over a window.
+
+Read rules:
+- Admit a word only if active, gate open, lencnt > 0 and n < 3; if n = 3,
+  count an overflow.
+- A slot, when active with the gate open, moves one word if n > 0.
+- Done when n = 0 and lencnt = 0.
+
+Write rules:
+- A slot, when active with the gate open, fetches one word if lencnt > 0
+  and n < 3.
+- The serializer STARTS when n = 3, or when lencnt = 0 with n > 0.
+- A take happens only when active, the gate is open and the serializer has
+  started. If n > 0 it takes a word; otherwise, if lencnt > 0, it counts an
+  underrun.
+- Done when n = 0 and lencnt = 0.
+
+Result:
+
+P=100..111  read peak 3, read overflow 0; write underruns 0
+P=112..120  read peak 2, read overflow 0; write underruns 0
+            read and write complete in every case (length 12)
+write length 1, 2, 3 at P=112: 0 bad cases
+DMACON suspend windows (P=112, 283,360 cases: start 300..759, 11 durations,
+  phase step 4, both orders):
+  read overflow cases 8,439; write underrun cases 8,439
+  -> both conventions are reachable ONLY after a suspend, and never
+     without one.
+
+A previous variant, with the serializer started at the first $0B slot that
+holds a word, still gave 1,784 write underruns at P=112. That is why the
+start rule is "FIFO full or all remaining words queued".
+
+The reviewer's own Python sweep (Gate 2 attempt 1) found the same 8,439
+read-overflow count under suspend.
