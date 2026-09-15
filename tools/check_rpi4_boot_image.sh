@@ -123,7 +123,11 @@ fi
 # PASS, not a FAIL; a real unresolved reference still fails the
 # no-undefined check. This restores 14/14 under LTO without weakening
 # the guarantee (D3).
-for f in memset memcpy snprintf; do
+# R0463 (ADR-0060 S2 point 1): memcmp and strchr join the set, for FatFs.
+# Until a caller is linked they are unreferenced and LTO drops them, so the
+# "inlined away" branch passes for them; tests/check_fatfs_vendoring.sh
+# disassembles a non-LTO object of freestanding.c in the host `verify` as well.
+for f in memset memcpy snprintf memcmp strchr; do
     if "${NM}" "${ELF}" 2>/dev/null | grep -qE "^[0-9a-f]+ [Tt] ${f}\$"; then
         echo "  [PASS] ${f} resolves to a local definition in src/hal/rpi4"
     elif "${NM}" -u "${ELF}" 2>/dev/null | grep -qE "[[:space:]]${f}\$"; then
@@ -133,21 +137,17 @@ for f in memset memcpy snprintf; do
         echo "  [PASS] ${f} inlined away under LTO (no undefined reference remains)"
     fi
 done
-# memset and memcpy must not have been compiled into calls to themselves.
-if "${OBJDUMP}" -d "${ELF}" 2>/dev/null \
-   | awk '/^[0-9a-f]+ <memset>:/,/^$/' | grep -qE 'bl[[:space:]]+.*<memset>'; then
-    echo "  [FAIL] memset contains a call to memset - the loop was pattern-matched back into a libc call"
-    FAIL=1
-else
-    echo "  [PASS] memset does not call itself"
-fi
-if "${OBJDUMP}" -d "${ELF}" 2>/dev/null \
-   | awk '/^[0-9a-f]+ <memcpy>:/,/^$/' | grep -qE 'bl[[:space:]]+.*<memcpy>'; then
-    echo "  [FAIL] memcpy contains a call to memcpy - the loop was pattern-matched back into a libc call"
-    FAIL=1
-else
-    echo "  [PASS] memcpy does not call itself"
-fi
+# memset, memcpy, memcmp and strchr must not have been compiled into calls to
+# themselves.
+for f in memset memcpy memcmp strchr; do
+    if "${OBJDUMP}" -d "${ELF}" 2>/dev/null \
+       | awk "/^[0-9a-f]+ <${f}>:/,/^\$/" | grep -qE "bl[[:space:]]+.*<${f}>"; then
+        echo "  [FAIL] ${f} contains a call to ${f} - the loop was pattern-matched back into a libc call"
+        FAIL=1
+    else
+        echo "  [PASS] ${f} does not call itself"
+    fi
+done
 
 # ------------------------------------------------------------------
 # R0375. The guest binary is embedded byte-for-byte, not rebuilt: a
@@ -196,7 +196,40 @@ for SRCF in am_audio_rpi4.c am_pwm_dma_rpi4.c am_audio_rs_window.c; do
         echo "  [FAIL] ${SRCF} makes ${NM_} mailbox reference(s) - the producer would recurse through the mailbox wait hook"
         FAIL=1
     fi
+    # R0463 (ADR-0059 D3 item 2, "Enforcement"): the audio path runs as the
+    # storage driver's wait hook too, so it makes no storage call - no block
+    # device, no storage file, no SHA-256, no FatFs call or disk_* seam.
+    NS=$(printf '%s\n' "${CODE}" | grep -cE 'am_sd_rpi4_|am_storage_|am_sha256_|disk_(initialize|status|read|write|ioctl)|\bf_(mount|open|close|read|write|lseek|sync|opendir|readdir|closedir)[[:space:]]*\(' || true)
+    if [ "${NS}" -eq 0 ]; then
+        echo "  [PASS] ${SRCF} makes no storage call (no am_sd_rpi4_*, am_storage_*, am_sha256_*, FatFs or disk_*)"
+    else
+        echo "  [FAIL] ${SRCF} makes ${NS} storage reference(s) - the producer runs inside the storage driver's wait hook (ADR-0059 D3)"
+        FAIL=1
+    fi
 done
+
+# R0463 (specs/sd_storage_path.md §1.1; ADR-0059 D3): the EMMC2 block device
+# runs inside a wait hook's caller chain, so it never prints and never calls
+# the mailbox (the stage reads the mailbox base clock and hands it in).
+echo "=== Checking the EMMC2 block device never prints and never calls the mailbox (R0463) ==="
+SDF="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/src/hal/rpi4/am_sd_rpi4.c"
+if [ ! -f "${SDF}" ]; then
+    echo "  [FAIL] am_sd_rpi4.c not found"
+    FAIL=1
+else
+    SDCODE=$(sed -e 's://.*$::' "${SDF}" | perl -0777 -pe 's{/\*.*?\*/}{}gs')
+    NU=$(printf '%s\n' "${SDCODE}" | grep -cE 'uart0_|printf|puts' || true)
+    # The mailbox's call machinery, case-sensitive: the driver legitimately
+    # holds a field named mbox_base_clock_hz, which the stage fills (R0463
+    # Gate 3: a case-insensitive "mbox" matched that field name four times).
+    NM_=$(printf '%s\n' "${SDCODE}" | grep -cE 'am_fb_rpi4_|mbox_call|g_mbox|MBOX_' || true)
+    if [ "${NU}" -eq 0 ] && [ "${NM_}" -eq 0 ]; then
+        echo "  [PASS] am_sd_rpi4.c makes no print and no mailbox call"
+    else
+        echo "  [FAIL] am_sd_rpi4.c makes ${NU} print and ${NM_} mailbox reference(s) (spec §1.1: no print inside this unit)"
+        FAIL=1
+    fi
+fi
 # ------------------------------------------------------------------
 # R0456 (ADR-0052 Amendment A1.1/A1.5). LTO inlines am_fb_rpi4_flip into
 # its one caller (main.c's gov_present_and_track), so the DISASSEMBLY
