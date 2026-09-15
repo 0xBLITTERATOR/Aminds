@@ -51,7 +51,14 @@ read that card itself.
 - **Attempt 5 returned PASS WITH CONDITIONS.** It ran blind, on Fable, a
   rule-14 deviation.
 - **ADR-0059 revision 7 applies every condition**, and was **ratified by
-  Francesco on 2026-09-15**. Gate 1 is next.
+  Francesco on 2026-09-15**.
+- **Gate 1 CLOSED 2026-09-15.** The specification is
+  `specs/sd_storage_path.md`, with the controller sequence from Part A2 §3,
+  card identification from the Physical Layer §4.2, the timeouts, the
+  divider rule, the load and quiet interval, SHA-256 from FIPS 180-4, and
+  the validation criteria. Its new conventions (CONV-SD4 to CONV-SD8) and
+  interpretation I-SD1 are registered. Gate 3 (Opus) is next, and needs
+  dosfstools and mtools installed on the development host.
 
 **Both SD Association specifications are received and pinned** (Physical
 Layer 9.10 and Host Controller Part A2 4.20), so ADR-0060 S1's condition on

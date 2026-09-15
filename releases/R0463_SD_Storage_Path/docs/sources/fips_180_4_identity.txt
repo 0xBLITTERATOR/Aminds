@@ -1,0 +1,22 @@
+FIPS PUB 180-4, Secure Hash Standard (SHS) — identity record (R0463 Gate 1)
+=========================================================================
+Why this record exists: ADR-0059 D9 (revision 7, ratified 2026-09-15) says
+the SHA-256 printed by boots 1 and 2 is written by Aminds from FIPS 180-4.
+Gate 2 attempt 5's condition C-3 asked for that source to be recorded.
+
+Considered under Manifest §4.3.1, with its reliability evaluated:
+  - It is the defining document for SHA-256, published by NIST.
+  - An implementation is checked against NIST's published example values.
+
+Source   https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.180-4.pdf
+         (DOI 10.6028/NIST.FIPS.180-4), fetched 2026-09-15
+sha256   0455b406d89648d20cbde375561e19c245b9815e894164c2670772e3d54deb82
+size     833,315 bytes; 36 pages
+title    "FIPS PUB 180-4 FEDERAL INFORMATION PROCESSING STANDARDS PUBLICATION
+         Secure Hash Standard (SHS)", August 2015
+use      §4.2.2 SHA-224 and SHA-256 Constants; §5.1.1 padding; §5.3.3 the
+         initial hash value; §6.2 the SHA-256 algorithm.
+vectors  The document refers to NIST's CSRC examples page ("…examples.html",
+         Appendix A). Gate 3 fetches and pins those values.
+Not committed: the file is kept in the session scratchpad. This record
+carries its identity only.
