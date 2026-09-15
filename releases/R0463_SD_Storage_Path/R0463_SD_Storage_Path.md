@@ -50,8 +50,8 @@ read that card itself.
 - **Attempt 4 FAILed** on two local blockers.
 - **Attempt 5 returned PASS WITH CONDITIONS.** It ran blind, on Fable, a
   rule-14 deviation.
-- **ADR-0059 revision 7 applies every condition** and is with Francesco for
-  ratification.
+- **ADR-0059 revision 7 applies every condition**, and was **ratified by
+  Francesco on 2026-09-15**. Gate 1 is next.
 
 **Both SD Association specifications are received and pinned** (Physical
 Layer 9.10 and Host Controller Part A2 4.20), so ADR-0060 S1's condition on

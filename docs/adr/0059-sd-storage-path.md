@@ -1,12 +1,12 @@
 # ADR-0059 — The SD storage path: a disk image loaded and written back only while the machine is stopped
 
-- **Status:** **PROPOSED 2026-09-13, revision 7. AWAITING FRANCESCO'S RATIFICATION.**
+- **Status:** **RATIFIED by Francesco 2026-09-15 ("ratifico ADR-0059"), revision 7.**
   - Gate 2 attempt 5 (blind; Fable, a rule-14 deviation) returned **PASS
     WITH CONDITIONS** on revision 6. Revision 7 applies every condition and
     minor; the mapping is
     `releases/R0463_SD_Storage_Path/docs/gate2_attempt5_disposition.md`.
   - The review history moves to the release's `docs/adr_history.md` at
-    Gate 5.
+    Gate 5. Next: R0463 Gate 1.
 - **Date:** 2026-09-13
 - **Release:** R0463, milestone **Platform Input** (Roadmap v1.5).
   - Gate 0 record: `releases/R0463_SD_Storage_Path/docs/research_gate0.md`.
