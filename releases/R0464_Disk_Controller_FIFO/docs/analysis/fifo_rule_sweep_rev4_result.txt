@@ -1,0 +1,135 @@
+R0464 A1 revision 4 sweep — output of fifo_rule_sweep_rev4.c
+source sha256 185207c0a815c5c8b02c5babe9d57cec378e0f783e6f67c5198512761afeb46a
+built: gcc -O2 -std=c11 -Wall -Wextra; run 2026-09-15 on the development host (arm64), 656 s
+Analysis output, not a test (A1.5 moves an extended oracle into tests/host/ at Gate 3).
+Write DSKBLK at the serializer boundary after the last take; checks include stored-before-DSKBLK.
+
+R0464 A1 rev4 sweep
+PAL P=100 read_peak=3 read_ovf=0 read_notdone=0 | write_cases=182000 write_underruns=0 write_bad=0
+PAL P=101 read_peak=3 read_ovf=0 read_notdone=0 | write_cases=183820 write_underruns=0 write_bad=0
+PAL P=102 read_peak=3 read_ovf=0 read_notdone=0 | write_cases=185640 write_underruns=0 write_bad=0
+PAL P=103 read_peak=3 read_ovf=0 read_notdone=0 | write_cases=187460 write_underruns=0 write_bad=0
+PAL P=104 read_peak=3 read_ovf=0 read_notdone=0 | write_cases=189280 write_underruns=0 write_bad=0
+PAL P=105 read_peak=3 read_ovf=0 read_notdone=0 | write_cases=191100 write_underruns=0 write_bad=0
+PAL P=106 read_peak=3 read_ovf=0 read_notdone=0 | write_cases=192920 write_underruns=0 write_bad=0
+PAL P=107 read_peak=3 read_ovf=0 read_notdone=0 | write_cases=194740 write_underruns=0 write_bad=0
+PAL P=108 read_peak=3 read_ovf=0 read_notdone=0 | write_cases=196560 write_underruns=0 write_bad=0
+PAL P=109 read_peak=3 read_ovf=0 read_notdone=0 | write_cases=198380 write_underruns=0 write_bad=0
+PAL P=110 read_peak=3 read_ovf=0 read_notdone=0 | write_cases=200200 write_underruns=0 write_bad=0
+PAL P=111 read_peak=3 read_ovf=0 read_notdone=0 | write_cases=202020 write_underruns=0 write_bad=0
+PAL P=112 read_peak=2 read_ovf=0 read_notdone=0 | write_cases=203840 write_underruns=0 write_bad=0
+PAL P=113 read_peak=2 read_ovf=0 read_notdone=0 | write_cases=205660 write_underruns=0 write_bad=0
+PAL P=114 read_peak=2 read_ovf=0 read_notdone=0 | write_cases=207480 write_underruns=0 write_bad=0
+PAL P=115 read_peak=2 read_ovf=0 read_notdone=0 | write_cases=209300 write_underruns=0 write_bad=0
+PAL P=116 read_peak=2 read_ovf=0 read_notdone=0 | write_cases=211120 write_underruns=0 write_bad=0
+PAL P=117 read_peak=2 read_ovf=0 read_notdone=0 | write_cases=212940 write_underruns=0 write_bad=0
+PAL P=118 read_peak=2 read_ovf=0 read_notdone=0 | write_cases=214760 write_underruns=0 write_bad=0
+PAL P=119 read_peak=2 read_ovf=0 read_notdone=0 | write_cases=216580 write_underruns=0 write_bad=0
+PAL P=120 read_peak=2 read_ovf=0 read_notdone=0 | write_cases=218400 write_underruns=0 write_bad=0
+NTSC-long-first P=100 read_peak=3 read_ovf=0 read_notdone=0 | write_cases=182000 write_underruns=0 write_bad=0
+NTSC-long-first P=101 read_peak=3 read_ovf=0 read_notdone=0 | write_cases=183820 write_underruns=0 write_bad=0
+NTSC-long-first P=102 read_peak=3 read_ovf=0 read_notdone=0 | write_cases=185640 write_underruns=0 write_bad=0
+NTSC-long-first P=103 read_peak=3 read_ovf=0 read_notdone=0 | write_cases=187460 write_underruns=0 write_bad=0
+NTSC-long-first P=104 read_peak=3 read_ovf=0 read_notdone=0 | write_cases=189280 write_underruns=0 write_bad=0
+NTSC-long-first P=105 read_peak=3 read_ovf=0 read_notdone=0 | write_cases=191100 write_underruns=0 write_bad=0
+NTSC-long-first P=106 read_peak=3 read_ovf=0 read_notdone=0 | write_cases=192920 write_underruns=0 write_bad=0
+NTSC-long-first P=107 read_peak=3 read_ovf=0 read_notdone=0 | write_cases=194740 write_underruns=0 write_bad=0
+NTSC-long-first P=108 read_peak=3 read_ovf=0 read_notdone=0 | write_cases=196560 write_underruns=0 write_bad=0
+NTSC-long-first P=109 read_peak=3 read_ovf=0 read_notdone=0 | write_cases=198380 write_underruns=0 write_bad=0
+NTSC-long-first P=110 read_peak=3 read_ovf=0 read_notdone=0 | write_cases=200200 write_underruns=0 write_bad=0
+NTSC-long-first P=111 read_peak=3 read_ovf=0 read_notdone=0 | write_cases=202020 write_underruns=0 write_bad=0
+NTSC-long-first P=112 read_peak=2 read_ovf=0 read_notdone=0 | write_cases=203840 write_underruns=0 write_bad=0
+NTSC-long-first P=113 read_peak=2 read_ovf=0 read_notdone=0 | write_cases=205660 write_underruns=0 write_bad=0
+NTSC-long-first P=114 read_peak=2 read_ovf=0 read_notdone=0 | write_cases=207480 write_underruns=0 write_bad=0
+NTSC-long-first P=115 read_peak=2 read_ovf=0 read_notdone=0 | write_cases=209300 write_underruns=0 write_bad=0
+NTSC-long-first P=116 read_peak=2 read_ovf=0 read_notdone=0 | write_cases=211120 write_underruns=0 write_bad=0
+NTSC-long-first P=117 read_peak=2 read_ovf=0 read_notdone=0 | write_cases=212940 write_underruns=0 write_bad=0
+NTSC-long-first P=118 read_peak=2 read_ovf=0 read_notdone=0 | write_cases=214760 write_underruns=0 write_bad=0
+NTSC-long-first P=119 read_peak=2 read_ovf=0 read_notdone=0 | write_cases=216580 write_underruns=0 write_bad=0
+NTSC-long-first P=120 read_peak=2 read_ovf=0 read_notdone=0 | write_cases=218400 write_underruns=0 write_bad=0
+NTSC-short-first P=100 read_peak=3 read_ovf=0 read_notdone=0 | write_cases=182000 write_underruns=0 write_bad=0
+NTSC-short-first P=101 read_peak=3 read_ovf=0 read_notdone=0 | write_cases=183820 write_underruns=0 write_bad=0
+NTSC-short-first P=102 read_peak=3 read_ovf=0 read_notdone=0 | write_cases=185640 write_underruns=0 write_bad=0
+NTSC-short-first P=103 read_peak=3 read_ovf=0 read_notdone=0 | write_cases=187460 write_underruns=0 write_bad=0
+NTSC-short-first P=104 read_peak=3 read_ovf=0 read_notdone=0 | write_cases=189280 write_underruns=0 write_bad=0
+NTSC-short-first P=105 read_peak=3 read_ovf=0 read_notdone=0 | write_cases=191100 write_underruns=0 write_bad=0
+NTSC-short-first P=106 read_peak=3 read_ovf=0 read_notdone=0 | write_cases=192920 write_underruns=0 write_bad=0
+NTSC-short-first P=107 read_peak=3 read_ovf=0 read_notdone=0 | write_cases=194740 write_underruns=0 write_bad=0
+NTSC-short-first P=108 read_peak=3 read_ovf=0 read_notdone=0 | write_cases=196560 write_underruns=0 write_bad=0
+NTSC-short-first P=109 read_peak=3 read_ovf=0 read_notdone=0 | write_cases=198380 write_underruns=0 write_bad=0
+NTSC-short-first P=110 read_peak=3 read_ovf=0 read_notdone=0 | write_cases=200200 write_underruns=0 write_bad=0
+NTSC-short-first P=111 read_peak=3 read_ovf=0 read_notdone=0 | write_cases=202020 write_underruns=0 write_bad=0
+NTSC-short-first P=112 read_peak=2 read_ovf=0 read_notdone=0 | write_cases=203840 write_underruns=0 write_bad=0
+NTSC-short-first P=113 read_peak=2 read_ovf=0 read_notdone=0 | write_cases=205660 write_underruns=0 write_bad=0
+NTSC-short-first P=114 read_peak=2 read_ovf=0 read_notdone=0 | write_cases=207480 write_underruns=0 write_bad=0
+NTSC-short-first P=115 read_peak=2 read_ovf=0 read_notdone=0 | write_cases=209300 write_underruns=0 write_bad=0
+NTSC-short-first P=116 read_peak=2 read_ovf=0 read_notdone=0 | write_cases=211120 write_underruns=0 write_bad=0
+NTSC-short-first P=117 read_peak=2 read_ovf=0 read_notdone=0 | write_cases=212940 write_underruns=0 write_bad=0
+NTSC-short-first P=118 read_peak=2 read_ovf=0 read_notdone=0 | write_cases=214760 write_underruns=0 write_bad=0
+NTSC-short-first P=119 read_peak=2 read_ovf=0 read_notdone=0 | write_cases=216580 write_underruns=0 write_bad=0
+NTSC-short-first P=120 read_peak=2 read_ovf=0 read_notdone=0 | write_cases=218400 write_underruns=0 write_bad=0
+PAL P=100 write len=1 bad=0 underruns=0
+PAL P=100 write len=2 bad=0 underruns=0
+PAL P=100 write len=3 bad=0 underruns=0
+PAL P=100 write len=4 bad=0 underruns=0
+PAL P=100 write len=5 bad=0 underruns=0
+PAL P=100 write len=6 bad=0 underruns=0
+PAL P=100 write len=7 bad=0 underruns=0
+PAL P=112 write len=1 bad=0 underruns=0
+PAL P=112 write len=2 bad=0 underruns=0
+PAL P=112 write len=3 bad=0 underruns=0
+PAL P=112 write len=4 bad=0 underruns=0
+PAL P=112 write len=5 bad=0 underruns=0
+PAL P=112 write len=6 bad=0 underruns=0
+PAL P=112 write len=7 bad=0 underruns=0
+PAL P=120 write len=1 bad=0 underruns=0
+PAL P=120 write len=2 bad=0 underruns=0
+PAL P=120 write len=3 bad=0 underruns=0
+PAL P=120 write len=4 bad=0 underruns=0
+PAL P=120 write len=5 bad=0 underruns=0
+PAL P=120 write len=6 bad=0 underruns=0
+PAL P=120 write len=7 bad=0 underruns=0
+NTSC-long-first P=100 write len=1 bad=0 underruns=0
+NTSC-long-first P=100 write len=2 bad=0 underruns=0
+NTSC-long-first P=100 write len=3 bad=0 underruns=0
+NTSC-long-first P=100 write len=4 bad=0 underruns=0
+NTSC-long-first P=100 write len=5 bad=0 underruns=0
+NTSC-long-first P=100 write len=6 bad=0 underruns=0
+NTSC-long-first P=100 write len=7 bad=0 underruns=0
+NTSC-long-first P=112 write len=1 bad=0 underruns=0
+NTSC-long-first P=112 write len=2 bad=0 underruns=0
+NTSC-long-first P=112 write len=3 bad=0 underruns=0
+NTSC-long-first P=112 write len=4 bad=0 underruns=0
+NTSC-long-first P=112 write len=5 bad=0 underruns=0
+NTSC-long-first P=112 write len=6 bad=0 underruns=0
+NTSC-long-first P=112 write len=7 bad=0 underruns=0
+NTSC-long-first P=120 write len=1 bad=0 underruns=0
+NTSC-long-first P=120 write len=2 bad=0 underruns=0
+NTSC-long-first P=120 write len=3 bad=0 underruns=0
+NTSC-long-first P=120 write len=4 bad=0 underruns=0
+NTSC-long-first P=120 write len=5 bad=0 underruns=0
+NTSC-long-first P=120 write len=6 bad=0 underruns=0
+NTSC-long-first P=120 write len=7 bad=0 underruns=0
+NTSC-short-first P=100 write len=1 bad=0 underruns=0
+NTSC-short-first P=100 write len=2 bad=0 underruns=0
+NTSC-short-first P=100 write len=3 bad=0 underruns=0
+NTSC-short-first P=100 write len=4 bad=0 underruns=0
+NTSC-short-first P=100 write len=5 bad=0 underruns=0
+NTSC-short-first P=100 write len=6 bad=0 underruns=0
+NTSC-short-first P=100 write len=7 bad=0 underruns=0
+NTSC-short-first P=112 write len=1 bad=0 underruns=0
+NTSC-short-first P=112 write len=2 bad=0 underruns=0
+NTSC-short-first P=112 write len=3 bad=0 underruns=0
+NTSC-short-first P=112 write len=4 bad=0 underruns=0
+NTSC-short-first P=112 write len=5 bad=0 underruns=0
+NTSC-short-first P=112 write len=6 bad=0 underruns=0
+NTSC-short-first P=112 write len=7 bad=0 underruns=0
+NTSC-short-first P=120 write len=1 bad=0 underruns=0
+NTSC-short-first P=120 write len=2 bad=0 underruns=0
+NTSC-short-first P=120 write len=3 bad=0 underruns=0
+NTSC-short-first P=120 write len=4 bad=0 underruns=0
+NTSC-short-first P=120 write len=5 bad=0 underruns=0
+NTSC-short-first P=120 write len=6 bad=0 underruns=0
+NTSC-short-first P=120 write len=7 bad=0 underruns=0
+PAL suspend P=112: read_cases=314640 read_overflow_cases=10466 | write_underrun_cases=4560 write_dup=0 write_order_bad=0 write_notdone_or_short=0 write_dskblk_before_store=0
+PAL no-drive write: bad=0 (DSKBLK without any drive)

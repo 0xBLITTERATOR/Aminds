@@ -1,24 +1,28 @@
 # ADR-0061 — The drive and the medium: DF0 with a diskette
 
-- **Status:** **DRAFT, revision 3, 2026-09-15. Not reviewed.**
-  - **Gate 2 attempt 1** (blind, Opus) returned **FAIL**. Every finding
+- **Status:** **DRAFT, revision 4, 2026-09-15. Awaiting Gate 2 attempt 3.**
+  - Gate 2 attempts 1 and 2 (blind, Opus) returned **FAIL**. Every finding
     is mapped to its repair in
-    `releases/R0462_Drive_And_Medium/docs/gate2_attempt1_disposition.md`.
-  - **The FIFO part moved out.** The controller FIFO (G5), with its
-    amendment to ADR-0031, is now **R0464's ADR-0031 Amendment A1**
-    (proposed), under §28.3. This ADR uses the controller's drive boundary
-    as that amendment defines it.
-  - **Gate 2 attempt 2** runs after A1's own Gate 2.
+    `releases/R0462_Drive_And_Medium/docs/gate2_attempt1_disposition.md`
+    and `gate2_attempt2_disposition.md`.
+  - **The controller FIFO lives in R0464's ADR-0031 Amendment A1**
+    (proposed, revision 4), under §28.3. This ADR uses the controller's
+    drive boundary as that amendment defines it. Attempt 3 runs in parallel
+    with A1's Gate 2 attempt 4 (the last parallel pair is what found A1's
+    serializer defect), and ADR-0061 is re-checked against A1's ratified
+    text before its own ratification.
 - **Release:** R0462, milestone Platform Input.
   - Gate 0: `releases/R0462_Drive_And_Medium/docs/research_gate0.md`
     (addenda 1 and 2).
 - **Model:** revisions 1–2 were drafted by a subagent and the main session;
-  revision 3 was written in the main session. All ran on Opus 5, with
-  effort not configured. Gate 2 states the settings actually in force.
+  revisions 3–4 were written in the main session. All ran on Opus 5, with
+  effort not configured, and every Gate 2 run so far also had effort
+  unconfigured (recorded as unknown).
 - **Depends on:**
-  - **ADR-0031 Amendment A1** (R0464, proposed): the FIFO and
-    `am_chipset_disk_input`/`_output`'s semantics. R0464 is integrated
-    first.
+  - **ADR-0031 Amendment A1** (R0464, proposed): the FIFO, the controller's
+    own write serializer clock, and the semantics of
+    `am_chipset_disk_input`, `am_chipset_disk_output` and
+    `am_chipset_disk_write_state`. R0464 is integrated first.
   - **ADR-0060 S6** (ratified): WinUAE and vAmiga are admitted for G1, G2a,
     G2b, G3 and G4, and **not** for other drive mechanics
     (`0060:355-362`).
@@ -26,12 +30,15 @@
     and D10's six dependencies (`:553-563`).
 - **Amends, if ratified:**
   - **ADR-0055 D2**, its DF0 row: it becomes the drive's state. C-DK1 is
-    retired; C-DK2 is narrowed (D3.5).
+    retired; C-DK2 is **extended** to the with-medium case (D3.5).
+  - **ADR-0055 D4**: its handed-over question m-8 (does an empty or
+    deselected drive deliver words?) is answered (D4.3).
   - **ADR-0031 decision 9**: its step/side/motor deferral (`0031:309`) is
-    discharged. Decision 2's boundary (`:117`) is used, not changed.
+    discharged. Decision 2's boundary (`:117`) is used as A1 amends it.
   - **ADR-0022 D5**: its FLAG-source deferral is discharged for CIA-B.
-  - **It does not amend ADR-0023 D6.** Drive state is **not** chipset state
-    (D3.1).
+  - **It does not amend ADR-0023 D6.** Drive state is not chipset state,
+    and the drive reaches chip internals only through named chipset
+    entries (D4.4).
 
 ## Context
 
@@ -64,10 +71,10 @@ Francesco's constraints:
 | **G3** | A clock bit is 1 only between two 0 data bits, across the whole stream | WinUAE, vAmiga (`research_gate0.md:388`) | D7.2 (21, 22); hardware trigger |
 | **G4** | ADF offset = `(2·cyl + side)·5632 + sector·512`; header `$FF`, track, sector, `11 − sector`; label zero | WinUAE, vAmiga (`research_gate0.md:389`) | D7.2 (23, 27); hardware trigger |
 | **H-DM1** | Kickstart 1.3 writes a track as one write transfer, no longer than one revolution | inference from RKRM node00DF, *"all I/O to the disk is done a track at a time"* (`rkrm_devices_disk_format_and_trackdisk.txt:317-319`) | D7.3 |
-| **I-DM1** | A step refused at track 0 still resets CHNG\* | Table 8-5 says *"a step pulse"* (`ahrm_disk_nodes.txt:309-310`) | D7.1(b) swap test; hardware evidence |
+| **I-DM1** | A step refused at track 0 still resets CHNG\*. **Unresolved between two readings** (D3.5) | Table 8-5, *"a step pulse"* (`ahrm_disk_nodes.txt:309-310`); node0110, *"Flop is reset when drive is selected and the head stepped"* (`:490-493`), leans the other way | D7.1(b) swap test; hardware evidence |
 | **I-DM2** | node0110's reset *"write-protect flip-flops"* is an internal write inhibit, not WPRO\* | `ahrm_disk_nodes.txt:486-488` | evidence of WPRO\* after reset |
 | **I-DM3** | node015C's *"Even bits are shifted left one bit position"* is realised as odd half `(L>>1) & $55555555` and even half `L & $55555555` (WinUAE, evidence `:42-44`). The literal wording matches no bit numbering under this reading | `rkrm_…txt:135-140`, read with the emulators | D7.2 only; hardware trigger |
-| **I-DM4** | INDEX pulses only with the motor on **and** a medium present (the index needs the disk), although node01AA reads *"once for each revolution of its motor"* | `ahrm_disk_nodes.txt:537-539` | software timing INDEX with no disk; hardware evidence |
+| **I-DM4** | INDEX pulses only from a **selected** drive with the motor on **and** a medium present (the index needs the disk), although node01AA reads *"once for each revolution of its motor"* | `ahrm_disk_nodes.txt:537-539`; node01AA, *"A selected drive pulses"* | software timing INDEX with no disk; hardware evidence |
 
 ## Decisions
 
@@ -78,56 +85,59 @@ Francesco's constraints:
    - `uint8_t bytes[901120]`: 80 × 2 × 11 × 512 (RKRM node00DF,
      `rkrm_…txt:304-307`; the desk check, `adf_bootblock_desk_check.txt:9`);
    - `uint32_t generation`, advanced only when a decoded write changes
-     bytes (D5.3).
+     bytes (D5.3). The machine never resets it; its marks are R0463's
+     (D6).
 2. **Ownership.** The caller owns it, in static storage. R0463 loads into
    `bytes` and writes back from it (ADR-0059 D9, `0059:550`).
-3. **The pointer.** The machine holds a non-const pointer on **`am_bus_t`**,
-   beside the display and audio sink pointers (`include/aminds/am_bus.h:543`,
-   `:570`). NULL means no diskette. Non-const because the decoder writes.
+3. **The pointer** is `am_drive_t.medium`, non-const because the decoder
+   writes. NULL means no diskette.
 4. **Why a pointer, against ADR-0016 B1.** ADR-0016 rejected *"Pointers to
    external buffers … breaks byte-wise snapshot determinism"*
-   (`0016:55-56`) for the machine's **own** memory. A diskette differs on
-   three grounds:
-   - it is not the machine's memory;
-   - it survives every reset;
-   - it is swapped while the machine runs.
-
-   Determinism is kept by construction: the machine never reads host time,
-   and the medium's bytes change only through the decoder (D5) and R0463's
-   load, which happens between steps. What changes is **snapshot scope**
-   (§15.5): a snapshot is **machine + medium**, compared as two objects
-   (D7.1(e)).
-5. **Why not inside `am_machine_t`.**
+   (`0016:55-56`) for the machine's **own** memory. B1 has two halves.
+   - **Snapshot.** A diskette is not the machine's memory, it survives
+     every reset, and it is swapped while the machine runs. Determinism is
+     kept by construction: the machine never reads host time, and the
+     medium's bytes change only through the decoder (D5) and R0463's load,
+     which happens between steps. What changes is **snapshot scope**
+     (§15.5): a snapshot is **machine + medium**, compared as two objects
+     (D7.1(e)).
+   - **Allocation and ownership.** Answered by D1.2 (one owner, static
+     storage) and D6's exclusive-writer rule (one writer while inserted).
+5. **Why the medium is not inside `am_machine_t`.**
    - 880 KiB against a struct asserted at 1,320,176 bytes
      (`src/hal/rpi4/main.c:150`, `mmu.h:22`).
    - A host stack margin already *"~2.6×"* (`0016:67-68`).
    - Every equality helper would carry 880 KiB: 18 test files hold one.
-6. **The pointer's lifetime.**
-   - `am_bus_init` zeroes it with the whole struct (`am_bus.c:355`).
-   - `am_bus_reset` keeps it: wiring is identity, not state (ADR-0015 D8;
-     `am_bus.c:362-402`, the `timing`/`chipset` precedent).
-   - A medium is therefore inserted **after** `am_machine_init`, and it
-     survives `am_machine_reset` and the RESET instruction.
-   - ADR-0059 D3's insert in `ks_on_start` comes after both.
+6. **The pointer is state, not wiring** (Gate 2 attempt 2, C-4).
+   - Insert and eject are guest-observable input events, so the pointer is
+     not one of ADR-0015 D8's pointers *"set once at init and never
+     change"* (`0015:340-344`).
+   - **Why it survives `am_machine_reset` and the RESET instruction:** the
+     diskette physically stays in the drive through both. A reset does not
+     eject.
+   - `am_drive_init` sets it to NULL. A medium is therefore inserted
+     **after** `am_machine_init`; ADR-0059 D3's insert in `ks_on_start`
+     comes after it.
+   - D7.1(e) compares `medium != NULL` across machines explicitly, because
+     the existing helpers would exclude a pointer.
 
 ### D2 — Track synthesis
 
 1. **One track buffer, in `am_drive_t` (D3.1),** sized for NTSC's 6,392
    words.
-   - **Its identity:** `trk_cyl` and `trk_side` (C-4) record which track the
-     buffer holds. Encoding and decoding use them, never the head's
-     current position.
+   - **Its identity:** `trk_cyl` and `trk_side` record which track the
+     buffer holds. Encoding and decoding use them, never the head's current
+     position.
    - **On PAL**, the words from 6,334 to 6,391 are zero and are never
-     delivered, so the buffer's content is deterministic (C-2).
-2. **When synthesis happens** (C-9):
-   - at insert;
-   - when a word boundary finds `trk_cyl`/`trk_side` different from the
-     head's cylinder and side, **with DF0 selected, the motor on and a
-     medium present**.
-
-   A deselected drive's side changes (SIDEB\* reaches every drive) never
-   synthesise. Synthesis runs at the word boundary, not at the pin edge. A
-   dirty buffer is decoded first (D5.2).
+     delivered, so the buffer's content is deterministic.
+2. **When synthesis happens:** only at a word boundary that finds the track
+   invalid, or `trk_cyl`/`trk_side` different from the head's cylinder and
+   side, **with DF0 selected, the motor on and a medium present**.
+   - Insert and eject only **invalidate** the track (D6); they never
+     synthesise.
+   - A deselected drive's side changes (SIDEB\* reaches every drive) never
+     synthesise.
+   - A dirty buffer is decoded first (D5.2).
 3. **Layout (G2a):**
    - a gap of 350 words of `$AAAA` on PAL, or 408 on NTSC (WinUAE
      `FLOPPY_GAP_LEN`, evidence `:159`);
@@ -153,24 +163,34 @@ Francesco's constraints:
 
 ### D3 — The drive mechanism (AHRM only; ADR-0060 S6 excludes the emulators, `0060:362`)
 
-1. **Where the state lives: `am_drive_t`, a member of `am_bus_t`.** It is
-   not in `am_chipset_t`.
-   - **Why not the chipset (B-3).** `am_chipset_reset` resets every
-     chipset field (`am_chipset.c:396-406`), and it runs on the RESET
-     instruction because *"external reset resets the WHOLE chipset"*
-     (ADR-0023 D6; `am_machine.c:421-422`, `:462-463`). A drive's change
-     latch and head do **not** reset on DRESB (D3.2). Keeping them in the
-     chipset would amend ADR-0023 D6 with an exemption.
-   - **The bus has the precedent.** `external_ipl` is *"not the chipset's"*.
-     The RESET instruction leaves it, and a machine reset clears it
-     (`am_bus.c:362-402`).
+1. **Where the state lives: `am_drive_t drive`, a member of
+   `am_machine_t`, reached through a bus wiring pointer** (alternative I,
+   adopted after Gate 2 attempt 2, C-2).
+   - **The established pattern.** `am_machine_t` owns the components; the
+     bus holds wiring pointers to them, set at init and never changed
+     (ADR-0015 D1/D8; `am_bus.c:355-362` for `timing` and `chipset`).
+     `am_machine_init` sets `bus.drive = &machine->drive` after
+     `am_bus_init`, and `am_bus_reset` keeps it with the other wiring
+     (its *"Bookkeeping only"* contract, `am_bus.c:371`, is unchanged).
+     A bus without a drive (bench tests) has `drive == NULL`, and
+     `enter_one_cck` skips the drive tick.
+   - **Why not the chipset.** `am_chipset_reset` resets every chipset
+     field (`am_chipset.c:396-406`), and it runs on the RESET instruction
+     because *"external reset resets the WHOLE chipset"* (ADR-0023 D6;
+     `am_machine.c:421-422`, `:462-463`). A drive's change latch and head do
+     **not** reset on DRESB (D3.2).
+   - **Why not by value on the bus** (revision 3). The bus is the
+     arbitration component; embedding a 12.8 KB device in it widens its
+     responsibility (§14.2, §15.6), and `external_ipl`, the cited precedent,
+     is a one-byte connector level, not a device.
    - **The sense lines can reach it.** `am_memory.c` holds the bus
      (`include/aminds/am_memory.h:218`), and the sense-line refresh is
-     called from there (`am_memory.c:591`).
+     called from there (`am_memory.c:591`), through `bus->drive`.
    - **The fields:**
 
      | field | meaning |
      |---|---|
+     | `medium` | the diskette, or NULL (D1.6) |
      | `cyl` | head cylinder |
      | `side` | selected side |
      | `motor` | the motor latch |
@@ -179,30 +199,62 @@ Francesco's constraints:
      | `rot_cck` | position within the current word |
      | `word` | current word position on the track |
      | `trk[]`, `trk_cyl`, `trk_side`, `trk_valid`, `trk_dirty` | the track buffer and its identity |
-     | `wspan_first`, `wspan_len` | the written span |
-     | `last_write_cck` | the last write, in colour clocks |
+     | `wspan_first`, `wspan_len`, `recording` | the current written run (D5.1) |
+     | `last_write_cck` | the last recorded write, in colour clocks |
      | `bad_sectors` | the C-DM8 count |
 
-2. **Reset mapping (B-3).** Each entry does something different.
+2. **Reset mapping, entry by entry and field by field** (Gate 2 attempt 2,
+   C-3). The three entries are distinct.
 
-   | entry | what it is | what the drive does |
-   |---|---|---|
-   | `am_machine_init` | power-up | `am_bus_init` zeroes the struct; then `chng` = set, since the latch is on *"powered on, or whenever there is no diskette"* (`ahrm_disk_nodes.txt:561-562`); motor off; `cyl` = 0 (C-DM6); track invalid |
-   | `am_machine_reset` | **power-up posture** (`am_bus.c`: *"am_machine_reset returns the model to POWER-ON POSTURE"*) | first decode a dirty track into the medium (D5.2); then as power-up |
-   | the RESET instruction | **DRESB**: *"System CPU executes a RESET instruction"* (`ahrm_disk_nodes.txt:584-585`) | **motor latch off only**: *"External disk drives should respond to DRESB- by shutting off their motor flip-flops and write protecting themselves"* (`:588-589`; *"All drive motors turn off after system reset"*, `:321-322`). `chng`, `cyl` and the track stay. The controller's reset aborts any write (ADR-0023 D6 and ADR-0031's ratified reset lines; ADR-0031 A1 clears the FIFO with them), so a dirty track is decoded (D5.2) |
-   | keyboard hard reset | DRESB, per `:586-587` | **not modelled**: the keyboard model excludes the A500 from Hard Reset (`am_kbd_model.c:421`). A Register row |
+   | field | `am_machine_init` (power-up) | `am_machine_reset` (power-up posture) | the RESET instruction (DRESB) |
+   |---|---|---|---|
+   | dirty track | — | decoded first (D5.2) | decoded first (D5.2) |
+   | `medium` | NULL | kept (D1.6) | kept |
+   | `chng` | set: *"powered on, or whenever there is no diskette"* (`ahrm_disk_nodes.txt:561-562`) | set | kept |
+   | `motor` | off | off | **off**: *"External disk drives should respond to DRESB- by shutting off their motor flip-flops and write protecting themselves"* (`:588-589`; *"All drive motors turn off after system reset"*, `:321-322`) |
+   | `cyl` | 0 (C-DM6) | 0 | kept |
+   | `side` | 0 | 0 | kept |
+   | `prev_pins` | the reset pin level: a reset CIA-B has DDRB = 0, so PB0–PB3 and PB7 read 1 | the same | kept (see below) |
+   | `rot_cck`, `word` | 0 | 0 | kept (the motor is off, so rotation stops) |
+   | `trk_valid`, `trk_dirty` | 0, 0 | 0, 0 | `trk_valid` kept; `trk_dirty` 0 after the decode |
+   | written run | empty | empty | empty after the decode |
+   | `last_write_cck` | 0 | 0 (`am_timing_reset` rewinds the master clock, so a kept stamp would lie in the future) | kept (the RESET instruction does not rewind the clock) |
+   | `bad_sectors` | 0 | 0 | kept |
+
+   - **Call sites.** `am_machine_init` calls `am_drive_init`;
+     `am_machine_reset` calls `am_drive_reset`; the RESET clause at
+     `am_machine.c:462` calls `am_drive_dresb` after `am_chipset_reset`.
+     `am_machine_shutdown` (`am_machine.c:509-519`) calls `am_drive_flush`,
+     which decodes a dirty track, so a machine shut down with a pending
+     track loses nothing.
+   - **The RESET instruction's pin effect.** CIA-B's reset makes DDRB 0, so
+     SEL0\* reads high at the next tick. If SEL0\* was low, that is D5.2's
+     "SEL0\* going high" trigger. The track was already decoded by
+     `am_drive_dresb`, so the second decode finds nothing dirty and does
+     nothing. `prev_pins` is kept precisely so this edge is seen and
+     harmless, rather than suppressed.
+   - **DRESB's pulse length** (~17 µs, `:584-585`) is applied at the
+     instruction boundary, not timed against the drive tick (Register).
+   - **The keyboard hard reset** (DRESB per `:586-587`) is **not modelled**:
+     the keyboard model excludes the A500 from Hard Reset
+     (`am_kbd_model.c:421`). A Register row.
 
 3. **Pins.**
-   - **How they are read.** Through `am_cia_port_b_pin` (ADR-0055 D3),
-     sampled once per colour clock in the drive tick (D4.1).
-   - **ADR-0055's options, disposed of** (C-8). E2 rejected per-CCK
-     *derivation* of the sense lines on cost (`0055:347-348`). The drive
-     needs a per-CCK tick for rotation anyway (G2b), and the sense lines
-     stay derived at the PRA read (E5). E3, a CIA input-provider callback,
-     is not taken: it would move board wiring into the chip's interface.
+   - **How they are read.** Through the chipset entry
+     `am_chipset_disk_drive_pins` (D4.4), sampled once per colour clock in
+     the drive tick (D4.1).
+   - **ADR-0055's options, disposed of.** E2 rejected per-CCK *derivation*
+     of the sense lines on cost (`0055:347-348`). The drive needs a per-CCK
+     tick for rotation (G2b); its always-paid cost is bounded by D4.5's
+     pre-declared criterion, with a named fallback. The sense lines stay
+     derived at the PRA read (E5). E3, a CIA input-provider callback, is
+     not taken: it would move board wiring into the chip's interface.
    - **No step pulse is missed.** A CIA write is an ESYNC cycle of at least
      5 CCK (ADR-0024 D2, `0024:86-92`). A pulse is two such writes, so its
-     edges are at least 5 CCK apart.
+     edges are at least 5 CCK apart. The other PB0–PB3 change paths are
+     DDRB writes (also ESYNC cycles) and the CIA reset at RESET (at most one
+     per instruction); PBON touches only PB6/PB7. None puts two PB0 edges
+     inside one colour clock.
 4. **Mechanism:**
    - **Motor.** The latch takes PB7 at SEL0\*'s falling edge (`:314-315`).
      When SEL0\* and PB7 change in the **same** PRB write, the latch takes
@@ -213,6 +265,9 @@ Francesco's constraints:
      - Refused outward at cylinder 0 (`:305-306`).
      - Clamped at cylinder 79 (C-DM2).
      - Timing bounds are not enforced (C-DM4).
+     - **SEL0\* and PB0 falling in the same PRB write** step the drive: the
+       step is judged on the pins after the write, as C-DM11 judges the
+       motor (**C-DM13**).
    - **Side** = 1 − PB2's pin (`:541-542`, `:330-331`). This assumes PB2
      drives SIDEB\* without inversion (a Register row).
 5. **Sense lines** (these replace ADR-0055 D2's DF0 row; with SEL0\* high,
@@ -220,94 +275,178 @@ Francesco's constraints:
    - **CHNG\* = `chng`.** Set at power-up and on eject (*"goes low whenever
      a disk is removed"*, `:308-309`). Reset by a step with a medium present
      (*"until a disk is inserted AND a step pulse is received"*,
-     `:309-310`; I-DM1).
+     `:309-310`).
+     - **I-DM1, unresolved.** Table 8-5 says *"a step pulse"*; node0110 says
+       *"when drive is selected and the head stepped"* (`:490-493`), which
+       leans against a refused step at cylinder 0 clearing the latch. The
+       model follows Table 8-5, because it is the section that defines the
+       CHNG\* signal itself, while node0110 describes a pin table's note. The
+       choice stays an interpretation with a hardware trigger, and the D7.1(b)
+       swap test exercises it both at cylinder 0 and above.
    - **TK0\*** is low exactly when `cyl` = 0 (`:300-301`). **C-DK1 is
      retired.**
    - **RDY\*** is low when the motor is on and a medium is present (node0110
      pin 1, `:472-474`). Spin-up takes no time (C-DM5).
-     - **C-DK2, narrowed.** With the motor off, *with or without* a medium,
-       the internal drive's identification answer is still not in the
-       corpus. The narrowed row covers both. This departs from ADR-0055
-       D4's "retires C-DK2" and is Francesco's.
+     - **C-DK2, extended.** ADR-0055's C-DK2 covered DF0's RDY\* with the
+       motor off, for a drive with no medium (`0055:119`, `:157`). The internal
+       drive's motor-off identification answer **with** a medium is not in
+       the corpus either, so the row now covers both cases. This departs
+       from ADR-0055 D4's "retires C-DK2" and is Francesco's.
    - **WPRO\*** stays 1 (ADR-0055 D2; ADR-0059 D5); see I-DM2.
 6. **`am_chipset_disk_sense`** reads `am_drive_t`, passed from its one call
-   site (`am_memory.c:591`) as `&memory->bus->drive`, instead of its
+   site (`am_memory.c:591`) as `memory->bus->drive`, instead of its
    constants (`am_chipset.c:3272-3273`).
 
-### D4 — The drive tick, the word boundary and the index
+### D4 — The drive tick, the word boundary, the index and the boundary entries
 
 1. **The drive tick.**
-   - **Call site.** `enter_one_cck` calls `am_drive_tick(&bus->drive,
-     bus->chipset, bus->timing, bus->medium)` right after `am_chipset_tick`
-     (`am_bus.c:96-98`), inside the same `CHIP` profiler bucket. Gate 4
-     attributes the drive's share by a separate measurement (m-8).
+   - **Call site.** `enter_one_cck` calls `am_drive_tick(bus->drive,
+     bus->chipset)` right after `am_chipset_tick` (`am_bus.c:96-98`), when
+     `bus->drive` is not NULL, inside the same `CHIP` profiler bucket. Gate 4
+     attributes the drive's share by a separate measurement.
      `am_chipset_tick`'s signature and its 14 test call sites in 6 files
      are untouched.
    - **Every CCK:** sample the pins (D3.3). With the motor on, advance
      `rot_cck`; every 112 CCK, advance `word` (G2b).
-   - **At a word boundary, with SEL0\* low and a medium present:**
-     - synthesise if the track identity differs (D2.2);
-     - **read:** call `am_chipset_disk_input` with the word under the head
-       (node01AA, `:550-551`);
-     - **write:** call `am_chipset_disk_output`. If it returns a word, store
-       it at `word`, set `trk_dirty`, extend the written span and stamp
-       `last_write_cck`. If it returns none (before the serializer starts,
-       or C-F2), record nothing (ADR-0031 A1);
-     - **index:** at `word` = 0 with the motor on and a medium present
-       (I-DM4), call `am_cia_flag_input(&chipset->cia_b)`.
+   - **At a word boundary, with SEL0\* low, the motor on and a medium
+     present:**
+     - synthesise if the track is invalid or its identity differs (D2.2);
+     - **ask the controller** `am_chipset_disk_write_state` (ADR-0031 A1)
+       whether it is writing. The drive infers DKWEB- from it;
+     - **writing:** call `am_chipset_disk_output`. If it returns a word,
+       store it at `word`, set `trk_dirty`, extend the written run and stamp
+       `last_write_cck`. If it returns none while a run was being recorded,
+       **the run ends** (D5.1–D5.2);
+     - **not writing:** call `am_chipset_disk_input` with the word under the
+       head (node01AA, `:550-551`). **No read call is made while the
+       controller writes** (Gate 2 attempt 2, C-5): a writing head delivers
+       no read data, WinUAE reads only when not writing
+       (`disk.cpp:4646-4650`), and WinUAE master inhibits WORDSYNC while
+       writing (`paula_disk_data_path_g5.txt:289`);
+     - **index:** at `word` = 0 (I-DM4), call `am_chipset_disk_index`.
    - **Determinism (§4.4).** Integer arithmetic on the master clock only.
      Insert and eject are input events, recorded by colour clock.
-2. **FLAG.**
+2. **A write completes whatever the drive does** (Gate 2 attempt 2, B-1).
+   - The controller clocks its own write serializer (ADR-0031 A1 revision
+     4, item 6), so DSKBLK is raised inside `am_chipset_tick` whether DF0 is
+     selected, spinning, loaded or ejected mid-write. The drive only
+     **stores** the word the controller presents, and only when it is
+     selected, spinning and loaded.
+   - **Why:** flow control is Paula's and the drive has no handshake
+     (addendum 2; ADR-0031 A1.1); *"Data is written only to selected
+     drives"* (`ahrm_disk_nodes.txt:552-554`) says where data lands, not
+     that Paula waits for a drive. The ratified R0416 controller completes a
+     write with no drive (`am_chipset.c:5568-5600`).
+   - **The emulators.** vAmiga's serializer runs on its own disk event,
+     scheduled whether or not a drive is selected
+     (`DiskControllerEvents.cpp:18-26`, `:46-47`, *"drive ? drive->config.rpm
+     : 300"*), and writes to a drive only `if (drive)`
+     (`DiskController.cpp:343-346`).
+     WinUAE runs the write serializer when no drive is active, **provided at
+     least one drive is selected** (`disk.cpp:4656-4662`,
+     `(selected | disabled) != 15`); with every drive deselected its write
+     stalls. That narrower WinUAE behaviour is recorded as a dissent.
+   - **Equal periods.** The controller presents each word for exactly one
+     serializer period of 112 CCK, and the drive's word boundary has the
+     same period (G2b), so exactly one drive boundary falls in each
+     presentation: every word is stored once, at contiguous positions. The
+     R0464 sweep checks this at every phase and same-CCK order
+     (`releases/R0464_Disk_Controller_FIFO/docs/analysis/fifo_rule_sweep_rev4_result.txt`).
+     The two figures must stay equal (Register).
+3. **ADR-0055 D4's m-8: an empty or deselected drive delivers no words to a
+   read.**
+   - A deselected drive does not drive the read data line, a stopped motor
+     moves no surface, and an absent diskette has no flux; the drive calls
+     `am_chipset_disk_input` only in the D4.1 state.
+   - **Consequence:** a read armed with DF0 deselected, stopped or empty
+     never completes; software times out, as trackdisk does on hardware.
+   - **WinUAE dissents:** with no active drive it feeds random bits to a
+     read (`disk_doupdate_read_nothing`, `disk.cpp:4660`, `:4245-4277`).
+     Not taken: random input is non-deterministic (§4.4) and no source
+     describes it. Register.
+4. **The chipset boundary entries** (Gate 2 attempt 2, C-8). The drive
+   selects no chip internals (ADR-0023 D6, *"the machine stops selecting
+   chip internals from outside the boundary"*, `0023:283-285`).
+   - `uint8_t am_chipset_disk_drive_pins(const am_chipset_t *)`: CIA-B's
+     PB0–PB3 and PB7 pin levels (this ADR).
+   - `void am_chipset_disk_index(am_chipset_t *)`: a negative edge on CIA-B's
+     FLAG (this ADR; it calls `am_cia_flag_input`).
+   - `am_chipset_disk_input`, `am_chipset_disk_output` and
+     `am_chipset_disk_write_state` (ADR-0031 A1).
+5. **FLAG.**
    - `am_cia_flag_input` raises ICR bit 4 (`AM_CIA_ICR_FLAG`,
      `include/aminds/am_cia.h:64`) through `icr_raise`
      (`src/machine/am_cia.c:77-83`).
    - node0132: *"FLAG is a negative edge-sensitive input … Any negative
-     transition on FLAG will set the FLAG interrupt bit."* (hash `a4f2c176…`,
-     pinned in `docs/sources/ahrm_node0132.txt`, C-10).
+     transition on FLAG will set the FLAG interrupt bit."* (pinned, HTML
+     sha256 `a4f2c176…`, in
+     `releases/R0462_Drive_And_Medium/docs/sources/ahrm_node0132.txt`).
    - The chipset's CIA-B edge block (`am_chipset.c:9565-9569`) has already
      run, so EXTER is seen **one CCK later**. That delay is disclosed.
-3. **Cost (C-9).** The motor-off path is a pin sample. Synthesis and decode
-   (about 6,334 words) run only at a word boundary with the drive selected,
-   motor on and a medium present. Gate 4 measures the **per-step worst
-   case**, not only the mean.
+6. **Cost, with a pre-declared criterion and a named fallback** (Gate 2
+   attempt 2, C-9).
+   - **The always-paid cost.** Five pin bits sampled per CCK, about 3.5
+     million times a second, even with the motor off.
+   - **Criterion (Gate 4).** Francesco's 2026-09-04 ruling that real-time
+     speed is fidelity, applied as RTF-3: busy+output ≥ **1.15×** real time,
+     on the mean **and** on the per-step worst case, measured with the
+     drive tick live and a medium inserted, against the frozen RTF-3
+     workload.
+   - **Fallback, if the criterion fails.** Event-sampled pins: PB0–PB3 and
+     PB7 change only through CIA-B PRB/DDRB writes and CIA reset, and PB7
+     matters only at a SEL0\* edge, so the chipset can notify the drive at
+     those events. Rotation then becomes lazy: `word` is computed from the
+     master clock at the next boundary that matters. ADR-0055 E1's
+     objection, that the event set is not closed, concerned the sense lines'
+     inputs (DDRB writes, PBON underflows), not the drive's pins.
+   - Synthesis and decode (about 6,334 words) run only at a word boundary
+     with the drive selected, the motor on and a medium present.
 
 ### D5 — The write path, the decoder, and writes-quiet
 
-1. **Recording** is D4.1's write branch. The written span is the run of
-   contiguous boundaries at which a word was recorded.
-2. **Decoding into the medium** happens at **every end of a write**:
-   - `dsk_active` falling in write direction (DSKBLK, or a bit-15-clear
-     DSKLEN write);
-   - the RESET instruction and `am_machine_reset`;
+1. **Recording.** A **written run** is the contiguous sequence of word
+   boundaries at which D4.1 stored a word. `wspan_len` saturates at the
+   track length: a run longer than one revolution covers the whole track,
+   and the later words overwrite the earlier ones in the buffer.
+2. **Decoding into the medium** happens at **every end of a run**:
+   - D4.1's write branch returning none after a stored word (a C-F2 gap,
+     the controller's completion, or its disarm);
+   - `am_chipset_disk_write_state` reporting "not writing" at a boundary
+     while a run is open (every arming and disarm, including A1's re-arm
+     while active and a write re-armed as a read, A1.2 item 3);
+   - the RESET instruction, `am_machine_reset` and `am_machine_shutdown`
+     (D3.2);
    - SEL0\* going high;
    - the motor latch going off;
    - eject;
    - before any re-synthesis.
 
-   This covers aborts, so writes-quiet cannot stay false with nothing armed
-   (C-3, alternative E).
+   Each decode clears `trk_dirty` and closes the run. A later run on the
+   same track opens a new one. This covers aborts and gaps, so writes-quiet
+   cannot stay false with nothing armed (alternative E).
 3. **The decoder** is the inverse of D2. It runs on `trk_cyl`/`trk_side`,
    never the head's current position.
    - **Scan.** It finds `$4489 $4489`. It decodes the info longword and
      requires `$FF`, track = `2·trk_cyl + trk_side` and sector < 11. It then
      checks both G1 checksums.
-   - **Scope.** It applies **only sectors lying wholly inside the written
-     span**. Sectors outside it are still the medium's own bytes and are
-     not re-applied. A sector straddling the span's edge (the remnant of a
-     write shorter than a revolution) is neither applied nor counted
-     (C-4).
+   - **Scope.** It applies **only sectors lying wholly inside the closed
+     run**. Sectors outside it are still the medium's own bytes and are not
+     re-applied. A sector straddling the run's edge (the remnant of a write
+     shorter than a revolution, or split by a gap) is neither applied nor
+     counted.
    - **Applying.** A valid sector's 512 bytes go to the G4 offset.
      `generation` advances only if the bytes change.
    - **Not persisted:** labels and the sectors-until-end byte (**C-DM7**;
      RKRM node00DE: *"does not interpret this data"*, `rkrm_…txt:193-195`).
-   - **An invalid sector wholly inside the span** leaves the bytes unchanged
+   - **An invalid sector wholly inside the run** leaves the bytes unchanged
      and increments `bad_sectors` (**C-DM8**).
-   - Then `trk_dirty` and the span are cleared.
 4. **Writes-quiet:** `am_status_t am_machine_disk_writes_quiet(const
    am_machine_t *, int *quiet, uint64_t *last_write_cck, uint32_t
-   *generation)` (m-6).
-   - `quiet` = 1 when no write is armed on DF0, the controller FIFO is empty
-     and the track buffer is not dirty, or when there is no medium.
+   *generation)`.
+   - **The predicate, in controller terms.** `quiet` = 1 when
+     `am_chipset_disk_write_state` reports **nothing pending** (not
+     `dsk_active` in the write direction, an empty FIFO and no presented
+     word; ADR-0031 A1) **and** `trk_dirty` = 0; or when there is no medium.
    - quiet = 1 therefore means every decodable guest write is in `bytes`.
 
 ### D6 — Eject and insert
@@ -316,43 +455,71 @@ Francesco's constraints:
   am_disk_medium_t *)` and `am_status_t am_machine_disk_eject(am_machine_t
   *)`.
 - **When they are legal:** only between machine steps, **including before
-  the first step** (ADR-0059 D3). NULL gives `AM_ERROR_INVALID_ARGUMENT`.
-- **Eject:** decodes a dirty track, sets the pointer to NULL, sets `chng`,
-  and invalidates the track.
-- **Insert:** sets the pointer and invalidates the track. `chng` stays set
-  until a step (D3.5).
-- **The medium's exclusive-writer rule** (C-10). Between insert and eject
-  only the decoder writes `bytes`. R0463 loads before insert and writes back
-  only while quiet, reading `bytes` (ADR-0059 D5). A swap is always
-  eject → load → insert.
+  the first step** (ADR-0059 D3). A NULL argument gives
+  `AM_ERROR_INVALID_ARGUMENT`.
+- **Eject:** decodes a dirty track, sets `medium` to NULL, sets `chng`, and
+  invalidates the track. A write in progress continues in the controller
+  and completes (D4.2); its words are not stored. Eject with no medium is a
+  no-op returning `AM_OK`.
+- **Insert:** refused with `AM_ERROR_INVALID_ARGUMENT` when a medium is
+  already present (eject first; a swap is always eject → load → insert).
+  Otherwise it sets `medium` and invalidates the track; synthesis happens at
+  the next qualifying word boundary (D2.2). `chng` stays set until a step
+  (D3.5).
+- **`generation` across a swap.** It belongs to the caller's
+  `am_disk_medium_t` and is never reset by the machine. R0463 owns the mark:
+  it records `generation` after a load and after each write-back, and
+  compares against it (ADR-0059 D5).
+- **The medium's exclusive-writer rule.** Between insert and eject only the
+  decoder writes `bytes`. R0463 loads before insert and writes back only
+  while quiet, reading `bytes` (ADR-0059 D5).
 
 ### D7 — Acceptance
 
 1. **Host tests** in `tests/machine/test_disk_drive.c`, registered in
    `verify`, using harness-supplied synthetic media:
-   - **(a) Vectors:** one sector's MFM words (G1, G3, I-DM3); round-trips
-     over all 1,760 sectors; the wrap clock bit (C-DM12).
+   - **(a) Vectors, from an independent source** (Gate 2 attempt 2,
+     C-10(a)). Expected MFM words for one sector come from a generator
+     written for this release from the RKRM node015B/015C text and G1, G3
+     and G4's statements alone, in Python, committed with its output and
+     hashes under `releases/R0462_Drive_And_Medium/docs/analysis/`. It
+     shares no code with `am_drive.c`. Then: round-trips over all 1,760
+     sectors; the wrap clock bit (C-DM12).
    - **(b) Mechanism:**
      - step and CHNG\* with and without a medium;
-     - **a swap test** (eject, insert, step) for I-DM1 (m-7);
-     - the latch across the RESET instruction (**kept**) and across
-       `am_machine_reset` (**reset to power-up**), per D3.2;
-     - TK0\*, the outward refusal, motor latching (including C-DM11),
-       RDY\*, side polarity, and ADR-0055 D5's eleven cases.
+     - **a swap test** (eject, insert, step), at cylinder 0 and above
+       (I-DM1);
+     - every D3.2 field across `am_machine_init`, `am_machine_reset` and the
+       RESET instruction;
+     - TK0\*, the outward refusal, motor latching (C-DM11), SEL0\* and PB0
+       in one write (C-DM13), RDY\*, side polarity, and ADR-0055 D5's eleven
+       cases.
    - **(c) Timing:** one index per 6,334/6,392 words; an index only when
      selected with the motor on and a medium present (I-DM4); FLAG → EXTER.
-   - **(d) Through the controller** (after R0464): a full track read with
-     no lost word; a write taken contiguously and decoded at DSKBLK and at
-     each abort in D5.2; `generation` moving only on change; writes-quiet
-     transitions; eject on a dirty track losing nothing.
+   - **(d) Through the controller** (after R0464):
+     - a full track read with no lost word;
+     - a write taken contiguously and decoded at DSKBLK;
+     - **a write completing with DF0 deselected, with the motor off, with
+       no medium, and with an eject mid-write** (DSKBLK fires; nothing is
+       stored where D4.1 does not record);
+     - a read armed with DF0 deselected, stopped or empty never completing
+       (D4.3);
+     - no `am_chipset_disk_input` call while the controller writes (D4.1);
+     - a re-arm mid-write, a write re-armed as a read, a RESET instruction
+       mid-write, `am_machine_reset` mid-write, `am_machine_shutdown` with a
+       dirty track, and a C-F2 gap: each decodes its run (D5.2);
+     - a write longer than one revolution (D5.1);
+     - `generation` moving only on change; writes-quiet transitions; insert
+       over a present medium refused.
    - **(e) Determinism:** two machines compared with the existing state
      helpers, which exclude wiring pointers (ADR-0015 D8;
      `test_agnus_skeleton.c:342`), extended to `am_drive_t`'s non-pointer
-     fields; plus a separate comparison of the two media's `bytes` and
-     `generation` (C-2).
+     fields; `medium != NULL` compared explicitly; plus a separate
+     comparison of the two media's `bytes` and `generation`.
    - **(f) Structure:** `sizeof` asserted at both sites; a check that
-     `am_disk_medium_t` appears in `src/machine/` only through the bus
-     pointer.
+     `am_disk_medium_t` appears in `src/machine/` only through
+     `am_drive_t.medium`; a check that `am_drive.c` calls no `am_cia_*`
+     function and reads no `am_chipset_t` field (D4.4).
 2. **Kickstart 1.3 on the host.**
    - Outside `verify`, with the readiness instrument
      (`research/Historical_Boot_Readiness/tools/ks_dryrun.c`), loading a
@@ -364,12 +531,17 @@ Francesco's constraints:
    - On NO-GO, the codes are mapped (`research_gate0.md:424-431`). How the
      code is read is Gate 1's.
    - ADR-0055 D6's GO is re-run with no medium.
-   - **A GO does not discharge G1–G4, I-DM3 or I-DM4** (C-5). They stay
+   - **A GO does not discharge G1–G4, I-DM3 or I-DM4.** They stay
      hypotheses under Platform Input with hardware triggers.
 3. **The write test (host).**
    - A scratch copy of the image, whose `s/startup-sequence` has been edited
-     on the host (the method of ADR-0059 D8, C-6), writes a file at boot.
-   - A re-synthesis and reboot then read it back.
+     on the host (the method of ADR-0059 D8), writes a file at boot.
+   - **Independent read-back** (Gate 2 attempt 2, C-10(b)). After the run,
+     the medium's `bytes` are saved to a host file and checked by an
+     independent ADF tool that Gate 1 chooses and pins (ADR-0059 D8's
+     rule): the file exists with the expected content, and the filesystem
+     is valid. A re-synthesis and reboot through the model is kept as a
+     second, non-independent check.
    - This confirms H-DM1, G2a's length against a real write, and C-DM8's
      counter at 0.
 4. **Board validation** is Francesco's and needs R0463: ADR-0059 D8's boot 2
@@ -383,7 +555,7 @@ Francesco's constraints:
 | the medium's storage | `am_disk_medium_t.bytes`, caller-owned (D1) |
 | an insert call usable between reset and the first step | `am_machine_disk_insert`, legal between steps including before the first (D6) |
 | a writes-quiet query | `am_machine_disk_writes_quiet` (D5.4) |
-| a change indicator since a given mark | `generation` (D1.1), returned by the same query |
+| a change indicator since a given mark | `generation` (D1.1), returned by the same query; the mark is R0463's (D6) |
 | an eject/insert interface | `am_machine_disk_insert` / `_eject` (D6) |
 | the decoder of written MFM | internal (D5.3). R0463 never calls it, and sees decoded bytes whenever quiet = 1 |
 
@@ -393,9 +565,10 @@ Francesco's constraints:
   (D1.5).
 - **(B) The drive's state inside `am_chipset_t`** (revision 2). The
   chipset's whole-reset rule (ADR-0023 D6) would reset the change latch and
-  head on DRESB, or need an exemption amending it (D3.1). Revision 2's
-  reason for rejecting a separate drive object, that memory cannot reach
-  it, was false: `am_memory.c` holds the bus (`am_memory.h:218`).
+  head on DRESB, or need an exemption amending it (D3.1).
+- **(B2) The drive's state by value on `am_bus_t`** (revision 3). It widens
+  the arbitration component's responsibility and contradicts
+  `am_bus_reset`'s bookkeeping-only contract (D3.1).
 - **(C) On-demand word synthesis without a track buffer.** Read-after-write
   needs a second structure anyway.
 - **(D) vAmiga's no-gap layout.** node015B says a gap exists.
@@ -406,25 +579,56 @@ Francesco's constraints:
 - **(G) A CIA input-provider callback** (ADR-0055 E3). It moves board
   wiring into the chip's interface, and every port read pays an indirect
   call.
-- **(H) Amending the controller here.** Moved to R0464 under §28.3 (Gate 2
-  attempt 1, B-4).
+- **(H) Amending the controller here.** Moved to R0464 under §28.3.
+- **(J) Driving the write serializer from the drive's word boundary**
+  (revision 3). A write armed with DF0 deselected, stopped, empty or ejected
+  would never complete, against the primary floor, the ratified controller
+  and vAmiga (D4.2).
+- **(K) WinUAE's random bits to a read with no active drive.**
+  Non-deterministic and unsourced (D4.3).
+- **(L) Event-sampled pins from the start.** Kept as D4.6's fallback: the
+  per-CCK tick is simpler and is needed for rotation anyway, and Gate 4
+  decides on a pre-declared criterion.
 
 ## Consequences
 
 - **Blast radius:**
-  - `am_bus_t` gains `am_drive_t` (including the 12,784-byte track buffer)
-    and the medium pointer;
+  - `am_machine_t` gains `am_drive_t` (including the 12,784-byte track
+    buffer); `am_bus_t` gains the `drive` wiring pointer, set by
+    `am_machine_init`;
   - a new translation unit, `src/machine/am_drive.c`, and a public header,
     `include/aminds/am_drive.h`;
   - `enter_one_cck` gains one call;
+  - `am_machine_init`, `am_machine_reset`, the RESET clause
+    (`am_machine.c:462`) and `am_machine_shutdown` gain one drive call each;
   - `am_chipset_disk_sense` gains a parameter, at its one call site;
-  - one new CIA entry, `am_cia_flag_input`;
+  - two new chipset entries (`am_chipset_disk_drive_pins`,
+    `am_chipset_disk_index`) and one new CIA entry, `am_cia_flag_input`;
   - three machine entries and `am_disk_medium.h`;
   - `sizeof(am_machine_t)` changes at both sites;
-  - ADR-0055, ADR-0031 decision 9 and ADR-0022 D5 are annotated in place.
-- **With no medium, behaviour is unchanged by construction**: no words, no
-  RDY\*, no index. ADR-0055 D6's GO re-run measures this.
+  - `tests/check_disk_sense_structure.sh` clause (3) is updated for the
+    changed `am_chipset_disk_sense` call, and `tests/check_bus_discipline.sh`'s
+    counted call sets gain the bus → drive call; Gate 3 lists each changed
+    count with its reason;
+  - ADR-0055 D2 and D4, ADR-0031 decision 9 and ADR-0022 D5 are annotated in
+    place.
+- **With no medium:** reads deliver no words, RDY\* stays high and there is
+  no index; **writes complete as the controller alone decides** (D4.2).
+  ADR-0055 D6's GO re-run measures the read side.
 - **Integration order:** R0464, then R0462.
+
+## Future implications
+
+- **External drives DF1–DF3** need more `am_drive_t` instances and the
+  identification shift register (node0111), which reopens C-DK2.
+- **A swap command** on the board (ADR-0059's directory holds several
+  images) uses D6's eject → load → insert.
+- **Save-states** must cover machine + medium (D1.4).
+- **Event-driven sampling** (D4.6's fallback) if Gate 4's criterion fails,
+  or once more drives multiply the per-CCK cost.
+- **Copy-protected and non-ADF formats** (raw MFM, IPF) would replace D2's
+  synthesis and D5's decoder with a flux or word store; the track buffer's
+  identity rule already separates the two.
 
 ## Register
 
@@ -432,53 +636,81 @@ Francesco's constraints:
 |---|---|---|---|
 | G1, G2a, G2b, G3, G4 | hypotheses | Platform Input | a D7.2/D7.3 failure traced to one of them; hardware evidence (a GO does not discharge them) |
 | H-DM1 | hypothesis | R0462 | D7.3 applying fewer than 11 sectors per write |
-| I-DM1: a refused step resets CHNG\* | interpretation | Platform Input | the D7.1(b) swap test failing on hardware; hardware evidence |
+| I-DM1: a refused step resets CHNG\* (two readings, Table 8-5 followed) | interpretation | Platform Input | the D7.1(b) swap test failing on hardware; hardware evidence |
 | I-DM2: reset write-protect flip-flops are not WPRO\* | interpretation | Platform Input | evidence of WPRO\* after reset |
 | I-DM3: node015C's shift wording | interpretation | Platform Input | hardware evidence; a D7.2 checksum failure |
-| I-DM4: no index without a medium | interpretation | Platform Input | software timing INDEX with no disk; hardware evidence |
+| I-DM4: no index unless selected, motor on and a medium present | interpretation | Platform Input | software timing INDEX with no disk; hardware evidence |
 | C-DK1 | retired | — | — |
-| C-DK2, narrowed to motor-off RDY\* with or without a medium | convention | Platform Input | a program running identification on SEL0\*; evidence of an internal drive's ID answer |
+| C-DK2, extended to motor-off RDY\* with or without a medium | convention | Platform Input | a program running identification on SEL0\*; evidence of an internal drive's ID answer |
 | C-DM2: clamp at cylinder 79 | convention | Platform Input | a program stepping past 79; hardware evidence |
 | C-DM3: step on the falling edge | convention | Platform Input | hardware evidence |
 | C-DM4: step, reversal and settle timing not enforced | convention | Platform Input | software relying on a too-fast step failing |
 | C-DM5: zero spin-up | convention | Platform Input | software timing RDY\* after motor-on |
 | C-DM6: cylinder 0 at power-up | convention | Platform Input | software reading TK0\* before any step |
 | C-DM7: labels not persisted | convention (ADF limit) | Platform Input | a program using `iotd_SecLabel` |
-| C-DM8: invalid sectors wholly inside a written span, counted | convention | Platform Input | `bad_sectors` > 0 on any run |
+| C-DM8: invalid sectors wholly inside a written run, counted | convention | Platform Input | `bad_sectors` > 0 on any run |
 | C-DM11: SEL0\* and PB7 in one write, latch takes the new PB7 | convention | Platform Input | hardware evidence |
 | C-DM12: the clock bit at the track wrap follows G3 across the wrap | convention | Platform Input | a D7.2 read error at sector 10 → 0 |
+| C-DM13: SEL0\* and PB0 falling in one write step the drive | convention | Platform Input | hardware evidence |
 | PB2 → SIDEB\* without inversion | assumption | Platform Input | a side read as the wrong head in D7.2; hardware evidence |
 | node0110's DIRB wording vs node01AA's | recorded source difference | Platform Input | a direction failure in D7.2 |
 | Keyboard hard reset not modelled (A500 excluded, `am_kbd_model.c:421`) | residual | Platform Input | a model of a keyboard-initiated system reset |
+| DRESB's ~17 µs pulse applied at the instruction boundary, not timed against the drive tick | convention | Platform Input | software or hardware evidence depending on DRESB timing |
 | FLAG seen one CCK after the index | disclosed latency | Platform Input | index-timed software failing |
-| Drive tick per-step worst case | measurement | R0462 Gate 4 | Gate 4 |
+| No read words from a deselected, stopped or empty drive (WinUAE's random bits dissent) | decision with dissent | Platform Input | software expecting read activity from an empty drive; hardware evidence |
+| A write completes with no drive storing it (WinUAE stalls with every drive deselected) | decision with dissent | Platform Input | hardware evidence of a write stalling without a selected drive |
+| The drive's word period equals the controller's serializer period (both 112 CCK) | invariant | R0462 / R0464 | any change to either figure (G2b, ADKCON FAST handling) |
+| Drive tick cost: RTF-3 ≥ 1.15× on mean and per-step worst case | pre-declared criterion | R0462 Gate 4 | a Gate 4 reading below the criterion, which engages D4.6's fallback |
+| **S-1:** `dsk_synced` is set at idle sync matches and kept at arming, so with this ADR's continuous feed a WORDSYNC read can start at once (from R0464's Gate 2 attempt 2) | scope flag | R0462 | a Kickstart read failure through R0462 traced to a WORDSYNC read starting on an idle-set `dsk_synced`; if the fix changes validated behaviour it is its own release (§28.3) |
+| Independent ADF tool for D7.3's read-back | owed | R0462 Gate 1 | tool choice |
+| Encoder vector generator (D7.1(a)) | owed | R0462 Gate 3 | Gate 3 |
 | Snapshot is machine + medium | consequence | Platform Input | a save-state feature |
 | Medium exclusive-writer rule | invariant | R0463 / R0462 | any writer of `bytes` other than the decoder and R0463's pre-insert load |
-| AHRM node0132 pinned | evidence | R0462 Gate 3 | Gate 3 |
 
 ## Decisions for Francesco
 
 1. **D1: where the medium lives.**
-   - **Recommended:** caller-owned `am_disk_medium_t`, with a pointer on
-     `am_bus_t`.
-   - **Alternatives:** inside `am_machine_t`, rejected on size, stack and
+   - **Recommended:** caller-owned `am_disk_medium_t`, with a pointer in
+     `am_drive_t`.
+   - **Why:** the diskette is not the machine's memory, it survives resets,
+     and it is swapped while running.
+   - **Alternative:** inside `am_machine_t`, rejected on size, stack and
      equality cost.
    - **Cost:** a snapshot is machine + medium, and ADR-0016 B1's rejection
      of external pointers is answered for removable media only.
-2. **D3.1–D3.2: the drive's state on the bus, and the reset mapping.**
-   - **Recommended:** `am_drive_t` on `am_bus_t`. Power-up and machine reset
-     restore the power-up posture; the RESET instruction turns only the
-     motor off (the AHRM's DRESB).
-   - **Alternative:** in the chipset, with an exemption that amends ADR-0023
-     D6.
-   - **Cost:** a new component outside the chipset, reached through the bus
-     by the sense lines and the tick.
-3. **D3.5: C-DK2 is narrowed, not retired.**
-   - **Why:** no source gives the internal drive's motor-off answer.
+2. **D3.1–D3.2: the drive as a machine component, and the reset mapping.**
+   - **Recommended:** `am_drive_t` in `am_machine_t`, wired to the bus like
+     `timing` and `chipset`. Power-up and machine reset restore the power-up
+     posture; the RESET instruction turns only the motor off (the AHRM's
+     DRESB).
+   - **Why:** it is ADR-0015's composition pattern, keeps ADR-0023 D6 whole
+     and keeps the bus a bookkeeping component.
+   - **Alternatives:** in the chipset, with an exemption amending ADR-0023
+     D6; by value on the bus (revision 3).
+   - **Cost:** four machine entry points gain a drive call, and the bus gains
+     one wiring pointer.
+3. **D4.2–D4.3: the write completes without the drive; an empty drive gives
+   a read nothing.**
+   - **Why:** flow control and the serializer clock are Paula's; the drive
+     only listens (write) or talks (read) when selected, spinning and
+     loaded.
+   - **Alternatives:** WinUAE's stall with every drive deselected, and its
+     random read bits.
+   - **Cost:** a read armed on an empty drive waits for software's timeout,
+     as on hardware; both WinUAE behaviours are recorded dissents.
+4. **D3.5: C-DK2 is extended, not retired.**
+   - **Why:** no source gives the internal drive's motor-off answer, with or
+     without a medium.
    - **Cost:** it departs from ADR-0055 D4's promise.
-4. **New public surfaces** (§6.3, §14.2):
+5. **D4.6: the per-CCK drive tick, with RTF-3 ≥ 1.15× as the pre-declared
+   criterion and event-sampled pins as the fallback.**
+   - **Why:** rotation needs a clock; the criterion is Francesco's
+     real-time-is-fidelity ruling.
+   - **Cost:** about 3.5 million pin samples a second, measured at Gate 4.
+6. **New public surfaces** (§6.3, §14.2):
    - `am_disk_medium.h` and `am_drive.h`;
    - `am_machine_disk_insert` / `_eject` / `_writes_quiet`;
+   - `am_chipset_disk_drive_pins`, `am_chipset_disk_index`;
    - `am_cia_flag_input`.
 
    They are the machine side of ADR-0059's storage path. No HAL header

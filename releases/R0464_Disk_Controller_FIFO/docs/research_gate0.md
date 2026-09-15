@@ -63,6 +63,8 @@ WORDEQUAL and DSKSYN.
 - It is the shape that keeps M-6 true without a second, hidden
   data-carrying path.
 - It makes idle and suspended overflow impossible by construction.
+  *(Superseded by A1 revisions 3–4, A1.4: idle overflow is impossible, but
+  overflow after a DMACON suspend covering a disk slot is reachable, C-F1.)*
 - An ungated FIFO would need drop-oldest plus clears to stay correct, and
   its words are never observable (CC-27: DSKDATR does not return buffered
   data in either emulator).
@@ -99,10 +101,13 @@ once-per-line request snapshot is recorded as the dissent.
 
 ### H-F5 — Write
 
-> **Superseded by ADR-0031 Amendment A1 revision 3, A1.2 item 6.** A single
+> **Superseded by ADR-0031 Amendment A1 revision 4, A1.2 item 6.** A single
 > counter is decremented at the fetch; the serializer starts at a full FIFO
-> or with all remaining words; the take is gated on DMACON. The text below
-> is the Gate 0 proposal, kept as the record.
+> or with all remaining words; **the controller clocks the serializer itself,
+> one word per 112 CCK, whatever the drive does** (after ADR-0061 Gate 2
+> attempt 2, B-1); the take is gated on DMACON; DSKBLK fires at the
+> serializer boundary after the last take. The text below is the Gate 0
+> proposal, kept as the record.
 
 - **Fetch.** A write slot fetches a RAM word only if the FIFO has a free
   entry **and** words remain to be fetched (WinUAE's cap). The fetch counter
@@ -139,6 +144,10 @@ and not an amendment of its rule.
 completed". It feeds WORDEQUAL (M-8) and DSKDATR's read-back (CC-27). The
 FIFO is a separate structure, so CC-27's decision is unchanged.
 
+> **Superseded by A1 A1.2 item 2.** "The last word the serializer completed"
+> is wrong for writes: `dsk_dat` is set by an arriving word, by a write
+> slot's fetch and by a CPU write to DSKDAT, as ratified.
+
 **Retracted after Gate 2 attempt 1 (B-4.3):** revision 1 said WinUAE's
 DSKDATR pops the FIFO as a CPU-visible alternative. That is false. WinUAE's
 CPU read switch has no `case 0x008` (`custom.cpp:14567-14571`), and
@@ -147,7 +156,7 @@ exposes FIFO contents to the CPU.
 
 ## 4. Conventions the ADR must carry
 
-> **Superseded by A1 revision 3, A1.4.** C-F1 and C-F2 are disclosures,
+> **Superseded by A1 revisions 3–4, A1.4.** C-F1 and C-F2 are disclosures,
 > reachable only after a DMACON suspend covering a disk slot while active, at
 > 76 CCK per word or slower. They are not unreachable. The text below is the
 > Gate 0 proposal, kept as the record.
@@ -172,7 +181,8 @@ empty records nothing, and is counted.
 ## 5. R0416 tests affected (repository sweep, `dsk_datpend|dsk_dat\b`)
 
 - **Tests:** only `tests/machine/test_disk_dma.c`, with 4 references. Each is
-  re-derived at Gate 3 against H-F1 to H-F7.
+  re-derived at Gate 3 against H-F1 to H-F7, as superseded by A1 revision
+  4's A1.2.
 - **Sources:** `am_chipset.c:719`, `:725`, `:1154-1165`, `:2058`,
   `:3086-3097`, `:3161-3165`, `:3214-3218`, `:5525-5549`, and
   `am_chipset.h:458`, `:1940-2016`, each with a disposition at Gate 3.

@@ -97,3 +97,46 @@ vAmiga DiskController.cpp:
  463-466  "I'm unsure of the timing-accurate approach works properly, because the disk IRQ would be triggered before the last byte has been written. Hence, we play safe here and flush the FIFO immediately."
 WinUAE custom.cpp (the CPU read switch):
  14567  case 0x002: v = DMACONR(hpos); break;   ... 14571  case 0x00A: v = JOY0DAT(); break;   (no case 0x008)
+
+6. ADDED FOR A1 REVISION 4 (2026-09-15): WHO CLOCKS THE WRITE SERIALIZER; GATE 2 ATTEMPT 3 m-1
+-----------------------------------------------------------------------------------------------
+Additional pins (same commits as above):
+  WinUAE custom.cpp  9385a46b... (as above)
+  vAmiga Core/Components/Memory/Memory.cpp
+              46ca9ca833049aeb4a74d4d7f56bd720f3153bb591c17a0e814058aafa233016
+  vAmiga Core/Components/Paula/DiskController/DiskControllerEvents.cpp
+              ab99e9a0a1e718e495808e1143e1ff19f620a5f2640b918ab659243ef13cc644
+WinUAE disk.cpp (the per-cycle disk update, after the per-drive loop):
+ 4656  if (!didaccess) {
+ 4657      if ((selected | disabled) != 15) {
+ 4658          /* no active floppy (selected and motor active) found but DMA was active */
+ 4659          if (dskdmaen == DSKDMA_READ) {
+ 4660              disk_doupdate_read_nothing(cycles);
+ 4661          } else if (dskdmaen == DSKDMA_WRITE) {
+ 4662              disk_doupdate_write(cycles, get_floppy_speed());
+ (The write serializer runs with no drive storing, PROVIDED at least one drive is
+ selected; with every drive deselected, (selected | disabled) == 15 and nothing runs.
+ disk_doupdate_read_nothing, 4245 ff., shifts uaerand() bits into the read word.)
+ 3997-4005 (quoted in section 4): the take, the drive store and disk_dmafinished() are
+ one instant: DSKBLK at the take of the last word.
+vAmiga DiskControllerEvents.cpp:
+ 18-26  serviceDiskEvent() { // Receive next byte from the selected drive
+            transferByte(); scheduleNextDiskEvent(); }
+ 46-47  FloppyDrive *drive = getSelectedDrive(); isize rpm = drive ? drive->config.rpm : 300;
+ (the byte event is scheduled with or without a selected drive; writeByte then writes
+ only "if (drive)", DiskController.cpp:343-346, section 4)
+vAmiga Memory.cpp and DiskControllerRegs.cpp (the CPU read of $008):
+ Memory.cpp 2417-2418  case 0x008 >> 1: // DSKDATR
+                         result = paula.diskController.peekDSKDATR(); break;
+ DiskControllerRegs.cpp 20-24  DiskController::peekDSKDATR() const {
+                         // DSKDAT is a strobe register that cannot be accessed by the CPU
+                         return 0; }
+WinUAE custom.cpp (the DMA request span, for "granted within 4 CCK"):
+ 73     #define DMAL_FIRST_HPOS 11
+ 12526-12531  dmalt = audio_dmal(); dmalt <<= (3 * 2); dmalt |= disk_dmal(); ... dmal_alloc_mask = dmal;
+ 12540-12542  for (int i = 0; i < 3 * 2 + 4 * 2; i += 2) { if (dmal & (3 << i)) {
+                  alloc_cycle_ext(DMAL_FIRST_HPOS + i, CYCLE_MISC);
+ (the disk's three request pairs occupy bits 0-5, granted at hpos 11, 13, 15)
+AHRM (primary; releases/R0462_Drive_And_Medium/docs/sources/ahrm_disk_nodes.txt):
+ 433-435  "8  FAST  Value of 1 selects two microseconds per bit cell (usually MFM).
+           Data must be valid raw MFM. 0 selects four microseconds per bit (usually GCR)."

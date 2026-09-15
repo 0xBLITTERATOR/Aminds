@@ -26,7 +26,9 @@ drive's word rate.
 
 - **Primary sources.** They entail that Paula holds **at least two words**
   and that **flow control is Paula's**: 2 µs cells, three disk slots per
-  line, no drive handshake, and DMAL as Paula's request line to Agnus.
+  line, no drive handshake, and DMAL as the request line to Agnus (that
+  Paula drives it, and that the internal drive also lacks a handshake, are
+  inferences).
 - **Emulator evidence (hypothesis grade, ADR-0027 A1.6(2)).** WinUAE and
   vAmiga both model a **three-word FIFO**.
 - **Dissents recorded:** request sampling, overflow policy, and the
@@ -34,11 +36,19 @@ drive's word rate.
 
 ## Status (2026-09-15)
 
-**Gate 0 COMPLETE** (`docs/research_gate0.md`). **ADR-0031 Amendment A1, revision 3**
-(`docs/adr/0031-disk-dma.md`, end of file). Gate 2: attempt 1 FAIL (four
-blockers); attempt 2 FAIL on one narrow evidence blocker, with the rules
-confirmed sound by an independent model. Revision 3 applies everything.
-Attempt 3 is next.
+**Gate 0 COMPLETE** (`docs/research_gate0.md`). **ADR-0031 Amendment A1, revision 4**
+(`docs/adr/0031-disk-dma.md`, end of file). Gate 2:
+- attempt 1 FAIL (four blockers);
+- attempt 2 FAIL on one narrow evidence blocker, with the rules confirmed
+  sound by an independent model;
+- attempt 3 PASS WITH CONDITIONS on revision 3.
+
+**Revision 4 changes a rule, so it is re-reviewed.** ADR-0061's Gate 2
+attempt 2 (B-1) showed that revision 3 let the drive's word boundary clock
+the write serializer, so a write armed with DF0 deselected, stopped or empty
+never completed. Revision 4 gives the controller its own serializer clock and
+answers attempt 3's conditions. Its sweep is
+`docs/analysis/fifo_rule_sweep_rev4.c`. Attempt 4 is next.
 
 ## What Gate 0 owed (answered in `docs/research_gate0.md`)
 
@@ -77,12 +87,14 @@ the design is written:
 
 - **The controller FIFO** inside `am_chipset_t`, behind the existing drive
   boundary (`am_chipset_disk_input` / `am_chipset_disk_output`, ADR-0031
-  D2).
+  D2), plus the query `am_chipset_disk_write_state`.
+- **The controller's own write serializer clock**, so a write completes
+  whatever the drive does.
 - **An amendment to ADR-0031** (decisions 1–4 and 8, CC-26 and M-11), in the form
   ADR-0036 Amendment A1 used, with dissents recorded against CC-27 and
   decision 5's bug 2.
 - **The re-derived R0416 controller tests**, plus new host tests that inject
-  words at 112 CCK per word with no drive layer. The bench posture from
+  words at 100–120 CCK per word with no drive layer. The bench posture from
   ADR-0031 is used.
 
 ## What it does NOT do
@@ -106,6 +118,8 @@ Opus, per rule 13: genuinely new controller state in a ratified mechanism.
 ## Objective
 
 The disk controller moves every word a drive delivers at the real rate, in
-both directions, with no loss and no stale word. This is shown on the host
-by bench injection at 112 CCK per word, and then by Kickstart 1.3 reading
-and writing synthesised tracks through R0462.
+both directions, with no loss and no stale word in any transfer that is not
+suspended by DMACON or re-armed mid-way (those cases are disclosed and
+counted). A write completes whatever the drive does. This is shown on the
+host by bench injection at 100–120 CCK per word, and then by Kickstart 1.3
+reading and writing synthesised tracks through R0462.
