@@ -23,8 +23,9 @@
  *     CONV-SD1's pause against that, the identification clock against
  *     200-400 kHz and the data clock against 25 MHz;
  *   - a card: CMD8 echo / no response / bad echo, ACMD41 busy for a set time,
- *     CCS, an RCA sequence, a block store, and injected Error Interrupt
- *     Status bits in a chosen phase of a chosen command;
+ *     CCS, an RCA sequence, a block store, injected Error Interrupt
+ *     Status bits in a chosen phase of a chosen command, and card status bits
+ *     ORed into a chosen command's Response;
  *   - the hook rule: a status read that was not ready must be followed by a
  *     hook call before the same register is read again. Every violation is
  *     counted.
@@ -101,6 +102,8 @@ typedef struct fake {
     int      inj_nth;        /* only the nth issue of that command (0-based), or -1 */
     unsigned inj_left;
     int      never_cmd;      /* command index that never completes, or -1 */
+    int      status_cmd;     /* command index whose Response gets status_bits, or -1 */
+    uint32_t status_bits;    /* PL Table 4-42 card status bits ORed in */
     int      xfer_with_timeout; /* Transfer Complete arrives with Data Timeout Error */
     uint64_t hook_skip_us;   /* a hook call advances time by this, once, when armed */
     int      hook_skip_armed;
@@ -207,6 +210,7 @@ static void f_default(fake_t *f)
     f->inj_cmd = -1;
     f->inj_nth = -1;
     f->never_cmd = -1;
+    f->status_cmd = -1;
     f->last_reg = -1;
     f->w3c = f->hc2 << 16;
     for (i = 0u; i < NBLK * 512u; i++) {
@@ -515,6 +519,9 @@ static void f_issue(fake_t *f, uint32_t word)
         f->unexpected++;
         f->cur_resp = 0u;
         break;
+    }
+    if ((int)idx == f->status_cmd) {
+        f->cur_resp |= f->status_bits;
     }
     f->prev_idx = idx;
     f_arm(f, 0x1u, PH_CMD);
@@ -1019,7 +1026,7 @@ static void test_divider(void)
 }
 
 /* ====================================================================== */
-/* 3. The error path (§4.1 steps 6-7)                                     */
+/* 3. The error path (§4.1 steps 6-8)                                     */
 /* ====================================================================== */
 
 static int init_ready(am_sd_rpi4_t *sd)
@@ -1131,6 +1138,87 @@ static void test_error_path(void)
         check(g_f.now - t0 < 200000u, "and not much later");
     }
     check_u(g_f.violations, 0u, "the hook ran on every not-ready poll of the wait");
+
+    printf("3h. a card status with an E bit is refused as card-status (§4.1 step 6)\n");
+    {
+        /* PL §4.10.1 Table 4-42, PDF pp. 147-148, typed in from the table
+         * independently of the header: the E bits, and the S bits. */
+        static const unsigned e_bits[] = { 31, 30, 29, 28, 27, 26, 24, 23, 22, 21, 20, 19, 16, 15, 3 };
+        const uint32_t s_bits = (1u << 25) | (1u << 14) | (1u << 13) | (0xFu << 9)
+                              | (1u << 8) | (1u << 6) | (1u << 5);
+        static const struct {
+            int cmd; uint32_t bit; uint32_t base; int step; int dat; const char *name;
+        } cases[] = {
+            { 17, 1u << 30, 0x900u, AM_SD_STEP_READ,  1, "CMD17 ADDRESS_ERROR (bit 30)" },
+            { 24, 1u << 26, 0x900u, AM_SD_STEP_WRITE, 1, "CMD24 WP_VIOLATION (bit 26)" },
+            {  7, 1u << 19, 0x700u, AM_SD_STEP_CMD7,  0, "CMD7 ERROR (bit 19)" },
+            { 55, 1u << 22, 0x120u, AM_SD_STEP_CMD55, 0, "CMD55 ILLEGAL_COMMAND (bit 22)" },
+        };
+        static const int s_cmds[] = { 55, 7, 17, 24 };
+        uint32_t mask = 0u;
+        char what[160];
+        unsigned i;
+
+        for (i = 0u; i < sizeof(e_bits) / sizeof(e_bits[0]); i++) {
+            mask |= 1u << e_bits[i];
+        }
+        check_u(mask, AM_SD_CARD_STATUS_ERRORS, "the header's mask is Table 4-42's E bits");
+        check_u(s_bits & mask, 0u, "premise: no S-type bit is in the mask");
+
+        for (i = 0u; i < sizeof(cases) / sizeof(cases[0]); i++) {
+            unsigned dp0;
+
+            f_default(&g_f);
+            if (cases[i].dat) {
+                init_ready(&sd);
+            }
+            g_f.status_cmd = cases[i].cmd;
+            g_f.status_bits = cases[i].bit;
+            dp0 = g_f.dp_reads + g_f.dp_writes;
+            if (cases[i].cmd == 17) {
+                rc = am_sd_rpi4_read(&sd, 4u, buf, 2u);
+            } else if (cases[i].cmd == 24) {
+                memset(buf, 0x5A, sizeof(buf));
+                rc = am_sd_rpi4_write(&sd, 4u, buf, 2u);
+            } else {
+                rc = run_init(&sd);
+            }
+            snprintf(what, sizeof(what), "%s: returns card-status", cases[i].name);
+            check_u((uint64_t)rc, AM_SD_ERR_CARD_STATUS, what);
+            snprintf(what, sizeof(what), "%s: last_error names the code, the step and the command", cases[i].name);
+            check(sd.last_error.code == AM_SD_ERR_CARD_STATUS && sd.last_error.step == cases[i].step
+                  && sd.last_error.cmd == (uint32_t)cases[i].cmd, what);
+            snprintf(what, sizeof(what), "%s: not retried (and a 2-block transfer not continued)", cases[i].name);
+            check_u(g_f.count[cases[i].cmd], 1u, what);
+            snprintf(what, sizeof(what), "%s: Software Reset For CMD Line once", cases[i].name);
+            check_u(g_f.rst_cmd, 1u, what);
+            snprintf(what, sizeof(what), "%s: Software Reset For DAT Line %s", cases[i].name,
+                     cases[i].dat ? "once (a data command)" : "never (not a data command)");
+            check_u(g_f.rst_dat, (uint64_t)cases[i].dat, what);
+            snprintf(what, sizeof(what), "%s: the raw Response is recorded", cases[i].name);
+            check_u(sd.last_error.response, cases[i].base | cases[i].bit, what);
+            snprintf(what, sizeof(what), "%s: the line resets completed", cases[i].name);
+            check(sd.last_error.reset_timeout == 0, what);
+            snprintf(what, sizeof(what), "%s: no data port access after the refusal", cases[i].name);
+            check_u(g_f.dp_reads + g_f.dp_writes, dp0, what);
+        }
+
+        for (i = 0u; i < sizeof(s_cmds) / sizeof(s_cmds[0]); i++) {
+            int rc_r, rc_w;
+
+            f_default(&g_f);
+            g_f.status_cmd = s_cmds[i];
+            g_f.status_bits = s_bits;
+            rc = run_init(&sd);
+            rc_r = am_sd_rpi4_read(&sd, 4u, buf, 1u);
+            rc_w = am_sd_rpi4_write(&sd, 4u, buf, 1u);
+            snprintf(what, sizeof(what),
+                     "only S-type bits (CARD_IS_LOCKED, CURRENT_STATE, READY_FOR_DATA, APP_CMD, ...) on CMD%d: init, read and write succeed, no line reset",
+                     s_cmds[i]);
+            check(rc == AM_SD_OK && rc_r == AM_SD_OK && rc_w == AM_SD_OK
+                  && g_f.rst_cmd + g_f.rst_dat == 0u, what);
+        }
+    }
 }
 
 /* ====================================================================== */

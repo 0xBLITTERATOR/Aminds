@@ -251,6 +251,13 @@
 /* Spec §3.7 step 3: HCS = 1, S18R = 0, XPC = 0, window = the 3.2-3.4 V bits. */
 #define AM_SD_ACMD41_ARG           (AM_SD_OCR_HCS_CCS | AM_SD_OCR_3V2_3V3 | AM_SD_OCR_3V3_3V4)
 
+/* PL §4.10.1 Table 4-42 (Card Status, PDF pp. 147-148): the Error-type (E)
+ * bits 31-26, 24-19, 16, 15 and 3. The S-type bits (25, 14, 13, 12-9
+ * CURRENT_STATE, 8, 6, 5) and the reserved bits are not errors. Checked only
+ * where the Response is a full card status - R1 and R1b (spec §4.1 step 6);
+ * R6 carries a subset in other positions (PL §4.9.5). */
+#define AM_SD_CARD_STATUS_ERRORS   0xFDF98008u
+
 /* PL §4.9.5: R6's argument field [31:16] is the new RCA; A2 Table 2-13
  * stores R[39:8] at REP[31:0]. CMD7 and CMD55 carry the RCA in [31:16]
  * (PL §4.7.4). */
@@ -305,6 +312,7 @@ enum {
     AM_SD_ERR_ACMD41_INTERVAL,      /* two ACMD41s 50 ms or more apart              */
     AM_SD_ERR_SDSC,                 /* refusal: CCS = 0 (CONV-SD4)                  */
     AM_SD_ERR_RCA_ZERO,             /* CMD3 published RCA 0 twice                   */
+    AM_SD_ERR_CARD_STATUS,          /* an R1/R1b card status with an E bit set      */
     AM_SD_ERR_COUNT
 };
 
