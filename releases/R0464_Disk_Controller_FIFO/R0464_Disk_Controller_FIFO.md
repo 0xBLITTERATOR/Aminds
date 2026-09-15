@@ -34,8 +34,11 @@ drive's word rate.
 
 ## Status (2026-09-15)
 
-**Gate 0 COMPLETE** (`docs/research_gate0.md`). **ADR-0031 Amendment A1 PROPOSED**
-(`docs/adr/0031-disk-dma.md`, end of file), awaiting its blind Gate 2.
+**Gate 0 COMPLETE** (`docs/research_gate0.md`). **ADR-0031 Amendment A1, revision 3**
+(`docs/adr/0031-disk-dma.md`, end of file). Gate 2: attempt 1 FAIL (four
+blockers); attempt 2 FAIL on one narrow evidence blocker, with the rules
+confirmed sound by an independent model. Revision 3 applies everything.
+Attempt 3 is next.
 
 ## What Gate 0 owed (answered in `docs/research_gate0.md`)
 
@@ -51,7 +54,8 @@ the design is written:
    **Constraint:** ratified ADR-0031 M-6 keeps DSKBYTR, WORDEQUAL and DSKSYN
    ungated (`0031:147-152`). That must stay true of the serializer.
 2. **Clear points:**
-   - WinUAE clears at `DISK_start` (`:4454-4457`);
+   - WinUAE clears at `DISK_start` (`:4454-4457`), except on a **read** re-arm
+     while active (`:4699-4704`);
    - vAmiga clears at every arm (`DiskControllerRegs.cpp:56`, `:76`, `:85`,
      `:91`) and at the sync that starts a read (`DiskController.cpp:321`).
 3. **Where the length counter decrements:** at the push (WinUAE) or at the
@@ -74,7 +78,7 @@ the design is written:
 - **The controller FIFO** inside `am_chipset_t`, behind the existing drive
   boundary (`am_chipset_disk_input` / `am_chipset_disk_output`, ADR-0031
   D2).
-- **An amendment to ADR-0031** (decisions 1, 3, 4, 8 and CC-26), in the form
+- **An amendment to ADR-0031** (decisions 1–4 and 8, CC-26 and M-11), in the form
   ADR-0036 Amendment A1 used, with dissents recorded against CC-27 and
   decision 5's bug 2.
 - **The re-derived R0416 controller tests**, plus new host tests that inject

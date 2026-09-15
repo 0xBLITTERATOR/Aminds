@@ -62,3 +62,8 @@ attempt**, as the review required
 ## Gate 3 model
 
 **Opus**, per rule 13.
+
+**Note after Gate 2 attempt 2 (B-1):** this disposition's B-4.2 row accepted
+that a WinUAE *write* re-arm while active "returns" at `disk.cpp:4742-4745`.
+That was wrong: the line is unreachable on that path, and WinUAE clears on a
+write re-arm. Corrected in A1 revision 3.

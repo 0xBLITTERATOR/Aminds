@@ -90,7 +90,7 @@ WinUAE disk.cpp (DSKLEN):
  4730-4733  if (dsklength == 0 && dma_enable) { disk_dmafinished (); return; }
  4735-4737  if ((v & 0x4000) && (prevlen & 0x4000)) { if (dsklength == 0) return;
  4742-4745  if (dskdmaen == DSKDMA_WRITE) { write_log(_T("warning: Disk write DMA length rewrite %d -> %d\n"), ...); return; }
- (so the clears quoted in section 2 at 4705-4706 and 4746-4747 do not run on a re-arm while active)
+ (CORRECTED after Gate 2 attempt 2: only a READ re-arm while active skips the clear, via the 4700-4704 return; on a WRITE re-arm while active the 4700 test fails, 4705-4706 runs DISK_start, the state is then READ so 4742 is not taken, and 4746-4747 runs DISK_start again. 4742-4745 is unreachable on that path.)
 vAmiga DiskControllerRegs.cpp:
  66-67  "// Only proceed if there are bytes to process"  if ((dsklen & 0x3FFF) == 0) { paula.raiseIrq(IrqSource::DSKBLK); return; }
 vAmiga DiskController.cpp:

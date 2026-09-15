@@ -189,7 +189,7 @@ Francesco's constraints:
    |---|---|---|
    | `am_machine_init` | power-up | `am_bus_init` zeroes the struct; then `chng` = set, since the latch is on *"powered on, or whenever there is no diskette"* (`ahrm_disk_nodes.txt:561-562`); motor off; `cyl` = 0 (C-DM6); track invalid |
    | `am_machine_reset` | **power-up posture** (`am_bus.c`: *"am_machine_reset returns the model to POWER-ON POSTURE"*) | first decode a dirty track into the medium (D5.2); then as power-up |
-   | the RESET instruction | **DRESB**: *"System CPU executes a RESET instruction"* (`ahrm_disk_nodes.txt:584-585`) | **motor latch off only**: *"External disk drives should respond to DRESB- by shutting off their motor flip-flops and write protecting themselves"* (`:588-589`; *"All drive motors turn off after system reset"*, `:321-322`). `chng`, `cyl` and the track stay. The controller's reset aborts any write (ADR-0031 A1), so a dirty track is decoded (D5.2) |
+   | the RESET instruction | **DRESB**: *"System CPU executes a RESET instruction"* (`ahrm_disk_nodes.txt:584-585`) | **motor latch off only**: *"External disk drives should respond to DRESB- by shutting off their motor flip-flops and write protecting themselves"* (`:588-589`; *"All drive motors turn off after system reset"*, `:321-322`). `chng`, `cyl` and the track stay. The controller's reset aborts any write (ADR-0023 D6 and ADR-0031's ratified reset lines; ADR-0031 A1 clears the FIFO with them), so a dirty track is decoded (D5.2) |
    | keyboard hard reset | DRESB, per `:586-587` | **not modelled**: the keyboard model excludes the A500 from Hard Reset (`am_kbd_model.c:421`). A Register row |
 
 3. **Pins.**

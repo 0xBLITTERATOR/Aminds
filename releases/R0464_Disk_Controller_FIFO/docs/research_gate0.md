@@ -36,7 +36,7 @@ disk slots.
 | **read length** | counted at the **push** (`:4169`) | counted at the **slot** (`:403`) |
 | **read slot** | pops the oldest only if one is queued (`custom.cpp:12460-12473`); requests one per occupied entry, once per line (`disk.cpp:5055`, `custom.cpp:12526-12531`) | only if a word is queued (`:383-386`), live at each slot |
 | **read DSKBLK** | when length is 0 **and** the FIFO is empty, at a pop (`disk.cpp:5031-5032`) | at the slot that moves the last word (`:403-406`) |
-| **clear points** | at arming via `DISK_start` (`:4705-4706`, `:4746-4747`, `:4454-4457`) — **but not on a re-arm while active**: a read keeps its state and updates only the length (`:4699-4704`), a write returns (`:4742-4745`) — *corrected after Gate 2 attempt 1, B-4.2* | at every DSKLEN write that disarms or arms (`DiskControllerRegs.cpp:52-91`); at the sync that starts a WORDSYNC read (`DiskController.cpp:318-321`) |
+| **clear points** | at arming via `DISK_start` (`:4705-4706`, `:4746-4747`, `:4454-4457`) — **but not on a re-arm while active**: a **read** re-arm keeps its state and updates only the length (`:4699-4704`); a **write** re-arm while active clears, because the `:4700` return is read-only and control reaches `:4705-4706` and then `:4746-4747` — *corrected after Gate 2 attempts 1 (B-4.2) and 2 (B-1)* | at every DSKLEN write that disarms or arms (`DiskControllerRegs.cpp:52-91`); at the sync that starts a WORDSYNC read (`DiskController.cpp:318-321`) |
 | **write fetch** | only if the FIFO is not full (`custom.cpp:12432-12456`); requests per free entry, **capped by remaining length** (`disk.cpp:5041-5053`) | only if two bytes fit (`:428-429`) |
 | **write serializer** | starts only once a word has been pushed (`fifo_filled`, `:3962`, set at `:5015`, cleared at `:4457`); takes a word only if one is queued (`:3974`) | takes a byte only if one is queued (`:335-346`); the head rotates only when writing (an emulator device) |
 | **write length / DSKBLK** | counted at the **serializer's take**; DSKBLK at the take of the last word (`:3997-4005`) | counted at the **fetch**; DSKBLK at the last fetch, then an immediate flush. Its author rejected the deferred flush *"because the disk IRQ would be triggered before the last byte has been written"* (`:452-470`, comment `:463-466`) — *corrected after Gate 2 attempt 1, B-4.1* |
@@ -79,7 +79,7 @@ emulators' read DSKBLK instant and H-G5.4 (read).
 
 ### H-F3 — The FIFO clears at every DSKLEN arming and every disarm
 
-vAmiga clears at every arm and disarm. WinUAE clears at a fresh arming but **not on a re-arm while active** (`disk.cpp:4699-4704`, `:4742-4745`); that is a WinUAE dissent (*corrected after Gate 2 attempt 1, B-4.2*).
+vAmiga clears at every arm and disarm. WinUAE clears at a fresh arming and on a write re-arm while active, but **not on a read re-arm while active** (`disk.cpp:4699-4704`); that is the WinUAE dissent (*corrected after Gate 2 attempts 1 and 2*).
 
 **No clear at the WORDSYNC sync.** Under H-F1 nothing is admitted before
 sync acceptance, so there is nothing to clear. vAmiga's clear there is
@@ -98,6 +98,11 @@ once-per-line request snapshot is recorded as the dissent.
 - The ADR-0061 review confirmed this independently (B-1).
 
 ### H-F5 — Write
+
+> **Superseded by ADR-0031 Amendment A1 revision 3, A1.2 item 6.** A single
+> counter is decremented at the fetch; the serializer starts at a full FIFO
+> or with all remaining words; the take is gated on DMACON. The text below
+> is the Gate 0 proposal, kept as the record.
 
 - **Fetch.** A write slot fetches a RAM word only if the FIFO has a free
   entry **and** words remain to be fetched (WinUAE's cap). The fetch counter
@@ -141,6 +146,11 @@ CPU read switch has no `case 0x008` (`custom.cpp:14567-14571`), and
 exposes FIFO contents to the CPU.
 
 ## 4. Conventions the ADR must carry
+
+> **Superseded by A1 revision 3, A1.4.** C-F1 and C-F2 are disclosures,
+> reachable only after a DMACON suspend covering a disk slot while active, at
+> 76 CCK per word or slower. They are not unreachable. The text below is the
+> Gate 0 proposal, kept as the record.
 
 **C-F1 — overflow.** A word completing with the FIFO full is not admitted,
 and is counted.
