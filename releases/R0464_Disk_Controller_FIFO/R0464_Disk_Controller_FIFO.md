@@ -32,7 +32,12 @@ drive's word rate.
 - **Dissents recorded:** request sampling, overflow policy, and the
   write-side DSKBLK instant.
 
-## What Gate 0 still owes
+## Status (2026-09-15)
+
+**Gate 0 COMPLETE** (`docs/research_gate0.md`). **ADR-0031 Amendment A1 PROPOSED**
+(`docs/adr/0031-disk-dma.md`, end of file), awaiting its blind Gate 2.
+
+## What Gate 0 owed (answered in `docs/research_gate0.md`)
 
 These come from ADR-0061 Gate 2 attempt 1: **B-1, B-2, B-5, C-7**. Each needs
 a **Gate 0 addendum** that reads the emulators' rules at their pins, before
