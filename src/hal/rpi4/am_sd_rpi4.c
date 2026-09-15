@@ -187,15 +187,20 @@ static int sd_poll_int(am_sd_rpi4_t *sd, uint32_t bits, uint32_t timeout_us,
 
 /*
  * Spec §4.1 step 7: Error Interrupt Status non-zero. Record the named error,
- * run Software Reset For CMD Line and, for data commands, For DAT Line
- * (A2 §3.8.4), then clear the error status by writing its bits back as 1
- * (A2 §3.10.1 steps (8)-(9): saved, then cleared). No retry (spec §4.1 step 8).
- * Step 6's card-status refusal takes the same path.
+ * then reset the lines by the saved status (A2 §3.10.1): For CMD Line always
+ * (I-SD9); For DAT Line on a DAT-line error D06-04 (step (5)), on any bit
+ * A2 §3.10.1 does not name (I-SD9), or for a data command. Then clear the
+ * error status by writing its bits back as 1 (steps (8)-(9): saved, then
+ * cleared). No retry (spec §4.1 step 8). Step 6's card-status refusal takes
+ * the same path with no bit set, so data_cmd alone decides its DAT line.
  */
 static int sd_error_path(am_sd_rpi4_t *sd, int code, int step, uint32_t cmd,
-                         uint32_t status, int dat_line)
+                         uint32_t status, int data_cmd)
 {
     const uint32_t shift = AM_SD_SHIFT(AM_SD_REG_SOFTWARE_RESET);
+    const uint32_t err = status >> 16;
+    const int dat_line = data_cmd || (err & AM_SD_EIS_DAT_LINE) != 0u
+                       || (err & ~(AM_SD_EIS_CMD_LINE | AM_SD_EIS_DAT_LINE)) != 0u;
     const uint32_t lines = (AM_SD_RST_CMD | (dat_line ? AM_SD_RST_DAT : 0u)) << shift;
     uint32_t v;
 
@@ -765,8 +770,29 @@ static int sd_block(am_sd_rpi4_t *sd, int data, uint32_t lba, uint8_t *in,
     return AM_SD_OK;
 }
 
+/*
+ * Spec §4.3: CMD13 SEND_STATUS with the RCA in [31:16] and [15] = 0 (PL
+ * §4.7.4 Table 4-23, §4.10.1) after a call's last block, so a type X error
+ * raised while that block executed is seen (PL §4.10.1: "The host can get the
+ * status by issuing a command with R1 response"). A command without data:
+ * step 6's check, the CMD-line reset only.
+ */
+static int sd_send_status(am_sd_rpi4_t *sd)
+{
+    uint32_t resp = 0u;
+    int rc;
+
+    rc = sd_command(sd, AM_SD_STEP_CMD13, AM_SD_CMD13, sd->rca << AM_SD_RCA_SHIFT,
+                    AM_SD_RESP_TYPE_R1, SD_NO_DATA, &resp);
+    if (rc != AM_SD_OK) {
+        return rc;
+    }
+    return sd_card_status(sd, AM_SD_STEP_CMD13, AM_SD_CMD13, resp, 0);
+}
+
 /* Spec §1.1: read and write loop over single blocks; the hook after every
- * block (N = 1, ADR-0059 D3). No retry (spec §4.1 step 8). */
+ * block (N = 1, ADR-0059 D3); then one CMD13 (spec §4.3). No retry (spec §4.1
+ * step 8). */
 static int sd_blocks(am_sd_rpi4_t *sd, int data, uint32_t lba, uint8_t *in,
                      const uint8_t *out, uint32_t count)
 {
@@ -796,6 +822,9 @@ static int sd_blocks(am_sd_rpi4_t *sd, int data, uint32_t lba, uint8_t *in,
             break;
         }
         sd_hook();
+    }
+    if (rc == AM_SD_OK && count != 0u) {
+        rc = sd_send_status(sd);
     }
     sd->port->barrier(sd->port->ctx);
     return rc;

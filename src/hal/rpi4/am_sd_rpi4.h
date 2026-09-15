@@ -191,6 +191,11 @@
 #define AM_SD_EIS_DATA_CRC         (1u << 5)
 #define AM_SD_EIS_DATA_END_BIT     (1u << 6)
 #define AM_SD_EIS_CURRENT_LIMIT    (1u << 7)
+/* A2 §3.10.1 steps (2) and (5): the CMD-line errors D03-00 and the DAT-line
+ * errors D06-04. Spec §4.1 step 7 resets the DAT line on the latter, or on
+ * any bit outside both (I-SD9). */
+#define AM_SD_EIS_CMD_LINE         0x000Fu
+#define AM_SD_EIS_DAT_LINE         0x0070u
 
 /* Spec §2 item 1: the Status Enables are set so the bits this driver polls
  * latch (A2 §2.2.20-2.2.21); the Signal Enables stay 0 (A2 §2.2.22-2.2.23). */
@@ -226,6 +231,7 @@
 #define AM_SD_CMD3                 3u   /* SEND_RELATIVE_ADDR  (R6)  */
 #define AM_SD_CMD7                 7u   /* SELECT/DESELECT_CARD (R1b) */
 #define AM_SD_CMD8                 8u   /* SEND_IF_COND        (R7)  */
+#define AM_SD_CMD13                13u  /* SEND_STATUS         (R1)  */
 #define AM_SD_CMD17                17u  /* READ_SINGLE_BLOCK   (R1)  */
 #define AM_SD_CMD24                24u  /* WRITE_BLOCK         (R1)  */
 #define AM_SD_CMD55                55u  /* APP_CMD             (R1)  */
@@ -333,6 +339,7 @@ enum {
     AM_SD_STEP_CLOCK_DATA,
     AM_SD_STEP_READ,
     AM_SD_STEP_WRITE,
+    AM_SD_STEP_CMD13,               /* spec §4.3: the status check after a call */
     AM_SD_STEP_COUNT
 };
 

@@ -69,7 +69,7 @@ static void check_u(uint64_t got, uint64_t want, const char *what)
 
 enum { CMD8_ECHO = 0, CMD8_NO_RESPONSE, CMD8_BAD_ONCE, CMD8_BAD_ALWAYS, CMD8_CRC_ONCE };
 enum { PH_IDLE = 0, PH_CMD, PH_BUSY, PH_BUF, PH_DATA, PH_XFER, PH_STUCK };
-enum { INJ_CMD = 0, INJ_BUF, INJ_XFER };
+enum { INJ_CMD = 0, INJ_BUF, INJ_XFER, INJ_BUSY };
 
 typedef struct fake {
     uint64_t now;
@@ -104,6 +104,7 @@ typedef struct fake {
     int      never_cmd;      /* command index that never completes, or -1 */
     int      status_cmd;     /* command index whose Response gets status_bits, or -1 */
     uint32_t status_bits;    /* PL Table 4-42 card status bits ORed in */
+    int      status_nth;     /* only the nth issue of that command (0-based), or -1 */
     int      xfer_with_timeout; /* Transfer Complete arrives with Data Timeout Error */
     uint64_t hook_skip_us;   /* a hook call advances time by this, once, when armed */
     int      hook_skip_armed;
@@ -211,6 +212,7 @@ static void f_default(fake_t *f)
     f->inj_nth = -1;
     f->never_cmd = -1;
     f->status_cmd = -1;
+    f->status_nth = -1;
     f->last_reg = -1;
     f->w3c = f->hc2 << 16;
     for (i = 0u; i < NBLK * 512u; i++) {
@@ -511,6 +513,7 @@ static void f_issue(fake_t *f, uint32_t word)
     case 7u:
         f->cur_resp = 0x00000700u;
         break;
+    case 13u:
     case 17u:
     case 24u:
         f->cur_resp = 0x00000900u;
@@ -520,7 +523,7 @@ static void f_issue(fake_t *f, uint32_t word)
         f->cur_resp = 0u;
         break;
     }
-    if ((int)idx == f->status_cmd) {
+    if ((int)idx == f->status_cmd && (f->status_nth < 0 || (uint32_t)f->status_nth == nth)) {
         f->cur_resp |= f->status_bits;
     }
     f->prev_idx = idx;
@@ -603,7 +606,11 @@ static void f_write32(void *ctx, uint32_t off, uint32_t value)
         f->w30 &= ~value;
         if ((cleared & 0x1u) && f->phase == PH_CMD) {
             if (f->cur_busy) {
-                f_arm(f, 0x2u, PH_BUSY);
+                if (f->cur_inj_phase == INJ_BUSY) {
+                    f_arm(f, f->cur_inj_bits << 16, PH_STUCK);   /* no Transfer Complete */
+                } else {
+                    f_arm(f, 0x2u, PH_BUSY);
+                }
             } else if (f->cur_data) {
                 if (f->cur_inj_phase == INJ_BUF) {
                     f_arm(f, f->cur_inj_bits << 16, PH_STUCK);
@@ -1154,7 +1161,7 @@ static void test_error_path(void)
             {  7, 1u << 19, 0x700u, AM_SD_STEP_CMD7,  0, "CMD7 ERROR (bit 19)" },
             { 55, 1u << 22, 0x120u, AM_SD_STEP_CMD55, 0, "CMD55 ILLEGAL_COMMAND (bit 22)" },
         };
-        static const int s_cmds[] = { 55, 7, 17, 24 };
+        static const int s_cmds[] = { 55, 7, 17, 24, 13 };
         uint32_t mask = 0u;
         char what[160];
         unsigned i;
@@ -1218,6 +1225,88 @@ static void test_error_path(void)
             check(rc == AM_SD_OK && rc_r == AM_SD_OK && rc_w == AM_SD_OK
                   && g_f.rst_cmd + g_f.rst_dat == 0u, what);
         }
+    }
+
+    printf("3i. the line resets follow the error bits (§4.1 step 7, A2 §3.10.1)\n");
+    f_default(&g_f);
+    g_f.inj_cmd = 7;
+    g_f.inj_phase = INJ_BUSY;
+    g_f.inj_bits = AM_SD_EIS_DATA_TIMEOUT;
+    g_f.inj_left = 1u;
+    rc = run_init(&sd);
+    check_u((uint64_t)rc, AM_SD_ERR_CMD_ERROR, "CMD7's busy wait, Data Timeout Error without Transfer Complete: cmd-error");
+    check_u((uint64_t)sd.last_error.step, AM_SD_STEP_CMD7, "at step CMD7");
+    check_u(g_f.count[7], 1u, "CMD7 is not retried");
+    check_u(g_f.rst_cmd, 1u, "Software Reset For CMD Line once");
+    check_u(g_f.rst_dat, 1u, "Software Reset For DAT Line once: D04 is a DAT-line error, though CMD7 carries no data");
+    f_default(&g_f);
+    g_f.inj_cmd = 55;
+    g_f.inj_phase = INJ_CMD;
+    g_f.inj_bits = AM_SD_EIS_CURRENT_LIMIT;
+    g_f.inj_left = 1u;
+    rc = run_init(&sd);
+    check_u((uint64_t)rc, AM_SD_ERR_CMD_ERROR, "Current Limit Error on CMD55: cmd-error");
+    check_u(g_f.rst_cmd + g_f.rst_dat, 2u, "a bit A2 §3.10.1 does not name resets both lines (I-SD9)");
+    /* The CMD-line-only case (a Command CRC Error on CMD55) is 3a, unchanged. */
+
+    printf("3j. CMD13 after the last block of a call (§4.3)\n");
+    {
+        uint8_t blk[3u * 512u];
+
+        memset(blk, 0x3C, sizeof(blk));
+        f_default(&g_f);
+        init_ready(&sd);
+        rc = am_sd_rpi4_write(&sd, 30u, blk, 2u);
+        check_u((uint64_t)rc, AM_SD_OK, "a clean 2-block write succeeds");
+        check_u(g_f.count[13], 1u, "exactly one CMD13");
+        check(tail_idx(&g_f, 0u) == 13u && tail_idx(&g_f, 1u) == 24u && tail_idx(&g_f, 2u) == 24u,
+              "the call issues CMD24, CMD24, then CMD13");
+        check_u(tail_arg(&g_f, 0u), 0x12340000u, "CMD13 carries the RCA in [31:16], [15:0] = 0");
+        rc = am_sd_rpi4_read(&sd, 30u, blk, 2u);
+        check_u((uint64_t)rc, AM_SD_OK, "a clean 2-block read succeeds");
+        check_u(g_f.count[13], 2u, "one more CMD13");
+        check(tail_idx(&g_f, 0u) == 13u && tail_idx(&g_f, 1u) == 17u && tail_idx(&g_f, 2u) == 17u,
+              "the call issues CMD17, CMD17, then CMD13");
+
+        f_default(&g_f);
+        init_ready(&sd);
+        g_f.status_cmd = 13;
+        g_f.status_bits = 1u << 21;
+        rc = am_sd_rpi4_write(&sd, 30u, blk, 2u);
+        check_u((uint64_t)rc, AM_SD_ERR_CARD_STATUS, "a write whose CMD13 reports CARD_ECC_FAILED (bit 21): card-status");
+        check(sd.last_error.step == AM_SD_STEP_CMD13 && sd.last_error.cmd == 13u, "at step CMD13, command 13");
+        check(g_f.count[13] == 1u && g_f.count[24] == 2u, "not retried: one CMD13, the two CMD24 not reissued");
+        check(g_f.rst_cmd == 1u && g_f.rst_dat == 0u, "the CMD-line reset only (CMD13 carries no data)");
+        check_u(sd.last_error.response, 0x900u | (1u << 21), "the raw Response is recorded");
+
+        f_default(&g_f);
+        init_ready(&sd);
+        g_f.status_cmd = 13;
+        g_f.status_bits = 1u << 19;
+        rc = am_sd_rpi4_write(&sd, 30u, blk, 1u);
+        check_u((uint64_t)rc, AM_SD_ERR_CARD_STATUS, "a write whose CMD13 reports ERROR (bit 19): card-status");
+        check(g_f.count[13] == 1u && g_f.count[24] == 1u && sd.last_error.response == (0x900u | (1u << 19)),
+              "not retried, the raw Response recorded");
+
+        f_default(&g_f);
+        init_ready(&sd);
+        g_f.status_cmd = 13;
+        g_f.status_bits = 1u << 21;
+        rc = am_sd_rpi4_read(&sd, 30u, blk, 2u);
+        check_u((uint64_t)rc, AM_SD_ERR_CARD_STATUS, "a read whose CMD13 reports CARD_ECC_FAILED: card-status");
+        check(sd.last_error.step == AM_SD_STEP_CMD13 && g_f.count[13] == 1u && g_f.count[17] == 2u,
+              "at step CMD13, not retried");
+
+        f_default(&g_f);
+        init_ready(&sd);
+        g_f.status_cmd = 24;
+        g_f.status_bits = 1u << 21;
+        g_f.status_nth = 1;
+        rc = am_sd_rpi4_write(&sd, 30u, blk, 3u);
+        check_u((uint64_t)rc, AM_SD_ERR_CARD_STATUS, "CARD_ECC_FAILED in the second CMD24's R1: card-status");
+        check(sd.last_error.step == AM_SD_STEP_WRITE && sd.last_error.cmd == 24u, "at step write, command 24");
+        check(g_f.count[24] == 2u && g_f.count[13] == 0u, "refused there: no third CMD24, no CMD13");
+        check(g_f.rst_cmd == 1u && g_f.rst_dat == 1u, "both line resets (a data command)");
     }
 }
 

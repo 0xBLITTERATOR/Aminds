@@ -30,6 +30,12 @@ order (§11.1):
   wait for data commands are both A2 text.
 - **Owed rows.** Two "owed" rows in §9 are marked discharged.
 
+**Amended again at Gate 3 (2026-09-15), after the main session's review:**
+- **The DAT-line reset follows the error bits** (A2 §3.10.1), not only the
+  command type: §4.1 step 7, I-SD6, and the new I-SD9.
+- **CMD13 after every read and write call** (§4.3). It closes the gap
+  I-SD5 left open, the last block's execution error, and I-SD5 is narrowed.
+
 ---
 
 ## 1. Units and interfaces
@@ -56,7 +62,8 @@ void am_sd_rpi4_set_wait_hook(void (*hook)(void *), void *ctx);
 ```
 
 **Behaviour:**
-- `read` and `write` loop over single blocks (§4).
+- `read` and `write` loop over single blocks (§4.2), then send one CMD13
+  (§4.3).
 - Every return code is one of a closed, named set, printed by the stage
   (§6).
 - **No print inside this unit.** It runs inside a wait hook's caller chain,
@@ -336,7 +343,8 @@ A2 §3.7.1.1–3.7.1.2:
 5. **R1b:** additionally poll *Transfer Complete*, with a timeout of
    **500 ms**, taken from A2's Timeout Control note on 500 ms busy.
    - A Data Timeout Error that arrives with it is handled per I-SD6.
-6. **Response check, for R1 and R1b** (CMD55, CMD7, CMD17, CMD24). This is
+6. **Response check, for R1 and R1b** (CMD55, CMD7, CMD17, CMD24, and
+   §4.3's CMD13). This is
    A2 §3.7.1.2 steps (7)–(9) (Figure 3-12, PDF pp. 182–183): *"Check for
    errors in Response Data"*, or else return *"Response Contents Error"*.
    - **What is checked.** The Response is the card status (PL §4.10.1, PDF
@@ -344,7 +352,8 @@ A2 §3.7.1.1–3.7.1.2:
      24–19, 16, 15 and 3, mask `0xFDF98008`.
    - **If any E bit is set,** the command fails as `card-status`:
      - **Software Reset For CMD Line**, and for CMD17 and CMD24 also **For
-       DAT Line**, as in step 7;
+       DAT Line**, as in step 7 (no error bit is set, so the data-command
+       clause decides the DAT line);
      - the raw Response is recorded;
      - no retry.
    - The S-type bits are not checked (for example CURRENT_STATE,
@@ -361,11 +370,29 @@ A2 §3.7.1.1–3.7.1.2:
      - Clear condition B clears *"with a delay of one command"*.
      - An E bit is acted on at the command whose Response carries it,
        whichever command it relates to.
-     - An error detected while the **last** command executes is not seen,
-       because no command follows it: CMD13 is never sent.
-7. **Error Interrupt Status non-zero:** report the named error, run
-   **Software Reset For CMD Line**, and, for data commands, **For DAT Line**
-   (A2 §3.8.4, PDF p. 192).
+     - An error detected while a block executes is carried by the next
+       block's R1, or, after the last block, by §4.3's CMD13.
+7. **Error Interrupt Status non-zero:** report the named error, then reset
+   the lines according to the saved Error Interrupt Status (A2 §3.10.1,
+   PDF p. 199):
+   - **Software Reset For DAT Line** when a DAT-line error bit (D06–D04) is
+     set. Step (5): *"If one of these bits (D06-04) is set to 1, go to step
+     (6)"*.
+     - It also runs for a data command (CMD17, CMD24), whatever the bits.
+     - That includes step 6's refusal of a data command, where no bit is
+       set.
+   - **Software Reset For CMD Line** on every entry to this step.
+     - A2's step (2) requires it when a CMD-line error bit (D03–D00) is set.
+     - This driver runs it for every error (I-SD9).
+   - **The other bits** (A2 §2.2.19, Table 2-25, PDF pp. 95–96):
+     - D07 *Current Limit Error*;
+     - D08 *Auto CMD Error*, D09 *ADMA Error*, D10 *Tuning Error*, D11
+       *Response Error*;
+     - D15–D12 *Vendor Specific Error Status*.
+
+     §3.10.1 names no reset for them, so both lines are reset (I-SD9).
+     D08–D15 are not expected: §2 item 1 enables D07–D00 only, and A2
+     §2.2.21 (PDF p. 101) reads *"Setting to 1 enables Interrupt Status"*.
    - **Then clear the Error Interrupt Status bits by writing them as 1.** A2
      §3.10.1 steps (8)–(9) (PDF p. 199): *"Save previous error status"*,
      then *"Clear previous error status with setting them to 1"*.
@@ -383,7 +410,8 @@ A2 §3.7.1.1–3.7.1.2:
     Complete.
 - **Data Timeout Error without Transfer Complete** is step 7's error:
   - `data-error` with both line resets, for CMD17 and CMD24;
-  - `cmd-error` with the CMD-line reset only, in CMD7's busy wait.
+  - `cmd-error` with both line resets, in CMD7's busy wait. Data Timeout
+    Error is a DAT-line bit (step 7).
 - **Any other Error Interrupt Status bit** is an error, even when the awaited
   bit is set.
 
@@ -418,6 +446,41 @@ A2 §3.7.2.1, Figure 3-13:
 
 **Multi-block commands** (CMD18, CMD25, CMD12) are not used. This is
 **CONV-SD5**, with the same trigger.
+
+### 4.3 The status check after a call
+
+CMD13 is sent after the last block of every `read` and `write` call, and
+before the call returns. A call that transfers no block, or that has already
+failed, sends none.
+
+- **The command.** CMD13 SEND_STATUS, response R1 (PL §4.7.4 Table 4-23, PDF
+  p. 129).
+  - Argument: [31:16] RCA, [15] = 0, [14:0] stuff bits.
+  - PL §4.10.1 (PDF p. 146): the card status is the R1 *"response to CMD13
+    with argument b[15]='0'"*.
+- **Card state.** The card accepts CMD13 in the states a block leaves it in.
+  PL Table 4-35 (PDF p. 140) keeps *tran*, *data*, *rcv* and *prg* on CMD13.
+- **Handling.** It is a command without data, sent through §4.1, including
+  step 6's check. A set E bit refuses the call as `card-status`, at step
+  CMD13:
+  - Software Reset For CMD Line (step 7). CMD13 does not use the DAT lines.
+  - The raw Response is recorded.
+  - No retry.
+- **Why it is needed.** Type X bits are *"Detected and set during command
+  execution. The host can get the status by issuing a command with R1
+  response"* (PL §4.10.1, PDF p. 146).
+  - Within a call, a block's execution error surfaces in the next block's R1
+    (§4.1 step 6).
+  - After the last block nothing follows, so without CMD13 that error would
+    not be seen.
+- **Read as well as write.** Type X bits are not tied to writes.
+  - CARD_ECC_FAILED (bit 21, E R X, Table 4-42, PDF p. 147) is *"Card
+    internal ECC was applied but failed to correct the data"*.
+  - Without CMD13, a bad last block of a read would reach FatFs as good data,
+    and the load would not refuse it (ADR-0059 D5).
+- **Cost.** One 48-bit command and response per call, not per block.
+  - §8.3's stop bounds are totals, with no per-call term.
+  - D7.6 measures them with this command included.
 
 ---
 
@@ -512,6 +575,17 @@ Everything in ADR-0059 D8's host lists, plus:
      - the raw Response recorded;
      - no retry.
    - A status with only S-type bits set succeeds.
+   - **The line resets follow the bits (§4.1 step 7):**
+     - a Data Timeout Error in CMD7's busy wait resets both lines;
+     - a CMD-line error on a command without data resets the CMD line only;
+     - a bit outside D06–D00 resets both lines.
+   - **CMD13 (§4.3):**
+     - one CMD13, carrying the RCA, follows the last block of a clean read
+       and of a clean write;
+     - CARD_ECC_FAILED or ERROR in its Response refuses the call, named,
+       with no retry;
+     - CARD_ECC_FAILED in a later block's R1 refuses the call at that block,
+       with no CMD13.
 4. **The wait hook:** called at least once per poll iteration and once per
    block. Checked by counting calls in the fake.
 5. **SHA-256:** NIST's example values, and one 901,120-byte vector computed
@@ -559,8 +633,9 @@ A bound that is exceeded fires CONV-SD5's trigger and C-SW1's trigger (a).
 | I-SD2: CMD3 repeated at most once; a second RCA 0 refused (§3.7 step 4) | interpretation | Platform Input | `rca-zero` reported on a card that works elsewhere |
 | I-SD3: an ACMD41 interval of 50 ms or more is refused as `acmd41-interval` (§3.7 step 3) | interpretation | Platform Input | `acmd41-interval` reported on the board |
 | I-SD4: the hook runs after each not-ready status read; one re-read after a timeout (§2 items 2, 6) | interpretation | Platform Input | D7.6's hook-interval bound (≤ 144 µs) exceeded, with the longest gap in a run of polls that were ready at once |
-| I-SD5: a card-status E bit is acted on at the command whose Response carries it; the last command's execution errors are unseen (§4.1 step 6) | interpretation | Platform Input | a block reported read or written without error whose content differs (boot 2's SHA-256 before and after), or `card-status` raised by an X-type bit left by an earlier command |
-| I-SD6: Transfer Complete with Data Timeout Error is a completion; a line reset timeout is recorded, not substituted (§4.1) | interpretation | Platform Input | a Data Timeout Error reported on the board, with or without Transfer Complete |
+| I-SD5 (narrowed): a card-status E bit is acted on at the command whose Response carries it. Within a call, a block's execution error is refused at the next block's R1, and after the last block at CMD13 (§4.1 step 6, §4.3). The unseen last-block error it first recorded is discharged by §4.3. | interpretation | Platform Input | `card-status` reported on the board with a bit that PL §4.10.1 relates to a different command from the one named |
+| I-SD6: Transfer Complete with Data Timeout Error is a completion; Data Timeout Error alone resets both lines; a line reset timeout is recorded, not substituted (§4.1) | interpretation | Platform Input | a Data Timeout Error reported on the board, with or without Transfer Complete |
+| I-SD9: the error path resets the CMD line for every error, not only D03–D00, and both lines for the bits A2 §3.10.1 does not name (D07–D15) (§4.1 step 7) | interpretation | Platform Input | a command failing on the board right after an error with only DAT-line bits set; any D07–D15 bit reported |
 | I-SD7: with no SD clock supplied, CONV-SD1's pause uses the 200 kHz period (§2 item 4) | interpretation | Platform Input | boot 1: a register access lost or misread before the first SD Clock Enable or across the data clock change |
 | I-SD8: interface additions beyond §1.1's four functions (the port, the mailbox clock as input, the dump, `last_error`, the divider, the names, the argument checks) | interface | Platform Input | the stage (Gate 3 part 2) needing a seam these do not give, or a print or mailbox call needed inside the unit |
 | dosfstools and mtools on the development host | hand-off | Francesco | Gate 3 host tests |
