@@ -1,0 +1,83 @@
+R0464 — Emulator evidence for the disk controller FIFO's rules
+==============================================================
+Admission: ADR-0027 A1.6(2), which admits WinUAE and vAmiga source as
+hypothesis-grade evidence for chipset behaviour. Everything here is read
+and quoted only; nothing is copied into Aminds (WinUAE is GPL, vAmiga is
+MPL-2.0). Read 2026-09-15, from the copies fetched for R0462 at the
+project's pins.
+
+PINS
+----
+WinUAE 5.0.0 975a167c7636d563db1c8b3292f690b6f30e71d2
+  disk.cpp    9fa6731869ce1c9961402368c17429ab91488b321b8ecd6a39597982f51c60ae
+  custom.cpp  9385a46bb06ce5112311a981a236811f480c150bdc2e0dfef311ed9ab9abff47
+vAmiga db1d4e5a4898cf9ec220d4c4620c87ae20a1384c
+  Core/Components/Paula/DiskController/DiskController.cpp
+              a7007ec24258e292f414c7c81552d6aa12aae147f80cb85d22dcc51b43da5688
+  Core/Components/Paula/DiskController/DiskControllerRegs.cpp
+              e2d869e8157ef6d58f6b1cb11673d43f9019069fc528204e450fec1508a53eee
+
+1. READ ADMISSION (which words enter the FIFO)
+----------------------------------------------
+WinUAE disk.cpp (doreaddma, called at each completed word):
+ 4150  if (dmaen(DMA_DISK) && dmaen(DMA_MASTER) && bitoffset == 15 && dma_enable && dskdmaen == DSKDMA_READ && dsklength >= 0) {
+ 4152-4156  "// DSKLEN == 1: finish without DMA transfer." ... disk_dmafinished ();
+ 4165  if (disk_fifostatus () > 0) {
+ 4166      return -1;                     (FIFO full: the caller stalls rotation, an emulator device)
+ 4168      DSKDAT (word);
+ 4169      dsklength--;                   (read length counts at the PUSH)
+vAmiga DiskController.cpp:
+ 261-266  case OFF: case WAIT: case READ: readByte();   (bytes are pushed in every non-write state)
+ 286-289  incoming = drive ? drive->read8AndRotate() : 0; ... incoming |= 0x8000;   (DSKBYT, ungated)
+ 301-303  if (++dataRegCount == 8) { writeFifo((u8)dataReg);
+ 248-249  "// Remove oldest word if the FIFO is full"  if (fifoCount == 6) fifoCount -= 2;
+
+2. CLEAR POINTS
+---------------
+WinUAE disk.cpp:
+ 4686  void DSKLEN (uae_u16 v, int hpos)
+ 4705-4706  dskdmaen = DSKDMA_READ;  DISK_start ();
+ 4746-4747  dskdmaen = DSKDMA_WRITE; DISK_start ();
+ 4454-4457  for (int i = 0; i < 3; i++) { fifo_inuse[i] = false; }  fifo_filled = 0;
+vAmiga DiskControllerRegs.cpp (the DSKLEN write):
+ 52-56  "// Disable DMA if bit 15 (DMAEN) is zero" ... setState(DriveDmaState::OFF); clearFifo();
+ 75-76  WRITE bit written twice: setState(DriveDmaState::WRITE); clearFifo();
+ 84-85  WORDSYNC set: setState(DriveDmaState::WAIT); clearFifo();
+ 90-91  otherwise:    setState(DriveDmaState::READ); clearFifo();
+vAmiga DiskController.cpp:
+ 318-321  at a sync match: if (state == DriveDmaState::WAIT) { dataRegCount = 0; clearFifo(); setState(DriveDmaState::READ);
+
+3. SLOT TRANSFERS AND REQUESTS
+------------------------------
+WinUAE custom.cpp (a granted disk slot):
+ 12432-12456  write: "if (disk_fifostatus() <= 0) {" ... dat = chipmem_wget_indirect(pt); ... DSKDAT(dat);
+ 12460-12473  read:  "if (disk_fifostatus() >= 0) {" ... dat = DSKDATR(); ... chipmem_wput_indirect(pt, dat);
+ 12526-12531  requests computed once per line: dmalt |= disk_dmal();
+WinUAE disk.cpp (disk_dmal):
+ 5041-5053  write: one request per FREE entry; "if (dsklength == 2) { dmal &= ~(16 + 32); }" "if (dsklength == 1 && dmal) { dmal &= ~(16 + 32 + 4 + 8); }"
+ 5055       read:  one request per OCCUPIED entry
+WinUAE disk.cpp (DSKDAT / DSKDATR):
+ 5004-5008  if (fifo_inuse[2]) { write_log(_T("DSKDAT: FIFO overflow!\n")); return; }
+ 5015       fifo_filled = 1;
+ 5020-5030  pop oldest
+ 5031-5032  else if (dskdmaen > 0 && dskdmaen < 3 && dsklength <= 0 && disk_fifostatus() < 0) { disk_dmafinished(); }
+vAmiga DiskController.cpp:
+ 383-386  performDMARead: "if (!fifoHasWord()) return;"
+ 391, 400 u16 word = readFifo16(); ... agnus.doDiskDmaWrite(word);
+ 403-406  if ((--dsklen & 0x3FFF) == 0) { paula.raiseIrq(IrqSource::DSKBLK); setState(DriveDmaState::OFF);   (read length counts at the SLOT)
+ 428-429  performDMAWrite: "if (!fifoCanStoreWord()) return;"
+ 439-449  word = agnus.doDiskDmaRead(); writeFifo(HI_BYTE(word)); writeFifo(LO_BYTE(word));
+ 452-454  if ((--dsklen & 0x3FFF) == 0) { paula.raiseIrq(IrqSource::DSKBLK);   (write length counts at the FETCH)
+ 456-470  comment "I'm unsure of the timing-accurate approach works properly ... we play safe here and flush the FIFO immediately."
+
+4. WRITE SERIALIZER
+-------------------
+WinUAE disk.cpp:
+ 3962  if (dmaen(DMA_DISK) && dmaen(DMA_MASTER) && dskdmaen == DSKDMA_WRITE && dsklength > 0 && fifo_filled) {
+ 3974  if (disk_fifostatus () >= 0) {       (a word is taken only if one is queued)
+ 3978  uae_u16 w = DSKDATR ();
+ 3997  dsklength--;                          (write length counts at the SERIALIZER TAKE)
+ 3998-4005  if (dsklength <= 0) { ... disk_dmafinished();
+vAmiga DiskController.cpp:
+ 335-338  writeByte: if (fifoIsEmpty()) { if (state == DriveDmaState::FLUSH) setState(DriveDmaState::OFF);
+ 343-346  u8 outgoing = readFifo(); if (drive) drive->write8AndRotate(outgoing);   (the head rotates only when writing: an emulator device)
