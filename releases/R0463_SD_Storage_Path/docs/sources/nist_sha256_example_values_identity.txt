@@ -1,0 +1,64 @@
+NIST CSRC SHA-256 example values - identity record (R0463 Gate 3)
+================================================================
+Why this record exists: specs/sd_storage_path.md §7 host-tests the on-board
+SHA-256 "against NIST's published example values, which FIPS 180-4 refers to
+its CSRC examples page for. Gate 3 fetches and pins them." Its Register row
+"NIST SHA-256 example values fetched and pinned" is owed by R0463 Gate 3.
+
+The pointer, in FIPS 180-4 itself (fips_180_4_identity.txt, the document's
+closing Appendix text): "Examples of SHA-1, SHA-224, SHA-256, SHA-384,
+SHA-512, SHA-512/224 and SHA-512/256 are available at
+http://csrc.nist.gov/groups/ST/toolkit/examples.html."
+
+Redirect chain observed 2026-09-15 (curl -sIL):
+  http://csrc.nist.gov/groups/ST/toolkit/examples.html   -> 301
+  https://csrc.nist.gov/groups/ST/toolkit/examples.html  -> 301
+  /projects/cryptographic-standards-and-guidelines/example-values -> 200
+
+1. The examples page
+   URL      https://csrc.nist.gov/projects/cryptographic-standards-and-guidelines/example-values
+   fetched  2026-09-15, HTTPS
+   sha256   e9901e11812b1b4db01d8e702943b619328109df4d2b66d3b85f03b998322ed2
+   size     91,457 bytes
+   title    "Cryptographic Standards and Guidelines | CSRC"
+   use      it links "SHA-256" to the document below. The page is generated
+            HTML; this hash identifies this fetch, not a stable artefact.
+
+2. The SHA-256 example document
+   URL      https://csrc.nist.gov/CSRC/media/Projects/Cryptographic-Standards-and-Guidelines/documents/examples/SHA256.pdf
+   fetched  2026-09-15, HTTPS
+   sha256   7006b6549dad2fc8c6f29417a921f2e48208157ef496a7e1e1d7d17c5cc1e7db
+   size     99,090 bytes; 8 page objects
+
+   The values pinned, as the document prints them:
+
+   "One Block Message Sample"   Input Message: "abc"
+     Message Digest is BA7816BF 8F01CFEA 414140DE 5DAE2223
+                       B00361A3 96177A9C B410FF61 F20015AD
+
+   "Two Block Message Sample"   Input Message:
+     "abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq"
+     Message Digest is 248D6A61 D20638B8 E5C02693 0C3E6039
+                       A33CE459 64FF2167 F6ECEDD4 19DB06C1
+
+   These are the document's only two "Input Message" and only two "Message
+   Digest is" occurrences.
+
+   Method, stated because it is not the usual one: no PDF library was
+   available on the session host (pypdf absent, pip not installed). The
+   document's Flate-compressed content streams were inflated with Python's
+   zlib and the string operands of their text operators concatenated. The
+   intermediate values printed beside the digests (for example the initial
+   hash value H[0] = 6A09E667 ... H[7], identical to FIPS 180-4 §5.3.3) were
+   read the same way. Cross-check: GNU coreutils sha256sum 9.7 prints
+   ba7816bf...f20015ad for "abc".
+
+Not committed: both files are kept in the session scratchpad. This record
+carries their identity only.
+
+The 901,120-byte vector (spec §8.1 item 5) is NOT a NIST value. The host test
+generates it (byte i = ((i * 131) ^ (i >> 11) ^ 0x5A) & 0xFF, i = 0..901,119),
+and its expected digest is sha256sum's, taken two ways: pinned at Gate 3 with
+GNU coreutils sha256sum 9.7 on the same bytes written by Python 3,
+  02d1146b8b1ebdb0de2d6ac130a99e5585b6f38967c83acf2d345aabc9e7c335
+and recomputed by sha256sum on every run of the test.

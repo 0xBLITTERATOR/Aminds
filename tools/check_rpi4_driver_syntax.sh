@@ -35,6 +35,13 @@ echo "  freestanding syntax check: src/hal/rpi4/main.c (ADR-0016 C10 size assert
 $CC $FLAGS -DAMINDS_IMAGE_NAME='"syntax-check-only"' \
            -DAMINDS_IMAGE_CONFIG='"syntax-check-only"' \
            "$ROOT/src/hal/rpi4/main.c"
+# R0463: the EMMC2 block device and the SHA-256 are in no image link until the
+# storage stage lands, so a freestanding-only defect would ship uncaught here
+# too. (The host unit tests compile them hosted, which is not the same.)
+echo "  freestanding syntax check: src/hal/rpi4/am_sd_rpi4.c"
+$CC $FLAGS "$ROOT/src/hal/rpi4/am_sd_rpi4.c"
+echo "  freestanding syntax check: src/hal/rpi4/am_sha256.c"
+$CC $FLAGS "$ROOT/src/hal/rpi4/am_sha256.c"
 FW="-std=c17 -ffreestanding -fno-builtin -mgeneral-regs-only -Wall -Wextra -Werror -fsyntax-only -I $ROOT/include -I $ROOT/firmware/rp2040/include"
 echo "  freestanding syntax check: firmware/rp2040/src/am_kbd_state.c"
 $CC $FW "$ROOT/firmware/rp2040/src/am_kbd_state.c"
