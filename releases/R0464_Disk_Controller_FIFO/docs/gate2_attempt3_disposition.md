@@ -81,3 +81,5 @@ DSKBLK, with exactly one DSKBLK; with no drive at all DSKBLK still fires.
 ## Gate 3 model
 
 **Opus**, per rule 13.
+
+**Note after Gate 2 attempt 4 (B-1):** the "verified" bullet above on WinUAE `disk.cpp:4656-4662` was wrong. The session stopped reading at `:4664`; lines `:4665-4671` run the write serializer with no drive selected as well. WinUAE agrees with the controller clock and does not dissent. Corrected in A1 revision 5 and the evidence file.

@@ -1,0 +1,10 @@
+R0464 A1 revision 5 re-arm sweep — output of fifo_rule_sweep_rev5.c
+source sha256 2101c2fa8ae6637f8e2fac78d719529bd67d4fb2a653bde4cc05c2f05f8293ab
+built: gcc -O2 -std=c11 -Wall -Wextra; run 2026-09-15 on the development host (arm64), 1086 s
+Analysis output, not a test. Reading A = re-phase at every start; reading B = keep phase (A1 revision 5).
+
+R0464 A1 rev5 re-arm sweep (PAL, P=112)
+reading A  E1 write re-arm while active: cases=3502992 lost=32822 order_bad=0 und=0 blk_bad=0 short=0 blk_before_store=32822 stored_twice=43853
+reading A  E2 disarm then arm write:     cases=6208896 lost=14518 order_bad=0 und=0 blk_bad=0 short=0 blk_before_store=14518 stored_twice=28958
+reading B  E1 write re-arm while active: cases=3502992 lost=0 order_bad=0 und=0 blk_bad=0 short=0 blk_before_store=0 stored_twice=0
+reading B  E2 disarm then arm write:     cases=6208896 lost=0 order_bad=0 und=0 blk_bad=0 short=0 blk_before_store=0 stored_twice=0

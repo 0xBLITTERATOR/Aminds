@@ -60,3 +60,5 @@ uses A1 revision 4's boundary.
 ## Gate 3 model
 
 **Opus**, for both R0462 and R0464.
+
+**Note after Gate 2 attempt 3 (A3-B1):** the B-1 verification row above called the attempt-2 review's WinUAE quote "narrower" than it is. That was the session's error: `disk.cpp:4665-4671` runs the write with no drive selected, so the review was right and WinUAE agrees with D4.2. Corrected in ADR-0061 revision 5, A1 revision 5, the evidence file and the state file.

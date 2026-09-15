@@ -114,11 +114,23 @@ WinUAE disk.cpp (the per-cycle disk update, after the per-drive loop):
  4660              disk_doupdate_read_nothing(cycles);
  4661          } else if (dskdmaen == DSKDMA_WRITE) {
  4662              disk_doupdate_write(cycles, get_floppy_speed());
- (The write serializer runs with no drive storing, PROVIDED at least one drive is
- selected; with every drive deselected, (selected | disabled) == 15 and nothing runs.
- disk_doupdate_read_nothing, 4245 ff., shifts uaerand() bits into the read word.)
- 3997-4005 (quoted in section 4): the take, the drive store and disk_dmafinished() are
- one instant: DSKBLK at the take of the last word.
+ 4664      }
+ 4665      /* no floppy selected and no DMA */
+ 4666      if ((selected | disabled) == 15) {
+ 4667          if (dskdmaen < DSKDMA_WRITE) {
+ 4668              disk_doupdate_read_reallynothing(cycles, false);
+ 4669          } else if (dskdmaen == DSKDMA_WRITE) {
+ 4670              disk_doupdate_write(cycles, get_floppy_speed());
+ (The write serializer runs with no drive storing in BOTH branches: some drive selected
+ (4657-4663) or none selected (4665-4671). `selected` is active-low, initial value 15
+ (disk.cpp:107). disk_doupdate_write (3936) stores only to selected drives with the motor
+ on (3941-3949) and still takes words and finishes (3962-4005).
+ CORRECTED after Gate 2 attempt 4 (B-1) and ADR-0061 Gate 2 attempt 3 (A3-B1): this
+ section first quoted only 4656-4662 and said that with every drive deselected "nothing
+ runs"; that was false.
+ disk_doupdate_read_nothing, 4245-4277, shifts uaerand() bits into the read word.)
+ 3974-4005 (quoted in section 4): the take (3974-3978), the drive store (3979-3991) and
+ disk_dmafinished() (3997-4005) are one instant: DSKBLK at the take of the last word.
 vAmiga DiskControllerEvents.cpp:
  18-26  serviceDiskEvent() { // Receive next byte from the selected drive
             transferByte(); scheduleNextDiskEvent(); }
@@ -136,7 +148,8 @@ WinUAE custom.cpp (the DMA request span, for "granted within 4 CCK"):
  12526-12531  dmalt = audio_dmal(); dmalt <<= (3 * 2); dmalt |= disk_dmal(); ... dmal_alloc_mask = dmal;
  12540-12542  for (int i = 0; i < 3 * 2 + 4 * 2; i += 2) { if (dmal & (3 << i)) {
                   alloc_cycle_ext(DMAL_FIRST_HPOS + i, CYCLE_MISC);
- (the disk's three request pairs occupy bits 0-5, granted at hpos 11, 13, 15)
+ (the disk's three request pairs occupy bits 0-5, granted at hpos 11, 13, 15; the
+ allocation loop runs only under currprefs.cpu_memory_cycle_exact, 12539)
 AHRM (primary; releases/R0462_Drive_And_Medium/docs/sources/ahrm_disk_nodes.txt):
  433-435  "8  FAST  Value of 1 selects two microseconds per bit cell (usually MFM).
            Data must be valid raw MFM. 0 selects four microseconds per bit (usually GCR)."
