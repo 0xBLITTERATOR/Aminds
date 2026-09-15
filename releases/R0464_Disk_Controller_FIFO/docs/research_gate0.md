@@ -101,12 +101,12 @@ once-per-line request snapshot is recorded as the dissent.
 
 ### H-F5 — Write
 
-> **Superseded by ADR-0031 Amendment A1 revision 4, A1.2 item 6.** A single
+> **Superseded by ADR-0031 Amendment A1 revisions 4–6, A1.2 item 6.** A single
 > counter is decremented at the fetch; the serializer starts at a full FIFO
 > or with all remaining words; **the controller clocks the serializer itself,
 > one word per 112 CCK, whatever the drive does** (after ADR-0061 Gate 2
 > attempt 2, B-1); the take is gated on DMACON; DSKBLK fires at the
-> serializer boundary after the last take. The text below is the Gate 0
+> serializer boundary after the last take; the clock keeps its phase when a start finds it running (revision 5). The text below is the Gate 0
 > proposal, kept as the record.
 
 - **Fetch.** A write slot fetches a RAM word only if the FIFO has a free
