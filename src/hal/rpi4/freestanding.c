@@ -87,6 +87,57 @@ void *memcpy(void *dest, const void *src, size_t n)
 }
 
 /* ------------------------------------------------------------------ */
+/* R0463 (ADR-0060 S2 point 1): memcmp and strchr, for FatFs.          */
+/* ------------------------------------------------------------------ */
+
+/*
+ * MEASURED, NOT ASSUMED: the pinned FatFs (R0.16 w/ patch 2, ffconf.h as
+ * vendored) leaves exactly memcmp, memcpy, memset and strchr undefined
+ * besides the five disk_* functions Aminds writes
+ * (releases/R0463_SD_Storage_Path/docs/sources/fatfs_r016_evaluation.txt).
+ * This file already defined memset and memcpy; these are the other two.
+ *
+ * Semantics are the C standard's (ISO/IEC 9899:2018 7.24.4.1 and
+ * 7.24.5.2): memcmp compares as unsigned char and returns a value whose
+ * sign is that of the first differing pair; strchr finds the first
+ * occurrence of (char)c, the terminating NUL included, so strchr(s, 0)
+ * returns the NUL's address. Plain loops, for the same reason as above:
+ * this file is compiled with -fno-tree-loop-distribute-patterns, and
+ * tools/check_rpi4_boot_image.sh proves neither function calls itself.
+ */
+int memcmp(const void *a, const void *b, size_t n);
+char *strchr(const char *s, int c);
+
+int memcmp(const void *a, const void *b, size_t n)
+{
+    const unsigned char *p = (const unsigned char *)a;
+    const unsigned char *q = (const unsigned char *)b;
+    size_t i;
+
+    for (i = 0u; i < n; i++) {
+        if (p[i] != q[i]) {
+            return (p[i] < q[i]) ? -1 : 1;
+        }
+    }
+    return 0;
+}
+
+char *strchr(const char *s, int c)
+{
+    const char want = (char)c;
+
+    for (;;) {
+        if (*s == want) {
+            return (char *)s;
+        }
+        if (*s == '\0') {
+            return NULL;
+        }
+        s++;
+    }
+}
+
+/* ------------------------------------------------------------------ */
 /* snprintf: exactly what the machine model asks for, and nothing else. */
 /* ------------------------------------------------------------------ */
 

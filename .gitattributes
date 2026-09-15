@@ -1,0 +1,5 @@
+# R0463 (ADR-0060 S3.2): every vendored third-party file is pinned by sha256
+# (third_party/fatfs/PIN.sha256). -text forbids any end-of-line conversion on
+# checkout or commit, so the bytes a checkout holds are the bytes that were
+# hashed, on every platform and under every core.autocrlf setting.
+third_party/** -text
