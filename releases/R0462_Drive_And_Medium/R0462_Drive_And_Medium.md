@@ -120,6 +120,22 @@ clock bits at block boundaries (G3), the ADF container beyond block 0
 recommends extending the WinUAE/vAmiga ruling to disk-format questions,
 confirmed by Kickstart 1.3 actually accepting a synthesised track.
 
+## Status (2026-09-15)
+
+- **ADR-0061, draft revision 2:** Gate 2 attempt 1 (blind, Opus) returned
+  **FAIL** (`docs/gate2_review_attempt1.md`).
+- **The controller FIFO was split out** into its own release, **R0464**,
+  under §28.3. It owns ADR-0031 Amendment A1 (proposed), and R0462 depends
+  on it.
+- **ADR-0061 revision 3** (draft) answers every finding
+  (`docs/gate2_attempt1_disposition.md`):
+  - drive state moves to `am_drive_t` on `am_bus_t`, with a reset mapping
+    from the AHRM's DRESB;
+  - a medium is decoded at every end of a write;
+  - the written span has a track identity;
+  - the write tests use ADR-0059's startup-sequence method.
+- **Next:** ADR-0061's Gate 2 attempt 2, after A1's own Gate 2.
+
 ## The architectural decision — MADE, 2026-09-12
 
 **How does the ADF reach the machine? Francesco's answer: "una

@@ -1,0 +1,13 @@
+AHRM node0132 — 8520 Handshaking (the FLAG input) — pinned for ADR-0061 D4.2
+============================================================================
+CLASS: PRIMARY (§4.3.1). Source: http://amigadev.elowar.com/read/ADCD_2.1/Hardware_Manual_guide/node0132.html
+Fetched 2026-09-15.
+sha256 of the HTML: a4f2c176d42877d90b42f029950af35c3c0f50cd04a851a0704f9264bcc66330
+(the same value ADR-0061's Gate 2 attempt 1 reviewer fetched independently)
+
+Title: F / Register Functional Description / Handshaking
+
+Verbatim, the sentence ADR-0061 relies on:
+  "FLAG is a negative edge-sensitive input that can be used for receiving
+   the PC output from another 8520 or as a general- purpose interrupt
+   input. Any negative transition on FLAG will set the FLAG interrupt bit."
