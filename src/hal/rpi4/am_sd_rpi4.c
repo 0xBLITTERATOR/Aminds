@@ -75,7 +75,8 @@ static void sd_wait_us(am_sd_rpi4_t *sd, uint32_t us)
  * to the microsecond, while the SD clock is at or below 400 kHz. With no SD
  * clock supplied (sd->clock_hz == 0: before the first SD Clock Enable, or
  * while the clock is stopped for a change) the period is unknown, and the
- * longest period CONV-SD1 permits - its 200 kHz minimum - is used.
+ * longest period CONV-SD1 permits - its 200 kHz minimum - is used (spec §2
+ * item 4, I-SD7).
  */
 static uint32_t sd_conv_sd1_pause_us(uint32_t clock_hz)
 {
@@ -185,15 +186,21 @@ static int sd_poll_int(am_sd_rpi4_t *sd, uint32_t bits, uint32_t timeout_us,
 }
 
 /*
- * Spec §4.1 step 6: Error Interrupt Status non-zero. Record the named error,
- * run Software Reset For CMD Line and, for data commands, For DAT Line
- * (A2 §3.8.4), then clear the error status by writing its bits back as 1
- * (A2 §3.10.1 steps (8)-(9): saved, then cleared). No retry (spec §4.1 step 7).
+ * Spec §4.1 step 7: Error Interrupt Status non-zero. Record the named error,
+ * then reset the lines by the saved status (A2 §3.10.1): For CMD Line always
+ * (I-SD9); For DAT Line on a DAT-line error D06-04 (step (5)), on any bit
+ * A2 §3.10.1 does not name (I-SD9), or for a data command. Then clear the
+ * error status by writing its bits back as 1 (steps (8)-(9): saved, then
+ * cleared). No retry (spec §4.1 step 8). Step 6's card-status refusal takes
+ * the same path with no bit set, so data_cmd alone decides its DAT line.
  */
 static int sd_error_path(am_sd_rpi4_t *sd, int code, int step, uint32_t cmd,
-                         uint32_t status, int dat_line)
+                         uint32_t status, int data_cmd)
 {
     const uint32_t shift = AM_SD_SHIFT(AM_SD_REG_SOFTWARE_RESET);
+    const uint32_t err = status >> 16;
+    const int dat_line = data_cmd || (err & AM_SD_EIS_DAT_LINE) != 0u
+                       || (err & ~(AM_SD_EIS_CMD_LINE | AM_SD_EIS_DAT_LINE)) != 0u;
     const uint32_t lines = (AM_SD_RST_CMD | (dat_line ? AM_SD_RST_DAT : 0u)) << shift;
     uint32_t v;
 
@@ -277,6 +284,24 @@ static int sd_command(am_sd_rpi4_t *sd, int step, uint32_t index,
               AM_SD_INT_XFER_COMPLETE | (v & ((uint32_t)AM_SD_EIS_DATA_TIMEOUT << 16)));
     }
     return AM_SD_OK;
+}
+
+/*
+ * Spec §4.1 step 6 [A2 3.7.1.2 (7)-(9)]: an R1 or R1b Response is the card
+ * status (PL §4.10.1). Any Error-type bit of Table 4-42 is a Response Contents
+ * Error: card-status, through step 7's resets, the raw Response recorded by
+ * sd_fail, no retry. Called at the R1/R1b call sites, not inside sd_command:
+ * R6 and R7 share R1's Command-register response type (A2 Table 2-11) but not
+ * its contents (PL §4.9.5, §4.9.6).
+ */
+static int sd_card_status(am_sd_rpi4_t *sd, int step, uint32_t index,
+                          uint32_t response, int dat_line)
+{
+    if ((response & AM_SD_CARD_STATUS_ERRORS) == 0u) {
+        return AM_SD_OK;
+    }
+    return sd_error_path(sd, AM_SD_ERR_CARD_STATUS, step, index,
+                         sd_rd(sd, AM_SD_REG_NORMAL_INT_STATUS), dat_line);
 }
 
 int am_sd_rpi4_divider(uint32_t base_hz, uint32_t target_hz, int ten_bit,
@@ -399,12 +424,17 @@ static int sd_identify(am_sd_rpi4_t *sd)
     /* Step 3: ACMD41 = CMD55 (RCA 0, R1) then CMD41 (R3), repeated at
      * intervals shorter than 50 ms until Busy = 1, for at most 1 s from the
      * first ACMD41. The interval is measured between successive CMD41
-     * issues, so a violation is a named error rather than a silent one. */
+     * issues, so a violation is a named error rather than a silent one
+     * (I-SD3). */
     for (;;) {
         uint64_t t;
 
         rc = sd_command(sd, AM_SD_STEP_CMD55, AM_SD_CMD55, 0u << AM_SD_RCA_SHIFT,
                         AM_SD_RESP_TYPE_R1, SD_NO_DATA, &resp);
+        if (rc != AM_SD_OK) {
+            return rc;
+        }
+        rc = sd_card_status(sd, AM_SD_STEP_CMD55, AM_SD_CMD55, resp, 0);
         if (rc != AM_SD_OK) {
             return rc;
         }
@@ -439,8 +469,8 @@ static int sd_identify(am_sd_rpi4_t *sd)
 
     /* Step 4: CMD2 (R2), CMD3 (R6); RCA 0 makes CMD3 repeat (A2 §3.6 (33):
      * "the Host should issue CMD3 again"). Read as ONE further CMD3, so the
-     * loop is bounded; a second RCA 0 is a named error. Recorded at Gate 3
-     * as an interpretation for Gate 4 (the specification gives no bound). */
+     * loop is bounded; a second RCA 0 is a named error. Interpretation
+     * I-SD2 (spec §3.7 step 4): A2 gives no bound. */
     rc = sd_command(sd, AM_SD_STEP_CMD2, AM_SD_CMD2, 0u, AM_SD_RESP_TYPE_R2,
                     SD_NO_DATA, &resp);
     if (rc != AM_SD_OK) {
@@ -466,8 +496,12 @@ static int sd_identify(am_sd_rpi4_t *sd)
     }
 
     /* Step 5: CMD7 with the RCA (R1b): the card moves to transfer state. */
-    return sd_command(sd, AM_SD_STEP_CMD7, AM_SD_CMD7, sd->rca << AM_SD_RCA_SHIFT,
-                      AM_SD_RESP_TYPE_R1B, SD_NO_DATA, &resp);
+    rc = sd_command(sd, AM_SD_STEP_CMD7, AM_SD_CMD7, sd->rca << AM_SD_RCA_SHIFT,
+                    AM_SD_RESP_TYPE_R1B, SD_NO_DATA, &resp);
+    if (rc != AM_SD_OK) {
+        return rc;
+    }
+    return sd_card_status(sd, AM_SD_STEP_CMD7, AM_SD_CMD7, resp, 0);
 }
 
 /* Spec §3.7 step 6: the data clock, by A2 §3.2.3. */
@@ -690,10 +724,14 @@ static int sd_block(am_sd_rpi4_t *sd, int data, uint32_t lba, uint8_t *in,
     if (rc != AM_SD_OK) {
         return rc;
     }
+    /* [(8)]: the Response is checked as spec §4.1 step 6; both lines reset. */
+    rc = sd_card_status(sd, step, index, resp, 1);
+    if (rc != AM_SD_OK) {
+        return rc;
+    }
 
-    /* [(10)] or [(14)]: Buffer Write or Read Ready. Spec §4.2 names no
-     * timeout for this wait; it is part of the transfer, so the transfer's
-     * 500 ms (CONV-SD6) applies. Recorded at Gate 3. */
+    /* [(10)] or [(14)]: Buffer Write or Read Ready. It is part of the
+     * transfer, so the transfer's 500 ms (CONV-SD6, spec §4.2) applies. */
     pr = sd_poll_int(sd, ready, AM_SD_TIMEOUT_XFER_US, &v);
     if (pr == SD_POLL_ERROR) {
         return sd_error_path(sd, AM_SD_ERR_DATA_ERROR, step, index, v, 1);
@@ -732,8 +770,29 @@ static int sd_block(am_sd_rpi4_t *sd, int data, uint32_t lba, uint8_t *in,
     return AM_SD_OK;
 }
 
+/*
+ * Spec §4.3: CMD13 SEND_STATUS with the RCA in [31:16] and [15] = 0 (PL
+ * §4.7.4 Table 4-23, §4.10.1) after a call's last block, so a type X error
+ * raised while that block executed is seen (PL §4.10.1: "The host can get the
+ * status by issuing a command with R1 response"). A command without data:
+ * step 6's check, the CMD-line reset only.
+ */
+static int sd_send_status(am_sd_rpi4_t *sd)
+{
+    uint32_t resp = 0u;
+    int rc;
+
+    rc = sd_command(sd, AM_SD_STEP_CMD13, AM_SD_CMD13, sd->rca << AM_SD_RCA_SHIFT,
+                    AM_SD_RESP_TYPE_R1, SD_NO_DATA, &resp);
+    if (rc != AM_SD_OK) {
+        return rc;
+    }
+    return sd_card_status(sd, AM_SD_STEP_CMD13, AM_SD_CMD13, resp, 0);
+}
+
 /* Spec §1.1: read and write loop over single blocks; the hook after every
- * block (N = 1, ADR-0059 D3). No retry (spec §4.1 step 7). */
+ * block (N = 1, ADR-0059 D3); then one CMD13 (spec §4.3). No retry (spec §4.1
+ * step 8). */
 static int sd_blocks(am_sd_rpi4_t *sd, int data, uint32_t lba, uint8_t *in,
                      const uint8_t *out, uint32_t count)
 {
@@ -763,6 +822,9 @@ static int sd_blocks(am_sd_rpi4_t *sd, int data, uint32_t lba, uint8_t *in,
             break;
         }
         sd_hook();
+    }
+    if (rc == AM_SD_OK && count != 0u) {
+        rc = sd_send_status(sd);
     }
     sd->port->barrier(sd->port->ctx);
     return rc;
@@ -805,6 +867,7 @@ const char *am_sd_rpi4_error_name(int code)
     case AM_SD_ERR_ACMD41_INTERVAL:      return "acmd41-interval";
     case AM_SD_ERR_SDSC:                 return "sdsc";
     case AM_SD_ERR_RCA_ZERO:             return "rca-zero";
+    case AM_SD_ERR_CARD_STATUS:          return "card-status";
     default:                             return "?";
     }
 }
