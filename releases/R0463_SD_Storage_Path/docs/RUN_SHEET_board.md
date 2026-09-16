@@ -160,17 +160,26 @@ has been quiet at **two consecutive** statuses.
 1. **`fsync=0`** — anything else is FatFs reporting a failure.
 2. **`stop=<n>us` ≤ 5,000,000.**
 3. **`generation=` non-zero** — the guest's write reached the medium.
-4. **`max_drain_gap_us` ≤ 144 on the FIRST status line AFTER `storage: written`,
-   and nowhere else.**
+4. **`max_drain_gap_us` — NOT A CHECK on this image. Record it, do not judge it.**
 
-> **Corrected 2026-09-16.** Check 4 used to read "on the status lines around the
-> write-back", which is wrong and would fail every healthy run. `max_drain_gap_us`
-> is a **cumulative maximum** (`am_audio_rpi4.c:479`, `:514`): once it rises it
-> never falls, and on the 2026-09-16 boots it was already 206 µs at t = 10 s and
-> 404 µs from t = 15 s on, with `fifo_empty_drains=0` and `underruns=0`
-> throughout — nothing was wrong. It becomes a reading of the write-back's own
-> hook interval only because `am_audio_rpi4_reset_counters` zeroes it at the
-> stop (`:590`). **Before `storage: written`, ignore the field entirely.**
+> **Corrected twice, 2026-09-16, and both errors were the session's.**
+>
+> The sheet first gave check 4 as "≤ 144 µs on the status lines around the
+> write-back". Then it said the field is zeroed at the stop. **Both are wrong.**
+>
+> - It is a **cumulative maximum** (`am_audio_rpi4.c:479`, `:514`) and it is
+>   **never reset at the write-back** — `am_audio_rpi4_reset_counters` is called
+>   only in `ks_on_start` (`main.c:1329`); the stop's resume is `gov_prime()`
+>   alone, which resets nothing. The write-back's own interval is therefore read
+>   as the **jump between the status before and the status after** (on the
+>   2026-09-16 boot: 420 → 14,125 µs).
+> - **And the 144 µs bound does not apply to this image at all.** The
+>   specification states it *"with the polled fallback live"* (§D7.6), and
+>   ADR-0059 `:197-200` says that on the **DMA path** the bound *"does not bind
+>   N"*. Every board capture so far reads `path=dma … fallback=none`.
+>
+> So: write the value down for the record, and judge it only if a capture ever
+> reads `path=polled`.
 
 ### Then, the part only you can do
 

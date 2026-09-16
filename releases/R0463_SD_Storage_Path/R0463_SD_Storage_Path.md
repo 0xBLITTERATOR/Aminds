@@ -39,6 +39,61 @@ Francesco's decision makes that a dependency of the whole disk track:
 disk images live in a directory on the Pi 4's SD card, so the ARM must
 read that card itself.
 
+## FROZEN — Gate 5, 2026-09-16
+
+**Francesco's decision the same day**, after the board half was run and
+verified: freeze, with the one criterion that was missed recorded as missed,
+and the two findings dispositioned to releases of their own under §28.3.
+
+**What this release set out to do, it did, and the proof does not rest on our
+own code.** On the physical Raspberry Pi 4 the shipped driver identified a real
+SD card, listed a real FAT32 directory, loaded 901,120 bytes whose SHA-256
+matched the host's to the digit, handed them to the machine as a diskette, and
+later wrote the guest's own changes back to the card. The written image is
+**byte-identical** to what the host model produces from the same input, and
+`unadf` — which shares no line of code with Aminds — mounts it and extracts
+`aminds.txt` containing `AMINDS-R0462-WRITE-TEST-OK`.
+
+**The write-back's figures were predicted before the boot and read after it**:
+the session told Francesco in advance that the stop would fire at the t = 65 s
+status and print `sha256=cf24d764…63637` with `generation=8`. All three landed.
+
+### The criterion that was NOT met
+
+**`stop=5781233us` = 5.78 s, against the specification's own `≤ 5 s`**
+(`specs/sd_storage_path.md:1195`), exceeded by **15.6 %**. It is structural:
+pure transfer is 0.288 s — **5 % of the stop** — and the other 95 % is
+per-command cost across 1,760 single-block writes (3,285 µs/sector against
+461 µs/sector to read the same bytes). **CONV-SD5's trigger is fired**, exactly
+as that convention foresaw. The repair touches ratified text, so under §28.3 it
+cannot live here: **→ R0466**.
+
+### A regression found here that is not this release's
+
+Inside the D8 window `[prime, t = 60 s]`, `dma_hold_episodes` 0 → 14,
+`dma_late_links` 0 → 35, `min_fresh_segments` 4 → 0 against R0454's own board
+logs. Nothing audible (`fifo_empty_drains=0`, `underruns=0`), but the margin is
+gone. **Not R0463's**: the load precedes the prime, the write-back is fenced out
+of the window by `_Static_assert` (`main.c:1085`), and the no-diskette audio
+stages on the same boots read 0/0/6. It is **R0462's per-CCK drive tick**
+(`am_bus.c:127-128`). **→ R0467.**
+
+### Three errors of the session's own, all in the run sheet, all repaired
+
+The `max_drain_gap_us` check was given twice wrongly — first against the wrong
+lines, then claiming the counter is reset at the stop (it is not; `gov_prime()`
+resets nothing) — and the 144 µs bound does not apply to this image at all,
+being declared *"with the polled fallback live"* while every capture reads
+`path=dma`. And the sheet never said to hold the capture open until
+`storage: written` appears, which cost a sitting. All corrected in
+`docs/RUN_SHEET_board.md`, which now also states that boot 2 is a **one-shot per
+prepared diskette**.
+
+Full account, with every figure re-verified by the session:
+`docs/gate4_board/board_session.md`.
+
+---
+
 ## Status (2026-09-16)
 
 **Gate 3 is in three parts, all merged and independently verified by the

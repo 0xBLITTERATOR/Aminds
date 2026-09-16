@@ -151,11 +151,29 @@ node0072, verbatim:
 > `DDFSTRT = DDFSTOP - (8 * (word count - 1)) for low resolution`
 > `DDFSTRT = DDFSTOP - (4 * (word count - 2)) for high resolution`
 
-For `$3C/$D0` the hires line gives 39. **The AHRM never prints that pair**: the
-orchestrating session swept the corpus for nodes containing both `$3C` and `$D0`
-and found **zero**. Every hires pair the manual does print — `$3C/$D4` = 40,
-`$18/$D8` = 49, scroll `$38/$D4` = 41 — has span ≡ 0 mod 8 and therefore cannot
-discriminate between the two candidate rules.
+For `$3C/$D0` the hires line gives 39. **The AHRM never prints that pair**, and
+no printed pair can discriminate between the two candidate rules.
+
+> **Both halves of that claim were stated badly in revision 1, and are repaired
+> here (Gate 2 attempt 1, C-4 and C-5).**
+>
+> **The sweep's spelling was wrong.** The session searched for `$3C` and `$D0`
+> where the AHRM writes its DDF values zero-padded (`MOVE.W #$003C,DDFSTRT`), so
+> it could not have found the counterexample it was run to exclude. Re-run as
+> `\$0*3C` / `\$0*D0`, **three** nodes match — node0072, node0085, node02D1 —
+> and all three were read: node0072 pairs `$38/$D0` (lores) with `$3C/$D4`
+> (hires); node0085's Table 3-14 puts them in different columns; node02D1's
+> `$3C` hits are the HAM fill constants `$CF3CF3CF`/`$3CF3CF3C` and its DDF pair
+> is `$38/$D0`. **The conclusion stands: the pair is never printed.**
+>
+> **And the reason given for "cannot discriminate" was arithmetically false.**
+> Revision 1 said every printed hires pair has span ≡ 0 mod 8. It does not:
+> `$D4 − $38 = 156 ≡ 4 mod 8`. The true reason is better, and is the one that
+> belongs here: `$3C/$D4` and `$18/$D8` have span ≡ 0 mod 8, where the rules
+> agree trivially; and the scroll pair `$38/$D4`, which *does* have span ≡ 4
+> mod 8, still cannot discriminate — because rounding its stop up lands it
+> **exactly on the `$D8` clamp**, so both rules yield 41. One printed hires pair
+> is in the discriminating class and **still** agrees.
 
 **The relation is falsified by the manual itself on a case the manual prints.**
 node0085 sets the limits `$18`/`$D8` and states the hires maximum is **49 words**
@@ -261,9 +279,19 @@ the relation gives 50 at `$18/$D8` where the AHRM prints 49.
 ### Cost
 
 For hires windows with span ≡ 4 mod 8 away from the clamp: +1 word per plane per
-line, and **4 more claimed CCK per line** in the arbiter — odd cells only at
-BPU ≤ 2, even cells too at BPU 3–4, where it is CPU-timing-visible. This must be
-stated in the amendment, not discovered at Gate 4.
+line, and **+1 claimed colour clock per ACTIVE PLANE, up to four — `min(BPU, 4)`,
+not a flat 4**. `bpl_claimed` is set inside the per-plane loop and only on an
+actual fetch (`src/machine/am_chipset.c:4200`), so it is +1 at BPU 1, **+2 at
+Kickstart's own BPU 2**, +3 at BPU 3, +4 at BPU 4. Odd cells only at BPU ≤ 2;
+even cells too at BPU 3–4, where it is CPU-timing-visible. *(Corrected at Gate 2
+attempt 1, C-2: this record first said "4 more claimed CCK per line", which is
+the window's widening, not the claim.)* This must be stated in the amendment,
+not discovered at Gate 4.
+
+**Measurement comparability** (m-4): at BPU 2 the Kickstart workload gains about
+512 fetches per frame, so readings taken across this change are not comparable
+under the identical-workload rule. A sweep of `src/hal/` finds **no DDF literal**,
+so the RTF-3 measurement stage is unaffected.
 
 ### Hardware trigger for the convention
 
@@ -281,7 +309,11 @@ primary source's own self-correction plus the admitted gross outcome.
 | artifact | disposition |
 |---|---|
 | `src/machine/am_chipset.c:3931-3936, 3953, 3980-3984` | the rule and its comment — **changed by Gate 3** |
-| `tests/machine/test_bitplane_dma.c:949` | group 5's row `39u` → `40u`, with the source re-labelled from "F-BP2's own relation" — **changed by Gate 3** |
+| `tests/machine/test_bitplane_dma.c:949` | group 5's row `39u` → `40u`, with the source re-labelled from "F-BP2's own relation" to **I-8** — **changed by Gate 3** |
+| `tests/machine/test_bitplane_dma.c:270-285` `ddf_units` | **the test's own DDF oracle**, deliberately independent of the model (`:51`: *"A test that took its expectation from `am_chipset.c` would prove nothing"*). It transcribes **today's** rule, so changing `:949` alone makes group 5 **fail** — **changed by Gate 3** *(missed by revision 1 of this record; Gate 2 attempt 1, B-3)* |
+| `tests/machine/test_bitplane_dma.c:244-254` | the header comment stating the rule the oracle transcribes — **changed by Gate 3** |
+| `tests/machine/test_bitplane_dma.c:46-51` | the file-level description of the oracle's independence — **changed by Gate 3** |
+| `tests/machine/test_bitplane_dma.c:288-296` `ddf_end` | derives from `ddf_units` and feeds **groups 1 and 3** (`:490` lores `$38/$D0`, `:734` hires `$3C/$D4`). Those windows' figures do not move, but the oracle must be corrected coherently — **changed by Gate 3** |
 | `docs/adr/0026-bitplane-dma.md:193-204` | D3's rule sentence and its seven-case sentence — **Amendment A1** |
 | `releases/R0410_Bitplane_DMA/docs/bitplane_dma_design.md:117, :195` | historical — **annotate, do not rewrite** |
 | `releases/R0410_Bitplane_DMA/tests/README.md:21` | historical — annotate |

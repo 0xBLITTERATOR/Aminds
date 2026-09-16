@@ -1,0 +1,77 @@
+# R0466 — The write-back stop overruns its declared bound
+
+**OPENED 2026-09-16** under Manifest §28.3, on Francesco's decision the same
+day, out of **R0463's Gate 4 board half**. Owner: the **Platform Input**
+track.
+
+## The finding
+
+On the physical Raspberry Pi 4, the guest's diskette was written back to a
+real SD card and the result is correct in every respect — the bytes match the
+host's reproduction exactly and `unadf` reads the guest's file out of them.
+But the stop took **5,781,233 µs = 5.78 s**, against the bound the
+specification declares before boot 2:
+
+> *"a write-back stop is **≤ 5 s**"* — `releases/R0463_SD_Storage_Path/specs/sd_storage_path.md:1195`
+
+**Exceeded by 15.6 %.** Evidence:
+`releases/R0463_SD_Storage_Path/docs/gate4_board/uart_boot2_attempt3_written.txt`.
+
+The specification names the consequence itself: *"A bound that is exceeded
+fires **CONV-SD5**'s trigger and **C-SW1**'s trigger (a)"* (`:1199`). Both are
+now fired, and CONV-SD5 is the convention this release exists to reconsider.
+
+## It is structural, not marginal — the measurement says where the time goes
+
+| quantity | value |
+|---|---|
+| bytes moved | 901,120 (1,760 sectors) |
+| **pure transfer at 25 MHz, 1-bit** | **0.288 s — 5 % of the stop** |
+| everything else | **95 %** |
+| write cost per sector | **3,285 µs** |
+| read cost per sector (the same bytes, boot 1) | **461 µs** |
+| ratio | **7.1× — writes cost seven times a read** |
+| needed to come inside the bound | ≤ 2,841 µs/sector |
+
+Bandwidth is not the problem: widening the bus to 4 bits or moving to High
+Speed multiplies the 5 %. The cost is **per command** — 1,760 single-block
+writes, each making the card program flash on its own, with no chance to
+pipeline.
+
+## The candidate, and it was pre-declared
+
+**Multi-block writes (CMD25).** The specification excludes them in exactly one
+sentence, and attaches to that exclusion the trigger that has now fired:
+
+> *"**Multi-block commands** (CMD18, CMD25, CMD12) are not used. This is
+> **CONV-SD5**, with the same trigger."* — `specs/sd_storage_path.md:622-623`
+
+So the convention anticipated this outcome and named the way out. Gate 0 must
+verify against the SD Association documents in `docs/references/` (cited by
+section and page, never committed) that CMD25 with CMD12 is admissible under
+the same 1-bit Default Speed posture, and what it does to the guards.
+
+### Alternatives Gate 0 must weigh, with the reasons they are not the default
+
+| # | alternative | first reading |
+|---|---|---|
+| A | **CMD25 multi-block write** | the candidate: the cost is per command, and this is the one change that removes commands |
+| B | **Write only the changed clusters** | far more powerful — the guest touched a handful of blocks (`generation=8`), so the stop could fall ~99 % — but it changes ADR-0059 D5's in-place whole-image write-back and interacts with every guard. Weigh it; do not assume it |
+| C | **4-bit bus (ACMD6)** | rejected on the measurement: it multiplies 5 % of the stop |
+| D | **High Speed mode (CMD6, 50 MHz)** | same reason as C |
+| E | **Raise the bound to 6 s** | rejected: Francesco's rule on numeric triggers allows a recorded one-off exception for an *occasional* deficit. This one is structural, so the exception does not apply — it would be moving the target |
+
+## What this release owes
+
+- **Gate 0:** the primary-source reading for CMD25/CMD12 under CONV-SD5's
+  posture, and the disposition of alternative B.
+- **An ADR amendment**, since CONV-SD5 is ratified text — Francesco's to
+  ratify, after a blind Gate 2.
+- **The bar:** a write-back stop **≤ 5 s** measured on the board, with the
+  medium still byte-identical to the host's reproduction and still readable by
+  `unadf`. The correctness proof R0463 obtained must survive the speed change
+  unchanged — that is the point of keeping it.
+
+## Status
+
+**OPEN, Gate 0 not started.**

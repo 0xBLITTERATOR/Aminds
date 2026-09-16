@@ -1,0 +1,10 @@
+=== C-6: equivalence over the FULL RAW register range, 0..255 x 0..255, both modes
+  divergences between the three proposed spellings: 0
+
+=== where the amended rule differs from TODAY, full raw range
+  differing (raw) windows: 11040 | lores among them: 0 | not +1: 0 | span not 4 mod 8: 0
+
+=== CC-15 inverted case, the C-1 hazard, checked on the adopted sentence
+  hires $3C/$38 -> today=0 amended=0  (must both be 0)
+  hires $40/$38 -> today=0 amended=0  (must both be 0)
+  lores $D0/$38 -> today=0 amended=0  (must both be 0)
