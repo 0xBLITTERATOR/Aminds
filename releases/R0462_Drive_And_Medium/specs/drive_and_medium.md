@@ -297,9 +297,16 @@ I-DM3, I-DM4 or I-DM5. ADR-0055 D6's GO is re-run with no medium.
 
 A scratch copy whose `s/startup-sequence` was edited on the host writes a
 file at boot; the medium's `bytes` are saved and checked by an **independent
-pinned ADF tool** (this file's Gate 1 choice is owed: candidate
-`amitools`'s `xdftool`, pinned by version and hash before Gate 3 uses it):
-the file exists with the expected content and the filesystem is valid. A
+pinned ADF tool**. **Gate 1's choice: Debian's `unadf`, version
+`0.7.11a-7+b2`** (trixie/main, arm64), pinned by package version and by the
+sha256 of its binary, recorded at Gate 3 when it is installed. It reads the
+Amiga filesystem from the saved image and extracts files, which is what this
+check needs: `unadf -l` lists the volume and `unadf` extracts the written
+file, whose bytes are compared against what the guest wrote. It shares no
+code with Aminds and does not use FatFs. *(`amitools`'s `xdftool` was the
+other candidate; it needs `pip`, which this host does not have.)* The check
+is: the volume lists, the file exists with the expected content, and no
+listing error is reported. A
 re-synthesis and reboot through the model is the second, non-independent
 check.
 
@@ -334,7 +341,7 @@ ADR-0059 D8's boot 2 method, plus the `generation`, writes-quiet and
 | The drive's word period equals the controller's | invariant | R0462 / R0464 | any change to either figure |
 | RTF-3 ≥ 1.15× (the only gate); the worst field reported | criterion + residual | R0462 Gate 4 | a reading below the mean; an audio hold or dropped field during a disk transfer on boot 2 |
 | S-1: `dsk_synced` kept at arming | scope flag | R0462 | a Kickstart read failure traced to it (§28.3 if the fix changes validated behaviour) |
-| Independent ADF tool for §7.3 | owed | R0462 Gate 1 | the tool choice, before Gate 3 uses it |
+| Independent ADF tool for §7.3: Debian `unadf` 0.7.11a-7+b2 | chosen at Gate 1; **install owed** | Francesco | `sudo apt install unadf` on the development host, before Gate 3 runs §7.3 |
 | Encoder vector generator (§7.1(a)) | owed | R0462 Gate 3 | Gate 3 closing without it committed |
 | §7.2's GO frame count | owed | R0462 Gate 3 | the first host run |
 | Snapshot is machine + medium | consequence | Platform Input | a save-state feature |
