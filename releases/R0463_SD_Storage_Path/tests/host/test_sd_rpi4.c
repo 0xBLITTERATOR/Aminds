@@ -1351,6 +1351,75 @@ static void test_wait_hook(void)
           "hook calls >= not-ready reads + one per block");
 }
 
+/*
+ * 4c/4d - THE DEFAULT (spec §1.1 "The wait hook's default", I-SD14; §8.1
+ * item 8). Gate 3 part 3 ships the unit in the image with NO hook installed:
+ * the stage's install is the wiring release's. Unset must mean the hook call
+ * is skipped and NOTHING ELSE - in particular not a skipped poll, which would
+ * turn a bounded wait into a different wait the moment the stage installed
+ * the drain, and would make D7.6's hook-interval measurement meaningless.
+ *
+ * The proof is a pair of runs whose fake is configured identically, one with
+ * the hook and one without: the poll counts, the data-port counts and the
+ * command counts must be EQUAL. The fake's own hook-rule detector (violations)
+ * is what proves the second run really had no hook - it counts exactly the
+ * not-ready re-reads that arrived without an intervening hook call.
+ */
+static void test_wait_hook_unset(void)
+{
+    am_sd_rpi4_t sd;
+    uint8_t buf[8u * 512u];
+    unsigned hooked_unready, hooked_dp, hooked_cmd17, hooked_now_calls;
+    unsigned h0;
+    int rc;
+
+    printf("4c. with a hook installed: the reference run\n");
+    f_default(&g_f);
+    g_f.K = 3u;
+    rc = run_init(&sd);
+    check_u((uint64_t)rc, AM_SD_OK, "init succeeds");
+    rc = am_sd_rpi4_read(&sd, 0u, buf, 8u);
+    check_u((uint64_t)rc, AM_SD_OK, "an 8-block read succeeds");
+    check(g_f.hook_calls > 0u, "premise: the hook ran");
+    check_u(g_f.violations, 0u, "premise: no hook-rule violation with a hook installed");
+    hooked_unready = g_f.unready_reads;
+    hooked_dp      = g_f.dp_reads;
+    hooked_cmd17   = g_f.count[17];
+    hooked_now_calls = (unsigned)(g_f.now / (g_f.us_per_now == 0u ? 1u : g_f.us_per_now));
+
+    printf("4d. with NO hook installed: unset is a no-op, never a skipped poll (I-SD14)\n");
+    f_default(&g_f);
+    g_f.K = 3u;
+    am_sd_rpi4_set_wait_hook(NULL, NULL);          /* the shipped default */
+    memset(&sd, 0, sizeof(sd));
+    sd.mbox_base_clock_hz = g_f.mbox_hz;
+    rc = am_sd_rpi4_init_port(&sd, &g_port);
+    check_u((uint64_t)rc, AM_SD_OK, "identification succeeds with no hook installed");
+    rc = am_sd_rpi4_read(&sd, 0u, buf, 8u);
+    check_u((uint64_t)rc, AM_SD_OK, "an 8-block read succeeds with no hook installed");
+    check_u(g_f.hook_calls, 0u, "not one hook call arrived");
+    check(g_f.violations > 0u,
+          "the fake's hook-rule detector fires, which is how we know the hook was really absent");
+    check_u(g_f.unready_reads, hooked_unready, "the same number of not-ready status reads: no poll was skipped");
+    check_u(g_f.dp_reads, hooked_dp, "the same number of data port reads");
+    check_u(g_f.count[17], hooked_cmd17, "the same number of CMD17s");
+    check_u((unsigned)(g_f.now / (g_f.us_per_now == 0u ? 1u : g_f.us_per_now)), hooked_now_calls,
+            "the same number of generic-timer reads: the bounded waits are unchanged");
+
+    printf("4e. NULL uninstalls: a hook installed and then removed is not called again\n");
+    am_sd_rpi4_set_wait_hook(f_hook, &g_f);
+    h0 = g_f.hook_calls;
+    rc = am_sd_rpi4_read(&sd, 8u, buf, 2u);
+    check_u((uint64_t)rc, AM_SD_OK, "a 2-block read succeeds");
+    check(g_f.hook_calls > h0, "premise: the re-installed hook ran");
+    am_sd_rpi4_set_wait_hook(NULL, NULL);
+    h0 = g_f.hook_calls;
+    rc = am_sd_rpi4_read(&sd, 8u, buf, 2u);
+    check_u((uint64_t)rc, AM_SD_OK, "a 2-block read succeeds after NULL");
+    check_u(g_f.hook_calls, h0, "no call arrived after NULL uninstalled it");
+    am_sd_rpi4_set_wait_hook(f_hook, &g_f);        /* leave the fixture as found */
+}
+
 /* ====================================================================== */
 /* 5. The transactions themselves (§4.2)                                  */
 /* ====================================================================== */
@@ -1447,6 +1516,7 @@ int main(void)
     test_divider();
     test_error_path();
     test_wait_hook();
+    test_wait_hook_unset();
     test_transactions();
     printf("=== %d checks, %d failures ===\n", g_checks, g_failures);
     if (g_failures == 0) {

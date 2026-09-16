@@ -33,12 +33,29 @@ else
 fi
 
 echo "=== Checking for floating-point/SIMD instructions ==="
-if "${OBJDUMP}" -d "${ELF}" 2>/dev/null | \
-    grep -qE '\b(fmov|fadd|fsub|fmul|fdiv|fcvt|ldr[[:space:]]+[qds][0-9]|str[[:space:]]+[qds][0-9]|dup[[:space:]]+v[0-9])'; then
-    echo "  [FAIL] floating-point/SIMD instruction found in disassembly - CPACR_EL1 is never configured in this Release, so any such instruction would trap on real hardware"
+# R0463 Gate 3 part 3 - A DEFECT IN THIS CHECK, found by the image growing.
+#
+# The pattern used to run over the WHOLE objdump line, ADDRESS COLUMN
+# INCLUDED, and an AArch64 address is hexadecimal. The moment the image grew
+# past 0xfadd0 - linking R0463's storage path did it - the addresses "fadd0",
+# "fadd4", "fadd8" and "faddc" matched the mnemonic `fadd`, and this check
+# FAILED on four ordinary `ldr w0, [x7, #72]` instructions. Any release that
+# pushed .text past that address would have hit it; R0463 was first.
+#
+# The guarantee is unchanged - no FP/SIMD instruction may be in an image whose
+# CPACR_EL1 is never configured. Only the column read changes: objdump -d
+# separates "addr:", the encoding, the mnemonic and the operands with TABs, so
+# fields 3 and 4 are the instruction and nothing else. The offending lines are
+# printed now too, so the next failure is diagnosable instead of a bare verdict.
+FPSIMD=$("${OBJDUMP}" -d "${ELF}" 2>/dev/null \
+         | awk -F'\t' 'NF >= 3 { print $3 (NF >= 4 ? "\t" $4 : "") }' \
+         | grep -E '^(fmov|fadd|fsub|fmul|fdiv|fcvt)\b|\b(ldr|str)[[:space:]]+[qds][0-9]|\bdup[[:space:]]+v[0-9]')
+if [ -n "${FPSIMD}" ]; then
+    echo "  [FAIL] floating-point/SIMD instruction found in disassembly - CPACR_EL1 is never configured in this Release, so any such instruction would trap on real hardware:"
+    printf '%s\n' "${FPSIMD}" | head -10 | sed 's/^/      /'
     FAIL=1
 else
-    echo "  [PASS] no floating-point/SIMD instructions in disassembly"
+    echo "  [PASS] no floating-point/SIMD instructions in disassembly (mnemonic column)"
 fi
 
 echo "=== Checking kernel8.img size ==="
@@ -230,6 +247,33 @@ else
         FAIL=1
     fi
 fi
+# R0463 Gate 3 part 3 (specs/sd_storage_path.md §8.1 item 10, I-SD13): the
+# image CARRIES the storage path. Nothing calls it until the wiring release,
+# so src/hal/rpi4/CMakeLists.txt keeps it with -Wl,--undefined= on these five
+# entry points. If that retention ever stops working, the two clauses above -
+# the audio path making no storage call, and the block device never printing -
+# would still pass while guarding a path the image does not contain, and the
+# first real boot would find no storage at all. So it is asserted on the
+# LINKED ELF, not on the sources.
+#
+# Only the five entry points are checked. FatFs's own f_* and the disk_*
+# seam are reached from them and LTO is free to inline or internalise those
+# symbols away; the "no undefined symbols at all" check above is what proves
+# their references resolved.
+echo "=== Checking the image carries the storage path (R0463, spec §8.1 item 10) ==="
+R0463_MISSING=""
+for s in am_storage_list am_storage_load am_storage_status am_storage_writeback am_storage_error_name; do
+    if ! "${NM}" "${ELF}" 2>/dev/null | grep -qE "^[0-9a-f]+ [Tt] ${s}\$"; then
+        R0463_MISSING="${R0463_MISSING} ${s}"
+    fi
+done
+if [ -z "${R0463_MISSING}" ]; then
+    echo "  [PASS] all five storage entry points are defined in the image (-Wl,--undefined= held)"
+else
+    echo "  [FAIL] the image does not define:${R0463_MISSING} - the storage path was dropped from the link (spec §8.1 item 10)"
+    FAIL=1
+fi
+
 # ------------------------------------------------------------------
 # R0456 (ADR-0052 Amendment A1.1/A1.5). LTO inlines am_fb_rpi4_flip into
 # its one caller (main.c's gov_present_and_track), so the DISASSEMBLY

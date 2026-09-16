@@ -41,6 +41,19 @@
 
 /* ADR-0059 D6: the directory, spelled once, in am_storage_rpi4.c. */
 
+/*
+ * Spec §6: "Every line starts with [R0463]". THE PREFIX IS SPELLED ONCE, and
+ * this is that once (spec §1.2, I-SD12, Gate 3 part 3).
+ *
+ * §6 makes the prefix the STAGE's, and the stage does not exist yet - this
+ * part builds the unit into the image and wires nothing. Authoring the
+ * spelling in a stage that has still to be written would mean either a second
+ * spelling when it is, or a line tools/check_r0463_line_spelling.sh cannot
+ * pin today. So the header publishes it and the stage prepends it; the unit
+ * itself still hands print() a line WITHOUT it, exactly as §1.2 says.
+ */
+#define AM_STORAGE_LINE_PREFIX "[R0463] "
+
 /* 901,120 / 512 - the most sectors a DD image can occupy, and (at a
  * 512-byte cluster) the most clusters too (spec §1.2's table). */
 #define AM_STORAGE_MAX_SECTORS  1760u
@@ -93,9 +106,10 @@ typedef struct am_storage_blockdev {
 } am_storage_blockdev_t;
 
 /* The stage's print and clock (spec §6, I-SD10). print receives one finished
- * line WITHOUT the "[R0463] " prefix and without a newline; the prefix is the
- * stage's, spelled once there. now_us is the same generic timer the driver
- * uses, and may be NULL (durations then print as 0). */
+ * line WITHOUT AM_STORAGE_LINE_PREFIX and without a newline; the stage
+ * prepends the prefix, which is spelled once above (I-SD12). now_us is the
+ * same generic timer the driver uses, and may be NULL (durations then print
+ * as 0). */
 typedef struct am_storage_env {
     void     (*print)(void *ctx, const char *line);
     uint64_t (*now_us)(void *ctx);

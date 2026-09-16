@@ -3341,6 +3341,8 @@ add_custom_target(verify
     COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_storage_confinement.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0463 FatFs call sites - one file, the listed calls, the allowed open modes..."
     COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_fatfs_call_sites.sh
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0463 output-line spelling - the R0463 prefix, the five printed lines and the 50 code names, each spelled once..."
+    COMMAND bash ${CMAKE_SOURCE_DIR}/tools/check_r0463_line_spelling.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0395 fixed DMA slot grid check..."
     COMMAND $<TARGET_FILE:test_chipset_slot_grid>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0391 MOVE matrix page-image check..."

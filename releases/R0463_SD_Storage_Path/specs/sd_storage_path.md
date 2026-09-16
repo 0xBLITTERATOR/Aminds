@@ -53,6 +53,27 @@ written**, in authority order (§11.1):
   records the image tools actually installed**, with their Debian versions;
   its Register row is discharged.
 
+**Amended at Gate 3 part 3 (2026-09-16), before the build change**, in
+authority order (§11.1). This part builds the unit into the image and pins its
+output; it wires no stage (ADR-0061's medium is R0462's Gate 3, not yet built):
+- **§1.2 gains the line prefix, spelled once** (**I-SD12**). §6 said the
+  `[R0463] ` prefix "is the stage's, spelled once there" and there is no stage
+  code yet, so the spelling would have had no home until the wiring release;
+  it is authored now, as `AM_STORAGE_LINE_PREFIX` in `am_storage_rpi4.h`, and
+  the check pins it.
+- **§1.1 states the wait hook's default**: unset until the stage installs it,
+  and unset means a no-op, not a skipped poll (**I-SD14**).
+- **§6 names the spelling check** (`tools/check_r0463_line_spelling.sh`) and
+  what it pins: the prefix, §6's five line shapes, the 25 storage code
+  spellings and the block device's 25 error names.
+- **§8.1 gains items 8, 9 and 10**: the hook's default, the spelling check,
+  and the **image-retention statement** (**I-SD13**) — nothing calls the
+  storage unit yet, so the link may drop it; the image keeps it deliberately,
+  and `tools/check_rpi4_boot_image.sh` asserts it is there. Without that,
+  ADR-0059 D3's own boot-image clause guards a path the image does not carry.
+- **Owed rows discharged** in §9: the wait-hook setter, the boot-image clause,
+  and the confinement and `f_*` call checks.
+
 ---
 
 ## 1. Units and interfaces
@@ -105,6 +126,18 @@ void am_sd_rpi4_set_wait_hook(void (*hook)(void *), void *ctx);
   - `read` and `write` before a successful init return `not-ready`.
   - A NULL buffer, or an LBA range past 2³² − 1, returns `argument`.
   - A count of 0 does nothing.
+
+**The wait hook's default, Gate 3 part 3 (I-SD14).** `am_sd_rpi4_set_wait_hook`
+is the unit's only hook seam (ADR-0059 D3 item 2), and it is **unset until the
+stage installs the audio drain through it**.
+- Unset means **the poll still happens and the hook call is skipped**, never a
+  skipped poll: the cadence of §2 item 2 is a property of the driver's loops,
+  not of the hook being installed.
+- `NULL` uninstalls, returning the unit to that same default.
+- The setter is **not called anywhere in this part**: this part wires no
+  stage, so the shipped default is the no-op. The stage's install is the
+  wiring release's, beside `main.c`'s other two hook installs (D3 item 2).
+- Host criterion: §8.1 item 8.
 
 ### 1.2 `am_storage_rpi4` — the storage file
 
@@ -171,6 +204,13 @@ writes-quiet query — to this view in three assignments.
   (§3.7) the stage performs before the load.
 - **Every entry point returns one of §6's closed, named set**, and prints
   exactly one line before returning.
+- **`AM_STORAGE_LINE_PREFIX` is `"[R0463] "`, spelled once, in
+  `am_storage_rpi4.h` (I-SD12).** §6 makes the prefix the stage's; the stage
+  does not exist yet, so authoring it there would have meant either a second
+  spelling later or a line the check cannot pin. The unit still hands its
+  lines **without** the prefix — the header publishes the spelling, it does
+  not apply it — so §1.2's `print` contract is unchanged. The stage prepends
+  this macro. **Trigger: a printed line that does not start with it.**
 
 **What it holds:**
 - FatFs's `disk_*` seam (ADR-0060 S3);
@@ -709,6 +749,26 @@ Interrupt Status*, and the *Response*.
 The exact spellings are fixed at Gate 3 and checked by a repository script,
 in the style of `tests/check_display_window_spelling.sh`.
 
+**That script is `tools/check_r0463_line_spelling.sh`** (Gate 3 part 3), run
+from the host `verify` beside the other R0463 checks. It pins, and fails
+loudly on any drift:
+1. **The prefix**, `"[R0463] "`, defined exactly once in the tree, as
+   `AM_STORAGE_LINE_PREFIX` in `am_storage_rpi4.h` (I-SD12), and spelled as a
+   bare literal nowhere else;
+2. **the five line shapes of the table above**, as the literal fragments
+   `am_storage_rpi4.c` builds them from, each the right number of times;
+3. **the 25 storage code spellings**, in this section's order, as
+   `am_storage_error_name`'s whole table — no addition, no removal, no
+   re-spelling — and the enum's `AM_STORAGE_ERR_COUNT` equal to 25;
+4. **the block device's 25 error names** (`am_sd_rpi4_error_name`), which §6's
+   error line prints beside a `dev=` code;
+5. **that the names live in one place each**: no second spelling of a code in
+   any other source file.
+
+It refuses to pass vacuously (it reads its inputs and fails if it finds none),
+and `AMINDS_CHECK_ROOT` points it at a mutated scratch copy, which is how each
+clause is shown to bite.
+
 **The storage unit's lines, fixed at Gate 3 part 2.** The unit formats them
 and hands each finished line to the stage's `print` (I-SD10); the `[R0463] `
 prefix is the stage's, spelled once there, so these are the remainders:
@@ -807,6 +867,30 @@ Everything in ADR-0059 D8's host lists, plus:
    injected block device, so the storage unit has no hook cadence of its own
    to check.
 
+8. **The wait hook's default (I-SD14),** in `test_sd_rpi4.c` beside item 4's
+   cadence checks: with no hook installed, identification and a multi-block
+   read and write all complete, and the driver's poll and block counts are the
+   ones item 4 measured with a hook installed — the hook's absence changes no
+   loop. Installing a hook and then uninstalling it with `NULL` returns the
+   unit to that default, and no call arrives afterwards.
+9. **The spelling check** (§6) is registered in `verify`, and each of its
+   clauses is shown to bite against a mutated copy.
+10. **The image carries the storage path (I-SD13).** Nothing calls the unit
+    until the wiring release, so the `-flto` link may drop it and leave
+    ADR-0059 D3's boot-image clause guarding an absent path. The Pi 4 build
+    therefore **keeps the unit on purpose**, by naming the storage entry
+    points as link-time undefined symbols (`-Wl,--undefined=`) rather than by
+    a call that does not exist yet, and `tools/check_rpi4_boot_image.sh`
+    asserts every one of them is defined in the linked ELF. A retention that
+    silently stops working must fail the cross `verify`, not ship an image
+    without a storage path.
+    - **What is not in the image at this part**: the block device
+      (`am_sd_rpi4.c`) and the SHA-256's only other caller. The storage unit,
+      `am_sha256.c` and the vendored FatFs are linked; `am_sd_rpi4.c` enters
+      with the stage that reads the mailbox clock and hands it in (§1.1), so
+      its freestanding compilation stays covered by
+      `tools/check_rpi4_driver_syntax.sh`.
+
 ### 8.2 Host images
 
 - **FAT images:** built with Debian's **dosfstools 4.2-1.2**
@@ -865,7 +949,12 @@ A bound that is exceeded fires CONV-SD5's trigger and C-SW1's trigger (a).
 | I-SD7: with no SD clock supplied, CONV-SD1's pause uses the 200 kHz period (§2 item 4) | interpretation | Platform Input | boot 1: a register access lost or misread before the first SD Clock Enable or across the data clock change |
 | I-SD10: the storage unit takes the medium as a caller-supplied view (bytes, generation, writes-quiet), plus a print, a clock and the stop's start, instead of §1.2's original three-argument sketch (§1.2) | interpretation | Platform Input | ADR-0061 ratified with a different medium interface |
 | I-SD11: a refused load leaves the medium's bytes zeroed; the write-back mark moves on every attempt, refused or completed, so a refusal is not retried until the guest changes the medium again (§5.1, §5.2) | interpretation | Platform Input | a write-back refused on the board and a guest change lost because no later attempt was made; ADR-0061's insert moving the generation after the load |
+| I-SD12: the `[R0463] ` prefix is authored once as `AM_STORAGE_LINE_PREFIX` in `am_storage_rpi4.h`, not in the stage that does not exist yet (§1.2, §6) | interpretation | Platform Input | the wiring release preferring to author it in the stage; a printed line not starting with it |
+| I-SD13: the image keeps the storage path by `-Wl,--undefined=` on the storage entry points, asserted in the boot-image check, because no caller exists yet (§8.1 item 10) | interpretation | Platform Input | the wiring release's first real call, which makes the retention unnecessary; a linker that keeps or drops it differently |
+| I-SD14: the wait hook is unset by default and unset is a no-op, never a skipped poll; NULL uninstalls (§1.1, §8.1 item 8) | interpretation | Platform Input | the stage installing the drain and D7.6 measuring the hook interval |
 | I-SD8: interface additions beyond §1.1's four functions (the port, the mailbox clock as input, the dump, `last_error`, the divider, the names, the argument checks) | interface | Platform Input | the stage (Gate 3 part 2) needing a seam these do not give, or a print or mailbox call needed inside the unit |
 | dosfstools and mtools on the development host | discharged | Francesco | installed and verified 2026-09-16: dosfstools 4.2-1.2, mtools 4.0.48-1 (§8.2); the generator pins both versions |
 | NIST SHA-256 example values fetched and pinned | discharged | R0463 Gate 3 part 1 (`4c00a854`) | pinned in `docs/sources/nist_sha256_example_values_identity.txt`, checked by `tests/host/test_sha256.c` |
 | OCR 3.2–3.4 V bits, command response types and register bit fields transcribed with section numbers | discharged | R0463 Gate 3 part 1 (`4c00a854`) | transcribed in `src/hal/rpi4/am_sd_rpi4.h`, a section beside each constant; card-status E-bit mask added at this amendment |
+| ADR-0059 Register, "Storage wait-hook setter and boot-image check clause" | discharged | R0463 Gate 3 parts 1 and 3 | the setter and its no-op default ship in `am_sd_rpi4.c` (part 1) with §8.1 item 8's host criterion (part 3); the boot-image clause is `tools/check_rpi4_boot_image.sh`'s audio-path storage clause (part 1) plus the retention clause of §8.1 item 10 (part 3), which is what makes it non-vacuous. The ADR's own row moves at Gate 5 |
+| ADR-0059 Register, "Confinement check and the `f_*` call and open-mode check" | discharged | R0463 Gate 3 parts 1 and 2 | `tests/check_storage_confinement.sh` and `tests/check_fatfs_call_sites.sh`, both in the host `verify`; part 3 adds no clause to either |
