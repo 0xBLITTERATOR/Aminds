@@ -28,23 +28,48 @@ Evidence, committed with R0462's Gate 4:
    hand and the sheared text all reach one display sink; only the
    guest-drawn screen shears.
 3. The screen that shears is the **first non-ROM screen this project has
-   ever drawn**: `BPLCON0` reads `$0302` with LACE set and the Copper
-   rewriting it per line — a configuration no earlier release exercised.
+   ever drawn** — a configuration no earlier release exercised.
+
+   > **Corrected at Gate 0, 2026-09-16.** This bullet originally read
+   > *"`BPLCON0` reads `$0302` with LACE set and the Copper rewriting it per
+   > line"*. **Both halves are false**, and the register snapshot falsifies
+   > them: `AM_CHIPSET_BPLCON0_LACE` is bit 2 (`0x0004`), which `$0302` does
+   > **not** set, and `$0302` is only the end-of-list value with BPU = 0 — the
+   > screen runs at `BPLCON0 = $A302` (HIRES, BPU = 2). The Copper writes
+   > BPLCON0 **twice per frame**, not per line. Interlace is not involved in
+   > this defect at all. The sentences are corrected here rather than deleted,
+   > because they were the reasoning that opened the release.
 
 §6.5 therefore keeps it out of R0462, which is frozen with §7.2's GO owed.
 
 ## What this release owes
 
-- **Gate 0:** what `$0302` with LACE and a per-line Copper rewrite means for
-  the fetch and the display window, against the AHRM — including whether the
-  model's own fetch or the HAL's sink introduces the drift.
+- **Gate 0: COMPLETE 2026-09-16** (`docs/research_gate0.md`). The question it
+  was opened with — model or sink — is answered: **the model's own fetch**.
 - **The instrument:** the shear is reproducible on the host with
   `releases/R0462_Drive_And_Medium/tests/host/ks_disk_run.c`, so this
   release does not need the board to start.
 - **The bar:** §7.2's run repeated, and Workbench's screen drawn within
   6,000 PAL frames — the budget R0462's Gate 4 fixed by measurement.
 
+## Gate 0's answer, in one paragraph
+
+Kickstart programs `DDFSTRT/DDFSTOP = $3C/$D0` with modulo 0 and 80-byte
+bitmap rows. **ADR-0026 D3's stop rule fetches 39 words — 78 bytes — per plane
+per line for that pair**, so each line starts one hires word short of its row
+and the error accumulates down the frame. Rounding the stop up to the
+DDFSTRT-anchored 8-CCK block gives 40, and the **Workbench 1.3 screen is then
+drawn correctly at frame 3,500** (`docs/evidence/pat_f03500.png`). The AHRM
+never prints the pair `$3C/$D0`; the figure 39 comes from node0072's
+programmer relation alone, and that relation is falsified by the manual itself
+at `$18/$D8`, where it gives 50 and node0085 prints **49**. An independent
+re-derivation (`docs/analysis/ddf_rule_check.c`) shows the amended rule keeps
+**all six printed AHRM figures** and changes only hires windows with span ≡ 4
+mod 8, by exactly one word, never in lores.
+
 ## Status
 
-**OPEN, Gate 0 not started.** No ADR yet; whether one is needed is Gate 0's
-to say.
+**OPEN. Gate 0 COMPLETE.** The repair amends **ratified** text — ADR-0026
+Decision 3 and the seven-case table it names — so it needs **ADR-0026
+Amendment A1**, drafted next, blind-reviewed at Gate 2, and then Francesco's
+to ratify. Gate 1 follows the ratification.

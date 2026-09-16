@@ -1,0 +1,16 @@
+=== the seven cases ADR-0026 D3's design checks ===
+case                                            fig  today  proposed
+lores $38/$D0  (AHRM node0072, printed)          20     20        20
+hires $3C/$D4  (AHRM node0072/node02CD, printed)   40     40        40
+lores $18/$D8  (AHRM node0085, printed)          25     25        25
+hires $18/$D8  (AHRM node0085, printed)          49     49        49
+lores $30/$D0  (AHRM node0089, printed)          21     21        21
+hires $3C/$D0  (NEVER PRINTED - relation only)   39     39        40   <-- RULES DIFFER
+hires $38/$D4  (AHRM node008C scroll, printed)   41     41        41
+
+=== relation check: node0072's hires formula on node0085's own printed maximum ===
+hires $18/$D8: relation gives 50, the AHRM prints 49 -> the relation is NOT the mechanism
+
+=== every legal window, both modes: where do the rules differ? ===
+  first differing window: hires $18/$1C  today=3 proposed=4 (span 4 = 4 mod 8)
+  windows that differ: 552 (all hires, all +1 word, all span = 4 mod 8, if no !!! above)

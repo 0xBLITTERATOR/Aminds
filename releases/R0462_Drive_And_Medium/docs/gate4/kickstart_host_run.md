@@ -117,6 +117,18 @@ recorded here rather than acted on:
    ever drawn**: `BPLCON0` reads `$0302` with LACE set and the copper
    rewriting it per line, a configuration no earlier release exercised.
 
+> **Correction note added 2026-09-16 by R0465's Gate 0. R0462 is frozen, so
+> item 3 above is left standing and corrected here rather than rewritten.**
+> Both of its claims are false, and R0465's register snapshot falsifies them.
+> `AM_CHIPSET_BPLCON0_LACE` is bit 2 (`0x0004`), which `$0302` does not set;
+> `$0302` is only the end-of-list value with BPU = 0, and the screen itself
+> runs at `BPLCON0 = $A302` (HIRES, BPU = 2). The Copper writes BPLCON0
+> **twice per frame**, not per line. Interlace is not involved. Items 1 and 2
+> stand, and so does the disposition below: the finding is the display path's,
+> and it is now **R0465**, whose Gate 0 has found the cause — ADR-0026 D3's
+> fetch-stop rule fetching 39 words where Kickstart's 80-byte row needs 40.
+> See `releases/R0465_Guest_Raster_Shear/docs/research_gate0.md`.
+
 **Disposition:** a display-path finding, owner Platform Output, not R0462's
 to repair (§6.5). It is registered in the specification with its trigger.
 **§7.2's GO stays owed** until that finding is resolved and the run repeated;

@@ -1,0 +1,18 @@
+    /* R0465 GATE 0 SCRATCH EXPERIMENT ONLY - NOT A REPAIR. Round the stop UP
+     * to the next 8-CCK block boundary of the DDFSTRT-anchored grid before
+     * the existing rule runs (only ever differs in hires, span = 4 mod 8). */
+    {
+        uint16_t span = (uint16_t)(stop - start);
+        uint16_t rounded = (uint16_t)((span + 7u) & ~7u);
+        if (hires && rounded != span && (uint16_t)(start + rounded) <= AM_CHIPSET_DDF_MAX) {
+            stop = (uint16_t)(start + rounded);
+        }
+    }
+    last = stop;
+    if (hires && (uint16_t)(stop + w.unit) <= AM_CHIPSET_DDF_MAX) {
+        last = (uint16_t)(stop + w.unit);
+    }
+    w.end = (uint16_t)(last + w.unit);
+    w.valid = 1;
+    return w;
+}
