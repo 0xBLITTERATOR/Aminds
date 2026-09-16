@@ -46,6 +46,11 @@
 #include "am_sha256.h"
 #include "ff.h"
 #include "diskio.h"
+/* R0463 Gate 3 part 4 (spec §8.1 item 11, I-SD10): the RATIFIED medium type
+ * itself, so the adapter the stage performs is exercised here rather than
+ * asserted in a comment. The storage unit still names none of this - the view
+ * is what it takes - which is the whole point being checked. */
+#include "aminds/am_disk_medium.h"
 
 #ifndef AM_STORAGE_TEST_DIR
 #error "AM_STORAGE_TEST_DIR must name the build tree directory for the images"
@@ -292,6 +297,52 @@ static void sample(int quiet, uint32_t generation)
     g_quiet_answer.quiet = quiet;
     g_quiet_answer.generation = generation;
     g_generation = generation;
+}
+
+/* ====================================================================== */
+/* The stage's adapter over the RATIFIED medium (spec §8.1 item 11, I-SD10) */
+/* ====================================================================== */
+
+/*
+ * The same three assignments main.c's ks_storage_load makes, over a real
+ * am_disk_medium_t: bytes and generation come from the medium (ADR-0061 D1),
+ * the writes-quiet query does NOT - it is the machine's entry (D5.4), which
+ * is why this is a callback and not a third medium field.
+ */
+static am_disk_medium_t g_real_medium;
+
+static void real_quiet_query(void *ctx, am_storage_quiet_t *out)
+{
+    (void)ctx;
+    *out = g_quiet_answer;
+}
+
+static am_storage_medium_view_t g_real_view;
+
+static void real_view_bind(void)
+{
+    g_real_view.bytes = g_real_medium.bytes;
+    g_real_view.generation = &g_real_medium.generation;
+    g_real_view.quiet = real_quiet_query;
+    g_real_view.quiet_ctx = NULL;
+}
+
+static void real_medium_reset(void)
+{
+    memset(g_real_medium.bytes, 0, sizeof g_real_medium.bytes);
+    g_real_medium.generation = 0u;
+    real_view_bind();
+    g_quiet_answer.quiet = 1;
+    g_quiet_answer.last_write_cck = 0u;
+    g_quiet_answer.generation = 0u;
+}
+
+/* The stage samples the medium's own counter, so both move together. */
+static void real_sample(int quiet, uint32_t generation)
+{
+    g_quiet_answer.quiet = quiet;
+    g_quiet_answer.generation = generation;
+    g_real_medium.generation = generation;
 }
 
 /* ====================================================================== */
@@ -1094,6 +1145,142 @@ static void case_writeback(const char *image, const char *what)
             "guard 3: with the indicator back at the mark, no write-back is due");
 }
 
+/*
+ * Spec §8.1 item 11 (I-SD10): THE MEDIUM ADAPTER, over the ratified
+ * am_disk_medium_t. ADR-0061 is ratified, so the question §1.2 left open -
+ * can the view simply BE the medium? - is answered in the specification (no:
+ * writes-quiet is the machine's entry, D5.4). What is checked here is the
+ * part that can be checked by running it: a view built the way the stage
+ * builds it, over the real type, loads and writes back EXACTLY as the
+ * array-backed view does.
+ */
+static void case_medium_adapter(void)
+{
+    layout_t L;
+    static uint8_t array_loaded[DD_BYTES];
+    static uint8_t payload[DD_BYTES];
+    char path[1024];
+    const char *array_line;
+    char array_sha[200];
+
+    /* (a) the array-backed load, kept for comparison */
+    case_setup("base.img", &L);
+    check_i(load_synth1(), AM_STORAGE_OK, "the array-backed load, for comparison");
+    memcpy(array_loaded, g_medium, DD_BYTES);
+    array_line = line_with("storage: loaded ");
+    check(array_line != NULL, "premise: the array-backed load printed its line");
+    snprintf(array_sha, sizeof array_sha, "%s", array_line != NULL ? array_line : "");
+
+    /* (b) the same load through a view over a REAL am_disk_medium_t */
+    case_setup("base.img", &L);
+    real_medium_reset();
+    check_u((uint64_t)sizeof g_real_medium.bytes, (uint64_t)DD_BYTES,
+            "ADR-0061 D1's medium carries exactly the 901,120 bytes the unit loads");
+    lines_reset();
+    check_i(am_storage_load(&g_dev, &g_env, "SYNTH1.ADF", &g_real_view, g_clock_us),
+            AM_STORAGE_OK, "the load through the stage's adapter over am_disk_medium_t");
+    check(memcmp(g_real_medium.bytes, array_loaded, DD_BYTES) == 0,
+          "every byte landed in the medium's own bytes, identical to the array-backed load");
+    check_u((uint64_t)g_real_medium.generation, 0u,
+            "the load did not touch `generation` - it is the machine's to advance (ADR-0061 D1)");
+    {
+        const char *line = line_with("storage: loaded ");
+
+        check(line != NULL, "and the same line was printed");
+        if (line != NULL && array_line != NULL) {
+            check(strcmp(line, array_sha) == 0,
+                  "with the SAME SHA-256 and counts: the adapter changes nothing the capture shows");
+        }
+    }
+
+    /* (c) a refused load zeroes the medium's bytes and still leaves the
+     *     counter alone (I-SD11 over the real type) */
+    case_setup("base.img", &L);
+    real_medium_reset();
+    g_real_medium.generation = 7u;
+    check_i(am_storage_load(&g_dev, &g_env, "MISSING.ADF", &g_real_view, g_clock_us),
+            AM_STORAGE_ERR_OPEN, "a missing file is refused through the adapter too");
+    {
+        size_t i;
+        int zero = 1;
+
+        for (i = 0u; i < DD_BYTES; i++) {
+            if (g_real_medium.bytes[i] != 0u) {
+                zero = 0;
+                break;
+            }
+        }
+        check(zero, "the medium's bytes are left zeroed (I-SD11)");
+    }
+    check_u((uint64_t)g_real_medium.generation, 7u,
+            "and `generation` is untouched by the refusal");
+
+    /* (d) a completed write-back through the adapter reaches the card */
+    case_setup("base.img", &L);
+    real_medium_reset();
+    check_i(am_storage_load(&g_dev, &g_env, "SYNTH1.ADF", &g_real_view, g_clock_us),
+            AM_STORAGE_OK, "reload through the adapter");
+    memset(g_real_medium.bytes, 0xA5u, SECTOR);       /* the guest's change */
+    real_sample(1, 1u);
+    (void)am_storage_status(&g_real_view, 1);
+    real_sample(1, 1u);
+    check_i(am_storage_status(&g_real_view, 1), 1,
+            "CONV-SD8 releases the write-back through the adapter");
+    check_i(am_storage_writeback(&g_dev, &g_env, &g_real_view, g_clock_us),
+            AM_STORAGE_OK, "and the write-back completes");
+    mcopy_extract("work.img", "/aminds/disks/SYNTH1.ADF", "out.bin");
+    path_of(path, sizeof path, "out.bin");
+    read_file(path, payload, DD_BYTES);
+    check(memcmp(payload, g_real_medium.bytes, DD_BYTES) == 0,
+          "the file on the card is the MEDIUM's bytes (mcopy, independent of FatFs)");
+    check(fsck_clean("work.img"), "fsck.fat -n finds the card clean afterwards");
+}
+
+/*
+ * Spec §8.1 item 12 (I-SD17): THE STATUS WINDOW AS THE STAGE DRIVES IT.
+ * main.c calls am_storage_status at EVERY 5 s status and supplies
+ * window_open = (seconds >= 65); the t = 60 s status - the one that prints
+ * ADR-0056 D8's block - is excluded structurally, because 65 > 60. This runs
+ * that exact sequence with the flag computed the same way, so the rule is
+ * checked rather than trusted to a constant nobody exercises.
+ */
+static void case_status_window(void)
+{
+    layout_t L;
+    unsigned seconds;
+    int due_at_60 = 0;
+    int due_at_65 = 0;
+
+    case_setup("base.img", &L);
+    check_i(load_synth1(), AM_STORAGE_OK, "a load, so a write-back is possible at all");
+
+    /* The guest changes the medium before t = 60 s and then goes quiet: the
+     * change must WAIT for the window, not be written inside the D8 status
+     * (ADR-0059 D3: "A guest write made before t = 60 s stays in the medium
+     * until the first eligible status"). */
+    memset(g_medium, 0x11u, SECTOR);
+    for (seconds = 55u; seconds <= 70u; seconds += 5u) {
+        int window_open = (seconds >= 65u);     /* ks_on_status's own expression */
+        int due;
+
+        sample(1, 1u);                          /* quiet, and changed */
+        due = am_storage_status(&g_view, window_open);
+        if (seconds == 55u || seconds == 60u) {
+            check_i(due, 0, "no write-back is due before the t = 65 s window opens");
+        }
+        if (seconds == 60u) {
+            due_at_60 = due;
+        }
+        if (seconds == 65u) {
+            due_at_65 = due;
+        }
+    }
+    check_i(due_at_60, 0,
+            "the t = 60 s status - ADR-0056 D8's run end - can never carry a stop");
+    check_i(due_at_65, 1,
+            "and the first status at t >= 65 s, with two quiet samples and a changed indicator, is due");
+}
+
 static void case_guard1(void)
 {
     layout_t L;
@@ -1362,6 +1549,8 @@ int main(void)
     case_guard2();
     case_guard5();
     case_seam_unbound();
+    case_medium_adapter();
+    case_status_window();
 
     bd_close();
 

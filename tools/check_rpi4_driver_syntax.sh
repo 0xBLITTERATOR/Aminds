@@ -35,9 +35,32 @@ echo "  freestanding syntax check: src/hal/rpi4/main.c (ADR-0016 C10 size assert
 $CC $FLAGS -DAMINDS_IMAGE_NAME='"syntax-check-only"' \
            -DAMINDS_IMAGE_CONFIG='"syntax-check-only"' \
            "$ROOT/src/hal/rpi4/main.c"
-# R0463: the EMMC2 block device and the SHA-256 are in no image link until the
-# storage stage lands, so a freestanding-only defect would ship uncaught here
-# too. (The host unit tests compile them hosted, which is not the same.)
+# R0463 Gate 3 part 4 - A GAP FOUND WHILE WIRING THE STAGE, and closed here.
+#
+# main.c's Kickstart half - ks_on_start, ks_on_status, and from this part the
+# whole storage stage - lives behind #ifdef AMINDS_KICKSTART. That macro is
+# defined ONLY by a cross build configured with AMINDS_KICKSTART_ROM, i.e.
+# only on a machine holding the Kickstart ROM. The line above compiles main.c
+# WITHOUT it, so every Kickstart-only statement in this file - R0449's
+# callbacks, R0454's D8 block, R0463's two stop points - has until now been
+# compiled by nobody in `verify`: a typo in them would surface for the first
+# time in Francesco's own image build, on the day of a board sitting.
+#
+# The second pass below defines the macro and syntax-checks the same file
+# again. It compiles NO ROM and needs none: the ROM's bytes reach the image
+# through guest.c's generated header, not through main.c. It is a syntax
+# check, not a link, exactly as the pass above.
+echo "  freestanding syntax check: src/hal/rpi4/main.c (AMINDS_KICKSTART: the stage's own code)"
+$CC $FLAGS -DAMINDS_IMAGE_NAME='"syntax-check-only"' \
+           -DAMINDS_IMAGE_CONFIG='"syntax-check-only"' \
+           -DAMINDS_KICKSTART=1 \
+           "$ROOT/src/hal/rpi4/main.c"
+# R0463: the EMMC2 block device and the SHA-256. Both are in the Pi 4 image
+# since Gate 3 parts 3 and 4, so a freestanding defect would now fail the
+# cross build as well - but this check runs in the HOST `verify`, where no
+# cross toolchain is required, and it is what catches such a defect for a
+# developer who never configures the cross build. (The host unit tests compile
+# them hosted, which is not the same environment.)
 echo "  freestanding syntax check: src/hal/rpi4/am_sd_rpi4.c"
 $CC $FLAGS "$ROOT/src/hal/rpi4/am_sd_rpi4.c"
 echo "  freestanding syntax check: src/hal/rpi4/am_sha256.c"

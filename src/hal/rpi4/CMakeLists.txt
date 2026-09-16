@@ -382,10 +382,14 @@ add_executable(aminds_rpi4_boot
     # and on a root test_* target line). ffsystem.c and diskio.c are NOT
     # vendored: Aminds writes the disk_* seam itself, in am_storage_rpi4.c.
     #
-    # NOT LINKED HERE: am_sd_rpi4.c, the EMMC2 block device. It enters with
-    # the stage that reads the mailbox EMMC2 clock and hands it in (spec
-    # §1.1); until then its freestanding compilation is covered by
+    # R0463 Gate 3 part 4: am_sd_rpi4.c, the EMMC2 block device, ENTERS THE
+    # IMAGE - with the stage that reads the mailbox EMMC2 clock and hands it
+    # in (spec §1.1), which is the condition part 3 recorded for its entry.
+    # main.c now calls am_sd_rpi4_init/_read/_write/_read_as_found, installs
+    # its wait hook (ADR-0059 D3 item 2) and prints its error names (spec §6,
+    # I-SD18); its freestanding compilation stays covered by
     # tools/check_rpi4_driver_syntax.sh and its logic by the host suite.
+    am_sd_rpi4.c
     am_storage_rpi4.c
     am_sha256.c
     ${AMINDS_ROOT}/third_party/fatfs/ff.c
@@ -454,8 +458,20 @@ target_include_directories(aminds_rpi4_boot PRIVATE ${AMINDS_ROOT}/third_party/f
 # are actually defined in the linked ELF: a retention that silently stops
 # working must FAIL, not ship. When the stage calls them for real, this block
 # becomes unnecessary and goes (I-SD13's own trigger).
+#
+# Gate 3 part 4: the BLOCK DEVICE's entry points join the list, and the list
+# stays. In the Kickstart image the stage now calls all of these for real, so
+# the retention is redundant THERE - but every other configuration compiles
+# the stage out (it lives behind AMINDS_KICKSTART), and in those images the
+# retention is still the only thing that carries the storage path. Keeping one
+# list means the boot-image check asserts the same eleven symbols on every
+# image, instead of a clause that quietly means different things in different
+# builds. I-SD13 stays open on those terms.
 foreach(_r0463_sym am_storage_list am_storage_load am_storage_status
-                   am_storage_writeback am_storage_error_name)
+                   am_storage_writeback am_storage_error_name
+                   am_sd_rpi4_init am_sd_rpi4_read am_sd_rpi4_write
+                   am_sd_rpi4_set_wait_hook am_sd_rpi4_read_as_found
+                   am_sd_rpi4_error_name)
     target_link_options(aminds_rpi4_boot PRIVATE "-Wl,--undefined=${_r0463_sym}")
 endforeach()
 

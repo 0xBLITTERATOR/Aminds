@@ -261,17 +261,91 @@ fi
 # symbols away; the "no undefined symbols at all" check above is what proves
 # their references resolved.
 echo "=== Checking the image carries the storage path (R0463, spec §8.1 item 10) ==="
+#
+# R0463 Gate 3 part 4: the BLOCK DEVICE's entry points join the list. It is in
+# the image from this part (src/hal/rpi4/CMakeLists.txt), and the Kickstart
+# stage calls it for real - but this same check runs on images whose stage is
+# compiled out (every non-Kickstart configuration), where the retention is
+# still the only thing carrying the path. One list, asserted on both.
 R0463_MISSING=""
-for s in am_storage_list am_storage_load am_storage_status am_storage_writeback am_storage_error_name; do
+for s in am_storage_list am_storage_load am_storage_status am_storage_writeback \
+         am_storage_error_name am_sd_rpi4_init am_sd_rpi4_read am_sd_rpi4_write \
+         am_sd_rpi4_set_wait_hook am_sd_rpi4_read_as_found am_sd_rpi4_error_name; do
     if ! "${NM}" "${ELF}" 2>/dev/null | grep -qE "^[0-9a-f]+ [Tt] ${s}\$"; then
         R0463_MISSING="${R0463_MISSING} ${s}"
     fi
 done
 if [ -z "${R0463_MISSING}" ]; then
-    echo "  [PASS] all five storage entry points are defined in the image (-Wl,--undefined= held)"
+    echo "  [PASS] all eleven storage and block-device entry points are defined in the image (-Wl,--undefined= held)"
 else
-    echo "  [FAIL] the image does not define:${R0463_MISSING} - the storage path was dropped from the link (spec §8.1 item 10)"
+    echo "  [FAIL] the image does not define:${R0463_MISSING} - the storage path was dropped from the link (spec §8.1 items 10, 13)"
     FAIL=1
+fi
+
+# ------------------------------------------------------------------
+# R0463 Gate 3 part 4 (spec §8.1 item 13, §5.1 I-SD16, §5.2 I-SD17;
+# ADR-0059 D3). THE STAGE'S WIRING, source-level, because main.c cannot be
+# linked hosted - it is freestanding and MMIO-bound, which is why
+# tools/check_rpi4_driver_syntax.sh only syntax-checks it. Three properties
+# that no host test can reach and that a capture would reveal only after a
+# board sitting has been spent:
+#   (a) the load runs inside ks_on_start BEFORE gov_prime() - after it, the
+#       ADR-0056 D8 counters and the governor would already be primed and the
+#       stop would fall inside a ratified instrument's window;
+#   (b) the write-back is reachable only from ks_on_status, under a window
+#       constant of 65, with the static assertion that keeps it above the
+#       t = 60 s D8 run end;
+#   (c) the storage driver's wait hook is installed (ADR-0059 D3 item 2),
+#       without which every card stop starves the PWM FIFO.
+# ------------------------------------------------------------------
+echo "=== Checking the storage stage's wiring (R0463, spec §8.1 item 13) ==="
+MAINC="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/src/hal/rpi4/main.c"
+if [ ! -f "${MAINC}" ]; then
+    echo "  [FAIL] main.c not found"
+    FAIL=1
+else
+    MCODE=$(sed -e 's://.*$::' "${MAINC}" | perl -0777 -pe 's{/\*.*?\*/}{}gs')
+    KSSTART=$(printf '%s\n' "${MCODE}" | awk '/^static void ks_on_start/,/^}/')
+    L_LOAD=$(printf '%s\n' "${KSSTART}" | grep -n 'ks_storage_load' | head -1 | cut -d: -f1)
+    L_PRIME=$(printf '%s\n' "${KSSTART}" | grep -n 'gov_prime' | head -1 | cut -d: -f1)
+    if [ -n "${L_LOAD}" ] && [ -n "${L_PRIME}" ] && [ "${L_LOAD}" -lt "${L_PRIME}" ]; then
+        echo "  [PASS] the load runs inside ks_on_start BEFORE gov_prime() (ADR-0059 D3)"
+    else
+        echo "  [FAIL] ks_on_start does not call the storage load before gov_prime() (load='${L_LOAD}' prime='${L_PRIME}')"
+        FAIL=1
+    fi
+    NLOADCALL=$(printf '%s\n' "${MCODE}" | grep -c 'am_storage_load(' || true)
+    if [ "${NLOADCALL}" -eq 1 ]; then
+        echo "  [PASS] am_storage_load is called from exactly one place"
+    else
+        echo "  [FAIL] main.c calls am_storage_load ${NLOADCALL} time(s), want exactly 1"
+        FAIL=1
+    fi
+
+    KSSTATUS=$(printf '%s\n' "${MCODE}" | awk '/^static void ks_on_status/,/^}/')
+    NWB_ALL=$(printf '%s\n' "${MCODE}" | grep -c 'am_storage_writeback(' || true)
+    NWB_ST=$(printf '%s\n' "${KSSTATUS}" | grep -c 'am_storage_writeback(' || true)
+    if [ "${NWB_ALL}" -eq 1 ] && [ "${NWB_ST}" -eq 1 ]; then
+        echo "  [PASS] the write-back is called once, and only from ks_on_status (ADR-0059 D3)"
+    else
+        echo "  [FAIL] am_storage_writeback appears ${NWB_ALL} time(s) in main.c, ${NWB_ST} of them in ks_on_status - want 1 and 1"
+        FAIL=1
+    fi
+    NWIN=$(printf '%s\n' "${MCODE}" | grep -cE '#[[:space:]]*define[[:space:]]+AM_KS_WRITEBACK_FIRST_SECONDS[[:space:]]+65u' || true)
+    NASSERT=$(printf '%s\n' "${MCODE}" | grep -c 'AM_KS_WRITEBACK_FIRST_SECONDS > AM_KS_D8_RUN_END_SECONDS' || true)
+    if [ "${NWIN}" -eq 1 ] && [ "${NASSERT}" -eq 1 ]; then
+        echo "  [PASS] the write-back window is 65 s, asserted above ADR-0056 D8's t = 60 s run end"
+    else
+        echo "  [FAIL] the 65 s window (${NWIN}) or its static assertion against the D8 run end (${NASSERT}) is missing"
+        FAIL=1
+    fi
+    NHOOK=$(printf '%s\n' "${MCODE}" | grep -c 'am_sd_rpi4_set_wait_hook(audio_drain_cb' || true)
+    if [ "${NHOOK}" -eq 1 ]; then
+        echo "  [PASS] the storage driver's wait hook is installed with the audio drain (ADR-0059 D3 item 2)"
+    else
+        echo "  [FAIL] main.c installs the storage wait hook ${NHOOK} time(s), want exactly 1"
+        FAIL=1
+    fi
 fi
 
 # ------------------------------------------------------------------

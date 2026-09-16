@@ -204,4 +204,22 @@ int am_fb_rpi4_query_health(uint32_t *out_temp_mC, uint32_t *out_throttled);
  */
 int am_fb_rpi4_query_dma_mask(uint32_t *out_mask);
 
+/*
+ * R0463 (ADR-0059 D2, D7.3, D7.4): the storage path's mailbox read-backs.
+ * They live here because this file owns the mailbox's ONE message buffer
+ * (ADR-0059 D2: "The storage driver's mailbox queries are exported from that
+ * file, as the health and DMA-mask queries are, and are called in sequence"),
+ * and the EMMC2 block device itself makes no mailbox call at all (spec §1.1).
+ *
+ * All four are READ-ONLY: the clock is "read back, not set" and the power
+ * device is "read back as a diagnostic and never set" (ADR-0059 D2). The
+ * CALLER orders them, once per boot, after am_fb_rpi4_init and never
+ * concurrently with another message. Each returns 1 and its output on
+ * success, 0 on a mailbox failure.
+ */
+int am_fb_rpi4_query_firmware_revision(uint32_t *out_revision);
+int am_fb_rpi4_query_power_state(uint32_t device_id, uint32_t *out_state);
+int am_fb_rpi4_query_clock_rate(uint32_t clock_id, uint32_t *out_hz);
+int am_fb_rpi4_query_clock_rate_measured(uint32_t clock_id, uint32_t *out_hz);
+
 #endif /* AMINDS_HAL_RPI4_AM_FB_RPI4_H */

@@ -50,17 +50,39 @@ session on the merged tree.**
 | 1 (follow-up) | a spec defect fixed spec-first: §4.1 omitted A2 §3.7.1.2 (7)–(9), so an R1 card status reporting an error was accepted. The E-bit mask `0xFDF98008` is now checked after CMD55, CMD7, CMD17 and CMD24; the DAT-line reset follows the error bits; CMD13 after every call catches the last block's errors | `7fa563c6` |
 | 2 | `am_storage_rpi4`: the FatFs seam, the one-cluster-at-a-time load with its repeat refusals, guards 1–5 and the in-place write-back, against real FAT images built with dosfstools 4.2-1.2 and mtools 4.0.48-1 | `20d7938e` |
 | 3 | the storage path enters the Pi 4 image (held there by `-Wl,--undefined=`, proven necessary), the `[R0463] ` prefix with a spelling check that pins 25 codes and 25 driver names, and ADR-0059 D3's image clause | `ac1f0bde` |
+| 4 | **the stage wiring**: the load inside `ks_on_start` before `gov_prime()`, the write-back from the t = 65 s status, the wait hook installed, `am_sd_rpi4.c` into the image, and the four mailbox read-backs D7.3/D7.4 ask for | this part |
 
-**Verified on the merged tree:** host `verify` rc=0, 29,111 PASS / 0 FAIL,
-with `test_sd_rpi4` 540/540, `test_sha256` 157/157 and `test_storage_rpi4`
-111/111; seven repository checks rc=0; Pi 4 `verify` 35 PASS;
-`kernel8.img` `fdceea5f…` at 597,352 bytes.
+**Verified at part 4, in fresh build directories:** host `verify` rc=0,
+**29,293 PASS / 0 FAIL**, with `test_sd_rpi4` 540/540, `test_sha256` 157/157
+and `test_storage_rpi4` **132/132** (111 before; the new checks are the medium
+adapter over the ratified `am_disk_medium_t` and the stage's status window);
+Pi 4 `verify` rc=0, **40 PASS** (35 before); `kernel8.img` `c45a04fe…` at
+604,792 bytes → **`68ed08f9…` at 614,764 bytes**, the growth being
+`am_sd_rpi4.c` entering the image with the stage that hands it its mailbox
+clock.
 
-**Still owed before Gate 4:** the stage wiring — the load inside
-`ks_on_start` before `gov_prime()` and the write-back from the t = 65 s
-status — which needs R0462's medium (ADR-0061, ratified; its Gate 3 is in
-progress). `am_sd_rpi4.c` enters the image with that wiring, because it is
-what hands the driver its mailbox clock.
+**The stage wiring is done.** The load runs inside `ks_on_start` before
+`gov_prime()`, the write-back from the t = 65 s status with `gov_prime()`
+alone as the resume, the storage driver's wait hook is installed beside the
+other two, and the four mailbox read-backs ADR-0059 D7.3/D7.4 ask for are
+exported from `am_fb_rpi4.c`, whose single message buffer owns the mailbox.
+
+**Still owed before Gate 4:** Gate 4 itself — and the board sittings of
+ADR-0059 D8, which are **Francesco's alone** and are serialised after
+R0462's Gate 3 (done). Nothing in this part was validated on hardware.
+
+**Two findings recorded at part 4, not silently fixed:**
+1. **`main.c`'s Kickstart half had never been compiled by `verify`.** It is
+   behind `#ifdef AMINDS_KICKSTART`, which only a cross build holding the
+   Kickstart ROM defines — so R0449's callbacks, R0454's D8 block and this
+   release's two stop points were compiled by nobody in the host pipeline. A
+   second syntax pass with the macro defined now covers them (I-SD19). It
+   needs no ROM: the ROM reaches the image through `guest.c`'s generated
+   header, never through `main.c`.
+2. **The link retention is still load-bearing**, re-measured rather than
+   assumed: without it the default image defines none of the eleven storage
+   and block-device entry points and falls from 614,764 to 566,328 bytes,
+   because the stage that calls them is itself conditional.
 
 ## Status at Gate 1 (2026-09-13)
 

@@ -831,3 +831,92 @@ int am_fb_rpi4_query_dma_mask(uint32_t *out_mask)
     }
     return 1;
 }
+
+/*
+ * R0463 (ADR-0059 D2, D7.3, D7.4; spec §3.1, §5.1 I-SD16) - THE STORAGE
+ * PATH'S MAILBOX READ-BACKS, exported from this file for the reason D2 gives:
+ * g_mbox is this driver's ONE message buffer, so every mailbox message in the
+ * image is posted from here and ordered by the caller. The EMMC2 block device
+ * makes no mailbox call of its own (spec §1.1) - the stage reads the base
+ * clock here and hands it in.
+ *
+ * Tags and buffer shapes are transcribed from the firmware property-interface
+ * documentation (releases/R0440_Display_DMA_Line_Copy/docs/sources/
+ * firmware_mailbox_property_interface.md), which is also where R0440 and
+ * R0454 took theirs:
+ *   - 0x00000001 "Get firmware revision": request length 0, response 4,
+ *     "u32: firmware revision";
+ *   - 0x00020001 "Get power state": request 4 "u32: device id", response 8
+ *     "u32: device id / u32: state", "Bit 0: 0=off, 1=on; Bit 1: 0=device
+ *     exists, 1=device does not exist";
+ *   - 0x00030002 "Get clock rate": request 4 "u32: clock id", response 8
+ *     "u32: clock id / u32: rate (in Hz)", "A rate of 0 is returned if the
+ *     clock does not exist";
+ *   - 0x00030047 "Get clock rate measured": the same shape, "the true/actual
+ *     clock rate (instead of the last requested value ...) which respects
+ *     clamping, throttling and clock divider limitations".
+ *
+ * The value buffer is sized to the LARGER of the request and the response, as
+ * the property framing requires.
+ */
+#define TAG_GET_FIRMWARE_REVISION  0x00000001u
+#define TAG_GET_POWER_STATE        0x00020001u
+#define TAG_GET_CLOCK_RATE         0x00030002u
+#define TAG_GET_CLOCK_RATE_MEASURED 0x00030047u
+
+int am_fb_rpi4_query_firmware_revision(uint32_t *out_revision)
+{
+    uint32_t i;
+    uint32_t rev_idx;
+
+    i = mbox_begin();
+    g_mbox[i++] = TAG_GET_FIRMWARE_REVISION;
+    g_mbox[i++] = 4u;   /* value buffer: one u32 out (request length 0) */
+    g_mbox[i++] = 0u;   /* request/response indicator                   */
+    rev_idx = i;
+    g_mbox[i++] = 0u;   /* the revision, written back here              */
+    if (!mbox_post(i)) {
+        return 0;
+    }
+    if (out_revision != NULL) {
+        *out_revision = g_mbox[rev_idx];
+    }
+    return 1;
+}
+
+/* The three "id in, id and value out" tags above share one shape. */
+static int fb_query_id_value(uint32_t tag, uint32_t id, uint32_t *out_value)
+{
+    uint32_t i;
+    uint32_t val_idx;
+
+    i = mbox_begin();
+    g_mbox[i++] = tag;
+    g_mbox[i++] = 8u;   /* value buffer: max(request 4, response 8) */
+    g_mbox[i++] = 0u;   /* request/response indicator               */
+    g_mbox[i++] = id;   /* device or clock id in; echoed back here   */
+    val_idx = i;
+    g_mbox[i++] = 0u;   /* the state or the rate, written back here  */
+    if (!mbox_post(i)) {
+        return 0;
+    }
+    if (out_value != NULL) {
+        *out_value = g_mbox[val_idx];
+    }
+    return 1;
+}
+
+int am_fb_rpi4_query_power_state(uint32_t device_id, uint32_t *out_state)
+{
+    return fb_query_id_value(TAG_GET_POWER_STATE, device_id, out_state);
+}
+
+int am_fb_rpi4_query_clock_rate(uint32_t clock_id, uint32_t *out_hz)
+{
+    return fb_query_id_value(TAG_GET_CLOCK_RATE, clock_id, out_hz);
+}
+
+int am_fb_rpi4_query_clock_rate_measured(uint32_t clock_id, uint32_t *out_hz)
+{
+    return fb_query_id_value(TAG_GET_CLOCK_RATE_MEASURED, clock_id, out_hz);
+}

@@ -74,6 +74,30 @@ output; it wires no stage (ADR-0061's medium is R0462's Gate 3, not yet built):
 - **Owed rows discharged** in §9: the wait-hook setter, the boot-image clause,
   and the confinement and `f_*` call checks.
 
+**Amended at Gate 3 part 4 (2026-09-16), before the stage was written**, in
+authority order (§11.1). This part wires the stage: the load inside
+`ks_on_start` before `gov_prime()`, the write-back from the t = 65 s status,
+the wait hook's install, and `am_sd_rpi4.c` entering the image.
+
+- **I-SD10's provisional view is CHECKED against the ratified ADR-0061 and
+  KEPT**, with the reason written into §1.2. Its Register trigger ("ADR-0061
+  ratified with a different medium interface") did not fire: the ratified
+  `am_disk_medium_t` is exactly what the adapter assumed.
+- **§5.1 gains the stage's load sequence** and the image it loads
+  (**I-SD16**): the mailbox read-backs and the as-found dump before the first
+  write, then init, list, load, insert — and what a refusal at each step
+  leaves behind.
+- **§5.2 gains the stage's write-back wiring** (**I-SD17**): `am_storage_status`
+  at *every* status with `window_open` = (t ≥ 65 s), so the t = 60 s status
+  cannot carry a stop, and `gov_prime()` alone as the resume (ADR-0059 D3).
+- **§6 gains the stage's own lines** (**I-SD18**), which §6 had left unspelled
+  because only the unit existed: the pre-touch block, the driver's error line
+  with its raw registers, and the prefix applied. The spelling check now pins
+  them too.
+- **§8.1 gains items 11–13**, and **I-SD13's retention is re-measured** now
+  that a real caller exists.
+- **Owed rows discharged** in §9: the stage wiring itself.
+
 ---
 
 ## 1. Units and interfaces
@@ -187,14 +211,37 @@ int am_storage_writeback(const am_storage_blockdev_t *bd,
 const char *am_storage_error_name(int code);                        /* §6   */
 ```
 
-**Why a view and not R0462's type (I-SD10).** ADR-0061 is a draft at this
-Gate. Including `am_disk_medium.h` would make an unratified interface an
-architectural dependency (§4.3.1) and would put a `src/machine/` header
-inside the HAL storage file, which `tests/check_storage_confinement.sh`
-exists to prevent. The stage (Gate 3 part 3) adapts R0462's
-`am_disk_medium_t` — `uint8_t bytes[901120]`, `uint32_t generation`, and its
-writes-quiet query — to this view in three assignments.
-**Trigger: ADR-0061 ratified with a different medium interface.**
+**Why a view and not R0462's type (I-SD10).** ADR-0061 was a draft when this
+interface was written. Including `am_disk_medium.h` would have made an
+unratified interface an architectural dependency (§4.3.1) and would have put a
+`src/machine/`-facing header inside the HAL storage file. The stage adapts
+R0462's `am_disk_medium_t` — `uint8_t bytes[901120]`, `uint32_t generation`,
+and its writes-quiet query — to this view in three assignments.
+
+**Checked against the ratified ADR-0061 at Gate 3 part 4, and KEPT.** The
+trigger above did not fire: the ratified `am_disk_medium_t` is exactly what
+the adapter assumed — `bytes[AM_DISK_MEDIUM_BYTES]` with
+`AM_DISK_MEDIUM_BYTES` = 901,120, and a `uint32_t generation` the machine
+advances only when a decoded write changes a byte. The question §1.2 owed —
+*can the view now simply BE the medium?* — is answered **no**, on the ratified
+text itself:
+
+- **Writes-quiet is not a medium field.** ADR-0061 D5.4 puts it on the
+  machine, `am_machine_disk_writes_quiet`, forwarding to the drive; the
+  medium carries bytes and a counter and nothing else. Two of the view's four
+  members therefore have no medium to come from, whatever this file includes.
+- **The one collapse actually available** — replacing `bytes` and
+  `generation` with a single `am_disk_medium_t *` — would make this unit name
+  a machine type and include a machine header to save two assignments in one
+  caller, and would oblige every host case to build an 880 KiB machine object
+  where an array does. Rejected under §6.5.
+- The adapter is what §1.2 predicted: three assignments and a thunk that
+  forwards to the machine's query. §8.1 item 11 now drives the unit through a
+  view built over a **real** `am_disk_medium_t`, so the adapter is exercised
+  rather than asserted.
+
+**New trigger: ADR-0061 changing `am_disk_medium_t`'s field set, or moving
+the writes-quiet query onto the medium.**
 
 - `AM_STORAGE_DD_BYTES` is 901,120 (ADR-0059 Context item 5), spelled once.
   The `size` argument of the old sketch is gone: the size is not the caller's
@@ -661,7 +708,47 @@ the end of the load (§5.2), and the two CONV-SD8 samples are cleared. The
 stage's insert must therefore not move the generation after the load returns;
 if R0462's insert does move it, the first eligible status writes the same
 bytes back once, harmlessly. (I-SD11, with ADR-0061's ratification as its
-trigger.)
+trigger.) **Checked at Gate 3 part 4:** ratified ADR-0061 D1 advances
+`generation` *"never at insert, eject or reset"*, so the mark taken at the end
+of the load is still the medium's generation when the machine's first step
+runs.
+
+**The stage's own sequence, Gate 3 part 4 (I-SD16).** The load stop runs
+inside `ks_on_start`, **before** `gov_prime()` (ADR-0059 D3), and is the whole
+of the stage's card work:
+
+1. **The stop's start is sampled first**, before any mailbox or card access,
+   and is what `stop_start_us` carries, so the printed duration includes the
+   mailbox read-backs, the dump and the identification (§3.7).
+2. **The mailbox read-backs** (ADR-0059 D7.3, D7.4), read-only: the firmware
+   revision, the EMMC2 clock `0x0000000c` rate and measured rate, and the
+   power device `0x00000000` state. They are exported from `am_fb_rpi4.c`,
+   because that file owns the mailbox's one message buffer (ADR-0059 D2), and
+   are called in sequence after `am_fb_rpi4_init`, never concurrently with
+   another message.
+3. **The as-found dump** (§3.1) and *1.8V Signaling Enable*, read **before the
+   first write to the controller** (D7.1, D7.2).
+4. **`mbox_base_clock_hz` is handed in** from step 2 (§1.1: the unit makes no
+   mailbox call), then `am_sd_rpi4_init`. A failed clock query hands in 0,
+   which §3.3 refuses only if Capabilities' base clock is 0 as well.
+5. **`am_storage_list`**, then **`am_storage_load`** of the image named below.
+6. **`am_machine_disk_insert` on success only.**
+
+**The image is `Wb13_1.adf`** (ADR-0059 D8 boot 1), spelled once in the stage.
+
+**A refusal at any step leaves the machine with no diskette, and the stage
+goes on.** This is decided here, not left to the code:
+
+- Halting would make a card fault an unbootable image, and ADR-0059 D8's
+  boot 1 expects the stage to print its refusal and continue.
+- Inserting anyway is worse than not inserting: a refused load leaves the
+  bytes zeroed (I-SD11), so the guest would be handed a blank diskette
+  instead of an empty drive.
+- The refusal is always printed (§6), so a boot that reaches Kickstart
+  without a diskette says why.
+
+Because the load precedes the prime, **no resume is needed** (ADR-0059 D3):
+the governor and the ADR-0056 D8 counters start after it.
 
 ### 5.2 Write-back
 
@@ -725,6 +812,25 @@ of ADR-0059 D8's boot 2. In order:
 The SHA-256 printed is of the medium's bytes as written, computed before the
 write (the machine is stopped, so they cannot change during it).
 
+**The stage's own wiring, Gate 3 part 4 (I-SD17).** In `ks_on_status`, after
+the status line's HAL-side fields and after the t = 60 s D8 block:
+
+- **`am_storage_status` is called at EVERY status**, with `window_open` =
+  (`seconds` ≥ 65). The call is unconditional and only the flag moves:
+  CONV-SD8 needs a sample at every status to have a *previous* one, so a call
+  made only inside the window would make the first eligible status the one
+  that starts collecting rather than the one that can act.
+- **The t = 60 s status cannot carry a stop**, structurally: 60 < 65, so the
+  flag is 0 there. The D8 block and a write-back can never share a status.
+- **When it returns 1**: a `"\n"` first, so the status line is not split
+  (ADR-0059 D3), then the stop's start is sampled, `am_storage_writeback`
+  runs, and **`gov_prime()` alone** resumes — the re-anchor ADR-0059 D3
+  ratified. The D8 counters, the resampler window, `d8.valid`, the PWM flags
+  and `g_gapo_armed` are not touched.
+- **With no diskette** — a refused load, or no card at all — the unit holds
+  `not-loaded` and `am_storage_status` returns 0 for ever, so no stop is ever
+  taken and the status line is unchanged from today's.
+
 ---
 
 ## 6. Output lines
@@ -763,7 +869,15 @@ loudly on any drift:
 4. **the block device's 25 error names** (`am_sd_rpi4_error_name`), which §6's
    error line prints beside a `dev=` code;
 5. **that the names live in one place each**: no second spelling of a code in
-   any other source file.
+   any other source file;
+6. **the stage's own lines** (I-SD18, Gate 3 part 4), as the literal
+   fragments `main.c` builds them from, each the right number of times — the
+   pre-touch block, the driver's error line and the insert result. Until this
+   part there was no stage, so §6's error line ("*every named error has one
+   line, with its code, the step, and the raw register values*") had no code
+   to pin: the block device never prints (§1.1), so **only the stage can print
+   its 25 error names**, and an unpinned stage would let them drift out of the
+   capture Francesco reads.
 
 It refuses to pass vacuously (it reads its inputs and fails if it finds none),
 and `AMINDS_CHECK_ROOT` points it at a mutated scratch copy, which is how each
@@ -780,6 +894,27 @@ prefix is the stage's, spelled once there, so these are the remainders:
 | a load completed | `storage: loaded <name> bytes=<n> clusters=<n> sectors=<n> stop=<n>us sha256=<64 hex>` |
 | a write-back completed | `storage: written stop=<n>us bytes=<n> fsync=<fr> sha256=<64 hex> generation=<n>` |
 | any refusal | `storage: <op> refused <code> fr=<n> dev=<n> lba=<n>`, `<op>` being `list`, `load` or `writeback` |
+
+**The stage's lines, fixed at Gate 3 part 4 (I-SD18).** The stage prepends
+`AM_STORAGE_LINE_PREFIX` to every line — the unit's, and its own — and adds a
+newline. Its own are:
+
+| when | line |
+|---|---|
+| the mailbox read-backs (D7.3, D7.4) | `sd: fw=<n> emmc2=<n>Hz measured=<n>Hz power0=<n>`, each value `failed` if its query failed |
+| the as-found dump (§3.1), 8 lines of 8 words | `sd: asfound <8 hex byte offset> <8 words, 8 hex each>` |
+| the signalling state (D7.2) | `sd: signaling 1v8=<0\|1>` |
+| identification completed | `sd: init ok base=<n>Hz mbox=<0\|1> id=<n>Hz data=<n>Hz ver=<n> ocr=<8 hex> rca=<8 hex> us=<n>` |
+| any block-device failure (§6's error line) | `sd: <op> refused <name> step=<n> cmd=<n> present=<8 hex> int=<8 hex> resp=<8 hex> reset=<n>`, `<op>` being `init` or `io` |
+| the medium inserted | `sd: inserted df0 generation=<n>` |
+| the insert refused | `sd: insert refused status=<n>` |
+
+`int` is the `030h` word (Normal Interrupt Status [15:0], Error Interrupt
+Status [31:16]) and `reset` is whether the error path's own line reset timed
+out — the raw values §6 requires, exactly as `am_sd_rpi4_t.last_error`
+records them (I-SD8). **The `io` line is printed after any storage refusal
+whose `dev=` is non-zero**, which is how a card error reaches the capture
+with its registers rather than as a bare code.
 
 `fr` is FatFs's `FRESULT`, `dev` the block device's own return code and `lba`
 the sector a seam refusal or a device error names; each is 0 when it did not
@@ -912,6 +1047,64 @@ Everything in ADR-0059 D8's host lists, plus:
       with the stage that reads the mailbox clock and hands it in (§1.1), so
       its freestanding compilation stays covered by
       `tools/check_rpi4_driver_syntax.sh`.
+    - **At Gate 3 part 4 `am_sd_rpi4.c` entered the image**, with that stage,
+      and its six entry points joined the retention list and the check — the
+      same eleven symbols are now asserted on every image. **The retention
+      stays**, and I-SD13 with it, for a reason part 3 could not have stated:
+      the stage lives behind `AMINDS_KICKSTART`, so in **every other
+      configuration** there is still no caller and the link is still entitled
+      to discard the path. One list asserted on every image beats a clause
+      that means different things in different builds.
+    - **Measured again at part 4, not assumed** (part 3's own method): built
+      without the retention, the default image defines **none** of the eleven
+      symbols and falls from **614,764 to 566,328 bytes**. The retention is
+      still load-bearing. For `am_sd_rpi4_set_wait_hook` — which the R0438
+      audio stage calls outside `AMINDS_KICKSTART` — the absence is LTO
+      inlining a two-assignment setter rather than a dropped path; for the
+      other ten it is the path itself going.
+
+14. **The stage's code is compiled** (Gate 3 part 4). `main.c`'s Kickstart
+    half is behind `#ifdef AMINDS_KICKSTART`, which only a cross build
+    configured with the Kickstart ROM defines — so until this part **no check
+    in `verify` compiled it at all**, this release's two stop points included,
+    and a typo in them would have surfaced first in Francesco's own image
+    build on the day of a sitting. `tools/check_rpi4_driver_syntax.sh` now
+    syntax-checks `main.c` a second time with the macro defined. It compiles
+    no ROM and needs none: the ROM's bytes reach the image through `guest.c`'s
+    generated header, never through `main.c`.
+
+11. **The medium adapter over the ratified type (I-SD10).** The storage suite
+    drives the unit through an `am_storage_medium_view_t` built over a **real
+    `am_disk_medium_t`** — `medium.bytes`, `&medium.generation`, and a thunk
+    standing for `am_machine_disk_writes_quiet` — and the load, the hash, the
+    refusal-zeroing and a completed write-back behave exactly as with the
+    array-backed view. The three assignments the stage makes are then
+    exercised code, not a claim in a comment.
+12. **The status window as the stage drives it (I-SD17).** A run of statuses
+    at t = 55, 60, 65 and 70 s, with `window_open` = (t ≥ 65) supplied exactly
+    as `ks_on_status` computes it: no write-back is due at 55 or at 60 even
+    with two quiet samples and a changed indicator, and one is due at the
+    first status from 65 s whose pair qualifies.
+13. **The stage's structure**, in `tools/check_rpi4_boot_image.sh`, because
+    `main.c` cannot be linked hosted (it is freestanding and MMIO-bound, which
+    is why `tools/check_rpi4_driver_syntax.sh` only syntax-checks it):
+    - `am_storage_load` is called inside `ks_on_start` and **before**
+      `gov_prime()` (ADR-0059 D3);
+    - `am_storage_writeback` appears in `ks_on_status` and nowhere else, and
+      the stage's window constant is 65;
+    - `am_sd_rpi4_set_wait_hook` is installed beside the other two hook
+      installs (D3 item 2);
+    - the linked ELF defines the storage entry points **and** the block
+      device's, so "the driver entered the image" is asserted, not assumed.
+
+    **Each clause is shown to bite**, against a mutated scratch copy, as
+    part 3's spelling check was: the load deleted from `ks_on_start`, the load
+    moved *after* `gov_prime()`, the window lowered to 55 s, and the wait-hook
+    install removed — four mutations, four distinct failures, and the
+    unmutated copy passing. The new spelling clauses were shown the same way:
+    a stage line re-spelled, a field dropped from the error line, and the
+    driver's names printed by a second hand instead of
+    `am_sd_rpi4_error_name`.
 
 ### 8.2 Host images
 
@@ -969,10 +1162,15 @@ A bound that is exceeded fires CONV-SD5's trigger and C-SW1's trigger (a).
 | I-SD6: Transfer Complete with Data Timeout Error is a completion; Data Timeout Error alone resets both lines; a line reset timeout is recorded, not substituted (§4.1) | interpretation | Platform Input | a Data Timeout Error reported on the board, with or without Transfer Complete |
 | I-SD9: the error path resets the CMD line for every error, not only D03–D00, and both lines for the bits A2 §3.10.1 does not name (D07–D15) (§4.1 step 7) | interpretation | Platform Input | a command failing on the board right after an error with only DAT-line bits set; any D07–D15 bit reported |
 | I-SD7: with no SD clock supplied, CONV-SD1's pause uses the 200 kHz period (§2 item 4) | interpretation | Platform Input | boot 1: a register access lost or misread before the first SD Clock Enable or across the data clock change |
-| I-SD10: the storage unit takes the medium as a caller-supplied view (bytes, generation, writes-quiet), plus a print, a clock and the stop's start, instead of §1.2's original three-argument sketch (§1.2) | interpretation | Platform Input | ADR-0061 ratified with a different medium interface |
+| I-SD10: the storage unit takes the medium as a caller-supplied view (bytes, generation, writes-quiet), plus a print, a clock and the stop's start, instead of §1.2's original three-argument sketch (§1.2). **Checked against ratified ADR-0061 at Gate 3 part 4 and kept**: the view cannot be the medium, because writes-quiet is the machine's entry (D5.4), not a medium field; the adapter is exercised by §8.1 item 11 over a real `am_disk_medium_t` | interpretation | Platform Input | ADR-0061 changing `am_disk_medium_t`'s field set, or moving the writes-quiet query onto the medium |
+| I-SD16: the stage's load sequence inside `ks_on_start` — the stop's start first, the mailbox read-backs, the as-found dump, init, list, load, insert — and a refusal at any step leaving the machine with NO diskette and the stage running (§5.1) | interpretation | Platform Input | a board boot where continuing without a diskette is the wrong answer; Francesco wanting a halt instead |
+| `Wb13_1.adf`, the image the Kickstart stage loads, spelled once in the stage (ADR-0059 D8 boot 1) | convention | Francesco | his wanting another image; the swap release, which makes the name a runtime choice |
+| I-SD17: `am_storage_status` called at EVERY status with `window_open` = (t ≥ 65 s), so CONV-SD8 always has a previous sample and the t = 60 s D8 status can never carry a stop; `gov_prime()` alone resumes (§5.2) | interpretation | Platform Input | an ADR-0056 D8 change to the run end; a write-back observed inside the D8 window |
+| I-SD18: the stage's own printed lines — the pre-touch block, the driver's error line with its raw registers, the insert result — pinned by the spelling check, since the block device never prints and only the stage can spell its 25 error names (§6) | interpretation | Platform Input | a capture line Francesco cannot read; a driver error name reaching a capture from anywhere else |
 | I-SD11: a refused load leaves the medium's bytes zeroed; the write-back mark moves on every attempt, refused or completed, so a refusal is not retried until the guest changes the medium again (§5.1, §5.2) | interpretation | Platform Input | a write-back refused on the board and a guest change lost because no later attempt was made; ADR-0061's insert moving the generation after the load |
 | I-SD12: the `[R0463] ` prefix is authored once as `AM_STORAGE_LINE_PREFIX` in `am_storage_rpi4.h`, not in the stage that does not exist yet (§1.2, §6) | interpretation | Platform Input | the wiring release preferring to author it in the stage; a printed line not starting with it |
-| I-SD13: the image keeps the storage path by `-Wl,--undefined=` on the storage entry points, asserted in the boot-image check, because no caller exists yet (§8.1 item 10) | interpretation | Platform Input | the wiring release's first real call, which makes the retention unnecessary; a linker that keeps or drops it differently |
+| I-SD13: the image keeps the storage path by `-Wl,--undefined=`, asserted in the boot-image check. **Gate 3 part 4**: the block device's six entry points joined the list (eleven in all), and the retention STAYS — the Kickstart image now calls them for real, but the stage is behind `AMINDS_KICKSTART` and every other image still has no caller (§8.1 item 10) | interpretation | Platform Input | the stage ceasing to be conditional, which would make the retention unnecessary in every image; a linker that keeps or drops it differently |
+| I-SD19: `main.c`'s Kickstart half, this release's two stop points included, was compiled by no check in `verify` until Gate 3 part 4 added a second syntax pass with `AMINDS_KICKSTART` defined (§8.1 item 14) | interpretation | Platform Input | a Kickstart-only defect still reaching a board sitting; the stage ceasing to be conditional |
 | I-SD14: the wait hook is unset by default and unset is a no-op, never a skipped poll; NULL uninstalls (§1.1, §8.1 item 8) | interpretation | Platform Input | the stage installing the drain and D7.6 measuring the hook interval |
 | I-SD8: interface additions beyond §1.1's four functions (the port, the mailbox clock as input, the dump, `last_error`, the divider, the names, the argument checks) | interface | Platform Input | the stage (Gate 3 part 2) needing a seam these do not give, or a print or mailbox call needed inside the unit |
 | dosfstools and mtools on the development host | discharged | Francesco | installed and verified 2026-09-16: dosfstools 4.2-1.2, mtools 4.0.48-1 (§8.2); the generator pins both versions |

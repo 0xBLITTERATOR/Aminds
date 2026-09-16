@@ -213,4 +213,71 @@ elif [ "${DUP}" -eq 0 ]; then
     pass "${NSWEPT} files swept: every hyphenated code (and sdsc) is spelled once, in its own unit"
 fi
 
+# --- 6. the stage's own lines (I-SD18, Gate 3 part 4) -------------------
+# Until Gate 3 part 4 there was no stage, so spec §6's error line - "every
+# named error has one line, with its code, the step, and the raw register
+# values that decided it" - had no code to pin. The block device never prints
+# (spec §1.1), so THE STAGE IS THE ONLY PLACE its 25 error names can reach a
+# capture, and an unpinned stage would let them drift out of the very capture
+# Francesco compares hashes on.
+#
+# The counts are measured on main.c at Gate 3 part 4. A field deleted, added
+# or re-spelled moves one.
+MAIN_C="${ROOT}/src/hal/rpi4/main.c"
+if [ ! -f "${MAIN_C}" ]; then
+    fail "src/hal/rpi4/main.c not found - refusing to pass vacuously"
+else
+    MAIN_CODE=$(strip "${MAIN_C}")
+    NSTAGE=0
+    STAGE_BAD=0
+    while IFS=$'\t' read -r frag want; do
+        [ -z "${frag}" ] && continue
+        got=$(printf '%s\n' "${MAIN_CODE}" | grep -oF "\"${frag}\"" | wc -l)
+        NSTAGE=$((NSTAGE + 1))
+        if [ "${got}" -ne "${want}" ]; then
+            fail "main.c spells \"${frag}\" ${got} time(s), spec §6's stage line needs ${want}"
+            STAGE_BAD=$((STAGE_BAD + 1))
+        fi
+    done <<'STAGE'
+sd: fw=	1
+ emmc2=	1
+Hz measured=	1
+Hz power0=	1
+failed	1
+sd: asfound 	1
+sd: signaling 1v8=	1
+sd: init ok base=	1
+Hz mbox=	1
+ id=	1
+Hz data=	1
+Hz ver=	1
+ ocr=	1
+ rca=	1
+ us=	1
+sd: 	1
+ refused 	1
+ step=	1
+ cmd=	1
+ present=	1
+ int=	1
+ resp=	1
+ reset=	1
+sd: inserted df0 generation=	1
+sd: insert refused status=	1
+STAGE
+    if [ "${NSTAGE}" -ne 25 ]; then
+        fail "only ${NSTAGE} stage fragments were checked, want 25 - the table above did not load"
+    elif [ "${STAGE_BAD}" -eq 0 ]; then
+        pass "spec §6's stage lines are built from exactly the 25 pinned fragments (I-SD18)"
+    fi
+
+    # The driver's 25 names reach the capture through exactly one call.
+    NCALL=$(printf '%s\n' "${MAIN_CODE}" | grep -c 'am_sd_rpi4_error_name' || true)
+    if [ "${NCALL}" -eq 1 ]; then
+        pass "the stage prints the block device's names through one am_sd_rpi4_error_name call"
+    else
+        fail "main.c calls am_sd_rpi4_error_name ${NCALL} time(s), want exactly 1 (spec §6)"
+    fi
+fi
+
 exit "${FAIL}"
