@@ -305,11 +305,7 @@ re-reads that hash before the check runs and refuses a mismatch. It reads the
 Amiga filesystem from the saved image and extracts files, which is what this
 check needs: `unadf -l` lists the root directory, `-r` lists the tree, and an
 extraction into a scratch directory (`-d`) gives the written file, whose
-bytes are compared against what the guest wrote. It shares no
-code with Aminds and does not use FatFs. *(`amitools`'s `xdftool` was the
-other candidate; it needs `pip`, which this host does not have.)* The check
-is: the volume lists, the file exists with the expected content, and no
-listing error is reported. A
+bytes are compared against what the guest wrote. It shares no code with Aminds and does not use FatFs, and carries its own ADFlib (0.7.11a). *(`amitools`'s `xdftool` was the other candidate; it needs `pip`, which this host does not have.)* **The check is:** the volume lists, the file exists with the expected content, and no listing error is reported. **Its negative case is defined**, checked on this host at Gate 1: on an image that is not a mountable Amiga filesystem — a zero-filled 901,120-byte file — it exits **non-zero** with *"Warning <adfReadRootBlock : id not found>"* and *"Can't mount the dump device"*. So a silent pass cannot be mistaken for a valid filesystem: Gate 3 asserts both the positive and this negative outcome. A
 re-synthesis and reboot through the model is the second, non-independent
 check.
 
