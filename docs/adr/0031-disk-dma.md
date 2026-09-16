@@ -1,9 +1,11 @@
 # ADR-0031 — Disk DMA: the controller on the three fixed slots
 
-> **PROPOSED Amendment A1 (R0464, 2026-09-15, revision 6) — the controller
-> FIFO and the controller's own write serializer clock — at the end of this
-> file.** It would amend decisions 1–4 and 8, and change CC-26 and M-11.
-> **The ratified text below is unchanged until Francesco ratifies A1.**
+> **RATIFIED Amendment A1 (R0464, revision 6, ratified by Francesco
+> 2026-09-16) — the controller FIFO and the controller's own write
+> serializer clock — at the end of this file.** It amends decisions 1–4 and
+> 8, and changes CC-26 and M-11. Where the ratified text below and A1
+> disagree, **A1 governs**; the text below is kept as the R0416 record and
+> is annotated at A1's own Gate 5.
 
 > **AMENDED IN PLACE by ADR-0036 (R0426, 2026-09-03) — Decision 9's "one
 > licensed storage writer" becomes TWO, both in the same translation
@@ -390,7 +392,9 @@ later without re-deciding anything.
 
 ## Amendment A1 (R0464) — the controller FIFO: Paula holds words between the serializer and the DMA slots
 
-**Status:** **PROPOSED 2026-09-15, revision 6. Gate 2 attempt 5 PASS WITH CONDITIONS; its conditions are applied (the reviewer required no re-review). AWAITING FRANCESCO.**
+**Status:** **RATIFIED by Francesco, 2026-09-16 ("Ratifico A1 rev 6"),
+revision 6.** Gate 2 attempt 5 (blind, Opus) returned PASS WITH CONDITIONS
+and its conditions are applied; the reviewer required no re-review.
 
 - **Why it is its own release.** It changes a validated machine behaviour
   (R0416), so it is a separate release under §28.3 and Francesco's

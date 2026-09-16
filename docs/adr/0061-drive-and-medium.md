@@ -1,21 +1,17 @@
 # ADR-0061 — The drive and the medium: DF0 with a diskette
 
-- **Status:** **DRAFT, revision 6, 2026-09-15. Awaiting Gate 2 attempt 5.**
-  - Gate 2 attempts 1–4 (blind, Opus) returned **FAIL**. Every finding is
+- **Status:** **DRAFT, revision 7, 2026-09-16. Awaiting Gate 2 attempt 6.**
+  - Gate 2 attempts 1–5 (blind, Opus) returned **FAIL**; attempt 5 found the ADR architecturally ready, with defects only in how evidence and measurement were stated. Every finding is
     mapped to its repair in
     `releases/R0462_Drive_And_Medium/docs/gate2_attempt1_disposition.md`,
-    `gate2_attempt2_disposition.md`, `gate2_attempt3_disposition.md` and `gate2_attempt4_disposition.md`.
+    `gate2_attempt2_disposition.md`, `gate2_attempt3_disposition.md`, `gate2_attempt4_disposition.md` and `gate2_attempt5_disposition.md`.
   - **The controller FIFO lives in R0464's ADR-0031 Amendment A1**
-    (proposed, revision 6; Gate 2 attempt 5 PASS WITH CONDITIONS, conditions applied), under §28.3. This ADR uses the controller's
-    drive boundary as that amendment defines it. Attempt 3 runs in parallel
-    with A1's Gate 2 attempt 4 (the last parallel pair is what found A1's
-    serializer defect), and ADR-0061 is re-checked against A1's ratified
-    text before its own ratification. Attempt 4 paired with A1's attempt 5; attempt 5 runs against A1 revision 6.
+    (**revision 6, RATIFIED by Francesco 2026-09-16**), under §28.3. This ADR uses the controller's drive boundary as that amendment defines it, now against ratified text. Attempts 3 and 4 ran in parallel with A1's own attempts, which is how A1's serializer defect was found.
 - **Release:** R0462, milestone Platform Input.
   - Gate 0: `releases/R0462_Drive_And_Medium/docs/research_gate0.md`
     (addenda 1 and 2).
 - **Model:** revisions 1–2 were drafted by a subagent and the main session;
-  revisions 3–6 were written in the main session. The main session's model
+  revisions 3–7 were written in the main session. The main session's model
   is the one its own environment reports (Opus 5, `claude-opus-5`), recorded
   in each commit's trailer; the user settings name `claude-fable-5-1[1m]`,
   which did not govern these sessions (rule 14 (a)). Effort was not
@@ -207,7 +203,7 @@ Francesco's constraints:
      | `rot_cck` | position within the current word |
      | `word` | current word position on the track |
      | `trk[]`, `trk_cyl`, `trk_side`, `trk_valid`, `trk_dirty` | the track buffer and its identity |
-     | `wspan_first`, `wspan_len`, `recording` | the current written run (D5.1) |
+     | `wspan_first`, `wspan_len`, `wspan_last`, `recording` | the current written run and its last stored position (D5.1) |
      | `last_write_cck` | the last recorded write, in colour clocks |
      | `bad_sectors` | the C-DM8 count |
 
@@ -225,7 +221,7 @@ Francesco's constraints:
    | `prev_pins` | the reset pin level: a reset CIA-B has DDRB = 0, so PB0–PB3 and PB7 read 1 | the same | kept (see below) |
    | `rot_cck`, `word` | 0 | 0 | kept (the motor is off, so rotation stops) |
    | `trk_valid`, `trk_dirty` | 0, 0 | 0, 0 | `trk_valid` kept; `trk_dirty` 0 after the decode |
-   | written run | empty | empty | empty after the decode |
+   | written run (`wspan_first`, `wspan_len`, `wspan_last`, `recording`) | empty | empty | empty after the decode |
    | `last_write_cck` | 0 | 0 (`am_timing_reset` rewinds the master clock, so a kept stamp would lie in the future) | kept (the RESET instruction does not rewind the clock) |
    | `bad_sectors` | 0 | 0 | kept |
 
@@ -383,7 +379,7 @@ Francesco's constraints:
      same period (G2b), so exactly one drive boundary falls in each
      presentation: every word is stored once, at contiguous positions. The
      R0464 sweep checks this at every phase and same-CCK order
-     (`releases/R0464_Disk_Controller_FIFO/docs/analysis/fifo_rule_sweep_rev4_result.txt`), and keeps it across re-arms (`fifo_rule_sweep_rev5_result.txt`).
+     (`releases/R0464_Disk_Controller_FIFO/docs/analysis/fifo_rule_sweep_rev4_result.txt`). Across re-arms the same sweep's re-arm runs check that every word is stored once, in order and before DSKBLK, but **not** contiguity (`fifo_rule_sweep_rev5_result.txt`), which a re-arm usually breaks (D5.2).
      The two figures must stay equal (Register).
 3. **ADR-0055 D4's m-8, answered as an interpretation (I-DM5): an empty or
    deselected drive delivers no words to a read.**
@@ -395,9 +391,12 @@ Francesco's constraints:
    - **The model's reading.** The drive calls `am_chipset_disk_input` only
      in the D4.1 state, so no word arrives, and a read armed with DF0
      deselected, stopped or empty waits.
-   - **What the emulators do** (admitted for Paula-side behaviour under
-     ADR-0027 A1.6(2), hypothesis grade; ADR-0060 S6 does not cover drive
-     mechanics):
+      - **What the emulators do.** Row 1 is Paula-side behaviour (what the
+     serializer assembles with no drive), admitted under ADR-0027 A1.6(2) at
+     hypothesis grade. Rows 2 and 3 come from the emulators' own drive
+     models (`FloppyDrive::read8`, WinUAE's `drive_empty`), which ADR-0060 S6
+     does **not** admit (*"other drive mechanics"*, `0060:362`): they are
+     **consulted and recorded here, not admitted as evidence**.
 
      | DF0 | WinUAE (`disk.cpp`, pin `9fa67318…`) | vAmiga (pin `db1d4e5a`) |
      |---|---|---|
@@ -405,10 +404,17 @@ Francesco's constraints:
      | selected, motor off | random bits, `disk_doupdate_read_nothing` (`:4657-4660`, `:4245-4277`) | the same disk byte repeated: `read8AndRotate` rotates only `if (motor)` (`FloppyDrive.cpp:811-812`) |
      | selected, motor on, empty | zero bits: `if (!isempty)` adds no bit (`:4299`, `:4310`) | `$FF` bytes: `if (!disk) return 0xFF` (`FloppyDrive.cpp:799`) |
 
-     **For a deselected DF0 both emulators agree with each other and
-     disagree with I-DM5:** both shift deterministic zero words, so a
-     non-sync read completes (vAmiga `DiskController.cpp:383-406`; WinUAE
-     via `doreaddma`).
+          **On the operative question the dissent is unanimous in all three
+     cases:** both emulators deliver *some* word to the controller, so a
+     non-sync read completes (vAmiga `DiskController.cpp:383-406`; WinUAE via
+     `doreaddma`). They disagree only on the **content**, and for a
+     deselected DF0 they agree there too (zero words).
+     - **How far the difference reaches** (this session's reasoning, not a
+       source): a WORDSYNC read on `$4489` cannot sync on zero words, on
+       repeated `$FF` bytes or on a repeated disk byte, because the sync
+       word's two bytes differ. The observable difference from I-DM5 is
+       therefore confined to non-sync reads, plus WinUAE's motor-off random
+       bits, which could match by chance.
    - **Why I-DM5 is kept (alternatives K and M).** No source decides the
      question, and the emulators disagree with each other in two of the
      three cases. Taking either would import a guess. Delivering words
@@ -449,20 +455,23 @@ Francesco's constraints:
      real-time speed is fidelity:
      - **Mean:** RTF-3, busy+output ≥ **1.15×** real time, with the drive
        tick live and a medium inserted, against the frozen RTF-3 workload.
-     - **Worst case, as a separate figure** (Gate 2 attempts 3–4). The 1.15×
-       mean is *"an AVERAGE-headroom necessary condition"* that does not
-       prove every field fits its budget (`0052:184-190`). The Kickstart
-       image already measures each paced field's **lead**, the deadline
-       minus the finish time in µs, negative on overrun (`main.c:895-907`,
-       `am_audio_rpi4_field_lead`), and keeps the smallest lead in its
-       window (`lead_min5_us`, `am_audio_rs_window.h:66`). **Criterion:**
-       the smallest field lead is ≥ 0 over every paced field of the board
-       boot and write workloads (D7.4), measured on the Pi 4 in the same
-       session as RTF-3. (`AMINDS_ENGINE_PROFILE` cannot serve: the Kickstart
-       image refuses it, `src/hal/rpi4/CMakeLists.txt:236-241`, and it
-       attributes cost per colour clock, not per field.) Gate 1 confirms that
-       the window covers the disk workload, or defines one that does.
-   - **Fallback, if either criterion fails.** Event-sampled pins: PB0–PB3
+     - **Worst case: a residual, not a criterion** (Francesco's decision,
+       2026-09-16, after Gate 2 attempt 5). The 1.15× mean is *"an
+       AVERAGE-headroom necessary condition"* that does not prove every field
+       fits its budget (`0052:184-190`), and ADR-0052 C3 already carries that
+       gap as a residual rather than a gate. The same treatment applies here:
+       **the mean is the only go/no-go**, and the per-field worst case is a
+       Register residual with an owner and a concrete trigger. The existing
+       per-field lead instrument (`lead_min5_us`, `main.c:895-907`,
+       `am_audio_rs_window.h:66`) is **not** made a criterion: its window is
+       the Kickstart stage's [prime, t = 60 s] and it already reads negative
+       with no drive at all, from the 5 s status prints (R0454 boot 4,
+       `lead_min5_us=-8535`,
+       `releases/R0454_Audio_DMA_Delivery/tests/target/09-R0454a3b_boot4_ks_d8.log:45`),
+       while ADR-0059 D3 deliberately places write-back stops outside that
+       window (`0059:221-225`). Gate 4 still **reports** the reading beside
+       RTF-3, as information.
+   - **Fallback, if the criterion fails.** Event-sampled pins: PB0–PB3
      and PB7 change only through CIA-B PRB/DDRB writes and CIA reset, and
      PB7 matters only at a SEL0\* edge. ADR-0055 E1's objection, that the
      event set is not closed, concerned the sense lines' inputs (DDRB writes,
@@ -500,7 +509,10 @@ Francesco's constraints:
      while a run is open: the controller's completion, a disarm, and a
      write re-armed as a read. A write re-armed as a write keeps `writing` at 1, so
      it ends a run only through bullet 1's pre-start gap; when no gap occurs
-     the run continues;
+     the run continues. A **disarm** ends the run in the same way: through
+     bullet 1's gap or through "not writing" at a boundary, so a disarm
+     followed by a write armed within about one word period (≤ 112 CCK) can
+     leave the run open, which is what a continuous write looks like;
    - the RESET instruction, `am_machine_reset` and `am_machine_shutdown`
      (D3.2);
    - SEL0\* going high;
@@ -588,7 +600,10 @@ Francesco's constraints:
        RESET instruction;
      - TK0\*, the outward refusal, motor latching (C-DM11), SEL0\* and PB0
        in one write (C-DM13), RDY\*, side polarity, and ADR-0055 D5's eleven
-       cases.
+       cases **re-derived** (D3.6): `compose()` builds a machine with the
+       drive at cylinder 0, so every DF0-selected `$38` assertion becomes
+       `$28` (`tests/machine/test_disk_sense.c:124-127`, `:384`), each listed
+       with its reason.
    - **(c) Timing:** one index per 6,334/6,392 words; an index only when
      selected with the motor on and a medium present (I-DM4); FLAG → EXTER.
    - **(d) Through the controller** (after R0464):
@@ -688,9 +703,10 @@ Francesco's constraints:
   empty, random bits with the motor off). Unsourced, and disagrees with
   vAmiga in two of three cases (D4.3).
 - **(M) Zero words to a read with no drive, as both emulators do for a
-  deselected DF0.** It extends A1's controller clock to reads, which A1 does
-  not specify, for a behaviour no source describes (§6.5); kept open by
-  I-DM5's trigger (D4.3).
+  deselected DF0.** Two routes, both rejected: extending A1's controller
+  clock to reads, which A1 does not specify (§6.5); or having the drive
+  layer inject words it does not physically produce, which puts Paula's
+  behaviour inside the drive (§14.2). Kept open by I-DM5's trigger (D4.3).
 - **(L) Event-sampled pins from the start.** Kept as D4.6's fallback: the
   per-CCK tick is simpler and is needed for rotation anyway, and Gate 4
   decides on a pre-declared criterion.
@@ -762,7 +778,7 @@ Francesco's constraints:
 | C-DM14: no internal write inhibit after DRESB; a write armed after RESET is stored | convention | Platform Input | software or hardware evidence that a drive refuses writes after reset until some event |
 | I-DM5: no read words from a deselected, stopped or empty drive (both emulators dissent per case; both give zero words for a deselected DF0) | interpretation | Platform Input | hardware evidence of Paula's serializer on an undriven read line; software depending on a read completing with no disk |
 | A saturated run's seam (after `wspan_last`), and sectors straddling it, neither applied nor counted | convention | Platform Input | a guest write longer than one revolution losing a sector |
-| Disk positions passed over while the write gate is on but nothing is presented (C-F2 gap, DMACON shut, a re-arm's pre-start gap) keep their old content | disclosure | Platform Input | a guest write losing a sector across such a gap; hardware evidence of what a drive records with no data |
+| Disk positions passed over while the write gate is on but nothing is presented (C-F2 gap, DMACON shut, a re-arm's pre-start gap) keep their old content | disclosure | R0462 | a guest write losing a sector across such a gap; hardware evidence of what a drive records with no data |
 | PB2 → SIDEB\* without inversion | assumption | Platform Input | a side read as the wrong head in D7.2; hardware evidence |
 | node0110's DIRB wording vs node01AA's | recorded source difference | Platform Input | a direction failure in D7.2 |
 | Keyboard hard reset not modelled (A500 excluded, `am_kbd_model.c:421`) | residual | Platform Input | a model of a keyboard-initiated system reset |
@@ -770,7 +786,8 @@ Francesco's constraints:
 | FLAG seen one CCK after the index | disclosed latency | Platform Input | index-timed software failing |
 | A write completes with no drive storing it (primary floor, vAmiga and WinUAE agree) | decision | Platform Input | hardware evidence of a write stalling without a selected drive |
 | The drive's word period equals the controller's serializer period (both 112 CCK) | invariant | R0462 / R0464 | any change to either figure (G2b, ADKCON FAST handling) |
-| Drive tick cost: RTF-3 ≥ 1.15× mean, and the smallest paced field lead ≥ 0 over the board disk workloads | pre-declared criteria | R0462 Gate 4 | a Gate 4 reading failing either, which engages D4.6's fallback by amendment |
+| Drive tick cost: RTF-3 ≥ 1.15× mean (the only go/no-go) | pre-declared criterion | R0462 Gate 4 | a Gate 4 reading below it, which engages D4.6's fallback by amendment |
+| The per-field worst case is not gated (ADR-0052 C3's treatment; Francesco's decision 2026-09-16). The field-lead reading is reported beside RTF-3 | residual | Platform Input | an audio hold, or a dropped or repeated field, during a disk transfer on R0463's board boot 2 |
 | **S-1:** `dsk_synced` is set at idle sync matches and kept at arming, so with this ADR's continuous feed a WORDSYNC read can start at once (from R0464's Gate 2 attempt 2) | scope flag | R0462 | a Kickstart read failure through R0462 traced to a WORDSYNC read starting on an idle-set `dsk_synced`; if the fix changes validated behaviour it is its own release (§28.3) |
 | Independent ADF tool for D7.3's read-back | owed | R0462 Gate 1 | tool choice |
 | Encoder vector generator (D7.1(a)) | owed | R0462 Gate 3 | Gate 3 closing without the generator and its hashes committed |
@@ -797,7 +814,7 @@ Francesco's constraints:
      and keeps the bus a bookkeeping component.
    - **Alternatives:** in the chipset, with an exemption amending ADR-0023
      D6; by value on the bus (revision 3).
-      - **Cost:** four machine entry points gain a drive call; the bus gains one
+         - **Cost:** four machine entry points gain a drive call; the bus gains one
      wiring pointer, `am_bus_drive_attach` and `am_bus_drive_sense_bits`;
      `enter_one_cck` gains the drive call.
 3. **D4.2: the write completes without the drive.**
@@ -811,23 +828,26 @@ Francesco's constraints:
    - **Why:** only a selected drive drives the read line, no source says what
      Paula assembles from an undriven one, and the two emulators disagree
      with each other in two of the three cases.
-   - **Alternatives:** zero words for a deselected DF0, which is what **both**
-     WinUAE and vAmiga do (a non-sync read then completes); either
-     emulator's full per-case behaviour.
-   - **Cost:** a read armed on a deselected or empty drive waits where both
-     emulators would complete it with zero words; the interpretation stays
-     open with a hardware trigger.
+      - **Alternatives:** zero words for a deselected DF0, which is what **both**
+     emulators do; either emulator's full per-case behaviour (they differ on
+     content with the motor off and with an empty drive).
+   - **Cost:** a read armed on a deselected, stopped or empty drive waits,
+     where **both** emulators deliver words and complete a non-sync read;
+     the interpretation stays open with a hardware trigger.
 
 5. **D3.5: C-DK2 is extended, not retired.**
    - **Why:** no source gives the internal drive's motor-off answer, with or
      without a medium.
    - **Cost:** it departs from ADR-0055 D4's promise.
-6. **D4.6: the per-CCK drive tick, with RTF-3 ≥ 1.15× on the mean and the
-   smallest paced field lead ≥ 0 over the board disk workloads as
-   pre-declared criteria, and event-sampled pins as the fallback.**
-   - **Why:** rotation needs a clock; the criteria are Francesco's
-     real-time-is-fidelity ruling, with ADR-0052's warning that the mean
-     alone does not bound a field.
+6. **D4.6: the per-CCK drive tick, with RTF-3 ≥ 1.15× on the mean as the
+   only go/no-go, the per-field worst case as a registered residual, and
+   event-sampled pins as the fallback** (Francesco's decision, 2026-09-16).
+   - **Why:** rotation needs a clock; the mean is Francesco's
+     real-time-is-fidelity ruling, and ADR-0052 C3 already carries the
+     per-field gap as a residual rather than a gate. The existing field-lead
+     instrument cannot serve as a criterion here: its window excludes the
+     storage stops by ratified design and already reads negative with no
+     drive.
    - **Cost:** about 3.5 million pin samples a second, measured at Gate 4;
      engaging the fallback is an amendment with its own Gate 2.
 7. **New public surfaces** (§6.3, §14.2):
