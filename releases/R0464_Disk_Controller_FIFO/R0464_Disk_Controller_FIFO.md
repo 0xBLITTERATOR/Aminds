@@ -48,7 +48,10 @@ attempt 2 (B-1) showed that revision 3 let the drive's word boundary clock
 the write serializer, so a write armed with DF0 deselected, stopped or empty
 never completed. Revision 4 gives the controller its own serializer clock and
 answers attempt 3's conditions. Its sweep is
-`docs/analysis/fifo_rule_sweep_rev4.c`. Attempt 4 FAIL (a false WinUAE citation; the clock's phase at a re-arm; the matrix budget) → revision 5 (keep-phase clock, re-arm sweep `fifo_rule_sweep_rev5.c`). **Attempt 5 PASS WITH CONDITIONS** (text and test plan only) → revision 6 applies them. **RATIFIED by Francesco 2026-09-16** ("Ratifico A1 rev 6"), after ADR-0061's attempt 5 raised no A1 point. **Gate 1 CLOSED 2026-09-16** (`specs/disk_controller_fifo.md`: the state and its layout, the boundary's three entries with `am_chipset_disk_output` as a query, the read and write rules, the clock's phase and run conditions, the order inside the tick, the pre-declared `verify` matrix of ≈ 43 s with its cut order, and the two test targets). **Next: Gate 3** (Opus, rule 13), integrated before R0462.
+`docs/analysis/fifo_rule_sweep_rev4.c`. Attempt 4 FAIL (a false WinUAE citation; the clock's phase at a re-arm; the matrix budget) → revision 5 (keep-phase clock, re-arm sweep `fifo_rule_sweep_rev5.c`). **Attempt 5 PASS WITH CONDITIONS** (text and test plan only) → revision 6 applies them. **RATIFIED by Francesco 2026-09-16** ("Ratifico A1 rev 6"), after ADR-0061's attempt 5 raised no A1 point. **Gate 1 CLOSED 2026-09-16** (`specs/disk_controller_fifo.md`: the state and its layout, the boundary's three entries with `am_chipset_disk_output` as a query, the read and write rules, the clock's phase and run conditions, the order inside the tick, the pre-declared `verify` matrix of ≈ 43 s with its cut order, and the two test targets). **Gate 3 CLOSED 2026-09-16** (Opus, rule 13) — see *Gate 3* below: the
+implementation, `tests/machine/test_disk_fifo.c` with its oracle and two
+targets, the re-derived R0416 suite, the measured `verify` cost (50.3 s of
+60), and one pre-declared cut. **Next: Gate 4**, integrated before R0462.
 
 ## What Gate 0 owed (answered in `docs/research_gate0.md`)
 
@@ -123,3 +126,161 @@ suspended by DMACON or re-armed mid-way (those cases are disclosed and
 counted). A write completes whatever the drive does. This is shown on the
 host by bench injection at 100–120 CCK per word, and then by Kickstart 1.3
 reading and writing synthesised tracks through R0462.
+
+## Gate 3 — acceptance tests and implementation (2026-09-16)
+
+**The acceptance tests were defined before the implementation was declared
+complete** (Manifest §5.1, §5.5), and they are **host-side only**.
+**Bare-Metal Target Validation was NOT performed and was not simulated**: it
+is Francesco's alone. What this release will eventually owe on hardware is
+stated at the end of this section.
+
+### Files changed
+
+| file | what changed |
+|---|---|
+| `include/aminds/am_chipset.h` | the nine new fields in the specification's table order, `dsk_datpend` retired, `dsk_lencnt` widened to `uint32_t`, and the drive-boundary contract rewritten where A1 made it false (`am_chipset_disk_output` is a `const` query; `am_chipset_disk_write_state` declared) |
+| `src/machine/am_chipset.c` | reset lines for every new field; the DSKLEN write path (LENGTH 0 latched as 65,536, the queue and the start flag cleared at every arming and disarm); admission in `am_chipset_disk_input`; `am_chipset_disk_output` as a query and the new `am_chipset_disk_write_state`; `dsk_tick` restructured into a slot step and a serializer boundary step, with the new `dsk_serializer_boundary` |
+| `src/hal/rpi4/main.c` | `sizeof(am_machine_t)` 1,320,176 → **1,320,200**, plus the `offsetof` assertions for all eighteen disk fields and `ser_per` |
+| `src/hal/rpi4/mmu.h` | the same figure, where the file states it in prose |
+| `tests/machine/test_disk_fifo.c` | **new** — the oracle, the named cases and the matrix |
+| `tests/machine/test_disk_dma.c` | groups 6, 7 and 9 re-derived by behaviour (below) |
+| `CMakeLists.txt` | `test_disk_fifo` (in `verify`, in `add_test`, in the acceptance `DEPENDS` list) and `test_disk_fifo_full` (declared and built, **not** run by `verify`) |
+
+**Layout, measured not predicted.** The ratified block ran 364–380 with one
+padding byte before `ser_per` at 382; it now runs 364–401, `ser_per` at 402.
+Two holes are recorded rather than removed — 374–375 (`uint32_t dsk_lencnt`
+after three `uint16_t` registers) and 397 (`uint16_t dsk_overflows` after
+`dsk_wout_valid`) — because the fields are declared in the order the ADR's
+own table gives them, which the specification makes binding.
+
+### The new suite
+
+`test_disk_fifo` — **66 checks, 0 failures**. Nine named-case groups (the
+beam-model agreement the oracle depends on, read, LENGTH 0 and a full
+track, write, the serializer clock, suspend, the unchanged serializer path,
+the blitter's open slot, state and determinism) and four matrix parts.
+**About 1.08 million cases are compared against the oracle**, each one on
+every word moved or stored with its colour clock, the DSKBLK instant, both
+counters, the peak occupancy and the final armed state.
+
+The oracle is an event model of A1's rules written in the test source from
+the ADR's text. It generates its own line model, and
+`test_beam_model_agreement` asserts that this model reproduces the
+machine's own `hpos` and `long_line` for two whole frames on both
+standards — the one thing the oracle takes as given, asserted rather than
+assumed.
+
+### The measured `verify` cost (A1.5's 60 s budget, Gate 3's obligation)
+
+**50.32 s standalone, 50.65 s inside `verify`.** The suite prints the
+figure itself on every run, so it cannot age into a quoted number.
+
+| part | cases | cost |
+|---|---|---|
+| the named cases | — | 0.21 s |
+| PAL at 112 CCK | 813,568 | 31.16 s |
+| PAL at 100 and 120 CCK | 17,160 | 0.62 s |
+| lengths 4–7 | 16,640 | 0.74 s |
+| the re-arm scenarios | 76,032 + 152,064 | 17.59 s |
+
+**The matrix as pre-declared cost 80.40 s**, for two reasons, and only one
+of them was the specification's:
+
+1. **A grid error of mine, corrected.** The re-arm part swept **65** arming
+   colour clocks (a whole PAL line pair) where A1.5 declares **33** (one
+   line, every seventh). On PAL every line is 227 CCK and the drive's phase
+   is relative to the arming instant, so a case armed at X and one armed at
+   X + 227 are the *same configuration*: the second line bought no coverage
+   and cost 20 s. Corrected to the declared 33, which reproduces A1.5's own
+   case count for the write re-arm exactly (33 × 24 × 16 × 3 × 2 = 76,032).
+2. **One pre-declared cut, the first in the specification's order.**
+   **NTSC leaves `verify`** (2.4 s) and runs in `test_disk_fifo_full`. PAL
+   at 100/120 and lengths 4–7 stayed; **PAL at 112 and the re-arm scenarios
+   never leave, and did not.** The host runs a colour clock in **37.6 ns**
+   where A1.5 assumed 34.5 ns, which is most of the remaining gap.
+
+### The ratified suite, re-derived by behaviour
+
+Every changed assertion, with its reason. **Nothing was weakened to pass**:
+each one is a behaviour A1 changes explicitly.
+
+| group | assertion | why it changed |
+|---|---|---|
+| 6 | "each word reached `am_chipset_disk_output` word-exact and in order" | Delivery is no longer at the slot. The ratified harness drained the boundary at every fetch, and that drain *was* the delivery; under A1.2 item 6 the controller shifts words out on its own 112-CCK clock. Re-derived by sampling the boundary every colour clock on a fresh run of the same four words — **same claim, same words, same order** |
+| 6 | "DSKBLK fires at lencnt 0 in the write direction too" | A1.2 item 6 / A1.8 item 4: write DSKBLK is **one serializer period (112 CCK) after the last take**, not in the slot's own colour clock. Asserted as exactly 112 CCK from the take, with the last word still presented in the colour clock before DSKBLK |
+| 6 | the per-slot address and grid assertion | Kept; its *message* re-derived — a write slot now **fetches into the FIFO**, capped by the room in it and the remaining length. Addresses, order and grid unchanged |
+| 7 | bug 1's "the model delivers the last word WHOLE" | Same cause as group 6's: the disclosure must be asserted where the data actually leaves. **Not named by the specification's §7.5** — see the findings below |
+| 9 | "the word it resumes with is the last one that arrived" | **M-11 changed.** Arrivals during a suspend are no longer admitted, so *nothing* resumes: both are lost, where the ratified buffer kept the last. The assertion now states that, plus a new one that the working counter still stands at three because a read counts its length at admission |
+| 9 | "the resumed transfer continues mid-stream without re-syncing" | Still true, re-derived to the new mechanism: the first word admitted after the bits return is moved, and `dsk_synced` still survives |
+| 9 | the `dsk_dat == 0x3030` message (CC-26) | The assertion passed, but its stated claim had gone false — CC-26's one-word overrun is retired with the buffer it described. Re-derived: `dsk_dat` holds the last arrival (M-6, ungated, unchanged) while **neither** word was admitted |
+| 9 | "the memcmp covers all TEN new disk fields" | Now **eighteen** |
+
+**Group 3 (read DMA) needed no change at all** — the specification named it
+for re-derivation, and every one of its assertions still holds unmodified.
+
+### Test-authoring bugs found and fixed (recorded, not silently corrected)
+
+1. **The oracle sampled state that nothing can observe.** It took the FIFO's
+   occupancy *between* the slot step and the serializer boundary, where a
+   write's queue momentarily holds three words — both steps run inside one
+   colour clock, so no caller can ever see it. 813,568 cases "mismatched" on
+   the peak alone. The three sampling points are now the three instants a
+   drive layer actually has.
+2. **A wrong assertion of mine about DSKBLK.** It measured the period from
+   the *drive's sample instant* rather than from the take; a bench drive's
+   boundary falls anywhere inside the presentation, so the distance is
+   anything up to a period. Rewritten to measure from the take.
+3. **The blitter scenario was too short.** Two lines never reach a slot with
+   nothing left to fetch. Extended to eight, and split into the two distinct
+   reasons a write slot declines (a full queue; a spent length).
+4. **The re-arm grid**, above.
+
+### Findings against the specification and A1 (reported, not worked around)
+
+- **§7.5's list is incomplete.** It names groups 3, 6 and 9. Group 3 needed
+  nothing; **group 7's write case did**, because it shares the ratified
+  per-slot drain. Re-derived and recorded here rather than quietly fixed.
+- **A1.5's case arithmetic for the disarm-then-arm scenario undercounts its
+  own enumeration**: 33 × 6 × 8 × 16 × 3 × 2 = **152,064**, where the text
+  says ≈ 7.6 × 10⁴. The grid as enumerated is what ran; only the total is
+  wrong, and no rule depends on it.
+- **PAL at 112 CCK carries the same 2× redundancy** the re-arm grid did: its
+  declared 454 arming colour clocks are a line *pair*, and on PAL the second
+  line is the same configuration. It was **not** changed — it is
+  pre-declared, and PAL 112 never leaves `verify` — but it is about 15 s of
+  the 50 s run, available if a future release needs the budget. Francesco's
+  call, not Gate 3's.
+
+### Verification
+
+- **Host, fresh build directory:** `cmake -S . -B … && cmake --build … -j4
+  && cmake --build … --target verify` → **exit 0, zero `[FAIL]` lines across
+  the whole run, no suite reporting a failure.** `test_disk_fifo`: *"ALL
+  TESTS PASSED"* with *"[cost] THE WHOLE SUITE: 50.65 s (A1.5's `verify`
+  budget is 60 s)"*. `test_disk_dma` (re-derived): *"ALL TESTS PASSED"*.
+- **Structural checks:** `check_blitter_structure.sh` **passes all seven**,
+  including check (3) — `dma_slot_taken` still has **exactly four** writers
+  in exactly four functions, so ADR-0036 D11.7 is not amended.
+  `check_bus_discipline.sh`, `check_disk_sense_structure.sh` and
+  `check_denise_structure.sh` all exit 0.
+- **Pi 4, fresh build directory:** builds clean. **`kernel8.img` sha256
+  CHANGED**, `726c74d5…eb4d` → `8cbab743a9263c1c3c0b96ac6b43f623c6cb2ab3e45f1da4c2386c54bbf8dcbd`.
+  **That is expected and is explained, not explained away:** the image links
+  the machine model, and this release changes both its size (`am_chipset_t`
+  9,216 → 9,240, the machine 1,320,176 → 1,320,200, which moves `g_machine`
+  in BSS) and its code (`dsk_tick` restructured, the serializer boundary
+  added, admission added). `main.c`'s new assertions are compile-time only
+  and contribute no code. The four `freestanding.c` `-Wstringop-overflow`
+  warnings are **present identically in the pre-change baseline build** and
+  are not this release's.
+
+### What Bare-Metal Target Validation this release will eventually need
+
+**None of its own, and that is the specification's own §8.4:** R0464 changes
+no image behaviour until a drive exists, so there is nothing a board run
+could show that the host run does not. The hardware evidence this work is
+ultimately answerable to arrives with **R0462**: Kickstart 1.3 reading a
+synthesised track and writing one back through the drive layer, on the
+Pi 4, with no lost word — **Francesco's run, and his alone**. The image
+hash above is recorded so that run starts from a known artefact.

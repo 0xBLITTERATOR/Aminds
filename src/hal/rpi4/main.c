@@ -143,13 +143,64 @@ void kernel_main(uint64_t entry_exception_level);
  * obligation). ADR-0054 D6 lists this file, mmu.h and am_chipset.h among
  * its bounds.
  *
+ * R0464 (ADR-0031 Amendment A1, A1.2 item 1) grows am_chipset_t by the
+ * disk controller's FIFO and its write serializer clock - nine fields
+ * (dsk_fifo[3], dsk_fifo_n, dsk_wstarted, dsk_wser_cck, dsk_wser_run,
+ * dsk_wout, dsk_wout_valid, dsk_overflows, dsk_underruns) minus the
+ * retired dsk_datpend, with dsk_lencnt widened to uint32_t - so
+ * am_chipset_t goes 9,216 -> 9,240 and the machine 1,320,176 ->
+ * 1,320,200, TWENTY-FOUR more. THE COMPILER'S FIGURE, measured at Gate 3
+ * and asserted here, never predicted (ADR-0054 D5's obligation, applied
+ * again). A1.2 item 1 lists this file and mmu.h among its bounds.
+ *
  * The bound that actually matters is the second one: whatever the
  * struct's size, it must not fit the reserved stack, or ADR-0016 C10's
  * rule would be advice rather than arithmetic.
  */
-_Static_assert(sizeof(am_machine_t) == 1320176u,
+_Static_assert(sizeof(am_machine_t) == 1320200u,
                "am_machine_t changed size: update the figure in this comment "
                "and in mmu.h, both of which state it (R0398/F-3)");
+
+/*
+ * R0464 - THE DISK BLOCK'S LAYOUT, asserted rather than assumed, which
+ * is the obligation ADR-0031 Amendment A1 (A1.2 item 1) leaves to Gate 3
+ * and the Gate 1 specification (Sec 1.1) repeats. It sits HERE, beside
+ * the size assertion, because this is the file `verify` compiles for the
+ * freestanding target: a host suite agreeing with itself about a struct
+ * the image packs differently would prove nothing.
+ *
+ * The figures are the compiler's, read off at Gate 3. The ratified block
+ * ran from 364 to 380 with one padding byte before ser_per at 382; it now
+ * runs from 364 to 401, with two holes that are recorded rather than
+ * removed: 374-375, where uint32_t dsk_lencnt follows the three uint16_t
+ * registers, and 397, where uint16_t dsk_overflows follows
+ * dsk_wout_valid. Both come from declaring the fields in the order the
+ * ADR's own table gives them, which the specification makes binding -
+ * two bytes are not worth a layout that no longer matches the document.
+ */
+_Static_assert(offsetof(am_chipset_t, dsk_pt) == 364u
+               && offsetof(am_chipset_t, dsk_len) == 368u
+               && offsetof(am_chipset_t, dsk_sync) == 370u
+               && offsetof(am_chipset_t, dsk_dat) == 372u
+               && offsetof(am_chipset_t, dsk_lencnt) == 376u
+               && offsetof(am_chipset_t, dsk_active) == 380u
+               && offsetof(am_chipset_t, dsk_synced) == 381u
+               && offsetof(am_chipset_t, dsk_byt) == 382u
+               && offsetof(am_chipset_t, dsk_bytdata) == 383u,
+               "R0416's nine disk scalars moved: dsk_lencnt is uint32_t since R0464 "
+               "and dsk_datpend is retired (ADR-0031 Amendment A1, A1.2 item 1)");
+_Static_assert(offsetof(am_chipset_t, dsk_fifo) == 384u
+               && offsetof(am_chipset_t, dsk_fifo_n) == 390u
+               && offsetof(am_chipset_t, dsk_wstarted) == 391u
+               && offsetof(am_chipset_t, dsk_wser_cck) == 392u
+               && offsetof(am_chipset_t, dsk_wser_run) == 393u
+               && offsetof(am_chipset_t, dsk_wout) == 394u
+               && offsetof(am_chipset_t, dsk_wout_valid) == 396u
+               && offsetof(am_chipset_t, dsk_overflows) == 398u
+               && offsetof(am_chipset_t, dsk_underruns) == 400u
+               && offsetof(am_chipset_t, ser_per) == 402u,
+               "R0464's nine FIFO and serializer-clock fields are declared in the "
+               "specification's own table order, immediately after R0416's nine");
 _Static_assert(sizeof(am_machine_t) > 16u * 1024u,
                "am_machine_t must not fit link.ld's 16 KiB stack - ADR-0016 C10 "
                "is arithmetic, not advice");

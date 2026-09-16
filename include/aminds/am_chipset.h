@@ -1923,36 +1923,29 @@ typedef struct am_chipset {
     uint16_t adkcon;
 
     /*
-     * R0416 (ADR-0031 Decision 1) - THE DISK CONTROLLER, TEN SCALARS,
+     * R0416 (ADR-0031 Decision 1) - THE DISK CONTROLLER, NINE SCALARS,
      * every one of them under the standing constraint the CIA block
      * below states: no pointer may ever enter am_chipset_t. The engine
      * reads AND WRITES chip storage through the view am_chipset_tick is
      * HANDED (R0410's threaded argument, consumed for the fifth time and
      * for the first time NON-CONST - ADR-0031 D9), so nothing here
-     * points anywhere and the thirteen cross-instance memcmp suites
-     * cover all ten fields for nothing.
+     * points anywhere and the cross-instance memcmp suites cover all
+     * EIGHTEEN fields - these nine and R0464's nine below - for nothing.
      *
      * EVERY FIELD HAS ITS OWN LINE IN am_chipset_reset, for the reason
      * the four blocks above give - a field left out keeps its pre-reset
      * value, and one omission is a non-deterministic machine. All reset
      * values are 0.
      *
-     * ADR-0031 D1 ENUMERATES NINE. `dsk_datpend` IS A TENTH, AND ITS
-     * ADDITION IS A RECORDED GATE 3 DEVIATION (Manifest Sec 24.3, rule
-     * 14) rather than a re-decision - the same shape, in the same
-     * struct, one release earlier: R0413's `aud_datpend` was found
-     * structurally required at Gate 3 and amended into ADR-0029 D1 at
-     * Gate 4. The requirement here is D3's own text. "Accepted words
-     * land in dsk_dat and are written to chip RAM at the channel's next
-     * fixed slot" needs the model to know that the buffered word HAS NOT
-     * MOVED YET: without that bit, one arrival transferred at three
-     * slots per line would write the same word repeatedly, and CC-26's
-     * "a word arriving before the buffered one moves OVERWRITES it"
-     * would have no "before" to speak of. None of D1's nine can carry
-     * it. `dsk_dat` holds the datum and every 16-bit value is legal, so
-     * no sentinel exists; `dsk_byt` is DSKBYTR's flag, which a program's
-     * own read clears (node0193) - using it would make a DSKBYTR read
-     * silently drop a DMA word, a coupling no source states.
+     * `dsk_datpend` IS RETIRED (R0464, ADR-0031 Amendment A1, A1.2 item
+     * 1, RATIFIED 2026-09-16). It was a TENTH scalar and a recorded
+     * R0416 Gate 3 deviation: with a one-word buffer the model had to
+     * know that the buffered word HAD NOT MOVED YET, or one arrival
+     * would have been written at every slot of the line. The FIFO
+     * answers that question by construction - `dsk_fifo_n` says how many
+     * words are waiting, and a slot that finds none does nothing - so
+     * the field has no question left to answer and is removed rather
+     * than left as a second, silent spelling of an occupancy count.
      *
      * dsk_pt      - the 18-bit pointer, composed from DSKPTH/DSKPTL
      *               exactly as BPLxPT is (F-DK1) and MASKED with
@@ -1967,16 +1960,26 @@ typedef struct am_chipset {
      *               memory.
      * dsk_sync    - DSKSYNC $07E, "typically ... the magic MFM sync
      *               mark value, $4489" (node0195).
-     * dsk_dat     - THE SINGLE-WORD BUFFER. DSKDAT $026 writes it,
-     *               DSKDATR $008 reads it (CC-27), every arriving word
-     *               loads it, and every outgoing word passes through
-     *               it. CC-26: a new arrival OVERWRITES an unmoved one,
-     *               and the earlier word is LOST - disclosed.
-     * dsk_lencnt  - the WORKING length, latched from LENGTH at the
-     *               arming write and decremented per transferred word.
-     *               DECREMENT-THEN-TEST, so a LENGTH of 0 wraps and runs
-     *               65,536 words: F-17's shape, the same arithmetic
-     *               AUDxLEN's counter has, and no clamp is invented.
+     * dsk_dat     - THE DATA REGISTER, and after R0464 it is NOT the
+     *               transfer's carrier: the FIFO is. Its THREE SITES are
+     *               ratified and unchanged (A1.2 item 2) - DSKDAT $026
+     *               writes it, every arriving word loads it, and a write
+     *               slot's fetch loads it - and DSKDATR $008 reads it
+     *               back (CC-27) while WORDEQUAL compares it (M-8). The
+     *               serializer's take does NOT touch it. DISCLOSED: in
+     *               the write direction it now follows the FETCH cadence,
+     *               so it LEADS the presented word by up to three words,
+     *               and DSKDATR and WORDEQUAL follow that time series.
+     * dsk_lencnt  - the WORKING length, latched at the arming write and
+     *               decremented once per word - at ADMISSION on a read,
+     *               at the FETCH on a write (A1.2 items 4 and 6). u32
+     *               since R0464, because A1 latches LENGTH 0 as 65,536
+     *               outright and tests `> 0` everywhere, which gives
+     *               exactly the ratified count (F-17's AUDxLEN shape)
+     *               without relying on a u16 wrap. Both emulators finish
+     *               a LENGTH 0 arm immediately; that dissent is recorded
+     *               and NOT taken (Manifest Sec 6.5 - no source decides
+     *               it, so the ratified behaviour stands).
      * dsk_active  - THE DOUBLE-WRITE INTERLOCK'S PRODUCT (F-DK2). Set
      *               when a DSKLEN write has bit 15 set AND the previous
      *               write's bit 15 was set too; cleared by any
@@ -1996,24 +1999,97 @@ typedef struct am_chipset {
      *               modelling byte granularity would need a bit clock
      *               this release does not have. Disclosed; trigger: the
      *               drive layer or byte-level evidence.
-     * dsk_datpend - the tenth field above: "the buffer holds a word the
-     *               transfer has not moved yet". ONE MEANING, BOTH
-     *               DIRECTIONS - on a read it is a word waiting to go to
-     *               RAM, on a write a word waiting for the drive to take
-     *               it through am_chipset_disk_output. The boundary is
-     *               half-duplex, as the hardware's own single shift
-     *               register is and as DSKLEN's WRITE bit selects.
      */
     uint32_t dsk_pt;
     uint16_t dsk_len;
     uint16_t dsk_sync;
     uint16_t dsk_dat;
-    uint16_t dsk_lencnt;
+    uint32_t dsk_lencnt;
     uint8_t  dsk_active;
     uint8_t  dsk_synced;
     uint8_t  dsk_byt;
     uint8_t  dsk_bytdata;
-    uint8_t  dsk_datpend;
+
+    /*
+     * R0464 (ADR-0031 Amendment A1, RATIFIED 2026-09-16, A1.2 item 1) -
+     * THE CONTROLLER FIFO AND THE CONTROLLER'S OWN WRITE SERIALIZER
+     * CLOCK. NINE FIELDS, declared in the order the Gate 1
+     * specification's table gives them (specs/disk_controller_fifo.md
+     * Sec 1.1), and asserted with offsetof beside the
+     * sizeof(am_machine_t) assertion in src/hal/rpi4/main.c - the
+     * layout obligation A1.2 item 1 leaves to Gate 3.
+     *
+     * WHY THEY EXIST. The ratified one-word buffer cannot carry a real
+     * drive's words: at one word per 112 CCK against three slots on a
+     * 227-CCK line it loses 48.9 % of read words and 65.5 % of write
+     * words (A1.1). Paula holds AT LEAST TWO words with flow control on
+     * its own side (the primary floor, R0462's Gate 0 addendum 2), and
+     * both emulators model THREE (hypothesis grade, ADR-0027 A1.6(2)).
+     *
+     * dsk_fifo     - the queue between the serializer and the DMA slots,
+     *                OLDEST FIRST. A read slot moves dsk_fifo[0] to chip
+     *                RAM; a serializer boundary takes dsk_fifo[0] out to
+     *                the drive. Depth 3 is the emulators' figure, kept
+     *                over the primary floor of 2 for margin: at 100-111
+     *                CCK per word the read peak IS 3 (A1.6).
+     * dsk_fifo_n   - 0..3, how many entries are occupied. The queue's
+     *                only length: there is no head index, because both
+     *                consumers take the oldest and the shift is three
+     *                words wide.
+     * dsk_wstarted - the write serializer HAS STARTED. Set at the fetch
+     *                that fills the FIFO or takes the last remaining
+     *                word (A1.2 item 6's start rule, this model's own
+     *                convention - a serializer started earlier
+     *                underruns when arming falls inside the slot
+     *                window). Cleared at every arming and every disarm.
+     * dsk_wser_cck - the serializer clock's PHASE, 0..111. A boundary
+     *                falls at phase 0. The period is 112 CCK: ADKCON
+     *                FAST's 2 us bit cell quantised at 7 CCK per cell
+     *                (G2b, ADR-0060 S6). C-F3: FAST = 0 (4 us, GCR) is
+     *                NOT modelled - the serializer runs at 112 CCK
+     *                whatever FAST holds.
+     * dsk_wser_run - the clock is RUNNING. Started only by a serializer
+     *                start that finds it stopped, with a boundary at
+     *                that instant; a start that finds it RUNNING leaves
+     *                the phase alone, which is what gives a presented
+     *                word its full period across a re-arm (re-phasing
+     *                lost 40,770 words in 2.55 M measured re-arms, A1.3).
+     *                It continues while a write is active or a word is
+     *                presented, and stops otherwise.
+     * dsk_wout     - THE WORD PRESENTED TO THE DRIVE for one serializer
+     *                period. It is NOT dsk_dat: dsk_dat keeps its three
+     *                ratified sites and during a write LEADS this word
+     *                by up to three (A1.2 item 2).
+     * dsk_wout_valid - a word is presented. am_chipset_disk_output is a
+     *                QUERY over these two fields and consumes nothing.
+     * dsk_overflows - C-F1, SATURATING at $FFFF: a word arriving with
+     *                the FIFO full is not admitted, and is counted.
+     * dsk_underruns - C-F2, SATURATING at $FFFF: a serializer boundary
+     *                after the start that finds the FIFO empty with
+     *                words still to write presents nothing, and is
+     *                counted.
+     *
+     * BOTH COUNTERS RESET ONLY AT CHIPSET RESET (A1.2 item 1), which is
+     * what lets a test read a whole configuration's total and what makes
+     * them useless as a hidden data path: nothing in the model reads
+     * them. They are disclosures, reachable only after a DMACON suspend
+     * covering a disk slot while the transfer is active, at drive
+     * cadences of 76 CCK per word or slower (A1.4).
+     *
+     * EVERY ONE OF THESE NINE HAS ITS OWN LINE IN am_chipset_reset, for
+     * the reason the blocks above give, and NONE of them is a pointer -
+     * the standing constraint below is unbroken, so the cross-instance
+     * memcmp suites cover all of them for nothing.
+     */
+    uint16_t dsk_fifo[3];
+    uint8_t  dsk_fifo_n;
+    uint8_t  dsk_wstarted;
+    uint8_t  dsk_wser_cck;
+    uint8_t  dsk_wser_run;
+    uint16_t dsk_wout;
+    uint8_t  dsk_wout_valid;
+    uint16_t dsk_overflows;
+    uint16_t dsk_underruns;
 
     /*
      * R0417 (ADR-0032 Decision 1) - PAULA'S UART, ELEVEN SCALARS, and
@@ -3352,8 +3428,13 @@ am_status_t am_chipset_custom_read_effect(am_chipset_t *chipset, uint8_t reg,
  *
  * am_chipset_disk_input  - "the next word arrives from the selected
  *                          drive".
- * am_chipset_disk_output - "the drive takes the word the controller is
- *                          presenting".
+ * am_chipset_disk_output - "the word the controller is PRESENTING to
+ *                          the drive, if any". A QUERY since R0464: it
+ *                          consumes nothing and mutates nothing.
+ * am_chipset_disk_write_state - "is the controller writing, and is a
+ *                          write word outstanding?" (R0464). A query
+ *                          too, for the drive layer's writes-quiet
+ *                          predicate.
  *
  * WHAT THEY ARE: THIS RELEASE'S TEST-INJECTION SEAM, and no more than
  * that. ADR-0031 D2 deletes the contract claim an earlier revision made
@@ -3395,10 +3476,26 @@ am_status_t am_chipset_custom_read_effect(am_chipset_t *chipset, uint8_t reg,
  * itself transferred while WORDSYNC is on, and that one rule reproduces
  * all three of the source's clauses.
  *
- * OVERRUN OVERWRITES (CC-26, disclosed): the buffer is one word wide,
- * and a word arriving before the previous one has moved replaces it. The
- * earlier word is LOST. This is what makes words arriving during a
- * DMACON suspend disappear, which ADR-0031 D3 states outright.
+ * WHERE AN ACCEPTED WORD GOES (R0464, ADR-0031 Amendment A1, A1.2 item
+ * 4): into the THREE-WORD FIFO, when the controller is armed in the READ
+ * direction with both DMACON bits set and words left to admit. CC-26's
+ * one-word overrun is RETIRED with the buffer it described. What
+ * replaces it:
+ *
+ *   - a word arriving with the FIFO FULL is NOT admitted, and is counted
+ *     in `dsk_overflows` (C-F1, disclosed);
+ *   - a word arriving while DMAEN or DSKEN is CLEAR is NOT admitted, and
+ *     is LOST - queued words stay and move when the bits return. This is
+ *     M-11 CHANGED: the ratified controller kept the LAST arrival across
+ *     a suspend, and now up to three words queued BEFORE the suspend
+ *     survive and nothing from during it;
+ *   - a word arriving while the controller is DISARMED is NOT admitted,
+ *     so it no longer reaches RAM at the first slot after an arming
+ *     (also changed, and also disclosed).
+ *
+ * NONE of that touches the serializer side above: DSKBYT, DATA,
+ * `dsk_dat`, WORDEQUAL and DSKSYN are unchanged and ungated, which is
+ * what keeps M-6 the model's ONLY ungated path.
  *
  * ABSENT-DRIVE POSTURE: with no caller, a read DMA waits indefinitely
  * and DSKBYTR stays empty. That is faithful - no medium, no data - and
@@ -3406,19 +3503,48 @@ am_status_t am_chipset_custom_read_effect(am_chipset_t *chipset, uint8_t reg,
  * D1: the posture STANDS unchanged with DF0 present and empty - it is
  * the absent MEDIUM that delivers no words.]
  *
- * `out_present` on the output side reports whether a word was waiting;
- * when it is 0, `*out_word` is untouched and nothing is consumed. A word
- * the drive does not take before the next slot is overwritten, which is
- * CC-26's same shape in the other direction.
+ * THE OUTPUT SIDE IS A QUERY (R0464, A1.2 item 6), and the ratified
+ * sentence "the drive TAKES the word" is REPLACED by "the controller
+ * PRESENTS a word for one serializer period". `out_present` reports
+ * whether a word is presented; when it is 0, `*out_word` is untouched -
+ * the ratified half of the contract, and unchanged. NOTHING IS CONSUMED
+ * EITHER WAY, so calling it twice in a period answers twice, and not
+ * calling it at all changes nothing:
+ *
+ *   - the CONTROLLER clocks the write serializer, one word per 112 CCK,
+ *     whatever the drive does. A write armed with no drive selected,
+ *     stopped, empty or ejected still completes and still raises DSKBLK;
+ *   - a presented word lasts EXACTLY ONE PERIOD, and the drive's own
+ *     word period is the same 112 CCK, so exactly one drive boundary
+ *     falls inside each presentation at every phase. THE TWO PERIODS
+ *     MUST STAY EQUAL: a drive sampling faster duplicates words, one
+ *     sampling slower drops them;
+ *   - CHANGED: the ratified entry presented a pending write word even
+ *     after a DISARM. A disarm now stops further takes, and only the
+ *     word already presented finishes its period.
+ *
+ * Because it consumes nothing and raises nothing, no DSKBLK and no
+ * chipset mutation happens at a drive call: every DSKBLK stays inside
+ * am_chipset_tick, so ADR-0023 Decision 3 gains no derivation point and
+ * Manifest Sec 16.3 is untouched.
+ *
+ * am_chipset_disk_write_state answers the drive layer's other question,
+ * and answers it without the drive holding state of its own: `writing`
+ * is true while the transfer is armed in the write direction OR a word
+ * is still presented, and `pending` equals `writing` because under these
+ * rules no write word can be queued while `writing` is false. Read words
+ * in the FIFO are never pending.
  *
  * Params: chipset - must be initialized. word - the arriving word.
- *         out_word / out_present - MANDATORY (never NULL), untouched on
- *         error.
+ *         out_word / out_present, out_writing / out_pending - MANDATORY
+ *         (never NULL), untouched on error.
  * Returns: AM_OK, AM_ERROR_INVALID_ARGUMENT, AM_ERROR_NOT_INITIALIZED.
  */
 am_status_t am_chipset_disk_input(am_chipset_t *chipset, uint16_t word);
-am_status_t am_chipset_disk_output(am_chipset_t *chipset, uint16_t *out_word,
+am_status_t am_chipset_disk_output(const am_chipset_t *chipset, uint16_t *out_word,
                                    int *out_present);
+am_status_t am_chipset_disk_write_state(const am_chipset_t *chipset,
+                                        int *out_writing, int *out_pending);
 
 /*
  * THE DISK SENSE LINES (R0452, ADR-0055 D2/D3) - the internal drive DF0,
