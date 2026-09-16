@@ -36,6 +36,23 @@ order (§11.1):
 - **CMD13 after every read and write call** (§4.3). It closes the gap
   I-SD5 left open, the last block's execution error, and I-SD5 is narrowed.
 
+**Amended at Gate 3 part 2 (2026-09-16), before `am_storage_rpi4.c` was
+written**, in authority order (§11.1):
+- **§1.2's interface is written out** as it ships: the caller-supplied medium
+  view and writes-quiet callback (**I-SD10**, because ADR-0061 is still a
+  draft and no `src/machine/` header may be included), the caller-supplied
+  print and clock, the stop's start timestamp, the status sampler that owns
+  CONV-SD8, and the closed set of return codes. §1.2's old three-line sketch
+  had no place for any of them.
+- **§5.1 and §5.2 state what the code must do at the edges** the ADR leaves
+  to Gate 1/3: a refused load leaves the medium's bytes zeroed, the
+  write-back mark is taken at the end of a load and moved by **every**
+  write-back attempt, successful or refused (**I-SD11**).
+- **§6 fixes the storage unit's exact lines and code spellings.**
+- **§8.1 gains item 7**, the storage unit's own host criteria, and **§8.2
+  records the image tools actually installed**, with their Debian versions;
+  its Register row is discharged.
+
 ---
 
 ## 1. Units and interfaces
@@ -100,13 +117,60 @@ typedef struct {
     int (*write)(void *dev, uint32_t lba, const uint8_t *buf, uint32_t count);
     void *dev;
 } am_storage_blockdev_t;
-
-int am_storage_list(const am_storage_blockdev_t *bd, /* prints via caller */ ...);
-int am_storage_load(const am_storage_blockdev_t *bd, const char *name,
-                    uint8_t *medium, uint32_t size);          /* §5.1 */
-int am_storage_writeback(const am_storage_blockdev_t *bd,
-                         const uint8_t *medium, uint32_t size); /* §5.2 */
 ```
+
+**Everything else the unit needs is also caller-supplied. Interpretation
+I-SD10**, Gate 3 part 2, because §1.2's three-line sketch above left no place
+for the print, the clock, the medium or the quiet query:
+
+```c
+typedef struct {                              /* §6: the unit never formats
+                                                 to a device, it hands a
+                                                 finished line to the stage */
+    void     (*print)(void *ctx, const char *line);
+    uint64_t (*now_us)(void *ctx);            /* the stop's end             */
+    void     *ctx;
+} am_storage_env_t;
+
+typedef struct {                              /* R0462's medium, viewed      */
+    uint8_t  *bytes;                          /* AM_STORAGE_DD_BYTES of them */
+    uint32_t *generation;                     /* the change indicator (D10)  */
+    void    (*quiet)(void *ctx, am_storage_quiet_t *out);   /* writes-quiet  */
+    void     *quiet_ctx;
+} am_storage_medium_view_t;
+
+int am_storage_list(const am_storage_blockdev_t *bd,
+                    const am_storage_env_t *env);                   /* §5.1 */
+int am_storage_load(const am_storage_blockdev_t *bd,
+                    const am_storage_env_t *env, const char *name,
+                    const am_storage_medium_view_t *medium,
+                    uint64_t stop_start_us);                        /* §5.1 */
+int am_storage_status(const am_storage_medium_view_t *medium,
+                      int window_open);                             /* §5.2 */
+int am_storage_writeback(const am_storage_blockdev_t *bd,
+                         const am_storage_env_t *env,
+                         const am_storage_medium_view_t *medium,
+                         uint64_t stop_start_us);                   /* §5.2 */
+const char *am_storage_error_name(int code);                        /* §6   */
+```
+
+**Why a view and not R0462's type (I-SD10).** ADR-0061 is a draft at this
+Gate. Including `am_disk_medium.h` would make an unratified interface an
+architectural dependency (§4.3.1) and would put a `src/machine/` header
+inside the HAL storage file, which `tests/check_storage_confinement.sh`
+exists to prevent. The stage (Gate 3 part 3) adapts R0462's
+`am_disk_medium_t` — `uint8_t bytes[901120]`, `uint32_t generation`, and its
+writes-quiet query — to this view in three assignments.
+**Trigger: ADR-0061 ratified with a different medium interface.**
+
+- `AM_STORAGE_DD_BYTES` is 901,120 (ADR-0059 Context item 5), spelled once.
+  The `size` argument of the old sketch is gone: the size is not the caller's
+  to choose.
+- `stop_start_us` is the stop's start, taken by the stage before the card is
+  touched, so that the printed duration includes the identification
+  (§3.7) the stage performs before the load.
+- **Every entry point returns one of §6's closed, named set**, and prints
+  exactly one line before returning.
 
 **What it holds:**
 - FatFs's `disk_*` seam (ADR-0060 S3);
@@ -122,7 +186,13 @@ int am_storage_writeback(const am_storage_blockdev_t *bd,
 | guard 1's walk buffer | 1,760 `uint32_t` | the same bound |
 
 A card whose file needs more entries than these cannot exist for a
-901,120-byte file. The bound is asserted.
+901,120-byte file. The bound is asserted: a load that would exceed it is
+refused (`list-bound`) rather than truncated.
+
+**It also holds**, for the write-back to have anything to compare against:
+the load's path, the load's `fp->dir_sect`, the cluster-size in bytes, the
+last two writes-quiet samples (CONV-SD8) and the last write-back's mark
+(§5.2).
 
 ---
 
@@ -494,9 +564,64 @@ added.
 The directory is `/aminds/disks/` (D6). Load follows D5: one cluster at a
 time, recording the list and the sequence, and refusing any repeat. On
 success it:
-- inserts the medium (R0462);
+- inserts the medium (R0462) — the stage's act, not the unit's (D9: the unit
+  owns no image bytes);
 - prints the entry count, the byte count, the stop's duration, and the
   SHA-256 of the loaded bytes (§7).
+
+**The listing is its own call** (`am_storage_list`), because D8's boot 1
+lists the directory and then loads one named file. It mounts, opens
+`/aminds/disks/`, prints one line per entry and then the entry count. A
+`FILINFO`'s long name is copied out **bounded**, into a buffer of at least
+`FF_LFN_BUF + 1` bytes, stopping at the NUL (ADR-0060 S3.7, CVE-2026-6688).
+
+**The load, step by step** (`am_storage_load`):
+1. **The name.** The path is `/aminds/disks/` + `name`, composed here; the
+   directory is spelled once (D6). A name that is empty, longer than
+   `FF_MAX_LFN`, or that contains `/` or `\` is refused (`argument`): the
+   caller names a file in that directory, never a path.
+2. **Mount** (`f_mount`, `opt = 1`). A mount failure is `mount`; a mounted
+   volume whose `fs_type` is not `FS_FAT32` is refused as `not-fat32` (D4).
+3. **Open** `FA_READ`. `FR_NO_PATH` is `no-directory` (D6), any other failure
+   `open`.
+4. **The size.** A size other than `AM_STORAGE_DD_BYTES` is refused
+   (`size`). This is checked **before** any data is read.
+5. **The read.** `f_read` of exactly one cluster's bytes per call, into the
+   medium at the matching offset, until 901,120 bytes are read. A short read
+   or an `f_read` failure is `read` — that is where a bad-cluster mark and a
+   short chain land (D5, `ff.c` `FR_INT_ERR`).
+6. **What is recorded**, exactly D5's three things: `fp->clust` after each
+   `f_read` (the cluster sequence), every sector of every `disk_read` whose
+   buffer lies inside the medium's bytes (the data-sector list), and
+   `fp->dir_sect`.
+   - A cluster already in the sequence refuses the load
+     (`duplicate-cluster`); a sector already in the list refuses it
+     (`duplicate-sector`). That is D5's cycle refusal, and it is what makes
+     the bound of §1.2's table reachable only by a cycle.
+   - **Which of the two fires, measured at Gate 3:** `duplicate-sector`. A
+     revisited cluster's sectors are recorded at the seam, inside the `f_read`
+     that re-reads them, before that `f_read` returns and the load records the
+     cluster; and cluster-to-sector mapping is injective, so a repeated
+     cluster always repeats its sectors first. The cluster check is the
+     backstop behind it — it is what would catch a repeat whose data read did
+     not land in the medium. Both are kept: D5 names both.
+   - **A loop-back beyond the file's last cluster is not seen, and is not a
+     defect.** The load reads exactly 901,120 bytes and stops, so it never
+     follows the last cluster's link (D5: "The check is bounded by the file's
+     size, because `f_read` stops there"). Guard 1's walk has the same bound.
+7. **Close**, and hash the medium's bytes (§7).
+
+**A refused load leaves the medium's bytes zeroed (I-SD11).** D8 requires
+"the medium left empty" after a refusal, and the load writes into those bytes
+as it reads: a partial image is not an empty medium. The `generation` is not
+touched — it is R0462's.
+
+**On success the write-back mark is set** to `*medium->generation` as read at
+the end of the load (§5.2), and the two CONV-SD8 samples are cleared. The
+stage's insert must therefore not move the generation after the load returns;
+if R0462's insert does move it, the first eligible status writes the same
+bytes back once, harmlessly. (I-SD11, with ADR-0061's ratification as its
+trigger.)
 
 ### 5.2 Write-back
 
@@ -509,8 +634,56 @@ success it:
 This is **CONV-SD8**. Its trigger is a guest write lost between two quiet
 statuses.
 
+**Who evaluates it.** `am_storage_status` is called at **every** status and
+keeps the last two samples; `window_open` is the stage's statement that this
+status is at t ≥ 65 s (D3). It returns 1 only when all of CONV-SD8 holds.
+`am_storage_writeback` **re-checks the same condition** from those samples
+and refuses (`not-due`) without touching the card if it does not hold: guards
+3 and 4 are not the caller's to skip.
+
+**The mark moves on every attempt (I-SD11).** After a write-back — completed
+*or* refused by a guard — the mark becomes the generation that attempt
+carried. A refused attempt is therefore not retried at the next status 5 s
+later; the next guest change makes a new attempt, with the guards run again.
+The alternative, retrying the same refused write-back every 5 s, would stop
+the machine repeatedly for a card state the guards have already rejected
+once, and §4.1 step 8's "no retry inside the driver" is the same rule one
+layer down.
+
 **The write-back sequence:** guards 1–5, the write, then the printed lines
-of ADR-0059 D8's boot 2.
+of ADR-0059 D8's boot 2. In order:
+
+1. **Guards 3 and 4**, from the samples above (`not-due`), and
+   `*medium->generation` still equal to the sampled generation — the machine
+   is stopped, so it must be.
+2. **Guard 1** (D5): re-mount, re-open the load's path `FA_READ`, `fs_type`
+   still `FS_FAT32`, size still 901,120 (`guard1-size`), `fp->dir_sect` equal
+   to the load's (`guard1-dir-sect`), and the `f_lseek` walk to
+   `min(k × cluster bytes, 901,120)` for k = 1..n yielding the load's
+   cluster sequence (`guard1-sequence`; an `f_lseek` failure is
+   `guard1-walk`). The walk is read-only and never seeks past the size
+   (ADR-0060 S3.7, CVE-2026-6686). Then close.
+3. **Open `FA_OPEN_EXISTING | FA_WRITE`.** Its `fp->dir_sect` must equal the
+   read object's (`guard2-dir-sect`).
+4. **Guard 2's whitelist** is built *before the first byte is written*: the
+   load-time data-sector list plus that one directory sector. The directory's
+   own cluster is computed from the mounted volume's `database` and `csize`;
+   a data-sector list that intersects it refuses the write-back
+   (`guard2-dir-cluster`). A `dir_sect` below `database` — impossible on
+   FAT32, where the root is in the data area — is refused the same way.
+5. **The write:** one `f_write` of 901,120 bytes from the medium, then
+   `f_sync`, then `f_close`. **Until the whitelist is armed, and again after
+   it is disarmed, the seam refuses every `disk_write`**, so a stray write
+   during mount, open, the walk or the load cannot reach the card. Every
+   sector of every multi-sector `disk_write` is checked; an LBA outside the
+   whitelist is refused at the seam (`guard2-lba`, with the LBA printed) and
+   the write-back is abandoned.
+6. **Guard 5:** `f_write` must report 901,120 bytes (`short-write`), `f_sync`
+   (`sync`) and `f_close` (`close`) must return `FR_OK`. Only then does the
+   completion line print.
+
+The SHA-256 printed is of the medium's bytes as written, computed before the
+write (the machine is stopped, so they cannot change during it).
 
 ---
 
@@ -535,6 +708,27 @@ Interrupt Status*, and the *Response*.
 
 The exact spellings are fixed at Gate 3 and checked by a repository script,
 in the style of `tests/check_display_window_spelling.sh`.
+
+**The storage unit's lines, fixed at Gate 3 part 2.** The unit formats them
+and hands each finished line to the stage's `print` (I-SD10); the `[R0463] `
+prefix is the stage's, spelled once there, so these are the remainders:
+
+| when | line |
+|---|---|
+| each entry, `am_storage_list` | `storage: entry <name> <size>`, and `<name> dir` for a subdirectory |
+| the listing's end | `storage: <n> entries in /aminds/disks/` |
+| a load completed | `storage: loaded <name> bytes=<n> clusters=<n> sectors=<n> stop=<n>us sha256=<64 hex>` |
+| a write-back completed | `storage: written stop=<n>us bytes=<n> fsync=<fr> sha256=<64 hex> generation=<n>` |
+| any refusal | `storage: <op> refused <code> fr=<n> dev=<n> lba=<n>`, `<op>` being `list`, `load` or `writeback` |
+
+`fr` is FatFs's `FRESULT`, `dev` the block device's own return code and `lba`
+the sector a seam refusal or a device error names; each is 0 when it did not
+decide the refusal. **The code spellings** (`am_storage_error_name`) are the
+closed set of §1.2's return codes: `ok`, `argument`, `mount`, `not-fat32`,
+`no-directory`, `directory`, `open`, `size`, `read`, `duplicate-cluster`,
+`duplicate-sector`, `list-bound`, `not-loaded`, `not-due`, `guard1-size`,
+`guard1-dir-sect`, `guard1-sequence`, `guard1-walk`, `guard2-dir-sect`,
+`guard2-dir-cluster`, `guard2-lba`, `write`, `short-write`, `sync`, `close`.
 
 ---
 
@@ -592,13 +786,45 @@ Everything in ADR-0059 D8's host lists, plus:
    independently on the host with `sha256sum`.
 6. **CONV-SD8:** no write-back after a single quiet status; a write-back
    after two with a changed indicator; none after two with an unchanged one.
+7. **The storage unit** (`am_storage_rpi4`), driven hosted against §8.2's
+   images through a file-backed block device, over ADR-0059 D8's two host
+   lists, plus:
+   - the load's SHA-256 against `sha256sum` of the same synthetic file;
+   - each refusal of §5.1, each guard of §5.2, and the seam refusing an LBA
+     outside the armed whitelist **while it is armed** — the test calls
+     `disk_write` itself from inside the block device, mid-write-back, which
+     is the only way to reach that path without a FatFs defect;
+   - after every refusal, the image **byte for byte unchanged**;
+   - after a completed write-back, the file extracted with `mcopy` equal to
+     the medium, and `fsck.fat -n` clean;
+   - the test's own FAT parser, independent of FatFs, reading the BPB, the
+     chain and the directory entry, so that the corruptions it makes and the
+     preconditions it asserts (a fragmented chain, a directory spanning two
+     clusters) do not depend on the library under test.
+
+   **The wait hook is not among them:** ADR-0059 D3's hook lives in
+   `am_sd_rpi4` (§2 item 2), which this unit reaches only through the
+   injected block device, so the storage unit has no hook cadence of its own
+   to check.
 
 ### 8.2 Host images
 
-- **FAT images:** built with Debian's **dosfstools** (`mkfs.fat`) and
-  **mtools** (`mcopy`, `mdir`), at the package versions recorded when
-  installed. Neither is on the development host today (Register:
-  hand-off).
+- **FAT images:** built with Debian's **dosfstools 4.2-1.2**
+  (`/usr/sbin/mkfs.fat`, `/usr/sbin/fsck.fat`) and **mtools 4.0.48-1**
+  (`mpartition`, `mmd`, `mcopy`, `mdir`), the versions installed on the
+  development host on 2026-09-16 — the hand-off Francesco discharged
+  (Register). The tools are **pinned**: the generator refuses a different
+  version rather than building an image whose layout was not the one these
+  tests were written against.
+- **They are built at test time, into the build tree**, by the committed
+  generator `tests/host/make_storage_images.sh`, and are never committed:
+  three images, an MBR-partitioned FAT32 one (`mpartition -I -c`, then
+  `mkfs.fat -F 32 -s 1 --offset`), a fragmented variant of it, and a FAT16
+  one that must be refused. **If a tool is missing the test FAILS**, loudly;
+  it never skips.
+- **The files in them are synthetic**, generated by the test itself, with
+  every 512-byte sector distinct so that a mis-mapped sector cannot pass
+  unnoticed. No ADF and no ROM ever takes part.
 - **Corruptions:** made by raw byte edit, never through FatFs.
 
 ### 8.3 Board (Gate 4, Francesco's, serialised after R0462 Gate 3)
@@ -637,7 +863,9 @@ A bound that is exceeded fires CONV-SD5's trigger and C-SW1's trigger (a).
 | I-SD6: Transfer Complete with Data Timeout Error is a completion; Data Timeout Error alone resets both lines; a line reset timeout is recorded, not substituted (§4.1) | interpretation | Platform Input | a Data Timeout Error reported on the board, with or without Transfer Complete |
 | I-SD9: the error path resets the CMD line for every error, not only D03–D00, and both lines for the bits A2 §3.10.1 does not name (D07–D15) (§4.1 step 7) | interpretation | Platform Input | a command failing on the board right after an error with only DAT-line bits set; any D07–D15 bit reported |
 | I-SD7: with no SD clock supplied, CONV-SD1's pause uses the 200 kHz period (§2 item 4) | interpretation | Platform Input | boot 1: a register access lost or misread before the first SD Clock Enable or across the data clock change |
+| I-SD10: the storage unit takes the medium as a caller-supplied view (bytes, generation, writes-quiet), plus a print, a clock and the stop's start, instead of §1.2's original three-argument sketch (§1.2) | interpretation | Platform Input | ADR-0061 ratified with a different medium interface |
+| I-SD11: a refused load leaves the medium's bytes zeroed; the write-back mark moves on every attempt, refused or completed, so a refusal is not retried until the guest changes the medium again (§5.1, §5.2) | interpretation | Platform Input | a write-back refused on the board and a guest change lost because no later attempt was made; ADR-0061's insert moving the generation after the load |
 | I-SD8: interface additions beyond §1.1's four functions (the port, the mailbox clock as input, the dump, `last_error`, the divider, the names, the argument checks) | interface | Platform Input | the stage (Gate 3 part 2) needing a seam these do not give, or a print or mailbox call needed inside the unit |
-| dosfstools and mtools on the development host | hand-off | Francesco | Gate 3 host tests |
+| dosfstools and mtools on the development host | discharged | Francesco | installed and verified 2026-09-16: dosfstools 4.2-1.2, mtools 4.0.48-1 (§8.2); the generator pins both versions |
 | NIST SHA-256 example values fetched and pinned | discharged | R0463 Gate 3 part 1 (`4c00a854`) | pinned in `docs/sources/nist_sha256_example_values_identity.txt`, checked by `tests/host/test_sha256.c` |
 | OCR 3.2–3.4 V bits, command response types and register bit fields transcribed with section numbers | discharged | R0463 Gate 3 part 1 (`4c00a854`) | transcribed in `src/hal/rpi4/am_sd_rpi4.h`, a section beside each constant; card-status E-bit mask added at this amendment |

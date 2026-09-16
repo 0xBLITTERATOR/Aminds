@@ -47,6 +47,35 @@ NOT VENDORED, deliberately
   diskio.c            upstream's example seam; Aminds writes its own disk_*
   00history.txt, 00readme.txt, documents/   not needed to build
 
+CALLER OBLIGATIONS (ADR-0060 S3.7), and where they are met
+  The two published CVEs that apply to this configuration are bounded by the
+  caller, not by a patch. The one caller is src/hal/rpi4/am_storage_rpi4.c.
+
+  CVE-2026-6686 - newly allocated clusters are not zero-filled when f_lseek
+    extends a file past EOF.
+      * Files are opened FA_READ, or FA_OPEN_EXISTING | FA_WRITE. Never
+        FA_CREATE_ALWAYS, FA_CREATE_NEW, FA_OPEN_ALWAYS or FA_OPEN_APPEND
+        (checked by tests/check_fatfs_call_sites.sh clauses 3 and 4).
+      * f_truncate and f_expand are not in ADR-0059 D4's call list, so the
+        same check refuses them (clause 2).
+      * The ONE f_lseek call site is guard 1's walk, on a file opened
+        FA_READ, seeking to min(k * cluster bytes, 901,120) - never past the
+        size, and on a read-only object FatFs clips to the size anyway
+        (ff.c f_lseek, "In read-only mode, clip offset with the file size").
+      * Deeper still: outside a write-back the seam refuses EVERY disk_write
+        (ADR-0059 D5 guard 2), so even an allocating seek could not reach
+        the card.
+  CVE-2026-6688 - a long name of up to 255 characters overflows a short
+    caller buffer.
+      * The only FILINFO in Aminds is am_storage_rpi4.c's directory listing.
+        Its fname is copied out with a BOUNDED copy into the line buffer,
+        stopping at the NUL and at FF_LFN_BUF characters; the line buffer is
+        sized for a full 255-character name plus the rest of the line.
+      * The load takes its file name from the stage, and refuses a name
+        longer than FF_MAX_LFN, or one containing a path separator.
+  Both are exercised on the host: tests/host/test_storage_rpi4.c lists a
+  directory holding a long name and an 8.3 name, and checks the guards.
+
 CHECKS (registered in the host `verify` target)
   tests/check_fatfs_vendoring.sh     file set, PIN.sha256, .gitattributes,
                                      ffconf.h diff with reasons and pinned
