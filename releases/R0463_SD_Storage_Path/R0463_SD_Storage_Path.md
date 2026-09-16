@@ -71,6 +71,43 @@ exported from `am_fb_rpi4.c`, whose single message buffer owns the mailbox.
 ADR-0059 D8, which are **Francesco's alone** and are serialised after
 R0462's Gate 3 (done). Nothing in this part was validated on hardware.
 
+## Gate 4 (host half) — 2026-09-16
+
+**§8.1 is discharged item by item** in `docs/gate4/gate4_host_result.md`, each
+against the test source rather than against Gate 3's summary of it. Host
+`verify` rc=0, **29,293 PASS / 0 FAIL** (`test_sd_rpi4` 540/540, `test_sha256`
+157/157, `test_storage_rpi4` **141/141**, 132 before); Pi 4 `verify` rc=0, **40
+PASS**; `kernel8.img` **unchanged** at `0a442e9b…`, 615,100 bytes — Gate 4
+changed no shipped source, and a moved hash would have been a defect.
+
+**Two of the fourteen items were not what the specification says, and both are
+repaired, spec first:**
+1. **Guard 5's `short-write` branch had no case behind it.** ADR-0059 D8
+   pre-declares it; the two existing guard-5 cases make the *card* fail, which
+   is `write` and `sync`. It is now reached the way FatFs reaches it — no free
+   cluster **and** a chain that ends mid-write, the break made from inside the
+   block device because guard 1 refuses one it can see (I-SD20).
+2. **"Shown to bite" was prose.** Items 9 and 13 now have a committed harness,
+   `tests/host/check_r0463_clauses_bite.sh`: **14 mutations, 14 distinct
+   failures**, with the unmutated copy asserted to pass first.
+
+**I-SD15 decided: accepted**, with the four `-Wstringop-overflow` warnings that
+pre-date the release, on the analyser note Gate 3 did not have (*"at offset 64
+into destination object 'block' of size 64"* — the store the loop's own `i < 64`
+never makes).
+
+**The link retention was re-measured, not inherited:** without
+`-Wl,--undefined=` the image defines **none** of the eleven entry points and
+falls to 566,616 bytes.
+
+**One board-reading gap found and registered, not repaired** (§6.5): D7.6's
+hook-interval figure is readable for the **write-back** stop (`max_drain_gap_us`
+on the next status line) but **not for the load stop**, whose counters
+`ks_on_start` zeroes immediately after the load.
+
+**Still Francesco's alone:** every D7 VERIFY item, D8's two boots, and the three
+§8.3 figures. Nothing was validated on hardware, simulated or inferred.
+
 **Two findings recorded at part 4, not silently fixed:**
 1. **`main.c`'s Kickstart half had never been compiled by `verify`.** It is
    behind `#ifdef AMINDS_KICKSTART`, which only a cross build holding the

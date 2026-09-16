@@ -98,6 +98,24 @@ the wait hook's install, and `am_sd_rpi4.c` entering the image.
   that a real caller exists.
 - **Owed rows discharged** in §9: the stage wiring itself.
 
+**Amended at Gate 4 (2026-09-16), the host half**, in authority order (§11.1).
+Gate 4 discharges §8.1 item by item; three of them were not yet what they say:
+
+- **§8.1 item 7 gains guard 5's `short-write` branch (I-SD20).** ADR-0059 D8's
+  write path pre-declares *"guard 5 printing the error line on a short
+  write"*, and the Gate 3 suite never reached it: its two guard-5 cases drive
+  the **card** into failing (`write`, `sync`), which is a different branch.
+  §8.1 item 7 now states the case and how it is reached.
+- **§8.1 items 9 and 13 name the harness that shows their clauses bite.** Both
+  criteria say "shown to bite"; Gate 3 did it by hand, once, and recorded the
+  result in prose. It is now `tests/host/check_r0463_clauses_bite.sh`.
+- **I-SD15 is decided** (§7, §9): accepted with the four warnings that
+  pre-date the release, on the analyser note the Gate 3 disclosure did not
+  have.
+
+Nothing else in §8.1 changed: the other eleven items were verified against the
+test sources check by check, and hold.
+
 ---
 
 ## 1. Units and interfaces
@@ -945,11 +963,30 @@ emit `am_sha256.c:106: warning: writing 1 byte into a region of size 0
   the four `block[used]` stores. It rested on a wrong reading of the
   message, it did not remove the warning, and it changed the shipped image,
   so it was reverted under §6.5 rather than kept as decoration.
-- **Disposition:** disclosed here and left to Gate 4, which decides whether
-  to establish the object's size at the call site or to accept the warning
-  with the other four. The unit's correctness is independently evidenced by
-  the NIST vectors and a 901,120-byte `sha256sum` comparison, both in
-  `verify`.
+- **Disposition, decided at Gate 4 (2026-09-16): ACCEPTED, with the four that
+  pre-date the release. Not silenced, not worked around.** The Gate 4 cross
+  build emits five `-Wstringop-overflow=` warnings in all — the four at
+  `freestanding.c:164` and this one — and no error; `-Werror` is not in force
+  for the cross build.
+  - **The analyser's own note is the evidence**, and Gate 3 did not have it.
+    It reads *"at offset 64 into destination object 'block' of size 64"*
+    (`am_sha256.h:38`). Offset 64 of a 64-byte object is the store the loop's
+    own condition `i < AM_SHA256_BLOCK_BYTES` never performs. The four
+    pre-existing ones carry the mirror image, *"at offset -1 into destination
+    object 'g_dump' of size 512"*: an offset equally impossible. Both are the
+    LTO analyser reasoning about a peeled iteration, not a reachable store.
+  - **The site moved with the caller, and only with it:** Gate 3 part 3 saw it
+    inlined into `am_storage_load`, Gate 4 sees it inlined into
+    `am_storage_writeback` (`am_storage_rpi4.c:793`). The code did not change.
+  - **Why not repair it:** the one attempt was made and reverted at Gate 3
+    because it did not remove the warning and did change the shipped image
+    (§6.5). Establishing the object's size at the call site would be code
+    written to quiet an analyser, in a unit whose correctness is evidenced
+    independently — the NIST vectors and a 901,120-byte `sha256sum`
+    comparison, both in `verify`, 157 checks.
+  - **It stays registered** (§9), with its trigger unchanged in substance: the
+    warning becoming an error, moving to a site the caller does not explain,
+    or a SHA-256 vector failing.
 
 - **Source: FIPS 180-4** §6.2, §5.1.1, §4.2.2 and §5.3.3
   (`docs/sources/fips_180_4_identity.txt`).
@@ -1012,6 +1049,22 @@ Everything in ADR-0059 D8's host lists, plus:
      `disk_write` itself from inside the block device, mid-write-back, which
      is the only way to reach that path without a FatFs defect;
    - after every refusal, the image **byte for byte unchanged**;
+   - **guard 5's three branches, `short-write` included (I-SD20, Gate 4).**
+     `write` and `sync` are reached by failing the card. A **short write** is
+     not: it is `f_write` returning `FR_OK` having written fewer bytes than it
+     was handed, which FatFs does in exactly one place — *"Could not allocate
+     a new cluster (disk full)"* (`ff.c:4146`). It therefore needs a volume
+     with **no free cluster** (the mount reads FSInfo's free count, `ff.c:3659`
+     with `FF_FS_NOFSINFO` 0, and `create_chain` returns 0 at once when it is
+     zero, `ff.c:1563`) **and** a chain that ends before the file's size. The
+     chain break cannot be made before the write-back — guard 1 walks the
+     chain and refuses a break it can see, which is guard 1 working — so it is
+     made **mid-write, from inside the block device**, at a cluster far enough
+     down that its FAT sector is not the one FatFs holds in its single window.
+     Both edits are raw bytes, never through FatFs (ADR-0059 D8). What is
+     asserted is D5 item 5: the named refusal, its printed line, **no**
+     completion line, and every sector the abandoned write touched still
+     inside the whitelist — the registered crash window, seen;
    - after a completed write-back, the file extracted with `mcopy` equal to
      the medium, and `fsck.fat -n` clean;
    - the test's own FAT parser, independent of FatFs, reading the BPB, the
@@ -1031,7 +1084,11 @@ Everything in ADR-0059 D8's host lists, plus:
    loop. Installing a hook and then uninstalling it with `NULL` returns the
    unit to that default, and no call arrives afterwards.
 9. **The spelling check** (§6) is registered in `verify`, and each of its
-   clauses is shown to bite against a mutated copy.
+   clauses is shown to bite against a mutated copy. **The demonstration is
+   committed at Gate 4** as `tests/host/check_r0463_clauses_bite.sh`, which
+   mutates a scratch copy — never a tracked file — and fails unless the check
+   fails; it asserts first that the **unmutated** copy passes, so a clause that
+   fails for an unrelated reason cannot be mistaken for one that bit.
 10. **The image carries the storage path (I-SD13).** Nothing calls the unit
     until the wiring release, so the `-flto` link may drop it and leave
     ADR-0059 D3's boot-image clause guarding an absent path. The Pi 4 build
@@ -1097,8 +1154,11 @@ Everything in ADR-0059 D8's host lists, plus:
     - the linked ELF defines the storage entry points **and** the block
       device's, so "the driver entered the image" is asserted, not assumed.
 
-    **Each clause is shown to bite**, against a mutated scratch copy, as
-    part 3's spelling check was: the load deleted from `ks_on_start`, the load
+    **Each clause is shown to bite** — at Gate 4 by the same committed harness
+    item 9 names, which carries these four mutations and two more (the audio
+    path making a storage call, and a print inside the block device) — against
+    a mutated scratch copy, as part 3's spelling check was: the load deleted
+    from `ks_on_start`, the load
     moved *after* `gov_prime()`, the window lowered to 55 s, and the wait-hook
     install removed — four mutations, four distinct failures, and the
     unmutated copy passing. The new spelling clauses were shown the same way:
@@ -1178,4 +1238,6 @@ A bound that is exceeded fires CONV-SD5's trigger and C-SW1's trigger (a).
 | OCR 3.2–3.4 V bits, command response types and register bit fields transcribed with section numbers | discharged | R0463 Gate 3 part 1 (`4c00a854`) | transcribed in `src/hal/rpi4/am_sd_rpi4.h`, a section beside each constant; card-status E-bit mask added at this amendment |
 | ADR-0059 Register, "Storage wait-hook setter and boot-image check clause" | discharged | R0463 Gate 3 parts 1 and 3 | the setter and its no-op default ship in `am_sd_rpi4.c` (part 1) with §8.1 item 8's host criterion (part 3); the boot-image clause is `tools/check_rpi4_boot_image.sh`'s audio-path storage clause (part 1) plus the retention clause of §8.1 item 10 (part 3), which is what makes it non-vacuous. The ADR's own row moves at Gate 5 |
 | ADR-0059 Register, "Confinement check and the `f_*` call and open-mode check" | discharged | R0463 Gate 3 parts 1 and 2 | `tests/check_storage_confinement.sh` and `tests/check_fatfs_call_sites.sh`, both in the host `verify`; part 3 adds no clause to either |
-| I-SD15: one LTO `-Wstringop-overflow` at `am_sha256.c:106`, of the same class as four that pre-date the release; disclosed, not silenced | disclosure | R0463 Gate 4 | Gate 4 deciding it, or the warning becoming an error, or a SHA-256 vector failing |
+| I-SD15: one LTO `-Wstringop-overflow` at `am_sha256.c:106`, of the same class as four that pre-date the release; disclosed, not silenced. **DECIDED at Gate 4: accepted with the other four**, on the analyser's own note (*"at offset 64 into destination object 'block' of size 64"* — the store the loop's `i < 64` never makes; the four pre-existing ones read *"at offset -1"*). Five such warnings in the cross build, no error | disclosure | Platform Input | the warning becoming an error; its site moving to one the caller does not explain; a SHA-256 vector failing |
+| I-SD20: guard 5's `short-write` branch is reachable only as FatFs reaches it — no free cluster (FSInfo's count, `ff.c:3659`/`:1563`) **and** a chain that ends before the size, the break made mid-write because guard 1 refuses one it can see (§8.1 item 7) | interpretation | Platform Input | FatFs changing where it stops short; a `short-write` reported on the board, which would mean a card with no free cluster and a chain lost under a live write |
+| **D7.6's hook-interval reading is available for the WRITE-BACK stop only.** The interval between hook calls is what `max_drain_gap_us` on the 5 s status line measures (`am_audio_rpi4.c:479`, `:514`), so the write-back's longest gap is read from the status after it. **The LOAD stop's is not readable**: `ks_on_start` calls `am_audio_rpi4_reset_counters` immediately after the load (`main.c:1326-1329`), and R0447's re-arm zeroes it again ~1 s in, so the load stop's gaps are erased before any line prints them. Found at Gate 4; not repaired here (§6.5 — it is a change to a ratified instrument's arming) | disclosure | Platform Input | Francesco needing the load stop's hook interval against D7.6's 144 µs bound; a starvation heard during the load stop |
