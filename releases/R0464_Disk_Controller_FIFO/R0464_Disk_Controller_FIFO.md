@@ -48,7 +48,7 @@ attempt 2 (B-1) showed that revision 3 let the drive's word boundary clock
 the write serializer, so a write armed with DF0 deselected, stopped or empty
 never completed. Revision 4 gives the controller its own serializer clock and
 answers attempt 3's conditions. Its sweep is
-`docs/analysis/fifo_rule_sweep_rev4.c`. Attempt 4 FAIL (a false WinUAE citation; the clock's phase at a re-arm; the matrix budget) → revision 5 (keep-phase clock, re-arm sweep `fifo_rule_sweep_rev5.c`). **Attempt 5 PASS WITH CONDITIONS** (text and test plan only) → revision 6 applies them. **RATIFIED by Francesco 2026-09-16** ("Ratifico A1 rev 6"), after ADR-0061's attempt 5 raised no A1 point. **Next: Gate 1** (the specification of the FIFO, the serializer clock and the two queries), then Gate 3 (Opus, rule 13), integrated before R0462.
+`docs/analysis/fifo_rule_sweep_rev4.c`. Attempt 4 FAIL (a false WinUAE citation; the clock's phase at a re-arm; the matrix budget) → revision 5 (keep-phase clock, re-arm sweep `fifo_rule_sweep_rev5.c`). **Attempt 5 PASS WITH CONDITIONS** (text and test plan only) → revision 6 applies them. **RATIFIED by Francesco 2026-09-16** ("Ratifico A1 rev 6"), after ADR-0061's attempt 5 raised no A1 point. **Gate 1 CLOSED 2026-09-16** (`specs/disk_controller_fifo.md`: the state and its layout, the boundary's three entries with `am_chipset_disk_output` as a query, the read and write rules, the clock's phase and run conditions, the order inside the tick, the pre-declared `verify` matrix of ≈ 43 s with its cut order, and the two test targets). **Next: Gate 3** (Opus, rule 13), integrated before R0462.
 
 ## What Gate 0 owed (answered in `docs/research_gate0.md`)
 
