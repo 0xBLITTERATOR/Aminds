@@ -50,8 +50,10 @@ never completed. Revision 4 gives the controller its own serializer clock and
 answers attempt 3's conditions. Its sweep is
 `docs/analysis/fifo_rule_sweep_rev4.c`. Attempt 4 FAIL (a false WinUAE citation; the clock's phase at a re-arm; the matrix budget) → revision 5 (keep-phase clock, re-arm sweep `fifo_rule_sweep_rev5.c`). **Attempt 5 PASS WITH CONDITIONS** (text and test plan only) → revision 6 applies them. **RATIFIED by Francesco 2026-09-16** ("Ratifico A1 rev 6"), after ADR-0061's attempt 5 raised no A1 point. **Gate 1 CLOSED 2026-09-16** (`specs/disk_controller_fifo.md`: the state and its layout, the boundary's three entries with `am_chipset_disk_output` as a query, the read and write rules, the clock's phase and run conditions, the order inside the tick, the pre-declared `verify` matrix of ≈ 43 s with its cut order, and the two test targets). **Gate 3 CLOSED 2026-09-16** (Opus, rule 13) — see *Gate 3* below: the
 implementation, `tests/machine/test_disk_fifo.c` with its oracle and two
-targets, the re-derived R0416 suite, the measured `verify` cost (50.3 s of
-60), and one pre-declared cut. **Next: Gate 4**, integrated before R0462.
+targets, the re-derived R0416 suite, and the measured `verify` cost
+(**43.2 s inside `verify`, 35.7 s standalone, of 60**) with **the whole
+pre-declared matrix running and nothing cut**. **Next: Gate 4**, integrated
+before R0462.
 
 **Erratum owed at Gate 5** (found at Gate 3, 2026-09-16): A1.5's
 disarm-then-arm row says ≈ 7.6×10⁴ cases where its own enumeration
@@ -167,12 +169,12 @@ own table gives them, which the specification makes binding.
 
 ### The new suite
 
-`test_disk_fifo` — **66 checks, 0 failures**. Nine named-case groups (the
+`test_disk_fifo` — **68 checks, 0 failures**. Nine named-case groups (the
 beam-model agreement the oracle depends on, read, LENGTH 0 and a full
 track, write, the serializer clock, suspend, the unchanged serializer path,
-the blitter's open slot, state and determinism) and four matrix parts.
-**About 1.08 million cases are compared against the oracle**, each one on
-every word moved or stored with its colour clock, the DSKBLK instant, both
+the blitter's open slot, state and determinism) and five matrix parts.
+**About 686,000 cases are compared against the oracle**, each one on every
+word moved or stored with its colour clock, the DSKBLK instant, both
 counters, the peak occupancy and the final armed state.
 
 The oracle is an event model of A1's rules written in the test source from
@@ -184,32 +186,41 @@ assumed.
 
 ### The measured `verify` cost (A1.5's 60 s budget, Gate 3's obligation)
 
-**50.32 s standalone, 50.65 s inside `verify`.** The suite prints the
-figure itself on every run, so it cannot age into a quoted number.
+**35.69 s standalone, 43.20 s inside `verify`, and NOTHING WAS CUT** — the
+whole pre-declared matrix runs, NTSC included. The suite prints the figure
+itself on every run, so it cannot age into a quoted number. The two figures
+are both reported because they differ by more than measurement noise
+usually does on this host (the in-`verify` run follows some 39,000 lines of
+other suites); the budget is met either way, and no cause is asserted for
+the difference beyond that.
 
-| part | cases | cost |
+| part | cases | cost (standalone) |
 |---|---|---|
-| the named cases | — | 0.21 s |
-| PAL at 112 CCK | 813,568 | 31.16 s |
-| PAL at 100 and 120 CCK | 17,160 | 0.62 s |
-| lengths 4–7 | 16,640 | 0.74 s |
-| the re-arm scenarios | 76,032 + 152,064 | 17.59 s |
+| the named cases | — | 0.22 s |
+| PAL at 112 CCK | 406,784 | 15.64 s |
+| PAL at 100 and 120 CCK | 8,712 | 0.32 s |
+| NTSC, both line parities | 33,800 | 1.45 s |
+| lengths 4–7 | 8,448 | 0.38 s |
+| the re-arm scenarios | 76,032 + 152,064 | 17.69 s |
 
-**The matrix as pre-declared cost 80.40 s**, for two reasons, and only one
-of them was the specification's:
+**How it got there.** Gate 3's first measurement was **80.40 s**, and it
+cut NTSC — the first cut the specification's order licenses. That cut is
+**restored**: the real cause was that the PAL grids enumerated a whole LINE
+PAIR, and on PAL a case armed at X and one armed at X + 227 are the *same
+configuration* (every PAL line is 227 CCK, and the drive's phase is
+relative to the arming instant). Francesco accepted the finding and amended
+the Gate 1 specification's PAL rows to **227 arming colour clocks**; NTSC
+keeps its 227 + 228 pair, because its lines alternate and the two halves
+genuinely differ. Halving the PAL grids costs no coverage and paid for NTSC
+several times over.
 
-1. **A grid error of mine, corrected.** The re-arm part swept **65** arming
-   colour clocks (a whole PAL line pair) where A1.5 declares **33** (one
-   line, every seventh). On PAL every line is 227 CCK and the drive's phase
-   is relative to the arming instant, so a case armed at X and one armed at
-   X + 227 are the *same configuration*: the second line bought no coverage
-   and cost 20 s. Corrected to the declared 33, which reproduces A1.5's own
-   case count for the write re-arm exactly (33 × 24 × 16 × 3 × 2 = 76,032).
-2. **One pre-declared cut, the first in the specification's order.**
-   **NTSC leaves `verify`** (2.4 s) and runs in `test_disk_fifo_full`. PAL
-   at 100/120 and lengths 4–7 stayed; **PAL at 112 and the re-arm scenarios
-   never leave, and did not.** The host runs a colour clock in **37.6 ns**
-   where A1.5 assumed 34.5 ns, which is most of the remaining gap.
+**The disarm-then-arm row runs its full enumeration**, 33 × 6 × 8 × 16 × 3
+× 2 = **152,064 cases**, which is what its grid multiplies to; the
+specification now states that figure. A1's own ≈ 7.6 × 10⁴ is ratified text
+and stands, with an erratum recorded for its Gate 5.
+
+For the record, the host runs a colour clock in **37.6 ns** where A1.5
+assumed 34.5 ns.
 
 ### The ratified suite, re-derived by behaviour
 
@@ -221,14 +232,14 @@ each one is a behaviour A1 changes explicitly.
 | 6 | "each word reached `am_chipset_disk_output` word-exact and in order" | Delivery is no longer at the slot. The ratified harness drained the boundary at every fetch, and that drain *was* the delivery; under A1.2 item 6 the controller shifts words out on its own 112-CCK clock. Re-derived by sampling the boundary every colour clock on a fresh run of the same four words — **same claim, same words, same order** |
 | 6 | "DSKBLK fires at lencnt 0 in the write direction too" | A1.2 item 6 / A1.8 item 4: write DSKBLK is **one serializer period (112 CCK) after the last take**, not in the slot's own colour clock. Asserted as exactly 112 CCK from the take, with the last word still presented in the colour clock before DSKBLK |
 | 6 | the per-slot address and grid assertion | Kept; its *message* re-derived — a write slot now **fetches into the FIFO**, capped by the room in it and the remaining length. Addresses, order and grid unchanged |
-| 7 | bug 1's "the model delivers the last word WHOLE" | Same cause as group 6's: the disclosure must be asserted where the data actually leaves. **Not named by the specification's §7.5** — see the findings below |
+| 7 | bug 1's "the model delivers the last word WHOLE" | Same cause as group 6's: the disclosure must be asserted where the data actually leaves, because **A1 changes the instant of decision 5's bug 1 delivery**. Gate 3 found this group needed re-deriving and reported it; **§7.5 now lists group 7** as the Gate 1 specification's own addition, with that reason |
 | 9 | "the word it resumes with is the last one that arrived" | **M-11 changed.** Arrivals during a suspend are no longer admitted, so *nothing* resumes: both are lost, where the ratified buffer kept the last. The assertion now states that, plus a new one that the working counter still stands at three because a read counts its length at admission |
 | 9 | "the resumed transfer continues mid-stream without re-syncing" | Still true, re-derived to the new mechanism: the first word admitted after the bits return is moved, and `dsk_synced` still survives |
 | 9 | the `dsk_dat == 0x3030` message (CC-26) | The assertion passed, but its stated claim had gone false — CC-26's one-word overrun is retired with the buffer it described. Re-derived: `dsk_dat` holds the last arrival (M-6, ungated, unchanged) while **neither** word was admitted |
 | 9 | "the memcmp covers all TEN new disk fields" | Now **eighteen** |
 
-**Group 3 (read DMA) needed no change at all** — the specification named it
-for re-derivation, and every one of its assertions still holds unmodified.
+**Group 3 (read DMA) needs no change at all** — every one of its assertions
+still holds unmodified, and §7.5 now says so.
 
 ### Test-authoring bugs found and fixed (recorded, not silently corrected)
 
@@ -247,29 +258,39 @@ for re-derivation, and every one of its assertions still holds unmodified.
    reasons a write slot declines (a full queue; a spent length).
 4. **The re-arm grid**, above.
 
-### Findings against the specification and A1 (reported, not worked around)
+### Findings against the specification and A1 — all three ACCEPTED and APPLIED
 
-- **§7.5's list is incomplete.** It names groups 3, 6 and 9. Group 3 needed
+Gate 3 raised three; Francesco accepted all three and amended the Gate 1
+specification, and this section records what changed as a result.
+
+- **§7.5's list was incomplete.** It named groups 3, 6 and 9. Group 3 needed
   nothing; **group 7's write case did**, because it shares the ratified
-  per-slot drain. Re-derived and recorded here rather than quietly fixed.
-- **A1.5's case arithmetic for the disarm-then-arm scenario undercounts its
-  own enumeration**: 33 × 6 × 8 × 16 × 3 × 2 = **152,064**, where the text
-  says ≈ 7.6 × 10⁴. The grid as enumerated is what ran; only the total is
-  wrong, and no rule depends on it.
-- **PAL at 112 CCK carries the same 2× redundancy** the re-arm grid did: its
-  declared 454 arming colour clocks are a line *pair*, and on PAL the second
-  line is the same configuration. It was **not** changed — it is
-  pre-declared, and PAL 112 never leaves `verify` — but it is about 15 s of
-  the 50 s run, available if a future release needs the budget. Francesco's
-  call, not Gate 3's.
+  per-slot drain and A1 moves the instant at which decision 5's bug 1
+  delivery happens. **§7.5 now lists group 7**, with that reason, and states
+  that group 3 needs no change.
+- **PAL sweeps one line, not a line pair.** The PAL grids enumerated 454
+  arming colour clocks where 227 is the whole configuration space: on PAL a
+  case armed at X and one armed at X + 227 are identical. **The
+  specification's PAL rows now read 227** (PAL 112: ≈ 4.1 × 10⁵ cases,
+  ≈ 14 s), with the reason stated. **NTSC keeps 454**, because its lines
+  alternate 228/227 and the two halves genuinely differ. This is what let
+  the NTSC cut be **restored**.
+- **The disarm-then-arm row is 152,064 cases**, not ≈ 7.6 × 10⁴: its own
+  enumeration (33 × 6 × 8 × 16 × 3 × 2) multiplies to that, and the
+  specification now says so with a cost of ≈ 10 s. **A1's figure is ratified
+  text and stays**, with an erratum recorded for A1's Gate 5. The full
+  enumeration is what runs.
 
 ### Verification
 
 - **Host, fresh build directory:** `cmake -S . -B … && cmake --build … -j4
   && cmake --build … --target verify` → **exit 0, zero `[FAIL]` lines across
-  the whole run, no suite reporting a failure.** `test_disk_fifo`: *"ALL
-  TESTS PASSED"* with *"[cost] THE WHOLE SUITE: 50.65 s (A1.5's `verify`
-  budget is 60 s)"*. `test_disk_dma` (re-derived): *"ALL TESTS PASSED"*.
+  the whole run, no suite reporting a failure** (17 suites report ALL TESTS
+  PASSED). `test_disk_fifo`: **68 checks**, *"ALL TESTS PASSED"*, with
+  *"[cost] THE WHOLE SUITE: 43.20 s (A1.5's `verify` budget is 60 s)"* —
+  35.69 s standalone. `test_disk_dma` (re-derived): *"ALL TESTS PASSED"*,
+  **with no assertion weakened**: every changed one is a behaviour A1
+  changes explicitly, and group 3 is untouched.
 - **Structural checks:** `check_blitter_structure.sh` **passes all seven**,
   including check (3) — `dma_slot_taken` still has **exactly four** writers
   in exactly four functions, so ADR-0036 D11.7 is not amended.
@@ -285,6 +306,11 @@ for re-derivation, and every one of its assertions still holds unmodified.
   and contribute no code. The four `freestanding.c` `-Wstringop-overflow`
   warnings are **present identically in the pre-change baseline build** and
   are not this release's.
+  - **The specification-amendment pass left the image byte-identical**, at
+    `8cbab743…dcbd`, as it should have: it changed only `test_disk_fifo.c`
+    and this document, and neither reaches `kernel8.img`. Stated because a
+    test-only change that *did* move the image would mean something was
+    wrong with the build, not with the test.
 
 ### What Bare-Metal Target Validation this release will eventually need
 
