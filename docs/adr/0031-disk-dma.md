@@ -399,13 +399,18 @@ and its conditions are applied; the reviewer required no re-review.
 - **Why it is its own release.** It changes a validated machine behaviour
   (R0416), so it is a separate release under §28.3 and Francesco's
   2026-09-10 ruling.
-- **Review history.** Gate 2 attempts 1 and 2 (blind, Opus) returned FAIL;
-  attempt 3 returned PASS WITH CONDITIONS on revision 3. ADR-0061's Gate 2
-  attempt 2 then found that revision 3 let the drive clock the write
-  serializer (its B-1). Revision 4 gave the controller its own serializer
-  clock; attempt 4 returned FAIL on a false WinUAE citation and asked for the clock's phase at a re-arm and a runnable matrix. Revision 5 answered it; attempt 5 returned PASS WITH CONDITIONS, and revision 6 applies them.
-  Every finding is mapped in
-  `releases/R0464_Disk_Controller_FIFO/docs/gate2_attempt{1,2,3,4,5}_disposition.md`.
+- **Review history:** `releases/R0464_Disk_Controller_FIFO/docs/adr_history.md`
+  (six revisions, five blind Gate 2 attempts, every disposition, and the
+  session's own errors).
+- **Annotated at Gate 5** (2026-09-16), neither changing a rule:
+  - **A1.5's disarm-then-arm count.** It states ≈ 7.6×10⁴ cases where its
+    own enumeration gives **152,064**; the Gate 1 specification carries the
+    corrected figure and Gate 3 ran the full enumeration.
+  - **Contiguity.** Where the paragraphs below say words are stored
+    contiguously, that holds for any transfer not re-armed mid-way: a write
+    re-armed while active usually leaves a gap before its new start (item 6
+    and the Register row say so), and ADR-0061 D5.2 decides what the drive
+    does with it.
 - **Research.** `releases/R0464_Disk_Controller_FIFO/docs/research_gate0.md`
   (with supersession notes); `releases/R0462_Drive_And_Medium/docs/research_gate0.md:448-510`
   (addendum 2, the primary floor).

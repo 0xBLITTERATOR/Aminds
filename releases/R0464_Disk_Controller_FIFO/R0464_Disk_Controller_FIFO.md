@@ -34,7 +34,25 @@ drive's word rate.
 - **Dissents recorded:** request sampling, overflow policy, and the
   write-side DSKBLK instant.
 
-## Status (2026-09-15)
+**FROZEN 2026-09-16.** Opened, researched, reviewed five times blind,
+ratified, specified, implemented, host-checked and Gate 4-measured; it needs
+no board step of its own, because it changes no image behaviour until a drive
+exists (R0462).
+
+## Status at freeze
+
+| gate | outcome |
+|---|---|
+| 0 — research | `docs/research_gate0.md` with supersession notes; evidence `docs/sources/fifo_rules_emulators.txt` (six sections, every emulator line re-hashed at its pin) |
+| 1 — specification | `specs/disk_controller_fifo.md`, amended after Gate 3's three findings |
+| 2 — review | five blind Opus passes: FAIL, FAIL, PASS WITH CONDITIONS, FAIL, PASS WITH CONDITIONS. All conditions applied; history in `docs/adr_history.md` |
+| ratification | Francesco, 2026-09-16, *"Ratifico A1 rev 6"* |
+| 3 — implementation | the FIFO, the controller-clocked serializer and the two queries; `tests/machine/test_disk_fifo.c` (68 checks, its own oracle) in `verify` at **43.2 s of the 60 s budget with nothing cut**; R0416's suite re-derived with no assertion weakened; `verify` 29,102 PASS / 0 FAIL |
+| 4 — acceptance | `docs/gate4_full_matrix.txt`: **6,607,216 cases** over 100–120 CCK per word on both line models, matched case by case, no counter moving |
+| 5 — freeze | this block; the Register rows move to `PLATFORM_INPUT_MILESTONE_STATE.md`; A1's history moves to `docs/adr_history.md`, which carries the two Gate 5 annotations |
+| board | none of its own; the hardware evidence arrives with R0462, and that run is Francesco's alone |
+
+## History (2026-09-15)
 
 **Gate 0 COMPLETE** (`docs/research_gate0.md`). **ADR-0031 Amendment A1, revision 6**
 (`docs/adr/0031-disk-dma.md`, end of file). Gate 2:
