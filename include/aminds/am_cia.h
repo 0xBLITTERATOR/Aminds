@@ -265,6 +265,30 @@ int am_cia_port_b_pin(const am_cia_t *cia, uint8_t bit);
 am_status_t am_cia_port_a_input_bits(am_cia_t *cia, uint8_t mask, uint8_t value);
 
 /*
+ * R0462 (ADR-0061 D4.5) - THE FLAG PIN'S NEGATIVE EDGE, the fifth and
+ * last of node0142's five interrupt sources to acquire a driver.
+ *
+ * node0132, verbatim: "FLAG is a negative edge-sensitive input ... Any
+ * negative transition on FLAG will set the FLAG interrupt bit." So this
+ * is an EVENT, not a level - the am_cia_serial_input shape rather than
+ * am_chipset_serial_rx's - and the caller presents one call per
+ * transition; a caller that fails to is a lost pulse, exactly as on the
+ * wire.
+ *
+ * IT SETS THE ICR BIT AND NOTHING ELSE. Whether /IRQ goes low is the
+ * mask's business, decided inside this chip as it is for the other four
+ * sources; whether that reaches EXTER is am_chipset_tick's.
+ *
+ * ON CIA-B this is DSKINDEX* (node0117, Table 8-5), whose one driver is
+ * am_chipset_disk_index. ON CIA-A it is the parallel port's ACK, which
+ * has no driver and is not modelled.
+ *
+ * Returns: AM_OK, AM_ERROR_INVALID_ARGUMENT (NULL),
+ *          AM_ERROR_NOT_INITIALIZED (the chip is then untouched).
+ */
+am_status_t am_cia_flag_input(am_cia_t *cia);
+
+/*
  * R0419 - the CIA-A serial-receive seam (ADR-0034 D2/D3, F-KB3/F-KB4).
  *
  * The external device (on CIA-A, the keyboard: KDAT -> SP, KCLK -> CNT,

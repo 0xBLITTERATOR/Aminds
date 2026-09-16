@@ -3,6 +3,7 @@
 #include "aminds/am_chipset.h"
 #include "aminds/am_display_sink.h"   /* R0436 (ADR-0044) - the display hook */
 #include "aminds/am_audio_sink.h"     /* R0438 (ADR-0046) - the audio hook   */
+#include "aminds/am_drive.h"          /* R0462 (ADR-0061) - DF0, a per-CCK participant */
 #include <stddef.h>
 #include <string.h>
 /* Research instrument, OFF by default: the AM_ENGINE_PROF_* pairs around
@@ -103,6 +104,31 @@ static am_status_t enter_one_cck(am_bus_t *bus, struct am_memory *storage)
          * so we return its status without touching the sink.
          */
         return status;
+    }
+
+    /*
+     * R0462 (ADR-0061 D4.1) - THE DRIVE, immediately after the chipset
+     * and only on a successful tick, which is why it sits inside the
+     * CHIP bucket's shadow rather than before the return above: a
+     * faulting chipset has no boundary state worth sampling, and the
+     * drive would then read pins from a chip that just failed.
+     *
+     * IT IS A PARTICIPANT LIKE ANY OTHER (ADR-0015 D4's step (2)), and
+     * the NULL test is the bench posture, not an error: a bus composed
+     * without a machine has no drive, and every suite that predates this
+     * release runs bit-identically.
+     *
+     * WHAT IT COSTS WHEN THERE IS A DRIVE: five pin bits sampled per
+     * colour clock, about 3.5 million times a second, even with the
+     * motor off. That cost is ADR-0061 D4.6's, measured at Gate 4
+     * against RTF-3 >= 1.15x, with event-sampled pins as the named
+     * fallback if it fails.
+     */
+    if (bus->drive != NULL) {
+        status = am_drive_tick(bus->drive, bus->chipset);
+        if (status != AM_OK) {
+            return status;
+        }
     }
 
     /*
@@ -770,6 +796,56 @@ am_status_t am_bus_audio_detach(am_bus_t *bus)
     }
     bus->audio = NULL;
     return AM_OK;
+}
+
+/*
+ * R0462 (ADR-0061 D3.1) - wire the internal drive. am_bus.h states the
+ * contract; two things about the mechanism are worth stating here.
+ *
+ * NULL IS REFUSED, unlike the two sinks above: a sink is a platform
+ * option and NULL means "off", while a drive is WIRING (ADR-0015 D8) and
+ * a machine does not lose its drive at runtime.
+ *
+ * THE TRACK LENGTH TRAVELS HERE, through the drive's own entry rather
+ * than by assigning its field: the bus is wired to the clock, the drive
+ * is ticked with the chipset - which carries no video standard - and
+ * this is the one site that sees both. The two figures live in
+ * am_drive.c and nowhere else, which is why a STANDARD crosses and not a
+ * word count.
+ */
+am_status_t am_bus_drive_attach(am_bus_t *bus, struct am_drive *drive)
+{
+    am_status_t status;
+
+    if (bus == NULL || drive == NULL) {
+        return AM_ERROR_INVALID_ARGUMENT;
+    }
+    if (!bus->initialized) {
+        return AM_ERROR_NOT_INITIALIZED;
+    }
+    status = am_drive_set_video_standard(drive, bus->timing->standard);
+    if (status != AM_OK) {
+        return status;   /* the wire is NOT made: a drive with the wrong
+                          * track length would drop a word per revolution */
+    }
+    bus->drive = drive;
+    return AM_OK;
+}
+
+/*
+ * R0462 (ADR-0061 D3.6) - the sense lines as a value.
+ *
+ * WITH NO DRIVE IT IS ADR-0055 D2's ratified $38 (PA5..PA2 = 1110), the
+ * constant am_chipset_disk_sense composed itself until this release. That
+ * is what makes every bench bus - and every one of the eighteen suites
+ * that compose a chipset without a machine - behave exactly as before.
+ */
+uint8_t am_bus_drive_sense_bits(const am_bus_t *bus)
+{
+    if (bus == NULL || !bus->initialized || bus->drive == NULL) {
+        return 0x38u;
+    }
+    return am_drive_sense_bits(bus->drive);
 }
 
 am_status_t am_bus_trace_compare(const am_bus_trace_t *a,

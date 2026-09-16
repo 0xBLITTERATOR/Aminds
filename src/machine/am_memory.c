@@ -588,7 +588,16 @@ static uint8_t timed_byte_read(const am_memory_t *memory, uint32_t address)
          * last-derived - wiring, never an invented one.
          */
         if (cia == &memory->chipset->cia_a && reg == AM_CIA_REG_PRA) {
-            (void)am_chipset_disk_sense(memory->chipset);
+            /*
+             * R0462 (ADR-0061 D3.6): the VALUE comes from the drive,
+             * through the bus that owns the wire - so this function gains
+             * no `bus->drive` dereference and no am_drive_t field read,
+             * and the chipset keeps doing the one thing that is its own,
+             * applying SEL0*. With no drive attached the bus returns the
+             * ratified $38 and nothing here behaves differently.
+             */
+            (void)am_chipset_disk_sense(memory->chipset,
+                                        am_bus_drive_sense_bits(memory->bus));
         }
         (void)am_cia_read(cia, reg, &value);
         return value;

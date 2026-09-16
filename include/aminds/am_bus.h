@@ -568,6 +568,26 @@ typedef struct am_bus {
      * writes the sink. The platform owns the struct's lifetime.
      */
     const struct am_audio_sink *audio;
+    /*
+     * R0462 (ADR-0061 D3.1) - THE DRIVE, and it is WIRING in exactly the
+     * sense `timing` and `chipset` above are: am_machine_t owns the
+     * am_drive_t, am_machine_init sets this pointer through
+     * am_bus_drive_attach, and nothing writes it again - not
+     * am_bus_reset, whose bookkeeping-only contract is unchanged.
+     *
+     * NULL IS THE BENCH POSTURE, not an error: a bus composed without a
+     * machine has no drive, enter_one_cck skips the drive tick, and
+     * am_bus_drive_sense_bits answers with ADR-0055's ratified $38 - so
+     * every existing suite behaves exactly as it did.
+     *
+     * WHY THE DRIVE IS NOT IN THE CHIPSET and not by value here: a
+     * drive's change latch and head must survive the RESET instruction,
+     * which resets the WHOLE chipset (ADR-0023 D6); and the bus is the
+     * arbitration component, so a 12.8 KB device inside it would widen
+     * its responsibility (§14.2, §15.6). The machine owns the device;
+     * the bus holds the wire.
+     */
+    struct am_drive *drive;
 } am_bus_t;
 
 /*
@@ -814,5 +834,38 @@ typedef struct am_bus_trace_divergence {
 am_status_t am_bus_trace_compare(const am_bus_trace_t *a,
                                  const am_bus_trace_t *b,
                                  am_bus_trace_divergence_t *out);
+
+/*
+ * R0462 (ADR-0061 D3.1) - WIRE THE INTERNAL DRIVE, am_bus_display_attach's
+ * shape with one difference that matters: `drive` is WIRING, so NULL is
+ * REFUSED rather than treated as a detach. There is no detach - a machine
+ * that lost its drive mid-run would be a machine whose diskette vanished
+ * with nothing to say so.
+ *
+ * Its ordinary caller is am_machine_init, the one wiring site (ADR-0015
+ * D1), immediately after am_bus_init. It also hands the drive the
+ * composed machine's TRACK LENGTH, read from the clock this bus is
+ * already wired to: the drive is ticked with the chipset, which carries
+ * no video standard, so the wiring site is where a PAL drive and a NTSC
+ * drive part company (specification Sec 1.3's Gate 3 amendment).
+ *
+ * Returns AM_ERROR_INVALID_ARGUMENT for a NULL bus or drive,
+ * AM_ERROR_NOT_INITIALIZED for an uninitialized bus.
+ */
+am_status_t am_bus_drive_attach(am_bus_t *bus, struct am_drive *drive);
+
+/*
+ * R0462 (ADR-0061 D3.6) - the four disk sense lines as a VALUE, for
+ * am_memory.c to hand to am_chipset_disk_sense before a guest read of
+ * CIA-A PRA. It exists so that memory gains NO `bus->drive` dereference
+ * and the chipset gains no am_drive_t field read: the value crosses as a
+ * byte, through the component that owns the wire.
+ *
+ * WITH NO DRIVE ATTACHED it returns $38 - ADR-0055 D2's ratified
+ * DF0-selected row, the constant the chipset passed itself until this
+ * release - so a bench bus behaves exactly as before. Total: a NULL or
+ * uninitialized bus answers the same $38.
+ */
+uint8_t am_bus_drive_sense_bits(const am_bus_t *bus);
 
 #endif /* AMINDS_AM_BUS_H */

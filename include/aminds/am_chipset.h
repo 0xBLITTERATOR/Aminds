@@ -3553,9 +3553,28 @@ am_status_t am_chipset_disk_write_state(const am_chipset_t *chipset,
  *
  * Reads CIA-B PB3's PIN (SEL0*, through am_cia_port_b_pin) and writes
  * CIA-A's port_a_input bits 2-5 through am_cia_port_a_input_bits with the
- * literal mask 0x3Cu: $38 (PA5..PA2 = 1110, CHNG* low) with DF0 selected,
+ * literal mask 0x3Cu: with DF0 SELECTED the caller's `sense_bits`, and
  * $3C (1111, the pull-ups) otherwise. Nothing else is touched; no state
- * of its own; sizeof(am_machine_t) unchanged.
+ * of its own.
+ *
+ * R0462 (ADR-0061 D3.6) - THE SENSE VALUE IS NOW A PARAMETER, and that
+ * one change is what lets a real drive answer without this function
+ * knowing a drive exists. The ratified entry composed the constant $38
+ * (PA5..PA2 = 1110: CHNG* low, the rest high) from ADR-0055's table;
+ * the value now comes from the DRIVE, through the bus
+ * (am_bus_drive_sense_bits), and the chipset keeps doing the one thing
+ * that is genuinely its own - applying SEL0*. THE CHIPSET READS NO
+ * am_drive_t FIELD and the drive reads no chipset field (D4.4); the
+ * value crosses as a byte.
+ *
+ * WITH NO DRIVE ATTACHED the bus returns exactly $38, so a bench bus
+ * behaves precisely as it did before this release.
+ *
+ * Params: chipset - must be initialized.
+ *         sense_bits - CHNG*, WPRO*, TK0* and RDY* in ADR-0055 D2's own
+ *         PA2-PA5 positions. Bits outside the literal mask 0x3Cu cannot
+ *         reach CIA-A: am_cia_port_a_input_bits confines the write, which
+ *         is why no second mask is applied here.
  *
  * WHEN IT RUNS: immediately before every guest read of CIA-A PRA, from
  * am_memory.c's CIA read dispatch - the one site in the model
@@ -3570,7 +3589,35 @@ am_status_t am_chipset_disk_write_state(const am_chipset_t *chipset,
  * Returns: AM_OK, AM_ERROR_INVALID_ARGUMENT (NULL),
  *          AM_ERROR_NOT_INITIALIZED (CIA-A is then untouched).
  */
-am_status_t am_chipset_disk_sense(am_chipset_t *chipset);
+am_status_t am_chipset_disk_sense(am_chipset_t *chipset, uint8_t sense_bits);
+
+/*
+ * R0462 (ADR-0061 D4.4) - THE DRIVE'S OTHER TWO BOUNDARY ENTRIES, and
+ * they exist so that the drive layer selects NO CHIP INTERNALS from
+ * outside the boundary (ADR-0023 D6's rule, applied to a new caller).
+ *
+ * am_chipset_disk_drive_pins - CIA-B's PB0-PB3 and PB7 PIN levels, in
+ *   their own bit positions, with the other three bits zero: PB4-PB6 are
+ *   SEL1*-SEL3*, which are no business of DF0's (ADR-0055 D1 - no
+ *   external drives). It is am_cia_port_b_pin five times and nothing
+ *   else, so a step, a select or a motor latch is judged on the PIN, not
+ *   on the latch - a PRB write with PB3 still an input selects nothing.
+ *   TOTAL, in am_cia_port_b_pin's own defensive shape: a NULL or
+ *   uninitialized chipset reads $8F, every line at its pull-up (nothing
+ *   selected, motor off, no step edge).
+ *
+ * am_chipset_disk_index - a negative edge on CIA-B's FLAG, which is
+ *   where DSKINDEX* is wired (Table 8-5: "Can be used to create a level
+ *   6 interrupt"). It is am_cia_flag_input and nothing else, so the
+ *   DRIVE NEVER TOUCHES A CIA. DISCLOSED: the CIA-B /IRQ edge block
+ *   inside am_chipset_tick has already run by the time the drive ticks,
+ *   so EXTER is seen ONE COLOUR CLOCK LATER than the pulse.
+ *
+ * Returns: am_chipset_disk_index - AM_OK, AM_ERROR_INVALID_ARGUMENT
+ *          (NULL), AM_ERROR_NOT_INITIALIZED.
+ */
+uint8_t     am_chipset_disk_drive_pins(const am_chipset_t *chipset);
+am_status_t am_chipset_disk_index(am_chipset_t *chipset);
 
 /*
  * THE SERIAL BOUNDARY (R0417, ADR-0032 Decisions 3 and 5) - two

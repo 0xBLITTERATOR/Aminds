@@ -114,6 +114,26 @@ am_status_t am_machine_init_with_profile(am_machine_t *machine,
         return status;
     }
 
+    /*
+     * R0462 (ADR-0061 D3.1) - THE INTERNAL DRIVE, and its wire, at the
+     * same single wiring site. The order is forced: am_drive_init first
+     * (power-up posture - no diskette, change latch set, head at cylinder
+     * 0), then am_bus_drive_attach, which is also where the drive learns
+     * THIS machine's track length from the clock the bus is wired to.
+     *
+     * A MEDIUM IS INSERTED AFTER THIS (D1.6), never during composition:
+     * am_drive_init sets the pointer to NULL, and a diskette arrives
+     * through am_machine_disk_insert between two steps.
+     */
+    status = am_drive_init(&machine->drive);
+    if (status != AM_OK) {
+        return status;
+    }
+    status = am_bus_drive_attach(&machine->bus, &machine->drive);
+    if (status != AM_OK) {
+        return status;
+    }
+
     /* Recorded LAST, alongside `initialized`: a machine that failed to
      * compose must not look like one that knows what it is. */
     machine->profile = profile;
@@ -149,6 +169,22 @@ am_status_t am_machine_reset(am_machine_t *machine)
         return status;
     }
     status = am_bus_reset(&machine->bus);
+    if (status != AM_OK) {
+        return status;
+    }
+    /*
+     * R0462 (ADR-0061 D3.2) - THE DRIVE RETURNS TO ITS POWER-UP POSTURE,
+     * except that the diskette stays in it: motor off, head at cylinder 0,
+     * change latch set, rotation rewound. A DIRTY TRACK IS DECODED FIRST,
+     * so a reset in the middle of a guest's write loses nothing.
+     *
+     * It goes here, after the bus, for the same reason `last_write_cck`
+     * is zeroed rather than kept: am_timing_reset has already rewound
+     * machine time, and the drive's own colour-clock count is rewound
+     * with it - two clocks that must agree cannot be reset in two
+     * different places.
+     */
+    status = am_drive_reset(&machine->drive);
     if (status != AM_OK) {
         return status;
     }
@@ -462,6 +498,30 @@ am_status_t am_machine_step(am_machine_t *machine)
     if (machine->cpu.reset_line) {
         status = am_chipset_reset(&machine->chipset);
         if (status == AM_OK) {
+            /*
+             * R0462 (ADR-0061 D3.2) - DRESB-, AND ONLY THE MOTOR GOES
+             * OFF: "External disk drives should respond to DRESB- by
+             * shutting off their motor flip-flops" (node01AA), "All drive
+             * motors turn off after system reset" (Table 8-5). The change
+             * latch, the head and the diskette are untouched - a RESET
+             * instruction moves no head and ejects nothing - which is
+             * exactly why the drive is NOT chipset state (ADR-0023 D6
+             * would have reset all three).
+             *
+             * AFTER am_chipset_reset, deliberately: CIA-B's reset makes
+             * DDRB 0, so SEL0* reads high at the next drive tick, and the
+             * drive's kept `prev_pins` turns that into the run-ending
+             * edge it really is. The track was already decoded here, so
+             * that second decode finds nothing dirty and does nothing.
+             *
+             * This raises the clause's fallible-operation count from two
+             * back to THREE (R0407 had lowered it from three to two), and
+             * the new one cannot fail on a composed machine: am_drive_dresb
+             * rejects only a NULL drive.
+             */
+            status = am_drive_dresb(&machine->drive);
+        }
+        if (status == AM_OK) {
             status = am_memory_set_overlay(&machine->memory,
                                            am_cia_port_a_pin(&machine->chipset.cia_a, 0u));
         }
@@ -514,6 +574,15 @@ am_status_t am_machine_shutdown(am_machine_t *machine)
     if (!machine->initialized) {
         return AM_ERROR_NOT_INITIALIZED;
     }
+
+    /*
+     * R0462 (ADR-0061 D3.2) - THE DRIVE IS FLUSHED FIRST: a dirty track
+     * is decoded into the medium, so a machine shut down with a guest's
+     * write still in the track buffer loses nothing. This is the only
+     * work am_machine_shutdown has ever had to do, and it is here because
+     * a caller's next act is usually to write the image back.
+     */
+    (void)am_drive_flush(&machine->drive);
 
     machine->initialized = 0;
     return AM_OK;
@@ -581,4 +650,69 @@ am_status_t am_machine_detach_audio_sink(am_machine_t *machine)
         return AM_ERROR_NOT_INITIALIZED;
     }
     return am_bus_audio_detach(&machine->bus);
+}
+
+/*
+ * R0462 (ADR-0061 D6, D5.4) - THE DISKETTE'S THREE ENTRIES, the E3 site
+ * for storage. Each forwards to the drive, exactly as the four sink
+ * entries above forward to the bus: the platform reaches the drive
+ * THROUGH the machine, and am_drive_t's fields stay the drive's
+ * (Manifest §15.6). No engine is touched, and a NULL or uncomposed
+ * machine is rejected before the drive is consulted.
+ */
+am_status_t am_machine_disk_insert(am_machine_t *machine,
+                                   am_disk_medium_t *medium)
+{
+    if (machine == NULL) {
+        return AM_ERROR_INVALID_ARGUMENT;
+    }
+    if (!machine->initialized) {
+        return AM_ERROR_NOT_INITIALIZED;
+    }
+    return am_drive_insert(&machine->drive, medium);
+}
+
+am_status_t am_machine_disk_eject(am_machine_t *machine)
+{
+    if (machine == NULL) {
+        return AM_ERROR_INVALID_ARGUMENT;
+    }
+    if (!machine->initialized) {
+        return AM_ERROR_NOT_INITIALIZED;
+    }
+    return am_drive_eject(&machine->drive);
+}
+
+am_status_t am_machine_disk_writes_quiet(const am_machine_t *machine,
+                                         int *out_quiet,
+                                         uint64_t *out_last_write_cck,
+                                         uint32_t *out_generation)
+{
+    am_status_t status;
+    int writing = 0;
+    int pending = 0;
+
+    if (machine == NULL) {
+        return AM_ERROR_INVALID_ARGUMENT;
+    }
+    if (!machine->initialized) {
+        return AM_ERROR_NOT_INITIALIZED;
+    }
+    /*
+     * THE CONTROLLER IS ASKED HERE AND THE ANSWER IS HANDED DOWN, rather
+     * than the drive reaching for it: the predicate has two halves owned
+     * by two components - "is a write still outstanding in Paula?" is the
+     * chipset's, "is the track buffer dirty?" is the drive's - and each
+     * is read from its owner. That is also what keeps am_drive.c free of
+     * any chipset field read (D4.4).
+     *
+     * `pending` ignores READ words in the FIFO (ADR-0031 A1), so a read
+     * held up by DMACON cannot keep writes-quiet false.
+     */
+    status = am_chipset_disk_write_state(&machine->chipset, &writing, &pending);
+    if (status != AM_OK) {
+        return status;
+    }
+    return am_drive_writes_quiet(&machine->drive, pending, out_quiet,
+                                 out_last_write_cck, out_generation);
 }

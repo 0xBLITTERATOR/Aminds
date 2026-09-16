@@ -26,6 +26,8 @@
 #include "aminds/am_bus.h"
 #include "aminds/am_display_sink.h"   /* R0436 (ADR-0044) - display-sink wiring */
 #include "aminds/am_audio_sink.h"     /* R0438 (ADR-0046) - audio-sink wiring   */
+#include "aminds/am_disk_medium.h"    /* R0462 (ADR-0061) - the diskette        */
+#include "aminds/am_drive.h"          /* R0462 (ADR-0061) - DF0                 */
 
 /*
  * MACHINE PROFILES (R0394 / ADR-0020). Manifest Sec 15.2 assigns
@@ -97,6 +99,24 @@ typedef struct am_machine {
      * am_machine_init below.
      */
     am_bus_t bus;
+    /*
+     * R0462 (ADR-0061 D3.1) - THE INTERNAL FLOPPY DRIVE, DF0. The machine
+     * owns it for the reason it owns every other component: it is the one
+     * component that sees every subsystem and can therefore wire it (to
+     * the bus, in am_machine_init, through am_bus_drive_attach).
+     *
+     * IT IS NOT IN THE CHIPSET, and that is the decision rather than a
+     * placement: am_chipset_reset resets every chipset field and runs on
+     * the RESET instruction (ADR-0023 D6), while a drive's change latch,
+     * head position and diskette must all survive DRESB - only the motor
+     * goes off. Putting it here keeps ADR-0023 D6 whole with no exemption.
+     *
+     * IT CARRIES THE TRACK BUFFER (12,784 bytes, NTSC-sized), which is
+     * what makes am_machine_t grow by nearly 13 KB. THE DISKETTE ITSELF IS
+     * NOT HERE (D1.5): 880 KiB of caller-owned storage, reached through
+     * am_drive_t::medium, so a snapshot is MACHINE + MEDIUM.
+     */
+    am_drive_t drive;
     /*
      * R0394 - which profile composed this machine. A pointer, not a
      * copy (ADR-0020 Decision 5): a component that needs to know
@@ -380,5 +400,49 @@ am_status_t am_machine_attach_audio_sink(am_machine_t *machine,
 
 /* Detaches the audio sink. Off by default; this restores that. */
 am_status_t am_machine_detach_audio_sink(am_machine_t *machine);
+
+/*
+ * R0462 (ADR-0061 D6, D5.4) - THE DISKETTE'S THREE ENTRIES, and the
+ * machine layer's side of ADR-0059 D10: they are what R0463 calls when a
+ * file on the SD card becomes a disk in the drive, and they are the E3
+ * wiring site's shape again - each forwards to the drive, so am_drive_t's
+ * fields stay the drive's (Manifest §15.6).
+ *
+ * WHEN THEY ARE LEGAL: only BETWEEN MACHINE STEPS, including before the
+ * first one (ADR-0059 D3). Nothing enforces it, exactly as nothing
+ * enforces when a key is pressed; it is the caller's contract, and it is
+ * what keeps the model deterministic - a medium's bytes change only
+ * between steps or through the decoder.
+ *
+ * INSERT takes CALLER-OWNED storage that must outlive the attachment (the
+ * am_bus_trace_attach contract, again). It is REFUSED over a diskette
+ * that is already in the drive: a swap is eject -> load -> insert, so the
+ * outgoing image gets its pending track decoded before it leaves.
+ *
+ * EJECT decodes a dirty track into the diskette being removed, sets the
+ * change latch (CHNG* low, "whenever a disk is removed") and invalidates
+ * the track. With no diskette it is a no-op returning AM_OK. A write in
+ * progress completes in the controller either way (D4.2).
+ *
+ * WRITES-QUIET answers the question R0463 must ask before it writes an
+ * image back: is every decodable guest write already in the medium's
+ * bytes? quiet = 1 when the controller has nothing pending AND the track
+ * buffer is not dirty, or when there is no diskette. It also returns the
+ * colour clock of the last recorded write and the medium's `generation`,
+ * the change indicator R0463 compares against its own mark (0 with no
+ * medium, where it means nothing - the caller owns the ejected medium and
+ * reads the counter directly).
+ *
+ * Returns AM_ERROR_INVALID_ARGUMENT for a NULL machine (or a NULL medium,
+ * a NULL output, or an insert over a present one) and
+ * AM_ERROR_NOT_INITIALIZED for a machine not yet composed.
+ */
+am_status_t am_machine_disk_insert(am_machine_t *machine,
+                                   am_disk_medium_t *medium);
+am_status_t am_machine_disk_eject(am_machine_t *machine);
+am_status_t am_machine_disk_writes_quiet(const am_machine_t *machine,
+                                         int *out_quiet,
+                                         uint64_t *out_last_write_cck,
+                                         uint32_t *out_generation);
 
 #endif /* AMINDS_AM_MACHINE_H */

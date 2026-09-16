@@ -138,6 +138,214 @@ confirmed by Kickstart 1.3 actually accepting a synthesised track.
   - the write tests use ADR-0059's startup-sequence method.
 - **Next:** ADR-0061's Gate 2 attempt 2, after A1's own Gate 2.
 
+## Gate 3 — implementation and acceptance tests (2026-09-16)
+
+**Acceptance tests were defined before the implementation** (Manifest
+§5.1/§5.5), and the encoder's oracle was built first: the independent
+Python generator, its output and their hashes are committed under
+`docs/analysis/` and the model was written against the specification, not
+against the vectors.
+
+### What was built
+
+| file | what |
+|---|---|
+| `include/aminds/am_disk_medium.h` | new — `am_disk_medium_t`, 901,120 bytes + `generation`, caller-owned |
+| `include/aminds/am_drive.h` | new — `am_drive_t`, the geometry and rate constants, the entries |
+| `src/machine/am_drive.c` | new — the mechanism, the MFM encoder, the cyclic decoder (≈ 1,000 lines) |
+| `src/machine/am_chipset.c` / `.h` | `am_chipset_disk_sense` takes the sense value; `am_chipset_disk_drive_pins` and `am_chipset_disk_index` added |
+| `src/machine/am_cia.c` / `.h` | `am_cia_flag_input` — FLAG's negative edge, the fifth source to get a driver |
+| `src/machine/am_bus.c` / `.h` | the `drive` wiring pointer, `am_bus_drive_attach`, `am_bus_drive_sense_bits`, the drive tick in `enter_one_cck` |
+| `src/machine/am_machine.c` / `.h` | the `am_drive_t` member, four lifecycle calls, the three disk entries |
+| `src/machine/am_memory.c` | the sense value now comes from the bus |
+| `tests/machine/test_disk_drive.c` | new — the acceptance suite, 176 checks in groups (a)–(f) |
+| `tests/machine/test_disk_sense.c` | ADR-0055 D5's eleven cases re-derived (below) |
+| `tests/machine/single_tu_link_stubs.c` | a third trapping stub, `am_cia_flag_input` |
+| `tests/check_bus_discipline.sh` | `am_drive.c` added to checks (2) and (3)'s participant lists |
+| `CMakeLists.txt` | the library source, the test target, `add_test`, the `verify` line |
+| `docs/analysis/mfm_vectors.py`, `mfm_sector_vectors.h`, `mfm_vectors_output.txt` | the independent generator, its output and its hashes |
+
+### Three specification amendments, each recorded with its reason
+
+1. **`am_drive_t` gains `trk_len` and `cck`** (§1.3). `am_drive_tick` is
+   handed the chipset, and the chipset carries neither the video standard
+   nor a colour-clock count — yet §4 needs a per-profile track length and
+   §6.4 needs `last_write_cck` in colour clocks. `trk_len` is identity
+   (set once at the wiring site, never by a reset); `cck` equals the
+   master clock because the drive is ticked once per colour clock.
+2. **`am_drive_set_video_standard`** (§1.4), called only by
+   `am_bus_drive_attach`, so the two track-length figures live in
+   `am_drive.c` alone.
+3. **`am_drive_insert` / `_eject` / `_writes_quiet`**, which the three
+   machine entries forward to — the `am_machine_attach_display_sink` →
+   `am_bus_display_attach` shape. The alternative was `am_machine.c`
+   writing `am_drive_t` fields, which breaks §15.6.
+
+**Amendments 2 and 3 are public surfaces beyond ADR-0061's
+"Decisions for Francesco" item 7, and are reported as such** — they add
+no behaviour and no decision, but the enumeration Francesco approved did
+not contain them.
+
+### Two readings the sources leave open, stated rather than resolved
+
+- **G3 at the sync mark.** G3 says "a clock bit is 1 only between two 0
+  data bits, across the whole stream", and both the encoder and the
+  independent generator apply it literally, so the two `$4489` words
+  decide the clock bit of the word after them. **vAmiga does the same;
+  WinUAE restarts its pass with a zero previous word** and differs in
+  that one bit. The decoded data is identical either way. Recorded on
+  G3's existing Register row.
+- **What "the sector" spans for the inside-the-run test** (D5.3 says
+  "sector" without fixing its edges): the **542 words the decode reads**,
+  from the first sync word through the last data word.
+
+### ADR-0055 D5's eleven cases, re-derived — every changed assertion
+
+A composed machine now answers from a real drive: empty (CHNG\* low, as
+before) **and with a head at cylinder 0, so TK0\* is low** where C-DK1
+held it high. PA5..PA2 = **1010**, not 1110.
+
+| site | was | is | reason |
+|---|---|---|---|
+| `SENSE_DF0` macro + its comment | `0x0E` | `0x0A` | TK0\* low at cylinder 0 (Table 8-5); C-DK1 retired |
+| case 2, whole PRA byte | `$FB` | `$EB` | PA4 joins PA2 |
+| case 2, word read at `$BFE000` | `$00FB` | `$00EB` | same value on the word path |
+| case 3, the cache after a read | `$FB` | `$EB` | same |
+| case 5, two messages | 1110 | 1010 | value unchanged (macro); the prose named C-DK1/C-DK2 |
+| case 6, PRA with DDRA = $03 | `$FA` | `$EA` | same |
+| case 6, PRA with PA6/PA7 wired low | `$3A` | `$2A` | same |
+| case 8, `sense()` with PA2 an output | `0x0F` | `0x0B` | the latch still wins on PA2; TK0\* is low underneath on PA4 |
+| case 8, the derived input | `$38` | `$28` | the drive's answer |
+| case 9, after the RESET instruction | `$FB` | `$EB` | same |
+| case 11, five `am_chipset_disk_sense` calls | one argument | two | the sense value is a parameter now |
+
+**Nothing was weakened**: no assertion deleted, none turned into an
+inequality, cases 1 and 4 (nothing selected) untouched. Four checks were
+**added** to case 11 — the drive's `$28` carried through, and a value
+with bits outside `$3C` proved unable to reach PA0/PA1/PA6/PA7.
+`test_disk_sense.c` now runs **105 checks in 11 cases**, all passing.
+
+### Six test-authoring defects found at Gate 3, all mine, all recorded
+
+The model was right in every one of them; the first run of the new suite
+reported 16 failures and all 16 came from the harness.
+
+1. **`df0_power` wrote DDRB before PRB.** A reset CIA-B's PRB latch is
+   `$00`, so making the port an output first drives SEL0\*, DSKSTEP\* and
+   MTRXD\* low in one write — a select, a step **and** a motor-on. The
+   head sat at cylinder 1 in every group that powered the drive without
+   seeking. (The same ordering rule `test_disk_sense.c` case 2 already
+   states.)
+2. **The same ordering bug**, separately, in the motor-latch case.
+3. **`am_drive_reset` asserted `cck == 0`.** Reset ends at CCK 20 and the
+   CPU's reset fetches tick the drive like any other participant; the
+   invariant that matters is `drive.cck == timing.cck`, which is what the
+   assertion now reads.
+4. **A stale FLAG bit was not taken** before I-DM4's three negative
+   cases, so a pulse the seek had produced was counted as one the
+   deselected drive produced.
+5. **The FLAG → EXTER case elapsed 112 CCK in one call**, inside which
+   the edge block ran again — it now steps one colour clock at a time.
+   Its second half had a subtler version of the same fault: a FLAG left
+   pending from the seek asserted /IRQ at the mask write, so the index
+   under test produced no new edge and EXTER never returned. INTREQ is a
+   latch and a line that never released cannot rise again (F-II1).
+6. **The DSKBLK budget was 200 word periods for a 544-word write**
+   (60,928 CCK), and one seam assertion assumed a run starts at word 0 —
+   it cannot, because the serializer starts at a DMA fetch and the
+   drive's rotation has its own phase. Also: group (e) wrote the vector
+   onto the wrong track (the decoder correctly refused it) and expected
+   `generation` to move where identical content was rewritten (D5.3
+   correctly leaves it alone).
+
+### What the suite proves, and what it does not
+
+**176 checks in six groups**, 0.28 s. Highlights: all 544 MFM words of
+the vector sector equal the independent generator's; the whole PAL and
+NTSC tracks hash to its figures; **all 1,760 sectors survive
+encode → erase → decode byte for byte** with `bad_sectors` at 0; a
+**6,334-word track read** reaches chip RAM with no word lost and both
+FIFO counters at 0; a write of the generator's own sector is decoded back
+into the ADF at the G4 offset; a write completes with DF0 deselected,
+stopped, empty and ejected mid-write; a read armed on any of those three
+waits (I-DM5); the index falls one per revolution at word 0 on both
+profiles and EXTER follows one colour clock later.
+
+**A green run discharges no hypothesis.** G1–G4 and I-DM1…I-DM5 stay
+exactly as ADR-0061's Register carries them; §7.2's Kickstart run and
+§7.3's `unadf` read-back are the next evidence, and neither was performed
+here.
+
+### Verification, in a fresh build directory
+
+`cmake -S . -B <dir> && cmake --build <dir> -j4 && cmake --build <dir>
+--target verify`. The library and every suite compile with **no warnings**.
+
+- **`verify`: 28,980 `[PASS]`, 0 `[FAIL]`, 126 suites reporting "ALL
+  CHECKS PASSED"** — and then **rc=2**, on a step this release is
+  forbidden to repair:
+
+  ```
+  src/hal/rpi4/main.c:160:1: error: static assertion failed:
+    "am_machine_t changed size: update the figure in this comment and in mmu.h"
+  ```
+
+  That is `tools/check_rpi4_driver_syntax.sh`, the freestanding HAL
+  compile (`CMakeLists.txt:3320-3321`), asserting the **old** figure
+  1,320,200. The new one is **1,333,048**. `src/hal/rpi4/**` belongs to
+  another agent this round, so the assertion at `main.c:160`, its
+  arithmetic comment at `main.c:152` and the prose figure at
+  `mmu.h:22` are **left for the integration step**. Until they are
+  updated, `verify` cannot go green on this branch, and that is a
+  disclosed hand-off rather than a defect.
+- **Everything after `CMakeLists.txt:3321` therefore never ran** (make
+  stops at the first failing command). All **22** of those steps were
+  run directly instead, and every one returned **rc=0**:
+  `test_rp2040_firmware`, `test_am_keymap`, `test_am_hid_report`,
+  `test_am_hid_mount`, `test_cpu_dispatch_index`,
+  `test_cpu_dispatch_restore`, `test_mcl68_suite`, `test_bus_trace`,
+  `test_display_sink`, `test_audio_sink`, `test_collision_lut`,
+  `test_denise_hoists`, `test_colour_lut`, `test_pwm_dma_chain`,
+  `test_audio_rs_window`, `test_pmu_arithmetic`, `test_display_window`,
+  `test_chipset_slot_grid`, `test_sd_rpi4`, `test_sha256`,
+  `test_storage_rpi4`, plus `check_vecmem_wraps.sh`,
+  `check_no_dynamic_allocation.sh`, `check_pmu_confinement.sh`,
+  `check_display_window_spelling.sh`,
+  `check_immediate_timing_derivation.py` and
+  `check_move_matrix_derivation.py`. **`test_collision_lut` and
+  `test_denise_hoists` matter most among them**: they are the two
+  single-TU harnesses whose link stubs this release extended.
+- **The two suites this release touches, inside that run:**
+  `test_disk_drive` — *176 checks in 6 groups (a-f), 0.28 s*;
+  `test_disk_sense` — *105 checks in 11 cases*, re-derived. Both all-pass.
+  Sub-timings printed by the new suite: one PAL revolution of index
+  counting **0.06 s**, the 6,334-word track read **0.05 s**.
+- **The repository checks, all rc=0:** `check_bus_discipline.sh` (with
+  `am_drive.c` in its participant lists), `check_disk_sense_structure.sh`
+  (all four clauses, including the literal `0x3Cu` mask through the
+  changed call), `check_blitter_structure.sh` (`dma_slot_taken` still
+  four writers), `check_denise_structure.sh`, and the three FatFs checks
+  (`check_fatfs_vendoring.sh`, `check_storage_confinement.sh`,
+  `check_fatfs_call_sites.sh`).
+- **Not built, by instruction:** the Pi 4 image. **Not run, by
+  instruction:** §7.2's host Kickstart run and §7.3's `unadf` read-back.
+
+### Owed, and to whom
+
+- **`sizeof(am_machine_t)` is 1,333,048** (was 1,320,200; `am_drive_t` is
+  12,840 bytes, of which 12,784 are the NTSC track buffer). The
+  assertions in `src/hal/rpi4/main.c` and `mmu.h` are **owed to the
+  integration step** — those files belong to another agent this round.
+- **§7.4's static medium and its one insert call** in
+  `src/hal/rpi4/main.c`, for Gate 4's RTF-3 reading: same owner, same
+  reason.
+- **§7.2's GO frame count** is still owed — the host Kickstart run has
+  not been made.
+- **§7.3's `unadf` 0.7.11a-7+b2** is still not installed (Francesco's),
+  so the independent write read-back has not been run.
+- **Bare-Metal Target Validation is Francesco's alone** and was not
+  attempted, simulated or approached.
+
 ## The architectural decision — MADE, 2026-09-12
 
 **How does the ADF reach the machine? Francesco's answer: "una

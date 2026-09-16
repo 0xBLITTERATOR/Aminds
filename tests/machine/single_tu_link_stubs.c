@@ -51,3 +51,23 @@ am_status_t am_cia_port_a_input_bits(am_cia_t *cia, uint8_t mask, uint8_t value)
                     "sense derivation (R0452)\n");
     abort();
 }
+
+/*
+ * R0462 (ADR-0061 D4.5) - THE THIRD STUB, added for the reason this
+ * file's own closing sentence anticipated: am_chipset.c gained another
+ * cross-module reference. am_chipset_disk_index raises CIA-B's FLAG bit
+ * through am_cia_flag_input, and its one caller is the drive, which is
+ * in neither of these two single-TU harnesses.
+ *
+ * IT TRAPS, like the other two and for their reason: a Denise harness
+ * that reached the disk index would be measuring something nobody
+ * intended, and a stub that returned quietly would hide it.
+ */
+am_status_t am_cia_flag_input(am_cia_t *cia)
+{
+    (void)cia;
+    fprintf(stderr, "single_tu_link_stubs: am_cia_flag_input reached - this "
+                    "single-TU harness was assumed never to pulse the disk "
+                    "index (R0462)\n");
+    abort();
+}
