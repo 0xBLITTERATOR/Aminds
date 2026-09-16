@@ -39,7 +39,30 @@ Francesco's decision makes that a dependency of the whole disk track:
 disk images live in a directory on the Pi 4's SD card, so the ARM must
 read that card itself.
 
-## Status (2026-09-13)
+## Status (2026-09-16)
+
+**Gate 3 is in three parts, all merged and independently verified by the
+session on the merged tree.**
+
+| part | what it shipped | commit |
+|---|---|---|
+| 1 | FatFs R0.16 + patch 2 vendored and pinned on ADR-0060 S3's terms; the EMMC2 block device `am_sd_rpi4`; SHA-256 from FIPS 180-4; host suites | `7b1fa300` |
+| 1 (follow-up) | a spec defect fixed spec-first: §4.1 omitted A2 §3.7.1.2 (7)–(9), so an R1 card status reporting an error was accepted. The E-bit mask `0xFDF98008` is now checked after CMD55, CMD7, CMD17 and CMD24; the DAT-line reset follows the error bits; CMD13 after every call catches the last block's errors | `7fa563c6` |
+| 2 | `am_storage_rpi4`: the FatFs seam, the one-cluster-at-a-time load with its repeat refusals, guards 1–5 and the in-place write-back, against real FAT images built with dosfstools 4.2-1.2 and mtools 4.0.48-1 | `20d7938e` |
+| 3 | the storage path enters the Pi 4 image (held there by `-Wl,--undefined=`, proven necessary), the `[R0463] ` prefix with a spelling check that pins 25 codes and 25 driver names, and ADR-0059 D3's image clause | `ac1f0bde` |
+
+**Verified on the merged tree:** host `verify` rc=0, 29,111 PASS / 0 FAIL,
+with `test_sd_rpi4` 540/540, `test_sha256` 157/157 and `test_storage_rpi4`
+111/111; seven repository checks rc=0; Pi 4 `verify` 35 PASS;
+`kernel8.img` `fdceea5f…` at 597,352 bytes.
+
+**Still owed before Gate 4:** the stage wiring — the load inside
+`ks_on_start` before `gov_prime()` and the write-back from the t = 65 s
+status — which needs R0462's medium (ADR-0061, ratified; its Gate 3 is in
+progress). `am_sd_rpi4.c` enters the image with that wiring, because it is
+what hands the driver its mailbox clock.
+
+## Status at Gate 1 (2026-09-13)
 
 **Gate 0 answered, and amended by five Gate 2 passes.**
 

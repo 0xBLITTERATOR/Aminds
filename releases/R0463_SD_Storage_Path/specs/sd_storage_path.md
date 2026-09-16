@@ -794,6 +794,28 @@ closed set of §1.2's return codes: `ok`, `argument`, `mount`, `not-fat32`,
 
 ## 7. SHA-256
 
+**I-SD15 — one LTO warning, understood and disclosed, not silenced.**
+Linking this unit into the Pi 4 image (Gate 3 part 3) makes the LTO stage
+emit `am_sha256.c:106: warning: writing 1 byte into a region of size 0
+[-Wstringop-overflow=]`, at `am_sha256_init`'s zero-fill loop.
+- **It is not an index-bound problem.** That loop's index is bounded by its
+  own `for` condition, and `used` is 0..63 by construction everywhere else.
+  The message says *region of size 0*: under `-flto` GCC cannot establish
+  the size of the object behind the context pointer at that call site.
+- **It is the same class as four warnings that pre-date this release**
+  (`freestanding.c:164`, `buffer[*count] = c` inlined into `snprintf`),
+  which the Pi 4 build has carried since R0123 and which are not
+  `-Werror` here.
+- **A first repair attempt was made and withdrawn** (2026-09-16): masking
+  the four `block[used]` stores. It rested on a wrong reading of the
+  message, it did not remove the warning, and it changed the shipped image,
+  so it was reverted under §6.5 rather than kept as decoration.
+- **Disposition:** disclosed here and left to Gate 4, which decides whether
+  to establish the object's size at the call site or to accept the warning
+  with the other four. The unit's correctness is independently evidenced by
+  the NIST vectors and a 901,120-byte `sha256sum` comparison, both in
+  `verify`.
+
 - **Source: FIPS 180-4** §6.2, §5.1.1, §4.2.2 and §5.3.3
   (`docs/sources/fips_180_4_identity.txt`).
 - **Written by Aminds.** It is not third-party code (ADR-0059 D9).
@@ -958,3 +980,4 @@ A bound that is exceeded fires CONV-SD5's trigger and C-SW1's trigger (a).
 | OCR 3.2–3.4 V bits, command response types and register bit fields transcribed with section numbers | discharged | R0463 Gate 3 part 1 (`4c00a854`) | transcribed in `src/hal/rpi4/am_sd_rpi4.h`, a section beside each constant; card-status E-bit mask added at this amendment |
 | ADR-0059 Register, "Storage wait-hook setter and boot-image check clause" | discharged | R0463 Gate 3 parts 1 and 3 | the setter and its no-op default ship in `am_sd_rpi4.c` (part 1) with §8.1 item 8's host criterion (part 3); the boot-image clause is `tools/check_rpi4_boot_image.sh`'s audio-path storage clause (part 1) plus the retention clause of §8.1 item 10 (part 3), which is what makes it non-vacuous. The ADR's own row moves at Gate 5 |
 | ADR-0059 Register, "Confinement check and the `f_*` call and open-mode check" | discharged | R0463 Gate 3 parts 1 and 2 | `tests/check_storage_confinement.sh` and `tests/check_fatfs_call_sites.sh`, both in the host `verify`; part 3 adds no clause to either |
+| I-SD15: one LTO `-Wstringop-overflow` at `am_sha256.c:106`, of the same class as four that pre-date the release; disclosed, not silenced | disclosure | R0463 Gate 4 | Gate 4 deciding it, or the warning becoming an error, or a SHA-256 vector failing |
