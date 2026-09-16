@@ -697,10 +697,17 @@ am_status_t am_chipset_reset(am_chipset_t *chipset)
     /*
      * R0416 (ADR-0031 Decision 1), under the SAME node0171 sentence a
      * fifth time: the disk controller resets with the rest of the
-     * chipset, and every one of its ten fields has its own line here
-     * for the reason the four blocks above give - a field left out
-     * keeps its pre-reset value, and one omission is a
-     * non-deterministic machine.
+     * chipset, and every one of its EIGHTEEN fields - R0416's nine and
+     * R0464's nine, twenty lines because the FIFO's three entries each
+     * have their own - has its own line here for the reason the four
+     * blocks above give: a field left out keeps its pre-reset value,
+     * and one omission is a non-deterministic machine.
+     *
+     * THE TWO COUNTERS RESET HERE AND NOWHERE ELSE (R0464, ADR-0031
+     * Amendment A1, A1.2 item 1). `dsk_overflows` and `dsk_underruns`
+     * are disclosures C-F1 and C-F2, read by the acceptance suite and by
+     * nothing in the model; clearing them anywhere else - at an arming,
+     * say - would make a whole run's total unobtainable.
      *
      * THE VALUES ARE CONVENTION CC-13's SHAPE over the same node0171
      * silence, all zeros and labelled a convention; trigger, hardware
@@ -722,7 +729,17 @@ am_status_t am_chipset_reset(am_chipset_t *chipset)
     chipset->dsk_synced = 0u;
     chipset->dsk_byt = 0u;
     chipset->dsk_bytdata = 0u;
-    chipset->dsk_datpend = 0u;
+    chipset->dsk_fifo[0] = 0u;
+    chipset->dsk_fifo[1] = 0u;
+    chipset->dsk_fifo[2] = 0u;
+    chipset->dsk_fifo_n = 0u;
+    chipset->dsk_wstarted = 0u;
+    chipset->dsk_wser_cck = 0u;
+    chipset->dsk_wser_run = 0u;
+    chipset->dsk_wout = 0u;
+    chipset->dsk_wout_valid = 0u;
+    chipset->dsk_overflows = 0u;
+    chipset->dsk_underruns = 0u;
     /*
      * R0417 (ADR-0032 Decision 1), under the SAME node0171 sentence a
      * sixth time: Paula's UART resets with the rest of the chipset, and
@@ -2037,12 +2054,48 @@ am_status_t am_chipset_custom_write(am_chipset_t *chipset, uint8_t reg, uint16_t
          */
         if ((value & AM_CHIPSET_DSKLEN_DMAEN) != 0u) {
             if ((chipset->dsk_len & AM_CHIPSET_DSKLEN_DMAEN) != 0u) {
+                uint16_t length = (uint16_t)(value & AM_CHIPSET_DSKLEN_LENGTH);
+
                 chipset->dsk_active = 1u;
-                chipset->dsk_lencnt = (uint16_t)(value & AM_CHIPSET_DSKLEN_LENGTH);
+                /*
+                 * R0464 (A1.2 item 5) - LENGTH 0 KEEPS ITS RATIFIED
+                 * MEANING, and keeps it by arithmetic rather than by a
+                 * wrap: it is latched as 65,536 outright, and every
+                 * test on the counter is `> 0`. The ratified engine
+                 * reached the same count by decrementing a u16 then
+                 * testing for zero (F-17's AUDxLEN shape), which the
+                 * FIFO's admission-time decrement can no longer spell,
+                 * because a read admits words the slots have not moved
+                 * yet. Both emulators dissent by finishing a LENGTH 0
+                 * arm at once; that is recorded and not taken, under
+                 * Manifest Sec 6.5 - no source decides it.
+                 */
+                chipset->dsk_lencnt = (length == 0u) ? 65536u : (uint32_t)length;
+                /*
+                 * R0464 (A1.2 item 3) - EVERY ARMING CLEARS THE QUEUE
+                 * AND THE START FLAG, a re-arm while active included.
+                 * vAmiga clears at every arm and disarm; WinUAE clears
+                 * on a write re-arm while active and dissents only on a
+                 * READ re-arm, where it updates the length alone. The
+                 * ratified arming already re-latches the counter, so
+                 * keeping words fetched against the OLD length would be
+                 * the odd choice. COST, disclosed: up to three queued
+                 * words are discarded and never reach RAM or the disk.
+                 *
+                 * NOT CLEARED HERE: `dsk_synced` (ratified, below), and
+                 * a word ALREADY PRESENTED by the serializer - dsk_wout,
+                 * dsk_wout_valid and the clock. That word is on the
+                 * wire and finishes its period; re-phasing the clock
+                 * instead would cut it short and lose it.
+                 */
+                chipset->dsk_fifo_n = 0u;
+                chipset->dsk_wstarted = 0u;
             }
         } else {
             chipset->dsk_active = 0u;
             chipset->dsk_synced = 0u;
+            chipset->dsk_fifo_n = 0u;
+            chipset->dsk_wstarted = 0u;
         }
         chipset->dsk_len = value;
         return AM_OK;
@@ -3152,17 +3205,58 @@ am_status_t am_chipset_disk_input(am_chipset_t *chipset, uint16_t word)
     }
 
     /*
-     * THE BUFFER TAKES EVERY WORD, accepted or not: it is the data
-     * register the input stream lands in, and DSKDATR and WORDEQUAL
-     * both read it. CC-26, DISCLOSED: a word arriving before the
-     * previous one has moved OVERWRITES it, and the earlier word is
-     * LOST.
+     * THE DATA REGISTER TAKES EVERY WORD, accepted or not, and that is
+     * M-6: it is the register the input stream lands in, DSKDATR and
+     * WORDEQUAL both read it, and none of this is gated by arming or by
+     * DMACON. R0464 leaves this path exactly as ratified.
      */
     chipset->dsk_dat = word;
     chipset->dsk_byt = 1u;
     chipset->dsk_bytdata = (uint8_t)(word & 0x00FFu);
-    if (accepted) {
-        chipset->dsk_datpend = 1u;
+
+    /*
+     * R0464 (ADR-0031 Amendment A1, A1.2 item 4) - ADMISSION TO THE
+     * FIFO, and it is the ONLY new thing here. A completed word ALSO
+     * enters the queue when ALL of these hold: the controller is armed,
+     * the direction is READ, both DMACON bits are set, WORDSYNC accepts
+     * the word (the ratified test above), and words remain to admit.
+     *
+     * WHY GATED, when vAmiga pushes ungated and drops the oldest: a
+     * gated admission keeps M-6's serializer path the ONLY ungated one
+     * in the model, so no second, hidden data-carrying path exists. It
+     * is WinUAE's rule (disk.cpp:4150, :4165-4169); vAmiga's is the
+     * recorded dissent.
+     *
+     * TWO CHANGED BEHAVIOURS RIDE HERE, both disclosed in A1.7. A word
+     * arriving while the controller is DISARMED is no longer marked for
+     * transfer, so it no longer reaches RAM at the first slot after an
+     * arming; and during a DMACON suspend arrivals are NOT admitted and
+     * are lost, where ratified M-11 kept the last one in the buffer.
+     *
+     * THE LENGTH IS COUNTED HERE, at admission (WinUAE, :4169), which is
+     * what makes admission stop by itself at the last word and lets
+     * completion be "the slot that empties the queue".
+     */
+    if (accepted
+            && chipset->dsk_active != 0u
+            && (chipset->dsk_len & AM_CHIPSET_DSKLEN_WRITE) == 0u
+            && (chipset->dmacon & (uint16_t)(AM_CHIPSET_DMACON_DMAEN
+                                             | AM_CHIPSET_DMACON_DSKEN))
+               == (uint16_t)(AM_CHIPSET_DMACON_DMAEN | AM_CHIPSET_DMACON_DSKEN)
+            && chipset->dsk_lencnt > 0u) {
+        if (chipset->dsk_fifo_n < 3u) {
+            chipset->dsk_fifo[chipset->dsk_fifo_n] = word;
+            chipset->dsk_fifo_n++;
+            chipset->dsk_lencnt--;
+        } else if (chipset->dsk_overflows < 0xFFFFu) {
+            /*
+             * C-F1, DISCLOSED and SATURATING: the word is not admitted.
+             * Reachable only after a DMACON suspend that covers at least
+             * one disk slot while the transfer is active, at drive
+             * cadences of 76 CCK per word or slower.
+             */
+            chipset->dsk_overflows++;
+        }
     }
     if (matched) {
         /*
@@ -3192,7 +3286,7 @@ am_status_t am_chipset_disk_input(am_chipset_t *chipset, uint16_t word)
     return AM_OK;
 }
 
-am_status_t am_chipset_disk_output(am_chipset_t *chipset, uint16_t *out_word,
+am_status_t am_chipset_disk_output(const am_chipset_t *chipset, uint16_t *out_word,
                                    int *out_present)
 {
     if (chipset == NULL || out_word == NULL || out_present == NULL) {
@@ -3202,23 +3296,76 @@ am_status_t am_chipset_disk_output(am_chipset_t *chipset, uint16_t *out_word,
         return AM_ERROR_NOT_INITIALIZED;
     }
     /*
-     * The symmetric half: the drive takes the word the controller is
-     * presenting. Only a WRITE-direction transfer presents one, which
-     * is what DSKLEN bit 14 selects; in the read direction a pending
-     * word belongs to RAM and this entry has nothing to give.
+     * R0464 (ADR-0031 Amendment A1, A1.2 item 6) - THE SYMMETRIC HALF IS
+     * NOW A QUERY, and the `const` in the signature is the whole of the
+     * change: it reports the word the serializer is PRESENTING and
+     * consumes nothing. The ratified entry popped a pending word, which
+     * made the DRIVE the thing that clocked the write; A1 gives the
+     * controller its own serializer clock instead, so that a write
+     * completes whether or not a drive is selected, spinning or loaded
+     * (the ratified R0416 controller completed a write with no drive at
+     * all, and both emulators run their write serializer with none).
      *
-     * Nothing is invented when nothing is pending: `*out_word` is left
-     * untouched and `*out_present` says so, rather than handing back a
-     * stale buffer a caller could mistake for a fresh word.
+     * A PRESENTED WORD LASTS EXACTLY ONE SERIALIZER PERIOD, 112 CCK. The
+     * drive's own word boundary has the same period (G2b), so exactly
+     * one drive boundary falls inside each presentation whatever the
+     * phase: every taken word is stored once, at contiguous positions,
+     * and before DSKBLK. THE TWO PERIODS MUST STAY EQUAL (Register): a
+     * drive at 110-111 CCK duplicates words, one at 113-114 drops them.
+     *
+     * Nothing is invented when nothing is presented: `*out_word` is left
+     * untouched and `*out_present` says so - the ratified contract,
+     * unchanged - rather than handing back a stale word a caller could
+     * mistake for a fresh one.
+     *
+     * CHANGED (A1.7): the ratified entry presented a pending write word
+     * even after a DISARM, with no `dsk_active` test. Under A1 a disarm
+     * stops further takes; only the word already presented finishes its
+     * period.
      */
-    if (chipset->dsk_datpend != 0u
-            && (chipset->dsk_len & AM_CHIPSET_DSKLEN_WRITE) != 0u) {
-        *out_word = chipset->dsk_dat;
+    if (chipset->dsk_wout_valid != 0u) {
+        *out_word = chipset->dsk_wout;
         *out_present = 1;
-        chipset->dsk_datpend = 0u;
         return AM_OK;
     }
     *out_present = 0;
+    return AM_OK;
+}
+
+am_status_t am_chipset_disk_write_state(const am_chipset_t *chipset,
+                                        int *out_writing, int *out_pending)
+{
+    int writing;
+
+    if (chipset == NULL || out_writing == NULL || out_pending == NULL) {
+        return AM_ERROR_INVALID_ARGUMENT;
+    }
+    if (!chipset->initialized) {
+        return AM_ERROR_NOT_INITIALIZED;
+    }
+    /*
+     * R0464 (ADR-0031 Amendment A1, A1.2 item 6) - THE THIRD BOUNDARY
+     * ENTRY, and the drive layer's (R0462) whole view of whether the
+     * controller is writing. A write is in progress while the transfer
+     * is armed in the write direction, and it remains in progress while
+     * a word is still presented after that - the last word of a
+     * transfer is on the wire for its full period AFTER completion
+     * cleared `dsk_active`.
+     *
+     * `pending` EQUALS `writing`, and that is a decision rather than a
+     * coincidence: under these rules no write word can be queued while
+     * `writing` is 0, because every arming and every disarm clears the
+     * FIFO, completion requires it empty, and only a DSKLEN write
+     * changes the direction. The output is kept separate so the drive
+     * layer's writes-quiet predicate names what it relies on instead of
+     * inferring it. READ words in the FIFO are never pending, so a read
+     * held up by DMACON does not keep writes-quiet false.
+     */
+    writing = ((chipset->dsk_active != 0u
+                && (chipset->dsk_len & AM_CHIPSET_DSKLEN_WRITE) != 0u)
+               || chipset->dsk_wout_valid != 0u);
+    *out_writing = writing;
+    *out_pending = writing;
     return AM_OK;
 }
 
@@ -5489,117 +5636,314 @@ static void aud_tick(am_chipset_t *chipset, const struct am_timing *timing,
  * WHY it cannot re-enter (M-13). No new failure mode reaches the
  * real-work path.
  *
- * A NULL STORAGE VIEW TRANSFERS NOTHING (the bench posture): the
- * pending word stays pending, the counter does not move, and a chipset
- * ticking with no machine around it behaves exactly as it did before
- * the disk controller existed. The input path stays live regardless.
+ * A NULL STORAGE VIEW TRANSFERS NOTHING (the bench posture): nothing is
+ * fetched or moved, the counter does not move, and a chipset ticking
+ * with no machine around it behaves exactly as it did before the disk
+ * controller existed. The input path stays live regardless, so on a
+ * READ the FIFO fills and `dsk_overflows` climbs; on a WRITE the
+ * serializer never starts, because only a fetch can start it, and
+ * `writing` stays 1 for as long as the write is armed (A1.2 item 9).
+ *
+ * ====================================================================
+ * R0464 (ADR-0031 Amendment A1, RATIFIED 2026-09-16) - WHAT CHANGED.
+ *
+ * The ratified engine moved ONE word per slot through a ONE-WORD
+ * buffer. At a real drive's rate - one word per 112 CCK against three
+ * slots on a 227-CCK line - that loses 48.9 % of read words and 65.5 %
+ * of write words. A1 puts a THREE-WORD FIFO between the serializer and
+ * the slots, and gives the write serializer ITS OWN CLOCK.
+ *
+ * SO THIS FUNCTION NOW HAS TWO STEPS, IN THIS ORDER (A1.2 item 6):
+ *
+ *   1. THE SLOT STEP, which is the ratified engine's work, gated as
+ *      ratified: a read slot moves the OLDEST queued word to chip RAM;
+ *      a write slot FETCHES one word into the queue while words remain
+ *      and the queue has room. An empty queue (read) or a full one
+ *      (write) leaves the slot OPEN - ADR-0036 D6's own rule, with one
+ *      new observable on the write side.
+ *   2. THE SERIALIZER BOUNDARY STEP, which is new, runs EVERY colour
+ *      clock, and therefore CANNOT sit behind the ratified early
+ *      returns: a write must complete on its own clock even when the
+ *      controller is off-slot, suspended by DMACON, or handed a NULL
+ *      storage view. That is why the gate, slot and NULL tests below
+ *      are CONDITIONS ON THE SLOT STEP rather than returns from the
+ *      function (specification Sec 2 constraint 5). No ratified
+ *      behaviour moves with them, and `dma_slot_taken` still has
+ *      exactly ONE set site in this function, so
+ *      tests/check_blitter_structure.sh check (3) still counts four
+ *      writers and ADR-0036 D11.7 is not amended.
+ *
+ * THE ORDER IS LOAD-BEARING: a start made by this colour clock's fetch
+ * must have its first boundary in the SAME colour clock, which is what
+ * the acceptance suite's oracle models.
  */
+
+/*
+ * THE SERIALIZER'S PERIOD, 112 CCK per word: ADKCON FAST's "two
+ * microseconds per bit cell (usually MFM)" quantised at 7 CCK per cell
+ * (G2b, ADR-0060 S6). C-F3, a CONVENTION: ADKCON FAST = 0 (four
+ * microseconds, GCR) is NOT modelled - the serializer runs at 112 CCK
+ * whatever FAST holds, because the drive's period is fixed at 112 and a
+ * 224-CCK serializer would have every word stored twice.
+ */
+#define AM_CHIPSET_DSK_WSER_PERIOD 112u
+
+/*
+ * ONE SERIALIZER BOUNDARY (R0464, A1.2 item 6), and the three steps are
+ * in the ADR's own order.
+ *
+ * WHO CLOCKS IT: the CONTROLLER, never the drive. Flow control is
+ * Paula's, the drive interface has no handshake line, and ADKCON FAST
+ * sets the bit cell - so a write must finish with DF0 deselected,
+ * stopped, empty or ejected. Both emulators agree (WinUAE runs the
+ * write serializer with every drive deselected, disk.cpp:4665-4671;
+ * vAmiga schedules its byte event with or without a selected drive and
+ * writes only `if (drive)`), and so does the ratified R0416 controller,
+ * which completed a write with no drive at all.
+ */
+static void dsk_serializer_boundary(am_chipset_t *chipset, int *changed)
+{
+    uint16_t gate = (uint16_t)(AM_CHIPSET_DMACON_DMAEN | AM_CHIPSET_DMACON_DSKEN);
+    int gate_open = (chipset->dmacon & gate) == gate;
+    int writing = (chipset->dsk_len & AM_CHIPSET_DSKLEN_WRITE) != 0u;
+
+    if (chipset->dsk_wser_run == 0u) {
+        return;                 /* the clock is stopped: no phase at all */
+    }
+
+    if (chipset->dsk_wser_cck == 0u) {
+        /*
+         * 1. THE PRESENTED WORD HAS FINISHED. It had a full period on
+         *    the wire, which is exactly one drive word boundary.
+         */
+        chipset->dsk_wout_valid = 0u;
+
+        if (chipset->dsk_active != 0u && writing && chipset->dsk_wstarted != 0u
+                && chipset->dsk_fifo_n == 0u && chipset->dsk_lencnt == 0u) {
+            /*
+             * 2. COMPLETION, and it is NOT GATED BY DMACON. At this
+             *    boundary nothing is queued and nothing is left to
+             *    fetch, and the last presented word has already had its
+             *    full period - so there is nothing for a suspend to
+             *    suspend. DSKBLK fires ONE PERIOD AFTER THE LAST TAKE,
+             *    so the drive has stored the last word before software
+             *    can react: vAmiga's own comment rejects its
+             *    alternative "because the disk IRQ would be triggered
+             *    before the last byte has been written". WinUAE
+             *    dissents by one period (DSKBLK at the take); vAmiga
+             *    dissents further (at the last fetch). Convention.
+             *
+             *    `dsk_synced` clears WITH `dsk_active`, as ratified
+             *    completion does in both directions.
+             */
+            chipset->intreq = (uint16_t)(chipset->intreq | AM_CHIPSET_INT_DSKBLK);
+            chipset->dsk_active = 0u;
+            chipset->dsk_synced = 0u;
+            *changed = 1;
+        } else if (chipset->dsk_active != 0u && writing && gate_open
+                   && chipset->dsk_wstarted != 0u) {
+            /*
+             * 3. OTHERWISE THE TAKE, and all four conditions are
+             *    required: armed, the write direction, the DMACON gate
+             *    (an ungated take would drain the queue during a
+             *    suspend - WinUAE disk.cpp:3962) and STARTED. When any
+             *    of them fails the boundary presents nothing and counts
+             *    nothing.
+             */
+            if (chipset->dsk_fifo_n > 0u) {
+                chipset->dsk_wout = chipset->dsk_fifo[0];
+                chipset->dsk_fifo[0] = chipset->dsk_fifo[1];
+                chipset->dsk_fifo[1] = chipset->dsk_fifo[2];
+                chipset->dsk_fifo_n--;
+                chipset->dsk_wout_valid = 1u;
+            } else if (chipset->dsk_lencnt > 0u
+                       && chipset->dsk_underruns < 0xFFFFu) {
+                /*
+                 * C-F2, DISCLOSED and SATURATING: the boundary presents
+                 * nothing. Reachable under the same condition as C-F1 -
+                 * a DMACON suspend covering a disk slot while the
+                 * transfer is active, at 76 CCK per word or slower.
+                 */
+                chipset->dsk_underruns++;
+            }
+        }
+    }
+
+    /*
+     * THE RUN CONDITION. The clock continues while a write is active or
+     * a word is presented, and stops otherwise - so a write re-armed as
+     * a READ stops it once the presented word finishes. A stopped clock
+     * keeps no phase (the field is zeroed rather than frozen, so two
+     * machines in the same state compare equal), and the next START
+     * gives it one.
+     */
+    if ((chipset->dsk_active != 0u && writing) || chipset->dsk_wout_valid != 0u) {
+        chipset->dsk_wser_cck =
+            (uint8_t)((chipset->dsk_wser_cck + 1u) % AM_CHIPSET_DSK_WSER_PERIOD);
+    } else {
+        chipset->dsk_wser_run = 0u;
+        chipset->dsk_wser_cck = 0u;
+    }
+}
+
 static void dsk_tick(am_chipset_t *chipset, const struct am_timing *timing,
                      struct am_memory *storage, int *changed)
 {
     uint16_t gate = (uint16_t)(AM_CHIPSET_DMACON_DMAEN | AM_CHIPSET_DMACON_DSKEN);
+    int gate_open = (chipset->dmacon & gate) == gate;
+    int writing = (chipset->dsk_len & AM_CHIPSET_DSKLEN_WRITE) != 0u;
+    int at_slot = (timing->hpos == AM_CHIPSET_DSK_SLOT0
+                   || timing->hpos == (uint16_t)(AM_CHIPSET_DSK_SLOT0 + 2u)
+                   || timing->hpos == (uint16_t)(AM_CHIPSET_DSK_SLOT0 + 4u));
+    int transferred = 0;
     uint16_t word = 0u;
 
-    if (chipset->dsk_active == 0u || (chipset->dmacon & gate) != gate) {
-        return;                 /* disarmed, or SUSPENDED - state holds */
-    }
-    if (timing->hpos != AM_CHIPSET_DSK_SLOT0
-            && timing->hpos != (uint16_t)(AM_CHIPSET_DSK_SLOT0 + 2u)
-            && timing->hpos != (uint16_t)(AM_CHIPSET_DSK_SLOT0 + 4u)) {
-        return;                 /* not one of the three fixed slots */
-    }
-    if (storage == NULL) {
-        return;                 /* the bench posture: nothing moves */
-    }
-
-    if ((chipset->dsk_len & AM_CHIPSET_DSKLEN_WRITE) != 0u) {
-        /*
-         * THE WRITE ENGINE (F-DK8, D4): "Disk write (RAM -> disk if 1)"
-         * (node0192's Table 8-6). One word out of chip RAM into the
-         * buffer, where the drive boundary's output side finds it.
-         * WORDSYNC does not gate a write - node0195 scopes it to
-         * "disk read of a word" (node0194) - so nothing here consults
-         * the sync state.
-         */
-        (void)am_memory_storage_read16(storage, chipset->dsk_pt, &word);
-        chipset->dsk_dat = word;
-        chipset->dsk_datpend = 1u;
-    } else {
-        /*
-         * THE READ ENGINE (D3). A word only moves if one has ARRIVED
-         * and not yet moved - which is exactly what `dsk_datpend`
-         * records, and why a slot that finds nothing pending does
-         * nothing at all rather than writing the buffer again.
-         */
-        if (chipset->dsk_datpend == 0u) {
-            return;
+    /*
+     * STEP 1 - THE SLOT. The ratified run condition, unchanged in
+     * meaning and now spelled as a condition rather than three early
+     * returns: the transfer acts only while the controller is ARMED and
+     * BOTH DMACON bits are set, only at one of the three fixed slots,
+     * and only with a storage view to move words through.
+     */
+    if (chipset->dsk_active != 0u && gate_open && at_slot && storage != NULL) {
+        if (writing) {
+            /*
+             * THE WRITE ENGINE (F-DK8, D4): "Disk write (RAM -> disk if
+             * 1)" (node0192's Table 8-6). One word out of chip RAM into
+             * the QUEUE - the fetch is CAPPED by the remaining length
+             * and by the room in the queue (WinUAE's cap,
+             * disk.cpp:5041-5053), where the ratified engine fetched at
+             * every slot. WORDSYNC does not gate a write - node0195
+             * scopes it to "disk read of a word" (node0194) - so
+             * nothing here consults the sync state.
+             *
+             * `dsk_dat` TAKES THE FETCHED WORD, which is the ratified
+             * site kept exactly (A1.2 item 2); the serializer's take
+             * below does not touch it. That is what makes DSKDATR
+             * (CC-27) and WORDEQUAL (M-8) follow the FETCH cadence
+             * during a write, leading the presented word by up to three.
+             */
+            if (chipset->dsk_lencnt > 0u && chipset->dsk_fifo_n < 3u) {
+                (void)am_memory_storage_read16(storage, chipset->dsk_pt, &word);
+                chipset->dsk_dat = word;
+                chipset->dsk_fifo[chipset->dsk_fifo_n] = word;
+                chipset->dsk_fifo_n++;
+                chipset->dsk_pt =
+                    (uint32_t)(chipset->dsk_pt + 2u) & AM_CHIPSET_BPL_PT_MASK;
+                chipset->dsk_lencnt--;
+                transferred = 1;
+            }
+            /*
+             * THE SERIALIZER START (A1.2 item 6), THIS MODEL'S OWN
+             * CONVENTION: after a fetch, the serializer starts once the
+             * queue holds THREE words, or holds EVERY REMAINING word.
+             * Arming falls anywhere in the slot window, so a serializer
+             * started earlier underruns - the revision 2 sweep's
+             * variant that started at the first $0B slot holding a word
+             * gave 1,784 underruns at 112 CCK. WinUAE's nearest
+             * analogue starts at the FIRST push and meets an empty FIFO
+             * only because its line's three requests are all granted
+             * within 4 CCK.
+             *
+             * A START THAT FINDS THE CLOCK STOPPED puts a boundary at
+             * this instant; ONE THAT FINDS IT RUNNING LEAVES THE PHASE
+             * ALONE, so a word still presented keeps its full period.
+             * Re-phasing instead lost 40,770 presented words over 2.55
+             * million measured write re-arms (A1.3). Arming alone never
+             * starts it.
+             */
+            if (chipset->dsk_wstarted == 0u
+                    && (chipset->dsk_fifo_n == 3u
+                        || (chipset->dsk_lencnt == 0u && chipset->dsk_fifo_n > 0u))) {
+                chipset->dsk_wstarted = 1u;
+                if (chipset->dsk_wser_run == 0u) {
+                    chipset->dsk_wser_run = 1u;
+                    chipset->dsk_wser_cck = 0u;
+                }
+            }
+        } else if (chipset->dsk_fifo_n > 0u) {
+            /*
+             * THE READ ENGINE (D3). The slot moves the OLDEST queued
+             * word; a slot that finds the queue empty does nothing at
+             * all and leaves itself open.
+             *
+             * THE WRITE ITSELF - R0416's structural centre, and the
+             * FIRST of the two calls to am_memory_storage_write16 in
+             * src/machine/ outside its own defining translation unit
+             * (R0426's blitter is the second; ADR-0031 Decision 9's
+             * "one licensed writer" became "two licensed writers, both
+             * in am_chipset.c" at ADR-0036 D5).
+             * tests/check_bus_discipline.sh's fourth check sweeps by
+             * TRANSLATION UNIT and so still holds unchanged - which is
+             * also why keeping the blitter in THIS file is load-bearing
+             * rather than merely economical.
+             */
+            (void)am_memory_storage_write16(storage, chipset->dsk_pt,
+                                            chipset->dsk_fifo[0]);
+            chipset->dsk_fifo[0] = chipset->dsk_fifo[1];
+            chipset->dsk_fifo[1] = chipset->dsk_fifo[2];
+            chipset->dsk_fifo_n--;
+            /*
+             * "After each transfer occurs, the value of the pointer is
+             * incremented" (node0192). The LENGTH is not decremented
+             * here: on a read it was counted at ADMISSION, which is
+             * what lets completion be "the slot that empties the queue
+             * with nothing left to admit".
+             */
+            chipset->dsk_pt =
+                (uint32_t)(chipset->dsk_pt + 2u) & AM_CHIPSET_BPL_PT_MASK;
+            transferred = 1;
+            if (chipset->dsk_fifo_n == 0u && chipset->dsk_lencnt == 0u) {
+                /*
+                 * DSKBLK, INTREQ bit 1, level 1: "when the DMA data is
+                 * finished (length=0) it causes a disk block interrupt"
+                 * (node0031). The controller stops and `dsk_synced`
+                 * clears WITH `dsk_active`.
+                 *
+                 * WHAT THE MODEL DOES NOT DO: the manual's step 5 -
+                 * "After the DMA is complete, set the DSKLEN register
+                 * back to $4000" - is the PROGRAM's, and this function
+                 * does not do it for them (m-17). `dsk_len` therefore
+                 * still has bit 15 set here, which is why ONE further
+                 * bit-15 write re-arms while the full pair is needed
+                 * again after the program's own $4000.
+                 *
+                 * AND THE DISCLOSURE (D5, bug 2): the model ALWAYS
+                 * reaches this point after exactly LENGTH words.
+                 * node0192 documents that on real hardware "the last
+                 * word in a disk-read DMA operation may not come in",
+                 * in which case the counter never reaches zero and
+                 * DSKBLK NEVER FIRES - software needs a timeout. That
+                 * divergence is recorded, not modelled.
+                 */
+                chipset->intreq = (uint16_t)(chipset->intreq | AM_CHIPSET_INT_DSKBLK);
+                chipset->dsk_active = 0u;
+                chipset->dsk_synced = 0u;
+                *changed = 1;
+            }
         }
+
         /*
-         * THE WRITE ITSELF - R0416's structural centre, and the FIRST of
-         * the two calls to am_memory_storage_write16 in src/machine/
-         * outside its own defining translation unit (R0426's blitter is
-         * the second; ADR-0031 Decision 9's "one licensed writer" became
-         * "two licensed writers, both in am_chipset.c" at ADR-0036 D5).
-         * tests/check_bus_discipline.sh's fourth check sweeps by
-         * TRANSLATION UNIT and so still holds unchanged - which is also
-         * why keeping the blitter in THIS file is load-bearing rather
-         * than merely economical.
+         * R0426 (ADR-0036 Decision 6) - THE SLOT IS SPENT, set at the
+         * ONE site where the channel ACTUALLY TRANSFERS: a read slot
+         * that moved a word, or a write slot that fetched one. A read
+         * slot with an empty queue, and - NEW, and the one observable
+         * A1 adds to the blitter's view - a WRITE slot with a full
+         * queue or nothing left to fetch, leave the slot OPEN, which is
+         * node012B's own rule ("If a device does not request one of its
+         * allocated time slots, the slot is open for other uses").
          */
-        (void)am_memory_storage_write16(storage, chipset->dsk_pt, chipset->dsk_dat);
-        chipset->dsk_datpend = 0u;
+        if (transferred) {
+            chipset->dma_slot_taken = 1u;
+        }
     }
 
     /*
-     * R0426 (ADR-0036 Decision 6) - THE SLOT IS SPENT. Set at the point
-     * the channel ACTUALLY TRANSFERS, which is here and not at the slot
-     * test above: a slot the controller reaches with nothing pending
-     * returns before this line and stays OPEN for the blitter, which is
-     * node012B's own rule ("If a device does not request one of its
-     * allocated time slots, the slot is open for other uses").
+     * STEP 2 - THE SERIALIZER BOUNDARY, outside every one of the slot
+     * step's conditions. This is what makes a write complete whatever
+     * the drive does, and whatever DMACON does to the last word.
      */
-    chipset->dma_slot_taken = 1u;
-
-    /*
-     * node0192, transcribed: "As each data word is transferred, the
-     * length value is decremented. After each transfer occurs, the
-     * value of the pointer is incremented. ... When the length value
-     * counts down to 0, the transfer stops."
-     *
-     * DECREMENT THEN TEST, which is where a LENGTH of 0 gets its
-     * behaviour: the counter wraps and runs 65,536 words. That is
-     * F-17's shape - AUDxLEN's counter has exactly the same arithmetic
-     * - and no clamp is invented, because none is documented.
-     */
-    chipset->dsk_pt = (uint32_t)(chipset->dsk_pt + 2u) & AM_CHIPSET_BPL_PT_MASK;
-    chipset->dsk_lencnt = (uint16_t)(chipset->dsk_lencnt - 1u);
-    if (chipset->dsk_lencnt == 0u) {
-        /*
-         * DSKBLK, INTREQ bit 1, level 1: "when the DMA data is finished
-         * (length=0) it causes a disk block interrupt" (node0031). The
-         * controller stops and `dsk_synced` clears WITH `dsk_active`.
-         *
-         * WHAT THE MODEL DOES NOT DO: the manual's step 5 - "After the
-         * DMA is complete, set the DSKLEN register back to $4000" - is
-         * the PROGRAM's, and this function does not do it for them
-         * (m-17). `dsk_len` therefore still has bit 15 set here, which
-         * is why ONE further bit-15 write re-arms while the full pair
-         * is needed again after the program's own $4000. Both halves
-         * are asserted in the acceptance suite.
-         *
-         * AND THE DISCLOSURE (D5, bug 2): the model ALWAYS reaches this
-         * point after exactly LENGTH transfers. node0192 documents that
-         * on real hardware "the last word in a disk-read DMA operation
-         * may not come in", in which case the counter never reaches
-         * zero and DSKBLK NEVER FIRES - software needs a timeout. That
-         * divergence is recorded, not modelled: always-happens would be
-         * fabrication and randomly would break Reproducibility and the
-         * thirteen determinism memcmps.
-         */
-        chipset->intreq = (uint16_t)(chipset->intreq | AM_CHIPSET_INT_DSKBLK);
-        chipset->dsk_active = 0u;
-        chipset->dsk_synced = 0u;
-        *changed = 1;
-    }
+    dsk_serializer_boundary(chipset, changed);
 }
 
 

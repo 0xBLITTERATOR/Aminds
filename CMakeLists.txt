@@ -1892,6 +1892,32 @@ target_compile_definitions(test_serial_quiescence
 add_executable(test_disk_dma tests/machine/test_disk_dma.c)
 target_link_libraries(test_disk_dma PRIVATE aminds_machine)
 
+# R0464 (ADR-0031 Amendment A1, RATIFIED 2026-09-16; Platform Input
+# milestone): THE DISK CONTROLLER FIFO and the controller's own write
+# serializer clock. Two targets from ONE source, which is the
+# specification's own shape (specs/disk_controller_fifo.md Sec 7.1):
+#
+#   test_disk_fifo       - the `verify` matrix, pre-declared against a
+#                          60 s budget in A1.5 and measured at Gate 3.
+#                          Runs in `verify` like every other suite.
+#   test_disk_fifo_full  - the SAME source with -DAM_DISK_FIFO_FULL_MATRIX,
+#                          which opens the full period grid (every period
+#                          from 100 to 120 CCK, both line models, every
+#                          arming CCK and phase). DECLARED BUT NOT IN
+#                          `verify`: it is Gate 4's run, and it would cost
+#                          minutes rather than seconds.
+#
+# THE ORACLE IS IN THE TEST SOURCE - an event model of A1's rules, which
+# the unit under test must match case by case. NO EXTERNAL ORACLE COVERS
+# ANY OF IT: SingleStepTests and MCL68 are CPU-only and never touch
+# $DFF000 or Paula, and no emulator runs A1's combination of rules.
+add_executable(test_disk_fifo tests/machine/test_disk_fifo.c)
+target_link_libraries(test_disk_fifo PRIVATE aminds_machine)
+
+add_executable(test_disk_fifo_full tests/machine/test_disk_fifo.c)
+target_compile_definitions(test_disk_fifo_full PRIVATE AM_DISK_FIFO_FULL_MATRIX)
+target_link_libraries(test_disk_fifo_full PRIVATE aminds_machine)
+
 # R0452 (ADR-0055, Historical Boot milestone): the disk sense lines - the
 # internal drive DF0, present and empty, answering on CIA-A PA2-PA5 when
 # CIA-B's SEL0* selects it, derived from PB3's pin immediately before
@@ -2885,6 +2911,7 @@ add_test(NAME audio_dma COMMAND test_audio_dma)
 add_test(NAME audio_quiescence COMMAND test_audio_quiescence)
 add_test(NAME audio_output COMMAND test_audio_output)
 add_test(NAME disk_dma COMMAND test_disk_dma)
+add_test(NAME disk_fifo COMMAND test_disk_fifo)
 add_test(NAME disk_sense COMMAND test_disk_sense)
 add_test(NAME blitter COMMAND test_blitter)
 add_test(NAME blitter_line_kickstart COMMAND test_blitter_line_kickstart)
@@ -3214,6 +3241,8 @@ add_custom_target(verify
     COMMAND $<TARGET_FILE:test_audio_output>
     COMMAND ${CMAKE_COMMAND} -E echo "Running Custom Chipset - disk DMA, the double-write arming interlock, the drive boundary and the first memory-writing DMA channel in the model - test suite..."
     COMMAND $<TARGET_FILE:test_disk_dma>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running Platform Input - the disk controller FIFO and the controller's own write serializer clock, against an event model of ADR-0031 Amendment A1's rules as oracle - test suite..."
+    COMMAND $<TARGET_FILE:test_disk_fifo>
     COMMAND ${CMAKE_COMMAND} -E echo "Running Historical Boot - the disk sense lines: the internal drive DF0 present and empty, CIA-A PA2-PA5 derived from CIA-B SEL0* before every guest read - test suite..."
     COMMAND $<TARGET_FILE:test_disk_sense>
     COMMAND ${CMAKE_COMMAND} -E echo "Running Custom Chipset - the serial UART, the first bit-serial machinery in the model and its first character-stream boundary - test suite..."
@@ -3386,7 +3415,7 @@ add_custom_target(verify
             test_esync_access test_iack_esync test_agnus_skeleton test_bitplane_dma
             test_copper test_sprite_dma test_audio_dma test_audio_quiescence
             test_audio_output
-            test_disk_dma test_disk_sense
+            test_disk_dma test_disk_fifo test_disk_fifo_full test_disk_sense
             test_blitter test_blitter_line_kickstart
             test_denise_playfield test_denise_sprites
             test_denise_collisions test_denise_quiescence

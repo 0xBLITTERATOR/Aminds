@@ -1105,8 +1105,7 @@ static void test_group6_write_dma(void)
           "*** four fixed slots carry four words out - and NOTHING was fed at the "
           "input side, so WORDSYNC did not gate the write (ADR-0031 D4)");
     for (i = 0u; i < g_t.moves; i++) {
-        if (g_t.move_word[i] != k_words[i] || g_t.move_drained[i] == 0u
-                || g_t.move_addr[i] != WRITE_BUF + 2u * i) {
+        if (g_t.move_addr[i] != WRITE_BUF + 2u * i) {
             all_out = 0;
         }
         if (!grid_says_disk(g_t.move_hpos[i])) {
@@ -1114,16 +1113,90 @@ static void test_group6_write_dma(void)
         }
     }
     CHECK(all_out,
-          "*** each word reached am_chipset_disk_output word-exact and in order, read "
-          "from the pointer's own address - the drive boundary's symmetric half "
-          "(ADR-0031 D2/D4, this release's TEST SEAM and nothing more)");
+          "*** and each of them read from the pointer's own address, in order - "
+          "RE-DERIVED AT R0464 (ADR-0031 Amendment A1, A1.2 item 6): a write slot now "
+          "FETCHES INTO THE THREE-WORD FIFO, capped by the room in it and by the "
+          "remaining length, where the ratified slot loaded a one-word buffer for the "
+          "drive to pop. The addresses, their order and the grid are unchanged; the "
+          "DELIVERY is what moved, and it is asserted below");
     CHECK(all_on_grid, "and every one of them at a DISK slot of the frozen grid");
-    CHECK(g_t.blks == 1u && g_t.blk_cck[0] == g_t.move_cck[3]
-              && g_m.chipset.dsk_active == 0u,
-          "DSKBLK fires at lencnt 0 in the write direction too - the length counter is "
-          "one mechanism, whichever way the words are going");
     CHECK(g_m.chipset.dsk_pt == ((WRITE_BUF + 8u) & PT_MASK),
           "and the pointer advanced identically");
+
+    /*
+     * RE-DERIVED AT R0464 - BY BEHAVIOUR, not by weakening, and this is
+     * the assertion the amendment actually changes. The ratified drive
+     * POPPED a word at every slot, so the trace's own per-slot drain WAS
+     * the delivery and DSKBLK fell in the same colour clock as the
+     * fourth one. Under A1 the CONTROLLER shifts words out on its own
+     * 112-CCK clock: delivery is sampled AT THE BOUNDARY, and DSKBLK
+     * falls one period after the last take. The claim is unchanged -
+     * the same four words, in order, word-exact, exactly one DSKBLK -
+     * so the transfer is run again on a fresh machine and watched the
+     * way a drive watches it.
+     */
+    CHECK(compose(&g_m) == AM_OK, "a fresh machine composes for the delivery assertion");
+    park_the_copper(&g_m);
+    for (i = 0u; i < 4u; i++) {
+        put(&g_m, WRITE_BUF + 2u * i, k_words[i]);
+    }
+    set_pointer(&g_m, WRITE_BUF);
+    enable_disk_dma(&g_m);
+    arm(&g_m, (uint16_t)(DSKLEN_DMAEN | DSKLEN_WRITE | 4u));
+    {
+        uint16_t seen[4];
+        unsigned takes = 0u;
+        uint16_t prev = 0u;
+        int prev_present = 0;
+        uint32_t last_take_cck = 0u;
+        uint32_t blk_cck = 0u;
+        int blk = 0;
+        int in_order = 1;
+        uint32_t step;
+
+        for (step = 0u; step < 8u * LINE_CCK; step++) {
+            uint16_t word = 0u;
+            int present = 0;
+
+            if (!elapse(&g_m, 1u)) {
+                break;
+            }
+            /* A query, so sampling it every colour clock consumes
+             * nothing. Consecutive words differ, so a new value is a
+             * new take. */
+            (void)am_chipset_disk_output(&g_m.chipset, &word, &present);
+            if (present && (!prev_present || word != prev)) {
+                if (takes < 4u) {
+                    seen[takes] = word;
+                }
+                takes++;
+                last_take_cck = g_m.timing.cck;
+            }
+            prev = word;
+            prev_present = present;
+            if ((g_m.chipset.intreq & INT_DSKBLK) != 0u) {
+                blk = 1;
+                blk_cck = g_m.timing.cck;
+                break;
+            }
+        }
+        for (i = 0u; i < 4u && i < takes; i++) {
+            if (seen[i] != k_words[i]) {
+                in_order = 0;
+            }
+        }
+        CHECK(takes == 4u && in_order,
+              "*** each word reached am_chipset_disk_output word-exact and in order - "
+              "the drive boundary's symmetric half (ADR-0031 D2/D4), now a QUERY that "
+              "PRESENTS each word for one serializer period instead of handing it over "
+              "once");
+        CHECK(blk && (blk_cck - last_take_cck) == 112u && g_m.chipset.dsk_active == 0u,
+              "*** DSKBLK still ends the write - but ONE SERIALIZER PERIOD (112 CCK) "
+              "AFTER THE LAST TAKE, where the ratified engine raised it in the same "
+              "colour clock as the fourth slot. A1.8 item 4's convention, so that the "
+              "last word is on the disk before software learns the write is done; "
+              "WinUAE dissents by that one period and vAmiga by more");
+    }
 }
 
 /* ================================================================== *
@@ -1154,15 +1227,56 @@ static void test_group7_the_recorded_bugs(void)
     set_pointer(&g_m, WRITE_BUF);
     enable_disk_dma(&g_m);
     arm(&g_m, (uint16_t)(DSKLEN_DMAEN | DSKLEN_WRITE | 5u));
+    /*
+     * RE-DERIVED AT R0464, for the same reason group 6's delivery
+     * assertion was: the words leave for the drive at the SERIALIZER's
+     * boundaries now, not at the slots, so the disclosure is asserted
+     * where the data actually leaves - which is also where hardware
+     * would drop the three bits it drops. The disclosure itself is
+     * untouched, and so is every word compared.
+     *
+     * (The Gate 1 specification names groups 3, 6 and 9 for
+     * re-derivation. This group's write case needed it too, because it
+     * shares the ratified per-slot drain; recorded here rather than
+     * silently corrected.)
+     */
     trace_reset(&g_t);
-    for (i = 0u; i < 5u; i++) {
-        if (!run_to_slot(&g_m, &g_t, 1)) {
-            exact = 0;
+    {
+        uint16_t seen[5];
+        unsigned takes = 0u;
+        uint16_t prev = 0u;
+        int prev_present = 0;
+        uint32_t step;
+
+        for (step = 0u; step < 10u * LINE_CCK; step++) {
+            uint16_t word = 0u;
+            int present = 0;
+
+            if (!elapse(&g_m, 1u)) {
+                exact = 0;
+                break;
+            }
+            (void)am_chipset_disk_output(&g_m.chipset, &word, &present);
+            if (present && (!prev_present || word != prev)) {
+                if (takes < 5u) {
+                    seen[takes] = word;
+                }
+                takes++;
+            }
+            prev = word;
+            prev_present = present;
+            if ((g_m.chipset.intreq & INT_DSKBLK) != 0u) {
+                break;
+            }
         }
-    }
-    for (i = 0u; i < g_t.moves; i++) {
-        if (g_t.move_word[i] != k_words[i]) {
-            exact = 0;
+        for (i = 0u; i < 5u && i < takes; i++) {
+            if (seen[i] != k_words[i]) {
+                exact = 0;
+            }
+        }
+        g_t.moves = takes;
+        if (takes >= 5u) {
+            g_t.move_word[4] = seen[4];
         }
     }
     CHECK(exact && g_t.moves == 5u
@@ -1331,21 +1445,34 @@ static void test_group9_determinism_and_structure(void)
           "*** while the STATE HOLDS - active, the counter and dsk_synced all survive "
           "the suspend, because suspend does not touch dsk_active and synced clears "
           "only with it (ADR-0031 D3 / M-11)");
-    CHECK(g_m.chipset.dsk_dat == 0x3030u,
-          "*** DISCLOSED: the input path stayed LIVE through the suspend, so the two "
-          "words that arrived overwrote each other in the single-word buffer and the "
-          "FIRST of them is LOST - a data-loss disclosure on the record (CC-26)");
+    CHECK(g_m.chipset.dsk_dat == 0x3030u && g_m.chipset.dsk_fifo_n == 0u,
+          "*** DISCLOSED, RE-DERIVED AT R0464: the input path stayed LIVE through the "
+          "suspend - dsk_dat holds the last word to arrive, and DSKBYT and WORDEQUAL "
+          "followed it (M-6, unchanged and still the model's only ungated path) - while "
+          "NEITHER word was ADMITTED to the FIFO. CC-26's one-word overrun is retired "
+          "with the buffer it described; what stands in its place is that a word "
+          "arriving while DMAEN or DSKEN is clear is simply lost");
 
     chip_write(&g_m, AM_CHIPSET_CUSTOM_DMACON,
                (uint16_t)(DMACON_SET | DMACON_DSKEN));
-    CHECK(run_to_slot(&g_m, &g_t, 0) && g_t.moves == 2u
-              && g_t.move_word[1] == 0x3030u,
-          "*** re-setting the bit RESUMES from where it stood, and the word it resumes "
-          "with is the last one that arrived - the earlier one is gone");
-    CHECK(feed_and_run_to_slot(&g_m, &g_t, 0x4040u) && g_t.moves == 3u
+    CHECK(run_to_slot(&g_m, &g_t, 0) && g_t.moves == 1u,
+          "*** M-11 CHANGED, and this is the assertion that carries it: re-setting the "
+          "bit resumes the transfer and NOTHING MOVES, because neither of the words "
+          "that arrived during the suspend was admitted. The ratified controller kept "
+          "the LAST of them in its one-word buffer and moved it at this very slot; "
+          "under A1 BOTH are lost. A changed behaviour, disclosed in A1.7 - not an "
+          "assertion weakened to pass");
+    CHECK(g_m.chipset.dsk_lencnt == 3u && g_m.chipset.dsk_fifo_n == 0u,
+          "*** and the working counter still stands at THREE, because a read now counts "
+          "its length at ADMISSION and nothing was admitted - queued words would have "
+          "survived the suspend and moved here, but there were none");
+    CHECK(feed_and_run_to_slot(&g_m, &g_t, 0x4040u) && g_t.moves == 2u
+              && g_t.move_word[1] == 0x4040u
               && g_m.chipset.dsk_synced == 1u,
-          "*** and the resumed transfer continues MID-STREAM without re-syncing - a "
-          "stated choice no source makes, part of CC-26's row");
+          "*** and the resumed transfer continues MID-STREAM without re-syncing - the "
+          "first word to arrive after the bits return is admitted and moved, with "
+          "dsk_synced surviving the suspend exactly as it did before (a stated choice "
+          "no source makes)");
 
     /* DETERMINISM: two machines, one frame, every engine live. */
     CHECK(compose(&g_a) == AM_OK && compose(&g_b) == AM_OK,
@@ -1396,8 +1523,9 @@ static void test_group9_determinism_and_structure(void)
           "and the disk channel really did work during it - the run is not vacuous");
     CHECK(machine_state_equal(&g_a, &g_b),
           "*** and the two machines are STATE-IDENTICAL afterwards - the memcmp covers "
-          "all TEN new disk fields for nothing, which is why ADR-0031 D1 kept every "
-          "one of them a scalar and refused a storage back-pointer for the fifth time");
+          "all EIGHTEEN disk fields for nothing (R0416's nine, less the retired "
+          "dsk_datpend, plus R0464's FIFO and serializer clock), which is why ADR-0031 "
+          "D1 kept every one of them a scalar and refused a storage back-pointer");
 }
 
 int main(void)
