@@ -1,10 +1,10 @@
 # ADR-0061 — The drive and the medium: DF0 with a diskette
 
-- **Status:** **DRAFT, revision 7, 2026-09-16. Awaiting Gate 2 attempt 6.**
-  - Gate 2 attempts 1–5 (blind, Opus) returned **FAIL**; attempt 5 found the ADR architecturally ready, with defects only in how evidence and measurement were stated. Every finding is
+- **Status:** **DRAFT, revision 8, 2026-09-16. Gate 2 attempt 6 PASS WITH CONDITIONS; its conditions are applied (the reviewer judged a seventh attempt unwarranted). AWAITING FRANCESCO.**
+  - Gate 2 attempts 1–5 (blind, Opus) returned **FAIL**; attempt 6 returned **PASS WITH CONDITIONS**, with every finding at text level. Every finding is
     mapped to its repair in
     `releases/R0462_Drive_And_Medium/docs/gate2_attempt1_disposition.md`,
-    `gate2_attempt2_disposition.md`, `gate2_attempt3_disposition.md`, `gate2_attempt4_disposition.md` and `gate2_attempt5_disposition.md`.
+    `gate2_attempt2_disposition.md`, `gate2_attempt3_disposition.md`, `gate2_attempt4_disposition.md`, `gate2_attempt5_disposition.md` and `gate2_attempt6_disposition.md`.
   - **The controller FIFO lives in R0464's ADR-0031 Amendment A1**
     (**revision 6, RATIFIED by Francesco 2026-09-16**), under §28.3. This ADR uses the controller's drive boundary as that amendment defines it, now against ratified text. Attempts 3 and 4 ran in parallel with A1's own attempts, which is how A1's serializer defect was found.
 - **Release:** R0462, milestone Platform Input.
@@ -18,7 +18,7 @@
   configured, and every Gate 2 run so far also had effort unconfigured
   (recorded as unknown).
 - **Depends on:**
-  - **ADR-0031 Amendment A1** (R0464, proposed): the FIFO, the controller's
+  - **ADR-0031 Amendment A1** (R0464, revision 6, **ratified 2026-09-16**): the FIFO, the controller's
     own write serializer clock, and the semantics of
     `am_chipset_disk_input`, `am_chipset_disk_output` and
     `am_chipset_disk_write_state`. R0464 is integrated first.
@@ -255,7 +255,7 @@ Francesco's constraints:
      the drive tick (D4.1).
    - **ADR-0055's options, disposed of.** E2 rejected per-CCK *derivation*
      of the sense lines on cost (`0055:347-348`). The drive needs a per-CCK
-     tick for rotation (G2b); its always-paid cost is bounded by D4.5's
+     tick for rotation (G2b); its always-paid cost is bounded by D4.6's
      pre-declared criterion, with a named fallback. The sense lines stay
      derived at the PRA read (E5). E3, a CIA input-provider callback, is
      not taken: it would move board wiring into the chip's interface.
@@ -317,8 +317,12 @@ Francesco's constraints:
      keeps applying SEL0\* (`sel0 ? 0x3Cu : value`).
    - **ADR-0055 D5's cases are re-derived, not re-run unchanged.** With a
      drive at cylinder 0, TK0\* is low, so a composed machine reads `$28`
-     where `tests/machine/test_disk_sense.c:384` expects `$38`. Gate 3 lists
-     every changed assertion with its reason.
+     where `tests/machine/test_disk_sense.c:384` expects `$38`. The bulk of
+     the changed assertions are the eight `SENSE_DF0` comparisons, whose
+     macro is `0x0Eu` with the comment *"CHNG\* low, the rest high"*
+     (`test_disk_sense.c:74`): with a drive at cylinder 0 the comment is
+     wrong and the value becomes `0x0Au`, and `:420` also asserts the cache
+     `== 0xFBu`. Gate 3 lists every changed assertion with its reason.
    - **No two-way coupling.** The chipset reads no `am_drive_t` field and
      the drive reads no `am_chipset_t` field (D4.4); D7.1(f) checks both.
 
@@ -391,7 +395,7 @@ Francesco's constraints:
    - **The model's reading.** The drive calls `am_chipset_disk_input` only
      in the D4.1 state, so no word arrives, and a read armed with DF0
      deselected, stopped or empty waits.
-      - **What the emulators do.** Row 1 is Paula-side behaviour (what the
+   - **What the emulators do.** Row 1 is Paula-side behaviour (what the
      serializer assembles with no drive), admitted under ADR-0027 A1.6(2) at
      hypothesis grade. Rows 2 and 3 come from the emulators' own drive
      models (`FloppyDrive::read8`, WinUAE's `drive_empty`), which ADR-0060 S6
@@ -404,7 +408,7 @@ Francesco's constraints:
      | selected, motor off | random bits, `disk_doupdate_read_nothing` (`:4657-4660`, `:4245-4277`) | the same disk byte repeated: `read8AndRotate` rotates only `if (motor)` (`FloppyDrive.cpp:811-812`) |
      | selected, motor on, empty | zero bits: `if (!isempty)` adds no bit (`:4299`, `:4310`) | `$FF` bytes: `if (!disk) return 0xFF` (`FloppyDrive.cpp:799`) |
 
-          **On the operative question the dissent is unanimous in all three
+     **On the operative question the dissent is unanimous in all three
      cases:** both emulators deliver *some* word to the controller, so a
      non-sync read completes (vAmiga `DiskController.cpp:383-406`; WinUAE via
      `doreaddma`). They disagree only on the **content**, and for a
@@ -415,9 +419,10 @@ Francesco's constraints:
        word's two bytes differ. The observable difference from I-DM5 is
        therefore confined to non-sync reads, plus WinUAE's motor-off random
        bits, which could match by chance.
-   - **Why I-DM5 is kept (alternatives K and M).** No source decides the
-     question, and the emulators disagree with each other in two of the
-     three cases. Taking either would import a guess. Delivering words
+   - **Why I-DM5 is kept (alternatives K and M).** No source decides the question, and the emulators disagree with each other in two of the
+     three cases (rows 2–3, recorded and not admitted, are used here only to
+     show that no emulator reading is safe to import, never to decide
+     behaviour). Taking either would import a guess. Delivering words
      without a drive would also mean extending A1's controller clock to
      reads, which A1 does not specify, for a behaviour no source describes
      (§6.5). The interpretation stays open with a hardware trigger.
@@ -451,10 +456,19 @@ Francesco's constraints:
    attempt 2, C-9).
    - **The always-paid cost.** Five pin bits sampled per CCK, about 3.5
      million times a second, even with the motor off.
-   - **Criteria (Gate 4)**, from Francesco's 2026-09-04 ruling that
+   - **Criterion (Gate 4)**, from Francesco's 2026-09-04 ruling that
      real-time speed is fidelity:
      - **Mean:** RTF-3, busy+output ≥ **1.15×** real time, with the drive
        tick live and a medium inserted, against the frozen RTF-3 workload.
+     - **Where it is measured** (Gate 2 attempt 6, A6-C1). RTF-3's workload is
+       the R-PO +pacing stage, which is compiled out of the Kickstart image
+       (`main.c:848`), while the only insert site in the project is R0463's,
+       inside the Kickstart stage (`0059:211-212`). The reading is therefore
+       taken in the **standard (non-Kickstart) image's R-PO +pacing stage**,
+       with a zero-filled static `am_disk_medium_t` inserted before the stage
+       and the drive tick live — no SD card and no R0463. **R0462 Gate 3 adds
+       that static medium and the one insert call**, so the criterion stays
+       this release's own and is not blocked by R0463.
      - **Worst case: a residual, not a criterion** (Francesco's decision,
        2026-09-16, after Gate 2 attempt 5). The 1.15× mean is *"an
        AVERAGE-headroom necessary condition"* that does not prove every field
@@ -469,8 +483,9 @@ Francesco's constraints:
        `lead_min5_us=-8535`,
        `releases/R0454_Audio_DMA_Delivery/tests/target/09-R0454a3b_boot4_ks_d8.log:45`),
        while ADR-0059 D3 deliberately places write-back stops outside that
-       window (`0059:221-225`). Gate 4 still **reports** the reading beside
-       RTF-3, as information.
+       window (`0059:221-225`). Gate 4 still **reports** that reading as
+       information, taken in the Kickstart stage of Francesco's board
+       session — the same sitting as RTF-3, not the same run.
    - **Fallback, if the criterion fails.** Event-sampled pins: PB0–PB3
      and PB7 change only through CIA-B PRB/DDRB writes and CIA reset, and
      PB7 matters only at a SEL0\* edge. ADR-0055 E1's objection, that the
@@ -616,8 +631,9 @@ Francesco's constraints:
        (I-DM5);
      - no `am_chipset_disk_input` call while the controller writes (D4.1);
      - a write re-armed as a write: its pre-start gap ending the run and the
-       new words opening a new one, and the no-gap phases continuing it; a
-       write re-armed as a read, a disarm, a RESET instruction mid-write, `am_machine_reset`
+       new words opening a new one, and the no-gap phases continuing it; a write re-armed
+       as a read, a disarm (and a disarm followed by a write armed ≤ 112 CCK
+       later, whose run continues), a RESET instruction mid-write, `am_machine_reset`
        mid-write, `am_machine_shutdown` with a dirty track, and a C-F2 gap:
        each decodes its run (D5.2);
      - a write longer than one revolution whose seam falls inside a sector,
@@ -719,6 +735,9 @@ Francesco's constraints:
     `am_machine_init`;
   - a new translation unit, `src/machine/am_drive.c`, and a public header,
     `include/aminds/am_drive.h`;
+  - `src/hal/rpi4/main.c` gains a zero-filled static `am_disk_medium_t` and
+    one insert call before the R-PO +pacing stage, for D4.6's Gate 4 reading
+    (no HAL **header** changes);
   - `enter_one_cck` gains one call; the bus gains `am_bus_drive_attach` and
     `am_bus_drive_sense_bits`, and the drive `am_drive_sense_bits`;
   - `src/machine/am_drive.c` joins `tests/check_bus_discipline.sh` checks
@@ -814,7 +833,7 @@ Francesco's constraints:
      and keeps the bus a bookkeeping component.
    - **Alternatives:** in the chipset, with an exemption amending ADR-0023
      D6; by value on the bus (revision 3).
-         - **Cost:** four machine entry points gain a drive call; the bus gains one
+   - **Cost:** four machine entry points gain a drive call; the bus gains one
      wiring pointer, `am_bus_drive_attach` and `am_bus_drive_sense_bits`;
      `enter_one_cck` gains the drive call.
 3. **D4.2: the write completes without the drive.**
@@ -828,7 +847,7 @@ Francesco's constraints:
    - **Why:** only a selected drive drives the read line, no source says what
      Paula assembles from an undriven one, and the two emulators disagree
      with each other in two of the three cases.
-      - **Alternatives:** zero words for a deselected DF0, which is what **both**
+   - **Alternatives:** zero words for a deselected DF0, which is what **both**
      emulators do; either emulator's full per-case behaviour (they differ on
      content with the motor off and with an empty drive).
    - **Cost:** a read armed on a deselected, stopped or empty drive waits,

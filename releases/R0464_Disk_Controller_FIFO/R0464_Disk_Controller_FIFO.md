@@ -50,6 +50,11 @@ never completed. Revision 4 gives the controller its own serializer clock and
 answers attempt 3's conditions. Its sweep is
 `docs/analysis/fifo_rule_sweep_rev4.c`. Attempt 4 FAIL (a false WinUAE citation; the clock's phase at a re-arm; the matrix budget) → revision 5 (keep-phase clock, re-arm sweep `fifo_rule_sweep_rev5.c`). **Attempt 5 PASS WITH CONDITIONS** (text and test plan only) → revision 6 applies them. **RATIFIED by Francesco 2026-09-16** ("Ratifico A1 rev 6"), after ADR-0061's attempt 5 raised no A1 point. **Gate 1 CLOSED 2026-09-16** (`specs/disk_controller_fifo.md`: the state and its layout, the boundary's three entries with `am_chipset_disk_output` as a query, the read and write rules, the clock's phase and run conditions, the order inside the tick, the pre-declared `verify` matrix of ≈ 43 s with its cut order, and the two test targets). **Next: Gate 3** (Opus, rule 13), integrated before R0462.
 
+**Owed at Gate 5** (from ADR-0061's Gate 2 attempt 6 sweep): A1's steady-state
+paragraphs state contiguity unqualified, while its own Register row discloses
+the re-arm gaps. The Gate 5 annotation carries ADR-0061's qualifier, so the
+two documents do not read differently in isolation.
+
 ## What Gate 0 owed (answered in `docs/research_gate0.md`)
 
 These come from ADR-0061 Gate 2 attempt 1: **B-1, B-2, B-5, C-7**. Each needs

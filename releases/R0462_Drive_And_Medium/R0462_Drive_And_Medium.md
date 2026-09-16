@@ -122,8 +122,11 @@ confirmed by Kickstart 1.3 actually accepting a synthesised track.
 
 ## Status (2026-09-15)
 
-- **ADR-0061, draft revision 2:** Gate 2 attempt 1 (blind, Opus) returned
-  **FAIL** (`docs/gate2_review_attempt1.md`).
+- **ADR-0061, draft revision 8 (2026-09-16):** Gate 2 attempts 1–5 (blind,
+  Opus) returned FAIL, attempt 6 **PASS WITH CONDITIONS** with its conditions
+  applied (`docs/gate2_review_attempt{1,2,3,4,5,6}.md` and the matching
+  dispositions). **Awaiting Francesco's ratification.** ADR-0031 Amendment A1
+  (R0464), which this release depends on, was ratified 2026-09-16.
 - **The controller FIFO was split out** into its own release, **R0464**,
   under §28.3. It owns ADR-0031 Amendment A1 (proposed), and R0462 depends
   on it.
@@ -162,9 +165,11 @@ forbids, and he has now rejected it explicitly for this subsystem.
 - It made **writing** a question, and Francesco closed it the same day:
   *"la persistenza è un requisito non negoziabile."* R0463 writes the
   image back in place at a stop point (ADR-0059 revision 4). **This
-  release therefore owes R0463 four things** (ADR-0059 D10): the
-  medium's storage for the image's 901,120 bytes, a writes-quiet query,
-  an eject/insert interface, and the decoder of the guest's written MFM.
+  release therefore owes R0463 six things** (ADR-0059 D10,
+  `0059:553-563`): the medium's storage for the image's 901,120 bytes, an
+  insert call usable between reset and the first step, a writes-quiet query,
+  a change indicator since a given mark, an eject/insert interface, and the
+  decoder of the guest's written MFM.
   *(Corrected 2026-09-13: this bullet said R0463 "opens read-only", which
   stopped being true on 2026-09-12 — Gate 2 attempt 2 on R0463, C-12.)*
 
