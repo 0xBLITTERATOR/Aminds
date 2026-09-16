@@ -227,11 +227,21 @@ record and are not test code.
 
 | part | grid | cases | cost |
 |---|---|---|---|
-| PAL at 112 CCK | every arming CCK over a line pair (454) × every phase (112) × lengths 1–3 and 12 × both same-CCK orders × both directions | ≈ 8.1×10⁵ | ≈ 28 s |
+| PAL at 112 CCK | every arming CCK over **one line (227)** × every phase (112) × lengths 1–3 and 12 × both same-CCK orders × both directions | ≈ 4.1×10⁵ | ≈ 14 s |
 | PAL 100/120 and NTSC (both parities) 100/112/120 | every seventh arming CCK and phase; **writes only at 112 CCK** (C-F3), reads at every listed period | ≈ 1.0×10⁵ | ≈ 4 s |
 | lengths 4–7 | PAL 112 CCK, every seventh arming CCK and phase | ≈ 1.7×10⁴ | ≈ 0.6 s |
 | write re-armed while active | 33 arming CCKs × 24 offsets × 16 phases × 3 lengths × 2 orders | ≈ 7.6×10⁴ | ≈ 5 s |
-| disarm, then arm a write | 33 × 6 offsets × 8 gaps × 16 × 3 × 2 | ≈ 7.6×10⁴ | ≈ 5 s |
+| disarm, then arm a write | 33 × 6 offsets × 8 gaps × 16 × 3 × 2 | **1.5×10⁵** | ≈ 10 s |
+
+**Why PAL sweeps 227 and not 454** (Gate 3's finding): on PAL every line is
+227 CCK, so arming at X and at X + 227 is the same configuration. A1.5's
+"over one line pair" doubles the work without adding a case. NTSC keeps 454,
+because its lines alternate 228/227 and the two halves differ.
+
+**The disarm-then-arm row is 1.5×10⁵, not the ≈ 7.6×10⁴ A1.5 states** — its
+own enumeration multiplies to 152,064. A1 is ratified text, so the figure
+stands there and is corrected here, with an erratum recorded for A1's Gate 5.
+Neither correction changes a rule or a case.
 
 If Gate 3 measures over budget, cases leave `verify` in this order, each
 move recorded: NTSC, then PAL 100/120, then lengths 4–7. **PAL 112 and the
@@ -268,9 +278,16 @@ re-arm scenarios never leave.**
 ### 7.5 The ratified suite, re-derived by behaviour
 
 `tests/machine/test_disk_dma.c` groups 3 (`:820`), 6 (`:1070`, whose harness
-drains the output at every fetch, `:381-393`) and 9 (`:1274`, whose resume
-assertion `:1341-1344` changes with M-11). Every changed assertion is listed
-with its reason at Gate 3.
+drains the output at every fetch, `:381-393`), **7** (decision 5's bug 1
+delivery, found at Gate 3: A1 changes the instant, so its assertion is
+re-derived too) and 9 (`:1274`, whose resume assertion `:1341-1344` changes
+with M-11 — under A1 **both** suspended arrivals are lost, not only the
+first). Group 3 needs no change. Every changed assertion is listed with its
+reason at Gate 3.
+
+*(A1.5 lists groups 3, 6 and 9; group 7 is this file's Gate 1 addition, found
+when Gate 3 re-derived by behaviour. It weakens no assertion: it follows a
+behaviour A1 changes.)*
 
 ---
 

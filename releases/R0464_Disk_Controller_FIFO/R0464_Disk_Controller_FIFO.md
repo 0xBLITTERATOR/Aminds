@@ -53,6 +53,12 @@ implementation, `tests/machine/test_disk_fifo.c` with its oracle and two
 targets, the re-derived R0416 suite, the measured `verify` cost (50.3 s of
 60), and one pre-declared cut. **Next: Gate 4**, integrated before R0462.
 
+**Erratum owed at Gate 5** (found at Gate 3, 2026-09-16): A1.5's
+disarm-then-arm row says ≈ 7.6×10⁴ cases where its own enumeration
+(33 × 6 × 8 × 16 × 3 × 2) gives **152,064**. A totals-only slip: no rule and
+no case changes. The Gate 1 specification carries the corrected figure, and
+A1's Gate 5 annotation carries the erratum.
+
 **Owed at Gate 5** (from ADR-0061's Gate 2 attempt 6 sweep): A1's steady-state
 paragraphs state contiguity unqualified, while its own Register row discloses
 the re-arm gaps. The Gate 5 annotation carries ADR-0061's qualifier, so the
