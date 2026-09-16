@@ -370,6 +370,26 @@ add_executable(aminds_rpi4_boot
     # unmodified, the same zero-diff discipline as the rest of the
     # model (ADR-0008).
     kbd_input.c
+    # R0463 Gate 3 part 3 (ADR-0059 D4/D5/D6/D9, ADR-0060 S3.4; spec §8.1
+    # item 10) - THE STORAGE PATH ENTERS THE IMAGE. am_storage_rpi4.c has no
+    # MMIO: this is the same translation unit the host suite links and drives
+    # against real FAT images (root CMakeLists.txt, test_storage_rpi4), so the
+    # board runs what the host tested, not a replica (ADR-0059 D8).
+    #
+    # The vendored FatFs is compiled ONLY here and into those host HAL tests
+    # (ADR-0060 S3.4, enforced by tests/check_storage_confinement.sh's CMake
+    # clause, which allows a third_party/fatfs reference in exactly this file
+    # and on a root test_* target line). ffsystem.c and diskio.c are NOT
+    # vendored: Aminds writes the disk_* seam itself, in am_storage_rpi4.c.
+    #
+    # NOT LINKED HERE: am_sd_rpi4.c, the EMMC2 block device. It enters with
+    # the stage that reads the mailbox EMMC2 clock and hands it in (spec
+    # §1.1); until then its freestanding compilation is covered by
+    # tools/check_rpi4_driver_syntax.sh and its logic by the host suite.
+    am_storage_rpi4.c
+    am_sha256.c
+    ${AMINDS_ROOT}/third_party/fatfs/ff.c
+    ${AMINDS_ROOT}/third_party/fatfs/ffunicode.c
     ${AMINDS_ROOT}/src/hal/am_input_bridge.c
     ${AMINDS_ROOT}/src/machine/am_bus.c
     ${AMINDS_ROOT}/src/machine/am_chipset.c
@@ -405,6 +425,38 @@ endif()
 set_source_files_properties(freestanding.c PROPERTIES
     COMPILE_OPTIONS "-fno-tree-loop-distribute-patterns")
 set_target_properties(aminds_rpi4_boot PROPERTIES SUFFIX ".elf")
+
+# R0463 Gate 3 part 3: ff.h, ffconf.h and diskio.h, for am_storage_rpi4.c and
+# for FatFs itself. PRIVATE, on this target only - nothing else in the image
+# may see them (ADR-0060 S3.4).
+target_include_directories(aminds_rpi4_boot PRIVATE ${AMINDS_ROOT}/third_party/fatfs)
+
+# R0463 Gate 3 part 3 (spec §8.1 item 10, I-SD13) - THE IMAGE KEEPS THE
+# STORAGE PATH ON PURPOSE.
+#
+# Nothing calls it yet: this part deliberately wires no stage, because the
+# load and the write-back need R0462's medium (ADR-0061 ratified, its Gate 3
+# not built). Under -flto the link therefore sees five entry points that
+# nobody references and is entitled to discard them, the vendored FatFs with
+# them - leaving an image whose storage path exists only in the source tree,
+# and ADR-0059 D3's boot-image clause guarding a path the image does not
+# carry.
+#
+# --undefined names each entry point as an undefined symbol the link must
+# resolve, which it does from am_storage_rpi4.c. It is the smallest mechanism
+# that says what is meant: KEEP IT, and say so in the build rather than in a
+# comment. A fake caller in main.c would have been the alternative and was
+# rejected - it would be code that exists to defeat an optimiser, in the one
+# file the wiring release must edit honestly.
+#
+# tools/check_rpi4_boot_image.sh asserts, in the cross `verify`, that all five
+# are actually defined in the linked ELF: a retention that silently stops
+# working must FAIL, not ship. When the stage calls them for real, this block
+# becomes unnecessary and goes (I-SD13's own trigger).
+foreach(_r0463_sym am_storage_list am_storage_load am_storage_status
+                   am_storage_writeback am_storage_error_name)
+    target_link_options(aminds_rpi4_boot PRIVATE "-Wl,--undefined=${_r0463_sym}")
+endforeach()
 
 target_link_options(aminds_rpi4_boot PRIVATE
     -nostdlib
