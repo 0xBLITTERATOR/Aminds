@@ -120,7 +120,25 @@ clock bits at block boundaries (G3), the ADF container beyond block 0
 recommends extending the WinUAE/vAmiga ruling to disk-format questions,
 confirmed by Kickstart 1.3 actually accepting a synthesised track.
 
-## Status (2026-09-15)
+**FROZEN 2026-09-16**, with **§7.2's GO owed**. Francesco's decision the
+same day: the disk work is complete and independently evidenced, the screen
+defect belongs to another area, and holding this release open would not move
+it forward. The finding is **R0465**, owner Platform Output.
+
+## Status at freeze
+
+| gate | outcome |
+|---|---|
+| 0 — research | `docs/research_gate0.md` with two addenda; the AHRM and RKRM as primary, the emulators admitted only for the disk format (ADR-0060 S6) |
+| 1 — specification | `specs/drive_and_medium.md`, amended at Gate 3 and Gate 4 |
+| 2 — review | six blind Opus passes: FAIL ×5, then PASS WITH CONDITIONS; history in `docs/adr_history.md` |
+| ratification | Francesco, 2026-09-16, *"Ratifico ADR-0061 rev 8"* |
+| 3 — implementation | the drive, the medium, the MFM encoder and the cyclic decoder; `test_disk_drive` 176 checks with vectors from an independent generator; `test_disk_sense` re-derived to 105; `verify` 29,293 PASS / 0 FAIL |
+| 4 — acceptance (host) | **§7.3 PASSES** with independent evidence: the guest wrote a file and `unadf` read it back, both outcomes asserted. **§7.2 is a NO-GO**: 131 valid track reads, `bad_sectors` 0, the medium byte-identical, DOS running off the diskette — but Workbench's screen is not drawn and the guest raster shears. GO budget fixed at 6,000 PAL frames |
+| 5 — freeze | this block; the Register rows move to `PLATFORM_INPUT_MILESTONE_STATE.md`; ADR-0061's history moves to `docs/adr_history.md`, which carries the two Gate 5 annotations |
+| board | Francesco's alone: D4.6's RTF-3 reading and §7.5's sittings, neither attempted nor simulated |
+
+## History (2026-09-15)
 
 - **ADR-0061, draft revision 8 (2026-09-16):** Gate 2 attempts 1–5 (blind,
   Opus) returned FAIL, attempt 6 **PASS WITH CONDITIONS** with its conditions

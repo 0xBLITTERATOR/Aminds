@@ -1,10 +1,24 @@
 # ADR-0061 — The drive and the medium: DF0 with a diskette
 
 - **Status:** **RATIFIED by Francesco, 2026-09-16 ("Ratifico ADR-0061 rev 8"), revision 8.** Gate 2 attempt 6 (blind, Opus) returned PASS WITH CONDITIONS and its conditions are applied; the reviewer judged a seventh attempt unwarranted.
-  - Gate 2 attempts 1–5 (blind, Opus) returned **FAIL**; attempt 6 returned **PASS WITH CONDITIONS**, with every finding at text level. Every finding is
-    mapped to its repair in
-    `releases/R0462_Drive_And_Medium/docs/gate2_attempt1_disposition.md`,
-    `gate2_attempt2_disposition.md`, `gate2_attempt3_disposition.md`, `gate2_attempt4_disposition.md`, `gate2_attempt5_disposition.md` and `gate2_attempt6_disposition.md`.
+  - **Review history:** `releases/R0462_Drive_And_Medium/docs/adr_history.md`
+    (eight revisions, six blind Gate 2 attempts, every disposition, and the
+    session's own errors).
+  - **Annotated at Gate 5** (2026-09-16), from R0462's Gate 4 measurements;
+    neither changes a decision or a criterion:
+    - **D4.6's *"inserted before the stage"* cannot be taken literally.**
+      `am_machine_disk_insert` refuses an uncomposed machine
+      (`am_machine.c:669-671`), and every measured run composes its own
+      machine (`guest.c:361`, `:476`), whose power-up posture is no diskette
+      — so an insert written there would fail or be undone, and the reading
+      would be taken with an empty drive. The one insert call is made at the
+      run's first drain callback, still in `main.c`, on the caller-owned
+      static medium, between two steps as D6 requires.
+    - **H-DM1's second clause is falsified by measurement.** A real
+      Kickstart write is **6,815 words** against a 6,334-word PAL track,
+      **1.076 revolutions**, so every real write saturates the run and
+      exercises the seam D5.1/D5.3 define — eight times at Gate 4 with no
+      bad sector. Its first clause (one transfer per track) holds.
   - **The controller FIFO lives in R0464's ADR-0031 Amendment A1**
     (**revision 6, RATIFIED by Francesco 2026-09-16**), under §28.3. This ADR uses the controller's drive boundary as that amendment defines it, now against ratified text. Attempts 3 and 4 ran in parallel with A1's own attempts, which is how A1's serializer defect was found.
 - **Release:** R0462, milestone Platform Input.
