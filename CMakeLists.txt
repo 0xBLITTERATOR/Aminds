@@ -43,6 +43,11 @@ add_library(aminds_machine STATIC
     # CIA it clocks its bytes through R0419's serial receiver. The golden
     # reference it is checked against stays in tests/, never here.
     src/machine/am_kbd_model.c
+    # R0462 (ADR-0061): DF0, the internal floppy drive - the mechanism,
+    # the MFM encoder and the cyclic decoder. A participant translation
+    # unit (enter_one_cck ticks it once per colour clock), and therefore
+    # covered by tests/check_bus_discipline.sh's checks (2) and (3).
+    src/machine/am_drive.c
     src/machine/am_bus.c
     src/machine/am_machine.c
 )
@@ -1930,6 +1935,34 @@ target_link_libraries(test_disk_fifo_full PRIVATE aminds_machine)
 add_executable(test_disk_sense tests/machine/test_disk_sense.c)
 target_link_libraries(test_disk_sense PRIVATE aminds_machine)
 
+# R0462 (ADR-0061, RATIFIED 2026-09-16; Platform Input milestone): THE
+# DRIVE AND THE MEDIUM - DF0 with a diskette. The mechanism (motor latch,
+# step, side, the CHNG* latch), the sense lines a real head answers, the
+# index on CIA-B FLAG, track synthesis and the cyclic decoder that puts
+# the guest's written MFM back into the image.
+#
+# THE ORACLE FOR THE ENCODER IS NOT THIS CODEBASE (D7.1(a)): the expected
+# MFM words come from an INDEPENDENT Python generator written from RKRM
+# node015B/node015C and the statements of G1, G3 and G4 alone, committed
+# with its output and hashes under
+# releases/R0462_Drive_And_Medium/docs/analysis/. The generated header is
+# on this target's include path and on no other, which is why the include
+# directory is target-scoped rather than added to aminds_machine.
+#
+# NO EXTERNAL ORACLE COVERS THE REST: SingleStepTests and MCL68 are
+# CPU-only, and the Kickstart run that would exercise a real track stays
+# outside `verify` (the ROM never enters the tree).
+add_executable(test_disk_drive tests/machine/test_disk_drive.c)
+target_include_directories(test_disk_drive PRIVATE
+    ${CMAKE_SOURCE_DIR}/releases/R0462_Drive_And_Medium/docs/analysis)
+# Group (f) reads the SOURCE TEXT - the one-way arrows between the drive,
+# the chipset and memory are facts about where code sits, which no running
+# machine can assert. The suite needs to find the tree it was built from;
+# it never writes to it.
+target_compile_definitions(test_disk_drive PRIVATE
+    AM_SRC_DIR="${CMAKE_SOURCE_DIR}")
+target_link_libraries(test_disk_drive PRIVATE aminds_machine)
+
 # R0426 - Custom Chipset: THE BLITTER (ADR-0036, RATIFIED by Francesco
 # 2026-09-02 after a blind Opus Gate 2 PASS WITH CONDITIONS). The LAST
 # Agnus DMA engine and the model's FOURTH engine class: a participant
@@ -2913,6 +2946,7 @@ add_test(NAME audio_output COMMAND test_audio_output)
 add_test(NAME disk_dma COMMAND test_disk_dma)
 add_test(NAME disk_fifo COMMAND test_disk_fifo)
 add_test(NAME disk_sense COMMAND test_disk_sense)
+add_test(NAME disk_drive COMMAND test_disk_drive)
 add_test(NAME blitter COMMAND test_blitter)
 add_test(NAME blitter_line_kickstart COMMAND test_blitter_line_kickstart)
 add_test(NAME display_sink COMMAND test_display_sink)
@@ -3245,6 +3279,8 @@ add_custom_target(verify
     COMMAND $<TARGET_FILE:test_disk_fifo>
     COMMAND ${CMAKE_COMMAND} -E echo "Running Historical Boot - the disk sense lines: the internal drive DF0 present and empty, CIA-A PA2-PA5 derived from CIA-B SEL0* before every guest read - test suite..."
     COMMAND $<TARGET_FILE:test_disk_sense>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running Platform Input - the drive and the medium: DF0 with a diskette, the mechanism and the sense lines, the index, track synthesis against independent vectors and the cyclic decoder - test suite..."
+    COMMAND $<TARGET_FILE:test_disk_drive>
     COMMAND ${CMAKE_COMMAND} -E echo "Running Custom Chipset - the serial UART, the first bit-serial machinery in the model and its first character-stream boundary - test suite..."
     COMMAND $<TARGET_FILE:test_serial_uart>
     COMMAND ${CMAKE_COMMAND} -E echo "Running Real-Time Fidelity Recovery - the serial quiescence gate: the equivalence at every colour clock, against eighteen goldens the PRE-CHANGE engine wrote - test suite..."
@@ -3418,6 +3454,7 @@ add_custom_target(verify
             test_copper test_sprite_dma test_audio_dma test_audio_quiescence
             test_audio_output
             test_disk_dma test_disk_fifo test_disk_fifo_full test_disk_sense
+            test_disk_drive
             test_blitter test_blitter_line_kickstart
             test_denise_playfield test_denise_sprites
             test_denise_collisions test_denise_quiescence

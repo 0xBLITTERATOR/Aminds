@@ -19,7 +19,8 @@
  * treated as Device-nGnRnE memory type", and "The data cache has no
  * effect when the MMU is disabled."
  *
- * am_machine_t is 1,320,200 bytes (R0398: was 1,310,912 before
+ * am_machine_t is 1,333,048 bytes - R0464 took it to 1,320,200 with the
+ * disk FIFO, and R0462's am_drive_t added 12,848 - (R0398: was 1,310,912 before
  * R0394 added the profile pointer, and 1,310,928 until the R0406-R0418
  * chipset releases grew it; R0426 added the blitter's eighty bytes,
  * R0427 Denise's playfield 5,616, R0428 Denise's sprites 1,872, R0429

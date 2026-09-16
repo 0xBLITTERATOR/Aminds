@@ -396,6 +396,7 @@ add_executable(aminds_rpi4_boot
     ${AMINDS_ROOT}/src/machine/am_cia.c
     ${AMINDS_ROOT}/src/machine/am_kbd_model.c
     ${AMINDS_ROOT}/src/machine/am_cpu.c
+    ${AMINDS_ROOT}/src/machine/am_drive.c
     ${AMINDS_ROOT}/src/machine/am_machine.c
     ${AMINDS_ROOT}/src/machine/am_memory.c
     ${AMINDS_ROOT}/src/machine/am_timing.c

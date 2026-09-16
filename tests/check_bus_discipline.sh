@@ -33,6 +33,15 @@
 # on, and the fact survives only as a discipline. Check (4) is that
 # discipline's whole enforcement.
 
+# R0462 (ADR-0061 D4.4) adds a THIRD PARTICIPANT TRANSLATION UNIT to
+# checks (2) and (3): src/machine/am_drive.c, the internal floppy drive,
+# which enter_one_cck ticks once per colour clock after the chipset. The
+# lists are explicit precisely so this is a deliberate act - the moment
+# to ask what a new participant may reach. The drive may reach memory
+# through nothing at all (it moves no words itself; the controller's DMA
+# slots do), and it reaches the chip side only through five named
+# chipset entries, so both checks hold for it as written.
+
 # R0451 (ADR-0024 Amendment A1, A1.2.2) adds a SEVENTH entry to the
 # timed path - am_memory_iack_cycle, the autovectored interrupt
 # acknowledge - and teaches this script to SEE it. Before that change
@@ -89,7 +98,7 @@ fi
 # would have let escape silently. The list is explicit rather than a
 # wildcard: a new participant file must be ADDED here deliberately, which
 # is the moment to think about whether it may reach the CPU.
-for participant_tu in src/machine/am_chipset.c src/machine/am_cia.c; do
+for participant_tu in src/machine/am_chipset.c src/machine/am_cia.c src/machine/am_drive.c; do
     if grep -n 'am_cpu' "$participant_tu"; then
         echo "  [FAIL] $participant_tu references the CPU (see matches above) - a clocked"
         echo "         participant must have no path to am_cpu_t (ADR-0013 Decision 5)"
@@ -128,7 +137,7 @@ done
 # participant file must be ADDED here deliberately, which is the moment
 # to think about what it may reach.
 STRIP_CC="${CC:-cc}"
-for participant_tu in src/machine/am_chipset.c src/machine/am_cia.c; do
+for participant_tu in src/machine/am_chipset.c src/machine/am_cia.c src/machine/am_drive.c; do
     code=$("$STRIP_CC" -fpreprocessed -dD -E "$participant_tu" 2>/dev/null)
     if [ -z "$code" ]; then
         echo "  [FAIL] could not strip comments from $participant_tu with"

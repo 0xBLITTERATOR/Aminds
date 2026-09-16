@@ -876,5 +876,18 @@ Francesco's constraints:
    - `am_chipset_disk_drive_pins`, `am_chipset_disk_index`;
    - `am_cia_flag_input`.
 
+   **Annotated after Gate 3 (2026-09-16), on Francesco's decision** *(the
+   list above is what he ratified; these four came out of the
+   implementation and he accepted them as implementation detail, to be
+   carried into this list at Gate 5)*:
+   - `am_drive_set_video_standard` — the drive is handed the chipset, which
+     carries neither the video standard nor a colour-clock count, while the
+     track length depends on it (6,334 words PAL, 6,392 NTSC);
+   - `am_drive_insert` / `_eject` / `_writes_quiet` — the drive-side entries
+     that the three ratified machine entries forward to.
+
+   Neither changes a decision: the behaviour is the one D1, D5 and D6
+   already fix.
+
    They are the machine side of ADR-0059's storage path. No HAL header
    changes.

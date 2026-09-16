@@ -47,12 +47,51 @@ typedef struct am_disk_medium {
 Fields, in this order: `medium` (pointer, NULL = no diskette), `cyl`,
 `side`, `motor`, `chng`, `prev_pins`, `rot_cck`, `word`, `trk[6392]`,
 `trk_cyl`, `trk_side`, `trk_valid`, `trk_dirty`, `wspan_first`, `wspan_len`,
-`wspan_last`, `recording`, `last_write_cck`, `bad_sectors`.
+`wspan_last`, `recording`, `last_write_cck`, `bad_sectors`, **`trk_len`**,
+**`cck`**.
 
 - `trk[]` is `uint16_t`, sized for NTSC (12,784 bytes).
 - **No pointer other than `medium`**, which is state, not wiring (D1.6).
 - `am_drive_t` is a member of `am_machine_t`; `am_bus_t` holds a wiring
   pointer to it.
+
+> **AMENDED AT GATE 3 (2026-09-16) — the last two fields, and why the
+> list was incomplete.** `am_drive_tick(drive, chipset)` hands the drive
+> neither the video standard nor the master clock, and no entry ADR-0061
+> D4.4 names carries either: `am_chipset_t` stores no standard (it reads
+> `timing->standard` from its own tick argument) and no colour-clock
+> count. Yet §4 requires a **per-profile track length** (6,334 PAL /
+> 6,392 NTSC) at every word boundary, and §6.4 requires
+> `last_write_cck` **in colour clocks**. The two fields close exactly
+> that gap and add nothing else:
+>
+> - **`trk_len`** (`uint16_t`) — the profile's track length. It is
+>   **identity, not state** (ADR-0015 D8's category): written once by
+>   `am_bus_drive_attach`, through the drive's own entry (§1.4), and
+>   never again — not by `am_drive_reset`, which would otherwise make a
+>   reset NTSC machine a PAL one. `am_drive_init` leaves the PAL figure,
+>   the reference machine's (`am_machine_init`), so a bench drive ticked
+>   without an attach is still deterministic.
+> - **`cck`** (`uint64_t`) — the drive's own count of colour clocks. The
+>   drive is ticked exactly once per colour clock from `enter_one_cck`,
+>   so this equals the master clock: both start at 0 and both are
+>   rewound by `am_machine_reset` (D3.2's own reason for zeroing
+>   `last_write_cck` there), and neither is rewound by the RESET
+>   instruction, which is why D3.2 keeps the stamp.
+>
+> This amends this file only. ADR-0061 D3.1's field table states each
+> field's *meaning* and is not contradicted; **`am_drive_set_video_standard`
+> is a public surface beyond D-for-Francesco item 7's enumeration and is
+> reported as such** (Gate 3 report), not decided here.
+>
+> **The same amendment records three more drive-side entries** —
+> `am_drive_insert`, `am_drive_eject`, `am_drive_writes_quiet` — which
+> the three machine entries D6 and D5.4 name **forward to**, in the
+> shape `am_machine_attach_display_sink` → `am_bus_display_attach`
+> already established. The alternative was `am_machine.c` writing
+> `am_drive_t` fields directly, which breaks §15.6's one-owner rule for
+> a saving of three declarations. Same disposition: recorded here,
+> reported at Gate 3, decided by Francesco.
 
 ### 1.4 Entries
 
@@ -64,6 +103,10 @@ am_status_t am_drive_dresb(am_drive_t *drive);                /* RESET instructi
 am_status_t am_drive_flush(am_drive_t *drive);                /* shutdown */
 am_status_t am_drive_tick(am_drive_t *drive, am_chipset_t *chipset);
 uint8_t     am_drive_sense_bits(const am_drive_t *drive);
+/* Gate 3 addition, §1.3's amendment: the profile's track length, set
+ * once by am_bus_drive_attach and never again. */
+am_status_t am_drive_set_video_standard(am_drive_t *drive,
+                                        am_timing_standard_t standard);
 
 /* the bus */
 am_status_t am_bus_drive_attach(am_bus_t *bus, am_drive_t *drive);
@@ -203,6 +246,20 @@ after `am_chipset_reset`; `am_machine_shutdown` → `am_drive_flush`.
   two checksums (G1), then 512 data bytes.
 - **Encoding:** odd halves then even halves (**I-DM3**); clock bits follow
   G3 **including across the track wrap** (**C-DM12**).
+
+> **GATE 3 NOTE (2026-09-16) — G3 at the sync mark, where the two
+> emulators differ and the hypothesis decides.** G3 is stated as *"a
+> clock bit is 1 only between two 0 data bits, across the whole
+> stream"*, and that literal reading is what both the encoder and the
+> §7.1(a) generator implement: the two `$4489` words keep their exact
+> value (they are the mark, *"MFM encoded A1 without a clock pulse"*),
+> and **their own bits still decide the clock bit of the word that
+> follows them**. vAmiga does the same; **WinUAE restarts its clock-bit
+> pass at each sector's info field with a zero previous word**, so its
+> top clock bit of the word after the sync pair differs. No source
+> decides it, the decoded **data** is identical either way (a decoder
+> masks clock bits off), and the difference is recorded here rather than
+> silently resolved. It rides on G3's existing Register row.
 - **When:** only at a word boundary that finds the track invalid or of a
   different identity, with DF0 selected, the motor on and a medium present.
   Insert and eject only invalidate.
@@ -228,6 +285,13 @@ after `am_chipset_reset`; `am_machine_shutdown` → `am_drive_flush`.
    - apply **only sectors wholly inside the closed run**, the inside test
      also cyclic; a sector straddling the run's edge or a saturated run's
      seam is neither applied nor counted;
+     > **GATE 3 NOTE — what "the sector" spans for that test.** The
+     > extent tested is the **542 words the decode actually reads**: the
+     > two `$4489` words through the last data word. The sector's two
+     > leading `$AAAA` preamble words carry no decoded bit and are
+     > deliberately outside the test, so a run that begins exactly at a
+     > sector's sync still applies that sector. Stated because D5.3 says
+     > "sector" without fixing its edges.
    - a valid sector's 512 bytes go to the G4 offset; `generation` advances
      only if the bytes change;
    - labels and the sectors-until-end byte are not persisted (**C-DM7**);

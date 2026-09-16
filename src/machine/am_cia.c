@@ -457,6 +457,30 @@ am_status_t am_cia_port_a_input_bits(am_cia_t *cia, uint8_t mask, uint8_t value)
     return AM_OK;
 }
 
+/*
+ * R0462 (ADR-0061 D4.5) - FLAG's negative edge. node0132: "Any negative
+ * transition on FLAG will set the FLAG interrupt bit."
+ *
+ * The whole of it is one icr_raise, the same path the four other sources
+ * take, so the mask, the IR bit and /IRQ behave here exactly as they do
+ * for a timer underflow - there is nothing special about this source
+ * except that until now nothing drove it. On CIA-B its driver is the
+ * disk index (am_chipset_disk_index); the pin's LEVEL is not modelled,
+ * because node0142 gives the interrupt an edge and nothing in Appendix F
+ * makes the level readable.
+ */
+am_status_t am_cia_flag_input(am_cia_t *cia)
+{
+    if (cia == NULL) {
+        return AM_ERROR_INVALID_ARGUMENT;
+    }
+    if (!cia->initialized) {
+        return AM_ERROR_NOT_INITIALIZED;
+    }
+    icr_raise(cia, AM_CIA_ICR_FLAG);
+    return AM_OK;
+}
+
 /* ------------------------------------------------------------------ */
 /* Register file                                                       */
 /* ------------------------------------------------------------------ */

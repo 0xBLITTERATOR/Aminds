@@ -24,8 +24,32 @@
  * table rather than against a memory of one:
  *
  *   selected       PA2 CHNG*  PA3 WPRO*  PA4 TK0*  PA5 RDY*   PA5..PA2
- *   DF0 (PB3 = 0)      0          1          1         1        1110
+ *   DF0 (PB3 = 0)      0          1          0         1        1010
  *   not DF0            1          1          1         1        1111
+ *
+ * R0462 (ADR-0061 D3.6) RE-DERIVED THE DF0 ROW, and this file is the
+ * ratified suite that had to change with it. ADR-0055 shipped DF0 as a
+ * CONSTANT $38 because the model had no head, no motor and no diskette;
+ * R0462 gives it all three, so a COMPOSED MACHINE NOW ANSWERS FROM A
+ * REAL DRIVE. At reset that drive is: no diskette (CHNG* low, as
+ * before), head AT CYLINDER 0 (C-DM6) - so TK0* IS LOW, where C-DK1 used
+ * to hold it high - motor off with no diskette (RDY* high), and writable
+ * (WPRO* high). PA5..PA2 = 1010, not 1110.
+ *
+ * THE ELEVEN CASES ARE ADR-0055 D5's, UNCHANGED IN MEANING: every one of
+ * them asks the same question about the same path. What changed is the
+ * EXPECTED VALUE of the DF0-selected answers, and every changed
+ * assertion is listed with its reason in the release document. Nothing
+ * was weakened: no assertion was deleted, none became an inequality, and
+ * the two cases that do not involve a selected DF0 (1 and 4) are
+ * untouched.
+ *
+ * ONE ASSERTION CHANGED FOR A SECOND REASON, and it is worth naming here
+ * because it is the subtlest: case 8 drives PA2 as an OUTPUT while DF0 is
+ * selected, and used to read 1111 because PA2's latch was the only bit
+ * that differed. It now reads 1011 - the latch still wins on PA2, and
+ * TK0* is low underneath on PA4. The case's point (an output bit
+ * overrides the derived input) is exactly as sharp.
  *
  * "PB3" is the PIN (ADR-0055 D3): the latch where DDRB makes it an
  * output, the pulled-up input where it does not.
@@ -71,7 +95,9 @@ static int g_checks = 0;
 
 /* PA5..PA2 as the four-bit field the D2 table prints. */
 #define SENSE_NONE  0x0Fu   /* 1111 - nothing selected, or an absent unit */
-#define SENSE_DF0   0x0Eu   /* 1110 - DF0 selected: CHNG* low, the rest high */
+/* R0462: 1010, not 1110 - a composed machine's DF0 has a head, and it is
+ * at cylinder 0, so TK0* is low beside CHNG*. */
+#define SENSE_DF0   0x0Au   /* 1010 - DF0 selected, empty, head at cylinder 0 */
 
 /* The bits the derivation must never touch: PA0 OVL, PA1 LED, PA6/PA7
  * the two fire buttons (node0117). */
@@ -178,12 +204,13 @@ static void test_02_df0_selected_by_pb3(void)
 
     CHECK(bus_write8(&m, CIAB_PRB, 0xF7u), "PRB := $F7 (PB3 = 0, SEL0* asserted)");
     CHECK(sense(&m) == SENSE_DF0,
-          "*** DF0 selected -> PA5..PA2 read 1110: CHNG* low (node01AA: the "
+          "*** DF0 selected -> PA5..PA2 read 1010: CHNG* low (node01AA: the "
           "latch \"is set ... whenever there is no diskette in the drive\"), "
-          "WPRO* high, TK0* high (C-DK1), RDY* high (motor off: C-DK2)");
-    CHECK(bus_read8(&m, CIAA_PRA) == 0xFBu,
-          "the whole PRA byte is $FB - PA2 alone differs from $FF");
-    CHECK(bus_read16(&m, 0x00BFE000u) == 0x00FBu,
+          "WPRO* high, TK0* LOW (R0462: the head is at cylinder 0 - C-DK1 "
+          "retired), RDY* high (motor off, no diskette: C-DK2 extended)");
+    CHECK(bus_read8(&m, CIAA_PRA) == 0xEBu,
+          "the whole PRA byte is $EB - PA2 and PA4 differ from $FF");
+    CHECK(bus_read16(&m, 0x00BFE000u) == 0x00EBu,
           "*** a WORD read at $BFE000 carries the same answer on D7-0 (CC-1's "
           "composition): the word path reaches the refresh through the same "
           "byte read");
@@ -223,10 +250,10 @@ static void test_03_ordering_pin_not_latch(void)
           "a read of CIA-A DDRA, or of CIA-B's PRA, does not refresh it either "
           "- the refresh belongs to CIA-A PRA alone (D3's call site)");
     CHECK(sense(&m) == SENSE_DF0,
-          "*** 1110 on the NEXT PRA read: the direction change alone selected "
+          "*** 1010 on the NEXT PRA read: the direction change alone selected "
           "DF0, and the read derived it from the pin");
-    CHECK(m.chipset.cia_a.port_a_input == 0xFBu,
-          "and the cache now holds the derived $FB");
+    CHECK(m.chipset.cia_a.port_a_input == 0xEBu,
+          "and the cache now holds the derived $EB");
 
     CHECK(bus_write8(&m, CIAB_DDRB, 0x00u), "DDRB := $00 (PB3 back to an input)");
     CHECK(sense(&m) == SENSE_NONE, "*** 1111: the pull-up again, the latch still $F7");
@@ -283,10 +310,13 @@ static void test_05_motor_line_is_irrelevant(void)
           "every PB line an output driving 1");
 
     CHECK(bus_write8(&m, CIAB_PRB, 0xF7u) && sense(&m) == SENSE_DF0,
-          "MTR* high (motor off), SEL0* low -> 1110");
+          "MTR* high (motor off), SEL0* low -> 1010");
     CHECK(bus_write8(&m, CIAB_PRB, 0x77u) && sense(&m) == SENSE_DF0,
-          "*** MTR* low (motor on), SEL0* low -> 1110: RDY* stays high with "
-          "the motor on - nothing is \"installed and rotating\" (node01AA)");
+          "*** MTR* low (motor on), SEL0* low -> 1010: RDY* stays high - "
+          "nothing is \"installed and rotating\" (node01AA), because there is "
+          "no diskette. R0462 adds a second reason the answer cannot move "
+          "here: the motor latch takes MTRXD* at SEL0*'s FALLING edge, and "
+          "SEL0* was already low");
     CHECK(bus_write8(&m, CIAB_PRB, 0x7Fu) && sense(&m) == SENSE_NONE,
           "MTR* low, SEL0* high -> 1111");
     CHECK(bus_write8(&m, CIAB_PRB, 0xFFu) && sense(&m) == SENSE_NONE,
@@ -314,9 +344,9 @@ static void test_06_overlay_hazard_output_form(void)
           "DF0 selected (PRB := $F7, DDRB := $08)");
 
     before = m.chipset.cia_a.port_a_input;
-    CHECK(bus_read8(&m, CIAA_PRA) == 0xFAu,
-          "PRA reads $FA: PA1..PA0 from the latch ($02), PA2 = 0 (DF0), the "
-          "rest pulled up");
+    CHECK(bus_read8(&m, CIAA_PRA) == 0xEAu,
+          "PRA reads $EA: PA1..PA0 from the latch ($02), PA2 = 0 and PA4 = 0 "
+          "(DF0, empty, at cylinder 0), the rest pulled up");
     CHECK((m.chipset.cia_a.port_a_input & PA_OTHER) == (before & PA_OTHER),
           "*** port_a_input bits 0, 1, 6, 7 are UNCHANGED across the read - "
           "the derivation writes under the literal mask $3C only (D3)");
@@ -327,9 +357,9 @@ static void test_06_overlay_hazard_output_form(void)
      * write 1s into those bits would pass the first half and fail here. */
     m.chipset.cia_a.port_a_input = (uint8_t)(m.chipset.cia_a.port_a_input & 0x3Fu);
     before = m.chipset.cia_a.port_a_input;
-    CHECK(bus_read8(&m, CIAA_PRA) == 0x3Au,
-          "with PA6/PA7 wired low PRA reads $3A (both fire buttons, DF0, the "
-          "latch's $02)");
+    CHECK(bus_read8(&m, CIAA_PRA) == 0x2Au,
+          "with PA6/PA7 wired low PRA reads $2A (both fire buttons, DF0's "
+          "CHNG* and TK0*, the latch's $02)");
     CHECK((m.chipset.cia_a.port_a_input & PA_OTHER) == (before & PA_OTHER),
           "*** PA6/PA7 stay LOW across the refresh: the derivation neither "
           "clears nor sets a bit outside PA2-PA5");
@@ -378,11 +408,12 @@ static void test_08_ddra_output_overrides(void)
     CHECK(bus_write8(&m, CIAA_REG(AM_CIA_REG_PRA), 0x04u) && bus_write8(&m, CIAA_DDRA, 0x04u),
           "CIA-A PRA := $04, DDRA := $04 (PA2 an output driving 1)");
     CHECK(bus_write8(&m, CIAB_DDRB, 0x08u), "DF0 selected (DDRB := $08, latch PB3 = 0)");
-    CHECK(sense(&m) == SENSE_NONE,
+    CHECK(sense(&m) == 0x0Bu,
           "*** PA2 reads 1 with DF0 selected: an OUTPUT pin reads its latch "
-          "(node0131), whatever the wiring presents");
-    CHECK((m.chipset.cia_a.port_a_input & 0x3Cu) == 0x38u,
-          "while the derived INPUT underneath is DF0's $38 - the refresh ran, "
+          "(node0131), whatever the wiring presents - 1011, with TK0* still "
+          "LOW underneath on PA4, which is an INPUT (R0462)");
+    CHECK((m.chipset.cia_a.port_a_input & 0x3Cu) == 0x28u,
+          "while the derived INPUT underneath is DF0's $28 - the refresh ran, "
           "the DDR chose the latch");
 
     CHECK(bus_write8(&m, CIAA_REG(AM_CIA_REG_PRA), 0x00u) && bus_write8(&m, CIAB_DDRB, 0x00u),
@@ -417,8 +448,8 @@ static void test_09_reset_instruction(void)
           "the overlay dismissed so the seeded program is what the step fetches");
 
     CHECK(bus_write8(&m, CIAB_DDRB, 0x08u), "DF0 selected (DDRB := $08, latch PB3 = 0)");
-    CHECK(sense(&m) == SENSE_DF0 && m.chipset.cia_a.port_a_input == 0xFBu,
-          "read -> 1110, and the cache holds $FB");
+    CHECK(sense(&m) == SENSE_DF0 && m.chipset.cia_a.port_a_input == 0xEBu,
+          "read -> 1010, and the cache holds $EB");
 
     CHECK(am_machine_step(&m) == AM_OK && m.cpu.reset_line == 1,
           "one step executes RESET (am_machine.c -> am_chipset_reset -> both "
@@ -652,29 +683,45 @@ static void test_11_unit_entries(void)
      * on a bare chipset. */
     memset(&chipset, 0, sizeof(chipset));
     memset(&chipset_uninit, 0, sizeof(chipset_uninit));
-    CHECK(am_chipset_disk_sense(NULL) == AM_ERROR_INVALID_ARGUMENT,
-          "*** am_chipset_disk_sense(NULL) is rejected (INVALID_ARGUMENT)");
+    CHECK(am_chipset_disk_sense(NULL, 0x38u) == AM_ERROR_INVALID_ARGUMENT,
+          "*** am_chipset_disk_sense(NULL, ...) is rejected (INVALID_ARGUMENT)");
     chipset_uninit.cia_a.port_a_input = 0x5Au;
-    CHECK(am_chipset_disk_sense(&chipset_uninit) == AM_ERROR_NOT_INITIALIZED
+    CHECK(am_chipset_disk_sense(&chipset_uninit, 0x38u) == AM_ERROR_NOT_INITIALIZED
               && chipset_uninit.cia_a.port_a_input == 0x5Au,
           "*** an uninitialised chipset is rejected (NOT_INITIALIZED), and CIA-A "
           "is untouched");
     CHECK(am_chipset_init(&chipset) == AM_OK, "a bare chipset initialises");
-    CHECK(am_chipset_disk_sense(&chipset) == AM_OK
+    CHECK(am_chipset_disk_sense(&chipset, 0x38u) == AM_OK
               && chipset.cia_a.port_a_input == 0xFFu,
           "AM_OK on a live chipset; nothing selected -> bits 2-5 = $3C, the "
-          "field stays $FF");
+          "field stays $FF - the SENSE VALUE IS IGNORED while SEL0* is high, "
+          "which is the half of the derivation that is still the chipset's "
+          "own (R0462, ADR-0061 D3.6)");
     chipset.cia_b.ddrb = 0x08u;
     chipset.cia_b.prb = 0x00u;
     chipset.cia_a.port_a_input = 0x00u;
-    CHECK(am_chipset_disk_sense(&chipset) == AM_OK
+    CHECK(am_chipset_disk_sense(&chipset, 0x38u) == AM_OK
               && chipset.cia_a.port_a_input == 0x38u,
-          "*** SEL0* asserted -> bits 2-5 = $38 exactly, bits 0, 1, 6, 7 of a "
-          "$00 field left at 0");
-    chipset.cia_b.prb = 0x08u;
-    CHECK(am_chipset_disk_sense(&chipset) == AM_OK
+          "*** SEL0* asserted -> bits 2-5 = the CALLER'S $38 exactly, bits 0, "
+          "1, 6, 7 of a $00 field left at 0 - the ratified constant, now passed "
+          "in, which is why a bus with no drive behaves as before");
+    chipset.cia_a.port_a_input = 0x00u;
+    CHECK(am_chipset_disk_sense(&chipset, 0x28u) == AM_OK
+              && chipset.cia_a.port_a_input == 0x28u,
+          "*** SEL0* asserted with a REAL DRIVE's $28 (CHNG* and TK0* low) -> "
+          "bits 2-5 = $28: the chipset carries whatever the drive answers and "
+          "composes none of it itself");
+    chipset.cia_a.port_a_input = 0x00u;
+    CHECK(am_chipset_disk_sense(&chipset, 0xFFu) == AM_OK
               && chipset.cia_a.port_a_input == 0x3Cu,
-          "SEL0* released -> bits 2-5 = $3C");
+          "*** a value with bits OUTSIDE $3C cannot reach PA0, PA1, PA6 or PA7 "
+          "- am_cia_port_a_input_bits' literal mask confines it (C-2), which is "
+          "why the entry applies no second mask of its own");
+    chipset.cia_b.prb = 0x08u;
+    chipset.cia_a.port_a_input = 0x00u;
+    CHECK(am_chipset_disk_sense(&chipset, 0x28u) == AM_OK
+              && chipset.cia_a.port_a_input == 0x3Cu,
+          "SEL0* released -> bits 2-5 = $3C, the drive's answer discarded");
 }
 
 int main(void)

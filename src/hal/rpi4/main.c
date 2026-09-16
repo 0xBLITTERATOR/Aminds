@@ -153,11 +153,19 @@ void kernel_main(uint64_t entry_exception_level);
  * and asserted here, never predicted (ADR-0054 D5's obligation, applied
  * again). A1.2 item 1 lists this file and mmu.h among its bounds.
  *
+ * R0462 (ADR-0061, ratified) then adds the drive itself: am_drive_t is a
+ * member of am_machine_t (D3.1), 12,840 bytes of which 12,784 is the track
+ * buffer sized for NTSC's 6,392 words. The machine goes 1,320,200 ->
+ * 1,333,048, 12,848 more - the drive plus eight of alignment. Again the
+ * compiler's figure, measured at Gate 3 and asserted here. The medium is
+ * NOT in this total: it is the caller's 901,120-byte object, reached by a
+ * pointer (D1), which is why the machine grows by the drive alone.
+ *
  * The bound that actually matters is the second one: whatever the
  * struct's size, it must not fit the reserved stack, or ADR-0016 C10's
  * rule would be advice rather than arithmetic.
  */
-_Static_assert(sizeof(am_machine_t) == 1320200u,
+_Static_assert(sizeof(am_machine_t) == 1333048u,
                "am_machine_t changed size: update the figure in this comment "
                "and in mmu.h, both of which state it (R0398/F-3)");
 

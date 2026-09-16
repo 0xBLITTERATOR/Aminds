@@ -3386,29 +3386,36 @@ am_status_t am_chipset_disk_write_state(const am_chipset_t *chipset,
  * nothing, and a later DDRB write alone can select DF0 (D5 case 3).
  *
  * THE TABLE (D2), PA5..PA2:
- *   SEL0* = 0 (DF0 selected): 1 1 1 0 = $38
- *     PA2 CHNG* low - node01AA: the change latch "is set when the drive
+ *   SEL0* = 0 (DF0 selected): the DRIVE's answer, since R0462.
+ *     PA2 CHNG* - node01AA: the change latch "is set when the drive
  *       is first powered on, or whenever there is no diskette in the
  *       drive", and "A selected drive will drive this signal low whenever
- *       its internal 'disk change' latch is set". SOURCED.
+ *       its internal 'disk change' latch is set". SOURCED, and it is a
+ *       LATCH now rather than the constant ADR-0055 could only ship.
  *     PA3 WPRO* high - pulled low only with "a write-protected diskette
  *       installed" (node01AA). SOURCED.
- *     PA4 TK0* high - convention C-DK1: no head is modelled.
- *     PA5 RDY* high - nothing "installed and rotating" with the motor on
- *       (node01AA); with the motor off, convention C-DK2.
+ *     PA4 TK0* - low over cylinder 0 (Table 8-5). C-DK1 RETIRED at
+ *       R0462: the model has a head.
+ *     PA5 RDY* - low with the motor on and a diskette present; with the
+ *       motor off, convention C-DK2 (extended by ADR-0061 D3.5).
+ *     The ratified constant $38 is what am_bus_drive_sense_bits still
+ *     returns WITH NO DRIVE ATTACHED, so a bench bus is unchanged.
  *   SEL0* = 1: 1 1 1 1 = $3C - every sense line is driven by "a selected
  *     drive"; unselected they sit at their pull-ups (node01A9's 1 kOhm;
  *     the CIA's own, ADR-0022 D1). SEL1*-SEL3* select nothing on this
- *     machine (D1: no external drives), so they are not read.
+ *     machine (D1: no external drives), so they are not read. THIS HALF
+ *     IS STILL THE CHIPSET'S OWN and is why the entry takes a value
+ *     rather than the drive writing CIA-A itself.
  *
  * FALLIBLE OPERATIONS: one - am_cia_port_a_input_bits, which cannot fail
  * on an initialized chipset's own CIA-A (am_chipset_init initializes
  * both instances, am_cia_reset re-initializes rather than clearing); its
  * status is returned as it stands. am_cia_port_b_pin is total.
  */
-am_status_t am_chipset_disk_sense(am_chipset_t *chipset)
+am_status_t am_chipset_disk_sense(am_chipset_t *chipset, uint8_t sense_bits)
 {
     int sel0;
+    uint8_t value;
 
     if (chipset == NULL) {
         return AM_ERROR_INVALID_ARGUMENT;
@@ -3417,7 +3424,76 @@ am_status_t am_chipset_disk_sense(am_chipset_t *chipset)
         return AM_ERROR_NOT_INITIALIZED;
     }
     sel0 = am_cia_port_b_pin(&chipset->cia_b, 3u);
-    return am_cia_port_a_input_bits(&chipset->cia_a, 0x3Cu, sel0 ? 0x3Cu : 0x38u);
+    /*
+     * Composed into a local rather than inline in the call, and that is
+     * not style: tests/check_disk_sense_structure.sh reads this call's
+     * arguments from its own line and FAILS CLOSED on any nested
+     * parenthesis. The literal mask it pins stays literal.
+     */
+    value = sel0 ? (uint8_t)0x3Cu : sense_bits;
+    return am_cia_port_a_input_bits(&chipset->cia_a, 0x3Cu, value);
+}
+
+/*
+ * R0462 (ADR-0061 D4.4) - THE DRIVE'S OTHER TWO BOUNDARY ENTRIES.
+ * am_chipset.h states what they are; this is the mechanism, and it is
+ * deliberately almost nothing: both exist so that am_drive.c reaches
+ * CIA-B through a NAMED CHIPSET ENTRY rather than selecting a chip
+ * internal from outside the boundary (ADR-0023 D6).
+ *
+ * THE PINS ARE READ FIVE TIMES THROUGH ONE SPELLING, am_cia_port_b_pin,
+ * which is prb_read and therefore agrees with what a program reading PRB
+ * would see, PBON override included (node0135). PB4-PB6 are left 0: they
+ * are SEL1*-SEL3*, and on this machine they select nothing (ADR-0055
+ * D1). Total, in am_cia_port_a_pin's defensive shape.
+ */
+uint8_t am_chipset_disk_drive_pins(const am_chipset_t *chipset)
+{
+    uint8_t pins = 0u;
+
+    if (chipset == NULL || !chipset->initialized) {
+        return 0x8Fu;   /* every line at its pull-up - a floating read */
+    }
+    if (am_cia_port_b_pin(&chipset->cia_b, 0u)) {
+        pins = (uint8_t)(pins | 0x01u);     /* PB0 DSKSTEP*  */
+    }
+    if (am_cia_port_b_pin(&chipset->cia_b, 1u)) {
+        pins = (uint8_t)(pins | 0x02u);     /* PB1 DSKDIREC  */
+    }
+    if (am_cia_port_b_pin(&chipset->cia_b, 2u)) {
+        pins = (uint8_t)(pins | 0x04u);     /* PB2 DSKSIDE   */
+    }
+    if (am_cia_port_b_pin(&chipset->cia_b, 3u)) {
+        pins = (uint8_t)(pins | 0x08u);     /* PB3 DSKSEL0*  */
+    }
+    if (am_cia_port_b_pin(&chipset->cia_b, 7u)) {
+        pins = (uint8_t)(pins | 0x80u);     /* PB7 DSKMOTOR* */
+    }
+    return pins;
+}
+
+/*
+ * THE INDEX PULSE, and it discharges ADR-0022 D5's FLAG-source deferral
+ * for CIA-B: "INDEX* ... The 8520 can be programmed to conditionally
+ * generate a level 6 interrupt to the 680x0 whenever the INDEX* input
+ * goes active" (node0110 pin 22). node0132: "FLAG is a negative
+ * edge-sensitive input ... Any negative transition on FLAG will set the
+ * FLAG interrupt bit."
+ *
+ * IT RAISES NOTHING OF PAULA'S ITSELF. The ICR bit goes up inside CIA-B;
+ * EXTER follows from the /IRQ edge am_chipset_tick already samples - one
+ * colour clock later, because that block runs before the drive does.
+ * Disclosed rather than hidden, and no derivation point is added here.
+ */
+am_status_t am_chipset_disk_index(am_chipset_t *chipset)
+{
+    if (chipset == NULL) {
+        return AM_ERROR_INVALID_ARGUMENT;
+    }
+    if (!chipset->initialized) {
+        return AM_ERROR_NOT_INITIALIZED;
+    }
+    return am_cia_flag_input(&chipset->cia_b);
 }
 
 /*
