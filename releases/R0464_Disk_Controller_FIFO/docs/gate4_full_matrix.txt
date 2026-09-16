@@ -1,0 +1,131 @@
+R0464 — Gate 4 evidence: the full-matrix run of test_disk_fifo_full
+
+Run 2026-09-16 on the development host (arm64), by the main session, from a fresh
+build of main at dd5cc236. Outside `verify`, as the Gate 1 specification requires (§7.1).
+Result: exit 0, ALL TESTS PASSED, zero [FAIL] lines.
+
+(The background task was reported as 'failed' only because the last command of the
+ shell line was 'grep -c [FAIL]', which exits 1 when it finds no matches.)
+
+----------------------------------------------------------------------
+
+=== R0464 The disk controller FIFO - three words between the serializer and the DMA slots, and the controller's own 112-CCK write serializer clock (ADR-0031 Amendment A1, RATIFIED 2026-09-16) ===
+
+test_beam_model_agreement
+  [PASS] *** the oracle's PAL line model - every line 227 - reproduces the machine's own hpos for two whole frames, which is what lets the matrix's oracle predict slot positions without reading them
+  [PASS] *** the oracle's NTSC line model - 227/228 alternating, the flop toggling at every line wrap with line 0 short - reproduces the machine's own hpos and long_line for two whole frames
+
+test_read_cases
+  [PASS] *** with WORDSYNC on and no match yet, arriving words are DISCARDED and NOT ADMITTED - the ratified acceptance test still decides what enters, and the FIFO is behind it ("no data is transferred until a word is found in the input stream that matches the word in the DSKSYNC register", node0195)
+  [PASS] *** the MATCHING word itself is not admitted - it is the sync marker - and it still fires DSKSYN from outside the tick (M-6, unchanged)
+  [PASS] *** "DMA will start with the following word from the disk" (node0195) - the word after the match is the first one ADMITTED, and the length counts at admission
+  [PASS] *** and a mid-stream second $4489 RESYNCS without entering the queue, the word after it entering normally - "the controller will resync every time the word match is found"
+  [PASS] and both queued words reached RAM in order once the slots came round
+  [PASS] *** a twelve-word read at every phase: every admitted word reaches RAM in order, and DSKBLK fires at the slot that moves the LAST word
+  [PASS] with dsk_overflows at 0 throughout - nothing is lost at the drive's real rate, which is the whole point of the FIFO (the ratified one-word buffer lost 48.9 % of them)
+  [PASS] *** peak occupancy never exceeds THREE, and is what the oracle predicts - at 112 CCK per word it is 2, and the third entry is the margin that makes 100-111 CCK lossless too (A1.6: depth 2, the primary floor, was rejected on exactly that margin)
+  [PASS] two words queued
+  [PASS] *** RE-ARMING WHILE ACTIVE, with no intervening $4000, re-latches the counter AND DISCARDS THE QUEUED WORDS (A1.2 item 3, H-F3) - a CHANGED behaviour, disclosed: those words never reach RAM. vAmiga clears at every arm; WinUAE dissents for a read re-arm only, keeping its queue and updating the length
+
+test_length_zero_and_a_full_track
+  [PASS] *** LENGTH 0 LATCHES 65,536 WORDS, the ratified meaning kept by arithmetic rather than by a u16 wrap (A1.2 item 5). BOTH EMULATORS DISSENT and finish such an arm at once; under Manifest Sec 6.5 the ratified behaviour stands because no source decides it
+  [PASS] *** A WHOLE TRACK WRITTEN - 2,816 words, 11 sectors of 512 bytes - matches the oracle colour clock for colour clock
+  [PASS] *** all 2,816 words stored by the bench drive, exactly one DSKBLK, and NOT ONE underrun across the whole track - the fetch cadence keeps ahead of the serializer for thousands of words, not just the twelve the matrix sweeps
+
+test_write_cases
+  [PASS] *** A BENCH DRIVE SAMPLING am_chipset_disk_output EVERY 112 CCK, AT EVERY PHASE: each word is stored EXACTLY ONCE, at CONTIGUOUS disk positions, in order, and every one of them BEFORE DSKBLK - because a presented word lasts exactly one serializer period and the drive's period is the same 112 CCK, so exactly one drive boundary falls inside each presentation
+  [PASS] with dsk_underruns at 0 in every one of them (C-F2)
+  [PASS] *** A WRITE WITH NO DRIVE CALL AT ALL STILL COMPLETES: five words fetched, shifted out by the controller's own clock, and DSKBLK raised - because flow control is Paula's and the interface has no handshake. This is the defect ADR-0061's Gate 2 attempt 2 found in A1 revision 3, where the drive's word boundary was the take and a write armed with DF0 deselected, stopped or empty never finished
+  [PASS] and completion cleared dsk_synced with dsk_active, as ratified completion does in both directions
+  [PASS] *** DSKBLK FIRES EXACTLY ONE SERIALIZER PERIOD (112 CCK) AFTER THE LAST TAKE - this model's convention, following vAmiga's own stated concern that "the disk IRQ would be triggered before the last byte has been written". WinUAE dissents by one period (DSKBLK at the take) and vAmiga dissents further (at the last fetch); both are recorded
+  [PASS] *** and the last word was STILL ON THE WIRE in the colour clock before DSKBLK - it is the completion boundary itself that ends the presentation, which is what guarantees a drive has stored it before software can react
+
+test_the_serializer_clock
+  [PASS] am_chipset_disk_write_state reports NOT writing on an idle controller
+  [PASS] and both of its outputs are MANDATORY, like every other boundary entry's
+  [PASS] *** ARMED BUT NOT STARTED: `writing` is already 1 - the drive layer's writes-quiet predicate must hold from the arming, not from the first word - while the serializer clock is still STOPPED, because ARMING ALONE NEVER STARTS IT (only a fetch does)
+  [PASS] *** the serializer STARTS at the fetch that fills the queue or takes the last remaining word, and that start put the clock into motion
+  [PASS] *** and the FIRST word is presented in the SAME colour clock as the start - the slot step precedes the boundary step inside the tick, which is the order A1.2 item 6 fixes and the oracle models
+  [PASS] *** and asking twice answers twice: am_chipset_disk_output is a QUERY and CONSUMES NOTHING (the ratified entry popped the word, which is what made the drive the thing that clocked the write)
+  [PASS] *** with nothing presented, `*out_present` is 0 and `*out_word` IS UNTOUCHED - the ratified contract, kept word for word
+  [PASS] *** and NEITHER QUERY CHANGES ONE BYTE of chipset state - which is what keeps every DSKBLK inside am_chipset_tick, so ADR-0023 D3 gains no derivation point and Manifest Sec 16.3 is untouched
+  [PASS] *** AFTER DSKBLK `writing` and `pending` are both 0 - the last word had its full period BEFORE the interrupt, so nothing is left on the wire when software learns the write is done
+  [PASS] a word is presented and the clock is running
+  [PASS] *** re-armed as a READ, `writing` is STILL 1 and the clock STILL RUNS - because a word is on the wire, and it is entitled to its full period
+  [PASS] *** and once that word finishes, THE CLOCK STOPS and writes-quiet becomes true - the run condition is "a write is active, or a word is presented", and neither holds any more
+  [PASS] *** A WRITE RE-ARMED WHILE ACTIVE keeps `writing` = 1, but the queue and the start flag are cleared
+  [PASS] *** and the boundaries between the re-arm and the new start PRESENT NOTHING - Gate 2 attempt 5 measured that in about 94 % of re-arm phases. A DISCLOSURE owned by R0462: the disk positions those boundaries pass over keep their old content, and what the drive does with them is ADR-0061's to decide
+
+test_suspend
+  1092 cases; 8 with an overflow, 43 with an underrun
+  [PASS] *** DMACON WINDOWS ACROSS THE SLOT GRID, six durations from 1 to 700 CCK in both directions: the unit matches the oracle case by case. Queued words STAY and move when the bits return; arrivals during the suspend are NOT ADMITTED and are LOST (M-11 CHANGED - the ratified controller kept the last one)
+  [PASS] *** and in every window the oracle's prediction for EACH COUNTER'S SIGN is what the unit did - which is how C-F1 and C-F2 are validated as disclosures rather than merely observed
+  [PASS] *** and the counters are REACHABLE here and only here: a suspend covering a disk slot while the transfer is active is exactly the condition A1.4 records for them, so this assertion would fail if they had been made unreachable by accident
+  [PASS] *** ARMING DURING A SUSPEND arms the controller but admits nothing - the interlock is in DSKLEN and the admission gate is in DMACON, and they are independent
+  [PASS] and the first word to arrive after the bits return is admitted normally
+
+test_serializer_path_unchanged
+  [PASS] *** IDLE: an arriving word still sets DSKBYT, DATA and dsk_dat with DMA entirely off and the controller disarmed (M-6, sourced) - while admitting NOTHING, because admission is gated. That separation is what keeps M-6 the model's ONLY ungated path
+  [PASS] *** and DSKSYN still fires on a match from outside the tick - "The DSKSYNC bit in INTREQ is independent of the WORDSYNC enable" (node0195), and it is independent of the FIFO too
+  [PASS] the queue is full
+  [PASS] *** WITH THE QUEUE FULL, the word that is NOT ADMITTED still sets DSKBYT, still loads dsk_dat, still makes WORDEQUAL true and still fires DSKSYN - the serializer side is untouched by the overflow, and C-F1 counts it
+  [PASS] and dsk_overflows counted exactly that one word (C-F1)
+  [PASS] dsk_dat SITE 1: a CPU write to DSKDAT $026 (ratified, unchanged)
+  [PASS] dsk_dat SITE 2: an arriving word (ratified, unchanged)
+  [PASS] *** dsk_dat SITE 3: a write slot's FETCH - the ratified site, kept (A1.2 item 2), which is why DSKDATR and WORDEQUAL follow the FETCH cadence during a write and LEAD the presented word by up to three. Setting it at the take instead was considered and rejected: it changes ratified CC-27/M-8 sites that nothing requires changing (Manifest Sec 6.5)
+  [PASS] *** and the presented word is NOT dsk_dat: the take does not touch it, so the two genuinely differ mid-transfer - the CHANGED OBSERVABLE A1.8 item 9 declares
+
+test_blitter_sees_the_open_slot
+  [PASS] *** A WRITE SLOT THAT FINDS THE QUEUE FULL IS OPEN TO THE BLITTER, while a slot that fetched is taken - ADR-0036 D6's rule is UNCHANGED ("at the point where each actually performs its transfer"); what is new is that the write side can now decline a slot at all. The alternative - marking the slot taken whenever a write is armed - was rejected because it amends D6's rule with a phantom transfer
+  [PASS] *** and so is a slot with NOTHING LEFT TO FETCH, the second half of the same observable: the fetch is capped by the remaining length, so the slots between the last fetch and DSKBLK belong to whoever else wants them
+
+test_state_and_determinism
+  [PASS] a transfer is genuinely in flight, so the reset below is not vacuous
+  [PASS] *** EVERY ONE OF THE NINE NEW FIELDS HAS ITS OWN LINE IN am_chipset_reset and is 0 afterwards - reset may not memset the struct, and a field that is zero today by accident is a non-deterministic machine tomorrow
+  [PASS] the queue is full, so every further word overflows
+  [PASS] *** dsk_overflows SATURATES at $FFFF rather than wrapping - a disclosure counter that wrapped to 0 would read as "nothing was lost", which is the one answer it must never give. dsk_underruns carries the identical guard; reaching ITS saturation would need 65,535 serializer boundaries (7.3 million colour clocks), so it is asserted by counting above, not by saturating here
+  [PASS] a whole PAL frame runs on both, with the same feed at the same colour clock, and the disk channel really did work during it
+  [PASS] *** and the two machines are STATE-IDENTICAL afterwards, chip RAM included - the memcmp covers all EIGHTEEN disk fields for nothing, which is why the FIFO went into am_chipset_t as plain scalars and no pointer entered the struct
+
+  [cost] everything above (the named cases): 0.26 s
+
+matrix: PAL at 112 CCK per word, every arming CCK over ONE LINE, every phase, lengths 1-3 and 12, both orders, both directions
+  406784 cases
+  [PASS] *** PAL at 112 CCK: the unit matches the oracle CASE BY CASE - every word moved or stored at the same colour clock, the same DSKBLK instant, the same counters and the same peak occupancy
+  [PASS] *** and A1.5's properties hold in every case: every word in order, each one stored exactly once at contiguous disk positions, all of them BEFORE DSKBLK, and exactly one DSKBLK per transfer
+  [PASS] *** with ZERO overflows and ZERO underruns throughout - C-F1 and C-F2 are unreachable without a DMACON suspend, which is what makes the FIFO's depth of three the right one at the drive's real rate
+  [cost] PAL at 112 CCK: 18.10 s
+
+matrix: PAL at 100 and 120 CCK per word, every seventh arming CCK and phase, reads (writes run at 112 only - C-F3)
+  8712 cases
+  [PASS] *** at 100 and 120 CCK per word: the unit matches the oracle case by case, with A1.5's properties holding
+  [PASS] *** zero overflows and zero underruns at 100 CCK per word too - the margin the depth of three buys, and the reason depth 2 (the primary floor) was rejected: at 100-111 CCK the read peak IS 3
+  [cost] PAL at 100 and 120 CCK: 0.36 s
+
+matrix: NTSC (both line parities) at 100/112/120 CCK, every seventh arming CCK and phase; writes at 112 only (C-F3)
+  33800 cases
+  [PASS] *** BOTH NTSC LINE PARITIES: the unit matches the oracle case by case - the 227/228 alternation moves the slots relative to the drive's cadence from one line to the next, and the FIFO absorbs it
+  [PASS] and no counter moved anywhere in the NTSC grid
+  [cost] NTSC, both parities: 1.68 s
+
+matrix: lengths 4-7, PAL at 112 CCK, every seventh arming CCK and phase
+  8448 cases
+  [PASS] *** lengths 4-7: the unit matches the oracle case by case, with A1.5's properties holding - the lengths where a transfer spans exactly one slot window and the start rule has to decide
+  [cost] lengths 4-7: 0.44 s
+
+matrix: a write re-armed while active, and a disarm followed by a write arming up to 300 CCK later
+  76032 re-arm cases, 152064 disarm-then-arm cases
+  [PASS] *** A WRITE RE-ARMED WHILE ACTIVE: the unit matches the oracle case by case - the queued words are discarded, the word already PRESENTED finishes its full period, and the clock KEEPS ITS PHASE because the start finds it running (re-phasing loses presented words, which is why A1 revision 5 changed it)
+  [PASS] *** A DISARM FOLLOWED BY AN ARMING, at eight gaps including 0, one period and more: the unit matches the oracle case by case
+  [PASS] *** and NOT ONE of those re-arms underran - the boundaries between a re-arm and the new start present nothing, which is a disclosure (the disk positions they pass keep their old content), not an underrun
+  [cost] the re-arm scenarios: 20.66 s
+
+matrix (FULL, not in verify): every period 100-120 CCK, both line models, every arming CCK and phase
+  6607216 cases
+  [PASS] *** THE FULL PERIOD GRID: the unit matches the oracle case by case at every drive cadence from 100 to 120 CCK per word, on both line models
+  [PASS] *** and no counter moved anywhere in the grid
+  [cost] the full period grid: 194.10 s
+
+  [cost] THE WHOLE SUITE: 235.60 s (A1.5's `verify` budget is 60 s)
+
+ALL TESTS PASSED

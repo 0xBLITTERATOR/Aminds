@@ -52,7 +52,7 @@ answers attempt 3's conditions. Its sweep is
 implementation, `tests/machine/test_disk_fifo.c` with its oracle and two
 targets, the re-derived R0416 suite, and the measured `verify` cost
 (**43.2 s inside `verify`, 35.7 s standalone, of 60**) with **the whole
-pre-declared matrix running and nothing cut**. **Next: Gate 4**, integrated
+pre-declared matrix running and nothing cut**. **Gate 4 PASSED 2026-09-16** (`docs/gate4_full_matrix.txt`, run by the main session from a fresh build of `dd5cc236`, outside `verify` as §7.1 requires): `test_disk_fifo_full` exit 0, ALL TESTS PASSED, zero `[FAIL]`; **6,607,216 cases** over the full period grid (100–120 CCK per word, both line models, every arming CCK and phase) matched the oracle case by case, with no counter moving anywhere; 194.1 s for that part and 235.6 s for the whole suite. **Next: Gate 5** (freeze), integrated
 before R0462.
 
 **Erratum owed at Gate 5** (found at Gate 3, 2026-09-16): A1.5's
