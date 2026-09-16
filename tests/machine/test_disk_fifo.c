@@ -893,21 +893,26 @@ static void case_defaults(dsk_case_t *c, int ntsc, int write, unsigned length,
 #define PART_FULL_GRID  1
 #else
 /*
- * WHAT GATE 3 MEASURED, and what it cut. The whole matrix as A1.5
- * pre-declared it costs 80.4 s on the development host, against a 60 s
- * budget: PAL 112 CCK 36.5 s, the re-arm scenarios 40.4 s (once their
- * arming grid is the declared 33 values, 20.2 s), PAL 100/120 and NTSC
- * 2.4 s, lengths 4-7 0.9 s, the named cases 0.3 s. The host runs a
- * colour clock in 37.6 ns where A1.5 assumed 34.5 ns.
+ * WHAT RUNS IN `verify`, and what it costs. THE WHOLE PRE-DECLARED
+ * MATRIX RUNS: nothing is cut. The suite prints its own cost on every
+ * run (see the end of main), so the figure cannot age into a quotation.
  *
- * ONE CUT WAS NEEDED, and it is the FIRST in the order the
- * specification pre-declares (NTSC, then PAL at 100 and 120, then
- * lengths 4-7): NTSC leaves `verify` and runs in test_disk_fifo_full.
- * PAL at 112 and the re-arm scenarios never leave, and did not.
+ * Gate 3's first measurement was 80.4 s against a 60 s budget and DID
+ * cut NTSC, the first cut the specification's order licenses. That cut
+ * was RESTORED once the real cause was found and the specification
+ * amended: the PAL sweeps were enumerating a whole LINE PAIR, and on
+ * PAL a case armed at X and one armed at X + 227 are the SAME
+ * configuration - every PAL line is 227 colour clocks and the drive's
+ * phase is relative to the arming instant. Halving the PAL grids costs
+ * no coverage and pays for NTSC several times over.
+ *
+ * NTSC still sweeps a LINE PAIR (227 + 228), and that is not symmetry
+ * for its own sake: its lines alternate, so the two halves of the pair
+ * genuinely differ.
  */
 #define PART_PAL112     1
 #define PART_PAL_RATES  1
-#define PART_NTSC       0
+#define PART_NTSC       1
 #define PART_LEN47      1
 #define PART_REARM      1
 #define PART_FULL_GRID  0
@@ -925,10 +930,19 @@ static void matrix_pal_112(void)
     int arm_index;
     int phase;
 
-    printf("matrix: PAL at 112 CCK per word, every arming CCK over a line pair, "
+    printf("matrix: PAL at 112 CCK per word, every arming CCK over ONE LINE, "
            "every phase, lengths 1-3 and 12, both orders, both directions\n");
     memset(&tally, 0, sizeof(tally));
 
+    /*
+     * ONE LINE, 227 arming colour clocks - not the 454 of a line pair.
+     * On PAL every line is 227 CCK and the drive's phase is defined
+     * relative to the arming instant, so a case armed at X and one
+     * armed at X + 227 are the SAME configuration: the pair enumerated
+     * every case twice and bought nothing. (Gate 3 measured the pair
+     * first; the Gate 1 specification's PAL rows now say 227, with the
+     * reason. NTSC keeps its pair, because its lines alternate.)
+     */
     for (dir = 0; dir < 2; dir++) {
         if (!configure(&g_m, 0, dir)) {
             CHECK(0, "the configuration's machine composes with every new field zero");
@@ -936,7 +950,7 @@ static void matrix_pal_112(void)
         }
         for (li = 0; li < 4; li++) {
             for (order = 0; order < 2; order++) {
-                for (arm_index = 0; arm_index < 2 * PAL_LINE; arm_index++) {
+                for (arm_index = 0; arm_index < PAL_LINE; arm_index++) {
                     for (phase = 0; phase < WSER_PERIOD; phase++) {
                         dsk_case_t c;
 
@@ -994,7 +1008,7 @@ static void matrix_pal_other_rates(void)
     for (pi = 0; pi < 2; pi++) {
         for (li = 0; li < 4; li++) {
             for (order = 0; order < 2; order++) {
-                for (arm_index = 0; arm_index < 2 * PAL_LINE; arm_index += 7) {
+                for (arm_index = 0; arm_index < PAL_LINE; arm_index += 7) {
                     for (phase = 0; phase < k_pal_periods[pi]; phase += 7) {
                         dsk_case_t c;
 
@@ -1103,7 +1117,7 @@ static void matrix_lengths_4_to_7(void)
         }
         for (len = 4u; len <= 7u; len++) {
             for (order = 0; order < 2; order++) {
-                for (arm_index = 0; arm_index < 2 * PAL_LINE; arm_index += 7) {
+                for (arm_index = 0; arm_index < PAL_LINE; arm_index += 7) {
                     for (phase = 0; phase < WSER_PERIOD; phase += 7) {
                         dsk_case_t c;
 
@@ -1234,7 +1248,9 @@ static void matrix_full_period_grid(void)
     memset(&tally, 0, sizeof(tally));
 
     for (ntsc = 0; ntsc < 2; ntsc++) {
-        int pair = ntsc ? (NTSC_SHORT_LINE + NTSC_LONG_LINE) : (2 * PAL_LINE);
+        /* NTSC enumerates a line PAIR because its lines alternate; PAL
+         * enumerates ONE line, because X and X + 227 are the same case. */
+        int pair = ntsc ? (NTSC_SHORT_LINE + NTSC_LONG_LINE) : PAL_LINE;
 
         for (period = 100; period <= 120; period++) {
             for (dir = 0; dir < 2; dir++) {
