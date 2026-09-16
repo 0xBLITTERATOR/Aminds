@@ -1,0 +1,977 @@
+/*
+ * am_storage_rpi4.c - R0463 (ADR-0059 D4/D5/D6/D9, ADR-0060 S3;
+ * specs/sd_storage_path.md §1.2, §5, §6, §7): the storage file.
+ *
+ * THE ONE FILE THAT CALLS FatFs (ADR-0060 S3.4: the module is not re-entrant
+ * and its long-name buffer is static, so every f_* call lives here and every
+ * entry point is called only at a stop point, ADR-0059 D3).
+ * tests/check_fatfs_call_sites.sh enforces the file, the call list, the
+ * counts and the open modes; tests/check_storage_confinement.sh keeps all of
+ * it out of src/machine/.
+ *
+ * NO MMIO: the block device is injected, so the host test drives THIS
+ * translation unit against real FAT images (spec §8.1 item 7, §8.2).
+ *
+ * WHAT IS AMINDS' OWN, and what is the library's (ADR-0060 S2): Aminds writes
+ * no FAT code. The three things this file owns are
+ *   (1) the disk_* seam, which is where the write guard lives;
+ *   (2) the load's record of what FatFs read - the cluster sequence and the
+ *       data-sector list - and the refusal of any repeat (ADR-0059 D5);
+ *   (3) guards 1-5 around the write-back.
+ * Everything about FAT layout is FatFs's; the whitelist is filled from what
+ * FatFs read at load, which is why ADR-0060 S2 calls it independent of
+ * FatFs's write path but NOT of its cluster-to-sector mapping.
+ *
+ * NOT HARDWARE-VALIDATED (Manifest §34.5). ADR-0059 D8's two boots are
+ * Francesco's.
+ */
+#include "am_storage_rpi4.h"
+
+#include "am_sha256.h"
+
+#include "ff.h"
+#include "diskio.h"
+
+/*
+ * 512 bytes, from two places that agree: PL §4.3.14 fixes an SDHC/SDXC block
+ * at 512 bytes (spec §2 item 7), and the pinned ffconf.h sets
+ * FF_MIN_SS = FF_MAX_SS = 512, so FatFs refuses any other sector size at
+ * mount (ff.c, ADR-0059 D4).
+ */
+#define AM_STORAGE_SECTOR_BYTES 512u
+
+/* ADR-0059 D6: the directory, spelled once. */
+#define AM_STORAGE_DIR "/aminds/disks"
+
+/* "/aminds/disks" + '/' + a 255-character name + NUL. */
+#define AM_STORAGE_PATH_MAX (sizeof(AM_STORAGE_DIR) + 1u + FF_MAX_LFN + 1u)
+
+/* §6's longest line: "storage: loaded " + a 255-character name + the counts
+ * and the 64-hex digest. */
+#define AM_STORAGE_LINE_MAX 512u
+
+_Static_assert(AM_STORAGE_DD_BYTES / AM_STORAGE_SECTOR_BYTES == AM_STORAGE_MAX_SECTORS,
+               "spec §1.2: the sector list is sized 901,120 / 512");
+_Static_assert(FF_MAX_SS == AM_STORAGE_SECTOR_BYTES && FF_MIN_SS == AM_STORAGE_SECTOR_BYTES,
+               "ADR-0060 S3.2: 512-byte sectors only");
+
+/* The seam's state (ADR-0059 D5). Outside a write-back every disk_write is
+ * refused; during a load every disk_read into the medium is recorded. */
+enum { SEAM_IDLE = 0, SEAM_LOAD, SEAM_WRITE };
+
+/*
+ * The unit's whole state: ONE context (ADR-0059 D9, ADR-0060 S3.4). No
+ * allocation anywhere (tests/check_no_dynamic_allocation.sh covers src/hal/).
+ */
+static struct {
+    /* bound for the duration of one entry point */
+    const am_storage_blockdev_t *bd;
+    int      mode;                                  /* SEAM_*                */
+
+    /* the seam's findings, read after every FatFs call */
+    int      seam_error;                            /* AM_STORAGE_*          */
+    uint32_t seam_lba;
+    int      dev_rc;                                /* the block device's    */
+
+    /* what the load recorded (ADR-0059 D5) */
+    uintptr_t med_lo, med_hi;
+    uint32_t sectors[AM_STORAGE_MAX_SECTORS];
+    uint32_t n_sectors;
+    uint32_t clusters[AM_STORAGE_MAX_CLUSTERS];
+    uint32_t n_clusters;
+    uint32_t walk[AM_STORAGE_MAX_CLUSTERS];         /* guard 1's walk        */
+    uint32_t dir_sect;
+    int      have_dir_sect;
+    uint32_t cluster_bytes;
+    int      loaded;
+    char     path[AM_STORAGE_PATH_MAX];
+
+    /* CONV-SD8 (spec §5.2) */
+    am_storage_quiet_t prev, cur;
+    int      has_prev, has_cur;
+    uint32_t mark;
+    int      has_mark;
+
+    /* FatFs's objects (ADR-0059 D9) */
+    FATFS    fs;
+    FIL      fil;
+    DIR      dir;
+    FILINFO  fno;
+
+    /* §7 */
+    am_sha256_t sha;
+    uint8_t     digest[AM_SHA256_DIGEST_BYTES];
+
+    /* §6 */
+    char     line[AM_STORAGE_LINE_MAX];
+    uint32_t n_line;
+} g;
+
+/* ==================================================================== */
+/* Lines (spec §6). The unit formats; the stage prints.                  */
+/* ==================================================================== */
+
+static void ln_reset(void)
+{
+    g.n_line = 0u;
+    g.line[0] = '\0';
+}
+
+static void ln_ch(char c)
+{
+    if ((size_t)g.n_line + 1u < sizeof g.line) {
+        g.line[g.n_line++] = c;
+        g.line[g.n_line] = '\0';
+    }
+}
+
+static void ln_str(const char *s)
+{
+    while (*s != '\0') {
+        ln_ch(*s++);
+    }
+}
+
+/* ADR-0060 S3.7, CVE-2026-6688: every copy of a long name out of a FILINFO
+ * is bounded. */
+static void ln_strn(const char *s, size_t max)
+{
+    size_t i;
+
+    for (i = 0u; i < max && s[i] != '\0'; i++) {
+        ln_ch(s[i]);
+    }
+}
+
+static void ln_u64(uint64_t v)
+{
+    char tmp[20];
+    unsigned n = 0u;
+
+    if (v == 0u) {
+        ln_ch('0');
+        return;
+    }
+    while (v != 0u && n < sizeof tmp) {
+        tmp[n++] = (char)('0' + (unsigned)(v % 10u));
+        v /= 10u;
+    }
+    while (n != 0u) {
+        ln_ch(tmp[--n]);
+    }
+}
+
+static void ln_i32(int v)
+{
+    if (v < 0) {
+        ln_ch('-');
+        ln_u64((uint64_t)(-(int64_t)v));
+    } else {
+        ln_u64((uint64_t)v);
+    }
+}
+
+static void ln_hex(const uint8_t *b, size_t n)
+{
+    static const char digits[] = "0123456789abcdef";
+    size_t i;
+
+    for (i = 0u; i < n; i++) {
+        ln_ch(digits[(b[i] >> 4) & 0x0Fu]);
+        ln_ch(digits[b[i] & 0x0Fu]);
+    }
+}
+
+static void ln_emit(const am_storage_env_t *env)
+{
+    if (env != NULL && env->print != NULL) {
+        env->print(env->ctx, g.line);
+    }
+}
+
+static uint64_t elapsed_us(const am_storage_env_t *env, uint64_t start_us)
+{
+    uint64_t now;
+
+    if (env == NULL || env->now_us == NULL) {
+        return 0u;
+    }
+    now = env->now_us(env->ctx);
+    return (now >= start_us) ? (now - start_us) : 0u;
+}
+
+/* §6: "storage: <op> refused <code> fr=<n> dev=<n> lba=<n>". It also ends the
+ * entry point: the block device is unbound and the seam disarmed. */
+static int fail(const am_storage_env_t *env, const char *op, int code, FRESULT fr)
+{
+    ln_reset();
+    ln_str("storage: ");
+    ln_str(op);
+    ln_str(" refused ");
+    ln_str(am_storage_error_name(code));
+    ln_str(" fr=");
+    ln_u64((uint64_t)fr);
+    ln_str(" dev=");
+    ln_i32(g.dev_rc);
+    ln_str(" lba=");
+    ln_u64((uint64_t)g.seam_lba);
+    ln_emit(env);
+
+    g.mode = SEAM_IDLE;
+    g.bd = NULL;
+    return code;
+}
+
+/* ==================================================================== */
+/* The disk_* seam (ADR-0060 S3), where the write guard lives            */
+/* ==================================================================== */
+
+static int record_sector(uint32_t lba)
+{
+    uint32_t i;
+
+    for (i = 0u; i < g.n_sectors; i++) {
+        if (g.sectors[i] == lba) {             /* ADR-0059 D5: a cycle       */
+            g.seam_error = AM_STORAGE_ERR_DUPLICATE_SECTOR;
+            g.seam_lba = lba;
+            return 0;
+        }
+    }
+    if (g.n_sectors >= AM_STORAGE_MAX_SECTORS) {   /* spec §1.2's bound      */
+        g.seam_error = AM_STORAGE_ERR_LIST_BOUND;
+        g.seam_lba = lba;
+        return 0;
+    }
+    g.sectors[g.n_sectors++] = lba;
+    return 1;
+}
+
+static int record_cluster(uint32_t clst)
+{
+    uint32_t i;
+
+    for (i = 0u; i < g.n_clusters; i++) {
+        if (g.clusters[i] == clst) {           /* ADR-0059 D5: a cycle       */
+            g.seam_error = AM_STORAGE_ERR_DUPLICATE_CLUSTER;
+            return 0;
+        }
+    }
+    if (g.n_clusters >= AM_STORAGE_MAX_CLUSTERS) {
+        g.seam_error = AM_STORAGE_ERR_LIST_BOUND;
+        return 0;
+    }
+    g.clusters[g.n_clusters++] = clst;
+    return 1;
+}
+
+/* ADR-0059 D5 guard 2: the load-time data sectors, plus the one directory
+ * sector. */
+static int whitelisted(uint32_t lba)
+{
+    uint32_t i;
+
+    if (g.have_dir_sect && lba == g.dir_sect) {
+        return 1;
+    }
+    for (i = 0u; i < g.n_sectors; i++) {
+        if (g.sectors[i] == lba) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+DSTATUS disk_status(BYTE pdrv)
+{
+    if (pdrv != 0u || g.bd == NULL) {
+        return STA_NOINIT;
+    }
+    return 0;
+}
+
+DSTATUS disk_initialize(BYTE pdrv)
+{
+    /* The card is initialised by am_sd_rpi4 before the stage calls this unit
+     * (spec §3); there is nothing for FatFs to initialise. */
+    return disk_status(pdrv);
+}
+
+DRESULT disk_read(BYTE pdrv, BYTE *buff, LBA_t sector, UINT count)
+{
+    uintptr_t lo, hi;
+    UINT i;
+    int rc;
+
+    if (pdrv != 0u || g.bd == NULL || g.bd->read == NULL || buff == NULL) {
+        return RES_PARERR;
+    }
+    if (count == 0u) {
+        return RES_OK;
+    }
+    rc = g.bd->read(g.bd->dev, (uint32_t)sector, (uint8_t *)buff, (uint32_t)count);
+    if (rc != 0) {
+        g.dev_rc = rc;
+        g.seam_lba = (uint32_t)sector;
+        if (g.seam_error == AM_STORAGE_OK) {
+            g.seam_error = AM_STORAGE_ERR_READ;
+        }
+        return RES_ERROR;
+    }
+
+    /* ADR-0059 D5: "every sector of every disk_read whose buffer lies inside
+     * the medium's 901,120 bytes". Reads into FatFs's own window - the FAT,
+     * the FSInfo, the boot and directory sectors - never enter the list. */
+    if (g.mode == SEAM_LOAD && g.med_hi != 0u) {
+        lo = (uintptr_t)buff;
+        hi = lo + (uintptr_t)count * AM_STORAGE_SECTOR_BYTES;
+        if (lo >= g.med_lo && hi <= g.med_hi) {
+            for (i = 0u; i < count; i++) {
+                if (!record_sector((uint32_t)sector + (uint32_t)i)) {
+                    return RES_ERROR;
+                }
+            }
+        }
+    }
+    return RES_OK;
+}
+
+DRESULT disk_write(BYTE pdrv, const BYTE *buff, LBA_t sector, UINT count)
+{
+    UINT i;
+    int rc;
+
+    if (pdrv != 0u || g.bd == NULL || g.bd->write == NULL || buff == NULL) {
+        return RES_PARERR;
+    }
+    if (count == 0u) {
+        return RES_OK;
+    }
+
+    /* ADR-0059 D5 guard 2. Outside an armed write-back nothing may be
+     * written at all: not during the mount, the load, the walk, or the
+     * cleanup close after a refusal. */
+    if (g.mode != SEAM_WRITE) {
+        g.seam_error = AM_STORAGE_ERR_GUARD2_LBA;
+        g.seam_lba = (uint32_t)sector;
+        return RES_ERROR;
+    }
+    for (i = 0u; i < count; i++) {          /* every sector of a multi-sector call */
+        if (!whitelisted((uint32_t)sector + (uint32_t)i)) {
+            g.seam_error = AM_STORAGE_ERR_GUARD2_LBA;
+            g.seam_lba = (uint32_t)sector + (uint32_t)i;
+            return RES_ERROR;
+        }
+    }
+
+    rc = g.bd->write(g.bd->dev, (uint32_t)sector, (const uint8_t *)buff, (uint32_t)count);
+    if (rc != 0) {
+        g.dev_rc = rc;
+        g.seam_lba = (uint32_t)sector;
+        if (g.seam_error == AM_STORAGE_OK) {
+            g.seam_error = AM_STORAGE_ERR_WRITE;
+        }
+        return RES_ERROR;
+    }
+    return RES_OK;
+}
+
+DRESULT disk_ioctl(BYTE pdrv, BYTE cmd, void *buff)
+{
+    (void)buff;
+
+    if (pdrv != 0u || g.bd == NULL) {
+        return RES_NOTRDY;
+    }
+    if (cmd == CTRL_SYNC) {
+        /* Nothing is buffered below this seam: am_sd_rpi4 writes a block with
+         * CMD24 and checks the card's status with CMD13 before it returns
+         * (spec §4.2, §4.3). */
+        return RES_OK;
+    }
+    /* GET_SECTOR_COUNT, GET_SECTOR_SIZE, GET_BLOCK_SIZE and CTRL_TRIM are
+     * needed only by f_mkfs, multi-sector-size builds and FF_USE_TRIM, all of
+     * which are off in the pinned ffconf.h (ADR-0060 S3.2). */
+    return RES_PARERR;
+}
+
+/* ==================================================================== */
+/* Small helpers                                                         */
+/* ==================================================================== */
+
+static size_t st_len(const char *s)
+{
+    size_t n = 0u;
+
+    while (s[n] != '\0') {
+        n++;
+    }
+    return n;
+}
+
+static int st_has_separator(const char *s)
+{
+    size_t i;
+
+    for (i = 0u; s[i] != '\0'; i++) {
+        if (s[i] == '/' || s[i] == '\\' || s[i] == ':') {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+static void begin(const am_storage_blockdev_t *bd)
+{
+    g.bd = bd;
+    g.mode = SEAM_IDLE;
+    g.seam_error = AM_STORAGE_OK;
+    g.seam_lba = 0u;
+    g.dev_rc = 0;
+}
+
+/* ADR-0059 D4: FAT32 only. A volume FatFs reports as anything else is
+ * refused with a printed message. */
+static int mount_fat32(FRESULT *fr)
+{
+    *fr = f_mount(&g.fs, "", 1u);
+    if (*fr != FR_OK) {
+        return AM_STORAGE_ERR_MOUNT;
+    }
+    if (g.fs.fs_type != FS_FAT32) {
+        return AM_STORAGE_ERR_NOT_FAT32;
+    }
+    return AM_STORAGE_OK;
+}
+
+/* The two open modes ADR-0060 S3.7 allows, each at one call site. */
+static FRESULT open_read(void)
+{
+    return f_open(&g.fil, g.path, FA_READ);
+}
+
+static FRESULT open_write(void)
+{
+    return f_open(&g.fil, g.path, FA_OPEN_EXISTING | FA_WRITE);
+}
+
+static FRESULT close_file(void)
+{
+    return f_close(&g.fil);
+}
+
+/* A cleanup close on a refusal path must not overwrite what refused it: the
+ * seam may well refuse the close's own write, which is the point. */
+static void cleanup_close(void)
+{
+    int saved_error = g.seam_error;
+    uint32_t saved_lba = g.seam_lba;
+    int saved_dev = g.dev_rc;
+
+    g.mode = SEAM_IDLE;
+    (void)close_file();
+
+    g.seam_error = saved_error;
+    g.seam_lba = saved_lba;
+    g.dev_rc = saved_dev;
+}
+
+/* I-SD11: "the medium left empty" (ADR-0059 D8) after a refused load - the
+ * load writes into these bytes as it reads, and a partial image is not an
+ * empty medium. */
+static void zero_medium(const am_storage_medium_view_t *medium)
+{
+    size_t i;
+
+    if (medium == NULL || medium->bytes == NULL) {
+        return;
+    }
+    for (i = 0u; i < (size_t)AM_STORAGE_DD_BYTES; i++) {
+        medium->bytes[i] = 0u;
+    }
+}
+
+static int fail_load(const am_storage_env_t *env,
+                     const am_storage_medium_view_t *medium,
+                     int close_it, int code, FRESULT fr)
+{
+    if (close_it) {
+        cleanup_close();
+    }
+    zero_medium(medium);
+    g.loaded = 0;
+    g.have_dir_sect = 0;
+    return fail(env, "load", code, fr);
+}
+
+/* CONV-SD8 (spec §5.2), evaluated from the last two samples. */
+static int due(int window_open)
+{
+    if (!window_open || !g.loaded || !g.has_prev || !g.has_cur || !g.has_mark) {
+        return 0;
+    }
+    if (!g.prev.quiet || !g.cur.quiet) {          /* guard 4 at BOTH samples */
+        return 0;
+    }
+    if (g.prev.generation != g.cur.generation) {  /* the indicator is equal  */
+        return 0;
+    }
+    if (g.cur.generation == g.mark) {             /* guard 3: only on change */
+        return 0;
+    }
+    return 1;
+}
+
+/* ==================================================================== */
+/* §5.1 - the listing                                                    */
+/* ==================================================================== */
+
+int am_storage_list(const am_storage_blockdev_t *bd, const am_storage_env_t *env)
+{
+    FRESULT fr = FR_OK;
+    FRESULT close_fr;
+    int code;
+    uint32_t n = 0u;
+
+    if (env == NULL || env->print == NULL) {
+        return AM_STORAGE_ERR_ARGUMENT;          /* nothing to print with */
+    }
+    if (bd == NULL || bd->read == NULL) {
+        return fail(env, "list", AM_STORAGE_ERR_ARGUMENT, FR_OK);
+    }
+
+    begin(bd);
+    code = mount_fat32(&fr);
+    if (code != AM_STORAGE_OK) {
+        return fail(env, "list", code, fr);
+    }
+
+    fr = f_opendir(&g.dir, AM_STORAGE_DIR);
+    if (fr != FR_OK) {
+        /* ADR-0059 D6: "A missing directory produces a printed message." */
+        code = (fr == FR_NO_PATH || fr == FR_NO_FILE) ? AM_STORAGE_ERR_NO_DIRECTORY
+                                                      : AM_STORAGE_ERR_DIRECTORY;
+        return fail(env, "list", code, fr);
+    }
+
+    code = AM_STORAGE_OK;
+    for (;;) {
+        fr = f_readdir(&g.dir, &g.fno);
+        if (fr != FR_OK) {
+            code = AM_STORAGE_ERR_DIRECTORY;
+            break;
+        }
+        if (g.fno.fname[0] == '\0') {
+            break;                                /* the end of the directory */
+        }
+        n++;
+        ln_reset();
+        ln_str("storage: entry ");
+        ln_strn(g.fno.fname, (size_t)FF_LFN_BUF);  /* bounded: CVE-2026-6688 */
+        ln_ch(' ');
+        if ((g.fno.fattrib & AM_DIR) != 0u) {
+            ln_str("dir");
+        } else {
+            ln_u64((uint64_t)g.fno.fsize);
+        }
+        ln_emit(env);
+    }
+
+    close_fr = f_closedir(&g.dir);
+    if (code == AM_STORAGE_OK && close_fr != FR_OK) {
+        code = AM_STORAGE_ERR_DIRECTORY;
+        fr = close_fr;
+    }
+    if (code != AM_STORAGE_OK) {
+        return fail(env, "list", code, fr);
+    }
+
+    ln_reset();
+    ln_str("storage: ");
+    ln_u64((uint64_t)n);
+    ln_str(" entries in ");
+    ln_str(AM_STORAGE_DIR);
+    ln_emit(env);
+
+    g.bd = NULL;
+    return AM_STORAGE_OK;
+}
+
+/* ==================================================================== */
+/* §5.1 - the load                                                       */
+/* ==================================================================== */
+
+int am_storage_load(const am_storage_blockdev_t *bd,
+                    const am_storage_env_t *env,
+                    const char *name,
+                    const am_storage_medium_view_t *medium,
+                    uint64_t stop_start_us)
+{
+    FRESULT fr = FR_OK;
+    UINT br;
+    int code;
+    size_t nlen, i, p;
+    uint32_t off;
+
+    if (env == NULL || env->print == NULL) {
+        return AM_STORAGE_ERR_ARGUMENT;
+    }
+    if (bd == NULL || bd->read == NULL || name == NULL ||
+        medium == NULL || medium->bytes == NULL) {
+        return fail(env, "load", AM_STORAGE_ERR_ARGUMENT, FR_OK);
+    }
+    nlen = st_len(name);
+    if (nlen == 0u || nlen > (size_t)FF_MAX_LFN || st_has_separator(name)) {
+        /* The caller names a file in AM_STORAGE_DIR, never a path. */
+        return fail(env, "load", AM_STORAGE_ERR_ARGUMENT, FR_OK);
+    }
+
+    /* The path, composed here, from the one spelling of the directory. */
+    p = 0u;
+    for (i = 0u; AM_STORAGE_DIR[i] != '\0'; i++) {
+        g.path[p++] = AM_STORAGE_DIR[i];
+    }
+    g.path[p++] = '/';
+    for (i = 0u; i < nlen; i++) {
+        g.path[p++] = name[i];
+    }
+    g.path[p] = '\0';
+
+    /* A new load discards the old one's record and the old mark. */
+    g.loaded = 0;
+    g.have_dir_sect = 0;
+    g.n_sectors = 0u;
+    g.n_clusters = 0u;
+    g.has_prev = 0;
+    g.has_cur = 0;
+    g.has_mark = 0;
+    g.med_lo = 0u;
+    g.med_hi = 0u;
+
+    begin(bd);
+    code = mount_fat32(&fr);
+    if (code != AM_STORAGE_OK) {
+        return fail_load(env, medium, 0, code, fr);
+    }
+
+    fr = open_read();
+    if (fr != FR_OK) {
+        code = (fr == FR_NO_PATH) ? AM_STORAGE_ERR_NO_DIRECTORY : AM_STORAGE_ERR_OPEN;
+        return fail_load(env, medium, 0, code, fr);
+    }
+    if (g.fil.obj.objsize != (FSIZE_t)AM_STORAGE_DD_BYTES) {
+        /* ADR-0059's DD-images-only convention, checked before any data is
+         * read. (f_size is not in D4's call list; the field is the macro.) */
+        return fail_load(env, medium, 1, AM_STORAGE_ERR_SIZE, fr);
+    }
+
+    g.cluster_bytes = (uint32_t)g.fs.csize * AM_STORAGE_SECTOR_BYTES;
+    g.med_lo = (uintptr_t)medium->bytes;
+    g.med_hi = g.med_lo + (uintptr_t)AM_STORAGE_DD_BYTES;
+    g.mode = SEAM_LOAD;
+
+    /* ADR-0059 D5: "read ONE CLUSTER AT A TIME into the medium, with f_read
+     * and a byte count of one cluster". On a cluster boundary f_read reads
+     * the whole cluster straight into this buffer, in one disk_read. */
+    for (off = 0u; off < AM_STORAGE_DD_BYTES; off += (uint32_t)br) {
+        UINT want = (UINT)((AM_STORAGE_DD_BYTES - off < g.cluster_bytes)
+                           ? (AM_STORAGE_DD_BYTES - off) : g.cluster_bytes);
+
+        fr = f_read(&g.fil, medium->bytes + off, want, &br);
+        if (g.seam_error != AM_STORAGE_OK) {
+            return fail_load(env, medium, 1, g.seam_error, fr);
+        }
+        if (fr != FR_OK || br != want) {
+            /* A bad-cluster mark and a short chain land here: f_read itself
+             * fails with FR_INT_ERR (ADR-0059 D5). */
+            return fail_load(env, medium, 1, AM_STORAGE_ERR_READ, fr);
+        }
+        if (!record_cluster((uint32_t)g.fil.clust)) {
+            return fail_load(env, medium, 1, g.seam_error, fr);
+        }
+    }
+
+    g.dir_sect = (uint32_t)g.fil.dir_sect;
+    g.have_dir_sect = 1;
+    g.mode = SEAM_IDLE;
+
+    fr = close_file();
+    if (fr != FR_OK) {
+        return fail_load(env, medium, 0, AM_STORAGE_ERR_CLOSE, fr);
+    }
+
+    /* §7: the medium is hashed in place, without a copy. */
+    am_sha256_init(&g.sha);
+    am_sha256_update(&g.sha, medium->bytes, (size_t)AM_STORAGE_DD_BYTES);
+    am_sha256_final(&g.sha, g.digest);
+
+    g.loaded = 1;
+    g.mark = (medium->generation != NULL) ? *medium->generation : 0u;
+    g.has_mark = 1;                               /* §5.2, I-SD11 */
+    g.bd = NULL;
+
+    ln_reset();
+    ln_str("storage: loaded ");
+    ln_strn(name, (size_t)FF_MAX_LFN);
+    ln_str(" bytes=");
+    ln_u64((uint64_t)AM_STORAGE_DD_BYTES);
+    ln_str(" clusters=");
+    ln_u64((uint64_t)g.n_clusters);
+    ln_str(" sectors=");
+    ln_u64((uint64_t)g.n_sectors);
+    ln_str(" stop=");
+    ln_u64(elapsed_us(env, stop_start_us));
+    ln_str("us sha256=");
+    ln_hex(g.digest, sizeof g.digest);
+    ln_emit(env);
+
+    return AM_STORAGE_OK;
+}
+
+/* ==================================================================== */
+/* §5.2 - CONV-SD8 and the write-back                                    */
+/* ==================================================================== */
+
+int am_storage_status(const am_storage_medium_view_t *medium, int window_open)
+{
+    am_storage_quiet_t s;
+
+    if (medium == NULL || medium->quiet == NULL) {
+        return 0;
+    }
+    s.quiet = 0;
+    s.last_write_cck = 0u;
+    s.generation = 0u;
+    medium->quiet(medium->quiet_ctx, &s);
+
+    g.prev = g.cur;
+    g.has_prev = g.has_cur;
+    g.cur = s;
+    g.has_cur = 1;
+
+    return due(window_open);
+}
+
+int am_storage_writeback(const am_storage_blockdev_t *bd,
+                         const am_storage_env_t *env,
+                         const am_storage_medium_view_t *medium,
+                         uint64_t stop_start_us)
+{
+    FRESULT fr = FR_OK;
+    UINT bw = 0u;
+    uint32_t database, csize, dir_cluster_first, k, i;
+    int code;
+
+    if (env == NULL || env->print == NULL) {
+        return AM_STORAGE_ERR_ARGUMENT;
+    }
+    if (bd == NULL || bd->read == NULL || bd->write == NULL ||
+        medium == NULL || medium->bytes == NULL) {
+        return fail(env, "writeback", AM_STORAGE_ERR_ARGUMENT, FR_OK);
+    }
+    if (!g.loaded) {
+        return fail(env, "writeback", AM_STORAGE_ERR_NOT_LOADED, FR_OK);
+    }
+
+    /* Guards 3 and 4 (CONV-SD8) before anything is touched. The caller does
+     * not get to skip them by calling this directly. */
+    if (!due(1)) {
+        return fail(env, "writeback", AM_STORAGE_ERR_NOT_DUE, FR_OK);
+    }
+    if (medium->generation != NULL && *medium->generation != g.cur.generation) {
+        /* The machine is stopped, so the indicator cannot have moved since
+         * the status that decided this write-back. */
+        return fail(env, "writeback", AM_STORAGE_ERR_NOT_DUE, FR_OK);
+    }
+
+    /* I-SD11: from here the mark moves, whether this attempt completes or a
+     * guard refuses it. A refusal is not retried at the next status. */
+    g.mark = g.cur.generation;
+    g.has_mark = 1;
+
+    /* §7, before the write: the machine is stopped, so these bytes are the
+     * bytes that will be written. */
+    am_sha256_init(&g.sha);
+    am_sha256_update(&g.sha, medium->bytes, (size_t)AM_STORAGE_DD_BYTES);
+    am_sha256_final(&g.sha, g.digest);
+
+    begin(bd);
+    code = mount_fat32(&fr);
+    if (code != AM_STORAGE_OK) {
+        return fail(env, "writeback", code, fr);
+    }
+
+    /* ---- guard 1: the same file on the same volume, walked with a bound -- */
+    fr = open_read();
+    if (fr != FR_OK) {
+        code = (fr == FR_NO_PATH) ? AM_STORAGE_ERR_NO_DIRECTORY : AM_STORAGE_ERR_OPEN;
+        return fail(env, "writeback", code, fr);
+    }
+    if (g.fil.obj.objsize != (FSIZE_t)AM_STORAGE_DD_BYTES) {
+        cleanup_close();
+        return fail(env, "writeback", AM_STORAGE_ERR_GUARD1_SIZE, fr);
+    }
+    if ((uint32_t)g.fil.dir_sect != g.dir_sect) {
+        cleanup_close();
+        return fail(env, "writeback", AM_STORAGE_ERR_GUARD1_DIR_SECT, fr);
+    }
+    if ((uint32_t)g.fs.csize * AM_STORAGE_SECTOR_BYTES != g.cluster_bytes) {
+        /* A different volume geometry: the walk below would compare
+         * sequences taken at two different cluster sizes. */
+        cleanup_close();
+        return fail(env, "writeback", AM_STORAGE_ERR_GUARD1_SEQUENCE, fr);
+    }
+
+    for (k = 1u; k <= g.n_clusters; k++) {
+        FSIZE_t ofs = (FSIZE_t)k * (FSIZE_t)g.cluster_bytes;
+
+        if (ofs > (FSIZE_t)AM_STORAGE_DD_BYTES) {
+            ofs = (FSIZE_t)AM_STORAGE_DD_BYTES;   /* never past the size */
+        }
+        fr = f_lseek(&g.fil, ofs);
+        if (fr != FR_OK || g.seam_error != AM_STORAGE_OK) {
+            code = (g.seam_error != AM_STORAGE_OK) ? g.seam_error
+                                                   : AM_STORAGE_ERR_GUARD1_WALK;
+            cleanup_close();
+            return fail(env, "writeback", code, fr);
+        }
+        /* After a seek to k * cluster bytes, fp->clust holds cluster k-1
+         * (ADR-0059 D5), so the walk yields the load's sequence in order. */
+        g.walk[k - 1u] = (uint32_t)g.fil.clust;
+        if (g.walk[k - 1u] != g.clusters[k - 1u]) {
+            cleanup_close();
+            return fail(env, "writeback", AM_STORAGE_ERR_GUARD1_SEQUENCE, fr);
+        }
+    }
+
+    fr = close_file();
+    if (fr != FR_OK) {
+        return fail(env, "writeback", AM_STORAGE_ERR_CLOSE, fr);
+    }
+
+    /* ---- guard 2: the seam whitelist, built before the first byte ------- */
+    fr = open_write();
+    if (fr != FR_OK) {
+        return fail(env, "writeback", AM_STORAGE_ERR_OPEN, fr);
+    }
+    if ((uint32_t)g.fil.dir_sect != g.dir_sect) {
+        cleanup_close();
+        return fail(env, "writeback", AM_STORAGE_ERR_GUARD2_DIR_SECT, fr);
+    }
+
+    database = (uint32_t)g.fs.database;
+    csize = (uint32_t)g.fs.csize;
+    if (g.dir_sect < database || csize == 0u) {
+        /* On FAT32 the root, and every directory, lies in the data area. */
+        cleanup_close();
+        return fail(env, "writeback", AM_STORAGE_ERR_GUARD2_DIR_CLUSTER, fr);
+    }
+    dir_cluster_first = database + ((g.dir_sect - database) / csize) * csize;
+    for (i = 0u; i < g.n_sectors; i++) {
+        if (g.sectors[i] >= dir_cluster_first &&
+            g.sectors[i] < dir_cluster_first + csize) {
+            /* A chain cross-linked into the image's own directory cluster
+             * (ADR-0059 D5 guard 2). */
+            g.seam_lba = g.sectors[i];
+            cleanup_close();
+            return fail(env, "writeback", AM_STORAGE_ERR_GUARD2_DIR_CLUSTER, fr);
+        }
+    }
+
+    /* ---- the write, then guard 5 ---------------------------------------- */
+    g.mode = SEAM_WRITE;
+
+    fr = f_write(&g.fil, medium->bytes, (UINT)AM_STORAGE_DD_BYTES, &bw);
+    if (g.seam_error != AM_STORAGE_OK) {
+        code = g.seam_error;
+        cleanup_close();
+        return fail(env, "writeback", code, fr);
+    }
+    if (fr != FR_OK) {
+        cleanup_close();
+        return fail(env, "writeback", AM_STORAGE_ERR_WRITE, fr);
+    }
+    if (bw != (UINT)AM_STORAGE_DD_BYTES) {
+        cleanup_close();
+        return fail(env, "writeback", AM_STORAGE_ERR_SHORT_WRITE, fr);
+    }
+
+    /* Guard 5 names the PHASE that failed - "a short write, or an f_sync or
+     * f_close failure" (ADR-0059 D5) - so a card error while f_sync writes
+     * the directory entry is `sync`, not `write`; the block device's own code
+     * is in the same line under dev=. A whitelist refusal keeps its own name
+     * wherever it happens. */
+    fr = f_sync(&g.fil);
+    if (g.seam_error != AM_STORAGE_OK || fr != FR_OK) {
+        code = (g.seam_error == AM_STORAGE_ERR_GUARD2_LBA) ? AM_STORAGE_ERR_GUARD2_LBA
+                                                           : AM_STORAGE_ERR_SYNC;
+        cleanup_close();
+        return fail(env, "writeback", code, fr);
+    }
+
+    fr = close_file();
+    g.mode = SEAM_IDLE;
+    if (g.seam_error != AM_STORAGE_OK || fr != FR_OK) {
+        code = (g.seam_error == AM_STORAGE_ERR_GUARD2_LBA) ? AM_STORAGE_ERR_GUARD2_LBA
+                                                           : AM_STORAGE_ERR_CLOSE;
+        return fail(env, "writeback", code, fr);
+    }
+
+    g.bd = NULL;
+
+    /* ADR-0059 D8's boot 2, in order: the stop, the bytes, f_sync's result,
+     * the SHA-256 of the medium as written, and the change counter. */
+    ln_reset();
+    ln_str("storage: written stop=");
+    ln_u64(elapsed_us(env, stop_start_us));
+    ln_str("us bytes=");
+    ln_u64((uint64_t)bw);
+    ln_str(" fsync=");
+    ln_u64((uint64_t)fr);
+    ln_str(" sha256=");
+    ln_hex(g.digest, sizeof g.digest);
+    ln_str(" generation=");
+    ln_u64((uint64_t)g.mark);
+    ln_emit(env);
+
+    return AM_STORAGE_OK;
+}
+
+/* ==================================================================== */
+/* §6: the spellings                                                     */
+/* ==================================================================== */
+
+const char *am_storage_error_name(int code)
+{
+    static const char *const names[AM_STORAGE_ERR_COUNT] = {
+        "ok",
+        "argument",
+        "mount",
+        "not-fat32",
+        "no-directory",
+        "directory",
+        "open",
+        "size",
+        "read",
+        "duplicate-cluster",
+        "duplicate-sector",
+        "list-bound",
+        "not-loaded",
+        "not-due",
+        "guard1-size",
+        "guard1-dir-sect",
+        "guard1-sequence",
+        "guard1-walk",
+        "guard2-dir-sect",
+        "guard2-dir-cluster",
+        "guard2-lba",
+        "write",
+        "short-write",
+        "sync",
+        "close"
+    };
+
+    if (code < 0 || code >= (int)AM_STORAGE_ERR_COUNT) {
+        return "?";
+    }
+    return names[code];
+}

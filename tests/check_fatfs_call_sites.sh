@@ -17,11 +17,33 @@
 # The API names are read from the pinned ff.h itself (its prototypes and
 # function-like macros), so the check cannot drift from the library.
 #
-# TODAY (R0463 Gate 3 part 1) there are ZERO call sites: am_storage_rpi4.c
-# does not exist yet. The check passes on that, and says so. Whether each
-# entry point is called only at a stop point, and whether f_lseek ever goes
-# past the file's size, are not static properties: they are the storage
-# file's host tests (ADR-0059 D8).
+#   5. Each listed call appears EXACTLY the number of times below, so that a
+#      new call site has to be added here, with its reason, rather than
+#      appearing unnoticed (ADR-0060 Register: "any new f_* call site or
+#      directory-listing code" is the CVE rows' own trigger). R0463 Gate 3
+#      part 2's eleven sites, each once except f_open:
+#
+#        f_mount    1  mount_fat32(), the one mount: FAT32-only lives with it
+#                      (ADR-0059 D4). The listing, the load and guard 1's
+#                      re-mount all go through it.
+#        f_opendir  1  am_storage_list(): /aminds/disks (D6)
+#        f_readdir  1  am_storage_list()'s loop; its FILINFO name is copied
+#                      out bounded (S3.7, CVE-2026-6688)
+#        f_closedir 1  am_storage_list(), one exit for both the clean end and
+#                      a readdir failure
+#        f_open     2  open_read() with FA_READ - the load AND guard 1's walk;
+#                      open_write() with FA_OPEN_EXISTING | FA_WRITE - the
+#                      write-back only (S3.7 bounds CVE-2026-6686 here)
+#        f_read     1  the load's one-cluster-at-a-time loop (D5)
+#        f_lseek    1  guard 1's walk, read-only, never past the size (D5)
+#        f_write    1  the write-back's single 901,120-byte write (D5)
+#        f_sync     1  guard 5
+#        f_close    1  close_file(), used by every path including the
+#                      cleanup close after a refusal
+#
+# Whether each entry point is called only at a stop point, and whether
+# f_lseek ever goes past the file's size, are not static properties: they are
+# the storage file's host tests (ADR-0059 D8, spec §8.1 item 7).
 #
 # Comments and string literals are stripped first. AMINDS_CHECK_ROOT points
 # it at another tree.
@@ -99,6 +121,23 @@ while IFS= read -r f; do
             }')
     fi
 done < <(find "${ROOT}/src" "${ROOT}/include" -type f \( -name '*.c' -o -name '*.h' \))
+
+# --- 5. the expected number of call sites, one line each in the header ---
+EXPECTED_SITES="f_mount:1 f_opendir:1 f_readdir:1 f_closedir:1 f_open:2 f_read:1 f_lseek:1 f_write:1 f_sync:1 f_close:1"
+if [ -f "${ROOT}/${ALLOWED_FILE}" ]; then
+    ACODE=$(strip "${ROOT}/${ALLOWED_FILE}")
+    for kv in ${EXPECTED_SITES}; do
+        name="${kv%%:*}"; want="${kv#*:}"
+        got=$(printf '%s\n' "${ACODE}" | grep -oE "\\b${name}[[:space:]]*\\(" | wc -l)
+        if [ "${got}" -ne "${want}" ]; then
+            echo "  [FAIL] ${ALLOWED_FILE}: ${name} appears ${got} time(s), this check's header lists ${want} - add or remove the call site THERE, with its reason (ADR-0060 Register: a new f_* call site is the CVE rows' trigger)"
+            FAIL=1
+        fi
+    done
+    if [ "${FAIL}" -eq 0 ]; then
+        echo "  [PASS] the eleven call sites are exactly the ones this check's header lists, with their reasons"
+    fi
+fi
 
 if [ "${FAIL}" -eq 0 ]; then
     if [ -f "${ROOT}/${ALLOWED_FILE}" ]; then
