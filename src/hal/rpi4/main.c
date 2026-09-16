@@ -19,6 +19,9 @@
 #include "am_fb_rpi4.h"    /* R0436 (ADR-0044) - the VideoCore framebuffer sink */
 #include "am_audio_rpi4.h" /* R0438 (ADR-0046) - the PWM audio device + ring    */
 #include "am_pmu_rpi4.h"   /* R0460 (ADR-0057) - the shipped PMU instrument    */
+#include "am_sd_rpi4.h"    /* R0463 (ADR-0059 D2/D3) - the EMMC2 block device */
+#include "am_storage_rpi4.h" /* R0463 (ADR-0059 D4/D5/D6) - the storage file  */
+#include "aminds/am_disk_medium.h" /* R0462 (ADR-0061 D1) - the diskette      */
 #ifdef AM_ENGINE_PROFILE
 #include "aminds/am_engine_profile.h"  /* research: per-engine accumulators   */
 #endif
@@ -1001,9 +1004,278 @@ static void gov_field_paced(void *ctx)
 #define AM_KS_D8_RUN_END_SECONDS 60u
 static int g_ks_d8_printed;
 
-static void ks_on_start(void *ctx)
+/* ------------------------------------------------------------------ */
+/*
+ * R0463 Gate 3 part 4 (ADR-0059 D3/D5/D6/D7/D8/D9; ADR-0061 D1/D5.4/D6;
+ * specs/sd_storage_path.md §5.1 I-SD16, §5.2 I-SD17, §6 I-SD18) - THE
+ * STORAGE STAGE: the two stop points, and everything printed at them.
+ *
+ * THE LOAD runs inside ks_on_start BEFORE gov_prime(), so the loaded bytes
+ * never pass through am_machine_init or am_machine_reset (guest.c has done
+ * both by then and has not yet stepped) and the ADR-0056 D8 counters start
+ * after the stop - which is why no resume is needed here. THE WRITE-BACK runs
+ * from the t = 65 s status onward, never inside the t = 60 s status that
+ * prints the D8 block, and resumes with gov_prime() alone (ADR-0059 D3).
+ *
+ * THE MEDIUM IS THE HAL'S, IN STATIC STORAGE (ADR-0061 D1.2: "THE CALLER OWNS
+ * IT, IN STATIC STORAGE"). Not in am_machine_t - a diskette survives every
+ * reset and outlives the machine that reads it - and not in the storage unit
+ * either, which owns no image bytes (ADR-0059 D9). It is compiled into the
+ * Kickstart image alone: no other stage inserts a diskette, and 880 KiB of
+ * .bss is not carried by images that cannot use it.
+ */
+
+/* ADR-0059 D8 boot 1: "It lists /aminds/disks/ and loads Wb13_1.adf into the
+ * medium." Spelled once. */
+#define AM_KS_DISK_IMAGE "Wb13_1.adf"
+
+/* ADR-0059 D3: "from the t = 65 s status onward. It never runs inside the
+ * t = 60 s callback that prints the D8 block." The assertion below is that
+ * sentence in the code, so the two numbers can never drift into overlap. */
+#define AM_KS_WRITEBACK_FIRST_SECONDS 65u
+_Static_assert(AM_KS_WRITEBACK_FIRST_SECONDS > AM_KS_D8_RUN_END_SECONDS,
+               "ADR-0059 D3: a write-back stop may never fall inside the "
+               "t = 60 s status that prints ADR-0056 D8's block");
+
+/* ADR-0059 Context item 3 and D2: the mailbox EMMC2 clock is id 0x0000000c,
+ * "distinct from 0x00000001 (EMMC)"; the power device labelled "SD Card" is
+ * 0x00000000. Both are READ BACK as diagnostics, never set (D2). */
+#define AM_KS_MBOX_CLOCK_EMMC2 0x0000000Cu
+#define AM_KS_MBOX_POWER_SD    0x00000000u
+
+static am_disk_medium_t g_disk_medium;
+static am_sd_rpi4_t     g_sd;
+
+/* The generic timer in microseconds - the stop's clock (spec §1.2). */
+static uint64_t ks_now_us(void *ctx)
+{
+    uint64_t t;
+    uint64_t f;
+
+    (void)ctx;
+    __asm__ volatile("mrs %0, cntpct_el0" : "=r"(t));
+    __asm__ volatile("mrs %0, cntfrq_el0" : "=r"(f));
+    return (f != 0u) ? (t * 1000000u) / f : 0u;
+}
+
+/* Spec §1.2 and §6: the unit hands over a finished line WITHOUT the prefix
+ * and without a newline; prepending AM_STORAGE_LINE_PREFIX (spelled once,
+ * I-SD12) and ending the line is the stage's half of that contract. */
+static void ks_storage_print(void *ctx, const char *line)
 {
     (void)ctx;
+    uart0_puts(AM_STORAGE_LINE_PREFIX);
+    uart0_puts(line);
+    uart0_puts("\n");
+}
+
+/* The same prefix, for the stage's own lines (I-SD18). */
+static void ks_line(const char *text)
+{
+    uart0_puts(AM_STORAGE_LINE_PREFIX);
+    uart0_puts(text);
+}
+
+/* A mailbox read-back prints its value or says it failed - never a silent 0,
+ * which would read as "the firmware answered zero" (spec §6's stage table). */
+static void ks_put_query(int ok, uint32_t v)
+{
+    if (ok) {
+        put_dec((uint64_t)v);
+    } else {
+        uart0_puts("failed");
+    }
+}
+
+static int ks_bd_read(void *dev, uint32_t lba, uint8_t *buf, uint32_t count)
+{
+    return am_sd_rpi4_read((am_sd_rpi4_t *)dev, lba, buf, count);
+}
+
+static int ks_bd_write(void *dev, uint32_t lba, const uint8_t *buf, uint32_t count)
+{
+    return am_sd_rpi4_write((am_sd_rpi4_t *)dev, lba, buf, count);
+}
+
+static const am_storage_blockdev_t g_ks_bd = { ks_bd_read, ks_bd_write, &g_sd };
+static const am_storage_env_t g_ks_env = { ks_storage_print, ks_now_us, NULL };
+
+/*
+ * I-SD10's adapter, and the whole of it. `bytes` and `generation` come
+ * straight from the ratified am_disk_medium_t (ADR-0061 D1); the writes-quiet
+ * query does NOT, and that is why the view carries a callback instead of a
+ * third medium field - ADR-0061 D5.4 puts writes-quiet on the MACHINE, which
+ * asks the controller and the drive one question each.
+ */
+static void ks_quiet(void *ctx, am_storage_quiet_t *out)
+{
+    const am_machine_t *m = (const am_machine_t *)ctx;
+
+    if (am_machine_disk_writes_quiet(m, &out->quiet, &out->last_write_cck,
+                                     &out->generation) != AM_OK) {
+        /* A machine that cannot answer is not quiet: CONV-SD8 then never
+         * releases a write-back, which is the safe direction to fail in. */
+        out->quiet = 0;
+        out->last_write_cck = 0u;
+        out->generation = 0u;
+    }
+}
+
+static am_storage_medium_view_t g_ks_view;   /* bound by ks_storage_load */
+
+/*
+ * Spec §6 / I-SD18: the block device's own failure, with the raw register
+ * values that decided it. The unit never prints (spec §1.1), so this is the
+ * ONLY place am_sd_rpi4_error_name's 25 spellings can reach a capture.
+ */
+static void ks_sd_error(const char *op)
+{
+    const am_sd_rpi4_error_t *e = &g_sd.last_error;
+
+    ks_line("sd: ");
+    uart0_puts(op);
+    uart0_puts(" refused ");
+    uart0_puts(am_sd_rpi4_error_name(e->code));
+    uart0_puts(" step=");
+    put_dec((uint64_t)(unsigned)e->step);
+    uart0_puts(" cmd=");
+    put_dec((uint64_t)e->cmd);
+    uart0_puts(" present=");
+    put_hex32(e->present_state);
+    uart0_puts(" int=");
+    put_hex32(e->int_status);
+    uart0_puts(" resp=");
+    put_hex32(e->response);
+    uart0_puts(" reset=");
+    put_dec((uint64_t)(unsigned)e->reset_timeout);
+    uart0_puts("\n");
+}
+
+/*
+ * THE LOAD STOP (spec §5.1, I-SD16). It returns nothing because every outcome
+ * is a printed line: a refusal at any step leaves the machine with NO diskette
+ * and the stage running. Halting would make a card fault an unbootable image,
+ * and inserting anyway would hand the guest a blank diskette, since a refused
+ * load leaves the bytes zeroed (I-SD11).
+ */
+static void ks_storage_load(am_machine_t *m)
+{
+    /* FIRST, before any mailbox or card access: the stop starts here, so the
+     * printed duration includes the read-backs, the dump and the
+     * identification (spec §1.2, §3.7). */
+    uint64_t stop_start_us = ks_now_us(NULL);
+    uint32_t as_found[AM_SD_RPI4_AS_FOUND_WORDS];
+    uint32_t fw = 0u;
+    uint32_t rate = 0u;
+    uint32_t meas = 0u;
+    uint32_t power = 0u;
+    int fw_ok;
+    int rate_ok;
+    int meas_ok;
+    int power_ok;
+    unsigned i;
+    unsigned j;
+    int rc;
+    am_status_t st;
+
+    /* The mailbox read-backs (ADR-0059 D7.3, D7.4), in sequence: g_mbox is
+     * am_fb_rpi4.c's single message buffer and the ordering is ours (D2). */
+    fw_ok = am_fb_rpi4_query_firmware_revision(&fw);
+    rate_ok = am_fb_rpi4_query_clock_rate(AM_KS_MBOX_CLOCK_EMMC2, &rate);
+    meas_ok = am_fb_rpi4_query_clock_rate_measured(AM_KS_MBOX_CLOCK_EMMC2, &meas);
+    power_ok = am_fb_rpi4_query_power_state(AM_KS_MBOX_POWER_SD, &power);
+
+    ks_line("sd: fw=");
+    ks_put_query(fw_ok, fw);
+    uart0_puts(" emmc2=");
+    ks_put_query(rate_ok, rate);
+    uart0_puts("Hz measured=");
+    ks_put_query(meas_ok, meas);
+    uart0_puts("Hz power0=");
+    ks_put_query(power_ok, power);
+    uart0_puts("\n");
+
+    /* The as-found dump, BEFORE the first write to the controller (ADR-0059
+     * D7.1, D7.2; spec §3.1): 64 words of 000h-0FFh, and the signalling
+     * state, exactly as the firmware left them. */
+    am_sd_rpi4_read_as_found(as_found);
+    for (i = 0u; i < AM_SD_RPI4_AS_FOUND_WORDS; i += 8u) {
+        ks_line("sd: asfound ");
+        put_hex32(i * 4u);
+        for (j = 0u; j < 8u; j++) {
+            uart0_putc(' ');
+            put_hex32(as_found[i + j]);
+        }
+        uart0_puts("\n");
+    }
+    ks_line("sd: signaling 1v8=");
+    put_dec((uint64_t)AM_SD_AS_FOUND_1V8(as_found));
+    uart0_puts("\n");
+
+    /* The base clock is an INPUT (spec §1.1): the unit makes no mailbox call.
+     * A failed query hands in 0, which spec §3.3 refuses only if
+     * Capabilities' own base clock reads 0 as well. */
+    g_sd.mbox_base_clock_hz = rate_ok ? rate : 0u;
+    rc = am_sd_rpi4_init(&g_sd);
+    if (rc != AM_SD_OK) {
+        ks_sd_error("init");
+        return;
+    }
+    ks_line("sd: init ok base=");
+    put_dec((uint64_t)g_sd.base_clock_hz);
+    uart0_puts("Hz mbox=");
+    put_dec((uint64_t)(unsigned)g_sd.base_clock_from_mailbox);
+    uart0_puts(" id=");
+    put_dec((uint64_t)g_sd.id_clock_hz);
+    uart0_puts("Hz data=");
+    put_dec((uint64_t)g_sd.data_clock_hz);
+    uart0_puts("Hz ver=");
+    put_dec((uint64_t)g_sd.host_version);
+    uart0_puts(" ocr=");
+    put_hex32(g_sd.ocr);
+    uart0_puts(" rca=");
+    put_hex32(g_sd.rca);
+    uart0_puts(" us=");
+    put_dec(g_sd.init_us);
+    uart0_puts("\n");
+
+    /* I-SD10's three assignments, plus the machine's writes-quiet query. */
+    g_ks_view.bytes = g_disk_medium.bytes;
+    g_ks_view.generation = &g_disk_medium.generation;
+    g_ks_view.quiet = ks_quiet;
+    g_ks_view.quiet_ctx = m;
+
+    /* ADR-0059 D8 boot 1: the listing, then the load. */
+    (void)am_storage_list(&g_ks_bd, &g_ks_env);
+    rc = am_storage_load(&g_ks_bd, &g_ks_env, AM_KS_DISK_IMAGE, &g_ks_view,
+                         stop_start_us);
+    if (rc != AM_STORAGE_OK) {
+        if (g_sd.last_error.code != AM_SD_OK) {
+            ks_sd_error("io");   /* a card error reaches the capture with its
+                                  * registers, not as a bare dev= code */
+        }
+        return;                  /* no diskette; the stage goes on (I-SD16) */
+    }
+
+    /* The insert, between the reset and the first step - the window ADR-0059
+     * D3 asks for and ADR-0061 D6 requires of every caller. */
+    st = am_machine_disk_insert(m, &g_disk_medium);
+    if (st != AM_OK) {
+        ks_line("sd: insert refused status=");
+        put_dec((uint64_t)(unsigned)st);
+        uart0_puts("\n");
+        return;
+    }
+    ks_line("sd: inserted df0 generation=");
+    put_dec((uint64_t)g_disk_medium.generation);
+    uart0_puts("\n");
+}
+
+static void ks_on_start(void *ctx)
+{
+    /* R0463 (ADR-0059 D3): THE LOAD STOP, before the prime. */
+    ks_storage_load((am_machine_t *)ctx);
+
     gov_prime();
     am_audio_rpi4_reset_counters(&g_audio);
     g_gapo_armed = 0;
@@ -1075,6 +1347,35 @@ static void ks_on_status(void *ctx, uint64_t seconds)
          * make one: cosmetic, the two lines were identical and the data
          * unaffected, corrected here and NOT worth re-cutting an image. */
         print_d8_line("[R0454 KS]");
+    }
+
+    /*
+     * R0463 (ADR-0059 D3, D5; spec §5.2, I-SD17) - THE WRITE-BACK STOP.
+     *
+     * Sampled at EVERY status, because CONV-SD8 needs a PREVIOUS sample to
+     * compare against and a call made only inside the window would spend the
+     * first eligible status collecting instead of acting. Only the flag
+     * moves: 65 > 60 (asserted where both are defined) is what keeps a stop
+     * out of the t = 60 s status that has just printed ADR-0056 D8's block.
+     *
+     * With no diskette - a refused load, or no card at all - the unit holds
+     * `not-loaded`, this returns 0 for ever, and the status line is exactly
+     * today's.
+     */
+    if (am_storage_status(&g_ks_view, seconds >= AM_KS_WRITEBACK_FIRST_SECONDS)) {
+        uint64_t stop_start_us = ks_now_us(NULL);
+
+        uart0_puts("\n");   /* ADR-0059 D3: the status line is not split */
+        if (am_storage_writeback(&g_ks_bd, &g_ks_env, &g_ks_view,
+                                 stop_start_us) != AM_STORAGE_OK
+                && g_sd.last_error.code != AM_SD_OK) {
+            ks_sd_error("io");
+        }
+        /* ADR-0059 D3's resume, and nothing else: the governor re-anchors
+         * instead of racing to recover the stop's wall time. The D8 counters,
+         * the resampler window, d8.valid, the PWM flags and g_gapo_armed are
+         * deliberately untouched (alternative (N) rejected there). */
+        gov_prime();
     }
 }
 #endif /* AMINDS_KICKSTART */
@@ -1590,6 +1891,14 @@ void kernel_main(uint64_t entry_exception_level)
              * stage may print while audio is live (every later stage: the
              * drain fills what was idle spin time). */
             uart0_set_wait_hook(audio_drain_cb, &g_audio);
+            /* R0463 (ADR-0059 D3 item 2; spec §1.1, I-SD14): the storage
+             * driver's OWN wait hook - the ADR says it in as many words,
+             * "The Kickstart image installs the audio drain through it
+             * beside main.c:1529 and :1533". From here every poll of a
+             * status bit and every block of a card transfer feeds the PWM
+             * FIFO (N = 1, spec §2 item 2), which is what keeps a stop
+             * point - up to 5 s of it - from starving the audio device. */
+            am_sd_rpi4_set_wait_hook(audio_drain_cb, &g_audio);
             /* R0454 (ADR-0056 D8): the run-end snapshot, installed once like
              * the two wait hooks. */
             guest_set_run_end_hook(audio_run_end_cb, &g_audio);
