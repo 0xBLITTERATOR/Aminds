@@ -445,6 +445,55 @@ static void lut_on_line(void *ctx, const am_display_line_t *line)
     }
 }
 
+/*
+ * R0462 (ADR-0061 D4.6; specification 7.4) - THE DISKETTE THE RTF-3 READING
+ * IS TAKEN WITH, and the one thing about it that is not what the ADR's blast
+ * radius says.
+ *
+ * D4.6 fixes the measurement configuration: the RTF-3 mean is read in THIS
+ * image's R-PO +pacing stage, "with a zero-filled static am_disk_medium_t
+ * inserted before the stage and the drive tick live - no SD card and no
+ * R0463". The medium is below, zero-filled by .bss and owned by this caller
+ * (ADR-0061 D1.2). The INSERT, however, cannot be done "before the stage"
+ * and have any effect, and that is a finding rather than a liberty taken:
+ *
+ *   - am_machine_disk_insert REFUSES a machine that is not composed
+ *     (am_machine.c:669-671, AM_ERROR_NOT_INITIALIZED), and between stages
+ *     g_machine is not composed: every measurement helper shuts the machine
+ *     down at its end, deliberately, so the next one's am_machine_init can
+ *     succeed (guest.c:420 and its comment);
+ *   - each measured run then composes the machine ITSELF
+ *     (guest_measure_busy, guest.c:361; guest_measure_pacing, guest.c:476),
+ *     and am_machine_init calls am_drive_init, whose power-up posture is NO
+ *     DISKETTE (am_machine.c:118-128; specification 3.3). An insert done
+ *     before the stage would therefore be undone by the first run's own
+ *     init even if it had been accepted.
+ *
+ * So the one insert call is made from INSIDE the run, at its first drain
+ * callback - the only main.c-owned hook that runs between two machine steps
+ * with the machine composed, which is exactly the legality contract insert
+ * asks for (D6: insert is legal between steps). It is still ONE insert call,
+ * in main.c, on a caller-owned static medium, with no SD card and no R0463,
+ * and it holds for the whole of each measured run. What it adds to the timed
+ * loop is one load and one predictable branch per 32 steps, beside the PWM
+ * register reads the drain already performs.
+ *
+ * D4.6's own sentence ("before the stage") is an erratum for ADR-0061's
+ * Gate 5, not a change to the criterion: the reading is still busy+output
+ * with the drive tick live and a medium in DF0.
+ */
+static am_disk_medium_t g_rpo_medium;
+static int g_rpo_disk_pending;
+
+static void rpo_disk_drain_cb(void *ctx)
+{
+    if (g_rpo_disk_pending) {
+        g_rpo_disk_pending = 0;
+        (void)am_machine_disk_insert(&g_machine, &g_rpo_medium);
+    }
+    audio_drain_cb(ctx);
+}
+
 #endif /* !AM_ENGINE_PROFILE && !AMINDS_KICKSTART */
 
 /* R-PO: print the SoC's core temperature and throttle flags, to answer
@@ -2436,16 +2485,24 @@ void kernel_main(uint64_t entry_exception_level)
 
         /* busy+output on the SHIPPED colour-LUT sink + audio: the baseline
          * the governor overhead subtracts from (same sink the pacing run
-         * draws through, so the subtraction isolates the governor). */
+         * draws through, so the subtraction isolates the governor).
+         * R0462 (ADR-0061 D4.6): this is the RTF-3 reading, and it is taken
+         * with the drive tick live AND a diskette in DF0 - g_rpo_disk_pending
+         * arms the one insert call for the run that is about to compose the
+         * machine (see rpo_disk_drain_cb above for why it cannot be done
+         * here). Each of the stage's three runs arms it again, because each
+         * re-composes the machine and therefore empties the drive. */
+        g_rpo_disk_pending = 1;
         r_busyout = guest_measure_busy(&g_machine, &g_fb_sink, &g_audio_sink,
-                                       audio_drain_cb, &g_audio);
+                                       rpo_disk_drain_cb, &g_audio);
 
         /* D5 CAPACITY: governor code path active, throttle + all sync-waits
          * EXCLUDED, ring drop-on-overrun (N1). */
         am_audio_rpi4_set_measurement_mode(&g_audio, 1);
         gov_prime();
+        g_rpo_disk_pending = 1;
         r_capacity = guest_measure_pacing(&g_machine, &g_fb_sink, &g_audio_sink,
-                                          audio_drain_cb, &g_audio,
+                                          rpo_disk_drain_cb, &g_audio,
                                           gov_field_measure, &g_machine);
         am_audio_rpi4_set_measurement_mode(&g_audio, 0);
 
@@ -2463,8 +2520,9 @@ void kernel_main(uint64_t entry_exception_level)
          * gap R0456's N-6 names). */
         g_gapo_armed = 0;
         gov_prime();
+        g_rpo_disk_pending = 1;
         r_paced = guest_measure_pacing(&g_machine, &g_fb_sink, &g_audio_sink,
-                                       audio_drain_cb, &g_audio,
+                                       rpo_disk_drain_cb, &g_audio,
                                        gov_field_paced, &g_machine);
 
         uart0_puts("[R-PO+pacing] busy+output=");
