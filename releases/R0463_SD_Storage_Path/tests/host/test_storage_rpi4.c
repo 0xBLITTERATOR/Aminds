@@ -172,6 +172,13 @@ typedef struct {
     uint32_t probe_lba;          /* an LBA outside the whitelist            */
     int      probe_result;       /* the DRESULT the seam returned           */
     int      probe_done;
+    /* R0463 Gate 4 (guard 5's short-write branch): a raw FAT edit made from
+     * inside the block device, at the write-back's first write - see
+     * case_guard5_short_write for why it cannot be made before it. */
+    int      trunc_on_first_write;
+    uint64_t trunc_off;          /* the byte offset of the FAT entry        */
+    uint32_t trunc_value;        /* what to store there                     */
+    int      trunc_done;
 } bdev_t;
 
 static bdev_t g_bd;
@@ -212,6 +219,25 @@ static int bd_write(void *dev, uint32_t lba, const uint8_t *buf, uint32_t count)
         memset(probe_buf, 0xA5, sizeof probe_buf);
         b->probe_result = (int)disk_write(0, probe_buf, (LBA_t)b->probe_lba, 1u);
         return 11;              /* nothing written: the image stays identical */
+    }
+
+    /* R0463 Gate 4: the chain loses its tail WHILE the write runs. A raw
+     * edit, never through FatFs (ADR-0059 D8), written with a separate handle
+     * and closed at once so the seam's own reads see it. */
+    if (b->trunc_on_first_write && !b->trunc_done) {
+        FILE *g = fopen(b->path, "r+b");
+        uint8_t e[4];
+
+        b->trunc_done = 1;
+        e[0] = (uint8_t)(b->trunc_value & 0xFFu);
+        e[1] = (uint8_t)((b->trunc_value >> 8) & 0xFFu);
+        e[2] = (uint8_t)((b->trunc_value >> 16) & 0xFFu);
+        e[3] = (uint8_t)((b->trunc_value >> 24) & 0x0Fu);
+        if (g == NULL || fseeko(g, (off_t)b->trunc_off, SEEK_SET) != 0 ||
+            fwrite(e, 1u, 4u, g) != 4u) {
+            fatal("the mid-write FAT edit failed");
+        }
+        (void)fclose(g);
     }
 
     if (b->fail_write_lba >= 0 && (uint32_t)b->fail_write_lba >= lba &&
@@ -1503,6 +1529,109 @@ static void case_guard5(void)
     check(line_with("storage: written") == NULL, "and again no completion line");
 }
 
+/*
+ * R0463 Gate 4 - spec §8.1 item 7 ("each guard of §5.2") and ADR-0059 D8's
+ * write path: "guard 5 printing the error line on A SHORT WRITE".
+ *
+ * THE GAP GATE 4 FOUND. case_guard5 above drives the CARD into failing, which
+ * is `write` and `sync`. A short write is neither: it is f_write returning
+ * FR_OK having written fewer bytes than it was handed, and nothing in the
+ * suite reached that branch - AM_STORAGE_ERR_SHORT_WRITE was code with no
+ * case behind it, in a release whose acceptance names it.
+ *
+ * HOW IT IS REACHED, on the library's own text rather than by a test seam.
+ * FatFs stops short in exactly one place: "Could not allocate a new cluster
+ * (disk full)" (ff.c:4146, `if (clst == 0) break;`), reached when it must
+ * extend the chain and create_chain refuses. Two conditions, both of a real
+ * card:
+ *   1. NO FREE CLUSTER. With FF_FS_NOFSINFO 0 the mount reads FSInfo's free
+ *      count (ff.c:3659) and create_chain returns 0 immediately when it is
+ *      zero (ff.c:1563). The count is zeroed here by raw edit.
+ *   2. THE CHAIN ENDS BEFORE THE SIZE. It cannot be edited before the
+ *      write-back: guard 1 walks the chain first and refuses a break it can
+ *      see (`guard1-walk`) - that is guard 1 working, and it is why the edit
+ *      is made MID-WRITE, from inside the block device, at a cluster far
+ *      enough down the chain that its FAT sector is not the one FatFs holds
+ *      in its single window at that moment.
+ * Both edits are raw bytes, never through FatFs (ADR-0059 D8).
+ *
+ * What the case then asserts is D5 item 5 and D8: the named refusal, its
+ * printed line, NO completion line, and - the write having been abandoned
+ * part-way, which is ADR-0059's own registered crash window - every sector it
+ * did touch still inside the whitelist.
+ */
+static void fsinfo_free_zero(const char *img)
+{
+    uint8_t bs[SECTOR];
+    uint8_t zero[4] = { 0u, 0u, 0u, 0u };
+    uint32_t fsi;
+
+    img_read(img, (uint64_t)PART_LBA * SECTOR, bs, sizeof bs);
+    fsi = rd16(bs + 48);                       /* BPB_FSInfo32 */
+    check_u(fsi, 1u,
+            "premise: FSInfo is the sector after the VBR - FatFs trusts it nowhere else (ff.c:3651)");
+    /* FSI_Free_Count, ff.c:197 */
+    img_write(img, ((uint64_t)PART_LBA + fsi) * SECTOR + 488u, zero, 4u);
+}
+
+static void case_guard5_short_write(void)
+{
+    layout_t L;
+    static uint32_t changed[4096];
+    const char *line;
+    uint32_t k, n_changed, i, j, our_edit, in_white = 0u;
+
+    case_setup("base.img", &L);
+    check_i(load_synth1(), AM_STORAGE_OK, "guard 5: the load before a short write");
+    fsinfo_free_zero("work.img");
+    keep_before();
+
+    g_medium[0] ^= 0xFFu;
+    sample(1, 1u);
+    (void)am_storage_status(&g_view, 1);
+    sample(1, 1u);
+    check_i(am_storage_status(&g_view, 1), 1, "the write-back becomes due");
+
+    k = L.n_chain / 2u;                     /* the chain will end here */
+    our_edit = L.fi.fatbase + (uint32_t)((uint64_t)L.chain[k - 1u] * 4u / SECTOR);
+    g_bd.trunc_on_first_write = 1;
+    g_bd.trunc_off = (uint64_t)L.fi.fatbase * SECTOR + (uint64_t)L.chain[k - 1u] * 4u;
+    g_bd.trunc_value = 0x0FFFFFFFu;         /* an end-of-chain mark */
+    lines_reset();
+
+    check_i(am_storage_writeback(&g_dev, &g_env, &g_view, g_clock_us),
+            AM_STORAGE_ERR_SHORT_WRITE,
+            "a write that stops short of 901,120 bytes: short-write");
+    check(g_bd.trunc_done, "premise: the mid-write FAT edit really happened");
+    line = line_with("writeback refused short-write");
+    check(line != NULL, "guard 5 prints the error line (ADR-0059 D5 item 5)");
+    check(line_with("storage: written") == NULL, "and no completion line is printed");
+
+    n_changed = changed_sectors("before.img", "work.img", changed, 4096u);
+    for (i = 0u; i < n_changed && i < 4096u; i++) {
+        int ok = (changed[i] == our_edit);       /* this test's own FAT edit */
+
+        for (j = 0u; !ok && j < L.n_chain; j++) {
+            uint32_t s;
+
+            for (s = 0u; s < L.fi.spc; s++) {
+                if (changed[i] == clus_sect(&L.fi, L.chain[j]) + s) {
+                    ok = 1;
+                    break;
+                }
+            }
+        }
+        if (ok) {
+            in_white++;
+        } else {
+            printf("        sector %u changed and is outside the whitelist\n", changed[i]);
+        }
+    }
+    check_u(in_white, n_changed,
+            "the abandoned write touched only data sectors of the file (plus the test's own FAT edit)");
+    check(n_changed >= 2u, "premise: it had written something before it stopped");
+}
+
 static void case_seam_unbound(void)
 {
     static uint8_t buf[SECTOR];
@@ -1548,6 +1677,7 @@ int main(void)
     case_guard1();
     case_guard2();
     case_guard5();
+    case_guard5_short_write();
     case_seam_unbound();
     case_medium_adapter();
     case_status_window();
