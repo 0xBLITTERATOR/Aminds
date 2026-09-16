@@ -346,6 +346,111 @@ here.
 - **Bare-Metal Target Validation is Francesco's alone** and was not
   attempted, simulated or approached.
 
+## Gate 4 — acceptance, the host half (2026-09-16)
+
+**Everything below is host work. No Bare-Metal Target Validation was
+performed, attempted or simulated: §7.5's board sittings and D4.6's RTF-3
+reading remain Francesco's alone.** Evidence: `docs/gate4/`.
+
+### §7.2 — the Kickstart host run: the numbers are in, the GO is not
+
+Instrument: `tests/host/ks_disk_run.c` (the readiness instrument plus the
+medium and the five figures §7.2 asks for). ROM and diskette **read in
+place, never copied**.
+
+- **The control holds.** `ks_dryrun.c` **unmodified**, no diskette, 500
+  frames: `stopped=0 dsk_len=4000 bplcon0=0302 diwstrt=0581 pra=FC`,
+  `pc=FC072C` — every clause of ADR-0055 D6's GO, with the drive now
+  mechanically real.
+- **With a diskette, 9,000 frames:** DSKBLK **131**, DSKSYN **0**, INDEX **1**
+  (CIA-B FLAG edges) / **300** (rotation past word 0), head at cylinder 8
+  side 0 with cylinder **71** reached and 2,000 steps, DSKLEN values
+  `0000`×1 `4000`×132 `9CBE`×131, **`bad_sectors` 0**. DSKSYN = 0 is
+  explained, not shrugged at: WORDSYNC is never set, so trackdisk 1.3 asks
+  for no sync interrupt on this path.
+- **The GO frame count, owed since Gate 1, is fixed at 6,000 PAL frames**
+  — the boot's last disk activity falls between frames **3,100 and 3,200**
+  (measured; the counters at 5,000 and 9,000 are identical), and 6,000 is
+  1.88× that.
+- **The GO itself is a NO-GO and is reported as one.** AmigaDOS boots off
+  the diskette and runs commands for 3,200 frames, but no Workbench screen
+  appears and **the guest-drawn raster is sheared**. The disk side is
+  demonstrably healthy (131 valid reads, 0 bad sectors, medium
+  byte-identical) and **the ROM's own hand screen renders correctly through
+  the same instrument in the same session**, so the finding sits on the
+  display path — the first non-ROM screen this project has ever drawn.
+  Registered, owner Platform Output; **not R0462's to repair** (§6.5).
+  §7.2 stays owed until it is resolved and the run repeated.
+
+### §7.3 — the write test: PASS, both outcomes
+
+A scratch copy outside the repository, its `s/startup-sequence` rewritten by
+`tests/host/adf_startup_edit.py` (content only, in the file's existing data
+blocks — nothing allocated, freed or moved).
+
+- **The guest wrote:** `generation` **8**, `bad_sectors` **0**, writes-quiet
+  1, **eight write transfers** (`DSKLEN` `$DA9F` — DMAEN and bit 14 set).
+- **`unadf` 0.7.11a-7+b2** (hash re-read and matching before each check)
+  mounts the saved medium, lists **`amindsdir/` and `aminds.txt`, neither on
+  the source image**, and extracts `aminds.txt` = `AMINDS-R0462-WRITE-TEST-OK`,
+  27 bytes.
+- **The defined negative case holds:** a zero-filled 901,120-byte image is
+  refused, *"adfReadRootBlock : id not found"*, **exit status 1**.
+- Free third check: after the 9,000-frame **read-only** run the medium is
+  **byte-identical** to the source image.
+
+**Two things found here, both recorded rather than smoothed over.** The
+first attempt wrote nothing, because its script ended the line with the
+redirection and AmigaDOS 1.3 takes it immediately after the command name;
+the proof is `Invalid argument to ECHO` in a dump of the guest's **slow
+RAM**, where exec puts DOS on this machine — chip RAM held none of it. And
+**H-DM1's second clause is falsified by measurement**: the write transfer is
+6,815 words against a PAL track of 6,334 — **1.076 revolutions** — so every
+real write saturates the run and exercises the seam, eight times here with
+no bad sector.
+
+### §7.4 — the cost reading's configuration (the reading is Francesco's)
+
+`src/hal/rpi4/main.c` gains the zero-filled static `am_disk_medium_t` and the
+one insert call. **D4.6's "inserted before the stage" cannot work**, verified
+in code: insert refuses an uncomposed machine (`am_machine.c:669-671`), and
+every measured run composes the machine itself and so empties the drive
+(`guest.c:361`, `:476`, `:420`) — the reading would silently have been taken
+with an **empty** drive, the one thing D4.6 exists to prevent. The call is
+therefore made at the run's **first drain callback**, the only main.c-owned
+hook that runs between two steps with the machine composed (D6's legality
+contract). An erratum for ADR-0061's Gate 5; the criterion is untouched.
+
+- `kernel8.img` **614,764 → 615,100 bytes** (+336, **all code** — the medium
+  is `NOLOAD` `.bss`), sha256 `68ed08f9…` → **`0a442e9b…`**; the baseline was
+  rebuilt in this session to confirm the delta is this change's alone.
+- Pi 4 `--target verify`: **40 PASS, 0 FAIL, rc=0**.
+
+### Verification
+
+- Host `cmake --build <dir> --target verify`: **rc=0, 29,293 `[PASS]`, 0
+  `[FAIL]`, 138 suites reporting "ALL CHECKS PASSED"**. This release's own
+  suites inside that run: **`test_disk_drive` — 176 checks in 6 groups (a–f),
+  0.29 s**; **`test_disk_sense` — 105 checks in 11 cases**.
+- Pi 4 image builds and verifies as above.
+
+### One mistake of mine, recorded
+
+An early `unadf -r` invocation run from the worktree root **extracted the
+whole Workbench disk into the repository worktree** (`c/`, `s/`, `libs/`,
+`System/`, `Shell`, the `.info` files). `-r` lists *and extracts*. They were
+untracked, were never staged and never committed, and were deleted; the
+working tree was re-checked clean afterwards. Every later `unadf` call passes
+an explicit `-d` into the scratchpad. Recorded because this project records
+its own errors rather than silently correcting them.
+
+### Still owed
+
+- §7.2's GO, behind the display-path finding above.
+- **D4.6's RTF-3 reading and §7.5's board sittings — Francesco's alone.**
+- ADR-0061's Gate 5 annotations: D4.6's insert site, and the four entries
+  beyond its ratified list.
+
 ## The architectural decision — MADE, 2026-09-12
 
 **How does the ADF reach the machine? Francesco's answer: "una

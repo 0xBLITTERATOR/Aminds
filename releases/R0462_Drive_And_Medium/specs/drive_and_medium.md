@@ -357,6 +357,33 @@ a frame count this file fixes at Gate 3 once the first run gives a figure;
 NO-GO = the hand redrawn, or a stall. A GO does **not** discharge G1–G4,
 I-DM3, I-DM4 or I-DM5. ADR-0055 D6's GO is re-run with no medium.
 
+> **FIXED AT GATE 4 (2026-09-16) — the frame count is 6,000 PAL frames**
+> (120 s of Amiga time), from the first real runs rather than from an
+> estimate (`docs/gate4/kickstart_host_run.md`,
+> `docs/gate4/ks_host_medium_9000.log`):
+>
+> - the boot's **last disk activity falls between frames 3,100 and 3,200**,
+>   measured in a 9,000-frame run; the counters at frame 5,000 and frame
+>   9,000 are identical, so nothing happens after it;
+> - **6,000 is 1.88× that figure** — enough for a slower path (a retry, a
+>   re-read, another image) without being so wide that a real stall could
+>   hide inside it. Below ~3,500 the budget would fail merely slow runs;
+>   above ~9,000 it would stop being a bound.
+>
+> **The GO itself is NOT discharged, and is a NO-GO as the criterion is
+> written.** Inside the budget the machine boots AmigaDOS from the
+> diskette — 131 structurally valid track reads, `bad_sectors` 0, the
+> medium byte-identical afterwards, DOS running commands off the disk for
+> 3,200 frames — but **the guest-drawn screen's raster is sheared** and no
+> Workbench screen appears. The ROM's own hand screen renders correctly
+> through the same instrument in the same session, so the finding is on
+> the display path, not the disk path: it is registered below with owner
+> Platform Output, and §7.2 stays owed until it is resolved and the run
+> repeated. **The tool is `tests/host/ks_disk_run.c`**, the readiness
+> instrument plus the medium and these five figures; the control is
+> `ks_dryrun.c` unmodified, as ADR-0055 D6 requires, and its GO holds
+> (`docs/gate4/ks_host_nomedium_500.log`).
+
 ### 7.3 The write test (host)
 
 A scratch copy whose `s/startup-sequence` was edited on the host writes a
@@ -373,6 +400,60 @@ bytes are compared against what the guest wrote. It shares no code with Aminds a
 re-synthesis and reboot through the model is the second, non-independent
 check.
 
+> **AMENDED AT GATE 4 (2026-09-16) — who edits the scratch copy, since the
+> pinned tool cannot.** ADR-0059 D8's method says the working copy's
+> `s/startup-sequence` is edited *"with the pinned, independent ADF tool"*.
+> Gate 1 pinned `unadf`, and **`unadf` cannot write**: it lists and extracts
+> and nothing else (its own usage text; `amitools`'s `xdftool`, the writing
+> candidate, needs `pip`, which this host does not have). The edit is
+> therefore made by a release-owned script,
+> `tests/host/adf_startup_edit.py`, which rewrites the CONTENT of the
+> existing file in its existing data blocks — it allocates nothing, frees
+> nothing and moves nothing, so the bitmap, the directory hash chains and
+> every other block are untouched — and which verifies the layout it depends
+> on against the image first: it recomputes the stored checksums and
+> compares `byte_size` with the length `unadf` reports, and stops on a
+> mismatch.
+>
+> **The independence the check exists for is unaffected**, which is why this
+> is a recorded deviation and not a defect: the edited image reaches the
+> model only after **`unadf` has read the edited file back**, and the
+> read-back after the guest's write is **`unadf`'s alone**. The script never
+> touches the medium the model wrote.
+>
+> **RESULT (2026-09-16): PASS, both outcomes**
+> (`docs/gate4/write_test.md`, `docs/gate4/write_test_3000.log`,
+> `docs/gate4/unadf_readback.log`). The guest wrote at boot —
+> `generation` **8**, `bad_sectors` **0**, writes-quiet 1, **eight write
+> transfers** (`DSKLEN` = `$DA9F`: DMAEN and bit 14 set, length `$1A9F`) —
+> and `unadf` mounts the saved medium, lists **two entries that were not on
+> the source image** (`amindsdir/` and `aminds.txt`, 27 bytes), and extracts
+> `aminds.txt` with exactly the content the guest was told to write,
+> `AMINDS-R0462-WRITE-TEST-OK`. The medium of the read-only run is
+> byte-identical to the source image.
+>
+> **The first attempt wrote nothing, and the reason is recorded rather than
+> patched over:** its script ended the line with the redirection, and
+> AmigaDOS 1.3 takes the redirection immediately after the command name (the
+> disk's own script does so twice). The CLI passed `>DF0:aminds.txt` to Echo
+> as an argument — found as `Invalid argument to ECHO` in a dump of the
+> guest's SLOW RAM, where exec puts DOS on this machine — so no file was
+> opened and no write was armed.
+>
+> **H-DM1 is contradicted in its second clause, by measurement:** the write
+> transfer is 6,815 words against a PAL track of 6,334 — **1.076
+> revolutions** — so every real write saturates the run and exercises the
+> seam (D5.1/D5.3), eight times here with no bad sector. Its first clause (a
+> track per transfer) holds.
+>
+> **The hash was re-read before the check ran**, as this section requires:
+> `/usr/bin/unadf` sha256
+> `e5e67cc984bad42c806d13d8b87336624850fb47bbdd4d149aa0f5c641b3ff5d`,
+> matching the pin (`unadf` 0.7.11a-7+b2, arm64). **The negative case is
+> confirmed on this host**: a zero-filled 901,120-byte file gives
+> *"Warning <adfReadRootBlock : id not found>"*, *"Can't mount the dump
+> device"* and **exit status 1** (`docs/gate4/unadf_readback.log`).
+
 ### 7.4 Cost (Gate 4)
 
 - **The only go/no-go:** RTF-3, busy+output ≥ **1.15×**, measured in the
@@ -380,6 +461,31 @@ check.
   static `am_disk_medium_t` inserted before the stage and the drive tick
   live — no SD card, no R0463. **Gate 3 adds that static medium and the one
   insert call** in `src/hal/rpi4/main.c`.
+
+> **AMENDED AT GATE 4 (2026-09-16) — where the one insert call actually
+> goes, and why not "before the stage".** Verified in the code, not
+> assumed (`docs/gate4/cost_reading_configuration.md`):
+> `am_machine_disk_insert` refuses a machine that is not composed
+> (`am_machine.c:669-671`), and between stages `g_machine` is not composed,
+> because every measurement helper shuts the machine down at its end so the
+> next one's `am_machine_init` succeeds (`guest.c:420`). Each measured run
+> then composes the machine itself (`guest.c:361`, `:476`), and
+> `am_machine_init` → `am_drive_init` leaves **no diskette** (§3.3). An
+> insert written literally before the stage would therefore either fail or
+> be undone, and the reading would be taken with an EMPTY drive — the one
+> thing D4.6 exists to prevent.
+>
+> **The one insert call is therefore made from inside the run, at its first
+> drain callback** — the only main.c-owned hook that runs between two
+> machine steps with the machine composed, which is exactly insert's
+> legality contract (D6). Still one call, still in `main.c`, still a
+> caller-owned static medium, no SD card and no R0463, and the diskette is
+> in DF0 for the whole of each measured run; each of the stage's three runs
+> arms it again, because each re-composes the machine. ADR-0061 D4.6's
+> phrase *"inserted before the stage"* is an **erratum for its Gate 5**, not
+> a change of criterion. Image effect: `kernel8.img` 614,764 → **615,100**
+> bytes (+336, all code — the medium is `NOLOAD` `.bss`), Pi 4 `verify`
+> **40 PASS**.
 - **Reported, not gated:** the Kickstart stage's smallest paced field lead,
   read in the same board sitting.
 - If the mean fails, D4.6's event-sampled fallback is engaged by amendment,
@@ -397,7 +503,7 @@ ADR-0059 D8's boot 2 method, plus the `generation`, writes-quiet and
 | item | class | owner | trigger |
 |---|---|---|---|
 | G1, G2a, G2b, G3, G4 | hypotheses | Platform Input | a §7.2/§7.3 failure traced to one; hardware evidence |
-| H-DM1 (a track per write transfer) | hypothesis | R0462 | §7.3 applying fewer than 11 sectors |
+| H-DM1 (a track per write transfer) | hypothesis, **second clause FALSIFIED at Gate 4**: the transfer is 6,815 words = 1.076 PAL revolutions, so every real write saturates the run and has a seam; the first clause holds | R0462 | its old trigger did not fire (11 sectors applied, 0 bad); now: a guest write transfer of a different length, or a lost sector at a seam |
 | I-DM1, I-DM2, I-DM3, I-DM4, I-DM5 | interpretations | Platform Input | as ADR-0061's Register states, each with hardware evidence |
 | C-DM2–C-DM8, C-DM11–C-DM14, C-DK2 extended | conventions | Platform Input | as ADR-0061's Register states |
 | A re-arm's pre-start gap leaves positions unwritten | disclosure | R0462 | a guest re-arm mid-track losing a sector |
@@ -406,6 +512,10 @@ ADR-0059 D8's boot 2 method, plus the `generation`, writes-quiet and
 | S-1: `dsk_synced` kept at arming | scope flag | R0462 | a Kickstart read failure traced to it (§28.3 if the fix changes validated behaviour) |
 | Independent ADF tool for §7.3: Debian `unadf` 0.7.11a-7+b2, `/usr/bin/unadf` sha256 `e5e67cc9…41b3ff5d` | **discharged 2026-09-16** (installed by Francesco, pinned) | R0462 Gate 3 | the hash differing when §7.3 runs, or the tool failing to read an image the model wrote |
 | Encoder vector generator (§7.1(a)) | owed | R0462 Gate 3 | Gate 3 closing without it committed |
-| §7.2's GO frame count | owed | R0462 Gate 3 | the first host run |
+| §7.2's GO frame count | **FIXED at Gate 4: 6,000 PAL frames** (the boot's last disk activity falls between frames 3,100 and 3,200; 6,000 is 1.88×) | R0462 | a boot whose disk activity runs past 6,000 frames |
+| **§7.2's GO itself: NOT discharged — NO-GO.** Inside the budget the machine boots AmigaDOS off the diskette (131 valid track reads, `bad_sectors` 0, medium byte-identical, DOS running commands for 3,200 frames), but no Workbench screen appears and the guest-drawn raster is **sheared**; the ROM's own hand screen renders correctly through the same instrument in the same session | finding, display path, **not R0462's to repair (§6.5)** | Platform Output | the shear resolved, after which §7.2's run is repeated; evidence `docs/gate4/screen_dos_text_f9000.png` vs `docs/gate4/screen_hand_nomedium_f500.png` |
 | Snapshot is machine + medium | consequence | Platform Input | a save-state feature |
 | Medium exclusive-writer rule | invariant | R0463 / R0462 | any writer of `bytes` other than the decoder and R0463's pre-insert load |
+| **ADR-0061 D4.6 says the §7.4 medium is "inserted before the stage"; it cannot be.** `am_machine_disk_insert` refuses an uncomposed machine (`am_machine.c:669-671`) and every measured run composes the machine itself and so empties the drive (`guest.c:361`, `:476`, `:420`). The one insert call is made at the run's first drain callback instead — still one call, in `main.c`, between two steps | **erratum in ratified text**, to annotate at ADR-0061's Gate 5 | R0462 → Platform Input | the annotation made at Gate 5; any change to `guest.c`'s compose/shutdown pattern |
+| **§7.3's host edit is made by `tests/host/adf_startup_edit.py`, not by the pinned tool** — ADR-0059 D8's method presumes a writing tool and `unadf` cannot write. Content-only rewrite in the file's existing data blocks; the read-back stays `unadf`'s alone | recorded deviation | R0462 | a writing ADF tool being admitted, which would retire the script |
+| **§7.3: PASSED both outcomes 2026-09-16** — 8 write transfers, `generation` 8, `bad_sectors` 0; `unadf` lists two new entries and extracts the expected content; the zero-filled image is refused with exit status 1 | discharged | R0462 | a later write test failing either outcome |

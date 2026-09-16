@@ -1,0 +1,88 @@
+R0462 Gate 4, specification 7.3 - the independent read-back with unadf
+
+--- the pinned tool, hash re-read before every check below
+e5e67cc984bad42c806d13d8b87336624850fb47bbdd4d149aa0f5c641b3ff5d  /usr/bin/unadf
+unadf 0.7.11a-7+b2 arm64
+
+--- POSITIVE 1: the medium after the guest's write (3,000 frames)
+unADF v1.0 : a unzip like for .ADF files, powered by ADFlib (v0.7.11a - January 20th, 2007)
+
+Warning <adfReadBootBlock : incorrect checksum>
+Device : Floppy DD. Cylinders = 80, Heads = 2, Sectors = 11. Volumes = 1
+Volume : Floppy 880 KBytes, "Workbench1.3" between sectors [0-1759]. OFS . Filled at 98.2%.
+
+    894  1988/08/13  18:02:32  Expansion.info
+         1989/05/19  10:58:56  Trashcan/
+     70  1991/12/21  12:18:17  .info
+         1989/08/17  15:39:35  c/
+         1989/05/19  11:15:14  Prefs/
+         2025/09/08  17:48:37  System/
+         1989/08/16  12:05:42  l/
+      0  1988/08/13  18:08:18  Shell
+         2025/09/08  18:19:30  amindsdir/
+         1989/08/16  12:05:48  devs/
+         1989/08/16  12:39:09  s/
+    405  1988/08/13  18:09:36  Shell.info
+         1989/05/19  11:05:59  t/
+     27  2025/09/08  18:19:34  aminds.txt
+         1989/05/19  11:07:23  fonts/
+         2025/09/08  18:19:20  libs/
+         1989/05/19  11:08:08  Empty/
+    894  1988/08/13  18:11:51  Utilities.info
+    370  1988/08/13  18:11:55  Disk.info
+    894  1988/08/13  18:11:57  Prefs.info
+    894  1988/08/13  18:12:01  System.info
+    894  1988/08/13  18:12:05  Empty.info
+   1166  1988/08/13  18:12:09  Trashcan.info
+         1989/08/16  12:06:12  Utilities/
+         1989/05/19  11:09:48  Expansion/
+
+--- POSITIVE 2: the file the guest wrote, extracted and shown
+unADF v1.0 : a unzip like for .ADF files, powered by ADFlib (v0.7.11a - January 20th, 2007)
+
+Warning <adfReadBootBlock : incorrect checksum>
+Device : Floppy DD. Cylinders = 80, Heads = 2, Sectors = 11. Volumes = 1
+Volume : Floppy 880 KBytes, "Workbench1.3" between sectors [0-1759]. OFS . Filled at 98.2%.
+
+x - /tmp/claude-1000/-home-francesco-projects-Aminds/bb2d4b3e-4dd7-4fbc-bae5-1b9bacf30f9a/scratchpad/readback/aminds.txt
+content of aminds.txt (27 bytes):
+AMINDS-R0462-WRITE-TEST-OK
+
+--- POSITIVE 3: the medium after 9,000 frames of READING only - byte-identical to the file on disk
+921ccb7e662e0c281c3533a0a8e194eaa162abc8a4f35b79abb57249ad6dc4c5  ppm3/wb_medium.adf
+unADF v1.0 : a unzip like for .ADF files, powered by ADFlib (v0.7.11a - January 20th, 2007)
+
+Warning <adfReadBootBlock : incorrect checksum>
+Device : Floppy DD. Cylinders = 80, Heads = 2, Sectors = 11. Volumes = 1
+Volume : Floppy 880 KBytes, "Workbench1.3" between sectors [0-1759]. OFS . Filled at 98.0%.
+
+    894  1988/08/13  18:02:32  Expansion.info
+         1989/05/19  10:58:56  Trashcan/
+     70  1991/12/21  12:18:17  .info
+         1989/08/17  15:39:35  c/
+         1989/05/19  11:15:14  Prefs/
+         2025/09/08  17:48:37  System/
+         1989/08/16  12:05:42  l/
+      0  1988/08/13  18:08:18  Shell
+         1989/08/16  12:05:48  devs/
+         1989/08/16  12:39:09  s/
+    405  1988/08/13  18:09:36  Shell.info
+         1989/05/19  11:05:59  t/
+         1989/05/19  11:07:23  fonts/
+         2025/09/08  18:19:20  libs/
+         1989/05/19  11:08:08  Empty/
+    894  1988/08/13  18:11:51  Utilities.info
+    370  1988/08/13  18:11:55  Disk.info
+    894  1988/08/13  18:11:57  Prefs.info
+    894  1988/08/13  18:12:01  System.info
+    894  1988/08/13  18:12:05  Empty.info
+   1166  1988/08/13  18:12:09  Trashcan.info
+         1989/08/16  12:06:12  Utilities/
+         1989/05/19  11:09:48  Expansion/
+
+--- NEGATIVE: a zero-filled 901,120-byte file must be REFUSED
+unADF v1.0 : a unzip like for .ADF files, powered by ADFlib (v0.7.11a - January 20th, 2007)
+
+Warning <adfReadRootBlock : id not found>
+Can't mount the dump device 'zero.adf'.
+negative exit status = 1
