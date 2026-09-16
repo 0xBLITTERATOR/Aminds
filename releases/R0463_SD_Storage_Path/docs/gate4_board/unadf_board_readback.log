@@ -1,0 +1,63 @@
+R0463 Gate 4 (board half) - the independent read-back of the medium the BOARD wrote
+
+--- the pinned tool, hash re-read immediately before every check below
+e5e67cc984bad42c806d13d8b87336624850fb47bbdd4d149aa0f5c641b3ff5d  /usr/bin/unadf
+unadf	0.7.11a-7+b2
+
+--- the file this reads is byte-identical to /aminds/disks/wb13_1.adf on the card
+card   (Francesco, sha256sum on the card): cf24d7646ecf2a6f719222366fd7d3100f80ce85f72ebf1f4fc6585f9be63637
+host   (this reproduction, out_medium.adf): cf24d7646ecf2a6f719222366fd7d3100f80ce85f72ebf1f4fc6585f9be63637
+
+--- LISTING
+unADF v1.0 : a unzip like for .ADF files, powered by ADFlib (v0.7.11a - January 20th, 2007)
+
+Warning <adfReadBootBlock : incorrect checksum>
+Device : Floppy DD. Cylinders = 80, Heads = 2, Sectors = 11. Volumes = 1
+Volume : Floppy 880 KBytes, "Workbench1.3" between sectors [0-1759]. OFS . Filled at 98.2%.
+
+    894  1988/08/13  18:02:32  Expansion.info
+         1989/05/19  10:58:56  Trashcan/
+     70  1991/12/21  12:18:17  .info
+         1989/08/17  15:39:35  c/
+         1989/05/19  11:15:14  Prefs/
+         2025/09/08  17:48:37  System/
+         1989/08/16  12:05:42  l/
+      0  1988/08/13  18:08:18  Shell
+         2025/09/08  18:19:30  amindsdir/
+         1989/08/16  12:05:48  devs/
+         1989/08/16  12:39:09  s/
+    405  1988/08/13  18:09:36  Shell.info
+         1989/05/19  11:05:59  t/
+     27  2025/09/08  18:19:34  aminds.txt
+         1989/05/19  11:07:23  fonts/
+         2025/09/08  18:19:20  libs/
+         1989/05/19  11:08:08  Empty/
+    894  1988/08/13  18:11:51  Utilities.info
+    370  1988/08/13  18:11:55  Disk.info
+    894  1988/08/13  18:11:57  Prefs.info
+    894  1988/08/13  18:12:01  System.info
+    894  1988/08/13  18:12:05  Empty.info
+   1166  1988/08/13  18:12:09  Trashcan.info
+         1989/08/16  12:06:12  Utilities/
+         1989/05/19  11:09:48  Expansion/
+
+--- EXTRACT aminds.txt
+unADF v1.0 : a unzip like for .ADF files, powered by ADFlib (v0.7.11a - January 20th, 2007)
+
+Warning <adfReadBootBlock : incorrect checksum>
+Device : Floppy DD. Cylinders = 80, Heads = 2, Sectors = 11. Volumes = 1
+Volume : Floppy 880 KBytes, "Workbench1.3" between sectors [0-1759]. OFS . Filled at 98.2%.
+
+x - /tmp/claude-1000/-home-francesco-projects-Aminds/bb2d4b3e-4dd7-4fbc-bae5-1b9bacf30f9a/scratchpad/r0463_repro/ev/aminds.txt
+
+--- CONTENT (27 bytes)
+AMINDS-R0462-WRITE-TEST-OK
+
+--- expected: AMINDS-R0462-WRITE-TEST-OK
+
+--- CONTROL: the same warning on the UNTOUCHED original, so it is the disk's, not ours
+unADF v1.0 : a unzip like for .ADF files, powered by ADFlib (v0.7.11a - January 20th, 2007)
+
+Warning <adfReadBootBlock : incorrect checksum>
+Device : Floppy DD. Cylinders = 80, Heads = 2, Sectors = 11. Volumes = 1
+Volume : Floppy 880 KBytes, "Workbench1.3" between sectors [0-1759]. OFS . Filled at 98.0%.

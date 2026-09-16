@@ -1,0 +1,190 @@
+R0463 Gate 4, board half - BOOT 1 (the load), ADR-0059 D7 items 1-5 and D8 boot 1.
+Run by Francesco on the physical Raspberry Pi 4, 2026-09-16. Captured from the
+first byte, as the run sheet requires: the as-found registers are printed before
+the first write to the controller.
+
+Pasted verbatim by Francesco into the session. The lines that belong to other
+releases (R0374, R0375, R0436, R0438, R0447, R0459) are kept rather than cut, so
+this file is the capture and not a selection from it.
+
+=== Aminds IMAGE: r0463-boot1 [layout=default kickstart=yes music=on] ===
+=== Aminds R0374 - Target Configuration ===
+[BOOT] 1-2 entry reached, .bss cleared; firmware entry EL=2, running at EL1
+[BOOT] 3 building translation tables, enabling MMU + D-cache + I-cache
+[BOOT] 4 MMU and caches ENABLED - this line came through the new mapping
+[BOOT] 5 C environment live, machine model linked
+[BOOT] 6 am_machine_init -> AM_OK
+[BOOT] 7 am_memory_load_rom -> AM_OK
+[BOOT] 8 am_machine_reset -> AM_OK
+
+--- CPU state after reset ---
+D0=00000000 D1=00000000 D2=00000000 D3=00000000 D4=00000000 D5=00000000 D6=00000000 D7=00000000
+A0=00000000 A1=00000000 A2=00000000 A3=00000000 A4=00000000 A5=00000000 A6=00000000
+USP=00000000 SSP=00071234 PC=00FC5678 SR=2700
+
+--- Timing after reset ---
+cck=20  hpos=20  vpos=0  frame=0
+
+--- Expected ---
+SSP=00071234  PC=00FC5678  cck=20  hpos=20  vpos=0  frame=0
+
+*** R0374 PASS: the reset ran through the bus, the overlay
+    and the ROM window, on the target, with MMU and caches on.
+
+=== Aminds R0375 - R0362's timed guest, on this board ===
+Same binary, same machine, different platform: any divergence
+below is a porting defect, because nothing else changed.
+
+R0362: two seconds of Amiga time is 7093790 colour clocks (tolerance +/- 709)
+The first line proves life; the rest arrive about two seconds
+of Amiga time apart. If nothing appears for minutes, it is hung.
+
+  line  1 at cck        625 (first line: no interval yet)
+  line  2 at cck    7094413  interval 7093788 cck  (-2 from two seconds)
+  line  3 at cck   14188202  interval 7093789 cck  (-1 from two seconds)
+  line  4 at cck   21281988  interval 7093786 cck  (-4 from two seconds)
+  line  5 at cck   28375770  interval 7093782 cck  (-8 from two seconds)
+  line  6 at cck   35469556  interval 7093786 cck  (-4 from two seconds)
+  line  7 at cck   42563342  interval 7093786 cck  (-4 from two seconds)
+  line  8 at cck   49657128  interval 7093786 cck  (-4 from two seconds)
+  line  9 at cck   56750914  interval 7093786 cck  (-4 from two seconds)
+  line 10 at cck   63844699  interval 7093785 cck  (-5 from two seconds)
+  line 11 at cck   70938485  interval 7093786 cck  (-4 from two seconds)
+  line 12 at cck   78032271  interval 7093786 cck  (-4 from two seconds)
+  line 13 at cck   85126057  interval 7093786 cck  (-4 from two seconds)
+  line 14 at cck   92219843  interval 7093786 cck  (-4 from two seconds)
+  line 15 at cck   99313627  interval 7093784 cck  (-6 from two seconds)
+  line 16 at cck  106407414  interval 7093787 cck  (-3 from two seconds)
+  line 17 at cck  113501198  interval 7093784 cck  (-6 from two seconds)
+  line 18 at cck  120594988  interval 7093790 cck  (+0 from two seconds)
+  line 19 at cck  127688776  interval 7093788 cck  (-2 from two seconds)
+  line 20 at cck  134782562  interval 7093786 cck  (-4 from two seconds)
+
+20 lines, 26916013 steps, 134782603 colour clocks = 38.000 s of Amiga time
+host wall clock 18.504 s (generic timer at 54000000 Hz) -> this machine runs at 2.05x real Amiga speed on a Raspberry Pi 4,
+built -O3 -mcpu=cortex-a72 -flto, freestanding AArch64, MMU and both caches enabled.
+=== RESULT: ALL CHECKS PASSED ===
+[PMU] midr=0x410FD083 n=6 pmceid0=0x7FFF0F3F pmceid1=0x00000000 probe=ok cntfrq=54000000
+[PMU] cycles=27842873272(w31=0) inst_retired=53489701696(w=12) l1i_refill=320(w=0) l1i=20379337889(w=4)
+[PMU] br_mis=108230087(w=0) br_pred=12983209716(w=3) l1d_refill=158(w=0)
+[PMU] ipc_x100=192 l1i_miss_per_1k_x100=0 l1d_miss_per_1k_x100=0 br_mis_pct_x100=83
+[PMU] health=ok temp_mC=29655 throttled=0x00000000
+
+*** R0375 PASS ***
+
+=== Aminds R0436 - Denise to the VideoCore framebuffer ===
+[R0436] mailbox framebuffer init -> OK (attempt 1)  base=0x000000003E97A000 pitch=2560 640x512@32bpp (granted geometry)
+[R0436] D4: one-message resp=0x0000000080000000 base=0x00000000FE97A000 pitch=2560
+        split cfg-resp=0x0000000000000000 alloc-resp=0x0000000000000000 base=0x0000000000000000 pitch=0
+[R0436] painted eight line-aligned COLOR00 bands over one
+        field with the framebuffer sink attached. R0461
+        presents ONLY the PAL window (vpos 44..299), so the
+        red band is above it and does NOT appear - expect
+        SEVEN clean horizontal stripes: green (short, 70 of
+        512 rows), blue, yellow, cyan, magenta, white (78
+        rows each), orange (short, 52 rows) reaching the
+        BOTTOM edge, no mid-line seam. Eight stripes, any
+        red, or orange short of the bottom = the crop is
+        wrong. That IS the pixel path; black means FAILED.
+
+=== Aminds R0438 - Paula to the PWM audio device ===
+[R0454] firmware DMA channel mask (tag 0x00060001) = 0x000037F5
+[R0438] PWM audio init -> OK (ring cap=4096)
+[R0454] audio delivery: DMA (mask=0x000037F5 ch=7 DMA-Lite DEBUG.LITE=1) self-test pacing=PASS refetch=not-run fallback=none quiesce_timeouts=0
+[R0438] D5: CM_PWMCTL=0x00000091 (BUSY/running=1) CM_PWMDIV=0x00002000 PWM_CTL=0x00002121 PWM_STA=0x00000002
+[R0447] drain rate over the ~3 s = 55466 pairs/s (target 55420: the tap's 3,546,895/64; R0438's 54MHz/2/1024 drained 26367; DIVI-1/974 drained 38)
+[R0438] paced ~3s with the audio sink attached: produced=170494 drained=167424 underruns=0 dropped=0 PWM_STA=0x00000600
+        ~3s tone on the LEFT channel of the 3.5mm jack (AUD0 is a
+        LEFT-side channel). drained should be large and dropped ~0 now
+        the loop is paced to the PWM; rate/latency/drift are the elastic
+        release's (D5, F-AS4).
+
+=== Aminds R0447 LISTEN - C-major scale, paced, with the flip ===
+[R0454 scale] audio delivery: DMA (mask=0x000037F5 ch=7 DMA-Lite DEBUG.LITE=1) self-test pacing=PASS refetch=not-run fallback=none quiesce_timeouts=0
+[R0447 LISTEN] LISTEN NOW (10 s)
+        [scale] second 1 cck=3546895
+        [scale] second 2 cck=7093791
+        [scale] second 3 cck=10640689
+        [scale] second 4 cck=14187580
+        [scale] second 5 cck=17734476
+        [scale] second 6 cck=21281374
+        [scale] second 7 cck=24828265
+        [scale] second 8 cck=28375161
+        [scale] second 9 cck=31922059
+        [scale] second 10 cck=35468950
+        [scale run] steps=7083386 cck=35468950 wall_ms=9986
+[R0447 LISTEN] fifo_empty_drains=0 max_drain_gap_us=48 paced ratio=100 ring_dropped=0 produced=554202 drained=554200 ring_fill_after_prints=2 underruns=0 rs_step=65513 half_pairs=0 PWM_STA(after)=0x00000600 [GAPO cleared 1 s in; bit4 GAPO1 bit5 GAPO2 bit2 WERR bit3 RERR bit8 BERR]
+[R0454 scale] D8 [prime, run end]: path=dma dma_hold_episodes=0 dma_late_links=0 min_fresh_segments=6 max_producer_gap_us=48
+        fifo_empty_seen=0 fifo_full_seen=0 ring_short=994639 rs_step_min=65453 rs_step_max=65675 rs_step_min5=65453 rs_step_max5=65522
+        rs_step_end=65513 rs_step_mean5=65515 lead_min5_us=5503 lead_at_step_min5_us=5503 lead_end_us=7275 q_dl_min5=1865 q_dl_max5=1881 q_dl_dmax5=2 q_dl_fields=200 window_drops=0 dma_errors=0 dma_stalls=0 dma_fallbacks=0
+        final_fill=2179 (whole queue at run end; target 2304) PWM_STA(end)=0x00000600 [bit2 WERR1 bit3 RERR1 bit4 GAPO1 bit5 GAPO2 bit8 BERR]
+[R0454 scale] audio delivery: DMA (mask=0x000037F5 ch=7 DMA-Lite DEBUG.LITE=1) self-test pacing=PASS refetch=PASS fallback=none quiesce_timeouts=0
+[R0454 D8.10] R-AD3 FIFO depth: FULL1->EMPT1 = 568 us, method=cpu-fill (FULL1 never seen under the DMA) - expect ~577 us for 64 words (~144 us for 16)
+        [health after the scale] temp_mC=31116 throttled=0x00000000
+
+=== Aminds R0459 MUSIC - Wagner, Ride of the Valkyries (4 voices, stereo, 30 s) ===
+[R0459 MUSIC] LISTEN NOW (30 s): theme LEFT and RIGHT (octave down), whirl LEFT, bass RIGHT
+        [music] second 1 cck=3546897
+        [music] second 2 cck=7093794
+        [music] second 3 cck=10640688
+        [music] second 4 cck=14187580
+        [music] second 5 cck=17734475
+        [music] second 6 cck=21281376
+        [music] second 7 cck=24828273
+        [music] second 8 cck=28375165
+        [music] second 9 cck=31922056
+        [music] second 10 cck=35468952
+        [music] second 11 cck=39015848
+        [music] second 12 cck=42562745
+        [music] second 13 cck=46109636
+        [music] second 14 cck=49656532
+        [music] second 15 cck=53203428
+        [music] second 16 cck=56750321
+        [music] second 17 cck=60297218
+        [music] second 18 cck=63844114
+        [music] second 19 cck=67391005
+        [music] second 20 cck=70937901
+        [music] second 21 cck=74484798
+        [music] second 22 cck=78031700
+        [music] second 23 cck=81578588
+        [music] second 24 cck=85125480
+        [music] second 25 cck=88672384
+        [music] second 26 cck=92219277
+        [music] second 27 cck=95766173
+        [music] second 28 cck=99313063
+        [music] second 29 cck=102859956
+        [music run] steps=15181945 cck=106240971 wall_ms=29946
+[R0459 MUSIC] fifo_empty_drains=0 max_drain_gap_us=66 paced ratio=100 ring_dropped=0 produced=1660015 drained=1659871 underruns=0 rs_step=65505 PWM_STA(after)=0x00000600
+[R0454 music] D8 [prime, run end]: path=dma dma_hold_episodes=0 dma_late_links=0 min_fresh_segments=6 max_producer_gap_us=66
+        fifo_empty_seen=0 fifo_full_seen=0 ring_short=1228712 rs_step_min=65416 rs_step_max=65647 rs_step_min5=65416 rs_step_max5=65524
+        rs_step_end=65505 rs_step_mean5=65511 lead_min5_us=3026 lead_at_step_min5_us=3026 lead_end_us=5520 q_dl_min5=1946 q_dl_max5=1962 q_dl_dmax5=2 q_dl_fields=1200 window_drops=0 dma_errors=0 dma_stalls=0 dma_fallbacks=0
+        final_fill=1973 (whole queue at run end; target 2304) PWM_STA(end)=0x00000600 [bit2 WERR1 bit3 RERR1 bit4 GAPO1 bit5 GAPO2 bit8 BERR]
+[R0454 music] audio delivery: DMA (mask=0x000037F5 ch=7 DMA-Lite DEBUG.LITE=1) self-test pacing=PASS refetch=PASS fallback=none quiesce_timeouts=0
+        [health after the music] temp_mC=32090 throttled=0x00000000
+
+=== Aminds R0449 - Kickstart 1.3 cold start === ROM 262144 bytes, sha256 ee05862d8102a084... (checked at configure time), reset PC=$00FC00D2
+[R0449 KS] LED: CIA-A PA1 pin=1 at reset
+[R0463] sd: fw=1779362425 emmc2=0Hz measured=99997560Hz power0=1
+[R0463] sd: asfound 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000
+[R0463] sd: asfound 00000020 00000000 1FFF0000 00800000 00000000 00000000 00000000 00000000 00000000
+[R0463] sd: asfound 00000040 45EE6432 0000A525 00080008 00000000 00000000 00000000 00000000 00000000
+[R0463] sd: asfound 00000060 00020080 00020001 00000001 00010000 00000000 00000000 00000000 00000000
+[R0463] sd: asfound 00000080 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000
+[R0463] sd: asfound 000000A0 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000
+[R0463] sd: asfound 000000C0 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000
+[R0463] sd: asfound 000000E0 00000000 00000000 00000000 00000000 00000000 00000000 00000000 10020000
+[R0463] sd: signaling 1v8=0
+[R0463] sd: init ok base=100000000Hz mbox=0 id=400000Hz data=25000000Hz ver=2 ocr=C0FF8000 rca=000021DF us=4595
+[R0463] storage: entry Wb13_1.adf 901120
+[R0463] storage: entry ._Wb13_1.adf 4096
+[R0463] storage: 2 entries in /aminds/disks
+[R0463] storage: loaded Wb13_1.adf bytes=901120 clusters=1760 sectors=1760 stop=811242us sha256=921ccb7e662e0c281c3533a0a8e194eaa162abc8a4f35b79abb57249ad6dc4c5
+[R0463] sd: inserted df0 generation=0
+[R0454 KS] audio delivery: DMA (mask=0x000037F5 ch=7 DMA-Lite DEBUG.LITE=1) self-test pacing=PASS refetch=not-run fallback=none quiesce_timeouts=0
+[R0449 KS] LED: CIA-A PA1 pin 1->0 at frame 16 cck 1179727
+[R0449 KS] LED: CIA-A PA1 pin 0->1 at frame 16 cck 1179742
+[R0449 KS] LED: CIA-A PA1 pin 1->0 at frame 107 cck 7642872
+[R0449 KS] t=5s frame=250 pc=$00FC0F94 dmacon=$02D0 bplcon0=$1302 color0
+
+--- capture ends here (Francesco stopped it; boot 1's three checks are all in the
+--- lines above and none of them needs the rest of the run).

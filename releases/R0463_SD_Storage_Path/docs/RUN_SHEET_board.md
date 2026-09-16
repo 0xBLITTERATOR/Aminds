@@ -116,6 +116,12 @@ between wait-hook calls. **Known limitation, already registered:** for the
 **load** stop this figure is unreadable, because the counters are zeroed
 right after the load. It is readable for the write-back stop at boot 2.
 
+**Do not read it as a check anywhere in boot 1.** It is a cumulative maximum of
+the audio drain gap and rises over the run on its own (206 µs at t = 10 s,
+404 µs from t = 15 s, on the 2026-09-16 boots, with `fifo_empty_drains=0` and
+`underruns=0` — healthy). See boot 2's check 4 for the one line where it means
+something.
+
 ---
 
 ## 2. Boot 2 — the write-back (D8 boot 2)
@@ -123,6 +129,22 @@ right after the load. It is readable for the write-back stop at boot 2.
 Card prepared as in §0.3, image `r0463-boot2`. Let it run **past t = 65 s**:
 the write-back never runs before that status, and it only runs when the guest
 has been quiet at **two consecutive** statuses.
+
+> **KEEP CAPTURING UNTIL THE `storage: written` LINE ACTUALLY APPEARS.** Past
+> t = 65 s is necessary and **not sufficient**, and this sheet's earlier wording
+> said only the former — which is how the 2026-09-16 session lost the line that
+> proves boot 2. Two further conditions must hold, both in the code
+> (`am_storage_rpi4.c:507-522`):
+>
+> - the guest must have **actually written** to the diskette, so the write
+>   counter moves off its load-time mark; and
+> - the medium must be **quiet at two consecutive statuses**.
+>
+> **Therefore boot 2 is a ONE-SHOT per prepared diskette.** Re-running it on a
+> working copy the model has already written back produces **no write-back at
+> all**, correctly — the guest finds `amindsdir` already there and writes
+> nothing new. If you need to repeat boot 2, **start from a freshly prepared
+> working copy** (§0.3 again), not from the image left on the card.
 
 ### What you should see
 
@@ -138,7 +160,17 @@ has been quiet at **two consecutive** statuses.
 1. **`fsync=0`** — anything else is FatFs reporting a failure.
 2. **`stop=<n>us` ≤ 5,000,000.**
 3. **`generation=` non-zero** — the guest's write reached the medium.
-4. **`max_drain_gap_us` ≤ 144** on the status lines around the write-back.
+4. **`max_drain_gap_us` ≤ 144 on the FIRST status line AFTER `storage: written`,
+   and nowhere else.**
+
+> **Corrected 2026-09-16.** Check 4 used to read "on the status lines around the
+> write-back", which is wrong and would fail every healthy run. `max_drain_gap_us`
+> is a **cumulative maximum** (`am_audio_rpi4.c:479`, `:514`): once it rises it
+> never falls, and on the 2026-09-16 boots it was already 206 µs at t = 10 s and
+> 404 µs from t = 15 s on, with `fifo_empty_drains=0` and `underruns=0`
+> throughout — nothing was wrong. It becomes a reading of the write-back's own
+> hook interval only because `am_audio_rpi4_reset_counters` zeroes it at the
+> stop (`:590`). **Before `storage: written`, ignore the field entirely.**
 
 ### Then, the part only you can do
 
@@ -154,8 +186,17 @@ has been quiet at **two consecutive** statuses.
 
 ## 3. What I need back
 
-The two captures, whole, and your own hash of the card's file. With those I
-close Gate 4's board half and freeze R0463.
+The two captures, whole, and your own hash of the card's file.
+
+> **Session of 2026-09-16 — what actually came back, and what is still owed.**
+> Boot 1 discharged all three checks. Boot 2's write **is proven** — the card's
+> bytes are byte-identical to the host's reproduction of the same guest write,
+> and `unadf` reads `aminds.txt` = `AMINDS-R0462-WRITE-TEST-OK` out of them —
+> but the `storage: written` line itself was never captured, so **`fsync=`,
+> `stop=`, `generation=` and the write-back's `max_drain_gap_us` are unread**.
+> Full account: `docs/gate4_board/board_session.md`. If those four figures are
+> wanted, boot 2 must be repeated **from a freshly prepared working copy**, with
+> the capture held open until the line appears.
 
 **Expect one thing to look wrong and be known:** the guest-drawn screen
 shears — that is **R0465**, opened for it, and it does not affect anything in
