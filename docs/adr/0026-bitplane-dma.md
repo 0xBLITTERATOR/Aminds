@@ -492,3 +492,250 @@ BPLxDAT latches as inspectable state.
 - The blitter joins the arbiter as the first DISCRETIONARY
   competitor (ADR-0025's reading), against the priority order
   F-AG1 fixes.
+
+## Amendment A1 (R0465) — the fetch stop: DDFSTOP is rounded up to the DDFSTRT-anchored 8-CCK block
+
+- **Status:** **PROPOSED**, revision 1, 2026-09-16. Drafted after R0465's
+  Gate 0 (`releases/R0465_Guest_Raster_Shear/docs/research_gate0.md`), which
+  was investigated on the `gate-deep-investigation` subagent and then
+  **re-verified in full by the orchestrating session** against the primary
+  sources and the code. Blind Gate 2 next; ratification Francesco's, because
+  **Decision 3's ratified text changes**.
+- **Amends:** **ADR-0026 Decision 3**, one sentence — the determination of the
+  last fetch unit. Nothing else in D3 moves: not the masks, not the clamps, not
+  the 8-CCK lores / **4-CCK hires** unit, not the DDFSTRT anchor, not the even
+  anchor, not the cell tables, not the theft model, not CC-14/CC-15/CC-16, not
+  SRC-1.
+
+### A1.1 — Why
+
+The first non-ROM screen this project has ever drawn comes out sheared, and
+Workbench 1.3 is never drawn at all (R0462's Gate 4 §7.2 NO-GO). The cause is
+in this ADR.
+
+Kickstart 1.3 programs its hires Workbench screen with
+`DDFSTRT/DDFSTOP = $3C/$D0`, `BPL1MOD = BPL2MOD = 0`, and 80-byte bitmap rows.
+D3's stop rule fetches **39 words — 78 bytes — per plane per line** for that
+pair. Measured, over 256 window lines of frame 700:
+
+| quantity | today | with this amendment |
+|---|---|---|
+| `BPL1PT`/`BPL2PT` advance per line | **+78** on all 256 lines | **+80** on all 256 lines |
+| per-line pixel drift | **+16** on 183 of 199 measurable pairs | **0** |
+| right edge of content | period 881 = 897 − 16 | 897 |
+| frame 700 | unreadable, every line skewed | the AmigaDOS window renders cleanly |
+| frame 3,500 | Workbench never drawn | **the Workbench 1.3 screen, correct** |
+
+Evidence: `releases/R0465_Guest_Raster_Shear/docs/evidence/` (`run_lines_f00700.txt`,
+`run2_copper_f00700.txt`, `run_f00700.png`, `pat_lines_f00700.txt`,
+`pat_f00700.png`, `pat_f03500.png`). The measurement is a **scratch** copy of
+`am_chipset.c`, never the repository file
+(`releases/R0465_Guest_Raster_Shear/docs/analysis/scratch_patch.txt`).
+
+A modulo of **0** with an **80-byte row** is coherent only if a line consumes
+exactly 80 bytes. Forty hires words is that; thirty-nine is not, and the
+shortfall is the shear.
+
+### A1.2 — The decision (Decision 3 amended, one sentence)
+
+**Decision 3 today reads:**
+
+> The last unit starts at the masked-clamped DDFSTOP, **plus one further unit
+> in hires only, suppressed past the $D8 clamp** (F-BP9's
+> one-word-at-the-limit, mechanical). The design's §4 shows the rule against
+> SEVEN cases including hires $3C/$D0 = 39 and the AHRM's hires scroll
+> $38/$D4 = 41.
+
+**It is replaced by:**
+
+> The masked-clamped DDFSTOP is first **rounded up to the DDFSTRT-anchored
+> 8-CCK block grid** — that is, to `DDFSTRT + ⌈(DDFSTOP − DDFSTRT)/8⌉ × 8` —
+> **unless the rounded stop would exceed the `$D8` clamp, in which case the
+> stop stands unrounded.** The last unit then starts at that rounded stop,
+> **plus one further unit in hires only, suppressed past the `$D8` clamp**
+> (F-BP9's one-word-at-the-limit, mechanical). **In lores the rounding is
+> always a no-op** and the rule is unchanged: `$F8` makes the span a multiple
+> of 8 and both clamp bounds are multiples of 8. The design's §4 shows the
+> rule against SEVEN cases including hires `$3C/$D0` = **40** and the AHRM's
+> hires scroll `$38/$D4` = 41.
+
+**Why this shape and not an equivalent one.** R0465's Gate 0 first proposed
+re-phrasing the whole rule as "the fetch runs in 8-CCK blocks; the last block
+is the first block whose start is at or after the stop." The two are
+arithmetically identical — the session enumerated blocks under that prose and
+compared against the rounding form over **every legal window in both modes**,
+and they agree everywhere. The rounding form is adopted instead under §6.5: it
+changes **one clause of one sentence** and leaves the 4-CCK hires unit, the
+even anchor, the cell tables and the parity argument textually untouched,
+where the re-phrasing would have restated all of them and put load-bearing
+text at risk for no behavioural difference.
+
+### A1.3 — Why this rule, source by source
+
+**1. The AHRM never prints the discriminating pair.** A complete-corpus sweep
+(`LC_ALL=C grep -a` over all 746 cached AHRM nodes) finds **zero nodes
+containing both `$3C` and `$D0`**. Sixteen nodes mention DDFSTRT/DDFSTOP and
+thirty-two mention data fetch; all are read or title-dispositioned in R0465's
+Gate 0 record, and **none states a stop mechanism beyond the relation below.**
+
+**2. The figure 39 rests on a relation the manual itself falsifies.**
+node0072, verbatim:
+
+> `DDFSTRT = DDFSTOP - (8 * (word count - 1)) for low resolution`
+> `DDFSTRT = DDFSTOP - (4 * (word count - 2)) for high resolution`
+
+The hires line gives 39 for `$3C/$D0`. But node0085 sets the hardware limits
+`$18`/`$D8` and states the hires maximum is **49 words** *"because the
+rightmost limit remains ($D8) and only one word is fetched at this limit."*
+**The relation gives 50 there.** So on its own printed extreme the formula is
+already not the mechanism — the manual corrects it in prose. Extending it to a
+pair the manual never prints is an extrapolation, not a transcription, and
+this ADR's own revision-1 history records that the rule "failing its own hires
+anchor (39≠40)" was a *blocker* the first time the numbers were in tension.
+
+**3. Every printed figure survives.** The orchestrating session wrote an
+**independent re-derivation** from the two rules' prose —
+`releases/R0465_Guest_Raster_Shear/docs/analysis/ddf_rule_check.c`, not copied
+from `am_chipset.c` and not copied from the investigation's scratch patch,
+with the proposed rule implemented by *enumerating blocks* so that agreement
+with the arithmetic shortcut is itself evidence. Result
+(`ddf_rule_check_result.txt`):
+
+| case | AHRM figure | today | amended |
+|---|---|---|---|
+| lores `$38/$D0` (node0072, printed) | 20 | 20 | 20 |
+| hires `$3C/$D4` (node0072 + node02CD, printed) | 40 | 40 | 40 |
+| lores `$18/$D8` (node0085, printed) | 25 | 25 | 25 |
+| hires `$18/$D8` (node0085, printed) | 49 | 49 | 49 |
+| lores `$30/$D0` (node0089, printed) | 21 | 21 | 21 |
+| hires `$38/$D4` scroll (node008C, printed) | 41 | 41 | 41 |
+| **hires `$3C/$D0`** — **never printed** | 39, *by relation only* | 39 | **40** |
+
+Swept over every legal window in both modes, the rules differ on **552**
+windows, and the checker asserts — **with no assertion firing** — that every
+one is **hires**, differs by **exactly +1 word**, and has **span ≡ 4 mod 8**.
+**No lores window changes anywhere.**
+
+**4. node02CD, the AHRM's own hires listing**, pairs `DDFSTRT $003C` /
+`DDFSTOP $00D4` — 40 words, 80 bytes — with a modulo of 80 for an 80-byte row.
+The same arithmetic Kickstart relies on with modulo 0.
+
+**5. R0410's attempt-2 NF-1 is reopened explicitly, not silently.** That
+review was **BLOCKING** and rejected an 8-CCK block rule — **correctly**: the
+rule it was shown rounded the stop **down**, giving 38 for `$3C/$D0` and 40 for
+the scroll case that must be 41, contradicting a printed figure. **This
+amendment rounds up.** Three of NF-1's four supporting arguments survive it
+intact — H3 stays respected in the mask, so the `$3C` versus `$38` anchor still
+matters (node0092); the scroll case still yields 41 (node008C, F-BP13); and
+F-BP2's 8.5/4.5 lead asymmetry still pins the unit lengths and the anchor.
+Only NF-1's first argument — the relation taken as exact — is contradicted, and
+point 2 above is why.
+
+**6. Hypothesis-grade cross-checks (ADR-0027 A1.6(2)), never code donors.**
+WinUAE 5.0.0 (`975a167c`, `custom.cpp`): `fetchunits[] = {8,8,8,…}`, an 8-CCK
+fetch unit in OCS lores *and* hires; a DDFSTOP match sets `ddf_stopping = 1`,
+one further full unit runs, then `bpl_dma_normal_stop` (`:9310-9350`,
+`:9455-9490`); the summary formula at `:10437` is
+`units = ((stop − strt) + 7)/8 + 1` → 20 units × 2 = **40** for `$3C/$D0`.
+vAmiga (`db1d4e5a`, `Core/Components/Agnus/Sequencer/SequencerBpl.cpp`):
+`SIG_BPHSTOP` sets `stopreq`; at a fetch-unit boundary `stopreq → lastFu`, and
+the next boundary clears `bprun` — the same "first unit starting at or after
+the stop is the last" rule, with `fetchUnitSize = 1` (8 CCK) for OCS in every
+resolution. **Independence is not presumed: this is one shared rule seen
+twice**, and it is cited as a hypothesis, not as authority.
+
+**Dissent, recorded rather than smoothed.** Read literally, **both** emulators
+give **50** at hires `$18/$D8`, where the AHRM prints 49. The primary source
+governs there; the model already gives 49; and this amendment **leaves that
+clamp clause untouched**, so the dissent is disclosed and does not propagate
+into the rule.
+
+**7. Admitted secondary evidence** (Francesco's class of 2026-09-10, **gross
+outcome only**): Kickstart 1.3 v34.5 on an A500 draws an unsheared 640-pixel
+Workbench. That may decide exactly one thing — *a line consumes 40 words* —
+which is the thing at issue. Two failure modes were weighed and excluded: a
+mis-decoded Copper list (the register values were also read back live from the
+model, identical), and a different defect producing the same symptom (one
+clause changed and the entire screen becomes correct, glyph shapes and icon
+art included).
+
+### A1.4 — Interpretation and its trigger
+
+**I-8 — the fetch stop on windows the AHRM never prints.** The rounding rule
+is an **interpretation**, not a transcription: no consulted primary source
+states a stop mechanism, and the one relation that yields a number for
+`$3C/$D0` is falsified by the same manual at `$18/$D8`. It is adopted because
+it is the only candidate that keeps **all six printed figures** and the
+observed gross outcome at once.
+**Hardware trigger:** a Visual-derived or logic-analyser trace of the BPL1DAT
+slots on a hires `$3C/$D0` line. **Owner:** Platform Output.
+**If it fires against the rule**, the repair is D3's sentence again and the
+seven-case table, and it is a release of its own under §28.3.
+
+`AM_CHIPSET_BPLCON0_LACE` and interlace are **not** involved in this defect,
+and neither is the Copper: two claims to the contrary, written when R0465 was
+opened, are corrected in that release's document and annotated in R0462's
+frozen Gate 4 evidence.
+
+### A1.5 — What it costs, stated in advance
+
+For hires windows with **span ≡ 4 mod 8**, away from the `$D8` clamp:
+
+- **+1 word per plane per line** fetched;
+- **4 more colour clocks claimed per line** in the arbiter — **odd cells only
+  at BPU ≤ 2** (slots the CPU never had, F-AG3, so no CPU-visible change);
+  **even cells too at BPU 3–4**, where it **is** CPU-timing-visible for such
+  windows. This is a real behavioural change and is declared here, not left
+  for Gate 4 to discover.
+
+**Nothing changes in lores, in any window** — proved by the sweep in A1.3.3.
+
+The two consumers of `bpl_ddf_window` in the model — the fetch tick
+(`am_chipset.c:4097`) and the engine-profile class (`:9562`) — both follow the
+rule automatically; neither needs its own change.
+
+### A1.6 — Alternatives considered (§7.5)
+
+| # | alternative | why rejected |
+|---|---|---|
+| A | **Keep 39; the defect is elsewhere** (Denise, Copper, HAL sink, modulo) | Refuted by measurement, not by argument: the pointer advance is **+78 in the model's own per-line state**, before any display code; the host instrument assembles the frame itself; the Copper's MOVEs all land; modulo 0 is added once per line. Changing the stop alone makes the whole screen correct |
+| B | **Special-case Kickstart's `$3C/$D0`** | A compatibility hack of exactly the kind §7.2 forbids. Rejected outright |
+| C | **Adopt node0072's relation literally everywhere** (`(stop−strt)/4 + 2`) | Gives **50** at `$18/$D8`, contradicting node0085's printed **49** and the AHRM's own prose. It is the relation's falsification that opens this question; adopting it wholesale would close it the wrong way |
+| D | **Round the stop *down* to the block grid** (the rule R0410's NF-1 rejected) | Gives **38** for `$3C/$D0` and **40** for the AHRM scroll case that must be **41**. NF-1 was right; this is why the amendment rounds up and says so |
+| E | **Re-phrase D3 wholesale as an 8-CCK block rule** (Gate 0's first form) | Arithmetically identical — verified over every legal window — but restates the 4-CCK unit, the even anchor, the cell tables and the parity argument for no behavioural gain. Rejected under §6.5, smallest correct change |
+| F | **Treat it as a display-path convention** rather than a fetch change | The quantity that is wrong is a **fetch** quantity — the pointer advance — and it is wrong in the model's state. A display convention could hide the symptom without correcting the fetch, and would be Magic under §7.2 |
+
+### A1.7 — Register
+
+| id | what | trigger | owner |
+|---|---|---|---|
+| **I-8** (fetch stop on unprinted windows) | open; the rounding rule is an interpretation — no primary source states a stop mechanism, and node0072's relation is falsified by node0085 | a Visual-derived or logic-analyser trace of BPL1DAT slots on a hires `$3C/$D0` line contradicting 40 words | Platform Output |
+| **I-8 dissent** (emulators at the clamp) | recorded, not open: WinUAE and vAmiga read literally give 50 at hires `$18/$D8` where the AHRM prints 49 | the same trace, at the `$18/$D8` limit | Platform Output |
+
+**CC-14, CC-15, CC-16 and SRC-1 are untouched** and keep their existing rows.
+
+### A1.8 — What Francesco is asked to ratify
+
+1. **One sentence of Decision 3 changes**: the masked-clamped DDFSTOP is
+   rounded up to the DDFSTRT-anchored 8-CCK block before the existing rule
+   runs, unless that would exceed the `$D8` clamp.
+2. **One number in the seven-case table changes**: hires `$3C/$D0` is **40**,
+   not 39, and its source is re-labelled — it is no longer "F-BP2's own
+   relation" but an interpretation, **I-8**, with a hardware trigger.
+3. **The declared behavioural change**: hires windows with span ≡ 4 mod 8
+   fetch one more word per plane per line and claim four more colour clocks —
+   **CPU-timing-visible at BPU 3–4**. Lores is unchanged everywhere.
+4. **The disclosed dissent**: both pinned emulators contradict the AHRM at the
+   `$18/$D8` clamp; the primary source governs and that clause is untouched.
+5. **The reopening of a prior blocking review**: R0410's attempt-2 NF-1
+   rejected a *round-down* block rule and was right to; this amendment rounds
+   up, keeps every printed figure, and says so in the open.
+
+**What ratification buys:** Workbench 1.3 is drawn — the §7.2 GO that R0462
+was frozen owing, and the first time this project renders a guest's own screen
+correctly. **What it costs:** a primary-source *relation* is set aside on one
+class of window the primary source never prints, on the strength of that
+source's own self-correction, an admitted gross outcome, and two
+non-independent emulators. If that trade is not one Francesco wants made on
+this evidence, the alternative is to leave the shear open until the hardware
+trace in I-8's trigger exists.
