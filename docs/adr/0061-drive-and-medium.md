@@ -1,6 +1,6 @@
 # ADR-0061 — The drive and the medium: DF0 with a diskette
 
-- **Status:** **DRAFT, revision 8, 2026-09-16. Gate 2 attempt 6 PASS WITH CONDITIONS; its conditions are applied (the reviewer judged a seventh attempt unwarranted). AWAITING FRANCESCO.**
+- **Status:** **RATIFIED by Francesco, 2026-09-16 ("Ratifico ADR-0061 rev 8"), revision 8.** Gate 2 attempt 6 (blind, Opus) returned PASS WITH CONDITIONS and its conditions are applied; the reviewer judged a seventh attempt unwarranted.
   - Gate 2 attempts 1–5 (blind, Opus) returned **FAIL**; attempt 6 returned **PASS WITH CONDITIONS**, with every finding at text level. Every finding is
     mapped to its repair in
     `releases/R0462_Drive_And_Medium/docs/gate2_attempt1_disposition.md`,

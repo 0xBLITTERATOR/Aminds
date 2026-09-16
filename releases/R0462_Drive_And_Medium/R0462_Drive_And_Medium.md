@@ -124,8 +124,7 @@ confirmed by Kickstart 1.3 actually accepting a synthesised track.
 
 - **ADR-0061, draft revision 8 (2026-09-16):** Gate 2 attempts 1–5 (blind,
   Opus) returned FAIL, attempt 6 **PASS WITH CONDITIONS** with its conditions
-  applied (`docs/gate2_review_attempt{1,2,3,4,5,6}.md` and the matching
-  dispositions). **Awaiting Francesco's ratification.** ADR-0031 Amendment A1
+  applied (`docs/gate2_review_attempt{1,2,3,4,5,6}.md` and the matching dispositions). **RATIFIED by Francesco 2026-09-16** ("Ratifico ADR-0061 rev 8"). **Next: Gate 1** (the specification of the drive, the medium, the codec and the boundary calls), then Gate 3, integrated after R0464. ADR-0031 Amendment A1
   (R0464), which this release depends on, was ratified 2026-09-16.
 - **The controller FIFO was split out** into its own release, **R0464**,
   under §28.3. It owns ADR-0031 Amendment A1 (proposed), and R0462 depends
