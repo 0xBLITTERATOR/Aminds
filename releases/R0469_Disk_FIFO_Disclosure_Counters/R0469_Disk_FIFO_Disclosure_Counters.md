@@ -49,11 +49,18 @@ underran, could not contribute a word to any of it.
   counters are `uint16_t` and saturate at `0xFFFF` (`am_chipset.c:3251`,
   `:5867`), so the line must say whether a printed figure is a count or a
   ceiling, and the wording must make a saturated counter unmistakable.
-- A second question Gate 0 must not skip: **which line**. The disk status line
-  already exists and has a spelling check over it
-  (`tools/check_r0463_line_spelling.sh`), whose clauses are shown to bite by
-  `check_r0463_clauses_bite.sh` — so adding a field is not free, and the
-  spelling check's own expectations move with it.
+- A second question Gate 0 must not skip: **which line**.
+
+  *(Corrected at Gate 0, 2026-09-17. This bullet first said the status line
+  "has a spelling check over it … so adding a field is not free, and the
+  spelling check's own expectations move with it". **That is false.**
+  `tools/check_r0463_line_spelling.sh` pins the `[R0463] storage:` lines and
+  the driver's code names; it does not mention this status line, `guest.c`,
+  `ratio=` or `max_step_cck=` at all. The constraint was invented, not read —
+  §6.4 — and it is corrected here rather than left to drift against the Gate 0
+  record beside it. The real constraint is smaller and is recorded there:
+  `guest.c` is named by `tools/check_rpi4_driver_syntax.sh`, which must stay
+  green.)*
 - **The bar, stated before the work:** on a board capture both counters are
   printed and legible, a saturated value is distinguishable from a real one, the
   spelling check's clauses still bite after the change, and host `verify` stays
@@ -66,4 +73,33 @@ underran, could not contribute a word to any of it.
 
 ## Status
 
-**OPEN. Gate 0 not started.**
+**OPEN. Gate 0 COMPLETE 2026-09-17** (`docs/research_gate0.md`). **Next: Gate 1.**
+
+**Which line: `guest.c`**, beside the chipset fields that line already reads —
+`m->chipset.dmacon`, `bplcon0` and `den_color[0]` are printed there today, so
+`dsk_overflows` needs no accessor and no new coupling. `main.c`'s `ks_on_status`
+callback would also have worked, and was rejected on evidence rather than taste:
+**`main.c` reads no `m->chipset` field at all today**, so that site would have
+started a practice rather than followed one.
+
+**Ceiling or count: the maximum attainable is exactly 65535.** Both increments
+run only while the value is below `0xFFFF` (`am_chipset.c:3251`, `:5867`), so a
+printed 65535 means *"65535 or more"* and a reader cannot tell it from an exact
+count. **65535 is a distinguished value and must not print as a bare `65535`** —
+that turns the bar's *"a saturated value is distinguishable"* from aspiration
+into something measurable.
+
+**Nothing else is disturbed:** R0462's D4.6 residual does **not** fire, its
+trigger naming `guest.c`'s *compose/shutdown pattern* and not the file. The one
+real constraint is `tools/check_rpi4_driver_syntax.sh`, which names `guest.c`
+and must stay green.
+
+**And one claim of mine was withdrawn here**: this document said a spelling
+check pinned the status line, so adding a field "is not free". It does not —
+`check_r0463_line_spelling.sh` pins the `[R0463] storage:` lines and the
+driver's code names, and mentions neither this line nor `guest.c`. The
+constraint was invented rather than read (§6.4), and is corrected above.
+
+**No ADR, no escalation, no board sitting of its own** — the fields land on a
+line already printed in every Kickstart capture, so the next capture taken for
+any reason carries the evidence.
