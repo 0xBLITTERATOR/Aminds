@@ -86,7 +86,30 @@ two is about fifteen lines.
 ## Status
 
 **OPEN. Gate 0 COMPLETE 2026-09-17** (`docs/research_gate0.md`). **Gate 1 CLOSED
-the same day** (`specs/boot_image_check_tool_guard.md`). **Next: Gate 3.**
+the same day** (`specs/boot_image_check_tool_guard.md`). **Gate 3 DONE 2026-09-17** (`docs/gate3.md`), **and Gate 4's acceptance is
+discharged with it** — this release has no board component, so its bar is the
+eight host criteria, all eight measured and their outputs committed in
+`docs/evidence/`. **Next: Gate 5.**
+
+`tools/check_rpi4_boot_image.sh` goes from 484 to 553 lines: a guard before the
+first verdict, and eight `if`/`fi` pairs placed **around** the tool-dependent
+groups without re-indenting their bodies, so not one grep, awk field, threshold
+or message changed. **A1 proves it**: with the tools present the output is byte
+for byte what it was, `diff` empty. **A2–A5**: with all three tools gone the run
+reads exit 1, **24 passes, three named failures, and not one of the eleven
+vacuous passes**. **A6** closes the partition arithmetically — 40 baseline, 39 /
+35 / 30 with one tool missing, 24 with all three, every group's passes accounted
+for. **A7**: the harness now runs **15 mutations, 15 distinct failures**, and the
+new one shows the guard bites. **A8**: host `verify` 29,365 / 0.
+
+**Two defects of my own were found by the criteria themselves and are recorded
+rather than tidied away.** A6 caught a first implementation whose "not
+performed" list named all eight groups whatever was missing — announcing it had
+skipped five checks it had just performed and printed passes for, which is this
+release's own defect in the other direction. And the first A7 mutation matched
+nothing, because perl's `\Q…\E` suppresses metacharacters but **not**
+interpolation; the harness refused to credit it, which is exactly the guarantee
+A7 was routed through that harness to obtain.
 
 The specification is written against the script at commit `2dc4d00c`, not against
 this document's prose: it enumerates the **eight tool-dependent clause groups by

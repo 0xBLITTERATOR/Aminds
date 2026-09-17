@@ -1,0 +1,59 @@
+  [FAIL] required tool '/nonexistent' not found - set RPI4_READELF to the cross READELF (the cross verify sets it from RPI4_TOOLCHAIN_BIN)
+  NOT PERFORMED, for want of the tool named beside each:
+    - the ELF entry point (READELF)
+  This run has NOT validated the image. The source-level clauses need
+  no toolchain and do run below.
+=== Checking for floating-point/SIMD instructions ===
+  [PASS] no floating-point/SIMD instructions in disassembly (mnemonic column)
+=== Checking kernel8.img size ===
+  [PASS] kernel8.img is 876852 bytes (sane range for this Release's own minimal scope)
+=== Checking .bss size (R0374) ===
+  __bss_start=0x0000000000156138  __bss_end=0x00000000003ae0c8  size=2457488 bytes
+  [PASS] .bss is 2457488 bytes - the machine instance and the dispatch index are linked
+  [PASS] both __bss_start and __bss_end are 8-byte aligned - bss_clear_loop can neither overrun nor under-clear
+=== Checking _stack_top (R0374) ===
+  _stack_top=0x00000000003b20d0
+  [PASS] _stack_top is above __bss_end and inside RAM
+=== Checking freestanding libc resolution (R0374) ===
+  [PASS] the linked image has no undefined symbols at all
+  [PASS] memset inlined away under LTO (no undefined reference remains)
+  [PASS] memcpy inlined away under LTO (no undefined reference remains)
+  [PASS] snprintf inlined away under LTO (no undefined reference remains)
+  [PASS] memcmp inlined away under LTO (no undefined reference remains)
+  [PASS] strchr inlined away under LTO (no undefined reference remains)
+  [PASS] memset does not call itself
+  [PASS] memcpy does not call itself
+  [PASS] memcmp does not call itself
+  [PASS] strchr does not call itself
+=== Checking the audio drain never prints (R0453) ===
+  [PASS] am_audio_rpi4.c makes no uart0_ call (the drain may run inside the UART wait)
+=== Checking the DMA audio path never prints and never calls the mailbox (R0454) ===
+  [PASS] am_audio_rpi4.c makes no uart0_ call
+  [PASS] am_audio_rpi4.c makes no mailbox call (no am_fb_rpi4_*, no mbox)
+  [PASS] am_audio_rpi4.c makes no storage call (no am_sd_rpi4_*, am_storage_*, am_sha256_*, FatFs or disk_*)
+  [PASS] am_pwm_dma_rpi4.c makes no uart0_ call
+  [PASS] am_pwm_dma_rpi4.c makes no mailbox call (no am_fb_rpi4_*, no mbox)
+  [PASS] am_pwm_dma_rpi4.c makes no storage call (no am_sd_rpi4_*, am_storage_*, am_sha256_*, FatFs or disk_*)
+  [PASS] am_audio_rs_window.c makes no uart0_ call
+  [PASS] am_audio_rs_window.c makes no mailbox call (no am_fb_rpi4_*, no mbox)
+  [PASS] am_audio_rs_window.c makes no storage call (no am_sd_rpi4_*, am_storage_*, am_sha256_*, FatFs or disk_*)
+=== Checking the EMMC2 block device never prints and never calls the mailbox (R0463) ===
+  [PASS] am_sd_rpi4.c makes no print and no mailbox call
+=== Checking the image carries the storage path (R0463, spec §8.1 item 10) ===
+  [PASS] all eleven storage and block-device entry points are defined in the image (-Wl,--undefined= held)
+=== Checking the storage stage's wiring (R0463, spec §8.1 item 13) ===
+  [PASS] the load runs inside ks_on_start BEFORE gov_prime() (ADR-0059 D3)
+  [PASS] am_storage_load is called from exactly one place
+  [PASS] the write-back is called once, and only from ks_on_status (ADR-0059 D3)
+  [PASS] the write-back window is 65 s, asserted above ADR-0056 D8's t = 60 s run end
+  [PASS] the storage driver's wait hook is installed with the audio drain (ADR-0059 D3 item 2)
+=== Checking am_fb_rpi4_flip cleans before its early return / mailbox post (R0456, ADR-0052 A1.1) ===
+  [PASS] am_fb_rpi4_flip cleans (line 13) before its single-buffer early return (line 16) and before the mailbox post (line 21)
+=== Checking the controller's instrument window (R0454, ADR-0056 A3.5) ===
+  [PASS] am_audio_rs_window.c is pure (no MMIO32, no system register, no asm)
+  [PASS] print_d8_line prints every A3 field of the snapshot
+  [PASS] print_d8_line reads the snapshot, never the live window
+  [PASS] the signed fields go through put_signed (5 calls)
+=== Checking the embedded guest image (R0375) ===
+  [PASS] guest_image.h carries the frozen binary's hash (b9137c749f846e73a03ef6f0b3f6f4a2d95e941c4fd8876722dcf8edf03b8ea5)
+  [PASS] the frozen binary still matches its recorded hash

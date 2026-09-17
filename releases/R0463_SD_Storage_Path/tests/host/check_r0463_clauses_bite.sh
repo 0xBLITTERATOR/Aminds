@@ -191,6 +191,55 @@ else
         "a print inside the block device" \
         's{\Qconst char *am_sd_rpi4_error_name\E}{void am_sd_rpi4_chatter(void) { uart0_puts("hello"); }\nconst char *am_sd_rpi4_error_name}' \
         src/hal/rpi4/am_sd_rpi4.c
+
+    # ------------------------------------------------------------------
+    # R0468 acceptance criterion A7: THE TOOL GUARD ITSELF MUST BITE.
+    #
+    # Every mutation above has the shape "break the code, expect the check
+    # to FAIL". This one is the opposite and has to be, because the defect
+    # R0468 removes is a check that PASSES when it cannot know anything:
+    # with no nm, "the linked image has no undefined symbols at all" used to
+    # pass vacuously - and the libc loop below it delegates its whole
+    # guarantee to that clause, so an unresolved memset read as "inlined
+    # away under LTO".
+    #
+    # So: disable the guard's DETECTION on a scratch copy (the block stays,
+    # HAVE_* stay 1, the tool-dependent groups run with a nonexistent
+    # binary - exactly the pre-R0468 behaviour), hide nm from both, and
+    # require the vacuous PASS to come back on the unguarded copy and to be
+    # absent on the real one. A guard that cannot fail would be the same
+    # defect in a new place.
+    # ------------------------------------------------------------------
+    VACUOUS='PASS\] the linked image has no undefined symbols at all'
+    fresh_copy
+    # The mutation empties the guard's tool list, so no tool is ever tested,
+    # HAVE_* stay 1, and the tool-dependent groups run against a nonexistent
+    # binary - the pre-R0468 behaviour exactly. The target deliberately
+    # contains no '$': perl's \Q..\E suppresses metacharacters but NOT
+    # interpolation, so a pattern mentioning ${bin} would interpolate an empty
+    # perl variable and silently match nothing. (It did, on the first attempt;
+    # the harness caught it as "the mutation changed nothing", which is the
+    # guarantee this whole script exists to give.)
+    perl -0777 -i -pe 's{\Qfor t in OBJDUMP NM READELF; do\E}{for t in ; do}' \
+        "${MUT}/tools/check_rpi4_boot_image.sh"
+    if cmp -s "${ROOT}/tools/check_rpi4_boot_image.sh" "${MUT}/tools/check_rpi4_boot_image.sh"; then
+        fail "R0468's tool guard: the mutation changed nothing - it would prove nothing"
+    else
+        RPI4_NM=/nonexistent-nm bash "${MUT}/tools/check_rpi4_boot_image.sh" \
+            "${ELF}" "${IMG}" > "${SCRATCH}/out.txt" 2>&1
+        if ! grep -qE "${VACUOUS}" "${SCRATCH}/out.txt"; then
+            fail "R0468's tool guard: the UNGUARDED copy did not reproduce the vacuous PASS - the mutation no longer removes the guard"
+        else
+            RPI4_NM=/nonexistent-nm bash "${ROOT}/tools/check_rpi4_boot_image.sh" \
+                "${ELF}" "${IMG}" > "${SCRATCH}/out.txt" 2>&1
+            if grep -qE "${VACUOUS}" "${SCRATCH}/out.txt"; then
+                fail "R0468's tool guard: the guarded script passes vacuously too - the guard does not bite"
+            else
+                pass "the tool guard removed -> an absent nm passes 'no undefined symbols' vacuously; with the guard it does not"
+                N_BIT=$((N_BIT + 1))
+            fi
+        fi
+    fi
 fi
 
 rm -rf "${MUT}" "${SCRATCH}/out.txt"

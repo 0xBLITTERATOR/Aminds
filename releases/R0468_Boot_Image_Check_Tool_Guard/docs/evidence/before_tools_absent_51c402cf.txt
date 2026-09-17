@@ -1,0 +1,53 @@
+=== Checking build-rpi4-kickstart/aminds_rpi4_boot.elf entry point ===
+  [FAIL] ELF entry point is '', expected 0x80000
+=== Checking for floating-point/SIMD instructions ===
+  [PASS] no floating-point/SIMD instructions in disassembly (mnemonic column)
+=== Checking kernel8.img size ===
+  [PASS] kernel8.img is 876852 bytes (sane range for this Release's own minimal scope)
+=== Checking .bss size (R0374) ===
+  [FAIL] __bss_start / __bss_end not found in the ELF
+=== Checking _stack_top (R0374) ===
+  [FAIL] _stack_top not found in the ELF
+=== Checking freestanding libc resolution (R0374) ===
+  [PASS] the linked image has no undefined symbols at all
+  [PASS] memset inlined away under LTO (no undefined reference remains)
+  [PASS] memcpy inlined away under LTO (no undefined reference remains)
+  [PASS] snprintf inlined away under LTO (no undefined reference remains)
+  [PASS] memcmp inlined away under LTO (no undefined reference remains)
+  [PASS] strchr inlined away under LTO (no undefined reference remains)
+  [PASS] memset does not call itself
+  [PASS] memcpy does not call itself
+  [PASS] memcmp does not call itself
+  [PASS] strchr does not call itself
+=== Checking the audio drain never prints (R0453) ===
+  [PASS] am_audio_rpi4.c makes no uart0_ call (the drain may run inside the UART wait)
+=== Checking the DMA audio path never prints and never calls the mailbox (R0454) ===
+  [PASS] am_audio_rpi4.c makes no uart0_ call
+  [PASS] am_audio_rpi4.c makes no mailbox call (no am_fb_rpi4_*, no mbox)
+  [PASS] am_audio_rpi4.c makes no storage call (no am_sd_rpi4_*, am_storage_*, am_sha256_*, FatFs or disk_*)
+  [PASS] am_pwm_dma_rpi4.c makes no uart0_ call
+  [PASS] am_pwm_dma_rpi4.c makes no mailbox call (no am_fb_rpi4_*, no mbox)
+  [PASS] am_pwm_dma_rpi4.c makes no storage call (no am_sd_rpi4_*, am_storage_*, am_sha256_*, FatFs or disk_*)
+  [PASS] am_audio_rs_window.c makes no uart0_ call
+  [PASS] am_audio_rs_window.c makes no mailbox call (no am_fb_rpi4_*, no mbox)
+  [PASS] am_audio_rs_window.c makes no storage call (no am_sd_rpi4_*, am_storage_*, am_sha256_*, FatFs or disk_*)
+=== Checking the EMMC2 block device never prints and never calls the mailbox (R0463) ===
+  [PASS] am_sd_rpi4.c makes no print and no mailbox call
+=== Checking the image carries the storage path (R0463, spec §8.1 item 10) ===
+  [FAIL] the image does not define: am_storage_list am_storage_load am_storage_status am_storage_writeback am_storage_error_name am_sd_rpi4_init am_sd_rpi4_read am_sd_rpi4_write am_sd_rpi4_set_wait_hook am_sd_rpi4_read_as_found am_sd_rpi4_error_name - the storage path was dropped from the link (spec §8.1 items 10, 13)
+=== Checking the storage stage's wiring (R0463, spec §8.1 item 13) ===
+  [PASS] the load runs inside ks_on_start BEFORE gov_prime() (ADR-0059 D3)
+  [PASS] am_storage_load is called from exactly one place
+  [PASS] the write-back is called once, and only from ks_on_status (ADR-0059 D3)
+  [PASS] the write-back window is 65 s, asserted above ADR-0056 D8's t = 60 s run end
+  [PASS] the storage driver's wait hook is installed with the audio drain (ADR-0059 D3 item 2)
+=== Checking am_fb_rpi4_flip cleans before its early return / mailbox post (R0456, ADR-0052 A1.1) ===
+  [PASS] am_fb_rpi4_flip cleans (line 13) before its single-buffer early return (line 16) and before the mailbox post (line 21)
+=== Checking the controller's instrument window (R0454, ADR-0056 A3.5) ===
+  [PASS] am_audio_rs_window.c is pure (no MMIO32, no system register, no asm)
+  [PASS] print_d8_line prints every A3 field of the snapshot
+  [PASS] print_d8_line reads the snapshot, never the live window
+  [PASS] the signed fields go through put_signed (5 calls)
+=== Checking the embedded guest image (R0375) ===
+  [PASS] guest_image.h carries the frozen binary's hash (b9137c749f846e73a03ef6f0b3f6f4a2d95e941c4fd8876722dcf8edf03b8ea5)
+  [PASS] the frozen binary still matches its recorded hash

@@ -23,6 +23,58 @@ OBJDUMP="${RPI4_OBJDUMP:-aarch64-none-elf-objdump}"
 NM="${RPI4_NM:-${OBJDUMP%objdump}nm}"
 READELF="${RPI4_READELF:-aarch64-none-elf-readelf}"
 
+# ------------------------------------------------------------------
+# R0468 (specs/boot_image_check_tool_guard.md §3). THE TOOLS ARE CHECKED
+# ONCE, HERE, BEFORE ANY VERDICT IS PRINTED.
+#
+# Without this the script cannot tell a missing tool from a broken image:
+# empty readelf/nm/objdump output made four clauses report image defects
+# and ELEVEN clauses PASS VACUOUSLY - including "no undefined symbols at
+# all", which the libc loop below delegates its whole guarantee to, so a
+# genuinely unresolved memset read as "inlined away under LTO"
+# (releases/R0468_Boot_Image_Check_Tool_Guard/docs/research_gate0.md §1).
+#
+# It refuses rather than skips, which is what four other scripts here do
+# (check_r0463_line_spelling.sh, check_storage_confinement.sh,
+# check_fatfs_call_sites.sh, check_fatfs_vendoring.sh): the clause a skip
+# would hide is the floating-point one, and it guards against a trap on
+# real hardware in an image whose CPACR_EL1 is never configured.
+#
+# It cannot break a build: the cross `verify` passes all three tools
+# explicitly from RPI4_TOOLCHAIN_BIN (src/hal/rpi4/CMakeLists.txt) and
+# cannot be configured without the toolchain, so there the guard never
+# fires. The SOURCE-LEVEL clauses need no toolchain and still run.
+# ------------------------------------------------------------------
+HAVE_OBJDUMP=1; HAVE_NM=1; HAVE_READELF=1
+for t in OBJDUMP NM READELF; do
+    eval "bin=\${${t}}"
+    if ! command -v "${bin}" >/dev/null 2>&1; then
+        echo "  [FAIL] required tool '${bin}' not found - set RPI4_${t} to the cross ${t} (the cross verify sets it from RPI4_TOOLCHAIN_BIN)"
+        eval "HAVE_${t}=0"
+        FAIL=1
+    fi
+done
+# R0468 Gate 3, found by acceptance criterion A6 and repaired before the
+# release shipped: this block used to print the WHOLE list of eight groups
+# whatever was missing, so a run lacking only READELF denied performing the
+# five NM clauses it had just performed and printed passes for. A check that
+# says something it has not established is the defect this release removes;
+# saying it in the other direction is the same defect wearing a hat. The list
+# is therefore built from the tools actually absent.
+WITHHELD=""
+[ "${HAVE_READELF}" = 0 ] && WITHHELD="${WITHHELD}
+    - the ELF entry point (READELF)"
+[ "${HAVE_OBJDUMP}" = 0 ] && WITHHELD="${WITHHELD}
+    - the floating-point/SIMD scan, and the libc self-call loop (OBJDUMP)"
+[ "${HAVE_NM}" = 0 ] && WITHHELD="${WITHHELD}
+    - .bss size and alignment, _stack_top, the undefined-symbol check, the
+      libc resolution loop, and the storage entry points (NM)"
+if [ -n "${WITHHELD}" ]; then
+    echo "  NOT PERFORMED, for want of the tool named beside each:${WITHHELD}"
+    echo "  This run has NOT validated the image. The source-level clauses need"
+    echo "  no toolchain and do run below."
+fi
+if [ "${HAVE_READELF}" = 1 ]; then
 echo "=== Checking ${ELF} entry point ==="
 ENTRY=$("${READELF}" -h "${ELF}" 2>/dev/null | awk '/Entry point address/ {print $NF}')
 if [ "${ENTRY}" = "0x80000" ]; then
@@ -31,7 +83,9 @@ else
     echo "  [FAIL] ELF entry point is '${ENTRY}', expected 0x80000"
     FAIL=1
 fi
+fi
 
+if [ "${HAVE_OBJDUMP}" = 1 ]; then
 echo "=== Checking for floating-point/SIMD instructions ==="
 # R0463 Gate 3 part 3 - A DEFECT IN THIS CHECK, found by the image growing.
 #
@@ -57,6 +111,7 @@ if [ -n "${FPSIMD}" ]; then
 else
     echo "  [PASS] no floating-point/SIMD instructions in disassembly (mnemonic column)"
 fi
+fi
 
 echo "=== Checking kernel8.img size ==="
 SIZE=$(wc -c < "${IMG}" 2>/dev/null || echo 0)
@@ -75,6 +130,7 @@ fi
 
 sym_addr() { "${NM}" "${ELF}" 2>/dev/null | awk -v s="$1" '$3 == s { print $1 }' | head -1; }
 
+if [ "${HAVE_NM}" = 1 ]; then
 echo "=== Checking .bss size (R0374) ==="
 BSS_START=$(sym_addr __bss_start)
 BSS_END=$(sym_addr __bss_end)
@@ -101,7 +157,9 @@ else
         FAIL=1
     fi
 fi
+fi
 
+if [ "${HAVE_NM}" = 1 ]; then
 echo "=== Checking _stack_top (R0374) ==="
 STACK_TOP=$(sym_addr _stack_top)
 if [ -z "${STACK_TOP}" ]; then
@@ -120,7 +178,9 @@ else
         FAIL=1
     fi
 fi
+fi
 
+if [ "${HAVE_NM}" = 1 ]; then
 echo "=== Checking freestanding libc resolution (R0374) ==="
 UNDEF=$("${NM}" -u "${ELF}" 2>/dev/null | grep -v '^\s*$' | wc -l)
 if [ "${UNDEF}" -eq 0 ]; then
@@ -129,6 +189,7 @@ else
     echo "  [FAIL] ${UNDEF} undefined symbol(s) remain in the linked image:"
     "${NM}" -u "${ELF}" 2>/dev/null | sed 's/^/      /'
     FAIL=1
+fi
 fi
 # R0435 (RTF-2): under -flto the compiler inlines memset/memcpy/snprintf
 # into their callers, so they lose their standalone symbols and `nm`
@@ -144,6 +205,7 @@ fi
 # Until a caller is linked they are unreferenced and LTO drops them, so the
 # "inlined away" branch passes for them; tests/check_fatfs_vendoring.sh
 # disassembles a non-LTO object of freestanding.c in the host `verify` as well.
+if [ "${HAVE_NM}" = 1 ]; then
 for f in memset memcpy snprintf memcmp strchr; do
     if "${NM}" "${ELF}" 2>/dev/null | grep -qE "^[0-9a-f]+ [Tt] ${f}\$"; then
         echo "  [PASS] ${f} resolves to a local definition in src/hal/rpi4"
@@ -154,8 +216,10 @@ for f in memset memcpy snprintf memcmp strchr; do
         echo "  [PASS] ${f} inlined away under LTO (no undefined reference remains)"
     fi
 done
+fi
 # memset, memcpy, memcmp and strchr must not have been compiled into calls to
 # themselves.
+if [ "${HAVE_OBJDUMP}" = 1 ]; then
 for f in memset memcpy memcmp strchr; do
     if "${OBJDUMP}" -d "${ELF}" 2>/dev/null \
        | awk "/^[0-9a-f]+ <${f}>:/,/^\$/" | grep -qE "bl[[:space:]]+.*<${f}>"; then
@@ -165,6 +229,7 @@ for f in memset memcpy memcmp strchr; do
         echo "  [PASS] ${f} does not call itself"
     fi
 done
+fi
 
 # ------------------------------------------------------------------
 # R0375. The guest binary is embedded byte-for-byte, not rebuilt: a
@@ -260,6 +325,7 @@ fi
 # seam are reached from them and LTO is free to inline or internalise those
 # symbols away; the "no undefined symbols at all" check above is what proves
 # their references resolved.
+if [ "${HAVE_NM}" = 1 ]; then
 echo "=== Checking the image carries the storage path (R0463, spec §8.1 item 10) ==="
 #
 # R0463 Gate 3 part 4: the BLOCK DEVICE's entry points join the list. It is in
@@ -280,6 +346,7 @@ if [ -z "${R0463_MISSING}" ]; then
 else
     echo "  [FAIL] the image does not define:${R0463_MISSING} - the storage path was dropped from the link (spec §8.1 items 10, 13)"
     FAIL=1
+fi
 fi
 
 # ------------------------------------------------------------------
