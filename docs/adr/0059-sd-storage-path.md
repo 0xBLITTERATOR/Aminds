@@ -688,7 +688,26 @@ ADR-0060's own rows are not repeated.
 
 ## Amendment A1 (R0466) — the write path: CONV-SD5 splits, and a write call of more than one block becomes one CMD25 run
 
-- **Status:** **PROPOSED, revision 2, 2026-09-17.** **Blind Gate 2 (Opus)
+- **Status:** **RATIFIED by Francesco, 2026-09-17** (*"Ratifico A1 rev 2"*),
+  **revision 2**. One blind Gate 2, PASS WITH CONDITIONS with **no blockers**;
+  seven conditions and five minors, all verified and applied. **Gate 3 next.**
+
+  **What he ratified**, in the amendment's own six points: CONV-SD5 splits into
+  **CONV-SD5′** (1-bit bus and Default Speed, unchanged) and **CONV-SD9** — a
+  write of more than one block becomes a counted **CMD25** with Auto CMD
+  disabled, terminated by an **explicit CMD12 (Abort type)**, the DAT-line reset
+  and CMD13 confirming `CURRENT_STATE == tran`, with reads staying CMD17; the
+  **run-coalescing seam** without which CMD25 gains nothing on a `csize = 1`
+  card; **CONV-SD6′**'s 1 s on three write-path waits, **conditionally a fourth**
+  if Gate 3's A2 §2.2.6 transcription shows an Abort command waits *Command
+  Inhibit (DAT)*; **H-1 registered with the board as its only discharge** — the
+  gain is all or nothing, and no primary text quantifies it; the seam's deferral
+  interpretation, with `CTRL_SYNC`'s comment inverting by design; and B and
+  ACMD23 as registered fallbacks, ordered.
+
+  *(Original status line, for the record: PROPOSED, revision 2, 2026-09-17.)*
+
+  **Blind Gate 2 (Opus)
   returned PASS WITH CONDITIONS — NO BLOCKERS**: seven conditions and five
   minors, every one verified by the session and applied as this revision. The
   reviewer recommended **against** a further blind attempt — *"every condition

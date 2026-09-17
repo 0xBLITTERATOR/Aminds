@@ -908,7 +908,34 @@ Francesco's constraints:
 
 ## Amendment A1 (R0467) — event-sampled pins and a scheduled word boundary: D4.6's fallback is engaged
 
-- **Status:** **PROPOSED, revision 2, 2026-09-17.** **Blind Gate 2 (Opus)
+- **Status:** **RATIFIED by Francesco, 2026-09-17** (*"Ratifico A1 rev 2"*),
+  **revision 2**. One blind Gate 2, PASS WITH CONDITIONS; one blocker and five
+  conditions, all verified and applied. **Gate 3, which this amendment blocked,
+  is now open.**
+
+  **What he ratified:** the per-CCK drive tick is replaced by **event-sampled
+  pins plus a scheduled word boundary** — `rot_hold` and `next_boundary_cck`
+  replace `rot_cck`, `am_drive_t.cck` is removed, and the boundary is called from
+  `enter_one_cck` at a colour clock the drive names in advance. The event set is
+  **closed** for PB0–PB3 (PRB write, DDRB write, the CIA reset at a RESET
+  instruction) with **two** hook sites, the second in the RESET clause because a
+  memory-side hook alone would miss it. **FIVE public entry points change** under
+  §6.3 — including **`am_drive_dresb`, which gains a `now` parameter** because it
+  must capture the rotation phase and has no clock once `cck` is deleted; three
+  avoidance routes were examined and all three fail — **plus D3.1's three field
+  changes** in a public header. The cost falls from ≈165 executed instructions
+  per colour clock, **always**, to ≈4.
+
+  **Why the fallback was engaged:** D4.6 made **RTF-3 ≥ 1.15×** the single
+  go/no-go for this cost and **that reading had never been taken**. It now reads
+  **104**, and at identical guest workload the bare machine has gone from
+  **138 / 137 / 133 to 110** — about a fifth of its speed. The bar for Gate 4 is
+  RTF-3 re-read against 104, with the D8 counters beside it and the fork declared
+  **before** the sitting.
+
+  *(Original status line, for the record: PROPOSED, revision 2, 2026-09-17.)*
+
+  **Blind Gate 2 (Opus)
   returned PASS WITH CONDITIONS** — one blocker and five conditions, every one
   verified by the session and applied as this revision. The reviewer verified
   the load-bearing claims **by its own sweep and derivation**: the event set is
