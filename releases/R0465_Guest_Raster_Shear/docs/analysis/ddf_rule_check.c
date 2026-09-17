@@ -66,9 +66,9 @@ int main(void)
         { 1, 0x3C, 0xD4, 40, "hires $3C/$D4  (AHRM node0072/node02CD, printed)" },
         { 0, 0x18, 0xD8, 25, "lores $18/$D8  (AHRM node0085, printed)" },
         { 1, 0x18, 0xD8, 49, "hires $18/$D8  (AHRM node0085, printed)" },
-        { 0, 0x30, 0xD0, 21, "lores $30/$D0  (AHRM node0089, printed)" },
+        { 0, 0x30, 0xD0, 21, "lores $30/$D0  (node0089 prints the register; count DERIVED)" },
         { 1, 0x3C, 0xD0, 39, "hires $3C/$D0  (NEVER PRINTED - relation only)" },
-        { 1, 0x38, 0xD4, 41, "hires $38/$D4  (AHRM node008C scroll, printed)" }
+        { 1, 0x38, 0xD4, 41, "hires $38/$D4  (node008C: neither register nor count printed; both DERIVED)" }
     };
     int i, hires, strt, stop, diff = 0, first = 1;
 

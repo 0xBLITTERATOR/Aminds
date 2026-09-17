@@ -495,7 +495,7 @@ BPLxDAT latches as inspectable state.
 
 ## Amendment A1 (R0465) — the fetch stop: DDFSTOP is rounded up to the DDFSTRT-anchored 8-CCK block
 
-- **Status:** **PROPOSED**, **revision 3**, 2026-09-17. Drafted after R0465's
+- **Status:** **PROPOSED**, **revision 4**, 2026-09-17. Drafted after R0465's
   Gate 0 (`releases/R0465_Guest_Raster_Shear/docs/research_gate0.md`), which
   was investigated on the `gate-deep-investigation` subagent and then
   **re-verified in full by the orchestrating session** against the primary
@@ -551,7 +551,38 @@ BPLxDAT latches as inspectable state.
   | **C2-6** | m-4's evidence swept `src/hal/`, where the measured guests are not | the guests are named: `tests/execution/busy.c:191-192`, `busy_real.c:182-183`, both `$38/$D0` with no HIRES bit |
   | **m2-1…m2-5** | a blank line detaching I-8's narrowing row from its table; "(A1.4)" for A1.7; "Four places" then five; `:1976`'s branch undescribed; "arrived at independently" overstated | all applied; `:1983` is now placed inside `estimate_last_fetch_cycle` and described as "reached by another route", not as independent |
 
-  **Blind Gate 2 attempt 3 next**, on revision 3.
+  **Gate 2 attempt 3 (blind, Opus) returned FAIL on revision 3**, with two
+  blockers and six conditions. The session verified every one and **accepted all
+  of them**. The reviewer re-derived the rule a **third** time from scratch and
+  confirmed it again — 552 masked windows, 11,040 raw, 0 lores, 0 by other than
+  +1, 0 with clamped span ≢ 4 mod 8, the three CC-15 cases 0 under both rules,
+  every AHRM node read directly — and recorded that revision 3 **introduced no
+  new defect in the rule and none in the arithmetic**.
+
+  **The method failed, not only the pass.** Revision 3 repaired by sweeping for
+  four literal phrases; **a phrase sweep cannot find a finding restated in
+  different words**, and every condition below is a place where the *finding*
+  survived because the *phrase* differed. Revision 4 therefore repairs from the
+  **finding list across five fixed artifacts** — this ADR, the Gate 0 record, the
+  release document, the live register, and the committed checker output — ticking
+  each adjudicated finding off in each. The first thing that method caught was a
+  sentence **revision 3's own sweep-and-replace had broken** (A1.3.6's
+  *"The round-up itself: which is this amendment's own rule…"*), which is exactly
+  the defect attempt 3 asked to be hunted.
+
+  | finding | what revision 3 left wrong | where revision 4 repairs it |
+  |---|---|---|
+  | **B3-1** | the dissent was stated as **one** class with the **wrong mechanism and the wrong size**, and **A1.8(4) — the text Francesco ratifies — still carried the single-pair version C2-2 had already rejected** | A1.3.6, I-8's rows **and A1.8(4)**: **two** classes, enumerated — **49** windows where the rounded stop *lands on* `$D8` (F-BP9's untouched clause, **1 word**) and **24** where the rounding is *suppressed* by this amendment's own guard (**2 words**, including `$3C/$D8`, Kickstart's own start against the limit stop) |
+  | **B3-2** | the **live register** still asserted three findings both prior Gates had adjudicated false — B-1's denial, C-2's flat "4 more claimed CCK", B-3's one-line radius — **in a row revision 3 had itself edited** | all three corrected in `PLATFORM_INPUT_MILESTONE_STATE.md` |
+  | **C3-1** | C2-2 never reached the Gate 0 record: still "both emulators give 50 at `$18/$D8`" | the record now carries both classes as a table |
+  | **C3-2** | the Gate 0 record's own table still labelled **all six** figures "(printed)", and so did the committed checker output | both relabelled; `ddf_rule_check.c`'s strings fixed and its output regenerated |
+  | **C3-3** | the Gate 0 record still said "CC-15 (inverted window) is unrelated and untouched", contradicting A1.5's new row — two live artifacts giving Gate 3 opposite instructions | the record now names the owed hires inverted case and says CC-15's own row is untouched |
+  | **C3-4** | C-4's corrected sweep lived only in the Gate 0 record; **the ADR still presented the discredited `$3C`/`$D0` spelling as its evidence** | the corrected sweep, with its three matching nodes and their dispositions, is now in A1.3 as well |
+  | **C3-5** | the change log claimed m2-4 and m2-5 applied; both had landed only in the Gate 0 record — the mirror image of attempt 2's root cause | `:1976`'s `start > stop` branch and `:1983`'s placement inside `estimate_last_fetch_cycle` are now in the ADR |
+  | **C3-6** | the record's Family A enumeration said "16 nodes" and listed 17, said "32" and listed 34 | the headline counts are the matcher's and re-verified; the prose now states that the two sets **overlap rather than nest** |
+  | **m3-1…m3-3** | bare `DDFSTOP` inside the formula; an unclosed em-dash in the release document; `ddf_end` given as `:288-296` | all applied |
+
+  **Blind Gate 2 attempt 4 next**, on revision 4.
 - **Amends (§24.2 controlled redefinition, declared):** **ADR-0026 Decision 3**,
   one sentence — the determination of the last fetch unit. This **redefines
   validated behaviour**: group 5's frozen figure of 39, and the claimed slots of
@@ -604,7 +635,7 @@ shortfall is the shear.
 > **In a window still valid after the clamp** (CC-15's inverted case returns
 > first and is untouched), the masked-clamped DDFSTOP is first **rounded up to
 > the DDFSTRT-anchored 8-CCK block grid** — that is, to
-> `masked-clamped DDFSTRT + ⌈(DDFSTOP − masked-clamped DDFSTRT)/8⌉ × 8` —
+> `masked-clamped DDFSTRT + ⌈(masked-clamped DDFSTOP − masked-clamped DDFSTRT)/8⌉ × 8` —
 > **unless the rounded stop would exceed the `$D8` clamp, in which case the
 > stop stands unrounded.** The last unit then starts at that rounded stop,
 > **plus one further unit in hires only, suppressed past the `$D8` clamp**
@@ -648,8 +679,21 @@ text at risk for no behavioural difference.
 ### A1.3 — Why this rule, source by source
 
 **1. The AHRM never prints the discriminating pair.** A complete-corpus sweep
-(`LC_ALL=C grep -a` over all 746 cached AHRM nodes) finds **zero nodes
-containing both `$3C` and `$D0`**. Sixteen nodes mention DDFSTRT/DDFSTOP and
+(`LC_ALL=C grep -a` over all 746 cached AHRM nodes) finds **no node printing the
+pair**.
+
+> **The first sweep behind that claim was itself defective, and this is the
+> corrected one** (Gate 2 attempt 1, C-4; carried into this ADR at attempt 3,
+> C3-4, because revision 3 left the discredited version standing here while
+> correcting it in the Gate 0 record). The original searched `$3C` and `$D0` and
+> found **zero** nodes carrying both — true as a string and **structurally
+> incapable of finding a counterexample**, because the AHRM writes its DDF values
+> zero-padded (`MOVE.W #$003C,DDFSTRT`). Re-run as `\$0*3C` / `\$0*D0`, **three**
+> nodes match — node0072, node0085, node02D1 — and all three were read:
+> node0072 pairs `$38/$D0` (lores) with `$3C/$D4` (hires); node0085's Table 3-14
+> puts them in different columns; node02D1's `$3C` hits are the HAM fill
+> constants `$CF3CF3CF`/`$3CF3CF3C` and its DDF pair is `$38/$D0`. **The
+> conclusion holds.** Sixteen nodes mention DDFSTRT/DDFSTOP and
 thirty-two mention data fetch; all are read or title-dispositioned in R0465's
 Gate 0 record, and **none states a stop mechanism beyond the relation below.**
 
@@ -751,10 +795,21 @@ that checkout:
   an **8-CCK fetch unit in OCS lores *and* hires** (fetchmode 0, all three
   resolutions);
 - `:1983` — `int starting_last_block_at = (fetch_cycle_at_stop + fetchunit - 1) & ~(fetchunit - 1);`
-  **the stop rounded UP to the fetch-unit grid**, which is this amendment's own
-  rule reached by another route, with `+ lastfetchunit` on the next line as the
-  block that then runs;
-- `:1976` — the same expression on the wrapped-window branch;
+  **the stop rounded UP to the fetch-unit grid**. **Where it sits, stated rather
+  than glossed:** inside `estimate_last_fetch_cycle` (`:1919`, with a second copy
+  at `:2093`) — WinUAE's **estimator**, not its authoritative stop path, which is
+  the `ddf_stopping` 1→2→`bpl_dma_normal_stop` state machine (`:4782`,
+  `:4832-4838`). The estimator encodes the same rule, which is the claim these
+  artifacts support; independence of this session's own derivation is not
+  something a reader can verify, and A1 elsewhere refuses to presume independence
+  between the two emulators.
+  **The round-up itself** is the same rule this amendment reaches by another
+  route, with `+ lastfetchunit` on the next line as the block that then runs;
+- `:1976` — the corresponding expression on the **`start > stop` branch**, under
+  WinUAE's own comment *"weird case handling"*. That branch first replaces `stop`
+  with `hard_ddf_stop` (`:1973-1974`) rather than claiming nothing, which is where
+  **WinUAE and CC-15 disagree**; and its operand is `stop`, not
+  `fetch_cycle_at_stop`, so it is not literally the same expression;
 - `:1864` — `#define HARD_DDF_STOP 0xd8`, the same clamp F-BP9 gives.
 
 > **§6.4 correction, Gate 2 attempt 1 B-2.** Revision 1 cited `:9310-9350`,
@@ -781,12 +836,21 @@ prints 49 — and, by the same mechanism, **42** at the AHRM's hires scroll pair
 `$38/$D4`, where the amendment keeps **41**. `$38/$D4` is the very case A1.3.5
 cites to show NF-1's third argument survives, so the understatement mattered.
 
-The class is **every window whose rounded stop lands on the `$D8` clamp**: there
-the amendment's untouched F-BP9 half-block clause fetches one word where a
-literal reading of the emulators fetches two. The primary source governs at both
-figures, the model already gives 49 and 41, and this amendment **leaves that
-clause untouched** — so the dissent is disclosed, bounded, and does not
-propagate into the rule.
+**There are TWO classes, with different mechanisms and different sizes**, and
+revision 3 stated one of them with the other's mechanism. Enumerated over every
+legal hires window:
+
+| class | windows | mechanism | divergence |
+|---|---|---|---|
+| the rounded stop **lands on** `$D8` | **49** — every `$xx/$D4` and `$xx/$D8` pair on the grid, including `$18/$D8` (49 vs 50) and the AHRM scroll `$38/$D4` (41 vs 42) | **F-BP9's half-block clause, untouched by this amendment**: a block starting at `$D8` fetches only its first half | **1 word** |
+| the rounding is **suppressed** because it would pass `$D8` | **24** — every `$xx/$D8` whose masked start is at a non-multiple-of-8 offset, including **`$3C/$D8`**, Kickstart's own DDFSTRT against the hardware-limit stop | **this amendment's own new guard**, *"the stop stands unrounded"* | **2 words** |
+
+The primary source governs at the two figures it gives — 49 at `$18/$D8`
+(node0085) and 41 at the scroll pair (node008C-derived) — and the model already
+gives both. **The second class is new with this amendment and is disclosed here
+rather than discovered later**: it is the price of the `$D8` guard that keeps
+Decision 2's `$DB` bound true (A1.7). Neither class propagates into the rule; a
+literal emulator reading is a hypothesis-grade cross-check, not authority.
 
 **7. Admitted secondary evidence** (Francesco's class of 2026-09-10, **gross
 outcome only**): Kickstart 1.3 v34.5 on an A500 draws an unsheared 640-pixel
@@ -856,7 +920,7 @@ against its own oracle. **Five** places move together:
 | `:270-285` `ddf_units` | the oracle: transcribes today's rule; must transcribe the amended one |
 | `:244-254` | the header comment stating the rule the oracle transcribes |
 | `:46-51` | the file-level description of why the oracle is independent |
-| `:288-296` `ddf_end` | derives from `ddf_units`, and feeds **groups 1 and 3** at `:490` (lores `$38/$D0`) and `:734` (hires `$3C/$D4`) |
+| `:288-297` `ddf_end` | derives from `ddf_units`, and feeds **groups 1 and 3** at `:490` (lores `$38/$D0`) and `:734` (hires `$3C/$D4`) |
 | `:949` | group 5's row: `39u` → `40u`, source re-labelled from "F-BP2's own relation" to **I-8** |
 | **NEW CASE, owed to Gate 1 and Gate 3** | **a HIRES inverted-window case for CC-15.** The existing one is **lores** — `:1456-1466` uses `default_setup`, which sets `hires = 0` (`:385`) — where the rounding is a provable no-op. The inverted window is the one hazard this amendment creates (C-1), and it would otherwise ship with no regression guard |
 
@@ -913,7 +977,8 @@ Added at Gate 2 attempt 1's m-3: revision 1 carried no such element.
 | id | what | trigger | owner |
 |---|---|---|---|
 | **I-8** (fetch stop on unprinted windows) | open; the rounding rule is an interpretation — no primary source states a stop mechanism, and node0072's relation is falsified by node0085 | a Visual-derived or logic-analyser trace of BPL1DAT slots on a hires `$3C/$D0` line contradicting 40 words | Platform Output |
-| **I-8 dissent** (emulators at the clamp) | recorded, not open: read literally the emulators give **50** at hires `$18/$D8` (AHRM: 49) and **42** at the hires scroll `$38/$D4` (AHRM-derived: 41). The class is **every window whose rounded stop lands on `$D8`**, where F-BP9's half-block clause — untouched here — fetches one word rather than two | the same trace, at any window whose rounded stop lands on `$D8`, `$18/$D8` and `$38/$D4` being the two the AHRM reaches | Platform Output |
+| **I-8 dissent A** (rounded stop lands on `$D8`) | recorded, not open: **49 hires windows**, where F-BP9's half-block clause — **untouched by this amendment** — fetches one word and a literal emulator reading fetches two. Includes `$18/$D8` (model 49, AHRM 49, emulators 50) and the scroll `$38/$D4` (41 / 41 / 42) | a Visual-derived or logic-analyser trace of BPL1DAT slots on any window whose rounded stop lands on `$D8` | Platform Output |
+| **I-8 dissent B** (rounding suppressed by the `$D8` guard) | recorded, not open, and **new with this amendment**: **24 hires windows**, every `$xx/$D8` whose masked start sits at a non-multiple-of-8 offset — including **`$3C/$D8`** (model 40, emulators 42) — where this amendment's own *"stands unrounded"* guard keeps two words fewer. The guard is what keeps Decision 2's `$DB` bound true, so the divergence is its declared price | the same trace, on `$3C/$D8` against `$3C/$D4` | Platform Output |
 | **I-8 narrowing** (DDFSTOP's H3 at DDFSTRT `$3C`) | open; node0092 prints the H3 clause for DDFSTOP as well as DDFSTRT, and under this rule DDFSTOP's H3 stops changing the word count at `$3C`. The narrowing taken is *respected in the mask* ≠ *changes the count* (A1.3.5), and it is not removable: `$3C/$D4` = 40 is printed, so keeping H3 operative at `$3C` forces `$3C/$D0` ≠ 40 | the same trace, comparing hires `$3C/$D0` against `$3C/$D4` | Platform Output |
 
 **Where these rows go:** the **active** milestone register —
@@ -943,9 +1008,22 @@ window would reach `$E0` and D2's bound would silently become false.
    fetch one more word per plane per line and claim **`min(BPU, 4)`** more
    colour clocks — **+2 at Kickstart's own BPU = 2**, and
    **CPU-timing-visible at BPU 3–4**. Lores is unchanged everywhere.
-4. **The disclosed dissent**: both pinned emulators contradict the AHRM at the
+4. **The disclosed dissent, in TWO classes.** (a) On **49** hires windows whose
+   rounded stop lands on `$D8` — including `$18/$D8` and the AHRM's own scroll
+   `$38/$D4` — a literal emulator reading fetches **one word more** than the
+   model, through F-BP9's half-block clause that this amendment **does not
+   touch**; the AHRM's own printed 49 and derived 41 agree with the model, not
+   with the emulators. (b) On **24** hires windows — every `$xx/$D8` with a
+   masked start at a non-multiple-of-8 offset, **including `$3C/$D8`,
+   Kickstart's own start against the hardware-limit stop** — the divergence is
+   **two words**, and it is **new with this amendment**: the cause is its own
+   guard suppressing the rounding at the clamp, which is the price of keeping
+   Decision 2's `$DB` bound true. Both are hypothesis-grade cross-checks, not
+   authority. *(Revision 3 disclosed one class, with the other's mechanism and
+   the wrong size; Gate 2 attempt 3, B3-1.)*
+5. **The superseded wording, kept for the record**: revision 3 said only that both pinned emulators contradict the AHRM at the
    `$18/$D8` clamp; the primary source governs and that clause is untouched.
-5. **The reopening of a prior blocking review**: R0410's attempt-2 NF-1
+6. **The reopening of a prior blocking review**: R0410's attempt-2 NF-1
    rejected a *round-down* block rule and was right to; this amendment rounds
    up, keeps every printed figure, and says so in the open.
 

@@ -124,7 +124,7 @@ comment names this case as one the rule was tuned to produce (`:3951-3954`).
 `LC_ALL=C grep -a` over all 746 AHRM nodes in the session cache; bare pattern for
 the node list, context printed separately.
 
-`DDFSTOP`/`DDFSTRT` — **16 nodes**. *Used:* node0072 (the F-BP2 relation, the
+`DDFSTOP`/`DDFSTRT` — **16 nodes** (the headline count is the matcher's, re-verified; the prose list below names one node, node0081, that matches only *data fetch* — corrected at Gate 2 attempt 3, C3-6). *Used:* node0072 (the F-BP2 relation, the
 normal stops, the lores worked example), node0085 (the hardware limits, Table
 3-14, "only one word is fetched at this limit"), node0092 (H3 respected in hires
 for both registers), node002C (register summary, bit map H8–H3; its own
@@ -136,7 +136,7 @@ Figures 3-10/3-15 restate "stops after the last word"), node0089 (scroll start
 $30, sprite 7), node00B1 (sprite position), node01AC (equates), node02CC/02D1/
 02D2 (lores listings, `$38/$D0`).
 
-`data fetch` — **32 nodes**: the 16 above plus node0023, 0064, 007B, 007F, 0086,
+`data fetch` — **32 nodes** (matcher `data[- ]fetch`, the spelling the AHRM uses; re-verified). Three of the DDF nodes — node0011, node00B1, node01AC — are **not** in this set, and node0081 is in this one and not the other, so the two lists overlap rather than nest. Beyond the shared ones: node0023, 0064, 007B, 007F, 0086,
 0088, 008A, 008C (scroll: "one extra word … 16 pixels before"), 00CE, 011A, 012B,
 01AD, 01AE, 01DD (glossary: "the number of words fetched for each line"), 024E,
 0260, 027B, 0281 — each read or title-dispositioned; **none states a stop
@@ -286,10 +286,20 @@ screen becomes correct, including glyph shapes and icon art).
 
 Independence is **not** presumed: this is one shared rule seen twice.
 
-**Recorded dissent.** Read literally, both emulators give **50** at hires
-`$18/$D8`, where the AHRM prints 49. The primary source governs there, the
-current model already reproduces 49, and the amendment leaves that clamp clause
-untouched — so the dissent is disclosed and does not propagate.
+**Recorded dissent — TWO classes, enumerated** (Gate 2 attempt 1 C-2 raised it;
+attempt 2 C2-2 found it understated; attempt 3 B3-1 found the class statement
+itself wrong. This is the corrected form):
+
+| class | windows | mechanism | divergence |
+|---|---|---|---|
+| the rounded stop **lands on** `$D8` | **49** | F-BP9's half-block clause, **untouched by the amendment** | **1 word** — e.g. `$18/$D8` 49 vs 50, scroll `$38/$D4` 41 vs 42 |
+| the rounding is **suppressed** at the clamp | **24** | **the amendment's own guard**, *"the stop stands unrounded"* | **2 words** — e.g. **`$3C/$D8`** 40 vs 42 |
+
+The primary source governs where it speaks — node0085's printed 49, node008C's
+derived 41 — and the model already gives both. **The second class is new with
+this amendment**, and is the declared price of the `$D8` guard that keeps
+ADR-0026 Decision 2's `$DB` bound true. Neither propagates into the rule: a
+literal emulator reading is a hypothesis-grade cross-check, not authority.
 
 ---
 
@@ -320,8 +330,8 @@ evidence. Result (`docs/analysis/ddf_rule_check_result.txt`):
 | hires `$3C/$D4` (printed) | 40 | 40 | 40 |
 | lores `$18/$D8` (printed) | 25 | 25 | 25 |
 | hires `$18/$D8` (printed) | 49 | 49 | 49 |
-| lores `$30/$D0` (printed) | 21 | 21 | 21 |
-| hires `$38/$D4` scroll (printed) | 41 | 41 | 41 |
+| lores `$30/$D0` (node0089 prints the **register**, no count — figure **DERIVED**) | 21 | 21 | 21 |
+| hires `$38/$D4` scroll (node008C prints **neither register nor number** — both **DERIVED** through F-BP2's 16 pixels = 4 hires clocks) | 41 | 41 | 41 |
 | **hires `$3C/$D0`** (**never printed**) | 39 *by relation only* | 39 | **40** |
 
 Swept over **every legal window in both modes**: the rules differ on **552**
@@ -380,7 +390,8 @@ primary source's own self-correction plus the admitted gross outcome.
 | `releases/R0410_Bitplane_DMA/host/validation_report.md:207` | historical — annotate |
 | `releases/R0410_Bitplane_DMA/specs/bitplane_dma_implementation.md:29` | historical — annotate |
 | `releases/R0410_Bitplane_DMA/docs/gate2_review_attempt{2,3}.md` | review record — **never** altered |
-| the live register | no DDF-rule row exists today; CC-15 (inverted window) is unrelated and untouched |
+| `tests/machine/test_bitplane_dma.c` **CC-15 case** (`:1456-1466`) | **a HIRES inverted-window case is OWED to Gate 1 and Gate 3.** The existing case is **lores** — it uses `default_setup`, which sets `hires = 0` (`:385`) — where the rounding is a provable no-op. The inverted window is the **one hazard this amendment creates**, and it must not ship without a guard. *(Revision 1 of this record said CC-15 was "unrelated and untouched", which contradicted the ADR's own blast radius; Gate 2 attempt 3, C3-3.)* |
+| the live register | no DDF-rule row exists today; **CC-15's own row is untouched** — the convention is unchanged, only its acceptance coverage grows |
 
 Consumers of `bpl_ddf_window` in the model: two — the fetch tick
 (`am_chipset.c:4097`) and the engine-profile class (`:9562`). Both follow the
