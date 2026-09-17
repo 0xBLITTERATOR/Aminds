@@ -898,6 +898,36 @@ int guest_run_kickstart(am_machine_t *m,
             put_dec_width(ratio, 0);
             uart0_puts(" max_step_cck=");
             put_dec_width(max_step_cck, 0);
+            /*
+             * R0469 (specs/disk_fifo_disclosure_counters.md §2 and §3): the
+             * disk FIFO's two disclosures, C-F1 and C-F2. They are maintained
+             * in am_chipset.c and were printed by NOWHERE until this release,
+             * so their registered trigger - either above 0 - could not be
+             * satisfied or refuted by any capture.
+             *
+             * THE CEILING IS RENDERED, NOT JUST THE NUMBER. Both counters
+             * saturate at exactly 65535 (am_chipset.c:3251, :5867 increment
+             * only while below 0xFFFF), so a bare 65535 cannot be told from an
+             * exact count. "65535+" reads as "65535 or more", which is what it
+             * means. The house already renders a distinguished value specially
+             * rather than bare - main.c prints min_fresh_segments=none for its
+             * sentinel - and the suffix is that same discipline for a value
+             * which is real and merely pinned, where a word would lose it.
+             *
+             * They sit with the other chipset fields above and BEFORE the
+             * on_status callback's HAL-side ones, and inside the same physical
+             * line: ADR-0059 D3, the status line is not split.
+             */
+            uart0_puts(" dsk_overflows=");
+            put_dec_width((uint64_t)m->chipset.dsk_overflows, 0);
+            if (m->chipset.dsk_overflows == 0xFFFFu) {
+                uart0_puts("+");
+            }
+            uart0_puts(" dsk_underruns=");
+            put_dec_width((uint64_t)m->chipset.dsk_underruns, 0);
+            if (m->chipset.dsk_underruns == 0xFFFFu) {
+                uart0_puts("+");
+            }
             if (on_status != NULL) {
                 /* The same seconds value the line itself printed above -
                  * computed once, passed, never re-derived (R0454, A2.2(1)). */

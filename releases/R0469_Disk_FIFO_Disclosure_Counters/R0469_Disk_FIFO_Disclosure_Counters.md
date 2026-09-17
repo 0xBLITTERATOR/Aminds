@@ -112,9 +112,18 @@ that turns the bar's *"a saturated value is distinguishable"* from aspiration
 into something measurable.
 
 **Nothing else is disturbed:** R0462's D4.6 residual does **not** fire, its
-trigger naming `guest.c`'s *compose/shutdown pattern* and not the file. The one
-real constraint is `tools/check_rpi4_driver_syntax.sh`, which names `guest.c`
-and must stay green.
+trigger naming `guest.c`'s *compose/shutdown pattern* and not the file.
+
+*(A second invented constraint, withdrawn at Gate 3, 2026-09-17. This paragraph
+said the one real constraint was `tools/check_rpi4_driver_syntax.sh`, "which
+names `guest.c` and must stay green". **It does not compile `guest.c`** — its
+only mention is a comment at `:51`. I had grepped the filename, found a hit and
+reported the match as a fact, which is exactly how the spelling-check constraint
+above went wrong two hours earlier. **The real constraint is larger and was
+missed by inventing a small one:** `guest.c` is compiled in the **cross target
+only** (`src/hal/rpi4/CMakeLists.txt:344`), so no host run prints this status
+line at all — which invalidates acceptance criteria B1–B3 as Gate 1 wrote them.
+See the Gate 3 note below.)*
 
 **And one claim of mine was withdrawn here**: this document said a spelling
 check pinned the status line, so adding a field "is not free". It does not —
@@ -125,3 +134,45 @@ constraint was invented rather than read (§6.4), and is corrected above.
 **No ADR, no escalation, no board sitting of its own** — the fields land on a
 line already printed in every Kickstart capture, so the next capture taken for
 any reason carries the evidence.
+
+## Gate 3 — HALTED on a defect in my own Gate 1, 2026-09-17
+
+**The code is written and it is right.** `src/hal/rpi4/guest.c` now prints
+`dsk_overflows=` and `dsk_underruns=` after `max_step_cck` and before the
+`on_status` callback, reading `m->chipset` by the idiom that line already uses,
+inside the same physical line (ADR-0059 D3), rendering the ceiling as `65535+`.
+
+**What Gate 3 cannot do is accept it**, because Gate 1's acceptance criteria
+name an instrument that does not exist. B1 and B2 say *"a host Kickstart run's
+status line, read"*; B3 says *"a host case that forces the counter to `0xFFFF`
+and reads the rendered field"*. But **`guest.c` is compiled in the cross target
+only** (`src/hal/rpi4/CMakeLists.txt:344`) and in no host target, so **no host
+run prints this line**. None of B1, B2 or B3 is executable as written. The
+suites that do cover the counters — `tests/machine/test_disk_fifo.c` and
+`test_disk_drive.c` — exercise the **model**, where the counters are maintained;
+they cannot see the **rendering**, which is the only thing this release adds.
+
+**So Gate 3 stops rather than widening quietly**, which is what the
+specification's own last paragraph told it to do. It does not invent a host
+harness for a cross-only file, and it does not quietly restate the criteria it
+cannot meet.
+
+**What Gate 1 must be revised to say**, on instruments that exist:
+
+1. the `65535+` rule is exercised **where it can be reached** — either by
+   lifting the rule to a host-compilable helper and testing it there, or by the
+   cross build's own `verify`, with the choice argued rather than assumed;
+2. the counters' behaviour stays `test_disk_fifo.c`'s and must be shown
+   unchanged by this release;
+3. the fields' appearance is read from **the next board capture taken for any
+   reason** — which was always this release's own argument for putting them on a
+   line that is already printed.
+
+**This is the third unchecked claim in this release**, after the spelling-check
+constraint and the syntax-check one. The first two were mine in prose; this one
+was mine in a specification, and it cost a Gate. The pattern is identical each
+time: **a claim about a file, written from the file's name rather than from the
+file.** It is recorded here rather than repaired silently, because the pattern is
+worth more to the record than a tidy outcome would have been.
+
+**Next: Gate 1 revised, then Gate 3 resumed.**
