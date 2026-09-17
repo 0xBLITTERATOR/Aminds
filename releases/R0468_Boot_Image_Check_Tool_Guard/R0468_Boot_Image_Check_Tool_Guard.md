@@ -85,7 +85,28 @@ two is about fifteen lines.
 
 ## Status
 
-**OPEN. Gate 0 COMPLETE 2026-09-17** (`docs/research_gate0.md`). **Next: Gate 1.**
+**OPEN. Gate 0 COMPLETE 2026-09-17** (`docs/research_gate0.md`). **Gate 1 CLOSED
+the same day** (`specs/boot_image_check_tool_guard.md`). **Next: Gate 3.**
+
+The specification is written against the script at commit `2dc4d00c`, not against
+this document's prose: it enumerates the **eight tool-dependent clause groups by
+line range** and the **nine source-only ones**, so Gate 3 implements rather than
+re-derives. The guard goes in once, before any verdict is printed, in the shape
+four scripts here already use; it names every missing tool **and the environment
+variable that overrides it**, withholds only the groups whose tool is gone, lets
+the 23 source-level clauses run, and exits non-zero.
+
+**Two acceptance criteria carry the release.** **A1**: with the tools present the
+output is **byte for byte** what it is today — which is what proves the repair
+changed nothing it was not meant to. **A7**: the new clause is **shown to bite**,
+by a mutation in `check_r0463_clauses_bite.sh` that fails unless an unguarded copy
+misbehaves — without which this release would have added a guard that cannot
+fail, the same defect in a new place.
+
+**Recorded as a residual rather than fixed here (R-TG1):** this 484-line script
+has now had **two** vacuity defects, the LTO one at R0435 and this one, and
+**neither was found by the script itself**. A7's mutation is the first step
+toward closing that, and it covers only the new clause.
 
 Gate 0 answered the one question it was given — fail loudly or skip explicitly —
 **on this repository's own precedent rather than on taste**: four scripts here
