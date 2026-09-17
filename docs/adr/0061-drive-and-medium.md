@@ -905,3 +905,712 @@ Francesco's constraints:
 
    They are the machine side of ADR-0059's storage path. No HAL header
    changes.
+
+## Amendment A1 (R0467) — event-sampled pins and a scheduled word boundary: D4.6's fallback is engaged
+
+- **Status:** **PROPOSED, revision 1, 2026-09-17.** Blind Gate 2 next, then
+  Francesco's. **R0467's Gate 3 may not open before ratification**: five public
+  surfaces change, and every one of them is his under §6.3.
+- **Model (rule 14(a)).** Drafted in the main session on the model its own
+  environment reports (Opus 5, `claude-opus-5`); effort not configured,
+  recorded as unknown. No milestone model pin is in force
+  (`.claude/settings.json` carries a `permissions` block and nothing else).
+- **Release:** R0467, milestone Platform Input.
+  - **Gate 0:** `releases/R0467_Drive_Tick_Cost/docs/research_gate0.md`,
+    investigated on the `gate-deep-investigation` subagent (Fable 5.1) and
+    **re-verified in full by the orchestrating session** against the code and
+    the committed captures.
+  - **Gate 1:** `releases/R0467_Drive_Tick_Cost/specs/drive_tick_cost.md`,
+    closed 2026-09-17. Where that file and this amendment disagree, **this
+    amendment wins** (§11.1) and the disagreement is a defect there.
+- **Evidence:** `releases/R0467_Drive_Tick_Cost/docs/evidence/uart_rtf3_before.txt`
+  — the pre-change RTF-3 reading, run by Francesco on the physical Raspberry
+  Pi 4 on 2026-09-16 and committed **before** any change. It is perishable:
+  once the tick changes, the pre-change value can never be obtained again.
+- **Line anchors** in this amendment were verified at commit `52895636`.
+- **Amends (§24.2 controlled redefinition, declared):**
+  - **D3.1's field table** — three fields change;
+  - **D3.2's reset table** — those three fields' rows, and the
+    RESET-instruction note;
+  - **D3.3 "Pins"** — pins are sampled **at events**, not once per colour
+    clock, and the *"No step pulse is missed"* paragraph is **replaced**;
+  - **D4.1** — a **scheduled word boundary** replaces *"Every CCK: sample the
+    pins"*;
+  - **D4.4** — *"per-CCK participant"* becomes *"a scheduled participant in
+    the terminating chain"*;
+  - **D4.6** — the criterion is read, it **fails**, and the fallback is
+    engaged;
+  - **alternative (L)** becomes the decision, and the per-CCK tick moves to
+    the alternatives with its measured cost;
+  - **the Register** — one row discharged, six rows added.
+- **What does NOT move, stated so the blast radius is not read wider than it
+  is:** D1 (the medium), D2 (synthesis), **D3.4's mechanism rules themselves**
+  (motor latch, step, direction, refusal, clamp, side), D3.5 (the sense
+  lines), D3.6, D4.2 (a write completes whatever the drive does), D4.3 and
+  I-DM5, D4.5 (FLAG and its disclosed one-CCK EXTER latency), the whole of D5,
+  D6, D7's behavioural obligations, and D8. **The boundary's own work is
+  unchanged in every respect.** The word period stays **112 CCK** and must
+  still equal `AM_CHIPSET_DSK_WSER_PERIOD`. C-DM11 and C-DM13 come out
+  unchanged. `tests/check_bus_discipline.sh`'s participant lists are
+  **unchanged**.
+
+### A1.1 — Why
+
+**D4.6 made one number the whole decision, and that number was never read.**
+
+D4.6 pre-declared RTF-3 **busy+output ≥ 1.15×** as *"the only go/no-go"* for
+the per-CCK drive tick's always-paid cost, to be read at R0462's Gate 4, and
+named event-sampled pins as the fallback if it failed, adding that *"engaging
+it amends this ADR, with its own Gate 2."* **R0462 froze without that reading
+being taken.** This amendment exists because it has now been taken.
+
+**The reading, 2026-09-16** (`uart_rtf3_before.txt`, standard image, banner
+`r0462-rtf3-before`, a diskette in DF0 for the whole of each measured run —
+the configuration D4.6 requires, as R0462's Gate 4 fixed it in
+`docs/gate4/cost_reading_configuration.md`):
+
+> **`[R-PO+pacing] busy+output = 104`**, against the pre-declared **≥ 115**.
+> **RTF-3 FAILS.**
+
+**And the figure that actually settles the attribution**, because it is taken
+at **identical guest workload** — the same frozen R0375 busy program, the same
+**134,784,170** colour clocks, the same standard image, the only difference
+being that R0462 put a drive in the machine:
+
+| quantity, same guest, same 134,784,170 CCK | R0454 (no drive in the model) | 2026-09-16 (drive, motor off) |
+|---|---|---|
+| **`none` — no sinks at all** | **138 / 137 / 133** | **110** |
+| `busy+output` | 118 … 130 | **104** |
+
+**The bare machine has lost about a fifth of its speed.** Pacing still holds
+real time exactly (`paced(throttle ON) = 100`), so the machine has not lost
+the ability to run at Amiga speed — it has lost its **headroom**, from ≈1.38×
+down to ≈1.10× bare.
+
+**The reading is valid on its own pre-declared terms** (ADR-0052 D4): the
+thermal control `none x4` reads **110 110 110 110** — flat, well inside ±1 —
+with **`throttled = 0x0`** throughout and the SoC at 30–39 °C. **This is the
+model's cost, not heat.**
+
+**The attribution was got wrong first, and that must be in the record.**
+
+R0467 was opened on a comparison of the ADR-0059 D8 counters, which set
+R0454's board run against the 2026-09-16 run. **Those two runs are not at
+identical guest workload:** R0454's sat on the ROM's hand screen for the whole
+D8 window, while the 2026-09-16 run boots Workbench, and the degradation
+appears exactly where Workbench takes the screen (t = 15 s, `bplcon0=$A302`,
+`dmacon=$03F0`) rather than at t = 0, where the tick was already running. The
+session verified this directly from the committed capture: **at t = 5 s, with
+the tick running and a diskette inserted, `max_drain_gap_us` reads 143** —
+indistinguishable from R0454's 145–147, taken **with no drive in the model at
+all**. That attribution was therefore **withdrawn**: it compared two different
+guest workloads, which is precisely what Francesco's measurement discipline
+forbids. It was then **re-established on RTF-3**, whose R-PO busy guest is the
+same frozen R0375 program in every era, so the comparison is at identical
+workload by construction.
+
+**Both mechanisms turn out to be real, and this is why the fork of A1.5 is
+declared in advance:** the tick removes the headroom (1.38× → 1.10× bare), and
+the Workbench workload consumes what is left — which is why the D8 counters
+are fine at t = 5 s and collapse at t = 15 s.
+
+**What the tick costs, and why it is nearly all avoidable.** On every colour
+clock, ≈**165** executed instructions under LTO (≈200 non-LTO) with five
+out-of-line calls, about 3.5 million times a second, **whether or not anything
+changed and even with the motor off**. But **five of the six things the tick
+does are functions of pin levels and edges**, and every edge is caused by a
+discrete, identifiable event whose set is closed (A1.3). Only rotation
+advances with time, and it advances on a **fixed 112-CCK grid from a fixed
+anchor**, so the colour clock of every future word boundary is computable the
+moment the motor starts. The always-paid cost therefore falls to **≈4**
+executed instructions — one load and one compare — plus one boundary call per
+112 CCK while the motor turns.
+
+**So the fallback is engaged on that evidence**, exactly as D4.6 pre-declared.
+
+### A1.2 — The decisions
+
+**1. D4.6 — the criterion, read and failed; the fallback engaged.**
+
+- The criterion was **never read at R0462's Gate 4**. It **has now been read:
+  104 against ≥ 115, a fail** (A1.1). The fallback is engaged on that evidence
+  and on nothing else.
+- **RTF-3 stays the go/no-go**, unchanged at **≥ 1.15×**, and is **read again
+  at R0467's Gate 4** on the same instrument and the same frozen guest, with
+  the ADR-0059 D8 counters read **beside** it, not as a gate.
+- **The fork is declared BEFORE the sitting** (A1.5.3), so a partial recovery
+  is read correctly the first time rather than argued about afterwards.
+- D4.6's own per-field residual and its treatment are untouched.
+
+**2. D3.1's field table — three fields.**
+
+| field | disposition |
+|---|---|
+| `rot_cck` (`uint8_t`) | **renamed and re-meant** → **`rot_hold`**, `uint8_t`, 0..111: **the colour clocks from the tick at which the motor next turns on to that tick's first word boundary.** 0 means the first boundary falls on the motor-on tick itself |
+| `cck` (`uint64_t`) | **REMOVED.** The drive has no clock of its own: it is no longer ticked once per colour clock, so a field counting those ticks would be a second, wrong clock. **Every entry that needs the time is handed it** |
+| — | **ADDED: `next_boundary_cck`** (`uint64_t`): the master-clock colour clock at which the next word boundary falls, or **`UINT64_MAX` while the motor is off** |
+
+**`word`'s meaning sharpens** — it is neither renamed nor retyped — from *"the
+word position under the head"* to **"the word the next boundary delivers"**.
+Its one observable consequence is disclosed and bounded in A1.5.
+
+Every other field of D3.1 — `trk_len`, `medium`, `cyl`, `side`, `motor`,
+`chng`, `prev_pins`, `trk[]`, `trk_cyl`, `trk_side`, `trk_valid`, `trk_dirty`,
+`wspan_*`, `recording`, `last_write_cck`, `bad_sectors` — is **unchanged** in
+type, meaning and reset mapping.
+
+**The invariants the three fields must hold** (stated here because two of them
+are what make the arithmetic safe):
+
+- **I-1 (armed ⟺ spinning).** At every entry and exit of every drive entry:
+  `next_boundary_cck == UINT64_MAX` **if and only if** `motor == 0`.
+- **I-2 (the phase is in range).** At any event or DRESB taken at colour clock
+  `now` with the motor on, `next_boundary_cck − (now + 1)` lies in **0..111**,
+  so the `uint8_t` capture cannot truncate. It holds because a boundary firing
+  at `b` advances the schedule to `b + 112` inside the same `enter_one_cck`.
+- **I-3 (`rot_hold` is read only while disarmed).** Arming **leaves `rot_hold`
+  unchanged** rather than zeroing it, and it is re-derived at every disarm.
+  This is a **determinism** statement, not a tidiness one: two machines driven
+  identically must stay byte-identical (D7.1(e)), so the field's value while
+  armed must be defined, and *"unchanged"* defines it.
+- **I-4 (every colour clock is visited).** The scheduled compare is an
+  **equality**, and equality is safe only because `enter_one_cck` is entered
+  exactly once per colour clock from its three call sites. **A `>=` would hide
+  a missed clock instead of failing on it, and is forbidden.**
+
+**3. D3.2's reset table — the three rows, and the RESET note.**
+
+The row `rot_cck`, `word` is replaced by:
+
+| field | `am_machine_init` (power-up) | `am_machine_reset` (power-up posture) | the RESET instruction (DRESB) |
+|---|---|---|---|
+| `rot_hold` | 0 | 0 | **captured**: `(uint8_t)(next_boundary_cck − (now + 1))` before disarming |
+| `next_boundary_cck` | `UINT64_MAX` | `UINT64_MAX` | `UINT64_MAX` (the motor goes off, so the schedule is disarmed) |
+| `word` | 0 | 0 | **kept** |
+
+**D3.2's *"the rotation is kept"* becomes *"the phase is kept"***, which is
+the same physical statement about a stopped disk: the surface does not rewind
+when the motor stops, so the grid must resume where it left off.
+
+**The RESET-instruction note becomes:** *"the RESET clause raises the pin
+event after `am_chipset_reset` and `am_drive_dresb`."* The reason D3.2 already
+gives is unchanged — CIA-B's reset makes DDRB 0, so SEL0\* reads high, and the
+drive's kept `prev_pins` turns that into the run-ending edge it really is —
+but under this rule the edge is delivered by an **event** rather than noticed
+at the next tick, so the clause must raise one. **`am_machine_reset` needs no
+event and no `now`:** `am_drive_reset` restores the whole power-up posture —
+`prev_pins` to `$8F` included — in the same call that rewinds the master
+clock, so the armed-at-an-old-CCK hazard I-4 would otherwise raise cannot
+arise.
+
+*(Anchor correction, in place: D3.2 and the Consequences give the RESET
+clause's `am_drive_dresb` call as `am_machine.c:462`. At `52895636` it is at
+**`:522`**, inside the clause at `:498-535`. The ADR's anchor predates R0463's
+and R0465's edits to that file; the decision is unaffected.)*
+
+**4. D3.3 "Pins" — sampled at events, and the ESYNC argument retired.**
+
+D3.3's *"sampled once per colour clock in the drive tick"* becomes: **the pins
+are sampled at each discrete event that can move them**, through the same
+named chipset query `am_chipset_disk_drive_pins` (`am_chipset.c:3450`),
+**unchanged**, called at events instead of every colour clock.
+
+**The event set, and the closure that licenses it.** A pin here is
+`am_cia_port_b_pin` → `prb_read`: `(prb & ddrb) | (port_b_input & ~ddrb)`,
+with PB6/PB7 overridden by the timers when PBON is set — so **a pin level is a
+function of exactly five CIA-B fields**: `prb`, `ddrb`, `port_b_input`, `crb`
+and the timer-B output state.
+
+| # | path | moves | disposition |
+|---|---|---|---|
+| **P1** | CIA-B **PRB** write via `timed_byte_write` | PB0–PB3, PB7 | **event — site A** |
+| **P2** | CIA-B **DDRB** write, same site | PB0–PB3, PB7 | **event — site A** |
+| **P3** | CIA-B reset at the **RESET instruction** | all five, to their pull-ups | **event — site B** |
+| P4 | `am_machine_reset` | all five | covered: the drive is reset in the same call |
+| P5 | CRB write with PBON/START, or a TBHI one-shot | **PB7 only** | no hook, **and none needed**: PB7 is consumed only at a SEL0\* falling edge, which is always P1, P2 or P3, where it is read **live** |
+| P6 | timer-B underflow and the pulse's fall | PB7 only | as P5 — the one sub-CCK difference, **H-DT1** |
+| P7 | CRA with PBON, timer-A underflow | **PB6 only** (SEL3\*, never read) | irrelevant |
+| P8 | `port_b_input` | none — constant `$FF`, no setter | closed |
+
+**Closure, by repository sweep at `b5bcd539` and re-verified at `52895636`,
+not by recall:** `prb` and `ddrb` are written only inside `am_cia.c`;
+`port_b_input` is written once, to `$FF`, in `am_cia_init`, and **has no setter
+anywhere**; `am_cia_write` has exactly one caller in `src/`
+(`am_memory.c:679`); `am_cia_reset` is reached only through
+`am_chipset_reset`, whose callers are `am_machine_reset` and the RESET clause.
+**For PB0–PB3 the set {P1, P2, P3} is therefore closed.**
+
+**ADR-0055 E1's objection is answered on its own terms.** E1 rejected deriving
+at the PRB write because *"the event set is not closed (DDRB writes; PBON
+underflows)"* (`0055:346-347`). **DDRB writes are in the set** (P2), and
+**PBON reaches only PB6/PB7** (node0135: *"PB6 for timer A and PB7 for timer
+B. This function overrides the DDRB control bit"*), of which **PB7 is latched
+solely at a SEL0\* edge**, where it is read live. E1's objection was also
+about the **sense lines'** inputs, not the drive's pins, as D4.6 already
+noted.
+
+**P3 is the path that must not be forgotten**, and it is why site B is not
+optional. **The CIA reset moves all five pins to their pull-ups with no PRB or
+DDRB write** — node0153: *"The port pins are set as inputs and port registers
+to zero (although a read of the ports will return all highs because of passive
+pull-ups)"*. A memory-side hook alone would therefore **miss it**: a RESET
+taken while DF0 is selected would leave `prev_pins` saying *"selected"* until
+the guest's next PRB write, and **D5.2's run end on SEL0\* rising would fire
+late**. Omitting site B introduces the exact defect this release was opened to
+avoid.
+
+**The *"No step pulse is missed"* paragraph is REPLACED, and its ESYNC
+argument is RETIRED rather than contradicted.** That paragraph rests on a CIA
+write being an ESYNC cycle of at least 5 CCK (ADR-0024 D2), so two edges
+cannot fall inside one colour clock. **The argument was true and remains
+true; under this rule it is simply no longer load-bearing**, because each
+event is seen **on its own, in order, however close together the events
+fall**. The closure above replaces it. *It is replaced rather than deleted
+silently, because a future reader must be able to see that the guarantee was
+re-founded, not dropped.*
+
+**5. D4.1 — the scheduled word boundary replaces the per-CCK sample.**
+
+D4.1's *"Every CCK: sample the pins (D3.3). With the motor on, advance
+`rot_cck`; every 112 CCK, advance `word`"* is replaced by:
+
+> **At the colour clock the drive has scheduled** — `enter_one_cck` compares
+> the master clock against the drive's next boundary, at exactly the point the
+> tick is called today, immediately after `am_chipset_tick`, only on a
+> successful tick, inside the `CHIP` bucket's shadow and for the reasons D4.1
+> already gives — the drive's **word boundary** runs. **With the motor on**,
+> the boundary then advances `word = (word + 1) % trk_len` **after** its work,
+> and advances the schedule by **`AM_DRIVE_WORD_CCK` (112)**.
+
+- **The boundary's work is UNCHANGED in every respect** — synthesise if the
+  buffer is invalid or its identity differs (D2.2); ask
+  `am_chipset_disk_write_state`; store or deliver, **never both**; the index
+  at `word == 0` (I-DM4). Its one edit is that `last_write_cck` is stamped
+  from the `now` the boundary is called with, instead of the removed
+  `drive->cck`.
+- **The schedule advances whenever the motor is on — selected or not, loaded
+  or not.** The disk keeps turning while the drive is deselected: Table 8-5's
+  *"The drive will 'remember' the state of its motor when it is not
+  selected"*. **I-DM5 keeps gating only the work**, exactly as it does today.
+- **Arming and disarming.** With **`t = now + 1`** throughout — the colour
+  clock at which the per-CCK model's drive would first have seen the event,
+  because the write lands after `am_bus_cpu_cycle` has elapsed the whole ESYNC
+  duration, so `enter_one_cck` has **already completed** for `now`:
+
+  | transition | rule |
+  |---|---|
+  | the motor latches **ON** at `now` | `next_boundary_cck = t + rot_hold` |
+  | the motor latches **OFF** at `now` | `rot_hold = (uint8_t)(next_boundary_cck − t)`; then disarm |
+  | SEL0\* falls with the motor already on and PB7 still low | **no schedule change** — the latch re-takes the same value and rotation never stopped |
+  | `am_drive_dresb(drive, now)` with the motor on | `end_run`, capture `rot_hold`, disarm, `motor = 0` |
+  | `am_drive_init`, `am_drive_reset` | `word = 0`, `rot_hold = 0`, disarmed, motor off |
+  | `am_drive_insert`, `am_drive_eject`, `am_drive_flush` | **nothing** — they touch neither the motor nor the rotation, exactly as today |
+
+- **Why this is exact, not an approximation.** Order is preserved: the old
+  model applied pins *before* rotation inside one tick; the new model applies
+  them at `now`, strictly between `enter_one_cck(now)` and
+  `enter_one_cck(now + 1)`, so a boundary at `now + 1` still sees the
+  post-event state and a boundary at `now` still saw the pre-event state. And
+  **a boundary due at `now + 1` is correctly suppressed** when the event stops
+  the motor, because the disarm happens before that `enter_one_cck` runs.
+- **Rejected** (Gate 0 §3.2): computing `word` lazily from an origin at each
+  read. It removes a negligible 31.7 k calls/s at the price of making `word`
+  derived and turning every white-box reader into arithmetic.
+
+**6. D4.4 — the participant clause, and the public surface.**
+
+D4.4's *"The drive becomes a per-CCK participant in the bus's terminating
+chain"* becomes **"the drive is a scheduled participant in the bus's
+terminating chain"**. **`tests/check_bus_discipline.sh`'s participant lists for
+checks (2) and (3) are UNCHANGED**, and this is verified rather than assumed:
+`src/machine/am_drive.c` is still called from `enter_one_cck`, just not on
+every colour clock, and it still calls no `am_bus_*` and no `am_cia_*`
+function and dereferences no `am_chipset_t` field. Only the script's **prose**
+(`:37-38`, *"which enter_one_cck ticks once per colour clock after the
+chipset"*) is corrected. `tests/check_disk_sense_structure.sh` is
+**unaffected**, verified against all four of its clauses.
+
+**D4.4's entry list gains the drive's own boundary entries. FIVE public
+surfaces change, and all five are Francesco's (§6.3, §14.2):**
+
+| surface | change | why it cannot be avoided |
+|---|---|---|
+| `am_drive_pins_event(drive, chipset, now)` | **new** | the event model's whole point: the drive must be told, **in order**, at each event — A4-C3's first clause |
+| `am_bus_drive_pins_event(bus)` | **new** | the drive is reached through the component that owns the wire; a direct `am_memory.c` → `am_drive.c` call would put a device dereference in the memory unit and break D3.6's arrow |
+| `am_drive_next_boundary_cck(drive)` | **new**, `static inline` in the header | the hot compare must not read an `am_drive_t` field from `am_bus.c`, and must not cost a call. Returns `UINT64_MAX` for a NULL drive, so it can never match a real colour clock |
+| `am_drive_word_boundary(drive, chipset, now)` | **replaces `am_drive_tick`**, which is removed | the entry's contract changes from *"one colour clock"* to *"the colour clock you scheduled"*, and it needs the clock, which `am_drive_tick` was never given |
+| **`am_drive_dresb(drive, now)`** | **gains a `uint64_t now` parameter** | item 7 |
+
+The two hook sites are **site A**, in `am_memory.c`'s `timed_byte_write` after
+a **successful** CIA-B PRB/DDRB write (after the write, never before, so the
+drive sees the levels the write produced — which is what keeps C-DM11 and
+C-DM13 identical), and **site B**, in `am_machine.c`'s RESET clause after
+`am_chipset_reset` and `am_drive_dresb`. **Memory → Bus is an existing
+direction**, already used one function away
+(`am_bus_drive_sense_bits(memory->bus)`, `am_memory.c:600`). The RESET
+clause's **fallible-operation count rises from three to FOUR**, and its
+comment — which states three — must be corrected in the same change; the new
+operation cannot fail on a composed machine.
+
+**7. `am_drive_dresb` must be given the clock — the fifth surface, and the one
+to weigh.**
+
+D3.2 keeps the rotation across the RESET instruction, and item 3 turns that
+into *"the phase is kept"*. **Capturing the phase means evaluating
+`next_boundary_cck − (now + 1)`, which needs `now`.** `am_drive_dresb` has no
+clock and **cannot get one**: the drive no longer has a `cck` field, and the
+entry is handed neither the chipset nor the bus. **Three ways to avoid the
+signature change were examined, and each is wrong:**
+
+1. **Let site B's pins event do the capture.** It has `now`, and in the RESET
+   clause it always follows. **But `am_drive_dresb` is a public entry called
+   directly** (`test_disk_drive.c:647`, `:1196`), and it would then leave the
+   drive **armed with the motor off** — **I-1 broken**, and a later boundary
+   firing on a stopped disk. *A public entry may not depend on a caller
+   remembering to make a second call.*
+2. **Disarm and set `rot_hold = 0`.** Cheap, and **wrong**: it shifts the word
+   grid by up to 111 CCK whenever the motor restarts after a RESET — **which
+   is precisely what Kickstart does**. It fails the exactness obligation,
+   which names DRESBs explicitly.
+3. **Leave the schedule armed and reconcile at the next boundary.** The
+   reconciliation **cannot recover the phase**, because by then the only time
+   the drive knows is the boundary's own; and if the motor restarts before
+   that boundary, the reconciliation never happens at all.
+
+**So the parameter is added, and the change is recorded as Francesco's.** Its
+only `src/` call site is `am_machine.c:522`.
+
+**8. CONV-DT1 — where the boundary reads SEL0\* from, and its exact limit.**
+
+The boundary takes SEL0\* from **`prev_pins`**
+(`(prev_pins & AM_DRIVE_PIN_SEL0) == 0`), **not** from a fresh
+`am_chipset_disk_drive_pins` call. **That is exact, not a shortcut:** by the
+closure of item 4, **no path can move PB0–PB3 without raising an event**, so
+between two events `prev_pins` **is** the live level of those four pins.
+
+**The licence is PB0–PB3 only, and this is the clause to read twice.** **PB7
+can move without an event** — through P5 and P6, the PBON paths — so **PB7 is
+never read from `prev_pins`**. It is read **live**, at the SEL0\*-falling
+latch and nowhere else. **The boundary reads no PB7 at all.** The convention
+rests entirely on E-DT1 and falls with it, which is why E-DT1 is guarded by a
+structure check (item 9) rather than by memory.
+
+**9. Consequences — blast radius, `sizeof`, and the frozen R0462 specification.**
+
+- **Blast radius:** `src/machine/am_drive.c` (the tick splits into the two
+  entries; `am_drive_dresb`, `am_drive_init` and `am_drive_reset` maintain the
+  schedule; the D3.3 comment's ESYNC argument replaced by the closure
+  argument); `include/aminds/am_drive.h` (the three fields, the header prose,
+  the entry comments, the inline accessor); `src/machine/am_bus.c` and
+  `am_bus.h` (the scheduled compare, its cost comment — which today declares
+  the per-CCK price — and `am_bus_drive_pins_event`);
+  `src/machine/am_memory.c` (**site A**); `src/machine/am_machine.c` (**site
+  B**, the `am_drive_dresb` call, the fallible-operation count comment, the
+  reset prose); `src/machine/am_chipset.c` **unchanged** but for one line of
+  prose noting the query is now called at events only;
+  `tests/machine/test_disk_drive.c`; `tests/check_bus_discipline.sh` **prose
+  only**; **one new file**, `tests/check_drive_event_closure.sh`, and the one
+  `CMakeLists.txt` `verify` line it needs.
+  `tests/machine/test_disk_sense.c` is expected to need **no change** and is
+  re-run as the behavioural floor.
+- **`sizeof(am_machine_t)` and `sizeof(am_drive_t)` are RE-MEASURED at Gate 3
+  and asserted, NEVER predicted** (ADR-0054 D5's obligation — *"the compiler's
+  figure, recorded at Gate 3 and asserted at all three sites"*), at
+  `tests/machine/test_disk_drive.c:1332-1340`, `src/hal/rpi4/main.c:160-171`
+  and `src/hal/rpi4/mmu.h:22`. **No figure is stated in this amendment**,
+  deliberately. No other HAL change; no HAL header change.
+- **R0462's frozen specification is superseded BY REFERENCE ONLY.**
+  `releases/R0462_Drive_And_Medium/specs/drive_and_medium.md` is **frozen and
+  is not edited** (§11.2): it stands as history. Its **§1.3** (the field list),
+  **§1.4** (the drive's entry block), **§2 constraint 3** (the call site),
+  **§3.1's last bullet** (the ESYNC argument), **§3.3's `rot_cck`/`word` row**,
+  **§4's first bullet** (*"Every CCK: sample the pins…"*) and **§7.4** (cost)
+  are superseded by the named sections of R0467's own specification, and a
+  reader must read those in their place. **Everything else in R0462's
+  specification stands unchanged and governs R0467 too.**
+
+### A1.3 — Why these rules, source by source
+
+**The primary sources, and what each licenses.**
+
+1. **Table 8-5 (node018F) — the motor latch and the deselected disk.** *"Each
+   drive will latch the motor signal at the time its select signal turns on"*
+   is what makes the motor an **edge-driven latch** rather than a level
+   sampled per clock, and therefore what makes P1–P3 sufficient for it. The
+   same table's *"The drive will 'remember' the state of its motor when it is
+   not selected"* is why the schedule advances **whenever the motor is on**,
+   selected or not — the disk keeps turning while deselected, and only the
+   **work** is gated (I-DM5). Table 8-5 also requires MTRXD\* *"set up …
+   before selecting"*, which bears on H-DT1.
+2. **node01AA — the flip-flop, the setup window, and the index.** The motor is
+   *"a D flip-flop … clocked by the off-to-on (high-to-low) transition of its
+   SELxB- signal"*: **a clocked edge, not a sampled level.** node01AA also
+   gives **1.4 µs** of setup and hold around the SELxB\* edge — **longer than
+   one colour clock (282 ns)** — which is the argument that the event model
+   sits, if anything, **closer to the hardware's stated contract** than a
+   per-CCK sample does. Its INDEX *"once for each revolution"* is unchanged by
+   this amendment.
+3. **node0110 — the pin table.** Corroborates the motor flip-flop (pin 8) and
+   the step/direction pins; nothing in it moves.
+4. **node0135 — PBON's reach, which is the whole PB7 clause.** *"PB6 for timer
+   A and PB7 for timer B. This function overrides the DDRB control bit."*
+   This is what **bounds** the hole in the event set: PBON can move PB6 and
+   PB7 and **nothing else**. PB6 is SEL3\*, never read. PB7 is therefore the
+   only pin the set does not close over — and it is consumed only at a SEL0\*
+   falling edge, which is always P1, P2 or P3. **That single sentence is why
+   CONV-DT1 is licensed for PB0–PB3 and refused for PB7.**
+5. **node0153 — the CIA reset level, which is why site B exists.** *"The port
+   pins are set as inputs and port registers to zero (although a read of the
+   ports will return all highs because of passive pull-ups)."* A CIA reset
+   moves all five pins **with no PRB or DDRB write**, so the memory-side hook
+   cannot see it. Without this sentence there would be no reason to suspect
+   P3, and the release would have shipped the defect it was opened to avoid.
+
+**The closure itself is not a source claim — it is a repository fact**, and it
+is treated as one: established by **sweep** at `b5bcd539`, re-verified at
+`52895636`, and **guarded by a structure check** (`check_drive_event_closure.sh`)
+rather than by anyone's memory, because a future second writer of `prb` would
+be silent, plausible and wrong.
+
+**The emulators were deliberately NOT consulted, and that is a decision, not
+an omission.** ADR-0060 S6 admits WinUAE and vAmiga for G1, G2a, G2b, G3 and
+G4 — **disk-format and rotation-speed questions** — and **not for other drive
+mechanics** (`0060:362`). **Nothing in this amendment is such a question.**
+The track layout, the checksums, the encoding, the 300 RPM and the 112-CCK
+word period are all **unchanged**; what changes is **when the model asks the
+drive**, which is an internal scheduling question about this model's own
+structure and has no emulator analogue worth importing. Consulting them here
+would have imported a hypothesis into a place where a **repository sweep gives
+certainty**. *(ADR-0024 D2's ESYNC length, previously load-bearing for D3.3,
+is retired as an argument for the same reason: it is no longer needed, not
+newly doubted.)*
+
+### A1.4 — Hypotheses and conventions, with their triggers
+
+- **E-DT1 (established — sweep + node0135 + node0153).** PB0–PB3 move only
+  through P1–P3; PB7 additionally through the PBON paths, and is consumed only
+  at a SEL0\* edge. **Trigger:** any new writer of
+  `prb`/`ddrb`/`port_b_input`/`crb`, or a new caller of
+  `am_cia_write`/`am_cia_reset` in `src/`. **Guarded by
+  `check_drive_event_closure.sh`.** **Owner:** Platform Input.
+- **E-DT2 (established by derivation).** The scheduled boundary reproduces the
+  per-CCK boundary and word **exactly**. **Trigger:** D7.1(c)/(d) failing, or
+  the frame-by-frame diff differing beyond A1.5's disclosed bound.
+- **E-DT3 (established by board measurement, 2026-09-16).** The per-CCK tick
+  costs the bare machine **about a fifth of its speed** (`none` 138/137/133 →
+  110; `busy+output` 118–130 → 104, at identical guest workload).
+  **Discharged as a finding**; the repair's own reading is A1.5.2.
+- **H-DT1 (hypothesis) — the one behavioural difference between the two
+  models, and it is sub-CCK.** Per-CCK, the motor latch takes PB7 at the tick
+  **after** the write; event-driven, it takes PB7 **at** the write. If timer B
+  underflows with PBON set on CRB at exactly that next tick's E tick, the two
+  latch different values. **No source describes this race**; no Commodore
+  software drives DSKMOTOR\* from CIA-B timer B with PBON; and node01AA's
+  1.4 µs setup/hold against a 282 ns colour clock **favours the event model**.
+  **No behaviour is chosen on it.** **Trigger:** hardware evidence of the
+  latch's sampling instant, or software driving DSKMOTOR\* from CIA-B timer B
+  with PBON. **Owner:** Platform Input.
+- **H-DT2 (hypothesis, order confirmed by E-DT3).** ≈80–120 A72 cycles per CCK
+  today, ≈4 after. **Trigger:** A1.5.2's boot 1.
+- **H-DT3 (hypothesis, explicitly WEAKER than RTF-3).** Removing the per-CCK
+  cost restores the ADR-0059 D8 window to 0 / 0 / ≥ 4. **Trigger:** boot 2; if
+  not restored, A1.5.3's new §28.3 finding. **Owner:** Platform Output.
+- **CONV-DT1 (convention resting on E-DT1).** The boundary reads SEL0\* from
+  `prev_pins`, not from a fresh query; **licensed for PB0–PB3 only**, with PB7
+  always read live at the latch. **Trigger:** any new path that can move
+  PB0–PB3, or E-DT1's own trigger firing. **Owner:** Platform Input.
+
+### A1.5 — Acceptance
+
+**1. The exactness obligation, and what discharges it.** *Every boundary must
+fall at the same colour clock and deliver the same word as the per-CCK model,
+and every pin-derived effect must leave the same state, for every sequence of
+motor events, inserts, ejects, resets and DRESBs.* **This release is a cost
+change; a behavioural difference is a defect, not a trade-off.**
+
+- **The whole of `tests/machine/test_disk_sense.c` re-run unchanged**, as the
+  behavioural floor.
+- **Every behavioural assertion of `test_disk_drive.c` unweakened**, including
+  C-DM11, C-DM13, the step and its refusal and clamp, CHNG\*, the swap test,
+  RDY\*, the two indices exactly **709,408 CCK** apart, the full-track read
+  with no lost word, the contiguous write, every run-end case, the seam,
+  writes-quiet, and two machines byte-identical.
+- **The host Kickstart run re-run:** 131 DSKBLK, 300 rotations, cylinder 71,
+  `bad_sectors = 0` at frame 9,000, plus a **frame-by-frame diff** of
+  `ks_disk_run`'s `[frame N]` lines against `ks_host_medium_9000.log`.
+- **New tests for the mechanism itself**, and no others: I-1 at five moments;
+  **phase across a motor stop** and **across a DRESB**, whose expected colour
+  clock is **computed in the test** as *(motor-on CCK + 1 + held phase)* and
+  never read back from the model; **site B bites** (a RESET while DF0 is
+  selected with a run open ends the run **at the instruction**, and *this test
+  fails if site B is omitted*); **P2 is in the set** (a DDRB write alone);
+  the clock property's new carrier; the bench posture.
+- **`check_drive_event_closure.sh` must be shown to BITE**, by deliberate
+  mutation, one per clause, with the unmutated copy passing first.
+- **The oracle rule:** no test may take its expectation from the new
+  implementation; expected colour clocks are **transcribed arithmetic**
+  (`anchor + k × 112`).
+
+**The one observable difference, disclosed and bounded.** `word` changes
+**111 colour clocks earlier** than it used to: the boundary at `b` delivers W
+and `word` becomes W+1 at `b` itself rather than at `b + 111`. **The value
+delivered at every boundary is identical**; only the instant at which a
+white-box observer *between* boundaries reads the change moves. Its one
+instrumented consumer, `ks_disk_run`'s `index_word0` counter, still counts
+**exactly one per revolution**, but **may differ by ±1 at one frame boundary
+per revolution, never in total.** Gate 4 reads the diff against that bound;
+anything else is a defect. *This is registered so a benign shift cannot be
+read as a regression, or a regression as a shift.*
+
+**2. The board sitting — TWO boots, and the "before" box is already ticked.**
+Both images must **announce their own name on the UART at boot**, so no
+capture can be attributed to the wrong image.
+
+- **Boot 1 — the R0467 standard image** (banner `r0467-rtf3-after`), R-PO
+  +pacing stage, the medium inserted at the run's first drain callback — the
+  configuration R0462's Gate 4 fixed and this release does not touch, so **no
+  `main.c` change is needed for the reading**.
+  - **THE PRIMARY CRITERION: `[R-PO+pacing] busy+output ≥ 115`**, against the
+    recorded **104**.
+  - Read beside it, **not gated**: `none` (against 110, and R0454's
+    138/137/133), `+pacing(capacity)`, `paced(throttle ON)`, `lead_min5_us`.
+  - **Validity (ADR-0052 D4), and the reading is VOID without it:** `none x4`
+    flat within ±1 **and** `throttled = 0x0` throughout.
+  - **Comparability is satisfied by construction:** the same frozen R0375
+    guest, the same 134,784,170 colour clocks, the same standard image. **The
+    only difference between 104 and this reading is the mechanism** — which is
+    exactly why this instrument, and not the D8 counters, is the criterion.
+- **Boot 2 — the R0467 Kickstart image** (banner `r0467-ks`), ADR-0059 D8's
+  boot 2 method: the `[R0454 KS] D8` line at t = 60 s against the 2026-09-16
+  capture, and the 5-second status lines for the **time structure** — the ones
+  that showed the collapse coinciding with Workbench taking the screen, not
+  with t = 0.
+  - **The behavioural floor: `bad_sectors = 0` and AmigaDOS booting off the
+    diskette. A faster machine that reads the disk wrongly fails this
+    release.**
+
+**3. The fork, declared BEFORE the sitting.** Reference posture after the
+prime is 0 / 0 / ≥ 1 (ADR-0056); R0454's board figures were **0 / 0 / 4**.
+
+- **RTF-3 ≥ 115 and counters restored to 0 / 0 / ≥ 4** → the finding is
+  **discharged** and R0467 freezes.
+- **RTF-3 ≥ 115 and counters NOT restored** → the residual is **the
+  Workbench-era workload's own real-time cost**. That is **a new finding under
+  §28.3, and a Platform Output question about the budget under a real desktop
+  — NOT an extension of this release.** R0467 still freezes on its own
+  criterion.
+- **RTF-3 < 115** → **the release has not met its objective**, and the gap is
+  **reported as a gap rather than rounded up**. The cost model and the measured
+  `none` figure say where the remainder went.
+
+**Bare-metal validation on the physical Raspberry Pi 4 is Francesco's alone.**
+This release stops and hands off cleanly at that step.
+
+### A1.6 — Alternatives considered (§7.5)
+
+| # | alternative | why rejected |
+|---|---|---|
+| **A** | **Keep the per-CCK tick and accept the cost** | It fails D4.6's own pre-declared criterion by 11 points (104 vs ≥ 115) and costs the bare machine a fifth of its speed. Francesco's 2026-09-04 ruling makes real-time speed **Historical Fidelity**, not optional optimisation |
+| **B** | **Optimise the tick in place** (early-out on `prev_pins` unchanged) | Still pays the call, the five-bit query and the compare on **every** colour clock, and leaves the cost proportional to the number of drives. It treats a structural defect as a constant factor |
+| **C** | **Compute `word` lazily from a rotation origin at each read**, with no scheduled call at all | Removes a negligible 31.7 k calls/s at the price of making `word` **derived**, turning every white-box reader into arithmetic and every test oracle into a re-derivation |
+| **D** | **A flag set by the CIA, polled per CCK** | Explicitly forbidden by D4.6's A4-C3: the drive must see **each** event's levels **in order**, so a select-then-deselect pair between two boundaries still latches the motor and steps. A flag collapses two events into one |
+| **E** | **Site A only, with no site B** | **Introduces a real defect.** The CIA reset moves all five pins with no PRB/DDRB write (node0153), so a RESET while DF0 is selected would leave `prev_pins` stale and D5.2's run end would fire late. A1.5's site-B test exists to fail on exactly this |
+| **F** | **A chipset → drive call at the CIA write** | Forbidden by A4-C3 and by D4.4's one-way arrows; it would put board wiring inside the chip |
+| **G** | **Avoid `am_drive_dresb`'s new parameter** by any of three routes | All three fail: the caller-must-remember route breaks I-1 on a public entry; zeroing the phase shifts the grid by up to 111 CCK on exactly the RESET-then-restart path Kickstart takes; deferred reconciliation cannot recover the phase and may never run (A1.2 item 7) |
+| **H** | **Read PB7 from `prev_pins` too**, for symmetry with PB0–PB3 | **Unsound:** PBON can move PB7 with no event (node0135), so `prev_pins` is not its live level. CONV-DT1 is deliberately asymmetric for this reason |
+
+**The per-CCK tick itself now moves here from the decision**, with its measured
+cost: **`none` 138/137/133 → 110, `busy+output` 118–130 → 104, at identical
+guest workload** (E-DT3). *It was the right first choice — it is simpler, and
+rotation genuinely needs a clock — and D4.6 pre-declared both the number that
+would retire it and the fallback that would replace it. The number was read
+and it retired it.*
+
+### A1.7 — Register
+
+| item | class | owner | trigger |
+|---|---|---|---|
+| **Drive tick cost: RTF-3 ≥ 1.15× mean (the only go/no-go)** | **DISCHARGED by this amendment** — read 2026-09-16 at **104**, a fail; the fallback is engaged | — | (closed) — was: a Gate 4 reading below it, which engages D4.6's fallback by amendment |
+| **E-DT1** — PB0–PB3 move only through P1–P3; PB7 additionally through PBON paths, consumed only at a SEL0\* edge | established (repository sweep + node0135/node0153) | Platform Input | any new writer of `prb`/`ddrb`/`port_b_input`/`crb`, or a new caller of `am_cia_write`/`am_cia_reset` in `src/` — **guarded by `check_drive_event_closure.sh`** |
+| **E-DT2** — the scheduled boundary reproduces the per-CCK boundary and word exactly | established by derivation | R0467 | D7.1(c)/(d) failing; the `[frame N]` diff differing beyond the disclosed bound |
+| **E-DT3** — the per-CCK tick costs the bare machine about a fifth of its speed (`none` 138/137/133 → 110; `busy+output` 118–130 → 104, identical guest workload) | **established by board measurement 2026-09-16** | — | discharged as a finding; the repair's own reading is A1.5.2 |
+| **H-DT1** — the PBON/SEL0\* sub-CCK race; node01AA's 1.4 µs setup/hold favours the event model | hypothesis; **no behaviour chosen on it** | Platform Input | hardware evidence of the latch's sampling instant; software driving DSKMOTOR\* from CIA-B timer B with PBON |
+| **H-DT2** — ≈80–120 A72 cycles per CCK today, ≈4 after | hypothesis, order confirmed by E-DT3 | R0467 Gate 4 | boot 1 of A1.5.2 |
+| **H-DT3** — removing the per-CCK cost restores the D8 window to 0 / 0 / ≥ 4 | **hypothesis, weaker than RTF-3** | Platform Output | boot 2; if not restored, A1.5.3's new §28.3 finding on the Workbench-era budget |
+| **CONV-DT1** — the boundary reads SEL0\* from `prev_pins`; licensed for PB0–PB3 only by E-DT1, **PB7 always read live** | convention resting on E-DT1 | Platform Input | any new path that can move PB0–PB3; E-DT1's own trigger firing |
+| **Disclosure** — `word` changes 111 CCK earlier than under the per-CCK model; **delivered values identical**. `ks_disk_run`'s `index_word0` may differ by **±1 at one frame boundary per revolution, never in total** | disclosure | R0467 | a `[frame N]` difference outside that bound |
+| **The five changed public surfaces** (A1.2 items 6–7) | **owed — §6.3, Francesco's** | R0467 | A1's ratification; **Gate 3 may not open before it** |
+| **RTF-3 ≥ 1.15× is re-read at R0467's Gate 4**, against the recorded 104, with the D8 counters beside it and A1.5.3's fork declared before the sitting | criterion + pre-declared fork | R0467 Gate 4 | a reading below 115; counters not restored with RTF-3 cleared → a new §28.3 finding |
+| **`AM_DRIVE_WORD_CCK` (112) must still equal `AM_CHIPSET_DSK_WSER_PERIOD`** | invariant, carried from R0462/R0464 **unchanged** | R0462 / R0464 | any change to either figure |
+
+**Where these rows go:** the **active** milestone register,
+`PLATFORM_INPUT_MILESTONE_STATE.md`, at R0467's Gate 5.
+
+### A1.8 — What Francesco is asked to ratify
+
+1. **D4.6's criterion was never read, has now been read, and FAILS — and the
+   fallback is engaged on that evidence.** `busy+output = 104` against the
+   pre-declared **≥ 115**, with the bare machine at **`none` 110** against
+   R0454's **138 / 137 / 133** at identical guest workload, thermal control
+   flat and `throttled = 0x0`. **RTF-3 remains the go/no-go, unchanged at
+   1.15×**, and is re-read at R0467's Gate 4 with the D8 counters beside it
+   and the three-way fork of A1.5.3 declared **before** the sitting.
+2. **The mechanism changes; the behaviour does not.** Pins are sampled at a
+   **closed set of three events** (CIA-B PRB write, DDRB write, the CIA reset
+   at a RESET instruction) instead of every colour clock, and rotation runs on
+   a **word boundary the drive schedules itself** every 112 CCK. **The
+   boundary's work, the mechanism rules, the sense lines, the write path and
+   the 112-CCK period are untouched.**
+3. **THE FIVE CHANGED PUBLIC SURFACES — every one of them yours under §6.3.**
+   *(Gate 0 declared three; Gate 1 established there are five.)*
+   1. **`am_drive_pins_event(drive, chipset, now)`** — new.
+   2. **`am_bus_drive_pins_event(bus)`** — new; the drive is reached through
+      the component that owns the wire, so D3.6's arrow is not broken.
+   3. **`am_drive_next_boundary_cck(drive)`** — new, `static inline`, so the
+      hot compare costs no call and reads no field across the boundary.
+   4. **`am_drive_word_boundary(drive, chipset, now)`** — **replaces
+      `am_drive_tick`, which is removed.**
+   5. **`am_drive_dresb(drive, now)` — gains a `uint64_t now` parameter.**
+      *This is the one to weigh.* The RESET instruction must capture the
+      rotation phase and disarm, which needs `next_boundary_cck − (now + 1)`,
+      and the entry **has no clock** once `cck` is deleted. **Three ways to
+      avoid it were examined and all three fail:** letting site B do the
+      capture leaves a public entry armed with the motor off (I-1 broken);
+      zeroing the phase shifts the word grid by up to 111 CCK on exactly the
+      RESET-then-restart path Kickstart takes; deferring the reconciliation
+      cannot recover the phase and may never run at all.
+4. **Alternative (L) becomes the decision**, and the per-CCK tick moves to the
+   alternatives **with its measured cost** recorded against it.
+5. **The declared cost, stated in advance.**
+   - **What it buys:** the always-paid per-CCK cost falls from **≈165 executed
+     instructions (LTO) to ≈4** — one load and one compare — plus one boundary
+     call per 112 CCK while the motor turns.
+   - **The one observable difference:** `word` changes **111 CCK earlier**;
+     **every delivered value is identical**, and the only instrumented
+     consumer may differ by **±1 at one frame boundary per revolution, never
+     in total.**
+   - **The one behavioural hypothesis:** **H-DT1**, a sub-CCK PBON/SEL0\* race
+     no source describes, no Commodore software provokes, and which node01AA's
+     1.4 µs setup/hold suggests the event model gets **closer** to the
+     hardware. **No behaviour is chosen on it.**
+   - **CONV-DT1's asymmetry:** SEL0\* comes from `prev_pins` (exact for
+     PB0–PB3 by the closure), **but PB7 is always read live**, because PBON can
+     move it with no event.
+   - **One new file** (`check_drive_event_closure.sh`, shown to bite) and one
+     `CMakeLists.txt` line; **`sizeof` re-measured at Gate 3, never
+     predicted**; R0462's frozen specification superseded **by reference**,
+     the frozen file unedited.
+   - **What is NOT promised:** that the D8 counters recover. **RTF-3 is the
+     criterion; H-DT3 is explicitly weaker**, and if RTF-3 clears while the
+     counters do not, that is a **new §28.3 finding on the Workbench-era
+     workload, not an extension of this release.**
+
+**What ratification buys:** the machine gets its headroom back — the
+difference between 1.10× and a model that can carry a real desktop workload in
+real time — at the cost of five public entries and one sub-CCK hypothesis.
+**What it costs if the trade is wrong:** the signature change to
+`am_drive_dresb` is permanent public surface, and H-DT1 is a behavioural
+difference from the ratified per-CCK model that no source can currently
+adjudicate. **If that is not a trade to make on this evidence**, the
+alternative is to leave the per-CCK tick in place and carry a machine that has
+already failed its own pre-declared fidelity criterion by 11 points.
