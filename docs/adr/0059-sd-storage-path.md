@@ -685,3 +685,592 @@ ADR-0060's own rows are not repeated.
 6. **FAT32 only and DD images only.**
    - **Why:** §6.5.
    - **Cost:** other formats are refused with a message.
+
+## Amendment A1 (R0466) — the write path: CONV-SD5 splits, and a write call of more than one block becomes one CMD25 run
+
+- **Status:** **PROPOSED, revision 1, 2026-09-17.** Drafted after R0466's
+  **Gate 1 closed** (`releases/R0466_SD_Write_Speed/specs/sd_write_speed.md`,
+  2026-09-17), on that release's Gate 0 record
+  (`releases/R0466_SD_Write_Speed/docs/research_gate0.md`, 2026-09-16,
+  investigated on the `gate-deep-investigation` subagent under
+  `docs/guides/GATE0_RESEARCH_PROTOCOL.md` and re-verified by the
+  orchestrating session on the code, the pinned FatFs source and the
+  committed captures). **Owed next: a blind Gate 2, then Francesco's
+  ratification** — R0466's single hard stop before Gate 3.
+- **Amends (§24.2 controlled redefinition, declared):** **no decision of this
+  ADR changes its text.** What A1 redefines is **behaviour this project has
+  already validated**, and §24.2 requires that to be done through a controlled
+  release rather than silently:
+  1. the **command sequence** a write-back puts on the card — 1,760 CMD24
+     single-block writes become one counted CMD25 run plus one CMD12
+     (validated on the board on 2026-09-16: the write-back that produced
+     `sha256=cf24d764…63637`, byte-identical to the host's reproduction);
+  2. the **seam's failure semantics** — `disk_write` no longer necessarily
+     reaches the card inside the `disk_write` call, so a device failure can
+     surface at a later flush point and is named by the phase it surfaced in
+     (validated by R0463's Gate 4 host half, 141 storage checks);
+  3. `disk_ioctl(CTRL_SYNC)`, whose ratified-era comment *"Nothing is
+     buffered below this seam"* (`src/hal/rpi4/am_storage_rpi4.c:386`)
+     **inverts and becomes real work**.
+
+  **One honest scope note, rather than a claim of exemption:** §24.2 is
+  titled *Backward Compatibility of Machine Behavior*, and the behaviour
+  redefined here is **HAL platform behaviour**, not emulated machine
+  behaviour — `src/machine/` is untouched by R0466. A1 declares the
+  redefinition under §24.2's discipline anyway, because the behaviour was
+  validated at a Gate 4 on real hardware and the alternative is redefining it
+  without declaring it.
+
+  **What is preserved, and is the point of the release:** D5's in-place
+  whole-image write-back and its `f_write` / `f_sync` / `f_close` sequence
+  (D4's call list is unchanged, and the deferral lives **below** the FatFs
+  seam, not in it); all five guards, guard 2's per-sector whitelist included;
+  the printed SHA-256's meaning; D3's stop points and N = 1; D9's placement;
+  D8's acceptance; CONV-SD1, CONV-SD2, CONV-SD3; and ratification items 1–6
+  above, none of which moves.
+- **Evidence.**
+  - The board capture that fired the trigger:
+    `releases/R0463_SD_Storage_Path/docs/gate4_board/uart_boot2_attempt3_written.txt`
+    — `storage: written stop=5781233us bytes=901120 fsync=0
+    sha256=cf24d7646ecf2a6f…63637 generation=8`.
+  - The host reproduction of the same guest write, and the `unadf` read-back:
+    `releases/R0463_SD_Storage_Path/docs/gate4_board/board_session.md`.
+  - The rule, in full, with every superseded R0463 section cited by line:
+    `releases/R0466_SD_Write_Speed/specs/sd_write_speed.md`.
+
+### A1.0 — Why this amendment is narrow by construction, stated before anything else
+
+**CONV-SD5 is not in this ADR.** `grep -c CONV-SD5` returns **0** in
+`docs/adr/0059-sd-storage-path.md` and **4** in R0463's Gate 1 specification
+(re-verified by the drafting session; Gate 0 §10). The same holds for
+CONV-SD6: **0** here. Both are **approved specifications of a frozen release
+— authority level 3** (§11.1), and their supersession therefore belongs in
+R0466's own Gate 1 specification, where it is complete (§2 there).
+
+So this amendment could have been dropped. It is not, for one reason: **the
+release document promised an ADR amendment and a blind Gate 2 before
+ratification**, and the promise is kept in **narrowed** form rather than
+abandoned — five items, listed in A1.2 and nothing beyond them. What
+ratification buys is that the convention change, the hypothesis it rests on,
+and the two fallbacks are things Francesco has seen and accepted **before**
+the board sitting that decides them, not after.
+
+**Architectural significance: none that needs a fresh architecture pass.** No
+new machine state, no HAL boundary change, no `src/machine/` edit, no new
+register class, no third-party code (Gate 0 §8, §10). The blind Gate 2 this
+amendment owes is the right and sufficient review.
+
+### A1.1 — Why
+
+**The bound this ADR's D7.6 owed was declared at ≤ 5 s and the board
+measured 5.78 s** — `stop=5781233us`, **+15.6 %**. R0463's specification
+names the consequence itself: *"A bound that is exceeded fires CONV-SD5's
+trigger and C-SW1's trigger (a)"* (`R0463 specs:1199`). Both fired.
+
+**The write is correct; only its cost is wrong.** The bytes on the card are
+byte-identical to the host's reproduction of the same guest write, and
+`unadf` 0.7.11a-7+b2 reads the guest's file out of them. Nothing about
+correctness is reopened here.
+
+**The deficit is structural, by measurement, not marginal:**
+
+| quantity | value |
+|---|---|
+| bytes moved | 901,120 (1,760 sectors) |
+| pure transfer, 1-bit at 25 MHz, framed | **0.290 s — 5 % of the stop** |
+| command tokens, both pairs per sector | **≤ 23 ms — 0.4 %** |
+| write cost per sector | **3,285 µs** |
+| read cost per sector, same bytes, boot 1 | **461 µs** |
+| ratio | **7.1×** |
+| needed to come inside the bound | **≤ 2,841 µs/sector** — a 15 % reduction of the per-block program cost |
+
+**Where the time goes, and this corrects a statement already committed.** It
+is **not** the command tokens: it is the card's **per-block program cycle**.
+Each CMD24 leaves the card in `prg`, busy on DAT0, and the next DAT-line
+command cannot start until that clears (E-2). Sending the same bytes as one
+counted CMD25 run is the primary sources' own answer to that (A1.3).
+
+**And one fact defeats CMD25 on its own.** The reference card has **512-byte
+clusters** — every board capture prints `clusters=1760` beside
+`sectors=1760`, so `csize = 1` — and FatFs clips every direct data transfer
+at the cluster boundary (`third_party/fatfs/ff.c:4165`, *"Clip at cluster
+boundary"*). The one `f_write` of 901,120 bytes therefore reaches the seam as
+**1,760 one-sector `disk_write` calls**, and CMD25 with a count of 1 *is*
+CMD24. **The run coalescing is what makes the multi-block command reachable
+at all**, which is why it is part of this amendment and not an
+implementation detail.
+
+### A1.2 — The decisions (five items, and nothing beyond them)
+
+**1. CONV-SD5 becomes CONV-SD5′ + CONV-SD9.**
+
+- **CONV-SD5′ (kept):** **1-bit bus and Default Speed.** ACMD6, CMD6 and
+  CMD11 are never sent; the data clock stays ≤ 25 MHz. *Trigger:* a stop
+  bound exceeded **with the bus term measured as the dominant one** — which
+  is not this finding (it is 5 %).
+- **CONV-SD9 (new):** **a write call of more than one block is one counted
+  CMD25 transfer over a coalesced run** — *Block Count Enable* set and the
+  block count programmed, **Auto CMD disabled**, terminated by an **explicit
+  CMD12** (R1b, Command Type **Abort**) after *Transfer Complete*, followed
+  by the **DAT-line reset** A2 §2.2.6(3) requires after an Abort command and
+  then the existing CMD13, **whose `CURRENT_STATE` must read `tran`**.
+  - **A write call of exactly one block stays CMD24** (§6.5: CMD25 with a
+    count of 1 is CMD24 with extra state).
+  - **Reads stay CMD17, one block per command; CMD18 remains unsent.** Boot 1
+    read the same 1,760 sectors in `stop=811242us`, 6.2× inside its bound.
+  - *Trigger:* H-1, H-2 or H-3 refuted on the board; the **load** stop
+    exceeding its own bound, which this convention does not address.
+
+**2. CONV-SD6 becomes CONV-SD6′ for three waits.** 500 ms becomes **1 s** for
+*Buffer Write Ready* (per block inside a run), the write's *Transfer
+Complete*, and **CMD12's R1b busy**. **CMD7's R1b busy stays 500 ms**, as do
+*Buffer Read Ready*, the read path's *Transfer Complete*, *Command Inhibit
+(DAT)* and the inhibit wait before a clock stop. This is **per command, not a
+global change** to the transfer timeout.
+
+**3. H-1 is registered as a hypothesis whose only discharge is the board.**
+*A CMD25 run over the image's data sectors is programmed by the card as a
+stream, so the per-block program cycle stops serialising and the write-back
+stop falls to ≈ 0.4–1.3 s.* **No primary text quantifies the gain** (A1.3),
+so **the candidate does not fail gracefully**:
+
+| outcome | measured stop | what it means |
+|---|---|---|
+| the card streams | **≈ 0.4–1.3 s** | H-1 confirmed; the bound is met with margin |
+| the card does not stream | **≈ 5.76 s** | H-1 refuted; **nothing changes** — the rule removes ≤ 23 ms of command tokens and nothing else |
+
+There is no intermediate result to tune towards: the removed term is the
+card's own behaviour, not the host's. **Fallbacks, in this order:** ACMD23
+pre-erase, then alternative B (item 5).
+
+**4. The seam defers, and a deferred failure is named by the phase it
+surfaced in (I-seam, I-lba).**
+
+- The seam keeps **one pending run** — a first LBA, a block count and a
+  pointer into the medium — and appends a `disk_write` to it only when
+  contiguous in **both** LBA and buffer address, and only when the buffer
+  lies **inside the medium**. **Guard 2 runs first, per sector, on arrival,
+  before any deferral:** a sector outside the whitelist refuses the
+  write-back whether or not the run it would have joined is ever flushed.
+  **D5 guard 2 is unchanged in substance**, and the whitelist keeps the
+  independence D5 claims for it.
+- **Five flush points, and no others:** a non-contiguous medium write; any
+  window write (FatFs's own buffer — the directory entry); a `disk_read`
+  overlapping the pending run; **`disk_ioctl(CTRL_SYNC)`**; and the disarm.
+  **On a refusal path the pending run is discarded, not written** — the
+  write-back is abandoned, and writing more of it would be the opposite of
+  abandoning it.
+- **`CTRL_SYNC` inverts, by design.** Its comment *"Nothing is buffered below
+  this seam"* becomes false, the call becomes real work, and it returns
+  `RES_ERROR` if the flush fails. This is the one place in the blast radius
+  whose meaning inverts, and it is declared here rather than edited quietly.
+- **Guard 5's phase note.** A device failure inside a flush is named by **the
+  phase it surfaced in** — `write` inside `f_write`, `sync` inside `f_sync`,
+  `close` at the disarm — which is R0463's existing rule (*"Guard 5 names the
+  PHASE that failed"*, `am_storage_rpi4.c:898`) applied to a seam that now
+  defers. **The documented shift:** a run's device failure can surface
+  **later** than the `disk_write` that contributed its sectors. **D5's
+  ratified text stays literally true** — one `f_write` of 901,120 bytes
+  through FatFs, then `f_sync`, then `f_close` — and guard 5 still refuses
+  the completion line.
+- **`lba=` names the failing block (I-lba).** The refusal line's existing
+  `lba=` field carries the LBA **the device failed at**, not the run's first,
+  read through one addition to the injected block device
+  (`uint32_t (*failed_lba)(void *dev)`, **may be NULL**, meaning "the run's
+  first LBA"). The storage unit still includes no `am_sd_rpi4.h` (D9,
+  ADR-0060 S3.4). Over a 1,760-block run the difference between *"the run
+  failed"* and *"block 1,412 failed"* is the difference between a readable
+  capture and an unreadable one.
+
+**5. Alternative B and ACMD23 are registered fallbacks, not work.**
+
+- **ACMD23 pre-erase** (fallback #1) is *"will make a following Multiple
+  Block Write operation faster"* by the primary text — and is **not taken
+  here** because an early-terminated run leaves *"the content of the
+  remaining write blocks … undefined"*, which turns this ADR's registered
+  crash window from *partly old, partly new* into *partly undefined*.
+- **B — write only the changed sectors** (fallback #2) is far more powerful
+  in principle and is rejected **on evidence, not on cost**: the system has
+  no change detector (`generation` counts changed **sectors** and carries
+  **no location**, `src/machine/am_drive.c:418-433`), and — the reason it is
+  registered rather than chosen — **it would break CONV-SD2's
+  identical-layout swap.** D5 guard 1 accepts a card whose layout is
+  identical, and whole-image write-back is what makes that harmless. Writing
+  only the changed sectors would leave every unchanged sector on the card as
+  it found it, so a swapped identical-layout card would end up a **hybrid
+  file** — part this image, part the card's — and the printed SHA-256 would
+  stop describing the card. **B therefore touches ratified text (CONV-SD2,
+  D5) and would need its own ADR amendment**, which is precisely why it is
+  registered with a trigger instead of built here.
+
+**Three Gate 1 decisions recorded here because a reader must be able to check
+them**, and because each could have been made silently:
+
+1. **`state-not-tran` is the 26th block-device code**, named separately.
+   `CURRENT_STATE` is an **S-type** field, which the existing R1 error mask
+   `0xFDF98008` neither covers nor should (R0463 `:534-535`: *"The S-type
+   bits are not checked (for example CURRENT_STATE …)"*). **Folding it into
+   the E-bit code `card-status` would make a capture say something false** —
+   it would report a card-reported error where the card reported none.
+2. **`failed_lba` on the injected block device**, so `lba=` names the failing
+   block over a 1,760-block run (I-lba above).
+3. **`runs=<n>` on the `written` line**, counting **every device write call
+   made during a write-back**. **Pre-declared: 2** on the board — one run of
+   1,760 data blocks and one directory-sector write at `f_sync` — against
+   **1,761** without this release. One integer separates *"the coalescing
+   happened and the card did not stream"* from *"the coalescing did not
+   happen"*, and those two have different fallbacks.
+
+### A1.3 — Why these rules, source by source
+
+**Provenance of every citation below, stated plainly.** Each is **R0466's
+Gate 0 record's own reading, carried unchanged with its section, page
+(**PDF page [printed page]**) and short identifying quote**, and tagged with
+that record's evidence number (E-1…E-10). **This session could not re-open
+the two SD Association PDFs**: they are git-ignored binaries in
+`docs/references/`, and this host has no PDF text tool (`pdftotext`,
+`mutool`, `pdfgrep` and `pypdf` are all absent) and no `pdftoppm`, which the
+file reader needs to render pages. **No citation in this amendment was
+composed here.** PL = *Physical Layer Simplified Specification 9.10*; A2 =
+*SD Host Controller Simplified Specification Part A2 4.20*. **Neither is ever
+committed**, and neither is reproduced at length.
+
+**1. The direction is primary-source text; the size is not** (E-2, E-3).
+
+- Normative: *"Multiple block write command shall be used rather than
+  continuous single write command to make faster write operation"* (PL p. 80
+  [54]).
+- The mechanism: *"The card may provide buffering for block write. This means
+  that the next block can be sent to the card while the previous is being
+  programmed. If all write buffers are full … the DAT0 line will be kept low
+  (BUSY)"* (PL p. 77 [51]).
+- The host side of the cost: *Command Inhibit (DAT)* follows *DAT Line
+  Active*, cleared only *"When the SD card releases write busy of the last
+  data block"* (A2 p. 70 [57]). **Every single-block write therefore
+  serialises one full program cycle.**
+- **The gap is documented, not unread:** PL's Table 4-59 *Timing Values* and
+  §4.12.3's data-write timing diagrams are *"Removed in the Simplified
+  Specification"* (PL p. 162-163 [136-137]). **That is why H-1 is a
+  hypothesis and why only the board discharges it.**
+
+**2. CMD25 and CMD12 are admissible under the existing posture,
+unconditionally** (E-1). CMD25 is class 4, **Mandatory** for memory cards
+(PL Table 4-25, p. 131 [105]: *"Continuously writes blocks of data until a
+STOP_TRANSMISSION follows"*); CMD12 is class 0, Mandatory, R1b. State
+transitions (PL Table 4-35, p. 140 [114]): CMD25 `tran → rcv`; CMD12
+`rcv → prg`, then `prg → tran` — which is what the CMD13 state check
+observes.
+
+**3. Nothing conditions a block-write command on bus width or speed mode**
+(Gate 0 §2, E-1). PL p. 35 [9] states the opposite for the mechanism that
+matters: busy and the CRC status are on DAT0 *"regardless of the number of
+data lines used"*; ACMD6 is the only bus-width mechanism (PL §4.3.1). **So
+CONV-SD3 and both surviving clauses of CONV-SD5 are untouched by CONV-SD9** —
+the two changes are independent, and that independence is the reason
+CONV-SD5 can be split rather than replaced.
+
+**4. How a counted multi-block PIO write is programmed** (E-4, A2 §3.7.2.1,
+p. 184-185 [171-172]): Block Size 512, Block Count N, Transfer Mode with
+*Multi/Single Block Select* and *Block Count Enable* set; then **per block**
+wait *Buffer Write Ready*, clear it, write the block, *"Repeat until all
+blocks are sent"*; then wait *Transfer Complete*. **CONV-SD1's shadowing
+order does not change — only the values written do.**
+
+**5. *Transfer Complete* fires at the end of the counted transfer without any
+CMD12** (E-5: A2 p. 93 [80], p. 69 [56], p. 70 [57]), and nothing conditions
+it on Auto CMD12. This is **H-2**, a register meaning, discharged by the
+board's first run.
+
+**6. Why an explicit CMD12 and not the alternatives** (E-6):
+
+| way to end a CMD25 | why not |
+|---|---|
+| **Auto CMD12** | needs the *Auto CMD Error* interrupt, which `AM_SD_ERROR_STATUS_EN = 0x00FF` masks out (`src/hal/rpi4/am_sd_rpi4.h:204`), plus a new status register and a new recovery flow |
+| **CMD23** (set block count) | **card-optional** (SCR[33]), needs a new ACMD51 data read to discover, and *"If another command follows CMD23, set block count is canceled"* — fragile against this driver's CMD13 discipline |
+| **explicit CMD12** | one command through the **existing** R1b path, one DAT-line reset, one state check. **The smallest change** (§6.5) |
+
+**7. Why the error path must extend** (E-7). Across blocks the error
+semantics change: on a CRC failure *"all further transmitted blocks (in
+multiple block write mode) will be ignored"* (PL p. 79 [53]), and *"Host
+needs to issue CMD12 if any error is detected in the CMD18 and CMD25
+operations"* (PL p. 199 [173]). R0463's error path stops at A2 §3.10.1 steps
+(8)–(9); a run that fails at block *k* leaves a card still inside a
+multi-block write, which step (9) alone does not take out. **Steps (10)–(15)
+therefore run for a data command.** Their **text is transcribed at Gate 3
+beside the code**, section number for section number, exactly as R0463 §1.1
+requires of every A2 field: Gate 0 establishes that the steps exist and what
+they are for, and does not quote them. **Writing their substance here from
+memory would be fabrication (§6.4).**
+
+**8. Why 1 s, and only for three waits** (E-8, E-3). Inside a run, the
+per-block buffer-ready wait now contains the **previous block's block-gap
+busy**, which PL §4.6.2.2 bounds at **250 ms**; the last block's busy and the
+busy after CMD12 are bounded at **500 ms** for SDXC — and the same section
+tells hosts to exceed that figure: *"It is strongly recommended for hosts to
+implement more than 500ms timeout value."* **CONV-SD6's 500 ms therefore sits
+exactly on the boundary the PL says to exceed**, which is a timeout waiting
+to fire on a slow but healthy card.
+
+**9. FatFs already defines the flush point for a write-behind lower layer**
+(E-10, and re-verified in the pinned source by the drafting session):
+`sync_fs` writes the directory window, then calls `disk_ioctl(CTRL_SYNC)`
+under the comment *"Make sure that no pending write process in the lower
+layer"* (`third_party/fatfs/ff.c:1147`). **The deferral is not an invention
+at this seam; it is the shape FatFs's own interface anticipates**, which is
+why I-seam can keep D4's call list and D5's text untouched.
+
+**10. The wait hook keeps N = 1** (E-9). Under PIO the driver returns to its
+own loop for every block, so the hook runs after every block exactly as it
+does today; only DMA would skip it, and *"PIO only"* excludes DMA. **D3's
+analysis stands and is not reopened** — this is a correction to a premise
+written before the research, not a change.
+
+**11. Hypothesis-grade cross-checks, never code donors** (ADR-0060 S4, Gate 0
+§5). U-Boot's `mmc_write.c` / `bcm2835_sdhci.c` take exactly this shape on
+this controller — single block below two, otherwise multi-block, then an
+explicit `STOP_TRANSMISSION` (R1b) and CMD13 polling — and carry
+`SDHCI_QUIRK_BROKEN_R1B` on this SoC, **which is a reason the CMD13 after
+CMD12 stays**. The vendor's `sdhci-iproc.c` forces Auto CMD12 for multi-block
+**reads** on this controller class, which is a reason **not** to touch the
+read path. Neither is authority; both are recorded as hypothesis-grade.
+
+### A1.4 — Hypotheses and conventions
+
+**Hypotheses.**
+
+| id | statement | grade | discharged by |
+|---|---|---|---|
+| **H-1** | a CMD25 run over the image's data sectors is programmed as a **stream**, bringing the stop to ≈ 0.4–1.3 s | the **direction** is primary-source text (PL p. 80 [54]); the **size** is nowhere in either specification (PL p. 162-163 [136-137]) | **the board only**: ≤ 5 s confirms, > 5 s refutes → ACMD23, then B |
+| **H-2** | EMMC2 raises *Transfer Complete* at the end of a counted multi-block PIO write with Auto CMD disabled, and accepts a subsequent CMD12 | register meaning, A2 (E-5) | the board's first run; a timeout at step CMD12 |
+| **H-3** | the card leaves `prg` for `tran` within 1 s of CMD12, so CMD13 reads `tran` | PL Table 4-35 gives the transition, not its duration | the board; `state-not-tran` on a card that works elsewhere |
+
+**Conventions and interpretations.**
+
+| id | statement | class | trigger |
+|---|---|---|---|
+| **CONV-SD5′** | 1-bit bus and Default Speed (CONV-SD5's surviving clauses) | convention | a stop bound exceeded **with the bus term measured as dominant** |
+| **CONV-SD9** | multi-block writes over coalesced runs; explicit CMD12 (Abort), DAT-line reset, CMD13 state check; **reads stay single-block** | convention | H-1/H-2/H-3 refuted; the **load** stop exceeding its bound |
+| **CONV-SD6′** | 1 s for *Buffer Write Ready*, the write's *Transfer Complete* and CMD12's busy; everything else keeps 500 ms | convention | a timeout on a card that works elsewhere |
+| **I-seam** | the seam defers medium-buffer writes into runs and flushes at five points; guard 2 runs **on arrival, before deferral**; a pending run is **discarded** on a refusal path | interpretation | FatFs changing `sync_fs`'s order; a refusal Francesco cannot read back to a block |
+| **I-abort** | the CMD12 following a **completed** run carries Command Type **Abort** and is followed by a DAT-line reset | interpretation | a board observation that the reset disturbs the next command |
+| **I-lba** | the block device reports the LBA it failed at and the seam prints it; `failed_lba` NULL means the run's first LBA | interpretation | a refusal line naming a block that did not fail |
+| **`state-not-tran`** | the 26th block-device code, named **separately** from `card-status` because `CURRENT_STATE` is S-type | interface | the code reported on a card that works elsewhere |
+
+**Two consequences of CONV-SD6′ and CONV-SD9, disclosed here rather than
+discovered later.**
+
+1. **A run has no aggregate bound.** With a per-block wait of 1 s, a
+   pathological card could hold a 1,760-block run far beyond any stop bound —
+   as it could already at 500 ms per block under R0463. Nothing in A1 adds a
+   watchdog, and **that is stated, not fixed**: the machine is stopped for the
+   duration either way, and a bound would be a new mechanism this release has
+   no evidence to size.
+2. **A failed transfer can leave a run partly programmed** — the same class as
+   this ADR's already-registered crash window, now reachable by a card error
+   as well as by power loss, and healed by the next successful write-back
+   exactly as today.
+
+### A1.5 — Acceptance (R0466's Gate 1 §6 defines; its Gate 4 runs)
+
+**Host, in `verify`** — and only what the objective needs (Francesco's
+standing rule: no test that serves no real objective; nothing here re-proves
+R0463's 141 storage and 540 driver checks, all of which are re-run
+unchanged):
+
+- the fake controller gains a **Block Count it honours**, **per-block *Buffer
+  Write Ready***, ***Transfer Complete* after the last block with no Auto
+  CMD12** — which is what makes **H-2 testable on the host as a register
+  meaning** — and a **CMD12 R1b** with a settable `CURRENT_STATE`;
+- a 3-block write issues **one CMD25, not three CMD24s**; a 1-block write
+  still issues **CMD24 and no CMD12**; every expected register word is
+  **computed from the header's own transcribed bit macros, never hard-coded**;
+- CMD12 carries **Abort** and is followed by a **DAT-line reset** and **one
+  CMD13**; a `CURRENT_STATE` other than `tran` fails as **`state-not-tran`**
+  with **no retry**; an error injected at block *k* names block *k*'s LBA and
+  writes no further block;
+- **reads are untouched** (`count[18] == 0` everywhere);
+- **one host image with `csize > 1`**, because the multi-sector seam paths
+  have **never** been exercised — all three existing images are built `-s 1`,
+  so every `disk_read` and `disk_write` the suite has ever made carried one
+  sector;
+- the coalescing itself: a contiguous image produces **one** device call of
+  **1,760 blocks**; a fragmented one **one call per fragment**, in file order;
+  the directory write is its own call, after the data; `runs=` equals the
+  number of calls; a deferred failure is named by its phase with the right
+  `lba=`, and with `failed_lba` NULL names the run's first; **`CTRL_SYNC`
+  flushes**.
+
+**Board — Francesco's, and his alone.** R0463's boot 2 exactly as run on
+2026-09-16, from a freshly prepared working copy, **the capture held open
+until `storage: written` appears**: (1) the stop **≤ 5 s**, the bound R0463
+declared before boot 2, **unchanged and not renegotiated**; (2) the medium
+**byte-identical** to the host's reproduction (`sha256=cf24d764…63637`);
+(3) **`unadf` reads the guest's file out of the card**; (4) **`runs=` on the
+written line, reading 2**. Comparability is declared, not assumed: same
+image, same startup-sequence edit, same guest write of 8 changed sectors, so
+the stop figures are directly comparable and the medium hash is the control
+that says so.
+
+| reading | H-1 | H-2 | H-3 | consequence |
+|---|---|---|---|---|
+| stop ≤ 5 s, `runs=2`, hash matches | **confirmed** | confirmed | confirmed | the bar is met |
+| stop ≈ 5.8 s, `runs=2`, hash matches | **refuted** | confirmed | confirmed | the card does not stream → **ACMD23**, then **B** |
+| a timeout at step CMD12 or CMD13 | — | refuted / — | — / refuted | I-abort or H-3 is wrong: the rule, not the card |
+| `runs=1761` | — | — | — | the coalescing did not happen: a seam defect, not a card finding |
+
+**One classification this table does not carry, and it is owed to the board
+run sheet:** `runs=` between 2 and 1,761 means **the working copy's file is
+fragmented on the card**, not that anything failed — the expected reading is
+*f* + 1 for *f* fragments. The storage unit already records the load-time
+cluster sequence, so **the expected figure can be read from the load capture
+before the sitting** rather than guessed at it. Registered as owed (A1.7).
+
+**Nothing about the board step is performed, simulated or anticipated by any
+session.** The release stops cleanly at it.
+
+### A1.6 — Alternatives considered (§7.5)
+
+| # | alternative | why not, and what would reopen it |
+|---|---|---|
+| **A-direct** | issue CMD25 in the block device without coalescing at the seam | **gains nothing on this card**: `csize = 1` makes every `disk_write` one sector, and CMD25 with a count of 1 *is* CMD24 |
+| **A-seam with the deferral above the seam** | let FatFs see a write-behind buffer | it would amend **D5's** *"one `f_write` … through FatFs"* and **D4's** call list. Kept below the seam so both stay literally true |
+| **ACMD23 pre-erase** | *"will make a following Multiple Block Write operation faster"* (PL p. 80 [54]) | an early-terminated run leaves the remaining blocks *"undefined"* — the crash window becomes *partly undefined* instead of *partly old, partly new*. **Registered as fallback #1** if H-1 fails |
+| **B — write only the changed sectors** | ~99 % of the stop could vanish (the guest touched 8 sectors) | no change detector exists (`generation` carries no location), and it would make CONV-SD2's identical-layout swap produce a **hybrid file**. **Registered as fallback #2**, and it needs its own ADR amendment |
+| **CMD23 / Auto CMD12** | other ways to end a CMD25 | card-optional (SCR[33], needs ACMD51) and a new error-status register plus recovery flow, respectively. **Registered, not built** |
+| **C — 4-bit bus (ACMD6); D — High Speed (CMD6)** | more bandwidth | **confirmed rejected on the measurement**: they scale the **0.290 s** bus term, 5 % of the stop, against a 0.78 s deficit |
+| **E — raise the bound to 6 s** | make the number fit | rejected: Francesco's numeric-trigger rule allows a recorded one-off exception for an **occasional** deficit. This one is **structural**, so the exception does not apply — it would be moving the target |
+| **Drop the amendment entirely** | CONV-SD5 is level-3 text, so nothing here strictly needs ratifying (A1.0) | the release document promised an amendment and a blind Gate 2. Kept, narrowed — so that H-1 and the two fallbacks are accepted **before** the sitting that decides them |
+
+### A1.7 — Register
+
+**Where these rows go:** the **active** milestone register —
+`PLATFORM_INPUT_MILESTONE_STATE.md`, *"Register — the rows this milestone
+owns"* — at R0466's Gate 5. Not this ADR's own Register table above, whose
+rows are unchanged, and not any closed milestone file.
+
+| id / item | class | owner | trigger / discharge |
+|---|---|---|---|
+| **H-1** (the run is programmed as a stream) | hypothesis | Platform Input | the board: ≤ 5 s confirms, > 5 s refutes → ACMD23, then B |
+| **H-2** (*Transfer Complete* on a counted transfer, then CMD12 accepted) | hypothesis (register meaning) | Platform Input | the board's first run; a timeout at step CMD12 |
+| **H-3** (`prg → tran` within 1 s of CMD12) | hypothesis | Platform Input | the board; `state-not-tran` on a card that works elsewhere |
+| **CONV-SD9** | convention | Platform Input | H-1/H-2/H-3 refuted; the load stop over its bound |
+| **CONV-SD5′** | convention | Platform Input | a stop bound exceeded with the bus term dominant |
+| **CONV-SD6′** | convention | Platform Input | a timeout on a card that works elsewhere |
+| **I-seam**, **I-abort**, **I-lba** | interpretations | Platform Input | as A1.4 |
+| **`state-not-tran`**, the 26th code | interface | Platform Input | the code reported on a card that works elsewhere |
+| **ACMD23 pre-erase** | registered fallback #1 | Platform Input | H-1 refuted on the board |
+| **B — write only the changed sectors** | registered fallback #2 (needs its own ADR amendment: CONV-SD2, D5) | Platform Input | H-1 refuted **and** ACMD23 insufficient; a release needing frequent write-backs |
+| **CMD23 / Auto CMD12** | registered, not built | Platform Input | a card or controller that refuses the explicit CMD12 |
+| A run left **partly programmed** by a card error | residual | Platform Input | an image found damaged after a refused write-back |
+| **No aggregate bound on a run** (1 s per block × up to 1,760) | disclosure | Platform Input | a stop that never returns on a failing card |
+| `csize = 1` on the reference card and on R0463's three host images | fact, recorded | Platform Input | discharged by R0466's fourth host image |
+| **The board's expected `runs=`, read from the load capture** (2 if contiguous, *f* + 1 if fragmented) | owed | R0466 board run sheet | the sitting |
+| **A2 §3.10.1 steps (10)–(15)**: numbers established at Gate 0, **text transcribed at Gate 3** | owed | R0466 Gate 3 | Gate 3 |
+| **A2 §2.2.6 Command Type field**, transcribed at Gate 3 — **including whether an Abort command waits *Command Inhibit (DAT)***, which R0466's Gate 1 does not decide and Gate 3 must not inherit silently | owed | R0466 Gate 3 | Gate 3 |
+| The 14-mutation run of `check_r0463_clauses_bite.sh` after the spelling check's three changes (I-SD21's trigger) | owed | R0466 Gate 5 | Gate 5 |
+
+### A1.8 — What Francesco is asked to ratify
+
+**Six points. Each is complete here; none needs the sections above to be
+read first.**
+
+1. **CONV-SD5 splits into CONV-SD5′ and CONV-SD9.**
+   - **What:** the 1-bit bus and Default Speed **stay** (CONV-SD5′). The
+     third clause — *no multi-block commands* — is **replaced**: a write call
+     of more than one block becomes **one counted CMD25 run** over sectors
+     the storage seam has coalesced, ended by an **explicit CMD12** (Abort
+     type), a **DAT-line reset**, and the existing **CMD13, which must now
+     read `CURRENT_STATE == tran`**. One-block writes stay CMD24. **Reads are
+     untouched** (CMD17; CMD18 stays unsent).
+   - **Why:** the primary text is normative on the direction — *"Multiple
+     block write command shall be used rather than continuous single write
+     command to make faster write operation"* — and **nothing in either
+     specification conditions a block-write command on bus width or speed
+     mode**, so the two halves are genuinely separable.
+   - **Alternatives:** Auto CMD12 (a new error-status register and recovery
+     flow); CMD23 (card-optional, needs ACMD51, cancelled by any following
+     command); 4-bit or High Speed (they scale 5 % of the stop).
+   - **Cost:** one new command, one new step, one new error code, one new
+     error field; a ~60-line deferral in the seam. **No new machine state, no
+     `src/machine/` change, no third-party code.**
+2. **CONV-SD6′: 1 s for three write-path waits** — *Buffer Write Ready* per
+   block, the write's *Transfer Complete*, and CMD12's busy. **CMD7's busy
+   and every read-path wait stay 500 ms.**
+   - **Why:** PL §4.6.2.2 bounds the block-gap busy at 250 ms and the last
+     busy at 500 ms, and tells hosts to exceed that figure: *"It is strongly
+     recommended for hosts to implement more than 500ms timeout value."* The
+     current 500 ms sits **exactly on the boundary the specification says to
+     exceed**.
+   - **Cost:** a genuinely stuck card is waited on twice as long per block,
+     and a run carries no aggregate bound (disclosed, not fixed).
+3. **H-1 is registered as a hypothesis, and this release does not fail
+   gracefully.**
+   - **What:** that the card programs a CMD25 run as a **stream**. **No
+     primary text quantifies the gain** — PL's Table 4-59 *Timing Values* is
+     *"Removed in the Simplified Specification"*.
+   - **Therefore:** either the card streams and the stop falls to **≈ 0.4–1.3
+     s**, or it does not and **nothing changes** (the rule removes ≤ 23 ms of
+     command tokens, 0.4 %). There is no partial credit and nothing to tune.
+   - **Only the board discharges it.** The host suite can prove the right
+     commands are issued in the right order over runs of the right length; it
+     cannot prove the card is faster, and it is never asked to.
+   - **What is being accepted:** a release that may deliver the whole gain or
+     none of it, with the fallbacks named in advance — **ACMD23 pre-erase
+     first, then B**.
+4. **The seam defers, and a deferred failure is named by the phase it
+   surfaced in.**
+   - **What:** contiguous medium writes accumulate into one pending run,
+     flushed at five points; **guard 2 still checks every sector on arrival,
+     before any deferral**; a pending run is **discarded**, never written, on
+     a refusal path; **`disk_ioctl(CTRL_SYNC)` inverts** — its *"nothing is
+     buffered below this seam"* becomes false and the call becomes real work;
+     and `lba=` now names **the block the device failed at**, over runs of up
+     to 1,760 blocks.
+   - **Why it is needed at all:** the reference card has **512-byte
+     clusters**, so FatFs hands the seam **1,760 one-sector writes** and CMD25
+     without coalescing would be CMD24 with extra steps.
+   - **§24.2 is invoked** for this and for the command-sequence change: both
+     redefine behaviour validated on the board and in R0463's host suite, and
+     the redefinition is declared rather than made quietly.
+   - **Cost:** one documented shift — a run's device failure can surface
+     **later** than the `disk_write` that contributed its sectors. **D5's
+     ratified text stays literally true** (one `f_write` of 901,120 bytes,
+     then `f_sync`, then `f_close`), D4's call list is unchanged, and guard 5
+     still refuses the completion line.
+5. **B and ACMD23 are registered fallbacks, not work.**
+   - **ACMD23** would make a following multi-block write faster by the
+     primary text, but an early-terminated run leaves the remaining blocks
+     *"undefined"* — worse than the registered crash window. **Trigger:** H-1
+     refuted on the board.
+   - **B — writing only the changed sectors** is the powerful option and is
+     **not chosen**, on evidence: the system has no change detector, and B
+     would make **CONV-SD2's identical-layout swap produce a hybrid file**
+     (part this image, part the card's) and the printed SHA-256 stop
+     describing the card. **That is ratified text, so B would need its own ADR
+     amendment.** **Trigger:** H-1 refuted **and** ACMD23 insufficient.
+6. **Three decisions R0466's Gate 1 made, recorded so they can be checked:**
+   - **`state-not-tran` is a 26th device code**, not folded into
+     `card-status`: `CURRENT_STATE` is an **S-type** field that the R1 error
+     mask deliberately does not cover, and folding it in **would make a
+     capture say the card reported an error when it did not**.
+   - **`failed_lba` on the injected block device** (NULL permitted, meaning
+     the run's first LBA), so a refusal over a 1,760-block run names the
+     failing block.
+   - **`runs=<n>` on the `written` line**, counting every device write call,
+     **pre-declared as 2** on the board against **1,761** without this
+     release — the one integer that separates *"the coalescing happened and
+     the card did not stream"* from *"the coalescing did not happen"*.
+
+**What ratification buys:** the write-back's cost is attacked where the
+measurement says it lives — the card's per-block program cycle, 95 % of the
+stop — using the mechanism the primary specification names for exactly this
+purpose, with the correctness R0463 proved on real hardware kept intact and
+re-checked by the same three criteria.
+
+**What it costs:** a hypothesis this project cannot discharge without the
+board, on a release that returns either the whole gain or none of it; a seam
+that defers, so one class of failure surfaces one phase later than it does
+today; and a doubled per-block timeout. **If that trade is not one Francesco
+wants made on this evidence**, the alternative is to leave the bound
+exceeded and registered — the write is correct either way — until ACMD23 or
+B is built instead.
