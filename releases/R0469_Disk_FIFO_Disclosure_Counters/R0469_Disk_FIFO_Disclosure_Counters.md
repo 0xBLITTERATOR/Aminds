@@ -73,7 +73,29 @@ underran, could not contribute a word to any of it.
 
 ## Status
 
-**OPEN. Gate 0 COMPLETE 2026-09-17** (`docs/research_gate0.md`). **Next: Gate 1.**
+**OPEN. Gate 0 COMPLETE 2026-09-17** (`docs/research_gate0.md`). **Gate 1 CLOSED
+the same day** (`specs/disk_fifo_disclosure_counters.md`). **Next: Gate 3.**
+
+The specification fixes the placement — after `max_step_cck` and **before** the
+`on_status` callback, so the two chipset figures sit with the other chipset
+figures rather than among the HAL-side ones — and keeps ADR-0059 D3's *"the
+status line is not split"* intact.
+
+**It spells the ceiling, which is the whole point of the release.** A value
+below 65535 prints as a plain number; **65535 prints as `65535+`**, on the
+precedent of `main.c:790-795`, where the house already renders a distinguished
+value specially (`min_fresh_segments=none`) rather than printing it bare. The
+difference is that here the value is real and merely pinned, so a word would
+lose it. **An implementation that prints `65535` bare fails the specification
+even though the number is right** — that is criterion **B3**, and it is the one
+a careless change gets wrong.
+
+**Three items carry owners and triggers**, including **R-DC1**, which keeps this
+release honest about what it does not do: it makes the counters *legible*, not
+*exercised*. Their trigger needs a DMACON suspend covering a disk slot at 76
+CCK/word or slower, which no ordinary boot produces — so a capture reading `0/0`
+proves only that the path was not stressed. What changes is that, at last, a
+capture can say something about them at all.
 
 **Which line: `guest.c`**, beside the chipset fields that line already reads —
 `m->chipset.dmacon`, `bplcon0` and `den_color[0]` are printed there today, so
