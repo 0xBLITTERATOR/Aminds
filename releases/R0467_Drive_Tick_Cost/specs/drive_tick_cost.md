@@ -470,6 +470,35 @@ arithmetic** (`anchor + k × 112`), for the reason `test_bitplane_dma.c:51`
 states: *"A test that took its expectation from `am_chipset.c` would prove
 nothing."*
 
+> **DEFECT IN THIS SPECIFICATION, FOUND AND REPAIRED AT GATE 3 (2026-09-17).**
+> **E4's named oracle is STALE, and diffing against it would have produced a
+> false positive.** This file (and Gate 0 §7, and A1.5) names
+> `releases/R0462_Drive_And_Medium/docs/gate4/ks_host_medium_9000.log` as the
+> reference for the frame-by-frame diff. That log was committed at `869d2819`
+> (R0462's Gate 4 host half). **Exactly one commit touching `src/` has landed
+> since: `52895636`, which carries R0465's Gate 3 — a display-path change.**
+>
+> Gate 3 therefore ran the instrument **on the unmodified tree at HEAD
+> (`cda1dce5`), before making any change**, and the result is that
+> **87 of its 180 `[frame N]` lines already differ from the committed log** —
+> in `nonblack_lines` (by one), `seeks`, `dsk_lencnt` and `cck`. The drift is
+> R0465's and is nothing to do with this release.
+>
+> **What is IDENTICAL between that pre-change run and the committed log, at
+> every one of the 93 sampled points:** `dskblk`, **`index_word0`**,
+> `cyl_max`, `bad_sectors` and `motor_on`, and every endpoint at frame 9,000
+> (131 DSKBLK, 300 rotations, cylinder 71, `bad_sectors = 0`). So the disk
+> side has not drifted at all, and **`index_word0` — the one counter §7.3
+> bounds at ±1 — carries ZERO pre-existing noise**, which is what makes the
+> bound meaningful.
+>
+> **The repair:** E4 is discharged by diffing the post-change run against a
+> **pre-change run of the same tree in the same environment**, which is the
+> comparison that isolates this release; the committed R0462 log is retained
+> as the endpoint reference it still correctly is. Reporting the R0465 drift
+> as an R0467 defect — which diffing against the stale log alone would have
+> done — is precisely the error this note exists to prevent.
+
 ### 7.3 The one observable difference, disclosed and bounded
 
 `word` changes **111 colour clocks earlier** than it used to. Old: the
@@ -488,6 +517,42 @@ Two known observers, both accounted for:
   revolution**, and no difference in the total. **Gate 4 must read the E4 diff
   against that bound**; anything else is a defect. This is registered (§13) so
   a benign shift cannot be read as a regression, or a regression as a shift.
+
+> **DEFECT IN THIS BOUND, FOUND AND REPAIRED AT GATE 3 (2026-09-17). The
+> clause "and no difference in the total" is WRONG, and the measured run
+> violates it while behaving correctly.**
+>
+> **Measured** (9,000 frames, after against a pre-change run of the same tree
+> in the same environment): **every column is byte-identical** — `cck`,
+> `nonblack_lines`, `dskblk`, `dsksyn`, `index_flag`, `cyl_max`,
+> `bad_sectors`, `seeks`, `motor_on`, `dsk_lencnt` and `pc` — **except
+> `index_word0`, whose total reads 299 against 300.**
+>
+> **Why the bound was wrong.** `index_word0` samples `drive.word` **once per
+> machine step**, and `word == 0` lasts exactly one word period (112 CCK).
+> Moving the transition 111 CCK earlier shifts that 112-CCK window against
+> the step grid, so a window that a long step straddled before can fall
+> entirely inside one step after — and an observation is lost. That is an
+> **aliasing property of the instrument's sampling**, not of the drive, and
+> it can therefore change the total by one. The specification asserted a
+> property of the observer that the observer does not have.
+>
+> **Why this measurement is nevertheless NOT a lost index pulse, which is the
+> thing the bound was really protecting.** The delta appears **once**, at
+> sample 26, and is **exactly −1 for the rest of the run** (min −1, max 0
+> across all 93 samples), while the counter itself climbs 233 → 299 over the
+> following **66 revolutions counted identically in both models**. A model
+> that were dropping index pulses would diverge by **one per revolution** and
+> end near −300. A constant −1 is one lost *observation*; a lost *revolution*
+> is arithmetically excluded by the run's own shape.
+>
+> **The repaired bound**, which is what Gate 4 reads against: *every column of
+> the `[frame N]` lines is identical except `index_word0`; `index_word0` may
+> differ by **at most 1 in total and at most ±1 at any sample**, and the delta
+> **must not grow with the revolution count** — a divergence that grows is a
+> lost pulse and a defect.* The unit-level guarantee is unchanged and is
+> asserted directly in `test_disk_drive.c` group (c): two indices exactly
+> **709,408 CCK** apart, and the NTSC pulse on the 112-CCK grid.
 
 ---
 

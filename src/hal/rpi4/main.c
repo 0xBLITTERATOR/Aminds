@@ -164,6 +164,15 @@ void kernel_main(uint64_t entry_exception_level);
  * NOT in this total: it is the caller's 901,120-byte object, reached by a
  * pointer (D1), which is why the machine grows by the drive alone.
  *
+ * R0467 (ADR-0061 Amendment A1) re-measured this at its own Gate 3, as
+ * ADR-0054 D5 obliges every release that touches the struct to do, and
+ * THE FIGURE DID NOT MOVE. That is a measured result rather than an
+ * omission: the amendment changes three am_drive_t fields and all three
+ * are size-neutral by construction - rot_cck becomes rot_hold, uint8_t
+ * for uint8_t in the same position, and next_boundary_cck replaces the
+ * removed cck, uint64_t for uint64_t in the same position. The drive
+ * stays 12,840 bytes and the machine 1,333,048.
+ *
  * The bound that actually matters is the second one: whatever the
  * struct's size, it must not fit the reserved stack, or ADR-0016 C10's
  * rule would be advice rather than arithmetic.

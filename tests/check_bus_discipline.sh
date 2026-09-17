@@ -35,7 +35,12 @@
 
 # R0462 (ADR-0061 D4.4) adds a THIRD PARTICIPANT TRANSLATION UNIT to
 # checks (2) and (3): src/machine/am_drive.c, the internal floppy drive,
-# which enter_one_cck ticks once per colour clock after the chipset. The
+# which enter_one_cck enters after the chipset - since R0467 (ADR-0061
+# Amendment A1) at a colour clock the drive SCHEDULES ITSELF rather than
+# once per colour clock. That changes WHEN it is entered and nothing
+# else, so these two participant lists are UNCHANGED: am_drive.c is still
+# called from enter_one_cck, and still calls no am_bus_* or am_cia_*
+# function and dereferences no am_chipset_t field. The
 # lists are explicit precisely so this is a deliberate act - the moment
 # to ask what a new participant may reach. The drive may reach memory
 # through nothing at all (it moves no words itself; the controller's DMA

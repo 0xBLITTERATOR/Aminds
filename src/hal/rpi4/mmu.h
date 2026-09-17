@@ -20,7 +20,12 @@
  * effect when the MMU is disabled."
  *
  * am_machine_t is 1,333,048 bytes - R0464 took it to 1,320,200 with the
- * disk FIFO, and R0462's am_drive_t added 12,848 - (R0398: was 1,310,912 before
+ * disk FIFO, and R0462's am_drive_t added 12,848; R0467 (ADR-0061
+ * Amendment A1) re-measured it at Gate 3 and it did NOT move, because
+ * that amendment's three am_drive_t field changes are size-neutral by
+ * construction (rot_cck -> rot_hold, uint8_t for uint8_t; and
+ * next_boundary_cck replacing the removed cck, uint64_t for uint64_t,
+ * both in the same positions) - (R0398: was 1,310,912 before
  * R0394 added the profile pointer, and 1,310,928 until the R0406-R0418
  * chipset releases grew it; R0426 added the blitter's eighty bytes,
  * R0427 Denise's playfield 5,616, R0428 Denise's sprites 1,872, R0429

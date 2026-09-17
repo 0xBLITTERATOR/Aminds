@@ -8,11 +8,22 @@
  * serializer clock; this is the other side of that boundary - the thing
  * that actually has a motor, a head, a change latch and a diskette.
  *
- * WHAT IT IS, in one sentence: a per-colour-clock participant that
- * samples five CIA-B pins, turns the medium's bytes into the word under
- * the head every 112 colour clocks, hands that word to the controller,
- * stores the words the controller presents, and decodes them back into
- * the medium when the write ends.
+ * WHAT IT IS, in one sentence: a SCHEDULED participant that samples five
+ * CIA-B pins at each discrete event that can move them, turns the
+ * medium's bytes into the word under the head every 112 colour clocks,
+ * hands that word to the controller, stores the words the controller
+ * presents, and decodes them back into the medium when the write ends.
+ *
+ * R0467 (ADR-0061 Amendment A1, RATIFIED 2026-09-17) CHANGED WHEN IT IS
+ * ASKED, AND NOTHING ELSE. It used to be ticked on every colour clock,
+ * which cost about 165 executed instructions 3.5 million times a second
+ * even with the motor off, and failed D4.6's own pre-declared criterion
+ * (RTF-3 read 104 against >= 115). Now it is entered at two kinds of
+ * moment it can name in advance: a WORD BOUNDARY it schedules itself
+ * (am_drive_word_boundary) and each EVENT that can move a pin
+ * (am_drive_pins_event). Every boundary falls at the same colour clock
+ * and delivers the same word as before; the mechanism rules, the
+ * boundary's work, the sense lines and the 112-CCK period are untouched.
  *
  * FIVE THINGS IT DELIBERATELY IS NOT.
  *
@@ -49,6 +60,7 @@
 #define AMINDS_AM_DRIVE_H
 
 #include <stdint.h>
+#include <stddef.h>   /* R0467: NULL, for the inline scheduled-clock accessor */
 #include "aminds/am_status.h"
 #include "aminds/am_timing.h"
 #include "aminds/am_disk_medium.h"
@@ -162,8 +174,28 @@ typedef struct am_drive {
     uint8_t  chng;
     uint8_t  prev_pins;  /* the five pins at the last sample */
 
-    uint8_t  rot_cck;    /* 0..111, the phase inside the current word  */
-    uint16_t word;       /* the word position under the head           */
+    /*
+     * THE HELD PHASE (R0467, A1.2 item 2), 0..111, read ONLY while the
+     * motor is off: the colour clocks from the tick at which the motor
+     * next turns on to that tick's first word boundary. 0 means the first
+     * boundary falls on the motor-on tick itself.
+     *
+     * ARMING LEAVES IT UNCHANGED rather than zeroing it (I-3), and it is
+     * re-derived at every disarm. That is a DETERMINISM statement, not a
+     * tidiness one: two machines driven identically must stay
+     * byte-identical (D7.1(e)), so the field's value while armed must be
+     * defined, and "unchanged" is what defines it.
+     */
+    uint8_t  rot_hold;
+    /*
+     * THE WORD THE NEXT BOUNDARY DELIVERS (R0467) - sharpened from "the
+     * word position under the head", neither renamed nor retyped. THE
+     * VALUE DELIVERED AT EVERY BOUNDARY IS IDENTICAL to the per-CCK
+     * model's; only the instant at which a white-box observer BETWEEN two
+     * boundaries sees it change moves, and it moves 111 colour clocks
+     * earlier. Disclosed and bounded in A1.5.
+     */
+    uint16_t word;
 
     /*
      * THE TRACK BUFFER, sized for NTSC's 6,392 words (12,784 bytes) and
@@ -216,13 +248,26 @@ typedef struct am_drive {
      */
     uint16_t trk_len;
     /*
-     * THE DRIVE'S OWN COUNT OF COLOUR CLOCKS, and it EQUALS the master
-     * clock: the drive is ticked exactly once per colour clock from
-     * enter_one_cck, both start at 0, and am_machine_reset rewinds both.
-     * It exists because am_drive_tick is handed the chipset and not the
-     * clock, and `last_write_cck` has to be in colour clocks.
+     * THE COLOUR CLOCK OF THE NEXT WORD BOUNDARY, or UINT64_MAX while the
+     * motor is off (R0467, A1.2 item 2).
+     *
+     * THE DRIVE HAS NO CLOCK OF ITS OWN any more. It is no longer ticked
+     * once per colour clock, so a field counting those ticks would be a
+     * second, wrong clock; every entry that needs the time is handed it.
+     *
+     * I-1, ARMED IF AND ONLY IF SPINNING: at every entry and exit of
+     * every drive entry, this is UINT64_MAX exactly when `motor` is 0.
+     * IT IS ENFORCED, NOT MERELY STATED (Gate 2, condition C3).
+     * UINT64_MAX is a sentinel zero-initialisation does not produce, so a
+     * drive zero-filled and attached WITHOUT am_drive_init would hold 0
+     * here with its motor off, am_bus_drive_attach would then give it a
+     * valid `trk_len` so the NOT_INITIALIZED guard stops firing, and the
+     * bus's compare would match at master clock 0 - arming a stopped
+     * drive silently and for ever, where the per-CCK model failed loudly
+     * on every tick. am_drive_word_boundary therefore REFUSES when
+     * `motor` is 0, and the bus does not discard that status.
      */
-    uint64_t cck;
+    uint64_t next_boundary_cck;
 } am_drive_t;
 
 /* ------------------------------------------------------------------ *
@@ -245,9 +290,15 @@ typedef struct am_drive {
  *                   flip-flops" (node01AA) and "All drive motors turn
  *                   off after system reset" (Table 8-5) - SO ONLY THE
  *                   MOTOR GOES OFF. The change latch, the head, the
- *                   rotation and the stamp are KEPT: a reset does not
- *                   move a head or eject a diskette. A dirty track is
- *                   decoded first.
+ *                   word, the PHASE and the stamp are KEPT: a reset does
+ *                   not move a head or eject a diskette. A dirty track is
+ *                   decoded first. IT TAKES THE COLOUR CLOCK (R0467):
+ *                   D3.2's "the rotation is kept" is "the phase is kept"
+ *                   under the scheduled boundary, and capturing the phase
+ *                   means evaluating next_boundary_cck - (now + 1), which
+ *                   needs `now`. The entry has no other way to get it -
+ *                   the drive no longer has a clock, and this entry is
+ *                   handed neither the chipset nor the bus (A1.2 item 7).
  *   am_drive_flush  am_machine_shutdown: decode a dirty track, so a
  *                   machine shut down mid-write loses nothing.
  *
@@ -263,32 +314,45 @@ typedef struct am_drive {
  */
 am_status_t am_drive_init(am_drive_t *drive);
 am_status_t am_drive_reset(am_drive_t *drive);
-am_status_t am_drive_dresb(am_drive_t *drive);
+am_status_t am_drive_dresb(am_drive_t *drive, uint64_t now);
 am_status_t am_drive_flush(am_drive_t *drive);
 
 /*
- * ONE COLOUR CLOCK (D4.1). Called from enter_one_cck immediately after
- * am_chipset_tick, and only when a drive is attached and that tick
- * returned AM_OK.
+ * THE SCHEDULED WORD BOUNDARY (D4.1 as A1.2 item 5 replaces it). Called
+ * from enter_one_cck at exactly the point the per-CCK tick was called -
+ * immediately after am_chipset_tick, only on a successful tick - and
+ * ONLY when the master clock equals am_drive_next_boundary_cck below.
  *
  * WHAT HAPPENS, IN ORDER:
- *   1. sample the five pins ONCE (D3.3) and act on their edges: the
- *      motor latch at SEL0*'s falling edge (C-DM11), a step at PB0's
- *      falling edge while SEL0* is low (C-DM3, C-DM13), the side from
- *      PB2. No pulse can be missed: a CIA write is an ESYNC cycle of at
- *      least 5 CCK (ADR-0024 D2), so two edges cannot fall inside one
- *      colour clock;
- *   2. SEL0* going high or the motor going off ENDS a written run,
- *      which decodes it (D5.2);
- *   3. with the motor on, advance the rotation; every 112 CCK a WORD
- *      BOUNDARY falls, and with DF0 selected, the motor on and a
- *      diskette present the boundary synthesises the track if its
- *      identity differs, asks the controller whether it is writing, and
- *      then either STORES the presented word or DELIVERS the word under
- *      the head - never both, because a writing head reads nothing;
- *   4. at word 0 the INDEX pulses (I-DM4: only selected, spinning and
- *      loaded). CIA-B's FLAG edge block has already run this colour
- *      clock, so EXTER is seen ONE CCK LATER - disclosed, not hidden.
+ *   1. the guards. A NULL drive or chipset, a never-initialized
+ *      `trk_len`, a motor that is OFF (I-1, condition C3) and a `now`
+ *      that is not the scheduled clock are each refused rather than
+ *      assumed: the contract is checkable, so it is checked (§7.2);
+ *   2. WITH DF0 SELECTED AND A DISKETTE PRESENT (I-DM5 gates the WORK
+ *      and nothing else), the boundary's own work, UNCHANGED in every
+ *      respect: synthesise the track if its identity differs (D2.2), ask
+ *      the controller whether it is writing, then either STORE the
+ *      presented word or DELIVER the word under the head - never both,
+ *      because a writing head reads nothing - and pulse the INDEX at
+ *      word 0 (I-DM4). CIA-B's FLAG edge block has already run this
+ *      colour clock, so EXTER is seen ONE CCK LATER - disclosed;
+ *   3. `word` advances, AFTER the work: the store, the read and the
+ *      index all refer to the word THIS boundary delivers;
+ *   4. the schedule advances by AM_DRIVE_WORD_CCK.
+ *
+ * STEPS 3 AND 4 HAPPEN WHENEVER THE MOTOR IS ON - selected or not,
+ * loaded or not. The disk keeps turning while the drive is deselected:
+ * Table 8-5's "The drive will 'remember' the state of its motor when it
+ * is not selected".
+ *
+ * WHERE SEL0* COMES FROM, AND WHY IT IS NOT RE-READ (CONV-DT1). The
+ * boundary takes SEL0* from `prev_pins`, not from a fresh
+ * am_chipset_disk_drive_pins call. That is EXACT, not a shortcut: by the
+ * closure argument, no path can move PB0-PB3 without raising an event,
+ * so between two events `prev_pins` IS the live level of those four
+ * pins. THE LICENCE IS PB0-PB3 ONLY - PB7 can move with no event through
+ * the PBON paths, so PB7 is never taken from `prev_pins`. This entry
+ * reads no PB7 at all.
  *
  * A DESELECTED, STOPPED OR EMPTY DRIVE DELIVERS NOTHING (I-DM5), so a
  * read armed on one waits. Both emulators dissent - they deliver words
@@ -296,12 +360,60 @@ am_status_t am_drive_flush(am_drive_t *drive);
  * other in two of the three cases, which is exactly why neither was
  * imported. The interpretation carries a hardware trigger.
  *
- * Params: drive, chipset - both MANDATORY.
- * Returns: AM_OK, AM_ERROR_INVALID_ARGUMENT (either NULL), or whatever
- *          a chipset boundary entry reported (a NULL or uninitialized
- *          chipset).
+ * Params: drive, chipset - both MANDATORY; now - the master clock, which
+ *         must equal the scheduled boundary.
+ * Returns: AM_OK, AM_ERROR_INVALID_ARGUMENT (either NULL, or `now` not
+ *          the scheduled clock), AM_ERROR_NOT_INITIALIZED (never
+ *          initialized, or the motor is off), or whatever a chipset
+ *          boundary entry reported.
  */
-am_status_t am_drive_tick(am_drive_t *drive, struct am_chipset *chipset);
+am_status_t am_drive_word_boundary(am_drive_t *drive, struct am_chipset *chipset,
+                                   uint64_t now);
+
+/*
+ * THE PINS EVENT (D3.3 as A1.2 item 4 replaces it). Called at each
+ * discrete event that can move CIA-B's port B, with `now` the colour
+ * clock the event lands on - a CIA-B PRB write and a CIA-B DDRB write
+ * (hook site A, in am_memory.c's timed_byte_write, after a SUCCESSFUL
+ * write), and the CIA reset at the RESET instruction (hook site B, in
+ * am_machine.c's RESET clause, after am_drive_dresb).
+ *
+ * SITE B IS NOT OPTIONAL: the CIA reset moves all five pins to their
+ * pull-ups with NO PRB or DDRB write (node0153, "The port pins are set
+ * as inputs and port registers to zero (although a read of the ports
+ * will return all highs because of passive pull-ups)"), so a memory-side
+ * hook alone would miss it, and a RESET taken while DF0 is selected
+ * would leave `prev_pins` saying "selected" until the guest's next PRB
+ * write - making D5.2's run end on SEL0* rising fire late.
+ *
+ * It applies D3.4's rules in the same order as the per-CCK tick did, on
+ * the levels RESULTING FROM the event, so C-DM11 and C-DM13 come out
+ * unchanged: SEL0* and PB7 (or PB0) moving in one write latch the motor
+ * (or step) on the value AFTER the write. PB7 is read LIVE here, at the
+ * SEL0*-falling latch and nowhere else.
+ *
+ * It calls no fallible chipset entry, so it can return only AM_OK,
+ * AM_ERROR_INVALID_ARGUMENT or AM_ERROR_NOT_INITIALIZED.
+ */
+am_status_t am_drive_pins_event(am_drive_t *drive, struct am_chipset *chipset,
+                                uint64_t now);
+
+/*
+ * THE SCHEDULED CLOCK, for the bus's hot compare (A1.2 item 6).
+ *
+ * It is `static inline` DELIBERATELY: enter_one_cck runs this on every
+ * colour clock, so the compare must cost one load and one compare and no
+ * call - which is the whole saving this release exists for - while
+ * am_bus.c still reads the drive through a NAMED ENTRY rather than
+ * reaching into am_drive_t for a field.
+ *
+ * A NULL DRIVE ANSWERS UINT64_MAX, so it can never match a real colour
+ * clock and the bench posture needs no second test.
+ */
+static inline uint64_t am_drive_next_boundary_cck(const am_drive_t *drive)
+{
+    return (drive == NULL) ? UINT64_MAX : drive->next_boundary_cck;
+}
 
 /*
  * THE FOUR SENSE LINES AS A VALUE (D3.6), for a SELECTED DF0 - applying
@@ -322,8 +434,8 @@ uint8_t am_drive_sense_bits(const am_drive_t *drive);
 /*
  * THE PROFILE'S TRACK LENGTH, set once at the wiring site (Gate 3's
  * amendment to specification §1.3, which records why the ratified entry
- * list could not carry it: am_drive_tick is handed the chipset, and the
- * chipset stores no video standard).
+ * list could not carry it: the drive's boundary entry is handed the
+ * chipset, and the chipset stores no video standard).
  *
  * Its ONE caller is am_bus_drive_attach, with the clock the bus is
  * already wired to. The two figures live in am_drive.c and nowhere

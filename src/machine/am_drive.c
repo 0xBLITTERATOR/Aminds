@@ -17,9 +17,12 @@
  * am_chipset_disk_output, am_chipset_disk_input and
  * am_chipset_disk_index - and no chipset or memory translation unit
  * reads an am_drive_t field in return. tests/machine/test_disk_drive.c
- * checks both directions, and this file joins
- * tests/check_bus_discipline.sh's participant lists because it is now a
- * per-colour-clock participant in the bus's terminating chain.
+ * checks both directions, and this file is in
+ * tests/check_bus_discipline.sh's participant lists because it is a
+ * SCHEDULED participant in the bus's terminating chain - R0467 (ADR-0061
+ * Amendment A1) changed it from a per-colour-clock one, which is a change
+ * of WHEN it is entered and of nothing else. Those lists are unchanged:
+ * am_drive.c is still called from enter_one_cck, just not on every clock.
  */
 #include "aminds/am_drive.h"
 #include "aminds/am_chipset.h"
@@ -472,7 +475,8 @@ static void end_run(am_drive_t *drive)
  * and the propagation exists for the bench caller that passes a bare
  * chipset.
  */
-static am_status_t word_boundary(am_drive_t *drive, struct am_chipset *chipset)
+static am_status_t word_boundary(am_drive_t *drive, struct am_chipset *chipset,
+                                 uint64_t now)
 {
     am_status_t status;
     int writing = 0;
@@ -515,7 +519,7 @@ static am_status_t word_boundary(am_drive_t *drive, struct am_chipset *chipset)
                 drive->wspan_len++;      /* saturates at one revolution (D5.1) */
             }
             drive->wspan_last = drive->word;
-            drive->last_write_cck = drive->cck;
+            drive->last_write_cck = now;
         } else {
             /*
              * NOTHING PRESENTED WHILE THE GATE IS ON: a C-F2 gap, a shut
@@ -593,6 +597,16 @@ am_status_t am_drive_init(am_drive_t *drive)
     drive->chng = 1u;
     drive->prev_pins = (uint8_t)AM_DRIVE_PINS_AT_RESET;
     drive->trk_len = (uint16_t)AM_DRIVE_TRACK_WORDS_PAL;
+    /*
+     * DISARMED, and it must be written EXPLICITLY (R0467, I-1): the
+     * memset above makes every field zero, and zero is a perfectly good
+     * colour clock. UINT64_MAX is the sentinel precisely because
+     * zero-initialisation cannot produce it, so a drive that reached the
+     * bus without this line would arm at master clock 0 with its motor
+     * off. `rot_hold` is left at the memset's zero: the first boundary
+     * after a motor-on falls on the motor-on tick itself.
+     */
+    drive->next_boundary_cck = UINT64_MAX;
     return AM_OK;
 }
 
@@ -619,7 +633,7 @@ am_status_t am_drive_reset(am_drive_t *drive)
     drive->cyl = 0u;
     drive->side = 0u;
     drive->prev_pins = (uint8_t)AM_DRIVE_PINS_AT_RESET;
-    drive->rot_cck = 0u;
+    drive->rot_hold = 0u;
     drive->word = 0u;
     drive->trk_valid = 0u;
     drive->trk_dirty = 0u;
@@ -631,11 +645,17 @@ am_status_t am_drive_reset(am_drive_t *drive)
     drive->recording = 0u;
     drive->last_write_cck = 0u;
     drive->bad_sectors = 0u;
-    drive->cck = 0u;
+    /*
+     * DISARMED with the motor (I-1). am_machine_reset restores the whole
+     * power-up posture - `prev_pins` to $8F included - in the same call
+     * that rewinds the master clock, which is why this entry needs no
+     * event and no `now`: the armed-at-an-old-CCK hazard cannot arise.
+     */
+    drive->next_boundary_cck = UINT64_MAX;
     return AM_OK;
 }
 
-am_status_t am_drive_dresb(am_drive_t *drive)
+am_status_t am_drive_dresb(am_drive_t *drive, uint64_t now)
 {
     if (drive == NULL) {
         return AM_ERROR_INVALID_ARGUMENT;
@@ -659,6 +679,25 @@ am_status_t am_drive_dresb(am_drive_t *drive)
      * after RESET is stored.
      */
     end_run(drive);
+    /*
+     * THE PHASE IS CAPTURED AND THE SCHEDULE DISARMED (R0467). D3.2's
+     * "the rotation is kept" becomes "the phase is kept", which is the
+     * same physical statement about a stopped disk: the surface does not
+     * rewind when the motor stops, so the grid must resume where it left
+     * off. THIS IS WHY THE ENTRY TAKES THE CLOCK (A1.2 item 7) - the
+     * capture is next_boundary_cck - (now + 1), and `now + 1` is the
+     * colour clock at which the per-CCK model's drive would first have
+     * seen the reset. The difference is in 0..111 by I-2, so the uint8_t
+     * cannot truncate.
+     *
+     * GUARDED ON THE MOTOR, because with it already off the schedule is
+     * already disarmed and the subtraction would compute
+     * UINT64_MAX - (now + 1) and truncate that into `rot_hold`.
+     */
+    if (drive->motor != 0u) {
+        drive->rot_hold = (uint8_t)(drive->next_boundary_cck - (now + 1u));
+        drive->next_boundary_cck = UINT64_MAX;
+    }
     drive->motor = 0u;
     return AM_OK;
 }
@@ -672,7 +711,8 @@ am_status_t am_drive_flush(am_drive_t *drive)
     return AM_OK;
 }
 
-am_status_t am_drive_tick(am_drive_t *drive, struct am_chipset *chipset)
+am_status_t am_drive_pins_event(am_drive_t *drive, struct am_chipset *chipset,
+                                uint64_t now)
 {
     uint8_t pins;
     uint8_t prev;
@@ -695,17 +735,28 @@ am_status_t am_drive_tick(am_drive_t *drive, struct am_chipset *chipset)
     }
 
     /*
-     * THE DRIVE'S OWN COLOUR CLOCK, first: this tick is the machine's
-     * n-th, am_timing_tick has already made timing->cck n, and the two
-     * must agree for `last_write_cck` to mean what R0463 reads it as.
-     */
-    drive->cck++;
-
-    /*
-     * THE PINS, SAMPLED ONCE (D3.3). No edge can be missed between two
-     * samples: a CIA write is an ESYNC cycle of at least 5 CCK (ADR-0024
-     * D2), and the other paths that move PB0-PB3 or PB7 - a DDRB write,
-     * the CIA reset at a RESET instruction - are at least as far apart.
+     * THE PINS, SAMPLED AT THE EVENT (D3.3 as A1.2 item 4 replaces it) -
+     * the same named chipset query as before, called at each discrete
+     * event that can move the pins instead of on every colour clock.
+     *
+     * NO EDGE CAN BE LOST, and the argument is now a CLOSURE rather than
+     * a timing one. PB0-PB3 move only through a CIA-B PRB write, a CIA-B
+     * DDRB write and the CIA reset at a RESET instruction: `prb` and
+     * `ddrb` are written only inside am_cia.c, `port_b_input` is the
+     * constant $FF with no setter, am_cia_write has one caller in src/
+     * and am_cia_reset one enclosing function, and PBON reaches only PB6
+     * and PB7 (node0135: "PB6 for timer A and PB7 for timer B. This
+     * function overrides the DDRB control bit").
+     * tests/check_drive_event_closure.sh guards every clause of that,
+     * because a future second writer of `prb` would be silent, plausible
+     * and wrong.
+     *
+     * THE ESYNC ARGUMENT IS RETIRED, NOT CONTRADICTED. D3.3 used to argue
+     * that no step pulse is missed because a CIA write is an ESYNC cycle
+     * of at least 5 CCK (ADR-0024 D2), so two edges cannot fall inside
+     * one colour clock. That was true and remains true; under this rule
+     * it is simply no longer load-bearing, because each event is seen ON
+     * ITS OWN, IN ORDER, however close together the events fall.
      */
     pins = am_chipset_disk_drive_pins(chipset);
     prev = drive->prev_pins;
@@ -722,8 +773,17 @@ am_status_t am_drive_tick(am_drive_t *drive, struct am_chipset *chipset)
      * transition of its SELxB- signal".
      *
      * C-DM11: when SEL0* and PB7 change in the SAME PRB write, the latch
-     * takes the value AFTER the write - which is what sampling the pins
-     * once, after the write, gives for free.
+     * takes the value AFTER the write - which is what judging the event
+     * on the levels it produced gives for free, exactly as sampling once
+     * after the write did.
+     *
+     * PB7 IS READ LIVE HERE, from `pins`, and this is the one asymmetry
+     * in the model (CONV-DT1). SEL0* and the other PB0-PB3 lines may be
+     * taken from `prev_pins` between events, because the closure above
+     * makes `prev_pins` their live level; PB7 may NOT, because PBON can
+     * move it with no event at all. This is the only place PB7 is
+     * consumed, and it is consumed at a SEL0* falling edge - which is
+     * always one of the three events, where the live level is here.
      */
     if (!sel0_prev && sel0_now) {
         drive->motor = (uint8_t)(((pins & AM_DRIVE_PIN_MOTOR) == 0u) ? 1u : 0u);
@@ -785,26 +845,101 @@ am_status_t am_drive_tick(am_drive_t *drive, struct am_chipset *chipset)
     }
 
     /*
-     * ROTATION (G2b): one word every 112 colour clocks while the motor
-     * turns. The disk spins whether or not the drive is selected - only
-     * the BOUNDARY'S WORK is gated, which is I-DM5: a deselected,
-     * stopped or empty drive delivers no words, so a read armed on one
-     * waits.
+     * THE SCHEDULE (A1.2 item 5), with t = now + 1 - the colour clock at
+     * which the per-CCK model's drive would first have seen this event.
+     * `t` is the right anchor because the write lands AFTER
+     * am_bus_cpu_cycle has elapsed the whole ESYNC duration, so
+     * enter_one_cck has ALREADY COMPLETED for colour clock `now`; and at
+     * the RESET clause the next enter_one_cck is likewise at now + 1.
+     *
+     * ONLY THE TWO MOTOR TRANSITIONS MOVE IT. A SEL0* fall with the motor
+     * already on and PB7 still low re-takes the same value and rotation
+     * never stopped, so the schedule is left alone - which is what keeps
+     * the word grid exact across a deselect and reselect.
+     *
+     * WHY THIS IS EXACT. Under the per-CCK model a boundary fell at the
+     * tick whose entry phase was 0, so with a phase r frozen at motor-on
+     * tick m the first boundary was at m + ((112 - r) mod 112); that is
+     * precisely m + rot_hold, because rot_hold is re-derived at each
+     * disarm as next_boundary_cck - t and is therefore already the
+     * remaining distance to the next boundary. A boundary due at t is
+     * also correctly SUPPRESSED when this event stops the motor, because
+     * the disarm below happens before that enter_one_cck runs.
      */
-    if (drive->motor != 0u) {
-        if (drive->rot_cck == 0u && sel0_now && drive->medium != NULL) {
-            am_status_t status = word_boundary(drive, chipset);
+    if (!motor_was_on && drive->motor != 0u) {
+        drive->next_boundary_cck = (now + 1u) + (uint64_t)drive->rot_hold;
+    } else if (motor_was_on && drive->motor == 0u) {
+        drive->rot_hold = (uint8_t)(drive->next_boundary_cck - (now + 1u));
+        drive->next_boundary_cck = UINT64_MAX;
+    }
+    return AM_OK;
+}
 
-            if (status != AM_OK) {
-                return status;
-            }
-        }
-        drive->rot_cck++;
-        if (drive->rot_cck >= (uint8_t)AM_DRIVE_WORD_CCK) {
-            drive->rot_cck = 0u;
-            drive->word = (uint16_t)((drive->word + 1u) % drive->trk_len);
+am_status_t am_drive_word_boundary(am_drive_t *drive, struct am_chipset *chipset,
+                                   uint64_t now)
+{
+    if (drive == NULL || chipset == NULL) {
+        return AM_ERROR_INVALID_ARGUMENT;
+    }
+    if (drive->trk_len != (uint16_t)AM_DRIVE_TRACK_WORDS_PAL
+            && drive->trk_len != (uint16_t)AM_DRIVE_TRACK_WORDS_NTSC) {
+        return AM_ERROR_NOT_INITIALIZED;   /* never initialized - as above */
+    }
+    /*
+     * I-1 ENFORCED (Gate 2, condition C3), and this guard is the reason
+     * the invariant is a property of the code rather than a promise.
+     * UINT64_MAX is a sentinel zero-initialisation cannot produce, so a
+     * zero-filled drive that reached the bus without am_drive_init would
+     * hold 0 here with its motor off and match the compare at master
+     * clock 0 - a disk spinning with its motor off, silently and for
+     * ever. The per-CCK model failed loudly on every tick; this refuses
+     * just as loudly, and the bus does not discard the status.
+     */
+    if (drive->motor == 0u) {
+        return AM_ERROR_NOT_INITIALIZED;
+    }
+    /*
+     * The contract is checkable, so it is checked rather than assumed
+     * (§7.2): this entry may be called only at the clock it named.
+     */
+    if (now != drive->next_boundary_cck) {
+        return AM_ERROR_INVALID_ARGUMENT;
+    }
+
+    /*
+     * THE WORK IS GATED, THE ROTATION IS NOT - I-DM5, exactly as the
+     * per-CCK tick's own `if` was: a deselected, stopped or empty drive
+     * delivers no words, so a read armed on one waits, but the disk keeps
+     * turning ("The drive will 'remember' the state of its motor when it
+     * is not selected", Table 8-5).
+     *
+     * SEL0* COMES FROM `prev_pins` (CONV-DT1), which is exact rather than
+     * a shortcut: by the closure argument no path can move PB0-PB3
+     * without raising an event, so between two events `prev_pins` IS the
+     * live level of those four pins. No PB7 is read here.
+     */
+    if ((drive->prev_pins & AM_DRIVE_PIN_SEL0) == 0u && drive->medium != NULL) {
+        am_status_t status = word_boundary(drive, chipset, now);
+
+        if (status != AM_OK) {
+            /*
+             * The schedule is NOT advanced on a failure, which is what
+             * the per-CCK model did too: it returned before its own
+             * rotation step, so a faulting boundary left the position
+             * exactly where it was.
+             */
+            return status;
         }
     }
+
+    /*
+     * AFTER the work, never before: the store, the read and the index all
+     * refer to the word THIS boundary delivers. This is the one
+     * observable difference from the per-CCK model - `word` now changes
+     * 111 colour clocks earlier - and every DELIVERED VALUE is identical.
+     */
+    drive->word = (uint16_t)((drive->word + 1u) % drive->trk_len);
+    drive->next_boundary_cck += (uint64_t)AM_DRIVE_WORD_CCK;
     return AM_OK;
 }
 

@@ -576,7 +576,9 @@ typedef struct am_bus {
      * am_bus_reset, whose bookkeeping-only contract is unchanged.
      *
      * NULL IS THE BENCH POSTURE, not an error: a bus composed without a
-     * machine has no drive, enter_one_cck skips the drive tick, and
+     * machine has no drive, enter_one_cck's scheduled compare can never
+     * match one (am_drive_next_boundary_cck answers UINT64_MAX for a NULL
+     * drive), am_bus_drive_pins_event returns AM_OK, and
      * am_bus_drive_sense_bits answers with ADR-0055's ratified $38 - so
      * every existing suite behaves exactly as it did.
      *
@@ -867,5 +869,28 @@ am_status_t am_bus_drive_attach(am_bus_t *bus, struct am_drive *drive);
  * uninitialized bus answers the same $38.
  */
 uint8_t am_bus_drive_sense_bits(const am_bus_t *bus);
+
+/*
+ * R0467 (ADR-0061 Amendment A1) - RAISE THE DRIVE'S PIN EVENT, from the
+ * two hook sites that can move CIA-B's port B: am_memory.c's
+ * timed_byte_write after a SUCCESSFUL CIA-B PRB or DDRB write, and
+ * am_machine.c's RESET clause after am_drive_dresb.
+ *
+ * It exists for the reason am_bus_drive_sense_bits exists: the drive is
+ * reached through the component that owns the wire, so am_memory.c gains
+ * no `bus->drive` dereference and no am_drive_t field read, and D3.6's
+ * one-way arrow is untouched.
+ *
+ * SITE B IS NOT OPTIONAL. The CIA reset moves all five pins to their
+ * pull-ups with no PRB or DDRB write (node0153), so a memory-side hook
+ * alone would miss it and D5.2's run end on SEL0* rising would fire late.
+ *
+ * WITH NO DRIVE ATTACHED it returns AM_OK, not an error - a bus composed
+ * without a machine has no drive, and every suite that predates R0462
+ * writes CIA-B PRB through such a bus. Total: a NULL or uninitialized bus
+ * answers AM_OK too. A drive that is present and refuses propagates its
+ * status.
+ */
+am_status_t am_bus_drive_pins_event(am_bus_t *bus);
 
 #endif /* AMINDS_AM_BUS_H */

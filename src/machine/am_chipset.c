@@ -3441,6 +3441,11 @@ am_status_t am_chipset_disk_sense(am_chipset_t *chipset, uint8_t sense_bits)
  * CIA-B through a NAMED CHIPSET ENTRY rather than selecting a chip
  * internal from outside the boundary (ADR-0023 D6).
  *
+ * R0467 (ADR-0061 Amendment A1): THIS QUERY IS UNCHANGED, and is now
+ * called AT THE EVENTS that can move the pins rather than on every
+ * colour clock. Nothing about what it answers depends on when it is
+ * asked.
+ *
  * THE PINS ARE READ FIVE TIMES THROUGH ONE SPELLING, am_cia_port_b_pin,
  * which is prb_read and therefore agrees with what a program reading PRB
  * would see, PBON override included (node0135). PB4-PB6 are left 0: they

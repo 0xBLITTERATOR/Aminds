@@ -113,19 +113,34 @@ static am_status_t enter_one_cck(am_bus_t *bus, struct am_memory *storage)
      * faulting chipset has no boundary state worth sampling, and the
      * drive would then read pins from a chip that just failed.
      *
-     * IT IS A PARTICIPANT LIKE ANY OTHER (ADR-0015 D4's step (2)), and
-     * the NULL test is the bench posture, not an error: a bus composed
-     * without a machine has no drive, and every suite that predates this
-     * release runs bit-identically.
+     * R0467 (ADR-0061 Amendment A1) - IT IS A SCHEDULED PARTICIPANT, and
+     * this is the line the whole release exists for. The drive used to be
+     * TICKED here on every colour clock: five pin bits sampled about 3.5
+     * million times a second, roughly 165 executed instructions under
+     * LTO, EVEN WITH THE MOTOR OFF. That cost was ADR-0061 D4.6's, gated
+     * on RTF-3 >= 1.15x - and when the criterion was finally read it
+     * FAILED at 104, with the bare machine down from 138/137/133 to 110
+     * at identical guest workload. The fallback D4.6 pre-declared is now
+     * engaged: the drive names the colour clock at which it next wants to
+     * be entered, and the always-paid cost here is ONE LOAD AND ONE
+     * COMPARE.
      *
-     * WHAT IT COSTS WHEN THERE IS A DRIVE: five pin bits sampled per
-     * colour clock, about 3.5 million times a second, even with the
-     * motor off. That cost is ADR-0061 D4.6's, measured at Gate 4
-     * against RTF-3 >= 1.15x, with event-sampled pins as the named
-     * fallback if it fails.
+     * THE COMPARE IS AN EQUALITY, AND A `>=` IS FORBIDDEN (I-4). Equality
+     * is safe only because enter_one_cck is entered exactly once for
+     * every colour clock, from its three call sites; a `>=` would HIDE a
+     * missed clock instead of failing on it.
+     *
+     * am_drive_next_boundary_cck is `static inline` and answers
+     * UINT64_MAX for a NULL drive, so the bench posture - a bus composed
+     * without a machine - can never match a real colour clock and needs
+     * no separate NULL test. The status is NOT discarded: a drive that
+     * refuses (a never-initialized one, or one armed with its motor off)
+     * must keep propagating out of enter_one_cck exactly as it did when
+     * the per-CCK tick refused.
      */
-    if (bus->drive != NULL) {
-        status = am_drive_tick(bus->drive, bus->chipset);
+    if (bus->timing->cck == am_drive_next_boundary_cck(bus->drive)) {
+        status = am_drive_word_boundary(bus->drive, bus->chipset,
+                                        bus->timing->cck);
         if (status != AM_OK) {
             return status;
         }
@@ -846,6 +861,30 @@ uint8_t am_bus_drive_sense_bits(const am_bus_t *bus)
         return 0x38u;
     }
     return am_drive_sense_bits(bus->drive);
+}
+
+/*
+ * R0467 (ADR-0061 Amendment A1) - RAISE THE DRIVE'S PIN EVENT.
+ *
+ * Its two callers are the two hook sites: am_memory.c's timed_byte_write
+ * after a successful CIA-B PRB or DDRB write, and am_machine.c's RESET
+ * clause after am_drive_dresb. The drive is reached THROUGH THE
+ * COMPONENT THAT OWNS THE WIRE, exactly as am_bus_drive_sense_bits does
+ * above: a direct am_memory.c -> am_drive.c call would put a device
+ * dereference inside the memory unit and break D3.6's one-way arrow.
+ *
+ * AM_OK FOR A BUS WITH NO DRIVE, deliberately, in the sense-bits idiom:
+ * a bus composed without a machine has no drive, and every suite that
+ * predates R0462 writes CIA-B PRB through such a bus. An error there
+ * would change behaviour in eighteen suites that have nothing to do with
+ * this release. A drive that is present but refuses still propagates.
+ */
+am_status_t am_bus_drive_pins_event(am_bus_t *bus)
+{
+    if (bus == NULL || !bus->initialized || bus->drive == NULL) {
+        return AM_OK;               /* the bench posture, not an error */
+    }
+    return am_drive_pins_event(bus->drive, bus->chipset, bus->timing->cck);
 }
 
 am_status_t am_bus_trace_compare(const am_bus_trace_t *a,

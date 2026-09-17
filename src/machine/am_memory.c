@@ -684,6 +684,33 @@ static void timed_byte_write(am_memory_t *memory, uint32_t address, uint8_t valu
             (void)am_memory_set_overlay(memory,
                                         am_cia_port_a_pin(&memory->chipset->cia_a, 0u));
         }
+        /*
+         * R0467 (ADR-0061 Amendment A1) - HOOK SITE A, the drive's pin
+         * event. A CIA-B PRB or DDRB write is one of the three paths that
+         * can move DF0's five pins, and since R0467 the drive is told at
+         * the event instead of sampling every colour clock.
+         *
+         * AFTER THE WRITE, NEVER BEFORE: the drive must see the levels
+         * the write produced, which is what keeps C-DM11 and C-DM13
+         * identical - SEL0* and PB7 (or PB0) moving in one write latch
+         * the motor (or step) on the value after it.
+         *
+         * ONLY ON A SUCCESSFUL WRITE: the early return above already
+         * means "no write happened: nothing to re-derive", and that is as
+         * true of the pins as it is of the overlay.
+         *
+         * THROUGH THE BUS, exactly as the sense lines cross one function
+         * away (am_bus_drive_sense_bits): this file gains no `bus->drive`
+         * dereference and reads no am_drive_t field, so D3.6's and D4.4's
+         * one-way arrows are untouched. The status is discarded in the
+         * shape this clause already uses for am_memory_set_overlay, and
+         * for the same structural reason: on a composed machine the entry
+         * is total, and on a bench bus with no drive it returns AM_OK.
+         */
+        if (cia == &memory->chipset->cia_b
+                && (reg == AM_CIA_REG_PRB || reg == AM_CIA_REG_DDRB)) {
+            (void)am_bus_drive_pins_event(memory->bus);
+        }
         return;
     }
     storage_byte_write(memory, resolve_timed_cycle(memory, address), value);

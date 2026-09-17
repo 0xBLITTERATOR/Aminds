@@ -3313,6 +3313,8 @@ add_custom_target(verify
     COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_denise_structure.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0452 disk sense structural check..."
     COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_disk_sense_structure.sh
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0467 drive event-closure structural check..."
+    COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_drive_event_closure.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running Custom Chipset - Denise part 2, the sprite serializers, attachment, video priority and the merge: the model first non-transitive priority resolver - test suite..."
     COMMAND $<TARGET_FILE:test_denise_sprites>
     COMMAND ${CMAKE_COMMAND} -E echo "Running Custom Chipset - Denise part 3, collision detection: the model first pixel-derived software-readable state and its first read-and-clear register - test suite..."

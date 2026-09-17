@@ -106,6 +106,12 @@ static double seconds_since(clock_t started)
 #define CIAB_DDRB    CIAB_REG(AM_CIA_REG_DDRB)
 #define CIAB_ICR     CIAB_REG(AM_CIA_REG_ICR)
 #define CIAA_PRA     (0x00BFE001u + ((uint32_t)AM_CIA_REG_PRA << 8))
+#define CIAA_DDRA    (0x00BFE001u + ((uint32_t)AM_CIA_REG_DDRA << 8))
+
+/* The guest-side DMA buffer every transfer in this suite uses. R0467
+ * hoisted it here from just above group (d): group (b)'s new schedule
+ * tests arm a write too, and they sit earlier in the file. */
+#define READ_BUFFER 0x00020000u
 
 /*
  * PRB TEMPLATES, in Table 8-5's own bit assignment: PB7 DSKMOTOR*, PB3
@@ -274,8 +280,22 @@ static void seek(am_machine_t *m, unsigned cyl, unsigned side)
  * assert "somewhere on the track". */
 static void seed_rotation(am_machine_t *m, uint16_t word)
 {
+    /*
+     * R0467: `rot_cck = 0` became `next_boundary_cck = timing.cck + 1`,
+     * which is the SAME seeded state said in the new mechanism's terms -
+     * under the per-CCK model a phase of 0 meant "the next tick entered
+     * is a boundary", and the next tick entered is master clock + 1.
+     *
+     * IT ASSERTS THE MOTOR IS ON, because arming the schedule on a
+     * stopped drive would seed exactly the state I-1 forbids (armed with
+     * the motor off) and every caller reaches here through seek() or
+     * df0_power(), which spin it.
+     */
+    CHECK(m->drive.motor != 0u,
+          "seed_rotation: the motor is on, so seeding the schedule cannot "
+          "create the armed-with-the-motor-off state I-1 forbids");
     m->drive.word = word;
-    m->drive.rot_cck = 0u;
+    m->drive.next_boundary_cck = m->timing.cck + 1u;
 }
 
 static void arm_dma(am_machine_t *m, uint32_t address, uint16_t words, int write)
@@ -628,6 +648,7 @@ static void group_b_resets(void)
 {
     static am_machine_t *m = &g_machine;
     am_drive_t before;
+    uint64_t dresb_cck;
 
     printf("(b) the three reset entries, field by field (D3.2)\n");
 
@@ -644,7 +665,8 @@ static void group_b_resets(void)
 
     /* --- the RESET instruction (DRESB): only the motor --- */
     before = m->drive;
-    CHECK(am_drive_dresb(&m->drive) == AM_OK, "DRESB");
+    dresb_cck = m->timing.cck;
+    CHECK(am_drive_dresb(&m->drive, dresb_cck) == AM_OK, "DRESB");
     CHECK(m->drive.motor == 0u,
           "*** DRESB turns the MOTOR OFF: \"External disk drives should respond "
           "to DRESB- by shutting off their motor flip-flops\" (node01AA), \"All "
@@ -656,13 +678,23 @@ static void group_b_resets(void)
           "is the whole reason the drive is not chipset state (ADR-0023 D6 "
           "would have reset all four)");
     CHECK(m->drive.prev_pins == before.prev_pins
-              && m->drive.rot_cck == before.rot_cck && m->drive.word == before.word
+              && m->drive.word == before.word
               && m->drive.trk_valid == before.trk_valid
               && m->drive.last_write_cck == before.last_write_cck
               && m->drive.bad_sectors == before.bad_sectors
-              && m->drive.cck == before.cck && m->drive.trk_len == before.trk_len,
-          "the pins, the rotation, the buffer's validity, the write stamp, the "
+              && m->drive.trk_len == before.trk_len,
+          "the pins, the word, the buffer's validity, the write stamp, the "
           "bad-sector count and the track length are kept too");
+    CHECK(m->drive.next_boundary_cck == UINT64_MAX
+              && m->drive.rot_hold
+                     == (uint8_t)(before.next_boundary_cck - (dresb_cck + 1u)),
+          "*** R0467: the PHASE IS CAPTURED BY VALUE, not merely survived. DRESB "
+          "disarms the schedule (I-1: the motor is now off) and holds exactly the "
+          "distance that was left to the next boundary, next_boundary_cck - "
+          "(now + 1) - the arithmetic transcribed here, never read back from the "
+          "model. D3.2's \"the rotation is kept\" becomes \"the phase is kept\", "
+          "the same physical statement about a stopped disk, and this is the whole "
+          "reason the entry had to be given the clock (A1.2 item 7)");
     CHECK(m->drive.trk_dirty == 0u && m->drive.recording == 0u
               && m->drive.wspan_len == 0u,
           "the written run is empty after the decode DRESB performs first");
@@ -676,19 +708,23 @@ static void group_b_resets(void)
               && m->drive.side == 0u && m->drive.prev_pins == 0x8Fu,
           "and everything else is the power-up posture: change latch set, "
           "motor off, head at cylinder 0, pins at their reset level");
-    CHECK(m->drive.rot_cck == 0u && m->drive.word == 0u
+    CHECK(m->drive.rot_hold == 0u && m->drive.word == 0u
+              && m->drive.next_boundary_cck == UINT64_MAX
               && m->drive.trk_valid == 0u && m->drive.trk_dirty == 0u
               && m->drive.wspan_len == 0u && m->drive.recording == 0u
               && m->drive.bad_sectors == 0u,
-          "the rotation is rewound, the buffer invalid, the run empty, the "
-          "counter zero");
-    CHECK(m->drive.last_write_cck == 0u && m->drive.cck == m->timing.cck,
+          "the rotation is rewound - the held phase 0, the word 0 and the "
+          "schedule DISARMED with the motor (I-1) - the buffer invalid, the run "
+          "empty, the counter zero");
+    CHECK(m->drive.last_write_cck == 0u,
           "*** the write stamp is rewound with the master clock - "
           "am_timing_reset returns machine time to the origin, so a kept stamp "
-          "would lie in the future - and the drive's own colour-clock count "
-          "EQUALS the master clock's at the end of reset (both at CCK 20: the "
-          "CPU's four reset vector fetches and the Table 8-14 remainder tick "
-          "the drive like any other participant)");
+          "would lie in the future. R0467: the drive no longer HAS a "
+          "colour-clock count of its own to compare against - it is not ticked "
+          "once per colour clock, so such a field would be a second, wrong "
+          "clock - and the \"agrees with the master clock\" property moves to "
+          "where it is actually observable, the stamp a stored word leaves "
+          "(group (d)'s write test)");
     CHECK(m->drive.trk_len == AM_DRIVE_TRACK_WORDS_PAL,
           "the track length is NOT reset - it is the machine's identity, not "
           "its state");
@@ -708,6 +744,231 @@ static void group_b_resets(void)
     CHECK(m->drive.trk_dirty == 0u && m->drive.recording == 0u,
           "*** shutdown DECODES a dirty track: a machine shut down with a "
           "guest's write still in the buffer loses nothing");
+}
+
+/* ------------------------------------------------------------------ */
+/* (b) R0467's OWN MECHANISM: the scheduled boundary and the two hooks   */
+/* ------------------------------------------------------------------ */
+
+/*
+ * These are the verifications the NEW MECHANISM actually needs, and no
+ * others (ADR-0061 A1.5; the standing rule that a test must serve a real
+ * objective). Everything above and below this group is BEHAVIOUR, which
+ * this release must leave untouched; this group is the only part of the
+ * suite that is about HOW the drive is now entered.
+ *
+ * THE ORACLE RULE (A1.5): no expectation here is read back from the new
+ * implementation. Every expected colour clock is transcribed arithmetic -
+ * an anchor plus k x 112 - for the reason test_bitplane_dma.c:51 states:
+ * "A test that took its expectation from am_chipset.c would prove
+ * nothing."
+ */
+static void group_b_schedule(void)
+{
+    static am_machine_t *m = &g_machine;
+    uint64_t grid_anchor;
+    uint64_t stop_cck;
+    uint64_t start_cck;
+    uint64_t resumed;
+    uint16_t word_at_stop;
+    uint8_t held;
+    unsigned w;
+
+    printf("(b) R0467: the armed-iff-spinning invariant, the phase across a "
+           "stop and a DRESB, and the two hook sites\n");
+
+    seed_medium(&g_medium);
+
+    /* --- I-1 at five moments (A1.5's first new test) --- */
+    CHECK(compose(m, &am_machine_profile_a500_pal), "a PAL machine is composed");
+    CHECK(am_machine_disk_insert(m, &g_medium) == AM_OK, "a diskette is in");
+    CHECK(m->drive.motor == 0u && m->drive.next_boundary_cck == UINT64_MAX,
+          "*** I-1 at POWER-UP: the motor is off and the schedule is DISARMED. "
+          "UINT64_MAX is the sentinel precisely because zero-initialisation "
+          "cannot produce it - a zero-filled drive would otherwise arm at "
+          "colour clock 0 with its motor off, silently and for ever");
+    df0_power(m, PRB_ON_SIDE0);
+    CHECK(m->drive.motor == 1u && m->drive.next_boundary_cck != UINT64_MAX,
+          "*** I-1 after a MOTOR-ON: spinning, and armed");
+    prb(m, PRB_IDLE);
+    (void)elapse(m, 8u);
+    prb(m, PRB_OFF_SIDE0);            /* SEL0* falls with MTRXD* HIGH */
+    (void)elapse(m, 8u);
+    CHECK(m->drive.motor == 0u && m->drive.next_boundary_cck == UINT64_MAX,
+          "*** I-1 after a MOTOR-OFF: stopped, and disarmed");
+    CHECK(am_machine_reset(m) == AM_OK, "am_machine_reset");
+    CHECK(m->drive.motor == 0u && m->drive.next_boundary_cck == UINT64_MAX,
+          "*** I-1 after am_machine_reset: stopped, and disarmed - and it needs "
+          "no pin event, because am_drive_reset restores the whole power-up "
+          "posture in the same call that rewinds the master clock");
+    df0_power(m, PRB_ON_SIDE0);
+    CHECK(am_drive_dresb(&m->drive, m->timing.cck) == AM_OK, "DRESB");
+    CHECK(m->drive.motor == 0u && m->drive.next_boundary_cck == UINT64_MAX,
+          "*** I-1 after a DRESB: stopped, and disarmed");
+
+    /* --- the phase across a MOTOR STOP (E2) --- */
+    CHECK(compose(m, &am_machine_profile_a500_pal), "a fresh PAL machine");
+    CHECK(am_machine_disk_insert(m, &g_medium) == AM_OK, "a diskette is in");
+    seek(m, 1u, 1u);
+    (void)elapse(m, 37u);                 /* an arbitrary offset inside a word */
+    grid_anchor = m->drive.next_boundary_cck;
+    prb(m, PRB_IDLE);                     /* deselect: the disk keeps turning */
+    (void)elapse(m, 8u);
+    CHECK(m->drive.motor == 1u,
+          "deselecting does NOT stop the disk - Table 8-5's \"The drive will "
+          "'remember' the state of its motor when it is not selected\"");
+    word_at_stop = m->drive.word;
+    prb(m, PRB_OFF_SIDE0);                /* SEL0* falls, MTRXD* HIGH: motor OFF */
+    stop_cck = m->timing.cck;
+    held = m->drive.rot_hold;
+    CHECK(m->drive.motor == 0u && m->drive.next_boundary_cck == UINT64_MAX,
+          "the motor latched OFF and the schedule disarmed");
+    (void)elapse(m, 4000u);               /* an arbitrary interval, stopped */
+    CHECK(m->drive.word == word_at_stop,
+          "*** and a STOPPED disk does not rotate: 4,000 colour clocks pass and "
+          "the word does not move");
+    prb(m, PRB_MOTOR);                    /* MTRXD* low, still deselected */
+    (void)elapse(m, 8u);
+    prb(m, PRB_ON_SIDE0);                 /* SEL0* falls, MTRXD* low: motor ON */
+    start_cck = m->timing.cck;
+    resumed = m->drive.next_boundary_cck;
+    CHECK(resumed == start_cck + 1u + (uint64_t)held,
+          "*** the restart arms at (motor-on CCK + 1 + the held phase) - the "
+          "arithmetic transcribed here, never read back from the model");
+    /*
+     * E2, AND THIS IS THE ONE THAT MATTERS - stated against the PRE-STOP
+     * GRID, which is the only anchor that is independent of the stop.
+     *
+     * The phase still owed at the stop must be exactly the phase the grid
+     * from BEFORE the stop implies, taken modulo the word period: the
+     * boundaries advance by 112 each, so the anchor captured well before
+     * the stop is congruent to the schedule at the moment it was
+     * disarmed, however many boundaries fell in between. Every term below
+     * is non-negative, so the arithmetic cannot wrap.
+     *
+     * WHAT THIS DELIBERATELY DOES NOT SAY (a test-authoring bug found by
+     * this suite's own first run at R0467's Gate 3, recorded rather than
+     * quietly corrected): it does NOT assert that `resumed` is a multiple
+     * of 112 from the pre-stop grid. That was the first form of this
+     * check and it FAILED, correctly - `resumed - grid_anchor` is
+     * congruent to the STOPPED DURATION, which is arbitrary. Demanding
+     * zero there would have demanded that the surface keep turning while
+     * the motor is off, which is the opposite of the physics this release
+     * models. The grid is SUPPOSED to shift by the time spent stopped;
+     * what must survive is the phase.
+     */
+    CHECK((uint64_t)held
+              == (((grid_anchor % (uint64_t)AM_DRIVE_WORD_CCK)
+                   + (uint64_t)AM_DRIVE_WORD_CCK
+                   - ((stop_cck + 1u) % (uint64_t)AM_DRIVE_WORD_CCK))
+                  % (uint64_t)AM_DRIVE_WORD_CCK),
+          "*** E2: the phase owed at the stop is exactly the phase the grid "
+          "from BEFORE the stop implies - so the disk resumes where the surface "
+          "left off, which is what \"the phase is kept\" means physically");
+
+    /* --- the phase across a DRESB (E2) - the case A1.2 item 7 exists for --- */
+    CHECK(compose(m, &am_machine_profile_a500_pal), "a fresh PAL machine");
+    CHECK(am_machine_disk_insert(m, &g_medium) == AM_OK, "a diskette is in");
+    seek(m, 1u, 1u);
+    (void)elapse(m, 53u);                 /* a different arbitrary offset */
+    grid_anchor = m->drive.next_boundary_cck;
+    stop_cck = m->timing.cck;
+    CHECK(am_drive_dresb(&m->drive, stop_cck) == AM_OK, "DRESB stops the motor");
+    held = m->drive.rot_hold;
+    CHECK(held == (uint8_t)(grid_anchor - (stop_cck + 1u)),
+          "*** DRESB captured the phase BY VALUE: exactly the distance that was "
+          "left to the next boundary");
+    (void)elapse(m, 3000u);
+    prb(m, PRB_IDLE);
+    (void)elapse(m, 8u);
+    prb(m, PRB_MOTOR);
+    (void)elapse(m, 8u);
+    prb(m, PRB_ON_SIDE0);
+    start_cck = m->timing.cck;
+    resumed = m->drive.next_boundary_cck;
+    CHECK(resumed == start_cck + 1u + (uint64_t)held,
+          "*** and the grid resumes IN PHASE across a DRESB too - the phase "
+          "captured by DRESB above is exactly the phase the restart arms with. "
+          "This is the case that decided am_drive_dresb's signature: zeroing "
+          "the phase instead would shift the word grid by up to 111 colour "
+          "clocks on exactly the RESET-then-restart path Kickstart takes");
+
+    /* --- P2: a DDRB write ALONE is in the event set --- */
+    CHECK(compose(m, &am_machine_profile_a500_pal), "a fresh PAL machine");
+    CHECK(am_machine_disk_insert(m, &g_medium) == AM_OK, "a diskette is in");
+    wr8(m, CIAB_DDRB, 0x00u);             /* every port B line an INPUT */
+    prb(m, PRB_ON_SIDE0);                 /* the LATCH says selected, motor on */
+    (void)elapse(m, 8u);
+    CHECK(m->drive.motor == 0u && m->drive.prev_pins == 0x8Fu,
+          "with DDRB = 0 the latch drives nothing: all five pins still read "
+          "their pull-ups, so nothing has happened yet");
+    wr8(m, CIAB_DDRB, 0xFFu);             /* THE DDRB WRITE ALONE drives them */
+    (void)elapse(m, 8u);
+    CHECK(m->drive.motor == 1u && (m->drive.prev_pins & AM_DRIVE_PIN_SEL0) == 0u,
+          "*** P2: a DDRB WRITE ALONE, with PRB untouched, moved SEL0* low and "
+          "the motor latched on its falling edge. This is the path ADR-0055 E1 "
+          "objected was missing from the event set - it is in it, and this test "
+          "is what says so");
+
+    /* --- SITE B BITES: a RESET instruction with DF0 selected --- */
+    CHECK(compose(m, &am_machine_profile_a500_pal), "a fresh PAL machine");
+    CHECK(am_machine_disk_insert(m, &g_medium) == AM_OK, "a diskette is in");
+    seek(m, 1u, 1u);
+    for (w = 0u; w < AM_VEC_SECTOR_WORDS; w++) {
+        (void)am_memory_storage_write16(&m->memory, READ_BUFFER + (uint32_t)w * 2u,
+                                        am_vec_sector_words[w]);
+    }
+    arm_dma(m, READ_BUFFER, AM_VEC_SECTOR_WORDS, 1);
+    seed_rotation(m, 100u);
+    (void)elapse(m, 20u * AM_DRIVE_WORD_CCK);
+    CHECK(m->drive.recording == 1u && (m->drive.prev_pins & AM_DRIVE_PIN_SEL0) == 0u,
+          "a written run is open, with DF0 SELECTED");
+    /*
+     * Execute a real RESET instruction, which is the only way to reach
+     * am_machine.c's RESET clause and therefore hook site B. The overlay
+     * is lifted the way Kickstart lifts it (DDRA := $03, PRA bit 0 := 0,
+     * ADR-0022 D6) so that $000100 reads chip RAM rather than the ROM.
+     */
+    wr8(m, CIAA_DDRA, 0x03u);
+    wr8(m, CIAA_PRA, 0x00u);
+    (void)am_memory_storage_write16(&m->memory, 0x00000100u, 0x4E70u);  /* RESET */
+    m->cpu.pc = 0x00000100u;
+    CHECK(am_machine_step(m) == AM_OK, "the guest executes RESET");
+    CHECK(m->drive.prev_pins == 0x8Fu,
+          "*** SITE B BITES, and this is the assertion that fails without it: "
+          "the CIA reset moved all five pins to their pull-ups WITH NO PRB OR "
+          "DDRB WRITE (node0153), and the drive saw it AT THE INSTRUCTION. With "
+          "only the memory-side hook, `prev_pins` would still say \"selected\" "
+          "until the guest's next PRB write, and D5.2's run end on SEL0* rising "
+          "would fire LATE - the exact defect this release was opened to avoid");
+    CHECK(m->drive.recording == 0u && m->drive.trk_dirty == 0u,
+          "and the run ended and decoded at the instruction");
+    CHECK(m->drive.motor == 0u && m->drive.next_boundary_cck == UINT64_MAX,
+          "with I-1 still holding across the RESET clause: motor off, disarmed");
+
+    /* --- the bench posture: a bus with NO drive --- */
+    {
+        static am_timing_t bench_clk;
+        static am_chipset_t bench_chip;
+        static am_bus_t bench;
+
+        CHECK(am_timing_init(&bench_clk, AM_TIMING_STANDARD_PAL) == AM_OK
+                  && am_chipset_init(&bench_chip) == AM_OK
+                  && am_bus_init(&bench, &bench_clk, &bench_chip) == AM_OK,
+              "a bus composed WITHOUT a machine, so it has no drive");
+        CHECK(bench.drive == NULL && am_bus_drive_pins_event(&bench) == AM_OK,
+              "*** the bench posture: raising the pin event on a bus with no "
+              "drive returns AM_OK and changes nothing. It is deliberately not "
+              "an error - every suite that predates R0462 writes CIA-B PRB "
+              "through such a bus, and eighteen of them would otherwise change "
+              "behaviour for a release that has nothing to do with them");
+        CHECK(am_bus_drive_pins_event(NULL) == AM_OK,
+              "and a NULL bus answers the same way");
+        CHECK(am_drive_next_boundary_cck(NULL) == UINT64_MAX,
+              "*** and a NULL drive's scheduled clock is UINT64_MAX, so the "
+              "bus's hot compare can never match a real colour clock - which is "
+              "why enter_one_cck needs no NULL test of its own");
+    }
 }
 
 /* ------------------------------------------------------------------ */
@@ -731,6 +992,8 @@ static void group_c_index(void)
     unsigned indices = 0u;
     uint64_t first = 0u;
     uint64_t second = 0u;
+    uint64_t seed_cck = 0u;
+    uint64_t flag_cck = 0u;
     uint64_t i;
     uint64_t budget;
     clock_t started;
@@ -753,9 +1016,9 @@ static void group_c_index(void)
         if (take_flag(m)) {
             indices++;
             if (indices == 1u) {
-                first = m->drive.cck;
-            } else if (indices == 2u) {
-                second = m->drive.cck;
+                first = m->timing.cck;      /* R0467: the master clock, the */
+            } else if (indices == 2u) {     /* drive has none of its own    */
+                second = m->timing.cck;
             }
         }
     }
@@ -774,6 +1037,7 @@ static void group_c_index(void)
           "an NTSC machine with the same diskette");
     seek(&g_machine_b, 0u, 0u);
     seed_rotation(&g_machine_b, (uint16_t)(AM_DRIVE_TRACK_WORDS_NTSC - 2u));
+    seed_cck = g_machine_b.timing.cck;
     (void)take_flag(&g_machine_b);
     indices = 0u;
     for (i = 0u; i < 4u * AM_DRIVE_WORD_CCK; i++) {
@@ -781,11 +1045,24 @@ static void group_c_index(void)
         if (take_flag(&g_machine_b)) {
             indices++;
             first = g_machine_b.drive.word;
+            flag_cck = g_machine_b.timing.cck;
         }
     }
-    CHECK(indices == 1u && first == 0u,
+    CHECK(indices == 1u && first == 1u,
           "*** NTSC: the pulse falls at WORD 0, the start of the gap (D2.5), "
-          "after 6,392 words rather than 6,334");
+          "after 6,392 words rather than 6,334 - and an observer reading `word` "
+          "RIGHT AFTER the index now sees 1, not 0. R0467 sharpened `word` to "
+          "\"the word the next boundary delivers\", so it advances at the "
+          "boundary itself rather than 111 colour clocks later. The word "
+          "DELIVERED at the index is still word 0; only the instant at which a "
+          "white-box observer between two boundaries sees the change moves");
+    CHECK(indices == 1u
+              && ((flag_cck - seed_cck - 1u) % (uint64_t)AM_DRIVE_WORD_CCK) == 0u,
+          "*** and the pulse falls exactly on the 112-CCK grid measured from the "
+          "seed - transcribed arithmetic (anchor + k x 112), not a figure read "
+          "back from the model. THIS is the assertion that survives a change of "
+          "mechanism, which is why both it and the `word` reading above are "
+          "required rather than either alone");
 
     /* I-DM4's three negatives, each seeded one word before the wrap. */
     CHECK(compose(m, &am_machine_profile_a500_pal), "a fresh PAL machine");
@@ -876,8 +1153,6 @@ static void group_c_index(void)
 /* (d) THROUGH THE CONTROLLER                                           */
 /* ------------------------------------------------------------------ */
 
-#define READ_BUFFER 0x00020000u
-
 static void group_d_read(void)
 {
     static am_machine_t *m = &g_machine;
@@ -952,6 +1227,45 @@ static void group_d_write(void)
 
     arm_dma(m, READ_BUFFER, AM_VEC_SECTOR_WORDS, 1);
     seed_rotation(m, 100u);
+
+    /*
+     * R0467 (specification Sec 9.3 item 6) - THE CLOCK PROPERTY'S NEW
+     * CARRIER. The drive used to keep a colour-clock count of its own,
+     * and group (b) asserted that it equalled the master clock after a
+     * reset. That field is gone: the drive is no longer ticked once per
+     * colour clock, so such a count would be a second, wrong clock.
+     *
+     * THE PROPERTY IS KEPT AND ITS CARRIER CHANGES. What `last_write_cck`
+     * has to mean, for R0463's write-back to read it correctly, is "the
+     * master clock at which the last word was stored" - and that is now
+     * observable directly: every store happens inside a word boundary,
+     * and the boundary is called with the master clock itself. So at each
+     * boundary that extends the run, the stamp must EQUAL timing.cck.
+     */
+    {
+        uint16_t seen = m->drive.wspan_len;
+        unsigned stamps = 0u;
+        int stamped_ok = 1;
+        unsigned k;
+
+        for (k = 0u; k < 8u * AM_DRIVE_WORD_CCK; k++) {
+            (void)elapse(m, 1u);
+            if (m->drive.wspan_len != seen) {
+                seen = m->drive.wspan_len;
+                stamps++;
+                if (m->drive.last_write_cck != m->timing.cck) {
+                    stamped_ok = 0;
+                }
+            }
+        }
+        CHECK(stamps > 0u && stamped_ok,
+              "*** every stored word stamps `last_write_cck` with the MASTER "
+              "CLOCK of the boundary that stored it - the property group (b) "
+              "used to assert against the drive's own removed colour-clock "
+              "count, now asserted where it is actually observable and where "
+              "ADR-0059 D10's write-back reads it");
+    }
+
     /* A 544-word write takes 544 serializer periods - 60,928 colour clocks -
      * plus the fetches that start it. (The first run of this suite budgeted
      * 200 periods for a 544-word transfer and reported a failure that was
@@ -1193,7 +1507,7 @@ static void group_d_runs(void)
         } else if (i == 3u) {
             (void)am_machine_reset(m);
         } else {
-            (void)am_drive_dresb(&m->drive);
+            (void)am_drive_dresb(&m->drive, m->timing.cck);
         }
         CHECK(m->drive.recording == 0u && m->drive.trk_dirty == 0u, what[i]);
     }
@@ -1339,6 +1653,15 @@ static void group_f_structure(void)
     CHECK(sizeof(am_drive_t) == 12840u && sizeof(am_disk_medium_t) == 901124u,
           "am_drive_t is 12,840 bytes (the NTSC track buffer is 12,784 of "
           "them) and am_disk_medium_t is 901,124");
+    CHECK(sizeof(am_drive_t) == 12840u && sizeof(am_machine_t) == 1333048u,
+          "*** R0467 RE-MEASURED BOTH AT ITS OWN GATE 3 (ADR-0054 D5: the "
+          "compiler's figure, never predicted) and they did NOT move - which is "
+          "a result, not an omission. The release changes three am_drive_t "
+          "fields and all three are size-neutral BY CONSTRUCTION: rot_cck -> "
+          "rot_hold is uint8_t for uint8_t in the same position, and "
+          "next_boundary_cck replaces the removed cck, uint64_t for uint64_t in "
+          "the same position. A figure that had moved would have meant the "
+          "layout changed where the specification said it would not");
 
     hit = file_contains("src/machine/am_drive.c", "chipset->", &ok_a);
     CHECK(ok_a && !hit,
@@ -1382,6 +1705,7 @@ int main(void)
     group_a_roundtrip();
     group_b_mechanism();
     group_b_resets();
+    group_b_schedule();
     group_c_index();
     group_d_read();
     group_d_write();

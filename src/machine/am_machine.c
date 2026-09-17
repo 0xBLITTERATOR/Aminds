@@ -180,9 +180,14 @@ am_status_t am_machine_reset(am_machine_t *machine)
      *
      * It goes here, after the bus, for the same reason `last_write_cck`
      * is zeroed rather than kept: am_timing_reset has already rewound
-     * machine time, and the drive's own colour-clock count is rewound
-     * with it - two clocks that must agree cannot be reset in two
-     * different places.
+     * machine time, so a kept stamp would lie in the future.
+     *
+     * R0467: THIS ENTRY NEEDS NO PIN EVENT AND NO CLOCK. am_drive_reset
+     * restores the whole power-up posture - `prev_pins` to $8F included -
+     * and DISARMS the word-boundary schedule, in the same call that
+     * rewinds the master clock. So the hazard I-4 would otherwise raise,
+     * a drive left armed at a colour clock that no longer exists, cannot
+     * arise here.
      */
     status = am_drive_reset(&machine->drive);
     if (status != AM_OK) {
@@ -509,17 +514,48 @@ am_status_t am_machine_step(am_machine_t *machine)
              * would have reset all three).
              *
              * AFTER am_chipset_reset, deliberately: CIA-B's reset makes
-             * DDRB 0, so SEL0* reads high at the next drive tick, and the
-             * drive's kept `prev_pins` turns that into the run-ending
-             * edge it really is. The track was already decoded here, so
-             * that second decode finds nothing dirty and does nothing.
+             * DDRB 0, so SEL0* reads high, and the drive's kept
+             * `prev_pins` turns that into the run-ending edge it really
+             * is. The track was already decoded here, so that second
+             * decode finds nothing dirty and does nothing.
+             *
+             * R0467: it TAKES THE COLOUR CLOCK, because DRESB must
+             * capture the rotation phase and disarm the schedule, which
+             * needs next_boundary_cck - (now + 1); the drive no longer
+             * has a clock of its own and this entry is handed neither the
+             * chipset nor the bus (A1.2 item 7).
              *
              * This raises the clause's fallible-operation count from two
              * back to THREE (R0407 had lowered it from three to two), and
              * the new one cannot fail on a composed machine: am_drive_dresb
              * rejects only a NULL drive.
              */
-            status = am_drive_dresb(&machine->drive);
+            status = am_drive_dresb(&machine->drive, machine->timing.cck);
+        }
+        if (status == AM_OK) {
+            /*
+             * R0467 (ADR-0061 Amendment A1) - HOOK SITE B, AND IT IS NOT
+             * OPTIONAL. The CIA reset just performed moves all five of
+             * DF0's pins to their pull-ups WITH NO PRB OR DDRB WRITE
+             * (node0153: "The port pins are set as inputs and port
+             * registers to zero (although a read of the ports will return
+             * all highs because of passive pull-ups)"), so hook site A -
+             * which hangs off the register write - cannot see it.
+             *
+             * Without this call a RESET taken while DF0 is selected would
+             * leave `prev_pins` saying "selected" until the guest's next
+             * PRB write, and D5.2's run end on SEL0* rising would FIRE
+             * LATE. That is the exact defect this release was opened to
+             * avoid, and test_disk_drive.c's site-B case fails without it.
+             *
+             * It follows am_drive_dresb so the drive has already stopped
+             * its motor and captured its phase when the edge arrives.
+             *
+             * THE CLAUSE'S FALLIBLE-OPERATION COUNT IS THEREFORE FOUR,
+             * not three. The new operation cannot fail on a composed
+             * machine: am_bus_drive_pins_event rejects nothing there.
+             */
+            status = am_bus_drive_pins_event(&machine->bus);
         }
         if (status == AM_OK) {
             status = am_memory_set_overlay(&machine->memory,
