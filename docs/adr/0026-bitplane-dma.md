@@ -495,7 +495,19 @@ BPLxDAT latches as inspectable state.
 
 ## Amendment A1 (R0465) — the fetch stop: DDFSTOP is rounded up to the DDFSTRT-anchored 8-CCK block
 
-- **Status:** **PROPOSED, GATE 2 PASSED, AWAITING FRANCESCO'S RATIFICATION** — **revision 5**, 2026-09-17. Drafted after R0465's
+- **Status:** **RATIFIED by Francesco, 2026-09-17** (*"Ratifico A1 rev 5"*),
+  **revision 5**. Four blind Gate 2 attempts over five revisions; the fourth
+  returned PASS WITH CONDITIONS with **no blockers** and recommended against a
+  fifth. **The rule was independently confirmed four times, by four blind
+  reviewers, each re-deriving it from scratch rather than inheriting.** What
+  Francesco ratified is A1.8's five points: the rounding clause, hires `$3C/$D0`
+  = 40 with its source relabelled to **I-8**, the declared cost of
+  `min(BPU, 4)` claimed colour clocks (+2 at Kickstart's own BPU 2, lores
+  unchanged everywhere), the disclosed dissent **in two classes** — 49 windows at
+  one word through F-BP9's untouched clause, 24 at two words through this
+  amendment's own `$D8` guard — and the explicit reopening of R0410's attempt-2
+  NF-1. **Gate 1 next.** *(Original status line, for the record: PROPOSED,
+  revision 5, 2026-09-17.)* Drafted after R0465's
   Gate 0 (`releases/R0465_Guest_Raster_Shear/docs/research_gate0.md`), which
   was investigated on the `gate-deep-investigation` subagent and then
   **re-verified in full by the orchestrating session** against the primary

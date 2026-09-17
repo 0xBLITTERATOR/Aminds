@@ -69,7 +69,43 @@ mod 8, by exactly one word, never in lores.
 
 ## Status
 
-**OPEN. Gate 0 COMPLETE.** The repair amends **ratified** text — ADR-0026
-Decision 3 and the seven-case table it names — so it needs **ADR-0026
-Amendment A1**, drafted next, blind-reviewed at Gate 2, and then Francesco's
-to ratify. Gate 1 follows the ratification.
+**OPEN. Gate 0 COMPLETE. ADR-0026 Amendment A1 RATIFIED by Francesco
+2026-09-17** (*"Ratifico A1 rev 5"*). **Gate 1 CLOSED the same day**
+(`specs/guest_raster_shear.md`). **Next: Gate 3.**
+
+### What Gate 2 cost, and what it bought
+
+**Four blind attempts over five revisions** — `docs/gate2_review_attempt{1,2,3,4}.md`
+with their dispositions. The fourth returned **PASS WITH CONDITIONS, no
+blockers**, and recommended against a fifth.
+
+**The rule never moved.** It was independently confirmed **four times by four
+blind reviewers**, each re-deriving it from scratch rather than inheriting: 552
+differing masked windows, 11,040 raw, 0 lores, 0 differing by other than one
+word, 0 with clamped span ≢ 4 mod 8. The fourth reviewer also enumerated both
+dissent classes itself, rebuilt the committed checker and diffed its output byte
+for byte, and re-ran the equivalence script to a byte-identical result.
+
+**What failed, three times, was this project's own documentation**, and each
+round taught a sharper lesson about why:
+
+1. claims written furthest from the artifact that must satisfy them;
+2. claims repaired in one artifact and not in its twin;
+3. a **phrase** sweep cannot find a **finding** restated in different words;
+4. and even a finding-list pass leaves residue where a finding sits inside a
+   narrative sentence rather than a claim.
+
+Two substantive corrections came out of it and are in the ratified text: the
+emulator dissent is **two classes**, not one — 49 windows at one word through
+F-BP9's untouched clause, and **24 at two words through the amendment's own `$D8`
+guard**, a class *created* by this change and disclosed as the declared price of
+keeping Decision 2's `$DB` bound true — and the cost is **`min(BPU, 4)`** claimed
+colour clocks, **+2 at Kickstart's own BPU 2**, not a flat 4.
+
+### What Gate 3 owes
+
+Six test sites, not one: `:949`'s figure, the oracle `ddf_units` (`:270-285`,
+**independent by construction**, so the figure and the oracle move together or
+group 5 fails against itself), its header comment, the file description,
+`ddf_end` (`:288-297`), and **a new HIRES inverted-window case** — the one hazard
+this amendment creates, and one the existing lores CC-15 case cannot guard.
