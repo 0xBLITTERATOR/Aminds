@@ -1,0 +1,312 @@
+v=  0 units=908 pt0=000000(+0) pt1=0100C8(+65736) con0=0302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=00046C
+v=  1 units=908 pt0=000000(+0) pt1=0100C8(+0) con0=0302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=00046C
+v=  2 units=908 pt0=000000(+0) pt1=0100C8(+0) con0=0302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=00046C
+v=  3 units=908 pt0=000000(+0) pt1=0100C8(+0) con0=0302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=00046C
+v=  4 units=908 pt0=000000(+0) pt1=0100C8(+0) con0=0302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=00046C
+v=  5 units=908 pt0=000000(+0) pt1=0100C8(+0) con0=0302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=00046C
+v=  6 units=908 pt0=000000(+0) pt1=0100C8(+0) con0=0302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=00046C
+v=  7 units=908 pt0=000000(+0) pt1=0100C8(+0) con0=0302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=00046C
+v=  8 units=908 pt0=000000(+0) pt1=0100C8(+0) con0=0302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=00046C
+v=  9 units=908 pt0=000000(+0) pt1=0100C8(+0) con0=0302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=00046C
+v= 10 units=908 pt0=000000(+0) pt1=0100C8(+0) con0=0302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=00046C
+v= 11 units=908 pt0=000000(+0) pt1=0100C8(+0) con0=0302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=00046C
+v= 12 units=908 pt0=000000(+0) pt1=0100C8(+0) con0=0302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=0100CC
+v= 13 units=908 pt0=000000(+0) pt1=0100C8(+0) con0=0302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=0100CC
+v= 14 units=908 pt0=000000(+0) pt1=0100C8(+0) con0=0302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=0100CC
+v= 15 units=908 pt0=000000(+0) pt1=0100C8(+0) con0=0302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=0100CC
+v= 16 units=908 pt0=000000(+0) pt1=0100C8(+0) con0=0302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=0100CC
+v= 17 units=908 pt0=000000(+0) pt1=0100C8(+0) con0=0302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=0100CC
+v= 18 units=908 pt0=000000(+0) pt1=0100C8(+0) con0=0302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=0100CC
+v= 19 units=908 pt0=000000(+0) pt1=0100C8(+0) con0=0302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=0100CC
+v= 20 units=908 pt0=000000(+0) pt1=0100C8(+0) con0=0302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=0100CC
+v= 21 units=908 pt0=000000(+0) pt1=0100C8(+0) con0=0302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=0100CC
+v= 22 units=908 pt0=000000(+0) pt1=0100C8(+0) con0=0302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=0100CC
+v= 23 units=908 pt0=000000(+0) pt1=0100C8(+0) con0=0302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=0100CC
+v= 24 units=908 pt0=000000(+0) pt1=0100C8(+0) con0=0302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=0100CC
+v= 25 units=908 pt0=000000(+0) pt1=0100C8(+0) con0=0302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=0100CC
+v= 26 units=908 pt0=000000(+0) pt1=0100C8(+0) con0=0302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=0100CC
+v= 27 units=908 pt0=000000(+0) pt1=0100C8(+0) con0=0302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=0100CC
+v= 28 units=908 pt0=000000(+0) pt1=0100C8(+0) con0=0302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=0100CC
+v= 29 units=908 pt0=000000(+0) pt1=0100C8(+0) con0=0302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=0100CC
+v= 30 units=908 pt0=000000(+0) pt1=0100C8(+0) con0=0302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=0100CC
+v= 31 units=908 pt0=000000(+0) pt1=0100C8(+0) con0=0302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=0100CC
+v= 32 units=908 pt0=000000(+0) pt1=0100C8(+0) con0=0302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=0100CC
+v= 33 units=908 pt0=000000(+0) pt1=0100C8(+0) con0=0302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=0100CC
+v= 34 units=908 pt0=000000(+0) pt1=0100C8(+0) con0=0302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=0100CC
+v= 35 units=908 pt0=000000(+0) pt1=0100C8(+0) con0=0302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=0100CC
+v= 36 units=908 pt0=000000(+0) pt1=0100C8(+0) con0=0302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=0100CC
+v= 37 units=908 pt0=000000(+0) pt1=0100C8(+0) con0=0302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=0100CC
+v= 38 units=908 pt0=000000(+0) pt1=0100C8(+0) con0=0302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=0100CC
+v= 39 units=908 pt0=000000(+0) pt1=0100C8(+0) con0=0302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=0100CC
+v= 40 units=908 pt0=000000(+0) pt1=0100C8(+0) con0=0302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=0100CC
+v= 41 units=908 pt0=000000(+0) pt1=0100C8(+0) con0=0302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=0100CC
+v= 42 units=908 pt0=000000(+0) pt1=0100C8(+0) con0=0302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=0100CC
+v= 43 units=908 pt0=0060C8(+24776) pt1=00B0C8(+-20480) con0=0302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=010154
+v= 44 units=908 pt0=006118(+80) pt1=00B118(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v= 45 units=908 pt0=006168(+80) pt1=00B168(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v= 46 units=908 pt0=0061B8(+80) pt1=00B1B8(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v= 47 units=908 pt0=006208(+80) pt1=00B208(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v= 48 units=908 pt0=006258(+80) pt1=00B258(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v= 49 units=908 pt0=0062A8(+80) pt1=00B2A8(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v= 50 units=908 pt0=0062F8(+80) pt1=00B2F8(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v= 51 units=908 pt0=006348(+80) pt1=00B348(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v= 52 units=908 pt0=006398(+80) pt1=00B398(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v= 53 units=908 pt0=0063E8(+80) pt1=00B3E8(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v= 54 units=908 pt0=006438(+80) pt1=00B438(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v= 55 units=908 pt0=006488(+80) pt1=00B488(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v= 56 units=908 pt0=0064D8(+80) pt1=00B4D8(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v= 57 units=908 pt0=006528(+80) pt1=00B528(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v= 58 units=908 pt0=006578(+80) pt1=00B578(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v= 59 units=908 pt0=0065C8(+80) pt1=00B5C8(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v= 60 units=908 pt0=006618(+80) pt1=00B618(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v= 61 units=908 pt0=006668(+80) pt1=00B668(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v= 62 units=908 pt0=0066B8(+80) pt1=00B6B8(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v= 63 units=908 pt0=006708(+80) pt1=00B708(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v= 64 units=908 pt0=006758(+80) pt1=00B758(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v= 65 units=908 pt0=0067A8(+80) pt1=00B7A8(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v= 66 units=908 pt0=0067F8(+80) pt1=00B7F8(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v= 67 units=908 pt0=006848(+80) pt1=00B848(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v= 68 units=908 pt0=006898(+80) pt1=00B898(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v= 69 units=908 pt0=0068E8(+80) pt1=00B8E8(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v= 70 units=908 pt0=006938(+80) pt1=00B938(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v= 71 units=908 pt0=006988(+80) pt1=00B988(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v= 72 units=908 pt0=0069D8(+80) pt1=00B9D8(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v= 73 units=908 pt0=006A28(+80) pt1=00BA28(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v= 74 units=908 pt0=006A78(+80) pt1=00BA78(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v= 75 units=908 pt0=006AC8(+80) pt1=00BAC8(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v= 76 units=908 pt0=006B18(+80) pt1=00BB18(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v= 77 units=908 pt0=006B68(+80) pt1=00BB68(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v= 78 units=908 pt0=006BB8(+80) pt1=00BBB8(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v= 79 units=908 pt0=006C08(+80) pt1=00BC08(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v= 80 units=908 pt0=006C58(+80) pt1=00BC58(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v= 81 units=908 pt0=006CA8(+80) pt1=00BCA8(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v= 82 units=908 pt0=006CF8(+80) pt1=00BCF8(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v= 83 units=908 pt0=006D48(+80) pt1=00BD48(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v= 84 units=908 pt0=006D98(+80) pt1=00BD98(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v= 85 units=908 pt0=006DE8(+80) pt1=00BDE8(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v= 86 units=908 pt0=006E38(+80) pt1=00BE38(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v= 87 units=908 pt0=006E88(+80) pt1=00BE88(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v= 88 units=908 pt0=006ED8(+80) pt1=00BED8(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v= 89 units=908 pt0=006F28(+80) pt1=00BF28(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v= 90 units=908 pt0=006F78(+80) pt1=00BF78(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v= 91 units=908 pt0=006FC8(+80) pt1=00BFC8(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v= 92 units=908 pt0=007018(+80) pt1=00C018(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v= 93 units=908 pt0=007068(+80) pt1=00C068(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v= 94 units=908 pt0=0070B8(+80) pt1=00C0B8(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v= 95 units=908 pt0=007108(+80) pt1=00C108(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v= 96 units=908 pt0=007158(+80) pt1=00C158(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v= 97 units=908 pt0=0071A8(+80) pt1=00C1A8(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v= 98 units=908 pt0=0071F8(+80) pt1=00C1F8(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v= 99 units=908 pt0=007248(+80) pt1=00C248(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v=100 units=908 pt0=007298(+80) pt1=00C298(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v=101 units=908 pt0=0072E8(+80) pt1=00C2E8(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v=102 units=908 pt0=007338(+80) pt1=00C338(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v=103 units=908 pt0=007388(+80) pt1=00C388(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v=104 units=908 pt0=0073D8(+80) pt1=00C3D8(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v=105 units=908 pt0=007428(+80) pt1=00C428(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v=106 units=908 pt0=007478(+80) pt1=00C478(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v=107 units=908 pt0=0074C8(+80) pt1=00C4C8(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v=108 units=908 pt0=007518(+80) pt1=00C518(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v=109 units=908 pt0=007568(+80) pt1=00C568(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v=110 units=908 pt0=0075B8(+80) pt1=00C5B8(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v=111 units=908 pt0=007608(+80) pt1=00C608(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v=112 units=908 pt0=007658(+80) pt1=00C658(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v=113 units=908 pt0=0076A8(+80) pt1=00C6A8(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v=114 units=908 pt0=0076F8(+80) pt1=00C6F8(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v=115 units=908 pt0=007748(+80) pt1=00C748(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v=116 units=908 pt0=007798(+80) pt1=00C798(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v=117 units=908 pt0=0077E8(+80) pt1=00C7E8(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v=118 units=908 pt0=007838(+80) pt1=00C838(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v=119 units=908 pt0=007888(+80) pt1=00C888(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v=120 units=908 pt0=0078D8(+80) pt1=00C8D8(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v=121 units=908 pt0=007928(+80) pt1=00C928(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v=122 units=908 pt0=007978(+80) pt1=00C978(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v=123 units=908 pt0=0079C8(+80) pt1=00C9C8(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v=124 units=908 pt0=007A18(+80) pt1=00CA18(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v=125 units=908 pt0=007A68(+80) pt1=00CA68(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v=126 units=908 pt0=007AB8(+80) pt1=00CAB8(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v=127 units=908 pt0=007B08(+80) pt1=00CB08(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v=128 units=908 pt0=007B58(+80) pt1=00CB58(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v=129 units=908 pt0=007BA8(+80) pt1=00CBA8(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v=130 units=908 pt0=007BF8(+80) pt1=00CBF8(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v=131 units=908 pt0=007C48(+80) pt1=00CC48(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v=132 units=908 pt0=007C98(+80) pt1=00CC98(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v=133 units=908 pt0=007CE8(+80) pt1=00CCE8(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v=134 units=908 pt0=007D38(+80) pt1=00CD38(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v=135 units=908 pt0=007D88(+80) pt1=00CD88(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v=136 units=908 pt0=007DD8(+80) pt1=00CDD8(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v=137 units=908 pt0=007E28(+80) pt1=00CE28(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v=138 units=908 pt0=007E78(+80) pt1=00CE78(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v=139 units=908 pt0=007EC8(+80) pt1=00CEC8(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v=140 units=908 pt0=007F18(+80) pt1=00CF18(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v=141 units=908 pt0=007F68(+80) pt1=00CF68(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v=142 units=908 pt0=007FB8(+80) pt1=00CFB8(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v=143 units=908 pt0=008008(+80) pt1=00D008(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v=144 units=908 pt0=008058(+80) pt1=00D058(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v=145 units=908 pt0=0080A8(+80) pt1=00D0A8(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v=146 units=908 pt0=0080F8(+80) pt1=00D0F8(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v=147 units=908 pt0=008148(+80) pt1=00D148(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v=148 units=908 pt0=008198(+80) pt1=00D198(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v=149 units=908 pt0=0081E8(+80) pt1=00D1E8(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v=150 units=908 pt0=008238(+80) pt1=00D238(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v=151 units=908 pt0=008288(+80) pt1=00D288(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v=152 units=908 pt0=0082D8(+80) pt1=00D2D8(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v=153 units=908 pt0=008328(+80) pt1=00D328(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v=154 units=908 pt0=008378(+80) pt1=00D378(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v=155 units=908 pt0=0083C8(+80) pt1=00D3C8(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v=156 units=908 pt0=008418(+80) pt1=00D418(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v=157 units=908 pt0=008468(+80) pt1=00D468(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v=158 units=908 pt0=0084B8(+80) pt1=00D4B8(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v=159 units=908 pt0=008508(+80) pt1=00D508(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v=160 units=908 pt0=008558(+80) pt1=00D558(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v=161 units=908 pt0=0085A8(+80) pt1=00D5A8(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v=162 units=908 pt0=0085F8(+80) pt1=00D5F8(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v=163 units=908 pt0=008648(+80) pt1=00D648(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v=164 units=908 pt0=008698(+80) pt1=00D698(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v=165 units=908 pt0=0086E8(+80) pt1=00D6E8(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v=166 units=908 pt0=008738(+80) pt1=00D738(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v=167 units=908 pt0=008788(+80) pt1=00D788(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v=168 units=908 pt0=0087D8(+80) pt1=00D7D8(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v=169 units=908 pt0=008828(+80) pt1=00D828(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v=170 units=908 pt0=008878(+80) pt1=00D878(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v=171 units=908 pt0=0088C8(+80) pt1=00D8C8(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v=172 units=908 pt0=008918(+80) pt1=00D918(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v=173 units=908 pt0=008968(+80) pt1=00D968(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v=174 units=908 pt0=0089B8(+80) pt1=00D9B8(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v=175 units=908 pt0=008A08(+80) pt1=00DA08(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v=176 units=908 pt0=008A58(+80) pt1=00DA58(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v=177 units=908 pt0=008AA8(+80) pt1=00DAA8(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v=178 units=908 pt0=008AF8(+80) pt1=00DAF8(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v=179 units=908 pt0=008B48(+80) pt1=00DB48(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v=180 units=908 pt0=008B98(+80) pt1=00DB98(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v=181 units=908 pt0=008BE8(+80) pt1=00DBE8(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v=182 units=908 pt0=008C38(+80) pt1=00DC38(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v=183 units=908 pt0=008C88(+80) pt1=00DC88(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v=184 units=908 pt0=008CD8(+80) pt1=00DCD8(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v=185 units=908 pt0=008D28(+80) pt1=00DD28(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v=186 units=908 pt0=008D78(+80) pt1=00DD78(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v=187 units=908 pt0=008DC8(+80) pt1=00DDC8(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v=188 units=908 pt0=008E18(+80) pt1=00DE18(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v=189 units=908 pt0=008E68(+80) pt1=00DE68(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v=190 units=908 pt0=008EB8(+80) pt1=00DEB8(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v=191 units=908 pt0=008F08(+80) pt1=00DF08(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v=192 units=908 pt0=008F58(+80) pt1=00DF58(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v=193 units=908 pt0=008FA8(+80) pt1=00DFA8(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v=194 units=908 pt0=008FF8(+80) pt1=00DFF8(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v=195 units=908 pt0=009048(+80) pt1=00E048(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v=196 units=908 pt0=009098(+80) pt1=00E098(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v=197 units=908 pt0=0090E8(+80) pt1=00E0E8(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v=198 units=908 pt0=009138(+80) pt1=00E138(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v=199 units=908 pt0=009188(+80) pt1=00E188(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v=200 units=908 pt0=0091D8(+80) pt1=00E1D8(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v=201 units=908 pt0=009228(+80) pt1=00E228(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v=202 units=908 pt0=009278(+80) pt1=00E278(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v=203 units=908 pt0=0092C8(+80) pt1=00E2C8(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v=204 units=908 pt0=009318(+80) pt1=00E318(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v=205 units=908 pt0=009368(+80) pt1=00E368(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v=206 units=908 pt0=0093B8(+80) pt1=00E3B8(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v=207 units=908 pt0=009408(+80) pt1=00E408(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v=208 units=908 pt0=009458(+80) pt1=00E458(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v=209 units=908 pt0=0094A8(+80) pt1=00E4A8(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v=210 units=908 pt0=0094F8(+80) pt1=00E4F8(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v=211 units=908 pt0=009548(+80) pt1=00E548(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v=212 units=908 pt0=009598(+80) pt1=00E598(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v=213 units=908 pt0=0095E8(+80) pt1=00E5E8(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v=214 units=908 pt0=009638(+80) pt1=00E638(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v=215 units=908 pt0=009688(+80) pt1=00E688(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v=216 units=908 pt0=0096D8(+80) pt1=00E6D8(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v=217 units=908 pt0=009728(+80) pt1=00E728(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v=218 units=908 pt0=009778(+80) pt1=00E778(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v=219 units=908 pt0=0097C8(+80) pt1=00E7C8(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v=220 units=908 pt0=009818(+80) pt1=00E818(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v=221 units=908 pt0=009868(+80) pt1=00E868(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v=222 units=908 pt0=0098B8(+80) pt1=00E8B8(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v=223 units=908 pt0=009908(+80) pt1=00E908(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v=224 units=908 pt0=009958(+80) pt1=00E958(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v=225 units=908 pt0=0099A8(+80) pt1=00E9A8(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v=226 units=908 pt0=0099F8(+80) pt1=00E9F8(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v=227 units=908 pt0=009A48(+80) pt1=00EA48(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v=228 units=908 pt0=009A98(+80) pt1=00EA98(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v=229 units=908 pt0=009AE8(+80) pt1=00EAE8(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v=230 units=908 pt0=009B38(+80) pt1=00EB38(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v=231 units=908 pt0=009B88(+80) pt1=00EB88(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v=232 units=908 pt0=009BD8(+80) pt1=00EBD8(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v=233 units=908 pt0=009C28(+80) pt1=00EC28(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v=234 units=908 pt0=009C78(+80) pt1=00EC78(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v=235 units=908 pt0=009CC8(+80) pt1=00ECC8(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v=236 units=908 pt0=009D18(+80) pt1=00ED18(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v=237 units=908 pt0=009D68(+80) pt1=00ED68(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v=238 units=908 pt0=009DB8(+80) pt1=00EDB8(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v=239 units=908 pt0=009E08(+80) pt1=00EE08(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v=240 units=908 pt0=009E58(+80) pt1=00EE58(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v=241 units=908 pt0=009EA8(+80) pt1=00EEA8(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v=242 units=908 pt0=009EF8(+80) pt1=00EEF8(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v=243 units=908 pt0=009F48(+80) pt1=00EF48(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v=244 units=908 pt0=009F98(+80) pt1=00EF98(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v=245 units=908 pt0=009FE8(+80) pt1=00EFE8(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v=246 units=908 pt0=00A038(+80) pt1=00F038(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v=247 units=908 pt0=00A088(+80) pt1=00F088(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v=248 units=908 pt0=00A0D8(+80) pt1=00F0D8(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v=249 units=908 pt0=00A128(+80) pt1=00F128(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v=250 units=908 pt0=00A178(+80) pt1=00F178(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v=251 units=908 pt0=00A1C8(+80) pt1=00F1C8(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v=252 units=908 pt0=00A218(+80) pt1=00F218(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v=253 units=908 pt0=00A268(+80) pt1=00F268(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v=254 units=908 pt0=00A2B8(+80) pt1=00F2B8(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=01015C
+v=255 units=908 pt0=00A308(+80) pt1=00F308(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=010160
+v=256 units=908 pt0=00A358(+80) pt1=00F358(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=010160
+v=257 units=908 pt0=00A3A8(+80) pt1=00F3A8(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=010160
+v=258 units=908 pt0=00A3F8(+80) pt1=00F3F8(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=010160
+v=259 units=908 pt0=00A448(+80) pt1=00F448(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=010160
+v=260 units=908 pt0=00A498(+80) pt1=00F498(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=010160
+v=261 units=908 pt0=00A4E8(+80) pt1=00F4E8(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=010160
+v=262 units=908 pt0=00A538(+80) pt1=00F538(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=010160
+v=263 units=908 pt0=00A588(+80) pt1=00F588(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=010160
+v=264 units=908 pt0=00A5D8(+80) pt1=00F5D8(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=010160
+v=265 units=908 pt0=00A628(+80) pt1=00F628(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=010160
+v=266 units=908 pt0=00A678(+80) pt1=00F678(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=010160
+v=267 units=908 pt0=00A6C8(+80) pt1=00F6C8(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=010160
+v=268 units=908 pt0=00A718(+80) pt1=00F718(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=010160
+v=269 units=908 pt0=00A768(+80) pt1=00F768(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=010160
+v=270 units=908 pt0=00A7B8(+80) pt1=00F7B8(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=010160
+v=271 units=908 pt0=00A808(+80) pt1=00F808(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=010160
+v=272 units=908 pt0=00A858(+80) pt1=00F858(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=010160
+v=273 units=908 pt0=00A8A8(+80) pt1=00F8A8(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=010160
+v=274 units=908 pt0=00A8F8(+80) pt1=00F8F8(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=010160
+v=275 units=908 pt0=00A948(+80) pt1=00F948(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=010160
+v=276 units=908 pt0=00A998(+80) pt1=00F998(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=010160
+v=277 units=908 pt0=00A9E8(+80) pt1=00F9E8(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=010160
+v=278 units=908 pt0=00AA38(+80) pt1=00FA38(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=010160
+v=279 units=908 pt0=00AA88(+80) pt1=00FA88(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=010160
+v=280 units=908 pt0=00AAD8(+80) pt1=00FAD8(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=010160
+v=281 units=908 pt0=00AB28(+80) pt1=00FB28(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=010160
+v=282 units=908 pt0=00AB78(+80) pt1=00FB78(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=010160
+v=283 units=908 pt0=00ABC8(+80) pt1=00FBC8(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=010160
+v=284 units=908 pt0=00AC18(+80) pt1=00FC18(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=010160
+v=285 units=908 pt0=00AC68(+80) pt1=00FC68(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=010160
+v=286 units=908 pt0=00ACB8(+80) pt1=00FCB8(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=010160
+v=287 units=908 pt0=00AD08(+80) pt1=00FD08(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=010160
+v=288 units=908 pt0=00AD58(+80) pt1=00FD58(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=010160
+v=289 units=908 pt0=00ADA8(+80) pt1=00FDA8(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=010160
+v=290 units=908 pt0=00ADF8(+80) pt1=00FDF8(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=010160
+v=291 units=908 pt0=00AE48(+80) pt1=00FE48(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=010160
+v=292 units=908 pt0=00AE98(+80) pt1=00FE98(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=010160
+v=293 units=908 pt0=00AEE8(+80) pt1=00FEE8(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=010160
+v=294 units=908 pt0=00AF38(+80) pt1=00FF38(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=010160
+v=295 units=908 pt0=00AF88(+80) pt1=00FF88(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=010160
+v=296 units=908 pt0=00AFD8(+80) pt1=00FFD8(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=010160
+v=297 units=908 pt0=00B028(+80) pt1=010028(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=010160
+v=298 units=908 pt0=00B078(+80) pt1=010078(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=010160
+v=299 units=908 pt0=00B0C8(+80) pt1=0100C8(+80) con0=A302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=010160
+v=300 units=908 pt0=00B0C8(+0) pt1=0100C8(+0) con0=0302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=010168
+v=301 units=908 pt0=00B0C8(+0) pt1=0100C8(+0) con0=0302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=010168
+v=302 units=908 pt0=00B0C8(+0) pt1=0100C8(+0) con0=0302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=010168
+v=303 units=908 pt0=00B0C8(+0) pt1=0100C8(+0) con0=0302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=010168
+v=304 units=908 pt0=00B0C8(+0) pt1=0100C8(+0) con0=0302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=010168
+v=305 units=908 pt0=00B0C8(+0) pt1=0100C8(+0) con0=0302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=010168
+v=306 units=908 pt0=00B0C8(+0) pt1=0100C8(+0) con0=0302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=010168
+v=307 units=908 pt0=00B0C8(+0) pt1=0100C8(+0) con0=0302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=010168
+v=308 units=908 pt0=00B0C8(+0) pt1=0100C8(+0) con0=0302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=010168
+v=309 units=908 pt0=00B0C8(+0) pt1=0100C8(+0) con0=0302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=010168
+v=310 units=908 pt0=00B0C8(+0) pt1=0100C8(+0) con0=0302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=010168
+v=311 units=908 pt0=00B0C8(+0) pt1=0100C8(+0) con0=0302 con1=0000 ddf=003C/00D0 diw=0581/40C1 mod=0/0 coppc=000422
