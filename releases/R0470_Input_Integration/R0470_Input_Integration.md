@@ -70,7 +70,38 @@ Straight from R-e's brief, which binds this release's scope:
 
 ## Status
 
-**OPEN. Gate 0 COMPLETE 2026-09-18** (`docs/research_gate0.md`). **Next: Gate 1.**
+**OPEN. Gate 0 COMPLETE 2026-09-18** (`docs/research_gate0.md`). **Gate 1 CLOSED 2026-09-18** (`specs/input_integration.md`). **Next: Gate 3.**
+
+**One file changes: `main.c`.** The binding joins `ks_on_start` in ADR-0034 D9's
+normative order — init, **then** bind with `&g_machine.chipset.cia_a`, then
+`kbd_input_init`, with **nothing between the init and the bind**, because init
+zeroes `m->cia` by design and the test helper records two Gate 2 repairs that
+were verified on a path no caller had when that order was broken. And a new local
+`ks_field` calls `gov_field_paced` **first and complete** — the governor arms an
+instrument and measures a deadline under ADR-0056 A3.5, so nothing may sit inside
+it — then polls and ticks. **Exactly one call site moves**, `main.c:2309`; the
+other four `gov_field_paced` sites are untouched.
+
+**The tick value is derived, not rounded:** `AM_TIMING_CCK_PER_FRAME_PAL /
+AM_TIMING_CCK_HZ_PAL` = 70824 / 3546895 = **19 967 µs**. *(Gate 0's prose said
+"20 ms" and "7× finer"; the derived figures are 19.967 ms and **7.16×**, and the
+specification uses the derived ones.)* It is **Amiga** time, not host time —
+I-KB1 — because a machine at 3.3× real speed would otherwise hand the guest
+keystrokes faster than a real keyboard can send them.
+
+**Eight acceptance criteria, all on instruments that exist.** `main.c`,
+`guest.c` and `kbd_input.c` are compiled in the **cross target only**
+(`src/hal/rpi4/CMakeLists.txt:372`, `:397`), so no host test can execute this
+path — R0469 learned that the expensive way, its Gate 1 naming a host run that
+could not exist and its Gate 3 halting. C1–C4 are therefore a comment-blind
+structural guard, C5 requires **every clause of it shown to bite**, C6–C7 are
+`verify` and the cross build, and C8 is the validation plan and captures
+template. **C5 is the one that keeps this honest:** a guard that cannot fail is a
+false criterion, not a weak one.
+
+**Acceptance of the release is Francesco's alone** — *USB keyboard → RP2040 →
+UART → RPi4 → Aminds → a guest that reads keystrokes* — and **the agent stops at
+C8**, as R-e's brief instructs.
 
 **The poll site: a local `ks_field` composed in `main.c`, passed only to the
 Kickstart run.** Every seam `guest_run_kickstart` offers is already occupied —
