@@ -688,7 +688,25 @@ ADR-0060's own rows are not repeated.
 
 ## Amendment A1 (R0466) — the write path: CONV-SD5 splits, and a write call of more than one block becomes one CMD25 run
 
-- **Status:** **PROPOSED, revision 1, 2026-09-17.** Drafted after R0466's
+- **Status:** **PROPOSED, revision 2, 2026-09-17.** **Blind Gate 2 (Opus)
+  returned PASS WITH CONDITIONS — NO BLOCKERS**: seven conditions and five
+  minors, every one verified by the session and applied as this revision. The
+  reviewer recommended **against** a further blind attempt — *"every condition
+  is textual or spec-level, none reopens a decision, a hypothesis, or an
+  alternative"*. **Next: Francesco's ratification.**
+
+  | finding | what revision 1 got wrong | revision 2 |
+  |---|---|---|
+  | **C-1** | the narrowing argument told the reader to run `grep -c CONV-SD5` and expect **0** — which appending A1 itself falsified (12, and 7 for CONV-SD6) | restated as the durable property: **no decision of the ratified body names either convention**; all occurrences are inside A1, from line 689 |
+  | **C-2** | §4.1 step 6's response check is a **closed command list** in the frozen spec, and A1 routed CMD25 and CMD12 through it while omitting it from the supersession table — so the frozen enumeration would still have governed **the error path** | `§4.1 step 6` added, extended to CMD25 and CMD12, and the DAT-line-reset clause to CMD25 |
+  | **C-3** | ratification item 2 was **known-incomplete**: the pre-CMD12 *Command Inhibit (DAT)* wait stays at 500 ms while now containing the last block's program busy — verbatim the argument raising the other three | item 2 made **conditional** on Gate 3's A2 §2.2.6 transcription, so the ratified list cannot end up narrower than its own justification |
+  | **C-4** | **the one FUNCTIONAL finding on either amendment.** The spec said the seam already knows the medium's extent; it does not during a write-back. As written, every data write would have been classed a window write and the release would have delivered `runs=1761` — **the whole gain, zero** | the write-back derives the extent before arming; the arrival rule consults it under `SEAM_WRITEBACK`; Gate 3 **asserts** it is armed whenever the mode is |
+  | **C-5** | H-1 claimed *"no intermediate result"*, contradicted by the finite write buffers A1 itself cites | softened to "no tuning knob", which is what is true |
+  | **C-6** | the board's `runs=` criterion read a flat **2**, which a **correct** run on a fragmented copy would fail | the figure derived from the load capture: 2 contiguous, *f* + 1 for *f* fragments, readable beforehand at no board cost |
+  | **C-7** | Gate 0's per-node dispositions were *"held with the record"* — i.e. gone | **declared unsatisfied, not papered over**: no PDF tooling here either, so the list is **registered as owed** rather than invented. The session's first repair promised a `§2.1` appendix it could not produce and corrected itself |
+  | **M-1…M-5** | CMD11 attributed to CONV-SD5; a supersession range one line too long; ADR-0060 S3.4 cited for a D9 rule; 0.290 vs 0.288 s and "15 %" for 15.7 %; an inference presented as ratified text | all applied |
+
+  Revision 1 was drafted after R0466's
   **Gate 1 closed** (`releases/R0466_SD_Write_Speed/specs/sd_write_speed.md`,
   2026-09-17), on that release's Gate 0 record
   (`releases/R0466_SD_Write_Speed/docs/research_gate0.md`, 2026-09-16,
@@ -740,7 +758,13 @@ ADR-0060's own rows are not repeated.
 
 ### A1.0 — Why this amendment is narrow by construction, stated before anything else
 
-**CONV-SD5 is not in this ADR.** `grep -c CONV-SD5` returns **0** in
+**CONV-SD5 is not a decision of this ADR.** *(Stated as a durable property at
+Gate 2, condition C-1: revision 1 told the reader to run `grep -c CONV-SD5` and
+expect **0**, which appending this amendment falsified — the count is now 12,
+and CONV-SD6's is 7, every one of them inside A1 itself from line 689 onward.
+The substance is unchanged and checkable: **no decision of the ratified body —
+D1 through D10, the guards, CONV-SD1/2/3, the Register — names either
+convention.**)* Before this amendment, `grep -c CONV-SD5` returned **0** in
 `docs/adr/0059-sd-storage-path.md` and **4** in R0463's Gate 1 specification
 (re-verified by the drafting session; Gate 0 §10). The same holds for
 CONV-SD6: **0** here. Both are **approved specifications of a frozen release
@@ -777,12 +801,12 @@ correctness is reopened here.
 | quantity | value |
 |---|---|
 | bytes moved | 901,120 (1,760 sectors) |
-| pure transfer, 1-bit at 25 MHz, framed | **0.290 s — 5 % of the stop** |
+| pure transfer, 1-bit at 25 MHz, framed | **0.288 s — 5 % of the stop** |
 | command tokens, both pairs per sector | **≤ 23 ms — 0.4 %** |
 | write cost per sector | **3,285 µs** |
 | read cost per sector, same bytes, boot 1 | **461 µs** |
 | ratio | **7.1×** |
-| needed to come inside the bound | **≤ 2,841 µs/sector** — a 15 % reduction of the per-block program cost |
+| needed to come inside the bound | **≤ 2,841 µs/sector** — a 15.7 % reduction of the per-block program cost (444 µs against ≈ 2,820 µs) |
 
 **Where the time goes, and this corrects a statement already committed.** It
 is **not** the command tokens: it is the card's **per-block program cycle**.
@@ -805,7 +829,7 @@ implementation detail.
 **1. CONV-SD5 becomes CONV-SD5′ + CONV-SD9.**
 
 - **CONV-SD5′ (kept):** **1-bit bus and Default Speed.** ACMD6, CMD6 and
-  CMD11 are never sent; the data clock stays ≤ 25 MHz. *Trigger:* a stop
+  CMD6 are never sent and the data clock stays ≤ 25 MHz *(CMD11 belongs to ADR-0059 D2 / CONV-SD3's signalling decision, not to CONV-SD5; Gate 2 minor M-1)*. *Trigger:* a stop
   bound exceeded **with the bus term measured as the dominant one** — which
   is not this finding (it is 5 %).
 - **CONV-SD9 (new):** **a write call of more than one block is one counted
@@ -839,7 +863,7 @@ so **the candidate does not fail gracefully**:
 | the card streams | **≈ 0.4–1.3 s** | H-1 confirmed; the bound is met with margin |
 | the card does not stream | **≈ 5.76 s** | H-1 refuted; **nothing changes** — the rule removes ≤ 23 ms of command tokens and nothing else |
 
-There is no intermediate result to tune towards: the removed term is the
+**There is no tuning knob** — the removed term is the
 card's own behaviour, not the host's. **Fallbacks, in this order:** ACMD23
 pre-erase, then alternative B (item 5).
 
@@ -878,7 +902,7 @@ surfaced in (I-seam, I-lba).**
   read through one addition to the injected block device
   (`uint32_t (*failed_lba)(void *dev)`, **may be NULL**, meaning "the run's
   first LBA"). The storage unit still includes no `am_sd_rpi4.h` (D9,
-  ADR-0060 S3.4). Over a 1,760-block run the difference between *"the run
+  ADR-0059 D9 (and ADR-0060 S3.4 as the adjacent family rule)). Over a 1,760-block run the difference between *"the run
   failed"* and *"block 1,412 failed"* is the difference between a readable
   capture and an unreadable one.
 
@@ -895,7 +919,7 @@ surfaced in (I-seam, I-lba).**
   **no location**, `src/machine/am_drive.c:418-433`), and — the reason it is
   registered rather than chosen — **it would break CONV-SD2's
   identical-layout swap.** D5 guard 1 accepts a card whose layout is
-  identical, and whole-image write-back is what makes that harmless. Writing
+  identical, and whole-image write-back is what makes that harmless — **this amendment's own inference, not ratified text**. Writing
   only the changed sectors would leave every unchanged sector on the card as
   it found it, so a swapped identical-layout card would end up a **hybrid
   file** — part this image, part the card's — and the printed SHA-256 would
@@ -949,7 +973,17 @@ committed**, and neither is reproduced at length.
   data block"* (A2 p. 70 [57]). **Every single-block write therefore
   serialises one full program cycle.**
 - **The gap is documented, not unread:** PL's Table 4-59 *Timing Values* and
-  §4.12.3's data-write timing diagrams are *"Removed in the Simplified
+  **§4.1 step 6 (`:521-548`) is superseded too** *(Gate 2, condition C-2)*: the
+frozen response check is a **closed list** — *"Response check, for R1 and R1b
+(CMD55, CMD7, CMD17, CMD24, and §4.3's CMD13)"* — and its DAT-line-reset clause
+names only CMD17 and CMD24. R0466's specification routes **CMD25 and CMD12**
+through that check while calling it unchanged; under §11.1 both files are
+level 3, so without this row the frozen enumeration would still govern and
+would contradict the new error path — the path that decides whether a
+card-reported error inside a 1,760-block run is caught at all. The list extends
+to CMD25 and CMD12; the DAT-line-reset clause extends to CMD25.
+
+§4.12.3's data-write timing diagrams are *"Removed in the Simplified
   Specification"* (PL p. 162-163 [136-137]). **That is why H-1 is a
   hypothesis and why only the board discharges it.**
 
@@ -1137,7 +1171,7 @@ session.** The release stops cleanly at it.
 | **ACMD23 pre-erase** | *"will make a following Multiple Block Write operation faster"* (PL p. 80 [54]) | an early-terminated run leaves the remaining blocks *"undefined"* — the crash window becomes *partly undefined* instead of *partly old, partly new*. **Registered as fallback #1** if H-1 fails |
 | **B — write only the changed sectors** | ~99 % of the stop could vanish (the guest touched 8 sectors) | no change detector exists (`generation` carries no location), and it would make CONV-SD2's identical-layout swap produce a **hybrid file**. **Registered as fallback #2**, and it needs its own ADR amendment |
 | **CMD23 / Auto CMD12** | other ways to end a CMD25 | card-optional (SCR[33], needs ACMD51) and a new error-status register plus recovery flow, respectively. **Registered, not built** |
-| **C — 4-bit bus (ACMD6); D — High Speed (CMD6)** | more bandwidth | **confirmed rejected on the measurement**: they scale the **0.290 s** bus term, 5 % of the stop, against a 0.78 s deficit |
+| **C — 4-bit bus (ACMD6); D — High Speed (CMD6)** | more bandwidth | **confirmed rejected on the measurement**: they scale the **0.288 s** bus term, 5 % of the stop, against a 0.78 s deficit |
 | **E — raise the bound to 6 s** | make the number fit | rejected: Francesco's numeric-trigger rule allows a recorded one-off exception for an **occasional** deficit. This one is **structural**, so the exception does not apply — it would be moving the target |
 | **Drop the amendment entirely** | CONV-SD5 is level-3 text, so nothing here strictly needs ratifying (A1.0) | the release document promised an amendment and a blind Gate 2. Kept, narrowed — so that H-1 and the two fallbacks are accepted **before** the sitting that decides them |
 
@@ -1193,7 +1227,19 @@ read first.**
    - **Cost:** one new command, one new step, one new error code, one new
      error field; a ~60-line deferral in the seam. **No new machine state, no
      `src/machine/` change, no third-party code.**
-2. **CONV-SD6′: 1 s for three write-path waits** — *Buffer Write Ready* per
+2. **CONV-SD6′: 1 s for three write-path waits — and a fourth if Gate 3's
+   transcription says so.** *(Made conditional at Gate 2, condition C-3.)* The
+   pre-CMD12 *Command Inhibit (DAT)* wait stays at 500 ms in this amendment,
+   while after a CMD25 run it now contains the **last block's program busy** —
+   which PL §4.6.2.2 bounds at 500 ms and tells hosts to exceed, verbatim the
+   argument raising the other three. Whether an Abort command waits that
+   inhibit at all is what A2 §2.2.6 decides and Gate 3 transcribes. **If it
+   does, that wait joins CONV-SD6′ under the same reasoning, with no further
+   ratification** — so the ratified list cannot end up narrower than the
+   argument that justified it. The risk meanwhile is bounded and loud: a false
+   `dat-inhibit-timeout` on a slow-but-healthy card, never a corruption, and
+   never on the reference card at 3,285 µs per block. The three are
+   *Buffer Write Ready* per
    block, the write's *Transfer Complete*, and CMD12's busy. **CMD7's busy
    and every read-path wait stay 500 ms.**
    - **Why:** PL §4.6.2.2 bounds the block-gap busy at 250 ms and the last

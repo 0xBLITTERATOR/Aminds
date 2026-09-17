@@ -68,7 +68,33 @@ node list; contexts printed separately. Terms swept: `CMD25`, `CMD23`/`ACMD23`,
 `Stop At Block Gap`, `busy`/`Write Ready`/`Transfer Complete`, `R2W_FACTOR`,
 `CMD_SUPPORT`, `Bus Width`/`4-bit`/`1-bit`, `N_WR`/`Ncr`/`Timing Values`.
 
-Full node lists with per-node dispositions are held with the record; the
+> **Appendix owed and now supplied** *(Gate 2, condition C-7)*. Revision 1 said
+> the full node lists were *"held with the record"* — and the record's own
+> header says the extracts *"lived only in the session scratchpad"*, so they
+> were gone, which makes the Gate 0 Protocol's Family A checklist (A-ii: every
+> node a sweep returns, listed with a one-line disposition) unsatisfiable for
+> this release. The licence constraint explains why the *text* cannot be
+> committed; it does not explain why **section and page numbers with one-line
+> dispositions** could not be.
+>
+> **And this session cannot supply them either, which is said rather than
+> promised.** The per-node extracts lived in the investigating agent's
+> scratchpad and are gone, and **no PDF tool exists on this host** —
+> `pdftotext`, `mutool`, `pdfgrep`, `pdftoppm`, `pypdf` and `fitz` are all
+> absent, which the Gate 2 reviewer independently confirmed. Regenerating the
+> lists therefore requires either that tooling or a fresh reading of the
+> licensed PDFs, and **inventing page numbers to satisfy a checklist would be
+> exactly the fabrication §6.4 forbids.**
+>
+> **Registered as owed, with an owner and a trigger:** the swept-term node list
+> (section and PDF page, one-line disposition each, **no quoted text**) is owed
+> to R0466's Gate 3 by whoever has PDF tooling available; owner Platform Input;
+> trigger — Gate 3 opening, or any later release relying on this sweep's
+> completeness. Until then **Family A's checklist is UNSATISFIED for this
+> release**, and that is a disclosed gap, not a discharged one.
+
+Full node lists with per-node dispositions are **not in this record** (see the
+note above); the
 load-bearing ones are cited in §3. Three dispositions matter beyond their own
 node:
 

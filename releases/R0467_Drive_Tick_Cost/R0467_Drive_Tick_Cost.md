@@ -18,8 +18,8 @@ instrument reads, on the board:
 | `max_producer_gap_us` | **145–147** | **404–420** |
 
 R0454's figures are from its own committed target logs
-(`releases/R0454_Audio_DMA_Delivery/tests/target/05-R0454a2_bootA_ks_target.log:122`,
-`09-R0454a3b_boot4_ks_d8.log:43`). The 2026-09-16 figures are in
+(`releases/R0454_Audio_DMA_Delivery/tests/target/06-R0454a2_bootB_rpo_target.log:144`,
+`08-R0454a3_boot2_rpo_target.log:191`). The 2026-09-16 figures are in
 `releases/R0463_SD_Storage_Path/docs/gate4_board/uart_boot2_attempt3_written.txt`.
 
 **Nothing was audible** — `fifo_empty_drains=0`, `underruns=0`, `dma_errors=0`,
@@ -44,7 +44,7 @@ a drive in the machine:
 | quantity | R0454's board logs (no drive in the model) | 2026-09-16 |
 |---|---|---|
 | **`none` — the machine with no sinks at all** | **138 / 137 / 133** | **110** |
-| `busy+output` | 118 … 130 | **104** |
+| `busy+output` | **125 / 130 / 130** | **104** |
 
 **The bare machine has lost about a fifth of its speed.** The thermal control
 holds (`none x4` = 110 110 110 110, flat, `throttled=0x0`, SoC 30–39 °C), so

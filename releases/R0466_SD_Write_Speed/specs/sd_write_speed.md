@@ -103,7 +103,7 @@ who follows a citation into it must read this column beside it.
 | §8.1 items 3, 4 and 7, `:1017-1078` | the host criteria for the transactions, the hook and the storage unit | **§6.1** — extended; **every existing criterion still holds** |
 | §8.1 item 8, `:1080-1085` | *"a multi-block read and write all complete"* | **term collision, resolved here:** there "multi-block" means a **multi-sector call**, not CMD25. Under this file a multi-sector *write* call is also a CMD25 run; the criterion is otherwise unchanged |
 | §8.3, `:1189-1199` | the board bounds, and *"A bound that is exceeded fires CONV-SD5's trigger and C-SW1's trigger (a)"* | **§6.2** — the same bounds, the same boot 2, plus `runs=` |
-| §9 rows, `:1241-1243` | CONV-SD5 and CONV-SD6 | **§9** — CONV-SD5 → CONV-SD5′ + CONV-SD9; CONV-SD6 → CONV-SD6′ |
+| §9 rows, `:1241-1242` (`:1243` is CONV-SD7's row and is untouched — Gate 2 minor M-2) | CONV-SD5 and CONV-SD6 | **§9** — CONV-SD5 → CONV-SD5′ + CONV-SD9; CONV-SD6 → CONV-SD6′ |
 
 Everything else in R0463's specification — identification (§3), the command
 sequence (§4.1 steps 1–6), CMD13 (§4.3), the load (§5.1), the guards (§5.2
@@ -369,10 +369,29 @@ into the medium.
    happens on arrival, before any deferral** — a sector that is never allowed
    to reach the card must be refused whether or not the run it would have
    joined is ever flushed.
-2. **Only a write whose buffer lies inside the medium may be deferred.** The
-   seam already knows the medium's extent (`g.med_lo`, `g.med_hi`,
-   `am_storage_rpi4.c:324-327`). A write from anywhere else — FatFs's own
-   window — is **flushed-through** (flush point 2 below).
+2. **Only a write whose buffer lies inside the medium may be deferred — and the
+   seam must FIRST be told what the medium's extent is.**
+
+   > **Corrected 2026-09-17 at Gate 2, condition C-4 — the one finding on either
+   > amendment that touches function rather than text.** Revision 1 of this
+   > section said *"the seam already knows the medium's extent (`g.med_lo`,
+   > `g.med_hi`)"*. **It does not, during a write-back.** Those fields are set
+   > only in the load path (`am_storage_rpi4.c:668-669`), cleared at every load
+   > start (`:647-648`), and read only under `g.mode == SEAM_LOAD` (`:324`);
+   > `am_storage_writeback` never re-derives them from the `medium->bytes` it is
+   > handed (`:754-795`). Left as written, the arrival rule would classify
+   > **every** data write as a window write, coalesce nothing, and the release
+   > would deliver `runs=1761` — legible, harmless, and worth exactly nothing.
+
+   **Specified.** `am_storage_writeback` derives the extent from its own
+   `medium->bytes` before arming the seam — `med_lo = (uintptr_t)medium->bytes`,
+   `med_hi = med_lo + AM_STORAGE_DD_BYTES` — and `disk_write`'s arrival rule
+   consults it under `SEAM_WRITEBACK` as well as `SEAM_LOAD`. A write whose
+   buffer lies inside `[med_lo, med_hi)` is a **medium write** and may join a
+   run; anything else — FatFs's own window — is **flushed-through** (flush point
+   2 below). **Gate 3 asserts that the extent is armed whenever the mode is
+   `SEAM_WRITEBACK`**, so a future path that arms the mode without the extent
+   fails loudly instead of silently coalescing nothing.
 3. **Append when contiguous in BOTH LBA and address**: `sector` equals the
    run's first LBA plus its count, **and** `buff` equals the run's pointer plus
    512 × its count. Otherwise the pending run is flushed (flush point 1) and a
@@ -642,7 +661,14 @@ that sitting):
 3. **`unadf` reads the guest's file out of the card** — Debian 0.7.11a-7+b2,
    its binary hash re-read immediately before use, listing `amindsdir/` and
    `aminds.txt` and extracting `AMINDS-R0462-WRITE-TEST-OK`;
-4. **`runs=` is on the written line**, and reads **2** (§4.5).
+4. **`runs=` is on the written line**, and equals **the figure derived from the
+   load capture** — **2** for a contiguous working copy, ***f* + 1** for one in
+   *f* fragments (§4.5). *(Corrected 2026-09-17 at Gate 2, condition C-6:
+   revision 1 stated a flat **2**, which a **correct** run on a fragmented copy
+   would fail. Francesco's sittings are the project's scarcest resource, so a
+   pre-declared criterion that correct behaviour can fail is repaired before
+   the sitting, not after it. The expected figure is readable from the LOAD
+   capture's own cluster sequence beforehand and costs no board time.)*
 
 **Comparability is declared, not assumed** (Francesco's measurement rule): this
 is the **same guest workload** as the 2026-09-16 sitting — the same image, the

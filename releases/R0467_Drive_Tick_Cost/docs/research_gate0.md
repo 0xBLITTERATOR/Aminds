@@ -50,7 +50,7 @@ is at identical workload by construction.
 | quantity, same guest, same 134,784,170 CCK | R0454 (no drive in the model) | 2026-09-16 |
 |---|---|---|
 | **`none` — no sinks at all** | **138 / 137 / 133** | **110** |
-| `busy+output` | 118 … 130 | **104** |
+| `busy+output` | **125 / 130 / 130** | **104** |
 
 `busy+output = 104` against the pre-declared **≥ 115**: **RTF-3 fails**, and the
 bare machine has lost about a fifth of its speed. The thermal control is flat

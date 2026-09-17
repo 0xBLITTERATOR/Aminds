@@ -18,10 +18,10 @@ that R0462 put a drive in the machine:
     quantity                     R0454's board logs      this run
     -------------------------    --------------------    --------
     none (no sinks at all)       138 / 137 / 133         110
-    busy+output                  118 ... 130             104
+    busy+output                  125 / 130 / 130             104
 
-R0454's figures: tests/target/03-R0454a1_boot3_ks_target.log,
-05-R0454a2_bootA_ks_target.log, 07-R0454a3_boot1_ks_target.log and the other
+R0454's figures: tests/target/04-R0454a1_boot4_rpo_target.log,
+06-R0454a2_bootB_rpo_target.log, 08-R0454a3_boot2_rpo_target.log and the other
 committed target logs of that release.
 
 The bare machine has lost about a fifth of its speed. This is the comparison

@@ -120,7 +120,7 @@ Francesco's constraints:
      storage) and D6's exclusive-writer rule (one writer while inserted).
 5. **Why the medium is not inside `am_machine_t`.**
    - 880 KiB against a struct asserted at 1,320,176 bytes
-     (`src/hal/rpi4/main.c:150`, `mmu.h:22`).
+     (`src/hal/rpi4/main.c:171`, `mmu.h:22`).
    - A host stack margin already *"~2.6×"* (`0016:67-68`).
    - Every equality helper would carry 880 KiB: 18 test files hold one.
 6. **The pointer is state, not wiring** (Gate 2 attempt 2, C-4).
@@ -187,7 +187,7 @@ Francesco's constraints:
      `am_machine_init` wires it through the bus's own entry,
      `am_bus_drive_attach(&machine->bus, &machine->drive)`, as
      `am_bus_display_attach` wires the sink the bus owns
-     (`am_machine.c:524-540`), after `am_bus_init`; `am_bus_reset` keeps it
+     (`am_machine.c:132`), after `am_bus_init`; `am_bus_reset` keeps it
      with the other wiring (its *"Bookkeeping only"* contract, `am_bus.c:371`,
      is unchanged).
      A bus without a drive (bench tests) has `drive == NULL`, and
@@ -203,7 +203,7 @@ Francesco's constraints:
      is a one-byte connector level, not a device.
    - **The sense lines can reach it.** `am_memory.c` holds the bus
      (`include/aminds/am_memory.h:218`), and the sense-line refresh is
-     called from there (`am_memory.c:591`); it obtains the drive's sense value through a bus entry (D3.6), not by dereferencing `bus->drive`.
+     called from there (`am_memory.c:599-600`); it obtains the drive's sense value through a bus entry (D3.6), not by dereferencing `bus->drive`.
    - **The fields:**
 
      | field | meaning |
@@ -248,7 +248,7 @@ Francesco's constraints:
    - **Call sites.** `am_machine_init` calls `am_drive_init`;
      `am_machine_reset` calls `am_drive_reset`; the RESET clause at
      `am_machine.c:462` calls `am_drive_dresb` after `am_chipset_reset`.
-     `am_machine_shutdown` (`am_machine.c:509-519`) calls `am_drive_flush`,
+     `am_machine_shutdown` (`am_machine.c:585`) calls `am_drive_flush`,
      which decodes a dirty track, so a machine shut down with a pending
      track loses nothing.
    - **The RESET instruction's pin effect.** CIA-B's reset makes DDRB 0, so
@@ -322,8 +322,8 @@ Francesco's constraints:
    - `uint8_t am_drive_sense_bits(const am_drive_t *)` returns CHNG\*,
      WPRO\*, TK0\* and RDY\* for a selected DF0.
    - `am_chipset_disk_sense` takes that value instead of its constants
-     (`am_chipset.c:3272-3273`), passed from its one call site
-     (`am_memory.c:591`). Memory obtains it through a bus entry,
+     (`am_chipset.c:3415`), passed from its one call site
+     (`am_memory.c:599-600`). Memory obtains it through a bus entry,
      `am_bus_drive_sense_bits(const am_bus_t *)`. With `drive` NULL it
      returns **`$38`**, ADR-0055 D2's DF0-selected row (the value
      `am_chipset.c:3273` passes today), so bench buses behave exactly as
@@ -344,7 +344,7 @@ Francesco's constraints:
 
 1. **The drive tick.**
    - **Call site.** `enter_one_cck` calls `am_drive_tick(bus->drive,
-     bus->chipset)` right after `am_chipset_tick` (`am_bus.c:96-98`), when
+     bus->chipset)` right after `am_chipset_tick` (`am_bus.c:127-132`), when
      `bus->drive` is not NULL and the chipset tick returned `AM_OK` (the
      `CHIP` bucket ends at `am_bus.c:98`; the failure return follows it).
      Gate 4 attributes the drive's share by a separate measurement.
@@ -476,7 +476,7 @@ Francesco's constraints:
        tick live and a medium inserted, against the frozen RTF-3 workload.
      - **Where it is measured** (Gate 2 attempt 6, A6-C1). RTF-3's workload is
        the R-PO +pacing stage, which is compiled out of the Kickstart image
-       (`main.c:848`), while the only insert site in the project is R0463's,
+       (`main.c:285` and `:959`), while the only insert site in the project is R0463's,
        inside the Kickstart stage (`0059:211-212`). The reading is therefore
        taken in the **standard (non-Kickstart) image's R-PO +pacing stage**,
        with a zero-filled static `am_disk_medium_t` inserted before the stage
@@ -490,7 +490,7 @@ Francesco's constraints:
        gap as a residual rather than a gate. The same treatment applies here:
        **the mean is the only go/no-go**, and the per-field worst case is a
        Register residual with an owner and a concrete trigger. The existing
-       per-field lead instrument (`lead_min5_us`, `main.c:895-907`,
+       per-field lead instrument (`lead_min5_us`, `main.c:837-841`,
        `am_audio_rs_window.h:66`) is **not** made a criterion: its window is
        the Kickstart stage's [prime, t = 60 s] and it already reads negative
        with no drive at all, from the 5 s status prints (R0454 boot 4,
@@ -908,7 +908,28 @@ Francesco's constraints:
 
 ## Amendment A1 (R0467) — event-sampled pins and a scheduled word boundary: D4.6's fallback is engaged
 
-- **Status:** **PROPOSED, revision 1, 2026-09-17.** Blind Gate 2 next, then
+- **Status:** **PROPOSED, revision 2, 2026-09-17.** **Blind Gate 2 (Opus)
+  returned PASS WITH CONDITIONS** — one blocker and five conditions, every one
+  verified by the session and applied as this revision. The reviewer verified
+  the load-bearing claims **by its own sweep and derivation**: the event set is
+  closed for PB0–PB3 (no assignment to `prb`/`ddrb`/`crb`/`port_b_input` outside
+  `am_cia.c`, no struct copy, one `am_cia_write` caller, one `am_cia_reset`
+  enclosing function); PB7 is read at exactly one place and only inside the
+  SEL0* falling branch; and the scheduled boundary is **exact case by case**,
+  including the frozen-phase and motor-on cases that were the places to break
+  it.
+
+  | finding | what revision 1 got wrong | revision 2 |
+  |---|---|---|
+  | **B1** (§6.4) | `busy+output` **118 … 130** attributed to R0454. Its committed logs give **125 / 130 / 130**; **118 is R0444's**, a different image with different output sinks — so not at identical workload either. The evidence file also cited three logs containing **zero** occurrences of `R-PO` | corrected **by sweep** across five artifacts, log citations moved to `04-`/`06-`/`08-`. Against the true band the loss is **larger**, not smaller |
+  | **C1** | revision 1 corrected **one** stale anchor while reading as though the problem were closed; **eight more** were stale | all nine corrected in one pass, and anchors A1 does not touch are explicitly **not** claimed swept |
+  | **C2** | the amend-set omitted *Future implications* (which would have gone on offering as future work the thing A1 decides) and **Decisions for Francesco items 6 and 7** | both added |
+  | **C3** | I-1 was stated but **enforced nowhere**, and `UINT64_MAX` is a sentinel zero-initialisation does not produce: a zero-filled drive would have **armed with its motor off**, silently and for ever | `am_drive_word_boundary` refuses when `motor == 0`, and the bus does **not** discard that status at site A |
+  | **C4** | the closure guard's clause 4 required `am_cia_reset(` to be referenced from *"exactly one site"*; it appears **seven** times — **the guard would have failed on the unmutated tree** | both clauses rewritten as *"one enclosing function"*, comments stripped before matching |
+  | **C5** | the fork's middle branch left R0467's own opening finding implicitly closed | stated: **transferred, not closed**, with Gate 5 opening the successor §28.3 row |
+  | **m2-1…m2-5** | a DRESB row unqualified for the motor-off case; a path without its release prefix; "five public surfaces" ambiguous between entries and fields; two line anchors | all applied |
+
+  **Next: Francesco's ratification**, and then
   Francesco's. **R0467's Gate 3 may not open before ratification**: five public
   surfaces change, and every one of them is his under §6.3.
 - **Model (rule 14(a)).** Drafted in the main session on the model its own
@@ -942,7 +963,22 @@ Francesco's constraints:
     engaged;
   - **alternative (L)** becomes the decision, and the per-CCK tick moves to
     the alternatives with its measured cost;
-  - **the Register** — one row discharged, six rows added.
+  - **the Register** — one row discharged, six rows added;
+  - **Future implications** — its *"Event-driven sampling (D4.6's fallback) if
+    Gate 4's criterion fails"* line is **spent by this amendment**, and must not
+    keep offering as future work the thing A1 decides *(Gate 2, condition C2)*;
+  - **Decisions for Francesco, item 6** — it ratifies *"the per-CCK drive tick …
+    with event-sampled pins as the fallback"*, which A1 **reverses**;
+  - **Decisions for Francesco, item 7** — the enumerated list of new public
+    surfaces Francesco ratified, to which A1 **adds five** *(§6.3; see A1.8)*.
+
+  **Anchors swept, not enumerated** *(Gate 2, condition C1)*: revision 1
+  corrected one stale line anchor (`am_machine.c:462` → `:522`) while reading as
+  though the problem were closed. Eight more were stale and are corrected in the
+  same pass — the drive-tick call site, `am_drive_flush`, `am_bus_drive_attach`,
+  `am_chipset_disk_sense`, the sense call site, the `_Static_assert`, the
+  Kickstart-image guards and the lead instrument. Anchors elsewhere in the ADR
+  that this amendment does not touch are **not** claimed swept.
 - **What does NOT move, stated so the blast radius is not read wider than it
   is:** D1 (the medium), D2 (synthesis), **D3.4's mechanism rules themselves**
   (motor latch, step, direction, refusal, clamp, side), D3.5 (the sense
@@ -980,7 +1016,7 @@ being that R0462 put a drive in the machine:
 | quantity, same guest, same 134,784,170 CCK | R0454 (no drive in the model) | 2026-09-16 (drive, motor off) |
 |---|---|---|
 | **`none` — no sinks at all** | **138 / 137 / 133** | **110** |
-| `busy+output` | 118 … 130 | **104** |
+| `busy+output` | **125 / 130 / 130** | **104** |
 
 **The bare machine has lost about a fifth of its speed.** Pacing still holds
 real time exactly (`paced(throttle ON) = 100`), so the machine has not lost
@@ -1064,6 +1100,21 @@ are what make the arithmetic safe):
 
 - **I-1 (armed ⟺ spinning).** At every entry and exit of every drive entry:
   `next_boundary_cck == UINT64_MAX` **if and only if** `motor == 0`.
+
+  **And it is ENFORCED, not merely stated** *(Gate 2, condition C3)*. The
+  disarmed value is `UINT64_MAX`, which **zero-initialisation does not
+  produce** — a drive zero-filled and attached without `am_drive_init` has
+  `next_boundary_cck == 0` and `motor == 0`, and `am_bus_drive_attach` then
+  sets a valid `trk_len`, so the `AM_ERROR_NOT_INITIALIZED` guard that catches
+  this today stops firing. The compare would match at master clock 0 and the
+  boundary would **arm a stopped drive** — a disk spinning with its motor off,
+  silently, for ever, where the per-CCK model failed loudly on every tick.
+  **`am_drive_word_boundary` therefore refuses when `motor == 0`**, returning
+  `AM_ERROR_NOT_INITIALIZED`, and the bus **does not discard** that status at
+  site A: a `NOT_INITIALIZED` drive must keep propagating out of
+  `enter_one_cck` exactly as it does today. The exposure is bench-only, but
+  the failure mode is new and created by this change, so it is closed here and
+  not left to Gate 3's discretion.
 - **I-2 (the phase is in range).** At any event or DRESB taken at colour clock
   `now` with the motor on, `next_boundary_cck − (now + 1)` lies in **0..111**,
   so the `uint8_t` capture cannot truncate. It holds because a boundary firing
@@ -1539,7 +1590,7 @@ and it retired it.*
 | **H-DT3** — removing the per-CCK cost restores the D8 window to 0 / 0 / ≥ 4 | **hypothesis, weaker than RTF-3** | Platform Output | boot 2; if not restored, A1.5.3's new §28.3 finding on the Workbench-era budget |
 | **CONV-DT1** — the boundary reads SEL0\* from `prev_pins`; licensed for PB0–PB3 only by E-DT1, **PB7 always read live** | convention resting on E-DT1 | Platform Input | any new path that can move PB0–PB3; E-DT1's own trigger firing |
 | **Disclosure** — `word` changes 111 CCK earlier than under the per-CCK model; **delivered values identical**. `ks_disk_run`'s `index_word0` may differ by **±1 at one frame boundary per revolution, never in total** | disclosure | R0467 | a `[frame N]` difference outside that bound |
-| **The five changed public surfaces** (A1.2 items 6–7) | **owed — §6.3, Francesco's** | R0467 | A1's ratification; **Gate 3 may not open before it** |
+| **The five changed public ENTRY POINTS** (A1.2 items 6–7), **plus D3.1's three field changes** in a public header — all in this amendment |  **owed — §6.3, Francesco's** | R0467 | A1's ratification; **Gate 3 may not open before it** |
 | **RTF-3 ≥ 1.15× is re-read at R0467's Gate 4**, against the recorded 104, with the D8 counters beside it and A1.5.3's fork declared before the sitting | criterion + pre-declared fork | R0467 Gate 4 | a reading below 115; counters not restored with RTF-3 cleared → a new §28.3 finding |
 | **`AM_DRIVE_WORD_CCK` (112) must still equal `AM_CHIPSET_DSK_WSER_PERIOD`** | invariant, carried from R0462/R0464 **unchanged** | R0462 / R0464 | any change to either figure |
 
@@ -1604,6 +1655,13 @@ and it retired it.*
      criterion; H-DT3 is explicitly weaker**, and if RTF-3 clears while the
      counters do not, that is a **new §28.3 finding on the Workbench-era
      workload, not an extension of this release.**
+   - **And in that branch R0467's own opening finding is TRANSFERRED, not
+     closed** *(Gate 2, condition C5)*. This release was opened under §28.3
+     **as** the D8-margin finding; if it freezes with RTF-3 cleared and the
+     counters unrestored, **Gate 5 must open the successor §28.3 row** carrying
+     that finding to its new owner, rather than let the ledger imply the margin
+     was recovered. H-DT3's Register row carries the hypothesis; this clause
+     carries the finding.
 
 **What ratification buys:** the machine gets its headroom back — the
 difference between 1.10× and a model that can carry a real desktop workload in

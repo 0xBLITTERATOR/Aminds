@@ -585,7 +585,7 @@ indices exactly **709,408 CCK** apart; no index when deselected, stopped or
 empty; EXTER one CCK late; the full-track read with no lost word; the
 contiguous write; completion without a drive; no read call while writing;
 **every run-end case**; the seam; writes-quiet; two machines byte-identical;
-the one-way arrows. **`:487`'s `prev_pins == 0x8F` at power-up is unchanged.**
+the one-way arrows. **`:484`'s `prev_pins == 0x8F` at power-up is unchanged.**
 
 **And the host Kickstart run re-run**: 131 DSKBLK, 300 rotations, cylinder 71,
 `bad_sectors = 0` at frame 9,000, with the E4 diff of §7.2.
@@ -645,10 +645,20 @@ still true of the code**:
 
 1. `prb` and `ddrb` are **assigned** only in `src/machine/am_cia.c`;
 2. `port_b_input` is **assigned** only in `am_cia_init`, and has no setter;
-3. `am_cia_write(` is referenced in `src/` from **exactly one** site,
-   `am_memory.c`'s `timed_byte_write`;
-4. `am_cia_reset(` is referenced in `src/` from **exactly one** site,
-   `am_chipset_reset`;
+3. `am_cia_write(` is **called** from `src/` inside **exactly one enclosing
+   function**, `am_memory.c`'s `timed_byte_write`;
+4. `am_cia_reset(` is **called** from `src/` inside **exactly one enclosing
+   function**, `am_chipset_reset`;
+
+   > **Corrected 2026-09-17 at Gate 2, condition C4.** Revision 1 wrote both
+   > clauses as *"referenced … from exactly one site"*. `am_cia_reset(` appears
+   > **seven** times in `src/` — two real calls (`am_chipset.c:1000` for CIA-A
+   > and `:1004` for CIA-B) and five in comments — so the clause **would have
+   > failed on the unmutated tree**, and a guard that fails green gets relaxed
+   > under pressure, which is how a structure check dies. The invariant the
+   > closure actually needs is *one enclosing function*, not one textual
+   > reference: it is what makes P3 the only reset path. Comments are stripped
+   > before matching, as `check_bus_discipline.sh` already does.
 5. `am_bus_drive_pins_event(` is referenced in `src/` from **exactly two**
    sites, `am_memory.c` and `am_machine.c` — so neither hook can be deleted
    silently, and a third cannot appear unnoticed.
