@@ -199,11 +199,43 @@ rules agree on — so the corroboration was structurally incapable of testing it
 That review (`releases/R0410_Bitplane_DMA/docs/gate2_review_attempt2.md:70-92`)
 was BLOCKING and rejected an 8-CCK block rule — correctly, because the rule it
 was shown rounded the stop **down**, giving 38 for `$3C/$D0` and 40 for the AHRM
-scroll case it must give 41 for. **The amendment rounds up.** NF-1's four
-supporting arguments survive it: H3 stays respected in the mask (the `$3C` vs
-`$38` anchor still matters), the scroll case still yields 41, and the 8.5/4.5
-lead asymmetry still pins the anchor. Only NF-1's first argument — the relation
-itself — is contradicted, and §4 above is why.
+scroll case it must give 41 for. **The amendment rounds up**, and NF-1's **third
+and fourth** arguments survive it untouched: the scroll case still yields 41
+(node008C, F-BP13), and F-BP2's 8.5/4.5 lead asymmetry still pins the unit
+lengths and the anchor. NF-1's **first** argument — the relation taken as exact —
+is contradicted, and §4 above is why.
+
+> **NF-1's SECOND argument is a real tension with the primary source, it is not
+> removable, and revision 1 of this record misstated it.** Corrected here (Gate 2
+> attempt 1, blocker B-1; attempt 2, blocker B2-2, because the repair had reached
+> the ADR and not this file — and B-iv of the Gate 0 Protocol, *"never silently
+> inherit half of the outlier's sentence"*, is an obligation on **this record**).
+>
+> NF-1 wrote about **DDFSTOP**, not DDFSTRT
+> (`releases/R0410_Bitplane_DMA/docs/gate2_review_attempt2.md:84`): node0092
+> prints `Bits 7-2 - pixel position H8-H3 (bit H3 only respected in Hires Mode.)`
+> **twice** — at `:100` under DDFSTRT and again at `:110` under **DDFSTOP** — and
+> its point was that quantizing the window to 8 makes DDFSTOP's H3 bit inert.
+> Revision 1 answered by defending **DDFSTRT's** H3 ("the `$3C` vs `$38` anchor
+> still matters"), the half NF-1 did not raise; the sentence also said four
+> arguments survive and then listed three.
+>
+> **What is true:** under the amendment, at DDFSTRT `$3C` — the AHRM's own
+> *normal high resolution* start and Kickstart's — DDFSTOP's H3 bit stops
+> changing the word count: `$D0` and `$D4` both give 40, where today they give 39
+> and 40.
+>
+> **And it cannot be otherwise.** `$3C/$D4` = 40 is printed (node0072,
+> node02CD), so keeping DDFSTOP's H3 operative at `$3C` *forces* `$3C/$D0` ≠ 40 —
+> which is the shear. The two cannot both be had, and §7.3 puts Historical
+> Fidelity first.
+>
+> **The narrowing this rests on, stated so it can be attacked:** node0092 says
+> the bit is *respected* — decoded, unlike lores where the mask discards it —
+> which is not the same claim as *"it changes the word count"*. The amendment
+> keeps it respected in the mask; what it does not do is give it an effect on the
+> count at every start value. That is an interpretation, **folded into I-8** with
+> its own hardware trigger, not a silent narrowing.
 
 ### Admitted secondary evidence (Francesco's class of 2026-09-10)
 
@@ -218,12 +250,34 @@ screen becomes correct, including glyph shapes and icon art).
 
 ### Hypothesis-grade cross-checks (ADR-0027 A1.6(2)) — never code donors
 
-- **WinUAE 5.0.0**, commit `975a167c`, `custom.cpp`: `fetchunits[] = {8,8,8,…}`
-  — an 8-CCK fetch unit in OCS lores *and* hires; a DDFSTOP match sets
-  `ddf_stopping = 1`, at the next fetch-unit end it becomes 2, one further full
-  unit runs, then `bpl_dma_normal_stop` (`:9310-9350`, `:9455-9490`); the summary
-  formula at `:10437` is `units = ((stop - strt) + 7)/8 + 1` → 20 units × 2 = 40
-  for `$3C/$D0`.
+- **WinUAE 5.0.0**, pinned commit `975a167c`, `custom.cpp`, every anchor read in
+  that checkout:
+  - `:1761` — `static const uae_u8 fetchunits[] = { 8,8,8,0, 16,8,8,0, 32,16,8,0 };`
+    an **8-CCK fetch unit in OCS lores *and* hires**;
+  - `:1983` — `int starting_last_block_at = (fetch_cycle_at_stop + fetchunit - 1) & ~(fetchunit - 1);`
+    **the stop rounded UP to the fetch-unit grid**, which is the amended rule
+    reached by another route, with `+ lastfetchunit` on the next line as the
+    block that then runs; `:1976` is the same expression on the `start > stop`
+    branch (WinUAE's own comment: *"weird case handling"*, where it falls back to
+    `hard_ddf_stop` rather than claiming nothing — unlike CC-15);
+  - `:1864` — `#define HARD_DDF_STOP 0xd8`, the same clamp F-BP9 gives.
+  - **Where it sits:** `:1983` is inside `estimate_last_fetch_cycle` (`:1919`,
+    with a second copy at `:2093`) — WinUAE's **estimator**, not its
+    authoritative stop path, which is the `ddf_stopping` 1→2→`bpl_dma_normal_stop`
+    state machine at `:4782`, `:4830-4840`. The estimator encodes the same rule;
+    say so rather than claiming more.
+
+  > **§6.4 correction, ADR-0026 A1's Gate 2 attempt 1, blocker B-2, repaired here
+  > as well as in the ADR (attempt 2, blocker B2-1).** Revision 1 of this record
+  > cited `:9310-9350`, `:9455-9490` and a "summary formula at `:10437`". **Those
+  > anchors are not in the pinned commit** — line 10437 is empty there and
+  > `:9300-9360` is blitter register handling. They belong to the *other* local
+  > checkout, `d9a702b5`, where `:10437` computes `l->bpllen`, a
+  > stored-bitplane-data length inside `LINETYPE_BPL`, not the engine's stop rule
+  > at all. A citation that does not carry its claim at the cited place is
+  > blocking in this project whether or not the substance survives. **The repair
+  > was applied to the ADR and not to this file, which is why attempt 2 blocked
+  > again: the same false citation was live in two artifacts.**
 - **vAmiga**, commit `db1d4e5a`, `Core/Components/Agnus/Sequencer/SequencerBpl.cpp`:
   `SIG_BPHSTOP` sets `stopreq`; at a fetch-unit boundary `stopreq → lastFu`, and
   the next boundary clears `bprun` — the same "the first fetch unit starting at or
@@ -280,8 +334,10 @@ the relation gives 50 at `$18/$D8` where the AHRM prints 49.
 
 For hires windows with span ≡ 4 mod 8 away from the clamp: +1 word per plane per
 line, and **+1 claimed colour clock per ACTIVE PLANE, up to four — `min(BPU, 4)`,
-not a flat 4**. `bpl_claimed` is set inside the per-plane loop and only on an
-actual fetch (`src/machine/am_chipset.c:4200`), so it is +1 at BPU 1, **+2 at
+not a flat 4**. **The reason is the cell table, not a loop:** `bpl_tick` computes
+ONE cell and ONE plane per colour clock (`src/machine/am_chipset.c:4101-4105`)
+and sets `bpl_claimed` in that single branch (`:4200`); the extra unit offers
+cells `[4,2,3,1]` (`:3872`), each claimed iff `plane <= bpu`. So it is +1 at BPU 1, **+2 at
 Kickstart's own BPU 2**, +3 at BPU 3, +4 at BPU 4. Odd cells only at BPU ≤ 2;
 even cells too at BPU 3–4, where it is CPU-timing-visible. *(Corrected at Gate 2
 attempt 1, C-2: this record first said "4 more claimed CCK per line", which is
@@ -290,8 +346,12 @@ not discovered at Gate 4.
 
 **Measurement comparability** (m-4): at BPU 2 the Kickstart workload gains about
 512 fetches per frame, so readings taken across this change are not comparable
-under the identical-workload rule. A sweep of `src/hal/` finds **no DDF literal**,
-so the RTF-3 measurement stage is unaffected.
+under the identical-workload rule. **The RTF-3 stage is unaffected, evidenced at
+the artifact that must satisfy it:** the measured guests are not in `src/hal/`
+(sweeping there proves nothing) but `tests/execution/busy.c:191-192` and
+`busy_real.c:182-183`, both programming `DDFSTRT $0038 / DDFSTOP $00D0` — span
+152 ≡ **0** mod 8 — with `busy_real.c:186` setting `BPLCON0 = $1200`, **no HIRES
+bit**. Untouched twice over.
 
 ### Hardware trigger for the convention
 

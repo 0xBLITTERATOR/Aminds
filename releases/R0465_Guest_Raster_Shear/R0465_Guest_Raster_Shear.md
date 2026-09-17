@@ -64,7 +64,7 @@ never prints the pair `$3C/$D0`; the figure 39 comes from node0072's
 programmer relation alone, and that relation is falsified by the manual itself
 at `$18/$D8`, where it gives 50 and node0085 prints **49**. An independent
 re-derivation (`docs/analysis/ddf_rule_check.c`) shows the amended rule keeps
-**all six printed AHRM figures** and changes only hires windows with span ≡ 4
+**all six AHRM figures — four printed, two derived** and changes only hires windows with span ≡ 4
 mod 8, by exactly one word, never in lores.
 
 ## Status

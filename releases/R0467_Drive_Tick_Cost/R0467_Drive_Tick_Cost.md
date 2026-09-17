@@ -27,6 +27,114 @@ R0454's figures are from its own committed target logs
 freshest-segment floor fell from 4 to 0, meaning the chain reached the point of
 having nothing queued ahead of it.
 
+## RESOLVED, 2026-09-16 — the attribution holds, on evidence that actually discriminates
+
+**RTF-3 was taken.** Francesco ran the standard image on the board the same day
+(`docs/evidence/uart_rtf3_before.txt`, banner `r0462-rtf3-before`). It is the
+criterion ADR-0061 D4.6 made the **single go/no-go** for this very cost, and it
+had never been read.
+
+**It fails: `busy+output = 104`, against `≥ 115`.**
+
+And the figure that settles the attribution, because it is taken at **identical
+guest workload** — the same frozen R0375 busy program, the same 134,784,170
+colour clocks, the same standard image, the only difference being that R0462 put
+a drive in the machine:
+
+| quantity | R0454's board logs (no drive in the model) | 2026-09-16 |
+|---|---|---|
+| **`none` — the machine with no sinks at all** | **138 / 137 / 133** | **110** |
+| `busy+output` | 118 … 130 | **104** |
+
+**The bare machine has lost about a fifth of its speed.** The thermal control
+holds (`none x4` = 110 110 110 110, flat, `throttled=0x0`, SoC 30–39 °C), so
+D4's validity condition is met and the figures are the model's cost, not heat.
+`paced(throttle ON) = 100` — the machine still holds Amiga speed exactly; what
+it has lost is **headroom**, from ~1.38× down to ~1.10× bare.
+
+**This is the comparison that should have been made first.** The one this
+release was opened with — the D8 counters — compared a hand screen against
+Workbench and was not at identical workload; it is withdrawn below and kept for
+the record.
+
+**And it explains the D8 counters too, which the tick alone did not.** At t = 5 s
+the audio gap reads 143 µs, indistinguishable from R0454's 145–147: with a light
+workload the reduced margin still suffices. When Workbench turns on HIRES
+bitplanes, sprites and the blitter, a margin that is now 10 % instead of 38 %
+runs out, and the counters collapse. **Both mechanisms are real: the tick
+removes the headroom, the Workbench workload consumes what is left.**
+
+**Consequence for this release's bar.** The D8 counters returning to 0/0/≥4 is
+no longer the primary criterion — **RTF-3 ≥ 1.15× is**, exactly as D4.6 says,
+and the pre-change value is now recorded so the improvement is measurable rather
+than asserted. If RTF-3 clears 115 but the D8 counters do not fully recover on
+the Kickstart boot, the residual is the Workbench-era workload's own cost — a
+separate finding under §28.3, not an extension of this release.
+
+---
+
+## Withdrawn, and kept for the record — the attribution as first argued
+
+*(The section below was written when this release was opened, then corrected
+when its Gate 0 showed the comparison was not at identical workload. The
+conclusion it reached is right; the evidence it used does not establish it. Both
+are kept, because this project records how it got somewhere, not only where it
+arrived.)*
+
+### The evidence that does NOT establish the attribution
+
+**This release was opened saying the degradation *is* R0462's per-CCK drive
+tick. The evidence does not support that, and the error is the session's.** It
+was found by this release's own Gate 0 and then verified directly against the
+committed capture.
+
+**The two captures compared are not at the same guest workload** — the rule
+Francesco set for all measurement work in this project. R0454's board run sat on
+the ROM's hand screen for the whole window; the 2026-09-16 run boots Workbench.
+Read the running maximum along the run
+(`releases/R0463_SD_Storage_Path/docs/gate4_board/uart_boot2_attempt3_written.txt`):
+
+| t | screen | `max_drain_gap_us` |
+|---|---|---|
+| **5 s** — **the drive tick has been running since t = 0, diskette inserted** | loading, `bplcon0=$1302`, `dmacon=$02D0`, bitplanes nearly off | **143** |
+| R0454, **no drive at all**, hand screen | `bplcon0=$2302/$0302` | **145–147** |
+| 10 s | still loading | 208 |
+| **15 s onward** | **Workbench takes the screen**: `bplcon0=$A302`, `dmacon=$03F0`, HIRES bitplanes, sprites, blitter, disk DMA all live | **420** |
+
+**If the tick were the cause, the gap would be elevated from t = 0. It is not —
+it is indistinguishable from R0454's figure taken without a drive at all.** The
+collapse coincides exactly with Workbench taking the screen.
+
+The "control" this document cites below — the no-diskette scale and music stages
+reading 0/0/6 — **does not discriminate either**: those stages are lighter still,
+so they differ from the Kickstart stage in workload as well as in drive.
+
+**So there are two live explanations and the evidence separates neither:**
+
+- **(i)** the always-paid tick ate the headroom that the heavier Workbench
+  workload then needed;
+- **(ii)** the Workbench-era workload alone exceeds the real-time budget, and the
+  tick is absorbed at every workload measured so far.
+
+**The fork is pre-declared here, before the sitting, per Francesco's
+condition-trigger discipline.** The discriminating measurement is one boot of
+this release's own image on the same diskette, against the 2026-09-16 capture:
+
+- counters back to **0 / 0 / ≥ 4** → explanation (i), attribution confirmed,
+  R0467 discharges;
+- counters **not** restored → explanation (ii): the residual is the Workbench-era
+  workload's own real-time cost, which is **a new finding under §28.3 and a
+  Platform Output question about the budget under a real desktop — not an
+  extension of this release**.
+
+A second, cheaper discriminator exists and is **perishable**: the **RTF-3**
+reading on the standard image, taken **before** this release changes anything.
+It has never been taken (see below), and after the change the pre-change value
+can never be obtained. It measures the always-paid tick cost and nothing else.
+
+Everything below is retained as written, because it was the reasoning that
+opened the release; read it against this correction.
+
 ## Why it is not R0463's
 
 1. **The load stop precedes the prime** (ADR-0059 `:219-220`: *"Because the

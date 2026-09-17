@@ -1,0 +1,25 @@
+CMakeFiles/aminds_rpi4_boot.dir/home/francesco/projects/Aminds/third_party/fatfs/ff.c.obj: \
+ /home/francesco/projects/Aminds/third_party/fatfs/ff.c \
+ /home/francesco/.local/opt/arm-gnu-toolchain-15.2.rel1-aarch64-aarch64-none-elf/aarch64-none-elf/include/string.h \
+ /home/francesco/.local/opt/arm-gnu-toolchain-15.2.rel1-aarch64-aarch64-none-elf/aarch64-none-elf/include/_ansi.h \
+ /home/francesco/.local/opt/arm-gnu-toolchain-15.2.rel1-aarch64-aarch64-none-elf/aarch64-none-elf/include/newlib.h \
+ /home/francesco/.local/opt/arm-gnu-toolchain-15.2.rel1-aarch64-aarch64-none-elf/aarch64-none-elf/include/_newlib_version.h \
+ /home/francesco/.local/opt/arm-gnu-toolchain-15.2.rel1-aarch64-aarch64-none-elf/aarch64-none-elf/include/sys/config.h \
+ /home/francesco/.local/opt/arm-gnu-toolchain-15.2.rel1-aarch64-aarch64-none-elf/aarch64-none-elf/include/machine/ieeefp.h \
+ /home/francesco/.local/opt/arm-gnu-toolchain-15.2.rel1-aarch64-aarch64-none-elf/aarch64-none-elf/include/sys/features.h \
+ /home/francesco/.local/opt/arm-gnu-toolchain-15.2.rel1-aarch64-aarch64-none-elf/aarch64-none-elf/include/sys/reent.h \
+ /home/francesco/.local/opt/arm-gnu-toolchain-15.2.rel1-aarch64-aarch64-none-elf/aarch64-none-elf/include/_ansi.h \
+ /home/francesco/.local/opt/arm-gnu-toolchain-15.2.rel1-aarch64-aarch64-none-elf/lib/gcc/aarch64-none-elf/15.2.1/include/stddef.h \
+ /home/francesco/.local/opt/arm-gnu-toolchain-15.2.rel1-aarch64-aarch64-none-elf/aarch64-none-elf/include/sys/cdefs.h \
+ /home/francesco/.local/opt/arm-gnu-toolchain-15.2.rel1-aarch64-aarch64-none-elf/aarch64-none-elf/include/machine/_default_types.h \
+ /home/francesco/.local/opt/arm-gnu-toolchain-15.2.rel1-aarch64-aarch64-none-elf/aarch64-none-elf/include/sys/_types.h \
+ /home/francesco/.local/opt/arm-gnu-toolchain-15.2.rel1-aarch64-aarch64-none-elf/aarch64-none-elf/include/machine/_types.h \
+ /home/francesco/.local/opt/arm-gnu-toolchain-15.2.rel1-aarch64-aarch64-none-elf/aarch64-none-elf/include/sys/lock.h \
+ /home/francesco/.local/opt/arm-gnu-toolchain-15.2.rel1-aarch64-aarch64-none-elf/aarch64-none-elf/include/sys/_locale.h \
+ /home/francesco/.local/opt/arm-gnu-toolchain-15.2.rel1-aarch64-aarch64-none-elf/aarch64-none-elf/include/strings.h \
+ /home/francesco/.local/opt/arm-gnu-toolchain-15.2.rel1-aarch64-aarch64-none-elf/aarch64-none-elf/include/sys/string.h \
+ /home/francesco/projects/Aminds/third_party/fatfs/ff.h \
+ /home/francesco/projects/Aminds/third_party/fatfs/ffconf.h \
+ /home/francesco/.local/opt/arm-gnu-toolchain-15.2.rel1-aarch64-aarch64-none-elf/lib/gcc/aarch64-none-elf/15.2.1/include/stdint.h \
+ /home/francesco/.local/opt/arm-gnu-toolchain-15.2.rel1-aarch64-aarch64-none-elf/lib/gcc/aarch64-none-elf/15.2.1/include/stdint-gcc.h \
+ /home/francesco/projects/Aminds/third_party/fatfs/diskio.h

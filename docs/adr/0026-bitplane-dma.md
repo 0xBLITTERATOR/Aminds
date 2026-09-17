@@ -495,7 +495,7 @@ BPLxDAT latches as inspectable state.
 
 ## Amendment A1 (R0465) — the fetch stop: DDFSTOP is rounded up to the DDFSTRT-anchored 8-CCK block
 
-- **Status:** **PROPOSED**, **revision 2**, 2026-09-16. Drafted after R0465's
+- **Status:** **PROPOSED**, **revision 3**, 2026-09-17. Drafted after R0465's
   Gate 0 (`releases/R0465_Guest_Raster_Shear/docs/research_gate0.md`), which
   was investigated on the `gate-deep-investigation` subagent and then
   **re-verified in full by the orchestrating session** against the primary
@@ -512,7 +512,7 @@ BPLxDAT latches as inspectable state.
   | finding | what revision 1 got wrong | where it is repaired |
   |---|---|---|
   | **B-1** | A1.3.5 answered NF-1's node0092 argument about **DDFSTRT's** H3 when NF-1 raised **DDFSTOP's**. node0092 prints the clause twice (`:100`, `:110`), and under this rule DDFSTOP's H3 stops changing the count at DDFSTRT `$3C`. Denied instead of argued | A1.3.5, rewritten: the tension is stated, shown to be **not removable** (keeping H3 operative at `$3C` forces `$3C/$D0` ≠ 40, i.e. the shear), the narrowing named, and folded into **I-8** (A1.7) |
-  | **B-2** (§6.4) | all three WinUAE anchors pointed into `d9a702b5`, not the pinned `975a167c`, whose `:10437` is **empty**; and the "summary formula" there computes a stored-bitplane length, not the stop rule | A1.3.6, re-anchored inside `975a167c`: `:1761` `fetchunits[]`, **`:1983` the stop rounded UP to the fetch-unit grid — this amendment's own rule, arrived at independently**, `:1976`, `:1864` `HARD_DDF_STOP` |
+  | **B-2** (§6.4) | all three WinUAE anchors pointed into `d9a702b5`, not the pinned `975a167c`, whose `:10437` is **empty**; and the "summary formula" there computes a stored-bitplane length, not the stop rule | A1.3.6, re-anchored inside `975a167c`: `:1761` `fetchunits[]`, **`:1983` the stop rounded UP to the fetch-unit grid — this amendment's own rule, reached by another route**, `:1976`, `:1864` `HARD_DDF_STOP` |
   | **B-3** | the blast radius named one test line; the test's DDF oracle is **independent by construction** and also feeds groups 1 and 3, so that change alone makes group 5 fail | A1.5, with all five places listed |
   | **C-1** | the rounding sentence, read literally, would round an **inverted** window into validity, against CC-15 | A1.2, scoped to "a window still valid after the clamp"; demonstrated in the new full-range check |
   | **C-2** | "4 more colour clocks claimed per line" — wrong except at BPU ≥ 4 | A1.5 and A1.8(3): **`min(BPU, 4)`**, and **+2 at Kickstart's own BPU 2** |
@@ -523,7 +523,35 @@ BPLxDAT latches as inspectable state.
   | **C-8** | §24.2 not invoked for a redefinition of validated behaviour | the "Amends" line above |
   | **m-1…m-4** | the secondary evidence unhashed; a false appeal to this ADR's own history; no Future-implications element; comparability undeclared | A1.3.7, A1.3.2, **A1.6b**, A1.5 |
 
-  **Blind Gate 2 attempt 2 next**, on revision 2.
+  **Gate 2 attempt 2 (blind, Opus) returned FAIL on revision 2**, with two
+  blockers and six conditions. The session verified every one and **accepted all
+  of them**. The reviewer re-derived the diagnosis and the arithmetic a second
+  time, over the full raw register range, and **confirmed both again**; it also
+  recorded that revision 2 **introduced no new defect in the rule and none in the
+  ADR's arithmetic**.
+
+  **Both blockers had one cause, and it is worth naming because it is the
+  project's recurring one:** revision 2 applied each repair where attempt 1
+  pointed — the ADR — and not where the same claim also lived, the Gate 0 record.
+  Attempt 1 had said so explicitly (*"two repairs must reach the Gate 0 record and
+  not only the ADR"*). **Revision 3 therefore repaired by REPOSITORY SWEEP of each
+  corrected phrase**, per this project's own blast-radius rule, and the sweep is
+  clean: zero residues of "all six printed", "per-plane loop", "sweep of
+  `src/hal/`" and "arrived at independently" anywhere in the main tree.
+
+  | finding | what revision 2 left wrong | where revision 3 repairs it |
+  |---|---|---|
+  | **B2-1** (§6.4) | the **Gate 0 record** still carried the three WinUAE anchors into `975a167c`, whose `:10437` is empty — repaired in the ADR only | `research_gate0.md`, re-anchored with the same §6.4 correction note, and the note now says *why* it blocked twice |
+  | **B2-2** (B-iv) | the **Gate 0 record** still carried the B-1 misstatement verbatim — and it contradicted itself, saying four arguments survive and listing three | `research_gate0.md`'s Family B section carries A1.3.5's argument in full |
+  | **C2-1** | A1.2's formula wrote bare `DDFSTRT` where the prose said "masked-clamped" — two readings, divergent on 47 masked windows (`$04/$1C` gives 4 against 3) | the formula now says **masked-clamped DDFSTRT** in both places |
+  | **C2-2** | the emulator dissent was confined to `$18/$D8`; read literally they also give **42** at the hires scroll `$38/$D4` where the amendment keeps 41 — the very case A1.3.5 leans on | A1.3.6 and I-8's dissent row now state the **class**: every window whose rounded stop lands on `$D8` |
+  | **C2-3** | "all six printed figures" survived in A1.4, the Gate 0 record, the release document and the live register, after A1.3.3's table had relabelled two as derived | all four, by sweep: "four printed, two derived" |
+  | **C2-4** | C-1's second half was never applied: the CC-15 acceptance case is **lores** (`default_setup` sets `hires = 0`), so the one hazard this amendment creates would ship with no guard | A1.5's blast radius names the **new hires inverted-window case** owed to Gate 1 and Gate 3 |
+  | **C2-5** | the `min(BPU,4)` figure was right, its reason false — there is **no per-plane loop**: `bpl_tick` computes one cell and one plane per colour clock | A1.5, the Gate 0 record and the live register: the reason is the **cell table** `[4,2,3,1]` |
+  | **C2-6** | m-4's evidence swept `src/hal/`, where the measured guests are not | the guests are named: `tests/execution/busy.c:191-192`, `busy_real.c:182-183`, both `$38/$D0` with no HIRES bit |
+  | **m2-1…m2-5** | a blank line detaching I-8's narrowing row from its table; "(A1.4)" for A1.7; "Four places" then five; `:1976`'s branch undescribed; "arrived at independently" overstated | all applied; `:1983` is now placed inside `estimate_last_fetch_cycle` and described as "reached by another route", not as independent |
+
+  **Blind Gate 2 attempt 3 next**, on revision 3.
 - **Amends (§24.2 controlled redefinition, declared):** **ADR-0026 Decision 3**,
   one sentence — the determination of the last fetch unit. This **redefines
   validated behaviour**: group 5's frozen figure of 39, and the claimed slots of
@@ -576,7 +604,7 @@ shortfall is the shear.
 > **In a window still valid after the clamp** (CC-15's inverted case returns
 > first and is untouched), the masked-clamped DDFSTOP is first **rounded up to
 > the DDFSTRT-anchored 8-CCK block grid** — that is, to
-> `DDFSTRT + ⌈(DDFSTOP − DDFSTRT)/8⌉ × 8` —
+> `masked-clamped DDFSTRT + ⌈(DDFSTOP − masked-clamped DDFSTRT)/8⌉ × 8` —
 > **unless the rounded stop would exceed the `$D8` clamp, in which case the
 > stop stands unrounded.** The last unit then starts at that rounded stop,
 > **plus one further unit in hires only, suppressed past the `$D8` clamp**
@@ -712,7 +740,7 @@ the bit is *respected* — decoded, unlike lores where the mask discards it — 
 that is not the same claim as *"it changes the word count"*. This amendment
 keeps the bit respected in the mask, where the source puts it; what it does not
 do is give it an effect on the count at every start value. That reading is an
-interpretation, not a transcription, and it is **folded into I-8** (A1.4) under
+interpretation, not a transcription, and it is **folded into I-8** (A1.7) under
 the same hardware trigger, rather than left as a silent narrowing.
 
 **6. Hypothesis-grade cross-checks (ADR-0027 A1.6(2)), never code donors.**
@@ -724,7 +752,7 @@ that checkout:
   resolutions);
 - `:1983` — `int starting_last_block_at = (fetch_cycle_at_stop + fetchunit - 1) & ~(fetchunit - 1);`
   **the stop rounded UP to the fetch-unit grid**, which is this amendment's own
-  rule arrived at independently, with `+ lastfetchunit` on the next line as the
+  rule reached by another route, with `+ lastfetchunit` on the next line as the
   block that then runs;
 - `:1976` — the same expression on the wrapped-window branch;
 - `:1864` — `#define HARD_DDF_STOP 0xd8`, the same clamp F-BP9 gives.
@@ -746,11 +774,19 @@ the stop is the last" rule, with `fetchUnitSize = 1` (8 CCK) for OCS in every
 resolution. **Independence is not presumed: this is one shared rule seen
 twice**, and it is cited as a hypothesis, not as authority.
 
-**Dissent, recorded rather than smoothed.** Read literally, **both** emulators
-give **50** at hires `$18/$D8`, where the AHRM prints 49. The primary source
-governs there; the model already gives 49; and this amendment **leaves that
-clamp clause untouched**, so the dissent is disclosed and does not propagate
-into the rule.
+**Dissent, recorded rather than smoothed — and it is a CLASS, not one pair**
+(Gate 2 attempt 2, C2-2; revision 2 understated it). Read literally, WinUAE's
+round-up plus `lastfetchunit` gives **50** at hires `$18/$D8`, where the AHRM
+prints 49 — and, by the same mechanism, **42** at the AHRM's hires scroll pair
+`$38/$D4`, where the amendment keeps **41**. `$38/$D4` is the very case A1.3.5
+cites to show NF-1's third argument survives, so the understatement mattered.
+
+The class is **every window whose rounded stop lands on the `$D8` clamp**: there
+the amendment's untouched F-BP9 half-block clause fetches one word where a
+literal reading of the emulators fetches two. The primary source governs at both
+figures, the model already gives 49 and 41, and this amendment **leaves that
+clause untouched** — so the dissent is disclosed, bounded, and does not
+propagate into the rule.
 
 **7. Admitted secondary evidence** (Francesco's class of 2026-09-10, **gross
 outcome only**): Kickstart 1.3 v34.5 on an A500 draws an unsheared 640-pixel
@@ -771,7 +807,7 @@ art included).
 is an **interpretation**, not a transcription: no consulted primary source
 states a stop mechanism, and the one relation that yields a number for
 `$3C/$D0` is falsified by the same manual at `$18/$D8`. It is adopted because
-it is the only candidate that keeps **all six printed figures** and the
+it is the only candidate that keeps **all six AHRM figures — the four printed and the two derived (A1.3.3)** — and the
 observed gross outcome at once.
 **Hardware trigger:** a Visual-derived or logic-analyser trace of the BPL1DAT
 slots on a hires `$3C/$D0` line. **Owner:** Platform Output.
@@ -789,9 +825,11 @@ For hires windows with **span ≡ 4 mod 8**, away from the `$D8` clamp:
 
 - **+1 word per plane per line** fetched;
 - **+1 claimed colour clock per ACTIVE PLANE per line, up to four** — i.e.
-  `min(BPU, 4)`, not a flat 4. `bpl_claimed` is set inside the per-plane loop
-  and only on an actual fetch (`src/machine/am_chipset.c:4200`), and the hires
-  cell table is `[4,2,3,1]`, so the extra unit adds **+1 at BPU 1, +2 at BPU 2,
+  `min(BPU, 4)`, not a flat 4. **The reason is the cell table, not a loop:**
+  `bpl_tick` computes ONE cell and ONE plane per colour clock
+  (`src/machine/am_chipset.c:4101-4105`) and sets `bpl_claimed` in that single
+  branch (`:4200`); the extra 4-CCK unit offers cells `[4,2,3,1]`
+  (`k_bpl_cell_plane_hires`, `:3872`), each claimed iff `plane <= bpu`. So it adds **+1 at BPU 1, +2 at BPU 2,
   +3 at BPU 3, +4 at BPU 4**. **At Kickstart's own BPU = 2 the arbiter sees
   +2.** *(Revision 1 said "4 more colour clocks per line" — that is the
   window's widening, not the claim; Gate 2 attempt 1, C-2.)*
@@ -811,7 +849,7 @@ so** (Gate 2 attempt 1, B-3). `tests/machine/test_bitplane_dma.c` does **not**
 take its expectation from the model — deliberately: *"A test that took its
 expectation from `am_chipset.c` would prove nothing"* (`:51`). It transcribes
 the rule itself, so changing group 5's figure alone would make group 5 **fail**
-against its own oracle. Four places move together:
+against its own oracle. **Five** places move together:
 
 | place | what it is |
 |---|---|
@@ -820,6 +858,7 @@ against its own oracle. Four places move together:
 | `:46-51` | the file-level description of why the oracle is independent |
 | `:288-296` `ddf_end` | derives from `ddf_units`, and feeds **groups 1 and 3** at `:490` (lores `$38/$D0`) and `:734` (hires `$3C/$D4`) |
 | `:949` | group 5's row: `39u` → `40u`, source re-labelled from "F-BP2's own relation" to **I-8** |
+| **NEW CASE, owed to Gate 1 and Gate 3** | **a HIRES inverted-window case for CC-15.** The existing one is **lores** — `:1456-1466` uses `default_setup`, which sets `hires = 0` (`:385`) — where the rounding is a provable no-op. The inverted window is the one hazard this amendment creates (C-1), and it would otherwise ship with no regression guard |
 
 Groups 1 and 3 use windows whose figures do not move, so their *values* are
 unchanged — but the oracle must be corrected coherently, not left half-amended.
@@ -828,9 +867,13 @@ unchanged — but the oracle must be corrected coherently, not left half-amended
 Kickstart workload gains about **512 fetches per frame** (2 planes × 256 window
 lines), so any reading taken on that workload before this change is **not
 comparable** with one taken after, under the identical-workload rule. The
-**RTF-3 measurement stage is unaffected**: a sweep of `src/hal/` finds **no DDF
-literal anywhere**, so the standard image's measured guest does not program a
-window in the class this amendment touches.
+**RTF-3 measurement stage is unaffected — evidenced at the artifact that must
+satisfy it.** The measured guests are not in `src/hal/` (revision 2 swept there,
+which proves nothing): they are `tests/execution/busy.c:191-192` and
+`busy_real.c:182-183`, cross-compiled into the image. Both program
+`DDFSTRT $0038 / DDFSTOP $00D0` — span 152 ≡ **0** mod 8, outside the class this
+amendment touches — and `busy_real.c:186` sets `BPLCON0 = $1200`, **with no HIRES
+bit**. Untouched twice over.
 
 ### A1.6 — Alternatives considered (§7.5)
 
@@ -870,8 +913,7 @@ Added at Gate 2 attempt 1's m-3: revision 1 carried no such element.
 | id | what | trigger | owner |
 |---|---|---|---|
 | **I-8** (fetch stop on unprinted windows) | open; the rounding rule is an interpretation — no primary source states a stop mechanism, and node0072's relation is falsified by node0085 | a Visual-derived or logic-analyser trace of BPL1DAT slots on a hires `$3C/$D0` line contradicting 40 words | Platform Output |
-| **I-8 dissent** (emulators at the clamp) | recorded, not open: WinUAE and vAmiga read literally give 50 at hires `$18/$D8` where the AHRM prints 49 | the same trace, at the `$18/$D8` limit | Platform Output |
-
+| **I-8 dissent** (emulators at the clamp) | recorded, not open: read literally the emulators give **50** at hires `$18/$D8` (AHRM: 49) and **42** at the hires scroll `$38/$D4` (AHRM-derived: 41). The class is **every window whose rounded stop lands on `$D8`**, where F-BP9's half-block clause — untouched here — fetches one word rather than two | the same trace, at any window whose rounded stop lands on `$D8`, `$18/$D8` and `$38/$D4` being the two the AHRM reaches | Platform Output |
 | **I-8 narrowing** (DDFSTOP's H3 at DDFSTRT `$3C`) | open; node0092 prints the H3 clause for DDFSTOP as well as DDFSTRT, and under this rule DDFSTOP's H3 stops changing the word count at `$3C`. The narrowing taken is *respected in the mask* ≠ *changes the count* (A1.3.5), and it is not removable: `$3C/$D4` = 40 is printed, so keeping H3 operative at `$3C` forces `$3C/$D0` ≠ 40 | the same trace, comparing hires `$3C/$D0` against `$3C/$D4` | Platform Output |
 
 **Where these rows go:** the **active** milestone register —

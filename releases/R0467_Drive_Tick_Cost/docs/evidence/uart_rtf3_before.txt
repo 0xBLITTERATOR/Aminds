@@ -1,0 +1,127 @@
+R0467 — the RTF-3 reading, taken BEFORE this release changes anything.
+Run by Francesco on the physical Raspberry Pi 4, 2026-09-16, standard image
+(no Kickstart ROM: the R-PO stage is compiled out of the Kickstart image,
+main.c:285 and :959), banner `r0462-rtf3-before`.
+
+THIS READING IS PERISHABLE AND IS NOW SAVED FOR GOOD. It is the criterion
+ADR-0061 D4.6 made the single go/no-go for the per-CCK drive tick's cost, and it
+had never been taken. Once R0467 changes the tick, the pre-change value can
+never be obtained again.
+
+RESULT: busy+output = 104, against the pre-declared criterion >= 115. FAILS.
+
+And the figure that actually decides the attribution, because it is taken at
+IDENTICAL guest workload — the same frozen R0375 busy program, the same
+134,784,170 colour clocks, the same standard image, the only difference being
+that R0462 put a drive in the machine:
+
+    quantity                     R0454's board logs      this run
+    -------------------------    --------------------    --------
+    none (no sinks at all)       138 / 137 / 133         110
+    busy+output                  118 ... 130             104
+
+R0454's figures: tests/target/03-R0454a1_boot3_ks_target.log,
+05-R0454a2_bootA_ks_target.log, 07-R0454a3_boot1_ks_target.log and the other
+committed target logs of that release.
+
+The bare machine has lost about a fifth of its speed. This is the comparison
+the session should have made in the first place; the D8-counter comparison it
+used when opening R0467 was between a hand screen and Workbench, i.e. not at
+identical workload, and was withdrawn.
+
+Elision, stated rather than silent: the R0374 / R0375 / R0436 / R0438 / R0447 /
+R0459 preamble sections of this capture are identical in shape to those already
+committed as evidence by their own releases and are summarised below by their
+one-line results; the R-PO and R-PO+pacing sections, which are what this
+release needs, are reproduced in full and unedited.
+
+--- preamble, results only
+=== Aminds IMAGE: r0462-rtf3-before [layout=default kickstart=no music=on] ===
+*** R0374 PASS: the reset ran through the bus, the overlay and the ROM window.
+20 lines, 26916013 steps, 134782603 colour clocks = 38.000 s of Amiga time
+host wall clock 18.131 s -> 2.09x real Amiga speed
+[PMU] ipc_x100=196 ... health=ok temp_mC=30629 throttled=0x00000000
+*** R0375 PASS ***
+[R0436] mailbox framebuffer init -> OK (attempt 1) base=0x000000003E97A000 pitch=2560 640x512@32bpp
+[R0438] PWM audio init -> OK (ring cap=4096)
+[R0447 LISTEN] fifo_empty_drains=0 max_drain_gap_us=47 paced ratio=100 ring_dropped=0 underruns=0
+[R0454 scale] D8 [prime, run end]: path=dma dma_hold_episodes=0 dma_late_links=0 min_fresh_segments=6 max_producer_gap_us=47
+[R0459 MUSIC] fifo_empty_drains=0 max_drain_gap_us=68 paced ratio=100 ring_dropped=0 underruns=0
+[R0454 music] D8 [prime, run end]: path=dma dma_hold_episodes=0 dma_late_links=0 min_fresh_segments=6 max_producer_gap_us=68
+        [health after the music] temp_mC=32577 throttled=0x00000000
+
+--- R-PO, in full
+
+=== Aminds R-PO - Platform Output cost (RTF-3) ===
+[R0454 R-PO] audio delivery: DMA (mask=0x000037F5 ch=7 DMA-Lite DEBUG.LITE=1) self-test pacing=PASS refetch=not-run fallback=none quiesce_timeouts=0
+[R-PO] fb base=0x000000003E97A000 pitch=2560 640x512
+        [health before n0 (cold)] temp_mC=32090 throttled=0x00000000
+        [run] steps=26885971 cck=134784170 wall_ms=34419
+        [health after n0] temp_mC=33064 throttled=0x00000000
+        [run] steps=26885971 cck=134784170 wall_ms=34313
+        [health after +hook] temp_mC=35012 throttled=0x00000000
+        [run] steps=26885971 cck=134784170 wall_ms=34430
+        [run] steps=26885971 cck=134784170 wall_ms=35644
+        [run] steps=26885971 cck=134784170 wall_ms=34430
+        [run] steps=26885971 cck=134784170 wall_ms=36382
+        [run] steps=26885971 cck=134784170 wall_ms=34437
+        [run] steps=26885971 cck=134784170 wall_ms=35921
+        [run] steps=26885971 cck=134784170 wall_ms=36644
+        [run] steps=26885971 cck=134784170 wall_ms=34432
+[R-PO] EFFICIENT (inline) fill: +fbeff=105  +fbeff+audio=103 (vs none 110)
+        [run] steps=26885971 cck=134784170 wall_ms=35650
+        [run] steps=26885971 cck=134784170 wall_ms=36374
+        [run] steps=26885971 cck=134784170 wall_ms=34437
+[R-PO] R0442 colour LUT: +lut=106  +lut+audio=104 (vs none 110, vs +fbeff 105)
+        VALIDITY (D4): none flat within +/-1 AND throttled=0x0 throughout (else void).
+        SHIP (D3): +lut >= +fbeff (not a regression) AND bands coherent.
+        RTF-3 (D5): +lut+audio >=125 CLOSES; 124-125 Francesco's margin; <124 opens dirty-line skipping.
+        [health after n3 (end)] temp_mC=39396 throttled=0x00000000
+[R-PO] thermal control - none x4 (run order): 110 110 110 110
+        if these DECAY, the drops are heat, not the sink;
+        if FLAT (~125), the sink costs below are real.
+[R-PO] config vs its PRECEDING none (thermal-matched):
+        +hook(no copy)=110 (vs none 110)   +fb=106 (vs none 110)   +fb+audio=104 (vs none 110)
+        RTF-3 reads +fb+audio vs its none: the DELTA is the
+        Platform Output cost; the ABSOLUTE closes(>=125)/suspends.
+
+=== Aminds R-PO +pacing - Real-Time Governor capacity (ADR-0052 D5) ===
+[R0454 R-PO+pacing] audio delivery: DMA (mask=0x000037F5 ch=7 DMA-Lite DEBUG.LITE=1) self-test pacing=PASS refetch=not-run fallback=none quiesce_timeouts=0
+[R-PO+pacing] fb 640x512 virt_h=1024 double_buffered=1
+        [run] steps=26885971 cck=134784170 wall_ms=36383
+        [pacing run] steps=26885971 cck=134784170 wall_ms=36981
+        [pacing run] steps=26885971 cck=134784170 wall_ms=37998
+[R-PO+pacing] busy+output=104  +pacing(capacity)=102  paced(throttle ON)=100  fifo_empty_drains=0 max_drain_gap_us=98
+        governor overhead = (busy+output) - capacity = 0.02x
+        elastic (PACED run only, R0447): drops=0 dups=0 ring_dropped=0 produced=2106002 drained=2109582 ring_fill_after_prints=124 underruns=0 rs_step=65513/65536
+        R0447 READ: ring_dropped ~0 and final_fill near 2048 = the PWM rate matches the tap;
+        drops/dups small and steady = the elastic residual (+0.038 % -> ~21 dups/s expected).
+        flip readback: resp=0x80000000 yoff=0
+        PRE-DECLARED (A1.3, Francesco 2026-09-11): capacity >=115
+        (1.15x) BINDING; overhead reported, not binding.
+        -> SHIP + RTF-3 CLOSES if capacity >=115; below -> ships the
+        clear only (A1.7-2), optimize the governor next release.
+        paced(throttle ON) ~100 (1.00x) proves pacing holds real time (D4c).
+[R0454 R-PO+pacing] D8 [prime, run end]: path=dma dma_hold_episodes=0 dma_late_links=0 min_fresh_segments=6 max_producer_gap_us=98
+        fifo_empty_seen=0 fifo_full_seen=0 ring_short=0 rs_step_min=65378 rs_step_max=66847 rs_step_min5=65378 rs_step_max5=65613
+        rs_step_end=65513 rs_step_mean5=65516 lead_min5_us=-3234 lead_at_step_min5_us=-3234 lead_end_us=564 q_dl_min5=2233 q_dl_max5=2397 q_dl_dmax5=3 q_dl_fields=1603 window_drops=0 dma_errors=0 dma_stalls=0 dma_fallbacks=0
+        final_fill=2271 (whole queue at run end; target 2304) PWM_STA(end)=0x00000600 [bit2 WERR1 bit3 RERR1 bit4 GAPO1 bit5 GAPO2 bit8 BERR]
+[R0454 R-PO+pacing] audio delivery: DMA (mask=0x000037F5 ch=7 DMA-Lite DEBUG.LITE=1) self-test pacing=PASS refetch=PASS fallback=none quiesce_timeouts=0
+
+--- the R0422 keyboard stage follows and is unrelated (no RP2040 attached:
+--- events=0, present=false, as expected).
+
+NOTES FOR THE RECORD
+
+1. The thermal control holds: `none x4` reads 110 110 110 110, flat, with
+   throttled=0x0 throughout and the SoC at 30-39 C. D4's validity condition is
+   met, so the figures are the model's cost and not heat.
+2. `paced(throttle ON) = 100` — pacing still holds real time exactly. The
+   machine has not lost the ability to run at Amiga speed; it has lost its
+   HEADROOM, from ~1.38x down to ~1.10x bare.
+3. The governor's own overhead is 0.02x, unchanged and negligible.
+4. This run has a diskette in DF0 for the whole of each measured run, inserted
+   at the first drain callback (main.c:488-495, g_rpo_disk_pending armed before
+   all three runs at :2495, :2503, :2523) — exactly the configuration ADR-0061
+   D4.6 requires, and the one R0462's Gate 4 documented in
+   docs/gate4/cost_reading_configuration.md.

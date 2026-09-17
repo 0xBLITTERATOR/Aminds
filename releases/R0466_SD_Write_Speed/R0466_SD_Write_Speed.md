@@ -21,6 +21,33 @@ The specification names the consequence itself: *"A bound that is exceeded
 fires **CONV-SD5**'s trigger and **C-SW1**'s trigger (a)"* (`:1199`). Both are
 now fired, and CONV-SD5 is the convention this release exists to reconsider.
 
+## Gate 0 corrected five statements below — read them together
+
+**Gate 0 is COMPLETE** (`docs/research_gate0.md`), and it found that this
+document, written before the research, was wrong in five ways. The finding and
+the bound are unchanged; the diagnosis and the candidate are not.
+
+1. **"The cost is per command" is wrong.** It is the card's **per-block program
+   cycle**: every CMD24 leaves the card busy on DAT0 and the next DAT-line
+   command cannot start until it clears. The command tokens themselves are
+   **≤ 0.4 %** of the stop.
+2. **Multi-block writes alone would gain NOTHING on this card.** It has
+   **512-byte clusters** (`clusters=1760` beside `sectors=1760` in all three
+   captures), and FatFs clips every direct transfer at the cluster boundary
+   (`ff.c:4164-4167`). So `f_write` issues **1,760 one-sector `disk_write`
+   calls**, and CMD25 with a count of 1 *is* CMD24. **The rule must also coalesce
+   contiguous sectors into runs before they reach the card.**
+3. **`generation = 8` is eight CHANGED SECTORS, not eight write transfers**
+   (`am_drive.c:418-433`), and it carries no location — which is what makes
+   alternative B expensive.
+4. **CONV-SD5 is not ratified ADR text.** `grep -c CONV-SD5` returns **0** in
+   ADR-0059 and **4** in R0463's Gate 1 specification: it is an approved
+   specification of a frozen release, authority level 3. The amendment this
+   release owes is therefore **narrowed**, not dropped — see the Gate 0 record
+   §10.
+5. **The wait hook keeps `N = 1`.** Under PIO the driver returns to its own loop
+   for every block; only DMA would skip it.
+
 ## It is structural, not marginal — the measurement says where the time goes
 
 | quantity | value |
