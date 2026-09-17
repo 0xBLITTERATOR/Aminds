@@ -100,6 +100,10 @@ typedef struct fake {
     int      inj_phase;
     uint32_t inj_bits;       /* Error Interrupt Status bits */
     int      inj_nth;        /* only the nth issue of that command (0-based), or -1 */
+    /* R0466: inside a counted run, fire an INJ_BUF injection at this block
+     * boundary (0-based) instead of at the first. -1 = the first, which is
+     * R0463's behaviour and what every pre-R0466 case expects. */
+    int      inj_block;
     unsigned inj_left;
     int      never_cmd;      /* command index that never completes, or -1 */
     int      status_cmd;     /* command index whose Response gets status_bits, or -1 */
@@ -127,6 +131,21 @@ typedef struct fake {
     uint8_t  blk[512];
     int      inhibit_cmd, inhibit_dat;
     unsigned linger_left;
+    /*
+     * R0466 (spec §6.1 A): THE FAKE HONOURS THE BLOCK COUNT. blk_total is
+     * what the driver programmed in the Block Count register (A2 §2.2.3);
+     * blk_done counts the blocks actually moved. Buffer Write Ready is armed
+     * AGAIN after each block until the last, and Transfer Complete is raised
+     * only after the last - with NO Auto CMD12, which is what makes H-2
+     * testable on the host as a register meaning rather than as card
+     * behaviour. A transfer whose count does not match the data moved is
+     * counted as a violation.
+     */
+    uint32_t blk_total;
+    uint32_t blk_done;
+    unsigned count_mismatch;
+    /* CMD13's CURRENT_STATE (PL Table 4-42 bits 12:9); 4 = tran. */
+    uint32_t state13;
 
     /* observations */
     unsigned writes;
@@ -158,6 +177,9 @@ typedef struct fake {
     uint64_t t_power_on, t_first_cmd0, t_busy_end, t_sd_en_clear;
     unsigned dp_reads, dp_writes, dp_bad;
     uint32_t w04_at_17, w0c_at_17, w04_at_24, w0c_at_24;
+    /* R0466: the same two words for the counted write, and CMD12's command
+     * word, so the Command Type field can be read back. */
+    uint32_t w04_at_25, w0c_at_25, w0c_at_12;
     uint32_t err_left_after;
 } fake_t;
 
@@ -210,10 +232,12 @@ static void f_default(fake_t *f)
     f->rca_n = 1u;
     f->inj_cmd = -1;
     f->inj_nth = -1;
+    f->inj_block = -1;
     f->never_cmd = -1;
     f->status_cmd = -1;
     f->status_nth = -1;
     f->last_reg = -1;
+    f->state13 = 4u;                            /* PL Table 4-42: 4 = tran */
     f->w3c = f->hc2 << 16;
     for (i = 0u; i < NBLK * 512u; i++) {
         f->card[i / 512u][i % 512u] = (uint8_t)(i * 7u + 3u);
@@ -322,7 +346,10 @@ static uint32_t f_read32(void *ctx, uint32_t off)
             f->data_i++;
             f->dp_reads++;
             if (f->data_i == 128u) {
-                if (f->cur_inj_phase == INJ_XFER) {
+                f->blk_done++;
+                if (f->blk_done < f->blk_total) {
+                    f_arm(f, 0x20u, PH_BUF);     /* R0466: never taken by CMD17 */
+                } else if (f->cur_inj_phase == INJ_XFER) {
                     f_arm(f, f->cur_inj_bits << 16, PH_STUCK);
                 } else {
                     f_arm(f, 0x2u | (f->xfer_with_timeout ? (0x10u << 16) : 0u), PH_XFER);
@@ -406,7 +433,7 @@ static void f_issue(fake_t *f, uint32_t word)
     if (clk == 0u) {
         f->cmd_without_clock++;
     }
-    if (idx == 17u || idx == 24u) {
+    if (idx == 17u || idx == 24u || idx == 25u || idx == 12u) {
         if (clk < 200000u || clk > 25000000u) {
             f->data_clock_bad++;
         }
@@ -430,6 +457,18 @@ static void f_issue(fake_t *f, uint32_t word)
     }
     if (idx == 17u) { f->w04_at_17 = f->w04; f->w0c_at_17 = word; }
     if (idx == 24u) { f->w04_at_24 = f->w04; f->w0c_at_24 = word; }
+    if (idx == 25u) { f->w04_at_25 = f->w04; f->w0c_at_25 = word; }
+    if (idx == 12u) { f->w0c_at_12 = word; }
+    if (is_data) {
+        /* A2 §2.2.3: the Block Count the driver programmed, for this
+         * transfer. Table 2-9: with Block Count Enable 0 the register is
+         * disabled and one block moves - R0463's single transfer. */
+        f->blk_total = ((word & 0x2u) != 0u) ? ((f->w04 >> 16) & 0xFFFFu) : 1u;
+        f->blk_done = 0u;
+        if (f->blk_total == 0u) {
+            f->count_mismatch++;
+        }
+    }
 
     if (f->inj_left && (int)idx == f->inj_cmd && (f->inj_nth < 0 || (uint32_t)f->inj_nth == nth)) {
         f->inj_left--;
@@ -514,8 +553,15 @@ static void f_issue(fake_t *f, uint32_t word)
         f->cur_resp = 0x00000700u;
         break;
     case 13u:
+        /* R0466: PL Table 4-42's card status with a settable CURRENT_STATE
+         * (bits 12:9) beside READY_FOR_DATA (bit 8). state13 = 4 is `tran`,
+         * which is what CONV-SD9's check requires. */
+        f->cur_resp = 0x00000100u | ((f->state13 & 0xFu) << 9);
+        break;
+    case 12u:                                   /* R0466: STOP_TRANSMISSION */
     case 17u:
     case 24u:
+    case 25u:
         f->cur_resp = 0x00000900u;
         break;
     default:
@@ -558,12 +604,31 @@ static void f_write32(void *ctx, uint32_t off, uint32_t value)
             f->data_i++;
             f->dp_writes++;
             if (f->data_i == 128u) {
-                if (f->cur_arg < NBLK) {
-                    memcpy(f->card[f->cur_arg], f->blk, 512u);
+                const uint32_t lba = f->cur_arg + f->blk_done;
+
+                if (lba < NBLK) {
+                    memcpy(f->card[lba], f->blk, 512u);
                 }
-                if (f->cur_inj_phase == INJ_XFER) {
+                f->blk_done++;
+                if (f->blk_done < f->blk_total) {
+                    /* R0466: another block of the counted run. Buffer Write
+                     * Ready is armed again - "Repeat until all blocks are
+                     * sent" (A2 §3.7.2.1 (13)) - unless an error is injected
+                     * at this block boundary. */
+                    if (f->cur_inj_phase == INJ_BUF
+                        && (f->inj_block < 0 || (uint32_t)f->inj_block == f->blk_done)) {
+                        f_arm(f, f->cur_inj_bits << 16, PH_STUCK);
+                    } else {
+                        f_arm(f, 0x10u, PH_BUF);
+                    }
+                } else if (f->cur_inj_phase == INJ_XFER) {
                     f_arm(f, f->cur_inj_bits << 16, PH_STUCK);
                 } else {
+                    /* The LAST block: Transfer Complete, and NO Auto CMD12
+                     * (H-2 as a register meaning). */
+                    if (f->blk_done != f->blk_total) {
+                        f->count_mismatch++;
+                    }
                     f_arm(f, 0x2u | (f->xfer_with_timeout ? (0x10u << 16) : 0u), PH_XFER);
                 }
             }
@@ -612,7 +677,7 @@ static void f_write32(void *ctx, uint32_t off, uint32_t value)
                     f_arm(f, 0x2u, PH_BUSY);
                 }
             } else if (f->cur_data) {
-                if (f->cur_inj_phase == INJ_BUF) {
+                if (f->cur_inj_phase == INJ_BUF && f->inj_block <= 0) {
                     f_arm(f, f->cur_inj_bits << 16, PH_STUCK);
                 } else {
                     f_arm(f, f->cur_read ? 0x20u : 0x10u, PH_BUF);
@@ -622,11 +687,13 @@ static void f_write32(void *ctx, uint32_t off, uint32_t value)
             }
         }
         if ((cleared & 0x30u) && f->phase == PH_BUF) {
+            const uint32_t lba = f->cur_arg + f->blk_done;
+
             f->phase = PH_DATA;
             f->data_i = 0u;
             if (f->cur_read) {
-                if (f->cur_arg < NBLK) {
-                    memcpy(f->blk, f->card[f->cur_arg], 512u);
+                if (lba < NBLK) {
+                    memcpy(f->blk, f->card[lba], 512u);
                 } else {
                     memset(f->blk, 0, 512u);
                 }
@@ -1151,13 +1218,24 @@ static void test_error_path(void)
         /* PL §4.10.1 Table 4-42, PDF pp. 147-148, typed in from the table
          * independently of the header: the E bits, and the S bits. */
         static const unsigned e_bits[] = { 31, 30, 29, 28, 27, 26, 24, 23, 22, 21, 20, 19, 16, 15, 3 };
-        const uint32_t s_bits = (1u << 25) | (1u << 14) | (1u << 13) | (0xFu << 9)
+        /*
+         * R0466: CURRENT_STATE is carried here as `tran` (4), not as 15.
+         * The case's point is unchanged and is R0463's - an S-TYPE bit is
+         * NOT an error and must not raise card-status - but CONV-SD9 now
+         * reads CURRENT_STATE separately in CMD13's response, and a state
+         * of 15 would legitimately fail that check. Keeping 15 here would
+         * make this case assert that a card out of `tran` is accepted,
+         * which is the opposite of what the release specifies.
+         */
+        const uint32_t s_bits = (1u << 25) | (1u << 14) | (1u << 13) | (4u << 9)
                               | (1u << 8) | (1u << 6) | (1u << 5);
         static const struct {
             int cmd; uint32_t bit; uint32_t base; int step; int dat; const char *name;
         } cases[] = {
             { 17, 1u << 30, 0x900u, AM_SD_STEP_READ,  1, "CMD17 ADDRESS_ERROR (bit 30)" },
-            { 24, 1u << 26, 0x900u, AM_SD_STEP_WRITE, 1, "CMD24 WP_VIOLATION (bit 26)" },
+            /* R0466: a 2-block write is now ONE CMD25 (CONV-SD9), so the
+             * refusal this case injects belongs to CMD25's own R1. */
+            { 25, 1u << 26, 0x900u, AM_SD_STEP_WRITE, 1, "CMD25 WP_VIOLATION (bit 26)" },
             {  7, 1u << 19, 0x700u, AM_SD_STEP_CMD7,  0, "CMD7 ERROR (bit 19)" },
             { 55, 1u << 22, 0x120u, AM_SD_STEP_CMD55, 0, "CMD55 ILLEGAL_COMMAND (bit 22)" },
         };
@@ -1184,7 +1262,7 @@ static void test_error_path(void)
             dp0 = g_f.dp_reads + g_f.dp_writes;
             if (cases[i].cmd == 17) {
                 rc = am_sd_rpi4_read(&sd, 4u, buf, 2u);
-            } else if (cases[i].cmd == 24) {
+            } else if (cases[i].cmd == 25) {
                 memset(buf, 0x5A, sizeof(buf));
                 rc = am_sd_rpi4_write(&sd, 4u, buf, 2u);
             } else {
@@ -1259,8 +1337,8 @@ static void test_error_path(void)
         rc = am_sd_rpi4_write(&sd, 30u, blk, 2u);
         check_u((uint64_t)rc, AM_SD_OK, "a clean 2-block write succeeds");
         check_u(g_f.count[13], 1u, "exactly one CMD13");
-        check(tail_idx(&g_f, 0u) == 13u && tail_idx(&g_f, 1u) == 24u && tail_idx(&g_f, 2u) == 24u,
-              "the call issues CMD24, CMD24, then CMD13");
+        check(tail_idx(&g_f, 0u) == 13u && tail_idx(&g_f, 1u) == 12u && tail_idx(&g_f, 2u) == 25u,
+              "R0466 (CONV-SD9): the call issues CMD25, CMD12, then CMD13 - not two CMD24s");
         check_u(tail_arg(&g_f, 0u), 0x12340000u, "CMD13 carries the RCA in [31:16], [15:0] = 0");
         rc = am_sd_rpi4_read(&sd, 30u, blk, 2u);
         check_u((uint64_t)rc, AM_SD_OK, "a clean 2-block read succeeds");
@@ -1275,8 +1353,13 @@ static void test_error_path(void)
         rc = am_sd_rpi4_write(&sd, 30u, blk, 2u);
         check_u((uint64_t)rc, AM_SD_ERR_CARD_STATUS, "a write whose CMD13 reports CARD_ECC_FAILED (bit 21): card-status");
         check(sd.last_error.step == AM_SD_STEP_CMD13 && sd.last_error.cmd == 13u, "at step CMD13, command 13");
-        check(g_f.count[13] == 1u && g_f.count[24] == 2u, "not retried: one CMD13, the two CMD24 not reissued");
-        check(g_f.rst_cmd == 1u && g_f.rst_dat == 0u, "the CMD-line reset only (CMD13 carries no data)");
+        check(g_f.count[13] == 1u && g_f.count[25] == 1u, "not retried: one CMD13, the CMD25 run not reissued");
+        /* R0466: rst_dat is 1 because CONV-SD9's own CMD12 performs the
+         * DAT-line reset A2 §3.8.2 names, before CMD13 runs at all. What
+         * this case is about is unchanged: the CMD13 REFUSAL adds only the
+         * CMD-line reset, because CMD13 carries no data. */
+        check(g_f.rst_cmd == 1u && g_f.rst_dat == 1u,
+              "the CMD13 refusal adds the CMD-line reset only (the DAT reset is the run's own)");
         check_u(sd.last_error.response, 0x900u | (1u << 21), "the raw Response is recorded");
 
         f_default(&g_f);
@@ -1299,13 +1382,21 @@ static void test_error_path(void)
 
         f_default(&g_f);
         init_ready(&sd);
-        g_f.status_cmd = 24;
+        /* R0466: a 3-block write is ONE CMD25, so the refusal this case
+         * injects lands on that command's own R1, before any block moves. */
+        g_f.status_cmd = 25;
         g_f.status_bits = 1u << 21;
-        g_f.status_nth = 1;
         rc = am_sd_rpi4_write(&sd, 30u, blk, 3u);
-        check_u((uint64_t)rc, AM_SD_ERR_CARD_STATUS, "CARD_ECC_FAILED in the second CMD24's R1: card-status");
-        check(sd.last_error.step == AM_SD_STEP_WRITE && sd.last_error.cmd == 24u, "at step write, command 24");
-        check(g_f.count[24] == 2u && g_f.count[13] == 0u, "refused there: no third CMD24, no CMD13");
+        check_u((uint64_t)rc, AM_SD_ERR_CARD_STATUS, "CARD_ECC_FAILED in CMD25's R1: card-status");
+        check(sd.last_error.step == AM_SD_STEP_WRITE && sd.last_error.cmd == 25u, "at step write, command 25");
+        check(g_f.count[25] == 1u && g_f.count[13] == 0u,
+              "refused there: the run is not reissued, and CMD13 never runs");
+        /* R0466: the ONE CMD12 here is not the run's own ending - the run
+         * never got that far - but A2 §3.10.1 step (10)'s abort command,
+         * issued by the data-command recovery this release adds. */
+        check_u(g_f.count[12], 1u,
+                "A2 §3.10.1 step (10)'s abort command was issued by the recovery");
+        check_u(g_f.dp_writes, 0u, "and not one data port write");
         check(g_f.rst_cmd == 1u && g_f.rst_dat == 1u, "both line resets (a data command)");
     }
 }
@@ -1452,10 +1543,37 @@ static void test_transactions(void)
     check_u(g_f.barrier_calls, 2u, "the write is bracketed by two barriers");
     check(memcmp(g_f.card[10], out, 512u) == 0 && memcmp(g_f.card[11], out + 512u, 512u) == 0
           && memcmp(g_f.card[12], out + 1024u, 512u) == 0, "the card holds the three blocks at LBA 10-12");
-    check_u(g_f.count[24], 3u, "one CMD24 per block (CONV-SD5: no CMD25)");
+    /*
+     * R0466 (CONV-SD9, spec §6.1 B1-B3): a 3-block write is ONE counted
+     * CMD25 run, not three CMD24s. This is the one existing assertion the
+     * release INVERTS, and it inverts by design: the comment it replaces
+     * read "CONV-SD5: no CMD25", which is CONV-SD5's third clause - the
+     * clause CONV-SD9 supersedes.
+     *
+     * Every expected register word is computed from am_sd_rpi4.h's own
+     * transcribed bit macros, never hard-coded, so a changed transcription
+     * FAILS this test instead of being copied into it.
+     */
+    check_u(g_f.count[25], 1u, "one CMD25 for the whole run (CONV-SD9)");
+    check_u(g_f.count[24], 0u, "and not one CMD24");
+    check_u(g_f.count[12], 1u, "one CMD12 ends the run");
+    check_u(g_f.count[13], 1u, "one CMD13 after it");
     check_u(g_f.dp_writes, 3u * 128u, "128 32-bit data port writes per block (CONV-SD1)");
-    check_u(g_f.w04_at_24, 0x00010200u, "Block Size 512 and Block Count 1 in one 32-bit write");
-    check_u(g_f.w0c_at_24, 0x183A0000u, "Transfer Mode write, single block, no DMA; CMD24 R1 with data present");
+    check_u(g_f.count_mismatch, 0u, "the block count programmed matches the blocks written");
+    check_u(g_f.w04_at_25,
+            AM_SD_BLOCK_BYTES | (3u << AM_SD_SHIFT(AM_SD_REG_BLOCK_COUNT)),
+            "Block Size 512 and Block Count 3 in one 32-bit write (CONV-SD1)");
+    check_u(g_f.w0c_at_25,
+            (AM_SD_TM_MULTI_BLOCK | AM_SD_TM_BLOCK_COUNT_EN)
+            | (((AM_SD_CMD25 << AM_SD_CMD_INDEX_SHIFT) | AM_SD_RESP_TYPE_R1
+                | AM_SD_CMD_DATA_PRESENT) << AM_SD_SHIFT(AM_SD_REG_COMMAND)),
+            "Transfer Mode with Multi/Single Block Select and Block Count Enable; CMD25 R1 with data present");
+    check_u(g_f.w0c_at_25 & (0x3u << 2), 0u, "Auto CMD Enable is 00b - the CMD12 is explicit");
+    check_u(g_f.w0c_at_12,
+            (((AM_SD_CMD12 << AM_SD_CMD_INDEX_SHIFT) | AM_SD_RESP_TYPE_R1B
+              | AM_SD_CMD_TYPE_ABORT) << AM_SD_SHIFT(AM_SD_REG_COMMAND)),
+            "CMD12 is R1b with Command Type Abort (A2 §2.2.6), and no data");
+    check_u(g_f.rst_dat, 1u, "the DAT-line reset A2 §3.8.2 names after an Abort command");
     memset(in, 0, sizeof(in));
     rc = am_sd_rpi4_read(&sd, 10u, in, 3u);
     check_u((uint64_t)rc, AM_SD_OK, "read succeeds");
@@ -1465,8 +1583,12 @@ static void test_transactions(void)
     check_u(g_f.w0c_at_17, 0x113A0010u, "Transfer Mode read; CMD17 R1 with data present");
     check_u(g_f.dp_bad, 0u, "no data port access outside a data phase");
     check_u(g_f.data_clock_bad, 0u, "data commands ran at <= 25 MHz and >= 200 kHz");
-    check_u(g_f.count[12] + g_f.count[18] + g_f.count[25] + g_f.count[16] + g_f.count[6], 0u,
-            "no CMD12, CMD18, CMD25, CMD16 or CMD6");
+    /* R0466 (spec §6.1 B9): this assertion SPLITS rather than disappearing.
+     * CMD18 stays at zero - reads remain single-block, CONV-SD9 - and CMD16
+     * and CMD6 are never issued at all. CMD12 and CMD25 moved to the counted
+     * assertions above. */
+    check_u(g_f.count[18] + g_f.count[16] + g_f.count[6], 0u,
+            "no CMD18, CMD16 or CMD6 (reads stay CMD17, one block per command)");
     g_f.card[20][0] = 0x01u; g_f.card[20][1] = 0x02u; g_f.card[20][2] = 0x03u; g_f.card[20][3] = 0x04u;
     rc = am_sd_rpi4_read(&sd, 20u, in, 1u);
     check(rc == AM_SD_OK && in[0] == 0x01u && in[1] == 0x02u && in[2] == 0x03u && in[3] == 0x04u,
@@ -1508,6 +1630,120 @@ static void test_transactions(void)
     }
 }
 
+/* ====================================================================== */
+/* 6. R0466: the counted multi-block write (CONV-SD9)                     */
+/*                                                                        */
+/* releases/R0466_SD_Write_Speed/specs/sd_write_speed.md §6.1 B. These    */
+/* cases live here, beside the fake they need, rather than in a second    */
+/* controller model that could drift from this one.                       */
+/* ====================================================================== */
+
+static void test_multi_block_run(void)
+{
+    am_sd_rpi4_t sd;
+    uint8_t out[8u * 512u];
+    uint8_t in[8u * 512u];
+    unsigned i;
+    unsigned h0, u0;
+    int rc;
+
+    for (i = 0u; i < sizeof(out); i++) {
+        out[i] = (uint8_t)(i * 31u + 7u);
+    }
+
+    printf("6a. a write of exactly ONE block is still CMD24, with no CMD12 (spec §2.2)\n");
+    f_default(&g_f);
+    init_ready(&sd);
+    rc = am_sd_rpi4_write(&sd, 10u, out, 1u);
+    check_u((uint64_t)rc, AM_SD_OK, "the write succeeds");
+    check_u(g_f.count[24], 1u, "CMD24 once");
+    check_u(g_f.count[25], 0u, "no CMD25: with a count of 1 it IS CMD24, and §6.5 forbids paying for it");
+    check_u(g_f.count[12], 0u, "and no CMD12");
+    check_u(g_f.w04_at_24,
+            AM_SD_BLOCK_BYTES | (1u << AM_SD_SHIFT(AM_SD_REG_BLOCK_COUNT)),
+            "Block Size 512 and Block Count 1, exactly as R0463 wrote them");
+    check_u(g_f.w0c_at_24 & (AM_SD_TM_MULTI_BLOCK | AM_SD_TM_BLOCK_COUNT_EN), 0u,
+            "neither Multi/Single Block Select nor Block Count Enable: Table 2-9's Single Transfer");
+    check(memcmp(g_f.card[10], out, 512u) == 0, "the block reached the card");
+
+    printf("6b. an 8-block write is ONE counted CMD25 run, and the hook still runs per block\n");
+    f_default(&g_f);
+    g_f.K = 1u;
+    init_ready(&sd);
+    h0 = g_f.hook_calls;
+    u0 = g_f.unready_reads;
+    rc = am_sd_rpi4_write(&sd, 20u, out, 8u);
+    check_u((uint64_t)rc, AM_SD_OK, "the run succeeds");
+    check_u(g_f.count[25], 1u, "ONE CMD25 for eight blocks");
+    check_u(g_f.count[24], 0u, "and not one CMD24");
+    check_u(g_f.count[12], 1u, "one CMD12 ends it");
+    check_u(g_f.count[13], 1u, "one CMD13 after that");
+    check_u(g_f.dp_writes, 8u * 128u, "eight blocks of 128 32-bit data port writes");
+    check_u(g_f.count_mismatch, 0u, "the Block Count programmed matches the blocks written");
+    check_u(g_f.w04_at_25,
+            AM_SD_BLOCK_BYTES | (8u << AM_SD_SHIFT(AM_SD_REG_BLOCK_COUNT)),
+            "Block Size 512 and Block Count 8 in one 32-bit write");
+    for (i = 0u; i < 8u; i++) {
+        check(memcmp(g_f.card[20u + i], out + 512u * i, 512u) == 0,
+              "each block of the run landed at its own LBA, in order");
+    }
+    /* E-9's N = 1, asserted rather than assumed (spec §6.1 B10). */
+    check_u(g_f.unready_reads - u0, 0u, "premise: every event was ready on its first read");
+    check_u(g_f.hook_calls - h0, 8u,
+            "the wait hook ran once per block of the run (N = 1, ADR-0059 D3)");
+
+    printf("6c. reads are untouched by CONV-SD9: eight CMD17, no CMD18, no CMD25, no CMD12\n");
+    memset(g_f.count, 0, sizeof(g_f.count));
+    memset(in, 0, sizeof(in));
+    rc = am_sd_rpi4_read(&sd, 20u, in, 8u);
+    check_u((uint64_t)rc, AM_SD_OK, "the read succeeds");
+    check(memcmp(in, out, sizeof(out)) == 0, "the eight blocks read back byte for byte");
+    check_u(g_f.count[17], 8u, "one CMD17 per block");
+    check_u(g_f.count[18] + g_f.count[25] + g_f.count[12], 0u,
+            "no CMD18, no CMD25 and no CMD12 on the read path");
+
+    printf("6d. a CMD13 answering a CURRENT_STATE other than tran fails as state-not-tran\n");
+    f_default(&g_f);
+    init_ready(&sd);
+    g_f.state13 = 7u;                                  /* PL Table 4-42: prg */
+    rc = am_sd_rpi4_write(&sd, 30u, out, 4u);
+    check_u((uint64_t)rc, AM_SD_ERR_STATE_NOT_TRAN, "the call fails with state-not-tran");
+    check_u((uint64_t)sd.last_error.step, AM_SD_STEP_CMD13, "at step CMD13");
+    check_u(sd.last_error.response, 0x100u | (7u << 9), "the raw Response is recorded");
+    check_u(g_f.count[13], 1u, "no retry: exactly one CMD13");
+    check_u(g_f.count[25], 1u, "and the run itself is not reissued");
+    f_default(&g_f);
+    init_ready(&sd);
+    g_f.state13 = 4u;                                  /* tran */
+    rc = am_sd_rpi4_write(&sd, 30u, out, 4u);
+    check_u((uint64_t)rc, AM_SD_OK, "a card answering tran passes - the check is not always-on");
+
+    printf("6e. an error at block k of a run: named at block k's LBA, and no further block written\n");
+    f_default(&g_f);
+    init_ready(&sd);
+    g_f.inj_cmd = 25;
+    g_f.inj_phase = INJ_BUF;
+    g_f.inj_bits = AM_SD_EIS_DATA_CRC;
+    g_f.inj_block = 3;
+    g_f.inj_left = 1u;
+    rc = am_sd_rpi4_write(&sd, 40u, out, 8u);
+    check_u((uint64_t)rc, AM_SD_ERR_DATA_ERROR, "the call fails with data-error");
+    check_u(sd.last_error.lba, 43u,
+            "last_error.lba names block 3 of the run, not the run's first (I-lba)");
+    check_u(g_f.dp_writes, 3u * 128u, "the three blocks before it were written, and no more");
+    check(g_f.rst_cmd >= 1u && g_f.rst_dat >= 1u, "both line resets ran (A2 §3.10.1 (3)(6))");
+    check(g_f.count[12] >= 1u,
+          "A2 §3.10.1 step (10)'s abort command was issued by the recovery");
+    check_u(g_f.count[13], 0u, "and the failed call never reached CMD13");
+
+    printf("6f. a count past A2 §2.2.3's 16-bit Block Count is refused as argument\n");
+    f_default(&g_f);
+    init_ready(&sd);
+    rc = am_sd_rpi4_write(&sd, 0u, out, AM_SD_MAX_BLOCK_COUNT + 1u);
+    check_u((uint64_t)rc, AM_SD_ERR_ARGUMENT, "65,536 blocks: argument, not a truncated count");
+    check_u(g_f.count[25] + g_f.count[24], 0u, "no command was issued at all");
+}
+
 int main(void)
 {
     printf("=== R0463 EMMC2 block device (am_sd_rpi4) - host acceptance against a fake controller ===\n");
@@ -1518,6 +1754,7 @@ int main(void)
     test_wait_hook();
     test_wait_hook_unset();
     test_transactions();
+    test_multi_block_run();                 /* R0466 (CONV-SD9) */
     printf("=== %d checks, %d failures ===\n", g_checks, g_failures);
     if (g_failures == 0) {
         printf("  [PASS] R0463 am_sd_rpi4: all %d checks\n", g_checks);

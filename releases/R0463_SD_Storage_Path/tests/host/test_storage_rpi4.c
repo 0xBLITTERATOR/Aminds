@@ -254,7 +254,11 @@ static int bd_write(void *dev, uint32_t lba, const uint8_t *buf, uint32_t count)
     return 0;
 }
 
-static am_storage_blockdev_t g_dev = { bd_read, bd_write, &g_bd };
+/* R0466: failed_lba is NULL here, deliberately. R0463's whole suite
+ * therefore re-runs against the "may be NULL" half of the interface (spec
+ * §4.4), where lba= names the run's first LBA; R0466's own suite drives the
+ * half that reports the failing block. */
+static am_storage_blockdev_t g_dev = { bd_read, bd_write, NULL, &g_bd };
 
 static void bd_open(const char *path)
 {
@@ -1505,9 +1509,20 @@ static void case_guard5(void)
     (void)am_storage_status(&g_view, 1);
     g_bd.fail_write_lba = (int)clus_sect(&L.fi, L.chain[3]);
     lines_reset();
+    /*
+     * R0466 (spec §4.4), THE ONE DOCUMENTED SHIFT, and it is asserted here
+     * rather than left to be discovered: base.img's file is CONTIGUOUS, so
+     * the seam coalesces all 1,760 sectors into ONE pending run, and that
+     * run cannot reach the card until something flushes it. Nothing does
+     * until f_sync writes the directory entry - so a card that fails on a
+     * data sector now surfaces in the `sync` phase, not `write`, and guard 5
+     * still names THE PHASE THAT FAILED. The block is still named exactly,
+     * under lba=. R0466's own suite asserts the `write` half on a FRAGMENTED
+     * image, where a flush does happen inside f_write.
+     */
     check_i(am_storage_writeback(&g_dev, &g_env, &g_view, g_clock_us),
-            AM_STORAGE_ERR_WRITE, "a card that fails mid-write: write");
-    line = line_with("writeback refused write");
+            AM_STORAGE_ERR_SYNC, "a card that fails on a data sector of a coalesced run: sync");
+    line = line_with("writeback refused sync");
     check(line != NULL, "guard 5 prints the error line instead of the completion line");
     if (line != NULL) {
         check(strstr(line, "dev=5") != NULL, "carrying the block device's own code");
@@ -1581,7 +1596,19 @@ static void case_guard5_short_write(void)
     const char *line;
     uint32_t k, n_changed, i, j, our_edit, in_white = 0u;
 
-    case_setup("base.img", &L);
+    /*
+     * R0466: this case runs on frag.img, not base.img, and the reason is the
+     * deferral. The mechanism below edits the FAT from inside the block
+     * device AT THE FIRST WRITE, so that f_write meets a chain that ends
+     * early. With the seam coalescing, a CONTIGUOUS file's first device
+     * write happens at f_sync - after f_write has already walked the whole
+     * chain - so the edit would land too late and f_write would simply
+     * succeed. On a fragmented file the first flush happens INSIDE f_write,
+     * when the second fragment arrives, which is early enough. The branch
+     * being tested (ff.c:4146's "could not allocate a new cluster") and the
+     * two preconditions are unchanged.
+     */
+    case_setup("frag.img", &L);
     check_i(load_synth1(), AM_STORAGE_OK, "guard 5: the load before a short write");
     fsinfo_free_zero("work.img");
     keep_before();
@@ -1592,7 +1619,17 @@ static void case_guard5_short_write(void)
     sample(1, 1u);
     check_i(am_storage_status(&g_view, 1), 1, "the write-back becomes due");
 
-    k = L.n_chain / 2u;                     /* the chain will end here */
+    /*
+     * R0466: the chain is cut NEAR ITS END, not at the half-way point. The
+     * edit has to land on a FAT sector FatFs is not already holding in its
+     * single-sector window - that was true of the half-way cluster when the
+     * first device write happened at the very start of f_write, and stopped
+     * being true once the seam coalesced, because the first flush now comes
+     * after a whole fragment has been written. A cluster near the end of the
+     * chain is far from the window at that moment, and the branch under test
+     * (ff.c:4146, "could not allocate a new cluster") is the same one.
+     */
+    k = L.n_chain - 8u;                     /* the chain will end here */
     our_edit = L.fi.fatbase + (uint32_t)((uint64_t)L.chain[k - 1u] * 4u / SECTOR);
     g_bd.trunc_on_first_write = 1;
     g_bd.trunc_off = (uint64_t)L.fi.fatbase * SECTOR + (uint64_t)L.chain[k - 1u] * 4u;

@@ -73,6 +73,21 @@ static struct {
     uint32_t seam_lba;
     int      dev_rc;                                /* the block device's    */
 
+    /*
+     * R0466 (CONV-SD9, I-seam; spec §4.2): THE ONE PENDING RUN. A first LBA,
+     * a block count and a POINTER INTO THE MEDIUM - never a copy. The
+     * medium's bytes cannot change while a write-back runs: the machine is
+     * stopped (ADR-0059 D3) and CONV-SD8's guard 4 requires the guest quiet
+     * at two consecutive statuses, which is also why the printed SHA-256 can
+     * be computed before the write. `runs` counts EVERY device write call
+     * made during a write-back - runs and window writes alike - and is reset
+     * when the whitelist is armed (spec §4.5).
+     */
+    uint32_t run_lba;
+    uint32_t run_count;
+    const uint8_t *run_buf;
+    uint32_t runs;
+
     /* what the load recorded (ADR-0059 D5) */
     uintptr_t med_lo, med_hi;
     uint32_t sectors[AM_STORAGE_MAX_SECTORS];
@@ -200,6 +215,10 @@ static uint64_t elapsed_us(const am_storage_env_t *env, uint64_t start_us)
     return (now >= start_us) ? (now - start_us) : 0u;
 }
 
+/* R0466: defined with the seam below, and used here - a refusal path must
+ * discard the pending run rather than write it (spec §4.2). */
+static void run_discard(void);
+
 /* §6: "storage: <op> refused <code> fr=<n> dev=<n> lba=<n>". It also ends the
  * entry point: the block device is unbound and the seam disarmed. */
 static int fail(const am_storage_env_t *env, const char *op, int code, FRESULT fr)
@@ -218,6 +237,7 @@ static int fail(const am_storage_env_t *env, const char *op, int code, FRESULT f
     ln_emit(env);
 
     g.mode = SEAM_IDLE;
+    run_discard();            /* R0466: a refusal writes strictly less */
     g.bd = NULL;
     return code;
 }
@@ -281,6 +301,58 @@ static int whitelisted(uint32_t lba)
     return 0;
 }
 
+/* ==================================================================== */
+/* R0466: the pending run (I-seam, spec §4.2)                            */
+/* ==================================================================== */
+
+/* On a refusal path the pending run is DISCARDED, not written: the
+ * write-back is abandoned, and writing more of it would be the opposite of
+ * abandoning it (spec §4.2). */
+static void run_discard(void)
+{
+    g.run_lba = 0u;
+    g.run_count = 0u;
+    g.run_buf = NULL;
+}
+
+/* One device write call, counted. On failure the LBA recorded is the one the
+ * DEVICE failed at when it can say (I-lba); with failed_lba NULL it is the
+ * call's first LBA, which is what a caller with no such notion means. */
+static int dev_write_call(uint32_t lba, const uint8_t *buf, uint32_t count)
+{
+    int rc;
+
+    g.runs++;
+    rc = g.bd->write(g.bd->dev, lba, buf, count);
+    if (rc != 0) {
+        g.dev_rc = rc;
+        g.seam_lba = (g.bd->failed_lba != NULL) ? g.bd->failed_lba(g.bd->dev) : lba;
+        if (g.seam_error == AM_STORAGE_OK) {
+            g.seam_error = AM_STORAGE_ERR_WRITE;
+        }
+        return 0;
+    }
+    return 1;
+}
+
+/*
+ * A flush issues EXACTLY ONE am_sd_rpi4_write call for the whole run and
+ * clears it. The run is discarded BEFORE the call, so a failure can never be
+ * re-flushed by a later flush point. 1 = flushed (or nothing pending).
+ */
+static int run_flush(void)
+{
+    const uint32_t lba = g.run_lba;
+    const uint32_t count = g.run_count;
+    const uint8_t *buf = g.run_buf;
+
+    if (count == 0u) {
+        return 1;
+    }
+    run_discard();
+    return dev_write_call(lba, buf, count);
+}
+
 DSTATUS disk_status(BYTE pdrv)
 {
     if (pdrv != 0u || g.bd == NULL) {
@@ -308,6 +380,19 @@ DRESULT disk_read(BYTE pdrv, BYTE *buff, LBA_t sector, UINT count)
     if (count == 0u) {
         return RES_OK;
     }
+
+    /* R0466, FLUSH POINT 3 (spec §4.2): a read that overlaps the pending
+     * run's LBA range must see the written bytes, so the run goes to the
+     * card first. FatFs does exactly this inside f_write when it fills its
+     * sector cache (ff.c:4191-4193). */
+    if (g.run_count != 0u
+        && (uint32_t)sector < g.run_lba + g.run_count
+        && g.run_lba < (uint32_t)sector + (uint32_t)count) {
+        if (!run_flush()) {
+            return RES_ERROR;
+        }
+    }
+
     rc = g.bd->read(g.bd->dev, (uint32_t)sector, (uint8_t *)buff, (uint32_t)count);
     if (rc != 0) {
         g.dev_rc = rc;
@@ -338,7 +423,6 @@ DRESULT disk_read(BYTE pdrv, BYTE *buff, LBA_t sector, UINT count)
 DRESULT disk_write(BYTE pdrv, const BYTE *buff, LBA_t sector, UINT count)
 {
     UINT i;
-    int rc;
 
     if (pdrv != 0u || g.bd == NULL || g.bd->write == NULL || buff == NULL) {
         return RES_PARERR;
@@ -363,13 +447,62 @@ DRESULT disk_write(BYTE pdrv, const BYTE *buff, LBA_t sector, UINT count)
         }
     }
 
-    rc = g.bd->write(g.bd->dev, (uint32_t)sector, (const uint8_t *)buff, (uint32_t)count);
-    if (rc != 0) {
-        g.dev_rc = rc;
+    /*
+     * R0466 (spec §4.2, Gate 2 condition C-4): THE EXTENT MUST BE ARMED
+     * WHENEVER THE MODE IS. am_storage_writeback derives it from its own
+     * medium->bytes immediately before arming; a future path that armed the
+     * mode without it would classify every data write as a window write,
+     * coalesce nothing, and deliver runs=1761 - legible, harmless and worth
+     * exactly nothing. That is refused loudly here rather than degraded
+     * silently.
+     */
+    if (g.med_hi == 0u) {
         g.seam_lba = (uint32_t)sector;
         if (g.seam_error == AM_STORAGE_OK) {
             g.seam_error = AM_STORAGE_ERR_WRITE;
         }
+        return RES_ERROR;
+    }
+
+    /*
+     * The arrival rule (I-seam). A write whose buffer lies inside the medium
+     * is a MEDIUM WRITE and may join the pending run; anything else - FatFs's
+     * own window, which is the directory entry - is a WINDOW WRITE and is
+     * flushed through, after the pending run, so the order the card sees is
+     * the order FatFs asked for.
+     */
+    {
+        const uintptr_t lo = (uintptr_t)buff;
+        const uintptr_t hi = lo + (uintptr_t)count * AM_STORAGE_SECTOR_BYTES;
+
+        if (lo >= g.med_lo && hi <= g.med_hi) {
+            /* Append only when contiguous in BOTH LBA and address, and only
+             * while the run can still grow: the whitelist holds at most
+             * AM_STORAGE_MAX_SECTORS data sectors, and the directory sector
+             * is neither contiguous with the data nor written from inside
+             * the medium. */
+            if (g.run_count != 0u
+                && (uint32_t)sector == g.run_lba + g.run_count
+                && (uintptr_t)buff == (uintptr_t)g.run_buf
+                                    + (uintptr_t)g.run_count * AM_STORAGE_SECTOR_BYTES
+                && g.run_count + (uint32_t)count <= AM_STORAGE_MAX_SECTORS) {
+                g.run_count += (uint32_t)count;
+                return RES_OK;
+            }
+            if (!run_flush()) {          /* FLUSH POINT 1: non-contiguous */
+                return RES_ERROR;
+            }
+            g.run_lba = (uint32_t)sector;
+            g.run_count = (uint32_t)count;
+            g.run_buf = (const uint8_t *)buff;
+            return RES_OK;
+        }
+    }
+
+    if (!run_flush()) {                  /* FLUSH POINT 2: a window write */
+        return RES_ERROR;
+    }
+    if (!dev_write_call((uint32_t)sector, (const uint8_t *)buff, (uint32_t)count)) {
         return RES_ERROR;
     }
     return RES_OK;
@@ -383,10 +516,18 @@ DRESULT disk_ioctl(BYTE pdrv, BYTE cmd, void *buff)
         return RES_NOTRDY;
     }
     if (cmd == CTRL_SYNC) {
-        /* Nothing is buffered below this seam: am_sd_rpi4 writes a block with
-         * CMD24 and checks the card's status with CMD13 before it returns
-         * (spec §4.2, §4.3). */
-        return RES_OK;
+        /*
+         * R0466 (spec §4.3): THIS CALL INVERTED, BY DESIGN, and it is called
+         * out here rather than edited quietly. Until CONV-SD9 the comment
+         * read "Nothing is buffered below this seam" and the call was a
+         * no-op. Something IS buffered below this seam now - the pending run
+         * - so this is FLUSH POINT 4, and it is FatFs's own flush point for
+         * a write-behind lower layer: sync_fs writes the directory window,
+         * then calls it under the comment "Make sure that no pending write
+         * process in the lower layer" (ff.c:1147-1148). A flush that fails
+         * is reported, so the f_sync or f_close that asked for it fails too.
+         */
+        return run_flush() ? RES_OK : RES_ERROR;
     }
     /* GET_SECTOR_COUNT, GET_SECTOR_SIZE, GET_BLOCK_SIZE and CTRL_TRIM are
      * needed only by f_mkfs, multi-sector-size builds and FF_USE_TRIM, all of
@@ -468,6 +609,7 @@ static void cleanup_close(void)
     int saved_dev = g.dev_rc;
 
     g.mode = SEAM_IDLE;
+    run_discard();            /* R0466: nothing pending survives a refusal */
     (void)close_file();
 
     g.seam_error = saved_error;
@@ -878,6 +1020,19 @@ int am_storage_writeback(const am_storage_blockdev_t *bd,
     }
 
     /* ---- the write, then guard 5 ---------------------------------------- */
+    /*
+     * R0466 (spec §4.2, Gate 2 condition C-4): THE MEDIUM'S EXTENT IS
+     * DERIVED HERE, from this call's own medium->bytes, BEFORE the seam is
+     * armed. g.med_lo / g.med_hi are otherwise load-path only - set at
+     * :668-669, cleared at every load start - and without this the arrival
+     * rule would class every data write as a window write and the release
+     * would deliver runs=1761: the whole gain, zero. disk_write refuses
+     * loudly if the mode is ever armed without the extent.
+     */
+    g.med_lo = (uintptr_t)medium->bytes;
+    g.med_hi = g.med_lo + (uintptr_t)AM_STORAGE_DD_BYTES;
+    run_discard();
+    g.runs = 0u;              /* spec §4.5: reset when the whitelist is armed */
     g.mode = SEAM_WRITE;
 
     fr = f_write(&g.fil, medium->bytes, (UINT)AM_STORAGE_DD_BYTES, &bw);
@@ -909,6 +1064,12 @@ int am_storage_writeback(const am_storage_blockdev_t *bd,
     }
 
     fr = close_file();
+    /* R0466, FLUSH POINT 5: the disarm. Nothing may survive the write-back.
+     * f_close's own f_sync has normally flushed through CTRL_SYNC already;
+     * this is what makes "and no others" true whatever FatFs does. A failure
+     * here is named by this phase - `close` - exactly as guard 5 already
+     * names the phase that failed. */
+    (void)run_flush();
     g.mode = SEAM_IDLE;
     if (g.seam_error != AM_STORAGE_OK || fr != FR_OK) {
         code = (g.seam_error == AM_STORAGE_ERR_GUARD2_LBA) ? AM_STORAGE_ERR_GUARD2_LBA
@@ -931,6 +1092,14 @@ int am_storage_writeback(const am_storage_blockdev_t *bd,
     ln_hex(g.digest, sizeof g.digest);
     ln_str(" generation=");
     ln_u64((uint64_t)g.mark);
+    /* R0466 (spec §5.1): one integer separates "the coalescing happened and
+     * the card did not stream" from "the coalescing did not happen" - and
+     * those two have different fallbacks. Pre-declared: 2 on the reference
+     * card (one run of 1,760 data blocks, one directory-sector write at
+     * f_sync), f + 1 for a working copy in f fragments, 1,761 without this
+     * release. */
+    ln_str(" runs=");
+    ln_u64((uint64_t)g.runs);
     ln_emit(env);
 
     return AM_STORAGE_OK;

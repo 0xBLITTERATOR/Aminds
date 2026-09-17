@@ -62,7 +62,7 @@ historically derived from Linux's. **Treated as one and a half sources, not two.
 
 ## 2. Family A sweep — corpus and dispositions
 
-A2 is 234 pages, PL 409, all with a text layer. Bare pattern per file for the
+A2 is **235** extracted pages and PL **410** (revision 1 said 234 and 409, written without being able to open them; §2.1 carries the tool's figures). Both have a text layer. Bare pattern per file for the
 node list; contexts printed separately. Terms swept: `CMD25`, `CMD23`/`ACMD23`,
 `CMD12`/`Auto CMD12`, `Multiple Block`, `Block Count Enable`, `Auto CMD Error`,
 `Stop At Block Gap`, `busy`/`Write Ready`/`Transfer Complete`, `R2W_FACTOR`,
@@ -108,6 +108,60 @@ node:
   be derived (§3, E-3).
 - Figures carry captions only in the extracted text; Figure 3-13's flow is fully
   restated as numbered steps on A2 p.185 [172], which was read.
+
+
+### 2.1 The swept-term node list — PAGE NUMBERS ONLY, no quoted text
+
+*(Supplied 2026-09-17, discharging Gate 2's condition C-7. Regenerated with
+`pdfminer.six` — see the note above: the extraction is licit by Francesco's
+ruling, and only page numbers are recorded here. **The counts below are the
+tool's, and they correct revision 1's**, which were written without being able
+to open the documents: A2 is **235** extracted pages and PL **410**, not 234
+and 409; and revision 1's per-term figures — e.g. "`CMD25` 40 nodes" in A2 —
+were node counts of a sweep nobody could run. The load-bearing dispositions in
+§3 are unchanged and were each read.)*
+
+**A2 — SD Host Controller Simplified Specification 4.20 (235 pages)**
+
+| term | pages | PDF page numbers |
+|---|---|---|
+| `CMD25` | 3 | 40, 51, 56 |
+| `CMD23` | 16 | 5, 17, 26, 38, 40, 49, 56, 61, 62, 71, 94, 96, 107, 108, 110, 224 |
+| `CMD12` | 32 | 5, 8, 10, 12, 26, 41, 42, 43, 56, 59, 61, 62, 65, 71, 94, 96, 107, 108, 110, 125, 138, 183, 185, 187, 189, 190, 191, 196, 200, 201, 224, 234 |
+| `Multiple Block` | 4 | 55, 183, 185, 190 |
+| `Block Count Enable` | 7 | 38, 40, 41, 52, 57, 134, 137 |
+| `Auto CMD Error` | 21 | 6, 9, 12, 13, 26, 40, 41, 42, 45, 56, 62, 65, 71, 96, 101, 105, 107, 108, 125, 126, 201 |
+| `Stop At Block Gap` | 20 | 8, 11, 32, 33, 34, 58, 68, 69, 70, 71, 78, 79, 87, 92, 93, 205, 207, 208, 209, 210 |
+| `Buffer Write Ready` | 8 | 24, 68, 87, 92, 100, 104, 184, 185 |
+| `Transfer Complete` | 31 | 24, 30, 33, 35, 37, 50, 68, 87, 92, 93, 100, 104, 118, 135, 182, 183, 184, 185, 186, 187, 188, 189, 192, 204, 205, 207, 208, 209, 210, 219, 220 |
+| `R2W_FACTOR` | 0 | — (term absent from this document) |
+| `CMD_SUPPORT` | 0 | — (term absent from this document) |
+| `Bus Width` | 8 | 7, 10, 19, 73, 122, 162, 171, 203 |
+
+**PL — Physical Layer Simplified Specification 9.10 (410 pages)**
+
+| term | pages | PDF page numbers |
+|---|---|---|
+| `CMD25` | 37 | 36, 45, 64, 77, 80, 117, 124, 126, 130, 131, 134, 140, 172, 173, 175, 180, 183, 184, 190, 191, 199, 202, 203, 204, 214, 216, 217, 218, 220, 224, 280, 316, 321, 323, 326, 340, 405 |
+| `CMD23` | 31 | 9, 80, 99, 122, 124, 125, 126, 127, 130, 133, 134, 135, 139, 140, 141, 149, 184, 199, 200, 209, 210, 214, 216, 217, 218, 236, 268, 271, 321, 323, 326 |
+| `CMD12` | 36 | 7, 8, 16, 17, 24, 76, 77, 78, 79, 114, 121, 122, 124, 125, 128, 135, 139, 140, 162, 163, 180, 184, 199, 209, 210, 212, 216, 217, 218, 219, 278, 316, 318, 320, 323, 331 |
+| `Multiple Block` | 19 | 10, 13, 17, 19, 20, 34, 80, 134, 135, 162, 277, 315, 316, 317, 323, 326, 331, 334, 335 |
+| `Block Count Enable` | 0 | — (term absent from this document) |
+| `Auto CMD Error` | 0 | — (term absent from this document) |
+| `Stop At Block Gap` | 0 | — (term absent from this document) |
+| `Buffer Write Ready` | 0 | — (term absent from this document) |
+| `Transfer Complete` | 0 | — (term absent from this document) |
+| `R2W_FACTOR` | 10 | 24, 121, 122, 252, 257, 259, 260, 261, 263, 265 |
+| `CMD_SUPPORT` | 3 | 175, 266, 271 |
+| `Bus Width` | 2 | 24, 270 |
+
+**Dispositions.** Every page above was either **used** (cited in §3 with its
+section and a short identifying quote) or **consulted and found not to bear on
+the stop rule** — the UHS-II, ADMA/SDMA, SPI-mode, Speed-Class, CQ, SDUC and
+Force-Event pages, which this release's PIO / 1-bit / SD-mode posture excludes.
+Terms reading **0** are absent from that document by construction: the four
+host-controller register terms appear only in A2, and `R2W_FACTOR` /
+`CMD_SUPPORT` only in PL.
 
 ---
 

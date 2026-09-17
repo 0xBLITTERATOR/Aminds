@@ -111,7 +111,22 @@ static int sd_fail(am_sd_rpi4_t *sd, int code, int step, uint32_t cmd,
     sd->last_error.int_status = int_status;
     sd->last_error.response = sd_rd(sd, AM_SD_REG_RESPONSE0);
     sd->last_error.reset_timeout = 0;
+    sd->last_error.lba = 0u;         /* no block in flight unless said so */
     return code;
+}
+
+/*
+ * R0466 (spec §3.6 item 3, I-lba): the same failure, with the block that was
+ * in flight recorded. Only the data path knows an LBA, so only the data path
+ * calls this; every other failure keeps lba = 0 from sd_fail above.
+ */
+static int sd_fail_at(am_sd_rpi4_t *sd, int code, int step, uint32_t cmd,
+                      uint32_t int_status, uint32_t lba)
+{
+    int rc = sd_fail(sd, code, step, cmd, int_status);
+
+    sd->last_error.lba = lba;
+    return rc;
 }
 
 /*
@@ -186,6 +201,116 @@ static int sd_poll_int(am_sd_rpi4_t *sd, uint32_t bits, uint32_t timeout_us,
 }
 
 /*
+ * R0466 (spec §3.5): A2 §3.10.1 step (10), "Issue Abort Command in
+ * accordance with Section 3.8.1", issued RAW - through the register file
+ * rather than through sd_command.
+ *
+ * WHY RAW, and it is the specification's own instruction rather than a
+ * shortcut. A2 §3.8.1 step (2): "Issue CMD12 to abort memory card. If card
+ * is already in tran state, CMD12 is not accepted and Host Driver needs to
+ * ignore illegal command error in next R1." So this abort's response must
+ * NOT be checked, and its errors must not be reported as new failures -
+ * §3.10.1 step (12) examines them separately, below. Going through
+ * sd_command would apply spec §4.1 step 6's response check and re-enter this
+ * very error path.
+ *
+ * A2 §3.7.1.1 is still followed: step (1) waits Command Inhibit (CMD), and
+ * step (3) takes an abort command straight to step (5) WITHOUT waiting
+ * Command Inhibit (DAT) - which is the point, because the DAT line is
+ * exactly what is stuck here.
+ */
+static void sd_abort_raw(am_sd_rpi4_t *sd)
+{
+    const uint32_t command = (AM_SD_CMD12 << AM_SD_CMD_INDEX_SHIFT)
+                           | AM_SD_RESP_TYPE_R1B | AM_SD_CMD_TYPE_ABORT;
+    uint32_t v;
+
+    /* [3.7.1.1 (1)] */
+    if (sd_poll_reg(sd, AM_SD_REG_PRESENT_STATE, AM_SD_PS_CMD_INHIBIT_CMD, 0u,
+                    AM_SD_TIMEOUT_CMD_US, &v) != SD_POLL_READY) {
+        return;                       /* step (11) below sees the inhibit */
+    }
+    /* [3.7.1.1 (5)(6)]: no data, so Block Size and Block Count are untouched
+     * and Transfer Mode is 0 (CONV-SD1's shadowing order, unchanged). */
+    sd_wr(sd, AM_SD_REG_ARGUMENT, 0u);
+    sd_wr(sd, AM_SD_REG_TRANSFER_MODE, command << AM_SD_SHIFT(AM_SD_REG_COMMAND));
+
+    /* Command Complete, then R1b's busy: bounded, and the RESULT IS NOT
+     * CHECKED (§3.8.1 step (2)). sd_poll_reg, not sd_poll_int, because an
+     * error bit here must not end the wait early - step (12) reads it. */
+    if (sd_poll_reg(sd, AM_SD_REG_NORMAL_INT_STATUS, AM_SD_INT_CMD_COMPLETE,
+                    AM_SD_INT_CMD_COMPLETE, AM_SD_TIMEOUT_CMD_US, &v)
+        == SD_POLL_READY) {
+        sd_wr(sd, AM_SD_REG_NORMAL_INT_STATUS, AM_SD_INT_CMD_COMPLETE);
+        if (sd_poll_reg(sd, AM_SD_REG_NORMAL_INT_STATUS, AM_SD_INT_XFER_COMPLETE,
+                        AM_SD_INT_XFER_COMPLETE, AM_SD_TIMEOUT_WRITE_US, &v)
+            == SD_POLL_READY) {                        /* 1 s: CONV-SD6' */
+            sd_wr(sd, AM_SD_REG_NORMAL_INT_STATUS, AM_SD_INT_XFER_COMPLETE);
+        }
+    }
+}
+
+/*
+ * R0466 (spec §3.5): A2 §3.10.1 steps (10)-(15), the specification's own
+ * recovery for an aborted DATA transfer, transcribed at Gate 3 beside the
+ * code as R0463 §1.1 requires:
+ *
+ *   (10) Issue Abort Command in accordance with Section 3.8.1.
+ *   (11) "Check Command Inhibit (DAT) and Command Inhibit (CMD) in the
+ *        Present State register. Repeat this step until both Command Inhibit
+ *        (DAT) and Command Inhibit (CMD) are set to 0."
+ *   (12) "Check bits D03-00 in the Error Interrupt Status register for Abort
+ *        Command. If one of these bits is set to 1, go to step (16)."
+ *   (13) "Check Data Timeout Error in the Error Interrupt Status register.
+ *        If this bit is set to 1, go to step (16). If it is 0, go to step
+ *        (14)."
+ *   (14) "Wait for more than 40 us."
+ *   (15) "By monitoring the DAT [3:0] Line Signal Level in the Present State
+ *        register, judge whether the level of the DAT line is low or not. If
+ *        one or more DAT lines are low, go to step (16). If the DAT lines
+ *        are high, go to step (17)."
+ *   (16) "Return Status of 'Non-recoverable Error'." (17) "Return Status of
+ *        'Recoverable Error'."
+ *
+ * WHY IT IS NEEDED ONLY NOW (spec §3.5): across blocks the error semantics
+ * change. On a CRC failure "all further transmitted blocks (in multiple
+ * block write mode) will be ignored" (PL), and "Host needs to issue CMD12 if
+ * any error is detected in the CMD18 and CMD25 operations". A run that fails
+ * at block k leaves a card still inside a multiple-block write, and step (9)
+ * alone does not take it out.
+ *
+ * WHAT HAPPENS TO (16)/(17)'s VERDICT, stated rather than left implicit.
+ * This driver NEVER RETRIES (spec §4.1 step 8): the call has already failed
+ * with its own named code, the write-back is abandoned, and no caller exists
+ * that would act on "recoverable" differently. The verdict is therefore not
+ * carried into last_error - spec §3.6 closes that interface at five
+ * additions - and a card left non-recoverable is not silent either: the DAT
+ * line stays low, so THE NEXT COMMAND FAILS ITS OWN Command Inhibit (DAT)
+ * wait, as the named, printed `dat-inhibit-timeout`. Registered at Gate 3.
+ */
+static void sd_data_recovery(am_sd_rpi4_t *sd)
+{
+    uint32_t v;
+    uint32_t err;
+
+    sd_abort_raw(sd);                                            /* (10) */
+    (void)sd_poll_reg(sd, AM_SD_REG_PRESENT_STATE,               /* (11) */
+                      AM_SD_PS_CMD_INHIBIT_CMD | AM_SD_PS_CMD_INHIBIT_DAT, 0u,
+                      AM_SD_TIMEOUT_WRITE_US, &v);
+    err = sd_rd(sd, AM_SD_REG_NORMAL_INT_STATUS) >> 16;          /* (12)(13) */
+    /* The abort's own error bits, read above, are cleared so the controller
+     * is left as steps (8)-(9) left the previous ones: saved, then cleared. */
+    if (err != 0u) {
+        sd_wr(sd, AM_SD_REG_NORMAL_INT_STATUS, err << 16);
+    }
+    if ((err & (AM_SD_EIS_CMD_LINE | AM_SD_EIS_DATA_TIMEOUT)) != 0u) {
+        return;                                                  /* (16) */
+    }
+    sd_wait_us(sd, 40u + 1u);                                    /* (14) */
+    (void)sd_rd(sd, AM_SD_REG_PRESENT_STATE);                    /* (15) */
+}
+
+/*
  * Spec §4.1 step 7: Error Interrupt Status non-zero. Record the named error,
  * then reset the lines by the saved status (A2 §3.10.1): For CMD Line always
  * (I-SD9); For DAT Line on a DAT-line error D06-04 (step (5)), on any bit
@@ -193,6 +318,9 @@ static int sd_poll_int(am_sd_rpi4_t *sd, uint32_t bits, uint32_t timeout_us,
  * error status by writing its bits back as 1 (steps (8)-(9): saved, then
  * cleared). No retry (spec §4.1 step 8). Step 6's card-status refusal takes
  * the same path with no bit set, so data_cmd alone decides its DAT line.
+ *
+ * R0466 (spec §3.5): for a DATA command the sequence now continues with
+ * steps (10)-(15) above.
  */
 static int sd_error_path(am_sd_rpi4_t *sd, int code, int step, uint32_t cmd,
                          uint32_t status, int data_cmd)
@@ -212,32 +340,61 @@ static int sd_error_path(am_sd_rpi4_t *sd, int code, int step, uint32_t cmd,
         sd->last_error.reset_timeout = 1;
     }
     sd_wr(sd, AM_SD_REG_NORMAL_INT_STATUS, status & 0xFFFF0000u);
+    if (data_cmd) {
+        sd_data_recovery(sd);              /* R0466: A2 §3.10.1 (10)-(15) */
+    }
     return code;
+}
+
+/* R0466 (I-lba): sd_error_path, with the block in flight recorded. */
+static int sd_error_path_at(am_sd_rpi4_t *sd, int code, int step, uint32_t cmd,
+                            uint32_t status, int data_cmd, uint32_t lba)
+{
+    int rc = sd_error_path(sd, code, step, cmd, status, data_cmd);
+
+    sd->last_error.lba = lba;
+    return rc;
 }
 
 /*
  * One command (spec §4.1; A2 §3.7.1.1-3.7.1.2), and the command phase of a
  * data transaction (spec §4.2 [(1)-(8)]; A2 §3.7.2.1).
  */
-static int sd_command(am_sd_rpi4_t *sd, int step, uint32_t index,
-                      uint32_t argument, uint32_t resp_type, int data,
-                      uint32_t *response)
+static int sd_command_n(am_sd_rpi4_t *sd, int step, uint32_t index,
+                        uint32_t argument, uint32_t resp_type, int data,
+                        uint32_t blocks, uint32_t *response)
 {
     const int busy = (resp_type & AM_SD_CMD_RESP_MASK) == AM_SD_CMD_RESP_48_BUSY;
+    /* R0466: the Command register's Command Type field (A2 §2.2.6), carried
+     * in resp_type with the rest of the command's non-index bits. */
+    const int abort_cmd = (resp_type & AM_SD_CMD_TYPE_MASK) == AM_SD_CMD_TYPE_ABORT;
+    const int multi = (data != SD_NO_DATA) && (blocks > 1u);
     const uint32_t command = (index << AM_SD_CMD_INDEX_SHIFT) | resp_type
                            | ((data != SD_NO_DATA) ? AM_SD_CMD_DATA_PRESENT : 0u);
-    const uint32_t mode = (data == SD_DATA_READ) ? AM_SD_TM_DIR_READ : 0u;
+    const uint32_t mode = ((data == SD_DATA_READ) ? AM_SD_TM_DIR_READ : 0u)
+                        | (multi ? (AM_SD_TM_MULTI_BLOCK | AM_SD_TM_BLOCK_COUNT_EN) : 0u);
+    /* CONV-SD6' (spec §3.4): the R1b busy wait is PER COMMAND - 1 s for
+     * CMD12, which waits out the run's last program cycle, and 500 ms for
+     * CMD7, which is unchanged. Not a global change to the transfer timeout. */
+    const uint32_t busy_us = abort_cmd ? AM_SD_TIMEOUT_WRITE_US : AM_SD_TIMEOUT_XFER_US;
     uint32_t v;
     int pr;
 
     /* Step 1 [A2 3.7.1.1 (1)]: Command Inhibit (CMD) to 0; with busy or data,
-     * also Command Inhibit (DAT) [(2)-(4)]. */
+     * also Command Inhibit (DAT) [(2)-(4)].
+     *
+     * R0466: NOT for an abort command. A2 §3.7.1.1 step (3), transcribed at
+     * Gate 3: "If the Host Driver is issuing an abort command, go to step
+     * (5). In the case of non-abort command, go to step (4)" - and step (4)
+     * is the Command Inhibit (DAT) wait. An abort is precisely the command
+     * that must be issuable while the DAT line is busy, so this skip is the
+     * specification's rule, not an optimisation. */
     if (sd_poll_reg(sd, AM_SD_REG_PRESENT_STATE, AM_SD_PS_CMD_INHIBIT_CMD, 0u,
                     AM_SD_TIMEOUT_CMD_US, &v) != SD_POLL_READY) {
         return sd_fail(sd, AM_SD_ERR_CMD_INHIBIT_TIMEOUT, step, index,
                        sd_rd(sd, AM_SD_REG_NORMAL_INT_STATUS));
     }
-    if ((busy || data != SD_NO_DATA)
+    if ((busy || data != SD_NO_DATA) && !abort_cmd
         && sd_poll_reg(sd, AM_SD_REG_PRESENT_STATE, AM_SD_PS_CMD_INHIBIT_DAT, 0u,
                        AM_SD_TIMEOUT_XFER_US, &v) != SD_POLL_READY) {
         return sd_fail(sd, AM_SD_ERR_DAT_INHIBIT_TIMEOUT, step, index,
@@ -247,11 +404,19 @@ static int sd_command(am_sd_rpi4_t *sd, int step, uint32_t index,
     /* Step 2. CONV-SD1: BLOCK_SIZE and BLOCK_COUNT are one 32-bit write, and
      * TRANSFER_MODE goes out with COMMAND in the next. The order is A2
      * Figure 3-13's [(1)(2)] block size and count, [(3)] argument, [(4)(5)]
-     * transfer mode and command. Block Size 512, Block Count 1 (spec §4.2);
-     * a command without data leaves both unwritten and Transfer Mode 0. */
+     * transfer mode and command. Block Size 512, Block Count `blocks`; a
+     * command without data leaves both unwritten and Transfer Mode 0.
+     *
+     * R0466 (CONV-SD9, spec §3.1): for blocks > 1 the count is programmed
+     * and Transfer Mode carries Multi / Single Block Select and Block Count
+     * Enable - A2 Table 2-9's "Multiple Transfer" - with Auto CMD Enable
+     * 00b. For blocks == 1 every written word is what R0463 wrote: Block
+     * Count 1, Transfer Mode without either bit, Table 2-9's "Single
+     * Transfer". CONV-SD1's shadowing order does not change; only the values
+     * do. */
     if (data != SD_NO_DATA) {
         sd_wr(sd, AM_SD_REG_BLOCK_SIZE,
-              AM_SD_BLOCK_BYTES | (1u << AM_SD_SHIFT(AM_SD_REG_BLOCK_COUNT)));
+              AM_SD_BLOCK_BYTES | (blocks << AM_SD_SHIFT(AM_SD_REG_BLOCK_COUNT)));
     }
     sd_wr(sd, AM_SD_REG_ARGUMENT, argument);
     sd_wr(sd, AM_SD_REG_TRANSFER_MODE,
@@ -271,9 +436,10 @@ static int sd_command(am_sd_rpi4_t *sd, int step, uint32_t index,
     sd_wr(sd, AM_SD_REG_NORMAL_INT_STATUS, AM_SD_INT_CMD_COMPLETE);
     *response = sd_rd(sd, AM_SD_REG_RESPONSE0);
 
-    /* Step 5 [A2 3.7.1.2 (5)(6)]: R1b waits for Transfer Complete, 500 ms. */
+    /* Step 5 [A2 3.7.1.2 (5)(6)]: R1b waits for Transfer Complete - 500 ms,
+     * or CONV-SD6''s 1 s for the abort that ends a run. */
     if (busy) {
-        pr = sd_poll_int(sd, AM_SD_INT_XFER_COMPLETE, AM_SD_TIMEOUT_XFER_US, &v);
+        pr = sd_poll_int(sd, AM_SD_INT_XFER_COMPLETE, busy_us, &v);
         if (pr == SD_POLL_ERROR) {
             return sd_error_path(sd, AM_SD_ERR_CMD_ERROR, step, index, v, 0);
         }
@@ -284,6 +450,14 @@ static int sd_command(am_sd_rpi4_t *sd, int step, uint32_t index,
               AM_SD_INT_XFER_COMPLETE | (v & ((uint32_t)AM_SD_EIS_DATA_TIMEOUT << 16)));
     }
     return AM_SD_OK;
+}
+
+/* One block, or none: every command R0463 issues, unchanged (spec §4.2). */
+static int sd_command(am_sd_rpi4_t *sd, int step, uint32_t index,
+                      uint32_t argument, uint32_t resp_type, int data,
+                      uint32_t *response)
+{
+    return sd_command_n(sd, step, index, argument, resp_type, data, 1u, response);
 }
 
 /*
@@ -703,70 +877,155 @@ void am_sd_rpi4_read_as_found_port(const am_sd_rpi4_port_t *port,
     }
 }
 
-/* One block (spec §4.2; A2 §3.7.2.1, Figure 3-13). */
-static int sd_block(am_sd_rpi4_t *sd, int data, uint32_t lba, uint8_t *in,
-                    const uint8_t *out)
+/*
+ * R0466 (CONV-SD9, spec §3.2): ending a CMD25 run.
+ *
+ * An explicit CMD12, R1b, with Command Type ABORT (A2 §2.2.6, transcribed in
+ * the header), through §4.1's existing path - so it carries the R1b busy
+ * wait at 1 s (CONV-SD6') and §4.1 step 6's response check - followed by the
+ * DAT-line reset A2 §3.8.2 names after an Abort command: "To discard data in
+ * the host controller buffer, set Software Reset For DAT Line to 1 in the
+ * Software Reset register in SD mode". The CMD13 that follows is
+ * sd_send_status's, once per call, as R0463 §4.3 already had it.
+ *
+ * I-abort, registered: that the CMD12 following a COMPLETED run carries
+ * Command Type Abort and is followed by a DAT-line reset is an
+ * interpretation. Only the board discharges it.
+ */
+static int sd_end_run(am_sd_rpi4_t *sd, uint32_t last_lba)
+{
+    const uint32_t shift = AM_SD_SHIFT(AM_SD_REG_SOFTWARE_RESET);
+    const uint32_t line = AM_SD_RST_DAT << shift;
+    uint32_t resp = 0u;
+    uint32_t v;
+    int rc;
+
+    rc = sd_command(sd, AM_SD_STEP_CMD12, AM_SD_CMD12, 0u,
+                    AM_SD_RESP_TYPE_R1B | AM_SD_CMD_TYPE_ABORT, SD_NO_DATA, &resp);
+    if (rc != AM_SD_OK) {
+        sd->last_error.lba = last_lba;
+        return rc;
+    }
+    rc = sd_card_status(sd, AM_SD_STEP_CMD12, AM_SD_CMD12, resp, 1);
+    if (rc != AM_SD_OK) {
+        sd->last_error.lba = last_lba;
+        return rc;
+    }
+
+    v = sd_rd(sd, AM_SD_REG_SOFTWARE_RESET) & SD_WORD_2C_KEEP;
+    sd_wr(sd, AM_SD_REG_SOFTWARE_RESET, v | line);
+    if (sd_poll_reg(sd, AM_SD_REG_SOFTWARE_RESET, line, 0u,
+                    AM_SD_TIMEOUT_RESET_US, &v) != SD_POLL_READY) {
+        return sd_fail_at(sd, AM_SD_ERR_RESET_TIMEOUT, AM_SD_STEP_CMD12,
+                          AM_SD_CMD12, sd_rd(sd, AM_SD_REG_NORMAL_INT_STATUS),
+                          last_lba);
+    }
+    return AM_SD_OK;
+}
+
+/*
+ * One transfer of `blocks` blocks (spec §4.2 and R0466 spec §3.1; A2
+ * §3.7.2.1, Figure 3-13, whose numbered steps are cited below).
+ *
+ * blocks == 1 is R0463's transaction, unchanged in every register word:
+ * CMD17 or CMD24, Table 2-9's "Single Transfer", no CMD12.
+ * blocks > 1 is CONV-SD9's counted run: CMD25, Block Count programmed,
+ * Multi / Single Block Select and Block Count Enable set, Auto CMD disabled,
+ * per-block Buffer Write Ready, one Transfer Complete at the end, then
+ * sd_end_run's CMD12. READS NEVER TAKE IT: sd_blocks calls this with
+ * blocks == 1 for every read block (CONV-SD9: CMD18 remains unsent).
+ */
+static int sd_transfer(am_sd_rpi4_t *sd, int data, uint32_t lba, uint8_t *in,
+                       const uint8_t *out, uint32_t blocks)
 {
     const int step = (data == SD_DATA_READ) ? AM_SD_STEP_READ : AM_SD_STEP_WRITE;
-    const uint32_t index = (data == SD_DATA_READ) ? AM_SD_CMD17 : AM_SD_CMD24;
+    const uint32_t index = (data == SD_DATA_READ) ? AM_SD_CMD17
+                         : ((blocks > 1u) ? AM_SD_CMD25 : AM_SD_CMD24);
     const uint32_t ready = (data == SD_DATA_READ) ? AM_SD_INT_BUF_READ_READY
                                                   : AM_SD_INT_BUF_WRITE_READY;
+    /* CONV-SD6' (spec §3.4): the write path's Buffer Write Ready and Transfer
+     * Complete wait 1 s; the read path keeps CONV-SD6's 500 ms. */
+    const uint32_t wait_us = (data == SD_DATA_READ) ? AM_SD_TIMEOUT_XFER_US
+                                                    : AM_SD_TIMEOUT_WRITE_US;
+    const uint32_t last_lba = lba + ((blocks != 0u) ? blocks - 1u : 0u);
     uint32_t resp = 0u;
     uint32_t v;
     uint32_t i;
+    uint32_t b;
     int pr;
     int rc;
 
-    /* [(1)-(8)]: Block Size 512, Block Count 1, the LBA, single block, no
-     * DMA, the direction; CMD17 or CMD24 (R1); Command Complete. PL §4.3.14:
-     * SDHC and SDXC address blocks, so the argument is the LBA. */
-    rc = sd_command(sd, step, index, lba, AM_SD_RESP_TYPE_R1, data, &resp);
+    /* [(1)-(8)]: Block Size 512, Block Count `blocks`, the LBA, the transfer
+     * type, no DMA, the direction; CMD17, CMD24 or CMD25 (R1); Command
+     * Complete. PL §4.3.14: SDHC and SDXC address blocks, so the argument is
+     * the LBA. */
+    rc = sd_command_n(sd, step, index, lba, AM_SD_RESP_TYPE_R1, data, blocks, &resp);
     if (rc != AM_SD_OK) {
+        sd->last_error.lba = lba;
         return rc;
     }
     /* [(8)]: the Response is checked as spec §4.1 step 6; both lines reset. */
     rc = sd_card_status(sd, step, index, resp, 1);
     if (rc != AM_SD_OK) {
+        sd->last_error.lba = lba;
         return rc;
     }
 
-    /* [(10)] or [(14)]: Buffer Write or Read Ready. It is part of the
-     * transfer, so the transfer's 500 ms (CONV-SD6, spec §4.2) applies. */
-    pr = sd_poll_int(sd, ready, AM_SD_TIMEOUT_XFER_US, &v);
-    if (pr == SD_POLL_ERROR) {
-        return sd_error_path(sd, AM_SD_ERR_DATA_ERROR, step, index, v, 1);
-    }
-    if (pr == SD_POLL_TIMEOUT) {
-        return sd_fail(sd, AM_SD_ERR_BUFFER_TIMEOUT, step, index, v);
-    }
-    sd_wr(sd, AM_SD_REG_NORMAL_INT_STATUS, ready);   /* [(11)] or [(15)] */
+    /* [(10)-(13)] or [(14)-(17)], per block: "Repeat until all blocks are
+     * sent" / "received". The wait hook runs after every block (N = 1,
+     * ADR-0059 D3): under PIO the driver returns to this loop for every
+     * block, which is what E-9 re-argues. */
+    for (b = 0u; b < blocks; b++) {
+        const uint32_t blk_lba = lba + b;
+        uint8_t *bin = (in != NULL) ? in + (size_t)AM_SD_BLOCK_BYTES * b : NULL;
+        const uint8_t *bout = (out != NULL) ? out + (size_t)AM_SD_BLOCK_BYTES * b : NULL;
 
-    /* [(12)] or [(16)]: 512 bytes as 128 32-bit accesses (CONV-SD1), byte 0
-     * in D[07:00] (A2 §1.7.1: byte enables in little-endian order). */
-    for (i = 0u; i < AM_SD_BLOCK_WORDS; i++) {
-        if (data == SD_DATA_READ) {
-            v = sd_rd(sd, AM_SD_REG_BUFFER_DATA);
-            in[4u * i]      = (uint8_t)v;
-            in[4u * i + 1u] = (uint8_t)(v >> 8);
-            in[4u * i + 2u] = (uint8_t)(v >> 16);
-            in[4u * i + 3u] = (uint8_t)(v >> 24);
-        } else {
-            v = (uint32_t)out[4u * i] | ((uint32_t)out[4u * i + 1u] << 8)
-              | ((uint32_t)out[4u * i + 2u] << 16) | ((uint32_t)out[4u * i + 3u] << 24);
-            sd_wr(sd, AM_SD_REG_BUFFER_DATA, v);
+        pr = sd_poll_int(sd, ready, wait_us, &v);
+        if (pr == SD_POLL_ERROR) {
+            return sd_error_path_at(sd, AM_SD_ERR_DATA_ERROR, step, index, v, 1,
+                                    blk_lba);
         }
+        if (pr == SD_POLL_TIMEOUT) {
+            return sd_fail_at(sd, AM_SD_ERR_BUFFER_TIMEOUT, step, index, v, blk_lba);
+        }
+        sd_wr(sd, AM_SD_REG_NORMAL_INT_STATUS, ready);   /* [(11)] or [(15)] */
+
+        /* [(12)] or [(16)]: 512 bytes as 128 32-bit accesses (CONV-SD1),
+         * byte 0 in D[07:00] (A2 §1.7.1: byte enables in little-endian
+         * order). */
+        for (i = 0u; i < AM_SD_BLOCK_WORDS; i++) {
+            if (data == SD_DATA_READ) {
+                v = sd_rd(sd, AM_SD_REG_BUFFER_DATA);
+                bin[4u * i]      = (uint8_t)v;
+                bin[4u * i + 1u] = (uint8_t)(v >> 8);
+                bin[4u * i + 2u] = (uint8_t)(v >> 16);
+                bin[4u * i + 3u] = (uint8_t)(v >> 24);
+            } else {
+                v = (uint32_t)bout[4u * i] | ((uint32_t)bout[4u * i + 1u] << 8)
+                  | ((uint32_t)bout[4u * i + 2u] << 16)
+                  | ((uint32_t)bout[4u * i + 3u] << 24);
+                sd_wr(sd, AM_SD_REG_BUFFER_DATA, v);
+            }
+        }
+        sd_hook();
     }
 
-    /* [(19)(20)]: Transfer Complete, 500 ms (CONV-SD6), cleared. */
-    pr = sd_poll_int(sd, AM_SD_INT_XFER_COMPLETE, AM_SD_TIMEOUT_XFER_US, &v);
+    /* [(18)(19)(20)]: Transfer Complete, then cleared. H-2: it fires at the
+     * end of the COUNTED transfer without any CMD12, and nothing in A2
+     * conditions it on Auto CMD12. The board's first run discharges it. */
+    pr = sd_poll_int(sd, AM_SD_INT_XFER_COMPLETE, wait_us, &v);
     if (pr == SD_POLL_ERROR) {
-        return sd_error_path(sd, AM_SD_ERR_DATA_ERROR, step, index, v, 1);
+        return sd_error_path_at(sd, AM_SD_ERR_DATA_ERROR, step, index, v, 1, last_lba);
     }
     if (pr == SD_POLL_TIMEOUT) {
-        return sd_fail(sd, AM_SD_ERR_TRANSFER_TIMEOUT, step, index, v);
+        return sd_fail_at(sd, AM_SD_ERR_TRANSFER_TIMEOUT, step, index, v, last_lba);
     }
     sd_wr(sd, AM_SD_REG_NORMAL_INT_STATUS,
           AM_SD_INT_XFER_COMPLETE | (v & ((uint32_t)AM_SD_EIS_DATA_TIMEOUT << 16)));
+
+    if (blocks > 1u) {
+        return sd_end_run(sd, last_lba);
+    }
     return AM_SD_OK;
 }
 
@@ -787,12 +1046,41 @@ static int sd_send_status(am_sd_rpi4_t *sd)
     if (rc != AM_SD_OK) {
         return rc;
     }
-    return sd_card_status(sd, AM_SD_STEP_CMD13, AM_SD_CMD13, resp, 0);
+    rc = sd_card_status(sd, AM_SD_STEP_CMD13, AM_SD_CMD13, resp, 0);
+    if (rc != AM_SD_OK) {
+        return rc;
+    }
+
+    /*
+     * R0466 (CONV-SD9, spec §3.3): CURRENT_STATE must read `tran`.
+     * PL Table 4-35 has CMD12 take the card rcv -> prg -> tran; a card still
+     * in prg when CMD13 answers means the run has not finished settling and
+     * the next command would meet a busy DAT line. This is H-3, and this
+     * check is what observes it.
+     *
+     * A SEPARATE, SEPARATELY NAMED check: CURRENT_STATE is an S-type field,
+     * which the R1 error mask AM_SD_CARD_STATUS_ERRORS neither covers nor
+     * should. Folding it into `card-status` would make a capture report a
+     * card-reported error where the card reported none. No retry (spec §4.1
+     * step 8), with the raw Response recorded by sd_fail.
+     */
+    if (((resp >> AM_SD_CARD_STATE_SHIFT) & AM_SD_CARD_STATE_MASK)
+        != AM_SD_CARD_STATE_TRAN) {
+        return sd_fail(sd, AM_SD_ERR_STATE_NOT_TRAN, AM_SD_STEP_CMD13, AM_SD_CMD13,
+                       sd_rd(sd, AM_SD_REG_NORMAL_INT_STATUS));
+    }
+    return AM_SD_OK;
 }
 
-/* Spec §1.1: read and write loop over single blocks; the hook after every
- * block (N = 1, ADR-0059 D3); then one CMD13 (spec §4.3). No retry (spec §4.1
- * step 8). */
+/*
+ * Spec §1.1, as R0466 supersedes it: a READ still loops over single blocks
+ * (CMD17, CMD18 unsent); a WRITE of more than one block is ONE counted CMD25
+ * run (CONV-SD9), and a write of exactly one block is still CMD24. The hook
+ * runs after every block either way (N = 1, ADR-0059 D3) - it now lives
+ * inside sd_transfer's per-block loop, which is the only place that knows
+ * where a block ends in a run. Then one CMD13 per call (spec §4.3). No retry
+ * (spec §4.1 step 8).
+ */
 static int sd_blocks(am_sd_rpi4_t *sd, int data, uint32_t lba, uint8_t *in,
                      const uint8_t *out, uint32_t count)
 {
@@ -808,20 +1096,26 @@ static int sd_blocks(am_sd_rpi4_t *sd, int data, uint32_t lba, uint8_t *in,
         return AM_SD_ERR_NOT_READY;
     }
     if ((data == SD_DATA_READ && in == NULL) || (data == SD_DATA_WRITE && out == NULL)
-        || (count != 0u && lba > 0xFFFFFFFFu - (count - 1u))) {
+        || (count != 0u && lba > 0xFFFFFFFFu - (count - 1u))
+        /* R0466 (spec §3.6 item 5): A2 §2.2.3's Block Count is 16 bits, so a
+         * larger count cannot be programmed and must not be silently
+         * truncated. */
+        || count > AM_SD_MAX_BLOCK_COUNT) {
         sd->last_error.code = AM_SD_ERR_ARGUMENT;
         return AM_SD_ERR_ARGUMENT;
     }
 
     sd->port->barrier(sd->port->ctx);        /* spec §2 item 5 */
-    for (i = 0u; i < count; i++) {
-        rc = sd_block(sd, data, lba + i,
-                      (in != NULL) ? in + (size_t)AM_SD_BLOCK_BYTES * i : NULL,
-                      (out != NULL) ? out + (size_t)AM_SD_BLOCK_BYTES * i : NULL);
-        if (rc != AM_SD_OK) {
-            break;
+    if (data == SD_DATA_READ) {
+        for (i = 0u; i < count; i++) {
+            rc = sd_transfer(sd, data, lba + i,
+                             in + (size_t)AM_SD_BLOCK_BYTES * i, NULL, 1u);
+            if (rc != AM_SD_OK) {
+                break;
+            }
         }
-        sd_hook();
+    } else if (count != 0u) {
+        rc = sd_transfer(sd, data, lba, NULL, out, count);
     }
     if (rc == AM_SD_OK && count != 0u) {
         rc = sd_send_status(sd);
@@ -868,6 +1162,7 @@ const char *am_sd_rpi4_error_name(int code)
     case AM_SD_ERR_SDSC:                 return "sdsc";
     case AM_SD_ERR_RCA_ZERO:             return "rca-zero";
     case AM_SD_ERR_CARD_STATUS:          return "card-status";
+    case AM_SD_ERR_STATE_NOT_TRAN:       return "state-not-tran";
     default:                             return "?";
     }
 }

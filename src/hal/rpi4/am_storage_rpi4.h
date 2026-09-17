@@ -98,10 +98,19 @@ enum {
 /* ==================================================================== */
 
 /* The block device (ADR-0059 D8). 0 = success; any other value is printed
- * as "dev=" and is am_sd_rpi4's own closed set on the board. */
+ * as "dev=" and is am_sd_rpi4's own closed set on the board.
+ *
+ * R0466 (spec §4.4, I-lba): failed_lba reports the LBA the device actually
+ * failed at, so the refusal line's lba= names the failing block rather than
+ * the first block of a run of up to 1,760. It MAY BE NULL, which means "the
+ * run's first LBA" - a caller with no such notion is not obliged to invent
+ * one, and the hosted tests drive both. This unit still includes no
+ * am_sd_rpi4.h (ADR-0059 D9): the stage implements the callback over
+ * last_error.lba, as it already implements read and write. */
 typedef struct am_storage_blockdev {
     int (*read)(void *dev, uint32_t lba, uint8_t *buf, uint32_t count);
     int (*write)(void *dev, uint32_t lba, const uint8_t *buf, uint32_t count);
+    uint32_t (*failed_lba)(void *dev);   /* R0466: may be NULL */
     void *dev;
 } am_storage_blockdev_t;
 

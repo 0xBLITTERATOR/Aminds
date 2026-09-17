@@ -25,8 +25,9 @@
 #   3. THE 25 STORAGE CODE SPELLINGS, in spec §6's order, as the WHOLE of
 #      am_storage_error_name's table, with AM_STORAGE_ERR_COUNT's enum holding
 #      exactly 25 codes and the out-of-set spelling still "?".
-#   4. THE BLOCK DEVICE'S 25 ERROR NAMES (am_sd_rpi4_error_name), which §6's
-#      error line prints beside a dev= code, on the same terms.
+#   4. THE BLOCK DEVICE'S 26 ERROR NAMES (am_sd_rpi4_error_name), which §6's
+#      error line prints beside a dev= code, on the same terms. (R0466 added
+#      the 26th, state-not-tran, with CONV-SD9's CMD13 state check.)
 #   5. ONE SPELLING EACH. No other file under src/ or include/ spells a code.
 #      Only the codes that are distinctive are swept: "read", "write", "open",
 #      "size", "ok" and their kind are ordinary English words that legitimately
@@ -121,11 +122,12 @@ us bytes=	1
  fr=	1
  dev=	1
  lba=	1
+ runs=	1
 SHAPES
-if [ "${NSHAPE}" -ne 19 ]; then
-    fail "only ${NSHAPE} line fragments were checked, want 19 - the table above did not load"
+if [ "${NSHAPE}" -ne 20 ]; then
+    fail "only ${NSHAPE} line fragments were checked, want 20 - the table above did not load"
 elif [ "${FAIL}" -eq 0 ]; then
-    pass "spec §6's five line shapes are built from exactly the 19 pinned fragments"
+    pass "spec §6's five line shapes are built from exactly the 20 pinned fragments"
 fi
 
 # --- 3. the 25 storage code spellings, in §6's order --------------------
@@ -160,7 +162,7 @@ else
 fi
 
 # --- 4. the block device's 25 error names -------------------------------
-WANT_SD="ok argument not-ready signaling-1v8 reset-timeout base-clock-zero id-clock-range data-clock-range clock-stable-timeout no-3v3 cmd-inhibit-timeout dat-inhibit-timeout cmd-timeout cmd-error busy-timeout buffer-timeout transfer-timeout data-error no-cmd8-response cmd8-echo acmd41-timeout acmd41-interval sdsc rca-zero card-status ?"
+WANT_SD="ok argument not-ready signaling-1v8 reset-timeout base-clock-zero id-clock-range data-clock-range clock-stable-timeout no-3v3 cmd-inhibit-timeout dat-inhibit-timeout cmd-timeout cmd-error busy-timeout buffer-timeout transfer-timeout data-error no-cmd8-response cmd8-echo acmd41-timeout acmd41-interval sdsc rca-zero card-status state-not-tran ?"
 GOT_SD=$(strip "${SD_C}" \
          | awk '/^const char \*am_sd_rpi4_error_name/,/^}/' \
          | grep -oE 'return[[:space:]]+"[^"]*"' | grep -oE '"[^"]*"' | tr -d '"' \
@@ -168,7 +170,7 @@ GOT_SD=$(strip "${SD_C}" \
 if [ -z "${GOT_SD}" ]; then
     fail "am_sd_rpi4_error_name could not be read - refusing to pass vacuously"
 elif [ "${GOT_SD}" = "${WANT_SD}" ]; then
-    pass "am_sd_rpi4_error_name spells its 25 codes, in the enum's order, and \"?\" outside the set"
+    pass "am_sd_rpi4_error_name spells its 26 codes, in the enum's order, and \"?\" outside the set"
 else
     fail "am_sd_rpi4_error_name's names drifted:"
     echo "         got  [${GOT_SD}]"
@@ -176,10 +178,11 @@ else
 fi
 NSD=$(strip "${SD_H}" | awk '/AM_SD_OK = 0/,/AM_SD_ERR_COUNT/' \
       | grep -cE '^[[:space:]]*AM_SD_(OK|ERR_[A-Z0-9_]+)([[:space:]]*=[[:space:]]*[0-9]+)?,' || true)
-if [ "${NSD}" -eq 25 ]; then
-    pass "the block device's enum holds exactly 25 codes before AM_SD_ERR_COUNT"
+# R0466 (spec §5.2 item 2): state-not-tran is the 26th code, CONV-SD9's own.
+if [ "${NSD}" -eq 26 ]; then
+    pass "the block device's enum holds exactly 26 codes before AM_SD_ERR_COUNT"
 else
-    fail "the block device's enum holds ${NSD} codes before AM_SD_ERR_COUNT, want 25"
+    fail "the block device's enum holds ${NSD} codes before AM_SD_ERR_COUNT, want 26"
 fi
 
 # --- 5. one spelling each -----------------------------------------------

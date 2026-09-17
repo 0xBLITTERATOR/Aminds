@@ -21,9 +21,24 @@
  * controller; HYP-SD4, that the card's supplies are on when the ARM starts.
  * None is confirmed until D8 boot 1. CONVENTIONS: CONV-SD1 (the access
  * workaround), CONV-SD2 (no card-detect), CONV-SD3 (no power or voltage
- * switching), CONV-SD4 (SDHC/SDXC only), CONV-SD5 (1-bit bus, Default Speed,
- * single-block commands), CONV-SD6 (the timeouts A2 does not define),
- * CONV-SD7 (data timeout 1110b).
+ * switching), CONV-SD4 (SDHC/SDXC only), CONV-SD7 (data timeout 1110b).
+ *
+ * R0466 (ADR-0059 Amendment A1, RATIFIED 2026-09-17; specs/sd_write_speed.md)
+ * SPLIT CONV-SD5 AND NARROWED CONV-SD6:
+ *   CONV-SD5' - 1-bit bus and Default Speed, unchanged. ACMD6 and CMD6 are
+ *     never sent and the data clock stays <= 25 MHz.
+ *   CONV-SD9  - a write call of MORE THAN ONE BLOCK is one counted CMD25
+ *     transfer (Block Count Enable set, Auto CMD disabled), terminated by an
+ *     explicit CMD12 (R1b, Command Type Abort), the DAT-line reset and the
+ *     existing CMD13, whose CURRENT_STATE must read `tran`. A write of
+ *     exactly one block stays CMD24. READS STAY CMD17, one block per
+ *     command; CMD18 remains unsent.
+ *   CONV-SD6' - 1 s (not 500 ms) for Buffer Write Ready, the write's Transfer
+ *     Complete and CMD12's R1b busy. Everything else keeps CONV-SD6's 500 ms.
+ * H-1 (the card programs a run as a stream, so the write-back stop falls to
+ * ~0.4-1.3 s) is a HYPOTHESIS only the board discharges; H-2 (Transfer
+ * Complete at the end of a counted transfer with Auto CMD disabled) and H-3
+ * (prg -> tran within 1 s of CMD12) likewise.
  *
  * STRUCTURE, the pattern of am_pwm_dma_rpi4.c:
  *   part 1, THE LOGIC - initialisation, identification, the divider, the
@@ -120,14 +135,66 @@
 /* Bit fields                                                            */
 /* ==================================================================== */
 
-/* A2 §2.2.5 Transfer Mode (Table 2-8). This driver sets only the direction:
- * DMA Enable (00), Block Count Enable (01), Auto CMD Enable (03-02) and
- * Multi / Single Block Select (05) stay 0 - a single block, no DMA (spec
- * §4.2, Table 2-9 "Single Transfer"). */
+/* A2 §2.2.5 Transfer Mode (Table 2-8).
+ *
+ * A SINGLE-BLOCK transfer sets only the direction: DMA Enable (00), Block
+ * Count Enable (01), Auto CMD Enable (03-02) and Multi / Single Block Select
+ * (05) stay 0 - Table 2-9's "Single Transfer" (spec §4.2). Unchanged by
+ * R0466.
+ *
+ * A COUNTED MULTI-BLOCK transfer (R0466, CONV-SD9; spec §3.1) sets Multi /
+ * Single Block Select AND Block Count Enable with a non-zero Block Count -
+ * Table 2-9's "Multiple Transfer" - and leaves Auto CMD Enable 00b. A2
+ * §2.2.5 transcribed at Gate 3, bit by bit:
+ *   05 Multi / Single Block Select: "This bit is set when issuing
+ *      multiple-block transfer commands using DAT line. For any other
+ *      commands, this bit shall be set to 0. If this bit is 0, it is not
+ *      necessary to set the Block Count register. (Refer to Table 2-9)";
+ *      1 = Multiple Block, 0 = Single Block.
+ *   01 Block Count Enable: "This bit is used to enable the Block Count
+ *      register, which is only relevant for multiple block transfers. When
+ *      this bit is 0, the Block Count register is disabled, which is useful
+ *      in executing an infinite transfer."; 1 = Enable, 0 = Disable.
+ *   03-02 Auto CMD Enable stays 00b: CONV-SD9 ends the run with an EXPLICIT
+ *      CMD12, because Auto CMD12 would need the Auto CMD Error interrupt
+ *      (masked out of AM_SD_ERROR_STATUS_EN) and a new recovery flow. */
 #define AM_SD_TM_DIR_READ          (1u << 4)   /* 04: 1 = Read (Card to Host) */
+#define AM_SD_TM_BLOCK_COUNT_EN    (1u << 1)   /* 01: 1 = Enable (R0466)      */
+#define AM_SD_TM_MULTI_BLOCK       (1u << 5)   /* 05: 1 = Multiple Block      */
 
 /* A2 §2.2.6 Command (Table 2-10) and Table 2-11. */
 #define AM_SD_CMD_INDEX_SHIFT      8u          /* 13-08 Command Index         */
+/*
+ * 07-06 Command Type, transcribed at Gate 3 from A2 §2.2.6 (R0466's owed
+ * item; spec §3.2, I-abort). "There are three types of special commands:
+ * Suspend, Resume and Abort. These bits shall be set to 00b for all other
+ * commands." The encoding is 11b Abort ("CMD12, CMD52 for writing 'I/O
+ * Abort' in CCCR"), 10b Resume, 01b Suspend, 00b Normal ("Other commands").
+ *
+ * "(3) Abort Command: ... If this command is set when executing a write
+ * transfer, the Host Controller shall stop driving the DAT line. After
+ * issuing the Abort command, the Host Driver should issue a software reset
+ * to discard data in the Host Controller buffer. (Refer to 3.8 Abort
+ * Transaction)".
+ *
+ * TWO READINGS RECORDED RATHER THAN SMOOTHED OVER (spec §3.2 says "the
+ * DAT-line reset A2 §2.2.6(3) REQUIRES"):
+ *   (a) the source says "should", not "shall";
+ *   (b) it says "a software reset", not "the DAT-line reset". WHICH reset is
+ *       named in A2 §3.8.2: "To discard data in the host controller buffer,
+ *       set Software Reset For DAT Line to 1 in the Software Reset register
+ *       in SD mode", and A2 §2.2.17's own list of what For DAT Line resets
+ *       includes the Buffer Data Port register ("Buffer is cleared and
+ *       initialized"), Buffer Write Enable, DAT Line Active and Command
+ *       Inhibit (DAT). So the DAT-line reset is the right one, on §3.8.2's
+ *       text rather than on §2.2.6's.
+ * This driver issues it, keeping the specified behaviour; the wording is
+ * corrected in the specification instead of being repeated here.
+ */
+#define AM_SD_CMD_TYPE_SHIFT       6u          /* 07-06 Command Type          */
+#define AM_SD_CMD_TYPE_MASK        (0x3u << AM_SD_CMD_TYPE_SHIFT)
+#define AM_SD_CMD_TYPE_NORMAL      (0x0u << AM_SD_CMD_TYPE_SHIFT) /* 00b      */
+#define AM_SD_CMD_TYPE_ABORT       (0x3u << AM_SD_CMD_TYPE_SHIFT) /* 11b CMD12 */
 #define AM_SD_CMD_DATA_PRESENT     (1u << 5)   /* 05 Data Present Select      */
 #define AM_SD_CMD_INDEX_CHECK      (1u << 4)   /* 04 Command Index Check En.  */
 #define AM_SD_CMD_CRC_CHECK        (1u << 3)   /* 03 Command CRC Check Enable */
@@ -148,6 +215,15 @@
 /* A2 §2.2.9 Present State (Table 2-16). */
 #define AM_SD_PS_CMD_INHIBIT_CMD   (1u << 0)   /* 00 Command Inhibit (CMD)    */
 #define AM_SD_PS_CMD_INHIBIT_DAT   (1u << 1)   /* 01 Command Inhibit (DAT)    */
+/*
+ * 23-20 DAT[3:0] Line Signal Level, transcribed at Gate 3 for A2 §3.10.1
+ * step (15) (R0466, spec §3.5): "This status is used to check the DAT line
+ * level to recover from errors, and for debugging. This is especially useful
+ * in detecting the busy signal level from DAT[0]." D23 = DAT[3] ... D20 =
+ * DAT[0].
+ */
+#define AM_SD_PS_DAT_LEVEL_SHIFT   20u
+#define AM_SD_PS_DAT_LEVEL_MASK    (0xFu << AM_SD_PS_DAT_LEVEL_SHIFT)
 
 /* A2 §2.2.12 Power Control (Table 2-18). */
 #define AM_SD_PWR_VDD1_3V3         (0x7u << 1) /* 03-01 = 111b, 3.3V (Typ.)   */
@@ -225,15 +301,27 @@
 #define AM_SD_BLOCK_BYTES          512u
 #define AM_SD_BLOCK_WORDS          (AM_SD_BLOCK_BYTES / 4u) /* 32-bit data port reads, CONV-SD1 */
 
+/*
+ * A2 §2.2.3's Block Count is 16 bits, so a count larger than this cannot be
+ * programmed and must not be silently truncated (R0466, spec §3.6 item 5).
+ * "The Host Driver shall set this register to a value between 1 and the
+ * maximum block count"; Table 2-6 gives FFFFh = 65535 blocks.
+ */
+#define AM_SD_MAX_BLOCK_COUNT      65535u
+
 /* PL §4.7.4, the command table: index, and the response type in brackets. */
 #define AM_SD_CMD0                 0u   /* GO_IDLE_STATE       (-)   */
 #define AM_SD_CMD2                 2u   /* ALL_SEND_CID        (R2)  */
 #define AM_SD_CMD3                 3u   /* SEND_RELATIVE_ADDR  (R6)  */
 #define AM_SD_CMD7                 7u   /* SELECT/DESELECT_CARD (R1b) */
 #define AM_SD_CMD8                 8u   /* SEND_IF_COND        (R7)  */
+#define AM_SD_CMD12                12u  /* STOP_TRANSMISSION   (R1b) */
 #define AM_SD_CMD13                13u  /* SEND_STATUS         (R1)  */
 #define AM_SD_CMD17                17u  /* READ_SINGLE_BLOCK   (R1)  */
 #define AM_SD_CMD24                24u  /* WRITE_BLOCK         (R1)  */
+/* PL Table 4-25 (class 4, Mandatory): "Continuously writes blocks of data
+ * until a STOP_TRANSMISSION follows." R0466, CONV-SD9. */
+#define AM_SD_CMD25                25u  /* WRITE_MULTIPLE_BLOCK (R1) */
 #define AM_SD_CMD55                55u  /* APP_CMD             (R1)  */
 #define AM_SD_ACMD41               41u  /* SD_SEND_OP_COND     (R3)  */
 
@@ -264,6 +352,23 @@
  * R6 carries a subset in other positions (PL §4.9.5). */
 #define AM_SD_CARD_STATUS_ERRORS   0xFDF98008u
 
+/*
+ * PL Table 4-42, bits 12:9 CURRENT_STATE, an S-TYPE field: "The state of the
+ * card when receiving the command. ... The four bits are interpreted as a
+ * binary coded number between 0 and 15." 0 = idle, 1 = ready, 2 = ident,
+ * 3 = stby, 4 = tran, 5 = data, 6 = rcv, 7 = prg, 8 = dis.
+ *
+ * R0466 (CONV-SD9, spec §3.3): after a run's CMD12 the card goes
+ * rcv -> prg -> tran (PL Table 4-35), and the CMD13 that closes the call
+ * must read `tran`. It is checked SEPARATELY from the E-bit mask above,
+ * which deliberately does not cover S-type bits - folding it into
+ * `card-status` would make a capture report a card-reported error where the
+ * card reported none.
+ */
+#define AM_SD_CARD_STATE_SHIFT     9u
+#define AM_SD_CARD_STATE_MASK      0xFu
+#define AM_SD_CARD_STATE_TRAN      4u
+
 /* PL §4.9.5: R6's argument field [31:16] is the new RCA; A2 Table 2-13
  * stores R[39:8] at REP[31:0]. CMD7 and CMD55 carry the RCA in [31:16]
  * (PL §4.7.4). */
@@ -285,6 +390,25 @@
 #define AM_SD_TIMEOUT_CLOCK_US     150000u   /* A2 §3.2.1 step (4), §3.2.3 (5) */
 #define AM_SD_TIMEOUT_CMD_US       100000u   /* CONV-SD6                      */
 #define AM_SD_TIMEOUT_XFER_US      500000u   /* CONV-SD6; A2 §2.2.16 note     */
+/*
+ * CONV-SD6' (R0466, spec §2.3, §3.4): 1 s for EXACTLY THREE waits, all on
+ * the write path - Buffer Write Ready per block inside a run, the write's
+ * Transfer Complete, and CMD12's R1b busy. Everything else keeps the 500 ms
+ * above: Buffer Read Ready, the read path's Transfer Complete, CMD7's R1b
+ * busy, Command Inhibit (DAT) and the inhibit wait before a clock stop.
+ *
+ * WHY, from PL §4.6.2.2, transcribed at Gate 3: "There are two types of
+ * busies in a multiple block write operation. (1) Write busy at block gap
+ * (without CMD12) is maximum 250ms (2) Write busy after CMD12 is maximum
+ * 250ms (500ms for SDXC and SDUC)", with a card allowed "up to 500ms" for
+ * "a) The last busy in any write operation ... including single and multiple
+ * block write" and for a block-gap busy that "spans across the physical
+ * block boundary". Its Application Notes then say: "It is strongly
+ * recommended for hosts to implement more than 500ms timeout value even if
+ * the card indicates the 250ms maximum busy length." CONV-SD6's 500 ms sits
+ * exactly on the boundary the PL tells hosts to exceed.
+ */
+#define AM_SD_TIMEOUT_WRITE_US     1000000u  /* CONV-SD6'; PL §4.6.2.2        */
 #define AM_SD_ACMD41_TIMEOUT_US    1000000u  /* PL §4.2.3 "within 1 second"   */
 #define AM_SD_ACMD41_INTERVAL_US   50000u    /* A2 §3.6 (23), PL §4.4: "less than 50ms" */
 #define AM_SD_US_PER_S             1000000u
@@ -319,6 +443,7 @@ enum {
     AM_SD_ERR_SDSC,                 /* refusal: CCS = 0 (CONV-SD4)                  */
     AM_SD_ERR_RCA_ZERO,             /* CMD3 published RCA 0 twice                   */
     AM_SD_ERR_CARD_STATUS,          /* an R1/R1b card status with an E bit set      */
+    AM_SD_ERR_STATE_NOT_TRAN,       /* R0466: CMD13's CURRENT_STATE is not `tran`   */
     AM_SD_ERR_COUNT
 };
 
@@ -339,6 +464,7 @@ enum {
     AM_SD_STEP_CLOCK_DATA,
     AM_SD_STEP_READ,
     AM_SD_STEP_WRITE,
+    AM_SD_STEP_CMD12,               /* R0466: the explicit abort ending a run   */
     AM_SD_STEP_CMD13,               /* spec §4.3: the status check after a call */
     AM_SD_STEP_COUNT
 };
@@ -370,6 +496,14 @@ typedef struct am_sd_rpi4_error {
     uint32_t int_status;     /* 030h word: Normal [15:0], Error [31:16]       */
     uint32_t response;       /* A2 §2.2.7 REP[31:0], read at the failure      */
     int      reset_timeout;  /* the error path's line reset itself timed out  */
+    /*
+     * R0466 (spec §3.6 item 3, I-lba): the LBA of the block the failure
+     * happened at, 0 when no block was in flight. Over a run of up to 1,760
+     * blocks the difference between "the run failed" and "block 1,412
+     * failed" is the difference between a readable capture and an unreadable
+     * one (R0463 §6: the output is an instrument).
+     */
+    uint32_t lba;
 } am_sd_rpi4_error_t;
 
 typedef struct am_sd_rpi4 {

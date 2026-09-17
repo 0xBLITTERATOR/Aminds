@@ -180,6 +180,42 @@ is a timeout waiting to fire on a slow but healthy card.
 Complete*, CMD7's R1b busy, *Command Inhibit (DAT)*, and the inhibit wait before
 a clock stop. Reads are out of scope and their bound has never been approached.
 
+> **The registered open question is CLOSED at Gate 3, and it closes the other
+> way.** A1's ratification item 2 was made conditional at Gate 2 (condition
+> C-3): *"whether an Abort command waits that inhibit at all is what A2 §2.2.6
+> decides and Gate 3 transcribes. **If it does**, that wait joins CONV-SD6′
+> under the same reasoning, with no further ratification."*
+>
+> **Citation grade, recorded 2026-09-17.** Every A2/PL citation in this section
+> is **transcribed directly from the primary source**, not carried forward from
+> the Gate 0 record. Three prior steps had reported "no PDF tooling on this
+> host" after checking six tools; **none checked `pdfminer.six`, which was
+> installed all along**, and that false negative was propagated into committed
+> artifacts — including a Gate 2 condition recorded as unsatisfiable. The
+> documents carry a no-extraction flag, so the session stopped and asked:
+> **Francesco ruled the extraction licit on 2026-09-17** (*"si sono leciti"*).
+> Handling is unchanged — the PDFs stay git-ignored, no extracted text is
+> committed, and citations remain section-and-page with short identifying
+> quotes.
+
+> **It does not.** The rule is not in §2.2.6 but in **A2 §3.7.1.1**, whose
+> numbered steps Gate 3 transcribed: step (2) sends a command using the DAT
+> line to step (3); step (3) reads *"If the Host Driver is issuing an **abort
+> command**, go to step (5). In the case of non-abort command, go to step
+> (4)"*; and step (4) is *"Check Command Inhibit (DAT) in the Present State
+> register. Repeat this step until Command Inhibit (DAT) is set to 0."* Step
+> (5) is where the registers are written. **An abort command therefore skips
+> the Command Inhibit (DAT) wait entirely** — which is the point of an abort:
+> it is the one command that must be issuable while the DAT line is busy.
+>
+> **Consequence:** CONV-SD6′ stays at exactly **three** waits. There is no
+> fourth, because the wait it would have lengthened is one the specification
+> says not to perform for this command. The risk C-3 registered — a false
+> `dat-inhibit-timeout` on a slow-but-healthy card after a run — **cannot
+> arise**, for the same reason. Gate 3 implements the skip
+> (`am_sd_rpi4.c`, `sd_command_n`'s `abort_cmd`), and the ratified list is not
+> narrower than its justification.
+
 **Trigger:** a timeout on a card that works elsewhere.
 
 ---
@@ -229,8 +265,23 @@ After *Transfer Complete*:
    3 with its section number beside it** (R0463 §1.1), not assumed here.
    - It goes through §4.1's existing path, so it carries the R1b busy wait —
      at **1 s** (CONV-SD6′) — and §4.1 step 6's response check.
-2. **The DAT-line reset A2 §2.2.6(3) requires after an Abort command**, then
+2. **The DAT-line reset after an Abort command**, then
 3. **CMD13** (§3.3).
+
+> **Corrected 2026-09-17 at Gate 3, on the transcription this clause itself
+> ordered.** Revision 2 read *"the DAT-line reset A2 §2.2.6(3) **requires**"*.
+> A2 §2.2.6(3) says neither of those things: it says *"After issuing the Abort
+> command, the Host Driver **should** issue a software reset to discard data in
+> the Host Controller buffer"* — a **should**, and a **software reset** without
+> naming which. **Which** reset is named in **A2 §3.8.2**: *"To discard data in
+> the host controller buffer, set **Software Reset For DAT Line** to 1 in the
+> Software Reset register in SD mode"*, and A2 §2.2.17's own list of what For
+> DAT Line resets includes the Buffer Data Port ( *"Buffer is cleared and
+> initialized"* ), Buffer Write Enable, DAT Line Active and Command Inhibit
+> (DAT). **The behaviour Gate 3 implements is unchanged** — the DAT-line reset
+> is issued — but its citation is now the one that carries the claim, per
+> Francesco's ruling that a citation which does not carry its claim is a §6.4
+> defect.
 
 **Why explicit CMD12 and not the alternatives** (E-6, Gate 0 §4):
 
@@ -806,4 +857,44 @@ successful write-back exactly as today.
 3. **The gain's size is nowhere in this file**, because it is nowhere in the
    primary sources (§0). The only numbers offered as predictions are the two
    whole outcomes and `runs=`.
+
+---
+
+## 11. Corrections made at Gate 3 (spec-first)
+
+**Gate 3 could read the two SD Association PDFs, and that changes the standing
+of §10.1.** Every prior step recorded that this host has no PDF tooling —
+`pdftotext`, `mutool`, `pdfgrep`, `pdftoppm`, `pypdf` and `fitz` are all
+absent, which Gate 2's reviewer independently confirmed. **`pdfminer.six` is
+installed and was never checked**, and it extracts both documents' text layer.
+So the two items §9 registered as *owed to Gate 3* are **discharged from the
+primary sources**, not carried forward, and the corrections below are made
+against the text rather than against a recollection of it.
+
+**Licence, unchanged:** the extraction was done outside the repository, into
+the session scratchpad only; **nothing extracted is committed**, and the code
+and this file carry section numbers with short identifying quotes exactly as
+before. *(One honest note: the A2 PDF carries a metadata flag asking that text
+extraction be disallowed, which the tool reports and overrides. The documents
+are Francesco's own licensed copies, read here only to transcribe the fields
+R0463 §1.1 requires to be transcribed.)*
+
+| # | what was wrong, or missing | repair |
+|---|---|---|
+| **G3-1** | §3.2 attributed the DAT-line reset to *"A2 §2.2.6(3) **requires**"*. §2.2.6(3) says *"should issue **a software reset**"* and does not name which | corrected in §3.2, citing **A2 §3.8.2** (which names Software Reset For DAT Line) and A2 §2.2.17. **Behaviour unchanged** |
+| **G3-2** | §2.3 and A1 item 2 left open whether an Abort command waits *Command Inhibit (DAT)*, with a **conditional** fourth wait promised if it did | closed in §2.3 from **A2 §3.7.1.1 steps (2)-(4)**: an abort **skips that wait entirely**. CONV-SD6′ stays at three waits; the conditional does not fire, and the registered risk cannot arise |
+| **G3-3** | §3.5 named A2 §3.10.1 steps (10)-(15) but said nothing about what becomes of step (16)/(17)'s *"Non-recoverable"* / *"Recoverable"* verdict, while §3.6 closes the interface at five additions | **specified**: the verdict is **not recorded**. The call has already failed with its own named code, there is no retry (§4.1 step 8) and no caller that would act on it; a card left non-recoverable is **not silent**, because the DAT line stays low and the next command fails its own inhibit wait as the named `dat-inhibit-timeout`. Stated in the code beside the steps, and registered below |
+| **G3-4** | §3.3 says CMD13 *"is unchanged in when it runs — one CMD13 per call"* and adds the state check, without saying that this therefore applies to **reads** as well | **confirmed as written and implemented so**: the check is CMD13's, for every call. The read path is otherwise untouched. The residual risk is named below |
+| **G3-5** | §3.2 adopts an explicit CMD12 **without retry**; **A2 §3.8.1** in fact prescribes a second CMD12 + CMD13 attempt before declaring *"Abort Failed"* | **declared, not silently departed from**: this driver keeps R0463 §4.1 step 8's **no retry** and reports `state-not-tran` where §3.8.1 would retry once. Registered below as **I-abort2** |
+| **G3-6** | §6.1 C specified the fourth host image only as *"a cluster of 8 sectors (4 KiB)"* | **sized**: FAT32 needs **more than 65,525 clusters**, so 4 KiB clusters need a volume of **~320 MiB**. Built at base.img's 64 MiB the volume comes out FAT16 and is refused at mount — found by this release's own suite at Gate 3 |
+| **G3-7** | §6.1 E requires every R0463 criterion to hold unchanged; two of them **cannot**, and the specification did not say so | **stated**: on a **contiguous** image a device failure on a data sector now surfaces at `f_sync`, named **`sync`** rather than `write` (§4.4's own table, applied), and R0463's **short-write** case must drive a **fragmented** image to reach its branch at all. Both are the documented shift, not new defects; both are repaired in R0463's suite with the reason beside them |
+
+**Register rows this adds** (to §9, and to the milestone register at Gate 5):
+
+| id | statement | class | owner | trigger / discharge |
+|---|---|---|---|---|
+| **I-abort2** | the abort is issued **once**; A2 §3.8.1's second attempt is not made, and a card not in `tran` is reported as `state-not-tran` | interpretation | Platform Input | a board capture showing `state-not-tran` on a card that a second CMD12 would have recovered |
+| **A2 §3.10.1 (16)/(17) verdict not recorded** | the recovery runs; its recoverable / non-recoverable verdict reaches no field, and a stuck DAT line surfaces as the next command's `dat-inhibit-timeout` | disclosure | Platform Input | a board failure whose cause cannot be told apart from an ordinary inhibit timeout |
+| **The CMD13 state check applies to reads too** | a read whose CMD13 answers other than `tran` now fails the call, on a path this release otherwise does not touch | residual | Platform Input | a load refused with `state-not-tran` on a card whose reads work elsewhere |
+| **Gate 0's Family A node list** | still **unsatisfied** (§2 of the Gate 0 record). PDF tooling exists after all, so the sweep is now **regenerable** rather than impossible | owed | Platform Input | any later release relying on that sweep's completeness |
 </content>

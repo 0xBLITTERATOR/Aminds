@@ -1146,7 +1146,19 @@ static int ks_bd_write(void *dev, uint32_t lba, const uint8_t *buf, uint32_t cou
     return am_sd_rpi4_write((am_sd_rpi4_t *)dev, lba, buf, count);
 }
 
-static const am_storage_blockdev_t g_ks_bd = { ks_bd_read, ks_bd_write, &g_sd };
+/* R0466 (spec §4.4, I-lba): the LBA the device failed at, so the seam's
+ * refusal line names the failing block of a run of up to 1,760 rather than
+ * the run's first. The storage unit still includes no am_sd_rpi4.h
+ * (ADR-0059 D9) - the stage implements this over last_error.lba, exactly as
+ * it implements read and write above. */
+static uint32_t ks_bd_failed_lba(void *dev)
+{
+    return ((const am_sd_rpi4_t *)dev)->last_error.lba;
+}
+
+static const am_storage_blockdev_t g_ks_bd = {
+    ks_bd_read, ks_bd_write, ks_bd_failed_lba, &g_sd
+};
 static const am_storage_env_t g_ks_env = { ks_storage_print, ks_now_us, NULL };
 
 /*

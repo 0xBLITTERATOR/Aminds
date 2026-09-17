@@ -26,6 +26,9 @@
 #              deleted, and the ADF is copied last, so mtools' allocator wraps
 #              and the file comes out FRAGMENTED (ADR-0059 D8's read path and
 #              write path both ask for a fragmented chain).
+#   csize8.img 320 MiB, FAT32, EIGHT-sector (4 KiB) clusters - R0466's, so the
+#              multi-sector seam paths are exercised at all (spec §6.1 C). It
+#              is large because FAT32 needs > 65,525 clusters; see below.
 #   fat16.img  32 MiB, FAT16 - the volume ADR-0059 D4 must refuse.
 #
 # The versions are PINNED (§8.2). A different version builds a different
@@ -133,6 +136,33 @@ done
 mcopy "${OUT}/adf1.bin" z:/aminds/disks/SYNTH1.ADF || die "mcopy SYNTH1.ADF (frag)"
 check_clean "${OUT}/frag.img" "${FRAG_SECTORS}"
 
+# --- csize8.img (R0466, spec §6.1 C) -------------------------------------
+# THE MULTI-SECTOR SEAM PATHS HAVE NEVER BEEN EXERCISED. All three images
+# above are built -s 1, so every disk_read and disk_write this suite has ever
+# made carried ONE sector - which is also true of the reference card, whose
+# every board capture prints clusters=1760 beside sectors=1760.
+#
+# This fourth image has a cluster of EIGHT sectors (4 KiB), so the same
+# 901,120-byte payload occupies 220 clusters and FatFs hands the seam eight
+# sectors at a time: f_read reads a whole cluster in one disk_read, and
+# f_write reaches the seam with count = 8. That is where guard 2's per-sector
+# loop and R0466's run-append rule actually meet.
+#
+# Same pinned tools, same partitioning, same payload as base.img.
+# 320 MiB, and the size is NOT arbitrary: FAT32 needs more than 65,525
+# clusters to be FAT32 at all, so 8-sector (4 KiB) clusters need more than
+# ~268 MiB of data area. Built at 64 MiB - the size of base.img - this volume
+# comes out with ~16,000 clusters, mkfs.fat lays it out as FAT16, and FatFs
+# refuses it at mount with ADR-0059 D4's not-fat32. (Found by this release's
+# own suite at Gate 3: the first cut of this image did exactly that.) The file
+# is sparse, so it costs its real content on disk and nothing else.
+CSIZE8_SECTORS=$((320 * 2048))
+make_volume "${OUT}/csize8.img" "${CSIZE8_SECTORS}" 32 0x0c 8
+mmd z:/aminds || die "mmd /aminds (csize8)"
+mmd z:/aminds/disks || die "mmd /aminds/disks (csize8)"
+mcopy "${OUT}/adf1.bin" z:/aminds/disks/SYNTH1.ADF || die "mcopy SYNTH1.ADF (csize8)"
+check_clean "${OUT}/csize8.img" "${CSIZE8_SECTORS}"
+
 # --- fat16.img -----------------------------------------------------------
 FAT16_SECTORS=$((32 * 2048))
 make_volume "${OUT}/fat16.img" "${FAT16_SECTORS}" 16 0x06 1
@@ -142,5 +172,5 @@ mcopy "${OUT}/adf1.bin" z:/aminds/disks/SYNTH1.ADF || die "mcopy SYNTH1.ADF (fat
 check_clean "${OUT}/fat16.img" "${FAT16_SECTORS}"
 
 rm -f "${OUT}/filler.bin" "${OUT}/note.txt"
-echo "  make_storage_images.sh: base.img, frag.img and fat16.img built and fsck-clean (${DOSFSTOOLS_V}, ${V})"
+echo "  make_storage_images.sh: base.img, frag.img, csize8.img and fat16.img built and fsck-clean (${DOSFSTOOLS_V}, ${V})"
 exit 0

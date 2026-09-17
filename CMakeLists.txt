@@ -1200,6 +1200,21 @@ target_compile_definitions(test_storage_rpi4 PRIVATE
     AM_STORAGE_TEST_DIR="${CMAKE_BINARY_DIR}/r0463_storage_images"
     AM_STORAGE_TEST_GENERATOR="${CMAKE_SOURCE_DIR}/releases/R0463_SD_Storage_Path/tests/host/make_storage_images.sh")
 
+# R0466 Gate 3 (ADR-0059 Amendment A1, CONV-SD9; specs/sd_write_speed.md §6.1
+# C and D): THE RUN COALESCING ITSELF - the release's own objective. It drives
+# the same shipped am_storage_rpi4.c against the same real FAT images, through
+# a block device that RECORDS EVERY (lba, count) rather than counting calls,
+# and derives what it expects from the LOAD's own reads instead of from a
+# hard-coded figure. The fourth image (csize8.img, 4 KiB clusters) is built by
+# the same pinned generator and is why the multi-sector seam paths are
+# exercised at all.
+add_executable(test_storage_runs releases/R0466_SD_Write_Speed/tests/host/test_storage_runs.c src/hal/rpi4/am_storage_rpi4.c src/hal/rpi4/am_sha256.c)
+target_sources(test_storage_runs PRIVATE third_party/fatfs/ff.c third_party/fatfs/ffunicode.c)
+target_include_directories(test_storage_runs PRIVATE src/hal/rpi4 third_party/fatfs include)
+target_compile_definitions(test_storage_runs PRIVATE
+    AM_STORAGE_TEST_DIR="${CMAKE_BINARY_DIR}/r0466_storage_images"
+    AM_STORAGE_TEST_GENERATOR="${CMAKE_SOURCE_DIR}/releases/R0463_SD_Storage_Path/tests/host/make_storage_images.sh")
+
 # --- R0352 Machine Timing - The Timed Bus Path --------------------------------
 # The Machine Bus (am_bus), Memory's bus attachment and untimed storage path,
 # the grant loop, and am_machine_step's clause (iii): a step is now one
@@ -2961,6 +2976,7 @@ add_test(NAME display_window COMMAND test_display_window)
 add_test(NAME sd_rpi4 COMMAND test_sd_rpi4)
 add_test(NAME sha256 COMMAND test_sha256)
 add_test(NAME storage_rpi4 COMMAND test_storage_rpi4)
+add_test(NAME storage_runs COMMAND test_storage_runs)
 add_test(NAME denise_playfield COMMAND test_denise_playfield)
 add_test(NAME denise_sprites COMMAND test_denise_sprites)
 add_test(NAME denise_collisions COMMAND test_denise_collisions)
@@ -3371,13 +3387,15 @@ add_custom_target(verify
     COMMAND $<TARGET_FILE:test_sha256>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0463 storage path - the load, the cycle refusals and guards 1-5 against real FAT images from dosfstools and mtools..."
     COMMAND $<TARGET_FILE:test_storage_rpi4>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0466 run coalescing - one CMD25 run per contiguous fragment, the directory write after the data, runs= and the LBA of a deferred failure..."
+    COMMAND $<TARGET_FILE:test_storage_runs>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0463 FatFs vendoring - the pin, ffconf.h with reasons, the kernel-flag build, freestanding memcmp/strchr..."
     COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_fatfs_vendoring.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0463 storage confinement - no storage header in src/machine, FatFs only in the Pi 4 image and host HAL tests..."
     COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_storage_confinement.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0463 FatFs call sites - one file, the listed calls, the allowed open modes..."
     COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_fatfs_call_sites.sh
-    COMMAND ${CMAKE_COMMAND} -E echo "Running R0463 output-line spelling - the R0463 prefix, the five printed lines and the 50 code names, each spelled once..."
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0463 output-line spelling - the R0463 prefix, the five printed lines and the 51 code names, each spelled once..."
     COMMAND bash ${CMAKE_SOURCE_DIR}/tools/check_r0463_line_spelling.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0395 fixed DMA slot grid check..."
     COMMAND $<TARGET_FILE:test_chipset_slot_grid>
@@ -3410,7 +3428,7 @@ add_custom_target(verify
     COMMAND ${CMAKE_COMMAND} -E echo "      tools/vecflat.py piped into build/am68k_vectors."
     WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
     COMMENT "Aminds acceptance checks: R0001 through the most recent frozen release. (R0401 replaced an enumeration of several hundred release identifiers that had stopped at R0355 and was wrong the moment any release froze - the exact defect class this release exists to eliminate. CORRECTNESS_CAMPAIGN_STATE.md is authoritative for what is frozen.)"
-    DEPENDS test_bus_trace test_chipset_slot_grid test_display_sink test_audio_sink test_collision_lut test_denise_hoists test_colour_lut test_pmu_arithmetic test_display_window test_sd_rpi4 test_sha256 test_storage_rpi4 test_pwm_dma_chain test_audio_rs_window test_mcl68_suite test_machine_skeleton test_cpu_reset test_cpu_instruction_cycle
+    DEPENDS test_bus_trace test_chipset_slot_grid test_display_sink test_audio_sink test_collision_lut test_denise_hoists test_colour_lut test_pmu_arithmetic test_display_window test_sd_rpi4 test_sha256 test_storage_rpi4 test_storage_runs test_pwm_dma_chain test_audio_rs_window test_mcl68_suite test_machine_skeleton test_cpu_reset test_cpu_instruction_cycle
             test_cpu_moveq test_cpu_clr test_cpu_not test_cpu_swap test_cpu_ext
             test_cpu_move test_cpu_add test_cpu_sub test_cpu_cmp test_cpu_and
             test_cpu_or test_cpu_eor test_cpu_bra test_cpu_bcc test_cpu_bsr_rts
