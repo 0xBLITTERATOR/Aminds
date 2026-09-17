@@ -45,10 +45,20 @@
  *
  * THE DDF ORACLE IS THE TEST'S OWN. ddf_units() below transcribes the
  * design's Sec 4 rule - F-BP8's hardware mask, F-BP9's hardware clamp,
- * F-BP2's 8-CCK lores / 4-CCK hires units, the hires "+1 unit
- * suppressed past $D8" - and group 5 checks it against the SEVEN
- * printed figures before using it anywhere else. A test that took its
- * expectation from am_chipset.c would prove nothing.
+ * F-BP2's 8-CCK lores / 4-CCK hires units, R0465's round-up of the stop
+ * to the DDFSTRT-anchored 8-CCK block (ADR-0026 Amendment A1, RATIFIED
+ * 2026-09-17) and the hires "+1 unit suppressed past $D8" - and group 5
+ * checks it against the SEVEN CASES of the design's own table before
+ * using it anywhere else. A test that took its expectation from
+ * am_chipset.c would prove nothing.
+ *
+ * THOSE SEVEN ARE NOT SEVEN PRINTED FIGURES, and this file used to say
+ * they were (corrected at R0465's Gate 3, from A1.3.3's own table):
+ * FOUR are printed by the AHRM, TWO are derived from what it prints
+ * (node0089 prints the register and no count; node008C prints neither),
+ * and ONE - hires $3C/$D0 - the manual never prints at all. That
+ * seventh is I-8, an INTERPRETATION with a hardware trigger, and it is
+ * the one figure R0465 moved.
  *
  * THE SEQUENCING RULE test_agnus_skeleton.c states is obeyed here too:
  * a bus access and the counters an expectation is built from never
@@ -241,11 +251,25 @@ static uint16_t count_claims(const uint8_t *claims, uint16_t len, int parity)
  *   mask   lores & $F8, hires & $FC              (F-BP8, HARDWARE)
  *   clamp  start >= $18, stop <= $D8             (F-BP9, HARDWARE)
  *   unit   8 CCK lores, 4 CCK hires              (F-BP2)
+ *   round  the masked-clamped stop is rounded UP to the DDFSTRT-
+ *          anchored 8-CCK block grid - to start + ceil((stop-start)/8)
+ *          * 8 - UNLESS the rounded stop would pass the $D8 clamp, in
+ *          which case the stop stands unrounded (ADR-0026 Amendment
+ *          A1, R0465, RATIFIED 2026-09-17; the interpretation is I-8)
  *   units  anchored at the masked-clamped start; the last one starts
- *          AT the stop, PLUS - hires only - one further unit,
- *          suppressed when it would start past the $D8 clamp
- *          (F-BP9's "only one word is fetched at this limit",
+ *          AT that (possibly rounded) stop, PLUS - hires only - one
+ *          further unit, suppressed when it would start past the $D8
+ *          clamp (F-BP9's "only one word is fetched at this limit",
  *          mechanical rather than a named exception)
+ *
+ * THE ORDER IS PART OF THE RULE: the CC-15 inverted-window return comes
+ * FIRST, and the rounding never runs on an inverted window - rounding
+ * one would pull it back into validity and claim colour clocks CC-15
+ * says it must not. The hires case below asserts exactly that.
+ *
+ * IN LORES THE ROUNDING IS A PROVABLE NO-OP - $F8 makes the span a
+ * multiple of 8 and both clamp bounds are multiples of 8 - which is why
+ * it is written without a `hires` test in either the model or here.
  *
  * Two properties the design states and this transcription inherits:
  * the EVEN ANCHOR (mask and clamp both yield even values, so cell
@@ -272,10 +296,16 @@ static uint16_t ddf_units(int hires, uint16_t ddfstrt, uint16_t ddfstop)
     uint16_t unit = hires ? 4u : 8u;
     uint16_t start = ddf_start(hires, ddfstrt);
     uint16_t stop = ddf_stop(hires, ddfstop);
+    uint16_t rounded;
     uint16_t n;
 
     if (stop < start) {
         return 0u;   /* CC-15: a window inverted AFTER the clamp claims nothing */
+    }
+    /* A1's round-up, AFTER the CC-15 return and never before it. */
+    rounded = (uint16_t)(start + (((stop - start) + 7u) & 0xFFF8u));
+    if (rounded <= 0x00D8u) {
+        stop = rounded;
     }
     n = (uint16_t)(((stop - start) / unit) + 1u);
     if (hires && (uint16_t)(stop + unit) <= 0x00D8u) {
@@ -284,7 +314,15 @@ static uint16_t ddf_units(int hires, uint16_t ddfstrt, uint16_t ddfstop)
     return n;
 }
 
-/* One past the last CCK the window covers. */
+/*
+ * One past the last CCK the window covers. It DERIVES from ddf_units,
+ * so A1's round-up reaches it for free - which is the reason the figure
+ * and the oracle had to move together (A1.5): groups 1 and 3 build
+ * their expected slot maps from this function, and had only :949's
+ * figure changed, group 5 would have failed against this file's own
+ * arithmetic. The windows those two groups use - lores $38/$D0 and
+ * hires $3C/$D4 - have spans 0 mod 8, so their ends do not move.
+ */
 static uint16_t ddf_end(int hires, uint16_t ddfstrt, uint16_t ddfstop)
 {
     uint16_t unit = hires ? 4u : 8u;
@@ -946,7 +984,10 @@ static void test_group5_the_seven_cases(void)
         { 1, 0x0018u, 0x00D8u, 49u, "hires $18/$D8 = 49 (the +1 unit at $DC, SUPPRESSED "
                                     "- F-BP9's 'only one word is fetched at this limit')" },
         { 0, 0x0030u, 0x00D0u, 21u, "lores $30/$D0 = 21 (F-BP6's scroll window)" },
-        { 1, 0x003Cu, 0x00D0u, 39u, "hires $3C/$D0 = 39 (F-BP2's own relation)" },
+        { 1, 0x003Cu, 0x00D0u, 40u, "hires $3C/$D0 = 40 (I-8: the AHRM never prints this "
+                                    "pair, and R0465 rounds the stop up to the "
+                                    "DDFSTRT-anchored 8-CCK block - was 39 by F-BP2's "
+                                    "own relation, which node0085 falsifies at $18/$D8)" },
         { 1, 0x0038u, 0x00D4u, 41u, "hires scroll $38/$D4 = 41 (F-BP2 + F-BP13)" }
     };
     am_machine_t m;
@@ -1465,6 +1506,85 @@ static void test_group8_conventions_and_bounds(void)
               "*** CC-15, re-scoped to the genuine residue: a window whose stop is "
               "before its start AFTER clamping claims nothing at all");
     }
+
+    /*
+     * CC-15 IN HIRES - THE ONE HAZARD R0465's ROUND-UP CREATES, and the
+     * case the lores one above cannot guard.
+     *
+     * ADDED AT R0465's GATE 3 (ADR-0026 Amendment A1, condition C-1,
+     * raised by two of the four blind Gate 2 attempts). Read without its
+     * scoping clause, "the stop is rounded up to the DDFSTRT-anchored
+     * 8-CCK block" would round an INVERTED window's stop forward past
+     * its start and hand it a window to claim - $38 rounded against a
+     * $3C anchor is exactly that shape. The rule therefore returns on
+     * the inversion FIRST and rounds afterwards, and this case is what
+     * holds the order in place: the lores case above rides
+     * default_setup, which sets hires = 0 (:385), where the rounding is
+     * a provable no-op and so guards nothing at all.
+     *
+     * $3C/$38 is A1's own worked example: Kickstart's DDFSTRT against a
+     * stop below it.
+     */
+    CHECK(compose(&m) == AM_OK, "a machine composes");
+    default_setup(&s);
+    s.hires = 1;
+    s.bpu = 4u;
+    s.ddfstrt = 0x003Cu;
+    s.ddfstop = 0x0038u;
+    configure(&m, &s);
+    if (scan_line(&m, claims, &len)) {
+        CHECK(count_claims(claims, len, -1) == 0u,
+              "*** CC-15 IN HIRES: an inverted window claims nothing even under "
+              "R0465's round-up - the rounding runs AFTER the inverted-window return, "
+              "never before it, so a stop below its own start is never rounded into "
+              "validity");
+    }
+    CHECK(ddf_units(1, 0x003Cu, 0x0038u) == 0u,
+          "...and the test's own oracle transcribes that ORDER, not just that rule: "
+          "it returns 0 for the same window, so the two cannot drift apart");
+
+    /*
+     * THE $D8 GUARD, AND THE D2 BOUND IT KEEPS TRUE (A1.7, load-bearing).
+     *
+     * Where the rounded stop WOULD pass $D8 the stop stands unrounded -
+     * which is the whole reason ADR-0026 Decision 2's "the clamp ends
+     * every window by $DB in hires" is still true after R0465. Hires
+     * $3C/$D8 is the window that exercises it: span $9C = 156 = 4 mod 8,
+     * so the round-up wants $3C + 160 = $DC, which is past the clamp and
+     * is therefore suppressed. last stays $D8, end stays $DC, the window
+     * ends at $DB, and the count stays 40.
+     *
+     * This is also A1's disclosed DISSENT CLASS B - 24 hires windows
+     * where a literal emulator reading fetches two words more - recorded
+     * as the declared price of keeping the bound, not smoothed away.
+     */
+    CHECK(compose(&m) == AM_OK, "a machine composes");
+    default_setup(&s);
+    s.hires = 1;
+    s.bpu = 4u;
+    s.ddfstrt = 0x003Cu;
+    s.ddfstop = 0x00D8u;
+    configure(&m, &s);
+    if (scan_line(&m, claims, &len)) {
+        uint16_t h;
+        uint16_t last = 0u;
+
+        for (h = 0u; h < len; h++) {
+            if (claims[h] != 0u) {
+                last = h;
+            }
+        }
+        CHECK(last == 0x00DBu && count_claims(claims, len, -1) == (uint16_t)(40u * 4u),
+              "*** the $D8 GUARD: on hires $3C/$D8 the round-up would reach $DC, so it "
+              "is SUPPRESSED - the window still ends at $DB (last <= $D8, end <= $DC) "
+              "and 40 words per plane are fetched, which is what keeps ADR-0026 D2's "
+              "$DB bound true after R0465");
+    }
+    CHECK(ddf_units(1, 0x003Cu, 0x00D8u) == 40u
+              && ddf_end(1, 0x003Cu, 0x00D8u) == 0x00DCu,
+          "...and the oracle agrees: 40 units and an end of $DC, never $E0 - without "
+          "that guard the window would reach $E0 and D2's bound would silently become "
+          "false");
 }
 
 /* ================================================================== *

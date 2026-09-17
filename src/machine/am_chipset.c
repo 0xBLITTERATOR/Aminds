@@ -3977,6 +3977,32 @@ static bpl_window_t bpl_ddf_window(const am_chipset_t *chipset, int hires)
         w.valid = 0;
         return w;
     }
+    /*
+     * R0465, ADR-0026 AMENDMENT A1 (RATIFIED 2026-09-17): THE STOP IS
+     * FIRST ROUNDED UP TO THE DDFSTRT-ANCHORED 8-CCK BLOCK GRID, unless
+     * the rounded stop would pass the $D8 clamp, in which case it
+     * stands unrounded. Fact 4 above then runs on that stop, unchanged.
+     *
+     * IT IS PLACED HERE, AFTER CC-15's RETURN, AND THE ORDER IS THE
+     * RULE: an INVERTED window is never rounded, because rounding one
+     * would pull it back into validity and claim colour clocks CC-15
+     * says it must not. (A1's condition C-1, raised by two of the four
+     * blind Gate 2 attempts.)
+     *
+     * THE LORES NO-OP NEEDS NO `hires` TEST, and deliberately has none:
+     * $F8 makes both masked values multiples of 8 and both clamp bounds
+     * are multiples of 8, so in lores (stop - start) is ALREADY a
+     * multiple of 8 and the round-up returns it unchanged. The
+     * arithmetic states that property instead of a mode test asserting
+     * it.
+     */
+    {
+        uint16_t rounded = (uint16_t)(start + (((stop - start) + 7u) & 0xFFF8u));
+
+        if (rounded <= AM_CHIPSET_DDF_MAX) {
+            stop = rounded;
+        }
+    }
     last = stop;
     if (hires && (uint16_t)(stop + w.unit) <= AM_CHIPSET_DDF_MAX) {
         last = (uint16_t)(stop + w.unit);

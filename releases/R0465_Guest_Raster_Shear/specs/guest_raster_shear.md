@@ -75,6 +75,7 @@ the oracle move together or group 5 fails against itself.
 | 4 | `:288-297` `ddf_end` | derives from `ddf_units`; feeds groups 1 and 3 at `:490` (lores `$38/$D0`) and `:734` (hires `$3C/$D4`), whose figures **do not move** — but the oracle must be coherent |
 | 5 | `:949` | group 5's row: `39u` → **`40u`**, source relabelled from *"F-BP2's own relation"* to **I-8** |
 | 6 | **new** | **a HIRES inverted-window case for CC-15** |
+| 7 | **new** | **a HIRES `$3C/$D8` case for the `$D8` guard.** *(Added at Gate 3, 2026-09-17: §2's last row requires `last ≤ $D8` and `end ≤ $DC` to be **asserted**, and this table listed no site that carries it. The existing `$18/$D8` case (`:1433-1454`) cannot: its span is ≡ 0 mod 8, so the rounding there is a no-op and it would pass whether or not the guard exists. `$3C/$D8` is the window where the round-up wants `$DC` and is suppressed — A1's own dissent-class-B example — so it is the case that actually holds Decision 2's `$DB` bound in place.)* |
 
 **Site 6 is not optional.** The inverted window is the **one hazard this
 amendment creates**: read without its scoping clause, the rounding would pull an
@@ -112,11 +113,49 @@ patterns through the trace, and determinism. The two consumers of
 automatically and need no change of their own; that they remain the **only two**
 is itself an invariant (§16.3, single-spelling).
 
-## 5. The bar
+## 5. The bar — a host half AND a board half
+
+> **Corrected 2026-09-17, on Francesco's question: "non è prevista una seduta di
+> scheda per A1?"** This section originally named the host run alone. That was a
+> defect of mine: Gate 0 concluded the release *"does not need the board to
+> **start**"*, and I carried "to start" all the way to Gate 4 without re-opening
+> it. R0465's own Gate 3 reached the same conclusion independently, recording the
+> board validation as owed. Three reasons, and any one would suffice:
+>
+> 1. **The result of this release is a screen.** The proof that Workbench is
+>    drawn correctly is visual by nature, and Francesco inspects bare-metal
+>    captures himself (ADR-0058's own practice, `:331`). A host PNG is not the
+>    Pi 4's HDMI output.
+> 2. **A1 declares a real-time cost** — `min(BPU, 4)` more claimed colour clocks
+>    per line, and Kickstart's screen is exactly such a window at BPU 2 — while
+>    **RTF-3 has just been measured at 104 against its 1.15× criterion**
+>    (`releases/R0467_Drive_Tick_Cost/docs/evidence/uart_rtf3_before.txt`). Adding
+>    claimed slots without re-measuring is the very defect R0467 exists to repair.
+> 3. **Board items are already owed and unspent** — R0462's §7.5 and D4.6 — and
+>    Francesco's rule is that a sitting is the project's scarcest resource, so one
+>    session should discharge as much as it honestly can.
+
+### The host half
 
 **§7.2's run repeated, and Workbench's screen drawn within 6,000 PAL frames** —
 the budget R0462's Gate 4 fixed by measurement. Gate 0 measured the screen
 correct at **frame 3,500** with the clause changed, so the bar has margin.
+
+### The board half (Francesco's alone — never attempted, never simulated)
+
+- **The §7.2 run on the Pi 4**, `Wb13_1.adf` in DF0, with **Workbench 1.3's
+  screen drawn correctly within 6,000 PAL frames** and the capture **inspected
+  pixel-wise by Francesco** before any VERIFY is discharged. This is the first
+  time the project will render a guest's own screen correctly, and it is the
+  thing the release exists for.
+- **RTF-3 re-read on the standard image**, against the 104 now recorded. A1's
+  cost does **not** touch that stage — its guests are `$0038/$00D0`, span ≡ 0
+  mod 8, no HIRES bit — so the expectation is **unchanged from 104**, and a
+  change would itself be the finding.
+- **Serialisation, stated:** this sitting should be designed **together with
+  R0467's**, which needs the same image class and whose own bar is RTF-3. R0462's
+  §7.5 and D4.6 are owed and can travel with it. **The run sheet is written
+  against the code, never against this specification** — R0454's lesson.
 
 **Note for whoever writes the Gate 4 run sheet:** the Release-configured host
 library runs 700 frames in 1.9 s, so the 6,000-frame bar is cheap. R0462's

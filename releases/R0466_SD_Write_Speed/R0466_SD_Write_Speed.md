@@ -61,9 +61,11 @@ the bound are unchanged; the diagnosis and the candidate are not.
 | needed to come inside the bound | ≤ 2,841 µs/sector |
 
 Bandwidth is not the problem: widening the bus to 4 bits or moving to High
-Speed multiplies the 5 %. The cost is **per command** — 1,760 single-block
-writes, each making the card program flash on its own, with no chance to
-pipeline.
+Speed multiplies the 5 %. The cost is **per single-block program cycle** —
+1,760 single-block writes, each leaving the card busy on DAT0 while it programs
+flash on its own, with no chance to pipeline. *(This paragraph first said "per
+command"; the command tokens are ≤ 0.4 %. Corrected by Gate 0 — see the five
+corrections above.)*
 
 ## The candidate, and it was pre-declared
 
@@ -73,10 +75,14 @@ sentence, and attaches to that exclusion the trigger that has now fired:
 > *"**Multi-block commands** (CMD18, CMD25, CMD12) are not used. This is
 > **CONV-SD5**, with the same trigger."* — `specs/sd_storage_path.md:622-623`
 
-So the convention anticipated this outcome and named the way out. Gate 0 must
-verify against the SD Association documents in `docs/references/` (cited by
-section and page, never committed) that CMD25 with CMD12 is admissible under
-the same 1-bit Default Speed posture, and what it does to the guards.
+So the convention anticipated this outcome and named the way out. **Gate 0 did
+verify it** against the SD Association documents (cited by section and page,
+never committed): CMD25 and CMD12 are **Mandatory** class-4 and class-0 commands
+and **no text in either specification conditions a block-write command on bus
+width or speed mode**, so the 1-bit Default Speed posture is untouched. **But
+CMD25 alone gains nothing on this card** — see correction 2 above: the rule must
+also coalesce contiguous sectors into runs, which is what
+`specs/sd_write_speed.md` specifies.
 
 ### Alternatives Gate 0 must weigh, with the reasons they are not the default
 
@@ -90,10 +96,14 @@ the same 1-bit Default Speed posture, and what it does to the guards.
 
 ## What this release owes
 
-- **Gate 0:** the primary-source reading for CMD25/CMD12 under CONV-SD5's
-  posture, and the disposition of alternative B.
-- **An ADR amendment**, since CONV-SD5 is ratified text — Francesco's to
-  ratify, after a blind Gate 2.
+- **Gate 0: COMPLETE 2026-09-16** (`docs/research_gate0.md`) — the
+  primary-source reading for CMD25/CMD12, and alternative B dispositioned on
+  evidence (registered, not chosen: it needs a change detector the system does
+  not have, and it would break CONV-SD2's identical-layout swap).
+- **Gate 1: CLOSED 2026-09-17** (`specs/sd_write_speed.md`).
+- **A NARROWED ADR-0059 Amendment A1** — Gate 0 established that CONV-SD5 lives
+  in R0463's **Gate 1 specification**, not in ADR-0059, so the amendment is five
+  items rather than a rewrite of D5. Blind Gate 2, then Francesco's to ratify.
 - **The bar:** a write-back stop **≤ 5 s** measured on the board, with the
   medium still byte-identical to the host's reproduction and still readable by
   `unadf`. The correctness proof R0463 obtained must survive the speed change
@@ -101,4 +111,4 @@ the same 1-bit Default Speed posture, and what it does to the guards.
 
 ## Status
 
-**OPEN, Gate 0 not started.**
+**OPEN. Gate 0 COMPLETE 2026-09-16** (`docs/research_gate0.md`), **Gate 1 CLOSED 2026-09-17** (`specs/sd_write_speed.md`). Next: the narrowed ADR-0059 Amendment A1, its blind Gate 2, and then Francesco's ratification.
