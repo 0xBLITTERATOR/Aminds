@@ -176,3 +176,45 @@ file.** It is recorded here rather than repaired silently, because the pattern i
 worth more to the record than a tidy outcome would have been.
 
 **Next: Gate 1 revised, then Gate 3 resumed.**
+
+## Gate 3 — RESUMED AND DONE, 2026-09-17
+
+**The halt above stands as written.** It is not edited into a success; what
+follows is what happened after it.
+
+**Gate 1 was revised on instruments that exist**, and the two alternatives were
+rejected with their reasons rather than passed over. *Lifting the renderer into a
+new host-compiled unit* — rejected under §6.5: a new build target and translation
+unit for a two-line rendering rule, which is the widening the halt refused. *The
+cross `verify`* — rejected on evidence: it runs `check_rpi4_boot_image.sh`, which
+is static, disassembling and grepping an ELF and never executing the line.
+
+**What replaced them is what this repository already does for a property no host
+test can reach:** a source-level structural guard,
+`tests/check_disk_disclosure_spelling.sh`, written in the shape of
+`check_display_window_spelling.sh` — comment-blind, so prose can neither satisfy
+a clause nor break one, with five checks: each field printed exactly once, each
+rendered through `put_dec_width`, **each followed by its own `== 0xFFFFu` ceiling
+branch**, both between `max_step_cck` and the `on_status` call, and no other file
+printing either name.
+
+**It passes on the tree, and — the part that matters — it bites.** Three
+mutations, three failures: the `+` marker removed, a field renamed, and **an
+entire ceiling branch deleted**, which is criterion B3's own failure mode. That
+third one did not apply on the first attempt (a shell quoting error truncated the
+mutation, and the run reported the mutation had changed nothing); it was **not**
+recorded as shown-to-bite until it actually bit. A guard proven by the two easy
+mutations while the one that matters never ran would have been R-TG1 again, three
+hours after R0468 froze on exactly that.
+
+**Host `verify`: rc=0, 29,376 `[PASS]`, 0 `[FAIL]`** — eleven more than the
+29,365 before, which is precisely the number of `[PASS]` lines the new guard
+emits. The arithmetic confirms it is **running**, not merely wired.
+
+**What remains true and unchanged:** the counters' behaviour is untouched
+(`am_chipset.c` not edited; `test_disk_fifo.c` unchanged), and **R-DC1 still
+stands** — this release makes the counters legible, not exercised. A board
+capture reading `0/0` proves only that the path was not stressed.
+
+**Next: Gate 4** — which needs no sitting of its own: the fields ride on a line
+every Kickstart capture already prints.

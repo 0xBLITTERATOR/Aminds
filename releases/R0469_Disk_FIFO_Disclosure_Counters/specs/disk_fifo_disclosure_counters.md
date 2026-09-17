@@ -64,17 +64,46 @@ right.**
 
 | # | criterion | how it is checked |
 |---|---|---|
-| **B1** | both fields appear on the Kickstart status line, on the same physical line, in the order and position of §2 | a host Kickstart run's status line, read |
-| **B2** | a value below the ceiling prints as a plain number | the same run: both read `0` on a healthy boot |
-| **B3** | **the ceiling prints `65535+`, not `65535`** | a host case that forces the counter to `0xFFFF` and reads the rendered field |
+| **B1** *(revised at Gate 3)* | both fields are present in `guest.c`'s status line, in the order and position of §2, between `max_step_cck` and the `on_status` call | `tests/check_disk_disclosure_spelling.sh`, comment-blind, in the shape of `check_display_window_spelling.sh` |
+| **B2** *(revised at Gate 3)* | each field's value is rendered by `put_dec_width`, so a value below the ceiling prints as a plain number | the same guard |
+| **B3** *(revised at Gate 3)* | **each field is followed by its own `== 0xFFFFu` ceiling branch**, so the ceiling cannot print bare | the same guard — and the guard must FAIL if either branch is deleted, which is how it is shown to bite |
+
+> **Why these three were rewritten, and what was rejected.** As first written they
+> said *"a host Kickstart run's status line, read"* and *"a host case that forces
+> the counter to `0xFFFF`"*. **`guest.c` is compiled in the cross target only**
+> (`src/hal/rpi4/CMakeLists.txt:344`); the only files host targets take from
+> `src/hal/rpi4/` are `am_storage_rpi4.c` for two storage suites. **No host run
+> prints this line**, so all three named an instrument that does not exist, and
+> Gate 3 halted rather than inventing one.
+>
+> **Lifting the renderer into a new host-compiled unit was rejected under §6.5:**
+> it would add a build target and a translation unit for a two-line rendering
+> rule. **The cross `verify` was rejected on evidence:** it runs
+> `check_rpi4_boot_image.sh`, which is static — it disassembles and greps an ELF
+> and never executes the line.
+>
+> **A source-level structural guard is what this repository already uses for
+> exactly this case** — a property that no host test can reach and that would
+> otherwise drift silently. There are thirteen such guards in `tests/`, and
+> `check_display_window_spelling.sh` is the closest in kind: it polices printed
+> output's spelling at the source, comment-blind, with each clause shown to bite.
 | **B4** | the counters' own behaviour is unchanged | `am_chipset.c` untouched; `test_disk_controller_fifo`'s existing C-F1/C-F2 assertions still pass |
 | **B5** | `tools/check_rpi4_driver_syntax.sh` stays green | it names `guest.c`; run it |
 | **B6** | host `verify` green | `cmake --build build --target verify` |
 | **B7** | **no new board sitting is consumed** | the fields are on a line every Kickstart capture already prints, so the next capture taken for any reason carries them |
 
-**B3 is the criterion that carries the release.** Everything else is placement;
-B3 is the thing that makes the disclosure honest, and it is the one a careless
-implementation gets wrong by printing the number and stopping.
+**B3 is still the criterion that carries the release**, and the revision does not
+soften it — it moves it from an instrument that does not exist to one that does.
+Everything else is placement; B3 is the thing that makes the disclosure honest,
+and it is the one a careless implementation gets wrong by printing the number and
+stopping. **What changed is only how it is caught:** not by reading a rendered
+line that no host run produces, but by requiring the ceiling branch to be present
+beside each field in the source — and by requiring the guard to **fail when
+either branch is deleted**, which is what stops this release from shipping a
+check that cannot fail. That last clause is not decoration: R0468 froze three
+hours earlier on exactly that lesson, and its own residual **R-TG1** records that
+this repository has shipped two guards which could not fail before anyone
+noticed.
 
 ## 5. Interpretations and residuals
 
