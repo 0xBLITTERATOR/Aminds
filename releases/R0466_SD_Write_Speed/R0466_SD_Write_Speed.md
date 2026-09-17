@@ -109,6 +109,51 @@ also coalesce contiguous sectors into runs, which is what
   `unadf`. The correctness proof R0463 obtained must survive the speed change
   unchanged — that is the point of keeping it.
 
+## FROZEN — Gate 5, 2026-09-17
+
+**Every item this release owed, it delivered, and the two that could have been
+taken on trust were proved instead.**
+
+The bar was *a write-back stop ≤ 5 s on the board, the medium still
+byte-identical to the host's reproduction, and still readable by `unadf`.*
+
+- **`stop=531659us` — 0.53 s**, against the bound of 5 s and against the
+  **5.78 s** that opened this release. Eleven times faster, on the board
+  (`docs/evidence/uart_board_boot2.txt`).
+- **`runs=15`, not 1,761**, so the run-coalescing seam did what it exists to
+  do. The working copy was fragmented in 14 pieces and *f* + 1 is exactly what
+  the code pre-declares for that case — the criterion met in the **derived**
+  form Gate 2's condition C-6 insisted on, not the flat `2` that a correct run
+  on a fragmented medium would have failed.
+- **Byte-identity proved, not assumed.** The run sheet's own two commands
+  reproduce the prepared working copy on the host at `f5f33e98…` — the card's
+  own pre-boot hash, so the input is bit-identical — and the same guest run
+  there produces a medium hashing **`cf24d764…`**, the figure the board printed
+  and Francesco's own `sha256sum` read off the card afterwards.
+- **`unadf`** — which shares no line of code with Aminds — lists `amindsdir/`
+  and `aminds.txt` on that medium and extracts `AMINDS-R0462-WRITE-TEST-OK`.
+
+**H-1 resolved in the good direction.** The amendment's one honest limit was
+that no primary text quantifies the gain: either the card streams or nothing
+changes. It streams, so ACMD23 pre-erase and alternative B stay registered
+fallbacks and were never needed.
+
+**Definition of Done (§32).** Functional: the bar above, in full. Technical:
+host `verify` **rc=0, 29,365 `[PASS]`, 0 `[FAIL]`**, and the release's own
+`test_storage_runs` suite (60 checks) derives its expectations from the load's
+own reads rather than a hard-coded figure. Validation: host and board both, the
+board capture committed whole. Documentation: `specs/sd_write_speed.md`,
+`docs/research_gate0.md`, ADR-0059 Amendment A1 at **revision 3**, its Gate 2
+history moved to `docs/adr_history.md`, and every residual carrying an owner and
+a trigger in `PLATFORM_INPUT_MILESTONE_STATE.md`.
+
+**The one obligation registered for this Gate is discharged**: the 14-mutation
+run of `check_r0463_clauses_bite.sh` reads 14 mutations, 14 distinct failures,
+every clause biting — with the unmutated copy passing first, which is what
+makes it evidence rather than a green line.
+
+---
+
 ## Status
 
-**OPEN. Gate 0 COMPLETE 2026-09-16** (`docs/research_gate0.md`), **Gate 1 CLOSED 2026-09-17** (`specs/sd_write_speed.md`). Next: the narrowed ADR-0059 Amendment A1, its blind Gate 2, and then Francesco's ratification.
+**FROZEN 2026-09-17. Gate 0 COMPLETE 2026-09-16** (`docs/research_gate0.md`), **Gate 1 CLOSED 2026-09-17** (`specs/sd_write_speed.md`). Next: the narrowed ADR-0059 Amendment A1, its blind Gate 2, and then Francesco's ratification.

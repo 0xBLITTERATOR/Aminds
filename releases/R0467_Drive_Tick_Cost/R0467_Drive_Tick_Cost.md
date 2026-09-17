@@ -189,6 +189,55 @@ board evidence above is direct and already sufficient to act on.
   by its own suites and by the Kickstart run still booting AmigaDOS off the
   diskette with `bad_sectors=0`.
 
+## FROZEN — Gate 5, 2026-09-17
+
+**The bar was written down before the sitting and it was met on both
+instruments.**
+
+- **RTF-3: `busy+output` = 126 against the pre-declared ≥ 115**, from the
+  **104** that opened this release (`docs/evidence/uart_rtf3_after.txt` against
+  `uart_rtf3_before.txt`). The bare machine is back to **135** from 110, where
+  it read 138 / 137 / 133 before R0462 put a drive in it — the headroom the
+  per-colour-clock tick had taken is recovered very nearly whole. The reading is
+  valid on ADR-0052 D4's own terms: `none x4` flat at 135, `throttled=0x0`
+  throughout.
+- **The D8 counters, inside `[prime, t = 60 s]` on the Kickstart run: `0 / 0 /
+  4`** against the fork's *restored to 0 / 0 / ≥ 4*, where the same window read
+  **14 / 35 / 0** before the change (`R0466/docs/evidence/uart_board_boot2.txt`).
+  `max_producer_gap_us` 368 against 420. **The fork's other branch — that the
+  residual was the Workbench-era workload's own cost, a new finding under §28.3
+  — does not fire.**
+- **R0462's disk behaviour unchanged**, and from two independent directions:
+  its suites are unweakened (`test_disk_drive` 235 checks, host `verify` **rc=0,
+  29,365 `[PASS]`, 0 `[FAIL]`**), and on the board AmigaDOS booted off the
+  diskette and ran its startup-sequence, while the session's own host
+  reproduction of that same run reports **`bad_sectors=0`**.
+
+**What it cost, stated plainly:** five public entry points changed under §6.3,
+including `am_drive_dresb` gaining a `now` parameter after three ways round it
+were examined and all three failed; three `am_drive_t` fields changed, re-measured
+rather than predicted and size-neutral. In exchange the tick fell from **≈165
+executed instructions per colour clock, always, to ≈4**, and a new structural
+guard — `tests/check_drive_event_closure.sh` — asserts the event-set closure
+that nothing running can assert, every clause shown to bite.
+
+**Definition of Done (§32).** Functional: the bar above. Technical: `verify`
+green, the closure guard passing, no undocumented behaviour — CONV-DT1 and
+H-DT1/2/3 carry their own triggers. Validation: host suites and two board boots.
+Documentation: `specs/drive_tick_cost.md`, `docs/research_gate0.md`, ADR-0061
+Amendment A1 with its Gate 2 history moved to `docs/adr_history.md`, and every
+residual owning a trigger in `PLATFORM_INPUT_MILESTONE_STATE.md`.
+
+**The honest part, kept rather than tidied away:** this release exists because
+D4.6 made RTF-3 the single go/no-go for exactly this cost **and nobody had ever
+read it**. It has now been read twice, before and after, at identical guest
+workload by construction — and the reading before the change was perishable, so
+had that sitting been skipped the comparison would have been lost for good.
+
+---
+
 ## Status
 
-**OPEN, Gate 0 not started.**
+**FROZEN 2026-09-17.** Gate 0 complete 2026-09-16; ADR-0061 Amendment A1
+ratified 2026-09-17; Gate 3 the same day; Gate 4 on two board boots; Gate 5
+above.

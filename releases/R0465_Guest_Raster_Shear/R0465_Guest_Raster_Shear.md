@@ -69,9 +69,40 @@ mod 8, by exactly one word, never in lores.
 
 ## Status
 
-**OPEN. Gate 0 COMPLETE. ADR-0026 Amendment A1 RATIFIED by Francesco
-2026-09-17** (*"Ratifico A1 rev 5"*). **Gate 1 CLOSED the same day**
-(`specs/guest_raster_shear.md`). **Next: Gate 3.**
+**GATE 4 PASSED ON BOTH HALVES. GATE 5 IS BLOCKED ON ONE FILE — 2026-09-17.**
+
+Gate 0 complete; ADR-0026 Amendment A1 **RATIFIED** 2026-09-17 (*"Ratifico A1
+rev 5"*); Gate 1 closed the same day; Gate 3 the same day; Gate 4 below.
+
+- **Host half: GO** (`docs/gate4/host_half.md`). Workbench 1.3 is drawn
+  **unsheared at frame 3,190** of the 6,000-frame budget and still drawn,
+  pixel-identical, at 6,000. `BPL1PT`/`BPL2PT` advance **+80 on all 255
+  line-to-line deltas, drift 0**, where the frozen pre-repair dump re-parsed
+  reads +78. The committed implementation reproduces Gate 0's scratch-patch
+  evidence **exactly** — `lines_f00700.txt` byte-identical, 0 differing pixels
+  of 284,544 against `pat_f00700.png` and `pat_f03500.png` — which is what
+  proves the clause that shipped is the clause that was measured. §7.2's five
+  disk figures are unchanged from R0462, so **R0462's owed §7.2 GO is
+  discharged on the host**.
+- **Board half: the screen is clean.** On the Pi 4 (image `r0467-ks-after`,
+  UART in `R0466/docs/evidence/uart_board_boot2.txt`) the AmigaDOS window was
+  drawn over the Workbench backdrop with its text rows aligned and the window's
+  **right border straight** — the discriminating feature, because the defect
+  drifted each line by one hires word and turned exactly that border into a
+  staircase. It is the same screen class R0462 committed **sheared** as
+  `R0462/docs/gate4/screen_dos_text_f9000.png`.
+
+**Why this is not yet frozen, and it is not a formality.** Manifest §32.4 makes
+validation evidence part of Documentation Completion, and the board half's
+evidence is **a photograph that lives outside this repository**. The record
+cannot show what the verdict rests on. Freezing here would mean writing *proved
+on the board* into Aminds history with the proof held somewhere the history
+cannot reach.
+
+**The one thing owed: Francesco drops that image into `docs/gate4/`.** One file
+copy, and this release freezes with everything else already in place — host
+`verify` **rc=0, 29,365 `[PASS]`, 0 `[FAIL]`**, the A1 Gate 2 history moved to
+`docs/adr_history.md`, and every residual carrying an owner and a trigger.
 
 ### What Gate 2 cost, and what it bought
 
