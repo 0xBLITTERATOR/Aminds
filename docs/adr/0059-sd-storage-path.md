@@ -688,8 +688,13 @@ ADR-0060's own rows are not repeated.
 
 ## Amendment A1 (R0466) — the write path: CONV-SD5 splits, and a write call of more than one block becomes one CMD25 run
 
-- **Status:** **RATIFIED by Francesco, 2026-09-17** (*"Ratifico A1 rev 2"*),
-  **revision 2**. One blind Gate 2, PASS WITH CONDITIONS with **no blockers**;
+- **Status:** **RATIFIED by Francesco, 2026-09-17** (*"Ratifico A1 rev 2"*, then
+  *"Ratifico"* for revision 3 the same day), **revision 3** — revision 3 carries
+  one change only, and it **narrows** the amendment: Gate 3's transcription of
+  A2 §3.7.1.1 steps (2)–(4) discharged Gate 2's condition C-3, so ratification item 2
+  is unconditional, the pre-CMD12 *Command Inhibit (DAT)* wait is not performed
+  for an Abort, and CONV-SD6′ stays at three waits. One blind Gate 2, PASS WITH
+  CONDITIONS with **no blockers**;
   seven conditions and five minors, all verified and applied. **Gate 3 next.**
 
   **What he ratified**, in the amendment's own six points: CONV-SD5 splits into
@@ -698,9 +703,10 @@ ADR-0060's own rows are not repeated.
   disabled, terminated by an **explicit CMD12 (Abort type)**, the DAT-line reset
   and CMD13 confirming `CURRENT_STATE == tran`, with reads staying CMD17; the
   **run-coalescing seam** without which CMD25 gains nothing on a `csize = 1`
-  card; **CONV-SD6′**'s 1 s on three write-path waits, **conditionally a fourth**
-  if Gate 3's A2 §2.2.6 transcription shows an Abort command waits *Command
-  Inhibit (DAT)*; **H-1 registered with the board as its only discharge** — the
+  card; **CONV-SD6′**'s 1 s on **three** write-path waits — revision 3 removed
+  the conditional fourth, Gate 3's transcription having shown that an Abort
+  command does **not** wait *Command Inhibit (DAT)* at all (**A2 §3.7.1.1
+  steps (2)–(4)**, and not §2.2.6 where A1 expected to find the rule); **H-1 registered with the board as its only discharge** — the
   gain is all or nothing, and no primary text quantifies it; the seam's deferral
   interpretation, with `CTRL_SYNC`'s comment inverting by design; and B and
   ACMD23 as registered fallbacks, ordered.
@@ -1219,7 +1225,9 @@ rows are unchanged, and not any closed milestone file.
 | `csize = 1` on the reference card and on R0463's three host images | fact, recorded | Platform Input | discharged by R0466's fourth host image |
 | **The board's expected `runs=`, read from the load capture** (2 if contiguous, *f* + 1 if fragmented) | owed | R0466 board run sheet | the sitting |
 | **A2 §3.10.1 steps (10)–(15)**: numbers established at Gate 0, **text transcribed at Gate 3** | owed | R0466 Gate 3 | Gate 3 |
-| **A2 §2.2.6 Command Type field**, transcribed at Gate 3 — **including whether an Abort command waits *Command Inhibit (DAT)***, which R0466's Gate 1 does not decide and Gate 3 must not inherit silently | owed | R0466 Gate 3 | Gate 3 |
+| **A2 §2.2.6 Command Type field**, transcribed at Gate 3 — **including whether an Abort command waits *Command Inhibit (DAT)*** | **DISCHARGED at Gate 3, and it closed the question the other way**: the rule is not in §2.2.6 at all but in **§3.7.1.1 steps (2)–(4)**, which send an Abort past that wait. CONV-SD6′ stays at three waits; ratification item 2 is unconditional | R0466 Gate 3 | — |
+| **The DAT-line reset after an error is required by A2 §3.8.2**, not by §2.2.6(3) as A1's revision 2 cited it | transcription corrected at Gate 3 | Platform Input | a re-reading of A2 that contradicts §3.8.2 |
+| **I-abort2 — A2 §3.8.1 prescribes a SECOND CMD12+CMD13 attempt after a failed abort; this release deliberately makes none** (no-retry: a second attempt on a card that has already failed to abort cannot be distinguished, from the host side, from the first having worked) | interpretation, declared | Platform Input | a board capture where an abort fails and the single attempt leaves the card outside `tran` |
 | The 14-mutation run of `check_r0463_clauses_bite.sh` after the spelling check's three changes (I-SD21's trigger) | owed | R0466 Gate 5 | Gate 5 |
 
 ### A1.8 — What Francesco is asked to ratify
@@ -1246,18 +1254,24 @@ read first.**
    - **Cost:** one new command, one new step, one new error code, one new
      error field; a ~60-line deferral in the seam. **No new machine state, no
      `src/machine/` change, no third-party code.**
-2. **CONV-SD6′: 1 s for three write-path waits — and a fourth if Gate 3's
-   transcription says so.** *(Made conditional at Gate 2, condition C-3.)* The
-   pre-CMD12 *Command Inhibit (DAT)* wait stays at 500 ms in this amendment,
-   while after a CMD25 run it now contains the **last block's program busy** —
-   which PL §4.6.2.2 bounds at 500 ms and tells hosts to exceed, verbatim the
-   argument raising the other three. Whether an Abort command waits that
-   inhibit at all is what A2 §2.2.6 decides and Gate 3 transcribes. **If it
-   does, that wait joins CONV-SD6′ under the same reasoning, with no further
-   ratification** — so the ratified list cannot end up narrower than the
-   argument that justified it. The risk meanwhile is bounded and loud: a false
-   `dat-inhibit-timeout` on a slow-but-healthy card, never a corruption, and
-   never on the reference card at 3,285 µs per block. The three are
+2. **CONV-SD6′: 1 s for three write-path waits.** *(Made conditional at Gate 2
+   as condition C-3; the condition is DISCHARGED and this item is
+   unconditional — revision 3, ratified 2026-09-17.)* **The pre-CMD12
+   *Command Inhibit (DAT)* wait is not performed at all**, because CMD12 here
+   is of **Abort** type by CONV-SD9's own decision and **A2 §3.7.1.1
+   steps (2)–(4) send a command of that type past the *Command Inhibit (DAT)*
+   wait**, step (3) being the one that skips it. The
+   question A1 deferred to Gate 3's transcription — whether an Abort waits that
+   inhibit — is therefore answered **no**, and the text that governs it is
+   **§3.7.1.1 steps (2)–(4), not §2.2.6**, which is where A1 expected to find it.
+   Two consequences follow and both narrow this amendment rather than widen it:
+   the conditional fourth wait **does not arise**, so CONV-SD6′ stays at three;
+   and the risk A1 disclosed while the question was open — a false
+   `dat-inhibit-timeout` on a slow-but-healthy card — **cannot arise either**,
+   there being no such wait to time out. The last block's program busy, which
+   was the reason the question mattered, is covered by the write's
+   *Transfer Complete* and by CMD13's confirmation that the card has reached
+   `tran`. The three are
    *Buffer Write Ready* per
    block, the write's *Transfer Complete*, and CMD12's busy. **CMD7's busy
    and every read-path wait stay 500 ms.**
