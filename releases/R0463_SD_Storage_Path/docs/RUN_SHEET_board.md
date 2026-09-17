@@ -167,12 +167,20 @@ has been quiet at **two consecutive** statuses.
 > The sheet first gave check 4 as "≤ 144 µs on the status lines around the
 > write-back". Then it said the field is zeroed at the stop. **Both are wrong.**
 >
-> - It is a **cumulative maximum** (`am_audio_rpi4.c:479`, `:514`) and it is
->   **never reset at the write-back** — `am_audio_rpi4_reset_counters` is called
->   only in `ks_on_start` (`main.c:1329`); the stop's resume is `gov_prime()`
->   alone, which resets nothing. The write-back's own interval is therefore read
->   as the **jump between the status before and the status after** (on the
->   2026-09-16 boot: 420 → 14,125 µs).
+> - It is a **cumulative maximum** (`am_audio_rpi4.c:479-481` and `:513-516`,
+>   both sites taking `max_drain_gap` up and never down) and it is **never reset
+>   at the write-back**. *(Corrected a third time, 2026-09-17, and again the
+>   session's own: this line read "`am_audio_rpi4_reset_counters` is called only
+>   in `ks_on_start` (`main.c:1329`)". **`main.c:1329` is a `return` on the
+>   no-diskette branch and carries nothing**, and the exclusivity was false:
+>   there are **four** call sites — `main.c:1350` in `ks_on_start`, and `:2168`
+>   (R0447 LISTEN), `:2246` (R0459 MUSIC) and `:2538` (the R-PO paced stage) in
+>   `kernel_main`. The claim survives on better ground: in the **Kickstart**
+>   image the guest run resets only at `ks_on_start`, because the other three
+>   belong to stages this image does not run.)* The stop's resume is
+>   `gov_prime()` alone, which resets nothing. The write-back's own interval is
+>   therefore read as the **jump between the status before and the status
+>   after** (on the 2026-09-16 boot: 420 → 14,125 µs).
 > - **And the 144 µs bound does not apply to this image at all.** The
 >   specification states it *"with the polled fallback live"* (§D7.6), and
 >   ADR-0059 `:197-200` says that on the **DMA path** the bound *"does not bind
