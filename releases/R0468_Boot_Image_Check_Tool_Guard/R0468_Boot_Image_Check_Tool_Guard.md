@@ -89,7 +89,29 @@ two is about fifteen lines.
 the same day** (`specs/boot_image_check_tool_guard.md`). **Gate 3 DONE 2026-09-17** (`docs/gate3.md`), **and Gate 4's acceptance is
 discharged with it** — this release has no board component, so its bar is the
 eight host criteria, all eight measured and their outputs committed in
-`docs/evidence/`. **Next: Gate 5.**
+`docs/evidence/`. **FROZEN — Gate 5, 2026-09-17.**
+
+**Definition of Done (§32), item by item.** *Functional:* the bar this release
+opened with is met — with the toolchain absent the script reports neither an
+image defect nor a pass, and with it present every verdict is unchanged byte for
+byte. *Technical:* no clause's logic was touched, which A1's empty `diff` proves
+rather than asserts; host `verify` reads **29,365 `[PASS]`, 0 `[FAIL]`**.
+*Validation:* host-side only **by design, not by omission** — this release
+changes an acceptance instrument and has no board component, so its bar is the
+eight criteria, all eight measured, each run's output committed under
+`docs/evidence/`. *Documentation:* this document, `docs/research_gate0.md`,
+`specs/boot_image_check_tool_guard.md`, `docs/gate3.md`, and residual **R-TG1**
+carrying an owner and a trigger in `PLATFORM_INPUT_MILESTONE_STATE.md`. **No ADR
+was needed**, so there is no Gate 2 history to move out.
+
+**What it cost the project:** one script, 484 → 553 lines, and nothing else —
+no source file, no build option, no convention, no machine behaviour.
+
+**What it bought:** eleven clauses that used to pass while proving nothing now
+refuse to run, and the 23 source-level clauses that need no toolchain — which
+the old script computed correctly and then buried under a meaningless non-zero
+exit — are reported and usable. The check can now tell a missing tool from a
+broken image, which is the sentence this release was opened to make true.
 
 `tools/check_rpi4_boot_image.sh` goes from 484 to 553 lines: a guard before the
 first verdict, and eight `if`/`fi` pairs placed **around** the tool-dependent
