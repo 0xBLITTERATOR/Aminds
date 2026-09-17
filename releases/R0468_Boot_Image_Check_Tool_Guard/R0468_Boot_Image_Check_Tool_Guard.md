@@ -26,10 +26,20 @@ one:
 
 1. `readelf` and `nm` produce nothing, so three checks report **FAILs that look
    like image defects** — an empty field read as a mismatch.
-2. The floating-point/SIMD check greps **empty `objdump` output** and finds no
-   forbidden instruction, so it **passes vacuously**. That is the check which
-   guards against a trap on real hardware, and it is precisely the one that
-   cannot fail when the tool is missing.
+2. Clauses **pass vacuously** — the floating-point/SIMD check greps **empty
+   `objdump` output** and finds no forbidden instruction, which is the check
+   guarding against a trap on real hardware and precisely the one that cannot
+   fail when the tool is missing.
+
+*(Corrected at Gate 0, 2026-09-17, by measuring instead of reading: there is not
+**one** vacuous pass but **eleven**, and the worst of them is not the
+floating-point check. `nm` absent also makes *"the linked image has no undefined
+symbols at all"* pass — and the libc loop's own comment **delegates its guarantee
+to that check**, so the whole chain collapses from the top and a genuinely
+unresolved `memset` is reported as "inlined away under LTO". The run also throws
+away **23 source-level clauses that need no toolchain at all** and are computed
+correctly before being buried under a meaningless non-zero exit. Full figures and
+method: `docs/research_gate0.md` §1.)*
 
 Found at R0461's Gate 3, 2026-09-12. Recorded with owner and trigger the same
 day. **Four releases have run this script since — R0463 both ran and modified
@@ -75,4 +85,27 @@ two is about fifteen lines.
 
 ## Status
 
-**OPEN. Gate 0 not started.**
+**OPEN. Gate 0 COMPLETE 2026-09-17** (`docs/research_gate0.md`). **Next: Gate 1.**
+
+Gate 0 answered the one question it was given — fail loudly or skip explicitly —
+**on this repository's own precedent rather than on taste**: four scripts here
+already refuse loudly when a required tool is absent
+(`check_r0463_line_spelling.sh`, `check_storage_confinement.sh`,
+`check_fatfs_call_sites.sh`, and `check_fatfs_vendoring.sh` which accumulates a
+missing list). A skip would be worse here than anywhere else, because the clause
+it would hide is the floating-point one.
+
+**It also costs the build nothing.** The cross `verify` target passes all three
+tools explicitly from the toolchain (`src/hal/rpi4/CMakeLists.txt:494-505`) and
+cannot even be configured without it, so in the invocation that governs a release
+the tools are present by construction and a guard can never make a passing build
+fail.
+
+**And it enlarged the finding by measuring it:** eleven vacuous passes rather
+than one, the worst being the undefined-symbol check the libc loop delegates its
+guarantee to; plus 23 source-level clauses that need no toolchain, computed
+correctly today and then discarded behind a meaningless exit.
+
+**No ADR is needed and no escalation applies** — nothing here touches ratified
+text, a public surface, a convention or machine behaviour. If Gate 1 finds
+otherwise it goes to Francesco before any code is written.
