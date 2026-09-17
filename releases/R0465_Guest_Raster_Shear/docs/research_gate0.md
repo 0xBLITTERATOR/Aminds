@@ -383,7 +383,7 @@ primary source's own self-correction plus the admitted gross outcome.
 | `tests/machine/test_bitplane_dma.c:270-285` `ddf_units` | **the test's own DDF oracle**, deliberately independent of the model (`:51`: *"A test that took its expectation from `am_chipset.c` would prove nothing"*). It transcribes **today's** rule, so changing `:949` alone makes group 5 **fail** — **changed by Gate 3** *(missed by revision 1 of this record; Gate 2 attempt 1, B-3)* |
 | `tests/machine/test_bitplane_dma.c:244-254` | the header comment stating the rule the oracle transcribes — **changed by Gate 3** |
 | `tests/machine/test_bitplane_dma.c:46-51` | the file-level description of the oracle's independence — **changed by Gate 3** |
-| `tests/machine/test_bitplane_dma.c:288-296` `ddf_end` | derives from `ddf_units` and feeds **groups 1 and 3** (`:490` lores `$38/$D0`, `:734` hires `$3C/$D4`). Those windows' figures do not move, but the oracle must be corrected coherently — **changed by Gate 3** |
+| `tests/machine/test_bitplane_dma.c:288-297` `ddf_end` | derives from `ddf_units` and feeds **groups 1 and 3** (`:490` lores `$38/$D0`, `:734` hires `$3C/$D4`). Those windows' figures do not move, but the oracle must be corrected coherently — **changed by Gate 3** |
 | `docs/adr/0026-bitplane-dma.md:193-204` | D3's rule sentence and its seven-case sentence — **Amendment A1** |
 | `releases/R0410_Bitplane_DMA/docs/bitplane_dma_design.md:117, :195` | historical — **annotate, do not rewrite** |
 | `releases/R0410_Bitplane_DMA/tests/README.md:21` | historical — annotate |
