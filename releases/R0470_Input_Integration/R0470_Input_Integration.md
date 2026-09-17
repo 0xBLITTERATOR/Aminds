@@ -70,4 +70,41 @@ Straight from R-e's brief, which binds this release's scope:
 
 ## Status
 
-**OPEN. Gate 0 not started.**
+**OPEN. Gate 0 COMPLETE 2026-09-18** (`docs/research_gate0.md`). **Next: Gate 1.**
+
+**The poll site: a local `ks_field` composed in `main.c`, passed only to the
+Kickstart run.** Every seam `guest_run_kickstart` offers is already occupied —
+`on_field` by `gov_field_paced`, `drain` by `audio_drain_cb` at 32 steps,
+`on_status` at 5 s (three orders too coarse), `on_start` one-time. Three
+candidates were weighed and two rejected with reasons: taking `on_field`
+outright would displace the governor and its A3.5 field-lead instrument;
+chaining *inside* `gov_field_paced` would put HAL input work inside another
+release's ratified instrument; adding a parameter to `guest_run_kickstart` would
+be a §6.3 surface change **for something a local composition does just as well**.
+`gov_field_paced` is a `static` function of `main.c` passed by pointer to five
+run calls, so a local `ks_field` that calls it and then polls, passed **only** at
+`main.c:2309`, leaves `guest.c` untouched and the other four call sites intact.
+
+**The binding goes in `ks_on_start`**, the hook that already does the run's
+one-time work, in ADR-0034 D9's normative order: `am_kbd_model_init` →
+`am_kbd_bind(&g_kbd_model, &g_machine.chipset.cia_a)` → `kbd_input_init(...)`,
+with nothing between — the test helper records that earlier revisions slipped
+`am_kbd_model_reset` in there and verified two Gate 2 repairs on a path no caller
+has.
+
+**The clock: the guest's own field boundary, 20 ms.** Coarse next to the host
+oracle's 10 µs, and it cannot cost a byte or a pulse — ADR-0034 **D9.7** moved
+the handshake to a **latch owned by the CIA** (`am_cia_t.sp_pulse`, set at the
+SPMODE write, taken through `am_cia_sp_pulse_take`) precisely because sampling
+across ticks lost pulses and deadlocked SYNC. What granularity bounds is the
+model's only time constant, the **143 ms** resync, and 20 ms is **7× finer**.
+Feeding Amiga time rather than `timer_now()` is deliberate: a machine at 3.3×
+real speed would otherwise hand the guest keystrokes faster than a real keyboard
+can send them. Registered at Gate 1 as **I-KB1**.
+
+**A hazard raised and then disproved rather than left hanging:** `uart0_getc_nb`
+inside a live guest run does **not** re-enter the audio drain — the wait hook is
+on the **transmit** path only (`uart0.c:100-110`), and the read is pure receive.
+
+**No ADR is needed**: no public surface, no ratified text, no machine behaviour —
+the release follows ADR-0034's decisions rather than revisiting them.
