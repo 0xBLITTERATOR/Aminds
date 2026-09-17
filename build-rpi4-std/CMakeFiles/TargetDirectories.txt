@@ -1,0 +1,4 @@
+/home/francesco/projects/Aminds/build-rpi4-std/CMakeFiles/aminds_rpi4_boot.dir
+/home/francesco/projects/Aminds/build-rpi4-std/CMakeFiles/verify.dir
+/home/francesco/projects/Aminds/build-rpi4-std/CMakeFiles/edit_cache.dir
+/home/francesco/projects/Aminds/build-rpi4-std/CMakeFiles/rebuild_cache.dir
