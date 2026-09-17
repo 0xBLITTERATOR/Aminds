@@ -238,4 +238,38 @@ a check it never performed. That is the same defect R0468 was opened to remove
 from another script, and letting it through here would have been a poor way to
 repay three hours' work on it.
 
-**Next: Gate 5.**
+## FROZEN — Gate 5, 2026-09-17
+
+**Definition of Done (§32), item by item.** *Functional:* both counters are
+printed on the Kickstart status line, with the ceiling rendered `65535+` rather
+than as a bare number — which was the whole point, since a saturated counter and
+an exact one had been indistinguishable. *Technical:* host `verify` **rc=0,
+29,376 `[PASS]`, 0 `[FAIL]`**; `am_chipset.c` and `test_disk_fifo.c` untouched,
+so the counters' behaviour is unchanged by construction rather than by
+assertion. *Validation:* a source-level structural guard **by design, not by
+omission** — `guest.c` is compiled in the cross target only, so no host run
+prints this line, and the guard is what this repository already uses for a
+property no host test can reach; it passes and is **shown to bite on three
+mutations**. The fields' appearance on real hardware rides on the next capture
+taken for any reason (B7). *Documentation:* this document, `docs/research_gate0.md`,
+`specs/disk_fifo_disclosure_counters.md` as revised at Gate 3, and I-DC1, I-DC2
+and R-DC1 each carrying an owner and a trigger. **No ADR was needed**, so there
+is no Gate 2 history to move out.
+
+**What it cost:** eleven lines in `guest.c`, one new guard, one `verify` entry.
+
+**What it bought:** C-F1 and C-F2 stop being disclosures that no evidence could
+ever reach. Their registered trigger — *either counter above 0* — is, for the
+first time since R0464, a thing a capture can answer.
+
+**And what it cost me, which the record keeps.** Three claims in this release
+were written from a file's *name* rather than from the file: a spelling check
+that does not pin this line, a syntax check that does not compile `guest.c`, and
+a Gate 1 criterion naming a host run that cannot exist. The first two were
+withdrawn in prose; the third halted Gate 3 after an implementation had been
+built against it; a fourth, B5, was struck at Gate 4 rather than ticked. The
+release is frozen with all four withdrawals in it, because the pattern is worth
+more to whoever reads this next than a clean narrative would have been.
+
+**R-DC1 stands and is the honest limit:** this makes the counters legible, not
+exercised. A capture reading `0/0` proves only that the path was not stressed.
