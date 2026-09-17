@@ -33,6 +33,14 @@
 #include "aminds/am_timing.h"   /* R0444: AM_TIMING_CCK_HZ_PAL (PAL colour clock) */
 #include "aminds/am_input_bridge.h"
 #include "aminds/am_kbd_model.h"
+/* R0470: kbd_input_init / kbd_input_poll, the driver whose sink posts into
+ * the model. main.c has carried am_input_bridge.h and am_kbd_model.h since
+ * R0422 but never this one - because kbd_input.h DID NOT EXIST. The driver
+ * shipped headerless, alone among this directory's units, since nothing
+ * called it: kbd_input_init was dead code in every image. R0470 creates the
+ * header (Gate 3 finding, recorded in the release document) and this is its
+ * first consumer. */
+#include "kbd_input.h"
 
 #include <stdint.h>
 #include <stddef.h>
@@ -1042,6 +1050,28 @@ static void gov_field_paced(void *ctx)
     }
 }
 
+/*
+ * R0470, and it is a Gate 3 finding rather than something the specification
+ * foresaw: THE KEYBOARD MODEL IS NOW SHARED, so its declaration moves here.
+ *
+ * It used to sit with the R0422 bring-up stage's own statics, below both
+ * conditionals, because that stage was its only user. R0470 gives it a second
+ * one - ks_on_start binds it and ks_field ticks it, both inside
+ * #ifdef AMINDS_KICKSTART, which closes before the old declaration - so the
+ * file would not have compiled.
+ *
+ * ONLY the model moves. g_kbd_bridge and g_events stay with the smoke stage,
+ * which is still their only user; that was read off the call sites, not
+ * assumed. It stays OUTSIDE both #ifndef AM_ENGINE_PROFILE and
+ * #ifdef AMINDS_KICKSTART, because the standard image's R0422 stage needs it
+ * too - moving it inside would have fixed the Kickstart image by breaking the
+ * other one.
+ *
+ * Static for the same ADR-0016 C10 reason g_machine is: nothing large lives
+ * on link.ld's 16 KiB stack.
+ */
+static am_kbd_model_t    g_kbd_model;
+
 #ifdef AMINDS_KICKSTART
 /*
  * R0449 - the Kickstart stage's two HAL-side callbacks (guest_run_kickstart
@@ -1091,6 +1121,29 @@ static int g_ks_d8_printed;
  * t = 60 s callback that prints the D8 block." The assertion below is that
  * sentence in the code, so the two numbers can never drift into overlap. */
 #define AM_KS_WRITEBACK_FIRST_SECONDS 65u
+
+/*
+ * R0470 (specs/input_integration.md §4): the keyboard model's service
+ * interval, in microseconds - ONE PAL FRAME, because the hook that carries
+ * it fires when m->timing.frame changes (guest.c).
+ *
+ * DERIVED, not rounded, from two ratified constants:
+ *
+ *     AM_TIMING_CCK_PER_FRAME_PAL / AM_TIMING_CCK_HZ_PAL
+ *             = 70824 / 3546895 s = 19967 us
+ *
+ * It is AMIGA time, not host time (I-KB1). Feeding a timer_now() delta would
+ * let a machine running at 3.3x real speed hand the guest keystrokes 3.3x
+ * faster than a real keyboard can send them.
+ *
+ * Coarse next to the host oracle's 10 us, and that is safe by ADR-0034 D9.7's
+ * design rather than by luck: the handshake is a LATCH owned by the CIA
+ * (am_cia_t.sp_pulse, taken through am_cia_sp_pulse_take), so a 1 us KDAT
+ * pulse cannot be missed by a slow tick, and byte transport is event-driven.
+ * What this interval bounds is the model's only time constant, the 143 ms
+ * resync (AM_KBD_HANDSHAKE_TIMEOUT_US) - and 19967 us is 7.16x finer.
+ */
+#define AM_KS_FIELD_US 19967u
 _Static_assert(AM_KS_WRITEBACK_FIRST_SECONDS > AM_KS_D8_RUN_END_SECONDS,
                "ADR-0059 D3: a write-back stop may never fall inside the "
                "t = 60 s status that prints ADR-0056 D8's block");
@@ -1354,6 +1407,29 @@ static void ks_on_start(void *ctx)
      * Every other stage prints it; this one did not, which is half of the
      * gap the 2026-09-12 sitting exposed - see ks_on_status below. */
     print_audio_delivery("[R0454 KS]");
+
+    /*
+     * R0470 (specs/input_integration.md §2): THE KEYBOARD'S LAST WIRE.
+     *
+     * Until this release no shipped image bound the model to anything:
+     * am_kbd_bind was called from nowhere in src/, so a keystroke was
+     * decoded, framed, validated, posted into the model - and stopped
+     * there, one call short of the machine. kbd_input_init was dead code
+     * for the same reason.
+     *
+     * THE ORDER IS NORMATIVE (ADR-0034 D9, clause 1): init FIRST, because
+     * it zeroes m->cia by design, then bind, and NOTHING between them.
+     * tests/machine/test_kbd_cia_integration.c records what breaking it
+     * cost: earlier revisions slipped am_kbd_model_reset in here - the
+     * machine-reset entry point as a power-on workaround - and thereby
+     * verified two Gate 2 repairs on a path no caller has.
+     *
+     * This is the run's one-time hook, so it is the right place: the poll
+     * and the tick are per-frame and live in ks_field.
+     */
+    am_kbd_model_init(&g_kbd_model);
+    am_kbd_bind(&g_kbd_model, &g_machine.chipset.cia_a);
+    kbd_input_init(&g_kbd_model);
 }
 
 /*
@@ -1448,6 +1524,32 @@ static void ks_on_status(void *ctx, uint64_t seconds)
         gov_prime();
     }
 }
+
+/*
+ * R0470 (specs/input_integration.md §3): the Kickstart run's per-frame hook,
+ * composed HERE rather than in guest.c.
+ *
+ * Every seam guest_run_kickstart offers was already occupied - on_field by
+ * gov_field_paced, drain by audio_drain_cb at 32 steps, on_status at 5 s
+ * (three orders too coarse for keystrokes), on_start one-time. Gate 0 weighed
+ * three ways in and rejected two: taking on_field outright would displace the
+ * governor and its ADR-0056 A3.5 field-lead instrument; adding a parameter to
+ * guest_run_kickstart would be a §6.3 surface change for something a local
+ * composition does just as well. gov_field_paced is a static of this file
+ * passed by pointer to five run calls, so composing here costs guest.c
+ * nothing and leaves the other four call sites untouched.
+ *
+ * THE ORDER IS NORMATIVE: the governor runs FIRST AND COMPLETE. It arms the
+ * instrument, presents the frame and measures the field lead against a
+ * deadline (ADR-0056 A3.5); input work must not sit between the arming and
+ * that measurement.
+ */
+static void ks_field(void *ctx)
+{
+    gov_field_paced(ctx);
+    kbd_input_poll();                      /* drain UART0 RX into the bridge */
+    am_kbd_model_tick(&g_kbd_model, AM_KS_FIELD_US);
+}
 #endif /* AMINDS_KICKSTART */
 #endif /* !AM_ENGINE_PROFILE */
 
@@ -1459,7 +1561,9 @@ static void ks_on_status(void *ctx, uint64_t seconds)
  * reason g_machine is: nothing large lives on link.ld's 16 KiB stack.
  */
 static am_input_bridge_t g_kbd_bridge;
-static am_kbd_model_t    g_kbd_model;
+/* g_kbd_model moved above #ifdef AMINDS_KICKSTART at R0470 - the Kickstart
+ * wiring binds and ticks it from inside that block, which closes before this
+ * point. It is shared; these two are not, and stay here. */
 static uint32_t          g_events;
 
 static void put_hex8(uint8_t v)
@@ -2306,7 +2410,7 @@ void kernel_main(uint64_t entry_exception_level)
         g_audio_sink = am_audio_rpi4_sink(&g_audio);
         ks = guest_run_kickstart(&g_machine, &g_fb_sink, &g_audio_sink,
                                  audio_drain_cb, &g_audio,
-                                 ks_on_start, gov_field_paced, ks_on_status,
+                                 ks_on_start, ks_field, ks_on_status,
                                  &g_machine);
         uart0_puts("\n*** R0449: the Kickstart stage STOPPED (code ");
         put_dec((uint64_t)(unsigned)ks);

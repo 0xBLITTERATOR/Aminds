@@ -103,6 +103,40 @@ false criterion, not a weak one.
 UART → RPi4 → Aminds → a guest that reads keystrokes* — and **the agent stops at
 C8**, as R-e's brief instructs.
 
+## Gate 3 — DONE 2026-09-18, and the agent has stopped
+
+`docs/gate3.md`. One source file, one new header, one guard, one `verify` entry;
+`guest.c` untouched.
+
+**All eight criteria measured.** C1–C4: the guard passes its seven clauses.
+**C5: six mutations, six bites**, one per clause, each verified to have actually
+changed the file before its result counted. **C6:** host `verify` **rc=0,
+29,384 `[PASS]`, 0 `[FAIL]`** — eight more than before, exactly the guard's own
+`[PASS]` count, so the arithmetic shows it is *running* and not merely wired.
+**C7:** the cross image builds, `kernel8.img` produced. **C8:**
+`host/validation_report.md`.
+
+**Two deviations the specification did not foresee, recorded rather than slipped
+in.** `kbd_input.h` **did not exist** — the driver has shipped headerless since
+R0422, alone among this directory's units, because nothing called it; this
+release creates it. And `g_kbd_model`'s declaration **had to move** above both
+conditionals: the binding and the tick live inside `#ifdef AMINDS_KICKSTART`,
+which closes before the old declaration, so the file would not have compiled —
+and only the model moves, since the smoke stage is still the only user of
+`g_kbd_bridge` and `g_events`.
+
+**And two defects in the guard itself**, which failed twice on a healthy tree
+where the code was right and the clause was wrong: a line-range count that
+counted what the comment-stripper left behind, and a pattern that required
+`gov_field_paced` alone on its line where one call site carries its next
+argument beside it. Both repaired in the guard and recorded, because **a guard
+that fails on a healthy tree is a guard that gets relaxed** — R0467's Gate 2
+condition C4 made exactly that point.
+
+**R-KB1 stands, and it is the honest limit:** this wires the path, it does not
+prove the wire. Nothing host-side can execute it, so every piece of evidence
+here is structural. **Next: Gate 4 — Francesco's alone.**
+
 **The poll site: a local `ks_field` composed in `main.c`, passed only to the
 Kickstart run.** Every seam `guest_run_kickstart` offers is already occupied —
 `on_field` by `gov_field_paced`, `drain` by `audio_drain_cb` at 32 steps,
