@@ -216,5 +216,26 @@ emits. The arithmetic confirms it is **running**, not merely wired.
 stands** — this release makes the counters legible, not exercised. A board
 capture reading `0/0` proves only that the path was not stressed.
 
-**Next: Gate 4** — which needs no sitting of its own: the fields ride on a line
-every Kickstart capture already prints.
+## Gate 4 — DONE, 2026-09-17, and one criterion struck rather than ticked
+
+No sitting of its own was needed or consumed: the fields ride on a line every
+Kickstart capture already prints.
+
+| # | disposition |
+|---|---|
+| **B1–B3** | **discharged by `tests/check_disk_disclosure_spelling.sh`**, which passes its five clauses on the tree **and is shown to bite on three mutations**, including an entire ceiling branch deleted — B3's own failure mode |
+| **B4** | **discharged**: this release edits neither `src/machine/am_chipset.c` nor `tests/machine/test_disk_fifo.c`, and both their suites run inside the green `verify` below. The counters' behaviour is untouched because the counters were untouched |
+| **B5** | **STRUCK AS VACUOUS — it could not fail.** It read *"`tools/check_rpi4_driver_syntax.sh` stays green — it names `guest.c`"*. That script does **not** compile `guest.c`; its only mention is a comment. Running it green says nothing about this release. What actually covers `guest.c` compiling is the cross build, which is where the file lives |
+| **B6** | **discharged**: host `verify` rc=0, **29,376 `[PASS]`, 0 `[FAIL]`** — eleven more than before, exactly the new guard's own `[PASS]` count, so it is running and not merely wired |
+| **B7** | **discharged by construction**: no board sitting consumed |
+
+**Why B5 was struck rather than quietly ticked.** It is the third claim in this
+release written from a file's *name* instead of from the file. The other two were
+withdrawn in prose; this one sat in the **criteria table**, which is the worse
+place — prose is read, tables are ticked. A criterion that cannot fail is not a
+weak criterion, it is a false one, and ticking it would have made this Gate report
+a check it never performed. That is the same defect R0468 was opened to remove
+from another script, and letting it through here would have been a poor way to
+repay three hours' work on it.
+
+**Next: Gate 5.**

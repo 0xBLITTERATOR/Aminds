@@ -88,7 +88,7 @@ right.**
 > `check_display_window_spelling.sh` is the closest in kind: it polices printed
 > output's spelling at the source, comment-blind, with each clause shown to bite.
 | **B4** | the counters' own behaviour is unchanged | `am_chipset.c` untouched; `test_disk_controller_fifo`'s existing C-F1/C-F2 assertions still pass |
-| **B5** | `tools/check_rpi4_driver_syntax.sh` stays green | it names `guest.c`; run it |
+| **B5** *(struck at Gate 4)* | ~~`tools/check_rpi4_driver_syntax.sh` stays green — it names `guest.c`~~ | **VACUOUS AS WRITTEN AND REMOVED.** That script does **not** compile `guest.c`; its only mention of the name is a comment at `:51`, and its compiled list is `am_input_bridge.c`, `kbd_input.c`, `main.c` twice, `am_sd_rpi4.c`, `am_sha256.c` and the RP2040 sources. Running it green therefore says nothing whatever about this release — a criterion that cannot fail, ticked off as though it had passed. It was the third claim in this release written from a file's **name** rather than from the file, and the other two were withdrawn in prose while this one sat in the criteria table, which is the worse place: prose is read, tables are ticked. **What actually covers `guest.c` compiling is the cross build itself**, which is where the file lives (`src/hal/rpi4/CMakeLists.txt:344`) |
 | **B6** | host `verify` green | `cmake --build build --target verify` |
 | **B7** | **no new board sitting is consumed** | the fields are on a line every Kickstart capture already prints, so the next capture taken for any reason carries them |
 
