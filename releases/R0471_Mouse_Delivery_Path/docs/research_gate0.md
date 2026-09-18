@@ -143,6 +143,40 @@ the citation for both.**
 
 ## 4. The wiring map — every element sourced, and the model's own conventions
 
+> **A FOURTH CLAIM OF MINE WITHDRAWN, AND IT ENLARGES THE RELEASE.** This
+> section first described the mouse as *"a local composition in `main.c`"*
+> calling the three seams at the drain site. **ADR-0034 D2 excludes that
+> shape**, and it is a Decision, not a note: *"The invariant 'No physical
+> input driver directly changes CIA state' holds: the driver produces
+> ordered events only; the CIA model is mutated solely at the event
+> boundary."* The shipped keyboard path honours it **literally** — a sweep
+> of `src/hal/` finds **no** call to any `am_cia_*` or `am_chipset_*` seam,
+> and `main.c`'s input path is `am_kbd_model_init` → `am_kbd_bind` →
+> `am_kbd_post_event` → `am_kbd_model_tick`, with the **model**, never the
+> driver, holding the CIA pointer.
+>
+> **So R0471 needs a mouse MODEL, the analogue of `am_kbd_model`** — bind,
+> post_event, tick — not a driver that pokes the seams. That is new
+> architecture, it enlarges this release, and it is a further reason the
+> ratification below is real rather than procedural. A sweep confirms none
+> exists today (`am_mouse*`, `*mouse_model*`, `*joy*_model*`: no hits in
+> `src/`, `include/`, `tests/`, `firmware/`).
+>
+> **The apparent third voice, reconciled rather than chosen between.**
+> ADR-0033 D9 says *"A host-input bridge (real mouse/joystick → the three
+> seams) is **tools-side**, the R0417 D5 shape."* That sentence sits under
+> **`## Future implications`**, a non-normative section; ADR-0034 D2's
+> invariant is a **Decision** in a ratified ADR. Under Manifest §11.1 the
+> Decision governs, so D9's sentence records an expectation about a host
+> instrument and does not constrain the shipped path. What D9 *does* bind,
+> and this release inherits, is the obligation it names in the same breath:
+> *"the call-granularity contract in D3 — one seam call per distinct pin
+> state … so the bridge inherits it rather than rediscovering it as lost
+> counts."*
+>
+> The map below therefore says **which seam carries what**; it no longer
+> says who calls it. The caller is the mouse model, and D2 fixes that.
+
 Read from the code, not inferred from the manual:
 
 | what | how it reaches the machine | convention, read from |
