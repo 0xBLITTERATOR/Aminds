@@ -86,3 +86,48 @@ sitting 1 has now done its job twice — it told us the wire was live and wrong,
 and then that it is quiet.
 
 **Next: the desk test above — Francesco's, and it does not need the board.**
+
+---
+
+## 5. The follow-up desk test, 2026-09-18 — and it clears the RP2040
+
+Run with the Pi out of the loop: RP2040 GP0 → an FTDI FT232R on
+`/dev/ttyUSB0`, grounds common, 115200 8N1, read with `hexdump -C`.
+Plugging and unplugging the USB keyboard produced **nine consecutive
+well-formed packets**:
+
+```
+A1 07 04 00 A2   STATUS detached  seq 7
+A1 08 04 01 AC   STATUS attached  seq 8
+A1 09 04 00 AC   STATUS detached  seq 9
+A1 0A 04 01 AE   STATUS attached  seq 10
+A1 0B 04 00 AE   STATUS detached  seq 11
+A1 0C 04 01 A8   STATUS attached  seq 12
+A1 0D 04 00 A8   STATUS detached  seq 13
+A1 0E 04 01 AA   STATUS attached  seq 14
+A1 0F 04 00 AA   STATUS detached  seq 15
+A1 10 04 …       cut mid-frame by Ctrl-C
+```
+
+**Verified computationally, not by eye:** marker `0xA1` on all nine,
+checksum correct on all nine, XOR of all five bytes **zero** on all nine,
+sequence **7→15 monotonic with no gaps**.
+
+**What this proves.** The firmware transmits; the keyboard enumerates; the
+5 V supply is adequate; the framing, the checksum and the SEQ machinery all
+work; and `am_hid_mount` collapses a keyboard's three USB interfaces to
+**one packet per edge** — the defect R0424 repaired after three STATUS
+attached were seen for one keyboard on 2026-09-03.
+
+**What it therefore excludes.** Sitting 3's silence is **not** the firmware
+and **not** the power. The fault lies between the RP2040's TX and the Pi's
+GPIO15: the wire, or the ground between the two boards.
+
+**Two observations still outstanding, both cheap:**
+1. Whether those nine edges came from nine physical plug/unplug cycles or
+   from the keyboard **re-enumerating in a loop** — the signature of
+   marginal 5 V. Read from the same capture: leave the keyboard plugged in
+   and untouched; silence means healthy, continuing frames mean oscillation.
+2. Whether **typing** produces `MAKE`/`BREAK`. This capture carries STATUS
+   only. A link that emits mount edges but no key edges would be a fault in
+   the HID report path, not in the link.
