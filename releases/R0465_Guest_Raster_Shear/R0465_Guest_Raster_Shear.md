@@ -104,6 +104,48 @@ copy, and this release freezes with everything else already in place — host
 `verify` **rc=0, 29,365 `[PASS]`, 0 `[FAIL]`**, the A1 Gate 2 history moved to
 `docs/adr_history.md`, and every residual carrying an owner and a trigger.
 
+## FROZEN — Gate 5, 2026-09-18
+
+**The photograph landed** (`docs/gate4/screen_board_dos_unsheared.jpeg`, given a
+citable name; Francesco took it on 2026-09-17) **and the session inspected it
+before writing this line**, as his standing rule requires of any bare-metal
+capture: the AmigaDOS window's text rows are aligned and **its right border is
+straight top to bottom** — the discriminating feature, because the defect drifted
+each line by one hires word and turned exactly that border into a staircase. The
+title bar is solid, the startup-sequence's own output is legible (`AMINDS R0462
+disk write test`, `wrote DF0:aminds.txt`, the `1>` prompt with its cursor), and
+the Workbench backdrop with its drawer icon sits below. It is the same screen
+class R0462 committed **sheared** as `R0462/docs/gate4/screen_dos_text_f9000.png`.
+
+**Definition of Done (§32), item by item.** *Functional:* Workbench 1.3 drawn
+unsheared at frame 3,190 of the 6,000-frame budget on the host, and the board
+screen clean. *Technical:* the committed implementation reproduces Gate 0's
+scratch-patch evidence byte for byte — `lines_f00700.txt` identical, 0 differing
+pixels of 284,544 against `pat_f00700.png` and `pat_f03500.png` — so the clause
+that shipped is the clause that was measured; `verify` read **29,365 `[PASS]`,
+0 `[FAIL]`** at Gate 4 and the tree reads **29,384 / 0** today, two guards having
+joined it since. *Validation:* host and board both, and §7.2's five disk figures
+unchanged from R0462, which discharges **R0462's owed §7.2 GO on both halves**.
+*Documentation:* this document, `docs/research_gate0.md`, `specs/`,
+`docs/gate4/host_half.md`, ADR-0026 Amendment A1 with its Gate 2 history moved to
+`docs/adr_history.md`, and every residual carrying an owner and a trigger.
+
+**What it cost:** one clause in `am_chipset.c`, seven test sites, and four blind
+Gate 2 attempts over five revisions.
+
+**What it bought:** the first non-ROM screen this project ever drew comes out
+right. The rule was independently confirmed four times by four blind reviewers,
+each re-deriving it from scratch, and the dissent it creates is disclosed in two
+classes rather than averaged away.
+
+**The gap that held this release open for a day was not technical.** Gate 4
+passed on both halves on 2026-09-17; the freeze waited because the board
+evidence was a photograph outside the repository, and §32.4 makes validation
+evidence part of Documentation Completion. Freezing then would have written
+*proved on the board* into Aminds history with the proof held where the history
+cannot reach it — the same failure, in a nicer suit, as a citation to a document
+that does not carry the claim.
+
 ### What Gate 2 cost, and what it bought
 
 **Four blind attempts over five revisions** — `docs/gate2_review_attempt{1,2,3,4}.md`
