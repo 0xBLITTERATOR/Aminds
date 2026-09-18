@@ -566,251 +566,295 @@ rev 4 while this section stopped at rev 3; this entry closes that gap.)*
   chosen) or to the guest-observable contract — only *where* each
   behaviour is realized.
 
-## Amendment A1 (R0471, PROPOSED 2026-09-18, revision 1) — the offload carries pointing and switch devices: four packet types, a device-neutral payload, and the model that owns the phase expansion
+## Amendment A1 (R0471, PROPOSED 2026-09-18, revision 2) — the offload carries pointing and switch devices: four packet types, a device-neutral payload, and the model that owns the phase expansion
 
-**Status: PROPOSED. NOT RATIFIED.** Until Francesco ratifies it, the code
-keeps the ratified form (Manifest §11.1): not a line of `am_packet.h`,
-`src/hal/am_input_bridge.c`, the contract document or the RP2040 firmware
-changes on its account.
+**Status: PROPOSED. NOT RATIFIED. Revision 2**, after revision 1 was returned
+**FAIL** by a blind Gate 2 (7 blocking, 11 conditions;
+`releases/R0471_Mouse_Delivery_Path/docs/gate2_review_a1_attempt1.md`). Every
+finding was verified by the session against the artefacts rather than accepted
+from the review's account of them, and **all seven stood**; an eighth was found
+by the session and by no reviewer. The review judged the *direction* sound —
+option A, expansion inside the model, a sibling model — and the *text* not
+ratifiable. Revision 2 is that text rewritten.
 
-- **The procedure** follows the precedent ADR-0056 A1 cites for amending a
-  ratified ADR inside its own open release: **a blind Gate 2, Francesco's
-  ratification, then a Gate 3 addendum.** This amendment has had none of
-  those yet; it is the draft that goes to the blind review.
-- **Placement, stated rather than chosen silently.** ADR-0056 puts its
-  amendments after its last body section (`## Future implications`). This
-  ADR's last section is `## Revision history`, so A1 sits after it: same
-  rule, different final section. A1 is this ADR's first amendment — it has
-  evolved by revisions (rev 0–4) until now.
+Until ratification the code keeps the ratified form (Manifest §11.1): not a
+line of `am_packet.h`, `src/hal/am_input_bridge.c`, the contract document or
+the RP2040 firmware changes on its account.
+
+- **The procedure** follows the precedent ADR-0056 A1 cites: **a blind Gate 2,
+  Francesco's ratification, then a Gate 3 addendum.** Revision 2 goes to a
+  fresh blind review before it goes to him.
+- **Placement**: ADR-0056 puts its amendments after its last body section; this
+  ADR's is `## Revision history`, so A1 follows it. A1 is this ADR's first
+  amendment — it had evolved by revisions 0–4 until now.
+- **On "annotated in place", the B-6 repair.** Revision 1's preamble claimed
+  D2, D4 and D8 were annotated in place. **They were not, and the claim was
+  false** — a §6.4 defect of the author's own. The repair is *not* to annotate
+  them now: under §11.1 the ratified text governs until Francesco ratifies, so
+  editing D2/D4/D8 ahead of that would be the violation rather than the
+  remedy. ADR-0056 A1 says "annotated in place" of an amendment **already
+  ratified**. **So: the annotations to D2, D4 and D8 are applied at
+  ratification, by the Gate 3 addendum, and not before.**
 
 **Release (§28.3).** A1 changes a specification and requires new acceptance
-tests. It is carried by **R0471** (the mouse), and **R0472** (the joystick)
-consumes it unchanged — two releases over one amendment, because mouse and
-joystick each meet a release-creation criterion and §28.3 forbids bundling
-them. The contract it amends is frozen but **not target-validated for any
-pointing device**: no such packet has ever been sent or decoded.
+tests. It is carried by **R0471** (the mouse); **R0472** (the joystick)
+consumes it — *not* "unchanged", which revision 1 wrongly claimed: see A1.2(5),
+where one model owns all four pot pins precisely because a per-port model
+cannot. Two releases over one amendment, because mouse and joystick each meet
+a release-creation criterion and §28.3 forbids bundling them.
 
-**Evidence.** `releases/R0471_Mouse_Delivery_Path/docs/research_gate0.md`
-(Gate 0, complete), and the four claims that record withdrew while writing
-it — three attribution defects and one architectural one, all listed in
-`PLATFORM_INPUT_MILESTONE_STATE.md`.
+**A second §6.3 item rides with this one.** A1 cannot be implemented without
+also amending **ADR-0055 D5**, whose structural clause fences the very seam the
+fire button needs. That amendment is drafted as **ADR-0055 Amendment A1** and
+is ratified or refused together with this one — they are one decision in two
+documents.
 
-**Amends D2, D4 and D8.** Each is annotated in place; nothing else in this
-ADR changes, and D1 (variant B), D3 (fidelity lives in the model) and D9
-(the binding seam) are untouched and unaffected.
+**Evidence.** `releases/R0471_Mouse_Delivery_Path/docs/research_gate0.md`;
+the Gate 2 review above; and the eight corrections listed in
+`PLATFORM_INPUT_MILESTONE_STATE.md`, four of which withdrew claims this
+session had made in the Gate 0 record itself.
+
+**Amends D2, D4 and D8** — at ratification, per the note above.
 
 ### A1.1 — The conflict
 
-**D8 is the blunt one.** *"Keyboard only. The digital buttons, quadrature
-mouse/joystick and potentiometers are ADR-0022/0033. A future extension may
-route USB mouse/joystick over the same B offload and host-input bridge, but
-that is out of scope here."* The future it names has arrived: Francesco
-instructed the mouse on 2026-09-18 and the joystick in the same sitting.
+**D8.** *"Keyboard only. The digital buttons, quadrature mouse/joystick and
+potentiometers are ADR-0022/0033. A future extension may route USB
+mouse/joystick over the same B offload and host-input bridge, but that is out
+of scope here."* The future it names has arrived.
 
 **D4's first two invariants survive; its third does not.** D4 fixes *"only
 that the boundary is an event packet, never a bit stream, that it carries a
-version field, and that its payload is post-keymap Amiga codes"*. The first
-two hold unchanged. The third cannot: a mouse sample is two signed
-displacements and three switches, and **there is no Amiga key code for it**.
-D4's own type list is marked *"(rev 1)"*, so the list was never held to be
-an invariant — only the three properties were.
+version field, and that its payload is post-keymap Amiga codes"*. A mouse
+sample is two signed displacements and three switches, and no Amiga key code
+exists for it. D4's own type list is marked *"(rev 1)"*, so the list was never
+held invariant — the three properties were.
 
-**D2 is the constraint that shapes the answer rather than blocking it.** Its
-invariant — *"No physical input driver directly changes CIA state … the CIA
-model is mutated solely at the event boundary"* — is honoured literally in
-the shipped code: a sweep of `src/hal/` finds no call to any `am_cia_*` or
-`am_chipset_*` seam, and `main.c`'s input path is `am_kbd_model_init` →
-`am_kbd_bind` → `am_kbd_post_event` → `am_kbd_model_tick`, the **model**
-holding the CIA pointer. R0471's Gate 0 first proposed a local composition
-in `main.c` calling the three chipset seams; **that is withdrawn**, because
-D2 excludes it.
+**D2 shapes the answer rather than blocking it.** Its invariant — *"No
+physical input driver directly changes CIA state … the CIA model is mutated
+solely at the event boundary"* — is honoured literally in the shipped code: a
+sweep of `src/hal/` finds no call to any `am_cia_*` or `am_chipset_*` seam,
+and `main.c`'s input path is `am_kbd_model_init` → `am_kbd_bind` →
+`am_kbd_post_event` → `am_kbd_model_tick`, the **model** holding the CIA
+pointer.
 
-**The mechanical facts, each read from the file rather than recalled.**
-- `am_pkt_valid` admits `f[2] >= AM_PKT_MAKE && f[2] <= AM_PKT_STATUS` —
-  the bound lives at `include/aminds/am_packet.h:51`, **and again** as a
-  copy inside the contract document's §6 code block (lines 86–103). Two
-  spellings of one rule: §16.3.
-- `src/hal/am_input_bridge.c`'s `process()` switches on the four types and
-  closes with `default: break; /* am_pkt_valid already excluded this */` —
-  so the validator and the switch are a pair, and that comment is
-  load-bearing.
-- **Nothing pins the bound today**: no structural guard names `am_pkt*`
-  (swept across `tests/*.sh`), and `test_input_bridge.c`'s
-  `test_exhaustive_codes` sweeps the **128 key codes**, not the type space.
-  Extending the bound therefore breaks nothing — which is convenient now
-  and is itself a gap worth closing while passing.
+**The mechanical facts, each read from the file.**
+- `am_pkt_valid` admits `f[2] >= AM_PKT_MAKE && f[2] <= AM_PKT_STATUS`
+  (`include/aminds/am_packet.h:51`).
+- `src/hal/am_input_bridge.c`'s `process()` closes with
+  `default: break; /* am_pkt_valid already excluded this */` — validator and
+  switch are a pair.
+- **Nothing pins the bound today**: no structural guard names `am_pkt*`, and
+  `test_input_bridge.c`'s `test_exhaustive_codes` sweeps the **128 key codes**,
+  not the type space.
+- **The codec is spelled five times**, not twice: `am_packet.h` (canonical),
+  `docs/adr/packet_contract_rp2040_pi.md` §6, and **three frozen release
+  `specs/` copies** (R0419, R0422, R0424). Frozen releases are validated
+  history and are **not rewritten** (§10.1, §36.2) — so the §16.3 repair is to
+  name the normative spelling and mark the rest historical, never to "align
+  five copies".
 
 ### A1.2 — The decision
 
-**1. D8's scope opens, narrowly.** The offload carries **pointing and
-switch devices on the controller ports** — mouse, trackball and digital
-joystick. Light pen, paddles and proportional joysticks stay out: they need
-the pot counter machinery (ADR-0033 D1/D4), not this transport.
+**1. D8's scope opens, narrowly.** The offload carries **pointing and switch
+devices on the controller ports** — mouse, trackball and digital joystick.
+Light pen, paddles and proportional joysticks stay out: they need the pot
+counter machinery (ADR-0033 D1/D4), not this transport.
 
-**2. Four new packet types, inside the frozen v1 frame.** The framing,
-checksum, SEQ machinery and resync are untouched, and `am_packetizer.c`
-(28 lines, type-agnostic) needs no change at all:
+**2. Four new packet types, inside the frozen v1 frame**, so framing, checksum,
+SEQ machinery and resync are untouched and `am_packetizer.c` (28 lines,
+type-agnostic) needs no change:
 
 | type | value | ARG |
 |---|---|---|
-| `AM_PKT_PTR_DX` | `0x05` | X displacement this sample, **int8 two's complement**, counts |
-| `AM_PKT_PTR_DY` | `0x06` | Y displacement this sample, int8, counts |
-| `AM_PKT_PTR_BTN` | `0x07` | button bitmask: bit0 left, bit1 right, bit2 middle; **1 = pressed** |
-| `AM_PKT_SW_STATE` | `0x08` | switch bitmask: bit0 forward, bit1 back, bit2 left, bit3 right, bit4 button 1, bit5 button 2; **1 = closed** |
+| `AM_PKT_PTR_DX` | `0x05` | X displacement this sample, **int8 two's complement, in AMIGA COUNTS** |
+| `AM_PKT_PTR_DY` | `0x06` | Y displacement this sample, int8, in Amiga counts |
+| `AM_PKT_PTR_BTN` | `0x07` | button bitmask: bit0 left, bit1 right, bit2 middle; **1 = pressed**; **sent every sample** |
+| `AM_PKT_SW_STATE` | `0x08` | switch bitmask: bit0 forward, bit1 back, bit2 left, bit3 right, bit4 button 1, bit5 button 2; **1 = closed**; **sent every sample** |
 
-`am_pkt_valid`'s upper bound becomes `AM_PKT_SW_STATE`. **`am_packet.h` is
-the normative spelling**; the contract document's §6 block is a copy and is
-annotated as such, ending the §16.3 hazard rather than duplicating it again.
+`am_pkt_valid`'s upper bound becomes `AM_PKT_SW_STATE`. **`am_packet.h` is the
+normative spelling.**
 
-**3. The payload invariant, amended.** D4's third property becomes: *the
+**3. THE UNIT IS AMIGA COUNTS, AND THE SCALING IS THE RP2040's (B-5).**
+Revision 1 said "counts" without saying counts of what. The Amiga's counter is
+**200 pulses per inch** (node0181, node010A); a USB mouse reports at a CPI its
+descriptor declares and the packet must not inherit. **The RP2040 converts
+from its device's CPI to Amiga counts before packetising**, on this ADR's own
+placement precedent — D5 puts the keymap on the RP2040 for exactly this
+reason, so host-device detail never crosses the boundary. A device whose CPI
+cannot be determined is declared at 400 CPI (the boot-mouse commonplace) and
+**that assumption is logged by the firmware**, never silently applied.
+
+**4. The payload invariant, amended.** D4's third property becomes: *the
 payload is post-keymap **Amiga key codes** for the keyboard types, and
-**device-neutral displacements and switch states** for the pointing and
-switch types — never a HID usage, and never a wire-level encoding.*
+**device-neutral displacements in Amiga counts and switch states** for the
+pointing and switch types — never a HID usage, never a device-native unit, and
+never a wire-level encoding.*
 
-**4. The packet never carries a phase sequence — the model generates it.**
-This is not a preference; it is the rule R0419's Gate 2 already established
-here. An `AM_KBD_EV_SPECIAL` kind once existed to transport the keyboard's
-special codes and was **removed at Gate 2 (finding F-5)** because it
-contradicted D2 by transporting what the model must generate. The same rule
-binds the mouse: the RP2040 sends **displacements**, and the quadrature
-phase expansion — ADR-0033 D3's `D1 = NOT VQ`, `D0 = V XOR VQ`, one seam
-call per distinct pin state — happens **inside the model**, which is also
-the only place that can honour ADR-0033 D3's call-granularity contract.
+**5. ONE model for both ports, not one per port (B-2).**
+`am_chipset_pot_pins(chipset, levels)` writes the **whole four-bit register**
+(`chipset->pot_pin = levels;`, `src/machine/am_chipset.c:3635`), and ADR-0033
+contemplates no masked variant. Two model instances — a mouse on port 0 using
+`pot_pin` bits 0/1 and a two-button joystick on port 1 using bit 3 — would
+therefore **clobber each other on every call**. So the pointing/switch model is
+**a single instance owning all four pot pins and both ports**, carrying a
+per-port device descriptor. This costs nothing at the seam and needs no new
+chipset surface; the alternative — a masked `pot_pins` — would be a §6.3
+change to ADR-0033 and is rejected as the larger blast radius (§6.5).
 
-**5. A new model, not a widened keyboard one.** `am_kbd_event_t` is
-`{kind, code}` — two fields, one of them a key code — and `am_kbd_model` is
-the guest-observable contract of a keyboard. The pointing/switch device gets
-its **own model in `src/machine/`**, mirroring `am_kbd_model`'s interface
-(`bind`, `post_event`, `tick`) and owning the three ADR-0033 seams. None
-exists today (swept). D2's layering is thereby preserved exactly, with the
-pointing device's ordered events as a second, sibling event family.
+**6. The packet never carries a phase sequence — the model generates it.** The
+RP2040 sends displacements; the quadrature expansion — ADR-0033 D3's
+`D1 = NOT VQ`, `D0 = V XOR VQ`, one seam call per distinct pin state — happens
+**inside the model**, the only place that can honour D3's call-granularity
+contract. *(Revision 1 rested this on R0419's F-5 removal of
+`AM_KBD_EV_SPECIAL`. The review found that precedent over-broad, and it is:
+F-5 concerns model-generated **special codes**, and this amendment's own
+`SW_STATE` transports switch states the model does not generate. The
+narrower and sufficient ground is D2's invariant plus D3's contract, and F-5
+is cited only as an illustration of the same instinct.)*
 
-**6. SEQ-gap recovery differs by device family, and must.** The bridge's
-current rule is keyboard semantics: any gap issues **release-all**, because
-a lost BREAK strands a key down. For a pointing device that rule is wrong —
-a lost displacement is not a stuck state, and releasing all buttons on every
-gap would make a noisy link unusable. **On a gap affecting pointing types:
-discard the partial sample and re-synchronise on the next `PTR_BTN` /
-`SW_STATE`, which are absolute and self-correcting; do not synthesise
-motion.** Displacements are relative and a lost one is simply lost — the
-guest sees a slightly shorter movement, which is what real hardware does
-when a count is missed.
+**7. THE GAP RULE, MADE IMPLEMENTABLE (B-3, B-4).** The bridge detects a gap on
+the packet **after** the loss (`am_input_bridge.c:68-72`) and records nothing
+about the lost packet, so **the lost TYPE is unknowable** and revision 1's
+"on a gap affecting pointing types" could not be implemented. The rule is
+therefore family-independent:
 
-**7. The port is not decided here.** Which controller port the device
-occupies is R0471's open question (§9 of its Gate 0 record), blocked on a
-ROM Kernel Reference Manual corpus that **is not present on this machine**.
-The wire format above is port-agnostic; the port is a binding the model
-takes at `bind` time.
+> On any SEQ gap: release-all for the keyboard's held set **and** clear the
+> pointing device's button/switch state, then resynchronise. **No motion is
+> ever synthesised**, and a lost displacement is simply lost — which is what
+> hardware does when a count is missed.
+
+Resynchronisation is **bounded** because `PTR_BTN` and `SW_STATE` are absolute
+and are sent **every sample** (A1.2(2)) — the obligation revision 1 omitted
+while its budget silently assumed it.
+
+**8. DETACH FOR THE POINTING DEVICE (B-4).** Revision 1 removed release-all for
+pointing types and put nothing in its place, so unplugging a mouse with a
+button held would strand it. `AM_PKT_STATUS` gains two ARG values —
+**`0x02` pointing detached, `0x03` pointing attached** — with detach clearing
+all button and switch state and marking the device absent, exactly as
+`0x00`/`0x01` do for the keyboard.
+
+**9. The port is a declared convention, not an open question.** The AHRM names
+both ports and fixes neither as the mouse's; the RKRMs are not in the local
+corpus (a recorded, dated project condition); node000A names the software
+stack and not the port. So the port is **declared**, taken by the model at
+`bind` time — one constant, no design. Francesco owns the declaration, since
+it decides which physical connector a user's mouse must occupy.
 
 ### A1.3 — Evidence and acceptance
 
-**What is already measured, and where it came from.**
-- **The delivery bound:** 200 count pulses per inch (node0181, node010A)
-  against node010A's worked ceiling of 38 in/s — **which is not a device
-  limit** but the velocity an 8-bit counter read once per vertical blank can
-  represent, *"(128 Counts \* 1 inch/200 Counts) / .017 sec"*. It is still
-  the right design bound, because above it the guest's own reading model
-  saturates. **7,600 phase transitions per second.**
-- **The margin, from a committed board capture:** R0446's Gate 5 reading
-  pairs 26,916,013 timed-guest steps with a median `wall_ms` of 29,681.5 on
-  the conservative arm → ~906,800 steps/s ÷ `DRAIN_EVERY 32` = **~28,300
-  drain calls/s, 3.7×**. Disclosed limit: that is the R0446 image, not the
-  Kickstart stage, so Gate 4 owes the figure on the shipping image.
-- **Firmware cost:** 614 lines total; `am_packetizer.c` **unchanged**;
-  `am_hid_report.c` is boot-**keyboard** only, so the mouse boot report (3
-  bytes) is a new path; `tuh_hid_mount_cb` filters
-  `!= HID_ITF_PROTOCOL_KEYBOARD`, so the mouse is a second branch;
-  `CFG_TUH_HID 4` with a hub already admits both devices.
-- **`am_hid_mount.h` must gain a device class.** It is keyboard-specific by
-  contract — *"Returns true only when this is the FIRST one tracked"* — and
-  exists because multiple interfaces once emitted three STATUS packets,
-  which Francesco observed on the board on 2026-09-03. **Routing a mouse
-  through it unchanged would corrupt the keyboard's attach/detach
-  transitions and release every held key.**
-- **Guard interaction, checked before implementation.** A model in
-  `src/machine/` falls inside `check_bus_discipline.sh`'s directory sweep
-  (every `src/machine/*.c` but `am_memory.c` and `am_chipset.c`).
-  `am_kbd_model.c` lives there, calls `am_cia_*` freely and **zero**
-  `am_bus_*`/`am_memory_storage_*`, and passes — so the shape is
-  known-satisfiable. **A claim corrected before this draft reached review:**
-  an earlier wording here said *"a participant may not reach the CIA"*. The
-  guard says no such thing — check (2) forbids a participant to reference
-  `am_cpu` (ADR-0013 D5) and check (3) forbids the timed accessors
-  (`am_memory_read/write8/16/32`, `am_memory_iack_cycle`) and any `am_bus_*`
-  call. The phrase *"still calls no `am_bus_*` or `am_cia_*`"* is the
-  guard's **description of `am_drive.c`**, not a rule it enforces — read as
-  normative when it is explanatory. The real constraint is cadence, not
-  prohibition: the keyboard model is ticked from `main.c`'s field hook at
-  19,967 µs and appears nowhere in `am_machine.c` or `am_chipset.c`
-  (verified), and the pointing model must likewise sit outside the per-CCK
-  catch-up loop, whose participants are the hard-coded triple
-  `am_chipset.c`, `am_cia.c`, `am_drive.c`.
+**THE MARGIN FIGURE OF REVISION 1 IS WITHDRAWN (B-7).** Revision 1 claimed
+~28,300 service calls per second from the drain hook. **The input path does not
+use that hook.** `main.c:1585-1587` shows `ks_field` calling `gov_field_paced`,
+then `kbd_input_poll()`, then `am_kbd_model_tick(&g_kbd_model,
+AM_KS_FIELD_US)` with `AM_KS_FIELD_US 19967u` — **the field hook, ~50 calls per
+second**. Against 7,600 phase transitions per second that is short by ~152×,
+**worse than the vertical-blank sampling ADR-0033 D3 explicitly rejects.**
 
-**Acceptance this amendment owes its Gate 3 addendum.**
-1. `am_packet.h` and the contract document agree, with the header named
-   normative and the document's block annotated as a copy.
-2. A round-trip host test extending `test_input_bridge.c` (22 checks today)
-   over the four new types, including the ARG boundary values `0x80` and
-   `0x7F` for the signed displacements.
-3. **A test that the bound bites**: `TYPE = 0x09` is rejected and counted as
-   `bad_frame`. Nothing asserts the bound today; this amendment must not
-   leave it that way.
-4. A structural guard pinning the type set across the two spellings — the
-   §16.3 repair, mechanised rather than promised.
-5. The SEQ-gap rule of A1.2(6) tested on both families: release-all for
-   keyboard types, no synthesised motion for pointing types.
-6. A mutation set showing each new clause bites, one per clause, each
-   verified to have changed the file before its result counts (the R0470
-   discipline).
+**Why the release is nonetheless sound, and the argument must be made rather
+than assumed.** D3's bound governs **the seam's caller**, and A1.2(6) puts the
+caller *inside the model*: one `am_kbd_model_tick`-shaped call delivers a
+**batch** of displacements, and the model expands each into its full phase
+sequence, calling `am_chipset_joy_pins` once per distinct pin state within that
+one tick. **No transition is lost, because the expansion is internal.** What
+the 19.967 ms cadence bounds is therefore **latency, not counts**: motion is
+delivered one field late, and at the documented maximum a single tick carries
+at most 7,600 / 50 ≈ **152 transitions per axis**.
+
+**Two consequences, declared rather than discovered later.**
+- **A convention (owner Francesco, trigger hardware evidence):** real hardware
+  spreads those transitions across the field; this model delivers them at one
+  instant within it. JOYxDAT's *counts* are identical; their *arrival times*
+  within the field are not.
+- **ADR-0033 D3's trigger requires this release to "restate this contract and
+  measure against it"** — so Gate 1 restates it in the specification and
+  **Gate 4 measures the delivered presentation rate on the shipping image**,
+  not on R0446's.
+
+**Corrected provenance of the remaining numbers.** 200 pulses/inch (node0181,
+node010A) and node010A's worked ceiling of 38 in/s — **not a device limit** but
+the velocity an 8-bit counter read once per vblank can represent — give 7,600
+transitions/s. The link budget: 115200 8N1 = 11,520 B/s. A 125 Hz USB boot mouse sends
+**three packets per sample** — `PTR_DX`, `PTR_DY` and `PTR_BTN`, the last of
+these every sample by A1.2(2)'s own obligation — so 3 × 5 bytes × 125 Hz =
+**1,875 B/s, 16.3 % of the line**.
+*(Revision 1 paired a step count and a wall time drawn from two different lines
+of `R0446/docs/gate5_reading.md`; that figure is withdrawn entirely above and
+is not repaired, because it measured the wrong call site.)*
+
+**Guards this amendment must amend, in the same release.**
+1. **`tests/check_disk_sense_structure.sh`** clause (2) — see ADR-0055
+   Amendment A1. Registered in `verify` at `CMakeLists.txt:3315`.
+2. **`tests/check_input_integration.sh`** — **found by this session, by no
+   reviewer.** Its clause (2) pins `ks_field`'s body to exactly three
+   statements in order, and clause (3) pins that exactly one call site passes
+   `ks_field` while exactly three pass `gov_field_paced`. **Any mouse poll or
+   tick added to `ks_field` fails a guard R0470 froze eleven hours earlier.**
+   The guard is amended in the same release, never relaxed.
+   Registered in `verify` at `CMakeLists.txt:3321`.
+
+**Acceptance owed by the Gate 3 addendum.**
+1. `am_packet.h` and the contract document agree; the header is named
+   normative and the document's §6 block annotated as a copy; the three frozen
+   release `specs/` copies are listed as historical and **left byte-identical**.
+2. The round-trip host test extended over the four new types, including ARG
+   `0x80` and `0x7F` for the signed displacements.
+3. **A test that the bound bites:** `TYPE = 0x09` rejected and counted as
+   `bad_frame`. Nothing asserts the bound today.
+4. A structural guard pinning the type set across the two live spellings.
+5. The gap rule of A1.2(7) tested on both families, including that **no motion
+   is synthesised** and that button state is cleared.
+6. The detach path of A1.2(8) tested: a held button released on
+   `STATUS 0x02`.
+7. The CPI conversion of A1.2(3) tested on the RP2040 side, including the
+   logged default.
+8. A mutation set showing each new clause bites, one per clause, each verified
+   to have changed the file before its result counts (the R0470 discipline).
 
 ### A1.4 — Alternatives
 
-- **(B) Packet v2.** Bump the version nibble and carry a whole sample in
-  one longer frame. Declined **for now, not on principle**: it changes the
-  framing loop on both codebases (`buf[AM_PKT_LEN]`, the fixed-length
-  assumption) and needs v1/v2 coexistence or a flag day, and the link
-  budget shows the packing it buys is not needed — a 125 Hz mouse at three
-  packets per sample is **1,875 B/s against 11,520**, 16 % of the line.
-  ADR-0034's own *Future Implications* offers both routes; this amendment
-  takes the cheaper one and **keeps v2 in reserve** for a change that truly
-  needs a new frame shape.
-- **(C) A second, independent link.** No contract change at all, but it
-  spends the Pi's pin budget — and R0470's second sitting proved the
-  receive pin already contended, the Pi hearing its own console. The cost
-  lands on the board, where sittings are the project's scarcest resource.
-- **(D) Widen `am_kbd_event_t` and reuse the keyboard model.** Rejected on
-  this ADR's own precedent: the `AM_KBD_EV_SPECIAL` removal (F-5) says the
+- **(B) Packet v2.** Declined for now, not on principle: it changes the framing
+  loop on both codebases and needs v1/v2 coexistence or a flag day, and the
+  link budget shows the packing it buys is not needed. **v2 stays in reserve**
+  for a change that truly needs a new frame shape.
+- **(C) A second, independent link.** No contract change, but it spends the
+  Pi's pin budget — and R0470's second sitting proved the receive pin already
+  contended, the Pi hearing its own console.
+- **(D) Widen `am_kbd_event_t` and reuse the keyboard model.** Rejected: the
   keyboard model is the guest-observable contract *of a keyboard*, and a
   displacement is not a key.
-- **(E) Send phase transitions rather than displacements.** Rejected: at
-  7,600 transitions/s and 5 bytes each it is 38,000 B/s against a 11,520
-  B/s link — **over budget by 3.3×** — and it puts in the transport what
-  D2 requires the model to generate.
+- **(E) Send phase transitions rather than displacements.** Rejected on the
+  budget: 7,600 transitions/s × 5 bytes = 38,000 B/s against 11,520 B/s,
+  **over by 3.3×** — and it puts in the transport what D2 requires the model
+  to generate.
+- **(F) A masked `am_chipset_pot_pins`.** Rejected under §6.5: it is a §6.3
+  change to ADR-0033's ratified seam, where A1.2(5)'s single model solves the
+  same problem with no surface change.
 
 ### A1.5 — Register
 
-- **The two ADR-0033 triggers this fires** — D3's seam-contract row (*"the
-  first real input bridge, whose own release must restate this contract and
-  measure against it"*) and D9's harness-coherence row. Owners: Francesco.
-- **The `am_hid_mount` device-class change** — owner: R0471's Gate 1;
-  trigger: the first non-keyboard HID interface mounted.
-- **The §16.3 duplication** of the codec between `am_packet.h` and the
-  contract document — owner: this amendment's Gate 3 addendum; trigger:
-  acceptance item 4.
-- **The controller port** — owner: R0471's Gate 1; **blocked**: no RKM
-  corpus on this machine.
+- **The two ADR-0033 triggers this fires** — D3's seam-contract row and D9's
+  harness-coherence row. Owners: Francesco.
+- **The batched-expansion convention** of A1.3 — counts identical, arrival
+  times within the field not. Owner: Francesco; trigger: hardware evidence.
+- **The CPI default** when a device does not declare one. Owner: R0471's
+  Gate 1; trigger: a device observed to mis-scale.
+- **`am_hid_mount` needs a device class** — it is keyboard-specific by
+  contract, and routing a mouse through it unchanged would corrupt the
+  keyboard's attach/detach and release every held key. Owner: R0471's Gate 1.
+- **The §16.3 duplication** across five spellings, three of them frozen. Owner:
+  the Gate 3 addendum; trigger: acceptance item 1.
 
 ### A1.6 — Decisions for Francesco
 
-1. **Ratify A1**, or name the alternative. His instruction of 2026-09-18
-   ("Ok procedi con mouse e joystick") was read by the session as accepting
-   option (A) — extending the type set — and this amendment is that option
-   written out. **If that reading is wrong, A1 is the wrong draft**, and
-   the session says so here rather than letting the reading stand silently.
+1. **Ratify A1 revision 2 and ADR-0055 Amendment A1 together** — they are one
+   decision in two documents, and neither is implementable alone.
 2. **ADR-0033 D9's coherence obligation**, whose trigger this release fires:
-   does the pointing-device model **enforce** coherence between `pot_pin`
-   and `pot_target`/`pot_open`, or does it stay stated-not-enforced? The
-   session has provisionally taken the conservative branch — the model keeps
-   them coherent — and records it as reversible with one word.
-3. **Nothing to decide on the port**: it is blocked on a corpus, not on a
-   judgement, and is the session's to close.
+   does the model **enforce** coherence between `pot_pin` and
+   `pot_target`/`pot_open`, or does it stay stated-not-enforced? The session
+   has provisionally taken the conservative branch.
+3. **The controller port** (A1.2(9)): which physical connector the mouse
+   occupies. It is a declared convention, not a research result.
+4. **Nothing else.** The batched-expansion convention and the CPI default are
+   registered with owners and triggers and do not need his ruling to proceed.

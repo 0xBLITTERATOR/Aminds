@@ -383,3 +383,85 @@ selected (verified at Gate 4, not assumed).
 | **C-DK2** RDY* = 1 on DF0 with the motor off — the internal drive's ID answer is not in the corpus (node0111 "from an external device"); Kickstart 1.3 does not identify DF0 (host PRB log, 450 frames) | convention, PROPOSED (R0449) | a program that runs the identification sequence on SEL0*, or evidence of what an internal drive answers; owner: the drive layer |
 | **SRC-DK1** the `$0000 0000` I.D. label: "no drive present" (node0111) vs "Reserved" (node01AB); node0111 alone states the inversion; node01AB read literally (no inversion) would decode the pull-up all-ones as "Amiga standard 3.25" — the rejected reading | source conflict, no model impact, PROPOSED (R0449) | an authorized source that settles the label (the RKRM *Devices* manual, when available); owner: R0449 / the drive layer |
 | **D1's configuration** DF0 present and empty, no external drives | configuration, RATIFIED 2026-09-10 | Francesco adding a drive or a medium; owner: Francesco |
+
+## Amendment A1 (R0471, PROPOSED 2026-09-18, revision 1) — the fire-button seam D5 anticipated: a second named caller, with its own literal mask
+
+**Status: PROPOSED. NOT RATIFIED.** It is ratified or refused **together with
+ADR-0034 Amendment A1** — one decision in two documents, neither implementable
+alone. Until then the code and the guard keep their ratified form (§11.1).
+
+**Why this amendment exists, in D5's own words.** D5's structural clause is
+scoped *"over all of `src/`"* and states its reason inline: *"(m-5: the HAL
+includes `am_cia.h`, and **a future fire-button driver would write PA6/PA7**)"*.
+**That driver is R0471.** The clause was written in anticipation of this exact
+release, which is why the correct move is to amend it deliberately rather than
+to route around it — and why R0471's Gate 0 record was **wrong** to call
+`am_cia_port_a_input_bits` a seam that "exists and is FREE". It is deliberately
+fenced, and the fence works: the guard's clause (2) demands exactly three
+arguments and the **literal** text `0x3Cu`, so strict that even
+`(uint8_t)0x3Cu` fails it (`tests/check_disk_sense_structure.sh:58,:189`).
+
+**What D5 actually protects, and what it does not.** Its purpose is that **the
+disk derivation** cannot reach PA0 (OVL), PA1 (LED), PA6 or PA7 — not that
+those pins are unreachable by anything. The left mouse button and the fire
+buttons live on PA6/PA7 (node0117, node012E, node0183: *"The fire buttons for
+ports 0 and 1 are connected to bits 6 and 7 of CIAAPRA"*, active low). Admitting
+a second caller with a **disjoint** literal mask preserves the property D5
+exists for, exactly.
+
+### A1.1 — The decision
+
+**D5's structural clause is amended to a two-caller set**, each with its own
+literal mask, the masks disjoint:
+
+| caller | literal mask | reaches |
+|---|---|---|
+| `am_chipset_disk_sense` | `0x3Cu` | PA2–PA5, the disk sense lines (unchanged) |
+| the pointing/switch model's port-A entry | `0xC0u` | PA6, PA7 — the fire buttons and the left mouse button |
+
+`0xC0u` is free: it occurs nowhere in `am_cia.c`, `am_chipset.c` or
+`am_cia.h`, and PA6/PA7 exist today only in prose. The clause's other three
+legs are **unchanged**: `port_a_input` assigned only in `am_cia.c`;
+`am_chipset_disk_sense(` referenced from exactly one site in `am_memory.c`; no
+`src/` caller passes `am_cia_port_a_pin(` a CIA-A bit 2–5.
+
+### A1.2 — What must change with it
+
+1. **`tests/check_disk_sense_structure.sh` clause (2)** becomes a
+   counted-writer-set of **two** named functions with their two literal masks,
+   still failing on any third reference and still rejecting a cast. The idiom
+   is unchanged; only the admitted set grows by one, deliberately and by name.
+2. **`tests/machine/test_disk_sense.c` case 11** gains the complementary
+   assertion: `am_cia_port_a_input_bits` with mask `0xC0u` **never changes bits
+   0–5**, over all 256 values — the mirror of the existing `0x3Cu` sweep, which
+   stands unchanged.
+3. **`tests/machine/single_tu_link_stubs.c` is NOT touched** — and the reason
+   is its own header: it exists because two frozen releases compile
+   `am_chipset.c` into themselves, and *"Any future release that adds another
+   cross-module reference from `am_chipset.c` extends this file."* The pointing
+   model is **not** called from `am_chipset.c`, so no new cross-module
+   reference appears and the frozen harnesses stay byte-identical.
+4. **A stale citation repaired in passing, found by this session and not its
+   defect:** D5's structural clause cites *"`CMakeLists.txt` ~:3058-3063 and
+   ~:3102"* for the guard's registration. Those lines now carry CPU test
+   suites; the guard is registered at **`:3315`**. The citation is corrected at
+   ratification with the rest.
+
+### A1.3 — Alternatives
+
+- **Reach PA6/PA7 by writing `port_a_input` directly.** Rejected: clause (1)
+  confines that field to `am_cia.c`, and the confinement is the point — board
+  wiring goes through the entry, never the field.
+- **Widen `0x3Cu` to cover PA6/PA7.** Rejected outright: it would let the
+  **disk derivation** write the fire buttons, destroying precisely the property
+  D5 exists to guarantee.
+- **Leave D5 alone and put the buttons somewhere else.** There is nowhere else:
+  node012E's Appendix F table fixes `BFE001 pra /FIR1 /FIR0 …`, and the guard
+  correctly forbids any second caller. Routing around a guard that is doing its
+  job is how a guard gets quietly relaxed (R0467 Gate 2, C4).
+
+### A1.4 — Decisions for Francesco
+
+1. **Ratify together with ADR-0034 Amendment A1.** Neither is implementable
+   alone: without this one the fire button cannot reach CIA-A; without that one
+   there is nothing to deliver.
