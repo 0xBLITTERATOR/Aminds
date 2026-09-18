@@ -264,6 +264,40 @@ needed.
    device model**."* R0471 is that release — the mouse's right and middle
    buttons are `pot_pin`, and the same pins carry `pot_target`/`pot_open`. His
    ruling: does R0471 **enforce** coherence, or does it stay stated?
+3. **ADR-0033's SEAM-CONTRACT trigger has also fired, and this record named
+   only one of the two.** D3's row reads: *"Row: owner Francesco (it binds a
+   future HAL surface); trigger: the first real input bridge, whose own
+   release must restate this contract and measure against it."* R0471 **is**
+   that bridge. A sweep of every `trigger:` line in ADR-0033 — **five**, at
+   lines 69, 73, 184, 392 and 601 — shows R0471 fires exactly **392 and
+   601**; the other three await a source or hardware. Swept rather than
+   recalled, which is how the omission was found. The obligation is the
+   ADR's own wording: Gate 1 restates the contract in the specification,
+   Gate 4 measures the delivered rate against 7,600 transitions/s.
+
+## 8bis. Scope note for the joystick — a claim withdrawn within the hour
+
+Francesco extended the scope to the joystick. On reading **node010B** alone
+(*"5 Unused … 9 Unused"*) this session told him a joystick needs only
+`joy_pins` plus the PRA fire bit, touches no pot pin, and so does not fire
+D9's coherence trigger — that mouse and joystick "separate cleanly".
+
+**Table 8-1 (node017D) governs and says otherwise.** Its Joystick column
+gives **pin 9 as Button 2**, marked optional, and pin 9 is a pot pin (LY/RY);
+node0183 corroborates (*"Some, but not all, joysticks have a second
+button"*). node010B is not wrong — it describes the **four-switch** joystick,
+and the optional second button lies outside that description.
+
+**Consequence: a two-button joystick touches `pot_pin` exactly as the mouse
+does, and D9's coherence obligation covers it too.** The defect's shape —
+concluding from one node before cross-checking the table that governs it — is
+the one this record has now logged three times in a day.
+
+**§28.3, decided and recorded rather than bundled:** the mouse and the
+joystick are two changes each meeting a release-creation criterion, so they
+take **two releases in sequence over one contract extension** — R0471 the
+mouse, **R0472** the joystick (verified free) — not one release carrying
+both. The contract amendment they share is drafted once, in ADR-0034.
 
 ## 9. The one research question still open, and it is mine
 
