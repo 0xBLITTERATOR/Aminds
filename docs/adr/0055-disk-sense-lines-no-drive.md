@@ -417,7 +417,15 @@ literal mask, the masks disjoint:
 | caller | literal mask | reaches |
 |---|---|---|
 | `am_chipset_disk_sense` | `0x3Cu` | PA2–PA5, the disk sense lines (unchanged) |
-| the pointing/switch model's port-A entry | `0xC0u` | PA6, PA7 — the fire buttons and the left mouse button |
+| `am_chipset_button_input` | `0xC0u` | PA6, PA7 — the fire buttons and the left mouse button |
+
+**The second caller is named, not described (C-1).** D5's idiom is a counted
+set of **named** functions and `check_disk_sense_structure.sh` attributes by
+name, so "the pointing model's port-A entry" would have been unimplementable
+as a guard clause. The name above is this amendment's proposal; if the Gate 3
+addendum finds a better one it is **written back into D5 at ratification**,
+and the guard's clause names whatever D5 names — the two are never allowed to
+drift apart.
 
 `0xC0u` is free: it occurs nowhere in `am_cia.c`, `am_chipset.c` or
 `am_cia.h`, and PA6/PA7 exist today only in prose. The clause's other three
