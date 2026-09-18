@@ -292,3 +292,66 @@ have proved cumulatively: the prepared diskette boots to a live CLI
 bridge's framing and rejection accounting all work; and the diagnostic added
 after sitting 1 has now earned its cost twice — it said the wire was live and
 wrong, then that it is quiet.
+
+## Gate 4, fourth sitting — ACCEPTED: the keystroke reaches the guest
+
+**2026-09-18**, image `r0470-kbd2`, prepared diskette. **Francesco's
+photograph shows a full sentence typed at the Kickstart `1>` prompt, with
+AmigaDOS answering `Unknown command Ciao`.** That is the whole chain — USB →
+RP2040 → UART → bridge → model → CIA-A → Kickstart — and it is the acceptance
+this release's validation plan names as his alone to produce. **R0470 is
+ACCEPTED.**
+
+**The link is clean.** Over a 525-second run every status line reads
+`kbd_bad_sync=0 kbd_bad_frame=0 kbd_seq_gaps=0`, with `ratio=100`, no
+throttling, and R0469's `dsk_overflows=0 dsk_underruns=0` throughout.
+
+### The diagnostic defect that cost three sittings, and it was mine
+
+The validation plan's outcome table said that all four counters at
+`false/0/0/0` mean *"no byte ever reached the Pi — check the cabling"*.
+**That is false, and it is the most expensive error of this milestone.**
+
+`present` is set **only** by a STATUS attached packet, and the RP2040 emits
+that at **USB mount time** — when the Pico enumerates the keyboard, typically
+long before the Pi has booted and begun polling. A keyboard already plugged in
+at power-on therefore never produces one the Pi can see. Meanwhile
+`bad_sync`/`bad_frame`/`seq_gaps` sit at zero **because the link is clean**.
+And keystrokes work regardless: `am_input_bridge.c`'s MAKE and BREAK branches
+call `held_set` and `emit_event` **without consulting `present`**, which is
+written at `:95`/`:100` and **never read as a gate** in the bridge, the driver
+or the model.
+
+**Proved on the board the same day:** unplugging and replugging with the Pi
+running flipped `kbd_present` from false at t=490s to **true at t=495s**, every
+other counter still zero. **So sitting 3 was very possibly already working**,
+and this release's own plan told Francesco it was a dead wire. The row is
+corrected in place in `host/validation_report.md`.
+
+### Ctrl-Amiga-Amiga: the packet arrives, and nothing is listening
+
+Francesco pressed the combo — **Ctrl + left Windows + Menu**, the only form
+this keyboard can produce, since it has no right GUI key and R0424 gave the
+Menu key the Right Amiga position. **The keyboard kept working and the machine
+did not reset.** That is the benign branch, and it is **not** a defect of this
+release:
+
+- the RP2040 emits one RESET packet (R0422's report, verified 2026-09-03);
+- the bridge routes it through `on_reset` into the model, never as an SDR byte;
+- `am_kbd_post_reset` raises `reset_asserted`, the `/KBRST` line;
+- **and nobody reads it.** A sweep of `src/` and `include/` finds
+  `reset_asserted` written at `am_kbd_model.c:423`, read by its own accessor at
+  `:600`, declared in the header — and consumed **only by two host tests**.
+- **The other end is open too:** `am_kbd_model_reset`, the *machine finished
+  /KBRST* entry, has **no caller in `src/`** either.
+
+The keyboard continuing to work afterwards is the model behaving correctly:
+`post_reset` clears the queue and the in-flight byte (CC-40) and recovers.
+
+**Why this is not R0470's defect.** R0422's own report states the boundary:
+*"Binding the keyboard into a running Amiga — the poll site and the event
+boundary — remains R-e."* R0470 is R-e, and it wired **bind + tick for
+keystrokes**. `/KBRST` is a separate line, and ADR-0034 D3.6 decides only that
+*"R-b implements the event and the line"* — it assigns nobody to consume it.
+The gap falls between the two and had **no name in the record** until now; it
+is registered as **R-KB3** in the milestone state file, owner Francesco.

@@ -1,0 +1,55 @@
+R0470 Gate 4 - FOURTH SITTING, 2026-09-18. Run by Francesco on the physical
+Raspberry Pi 4, image r0470-kbd2, prepared diskette on the card.
+
+OUTCOME: ACCEPTED. Characters typed at the guest's CLI prompt, photographed.
+
+THE SCREEN (photograph, in the session transcript; to be dropped into this
+directory as the acceptance evidence the validation plan requires):
+
+  AmigaDOS
+  Copyright (C)1987 Commodore-Amiga, Inc.  All rights reserved.  Release 1.3
+  AMINDS R0470 keyboard sitting - type here, characters should appear.
+  1> Ciao a tutti Amiga NEver Dies!! Io sono Aminds e il mio creatore 'e
+  Francesco Paolo Salpietro, il mioglior scienziato pazzo di tutti i
+  castelli romani!
+  @#$%$^M M f iiirur
+  Unknown command Ciao
+  1> 1> 1>
+
+That is the whole chain: USB -> RP2040 -> UART -> bridge -> model -> CIA-A ->
+Kickstart -> AmigaDOS echoing the line and answering it.
+
+THE COUNTERS, and the lesson in them. Over a 525 s run every status line
+reads:
+
+  kbd_bad_sync=0  kbd_bad_frame=0  kbd_seq_gaps=0     (clean link, throughout)
+  kbd_present=false  up to t=490s
+  kbd_present=true   from t=495s
+
+The transition is NOT a repair: Francesco unplugged and replugged the USB
+keyboard with the Pi running, which produced a STATUS attached packet the Pi
+was awake to see. Before that the flag was false because the only STATUS
+attached of the session had been emitted at USB mount time, long before the
+Pi booted.
+
+*** THE PLAN'S OUTCOME TABLE WAS WRONG ABOUT THIS, AND IT COST THREE SITTINGS.
+    "All four at false/0/0/0" was documented as "no byte ever reached the Pi -
+    check the cabling". It is also the exact signature of a keyboard that
+    WORKS, plugged in before power-on. Keystrokes do not consult `present`:
+    am_input_bridge.c's MAKE/BREAK branches call held_set and emit_event
+    without reading it, and no code in the bridge, the driver or the model
+    gates on it. The row is corrected in place in host/validation_report.md.
+
+MACHINE HEALTH over the same run: ratio=100 throughout, throttled=0x0,
+max_step_cck 96..245, temp 42.8 -> 59.4 C, audio underruns=0 dropped=0
+window_drops=0 on scale and music, R0469's dsk_overflows=0 dsk_underruns=0 on
+every line, storage loaded Wb13_1.adf 901120 bytes
+sha256=556d722ccd41a2dd3757469fefd997d7ac1a097819151f6c890a3ed77f1c2324
+(the PREPARED diskette - the original is 921ccb7e...).
+
+CTRL + LEFT WINDOWS + MENU (the only form this keyboard can produce; it has
+no right GUI key, and R0424 gave the Menu key the Right Amiga position):
+the keyboard KEEPS WORKING and Aminds does NOT reset. That is the benign
+branch and it is not a defect of this release - see R-KB3 in the milestone
+state file: the packet arrives, the model raises the /KBRST line, and nothing
+in src/ reads it. am_kbd_model_reset, the other end, has no caller either.
