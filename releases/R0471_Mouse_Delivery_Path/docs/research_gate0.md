@@ -37,9 +37,27 @@ bare pattern for the node **list** with context printed separately
 **Corpus: 746 nodes.** Matches: `mouse` 30, `proportional` 19, `quadrature` 4,
 `mouse button` 9, `XBUT` 1 (node010D), `pulses per inch` 1 (node0181).
 
-ADR-0033's own citations were extracted **mechanically** from the file, not
-recalled — 26 node ids. The sweep union minus those citations is **19 nodes
-with no disposition**, disposed here:
+**A claim of mine withdrawn, before it could stand.** This section first said
+that extracting ADR-0033's citations mechanically (26 node ids) left **19
+nodes with no disposition**, and presented three of them as on-topic findings
+the protocol requires resolving before Gate 2. **That is false, and the error
+was mine in the choice of instrument:** per-node dispositions do not live in
+an ADR's text, they live in the release's research record. R0418's
+`docs/research_ports_ground_truth.md` carries a section headed *"Dispositions
+(all 56 swept nodes, each opened)"*, and **every one of the 41 nodes in this
+release's union appears in it** — verified by diffing the two id sets, which
+returns empty. The three I had flagged are disposed there explicitly:
+node00FF *"USED — DB9 pins: 1 FORWARD/V, 2 BACK/H, 3 LEFT/VQ, 4 RIGHT/HQ,
+5 POTX/button3, 6 FIRE/button1, 9 POTY/button2"*; node0109 *"USED — J11 =
+right port (JOY1DAT/POT1DAT), J12 = left port (JOY0DAT/POT0DAT)"*; node0184
+*"USED — paddle pair wiring (Figure 8-4); X-Y proportional joystick."*
+
+**What this sweep is worth, stated at its true value:** it independently
+reproduced a ratified release's disposition set and reached the same readings
+of the same nodes. That is corroboration, and corroboration is not nothing —
+but it is **not** the discovery of a research gap, and this record claimed one.
+The dispositions below are therefore recorded as *this release's own reading*
+of nodes R0418 had already opened, not as debt being repaid:
 
 - **Navigation, no content (11):** node01AD (List of Figures), node01AE
   (Glossary), node01D6 (Glossary/controller), node0207 (Glossary/mouse),
@@ -109,6 +127,19 @@ manual uses **two port numberings**: node0183 says "ports 0 and 1" (0-based);
 node018B and node0182 say "port 1 / port 2" (1-based) for the same two
 physical connectors. A record that mixes them produces a mouse on the wrong
 port. Every port number below is **0-based**, matching the model.
+
+**And the attribution is corrected here rather than left flattering:** this
+trap is **already a ratified finding — `F-PT11`**, ADR-0033 D1: *"Port 0 is
+the manual's "port 1" (LEFT, J12, JOY0DAT/POT0DAT); port 1 is its "port 2"
+(RIGHT, J11) — F-PT11."* This sweep reproduced it independently and reached
+the same answer, which is worth something as corroboration but is **not a
+discovery**, and the first draft of this record presented it as one. D1 also
+pins the index convention this record derived arithmetically from
+`pot_pin_level`: **`i = port*2 + axis`, axis 0 = X, 1 = Y**, with the
+POTGO/POTGOR bit for channel `i` at DAT `8+2i` / OUT `9+2i` — and D1's own
+worked example, *"i=0 → DATLX bit 8 = port 1 pin 5 = middle mouse button"*,
+confirms §4's mapping. **The ratified ADR, not this record's arithmetic, is
+the citation for both.**
 
 ## 4. The wiring map — every element sourced, and the model's own conventions
 
