@@ -1,0 +1,8 @@
+;AMINDS R0470 Gate 4 - keyboard sitting. This startup-sequence REPLACES the
+;disk's own (adf_startup_edit.py rewrites the file in place), so it must not
+;call LoadWB or EndCLI: without EndCLI the CLI stays open and there is a 1>
+;prompt to type at, which is the whole point of this sitting.
+;It writes NOTHING to the diskette - no MakeDir, no redirection - so the
+;medium stays clean and the Kickstart image's one-shot write-back is not armed.
+cd c:
+Echo "AMINDS R0470 keyboard sitting - type here, characters should appear."

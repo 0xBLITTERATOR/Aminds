@@ -43,16 +43,68 @@ The RP2040's **UART TX → GPIO15 (RXD0)**, 115200 8N1, **grounds common** — t
 same wiring R0422's bring-up stage documents in its own banner. A USB keyboard
 on the RP2040.
 
-### 1.3 The card
+### 1.3 The diskette — and it must NOT be the original
 
-As for any Kickstart boot: `/aminds/disks/Wb13_1.adf` on the FAT boot partition.
-The diskette is not the subject here, but the guest needs it to reach a prompt
-where typing means something.
+> **Corrected 2026-09-18, and the correction is Francesco's finding, not mine.**
+> This section first said *"as for any Kickstart boot: `/aminds/disks/Wb13_1.adf`
+> … the diskette is not the subject here"*. He asked the obvious question I had
+> not: *booting an original Wb13 reaches the Workbench icon screen, which has no
+> CLI prompt* — so there would have been **nowhere to type**, and the sitting
+> would have been spent finding that out. The plan assumed the prompt it needed
+> without saying which diskette produces one.
+
+**Why the original gives no prompt.** Workbench 1.3's own `s/startup-sequence`
+ends with `LoadWB` and `EndCLI`: the CLI closes and you get the icon screen.
+**Why R0465's photograph had a `1>`**: that boot used the *prepared* copy, and
+`adf_startup_edit.py` **replaces** the startup-sequence rather than appending to
+it (`write()` rewrites every data block of the chain), so the disk's own
+`LoadWB`/`EndCLI` are simply gone and the CLI stays open.
+
+**Use the diskette prepared for this sitting: `/tmp/wb13_kbd.adf`.** It is
+already made, and its startup-sequence was read back out of the image to check
+rather than assumed:
+
+```
+cd c:
+Echo "AMINDS R0470 keyboard sitting - type here, characters should appear."
+```
+
+**It writes nothing** — no `MakeDir`, no redirection — deliberately: R0462's
+default script writes to the medium, which is irrelevant here, would dirty the
+diskette, and would arm the Kickstart image's one-shot write-back for no reason.
+
+Copy it onto the card's FAT boot partition as `/aminds/disks/Wb13_1.adf`
+(the name the loader looks for), beside `kernel8.img`.
+
+**The `.adf` itself lives in `/tmp` and is not in this repository — deliberately:
+diskette bytes are never committed.** So it does not survive a reboot, and the
+two commands that rebuild it are given here with the content file **committed
+beside this document**, not left in `/tmp` where the instruction would rot:
+
+```sh
+cp ~/Amiga_Floppy/Wb13_1.adf /tmp/wb13_kbd.adf
+python3 releases/R0462_Drive_And_Medium/tests/host/adf_startup_edit.py \
+        /tmp/wb13_kbd.adf --write \
+        --content releases/R0470_Input_Integration/host/kbd_startup.txt
+```
+
+The original at `~/Amiga_Floppy/Wb13_1.adf` is read and copied, never edited.
 
 ## 2. What to do, and what it means
 
-Let it boot to the AmigaDOS prompt — the same screen R0465's sitting
-photographed. Then **type**.
+**First, one line tells you the right diskette is in.** The prepared
+startup-sequence prints, before anything else on the guest's screen:
+
+```
+AMINDS R0470 keyboard sitting - type here, characters should appear.
+1>
+```
+
+If you see the Workbench **icon** screen with no prompt, the card carries the
+**original** diskette, not the prepared one — stop and swap it, because there is
+nowhere to type and the sitting would prove nothing.
+
+With the `1>` on screen, **type**.
 
 | what you see | what it means |
 |---|---|
