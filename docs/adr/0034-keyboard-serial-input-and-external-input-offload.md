@@ -566,327 +566,297 @@ rev 4 while this section stopped at rev 3; this entry closes that gap.)*
   chosen) or to the guest-observable contract — only *where* each
   behaviour is realized.
 
-## Amendment A1 (R0471, PROPOSED 2026-09-18, revision 3) — the offload carries pointing and switch devices: five packet types, a device-neutral payload, and the model that owns the phase expansion
+## Amendment A1 (R0471, PROPOSED 2026-09-18, revision 4) — the offload carries pointing and switch devices: five packet types, a device-neutral payload, and the model that owns the phase expansion
 
-**Status: PROPOSED. NOT RATIFIED. Revision 3**, after revision 2 was returned
-**FAIL** by a second blind Gate 2 (6 blocking, 12 conditions;
-`releases/R0471_Mouse_Delivery_Path/docs/gate2_review_a1_attempt2.md`). That
-review endorsed the direction a second time and found **five of the eight
-claimed repairs landed cleanly**. Every finding was verified by the session
-against the artefacts; all six blocking findings stood, and one of them is a
-withdrawal of the session's own work.
+**Status: PROPOSED. NOT RATIFIED. Revision 4**, after three blind Gate 2
+reviews returned FAIL (attempt 1: 7 blocking; attempt 2: 6 blocking, 12
+conditions; attempt 3: 6 blocking, 12 conditions — all three in
+`releases/R0471_Mouse_Delivery_Path/docs/`). **All three endorsed the
+direction; none endorsed the text.** Every finding of all three was verified
+by the session against the artefacts rather than accepted from the reviews'
+accounts, and every one stood.
 
-Until ratification the code keeps the ratified form (Manifest §11.1) — no line
-of `am_packet.h`, `src/hal/am_input_bridge.c`, the contract document or the
-RP2040 firmware changes on its account.
+**Attempt 3's sharpest result: three of its six blocking findings were defects
+revision 3's own repairs created**, and they share one root — revision 3
+stated the write cadence in units of *samples the model receives*, while the
+model receives them **in bursts at the field hook**. Revision 4 repairs the
+root, not the three symptoms.
 
-**THE EIGHTH FINDING OF REVISION 2 IS WITHDRAWN. It was false.** Revision 2
-claimed `tests/check_input_integration.sh` clause (2) *"pins `ks_field`'s body
-to exactly three statements"*, so that any mouse poll or tick added there
-would fail a guard R0470 froze — and the session presented it as something it
-had found that no reviewer had. **The clause counts no statements.** It reads
-three line numbers for three *named* calls and asserts only
-`L_GOV < L_POLL < L_TICK` (`tests/check_input_integration.sh:88-99`); an
-appended poll and tick leave that order intact and the clause passes. The
-reviewer established this by **running** the guard; revision 2 had only
-argued it. The derived obligation — "the guard is amended in the same
-release" — is withdrawn with it: **no guard amendment is required**, and
-editing a passing guard would damage a working instrument against §6.5.
+Until ratification the code keeps the ratified form (§11.1).
 
-**The real constraint, stated correctly.** It is clause **(1)**, in
-`ks_on_start`: it requires `init < bind < driver` and that the statement
-**immediately** following `am_kbd_model_init` be `am_kbd_bind` (`:60-85`).
-The pointing model's initialisation therefore goes **after**
-`kbd_input_init`, never between the keyboard's init and bind. That is a
-placement the release simply observes; no guard changes.
+- **Procedure**, per ADR-0056 A1's precedent: blind Gate 2, Francesco's
+  ratification, then a Gate 3 addendum. Revision 4 goes to a **fourth** blind
+  review.
+- **Placement**: after `## Revision history`, this ADR's last body section.
+- **Annotations** to D2, D4 and D8 are applied **at ratification**, by the
+  Gate 3 addendum.
 
-- **Procedure** per ADR-0056 A1's precedent: blind Gate 2, Francesco's
-  ratification, then a Gate 3 addendum. Revision 3 goes to a third blind
-  review before it goes to him.
-- **Placement**: after `## Revision history`, this ADR's last body section,
-  as ADR-0056 places its own amendments after its last.
-- **On "annotated in place"**: the annotations to D2, D4 and D8 are applied
-  **at ratification**, by the Gate 3 addendum. *(Revision 2 said editing them
-  earlier "would be the violation". Softened, per C-11: §11.1 is an authority
-  order, not a drafting prohibition — the reason to wait is that an
-  unratified amendment must not be readable as ratified text, which is
-  practice rather than prohibition.)*
-
-**Release (§28.3).** A1 is carried by **R0471** (the mouse); **R0472** (the
-joystick) consumes it. R0472 is registered as a release in
-`PLATFORM_INPUT_MILESTONE_STATE.md` (C-12) rather than existing only inside
-another row's prose.
-
-**A second §6.3 item rides with this one: ADR-0055 Amendment A1**, which
-admits a second named caller to the guarded CIA-A seam. *(Revision 2 said
-"neither is implementable alone". Over-stated, per C-11: **ADR-0055 A1 cannot
-stand alone**, but this amendment can be implemented **minus the left
-button** — motion and the right/middle buttons touch no guarded seam. They
-are ratified together because shipping the mouse without its main button is
-not a release anyone wants, not because the code forbids it.)*
+**Release (§28.3).** Carried by **R0471** (the mouse); **R0472** (the
+joystick, registered in the milestone state file) consumes it. **ADR-0055
+Amendment A1** is ratified or refused with this one: it cannot stand alone,
+while this amendment could ship **minus the left button**.
 
 ### A1.1 — The conflict
 
-**D8** confines this ADR to the keyboard and names the extension as future
-work. **D4's** first two invariants survive — an event packet, a version
-field — and its third cannot: a mouse sample is two signed displacements and
-three switches, and no Amiga key code exists for it; D4's own type list is
-marked *"(rev 1)"*, so the list was never invariant. **D2's** invariant —
-*"No physical input driver directly changes CIA state"* — is honoured
-literally in the shipped code and shapes the answer: the pointing device gets
-a model, not a driver that pokes seams.
+**D8** confines this ADR to the keyboard. **D4's** first two invariants
+survive — an event packet, a version field — and its third cannot: no Amiga
+key code exists for a displacement, and D4's type list is marked *"(rev 1)"*.
+**D2's** invariant — *"No physical input driver directly changes CIA state"* —
+is honoured literally in the shipped code and shapes the answer: a model, not
+a driver that pokes seams.
 
-**Mechanical facts, read from the files.** `am_pkt_valid` admits
-`f[2] >= AM_PKT_MAKE && f[2] <= AM_PKT_STATUS` (`am_packet.h:51`);
-`process()` closes with `default: break; /* am_pkt_valid already excluded
-this */`; nothing pins the type bound today, and `test_exhaustive_codes`
-sweeps the 128 **key codes**, not the type space. The codec is spelled **five
-times** — `am_packet.h` (normative), the contract document §6, and three
-frozen release `specs/` copies (R0419, R0422, R0424) which are validated
-history and are **not rewritten** (§10.1, §36.2).
+`am_pkt_valid` admits `f[2] >= AM_PKT_MAKE && f[2] <= AM_PKT_STATUS`
+(`am_packet.h:51`); `process()` closes with `default: break;`. Nothing pins
+the type bound today. The codec is spelled **five times** — `am_packet.h`
+(normative), the contract document §6, and three frozen release `specs/`
+copies (R0419, R0422, R0424), which are validated history and are **not
+rewritten** (§10.1, §36.2).
 
 ### A1.2 — The decision
 
 **1. D8's scope opens, narrowly** — pointing and switch devices on the
-controller ports: mouse, trackball, digital joystick. Light pen, paddles and
-proportional joysticks stay out; they need the pot counter machinery.
+controller ports. Light pen, paddles and proportional joysticks stay out.
 
-**2. FIVE new packet types**, inside the frozen v1 frame. Framing, checksum,
-SEQ and resync are untouched and `am_packetizer.c` needs no change:
+**2. Five new packet types**, inside the frozen v1 frame; `am_packetizer.c`
+needs no change:
 
 | type | value | ARG |
 |---|---|---|
 | `AM_PKT_PTR_DX` | `0x05` | X displacement this sample, int8 two's complement, **Amiga counts**, saturating |
 | `AM_PKT_PTR_DY` | `0x06` | Y displacement, same rules |
-| `AM_PKT_PTR_BTN` | `0x07` | bit0 left, bit1 right, bit2 middle; **1 = pressed**; bits 3-7 **reserved, sent 0** |
-| `AM_PKT_SW_STATE` | `0x08` | bit0 forward, bit1 back, bit2 left, bit3 right, bit4 button 1, bit5 button 2; **1 = closed**; bits 6-7 **reserved, sent 0** |
-| `AM_PKT_PTR_STATUS` | `0x09` | `0x00` detached, `0x01` attached — the pointing device's own attach/detach |
+| `AM_PKT_PTR_BTN` | `0x07` | bit0 left, bit1 right, bit2 middle; **1 = pressed**; bits 3-7 reserved, sent 0 |
+| `AM_PKT_SW_STATE` | `0x08` | bit0 forward, bit1 back, bit2 left, bit3 right, bit4 button 1, bit5 button 2; **1 = closed**; bits 6-7 reserved, sent 0 |
+| `AM_PKT_PTR_STATUS` | `0x09` | `0x00` detached, `0x01` attached |
 
-`am_pkt_valid`'s upper bound becomes `AM_PKT_PTR_STATUS`.
+**3. A fifth TYPE rather than overloading `STATUS`'s ARG.** The decoder
+branches `if (arg == AM_PKT_STATUS_DETACHED) … else { attached }`
+(`src/hal/am_input_bridge.c:89-103`), so new ARG values on an existing type
+would make an un-upgraded Pi execute *keyboard attached* on *pointing
+detached*, silently.
 
-**3. A FIFTH TYPE INSTEAD OF OVERLOADING `STATUS`'s ARG (B-b).** Revision 2
-gave `AM_PKT_STATUS` new ARG values `0x02`/`0x03`. **That is the one change in
-A1 that was not backward-safe:** the decoder branches
-`if (arg == AM_PKT_STATUS_DETACHED) … else { attached }`
-(`src/hal/am_input_bridge.c:89-103`), so an un-upgraded Pi receiving
-"pointing detached" executes **keyboard attached** — `memset(held)`,
-`present = true` — silently, with no counter and no version signal. A new
-TYPE costs nothing and is rejected cleanly by an un-upgraded `am_pkt_valid`,
-counted as `bad_frame`. **Every new type is now rejected safely by an old
-decoder; no old type changes meaning.**
+**4. WHAT "REJECTED SAFELY" DOES AND DOES NOT MEAN (B-5).** An un-upgraded
+decoder rejects every new type at `am_pkt_valid` and counts `bad_frame`. **It
+does not resynchronise cleanly.** `resync()` slides the window and returns;
+`process()` — the sole writer of `last_seq` — is never reached
+(`am_input_bridge.c:108-137`), so `last_seq` stays **stale** and the next
+valid keyboard packet raises a SEQ gap and a `release_all()`. At ~375
+packets/s a mixed-version pairing therefore makes the keyboard unusable, not
+merely lossy. **This is stated as a deployment constraint, not waved away:
+the Pi and the RP2040 must be upgraded together**, and the version nibble
+exists to make the mismatch detectable rather than survivable.
 
-**4. ARG validation and encoding rules, stated because silence is read as
-precedent (C-5).** The decoder masks ARG with `0x7F` for MAKE/BREAK
-(`am_input_bridge.c:78,82`, pinned by `test_input_bridge.c:120-135`). **The
-new types must NOT be masked** — an int8 displacement needs its sign bit.
-Reserved bits are **sent zero and ignored on receipt** (not rejected: a
-future sender may use them). `am_pkt_valid` continues to bound TYPE only; ARG
-is type-specific and validated in the decode, not the framer.
+**5. Bit → seam routing, with polarity on all three surfaces (C-5, C-7).**
 
-**5. Polarity is the model's inversion, stated so it is not rediscovered as a
-defect (C-5).** The wire says **1 = pressed/closed**. The machine says the
-opposite: `pot_pin` is *"0 = pulling low / pressed"* (`am_chipset.h:2300`)
-and an open joystick switch *"reads as 1"* (node0183). **The model inverts.**
+| wire bit | goes to | via | polarity |
+|---|---|---|---|
+| `PTR_BTN` bit0 / `SW_STATE` bit4 | CIA-A PA6 (port 0), PA7 (port 1) | `am_chipset_fire_pins(chipset, 0xC0u, …)` | **active low** — node012E `/FIR0 /FIR1` |
+| `PTR_BTN` bits 1-2; `SW_STATE` bit5 | pot pins LY/LX (port 0), RY/RX (port 1) | `am_chipset_pot_pins` | **active low** — *"0 = pulling low / pressed"* |
+| `SW_STATE` bits 0-3 | the four direction pins | `am_chipset_joy_pins` | **active low** — *"An open switch reads as 1"* (node0183) |
+| `PTR_DX` / `PTR_DY` | the same four pins, expanded | `am_chipset_joy_pins`, once per distinct state | — |
 
-**6. The bit → seam routing, tabulated (C-5)** — the mapping whose
-mis-statement this release's own Gate 0 record nearly shipped:
+The wire says **1 = pressed/closed** on every type; **the model inverts on all
+three surfaces.**
 
-| wire bit | goes to | via |
-|---|---|---|
-| `PTR_BTN` bit0 / `SW_STATE` bit4 (left, fire 1) | CIA-A PA6 (port 0) or PA7 (port 1) | `am_cia_port_a_input_bits(cia, 0xC0u, …)` |
-| `PTR_BTN` bit1 (right), bit2 (middle); `SW_STATE` bit5 (button 2) | pot pins LY/LX (port 0) or RY/RX (port 1) | `am_chipset_pot_pins` |
-| `SW_STATE` bits 0-3 (forward, back, left, right) | the four direction pins | `am_chipset_joy_pins` |
-| `PTR_DX` / `PTR_DY` | the same four pins, as an expanded phase sequence | `am_chipset_joy_pins`, once per distinct state |
-
-**7. ONE model, owning all four pot pins and both ports (B-2, C-2).**
+**6. One model, owning all four pot pins and both ports.**
 `am_chipset_pot_pins` writes the **whole** four-bit register
 (`am_chipset.c:3635`), so two per-port instances would clobber each other;
-`am_chipset_joy_pins` is already per-port (`base = port * 4u`), so the
-clobbering is specific to the pot pins. **The port is selected by TYPE**:
-`PTR_*` addresses the pointing device's port, `SW_STATE` the switch device's.
-**The wire carries no port or device index** — a real property of a frozen
-format, stated here because it is nowhere else. Each of the two ports is
-declared once at `bind` time; revision 2's "per-port descriptor" and "one
-constant" are reconciled as **two constants, one per device**.
+`am_chipset_joy_pins` is already per-port. **The port is selected by TYPE** —
+the wire carries no device index, a real property of a frozen format.
 
-**8. THE WRITE CADENCE, NORMATIVE (B-f).** **The model presents the full pin
-state of both ports on every sample it receives, not only on change.** At
-~125 samples/s that is ~375 whole-register writes per second and costs
-nothing. It closes three hazards at once:
-- **Machine RESET.** `am_chipset_reset` sets `pot_pin = 0x0F` and
-  `joy_pins = 0xFF` (`am_chipset.c:794-804`); `am_cia_reset` is `am_cia_init`
-  and sets `port_a_input = 0xFF` (`am_cia.c:39`, `:434-443`). A guest `RESET`
-  therefore clears every held button on all three surfaces — **and Kickstart
-  executes `RESET` on the ordinary boot path**. Under "on change" a held
-  button would be released for ever; under this cadence it heals within one
-  sample. The disk sense lines survive because ADR-0055 D3 re-derives them
-  before every PRA read, pinned by `test_disk_sense.c` case 9; **the buttons
-  have no such refresh, and this is the substitute.**
-- **The §15.6 mirror — and ADR-0034 D9.4 has already rejected this shape
-  once, in this document.** To compose a whole-register write the model holds
-  a shadow of `pot_pin`, whose owner is `am_chipset_t`. D9.4 records a
-  model-side mirror that *"counted bits clocked while no receiver was bound …
-  and a model reset zeroed it while the receiver kept its phase"*, repaired
-  by **asking the owner**. **That repair is not available here without a new
-  public accessor** — the chipset exposes no reader for `pot_pin` or
-  `joy_pins` (its only getter of that shape is `am_chipset_serial_tx`), and
-  adding one would be a §6.3 surface change to ADR-0033. **So the argument is
-  the cadence, not sole-writership:** a shadow re-asserted in full on every
-  sample cannot drift observably, because it is overwritten before any guest
-  read can follow a divergence. D9.4's own rejected alternative was a mirror
-  *preserved across resets*; this one is **re-derived from the wire** every
-  sample and is not preserved at all.
-- **The gap bound.** It makes "one sample" a real bound rather than a hope.
+**7. §15.6, RE-ARGUED FROM OWNERSHIP RATHER THAN FREQUENCY (C-2).** Revision
+3 defended a model-side `pot_pin` *mirror* by saying the cadence re-asserts it
+before any divergence can be observed. **That defended a violation that does
+not exist.** `pot_pin` is documented as *"the EXTERNAL drive on each pot pin"*
+(`include/aminds/am_chipset.h:2300`): it is the **sink for what the external
+device is doing**, and the pointing model is that device. The model is the
+field's owner, not its mirror, and D9.4's rejected construct — a model-side
+copy of state owned by `am_cia_t` — has no counterpart here. *(Revision 3's
+alternative (G) compounded the error by asserting that no reader exists. It
+does: the header carries **eight** `const am_chipset_t *` accessors, and
+`am_chipset_custom_read(POTGOR)` already returns the pin levels when OUT is
+clear — asserted at `tests/machine/test_ports.c:360-366`. (G) is withdrawn as
+an alternative, because the premise it rejected was false.)*
 
-**9. THE GAP RULE, AND ITS COST TO THE KEYBOARD (B-3, B-e).** The bridge
-detects a gap on the packet **after** the loss and records nothing about the
-lost one, so the lost TYPE is unknowable and any family-specific rule is
-unimplementable. The rule is therefore family-independent: **on any SEQ gap,
-release-all for the keyboard's held set and clear the pointing device's
-button and switch state, then resynchronise; no motion is ever synthesised.**
-Resynchronisation is bounded because `PTR_BTN`, `SW_STATE` and the cadence of
-A1.2(8) make the next sample absolute: **a button can be wrong for at most
-one sample period, ~8 ms at 125 Hz** (C-4).
+**8. THE WRITE CADENCE, IN FIELDS (B-3, B-4, B-6).** Revision 3 said "every
+sample the model receives". **The model does not receive samples one at a
+time**: the poll and the tick run on the field hook
+(`src/hal/rpi4/main.c:1583-1588`, `AM_KS_FIELD_US 19967u`, **50.08 fields/s**),
+so packets arrive in bursts and every bound expressed in samples was wrong.
+Restated:
 
-**The consequence, which revision 2 asserted away.** One SEQ counter over one
-link plus release-all on any gap means **any lost or corrupted pointing
-packet releases every held key.** Before A1 the link was idle between
-keystrokes; after it, ~375 packets/s at 16.3 % duty. **This amendment does
-not claim the keyboard half is unchanged.** Registered as an exposure with an
-owner and a trigger (A1.5). **A per-family SEQ was considered** — it needs a
-bit the frame does not have spare, and splitting SEQ would weaken the
-keyboard's own gap detection — **and is deferred, not dismissed**, with the
-trigger being any observed phantom release on hardware.
+> **The model presents the full pin state of BOTH ports on every field tick**,
+> whether or not any packet arrived, and whether or not anything changed.
 
-**10. THE CPI CONVERSION, WITH ITS RESIDUAL (B-c).** The Amiga counter is
-**200 pulses per inch** (node0181: *"about 200 count pulses per inch"*). The
-RP2040 converts from its device's CPI **and carries the remainder across
-reports**: `acc += delta * 200; out = acc / cpi; acc -= out * cpi`. Without
-the accumulator, ×0.2 at 1000 CPI with per-report truncation makes slow
-motion produce **zero** displacement and biases all motion in one direction —
-guest-observable, and §7.3's first priority. A device whose CPI cannot be
-determined is declared at 400 CPI and **the firmware logs the assumption**.
+That is **four whole-register writes per field** — `pot_pins` once (it carries
+both ports), `joy_pins` once per port, `fire_pins` once — ≈ **200 writes per
+second**, and it closes three hazards at once:
 
-**11. SATURATION AND A NORMATIVE REPORT RATE (B-d).** The int8 payload
-**saturates at ±127**; it never wraps. And the report rate that makes ±127
-sufficient is stated as a requirement rather than left inside an arithmetic
-example: **the firmware sends at least 100 samples per second whenever the
-device is moving.** At 50 Hz one sample could carry 152 counts, which without
-saturation wraps and **reverses direction**.
+- **Machine RESET.** `am_chipset_reset` sets `pot_pin = 0x0F`,
+  `joy_pins = 0xFF` (`am_chipset.c:794-804`); `am_cia_reset` (`am_cia.c:55`)
+  is `am_cia_init` (`:15`) and sets `port_a_input = 0xFF` (`:39`). Kickstart
+  executes `RESET` on the ordinary boot path, so a held button **heals within
+  one field** rather than being released for ever. *(Revision 3 cited
+  `am_cia.c:434-443` for the reset; that range is the comment block above
+  `am_cia_port_a_input_bits`. Corrected, C-8.)*
+- **The re-assertion of the sink** after those three other writers clobber it.
+- **The gap bound**, which is now a real bound: see (10).
 
-**12. The port is a declared convention** (A1.2(7)), taken at `bind` time.
-The AHRM names both ports and fixes neither as the mouse's; the RKRMs are not
-in the local corpus, a recorded and dated project condition; node000A names
-the software stack and not the port.
+**9. THE UNPOPULATED PORT (B-6).** Presenting *both* ports makes this
+normative, and R0471 ships exactly this case — one device, one empty port.
+**A port with no device is presented in its reset posture**: its `pot_pin`
+bits **1**, its `joy_pins` nibble `0xF`, its PA bit **1**. Every one of those
+reads as *open / not pressed* (node0183 *"An open switch reads as 1"*;
+`pot_pin` *"0 = pulling low"*; `/FIRn` active low), which is what an empty
+connector is. Writing 0 would assert an absent device's buttons for ever.
+
+**10. THE GAP RULE, AND ITS BOUND IN FIELDS (B-3).** The bridge detects a gap
+on the packet **after** the loss and records nothing about the lost one, so
+the lost TYPE is unknowable and any family-specific rule is unimplementable.
+**On any SEQ gap: release-all for the keyboard's held set, clear the pointing
+device's button and switch state, resynchronise; no motion is ever
+synthesised.** A button can therefore be wrong for **at most one field plus
+one report interval — ≈ 19.967 ms + ≈ 8 ms ≈ 28 ms**, not the "~8 ms" revision
+3 quoted in three places from a 125 Hz figure that describes the *wire*, not
+the model's service rate.
+
+**Its cost to the keyboard, stated rather than asserted away.** One SEQ over
+one link plus release-all means **any lost pointing packet releases every held
+key**; the link goes from idle-between-keystrokes to ~375 packets/s at 16.3 %
+duty. Registered as an exposure (A1.5). A per-family SEQ was considered: it
+needs a frame bit that does not exist and would weaken the keyboard's own gap
+detection. **Deferred, not dismissed**, with the trigger being any phantom
+release observed on hardware.
+
+**11. THE CPI CONVERSION, ITS RESIDUAL, AND HOW THE TWO MEET (B-c, C-6).**
+The Amiga counter is **200 pulses per inch** (node0181). The RP2040 converts
+from its device's CPI and **carries the remainder across reports**:
+`acc += delta * 200; out = clamp(acc / cpi, -127, +127); acc -= out * cpi`.
+**The clamp feeds back into the accumulator**, so counts removed by saturation
+are **retained and delivered next report** — motion delayed, never lost. The
+residual is **cleared on device unmount** and at no other time: attempt 2's
+suggestion to clear it on a SEQ gap is **not implementable**, because the link
+is unidirectional (contract §1) and the RP2040 never learns that a gap
+occurred. A device whose CPI cannot be determined is declared at 400 CPI and
+the firmware **logs** the assumption.
+
+**12. SATURATION AND AN UNCONDITIONAL REPORT FLOOR (B-4).** The int8 payload
+**saturates at ±127** and never wraps. And the floor is **not** conditioned on
+motion: **the firmware sends a sample at least every 8 ms while a device is
+attached**, moving or still. Revision 3 wrote *"whenever the device is
+moving"* — which defeats the three hazards (8) exists to close, since a
+stationary device with a held button after a `RESET` would be released and
+never restored.
+
+**13. The ports are a PAIR (C-10).** Two constants, one per device, taken at
+`bind` time: which device occupies port 0 (left, J12, `JOY0DAT`/`POT0DAT`) and
+which port 1 (right, J11). The AHRM names both ports and fixes neither; the
+RKRMs are absent by a recorded, dated project condition; node000A names the
+software stack and not the port.
+
+**14. ADR-0033 D9's coherence question, half-answered rather than handed over
+open (C-9).** The cadence has changed the facts: the model now rewrites
+`pot_pin` every field and never touches `pot_open`/`pot_target`, so after any
+`am_chipset_reset` the two views are incoherent until the next POTGO write.
+**A1 leans to ENFORCING coherence** — the model that drives `pot_pin` should
+also present the matching `pot_target`/`pot_open` for a digital button (a
+closed switch is a low resistance; node010D) — because leaving them
+inconsistent makes a guest that reads POTGOR and POTxDAT see two different
+devices. Francesco's to decide; A1 states which way it leans and why.
 
 ### A1.3 — Evidence and acceptance
 
-**The margin figure of revision 1 stays withdrawn.** The input path is polled
-and ticked from the **field** hook (`main.c:1585-1587`, `AM_KS_FIELD_US
-19967u`, ~50 calls/s), not the drain hook. What the cadence bounds is
-**latency, not counts**: the model expands each displacement into its full
-phase sequence inside one tick, calling `am_chipset_joy_pins` once per
-distinct pin state, so no transition is lost **for displacements**.
-
-**The bound, with its video standard stated (C-8).** node010A derives its
+**The bound, at the shipping machine's standard (C-4).** node010A derives its
 ceiling at `.017 sec` — **NTSC**. The shipping machine is **PAL**: with the
-project's own field period (`AM_TIMING_CCK_PER_FRAME_PAL / AM_TIMING_CCK_HZ_PAL`
-= 19 967 µs), the same derivation gives 128 / 200 / 0.019967 = **32.1 in/s →
-6,411 transitions per second per axis**, against 7,529 at NTSC. **The 7,600
-figure used throughout is therefore conservative, not wrong** — and at ~50
-ticks/s one tick carries at most 7,600 / 50.08 ≈ **152 transitions per axis**.
+project's own field period (19 967 µs), 128 / 200 / 0.019967 = **32.05 in/s →
+6,411 transitions per second per axis**, against 7,529 at NTSC. Per field that
+is **exactly 128 transitions per axis** — the counter's own 8-bit range, which
+is the derivation's own premise arriving back where it started. *(Revision 3
+wrote "152 per axis", dividing an NTSC-rounded 7,600 by a PAL field rate: a
+mismatched pair. Corrected.)* The 7,600 figure used elsewhere is therefore
+**conservative on PAL**, and is retained only where a worst case is wanted.
 
-**Where "no transition is lost" is FALSE, stated rather than left to be found
-(C-6).** It holds for displacements. It does **not** hold for `SW_STATE`: a
-diagonal joystick press changes **both pins of one pair**, a phase delta of 2,
-and ADR-0033's **CC-35** already governs that case — the counter moves ±2 and
-the sign is the convention's. **This amendment accepts CC-35 rather than
-presenting the two single-pin intermediate states**, because inventing an
-intermediate order would assert a sample order the sources do not state, which
-is the very thing CC-35 was raised to avoid.
+**What the cadence bounds is latency, not counts:** the model expands each
+displacement into its full phase sequence inside one tick, calling
+`am_chipset_joy_pins` once per distinct pin state. **For `SW_STATE` that
+sentence is false, and ADR-0033's CC-35 governs (C-11):** a diagonal press
+changes both pins of a pair, a phase delta of 2. A1 **accepts CC-35**, on D3's
+own two reasons rather than a new one — for the JOYSTICK observable the choice
+is invisible, because Table 8-3 reads only the low two bits, which are exact
+either way; and presenting intermediates would have to assert the very sample
+order the sources do not state.
 
 **Acceptance owed by the Gate 3 addendum.**
 1. `am_packet.h` named normative; the contract document's §6 block annotated
-   as a copy; the three frozen release `specs/` copies listed as historical
-   and **left byte-identical**.
-2. Round-trip host tests over the five new types, including ARG `0x80` and
-   `0x7F`, and **that the new types are not `0x7F`-masked**.
-3. **The bound bites**: `TYPE = 0x0A` rejected and counted as `bad_frame`.
+   as a copy; the three frozen release `specs/` copies listed as historical and
+   **left byte-identical**.
+2. Round-trip tests over the five new types, ARG `0x80`/`0x7F` included, and
+   that the new types are **not** `0x7F`-masked.
+3. The bound bites: `TYPE = 0x0A` rejected and counted.
 4. A structural guard pinning the type set across the two live spellings.
-5. The gap rule tested on both families: keys released, pointing state
-   cleared, **no motion synthesised**, and the one-sample bound measured.
-6. `PTR_STATUS` detach tested: a held button released.
-7. The CPI residual tested: 1000 CPI, slow motion, **non-zero** output and no
-   cumulative drift over 10,000 reports.
-8. Saturation tested at ±127 with no wrap.
-9. **RESET tested**: a held button, a guest `RESET`, and the button restored
-   within one sample.
-10. A mutation set showing each new clause bites, each mutation verified to
-    have changed the file before its result counts.
+5. The gap rule on both families, with the **28 ms** bound measured.
+6. `PTR_STATUS` detach releases a held button.
+7. The CPI residual: 1000 CPI, slow motion, **non-zero** output, no drift over
+   10,000 reports; and **saturation feeding back into the accumulator**.
+8. **RESET**: a held button, a guest `RESET`, restored within one field.
+9. **The empty port**: its three surfaces read *open* on every field.
+10. A mutation set showing each clause bites, each mutation verified to have
+    changed the file before its result counts.
 
-**What Gate 4 measures (C-7):** the field hook's **sustained cadence under
-load** and the **input-to-guest latency** — not a "delivered presentation
-rate", which is a function of how fast the tester moves their hand.
+**What Gate 4 measures (C-7):** the field hook's sustained cadence under load
+and the input-to-guest latency — not a rate that is a function of the tester's
+hand.
 
 ### A1.4 — Alternatives
 
 - **(B) Packet v2** — declined for now; it changes the framing loop on both
-  codebases and the budget shows the packing is not needed. v2 stays in
-  reserve.
-- **(C) A second link** — no contract change, but it spends the Pi's pin
-  budget, and R0470's second sitting proved the receive pin already
-  contended. *(That fact is now also connected to the link this amendment
-  loads tenfold — see A1.2(9).)*
-- **(D) Widen `am_kbd_event_t`** — rejected: the keyboard model is the
-  guest-observable contract *of a keyboard*.
+  codebases and the budget does not need the packing. v2 stays in reserve.
+- **(C) A second link** — spends the Pi's pin budget, and R0470's second
+  sitting proved the receive pin already contended. That fact is now also
+  connected to the link this amendment loads (A1.2(10)).
+- **(D) Widen `am_kbd_event_t`** — the keyboard model is the guest-observable
+  contract *of a keyboard*.
 - **(E) Send phase transitions rather than displacements** — rejected on the
-  budget. **Corrected (C-9):** 7,600/s is **per axis**, so a diagonal gives
-  ~15,200/s × 5 bytes = **76,000 B/s against 11,520 — over by 6.6×**, not the
-  3.3× revision 2 computed from a per-axis figure used as a total. Conclusion
-  unchanged.
-- **(F) A masked `am_chipset_pot_pins`** — rejected under §6.5: a §6.3 change
-  to a ratified seam where one model solves the same problem.
-- **(G) A public reader for `pot_pin`, to "ask the owner" as D9.4 does** —
-  rejected for this release: it is a §6.3 surface change to ADR-0033 and a
-  third ratification item, where the cadence of A1.2(8) closes the same
-  hazard with no new surface. **Recorded as the repair to reach for if the
-  cadence argument ever fails.**
+  budget: 7,600/s is **per axis**, so a diagonal gives ~15,200/s × 5 bytes =
+  **76,000 B/s against 11,520 — over by 6.6×**.
+- **(F) A masked `am_chipset_pot_pins`** — a §6.3 change to a ratified seam
+  where one model solves the same problem (§6.5).
+- **(G) WITHDRAWN.** Revision 3 offered "a public reader for `pot_pin`, to ask
+  the owner as D9.4 does" and rejected it because no reader exists. **The
+  premise was false** (eight `const` accessors; POTGOR already reads the
+  pins), and the alternative is moot anyway: by A1.2(7) the model **is** the
+  owner, so there is nobody to ask.
 
 ### A1.5 — Register
 
 - **ADR-0033's two fired triggers** — D3's seam contract (restate and
-  measure) and D9's harness coherence. Owners: Francesco.
-- **The keyboard's new exposure to pointing traffic** (A1.2(9)): one SEQ, one
-  link, release-all on any gap. Owner: Francesco; **trigger: any phantom key
-  release observed on hardware**; the deferred mitigation is a per-family SEQ.
-- **PA6/PA7 are a cache, not a derivation (C-10)**: unlike bits 2-5, which
-  ADR-0055 D3 re-derives before every PRA read, the button bits are refreshed
-  at the model's cadence and are stale for up to one sample. Owner:
-  Francesco; trigger: a guest observed to read a stale button.
-- **The batched-expansion convention**: counts identical, arrival times
+  measure), D9's harness coherence (A1 leans to enforcing; A1.2(14)). Owner:
+  Francesco.
+- **The keyboard's exposure to pointing traffic** (A1.2(10)). Owner:
+  Francesco; trigger: any phantom key release on hardware.
+- **PA6/PA7 are a cache, not a derivation** — unlike bits 2-5, which ADR-0055
+  D3 re-derives before every PRA read (pinned by `test_disk_sense.c` case 9),
+  the button bits are refreshed at the model's field cadence. Owner:
+  Francesco; trigger: a guest observed reading a stale button.
+- **Mixed-version deployment is not survivable** (A1.2(4)): the Pi and the
+  RP2040 upgrade together. Owner: R0471's Gate 1.
+- **The batched-expansion convention** — counts identical, arrival times
   within the field not. Owner: Francesco; trigger: hardware evidence.
-- **CC-35 accepted for the joystick diagonal** (A1.3). Owner: Francesco;
-  trigger: a source stating the sample order.
+- **CC-35 accepted for the joystick diagonal.** Owner: Francesco; trigger: a
+  source stating the sample order.
 - **The light pen and paddles are the named future claimants of `pot_pin`**
-  (C-3): ADR-0033 D9 records them as riding the same seams, so a single
-  pointing model either hosts them later or yields to a second owner. Owner:
-  R0471's Gate 1; trigger: a light-pen release.
-- **The CPI default** when a device declares none. Owner: R0471's Gate 1.
-- **`am_hid_mount` needs a device class**; and its *"four interfaces per
-  device"* comment sits against `main.c`'s record that one keyboard
-  *"routinely presents three"* — the two readings are reconciled at Gate 1
-  (C-12). Owner: R0471's Gate 1.
-- **§16.4 ordering between the two families over one link** — unaddressed
-  here, and named so it is not mistaken for decided. Owner: R0471's Gate 1.
+  (ADR-0033 D9). Owner: R0471's Gate 1; trigger: a light-pen release.
+- **Carried into Gate 1 intact (C-12):** §16.4 ordering between the two
+  families over one link; `am_hid_mount`'s device class against `main.c`'s
+  *"routinely presents three"* reading of `CFG_TUH_HID 4`; and the CPI
+  default.
 
 ### A1.6 — Decisions for Francesco
 
-1. **Ratify A1 revision 3 and ADR-0055 Amendment A1 together** — or name the
+1. **Ratify A1 revision 4 and ADR-0055 Amendment A1 together** — or name the
    alternative.
-2. **ADR-0033 D9's coherence obligation**: does the model **enforce**
-   coherence between `pot_pin` and `pot_target`/`pot_open`, or does it stay
-   stated-not-enforced? The session has provisionally taken the conservative
-   branch.
-3. **The controller port** each device occupies (A1.2(12)).
+2. **ADR-0033 D9's coherence obligation**: A1 leans to **enforcing** it
+   (A1.2(14)), and says why. His to settle.
+3. **The controller ports, as a pair** (A1.2(13)): which device on port 0 and
+   which on port 1.
 4. **The keyboard's new exposure** (A1.5): accept it with the deferred
    per-family SEQ, or require the mitigation now.

@@ -417,7 +417,7 @@ literal mask, the masks disjoint:
 | caller | literal mask | reaches |
 |---|---|---|
 | `am_chipset_disk_sense` | `0x3Cu` | PA2–PA5, the disk sense lines (unchanged) |
-| `am_chipset_button_input` | `0xC0u` | PA6, PA7 — the fire buttons and the left mouse button |
+| `am_chipset_fire_pins` | `0xC0u` | PA6, PA7 — the fire buttons and the left mouse button |
 
 **The second caller is named, not described (C-1).** D5's idiom is a counted
 set of **named** functions and `check_disk_sense_structure.sh` attributes by
@@ -436,9 +436,31 @@ legs are **unchanged**: `port_a_input` assigned only in `am_cia.c`;
 ### A1.2 — What must change with it
 
 1. **`tests/check_disk_sense_structure.sh` clause (2)** becomes a
-   counted-writer-set of **two** named functions with their two literal masks,
-   still failing on any third reference and still rejecting a cast. The idiom
+   counted-writer-set of **two PAIRS**, each pair binding one named function
+   to one literal mask — **`am_chipset_disk_sense` with `0x3Cu` and
+   `am_chipset_fire_pins` with `0xC0u`, and no other combination of the two**.
+   It still fails on any third reference and still rejects a cast. The idiom
    is unchanged; only the admitted set grows by one, deliberately and by name.
+
+   **The pairing is normative, not incidental (B-2).** An earlier wording said
+   "two named functions with their two literal masks", which admits a
+   set-to-set reading under which `am_chipset_disk_sense(…, 0xC0u, …)` passes
+   — **the disk derivation writing the fire buttons**, which is exactly what
+   A1.3 rejects *"outright"* and what D5 exists to prevent.
+
+   **What the guard does today, read rather than assumed.** It does **not**
+   pair them. It applies two *independent* filters to the same reference set:
+   the referencing function must be `am_chipset_disk_sense`
+   (`check_disk_sense_structure.sh:172-174`), and — separately — every mask
+   argument must be the literal `0x3Cu` (`:189-191`). Under one admitted
+   caller the two are indistinguishable from a pairing, which is why the
+   distinction has never mattered. **With two callers they are not**: the mask
+   filter as written would demand `0x3Cu` of `am_chipset_fire_pins` too and
+   reject it outright. So the guard must be *rewritten* to test pairs, not
+   merely *extended* — and the amendment says so rather than claiming the code
+   already does it. *(An earlier wording of this paragraph asserted exactly
+   that, and was false: a citation defect inside the sentence repairing a
+   citation defect.)*
 2. **`tests/machine/test_disk_sense.c` case 11** gains the complementary
    assertion: `am_cia_port_a_input_bits` with mask `0xC0u` **never changes bits
    0–5**, over all 256 values — the mirror of the existing `0x3Cu` sweep, which
