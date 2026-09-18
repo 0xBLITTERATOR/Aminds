@@ -103,6 +103,16 @@ false criterion, not a weak one.
 UART → RPi4 → Aminds → a guest that reads keystrokes* — and **the agent stops at
 C8**, as R-e's brief instructs.
 
+> **STATUS AS OF 2026-09-18, after four sittings: ACCEPTED.** Francesco typed a
+> full sentence at the Kickstart `1>` prompt and AmigaDOS answered it
+> (photograph; `## Gate 4, fourth sitting` below). C1–C8 were discharged at
+> Gate 3; **the end-to-end acceptance is not one of them** — it is the thing
+> only the board can produce, and it is now produced. The three sittings before
+> it were costed by a false row in this release's own validation plan, corrected
+> in place there and explained in the fourth sitting's section. **One item is
+> registered and is not this release's to fix: R-KB3**, the `/KBRST` line that
+> the model asserts and nobody reads.
+
 ## Gate 3 — DONE 2026-09-18, and the agent has stopped
 
 `docs/gate3.md`. One source file, one new header, one guard, one `verify` entry;
@@ -208,6 +218,11 @@ ever arrived. The release is neither accepted nor refuted by this sitting.
 §1.2 so a third sitting cannot repeat it. **Next: a third sitting — Francesco's
 alone.**
 
+*(Read forward, 2026-09-18: the wire diagnosis above was right and the fix
+worked — the echo stopped. What this section could not know is that the
+counters it relies on cannot distinguish a dead link from a live one; see the
+fourth sitting. The release was **accepted** at the fourth.)*
+
 **The poll site: a local `ks_field` composed in `main.c`, passed only to the
 Kickstart run.** Every seam `guest_run_kickstart` offers is already occupied —
 `on_field` by `gov_field_paced`, `drain` by `audio_drain_cb` at 32 steps,
@@ -286,7 +301,15 @@ owns it, with its own owner and trigger.
 
 **R-KB1 stands, and the release is neither accepted nor refuted.** Not one
 valid packet has ever reached the bridge, so the model, the binding to CIA-A
-and the serial clocking into the guest remain unexercised. What three sittings
+and the serial clocking into the guest remain unexercised.
+
+> *(Read forward, 2026-09-18 — and this paragraph's premise was wrong.* **"Not
+> one valid packet has ever reached the bridge" did not follow from the
+> evidence.** *The four counters at `false/0/0/0` are also the signature of a
+> keyboard that works, plugged in before power-on: `present` is set only by a
+> STATUS attached emitted at USB mount time, and keystrokes never consult it.
+> This sitting may well have been working. The fourth sitting settled it —
+> **accepted** — and R-KB1 is discharged there.)* What three sittings
 have proved cumulatively: the prepared diskette boots to a live CLI
 (photographed); the UART receive path, this release's per-frame poll and the
 bridge's framing and rejection accounting all work; and the diagnostic added
