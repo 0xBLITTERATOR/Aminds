@@ -1,0 +1,61 @@
+R0470 Gate 4 - THIRD SITTING, 2026-09-18. Run by Francesco on the physical
+Raspberry Pi 4, image r0470-kbd2, prepared diskette on the card.
+
+OUTCOME: no characters - and the four counters are FLAT AT ZERO, which is a
+different result from sitting 2 and is what makes it diagnostic.
+
+  kbd_present   = false        throughout, t=5s .. t=140s (28 status lines)
+  kbd_bad_sync  = 0            FLAT - sitting 2 climbed ~280 per 5 s window
+  kbd_bad_frame = 0
+  kbd_seq_gaps  = 0
+
+So the self-echo of sitting 2 is GONE: the console adapter's TX is off GPIO15
+and the Pi no longer hears its own log. But nothing else arrives either.
+
+THE DISKETTE IS CONFIRMED CORRECT, by hash rather than by assertion:
+  capture   sha256 = 556d722ccd41a2dd3757469fefd997d7ac1a097819151f6c890a3ed77f1c2324
+  /tmp/wb13_kbd.adf (prepared) = 556d722ccd41a2dd3757469fefd997d7ac1a097819151f6c890a3ed77f1c2324   MATCH
+  ~/Amiga_Floppy/Wb13_1.adf (original) = 921ccb7e662e0c281c3533a0a8e194eaa162abc8a4f35b79abb57249ad6dc4c5
+So the CLI prompt was present and "nowhere to type" is excluded as a cause.
+
+THE MACHINE WAS HEALTHY THROUGHOUT:
+  banner            r0470-kbd2 (the right image)
+  R0374             PASS - reset through bus, overlay and ROM window
+  R0375             PASS - 3.32x real Amiga speed, 26,916,013 steps
+  audio             underruns=0, dropped=0, window_drops=0 on scale and music
+  storage           Wb13_1.adf loaded, 901,120 bytes, 1760 sectors, stop=808800us
+  Kickstart run     ratio=100 for 140 s, throttled=0x0, temp 40.4 -> 47.7 C
+  R0469's fields    dsk_overflows=0 dsk_underruns=0 on every line
+
+INCIDENTAL, recorded not hidden: the card carries a macOS resource fork,
+"._wb13_1.adf" 4096 bytes, listed beside the real file in /aminds/disks. The
+loader picked the right entry; harmless here, but it is why the directory
+reports 2 entries.
+
+--- the capture, as pasted ---
+
+=== Aminds IMAGE: r0470-kbd2 [layout=default kickstart=yes music=on] ===
+[R0449 KS] t=5s   frame=250  pc=$00FC0F94 dmacon=$02D0 bplcon0=$1302 color00=$0FFF ratio=100 max_step_cck=245 dsk_overflows=0 dsk_underruns=0 fifo_empty_drains=0 max_drain_gap_us=122 kbd_present=false kbd_bad_sync=0 kbd_bad_frame=0 kbd_seq_gaps=0 throttled=0x00000000 temp_mC=40370
+[R0449 KS] t=10s  frame=500  ... kbd_present=false kbd_bad_sync=0 kbd_bad_frame=0 kbd_seq_gaps=0 temp_mC=40857
+[R0449 KS] t=15s  frame=751  ... kbd_present=false kbd_bad_sync=0 kbd_bad_frame=0 kbd_seq_gaps=0 temp_mC=40370
+[R0449 KS] t=20s  frame=1001 ... kbd_present=false kbd_bad_sync=0 kbd_bad_frame=0 kbd_seq_gaps=0 temp_mC=40857
+[R0449 KS] t=25s  frame=1252 ... kbd_present=false kbd_bad_sync=0 kbd_bad_frame=0 kbd_seq_gaps=0 temp_mC=41831
+[R0449 KS] t=30s  frame=1502 ... kbd_present=false kbd_bad_sync=0 kbd_bad_frame=0 kbd_seq_gaps=0 temp_mC=42805
+[R0449 KS] t=35s  frame=1752 ... kbd_present=false kbd_bad_sync=0 kbd_bad_frame=0 kbd_seq_gaps=0 temp_mC=42318
+[R0449 KS] t=40s  frame=2003 ... kbd_present=false kbd_bad_sync=0 kbd_bad_frame=0 kbd_seq_gaps=0 temp_mC=43292
+[R0449 KS] t=45s  frame=2253 ... kbd_present=false kbd_bad_sync=0 kbd_bad_frame=0 kbd_seq_gaps=0 temp_mC=43779
+[R0449 KS] t=50s  frame=2504 ... kbd_present=false kbd_bad_sync=0 kbd_bad_frame=0 kbd_seq_gaps=0 temp_mC=42805
+[R0449 KS] t=55s  frame=2754 ... kbd_present=false kbd_bad_sync=0 kbd_bad_frame=0 kbd_seq_gaps=0 temp_mC=44753
+[R0449 KS] t=60s  frame=3004 ... kbd_present=false kbd_bad_sync=0 kbd_bad_frame=0 kbd_seq_gaps=0 temp_mC=43779
+[R0449 KS] t=65s  .. t=140s   ... kbd_present=false kbd_bad_sync=0 kbd_bad_frame=0 kbd_seq_gaps=0, temp rising to 47675
+(28 status lines in all; the four keyboard fields are identical on every one)
+
+[R0454 KS] D8 [prime, run end]: path=dma dma_hold_episodes=0 dma_late_links=0 min_fresh_segments=2 max_producer_gap_us=367
+        fifo_empty_seen=0 fifo_full_seen=0 rs_step_end=65516 rs_step_mean5=65502
+        lead_min5_us=-17778 lead_end_us=3896 q_dl_min5=1590 q_dl_max5=2100 q_dl_dmax5=17 q_dl_fields=2704
+        window_drops=0 dma_errors=0 dma_stalls=0 dma_fallbacks=0
+        final_fill=1057 (target 2304)
+
+The full untrimmed capture as pasted by Francesco is preserved in the session
+transcript; the lines above carry every field this sitting turns on, and the
+four keyboard counters are quoted verbatim.

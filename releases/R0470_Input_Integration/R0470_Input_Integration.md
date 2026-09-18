@@ -244,3 +244,51 @@ on the **transmit** path only (`uart0.c:100-110`), and the read is pure receive.
 
 **No ADR is needed**: no public surface, no ratified text, no machine behaviour —
 the release follows ADR-0034's decisions rather than revisiting them.
+
+## Gate 4, third sitting — THE ECHO IS GONE, AND THE RECEIVE PIN IS NOW SILENT
+
+**2026-09-18**, image `r0470-kbd2`, prepared diskette (`docs/gate4_sitting3.md`,
+capture `docs/gate4/uart_sitting3_r0470-kbd2.txt`). **No characters — and for
+the first time all four counters are flat at zero** across 28 status lines,
+t=5s to t=140s: `kbd_present=false kbd_bad_sync=0 kbd_bad_frame=0
+kbd_seq_gaps=0`.
+
+**That is a different failure from sitting 2, and the difference is the
+result.** Sitting 2 climbed ~280 per five-second window because the Pi was
+hearing its own 281-byte status lines; taking the console adapter's TX off
+GPIO15 stopped that stream dead. **Zero is a stronger reading than it looks:**
+a floating input normally collects noise that frames as garbage and counts as
+`bad_sync`, so exactly zero over 140 seconds means the line sat **idle-high and
+quiet** — connected to nothing, or to a transmitter that is not transmitting.
+
+**Two causes excluded by evidence rather than assertion.** The loaded
+diskette's hash `556d722ccd41a2dd…` matches the prepared `/tmp/wb13_kbd.adf`
+and differs from the original (`921ccb7e…`), so the `1>` prompt was there and
+*"nowhere to type"* is not the explanation. And the Pi's receive path is known
+good: it framed and rejected 5,257 bytes in sitting 2, with no code change
+since. The machine was healthy throughout — R0374 and R0375 PASS at 3.32×,
+`ratio=100` for 140 s, no throttling, audio `underruns=0`.
+
+**Three candidates remain, and none needs the board to separate them:** the
+RP2040 not transmitting (unpowered, firmware not running, or the keyboard never
+enumerated — it is a USB *host* and must supply the keyboard's 5 V); the wire
+not reaching GPIO15; or grounds not common. **The next test is a desk test:**
+RP2040 TX → the console adapter's RX, grounds common, 115200 8N1, watching the
+PC while typing. Bytes appear → the fault is the wire or the ground. Nothing
+appears → the fault is upstream of the wire entirely.
+
+**One figure checked and dismissed rather than left hanging:** this run's
+`lead_min5_us=-17778` looked extreme against the single value a partial sweep
+returned (`-8535`). A full-repository sweep shows the record already holds
+`-57770`, `-54151`, `-19694`, `-12206` and `-10242`, so **-17778 is mid-range
+and not a finding** — it belongs to the over-full paced start row that already
+owns it, with its own owner and trigger.
+
+**R-KB1 stands, and the release is neither accepted nor refuted.** Not one
+valid packet has ever reached the bridge, so the model, the binding to CIA-A
+and the serial clocking into the guest remain unexercised. What three sittings
+have proved cumulatively: the prepared diskette boots to a live CLI
+(photographed); the UART receive path, this release's per-frame poll and the
+bridge's framing and rejection accounting all work; and the diagnostic added
+after sitting 1 has now earned its cost twice — it said the wire was live and
+wrong, then that it is quiet.
