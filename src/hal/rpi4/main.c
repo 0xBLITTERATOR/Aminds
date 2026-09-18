@@ -1452,6 +1452,42 @@ static void ks_on_status(void *ctx, uint64_t seconds)
     put_dec((uint64_t)g_audio.fifo_empty_drains);
     uart0_puts(" max_drain_gap_us=");
     put_dec((g_audio.max_drain_gap * 1000000u) / freq);
+    /*
+     * R0470 Gate 4, first sitting (2026-09-18): THE KEYBOARD'S OWN COUNTERS,
+     * on the line a Kickstart run actually prints.
+     *
+     * That sitting produced no characters and the capture could not say why.
+     * These counters existed, but the only place printing them is the R0422
+     * bring-up stage at the end of kernel_main - which a Kickstart run never
+     * reaches, because guest_run_kickstart does not return. So the capture
+     * could not separate "no byte ever arrived" (the wire, the RP2040, the
+     * baud rate) from "bytes arrive and the guest does not see them" (this
+     * release's own wiring). A sitting that cannot diagnose itself spends a
+     * board session to learn nothing, and board sessions are the scarcest
+     * thing this project has.
+     *
+     * They are read through kbd_input_bridge(), which is the bridge the
+     * Kickstart poll actually feeds. main.c's own g_kbd_bridge belongs to the
+     * R0422 stage and is untouched on this path: printing THAT one would have
+     * added four fields that are zero by construction.
+     *
+     * bad_version is deliberately NOT printed. ADR-0034 records that it can
+     * never move in v1 - the version nibble and the frame marker are the same
+     * byte, so a wrong version is rejected as bad_sync at the marker - and a
+     * field that cannot change is a field that says nothing.
+     */
+    {
+        const am_input_bridge_t *kb = kbd_input_bridge();
+
+        uart0_puts(" kbd_present=");
+        uart0_puts(kb->present ? "true" : "false");
+        uart0_puts(" kbd_bad_sync=");
+        put_dec((uint64_t)kb->bad_sync);
+        uart0_puts(" kbd_bad_frame=");
+        put_dec((uint64_t)kb->bad_frame);
+        uart0_puts(" kbd_seq_gaps=");
+        put_dec((uint64_t)kb->seq_gaps);
+    }
     if (am_fb_rpi4_query_health(&temp_mC, &thr)) {
         uart0_puts(" throttled=0x");
         put_hex32(thr);

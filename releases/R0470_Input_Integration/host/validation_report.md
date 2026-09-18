@@ -30,12 +30,21 @@ cd /home/francesco/projects/Aminds
 cmake -B build-rpi4-kickstart -S src/hal/rpi4 \
       -DCMAKE_TOOLCHAIN_FILE="$(pwd)/tools/rpi4-baremetal.toolchain.cmake" \
       -DAMINDS_KICKSTART_ROM=/home/francesco/Amiga_ROM/Kickstart_v1.3_Rev_34.005_A500.rom \
-      -DAMINDS_IMAGE_NAME=r0470-kbd
+      -DAMINDS_IMAGE_NAME=r0470-kbd2
 cmake --build build-rpi4-kickstart -j4
 ```
 
-**Check the banner first in the capture** — `=== Aminds IMAGE: r0470-kbd [...]
-===`. If it says anything else you are looking at the wrong image.
+**The name changed after the first sitting, deliberately.** That sitting's
+capture is in the record under `r0470-kbd`, and this is not that image — it
+carries the keyboard diagnostic the first one lacked. Two different images
+answering to one banner is exactly what the image-name rule exists to prevent,
+so the second sitting gets a name of its own. **It is already built**; the
+commands above are here so it can be rebuilt, not because you must run them.
+
+**Check the banner first in the capture** — `=== Aminds IMAGE: r0470-kbd2 [...]
+===`. If it says `r0470-kbd` you are looking at the **first** sitting's image,
+which has no keyboard diagnostic and cannot tell a dead wire from a defect;
+anything else, and it is not this release at all.
 
 ### 1.2 The wire
 
@@ -106,17 +115,35 @@ nowhere to type and the sitting would prove nothing.
 
 With the `1>` on screen, **type**.
 
+> **Rewritten after the first sitting, 2026-09-18 — and the rewrite is the
+> lesson of it.** The first attempt produced no characters, and **the capture
+> could not say why**: this table told you to read `events=`, a counter printed
+> only by the R0422 bring-up stage, which sits at the end of `kernel_main` and
+> which a Kickstart run **never reaches**, because `guest_run_kickstart` does not
+> return. So the run could not separate a wiring fault from a defect of mine, and
+> a board session went on a question it was not built to answer. **That was my
+> defect, not your cabling.** The status line now carries the keyboard's own
+> counters, read from the bridge the Kickstart poll actually feeds.
+
+Every `[R0449 KS] t=…s` line now ends with:
+
+```
+kbd_present=<true|false> kbd_bad_sync=<n> kbd_bad_frame=<n> kbd_seq_gaps=<n>
+```
+
 | what you see | what it means |
 |---|---|
 | **characters appear at the prompt** | the whole chain works: USB → RP2040 → UART → bridge → model → CIA-A → Kickstart. **That is the release's acceptance, and only you can produce it.** |
-| nothing appears, and the status lines show `events=` moving | bytes are arriving and being decoded, but the guest is not seeing them — the failure is at or after the model, i.e. in this release |
-| nothing appears and `events=` stays 0 | nothing is arriving: the wire, the RP2040, or the UART — not this release |
-| characters appear but wrong / doubled / missing | the keymap or the wire encoding, i.e. R0424's half, not the binding |
+| nothing appears, and **all four stay at `false` / 0 / 0 / 0** | **no byte ever reached the Pi.** The wire, the RP2040's firmware or its power, or the UART pins — **not this release.** This is the outcome that says *check the cabling* |
+| nothing appears, but **`kbd_bad_sync` climbs** | bytes ARE arriving and none of them frames: almost always the baud rate, the wrong pin, or a floating line. Still the wire, but now you know the wire is live |
+| nothing appears, `kbd_bad_sync` is 0 and **`kbd_present=true`** | the bridge is decoding whole packets and the guest still sees nothing — **the failure is at or after the model, which is mine** |
+| `kbd_bad_frame` or `kbd_seq_gaps` climbing | the link is lossy: framing or sequence breaks, i.e. signal quality rather than logic |
+| characters appear but wrong, doubled or missing | the keymap or the wire encoding — R0424's half, not the binding |
 
-**The counters to read** are the R0422 stage's own — but note that stage runs at
-the *end* of `kernel_main` and a Kickstart image never reaches it, so in this
-image they are not printed. **What you have in the Kickstart run is the screen**,
-and that is deliberate: this release's proof is that typing does something.
+**`bad_version` is deliberately not printed.** ADR-0034 records that it can never
+move in v1: the version nibble and the frame marker are the same byte, so a wrong
+version is rejected as `bad_sync` at the marker. A field that cannot change is a
+field that says nothing, and this release has spent the night removing those.
 
 ## 3. The captures template
 

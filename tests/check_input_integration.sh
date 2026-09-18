@@ -140,6 +140,33 @@ else
     FAIL=1
 fi
 
+# --- (5) the sitting can diagnose itself ------------------------------------
+# R0470 Gate 4, first sitting: it produced no characters and the capture could
+# not say why, because the only counters that could have told us are printed by
+# the R0422 stage at the end of kernel_main, which a Kickstart run never
+# reaches. ks_on_status now prints them. This clause exists so that cannot be
+# undone quietly, and so they cannot be re-pointed at the WRONG bridge:
+# main.c's own g_kbd_bridge belongs to the R0422 stage and nothing feeds it on
+# the Kickstart path, so reading it would give four fields that are zero by
+# construction - a diagnostic that cannot diagnose.
+KSSTATUS=$(printf '%s\n' "${CODE}" | awk '/^static void ks_on_status/,/^}/')
+MISS=""
+for F in kbd_present kbd_bad_sync kbd_bad_frame kbd_seq_gaps; do
+    printf '%s\n' "${KSSTATUS}" | grep -q "\" ${F}=\"" || MISS="${MISS} ${F}"
+done
+if [ -z "${MISS}" ]; then
+    echo "  [PASS] ks_on_status prints the four keyboard diagnostic fields"
+else
+    echo "  [FAIL] the Kickstart status line does not print:${MISS} - without them a sitting cannot tell a dead wire from a defect in this release"
+    FAIL=1
+fi
+if printf '%s\n' "${KSSTATUS}" | grep -q 'kbd_input_bridge()'; then
+    echo "  [PASS] they are read through kbd_input_bridge(), the bridge the poll feeds"
+else
+    echo "  [FAIL] ks_on_status does not read kbd_input_bridge() - main.c's own g_kbd_bridge is the R0422 stage's and is fed by nothing here, so those fields would be zero by construction"
+    FAIL=1
+fi
+
 if [ "${FAIL}" -eq 0 ]; then
     echo "  [PASS] the keyboard is bound, polled and ticked, and nothing else moved"
 fi

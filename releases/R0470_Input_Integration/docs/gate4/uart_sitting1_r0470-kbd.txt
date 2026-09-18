@@ -1,0 +1,141 @@
+R0470 Gate 4 — FIRST SITTING, 2026-09-18. Run by Francesco on the physical
+Raspberry Pi 4, image `r0470-kbd`, with the prepared diskette `/tmp/wb13_kbd.adf`
+copied onto the card as /aminds/disks/Wb13_1.adf.
+
+OUTCOME: no characters appeared when he typed, and — this is the finding —
+THE CAPTURE CANNOT SAY WHY. That is a defect in the validation plan I wrote,
+not in his cabling, and it is what the second sitting's image repairs.
+
+WHAT WENT RIGHT, and it is most of the chain:
+
+  - the prepared diskette worked exactly as designed: the guest reached
+    `AMINDS R0470 keyboard sitting - type here, characters should appear.`
+    and a live `1>` CLI prompt (photographed by Francesco). The startup-sequence
+    replacement, the absence of EndCLI, the clean medium - all confirmed on
+    hardware;
+  - the load is clean: `storage: loaded Wb13_1.adf bytes=901120 ... stop=809994us`,
+    sha256 556d722c… (the keyboard diskette's own hash, not the write-test copy's);
+  - **R0469's two fields are printed on every status line and this is their first
+    board sighting**: `dsk_overflows=0 dsk_underruns=0`. The release that made
+    them legible works on the hardware it was written for;
+  - the machine ran 130 s without a fault: ratio=100 throughout, no throttling,
+    R0375 at 3.19x, D8 counters 0/0/3 in the Kickstart window.
+
+WHY IT COULD NOT DIAGNOSE ITSELF. The keyboard bridge's counters — present,
+bad_sync, bad_frame, seq_gaps — existed, but the only code printing them is the
+R0422 bring-up stage at the END of kernel_main, and a Kickstart run never
+reaches it because guest_run_kickstart does not return. So this capture cannot
+separate:
+
+  - "no byte ever arrived" (the wire, the RP2040, its power or its firmware,
+    the baud rate) — which would not be this release's fault at all; from
+  - "bytes arrive and the guest never sees them" — which would be.
+
+The validation plan's own outcome table told Francesco to read `events=`, a
+counter this image never prints. A sitting that cannot diagnose itself spends a
+board session to learn nothing, and board sessions are the scarcest resource
+this project has.
+
+THE REPAIR, made the same morning: ks_on_status now prints
+`kbd_present= kbd_bad_sync= kbd_bad_frame= kbd_seq_gaps=` on every status line,
+read through kbd_input_bridge() — the bridge the Kickstart poll actually feeds,
+not main.c's own g_kbd_bridge, which belongs to the R0422 stage and would have
+printed four fields that are zero by construction. The second sitting's image is
+`r0470-kbd2`.
+
+Verbatim capture follows. It ends at t=130s, where Francesco stopped it.
+
+=== Aminds IMAGE: r0470-kbd [layout=default kickstart=yes music=on] ===
+=== Aminds R0374 - Target Configuration ===
+[BOOT] 1-2 entry reached, .bss cleared; firmware entry EL=2, running at EL1
+[BOOT] 3 building translation tables, enabling MMU + D-cache + I-cache
+[BOOT] 4 MMU and caches ENABLED - this line came through the new mapping
+[BOOT] 5 C environment live, machine model linked
+[BOOT] 6 am_machine_init -> AM_OK
+[BOOT] 7 am_memory_load_rom -> AM_OK
+[BOOT] 8 am_machine_reset -> AM_OK
+
+--- CPU state after reset ---
+D0=00000000 D1=00000000 D2=00000000 D3=00000000 D4=00000000 D5=00000000 D6=00000000 D7=00000000
+A0=00000000 A1=00000000 A2=00000000 A3=00000000 A4=00000000 A5=00000000 A6=00000000
+USP=00000000 SSP=00071234 PC=00FC5678 SR=2700
+
+--- Timing after reset ---
+cck=20  hpos=20  vpos=0  frame=0
+
+--- Expected ---
+SSP=00071234  PC=00FC5678  cck=20  hpos=20  vpos=0  frame=0
+
+*** R0374 PASS: the reset ran through the bus, the overlay
+    and the ROM window, on the target, with MMU and caches on.
+
+=== Aminds R0375 - R0362's timed guest, on this board ===
+20 lines, 26916013 steps, 134782603 colour clocks = 38.000 s of Amiga time
+host wall clock 11.910 s (generic timer at 54000000 Hz) -> this machine runs at 3.19x real Amiga speed on a Raspberry Pi 4,
+built -O3 -mcpu=cortex-a72 -flto, freestanding AArch64, MMU and both caches enabled.
+=== RESULT: ALL CHECKS PASSED ===
+[PMU] midr=0x410FD083 n=6 pmceid0=0x7FFF0F3F pmceid1=0x00000000 probe=ok cntfrq=54000000
+[PMU] cycles=17951187102(w31=0) inst_retired=35024383310(w=8) l1i_refill=302(w=0) l1i=12821841208(w=2)
+[PMU] br_mis=65114290(w=0) br_pred=8750702745(w=2) l1d_refill=735(w=0)
+[PMU] ipc_x100=195 l1i_miss_per_1k_x100=0 l1d_miss_per_1k_x100=0 br_mis_pct_x100=74
+[PMU] health=ok temp_mC=37934 throttled=0x00000000
+
+*** R0375 PASS ***
+
+=== Aminds R0436 - Denise to the VideoCore framebuffer ===
+[R0436] mailbox framebuffer init -> OK (attempt 1)  base=0x000000003E97A000 pitch=2560 640x512@32bpp (granted geometry)
+[R0436] D4: one-message resp=0x0000000080000000 base=0x00000000FE97A000 pitch=2560
+
+=== Aminds R0438 - Paula to the PWM audio device ===
+[R0454] firmware DMA channel mask (tag 0x00060001) = 0x000037F5
+[R0438] PWM audio init -> OK (ring cap=4096)
+[R0454] audio delivery: DMA (mask=0x000037F5 ch=7 DMA-Lite DEBUG.LITE=1) self-test pacing=PASS refetch=not-run fallback=none quiesce_timeouts=0
+[R0438] D5: CM_PWMCTL=0x00000091 (BUSY/running=1) CM_PWMDIV=0x00002000 PWM_CTL=0x00002121 PWM_STA=0x00000002
+[R0447] drain rate over the ~3 s = 55722 pairs/s
+[R0438] paced ~3s with the audio sink attached: produced=171262 drained=167936 underruns=0 dropped=0 PWM_STA=0x00000600
+
+=== Aminds R0447 LISTEN - C-major scale, paced, with the flip ===
+[R0447 LISTEN] fifo_empty_drains=0 max_drain_gap_us=44 paced ratio=100 ring_dropped=0 produced=554202 drained=554119 ring_fill_after_prints=83 underruns=0 rs_step=65515 half_pairs=0 PWM_STA(after)=0x00000600
+[R0454 scale] D8 [prime, run end]: path=dma dma_hold_episodes=0 dma_late_links=0 min_fresh_segments=5 max_producer_gap_us=44
+        fifo_empty_seen=0 fifo_full_seen=0 rs_step_min=65453 rs_step_max=65742 rs_step_min5=65453 rs_step_max5=65526
+        lead_min5_us=9118 lead_end_us=10915 q_dl_min5=1665 q_dl_max5=1687 q_dl_dmax5=2 q_dl_fields=200 window_drops=0 dma_errors=0
+[R0454 D8.10] R-AD3 FIFO depth: FULL1->EMPT1 = 568 us, method=cpu-fill
+        [health after the scale] temp_mC=37934 throttled=0x00000000
+
+=== Aminds R0459 MUSIC - Wagner, Ride of the Valkyries (4 voices, stereo, 30 s) ===
+[R0459 MUSIC] fifo_empty_drains=0 max_drain_gap_us=55 paced ratio=100 ring_dropped=0 produced=1660015 drained=1659786 underruns=0 rs_step=65510 PWM_STA(after)=0x00000600
+[R0454 music] D8 [prime, run end]: path=dma dma_hold_episodes=0 dma_late_links=0 min_fresh_segments=5 max_producer_gap_us=55
+        [health after the music] temp_mC=42805 throttled=0x00000000
+
+=== Aminds R0449 - Kickstart 1.3 cold start === ROM 262144 bytes, sha256 ee05862d8102a084... (checked at configure time), reset PC=$00FC00D2
+[R0449 KS] LED: CIA-A PA1 pin=1 at reset
+[R0463] sd: fw=1779362425 emmc2=0Hz measured=99997560Hz power0=1
+[R0463] sd: signaling 1v8=0
+[R0463] sd: init ok base=100000000Hz mbox=0 id=400000Hz data=25000000Hz ver=2 ocr=C0FF8000 rca=000021DF us=4594
+[R0463] storage: entry wb13_1.adf 901120
+[R0463] storage: entry ._wb13_1.adf 4096
+[R0463] storage: 2 entries in /aminds/disks
+[R0463] storage: loaded Wb13_1.adf bytes=901120 clusters=1760 sectors=1760 stop=809994us sha256=556d722ccd41a2dd3757469fefd997d7ac1a097819151f6c890a3ed77f1c2324
+[R0463] sd: inserted df0 generation=0
+[R0454 KS] audio delivery: DMA (mask=0x000037F5 ch=7 DMA-Lite DEBUG.LITE=1) self-test pacing=PASS refetch=not-run fallback=none quiesce_timeouts=0
+[R0449 KS] LED: CIA-A PA1 pin 1->0 at frame 16 cck 1179727
+[R0449 KS] LED: CIA-A PA1 pin 0->1 at frame 16 cck 1179742
+[R0449 KS] LED: CIA-A PA1 pin 1->0 at frame 107 cck 7642872
+[R0449 KS] t=5s frame=250 pc=$00FC0F94 dmacon=$02D0 bplcon0=$1302 color00=$0FFF ratio=100 max_step_cck=245 dsk_overflows=0 dsk_underruns=0 fifo_empty_drains=0 max_drain_gap_us=122 throttled=0x00000000 temp_mC=41831
+[R0449 KS] t=10s frame=500 pc=$00FC0F94 dmacon=$02D0 bplcon0=$1302 color00=$0FFF ratio=100 max_step_cck=245 dsk_overflows=0 dsk_underruns=0 fifo_empty_drains=0 max_drain_gap_us=196 throttled=0x00000000 temp_mC=42805
+[R0449 KS] t=15s frame=751 pc=$00FC0F94 dmacon=$03F0 bplcon0=$A302 color00=$005A ratio=100 max_step_cck=269 dsk_overflows=0 dsk_underruns=0 fifo_empty_drains=0 max_drain_gap_us=362 throttled=0x00000000 temp_mC=43292
+[R0449 KS] t=20s frame=1001 pc=$00FC0F94 dmacon=$03F0 bplcon0=$A302 color00=$005A ratio=100 max_step_cck=138 dsk_overflows=0 dsk_underruns=0 fifo_empty_drains=0 max_drain_gap_us=362 throttled=0x00000000 temp_mC=42805
+[R0449 KS] t=25s frame=1252 pc=$00FE5A68 dmacon=$03F0 bplcon0=$0302 color00=$005A ratio=100 max_step_cck=138 dsk_overflows=0 dsk_underruns=0 fifo_empty_drains=0 max_drain_gap_us=362 throttled=0x00000000 temp_mC=44266
+[R0449 KS] t=30s frame=1502 pc=$00FC0F94 dmacon=$03F0 bplcon0=$A302 color00=$005A ratio=100 max_step_cck=138 dsk_overflows=0 dsk_underruns=0 fifo_empty_drains=0 max_drain_gap_us=362 throttled=0x00000000 temp_mC=44753
+[R0449 KS] t=35s frame=1752 ... (t=35s through t=60s identical in shape: ratio=100, max_step_cck=138, dsk_overflows=0 dsk_underruns=0, max_drain_gap_us=362, throttled=0x0)
+[R0454 KS] D8 [prime, run end]: path=dma dma_hold_episodes=0 dma_late_links=0 min_fresh_segments=3 max_producer_gap_us=362
+        fifo_empty_seen=0 fifo_full_seen=0 ring_short=5870523 rs_step_min=64939 rs_step_max=65739 rs_step_min5=64939 rs_step_max5=65577
+        rs_step_end=65515 rs_step_mean5=65501 lead_min5_us=-12206 lead_at_step_min5_us=-12115 lead_end_us=3916 q_dl_min5=1589 q_dl_max5=2083 q_dl_dmax5=12 q_dl_fields=2704 window_drops=0 dma_errors=0 dma_stalls=0 dma_fallbacks=0
+        final_fill=1364 (whole queue at run end; target 2304) PWM_STA(end)=0x00000600
+[R0454 KS] audio delivery: DMA (mask=0x000037F5 ch=7 DMA-Lite DEBUG.LITE=1) self-test pacing=PASS refetch=PASS fallback=none quiesce_timeouts=0
+
+[R0449 KS] t=65s frame=3255 ... through t=130s frame=6510: every line ratio=100,
+max_step_cck=138, dsk_overflows=0 dsk_underruns=0, fifo_empty_drains=0,
+max_drain_gap_us=362, throttled=0x00000000, temperature rising 46.2 -> 50.6 degC.
+Francesco typed during this stretch. Nothing in the capture records whether a
+single byte reached the UART.

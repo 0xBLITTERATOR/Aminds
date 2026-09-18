@@ -16,6 +16,8 @@
 #define AMINDS_RPI4_KBD_INPUT_H
 
 #include "aminds/am_kbd_model.h"
+/* for am_input_bridge_t, which kbd_input_bridge() below returns */
+#include "aminds/am_input_bridge.h"
 
 /*
  * Install the model the decoded events are posted into. Until this is
@@ -35,5 +37,19 @@ void kbd_input_init(am_kbd_model_t *model);
  * receive drain cannot re-enter the audio drain.
  */
 void kbd_input_poll(void);
+
+/*
+ * The driver's own packet bridge, read-only - its counters are the only
+ * evidence that bytes are arriving at all.
+ *
+ * R0470 Gate 4, first sitting: THIS DECLARATION WAS MISSING FROM THE HEADER
+ * I CREATED. kbd_input.c has exposed kbd_input_bridge() all along; I wrote
+ * the header from the two functions main.c happened to need and never read
+ * the rest of the file, which is the same defect - a claim about a file made
+ * without reading it - that this release's own Gate 0 record warns about.
+ * Found when the first sitting produced no characters and the capture could
+ * not say whether any byte had arrived.
+ */
+const am_input_bridge_t *kbd_input_bridge(void);
 
 #endif /* AMINDS_RPI4_KBD_INPUT_H */

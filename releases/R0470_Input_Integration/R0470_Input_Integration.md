@@ -137,6 +137,48 @@ condition C4 made exactly that point.
 prove the wire. Nothing host-side can execute it, so every piece of evidence
 here is structural. **Next: Gate 4 — Francesco's alone.**
 
+## Gate 4, first sitting — NO CHARACTERS, AND NO WAY TO KNOW WHY
+
+`docs/gate4_sitting1.md`, capture `docs/gate4/uart_sitting1_r0470-kbd.txt`.
+Francesco typed and nothing appeared. He asked whether he had miswired it.
+**The honest answer is that the sitting cannot tell — and that is a defect in
+the plan I wrote, not in his cabling.**
+
+**Most of the chain was proved.** The prepared diskette reached a live `1>`
+prompt on the board, settling the question he had raised beforehand. R0469's
+`dsk_overflows=0 dsk_underruns=0` appear on every status line — **their first
+board sighting**, eleven hours after that release froze. The machine ran 130 s
+at `ratio=100` with no throttling.
+
+**What could not be proved is which side of the wire the silence is on.** The
+bridge's counters existed and were printed by **nothing**: the only code that
+prints them is the R0422 stage at the end of `kernel_main`, which a Kickstart
+run never reaches. The plan's outcome table then told him to read `events=`, a
+counter this image never emits — and I had written, two sections earlier, that
+the stage is unreachable here, and built the diagnosis on it anyway.
+
+**Repaired the same morning.** `ks_on_status` now prints `kbd_present`,
+`kbd_bad_sync`, `kbd_bad_frame` and `kbd_seq_gaps` through **`kbd_input_bridge()`**
+— the bridge the poll actually feeds, not the R0422 stage's, which would have
+given four fields that are zero by construction. `bad_version` is left out
+because ADR-0034 records that it can never move in v1.
+
+**A third claim of mine withdrawn:** the header I created at Gate 3 declared two
+functions because those were the two `main.c` needed; `kbd_input.c` had exposed
+`kbd_input_bridge()` all along. Same family as the rest — a claim about a file
+made without reading it.
+
+**Evidence:** cross build rc=0; host `verify` **29,386 / 0**, two more than
+before and exactly the two clauses added; the guard at ten clauses, all passing,
+with the two new ones **shown to bite 2/2**; the second image **`r0470-kbd2`**,
+verified in the ELF and renamed so it cannot be confused with the first
+sitting's capture.
+
+**Next: Gate 4, second sitting — Francesco's alone**, and it now answers in its
+first five seconds: all four counters still at zero means the wire; `kbd_bad_sync`
+climbing means a live wire wrongly configured; `kbd_present=true` with a blank
+screen means the defect is mine.
+
 **The poll site: a local `ks_field` composed in `main.c`, passed only to the
 Kickstart run.** Every seam `guest_run_kickstart` offers is already occupied —
 `on_field` by `gov_field_paced`, `drain` by `audio_drain_cb` at 32 steps,
