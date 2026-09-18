@@ -422,10 +422,30 @@ literal mask, the masks disjoint:
 **The second caller is named, not described (C-1).** D5's idiom is a counted
 set of **named** functions and `check_disk_sense_structure.sh` attributes by
 name, so "the pointing model's port-A entry" would have been unimplementable
-as a guard clause. The name above is this amendment's proposal; if the Gate 3
-addendum finds a better one it is **written back into D5 at ratification**,
-and the guard's clause names whatever D5 names — the two are never allowed to
-drift apart.
+as a guard clause.
+
+**ITS SIGNATURE IS FIXED HERE, AND ONLY HERE (B-1).**
+
+```c
+am_status_t am_chipset_fire_pins(am_chipset_t *chipset, uint8_t value);
+```
+
+**The mask is a literal inside the body and never a parameter**, and the
+argument is **composed into a local** before the call, exactly as
+`am_chipset_disk_sense` does and for the reason its own comment gives: the
+guard *"reads this call's arguments from its own line and FAILS CLOSED on any
+nested parenthesis"*. So the body is
+
+```c
+value = (uint8_t)(value & 0xC0u);
+return am_cia_port_a_input_bits(&chipset->cia_a, 0xC0u, value);
+```
+
+*(An earlier draft of ADR-0034 A1 wrote `am_chipset_fire_pins(chipset, 0xC0u,
+…)`, passing the mask through. That function could not pass the guard this
+amendment requires — two documents naming one function with two incompatible
+shapes, which A1.1's own last sentence forbids. ADR-0034 A1 revision 5 carries
+no signature at all; this is the single place it is stated.)*
 
 `0xC0u` is free: it occurs nowhere in `am_cia.c`, `am_chipset.c` or
 `am_cia.h`, and PA6/PA7 exist today only in prose. The clause's other three
@@ -471,11 +491,29 @@ legs are **unchanged**: `port_a_input` assigned only in `am_cia.c`;
    cross-module reference from `am_chipset.c` extends this file."* The pointing
    model is **not** called from `am_chipset.c`, so no new cross-module
    reference appears and the frozen harnesses stay byte-identical.
-4. **A stale citation repaired in passing, found by this session and not its
-   defect:** D5's structural clause cites *"`CMakeLists.txt` ~:3058-3063 and
-   ~:3102"* for the guard's registration. Those lines now carry CPU test
-   suites; the guard is registered at **`:3315`**. The citation is corrected at
-   ratification with the rest.
+4. **FOUR stale citations in D5's ratified text, repaired at ratification —
+   one found by a reviewer, three by this session's own sweep afterwards.**
+   The pinned blast-radius rule says the affected artefacts are found by
+   sweeping, and the first sweep covered the wrong line range:
+   - the guard's registration is cited as *"`CMakeLists.txt` ~:3058-3063 and
+     ~:3102"*; those lines now carry CPU test suites and the guard is at
+     **`:3315`**;
+   - **the entry is given as one-argument**, `am_chipset_disk_sense(am_chipset_t
+     *chipset)`, while the shipped function takes two —
+     `(am_chipset_t *chipset, uint8_t sense_bits)` (`am_chipset.h:3592`,
+     `am_chipset.c:3415`), amended by ADR-0061 for the drive layer;
+   - the CIA write is quoted inline as
+     `am_cia_port_a_input_bits(&chipset->cia_a, 0x3Cu, sel0 ? 0x3Cu : 0x38u)`;
+     the shipped body composes a local first — `value = sel0 ? (uint8_t)0x3Cu :
+     sense_bits;` — **because the guard fails closed on a nested parenthesis**,
+     and the `0x38u` literal is now `sense_bits`;
+   - the call site is cited at `am_memory.c` *"`:560-564`"* and is at **`:599`**;
+     the RESET path is cited at `am_machine.c` *"`:453-455`"*, which is ADR-0023
+     commentary, and is at **`:504`**.
+
+   None of these changes anything D5 decides, and none is this amendment's
+   defect. They are repaired in the same pass because a second reader should
+   not have to rediscover them.
 
 ### A1.3 — Alternatives
 
