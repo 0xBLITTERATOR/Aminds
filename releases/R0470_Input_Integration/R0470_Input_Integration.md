@@ -179,6 +179,35 @@ first five seconds: all four counters still at zero means the wire; `kbd_bad_syn
 climbing means a live wire wrongly configured; `kbd_present=true` with a blank
 screen means the defect is mine.
 
+## Gate 4, second sitting — THE DIAGNOSTIC WORKED: the Pi is hearing itself
+
+`docs/gate4_sitting2.md`, capture `docs/gate4/uart_sitting2_r0470-kbd2.txt`.
+Still no characters — **and the counters named the cause in five seconds**,
+which is what they were added for.
+
+`kbd_present=false`, `kbd_seq_gaps=0`, `kbd_bad_frame=1` frozen — and
+**`kbd_bad_sync` climbing from 298 to 5,257, at the same rate whether or not he
+typed.** A keyboard is silent when nobody types; this stream was not. Measured
+against the Pi's own output rather than guessed: **one status line is 281 bytes**
+and `bad_sync` rises by a mean of **275.5 per five-second window**, with several
+intervals reading exactly 280 and the 269–280 spread matching that line's own
+field widths.
+
+**GPIO14 (TXD) is reaching GPIO15 (RXD).** The console log is being fed back
+into the packet bridge, which rejects it correctly as unframed — almost certainly
+the USB-serial adapter capturing that very log. The console and the keyboard
+cannot share the receive pin.
+
+**What this proves:** the UART receive path, the per-frame poll this release
+installs, and the bridge's framing and rejection accounting all work on hardware.
+**What it leaves untested, honestly:** everything after a *valid* packet — the
+model, the binding, the CIA serial clocking — because not one valid packet has
+ever arrived. The release is neither accepted nor refuted by this sitting.
+
+**The fix is the wire, not the software**, and it is now in the validation plan's
+§1.2 so a third sitting cannot repeat it. **Next: a third sitting — Francesco's
+alone.**
+
 **The poll site: a local `ks_field` composed in `main.c`, passed only to the
 Kickstart run.** Every seam `guest_run_kickstart` offers is already occupied —
 `on_field` by `gov_field_paced`, `drain` by `audio_drain_cb` at 32 steps,

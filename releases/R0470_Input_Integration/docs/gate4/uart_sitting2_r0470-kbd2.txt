@@ -1,0 +1,103 @@
+R0470 Gate 4 - SECOND SITTING, 2026-09-18. Run by Francesco on the physical
+Raspberry Pi 4, image `r0470-kbd2`, prepared diskette on the card.
+
+OUTCOME: still no characters on the CLI - AND THE SITTING DIAGNOSED ITSELF.
+The four counters added after sitting 1 answered in the first five seconds.
+
+THE READING, and it is unambiguous:
+
+  kbd_present=false       throughout - no valid packet ever arrived
+  kbd_seq_gaps=0          no sequence break, because no sequence ever started
+  kbd_bad_frame=1         one 5-byte window began with 0xA1 by accident and
+                          failed validation; constant from t=5s, never moves
+  kbd_bad_sync=298 ... 4981, climbing steadily and INDEPENDENTLY OF TYPING
+
+bad_sync counts bytes that arrive while the bridge is hunting for the frame
+marker (0xA1). So BYTES ARE ARRIVING - the wire is live - and none of them is
+a packet.
+
+THE MEASUREMENT THAT NAMES THE CAUSE. A keyboard is silent when nobody types;
+this stream is not. Its rate was measured against the Pi's own output:
+
+  one [R0449 KS] status line, newline included : 281 bytes
+  bad_sync increments per 5 s window           : [280, 271, 270, 272, 269, 270, 280, 280, 280, 280, 272, 277, 280, 274, 280, 272, 276]
+  mean                                         : 275.5 bytes per window
+                                               : 55.1 bytes/s
+
+One status line per five seconds is exactly what this image prints, and the
+269-280 spread is precisely the width variation of that same line (max_step_cck
+245 vs 138, the frame counter's digits, temp_mC's digits).
+
+**THE PI IS HEARING ITSELF.** GPIO14 (TXD) is reaching GPIO15 (RXD): every byte
+of the console log is being fed back into the packet bridge, where it is
+correctly rejected as unframed. Almost certainly the USB-serial adapter used to
+capture this very log - its TX wired to the Pi's RX. The console and the
+keyboard cannot share the receive pin.
+
+WHAT THIS PROVES ABOUT THE RELEASE. The ingest path works: uart0_getc_nb is
+delivering bytes, kbd_input_poll is draining them every frame, and
+am_input_bridge_byte is framing and rejecting them exactly as designed, with the
+counters reporting it. Nothing between the UART and the bridge is at fault. What
+has NOT yet been exercised is everything after a VALID packet - the model, the
+binding, the CIA serial path - because not one valid packet has ever arrived.
+
+WHAT FRANCESCO MUST CHANGE, and it is not the software:
+  - the RP2040's TX -> the Pi's GPIO15 (RXD), grounds common;
+  - NOTHING may connect the Pi's GPIO14 (TXD) to GPIO15;
+  - if the console capture uses a USB-serial adapter on those pins, its TX line
+    must be disconnected from GPIO15 while the keyboard is wired.
+
+Verbatim capture follows, abridged in the repeated status block only: every line
+from t=5s to t=95s has the same shape, and the kbd_ figures are listed above in
+full.
+
+=== Aminds IMAGE: r0470-kbd2 [layout=default kickstart=yes music=on] ===
+=== Aminds R0374 - Target Configuration ===
+[BOOT] 8 am_machine_reset -> AM_OK
+*** R0374 PASS ***
+
+=== Aminds R0375 - R0362's timed guest, on this board ===
+20 lines, 26916013 steps, 134782603 colour clocks = 38.000 s of Amiga time
+host wall clock 11.418 s -> 3.32x real Amiga speed
+[PMU] ipc_x100=203 br_mis_pct_x100=29 health=ok temp_mC=35986 throttled=0x00000000
+*** R0375 PASS ***
+
+=== Aminds R0436 / R0438 / R0447 / R0459 : all as previous boots ===
+[R0447 LISTEN] fifo_empty_drains=0 max_drain_gap_us=41 paced ratio=100 ring_dropped=0 underruns=0
+[R0459 MUSIC]  fifo_empty_drains=0 max_drain_gap_us=55 paced ratio=100 ring_dropped=0 underruns=0
+        NOTE: the music stage's q_dl_dmax5 reads 258 on this boot (2-3 on the
+        others). That is row 85's confirmed over-full paced start, not a new
+        finding; recorded here because it is the first time it has appeared on
+        the MUSIC stage rather than R-PO's.
+
+=== Aminds R0449 - Kickstart 1.3 cold start ===
+[R0463] storage: loaded Wb13_1.adf bytes=901120 clusters=1760 sectors=1760 stop=808709us sha256=556d722ccd41a2dd3757469fefd997d7ac1a097819151f6c890a3ed77f1c2324
+[R0463] sd: inserted df0 generation=0
+
+--- the status lines, kbd_ fields in full (the evidence) ---
+t=5s   kbd_present=false kbd_bad_sync=298  kbd_bad_frame=1 kbd_seq_gaps=0
+t=10s  kbd_present=false kbd_bad_sync=578  kbd_bad_frame=1 kbd_seq_gaps=0
+t=15s  kbd_present=false kbd_bad_sync=849  kbd_bad_frame=1 kbd_seq_gaps=0
+t=20s  kbd_present=false kbd_bad_sync=1119 kbd_bad_frame=1 kbd_seq_gaps=0
+t=25s  kbd_present=false kbd_bad_sync=1391 kbd_bad_frame=1 kbd_seq_gaps=0
+t=30s  kbd_present=false kbd_bad_sync=1660 kbd_bad_frame=1 kbd_seq_gaps=0
+t=35s  kbd_present=false kbd_bad_sync=1930 kbd_bad_frame=1 kbd_seq_gaps=0
+t=40s  kbd_present=false kbd_bad_sync=2210 kbd_bad_frame=1 kbd_seq_gaps=0
+t=45s  kbd_present=false kbd_bad_sync=2490 kbd_bad_frame=1 kbd_seq_gaps=0
+t=50s  kbd_present=false kbd_bad_sync=2770 kbd_bad_frame=1 kbd_seq_gaps=0
+t=55s  kbd_present=false kbd_bad_sync=3050 kbd_bad_frame=1 kbd_seq_gaps=0
+t=60s  kbd_present=false kbd_bad_sync=3322 kbd_bad_frame=1 kbd_seq_gaps=0
+t=65s  kbd_present=false kbd_bad_sync=3599 kbd_bad_frame=1 kbd_seq_gaps=0
+t=70s  kbd_present=false kbd_bad_sync=3879 kbd_bad_frame=1 kbd_seq_gaps=0
+t=75s  kbd_present=false kbd_bad_sync=4153 kbd_bad_frame=1 kbd_seq_gaps=0
+t=80s  kbd_present=false kbd_bad_sync=4433 kbd_bad_frame=1 kbd_seq_gaps=0
+t=85s  kbd_present=false kbd_bad_sync=4705 kbd_bad_frame=1 kbd_seq_gaps=0
+t=90s  kbd_present=false kbd_bad_sync=4981 kbd_bad_frame=1 kbd_seq_gaps=0
+t=95s  kbd_present=false kbd_bad_sync=5257 kbd_bad_frame=1 kbd_seq_gaps=0
+
+Every one of those lines also carried: ratio=100, dsk_overflows=0
+dsk_underruns=0, fifo_empty_drains=0, max_drain_gap_us=365, throttled=0x0,
+temperature 41.3 -> 48.7 degC. The machine was healthy throughout.
+
+[R0454 KS] D8 [prime, run end]: path=dma dma_hold_episodes=0 dma_late_links=0 min_fresh_segments=2 max_producer_gap_us=365
+        lead_min5_us=-19694 q_dl_dmax5=17 window_drops=0 dma_errors=0 dma_stalls=0 dma_fallbacks=0

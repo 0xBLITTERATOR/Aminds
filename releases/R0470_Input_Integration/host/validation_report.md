@@ -46,7 +46,20 @@ commands above are here so it can be rebuilt, not because you must run them.
 which has no keyboard diagnostic and cannot tell a dead wire from a defect;
 anything else, and it is not this release at all.
 
-### 1.2 The wire
+### 1.2 The wire — and the fault the second sitting found
+
+> **Read this before wiring anything.** The second sitting (2026-09-18) showed
+> the Pi **hearing its own console**: `kbd_bad_sync` climbed by ~280 every five
+> seconds whether or not Francesco typed, and one `[R0449 KS]` status line is
+> **281 bytes**. Every byte of the log was arriving back on the receive pin and
+> being correctly rejected as unframed.
+>
+> **So: nothing may connect the Pi's GPIO14 (TXD) to GPIO15 (RXD).** If the
+> console capture uses a USB-serial adapter on those pins, **that adapter's TX
+> line must come off GPIO15 while the keyboard is wired** — the console and the
+> keyboard cannot share the receive pin. Only the RP2040's TX belongs there.
+
+
 
 The RP2040's **UART TX → GPIO15 (RXD0)**, 115200 8N1, **grounds common** — the
 same wiring R0422's bring-up stage documents in its own banner. A USB keyboard
