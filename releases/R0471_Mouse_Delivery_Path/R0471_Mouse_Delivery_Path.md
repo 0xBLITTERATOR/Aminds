@@ -57,7 +57,15 @@ finding a gap in it.
 **Gate 2 PASSED 2026-09-19** at the seventh blind attempt, PASS WITH CONDITIONS,
 all conditions applied. **Both amendments RATIFIED by Francesco the same day**
 (*"Ratifico tutte le adr"*) — ADR-0034 A1 revision 8, ADR-0055 A1 revision 2.
-**Gate 1 OPEN** — it was blocked on exactly that ratification, and is no longer.
+**GATE 1 CLOSED 2026-09-19** (`specs/mouse_delivery_path.md`) — it was blocked
+on exactly that ratification, and is no longer. **Gate 3 is next**, with the
+ADR-0056 A1 addendum it owes.
+
+**The specification's shape is better than R0470's, and the difference is
+structural:** `am_pointing_model.c` lives in `src/machine/` and links into
+`aminds_machine`, so **a host oracle executes the model end to end**. Only the
+wiring is cross-only, and only the wiring needs a structural guard — where
+R0469 and R0470 had nothing but structural evidence for everything.
 
 **The wire was the problem, and it was Francesco's to settle — he has.** `include/aminds/am_packet.h`
 is five fixed bytes with **one** ARG byte, `am_pkt_valid` rejects any
