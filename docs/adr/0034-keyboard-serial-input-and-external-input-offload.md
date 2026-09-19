@@ -566,7 +566,7 @@ rev 4 while this section stopped at rev 3; this entry closes that gap.)*
   chosen) or to the guest-observable contract — only *where* each
   behaviour is realized.
 
-## Amendment A1 (R0471, PROPOSED 2026-09-19, revision 7) — the offload carries pointing and switch devices: five packet types, a device-neutral payload, and the model that owns the phase expansion
+## Amendment A1 (R0471, PROPOSED 2026-09-19, revision 8) — the offload carries pointing and switch devices: five packet types, a device-neutral payload, and the model that owns the phase expansion
 
 **Status: PROPOSED. NOT RATIFIED. Revision 7**, after six blind Gate 2 reviews
 (7, 6, 6, 4, 4 and 3 blocking). Attempt 6 was the shortest FAIL of the series
@@ -614,8 +614,7 @@ needs no change:
 **`AM_PKT_DEV_STATUS` is scoped to the controller-port devices** (C-11): the
 keyboard's own presence continues to travel as `AM_PKT_STATUS`, unchanged.
 
-**3. TWO EDITS TO THE FROZEN HEADER, AND THE ARG CONSTANTS (B-3 of attempt 5,
-C-10).** The five names exist nowhere in the tree, so they are added to the
+**3. THREE EDITS TO THE FROZEN HEADER (B-3 of attempt 5, C-10).** The five names exist nowhere in the tree, so they are added to the
 enum at `include/aminds/am_packet.h:22-23`, **28 lines above** the bound that
 references them at `:51` (C-2 — revision 6 said "four", inherited from the
 review's own phrasing and wrong in both):
@@ -696,10 +695,15 @@ revision 6 corrected its direction, its single useful case and its criterion —
 item**, which §11.1 ranks below this ADR. Both are moot, because attempt 6
 found the construct's premise false:
 
-- **its trigger is unobservable.** The walk is predicated on
-  `am_chipset_reset`, and that symbol **appears nowhere in `src/hal/`**
-  (swept). The model cannot learn that a reset happened, so a rule conditioned
-  on one can never fire.
+- **it needs a trigger it should not need — and the session's stated reason
+  was wrong.** Revision 7 said the trigger *"is unobservable"* because
+  `am_chipset_reset` appears nowhere in `src/hal/`. **That swept the wrong
+  symbol:** `am_machine_reset` appears there **ten times** (`main.c:1789`,
+  `:1995`, `:2162`; five sites in `guest.c`) and calls `am_chipset_reset`
+  (`am_machine.c:163`), so a reset **is** reachable HAL-side. The real
+  objection stands and is simpler: **a model that reads the live phase before
+  presenting needs no trigger at all**, so making correctness depend on
+  observing one is a coupling with nothing to buy.
 - **this ADR already ratified the remedy, for the identical failure.** D9.4:
   a model-side mirror drifted because *"a model reset zeroed it while the
   receiver kept its phase"*, and the discharge is to **ask the owner** —
@@ -713,6 +717,14 @@ its own. Before presenting a sample it reads the live phase from its owner —
 the low two bits of each `joy_cnt`, which* **are** *the phase
 (`am_chipset.h:2302-2309`), readable through `am_chipset_custom_read` on
 JOY0DAT/JOY1DAT — and drives the pins from there.*
+
+**Which read, stated because D9.4's is not the same shape.** D9.4 added a
+narrow named accessor, `am_cia_serial_phase`. This amendment reuses the
+**existing guest register read**, `am_chipset_custom_read(JOY0DAT/JOY1DAT)`:
+it is `const`, it is `CLASS_READ` with no side effect, and the phase is already
+at bits 1:0 and 9:8 of the value it returns. **No new surface is added** — which
+is why a named accessor would be the larger change here and the smaller one
+there.
 
 This dissolves every defect the walk carried: no trigger to observe, no
 direction to state, no intermediate states the device never presented (two of
@@ -757,7 +769,7 @@ both counters climbing together.
 cpi`**. **`acc` is `int32_t` and the clamp is applied to the RESIDUAL, after
 `out` is subtracted** (C-8) — the placement is stated because both are safe but
 only one can be tested. Headroom, so the width is not magic: the largest cap is
-`4 × 127 × 1600 = 812,800`, four orders below `int32_t`'s range. Counts beyond
+`4 × 127 × 1600 = 812,800`, **2,642× below** `int32_t`'s range (3.4 orders). Counts beyond
 the cap are **discarded, not queued**; motion is delayed by at most four reports
 (≈32 ms). The residual is cleared **on device unmount** and at no other time.
 
@@ -821,10 +833,20 @@ order the sources do not state.
 7. The CPI residual at 1000 CPI: slow motion non-zero, no drift over 10,000
    reports, the clamp feeding back, and the cap at `4 × 127 × cpi` shown by a
    200 in/s run leaving no coasting.
-8. **The model holds no phase**: after a machine reset, with a direction held,
-   the next field tick reads the owner's phase and the guest sees **no change in
-   `joy_cnt`'s upper six bits** — the walk's acceptance item replaced by the
-   property that actually matters.
+8. **The model holds no phase.** After a machine reset the next field tick
+   reads the owner's phase and steps from there. Two cases, and they differ:
+   - **pointing device — no change in `joy_cnt`'s upper six bits.** A still
+     mouse re-presents the phase it just read, so `d == 0`. Measurably true and
+     the property that matters.
+   - **switch device with a direction held — one count may be injected, at
+     `p = 3` only.** A held direction is an absolute pin state, so after a reset
+     zeroes `joy_cnt` the first presentation steps: measured, `joy_cnt = 255`,
+     upper six bits 63. **The artefact is invisible to the documented
+     observable** — Table 8-3 decodes `FF00` and `0300` identically (fwd 0,
+     left 1, right 0, back 0) — deterministic, bounded at one count
+     (1/200 inch), and once per reset. Registered in A1.5 rather than
+     engineered away; the walk that would have prevented it is withdrawn at
+     A1.2(10) for the reasons given there.
 9. The empty port: three surfaces reading *open* on every field.
 10. A mutation set showing each clause bites, each mutation verified to have
     changed the file first.
@@ -855,6 +877,11 @@ input-to-guest latency.
 - **ADR-0033's two fired triggers** — D3's seam contract; D9's coherence (A1
   leans to enforcing, A1.2(18), and names the convention it needs). Owner:
   Francesco.
+- **One count may be injected on a held switch direction at `p = 3` after a
+  machine reset** (A1.3 item 8), bounded at one count, deterministic, once per
+  reset, and **invisible to Table 8-3's decode**. Owner: Francesco; trigger:
+  hardware or a guest shown to read the accumulated counter rather than the low
+  two bits.
 - **The crossing count a closed switch presents** is unsourced; A1 proposes
   count `0`. Owner: Francesco; trigger: a source or hardware giving the value.
 - **Mixed-version deployment is undetectable by construction**; detection is

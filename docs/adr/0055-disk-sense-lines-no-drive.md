@@ -384,9 +384,9 @@ selected (verified at Gate 4, not assumed).
 | **SRC-DK1** the `$0000 0000` I.D. label: "no drive present" (node0111) vs "Reserved" (node01AB); node0111 alone states the inversion; node01AB read literally (no inversion) would decode the pull-up all-ones as "Amiga standard 3.25" — the rejected reading | source conflict, no model impact, PROPOSED (R0449) | an authorized source that settles the label (the RKRM *Devices* manual, when available); owner: R0449 / the drive layer |
 | **D1's configuration** DF0 present and empty, no external drives | configuration, RATIFIED 2026-09-10 | Francesco adding a drive or a medium; owner: Francesco |
 
-## Amendment A1 (R0471, PROPOSED 2026-09-18, revision 1) — the fire-button seam D5 anticipated: a second named caller, with its own literal mask
+## Amendment A1 (R0471, PROPOSED 2026-09-19, revision 2) — the fire-button seam D5 anticipated: a second named caller, with its own literal mask
 
-**Status: PROPOSED. NOT RATIFIED.** It is ratified or refused **together with
+**Status: PROPOSED. NOT RATIFIED. Revision 2 (2026-09-19)** — revision 1 was dated 2026-09-18 and kept that date after `d03bc775` added two normative paragraphs on the 19th (the NULL and uninitialised guards, and the statement that the fire entry carries no call-site clause). A document whose heading outlives its own normative changes misdates what a reader is ratifying. It is ratified or refused **together with
 ADR-0034 Amendment A1** — one decision in two documents, neither implementable
 alone. Until then the code and the guard keep their ratified form (§11.1).
 
