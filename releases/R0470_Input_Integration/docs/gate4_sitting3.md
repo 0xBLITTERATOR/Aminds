@@ -76,6 +76,10 @@ the desk without booting the Pi at all.
 **Not one valid packet has ever reached the bridge**, so everything after it —
 the model, the binding to CIA-A, the serial clocking into the guest — remains
 unexercised. **R0470's own subject matter is still unproven on hardware**, and
+*(read forward, 2026-09-19: it was proven at the FOURTH sitting and the release
+is FROZEN. This sentence is kept because its premise — that nothing had
+arrived — did not follow from the counters it rested on, and that mistaken
+reading is the whole lesson of these three sittings.)*
 the release is neither accepted nor refuted by this sitting.
 
 What *is* proven, cumulatively across three sittings: the prepared diskette
