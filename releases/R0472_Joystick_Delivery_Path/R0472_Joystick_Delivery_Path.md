@@ -93,7 +93,43 @@ input this release genuinely needs from him, and it is the only one.
 ## Status
 
 **OPEN. Gate 0 COMPLETE 2026-09-19** (`docs/research_gate0.md`).
-**Gate 1 IN PROGRESS** — the mapping is declared above rather than waited on.
+**GATE 1 CLOSED 2026-09-19** (`specs/joystick_firmware.md`).
+**GATE 3 DONE 2026-09-19.**
+
+**The evidence, predicted before it was measured.** Host `verify` **rc=0,
+29 476 `[PASS]`, 0 `[FAIL]`** — up from 29 448 by **exactly the 28** the new
+gamepad cases print, a figure stated before the run and matched after. The
+oracle passes every case, all three families, through the Pi's own decoder. The
+freestanding check covers both new modules under `-Werror` without libc. The
+device image builds: **63 488 bytes, rc=0, no warnings**.
+
+**A REAL DEFECT CAUGHT BY A CRITERION THAT EXISTED TO CATCH IT.** D7 failed on
+the first run, and the diagnosis mattered more than the fix: the test was right
+and **the code was wrong**. `read_bits` returned `0` for a field the report did
+not carry, and a zero-based hat reads `0` as **UP** — so a pad sending short
+reports would have presented a **permanently held forward direction**, on the
+bench, looking exactly like a stuck stick. An absent field is now *absent*
+rather than zero; for a button the two coincide, for a hat they do not, and
+that difference is written into the module's contract so it cannot be
+re-introduced.
+
+**Three device families now share one link, one SEQ stream and three separate
+presence trackers** — the separation that stops any one device's unplug from
+releasing another's held state.
+
+**What Gate 1 settled.** The walk is ours, for three reasons each read from the
+SDK rather than argued: the parser's output carries no offsets, its own field
+accumulation is commented out, and it advances with a raw size field that is
+**not a byte count**. That last one is the trap the specification makes
+normative: the 2-bit size encodes **0, 1, 2 or 4** bytes — value 3 means four,
+proved by TinyUSB's own descriptor *builder* — so a walk copying the SDK's
+`+= size` desynchronises on the first four-byte item, **and would usually appear
+to work**, most pad descriptors containing none. It is criterion **D2**.
+
+**The second trap is the hat's base.** Its logical minimum is read, never
+assumed: hats are commonly 0–7 but 1–8 exists, and assuming would rotate every
+direction by one. Criterion **D5**. Those two are the criteria that would
+otherwise ship broken and look fine.
 
 **No ADR is expected.** ADR-0034 Amendment A1 already ratified `SW_STATE`, its
 bit assignment and `DEV_STATUS`'s class bit; this release adds no packet type.

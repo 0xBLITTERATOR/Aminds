@@ -2327,6 +2327,12 @@ add_executable(test_rp2040_firmware
     # statement about two mount trackers.
     firmware/rp2040/src/am_mouse_report.c
     firmware/rp2040/src/am_hid_mount.c
+    # R0472: the descriptor walk and the pad extractor. Both are pure
+    # functions over byte arrays - bytes in, a field map or six switch
+    # bits out - which is what makes the hardest firmware work in this
+    # milestone fully testable without a gamepad.
+    firmware/rp2040/src/am_hid_descriptor.c
+    firmware/rp2040/src/am_pad_report.c
     ${CMAKE_SOURCE_DIR}/src/hal/am_input_bridge.c)
 target_include_directories(test_rp2040_firmware PRIVATE
     ${CMAKE_SOURCE_DIR}/include ${CMAKE_SOURCE_DIR}/firmware/rp2040/include)

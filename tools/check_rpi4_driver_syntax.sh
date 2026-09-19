@@ -83,4 +83,8 @@ $CC $FW "$ROOT/firmware/rp2040/src/am_hid_mount.c"
 # that file precisely so that it could be checked here.
 echo "  freestanding syntax check: firmware/rp2040/src/am_mouse_report.c"
 $CC $FW "$ROOT/firmware/rp2040/src/am_mouse_report.c"
+echo "  freestanding syntax check: firmware/rp2040/src/am_hid_descriptor.c"
+$CC $FW "$ROOT/firmware/rp2040/src/am_hid_descriptor.c"
+echo "  freestanding syntax check: firmware/rp2040/src/am_pad_report.c"
+$CC $FW "$ROOT/firmware/rp2040/src/am_pad_report.c"
 echo "  [PASS] the input driver and RP2040 firmware logic compile freestanding"

@@ -12,6 +12,8 @@
 #include "am_hid_report.h"
 #include "am_mouse_report.h"
 #include "am_hid_mount.h"
+#include "am_hid_descriptor.h"
+#include "am_pad_report.h"
 #include "am_keymap.h"
 #include "aminds/am_input_bridge.h"
 #include <stdio.h>
@@ -388,6 +390,195 @@ static void test_mouse_unplug_does_not_touch_the_keyboard(void) {
           "on that: the R0424 defect, reintroduced");
 }
 
+
+/* ------------------------------------------------------------------ */
+/* R0472: the descriptor walk and the pad extractor                    */
+/* ------------------------------------------------------------------ */
+
+/* A minimal gamepad: two buttons, six bits of padding, a 4-bit hat.
+ * Every prefix byte below was built from the item encoding and checked
+ * against the RI_* constants, not copied from an example. */
+static const uint8_t k_pad_desc[] = {
+    0x05, 0x01,             /* Usage Page (Generic Desktop)      */
+    0x09, 0x05,             /* Usage (Gamepad)                   */
+    0xA1, 0x01,             /* Collection (Application)          */
+    0x05, 0x09,             /*   Usage Page (Button)             */
+    0x19, 0x01,             /*   Usage Minimum (1)               */
+    0x29, 0x02,             /*   Usage Maximum (2)               */
+    0x15, 0x00,             /*   Logical Minimum (0)             */
+    0x25, 0x01,             /*   Logical Maximum (1)             */
+    0x75, 0x01,             /*   Report Size (1)                 */
+    0x95, 0x02,             /*   Report Count (2)                */
+    0x81, 0x02,             /*   Input (Data,Var,Abs)  bits 0-1  */
+    0x75, 0x06,             /*   Report Size (6)                 */
+    0x95, 0x01,             /*   Report Count (1)                */
+    0x81, 0x03,             /*   Input (Const)  padding, bits 2-7 */
+    0x05, 0x01,             /*   Usage Page (Generic Desktop)    */
+    0x09, 0x39,             /*   Usage (Hat switch)              */
+    0x15, 0x00,             /*   Logical Minimum (0)             */
+    0x25, 0x07,             /*   Logical Maximum (7)             */
+    0x75, 0x04,             /*   Report Size (4)                 */
+    0x95, 0x01,             /*   Report Count (1)                */
+    0x81, 0x02,             /*   Input (Data,Var,Abs)  bits 8-11 */
+    0xC0                    /* End Collection                    */
+};
+
+/* The same, with a FOUR-BYTE item (prefix 0x27, size code 3) inserted
+ * before the hat. A walk that advanced by the raw size field - as the
+ * SDK's own parser does - would desynchronise here and never find the
+ * hat at all. That is criterion D2, and it is the defect that would
+ * otherwise ship looking perfectly healthy. */
+static const uint8_t k_pad_desc_4byte[] = {
+    0x05, 0x01,  0x09, 0x05,  0xA1, 0x01,
+    0x05, 0x09,  0x19, 0x01,  0x29, 0x02,
+    0x15, 0x00,  0x25, 0x01,  0x75, 0x01,  0x95, 0x02,  0x81, 0x02,
+    0x75, 0x06,  0x95, 0x01,  0x81, 0x03,
+    0x27, 0xFF, 0x00, 0x00, 0x00,        /* Logical Maximum, 4 bytes */
+    0x05, 0x01,  0x09, 0x39,
+    0x15, 0x00,  0x25, 0x07,  0x75, 0x04,  0x95, 0x01,  0x81, 0x02,
+    0xC0
+};
+
+/* A hat based at ONE, which real devices do. Assuming a zero base would
+ * rotate every direction by one - criterion D5. */
+static const uint8_t k_pad_desc_hat_base1[] = {
+    0x05, 0x01,  0x09, 0x05,  0xA1, 0x01,
+    0x05, 0x09,  0x19, 0x01,  0x29, 0x02,
+    0x15, 0x00,  0x25, 0x01,  0x75, 0x01,  0x95, 0x02,  0x81, 0x02,
+    0x75, 0x06,  0x95, 0x01,  0x81, 0x03,
+    0x05, 0x01,  0x09, 0x39,
+    0x15, 0x01,  0x25, 0x08,  0x75, 0x04,  0x95, 0x01,  0x81, 0x02,
+    0xC0
+};
+
+/* A keyboard-shaped descriptor: no hat, no buttons page. Must be refused. */
+static const uint8_t k_not_a_pad[] = {
+    0x05, 0x01,  0x09, 0x06,  0xA1, 0x01,
+    0x05, 0x07,  0x19, 0xE0,  0x29, 0xE7,
+    0x15, 0x00,  0x25, 0x01,  0x75, 0x01,  0x95, 0x08,  0x81, 0x02,
+    0xC0
+};
+
+static void test_pad_descriptor_walk(void) {
+    am_pad_map_t m;
+    printf("R0472: the descriptor walk finds the hat and two buttons:\n");
+    CHECK(am_hid_descriptor_walk(k_pad_desc, (uint16_t)sizeof(k_pad_desc), &m),
+          "a minimal gamepad descriptor yields a usable map");
+    CHECK(m.button[0].found && m.button[0].bit_offset == 0u && m.button[0].bit_size == 1u,
+          "button 1 is one bit at offset 0");
+    CHECK(m.button[1].found && m.button[1].bit_offset == 1u,
+          "button 2 is the next bit - descriptor ORDER, which is the declared mapping");
+    CHECK(m.hat.found && m.hat.bit_offset == 8u && m.hat.bit_size == 4u,
+          "the hat is four bits at offset 8 - the six padding bits were counted, "
+          "which is the only way a later field's position can be known");
+    CHECK(m.hat_logical_min == 0 && m.hat_logical_max == 7,
+          "and its logical range is READ from the descriptor");
+}
+
+static void test_pad_four_byte_item(void) {
+    am_pad_map_t m;
+    printf("R0472: D2 - a four-byte item must not desynchronise the walk:\n");
+    CHECK(am_hid_descriptor_walk(k_pad_desc_4byte,
+                                 (uint16_t)sizeof(k_pad_desc_4byte), &m),
+          "a descriptor containing a 4-byte item still yields a usable map");
+    CHECK(m.hat.found && m.hat.bit_offset == 8u,
+          "and the hat is STILL at offset 8 - the size field encodes 0/1/2/4, the "
+          "value 3 meaning four, and a walk advancing by the raw field (as the "
+          "SDK's own parser does) would have lost the rest of the descriptor here");
+}
+
+static void test_pad_hat_base_one(void) {
+    am_pad_map_t m;
+    uint8_t rep[2];
+    printf("R0472: D5 - a hat based at 1 is not a hat based at 0:\n");
+    CHECK(am_hid_descriptor_walk(k_pad_desc_hat_base1,
+                                 (uint16_t)sizeof(k_pad_desc_hat_base1), &m),
+          "the 1..8 hat descriptor parses");
+    CHECK(m.hat_logical_min == 1 && m.hat_logical_max == 8,
+          "its range is read as 1..8");
+    rep[0] = 0x00u; rep[1] = 0x01u;      /* hat == 1 == its minimum == UP */
+    CHECK(am_pad_report_to_sw(&m, rep, 2) == AM_SW_FORWARD,
+          "hat value 1 is FORWARD, because the minimum is subtracted - assuming a "
+          "zero base would have rotated every direction by one, silently and only "
+          "on some devices");
+}
+
+static void test_pad_hat_geometry(void) {
+    am_pad_map_t m;
+    uint8_t rep[2];
+    static const uint8_t expect[8] = {
+        AM_SW_FORWARD,
+        AM_SW_FORWARD | AM_SW_RIGHT,
+        AM_SW_RIGHT,
+        AM_SW_BACK | AM_SW_RIGHT,
+        AM_SW_BACK,
+        AM_SW_BACK | AM_SW_LEFT,
+        AM_SW_LEFT,
+        AM_SW_FORWARD | AM_SW_LEFT
+    };
+    unsigned i;
+    printf("R0472: D4/D6 - the eight hat positions, and the null:\n");
+    (void)am_hid_descriptor_walk(k_pad_desc, (uint16_t)sizeof(k_pad_desc), &m);
+    for (i = 0u; i < 8u; i++) {
+        rep[0] = 0x00u; rep[1] = (uint8_t)i;
+        CHECK(am_pad_report_to_sw(&m, rep, 2) == expect[i],
+              i == 1u ? "a diagonal closes BOTH switches - what a real Amiga "
+                        "joystick does, and what CC-35 governs on the Pi side"
+                      : "each hat position closes its switches");
+    }
+    rep[0] = 0x00u; rep[1] = 0x0Fu;      /* 15: outside 0..7 */
+    CHECK(am_pad_report_to_sw(&m, rep, 2) == 0u,
+          "a value outside the logical range closes NOTHING - the null position, "
+          "which a centred pad sends constantly");
+}
+
+static void test_pad_buttons_and_short_report(void) {
+    am_pad_map_t m;
+    uint8_t rep[2];
+    printf("R0472: D7 - buttons, and a short report:\n");
+    (void)am_hid_descriptor_walk(k_pad_desc, (uint16_t)sizeof(k_pad_desc), &m);
+    rep[0] = 0x01u; rep[1] = 0x0Fu;
+    CHECK((am_pad_report_to_sw(&m, rep, 2) & AM_SW_BUTTON1) != 0u,
+          "button 1 closes fire 1");
+    rep[0] = 0x02u;
+    CHECK((am_pad_report_to_sw(&m, rep, 2) & AM_SW_BUTTON2) != 0u,
+          "button 2 closes fire 2");
+    rep[0] = 0x03u;
+    CHECK(am_pad_report_to_sw(&m, rep, 1) == (AM_SW_BUTTON1 | AM_SW_BUTTON2),
+          "a ONE-byte report still yields both buttons and no direction - a field "
+          "beyond the report reads as zero rather than rejecting it whole");
+}
+
+static void test_pad_refused(void) {
+    am_pad_map_t m;
+    printf("R0472: D3 - a device that is not a pad is refused, never guessed:\n");
+    CHECK(!am_hid_descriptor_walk(k_not_a_pad, (uint16_t)sizeof(k_not_a_pad), &m),
+          "a keyboard-shaped descriptor yields ok == false");
+    CHECK(!m.hat.found, "with no hat invented");
+    CHECK(am_pad_report_to_sw(&m, k_not_a_pad, 4) == 0u,
+          "and extraction from an unusable map closes nothing - a wrong guess "
+          "would move a guest's joystick on its own");
+}
+
+static void test_pad_reaches_the_pi(void) {
+    static loop_t L; loop_init(&L);
+    am_pad_map_t m;
+    uint8_t rep[2];
+    am_kbd_out_t out;
+    printf("R0472: D8 - SW_STATE crosses to the Pi through the real decoder:\n");
+    (void)am_hid_descriptor_walk(k_pad_desc, (uint16_t)sizeof(k_pad_desc), &m);
+    rep[0] = 0x01u; rep[1] = 0x02u;      /* button 1 + hat RIGHT */
+    out.type = AM_PKT_SW_STATE;
+    out.arg  = am_pad_report_to_sw(&m, rep, 2);
+    am_packetizer_send(&L.pk, out);
+    CHECK(L.pn == 1 && L.pev[0].kind == AM_PTR_EV_SW,
+          "the Pi's own bridge decodes it as a switch-device event");
+    CHECK(L.pev[0].code == (AM_SW_RIGHT | AM_SW_BUTTON1),
+          "carrying right + fire 1 - the whole chain, pad descriptor to Amiga port "
+          "bits, with no hardware anywhere in it");
+    CHECK(L.n == 0, "and the keyboard sinks saw nothing");
+}
+
 int main(void) {
     printf("R0424 host validation: the RP2040 firmware, R-d -> R-c loop\n\n");
     test_key_roundtrip();
@@ -402,6 +593,13 @@ int main(void) {
     test_cpi_residual_and_scaling();
     test_anti_windup();
     test_mouse_unplug_does_not_touch_the_keyboard();
+    test_pad_descriptor_walk();
+    test_pad_four_byte_item();
+    test_pad_hat_base_one();
+    test_pad_hat_geometry();
+    test_pad_buttons_and_short_report();
+    test_pad_refused();
+    test_pad_reaches_the_pi();
     if (g_failures == 0) { printf("\nALL TESTS PASSED\n"); return 0; }
     printf("\n%d FAILURE(S)\n", g_failures);
     return 1;

@@ -139,6 +139,28 @@ CC-35.
    in full: a descriptor is a byte array in and a field map out. It goes in its
    own module, and `main.c` gets the call — the rule R0424 broke and R0473
    held.
+
+   **A THIRD CONFIRMATION, and it yields a normative rule.** The SDK parser
+   advances with a bare `desc_report += size` (`hid_host.c:752-753`), `size`
+   being the raw 2-bit field of the item prefix. **That field does not encode a
+   byte count directly**, and TinyUSB's own *builder* proves it inside the same
+   header: `HID_REPORT_ITEM(data, tag, type, size)` emits the prefix followed by
+   `HID_REPORT_DATA_##size`, where `_0` is nothing, `_1` one byte, `_2` a
+   `U16_TO_U8S_LE` pair — and **`_3` is `U32_TO_U8S_LE`, four bytes**
+   (`hid.h:594-600`). A search of both files finds **no translation anywhere**.
+
+   So their parser under-advances by one byte on every four-byte item and
+   desynchronises for the rest of the descriptor. **This is not presented as an
+   SDK defect to be reported**: the parser only reads usage, usage page and
+   report id at collection depth 0, where it may never meet one, so it is
+   harmless for what TinyUSB uses it for. It is fatal for what this release
+   needs, and it is the third independent reason the walk must be ours.
+
+   **The rule it yields, and R0472's walk must carry it:** the item prefix's
+   size field means **0, 1, 2 or 4 bytes**, with the encoded value 3 meaning
+   four. Sourced from TinyUSB's builder rather than from the USB HID
+   specification, which is absent from this repository — the same disposition
+   R0473 used for the boot mouse layout, and named here for the same reason.
 2. ~~Which mapping~~ — **declared at §3**, owner Francesco, reversible with one
    word. It was never an input only he could supply.
 3. **What a refused device does.** Silence is the R0470 trap: a user plugs in a

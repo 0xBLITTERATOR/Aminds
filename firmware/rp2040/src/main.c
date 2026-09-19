@@ -29,6 +29,8 @@
 #include "am_hid_report.h"
 #include "am_hid_mount.h"
 #include "am_mouse_report.h"
+#include "am_hid_descriptor.h"
+#include "am_pad_report.h"
 
 static am_kbd_mcu_t    g_mcu;
 static am_packetizer_t g_pk;
@@ -48,6 +50,17 @@ static am_hid_mount_t  g_mount; /* which interfaces are keyboards (see am_hid_mo
  */
 static am_hid_mount_t   g_mouse_mount;
 static am_mouse_report_t g_mouse;
+
+/*
+ * R0472 - the switch device. A THIRD instance of the same tracker, on
+ * the precedent the mouse set: am_hid_mount_t carries no device class,
+ * so a class costs one variable and no edit to a tested file. Keeping
+ * the three separate is what stops a pad's unplug from touching the
+ * keyboard's presence, which the Pi answers by releasing every held key.
+ */
+static am_hid_mount_t  g_pad_mount;
+static am_pad_map_t    g_pad_map;
+static uint8_t         g_pad_sw;
 static uint32_t          g_ptr_next_floor_ms;
 static uint32_t          g_ptr_next_status_ms;
 
@@ -76,6 +89,32 @@ static void ptr_dev_status(bool attached)
 {
     ptr_emit(NULL, AM_PKT_DEV_STATUS,
              (uint8_t)(attached ? AM_PKT_DEV_ATTACHED : 0x00u));
+}
+
+/* R0472: the switch device's own presence, ARG bit 1 set. */
+static void pad_dev_status(bool attached)
+{
+    ptr_emit(NULL, AM_PKT_DEV_STATUS,
+             (uint8_t)(AM_PKT_DEV_SWITCH
+                       | (uint8_t)(attached ? AM_PKT_DEV_ATTACHED : 0x00u)));
+}
+
+/*
+ * A REFUSED DEVICE MUST NOT BE SILENT. Nothing happening is how R0470's
+ * third sitting read as a dead wire for three sittings. The refusal
+ * travels on reserved bit 2 of DEV_STATUS, which the ratified amendment
+ * reserves and which a receiver IGNORES - so this is forward-compatible
+ * by the contract's own rule.
+ *
+ * HONEST LIMIT (R-PAD1): the Pi ignores it today, so the information is
+ * in a capture and not yet on a status line. Making it visible to a
+ * person needs a consumer, and that is another release's work.
+ */
+#define AM_PKT_DEV_UNSUPPORTED 0x04u
+static void pad_dev_unsupported(void)
+{
+    ptr_emit(NULL, AM_PKT_DEV_STATUS,
+             (uint8_t)(AM_PKT_DEV_SWITCH | AM_PKT_DEV_UNSUPPORTED));
 }
 
 /* --- TinyUSB HID host callbacks (SDK) ---------------------------------- */
@@ -108,7 +147,7 @@ static void hid_key_edge(void *ctx, uint8_t amiga_code, bool down)
 void tuh_hid_mount_cb(uint8_t dev_addr, uint8_t instance,
                       const uint8_t *desc, uint16_t len)
 {
-    (void)desc; (void)len;
+    /* R0472: `desc` is no longer discarded - it is how a pad is read. */
 
     uint8_t proto = tuh_hid_interface_protocol(dev_addr, instance);
 
@@ -134,11 +173,22 @@ void tuh_hid_mount_cb(uint8_t dev_addr, uint8_t instance,
         }
     } else {
         /*
-         * HID_ITF_PROTOCOL_NONE, and refusing it is correct rather than
-         * merely cautious: tuh_hid_set_protocol is documented as
-         * supported only for a boot interface (protocol != NONE).
+         * R0472 - HID_ITF_PROTOCOL_NONE, which is what a gamepad or a
+         * joystick enumerates as: the USB boot protocols cover only
+         * keyboards and mice. So NO set_protocol call here, that being
+         * supported only for a boot interface - R0473's refusal of this
+         * branch was correct, and what changes is that the DESCRIPTOR is
+         * now read instead of discarded.
          */
-        return;   /* no STATUS, and no reports requested */
+        if (am_hid_descriptor_walk(desc, len, &g_pad_map)) {
+            if (am_hid_mount_add(&g_pad_mount, dev_addr, instance)) {
+                g_pad_sw = 0u;
+                pad_dev_status(true);
+            }
+        } else {
+            pad_dev_unsupported();
+            return;   /* no reports requested: nothing here can be parsed */
+        }
     }
     tuh_hid_receive_report(dev_addr, instance);
 }
@@ -153,6 +203,10 @@ void tuh_hid_umount_cb(uint8_t dev_addr, uint8_t instance)
     if (am_hid_mount_remove(&g_mouse_mount, dev_addr, instance)) {
         am_mouse_report_init(&g_mouse);
         ptr_dev_status(false);
+    }
+    if (am_hid_mount_remove(&g_pad_mount, dev_addr, instance)) {
+        g_pad_sw = 0u;
+        pad_dev_status(false);
     }
 }
 
@@ -179,6 +233,15 @@ void tuh_hid_report_received_cb(uint8_t dev_addr, uint8_t instance,
         am_hid_report_feed(&g_hid, report, len, g_keymap, hid_key_edge, NULL);
     } else if (am_hid_mount_has(&g_mouse_mount, dev_addr, instance)) {
         am_mouse_report_feed(&g_mouse, report, len, ptr_emit, NULL);
+    } else if (am_hid_mount_has(&g_pad_mount, dev_addr, instance)) {
+        /* R0472: absolute state, so it is sent only when it CHANGES -
+         * the link is shared with two other families at about 21.7 %
+         * duty already. */
+        uint8_t sw = am_pad_report_to_sw(&g_pad_map, report, len);
+        if (sw != g_pad_sw) {
+            g_pad_sw = sw;
+            ptr_emit(NULL, AM_PKT_SW_STATE, sw);
+        }
     }
 
     tuh_hid_receive_report(dev_addr, instance);  /* ask for the next report */
@@ -258,6 +321,7 @@ int main(void)
     am_hid_report_init(&g_hid);                  /* nothing held at power-on */
     am_hid_mount_init(&g_mount);                 /* no keyboard interfaces yet */
     am_hid_mount_init(&g_mouse_mount);           /* R0473: nor pointing ones */
+    am_hid_mount_init(&g_pad_mount);             /* R0472: nor switch ones */
     am_mouse_report_init(&g_mouse);
     am_packetizer_init(&g_pk, uart_tx, NULL);
     am_kbd_mcu_init(&g_mcu, mcu_emit, NULL);

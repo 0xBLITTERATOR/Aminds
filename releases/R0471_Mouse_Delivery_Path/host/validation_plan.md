@@ -117,7 +117,7 @@ guessing:**
   load, on the shipping image, is Gate 4's measurement and is owed by ADR-0033
   D3's fired trigger. It cannot be taken from an injection test, whose input
   rate is a person's typing speed into a terminal.
-- **It says nothing about the joystick.** R0472, blocked on the same firmware.
+- **It says nothing about the joystick** — but that is now a scope note, not a block. **R0472 is built and green** (`releases/R0472_Joystick_Delivery_Path/`), and its own bench plan covers the pad. One flash exercises all three families, so if you are sitting down with the board anyway, take that plan too.
 
 ---
 
