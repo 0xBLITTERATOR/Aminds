@@ -49,7 +49,11 @@ STATUS attached for one keyboard on 2026-09-03.
 ## What it owes
 
 1. A second `tuh_hid_mount_cb` branch for `HID_ITF_PROTOCOL_MOUSE`, with its
-   **own** presence tracker.
+   own presence tracking — which, once `am_hid_mount.c` was read, turns out to
+   be **a second instance of the existing type**, not a new module and not a
+   parameter: that file holds no notion of a keyboard at all, only
+   `(dev, instance)` slots and the two presence edges. `am_hid_mount.c` is not
+   edited.
 2. A boot-mouse report converter, the sibling of `am_hid_report.c`: pure, total
    and **host-testable** — built on a layout Gate 1 must **source**, since no
    USB HID specification exists in this repository and the citation this
@@ -63,31 +67,54 @@ STATUS attached for one keyboard on 2026-09-03.
 3. The CPI → Amiga-count conversion, its residual and its cap (A1.2(15)) —
    arithmetic that has **already been wrong once by a factor of 200**, caught at
    the fifth blind Gate 2, and therefore tested rather than eyeballed.
-4. The unconditional 8 ms report floor (A1.2(16)).
+4. The unconditional 8 ms report floor (A1.2(16)) — which **introduces a
+   timebase**, since `main()` is `for (;;) { tuh_task(); }` and the firmware
+   reads no clock today. `board_millis()` is the one to use: already available,
+   because `tinyusb_board` is already linked.
 5. `DEV_STATUS` repeated once per second while attached (A1.2(13)).
 
 ## Status
 
-**OPEN. Gate 0 COMPLETE 2026-09-19** (`docs/research_gate0.md`). Gate 1 next.
+**OPEN. Gate 0 COMPLETE 2026-09-19** (`docs/research_gate0.md`).
+**GATE 1 CLOSED 2026-09-19** (`specs/pointing_firmware.md`). Gate 3 next.
+
+**What Gate 1 settled, and two of them shrank the release.** Presence is **a
+second instance of `am_hid_mount_t`**, not a new module and not a parameter,
+because that file holds no notion of a keyboard — so a tested file is not
+edited at all. The boot-protocol question is **closed**: the SDK initialises
+devices in boot protocol, so the explicit `set_protocol` call remains only to
+state the assumption in code (§7.2), with no sequencing hazard. The report
+floor and the `DEV_STATUS` repeat **introduce a timebase** into a loop that
+reads no clock today; `board_millis()` serves, already linked. And the **default
+CPI is declared here as a convention** — `AM_MOUSE_DEFAULT_CPI 1000`, owner
+Francesco — because a boot-protocol mouse never states its resolution, so it
+cannot be discovered, only chosen.
+
+**Ten of the twelve criteria run on the host**, because the existing loop
+harness already carries traffic from the state machine through the packetizer
+to **the Pi's own decoder**. The two that do not are the firmware build and the
+bench, and both are Francesco's.
 
 **No ADR is expected.** ADR-0034 Amendment A1 already ratified the packet types,
 the payload units, the report floor and the repeat; this release implements a
 contract that is already law. If Gate 1 finds otherwise it says so and stops.
 
-## The open question Gate 1 must answer, not assume
+## The question that was open at Gate 0, and is now answered
 
-**Whether TinyUSB delivers mouse reports in BOOT protocol is not decidable from
-this tree.** `tusb_config.h` configures host mode, four HID interfaces and one
-hub tier, and says nothing about protocol selection; that behaviour lives in the
-Pico SDK, which is not in this repository. A mouse reporting in *report*
-protocol sends a device-defined layout that a boot parser would misread —
-inventing motion rather than failing cleanly. Gate 1 resolves it, and the
-preferred resolution is to **call `tuh_hid_set_protocol(..., HID_PROTOCOL_BOOT)`
-explicitly at mount**, stating the assumption rather than depending on a default
-a future SDK could change (§7.2). **That call is confirmed to exist** —
-`hid_host.h:106`, with `HID_PROTOCOL_BOOT = 0` at `hid.h:147` — so what is left
-for Gate 1 is the sequencing against the completion callback, not whether the
-approach is available.
+Whether TinyUSB delivers mouse reports in BOOT protocol was raised at Gate 0 as
+undecidable from this tree, since `tusb_config.h` says nothing about protocol
+selection. **It was then decided by reading the SDK**: `hid_host.h:94-95` states
+*"Device will be initialized in Boot protocol for simplicity"*. A boot-report
+parser is therefore correct as the firmware stands, and the failure feared — a
+device-defined layout misread as a boot report, inventing motion — does not
+arise by default.
+
+**The explicit `tuh_hid_set_protocol(..., HID_PROTOCOL_BOOT)` call stays**, for
+a different reason than the one that motivated it: to state the assumption in
+the code rather than rest on a default a future SDK could change (§7.2). There
+is **no sequencing hazard** — the default already holds at mount, so the call
+confirms rather than establishes, and reports may be requested immediately, as
+they are for the keyboard today.
 
 ## The honest limits
 

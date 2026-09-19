@@ -118,6 +118,16 @@ TYPE-agnostic in R0424.
    host, never eyeballed.
 4. **An unconditional report floor**: a sample at least every 8 ms while a
    device is attached, moving or still (A1.2(16)).
+
+   **The firmware has NO time source today** — `main()` is
+   `for (;;) { tuh_task(); }` and nothing reads a clock. So this requirement
+   introduces a timebase, which is a real change to the loop and is named here
+   rather than discovered at Gate 3. **`board_millis()` is the one to use**:
+   it is declared at `tinyusb/hw/bsp/board_api.h:100`, and the firmware
+   **already links `tinyusb_board`** (`firmware/rp2040/CMakeLists.txt`), so it
+   costs no new dependency. The SDK's own `to_ms_since_boot(get_absolute_time())`
+   (`pico/time.h:66`, `:87`) would work equally and adds `pico_time`; the BSP
+   call is preferred only because it is already there.
 5. **`DEV_STATUS` repeated once per second** while attached (A1.2(13)), which
    is what makes a lost attach self-healing within a second.
 
@@ -129,8 +139,24 @@ into the same counter would make a mouse's presence part of the **keyboard's**
 presence — and since *"every STATUS detached makes the Pi release all held
 keys"*, unplugging a mouse would release every key the user was holding. That is
 the exact defect R0424 was opened to repair after Francesco saw three STATUS
-attached for one keyboard on 2026-09-03. The pointing device needs its **own**
-mount tracker, or a parameterised one; it does not need that one.
+attached for one keyboard on 2026-09-03.
+
+**BUT THE REMEDY THIS RECORD FIRST PROPOSED WAS WRONG, AND THE CORRECTION IS
+THE USEFUL PART.** It said the pointing device *"needs its own mount tracker,
+or a parameterised one"*. Then `am_hid_mount.c` was read, all 89 lines, and it
+contains **no notion of a keyboard whatever**: it is slots of
+`(dev_addr, instance)`, a `count`, and two functions returning the
+none-to-one and one-to-none edges. The keyboard-ness lives **entirely in the
+caller**, which simply never adds a non-keyboard interface.
+
+**So the mouse needs neither a new module nor a parameter. It needs a SECOND
+INSTANCE of the same type** — `static am_hid_mount_t g_mouse_mount;` beside
+`g_mount` — and `am_hid_mount.c` is not edited at all. That is smaller than
+either option originally offered, it keeps one tested implementation instead of
+two, and it preserves the header's contract exactly: each instance answers
+"is this class of device present" for its own class, which is what the type
+always was. The hazard was real; the shape of the fix was invented before the
+file was read.
 
 ---
 
@@ -147,19 +173,27 @@ It matters, because a mouse reporting in **report protocol** sends a
 device-defined layout that a boot-report parser would misread — inventing
 motion rather than failing cleanly.
 
-**Disposition:** registered as an open question with an owner and a trigger, not
-guessed — and the means of resolving it is now confirmed to exist. Reading the
-SDK Francesco has: **`hid_host.h:106` declares
-`bool tuh_hid_set_protocol(uint8_t dev_addr, uint8_t idx, uint8_t protocol)`**,
-and `hid.h:147` defines **`HID_PROTOCOL_BOOT = 0`** (`HID_PROTOCOL_REPORT = 1`),
-with `tuh_hid_set_protocol_complete_cb` available as the completion callback.
+**ANSWERED, by reading the SDK Francesco actually builds against.**
+`hid_host.h:94-95` states it in the header's own words: *"Device will be
+initialized in Boot protocol for simplicity. Application can use
+set_protocol() to switch back to Report protocol."* And
+`tuh_hid_set_default_protocol` exists to *"modify the default protocol for
+next enumeration"*.
 
-**So Gate 1 calls it explicitly at mount** rather than depending on a default:
-an explicit call states the assumption, where inheriting a default leaves the
-firmware correct only until someone updates the SDK (§7.2). What remains for
-Gate 1 is the *sequencing* — whether reports may be requested before the
-protocol set completes — which is a question about the callback order and is
-answered in the same header.
+**So boot protocol is the default, and a boot-report parser is correct as the
+firmware stands.** The risk this question was raised about — a mouse reporting
+in report protocol and a boot parser inventing motion from a device-defined
+layout — does not arise by default.
+
+**The explicit call stays anyway, and for a reason that is not the original
+one.** `tuh_hid_set_protocol(dev_addr, idx, HID_PROTOCOL_BOOT)`
+(`hid_host.h:106`, `HID_PROTOCOL_BOOT = 0` at `hid.h:147`) states the
+assumption in the code rather than leaving it resting on an SDK default that a
+future version could change silently (§7.2). **There is no sequencing hazard**:
+the default already holds at mount, so the call confirms a state rather than
+establishing one, and reports may be requested immediately as they are for the
+keyboard today. `tuh_hid_set_protocol_complete_cb` exists if a later release
+ever needs to wait on it; this one does not.
 
 ---
 
@@ -188,3 +222,7 @@ answered explicitly; and acceptance criteria on instruments that exist — which
 here means `test_rp2040_firmware`, whose harness at `:24` already runs state
 machine → packetizer → byte stream → **the Pi's own decoder**, and is therefore
 able to prove a pointing packet round-trips before any hardware is involved.
+**It already carries R0471's fourth argument** —
+`am_input_bridge_init(&L->br, dec_event, dec_reset, (am_input_on_pointing_fn)0, L)`
+— so what R0473 adds is a pointing recorder in `loop_t` and a sink to replace
+that `0`.
