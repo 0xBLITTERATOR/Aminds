@@ -37,30 +37,63 @@ signedness, hat encoding or button order.
 4. Host tests on the existing loop harness, which already carries both families
    to the Pi's own decoder.
 
-## What is Francesco's, and Gate 1 waits on it
+## The mapping, DECLARED — not waited on
 
-**Which physical control becomes "forward".** The Amiga wants four switches and
-two buttons; a modern pad offers two sticks, a hat, triggers and a dozen
-buttons, so this is a convention that decides what his hardware does — the same
-kind of decision the controller ports were. The candidates:
+**This release first declared Gate 1 blocked on Francesco's choice. That was
+wrong, and it is corrected here rather than quietly.** The mapping is the same
+class of decision as the controller-port pair, which was *declared* under the
+ratification's authority with Francesco as owner and reversible with one word.
+A convention about his hardware is not an input only he can supply; it is a
+decision to take, record, and hand him the means to overturn.
 
-1. **The hat switch (D-pad)** — closest to an Amiga joystick, and what a period
-   game expects.
-2. **The left analogue stick, thresholded** — needed for pads without a usable
-   hat, and it introduces a second convention: where "pushed" begins.
-3. **Buttons by index** for fire 1 and fire 2 — which physical buttons those are
-   differs per pad.
-4. **Support only the narrow case** — a device whose descriptor yields a hat and
-   two buttons — and **refuse the rest visibly**. Cheapest to validate, and the
-   most honest about what has actually been tested.
+> **DECLARED: the narrow case, option 4.** R0472 supports a device whose report
+> descriptor yields **a hat switch and at least two buttons**. The hat's four
+> cardinal directions become the four Amiga switches; its diagonals close two
+> switches at once, which is what an Amiga joystick does and which CC-35
+> already governs. **Buttons by descriptor order:** the first becomes fire 1
+> (pin 6, CIA-A PA6/PA7), the second becomes fire 2 (pin 9, the pot pin).
+> **Every other device is refused, and the refusal is OBSERVABLE** — never
+> silent.
 
-**Gate 1 does not begin until that choice is made**, because every acceptance
-criterion depends on it.
+**Why the narrow case and not the analogue stick.** Three reasons, in the order
+that decided it. **Historical fidelity first (§7.3):** an Amiga joystick is four
+switches, and a hat switch *is* four switches — the mapping is an identity, not
+an interpretation. **The stick needs a second convention** nothing sources: a
+threshold, where "pushed" begins, which would be a number invented to two
+decimal places and defended forever. **And it is the only option whose
+acceptance is honest** — "it works with pads that have a hat" is a claim a
+sitting can confirm or refute, where "it works with gamepads" is not.
+
+**Owner: Francesco. Reversible with one word**, and the two things a word would
+change are named so the cost is visible: adding the left stick means adding a
+threshold convention (and a rowed residual for it); reordering the buttons means
+one constant.
+
+**The alternatives, recorded as rejected rather than left open** (§7.5). This
+document briefly carried them as an open question *after* the declaration above
+had answered it — a document that announces a decision and then asks for it is
+unreadable, which is the defect two ADRs were rewritten to remove this same
+morning. Repaired here for the same reason.
+
+- **(A) The left analogue stick, thresholded** — rejected for now. It is the
+  only option that serves pads with no usable hat, and it is what a word from
+  Francesco would add; it is not free, because it needs a **threshold** nothing
+  in the corpus states, which would be a number invented and then defended.
+- **(B) Buttons chosen by physical position** rather than descriptor order —
+  rejected: position is not knowable from a descriptor, only order is.
+- **(C) Best-effort support for any pad**, guessing a layout when the descriptor
+  is unfamiliar — rejected outright. It is the option whose acceptance cannot
+  be stated honestly, and a wrong guess moves a guest's joystick on its own.
+
+## What remains Francesco's
+
+**Acceptance, on the board** — a guest played with a real gamepad. That is the
+input this release genuinely needs from him, and it is the only one.
 
 ## Status
 
 **OPEN. Gate 0 COMPLETE 2026-09-19** (`docs/research_gate0.md`).
-**Gate 1 BLOCKED on Francesco's mapping decision.**
+**Gate 1 IN PROGRESS** — the mapping is declared above rather than waited on.
 
 **No ADR is expected.** ADR-0034 Amendment A1 already ratified `SW_STATE`, its
 bit assignment and `DEV_STATUS`'s class bit; this release adds no packet type.

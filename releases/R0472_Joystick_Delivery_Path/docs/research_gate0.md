@@ -55,11 +55,15 @@ A joystick has no such guarantee: its report layout is whatever its **report
 descriptor** says, and two gamepads need not agree on anything — axis count,
 axis width, signed or unsigned, hat switch encoding, button ordering.
 
-**The route TinyUSB offers** is `tuh_hid_parse_report_descriptor`
-(`hid_host.h:88`), with the descriptor delivered to `tuh_hid_mount_cb` as its
-third argument — which this firmware currently ignores as `(void)desc`. There is
-also a `hid_gamepad_report_t` (`hid.h:205`), but **that is TinyUSB's own
-device-side convention and binds no real device**; treating it as a layout a
+**The descriptor itself is available** — it arrives at `tuh_hid_mount_cb` as
+the third argument, which this firmware currently ignores as `(void)desc`.
+TinyUSB also offers `tuh_hid_parse_report_descriptor` (`hid_host.h:88`), and
+§4.1 records what happened when it was read: **it is not enough**, and this
+release must walk the descriptor itself. The sentence is left pointing forward
+rather than recommending a route the same document disproves.
+
+There is also a `hid_gamepad_report_t` (`hid.h:205`), but **that is TinyUSB's
+own device-side convention and binds no real device**; treating it as a layout a
 gamepad will send would be exactly the unsourced assumption this project keeps
 paying for.
 
@@ -72,33 +76,71 @@ offers two analogue sticks, a hat, triggers and a dozen buttons. So the release
 carries a **mapping decision** that is a convention, not a fact: which physical
 control becomes "forward".
 
-**This is architecture-adjacent and it is Francesco's**, in the way the
-controller ports were: it decides what a user's hardware does. The candidates,
-so the decision is a choice and not an invention:
+**DECLARED, not deferred.** This record first called the mapping *"Francesco's,
+in the way the controller ports were"* — and the controller ports were
+**declared** under the ratification's authority, with him as owner and one word
+enough to reverse them. The same applies here: a convention about his hardware
+is a decision to take and record, not an input to wait for. The declaration is
+in the release document; the alternatives are kept below because §7.5 wants the
+rejected ones visible, not because the question is open.
 
-1. **The hat switch (D-pad)** → the four directions. Closest to an Amiga
-   joystick, and what a period game expects.
-2. **The left analogue stick, thresholded** → the four directions. Necessary for
-   pads without a usable hat, and it introduces a **threshold**, which is a
-   second convention (where does "pushed" begin?).
-3. **Buttons 1 and 2** → the two fire buttons, by index. Which physical buttons
-   those are differs per pad.
+> **The hat switch and the first two buttons, by descriptor order. Every other
+> device refused, and the refusal observable.**
 
-**A fourth option exists and should be named:** support **only** devices whose
-descriptor yields a hat and two buttons, and refuse the rest loudly, rather than
-guess. Narrow, honest, and much cheaper to validate.
+The four cardinals of a hat **are** four switches, so the mapping is an identity
+rather than an interpretation — Historical Fidelity first (§7.3) — and its
+diagonals close two switches at once, exactly as an Amiga joystick does, under
+CC-35.
+
+**Rejected, with what each would cost:**
+
+1. **The left analogue stick, thresholded** — the one option serving pads with
+   no usable hat, and what a word from Francesco would add. It needs a
+   **threshold** no source states: a number invented and thereafter defended.
+2. **Buttons by physical position** — a descriptor gives order, never position.
+3. **Best-effort support for any pad**, guessing an unfamiliar layout —
+   rejected outright: its acceptance could not be stated honestly, and a wrong
+   guess moves a guest's joystick on its own.
 
 ---
 
 ## 4. The open questions Gate 1 must answer, not assume
 
-1. **Is `tuh_hid_parse_report_descriptor` usable here at all?** It is declared
-   `TU_ATTR_UNUSED` and its output is `tuh_hid_report_info_t`, which reports
-   report IDs and usages — **not** field offsets. Whether that is enough to
-   locate a hat and two buttons in an arbitrary report, or whether a real
-   descriptor walk is needed, is Gate 1's to establish **by reading the
-   parser**, not by hoping.
-2. **Which mapping**, per §3 — Francesco's.
+1. ~~Is `tuh_hid_parse_report_descriptor` usable here at all?~~ **ANSWERED, by
+   reading it — and the answer is NO, which enlarges this release.**
+
+   `tuh_hid_report_info_t` is, in full (`hid_host.h:50-58`):
+
+   ```c
+   typedef struct {
+     uint8_t  report_id;
+     uint8_t  usage;
+     uint16_t usage_page;
+     // TODO still use the endpoint size for now
+   //  uint8_t in_len;      // length of IN report
+   //  uint8_t out_len;     // length of OUT report
+   } tuh_hid_report_info_t;
+   ```
+
+   Three fields, and the two that would have helped are **commented out with a
+   TODO**. So the SDK parser answers *"there is a report, its top-level usage
+   is Game Pad"* and says **nothing whatever about where the hat or the buttons
+   sit inside the report's bytes** — which is the only thing this release needs
+   from it. The header states the consequence itself, at `:87`: *"For
+   complicated report, application should write its own parser."*
+
+   **So R0472 owns a HID descriptor walk**: usage pages, usage minimum/maximum,
+   report size, report count, and input items, accumulated into bit offsets.
+   That is a real parser with a real state machine, and it is **the single
+   largest piece of work in the Platform Input milestone's firmware side** —
+   larger than anything R0473 contained.
+
+   **It is also, mercifully, pure and total**, which means it is host-testable
+   in full: a descriptor is a byte array in and a field map out. It goes in its
+   own module, and `main.c` gets the call — the rule R0424 broke and R0473
+   held.
+2. ~~Which mapping~~ — **declared at §3**, owner Francesco, reversible with one
+   word. It was never an input only he could supply.
 3. **What a refused device does.** Silence is the R0470 trap: a user plugs in a
    pad, nothing happens, and nothing says why. A refused device should be
    *observable*, and the link already has a mechanism — `DEV_STATUS` — though
@@ -123,9 +165,13 @@ guess. Narrow, honest, and much cheaper to validate.
 
 R0473 was small because the boot mouse layout is fixed and sourced. **R0472 is
 not that release.** Its difficulty is entirely in one question — turning an
-arbitrary HID report descriptor into four switches and two buttons — and the
-cheapest correct answer may well be §3's fourth option: support the narrow,
-verifiable case and refuse the rest visibly.
+arbitrary HID report descriptor into four switches and two buttons — and §4.1
+closed off the cheap answer: the SDK's parser cannot say where a field sits, so
+the walk is this release's to write.
 
-**Gate 1 should not begin until Francesco has chosen the mapping**, because
-every acceptance criterion depends on it.
+**The narrowing is what keeps it tractable.** Supporting only a hat and two
+buttons means the walk must locate two things, not model an arbitrary device,
+and it means acceptance is a sentence a sitting can confirm or refute.
+
+**Gate 1 is in progress**, the mapping having been declared rather than waited
+on.
