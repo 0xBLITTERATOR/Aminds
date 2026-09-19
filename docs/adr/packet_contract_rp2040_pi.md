@@ -33,8 +33,8 @@ ADR-0034 D2).
 |------|------------|-------|
 | 0 | `FRAME_VER` | `0xA1` — high nibble `0xA` = frame marker, low nibble `0x1` = protocol version. A fixed non-zero marker makes a silent/floating line (`0x00`/`0xFF` runs) detectably invalid and gives a resync anchor. |
 | 1 | `SEQ`       | `0x00..0xFF`, increments per packet, wraps. Gap detection only. |
-| 2 | `TYPE`      | `0x01`=MAKE, `0x02`=BREAK, `0x03`=RESET, `0x04`=STATUS. (`0x00` is never a valid type, so an all-zero frame is rejected.) |
-| 3 | `ARG`       | MAKE/BREAK → **Amiga raw key code** `0x00..0x7F` (keymap already applied on the RP2040, ADR-0034 D5) — never a HID usage. RESET → `0x00`. STATUS → `0x01` attached, `0x00` detached. |
+| 2 | `TYPE`      | `0x01`=MAKE, `0x02`=BREAK, `0x03`=RESET, `0x04`=STATUS; **R0471 adds** `0x05`=PTR_DX, `0x06`=PTR_DY, `0x07`=PTR_BTN, `0x08`=SW_STATE, `0x09`=DEV_STATUS. (`0x00` is never a valid type, so an all-zero frame is rejected.) |
+| 3 | `ARG`       | MAKE/BREAK → **Amiga raw key code** `0x00..0x7F` (keymap already applied on the RP2040, ADR-0034 D5) — never a HID usage. RESET → `0x00`. STATUS → `0x01` attached, `0x00` detached. **PTR_DX/PTR_DY → int8 two's complement displacement in AMIGA COUNTS** (200/inch; the CPI conversion runs on the RP2040, beside the keymap, and the payload saturates at ±127 rather than wrapping). **PTR_BTN →** bit0 left, bit1 right, bit2 middle, 1 = pressed, bits 3-7 reserved. **SW_STATE →** bit0 forward, bit1 back, bit2 left, bit3 right, bit4 button 1, bit5 button 2, 1 = closed, bits 6-7 reserved. **DEV_STATUS →** bit0 1 = attached, bit1 0 = pointing / 1 = switch, bits 2-7 reserved. Reserved bits are IGNORED on receipt. |
 | 4 | `CHK`       | `FRAME_VER ^ SEQ ^ TYPE ^ ARG`. |
 
 ---
@@ -48,6 +48,20 @@ ADR-0034 D2).
   believes is held) and mark the keyboard absent; **attached** → mark present,
   fresh state. Detach recovery is what keeps the Amiga from latching a phantom
   key when the USB keyboard is unplugged.
+
+- **PTR_DX(d) / PTR_DY(d)** → the pointing model accumulates `d` Amiga counts
+  and expands them into quadrature phase steps at the next field tick.
+- **PTR_BTN(b) / SW_STATE(b)** → the pointing model presents the button and
+  switch state on its three surfaces (CIA-A PA6/PA7, the two pot pins, the four
+  direction pins).
+- **DEV_STATUS(a)** → attach/detach of a CONTROLLER-PORT device, scoped to those
+  devices alone: the keyboard's own presence still travels as STATUS above. The
+  attached flag gates nothing (a lost attach costs no input); a detach clears
+  that device class's held buttons so an unplugged mouse cannot strand one.
+
+**No packet type carries motion timing or a phase.** The link says what a device
+did, never when, and never in the machine's own units — the same rule that keeps
+the Amiga keyboard's special codes off the wire.
 
 The RP2040 sends **STATUS attached** as its first packet on link bring-up. Caps
 Lock is transmitted as ordinary MAKE/BREAK of code `0x62` (the RP2040 owns the
@@ -84,7 +98,9 @@ Because the framing is ours, it can be pinned and round-trip tested outright
 (unlike the Amiga wire encoding). Suggested shared header for R-c/R-d:
 
 ```c
-enum { AM_PKT_MAKE=0x01, AM_PKT_BREAK=0x02, AM_PKT_RESET=0x03, AM_PKT_STATUS=0x04 };
+enum { AM_PKT_MAKE=0x01, AM_PKT_BREAK=0x02, AM_PKT_RESET=0x03, AM_PKT_STATUS=0x04,
+       AM_PKT_PTR_DX=0x05, AM_PKT_PTR_DY=0x06, AM_PKT_PTR_BTN=0x07,
+       AM_PKT_SW_STATE=0x08, AM_PKT_DEV_STATUS=0x09 };   // R0471
 #define AM_PKT_FRAME_VER 0xA1u
 #define AM_PKT_LEN 5
 
@@ -98,13 +114,21 @@ static inline void am_pkt_encode(uint8_t out[AM_PKT_LEN],
 static inline bool am_pkt_valid(const uint8_t f[AM_PKT_LEN]) {
     return f[0]==AM_PKT_FRAME_VER &&
            (uint8_t)(f[0]^f[1]^f[2]^f[3])==f[4] &&
-           f[2]>=AM_PKT_MAKE && f[2]<=AM_PKT_STATUS;
+           f[2]>=AM_PKT_MAKE && f[2]<=AM_PKT_DEV_STATUS;   // R0471
 }
 ```
 
 R-c and R-d must share exactly this header and a round-trip host test
 (`encode` then byte-wise resync+`valid`+decode), the same pass/fail discipline
 as the other oracles.
+
+**Where the normative spelling lives (R0471).** `include/aminds/am_packet.h` is
+the one copy that binds; this document tracks it. The codec is also spelled in
+**three frozen release `specs/` copies** — R0419, R0422 and R0424 — which are
+**historical and stay byte-identical**: §10.1 and §36.2 forbid rewriting a frozen
+release, and "align every copy" was rejected at this amendment's second blind
+Gate 2 for exactly that reason. A reader comparing them should expect the frozen
+three to show the four-type set as it stood when each was frozen.
 
 ---
 

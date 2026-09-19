@@ -56,7 +56,7 @@ static am_kbd_mcu_t g_mcu;
 static void loop_init(loop_t *L) {
     memset(L, 0, sizeof(*L));
     am_packetizer_init(&L->pk, tx_to_decoder, L);
-    am_input_bridge_init(&L->br, dec_event, dec_reset, L);
+    am_input_bridge_init(&L->br, dec_event, dec_reset, (am_input_on_pointing_fn)0, L);
     am_kbd_mcu_init(&g_mcu, st_emit, L);
 }
 

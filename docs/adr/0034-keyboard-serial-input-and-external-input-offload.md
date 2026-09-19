@@ -134,6 +134,15 @@ seam-driven, "seen on the next line, deterministically" discipline,
 §16.4). The keyboard adds a **serial-receive seam** on CIA-A, the
 serial analogue of ADR-0033's parallel/analog seams.
 
+*(**Annotated at R0471's Gate 3, 2026-09-19, under Amendment A1 revision 8.**
+The invariant is unchanged and is now carried by a SECOND model: the
+controller-port pointing/switch model, `src/machine/am_pointing_model.c`. The
+mouse could have been a local composition calling the three ADR-0033 seams from
+`main.c`, and this Decision is why it is not — the shipped code honours the
+invariant literally, with no `am_cia_*` or `am_chipset_*` call anywhere in
+`src/hal/`, and R0471 keeps it that way. The pointing event kinds are
+{DX, DY, BTN, SW, DEV_STATUS}, delivered on a third sink of the same bridge.)*
+
 The Ordered Input Event kinds are **{MAKE, BREAK, RESET, STATUS}**
 (D4's packet types). **The seam-call contract (rev 3):** the event
 boundary must present each distinct input state to the model once —
@@ -251,6 +260,17 @@ flow-control, the `$FD/$FE/$F9/$FA` stream, `/KBRST` — lives in the
 CIA-A model. The dividing line is the D4 packet: it carries key
 actions, never keyboard-internal decisions. This keeps each half
 historically faithful and independently testable.
+
+*(**Annotated at R0471's Gate 3, 2026-09-19.** The type set below is marked
+"(rev 1)" and is now NINE, not four: Amendment A1 adds `PTR_DX` 0x05, `PTR_DY`
+0x06, `PTR_BTN` 0x07, `SW_STATE` 0x08 and `DEV_STATUS` 0x09, **inside the frozen
+v1 frame**. What D4 actually fixes — that the boundary is an event packet and
+never a bit stream, that it carries a version field, and that its payload is
+post-keymap Amiga values — is untouched, and the new payloads obey it: a
+displacement crosses the wire in AMIGA COUNTS, converted on the RP2040 beside
+the keymap, never in a USB device's own units. The version field is NOT spent;
+mixed-version pairs stay undetectable by construction, with `kbd_seq_gaps`
+rising beside `kbd_bad_frame` as the declared indication.)*
 
 **D4 — Two-codebase boundary and a frozen packet contract.** The Pi
 HAL and the RP2040 firmware are separate codebases with separate
@@ -454,6 +474,14 @@ Corrected at R0420's Gate 2 attempt 2.
 mouse/joystick and potentiometers are ADR-0022/0033. A future
 extension may route USB mouse/joystick over the same B offload and
 host-input bridge, but that is out of scope here.
+
+*(**Annotated at R0471's Gate 3, 2026-09-19 — the future extension this
+sentence names has happened.** Amendment A1 opens the scope to pointing and
+switch devices on the controller ports, over exactly the "same B offload and
+host-input bridge" D8 anticipated. It opens NARROWLY: light pen, paddles and
+proportional joysticks remain out, and remain named in A1.5 as future `pot_pin`
+claimants. ADR-0022/0033 keep the chipset-side model; what A1 adds is the
+delivery path to it.)*
 
 ## Accuracy classification (§17.6) — provisional, to finalize at Gate 2
 

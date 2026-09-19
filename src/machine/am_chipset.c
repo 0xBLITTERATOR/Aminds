@@ -3700,6 +3700,38 @@ am_status_t am_chipset_joy_pins(am_chipset_t *chipset, uint8_t port,
     return AM_OK;
 }
 
+/*
+ * R0471 (ADR-0055 Amendment A1, ratified 2026-09-19) - THE FIRE BUTTONS.
+ *
+ * THE SECOND NAMED CALLER OF am_cia_port_a_input_bits, and the one D5
+ * wrote its structural clause in anticipation of: "(m-5: the HAL includes
+ * am_cia.h, and a future fire-button driver would write PA6/PA7)". That
+ * driver is this release, so the fence is amended deliberately rather than
+ * routed around.
+ *
+ * THE MASK IS A LITERAL AT THE CALL, never forwarded from a parameter.
+ * check_disk_sense_structure.sh reads each call's arguments from its own
+ * line and fails closed on anything it cannot read that way - by design,
+ * so that the two callers stay pinned to their two disjoint masks: the
+ * disk derivation to 0x3Cu, which keeps PA0, PA1, PA6 and PA7 out of its
+ * reach, and this one to 0xC0u, which keeps it out of the disk's.
+ *
+ * Active low: node0183, "A 0 here indicates the switch is closed". PA6 is
+ * port 0 and PA7 is port 1 - five witnesses, against node010C's prose,
+ * which contradicts its own Figure E-1.
+ */
+am_status_t am_chipset_fire_pins(am_chipset_t *chipset, uint8_t value)
+{
+    if (chipset == NULL) {
+        return AM_ERROR_INVALID_ARGUMENT;
+    }
+    if (!chipset->initialized) {
+        return AM_ERROR_NOT_INITIALIZED;
+    }
+    value = (uint8_t)(value & 0xC0u);
+    return am_cia_port_a_input_bits(&chipset->cia_a, 0xC0u, value);
+}
+
 int am_chipset_serial_tx(const am_chipset_t *chipset)
 {
     if (chipset == NULL || !chipset->initialized) {

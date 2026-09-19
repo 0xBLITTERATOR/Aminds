@@ -1074,6 +1074,15 @@ static am_kbd_model_t    g_kbd_model;
 
 #ifdef AMINDS_KICKSTART
 /*
+ * R0471 - the controller-port pointing/switch model. INSIDE the Kickstart
+ * conditional, unlike g_kbd_model, and the difference is read off the call
+ * sites rather than assumed: the keyboard model has two users (this stage
+ * and the R0422 bring-up stage, which is why R0470 had to move it out),
+ * while this one has exactly one. Outside, it would be an unused static in
+ * the standard image.
+ */
+static am_pointing_model_t g_pointing_model;
+/*
  * R0449 - the Kickstart stage's two HAL-side callbacks (guest_run_kickstart
  * owns the loop; the governor and the audio device are this file's).
  *
@@ -1430,6 +1439,23 @@ static void ks_on_start(void *ctx)
     am_kbd_model_init(&g_kbd_model);
     am_kbd_bind(&g_kbd_model, &g_machine.chipset.cia_a);
     kbd_input_init(&g_kbd_model);
+
+    /*
+     * R0471 - the pointing/switch model, AFTER the keyboard's triple, which
+     * leaves ADR-0034 D9's normative init-then-bind adjacency untouched.
+     * Its binding is to the CHIPSET, not to CIA-A: it drives the two
+     * controller ports, and reaches PA6/PA7 only through the one named
+     * entry ADR-0055 D5 anticipated.
+     *
+     * The ports are a DECLARED CONVENTION (mouse left/J12, joystick
+     * right/J11), declared under the 2026-09-19 ratification because no
+     * source in the local corpus settles it. Owner: Francesco; changing it
+     * is changing these two constants.
+     */
+    am_pointing_model_init(&g_pointing_model);
+    am_pointing_bind(&g_pointing_model, &g_machine.chipset,
+                     AM_PTR_PORT, AM_SW_PORT);
+    kbd_input_bind_pointing(&g_pointing_model);
 }
 
 /*
@@ -1579,12 +1605,21 @@ static void ks_on_status(void *ctx, uint64_t seconds)
  * instrument, presents the frame and measures the field lead against a
  * deadline (ADR-0056 A3.5); input work must not sit between the arming and
  * that measurement.
+ *
+ * R0471 appends the pointing presentation LAST, after the poll that may
+ * have delivered its packets in this very field. It presents the full pin
+ * state of both ports every field, moving or still (A1.2(9)), and the whole
+ * call is atomic with respect to the guest - the hook runs BETWEEN fields,
+ * so no guest instruction interleaves with the phase expansion, which is
+ * what makes the intermediate phases unobservable rather than merely
+ * unlikely to be seen.
  */
 static void ks_field(void *ctx)
 {
     gov_field_paced(ctx);
     kbd_input_poll();                      /* drain UART0 RX into the bridge */
     am_kbd_model_tick(&g_kbd_model, AM_KS_FIELD_US);
+    am_pointing_model_field(&g_pointing_model);   /* R0471; LAST, see below */
 }
 #endif /* AMINDS_KICKSTART */
 #endif /* !AM_ENGINE_PROFILE */
@@ -3011,6 +3046,11 @@ void kernel_main(uint64_t entry_exception_level)
 
     am_kbd_model_init(&g_kbd_model);
     am_input_bridge_init(&g_kbd_bridge, smoke_on_event, smoke_on_reset,
+                         /* no pointing model: this is the R0422 bring-up
+                          * stage, a validation harness and not the machine
+                          * wiring (R0470's R-KB2). It keeps behaving exactly
+                          * as it does today. */
+                         (am_input_on_pointing_fn)0,
                          (void *)0);
     kbd_ingest_loop();
 

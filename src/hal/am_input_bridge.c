@@ -34,6 +34,28 @@ static void emit_event(am_input_bridge_t *b, am_kbd_ev_kind_t kind, uint8_t code
     }
 }
 
+static void emit_pointing(am_input_bridge_t *b, am_pointing_ev_kind_t kind, uint8_t arg)
+{
+    if (b->on_pointing != NULL) {
+        am_pointing_event_t ev;
+        ev.kind = kind;
+        ev.arg  = arg;
+        b->on_pointing(b->ctx, ev);
+    }
+}
+
+/*
+ * R0471: the pointing families' half of a recovery. It clears the BUTTON
+ * and SWITCH words and says nothing about motion - no displacement is ever
+ * synthesised, because a lost DX is a lost inch, not a stuck pin, and
+ * inventing one would move the guest's pointer on its own.
+ */
+static void clear_pointing(am_input_bridge_t *b)
+{
+    emit_pointing(b, AM_PTR_EV_BTN, 0u);
+    emit_pointing(b, AM_PTR_EV_SW,  0u);
+}
+
 /*
  * RELEASE-ALL (contract §3 detach, §4 SEQ gap). Synthesize a BREAK for
  * every raw code the Pi believes is held, in ascending code order so
@@ -68,6 +90,13 @@ static void process(am_input_bridge_t *b, const uint8_t f[AM_PKT_LEN])
     if (b->have_seq && seq != (uint8_t)(b->last_seq + 1u)) {
         b->seq_gaps++;
         release_all(b);
+        /*
+         * R0471, A1.2(12): the gap rule is FAMILY-INDEPENDENT. The gap is
+         * detected on the packet AFTER the loss and nothing records what
+         * the lost one carried, so which family it belonged to is not
+         * merely unknown - it is unknowable. Both families recover.
+         */
+        clear_pointing(b);
     }
     b->last_seq = seq;
     b->have_seq = true;
@@ -100,6 +129,28 @@ static void process(am_input_bridge_t *b, const uint8_t f[AM_PKT_LEN])
             b->present = true;
             emit_event(b, AM_KBD_EV_STATUS, AM_PKT_STATUS_ATTACHED);
         }
+        break;
+    case AM_PKT_PTR_DX:
+        emit_pointing(b, AM_PTR_EV_DX, arg);
+        break;
+    case AM_PKT_PTR_DY:
+        emit_pointing(b, AM_PTR_EV_DY, arg);
+        break;
+    case AM_PKT_PTR_BTN:
+        emit_pointing(b, AM_PTR_EV_BTN, arg);
+        break;
+    case AM_PKT_SW_STATE:
+        emit_pointing(b, AM_PTR_EV_SW, arg);
+        break;
+    case AM_PKT_DEV_STATUS:
+        /*
+         * NOT the keyboard's STATUS: this one is scoped to the controller
+         * -port devices (A1.2(2), C-11), and the keyboard's own presence
+         * still travels as AM_PKT_STATUS above, unchanged. The five cases
+         * here touch neither held[] nor present nor release_all - the
+         * keyboard's recovery state stays the keyboard's.
+         */
+        emit_pointing(b, AM_PTR_EV_DEV_STATUS, arg);
         break;
     default:
         break;   /* am_pkt_valid already excluded this */
@@ -138,15 +189,17 @@ static void resync(am_input_bridge_t *b)
 void am_input_bridge_init(am_input_bridge_t *b,
                           am_input_on_event_fn on_event,
                           am_input_on_reset_fn on_reset,
+                          am_input_on_pointing_fn on_pointing,
                           void *ctx)
 {
     if (b == NULL) {
         return;
     }
     memset(b, 0, sizeof(*b));
-    b->on_event = on_event;
-    b->on_reset = on_reset;
-    b->ctx      = ctx;
+    b->on_event    = on_event;
+    b->on_reset    = on_reset;
+    b->on_pointing = on_pointing;
+    b->ctx         = ctx;
 }
 
 void am_input_bridge_byte(am_input_bridge_t *b, uint8_t byte)

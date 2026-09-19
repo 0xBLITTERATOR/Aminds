@@ -160,7 +160,26 @@ else
     FAIL=1
 fi
 
-# --- (2) am_cia_port_a_input_bits: one function, the literal 0x3Cu ------
+# --- (2) am_cia_port_a_input_bits: TWO named functions, each PAIRED to
+#         its own literal mask -------------------------------------------
+#
+# R0471 (ADR-0055 Amendment A1, ratified 2026-09-19) admits the second
+# caller D5's clause anticipated BY NAME: "a future fire-button driver
+# would write PA6/PA7". That driver exists now, so the fence is widened
+# deliberately - by exactly one function, with exactly one mask.
+#
+# THE PAIRING IS THE POINT, and it is a repair the third blind Gate 2
+# forced (B-2): an earlier wording said "two named functions with their two
+# literal masks" WITHOUT pairing them, which would admit
+# am_chipset_disk_sense(..., 0xC0u, ...) - the disk derivation writing the
+# fire buttons, the outcome ADR-0055 A1.3 rejects outright. Name and mask
+# are checked TOGETHER, per call, so each caller reaches only its own bits.
+# The two masks are disjoint: 0x3Cu is the four disk sense lines, 0xC0u is
+# PA6/PA7.
+declare -A ALLOWED_MASK=(
+    ["am_chipset_disk_sense"]="0x3Cu"
+    ["am_chipset_fire_pins"]="0xC0u"
+)
 r=$(refs am_cia_port_a_input_bits)
 bad=""
 fns=""
@@ -169,9 +188,12 @@ while IFS="$US" read -r rf rfn rk rcode; do
     [ -z "$rf" ] && continue
     total=$((total + rk))
     fns="$fns$rf:$rfn "
-    if [ "$rf" != "src/machine/am_chipset.c" ] || [ "$rfn" != "am_chipset_disk_sense" ]; then
+    want="${ALLOWED_MASK[$rfn]:-}"
+    if [ "$rf" != "src/machine/am_chipset.c" ] || [ -z "$want" ]; then
         bad="$bad
-           referenced from $rf in $rfn() - not am_chipset_disk_sense"
+           referenced from $rf in $rfn() - not one of the two admitted
+           callers (am_chipset_disk_sense, am_chipset_fire_pins)"
+        want="-none-"
     fi
     calls=$(printf '%s\n' "$rcode" | grep -oE 'am_cia_port_a_input_bits[[:space:]]*\([^()]*\)' || true)
     nc=$(printf '%s' "$calls" | grep -c . || true)
@@ -186,21 +208,25 @@ while IFS="$US" read -r rf rfn rk rcode; do
         args=$(printf '%s' "$call" | sed -E 's/^[^(]*\((.*)\)$/\1/')
         nargs=$(printf '%s' "$args" | awk -F, '{ print NF }')
         mask=$(trim "$(printf '%s' "$args" | awk -F, '{ print $2 }')")
-        if [ "$nargs" -ne 3 ] || [ "$mask" != "0x3Cu" ]; then
+        if [ "$nargs" -ne 3 ] || [ "$mask" != "$want" ]; then
             bad="$bad
-           $rf: mask argument is '$mask', not the literal 0x3Cu: $call"
+           $rf: $rfn() passes mask '$mask', not its own literal '$want': $call"
         fi
     done <<< "$calls"
 done <<< "$r"
 if [ "$total" -ge 1 ] && [ -z "$bad" ]; then
-    echo "  [PASS] am_cia_port_a_input_bits is referenced from exactly one function,"
-    echo "         am_chipset_disk_sense ($total call), and every call passes the literal"
-    echo "         mask 0x3Cu - PA0 (OVL), PA1, PA6 and PA7 are out of the disk path's"
-    echo "         reach (ADR-0055 D5 (2), C-2)"
+    echo "  [PASS] am_cia_port_a_input_bits is referenced from exactly the two"
+    echo "         admitted functions ($total call(s)), each PAIRED to its own literal"
+    echo "         mask: am_chipset_disk_sense with 0x3Cu, keeping PA0 (OVL), PA1, PA6"
+    echo "         and PA7 out of the disk path's reach; am_chipset_fire_pins with"
+    echo "         0xC0u, keeping the fire buttons out of the disk derivation's"
+    echo "         (ADR-0055 D5 (2), C-2, and Amendment A1)"
 else
     echo "  [FAIL] am_cia_port_a_input_bits: $total reference(s), at: $fns$bad"
     [ "$total" -lt 1 ] && echo "           (no call at all - D3's derivation has lost its writer)"
-    echo "         ADR-0055 D5: one caller, am_chipset_disk_sense, with the literal 0x3Cu"
+    echo "         ADR-0055 D5 as amended: am_chipset_disk_sense with 0x3Cu and"
+    echo "         am_chipset_fire_pins with 0xC0u - name and mask PAIRED, so neither"
+    echo "         caller can reach the other's bits"
     FAIL=1
 fi
 

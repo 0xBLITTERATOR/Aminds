@@ -43,6 +43,15 @@ add_library(aminds_machine STATIC
     # CIA it clocks its bytes through R0419's serial receiver. The golden
     # reference it is checked against stays in tests/, never here.
     src/machine/am_kbd_model.c
+    # R0471 (ADR-0034 A1 / ADR-0055 A1, ratified 2026-09-19): the
+    # controller-port pointing/switch model - the sibling of am_kbd_model,
+    # and here for the same reason. ADR-0034 D2's invariant, "No physical
+    # input driver directly changes CIA state", means the mouse needs a
+    # MODEL and not a driver that pokes the three port seams. It holds no
+    # phase of its own: it reads the live phase from joy_cnt's low two bits
+    # through am_chipset_custom_read, so a machine reset needs no
+    # notification and no special case.
+    src/machine/am_pointing_model.c
     # R0462 (ADR-0061): DF0, the internal floppy drive - the mechanism,
     # the MFM encoder and the cyclic decoder. A participant translation
     # unit (enter_one_cck ticks it once per colour clock), and therefore
@@ -2237,6 +2246,16 @@ target_link_libraries(test_interlace_timing PRIVATE aminds_machine)
 add_executable(test_ports tests/machine/test_ports.c)
 target_link_libraries(test_ports PRIVATE aminds_machine)
 
+# R0471 (ADR-0034 A1 / ADR-0055 A1): the controller-port pointing/switch
+# model. THE POINT OF THIS SUITE IS THAT IT EXISTS AT ALL: R0469's Gate 1
+# named a host run that could not exist, and R0470 could offer nothing but
+# structural evidence until Francesco sat at the board. This model lives in
+# src/machine/, so the counters, the buttons on three surfaces, the D9
+# coherence calls, the caps and the after-a-reset behaviour all execute
+# here. Only the cross-only wiring needs a structural guard.
+add_executable(test_pointing_model tests/machine/test_pointing_model.c)
+target_link_libraries(test_pointing_model PRIVATE aminds_machine)
+
 add_executable(test_cia_serial tests/machine/test_cia_serial.c)
 target_link_libraries(test_cia_serial PRIVATE aminds_machine)
 
@@ -2986,6 +3005,7 @@ add_test(NAME interlace_timing COMMAND test_interlace_timing)
 add_test(NAME serial_uart COMMAND test_serial_uart)
 add_test(NAME serial_quiescence COMMAND test_serial_quiescence)
 add_test(NAME ports COMMAND test_ports)
+add_test(NAME pointing_model COMMAND test_pointing_model)
 add_test(NAME cia_serial COMMAND test_cia_serial)
 add_test(NAME am_kbd_real COMMAND test_am_kbd_real)
 add_test(NAME input_bridge COMMAND test_input_bridge)
@@ -3319,6 +3339,8 @@ add_custom_target(verify
     COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_disk_disclosure_spelling.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0470 input-integration check - the keyboard is bound, polled and ticked..."
     COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_input_integration.sh
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0471 pointing-integration check - the mouse is installed, bound, sunk and presented..."
+    COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_pointing_integration.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running Custom Chipset - Denise part 2, the sprite serializers, attachment, video priority and the merge: the model first non-transitive priority resolver - test suite..."
     COMMAND $<TARGET_FILE:test_denise_sprites>
     COMMAND ${CMAKE_COMMAND} -E echo "Running Custom Chipset - Denise part 3, collision detection: the model first pixel-derived software-readable state and its first read-and-clear register - test suite..."
@@ -3331,6 +3353,8 @@ add_custom_target(verify
     COMMAND $<TARGET_FILE:test_interlace_timing>
     COMMAND ${CMAKE_COMMAND} -E echo "Running Custom Chipset - the controller ports and potentiometers, the model first input surface - test suite..."
     COMMAND $<TARGET_FILE:test_ports>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running Input - the controller-port pointing/switch model: the mouse and joystick reaching the machine through a model that holds no phase of its own - test suite..."
+    COMMAND $<TARGET_FILE:test_pointing_model>
     COMMAND ${CMAKE_COMMAND} -E echo "Running Input - the CIA-A serial receiver: the first serial INPUT surface in the model, and the keyboard shift clock - test suite..."
     COMMAND $<TARGET_FILE:test_cia_serial>
     COMMAND ${CMAKE_COMMAND} -E echo "Running Input - the keyboard-model oracle against the real model - test suite..."
@@ -3484,6 +3508,7 @@ add_custom_target(verify
             test_denise_collisions test_denise_quiescence
             test_interlace_timing
             test_serial_uart test_serial_quiescence test_ports test_cia_serial
+            test_pointing_model
             test_am_kbd_real test_kbd_cia_integration test_input_bridge
             test_rp2040_firmware test_am_keymap
 )

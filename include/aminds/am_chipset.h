@@ -3740,6 +3740,15 @@ am_status_t am_chipset_joy_pins(am_chipset_t *chipset, uint8_t port,
                                 uint8_t y, uint8_t yq);
 
 /*
+ * R0471 (ADR-0055 Amendment A1) - the fire buttons on CIA-A PA6/PA7.
+ * `value` carries the two pins in bits 7-6, active low (0 = pressed);
+ * every other bit is masked away. The one entry through which a controller
+ * -port device may reach port A, and the only caller besides
+ * am_chipset_disk_sense - each pinned to its own literal mask.
+ */
+am_status_t am_chipset_fire_pins(am_chipset_t *chipset, uint8_t value);
+
+/*
  * THE BEAM READ (R0409, ADR-0025 Decision 2) - VPOSR $DFF004 and VHPOSR
  * $DFF006, composed from the master clock's own counters.
  *

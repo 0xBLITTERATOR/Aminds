@@ -24,6 +24,7 @@
 
 #include "aminds/am_packet.h"
 #include "aminds/am_kbd_model.h"
+#include "aminds/am_pointing_model.h"
 #include <stdint.h>
 #include <stdbool.h>
 
@@ -32,6 +33,13 @@
  * and delivers them through on_event too. */
 typedef void (*am_input_on_event_fn)(void *ctx, am_kbd_event_t ev);
 typedef void (*am_input_on_reset_fn)(void *ctx);
+
+/* R0471: pointing and switch traffic leaves through a THIRD SINK on this
+ * same bridge - one SEQ stream, one framing path, one resync, and the
+ * keyboard's two sinks untouched. A second bridge would have given the two
+ * families two independent SEQ spaces over one wire, which is precisely
+ * what the gap rule cannot cope with. */
+typedef void (*am_input_on_pointing_fn)(void *ctx, am_pointing_event_t ev);
 
 typedef struct am_input_bridge {
     /* frame assembly */
@@ -48,9 +56,10 @@ typedef struct am_input_bridge {
     bool     present;           /* the keyboard is attached */
 
     /* the sinks */
-    am_input_on_event_fn on_event;
-    am_input_on_reset_fn on_reset;
-    void                *ctx;
+    am_input_on_event_fn    on_event;
+    am_input_on_reset_fn    on_reset;
+    am_input_on_pointing_fn on_pointing;   /* R0471; may be NULL */
+    void                   *ctx;
 
     /* counted, reported degradation (contract §6.1 / Exec §6.1) */
     uint32_t bad_sync;          /* bytes dropped while hunting for FRAME_VER */
@@ -59,9 +68,15 @@ typedef struct am_input_bridge {
     uint32_t seq_gaps;          /* SEQ discontinuities → release-all issued */
 } am_input_bridge_t;
 
+/* on_pointing may be NULL for a caller with no pointing model (the R0422
+ * smoke stage is one). It is a PARAMETER rather than a later bind call so
+ * that an image cannot exist with the sink silently unbound - the R0470
+ * failure mode, where kbd_input_init was dead code in every shipped
+ * image and nobody noticed for three releases. */
 void am_input_bridge_init(am_input_bridge_t *b,
                           am_input_on_event_fn on_event,
                           am_input_on_reset_fn on_reset,
+                          am_input_on_pointing_fn on_pointing,
                           void *ctx);
 
 /* Feed one received byte. Emits Ordered Input Events through the sinks

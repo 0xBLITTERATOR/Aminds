@@ -249,11 +249,21 @@ so a pressed button is a cleared bit with no inversion anywhere.
 
 ### 4.4 D9's coherence obligation — ENFORCED, as ratified
 
-On every change to a pot pin the model also calls `am_chipset_pot_target` for
-that channel: `AM_CHIPSET_POT_OPEN` when the button is released, and **crossing
-count `0`** when it is pressed. Cost: at most two calls per field per port, so
-≤ 4/field ≈ 200/s, doubling the re-assertion writes and still nowhere near any
-bound (ADR-0033 D6: no bus cycle, no slot).
+The model calls `am_chipset_pot_target` for each of the four channels:
+`AM_CHIPSET_POT_OPEN` when that button is released, and **crossing count `0`**
+when it is pressed. Cost: exactly 4 calls per field ≈ 200/s, which is the bound
+A1.2(18) states (≤ 4/field), and nowhere near any limit (ADR-0033 D6: no bus
+cycle, no slot).
+
+**Presented unconditionally, not only on a change — a Gate 3 decision, recorded
+here rather than left in the code.** The amendment words the obligation as *"on
+each pot-pin change"* and bounds it at ≤ 4 per field; presenting all four every
+field costs exactly that bound and buys two things the change-triggered form
+cannot. It is **self-healing after a machine reset**, which restores `pot_open`
+to `0x0F` while a cached *"still pressed"* would silently drift — the precise
+failure D9.4 exists for; and it requires **no mirror of chipset state inside the
+model**, which is the discipline the whole model is built on. A model that holds
+no phase should not hold a button cache either.
 
 **Count `0` is a convention and is rowed as one** (C-PT1 below): what crossing
 count a closed switch presents is stated nowhere in the corpus. It is coherent
@@ -383,6 +393,17 @@ guard. R0469 and R0470 both paid for the opposite arrangement.
 | **B12** | **every clause of both guards shown to bite**, each mutation verified to have changed the file first | a mutation run in the Gate 3 evidence |
 | **B13** | host `verify` green, and its `[PASS]` count risen by exactly the number of new `[PASS]` lines | `cmake --build build --target verify` |
 | **B14** | the cross image builds and prints its own name | the Pi 4 configure + build |
+
+**A criterion CANNOT be written for the end-to-end path, and the reason is
+recorded here rather than discovered at the bench.** The RP2040 emits no
+pointing packet: `firmware/rp2040/src/main.c:81` rejects every HID instance
+that is not a keyboard, and `am_hid_report.c` is a boot-keyboard converter.
+**Read for this specification, not recalled.** The transmitter is **R0473**,
+registered; until it exists, a mouse plugged into the Pico produces legitimate
+silence, and an acceptance criterion naming it would be a criterion that cannot
+be met for a reason having nothing to do with this release. What replaces it is
+`host/validation_plan.md` §2 — the same five-byte frames, injected from a
+PC — which reaches every line R0471 added.
 
 **B12 is the criterion that keeps this honest.** A guard that cannot fail is a
 false criterion, not a weak one — R0468 existed to remove one, R0469 struck one

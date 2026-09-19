@@ -28,10 +28,12 @@
 #include <stddef.h>
 #include "aminds/am_input_bridge.h"
 #include "aminds/am_kbd_model.h"
+#include "aminds/am_pointing_model.h"
 #include "uart0.h"
 
-static am_input_bridge_t g_bridge;
-static am_kbd_model_t   *g_model;
+static am_input_bridge_t     g_bridge;
+static am_kbd_model_t       *g_model;
+static am_pointing_model_t  *g_pointing;
 
 static void sink_event(void *ctx, am_kbd_event_t ev)
 {
@@ -49,12 +51,44 @@ static void sink_reset(void *ctx)
     }
 }
 
+/*
+ * R0471: the third sink. The pointing and switch families share this one
+ * bridge - one SEQ stream over one wire - and reach their own model, never
+ * the chipset: ADR-0034 D2's invariant, "No physical input driver directly
+ * changes CIA state", is why there is a model to post into at all.
+ */
+static void sink_pointing(void *ctx, am_pointing_event_t ev)
+{
+    (void)ctx;
+    if (g_pointing != NULL) {
+        (void)am_pointing_post(g_pointing, ev);
+    }
+}
+
 /* Bind the input path to the machine's keyboard model. Call once, after
  * uart0_init and after the model is initialised and bound to CIA-A. */
 void kbd_input_init(am_kbd_model_t *model)
 {
     g_model = model;
-    am_input_bridge_init(&g_bridge, sink_event, sink_reset, (void *)0);
+    am_input_bridge_init(&g_bridge, sink_event, sink_reset, sink_pointing,
+                         (void *)0);
+}
+
+/*
+ * R0471: install the pointing/switch model. Separate from kbd_input_init
+ * because the two models have separate lifetimes and separate bindings -
+ * the keyboard's is to CIA-A, this one's is to the chipset - and because
+ * folding a second model into the keyboard's init would put a call between
+ * am_kbd_model_init and am_kbd_bind, which ADR-0034 D9 makes normative and
+ * a structural guard enforces.
+ *
+ * THE FILE KEEPS ITS KEYBOARD NAME. Renaming it, and am_kbd_out_t with it,
+ * is a Sec 6.5 refactor and does not belong inside a feature release; the
+ * debt is registered as R-PT2 rather than paid quietly here.
+ */
+void kbd_input_bind_pointing(am_pointing_model_t *model)
+{
+    g_pointing = model;
 }
 
 /* Drain whatever the RP2040 has sent since the last call into the

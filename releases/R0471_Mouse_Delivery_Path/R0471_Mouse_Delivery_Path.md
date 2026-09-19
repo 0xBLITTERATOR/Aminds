@@ -57,9 +57,49 @@ finding a gap in it.
 **Gate 2 PASSED 2026-09-19** at the seventh blind attempt, PASS WITH CONDITIONS,
 all conditions applied. **Both amendments RATIFIED by Francesco the same day**
 (*"Ratifico tutte le adr"*) — ADR-0034 A1 revision 8, ADR-0055 A1 revision 2.
-**GATE 1 CLOSED 2026-09-19** (`specs/mouse_delivery_path.md`) — it was blocked
-on exactly that ratification, and is no longer. **Gate 3 is next**, with the
-ADR-0056 A1 addendum it owes.
+**GATE 1 CLOSED 2026-09-19** (`specs/mouse_delivery_path.md`).
+**GATE 3 DONE 2026-09-19**, with the ADR-0056 A1 addendum it owed: D2, D4 and
+D8 are annotated in place in ADR-0034.
+
+**The evidence, measured rather than asserted.** Host `verify` **rc=0, 29 430
+`[PASS]`, 0 `[FAIL]`** — up from 29 386, a rise of **exactly 44**, which is the
+38 `[PASS]` lines the new oracle prints plus the 6 the new guard prints. The
+delta was predicted before the run and matched after it, which is what shows the
+two new instruments are **running** and not merely wired — the check R0469 owed
+itself. The three cross-only files still compile freestanding.
+
+**Both guards are shown to BITE, and neither on a staged mutation alone.**
+`check_pointing_integration.sh` fails on four mutations — the bind removed, the
+ports spelled as bare `0u, 1u`, the presentation moved before the keyboard tick,
+and the third sink left unbound at construction — each verified to have changed
+the file before its failure was credited, and the tree restored byte-identical
+afterwards. `check_disk_sense_structure.sh` did something better than a
+mutation: it **failed on the real change**, naming `am_chipset_fire_pins` and
+its `0xC0u`, which is D5's fence catching the very driver D5 predicted. Amended
+to the **paired** two-caller form, it passes — and still refuses
+`am_chipset_disk_sense` at `0xC0u`, which is the repair the third blind Gate 2
+demanded and the thing an unpaired wording would have let through.
+
+**GATE 4 IS BLOCKED, AND NOT BY THIS RELEASE.** Confirmed on the firmware
+source rather than inferred: `firmware/rp2040/src/main.c:81` rejects every HID
+instance whose protocol is `!= HID_ITF_PROTOCOL_KEYBOARD`, and
+`am_hid_report.c` converts boot **keyboard** reports only — so **the RP2040
+cannot transmit a pointing packet at all.** R0471 builds the Pi half; the
+transmitter is **R0473**, registered the moment the gap was confirmed.
+
+Telling Francesco to plug in a mouse and watch would have been an instruction
+with a **false negative built into it** — the failure mode that cost three
+sittings on R0470.
+
+**What can be run today, and it is not small:** `host/validation_plan.md`
+§2 replaces the RP2040 with a PC sending the same five-byte frames into GPIO15,
+and exercises **every line R0471 added** — the five bridge cases, the gap rule
+across both families, the phase expansion, the three button surfaces, the
+coherence, and a guest whose pointer actually moves. One sitting, and the plan
+carries its power, its grounds and its preconditions.
+
+**Acceptance remains what it was:** a guest tracking a real mouse. That is
+Francesco's, and R0473 is what unblocks it.
 
 **The specification's shape is better than R0470's, and the difference is
 structural:** `am_pointing_model.c` lives in `src/machine/` and links into

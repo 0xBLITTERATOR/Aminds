@@ -19,8 +19,19 @@
 #include <stdint.h>
 #include <stdbool.h>
 
+/*
+ * R0471 (ADR-0034 Amendment A1, ratified 2026-09-19) adds five types
+ * INSIDE the frozen v1 frame: the offload now carries pointing and switch
+ * devices as well as the keyboard. The framing, the checksum, the SEQ
+ * machinery and am_packetizer.c are untouched - which is why this is an
+ * extension of the type set and not a packet v2 (declined; the version
+ * nibble stays in reserve for a change that needs a new frame shape).
+ */
 enum { AM_PKT_MAKE = 0x01, AM_PKT_BREAK = 0x02,
-       AM_PKT_RESET = 0x03, AM_PKT_STATUS = 0x04 };
+       AM_PKT_RESET = 0x03, AM_PKT_STATUS = 0x04,
+       AM_PKT_PTR_DX = 0x05, AM_PKT_PTR_DY = 0x06,
+       AM_PKT_PTR_BTN = 0x07, AM_PKT_SW_STATE = 0x08,
+       AM_PKT_DEV_STATUS = 0x09 };
 
 #define AM_PKT_FRAME_VER  0xA1u   /* high nibble A = marker, low nibble 1 = ver */
 #define AM_PKT_VER_MASK   0x0Fu
@@ -30,6 +41,12 @@ enum { AM_PKT_MAKE = 0x01, AM_PKT_BREAK = 0x02,
 /* STATUS arg values (contract §3). */
 #define AM_PKT_STATUS_DETACHED 0x00u
 #define AM_PKT_STATUS_ATTACHED 0x01u
+
+/* DEV_STATUS arg bits (R0471). Named rather than spelled as literals in
+ * two codebases, which is the magic Sec 7.2 forbids and which the two
+ * STATUS constants above already set the precedent against. */
+#define AM_PKT_DEV_ATTACHED    0x01u   /* bit0: 1 = attached            */
+#define AM_PKT_DEV_SWITCH      0x02u   /* bit1: 0 = pointing, 1 = switch */
 
 /* RP2040 side: fill a 5-byte frame. `seq` is the caller's running
  * counter (contract §6, verbatim). */
@@ -48,7 +65,7 @@ static inline bool am_pkt_valid(const uint8_t f[AM_PKT_LEN])
 {
     return f[0] == AM_PKT_FRAME_VER
         && (uint8_t)(f[0] ^ f[1] ^ f[2] ^ f[3]) == f[4]
-        && f[2] >= AM_PKT_MAKE && f[2] <= AM_PKT_STATUS;
+        && f[2] >= AM_PKT_MAKE && f[2] <= AM_PKT_DEV_STATUS;
 }
 
 #endif /* AM_PACKET_H */

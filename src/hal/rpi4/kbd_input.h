@@ -18,6 +18,8 @@
 #include "aminds/am_kbd_model.h"
 /* for am_input_bridge_t, which kbd_input_bridge() below returns */
 #include "aminds/am_input_bridge.h"
+/* for am_pointing_model_t, R0471 */
+#include "aminds/am_pointing_model.h"
 
 /*
  * Install the model the decoded events are posted into. Until this is
@@ -37,6 +39,19 @@ void kbd_input_init(am_kbd_model_t *model);
  * receive drain cannot re-enter the audio drain.
  */
 void kbd_input_poll(void);
+
+/*
+ * R0471: install the controller-port pointing/switch model, whose events
+ * arrive on the same bridge and the same SEQ stream as the keyboard's.
+ * Until this is called the third sink sees a NULL model and drops every
+ * pointing event - deliberately, the same way the keyboard's sinks do, so
+ * a partially wired image loses input instead of dereferencing.
+ *
+ * Call it AFTER kbd_input_init, which leaves ADR-0034 D9's normative
+ * triple - am_kbd_model_init, am_kbd_bind, kbd_input_init - adjacent and
+ * intact, as its structural guard requires.
+ */
+void kbd_input_bind_pointing(am_pointing_model_t *model);
 
 /*
  * The driver's own packet bridge, read-only - its counters are the only
