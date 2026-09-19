@@ -197,10 +197,23 @@ recover the true resolution.
 Both obligations below need one, so this release adds a timebase, and says so
 here rather than letting Gate 3 discover it.
 
-**`board_millis()`** (`tinyusb/hw/bsp/board_api.h:100`) is the source, chosen
-because `tinyusb_board` is **already linked** — it costs no new dependency. The
-SDK's `to_ms_since_boot(get_absolute_time())` would serve equally and would add
-`pico_time`; it is not used for that reason alone.
+**`to_ms_since_boot(get_absolute_time())`** is the source — **corrected at Gate 3
+by the compiler, not by preference.**
+
+This specification first chose `board_millis()` (`tinyusb/hw/bsp/board_api.h:100`)
+on the grounds that `tinyusb_board` is already linked, so it would cost no new
+dependency, and dismissed the SDK call as one that *"would add `pico_time`"*.
+**Building the image disproved both halves.** `board_millis` is declared in
+`bsp/board_api.h`, whose include path comes from the `tinyusb_bsp` interface
+target, and the build stopped at `main.c:259` with *"implicit declaration of
+function 'board_millis'"*. Meanwhile the SDK call needs **no new header and no
+new link at all**: `pico/stdlib.h` is already included by `main.c`, and it
+includes `pico/time.h` at its own line 12.
+
+So the SDK route is smaller **by exactly the measure this specification was
+already using**, and the original reasoning simply had the facts the wrong way
+round. Recorded rather than quietly swapped, because the interesting part is
+that the claim was checkable and was not checked until the compiler ran.
 
 ```c
 for (;;) {
@@ -244,7 +257,7 @@ without hardware.
 | **C8** | a pointing detach emits `DEV_STATUS` with ARG `0x00`, and **does not touch the keyboard's** presence: a mouse unplugged while a key is held releases **nothing** | same, driving both families through one loop |
 | **C9** | SEQ is shared and monotonic across interleaved keyboard and pointing traffic, with no gap raised | same |
 | **C10** | `verify` green, and its `[PASS]` count risen by exactly the new lines | `cmake --build build --target verify` |
-| **C11** | the firmware image builds | `cmake -B build-rp2040 -S firmware/rp2040 -DPICO_SDK_PATH=…` — **Francesco's** |
+| **C11** | the firmware image builds | `cmake -B build-rp2040 -S firmware/rp2040 -DPICO_SDK_PATH=/home/francesco/pico/pico-sdk` — **DISCHARGED by this session**, rc=0, no warnings, `aminds_kbd.uf2` produced. It was written here as Francesco's because the SDK was assumed absent; it is on this machine, so the build is not his and only the **flashing** is |
 | **C12** | a real mouse moves a real pointer | **Francesco's, on the bench** |
 
 **C8 is the criterion that guards the release's main hazard**, and it is
@@ -263,7 +276,7 @@ limit R0470 recorded, and it is why everything else was pushed out of `main.c`.
 | id | statement | class | owner / trigger |
 |---|---|---|---|
 | **C-FW1** | the default CPI is **1000**, declared here; a boot-protocol mouse never states its resolution | convention | Francesco; trigger: a pointer that feels wrong, or a release that reads the HID report descriptor |
-| **R-FW1** | the mount branch and the service tick are in `main.c` and have **no host test** | disclosed limit | Platform Input; trigger: any defect found on the bench that a host test could have caught |
+| **R-FW1** | the mount branch and the service tick live in `main.c`, which **no host test executes**. **Twice narrowed in one session, each time against evidence.** It first read *“no host test”*; that was sharpened to *“no compiler at all in this repository”* after `tools/check_rpi4_driver_syntax.sh` was found to compile the five pure modules and not this one — **and that was true of the repository and false of this machine.** The Pico SDK is at `/home/francesco/pico/pico-sdk`, so the device build runs here: it **compiles and links**, producing `build-rp2040/aminds_kbd.uf2`. What remains uncovered is therefore **execution, not compilation** — and the compiler earned its keep immediately, stopping the first build at an undeclared `board_millis` | disclosed limit | Platform Input; trigger: any defect found on the bench that running the code could have caught |
 | **R-FW2** | `wheel` and `pan` are discarded | scope note | Platform Input; trigger: a guest that wants a scroll axis, which OCS has no port for |
 | **R-FW3** | `am_hid_report.h`'s citation to *"USB HID 1.11, Appendix B.1"* points at a document absent from this repository, exactly as this release's own first draft did for B.2 | inherited §6.4 exposure | Platform Input; trigger: a USB HID specification entering the corpus |
 

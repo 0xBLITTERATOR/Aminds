@@ -10,6 +10,8 @@
 #include "am_kbd_state.h"
 #include "am_packetizer.h"
 #include "am_hid_report.h"
+#include "am_mouse_report.h"
+#include "am_hid_mount.h"
 #include "am_keymap.h"
 #include "aminds/am_input_bridge.h"
 #include <stdio.h>
@@ -28,6 +30,16 @@ typedef struct {
     am_input_bridge_t br;
     rec_t ev[128]; int n;
     int total;      /* unbounded event count, for long streams */
+    /* R0473: the pointing family, decoded on the SAME bridge and the
+     * same SEQ stream - which is the property test_shared_seq checks. */
+    rec_t pev[128]; int pn;
+    /* RUNNING SUMS, for streams longer than the 128-entry recorder. The
+     * keyboard half already had `total` for exactly this and said so;
+     * the first draft of these tests ignored it and two CPI cases failed
+     * by TRUNCATION, not by arithmetic - the code was right and the
+     * instrument was too small. */
+    long psum_dx, psum_dy; int pcount;
+    am_mouse_report_t mouse;
 } loop_t;
 #define REC_RESET 0xFEu
 
@@ -39,6 +51,13 @@ static void dec_event(void *ctx, am_kbd_event_t ev) {
 static void dec_reset(void *ctx) {
     loop_t *L = (loop_t *)ctx;
     if (L->n < 128) { L->ev[L->n].kind = REC_RESET; L->ev[L->n].code = 0; L->n++; }
+}
+static void dec_pointing(void *ctx, am_pointing_event_t ev) {
+    loop_t *L = (loop_t *)ctx;
+    L->pcount++;
+    if (ev.kind == AM_PTR_EV_DX) L->psum_dx += (int8_t)ev.arg;
+    if (ev.kind == AM_PTR_EV_DY) L->psum_dy += (int8_t)ev.arg;
+    if (L->pn < 128) { L->pev[L->pn].kind = (uint8_t)ev.kind; L->pev[L->pn].code = ev.arg; L->pn++; }
 }
 /* the packetizer's byte sink feeds the decoder directly */
 static void tx_to_decoder(void *ctx, uint8_t byte) {
@@ -56,8 +75,21 @@ static am_kbd_mcu_t g_mcu;
 static void loop_init(loop_t *L) {
     memset(L, 0, sizeof(*L));
     am_packetizer_init(&L->pk, tx_to_decoder, L);
-    am_input_bridge_init(&L->br, dec_event, dec_reset, (am_input_on_pointing_fn)0, L);
+    am_input_bridge_init(&L->br, dec_event, dec_reset, dec_pointing, L);
     am_kbd_mcu_init(&g_mcu, st_emit, L);
+    am_mouse_report_init(&L->mouse);
+}
+
+/* R0473: the converter's out sink, framed by the SAME packetizer and so
+ * sharing the SAME SEQ counter as the keyboard - which is exactly what
+ * the Pi's family-independent gap rule assumes. */
+static void mouse_emit(void *ctx, uint8_t type, uint8_t arg) {
+    loop_t *L = (loop_t *)ctx;
+    am_kbd_out_t out; out.type = type; out.arg = arg;
+    am_packetizer_send(&L->pk, out);
+}
+static void feed_mouse(loop_t *L, const uint8_t *rep, uint16_t len) {
+    am_mouse_report_feed(&L->mouse, rep, len, mouse_emit, L);
 }
 
 /* ------------------------------------------------------------------ */
@@ -249,6 +281,113 @@ static void test_detached(void) {
     CHECK(saw_detached, "STATUS detached crosses to the Pi, which then releases held keys");
 }
 
+
+/* ------------------------------------------------------------------ */
+/* R0473: the pointing family, end to end through the Pi's decoder     */
+/* ------------------------------------------------------------------ */
+static void test_mouse_roundtrip(void) {
+    static loop_t L; loop_init(&L);
+    printf("R0473: a boot mouse report reaches the Pi as pointing events:\n");
+    { const uint8_t rep[3] = { 0x00u, 20u, 0u };   /* 20 counts right */
+      feed_mouse(&L, rep, 3); }
+    CHECK(L.pn >= 1 && L.pev[0].kind == AM_PTR_EV_BTN && L.pev[0].code == 0u,
+          "the FIRST report states its button word even when nothing is held - "
+          "without that the Pi would be inferring rather than told");
+    { int i, dx = 0;
+      for (i = 0; i < L.pn; i++) if (L.pev[i].kind == AM_PTR_EV_DX) dx = (int8_t)L.pev[i].code;
+      CHECK(dx == 4, "20 device counts at 1000 CPI become 4 Amiga counts "
+                     "(20 * 200 / 1000) - decoded by the Pi's own bridge, not by the test"); }
+    CHECK(L.n == 0, "and NOTHING reached the keyboard sinks - the two families "
+                    "share a bridge, not a state");
+}
+
+static void test_short_and_long_reports(void) {
+    static loop_t L; loop_init(&L);
+    printf("R0473: 3-, 4- and 5-byte reports:\n");
+    { const uint8_t three[3] = { 0x01u, 10u, 0u };  feed_mouse(&L, three, 3); }
+    CHECK(L.pn >= 1, "a THREE-byte report is honoured - a parser demanding five "
+                     "would silently drop most cheap mice");
+    { int before = L.pn;
+      const uint8_t five[5] = { 0x01u, 0u, 0u, 99u, 99u };   /* wheel+pan only */
+      feed_mouse(&L, five, 5);
+      CHECK(L.pn == before, "wheel and pan change NOTHING - the OCS port has no "
+                            "scroll axis, so they are read past and discarded"); }
+    { int before = L.pn;
+      const uint8_t two[2] = { 0x00u, 5u };
+      feed_mouse(&L, two, 2);
+      CHECK(L.pn == before, "a TWO-byte report is ignored entirely - half a "
+                            "sample is worse than none"); }
+}
+
+static void test_buttons_are_edges_and_come_first(void) {
+    static loop_t L; loop_init(&L);
+    printf("R0473: buttons are edges, and precede the motion of their report:\n");
+    { const uint8_t a[3] = { 0x00u, 0u, 0u }; feed_mouse(&L, a, 3); }
+    { int before = L.pn; const uint8_t b[3] = { 0x00u, 10u, 0u }; feed_mouse(&L, b, 3);
+      { int i, btn = 0; for (i = before; i < L.pn; i++) if (L.pev[i].kind == AM_PTR_EV_BTN) btn = 1;
+        CHECK(!btn, "an unchanged button word is NOT resent"); } }
+    { int before = L.pn; const uint8_t c[3] = { 0x01u, 10u, 0u }; feed_mouse(&L, c, 3);
+      CHECK(L.pn > before && L.pev[before].kind == AM_PTR_EV_BTN,
+            "a changed one is sent, and BEFORE the motion of the same report - a "
+            "click is a state at a position, so the state goes first"); }
+    { const uint8_t d[3] = { 0x07u, 0u, 0u }; feed_mouse(&L, d, 3);
+      CHECK(L.pev[L.pn-1].kind == AM_PTR_EV_BTN && L.pev[L.pn-1].code == 0x07u,
+            "left, right and middle map straight through to bits 0, 1 and 2"); }
+}
+
+static void test_cpi_residual_and_scaling(void) {
+    static loop_t L; loop_init(&L);
+    int i, total;
+    printf("R0473: the CPI conversion, its residual and its scaling:\n");
+
+    for (i = 0; i < 1000; i++) {
+        const uint8_t rep[3] = { 0x00u, 1u, 0u };    /* one count at a time */
+        feed_mouse(&L, rep, 3);
+    }
+    total = (int)L.psum_dx;      /* the RUNNING sum; 200 events exceed the recorder */
+    CHECK(total == 200, "1000 single counts at 1000 CPI deliver exactly 200 Amiga "
+                        "counts - one inch, with NO DRIFT: the residual is what "
+                        "makes slow motion work at all, since one count is 0.2 "
+                        "Amiga counts and would otherwise truncate to zero");
+
+    { static loop_t M; loop_init(&M); M.mouse.cpi = 400u;
+      for (i = 0; i < 400; i++) { const uint8_t rep[3] = { 0x00u, 1u, 0u }; feed_mouse(&M, rep, 3); }
+      CHECK((int)M.psum_dx == 200, "an inch at 400 CPI is also 200 Amiga counts - the "
+                          "scale follows the device, which is the factor-of-200 defect "
+                          "the fifth blind Gate 2 caught, made impossible to repeat"); }
+    { static loop_t H; loop_init(&H); H.mouse.cpi = 1600u;
+      for (i = 0; i < 1600; i++) { const uint8_t rep[3] = { 0x00u, 1u, 0u }; feed_mouse(&H, rep, 3); }
+      CHECK((int)H.psum_dx == 200, "and an inch at 1600 CPI is 200 as well - three "
+                          "resolutions, one inch, one answer"); }
+}
+
+static void test_anti_windup(void) {
+    static loop_t L; loop_init(&L);
+    int i;
+    printf("R0473: the anti-windup cap:\n");
+    for (i = 0; i < 200; i++) { const uint8_t rep[3] = { 0x00u, 127u, 0u }; feed_mouse(&L, rep, 3); }
+    CHECK(L.mouse.acc_x <= 4 * 127 * (int32_t)L.mouse.cpi,
+          "the residual never exceeds 4 * 127 * cpi - an unbounded accumulator is "
+          "windup, and the pointer would coast after the hand stopped");
+    CHECK(L.mouse.acc_x >= 0, "and it is not driven negative by the clamp");
+}
+
+static void test_mouse_unplug_does_not_touch_the_keyboard(void) {
+    am_hid_mount_t kbd, mouse;
+    printf("R0473: THE HAZARD - a mouse unplug must not release a held key:\n");
+    am_hid_mount_init(&kbd);
+    am_hid_mount_init(&mouse);
+    CHECK(am_hid_mount_add(&kbd, 1u, 0u), "a keyboard interface gives the keyboard's attach edge");
+    CHECK(am_hid_mount_add(&mouse, 2u, 0u), "a mouse interface gives the MOUSE's attach edge");
+    CHECK(am_hid_mount_remove(&mouse, 2u, 0u),
+          "unplugging the mouse gives the mouse's detach edge");
+    CHECK(am_hid_mount_count(&kbd) == 1u,
+          "and the KEYBOARD is still present - which is the whole reason the two "
+          "use separate instances. One shared tracker would have made this unplug "
+          "emit the keyboard's STATUS detached, and the Pi releases every held key "
+          "on that: the R0424 defect, reintroduced");
+}
+
 int main(void) {
     printf("R0424 host validation: the RP2040 firmware, R-d -> R-c loop\n\n");
     test_key_roundtrip();
@@ -257,6 +396,12 @@ int main(void) {
     test_reset_combo_from_a_keyboard_without_a_right_gui_key();
     test_status_and_seq();
     test_detached();
+    test_mouse_roundtrip();
+    test_short_and_long_reports();
+    test_buttons_are_edges_and_come_first();
+    test_cpi_residual_and_scaling();
+    test_anti_windup();
+    test_mouse_unplug_does_not_touch_the_keyboard();
     if (g_failures == 0) { printf("\nALL TESTS PASSED\n"); return 0; }
     printf("\n%d FAILURE(S)\n", g_failures);
     return 1;

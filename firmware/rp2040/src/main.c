@@ -28,11 +28,28 @@
 #include "am_keymap.h"
 #include "am_hid_report.h"
 #include "am_hid_mount.h"
+#include "am_mouse_report.h"
 
 static am_kbd_mcu_t    g_mcu;
 static am_packetizer_t g_pk;
 static am_hid_report_t g_hid;   /* the previous boot report, for edge detection */
 static am_hid_mount_t  g_mount; /* which interfaces are keyboards (see am_hid_mount.h) */
+
+/*
+ * R0473 - the pointing device. A SECOND INSTANCE of the same tracker,
+ * not a second module: am_hid_mount.c holds no notion of a keyboard at
+ * all, only (dev, instance) slots and the two presence edges, so the
+ * class lives in WHICH instance a caller adds to.
+ *
+ * That separation is the release's main safeguard, not a tidiness: one
+ * shared tracker would make unplugging a mouse emit the KEYBOARD's
+ * STATUS detached, and the Pi releases every held key on that - the
+ * R0424 defect Francesco found on the board on 2026-09-03.
+ */
+static am_hid_mount_t   g_mouse_mount;
+static am_mouse_report_t g_mouse;
+static uint32_t          g_ptr_next_floor_ms;
+static uint32_t          g_ptr_next_status_ms;
 
 /* The HID-usage -> Amiga-raw table, built once at init. ISO is the
  * default physical form factor (the Amiga's own keymap.library still
@@ -44,6 +61,22 @@ static uint8_t g_keymap[256];
 /* --- the sinks --------------------------------------------------------- */
 static void uart_tx(void *ctx, uint8_t byte)  { (void)ctx; uart_putc_raw(uart0, byte); }
 static void mcu_emit(void *ctx, am_kbd_out_t out) { (void)ctx; am_packetizer_send(&g_pk, out); }
+/* R0473: the pointing converter's sink - the SAME packetizer, so both
+ * families share one SEQ stream, which is what the Pi's gap rule
+ * assumes. */
+static void ptr_emit(void *ctx, uint8_t type, uint8_t arg)
+{
+    am_kbd_out_t out;
+    (void)ctx;
+    out.type = type;
+    out.arg  = arg;
+    am_packetizer_send(&g_pk, out);
+}
+static void ptr_dev_status(bool attached)
+{
+    ptr_emit(NULL, AM_PKT_DEV_STATUS,
+             (uint8_t)(attached ? AM_PKT_DEV_ATTACHED : 0x00u));
+}
 
 /* --- TinyUSB HID host callbacks (SDK) ---------------------------------- */
 /* Turning HID's held-key SET into the make/break EDGES the state machine
@@ -77,13 +110,35 @@ void tuh_hid_mount_cb(uint8_t dev_addr, uint8_t instance,
 {
     (void)desc; (void)len;
 
-    if (tuh_hid_interface_protocol(dev_addr, instance)
-            != HID_ITF_PROTOCOL_KEYBOARD) {
-        return;   /* not a keyboard: no STATUS, and no reports requested */
-    }
-    if (am_hid_mount_add(&g_mount, dev_addr, instance)) {
-        am_hid_report_init(&g_hid);              /* nothing held yet */
-        am_kbd_mcu_attached(&g_mcu);             /* STATUS attached, once */
+    uint8_t proto = tuh_hid_interface_protocol(dev_addr, instance);
+
+    if (proto == HID_ITF_PROTOCOL_KEYBOARD) {
+        if (am_hid_mount_add(&g_mount, dev_addr, instance)) {
+            am_hid_report_init(&g_hid);          /* nothing held yet */
+            am_kbd_mcu_attached(&g_mcu);         /* STATUS attached, once */
+        }
+    } else if (proto == HID_ITF_PROTOCOL_MOUSE) {
+        /*
+         * R0473. The device is ALREADY in boot protocol - hid_host.h:
+         * "Device will be initialized in Boot protocol for simplicity" -
+         * so this call confirms a state rather than establishing one.
+         * It is here to state the assumption in the code instead of
+         * resting on an SDK default a future version could change
+         * silently (Sec 7.2), and it therefore needs no completion
+         * callback and creates no sequencing hazard.
+         */
+        (void)tuh_hid_set_protocol(dev_addr, instance, HID_PROTOCOL_BOOT);
+        if (am_hid_mount_add(&g_mouse_mount, dev_addr, instance)) {
+            am_mouse_report_init(&g_mouse);
+            ptr_dev_status(true);                /* DEV_STATUS attached, once */
+        }
+    } else {
+        /*
+         * HID_ITF_PROTOCOL_NONE, and refusing it is correct rather than
+         * merely cautious: tuh_hid_set_protocol is documented as
+         * supported only for a boot interface (protocol != NONE).
+         */
+        return;   /* no STATUS, and no reports requested */
     }
     tuh_hid_receive_report(dev_addr, instance);
 }
@@ -93,6 +148,11 @@ void tuh_hid_umount_cb(uint8_t dev_addr, uint8_t instance)
     if (am_hid_mount_remove(&g_mount, dev_addr, instance)) {
         am_hid_report_init(&g_hid);              /* forget what was held */
         am_kbd_mcu_detached(&g_mcu);             /* STATUS detached, once */
+    }
+    /* R0473: a separate tracker, so a mouse unplug reaches ONLY this. */
+    if (am_hid_mount_remove(&g_mouse_mount, dev_addr, instance)) {
+        am_mouse_report_init(&g_mouse);
+        ptr_dev_status(false);
     }
 }
 
@@ -117,6 +177,8 @@ void tuh_hid_report_received_cb(uint8_t dev_addr, uint8_t instance,
      */
     if (am_hid_mount_has(&g_mount, dev_addr, instance)) {
         am_hid_report_feed(&g_hid, report, len, g_keymap, hid_key_edge, NULL);
+    } else if (am_hid_mount_has(&g_mouse_mount, dev_addr, instance)) {
+        am_mouse_report_feed(&g_mouse, report, len, ptr_emit, NULL);
     }
 
     tuh_hid_receive_report(dev_addr, instance);  /* ask for the next report */
@@ -138,6 +200,54 @@ void tuh_hid_report_received_cb(uint8_t dev_addr, uint8_t instance,
  */
 #define AM_UART_TX_PIN 0u
 
+/*
+ * R0473 - the two timed obligations, and the timebase they introduce.
+ *
+ * This firmware read no clock before now: main() was tuh_task() in a
+ * bare loop. Both obligations below need one, and the source is the
+ * SDK's own to_ms_since_boot(get_absolute_time()).
+ *
+ * THAT IS A CHANGE FROM THIS RELEASE'S OWN SPECIFICATION, made by the
+ * compiler rather than by preference. Gate 1 chose board_millis() on the
+ * grounds that tinyusb_board is already linked, so it would cost no new
+ * dependency. Building the image disproved the premise: board_millis is
+ * declared in bsp/board_api.h, whose include path comes from the
+ * tinyusb_bsp interface target, and the build failed with an implicit
+ * declaration. The SDK route needs NO new header and NO new link -
+ * pico/stdlib.h, already included here, includes pico/time.h at its
+ * line 12 - so it is smaller by exactly the measure Gate 1 was using.
+ *
+ *   - THE FLOOR (A1.2(16)): a sample at least every 8 ms while a
+ *     pointing device is attached, moving or still. Its purpose is
+ *     upstream: the Pi's gap rule and its button recovery both need
+ *     samples to arrive when nothing moves.
+ *   - THE REPEAT (A1.2(13)): DEV_STATUS attached re-sent once per
+ *     second, which is what makes a LOST attach self-heal within a
+ *     second instead of needing a recovery rule.
+ *
+ * NEITHER IS SENT FROM A USB CALLBACK. main.c's own header records why:
+ * the supplied proposal called tuh_task() from inside a report callback,
+ * re-entering the USB stack. This runs in the loop, and calls no USB
+ * routine.
+ */
+#define AM_PTR_FLOOR_MS    8u
+#define AM_PTR_STATUS_MS   1000u
+
+static void ptr_service(uint32_t now_ms)
+{
+    if (am_hid_mount_count(&g_mouse_mount) == 0u) {
+        return;                                  /* nothing attached */
+    }
+    if ((int32_t)(now_ms - g_ptr_next_floor_ms) >= 0) {
+        g_ptr_next_floor_ms = now_ms + AM_PTR_FLOOR_MS;
+        am_mouse_report_floor(&g_mouse, ptr_emit, NULL);
+    }
+    if ((int32_t)(now_ms - g_ptr_next_status_ms) >= 0) {
+        g_ptr_next_status_ms = now_ms + AM_PTR_STATUS_MS;
+        ptr_dev_status(true);
+    }
+}
+
 int main(void)
 {
     uart_init(uart0, 115200);                    /* packet contract §1 */
@@ -147,12 +257,15 @@ int main(void)
     am_keymap_build(g_keymap, KBD_FORM_FACTOR);  /* HID->Amiga table, once */
     am_hid_report_init(&g_hid);                  /* nothing held at power-on */
     am_hid_mount_init(&g_mount);                 /* no keyboard interfaces yet */
+    am_hid_mount_init(&g_mouse_mount);           /* R0473: nor pointing ones */
+    am_mouse_report_init(&g_mouse);
     am_packetizer_init(&g_pk, uart_tx, NULL);
     am_kbd_mcu_init(&g_mcu, mcu_emit, NULL);
     tusb_init();
 
     for (;;) {
         tuh_task();                              /* the ONLY tuh_task() call */
+        ptr_service(to_ms_since_boot(get_absolute_time()));  /* R0473 */
     }
     return 0;
 }

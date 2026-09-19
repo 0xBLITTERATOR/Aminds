@@ -76,7 +76,29 @@ STATUS attached for one keyboard on 2026-09-03.
 ## Status
 
 **OPEN. Gate 0 COMPLETE 2026-09-19** (`docs/research_gate0.md`).
-**GATE 1 CLOSED 2026-09-19** (`specs/pointing_firmware.md`). Gate 3 next.
+**GATE 1 CLOSED 2026-09-19** (`specs/pointing_firmware.md`).
+**GATE 3 DONE 2026-09-19.**
+
+**The evidence, measured and predicted.** Host `verify` **rc=0, 29 448
+`[PASS]`, 0 `[FAIL]`** — up from 29 448's predecessor 29 430 by **exactly the
+18** the new pointing cases print, a figure stated before the run and matched
+after it. The firmware oracle passes **all** its cases, pointing and keyboard
+alike, through the Pi's own decoder. The freestanding syntax check covers the
+new converter. **And the device image builds**: `aminds_kbd.uf2`, rc=0, no
+warnings.
+
+**Two defects were caught by instruments rather than by review, which is the
+point of having them.** The oracle's first run failed two CPI cases — and the
+arithmetic was right: the harness's recorder is bounded at 128 entries and 200
+events had overflowed it, so the instrument was too small and not the code. The
+fix used the running total the keyboard half had carried all along for exactly
+this. Then the device build stopped at `main.c:259`, *"implicit declaration of
+function 'board_millis'"* — Gate 1 had chosen that call because
+`tinyusb_board` was already linked, and the premise was wrong: its header comes
+from a different interface target. The SDK's own
+`to_ms_since_boot(get_absolute_time())` needs **no new header and no new link**,
+`pico/stdlib.h` being included already. Smaller by the very measure Gate 1 was
+using, and found only because the build was attempted.
 
 **What Gate 1 settled, and two of them shrank the release.** Presence is **a
 second instance of `am_hid_mount_t`**, not a new module and not a parameter,

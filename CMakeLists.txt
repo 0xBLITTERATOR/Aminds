@@ -2320,6 +2320,13 @@ add_executable(test_rp2040_firmware
     firmware/rp2040/src/am_packetizer.c
     firmware/rp2040/src/am_hid_report.c
     firmware/rp2040/src/am_keymap.c
+    # R0473: the pointing converter, and am_hid_mount.c - the latter was
+    # NOT compiled into this target before, which is why the release's
+    # central hazard had no host instrument. C8 needs it: a mouse
+    # unplugged while a key is held must release nothing, and that is a
+    # statement about two mount trackers.
+    firmware/rp2040/src/am_mouse_report.c
+    firmware/rp2040/src/am_hid_mount.c
     ${CMAKE_SOURCE_DIR}/src/hal/am_input_bridge.c)
 target_include_directories(test_rp2040_firmware PRIVATE
     ${CMAKE_SOURCE_DIR}/include ${CMAKE_SOURCE_DIR}/firmware/rp2040/include)

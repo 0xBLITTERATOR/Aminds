@@ -76,4 +76,11 @@ echo "  freestanding syntax check: firmware/rp2040/src/am_hid_report.c"
 $CC $FW "$ROOT/firmware/rp2040/src/am_hid_report.c"
 echo "  freestanding syntax check: firmware/rp2040/src/am_hid_mount.c"
 $CC $FW "$ROOT/firmware/rp2040/src/am_hid_mount.c"
+# R0473: the boot-mouse converter. Note what this list does NOT contain
+# and cannot: firmware/rp2040/src/main.c needs TinyUSB and the Pico SDK,
+# so the mount branch, ptr_service and the timebase have NO compiler in
+# this repository at all - see R-FW1. Everything else was pushed out of
+# that file precisely so that it could be checked here.
+echo "  freestanding syntax check: firmware/rp2040/src/am_mouse_report.c"
+$CC $FW "$ROOT/firmware/rp2040/src/am_mouse_report.c"
 echo "  [PASS] the input driver and RP2040 firmware logic compile freestanding"
