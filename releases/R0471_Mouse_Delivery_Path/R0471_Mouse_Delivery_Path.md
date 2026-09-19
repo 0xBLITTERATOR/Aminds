@@ -74,33 +74,42 @@ alone; ADR-0034 A1 could be implemented **minus the left button**, so they are
 paired because shipping a mouse without its main button is not a release
 anyone wants, not because the code forbids it.
 
-**Gate 2: three blind attempts, three FAILs, and the direction endorsed each
-time.** Attempt 1 (7 blocking), attempt 2 (6 blocking, 12 conditions),
-attempt 3 (6 blocking, 12 conditions) — `docs/gate2_review_a1_attempt1.md`,
-`..._attempt2.md`, `..._attempt3.md`. **Every finding of all three was
+**Gate 2: six blind attempts, six FAILs — and the direction endorsed every
+time.** 7, 6, 6, 4, 4 and 3 blocking findings, at
+`docs/gate2_review_a1_attempt{1..6}.md`. **Every finding of all six was
 verified by the session against the artefacts rather than accepted from the
-review's account of them, and every one stood.**
+reviews' accounts, and every one stood.** The trend is the useful part:
+attempt 5 reported that all fourteen claimed repairs had landed; **attempt 6
+was the shortest FAIL of the series and the first in which every number
+recomputes** — 20 of 22 verified independently, including both figures that
+had failed the round before.
 
-**What each attempt cost, stated plainly.** Attempt 1 found the fenced CIA-A
-seam this release's Gate 0 had called "free", and the margin measured at a
-call site the input path does not use. Attempt 2 found that the repair for
-detach was **not backward-safe** — an un-upgraded Pi would read "pointing
-detached" as "keyboard attached", silently — and disproved, **by running the
-guard**, an eighth finding the session had claimed for itself. Attempt 3
-found that **three of revision 3's own repairs created new defects**: the
-write cadence was stated in samples while the model receives them in bursts
-at the field hook, so every bound derived from "one sample" was wrong; the
-report-rate floor was conditioned on the device *moving*, which defeats the
-very hazards the cadence closes; and "present both ports every sample" made
-normative an unanswered question — what to write for the empty port, in the
-configuration this release ships.
+**What each round cost, plainly.** Attempt 1 found the fenced CIA-A seam this
+release's Gate 0 had called "free", and a margin measured at a call site the
+input path does not use. Attempt 2 found a detach repair that was **not
+backward-safe**, and disproved — **by running the guard** — an eighth finding
+the session had claimed for itself. Attempt 3 found that **three of the
+revision's own repairs had created new defects**, all from stating a cadence in
+samples when the model receives them in bursts. Attempt 4 found the opposite
+failure: **right text deleted**, including the amendment's only edit to the
+frozen header. Attempt 5 found the anti-windup cap wrong by a factor of 200 —
+it would have pinned the mouse at 1.59 in/s against a design point of 32 — and
+the two documents spelling one function two incompatible ways. Attempt 6 found
+that the phase walk invented two revisions earlier **could never fire**: its
+trigger, `am_chipset_reset`, appears nowhere in `src/hal/`.
 
-**Revision 4 is owed and in progress.** Whether its repairs are adequate is
-the next blind review's to say, not this document's.
+**Revision 7 withdraws the walk rather than repairing it**, and replaces it
+with the mechanism this ADR had already ratified for the identical failure —
+**D9.4's ask the owner**. The pointing model holds no phase: it reads the live
+phase from `joy_cnt`'s low two bits, which *are* the phase, and drives the pins
+from there. That dissolves the trigger, the direction, the invented
+intermediate states and an acceptance criterion no correct implementation could
+satisfy.
 
-**Nothing reaches Francesco for ratification until a Gate 2 passes.** Handing
-him a text three reviews have failed spends his attention on work known to be
-unfinished.
+**A seventh blind review is owed.** Whether the text has finally caught up with
+the architecture is that review's to say, not this document's.
+
+**Nothing reaches Francesco for ratification until a Gate 2 passes.**
 
 ## The honest limits
 

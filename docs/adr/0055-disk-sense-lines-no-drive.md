@@ -430,6 +430,24 @@ as a guard clause.
 am_status_t am_chipset_fire_pins(am_chipset_t *chipset, uint8_t value);
 ```
 
+**Its guards match every sibling seam (C-5 of attempt 5, re-stated at attempt
+6):** `AM_ERROR_INVALID_ARGUMENT` for a NULL chipset and
+`AM_ERROR_NOT_INITIALIZED` for an uninitialised one, before anything is
+written — the same two `am_chipset_disk_sense` returns and the same shape
+`am_chipset_pot_pins` and `am_chipset_joy_pins` carry. Revision 5's stated body
+had neither, and an entry admitted to a guarded seam must not be the one entry
+that trusts its caller.
+
+**And it carries NO call-site clause, deliberately (C-1 of attempt 5).** D5
+binds `am_chipset_disk_sense` to a single site in `am_memory.c` because the
+disk derivation has a *before-the-read* obligation: the sense lines must be
+re-derived before every guest PRA read, and a second caller would break the
+guarantee. **The fire pins have no such obligation** — they are a level the
+model asserts at its own cadence and the guest reads whenever it likes — so
+binding them to a site would constrain nothing and forbid the per-field
+re-assertion ADR-0034 A1.2(9) requires. The asymmetry is correct on the merits
+and is stated here so a later reader does not read it as an omission.
+
 **The mask is a literal inside the body and never a parameter**, and the
 argument is **composed into a local** before the call, exactly as
 `am_chipset_disk_sense` does and for the reason its own comment gives: the
@@ -437,6 +455,8 @@ guard *"reads this call's arguments from its own line and FAILS CLOSED on any
 nested parenthesis"*. So the body is
 
 ```c
+if (chipset == NULL)            return AM_ERROR_INVALID_ARGUMENT;
+if (!chipset->initialized)      return AM_ERROR_NOT_INITIALIZED;
 value = (uint8_t)(value & 0xC0u);
 return am_cia_port_a_input_bits(&chipset->cia_a, 0xC0u, value);
 ```
