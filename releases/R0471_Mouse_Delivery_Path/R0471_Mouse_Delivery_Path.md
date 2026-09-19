@@ -54,9 +54,12 @@ finding a gap in it.
 ## Status
 
 **OPEN. Gate 0 COMPLETE 2026-09-18** (`docs/research_gate0.md`).
-**Gate 1 NOT STARTED** — it is blocked on a ratification, deliberately.
+**Gate 2 PASSED 2026-09-19** at the seventh blind attempt, PASS WITH CONDITIONS,
+all conditions applied. **Both amendments RATIFIED by Francesco the same day**
+(*"Ratifico tutte le adr"*) — ADR-0034 A1 revision 8, ADR-0055 A1 revision 2.
+**Gate 1 OPEN** — it was blocked on exactly that ratification, and is no longer.
 
-**The wire is the problem, and it is Francesco's.** `include/aminds/am_packet.h`
+**The wire was the problem, and it was Francesco's to settle — he has.** `include/aminds/am_packet.h`
 is five fixed bytes with **one** ARG byte, `am_pkt_valid` rejects any
 `TYPE > 0x04`, and `am_input_bridge_t` is keyboard-typed in every field
 (`held[16]` is 128 bits of raw key codes; both sinks are `am_kbd_event_t`).
@@ -74,15 +77,14 @@ alone; ADR-0034 A1 could be implemented **minus the left button**, so they are
 paired because shipping a mouse without its main button is not a release
 anyone wants, not because the code forbids it.
 
-**Gate 2: six blind attempts, six FAILs — and the direction endorsed every
-time.** 7, 6, 6, 4, 4 and 3 blocking findings, at
-`docs/gate2_review_a1_attempt{1..6}.md`. **Every finding of all six was
+**Gate 2: seven blind attempts, six FAILs and a PASS** — 7, 6, 6, 4, 4 and 3
+blocking findings, then **PASS WITH CONDITIONS** at attempt 7, at
+`docs/gate2_review_a1_attempt{1..7}.md`. **Every finding of all seven was
 verified by the session against the artefacts rather than accepted from the
-reviews' accounts, and every one stood.** The trend is the useful part:
-attempt 5 reported that all fourteen claimed repairs had landed; **attempt 6
-was the shortest FAIL of the series and the first in which every number
-recomputes** — 20 of 22 verified independently, including both figures that
-had failed the round before.
+reviews' accounts, and every one stood.** Attempt 7 was the first able to report
+that **no repair had introduced a defect** — 21 of 22 numbers recompute, the
+routing table is correct in all seven rows, and the amended `am_packet.h` leaves
+**both frozen host oracles green**.
 
 **What each round cost, plainly.** Attempt 1 found the fenced CIA-A seam this
 release's Gate 0 had called "free", and a margin measured at a call site the
@@ -96,20 +98,22 @@ frozen header. Attempt 5 found the anti-windup cap wrong by a factor of 200 —
 it would have pinned the mouse at 1.59 in/s against a design point of 32 — and
 the two documents spelling one function two incompatible ways. Attempt 6 found
 that the phase walk invented two revisions earlier **could never fire**: its
-trigger, `am_chipset_reset`, appears nowhere in `src/hal/`.
+trigger, `am_chipset_reset`, appears nowhere in `src/hal/`. **Revision 7
+withdrew the walk rather than repairing it**, replacing it with the mechanism
+this ADR had already ratified for the identical failure — **D9.4's ask the
+owner** — and revision 8 applied attempt 7's conditions.
 
-**Revision 7 withdraws the walk rather than repairing it**, and replaces it
-with the mechanism this ADR had already ratified for the identical failure —
-**D9.4's ask the owner**. The pointing model holds no phase: it reads the live
-phase from `joy_cnt`'s low two bits, which *are* the phase, and drives the pins
-from there. That dissolves the trigger, the direction, the invented
-intermediate states and an acceptance criterion no correct implementation could
-satisfy.
-
-**A seventh blind review is owed.** Whether the text has finally caught up with
-the architecture is that review's to say, not this document's.
-
-**Nothing reaches Francesco for ratification until a Gate 2 passes.**
+**The ratification, and what it settled beyond the amendments themselves.** Four
+of the five decisions were positions the text already took, and the ratification
+adopted them: **ADR-0033 D9's coherence obligation ENFORCED**, with the
+convention it needs (a closed switch presents crossing count `0`) rowed under
+Francesco; the keyboard's exposure to pointing traffic **ACCEPTED**, per-family
+SEQ deferred; the **v2 bump NOT spent**. The fifth it could not settle by
+itself, because the amendment deliberately named no constant, so it is
+**declared** under the ratification's authority: **the mouse on port 0** (left,
+J12, `JOY0DAT`), **the joystick on port 1** (right, J11) — grounded in the
+corpus's own 1-based naming, **not** in a sourced statement about where a mouse
+belongs. Owner: Francesco; reversible with one word.
 
 ## The honest limits
 
@@ -138,14 +142,11 @@ the architecture is that review's to say, not this document's.
 
 ## What is Francesco's
 
-1. **Ratify ADR-0034 A1 and ADR-0055 A1 together**, once a blind Gate 2
-   passes — or name the alternative.
-2. **ADR-0033 D9's coherence obligation**, whose trigger this release fires:
-   does the model *enforce* coherence between `pot_pin` and
-   `pot_target`/`pot_open`, or does it stay stated-not-enforced? The session
-   has provisionally taken the conservative branch and recorded it as
-   reversible.
-3. **The controller ports — a pair, not one.** Revision 3 settled on two
-   constants, one per device: which device sits on port 0 (left, J12,
-   `JOY0DAT`) and which on port 1 (right, J11).
-4. **Acceptance, on the board, alone** — a guest that tracks a real mouse.
+1. ~~Ratify the two amendments together~~ — **done, 2026-09-19.**
+2. ~~ADR-0033 D9's coherence obligation~~ — **ENFORCED.** The model enforces
+   coherence between `pot_pin` and `pot_target`/`pot_open`; Gate 1 implements
+   it, and the closed-switch crossing count stays a rowed convention.
+3. ~~The controller ports~~ — **declared:** mouse port 0, joystick port 1.
+4. **Acceptance, on the board, alone** — a guest that tracks a real mouse. This
+   is the only item still his, and it is the one item no amount of Gate work can
+   discharge.

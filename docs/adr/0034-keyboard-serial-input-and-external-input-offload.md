@@ -566,19 +566,51 @@ rev 4 while this section stopped at rev 3; this entry closes that gap.)*
   chosen) or to the guest-observable contract — only *where* each
   behaviour is realized.
 
-## Amendment A1 (R0471, PROPOSED 2026-09-19, revision 8) — the offload carries pointing and switch devices: five packet types, a device-neutral payload, and the model that owns the phase expansion
+## Amendment A1 (R0471, RATIFIED 2026-09-19, revision 8) — the offload carries pointing and switch devices: five packet types, a device-neutral payload, and the model that owns the phase expansion
 
-**Status: PROPOSED. NOT RATIFIED. Revision 7**, after six blind Gate 2 reviews
-(7, 6, 6, 4, 4 and 3 blocking). Attempt 6 was the shortest FAIL of the series
-and the first to report that **every number recomputes** — 20 of 22 verified
-independently, including both figures that had failed attempt 5. All three of
-its blocking findings were verified here against the artefacts, and **two of
-them are dissolved rather than repaired**, because the construct they attacked
-should not exist.
+**Status: RATIFIED by Francesco, 2026-09-19 ("Ratifico tutte le adr"),
+revision 8**, together with **ADR-0055 Amendment A1 revision 2** — the pair he
+was asked to take together.
 
-Until ratification the code keeps the ratified form (§11.1). Procedure per
-ADR-0056 A1: blind Gate 2, ratification, Gate 3 addendum. Annotations to D2,
-D4 and D8 land **at ratification**.
+**Seven blind Gate 2 attempts precede it** (7, 6, 6, 4, 4 and 3 blocking, then
+**PASS WITH CONDITIONS**), and the conditions were applied before the
+ratification. Every finding of all seven was verified by the session against
+the artefacts rather than accepted from the reviews' accounts, and every one
+stood. Attempt 7 was the first able to report that **no repair had introduced a
+defect**, that 21 of 22 numbers recompute, that the routing table is correct in
+all seven rows, and that the amended `am_packet.h` leaves **both frozen host
+oracles green**. The attempt records are in
+`releases/R0471_Mouse_Delivery_Path/docs/`.
+
+**What the ratification settled**, stated because four of the five decisions
+were positions this text had already taken (A1.6):
+
+1. **The amendment itself** — ratified.
+2. **ADR-0033 D9's coherence obligation: ENFORCED.** A1.2(18) leaned to it and
+   the ratification adopts the lean, including the convention it requires — a
+   closed switch presents crossing count `0`, rowed in A1.5 with Francesco as
+   owner and hardware evidence as the trigger.
+3. **The controller ports** — the one item ratification could not settle by
+   itself, since this text deliberately named no constant. Declared below.
+4. **The keyboard's exposure to pointing traffic: ACCEPTED**, with the
+   per-family SEQ deferred, as A1.2(12) and A1.5 propose.
+5. **The v2 bump: NOT spent.** A1.4(B) declines it and the ratification adopts
+   that. Mixed-version pairs therefore remain undetectable by construction,
+   with `kbd_seq_gaps` rising beside `kbd_bad_frame` as the declared
+   indication.
+
+**The port pair, declared under the authority of this ratification and
+reversible with one word.** **The mouse on port 0** (left connector J12,
+`JOY0DAT`/`POT0DAT`); **the joystick on port 1** (right, J11). The ground is
+the corpus's own 1-based naming — node0180 calls `JOY0DAT`/`JOY1DAT` *"ports 1
+and 2"*, making the mouse's customary "port 1" our port 0. **That is a naming
+correspondence, not a sourced statement about where a mouse belongs**, which
+the AHRM does not make and the RKRMs are not in the corpus to settle. Owner:
+Francesco; trigger: a ROM Kernel source, or his instruction.
+
+**Procedure**, per ADR-0056 A1: blind Gate 2, ratification, **then a Gate 3
+addendum** — which is what now falls due, and which carries the annotations to
+D2, D4 and D8 that this amendment deferred to ratification.
 
 **Release (§28.3).** Carried by **R0471**; **R0472** (registered) consumes it.
 **ADR-0055 Amendment A1** is ratified or refused with this one.
@@ -874,20 +906,26 @@ input-to-guest latency.
 
 ### A1.5 — Register
 
-- **ADR-0033's two fired triggers** — D3's seam contract; D9's coherence (A1
-  leans to enforcing, A1.2(18), and names the convention it needs). Owner:
-  Francesco.
+- **ADR-0033's two fired triggers** — D3's seam contract, restated here and
+  measured at Gate 4; D9's coherence, **ENFORCED at the ratification of
+  2026-09-19**, which adopted the lean of A1.2(18) together with the convention
+  it requires. Both discharged as decisions; the obligations they create belong
+  to Gate 1.
 - **One count may be injected on a held switch direction at `p = 3` after a
   machine reset** (A1.3 item 8), bounded at one count, deterministic, once per
   reset, and **invisible to Table 8-3's decode**. Owner: Francesco; trigger:
   hardware or a guest shown to read the accumulated counter rather than the low
   two bits.
-- **The crossing count a closed switch presents** is unsourced; A1 proposes
-  count `0`. Owner: Francesco; trigger: a source or hardware giving the value.
+- **The crossing count a closed switch presents** is unsourced. **Count `0` is
+  the convention adopted at ratification**, and it remains a convention rather
+  than a finding. Owner: Francesco; trigger: a source or hardware giving the
+  value.
 - **Mixed-version deployment is undetectable by construction**; detection is
   `kbd_seq_gaps` with `kbd_bad_frame`. Owner: Gate 1; trigger: both climbing.
-- **The keyboard's exposure to pointing traffic**, ≈21.7 % duty. Owner:
-  Francesco; trigger: any phantom key release on hardware.
+- **The keyboard's exposure to pointing traffic**, ≈21.7 % duty — **accepted at
+  ratification**, with the per-family SEQ deferred rather than refused. Owner:
+  Francesco; trigger: any phantom key release on hardware, which reopens the
+  per-family SEQ immediately.
 - **PA6/PA7 are a cache, not a derivation.** Owner: Francesco; trigger: a guest
   reading a stale button.
 - **`am_kbd_out_t` carries a pointing sample under a keyboard name.** Owner:
@@ -897,16 +935,27 @@ input-to-guest latency.
 - **Carried into Gate 1 intact:** §16.4 ordering between the two families over
   one link; `am_hid_mount`'s device class; the CPI default.
 
-### A1.6 — Decisions for Francesco
+### A1.6 — The five decisions, and how they were taken
 
-1. **Ratify A1 revision 7 and ADR-0055 Amendment A1 together** — or name the
-   alternative.
-2. **ADR-0033 D9's coherence obligation**: **enforce** (≤ 4 extra seam calls per
-   field, and a rowed convention for the crossing count a closed switch
-   presents) or **leave stated** (a guest reading POTGOR and POTxDAT sees two
-   different devices while a button is held). A1 leans to enforcing.
-3. **The controller ports, as a pair** (A1.2(17)).
-4. **The keyboard's exposure** (A1.5): accept it with the deferred per-family
-   SEQ, or require the mitigation now.
-5. **Whether to spend the v2 bump** — A1 declines it, but mixed-version pairs
-   are undetectable by construction and that is a §6.3 call.
+**All five were taken by Francesco on 2026-09-19** (*"Ratifico tutte le adr"*).
+They are kept here in the form in which they were put to him, each with its
+outcome, because a decision record that erases the question it answered cannot
+be audited.
+
+1. **Ratify A1 and ADR-0055 Amendment A1 together** — **RATIFIED**, as
+   revisions 8 and 2 respectively.
+2. **ENFORCED**, which was the branch A1.2(18) leaned to. ADR-0033 D9's
+   coherence obligation therefore costs ≤ 4 extra seam calls per field and
+   carries a rowed convention for the crossing count a closed switch presents.
+   The rejected branch is recorded so the cost of the choice stays visible:
+   leaving it *stated* would have let a guest reading POTGOR and POTxDAT see
+   two different devices while a button is held.
+3. **DECLARED** above — mouse on port 0, joystick on port 1 — under the
+   authority of this ratification, since the amendment named no constant for
+   him to ratify. The controller ports, as a pair (A1.2(17)).
+4. **ACCEPTED** with the deferred per-family SEQ, not the mitigation now. The
+   keyboard's exposure (A1.5).
+5. **NOT SPENT.** Whether to spend the v2 bump — A1 declined it and the
+   ratification adopted that, so mixed-version pairs remain undetectable by
+   construction, with `kbd_seq_gaps` beside `kbd_bad_frame` as the only
+   indication. A §6.3 call, taken.
