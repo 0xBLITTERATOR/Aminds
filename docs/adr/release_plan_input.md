@@ -1,5 +1,7 @@
 # Input Milestone — Gate 0 checklist & release briefs (R-a … R-e)
 
+> **CLOSED 2026-09-19.** All five briefs are delivered and their releases frozen; see §4. This document is kept as the record of what was planned and what each brief became — it is not a resumption point.
+
 *Operational companion to draft ADR-0034 (rev 1). DRAFT / pre-Gate-0. This is
 the document you hand the Aminds release agent, one brief at a time.*
 
@@ -192,7 +194,7 @@ for one release at a time; keep ADR ratification and bare-metal validation.)*
 | **R-b** keyboard receive model | R0420 | frozen |
 | **R-c** HAL driver + bridge | R0422 | frozen, on-hardware ingest validated 2026-09-03 |
 | **R-d** RP2040 firmware | R0424 | frozen, seven on-device checks 2026-09-03 |
-| **R-e** integration + bare-metal validation | R0470 | **accepted 2026-09-18**, four sittings |
+| **R-e** integration + bare-metal validation | R0470 | **FROZEN 2026-09-19** (Gate 5); accepted 2026-09-18 at the fourth sitting |
 
 **What R-e's acceptance proves**, and it is narrower than "the input milestone
 is done": a keystroke crosses the whole chain into a *running Kickstart guest*
