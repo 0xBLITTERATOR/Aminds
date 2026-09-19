@@ -70,7 +70,7 @@ Straight from R-e's brief, which binds this release's scope:
 
 ## Status
 
-**OPEN. Gate 0 COMPLETE 2026-09-18** (`docs/research_gate0.md`). **Gate 1 CLOSED 2026-09-18** (`specs/input_integration.md`). **Next: Gate 3.**
+**FROZEN 2026-09-19 (Gate 5 — see the freeze block at the end). Gate 0 COMPLETE 2026-09-18** (`docs/research_gate0.md`). **Gate 1 CLOSED 2026-09-18** (`specs/input_integration.md`). **Next: Gate 3.**
 
 **One file changes: `main.c`.** The binding joins `ks_on_start` in ADR-0034 D9's
 normative order — init, **then** bind with `&g_machine.chipset.cia_a`, then
@@ -378,3 +378,63 @@ keystrokes**. `/KBRST` is a separate line, and ADR-0034 D3.6 decides only that
 *"R-b implements the event and the line"* — it assigns nobody to consume it.
 The gap falls between the two and had **no name in the record** until now; it
 is registered as **R-KB3** in the milestone state file, owner Francesco.
+
+## FROZEN — Gate 5, 2026-09-19
+
+**Definition of Done (§32), item by item.**
+
+*Functional (§32.1):* the keystroke reaches the guest. Francesco typed a full
+sentence at the Kickstart `1>` prompt and AmigaDOS answered it — USB → RP2040 →
+UART → bridge → model → CIA-A → Kickstart, photographed. That is the capability
+this release defined and the one only the board could demonstrate.
+
+*Technical (§32.2):* host `verify` **rc=0, 29,386 `[PASS]`, 0 `[FAIL]`** on a
+clean configure — **the same count Gate 3 recorded**, which is itself the check
+that nothing has drifted into the suite since. The cross image **still builds,
+rc=0**; `kernel8.img` keeps its 07:22 timestamp because nothing needed
+rebuilding, the tree being unchanged since it was produced. One file changed in
+this release, `main.c`, plus one header the driver had shipped without since
+R0422; `guest.c` was never touched, as Gate 0 required.
+
+*Validation (§32.3):* host-side automated validation green, and **bare-metal
+target validation performed by Francesco** across four sittings, accepted at
+the fourth. The structural guard carries clauses C1–C5 and was **shown to bite
+on six mutations, one per clause**, with two further clauses and two further
+bites added after the first sitting. R0469's `dsk_overflows`/`dsk_underruns`
+had their first board sighting in the same runs.
+
+*Documentation (§32.4):* this document, `docs/research_gate0.md`,
+`specs/input_integration.md`, the four sitting records, the captures in
+`docs/gate4/`, and every residual carrying an owner and a trigger. **No ADR was
+needed** — no public surface, no ratified text, no machine behaviour — so there
+is no Gate 2 history to move out and no `adr_history.md` exists.
+
+**The residuals, dispositioned.**
+
+| id | disposition |
+|---|---|
+| **R-KB1** | **DISCHARGED.** It disclaimed that the release wires the path without proving the wire. The fourth sitting proved it. |
+| **R-KB2** | **STANDS, unchanged.** The R0422 bring-up stage still runs at the end of `kernel_main` with its own unbound model; this release did not touch it and never claimed to. |
+| **I-KB1** | **STANDS.** The model is ticked with Amiga time, not host time, so keystroke pacing does not scale with the 3.32× speed. |
+| **I-KB2** | **STANDS.** The poll runs once per field, so a keystroke is seen at most 19.967 ms after its byte lands. |
+| **R-KB3** | **REGISTERED AT GATE 4, and not this release's to fix.** The reset combo raises the `/KBRST` line and nothing in `src/` reads it; `am_kbd_model_reset` has no caller either. Owner: Francesco. |
+
+**What it cost:** two edits in `main.c`, one header created, one guard, one
+`verify` entry.
+
+**What it bought:** the first keystroke ever to reach a running Amiga guest on
+this platform. Before it, every shipped image decoded a key, framed it,
+validated it, posted it into the model — and stopped one call short of the
+machine.
+
+**And what it cost Francesco, which the record keeps.** Three board sittings,
+spent on a wire that was very possibly never broken. The validation plan I
+wrote said that all four keyboard counters at `false/0/0/0` meant *"no byte
+ever reached the Pi — check the cabling"*. **That is also the exact signature
+of a keyboard that works**, plugged in before power-on: `present` is set only
+by a STATUS attached emitted at USB mount time, and the MAKE/BREAK path never
+consults it. The row is corrected in place in `host/validation_report.md`, the
+third sitting's section carries a forward note saying its premise did not
+follow from its evidence, and the lesson is left visible rather than tidied
+away: **a diagnostic that cannot distinguish "dead" from "working" is worse
+than no diagnostic, because it is trusted.**
