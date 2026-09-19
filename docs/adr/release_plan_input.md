@@ -179,3 +179,39 @@ host test attached to each release.
 *(Feeding reminder, per brief: land the artifact in the repo where the agent
 auto-loads it, update the active state file to name the next action, then ask
 for one release at a time; keep ADR ratification and bare-metal validation.)*
+
+---
+
+## 4. Closure — the decomposition is complete (2026-09-18)
+
+**R-a … R-e are all delivered**, and this plan's job is done:
+
+| brief | release | state |
+|---|---|---|
+| **R-a** CIA-A serial shift | R0419 | frozen |
+| **R-b** keyboard receive model | R0420 | frozen |
+| **R-c** HAL driver + bridge | R0422 | frozen, on-hardware ingest validated 2026-09-03 |
+| **R-d** RP2040 firmware | R0424 | frozen, seven on-device checks 2026-09-03 |
+| **R-e** integration + bare-metal validation | R0470 | **accepted 2026-09-18**, four sittings |
+
+**What R-e's acceptance proves**, and it is narrower than "the input milestone
+is done": a keystroke crosses the whole chain into a *running Kickstart guest*
+— USB → RP2040 → UART → bridge → model → CIA-A → AmigaDOS — photographed at the
+`1>` prompt. The 2026-09-03 validations had proved the same chain in the
+**R0422 bring-up stage of the standard image**; nobody had bridged it to the
+Kickstart image until now, and the plan never said who would. That gap is what
+R-e closed.
+
+**What it does not close.** The milestone's objective is *"make the
+reconstructed machine driveable, and fed"* — keyboard, mouse, joystick and
+floppy drives. This plan covered the **keyboard** alone. The mouse and joystick
+are R0471 and R0472, behind ADR-0034 Amendment A1 and ADR-0055 Amendment A1;
+the floppies shipped at R0462 and R0463.
+
+**One residual leaves this plan open at its edge: R-KB3**, registered in
+`PLATFORM_INPUT_MILESTONE_STATE.md`. The reset combo produces its packet, the
+bridge routes it, and `am_kbd_post_reset` raises the `/KBRST` line — and
+nothing in `src/` reads it, while `am_kbd_model_reset` has no caller either.
+D3.6 assigns the model *"the event and the line"* and nobody to consume them,
+and R-e's scope was the poll site and the event boundary for keystrokes. Owner:
+Francesco.

@@ -134,7 +134,7 @@ The agent stops at C8.
 |---|---|---|---|
 | **I-KB1** | the model is ticked with **Amiga** time (a fixed PAL frame period), not host time, so keystroke pacing does not scale with the host's speed | interpretation | Platform Input; trigger: a machine configuration whose frame period is not PAL's, or a measured complaint that keys repeat too fast or too slow |
 | **I-KB2** | the poll runs **once per frame**, so a keystroke is seen at most 19.967 ms after its byte lands in UART0's FIFO | interpretation | Platform Input; trigger: a guest that needs sub-frame input timing |
-| **R-KB1** | **this release wires the path; it does not prove the wire.** Nothing host-side can execute it, so until Francesco's sitting the evidence is structural only | residual | Francesco; trigger: the R-e sitting |
+| **R-KB1** — **DISCHARGED 2026-09-18** | **this release wires the path; it does not prove the wire.** Nothing host-side can execute it, so until Francesco's sitting the evidence is structural only | residual | Francesco; trigger: the R-e sitting |  **Discharged at the fourth sitting:** Francesco typed a full sentence at the Kickstart `1>` prompt and AmigaDOS answered it (photograph). The wire is proven; the structural evidence this row disclaimed is no longer the only evidence there is.
 | **R-KB2** | the R0422 bring-up stage still runs at the end of `kernel_main` with its **own** unbound model and its own sinks. This release does not touch it, and it remains what `main.c:2846` says it is: a validation harness, not the machine wiring | scope note | Platform Input; trigger: a reader mistaking its counters for the guest's |
 
 ## 8. Gate 3 will need

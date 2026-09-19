@@ -47,7 +47,12 @@ largely built, and every seam it exposes is unoccupied.**
   image**, and nobody has ever bridged it to the **Kickstart** image, which
   is the configuration R0470 tests. The false sentence framed three board
   sittings as *"is it wired?"* instead of *"what changed since the day it
-  worked?"*, and cost Francesco three hardware sessions.
+  worked?"*, and cost Francesco three hardware sessions. **AND THE FAMILY IS NO
+  LONGER UNOCCUPIED: R0470 bridged it on 2026-09-18.** The keystroke reaches
+  the guest — USB → RP2040 → UART → bridge → model → CIA-A → Kickstart — in the
+  Kickstart image, photographed at the `1>` prompt with AmigaDOS answering.
+  **One of the milestone's four device families is delivered**; mouse (R0471)
+  and joystick (R0472) are in Gate 2, floppies shipped at R0462/R0463.
 - **Mouse and joystick** — R0418 shipped `JOY0DAT`/`JOY1DAT`/`JOYTEST`,
   `POTGO`/`POTGOR`, the quadrature counters and the pot pins.
   `am_chipset_joy_pins` / `am_chipset_pot_pins` have **no caller outside
