@@ -66,9 +66,26 @@ pointer — all of it, with a PC standing in for the transmitter.
 
 **Preconditions, each of which must be true or the test says nothing:**
 
-1. The Pi runs the R0471 Kickstart image, **and its banner names it** — every
-   image prints its own name, so a capture can never be attributed to the wrong
-   one.
+1. The Pi runs the R0471 Kickstart image, **and its banner names it**. That is
+   a precondition with a GESTURE, which the first version of this plan omitted:
+   the image must be **rebuilt and copied to the card**, or the Pi is still
+   running R0470's keyboard image, which has no pointing model at all.
+
+   ```sh
+   cd /home/francesco/projects/Aminds
+   cmake -B build-rpi4-kickstart -S src/hal/rpi4 \
+         -DCMAKE_TOOLCHAIN_FILE="$(pwd)/tools/rpi4-baremetal.toolchain.cmake" \
+         -DAMINDS_KICKSTART_ROM=/home/francesco/Amiga_ROM/Kickstart_v1.3_Rev_34.005_A500.rom \
+         -DAMINDS_IMAGE_NAME=r0471-pointing
+   cmake --build build-rpi4-kickstart -j4
+   ```
+
+   `-DAMINDS_IMAGE_NAME` is **not optional** — it defaults to `unnamed-build`
+   (`src/hal/rpi4/CMakeLists.txt:174-176`), and an unnamed image is one whose
+   capture cannot be attributed. Copy `build-rpi4-kickstart/kernel8.img` onto
+   the card's FAT boot partition. The banner must read
+   `=== Aminds IMAGE: r0471-pointing [...] ===`; if it reads `r0470-kbd2` you
+   are running the keyboard sitting's image.
 2. The diskette boots to a Workbench screen or a CLI, so there is something on
    screen whose pointer can move.
 3. `kbd_present` may read `false` and that means nothing here — no STATUS

@@ -20,6 +20,63 @@ to.
 
 ---
 
+## 0.5 THE TWO ARTEFACTS — and the Pi image is the one these plans forgot
+
+**There are TWO things to update, and flashing only the Pico does nothing.**
+
+| artefact | what it carries | where it goes |
+|---|---|---|
+| `aminds_kbd.uf2` | **R0472 + R0473** — the firmware that *transmits* mouse and pad packets | the RP2040, over BOOTSEL |
+| `kernel8.img` | **R0471** — the Pi side that *receives* them and moves the Amiga's pointer | the SD card's FAT boot partition |
+
+*(Recorded rather than quietly fixed: the first version of this plan named
+"the R0471 image" as a precondition and never told you to build or copy it.
+A precondition without its gesture is the omission the bench-instruction rule
+exists to prevent, and Francesco caught it by asking.)*
+
+### Rebuild the Pi image
+
+```sh
+cd /home/francesco/projects/Aminds
+cmake -B build-rpi4-kickstart -S src/hal/rpi4 \
+      -DCMAKE_TOOLCHAIN_FILE="$(pwd)/tools/rpi4-baremetal.toolchain.cmake" \
+      -DAMINDS_KICKSTART_ROM=/home/francesco/Amiga_ROM/Kickstart_v1.3_Rev_34.005_A500.rom \
+      -DAMINDS_IMAGE_NAME=r0471-pointing
+cmake --build build-rpi4-kickstart -j4
+```
+
+**`-DAMINDS_IMAGE_NAME` is not optional.** It defaults to `unnamed-build`
+(`src/hal/rpi4/CMakeLists.txt:174-176`), and an unnamed image is one whose
+capture cannot be attributed — the rule you set after a reading was pinned to
+the wrong boot. The banner must read:
+
+```
+=== Aminds IMAGE: r0471-pointing [...] ===
+```
+
+**If it says `r0470-kbd2`, you are running the KEYBOARD sitting's image**, which
+has no pointing model at all and in which a mouse can do nothing whatever.
+
+The ROM is read in place from `~/Amiga_ROM/` at configure time and never enters
+the tree.
+
+### Copy it, and mind the diskette
+
+Copy `build-rpi4-kickstart/kernel8.img` onto the card's FAT boot partition,
+replacing the one there.
+
+**And replace the diskette too.** The card currently holds R0470's *prepared*
+`Wb13_1.adf`, whose startup-sequence drops to a CLI — deliberately, for the
+keyboard sitting. **A CLI has no pointer.** Copy the ORIGINAL
+`~/Amiga_Floppy/Wb13_1.adf` to `/aminds/disks/Wb13_1.adf` (the name the loader
+looks for) so the machine boots to **Workbench**, where a pointer, icons and a
+menu bar exist to be moved and clicked.
+
+*(The `.adf` is never committed and never edited in place — the original is
+copied, never modified.)*
+
+---
+
 ## 1. Which gamepads work, and how to tell a refusal from a fault
 
 > **R0472 supports a pad whose HID report descriptor declares a HAT SWITCH
@@ -68,9 +125,13 @@ not something this repository records: go by the silkscreen.**
 
 **Preconditions:**
 
-1. The Pi runs the R0471 Kickstart image and **its banner names it**.
-2. The diskette boots to something that reads the joystick — a game, or
-   Workbench for the buttons.
+1. **The Pi image is rebuilt and copied, per §0.5** — not merely "runs the
+   R0471 image". Without that step the Pi is still running R0470's keyboard
+   image, which has no pointing model, and **nothing you do here can work**.
+   The banner must read `r0471-pointing`.
+2. **The diskette is the ORIGINAL `Wb13_1.adf`, per §0.5**, so the machine
+   reaches Workbench — or a game that reads the joystick. R0470's prepared
+   diskette drops to a CLI, which has no pointer and no menu bar.
 3. The pad is plugged into the Pico. Before or after boot both work: the
    attach is re-announced once per second.
 4. **A pad with a D-pad**, per §1.
