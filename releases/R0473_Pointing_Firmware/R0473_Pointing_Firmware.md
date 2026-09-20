@@ -156,3 +156,41 @@ they are for the keyboard today.
 1. **Flashing the firmware**, and the sitting that follows.
 2. **Acceptance of R0471 through this release** — a guest tracking a real mouse.
    That single outcome accepts both, and nothing this session can do reaches it.
+
+---
+
+## FROZEN — Gate 5, 2026-09-20
+
+**Definition of Done (§32), item by item.**
+
+*Functional (§32.1):* **the RP2040 transmits what the Pi was already listening
+for.** A USB mouse is enumerated, its boot report converted, and the ratified
+packet types sent — demonstrated on the board in the same sitting that accepted
+R0471, since without this release that sitting could not have happened at all.
+
+*Technical (§32.2):* host `verify` **rc=0, 29 476 `[PASS]`, 0 `[FAIL]`**; the
+freestanding check covers `am_mouse_report.c` under `-Werror` without libc; the
+device image builds **rc=0, `aminds_kbd.uf2` 63 488 bytes, no warnings**. The
+release is a new producer only: `am_packetizer.c`, `am_packet.h`, the bridge
+and the Pi model were untouched, the packetizer having been built TYPE-agnostic
+in R0424.
+
+*Validation (§32.3):* the firmware oracle drives every case **through the Pi's
+own decoder** — short reports of 3, 4 and 5 bytes, buttons as edges and before
+motion, the CPI residual with no drift over 1 000 reports, the anti-windup cap,
+and the release's central hazard: **a mouse unplugged while a key is held
+releases nothing**, proved on two independent mount trackers. **Bare-metal
+validation performed by Francesco**, accepted.
+
+*Documentation (§32.4):* `specs/pointing_firmware.md`, `docs/research_gate0.md`,
+`docs/gate4_result.md`, `host/validation_plan.md`. **No ADR of its own** —
+ADR-0034 Amendment A1 had already ratified the types, the payload units, the
+report floor and the repeat — so there is no Gate 2 history to move.
+
+**What this freeze records against itself.** Two claims were corrected by tools
+rather than by review: the oracle's first run failed two CPI cases and **the
+instrument, not the code, was wrong** — the harness recorder truncated at 128
+entries while the test produced 200 events; and the device build stopped at an
+undeclared `board_millis`, because Gate 1 had chosen it on a premise about
+linkage that turned out to be false. The SDK's own clock needed no new header
+and no new link.

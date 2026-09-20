@@ -439,15 +439,13 @@ as a guard clause.
 am_status_t am_chipset_fire_pins(am_chipset_t *chipset, uint8_t value);
 ```
 
-**Its guards match every sibling seam (C-5 of attempt 5, re-stated at attempt
-6):** `AM_ERROR_INVALID_ARGUMENT` for a NULL chipset and
+**Its guards match every sibling seam:** `AM_ERROR_INVALID_ARGUMENT` for a NULL chipset and
 `AM_ERROR_NOT_INITIALIZED` for an uninitialised one, before anything is
 written — the same two `am_chipset_disk_sense` returns and the same shape
-`am_chipset_pot_pins` and `am_chipset_joy_pins` carry. Revision 5's stated body
-had neither, and an entry admitted to a guarded seam must not be the one entry
-that trusts its caller.
+`am_chipset_pot_pins` and `am_chipset_joy_pins` carry. **An entry admitted to a
+guarded seam must not be the one entry that trusts its caller.**
 
-**And it carries NO call-site clause, deliberately (C-1 of attempt 5).** D5
+**And it carries NO call-site clause, deliberately.** D5
 binds `am_chipset_disk_sense` to a single site in `am_memory.c` because the
 disk derivation has a *before-the-read* obligation: the sense lines must be
 re-derived before every guest PRA read, and a second caller would break the
@@ -473,8 +471,8 @@ return am_cia_port_a_input_bits(&chipset->cia_a, 0xC0u, value);
 *(An earlier draft of ADR-0034 A1 wrote `am_chipset_fire_pins(chipset, 0xC0u,
 …)`, passing the mask through. That function could not pass the guard this
 amendment requires — two documents naming one function with two incompatible
-shapes, which A1.1's own last sentence forbids. ADR-0034 A1 revision 5 carries
-no signature at all; this is the single place it is stated.)*
+shapes, which A1.1's own last sentence forbids. ADR-0034 A1 states no
+signature of its own; this is the single place it is stated.)*
 
 `0xC0u` is free: it occurs nowhere in `am_cia.c`, `am_chipset.c` or
 `am_cia.h`, and PA6/PA7 exist today only in prose. The clause's other three

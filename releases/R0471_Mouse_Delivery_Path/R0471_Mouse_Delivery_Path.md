@@ -231,3 +231,56 @@ belongs. Owner: Francesco; reversible with one word.
 4. **Acceptance, on the board, alone** — a guest that tracks a real mouse. This
    is the only item still his, and it is the one item no amount of Gate work can
    discharge.
+
+---
+
+## FROZEN — Gate 5, 2026-09-20
+
+**Definition of Done (§32), item by item.**
+
+*Functional (§32.1):* **the mouse moves the Amiga's pointer.** Francesco's
+sitting of 2026-09-20 on image `r0471-pointing`: the pointer follows the mouse,
+slow motion moves it at all, fast motion stops when the hand stops, left-click
+selects, the right button raises the menu bar, and a replugged mouse works
+within a second. That is the capability this release defined, and the one only
+the board could demonstrate. Two of those cases are this release's own
+arithmetic confirmed on hardware — the **CPI residual** (without it slow motion
+truncates to zero and the pointer never moves) and the **anti-windup cap**
+(without it the pointer coasts after the hand stops).
+
+*Technical (§32.2):* host `verify` **rc=0, 29 476 `[PASS]`, 0 `[FAIL]`**. The
+**cross image builds, rc=0**, `kernel8.img` 884 540 bytes, and the cross
+`verify` target is **rc=0, 40 `[PASS]`, 0 `[FAIL]`**, including
+`tools/check_rpi4_boot_image.sh`. The model is one new translation unit in
+`src/machine/`, registered in **both** build systems — *which it was not at
+Gate 3, and the freeze records that below.*
+
+*Validation (§32.3):* the host oracle `test_pointing_model` executes the model
+end to end — 38 checks, all passing, on counters, buttons across three
+surfaces, the D9 coherence calls, both caps and the after-reset behaviour. The
+structural guard `check_pointing_integration.sh` passes and is **shown to bite
+on four mutations**, each verified to have changed the file before its failure
+was credited; `check_disk_sense_structure.sh`, amended to the paired
+two-caller form, **failed on the real change before it was amended** and still
+refuses the disk derivation at `0xC0u`. **Bare-metal validation performed by
+Francesco**, accepted. One case is **unrun and recorded as unrun** — R-PT8,
+case F, which needs a powered USB hub.
+
+*Documentation (§32.4):* `specs/mouse_delivery_path.md`, `docs/research_gate0.md`,
+`docs/gate4_result.md` (in R0473's folder, one sitting for both releases),
+`host/validation_plan.md`, and **`docs/adr_history.md`** — the seven blind
+Gate 2 attempts moved out of ADR-0034 and ADR-0055 at this freeze, leaving both
+amendments carrying decisions, alternatives and consequences and no review
+bookkeeping. Every residual carries an owner and a trigger.
+
+**What this freeze records against itself.**
+
+1. **Criterion B14 was never run at Gate 3**, and the Pi image did not link:
+   `am_pointing_model.c` was registered in the host library and not in the
+   cross target's own source list. Found by Francesco building the image.
+   The defect was not the missing line — it was recording a Gate on the
+   evidence gathered rather than the evidence the release had asked for.
+2. **A defect found in the capture that the sitting did not report** — 229
+   bytes lost silently on the Pi's UART receive during mouse motion. The
+   acceptance stands (an occasional dropped click, not a broken pointer) and
+   **R0474 is opened for it**.

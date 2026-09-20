@@ -600,15 +600,10 @@ rev 4 while this section stopped at rev 3; this entry closes that gap.)*
 revision 8**, together with **ADR-0055 Amendment A1 revision 2** — the pair he
 was asked to take together.
 
-**Seven blind Gate 2 attempts precede it** (7, 6, 6, 4, 4 and 3 blocking, then
-**PASS WITH CONDITIONS**), and the conditions were applied before the
-ratification. Every finding of all seven was verified by the session against
-the artefacts rather than accepted from the reviews' accounts, and every one
-stood. Attempt 7 was the first able to report that **no repair had introduced a
-defect**, that 21 of 22 numbers recompute, that the routing table is correct in
-all seven rows, and that the amended `am_packet.h` leaves **both frozen host
-oracles green**. The attempt records are in
-`releases/R0471_Mouse_Delivery_Path/docs/`.
+**Seven blind Gate 2 attempts precede it**, the last passing with conditions,
+all applied before the ratification. That history is **not carried here**: it
+is in `releases/R0471_Mouse_Delivery_Path/docs/adr_history.md`, with the seven
+review records beside it.
 
 **What the ratification settled**, stated because four of the five decisions
 were positions this text had already taken (A1.6):
@@ -674,10 +669,9 @@ needs no change:
 **`AM_PKT_DEV_STATUS` is scoped to the controller-port devices** (C-11): the
 keyboard's own presence continues to travel as `AM_PKT_STATUS`, unchanged.
 
-**3. THREE EDITS TO THE FROZEN HEADER (B-3 of attempt 5, C-10).** The five names exist nowhere in the tree, so they are added to the
+**3. THREE EDITS TO THE FROZEN HEADER.** The five names exist nowhere in the tree, so they are added to the
 enum at `include/aminds/am_packet.h:22-23`, **28 lines above** the bound that
-references them at `:51` (C-2 — revision 6 said "four", inherited from the
-review's own phrasing and wrong in both):
+references them at `:51`:
 
 ```c
 enum { AM_PKT_MAKE = 0x01, AM_PKT_BREAK = 0x02,
@@ -696,9 +690,8 @@ meanings as literals is exactly the magic §7.2 forbids, and
 **4. THE CONTRACT DOCUMENT IS AMENDED IN THREE PLACES, NOT ONE (B-3).** Its §2
 table still gives the complete type set as *"`0x01`=MAKE … `0x04`=STATUS"*
 (`packet_contract_rp2040_pi.md:36`) and its §3 maps every type to an `am_kbd_*`
-call (`:44-50`). Revision 6 annotated **§6 alone**, leaving two live
-sections asserting a set this amendment contradicts. All three are amended
-together; the three frozen release `specs/` copies stay byte-identical and are
+call (`:44-50`). Annotating §6 alone would leave two live sections asserting a
+set this amendment contradicts, so all three are amended together; the three frozen release `specs/` copies stay byte-identical and are
 listed as historical.
 
 **5. Bit → seam routing, with polarity on all three surfaces.**
@@ -715,9 +708,8 @@ listed as historical.
 
 Pins from node00FF, which carries all seven including *"6 FIRE/button1"*, and
 node017D's Table 8-1. Indices from ADR-0033 D1's `i = port*2 + axis`, axis 1 = Y.
-The seam is `am_chipset_joy_pins(chipset, port, x, xq, y, yq)` — **`yq` last**
-(C-1; revision 6 mis-spelled it `xq`, and it is the argument the LEFT row rests
-on).
+The seam is `am_chipset_joy_pins(chipset, port, x, xq, y, yq)` — **`yq` last,
+and the order is load-bearing**: it is the argument the LEFT row rests on.
 
 **6. One model, owning all four pot pins and both ports**, selected by TYPE.
 **It sits OUTSIDE `am_machine_t`**, as `g_kbd_model` does.
@@ -749,20 +741,17 @@ unobservable.
 
 **10. THE PHASE WALK IS WITHDRAWN. THE MODEL ASKS THE OWNER (B-1, B-2).**
 
-Revision 5 invented a walk from idle to the held phase after a machine reset;
-revision 6 corrected its direction, its single useful case and its criterion —
-**and deleted the rule itself, leaving the obligation only in an acceptance
-item**, which §11.1 ranks below this ADR. Both are moot, because attempt 6
-found the construct's premise false:
+Earlier drafts of this amendment carried a walk from idle to the held phase
+after a machine reset. It is **not** part of this decision, and the two reasons
+are worth stating because they are what the walk's absence rests on:
 
-- **it needs a trigger it should not need — and the session's stated reason
-  was wrong.** Revision 7 said the trigger *"is unobservable"* because
-  `am_chipset_reset` appears nowhere in `src/hal/`. **That swept the wrong
-  symbol:** `am_machine_reset` appears there **ten times** (`main.c:1789`,
-  `:1995`, `:2162`; five sites in `guest.c`) and calls `am_chipset_reset`
-  (`am_machine.c:163`), so a reset **is** reachable HAL-side. The real
-  objection stands and is simpler: **a model that reads the live phase before
-  presenting needs no trigger at all**, so making correctness depend on
+- **it needs a trigger it should not need.** *(And one wrong ground for
+  saying so is recorded here so it is not re-derived: a reset is NOT
+  unobservable HAL-side — `am_chipset_reset` appears nowhere in `src/hal/`,
+  but `am_machine_reset` appears there **ten times** (`main.c:1789`, `:1995`,
+  `:2162`; five sites in `guest.c`) and calls it (`am_machine.c:163`).)* The
+  real objection is simpler and it stands: **a model that reads the live phase
+  before presenting needs no trigger at all**, so making correctness depend on
   observing one is a coupling with nothing to buy.
 - **this ADR already ratified the remedy, for the identical failure.** D9.4:
   a model-side mirror drifted because *"a model reset zeroed it while the
@@ -928,7 +917,7 @@ input-to-guest latency.
 - **(G) WITHDRAWN** — its premise was false, and by (8) the model is the owner.
 - **(H) A sixth type for the switch device's presence** — declined: two
   reserved ARG bits carry the class without raising the bound.
-- **(I) The phase walk** — **withdrawn in revision 7**; its trigger is
+- **(I) The phase walk** — **not adopted**; its trigger is
   unobservable and D9.4's ask-the-owner already covers it. The two shapes
   considered and rejected in its place are recorded at A1.2(10).
 

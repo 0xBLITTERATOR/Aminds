@@ -182,13 +182,13 @@ while all-zero means nothing is arriving — the wire or the ground.
 
 | case | outcome | notes |
 |---|---|---|
-| A | | |
-| B | | |
-| C | | |
-| D | | |
-| E | | |
-| F | | |
-| G | | |
+| A | | |OK
+| B | | |OK
+| C | | |OK
+| D | | |OK
+| E | | |OK
+| F | | |I can't run the tesh, an powered USB hub is needed 
+| G | | |OK
 
 **No row above has an expected value that is also the signature of a working
 system.** R0470's plan had exactly one such row, it was mine, and it cost three
