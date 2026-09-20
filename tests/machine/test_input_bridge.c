@@ -144,6 +144,34 @@ static void test_seq_wrap(void) {
     CHECK(r.n == 1 && r.ev[0].code == 0x61u && b.seq_gaps == 0u,
           "0xFF->0x00 is contiguous - no spurious release-all");
 }
+/* ------------------------------------------------------------------ */
+/* R0474: the one counter that is not an error                         */
+/* ------------------------------------------------------------------ */
+static void test_packets_counted(void) {
+    am_input_bridge_t b; recorder_t r; uint8_t seq = 0; unsigned i;
+    printf("R0474: validated frames are counted, so silence is distinguishable:\n");
+    memset(&r, 0, sizeof(r));
+    am_input_bridge_init(&b, on_event, on_reset, (am_input_on_pointing_fn)0, &r);
+    CHECK(b.packets == 0u, "a fresh bridge has accepted nothing");
+
+    for (i = 0; i < 50u; i++) {
+        feed_frame(&b, seq++, AM_PKT_MAKE, (uint8_t)(i & 0x7Fu));
+    }
+    CHECK(b.packets == 50u, "fifty valid frames give packets == 50 - so 'no errors' "
+          "and 'no traffic' can no longer print identically, which is the ambiguity "
+          "that cost R0470 three board sittings");
+
+    /* A corrupt frame must NOT be counted as accepted. */
+    {
+        uint8_t f[AM_PKT_LEN]; unsigned k;
+        am_pkt_encode(f, seq++, AM_PKT_MAKE, 0x20u);
+        f[4] ^= 0xFFu;                      /* break the checksum */
+        for (k = 0; k < AM_PKT_LEN; k++) am_input_bridge_byte(&b, f[k]);
+        CHECK(b.packets == 50u, "a frame that fails validation is not counted");
+        CHECK(b.bad_frame == 1u, "it is counted as a bad frame instead");
+    }
+}
+
 int main(void) {
     printf("R0422 host validation: the Pi packet decoder (ADR-0034 D2)\n\n");
     test_roundtrip_basic();
@@ -154,6 +182,7 @@ int main(void) {
     test_detach_releases_and_marks_absent();
     test_arg_high_bit_masked();
     test_seq_wrap();
+    test_packets_counted();
     if (g_failures == 0) { printf("\nALL TESTS PASSED\n"); return 0; }
     printf("\n%d FAILURE(S)\n", g_failures);
     return 1;

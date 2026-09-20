@@ -146,6 +146,14 @@ else
     FAIL=1
 fi
 
+# --- (7) the positive counter reaches the line -------------------------
+if printf '%s\n' "${MC}" | grep -q 'kb->packets' && grep -q '" kbd_packets="' "${MAIN}"; then
+    echo "  [PASS] the status line prints kbd_packets - zero errors against zero traffic is no longer indistinguishable from zero errors against real traffic"
+else
+    echo "  [FAIL] the status line does not print kbd_packets - without it a clean run and a dead wire read the same, which is what cost R0470 three sittings"
+    FAIL=1
+fi
+
 if [ "${FAIL}" -eq 0 ]; then
     echo "  [PASS] the dropped byte is counted, and the drain runs at the traffic's rate"
 fi

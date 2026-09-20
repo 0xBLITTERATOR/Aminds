@@ -224,6 +224,7 @@ void am_input_bridge_byte(am_input_bridge_t *b, uint8_t byte)
     }
 
     if (am_pkt_valid(b->buf)) {
+        b->packets++;           /* R0474: the one counter that is not an error */
         process(b, b->buf);
         b->count = 0u;
         return;

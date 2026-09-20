@@ -66,6 +66,16 @@ typedef struct am_input_bridge {
     uint32_t bad_frame;         /* 5-byte windows that failed validation */
     uint32_t bad_version;       /* well-framed but unknown low-nibble version */
     uint32_t seq_gaps;          /* SEQ discontinuities → release-all issued */
+    /*
+     * R0474 - VALIDATED FRAMES ACCEPTED. Every other counter here is an
+     * ERROR counter, and that is a defect this release found in its own
+     * acceptance criterion: "the overrun counter stays at zero" reads
+     * identically whether the link is perfect or whether nothing was ever
+     * connected. R0470's third sitting spent three board sessions on
+     * exactly that ambiguity. With this, zero errors against 19,000
+     * packets is a result and zero errors against 0 packets is a null.
+     */
+    uint32_t packets;
 } am_input_bridge_t;
 
 /* on_pointing may be NULL for a caller with no pointing model (the R0422

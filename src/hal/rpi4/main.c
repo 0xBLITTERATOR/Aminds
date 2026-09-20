@@ -1547,6 +1547,11 @@ static void ks_on_status(void *ctx, uint64_t seconds)
          * from one another. */
         uart0_puts(" uart_rx_overruns=");
         put_dec((uint64_t)uart0_rx_overruns());
+        /* R0474: the positive counter. Without it "no errors" and "no
+         * traffic" print identically, which is the ambiguity that cost
+         * R0470 three sittings. */
+        uart0_puts(" kbd_packets=");
+        put_dec((uint64_t)kb->packets);
     }
     if (am_fb_rpi4_query_health(&temp_mC, &thr)) {
         uart0_puts(" throttled=0x");

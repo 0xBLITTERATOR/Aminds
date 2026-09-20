@@ -27,11 +27,11 @@ cd /home/francesco/projects/Aminds
 cmake -B build-rpi4-kickstart -S src/hal/rpi4 \
       -DCMAKE_TOOLCHAIN_FILE="$(pwd)/tools/rpi4-baremetal.toolchain.cmake" \
       -DAMINDS_KICKSTART_ROM=/home/francesco/Amiga_ROM/Kickstart_v1.3_Rev_34.005_A500.rom \
-      -DAMINDS_IMAGE_NAME=r0474-waitdrain
+      -DAMINDS_IMAGE_NAME=r0474-packets
 cmake --build build-rpi4-kickstart -j4
 ```
 
-**The banner must read `r0474-waitdrain`.** If it reads `r0471-pointing` you are
+**The banner must read `r0474-packets`.** If it reads `r0471-pointing` you are
 running the image R0471 was *accepted* on — a different image, which has no
 overrun counter and drains once per field. Two images answering to one name is
 what the naming rule exists to prevent, so this one gets its own.
@@ -52,11 +52,18 @@ kbd_bad_sync=… kbd_bad_frame=… kbd_seq_gaps=… uart_rx_overruns=…
 | # | do this | expected |
 |---|---|---|
 | **A** | boot, leave the mouse still for a minute | `uart_rx_overruns=0`, `kbd_bad_frame` not growing |
-| **B** | **move the mouse hard and continuously for ~30 s** — the case that lost 229 bytes, and **the one the first sitting did not exercise** | `uart_rx_overruns=0`, and `kbd_bad_frame` **flat** |
+| **B** | **move the mouse hard and continuously for ~30 s** — the case that lost 229 bytes, and the one neither sitting has yet exercised | **`kbd_packets` CLIMBING**, with `uart_rx_overruns=0` and `kbd_bad_frame` flat |
 | **B2** | **let two or three 5 s status lines go by while doing nothing** — this is what the first sitting actually measured, and it ticked +1 per line | `uart_rx_overruns` **flat**: the second fix drains the UART inside the transmit spin |
 | **C** | click and drag while moving fast | nothing sticks; no lost clicks |
 
-**Read both numbers, not one.** They answer different questions and the pair is
+**READ `kbd_packets` FIRST.** It is new, and it exists because the first two
+sittings could not answer case B: every other counter is an ERROR counter, so
+*"all zero"* read identically whether the link carried 19,000 perfect packets
+or nothing was ever connected — the R0470 trap, rebuilt inside this release's
+own criterion. **If `kbd_packets` is 0, the run says nothing about B** and the
+wire or the firmware is where to look, not the drain.
+
+**Then read both of the others, not one.** They answer different questions and the pair is
 the whole point of this release:
 
 - **`uart_rx_overruns=0` and `kbd_bad_frame` flat** → fixed: the drain now
