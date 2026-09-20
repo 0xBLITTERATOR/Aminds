@@ -1,4 +1,4 @@
-# Aminds Strategic Roadmap — v1.4
+# Aminds Strategic Roadmap — v1.5
 ## Companion Document to the Aminds Development Manifest
 
 > **APPROVED by Francesco 2026-09-10 ("approvo Roadmap v1.4").** v1.4 is
