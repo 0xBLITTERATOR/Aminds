@@ -141,3 +141,52 @@ what it drops. If Gate 0 finds otherwise it says so and stops.
 
 **Acceptance on the board:** a sitting in which the mouse is moved hard and the
 new counter stays at zero — and, if it does not, says by how much.
+
+---
+
+## FROZEN — Gate 5, 2026-09-20
+
+**Definition of Done (§32), item by item.**
+
+*Functional (§32.1):* **the Pi receives every byte the RP2040 sends, and can
+prove it.** Third sitting, `docs/gate4_sitting3.md`: **21,839 packets accepted
+with `bad_sync`, `bad_frame`, `seq_gaps` and `uart_rx_overruns` all at zero**,
+including 30 continuous seconds at ~370 packets/s — three times the idle floor,
+which is the firmware's moving-mouse rate. The same condition lost **229 bytes**
+before this release.
+
+*Technical (§32.2):* host `verify` **rc=0, 29 492 `[PASS]`, 0 `[FAIL]`**; cross
+build **rc=0**, `kernel8.img` 884 596 bytes; cross `verify` **rc=0, 40
+`[PASS]`, 0 `[FAIL]`**; RP2040 image **rc=0**. Three edits to the driver and
+one to the bridge; **no public seam moved** and **no guard was relaxed** — one
+guard clause was made *stronger*, checking an intent where it had checked a
+name.
+
+*Validation (§32.3):* `check_uart_overrun.sh`, seven clauses, **shown to bite
+on seven mutations**, each verified to have changed the file before its failure
+was credited. `test_input_bridge` asserts the packet counter on the host — 50
+frames give 50, a fresh bridge has accepted nothing, and a corrupt frame counts
+as a bad frame and not as an accepted one. **Bare-metal validation performed by
+Francesco across three sittings**, accepted at the third.
+
+*Documentation (§32.4):* the Gate 0 record with its datasheet extract
+(`docs/sources/`, sha256 matched against R0440's own copy), the Gate 1
+specification, three sitting records, the bench plan, and R-DR1–R-DR3 each with
+an owner and a trigger. **No ADR** — nothing here changed a contract or a
+guest-observable behaviour.
+
+**What this freeze records against itself.**
+
+1. **My own acceptance criterion was ambiguous, and it took two sittings to
+   notice.** E11 said *"the counter stays at zero"* — and every counter the
+   bridge kept was an **error** counter, so a perfect link and a disconnected
+   one printed identically. **That is the R0470 trap, rebuilt inside the
+   release that existed to remove it.** `kbd_packets` is the repair, and it
+   turned out to do more than disambiguate: the packet **rate** distinguishes a
+   moving mouse from a still one, so the capture now says what the operator was
+   doing.
+2. **The first Gate 4 did not pass**, and the release went back to its
+   specification rather than being argued into acceptance — R0454's precedent.
+3. **Two defects were caught by tools rather than review**: `hal_wait_cb`
+   defined inside `#ifdef AMINDS_KICKSTART` while its bindings sat outside, and
+   a guard pinning a literal name as a proxy for its own stated intent.
