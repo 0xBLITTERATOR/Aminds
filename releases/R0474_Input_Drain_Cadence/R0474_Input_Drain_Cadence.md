@@ -1,0 +1,77 @@
+# R0474 — The Pi loses received bytes silently when the mouse moves
+
+**OPENED 2026-09-20** under Manifest §28.3, by the session's own decision, out
+of **R0471/R0473's Gate 4 board half** — the same route that opened R0465,
+R0466 and R0467 out of earlier sittings. Owner: **Platform Input**.
+
+## The finding
+
+**229 bytes were lost during a 215-second sitting, and nothing in the machine
+knows it.** The evidence is Francesco's own capture, read in
+`releases/R0473_Pointing_Firmware/docs/gate4_result.md` §2:
+
+- `seq_gaps / bad_frame` is **1.00 exactly** — one gap per rejected frame,
+  which is a single byte lost inside a frame followed by an immediate resync,
+  not line noise;
+- the losses arrive in **two bursts** and the counter is then **flat for the
+  last 95 seconds** — they track mouse *activity*, not time;
+- idle traffic is ~12.5 bytes per field drain and moving traffic ~37, against a
+  PL011 receive FIFO far shallower than that, drained **once per field**.
+
+## Two defects, and the release is one because the second is the first's proof
+
+**1. THE LOSS HAS NO INSTRUMENT.** `uart0_getc_nb` (`src/hal/rpi4/uart0.c:128`)
+reads only the FR register's RXFE flag and **never the overrun bit**. A dropped
+byte is invisible; `bad_frame` is its downstream shadow, and a shadow cannot
+tell an overrun from a bad cable. This is the shape R0469 was opened to remove
+elsewhere: a condition that is real, consequential, and unobservable.
+
+**2. THE DRAIN CADENCE IS BELOW THE TRAFFIC.** `kbd_input_poll()` has exactly
+one call site (`main.c:1620`, inside `ks_field`), so UART0 is drained **50.08
+times a second** — chosen in R0470 for a keyboard, where it was ample, and never
+revisited when the same wire gained a device that talks 125 times a second.
+
+They ship together because **the counter is how the fix is proved**. Raising the
+cadence without an overrun counter would leave us asserting that the loss
+stopped; with it, the claim is measured.
+
+## What this release must not break
+
+**The drain costs CPU on the guest's critical path**, and this project has
+already paid for that once: **R0467** exists because a per-CCK drive tick cost
+the audio its margin. So a finer cadence is not free, and **RTF-3 ≥ 1.15× is a
+gate, not a nicety** (Francesco's §4.5.1 decision). Gate 4 owes the measurement
+on the shipping image.
+
+## Status
+
+**OPEN. Gate 0 NOT STARTED.**
+
+**No ADR is expected** — this changes neither a contract nor a guest-observable
+behaviour; it makes the platform receive what is already being sent, and counts
+what it drops. If Gate 0 finds otherwise it says so and stops.
+
+## The questions Gate 0 owes
+
+1. **The PL011 receive FIFO's true depth on BCM2711**, sourced. The peripheral
+   documentation is not in this repository, so this gets R0473's disposition:
+   name the absent source, cite what is reachable, and say plainly what it
+   settles. The arithmetic above holds at 16 or 32; the exact number decides
+   how much headroom a new cadence buys.
+2. **Where the finer drain goes.** Candidates, none yet chosen: more than one
+   call per field inside `ks_field`; the display's per-line hook (rejected on
+   sight as layering — the framebuffer sink is not the input path); or the
+   guest loop at a bounded CCK interval. Whatever is chosen must survive
+   `check_input_integration.sh`, whose clause 2 pins `ks_field`'s order.
+3. **What the overrun counter is called and where it prints**, so it reaches
+   the Kickstart status line beside `kbd_bad_sync` — the line Francesco
+   actually reads at the bench.
+4. **Whether the firmware should also send less.** The 8 ms floor is ratified
+   (A1.2(16)) and exists so the Pi's recovery has samples when nothing moves;
+   it is not this release's to change without an amendment. But DX and DY as
+   two packets per report is a contract shape worth naming as a cost.
+
+## What is Francesco's
+
+**Acceptance on the board:** a sitting in which the mouse is moved hard and the
+new counter stays at zero — and, if it does not, says by how much.
