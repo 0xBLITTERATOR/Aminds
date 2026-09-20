@@ -1,7 +1,20 @@
 # R0474 — the bench: does the counter stay at zero, and what did it cost?
 
-**2026-09-20.** Two questions, both answerable in the **same sitting** that
-runs the mouse and joystick plans — this adds no separate session.
+**2026-09-20, revised after the first sitting.** Two questions, both answerable
+in the **same sitting** that runs the mouse and joystick plans.
+
+**What the first sitting settled:** **E10 passed** with a 2.9× margin — the
+finer drain costs no measurable speed — and the counter proved the diagnosis
+exactly (`uart_rx_overruns` equalled `kbd_bad_frame` at every one of 68
+samples). **E11 did not pass**, and the way it failed found a second cause: the
+5 s status line blocks the polled UART for 26.5 ms, during which 16.5 bytes
+arrive against a 16-deep FIFO — **one overrun per line, measured.** Every core
+wait now drains the input, not only the audio.
+
+**What it did NOT settle, and why case B is called out below:** the capture
+shows **no motion-correlated losses at all**, only the per-line ticks — so the
+burst pattern is absent, but **motion was not evidenced in the capture**. B is
+the case that matters now.
 
 ---
 
@@ -14,11 +27,11 @@ cd /home/francesco/projects/Aminds
 cmake -B build-rpi4-kickstart -S src/hal/rpi4 \
       -DCMAKE_TOOLCHAIN_FILE="$(pwd)/tools/rpi4-baremetal.toolchain.cmake" \
       -DAMINDS_KICKSTART_ROM=/home/francesco/Amiga_ROM/Kickstart_v1.3_Rev_34.005_A500.rom \
-      -DAMINDS_IMAGE_NAME=r0474-drain
+      -DAMINDS_IMAGE_NAME=r0474-waitdrain
 cmake --build build-rpi4-kickstart -j4
 ```
 
-**The banner must read `r0474-drain`.** If it reads `r0471-pointing` you are
+**The banner must read `r0474-waitdrain`.** If it reads `r0471-pointing` you are
 running the image R0471 was *accepted* on — a different image, which has no
 overrun counter and drains once per field. Two images answering to one name is
 what the naming rule exists to prevent, so this one gets its own.
@@ -39,7 +52,8 @@ kbd_bad_sync=… kbd_bad_frame=… kbd_seq_gaps=… uart_rx_overruns=…
 | # | do this | expected |
 |---|---|---|
 | **A** | boot, leave the mouse still for a minute | `uart_rx_overruns=0`, `kbd_bad_frame` not growing |
-| **B** | **move the mouse hard and continuously for ~30 s** — the case that lost 229 bytes last time | `uart_rx_overruns=0`, and `kbd_bad_frame` **flat** |
+| **B** | **move the mouse hard and continuously for ~30 s** — the case that lost 229 bytes, and **the one the first sitting did not exercise** | `uart_rx_overruns=0`, and `kbd_bad_frame` **flat** |
+| **B2** | **let two or three 5 s status lines go by while doing nothing** — this is what the first sitting actually measured, and it ticked +1 per line | `uart_rx_overruns` **flat**: the second fix drains the UART inside the transmit spin |
 | **C** | click and drag while moving fast | nothing sticks; no lost clicks |
 
 **Read both numbers, not one.** They answer different questions and the pair is

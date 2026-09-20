@@ -288,6 +288,35 @@ static void audio_drain_cb(void *ctx)
     am_audio_rpi4_drain((am_audio_rpi4_t *)ctx);
 }
 
+/*
+ * R0474, second cause - EVERY CORE WAIT DRAINS THE INPUT, the symmetric
+ * half of R0453's rule that every core wait feeds the PWM FIFO.
+ *
+ * The first fix raised the drain to the audio producer's cadence and cut
+ * the loss by ~90%, and the counter it added then showed exactly what
+ * remained: ONE overrun per 5 s status line, +1 per line for 24 lines.
+ * The status line is 305 characters on a POLLED UART - 26.5 ms of
+ * spinning at 86.8 us/char - and at the firmware's 8 ms floor 16.5 bytes
+ * arrive in that window, against a receive FIFO of 16. Nothing drained
+ * it, because the TX wait hook fed the audio and nothing else.
+ *
+ * The same applies to every other wait the HAL owns: anything longer
+ * than ~25.6 ms overflows at this traffic rate, and R0466 exists for a
+ * write-back stop of 5.78 SECONDS.
+ *
+ * SAFE INSIDE A TRANSMIT SPIN, and the invariant is checked rather than
+ * assumed: kbd_input_poll reads uart0_getc_nb only (kbd_input.c:101),
+ * which never spins and never transmits, and nothing on the path -
+ * the bridge, the keyboard model, the pointing model - prints or calls
+ * uart0_. So this cannot re-enter the wait it is called from.
+ */
+static void hal_wait_cb(void *ctx)
+{
+    audio_drain_cb(ctx);    /* R0453: feed the PWM FIFO, FIRST */
+    kbd_input_poll();       /* R0474: and drain the UART, for the same reason */
+}
+
+
 /* R0454 (ADR-0056 D8): the run's end, before any print - guest.c calls this
  * right after a paced run's loop (guest_set_run_end_hook), so D8's counters
  * and final_fill are snapshotted before the "[scale run]" / "[pacing run]"
@@ -2163,11 +2192,11 @@ void kernel_main(uint64_t entry_exception_level)
              * same run read 0 and a 29 us worst gap, and was clean by ear
              * (boot 10 F). The hook is installed once and stays: the
              * driver runs it whenever it spins, in every later stage. */
-            am_fb_rpi4_set_wait_hook(audio_drain_cb, &g_audio);
+            am_fb_rpi4_set_wait_hook(hal_wait_cb, &g_audio);
             /* R0453: the polled UART's TX wait feeds the FIFO too, so a
              * stage may print while audio is live (every later stage: the
              * drain fills what was idle spin time). */
-            uart0_set_wait_hook(audio_drain_cb, &g_audio);
+            uart0_set_wait_hook(hal_wait_cb, &g_audio);
             /* R0463 (ADR-0059 D3 item 2; spec §1.1, I-SD14): the storage
              * driver's OWN wait hook - the ADR says it in as many words,
              * "The Kickstart image installs the audio drain through it
@@ -2175,7 +2204,7 @@ void kernel_main(uint64_t entry_exception_level)
              * status bit and every block of a card transfer feeds the PWM
              * FIFO (N = 1, spec §2 item 2), which is what keeps a stop
              * point - up to 5 s of it - from starving the audio device. */
-            am_sd_rpi4_set_wait_hook(audio_drain_cb, &g_audio);
+            am_sd_rpi4_set_wait_hook(hal_wait_cb, &g_audio);
             /* R0454 (ADR-0056 D8): the run-end snapshot, installed once like
              * the two wait hooks. */
             guest_set_run_end_hook(audio_run_end_cb, &g_audio);

@@ -120,6 +120,32 @@ else
     FAIL=1
 fi
 
+# --- (6) every core wait drains the input, not only the audio ---------
+#
+# R0474's second cause: the 5 s status line is 305 characters on a polled
+# UART - 26.5 ms of spinning - and 16.5 bytes arrive in that window at the
+# firmware's 8 ms floor, against a 16-deep FIFO. One overrun per line,
+# measured. The TX wait fed the audio and nothing drained the input. The
+# same holds for every wait the HAL owns: R0466 exists for a write-back
+# stop of 5.78 SECONDS.
+HW=$(printf '%s\n' "${MC}" | awk '/^static void hal_wait_cb\(void \*ctx\)/,/^}/')
+L_A=$(printf '%s\n' "${HW}" | grep -n 'audio_drain_cb(ctx)' | head -1 | cut -d: -f1)
+L_P=$(printf '%s\n' "${HW}" | grep -n 'kbd_input_poll()' | head -1 | cut -d: -f1)
+if [ -n "${L_A}" ] && [ -n "${L_P}" ] && [ "${L_A}" -lt "${L_P}" ]; then
+    echo "  [PASS] hal_wait_cb feeds the audio first, then drains the input"
+else
+    echo "  [FAIL] hal_wait_cb is missing or its order is wrong (audio='${L_A}' poll='${L_P}') - every core wait must feed the PWM FIFO AND drain the UART"
+    FAIL=1
+fi
+N_HOOK=$(printf '%s\n' "${MC}" | grep -c '_set_wait_hook(hal_wait_cb' || true)
+N_OLD=$(printf '%s\n' "${MC}" | grep -c '_set_wait_hook(audio_drain_cb' || true)
+if [ "${N_HOOK}" -eq 3 ] && [ "${N_OLD}" -eq 0 ]; then
+    echo "  [PASS] all three wait hooks (framebuffer, UART, SD) bind hal_wait_cb"
+else
+    echo "  [FAIL] ${N_HOOK} wait hook(s) bind hal_wait_cb and ${N_OLD} still bind audio_drain_cb, want 3 and 0 - a wait that does not drain loses bytes for as long as it blocks"
+    FAIL=1
+fi
+
 if [ "${FAIL}" -eq 0 ]; then
     echo "  [PASS] the dropped byte is counted, and the drain runs at the traffic's rate"
 fi

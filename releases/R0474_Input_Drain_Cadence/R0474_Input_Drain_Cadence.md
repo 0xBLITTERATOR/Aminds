@@ -71,6 +71,35 @@ quoted string` — an **apostrophe** in the echo line I added to `CMakeLists.txt
 signature of a chain that *stopped* rather than one that failed — and reading
 that difference is what found it in one step.
 
+**GATE 4, FIRST SITTING 2026-09-20: E10 PASSES, E11 DOES NOT**
+(`docs/gate4_sitting1.md`). **E10 with a 2.9× margin** — RTF-3 **3.33×**,
+`ratio=100`, every audio counter zero — so the 566× finer drain cost no
+measurable margin. *(The 3.33× against the previous sitting's 3.19× is R0460's
+image variance, not a gain from this release: branch mispredicts 0.26 % against
+0.71 %, boot at 32 °C against 48 °C.)*
+
+**E11 did not pass — and the way it failed named its own second cause.** The
+counter reached 28 over 340 s, and at **every sample**
+`uart_rx_overruns == kbd_bad_frame == kbd_seq_gaps`, a 1:1:1 correspondence
+across 68 lines: **the loss IS overrun**, which was a hypothesis and is now a
+measured fact. The residue rose by **exactly +1 every 5 s** — one per status
+line, 24 lines, +24. The line is **305 characters on a polled UART = 26.5 ms**
+of spinning, in which **16.5 bytes** arrive against a **16-deep** FIFO, and the
+transmit wait hook fed the audio while **nothing drained the input**.
+
+**Repaired:** R0453's rule was *every core wait feeds the PWM FIFO*; its
+symmetric half is now present — **every core wait drains the UART** — on all
+three hooks the HAL owns. The status line is not the worst case: any wait above
+**25.6 ms** overflows at this rate, and **R0466 exists for a 5.78-second
+write-back**.
+
+**What the sitting does NOT show:** whether the motion case is fixed. Case B
+asked for 30 s of hard movement and the capture carries **no motion-correlated
+bursts at all**, only the per-line ticks. The burst pattern is absent, which is
+consistent with the cadence fix — but absence under motion is **not
+demonstrated**, because motion is not evidenced. **The re-run needs case B
+actually exercised.**
+
 **What remains is Francesco's:** **E10**, RTF-3 ≥ 1.15× on the shipping image,
 and **E11**, a hard mouse movement with `uart_rx_overruns` reading zero — or
 saying by how much it does not.

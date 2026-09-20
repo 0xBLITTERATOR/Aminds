@@ -406,11 +406,17 @@ else
         echo "  [FAIL] the 65 s window (${NWIN}) or its static assertion against the D8 run end (${NASSERT}) is missing"
         FAIL=1
     fi
-    NHOOK=$(printf '%s\n' "${MCODE}" | grep -c 'am_sd_rpi4_set_wait_hook(audio_drain_cb' || true)
-    if [ "${NHOOK}" -eq 1 ]; then
-        echo "  [PASS] the storage driver's wait hook is installed with the audio drain (ADR-0059 D3 item 2)"
+    # R0474: the hook now installs hal_wait_cb, which feeds the audio AND
+    # drains the UART - every core wait does both. The clause used to pin
+    # the NAME audio_drain_cb as a proxy for the intent its own message
+    # states; it now checks the intent itself, which is strictly stronger:
+    # the hook is installed, and what it installs still feeds the audio.
+    NHOOK=$(printf '%s\n' "${MCODE}" | grep -cE 'am_sd_rpi4_set_wait_hook\((audio_drain_cb|hal_wait_cb)' || true)
+    NFEED=$(printf '%s\n' "${MCODE}" | awk '/^static void hal_wait_cb\(void \*ctx\)/,/^}/' | grep -c 'audio_drain_cb(ctx)' || true)
+    if [ "${NHOOK}" -eq 1 ] && [ "${NFEED}" -eq 1 ]; then
+        echo "  [PASS] the storage driver's wait hook is installed and feeds the audio drain (ADR-0059 D3 item 2)"
     else
-        echo "  [FAIL] main.c installs the storage wait hook ${NHOOK} time(s), want exactly 1"
+        echo "  [FAIL] main.c installs the storage wait hook ${NHOOK} time(s) (want 1) and what it installs feeds the audio ${NFEED} time(s) (want 1)"
         FAIL=1
     fi
 fi
