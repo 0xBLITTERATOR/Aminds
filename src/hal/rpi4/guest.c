@@ -852,6 +852,28 @@ int guest_run_kickstart(am_machine_t *m,
                 on_field(ctx);
             }
         }
+        /*
+         * R0475: MACHINE TIME CAN REWIND. on_field is where a /KBRST
+         * reset is taken (main.c's ks_field), and am_machine_reset
+         * returns timing.cck and timing.frame to zero beneath this loop
+         * - while mark_cck and last_frame are baselines INTO machine
+         * time.
+         *
+         * Unfixed, `m->timing.cck - mark_cck` below is an UNSIGNED
+         * subtraction that underflows to about 2^64, and that value is
+         * the numerator of the `ratio=` the status line prints. The
+         * line would not fall silent; it would lie, and a sitting reads
+         * ratio first.
+         *
+         * Written generally rather than as "after a reset": the loop no
+         * longer assumes machine time only ever climbs, whatever moved
+         * it.
+         */
+        if (m->timing.cck < mark_cck) {
+            mark_cck   = m->timing.cck;
+            mark_t     = timer_now();
+            last_frame = m->timing.frame;
+        }
         if (drain != NULL && (steps % DRAIN_EVERY) == 0u) {
             drain(drain_ctx);
         }

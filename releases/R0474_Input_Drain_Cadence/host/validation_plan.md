@@ -27,11 +27,11 @@ cd /home/francesco/projects/Aminds
 cmake -B build-rpi4-kickstart -S src/hal/rpi4 \
       -DCMAKE_TOOLCHAIN_FILE="$(pwd)/tools/rpi4-baremetal.toolchain.cmake" \
       -DAMINDS_KICKSTART_ROM=/home/francesco/Amiga_ROM/Kickstart_v1.3_Rev_34.005_A500.rom \
-      -DAMINDS_IMAGE_NAME=r0474-packets
+      -DAMINDS_IMAGE_NAME=r0475-reset
 cmake --build build-rpi4-kickstart -j4
 ```
 
-**The banner must read `r0474-packets`.** If it reads `r0471-pointing` you are
+**The banner must read `r0475-reset`.** If it reads `r0471-pointing` you are
 running the image R0471 was *accepted* on — a different image, which has no
 overrun counter and drains once per field. Two images answering to one name is
 what the naming rule exists to prevent, so this one gets its own.

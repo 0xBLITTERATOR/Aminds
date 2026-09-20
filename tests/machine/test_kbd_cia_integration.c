@@ -18,6 +18,7 @@
  */
 #include "aminds/am_kbd_model.h"
 #include "aminds/am_cia.h"
+#include "aminds/am_machine.h"   /* R0475: the reset the keyboard triggers */
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
@@ -805,6 +806,68 @@ static void test_handshake_latch(void)
           "argued from node0153");
 }
 
+/* ------------------------------------------------------------------ */
+/* R0475 - THE WHOLE /KBRST HANDSHAKE, at machine level                 */
+/*                                                                      */
+/* The protocol halves were already proven above: the RESET event       */
+/* raises the line, and am_kbd_model_reset drops it and re-queues the   */
+/* power-up stream. What had NO test - and no caller at all - is the    */
+/* middle: something reading the line, resetting the MACHINE, and       */
+/* closing the loop. This exercises that path and then asks the         */
+/* question a cold boot would fail: is the machine still usable?        */
+/* ------------------------------------------------------------------ */
+static am_machine_t g_rs_machine;
+
+static void test_kbrst_resets_the_machine_and_leaves_it_usable(void)
+{
+    am_machine_t *m = &g_rs_machine;
+    am_kbd_model_t k;
+    uint8_t out[8];
+    int n;
+
+    printf("R0475: the /KBRST consumer, and what the machine looks like after\n");
+
+    memset(m, 0, sizeof(*m));
+    CHECK(am_machine_init(m) == AM_OK, "a machine to reset");
+
+    /* Something the guest put in RAM. A warm reset must not touch it. */
+    CHECK(am_memory_storage_write8(&m->memory, 0x00040000u, 0xA5u) == AM_OK,
+          "a byte is written to chip RAM before the reset");
+
+    am_kbd_model_init(&k);
+    am_kbd_bind(&k, &m->chipset.cia_a);
+    am_kbd_post_reset(&k);
+    CHECK(am_kbd_reset_asserted(&k), "the combination raises /KBRST");
+
+    /* THE CONSUMER, in ks_field's order: machine first, model second. */
+    CHECK(am_machine_reset(m) == AM_OK, "the machine takes the reset");
+    am_kbd_model_reset(&k);
+
+    CHECK(!am_kbd_reset_asserted(&k),
+          "and closing the loop drops the line - without this second call the "
+          "consumer would reset the machine on every field, for ever");
+
+    /* --- the machine must still be USABLE, not merely reset --- */
+    {
+        uint8_t v = 0u;
+        CHECK(am_memory_storage_read8(&m->memory, 0x00040000u, &v) == AM_OK
+              && v == 0xA5u,
+              "*** RAM SURVIVES: a warm reset is not a cold boot, and a guest's "
+              "memory is still there - the difference a cold reset would hide");
+    }
+    CHECK(k.cia == &m->chipset.cia_a,
+          "the keyboard is STILL BOUND to the same CIA - the reset is in place, "
+          "not a re-allocation, and am_kbd_model_reset preserves the binding");
+
+    /* And it still clocks: the power-up stream reaches the guest. */
+    n = sync_and_drain(&k, &m->chipset.cia_a, out, (int)(sizeof out));
+    CHECK(n >= 1 && out[0] == 0xFFu,
+          "the keyboard resends its power-up stream through the reset CIA - "
+          "node0179's one sourced statement about this path");
+
+    (void)am_machine_shutdown(m);
+}
+
 int main(void)
 {
     printf("R0420 host validation: the keyboard model bound to CIA-A\n\n");
@@ -820,6 +883,7 @@ int main(void)
     test_alignment_survives_any_bind_and_reset_order();
     test_the_six_unpinned_mechanisms();
     test_handshake_latch();
+    test_kbrst_resets_the_machine_and_leaves_it_usable();
     test_an_event_inside_the_handshake_pulse_is_not_lost();
 
     if (g_failures == 0) {

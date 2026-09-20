@@ -64,6 +64,30 @@ notice and carry on.
 ## Status
 
 **OPEN. Gate 0 COMPLETE 2026-09-20** (`docs/research_gate0.md`).
+**GATE 1 CLOSED** (`specs/keyboard_reset_consumer.md`). **GATE 3 DONE.**
+
+**Two edits, and nothing in `src/machine/`.** `ks_field` consumes the line —
+machine first, model second, after the tick — and `guest.c`'s Kickstart loop
+re-baselines when machine time rewinds.
+
+**THE DEFECT GATE 1 FOUND WHILE SPECIFYING, not at the bench.** `guest.c:876`
+computes `uint64_t d_cck = m->timing.cck - mark_cck;` — an **unsigned**
+subtraction. After a reset `cck` is small and `mark_cck` is large, so it
+**underflows to about 2^64**, and that value is the numerator of the `ratio=`
+the status line prints. **The line would not fall silent; it would lie** — and
+`ratio` is one of the first things a sitting is read for.
+
+**Evidence.** Host `verify` **rc=0, 29 505 `[PASS]`, 0 `[FAIL]`** — up from
+29 492 by **exactly the 13** the new guard (5) and the new host test (8) print,
+predicted before the run and matched. Cross build **rc=0**, `kernel8.img`
+884 148 bytes; cross `verify` **rc=0, 40 `[PASS]`**. `check_kbd_reset.sh`
+passes and **bites on four mutations**, each verified to have changed the file
+first, with the tree restored byte-identical.
+
+**The new host test is the one that matters**, and it asks the question a cold
+boot would fail: after assert → machine reset → close the loop, **RAM written
+before the reset is still there**, the model is **still bound to the same
+CIA**, and the power-up stream **still reaches the guest**. Eight assertions.
 
 **No ADR is expected.** D3.6 already decided the shape and assigned the owner;
 this implements the trigger he has now fired. If Gate 1 finds a public surface

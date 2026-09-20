@@ -1686,6 +1686,36 @@ static void ks_field(void *ctx)
     kbd_input_poll();                      /* drain UART0 RX into the bridge */
     am_kbd_model_tick(&g_kbd_model, AM_KS_FIELD_US);
     am_pointing_model_field(&g_pointing_model);   /* R0471; LAST, see below */
+
+    /*
+     * R0475 - CTRL-AMIGA-AMIGA. The RP2040 detects the combination and
+     * sends one RESET packet; the bridge routes it; am_kbd_post_reset
+     * raises the /KBRST line - and until this release NOTHING READ IT.
+     * The combination worked to its last documented anchor and stopped
+     * there, which is what R-KB3 recorded from the board.
+     *
+     * THE ORDER IS NORMATIVE. am_kbd_model_reset re-arms the keyboard:
+     * it queues the power-up stream and enters SYNC. Doing that before
+     * the machine reset would clock power-up bits into a CIA that
+     * am_chipset_reset is about to clear, losing what was in flight.
+     * The machine takes the reset first; the keyboard then resends its
+     * power-up stream, which is the one part of this path node0179 does
+     * source ("The keyboard must resend the powerup key stream!").
+     *
+     * AND THE SECOND CALL IS NOT OPTIONAL: am_kbd_model_reset is the
+     * only thing that clears reset_asserted. Without it this would
+     * reset the machine on every field, for ever.
+     *
+     * The machine reset itself is already a faithful WARM reset and
+     * needs nothing from this release: RAM survives, the ROM overlay
+     * returns, the diskette stays in with CHNG latched, a write in
+     * flight is not lost, and the sinks stay attached because wiring is
+     * identity and not state (ADR-0015 D8).
+     */
+    if (am_kbd_reset_asserted(&g_kbd_model)) {
+        (void)am_machine_reset(&g_machine);
+        am_kbd_model_reset(&g_kbd_model);
+    }
 }
 #endif /* AMINDS_KICKSTART */
 #endif /* !AM_ENGINE_PROFILE */
