@@ -76,7 +76,7 @@ pointer — all of it, with a PC standing in for the transmitter.
    cmake -B build-rpi4-kickstart -S src/hal/rpi4 \
          -DCMAKE_TOOLCHAIN_FILE="$(pwd)/tools/rpi4-baremetal.toolchain.cmake" \
          -DAMINDS_KICKSTART_ROM=/home/francesco/Amiga_ROM/Kickstart_v1.3_Rev_34.005_A500.rom \
-         -DAMINDS_IMAGE_NAME=r0471-pointing
+         -DAMINDS_IMAGE_NAME=r0474-drain
    cmake --build build-rpi4-kickstart -j4
    ```
 
@@ -84,8 +84,8 @@ pointer — all of it, with a PC standing in for the transmitter.
    (`src/hal/rpi4/CMakeLists.txt:174-176`), and an unnamed image is one whose
    capture cannot be attributed. Copy `build-rpi4-kickstart/kernel8.img` onto
    the card's FAT boot partition. The banner must read
-   `=== Aminds IMAGE: r0471-pointing [...] ===`; if it reads `r0470-kbd2` you
-   are running the keyboard sitting's image.
+   `=== Aminds IMAGE: r0474-drain [...] ===`; if it reads `r0471-pointing` you are running the previously accepted image,
+   which has no overrun counter; `r0470-kbd2` is the keyboard sitting's.
 2. The diskette boots to a Workbench screen or a CLI, so there is something on
    screen whose pointer can move.
 3. `kbd_present` may read `false` and that means nothing here — no STATUS

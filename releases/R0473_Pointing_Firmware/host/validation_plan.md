@@ -42,7 +42,7 @@ cd /home/francesco/projects/Aminds
 cmake -B build-rpi4-kickstart -S src/hal/rpi4 \
       -DCMAKE_TOOLCHAIN_FILE="$(pwd)/tools/rpi4-baremetal.toolchain.cmake" \
       -DAMINDS_KICKSTART_ROM=/home/francesco/Amiga_ROM/Kickstart_v1.3_Rev_34.005_A500.rom \
-      -DAMINDS_IMAGE_NAME=r0471-pointing
+      -DAMINDS_IMAGE_NAME=r0474-drain
 cmake --build build-rpi4-kickstart -j4
 ```
 
@@ -52,10 +52,10 @@ capture cannot be attributed — the rule you set after a reading was pinned to
 the wrong boot. The banner must read:
 
 ```
-=== Aminds IMAGE: r0471-pointing [...] ===
+=== Aminds IMAGE: r0474-drain [...] ===
 ```
 
-**If it says `r0470-kbd2`, you are running the KEYBOARD sitting's image**, which
+**If it says `r0471-pointing` you are running the image R0471 was accepted on, which lacks R0474's overrun counter; if it says `r0470-kbd2` you are running the KEYBOARD sitting's image**, which
 has no pointing model at all and in which a mouse can do nothing whatever.
 
 The ROM is read in place from `~/Amiga_ROM/` at configure time and never enters
@@ -138,7 +138,7 @@ check the silkscreen yourself and I cannot.**
 2. **The Pi image is rebuilt and copied, per §0.5** — not merely "runs the
    R0471 image": without that step the Pi still runs R0470's keyboard image,
    which has no pointing model, and no mouse can do anything at all. The
-   banner must read `r0471-pointing`.
+   banner must read `r0474-drain`.
 3. **The diskette is the ORIGINAL `Wb13_1.adf`, per §0.5**, so the machine
    boots to Workbench and there is a pointer to move. R0470's prepared
    diskette drops to a CLI, which has none.

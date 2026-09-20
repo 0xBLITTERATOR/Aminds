@@ -1,0 +1,99 @@
+# R0474 — the bench: does the counter stay at zero, and what did it cost?
+
+**2026-09-20.** Two questions, both answerable in the **same sitting** that
+runs the mouse and joystick plans — this adds no separate session.
+
+---
+
+## 0. The image
+
+**Same build as the other two plans**, and the name changed for a reason:
+
+```sh
+cd /home/francesco/projects/Aminds
+cmake -B build-rpi4-kickstart -S src/hal/rpi4 \
+      -DCMAKE_TOOLCHAIN_FILE="$(pwd)/tools/rpi4-baremetal.toolchain.cmake" \
+      -DAMINDS_KICKSTART_ROM=/home/francesco/Amiga_ROM/Kickstart_v1.3_Rev_34.005_A500.rom \
+      -DAMINDS_IMAGE_NAME=r0474-drain
+cmake --build build-rpi4-kickstart -j4
+```
+
+**The banner must read `r0474-drain`.** If it reads `r0471-pointing` you are
+running the image R0471 was *accepted* on — a different image, which has no
+overrun counter and drains once per field. Two images answering to one name is
+what the naming rule exists to prevent, so this one gets its own.
+
+Bench, grounds and preconditions: **exactly as R0473's plan §1–§2**. Nothing
+electrical changed.
+
+---
+
+## 1. E11 — the counter, and the case it was built for
+
+The status line now carries one new field, beside the keyboard's:
+
+```
+kbd_bad_sync=… kbd_bad_frame=… kbd_seq_gaps=… uart_rx_overruns=…
+```
+
+| # | do this | expected |
+|---|---|---|
+| **A** | boot, leave the mouse still for a minute | `uart_rx_overruns=0`, `kbd_bad_frame` not growing |
+| **B** | **move the mouse hard and continuously for ~30 s** — the case that lost 229 bytes last time | `uart_rx_overruns=0`, and `kbd_bad_frame` **flat** |
+| **C** | click and drag while moving fast | nothing sticks; no lost clicks |
+
+**Read both numbers, not one.** They answer different questions and the pair is
+the whole point of this release:
+
+- **`uart_rx_overruns=0` and `kbd_bad_frame` flat** → fixed: the drain now
+  keeps up.
+- **`uart_rx_overruns` > 0** → the FIFO still overflows; the cadence needs the
+  divisor the specification reserves, and **the number tells us how much**.
+- **`uart_rx_overruns=0` but `kbd_bad_frame` still climbing** → the loss was
+  **never an overrun** and my diagnosis was wrong. That is a real possible
+  outcome and it is written here deliberately: the counter exists to be able
+  to say so.
+
+*(One honest limit: OE means "a byte arrived while the FIFO was full", so the
+counter counts overrun **events**, not bytes lost. A reading of 3 does not mean
+three bytes. It is a floor — R-DR2.)*
+
+---
+
+## 2. E10 — what it cost, which could refuse the release
+
+The drain now runs **~566× more often**. R0467 exists because a per-CCK drive
+tick cost the audio its margin, so this is not a formality.
+
+**From the same capture, no extra boot:**
+
+| read | where | criterion |
+|---|---|---|
+| **RTF-3** | the R0375 line: *"this machine runs at N× real Amiga speed"* | **≥ 1.15×** |
+| `ratio=100` | every `[R0449 KS]` status line | held throughout |
+| `fifo_empty_drains`, audio `underruns`, `dma_fallbacks` | the same lines and the R0454 D8 block | all **0** |
+| `throttled` | the status line | `0x00000000` |
+
+**The baseline to beat is the last sitting's own:** 3.19× at R0375,
+`ratio=100`, `fifo_empty_drains=0`, `underruns=0`, `dma_fallbacks=0`,
+`throttled=0x0`.
+
+**If RTF-3 falls below 1.15×**, the release does not ship as it stands: the
+drain gets a divisor — poll every Nth call instead of every call — **chosen
+from your measured number, not guessed.** Send the capture and it is one
+constant.
+
+---
+
+## 3. Outcome record
+
+| case | outcome | notes |
+|---|---|---|
+| A (still) | | `uart_rx_overruns=` |
+| B (hard movement) | | `uart_rx_overruns=` , `kbd_bad_frame=` |
+| C (drag) | | |
+| E10 RTF-3 | | `N×` from the R0375 line |
+
+**No row here has an expected value that is also the signature of a working
+system** — and case B's third outcome, *counter zero but frames still bad*, is
+listed precisely because it would mean I was wrong.
