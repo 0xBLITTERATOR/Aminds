@@ -101,6 +101,39 @@ carries its power, its grounds and its preconditions.
 **Acceptance remains what it was:** a guest tracking a real mouse. That is
 Francesco's, and R0473 is what unblocks it.
 
+---
+
+## Criterion B14 was NOT run at Gate 3, and the image did not link
+
+**2026-09-20, found by Francesco running the build.** This release's own
+criterion **B14 — *"the cross image builds and prints its own name"* — was
+never executed.** Gate 3 was recorded green on the host `verify`, the guards
+and their mutations; the Pi image was never configured or built, and it **did
+not link**:
+
+```
+undefined reference to `am_pointing_model_init'
+undefined reference to `am_pointing_bind'
+undefined reference to `am_pointing_post'
+undefined reference to `am_pointing_model_field'
+```
+
+**The cause:** `src/machine/am_pointing_model.c` was added to the **host**
+library in the root `CMakeLists.txt` and **not** to the cross target's own
+explicit source list in `src/hal/rpi4/CMakeLists.txt:398-406`, which names each
+machine unit individually. Two build systems, one file, added to one of them.
+
+**Repaired** — the unit is in the cross list, and the evidence B14 always asked
+for now exists: **`kernel8.img` builds, rc=0, 884 540 bytes**; the cross
+`verify` target is **rc=0, every check PASS**, including the boot-image checks
+at `tools/check_rpi4_boot_image.sh`; and the image carries its own banner
+(`=== Aminds IMAGE:` and `r0471-pointing` both present in the binary).
+
+**What makes this worth writing down rather than fixing quietly:** the defect
+was not in the code, it was in *claiming a criterion that was never run*. The
+link failure was the criterion doing its job — a day late, and on Francesco's
+bench time rather than mine.
+
 **The specification's shape is better than R0470's, and the difference is
 structural:** `am_pointing_model.c` lives in `src/machine/` and links into
 `aminds_machine`, so **a host oracle executes the model end to end**. Only the

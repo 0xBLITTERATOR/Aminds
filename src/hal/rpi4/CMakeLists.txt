@@ -399,6 +399,12 @@ add_executable(aminds_rpi4_boot
     ${AMINDS_ROOT}/src/machine/am_chipset.c
     ${AMINDS_ROOT}/src/machine/am_cia.c
     ${AMINDS_ROOT}/src/machine/am_kbd_model.c
+    # R0471: the controller-port pointing/switch model. The Kickstart
+    # stage's ks_on_start binds it and ks_field presents it, so the CROSS
+    # image needs it as much as the host library does - and the first
+    # build of this image failed to link without it, because R0471's own
+    # criterion B14 ("the cross image builds") was never run.
+    ${AMINDS_ROOT}/src/machine/am_pointing_model.c
     ${AMINDS_ROOT}/src/machine/am_cpu.c
     ${AMINDS_ROOT}/src/machine/am_drive.c
     ${AMINDS_ROOT}/src/machine/am_machine.c
