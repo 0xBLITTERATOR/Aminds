@@ -1513,6 +1513,11 @@ static void ks_on_status(void *ctx, uint64_t seconds)
         put_dec((uint64_t)kb->bad_frame);
         uart0_puts(" kbd_seq_gaps=");
         put_dec((uint64_t)kb->seq_gaps);
+        /* R0474: beside its own downstream shadow, so an overrun and the
+         * bad frames it causes are read in one glance instead of inferred
+         * from one another. */
+        uart0_puts(" uart_rx_overruns=");
+        put_dec((uint64_t)uart0_rx_overruns());
     }
     if (am_fb_rpi4_query_health(&temp_mC, &thr)) {
         uart0_puts(" throttled=0x");
@@ -1592,7 +1597,8 @@ static void ks_on_status(void *ctx, uint64_t seconds)
  * composed HERE rather than in guest.c.
  *
  * Every seam guest_run_kickstart offers was already occupied - on_field by
- * gov_field_paced, drain by audio_drain_cb at 32 steps, on_status at 5 s
+ * gov_field_paced, drain by ks_drain at 32 steps (R0474: the audio
+ * producer plus the UART drain), on_status at 5 s
  * (three orders too coarse for keystrokes), on_start one-time. Gate 0 weighed
  * three ways in and rejected two: taking on_field outright would displace the
  * governor and its ADR-0056 A3.5 field-lead instrument; adding a parameter to
@@ -1614,6 +1620,32 @@ static void ks_on_status(void *ctx, uint64_t seconds)
  * what makes the intermediate phases unobservable rather than merely
  * unlikely to be seen.
  */
+/*
+ * R0474 - THE DRAIN, at the audio producer's cadence instead of the
+ * field's.
+ *
+ * kbd_input_poll had ONE call site, ks_field, so UART0 was drained 50.08
+ * times a second - ample for a keyboard, and not for a mouse. Francesco's
+ * sitting of 2026-09-20 lost 229 bytes while moving one: the firmware's
+ * 8 ms floor is ~12.5 bytes per field drain, but a moving mouse sends up
+ * to three packets per report at 125 reports/s, ~37 bytes per field,
+ * against a receive FIFO shallower than that.
+ *
+ * The guest loop already calls this callback every DRAIN_EVERY = 32 steps
+ * (guest.c:345) - about 28,300 times a second, 566 per field - and main.c
+ * already owns what it binds there. So no seam moves and no signature
+ * changes: this is a composition of two callbacks this file already
+ * passes, the same shape ks_field itself is.
+ *
+ * ORDER IS NORMATIVE, for ks_field's reason: the audio producer refills a
+ * DMA chain against a deadline, and input work must not sit inside that.
+ */
+static void ks_drain(void *ctx)
+{
+    audio_drain_cb(ctx);    /* unchanged, FIRST, in full */
+    kbd_input_poll();       /* R0474 */
+}
+
 static void ks_field(void *ctx)
 {
     gov_field_paced(ctx);
@@ -2480,7 +2512,7 @@ void kernel_main(uint64_t entry_exception_level)
         g_fb_sink = am_fb_rpi4_sink(&g_fb);
         g_audio_sink = am_audio_rpi4_sink(&g_audio);
         ks = guest_run_kickstart(&g_machine, &g_fb_sink, &g_audio_sink,
-                                 audio_drain_cb, &g_audio,
+                                 ks_drain, &g_audio,
                                  ks_on_start, ks_field, ks_on_status,
                                  &g_machine);
         uart0_puts("\n*** R0449: the Kickstart stage STOPPED (code ");

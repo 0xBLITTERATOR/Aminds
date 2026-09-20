@@ -51,6 +51,24 @@
 #define UART0_FR_TXFF (1u << 5)
 #define UART0_FR_RXFE (1u << 4)
 
+/*
+ * R0474 - DR bits 11:8 are the PER-CHARACTER error flags, and the driver
+ * already loads them on every read. BCM2711 ARM Peripherals, Table 173
+ * (releases/R0474_Input_Drain_Cadence/docs/sources/):
+ *
+ *   "11 OE Overrun error. This bit is set to 1 if data is received and
+ *    the receive FIFO is already full. This is cleared to 0 once there
+ *    is an empty space in the FIFO and a new character can be written
+ *    to it."
+ *
+ * The bit was being discarded by the `& 0xFFu` mask below - so the one
+ * fact that distinguishes a lost byte from a bad cable was read 115,200
+ * times a second and thrown away.
+ */
+#define UART0_DR_OE (1u << 11)
+
+static uint32_t g_uart0_rx_overruns;
+
 void uart0_init(void)
 {
     uint32_t sel;
@@ -127,10 +145,23 @@ int uart0_rx_ready(void)
 
 int uart0_getc_nb(void)
 {
+    uint32_t dr;
+
     if ((MMIO32(UART0_FR) & UART0_FR_RXFE) != 0u) {
         return -1;
     }
-    return (int)(MMIO32(UART0_DR) & 0xFFu);
+    /* ONE read: the flags and the character arrive together, and reading
+     * DR twice would be reading two different characters. */
+    dr = MMIO32(UART0_DR);
+    if ((dr & UART0_DR_OE) != 0u) {
+        g_uart0_rx_overruns++;
+    }
+    return (int)(dr & 0xFFu);
+}
+
+uint32_t uart0_rx_overruns(void)
+{
+    return g_uart0_rx_overruns;
 }
 
 void uart0_puts(const char *s)

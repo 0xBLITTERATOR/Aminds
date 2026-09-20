@@ -50,7 +50,30 @@ needs **no new public seam**: the guest loop already calls a `drain` callback
 every `DRAIN_EVERY` = 32 steps (~28,300/s, ~566 per field against one today),
 `main.c` already owns what it binds there, so the change is a local
 composition of two callbacks it already passes. §6.3 is not engaged.
-**Gate 3 next.**
+**GATE 3 DONE 2026-09-20.**
+
+**The evidence, predicted before it was measured.** Host `verify` **rc=0,
+29 485 `[PASS]`, 0 `[FAIL]`** — up from 29 485's predecessor 29 476 by
+**exactly the 9** the new guard prints, stated before the run and matched
+after. The **cross image builds rc=0** (`kernel8.img` 884 468 bytes) and the
+cross `verify` is **rc=0, 40 `[PASS]`, 0 `[FAIL]`** — that is **E9, run and
+not assumed**, which is the criterion R0471 recorded and never executed.
+`check_uart_overrun.sh` passes and is **shown to bite on five mutations**, one
+per clause, each verified to have changed the file before its failure was
+credited, with the tree restored byte-identical afterwards. The two existing
+guards pass unchanged: **no guard was relaxed**.
+
+**One defect of my own, caught by the instrument rather than by review.** The
+first `verify` run stopped mid-chain with `/bin/sh: Syntax error: Unterminated
+quoted string` — an **apostrophe** in the echo line I added to `CMakeLists.txt`
+(*"the traffic's rate"*) broke the shell command CMake generates. It reported
+**rc=2 with zero `[FAIL]` lines and a PASS count 1 152 short**, which is the
+signature of a chain that *stopped* rather than one that failed — and reading
+that difference is what found it in one step.
+
+**What remains is Francesco's:** **E10**, RTF-3 ≥ 1.15× on the shipping image,
+and **E11**, a hard mouse movement with `uart_rx_overruns` reading zero — or
+saying by how much it does not.
 
 **GATE 0 COMPLETE 2026-09-20** (`docs/research_gate0.md`), and it made
 the release smaller: **the overrun flag is already being read and thrown away.**

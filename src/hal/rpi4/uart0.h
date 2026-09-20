@@ -11,6 +11,8 @@
 #ifndef AMINDS_HAL_RPI4_UART0_H
 #define AMINDS_HAL_RPI4_UART0_H
 
+#include <stdint.h>
+
 void uart0_init(void);
 void uart0_putc(char c);
 char uart0_getc(void);
@@ -19,6 +21,23 @@ char uart0_getc(void);
  * loop; the link is unidirectional RP2040 -> Pi (packet contract §1). */
 int  uart0_rx_ready(void);
 int  uart0_getc_nb(void);   /* the waiting byte 0..255, or -1 if none */
+
+/*
+ * R0474 - how many RECEIVE OVERRUNS the UART has reported.
+ *
+ * WHY IT EXISTS. Until this release a dropped byte was invisible: the
+ * driver read DR and masked the error flags away, so the only trace was
+ * downstream, as a packet the decoder could not validate - and a bad
+ * frame cannot tell an overrun from a bad cable. Francesco's sitting of
+ * 2026-09-20 lost 229 bytes that way while the mouse moved.
+ *
+ * WHAT IT COUNTS, exactly. BCM2711 ARM Peripherals, Table 173: "11 OE
+ * Overrun error. This bit is set to 1 if data is received and the
+ * receive FIFO is already full." So this counts overrun EVENTS, not
+ * bytes lost: a burst that overflows repeatedly may lose more than it
+ * counts. It is a floor, and R-DR2 says so.
+ */
+uint32_t uart0_rx_overruns(void);
 void uart0_puts(const char *s);
 
 /*
