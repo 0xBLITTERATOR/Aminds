@@ -45,7 +45,14 @@ on the shipping image.
 
 ## Status
 
-**OPEN. GATE 0 COMPLETE 2026-09-20** (`docs/research_gate0.md`), and it made
+**OPEN. GATE 1 CLOSED 2026-09-20** (`specs/input_drain_cadence.md`) — and it
+needs **no new public seam**: the guest loop already calls a `drain` callback
+every `DRAIN_EVERY` = 32 steps (~28,300/s, ~566 per field against one today),
+`main.c` already owns what it binds there, so the change is a local
+composition of two callbacks it already passes. §6.3 is not engaged.
+**Gate 3 next.**
+
+**GATE 0 COMPLETE 2026-09-20** (`docs/research_gate0.md`), and it made
 the release smaller: **the overrun flag is already being read and thrown away.**
 `uart0_getc_nb` does `MMIO32(UART0_DR) & 0xFFu`, and the datasheet's Table 173
 puts **OE at bit 11 of that very register** — *"set to 1 if data is received and
