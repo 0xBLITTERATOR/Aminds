@@ -138,6 +138,8 @@ both compile on the host.
 | **F7** | the consumer is in `ks_field`, **after** the tick, in the order reset-machine-then-reset-model | structural guard, comment-blind |
 | **F8** | every clause of that guard **shown to bite** on a mutation, each verified to have changed the file first | mutation run |
 | **F9** | host `verify` green, count reconciled; cross image builds; cross `verify` green | both builds, **run and not assumed** |
+| **F12** | **the rewind re-bases `next_status` too**, and announces itself on the wire | structural guard (added at Gate 4) |
+| **F13** | **`ks_field` re-anchors the governor** (`gov_prime()`) after the machine takes the reset | structural guard (added at Gate 4) |
 | **F10** | **on the board: Ctrl-Amiga-Amiga returns Kickstart to the insert-disk hand** | Francesco |
 | **F11** | **and the keyboard still works afterwards** — typing produces characters, and a second combination resets again | Francesco |
 
@@ -181,7 +183,10 @@ problem rather than an arithmetic one.
 |---|---|---|---|
 | **R-RS1** | the AHRM corpus is absent from this machine, so every Amiga-side claim rests on ratified ADR text rather than a fresh corpus sweep | §6.4 disposition, on R0458's precedent | Platform Input; trigger: the corpus returning, or an A500 schematic |
 | **R-RS2** | the reset is taken at a **field boundary**, so up to 19.967 ms of Amiga time may elapse between the combination and the reset | interpretation | Platform Input; trigger: a guest that measures its own reset latency, which no Amiga software does |
-| **R-RS3** | `ks_on_status`'s 5-second cadence is driven by host time and is unaffected by the rewind, but its **printed** `frame=` and `cck=` restart — a capture will show them going backwards once, which is correct and not a fault | disclosed reading | Platform Input; trigger: none — recorded so a sitting does not read it as corruption |
+| **R-RS3** | ~~`ks_on_status`'s 5-second cadence is driven by host time and is unaffected by the rewind~~ — **WITHDRAWN AT GATE 4: THIS WAS FALSE, AND IT WAS MINE.** The cadence is `m->timing.cck >= next_status`, a **machine-time** threshold. Stating the opposite in a residual is precisely the unchecked claim §6.4 forbids, and it is why Gate 1 stopped at one baseline: having written down that the status window was safe, I did not go and read it. Superseded by R-RS5 | withdrawn, recorded | — |
+| **R-RS4** | the **printed** `frame=` and `cck=` restart after a reset — a capture shows them going backwards once, which is correct and not a fault | disclosed reading | Platform Input; trigger: none — recorded so a sitting does not read it as corruption |
+| **R-RS5** | **THE LOOP HELD THREE BASELINES IN MACHINE TIME AND R0475 FIRST REWOUND ONE.** `mark_cck`/`mark_t` (guarded at Gate 3), `next_status` and the governor's `g_gov.cck0`/`t0` (both guarded at Gate 4, from the board). The machine model had already foreseen the rewind — `am_drive` zeroes `last_write_cck` at reset because *"a kept stamp would lie in the future"* — so the gap was never in the model, only in the loop presenting it | defect, **fixed** | Platform Input; trigger: any new state in the Kickstart loop or its HAL callbacks that is derived from `timing.cck` or `timing.frame` across fields — it must be dispositioned against the rewind |
+| **R-RS6** | **UART0 is not drained during the ~821 ms SD-card load**, so a device already attached at power-on overflows the receive FIFO before the guest loop exists. Francesco's sitting read `uart_rx_overruns=2`, flat for the whole run. Effect here is **nil** — the loss precedes the bridge's first sync lock, so it produces no gap, and 11,581 packets decoded with `bad_sync=bad_frame=seq_gaps=0`. It is **not** an R0474 regression: R0474's accepted sitting had nothing attached until t=80 s, so nothing was transmitting during its boot | disclosed limit | Historical Boot (the storage path, not this release); trigger: a Ctrl-Amiga-Amiga or any other command pressed **during** the load would be lost, or `uart_rx_overruns` climbing after t=5 s |
 
 ---
 

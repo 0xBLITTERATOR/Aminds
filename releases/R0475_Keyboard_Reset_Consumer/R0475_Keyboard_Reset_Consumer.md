@@ -65,6 +65,44 @@ notice and carry on.
 
 **OPEN. Gate 0 COMPLETE 2026-09-20** (`docs/research_gate0.md`).
 **GATE 1 CLOSED** (`specs/keyboard_reset_consumer.md`). **GATE 3 DONE.**
+**GATE 4, FIRST SITTING 2026-09-20: F10 and F11 PASS, F FAILS**
+(`docs/gate4_sitting1.md`). Fixed; **one short second sitting outstanding**,
+image `r0475-reset2`.
+
+**THE RESET ITSELF IS ACCEPTED, and the capture proves it beyond the eye.**
+After the combination the LED trace reads `pin 0->1 at frame 0 cck 20` — a
+posture reachable from nothing but `am_machine_reset` — and the two transitions
+that follow are **byte-identical to the first boot's, at the same colour
+clock**. The ROM re-ran and reproduced its own power-LED pulse to the cycle.
+The block appears twice: the second combination worked too, and the keyboard
+survived both.
+
+**WHAT FAILED WAS MINE, AND IT IS THE SAME DEFECT ONE LEVEL UP.** Gate 1 found
+*one* unsigned subtraction by reading the line closely. What it never did was
+**sweep for the pattern**. The loop holds **three** baselines in machine time;
+R0475 created the rewind that invalidates all three; the Gate 1 guard rewound
+one. `next_status` left stale silenced the status line for the whole 75 seconds
+the machine had been running, then resumed printing `t=80s` for a machine 80
+seconds past its *reset*. The governor's `cck0`/`t0` left stale unmoored the
+pacing entirely — every deadline landed behind `now`, the throttle stopped
+waiting, and the board free-ran at **1.24×** for the rest of the capture
+against a `ratio=100` before.
+
+**And a residual I wrote at Gate 1 was false.** R-RS3 stated the status cadence
+was *"driven by host time and unaffected by the rewind"*; it is
+`m->timing.cck >= next_status`, machine time, and it was the second defect.
+Withdrawn and recorded as withdrawn. It is also the reason the sweep never
+happened: having written down that the status window was safe, I did not read it.
+
+**The machine model had already foreseen the rewind.** `am_drive` zeroes
+`last_write_cck` at reset because *"a kept stamp would lie in the future."* The
+gap was never in the model — only in the loop that presents it.
+
+**Gate 4 evidence.** Host `verify` **rc=0, 29 508 `[PASS]`, 0 `[FAIL]`** —
+29 505 plus exactly the 3 new clauses, stated before the run. Cross build
+**rc=0**, `kernel8.img` 884 404 bytes, the new UART string confirmed present in
+the shipped image rather than optimised away. Cross `verify` **rc=0, 40
+`[PASS]`**. All four new mutations bite.
 
 **Two edits, and nothing in `src/machine/`.** `ks_field` consumes the line —
 machine first, model second, after the tick — and `guest.c`'s Kickstart loop

@@ -1714,6 +1714,31 @@ static void ks_field(void *ctx)
      */
     if (am_kbd_reset_asserted(&g_kbd_model)) {
         (void)am_machine_reset(&g_machine);
+        /*
+         * R0475 GATE 4, FROM THE BOARD - THE GOVERNOR IS ANCHORED IN
+         * MACHINE TIME TOO, AND THE REWIND UNMOORS IT.
+         *
+         * gov_deadline derives every deadline from (cck_now - cck0)
+         * against a WALL stamp t0 taken at the run's first field. The
+         * reset returns cck_now to zero and leaves t0 seventy-five
+         * seconds in the past, so every later deadline lands far behind
+         * `now`, the throttle's wait breaks immediately, and THE
+         * GOVERNOR SIMPLY STOPS PACING - not for a field, but until
+         * machine time climbs back to where it was. Francesco's sitting
+         * measured it: ratio=126 in the window after the reset and
+         * 115-124 for the whole minute that followed, against 100
+         * before. That is the board's true unpaced speed on this
+         * workload, held for about five minutes.
+         *
+         * gov_prime() is the re-anchor the house already uses for a
+         * mid-run discontinuity (ADR-0059 D3's D8 resume calls it and
+         * nothing else). Its back_parity assignment is idempotent HERE
+         * by derivation, not by luck: gov_present_and_track has just
+         * flipped to p and left back_parity = p ^ 1, and gov_prime
+         * recomputes last_flip_parity ^ 1, which is the same p ^ 1 - so
+         * re-anchoring the clock cannot disturb the field being drawn.
+         */
+        gov_prime();
         am_kbd_model_reset(&g_kbd_model);
     }
 }

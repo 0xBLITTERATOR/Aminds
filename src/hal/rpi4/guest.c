@@ -868,11 +868,44 @@ int guest_run_kickstart(am_machine_t *m,
          * Written generally rather than as "after a reset": the loop no
          * longer assumes machine time only ever climbs, whatever moved
          * it.
+         *
+         * R0475 GATE 4: THE LOOP HELD THREE BASELINES INTO MACHINE TIME
+         * AND THIS GUARD FIRST REWOUND ONE. `mark_cck`/`mark_t` are
+         * here; `next_status` is rewound just below; the THIRD lives in
+         * main.c's governor (`g_gov.cck0`/`t0`), is not this file's to
+         * touch, and is re-anchored by ks_field calling gov_prime() at
+         * the reset. The machine model had already foreseen the rewind -
+         * am_drive zeroes `last_write_cck` at reset because "a kept
+         * stamp would lie in the future" - so the gap was never in the
+         * model, only in the loop that presents it.
          */
         if (m->timing.cck < mark_cck) {
             mark_cck   = m->timing.cck;
             mark_t     = timer_now();
             last_frame = m->timing.frame;
+            /*
+             * R0475 GATE 4, FROM THE BOARD - THE SECOND BASELINE.
+             *
+             * `next_status` is a threshold in MACHINE time, and the
+             * first version of this guard did not rewind it. Francesco's
+             * sitting of 2026-09-20 shows what that costs: the reset
+             * landed between t=75s and t=80s, machine time returned to
+             * zero beneath a threshold still standing at 283,751,600
+             * cck, and THE STATUS LINE WENT SILENT FOR THE WHOLE 75
+             * SECONDS the machine had been running - then resumed
+             * printing `t=80s` for a machine 80 seconds past its RESET.
+             * The label did not stop; it quietly changed what it
+             * measured from, which is the same defect as the lying
+             * ratio and is harder to see.
+             *
+             * Re-based here, the label restarts from the reset, which is
+             * what machine time itself did. The line below says so, once
+             * per rewind, so no capture has to infer it.
+             */
+            next_status = m->timing.cck + KS_STATUS_CCK;
+            uart0_puts("[R0449 KS] MACHINE TIME REWOUND (reset): t= and the"
+                       " status window restart from here; the governor"
+                       " re-anchors on its next field\n");
         }
         if (drain != NULL && (steps % DRAIN_EVERY) == 0u) {
             drain(drain_ctx);
