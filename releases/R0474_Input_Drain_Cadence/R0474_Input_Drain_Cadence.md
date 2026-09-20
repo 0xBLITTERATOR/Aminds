@@ -45,7 +45,12 @@ on the shipping image.
 
 ## Status
 
-**OPEN. Gate 0 NOT STARTED.**
+**OPEN. GATE 0 COMPLETE 2026-09-20** (`docs/research_gate0.md`), and it made
+the release smaller: **the overrun flag is already being read and thrown away.**
+`uart0_getc_nb` does `MMIO32(UART0_DR) & 0xFFu`, and the datasheet's Table 173
+puts **OE at bit 11 of that very register** — *"set to 1 if data is received and
+the receive FIFO is already full"*. No new register read, no interrupt, no poll:
+the driver must stop discarding a value it already holds.
 
 **No ADR is expected** — this changes neither a contract nor a guest-observable
 behaviour; it makes the platform receive what is already being sent, and counts
@@ -53,11 +58,13 @@ what it drops. If Gate 0 finds otherwise it says so and stops.
 
 ## The questions Gate 0 owes
 
-1. **The PL011 receive FIFO's true depth on BCM2711**, sourced. The peripheral
-   documentation is not in this repository, so this gets R0473's disposition:
-   name the absent source, cite what is reachable, and say plainly what it
-   settles. The arithmetic above holds at 16 or 32; the exact number decides
-   how much headroom a new cadence buys.
+1. ~~The PL011 receive FIFO's true depth~~ — **the question is WITHDRAWN at
+   Gate 0.** The datasheet was fetched (its sha256 matches the copy R0440
+   recorded) and chapter 11 states a depth only for the *disabled* case. It is
+   not sourceable — and it is not needed: with OE counted, the machine reports
+   the condition directly instead of us inferring it from a computed margin.
+   **A measured fact replaces an arithmetic estimate**, which is the better
+   trade even when the estimate is right.
 2. **Where the finer drain goes.** Candidates, none yet chosen: more than one
    call per field inside `ks_field`; the display's per-line hook (rejected on
    sight as layering — the framebuffer sink is not the input path); or the
