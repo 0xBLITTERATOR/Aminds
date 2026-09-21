@@ -31,3 +31,9 @@ kickstart_image.h
 
 # Licensed reference documents (SD Association click-through, 2026-09-13): kept locally, never committed
 docs/references/
+
+# R0476: build directories are enumerated one by one above, which is how
+# build-verify-r0470/ (with 320 MB SD card images in it) reached a "git add -A"
+# and got a push rejected by GitHub. A pattern cannot be forgotten.
+build-*/
+build_*/

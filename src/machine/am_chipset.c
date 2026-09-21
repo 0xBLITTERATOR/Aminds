@@ -3186,20 +3186,39 @@ am_status_t am_chipset_disk_input(am_chipset_t *chipset, uint16_t word)
      * about the word that FOLLOWS a match, and a rule consulting the
      * state this word is about to set would transfer the marker itself.
      *
-     * node0195, transcribed into ONE rule: with WORDSYNC set, a word
-     * equal to DSKSYNC is a SYNC MARKER and is never transferred, and a
-     * word that is not a marker is transferred only once a marker has
-     * been seen. That single rule reproduces all three of the source's
-     * clauses - "no data is transferred until a word is found in the
-     * input stream that matches the word in the DSKSYNC register", "On
-     * read, DMA will start with the following word from the disk", and
-     * "During disk read DMA, the controller will resync every time the
-     * word match is found". With WORDSYNC clear nothing is discarded at
-     * all.
+     * node0195, AS AMENDED BY R0476 (ADR-0031 Amendment A2) AFTER THE
+     * NODE WAS READ IN FULL: with WORDSYNC set, the GATE is what the
+     * source describes, and it opens ONCE. Until the first match no word
+     * is transferred - "no data is transferred until a word is found in
+     * the input stream that matches the word in the DSKSYNC register" -
+     * and the matching word that OPENS the gate is itself not
+     * transferred, because "On read, DMA will start with the following
+     * word from the disk". Once open, EVERY word is transferred, a
+     * further match included.
+     *
+     * WHAT THIS REPLACES, AND WHY IT WAS WRONG. R0416 read the third
+     * clause - "During disk read DMA, the controller will resync every
+     * time the word match is found" - as re-applying the gate, and so
+     * withheld EVERY matching word for the whole transfer. That is an
+     * extension beyond the text: "resync" is word-framing alignment, and
+     * the node never says a matching word is not transferred. The source
+     * refutes the extension itself, one node away (node0192): "The
+     * recommended method of reading from the disk is to read an entire
+     * track into a buffer and then SEARCH for the sector(s) that you
+     * want. Using the DSKSYNC register will guarantee WORD ALIGNMENT of
+     * the data." A search of that buffer finds sector headers BY their
+     * $4489 marks, so a controller that stripped them all would make the
+     * manual's own recommended method impossible.
+     *
+     * With WORDSYNC clear nothing is discarded at all, as before.
      */
     matched = (word == chipset->dsk_sync);
     if ((chipset->adkcon & AM_CHIPSET_ADKCON_WORDSYNC) != 0u) {
-        accepted = (!matched && chipset->dsk_synced != 0u);
+        /* The gate, not a per-word marker test. `dsk_synced` is still 0
+         * while the OPENING match is evaluated (it is set below, after
+         * this test), which is what keeps "DMA will start with the
+         * following word" exactly true. */
+        accepted = (chipset->dsk_synced != 0u);
     } else {
         accepted = 1;
     }

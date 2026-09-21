@@ -1069,3 +1069,132 @@ is the second confirmation. It is serialised after this release.
       machine writes MFM.
     - *Alternative:* a 224-CCK serializer for FAST = 0 (words stored twice).
     - *Cost:* GCR-rate writes behave as MFM-rate writes.
+
+---
+
+## Amendment A2 (R0476) — the WORDSYNC gate opens ONCE; a later sync mark is data
+
+> **PROPOSED 2026-09-21. Awaiting Francesco's ratification.** It corrects a
+> ratified interpretation, so it is §6.3 and not a session's to apply
+> unilaterally — the code, tests and evidence below exist so the decision is
+> made against a measured result rather than an argument.
+
+### A2.1 — Why
+
+R0416 read node0195's three clauses and transcribed them into **one** rule:
+
+> with WORDSYNC set, a word equal to DSKSYNC is a SYNC MARKER and is **never
+> transferred**, and a word that is not a marker is transferred only once a
+> marker has been seen.
+
+**The node does not say that.** Read in full, for the first time in this
+project, against the AHRM itself (ADCD 2.1 rendering, admitted by Francesco as
+Authorized Technical Ground Truth on 2026-09-21):
+
+> The DSKSYNC register is used to synchronize the input stream. This is highly
+> useful when reading disks. If the WORDSYNC bit is enabled in ADKCON, **no data
+> is transferred until** a word is found in the input stream that matches the
+> word in the DSKSYNC register. On read, **DMA will start with the following
+> word** from the disk. During disk read DMA, the controller **will resync**
+> every time the word match is found. Typically the DSKSYNC will be set to the
+> magic MFM sync mark value, $4489.
+
+Clauses one and two both describe **the start** of the transfer. Clause three,
+the only one about later matches, says **resync** — word-framing alignment. The
+node nowhere says a matching word is not transferred. R0416's rule extends
+clause two's start-behaviour to every subsequent match, and the transcription's
+own words admit the collapse: *"transcribed into ONE rule… That single rule
+reproduces all three of the source's clauses."*
+
+**The source refutes the extension one node away.** node0192, DSKLEN:
+
+> The **recommended method** of reading from the disk is to **read an entire
+> track into a buffer and then search for the sector(s) that you want**. Using
+> the DSKSYNC register (described below) will guarantee **word alignment** of
+> the data. With this process you need to read from the disk only once for the
+> entire track.
+
+A search of that buffer finds sector headers **by** their $4489 marks — node015B
+puts two of them at words 2–3 of every sector. A controller that withheld every
+match would make the manual's **own recommended method impossible**, and would
+leave clause three doing work the manual assigns to word alignment.
+
+**And it was observed before it was read.** Capricorn One (Cydonia) reads a whole
+raw track under WORDSYNC, then scans its buffer for $4489, skipping a run of them
+to reach the header — node0192's method exactly. Under the old rule it scanned
+for ever. That is the R-DEMO1 hang, and it is the class of hang that would afflict
+**every custom trackloader**, which is essentially every demo and game of the era.
+Workbench is immune because trackdisk.device reads a sector at a time and never
+searches a buffer, which is why the defect survived a booting machine.
+
+### A2.2 — The decision (Decision 6's WORDSYNC rule, amended)
+
+1. **The gate opens once, and only once per arming.** While
+   `dsk_synced == 0`, no word is transferred — node0195 clause one.
+2. **The word that opens the gate is not itself transferred**, because
+   "DMA will start with the following word from the disk" — clause two.
+   In the model this is not a special case: `dsk_synced` is still 0 when the
+   opening word is tested, and is set afterwards.
+3. **Once open, every word is transferred, a further match included.** A later
+   match still fires DSKSYN and still sets `dsk_synced` (which is already 1),
+   and it enters the FIFO like any other word.
+4. **"Resync" is word-framing alignment and is a NO-OP in this model**, which
+   delivers whole words from a synthesised track and has no bit-level shifter
+   to realign. Recorded as such rather than silently omitted: a model that
+   later gains a bit-level serializer must implement it there.
+5. **WORDSYNC clear is unchanged**: nothing is discarded at all.
+6. **DSKSYN in INTREQ is unchanged**: set on every match, independent of
+   WORDSYNC — node0195's own last sentence, and already correct.
+
+### A2.3 — What changes, in one line of code
+
+`am_chipset_disk_input`'s acceptance test loses one term:
+
+```c
+-        accepted = (!matched && chipset->dsk_synced != 0u);
++        accepted = (chipset->dsk_synced != 0u);
+```
+
+Nothing else in `src/` changes. `matched` is still computed and still drives
+DSKSYN and `dsk_synced`.
+
+### A2.4 — Two acceptance criteria were asserting the old rule
+
+Found by sweeping for the rule rather than by remembering where it lived:
+`test_disk_dma.c`'s `test_group4_wordsync` and `test_disk_fifo.c`'s admission
+test both asserted that a mid-stream $4489 is withheld. **Both are inverted
+here, and the inversion is stated in the assertion text** so the change cannot
+be read later as a test being relaxed to fit code.
+
+This is the honest cost of the amendment and it is stated plainly: an incorrect
+interpretation had been frozen as an acceptance criterion in two places, which
+is exactly what acceptance criteria are for and exactly why changing one must be
+visible.
+
+### A2.5 — Alternatives rejected (§7.5)
+
+- **(A) Leave the rule and treat the demo as unsupported** — rejected. The
+  primary source, not the demo, is what refutes it; and node0192 calls the
+  broken method *recommended*.
+- **(B) Withhold only the first match of each sector's PAIR** — rejected as
+  invention: nothing in the corpus distinguishes the first of a pair from the
+  second, and it would make the model depend on Amiga sector layout inside a
+  register-level controller.
+- **(C) Make it configurable** — rejected under No Magic (§7.2): a switch
+  between a sourced rule and an unsourced one is a hidden compatibility hack.
+
+### A2.6 — Register
+
+| id | item | class | owner / trigger |
+|---|---|---|---|
+| **A2-R1** | "Resync" is implemented as a no-op because this model has no bit-level shifter; word framing cannot drift here | disclosed limit | Historical Validation; trigger: a bit-level disk serializer, or software that depends on recovering from a framing slip |
+| **A2-R2** | The fix is verified on the HOST against one demo and the full suite. **No bare-metal capture exists yet**, and whether the demo renders correctly is Francesco's to judge on the board | evidence limit | Francesco; trigger: a board sitting with a demo diskette |
+| **A2-R3** | `AM_KS_DISK_IMAGE` is hardcoded to `Wb13_1.adf`, so any other diskette must be renamed, and there is no disk change — a multi-disk demo cannot be given disk 2 | gap, not this release's | Historical Validation; trigger: a demo or game that asks for a second diskette |
+
+### A2.7 — What Francesco is asked to ratify
+
+That node0195's third clause is **word-framing alignment and not a re-closing of
+the gate**, so that under WORDSYNC the transfer begins with the word after the
+first match and thereafter carries every word, sync marks included — and that
+the two acceptance criteria which asserted the opposite are corrected rather
+than preserved.

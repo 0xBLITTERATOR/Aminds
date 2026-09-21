@@ -973,13 +973,20 @@ static void test_group4_wordsync(void)
     /* "During disk read DMA, the controller will resync every time the
      * word match is found." */
     CHECK(feed_and_run_to_slot(&g_m, &g_t, SYNC_MARK)
-              && g_t.moves == 2u && g_m.chipset.dsk_synced == 1u && g_t.syns == 2u,
-          "*** a mid-stream SECOND $4489 re-syncs: it is consumed as a marker and not "
-          "transferred - \"the controller will resync every time the word match is "
-          "found\" (node0195), which makes the same rule apply again");
+              && g_t.moves == 3u && g_t.move_word[2] == SYNC_MARK
+              && g_m.chipset.dsk_synced == 1u && g_t.syns == 2u,
+          "*** R0476 (ADR-0031 A2) - a mid-stream SECOND $4489 IS TRANSFERRED, and it "
+          "still fires DSKSYN. The gate opens ONCE; \"resync\" is word-framing "
+          "alignment, and node0195 never says a matching word is not transferred. "
+          "THIS ASSERTION USED TO CLAIM THE OPPOSITE: node0192 refutes it one node "
+          "away - \"read an entire track into a buffer and then SEARCH for the "
+          "sector(s) that you want\" is the manual's RECOMMENDED method, and a search "
+          "finds headers BY their $4489 marks, so a controller stripping them all "
+          "would make it impossible");
     CHECK(feed_and_run_to_slot(&g_m, &g_t, 0x9ABCu)
-              && g_t.moves == 3u && g_t.move_word[2] == 0x9ABCu,
-          "and transfer resumes with the word following THAT match");
+              && g_t.moves == 4u && g_t.move_word[3] == 0x9ABCu,
+          "and the word after that match transfers too - an unbroken stream once the "
+          "gate is open");
     CHECK(g_t.syns_in_cck == 0u,
           "*** and NOT ONE of those DSKSYN raises happened inside a colour clock - "
           "every one came from the drive boundary, which runs OUTSIDE "

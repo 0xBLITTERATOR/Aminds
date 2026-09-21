@@ -1378,19 +1378,23 @@ static void test_read_cases(void)
           "admission");
     (void)am_chipset_disk_input(&g_m.chipset, SYNC_MARK);
     (void)am_chipset_disk_input(&g_m.chipset, 0x5678u);
-    CHECK(g_m.chipset.dsk_fifo_n == 2u && g_m.chipset.dsk_lencnt == 2u,
-          "*** and a mid-stream second $4489 RESYNCS without entering the queue, the "
-          "word after it entering normally - \"the controller will resync every time the "
-          "word match is found\"");
+    CHECK(g_m.chipset.dsk_fifo_n == 3u && g_m.chipset.dsk_lencnt == 1u,
+          "*** R0476 (ADR-0031 A2) - a mid-stream second $4489 IS ADMITTED like any "
+          "other word, and the word after it too. The gate opens ONCE; \"resync\" is "
+          "word-framing alignment. THIS ASSERTION USED TO CLAIM THE OPPOSITE, and it is "
+          "the second place the old reading was frozen as an acceptance criterion - "
+          "found by sweeping for the rule rather than by remembering where it lived");
     ok = 1;
     for (i = 0; i < 3 * PAL_LINE; i++) {
         if (!elapse1(&g_m)) {
             ok = 0;
         }
     }
-    CHECK(ok && peek(&g_m, READ_BUF) == 0x1234u && peek(&g_m, READ_BUF + 2u) == 0x5678u
-              && g_m.chipset.dsk_fifo_n == 0u,
-          "and both queued words reached RAM in order once the slots came round");
+    CHECK(ok && peek(&g_m, READ_BUF) == 0x1234u && peek(&g_m, READ_BUF + 2u) == SYNC_MARK
+              && peek(&g_m, READ_BUF + 4u) == 0x5678u && g_m.chipset.dsk_fifo_n == 0u,
+          "*** and ALL THREE queued words reached RAM in order, the sync mark among "
+          "them - which is exactly what node0192's recommended method needs: a track "
+          "buffer a loader can SEARCH for sector headers by their $4489 marks");
 
     /* --- the ordinary read, every phase, WORDSYNC off --------------- */
     if (!configure(&g_m, 0, 0)) {
