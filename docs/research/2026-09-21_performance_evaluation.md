@@ -35,15 +35,23 @@ costs 1,145. **The gap is −28 % to reach 1.0× and −40 % to reach 1.15×.**
 
 ### Where the time goes (gprof, heaviest phase, 63.7 M colour clocks)
 
-| subsystem | share of attributed time | calls per colour clock |
-|---|---|---|
-| **Paula audio** (`aud_arc`, `aud_tick`, `aud_napnav`, `aud_requiet`) | **~24 %** | 4 + 1 + 6 + 6.7 |
-| **Denise** (`den_tick`, `den_shift_cck`, `den_emit`, `den_collide`) | ~21 % | 0.7 + 0.7 + 2.9 + 2.9 |
-| **Blitter**, line mode (`blt_line_pixel`, `blt_area_word`, `blt_tick`) | ~14 % | 6.8 + 0.3 + 1 |
-| bitplane DMA (`bpl_tick`) | ~6 % | 1 |
-| chipset frame (`am_chipset_tick`, `enter_one_cck`, `current_line_length`) | ~7 % | 1 + 1 + 2 |
-| serial (`ser_tick`) | ~3 % | **6** |
-| the 68000 itself | **barely visible** | — |
+| subsystem | share of attributed time |
+|---|---|
+| **Paula audio** (`aud_arc`, `aud_tick`, `aud_napnav`, `aud_requiet`) | **~24 %** |
+| **Denise** (`den_tick`, `den_shift_cck`, `den_emit`, `den_collide`) | ~21 % |
+| **Blitter**, line mode (`blt_line_pixel`, `blt_area_word`, `blt_tick`) | ~14 % |
+| bitplane DMA (`bpl_tick`) | ~6 % |
+| chipset frame (`am_chipset_tick`, `enter_one_cck`, `current_line_length`) | ~7 % |
+| serial (`ser_tick`) | ~3 % |
+| the 68000 itself | **barely visible** |
+
+*(CORRECTED 2026-09-21, the same day: this table first carried a "calls per
+colour clock" column, and the text called the serial port "ticked six times per
+colour clock". **Both were a misreading of gprof.** `moncontrol()` restricts the
+TIME SAMPLES to the profiled window, but the CALL COUNTS cover the whole run, so
+dividing them by the window's colour clocks was meaningless. `ser_tick` already
+has a quiet fast path; its ~3 % is the residue of the call and its test. The
+shares above are sample-based and stand.)*
 
 **The CPU is not the problem and neither is the demo's arithmetic** (R-PERF3
 already showed it mostly polls). **The cost is per-colour-clock bookkeeping in
@@ -76,7 +84,7 @@ instead of one per colour clock.
 | # | candidate | bound | risk | note |
 |---|---|---|---|---|
 | **P1** | **event-scheduled Paula audio** — evaluate a channel at its period expiry and its DMA slot, not every colour clock | **−30 %** measured | medium: must be **bit-identical**; the audio suite and a state-hash run at identical workload are the proof | the **R0467 pattern** (the drive went from per-cck to event-sampled the same way, under an ADR amendment with its own Gate 2) |
-| P2 | event-scheduled serial | ~−3 % | low | `ser_tick` is called **six times** per colour clock with nothing in flight |
+| P2 | ~~event-scheduled serial~~ | ~−3 % at most | — | **withdrawn**: `ser_tick` already returns at once when quiet; the "six calls per colour clock" was a misreading of gprof's whole-run call counts |
 | P3 | Denise batching | ~−15 % plausible, **unmeasured** | **high** — mid-line Copper writes make per-line batching subtle | only if P1 proves insufficient on heavier software |
 | P4 | blitter line mode | unmeasured | medium | 6.8 helper calls per colour clock suggests per-pixel call overhead |
 | — | R-PERF2, the governor's catch-up bound | removes the LURCH, not the deficit | low | becomes nearly moot for this demo once P1 lands, still right as robustness |

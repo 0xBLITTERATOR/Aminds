@@ -5747,6 +5747,44 @@ static void aud_tick(am_chipset_t *chipset, const struct am_timing *timing,
                 == (uint16_t)(AM_CHIPSET_AUD_SLOT0 + (uint16_t)(2u * channel))) {
             aud_service(chipset, channel, storage);
         }
+        /*
+         * R0481 - THE COUNTDOWN FAST PATH, and it changes NOTHING observable.
+         *
+         * In the two output states (010 and 011) with the period counter not
+         * yet at 1, aud_arc's whole effect is `aud_percnt--`: both cases open
+         * with `if (!perfin) { percnt--; return; }`. But it reached that line
+         * only after evaluating `on`, `napnav` (two ADKCON tests), `lenfin`
+         * and `dat` - ALL PURE READS - and was followed by aud_requiet, which
+         * in an output state can only re-clear a quiet bit that is already
+         * clear (a channel with its bit set never gets here: the `continue`
+         * above skips it, and the bit is set only in 000 with DMA off).
+         *
+         * So this performs the SAME decrement at the SAME colour clock and
+         * skips only computations with no side effect. Every field of the
+         * channel holds the same value after every colour clock as before
+         * this release; nothing is deferred, batched or made lazy, which is
+         * why no ADR moves. Equivalence is argued here and PROVED in the
+         * release: the audio suite unchanged, and a per-step hash of the
+         * audio state over 10,000 frames of a four-channel demo, identical
+         * between the two builds.
+         *
+         * WHY IT MATTERS: a channel's state changes once per period - at
+         * least 124 colour clocks - yet this loop ran the full arc every
+         * colour clock for every active channel. On Capricorn One that was
+         * about a quarter of the machine's whole cost, and the measured bound
+         * on removing it took the demo's worst phase from 0.87x to ~1.25x on
+         * the board (docs/research/2026-09-21_performance_evaluation.md).
+         */
+        {
+            uint8_t st = chipset->aud_state[channel];
+
+            if ((st == (uint8_t)AM_CHIPSET_AUD_OUT_HI
+                        || st == (uint8_t)AM_CHIPSET_AUD_OUT_LO)
+                    && chipset->aud_percnt[channel] != 1u) {
+                chipset->aud_percnt[channel]--;
+                continue;
+            }
+        }
         aud_arc(chipset, channel, changed);
         aud_requiet(chipset, channel);
     }
