@@ -157,6 +157,22 @@ int am_storage_list(const am_storage_blockdev_t *bd,
                     const am_storage_env_t *env);
 
 /*
+ * R0479: the SAME walk, with each entry also handed to a callback so a caller
+ * can build a catalogue of the diskettes on the card. `am_storage_list` is
+ * this function with a NULL callback, so there is exactly ONE directory walk
+ * in this unit - a second one would drift from the first, and the printed
+ * listing and the catalogue MUST agree or the gesture cycles through
+ * something the capture never showed.
+ *
+ * `is_dir` is passed so the caller can skip directories; `name` is valid only
+ * for the duration of the call.
+ */
+int am_storage_list_each(const am_storage_blockdev_t *bd,
+                         const am_storage_env_t *env,
+                         void (*entry)(void *ctx, const char *name, int is_dir),
+                         void *ctx);
+
+/*
  * Load /aminds/disks/<name> into medium->bytes, one cluster at a time,
  * recording the cluster sequence and the data-sector list and refusing any
  * repeat (ADR-0059 D5). A refused load leaves the bytes zeroed (I-SD11).

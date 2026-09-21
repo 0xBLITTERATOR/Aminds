@@ -1294,6 +1294,43 @@ static void ks_quiet(void *ctx, am_storage_quiet_t *out)
 static am_storage_medium_view_t g_ks_view;   /* bound by ks_storage_load */
 
 /*
+ * R0479 - THE CATALOGUE FILTER. A name is a diskette when it is not a
+ * directory, ends in ".adf" or ".ADF", and does not begin with "._".
+ *
+ * The "._" rule is not tidiness: Francesco's own boot listing shows
+ * `._Wb13_1.adf` and `._demo_Wb13_1.adf` at 4,096 bytes - macOS resource
+ * forks, created whenever a card is written on a Mac. They end in .adf and
+ * they are not diskettes, so a gesture that cycled onto one would eject a
+ * working disk to load 4 KB of metadata.
+ */
+static void ks_catalog_entry(void *ctx, const char *name, int is_dir)
+{
+    am_disk_select_t *sel = (am_disk_select_t *)ctx;
+    unsigned n = 0u;
+
+    if (sel == NULL || name == NULL || is_dir != 0) {
+        return;
+    }
+    if (name[0] == '.' && name[1] == '_') {
+        return;
+    }
+    while (name[n] != '\0') {
+        n++;
+    }
+    if (n < 5u) {
+        return;                       /* shorter than "x.adf" */
+    }
+    if (name[n - 4u] != '.'
+            || (name[n - 3u] != 'a' && name[n - 3u] != 'A')
+            || (name[n - 2u] != 'd' && name[n - 2u] != 'D')
+            || (name[n - 1u] != 'f' && name[n - 1u] != 'F')) {
+        return;
+    }
+    (void)am_disk_select_add(sel, name);
+}
+
+
+/*
  * Spec §6 / I-SD18: the block device's own failure, with the raw register
  * values that decided it. The unit never prints (spec §1.1), so this is the
  * ONLY place am_sd_rpi4_error_name's 25 spellings can reach a capture.
@@ -1416,7 +1453,17 @@ static void ks_storage_load(am_machine_t *m)
     g_ks_view.quiet_ctx = m;
 
     /* ADR-0059 D8 boot 1: the listing, then the load. */
-    (void)am_storage_list(&g_ks_bd, &g_ks_env);
+    /*
+     * R0479: the catalogue is built from the SAME walk that prints the
+     * listing, so what a capture shows and what the gesture cycles through
+     * cannot disagree. Directories are skipped, and so are macOS resource
+     * forks - Francesco's own card carries `._Wb13_1.adf` and
+     * `._demo_Wb13_1.adf`, 4,096 bytes each, which are not diskettes and
+     * would fail to load if the gesture ever reached one (R-DS2).
+     */
+    am_disk_select_init(kbd_input_disk_select());
+    (void)am_storage_list_each(&g_ks_bd, &g_ks_env, ks_catalog_entry,
+                               kbd_input_disk_select());
     rc = am_storage_load(&g_ks_bd, &g_ks_env, AM_KS_DISK_IMAGE, &g_ks_view,
                          stop_start_us);
     if (rc != AM_STORAGE_OK) {
@@ -1429,6 +1476,9 @@ static void ks_storage_load(am_machine_t *m)
 
     /* The insert, between the reset and the first step - the window ADR-0059
      * D3 asks for and ADR-0061 D6 requires of every caller. */
+    /* R0479: so the FIRST gesture moves on from what is actually in the
+     * drive, not from the top of the list. */
+    (void)am_disk_select_set_current(kbd_input_disk_select(), AM_KS_DISK_IMAGE);
     st = am_machine_disk_insert(m, &g_disk_medium);
     if (st != AM_OK) {
         ks_line("sd: insert refused status=");
@@ -1689,6 +1739,89 @@ static void ks_drain(void *ctx)
     kbd_input_poll();       /* R0474 */
 }
 
+/*
+ * R0479 - THE DISK SWAP, at a field boundary and nowhere else.
+ *
+ * THE ORDER IS NORMATIVE, and it is the model that fixed it: am_drive_insert
+ * refuses over a present medium precisely so that "a swap is always eject ->
+ * load -> insert, so that the outgoing diskette's pending track is decoded
+ * into the image the caller is about to write back" (ADR-0061 D6).
+ *
+ * SO EJECT COMES BEFORE THE WRITE-BACK, not after. The eject is what decodes a
+ * dirty track into the medium's bytes; writing the card first would write the
+ * image WITHOUT the guest's last track. Getting this backwards is the one way
+ * this release could lose a write, and Francesco's persistence requirement is
+ * not negotiable.
+ *
+ * THE WRITE-BACK IS CONDITIONED ON `generation`, not on the 5-second
+ * heuristic. am_storage_status asks the DRIVE, and after the eject the drive
+ * holds no medium, so its answer would be meaningless here. `generation` is
+ * the medium's own change indicator: zero means the guest never wrote, and
+ * then the card's file is LEFT UNTOUCHED - which matters because these are
+ * Francesco's original images.
+ */
+static void ks_disk_swap(am_machine_t *m, const char *name)
+{
+    am_status_t st;
+    int rc;
+
+    uart0_puts("\n[R0479] disk change requested: ");
+    uart0_puts(name);
+    uart0_puts("\n");
+
+    st = am_machine_disk_eject(m);          /* decodes the dirty track first */
+    if (st != AM_OK) {
+        uart0_puts("[R0479] eject refused - the diskette stays in\n");
+        return;
+    }
+
+    if (g_disk_medium.generation != 0u) {
+        uint64_t stop_start_us = ks_now_us(NULL);
+
+        uart0_puts("[R0479] the guest wrote: writing the image back first\n");
+        if (am_storage_writeback(&g_ks_bd, &g_ks_env, &g_ks_view,
+                                 stop_start_us) != AM_STORAGE_OK
+                && g_sd.last_error.code != AM_SD_OK) {
+            ks_sd_error("io");
+        }
+    }
+
+    rc = am_storage_load(&g_ks_bd, &g_ks_env, name, &g_ks_view,
+                         ks_now_us(NULL));
+    if (rc != AM_STORAGE_OK) {
+        /*
+         * A REFUSED LOAD LEAVES THE BYTES ZEROED (I-SD11), so re-inserting
+         * would hand the guest a blank diskette that looks like a formatted
+         * one. The drive is left EMPTY instead, which is what a real drive
+         * with no diskette is, and the guest sees DSKCHANGE exactly as it
+         * would.
+         */
+        uart0_puts("[R0479] load failed - the drive is left EMPTY rather than "
+                   "holding a zeroed image\n");
+        if (g_sd.last_error.code != AM_SD_OK) {
+            ks_sd_error("io");
+        }
+        return;
+    }
+
+    st = am_machine_disk_insert(m, &g_disk_medium);
+    if (st != AM_OK) {
+        uart0_puts("[R0479] insert refused\n");
+        return;
+    }
+    (void)am_disk_select_set_current(kbd_input_disk_select(), name);
+    uart0_puts("[R0479] inserted: ");
+    uart0_puts(name);
+    uart0_puts(" - DSKCHANGE stays low until the guest steps the heads "
+               "(Table 8-5)\n");
+
+    /* ADR-0059 D3's resume, exactly as the periodic write-back stop does it:
+     * the governor re-anchors instead of racing to recover the stop's wall
+     * time. Without it the loop free-runs to catch up, which is the defect
+     * R0475's Gate 4 found on the reset path. */
+    gov_prime();
+}
+
 static void ks_field(void *ctx)
 {
     gov_field_paced(ctx);
@@ -1749,6 +1882,21 @@ static void ks_field(void *ctx)
          */
         gov_prime();
         am_kbd_model_reset(&g_kbd_model);
+    }
+
+    /*
+     * R0479: the disk change, taken AFTER the reset. A reset re-arms the
+     * keyboard and a swap costs a card stop; doing both in one field is rare
+     * but legal, and this order means the swap lands in the machine the reset
+     * has already returned to its power-up posture rather than in the one it
+     * is about to leave.
+     */
+    {
+        const char *want = NULL;
+
+        if (am_disk_select_take(kbd_input_disk_select(), &want) != 0) {
+            ks_disk_swap(&g_machine, want);
+        }
     }
 }
 #endif /* AMINDS_KICKSTART */

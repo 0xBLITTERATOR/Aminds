@@ -30,17 +30,29 @@
 #include "aminds/am_kbd_model.h"
 #include "aminds/am_pointing_model.h"
 #include "uart0.h"
+#include "am_disk_select.h"
 
 static am_input_bridge_t     g_bridge;
 static am_kbd_model_t       *g_model;
 static am_pointing_model_t  *g_pointing;
+/* R0479: the disk-change gesture watches the same event stream the model
+ * receives. It is a Platform Input convention and NOT machine behaviour, so it
+ * sits beside the model rather than inside it. */
+static am_disk_select_t      g_disk_select;
 
 static void sink_event(void *ctx, am_kbd_event_t ev)
 {
     (void)ctx;
+    /*
+     * R0479 - THE GUEST GETS THE EVENT FIRST AND ALWAYS. The gesture only
+     * WATCHES; it swallows nothing, because a real A500 has no host hotkeys
+     * and forwarding is the more faithful of the two options. The order also
+     * means a bug in the watcher can never cost the guest a keystroke.
+     */
     if (g_model != NULL) {
         (void)am_kbd_post_event(g_model, ev);
     }
+    (void)am_disk_select_event(&g_disk_select, ev);
 }
 
 static void sink_reset(void *ctx)
@@ -108,4 +120,17 @@ void kbd_input_poll(void)
 const am_input_bridge_t *kbd_input_bridge(void)
 {
     return &g_bridge;
+}
+
+/*
+ * R0479: the disk-change gesture's state, for main.c to fill with the
+ * catalogue and to poll at a field boundary. Exposed rather than acted on
+ * here, for R0475's reason: this file is called from the guest loop's drain
+ * at ~28,000 times a second, and a disk swap costs a write-back to the SD
+ * card. It belongs at a field boundary, taken by the same hand that takes
+ * the /KBRST line.
+ */
+am_disk_select_t *kbd_input_disk_select(void)
+{
+    return &g_disk_select;
 }

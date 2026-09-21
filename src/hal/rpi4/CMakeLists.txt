@@ -405,6 +405,11 @@ add_executable(aminds_rpi4_boot
     # unmodified, the same zero-diff discipline as the rest of the
     # model (ADR-0008).
     kbd_input.c
+    # R0479: the disk-change gesture. It is listed HERE as well as in the host
+    # test, and that is the whole lesson of the cross-link failure R0471 hit:
+    # a unit registered in one target only compiles, tests green, and fails at
+    # the link of the image that actually ships. Build BOTH targets.
+    am_disk_select.c
     # R0463 Gate 3 part 3 (ADR-0059 D4/D5/D6/D9, ADR-0060 S3.4; spec §8.1
     # item 10) - THE STORAGE PATH ENTERS THE IMAGE. am_storage_rpi4.c has no
     # MMIO: this is the same translation unit the host suite links and drives

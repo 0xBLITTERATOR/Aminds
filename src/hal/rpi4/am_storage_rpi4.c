@@ -669,6 +669,14 @@ static int due(int window_open)
 
 int am_storage_list(const am_storage_blockdev_t *bd, const am_storage_env_t *env)
 {
+    return am_storage_list_each(bd, env, NULL, NULL);
+}
+
+int am_storage_list_each(const am_storage_blockdev_t *bd,
+                         const am_storage_env_t *env,
+                         void (*entry)(void *ctx, const char *name, int is_dir),
+                         void *ctx)
+{
     FRESULT fr = FR_OK;
     FRESULT close_fr;
     int code;
@@ -716,6 +724,12 @@ int am_storage_list(const am_storage_blockdev_t *bd, const am_storage_env_t *env
             ln_u64((uint64_t)g.fno.fsize);
         }
         ln_emit(env);
+        /* R0479: the catalogue is built from THIS walk, after the line that
+         * printed the entry - so what a capture shows and what the gesture
+         * cycles through cannot disagree. */
+        if (entry != NULL) {
+            entry(ctx, g.fno.fname, ((g.fno.fattrib & AM_DIR) != 0u) ? 1 : 0);
+        }
     }
 
     close_fr = f_closedir(&g.dir);

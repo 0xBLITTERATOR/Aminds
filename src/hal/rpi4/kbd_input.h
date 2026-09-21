@@ -16,6 +16,7 @@
 #define AMINDS_RPI4_KBD_INPUT_H
 
 #include "aminds/am_kbd_model.h"
+#include "am_disk_select.h"
 /* for am_input_bridge_t, which kbd_input_bridge() below returns */
 #include "aminds/am_input_bridge.h"
 /* for am_pointing_model_t, R0471 */
@@ -66,5 +67,14 @@ void kbd_input_bind_pointing(am_pointing_model_t *model);
  * not say whether any byte had arrived.
  */
 const am_input_bridge_t *kbd_input_bridge(void);
+
+/*
+ * R0479: the disk-change gesture's state. main.c fills the catalogue from the
+ * boot listing and polls it at a field boundary; this file only feeds it the
+ * event stream. Declared here and not discovered later, which is the lesson
+ * the note above this one records.
+ */
+struct am_disk_select;
+am_disk_select_t *kbd_input_disk_select(void);
 
 #endif /* AMINDS_RPI4_KBD_INPUT_H */

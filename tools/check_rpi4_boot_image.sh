@@ -381,21 +381,33 @@ else
         echo "  [FAIL] ks_on_start does not call the storage load before gov_prime() (load='${L_LOAD}' prime='${L_PRIME}')"
         FAIL=1
     fi
+    # R0479: TWO call sites now, not one, and the clause is TIGHTENED rather
+    # than loosened - it names both. The boot load in ks_on_start, and the
+    # swap's load in ks_disk_swap. A THIRD still fails, which is what this
+    # clause was always for.
     NLOADCALL=$(printf '%s\n' "${MCODE}" | grep -c 'am_storage_load(' || true)
-    if [ "${NLOADCALL}" -eq 1 ]; then
-        echo "  [PASS] am_storage_load is called from exactly one place"
+    KSSWAP=$(printf '%s\n' "${MCODE}" | awk '/^static void ks_disk_swap/,/^}/')
+    NLOAD_SWAP=$(printf '%s\n' "${KSSWAP}" | grep -c 'am_storage_load(' || true)
+    if [ "${NLOADCALL}" -eq 2 ] && [ "${NLOAD_SWAP}" -eq 1 ]; then
+        echo "  [PASS] am_storage_load is called from exactly two named places: the boot load and ks_disk_swap (R0479)"
     else
-        echo "  [FAIL] main.c calls am_storage_load ${NLOADCALL} time(s), want exactly 1"
+        echo "  [FAIL] main.c calls am_storage_load ${NLOADCALL} time(s), ${NLOAD_SWAP} of them in ks_disk_swap - want 2 and 1"
         FAIL=1
     fi
 
     KSSTATUS=$(printf '%s\n' "${MCODE}" | awk '/^static void ks_on_status/,/^}/')
     NWB_ALL=$(printf '%s\n' "${MCODE}" | grep -c 'am_storage_writeback(' || true)
     NWB_ST=$(printf '%s\n' "${KSSTATUS}" | grep -c 'am_storage_writeback(' || true)
-    if [ "${NWB_ALL}" -eq 1 ] && [ "${NWB_ST}" -eq 1 ]; then
-        echo "  [PASS] the write-back is called once, and only from ks_on_status (ADR-0059 D3)"
+    # R0479 WIDENS ADR-0059 D3's "only from ks_on_status", and it is recorded
+    # here rather than slipped through: a disk SWAP must write the outgoing
+    # image back or the guest's writes are lost, which is not negotiable. The
+    # second site is ks_disk_swap and nowhere else, so the clause still refuses
+    # a write-back anywhere a reader would not expect one.
+    NWB_SWAP=$(printf '%s\n' "${MCODE}" | awk '/^static void ks_disk_swap/,/^}/' | grep -c 'am_storage_writeback(' || true)
+    if [ "${NWB_ALL}" -eq 2 ] && [ "${NWB_ST}" -eq 1 ] && [ "${NWB_SWAP}" -eq 1 ]; then
+        echo "  [PASS] the write-back is called from exactly two named places: ks_on_status (ADR-0059 D3) and ks_disk_swap (R0479)"
     else
-        echo "  [FAIL] am_storage_writeback appears ${NWB_ALL} time(s) in main.c, ${NWB_ST} of them in ks_on_status - want 1 and 1"
+        echo "  [FAIL] am_storage_writeback appears ${NWB_ALL} time(s) in main.c, ${NWB_ST} in ks_on_status, ${NWB_SWAP} in ks_disk_swap - want 2, 1 and 1"
         FAIL=1
     fi
     NWIN=$(printf '%s\n' "${MCODE}" | grep -cE '#[[:space:]]*define[[:space:]]+AM_KS_WRITEBACK_FIRST_SECONDS[[:space:]]+65u' || true)
