@@ -50,7 +50,7 @@ static int cmp(const void*a,const void*b){
 
 int main(int argc,char**argv){
     FILE*f; size_t got; uint64_t steps, budget;
-    if(argc<4){fprintf(stderr,"usage: %s <rom> <adf> <Msteps>\n",argv[0]);return 2;}
+    if(argc<4){fprintf(stderr,"usage: %s <rom> <adf> <Msteps> [dump-base]\n",argv[0]);return 2;}
     f=fopen(argv[1],"rb"); if(!f){perror("rom");return 2;}
     got=fread(rom,1,sizeof rom,f); fclose(f);
     if(got!=sizeof rom){fprintf(stderr,"rom is %zu bytes, expected %zu\n",got,sizeof rom);return 2;}
@@ -86,7 +86,7 @@ int main(int argc,char**argv){
            m.chipset.dmacon,m.chipset.bplcon0,m.chipset.intena,m.chipset.intreq);
     {   /* dump the guest's own code around the hot PC, for disassembly */
         FILE *o=fopen("guest.bin","wb");
-        uint32_t a; for(a=0x400;a<0x4200;a+=2){ uint16_t w=0;
+        uint32_t a; for(a=(argc>4?(uint32_t)strtoul(argv[4],0,0):0x400u); a<(argc>4?(uint32_t)strtoul(argv[4],0,0)+0x1000u:0x4200u); a+=2){ uint16_t w=0;
             (void)am_memory_read16(&m.memory,a,&w);
             fputc((w>>8)&0xFF,o); fputc(w&0xFF,o); }
         fclose(o); puts("guest code $400-$13FF dumped");
