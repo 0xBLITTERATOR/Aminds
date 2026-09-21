@@ -174,10 +174,45 @@ endif()
 if(NOT AMINDS_IMAGE_NAME)
     set(AMINDS_IMAGE_NAME "unnamed-build")
 endif()
+# R0478 - WHICH DISKETTE THE IMAGE LOADS.
+#
+# It was a hardcoded "Wb13_1.adf" in main.c, so ANY other diskette had to be
+# RENAMED to that on the card - which costs a Workbench image to try a demo,
+# and reads as a broken loader rather than a convention. Registered as A2-R3
+# when Francesco's first demo hit it.
+#
+# CONFIGURE-TIME and not a runtime chooser, deliberately and at the smallest
+# correct size (§6.5): every bench plan in this repository already has him run
+# cmake with -DAMINDS_IMAGE_NAME, so naming the diskette in the same command
+# costs him no gesture he is not already making, and it invents no boot-time
+# UI, no timeout and no default-selection rule to be surprised by. RUNTIME
+# selection and disk CHANGE - which a multi-disk demo needs - are a separate
+# release with a design of their own.
+#
+# The default is exactly today's behaviour, so no existing plan changes.
+#
+# IT MUST SIT ABOVE THE add_compile_definitions BELOW, and that is not style:
+# `_img_cfg` is FROZEN into AMINDS_IMAGE_CONFIG there, so an append after it
+# compiles nothing and the banner would silently omit the diskette. Written
+# after doing exactly that and catching it.
+if(NOT AMINDS_DISK_IMAGE)
+    set(AMINDS_DISK_IMAGE "Wb13_1.adf")
+endif()
+# The diskette goes IN THE BANNER, under Francesco's standing rule that every
+# image announces itself so a capture cannot be attributed to the wrong one.
+# The diskette is now a build variable exactly as the image name is, so a
+# capture that did not name it could be attributed to the wrong DISK - the same
+# defect one level down, which this release would otherwise have created.
+string(APPEND _img_cfg " disk=${AMINDS_DISK_IMAGE}")
+message(STATUS "R0478 diskette: ${AMINDS_DISK_IMAGE}")
+
 add_compile_definitions(
     AMINDS_IMAGE_NAME="${AMINDS_IMAGE_NAME}"
+    AMINDS_DISK_IMAGE="${AMINDS_DISK_IMAGE}"
     AMINDS_IMAGE_CONFIG="${_img_cfg}")
 message(STATUS "R0460 image name: ${AMINDS_IMAGE_NAME} [${_img_cfg}]")
+
+
 
 # R0449 (Historical Boot, release 1) - THE KICKSTART ROM PATH (F-KS5 option
 # A; release document scope item 2, findings 3 and 4). Unset - the default -

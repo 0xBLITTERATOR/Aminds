@@ -1153,7 +1153,16 @@ static int g_ks_d8_printed;
 
 /* ADR-0059 D8 boot 1: "It lists /aminds/disks/ and loads Wb13_1.adf into the
  * medium." Spelled once. */
-#define AM_KS_DISK_IMAGE "Wb13_1.adf"
+/*
+ * R0478: the name comes from the build, not from this line. It was
+ * hardcoded here, so any other diskette had to be RENAMED to "Wb13_1.adf"
+ * on the card - which costs the Workbench image to try a demo. The default
+ * is unchanged, so nothing that worked before behaves differently.
+ */
+#ifndef AMINDS_DISK_IMAGE
+#define AMINDS_DISK_IMAGE "Wb13_1.adf"
+#endif
+#define AM_KS_DISK_IMAGE AMINDS_DISK_IMAGE
 
 /* ADR-0059 D3: "from the t = 65 s status onward. It never runs inside the
  * t = 60 s callback that prints the D8 block." The assertion below is that
