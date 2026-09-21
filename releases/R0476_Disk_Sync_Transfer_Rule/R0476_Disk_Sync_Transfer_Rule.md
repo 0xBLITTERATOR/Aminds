@@ -124,14 +124,35 @@ report at face value:
 **The rule itself survived every attack and is better evidenced than this release
 first claimed.** The record is what needed the work.
 
-## What remains Francesco's
+## FROZEN 2026-09-21 — a demo ran on the board
 
-**Ratification of ADR-0031 Amendment A2** (§6.3 — it corrects a ratified
-interpretation), and **a board sitting with a demo diskette**. The host proves
-the machine no longer hangs; **whether the demo looks right is his to judge**,
-and the harness has no display sink.
+**D11 DISCHARGED** (`docs/gate4_board.md`). Francesco's words: *"il disco è
+cambiato e la demo è partita."* **Capricorn One (Cydonia) on the Raspberry Pi 4
+— the first Amiga demo to run on Aminds.**
 
-**One gap he will hit immediately:** `AM_KS_DISK_IMAGE` is hardcoded to
-`Wb13_1.adf` (`main.c:1156`), so a demo diskette must be renamed to that, and
-there is **no disk change** — a multi-disk demo cannot be handed disk 2.
-Registered **A2-R3**; not this release's to fix, and worth its own.
+It was reached by chaining three releases in one session: **R0478** named the
+diskette at build time so the sitting is attributable, **R0479** changed the
+diskette on a running machine, and **R0475** reset so the demo's own bootblock
+could run — which it cannot do from an already-booted Workbench.
+
+**Workbench's `key 880 checksum error` on the swap was the PROOF, not a fault**,
+and it was checked on the image rather than assumed: block 880 of the demo reads
+`type=202115593`, `sec_type=218958603`, checksum sum `0xc8c6c7bd`, against the
+control's `type=2`, `sec_type=1`, sum `0`. Its first bytes are demo data, not a
+filesystem. Workbench saw the new medium, read its root block and judged it
+correctly — exactly what a real Amiga does with a custom-format diskette.
+
+**ADR-0031 Amendment A2 was ratified 2026-09-21**, before the sitting.
+
+## What remains
+
+**B3 — `ratio=` while a demo runs**, which would be **the first real-software
+performance number this project has** (R-PERF1). Workbench at idle is the light
+case; a demo driving four bitplanes, the blitter and the copper is not.
+
+**And whether it renders correctly**, which is Francesco's judgement and which
+no harness here has: `tools/research/run_guest_host.c` has no display sink.
+
+*(The gap this release first reported — `AM_KS_DISK_IMAGE` hardcoded, no disk
+change — was closed by **R0478** and **R0479**, which is how the sitting above
+was possible at all.)*
