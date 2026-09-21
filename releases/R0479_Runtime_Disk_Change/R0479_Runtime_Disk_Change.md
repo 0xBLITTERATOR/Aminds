@@ -91,12 +91,40 @@ to load 4 KB of metadata. That is **R-DS2**, discharged here.
 
 ## Two things that are Francesco's
 
-**1. ADR-0059 D3 is WIDENED, and it is not slipped through.** That decision put
-the write-back *"only in `ks_on_status`"*. A swap must write the outgoing image
-back or the guest's writes are lost, so there is now a second site,
-`ks_disk_swap`. **The structural guard was TIGHTENED rather than loosened** — it
-now names both sites, so a third still fails — but the widening itself is a
-§6.3 change to a ratified decision and is his to ratify.
+**1. ADR-0059 D3 is WIDENED, and the important half of that was missed at
+first.** I described it to Francesco as *"a second write-back site"*. True, and
+the lesser half. **What R0479 really adds is a THIRD STOP POINT, at a moment the
+user chooses** — and D3's substantive guarantee is:
+
+> *"The window **[prime, t = 60 s] never contains a stop**."*
+
+D3 could promise that because both stops it knew of are at fixed points: the
+load runs before `gov_prime`, the write-back only from t = 65 s. That window is
+where **ADR-0056 D8 measures audio delivery**. `ks_field` runs from the first
+field, so a disk change in the first minute lands inside it — and the D8 block
+would have reported contaminated numbers **as though they were clean**.
+
+**Found while writing the explanation Francesco asked for, not before**, which
+is the honest provenance, and is exactly why an explanation is owed WITH a
+ratification rather than after it.
+
+**Repaired without refusing the swap.** Refusing it in that window was rejected:
+a demo that wants disk 2 in its first minute must be able to have it. Instead
+the window is anchored where D3 anchors it — at the prime — closed where the D8
+block is emitted, and a swap inside it is **counted**. The block then prints:
+
+```
+D8 CONTAMINATED: 1 disk change(s) stopped the card inside [prime, t=60s],
+which ADR-0059 D3 guarantees is stop-free - THIS READING IS NOT COMPARABLE
+WITH ONE TAKEN WITHOUT A SWAP.
+```
+
+`d8.valid` was deliberately NOT touched: D3 lists it among the things a stop's
+resume does not reset, and it belongs to another release's instrument.
+
+**The structural guard was TIGHTENED rather than loosened** — it names both
+write-back sites, so a third still fails. **What Francesco ratifies is the third
+stop point**, not merely a second write-back.
 
 **2. It has never run on hardware.** Everything above is host evidence and
 structural. The gesture, the swap and the write-back meet a real SD card for the
@@ -107,5 +135,6 @@ first time at his next sitting.
 | id | item | owner / trigger |
 |---|---|---|
 | **R-DS3** | **Direct slot selection is not implemented** — only cycling. With many diskettes on the card, reaching the tenth takes nine gestures | Francesco; trigger: a card with enough images that cycling is tiresome. Needs the AHRM keycode table read properly for F1–F10 |
+| **R-DS6** | **A disk change makes the sound go flat for about two seconds.** Convention C-SW2 (ADR-0059 D3): after a stop the audio queue is not re-primed and refills only at the elastic controller's ±2 % reach, taking about 2 s, during which *"the pitch is low by up to 2 %"*. Derived from the ratified convention, not measured here | recorded; trigger: Francesco judging it unacceptable on the board, which would make the swap a re-prime case |
 | **R-DS4** | **The swap stops the machine** for an eject, a possible write-back and a load — hundreds of milliseconds at least. `gov_prime()` re-anchors afterwards, as ADR-0059 D3's own stop does, so the loop does not then free-run; but the guest loses that wall time | recorded, no action; trigger: a guest that measures real time across a swap |
 | **R-DS5** | **No bare-metal evidence at all.** Host and structural only | Francesco; trigger: his next sitting |

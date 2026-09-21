@@ -807,6 +807,26 @@ static void put_signed(int64_t v)
  * the prime is the stage's first second of Amiga time. The self-test
  * results close the line (D8.9).
  */
+/*
+ * R0479 - THE D8 WINDOW'S OWN HONESTY.
+ *
+ * ADR-0059 D3 guarantees that "the window [prime, t = 60 s] NEVER CONTAINS A
+ * STOP", because that window is where ADR-0056 D8 measures audio delivery.
+ * D3 could guarantee it because both stops it knew about are at fixed points:
+ * the load runs before gov_prime, and the write-back only from t = 65 s.
+ *
+ * R0479 ADDS A THIRD STOP AT A TIME THE USER CHOOSES. A disk change in the
+ * first minute lands inside the protected window, and the D8 block would then
+ * report contaminated numbers as though they were clean - which is worse than
+ * the contamination, because nothing would say so.
+ *
+ * REFUSING the swap in that window was rejected: a demo that wants disk 2 in
+ * its first minute would simply be unable to have it, to protect a
+ * measurement. So the swap is allowed and THE READING DECLARES ITSELF.
+ */
+static int      g_d8_window_open;
+static uint32_t g_d8_window_swaps;
+
 static void print_d8_line(const char *tag)
 {
     const struct am_audio_rpi4_d8 *d = &g_audio.d8;
@@ -817,6 +837,16 @@ static void print_d8_line(const char *tag)
     if (!d->valid) {
         uart0_puts(" D8: no snapshot (the run did not end through guest.c)\n");
         return;
+    }
+    /* R0479: emitting the block IS the end of [prime, t=60s], so the
+     * window closes here and a later swap contaminates nothing. */
+    g_d8_window_open = 0;
+    if (g_d8_window_swaps != 0u) {
+        uart0_puts(" D8 CONTAMINATED: ");
+        put_dec((uint64_t)g_d8_window_swaps);
+        uart0_puts(" disk change(s) stopped the card inside [prime, t=60s],"
+                   " which ADR-0059 D3 guarantees is stop-free - THIS READING"
+                   " IS NOT COMPARABLE WITH ONE TAKEN WITHOUT A SWAP.");
     }
     uart0_puts(" D8 [prime, run end]: path=");
     uart0_puts(d->dma ? "dma" : "polled");
@@ -1293,6 +1323,7 @@ static void ks_quiet(void *ctx, am_storage_quiet_t *out)
 
 static am_storage_medium_view_t g_ks_view;   /* bound by ks_storage_load */
 
+
 /*
  * R0479 - THE CATALOGUE FILTER. A name is a diskette when it is not a
  * directory, ends in ".adf" or ".ADF", and does not begin with "._".
@@ -1496,6 +1527,10 @@ static void ks_on_start(void *ctx)
     /* R0463 (ADR-0059 D3): THE LOAD STOP, before the prime. */
     ks_storage_load((am_machine_t *)ctx);
 
+    /* R0479: D3 anchors the protected window at the PRIME, so this is
+     * where it opens - not at the first field, and not at t=0. */
+    g_d8_window_open = 1;
+    g_d8_window_swaps = 0u;
     gov_prime();
     am_audio_rpi4_reset_counters(&g_audio);
     g_gapo_armed = 0;
@@ -1765,6 +1800,11 @@ static void ks_disk_swap(am_machine_t *m, const char *name)
     am_status_t st;
     int rc;
 
+    if (g_d8_window_open != 0) {
+        /* Counted, not refused: see the note on g_d8_window_open. A demo that
+         * wants disk 2 in its first minute must be able to have it. */
+        g_d8_window_swaps++;
+    }
     uart0_puts("\n[R0479] disk change requested: ");
     uart0_puts(name);
     uart0_puts("\n");
