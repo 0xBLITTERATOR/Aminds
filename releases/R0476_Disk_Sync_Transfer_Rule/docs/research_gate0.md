@@ -20,20 +20,56 @@ copy is *"A Register Summary Alphabetical Order"* and states *"for ADKCON
 `node0012` this project cites for the SET/CLR bit-15 wording, exactly as our
 citations require.
 
-## Completeness: the disk chapter's neighbourhood, every node dispositioned
+## Completeness — REPAIRED AT GATE 2, and the first attempt was defective
 
-| node | title | disposition |
-|---|---|---|
-| node0011 | A Register Summary Alphabetical Order | USED — the numbering check |
-| node018F | CIAAPRA/PRB, disk selection, control and sensing | READ — no bearing on the transfer rule; confirms DSKRDY* on PA5, which the demo polls at $612 |
-| node0190 | Disk DMA Channel Control | READ — the four controlling items; states no transfer rule |
-| node0191 | DSKPTH, pointer to data | READ — no bearing |
-| node0192 | DSKLEN, length, direction, DMA enable | **DECISIVE** — the recommended method |
-| node0193 | DSKBYTR, data byte and status read | USED — WORDEQUAL is transient, "true only while the input stream matches" |
-| node0194 | ADKCON disk bits | READ — WORDSYNC is bit 10; unchanged here |
-| node0195 | DSKSYNC, disk input synchronizer | **THE SUBJECT** |
-| node0196 | disk interrupts | READ — DSKSYN bit 12 level 5, DSKBLK bit 1 level 1; unchanged |
-| node015B | sector organisation | USED — two $4489 at words 2-3 of every sector, which is what a buffer search finds |
+**The first version of this record dispositioned "the disk chapter's
+neighbourhood".** That is a *chapter-scope* boundary, which
+`docs/guides/GATE0_RESEARCH_PROTOCOL.md` A-i explicitly forbids as a substitute
+for a name-level sweep, and which A3 names as the mechanism that swallowed
+R0409's six nodes. The blind Gate 2 review found it, and it was not academic:
+**the sweep had missed node018C, which carries the strongest AHRM sentence for
+this amendment.** Repaired below by sweeping on the names DSKSYNC, WORDSYNC and
+*sync* across the corpus rather than by walking one chapter.
+
+| node | manual | title | disposition |
+|---|---|---|---|
+| node0011 | AHRM | A Register Summary Alphabetical Order | USED — the numbering check |
+| node0012 | AHRM | ADKCON (Appendix A) | **USED, added at Gate 2** — *"Enables disk read **synchronizing** on a word equal to DISK SYNC CODE"*: a start/alignment gloss, not a filter |
+| node0030 | AHRM | DSKPTH/DSKPTL | READ — pointer only, no transfer rule |
+| node0031 | AHRM | DSKLEN (Appendix A summary) | READ — corroborates node0192, adds nothing |
+| node0032 | AHRM | DSKDAT/DSKDATR | READ — the data register path, untouched here |
+| node0034 | AHRM | DSKSYNC (Appendix A summary) | **USED, added at Gate 2** — *"holds the match code for disk read **synchronization**"* |
+| node016D | AHRM | INTREQ/INTENA bit assignments | READ — DSKSYN bit 12, DSKBLK bit 1; unchanged |
+| node018C | AHRM | Floppy Disk Controller (ch. 8 opening) | **DECISIVE, added at Gate 2** — see below |
+| node018D | AHRM | Registers Used by the Disk Subsystem | READ — the register list; no transfer rule |
+| node018F | AHRM | CIAAPRA/PRB, disk selection and sensing | READ — confirms DSKRDY* on PA5, which the demo polls at `$612` |
+| node0190 | AHRM | Disk DMA Channel Control | READ — the four controlling items; states no transfer rule |
+| node0191 | AHRM | DSKPTH, pointer to data | READ — no bearing |
+| node0192 | AHRM | DSKLEN, length, direction, DMA enable | **USED** — the recommended method |
+| node0193 | AHRM | DSKBYTR, data byte and status read | USED — WORDEQUAL is transient, *"true only while the input stream matches"* |
+| node0194 | AHRM | ADKCON disk bits, Table 8-8 | **USED** (promoted at Gate 2 from "READ") — *"enables synchronizing and **starting** of DMA on disk read of a word"* |
+| node0195 | AHRM | DSKSYNC, disk input synchronizer | **THE SUBJECT** |
+| node0196 | AHRM | disk interrupts | READ — DSKSYN bit 12 level 5, DSKBLK bit 1 level 1; unchanged |
+| **node015B** | **RKM DEVICES, Appendix C** | Commodore-Amiga Disk Format | **DECISIVE, and MIS-CITED in the first attempt — see below** |
+
+### B-2: a misattributed citation, and it was mine
+
+The first version of this record cited **AHRM node015B** for *"two `$4489` at
+words 2-3 of every sector"*. **In the AHRM, node015B is
+`7 / Collision Detection / How Collisions are Determined`** — verified by
+opening the very file this record had already downloaded and never read, and
+by the mirror's own index.
+
+The claim is real, but it lives in a **different manual with its own node
+numbering**: `Devices_Manual_guide/node015B.html`, RKM Devices Appendix C,
+*"two bytes of A1* ("standard sync byte" … ) (MFM = $4489 each)"*. The project
+already distinguishes these correctly elsewhere — R0462's own Gate 0 record
+writes "RKRM node015B" — and a bare node id copied into an AHRM-scoped table is
+exactly the trap that creates.
+
+**Under Francesco's ruling of 2026-09-06 this is blocking class**, and it is
+recorded here rather than silently corrected, in a release whose entire subject
+is reading a source correctly.
 
 ## The two nodes that decide it, VERBATIM
 
@@ -101,42 +137,86 @@ the disk to be lost. Also, the last word in a disk-read DMA operation may
 not come in (that is, one less word may be read than you asked for).
 ```
 
+## The two sources that settle it WITHOUT interpretation (added at Gate 2)
+
+The first attempt led with node0192 and called it a refutation that *"needs no
+interpretation"*. **That was an overstatement, and the review was right to take
+it apart**: "search for the sector(s) that you want" can be read as searching
+the buffer for the header *info longword*, with DSKSYNC contributing only the
+word alignment the passage names. Under the old rule the buffer is still
+aligned and still searchable by header content. node0192 supports the amendment
+strongly — **by inference**, which is precisely the Family-B failure the Gate 0
+protocol warns against, applied here in the amendment's own favour.
+
+Two sources do close it outright.
+
+### RKM Devices, Appendix C — trackdisk's OWN method, and it names the sync byte
+
+> The Amiga does a **full track read** starting at a random position on the
+> track and going for slightly more than a full track read to assure that all
+> data gets into the buffer. **The data buffer is examined** to determine where
+> the first sector of data begins as compared to the start of the buffer. …
+> It can then **search past the gap for the next sync byte** and, having found
+> it, can block move the rest of the disk data.
+
+Software searches **the DMA buffer** for the **sync byte**. Under the old rule
+there is no sync byte in that buffer to find, at any offset. This is the
+sentence the amendment should have led with.
+
+### AHRM node018C — the controller's own headline claim
+
+> It can DMA an **entire track of raw MFM data** into memory in a single disk
+> revolution.
+
+Stripped marks are not *raw* MFM. And with 22 marks per revolution withheld
+while the length counter never counts them, a fixed-LENGTH whole-track read
+cannot complete within one revolution. **The old rule contradicts this sentence
+twice.**
+
 ## What Gate 0 concludes
 
-1. **Our existing citation is accurate.** The three clauses quoted in
-   `am_chipset.c` are verbatim, in order, with no omission that changes the
+1. **Our existing citation of node0195 is accurate.** The three clauses quoted
+   in `am_chipset.c` are verbatim, in order, with no omission that changes the
    sense. A citation that did not carry its claim would be blocking; this one
-   holds, and recording that is part of the finding.
+   holds.
 
-2. **But the RULE built on it is an extension beyond the text.** Clauses one and
-   two describe the START of the transfer. Clause three — the only one about
-   later matches — says the controller "will **resync**", which is word-framing
+2. **The RULE built on it is an extension beyond the text.** Clauses one and two
+   describe the START of the transfer. Clause three — the only one about later
+   matches — says the controller "will **resync**", which is word-framing
    alignment. The node nowhere says a matching word is not transferred.
 
-3. **node0192 refutes the extension outright**, and it is the stronger finding
-   because it needs no interpretation: reading a whole track and then
-   **searching** it for sectors is the manual's own **recommended** method, and a
-   search locates headers by the $4489 marks node015B puts at words 2-3 of every
-   sector. A controller stripping every match would make the recommended method
-   impossible.
+3. **Three independent statements converge against the old rule**, in the order
+   they should be weighed: RKM Devices Appendix C (searches the buffer for the
+   sync byte), AHRM node018C (*raw* MFM, one revolution), and node0192's
+   recommended method as corroboration. node0012, node0034 and node0194 each
+   gloss WORDSYNC as a **start/alignment** mechanism; **not one source in the
+   corpus describes it as a filter.**
 
-4. **node0193 is consistent**: WORDEQUAL is a transient status bit, "true only
-   while the input stream matches the sync register (as little as two
-   microseconds)" — a thing to poll, not a gate that re-closes.
+4. **node0193 is consistent**: WORDEQUAL is transient, *"true only while the
+   input stream matches the sync register (as little as two microseconds)"* — a
+   thing to poll, not a gate that re-closes.
 
-5. **No new architecture and no new CPU state.** One term of one acceptance test
-   in one function; the Gate Model Policy's escalation trigger is not met. What
+5. **WHY OUR KICKSTART WAS IMMUNE — MEASURED, NOT REASONED.** The first attempt
+   asserted that *"trackdisk.device reads a sector at a time and never searches
+   a buffer"*. **That was invented (§6.4), and RKM Devices Appendix C above says
+   the opposite about real trackdisk.** The true reason is already measured in
+   this repository: R0462's Gate 4 host run records *"ADKCON reads `$1100` all
+   run — **WORDSYNC (bit 10) is never set**"*, so Kickstart 1.3's trackdisk on
+   this path never enters the amended branch at all.
+
+6. **No new architecture and no new CPU state.** One term of one acceptance test
+   in one function. The Gate Model Policy's escalation trigger is not met; what
    IS required is Francesco's ratification, because it amends a ratified
-   interpretation (§6.3).
+   interpretation (§6.3). The blind Gate 2 review was run anyway, under his
+   standing rule, and it is the reason this record has a second version.
 
 ## Second family: cross-checks, weighted below the source
 
-Not consulted for the decision and not needed for it, the primary source being
-explicit. Recorded so the absence is deliberate: WinUAE and vAmiga remain
+Not consulted for the decision and not needed for it. WinUAE and vAmiga remain
 hypothesis-grade under the standing policy and would not be admissible against
-node0192 in any case.
+node018C or RKM Appendix C in any case.
 
 **The empirical observation is NOT treated as a source.** Capricorn One hanging
-is what sent this release looking, and it is reported as evidence that the model
-diverges from real hardware — but the decision rests on node0192 and node0195,
-which is the order §4.3.1 requires.
+is what sent this release looking, and it is evidence that the model diverges
+from real hardware — but the decision rests on the corpus, which is the order
+§4.3.1 requires.

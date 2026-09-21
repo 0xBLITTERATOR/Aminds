@@ -3467,14 +3467,21 @@ am_status_t am_chipset_custom_read_effect(am_chipset_t *chipset, uint8_t reg,
  * presented level itself when it does - a new CALLER of ADR-0023
  * Decision 3's second derivation point, not a third point.
  *
- * WHAT A WORD IS ACCEPTED FOR TRANSFER, node0195 transcribed: with
- * ADKCON.WORDSYNC clear, every word; with it set, "no data is
- * transferred until a word is found in the input stream that matches the
- * word in the DSKSYNC register", "DMA will start with the following word
- * from the disk", and "the controller will resync every time the word
- * match is found" - so a matching word is a SYNC MARKER and is never
- * itself transferred while WORDSYNC is on, and that one rule reproduces
- * all three of the source's clauses.
+ * WHAT A WORD IS ACCEPTED FOR TRANSFER (R0476, ADR-0031 Amendment A2 -
+ * THIS PARAGRAPH PREVIOUSLY STATED THE OPPOSITE and is the public
+ * contract R0476's own first sweep missed, caught at its Gate 2 review):
+ * with ADKCON.WORDSYNC clear, every word. With it set, the GATE opens
+ * ONCE - "no data is transferred until a word is found in the input
+ * stream that matches the word in the DSKSYNC register" (node0195), and
+ * the word that opens it is not itself transferred because "DMA will
+ * start with the following word from the disk" (node0195). ONCE OPEN,
+ * EVERY WORD IS TRANSFERRED, A FURTHER MATCH INCLUDED: node0195's third
+ * clause says only that the controller "will resync", which is
+ * word-framing alignment, and never that a matching word is withheld.
+ * RKM Devices Appendix C settles it without interpretation - the Amiga
+ * "does a full track read ... The data buffer is examined ... It can
+ * then search past the gap for the next sync byte" - a search of the
+ * DMA buffer for a $4489 that must therefore be in it.
  *
  * WHERE AN ACCEPTED WORD GOES (R0464, ADR-0031 Amendment A1, A1.2 item
  * 4): into the THREE-WORD FIFO, when the controller is armed in the READ

@@ -1,5 +1,9 @@
 # ADR-0031 — Disk DMA: the controller on the three fixed slots
 
+> **Amendment A2 (R0476, PROPOSED 2026-09-21) governs the WORDSYNC transfer
+> rule wherever the text below disagrees with it — Decision 3's "RESYNCS on
+> every later match" and Decision 6's WORDSYNC framing in particular.**
+>
 > **RATIFIED Amendment A1 (R0464, revision 6, ratified by Francesco
 > 2026-09-16) — the controller FIFO and the controller's own write
 > serializer clock — at the end of this file.** It amends decisions 1–4 and
@@ -1103,10 +1107,33 @@ Clauses one and two both describe **the start** of the transfer. Clause three,
 the only one about later matches, says **resync** — word-framing alignment. The
 node nowhere says a matching word is not transferred. R0416's rule extends
 clause two's start-behaviour to every subsequent match, and the transcription's
-own words admit the collapse: *"transcribed into ONE rule… That single rule
+own words admit the collapse — in `include/aminds/am_chipset.h`, the PUBLIC
+CONTRACT for the very function this amends, which A2's first draft quoted
+without naming and then left stating the repealed rule (repaired at Gate 2): *"transcribed into ONE rule… That single rule
 reproduces all three of the source's clauses."*
 
-**The source refutes the extension one node away.** node0192, DSKLEN:
+**Three sources refute the extension, in the order they should be weighed.**
+The first attempt filed only the third of them and called it a refutation that
+*"needs no interpretation"*; the blind Gate 2 review took that apart, correctly,
+and the evidence is re-ranked here.
+
+**(1) RKM Devices, Appendix C — trackdisk's OWN method, naming the sync byte:**
+
+> The Amiga does a **full track read** … **The data buffer is examined** to
+> determine where the first sector of data begins … It can then **search past
+> the gap for the next sync byte** and, having found it, can block move the rest
+> of the disk data.
+
+Software searches **the DMA buffer** for the **sync byte**. Under the old rule
+there is none in it to find, at any offset. This needs no interpretation.
+
+**(2) AHRM node018C, the controller's headline claim:** *"It can DMA an **entire
+track of raw MFM data** into memory in a single disk revolution."* Stripped marks
+are not *raw* MFM; and with 22 marks per revolution withheld while the length
+counter never counts them, a fixed-LENGTH whole-track read cannot complete inside
+one revolution. The old rule contradicts this twice.
+
+**(3) node0192, DSKLEN — strong corroboration, by inference:**
 
 > The **recommended method** of reading from the disk is to **read an entire
 > track into a buffer and then search for the sector(s) that you want**. Using
@@ -1114,23 +1141,45 @@ reproduces all three of the source's clauses."*
 > the data. With this process you need to read from the disk only once for the
 > entire track.
 
-A search of that buffer finds sector headers **by** their $4489 marks — node015B
-puts two of them at words 2–3 of every sector. A controller that withheld every
-match would make the manual's **own recommended method impossible**, and would
-leave clause three doing work the manual assigns to word alignment.
+A search of that buffer finds sector headers **by** their $4489 marks — **RKM
+Devices Appendix C** (`Devices_Manual_guide/node015B`, *not* AHRM node015B,
+which is collision detection: the first draft of this amendment mis-cited it and
+the review caught it) puts two of them at words 2-3 of every sector. A
+controller that withheld every match would leave clause three doing work the
+manual assigns to word alignment.
+
+**Strictly, (3) supports A2 by inference rather than closing it**: "search for
+the sector(s) you want" could mean searching for the header info longword, which
+the old rule still permits. (1) and (2) are what close it.
 
 **And it was observed before it was read.** Capricorn One (Cydonia) reads a whole
 raw track under WORDSYNC, then scans its buffer for $4489, skipping a run of them
 to reach the header — node0192's method exactly. Under the old rule it scanned
 for ever. That is the R-DEMO1 hang, and it is the class of hang that would afflict
 **every custom trackloader**, which is essentially every demo and game of the era.
-Workbench is immune because trackdisk.device reads a sector at a time and never
-searches a buffer, which is why the defect survived a booting machine.
+**Our Kickstart was immune for a MEASURED reason, not the one first written
+here.** The first draft said *"trackdisk.device reads a sector at a time and
+never searches a buffer"* — invented (§6.4), and RKM Devices Appendix C above
+says the opposite of real trackdisk. The true reason is already in this
+repository: R0462's Gate 4 host run records *"ADKCON reads `$1100` all run —
+**WORDSYNC (bit 10) is never set**"*, so Kickstart 1.3 on this path never enters
+the amended branch at all. That is why the defect survived a booting machine.
 
 ### A2.2 — The decision (Decision 6's WORDSYNC rule, amended)
 
-1. **The gate opens once, and only once per arming.** While
-   `dsk_synced == 0`, no word is transferred — node0195 clause one.
+1. **The gate is `dsk_synced`, and while it is 0 no word is transferred** —
+   node0195 clause one.
+   **ITS LIFETIME IS NOT "per arming", and A2's first draft wrongly said it
+   was.** `dsk_synced` is deliberately NOT cleared at arming
+   (`am_chipset.c:2085-2093`, its own comment); it clears only at a bit-15-clear
+   DSKLEN write and at completion, and it is set at EVERY match — even with
+   WORDSYNC clear, even while disarmed, the input path being ungated by design.
+   **ADR-0061's register already carries this as S-1**: *"`dsk_synced` is set at
+   idle sync matches and kept at arming, so … a WORDSYNC read can start at
+   once."* A2 promotes `dsk_synced` from a status flag to **the gate**, so S-1's
+   consequence grows with it: a gate left open by an idle match means a WORDSYNC
+   read can begin un-framed, and the buffer then carries none of the alignment
+   node0192 attributes to DSKSYNC. Rowed as **A2-R4**.
 2. **The word that opens the gate is not itself transferred**, because
    "DMA will start with the following word from the disk" — clause two.
    In the model this is not a special case: `dsk_synced` is still 0 when the
@@ -1171,6 +1220,21 @@ interpretation had been frozen as an acceptance criterion in two places, which
 is exactly what acceptance criteria are for and exactly why changing one must be
 visible.
 
+**AND THE SWEEP THAT FOUND THEM WAS INCOMPLETE — the claim above, in its first
+draft, was false.** It missed `include/aminds/am_chipset.h`, the public contract
+for the very function being amended, which went on stating the repealed rule.
+The blind Gate 2 review found it; it is repaired, and the miss is recorded
+rather than quietly fixed, because "I swept for the rule" was an assertion this
+release made about its own rigour and did not earn.
+
+**A third gap the same review found:** no test anywhere exercised a
+**WORDSYNC-ON** read through the R0462 drive layer — `test_disk_drive.c` writes
+ADKCON with bit 15 clear, which is a CLEAR, so every drive-level read ran with
+the gate wide open. `group_d_read_wordsync` closes it: a whole-track read with
+the gate in play, asserting that the first transferred word is itself a `$4489`
+(the second of the pair) and that every later mark reaches RAM. Three of its
+assertions fail under the repealed rule, verified by mutation.
+
 ### A2.5 — Alternatives rejected (§7.5)
 
 - **(A) Leave the rule and treat the demo as unsupported** — rejected. The
@@ -1189,6 +1253,11 @@ visible.
 |---|---|---|---|
 | **A2-R1** | "Resync" is implemented as a no-op because this model has no bit-level shifter; word framing cannot drift here | disclosed limit | Historical Validation; trigger: a bit-level disk serializer, or software that depends on recovering from a framing slip |
 | **A2-R2** | The fix is verified on the HOST against one demo and the full suite. **No bare-metal capture exists yet**, and whether the demo renders correctly is Francesco's to judge on the board | evidence limit | Francesco; trigger: a board sitting with a demo diskette |
+| **A2-R4** | **The gate's lifetime is not "per arming".** `dsk_synced` survives arming and is set at every match, including idle ones while disarmed — ADR-0061 **S-1**. Promoting it to the gate enlarges S-1's consequence: a WORDSYNC read can begin un-framed, carrying none of the alignment node0192 attributes to DSKSYNC | disclosed limit, inherited and now larger | Historical Validation; trigger: software whose first sector after a WORDSYNC read is mis-framed, or a bit-level serializer |
+| **A2-O1** | **Length and DSKBLK timing CHANGE, and it is a win.** Sync words now consume LENGTH, so a WORDSYNC read of N words consumes exactly N arrivals where it previously consumed N plus the number of matches. DSKBLK therefore fires earlier in the stream and at a different rotational position — **which is what lets a fixed-length raw-track read fit one revolution, as node018C requires** | changed observable | recorded, no action |
+| **A2-O2** | **ADR-0036 D6 slot observable.** A read slot is taken only when the FIFO holds a word, so disk read slots are now taken at matches too: blitter and Copper slot availability during a WORDSYNC read changes. A1.2 item 8 recorded the symmetric write-side observable; this is its read-side twin | changed observable | Historical Validation; trigger: a timing divergence measured during WORDSYNC reads |
+| **A2-O3** | **C-F1/C-F2 reachability re-affirmed, not assumed.** Admission now runs at the full arrival rate under WORDSYNC, which is what A1's sweep model already assumed, so A1.7's conditions stand unchanged | re-affirmation | none |
+| **A2-O4** | **DSKBYTR, WORDEQUAL, `dsk_dat` and DSKSYN are UNCHANGED.** Every arriving word still loads the data register and still sets DSKBYT, matched or not; M-6 is untouched; DSKSYN still fires on every match independent of WORDSYNC | explicitly unchanged | none — stated because every reader will ask |
 | **A2-R3** | `AM_KS_DISK_IMAGE` is hardcoded to `Wb13_1.adf`, so any other diskette must be renamed, and there is no disk change — a multi-disk demo cannot be given disk 2 | gap, not this release's | Historical Validation; trigger: a demo or game that asks for a second diskette |
 
 ### A2.7 — What Francesco is asked to ratify

@@ -929,9 +929,15 @@ static void test_group3_read_dma(void)
 }
 
 /* ================================================================== *
- * GROUP 4 - WORDSYNC: discard until match, start with the FOLLOWING
- *           word, resync at every later match, and DSKSYN's
- *           INDEPENDENCE from WORDSYNC
+ * GROUP 4 - WORDSYNC: THE GATE OPENS ONCE. Discard until the first
+ *           match, start with the FOLLOWING word, and thereafter
+ *           transfer EVERY word - a later match included, because
+ *           "resync" is word-framing alignment and not a re-closing of
+ *           the gate (R0476, ADR-0031 Amendment A2). DSKSYN stays
+ *           INDEPENDENT of WORDSYNC throughout.
+ *
+ *           This banner used to end "resync at every later match",
+ *           which read as the repealed rule.
  * ================================================================== */
 static void test_group4_wordsync(void)
 {

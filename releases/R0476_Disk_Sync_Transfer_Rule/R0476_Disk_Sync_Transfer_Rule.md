@@ -53,9 +53,13 @@ because it needs no interpretation:
 A search finds headers **by** their `$4489` marks. A controller that stripped
 them all would make the manual's own recommended method impossible.
 
-**Why Workbench booted anyway:** trackdisk.device reads a sector at a time and
-never searches a buffer, so the rule was invisible to it. Every *custom*
-trackloader searches — which is essentially every demo and game of the era.
+**Why our Workbench booted anyway — measured, not reasoned.** This document
+first said *"trackdisk.device reads a sector at a time and never searches a
+buffer"*. **That was invented (§6.4), and RKM Devices Appendix C says the
+opposite of real trackdisk** — it does full-track reads and searches the buffer
+for the sync byte. The true reason is already in this repository: R0462's Gate 4
+host run records *"ADKCON reads `$1100` all run — **WORDSYNC is never set**"*, so
+Kickstart 1.3 never enters the amended branch at all.
 
 ## The change
 
@@ -83,11 +87,42 @@ rather than by remembering where it lived — the second one was a surprise.
 | criterion | result |
 |---|---|
 | **D1–D6** the rule, clause by clause | host tests, all passing |
-| **D7** host `verify`, count **reconciled** | **rc=0, 29,508 `[PASS]`, 0 `[FAIL]`** — **unchanged**, which is the point: this release amends assertions rather than adding them, so a *rise* would have meant something crept in |
+| **D7** host `verify`, count **reconciled** | **rc=0, 29,518 `[PASS]`, 0 `[FAIL]`**. It was 29,508 — unchanged — while this release only *amended* assertions; the **+10** is exactly `group_d_read_wordsync`'s own CHECKs, added after Gate 2 |
 | **D8** cross | build rc=0, `kernel8.img` **884,372 bytes**; cross `verify` rc=0, 40 `[PASS]` |
 | **D9** the demo boots past the defect | **`$67A` loop gone.** Head reaches **cylinder 42**, **motor off** (loading finished), `bplcon0=$4000` — **four bitplanes** — `intena=$6060` (VERTB + BLIT + EXTER), PC spread across `$65C`, `$944`, `$22A28`, `$58EF0` |
-| **D10** the control does not regress | **IDENTICAL, not merely passing**: `frame=1178 cck=83495874 pc=$00FC0F94 dmacon=$03F0 bplcon0=$A302`, same dominant-PC count of 28,712,135 — bit-for-bit the pre-change state |
+| **D10** the Workbench control | identical: `frame=1178 cck=83495874 pc=$00FC0F94 dmacon=$03F0 bplcon0=$A302`. **But this is VACUOUS and was first reported here as strong evidence — it is not.** Kickstart never sets WORDSYNC, so it never enters the changed branch, and identity is the expected output of a no-op |
+| **D12** a whole-track read with WORDSYNC **ON**, through the drive | **the real non-regression evidence, and it did not exist before**: the first transferred word is itself a `$4489`, every later mark reaches RAM, the buffer is the track from the word after the first match, unbroken |
+| **D13** D12 shown to bite | **three of its assertions FAIL** under the repealed rule, verified by mutation and the tree restored |
 | **D11** it renders, on the board | **Francesco's** |
+
+## Gate 2: an independent blind review, and it broke the paperwork in six places
+
+The review's verdict is **PASS WITH CONDITIONS**. It tried to break the rule —
+corpus, code, mutation, full suite — and could not. **It broke the record**, and
+every finding was confirmed here by reading the sources rather than taking the
+report at face value:
+
+- **The public contract still stated the repealed rule.** `am_chipset.h`'s block
+  documenting this very function. **Which also falsified two of this release's
+  own claims** — "no public surface moves", and that the rule had been *swept*
+  for. Repaired, and recorded rather than quietly fixed.
+- **A misattributed citation — blocking class.** This release cited **AHRM
+  node015B** for the sector layout. AHRM node015B is *"Collision Detection"*. The
+  claim lives in **RKM Devices Appendix C**, a different manual with its own node
+  numbering. I had downloaded the file and never opened it.
+- **The Gate 0 sweep was chapter-scoped**, which the research protocol forbids —
+  and it cost the strongest AHRM sentence available, node018C's *"an entire track
+  of **raw MFM data** … in a single disk revolution"*.
+- **The evidence was ranked wrongly.** node0192 was called a refutation needing
+  "no interpretation"; it supports the amendment by *inference*. **RKM Appendix C
+  is what closes it**: trackdisk itself *"search[es] past the gap for the next
+  sync byte"* — in the DMA buffer.
+- **The Workbench-immunity reason was invented**, and the corpus contradicts it.
+- **D10 was vacuous**, and the real gap — no WORDSYNC-ON drive-level test
+  anywhere — was invisible behind it.
+
+**The rule itself survived every attack and is better evidenced than this release
+first claimed.** The record is what needed the work.
 
 ## What remains Francesco's
 
