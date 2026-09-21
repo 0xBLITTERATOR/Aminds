@@ -914,6 +914,51 @@ int am_storage_status(const am_storage_medium_view_t *medium, int window_open)
  * am_storage_writeback keeps its exact contract as the whole-span call, so
  * ADR-0059 D5's callers are untouched.
  */
+int am_storage_write_sectors(const am_storage_blockdev_t *bd,
+                             const am_storage_medium_view_t *medium,
+                             uint32_t first_sector, uint32_t count)
+{
+    uint32_t k;
+    uint32_t run_first;
+    uint32_t run_len;
+
+    if (bd == NULL || bd->write == NULL || medium == NULL
+            || medium->bytes == NULL) {
+        return AM_STORAGE_ERR_ARGUMENT;
+    }
+    if (!g.loaded) {
+        return AM_STORAGE_ERR_NOT_LOADED;
+    }
+    /* The recorded list is the WHITELIST: a range outside it is refused, so
+     * no LBA this function writes can be one the load did not read the file
+     * from. A load that recorded fewer sectors than the image holds refuses
+     * everything past its end rather than guessing. */
+    if (count == 0u || first_sector >= g.n_sectors
+            || count > (g.n_sectors - first_sector)) {
+        return AM_STORAGE_ERR_ARGUMENT;
+    }
+
+    run_first = first_sector;
+    run_len = 1u;
+    for (k = first_sector + 1u; k <= first_sector + count; k++) {
+        int extends = (k < first_sector + count)
+                   && (g.sectors[k] == g.sectors[k - 1u] + 1u);
+
+        if (extends) {
+            run_len++;
+            continue;
+        }
+        /* one LBA-contiguous run: one device write (one CMD25 on the card) */
+        if (bd->write(bd->dev, g.sectors[run_first],
+                      medium->bytes + (size_t)run_first * 512u, run_len) != 0) {
+            return AM_STORAGE_ERR_WRITE;
+        }
+        run_first = k;
+        run_len = 1u;
+    }
+    return AM_STORAGE_OK;
+}
+
 static int writeback_body(const am_storage_blockdev_t *bd,
                           const am_storage_env_t *env,
                           const am_storage_medium_view_t *medium,

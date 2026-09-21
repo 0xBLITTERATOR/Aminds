@@ -1,41 +1,30 @@
-# The target session — one boot chain, five releases
+# The next target session — the two benchmarks
 
-**2026-09-21.** Read §0 and §1 before touching anything. §1 is the one that can
-cost you data.
+**2026-09-21, evening.** Francesco set them: ***"il 100% fisso sulla demo e il
+100% fisso dopo la scrittura su disco."*** Two releases answer them, both
+verified on the host, **neither yet run on the board**. One image, one short
+session.
 
----
-
-## 0. What is in this image, and what is only proposed
-
-| | release | what it proves | state |
+| | release | what changed | the number that decides |
 |---|---|---|---|
-| **A** | **R0475** | Ctrl-Amiga-Amiga resets, the keyboard survives, **and `ratio=` stays at 100** — the part that failed last time | ratified |
-| **B** | **R0476** | **an Amiga demo runs** | ADR-0031 A2 **ratified** |
-| **C** | **R0479** | **Ctrl + Left-Amiga + Left-Alt changes the diskette** while the machine runs | **NOT ratified** (§6.3) |
-| **D** | **R0480** | **what the guest writes reaches the card immediately** — power off whenever you like | **NOT ratified** (§6.3) |
-| — | R0478 | the diskette is named at build time | ratified, used below |
+| **1** | **R0481** | Paula's countdown fast path — about a quarter of the machine's cost on a four-channel demo, removed with every bit of audio state proved identical | **`ratio=100` through the demo's frames 9250–10250**, where it read **87** |
+| **2** | **R0482** | a disk commit is one block write by LBA; no line per commit; the periodic write-back retired | **`ratio=100` through a guest write**, and **`wt_max_stop_us`** — projected ~3,300, was 35,000 |
 
-**C and D are architecture you have not ratified.** They are in the image
-because a sitting is the scarcest thing this project has and because you cannot
-judge them without running them. Nothing forces you to ratify them afterwards.
+**ADR-0059 Amendment A3 (R0482) is PROPOSED and not ratified.** Running it does
+not commit you to ratifying it. R0481 moves no ADR.
 
 ---
 
-## 1. WORK ON COPIES — this is the one warning that matters
+## 1. WORK ON COPIES
 
-**R0480 writes to the card whenever the guest writes**, where before it wrote
-rarely and late. That is the point of it — and it means a defect in it damages a
-diskette image instead of merely failing.
-
-**So: copy your `.adf` files to the card. Keep the originals somewhere the Pi
-cannot reach.** If anything goes wrong you lose a copy and we learn something.
-
-*(A `sha256sum` of each original before you start costs you ten seconds and
-settles any later argument about whether an image changed.)*
+Unchanged and still the one warning that matters: write-through writes to the
+card whenever the guest writes. **R0482 also changes HOW** — straight to the
+sectors' LBAs, no longer through the filesystem layer — so a defect here damages
+an image rather than merely failing. Copies on the card; originals elsewhere.
 
 ---
 
-## 2. Build and copy — one image, one command
+## 2. Build and copy
 
 ```sh
 cd /home/francesco/projects/Aminds
@@ -43,91 +32,59 @@ git pull
 cmake -B build-rpi4-kickstart -S src/hal/rpi4 \
       -DCMAKE_TOOLCHAIN_FILE="$(pwd)/tools/rpi4-baremetal.toolchain.cmake" \
       -DAMINDS_KICKSTART_ROM=/home/francesco/Amiga_ROM/Kickstart_v1.3_Rev_34.005_A500.rom \
-      -DAMINDS_IMAGE_NAME=r0480-session \
+      -DAMINDS_IMAGE_NAME=r0482-bench \
       -DAMINDS_DISK_IMAGE=Wb13_1.adf
 cmake --build build-rpi4-kickstart -j4
 ```
 
-Copy `build-rpi4-kickstart/kernel8.img` onto the card's FAT boot partition.
+Copy `build-rpi4-kickstart/kernel8.img` to the card's FAT boot partition. The
+card keeps both diskettes in `/aminds/disks/` as it has them now.
 
-**On the card, in `/aminds/disks/`, put BOTH:**
-- `Wb13_1.adf` — the **original** Workbench (not R0470's prepared one)
-- the demo, under its own name, e.g. `Capricorn One (Cydonia).adf`
+**The banner must read** `=== Aminds IMAGE: r0482-bench [... disk=Wb13_1.adf] ===`.
 
-**The banner must read:**
-
-```
-=== Aminds IMAGE: r0480-session [... disk=Wb13_1.adf] ===
-```
-
-If it says anything else, the flags did not take and the session cannot be
-attributed.
-
-**Bench, power, grounds: unchanged. Keyboard into the Pico. Do NOT reflash the
-RP2040** — its firmware is untouched by all five releases.
+Bench, power, grounds: unchanged. Keyboard in the Pico. **Do not reflash the
+RP2040.**
 
 ---
 
-## 3. The chain, in order — each step sets up the next
+## 3. The session
 
-### A — the reset (R0475)
+### Step 1 — the write benchmark (R0482)
 
-Boot, let it settle past `t=15s`, press **Ctrl + Left-Amiga + Right-Amiga**,
-keep capturing for 60 s and **type something** partway through.
+Boot to Workbench, open a Shell, and write a few times:
 
-| # | look for | why it decides |
-|---|---|---|
-| **A1** | a line `MACHINE TIME REWOUND (reset)` | the loop says a reset happened instead of leaving it to be inferred |
-| **A2** | the next `t=` line within seconds, not after a minute of silence | the status window was stale last time; 75 s had no lines at all |
-| **A3** | **`ratio=` back to 100** and staying | **this is the whole of A.** Last time it sat at 115–126 for a minute: the governor had stopped pacing |
-| **A4** | it returns to the insert-disk hand, typing still works | the fix must not undo what already passed |
-
-### D — persistence, and it answers your own question
-
-**This is the one you asked for: what happens if you switch off after writing.**
-
-1. Boot to Workbench, open a **Shell** (System drawer).
-2. Type: `echo test >df0:aminds.txt` then `dir df0:` — the file is listed.
-3. **Immediately switch the Pi off.** No wait, no ceremony. Within seconds.
-4. Power on again, open a Shell, `dir df0:`.
+```
+makedir df0:bench1
+makedir df0:bench2
+echo >df0:bench.txt "test"
+```
 
 | # | look for | meaning |
 |---|---|---|
-| **D1** | a line `[R0480] write-through: the guest committed a track` right after the write | the card was touched when the guest wrote |
-| **D2** | **`aminds.txt` is still there after the power cycle** | **this is the release.** With the old code it would be GONE — nothing reached the card before t=65s at all |
-| **D3** | `ratio=` and the audio across the write | the stop should be a few ms and inaudible. **A pitch dip here is a finding** — record it |
+| **W1** | **NO `[R0480] write-through` line and NO `storage: written` line** | correct — they are gone on purpose; a line per commit was a third of the cost |
+| **W2** | on the next status line, **`wt_commits` and `wt_sectors` above 0** | the guest's writes reached the card |
+| **W3** | **`wt_failures=0`** | **if this is not 0, stop and tell me** — it means guest data is in RAM and not on the card |
+| **W4** | **`wt_max_stop_us`** | **the benchmark's own number.** Projected ~3,300; it was 35,000. Anything under ~19,967 (one field) is absorbed |
+| **W5** | **`ratio=100`** on the status lines during and after the writes | **this is benchmark 2** |
+| **W6** | power off at once, power on, `dir df0:` — the three entries are there | persistence must not have been traded for speed |
 
-**If D2 fails, stop and tell me.** Everything after this point assumes writes
-are safe.
+### Step 2 — the demo benchmark (R0481)
 
-### C — changing the diskette (R0479)
-
-With Workbench running, press **Ctrl + Left-Amiga + Left-Alt**.
-
-| # | look for | meaning |
-|---|---|---|
-| **C1** | `[R0479] disk change requested:` naming the **demo** | the catalogue was built from the card, in the listing's order |
-| **C2** | `[R0479] inserted:` and the machine still alive | eject, load and insert all worked |
-| **C3** | press it again: it cycles back to `Wb13_1.adf` | the catalogue wraps |
-| **C4** | **the `._` files are never named** | macOS resource forks are skipped, as they must be |
-
-### B — the demo runs (R0476)
-
-With the demo diskette now in, press **Ctrl + Left-Amiga + Right-Amiga** to
-reboot from it.
+**Ctrl + Left-Amiga + Left-Alt** to change to the demo, then
+**Ctrl + Left-Amiga + Right-Amiga** to boot it. Let it run **at least 210
+seconds** — the heavy phase is at `t=185–205s`.
 
 | # | look for | meaning |
 |---|---|---|
-| **B1** | the drive seeks **well past cylinder 1** and the motor eventually stops | it is loading. On the host it reached cylinder 42 |
-| **B2** | **something on screen beyond the first frame** | **this is the release.** On the host the demo opened a four-bitplane display with blitter and vblank interrupts live |
-| **B3** | `ratio=` while it runs | **the first real-software performance number this project has.** Below 100 is a finding, not a fault — record it (**R-PERF1**) |
+| **D1** | the swap prints `[R0479] inserted:` with **no `refused not-due`** | the swap now uses the write-through path |
+| **D2** | **`ratio=100` at `t=185s` … `t=205s`** (frames 9250–10250) | **this is benchmark 1.** It read 97, 88, 87, 87, 89. Projected capacity there is now ~1.14× |
+| **D3** | `ratio=100` at `t=315s` onward (the raster-wait phase) | it read 96–97; projected ~1.16× |
+| **D4** | **no `ratio` above 100 anywhere** | the sprint to 114 was the machine repaying a deficit; with no deficit there is nothing to repay |
+| **D5** | does it LOOK and SOUND smooth? | yours alone to judge |
 
-**What the host cannot tell us, and is why B exists:** whether it **looks
-right**. Colours, scrolling, sprites, music — that is your judgement.
-
-**If it hangs**, a `pc=` pinned at the same address across several status lines
-is the loop it is stuck in, and that address alone is usually enough for me to
-disassemble it here.
+**If D2 still reads below 100**, the number it reads is the finding: the
+projection rests on a host proxy (factor ~5.2, range 5.0–5.4), and the next
+levers are already ranked — Denise ~21 %, the line-mode blitter ~14 %.
 
 ---
 
@@ -135,32 +92,25 @@ disassemble it here.
 
 | case | outcome | notes |
 |---|---|---|
-| A1 `MACHINE TIME REWOUND` | | |
-| A2 no long silence | | |
-| **A3 `ratio=` back to 100** | | |
-| A4 reset + typing still work | | |
-| D1 write-through line appears | | |
-| **D2 the file SURVIVES power-off** | | |
-| D3 no audible dip on a write | | |
-| C1 the swap names the demo | | |
-| C2 inserted, machine alive | | |
-| C3 it cycles and wraps | | |
-| C4 `._` files never named | | |
-| B1 it seeks and the motor stops | | |
-| **B2 something is on screen** | | |
-| B3 `ratio=` under a demo | | |
+| W1 no per-commit lines | | |
+| W2 `wt_commits` / `wt_sectors` > 0 | | |
+| **W3 `wt_failures=0`** | | |
+| **W4 `wt_max_stop_us` =** | | |
+| **W5 `ratio=100` through the writes** | | |
+| W6 the entries survive power-off | | |
+| D1 swap without `refused` | | |
+| **D2 `ratio` at t=185–205s =** | | |
+| D3 `ratio` at t=315s+ = | | |
+| D4 no `ratio` above 100 | | |
+| D5 smooth to eye and ear | | |
 
-**Capture the whole UART session to a file, clean run or not.** And note which
-`.adf` copies you used, so a hash can settle what changed.
-
-**No row above has an expected value that is also the signature of a broken
-system.** That rule cost three sittings once.
+**Capture the whole UART session to a file.**
 
 ---
 
-## 5. Known and NOT faults — ignore these
+## 5. Known and NOT faults
 
-- `uart_rx_overruns=2`, flat — **R-RS6**, the SD-card load. Not a fault.
-- A `D8 CONTAMINATED:` line **if you change disks in the first minute** — that
-  is R0479 declaring it, working as intended.
-- The demo's own `ADKCON=$1500` with WORDSYNC set — the demo's doing, correct.
+- `uart_rx_overruns=2`, flat — **R-RS6**, only when a device is attached at boot.
+- Workbench's *"key 880 checksum error"* on the swap — correct: the demo
+  diskette has no AmigaDOS root block.
+- A `D8 CONTAMINATED:` line if you change disks in the first minute.

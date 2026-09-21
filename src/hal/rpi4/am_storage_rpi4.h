@@ -218,6 +218,38 @@ int am_storage_writeback_span(const am_storage_blockdev_t *bd,
                               uint32_t span_off, uint32_t span_len,
                               uint64_t stop_start_us);
 
+/*
+ * R0482 - WRITE THE CHANGED SECTORS STRAIGHT TO THEIR LBAs.
+ *
+ * R0480's write-through went through FatFs and the board measured a single
+ * 512-byte commit at 35 ms. A host count of what stood behind it: 25 block
+ * reads (the mount, the /aminds/disks walk, guard 2, the FAT walk for the
+ * seek - ALL REPEATED AT EVERY COMMIT) and 2 block writes, one of them a
+ * directory entry whose contents cannot have changed, because an in-place
+ * write alters neither the file's size nor its chain.
+ *
+ * The load already records the LBA of every one of the file's sectors, in file
+ * order, and that list IS guard 2's whitelist. So this writes sectors
+ * [first, first+count) of the medium to the LBAs the load recorded for them,
+ * merging LBA-contiguous sectors into one device write, and touches nothing
+ * else: no mount, no open, no FAT, no directory, no print, no hash.
+ *
+ * WHAT IT RELIES ON, stated rather than assumed:
+ *   - the file's chain cannot change while the machine runs: this unit is the
+ *     card's only writer and never extends, truncates or creates;
+ *   - a card physically swapped under power is not silently corrupted: a
+ *     re-inserted card is in its idle state and answers no write until it has
+ *     been re-initialised, which this driver never does, so the write fails
+ *     and is COUNTED rather than landing on a stranger's sectors.
+ *
+ * Returns AM_STORAGE_OK, AM_STORAGE_ERR_NOT_LOADED, AM_STORAGE_ERR_ARGUMENT
+ * for a range outside the recorded list, or AM_STORAGE_ERR_WRITE with the
+ * device's own code left in the block device for the caller to report.
+ */
+int am_storage_write_sectors(const am_storage_blockdev_t *bd,
+                             const am_storage_medium_view_t *medium,
+                             uint32_t first_sector, uint32_t count);
+
 int am_storage_writeback(const am_storage_blockdev_t *bd,
                          const am_storage_env_t *env,
                          const am_storage_medium_view_t *medium,

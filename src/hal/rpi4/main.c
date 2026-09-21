@@ -1362,6 +1362,9 @@ static uint32_t g_wt_commits;         /* write-through stops so far        */
 static uint32_t g_wt_sectors;         /* sectors written by them           */
 static uint32_t g_wt_failures;        /* stops that did not reach the card */
 static int      g_wt_armed;           /* a diskette is in and the shadow matches it */
+static int      g_wt_retry;           /* a span failed: compare again without waiting
+                                       * for the guest to write once more            */
+static uint64_t g_wt_max_stop_us;     /* the longest write-through stop so far       */
 
 /*
  * SEEDING THE SHADOW IS NOT OPTIONAL. Without it the first comparison would
@@ -1708,6 +1711,18 @@ static void ks_on_status(void *ctx, uint64_t seconds)
         uart0_puts(" kbd_packets=");
         put_dec((uint64_t)kb->packets);
     }
+    /* R0482: write-through reports HERE, on the line that is printed anyway,
+     * instead of a line per commit - which cost ~15 ms of stopped machine to
+     * announce a 3 ms write. wt_failures above 0 is the one that matters: it
+     * means guest data is in RAM and not on the card. */
+    uart0_puts(" wt_commits=");
+    put_dec((uint64_t)g_wt_commits);
+    uart0_puts(" wt_sectors=");
+    put_dec((uint64_t)g_wt_sectors);
+    uart0_puts(" wt_failures=");
+    put_dec((uint64_t)g_wt_failures);
+    uart0_puts(" wt_max_stop_us=");
+    put_dec(g_wt_max_stop_us);
     if (am_fb_rpi4_query_health(&temp_mC, &thr)) {
         uart0_puts(" throttled=0x");
         put_hex32(thr);
@@ -1764,21 +1779,20 @@ static void ks_on_status(void *ctx, uint64_t seconds)
      * `not-loaded`, this returns 0 for ever, and the status line is exactly
      * today's.
      */
-    if (am_storage_status(&g_ks_view, seconds >= AM_KS_WRITEBACK_FIRST_SECONDS)) {
-        uint64_t stop_start_us = ks_now_us(NULL);
-
-        uart0_puts("\n");   /* ADR-0059 D3: the status line is not split */
-        if (am_storage_writeback(&g_ks_bd, &g_ks_env, &g_ks_view,
-                                 stop_start_us) != AM_STORAGE_OK
-                && g_sd.last_error.code != AM_SD_OK) {
-            ks_sd_error("io");
-        }
-        /* ADR-0059 D3's resume, and nothing else: the governor re-anchors
-         * instead of racing to recover the stop's wall time. The D8 counters,
-         * the resampler window, d8.valid, the PWM flags and g_gapo_armed are
-         * deliberately untouched (alternative (N) rejected there). */
-        gov_prime();
-    }
+    /*
+     * R0482 (ADR-0059 Amendment A3, PROPOSED) - THE PERIODIC WRITE-BACK IS
+     * RETIRED. It was kept by Amendment A2 as a backstop "not removed by this
+     * amendment", and the board then measured what it costs: `stop=355629us
+     * bytes=901120` - a third of a second, and `ratio=93`, to rewrite an
+     * image write-through had ALREADY made current. It covered exactly one
+     * case, a span that failed after the guest's last write, and
+     * ks_write_through now retries that case itself once a second.
+     *
+     * With it go the t = 65 s threshold and the two-quiet-sample rule as
+     * anything the running machine depends on. am_storage_writeback and its
+     * guards remain in the storage unit, host-tested and unreached from here.
+     */
+    (void)seconds;
 }
 
 /*
@@ -1867,24 +1881,31 @@ static void ks_write_through(void)
     uint32_t i;
     uint32_t run_first = 0u;
     uint32_t run_len = 0u;
-    int announced = 0;
+    uint64_t t_start = 0u;
+    int wrote = 0;
+    int failed = 0;
 
     if (!g_wt_armed || g_ks_view.bytes == NULL) {
         return;
     }
     gen = g_disk_medium.generation;
-    if (gen == g_wt_generation) {
-        return;                       /* nothing the guest really changed */
+    /*
+     * R0482: A FAILED SPAN IS RETRIED WITHOUT WAITING FOR THE GUEST. R0480
+     * retried only when the generation moved again, so a write that failed
+     * after the guest's LAST write would never have reached the card - the
+     * periodic backstop was the only thing covering that, and it is retired
+     * here. The retry runs once a second, not every field: a card that is
+     * failing should not also cost a comparison fifty times a second.
+     */
+    if (gen == g_wt_generation
+            && !(g_wt_retry && (g_machine.timing.frame % 50u) == 0u)) {
+        return;
     }
 
     for (i = 0u; i <= AM_WT_SECTORS; i++) {
-        int changed = 0;
+        int changed = (i < AM_WT_SECTORS)
+                   && ks_sector_differs(i * AM_WT_SECTOR_BYTES);
 
-        if (i < AM_WT_SECTORS) {
-            uint32_t off = i * AM_WT_SECTOR_BYTES;
-
-            changed = ks_sector_differs(off);
-        }
         if (changed) {
             if (run_len == 0u) {
                 run_first = i;
@@ -1895,48 +1916,61 @@ static void ks_write_through(void)
         if (run_len == 0u) {
             continue;
         }
-        /* the run ended at i - write it */
-        {
+        if (!wrote && !failed) {
+            t_start = ks_now_us(NULL);
+        }
+        /*
+         * R0482 - BY LBA, THROUGH THE SECTOR MAP THE LOAD RECORDED. R0480
+         * went through FatFs and the board measured 35 ms for 512 bytes: 25
+         * block reads and 2 writes per commit, a ~15 ms UART line printed
+         * with the machine stopped, and a SHA-256 over the whole 880 KB
+         * image. This is one device write per LBA-contiguous run and nothing
+         * else - no line is printed here AT ALL, because the 5-second status
+         * carries the counters and a line per commit was itself a third of
+         * the cost it reported.
+         */
+        if (am_storage_write_sectors(&g_ks_bd, &g_ks_view, run_first, run_len)
+                == AM_STORAGE_OK) {
             uint32_t off = run_first * AM_WT_SECTOR_BYTES;
             uint32_t len = run_len * AM_WT_SECTOR_BYTES;
-            int rc;
+            uint32_t k;
 
-            if (!announced) {
-                uart0_puts("\n[R0480] write-through: the guest committed a "
-                           "track\n");
-                announced = 1;
+            for (k = 0u; k < len; k++) {
+                g_disk_shadow[off + k] = g_disk_medium.bytes[off + k];
             }
-            rc = am_storage_writeback_span(&g_ks_bd, &g_ks_env, &g_ks_view,
-                                           off, len, ks_now_us(NULL));
-            if (rc == AM_STORAGE_OK) {
-                uint32_t k;
-
-                for (k = 0u; k < len; k++) {
-                    g_disk_shadow[off + k] = g_disk_medium.bytes[off + k];
-                }
-                g_wt_sectors += run_len;
-            } else {
-                g_wt_failures++;
-                if (g_sd.last_error.code != AM_SD_OK) {
-                    ks_sd_error("io");
-                }
-                /* the shadow is NOT advanced: the next commit retries */
-            }
+            g_wt_sectors += run_len;
+            wrote = 1;
+        } else {
+            /* the shadow is NOT advanced: the retry above finds it again */
+            g_wt_failures++;
+            failed = 1;
         }
         run_len = 0u;
     }
 
-    if (announced) {
-        g_wt_commits++;
-        /* ADR-0059 D3's resume, the same one the periodic stop and R0479's
-         * swap use: re-anchor rather than race to recover the stop's wall
-         * time. */
-        gov_prime();
-    }
-    /* The generation is taken whether or not every span succeeded: a failed
-     * span is remembered by its stale shadow, not by re-running the whole
-     * comparison for ever. */
+    g_wt_retry = failed;
     g_wt_generation = gen;
+    if (wrote || failed) {
+        uint64_t stop_us = ks_now_us(NULL) - t_start;
+
+        g_wt_commits++;
+        if (stop_us > g_wt_max_stop_us) {
+            g_wt_max_stop_us = stop_us;
+        }
+        /*
+         * R0482 (ADR-0059 Amendment A3, PROPOSED): A STOP SHORTER THAN ONE
+         * FIELD DOES NOT RE-ANCHOR. gov_prime() DISCARDS the stop's wall
+         * time, so a few-millisecond commit showed as `ratio=99` for ever
+         * after - the machine was made to look slow in order to forgive a
+         * delay it could simply have absorbed. The governor's deadline is
+         * absolute: a stop that fits inside one field's slack is repaid by
+         * the following fields and `ratio` reads exactly 100. A LONGER stop
+         * still re-anchors, as ADR-0059 D3 requires, rather than sprinting.
+         */
+        if (stop_us >= (uint64_t)AM_KS_FIELD_US) {
+            gov_prime();
+        }
+    }
 }
 
 /*
@@ -1980,15 +2014,23 @@ static void ks_disk_swap(am_machine_t *m, const char *name)
         return;
     }
 
-    if (g_disk_medium.generation != 0u) {
-        uint64_t stop_start_us = ks_now_us(NULL);
-
-        uart0_puts("[R0479] the guest wrote: writing the image back first\n");
-        if (am_storage_writeback(&g_ks_bd, &g_ks_env, &g_ks_view,
-                                 stop_start_us) != AM_STORAGE_OK
-                && g_sd.last_error.code != AM_SD_OK) {
-            ks_sd_error("io");
-        }
+    /*
+     * R0482: THE WRITE-THROUGH IS THE SWAP'S WRITE-BACK. R0479 called the
+     * whole-image write-back here, and on the board it printed `refused
+     * not-due` - it carries the PERIODIC policy's guards, which a swap can
+     * never satisfy. It is also no longer needed: everything the guest
+     * committed is already on the card, and the one thing that may not be -
+     * a track the EJECT just decoded - moves `generation`, so one comparison
+     * now writes exactly those sectors. The order is unchanged and still
+     * normative: eject first, THEN the card.
+     */
+    ks_write_through();
+    if (g_wt_retry) {
+        uart0_puts("[R0479] WARNING: the outgoing diskette has sectors that did "
+                   "NOT reach the card - the swap is REFUSED so they are not "
+                   "lost; the diskette goes back in\n");
+        (void)am_machine_disk_insert(m, &g_disk_medium);
+        return;
     }
 
     rc = am_storage_load(&g_ks_bd, &g_ks_env, name, &g_ks_view,

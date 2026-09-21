@@ -398,16 +398,20 @@ else
     KSSTATUS=$(printf '%s\n' "${MCODE}" | awk '/^static void ks_on_status/,/^}/')
     NWB_ALL=$(printf '%s\n' "${MCODE}" | grep -c 'am_storage_writeback(' || true)
     NWB_ST=$(printf '%s\n' "${KSSTATUS}" | grep -c 'am_storage_writeback(' || true)
-    # R0479 WIDENS ADR-0059 D3's "only from ks_on_status", and it is recorded
-    # here rather than slipped through: a disk SWAP must write the outgoing
-    # image back or the guest's writes are lost, which is not negotiable. The
-    # second site is ks_disk_swap and nowhere else, so the clause still refuses
-    # a write-back anywhere a reader would not expect one.
-    NWB_SWAP=$(printf '%s\n' "${MCODE}" | awk '/^static void ks_disk_swap/,/^}/' | grep -c 'am_storage_writeback(' || true)
-    if [ "${NWB_ALL}" -eq 2 ] && [ "${NWB_ST}" -eq 1 ] && [ "${NWB_SWAP}" -eq 1 ]; then
-        echo "  [PASS] the write-back is called from exactly two named places: ks_on_status (ADR-0059 D3) and ks_disk_swap (R0479)"
+    # R0482 (ADR-0059 Amendment A3): the card is reached by EXACTLY ONE call,
+    # am_storage_write_sectors, and only from ks_write_through. The whole-image
+    # FatFs write-back is unreached from this file: the periodic backstop is
+    # retired (the board measured it at 355 ms to rewrite an image already
+    # current) and the swap's call is gone (it carried the periodic policy's
+    # guards and printed `refused not-due` on the board). A write-back that
+    # reappears here, or a second route to the card, fails this clause.
+    KSWT=$(printf '%s\n' "${MCODE}" | awk '/^static void ks_write_through\(void\)/,/^}/')
+    NWS_ALL=$(printf '%s\n' "${MCODE}" | grep -c 'am_storage_write_sectors(' || true)
+    NWS_WT=$(printf '%s\n' "${KSWT}" | grep -c 'am_storage_write_sectors(' || true)
+    if [ "${NWB_ALL}" -eq 0 ] && [ "${NWS_ALL}" -eq 1 ] && [ "${NWS_WT}" -eq 1 ]; then
+        echo "  [PASS] the card is written from exactly one place: am_storage_write_sectors inside ks_write_through (R0482); the whole-image write-back is unreached"
     else
-        echo "  [FAIL] am_storage_writeback appears ${NWB_ALL} time(s) in main.c, ${NWB_ST} in ks_on_status, ${NWB_SWAP} in ks_disk_swap - want 2, 1 and 1"
+        echo "  [FAIL] am_storage_writeback appears ${NWB_ALL} time(s) in main.c (want 0); am_storage_write_sectors ${NWS_ALL} time(s), ${NWS_WT} of them in ks_write_through (want 1 and 1)"
         FAIL=1
     fi
     NWIN=$(printf '%s\n' "${MCODE}" | grep -cE '#[[:space:]]*define[[:space:]]+AM_KS_WRITEBACK_FIRST_SECONDS[[:space:]]+65u' || true)

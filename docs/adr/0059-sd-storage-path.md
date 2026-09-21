@@ -1421,3 +1421,110 @@ That **the card is written when the guest's data needs it rather than on a
 schedule**, that a **user-chosen third stop point** exists and D3's stop-free
 window is replaced by a **declared contamination** instead of a promise, and
 that **CONV-SD8's guards bind the periodic policy alone**.
+
+---
+
+## Amendment A3 (R0482) — a commit is one block write, and a short stop is absorbed rather than forgiven
+
+> **PROPOSED 2026-09-21. Awaiting Francesco's ratification (§6.3).** Code written
+> and verified on the host; **not yet run on the board**. It amends three things
+> Amendment A2 ratified the same day — decisions 4 and 8, and A2.4's backstop —
+> against a measurement A2 did not have.
+
+### A3.1 — What the board measured, and what stood behind it
+
+Francesco's benchmark: *"il 100% fisso dopo la scrittura su disco."* A2's
+write-through worked — a file survived a power cycle — but a **single 512-byte
+commit cost 35 ms** and `ratio` read 93–98. A2.5 had said *"a few ms"*: it
+extrapolated R0466's **amortised** ~300 µs per sector to a case with no
+amortisation.
+
+**The 35 ms, accounted for.** A host count of the block operations behind one
+single-sector commit, priced at R0466's measured figures for this card (461 µs a
+read, 3,285 µs an isolated write):
+
+| component | cost | why it was there |
+|---|---|---|
+| **25 block reads** | ~11.5 ms | the mount, the `/aminds/disks` walk, guard 2, the FAT walk for `f_lseek` — **repeated at every commit** |
+| **2 block writes** | ~6.6 ms | the data sector, and a directory entry **whose contents cannot have changed**: an in-place write alters neither size nor chain |
+| the `storage: written … sha256=…` line | **~15 ms** | ~170 bytes at 115200 8N1, **with the machine stopped** |
+| SHA-256 | a few ms | over the **whole 880 KB image**, for a 512-byte write |
+
+And A2.4's backstop fired anyway: **`stop=355629us bytes=901120`**, 355 ms to
+rewrite an image write-through had already made current.
+
+### A3.2 — The decisions
+
+1. **WRITE-THROUGH WRITES BY LBA** (amends A2 decision 4). The load records the
+   LBA of every one of the file's sectors, in file order, and that list **is**
+   guard 2's whitelist. `am_storage_write_sectors` writes sectors
+   `[first, first+count)` of the medium to the LBAs recorded for them, merging
+   LBA-contiguous sectors into one device write, **and touches nothing else**:
+   no mount, no open, no FAT, no directory, no print, no hash.
+2. **What that relies on, stated rather than assumed.** The file's chain cannot
+   change while the machine runs: this unit is the card's only writer and never
+   extends, truncates or creates. And **a card swapped under power is not
+   silently corrupted**: a re-inserted card is idle and answers no write until
+   re-initialised, which this driver never does — so the write fails and is
+   **counted**, rather than landing on a stranger's sectors.
+3. **NO LINE PER COMMIT.** The 5-second status line carries `wt_commits`,
+   `wt_sectors`, `wt_failures` and `wt_max_stop_us`. A line per commit was
+   itself a third of the cost it reported.
+4. **A STOP SHORTER THAN ONE FIELD DOES NOT RE-ANCHOR** (amends A2 decision 8).
+   `gov_prime()` **discards** the stop's wall time, so a few-millisecond commit
+   read as `ratio=99` for ever after — the machine was made to look slow in
+   order to forgive a delay it could simply have absorbed. The governor's
+   deadline is absolute: a stop inside one field's slack is repaid by the
+   following fields and `ratio` reads exactly 100. **A stop of one field
+   (19,967 µs) or longer still re-anchors**, as D3 requires, rather than
+   sprinting. The threshold is the field, named here and not invented in code.
+5. **THE PERIODIC WRITE-BACK IS RETIRED** (amends A2.4). It covered exactly one
+   case — a span that failed after the guest's *last* write — and
+   write-through now covers that itself: **a failed span is retried once a
+   second without waiting for the guest to write again.** With the backstop go
+   the t = 65 s threshold and the two-quiet-sample rule as anything the running
+   machine depends on. `am_storage_writeback` and its guards stay in the storage
+   unit, host-tested and unreached.
+6. **THE DISK SWAP USES THE SAME PATH.** R0479's swap called the whole-image
+   write-back and on the board printed `refused not-due`: it carries the
+   periodic policy's guards, which a swap can never satisfy. After the eject,
+   one comparison writes exactly the sectors the eject's own decode changed.
+   **If any sector fails to reach the card, the swap is REFUSED and the diskette
+   goes back in** — it is never traded for the next one with data outstanding.
+
+### A3.3 — Evidence
+
+- **Host, against real FAT images read back with `mcopy`**: a track's eleven
+  sectors written by LBA with **zero block reads and one device write**; the
+  whole image written across **every fragment boundary** of a fragmented chain,
+  every byte landing in the file. **Two mutations — every run at the first
+  run's LBA, and from the first run's bytes — both fail it.** *(The first version
+  of that case passed both mutations: its track sat inside one fragment and its
+  `>= 1` writes check could not fail. It was rebuilt to cross the boundaries.)*
+- `tools/check_rpi4_boot_image.sh` **tightened, not loosened**: exactly one call
+  reaches the card, `am_storage_write_sectors` inside `ks_write_through`, and
+  the whole-image write-back must be unreached. Both mutations bite.
+- Host `verify` rc=0, 29,533 `[PASS]`; cross build rc=0; cross `verify` rc=0, 40
+  `[PASS]`.
+
+### A3.4 — The projection, and it is only that
+
+One commit becomes **one block write: ~3.3 ms** by R0466's isolated-write
+figure, a tenth of today's 35 ms, inside both the 41 ms audio queue and one
+field's slack. **`wt_max_stop_us` on the status line is where the board says
+whether that is true.**
+
+### A3.5 — Register
+
+| id | item | owner / trigger |
+|---|---|---|
+| **A3-W1** | The ~3.3 ms figure is derived from R0466's measurement of an ISOLATED block write, not measured for this path | Francesco; trigger: `wt_max_stop_us` on his next sitting |
+| **A3-W2** | Decision 4 relies on headroom: a stop is repaid only if the machine can run faster than real time. Workbench has it (1.15–1.26× unpaced); the demo gets it from R0481 | performance; trigger: `ratio` below 100 after a commit on a workload with no headroom |
+| **A3-W3** | `wt_failures` above 0 means guest data is in RAM and not on the card. It is retried once a second and it blocks a swap, but nothing tells the OPERATOR except the status line | Francesco; trigger: any non-zero reading |
+
+### A3.6 — What Francesco is asked to ratify
+
+That **write-through writes by LBA through the load's own sector map**, that **a
+stop shorter than one field is absorbed rather than re-anchored**, and that **the
+periodic write-back is retired** in favour of write-through retrying its own
+failures.
