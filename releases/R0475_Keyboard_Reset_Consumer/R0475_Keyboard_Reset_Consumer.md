@@ -65,9 +65,15 @@ notice and carry on.
 
 **OPEN. Gate 0 COMPLETE 2026-09-20** (`docs/research_gate0.md`).
 **GATE 1 CLOSED** (`specs/keyboard_reset_consumer.md`). **GATE 3 DONE.**
-**GATE 4, FIRST SITTING 2026-09-20: F10 and F11 PASS, F FAILS**
-(`docs/gate4_sitting1.md`). Fixed; **one short second sitting outstanding**,
-image `r0475-reset2`.
+**FROZEN 2026-09-21 — Gate 5.** **GATE 4, FIRST SITTING 2026-09-20: F10 and
+F11 PASS, F FAILS** (`docs/gate4_sitting1.md`). **SECOND SITTING 2026-09-21:
+ALL FOUR PASS** (`docs/gate4_sitting2.md`) — `ratio=100` at every one of twenty
+status lines from `t=5s` to `t=105s`, where the first sitting sat at 115-126 for
+a full minute; the status line resumes immediately where it had gone silent for
+75 seconds; and the keyboard survives, in Francesco's own words *"funziona
+perfettamente"*. Definition of Done met: the reset works, the loop survives the
+rewind, both defects the first sitting found are measured fixed on the board,
+and every residual carries an owner and a trigger.
 
 **THE RESET ITSELF IS ACCEPTED, and the capture proves it beyond the eye.**
 After the combination the LED trace reads `pin 0->1 at frame 0 cck 20` — a
