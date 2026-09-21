@@ -1292,10 +1292,15 @@ B is built instead.
 
 ## Amendment A2 (R0479, R0480) — the card is touched when the guest's data needs it, not on a schedule
 
-> **PROPOSED 2026-09-21. Awaiting Francesco's ratification (§6.3).** The code is
-> written, verified and has run on the board; this text is what was missing, and
-> its absence is recorded rather than glossed: the release documents twice said
-> "his to ratify" without producing the thing to ratify.
+> **RATIFIED by Francesco, 2026-09-21**, after being shown in plain terms what
+> each release is: R0479 is the disk change he had already used on the board
+> that day, R0480 is the answer to his own question about switching off after
+> writing. He ratified knowing that **write-through has not yet worked on the
+> board** (A2-W2).
+>
+> *Recorded rather than glossed: this amendment did not exist until he asked
+> what he was being asked to ratify. The release documents had twice said "his
+> to ratify" without producing the thing to ratify.*
 
 ### A2.1 — What D3 decided, and what it could promise
 

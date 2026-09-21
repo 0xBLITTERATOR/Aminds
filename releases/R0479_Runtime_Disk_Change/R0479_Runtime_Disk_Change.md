@@ -1,5 +1,17 @@
 # R0479 — Changing the diskette while the machine runs
 
+**FROZEN 2026-09-21 — Gate 5.** ADR-0059 Amendment A2 **ratified by Francesco**
+the same day, and the gesture **ran on the board**: Ctrl + Left-Amiga + Left-Alt
+carried the machine from Workbench to Capricorn One without a power cycle, which
+is how R0476's demo was reached at all. Workbench's own *"key 880 checksum
+error"* on the swap was the proof the guest saw the new medium — verified on the
+image, `type=202115593` against the control's `type=2`.
+
+**One residual is discharged and one is not.** The write-back the swap performs
+hit the guards of A2 decision 5 and printed `refused not-due`; that is fixed and
+host-tested, but has not run on the card (**A2-W2**). The swap itself, the
+catalogue, the cycling and the `._` skipping all worked.
+
 **OPENED and IMPLEMENTED 2026-09-21** under Manifest §28.3, on **R-DS1**, at
 Francesco's instruction (*"posticipiamo la sessione su RPI4. Lavoriamo sulla
 R-DS1"*). Owner: the boot/storage path. **Buildable and testable entirely on
