@@ -381,9 +381,27 @@ static void real_sample(int quiet, uint32_t generation)
 
 static char g_dir[1024];
 
+/*
+ * R0477: THE RETURN VALUE IS CHECKED, and that is the fix rather than a
+ * pragma. At -O2 GCC proves `g_dir` can fill the buffer and warns that the
+ * name may be truncated; under -Werror that failed the whole Release build.
+ *
+ * A SILENTLY TRUNCATED PATH IS WORSE THAN THE BUILD ERROR IT CAUSED: in a
+ * storage test it would address the WRONG FILE and the test would go on to
+ * pass or fail against something nobody named. So the truncation is made
+ * fatal and loud instead of suppressed.
+ */
 static void path_of(char *out, size_t n, const char *name)
 {
-    snprintf(out, n, "%s/%s", g_dir, name);
+    int len = snprintf(out, n, "%s/%s", g_dir, name);
+
+    if (len < 0 || (size_t)len >= n) {
+        fprintf(stderr, "path_of: path too long (dir %u bytes + name %u bytes "
+                        "does not fit %u) - refusing to address a truncated "
+                        "path\n",
+                (unsigned)strlen(g_dir), (unsigned)strlen(name), (unsigned)n);
+        exit(2);
+    }
 }
 
 /* Every sector distinct: a 32-bit xorshift seeded with the file's id and the
@@ -1199,7 +1217,25 @@ static void case_medium_adapter(void)
     memcpy(array_loaded, g_medium, DD_BYTES);
     array_line = line_with("storage: loaded ");
     check(array_line != NULL, "premise: the array-backed load printed its line");
-    snprintf(array_sha, sizeof array_sha, "%s", array_line != NULL ? array_line : "");
+    {
+        /*
+         * R0477: TRUNCATION HERE IS NOT BENIGN, which is why it is fatal
+         * rather than silenced. `array_sha` is compared at :1239 with
+         * `strcmp` against the OTHER load's full line, so a truncated copy
+         * would make that comparison fail for ever - a false negative that
+         * looks like a storage defect and is not one.
+         */
+        const char *src = (array_line != NULL) ? array_line : "";
+        int len = snprintf(array_sha, sizeof array_sha, "%s", src);
+
+        if (len < 0 || (size_t)len >= sizeof array_sha) {
+            fprintf(stderr, "the captured line is %u bytes and does not fit "
+                            "%u - a truncated copy would fail the strcmp "
+                            "below for ever\n",
+                    (unsigned)strlen(src), (unsigned)sizeof array_sha);
+            exit(2);
+        }
+    }
 
     /* (b) the same load through a view over a REAL am_disk_medium_t */
     case_setup("base.img", &L);

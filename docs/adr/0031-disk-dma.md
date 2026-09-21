@@ -1,6 +1,6 @@
 # ADR-0031 — Disk DMA: the controller on the three fixed slots
 
-> **Amendment A2 (R0476, PROPOSED 2026-09-21) governs the WORDSYNC transfer
+> **RATIFIED Amendment A2 (R0476, ratified by Francesco 2026-09-21) governs the WORDSYNC transfer
 > rule wherever the text below disagrees with it — Decision 3's "RESYNCS on
 > every later match" and Decision 6's WORDSYNC framing in particular.**
 >
@@ -1078,10 +1078,14 @@ is the second confirmation. It is serialised after this release.
 
 ## Amendment A2 (R0476) — the WORDSYNC gate opens ONCE; a later sync mark is data
 
-> **PROPOSED 2026-09-21. Awaiting Francesco's ratification.** It corrects a
-> ratified interpretation, so it is §6.3 and not a session's to apply
-> unilaterally — the code, tests and evidence below exist so the decision is
-> made against a measured result rather than an argument.
+> **RATIFIED by Francesco, 2026-09-21**, after a blind independent Gate 2
+> review. It corrects a ratified interpretation, which is §6.3 and was never a
+> session's to apply unilaterally.
+>
+> *The drafting history — what the first attempt got wrong and how the review
+> found it — lives in
+> `releases/R0476_Disk_Sync_Transfer_Rule/docs/adr_history.md`, not here. The
+> ratified text states the decision, not the road to it.*
 
 ### A2.1 — Why
 
@@ -1107,15 +1111,10 @@ Clauses one and two both describe **the start** of the transfer. Clause three,
 the only one about later matches, says **resync** — word-framing alignment. The
 node nowhere says a matching word is not transferred. R0416's rule extends
 clause two's start-behaviour to every subsequent match, and the transcription's
-own words admit the collapse — in `include/aminds/am_chipset.h`, the PUBLIC
-CONTRACT for the very function this amends, which A2's first draft quoted
-without naming and then left stating the repealed rule (repaired at Gate 2): *"transcribed into ONE rule… That single rule
+own words, in `include/aminds/am_chipset.h`, admit the collapse: *"transcribed into ONE rule… That single rule
 reproduces all three of the source's clauses."*
 
 **Three sources refute the extension, in the order they should be weighed.**
-The first attempt filed only the third of them and called it a refutation that
-*"needs no interpretation"*; the blind Gate 2 review took that apart, correctly,
-and the evidence is re-ranked here.
 
 **(1) RKM Devices, Appendix C — trackdisk's OWN method, naming the sync byte:**
 
@@ -1142,9 +1141,9 @@ one revolution. The old rule contradicts this twice.
 > entire track.
 
 A search of that buffer finds sector headers **by** their $4489 marks — **RKM
-Devices Appendix C** (`Devices_Manual_guide/node015B`, *not* AHRM node015B,
-which is collision detection: the first draft of this amendment mis-cited it and
-the review caught it) puts two of them at words 2-3 of every sector. A
+Devices Appendix C** (`Devices_Manual_guide/node015B`; **not** AHRM node015B,
+which is collision detection — a different manual with its own node numbering)
+puts two of them at words 2-3 of every sector. A
 controller that withheld every match would leave clause three doing work the
 manual assigns to word alignment.
 
@@ -1157,11 +1156,9 @@ raw track under WORDSYNC, then scans its buffer for $4489, skipping a run of the
 to reach the header — node0192's method exactly. Under the old rule it scanned
 for ever. That is the R-DEMO1 hang, and it is the class of hang that would afflict
 **every custom trackloader**, which is essentially every demo and game of the era.
-**Our Kickstart was immune for a MEASURED reason, not the one first written
-here.** The first draft said *"trackdisk.device reads a sector at a time and
-never searches a buffer"* — invented (§6.4), and RKM Devices Appendix C above
-says the opposite of real trackdisk. The true reason is already in this
-repository: R0462's Gate 4 host run records *"ADKCON reads `$1100` all run —
+**Our Kickstart was immune for a MEASURED reason.** Not because trackdisk reads
+a sector at a time — RKM Devices Appendix C above says the opposite of real
+trackdisk — but because R0462's Gate 4 host run records *"ADKCON reads `$1100` all run —
 **WORDSYNC (bit 10) is never set**"*, so Kickstart 1.3 on this path never enters
 the amended branch at all. That is why the defect survived a booting machine.
 
@@ -1169,8 +1166,7 @@ the amended branch at all. That is why the defect survived a booting machine.
 
 1. **The gate is `dsk_synced`, and while it is 0 no word is transferred** —
    node0195 clause one.
-   **ITS LIFETIME IS NOT "per arming", and A2's first draft wrongly said it
-   was.** `dsk_synced` is deliberately NOT cleared at arming
+   **ITS LIFETIME IS NOT "per arming".** `dsk_synced` is deliberately NOT cleared at arming
    (`am_chipset.c:2085-2093`, its own comment); it clears only at a bit-15-clear
    DSKLEN write and at completion, and it is set at EVERY match — even with
    WORDSYNC clear, even while disarmed, the input path being ungated by design.
@@ -1220,14 +1216,10 @@ interpretation had been frozen as an acceptance criterion in two places, which
 is exactly what acceptance criteria are for and exactly why changing one must be
 visible.
 
-**AND THE SWEEP THAT FOUND THEM WAS INCOMPLETE — the claim above, in its first
-draft, was false.** It missed `include/aminds/am_chipset.h`, the public contract
-for the very function being amended, which went on stating the repealed rule.
-The blind Gate 2 review found it; it is repaired, and the miss is recorded
-rather than quietly fixed, because "I swept for the rule" was an assertion this
-release made about its own rigour and did not earn.
+**A third place carried it too:** `include/aminds/am_chipset.h`, the public
+contract for the function being amended, which is repaired to the rule in force.
 
-**A third gap the same review found:** no test anywhere exercised a
+**And a gap rather than a wrong assertion:** no test anywhere exercised a
 **WORDSYNC-ON** read through the R0462 drive layer — `test_disk_drive.c` writes
 ADKCON with bit 15 clear, which is a CLEAR, so every drive-level read ran with
 the gate wide open. `group_d_read_wordsync` closes it: a whole-track read with

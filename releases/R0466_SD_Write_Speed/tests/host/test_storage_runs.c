@@ -293,9 +293,27 @@ static const am_storage_blockdev_t g_dev_null = { bd_read, bd_write, NULL, &g_bd
 
 static char g_dir[1024];
 
+/*
+ * R0477: THE RETURN VALUE IS CHECKED, and that is the fix rather than a
+ * pragma. At -O2 GCC proves `g_dir` can fill the buffer and warns that the
+ * name may be truncated; under -Werror that failed the whole Release build.
+ *
+ * A SILENTLY TRUNCATED PATH IS WORSE THAN THE BUILD ERROR IT CAUSED: in a
+ * storage test it would address the WRONG FILE and the test would go on to
+ * pass or fail against something nobody named. So the truncation is made
+ * fatal and loud instead of suppressed.
+ */
 static void path_of(char *out, size_t n, const char *name)
 {
-    snprintf(out, n, "%s/%s", g_dir, name);
+    int len = snprintf(out, n, "%s/%s", g_dir, name);
+
+    if (len < 0 || (size_t)len >= n) {
+        fprintf(stderr, "path_of: path too long (dir %u bytes + name %u bytes "
+                        "does not fit %u) - refusing to address a truncated "
+                        "path\n",
+                (unsigned)strlen(g_dir), (unsigned)strlen(name), (unsigned)n);
+        exit(2);
+    }
 }
 
 static void write_payload(const char *name, uint32_t bytes, uint32_t id)
