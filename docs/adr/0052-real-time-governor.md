@@ -605,3 +605,86 @@ it wrongly.)
 3. **C-PC1:** black for everything outside the model's output.
 4. **Ratification of the amendment.**
 
+
+---
+
+## Amendment A2 (R-PERF2) — the governor bounds its lag instead of repaying it
+
+> **PROPOSED 2026-09-21. NO CODE IS WRITTEN.** Unlike this project's other open
+> amendments, nothing has been implemented against this one: it changes the
+> governor's contract, and the measurement that motivates it arrived from the
+> board an hour before the text. Francesco ratifies or refuses it first.
+
+### A2.1 — The measurement
+
+Francesco ran a real demo (Capricorn One) to completion on the board and
+reported: *"Ci sono momenti in cui l'audio ed il video scattano, la demo non è
+fluida."* The capture shows two distinct things:
+
+| t (s) | 185 | 190 | 195 | 205 | 255 | 260–285 | 295 | 315–500 |
+|---|---|---|---|---|---|---|---|---|
+| `ratio` | 97 | **88** | **87** | 89 | 107 | **114** | 100 | 96–97 |
+
+**(a) The board cannot hold this workload at real time.** `ratio` falls to
+**0.87×**. That is a limit, not a defect: `dsk_overflows=0`,
+`dsk_underruns=0`, `fifo_empty_drains=0`, `throttled=0x00000000` throughout,
+and the demo ran to the end. R-PERF1 predicted it in terms, before the
+measurement existed.
+
+**(b) It then sprints to 1.14× to repay the debt.** That is a defect.
+
+### A2.2 — Why (b) happens
+
+`gov_deadline` returns an **absolute** deadline, `t0 + (cck_now - cck0) · freq /
+CCK_HZ`, and the throttle's wait (`main.c:1106`) has **no bound on how far
+behind it may be**. Once the machine falls behind, every later deadline is
+already in the past, the wait breaks on its first iteration, and the loop runs
+flat out until machine time catches wall time.
+
+**This is the same shape as the defect R0475's Gate 4 found**, one level up:
+there a reset rewound machine time and unmoored the anchor; here an overload
+does it. The anchor is absolute in both, and nothing bounds the recovery.
+
+### A2.3 — Why it is wrong on this project's own terms
+
+**A real Amiga is at 1.0× always.** It never loses time, so it never has any to
+repay, and it therefore never sprints. Our catch-up is an artefact of holding an
+absolute anchor across an overload the hardware cannot have.
+
+And it is **perceptually the worse of the two options**: a steady 0.87× is a
+machine running slightly slow; 0.87× followed by 1.14× is a machine lurching,
+with the audio pitch swinging under the elastic controller as it goes.
+
+### A2.4 — The proposed decision
+
+1. **The governor bounds its lag.** When the throttle finds `now - deadline`
+   greater than a bounded lag, it **re-anchors with `gov_prime()`** instead of
+   racing — abandoning the accumulated deficit rather than repaying it.
+2. **The bound is a decision, not a constant to be invented.** One field
+   (19.967 ms) is the smallest defensible value; a small multiple is defensible
+   too. **It is named in this amendment rather than chosen in code**, because a
+   number that appears only in an implementation is exactly what §7.2 forbids.
+3. **Re-anchoring is the house mechanism already**, used by ADR-0059 D3's stop,
+   R0475's reset and R0479's swap. This adds a fourth caller, not a new concept.
+4. **The discarded time is DISCLOSED, not silent.** Each re-anchor is counted
+   and the count reaches the status line, so a capture shows how often the
+   board failed to keep up. A governor that silently dropped time would make
+   `ratio=100` mean two different things.
+
+### A2.5 — Alternatives (§7.5)
+
+- **(A) Leave it.** The demo still runs; the stutter is the board's honest
+  limit. Rejected as the default because half the stutter is ours, not the
+  board's — but it is a legitimate choice and costs nothing.
+- **(B) Make the machine faster** so it never falls behind. Not an alternative
+  to this: it raises the threshold at which the lurch appears without removing
+  it, and R-PERF1 already owns the performance question.
+- **(C) Let the elastic audio controller absorb it.** Rejected: its reach is
+  ±2 % and the swing measured here is ±14 %, so it cannot, and asking it to
+  would put a display problem into an audio instrument.
+
+### A2.6 — What Francesco is asked to ratify
+
+**That the governor abandons lost time rather than repaying it**, and **what the
+bound is**. If he prefers alternative (A), the measurement stands in R-PERF1 and
+this amendment is withdrawn rather than left open.

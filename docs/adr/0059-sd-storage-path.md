@@ -1287,3 +1287,130 @@ today; and a doubled per-block timeout. **If that trade is not one Francesco
 wants made on this evidence**, the alternative is to leave the bound
 exceeded and registered — the write is correct either way — until ACMD23 or
 B is built instead.
+
+---
+
+## Amendment A2 (R0479, R0480) — the card is touched when the guest's data needs it, not on a schedule
+
+> **PROPOSED 2026-09-21. Awaiting Francesco's ratification (§6.3).** The code is
+> written, verified and has run on the board; this text is what was missing, and
+> its absence is recorded rather than glossed: the release documents twice said
+> "his to ratify" without producing the thing to ratify.
+
+### A2.1 — What D3 decided, and what it could promise
+
+D3 defines a **stop point** — *"an interval in which no colour clocks advance
+and the card is read or written"* — and places exactly two of them: the **load**
+inside `ks_on_start` before `gov_prime`, and the **write-back** from
+`on_status`, from t = 65 s onward. From those two placements it derives the
+guarantee that carries the rest:
+
+> *"The window **[prime, t = 60 s] never contains a stop**."*
+
+That window is where ADR-0056 D8 measures audio delivery. D3 could promise it
+because both stops sit at fixed, known points.
+
+### A2.2 — Why it must change: powering off lost the guest's data
+
+Measured from the code, not argued:
+
+| when | what reached the card |
+|---|---|
+| **t < 65 s** | **nothing, ever** (`AM_KS_WRITEBACK_FIRST_SECONDS = 65`, held above the D8 run end by a `_Static_assert`) |
+| **t ≥ 65 s** | only at the **second consecutive quiet 5-second status** (`due()` needs `prev.quiet && cur.quiet`, `prev.generation == cur.generation`, `generation != mark`) |
+| **during a write burst** | **nothing**, for its whole duration: the generation keeps moving, so the equality never holds |
+
+There was **no shutdown, no sync and no indicator**. Switching off lost whatever
+had not reached the card, and nothing said what that was.
+
+**This is less safe than the machine being modelled.** On an A500 the head
+commits within a rotation and the medium *is* the persistent thing. Here the
+medium is RAM and the card is the only persistence: a write cache with no flush.
+
+**And the 65-second hole existed to protect a MEASUREMENT.** §7.3 ranks
+Historical Fidelity and Architectural Correctness above Reproducibility; losing
+a user's data to keep an audio benchmark clean inverts that order.
+
+**A host-side flush key was proposed and REJECTED by Francesco** — *"deve essere
+come una vera Amiga"*. He was right: a sync key is an emulator concept, and it
+does not fix the defect but moves it onto the user as a ritual the real machine
+never had.
+
+### A2.3 — The decisions
+
+1. **WRITE-THROUGH REPLACES THE SCHEDULE.** When the guest commits a track, the
+   sectors it changed reach the card **within one field**. No threshold, no
+   quiet-sample rule, no window.
+2. **The commit point is the model's own and is not moved.** `end_run()` decodes
+   the write span into the medium, and ADR-0061 D5.2's list of what ends a run
+   is precisely when a real drive has finished committing. **Nothing in
+   `src/machine/` changes.**
+3. **The HAL finds the changed sectors by COMPARISON, not by notification.** A
+   shadow copy of the medium is compared per 512-byte sector when, and only
+   when, `generation` moves — which `decode_sector` advances only if a byte
+   really changed. It cannot drift if the model's commit points ever change.
+4. **`am_storage_writeback` becomes one case of `am_storage_writeback_span`**,
+   with every guard, the whitelist, the seam and the ordering unchanged.
+5. **Guards 3 and 4 (CONV-SD8) belong to the PERIODIC policy alone.** They
+   demand two consecutive quiet samples with an unchanged generation — the rule
+   *"write when the guest has stopped writing"*. Write-through's rule is the
+   opposite, *"write because the guest just wrote"*, and the two cannot both
+   hold. The span path carries its own, stronger precondition: the caller has
+   **compared** the medium against the card's shadow sector by sector, where
+   `due()` only infers change from a counter.
+6. **A THIRD STOP POINT EXISTS, at a moment the user chooses** (R0479's disk
+   change, Ctrl + Left-Amiga + Left-Alt). It performs eject → write-back →
+   load → insert, in **that order**, because `am_drive_insert` refuses over a
+   present medium precisely so *"the outgoing diskette's pending track is
+   decoded into the image the caller is about to write back"* (ADR-0061 D6).
+   Writing the card before ejecting would write the image **without the guest's
+   last track**.
+7. **D3's stop-free window is NO LONGER GUARANTEED, and the measurement says
+   so.** A swap in the first minute is counted and the D8 block prints
+   `D8 CONTAMINATED: n disk change(s) …  THIS READING IS NOT COMPARABLE WITH ONE
+   TAKEN WITHOUT A SWAP.` Refusing the swap inside the window was rejected: a
+   demo that wants disk 2 in its first minute must be able to have it.
+8. **Every resume is `gov_prime()` and nothing else**, exactly as D3's own stop
+   already does.
+
+### A2.4 — What this retires
+
+`AM_KS_WRITEBACK_FIRST_SECONDS`'s hole, the two-quiet-sample rule as the *only*
+route to the card, CONV-SD5's timer as a data-safety mechanism, and the
+flush-hotkey proposal of the same morning. **The periodic write-back is kept as
+a backstop** and is not removed by this amendment.
+
+### A2.5 — Why it is affordable only now
+
+| | before R0466 | after R0466 (frozen 2026-09-17) |
+|---|---|---|
+| whole-image write-back, on the board | **5.78 s** | **0.53 s**, `runs=15` not 1,761 |
+| cost per sector | **3,285 µs** | **~300 µs** |
+| one track = 11 contiguous sectors | **36 ms** | **a few ms** |
+| audio queue (`TARGET_FILL` 2304 pairs at ~55,722/s) | **41 ms** | **41 ms** |
+
+**Proposed a week earlier this would have emptied the audio queue on every
+track** and pinned the resample step at its −2 % clamp. R0466 was opened to meet
+a 5-second bound, not for this.
+
+### A2.6 — Cost, stated plainly
+
+Disk writes become a few milliseconds slower per track — **more faithful, not
+less**, since a real drive is busy for a whole rotation and the guest already
+budgets for it. And 880 KB of `.bss` for the shadow, against an image of 3.3 MB
+on a board with at least 1 GB.
+
+### A2.7 — Register
+
+| id | item | owner / trigger |
+|---|---|---|
+| **A2-W1** | The periodic write-back is kept as a backstop and will occasionally write the whole image although write-through has already made the card current. Wasteful, not unsafe | Historical Validation; trigger: a measured stop that matters |
+| **A2-W2** | **No bare-metal evidence for write-through yet.** Its first board run hit the guards of decision 5 and printed `refused not-due` after every committed track; that is fixed and host-tested against real FAT images, but has not run on the card | Francesco; trigger: his next sitting |
+| **A2-W3** | The swap and the write-through are both stops the guest cannot observe (its time base is emulated colour clocks), but the OPERATOR can: **C-SW2 means the audio queue refills at ±2 % for about 2 s after a stop, during which the pitch is low by up to 2 %** | recorded; trigger: Francesco judging it unacceptable, which would make a stop a re-prime case |
+
+### A2.8 — What Francesco is asked to ratify
+
+That **the card is written when the guest's data needs it rather than on a
+schedule**, that a **user-chosen third stop point** exists and D3's stop-free
+window is replaced by a **declared contamination** instead of a promise, and
+that **CONV-SD8's guards bind the periodic policy alone**.
