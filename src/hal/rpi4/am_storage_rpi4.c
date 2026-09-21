@@ -914,13 +914,19 @@ int am_storage_status(const am_storage_medium_view_t *medium, int window_open)
  * am_storage_writeback keeps its exact contract as the whole-span call, so
  * ADR-0059 D5's callers are untouched.
  */
+static int writeback_body(const am_storage_blockdev_t *bd,
+                          const am_storage_env_t *env,
+                          const am_storage_medium_view_t *medium,
+                          uint32_t span_off, uint32_t span_len,
+                          int periodic, uint64_t stop_start_us);
+
 int am_storage_writeback(const am_storage_blockdev_t *bd,
                          const am_storage_env_t *env,
                          const am_storage_medium_view_t *medium,
                          uint64_t stop_start_us)
 {
-    return am_storage_writeback_span(bd, env, medium, 0u,
-                                     AM_STORAGE_DD_BYTES, stop_start_us);
+    return writeback_body(bd, env, medium, 0u, AM_STORAGE_DD_BYTES, 1,
+                          stop_start_us);
 }
 
 int am_storage_writeback_span(const am_storage_blockdev_t *bd,
@@ -928,6 +934,16 @@ int am_storage_writeback_span(const am_storage_blockdev_t *bd,
                               const am_storage_medium_view_t *medium,
                               uint32_t span_off, uint32_t span_len,
                               uint64_t stop_start_us)
+{
+    return writeback_body(bd, env, medium, span_off, span_len, 0,
+                          stop_start_us);
+}
+
+static int writeback_body(const am_storage_blockdev_t *bd,
+                          const am_storage_env_t *env,
+                          const am_storage_medium_view_t *medium,
+                          uint32_t span_off, uint32_t span_len,
+                          int periodic, uint64_t stop_start_us)
 {
     FRESULT fr = FR_OK;
     UINT bw = 0u;
@@ -952,20 +968,41 @@ int am_storage_writeback_span(const am_storage_blockdev_t *bd,
         return fail(env, "writeback", AM_STORAGE_ERR_ARGUMENT, FR_OK);
     }
 
-    /* Guards 3 and 4 (CONV-SD8) before anything is touched. The caller does
-     * not get to skip them by calling this directly. */
-    if (!due(1)) {
-        return fail(env, "writeback", AM_STORAGE_ERR_NOT_DUE, FR_OK);
-    }
-    if (medium->generation != NULL && *medium->generation != g.cur.generation) {
-        /* The machine is stopped, so the indicator cannot have moved since
-         * the status that decided this write-back. */
-        return fail(env, "writeback", AM_STORAGE_ERR_NOT_DUE, FR_OK);
-    }
+    /*
+     * Guards 3 and 4 (CONV-SD8) before anything is touched. The caller does
+     * not get to skip them by calling this directly.
+     *
+     * R0480 - AND THEY BELONG TO THE PERIODIC POLICY ALONE. `due()` requires
+     * TWO consecutive quiet samples with an UNCHANGED generation: it is the
+     * rule "write when the guest has stopped writing". Write-through's rule is
+     * the opposite one - "write BECAUSE the guest just wrote" - so the two
+     * cannot both hold, and a span call ran into a refusal it could never
+     * satisfy. Found on the board, printing `writeback refused not-due` after
+     * every committed track.
+     *
+     * The span path is NOT let past a weakened guard: it has its own, and it
+     * is stronger where it matters. The caller has just COMPARED the medium
+     * against a shadow of what is on the card, sector by sector, so it knows
+     * these bytes differ - where `due()` only infers it from a counter. The
+     * mark is left alone for the same reason: it is the periodic policy's
+     * bookkeeping, and moving it here would tell that policy a whole-image
+     * write had happened when one had not.
+     */
+    if (periodic) {
+        if (!due(1)) {
+            return fail(env, "writeback", AM_STORAGE_ERR_NOT_DUE, FR_OK);
+        }
+        if (medium->generation != NULL
+                && *medium->generation != g.cur.generation) {
+            /* The machine is stopped, so the indicator cannot have moved
+             * since the status that decided this write-back. */
+            return fail(env, "writeback", AM_STORAGE_ERR_NOT_DUE, FR_OK);
+        }
 
-    /* I-SD11: from here the mark moves, whether this attempt completes or a
-     * guard refuses it. A refusal is not retried at the next status. */
-    g.mark = g.cur.generation;
+        /* I-SD11: from here the mark moves, whether this attempt completes or
+         * a guard refuses it. A refusal is not retried at the next status. */
+        g.mark = g.cur.generation;
+    }
     g.has_mark = 1;
 
     /* §7, before the write: the machine is stopped, so these bytes are the
