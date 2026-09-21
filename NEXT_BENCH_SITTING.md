@@ -1,134 +1,133 @@
-# The next bench sitting — two releases, one session
+# The target session — one boot chain, five releases
 
-**2026-09-21.** Written so one session settles both. Read §0; it is short and it
-is what decides whether the session is worth taking.
+**2026-09-21.** Read §0 and §1 before touching anything. §1 is the one that can
+cost you data.
 
 ---
 
-## 0. What is waiting for you, and why it is two images
+## 0. What is in this image, and what is only proposed
 
-| | release | what it proves | image |
+| | release | what it proves | state |
 |---|---|---|---|
-| **A** | **R0475** | Ctrl-Amiga-Amiga resets the machine and the keyboard survives — **and `ratio=` stays at 100 across the reset**, which is what failed last time | `r0475-reset2` |
-| **B** | **R0476** | an Amiga **demo runs**, which it could not before | `r0478-demo` |
+| **A** | **R0475** | Ctrl-Amiga-Amiga resets, the keyboard survives, **and `ratio=` stays at 100** — the part that failed last time | ratified |
+| **B** | **R0476** | **an Amiga demo runs** | ADR-0031 A2 **ratified** |
+| **C** | **R0479** | **Ctrl + Left-Amiga + Left-Alt changes the diskette** while the machine runs | **NOT ratified** (§6.3) |
+| **D** | **R0480** | **what the guest writes reaches the card immediately** — power off whenever you like | **NOT ratified** (§6.3) |
+| — | R0478 | the diskette is named at build time | ratified, used below |
 
-**They are two builds because they load two different diskettes**, and the
-banner now names the diskette as well as the image — so a capture can never be
-attributed to the wrong disk. Do **A** first: it is short, and it re-uses the
-diskette already on the card.
-
-**Nothing electrical has changed.** Same bench, same wiring, same grounds as
-your last sitting. Keyboard plugged into the Pico. **Do not reflash the
-RP2040** — the `.uf2` is untouched by all of this.
+**C and D are architecture you have not ratified.** They are in the image
+because a sitting is the scarcest thing this project has and because you cannot
+judge them without running them. Nothing forces you to ratify them afterwards.
 
 ---
 
-## 1. Before anything: get the current tree
+## 1. WORK ON COPIES — this is the one warning that matters
+
+**R0480 writes to the card whenever the guest writes**, where before it wrote
+rarely and late. That is the point of it — and it means a defect in it damages a
+diskette image instead of merely failing.
+
+**So: copy your `.adf` files to the card. Keep the originals somewhere the Pi
+cannot reach.** If anything goes wrong you lose a copy and we learn something.
+
+*(A `sha256sum` of each original before you start costs you ten seconds and
+settles any later argument about whether an image changed.)*
+
+---
+
+## 2. Build and copy — one image, one command
 
 ```sh
 cd /home/francesco/projects/Aminds
 git pull
-```
-
-Everything below is built from that.
-
----
-
-## 2. Sitting A — the reset (R0475)
-
-### Build and copy
-
-```sh
-cd /home/francesco/projects/Aminds
 cmake -B build-rpi4-kickstart -S src/hal/rpi4 \
       -DCMAKE_TOOLCHAIN_FILE="$(pwd)/tools/rpi4-baremetal.toolchain.cmake" \
       -DAMINDS_KICKSTART_ROM=/home/francesco/Amiga_ROM/Kickstart_v1.3_Rev_34.005_A500.rom \
-      -DAMINDS_IMAGE_NAME=r0475-reset2
+      -DAMINDS_IMAGE_NAME=r0480-session \
+      -DAMINDS_DISK_IMAGE=Wb13_1.adf
 cmake --build build-rpi4-kickstart -j4
 ```
 
-Copy `build-rpi4-kickstart/kernel8.img` onto the card's FAT boot partition,
-replacing the one there. **The diskette on the card stays as it is** —
-`Wb13_1.adf`, which is this build's default.
+Copy `build-rpi4-kickstart/kernel8.img` onto the card's FAT boot partition.
+
+**On the card, in `/aminds/disks/`, put BOTH:**
+- `Wb13_1.adf` — the **original** Workbench (not R0470's prepared one)
+- the demo, under its own name, e.g. `Capricorn One (Cydonia).adf`
 
 **The banner must read:**
 
 ```
-=== Aminds IMAGE: r0475-reset2 [... disk=Wb13_1.adf] ===
+=== Aminds IMAGE: r0480-session [... disk=Wb13_1.adf] ===
 ```
 
-If it still says `r0475-reset`, you are running the image that failed, and the
-sitting cannot settle anything.
+If it says anything else, the flags did not take and the session cannot be
+attributed.
 
-### What to do — one gesture
+**Bench, power, grounds: unchanged. Keyboard into the Pico. Do NOT reflash the
+RP2040** — its firmware is untouched by all five releases.
+
+---
+
+## 3. The chain, in order — each step sets up the next
+
+### A — the reset (R0475)
 
 Boot, let it settle past `t=15s`, press **Ctrl + Left-Amiga + Right-Amiga**,
-then keep the capture running for **60 more seconds** and **type something**
-partway through.
+keep capturing for 60 s and **type something** partway through.
 
 | # | look for | why it decides |
 |---|---|---|
-| **A-a** | a line reading `MACHINE TIME REWOUND (reset)` | the loop now says a reset happened instead of leaving it to be inferred |
-| **A-b** | the **next** `t=` line within a few seconds, not after a minute of silence | the status window was stale; 75 s of the last capture had no lines at all |
-| **A-c** | **`ratio=` back to 100** within a window or two, and staying | **this is the whole sitting.** Last time it sat at 115–126 for a full minute: the governor had stopped pacing |
-| **A-d** | it still returns to the insert-disk hand, and typing still works | the fix must not undo what already passed |
+| **A1** | a line `MACHINE TIME REWOUND (reset)` | the loop says a reset happened instead of leaving it to be inferred |
+| **A2** | the next `t=` line within seconds, not after a minute of silence | the status window was stale last time; 75 s had no lines at all |
+| **A3** | **`ratio=` back to 100** and staying | **this is the whole of A.** Last time it sat at 115–126 for a minute: the governor had stopped pacing |
+| **A4** | it returns to the insert-disk hand, typing still works | the fix must not undo what already passed |
 
-`uart_rx_overruns=2` is **expected and not a fault** (R-RS6, the SD-card load).
+### D — persistence, and it answers your own question
 
----
+**This is the one you asked for: what happens if you switch off after writing.**
 
-## 3. Sitting B — a demo actually runs (R0476)
-
-### Put the demo on the card
-
-Copy the demo `.adf` into `/aminds/disks/` on the card. **Do not rename it** —
-that is the whole point of R0478. Leave `Wb13_1.adf` there too; both can live on
-the card now.
-
-*(If you unzip it on a Mac, the card will also get a `._Name.adf` file. Harmless
-— it is ignored — but do not name it in the flag.)*
-
-### Build and copy — note the NEW flag
-
-```sh
-cd /home/francesco/projects/Aminds
-cmake -B build-rpi4-kickstart -S src/hal/rpi4 \
-      -DCMAKE_TOOLCHAIN_FILE="$(pwd)/tools/rpi4-baremetal.toolchain.cmake" \
-      -DAMINDS_KICKSTART_ROM=/home/francesco/Amiga_ROM/Kickstart_v1.3_Rev_34.005_A500.rom \
-      -DAMINDS_IMAGE_NAME=r0478-demo \
-      -DAMINDS_DISK_IMAGE="Capricorn One (Cydonia).adf"
-cmake --build build-rpi4-kickstart -j4
-```
-
-**The name in the flag must match the file on the card exactly**, spaces and
-capitals included. Copy `kernel8.img` to the card as before.
-
-**The banner must read:**
-
-```
-=== Aminds IMAGE: r0478-demo [... disk=Capricorn One (Cydonia).adf] ===
-```
-
-**If it says `disk=Wb13_1.adf` the flag did not take and you are testing
-Workbench.** That is the one check that makes this sitting attributable.
-
-### What to expect, and what each outcome means
+1. Boot to Workbench, open a **Shell** (System drawer).
+2. Type: `echo test >df0:aminds.txt` then `dir df0:` — the file is listed.
+3. **Immediately switch the Pi off.** No wait, no ceremony. Within seconds.
+4. Power on again, open a Shell, `dir df0:`.
 
 | # | look for | meaning |
 |---|---|---|
-| **B-a** | `[R0463] storage: loaded Capricorn One (Cydonia).adf bytes=901120` | the card and the flag agree |
-| **B-b** | the drive **seeks well past cylinder 1** and the motor eventually stops | it is loading. On the host it reached **cylinder 42** |
-| **B-c** | **something appears on screen beyond the first frame** | this is the release. On the host the demo opened a **four-bitplane** display with blitter and vertical-blank interrupts live |
-| **B-d** | `ratio=` while it runs | the demo is a far heavier workload than Workbench; **a ratio below 100 here is a finding, not a fault** — record it, it is the first real-software performance number this project has |
+| **D1** | a line `[R0480] write-through: the guest committed a track` right after the write | the card was touched when the guest wrote |
+| **D2** | **`aminds.txt` is still there after the power cycle** | **this is the release.** With the old code it would be GONE — nothing reached the card before t=65s at all |
+| **D3** | `ratio=` and the audio across the write | the stop should be a few ms and inaudible. **A pitch dip here is a finding** — record it |
 
-**What the host CANNOT tell us, and is why this sitting exists:** whether it
-**looks right**. The harness has no display sink. Colours, scrolling, sprites,
-music — all of that is yours to judge, and a capture plus what you see is the
-evidence.
+**If D2 fails, stop and tell me.** Everything after this point assumes writes
+are safe.
 
-**If it hangs again**, the status line names the wait: a `pc=` pinned at the same
-address across several lines is the loop it is stuck in, and that address alone
-is usually enough to disassemble it here.
+### C — changing the diskette (R0479)
+
+With Workbench running, press **Ctrl + Left-Amiga + Left-Alt**.
+
+| # | look for | meaning |
+|---|---|---|
+| **C1** | `[R0479] disk change requested:` naming the **demo** | the catalogue was built from the card, in the listing's order |
+| **C2** | `[R0479] inserted:` and the machine still alive | eject, load and insert all worked |
+| **C3** | press it again: it cycles back to `Wb13_1.adf` | the catalogue wraps |
+| **C4** | **the `._` files are never named** | macOS resource forks are skipped, as they must be |
+
+### B — the demo runs (R0476)
+
+With the demo diskette now in, press **Ctrl + Left-Amiga + Right-Amiga** to
+reboot from it.
+
+| # | look for | meaning |
+|---|---|---|
+| **B1** | the drive seeks **well past cylinder 1** and the motor eventually stops | it is loading. On the host it reached cylinder 42 |
+| **B2** | **something on screen beyond the first frame** | **this is the release.** On the host the demo opened a four-bitplane display with blitter and vblank interrupts live |
+| **B3** | `ratio=` while it runs | **the first real-software performance number this project has.** Below 100 is a finding, not a fault — record it (**R-PERF1**) |
+
+**What the host cannot tell us, and is why B exists:** whether it **looks
+right**. Colours, scrolling, sprites, music — that is your judgement.
+
+**If it hangs**, a `pc=` pinned at the same address across several status lines
+is the loop it is stuck in, and that address alone is usually enough for me to
+disassemble it here.
 
 ---
 
@@ -136,14 +135,32 @@ is usually enough to disassemble it here.
 
 | case | outcome | notes |
 |---|---|---|
-| A-a `MACHINE TIME REWOUND` | | |
-| A-b no long silence | | |
-| **A-c `ratio=` back to 100** | | |
-| A-d reset + typing still work | | |
-| B-a the demo diskette loads | | |
-| B-b it seeks and the motor stops | | |
-| **B-c something is on screen** | | |
-| B-d `ratio=` under a demo | | |
+| A1 `MACHINE TIME REWOUND` | | |
+| A2 no long silence | | |
+| **A3 `ratio=` back to 100** | | |
+| A4 reset + typing still work | | |
+| D1 write-through line appears | | |
+| **D2 the file SURVIVES power-off** | | |
+| D3 no audible dip on a write | | |
+| C1 the swap names the demo | | |
+| C2 inserted, machine alive | | |
+| C3 it cycles and wraps | | |
+| C4 `._` files never named | | |
+| B1 it seeks and the motor stops | | |
+| **B2 something is on screen** | | |
+| B3 `ratio=` under a demo | | |
+
+**Capture the whole UART session to a file, clean run or not.** And note which
+`.adf` copies you used, so a hash can settle what changed.
 
 **No row above has an expected value that is also the signature of a broken
-system.** That rule cost three sittings once and is applied deliberately here.
+system.** That rule cost three sittings once.
+
+---
+
+## 5. Known and NOT faults — ignore these
+
+- `uart_rx_overruns=2`, flat — **R-RS6**, the SD-card load. Not a fault.
+- A `D8 CONTAMINATED:` line **if you change disks in the first minute** — that
+  is R0479 declaring it, working as intended.
+- The demo's own `ADKCON=$1500` with WORDSYNC set — the demo's doing, correct.
