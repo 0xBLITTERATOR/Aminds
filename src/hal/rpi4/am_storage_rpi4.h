@@ -198,6 +198,26 @@ int am_storage_status(const am_storage_medium_view_t *medium, int window_open);
  * 1-5, one f_write of AM_STORAGE_DD_BYTES, f_sync, f_close. It re-checks
  * CONV-SD8 itself and refuses `not-due` without touching the card.
  */
+/*
+ * R0480 - WRITE ONLY WHAT CHANGED.
+ *
+ * The same call as am_storage_writeback with every guard, the whitelist, the
+ * seam and the ordering unchanged, but bounded to [span_off, span_off+span_len)
+ * of the medium. R0466's run coalescing sits BELOW FatFs at the disk_write
+ * seam, so a short span's sectors merge into runs with no new code.
+ *
+ * It exists so a guest's track can reach the card within one field of the guest
+ * committing it, instead of waiting for a periodic whole-image stop - which is
+ * what makes powering Aminds off as safe as powering off a real Amiga.
+ *
+ * A span outside the image, or an empty one, is refused rather than ignored.
+ */
+int am_storage_writeback_span(const am_storage_blockdev_t *bd,
+                              const am_storage_env_t *env,
+                              const am_storage_medium_view_t *medium,
+                              uint32_t span_off, uint32_t span_len,
+                              uint64_t stop_start_us);
+
 int am_storage_writeback(const am_storage_blockdev_t *bd,
                          const am_storage_env_t *env,
                          const am_storage_medium_view_t *medium,

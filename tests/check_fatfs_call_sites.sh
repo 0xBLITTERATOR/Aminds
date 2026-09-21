@@ -21,7 +21,8 @@
 #      new call site has to be added here, with its reason, rather than
 #      appearing unnoticed (ADR-0060 Register: "any new f_* call site or
 #      directory-listing code" is the CVE rows' own trigger). R0463 Gate 3
-#      part 2's eleven sites, each once except f_open:
+#      part 2's eleven sites, each once except f_open - twelve since
+#      R0480 added the write-through span's seek:
 #
 #        f_mount    1  mount_fat32(), the one mount: FAT32-only lives with it
 #                      (ADR-0059 D4). The listing, the load and guard 1's
@@ -35,8 +36,18 @@
 #                      open_write() with FA_OPEN_EXISTING | FA_WRITE - the
 #                      write-back only (S3.7 bounds CVE-2026-6686 here)
 #        f_read     1  the load's one-cluster-at-a-time loop (D5)
-#        f_lseek    1  guard 1's walk, read-only, never past the size (D5)
-#        f_write    1  the write-back's single 901,120-byte write (D5)
+#        f_lseek    2  guard 1's walk, read-only, never past the size (D5);
+#                      and R0480's WRITE-THROUGH SPAN - the write-back now
+#                      writes only the sectors the guest changed, so it must
+#                      position the file at the span's offset before f_write.
+#                      ADMITTED under ADR-0060's terms, with its reason stated
+#                      here rather than counted: the span is validated against
+#                      AM_STORAGE_DD_BYTES before the seek (an offset past the
+#                      image, or an empty span, is refused, not clamped), so
+#                      this site cannot seek past the size either.
+#        f_write    1  the write-back's single write (D5). R0480: its LENGTH
+#                      is now the span's, not always 901,120 - one call site
+#                      still, writing only the sectors the guest changed
 #        f_sync     1  guard 5
 #        f_close    1  close_file(), used by every path including the
 #                      cleanup close after a refusal
@@ -123,7 +134,7 @@ while IFS= read -r f; do
 done < <(find "${ROOT}/src" "${ROOT}/include" -type f \( -name '*.c' -o -name '*.h' \))
 
 # --- 5. the expected number of call sites, one line each in the header ---
-EXPECTED_SITES="f_mount:1 f_opendir:1 f_readdir:1 f_closedir:1 f_open:2 f_read:1 f_lseek:1 f_write:1 f_sync:1 f_close:1"
+EXPECTED_SITES="f_mount:1 f_opendir:1 f_readdir:1 f_closedir:1 f_open:2 f_read:1 f_lseek:2 f_write:1 f_sync:1 f_close:1"
 if [ -f "${ROOT}/${ALLOWED_FILE}" ]; then
     ACODE=$(strip "${ROOT}/${ALLOWED_FILE}")
     for kv in ${EXPECTED_SITES}; do
@@ -135,7 +146,7 @@ if [ -f "${ROOT}/${ALLOWED_FILE}" ]; then
         fi
     done
     if [ "${FAIL}" -eq 0 ]; then
-        echo "  [PASS] the eleven call sites are exactly the ones this check's header lists, with their reasons"
+        echo "  [PASS] the twelve call sites are exactly the ones this check's header lists, with their reasons"
     fi
 fi
 

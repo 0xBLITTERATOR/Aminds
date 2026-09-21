@@ -1323,6 +1323,64 @@ static void ks_quiet(void *ctx, am_storage_quiet_t *out)
 
 static am_storage_medium_view_t g_ks_view;   /* bound by ks_storage_load */
 
+/*
+ * R0480 - WRITE-THROUGH: THE CARD IS WRITTEN WHEN THE GUEST WRITES.
+ *
+ * Francesco's requirement, in his words: it must be "come una vera Amiga".
+ * On an A500 the head commits a track to the diskette within a rotation and
+ * nobody presses anything; the medium IS the persistent thing. Here the medium
+ * is RAM and the card is the only persistence, so until this release we had a
+ * write cache with no flush: nothing reached the card before t = 65 s AT ALL,
+ * and after it only at the second consecutive quiet 5-second status.
+ *
+ * THE SHADOW, and why it is a shadow rather than a notification from the
+ * model. The first sketch added a commit record to am_drive_t; that is a §6.3
+ * surface change to the machine model for something the HAL can find out by
+ * itself. This copy costs 880 KB of .bss - the image is 3.3 MB on a board with
+ * at least 1 GB - and it CANNOT DRIFT if the model's commit points ever change,
+ * because it compares bytes instead of trusting a signal.
+ *
+ * WHEN IT RUNS. Only when `generation` has moved, which `decode_sector`
+ * advances only when a byte REALLY changes (ADR-0061 D1.1/D5.3) - so a guest
+ * rewriting identical content costs nothing. A track run ends at most once per
+ * disk revolution, about 200 ms, against a field of 20 ms.
+ *
+ * WHAT IT COSTS. About 1 ms of memcmp over 880 KB, plus the card write of the
+ * changed sectors. AND THAT WRITE IS ONLY AFFORDABLE BECAUSE OF R0466: it took
+ * the board's per-sector write cost from 3,285 us to about 300 us by
+ * coalescing runs below FatFs. One track is 11 contiguous sectors - 36 ms
+ * before that release, a few ms after - against an audio queue of 2,304 pairs,
+ * about 41 ms. Proposed a week earlier this would have emptied the queue on
+ * every track and pinned the resample step at its -2 % clamp.
+ */
+#define AM_WT_SECTOR_BYTES 512u
+#define AM_WT_SECTORS      (AM_STORAGE_DD_BYTES / AM_WT_SECTOR_BYTES)   /* 1760 */
+
+static uint8_t  g_disk_shadow[AM_STORAGE_DD_BYTES];
+static uint32_t g_wt_generation;      /* the generation the shadow matches */
+static uint32_t g_wt_commits;         /* write-through stops so far        */
+static uint32_t g_wt_sectors;         /* sectors written by them           */
+static uint32_t g_wt_failures;        /* stops that did not reach the card */
+static int      g_wt_armed;           /* a diskette is in and the shadow matches it */
+
+/*
+ * SEEDING THE SHADOW IS NOT OPTIONAL. Without it the first comparison would
+ * find all 1,760 sectors different from a zeroed shadow and write the whole
+ * image back - an 0.53 s stop for a diskette nobody has touched. It is called
+ * after every successful insert, the boot load's and R0479's swap alike.
+ */
+static void ks_write_through_arm(void)
+{
+    uint32_t i;
+
+    for (i = 0u; i < AM_STORAGE_DD_BYTES; i++) {
+        g_disk_shadow[i] = g_disk_medium.bytes[i];
+    }
+    g_wt_generation = g_disk_medium.generation;
+    g_wt_armed = 1;
+}
+
+
 
 /*
  * R0479 - THE CATALOGUE FILTER. A name is a diskette when it is not a
@@ -1511,6 +1569,9 @@ static void ks_storage_load(am_machine_t *m)
      * drive, not from the top of the list. */
     (void)am_disk_select_set_current(kbd_input_disk_select(), AM_KS_DISK_IMAGE);
     st = am_machine_disk_insert(m, &g_disk_medium);
+    if (st == AM_OK) {
+        ks_write_through_arm();
+    }
     if (st != AM_OK) {
         ks_line("sd: insert refused status=");
         put_dec((uint64_t)(unsigned)st);
@@ -1775,6 +1836,110 @@ static void ks_drain(void *ctx)
 }
 
 /*
+ * R0480: one write-through stop. Compares the shadow against the medium a
+ * sector at a time and writes each CONTIGUOUS RUN of changed sectors, so a
+ * track's eleven sectors go to the card as one span and R0466's coalescing
+ * merges them below FatFs.
+ *
+ * THE SHADOW IS UPDATED ONLY FOR SECTORS THAT REACHED THE CARD. A failed span
+ * leaves its shadow stale, so the NEXT commit retries it instead of believing
+ * a write that never happened - which is the difference between a disclosed
+ * failure and silent data loss.
+ */
+/* A sector comparison of our own: `memcmp` is not declared in this
+ * freestanding image, and a 512-byte loop the compiler can vectorise is
+ * cheaper to reason about than adding a libc dependency for one call. */
+static int ks_sector_differs(uint32_t off)
+{
+    uint32_t k;
+
+    for (k = 0u; k < AM_WT_SECTOR_BYTES; k++) {
+        if (g_disk_shadow[off + k] != g_disk_medium.bytes[off + k]) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+static void ks_write_through(void)
+{
+    uint32_t gen;
+    uint32_t i;
+    uint32_t run_first = 0u;
+    uint32_t run_len = 0u;
+    int announced = 0;
+
+    if (!g_wt_armed || g_ks_view.bytes == NULL) {
+        return;
+    }
+    gen = g_disk_medium.generation;
+    if (gen == g_wt_generation) {
+        return;                       /* nothing the guest really changed */
+    }
+
+    for (i = 0u; i <= AM_WT_SECTORS; i++) {
+        int changed = 0;
+
+        if (i < AM_WT_SECTORS) {
+            uint32_t off = i * AM_WT_SECTOR_BYTES;
+
+            changed = ks_sector_differs(off);
+        }
+        if (changed) {
+            if (run_len == 0u) {
+                run_first = i;
+            }
+            run_len++;
+            continue;
+        }
+        if (run_len == 0u) {
+            continue;
+        }
+        /* the run ended at i - write it */
+        {
+            uint32_t off = run_first * AM_WT_SECTOR_BYTES;
+            uint32_t len = run_len * AM_WT_SECTOR_BYTES;
+            int rc;
+
+            if (!announced) {
+                uart0_puts("\n[R0480] write-through: the guest committed a "
+                           "track\n");
+                announced = 1;
+            }
+            rc = am_storage_writeback_span(&g_ks_bd, &g_ks_env, &g_ks_view,
+                                           off, len, ks_now_us(NULL));
+            if (rc == AM_STORAGE_OK) {
+                uint32_t k;
+
+                for (k = 0u; k < len; k++) {
+                    g_disk_shadow[off + k] = g_disk_medium.bytes[off + k];
+                }
+                g_wt_sectors += run_len;
+            } else {
+                g_wt_failures++;
+                if (g_sd.last_error.code != AM_SD_OK) {
+                    ks_sd_error("io");
+                }
+                /* the shadow is NOT advanced: the next commit retries */
+            }
+        }
+        run_len = 0u;
+    }
+
+    if (announced) {
+        g_wt_commits++;
+        /* ADR-0059 D3's resume, the same one the periodic stop and R0479's
+         * swap use: re-anchor rather than race to recover the stop's wall
+         * time. */
+        gov_prime();
+    }
+    /* The generation is taken whether or not every span succeeded: a failed
+     * span is remembered by its stale shadow, not by re-running the whole
+     * comparison for ever. */
+    g_wt_generation = gen;
+}
+
+/*
  * R0479 - THE DISK SWAP, at a field boundary and nowhere else.
  *
  * THE ORDER IS NORMATIVE, and it is the model that fixed it: am_drive_insert
@@ -1849,6 +2014,7 @@ static void ks_disk_swap(am_machine_t *m, const char *name)
         uart0_puts("[R0479] insert refused\n");
         return;
     }
+    ks_write_through_arm();   /* R0480: the new diskette is the new baseline */
     (void)am_disk_select_set_current(kbd_input_disk_select(), name);
     uart0_puts("[R0479] inserted: ");
     uart0_puts(name);
@@ -1938,6 +2104,14 @@ static void ks_field(void *ctx)
             ks_disk_swap(&g_machine, want);
         }
     }
+
+    /*
+     * R0480: LAST, and after the swap deliberately. A swap already writes the
+     * outgoing image back and re-arms the shadow, so running this first would
+     * do the same work twice; running it last means the only thing it can find
+     * is a track the guest committed in THIS field.
+     */
+    ks_write_through();
 }
 #endif /* AMINDS_KICKSTART */
 #endif /* !AM_ENGINE_PROFILE */

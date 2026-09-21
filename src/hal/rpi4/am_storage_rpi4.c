@@ -907,10 +907,27 @@ int am_storage_status(const am_storage_medium_view_t *medium, int window_open)
     return due(window_open);
 }
 
+/*
+ * R0480: the whole-image write-back is now ONE CASE of a span write-back.
+ * Nothing about the guards, the whitelist, the seam or the ordering changes -
+ * only how much of the medium is written and from where. The public
+ * am_storage_writeback keeps its exact contract as the whole-span call, so
+ * ADR-0059 D5's callers are untouched.
+ */
 int am_storage_writeback(const am_storage_blockdev_t *bd,
                          const am_storage_env_t *env,
                          const am_storage_medium_view_t *medium,
                          uint64_t stop_start_us)
+{
+    return am_storage_writeback_span(bd, env, medium, 0u,
+                                     AM_STORAGE_DD_BYTES, stop_start_us);
+}
+
+int am_storage_writeback_span(const am_storage_blockdev_t *bd,
+                              const am_storage_env_t *env,
+                              const am_storage_medium_view_t *medium,
+                              uint32_t span_off, uint32_t span_len,
+                              uint64_t stop_start_us)
 {
     FRESULT fr = FR_OK;
     UINT bw = 0u;
@@ -926,6 +943,13 @@ int am_storage_writeback(const am_storage_blockdev_t *bd,
     }
     if (!g.loaded) {
         return fail(env, "writeback", AM_STORAGE_ERR_NOT_LOADED, FR_OK);
+    }
+    /* R0480: a span outside the image, or an empty one, is an argument
+     * error and never a silent no-op - a caller that computed a bad span
+     * must learn it here and not by finding the card unchanged. */
+    if (span_len == 0u || span_off > AM_STORAGE_DD_BYTES
+            || span_len > (AM_STORAGE_DD_BYTES - span_off)) {
+        return fail(env, "writeback", AM_STORAGE_ERR_ARGUMENT, FR_OK);
     }
 
     /* Guards 3 and 4 (CONV-SD8) before anything is touched. The caller does
@@ -1049,7 +1073,14 @@ int am_storage_writeback(const am_storage_blockdev_t *bd,
     g.runs = 0u;              /* spec §4.5: reset when the whitelist is armed */
     g.mode = SEAM_WRITE;
 
-    fr = f_write(&g.fil, medium->bytes, (UINT)AM_STORAGE_DD_BYTES, &bw);
+    /* R0480: the file position is the span's, and the seek happens AFTER the
+     * seam is armed so the run-coalescing whitelist is in force for it. */
+    fr = f_lseek(&g.fil, (FSIZE_t)span_off);
+    if (fr != FR_OK) {
+        cleanup_close();
+        return fail(env, "writeback", AM_STORAGE_ERR_WRITE, fr);
+    }
+    fr = f_write(&g.fil, medium->bytes + span_off, (UINT)span_len, &bw);
     if (g.seam_error != AM_STORAGE_OK) {
         code = g.seam_error;
         cleanup_close();
@@ -1059,7 +1090,7 @@ int am_storage_writeback(const am_storage_blockdev_t *bd,
         cleanup_close();
         return fail(env, "writeback", AM_STORAGE_ERR_WRITE, fr);
     }
-    if (bw != (UINT)AM_STORAGE_DD_BYTES) {
+    if (bw != (UINT)span_len) {
         cleanup_close();
         return fail(env, "writeback", AM_STORAGE_ERR_SHORT_WRITE, fr);
     }
