@@ -3007,6 +3007,16 @@ add_test(NAME pmu_arithmetic COMMAND test_pmu_arithmetic)
 add_test(NAME display_window COMMAND test_display_window)
 add_test(NAME sd_rpi4 COMMAND test_sd_rpi4)
 add_test(NAME sha256 COMMAND test_sha256)
+# R0479 - the disk-selection gesture, host-tested for R0463's own reason:
+# am_disk_select.c has no MMIO and no I/O, so the shipped unit compiles twice
+# and the DECISION is executed here. Only the ACTION (write-back, eject, load,
+# insert) is cross-only, and that carries a structural guard instead.
+add_executable(test_disk_select
+    releases/R0479_Runtime_Disk_Change/tests/test_disk_select.c
+    src/hal/rpi4/am_disk_select.c)
+target_include_directories(test_disk_select PRIVATE src/hal/rpi4 include)
+add_test(NAME disk_select COMMAND test_disk_select)
+
 add_test(NAME storage_rpi4 COMMAND test_storage_rpi4)
 add_test(NAME storage_runs COMMAND test_storage_runs)
 add_test(NAME denise_playfield COMMAND test_denise_playfield)
@@ -3060,6 +3070,8 @@ add_test(NAME cpu_timing_mul_div COMMAND test_cpu_timing_mul_div)
 add_custom_target(verify
     COMMAND ${CMAKE_COMMAND} -E echo "Running repository verification..."
     COMMAND bash ${CMAKE_SOURCE_DIR}/tests/verify_repository.sh
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0479 disk-selection gesture test suite..."
+    COMMAND $<TARGET_FILE:test_disk_select>
     COMMAND ${CMAKE_COMMAND} -E echo "Running Machine Skeleton test suite..."
     COMMAND $<TARGET_FILE:test_machine_skeleton>
     COMMAND ${CMAKE_COMMAND} -E echo "Running CPU Reset Sequence test suite..."
