@@ -412,11 +412,29 @@ choices of the platform layer, none of them machine behaviour.
 >
 > **Amends** (from a repository sweep for `progressive`, `two rows`,
 > `x2`, `win_row * 2`, `odd rows`, `1.16`, `one-to-two`, `two columns by
-> two rows`, `square`): this ADR's **D2** (square pixels — under
+> two rows`, `square`, and — added at revision 8, after attempt 7 found
+> sites the first nine terms did not reach — `double`, `twice`, `one by
+> two`, `312`): this ADR's **D2** (square pixels — under
 > LACE a lores pixel is two columns by ONE row, the picture's aspect kept,
-> A2.D1), **D3** (the row mapping), **D4** (the cost table, A2.D3), **D6.3** (whose
+> A2.D1), **D3** (the row mapping, and its pixel-shape sentence — *"a hires
+> pixel is one by two"*: one by ONE under LACE, A2.D1), **D4** (the cost table,
+> A2.D3, and its parenthetical premise *"a PAL field delivers 312 lines"*,
+> which holds with LACE clear only — under LACE the long field is 313 lines
+> (`am_timing.c:94`, node004D's "312, then 313"); the extra line, vpos 312,
+> is outside the window 44–299, so the store counts stand and the premise is
+> restated as LACE-clear), **D4b** (§7.3 weighing 2's *"bought at 1.16× the
+> writes"*: 1.16× under (a), 0.58× under (b) — A2.D3), **D6.3** (whose
 > "the presentation is progressive and takes one field" is the one
-> "progressive" sentence this ADR carries), **D7**'s fallback branch (A2.D3
+> "progressive" sentence this ADR carries), **D6.7** (*"those now double: a
+> step that crosses the field boundary carries twice as many rows"* — under
+> LACE a line is ONE row, A2.D1, so ADR-0052 A1.6's tear extent in rows
+> equals its extent in machine lines there; the doubling D6.7 describes is
+> the LACE-clear case only — and, from the same sweep, this ADR's own header
+> Amends of **ADR-0052 A1.6** (*"the tear residual's row count, which
+> doubles"*, `:19–21`) and A1.6's 2026-09-12 in-place annotation itself
+> (`docs/adr/0052-real-time-governor.md:580–584`, *"rows DOUBLE … only the
+> row count the eye sees doubles"*), both LACE-clear statements, annotated
+> in place at Gate 3 with the LACE case), **D7**'s fallback branch (A2.D3
 > (b)), the Future-implications line "with no change of shape" (the pixel's
 > shape does change under LACE, A2.D1), and this ADR's own **Consequences**
 > — *"The output path does 1.16× the writes it does now"* (under LACE: 1.16×
@@ -577,8 +595,12 @@ parity`, parity 0 for the long field (`lof = 1`) and 1 for the short field
 picture at ×1: width 640, the window, unchanged. **D2 is amended:** under
 LACE a lores pixel is **two columns by one row** — an interlaced line is half
 the height of a progressive one on the tube, so the picture's aspect is what
-D2 declared; the pixel is not square there, and this ADR now says so. Under
-LACE = 0 the line is doubled exactly as D3 says today. The short-grant guard
+D2 declared; the pixel is not square there, and this ADR now says so — and
+D3's *"a hires pixel is one by two"* becomes one column by ONE row under
+LACE (the picture this amendment exists for is hires: `bplcon0=$C004` on
+every captured field). Under LACE = 0 the line is doubled exactly as D3 says
+today, and D6.7's row-doubling of ADR-0052 A1.6's tear extent holds there
+alone: under LACE the tear's extent in rows is its extent in machine lines. The short-grant guard
 becomes `top + parity < fb->height` under LACE (today's `top + 1 <
 fb->height` stays for the doubled case). D6.3's "the presentation is
 progressive and takes one field" is superseded by A2.1 and this clause;
@@ -707,10 +729,17 @@ it is.
 Reset: `lace` and `lof` are 0 after reset (ADR-0040); the sink is told so at
 the next boundary. NTSC: outside D3's presentation, unchanged here.
 
-**A2.D5 — Acceptance.** *Host:* a host test in the release's own
-`tests/host/` drives the sink's row-mapping function over both LACE states,
-both parities, the transitions, the flip gating of (b) and the short-grant
-guard; the frame dumper of A2.1, run through that mapping, shows the woven
+**A2.D5 — Acceptance.** *Host, two clauses of different kind.* **(i) A
+CTest-registered test** in the release's own `tests/host/` drives the
+sink's row-mapping function over both LACE states, both parities, the
+transitions, the flip gating of (b) and the short-grant guard — it needs
+no ROM and no disk and runs on every `ctest`. **(ii) An instrument run**,
+which needs the Kickstart 1.3 ROM and the Capricorn One ADF, neither of
+which is in the repository: it takes both as `argv`, on the precedent of
+`releases/R0462_Drive_And_Medium/tests/host/ks_disk_run.c`, is run by the
+session at Gate 4 and its output committed to the release's `docs/` as
+evidence — it is not part of `ctest`. In clause (ii) the frame dumper of
+A2.1, run through that mapping, shows the woven
 picture **unchanged from field to field** where today it alternates, **and
 its vertical weave energy, computed on the MAPPED 512-row buffer over the
 window's columns (periods 258–897) and the adjacent-row pairs (0,1) …
@@ -742,8 +771,12 @@ cannot test (A2.2).
 - New conventions, owner Platform Output: **C-IP1** — the presentation
   weaves fields into a 512-row buffer at ×1; it does not simulate the
   monitor's half-line offset or interline flicker; under option (b) it
-  presents laced content at 25 Hz; **C-IP2** — the one-line exposure of the
-  boundary `lace` read (A2.D2).
+  presents laced content at 25 Hz (trigger: a fidelity objective that names
+  the half-line offset, the flicker, or a 50 Hz laced presentation —
+  Historical Validation's presentation criteria, when written, are the
+  expected source); **C-IP2** — the one-line exposure of the
+  boundary `lace` read (A2.D2; trigger: a program observed writing LACE in
+  that window). Both triggers are carried in R-VID1.
 - **F-IP1** (owner: Platform Output): leg 1 sourced, leg 2 derived from
   node02CD with node018A's premise; the host figure (ratio 1.52) is a
   self-consistency check of model and demo, not a corroboration of the
@@ -753,6 +786,10 @@ cannot test (A2.2).
   acceptance's energy criterion cannot fire it.
 - Programs that toggle LACE per frame or write BPLCON0's LACE bit mid-field
   see the parity of the field boundary they started in — a one-field
-  latency the monitor also has.
+  latency of the PRESENTATION, which follows the timing's C-IL1 (`lace` is
+  consulted at the wrap and nowhere else). Nothing is claimed of the
+  monitor: no node in the Gate 0 sweep says when a mid-field LACE change
+  reaches the tube (node0069 says only that one field is offset by half a
+  line), and this amendment does not guess it (§6.4).
 - **R-IP1** (owner: Platform Output): the wide-step parity exposure, A2.D2.
 - R-VID1 carries C-IP1, C-IP2, F-IP1, R-IP1 and this amendment's sources.

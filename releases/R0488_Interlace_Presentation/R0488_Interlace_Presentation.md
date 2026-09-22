@@ -22,7 +22,8 @@ progressive by D3), so the two fields overwrite each other at 50 Hz.
 `docs/adr/0058-display-fidelity-mapping.md`, **Amendment A2**: under LACE a
 line goes to one row, `2·(vpos−44) + parity`, parity 0 for the long field
 (`lof = 1`, the odd field, the picture's line 1 — AHRM node0074/005C/0069 +
-node02CD/018A, F-IP1, corroborated on the host) and 1 for the short; the
+node02CD/018A, F-IP1 — the host figure is a model↔demo self-consistency
+check only, not a corroboration, A2.2) and 1 for the short; the
 parity reaches the sink once per field from the timing's flop read after
 the wrap; **the double buffer under LACE is Francesco's choice between (a)
 both halves written, flip per field (amends ADR-0052 A1.1) and (b) flip once

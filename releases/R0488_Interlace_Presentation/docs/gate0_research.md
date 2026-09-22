@@ -6,7 +6,10 @@ swept, tags stripped, for `long frame | LOF | odd field | even field |
 half.?line | interlac` (case-insensitive): **50 nodes**, every one listed below
 with a disposition (A-ii). (2) Weighting: the AHRM is Authorized Technical
 Ground Truth; ADR-0040 for what the timing already decided; the host
-measurement for corroboration; Amiberry for nothing but Francesco's
+measurement as a model↔demo self-consistency check only — not a
+corroboration of the hardware's polarity, since the demo reads VPOSR once
+per field and so inherits the model's own LOF (A2.2; this line said
+"corroboration" until attempt 7); Amiberry for nothing but Francesco's
 observation.
 
 ## Every hit, dispositioned
