@@ -168,3 +168,12 @@ count — a micro-optimisation of a ratified unit whose bit-exactness must be
 proved per step, on the pattern R0481 used (the per-step hash). It is a day's
 release, not an hour's, and it starts from `den_tick`'s inner loop with the
 profiler, not from a guess. **Not started here.**
+
+*(2026-09-22, later the same day: **started, as R0484.** The line profile put
+a third of Denise in `den_shift_cck`'s six-plane push loop; rewritten with the
+same state after every clock, proved by oracle, by 231 k forced cases and by a
+per-step hash over the demo. Heaviest phase **−5.7 %** on the host, projected
+95 → ~100 on the board — on the benchmark, no margin. The lores pair repeat
+was measured at a further −1.9 % and not taken. After it Denise is 28 % and its
+cost has no single hot line left; the next step is structural. Record:
+`releases/R0484_Denise_Serializer_Step/`.)*

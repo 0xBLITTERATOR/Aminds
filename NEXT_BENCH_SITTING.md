@@ -1,6 +1,6 @@
 # The next target session — the two benchmarks
 
-**2026-09-21, evening.** Francesco set them: ***"il 100% fisso sulla demo e il
+**2026-09-21, evening (updated 2026-09-22 with R0484).** Francesco set them: ***"il 100% fisso sulla demo e il
 100% fisso dopo la scrittura su disco."*** Two releases answer them, both
 verified on the host, **neither yet run on the board**. One image, one short
 session.
@@ -10,6 +10,7 @@ session.
 | **1** | **R0481** | Paula's countdown fast path — about a quarter of the machine's cost on a four-channel demo, removed with every bit of audio state proved identical | **`ratio=100` through the demo's frames 9250–10250**, where it read **87** |
 | **2** | **R0482** | a disk commit is one block write by LBA; no line per commit; the periodic write-back retired | **DONE on the board 2026-09-22**: `ratio=100` through 16 commits, `wt_failures=0`. **One thing left:** the FIRST commit cost 333 ms — the line now prints `wt_first_stop_us`, `wt_last_stop_us`, `wt_long_stops` to separate one slow first write from every write slow |
 | **3** | **R0483** | **the console no longer stops the machine to print**: a 378-byte status line was 32.8 ms of frozen machine every 5 s, draining 79 % of a 41 ms audio queue — **the gap you heard at `ratio=100`** | **no more five-second gap at `ratio=100`**, `tx_stalls=0`, and `lead_min5_us` on the D8 block no longer around −28,000 |
+| **4** | **R0484** | **Denise's serializer step rewritten** — a third of Denise's time was the six-plane push loop; same state after every colour clock, proved by oracle, by 231 k forced cases and by a per-step hash of Denise over the demo and Workbench | **`ratio=100` at t=185–205s**: R0481 alone read **95** there; the host projects **~100, with no margin** — the number is the finding either way |
 
 **ADR-0059 Amendment A3 (R0482) is PROPOSED and not ratified.** Running it does
 not commit you to ratifying it. R0481 moves no ADR.
@@ -33,7 +34,7 @@ git pull
 cmake -B build-rpi4-kickstart -S src/hal/rpi4 \
       -DCMAKE_TOOLCHAIN_FILE="$(pwd)/tools/rpi4-baremetal.toolchain.cmake" \
       -DAMINDS_KICKSTART_ROM=/home/francesco/Amiga_ROM/Kickstart_v1.3_Rev_34.005_A500.rom \
-      -DAMINDS_IMAGE_NAME=r0483-bench \
+      -DAMINDS_IMAGE_NAME=r0484-bench \
       -DAMINDS_DISK_IMAGE=Wb13_1.adf
 cmake --build build-rpi4-kickstart -j4
 ```
@@ -41,7 +42,7 @@ cmake --build build-rpi4-kickstart -j4
 Copy `build-rpi4-kickstart/kernel8.img` to the card's FAT boot partition. The
 card keeps both diskettes in `/aminds/disks/` as it has them now.
 
-**The banner must read** `=== Aminds IMAGE: r0483-bench [... disk=Wb13_1.adf] ===`.
+**The banner must read** `=== Aminds IMAGE: r0484-bench [... disk=Wb13_1.adf] ===`.
 
 Bench, power, grounds: unchanged. Keyboard in the Pico. **Do not reflash the
 RP2040.**
@@ -78,7 +79,7 @@ seconds** — the heavy phase is at `t=185–205s`.
 | # | look for | meaning |
 |---|---|---|
 | **D1** | the swap prints `[R0479] inserted:` with **no `refused not-due`** | the swap now uses the write-through path |
-| **D2** | **`ratio=100` at `t=185s` … `t=205s`** (frames 9250–10250) | **this is benchmark 1.** It read 97, 88, 87, 87, 89. Projected capacity there is now ~1.14× |
+| **D2** | **`ratio=100` at `t=185s` … `t=205s`** (frames 9250–10250) | **this is benchmark 1.** It read 87 before R0481 and **95 with R0481**; with R0484 the host projects **~100** — write down every value, 95–100 is a real reading and not a failure of the instrument |
 | **D3** | `ratio=100` at `t=315s` onward (the raster-wait phase) | it read 96–97; projected ~1.16× |
 | **D4** | **no `ratio` above 100 anywhere** | the sprint to 114 was the machine repaying a deficit; with no deficit there is nothing to repay |
 | **D5** | does it LOOK and SOUND smooth? | yours alone to judge |
@@ -86,8 +87,10 @@ seconds** — the heavy phase is at `t=185–205s`.
 | **D7** | on the D8 block at `t=60s`: `lead_min5_us` | it read −28,863 last time. It should now be the real worst field, an order of magnitude smaller |
 
 **If D2 still reads below 100**, the number it reads is the finding: the
-projection rests on a host proxy (factor ~5.2, range 5.0–5.4), and the next
-levers are already ranked — Denise ~21 %, the line-mode blitter ~14 %.
+projection rests on a host proxy (factor ~5.2, range 5.0–5.4). After R0484
+Denise is 28 % of the host's time and its remaining cost is spread thin over
+the per-period tail (`releases/R0484_Denise_Serializer_Step/docs/gate0_profile.md`
+§4) — the next step would be structural, not arithmetic, and it is not started.
 
 ---
 

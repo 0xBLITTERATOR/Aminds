@@ -1,6 +1,14 @@
 /*
  * run_guest_hash.c - RESEARCH ONLY (Roadmap §6). Not wired into CMake.
  *
+ * R0484 extends the fold to DENISE: the six serializers and histories, the
+ * shift count, the output latch, the hold, the two line buffers' units and the
+ * line being built (colour, code and presence per period), CLXDAT and the
+ * two quiet flags - so a change inside Denise is proved step-exact the way
+ * R0481's change inside Paula was. The deferral (ADR-0054) is the same on
+ * both sides of a compare, so folding the line being built at a step
+ * boundary compares like with like.
+ *
  * THE EQUIVALENCE PROOF for a behaviour-preserving optimisation. Boots the real
  * Kickstart with a given ADF and folds, AFTER EVERY MACHINE STEP, the audio
  * subsystem's whole observable state into an FNV-1a hash: the four period
@@ -33,6 +41,7 @@ static void fold(const void *p, size_t n)
 int main(int argc, char **argv)
 {
     FILE *f; uint32_t frames, last = 0, next = 1000; uint64_t steps = 0;
+    unsigned den_last_cur = 0u, den_last_units = 0u;
 
     if (argc < 4) return 2;
     f = fopen(argv[1], "rb"); if (!f) return 2;
@@ -59,6 +68,39 @@ int main(int argc, char **argv)
         fold(m.chipset.aud_intreq2, sizeof m.chipset.aud_intreq2);
         fold(&m.chipset.aud_quiet, sizeof m.chipset.aud_quiet);
         fold(&m.chipset.intreq, sizeof m.chipset.intreq);
+        fold(m.chipset.den_sr, sizeof m.chipset.den_sr);
+        fold(m.chipset.den_hist, sizeof m.chipset.den_hist);
+        fold(&m.chipset.den_sr_left, sizeof m.chipset.den_sr_left);
+        fold(&m.chipset.den_out, sizeof m.chipset.den_out);
+        fold(&m.chipset.den_hold, sizeof m.chipset.den_hold);
+        fold(&m.chipset.den_units, sizeof m.chipset.den_units);
+        fold(&m.chipset.den_done_units, sizeof m.chipset.den_done_units);
+        fold(&m.chipset.den_pf_quiet, sizeof m.chipset.den_pf_quiet);
+        fold(&m.chipset.den_spr_quiet, sizeof m.chipset.den_spr_quiet);
+        fold(&m.chipset.clxdat, sizeof m.chipset.clxdat);
+        /* The line buffers are folded INCREMENTALLY - only the periods emitted
+         * since the previous step - so the fold is O(periods emitted) and not
+         * O(periods x steps); every emitted period is still folded exactly once,
+         * at the first step boundary after it exists. On a line change the tail
+         * of the finished line is folded first, then the new line from 0. */
+        {
+            unsigned cur = m.chipset.den_cur, units = m.chipset.den_units;
+            if (cur != den_last_cur) {
+                unsigned done = m.chipset.den_done_units;
+                if (done > den_last_units) {
+                    fold(&m.chipset.den_line[cur ^ 1u][den_last_units], (size_t)(done - den_last_units) * sizeof m.chipset.den_line[0][0]);
+                    fold(&m.chipset.den_code[cur ^ 1u][den_last_units], (size_t)(done - den_last_units));
+                    fold(&m.chipset.den_spr[cur ^ 1u][den_last_units], (size_t)(done - den_last_units));
+                }
+                den_last_units = 0u; den_last_cur = cur;
+            }
+            if (units > den_last_units) {
+                fold(&m.chipset.den_line[cur][den_last_units], (size_t)(units - den_last_units) * sizeof m.chipset.den_line[0][0]);
+                fold(&m.chipset.den_code[cur][den_last_units], (size_t)(units - den_last_units));
+                fold(&m.chipset.den_spr[cur][den_last_units], (size_t)(units - den_last_units));
+                den_last_units = units;
+            }
+        }
         fold(&m.cpu.pc, sizeof m.cpu.pc);
         fold(&m.timing.cck, sizeof m.timing.cck);
         if (m.timing.frame != last) {

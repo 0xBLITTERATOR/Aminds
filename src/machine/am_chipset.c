@@ -8615,23 +8615,80 @@ static uint8_t den_cpath(uint16_t bplcon0)
  * history is 0 so every tap and every bq[q] is 0), which is exactly
  * why the block is skipped and bq stays at its zero initialisation.
  */
+/*
+ * R0484 - THE SAME THREE STEPS, IN ONE PASS OVER THE SIX PLANES AND WITH
+ * NO PER-BIT ASSEMBLY. The profile of the demo's heaviest phase put a third
+ * of Denise's time in this function, most of it in the six-plane loop below
+ * as it stood after R0445: per plane, a 4-bit push built from four separate
+ * extractions of outq[0..3], then the tap's 4-bit field taken apart bit by
+ * bit into bq[0..3]. What each step computes is UNCHANGED - the state after
+ * the call (den_sr, den_sr_left, den_out, den_hist) and bq are the same for
+ * every input, which test_denise_hoists proves against the preserved
+ * pre-R0445 reference and R0484's own test proves on the cases that matter
+ * here. Only the arithmetic differs:
+ *
+ *   THE PUSH IS READ STRAIGHT OFF THE SERIALIZER. Period j's output bit is
+ *   bit (15 - j) of the PRE-shift serializer (step 1), so in hires the four
+ *   periods' bits are the serializer's top nibble, oldest highest -
+ *   (sr >> 12) & 0xF - which is exactly the push's own layout. In lores the
+ *   periods pair up (q odd repeats q even, the latch holds), so the push is
+ *   b15 b15 b14 b14: k_lores_push[(sr >> 14) & 3]. The periods that have
+ *   run dry (j >= k) are masked to 0, earliest periods kept: k_hires_mask[k]
+ *   keeps the top k of the four, k_lores_mask[k] the top 2k.
+ *
+ *   den_out IS THE LAST PERIOD'S OUTPUT, which is bit 0 of every plane's
+ *   push - period 3 in hires, or period 2 repeated in lores.
+ *
+ *   THE FIELD IS SPREAD, NOT DISASSEMBLED. bq[q] takes bit (3 - q) of the
+ *   tap's 4-bit field in plane i's bit position, so k_spread[field] puts
+ *   field bit (3 - q) into byte lane q at bit 0, and one shift by i and one
+ *   OR place all four periods at once; bq is unpacked from the four lanes
+ *   after the loop. k_spread[f] = ((f>>3)&1) | ((f>>2)&1)<<8 | ((f>>1)&1)<<16
+ *   | (f&1)<<24, written out so a reader can check any entry.
+ *
+ *   A PLANE WHOSE SERIALIZER AND HISTORY ARE BOTH ZERO IS LEFT ALONE. Its
+ *   push is 0 whatever k is, so shifting the serializer leaves 0, pushing
+ *   into the history leaves 0, its tap field is 0 and contributes nothing
+ *   to bq, and its den_out bit is 0 - exactly what the ungated arithmetic
+ *   writes back. On a two-plane display four of the six planes are in that
+ *   state on every colour clock, and this test is where most of the saving
+ *   comes from; it is data-dependent and never changes a value.
+ *
+ * NOTHING ABOVE THIS FUNCTION MOVES: one call site (den_tick), the same
+ * signature, the same guard on den_pf_quiet, den_sr_left spent by the same
+ * k. tests/check_denise_structure.sh's writer counts for den_sr, den_sr_left,
+ * den_out and den_hist are unchanged. Measured on the host at identical guest
+ * workload: the demo's heaviest phase -5.7 %, whole run -5.0 %
+ * (releases/R0484_Denise_Serializer_Step).
+ */
 static void den_shift_cck(am_chipset_t *chipset, int hires, uint8_t bpu,
                           uint8_t pf1h, uint8_t pf2h, uint8_t bq[4])
 {
-    unsigned q;
-    unsigned i;
+    /* field (4 bits, oldest period highest) -> one bit per period byte lane:
+     * lane q carries field bit (3 - q). Entry f is listed in binary order. */
+    static const uint32_t k_spread[16] = {
+        0x00000000u, 0x01000000u, 0x00010000u, 0x01010000u,
+        0x00000100u, 0x01000100u, 0x00010100u, 0x01010100u,
+        0x00000001u, 0x01000001u, 0x00010001u, 0x01010001u,
+        0x00000101u, 0x01000101u, 0x00010101u, 0x01010101u
+    };
+    /* lores: (b15 << 1 | b14) -> the four periods' push b15 b15 b14 b14 */
+    static const uint8_t k_lores_push[4] = { 0x0u, 0x3u, 0xCu, 0xFu };
+    /* the periods that still shift, k of them, the earliest first */
+    static const uint8_t k_hires_mask[5] = { 0x0u, 0x8u, 0xCu, 0xEu, 0xFu };
+    static const uint8_t k_lores_mask[3] = { 0x0u, 0xCu, 0xFu };
+    uint32_t lanes = 0u;
 
-    bq[0] = 0u; bq[1] = 0u; bq[2] = 0u; bq[3] = 0u;
     if (chipset->den_pf_quiet == 0u) {
-        uint8_t outq[4];
         unsigned nshift = hires ? 4u : 2u;   /* shifting periods this colour clock */
         unsigned k = ((unsigned)chipset->den_sr_left < nshift)
                      ? (unsigned)chipset->den_sr_left : nshift;
-        /* Period 0 is ALWAYS a shifting period (hires, or q even), so a latch
-         * carried in from the previous colour clock is never observed: 0 is
-         * a definite initial value, not a claim that the latch can hold
-         * across a clock boundary. */
-        uint8_t last = 0u;
+        unsigned live_mask = hires ? (unsigned)k_hires_mask[k] : (unsigned)k_lores_mask[k];
+        /* BPU MASKING, AT THE TAP (see STEP 2/3 below): planes 1..BPU are
+         * shown, BPU = 7 shows none (C-DN3). */
+        unsigned shown = (bpu == 7u) ? 0u : (unsigned)bpu;
+        uint8_t out = 0u;
+        unsigned i;
 
         /*
          * STEP 1 - THE SERIALIZER, IN TWO CASES (ADR-0037 D3 step 1), for
@@ -8648,7 +8705,8 @@ static void den_shift_cck(am_chipset_t *chipset, int hires, uint8_t bpu,
          * periods j >= k are dry.
          *
          * CASE B, LORES WITH q ODD: nothing happens at all. The latch
-         * holds (`last`), so the pixel's second period repeats its first -
+         * holds (k_lores_push repeats each bit into the pair's second
+         * period), so the pixel's second period repeats its first -
          * the sixteenth pixel of a word included, which is the case a
          * "shift every other period" reading silently drops.
          *
@@ -8666,26 +8724,6 @@ static void den_shift_cck(am_chipset_t *chipset, int hires, uint8_t bpu,
          * by k at once and den_sr_left spends k - identical to k successive
          * single shifts - and den_out is the LAST period's latch.
          */
-        for (q = 0u; q < 4u; q++) {
-            if (hires || (q & 1u) == 0u) {
-                unsigned j = hires ? q : (q >> 1);
-                uint8_t out = 0u;
-
-                if (j < k) {
-                    for (i = 0u; i < 6u; i++) {
-                        out = (uint8_t)(out | (uint8_t)(((chipset->den_sr[i] >> (15u - j)) & 1u) << i));
-                    }
-                }
-                last = out;
-            }
-            outq[q] = last;
-        }
-        for (i = 0u; i < 6u; i++) {
-            chipset->den_sr[i] = (uint16_t)(chipset->den_sr[i] << k);
-        }
-        chipset->den_sr_left = (uint8_t)(chipset->den_sr_left - k);
-        chipset->den_out = outq[3];
-
         /*
          * STEP 2 - THE HISTORY, one bit per plane per HIRES period, bit
          * 0 = this period - the four periods' bits pushed in ONE 4-bit
@@ -8736,24 +8774,34 @@ static void den_shift_cck(am_chipset_t *chipset, int hires, uint8_t bpu,
          * background color; no playfield is visible" (node0068).
          */
         for (i = 0u; i < 6u; i++) {
-            unsigned d = ((i & 1u) == 0u) ? (unsigned)pf1h : (unsigned)pf2h;
-            unsigned tap = 6u + 2u * d;
-            uint64_t push = ((uint64_t)((outq[0] >> i) & 1u) << 3)
-                          | ((uint64_t)((outq[1] >> i) & 1u) << 2)
-                          | ((uint64_t)((outq[2] >> i) & 1u) << 1)
-                          |  (uint64_t)((outq[3] >> i) & 1u);
+            uint16_t sr = chipset->den_sr[i];
+            uint64_t hist = chipset->den_hist[i];
+            unsigned push;
 
-            chipset->den_hist[i] = (chipset->den_hist[i] << 4) | push;
-            if (bpu != 7u && (unsigned)(i + 1u) <= (unsigned)bpu) {
-                unsigned field = (unsigned)((chipset->den_hist[i] >> tap) & 0xFu);
+            if (sr == 0u && hist == 0u) {
+                continue;
+            }
+            push = hires ? ((unsigned)(sr >> 12) & 0xFu)
+                         : (unsigned)k_lores_push[(sr >> 14) & 3u];
+            push &= live_mask;
+            out = (uint8_t)(out | (uint8_t)((push & 1u) << i));
+            chipset->den_sr[i] = (uint16_t)(sr << k);
+            hist = (hist << 4) | (uint64_t)push;
+            chipset->den_hist[i] = hist;
+            if (i < shown) {
+                unsigned d = ((i & 1u) == 0u) ? (unsigned)pf1h : (unsigned)pf2h;
+                unsigned field = (unsigned)((hist >> (6u + 2u * d)) & 0xFu);
 
-                bq[0] = (uint8_t)(bq[0] | (uint8_t)(((field >> 3) & 1u) << i));
-                bq[1] = (uint8_t)(bq[1] | (uint8_t)(((field >> 2) & 1u) << i));
-                bq[2] = (uint8_t)(bq[2] | (uint8_t)(((field >> 1) & 1u) << i));
-                bq[3] = (uint8_t)(bq[3] | (uint8_t)((field & 1u) << i));
+                lanes |= k_spread[field] << i;
             }
         }
+        chipset->den_sr_left = (uint8_t)(chipset->den_sr_left - k);
+        chipset->den_out = out;
     }
+    bq[0] = (uint8_t)(lanes & 0xFFu);
+    bq[1] = (uint8_t)((lanes >> 8) & 0xFFu);
+    bq[2] = (uint8_t)((lanes >> 16) & 0xFFu);
+    bq[3] = (uint8_t)((lanes >> 24) & 0xFFu);
 }
 
 #ifdef AM_DENISE_HOISTS_SELFTEST

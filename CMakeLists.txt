@@ -1126,6 +1126,13 @@ add_executable(test_denise_hoists releases/R0445_Denise_Pipeline_Hoists/tests/ho
                tests/machine/single_tu_link_stubs.c)
 target_include_directories(test_denise_hoists PRIVATE src/machine include)
 
+# R0484 - den_shift_cck rewritten for cost: the same oracle (den_shift_reference,
+# under AM_DENISE_HOISTS_SELFTEST) on the zero-plane, half-zero, drain and guard
+# cases R0445's random domain never produces. Same single-TU shape.
+add_executable(test_denise_serializer_step releases/R0484_Denise_Serializer_Step/tests/host/test_denise_serializer_step.c
+               tests/machine/single_tu_link_stubs.c)
+target_include_directories(test_denise_serializer_step PRIVATE src/machine include)
+
 # --- R0442 the colour LUT - host equivalence test (ADR-0050 D2) ----------------
 # Compiles the Pi 4 sink TU am_fb_rpi4.c hosted (#include "am_fb_rpi4.c") and
 # asserts the draw path's table index g_xrgb_lut[colour & 0x0FFF] reproduces
@@ -3010,6 +3017,7 @@ add_test(NAME display_sink COMMAND test_display_sink)
 add_test(NAME audio_sink COMMAND test_audio_sink)
 add_test(NAME collision_lut COMMAND test_collision_lut)
 add_test(NAME denise_hoists COMMAND test_denise_hoists)
+add_test(NAME denise_serializer_step COMMAND test_denise_serializer_step)
 add_test(NAME colour_lut COMMAND test_colour_lut)
 add_test(NAME pwm_dma_chain COMMAND test_pwm_dma_chain)
 add_test(NAME audio_rs_window COMMAND test_audio_rs_window)
@@ -3473,6 +3481,8 @@ add_custom_target(verify
     COMMAND $<TARGET_FILE:test_collision_lut>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0445 Denise pipeline hoists - host equivalence vs the preserved pre-change steps 1-3 and den_colour..."
     COMMAND $<TARGET_FILE:test_denise_hoists>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0484 Denise serializer step test suite..."
+    COMMAND $<TARGET_FILE:test_denise_serializer_step>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0442 colour LUT - host equivalence test - draw-path table vs inline, byte-identical..."
     COMMAND $<TARGET_FILE:test_colour_lut>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0454 audio DMA chain - the chain logic against an adversarial simulated engine and cache..."
@@ -3538,7 +3548,7 @@ add_custom_target(verify
     COMMAND ${CMAKE_COMMAND} -E echo "      tools/vecflat.py piped into build/am68k_vectors."
     WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
     COMMENT "Aminds acceptance checks: R0001 through the most recent frozen release. (R0401 replaced an enumeration of several hundred release identifiers that had stopped at R0355 and was wrong the moment any release froze - the exact defect class this release exists to eliminate. CORRECTNESS_CAMPAIGN_STATE.md is authoritative for what is frozen.)"
-    DEPENDS test_bus_trace test_chipset_slot_grid test_display_sink test_audio_sink test_collision_lut test_denise_hoists test_colour_lut test_pmu_arithmetic test_display_window test_sd_rpi4 test_sha256 test_storage_rpi4 test_storage_runs test_pwm_dma_chain test_audio_rs_window test_mcl68_suite test_machine_skeleton test_cpu_reset test_cpu_instruction_cycle
+    DEPENDS test_bus_trace test_chipset_slot_grid test_display_sink test_audio_sink test_collision_lut test_denise_hoists test_denise_serializer_step test_colour_lut test_pmu_arithmetic test_display_window test_sd_rpi4 test_sha256 test_storage_rpi4 test_storage_runs test_pwm_dma_chain test_audio_rs_window test_mcl68_suite test_machine_skeleton test_cpu_reset test_cpu_instruction_cycle
             test_cpu_moveq test_cpu_clr test_cpu_not test_cpu_swap test_cpu_ext
             test_cpu_move test_cpu_add test_cpu_sub test_cpu_cmp test_cpu_and
             test_cpu_or test_cpu_eor test_cpu_bra test_cpu_bcc test_cpu_bsr_rts
