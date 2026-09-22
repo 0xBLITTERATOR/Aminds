@@ -170,3 +170,29 @@ instrument clause (ii) that takes the ROM and ADF as `argv` (R0462's
 `ks_disk_run.c` precedent). M-3 D4's "312 lines" premise restated as the
 LACE-clear case (the long field is 313 lines, its extra line outside the
 window).
+
+## Attempt 8 — verdict FAIL (on revision 8; 99 citations checked; the capture rebuilt and reproduced byte-for-byte; the Gate 0 sweep set-identical)
+
+### Blocking, both confirmed and applied
+
+| id | finding | verified against | repair |
+|---|---|---|---|
+| B-1 | `am_timing.c:94` cited for the long field's 313 lines is a standard range check; the claim lives in `frame_line_count` (`:63–81`) — a citation that does not carry its claim (§6.4), introduced by attempt 7's own M-3 repair | `am_timing.c:63–81`, `:94`; `am_timing.h:113` | citation corrected |
+| B-2 | ADR-0052 D2's 2026-09-12 annotation "vertically doubled" (`0052:58–60`), one of the four ADR-0052 items this ADR's header amends, falsified under LACE and skipped by the Amends | `0052:58–60`; `0058:17` | added to the Amends; annotated in place at Gate 3 |
+
+### Conditions and minors, all applied
+
+C-1 the revision number reconciled across the ADR header, the release
+document and R-VID1 (revision 9). C-2 the release plan rewritten to A2.D5's
+two clauses. C-3 C-IP1's register trigger now carries the 25 Hz disjunct
+and the (b) consequence, as A2.4 states them. C-4 `am_fb_rpi4.h:35` added
+beside `:45–49`. C-5 D3 `:172`'s "312 lines in every field" added. **C-6 —
+the structural finding — answered with `docs/amends_sweep.md`: the sweep's
+scope (live text; frozen release documents excluded by rule), its terms,
+its method and every hit's disposition (AMENDED / UNAFFECTED / HISTORY /
+GATE 3 / NOT RELEVANT), including the broad-term hits outside the
+display-relevant files; the Amends list now cites it.** M-1 the 300-line
+figure marked as this amendment's conversion, with A1.6's 300/600-row
+statements cited; the stale register row corrected. M-2 `am_display_sink.h`
+range corrected to `:60–63`. M-3 clause (ii)'s source placed in this
+release's `tests/host/`. M-4 ADR-0044 `:69–74` named beside `:300`.
