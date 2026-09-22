@@ -145,3 +145,28 @@ binds (naming, not arithmetic); the R-PO guests shown never to set LACE; D4's
 board reading declared not re-owed with the reason. M-1 ADR-0044 D5's
 annotation named. M-2 covered by C-4. M-3 A1.1 quoted without added
 capitals.
+
+## Attempt 7 — verdict FAIL (on revision 7; 58 citations checked; the capture rebuilt and reproduced byte-for-byte; the Gate 0 sweep set-identical)
+
+### Blocking, both confirmed and applied
+
+| id | finding | verified against | repair |
+|---|---|---|---|
+| B-1 | D6.7 ("those now double … twice as many rows", `0058:305–309`) falsified under LACE and absent from the Amends; none of the nine sweep terms reaches it | `0058:305–309`; the sweep re-run with `double`, `twice`, `one by two`, `312`, which also surfaced this ADR's header Amends of A1.6 (`:19–21`) and A1.6's own 2026-09-12 annotation (`0052:580–584`) | the sweep terms widened and recorded as such; D6.7, the header line and the A1.6 annotation added to the Amends; A2.D1 states the rule (under LACE a tear's row extent equals its line extent) |
+| B-2 | the release document (`:25`) and the Gate 0 record (`:9`) still called the host figure a corroboration, which A2.2 / A2.4 withdrew | both files at the cited lines | both reworded to the self-consistency reading with the reason (the demo reads VPOSR once per field) |
+
+### Conditions and minors, all applied
+
+C-1 D3's hires clause ("one by two") amended to one by one under LACE, in
+A2.D1 and in the Amends. C-2 D4b's "1.16×" (§7.3 weighing 2) added to the
+Amends with the (a)/(b) figures. C-3 the R-PO replica residual's trigger
+recorded as FIRED in the live register with its disposition and the
+residual left open; its stale line numbers corrected to `:355`/`:437`.
+C-4 C-IP1's, C-IP2's and F-IP1's triggers carried into R-VID1 (C-IP1's,
+which the ADR did not state, added to A2.4 as well). M-1 the "latency the
+monitor also has" claim withdrawn as unsourced; the latency attributed to
+the presentation and C-IL1. M-2 A2.D5 split into a CTest clause (i) and an
+instrument clause (ii) that takes the ROM and ADF as `argv` (R0462's
+`ks_disk_run.c` precedent). M-3 D4's "312 lines" premise restated as the
+LACE-clear case (the long field is 313 lines, its extra line outside the
+window).
