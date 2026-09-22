@@ -1,0 +1,76 @@
+--- src/machine/am_chipset.c	2026-09-22 16:36:14.590747825 +0200
++++ /tmp/claude-1000/-home-francesco-projects-Aminds/bb2d4b3e-4dd7-4fbc-bae5-1b9bacf30f9a/scratchpad/dprof/flushcnt/am_chipset.c	2026-09-22 19:30:12.858934697 +0200
+@@ -1359,6 +1359,7 @@
+  * just below.
+  */
+ static void den_flush(am_chipset_t *chipset);
++extern unsigned g_fl_cur_site;
+ static int den_input_select(uint8_t reg);
+ #ifdef AM_ENGINE_PROFILE
+ /* R0446 (ADR-0054 D6): den_flush classifies each REPLAYED clock, and the
+@@ -1389,7 +1390,7 @@
+      * changes between a deferred clock and its replay.
+      */
+     if (den_input_select(reg)) {
+-        den_flush(chipset);
++        g_fl_cur_site=1; den_flush(chipset);
+     }
+     switch (reg) {
+     case AM_CHIPSET_CUSTOM_INTENA:
+@@ -3085,7 +3086,7 @@
+          * byte or word, reaches this path (am_memory.c's
+          * custom_read_word), so no read can see a stale clxdat.
+          */
+-        den_flush(chipset);
++        g_fl_cur_site=3; den_flush(chipset);
+         /*
+          * R0429 (ADR-0039 D2) - COLLISION DATA, READ AND CLEAR.
+          *
+@@ -4272,7 +4273,7 @@
+                     chipset->den_defer_nload = (uint8_t)(li + 1u);
+                 } else {
+                     /* FLUSH SITE 2 OF 5. */
+-                    den_flush(chipset);
++                    g_fl_cur_site=2; den_flush(chipset);
+                     den_load(chipset);
+                 }
+             }
+@@ -9496,9 +9497,12 @@
+  * the flush replays the logged DMA landing before the MOVE applies its
+  * own load - bpl_tick before cop_tick, coupling (a) in the header.
+  */
++unsigned long long g_fl_site[6]; unsigned long long g_fl_calls[6]; unsigned long long g_fl_runs, g_fl_clocks, g_fl_quiet_clocks, g_fl_maxrun; unsigned g_fl_cur_site;
+ static void den_flush(am_chipset_t *chipset)
+ {
+     unsigned n = chipset->den_defer_n;
++    g_fl_calls[g_fl_cur_site]++;
++    if (n != 0u) { g_fl_runs++; g_fl_clocks += n; g_fl_site[g_fl_cur_site]++; if (n > g_fl_maxrun) g_fl_maxrun = n; }
+     unsigned nl = chipset->den_defer_nload;
+ 
+     if (n != 0u || nl != 0u) {
+@@ -9531,6 +9535,7 @@
+                  * be read against total_cck (ADR-0054 D6). */
+                 am_engine_prof_quiet_clocks += (uint64_t)(next_load - k);
+ #endif
++                g_fl_quiet_clocks += (uint64_t)(next_load - k);
+                 k = next_load;
+                 continue;
+             }
+@@ -9607,7 +9612,7 @@
+     if (!chipset->initialized) {
+         return AM_ERROR_NOT_INITIALIZED;
+     }
+-    den_flush(chipset);
++    g_fl_cur_site=5; den_flush(chipset);
+     return AM_OK;
+ }
+ 
+@@ -10291,7 +10296,7 @@
+      * hpos. check 17 pins both.
+      */
+     if (timing->hpos == 0u) {
+-        den_flush(chipset);
++        g_fl_cur_site=4; den_flush(chipset);
+         AM_ENGINE_PROF_BEGIN(DEN, am_ep_den_class_hv(chipset, 0u, timing->vpos))
+         den_tick(chipset, 0u, timing->vpos);
+         AM_ENGINE_PROF_END(DEN)
