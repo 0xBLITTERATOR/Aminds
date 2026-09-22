@@ -38,6 +38,11 @@ Before any release work on this repository:
    are closed history kept for precedent (the campaign file also holds
    the full text of the live register the milestone files index).
    *Update this line when the active state file changes.*
+   **A research track runs BESIDE the active milestone since 2026-09-22:
+   `DETERMINISTIC_TEMPORAL_PARALLELISM_STATE.md`** (Francesco's brief,
+   preserved at `docs/research/dtp/00_brief.md`) — research only, no
+   `src/` changes, Roadmap untouched until he defines V0.2 with the
+   session at the track's end. Its releases are documents.
 2. That file's own opening section names everything else to read
    (Manifest, Roadmap, ADRs, `CONCURRENT_RELEASE_PROTOCOL.md`) and how
    to resume. Follow it.

@@ -1,0 +1,126 @@
+# Deterministic Temporal Parallelism — research milestone state file
+
+**OPENED 2026-09-22 on Francesco's instruction** (*"avvia questo prompt ed al
+termine definiremo insieme la nuova Roadmap per Aminds V0.2"*), from the brief
+*Aminds — Research Milestone: Deterministic Temporal Parallelism*, preserved
+verbatim as `docs/research/dtp/00_brief.md`. **RESEARCH ONLY. No implementation
+is authorised by anything in this file.**
+
+This is a **research track that runs beside** the active Platform Input
+milestone (`PLATFORM_INPUT_MILESTONE_STATE.md`); it does not replace it, and it
+does not touch the Roadmap: **the milestone's Roadmap text is a DRAFT held in
+§6 below, to be settled with Francesco when this track ends — the V0.2 Roadmap
+is his to define, together.** (The brief's §2 says "establish the milestone";
+its §24 says "do not populate the Roadmap until the architecture has been
+demonstrated, specified, reviewed and approved"; Francesco's own sentence
+resolves the two: the Roadmap is defined *at the end*, *together*.)
+
+## 0. Start here
+
+1. Manifest (normative) → this file → the open research release's document →
+   its `docs/`. The Roadmap v1.5 is strategic context; its §6 defines Research.
+2. `docs/guides/GATE0_RESEARCH_PROTOCOL.md` binds every source claim here.
+3. Francesco's standing rule: stop only for his input (a ratification, a board
+   run, or a fork the record cannot settle). A research result — including a
+   negative one — is reported *while* the next release opens.
+
+## 1. How a "research release" fits the governance (a reconciliation, recorded)
+
+Roadmap §6: research *has no Gates, no Freeze, may fail, may be discarded*.
+The brief asks for research **Releases** with *frozen historical research
+artifacts*. Both hold, in this way:
+
+- **The knowledge is Research (Roadmap §6)** and may be wrong or discarded.
+- **Its record is a Release (Manifest §28)**, because a permanent, citable
+  artifact is what the later architectural decision will stand on, and the
+  Manifest gives permanence to Releases alone. The precedent is
+  **R0455 Documentary Consistency** — a release with no code — and every
+  Gate 0 record this repository already freezes inside its releases.
+- Each research release therefore has: objective, bounded scope, exclusions,
+  research questions, evidence sources, analysis, acceptance criteria (what
+  the artifact must establish or refute), validation (the evidence-class
+  audit and, where a claim is measurable, the measurement), result, unresolved
+  questions, architectural consequences — and it **freezes** as a document.
+  Gate 2 for a research release is a **blind review of the artifact's
+  claims and citations**, not of code.
+- Identifiers are sequential and permanent (§10.1). **They are assigned when a
+  release OPENS, never in advance**: the plan in §4 names releases by letter.
+- **This reconciliation is itself a question for the V0.2 Roadmap** (§6).
+
+## 2. Facts the brief states, checked against the repository (§19, §20)
+
+| brief says | repository says | disposition |
+|---|---|---|
+| ADR-0054 A72 second D5 reading: 28,141.0 vs 29,681.5 ms = 94.81 %, bar ≤ 96.5 % | `docs/adr/0054-…md:3`, `releases/R0446…/R0446….md:10`, `docs/gate5_reading.md` — **identical figures** | MEASURED (board), accepted |
+| "current state ≈ 1.25× Amiga-equivalent" | That is R0446's **timed-stage** figure (busy+output 119 → 125, `R0446….md:10`) on a guest loop with no Kickstart. **Newer frozen measurements exist:** Workbench under Kickstart 1.3, unpaced, **1.15–1.26×** (R-PERF1, `PLATFORM_INPUT_MILESTONE_STATE.md:203`, board); **Capricorn One, heaviest phase, `ratio` 87 → 95** measured on the board after R0481, **~100 projected** after R0484 (host proxy ~5.2) | **superseded**: the baseline this track uses is the DEMO — the real workload that runs *below* real time — with its measured board figures and its host proxy stated as such |
+| "S2′" as the name of the Denise deferral | The repository calls it **ADR-0054 D1/D2, release R0446**; "S2′" is the name the evaluation of 2026-09-08 gave the candidate | both names used; the ADR is the citation |
+
+## 3. The central hypothesis (verbatim from the brief §4 — a HYPOTHESIS)
+
+> If a portion of the machine can be described as a deterministic
+> transformation of a temporally ordered history whose causal inputs are
+> already sufficiently defined, and if its result is not required before a
+> later architectural observation point, then that work may possess temporal
+> ownership that permits deferral and potentially parallel execution without
+> changing observable machine behavior.
+
+Temporal deferral ≠ multicore execution. Four cases kept apart throughout:
+deferrable but not profitably parallel; parallel in theory but without slack;
+slack but too much synchronisation; parallel but architecturally unsuitable.
+
+Every important statement carries one class: **MEASURED / DERIVED / INFERRED /
+ESTIMATED / HYPOTHETICAL** (brief §19). Host figures never become board figures.
+
+## 4. The release plan (letters until opened; §17 of the brief — illustrative, to be split or merged as the evidence says)
+
+| letter | objective | status |
+|---|---|---|
+| **A** | Temporal Model Inventory — the machine's causal structure as it IS: who advances time, in what order, what each stage consumes and produces, where the observation points are | **R0485 FROZEN 2026-09-22** (six blind attempts, revision 7) |
+| B | ADR-0054 generalisation — what of R0446 is general, what is Denise's, what is the implementation's | not opened |
+| C | MC68000 temporal analysis (brief §6, all of A–F) | not opened |
+| D | Chipset temporal analysis — Agnus, Copper, Blitter, Paula, CIA, and their interactions | not opened |
+| E | HAL / execution-boundary analysis, with the mandatory three-way classification (historical / Aminds / execution) | not opened |
+| F | Unified temporal dependency graph | not opened |
+| G | Parallelism candidate analysis — classes A–E | not opened |
+| H | Determinism and synchronisation proof — adversarial | not opened |
+| I | Architecture decision — Gate A/B/C/D, the final report (brief §22) | not opened |
+
+## 5. Exclusions in force for the whole track (brief §21)
+
+No multicore implementation, SMP infrastructure, scheduler, lock-free queue,
+worker-core code, coherency abstraction, task system, migration of Denise or
+the 68000 to another core, speculative execution, change to the timing model,
+change to historical behaviour, HAL redesign, or ADR change outside the
+decision process. **No `src/` file changes under this track.**
+
+## 6. DRAFT Roadmap milestone text — for the V0.2 discussion, NOT applied
+
+> ## Deterministic Temporal Parallelism (research milestone)
+> Determine whether, and to what extent, the temporal structure of the
+> Amiga 500 OCS permits deterministic parallel execution of Aminds machine
+> components without changing observable behaviour or allowing
+> synchronisation, communication, waiting, serialisation or execution-platform
+> overhead to dominate the useful performance gain. A research milestone, not
+> a commitment to multicore implementation; decomposed into small releases,
+> each with one bounded question, one concrete result, explicit exclusions and
+> evidence requirements, and a frozen artifact. A negative result is a valid
+> result.
+
+Open questions for that discussion, collected as the track runs: (1) how the
+Roadmap should name research releases (§1 above); (2) where this milestone sits
+relative to Historical Validation; (3) what "1.0× fixed on real software" — the
+benchmark Francesco set on 2026-09-21 — becomes as a Roadmap criterion.
+
+## 7. Ledger
+
+| release | objective | status |
+|---|---|---|
+| **R0485** | Research Release A — Temporal Model Inventory | **FROZEN 2026-09-22.** `docs/temporal_model_inventory.md` rev 7: E1 time advances only through `enter_one_cck` (four reaching paths; no chipset clock of its own); E2 the thirteen-stage in-clock order and its two universal couplings (write path, chip RAM); E3 the three coarse exits, and exactly what the shipped loop reads per step; E4 thirteen in-machine mechanisms (3 defer / 6 skip / 2 reorder / 2 event) + 3 decouplings, all same-core — **ADR-0054 D1 the only precedent that defers a participant's WORK**; E5 the 68000 side ≤ 10.5 % of host time on the demo. Six blind review attempts: 14 blocking findings in five, none surviving; PASS WITH CONDITIONS at the sixth. Hands Q-B1/Q-B2 to B |
+
+## 8. Register
+
+| id | item | owner / trigger |
+|---|---|---|
+| **DTP-1** | The brief's baseline (1.25×) is superseded by the demo measurements (§2); every performance statement in this track names its environment (host / board) and its class | this track; trigger: any figure quoted without both |
+| **DTP-2** | The research-release reconciliation (§1) is a governance question for the V0.2 Roadmap | Francesco, at the end |
+| **DTP-3** | **Lesson of R0485's review (fourteen blocking findings, all mine):** an inventory is written by reading the source line by line BEFORE review, never from memory of the architecture — slot parity, E period, serial interval, citation lines and "what the loop reads per step" were each wrong once. Every later artifact of this track is read against its citations by the session before the blind reviewer sees it | this track; trigger: any artifact submitted to review without a citation pass recorded in its release document |
