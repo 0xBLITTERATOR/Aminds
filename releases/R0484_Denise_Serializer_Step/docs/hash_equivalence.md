@@ -30,4 +30,25 @@ same frames, which is the identical-workload check.
 
 ## Workbench 1.3, `Wb13_1.adf`
 
-WORKBENCH_RESULT
+3,000 frames from power-on with the diskette inserted — Kickstart 1.3's own
+hires two-plane screen (`bplcon0=$A302`) and the DOS boot from disk, which is
+the HIRES case the demo never enters. Both builds with the incremental fold:
+
+```
+frame  1000  steps   48831778  hash bb0f0ce91ea25de6
+frame  2000  steps  104826840  hash 28742565265ed2c2
+frame  3000  steps  156477584  hash 661d604a80b2bbe5
+FINAL frame 3000 steps 156477584 cck 212472108 hash 661d604a80b2bbe5
+```
+
+`diff`: **empty**. 156,477,584 steps, 212,472,108 colour clocks.
+
+## A note on the tool
+
+The first Workbench run folded the whole line being built at every step and
+did not reach frame 1,000 in eight minutes: Workbench idles at ~4 colour clocks
+per step, so the fold was O(periods × steps). The tool now folds each emitted
+period exactly once, at the first step boundary after it exists (the demo's
+hash under the incremental fold is `b801d208b5ce5399`, different from the
+full fold's by construction and identical between builds — the demo was
+compared under the full fold first, as recorded above).
