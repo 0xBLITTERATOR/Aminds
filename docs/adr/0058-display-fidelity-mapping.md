@@ -734,8 +734,10 @@ cannot test (A2.2).
 - **F-IP1** (owner: Platform Output): leg 1 sourced, leg 2 derived from
   node02CD with node018A's premise; the host figure (ratio 1.52) is a
   self-consistency check of model and demo, not a corroboration of the
-  hardware's polarity; trigger: the acceptance's energy criterion, or a hardware capture
-  of an interlaced picture's first line against LOF.
+  hardware's polarity; **trigger: a hardware capture of an interlaced
+  picture's first line against LOF, or a program that alternates fields
+  without reading VPOSR and shows a combed picture under A2.D1** — the
+  acceptance's energy criterion cannot fire it.
 - Programs that toggle LACE per frame or write BPLCON0's LACE bit mid-field
   see the parity of the field boundary they started in — a one-field
   latency the monitor also has.
