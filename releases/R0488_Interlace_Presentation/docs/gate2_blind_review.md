@@ -196,3 +196,23 @@ figure marked as this amendment's conversion, with A1.6's 300/600-row
 statements cited; the stale register row corrected. M-2 `am_display_sink.h`
 range corrected to `:60–63`. M-3 clause (ii)'s source placed in this
 release's `tests/host/`. M-4 ADR-0044 `:69–74` named beside `:300`.
+
+## Attempt 9 — verdict FAIL (on revision 9; 113 citations checked; the capture rebuilt and reproduced byte-for-byte; the AHRM sweep re-run, no node missed)
+
+### Blocking, confirmed and applied
+
+| id | finding | verified against | repair |
+|---|---|---|---|
+| B-1 | A2.D3's rank-2 sentence "(b) changes no ratified rule" is false: (b) amends ADR-0052 D2's "one mailbox message per field" (`:73`), A1's per-field clean (`:329–330`) and A1.3(ii)'s "150 µs per field" (`:442`); the Amends carried only (a)'s A1.1; the sweep had read `:73`'s first clause only | `0052:73`, `:329–330`, `:442`; D4's clean row | (b)'s ADR-0052 amendments stated in A2.D3 as a cadence; listed in the Amends symmetrically with (a); the rank-2 comparison re-derived — both amend ADR-0052, (a) an invariant, (b) a rate, and rank 2 prefers the change that keeps every invariant; D4's clean row noted; R-VID1 and the release document say the same |
+
+### Conditions and minors, all applied
+
+C-1 the R0461 test's second row-mapping assertion (`:107–108`, row 511)
+added to the Amends and the sweep. C-2 `gov_present_and_track`'s header
+(`main.c:1022–1024`) and ADR-0056 A3.5's anchor (`:1083`) added to the
+in-place list. M-1 the sweep's filtered count corrected to 114, the six
+spurious hex `x2` hits dispositioned. M-2 the four ranges corrected
+(`0044:69–74`, `0052:580–584`, `:225–235`, `am_display_sink.h:60–64`). M-3
+`am_fb_rpi4.h:35–36`. The sweep record gained a closing section on what a
+term sweep cannot find and the artefacts read end to end instead, which
+surfaced `am_fb_rpi4.c:641–644` (the short-line zeroing of `row2`).

@@ -113,6 +113,9 @@ different "double" or "312").
 | am_fb_rpi4.c:582 | "two columns by two rows — square" | AMENDED — GATE 3 |
 | am_fb_rpi4.c:592 | `top = win_row * 2u;` | GATE 3 — becomes `2·win_row + parity` under LACE |
 | am_fb_rpi4.c:639 | the second store `/* D3: x2 */` | GATE 3 — skipped under LACE |
+| am_fb_rpi4.c:641–644 | a short line's unfillable columns zeroed in `row` AND `row2` | GATE 3 — `row2` skipped under LACE (found by the end-to-end read, not the terms) |
+| main.c:1043 ff. | `gov_field_measure` calls the same `gov_present_and_track` | UNAFFECTED — the R-PO stages run guests with LACE clear, so the gated branch never fires there (the same reason D4's board reading is not re-owed) |
+| 0052:392 | "Without it, lines re-written every field …" (why the clean is needed) | UNAFFECTED in substance — under (b) the back half is rewritten across the pair and cleaned before its flip; the necessity stands |
 | main.c:336 | "R0461: 640 periods x 2 rows, not 912 x 1" (R-PO stage header) | AMENDED (rev 9) — the replica comment; keeps the progressive mapping, says so at Gate 3 |
 | main.c:382, 464 | the replicas' `top = win_row * 2u;` | AMENDED — unchanged by decision (no R-PO guest sets LACE); a comment at each |
 | main.c:2602 | "the 312/313-line PAL field" | UNAFFECTED — correct |
