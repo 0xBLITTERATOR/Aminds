@@ -984,6 +984,33 @@ int guest_run_kickstart(am_machine_t *m,
             if (m->chipset.dsk_underruns == 0xFFFFu) {
                 uart0_puts("+");
             }
+            /*
+             * R0484: THE DRIVE AND THE CONTROLLER, so a capture can say what a
+             * guest waiting on the disk is waiting FOR. Francesco's sitting of
+             * 2026-09-22 ended with Workbench's busy pointer up for good after
+             * a write-then-read, and nothing on this line could say whether
+             * the motor was on, which track the head sat on, or whether the
+             * controller was armed. `dsk` prints motor, cylinder, side, the
+             * track buffer's dirty flag, the controller's armed flag and
+             * DSKLEN as last written; `chng` is the DSKCHANGE latch.
+             */
+            uart0_puts(" dsk=m");
+            put_dec_width((uint64_t)m->drive.motor, 0);
+            uart0_puts("c");
+            put_dec_width((uint64_t)m->drive.cyl, 0);
+            uart0_puts("s");
+            put_dec_width((uint64_t)m->drive.side, 0);
+            uart0_puts("d");
+            put_dec_width((uint64_t)m->drive.trk_dirty, 0);
+            uart0_puts("a");
+            put_dec_width((uint64_t)m->chipset.dsk_active, 0);
+            uart0_puts("l$");
+            ks_put_hex(m->chipset.dsk_len, 4);
+            uart0_puts(" chng=");
+            put_dec_width((uint64_t)m->drive.chng, 0);
+            uart0_puts(" gen=");
+            put_dec_width((uint64_t)((m->drive.medium != NULL)
+                                     ? m->drive.medium->generation : 0u), 0);
             if (on_status != NULL) {
                 /* The same seconds value the line itself printed above -
                  * computed once, passed, never re-derived (R0454, A2.2(1)). */
