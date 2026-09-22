@@ -133,3 +133,38 @@ well inside both the 41 ms audio queue and one field's slack.
 - **W1 and W4** amend ADR-0059 Amendment A2 (decision 4 routes write-through
   through FatFs; A2.4 keeps the backstop). His ratification.
 - **W2, W3, W5** are HAL-side and carry no ratified text.
+
+
+## 4. Addendum, 2026-09-22 — after R0481, re-profiled and re-bounded
+
+**The profile moved, as it should.** With the countdown fast path in, Paula is
+down to ~4 %. The heaviest phase now costs **870 ms** per window on the host
+(was 1,140); the target for 1.0× on the board is ~830 and for 1.15× ~720.
+
+| subsystem (heaviest phase, after R0481) | share |
+|---|---|
+| **Denise** — `den_tick`, `den_shift_cck`, `den_emit`, `den_collide`, and the 7.9 % gprof mis-attributes to `blt_line_pixel` (its call graph shows 342 M of those "calls" from `den_tick`, which never calls the blitter: an `-O3` symbol fold) | **~33 %** |
+| bitplane DMA (`bpl_tick`) | ~6 % |
+| blitter proper (`blt_tick`, `blt_area_word`, `blt_build_sequence`) | ~8 % |
+| Paula | ~4 % |
+| chipset frame, bus, CPU | the rest, diffuse |
+
+**Two bounds measured, one of them negative.**
+
+- **Skipping Denise's per-pixel path outside the display window** — the
+  obvious next "fast path" — costs **+30 %** (1,130 vs 870 ms), not less. The
+  substitute (`den_emit_run` for four pixels) does more per call than the four
+  `den_emit`s it replaces. **The per-pixel path is already cheap; Denise's cost
+  is the sheer count, not waste per pixel.** Denise is already deferred and
+  run-batched (ADR-0054) with a quiet-run lane; on a demo with four planes and
+  live sprites the lane never engages, and it should not.
+- **`ser_tick` at "six calls per colour clock"** and the "calls per cck" column
+  of §1 were misreadings of gprof: `moncontrol()` windows the samples, not the
+  call counts. Withdrawn.
+
+**What this leaves for benchmark 1.** R0481 closed about two thirds of the gap
+(87 → 95 on the board). What remains is Denise's per-pixel cost times its
+count — a micro-optimisation of a ratified unit whose bit-exactness must be
+proved per step, on the pattern R0481 used (the per-step hash). It is a day's
+release, not an hour's, and it starts from `den_tick`'s inner loop with the
+profiler, not from a guess. **Not started here.**
