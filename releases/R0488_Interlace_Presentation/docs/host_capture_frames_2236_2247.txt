@@ -1,0 +1,24 @@
+frame 2236 lace=1 lof(field just published, latched at vpos 44)=0: lines changed vs previous = 122 (vpos 107..229)  vs two frames back = 0
+   weave energy over vpos 107..229: A (lof=1 upper, F-IP1) = 76608   B (lof=0 upper) = 116790   ratio B/A = 1.52
+frame 2237 lace=1 lof(field just published, latched at vpos 44)=1: lines changed vs previous = 122 (vpos 107..229)  vs two frames back = 0
+   weave energy over vpos 107..229: A (lof=1 upper, F-IP1) = 76608   B (lof=0 upper) = 116790   ratio B/A = 1.52
+frame 2238 lace=1 lof(field just published, latched at vpos 44)=0: lines changed vs previous = 122 (vpos 107..229)  vs two frames back = 0
+   weave energy over vpos 107..229: A (lof=1 upper, F-IP1) = 76608   B (lof=0 upper) = 116790   ratio B/A = 1.52
+frame 2239 lace=1 lof(field just published, latched at vpos 44)=1: lines changed vs previous = 122 (vpos 107..229)  vs two frames back = 0
+   weave energy over vpos 107..229: A (lof=1 upper, F-IP1) = 76608   B (lof=0 upper) = 116790   ratio B/A = 1.52
+frame 2240 lace=1 lof(field just published, latched at vpos 44)=0: lines changed vs previous = 122 (vpos 107..229)  vs two frames back = 0
+   weave energy over vpos 107..229: A (lof=1 upper, F-IP1) = 76608   B (lof=0 upper) = 116790   ratio B/A = 1.52
+frame 2241 lace=1 lof(field just published, latched at vpos 44)=1: lines changed vs previous = 122 (vpos 107..229)  vs two frames back = 0
+   weave energy over vpos 107..229: A (lof=1 upper, F-IP1) = 76608   B (lof=0 upper) = 116790   ratio B/A = 1.52
+frame 2242 lace=1 lof(field just published, latched at vpos 44)=0: lines changed vs previous = 122 (vpos 107..229)  vs two frames back = 0
+   weave energy over vpos 107..229: A (lof=1 upper, F-IP1) = 76608   B (lof=0 upper) = 116790   ratio B/A = 1.52
+frame 2243 lace=1 lof(field just published, latched at vpos 44)=1: lines changed vs previous = 122 (vpos 107..229)  vs two frames back = 0
+   weave energy over vpos 107..229: A (lof=1 upper, F-IP1) = 76608   B (lof=0 upper) = 116790   ratio B/A = 1.52
+frame 2244 lace=1 lof(field just published, latched at vpos 44)=0: lines changed vs previous = 122 (vpos 107..229)  vs two frames back = 0
+   weave energy over vpos 107..229: A (lof=1 upper, F-IP1) = 76608   B (lof=0 upper) = 116790   ratio B/A = 1.52
+frame 2245 lace=1 lof(field just published, latched at vpos 44)=1: lines changed vs previous = 122 (vpos 107..229)  vs two frames back = 0
+   weave energy over vpos 107..229: A (lof=1 upper, F-IP1) = 76608   B (lof=0 upper) = 116790   ratio B/A = 1.52
+frame 2246 lace=1 lof(field just published, latched at vpos 44)=0: lines changed vs previous = 122 (vpos 107..229)  vs two frames back = 0
+   weave energy over vpos 107..229: A (lof=1 upper, F-IP1) = 76608   B (lof=0 upper) = 116790   ratio B/A = 1.52
+frame 2247 lace=1 lof(field just published, latched at vpos 44)=1: lines changed vs previous = 122 (vpos 107..229)  vs two frames back = 0
+   weave energy over vpos 107..229: A (lof=1 upper, F-IP1) = 76608   B (lof=0 upper) = 116790   ratio B/A = 1.52

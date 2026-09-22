@@ -394,3 +394,232 @@ choices of the platform layer, none of them machine behaviour.
    own image, with D4's capture list — the R-PO capacity and busy+output
    lines, the granted geometry, virtual height and pitch,
    `double_buffered`, and a photograph. **Nothing beyond that.**
+
+---
+
+## Amendment A2 (R0488) — Interlaced fields are woven into the 512 rows; Residual D6.3's trigger has fired
+
+> **PROPOSED 2026-09-22, revision 2 after one blind Gate 2 attempt (FAIL:
+> 2 B / 8 C / 5 M, all verified and applied). Awaiting Francesco's
+> ratification (§6.3), with ONE choice that is his (A2.D3).** Drafted the day
+> he reported, from the board and beside Amiberry, that Capricorn One's
+> opening pictures *"ballano"* on Aminds and stand still there
+> (`PLATFORM_INPUT_MILESTONE_STATE.md`, row **R-VID1**). Gate 0 record:
+> `releases/R0488_Interlace_Presentation/docs/gate0_research.md`. Blind
+> Gate 2: `…/docs/gate2_blind_review.md`. No code is written until ratified.
+>
+> **Amends** (from a repository sweep): this ADR's **D3** (the row mapping
+> under LACE), **D5**'s "progressive" reading and **D6.3**; **ADR-0044 D1**
+> (its named accepted rework, the `on_frame` field-parity extension, is
+> declined here — A2.D2) and **D5** (*"progressive for now … one field per
+> draw"*); **ADR-0052 D6 C4** (re-homed by D6.3; closes with it at R0488's
+> freeze) and — **only under option (a) of A2.D3** — **ADR-0052 A1.1**'s
+> invariant *"nothing writes the half on screen"*. In place, to be
+> annotated at Gate 3: `include/aminds/am_display_sink.h:56–63` and
+> `src/hal/rpi4/am_fb_rpi4.c:556–559` (*"Progressive for now"*).
+
+### A2.1 — Why: the trigger, and what was measured
+
+**D6.3 said** *"the presentation is progressive and takes one field …
+Trigger: interlaced software in scope. (A 512-row buffer takes an
+interlaced 512-line picture at exactly ×1.)"* **The trigger has fired — and
+D6.3's own wording was wrong about what the sink does:** it does not take
+*one* field, it takes *every* field into the same rows, which is why the
+picture moves. The residual's diagnosis is corrected here; its landing was
+right.
+
+**MEASURED, host** (`releases/R0488_Interlace_Presentation/tools/run_frames.c`
+— a frame dumper over the host machine with the display sink attached,
+hashing every published line of every field; the capture is committed at
+`…/docs/host_capture_frames_2236_2247.txt`): Capricorn One at frames
+2236–2247 runs with `bplcon0=$C004` — HIRES, BPU = 4, **LACE set**,
+`timing.lace = 1` — and **every field is identical to the field two before
+it and differs from the field one before it in 122 lines (vpos 107–229)**.
+That is an interlaced picture, the two fields carrying the two halves,
+exactly as ADR-0040's timing lets the model produce it.
+
+**What the sink does with it [C]** (`src/hal/rpi4/am_fb_rpi4.c:553–648`,
+`fb_on_line`): every window line is written to rows `2·(vpos − 44)` **and**
+`2·(vpos − 44) + 1` — D3's line doubling — regardless of field. So the two
+fields land on the same rows in turn and the picture alternates between
+its two halves at 50 Hz: the dance. Amiberry is named only for what
+Francesco saw beside it (an observation of another emulator, hypothesis
+grade under the WinUAE/vAmiga policy); the diagnosis rests on the dump and
+the code.
+
+**Not a machine defect.** The model's fields are right; the mapping from
+field to rows is a Platform Output convention, this ADR's subject.
+`am_display_line_t`, `src/machine/`, the timing: untouched (§7.3 ranks 1–2
+respected; §6.5).
+
+### A2.2 — Ground truth: which field is which (the Gate 0 corpus sweep)
+
+The whole ADCD 2.1 rendering was swept for *long frame / LOF / odd field /
+even field / half line / interlace*; every hit is dispositioned in the Gate 0
+record. The ones that carry the question:
+
+- **node0074** (*Interlaced Mode*): *"Line 1 START, Line 2 START+40, Line 3
+  START+80 …"*; *"For odd fields, the bitplane pointers begin at START. For
+  even fields, the bitplane pointers begin at START+40."* — **the odd field
+  carries the picture's lines 1, 3, 5, …; the even field lines 2, 4, 6, …**
+  (lores, modulo 40).
+- **node005C** (*Using the Copper In Interlaced Mode*), Figure 2-1: the odd
+  field drawn as lines 1, 3, 5 **with line 1 at the top** — the picture order,
+  as a figure.
+- **node0069** (*Selecting Horizontal and Vertical Resolution*), Figure 3-5:
+  *"In interlaced mode, the scanning circuitry vertically offsets the start
+  of every other field by half a scan line"*, Odd Field → Line 1, Even Field
+  → Line 2. **It does not say which field is offset** — that is the exact
+  boundary of what the corpus states.
+- **node02CD** (the manual's interlace example, hires, `BPL1MOD = 80`):
+  *"If LOF = 0, this is a short frame and the bitplane pointers are set to
+  point to $20050. If LOF = 1, then this is a long frame and the bitplane
+  pointers are set to point to $20000. This keeps the long and short frames
+  in the right relationship to each other."* — **the long frame shows the
+  first line (START), the short frame the second (START + one 80-byte hires
+  line)**. The read of VPOSR is made *"when the vertical blanking interval
+  comes"*, i.e. inside the blank that precedes the field being set up.
+- **node018A** (VPOSR): *"Bit 15 Long frame/short frame. 0=short frame"*;
+  **node015F** (the beam counter): *"Bit 15 LOF (Long-frame bit). Used to
+  initialize interlaced displays"*; **node0045** (the register summary's
+  VPOSR/VPOSW row): *"LOF=Long frame (auto toggle control bit in BPLCON0)"* —
+  LOF is VPOSR's bit, its auto-toggle is controlled by BPLCON0's LACE
+  (node0045's BPLCON0 row is node0022); **node004D**: the long/short field
+  alternation itself, already the source of `am_timing.c`'s field model
+  (ADR-0040).
+- The model's field flop `timing.lof` is *1 while the current field is the
+  LONG one* (`am_timing.h:176–186`, ADR-0040), toggling **at the field wrap**
+  — before the field it labels (`am_timing.c:184–196`) — while LACE stands,
+  and forced to 0 when LACE is clear (C-IL2/C-IL3).
+
+**F-IP1, decomposed honestly.** Two legs:
+
+1. *The odd field is the picture's upper line of each pair* — **SOURCED**
+   (node0074's table, node005C's figure, node0069's figure).
+2. *The long frame (LOF = 1) is that field* — **INFERRED from node02CD
+   alone**, through the premise that its VPOSR read in the vertical blank
+   describes the field **about to be displayed** (the model's flop toggles
+   at the wrap, before the field it labels, so the model satisfies that
+   premise; if the hardware's LOF described the field just ended, leg 2
+   would invert).
+
+**Leg 2 corroborated on the host, MEASURED** (the same dumper; `docs/
+host_capture_frames_2236_2247.txt`): weaving each field with its
+predecessor both ways over the interlaced region (vpos 107–229) and
+summing the vertical channel differences between adjacent rows gives
+**76,608 with the long field on top (F-IP1) against 116,790 with the short
+field on top — ratio 1.52, identical on every field pair of the run**. The
+smoother weave is F-IP1's. *Caveat, stated:* this shows that **the demo
+follows the AHRM convention**; it does not show that the hardware must. The
+first revision of this instrument read `lof` at `on_frame`, which fires
+*after* the wrap has toggled the flop, and reported the inverse; the
+parity is now latched at the field's first window line — the same mistake
+A2.D2 guards against in the HAL.
+
+### A2.3 — The decisions
+
+**A2.D1 — Under LACE, a field's line goes to ONE row: `2·(vpos − 44) +
+parity`, parity 0 for the long field (`lof = 1`) and 1 for the short field
+(`lof = 0`); nothing is doubled.** The 512-row buffer holds a 512-line
+picture at ×1 (D3's geometry unchanged: width 640, the window, square
+pixels), the two fields interleaved as the monitor interleaved them. Under
+LACE = 0 the line is doubled exactly as D3 says today. The short-grant guard
+becomes `top + parity < fb->height` under LACE (today `top + 1 <
+fb->height`, which stays for the doubled case). **D3 is amended by this
+clause and by A2.D3; D5's "progressive" sentence is amended to "progressive
+under LACE = 0, woven under LACE = 1".**
+
+**A2.D2 — The field's parity reaches the sink once per field, from the
+timing's flop, read AFTER the wrap.** The HAL reads `timing.lace` and
+`timing.lof` at the field boundary it already owns — `gov_present_and_track`
+runs in `on_field`, which fires after the step that crossed vpos 0, when the
+flop already carries the NEW field's value (`am_timing.c:184–196`;
+`guest.c:850–854`) — and hands them to the sink
+(`am_fb_rpi4_set_field(fb, lace, lof)`) before that field's window lines
+arrive. **Why the latch is safe:** the window is lines 44–299; the wrap and
+the boundary read fall within a line or two of vpos 0; lines 0–1 may be
+published before the latch and are outside the window; every window line is
+published inside its own field. The **44-line margin between the wrap and
+the first window line** is the guarantee, not the last line's position.
+*Declined, explicitly:* ADR-0044 D1's named accepted rework — `on_frame`
+gaining field parity and length — is not taken: the HAL already reads the
+timing directly at this boundary (the governor's `timing.cck`), and a
+machine-side signature change for a value the HAL has is not the smallest
+change (§6.5). `am_display_line_t` is not changed either.
+
+**A2.D3 — The double buffer under LACE: ONE decision for Francesco, two
+options, both exact.** ADR-0052 D2's zero-copy flip presents one half per
+field and draws into the other. Under LACE a per-field flip would put every
+long field in one half and every short field in the other, and each half
+would show its other parity's rows stale. Two ways out:
+
+- **(a) Write each line to BOTH halves at its parity row, flip per field as
+  today.** Both halves stay woven; the flip continues at 50 Hz; each field
+  appears as soon as it is drawn. **Cost:** the same number of stores per
+  line as today (two rows → two halves; D4's figure does not move). **What
+  it gives up:** ADR-0052 A1.1's ratified invariant — *"during a paced run
+  NOTHING WRITES THE HALF ON SCREEN"* — because the second store lands in
+  the half being scanned out; the rows a field touches can tear against the
+  scan, and the dirty lines written there are cleaned only at the next flip
+  that targets that half. Under LACE the two halves are byte-identical after
+  each field, so the flip presents a buffer indistinguishable from the one
+  on screen — the double buffer buys nothing there. Option (a) therefore
+  **amends ADR-0052 A1.1** with a LACE exception, and R0456's coherency
+  guarantee holds only under LACE = 0.
+- **(b) Draw only into the back half; flip once per FIELD PAIR (after the
+  short field).** Each half receives a long field then a short field at
+  their parity rows, then is presented as one complete weave; the other
+  half takes the next pair. **A1.1 intact, no copy, no front-buffer write,
+  R0456's coherency untouched.** **What it gives up:** the presentation
+  cadence of laced content is 25 Hz — the long field waits one field (up to
+  20 ms) for its partner; a monitor drew it at once. The progressive case is
+  unchanged (flip per field).
+
+**Recommendation, recorded: (b).** It keeps a ratified invariant and the
+coherency a release was written to obtain, at the price of one field's
+latency on interlaced content; (a) keeps the latency and re-opens the
+tearing class R0456 closed. Under §7.3 both are Historical Fidelity
+trades of the presentation — neither touches the machine — and the ranked
+tie-breaker, Architectural Correctness, favours the option that changes no
+ratified rule. **Francesco decides; the amendment is written so that either
+choice needs no further text beyond deleting the other.**
+
+**A2.D4 — Transitions.** LACE 0 → 1: the two halves hold two consecutive
+progressive fields, doubled; the first laced field (a long one, C-IL2)
+overwrites its parity rows and the other parity's rows keep the previous
+progressive lines for one field (under (b), until the pair completes) —
+what a monitor shows for the same field. LACE 1 → 0: the flop is forced to
+0 at the wrap (C-IL3) and the first progressive field doubles its lines,
+overwriting both parities at once — no residue. Reset: `lace` and `lof` are
+0 after reset (ADR-0040); the sink is told so at the next boundary. NTSC:
+outside D3's presentation, unchanged here.
+
+**A2.D5 — Acceptance.** *Host:* a host test in the release's own
+`tests/host/` drives the sink's row-mapping function over both LACE states,
+both parities, the transitions and the short-grant guard; the frame dumper
+of A2.1, run through that mapping, shows the woven picture **unchanged from
+field to field** where today it alternates; a per-step hash of the machine
+is **identical** before and after (the machine does not change). *Board —
+Francesco's, one boot:* the opening pictures stand still; the rest of the
+demo unchanged; R0456's presentation counters unmoved. **Failure branch:** a
+picture that still moves, or whose two halves are swapped top-for-bottom
+(leg 2 of F-IP1 wrong), is reported as such; the swapped case is corrected
+by inverting A2.D1's parity and recorded as F-IP1 falsified.
+
+### A2.4 — Consequences and register
+
+- **D6.3 (Residual — interlace) and ADR-0052 D6 C4 close at R0488's
+  freeze**, after Francesco's boot — not here; this amendment is PROPOSED.
+- New convention **C-IP1** (owner: Platform Output): the presentation weaves
+  fields into a 512-row buffer at ×1; it does not simulate the monitor's
+  half-line offset or interline flicker; under option (b) it presents laced
+  content at 25 Hz.
+- **F-IP1** (owner: Platform Output): leg 1 sourced, leg 2 inferred from
+  node02CD and corroborated on the host (ratio 1.52); trigger: the
+  acceptance's swapped case, or a hardware capture of an interlaced
+  picture's first line against LOF.
+- Programs that toggle LACE per frame or write BPLCON0's LACE bit mid-field
+  see the parity of the field boundary they started in — a one-field
+  latency the monitor also has.
+- The register row R-VID1 is updated to carry C-IP1, F-IP1 and this
+  amendment's sources.
