@@ -702,7 +702,10 @@ inversion does not swap the halves top-for-bottom, it combs the picture by
 one row, and the eye may not see it; a per-step hash of
 the machine is **identical** before and after. *Board — Francesco's, one
 boot:* the opening pictures stand still; the rest of the demo unchanged;
-R0456's presentation counters unmoved; under (b) `tx`-side nothing changes.
+the D4 VERIFY read-backs `flip_resp` / `flip_yoff` (`am_fb_rpi4.h:99–100`,
+printed at the end of the run) still report a successful flip and the
+expected offset — under (b) the flips halve in number for laced content, the
+read-backs do not change their meaning.
 **Failure branch:** a picture that still moves is reported as such; a host
 weave energy on the inverse's side is F-IP1 falsified, corrected by
 inverting A2.D1's parity and recorded.
