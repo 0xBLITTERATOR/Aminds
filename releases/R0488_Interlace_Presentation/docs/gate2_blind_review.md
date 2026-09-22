@@ -65,3 +65,23 @@ freedom, not R0456's guarantee. M-5 the (a) transition stated per half.
 M-6 C-IP2 declared for the boundary `lace` read. M-7 ADR-0052 D6 C4's
 "odd rows" reconciled in place (1-based lines vs 0-based rows). M-8 the
 capture now prints BPLCON0 at the latch.
+
+## Attempt 3 — verdict FAIL (on revision 3; 63 citations checked; the capture rebuilt and reproduced byte-for-byte; the Gate 0 sweep matched exactly)
+
+### Blocking, all confirmed and applied
+
+| id | finding | verified against | repair |
+|---|---|---|---|
+| B-1 | "the longest step measured on the demo is 243 CCK" — a figure no artefact carries (it was a reviewer's private probe, copied) | the repository | replaced by the board's recorded `max_step_cck` (143–268 on the demo, 392 across a commit; state file `:215`) |
+| B-2 | option (b)'s second clause was not `lace`-qualified: read literally, a progressive guest would never flip (C-IL3 forces `lof` to 0 at every wrap) | `am_timing.c:195` | the rule restated in three `lace`-qualified cases |
+| B-3 | "this ADR's D5" cited for a "progressive" sentence D5 (scanline treatment) does not carry; the sentence is D6.3's and ADR-0044 D5's | ADR-0058 D5/D6.3; ADR-0044 D5 | corrected in the Amends list and A2.D1 |
+
+### Conditions and minors, all applied
+
+C-1 the acceptance energy is computed on the MAPPED buffer, in 12-bit units
+(raw ×17), so an inverted parity fails it. C-2 LACE 1→0 under (b): one field
+of comb, stated. C-3 option (a)'s downside names the cached mapping and
+G4T-F1's stale/streak class. C-4 `main.c:2156–2163` added to the in-place
+list, its premise re-derived. C-5 the recommendation weighs rank 1 first.
+M-1 node02CD quoted contiguously. M-2 `am_display_sink.h:62–66`. M-3 the
+LACE 0→1 boundary's flip stated. M-4 the single-buffer fallback under (b).

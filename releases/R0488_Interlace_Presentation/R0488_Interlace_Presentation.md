@@ -28,7 +28,7 @@ the wrap; **the double buffer under LACE is Francesco's choice between (a)
 both halves written, flip per field (amends ADR-0052 A1.1) and (b) flip once
 per field pair (A1.1 intact, 25 Hz for laced content) — (b) recommended**;
 LACE clear keeps today's doubling. **PROPOSED, revision 3, awaiting
-Francesco's ratification (§6.3).**
+Francesco's ratification (§6.3), revision 4.**
 
 ## Gate 2 — blind review
 
@@ -45,6 +45,6 @@ Francesco's one boot — the pictures stand still.
 
 ## Status
 
-ADR-0058 A2 drafted, revision 3 after two blind Gate 2 FAILs (2 B / 8 C /
-5 M; 3 B / 6 C / 8 M), every finding verified at the source and applied;
-attempt 3 decides whether it goes to Francesco.
+ADR-0058 A2 drafted, revision 4 after three blind Gate 2 FAILs (2 B / 8 C /
+5 M; 3 B / 6 C / 8 M; 3 B / 5 C / 4 M), every finding verified at the source
+and applied; attempt 4 decides whether it goes to Francesco.
