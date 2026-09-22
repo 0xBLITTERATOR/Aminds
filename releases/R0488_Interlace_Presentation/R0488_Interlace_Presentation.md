@@ -27,7 +27,7 @@ parity reaches the sink once per field from the timing's flop read after
 the wrap; **the double buffer under LACE is Francesco's choice between (a)
 both halves written, flip per field (amends ADR-0052 A1.1) and (b) flip once
 per field pair (A1.1 intact, 25 Hz for laced content) — (b) recommended**;
-LACE clear keeps today's doubling. **PROPOSED, revision 6, awaiting
+LACE clear keeps today's doubling. **PROPOSED, revision 7, awaiting
 Francesco's ratification (§6.3).**
 
 ## Gate 2 — blind review
@@ -36,9 +36,14 @@ Francesco's ratification (§6.3).**
 
 ## Gates 3–5 — after ratification
 
-`am_fb_rpi4.c`: `am_fb_rpi4_set_field`, the parity row and the two-buffer
-store under LACE; `main.c`: the per-field read of `timing.lace/lof` at the
-governor boundary. Host test in this release's `tests/host/`: the row
+`am_fb_rpi4.c`: `am_fb_rpi4_set_field` and the parity row under LACE — plus,
+under option (a), the second store into the front half, or, under the
+recommended option (b), nothing more in the sink; `main.c`: the per-field
+read of `timing.lace/lof` at the governor boundary and, under (b), the split
+of `gov_present_and_track` so that the flip and the parity toggle are gated
+by A2.D3's three cases while the elastic audio controller runs every field;
+the R0461 test's square-pixel assertion amended in place; a comment at the
+two R-PO replicas. Host test in this release's `tests/host/`: the row
 mapping over both LACE states and both parities, the transitions, and the
 frame dumper's field-to-field stability through the sink's mapping. Board:
 Francesco's one boot — the pictures stand still.
@@ -47,5 +52,5 @@ Francesco's one boot — the pictures stand still.
 
 ADR-0058 A2 drafted, revision 6 after five blind Gate 2 FAILs (2 B / 8 C /
 5 M; 3 B / 6 C / 8 M; 3 B / 5 C / 4 M; 2 B / 4 C / 5 M; 2 B / 5 C / 3 M),
-every finding verified at the source and applied; attempt 6 decides whether
-it goes to Francesco.
+every finding verified at the source and applied; revision 7 after attempt 6
+(1 B / 4 C / 3 M); attempt 7 decides whether it goes to Francesco.

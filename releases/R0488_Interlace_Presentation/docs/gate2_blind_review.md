@@ -125,3 +125,23 @@ R0461's frozen host test (`test_display_window.c:100–111`) named as an
 older release's assertion amended in place. C-5 R-IP1's trigger carried
 into the live register. M-1 covered by C-3. M-2 the trigger constant
 derived (44 × 227). M-3 the 496,002 start-up count explained.
+
+## Attempt 6 — verdict FAIL (on revision 6; 60 citations checked; the capture rebuilt and reproduced byte-for-byte; the Gate 0 sweep set-identical)
+
+### Blocking, confirmed and applied
+
+| id | finding | verified against | repair |
+|---|---|---|---|
+| B-1 | this ADR's own Consequences — "1.16× the writes", "one-to-two vertically" — falsified under LACE and absent from the Amends; the declared sweep terms could not reach them | `0058:371–374` | both added; the sweep's terms widened (`1.16`, `one-to-two`, `two columns by two rows`, `square`) |
+
+### Conditions and minors, all applied
+
+C-1 the R0461 test cited at its assertion (`:112–115`) with the comments
+named separately. C-2 the release document's Gates 3–5 plan now follows
+option (b) as recommended and names (a)'s store as the alternative. C-3
+node018A's sentence placed where it is (a light-pen resolution list, two
+paragraphs below the bit). C-4 the spelling check credited with what it
+binds (naming, not arithmetic); the R-PO guests shown never to set LACE; D4's
+board reading declared not re-owed with the reason. M-1 ADR-0044 D5's
+annotation named. M-2 covered by C-4. M-3 A1.1 quoted without added
+capitals.

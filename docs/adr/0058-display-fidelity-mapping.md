@@ -399,9 +399,9 @@ choices of the platform layer, none of them machine behaviour.
 
 ## Amendment A2 (R0488) — Interlaced fields are woven into the 512 rows; Residual D6.3's trigger has fired
 
-> **PROPOSED 2026-09-22, revision 6 after five blind Gate 2 attempts (FAIL
+> **PROPOSED 2026-09-22, revision 7 after six blind Gate 2 attempts (FAIL
 > 2 B / 8 C / 5 M; 3 B / 6 C / 8 M; 3 B / 5 C / 4 M; 2 B / 4 C / 5 M; 2 B /
-> 5 C / 3 M — all verified and applied).
+> 5 C / 3 M; 1 B / 4 C / 3 M — all verified and applied).
 > Awaiting Francesco's ratification (§6.3), with ONE choice that is his
 > (A2.D3).** Drafted the day he reported, from the board and beside
 > Amiberry, that Capricorn One's opening pictures *"ballano"* on Aminds and
@@ -411,20 +411,27 @@ choices of the platform layer, none of them machine behaviour.
 > `…/docs/gate2_blind_review.md`. No code is written until ratified.
 >
 > **Amends** (from a repository sweep for `progressive`, `two rows`,
-> `x2`, `win_row * 2`, `odd rows`): this ADR's **D2** (square pixels — under
+> `x2`, `win_row * 2`, `odd rows`, `1.16`, `one-to-two`, `two columns by
+> two rows`, `square`): this ADR's **D2** (square pixels — under
 > LACE a lores pixel is two columns by ONE row, the picture's aspect kept,
 > A2.D1), **D3** (the row mapping), **D4** (the cost table, A2.D3), **D6.3** (whose
 > "the presentation is progressive and takes one field" is the one
 > "progressive" sentence this ADR carries), **D7**'s fallback branch (A2.D3
-> (b)) and the Future-implications line "with no change of shape" (the
-> pixel's shape does change under LACE, A2.D1); **R0461's frozen host test**
-> `releases/R0461_Display_Fidelity_Mapping/tests/host/test_display_window.c:100–111`,
-> whose assertion text states the two-row rule and square lores pixels — an
+> (b)), the Future-implications line "with no change of shape" (the pixel's
+> shape does change under LACE, A2.D1), and this ADR's own **Consequences**
+> — *"The output path does 1.16× the writes it does now"* (under LACE: 1.16×
+> under (a), 0.58× under (b)) and *"one-to-two vertically"* (one-to-one
+> under LACE); **R0461's frozen host test**
+> `releases/R0461_Display_Fidelity_Mapping/tests/host/test_display_window.c`
+> — the assertion at `:112–115`, *"the presented rectangle's ratio is the
+> window's own, so lores pixels are square"*, and the comments at `:100–101`
+> and `:110–111` that state the two-row rule — an
 > older release's assertion amended in place because the ratified rule
 > changes, stated in the assertion (CLAUDE.md's one permitted case); **ADR-0044 D1** (its named accepted
 > rework, the `on_frame` field-parity extension, declined — A2.D2), **D5**
-> (*"progressive for now … one field per draw"*) and its Future implication
-> at `:300`; **ADR-0049 `:63`** ("progressive"); **ADR-0052 D6 C4** — whose
+> (*"progressive for now … one field per draw"*, `:197–199`, and its
+> 2026-09-12 annotation *"each window line to TWO rows … two columns by two
+> rows"*, `:207–209`) and its Future implication at `:300`; **ADR-0049 `:63`** ("progressive"); **ADR-0052 D6 C4** — whose
 > R0461 annotation says *"write odd rows from the odd field"* in 1-based
 > picture lines, which is A2.D1's parity 0 (row 0, 2, 4 …) in 0-based rows;
 > the wording is reconciled in place — and, **only under option (a) of
@@ -437,11 +444,16 @@ choices of the platform layer, none of them machine behaviour.
 > 1`, still holds; the comment is re-derived);
 > `src/hal/rpi4/am_fb_rpi4.c:557–559`, `:580–582`, `:639`; and the two
 > R-PO stage sinks `main.c:355` `efficient_on_line` and `:437` `lut_on_line`,
-> which replicate `top = win_row * 2` and the double store (bound by
-> `tests/check_display_window_spelling.sh` check 4) — **they keep the
+> which replicate `top = win_row * 2` and the double store (`tests/
+> check_display_window_spelling.sh` check 4 binds the three sinks to NAME
+> the window constants, not their row arithmetic) — **they keep the
 > progressive mapping unchanged, because the R-PO stages run the frozen
-> guests with LACE clear, and A2.D1 applies to the Kickstart image's sink
-> alone; the spelling check gains the statement.**
+> guests with LACE clear (no R-PO guest sets BPLCON0's LACE bit:
+> `guest_image_busy.h` writes `$1200`, the others touch no `$DFF1xx`), and
+> A2.D1 applies to the Kickstart image's sink alone; a comment at each
+> replica says so.** For the same reason **D4's board reading (R-PO capacity
+> ≥ 115) is not re-owed**: the workload it is read on never enters the
+> amended branch.
 
 ### A2.1 — Why: the trigger, and what was measured
 
@@ -508,11 +520,12 @@ The ones that carry the question:
   line)**; the read is made in the vertical blank (*"it sits in a loop waiting for the
   vertical blanking interval. When it comes, you check the LOF …"*).
 - **node018A** (VPOSR): *"Bit 15 Long frame/short frame. 0=short frame"*,
-  and in the same table: *"2 scan lines in interlaced mode (However, if you
-  know which interlaced frame is under display, you can determine the
-  correct position)"* — the frame under display is knowable from this
-  register; **that LOF is what names it is this amendment's reading** of the
-  sentence beside the bit's definition, the premise leg 2 needs; **node015F**: *"Bit 15 LOF (Long-frame bit). Used to
+  and, two paragraphs below in the same node, in its list of the registers'
+  positional resolution — a light-pen sentence: *"2 scan lines in interlaced
+  mode (However, if you know which interlaced frame is under display, you
+  can determine the correct position)"* — the frame under display is
+  knowable; **that LOF, the bit this node defines, is what names it is this
+  amendment's reading**, the premise leg 2 needs; **node015F**: *"Bit 15 LOF (Long-frame bit). Used to
   initialize interlaced displays"*; **node0045** (the register summary's
   VPOSR/VPOSW row): *"LOF=Long frame (auto toggle control bit in BPLCON0)"* —
   LOF is VPOSR's bit, its auto-toggle is controlled by BPLCON0's LACE
@@ -622,7 +635,7 @@ other, and each half would show its other parity's rows stale. Two ways out:
   **Cost:** the per-field stores are 256 × 640 × 2 = 327,680 — D4's figure,
   unchanged in count but not in reason (two halves, not two rows); the clean
   and the flip stay per field. **What it gives up:** ADR-0052 A1.1's ratified
-  invariant — *"during a paced run NOTHING WRITES THE HALF ON SCREEN"* — the
+  invariant — *"during a paced run nothing writes the half on screen"* — the
   second store lands in the half being scanned out **through the cached
   mapping** (`am_fb_rpi4.c:670–680`, R0436's finding), and that half is
   cleaned only at its own next flip, one field later — so what reaches the
