@@ -106,3 +106,22 @@ under (b) shows eviction-order rows during the gated field — stated.
 M-1 the release document's stale sentence. M-2 the undefined [C] marker
 removed. M-3 "byte-identical" qualified to steady state. M-4 node018A's
 sentence attributed as the amendment's reading. M-5 `am_fb_rpi4.h:45–49`.
+
+## Attempt 5 — verdict FAIL (on revision 5; 67 citations checked; the capture rebuilt and reproduced byte-for-byte)
+
+### Blocking, both confirmed and applied
+
+| id | finding | verified against | repair |
+|---|---|---|---|
+| B-1 | the board acceptance named `flip_resp`/`flip_yoff` "printed at the end of the run" — printed only by the R-PO stage, compiled out of the Kickstart image (the R0454 run-sheet lesson: written against the code) | `main.c:3032–3062, 3341–3344`; the three captures | the board clause restated: the eye, the demo, the existing status fields; no read-backs |
+| B-2 | F-IP1's trigger was the energy criterion, which A2.2's own recast says cannot fire for it (the demo's half-picture follows the model's LOF) | A2.2; the capture | the criterion validates `fb_on_line`'s wiring only; F-IP1's trigger is a hardware capture or a VPOSR-blind program |
+
+### Conditions and minors, all applied
+
+C-1 the acceptance rows stated as the pairs (0,1)…(509,510), as the
+instrument computes them. C-2 C-IP2's exposure is one step, up to R-IP1's
+class. C-3 D7 and the Future-implications line added to the Amends. C-4
+R0461's frozen host test (`test_display_window.c:100–111`) named as an
+older release's assertion amended in place. C-5 R-IP1's trigger carried
+into the live register. M-1 covered by C-3. M-2 the trigger constant
+derived (44 × 227). M-3 the 496,002 start-up count explained.

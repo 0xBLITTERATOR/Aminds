@@ -399,9 +399,9 @@ choices of the platform layer, none of them machine behaviour.
 
 ## Amendment A2 (R0488) — Interlaced fields are woven into the 512 rows; Residual D6.3's trigger has fired
 
-> **PROPOSED 2026-09-22, revision 5 after four blind Gate 2 attempts (FAIL
-> 2 B / 8 C / 5 M; FAIL 3 B / 6 C / 8 M; FAIL 3 B / 5 C / 4 M; FAIL 2 B /
-> 4 C / 5 M — all verified and applied).
+> **PROPOSED 2026-09-22, revision 6 after five blind Gate 2 attempts (FAIL
+> 2 B / 8 C / 5 M; 3 B / 6 C / 8 M; 3 B / 5 C / 4 M; 2 B / 4 C / 5 M; 2 B /
+> 5 C / 3 M — all verified and applied).
 > Awaiting Francesco's ratification (§6.3), with ONE choice that is his
 > (A2.D3).** Drafted the day he reported, from the board and beside
 > Amiberry, that Capricorn One's opening pictures *"ballano"* on Aminds and
@@ -413,9 +413,15 @@ choices of the platform layer, none of them machine behaviour.
 > **Amends** (from a repository sweep for `progressive`, `two rows`,
 > `x2`, `win_row * 2`, `odd rows`): this ADR's **D2** (square pixels — under
 > LACE a lores pixel is two columns by ONE row, the picture's aspect kept,
-> A2.D1), **D3** (the row mapping), **D4** (the cost table, A2.D3) and
-> **D6.3** (whose "the presentation is progressive and takes one field" is
-> the one "progressive" sentence this ADR carries); **ADR-0044 D1** (its named accepted
+> A2.D1), **D3** (the row mapping), **D4** (the cost table, A2.D3), **D6.3** (whose
+> "the presentation is progressive and takes one field" is the one
+> "progressive" sentence this ADR carries), **D7**'s fallback branch (A2.D3
+> (b)) and the Future-implications line "with no change of shape" (the
+> pixel's shape does change under LACE, A2.D1); **R0461's frozen host test**
+> `releases/R0461_Display_Fidelity_Mapping/tests/host/test_display_window.c:100–111`,
+> whose assertion text states the two-row rule and square lores pixels — an
+> older release's assertion amended in place because the ratified rule
+> changes, stated in the assertion (CLAUDE.md's one permitted case); **ADR-0044 D1** (its named accepted
 > rework, the `on_frame` field-parity extension, declined — A2.D2), **D5**
 > (*"progressive for now … one field per draw"*) and its Future implication
 > at `:300`; **ADR-0049 `:63`** ("progressive"); **ADR-0052 D6 C4** — whose
@@ -535,8 +541,9 @@ each field with its predecessor both ways over the interlaced region (vpos
 gives **76,608 with the long field on top against 116,790 with the short
 field on top — ratio 1.52, on every field pair** (over the whole window,
 76,644 against 116,952). **But the demo reads VPOSR exactly once per field**
-(the same capture counts the CPU's `$DFF004` reads: 1 per field after
-start-up) and chooses which half-picture to draw from the model's own LOF —
+(the same capture counts the CPU's `$DFF004` reads per field: the first
+printed value, 496,002, accumulates from power-on to the first weave block;
+every field after it reads 1) and chooses which half-picture to draw from the model's own LOF —
 node02CD's idiom. So the measurement shows that **the model's LOF and the
 demo's use of it are self-consistent under F-IP1's weave**: invert the
 model's flop and the demo's content inverts with it, leaving both energies
@@ -588,14 +595,16 @@ the guarantee.** **C-IP2, a convention stated:** `timing.lace` is republished
 from BPLCON0 every clock while the model fixes a field's laceness at the
 wrap (C-IL1); a BPLCON0 write in the ~1 line between the wrap and the
 boundary read would give the HAL a value the field did not use. The window
-of exposure is one line in 312 and the consequence one field's row mapping;
-trigger: a program observed writing LACE in that line. **R-IP1, a residual
+of exposure is one step after the wrap — under two lines on every capture,
+up to R-IP1's class below — and the consequence one field's row mapping;
+trigger: a program observed writing LACE in that window. **R-IP1, a residual
 (owner Platform Output):** a single step that spans the wrap by more than
 44 lines — the class of the Copper-held step G3-F1 recorded — would publish
 window lines of the new field before the boundary read, with the previous
 field's parity, for that one field; the demo's and the Workbench's steps
 are under two lines, and R0458 dissolved the known case for the boot.
-Trigger: any capture with `max_step_cck` above ~10,000 on a laced display. *Declined,
+Trigger: any capture with `max_step_cck` above 44 lines × 227 CCK ≈ 10,000
+on a laced display. *Declined,
 explicitly:* ADR-0044 D1's named accepted rework — `on_frame` gaining field
 parity and length — is not taken: the HAL already reads the timing directly
 at this boundary (the governor's `timing.cck`), and a machine-side signature
@@ -691,7 +700,9 @@ both parities, the transitions, the flip gating of (b) and the short-grant
 guard; the frame dumper of A2.1, run through that mapping, shows the woven
 picture **unchanged from field to field** where today it alternates, **and
 its vertical weave energy, computed on the MAPPED 512-row buffer over the
-window's rows and columns and converted back to 12-bit units (the sink
+window's columns (periods 258–897) and the adjacent-row pairs (0,1) …
+(509,510) — window lines 44–298 with their successors, as the instrument
+computes it — and converted back to 12-bit units (the sink
 expands each 4-bit channel by ×17, so the raw figure is 17 × the 12-bit
 one), equal to the F-IP1 weave's — **76,644 in 12-bit units (1,302,948 raw) over
 the whole window** on the demo's frames 2236–2247 (76,608 / 1,302,336 over
@@ -701,14 +712,15 @@ that it fails if `fb_on_line`'s parity is inverted, because a parity
 inversion does not swap the halves top-for-bottom, it combs the picture by
 one row, and the eye may not see it; a per-step hash of
 the machine is **identical** before and after. *Board — Francesco's, one
-boot:* the opening pictures stand still; the rest of the demo unchanged;
-the D4 VERIFY read-backs `flip_resp` / `flip_yoff` (`am_fb_rpi4.h:99–100`,
-printed at the end of the run) still report a successful flip and the
-expected offset — under (b) the flips halve in number for laced content, the
-read-backs do not change their meaning.
+boot of the Kickstart image with the demo:* the opening pictures stand
+still; the rest of the demo unchanged; the status line's existing fields
+unchanged (the Kickstart image prints no flip read-backs — `flip_resp` /
+`flip_yoff` are printed only by the R-PO stage, `main.c:3341–3344`, compiled
+out of this image — and this amendment adds no field to the line).
 **Failure branch:** a picture that still moves is reported as such; a host
-weave energy on the inverse's side is F-IP1 falsified, corrected by
-inverting A2.D1's parity and recorded.
+weave energy on the inverse's side means `fb_on_line`'s parity is wired
+against A2.D1 — a Gate 3 defect, not a fact about F-IP1, which this criterion
+cannot test (A2.2).
 
 ### A2.4 — Consequences and register
 
