@@ -40,7 +40,7 @@ list below is the hits that also carry a presentation word (`row`, `line`,
 `write`, `lace`, `interlace`, `progressive`) in the display-relevant files
 (ADR-0040/0044/0049/0052/0056/0058/0059, `am_fb_rpi4.c/.h`, `main.c`,
 `am_display_sink.h`, `am_chipset.h`, the spelling check, the R0461 test,
-CLAUDE.md, the state file) — 107 lines — plus the broad-term hits outside
+CLAUDE.md, the state file) — 114 lines — plus the broad-term hits outside
 those files, dispositioned as classes at the end. A2's own text
 (`0058:400` onward) is excluded from the hit list, since it is the
 amendment.
@@ -83,16 +83,16 @@ different "double" or "312").
 | line | text | disposition |
 |---|---|---|
 | 60 | D2's 2026-09-12 annotation "horizontally 1:1 and vertically doubled" | AMENDED (rev 9) — LACE-clear statement; annotated in place at Gate 3 |
-| 73 | "cross DRAM twice" | NOT RELEVANT — the copy-flip alternative |
-| 225–233 | D6 C4 "TWO rows … write odd rows from the odd field" and its note | AMENDED — reconciled in place (rev 5) |
+| 73 | "cross DRAM twice). The flip is O(1) — one mailbox message per field." | first clause NOT RELEVANT (the copy-flip alternative); second clause AMENDED (rev 10) under option (b) — one flip per field pair under LACE; with A1 `:329–330` ("per field" clean) and A1.3(ii) `:442` ("150 µs per field"), which the presentation-word filter did not reach and attempt 9 did |
+| 225–235 | D6 C4 "TWO rows … write odd rows from the odd field" and its note (`:232–235`) | AMENDED — reconciled in place (rev 5) |
 | 257 | Consequence "double-buffered (2× virtual height)" | UNAFFECTED |
-| 581–584 | A1.6's annotation "rows DOUBLE … only the row count the eye sees doubles" | AMENDED (rev 8) — LACE-clear; annotated at Gate 3 |
+| 580–584 | A1.6's annotation "rows DOUBLE … only the row count the eye sees doubles" | AMENDED (rev 8) — LACE-clear; annotated at Gate 3 |
 
 ### ADR-0044, ADR-0049, ADR-0040, ADR-0059
 
 | line | text | disposition |
 |---|---|---|
-| 0044:70 | D1 "this release draws one field progressively" + the 2026-09-08 re-deferral "with real interlaced software as its trigger" | AMENDED (rev 9) — the trigger A2.1 declares fired; named beside `:300` |
+| 0044:69–74 | D1 "this release draws one field progressively" (`:70`) + the 2026-09-08 re-deferral (`:73–74`) "with real interlaced software as its trigger" | AMENDED (rev 9) — the trigger A2.1 declares fired; named beside `:300` |
 | 0044:125 | "double-buffered with a zero-copy page flip" | UNAFFECTED |
 | 0044:197 | D5 "progressive for now … one field per draw" | AMENDED |
 | 0044:207–209 | D5's annotation "each window line to TWO rows … square" | AMENDED (rev 7) |
@@ -106,7 +106,7 @@ different "double" or "312").
 
 | line | text | disposition |
 |---|---|---|
-| am_fb_rpi4.h:35 | "the standard PAL display WINDOW, doubled vertically: 640 x 512" | AMENDED (rev 9) — annotated at Gate 3 with `:45–49` |
+| am_fb_rpi4.h:35–36 | "the standard PAL display WINDOW, doubled vertically: 640 x 512" | AMENDED (rev 9) — annotated at Gate 3 with `:45–49` |
 | am_fb_rpi4.h:45–49 | "Vertical is x2 — each window line drawn to two rows … square" | AMENDED — annotated at Gate 3 |
 | am_fb_rpi4.c:235, 471, 492, 616 | the flip's doubled virtual height, `double_buffered`, `back_parity` | UNAFFECTED |
 | am_fb_rpi4.c:557–559 | "Progressive for now" | AMENDED — GATE 3 |
@@ -117,7 +117,9 @@ different "double" or "312").
 | main.c:382, 464 | the replicas' `top = win_row * 2u;` | AMENDED — unchanged by decision (no R-PO guest sets LACE); a comment at each |
 | main.c:2602 | "the 312/313-line PAL field" | UNAFFECTED — correct |
 | main.c:2156–2163 | `gov_prime` idempotence comment | AMENDED — re-derived under (b) |
-| am_display_sink.h:60–63 | the named `on_frame` rework | AMENDED — declined, A2.D2 (range corrected at rev 9 from `:62–66`) |
+| am_display_sink.h:60–64 | the named `on_frame` rework (the sentence ends at `:64`) | AMENDED — declined, A2.D2 (range corrected at rev 9 from `:62–66`, at rev 10 from `:60–63`) |
+| main.c:1022–1024 | `gov_present_and_track`'s header "the per-field governor work … present the field by the zero-copy flip" | AMENDED (rev 10) — the function option (b) splits; not reached by the terms, found by attempt 9 |
+| main.c:1083 | ADR-0056 A3.5's lead "inside `gov_present_and_track`" | AMENDED (rev 10) — re-anchored at Gate 3 |
 | am_chipset.h:81 | the model's double-buffered display line | NOT RELEVANT — the Display Representation, not the presentation |
 | am_chipset.h:435, 936, 1983, 2405 | disk double-write interlock, blitter accumulator | NOT RELEVANT |
 | am_chipset.h:898 | "two rows with two different owners" (serial) | NOT RELEVANT |
@@ -125,7 +127,9 @@ different "double" or "312").
 | am_chipset.h:2727, 3786 | "line 312 in a long PAL field" | UNAFFECTED — consistent with A2 |
 | tests/check_display_window_spelling.sh | check 4 | UNAFFECTED — binds names, not arithmetic |
 | test_display_window.c:14 | header "the rectangle is square" | AMENDED (rev 9) — with the assertion at `:112–115` and the comments `:100–101`, `:110–111` |
+| test_display_window.c:107–108 | `eq(2·(299−44)+1, 511, "the window's last line is row 511")` | AMENDED (rev 10) — a second assertion of the row mapping, not reached by the terms, found by attempt 9; under LACE line 299 is row 510 (long) / 511 (short) |
 | test_display_window.c:110–115 | the square-pixel assertion | AMENDED — in place |
+| am_fb_rpi4.c:36, main.c:2766, :2767, am_chipset.h:956, :2579, test_display_window.c:64 | `x2` inside hex literals (`0x2000u`, `0x2800u`, `0x2C81u`, `F-CX2`) | NOT RELEVANT — spurious matches; the filtered count is 114 lines, not the 107 this file said at revision 9 (attempt 9 M-1) |
 
 ### CLAUDE.md and the state file
 
@@ -155,3 +159,16 @@ UNAFFECTED; `include/aminds/am_engine_profile.h:6` "busy + physical output
 1.16x" — a DIFFERENT 1.16, the RTF-3 ratio of 2026-09-06, NOT RELEVANT;
 `am_timing.h:177` ("313 PAL / 263 NTSC lines"), UNAFFECTED; `am_cia.h:143`
 "progressively" (SDR shifting), NOT RELEVANT.
+
+## What the sweep cannot do, recorded after attempt 9
+
+A term sweep finds text that names the old rule in the old words. Attempt
+9 found three sites that state the rule in other words — an assertion in
+arithmetic (`test_display_window.c:107–108`), a function header that says
+"per field" (`main.c:1022–1024`), and a cadence sentence whose line the
+filter matched on its first clause (`0052:73`). Those are found by reading
+the ARTEFACTS the amendment changes (the sink, the governor's per-field
+function, the frozen test, ADR-0052's D2/A1) end to end, which this record
+now also claims to have done for: `am_fb_rpi4.c:553–650`, `main.c:1018–1100`
+and `:2150–2170`, `test_display_window.c` whole, ADR-0052 D2 (`:56–75`), A1
+(`:320–345`), A1.3 (`:436–446`), A1.6 (`:576–590`), D6 C4 (`:220–236`).

@@ -399,9 +399,10 @@ choices of the platform layer, none of them machine behaviour.
 
 ## Amendment A2 (R0488) — Interlaced fields are woven into the 512 rows; Residual D6.3's trigger has fired
 
-> **PROPOSED 2026-09-22, revision 9 after eight blind Gate 2 attempts (FAIL
+> **PROPOSED 2026-09-22, revision 10 after nine blind Gate 2 attempts (FAIL
 > 2 B / 8 C / 5 M; 3 B / 6 C / 8 M; 3 B / 5 C / 4 M; 2 B / 4 C / 5 M; 2 B /
-> 5 C / 3 M; 1 B / 4 C / 3 M; 2 B / 4 C / 3 M; 2 B / 6 C / 4 M — all
+> 5 C / 3 M; 1 B / 4 C / 3 M; 2 B / 4 C / 3 M; 2 B / 6 C / 4 M; 1 B / 2 C /
+> 3 M — all
 > verified and applied; the revision number is authoritative here and the
 > release document and R-VID1 repeat it).
 > Awaiting Francesco's ratification (§6.3), with ONE choice that is his
@@ -427,7 +428,8 @@ choices of the platform layer, none of them machine behaviour.
 > `am_timing.h:113`); the extra line, vpos 312,
 > is outside the window 44–299, so the store counts stand and the premise is
 > restated as LACE-clear), **D4b** (§7.3 weighing 2's *"bought at 1.16× the
-> writes"*: 1.16× under (a), 0.58× under (b) — A2.D3), **D6.3** (whose
+> writes"*: 1.16× under (a), 0.58× under (b) — A2.D3; and D4's clean row,
+> 1,310,720 B per field, which halves under (b) with LACE set), **D6.3** (whose
 > "the presentation is progressive and takes one field" is the one
 > "progressive" sentence this ADR carries), **D6.7** (*"those now double: a
 > step that crosses the field boundary carries twice as many rows"* — under
@@ -453,7 +455,10 @@ choices of the platform layer, none of them machine behaviour.
 > `releases/R0461_Display_Fidelity_Mapping/tests/host/test_display_window.c`
 > — the assertion at `:112–115`, *"the presented rectangle's ratio is the
 > window's own, so lores pixels are square"*, the comments at `:100–101`
-> and `:110–111` that state the two-row rule, and the file header's *"the
+> and `:110–111` that state the two-row rule, the assertion at `:107–108`
+> *"the window's last line is row 511"* (`2·(299−44)+1`: the LACE-clear
+> second row; under LACE the long field's line 299 is row 510 and the short
+> field's is 511), and the file header's *"the
 > rectangle is square"* at `:14` — an
 > older release's assertion amended in place because the ratified rule
 > changes, stated in the assertion (CLAUDE.md's one permitted case); **ADR-0044 D1** (its named accepted
@@ -467,12 +472,19 @@ choices of the platform layer, none of them machine behaviour.
 > rows"*, `:207–209`) and its Future implication at `:300`; **ADR-0049 `:63`** ("progressive"); **ADR-0052 D6 C4** — whose
 > R0461 annotation says *"write odd rows from the odd field"* in 1-based
 > picture lines, which is A2.D1's parity 0 (row 0, 2, 4 …) in 0-based rows;
-> the wording is reconciled in place — and, **only under option (a) of
-> A2.D3**, **ADR-0052 A1.1**'s invariant *"nothing writes the half on
-> screen"*. In place, to be annotated at Gate 3: `include/aminds/
-> am_display_sink.h:60–63` (the named rework); `src/hal/rpi4/am_fb_rpi4.h:35`
+> the wording is reconciled in place — and, by A2.D3's chosen option:
+> **under (a)**, **ADR-0052 A1.1**'s invariant *"nothing writes the half on
+> screen"*; **under (b)**, **ADR-0052 D2** *"one mailbox message per field"*
+> (`:73`), **A1** *"per field"* clean count (`:329–330`) and **A1.3(ii)**
+> *"about 150 µs per field"* (`:442`) — once per field pair under LACE
+> (a cadence, A2.D3). In place, to be annotated at Gate 3: `include/aminds/
+> am_display_sink.h:60–64` (the named rework); `src/hal/rpi4/am_fb_rpi4.h:35–36`
 > (*"doubled vertically: 640 x 512"*) and `:45–49`;
-> `src/hal/rpi4/main.c:2156–2163` (the `gov_prime` idempotence comment,
+> `src/hal/rpi4/main.c:1022–1024` (`gov_present_and_track`'s header, *"the
+> per-field governor work … present the field by the zero-copy flip"* —
+> the function (b) splits) and `:1083` (ADR-0056 A3.5's lead anchored to
+> *"the controller's sample inside `gov_present_and_track`"*, re-anchored
+> to the split-off per-field function); `:2156–2163` (the `gov_prime` idempotence comment,
 > whose stated premise — "has just flipped to p" — is false on a gated field
 > under option (b) while its conclusion, `back_parity == last_flip_parity ^
 > 1`, still holds; the comment is re-derived);
@@ -704,7 +716,14 @@ other, and each half would show its other parity's rows stale. Two ways out:
   toggle are gated; `gov_present_and_track` is split accordingly. **Cost:**
   per-field stores 256 × 640 × 1 = 163,840 (half of D4's row), the clean
   and the mailbox flip every other field; the progressive case unchanged.
-  **A1.1 intact, no copy, no front-buffer write, R0456 untouched.** **What it
+  **What (b) amends in ADR-0052 — a CADENCE, stated so the comparison with
+  (a) is honest:** D2's *"one mailbox message per field"* (`0052:73`), A1's
+  *"one clean of … cache lines … per field"* (`0052:329–330`) and A1.3(ii)'s
+  *"about 150 µs per field, for the clean"* (`0052:442`) all become
+  once per FIELD PAIR under LACE; D4's clean row (1,310,720 B per field)
+  halves there. Every rule about WHAT a flip presents — A1.1's *"nothing
+  writes the half on screen"*, the clean before the post, R0456's
+  guarantee — is untouched. **A1.1 intact, no copy, no front-buffer write, R0456 untouched.** **What it
   gives up:** laced content is presented at 25 Hz — the long field waits one
   field (up to 20 ms) for its partner; a monitor drew it at once. The region
   outside the window is never written by either option and is black from
@@ -728,8 +747,15 @@ A late whole field against a torn one: the tube never showed the second, and
 the first is what every deinterlacing display shows — rank 1 does not
 settle it cleanly, and this ADR says so rather than pretending it does
 (D4b's own manner). At **rank 2 (Architectural Correctness)** the two
-separate: (b) changes no ratified rule; (a) amends ADR-0052 A1.1 and
-re-opens the coherency class R0456 closed. **Francesco decides; the amendment is written so that either
+separate — not because one amends ADR-0052 and the other does not (both
+do), but in WHAT they amend: **(a)** amends an INVARIANT, A1.1's coherency
+rule, and re-opens the stale-row class R0456 closed; **(b)** amends a
+CADENCE — how often the flip and the clean run under LACE — and leaves
+every invariant about what a flip presents intact. A rate can be changed
+without changing what is true of each flip; an invariant cannot. Rank 2
+prefers (b). *(Revision 10: until revision 9 this sentence said "(b)
+changes no ratified rule", which `0052:73` falsified; attempt 9 B-1.)*
+**Francesco decides; the amendment is written so that either
 choice needs no further text beyond deleting the other.**
 
 **A2.D4 — Transitions.** LACE 0 → 1: the two halves hold two consecutive

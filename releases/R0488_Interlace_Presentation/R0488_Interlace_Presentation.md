@@ -26,9 +26,11 @@ node02CD/018A, F-IP1 — the host figure is a model↔demo self-consistency
 check only, not a corroboration, A2.2) and 1 for the short; the
 parity reaches the sink once per field from the timing's flop read after
 the wrap; **the double buffer under LACE is Francesco's choice between (a)
-both halves written, flip per field (amends ADR-0052 A1.1) and (b) flip once
-per field pair (A1.1 intact, 25 Hz for laced content) — (b) recommended**;
-LACE clear keeps today's doubling. **PROPOSED, revision 9, awaiting
+both halves written, flip per field (amends ADR-0052 A1.1, an invariant) and
+(b) flip once per field pair (amends ADR-0052 D2/A1's per-field flip and
+clean cadence under LACE; A1.1 intact; 25 Hz for laced content) — (b)
+recommended**;
+LACE clear keeps today's doubling. **PROPOSED, revision 10, awaiting
 Francesco's ratification (§6.3).**
 
 ## Gate 2 — blind review
@@ -60,7 +62,8 @@ stand still.
 
 ADR-0058 A2 drafted; revision 9 after eight blind Gate 2 FAILs (2 B / 8 C /
 5 M; 3 B / 6 C / 8 M; 3 B / 5 C / 4 M; 2 B / 4 C / 5 M; 2 B / 5 C / 3 M;
-1 B / 4 C / 3 M; 2 B / 4 C / 3 M; 2 B / 6 C / 4 M), every finding verified
-at the source and applied; attempt 8's C-6 produced `docs/amends_sweep.md`,
-the sweep's scope and per-hit record. Attempt 9 decides whether it goes to
-Francesco.
+1 B / 4 C / 3 M; 2 B / 4 C / 3 M; 2 B / 6 C / 4 M; 1 B / 2 C / 3 M), every
+finding verified at the source and applied; attempt 8's C-6 produced
+`docs/amends_sweep.md`, the sweep's scope and per-hit record; attempt 9's
+B-1 corrected A2.D3's rank-2 comparison (both options amend ADR-0052 —
+(a) an invariant, (b) a cadence). Revision 10 is the one attempt 10 reviews.
