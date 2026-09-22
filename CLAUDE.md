@@ -122,7 +122,13 @@ backstop for when the full Manifest isn't in front of you mid-session.
   significant architectural choice.
 - `releases/RXXXX_ShortName/` — one folder per release: Release
   Document, `specs/`, `tests/` (`host/`, `target/`), `docs/`
-  (validation evidence summaries), `src/` (Manifest §30.2). *(R0455:
+  (validation evidence summaries), `src/` (Manifest §30.2).
+  **A release's NEW tests go in that release's own `tests/`** — never
+  appended to an older release's test file because its harness is handy
+  (Francesco, 2026-09-22, after R0480 and R0482 wrote their cases into
+  R0463's file). Reuse a harness by including it from the new file;
+  amending an older release's assertions because a ratified rule changed
+  is the one thing that still belongs where the assertion lives. *(R0455:
   these two bullets gave the paths as `ADR-*` and `RXXXX_ShortName/`.)* Release identifiers are sequential and permanent
   (§10.1) — never reused, even for an abandoned release.
 - `.claude/settings.json` — project-scope configuration, versioned.
