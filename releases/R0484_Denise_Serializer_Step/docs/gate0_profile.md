@@ -50,6 +50,22 @@ and idempotent where they write). Exact, and cheap to prove — but it changes
 the per-period tail ADR-0042 D3 / ADR-0053 pin, so it is an amendment with a
 Gate 2 of its own, and −1.9 % does not buy one.
 
+### 3b. A second bound after the release, also not taken
+
+`dsk_tick` shows 2.8 % with the drive idle. An exact early return
+(`dsk_active == 0 && dsk_wser_run == 0` — the slot block is skipped and the
+serializer boundary returns at its first line, so nothing is written) was
+measured: heaviest phase **3,289.7 → 3,306.9 ms — no gain, inside the noise**.
+The 2.8 % is sample skid onto a call the compiler already reduces to a few
+tests; there is nothing there to remove. Recorded so it is not tried again.
+
+The other per-clock bookkeeping (`aud_tick` 8 % for four live channels,
+`bpl_tick` 7 % inside the display window) cannot be bounded by a crude skip:
+skipping either changes what the guest sees (audio interrupts drive the
+music player; bitplane fetch drives the picture) and the workload diverges,
+which invalidates the comparison. Their ceiling can only be measured by an
+exact deferral — which is the structural step, and a design.
+
 ## 4. After this release (4 merged passes, 1,432 samples)
 
 Denise **28.4 %** of the machine (from 35.5 %); `den_shift_cck` 0.93 s of
