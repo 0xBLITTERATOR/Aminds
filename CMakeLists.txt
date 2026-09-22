@@ -3017,6 +3017,16 @@ add_executable(test_disk_select
 target_include_directories(test_disk_select PRIVATE src/hal/rpi4 include)
 add_test(NAME disk_select COMMAND test_disk_select)
 
+# R0483 - the console's transmit ring, host-tested against a fake PL011
+# through uart0.c's one hardware seam (UART0_MMIO_RD/WR). The test includes
+# the shipped driver source directly; nothing is linked. In the release's
+# own directory (Francesco, 2026-09-22).
+add_executable(test_uart0_tx_ring
+    releases/R0483_UART_Transmit_Buffer/tests/host/test_uart0_tx_ring.c)
+target_include_directories(test_uart0_tx_ring PRIVATE src/hal/rpi4 include)
+target_compile_options(test_uart0_tx_ring PRIVATE -Wno-unused-function)
+add_test(NAME uart0_tx_ring COMMAND test_uart0_tx_ring)
+
 add_test(NAME storage_rpi4 COMMAND test_storage_rpi4)
 add_test(NAME storage_runs COMMAND test_storage_runs)
 add_test(NAME denise_playfield COMMAND test_denise_playfield)
@@ -3072,6 +3082,8 @@ add_custom_target(verify
     COMMAND bash ${CMAKE_SOURCE_DIR}/tests/verify_repository.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0479 disk-selection gesture test suite..."
     COMMAND $<TARGET_FILE:test_disk_select>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0483 console transmit ring test suite..."
+    COMMAND $<TARGET_FILE:test_uart0_tx_ring>
     COMMAND ${CMAKE_COMMAND} -E echo "Running Machine Skeleton test suite..."
     COMMAND $<TARGET_FILE:test_machine_skeleton>
     COMMAND ${CMAKE_COMMAND} -E echo "Running CPU Reset Sequence test suite..."

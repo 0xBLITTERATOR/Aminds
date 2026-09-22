@@ -1736,6 +1736,13 @@ static void ks_on_status(void *ctx, uint64_t seconds)
     put_dec(g_wt_last_stop_us);
     uart0_puts(" wt_long_stops=");
     put_dec((uint64_t)g_wt_long_stops);
+    /* R0483: tx_stalls above 0 means a print found the ring full and the
+     * machine stopped for it, as before this release; tx_max_fill says how
+     * close the ring came to that. */
+    uart0_puts(" tx_stalls=");
+    put_dec((uint64_t)uart0_tx_stalls());
+    uart0_puts(" tx_max_fill=");
+    put_dec((uint64_t)uart0_tx_max_fill());
     if (am_fb_rpi4_query_health(&temp_mC, &thr)) {
         uart0_puts(" throttled=0x");
         put_hex32(thr);
@@ -1860,6 +1867,12 @@ static void ks_drain(void *ctx)
 {
     audio_drain_cb(ctx);    /* unchanged, FIRST, in full */
     kbd_input_poll();       /* R0474 */
+    /* R0483: the console's transmit ring leaves for the wire from here, at
+     * the same ~28,000 calls/s, so a printed line no longer stops the
+     * machine for its length on the wire. Last, after the audio producer and
+     * the input drain, for the same reason those two are ordered: nothing
+     * sits inside the audio producer's deadline. */
+    (void)uart0_tx_drain();
 }
 
 /*
@@ -3040,8 +3053,10 @@ void kernel_main(uint64_t entry_exception_level)
         uart0_puts("\n*** R0449: the Kickstart stage STOPPED (code ");
         put_dec((uint64_t)(unsigned)ks);
         uart0_puts(") - send the whole capture, do not interpret it. Halting. ***\n");
+    uart0_tx_flush();   /* R0483: nothing drains the ring after this point */
     } else {
         uart0_puts("[R0449] fb/audio init failed - no Kickstart stage. Halting.\n");
+    uart0_tx_flush();   /* R0483: nothing drains the ring after this point */
     }
     return;
 #else
@@ -3609,5 +3624,6 @@ void kernel_main(uint64_t entry_exception_level)
     kbd_ingest_loop();
 
     uart0_puts("\n[BOOT] done. Halting.\n");
+    uart0_tx_flush();   /* R0483: nothing drains the ring after this point */
     (void)put_hex64;
 }

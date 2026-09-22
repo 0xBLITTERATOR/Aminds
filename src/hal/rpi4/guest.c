@@ -837,6 +837,7 @@ int guest_run_kickstart(am_machine_t *m,
             uart0_puts(" cck=");
             put_dec_width(m->timing.cck, 0);
             uart0_puts(" - halting\n");
+            uart0_tx_flush();   /* R0483: the loop that drained the ring is ending */
             return 2;
         }
         /* The longest single step of the window, in colour clocks: no drain

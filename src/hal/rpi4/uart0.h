@@ -15,6 +15,19 @@
 
 void uart0_init(void);
 void uart0_putc(char c);
+
+/*
+ * R0483 - the transmit ring. A print is a copy; the wire is fed by
+ * uart0_tx_drain(), which never blocks and which the running loop calls from
+ * its drain hook. uart0_tx_flush() blocks until the ring is empty (the FIFO
+ * may still hold up to 32 bytes). The two counters are for the status line:
+ * `stalls` > 0 means a print found the ring full and fell back to the old
+ * synchronous behaviour - never a lost byte, but a stopped machine.
+ */
+uint32_t uart0_tx_drain(void);
+void     uart0_tx_flush(void);
+uint32_t uart0_tx_stalls(void);
+uint32_t uart0_tx_max_fill(void);
 char uart0_getc(void);
 /* R0422: non-blocking RX. 1 if a byte is waiting in the RX FIFO, else 0.
  * The packet decoder drains available bytes without blocking the main

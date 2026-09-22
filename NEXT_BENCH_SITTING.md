@@ -8,7 +8,8 @@ session.
 | | release | what changed | the number that decides |
 |---|---|---|---|
 | **1** | **R0481** | Paula's countdown fast path — about a quarter of the machine's cost on a four-channel demo, removed with every bit of audio state proved identical | **`ratio=100` through the demo's frames 9250–10250**, where it read **87** |
-| **2** | **R0482** | a disk commit is one block write by LBA; no line per commit; the periodic write-back retired | **`ratio=100` through a guest write**, and **`wt_max_stop_us`** — projected ~3,300, was 35,000 |
+| **2** | **R0482** | a disk commit is one block write by LBA; no line per commit; the periodic write-back retired | **DONE on the board 2026-09-22**: `ratio=100` through 16 commits, `wt_failures=0`. **One thing left:** the FIRST commit cost 333 ms — the line now prints `wt_first_stop_us`, `wt_last_stop_us`, `wt_long_stops` to separate one slow first write from every write slow |
+| **3** | **R0483** | **the console no longer stops the machine to print**: a 378-byte status line was 32.8 ms of frozen machine every 5 s, draining 79 % of a 41 ms audio queue — **the gap you heard at `ratio=100`** | **no more five-second gap at `ratio=100`**, `tx_stalls=0`, and `lead_min5_us` on the D8 block no longer around −28,000 |
 
 **ADR-0059 Amendment A3 (R0482) is PROPOSED and not ratified.** Running it does
 not commit you to ratifying it. R0481 moves no ADR.
@@ -32,7 +33,7 @@ git pull
 cmake -B build-rpi4-kickstart -S src/hal/rpi4 \
       -DCMAKE_TOOLCHAIN_FILE="$(pwd)/tools/rpi4-baremetal.toolchain.cmake" \
       -DAMINDS_KICKSTART_ROM=/home/francesco/Amiga_ROM/Kickstart_v1.3_Rev_34.005_A500.rom \
-      -DAMINDS_IMAGE_NAME=r0482-bench \
+      -DAMINDS_IMAGE_NAME=r0483-bench \
       -DAMINDS_DISK_IMAGE=Wb13_1.adf
 cmake --build build-rpi4-kickstart -j4
 ```
@@ -40,7 +41,7 @@ cmake --build build-rpi4-kickstart -j4
 Copy `build-rpi4-kickstart/kernel8.img` to the card's FAT boot partition. The
 card keeps both diskettes in `/aminds/disks/` as it has them now.
 
-**The banner must read** `=== Aminds IMAGE: r0482-bench [... disk=Wb13_1.adf] ===`.
+**The banner must read** `=== Aminds IMAGE: r0483-bench [... disk=Wb13_1.adf] ===`.
 
 Bench, power, grounds: unchanged. Keyboard in the Pico. **Do not reflash the
 RP2040.**
@@ -81,6 +82,8 @@ seconds** — the heavy phase is at `t=185–205s`.
 | **D3** | `ratio=100` at `t=315s` onward (the raster-wait phase) | it read 96–97; projected ~1.16× |
 | **D4** | **no `ratio` above 100 anywhere** | the sprint to 114 was the machine repaying a deficit; with no deficit there is nothing to repay |
 | **D5** | does it LOOK and SOUND smooth? | yours alone to judge |
+| **D6** | **at `ratio=100` stretches (t=225s onward): is the five-second gap GONE?** | **this is R0483.** If a gap remains and lands every 5 s, note `tx_stalls` on the line; if it does not land on the 5-second clock, it is R-TX3 (pacing), not the console |
+| **D7** | on the D8 block at `t=60s`: `lead_min5_us` | it read −28,863 last time. It should now be the real worst field, an order of magnitude smaller |
 
 **If D2 still reads below 100**, the number it reads is the finding: the
 projection rests on a host proxy (factor ~5.2, range 5.0–5.4), and the next
