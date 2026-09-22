@@ -399,9 +399,11 @@ choices of the platform layer, none of them machine behaviour.
 
 ## Amendment A2 (R0488) — Interlaced fields are woven into the 512 rows; Residual D6.3's trigger has fired
 
-> **PROPOSED 2026-09-22, revision 7 after six blind Gate 2 attempts (FAIL
+> **PROPOSED 2026-09-22, revision 9 after eight blind Gate 2 attempts (FAIL
 > 2 B / 8 C / 5 M; 3 B / 6 C / 8 M; 3 B / 5 C / 4 M; 2 B / 4 C / 5 M; 2 B /
-> 5 C / 3 M; 1 B / 4 C / 3 M — all verified and applied).
+> 5 C / 3 M; 1 B / 4 C / 3 M; 2 B / 4 C / 3 M; 2 B / 6 C / 4 M — all
+> verified and applied; the revision number is authoritative here and the
+> release document and R-VID1 repeat it).
 > Awaiting Francesco's ratification (§6.3), with ONE choice that is his
 > (A2.D3).** Drafted the day he reported, from the board and beside
 > Amiberry, that Capricorn One's opening pictures *"ballano"* on Aminds and
@@ -410,17 +412,19 @@ choices of the platform layer, none of them machine behaviour.
 > (all 50 corpus hits dispositioned). Blind Gate 2:
 > `…/docs/gate2_blind_review.md`. No code is written until ratified.
 >
-> **Amends** (from a repository sweep for `progressive`, `two rows`,
-> `x2`, `win_row * 2`, `odd rows`, `1.16`, `one-to-two`, `two columns by
-> two rows`, `square`, and — added at revision 8, after attempt 7 found
-> sites the first nine terms did not reach — `double`, `twice`, `one by
-> two`, `312`): this ADR's **D2** (square pixels — under
+> **Amends** (from a repository sweep whose SCOPE, terms and every hit's
+> disposition are recorded in
+> `releases/R0488_Interlace_Presentation/docs/amends_sweep.md` — written at
+> revision 9 after eight attempts had each found a site a term-only sweep
+> did not reach; the list below is that record's AMENDED rows): this ADR's **D2** (square pixels — under
 > LACE a lores pixel is two columns by ONE row, the picture's aspect kept,
 > A2.D1), **D3** (the row mapping, and its pixel-shape sentence — *"a hires
 > pixel is one by two"*: one by ONE under LACE, A2.D1), **D4** (the cost table,
 > A2.D3, and its parenthetical premise *"a PAL field delivers 312 lines"*,
 > which holds with LACE clear only — under LACE the long field is 313 lines
-> (`am_timing.c:94`, node004D's "312, then 313"); the extra line, vpos 312,
+> (`frame_line_count`, `am_timing.c:63–81`: `base + timing->lof`, with
+> node004D's "312, then 313" at `:68–69`; `AM_TIMING_LINES_PER_FRAME_PAL 312u`,
+> `am_timing.h:113`); the extra line, vpos 312,
 > is outside the window 44–299, so the store counts stand and the premise is
 > restated as LACE-clear), **D4b** (§7.3 weighing 2's *"bought at 1.16× the
 > writes"*: 1.16× under (a), 0.58× under (b) — A2.D3), **D6.3** (whose
@@ -434,7 +438,13 @@ choices of the platform layer, none of them machine behaviour.
 > doubles"*, `:19–21`) and A1.6's 2026-09-12 in-place annotation itself
 > (`docs/adr/0052-real-time-governor.md:580–584`, *"rows DOUBLE … only the
 > row count the eye sees doubles"*), both LACE-clear statements, annotated
-> in place at Gate 3 with the LACE case), **D7**'s fallback branch (A2.D3
+> in place at Gate 3 with the LACE case), **D3 `:172`** (*"56 of the 312
+> lines in every field"* — under LACE the long field is 313 lines and the
+> discard is 57, vpos 312 being outside the window like the other 56),
+> **ADR-0052 D2**'s 2026-09-12 annotation (*"horizontally 1:1 and
+> vertically doubled"*, `0052:58–60` — one of the four ADR-0052 items this
+> ADR's header already amends; LACE-clear; annotated in place at Gate 3),
+> **D7**'s fallback branch (A2.D3
 > (b)), the Future-implications line "with no change of shape" (the pixel's
 > shape does change under LACE, A2.D1), and this ADR's own **Consequences**
 > — *"The output path does 1.16× the writes it does now"* (under LACE: 1.16×
@@ -442,11 +452,16 @@ choices of the platform layer, none of them machine behaviour.
 > under LACE); **R0461's frozen host test**
 > `releases/R0461_Display_Fidelity_Mapping/tests/host/test_display_window.c`
 > — the assertion at `:112–115`, *"the presented rectangle's ratio is the
-> window's own, so lores pixels are square"*, and the comments at `:100–101`
-> and `:110–111` that state the two-row rule — an
+> window's own, so lores pixels are square"*, the comments at `:100–101`
+> and `:110–111` that state the two-row rule, and the file header's *"the
+> rectangle is square"* at `:14` — an
 > older release's assertion amended in place because the ratified rule
 > changes, stated in the assertion (CLAUDE.md's one permitted case); **ADR-0044 D1** (its named accepted
-> rework, the `on_frame` field-parity extension, declined — A2.D2), **D5**
+> rework, the `on_frame` field-parity extension, declined — A2.D2; and its
+> `:69–74` sentence *"this release draws one field progressively"* with the
+> 2026-09-08 re-deferral *"the interlace-to-rows mapping moves to the
+> Historical Boot milestone, with real interlaced software as its
+> trigger"* — the trigger A2.1 declares fired, the same sentence as `:300`), **D5**
 > (*"progressive for now … one field per draw"*, `:197–199`, and its
 > 2026-09-12 annotation *"each window line to TWO rows … two columns by two
 > rows"*, `:207–209`) and its Future implication at `:300`; **ADR-0049 `:63`** ("progressive"); **ADR-0052 D6 C4** — whose
@@ -455,13 +470,15 @@ choices of the platform layer, none of them machine behaviour.
 > the wording is reconciled in place — and, **only under option (a) of
 > A2.D3**, **ADR-0052 A1.1**'s invariant *"nothing writes the half on
 > screen"*. In place, to be annotated at Gate 3: `include/aminds/
-> am_display_sink.h:62–66` (the named rework); `src/hal/rpi4/am_fb_rpi4.h:45–49`;
+> am_display_sink.h:60–63` (the named rework); `src/hal/rpi4/am_fb_rpi4.h:35`
+> (*"doubled vertically: 640 x 512"*) and `:45–49`;
 > `src/hal/rpi4/main.c:2156–2163` (the `gov_prime` idempotence comment,
 > whose stated premise — "has just flipped to p" — is false on a gated field
 > under option (b) while its conclusion, `back_parity == last_flip_parity ^
 > 1`, still holds; the comment is re-derived);
 > `src/hal/rpi4/am_fb_rpi4.c:557–559`, `:580–582`, `:639`; and the two
-> R-PO stage sinks `main.c:355` `efficient_on_line` and `:437` `lut_on_line`,
+> R-PO stage sinks `main.c:355` `efficient_on_line` and `:437` `lut_on_line`
+> (with the stage header's *"640 periods x 2 rows"* at `:336`),
 > which replicate `top = win_row * 2` and the double store (`tests/
 > check_display_window_spelling.sh` check 4 binds the three sinks to NAME
 > the window constants, not their row arithmetic) — **they keep the
@@ -621,7 +638,9 @@ its waits — Francesco's status lines of 2026-09-22, transcribed in
 record `max_step_cck` between 67 and 268 on the demo (`capture3_demo.txt`)
 and 392 across a commit on the Workbench (`capture2_…txt`, t=140 s), i.e.
 under two lines; the widest on the whole record is the Copper-held step of
-68,241 CCK ≈ 300 lines (ADR-0052 A1.6 / G3-F1,
+68,241 CCK ≈ 300 lines (this amendment's conversion, 68,241 / 227; ADR-0052
+A1.6 / G3-F1 state it as *"about 300 rows"* before R0461 and *"about 600
+rows"* after, `0052:578–584`;
 `PLATFORM_INPUT_MILESTONE_STATE.md:106`), dissolved by R0458 for the
 Kickstart boot only — see the residual below; lines 0–1 may be published
 before the latch and are outside the window; every window line is published inside its own
@@ -735,10 +754,12 @@ sink's row-mapping function over both LACE states, both parities, the
 transitions, the flip gating of (b) and the short-grant guard — it needs
 no ROM and no disk and runs on every `ctest`. **(ii) An instrument run**,
 which needs the Kickstart 1.3 ROM and the Capricorn One ADF, neither of
-which is in the repository: it takes both as `argv`, on the precedent of
-`releases/R0462_Drive_And_Medium/tests/host/ks_disk_run.c`, is run by the
-session at Gate 4 and its output committed to the release's `docs/` as
-evidence — it is not part of `ctest`. In clause (ii) the frame dumper of
+which is in the repository: its source lives in this release's own
+`tests/host/` beside clause (i) (CLAUDE.md's rule), it takes both as
+`argv`, on the precedent of
+`releases/R0462_Drive_And_Medium/tests/host/ks_disk_run.c` (ROM `argv[1]`,
+ADF `argv[3]`), is run by the session at Gate 4 and its output committed to
+the release's `docs/` as evidence — it is not part of `ctest`. In clause (ii) the frame dumper of
 A2.1, run through that mapping, shows the woven
 picture **unchanged from field to field** where today it alternates, **and
 its vertical weave energy, computed on the MAPPED 512-row buffer over the

@@ -28,7 +28,7 @@ parity reaches the sink once per field from the timing's flop read after
 the wrap; **the double buffer under LACE is Francesco's choice between (a)
 both halves written, flip per field (amends ADR-0052 A1.1) and (b) flip once
 per field pair (A1.1 intact, 25 Hz for laced content) — (b) recommended**;
-LACE clear keeps today's doubling. **PROPOSED, revision 7, awaiting
+LACE clear keeps today's doubling. **PROPOSED, revision 9, awaiting
 Francesco's ratification (§6.3).**
 
 ## Gate 2 — blind review
@@ -44,14 +44,23 @@ read of `timing.lace/lof` at the governor boundary and, under (b), the split
 of `gov_present_and_track` so that the flip and the parity toggle are gated
 by A2.D3's three cases while the elastic audio controller runs every field;
 the R0461 test's square-pixel assertion amended in place; a comment at the
-two R-PO replicas. Host test in this release's `tests/host/`: the row
-mapping over both LACE states and both parities, the transitions, and the
-frame dumper's field-to-field stability through the sink's mapping. Board:
-Francesco's one boot — the pictures stand still.
+two R-PO replicas and the in-place annotations the Amends list names
+(ADR-0052 D2 and A1.6, ADR-0044 D1/D5, `am_fb_rpi4.h:35/:45–49`,
+`am_display_sink.h:60–63`, `main.c:336`). Host, per A2.D5's two clauses:
+(i) a CTest-registered test in this release's `tests/host/` — the row
+mapping over both LACE states and both parities, the transitions, the flip
+gating of (b) and the short-grant guard, no ROM and no disk; (ii) an
+instrument in the same `tests/host/`, ROM and ADF as `argv`, run by the
+session at Gate 4 with its output committed to `docs/` — the frame dumper
+through the sink's mapping, field-to-field stability and the weave-energy
+criterion; not part of `ctest`. Board: Francesco's one boot — the pictures
+stand still.
 
 ## Status
 
-ADR-0058 A2 drafted, revision 6 after five blind Gate 2 FAILs (2 B / 8 C /
-5 M; 3 B / 6 C / 8 M; 3 B / 5 C / 4 M; 2 B / 4 C / 5 M; 2 B / 5 C / 3 M),
-every finding verified at the source and applied; revision 7 after attempt 6
-(1 B / 4 C / 3 M); attempt 7 decides whether it goes to Francesco.
+ADR-0058 A2 drafted; revision 9 after eight blind Gate 2 FAILs (2 B / 8 C /
+5 M; 3 B / 6 C / 8 M; 3 B / 5 C / 4 M; 2 B / 4 C / 5 M; 2 B / 5 C / 3 M;
+1 B / 4 C / 3 M; 2 B / 4 C / 3 M; 2 B / 6 C / 4 M), every finding verified
+at the source and applied; attempt 8's C-6 produced `docs/amends_sweep.md`,
+the sweep's scope and per-hit record. Attempt 9 decides whether it goes to
+Francesco.

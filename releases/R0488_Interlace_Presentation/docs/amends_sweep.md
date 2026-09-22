@@ -1,0 +1,157 @@
+# ADR-0058 A2 — the Amends sweep, with its scope and every hit's disposition
+
+Written 2026-09-23 at revision 9, after blind Gate 2 attempt 8's C-6:
+seven attempts had each surfaced one more site the Amends list did not
+reach, because the sweep declared its terms but not its scope and kept no
+per-hit record. This file is that record; the Amends list in the ADR cites
+it. The discipline is `docs/guides/GATE0_RESEARCH_PROTOCOL.md`'s
+(complete-corpus search, per-node disposition), applied to the repository
+instead of the AHRM.
+
+## Scope
+
+**In scope — live text that a reader or Gate 3 acts on:** `docs/adr/`,
+`src/`, `include/`, `tests/`, `CLAUDE.md`, the active state file
+`PLATFORM_INPUT_MILESTONE_STATE.md`, and the one frozen release test the
+Amends already names, `releases/R0461_Display_Fidelity_Mapping/tests/host/
+test_display_window.c` (amended in place because the ratified rule changes
+— CLAUDE.md's one permitted case).
+
+**Out of scope, by rule:** every other file under `releases/` — release
+documents, Gate records, evidence summaries and reviews are the history of
+what was true when they were written, and are not amended when a later ADR
+changes the rule (the same rule that keeps R0461's release document saying
+"two rows"). `docs/research/` likewise. `build-*/` is never in the tree.
+
+## Terms
+
+`progressive`, `two rows`, `x2` / `x 2`, `win_row * 2`, `odd rows`, `1.16`,
+`one-to-two`, `two columns by two rows`, `square`, `doubl` (double, doubled,
+doubles, doubling), `twice`, `one by two`, `312`, `vertically`, `513`,
+`each window line`, `two of them`, `both rows` — case-insensitive.
+
+## Method
+
+`grep -n -i -E` with the terms above over the scope; raw hit counts on the
+broad terms (`x2` 1,562, `doubl` 233, `twice` 457, `312` 1,845) are
+dominated by the CPU core, the disk model and the state ledger, so the
+list below is the hits that also carry a presentation word (`row`, `line`,
+`vertical`, `field`, `framebuffer`, `window`, `pixel`, `height`, `store`,
+`write`, `lace`, `interlace`, `progressive`) in the display-relevant files
+(ADR-0040/0044/0049/0052/0056/0058/0059, `am_fb_rpi4.c/.h`, `main.c`,
+`am_display_sink.h`, `am_chipset.h`, the spelling check, the R0461 test,
+CLAUDE.md, the state file) — 107 lines — plus the broad-term hits outside
+those files, dispositioned as classes at the end. A2's own text
+(`0058:400` onward) is excluded from the hit list, since it is the
+amendment.
+
+Dispositions: **AMENDED** (the Amends list names it and A2 states the
+LACE case); **UNAFFECTED** (true under LACE and LACE clear alike — the flip's
+doubled virtual height, the timing model's own line counts, the Commodore
+quotation); **HISTORY** (a record of a decision or a ratification as it
+happened); **GATE 3** (code the release changes); **NOT RELEVANT** (a
+different "double" or "312").
+
+## Hits and dispositions
+
+### ADR-0058 itself (before A2)
+
+| line | text | disposition |
+|---|---|---|
+| 20 | header Amends: A1.6 "the tear residual's row count, which doubles" | AMENDED (rev 8) — LACE-clear statement; A2.D1 |
+| 53, 55 | "A PAL lores pixel is square" — Commodore's quotation | UNAFFECTED — a source, quoted; the machine's lores pixel on the tube is square when progressive |
+| 84 | "he chose square pixels, 640 × 512" | HISTORY — Francesco's R0461 choice |
+| 110 | D2 "A PAL lores pixel is presented square" | AMENDED — D2, A2.D1 (two columns by ONE row under LACE) |
+| 147 | D3 "Vertically: ×2, exact. Each model line is written to two rows" | AMENDED — D3 the row mapping, A2.D1 |
+| 165–166 | D3 "two columns by two rows — square — and a hires pixel is one by two" | AMENDED (rev 8) — D3's pixel-shape sentence, A2.D1 |
+| 172 | D3 "56 of the 312 lines in every field" | AMENDED (rev 9) — the long field under LACE is 313 lines; the 57th discarded line, vpos 312, is outside the window like the other 56 |
+| 176 | "The virtual height doubles for the flip" | UNAFFECTED — ADR-0052 D2's double buffer, both options keep it |
+| 185, 190 | D4 table and its "312 lines" premise | AMENDED — D4, A2.D3 (rev 8 for the premise) |
+| 236 | D7 grant read-back `double_buffered` | UNAFFECTED |
+| 255 | D4b "bought at 1.16× the writes" | AMENDED (rev 8) — D4b, A2.D3 |
+| 270 | D6.1 "the square-pixel convention (D2)" | AMENDED with D2 — a summary line that names D2; carries no figure of its own |
+| 277 | D6.3 "the presentation is progressive and takes one field" | AMENDED — A2.1 |
+| 306 | D6.7 "those now double … twice as many rows" | AMENDED (rev 8) — A2.D1 |
+| 319 | D7 "if the firmware refuses the doubled height" | UNAFFECTED — the flip's virtual height |
+| 330 | D7 fallback "the rest are at doubled rows" | AMENDED — D7's fallback branch, A2.D3 (b) |
+| 338 | Alternatives "(A) Square pixels at 1 : 1 — adopted" | HISTORY — the alternatives as weighed at R0461 |
+| 371, 374 | Consequences "1.16× the writes", "one-to-two vertically" | AMENDED (rev 7) |
+| 389 | "Ratify ADR-0058 revision 3 … square pixels" | HISTORY — the ratification record |
+
+### ADR-0052
+
+| line | text | disposition |
+|---|---|---|
+| 60 | D2's 2026-09-12 annotation "horizontally 1:1 and vertically doubled" | AMENDED (rev 9) — LACE-clear statement; annotated in place at Gate 3 |
+| 73 | "cross DRAM twice" | NOT RELEVANT — the copy-flip alternative |
+| 225–233 | D6 C4 "TWO rows … write odd rows from the odd field" and its note | AMENDED — reconciled in place (rev 5) |
+| 257 | Consequence "double-buffered (2× virtual height)" | UNAFFECTED |
+| 581–584 | A1.6's annotation "rows DOUBLE … only the row count the eye sees doubles" | AMENDED (rev 8) — LACE-clear; annotated at Gate 3 |
+
+### ADR-0044, ADR-0049, ADR-0040, ADR-0059
+
+| line | text | disposition |
+|---|---|---|
+| 0044:70 | D1 "this release draws one field progressively" + the 2026-09-08 re-deferral "with real interlaced software as its trigger" | AMENDED (rev 9) — the trigger A2.1 declares fired; named beside `:300` |
+| 0044:125 | "double-buffered with a zero-copy page flip" | UNAFFECTED |
+| 0044:197 | D5 "progressive for now … one field per draw" | AMENDED |
+| 0044:207–209 | D5's annotation "each window line to TWO rows … square" | AMENDED (rev 7) |
+| 0044:300 | Future implication "draws one field progressively" | AMENDED |
+| 0049:63 | "vpos→rows, progressive" | AMENDED |
+| 0049:281 | "its double-buffer" | UNAFFECTED |
+| 0040 (all 18 hits) | the timing model's 312/313 lines, C-IL2, VPOSR at vpos 312 | UNAFFECTED — A2 relies on them; nothing in A2 changes the timing |
+| 0059:1308 | "two of them" (SD load/store) | NOT RELEVANT |
+
+### Code and tests
+
+| line | text | disposition |
+|---|---|---|
+| am_fb_rpi4.h:35 | "the standard PAL display WINDOW, doubled vertically: 640 x 512" | AMENDED (rev 9) — annotated at Gate 3 with `:45–49` |
+| am_fb_rpi4.h:45–49 | "Vertical is x2 — each window line drawn to two rows … square" | AMENDED — annotated at Gate 3 |
+| am_fb_rpi4.c:235, 471, 492, 616 | the flip's doubled virtual height, `double_buffered`, `back_parity` | UNAFFECTED |
+| am_fb_rpi4.c:557–559 | "Progressive for now" | AMENDED — GATE 3 |
+| am_fb_rpi4.c:582 | "two columns by two rows — square" | AMENDED — GATE 3 |
+| am_fb_rpi4.c:592 | `top = win_row * 2u;` | GATE 3 — becomes `2·win_row + parity` under LACE |
+| am_fb_rpi4.c:639 | the second store `/* D3: x2 */` | GATE 3 — skipped under LACE |
+| main.c:336 | "R0461: 640 periods x 2 rows, not 912 x 1" (R-PO stage header) | AMENDED (rev 9) — the replica comment; keeps the progressive mapping, says so at Gate 3 |
+| main.c:382, 464 | the replicas' `top = win_row * 2u;` | AMENDED — unchanged by decision (no R-PO guest sets LACE); a comment at each |
+| main.c:2602 | "the 312/313-line PAL field" | UNAFFECTED — correct |
+| main.c:2156–2163 | `gov_prime` idempotence comment | AMENDED — re-derived under (b) |
+| am_display_sink.h:60–63 | the named `on_frame` rework | AMENDED — declined, A2.D2 (range corrected at rev 9 from `:62–66`) |
+| am_chipset.h:81 | the model's double-buffered display line | NOT RELEVANT — the Display Representation, not the presentation |
+| am_chipset.h:435, 936, 1983, 2405 | disk double-write interlock, blitter accumulator | NOT RELEVANT |
+| am_chipset.h:898 | "two rows with two different owners" (serial) | NOT RELEVANT |
+| am_chipset.h:1385 | DIWSTRT/STOP vertical complement rule | UNAFFECTED |
+| am_chipset.h:2727, 3786 | "line 312 in a long PAL field" | UNAFFECTED — consistent with A2 |
+| tests/check_display_window_spelling.sh | check 4 | UNAFFECTED — binds names, not arithmetic |
+| test_display_window.c:14 | header "the rectangle is square" | AMENDED (rev 9) — with the assertion at `:112–115` and the comments `:100–101`, `:110–111` |
+| test_display_window.c:110–115 | the square-pixel assertion | AMENDED — in place |
+
+### CLAUDE.md and the state file
+
+CLAUDE.md: no hit carries a presentation word. State file: `:102` (the
+R-PO replica residual — trigger FIRED, disposition recorded) and `:216`
+(R-VID1) are A2's own rows; `:106` (A1.6's "about 300 rows") is stale
+against ADR-0052's 2026-09-12 amendment and is corrected at rev 9 as a
+ledger repair (it now says lines and rows both); every other hit is a
+ledger row about another release (SD, disk FIFO, input, R0475).
+
+### Broad-term hits outside the display-relevant files
+
+`src/machine/am_cpu.c` (all `doubl`/`twice`/`x2`/`312` hits — instruction
+decode tables, timing tables, a "naive double loop"), `src/machine/
+am_bus.c`, `am_paula*.c`, `am_disk*.c`, `include/aminds/am_bus.h`,
+`am_cpu.h`, `am_paula.h`, `am_timing.h`, `docs/adr/00[0-3]*.md`,
+`0041–0043`, `0045–0048`, `0050`, `0051`, `0053–0055`, `0057`, `0060`:
+NOT RELEVANT as a class — none describes the framebuffer's row mapping.
+Checked by filtering each file's hit list for `framebuffer`, `window
+line`, `pixel`, `interlace`, `progressive`, `row(s)` (the list is
+reproducible with the grep above); the survivors: dispatch-table "two
+rows" (ADR-0007, ADR-0017, `am_cpu.c/.h`, `am_memory.c`, the CPU tests),
+NOT RELEVANT; `test_interlace_timing.c` (48 hits — the 312/313 field
+lengths, `:1162` "line 312 is outside the vertical display window"),
+UNAFFECTED and consistent with A2; `test_timing_master_clock.c:596`,
+UNAFFECTED; `include/aminds/am_engine_profile.h:6` "busy + physical output
+1.16x" — a DIFFERENT 1.16, the RTF-3 ratio of 2026-09-06, NOT RELEVANT;
+`am_timing.h:177` ("313 PAL / 263 NTSC lines"), UNAFFECTED; `am_cia.h:143`
+"progressively" (SDR shifting), NOT RELEVANT.
