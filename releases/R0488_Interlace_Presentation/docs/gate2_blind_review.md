@@ -38,3 +38,30 @@ says so. M-2 the LACE 0→1 transition stated per half. M-3 D6.3's wording
 ("takes one field") recorded as corrected, not as standing. M-4 the state
 file's D6.3 quote trimmed to the ADR's words. M-5 the short-grant guard
 specified (`top + parity < height` under LACE).
+
+## Attempt 2 — verdict FAIL (on revision 2; 48 citations checked; the measurement rebuilt and reproduced byte-for-byte)
+
+### Blocking, all confirmed and applied
+
+| id | finding | verified against | repair |
+|---|---|---|---|
+| B-1 | option (b) was not exact at its call site: "after the short field" is not derivable from the boundary's NEW-field `lof` without inversion; `gov_present_and_track` also carries the once-per-field elastic audio sample; (b) had no cost line | `main.c:1026–1033`, A2.D2 | (b) stated in full: flip when `lace` and the new field's `lof == 1`, no toggle otherwise; the audio controller ungated; both options costed |
+| B-2 | "square pixels" asserted under LACE where a lores pixel becomes two columns by one row; D2 not amended | this ADR's D2, D3 | D2 amended by A2.D1 and listed |
+| B-3 | the Gate 0 record claimed every hit dispositioned and carried 15 of 50 | `GATE0_RESEARCH_PROTOCOL.md` A-ii; the corpus re-swept | all 50 listed with a disposition; node018A's "frame under display" sentence and node0083 taken up |
+
+### Conditions and minors, all applied
+
+C-1 the Amends list completed from a sweep: `am_fb_rpi4.h:45–47`,
+`am_fb_rpi4.c:580–582/:639`, the R-PO sinks `main.c:355/:437` (stated to
+keep the progressive mapping, LACE clear), ADR-0044 `:300`, ADR-0049 `:63`.
+C-2 D4 named as amended, both options' store counts given. C-3 the
+acceptance carries the weave-energy criterion (a parity inversion combs, it
+does not swap halves). C-4/C-5 the state file and release document say
+"committed" and 2236–2247. C-6 node018A's adjacent sentence dispositioned
+(it supplies leg 2's premise) and "what the corpus does not state" narrowed
+to node0069's "which field is offset". M-1 node0074's title. M-2 746 nodes.
+M-3 line anchors corrected. M-4 (a) loses A1.1's invariant and tearing
+freedom, not R0456's guarantee. M-5 the (a) transition stated per half.
+M-6 C-IP2 declared for the boundary `lace` read. M-7 ADR-0052 D6 C4's
+"odd rows" reconciled in place (1-based lines vs 0-based rows). M-8 the
+capture now prints BPLCON0 at the latch.

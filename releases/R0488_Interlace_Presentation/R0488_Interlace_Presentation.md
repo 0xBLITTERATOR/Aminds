@@ -10,7 +10,7 @@ Aminds and stand still on Amiberry. Owner: Platform Output. Register:
 
 Reproduced on the host before any explanation was written: with the display
 sink attached and every published line hashed (`tools/run_frames.c`),
-Capricorn One at frames 2240–2247 (`bplcon0=$C004`, LACE set) shows **every
+Capricorn One at frames 2236–2247 (`bplcon0=$C004`, LACE set) shows **every
 field identical to the field two back and 122 lines different from the
 field one back** — an interlaced picture, correctly produced. The board's
 sink draws every field at rows `2·(vpos−44)` and `+1` (`fb_on_line`,
@@ -21,10 +21,13 @@ progressive by D3), so the two fields overwrite each other at 50 Hz.
 
 `docs/adr/0058-display-fidelity-mapping.md`, **Amendment A2**: under LACE a
 line goes to one row, `2·(vpos−44) + parity`, parity 0 for the long field
-(`lof = 1`, the odd field, the picture's line 1 — AHRM node0074 + node02CD,
-F-IP1) and 1 for the short; the parity reaches the sink once per field from
-the timing's flop; each line is written to both of the flip's buffers so
-both stay woven; LACE clear keeps today's doubling. **PROPOSED, awaiting
+(`lof = 1`, the odd field, the picture's line 1 — AHRM node0074/005C/0069 +
+node02CD/018A, F-IP1, corroborated on the host) and 1 for the short; the
+parity reaches the sink once per field from the timing's flop read after
+the wrap; **the double buffer under LACE is Francesco's choice between (a)
+both halves written, flip per field (amends ADR-0052 A1.1) and (b) flip once
+per field pair (A1.1 intact, 25 Hz for laced content) — (b) recommended**;
+LACE clear keeps today's doubling. **PROPOSED, revision 3, awaiting
 Francesco's ratification (§6.3).**
 
 ## Gate 2 — blind review
@@ -42,4 +45,6 @@ Francesco's one boot — the pictures stand still.
 
 ## Status
 
-ADR-0058 A2 drafted; Gate 2 in progress.
+ADR-0058 A2 drafted, revision 3 after two blind Gate 2 FAILs (2 B / 8 C /
+5 M; 3 B / 6 C / 8 M), every finding verified at the source and applied;
+attempt 3 decides whether it goes to Francesco.

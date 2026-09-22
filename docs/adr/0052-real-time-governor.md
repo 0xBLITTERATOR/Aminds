@@ -229,6 +229,11 @@ window's own size, and the hand-off becomes "write odd rows from the
 odd field" rather than "choose a vertical scale". That is a
 consequence, not a decision: R0461 takes no interlace rows either.*
 
+> *Reconciled in place by ADR-0058 Amendment A2 (R0488, PROPOSED
+> 2026-09-22): "odd rows" here counts the picture's lines from 1, so the
+> odd field's lines 1, 3, 5 … land on 0-based framebuffer rows 0, 2, 4 … —
+> A2.D1's parity 0. The two texts agree; the bases differ.*
+
 ## Alternatives considered and rejected
 
 - **(A) lock-to-display** (HDMI vsync is the time authority): distorts real-time

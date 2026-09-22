@@ -7,14 +7,14 @@
 #include "aminds/am_disk_medium.h"
 #include "aminds/am_display_sink.h"
 static am_machine_t m; static am_disk_medium_t med; static uint8_t rom[262144];
-static uint16_t fb[312][912]; static uint16_t prevfb[312][912]; static int prevlof=-1; static int thislof=-1; /* lof latched at the field's FIRST WINDOW LINE, i.e. inside the field the lines belong to; on_frame fires after the wrap toggled the flop */ static uint64_t linehash[312]; static uint64_t prevhash[312]; static uint64_t prev2hash[312]; static int have_prev=0;
+static uint16_t fb[312][912]; static uint16_t prevfb[312][912]; static int prevlof=-1; static int thislof=-1; static unsigned thisbplcon0=0; /* lof latched at the field's FIRST WINDOW LINE, i.e. inside the field the lines belong to; on_frame fires after the wrap toggled the flop */ static uint64_t linehash[312]; static uint64_t prevhash[312]; static uint64_t prev2hash[312]; static int have_prev=0;
 static uint32_t from_frame, to_frame; static const char *outdir;
-static void on_line(void *ctx, const am_display_line_t *l){ (void)ctx; if (l->vpos == 44) thislof = (int)m.timing.lof; if (l->vpos < 312) { unsigned i; uint64_t h=1469598103934665603ull;
+static void on_line(void *ctx, const am_display_line_t *l){ (void)ctx; if (l->vpos == 44) { thislof = (int)m.timing.lof; thisbplcon0 = m.chipset.bplcon0; } if (l->vpos < 312) { unsigned i; uint64_t h=1469598103934665603ull;
     for (i=0;i<l->units && i<912;i++){ fb[l->vpos][i]=l->colour[i]; h^=l->colour[i]; h*=1099511628211ull; } linehash[l->vpos]=h; } }
 static void on_frame(void *ctx){ (void)ctx; uint32_t f=m.timing.frame; if (f>=from_frame && f<=to_frame) {
     char name[512]; FILE *o; unsigned y,x; unsigned moved=0, first=0, last=0;
     if (have_prev) { for (y=44;y<300;y++) if (linehash[y]!=prevhash[y]) { if(!moved) first=y; last=y; moved++; } }
-    { unsigned m2=0; printf("frame %u lace=%d lof(field just published, latched at vpos 44)=%d: lines changed vs previous = %u%s", f, (int)m.timing.lace, thislof, moved, moved?" (":"\n"); if (moved) printf("vpos %u..%u)", first, last);
+    { unsigned m2=0; printf("frame %u lace=%d bplcon0@44=$%04X lof(field just published, latched at vpos 44)=%d: lines changed vs previous = %u%s", f, (int)m.timing.lace, thisbplcon0, thislof, moved, moved?" (":"\n"); if (moved) printf("vpos %u..%u)", first, last);
       if (have_prev>1) { for (y=44;y<300;y++) if (linehash[y]!=prev2hash[y]) m2++; printf("  vs two frames back = %u\n", m2); } else printf("  (no two-back comparison yet)\n");
       /* F-IP1 discriminator: weave this field with the previous one both ways over the interlaced region and sum |row - next row| (12-bit RGB channel sums) */
       if (have_prev>=1 && prevlof>=0 && thislof>=0 && prevlof != thislof && moved) { unsigned long long eA=0,eB=0; unsigned yy;
