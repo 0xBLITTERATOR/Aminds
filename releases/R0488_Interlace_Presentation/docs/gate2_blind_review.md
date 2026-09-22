@@ -85,3 +85,24 @@ G4T-F1's stale/streak class. C-4 `main.c:2156–2163` added to the in-place
 list, its premise re-derived. C-5 the recommendation weighs rank 1 first.
 M-1 node02CD quoted contiguously. M-2 `am_display_sink.h:62–66`. M-3 the
 LACE 0→1 boundary's flip stated. M-4 the single-buffer fallback under (b).
+
+## Attempt 4 — verdict FAIL (on revision 4; 65 citations checked; the capture rebuilt and reproduced)
+
+### Blocking, both confirmed and applied
+
+| id | finding | verified against | repair |
+|---|---|---|---|
+| B-1 | the step bound cited the state file's row `:215`, which carries no `max_step_cck`; 143 and 392 appeared nowhere committed — the figures came from captures pasted in chat, not in the repository | a repository sweep | the status lines the session cites transcribed verbatim into `releases/R0484_Denise_Serializer_Step/docs/board_sitting_2026-09-22/` (excerpts, labelled as such; the full captures are Francesco's) and cited from there; the G3-F1 300-line step named and given residual R-IP1 |
+| B-2 | the acceptance's number (76,608) was the changed-region figure while the criterion said "over the window's rows" (76,644 / 116,952) | the instrument re-run | the instrument prints both; the criterion states both with the region each belongs to |
+
+### Conditions and minors, all applied
+
+C-1 the host "corroboration" is a model↔demo self-consistency check: the
+capture now counts the demo's VPOSR reads — exactly one per field — and
+the text says what the figure can and cannot show. C-2 the wide-step case
+registered as R-IP1 with owner and trigger. C-3 "presentation counters" →
+the `flip_resp` / `flip_yoff` read-backs. C-4 the single-buffer fallback
+under (b) shows eviction-order rows during the gated field — stated.
+M-1 the release document's stale sentence. M-2 the undefined [C] marker
+removed. M-3 "byte-identical" qualified to steady state. M-4 node018A's
+sentence attributed as the amendment's reading. M-5 `am_fb_rpi4.h:45–49`.

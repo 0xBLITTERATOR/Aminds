@@ -6,6 +6,7 @@
 #include "aminds/am_machine.h"
 #include "aminds/am_disk_medium.h"
 #include "aminds/am_display_sink.h"
+static am_bus_trace_t tr; static am_bus_trace_record_t recs[8192]; static unsigned long long vposr_reads=0, vhposr_reads=0;
 static am_machine_t m; static am_disk_medium_t med; static uint8_t rom[262144];
 static uint16_t fb[312][912]; static uint16_t prevfb[312][912]; static int prevlof=-1; static int thislof=-1; static unsigned thisbplcon0=0; /* lof latched at the field's FIRST WINDOW LINE, i.e. inside the field the lines belong to; on_frame fires after the wrap toggled the flop */ static uint64_t linehash[312]; static uint64_t prevhash[312]; static uint64_t prev2hash[312]; static int have_prev=0;
 static uint32_t from_frame, to_frame; static const char *outdir;
@@ -25,7 +26,13 @@ static void on_frame(void *ctx){ (void)ctx; uint32_t f=m.timing.frame; if (f>=fr
           eA += abs((int)CH(a,8)-(int)CH(b,8))+abs((int)CH(a,4)-(int)CH(b,4))+abs((int)CH(a,0)-(int)CH(b,0)) + abs((int)CH(b,8)-(int)CH(c,8))+abs((int)CH(b,4)-(int)CH(c,4))+abs((int)CH(b,0)-(int)CH(c,0));
           /* weave B: swapped */ { unsigned a2=lo[yy][x], b2=up[yy][x], c2=lo[yy+1][x];
           eB += abs((int)CH(a2,8)-(int)CH(b2,8))+abs((int)CH(a2,4)-(int)CH(b2,4))+abs((int)CH(a2,0)-(int)CH(b2,0)) + abs((int)CH(b2,8)-(int)CH(c2,8))+abs((int)CH(b2,4)-(int)CH(c2,4))+abs((int)CH(b2,0)-(int)CH(c2,0)); } }
-        printf("   weave energy over vpos %u..%u: A (lof=1 upper, F-IP1) = %llu   B (lof=0 upper) = %llu   ratio B/A = %.2f\n", first, last, eA, eB, eA? (double)eB/eA : 0.0); } }
+        printf("   weave energy over vpos %u..%u: A (lof=1 upper, F-IP1) = %llu   B (lof=0 upper) = %llu   ratio B/A = %.2f\n", first, last, eA, eB, eA? (double)eB/eA : 0.0);
+        { unsigned long long wA=0,wB=0; for (yy=44; yy<299; yy++) for (x=258;x<898;x++) { unsigned a=up[yy][x], b=lo[yy][x], c=up[yy+1][x];
+          wA += abs((int)CH(a,8)-(int)CH(b,8))+abs((int)CH(a,4)-(int)CH(b,4))+abs((int)CH(a,0)-(int)CH(b,0)) + abs((int)CH(b,8)-(int)CH(c,8))+abs((int)CH(b,4)-(int)CH(c,4))+abs((int)CH(b,0)-(int)CH(c,0));
+          { unsigned a2=lo[yy][x], b2=up[yy][x], c2=lo[yy+1][x];
+          wB += abs((int)CH(a2,8)-(int)CH(b2,8))+abs((int)CH(a2,4)-(int)CH(b2,4))+abs((int)CH(a2,0)-(int)CH(b2,0)) + abs((int)CH(b2,8)-(int)CH(c2,8))+abs((int)CH(b2,4)-(int)CH(c2,4))+abs((int)CH(b2,0)-(int)CH(c2,0)); } }
+          printf("   weave energy over the WINDOW (vpos 44..298, periods 258..897): A = %llu   B = %llu   (raw framebuffer units = these x 17)\n", wA, wB); }
+        printf("   CPU reads this field: VPOSR($DFF004)=%llu VHPOSR($DFF006)=%llu\n", vposr_reads, vhposr_reads); } vposr_reads=0; vhposr_reads=0; }
     /* vertical shift test: does line y of this frame equal line y+d of the previous, for d in -3..3? */
     if (0) { int d; for (d=-3; d<=3; d++) { unsigned eq=0; for (y=48;y<296;y++) if (linehash[y]==prevhash[y+d]) eq++; printf("   shift %+d: %u/248 lines equal\n", d, eq); } }
     snprintf(name,sizeof name,"%s/f%05u.ppm",outdir,f); o=fopen(name,"wb"); if(o){ fprintf(o,"P6\n452 256\n255\n");
@@ -37,6 +44,7 @@ int main(int argc,char**argv){ FILE*f; am_display_sink_t sink; if(argc<6) return
     from_frame=(uint32_t)atol(argv[3]); to_frame=(uint32_t)atol(argv[4]); outdir=argv[5];
     if(am_machine_init(&m)!=AM_OK) return 3; if(am_memory_load_rom(&m.memory,rom,(uint32_t)sizeof rom)!=AM_OK) return 3;
     if(am_machine_reset(&m)!=AM_OK) return 3; if(am_machine_disk_insert(&m,&med)!=AM_OK) return 3;
+    if (am_bus_trace_attach(&m.bus,&tr,recs,8192u)!=AM_OK) return 3;
     memset(&sink,0,sizeof sink); sink.on_line=on_line; sink.on_frame=on_frame; if(am_machine_attach_display_sink(&m,&sink)!=AM_OK) return 3;
-    while (m.timing.frame <= to_frame) if (am_machine_step(&m)!=AM_OK) return 4;
+    while (m.timing.frame <= to_frame) { uint32_t i; if (am_machine_step(&m)!=AM_OK) return 4; for (i=0;i<tr.count;i++) if (tr.records[i].kind==(uint8_t)AM_BUS_TRACE_CYCLE && !tr.records[i].is_write) { uint32_t a=tr.records[i].address&0xFFFFFFu; if (a==0xDFF004u) vposr_reads++; else if (a==0xDFF006u) vhposr_reads++; } tr.count=0; }
     return 0; }

@@ -399,9 +399,9 @@ choices of the platform layer, none of them machine behaviour.
 
 ## Amendment A2 (R0488) — Interlaced fields are woven into the 512 rows; Residual D6.3's trigger has fired
 
-> **PROPOSED 2026-09-22, revision 4 after three blind Gate 2 attempts (FAIL
-> 2 B / 8 C / 5 M; FAIL 3 B / 6 C / 8 M; FAIL 3 B / 5 C / 4 M — all verified
-> and applied).
+> **PROPOSED 2026-09-22, revision 5 after four blind Gate 2 attempts (FAIL
+> 2 B / 8 C / 5 M; FAIL 3 B / 6 C / 8 M; FAIL 3 B / 5 C / 4 M; FAIL 2 B /
+> 4 C / 5 M — all verified and applied).
 > Awaiting Francesco's ratification (§6.3), with ONE choice that is his
 > (A2.D3).** Drafted the day he reported, from the board and beside
 > Amiberry, that Capricorn One's opening pictures *"ballano"* on Aminds and
@@ -424,7 +424,7 @@ choices of the platform layer, none of them machine behaviour.
 > the wording is reconciled in place — and, **only under option (a) of
 > A2.D3**, **ADR-0052 A1.1**'s invariant *"nothing writes the half on
 > screen"*. In place, to be annotated at Gate 3: `include/aminds/
-> am_display_sink.h:62–66` (the named rework); `src/hal/rpi4/am_fb_rpi4.h:45–47`;
+> am_display_sink.h:62–66` (the named rework); `src/hal/rpi4/am_fb_rpi4.h:45–49`;
 > `src/hal/rpi4/main.c:2156–2163` (the `gov_prime` idempotence comment,
 > whose stated premise — "has just flipped to p" — is false on a gated field
 > under option (b) while its conclusion, `back_parity == last_flip_parity ^
@@ -459,7 +459,7 @@ it in 122 lines (vpos 107–229)**. That is an interlaced picture, the two
 fields carrying the two halves, exactly as ADR-0040's timing lets the model
 produce it.
 
-**What the sink does with it [C]** (`src/hal/rpi4/am_fb_rpi4.c:561–646`,
+**What the sink does with it** (read from the code: `src/hal/rpi4/am_fb_rpi4.c:561–646`,
 `fb_on_line`): every window line is written to rows `2·(vpos − 44)` **and**
 `2·(vpos − 44) + 1` — D3's line doubling — regardless of field. So the two
 fields land on the same rows in turn and the picture alternates between
@@ -504,8 +504,9 @@ The ones that carry the question:
 - **node018A** (VPOSR): *"Bit 15 Long frame/short frame. 0=short frame"*,
   and in the same table: *"2 scan lines in interlaced mode (However, if you
   know which interlaced frame is under display, you can determine the
-  correct position)"* — **LOF names the frame UNDER DISPLAY**, which is the
-  premise leg 2 needs; **node015F**: *"Bit 15 LOF (Long-frame bit). Used to
+  correct position)"* — the frame under display is knowable from this
+  register; **that LOF is what names it is this amendment's reading** of the
+  sentence beside the bit's definition, the premise leg 2 needs; **node015F**: *"Bit 15 LOF (Long-frame bit). Used to
   initialize interlaced displays"*; **node0045** (the register summary's
   VPOSR/VPOSW row): *"LOF=Long frame (auto toggle control bit in BPLCON0)"* —
   LOF is VPOSR's bit, its auto-toggle is controlled by BPLCON0's LACE
@@ -527,14 +528,23 @@ The ones that carry the question:
    model's flop toggles at the wrap, before the field it labels, so the model
    satisfies it.
 
-**Leg 2 corroborated on the host, MEASURED** (the same dumper; `docs/
-host_capture_frames_2236_2247.txt`): weaving each field with its
-predecessor both ways over the interlaced region (vpos 107–229) and summing
-the vertical channel differences between adjacent rows gives **76,608 with
-the long field on top (F-IP1) against 116,790 with the short field on top —
-ratio 1.52, identical on every field pair of the run**. *Caveat:* this shows
-that **the demo follows the AHRM convention**; it does not show that the
-hardware must. Revision 1 of this instrument read `lof` at `on_frame`,
+**Leg 2 and the demo, MEASURED — and what the measurement can and cannot
+say** (the same dumper; `docs/host_capture_frames_2236_2247.txt`): weaving
+each field with its predecessor both ways over the interlaced region (vpos
+107–229) and summing the vertical channel differences between adjacent rows
+gives **76,608 with the long field on top against 116,790 with the short
+field on top — ratio 1.52, on every field pair** (over the whole window,
+76,644 against 116,952). **But the demo reads VPOSR exactly once per field**
+(the same capture counts the CPU's `$DFF004` reads: 1 per field after
+start-up) and chooses which half-picture to draw from the model's own LOF —
+node02CD's idiom. So the measurement shows that **the model's LOF and the
+demo's use of it are self-consistent under F-IP1's weave**: invert the
+model's flop and the demo's content inverts with it, leaving both energies
+where they are. It does **not** discriminate the hardware's LOF polarity,
+and it says nothing about programs that alternate fields without reading
+VPOSR, for which the absolute phase is derivation only. Leg 2 stands on
+node02CD and node018A as derived above; the host figure is a consistency
+check, not a corroboration. Revision 1 of this instrument read `lof` at `on_frame`,
 which fires *after* the wrap has toggled the flop, and reported the inverse;
 the parity is now latched at the field's first window line — the mistake
 A2.D2 guards against in the HAL.
@@ -564,17 +574,28 @@ flop already carries the NEW field's value (`am_timing.c:184–196`;
 (`am_fb_rpi4_set_field(fb, lace, lof)`) before that field's window lines
 arrive. **Why the latch is safe:** the window is lines 44–299; the boundary
 read falls within one step of vpos 0, and a step is one instruction with
-its waits — the board's status lines of 2026-09-22 record `max_step_cck`
-between 143 and 268 on the demo and up to 392 across a commit on the
-Workbench (`PLATFORM_INPUT_MILESTONE_STATE.md:215`), i.e. under two lines;
-lines 0–1 may be published before the latch and are outside the window; every window line is published inside its own
+its waits — Francesco's status lines of 2026-09-22, transcribed in
+`releases/R0484_Denise_Serializer_Step/docs/board_sitting_2026-09-22/`,
+record `max_step_cck` between 67 and 268 on the demo (`capture3_demo.txt`)
+and 392 across a commit on the Workbench (`capture2_…txt`, t=140 s), i.e.
+under two lines; the widest on the whole record is the Copper-held step of
+68,241 CCK ≈ 300 lines (ADR-0052 A1.6 / G3-F1,
+`PLATFORM_INPUT_MILESTONE_STATE.md:106`), dissolved by R0458 for the
+Kickstart boot only — see the residual below; lines 0–1 may be published
+before the latch and are outside the window; every window line is published inside its own
 field. **The 44-line margin between the wrap and the first window line is
 the guarantee.** **C-IP2, a convention stated:** `timing.lace` is republished
 from BPLCON0 every clock while the model fixes a field's laceness at the
 wrap (C-IL1); a BPLCON0 write in the ~1 line between the wrap and the
 boundary read would give the HAL a value the field did not use. The window
 of exposure is one line in 312 and the consequence one field's row mapping;
-trigger: a program observed writing LACE in that line. *Declined,
+trigger: a program observed writing LACE in that line. **R-IP1, a residual
+(owner Platform Output):** a single step that spans the wrap by more than
+44 lines — the class of the Copper-held step G3-F1 recorded — would publish
+window lines of the new field before the boundary read, with the previous
+field's parity, for that one field; the demo's and the Workbench's steps
+are under two lines, and R0458 dissolved the known case for the boot.
+Trigger: any capture with `max_step_cck` above ~10,000 on a laced display. *Declined,
 explicitly:* ADR-0044 D1's named accepted rework — `on_frame` gaining field
 parity and length — is not taken: the HAL already reads the timing directly
 at this boundary (the governor's `timing.cck`), and a machine-side signature
@@ -602,8 +623,10 @@ other, and each half would show its other parity's rows stale. Two ways out:
   presents only what is in RAM: `am_fb_rpi4_flip` cleans the presented
   half before the mailbox post, so R0456's *guarantee* holds; its *freedom
   from tearing and staleness* does not);
-  after each field the two halves are byte-identical, so under LACE the
-  flip presents a buffer indistinguishable from the one on screen. Option
+  in steady state the two halves are byte-identical after each field, so
+  under LACE the flip presents a buffer indistinguishable from the one on
+  screen (during the 0→1 transient one parity is a field older in the half
+  being drawn, A2.D4). Option
   (a) **amends A1.1** with a LACE exception.
 - **(b) Draw only into the back half; flip once per FIELD PAIR.** The rule,
   in full, so Gate 3 invents nothing: at the boundary the HAL reads the NEW
@@ -624,10 +647,13 @@ other, and each half would show its other parity's rows stale. Two ways out:
   outside the window is never written by either option and is black from
   the allocation clear (C-PC1), so a two-field-old half shows no stale rows
   there. In the single-buffer fallback (`double_buffered == 0`,
-  `am_fb_rpi4.c:741–747`) the flip's clean is the only path that puts pixels
-  into RAM; under (b) it runs once per pair for laced content, so the
-  fallback presents laced content at 25 Hz too — D7's fallback branch
-  gains that sentence.
+  `am_fb_rpi4.c:741–747`) the flip's clean is the deliberate path that puts
+  pixels into RAM, but lines are also evicted before scan-out in cache order
+  (`am_fb_rpi4.c:670–675`); under (b) the clean runs once per pair, so during
+  the gated field the screen shows whatever eviction has written — a
+  partially updated, combed picture for one field, the stale-row class
+  (a) is charged with — on that branch only. D7's fallback branch gains
+  that sentence; the board's normal double-buffered path is unaffected.
 
 **Recommendation, recorded: (b), with the weighing done at rank 1 first.**
 Neither option touches the machine. At **rank 1 (Historical Fidelity of the
@@ -667,9 +693,10 @@ picture **unchanged from field to field** where today it alternates, **and
 its vertical weave energy, computed on the MAPPED 512-row buffer over the
 window's rows and columns and converted back to 12-bit units (the sink
 expands each 4-bit channel by ×17, so the raw figure is 17 × the 12-bit
-one), equal to the F-IP1 weave's — 76,608 in 12-bit units (1,302,336 raw)
-on the demo's frames 2236–2247 — and not the inverse's (116,790 /
-1,985,430)** — the numeric criterion, computed downstream of the mapping so
+one), equal to the F-IP1 weave's — **76,644 in 12-bit units (1,302,948 raw) over
+the whole window** on the demo's frames 2236–2247 (76,608 / 1,302,336 over
+the changed region vpos 107–229 alone) — and not the inverse's (116,952 /
+1,988,184 over the window; 116,790 over the region)** — the numeric criterion, computed downstream of the mapping so
 that it fails if `fb_on_line`'s parity is inverted, because a parity
 inversion does not swap the halves top-for-bottom, it combs the picture by
 one row, and the eye may not see it; a per-step hash of
@@ -690,10 +717,12 @@ inverting A2.D1's parity and recorded.
   presents laced content at 25 Hz; **C-IP2** — the one-line exposure of the
   boundary `lace` read (A2.D2).
 - **F-IP1** (owner: Platform Output): leg 1 sourced, leg 2 derived from
-  node02CD with node018A's premise and corroborated on the host (ratio
-  1.52); trigger: the acceptance's energy criterion, or a hardware capture
+  node02CD with node018A's premise; the host figure (ratio 1.52) is a
+  self-consistency check of model and demo, not a corroboration of the
+  hardware's polarity; trigger: the acceptance's energy criterion, or a hardware capture
   of an interlaced picture's first line against LOF.
 - Programs that toggle LACE per frame or write BPLCON0's LACE bit mid-field
   see the parity of the field boundary they started in — a one-field
   latency the monitor also has.
-- R-VID1 carries C-IP1, C-IP2, F-IP1 and this amendment's sources.
+- **R-IP1** (owner: Platform Output): the wide-step parity exposure, A2.D2.
+- R-VID1 carries C-IP1, C-IP2, F-IP1, R-IP1 and this amendment's sources.
