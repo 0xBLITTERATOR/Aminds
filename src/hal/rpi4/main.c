@@ -1365,6 +1365,13 @@ static int      g_wt_armed;           /* a diskette is in and the shadow matches
 static int      g_wt_retry;           /* a span failed: compare again without waiting
                                        * for the guest to write once more            */
 static uint64_t g_wt_max_stop_us;     /* the longest write-through stop so far       */
+static uint64_t g_wt_first_stop_us;   /* the FIRST commit's stop, kept apart: on the
+                                       * board it read 333,018 us where the next
+                                       * sixteen stayed under one field, and a
+                                       * maximum alone cannot tell "one slow first
+                                       * write" from "every write slow"           */
+static uint64_t g_wt_last_stop_us;    /* the most recent commit's stop             */
+static uint32_t g_wt_long_stops;      /* commits at or over one field (re-anchored) */
 
 /*
  * SEEDING THE SHADOW IS NOT OPTIONAL. Without it the first comparison would
@@ -1723,6 +1730,12 @@ static void ks_on_status(void *ctx, uint64_t seconds)
     put_dec((uint64_t)g_wt_failures);
     uart0_puts(" wt_max_stop_us=");
     put_dec(g_wt_max_stop_us);
+    uart0_puts(" wt_first_stop_us=");
+    put_dec(g_wt_first_stop_us);
+    uart0_puts(" wt_last_stop_us=");
+    put_dec(g_wt_last_stop_us);
+    uart0_puts(" wt_long_stops=");
+    put_dec((uint64_t)g_wt_long_stops);
     if (am_fb_rpi4_query_health(&temp_mC, &thr)) {
         uart0_puts(" throttled=0x");
         put_hex32(thr);
@@ -1954,8 +1967,15 @@ static void ks_write_through(void)
         uint64_t stop_us = ks_now_us(NULL) - t_start;
 
         g_wt_commits++;
+        if (g_wt_commits == 1u) {
+            g_wt_first_stop_us = stop_us;
+        }
+        g_wt_last_stop_us = stop_us;
         if (stop_us > g_wt_max_stop_us) {
             g_wt_max_stop_us = stop_us;
+        }
+        if (stop_us >= (uint64_t)AM_KS_FIELD_US) {
+            g_wt_long_stops++;
         }
         /*
          * R0482 (ADR-0059 Amendment A3, PROPOSED): A STOP SHORTER THAN ONE
