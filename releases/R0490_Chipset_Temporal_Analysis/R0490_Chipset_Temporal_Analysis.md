@@ -31,21 +31,21 @@ Gate Model Policy's common case (model in force: Fable, recorded).
 
 ## Gate 1–3 — the analysis
 
-`docs/chipset_temporal_analysis.md`, revision 12, with the five captures in
-`docs/chipdep_*.txt` (revision 12's instrument — it adds the D-pipeline occupancy and line-mode step counts). **Citation pass (DTP-3):**
+`docs/chipset_temporal_analysis.md`, revision 13, with the five captures in
+`docs/chipdep_*.txt` (revision 13's instrument — it adds every resolution's loser, the line-mode ∩ latched count, DMACONR reads in transition steps, and the byte accesses' direction). **Citation pass (DTP-3):**
 every line number in the current revision was re-read at HEAD on
 2026-09-23 before it went to review — `am_chipset.c:1070`, `:3297`,
 `:4794`, `:5188`, `:6690–6732`, `:6775–6796` (`:6782–6789`), `:6829`,
-`:6178–6181`, `:6925`, `:6934–6938`, `:7016`, `:7025`, `:7061–7107` (`:7061–7086`, `:7072–7075`,
+`:6178–6181`, `:6925`, `:6934–6938`, `:6946–6956`, `:7016`, `:7025`, `:7061–7107` (`:7061–7086`, `:7072–7075`,
 `:7081–7084`, `:7100–7106`), `:7141–7146`, `:7210–7232`, `:7227`, `:7252–7254`, `:7259–7260`, `:7299`, `:7316–7345`,
-`:7339–7349`, `:7395–7422`, `:865–883` (`:861–862`, `:867`, `:877–878`); `:5135–5138`; `am_machine.c:163`,
+`:7339–7349`, `:7395–7422`, `:865–883` (`:861–862`, `:867`, `:877–878`), the reset's blitter block inside `:346–1005`; `:5135–5138`; `am_machine.c:163`,
 `:283`, `:504`; `am_memory.c:886–903`; `am_timing.h:58`; ADR-0036
 D2/D3/D5/D6/D7/D8, C-BL6, C-BL12; ADR-0023 D3 `:145–162`; ADR-0024;
 ADR-0034 D3; ADR-0061 A1; ADR-0015 D4; R0396 (the bus trace); R0446 (ADR-0054); R0481 (the audio fast path); R0485 §3 (Fact 3.1), §6, 7.6–7.16, E1, E3;
 `host_profile_after_r0484.md` rows; R0486 P1–P5, S1 `:124–131`, B1
 `:317–323`; R0487 §5 `:242`/`:259`, §7.1; R0483's row; R0484
 `gate0_profile.md` §2/§3b; R0488's 2236–2247;
-`ANNEX_Latency_Budget_Platform_Output.md:61`; the DTP state file `:128–130`; R0487 §5.3 `:280–283`.
+`ANNEX_Latency_Budget_Platform_Output.md:61`; the DTP state file `:128–131`; R0487 §5.3 `:280–283`.
 Revisions 3–9 also checked the Copper decode against the two Workbench
 Copper lists read statically from chip RAM (COP1LC `$00420`, COP2LC
 `$100C8`, frame 3500) and the demo's bitplane fetch count against its own
@@ -118,8 +118,15 @@ Revision 11: all applied. Attempt 11 on revision 11: FAIL (2 B / 3 C /
 against its own basis; the D-pipeline claim unmeasured and line mode not
 separated; the three-way distinction announced, not applied). Revision 12:
 the instrument measures `blt_d_pending` at busy step ends and line-mode
-steps; the verdicts tagged by kind; the rest applied. Attempt 12 pending.
+steps; the verdicts tagged by kind; the rest applied. Attempt 12 on
+revision 12: FAIL (4 B / 4 C / 3 M — the captures' revision; the ± 99
+argument's transition not the right one; the restart rule one word behind
+on the pointers `blt_start` never resets; the intro's byte caveat on the
+wrong quantity). Revision 13: the instrument measures the transition-step
+reads, the losers, the joint line∩latched count and the byte direction;
+the restart rule "materialise to the restart clock, suppress the latched
+write"; the tags completed; the disk's set enumerated. Attempt 13 pending.
 
 ## Status
 
-Revision 12 written 2026-09-23; blind review attempt 12 pending.
+Revision 13 written 2026-09-23; blind review attempt 13 pending.

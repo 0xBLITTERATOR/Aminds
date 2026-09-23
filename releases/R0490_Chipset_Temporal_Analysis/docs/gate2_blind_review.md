@@ -275,3 +275,22 @@ Copper measure's gap (ending step only). M-2 R0487 names Release E. M-3
 ADR-0015 D4, R0396, R0446, R0481 in the citation list. M-4 [C] as R0485
 defines it, with the code line. M-5 the track state file's §4 row D and
 §7 ledger carry R0490.
+
+## Attempt 12 — verdict FAIL (on revision 12; ≈ 100 citations and ≈ 165 figures checked; all five windows re-run bit-identical; six probe builds)
+
+### Blocking, all confirmed and applied
+
+| id | finding | verified against | repair |
+|---|---|---|---|
+| B-1 | §1 said "revision 9's instrument" for revision 12's captures | the captures' new lines | revision 13's, the release document listing each revision's additions |
+| B-2 | the ± 99 argument named the blit-END transition; the one that moves a read between the BZERO columns is the step where BZERO CLEARS | the classification's mechanics | the instrument counts DMACONR reads in a step that changed `blt_busy` or `blt_zero`: 48.0 a frame on heavy; item (3) restated on it (≤ 195, up to one in five) |
+| B-3 | "up to the last completed D slot" left the restarted blit's pointers one word behind: `blt_area_word` advances the pointers in the call that latches the word, and `blt_start` never resets `blt_pt` | `:6946–6956`, `:6775–6796` | item (5): materialise to the restart clock, suppress the latched word's write; item (8) restated consistently (the reset zeroes the pointers too) |
+| B-4 | "the intro's CPU traffic is mostly bytes" — its reads are words (18,193 a frame); its WRITES are mostly bytes (268 against 7) | the instrument now splits bytes by direction | corrected |
+
+### Conditions and minors, all applied
+
+C-1 the kind tags completed on §3.5, §3.6 and the four "Parallelizability:
+none" verdicts. C-2 every resolution's winner/loser printed. C-3 the
+line ∩ latched count printed (0 of 1,097). C-4 the disk's flush set
+enumerated (≥ 9) before the comparison. M-1 audio fetches 0 on Workbench.
+M-2 DTP-3 at `:131`. M-3 the Copper's duplicate mention.

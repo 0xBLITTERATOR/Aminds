@@ -52,6 +52,11 @@ Research only; no `src/` change. Base commit `7c2b7987`.
   Revision 9: the raw count of Copper MOVEs below $080 by offset.
   Revision 12: among busy steps (busy at both ends), those ending with a D
   word latched (`blt_d_pending`) and those in line mode (BLTCON1 LINE).
+  Revision 13: every late resolution's winner/loser pair; the line-mode
+  busy steps that also end latched (the joint count); DMACONR reads made
+  inside a step that changed `blt_busy` or `blt_zero` (the ones the
+  step-end classification can misplace); the CPU byte accesses split into
+  reads and writes.
   Inputs: the ROM at `/home/francesco/Amiga_ROM/Kickstart_v1.3_Rev_34.005_A500.rom`;
   the Workbench diskette at `/home/francesco/Amiga_Floppy/Wb13_1.adf`; the
   demo `Capricorn One (Cydonia).adf` in the session's scratch directory
