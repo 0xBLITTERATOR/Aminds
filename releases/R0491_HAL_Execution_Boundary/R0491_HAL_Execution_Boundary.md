@@ -36,10 +36,11 @@ force: Fable, recorded.
 
 ## Gates 1–3 — the analysis
 
-`docs/hal_execution_boundary.md`, revision 19 (revisions 1–17 failed
-attempts 1–17; revision 18 PASS WITH CONDITIONS at attempt 18, the
-conditions applied as revision 19 — `docs/gate2_blind_review.md`).
-Citation pass (DTP-3, DTP-6) over revision 19 — the list below is cumulative by revision; an
+`docs/hal_execution_boundary.md`, revision 20 (revisions 1–17 failed
+attempts 1–17; revision 18 PASS WITH CONDITIONS at attempt 18, applied as
+revision 19; revision 19 PASS WITH CONDITIONS at the confirming attempt
+19, applied as revision 20 — `docs/gate2_blind_review.md`).
+Citation pass (DTP-3, DTP-6) over revision 20 — the list below is cumulative by revision; an
 entry superseded by a later revision is struck there, not here —
 every line re-read at HEAD on 2026-09-23: `boot.S:24–32`, `:88`;
 `guest.c:340–345`, `:737`, `:826`, `:850–854`, `:915`, `:930`; `main.c:1014`,
@@ -102,7 +103,9 @@ execution document `:666`, `:670`, `:708`, `:1003`;
 revision 16); added at revision 17: `R0471…/docs/research_gate0.md:215–225`;
 `R0490…/docs/chipdep_ks_boot.txt:89`; the execution document `:998–1005`; added at revision 18:
 `uart_rtf3_after.txt:8–9`; `R0445…/docs/gate4_result.md:16`; added at
-revision 19: `uart0.c:112–118`, `:174–183`; `main.c:188`, `:2785–2786`.
+revision 19: `uart0.c:112–118`, `:174–183`; `main.c:188`, `:2785–2786`;
+added at revision 20: `uart0.c:199`, `:210`, `:217`; `main.c:1119`, `:1144`,
+`:1961`; R0485 `:293`.
 
 ## Gate 2 — blind review
 
@@ -161,8 +164,34 @@ time, flagged, the figure standing to 0.1 %); attempt 18 PASS WITH CONDITIONS on
 reviewer labelled blocking but did not fail on — the console ring named
 the PL011 as its consumer; it is Core-0-private — plus one condition and
 three minors, all applied as revision 19); attempt 19 run on revision 19
-to confirm, because a "blocking" label stood in the passing report.
+to confirm, because a "blocking" label stood in the passing report —
+**PASS WITH CONDITIONS, nothing blocking** (2 C / 3 M: the §8 E boundary
+is the keyboard's alone in every mention; the console ring's drain sites
+named exactly; R-PERF1 tagged with its board environment; the 5.2 proxy
+cited; the paced path's two extra calls named), applied as revision 20.
+
+## Gate 5 — FROZEN 2026-09-23
+
+Research release, no `src/` change (verified: `git diff 4fc07614^..HEAD
+-- src` is empty), no ADR touched, no board step. What it establishes is
+in `docs/hal_execution_boundary.md` §5; what it hands to F, G, H and I is
+at its end. Nineteen blind attempts, seventeen FAIL. The headline
+reversed at attempt 1 (the HAL preserves every ownership and limits
+none — the line ceiling is the model's) and never moved again; what the
+other sixteen failures corrected was the inventory (three boundaries
+found by reviewers: the wait hook, the status line's reads, the bring-up
+stages — two of them rows of R0485's own table this release cites), the
+cost figures' provenance (the ladder's guest, environments and anchor;
+the PMU figure's run, three times), and propagation — a repair applied
+to one section or one document and not to its mirrors (§5 lagging §1;
+the register rows lagging the analysis; the release document's citation
+list lagging both). That last class is the method lesson recorded as
+DTP-9 in the track state file. Two register items opened by this release
+stand: DTP-7 (five unmade measurements, owners and triggers named) and
+DTP-8 (the 64-clock cadence's classification decided against R0490's
+wording).
 
 ## Status
 
-Revision 19 written 2026-09-23 after attempt 18; confirmation attempt 19 pending.
+**FROZEN 2026-09-23.** Next: Research Release F (the unified temporal
+dependency graph).

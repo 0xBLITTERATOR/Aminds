@@ -551,3 +551,16 @@ Revision 18 committed for attempt 18.
 | M-3 | §0's B6 read list omitted `timing.frame` | `guest.c:944` | added |
 
 Revision 19 committed for the confirming attempt 19.
+
+## Attempt 19 — verdict PASS WITH CONDITIONS (on revision 19; nothing blocking; 2 conditions, 3 minor; all attempt-18 repairs confirmed; every citation re-opened, all arithmetic and both sweeps reproduced)
+
+| id | finding | verified against | repair (revision 20) |
+|---|---|---|---|
+| C-1 | "the per-field input visibility" said of all input in §0, §1's B3 bullet and §5 — it is the keyboard's alone (the pointing family's cadence is ratified, A1 item 9) | `0034:729–730`, `:957` | all three say "the keyboard's" |
+| C-2 | "drains it at B4 and B8" — `hal_wait_cb` does not call `uart0_tx_drain`; the drain runs at B4 (`main.c:1961`), on every `uart0_putc` (`uart0.c:210`) and in uart0's own stall/flush loops (`:199`, `:217`) | `main.c:313–317`, `uart0.c:199/210/217` | sites named exactly |
+| M-1 | R-PERF1's ratios tagged [M] without environment (DTP-1) | state file `:205`, `:243` | `[M, board, the R0475 sitting of 2026-09-20]` |
+| M-2 | "≈ 5.2" uncited at its own mention | R0485 `:293` | cited with the range 5.0–5.4 |
+| M-3 | the paced path also runs `gov_arm_instrument` and one producer call the rung omits | `main.c:1119`, `:1144` | named |
+
+Revision 20 is the frozen text. Nineteen attempts; seventeen FAIL; the
+last two PASS WITH CONDITIONS, applied.

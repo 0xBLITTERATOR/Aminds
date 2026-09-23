@@ -1,9 +1,10 @@
 # The HAL and the execution boundary — what the platform layer does to the temporal ownership the machine model has
 
-**DTP Research Release E (R0491), revision 19 — 2026-09-23** (revision 1
+**DTP Research Release E (R0491), revision 20 — 2026-09-23** (revision 1
 failed its blind review on 7 blocking findings, revision 2 on 4,
-revision 3 on 3, revision 4 on 2, revision 5 on 2, revision 6 on 3, revision 7 on 3, revision 8 on 2, revision 9 on 2, revision 10 on 1, revision 11 on 2, revision 12 on 1, revision 13 on 3, revision 14 on 2, revision 15 on 1, revision 16 on 1, revision 17 on 1; revision 18 PASS WITH CONDITIONS, applied
-here —
+revision 3 on 3, revision 4 on 2, revision 5 on 2, revision 6 on 3, revision 7 on 3, revision 8 on 2, revision 9 on 2, revision 10 on 1, revision 11 on 2, revision 12 on 1, revision 13 on 3, revision 14 on 2, revision 15 on 1, revision 16 on 1, revision 17 on 1; revision 18 PASS WITH CONDITIONS applied as
+revision 19; revision 19 PASS WITH CONDITIONS at the confirming attempt
+19, applied here —
 `docs/gate2_blind_review.md`; the largest reversed the release's one
 "LIMITS" verdict — the line ceiling on Denise's run is the machine
 model's, not the HAL's; revision 3 corrected the ladder's environment,
@@ -42,7 +43,8 @@ R0490's capture; revision 18 propagated attempt 16's STOP-share
 withdrawal to the register and flagged the inherited step-count mix in
 R0471's arithmetic; revision 19 applied attempt 18's conditions — the
 console ring is Core-0-private, not shared state, and `am_machine_t` is
-1,333,048 bytes today). Model in force this
+1,333,048 bytes today; revision 20 applied attempt 19's five conditions).
+Model in force this
 session: Fable (read from the session, not assumed; a research release runs
 on the main session under the Gate Model Policy — recorded per rule 14).
 Evidence classes as the brief defines them: **[M]** measured (run named,
@@ -123,8 +125,9 @@ workload runs **unpaced** at 1.15–1.26× with both sinks (R-PERF1,
 defect broke the throttle wait on its first iteration, `:243`; the
 governor's per-field work — deadline arithmetic, flip, clean, controller —
 still ran, the same governor path as the ladder's `+pacing(capacity)` rung,
-`main.c:1077–1081`, plus the LEAD read the rung omits, `:1127`). So the run's ratios — 126, 124 ×5, 115, 117, 116,
-123, 124, 123, minimum 115 (`:205`) — are WITH-HAL readings [M]. Carried
+`main.c:1077–1081`, plus the LEAD read, `gov_arm_instrument` and one throttle-wait producer
+call per field that the rung omits — `:1127`, `:1119`, `:1144`). So the run's ratios — 126, 124 ×5, 115, 117, 116,
+123, 124, 123, minimum 115 (`:205`) — are WITH-HAL readings [M, board, the R0475 sitting of 2026-09-20]. Carried
 by the reciprocal [I, from the ladder, assuming the HAL's cost fixed per
 Amiga-second]: the ladder's `1/1.26 − 1/1.35 = 0.053` for the sinks and
 `1/1.23 − 1/1.26 = 0.019` for the pacing, removed from `1/1.15` at the
@@ -177,7 +180,7 @@ every field tick"), a ratified Aminds-architectural grain, not a
 divergence. To the brief's §8 E ("artificial serialization that is not
 required by the historical machine … document it separately", brief
 `:390–392`): **two boundaries answer it, each documented separately** — the
-per-field input visibility (§3.5, Aminds-architectural), and the
+keyboard's per-field visibility (§3.5, Aminds-architectural), and the
 presentation work the sinks do INSIDE the colour clock (§3.8, execution):
 both sinks are called synchronously from `enter_one_cck` with no clock
 advancing while they run, so the draw's 1,280 stores a line and the
@@ -268,7 +271,8 @@ model; bring-up only, no guest, no measurement).
   publishes no field any more than it publishes a line, its scan-out is
   continuous, and the field is the historical unit the convention CHOSE —
   and **Aminds-architectural for input and for the write-through's CADENCE**
-  — input's ratified rule is finer (§3.5); "within one field" is ADR-0059
+  — the KEYBOARD's ratified rule is finer (D2), the pointing family's
+  field cadence is itself ratified (A1 item 9) — §3.5; "within one field" is ADR-0059
   A2's ratified decision (`0059:1346–1348`), a Platform Output convention
   — while the stop's DURATION, the card's latency, is **execution** (B7's
   bullet below).
@@ -560,7 +564,7 @@ between steps, undecomposed, so only part of it is in-clock — and the
 governor's 3 after the step, of §2 [M, board, the busy guest]; on the
 real workload those three parts are ≈ 8.3–9.1 % of speed and ≈ 33–41 % of
 the headroom above real time — a lower bound on the HAL's share (§0's
-reciprocal across R-PERF1's pre-R0483 range, [I]) — a larger share
+reciprocal across R-PERF1's pre-R0483 board range, [I]) — a larger share
 of headroom than the busy guest's 34 % at the range's minimum, about the
 same as it at the maximum. The execution
 document's Sec. 7 (a Core 1 presentation pipeline, `:762`) and Sec. 18.2
@@ -667,8 +671,10 @@ the shape above and not otherwise.
   Core 0 writes and the drain reads, the DMA chain's segments the drain
   writes and the DMA engine reads — coherent by R0454's segment
   discipline); the console's transmit ring (`uart0.c:112–118`) — Core 0 writes it
-  and Core 0 drains it into the PL011's own FIFO at B4 and B8
-  (`uart0_tx_drain`, `uart0.c:174–183`): NO second agent, listed for
+  and Core 0 drains it into the PL011's own FIFO — at B4 (`main.c:1961`),
+  on every `uart0_putc` (`uart0.c:210`) and in uart0's own stall and flush
+  loops (`:199`, `:217`, two of B8's spin sites; `hal_wait_cb` itself does
+  not drain it) — `uart0_tx_drain`, `uart0.c:174–183`: NO second agent, listed for
   completeness and not as shared state; the diskette medium `g_disk_medium` (`main.c:1274`, handed to
   the drive model at `:1621` — the model writes decoded tracks into it,
   the HAL reads it every field against `g_disk_shadow`, `:1399`, `:1983`,
@@ -707,7 +713,8 @@ the shape above and not otherwise.
   to zero in every reading including that one (746,825 / 35.0 G × 1,000 =
   0.021), the printed field is 0 everywhere else [I:
   two transfers of the L1 property — from the R0375 guest to the ladder's
-  busy guest, and to the Kickstart workload; neither measured]; the host→board ratio is ≈ 5.2. The four A72 cores share the L2
+  busy guest, and to the Kickstart workload; neither measured]; the host→board ratio is ≈ 5.2 (range 5.0–5.4, R0485
+  `:293`). The four A72 cores share the L2
   and the DRAM controller, and the VideoCore shares DRAM with all of them
   (the execution document, `:1819–1823`); a Class D form would put the
   run's inputs and outputs on that shared path with a coherency protocol
@@ -740,7 +747,7 @@ for the flip — a Platform Output convention — for input and for the
 write-through's cadence; the drain, the throttle-wait producer, the wait hook, the
 step, the status line, the stops' duration and the bring-up stages
 execution). Establishes [D]: two §8 E boundaries, documented separately —
-the per-field input visibility (§3.5) and the sinks' work inside the colour
+the keyboard's per-field visibility (§3.5) and the sinks' work inside the colour
 clock (§3.8, execution: the draw's 6 inside the clock, the audio's 3 —
 the tap plus B4's producer, undecomposed — and the governor's 3 after the
 step, its measured cost). Establishes [M, board]: the
