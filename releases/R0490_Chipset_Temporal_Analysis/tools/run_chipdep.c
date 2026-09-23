@@ -225,6 +225,7 @@ int main(int argc, char **argv){
           for(o=0;o<256;o++){ c_all+=cpu_wr_reg[o]; p_all+=cop_wr_reg[o]; unsigned off=(unsigned)o*2u;
             if(off>=0x40u&&off<=0x74u){c_blt+=cpu_wr_reg[o]; p_blt+=cop_wr_reg[o];} if(off>=0xA0u&&off<=0xDFu)c_aud+=cpu_wr_reg[o]; if(off>=0x180u&&off<=0x1BFu){c_col+=cpu_wr_reg[o]; p_col+=cop_wr_reg[o];}
             if(off>=0xE0u&&off<=0xF6u){c_bpl+=cpu_wr_reg[o]; p_bpl+=cop_wr_reg[o];} if(off>=0x96u&&off<=0x9Eu)c_int+=cpu_wr_reg[o]; if(off<0x80u)p_lo+=cop_wr_reg[o]; if(off>=0x120u&&off<=0x17Fu)p_spr+=cop_wr_reg[o]; if(off>=0x80u&&off<=0x8Au)p_lc+=cop_wr_reg[o]; }
+          { int q; printf("Copper MOVEs below $080, raw by offset:"); for(q=0;q<0x40;q++) if(cop_wr_reg[q]) printf(" $%03X=%llu", q*2, cop_wr_reg[q]); printf("\n"); }
           printf("register writes per frame, EXACT category totals: CPU all=%.2f blitter($040-$074)=%.2f audio($0A0-$0DF)=%.2f COLOR=%.2f BPLPT=%.2f INT/DMA($096-$09E)=%.2f | Copper all=%.2f <$080=%.2f COLOR=%.2f sprites=%.2f BPLPT=%.2f COPLC/JMP=%.2f blitter=%.2f | crossings(CPU+Copper>=$080)=%.2f\n",
             c_all/nf,c_blt/nf,c_aud/nf,c_col/nf,c_bpl/nf,c_int/nf,p_all/nf,p_lo/nf,p_col/nf,p_spr/nf,p_bpl/nf,p_lc/nf,p_blt/nf,(c_all+p_all-p_lo)/nf); }
         printf("register writes per frame (offset: cpu/cop), nonzero:\n ");

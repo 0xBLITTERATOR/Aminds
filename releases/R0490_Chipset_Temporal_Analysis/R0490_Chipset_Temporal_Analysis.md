@@ -31,8 +31,8 @@ Gate Model Policy's common case (model in force: Fable, recorded).
 
 ## Gate 1–3 — the analysis
 
-`docs/chipset_temporal_analysis.md`, revision 8, with the five captures in
-`docs/chipdep_*.txt` (revision 7's instrument, unchanged at revision 8). **Citation pass (DTP-3):**
+`docs/chipset_temporal_analysis.md`, revision 9, with the five captures in
+`docs/chipdep_*.txt` (revision 9's instrument — it also prints the raw sub-$080 Copper offsets). **Citation pass (DTP-3):**
 every line number in the current revision was re-read at HEAD on 2026-09-23 before it
 went to review — `am_chipset.c:1070`, `:6690–6732`, `:6829`, `:7025`,
 `:7141–7146`, `:7259–7260`, `:7316–7345`, `:7339–7349`, `:7395–7422`;
@@ -91,8 +91,13 @@ Attempt 7 on revision 7: FAIL (3 B / 3 C / 4 M — ADR-0023 D3's second
 derivation point misnamed, a resolution destination wrong for KS boot,
 the intro's audio flush count; "bound" overstated; the README's invocation
 mislabelled; seven stray files at the repository root). Revision 8: all
-applied, the stray files removed. Attempt 8 pending.
+applied, the stray files removed. Attempt 8 on revision 8: FAIL (5 B / 3 C
+/ 6 M — chipset reset missing from the flush set; the audio flush count on
+Workbench; the 27 sub-$080 MOVEs' targets; the 483's losers; DTP-4
+misattributed; the BZERO flush rate stated as the reference machine's, not
+a deferred one's). Revision 9: eight flush items; the rates and cells
+corrected. Attempt 9 pending.
 
 ## Status
 
-Revision 8 written 2026-09-23; blind review attempt 8 pending.
+Revision 9 written 2026-09-23; blind review attempt 9 pending.

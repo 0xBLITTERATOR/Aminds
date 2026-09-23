@@ -192,3 +192,25 @@ end frame and gives the five commands verbatim. C-3 the seven stray files
 a review left at the repository root removed. M-1 the README's decode
 wording. M-2 the 27 sub-$080 MOVEs on the boot: origin not established.
 M-3 99.08 × 6 = 594.5. M-4 the 70 WAR events' eleven addresses.
+
+## Attempt 8 — verdict FAIL (on revision 8; ≈ 360 citations and figures checked; all five windows re-run bit-identical; six probe builds; the frame-9300 registers and the Copper lists read independently)
+
+### Blocking, all confirmed and applied
+
+| id | finding | verified against | repair |
+|---|---|---|---|
+| B-1 | chipset reset missing from the flush set (clears `blt_busy`/`blt_zero` mid-blit) | `am_chipset.c:865–883` | item (8): the pending run discarded (R0486 P4) |
+| B-2 | the audio flush count "0 on Workbench" against INTREQR/INTENAR reads 2.0 / 4.6 | the captures | corrected |
+| B-3 | the 27 sub-$080 Copper MOVEs said to target $000/$020/$022; all target $000 ($020/$022 were CPU DSKPT writes) | the instrument now prints the raw sub-$080 offsets: `$000=27` | corrected |
+| B-4 | "the stale loser is a `bpl_pt`" for all 483; 42 lost to `cop_pc` | the reviewer's probe, consistent with §1's own later sentence | 441 + 42 |
+| B-5 | DTP-4 cited for the window choice, which it does not carry | the state file `:129` | the choice given its own reason; DTP-4 cited for what it says |
+
+### Conditions and minors, all applied
+
+C-1 flush item (3) restated at the rate a deferred blitter pays — the
+first DMACONR read of each blit, ≈ 99 a frame on heavy — with the reference
+machine's 48 kept as what the software does. C-2 the mid-blit-write
+measure's blind spot (the blit's last step, ≈ 99 a frame) bounded. C-3
+line mode's D set is a bounding box, not a range. M-1 `:7061–7086`. M-2
+"R0485 §3 Fact 3.1". M-3 INTENA 8.6 / 30. M-4 "one of the smallest"
+(serial's has three). M-5 the two WAR rows split. M-6 "of which".
