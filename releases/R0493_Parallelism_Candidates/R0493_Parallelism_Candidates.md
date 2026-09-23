@@ -18,25 +18,26 @@ evidence.
 No new measurement: G costs F's edges with A–E's figures. Sources cited
 by line: R0492 (§2.2–2.4, §3, §4, §6), R0491 (§0, §2, §3.3, §3.8,
 §4.2–4.4), R0490 (`:319`, `:504`, `:509`, `:551–560`, `:610`, `:704–731`, `:741–795`,
-`:756`, `:768–770`, `:790–791`, `:916–965`, `:1003–1015`), R0487 (`:242`, `:274–283`, `:428–478`), R0486 (`:54–55`,
+`:768–777`, `:790–792`, `:916–965`, `:1003–1015`), R0487 (`:242`, `:274–283`, `:428–478`), R0486 (`:54–55`,
 §4, `:212`), R0485 (`:264–304`, `:515–522`), `R0484…/docs/gate0_profile.md:38`,
 ADR-0037 `:491–498` (C3), `:500–508`, ADR-0048 `:22–33`, `am_chipset.h:2853–2866`, ADR-0052 D1/A1.1,
 ADR-0058 A2, ADR-0056 C-AD1, the execution document Sec. 6.1, 7, 13, 18.2,
-21.1 as R0491 read them, `PLATFORM_INPUT_MILESTONE_STATE.md:205–206`,
+21.1 as R0491 read them, `PLATFORM_INPUT_MILESTONE_STATE.md:205–208`,
 `docs/research/2026-09-21_performance_evaluation.md` §0–§1,
 `R0484…/board_sitting_2026-09-22/capture3_demo.txt:3`. Model in force:
 Fable, recorded.
 
 ## Gates 1–3 — the analysis
 
-`docs/parallelism_candidates.md`, revision 3 (revisions 1 and 2 failed
-attempts 1 and 2, `docs/gate2_blind_review.md`). Citation pass (DTP-3,
-DTP-6, DTP-9) over revision 3: every line above re-read at HEAD on 2026-09-23; the per-blit
+`docs/parallelism_candidates.md`, revision 4 (revisions 1–3 failed
+attempts 1–3, `docs/gate2_blind_review.md`). Citation pass (DTP-3,
+DTP-6, DTP-9) over revision 4: every line above re-read at HEAD on 2026-09-23; the per-blit
 arithmetic recomputed from the printed inputs (823 ms / 250 frames; 99.08
 blits; 28.7 steps × 13.32 clocks); added at revision 3: R0490 `:237–252`,
 `:513–515`, `:790–792`, `:929`; R0487 `:236–242`; R0485 `:299–300`,
 `host_profile_after_r0484.md:21`, `:37`; `am_chipset.c:5748`;
-`PLATFORM_INPUT_MILESTONE_STATE.md:208`.
+`PLATFORM_INPUT_MILESTONE_STATE.md:208`; added at revision 4: R0490
+`:773–777`.
 
 ## Gate 2 — blind review
 
@@ -47,9 +48,11 @@ D, a range a line off, an [I] tagged [M]); attempt 2 FAIL on revision 2 (3 B / 6
 "≤ 1.3" was the non-`aud_tick` symbol mass, not the deferrable mass
 (bounded only above, < 4.7; the E verdict withdrawn to D, last); the
 item-2 argument set a 4-plane count against a heavy blit length; the
-0.87× is the R0481 sitting's, 0.87 → 0.95); attempt 3 pending on
-revision 3.
+0.87× is the R0481 sitting's, 0.87 → 0.95); attempt 3 FAIL on revision 3 (2 B / 5 C / 7 M, all applied — the Class D
+count is four (audio's reclass had not been counted); the worst case
+named against today's Core 0: a loss of ≈ 1–2 points (the flush set's
+tests) plus the hand-offs, not 0.2 %); attempt 4 pending on revision 4.
 
 ## Status
 
-Revision 3 written 2026-09-23 after attempt 2; attempt 3 pending.
+Revision 4 written 2026-09-23 after attempt 3; attempt 4 pending.

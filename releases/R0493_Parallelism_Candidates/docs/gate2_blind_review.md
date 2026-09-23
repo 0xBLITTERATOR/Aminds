@@ -71,3 +71,30 @@ list gained ADR-0054 D1 and ADR-0056 C-AD1. M-9 the 256 window lines; the
 hand-off band 8–40 µs.
 
 Revision 3 committed for attempt 3.
+
+## Attempt 3 — verdict FAIL (on revision 3; 2 blocking, 5 conditions, 7 minor; attempt-2 repairs confirmed, arithmetic reproduced)
+
+### Blocking, both confirmed and applied in revision 4
+
+| id | finding | verified against | repair |
+|---|---|---|---|
+| B-1 | "three Class D classifications" — the document makes four (audio's cross-core form was reclassed to D at attempt 2 and not counted) | the document's own §2.1–2.4, §4 | four: three worker candidates, one representation question; mirrored |
+| B-2 | the worst case "≈ 0.2 %" was baselined on the B form while the expected case was baselined on today's Core 0; the flush set's tests (≈ 1–2 points [E]) are paid whether or not the worker delivers | the document's own cost model; brief `:509` | both cases named against the same baseline: a loss of ≈ 1–2 points plus the hand-offs |
+
+### Conditions, all applied
+
+C-1 audio's per-sample figure given as an upper bound only (no lower
+bound exists). C-2 "one poll interval" → one granted CPU bus cycle
+(≈ 6 clocks); the measured poll interval ≈ 69 clocks. C-3 8.8–9.8 → "≈ 9–10".
+C-4 the flush-item counts per item (R0490 `:768–777`). C-5 the source
+half of item 2 is not separable from the RAW rows.
+
+### Minor, all applied
+
+M-1 state file `:208` in the Reads. M-2 the release document's `:790–791`
+→ `:790–792`, `:756` dropped. M-3 the lower bound attaches to the HAL's
+total share. M-4 the 106 attribution tagged [I]; 0.98–1.01×. M-5 §0's
+blit figures tagged. M-6 1,106.6 derived. M-7 the hand-off band's floor
+0.04.
+
+Revision 4 committed for attempt 4.
