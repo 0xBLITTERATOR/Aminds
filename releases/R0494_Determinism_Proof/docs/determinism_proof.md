@@ -1,6 +1,6 @@
 # The determinism and synchronisation proof — the two supported candidates against the adversarial cases
 
-**DTP Research Release H (R0494), revision 10 — 2026-09-24** (revision 1
+**DTP Research Release H (R0494), revision 11 — 2026-09-24 — FROZEN** (revision 1
 failed its blind review on 6 blocking findings, revision 2 on 7, revision
 3 on 4, revision 4 on 2, revision 5 on 4, revision 6 on 3 — §0's BZERO
 clause unscoped, the flip's poster, the citation list's unmade repair —
@@ -208,11 +208,13 @@ platform property with three clauses (§2.2).
 **The construction** (R0491 §4.3; R0493 §2.1). At BLTSIZE (or at the
 flush that ends the previous segment of the same blit), Core 0 freezes
 the run's inputs — the registers as they stand (R0490 item 5 guarantees
-no FOREIGN write changes them during the run without a flush; two
-registers the run itself mutates — BLTCON1's SIGN bit in line mode,
-`:7116–7119`, and DMACONR's BZERO in both modes, set by `blt_start`
-`:6789` and cleared, sticky, by the run at `:6925`/`:7016` — are carried
-state, below), the slot COUNT per word the
+no FOREIGN write changes them during the run without a flush; the
+pointers `blt_pt[0..3]` and the data registers `blt_adat`/`bdat`/`cdat`
+the run mutates per word are carried state (I1/I2 below), and so are the
+two the run mutates that a reader would not expect to be registers at
+all — BLTCON1's SIGN bit in line mode, `:7116–7119`, and DMACONR's BZERO
+in both modes, set by `blt_start` `:6789` and cleared, sticky, by the run
+at `:6925`/`:7016`), the slot COUNT per word the
 registers imply (`:556–557`) together with the in-flight SEQUENCE
 (`blt_seq[]`, `blt_seq_len`, rebuilt only at `blt_start` `:6795` and at a
 word's or pixel's end `:7299`, `:7227` — the current word finishes on the

@@ -227,3 +227,23 @@ is applied, never at HEAD. Revision 9 committed for attempt 9.
 
 Revision 10 committed for attempt 10.
 
+## Attempt 10 — revision 10 — PASS WITH CONDITIONS (2026-09-24, blind Opus)
+
+The first non-FAIL in ten attempts. The reviewer holds the proof sound:
+the three invariants checkable at named lines, the reference semantics
+explicitly conditional on R0490's own untested argument, the adversarial
+sort complete against the brief, and the two bounds it cannot give held
+open. Conditions and minors, all applied in revision 11:
+
+| # | finding | verified | applied |
+|---|---|---|---|
+| C-1 | the Gate 0 list lacked **R0491 `:202`**, which revision 10 itself introduced when it applied attempt 9's M-3; the citation-pass date said 2026-09-23 for a revision written 2026-09-24 | the citation read at source: `:202` is B1's row, carrying the 256 window lines | added; the date corrected. **DTP-9 for the third time, in a third form — a repair that ADDS a citation must add it to the mirror in the same edit** |
+| M-1 | the attempt-7 narrative discharged 9 of 11 items | read | the two added |
+| M-2 | §2.1's "two registers the run itself mutates" undercounts — the pointers and the data registers are mutated too | `:6946–6956`, `:7043–7053`, `:7212`, `:7238–7244` | restated; I1/I2 already carried them, so no claim moves |
+
+**Release H is FROZEN on this attempt**, by the precedent of Releases E, F
+and G: the session applies a PASS WITH CONDITIONS's conditions and freezes,
+recording the verdict and the conditions here. The reviewer's own
+recommendation was that the three changes "do not require a tenth full
+re-review".
+

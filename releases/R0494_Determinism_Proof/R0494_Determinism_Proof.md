@@ -41,7 +41,7 @@ R0490 `:243`, `:246`, `:348–352`, `:465–466`, `:503–508`, `:513–515`,
 `:96–120`, §4; ADR-0036 D2, ADR-0037 D5/C3 (`:491–498`), ADR-0046 D2,
 ADR-0048 `:22–33`, ADR-0052 D1/D2/A1.1 (`:371–380`), ADR-0058 A2; the
 execution document `:662`, `:713–720`, `:1217–1220`, Sec. 7, 10, 13, 18.2,
-21.1; R0490 `:237–238`, `:561–562`, `:623–626`, `:713–715`; R0491 `:211`;
+21.1; R0490 `:237–238`, `:561–562`, `:623–626`, `:713–715`; R0491 `:202`, `:211`;
 `am_chipset.c:2377`, `:842–868`, `:877`, `:6690–6732`, `:6720–6731`,
 `:6716`, `:6771`, `:6775–6796`, `:6780`, `:6786–6795`, `:6802`, `:6829–6858`,
 `:6868–6877`, `:6920–6925`, `:6934–6938`, `:6946–6956`, `:7002–7010`, `:7016`, `:7023–7027`,
@@ -53,9 +53,10 @@ execution document `:662`, `:713–720`, `:1217–1220`, Sec. 7, 10, 13, 18.2,
 
 ## Gates 1–3 — the analysis
 
-`docs/determinism_proof.md`, revision 10 (revisions 1–9 failed attempts
-1–9, `docs/gate2_blind_review.md`). Citation pass (DTP-3, DTP-6, DTP-9)
-over revision 10: every line above re-read at `4b296ab5` on 2026-09-23 — and the
+`docs/determinism_proof.md`, revision 11 (revisions 1–9 failed attempts
+1–9; attempt 10 returned PASS WITH CONDITIONS on revision 10 and revision 11
+applies its one condition and its two minors, `docs/gate2_blind_review.md`). Citation pass (DTP-3, DTP-6, DTP-9)
+over revision 11: every line above re-read at `4b296ab5` on 2026-09-24 — and the
 list itself checked against the log's "applied" rows, after attempt 6
 found attempt 5's C-3 recorded as applied to this list while the list did
 not carry it (DTP-9's exact failure).
@@ -100,7 +101,8 @@ citations attempt 7 held not to carry their claims (ADR-0058 `:437` for
 attempt 8: that citation was correct at the pinned tree, and the
 "repair" revision 8 applied was HEAD's line numbers); the section-level citations added;
 the pinned tree stated; B1's 6 points given their run; §2.2's queue scoped
-to the window lines; 1.7 ms); attempt 8 FAIL on
+to the window lines; 1.7 ms; I2's BZERO clause led with the datapath
+instant; §4's item-1 cell given the 0.05-events-a-frame qualifier); attempt 8 FAIL on
 revision 8 (2 B / 2 C / 4 M, all applied — the two header citations
 restored to the pinned tree's lines (`:2852–2854` the lifetime, `:2861–2867`
 the struct): attempt 7's C-2 had read HEAD, where R0496 shifted the header
@@ -114,9 +116,19 @@ comment +6: restated as measured bands with the rule "re-check at the
 pinned tree"; the one-word figure sourced (R0493 `:83`); R0490's quotation
 `:588–589`; the header's own bands; `blt_pt[0]`'s advance in I2's line
 clause; the queue's bound is the 256 window lines; the cache-line constant
-left to the SMP release; R0493's `:89–90`/`:247–248`); attempt 10 pending
-on revision 10.
+left to the SMP release; R0493's `:89–90`/`:247–248`); **attempt 10 PASS WITH
+CONDITIONS on revision 10** — the first non-FAIL in ten attempts: C-1 the
+Gate 0 list had not received R0491 `:202`, which revision 10 itself
+introduced when it applied attempt 9's M-3 (DTP-9, a third time in a third
+form), and the citation-pass date was a day stale; M-1 the attempt-7
+narrative was short two of its eleven items; M-2 §2.1's "two registers the
+run itself mutates" undercounts (the pointers and the data registers are
+mutated too, and I1/I2 carry them). All three applied in revision 11, none
+of which changes a claim, a number or a verdict.
 
 ## Status
 
-Revision 10 written 2026-09-24 after attempt 9; attempt 10 pending.
+Revision 11 written 2026-09-24 after attempt 10's PASS WITH CONDITIONS; the
+conditions are applied and **Release H is FROZEN** (Gate 5) — the precedent
+of E, F and G, each frozen by the session on a PASS WITH CONDITIONS with
+its conditions applied.
