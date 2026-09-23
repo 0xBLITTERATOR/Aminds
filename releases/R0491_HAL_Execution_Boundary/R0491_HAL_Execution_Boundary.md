@@ -22,8 +22,8 @@ instrument of its own: the figures are earlier captures cited by file and
 line, and counts derivable from the code's constants and R0490's step
 counts. Sources consulted at the line: `guest.c`, `main.c`, `am_fb_rpi4.c`,
 `am_audio_rpi4.h`, `uart0.c`, `kbd_input.c`, `boot.S`, `am_bus.c`,
-`am_chipset.c`, `am_machine.c`, `include/aminds/am_bus.h`; ADR-0034 D2/D3/A1,
-ADR-0037 D5, ADR-0044 D1/D2/D3/D5, ADR-0046 D2, ADR-0052 D1/D2/D3/A1,
+`am_chipset.c`, `am_machine.c`, `include/aminds/am_bus.h`; ADR-0034 D2/A1,
+ADR-0037 D5, ADR-0044 D1/D2/D3/D5, ADR-0046 D2, ADR-0052 D1/D2/A1,
 ADR-0054 D1, ADR-0056 C-AD1/D1/D2/D7/R-AD3, ADR-0059 D3/A2, ADR-0061 A1;
 the execution document Sec. 5, 6, 6.1, 7, 10, 11, 13, 14, 18.2, 21.1, 23
 and `:1819–1823`; R0485
@@ -33,9 +33,9 @@ force: Fable, recorded.
 
 ## Gates 1–3 — the analysis
 
-`docs/hal_execution_boundary.md`, revision 8 (revisions 1–7 failed
-attempts 1–7, `docs/gate2_blind_review.md`). Citation pass (DTP-3,
-DTP-6) over revision 8,
+`docs/hal_execution_boundary.md`, revision 9 (revisions 1–8 failed
+attempts 1–8, `docs/gate2_blind_review.md`). Citation pass (DTP-3,
+DTP-6) over revision 9,
 every line re-read at HEAD on 2026-09-23: `boot.S:24–32`, `:88`;
 `guest.c:340–345`, `:737`, `:826`, `:850–854`, `:915`, `:930`; `main.c:1014`,
 `:1263`, `:1696–1701`, `:1952–1962`, `:2116`, `:2192`, `:2262–2266`;
@@ -74,7 +74,11 @@ revision 7: `PLATFORM_INPUT_MILESTONE_STATE.md:243`; `main.c:223–229`,
 `R0484…/board_sitting_2026-09-22/capture1_workbench_keyboard.txt:7–8`;
 added at revision 8: `main.c:562–564`, `:2392–2404`, `:2961`, `:3194–3203`;
 `guest.c:366`; `uart_rtf3_after.txt:88–92`; `capture1_workbench_keyboard.txt:3`;
-`R0463…/uart_boot2_attempt3_written.txt:78`.
+`R0463…/uart_boot2_attempt3_written.txt:78`; added at revision 9:
+`main.c:313–317`, `:2794`, `:2798`, `:2802–2806`, `:3450`;
+`am_fb_rpi4.c:160–163`, `:180–181`, `:189–190`; `uart0.c:195–197`, `:219`;
+`am_sd_rpi4.c:41–45`; `am_engine_profile.h:154–162`; `am_timing.h:113`;
+`boot.S:88–90`; `R0466…/docs/evidence/uart_board_boot2.txt:115–116`.
 
 ## Gate 2 — blind review
 
@@ -96,9 +100,13 @@ DTP-5 again); the pointing family's field cadence is ratified by ADR-0034
 A1 item 9, the keyboard alone is the coarsening); attempt 7 FAIL on revision 7 (3 B / 4 C / 4 M, all applied — the ladder's
 guest is the 854-byte busy guest under R0375's method, not the R0375
 program; the PMU prints in every image; §5's flip class aligned; the PMU
-figure taken from the ladder's own sitting); attempt 8 pending on
-revision 8.
+figure taken from the ladder's own sitting); attempt 8 FAIL on revision 8 (2 B / 4 C / 7 M, all applied — the wait
+hook `hal_wait_cb` added as B8, a third site posting input into the
+models with machine time stopped and the mechanism behind §3.6's drain
+counters; the `l1d_refill` range swept properly, 149–746,825; the
+reciprocal's anchor stated with its range); attempt 9 pending on
+revision 9.
 
 ## Status
 
-Revision 8 written 2026-09-23 after attempt 7; attempt 8 pending.
+Revision 9 written 2026-09-23 after attempt 8; attempt 9 pending.

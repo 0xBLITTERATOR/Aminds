@@ -275,3 +275,32 @@ the clock + 3 after the step. M-3 the no-medium rows supported by
 corroboration. M-4 the release document's `am_bus.c:220–243` → `:220–239`.
 
 Revision 8 committed for attempt 8.
+
+## Attempt 8 — verdict FAIL (on revision 8; 2 blocking, 4 conditions, 7 minor; attempt-7 repairs confirmed, arithmetic recomputed)
+
+### Blocking, both confirmed and applied in revision 9
+
+| id | finding | verified against | repair |
+|---|---|---|---|
+| B-1 | the inventory omitted `hal_wait_cb` — audio producer + `kbd_input_poll` — installed on the framebuffer, console and card waits in every image: a third site posting input into the models, with machine time stopped, and the unnamed mechanism behind §3.6's `max_drain_gap_us=1397` across a 175 ms stop | `main.c:313–317`, `:2794`, `:2798`, `:2806`, `:2802–2805`; `am_fb_rpi4.c:160–163`, `:180–181`, `:189–190`; `uart0.c:195–197`, `:219`; `am_sd_rpi4.c:41–45` | row B8 added and classified (execution); "two grains" → three; §0, §3.5, §3.6, §5 and the state row propagated |
+| B-2 | "`l1d_refill` 157–4,310" false: the record spans 149–746,825 (R0466 boot 2 prints `l1d_miss_per_1k_x100=2`) | a full sweep of `releases/**/*.txt,*.log` | range and outlier stated; the per-1,000 rate shown to round to zero even there (0.021) |
+
+### Conditions, all applied
+
+C-1 the reciprocal was silently anchored at the run's minimum 115 — the
+series (126, 124 ×5, 115, 117, 116, 123, 124, 123) stated and both ends
+computed: ≈ 8.3–9.1 % of speed, ≈ 33–41 % of headroom. C-2 DTP-7's "the
+ladder's R0375 guest" → "busy guest". C-3 "Two crossings" → "One crossing".
+C-4 B7's classification bullet now carries the cadence/duration split.
+
+### Minor, all applied
+
+M-1 the profiler cited to its stage (`main.c:3450`) and macros
+(`am_engine_profile.h:154–162`), not `put_milli`. M-2 the "every image"
+clause is at `main.c:564`, inside the cited `:562–564` — kept. M-3 the 312
+is `am_timing.h:113`, the 313 `:176–177`. M-4 the serial assert is `:229`
+alone. M-5 the release document's `:1943` → `:1944`. M-6 `boot.S:88–90`.
+M-7 ADR-0034 D3 and ADR-0052 D3 dropped from the Reads line and the release
+document.
+
+Revision 9 committed for attempt 9.
