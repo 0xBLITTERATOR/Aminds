@@ -36,9 +36,9 @@ force: Fable, recorded.
 
 ## Gates 1–3 — the analysis
 
-`docs/hal_execution_boundary.md`, revision 16 (revisions 1–15 failed
-attempts 1–15, `docs/gate2_blind_review.md`). Citation pass (DTP-3,
-DTP-6) over revision 16 — the list below is cumulative by revision; an
+`docs/hal_execution_boundary.md`, revision 17 (revisions 1–16 failed
+attempts 1–16, `docs/gate2_blind_review.md`). Citation pass (DTP-3,
+DTP-6) over revision 17 — the list below is cumulative by revision; an
 entry superseded by a later revision is struck there, not here —
 every line re-read at HEAD on 2026-09-23: `boot.S:24–32`, `:88`;
 `guest.c:340–345`, `:737`, `:826`, `:850–854`, `:915`, `:930`; `main.c:1014`,
@@ -96,7 +96,10 @@ error — never cited by the analysis); added at revision 14:
 `:2644–2645`, `:2715–2719`, `:2919–2920`; `guest.c:827`, `:846–848`;
 R0485 `:195`; `R0463…/uart_boot2_attempt3_written.txt:83–86`; the
 execution document `:666`, `:670`, `:708`, `:1003`;
-`research/RealTime_Fidelity_Recovery/PROMPT_2_Performance_Fidelity.md:151`.
+`research/RealTime_Fidelity_Recovery/PROMPT_2_Performance_Fidelity.md:151`;
+`main.c:2285`, `:2955` (the guard span; omitted from this list at
+revision 16); added at revision 17: `R0471…/docs/research_gate0.md:215–225`;
+`R0490…/docs/chipdep_ks_boot.txt:89`; the execution document `:998–1005`.
 
 ## Gate 2 — blind review
 
@@ -145,8 +148,11 @@ so the 10.4 points are a lower bound; R-PERF1's anchor predates R0483 and
 includes a 24.4 ms console stop; B6 reads the PC too); attempt 15 FAIL on revision 15 (1 B / 2 C / 5 M, all applied — the
 bring-up stages, HAL code that writes COLOR00 and elapses the machine
 itself before any guest runs, added as B9: R0485 §4's own row, which this
-release cites and had dropped); attempt 16 pending on revision 16.
+release cites and had dropped); attempt 16 FAIL on revision 16 (1 B / 2 C / 5 M, all applied — the
+28,300/s drain figure is R0471's from the R0446 busy guest, which its own
+record excludes from the Kickstart stage; I had called it "the Kickstart
+boot's"); attempt 17 pending on revision 17.
 
 ## Status
 
-Revision 16 written 2026-09-23 after attempt 15; attempt 16 pending.
+Revision 17 written 2026-09-23 after attempt 16; attempt 17 pending.

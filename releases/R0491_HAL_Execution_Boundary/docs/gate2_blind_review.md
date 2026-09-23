@@ -493,3 +493,26 @@ Sec. 6 quoted for the authority rule (`:666`, `:670`, `:708`), Sec. 10
 L2 hit dispositioned (no size stated).
 
 Revision 16 committed for attempt 16.
+
+## Attempt 16 — verdict FAIL (on revision 16; 1 blocking, 2 conditions, 5 minor; attempt-15 repairs confirmed; the inventory cross-checked against R0485 §4 — every HAL-side row accounted for)
+
+### Blocking, confirmed and applied in revision 17
+
+| id | finding | verified against | repair |
+|---|---|---|---|
+| B-1 | "28,300/s … the R0474-era figure for the Kickstart boot" — the figure is R0471's Gate 0 from R0446's timed busy guest, which that record excludes from the Kickstart stage in as many words; the Kickstart boot's own rate is ≈ 1,705 a field (`chipdep_ks_boot.txt:89`) | `R0471…/research_gate0.md:215–225`; `chipdep_ks_boot.txt:89` | re-attributed, the boot's rate given |
+
+### Conditions, both applied
+
+C-1 "a minority" was not derived from a 5.01 mean — restated as "not all,
+not shown to be none", share tagged [I]. C-2 exec doc `:1003` is the
+proposed external-event queue's consumer; the crossing rule is `:965`.
+
+### Minor, all applied
+
+M-1 `main.c:2285`, `:2955` listed. M-2 the throttle wait is B3′. M-3 the
+§3.3 parenthesis balanced. M-4 the B9 row cites the call (`:2715–2716`)
+and the comment separately. M-5 §0's four cadences vs §1's four inward
+grains distinguished.
+
+Revision 17 committed for attempt 17.

@@ -1,8 +1,8 @@
 # The HAL and the execution boundary — what the platform layer does to the temporal ownership the machine model has
 
-**DTP Research Release E (R0491), revision 16 — 2026-09-23** (revision 1
+**DTP Research Release E (R0491), revision 17 — 2026-09-23** (revision 1
 failed its blind review on 7 blocking findings, revision 2 on 4,
-revision 3 on 3, revision 4 on 2, revision 5 on 2, revision 6 on 3, revision 7 on 3, revision 8 on 2, revision 9 on 2, revision 10 on 1, revision 11 on 2, revision 12 on 1, revision 13 on 3, revision 14 on 2, revision 15 on 1 —
+revision 3 on 3, revision 4 on 2, revision 5 on 2, revision 6 on 3, revision 7 on 3, revision 8 on 2, revision 9 on 2, revision 10 on 1, revision 11 on 2, revision 12 on 1, revision 13 on 3, revision 14 on 2, revision 15 on 1, revision 16 on 1 —
 `docs/gate2_blind_review.md`; the largest reversed the release's one
 "LIMITS" verdict — the line ceiling on Denise's run is the machine
 model's, not the HAL's; revision 3 corrected the ladder's environment,
@@ -35,7 +35,9 @@ the 10.4 points are a lower bound on the HAL — and disclosed the R-PERF1
 anchor's pre-R0483 console stop; revision 16 added the bring-up stages
 — HAL code that writes COLOR00 into the chipset and elapses the machine
 itself before the guest runs — which R0485's own table had and I had
-dropped). Model in force this
+dropped; revision 17 re-attributed the 28,300/s drain figure to the R0446
+busy guest its own record names, and gave the Kickstart boot's rate from
+R0490's capture). Model in force this
 session: Fable (read from the session, not assumed; a research release runs
 on the main session under the Gate Model Policy — recorded per rule 14).
 Evidence classes as the brief defines them: **[M]** measured (run named,
@@ -193,12 +195,12 @@ boundary, at what cadence, and where:
 | B2 | the audio sample | every 64 clocks, 1,106.6 a frame with LACE clear (70,824 / 64), synchronously inside `enter_one_cck` | `am_bus.c:220–222` (`cck % 64 == 0`) → `audio->on_sample` → the ring (`am_audio_rpi4.c`) | one stereo pair | machine → platform |
 | B3 | the field, after the step | once per frame | `guest.c:850–854` (`on_field`) → `ks_field` (`main.c:2192`) | OUT: `gov_field_paced` → `gov_present_gated` (reading `timing.lace`/`lof`, `main.c:1059–1060`) (the flip and the clean — per present, per pair under LACE, R0488) and the elastic controller's step; the LEAD read; IN: `kbd_input_poll` once more, then `am_kbd_model_tick(AM_KS_FIELD_US)` and `am_pointing_model_field` (the models advance the CIA and port seams — the field is where input becomes machine-visible), `/KBRST` (R0475), the disk change `am_disk_select_take` → `ks_disk_swap` (`main.c:2116`; DSKCHANGE into the machine, a card stop of its own), the storage write-through `ks_write_through` at a stop point (ADR-0059 D3/A2) | both ways |
 | B3′ | the throttle wait | every iteration of `gov_field_paced`'s wait loop, while machine time stands still | `main.c:1136–1144` → `am_audio_rpi4_drain` (`:1144`) | the audio producer: on the DMA path this call refills freed segments (the FIFO is 64 words ≈ 577 µs, ADR-0056 R-AD3; 144 µs is the polled fallback's rule — `:1140–1143`), and the wait lasts milliseconds | platform ↔ platform |
-| B4 | every 32nd step | `DRAIN_EVERY` (`guest.c:345`) — `steps / 32`, workload-dependent: ≈ 166 a field on the heavy demo, ≈ 2,113 on the Kickstart screen (B5's step counts; `main.c:1944`'s "about 28,300 times a second, 566 per field" is the R0474-era figure for the Kickstart boot) | `guest.c` → `ks_drain` (`main.c:1952–1962`) | `audio_drain_cb` (the ring → the DMA chain's free segments — the producer, `guest.c:340–344`), `kbd_input_poll` (UART0 RX → the bridge → `am_kbd_post_event` / `am_pointing_post` — **writes into the two input models' queues**, `kbd_input.c:43–78`, `:109–115`), `uart0_tx_drain` (the console's ring → the wire) | platform → the models' queues; platform ↔ platform |
+| B4 | every 32nd step | `DRAIN_EVERY` (`guest.c:345`) — `steps / 32`, workload-dependent: ≈ 166 a field on the heavy demo, ≈ 2,113 on the Kickstart screen (B5's step counts; `main.c:1944`'s "about 28,300 times a second, 566 per field" is R0471's Gate 0 figure from R0446's timed BUSY guest — 906,800 steps/s, `R0471…/docs/research_gate0.md:215–221` — which that record itself excludes from the Kickstart stage, `:223–225`; the shipped Kickstart workload's rate is ≈ 1,705 a field on the boot, `chipdep_ks_boot.txt:89`'s 54,573 steps a frame, and ≈ 2,113 on the screen) | `guest.c` → `ks_drain` (`main.c:1952–1962`) | `audio_drain_cb` (the ring → the DMA chain's free segments — the producer, `guest.c:340–344`), `kbd_input_poll` (UART0 RX → the bridge → `am_kbd_post_event` / `am_pointing_post` — **writes into the two input models' queues**, `kbd_input.c:43–78`, `:109–115`), `uart0_tx_drain` (the console's ring → the wire) | platform → the models' queues; platform ↔ platform |
 | B5 | the step | every `am_machine_step` — heavy 5,318 a frame, KS screen 67,611 (the captures' `steps` over 1,000 frames, `chipdep_demo_heavy.txt:2`, `chipdep_ks_screen.txt:2`) | the loop body from `guest.c:826` | reads: `cpu.pc` (`:826`, consumed on the failure path), `timing.cck` before and after (`:827`, `:846–848`), `timing.frame` (`:850`), CIA-A's LED pin (`:915`, per step because the ROM's 15-clock pulse would escape a sparser sampler — R0485 §4's loop row) | reads only |
 | B6 | the status line | every 5 s of machine time (`KS_STATUS_CCK`, `guest.c:737`) | `guest.c:930` ff. → `ks_on_status` (`main.c`) | the line's characters into the console's transmit ring (a copy since R0483, `uart0.c:83–100`: a print used to spin 32.8 ms with no clock advancing) — 378 bytes at R0483 (`uart0.c:85–86`), more since R0489's `aw:` block (`main.c:1731` ff.) and the keyboard counters — the current length unmeasured (R0489 discloses ≈ 70 more characters, ≈ 6 ms per 5 s on a polled UART, `main.c:1724–1725`) — **and one mailbox round-trip** for the SoC's temperature and throttle flags (`am_fb_rpi4_query_health` at `main.c:1832`; the header `:1696–1701`), the wait hook (B8) running while it spins; READS of machine state to fill it: `timing.frame`, `cpu.pc`, `chipset.dmacon`, `bplcon0`, `den_color[0]`, the disk counters, `drive.motor/cyl/side/trk_dirty/chng`, `dsk_active`/`dsk_len` (`guest.c:944–1010`; R0485 §4's status-line row, `:197`) | machine → platform (the reads); platform only (the print) |
 | B7 | the stop points | every field, when a committed track's sectors are pending — `ks_write_through` is `ks_field`'s last statement (`main.c:2282`; ADR-0059 A2: "WRITE-THROUGH REPLACES THE SCHEDULE … within one field", `0059:1346–1348`; the periodic write-back kept as a backstop, `:1385–1386`) — and at a disk change | `ks_write_through`, `ks_disk_swap` | card I/O with machine time stopped (the write-through decides on the medium's `generation` and the retry's frame test, `main.c:2003`, `:2012–2014`; the writes-quiet predicate `ks_quiet`, `:1350–1360`, installed at `:1591`, belongs to the periodic write-back backstop, `am_storage_rpi4.c:892–907`, not to the write-through); `gov_prime` (`main.c:1014`) re-anchors after a stop of a field or longer (`main.c:2089–2090`), a shorter one is absorbed | platform only; machine time does not advance |
 | B8 | the wait hook | on the spins of a platform wait, while machine time stands still: the framebuffer's clean (every 1,024 cache lines, `am_fb_rpi4.c:160–163`) and its mailbox waits (`:180–181`, `:189–190`), the console's transmit stall (`uart0.c:195–197`) and flush (`:219`), and every status poll and every block of a card transfer (`am_sd_rpi4.c:41–45` via `sd_hook`; "up to 5 s of it", `main.c:2802–2805`) | `hal_wait_cb` (`main.c:313–317`), installed at `main.c:2794`, `:2798`, `:2806` in every image whose PWM audio init succeeded (`if (au_status == 0)`, `:2783`) | `audio_drain_cb` (the producer, first) and `kbd_input_poll` — **input posted into the two models' queues** at a third site and cadence, one that carries no machine time | platform → the models' queues; platform ↔ platform |
-| B9 | the bring-up stages (before any guest runs) | R0436's framebuffer stage: a COLOR00 write per published line and `am_bus_elapse(…, 1u, …)` per colour clock (`main.c:2715–2719`); R0438's audio stage: `am_bus_elapse(…, 64u, …)` per sample (`:2919–2920`) — in every image, Kickstart included (no `AMINDS_KICKSTART` guard between `main.c:2285` and `:2955`; the Kickstart capture ran them, `R0463…/uart_boot2_attempt3_written.txt:83–86`) | HAL code owning the clock advance itself, outside `am_machine_step`; the register write through the real decode `am_chipset_custom_write_offset` (`:2644–2645`) | a Denise input from OUTSIDE the model (COLOR00 — Denise's flush site 1, R0485 §4's row, `:195`), and machine time advanced by the HAL | platform → machine (a register write and the clock itself) |
+| B9 | the bring-up stages (before any guest runs) | R0436's framebuffer stage: a COLOR00 write per published line and `am_bus_elapse(…, 1u, …)` per colour clock (`main.c:2715–2719`); R0438's audio stage: `am_bus_elapse(…, 64u, …)` per sample (`:2919–2920`) — in every image, Kickstart included (no `AMINDS_KICKSTART` guard between `main.c:2285` and `:2955`; the Kickstart capture ran them, `R0463…/uart_boot2_attempt3_written.txt:83–86`) | HAL code owning the clock advance itself, outside `am_machine_step`; the register write through the real decode `am_chipset_custom_write_offset` (the call `:2715–2716`; the stage's own statement of intent `:2644–2645`) | a Denise input from OUTSIDE the model (COLOR00 — Denise's flush site 1, R0485 §4's row, `:195`), and machine time advanced by the HAL | platform → machine (a register write and the clock itself) |
 
 One crossing is not in the shipped image and is named so it is not
 missed: the bus trace hook (`am_bus_t.trace`, `include/aminds/am_bus.h:524`, attached by `am_bus_trace_attach`, `:772` — the shipped HAL never attaches it; the machine tests, `tests/bench/bench_trace_hook_cost.c` and the R0487/R0490 host tools do). The ARM PMU block is NOT such a crossing: every image prints it once
@@ -217,7 +219,8 @@ the Kickstart screen (B5's step counts), and one colour clock per step
 under STOP (§3.4); B3′ and B8 run only while machine time stands still.
 **No HAL code runs inside `am_chipset_tick`**: the machine model calls out
 only through the two sinks and the trace hook. What crosses INTO the
-machine does so at four grains: the models' queues at the drain (B4,
+machine does so at four grains (a different four from §0's cadences,
+which count both directions while a guest runs): the models' queues at the drain (B4,
 platform data queued, not yet machine-visible), the same queues from the
 wait hook (B8 — at the platform's own pace, carrying no machine time),
 the models' seams at the field (B3, where it becomes visible to the CIA
@@ -403,7 +406,7 @@ call's local; R0490 §3.6's flush set names a CPU read of AUDxPT/AUDxDAT
 (`:760`), a register, never a sample (its "no cross-participant RAW or
 WAR involving audio in any window", `:752–753`, is about the DMA-side
 sample DATA in chip RAM — corroboration for the inputs, not for the pair); the mixed pair exists only in `am_chipset_audio_output`'s result
-for the sink, `am_bus.c:220–239`, and is no machine register), so a
+for the sink, `am_bus.c:220–239`, and is no machine register — so a
 producer running on
 another core could deposit a pair up to that much late without a
 machine-visible effect — the premise a Class D audio form would rest on,
@@ -422,7 +425,7 @@ never writes it — except through the /KBRST machine
 reset of §3.1's carve-out (`main.c:2224–2225` → `am_machine_reset` →
 `am_cpu_reset`, `am_machine.c:203`), which re-enters the CPU from its reset
 vectors together with everything else. The governor's throttle wait between fields
-(B3) idles the whole machine, CPU included, which holds Amiga time and
+(B3′) idles the whole machine, CPU included, which holds Amiga time and
 changes no instruction's timing (ADR-0052 D1: time fidelity is the
 machine's, the wait is outside it). Nothing here touches the CPU's Class A.
 [D]
@@ -443,8 +446,9 @@ demo (B5). R0487 measured the model's side of that step machinery at
 reads and the drain's three calls at that cadence — has no measurement in
 the record, host or board (the ladder runs the 854-byte busy guest, whose 5.01 clocks a step —
 `steps=26885971 cck=134784170`, `uart_rtf3_after.txt:200`, against STOP's
-one clock, `am_machine.c:406` — make STOP steps a minority there, not
-shown to be none [D]). It is entered with DTP-7 as the second unmade item: owner the
+one clock, `am_machine.c:406` — show STOP steps are not all of them, and
+not shown to be none; a mean of 5.01 bounds their share only against an
+assumed non-STOP step length [D for the mean, I for any share]). It is entered with DTP-7 as the second unmade item: owner the
 first release that instruments the Kickstart loop on the board, trigger
 any candidate in G that touches the step cadence. The hand-off
 measurement is **not made** either: §4.2 explains why it cannot be on the
@@ -602,8 +606,10 @@ The execution document (proposed, not ratified) constrains the shape
 twice. **Sec. 6** forbids a worker from independently advancing machine TIME
 (`:662`): it receives an Immutable Work Description and returns Derived
 Output (`:666`, `:670`), never becoming an alternative authority (`:708`);
-that Core 0 is the consumer of what crosses back is Sec. 10's rule
-(`:1003`).
+that anything crossing back passes a deterministic event boundary is
+Sec. 10's rule (`:965`; its `:998–1005` queue, whose "consumer is Core 0",
+`:1003`, is the PROPOSED external-event queue, not a compute worker's
+output).
 **Sec. 6.1** adds: *"Core 0 never waits for a worker … A worker that misses
 its deadline degrades output; it must be structurally impossible for it to
 degrade history"* (`:713–720`). **Sec. 10** requires every event crossing
