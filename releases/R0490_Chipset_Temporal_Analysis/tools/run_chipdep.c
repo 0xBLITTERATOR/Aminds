@@ -84,7 +84,7 @@ static unsigned who_read_mask(uint32_t a){
  * address stays put). Resolved this way: `resolved_amb`; still ambiguous
  * (none or several moved): counted and excluded. */
 static unsigned long long resolved_amb; static unsigned long long both_moved; static unsigned long long resolved_to[P_N];
-static unsigned sub_line_printed;   /* every cross-participant event within a line is printed with its clock (capped) */
+static unsigned sub_line_printed, sub_line_total;   /* every cross-participant event within a line is printed with its clock (cap 4096; the total is printed regardless) */
 static uint8_t resolve_late(const ev_t *e){
     unsigned moved=0u, n=0u; uint8_t who=P_AMB;
     if ((e->mask>>P_BPL)&1u) { if ((m.chipset.bpl_pt[e->bpl_i]&0x7FFFFu)!=e->addr) { moved|=1u<<P_BPL; } }
@@ -139,7 +139,7 @@ static void note_read(uint8_t who, uint32_t a, uint64_t cck){
     if (who==P_BLT && lw_valid[w] && lw_who[w]==P_BLT) { uint64_t d=cck-lw_cck[w]; selfraw[bucket(d)]++; if (selfraw_min==0||d<selfraw_min) selfraw_min=d?d:1; }
     /* an unresolved read (P_AMB) takes part in RAW as reader "amb" and STAMPS the word (rev 4/5), so nothing it touches is dropped */
     if (lw_valid[w] && lw_who[w]!=who) { uint64_t d = cck - lw_cck[w]; int b=bucket(d); raw[lw_who[w]][who][b]++; if (rawmin[lw_who[w]][who]==0 || d<rawmin[lw_who[w]][who]) rawmin[lw_who[w]][who]=d?d:1;
-        if (d<=227u && sub_line_printed<64u) { sub_line_printed++; printf("sub-line RAW %s->%s d=%llu addr=%05X cck=%llu\n", pname[lw_who[w]], pname[who], (unsigned long long)d, a, (unsigned long long)cck); } }
+        if (d<=227u) { sub_line_total++; if (sub_line_printed<4096u) { sub_line_printed++; printf("sub-line RAW %s->%s d=%llu addr=%05X cck=%llu\n", pname[lw_who[w]], pname[who], (unsigned long long)d, a, (unsigned long long)cck); } } }
     lr_cck[w]=cck; lr_who[w]=who; lr_valid[w]=1;
 }
 static uint8_t g_wkind;   /* the current write's kind, for the sub-line log */
@@ -147,7 +147,7 @@ static void note_write(uint8_t who, uint32_t a, uint64_t cck){
     uint32_t w = a>>1; nwrite[who]++;
     if (who==P_AMB) return;
     if (lr_valid[w] && lr_who[w]!=who) { uint64_t d = cck - lr_cck[w]; int b=bucket(d); war[lr_who[w]][who][b]++; if (warmin[lr_who[w]][who]==0 || d<warmin[lr_who[w]][who]) warmin[lr_who[w]][who]=d?d:1;
-        if (d<=227u && sub_line_printed<64u) { sub_line_printed++; printf("sub-line WAR %s->%s d=%llu addr=%05X cck=%llu write=%s%s\n", pname[lr_who[w]], pname[who], (unsigned long long)d, a, (unsigned long long)cck, (g_wkind&1u)?"blt_d_addr":((g_wkind&2u)?"blt_pt[3]":"-"), (g_wkind&4u)?" LINE":""); } }
+        if (d<=227u) { sub_line_total++; if (sub_line_printed<4096u) { sub_line_printed++; printf("sub-line WAR %s->%s d=%llu addr=%05X cck=%llu write=%s%s\n", pname[lr_who[w]], pname[who], (unsigned long long)d, a, (unsigned long long)cck, (g_wkind&1u)?"blt_d_addr":((g_wkind&2u)?"blt_pt[3]":"-"), (g_wkind&4u)?" LINE":""); } } }
     lw_cck[w]=cck; lw_who[w]=who; lw_valid[w]=1;
 }
 /* The phase comes from the Copper's own state AT the fetch (recorded in the
@@ -206,6 +206,7 @@ int main(int argc, char **argv){
     }
     {
         unsigned long long cck=m.timing.cck-cck0; double nf=(double)(frames-from); int a,b,k;
+        printf("sub-line events (<= 227 clocks, cross-participant, RAW+WAR): total=%u printed=%u\n", sub_line_total, sub_line_printed);
         printf("frames %u-%u: cck=%llu steps=%llu trace_dropped=%llu dma_overflow=%llu unknown_reads=%llu unknown_writes=%llu ambiguous_reads=%llu (after %llu resolved at the step's end by pointer movement — to bpl %llu, cop %llu, spr %llu, aud %llu, dsk %llu, blt %llu; %llu of the residue had both pointers moved) ambiguous_writes=%llu cpu_byte_chip_accesses(excluded from the tables)=%llu\n", from, frames, cck, steps, dropped, dma_overflow, unk_read, unk_write, amb_read, resolved_amb, resolved_to[P_BPL], resolved_to[P_COP], resolved_to[P_SPR], resolved_to[P_AUD], resolved_to[P_DSK], resolved_to[P_BLT], both_moved, amb_write, cpu_byte_chip);
         printf("ambiguous pairs:"); for(a=0;a<P_N;a++) for(b=0;b<P_N;b++) if(amb_pair[a][b]) printf(" %s/%s=%llu", pname[a], pname[b], amb_pair[a][b]); printf("\n");
         printf("DMACONR reads per frame by blitter state (sampled at the step's end): busy&BZERO=1 %.1f, busy&BZERO=0 %.1f, idle %.1f (raw %llu / %llu / %llu); CPU writes to $040-$074 in a step busy at both ends: %.2f per frame; BLTSIZE writes raw: CPU %llu, Copper %llu; DMACON ($096) writes while busy: CPU %llu (step busy at both ends), Copper %llu\n", dmaconr_busy_zero1/nf, dmaconr_busy_zero0/nf, dmaconr_idle/nf, dmaconr_busy_zero1, dmaconr_busy_zero0, dmaconr_idle, blt_reg_wr_busy/nf, bltsize_wr_cpu, bltsize_wr_cop, dmacon_wr_busy_cpu, dmacon_wr_busy_cop);

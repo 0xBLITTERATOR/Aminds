@@ -1,3 +1,4 @@
+sub-line events (<= 227 clocks, cross-participant, RAW+WAR): total=0 printed=0
 frames 9250-10250: cck=70824015 steps=5318016 trace_dropped=0 dma_overflow=0 unknown_reads=0 unknown_writes=0 ambiguous_reads=0 (after 0 resolved at the step's end by pointer movement — to bpl 0, cop 0, spr 0, aud 0, dsk 0, blt 0; 0 of the residue had both pointers moved) ambiguous_writes=0 cpu_byte_chip_accesses(excluded from the tables)=10429
 ambiguous pairs:
 DMACONR reads per frame by blitter state (sampled at the step's end): busy&BZERO=1 48.2, busy&BZERO=0 848.2, idle 118.4 (raw 48196 / 848201 / 118375); CPU writes to $040-$074 in a step busy at both ends: 0.00 per frame; BLTSIZE writes raw: CPU 99084, Copper 0; DMACON ($096) writes while busy: CPU 89 (step busy at both ends), Copper 0

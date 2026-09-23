@@ -62,6 +62,30 @@ sub-line WAR cpu->blt d=20 addr=02060 cck=67965451 write=blt_d_addr
 sub-line WAR cpu->blt d=26 addr=02D20 cck=67982325 write=blt_d_addr
 sub-line WAR cpu->blt d=26 addr=02060 cck=70356052 write=blt_d_addr
 sub-line WAR cpu->blt d=19 addr=04AE0 cck=70390911 write=blt_d_addr
+sub-line WAR cpu->blt d=26 addr=02060 cck=71704438 write=blt_d_addr
+sub-line WAR cpu->blt d=26 addr=02060 cck=73101426 write=blt_d_addr
+sub-line WAR cpu->blt d=21 addr=02060 cck=87783393 write=blt_d_addr
+sub-line WAR cpu->blt d=26 addr=02060 cck=89506630 write=blt_d_addr
+sub-line WAR cpu->blt d=26 addr=039E0 cck=89532070 write=blt_d_addr
+sub-line WAR cpu->blt d=19 addr=02060 cck=90574638 write=blt_d_addr
+sub-line WAR cpu->blt d=20 addr=02060 cck=94068136 write=blt_d_addr
+sub-line WAR cpu->blt d=26 addr=024A0 cck=94079842 write=blt_d_addr
+sub-line WAR cpu->blt d=19 addr=02060 cck=95298731 write=blt_d_addr
+sub-line WAR cpu->blt d=26 addr=03160 cck=95318183 write=blt_d_addr
+sub-line WAR cpu->blt d=26 addr=02060 cck=96299010 write=blt_d_addr
+sub-line WAR cpu->blt d=26 addr=02060 cck=97683222 write=blt_d_addr
+sub-line WAR cpu->blt d=26 addr=02060 cck=99326001 write=blt_d_addr
+sub-line WAR cpu->blt d=26 addr=04260 cck=99355716 write=blt_d_addr
+sub-line WAR cpu->blt d=26 addr=02060 cck=101117505 write=blt_d_addr
+sub-line WAR cpu->blt d=26 addr=028E0 cck=101131782 write=blt_d_addr
+sub-line WAR cpu->blt d=26 addr=02060 cck=102152593 write=blt_d_addr
+sub-line WAR cpu->blt d=26 addr=04260 cck=102182308 write=blt_d_addr
+sub-line WAR cpu->blt d=21 addr=02060 cck=103822759 write=blt_d_addr
+sub-line WAR cpu->blt d=20 addr=03160 cck=103840255 write=blt_d_addr
+sub-line WAR cpu->blt d=22 addr=02060 cck=104788882 write=blt_d_addr
+sub-line WAR cpu->blt d=26 addr=02060 cck=106053118 write=blt_d_addr
+sub-line WAR cpu->blt d=19 addr=028E0 cck=106067388 write=blt_d_addr
+sub-line events (<= 227 clocks, cross-participant, RAW+WAR): total=87 printed=87
 frames 500-1500: cck=70824001 steps=54572826 trace_dropped=0 dma_overflow=0 unknown_reads=0 unknown_writes=0 ambiguous_reads=3 (after 28 resolved at the step's end by pointer movement — to bpl 28, cop 0, spr 0, aud 0, dsk 0, blt 0; 2 of the residue had both pointers moved) ambiguous_writes=0 cpu_byte_chip_accesses(excluded from the tables)=7229
 ambiguous pairs: bpl/blt=3
 DMACONR reads per frame by blitter state (sampled at the step's end): busy&BZERO=1 23.3, busy&BZERO=0 3.0, idle 3.4 (raw 23328 / 3006 / 3353); CPU writes to $040-$074 in a step busy at both ends: 0.00 per frame; BLTSIZE writes raw: CPU 1144, Copper 0; DMACON ($096) writes while busy: CPU 0 (step busy at both ends), Copper 0

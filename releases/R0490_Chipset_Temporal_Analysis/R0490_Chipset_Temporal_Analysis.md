@@ -31,8 +31,8 @@ Gate Model Policy's common case (model in force: Fable, recorded).
 
 ## Gate 1–3 — the analysis
 
-`docs/chipset_temporal_analysis.md`, revision 6, with the five captures in
-`docs/chipdep_*.txt` (revision 6's instrument). **Citation pass (DTP-3):**
+`docs/chipset_temporal_analysis.md`, revision 7, with the five captures in
+`docs/chipdep_*.txt` (revision 7's instrument). **Citation pass (DTP-3):**
 every line number in the current revision was re-read at HEAD on 2026-09-23 before it
 went to review — `am_chipset.c:1070`, `:6690–6732`, `:6829`, `:7025`,
 `:7141–7146`, `:7259–7260`, `:7316–7345`, `:7339–7349`, `:7395–7422`;
@@ -79,8 +79,16 @@ the matrix fields missing on four participants; 42 blitter reads pushed
 through the Copper decoder). Revision 6: raw counts on every bucket, the
 sub-line write's kind logged, BLTSIZE and DMACON-while-busy counted, the
 Copper decoded only when the read is the Copper's; every participant given
-all eleven fields. Attempt 6 pending.
+all eleven fields. Attempt 6 on revision 6: FAIL (7 B / 3 C / 5 M — §1
+still described the ungated Copper decode; the sub-line log was capped at
+64 with 87 events in the boot window, and §3.5 counted 17 of them; §3.11's
+density omitted the two DMA writers; INTREQ 1–3 against 1.5/7.2/1.5; the
+audio flush set's count; 99 "larger than" 118). Revision 7: the log
+uncapped in practice (4,096) with a printed total; the text counts all 87;
+the register-path density with audio and sprite DMA words (1,172 on
+heavy); the third attribution failure mode named with two corroborations.
+Attempt 7 pending.
 
 ## Status
 
-Revision 6 written 2026-09-23; blind review attempt 6 pending.
+Revision 7 written 2026-09-23; blind review attempt 7 pending.

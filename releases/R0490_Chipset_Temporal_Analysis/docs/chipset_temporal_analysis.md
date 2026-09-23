@@ -1,11 +1,10 @@
 # Chipset temporal analysis — Agnus, the DMA grid, the Copper, the sprites, the blitter, Paula, the CIAs, and how they couple
 
-**DTP Research Release D (R0490), revision 6 — 2026-09-23** (revisions
-1–5 failed their blind reviews on 7, 6, 5, 6 and 5 blocking findings,
+**DTP Research Release D (R0490), revision 7 — 2026-09-23** (revisions
+1–6 failed their blind reviews on 7, 6, 5, 6, 5 and 7 blocking findings,
 `docs/gate2_blind_review.md`; the instrument and this text were revised
-each time — revision 6's instrument prints raw counts for every bucket,
-the kind of every sub-line write, BLTSIZE and DMACON-while-busy counts,
-and decodes a Copper fetch only when the step's end left it the Copper's). Model in force this
+each time — revision 7's instrument logs every sub-line event, 87 on the
+boot window, with a printed total, and this text counts them all). Model in force this
 session: Fable (read from the session, not assumed; the Gate Model Policy's
 default for a research release is the main session — recorded per rule 14).
 Evidence classes as the brief defines them: **[M]** measured (run named),
@@ -109,16 +108,18 @@ of planes 3–5 on a two-plane display). An address still matching **two**
 engines' pointers is resolved **at the step's end by pointer movement**:
 the one candidate whose pointer moved off the address is the reader. That
 rule has a stated bias — an engine that does not advance its pointer on a
-fetch (line mode's C pointer moves only when the pixel leaves the word,
-`am_chipset.c:7066–7107`; an A/B fetch under a modulo that re-reads the
-word) is rejected against one that does — and it decided 483 reads on
+fetch (line mode's C pointer moves only when the pixel leaves the word or
+the line steps vertically, `am_chipset.c:7066–7107` — the horizontal case
+at `:7066–7099`, the BLTCMOD step at `:7100–7106`; an A/B fetch under a
+modulo that re-reads the word) is rejected against one that does — and it decided 483 reads on
 4-plane, **all to the blitter** (the stale loser there is a `bpl_pt`), and
 28 on KS boot, all to the bitplane (the instrument prints the destination
 of every resolution). **Unresolved, counted, and taking part in the tables
 as the reader "`amb`" (stamped on the word, in RAW and in WAR): heavy 0,
 4-plane 0, intro 0, KS screen 0, KS boot 3 reads in 1,000 frames**
-(`bpl/blt`, two of them with both pointers moved). The instrument prints
-every sub-line event with its clock and address: the three are at `$0C5B8`,
+(`bpl/blt`, two of them with both pointers moved). The instrument logs
+every sub-line event with its clock and address (87 in this window, all
+printed): the three are at `$0C5B8`,
 `$09458` and `$0E688`, each followed by the blitter's D write of the same
 word (row `amb → blt`; the log names the write's kind): `$09458` and
 `$0E688` **3 clocks** later through `blt_pt[3]` with BLTCON1 LINE set —
@@ -134,11 +135,22 @@ three unresolved reads were the blitter's own C fetches, and the display's
 fetch came after the write: the beam race is the 8-clock RAW, not these. (Revision 1 attributed such reads to the
 bitplane and reported a 3-clock WAR; revisions 2–3 dropped them, which hid
 the stamp — attempt 2 B-5, attempt 3 B-4; revision 4 said "each 3 clocks"
-and "all to the bitplane" — attempt 4 B-1, B-2.) The Copper decode follows every fetch at `cop_pc` whatever
-the ambiguity, so the IR1/IR2 phase is the Copper's own (KS screen's one
+and "all to the bitplane" — attempt 4 B-1, B-2.) The Copper decode takes every fetch at `cop_pc` that the
+step's end did not resolve to ANOTHER engine (the 42 `cop/blt` reads on
+4-plane and 4 on KS boot that went to the blitter are not decoded), and its
+IR1/IR2 phase is the Copper's own state at the fetch; an ungated decode
+gives the same MOVE/WAIT/SKIP counts in all five windows, so the gate
+changes nothing here and is right by construction (KS screen's one
 ambiguous read a frame, at vpos 12 outside the display window, is the
 Copper's fetch at a `cop1lc` a stale `bpl_pt` equalled; the BPU rule now
-removes it before resolution). Unknown (matching nothing): **0 reads, 0
+removes it before resolution). **A third failure mode is undetectable by
+construction: exactly one pointer matched and it was the wrong engine's.**
+Two corroborations from the captures bound it: the Copper's chip-RAM
+reads are exactly 2 × (MOVE + WAIT) in every window (10 / 34 / 2 / 120 /
+118 against 5 / 17 / 1 / 60 / 59 instructions), and KS screen's 20,480
+bitplane reads are exactly 2 planes × 40 words × 256 lines of a hires
+Workbench — the two engines whose fetch counts have an independent
+derivation both reconcile to the word. Unknown (matching nothing): **0 reads, 0
 writes** in every window. The busy measure is **step-granular**: the
 clocks of steps that began and ended busy. The instrument counts
 **accesses**, not obtained slots: an IDLE slot of the template
@@ -169,9 +181,11 @@ the same windows as R0484/R0485/R0487 where they exist):
 | **KS boot** | Kickstart 1.3 + Wb13_1.adf | 500–1500 | the boot: disk, blitter line mode and area, the CPU drawing |
 
 Captures: `docs/chipdep_{demo_heavy,demo_4plane,demo_intro,ks_screen,ks_boot}.txt`
-(revision 5's instrument; the sub-line buckets print their raw counts,
-every sub-line event is logged with its clock, and the register categories
-are totalled exactly rather than summed from rounded cells).
+(revision 7's instrument; every bucket prints its raw count, every
+sub-line event is logged with its clock and kind — 87 on the boot window,
+none elsewhere, the total printed regardless of the 4,096-line cap — and
+the register categories are totalled exactly rather than summed from
+rounded cells).
 
 ## 2. What was measured [M, host]
 
@@ -189,15 +203,20 @@ are totalled exactly rather than summed from rounded cells).
 50,809 chip-RAM accesses a frame (blitter 38,102, bitplane 12,144, audio
 553, Copper 10) and the CPU is granted 11,588 cycles on top (this
 release's own bus-trace count; R0487 §5's table, `:242`, gives the same
-workload as one grant per 6.11 clocks, 70,824 / 6.11 ≈ 11,592): **the bus is saturated**, which is why the CPU's cycles
-cost it at least 26.8 % stolen clocks (R0487 §5 `:259` — a lower bound,
-its counter runs only while a CPU access is pending).
+workload as one grant per 6.11 clocks, 70,824 / 6.11 ≈ 11,592): 62,397
+accesses and cycles in 70,824 clocks, **88 % — the bus is close to
+saturation [I: accesses, not obtained slots, are what the instrument
+counts; the IDLE slots of the blitter's template hold the bus too, so the
+true occupancy is higher and unmeasured here]**, which is why the CPU's
+cycles cost it at least 26.8 % stolen clocks (R0487 §5 `:259` — a lower
+bound, its counter runs only while a CPU access is pending).
 
 ### 2.2 Distances between participants — the RAW / WAR tables
 
 **RAW: X wrote a word, Y read it next.** Per frame, with the minimum
 distance in colour clocks (rows with fewer than 0.05 events a frame
-omitted; the captures carry them all):
+omitted except the `amb → blt` residue, kept because §1 discusses it; the
+captures carry them all):
 
 | window | pair | per frame | min | ≤ 1 line | ≤ 10 lines | ≤ frame | > frame |
 |---|---|---|---|---|---|---|---|
@@ -206,7 +225,7 @@ omitted; the captures carry them all):
 | 4-plane | blt → bpl | 6,390 | 101,002 | 0 | 0 | 0 | 6,390 |
 | KS boot | **blt → bpl** | 19,929 | **8** | 14 events in 1,000 frames (3 at ≤ 16, 2 at ≤ 64, 9 at ≤ 227) | 2.8 | 49 | 19,877 |
 | KS boot | blt → cpu | 304 | 812 | 0 | 4.1 | 296 | 4 |
-| KS boot | cpu → spr | 35 | 20,289 | 0 | 0 | 0 | 35 |
+| KS boot | cpu → spr | 35 | 20,289 | 0 | 0 | <0.05 (8 events) | 35 |
 | KS boot | cpu → blt | 3.7 | 1,224 | 0 | 2.1 | 1.6 | 0 |
 | KS boot | cpu → bpl | 0.2 | 1,170 | 0 | <0.05 | <0.05 | 0.2 |
 | KS boot | cpu → cop | 82 | 16,569 | 0 | 0 | 0.1 | 82 |
@@ -270,7 +289,7 @@ $096–$09E), rounded here to the nearest unit:
 
 | window | CPU register writes | Copper MOVEs (of which to < $080, CDANG-gated) | CPU register reads |
 |---|---|---|---|
-| heavy | **615** — blitter 600 (99 × {BLTCON0, BLTAPTH/L, BLTDPTH/L, BLTSIZE}), audio 9, COLOR 2, INT/DMA 2, COP1LC 2 | 4 — BPL1/2PTH/L; 1 WAIT | **DMACONR 1,015**, VPOSR/VHPOSR 650 |
+| heavy | **615** — blitter 600 (99 × {BLTCON0, BLTAPTH/L, BLTDPTH/L, BLTSIZE} = 595, the rest BLTCON1/AFWM/ALWM/AMOD/DMOD once a frame), audio 9, COLOR 2, INT/DMA 2, COP1LC 2 | 4 — BPL1/2PTH/L; 1 WAIT | **DMACONR 1,015**, VPOSR/VHPOSR 650 |
 | 4-plane | 69 (68.7) — blitter 44, audio 9, COLOR 7, INT/DMA 8 (INTREQ $09C 7.2), COP1LC 1 | 14 — BPLPT 8, BPL1MOD/BPL2MOD 6; 3 WAIT | VPOSR/VHPOSR 613, INTREQR 6.7 |
 | intro | 18 (18.1) — audio 8 (8.3), BPLPT 8, INT/DMA 2 | 0; 1 WAIT | VPOSR 1 |
 | KS screen | 13 — INTENA $09A 8.6, INTREQ 1, POTGO 1, COP2LCH/L 2 | **54** — COLOR 21, sprite pointers 16, BPLPT 5, BPLCON0/1/2, DIWSTRT/STOP, DDFSTRT/STOP, BPL1/2MOD 11, COPJMP2 1; 6 WAIT; **none below $080** | 5 (VHPOSR, JOY0DAT, POTGOR, INTENAR, INTREQR, 1 each) |
@@ -290,8 +309,8 @@ DMACONR reads a frame by the blitter's state at the step's end — heavy:
 **48 while busy with BZERO still 1, 848 while busy with BZERO 0, 118
 idle**; KS boot: 23 / 3 / 3.4; none elsewhere (at most one read per blit
 end can fall on the wrong side of the step: ≤ 99 of 1,015 a frame on
-heavy — a bound larger than the 48 and the 118, so those two figures are
-"of the order of", not exact; the 848 is robust to it). Writes to a blitter register ($040–$074) while a blit is in
+heavy — a bound larger than the 48 and of the order of the 118, so those
+two figures are "of the order of", not exact; the 848 is robust to it). Writes to a blitter register ($040–$074) while a blit is in
 progress: **by the CPU, inside a step busy at both ends, 0.00 a frame in
 every window; by the Copper, 0.00 a frame in every window — the Copper
 writes no blitter register at all in the five windows** (its MOVE targets
@@ -447,9 +466,13 @@ magnitude. **Data, sub-frame, all pairs and both directions summed
 nearly all of it the display reading a buffer the blitter rewrites next
 frame (WAR bpl → blt, ≥ 53,793 clocks away); 4-plane 1,440 + 227 = 1,667
 (≥ 2,897 away); KS boot ≈ 400 (RAW blt → cpu 300, blt → bpl 52, cpu → blt
-3.7; WAR cpu → blt 36, the rest under 1), of which **17 events in 1,000
-frames inside a line** (14 RAW blt → bpl, 3 amb → blt), all in one frame
-(§2.2). **Timing:** every CPU-eligible slot while the CPU is requesting
+3.7; WAR cpu → blt 36, the rest under 1), of which **87 events in 1,000
+frames inside a line** (the instrument's own total): 14 RAW blt → bpl and
+3 amb → blt, all in one frame (§2.2), and **70 WAR cpu → blt at 19–26
+clocks** — the CPU reading a word the blitter then overwrites, at `$02060`
+and a few neighbours, spread across the whole window (a system structure
+the boot polls and the blitter fills) — which bound a blitter running
+EARLY and are no constraint on a deferral. **Timing:** every CPU-eligible slot while the CPU is requesting
 the bus and BLTPRI = 0 — on the heavy phase the CPU is requesting for at least a quarter of the clocks
 (a DMACONR poll loop, 11,588 granted cycles a frame by this release's
 count, and a CPU access pending on at least 26.8 % of the phase's clocks —
@@ -569,7 +592,9 @@ arithmetic); the remaining per-slot work (fetch, volume, the mix into the
 64-clock sample) is deferrable to the sample boundary with a flush set of
 {a write to an AUDx register, an INTREQR/INTENAR read, DMACON/ADKCON writes
 touching audio, a CPU read of AUDxPT/AUDxDAT} — **the smallest flush set in
-the machine**, under ten events a frame [M]. Parallelizability: the
+the machine** — from the captures, ≈ 9.5 a frame on heavy (audio writes
+9.0, DMACON 0.5), ≈ 16 on 4-plane (8.9 + INTREQR 6.7 + DMACON 0.5), ≈ 10
+on the intro, 0 on Workbench [M]. Parallelizability: the
 per-channel work between flushes is a pure function of registers and the
 sample words. **Class B** — established by the same argument as the
 blitter's, with a smaller mass: audio is 9.4 host points, of which the
@@ -650,7 +675,8 @@ tail and at the drive's DSKSYN path (ADR-0023 D3's two derivation points).
 Inputs: INTREQ, INTENA. Outputs: the IPL. Observation: the CPU at its next
 instruction boundary (`am_machine.c:283`, R0485 7.14). Slack: the next
 boundary — after at most one instruction's bus cycles [D]. Density [M]:
-INTREQ writes 1–3 a frame on the demo (§2.3), INTENA 9–30 on Workbench;
+INTREQ writes 1.5 / 7.2 / 1.5 a frame on the demo's three windows (§2.3),
+INTENA 9–30 on Workbench;
 INTREQR reads 0–6.7 a frame. Deferrability: none — the level is sampled
 by the CPU, which R0487 classified A. Parallelizability: none.
 Synchronisation requirement: the derivation points' clocks. Risk: a
@@ -665,12 +691,18 @@ sprite DMA or audio DMA (R0485 3.1, 7.16). Inputs: the writer's value.
 Outputs: the register file; a Denise flush when the register is a Denise
 input; strobes' side effects. Observation: a later stage of the same
 clock, or the CPU's next read. Slack: **zero**, same clock [D]. Density
-[M, §2.3]: the write path is crossed **619** times a frame on the heavy
-phase (the blitter set-up), **83** on 4-plane, 18 on the intro, **67** on
-the Workbench screen, 100 on its boot — **every one of them is a potential
-flush event for any deferred participant whose input it names**, and the
-tables above say which registers: on the demo, the blitter's own; on
-Workbench, the Copper's palette, pointer and sprite MOVEs and INTENA.
+[M, §2.1, §2.3]: by the CPU and the Copper the write path is crossed
+**619** times a frame on the heavy phase (the blitter set-up), **83** on
+4-plane, 18 on the intro, **67** on the Workbench screen, 100 on its boot;
+the two DMA writers add their words — audio DMA's AUDxDAT (`aud_deliver`,
+`:5188`) 553 / 295 / 494 / 0 / 0 and sprite DMA's (`spr_deliver`, `:4794`)
+0 / 0 / 0 / 78 / 76 — for totals of **1,172 / 378 / 512 / 145 / 176**.
+**Every one of them is a potential flush event for any deferred
+participant whose input it names**, and the tables above say which
+registers: on the demo, the blitter's own and the audio words (the audio
+engine's own input, so a deferred audio run would see them as its own
+work); on Workbench, the Copper's palette, pointer and sprite MOVEs, the
+sprite words (Denise inputs) and INTENA.
 Deferrability: none — the register file is shared state with no latency.
 Parallelizability: none. Synchronisation requirement: it is the flush
 signal for everything else. Risk: a write reordered across a clock
@@ -685,8 +717,8 @@ whenever the CPU is on the bus. Any design that keeps the slot stream on
 the main timeline and defers only the work per slot respects both.
 
 **F-D2 [M].** *The beam race exists and is small.* blt → bpl at 8 clocks on
-KS boot, 14 events in 1,000 frames inside a line (plus the 3 unresolved
-reads of §1, whichever engine made them). A deferred blitter's exactness
+KS boot, 14 events in 1,000 frames inside a line (the 3 `amb` reads of §1
+are the blitter's own C fetches, not part of the race). A deferred blitter's exactness
 rule is flush-on-input with an address test against the pending range —
 cheap, because the range is known at BLTSIZE.
 
@@ -716,9 +748,14 @@ deferrable mass.* Its coupling to the rest is under ten register writes a
 frame; its cost is mostly the countdown that stays per clock.
 
 **F-D7 [H].** *A join latency, not the data, would bound any cross-core
-form.* The measured worst margin is 8 clocks ≈ 2.26 µs. No figure for a
-core-to-core hand-off on this platform exists in this repository — the
-project has never measured one, and none is asserted here. Until Release H
+form.* The measured worst margin is 8 clocks ≈ 2.26 µs. No measured
+figure for a core-to-core hand-off on this platform exists in this
+repository — the project has never measured one, and none is asserted
+here; the one estimate that names a hand-off,
+`ANNEX_Latency_Budget_Platform_Output.md:61` ("presentation publication
+(worker hand-off) … per line-band +2–5 ms, multi-core only"), is a budget
+for a whole line band's publication, not a join at the clock, and is not
+evidence for or against a 2.26 µs bound. Until Release H
 measures it on the board (Francesco's session; a round-trip between two
 cores through the memory system, reported in µs with its convention), every
 [H] C/D above stays a hypothesis and the established classes are B. The

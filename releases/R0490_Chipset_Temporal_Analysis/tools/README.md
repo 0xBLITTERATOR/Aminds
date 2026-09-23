@@ -40,8 +40,8 @@ Research only; no `src/` change. Base commit `7c2b7987`.
   line for the register writes (CPU and Copper, by category, and the
   crossings) so the document need not sum rounded cells; the destination
   of every ambiguity resolved at the step's end; every cross-participant
-  event within a line printed with its distance, address and clock (capped
-  at 64); an unresolved read takes part in RAW as reader `amb` as well as
+  event within a line printed with its distance, address and clock (cap
+  4,096 from revision 7, was 64; the total is printed regardless); an unresolved read takes part in RAW as reader `amb` as well as
   stamping the word.
   Revision 6 (after the fifth review): raw counts on every bucket; the kind
   of every sub-line write (`blt_d_addr` / `blt_pt[3]`, BLTCON1 LINE); raw

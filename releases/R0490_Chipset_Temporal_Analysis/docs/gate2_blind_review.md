@@ -148,3 +148,27 @@ rate bounded by DMACON writes while busy (89 / 895 / 0). C-4 "always
 requesting" replaced by the measured lower bound. C-5 the release
 document's citation-pass provenance. M-1 `:6690–6732` in the release
 document. M-2 the `amb → blt` row's units. M-3 12.8 lines.
+
+## Attempt 6 — verdict FAIL (on revision 6; ≈ 330 citations and figures checked; all five windows re-run bit-identical; four probe builds)
+
+### Blocking, all confirmed and applied
+
+| id | finding | verified against | repair |
+|---|---|---|---|
+| B-1 | §1 still described the ungated Copper decode | `run_chipdep.c` | the gated rule stated, with the ungated control's identical counts |
+| B-2 | "prints every sub-line event" against a cap of 64 with 87 events | the log | cap raised to 4,096, the total printed; 87 logged |
+| B-3 | "17 events inside a line" omitted the 70 WAR `cpu → blt` at 19–26 clocks | the raw bucket counts | 87 stated, the 70 characterised (a run-early bound, spread across the window) |
+| B-4 | §3.11's density omitted audio and sprite DMA words through the write path | `aud_deliver` `:5188`, `spr_deliver` `:4794`; §2.1 | totals 1,172 / 378 / 512 / 145 / 176 with the split |
+| B-5 | INTREQ "1–3" against 1.5 / 7.2 / 1.5 | the captures | corrected |
+| B-6 | the audio flush set "under ten events" against ≈ 16 on 4-plane | §2.3's cells | 9.5 / 16 / 10 / 0 |
+| B-7 | "99 larger than 118" | arithmetic | "larger than the 48, of the order of the 118" |
+
+### Conditions and minors, all applied
+
+C-1 the third attribution failure mode (one wrong match) named, with two
+corroborations (Copper reads = 2 × instructions; KS screen's 20,480 = 2 ×
+40 × 256). C-2 line mode's C pointer also steps at BLTCMOD (`:7100–7106`).
+C-3 "saturated" tagged [I] with the 88 % figure and the IDLE-slot caveat.
+M-1 ANNEX `:61` dispositioned in F-D7. M-2 F-D2 aligned with §1. M-3 the
+omission rule's one exception stated. M-4 `cpu → spr` 8 events. M-5 the
+blitter's 600 decomposed.
