@@ -15,7 +15,14 @@ Research only; no `src/` change. Base commit `7c2b7987`.
   participants in buckets, accesses per frame per participant, blitter busy
   step-clocks, the Copper's MOVE/WAIT/SKIP (decoded from its own fetches),
   every custom-register write (CPU by bus trace; Copper by decode) and read
-  (CPU) per offset, ESYNC cycles and CIA accesses.
+  (CPU) per offset, ESYNC cycles and CIA accesses. Revision 2 (after the
+  first blind review): an access matching two engines' pointers is
+  AMBIGUOUS — counted per pair, excluded from the distance tables (the
+  Copper decode still follows it, to stay in phase); the blitter's pointers
+  are matched only while it is busy; CPU byte accesses are counted and
+  excluded; the blitter's self-RAW, DMACONR reads by `blt_busy`/`blt_zero`
+  (sampled at the step's end), CPU writes to $040–$074 in a step busy at
+  both ends, and busy steps with BLTPRI set are reported.
   Build: every `src/machine` source except `am_engine_profile.c` with
   `-std=c17 -O2 -DNDEBUG -I include`, `am_chipset.c` with the two `-D`
   above, plus `run_chipdep.c`; run

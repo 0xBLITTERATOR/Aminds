@@ -31,14 +31,23 @@ Gate Model Policy's common case (model in force: Fable, recorded).
 
 ## Gate 1–3 — the analysis
 
-`docs/chipset_temporal_analysis.md`, revision 1, with the five captures in
-`docs/chipdep_*.txt`.
+`docs/chipset_temporal_analysis.md`, revision 2, with the five captures in
+`docs/chipdep_*.txt` (revision 2's instrument). **Citation pass (DTP-3):**
+every line number in revision 2 was re-read at HEAD on 2026-09-23 before it
+went to review — `am_chipset.c:1070`, `:6690–6733`, `:6829`, `:7025`,
+`:7141–7146`, `:7259`, `:7316–7345`, `:7339–7349`, `:7395–7412`;
+`am_timing.h:58`; ADR-0036 D2/D3/D5/D6/D7/D8; R0485 §3/§6/§7;
+`host_profile_after_r0484.md` rows; R0486 §2 and B1; R0487 §3 (the table
+row and the lower-bound sentence).
 
 ## Gate 2 — blind review
 
-`docs/gate2_blind_review.md` — to be run on revision 1 and iterated as A–C
-were (six, seven and eight attempts).
+`docs/gate2_blind_review.md` — attempt 1 on revision 1: FAIL (7 B / 7 C /
+10 M — the WAR table read backwards, "inputs fixed at BLTSIZE" against the
+source, an inference tagged [M], register breakdowns read from the wrong
+column, the pointer-match attribution's ambiguity unmeasured). All applied
+in revision 2 of the instrument and the text; attempt 2 pending.
 
 ## Status
 
-Revision 1 written 2026-09-23; blind review pending.
+Revision 2 written 2026-09-23; blind review attempt 2 pending.
