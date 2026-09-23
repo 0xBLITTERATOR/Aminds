@@ -22,26 +22,38 @@ will be set against in G.
 No new measurement: F integrates A–E. Every figure is a frozen release's,
 cited by file and line: R0485 (`:181–194`, `:231–246`, `:496–522`), R0486
 (`:96–172`, `:185–219`, `:229–231`, `:262–290`), R0487 (`:220–283`,
-`:434–466`), R0490 (§3.1–3.11 with the flush sets `:574–680` and
-`:760–770`, F-D1–F-D7 `:916–965`, `:991–1030`), R0491 (§1, §3, §4, §5);
+`:434–466`), R0490 (§3.1–3.11 with the flush sets `:574–695`, `:759–770`,
+`:780–784`, `:833–837`, F-D1–F-D7 `:916–965`, `:991–1025`), R0491 (§0,
+§1, §2, §3, §4, §5);
 `boot.S:24–32`; ADR-0037 D5 (`0037:467, 500–508`), ADR-0046 D2, ADR-0034
 D2/A1, ADR-0059 A2/D3, ADR-0052 D2, ADR-0056 C-AD1; the execution
-document Sec. 6.1, 7, 10, 13, 18.2, 21.1 as R0491 §4.3 read them. Model
+document Sec. 6, 6.1, 10 as R0491 §4.3 read them, Sec. 7/18.2 as its §3.8,
+Sec. 21.1 as its §4.1–4.2, Sec. 13 as its §4.4. Model
 in force: Fable, recorded.
 
 ## Gates 1–3 — the analysis
 
-`docs/temporal_dependency_graph.md`, revision 1. Citation pass (DTP-3,
-DTP-6, DTP-9) before review: every line above re-read at HEAD on
-2026-09-23; every sentence of the analysis that names a figure grepped
+`docs/temporal_dependency_graph.md`, revision 2 (revision 1 failed
+attempt 1, `docs/gate2_blind_review.md`). Citation pass (DTP-3, DTP-6,
+DTP-9) over revision 2: every line above re-read at HEAD on 2026-09-23,
+plus R0485 `:154`, `:186–187`, `:195–197`; R0487 `:214`, `:216`,
+`:438–443`, `:461`; R0490 `:409`, `:452`, `:465–466`, `:474–475`, `:504`,
+`:806–816`, `:827–841`, `:854–864`, `:890–891`, `:898–900`, `:907–909`;
+R0491 §4.4's console-path paragraph; every sentence of the analysis that names a figure grepped
 for its source release's line.
 
 ## Gate 2 — blind review
 
-`docs/gate2_blind_review.md`: attempt 1 pending on revision 1. The
+`docs/gate2_blind_review.md`: attempt 1 FAIL on revision 1 (7 B / 10 C /
+5 M, all applied — two distances reversed against R0487 `:214–216`, F-D1
+quoted without "to the display", the disk's and serial's Class B edges
+missing, the register file's architectural rendering flattened to
+"historical", three pointers a line off); attempt 2 pending on revision 2.
+DTP-8's owner item ("Release F carries the corrected class") is discharged
+by §2.2. The
 reviewer's brief carries DTP-9's rule: each repair is verified by grep in
 the analysis, this document and the state file before the next attempt.
 
 ## Status
 
-Revision 1 written 2026-09-23; blind review pending.
+Revision 2 written 2026-09-23 after attempt 1; attempt 2 pending.
