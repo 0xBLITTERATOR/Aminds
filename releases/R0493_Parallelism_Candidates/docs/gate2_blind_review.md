@@ -174,3 +174,29 @@ F-D7 runs to `:985`. M-4 the 4-plane window cited (`:196`). M-5 the
 blitter's FILL-mode remark separated from R0486's fill argument.
 
 Revision 7 committed for attempt 7.
+
+## Attempt 7 — verdict FAIL (on revision 7; 1 blocking, 3 conditions, 6 minor; attempt-6 repairs confirmed in every mirror; arithmetic reproduced)
+
+### Blocking, confirmed and applied in revision 8
+
+| id | finding | verified against | repair |
+|---|---|---|---|
+| B-1 | §0 stated ADR-0048's cause ("on a synchronous per-line cache drain … and DRAM traffic that rose") as fact; the ADR marks it "analysis, not measured" — §1 and §2.4 already hedged it | `0048:26–30` | §0 hedged and tagged [E] |
+
+### Conditions, all applied
+
+C-1 `den_flush` IS isolated (0.19 s / 1.3 %, `host_profile_after_r0484.md:55`);
+what is unseparated is its per-invocation share — §2.3 and §4 restated.
+C-2 "two slots a word" derived from `:610` with R0487 `:242`, not carried
+by `:610`. C-3 the RAW table `:241–252` and the WAR table `:258–270` both
+cited.
+
+### Minor, all applied
+
+M-1 F-D7 runs to `:989`. M-2 the re-hand-off priced as one round trip,
+0.04–0.2 µs. M-3 3.5–18×. M-4 each candidate's further conditions named
+in §0. M-5 §0's per-blit and per-word figures tagged. M-6 R0492's
+hand-off phrase "the one Class C candidate" (`:387`) disposed of as F's
+loose prose, corrected by F's §2.3.
+
+Revision 8 committed for attempt 8.
