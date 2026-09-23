@@ -57,6 +57,9 @@ Research only; no `src/` change. Base commit `7c2b7987`.
   inside a step that changed `blt_busy` or `blt_zero` (the ones the
   step-end classification can misplace); the CPU byte accesses split into
   reads and writes.
+  Revision 15: the transition-step DMACONR reads split by the column they
+  were binned into; the unlatched busy step ends split by cause (line mode
+  / source-less D-only / sourced with a padded cycle / other).
   Inputs: the ROM at `/home/francesco/Amiga_ROM/Kickstart_v1.3_Rev_34.005_A500.rom`;
   the Workbench diskette at `/home/francesco/Amiga_Floppy/Wb13_1.adf`; the
   demo `Capricorn One (Cydonia).adf` in the session's scratch directory

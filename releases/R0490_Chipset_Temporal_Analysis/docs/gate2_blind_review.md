@@ -316,3 +316,19 @@ surviving state. C-4 "two or more" (one boot read matched three; 29 loser
 cells against 28). C-5 §3.2's parallelizability tag. M-1 item (1)'s
 boundary: to the reader's clock, not beyond. M-2 §5's [M] carries the
 blind spot.
+
+## Attempt 14 — verdict FAIL (on revision 14; ≈ 95 citations and ≈ 215 figures checked; all five windows re-run bit-identical; three probes and a six-frame static Copper dump)
+
+### Blocking, all confirmed and applied
+
+| id | finding | verified against | repair |
+|---|---|---|---|
+| B-1 | the boot's unlatched busy steps are 80 % a third kind — a sourced blit whose D slot is not the cycle's last (`blt_build_sequence` pads to 2 + USEB + (USEC ∧ USED), `:6720–6728`) — not the fills the text named | the instrument now splits them: 320,095 / 77,867 / 1,097 | the three kinds stated with their counts |
+| B-2 | the transition-step reads were applied as a symmetric ± to all three columns; they land 0 / 5,178 / 42,795 | the instrument now prints the column | intervals 48–96 / 843–891 / 76–118; F-D3 restated |
+| B-3 | "the same lists as KS screen" false at frame 520 (COP2LC `$00276`, zero-filled: the 27 sub-$080 MOVEs) | the static read at 520 and 560 | stated |
+
+### Condition and minor, applied
+
+C-1 the predicate detects the misplaceable reads it can see (a flag that
+changes and changes back is not counted). M-1 the sprites separated from
+the three Class B participants in §0.

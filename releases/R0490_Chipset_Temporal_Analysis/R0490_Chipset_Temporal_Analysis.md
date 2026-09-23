@@ -31,12 +31,12 @@ Gate Model Policy's common case (model in force: Fable, recorded).
 
 ## Gate 1–3 — the analysis
 
-`docs/chipset_temporal_analysis.md`, revision 14, with the five captures in
-`docs/chipdep_*.txt` (revision 13's instrument, unchanged at revision 14 — it adds every resolution's loser, the line-mode ∩ latched count, DMACONR reads in transition steps, and the byte accesses' direction). **Citation pass (DTP-3):**
+`docs/chipset_temporal_analysis.md`, revision 15, with the five captures in
+`docs/chipdep_*.txt` (revision 15's instrument — it adds the transition-step reads by column and the unlatched busy steps by kind — it adds every resolution's loser, the line-mode ∩ latched count, DMACONR reads in transition steps, and the byte accesses' direction). **Citation pass (DTP-3):**
 every line number in the current revision was re-read at HEAD on
 2026-09-23 before it went to review — `am_chipset.c:1070`, `:3297`,
 `:4794`, `:5188`, `:6690–6732`, `:6775–6796` (`:6782–6789`), `:6829`,
-`:6178–6181`, `:6267`, `:6276`, `:6343`, `:6782–6795`, `:6872–6873`, `:6925`, `:6934–6938`, `:6946–6956`, `:7016`, `:7025`, `:7061–7107` (`:7061–7086`, `:7072–7075`,
+`:6178–6181`, `:6267`, `:6720–6728`, `:6276`, `:6343`, `:6782–6795`, `:6872–6873`, `:6925`, `:6934–6938`, `:6946–6956`, `:7016`, `:7025`, `:7061–7107` (`:7061–7086`, `:7072–7075`,
 `:7081–7084`, `:7100–7106`), `:7141–7146`, `:7184`, `:7193`, `:7210–7232`, `:7249–7254`, `:7227`, `:7252–7254`, `:7259–7260`, `:7299`, `:7316–7345`,
 `:7339–7349`, `:7395–7422`, `:865–883` (`:861–862`, `:867`, `:877–878`), the reset's blitter block inside `:346–1005`; `:5135–5138`; `am_machine.c:163`,
 `:283`, `:504`; `am_memory.c:886–903`; `am_timing.h:58`; ADR-0036
@@ -130,8 +130,11 @@ FAIL (3 B / 5 C / 2 M — the superseded ≤ 99 bound surviving in three
 places; serial's flush set missing SERPER and reset; the track state's
 rows one revision behind; the D-only blit's unlatched case unexplained;
 `blt_start`'s reset list incomplete). Revision 14: all applied. Attempt 14
-pending.
+on revision 14: FAIL (3 B / 1 C / 1 M — the boot's unlatched steps are
+mostly the padded-cycle kind, not fills; the transition reads' intervals
+by column; COP2LC = `$00276` at frame 520). Revision 15: the instrument
+splits both, the text follows. Attempt 15 pending.
 
 ## Status
 
-Revision 14 written 2026-09-23; blind review attempt 14 pending.
+Revision 15 written 2026-09-23; blind review attempt 15 pending.

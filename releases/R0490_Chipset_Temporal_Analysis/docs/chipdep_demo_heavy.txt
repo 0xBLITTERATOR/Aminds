@@ -3,10 +3,10 @@ frames 9250-10250: cck=70824015 steps=5318016 trace_dropped=0 dma_overflow=0 unk
 ambiguous pairs:
 resolved at the step's end, winner/loser:
 CPU byte accesses to chip RAM (excluded): reads=6573 writes=3856
-DMACONR reads per frame by blitter state (sampled at the step's end): busy&BZERO=1 48.2, busy&BZERO=0 848.2, idle 118.4 (raw 48196 / 848201 / 118375; of which in a step that changed blt_busy or blt_zero, i.e. classified at the wrong end possibly: 47973); CPU writes to $040-$074 in a step busy at both ends: 0.00 per frame; BLTSIZE writes raw: CPU 99084, Copper 0; DMACON ($096) writes while busy: CPU 89 (step busy at both ends), Copper 0
+DMACONR reads per frame by blitter state (sampled at the step's end): busy&BZERO=1 48.2, busy&BZERO=0 848.2, idle 118.4 (raw 48196 / 848201 / 118375; of which in a step that changed blt_busy or blt_zero, i.e. classified at the wrong end possibly: 47973 — binned as BZERO=1 0, BZERO=0 5178, idle 42795); CPU writes to $040-$074 in a step busy at both ends: 0.00 per frame; BLTSIZE writes raw: CPU 99084, Copper 0; DMACON ($096) writes while busy: CPU 89 (step busy at both ends), Copper 0
 blitter self-RAW (the blitter reading a word it wrote itself): total=18977.1 per frame min=30382 | <=frame:9778.3 >frame:9198.8
 chip RAM accesses per frame: cpu r=9198 w=18 bpl r=12144 w=0 cop r=10 w=0 spr r=0 w=0 aud r=553 w=0 dsk r=0 w=0 blt r=19051 w=19051 unk r=0 w=0 amb r=0 w=0
-blitter: busy step-clocks=53052296 (74.9% of cck, step-granular) busy_steps=2838934 of which with BLTPRI set=0, with a D word latched (blt_d_pending) at the step's end=2838934, in line mode=0 (of which latched=0)
+blitter: busy step-clocks=53052296 (74.9% of cck, step-granular) busy_steps=2838934 of which with BLTPRI set=0, with a D word latched (blt_d_pending) at the step's end=2838934, in line mode=0 (of which latched=0); unlatched busy step-ends by kind: line=0 D-only(no source)=0 sourced(D not the cycle's last slot)=0 other=0
 copper per frame: MOVE=4.0 WAIT=1.0 SKIP=0.0 (MOVE to <$080: 0.0; orphan IR2 at the window's start: 0; MOVEs to $040-$074 with blt_busy at the step's end: 0.00 per frame)
 CPU bus cycles per frame=11588, of which ESYNC=2.5; CIA-A accesses=0.0 CIA-B accesses=1.0
 RAW (write by ROW -> next read by COLUMN, per frame; min distance in cck):
