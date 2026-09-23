@@ -55,7 +55,17 @@ Not this release's: Gate 3–5 belong to the fix release (A2.5 names its
 bounds and obligations). This release closes when A2 is ratified or
 rejected; either way its record stands.
 
-## What Francesco is asked
+## Ratification
+
+**2026-09-23, Francesco: "Ok ratifico ADR-0036, confermo che su Amiga 500 i
+buchi non ci sono e si sente tutto alla perfezione."** A2 ratified; the
+demo's clean playback on his A500 admitted as the secondary evidence class
+(A2.4). The blind Gate 2 was still running at that moment; its verdict goes
+into `docs/gate2_blind_review.md` when it lands and any finding is applied
+in the fix release as a rule-14 annotation. **R0495 closes here; the fix is
+R0496.**
+
+## What Francesco was asked
 
 1. **Ratify or reject ADR-0036 A2** (D7-A2.1–A2.3, C-BL2), explained in A2.1
    and A2.4.

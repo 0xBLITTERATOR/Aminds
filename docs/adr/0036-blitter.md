@@ -1,6 +1,6 @@
 # ADR-0036 — Blitter: the OCS block-image transfer engine
 
-- **Status:** **RATIFIED by Francesco, 2026-09-02**; **Amendment A1 (R0450) RATIFIED by Francesco 2026-09-10 ("ratifico"), together with the evidence-class ruling (A1.5) — D4's LINE start bit and D pointer re-decided on Kickstart 1.3 evidence; see the end of this document** **Amendment A2 (R0495) PROPOSED 2026-09-23, awaiting ratification — D7's nasty-off release rule re-decided at node012B's own unit (three colour clocks, a released cycle the 68000 can use); see the end of this document.** ("ok procedi con
+- **Status:** **RATIFIED by Francesco, 2026-09-02**; **Amendment A1 (R0450) RATIFIED by Francesco 2026-09-10 ("ratifico"), together with the evidence-class ruling (A1.5) — D4's LINE start bit and D pointer re-decided on Kickstart 1.3 evidence; see the end of this document** **Amendment A2 (R0495) RATIFIED by Francesco 2026-09-23 ("Ok ratifico ADR-0036, confermo che su Amiga 500 i buchi non ci sono e si sente tutto alla perfezione") — D7's nasty-off release rule re-decided at node012B's own unit (three colour clocks, a released cycle the 68000 can use), the demo's clean playback on his A500 admitted as the secondary evidence class; shipped by the fix release R0496; see the end of this document.** ("ok procedi con
   il Gate3", after the attempt-2 PASS WITH CONDITIONS below was carried
   to him with its conditions applied). Gate 3 implementation follows on
   Opus within D11's bounds. **Gate 3/4 annotations (2026-09-03, rule
@@ -1436,7 +1436,7 @@ milestone rule 1):
 
 ## Amendment A2 (R0495) — the nasty-off release rule re-decided at the source's own unit: three colour clocks, and a released cycle the 68000 can use
 
-**Status: PROPOSED 2026-09-23, awaiting Francesco's ratification.** Drafted
+**Status: RATIFIED by Francesco 2026-09-23** ("Ok ratifico ADR-0036, confermo che su Amiga 500 i buchi non ci sono e si sente tutto alla perfezione") — with the secondary evidence class of A2.4 admitted by his own confirmation: on his Amiga 500 the demo plays with no gaps. The ratification arrived while the blind Gate 2 was running; its verdict is recorded in the release's `docs/gate2_blind_review.md` and any finding is applied as a Gate 3 annotation of the fix release (rule 14). Drafted
 by R0495 (`releases/R0495_Demo_Audio_Gaps/`, an investigation release under
 §28.3) from the host reproduction of the audio gaps Francesco heard on the
 board on 2026-09-23 (R-AUD1). Blind Gate 2 history: the release's
@@ -1541,7 +1541,12 @@ dependence on the literal rate is *original software's behaviour*, admitted
 demo is in the record.** The amendment stands on the source and the
 cross-check; Francesco's recollection of the demo's music on his A500, or a
 real-hardware capture he trusts, would add the secondary class to it.
-Ratification asked of Francesco: **A2 as written (D7-A2.1–A2.3, C-BL2).**
+**Admitted at ratification (2026-09-23): Francesco confirms that on his
+Amiga 500 the demo has no gaps and plays perfectly** — gross outcome, the
+class's own bound; it corroborates the literal rate and decides nothing
+about the parity of the released cycle on its own.
+Ratification asked of Francesco: **A2 as written (D7-A2.1–A2.3, C-BL2)** —
+**granted.**
 
 ### A2.5 — Gate 3 bounds and Gate 4 obligations for the fix release
 
