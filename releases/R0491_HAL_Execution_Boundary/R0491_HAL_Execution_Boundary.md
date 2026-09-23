@@ -22,7 +22,7 @@ instrument of its own: the figures are earlier captures cited by file and
 line, and counts derivable from the code's constants and R0490's step
 counts. Sources consulted at the line: `guest.c`, `main.c`, `am_fb_rpi4.c`,
 `am_audio_rpi4.h`, `uart0.c`, `kbd_input.c`, `boot.S`, `am_bus.c`,
-`am_chipset.c`, `am_machine.c`, `include/aminds/am_bus.h`; ADR-0034 D2/D3,
+`am_chipset.c`, `am_machine.c`, `include/aminds/am_bus.h`; ADR-0034 D2/D3/A1,
 ADR-0037 D5, ADR-0044 D1/D2/D3/D5, ADR-0046 D2, ADR-0052 D1/D2/D3/A1,
 ADR-0054 D1, ADR-0056 C-AD1/D1/D2/D7/R-AD3, ADR-0059 D3/A2, ADR-0061 A1;
 the execution document Sec. 5, 6, 6.1, 7, 10, 11, 13, 14, 18.2, 21.1, 23
@@ -33,9 +33,9 @@ force: Fable, recorded.
 
 ## Gates 1–3 — the analysis
 
-`docs/hal_execution_boundary.md`, revision 6 (revisions 1–5 failed
-attempts 1–5, `docs/gate2_blind_review.md`). Citation pass (DTP-3,
-DTP-6) over revision 6,
+`docs/hal_execution_boundary.md`, revision 7 (revisions 1–6 failed
+attempts 1–6, `docs/gate2_blind_review.md`). Citation pass (DTP-3,
+DTP-6) over revision 7,
 every line re-read at HEAD on 2026-09-23: `boot.S:24–32`, `:88`;
 `guest.c:340–345`, `:737`, `:826`, `:850–854`, `:915`, `:930`; `main.c:1014`,
 `:1263`, `:1696–1701`, `:1952–1962`, `:2116`, `:2192`, `:2262–2266`;
@@ -65,7 +65,13 @@ revision 5: `main.c:533`, `:1731`, `:2224–2225`; `am_bus.c:176–182`;
 `docs/research/2026-09-21_performance_evaluation.md:27–28`; added at
 revision 6: `R0463…/gate4_board/uart_boot2_attempt3_written.txt:70–78`;
 `R0365…/gate2_review_pass1.md:34`; ADR-0034 `:83`; ADR-0044 `:58`, `:109`,
-`:145`; `main.c:1136–1147`; R0490 `:676–679`; brief `:390–392`.
+`:145`; `main.c:1136–1147`; R0490 `:676–679`; brief `:390–392`; added at
+revision 7: `PLATFORM_INPUT_MILESTONE_STATE.md:243`; `main.c:223–229`,
+`:562–563`, `:1077–1081`; `am_audio_rpi4.h:98–103`; `am_timing.h:176–177`;
+`guest_image.h:18`, `guest_image_busy.h:18`; ADR-0034 `:72–75`, `:85–87`,
+`:726–732`, `:957`; ADR-0052 `:56`, `:371`; R0490 `:52–53`;
+`R0463…/uart_boot2_attempt3_written.txt:81`;
+`R0484…/board_sitting_2026-09-22/capture1_workbench_keyboard.txt:7–8`.
 
 ## Gate 2 — blind review
 
@@ -77,10 +83,16 @@ revision 4); attempt 4 FAIL on revision 4 (2 B / 5 C / 9 M, all applied; §3.8 a
 for the second §8 E boundary; DTP-7 extended with the input-poll and
 disk-change costs); attempt 5 FAIL on revision 5 (2 B / 4 C / 11 M, all applied — the PMU
 figure's run had been attributed by me without a capture, a DTP-5
-recurrence, now cited to the R0463 capture's R-PO stage; the 8.9 %
+recurrence, now cited to the R0463 capture — attempt 6 then corrected the stage to
+the R0375 stage, where the PMU block is actually printed; the 8.9 %
 transfer reversed to "smaller share of speed, larger share of headroom");
-attempt 6 pending on revision 6.
+attempt 6 FAIL on revision 6 (3 B / 3 C / 2 M, all applied — the
+reciprocal re-anchored at the with-HAL 1.15× (≈ 8.3 % of speed, ≈ 41 % of
+headroom); the PMU stage corrected a second time (R0375 stage, not R-PO:
+DTP-5 again); the pointing family's field cadence is ratified by ADR-0034
+A1 item 9, the keyboard alone is the coarsening); attempt 7 pending on
+revision 7.
 
 ## Status
 
-Revision 6 written 2026-09-23 after attempt 5; attempt 6 pending.
+Revision 7 written 2026-09-23 after attempt 6; attempt 7 pending.

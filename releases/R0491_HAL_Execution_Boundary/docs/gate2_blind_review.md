@@ -190,7 +190,7 @@ Revision 5 committed for attempt 5.
 
 | id | finding | verified against | repair |
 |---|---|---|---|
-| B-1 | the PMU figure's run ("the demo boot under Kickstart 1.3") was attributed by the session without a capture naming it — the evaluation `:27–28` names no run; every capture reading `ipc_x100=190` is the R-PO stage of the standard image (R0375 guest) | `R0463…/uart_boot2_attempt3_written.txt:70–78`; `2026-09-21_performance_evaluation.md:27–28` | the capture cited with its stage and date; the transfer to the Kickstart workload tagged [I]; a DTP-5 recurrence, recorded |
+| B-1 | the PMU figure's run ("the demo boot under Kickstart 1.3") was attributed by the session without a capture naming it — the evaluation `:27–28` names no run; every capture reading `ipc_x100=190` is the R-PO stage of the standard image (R0375 guest) | `R0463…/uart_boot2_attempt3_written.txt:70–78`; `2026-09-21_performance_evaluation.md:27–28` | the capture cited with its date; the transfer tagged [I]; a DTP-5 recurrence, recorded — and the stage named in that repair (R-PO) was itself wrong: attempt 6 B-2 |
 | B-2 | "a larger share on the real workload" is backwards: with capacity = speed × 100 and a HAL cost fixed per Amiga-second, a slower base loses a SMALLER share of speed (≈ 8.2 % at 1.15× vs 8.9 %) though a larger share of headroom (≈ 44 % vs 34 %) | the ladder's own reciprocals | §0 and §3.8 corrected with the arithmetic shown, tagged [I] |
 
 ### Conditions, all applied
@@ -213,3 +213,32 @@ unmeasurability. M-10 5.01 clocks a step is a bound on the STOP fraction,
 not zero. M-11 the [E] tag dropped from B6's unmeasured length.
 
 Revision 6 committed for attempt 6.
+
+## Attempt 6 — verdict FAIL (on revision 6; 3 blocking, 3 conditions, 2 minor; attempt-5 repairs confirmed except B-1's stage)
+
+### Blocking, all confirmed and applied in revision 7
+
+| id | finding | verified against | repair |
+|---|---|---|---|
+| B-1 | the reciprocal anchored R-PERF1's 1.15× as a machine-only base and added the pacing again: 1.15× is UNPACED (the throttle wait broke, `:243`) but the governor's per-field work ran — the `+pacing(capacity)` rung (`main.c:1077–1081`) — so it is a with-HAL reading; the derived 112.5 sat below the measured 115 | state file `:205`, `:243`; `main.c:1077–1081`, `:1114–1136` | machine alone ≈ 125.4, HAL ≈ 10.4 points ≈ 8.3 % of speed, ≈ 41 % of headroom; "unpaced" restored; §3.8 and the state row propagated |
+| B-2 | the PMU block is printed after the R0375 STAGE (547-byte guest, no sink; ADR-0057 D2, `main.c:562–563`), not the R-PO ladder (854-byte busy guest, no PMU); "Kickstart-stage captures read 191–204" false — every boot prints one PMU block and it covers the R0375 run | `uart_boot2_attempt3_written.txt:70–81`; `guest_image.h:18`, `guest_image_busy.h:18` | §4.4 rewritten; [I] re-scoped to two transfers; release doc and this log corrected — a second DTP-5 recurrence on the same figure |
+| B-3 | the per-field visibility was called an undisclosed coarsening for both input families; ADR-0034 A1 item 9 (ratified 2026-09-19) ratifies the field cadence for the pointing family | `0034:726–732`, `:957` | keyboard alone is the coarsening (I-KB2); the pointing family's grain is ratified; §0, §1, §3.5, §5, Reads line, state row |
+
+### Conditions, all applied
+
+C-1 "the D8 windows record the consequence" unsupported: the `r0484-bench`
+captures read `fifo_empty_drains=0 max_drain_gap_us=1397` across the long
+stops (`capture1_workbench_keyboard.txt:7–8`) — restated as [D, unmeasured]
+and entered in DTP-7. C-2 B3's flip grain is Aminds-architectural (ADR-0052
+D2 `:56`, A1.1 `:371`, a Platform Output convention), not historical — the
+Amiga publishes no field. C-3 ADR-0034 `:83` is rejected Alternative A's
+RP2040, D3 item 2 is the SP interrupt — re-cited to `:85–87` and `:72–75`.
+
+### Minor, all applied
+
+M-1 the disk and serial port (R0490 `:52–53`, Class B) dispositioned in
+§3.7 (no HAL consumer of serial, `main.c:223–229`; the disk crosses at B7).
+M-2 312 lines / 1,106.6 samples a frame are the LACE-clear figures; the
+long field has 313 (`am_timing.h:176–177`).
+
+Revision 7 committed for attempt 7.
