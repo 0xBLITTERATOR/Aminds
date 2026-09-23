@@ -125,17 +125,18 @@ Then put the Kickstart image back on the card.
 
 | case | outcome | notes |
 |---|---|---|
-| W1 no per-commit lines | | |
-| W2 `wt_commits` / `wt_sectors` > 0 | | |
-| **W3 `wt_failures=0`** | | |
-| **W4 `wt_max_stop_us` =** | | |
-| **W5 `ratio=100` through the writes** | | |
+| W1 no per-commit lines | DONE 2026-09-23 | none in the capture |
+| W2 `wt_commits` / `wt_sectors` > 0 | DONE | 14 / 15 |
+| **W3 `wt_failures=0`** | DONE | 0 |
+| **W4 `wt_max_stop_us` =** | 181,042 | first commit; `wt_long_stops=4` (181 ms … 50.7 ms), later commits 2.7 ms |
+| **W5 `ratio=100` through the writes** | 96 / 93 during, 100 after | the long commits (t=125–130 s) |
 | W6 the entries survive power-off | | |
 | D1 swap without `refused` | | |
 | **D2 `ratio` at t=185–205s =** | | |
 | D3 `ratio` at t=315s+ = | | |
 | D4 no `ratio` above 100 | | |
 | D5 smooth to eye and ear | | |
+| **D8 `aw:` reading** | first reading 2026-09-23 | idle gaps = late fields (−0.3 … −2 ms) in drive-seek and keyboard windows; write gaps = the stop itself (fill_min 419) |
 
 **Capture the whole UART session to a file.**
 
