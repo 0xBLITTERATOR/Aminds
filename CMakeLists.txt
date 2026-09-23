@@ -2052,6 +2052,11 @@ target_link_libraries(test_wordsync_track_read PRIVATE aminds_machine)
 add_executable(test_blitter tests/machine/test_blitter.c)
 target_link_libraries(test_blitter PRIVATE aminds_machine)
 
+# R0496 - the nasty-off release rule at node012B's own unit (ADR-0036 A2);
+# the release's own directory, as every release's tests since 2026-09-22.
+add_executable(test_blitter_nasty_unit releases/R0496_Blitter_Nasty_Unit/tests/host/test_blitter_nasty_unit.c)
+target_link_libraries(test_blitter_nasty_unit PRIVATE aminds_machine)
+
 # R0450 - Blitter LINE fidelity (ADR-0036 Amendment A1, RATIFIED by
 # Francesco 2026-09-10 with the evidence-class ruling of A1.5): the LINE
 # start bit is rot16(BLTADAT, START) at BLTSIZE (C-BL20) and a LINE
@@ -3020,6 +3025,7 @@ add_test(NAME disk_sense COMMAND test_disk_sense)
 add_test(NAME disk_drive COMMAND test_disk_drive)
 add_test(NAME wordsync_track_read COMMAND test_wordsync_track_read)
 add_test(NAME blitter COMMAND test_blitter)
+add_test(NAME blitter_nasty_unit COMMAND test_blitter_nasty_unit)
 add_test(NAME blitter_line_kickstart COMMAND test_blitter_line_kickstart)
 add_test(NAME display_sink COMMAND test_display_sink)
 add_test(NAME audio_sink COMMAND test_audio_sink)
@@ -3413,6 +3419,8 @@ add_custom_target(verify
     COMMAND $<TARGET_FILE:test_serial_quiescence>
     COMMAND ${CMAKE_COMMAND} -E echo "Running Custom Chipset - the blitter, the last Agnus DMA engine, the first participant with no slot of its own and the first with a yield rule about the 68000 - test suite..."
     COMMAND $<TARGET_FILE:test_blitter>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0496 blitter nasty unit - three colour clocks, the released slot at either parity - ADR-0036 A2..."
+    COMMAND $<TARGET_FILE:test_blitter_nasty_unit>
     COMMAND ${CMAKE_COMMAND} -E echo "Running Historical Boot - blitter LINE fidelity: the 28 Kickstart 1.3 line programs from the committed write stream, the C-BL20 and C-BL21 probes and the white-box assertion, ADR-0036 Amendment A1 - test suite..."
     COMMAND $<TARGET_FILE:test_blitter_line_kickstart>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0426 blitter structural check..."
@@ -3609,7 +3617,7 @@ add_custom_target(verify
             test_audio_output
             test_disk_dma test_disk_fifo test_disk_fifo_full test_disk_sense
             test_disk_drive
-            test_blitter test_blitter_line_kickstart
+            test_blitter test_blitter_nasty_unit test_blitter_line_kickstart
             test_denise_playfield test_denise_sprites
             test_denise_collisions test_denise_quiescence
             test_interlace_timing

@@ -280,7 +280,16 @@ static int cpu_slot_is_eligible(const am_bus_t *bus)
      * the machine, and a call per iteration is a real cost on the
      * bare-metal target.
      */
-    if (!AM_SLOT_CPU_ELIGIBLE(bus->timing->hpos)) {
+    /*
+     * R0496 (ADR-0036 A2, D7-A2.3): an ODD slot is the 68000's in ONE
+     * case - the blitter released it this colour clock (node012B: "the
+     * blitter will release the bus for one cycle", a cycle FOR the
+     * 68000, at whatever parity the count reached 3 on). Every other
+     * odd slot stays the grid's: F-6 and H-3 are untouched for the
+     * uncontended machine.
+     */
+    if (!AM_SLOT_CPU_ELIGIBLE(bus->timing->hpos)
+            && !am_chipset_blitter_released(bus->chipset)) {
         return 0;
     }
     /*
@@ -576,18 +585,30 @@ am_status_t am_bus_cpu_cycle(am_bus_t *bus, uint32_t address,
                  * (Manifest Sec 14.2 - only the arbiter sees the
                  * refusal), which is why the pull model is inverted here
                  * and why ADR-0036 D7 argues the inversion rather than
-                 * assuming it. It is bounded to ONE BIT, ONE CALL SITE
-                 * and ONE SCALAR the chipset alone consumes and clears;
-                 * the bus reaches no blitter internals.
+                 * assuming it. It is bounded to ONE BIT, ONE SCALAR the
+                 * chipset alone consumes and clears - and, since R0496,
+                 * TWO call sites in this one loop; the bus reaches no
+                 * blitter internals.
                  *
-                 * THE `waits++` BRANCH BELOW IS DELIBERATELY UNTOUCHED:
-                 * an odd-slot wait is the GRID, not a refusal - the slot
-                 * was never the 68000's to lose - and reporting it would
-                 * make every line's odd clocks look like denials.
+                 * R0426 left the `waits++` branch below untouched ("an
+                 * odd-slot wait is the GRID, not a refusal"); R0496
+                 * (ADR-0036 A2) reports it too, because node012B counts
+                 * memory cycles - colour clocks - the 68000 spends
+                 * unsatisfied, whatever kept it waiting. The monitor
+                 * only ever acts while a blit runs, so an uncontended
+                 * line's odd clocks still look like nothing at all.
                  */
                 am_chipset_note_cpu_denied(bus->chipset);
             } else {
                 waits++;        /* what H-3 is a hypothesis ABOUT */
+                /*
+                 * R0496 (ADR-0036 A2, D7-A2.1): the odd-slot wait is
+                 * still the GRID for the instrument - `waits` keeps its
+                 * meaning - but it is a memory cycle the 68000 spent
+                 * unsatisfied, and node012B counts those. Same setter,
+                 * same one bit, a second caller in the same loop.
+                 */
+                am_chipset_note_cpu_denied(bus->chipset);
             }
             AM_ENGINE_PROF_BEGIN(CCK, 1u) /* class 1: the grant loop inside an instruction */
             status = enter_one_cck(bus, storage);

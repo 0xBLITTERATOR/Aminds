@@ -2474,12 +2474,24 @@ typedef struct am_chipset {
      *             (Manifest Sec 16.2): Table 6-2's sequences are
      *             asserted from it. Written every tick.
      * blt_cpu_denied /
-     * blt_deny_count - the BLS* monitor (D7). blt_cpu_denied is set by
-     *             am_chipset_note_cpu_denied, the release's ONE licensed
-     *             bus -> chipset write outside the tick, and is read and
-     *             cleared ONLY at CPU-eligible colour clocks - an
-     *             odd-CCK clear would lose every denial and D7's
-     *             three-then-yield result with it.
+     * blt_deny_count - the BLS* monitor (D7, as amended by A2 - R0496).
+     *             blt_cpu_denied is set by am_chipset_note_cpu_denied,
+     *             the release's ONE licensed bus -> chipset write
+     *             outside the tick, from BOTH branches of the bus's
+     *             denial loop, and is read and cleared at EVERY colour
+     *             clock: node012B's "three consecutive memory cycles"
+     *             are three colour clocks ("A memory cycle is
+     *             approximately 280 ns"), a waited odd slot included.
+     *             (Before A2 it was consumed at CPU-eligible clocks only
+     *             and counted three of THOSE - twice the source's count;
+     *             R0495 traced the demo's audio gaps to exactly that.)
+     * blt_released - A2 (D7-A2.2): 1 in exactly the colour clock the
+     *             blitter RELEASED to the 68000 - the next OPEN slot,
+     *             at either parity, once the count reached 3 with
+     *             BLTPRI = 0. Cleared at the head of every blt_tick like
+     *             blt_claimed; 0 whenever no blit runs. The bus reads it
+     *             through am_chipset_blitter_released: an ODD slot is
+     *             CPU-eligible if and only if this is set (D7-A2.3).
      *
      * dma_slot_taken IS NOT A BLITTER SCALAR. It means "a fixed-slot
      * engine used this colour clock's slot", its OWNER is
@@ -2525,6 +2537,7 @@ typedef struct am_chipset {
     uint8_t  blt_step_kind;
     uint8_t  blt_cpu_denied;
     uint8_t  blt_deny_count;
+    uint8_t  blt_released;
     uint8_t  dma_slot_taken;
 
     /*
@@ -3035,6 +3048,18 @@ static inline int am_chipset_copper_claims(const am_chipset_t *chipset)
 static inline int am_chipset_blitter_claims(const am_chipset_t *chipset)
 {
     return chipset->blt_claimed != 0u;
+}
+
+/*
+ * DID THE BLITTER RELEASE THIS COLOUR CLOCK TO THE 68000? (R0496,
+ * ADR-0036 A2, D7-A2.2/A2.3.) One inline scalar read, the pattern of
+ * am_chipset_blitter_claims: the tick decided and recorded it, the bus
+ * consults the fact. It is the ONE case in which an odd slot is
+ * CPU-eligible.
+ */
+static inline int am_chipset_blitter_released(const am_chipset_t *chipset)
+{
+    return chipset->blt_released != 0u;
 }
 
 /*

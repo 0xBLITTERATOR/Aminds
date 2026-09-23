@@ -1,0 +1,1 @@
+frames 3500-5000: taps_in_window=1660165 (30.0 s at 55420.2 pairs/s) hold_threshold_ms=20.0 hold_runs=0 longest_hold_ms=0.0 zero_runs=0 longest_zero_ms=0.0

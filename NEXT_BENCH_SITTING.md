@@ -1,21 +1,25 @@
-# The next target session — the two benchmarks
+# The next target session — the demo's audio (R0496)
 
-**2026-09-21, evening (updated 2026-09-22 with R0484; 2026-09-23 with R0489 — the sitting of 2026-09-22 ran rows 1–4: benchmark 2 done, benchmark 1 read 98, the audio gaps at ratio=100 remain and are now instrumented).** Francesco set them: ***"il 100% fisso sulla demo e il
-100% fisso dopo la scrittura su disco."*** Two releases answer them, both
-verified on the host, **neither yet run on the board**. One image, one short
-session.
+**2026-09-23, night.** Francesco heard the demo's audio gaps at t = 75–95 s
+and t = 150–185 s with every delivery counter clean (R-AUD1, Step 2 of the
+2026-09-23 sitting). The host reproduced them (R0495) and traced them to
+ADR-0036 D7: against a nasty-off blit the 68000 got one access per 8 colour
+clocks, twice the count node012B states, so the demo's replayer could not set
+its four channels up before its CIA timer fired. **ADR-0036 A2 ratified
+2026-09-23; R0496 implements it.** On the host the two windows now show 0
+holds (77 and 42 before). One image, one boot, one question.
 
 | | release | what changed | the number that decides |
 |---|---|---|---|
-| **1** | **R0481** | Paula's countdown fast path — about a quarter of the machine's cost on a four-channel demo, removed with every bit of audio state proved identical | **`ratio=100` through the demo's frames 9250–10250**, where it read **87** |
-| **2** | **R0482** | a disk commit is one block write by LBA; no line per commit; the periodic write-back retired | **DONE on the board 2026-09-22**: `ratio=100` through 16 commits, `wt_failures=0`. **One thing left:** the FIRST commit cost 333 ms — the line now prints `wt_first_stop_us`, `wt_last_stop_us`, `wt_long_stops` to separate one slow first write from every write slow |
-| **3** | **R0483** | **the console no longer stops the machine to print**: a 378-byte status line was 32.8 ms of frozen machine every 5 s, draining 79 % of a 41 ms audio queue — **the gap you heard at `ratio=100`** | **no more five-second gap at `ratio=100`**, `tx_stalls=0`, and `lead_min5_us` on the D8 block no longer around −28,000 |
-| **6** | **R0488** | **interlace presentation** — a laced picture is woven into the 512 rows, one row per field line, and presented once per field pair (ADR-0058 A2, ratified 2026-09-23, option (b)) | **the demo's opening pictures stand still** (they "danced"); the rest of the demo and the status line unchanged; heaviest-phase `ratio` re-read (98). **A second boot** of the R-PO stage image: capacity ≥ 115 and busy+output ≥ 1.15×, expected unchanged within ±1 |
-| **5** | **R0489** | **the audio status window** — each 5 s status line now says what the fields INSIDE it did: `aw: fields= fill_min= rs_step=a..b lead_min_us= late=` | **where you hear a gap at `ratio=100`**: `late > 0` = fields ran late inside the window (the catch-up); an `rs_step` range wider than 65,508–65,561 = the rate controller; `fill_min` near 0 = the ring |
-| **4** | **R0484** | **Denise's serializer step rewritten** — a third of Denise's time was the six-plane push loop; same state after every colour clock, proved by oracle, by 231 k forced cases and by a per-step hash of Denise over the demo and Workbench | **`ratio=100` at t=185–205s**: R0481 alone read **95** there; the host projects **~100, with no margin** — the number is the finding either way |
+| **1** | **R0496** | the blitter's nasty-off yield counts colour clocks and releases the next open slot at either parity (ADR-0036 A2) | **the demo's music at t = 75–95 s and t = 150–185 s: gaps or none.** Everything else — the pictures standing still (R0488), `ratio`, the `aw:` block — expected unchanged |
+| *optional* | R-PO stage | — | a second boot of `r0490-stage`'s successor is NOT owed; if convenient, `r0496-stage` reads the ladder once (A2.5: one flag clear per colour clock on the uncontended path — to be measured, not asserted) |
 
-**ADR-0059 Amendment A3 (R0482) is PROPOSED and not ratified.** Running it does
-not commit you to ratifying it. R0481 moves no ADR.
+The previous sheet's rows (R0481–R0484, R0488, R0489) were all read on
+2026-09-23 and are recorded in `PLATFORM_INPUT_MILESTONE_STATE.md`; the
+outcome table at the end keeps them.
+
+**Still PROPOSED and not ratified: ADR-0059 A3 (R0482), ADR-0052 A2.**
+Running this image commits you to neither.
 
 ---
 
@@ -36,7 +40,7 @@ git pull
 cmake -B build-rpi4-kickstart -S src/hal/rpi4 \
       -DCMAKE_TOOLCHAIN_FILE="$(pwd)/tools/rpi4-baremetal.toolchain.cmake" \
       -DAMINDS_KICKSTART_ROM=/home/francesco/Amiga_ROM/Kickstart_v1.3_Rev_34.005_A500.rom \
-      -DAMINDS_IMAGE_NAME=r0490-bench \
+      -DAMINDS_IMAGE_NAME=r0496-bench \
       -DAMINDS_DISK_IMAGE=Wb13_1.adf
 cmake --build build-rpi4-kickstart -j4
 ```
@@ -44,7 +48,7 @@ cmake --build build-rpi4-kickstart -j4
 Copy `build-rpi4-kickstart/kernel8.img` to the card's FAT boot partition. The
 card keeps both diskettes in `/aminds/disks/` as it has them now.
 
-**The banner must read** `=== Aminds IMAGE: r0490-bench [... disk=Wb13_1.adf] ===`.
+**The banner must read** `=== Aminds IMAGE: r0496-bench [... disk=Wb13_1.adf] ===`.
 
 Bench, power, grounds: unchanged. Keyboard in the Pico. **Do not reflash the
 RP2040.**
@@ -52,6 +56,16 @@ RP2040.**
 ---
 
 ## 3. The session
+
+### The one step for R0496 — the demo, listened to
+
+Boot `r0496-bench` to Workbench, swap in the demo diskette as on 2026-09-23,
+start the demo, and **listen through t = 75–95 s and t = 150–185 s**. Paste
+the UART log as before if convenient (the `aw:` block and `ratio` are the
+control that nothing else moved), but the reading that decides is yours:
+**gaps, or none.** Nothing else in this sheet is owed for R0496; Steps 1–3
+below are the 2026-09-23 sitting's, kept for reference and already read.
+
 
 ### Step 1 — the write benchmark (R0482)
 

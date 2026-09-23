@@ -1451,13 +1451,18 @@ static void test_group6_contention(void)
     }
 
     /*
-     * ---- (b) BLTPRI = 0: three refusals, then ONE released cycle.
+     * ---- (b) BLTPRI = 0: three unsatisfied memory cycles, then ONE
+     *          released cycle (ADR-0036 A2, R0496).
      *
-     * The same blit, the same standing clock. The monitor consumes the
-     * bus's flag at the NEXT CPU-eligible clock, so the counts land at
-     * $42, $44 and $46 - and at $46 the blitter DOES NOT CLAIM. The CPU
-     * is granted there, six colour clocks in, and the blit's seventh
-     * slot slips to $47.
+     * The same blit, the same standing clock. node012B's unit is the
+     * colour clock ("A memory cycle is approximately 280 ns"), so the
+     * refused $40, the waited $41 and the refused $42 are the three; the
+     * monitor consumes each flag in the next clock, the count reaches 3
+     * at $43 and the blitter releases $43 - an ODD slot, the next open
+     * one - which the 68000 takes. Three colour clocks, and the blit's
+     * fourth slot slips to $44. (Before A2 the count ran over CPU-eligible
+     * clocks only and the grant came at $46, six clocks in - twice the
+     * source's count; R0495 traced the demo's audio gaps to it.)
      */
     CHECK(compose(&g_m) == AM_OK, "a machine composes");
     park_the_copper(&g_m);
@@ -1478,14 +1483,17 @@ static void test_group6_contention(void)
         CHECK(am_memory_read16(&g_m.memory, BUF_C, &probe) == AM_OK,
               "the same access into the same blit, with BLTPRI = 0");
         spent = g_m.timing.cck - before;
-        CHECK(spent == 6u,
-              "*** BLTPRI = 0: the 68000 obtains ONE ACCESS PER FOUR EVEN SLOTS - "
-              "refused at $40, $42 and $44, granted at $46, six colour clocks. "
-              "node012B: \"If the 68000 is unsatisfied for three consecutive memory "
-              "cycles, the blitter will release the bus for one cycle\"");
-        CHECK(tr.count == 1u && rec[0].steal_wait == 3u && rec[0].waits == 3u,
-              "...three thefts and three mis-phases, and the blit is NOT over - the "
-              "released cycle costs it exactly one colour clock (C-BL2)");
+        CHECK(spent == 3u,
+              "*** BLTPRI = 0: the 68000 is unsatisfied for THREE COLOUR CLOCKS - "
+              "refused at $40, waiting at $41, refused at $42 - and granted the "
+              "released $43, three colour clocks. node012B: \"A memory cycle is "
+              "approximately 280 ns\"; \"If the 68000 is unsatisfied for three "
+              "consecutive memory cycles, the blitter will release the bus for one "
+              "cycle\" (ADR-0036 A2)");
+        CHECK(tr.count == 1u && rec[0].steal_wait == 2u && rec[0].waits == 1u,
+              "...two thefts and one mis-phase, and the blit is NOT over - the "
+              "released cycle costs it exactly one colour clock (C-BL2 as rewritten "
+              "by A2)");
         CHECK(g_m.chipset.blt_busy != 0u,
               "...the blit is still running when the CPU gets its slot, which is the "
               "whole difference from the BLTPRI = 1 case above");

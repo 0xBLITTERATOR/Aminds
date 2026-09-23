@@ -880,6 +880,7 @@ am_status_t am_chipset_reset(am_chipset_t *chipset)
     chipset->blt_step_kind = (uint8_t)AM_CHIPSET_BLT_STEP_NONE;
     chipset->blt_cpu_denied = 0u;
     chipset->blt_deny_count = 0u;
+    chipset->blt_released = 0u;
     chipset->dma_slot_taken = 0u;
     /*
      * R0427 (ADR-0037 Decision 1) - DENISE'S PLAYFIELD, every scalar
@@ -7385,11 +7386,11 @@ static void blt_tick(am_chipset_t *chipset, const struct am_timing *timing,
 {
     uint16_t gate = (uint16_t)(AM_CHIPSET_DMACON_DMAEN | AM_CHIPSET_DMACON_BLTEN);
     am_slot_class_t cls = AM_SLOT_CLASS_FREE;
-    int eligible;
     int release = 0;
 
     chipset->blt_claimed = 0u;
     chipset->blt_step_kind = (uint8_t)AM_CHIPSET_BLT_STEP_NONE;
+    chipset->blt_released = 0u;
 
     if (chipset->blt_busy == 0u) {
         chipset->blt_cpu_denied = 0u;
@@ -7397,30 +7398,34 @@ static void blt_tick(am_chipset_t *chipset, const struct am_timing *timing,
         return;
     }
 
-    eligible = AM_SLOT_CPU_ELIGIBLE(timing->hpos);
-    if (eligible) {
-        if (chipset->blt_cpu_denied != 0u) {
-            if (chipset->blt_deny_count < 3u) {
-                chipset->blt_deny_count = (uint8_t)(chipset->blt_deny_count + 1u);
-            }
-        } else {
-            chipset->blt_deny_count = 0u;
+    /*
+     * R0496 (ADR-0036 A2, D7-A2.1): THE MONITOR RUNS AT EVERY COLOUR
+     * CLOCK. node012B's unit is the colour clock ("A memory cycle is
+     * approximately 280 ns"), so a waited odd slot counts exactly as a
+     * refused even one - the bus now reports both. The flag set in
+     * clock N (after N's tick) is consumed here in N+1; the count still
+     * saturates at 3 (R-3).
+     */
+    if (chipset->blt_cpu_denied != 0u) {
+        if (chipset->blt_deny_count < 3u) {
+            chipset->blt_deny_count = (uint8_t)(chipset->blt_deny_count + 1u);
         }
-        chipset->blt_cpu_denied = 0u;
-        if ((chipset->dmacon & AM_CHIPSET_DMACON_BLTPRI) == 0u
-                && chipset->blt_deny_count >= 3u) {
-            chipset->blt_deny_count = 0u;
-            release = 1;        /* the released cycle - node012B */
-        }
+    } else {
+        chipset->blt_deny_count = 0u;
     }
+    chipset->blt_cpu_denied = 0u;
 
     if ((chipset->dmacon & gate) != gate) {
-        return;                 /* PAUSED - C-BL12; BBUSY unchanged */
-    }
-    if (release) {
-        return;
+        return;                 /* PAUSED - C-BL12; BBUSY unchanged; a
+                                 * paused blitter holds nothing and
+                                 * releases nothing (spec Sec 4) */
     }
 
+    /*
+     * D6's open test, shared by the release (A2) and the claim. A slot
+     * that is REFRESH, taken by disk/audio/sprite, or claimed by the
+     * bitplanes or the Copper is open to neither.
+     */
     if (am_chipset_slot_class(timing->hpos, &cls) != AM_OK
             || cls == AM_SLOT_CLASS_REFRESH) {
         return;
@@ -7429,6 +7434,26 @@ static void blt_tick(am_chipset_t *chipset, const struct am_timing *timing,
         return;
     }
     if (chipset->bpl_claimed != 0u || chipset->cop_claimed != 0u) {
+        return;
+    }
+
+    /*
+     * R0496 (ADR-0036 A2, D7-A2.2): THE RELEASED CYCLE is the next OPEN
+     * slot once the count has reached 3 with BLTPRI = 0 - at EITHER
+     * parity; the bus admits an odd slot to the 68000 on this scalar
+     * alone (D7-A2.3). If the count is 3 at a slot that is not open, it
+     * HOLDS (saturated) and the release lands on the next open one -
+     * the 68000 could not have used a closed slot either. `eligible` is
+     * no longer consulted: the parity of the released cycle is the
+     * amendment's whole point.
+     */
+    if ((chipset->dmacon & AM_CHIPSET_DMACON_BLTPRI) == 0u
+            && chipset->blt_deny_count >= 3u) {
+        chipset->blt_deny_count = 0u;
+        chipset->blt_released = 1u;
+        release = 1;            /* the released cycle - node012B */
+    }
+    if (release) {
         return;
     }
     if (storage == NULL) {
