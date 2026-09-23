@@ -12,7 +12,7 @@
 > have no claim scalar of their own, their slot use reaches the arbiter
 > only through the blitter and only when a blit is competing, and the
 > 68000's eligibility is exactly what it was (a sprite slot is odd, never
-> CPU-eligible). C-15 is asserted directly by R0426's acceptance suite —
+> CPU-eligible) *[ADR-0036 A2, R0496, 2026-09-23: an odd slot the blitter RELEASED is CPU-eligible (C-BL22); a sprite that transfers closes that clock to the release, deferring the 68000's granted slot by one colour clock without ever denying it by a claim (R0496 test case 3). C-15 is unaffected: nothing changes while no blit runs.]*. C-15 is asserted directly by R0426's acceptance suite —
 > a whole PAL frame with display, Copper and sprite DMA live and no blit
 > started, byte-identical across two machines — and structurally by
 > `tests/check_blitter_structure.sh`'s writer-set check. The slot-anchor
@@ -228,7 +228,7 @@ are Denise's, on the named deferral list (F-SP11).
    writers (F-SP9: manual mode works with SPREN off, which is
    exactly "the write path carries the semantics").
 4. **No arbiter change, no trace change:** sprite slots are odd —
-   never CPU-eligible, never Copper-eligible. Sprites deny nobody;
+   never CPU-eligible, never Copper-eligible *[ADR-0036 A2, R0496: except the one odd slot a nasty-off blitter RELEASED (C-BL22); a transferring sprite closes that clock to the release and defers the grant by one colour clock, denying nobody.]*. Sprites deny nobody;
    only the bitplane engine denies THEM. `steal_wait` is untouched.
 5. > **AMENDED by ADR-0030:** this decision's slot identities were
    > computed on the frozen anchors. Under Figure 6-9's corrected

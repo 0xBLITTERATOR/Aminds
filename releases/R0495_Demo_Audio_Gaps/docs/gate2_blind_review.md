@@ -109,3 +109,26 @@ asked for.
 
 Attempt 5 follows.
 
+## Attempt 5 — the full sweep, including the previously unswept files (2026-09-24, blind Opus) — FAIL
+
+Every attempt-4 row confirmed applied by diff, grep and a live mutation
+test of the new structural check; the code, the tests and the guard all
+agree with D7-A2.1/A2.2/A2.3. FAIL on one contract statement no attempt
+had swept — and it is the heaviest of the series, because it is about a
+PROGRAM-VISIBLE VALUE.
+
+| # | finding | verified by the session | applied |
+|---|---|---|---|
+| B-1 | `include/aminds/am_memory.h:422–427` guarantees "a CPU-visible beam read always lands on an even hpos"; under A2 a VHPOSR read granted in a released odd slot returns an odd hpos | **reproduced independently**: a probe on the shipped library, standing on $40 inside a BLTPRI = 0 blit, reads VHPOSR granted after 3 CCK with value `$0143` — hpos `$43`, `blt_released = 1` | the exception stated at that sentence, with the demonstration |
+| C-1 | ADR-0028's R0426 discharge banner and D4 still say a sprite slot is "never CPU-eligible" | read | both marked (a transferring sprite defers the released slot by a clock, denying nobody; C-15 unaffected) |
+| C-2 | ADR-0036's Alternatives `:984` still states the §16.3 bound as "one call site" | read | marked |
+| C-3 | R0496's spec said `check_blitter_structure.sh` was "unchanged", and the release document did not list it | read | spec §5 restated (checks 2b and 4), the file added to the Gate 3 list |
+| C-4 | A2.3's V1 ground undercut itself: V1's deficit is inside ADR-0013's accuracy class, so the A500 cannot adjudicate it — the real ground is that A2's margin is OUTSIDE that class | the record's own §5 (≈ 200 CCK, 12 %) | restated in A2.3 and mirrored in C-BL22's grounds |
+| M-1 | "112 instructions, 273 bus cycles" are the stream's, not the window's | recomputed: file 112/273/2,288, window 111/269/2,256 | both boundaries named in the ADR and the record |
+| M-2 | "all seven" conventions after the list gained C-BL22 | read | "all eight" |
+| M-3 | the structural script's header did not document check (2b) | read | "Five facts", a (2b) entry, and "(2), (2b) AND (3)" in the reset exclusion |
+| M-4 | the setter's "TWO call sites" bound was asserted in three places and enforced in none | — | **check (2c)** added: `am_chipset_note_cpu_denied(` appears exactly twice in `am_bus.c` — 9 checks, all PASS |
+| M-5 | the two release documents' Gate 2 narratives stop at attempt 1/2 | read | deferred to Gate 5 with the log's move to `docs/adr_history.md`, where one line per attempt is written |
+
+Host `verify` after the pass: **rc 0, 0 `[FAIL]`**. Attempt 6 follows.
+

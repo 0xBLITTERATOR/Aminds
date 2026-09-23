@@ -424,7 +424,13 @@ am_status_t am_memory_attach_chipset(am_memory_t *memory,
  * on WHEN the cycle is granted. The emergent, historically faithful
  * consequence is that a CPU-visible beam read always lands on an even
  * hpos, because "the 68000 uses only the even-numbered memory access
- * cycles" (F-AG3).
+ * cycles" (F-AG3) - with ONE exception since R0496 (ADR-0036 A2,
+ * convention C-BL22): an ODD slot the blitter RELEASED under the
+ * nasty-off rule is CPU-eligible, so a beam read granted there returns
+ * an ODD hpos. Demonstrated, not inferred: standing on $40 inside a
+ * BLTPRI = 0 blit, a VHPOSR read is granted after three colour clocks
+ * and reads $43. Without a blit running the sentence above stands
+ * unchanged.
  *
  * ALL WIRING IS PERFORMED BY am_machine_init, AND BY NOTHING ELSE
  * (ADR-0015 Decision 1).

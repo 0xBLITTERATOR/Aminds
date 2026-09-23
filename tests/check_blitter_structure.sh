@@ -2,7 +2,7 @@
 #
 # R0426 - THE BLITTER'S STRUCTURAL CHECKS (ADR-0036 D11 obligation 7).
 #
-# Four facts about the SOURCE that no running-machine test can assert,
+# Five facts about the SOURCE that no running-machine test can assert,
 # because each of them is a property of where code SITS rather than of
 # what it computes. They are checked here for the reason
 # check_bus_discipline.sh's own four are: a constraint nobody checks is
@@ -23,6 +23,12 @@
 #       discipline (ADR-0026 D3, ADR-0027 D4): the tick DECIDES and
 #       RECORDS, the arbiter READS. A second setter is how a prediction
 #       gets into the arbiter.
+#
+#   (2b) THE RELEASED SCALAR'S SINGLE SPELLING (R0496, ADR-0036 A2).
+#       `blt_released` is assigned in exactly TWO places for the same
+#       reason as (2): the head clear and the one site where the blitter
+#       yields the slot. A third setter would be a prediction reaching
+#       the arbiter through the one scalar the bus reads for C-BL22.
 #
 #   (3) THE `dma_slot_taken` WRITER SET (the B7a check). Exactly FOUR
 #       assignments, in exactly four functions: the head clear in
@@ -87,7 +93,7 @@ if [ -z "$code" ]; then
     exit 1
 fi
 
-# am_chipset_reset IS EXCLUDED FROM CHECKS (2) AND (3), and the exclusion
+# am_chipset_reset IS EXCLUDED FROM CHECKS (2), (2b) AND (3), and the exclusion
 # is required rather than convenient: ADR-0036 D1 obliges reset to assign
 # EVERY scalar on its own line - check (4) below is exactly that
 # obligation - while D6's "exactly two places" and D11.7's "exactly four
@@ -146,6 +152,23 @@ if [ "$n" -eq 2 ]; then
     echo "         the one site where the blitter releases the slot (ADR-0036 A2, C-BL22)"
 else
     echo "  [FAIL] blt_released is assigned in $n places, not 2 (ADR-0036 A2 D7-A2.2)"
+    FAIL=1
+fi
+
+# --- (2c) the bus->chipset setter's TWO call sites (R0496, A2) --------
+# ADR-0036 D7 as amended states the bound in three places ("ONE BIT, TWO
+# CALL SITES in ONE loop"); a bound nobody checks is a comment, which is
+# this file's own motto. Both calls are the denial loop's two branches.
+BUSSRC="src/machine/am_bus.c"
+buscode=$("$STRIP_CC" -fpreprocessed -dD -E "$BUSSRC" 2>/dev/null)
+n=$(printf '%s\n' "$buscode" | grep -c 'am_chipset_note_cpu_denied(')
+if [ "$n" -eq 2 ]; then
+    echo "  [PASS] am_chipset_note_cpu_denied is called in exactly TWO places in"
+    echo "         am_bus.c - the denial loop's steal_wait and waits branches"
+    echo "         (ADR-0036 D7 as amended by A2: node012B counts colour clocks)"
+else
+    echo "  [FAIL] am_chipset_note_cpu_denied is called in $n places in am_bus.c,"
+    echo "         not 2 - the bus->chipset arrow's bound (ADR-0036 D7/A2)"
     FAIL=1
 fi
 

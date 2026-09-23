@@ -108,7 +108,11 @@ had; A2's count reaches 3 at E+3 because E+1's wait now counts.
      completes at its even slot and no release is recorded (the release
      decision sits BELOW the gate: a paused blitter has nothing to
      release; the count itself still runs above it, R-4).
-- `tests/check_blitter_structure.sh` unchanged and still passing.
+- `tests/check_blitter_structure.sh` gains check **(2b)** — `blt_released`
+  is assigned in exactly two places, the head clear and the one release
+  site, `blt_claimed`'s own guard — and `blt_released` in check (4)'s reset
+  list; **8 checks, all PASS** (a third assignment site injected into a
+  scratch copy fails it, which is the check's own bite).
 
 ## 6. Acceptance (Gate 4)
 

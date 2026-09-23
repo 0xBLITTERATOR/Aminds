@@ -85,8 +85,10 @@ long). Not the fault: the timer does what the latch says.
 | DMACON CLR ch2+ch3 (03CC→**03C0**) — the main loop, still in ch3 | 13 | **+2,255** |
 
 The loop that should take < 1,656 CCK takes > 2,255. The instruction stream
-between the CRA write and the late CLR is **112 instructions, 273 CPU bus
-cycles, sum of costs 2,288 CCK: 8 CCK per bus cycle for the bus-bound
+between the CRA write and the late CLR is **111 instructions, 269 CPU bus
+cycles and 2,256 CCK inside the window itself; 112, 273 and 2,288 through
+the instruction that follows the closing write, where the stream ends
+(review attempt 5's M-1): 8 CCK per bus cycle for the bus-bound
 majority (45 of 112 instructions at exactly 8 per cycle; 7.0–12.0 across
 the stream, 8.4 on average)** (`istream_3805.txt`: `cost=8` for one bus
 cycle, 16 for two, 24 for three, 41 for five; the review's C-1 corrected the

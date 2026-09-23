@@ -61,6 +61,9 @@ the main session against A2's three decisions: each maps to one clause of
   write. Both recorded in the test's comments.
 - `CMakeLists.txt`: executable, `add_test`, the `verify` step, the
   dependency.
+- `tests/check_blitter_structure.sh` (added at the errata, A2's blind
+  attempt 4 C-2): check (2b) for `blt_released`'s two assignment sites and
+  the field in check (4)'s reset list — 8 checks, all PASS.
 
 ## Gate 3 annotations (rule 14) — the errata of A2's blind Gate 2, applied here
 

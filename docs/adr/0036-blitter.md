@@ -982,7 +982,7 @@ chipset struct's scalars and step the machine by colour clocks):
   knows one was refused. The setter is the one arrow that carries that
   fact — AGAINST the pull model's direction, which is why D7 argues it
   as an inversion of ADR-0015's arrow, bounded to one bit and one call
-  site, rather than as a continuation (*B7b*).
+  site *[Amendment A2 (R0495/R0496), RATIFIED 2026-09-23: TWO call sites in the one denial loop; the bound and the argument otherwise stand]*, rather than as a continuation (*B7b*).
 - **The `[A][B][C][D]` template truncated at the last word, as six rows
   of Table 6-2 print it** (*B4a*). Rejected: node012A's cost rule has no
   last-word exception, the table calls itself an illustration, and a
@@ -1049,7 +1049,7 @@ chipset struct's scalars and step the machine by colour clocks):
 
 - Every timing convention (C-BL1, 2, 3, 11, 14, 18, 19; since A2 also C-BL22, and C-BL2 with its second trigger, an original program) has the same
   trigger: a hardware or Visual-derived bus trace of a blit. When that
-  oracle exists, one release re-derives all seven together, and CC-24's
+  oracle exists, one release re-derives all eight together, and CC-24's
   fourth refresh slot with them if the trace places it.
 - The display milestone's placeholder owner decides C-BL10 (register
   read-back) for the whole window; the blitter registers follow it.
@@ -1488,7 +1488,10 @@ recorded in full in `releases/R0495_Demo_Audio_Gaps/docs/gate0_research.md`:
    with BLTPRI = 0. Under D7 the loop takes **2,255 CCK** for two channels
    (the trace window, CCK 269654130 → 269656385; 112 instructions, 273 CPU
    bus cycles, 8 CCK per bus cycle for the bus-bound majority and 8.4 on
-   average — the model's own count, prefetch included *[E-C1]*) —
+   average — the model's own count, prefetch included; the counts are
+   through the instruction that FOLLOWS the closing write, which is where
+   the stream ends: inside the window itself they are 111 instructions,
+   269 bus cycles and 2,256 CCK *[E-C1, E-M1]*) —
    the handler fires mid-loop, the loop's later CLR silences the channels
    the handler enabled, and the music stops for 80–320 ms every few row
    ticks: **77 holds ≥ 20 ms in frames 3500–5000, 42 in 7400–9300**, the two
@@ -1559,8 +1562,11 @@ recorded in full in `releases/R0495_Demo_Audio_Gaps/docs/gate0_research.md`:
   "the outlier LOST", so (b) does not discount Figure 6-10 — it only
   shows the labels are not a physical phase; the deviation rests on (a)
   and (c)); (c) Francesco's A500 (A2.4: the demo
-  plays with no gaps — gross outcome) rules out a model that still drops a
-  160 ms hold, and V1 does (A2.3). The reading under which D7 as ratified is
+  plays with no gaps — gross outcome) against a rule whose margin is
+  outside the model's accuracy class: V1's heaviest traced tick misses
+  its timer by 0–40 CCK, inside ADR-0013's class, where the A500 cannot
+  adjudicate it; this rule clears the same tick by ≈ 200 CCK, 12 % (A2.3,
+  R0495 record §5). The reading under which D7 as ratified is
   defensible — "68000 cycle requests" are requests the 68000 makes only at
   its even cycles, so three unsatisfied ones are three even cycles — is
   weighed and not adopted: it reads the unit the node defines two
@@ -1609,9 +1615,14 @@ recorded in full in `releases/R0495_Demo_Audio_Gaps/docs/gate0_research.md`:
   V1 is therefore NOT rejected on that number. It is not adopted because
   (a) the source releases the bus "for one cycle" — the next one — and V1
   makes that cycle the next even one on the model's authority, not the
-  source's; and (b) Francesco's A500 plays this demo with no gaps, and the
-  model under V1 still drops one — a gross-outcome discrimination the
-  secondary class is admitted for. Reopened by C-BL22's trigger.
+  source's; and (b) **robustness against the model's own accuracy class,
+  not a discrimination the secondary class performs by itself**: under V1
+  the replayer's heaviest traced tick lands INSIDE ADR-0013's
+  event-accuracy class against its timer (a deficit of 0–40 CCK), where
+  neither the model nor Francesco's A500 can adjudicate whether the
+  hardware would miss, while this rule clears the same tick by ≈ 200 CCK,
+  12 % — outside that class (R0495 record §5). Reopened by C-BL22's
+  trigger.
 - **WinUAE's full float — the 68000 takes any free slot at any time.**
   Goes beyond this defect: it changes the uncontended machine's phase,
   H-3's measured subject, on a cross-check's authority alone. Left as the

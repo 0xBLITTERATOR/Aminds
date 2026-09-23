@@ -1,7 +1,7 @@
 # ADR-0045 — Paula's audio output: the DAC path (byte selection, volume, stereo sides)
 
 - **Status:** **RATIFIED by Francesco, 2026-09-05** ("emendo, procedi" /
-  "ratifica, procedi"); **FROZEN (Gate 5) 2026-09-05** with R0437. Three
+  "ratifica, procedi"); **Amendment A1 (R0498) PROPOSED 2026-09-24, awaiting ratification — the audio output's low-pass filter (node00ED Figure 5-5, node00EE), switched by CIA-A PRA bit 1; see the end of this document.** **FROZEN (Gate 5) 2026-09-05** with R0437. Three
   blind Opus Gate 2 reviews (attempts 1–2 FAIL→remediated, attempt 3 PASS
   WITH CONDITIONS) and a Fable deep investigation of the volume cadence are
   recorded in `releases/R0437_Audio_Output_Representation/docs/adr_history.md`.
@@ -212,3 +212,124 @@ witnessed to take effect without DMA restart** (the live-read proof).
   elastic audio (§A.3).
 - The low-pass "LED" filter (node00EE) and the direct (non-DMA) output
   path (node00EF) remain later concerns.
+
+## Amendment A1 (R0498) — the audio output's low-pass filter, the deferral's trigger having fired
+
+**Status: PROPOSED 2026-09-24, awaiting Francesco's ratification.** Drafted
+by R0498 (`releases/R0498_Audio_Output_Filter/`) out of register row
+R-AUD1's fifth reading: with R0496's gaps gone, Francesco still hears
+*"piccoli scoppiettii … specialmente nella parte iniziale"* on the board
+AND in the host rendering of the machine's own sample stream, and reports
+the same demo as measurably less crackly on Amiberry. Evidence and the
+corpus sweep: `releases/R0498_Audio_Output_Filter/docs/gate0_research.md`.
+Blind Gate 2: that release's `docs/gate2_blind_review.md`.
+
+### A1.1 — Why
+
+This ADR deferred the filter in as many words (Alternatives (D): *"the
+filter (node00EE) is a later concern"*; Future implications: *"The
+low-pass 'LED' filter (node00EE) … remain later concerns"*). Three things
+have fired that deferral:
+
+1. **The corpus specifies the filter, and it is the machine's.**
+   node00ED calls it *"the anti-aliasing low-pass filter used in the
+   system"* and Figure 5-5 gives its response — flat to about 5 kHz,
+   −30 dB by about 10 kHz; node00EE adds *"becomes active around 4 KHz"*
+   and *"you cannot clearly hear frequencies higher than 7 KHz"*.
+2. **The model emits the unfiltered staircase, and it is audible.**
+   Measured over the demo's first 72 s of the machine's own samples:
+   plateaus of 2–6 taps (the channels' own 6–12 kHz periods at the
+   55,420.2 Hz tap), **11,272 steps above 4,000 and a largest step of
+   11,652** on the right channel, none of them coinciding with a DMACON,
+   volume or period write. The steps are the sample data's; what is
+   missing is the filter whose stated purpose is exactly this.
+3. **A listener hears the difference**, and the difference is in the
+   direction the filter predicts.
+
+### A1.2 — The decisions
+
+- **A1.D1 — The filter exists in the machine's audio output stage.** The
+  stereo pair the machine presents to its audio sink is the *filtered*
+  output. Paula's registers, DMA, interrupts, channel state machine and
+  timing are untouched: the filter is a pure function of the sample
+  stream plus its own state, and it reads no machine state but the
+  samples and the switch of A1.D3. It therefore does not disturb
+  ADR-0029's arcs, this ADR's D1–D4, or ADR-0046 D2's 64-colour-clock
+  cadence.
+- **A1.D2 — The shape is Figure 5-5's:** a five-pole low-pass at 5 kHz
+  (flat to ≈ 5 kHz, ≈ −30 dB at ≈ 10 kHz ⇒ ≈ 30 dB/octave ⇒ five poles at
+  6 dB/octave each). Rendered over the measured stream it leaves **0
+  steps above 4,000 and a largest step of 2,748**. The alternative
+  measured — one pole at 4.4 kHz — leaves 68 and 4,631 (A1.3).
+- **A1.D3 — The switch is the Amiga's own:** CIA-A PRA bit 1, the /LED
+  bit node00EE names, read through `am_cia_port_a_pin(&chipset->cia_a, 1)`
+  — which the model already has, so no new wiring and no host hotkey.
+  **The polarity is a convention, because the corpus does not state it**
+  (node014A gives only *"PA1..LED\* led light (0=bright)"*): **C-AU1** —
+  PA1 = 0 (LED bright) engages the filter, PA1 = 1 (LED dim) bypasses it.
+  Owner: the Custom Chipset track. Trigger: a source stating the bypass
+  polarity, a hardware observation of an A500 with the LED dim, or
+  Francesco's own A500.
+- **A1.D4 — Determinism:** the filter is **integer fixed-point**, its
+  state lives in `am_chipset_t` beside the audio scalars and is zeroed by
+  `am_chipset_reset`, so the existing cross-instance `memcmp` determinism
+  suites cover it for nothing and host and target compute the same bits.
+  No floating point on the machine path.
+- **A1.D5 — What this does NOT decide:** the direct (non-DMA) output path
+  (node00EF, still deferred); any second, always-on filter stage (the
+  corpus describes none — A1.3); the platform's own reproduction, which
+  stays ADR-0046's.
+
+### A1.3 — Alternatives considered (§7.5)
+
+- **Leave it out (the status quo).** Rejected: the corpus describes a
+  filter in the machine, the machine emits an unfiltered staircase, and
+  the difference is audible.
+- **One pole at 4.4 kHz** (the "an A500 keeps a first-order RC even when
+  the LED filter is bypassed" reading). Measured: 68 steps above 4,000,
+  largest 4,631 — better than none, worse than the figure's own shape.
+  **Not adopted because the corpus does not carry it**: no node describes
+  a second stage or a first-order response, and §6.4 forbids asserting
+  one. It is kept as C-AU1's neighbour and is one of the two renderings
+  Francesco is asked to listen to (A1.4).
+- **Put the filter in Platform Output** (the placement Francesco's brief
+  proposed, in the shape of ADR-0046 R1's underrun-hold policy).
+  Rejected, and this is the amendment's one real architectural argument:
+  the filter is a property of the **Amiga 500**, not of the Raspberry Pi
+  — it is in the machine on every A500 whatever the machine is plugged
+  into — and the instrument that reproduces the crackle
+  (`run_audiotap`) taps the *machine*, so a Platform Output filter would
+  leave the machine's own output unfiltered and make the host and the
+  board disagree about what the machine emits. Under §7.3 Historical
+  Fidelity outranks the convenience of keeping `src/machine/` untouched.
+  The constraint the brief was protecting — that Paula's state stay
+  cycle-exact — is met by A1.D1 and A1.D4 instead.
+- **A higher-order or measured-from-hardware response.** Deferred: it
+  needs a source the project has not admitted. C-AU1's trigger covers it.
+
+### A1.4 — What Francesco is asked
+
+1. **Ratify or reject A1** (A1.D1–A1.D5, C-AU1).
+2. **Listen and choose the shape**, which is the one thing measurement
+   cannot settle: `/home/francesco/Aminds_listen/demo_intro_host_r0496.wav`
+   (as shipped), `demo_intro_bw5000.wav` (A1.D2, the figure's curve) and
+   `demo_intro_rc4400.wav` (the one-pole alternative). If bw5000 sounds
+   right, A1.D2 stands as drafted.
+3. If he remembers his A500's behaviour with the power LED dimmed, that
+   settles C-AU1's polarity at gross outcome.
+
+### A1.5 — Gate 3 bounds and Gate 4 obligations
+
+- Files: `include/aminds/am_chipset.h` (the filter's state and its
+  coefficients), `src/machine/am_chipset.c` (`am_chipset_reset` and the
+  audio-output composition), and nothing else in `src/`.
+- Tests in R0498's own `tests/`: the filter's step response against
+  hand-computed fixed-point values; the switch (C-AU1) both ways; reset
+  zeroes the state; a machine that never enables audio is byte-identical
+  to one without the filter; determinism across two instances.
+- Gate 4: `run_audiotap` over the demo's first 72 s on the merged code —
+  **0 steps above 4,000** on either channel with the filter engaged, and
+  the unfiltered figures reproduced with it bypassed; host `verify` rc 0;
+  the boot image's size and the R-PO ladder read once (the filter is
+  per-tap work on the machine path — measured, not asserted).
+- Board: Francesco hears the demo.
