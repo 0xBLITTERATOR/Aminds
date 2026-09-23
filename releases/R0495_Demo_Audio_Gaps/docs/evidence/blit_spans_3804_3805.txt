@@ -1,0 +1,8 @@
+# Blit spans across the replayer tick (bltprobe, frames 3804-3805, baseline)
+```
+BLT START frame=3804 vpos=0 cck=269582540 w=62 h=255 con0=09F0 con1=0000 pc=058EF0
+BLT END frame=3804 vpos=222 cck=269633050 w=62 h=255 con0=09F0 con1=0000 pc=058EE8
+BLT START frame=3804 vpos=301 cck=269650987 w=62 h=255 con0=09F0 con1=0000 pc=058EBE
+BLT END frame=3805 vpos=220 cck=269703368 w=62 h=255 con0=09F0 con1=0000 pc=058EF4
+BLT START frame=3805 vpos=301 cck=269721795 w=62 h=255 con0=09F0 con1=0000 pc=058EBE
+```
