@@ -183,3 +183,33 @@ site. M-9 "no disk path" → "no card storage path" (`main.c:533`; the drive
 model is present in every row).
 
 Revision 5 committed for attempt 5.
+
+## Attempt 5 — verdict FAIL (on revision 5; 2 blocking, 4 conditions, 11 minor; attempt-4 repairs confirmed except C-4's §0/§3.2 half)
+
+### Blocking, both confirmed and applied in revision 6
+
+| id | finding | verified against | repair |
+|---|---|---|---|
+| B-1 | the PMU figure's run ("the demo boot under Kickstart 1.3") was attributed by the session without a capture naming it — the evaluation `:27–28` names no run; every capture reading `ipc_x100=190` is the R-PO stage of the standard image (R0375 guest) | `R0463…/uart_boot2_attempt3_written.txt:70–78`; `2026-09-21_performance_evaluation.md:27–28` | the capture cited with its stage and date; the transfer to the Kickstart workload tagged [I]; a DTP-5 recurrence, recorded |
+| B-2 | "a larger share on the real workload" is backwards: with capacity = speed × 100 and a HAL cost fixed per Amiga-second, a slower base loses a SMALLER share of speed (≈ 8.2 % at 1.15× vs 8.9 %) though a larger share of headroom (≈ 44 % vs 34 %) | the ladder's own reciprocals | §0 and §3.8 corrected with the arithmetic shown, tagged [I] |
+
+### Conditions, all applied
+
+C-1 "costs nothing" survived in §0 and §3.2 against the §1/§2 wording —
+aligned to "below the ±1-point resolution". C-2 B1′'s boundary is ADR-0044
+D1/D2's (`:58`, `:109`), D3 is the no-op sink (`:145`). C-3 the L2 size is
+stated twice (R0440, R0365 review artefacts). C-4 "zero L1 misses" is a
+rounded rate: `l1i_refill=320`, `l1d_refill=157` over 53.5 G instructions.
+
+### Minor, all applied
+
+M-1 brief `:390–392`. M-2 R0490 `:676–679`. M-3 "five" dropped. M-4
+ADR-0034 Context `:83` / D3 item 2 for the clock-master. M-5 the polling
+loop is `main.c:1136–1147`, D1 the pacing law. M-6/M-7 the release
+document's source list and the Reads line aligned (ADR-0033 dropped;
+`am_bus.c`, `am_chipset.c`, `am_machine.c`, `kbd_input.c`, `am_bus.h`,
+R0487 added). M-8 "R0486's finding B3". M-9 [C] for one core, [I] for the
+unmeasurability. M-10 5.01 clocks a step is a bound on the STOP fraction,
+not zero. M-11 the [E] tag dropped from B6's unmeasured length.
+
+Revision 6 committed for attempt 6.
