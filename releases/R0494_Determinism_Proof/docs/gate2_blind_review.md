@@ -154,3 +154,25 @@ M-1 R0490's "ends with nothing latched". M-2 `:6724–6726`. M-3 the width
 is BLTSIZE-derived. M-4 line mode's pointers advance in `blt_line_pixel`.
 
 Revision 6 committed for attempt 6.
+
+## Attempt 6 — revision 6 — FAIL (2026-09-23, blind Opus)
+
+| # | finding | verified at | applied in revision 7 |
+|---|---|---|---|
+| B-1 | §0's I2 summary still said BZERO "clears at the latch, slots before the write" — false for the last word (one slot), line mode and source-less blits (the same slot) | `:6920–6925`, `:7016`, `:7250`, `:7289–7294` | scoped per shape in §0 |
+| B-2 | §2.2's construction had Core 1 "post the flip"; the post is Core 0's (B3's mailbox round-trip), Core 1 marks the half | R0491 `:205`, `:683–687` | restated |
+| B-3 | the release document's Gate 0 list lacked `:7016`, `:7002–7010`, `:7097–7098`, `:7183–7184`, `:7268–7273`, `:7289–7294`, R0491 `:206`, `main.c:1144` although attempt 5's C-3 row said the list had gained three of them | the list, re-read | all added; the log row below corrected; DTP-9 named in the release document |
+| C-1 | the §3 RAW row's "most pixels of a horizontal-major line" overstated what §0 qualifies (until a word crossing or a vertical step) | `:7068–7086`, `:7100–7106` | qualified |
+| C-2 | §0's I2 summary named a subset of the carried state | I1's enumeration | "and the whole carried per-word state I1 enumerates" |
+| C-3 | §3.3's worst case "the B form plus the hand-offs ≈ 1–2 points" conflated R0493's baseline (the B form) with the cost above it | R0493 `:90`, `:96–97`, `:157`, `:248` | flush tests ≈ 1–2 points plus hand-offs ≈ 0.04–0.2 %, the B form as baseline |
+| C-4 | `blt_step_kind` — set per clock by `blt_step` — was not placed relative to the observation set | `:7208`, `:7218–7221`, `:7256`; no reader outside the chipset | placed outside it, with the reason |
+| M-1 | the worker-hazard row's "excluded by I3" — I3 forbids writes; the exclusion's reason is the worker's role | §2.1 | re-reasoned |
+| M-2 | "the width changes only at a restart" — also at reset | `:863` | added |
+| M-3 | §1's BZERO clause lacked "whether or not USED" | `:6920–6925` (node0126) | added |
+
+**Correction to the attempt-5 record above:** its C-3 row ("the release
+document's list gained `:7016`, `:7002–7010`, `:7097–7098`") was written
+before the edit was made, and the edit was never made; revision 7 makes it.
+
+Revision 7 committed for attempt 7.
+

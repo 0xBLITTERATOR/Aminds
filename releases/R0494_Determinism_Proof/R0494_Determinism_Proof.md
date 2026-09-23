@@ -28,18 +28,21 @@ execution document `:662`, `:713–720`, `:1217–1220`, Sec. 7, 10, 13, 18.2,
 21.1; R0490 `:237–238`, `:561–562`, `:623–626`, `:713–715`; R0491 `:211`;
 `am_chipset.c:2377`, `:842–868`, `:877`, `:6690–6732`, `:6720–6731`,
 `:6716`, `:6771`, `:6775–6796`, `:6780`, `:6786–6795`, `:6802`, `:6829–6858`,
-`:6868–6877`, `:6925`, `:6934–6938`, `:6946–6956`, `:7023–7027`,
-`:7043–7053`, `:7068–7086`, `:7100–7107`, `:7116–7119`, `:7193`,
-`:7210–7234`, `:7249–7254`, `:7280–7281`, `:7299`, `:7339–7349`, `:861–867`,
-`:865–883`; `am_chipset.h:2861–2867`; ADR-0058 `:437`; `am_fb_rpi4.c:566`;
+`:6868–6877`, `:6920–6925`, `:6934–6938`, `:6946–6956`, `:7002–7010`, `:7016`, `:7023–7027`,
+`:7043–7053`, `:7068–7086`, `:7097–7098`, `:7100–7107`, `:7116–7119`, `:7183–7184`, `:7193`,
+`:7208`, `:7210–7234`, `:7218–7221`, `:7249–7256`, `:7268–7273`, `:7280–7281`, `:7289–7294`, `:7299`, `:7339–7349`, `:861–867`,
+`:863`, `:865–883`; R0491 `:205–206`, `:683–687`; `main.c:1144`; R0493 `:90`, `:96–97`, `:157`, `:248`; `am_chipset.h:2861–2867`; ADR-0058 `:437`; `am_fb_rpi4.c:566`;
 `am_audio_rpi4.h:98`; ADR-0056 C-AD1; `am_machine.c:163`, `:504`;
 `am_memory.c:886–903`; `boot.S:24–32`. Model in force: Fable, recorded.
 
 ## Gates 1–3 — the analysis
 
-`docs/determinism_proof.md`, revision 6 (revisions 1–5 failed attempts
-1–5, `docs/gate2_blind_review.md`). Citation pass (DTP-3, DTP-6, DTP-9)
-over revision 6: every line above re-read at HEAD on 2026-09-23.
+`docs/determinism_proof.md`, revision 7 (revisions 1–6 failed attempts
+1–6, `docs/gate2_blind_review.md`). Citation pass (DTP-3, DTP-6, DTP-9)
+over revision 7: every line above re-read at HEAD on 2026-09-23 — and the
+list itself checked against the log's "applied" rows, after attempt 6
+found attempt 5's C-3 recorded as applied to this list while the list did
+not carry it (DTP-9's exact failure).
 
 ## Gate 2 — blind review
 
@@ -64,9 +67,15 @@ restart list completed with R0490's three); attempt 5 FAIL on revision 5 (4 B / 
 added to the carried state (set by `blt_start`, cleared sticky by the
 run); USEx/LINE are read live at every slot, only the slot sequence
 waits; the worker's per-step record made the same enumeration as I1/I2;
-the last word's one-slot flush; B3′'s drain moves with B4/B8); attempt 6
-pending on revision 6.
+the last word's one-slot flush; B3′'s drain moves with B4/B8); attempt 6 FAIL on revision 6 (3 B / 4 C / 3 M, all applied — §0's BZERO clause scoped per
+shape and the carried per-word state named whole; the flip is posted by
+Core 0, Core 1 only marks the half; this document's citation list had not
+received attempt 5's C-3 (recorded as applied — DTP-9); the RAW row
+qualified as §0 is; the cost row's worst case restated as flush tests plus
+hand-offs against the B form as baseline; `blt_step_kind` placed outside
+the observation set; the self-modifying-code exclusion re-reasoned; the
+width also changes at reset); attempt 7 pending on revision 7.
 
 ## Status
 
-Revision 6 written 2026-09-23 after attempt 5; attempt 6 pending.
+Revision 7 written 2026-09-23 after attempt 6; attempt 7 pending.
