@@ -458,7 +458,7 @@ choices of the platform layer, none of them machine behaviour.
 > field of the current pair or, at a pair start, the pair-before-last; the
 > rule stands, its reason is restated),
 > **D7**'s fallback branch (A2.D3
-> (b)), the Future-implications line "with no change of shape" (the pixel's
+> (b)), the Future-implications line `:384–385` "with no change of shape" (the pixel's
 > shape does change under LACE, A2.D1), and this ADR's own **Consequences**
 > — *"The output path does 1.16× the writes it does now"* (under LACE: 1.16×
 > under (a), 0.58× under (b)) and *"one-to-two vertically"* (one-to-one
