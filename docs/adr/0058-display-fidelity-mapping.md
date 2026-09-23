@@ -401,10 +401,10 @@ choices of the platform layer, none of them machine behaviour.
 
 ## Amendment A2 (R0488) — Interlaced fields are woven into the 512 rows; Residual D6.3's trigger has fired
 
-> **PROPOSED 2026-09-22, revision 13 after twelve blind Gate 2 attempts (FAIL
+> **PROPOSED 2026-09-22, revision 14 after thirteen blind Gate 2 attempts (FAIL
 > 2 B / 8 C / 5 M; 3 B / 6 C / 8 M; 3 B / 5 C / 4 M; 2 B / 4 C / 5 M; 2 B /
 > 5 C / 3 M; 1 B / 4 C / 3 M; 2 B / 4 C / 3 M; 2 B / 6 C / 4 M; 1 B / 2 C /
-> 3 M; 1 B / 2 C / 4 M; 3 B / 2 C / 5 M; 1 B / 5 C / 6 M — all
+> 3 M; 1 B / 2 C / 4 M; 3 B / 2 C / 5 M; 1 B / 5 C / 6 M; 1 B / 2 C / 6 M — all
 > verified and applied; the revision number is authoritative here and the
 > release document and R-VID1 repeat it).
 > Awaiting Francesco's ratification (§6.3), with ONE choice that is his
@@ -521,9 +521,12 @@ choices of the platform layer, none of them machine behaviour.
 > roughly **5–21 units** at 25 Hz on laced content (0.15 × 35.5 = 5.3;
 > 0.6 × 35.5 = 21.3); `q_dl` does NOT move, because the same Δt enters the
 > lead with the same 55.44 pairs/ms and cancels — the missing work IS the
-> late-sampling term with the opposite sign — so A3.5's pre-declared
-> `q_dl_dmax5` zones (39 pairs, 46 on Kickstart, `am_audio_rs_window.h:31–35`)
-> are unperturbed by (b). *(Revision 13: revision 12 said the opposite of
+> late-sampling term with the opposite sign. What remains is second order:
+> the alternating `rs_step` is itself the production rate, and ±21 units of
+> 65,536 over a field's ≈ 1,109 pairs is ≈ ±0.35 pairs of `q_dl` motion —
+> immaterial against A3.5's pre-declared `q_dl_dmax5` zones (39 pairs, 46 on
+> Kickstart, `am_audio_rs_window.h:31–35`), which (b) therefore leaves
+> standing; "unperturbed" means to that order, not exactly. *(Revision 13: revision 12 said the opposite of
 > `q_dl` — attempt 12 B-1.)* Disclosed as (b)'s cost to the audio path, not
 > hidden behind "the controller keeps running once per field", and
 > observable by the very instrument R-AUD1 owes (the controller's per-window
@@ -543,8 +546,10 @@ choices of the platform layer, none of them machine behaviour.
 > the row C-AD1 cites, becomes +0–40 ms for laced content under (b), and the
 > ANNEX's sums derived from it (`:66–68`, *"engineered configuration +8–35
 > ms ≈ +0.5–1.5 PAL frames"*, and `:71–72`, *"sits at or under the
-> threshold"* of the 20–50 ms band) become +8–55 ms ≈ +0.5–2.75 PAL frames
-> for laced content — at the top of the range above the band's upper edge;
+> threshold"* of the 20–50 ms band) become +8–55 ms for laced content —
+> ≈ +0.4–2.75 PAL frames by exact division, the ANNEX's own rounding
+> having given 35 ms as "1.5 frames" where 35/20 = 1.75; the annotation
+> states both figures and the rule it used — — at the top of the range above the band's upper edge;
 > the ANNEX is non-normative and is annotated in place at Gate 3, the
 > figure disclosed and not engineered away here (a 50 Hz laced presentation
 > is option (a), or C-IP1's trigger). Under
@@ -852,7 +857,15 @@ the presented half is two fields old there), until the pair completes under
 (b). LACE 1 → 0: the flop is forced to 0 at the wrap (C-IL3) and the boundary
 takes the progressive path — it flips at once. Under (b), if the last laced
 field was an unpaired long one, the half presented holds that long field at
-rows 0, 2, 4 … against the short field of the pair before it at 1, 3, 5 …:
+rows 0, 2, 4 … against the short field of the PAIR BEFORE LAST at 1, 3, 5 …
+— traced through the flip (`main.c:1026–1032`: present the completed half,
+draw into the other): pair *n* completes in one half; at L(n+1)'s boundary
+that half is presented and drawing moves to the other, which holds pair
+*n−1*; L(n+1) overwrites its parity-0 rows and leaves S(n−1) at parity 1;
+so the comb is L(n+1) against S(n−1), three fields older, not S(n), which
+sits in the other half and is never shown combed *(revision 14: revisions
+5–13 said "the pair before it" — attempt 13 B-1; the Amends' "at a pair
+start, the pair-before-last" was already right)*:
 **one field (≤ 20 ms) of comb is presented**, then the first progressive
 field doubles its lines and overwrites both parities. Under (a) both halves
 are woven and the transition shows no comb. Stated as the bounded transient
@@ -891,7 +904,13 @@ boot of the Kickstart image with the demo:* the opening pictures stand
 still; the rest of the demo unchanged; the status line's existing fields
 unchanged (the Kickstart image prints no flip read-backs — `flip_resp` /
 `flip_yoff` are printed only by the R-PO stage, `main.c:3341–3344`, compiled
-out of this image — and this amendment adds no field to the line).
+out of this image — and this amendment adds no field to the line), and
+**the demo's heaviest-phase `ratio`, 98 at R0484, is read again in the same
+boot**: the per-line `lace` test A2.D1 adds to `fb_on_line` runs on every
+progressive line of the Kickstart image too, and the R-PO stage cannot see
+it (it measures the replicas, which A2 leaves unchanged), so this reading
+is the one that measures it — a drop below 98 is attributed before the
+freeze, not explained away.
 **Failure branch:** a picture that still moves is reported as such; a host
 weave energy on the inverse's side means `fb_on_line`'s parity is wired
 against A2.D1 — a Gate 3 defect, not a fact about F-IP1, which this criterion

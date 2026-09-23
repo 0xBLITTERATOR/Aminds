@@ -1,7 +1,7 @@
 # ADR-0058 A2 — the Amends sweep, with its scope and every hit's disposition
 
 Written 2026-09-23 at revision 9, after blind Gate 2 attempt 8's C-6, and
-extended at revisions 10 and 11 (attempt 9 found three sites the row-mapping
+extended at revisions 10–14 (attempt 9 found three sites the row-mapping
 terms do not reach; attempt 10 found that option (b) had created a second
 CLASS — per-field cadence statements — with no term family of its own, and
 the family below was added and swept):
@@ -94,11 +94,11 @@ different "double" or "312").
 | 277 | D6.3 "the presentation is progressive and takes one field" | AMENDED — A2.1 |
 | 306 | D6.7 "those now double … twice as many rows" | AMENDED (rev 8) — A2.D1 |
 | 318–322 | D7's `double_buffered == 0` bullet — "if the firmware refuses the doubled height … the flip becomes a no-op" | AMENDED — THIS is D7's fallback branch, which A2.D3 (b) says "gains that sentence" (the gated field on the single-buffer path shows a partially evicted picture); rev 9–10 had this row and the next swapped (attempt 10 C-1) |
-| 330 | D7's BANDS-STAGE bullet "the rest are at doubled row height" | UNAFFECTED — the bands stage writes COLOR00 only (`main.c:2618`, `band = vpos*8/313`) and never sets LACE, so by the R-PO reasoning its doubled rows stand |
-| 338 | Alternatives "(A) Square pixels at 1 : 1 — adopted" | HISTORY — the alternatives as weighed at R0461 |
-| 373, 374–375 | Consequences "1.16× the writes", "one-to-two vertically" (at HEAD; `:371, :374` when first swept) | AMENDED (rev 7) |
+| 332 (330 before rev 12's two-line insertion at `:328`) | D7's BANDS-STAGE bullet "the rest are at doubled row height" | UNAFFECTED — the bands stage writes COLOR00 only (`main.c:2618`, `band = vpos*8/313`) and never sets LACE, so by the R-PO reasoning its doubled rows stand |
+| 340 (338 before rev 12) | Alternatives "(A) Square pixels at 1 : 1 — adopted" | HISTORY — the alternatives as weighed at R0461 |
+| 373, 375–376 | Consequences "1.16× the writes", "one-to-two vertically" (at HEAD; `:371, :374` when first swept, `:373, :374–375` at rev 13 — line numbers in this record are re-based when the ADR grows and can lag by a revision) | AMENDED (rev 7) |
 | 384–385 | Future implication "512 rows take a 512-line interlaced picture at ×1, with no change of shape" | AMENDED — a reading find (no term matches it), named in the Amends since rev 4; the row was missing here until rev 13 (attempt 12 C-2) |
-| 389 | "Ratify ADR-0058 revision 3 … square pixels" | HISTORY — the ratification record |
+| 391 (389 before rev 12) | "Ratify ADR-0058 revision 3 … square pixels" | HISTORY — the ratification record |
 
 ### ADR-0052
 
@@ -211,6 +211,7 @@ UNAFFECTED; `include/aminds/am_engine_profile.h:6` "busy + physical output
 | main.c:3209 | RTF-3's capacity definition "zero-copy flip round-trip + the elastic controller, per field" | UNAFFECTED — defined on the R-PO busy guest, LACE clear |
 | test_timing_master_clock.c:35, test_pointing_model.c:94/:201 | field-tick statements of the timing and pointing models | NOT RELEVANT |
 | state file :104, :165 | A1.4(b), RTF-3 | UNAFFECTED |
+| state file :70, :77, :78, :80, :189, :192, :211, :214, :215, :220, :233 | ledger rows about R0462, R0469, R0470, R0471, ADR-0034 A1, R-WB1, the R0484 sitting, R0471 Gate 3 and R0474 — "per field"/"every field" in input, disk and keyboard senses | NOT RELEVANT (each read; listed at rev 14 so the family's 35 are all here — attempt 13 C-2) |
 | state file :111, :113 | ADR-0056 A3's "sampling the queue at the field's compute-and-flip end" and the pitch term "after the field's compute and flip" | AMENDED (rev 12) — under (b) the gated field has no flip; the sample's lead differs between the pair's fields by the missing work; see the third family and the Amends (ADR-0056 A3.1). Rev 11 marked `:113` UNAFFECTED on a rate-only reason (attempt 11 B-2) |
 
 ### The order / work-content / Hz family — added at revision 12
@@ -224,9 +225,9 @@ UNAFFECTED; `include/aminds/am_engine_profile.h:6` "busy + physical output
 | 0024:732, am_sd_rpi4.h:510, state :186 | "flips the relation" (E-clock), an EMMC clock in Hz, an ADR-0034 ledger row | NOT RELEVANT |
 | 0058:136 | BT.601 "13.5 MHz for a 4:3 picture" | NOT RELEVANT — the sampling standard D2 cites |
 | state file :71, :74, :78, :241 | ledger rows (R0463, R0466, R0470, R0475) matching `Hz`/`refreshes` in other senses | NOT RELEVANT |
-| (run) | the third family's grep — its terms, the CADENCE family's filter words (`flip`, `clean`, `present`, `mailbox`, `toggle`, `back_parity`, `framebuffer`, `picture`, `drawn`) — over its scope returns 14 lines (rev 12 said 12); all 14 are in this table or are A2's own rows (`:113`, `:216`). Two rows above are READING finds, not term finds: `ANNEX:62` (no filter word on the line) and `0052:48` | — |
+| (run) | the third family's grep — its terms, the CADENCE family's filter words (`flip`, `clean`, `present`, `mailbox`, `toggle`, `back_parity`, `framebuffer`, `picture`, `drawn`) — over its scope returns 14 lines (rev 12 said 12); all 14 are in this table or are R-VID1 (`:216`, A2's own row); state `:113` is AMENDED in the cadence table. Two rows above are READING finds, not term finds: `ANNEX:62` (no filter word on the line) and `0052:48` | — |
 | 0052:83–88 | M1 "50 Hz PAL fields on a ~60 Hz scan-out beats at 10 Hz (two refreshes, some for one)" | AMENDED (rev 12) — under (b) laced content is presented at 25 Hz: 2.4 refreshes, a 5 Hz beat; M1's figure is the progressive one |
-| 0052:89 ff. | D1 rejects lock-to-display | UNAFFECTED |
+| 0052:88 | M1's close "eliminating it would require lock-to-display, which D1 rejects" (D1's own rejection `:47–50`) | UNAFFECTED |
 | ANNEX_Latency_Budget_Platform_Output.md:62 | "Display buffering … Tight double: +0–20 ms" | AMENDED (rev 12) — +0–40 ms for laced content under (b); annotated in place at Gate 3 |
 | ANNEX_Latency_Budget_Platform_Output.md:66–68, :71–72 | the sums "+8–35 ms ≈ +0.5–1.5 PAL frames" and "sits at or under the threshold" | AMENDED (rev 13) — a fourth class, DERIVED AGGREGATES of an amended figure (attempt 12 C-3): +8–55 ms ≈ +0.5–2.75 PAL frames for laced content under (b), above the 20–50 ms band's top; annotated in place at Gate 3 |
 | ANNEX_Latency_Budget_Platform_Output.md (other rows) | quantisation, publication, physical display | UNAFFECTED — none depends on the flip's cadence |

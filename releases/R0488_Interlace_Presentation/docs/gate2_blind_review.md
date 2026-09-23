@@ -277,3 +277,23 @@ C-5 family 3's count corrected to 14, its five unlisted hits dispositioned,
 its two reading finds marked. M-1 `0056:351–355`. M-2 `0056:1416–1418`.
 M-3 5–21 units. M-4 `:641–644` in the ADR's Gate 3 list. M-5 `main.c:333–336`
 attributed to `nullfill_on_line`. M-6 the Consequences row's line numbers.
+
+## Attempt 13 — verdict FAIL (on revision 13; 188 citations checked; the capture rebuilt and reproduced byte-for-byte; the three families reproduced at 114 / 35 / 14; the AHRM sweep at 50)
+
+### Blocking, confirmed and applied
+
+| id | finding | verified against | repair |
+|---|---|---|---|
+| B-1 | A2.D4's LACE 1→0 transient said the comb is against "the short field of the pair before it"; traced through the flip (`main.c:1026–1032`) the presented half holds L(n+1) against S(n−1) — the pair before LAST — as the Amends already said | the flip's present/toggle order and (b)'s three cases | the clause corrected with the trace and the inversion recorded |
+
+### Conditions and minors, all applied
+
+C-1 the record's ADR-0058 rows re-based after revision 12's insertion
+(`:332`, `:340`, `:391`, `:375–376`) with the lag noted. C-2 the eleven
+undispositioned cadence-family ledger rows listed NOT RELEVANT, each read.
+M-1 `q_dl`'s second-order motion bounded (≈ ±0.35 pairs) rather than an
+unqualified zero. M-2 the ANNEX aggregate stated in both rounding
+conventions. M-3 the release document's 36 → 35. M-4 `0052:88`. M-5 the
+demo's heaviest-phase ratio (98) named as the board reading that measures
+the per-line `lace` test on the progressive path. M-6 the record's header
+dated to revision 14; state `:113` no longer called A2's own row.
