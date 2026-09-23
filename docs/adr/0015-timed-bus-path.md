@@ -253,6 +253,13 @@ relationships), 6.4, 6.5, 7.2, 7.3.
    reading of this Decision that produces a different trace is the
    wrong reading.
 
+   > **AMENDED IN PLACE by ADR-0036 Amendment A2 (R0495/R0496, RATIFIED
+   > 2026-09-23) — clause (3)'s "CPU-eligible iff `hpos` is even" gains ONE
+   > exception: an odd slot the blitter RELEASED under the nasty-off rule
+   > (`blt_released`, convention C-BL22) is CPU-eligible for that colour
+   > clock. The inline note at clause (3) says the same; the deviation from
+   > F-6 and its trigger are recorded in ADR-0036 D10 (C-BL22).**
+
    > **AMENDED IN PLACE by R0431 (ADR-0040 D3, RATIFIED WITH CONDITIONS
    > 2026-09-04) — the order gains a step (0), and this Decision's own
    > words "in this order and no other" are why the amendment is named

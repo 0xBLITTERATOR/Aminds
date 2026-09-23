@@ -22,10 +22,11 @@
  *                            leave open this colour clock, so its bus
  *                            behaviour is a function of every other
  *                            engine's (ADR-0036 D6)
- *   A YIELD RULE ABOUT THE   BLTPRI = 0 releases one CPU-eligible slot
- *   68000                    after three consecutive refused ones
- *                            (D7) - the first decision any engine in
- *                            this model has made ABOUT the CPU
+ *   A YIELD RULE ABOUT THE   BLTPRI = 0 releases the next OPEN slot, at
+ *   68000                    either parity, after three consecutive
+ *                            COLOUR CLOCKS unsatisfied (D7 as amended by
+ *                            A2, R0496, C-BL22) - the first decision any
+ *                            engine in this model has made ABOUT the CPU
  *   THE SECOND STORAGE       am_memory_storage_write16 at a
  *   WRITER                   program-chosen address stream (D5)
  *   LIVE STATUS              BBUSY, BZERO, the BLIT interrupt and the
@@ -54,7 +55,7 @@
  *      oracle in the release: they were written by Commodore, they run
  *      on real hardware, and nothing in them was authored here.
  *   3. ADR-0036's own decisions D1-D8. Where a decision is a CONVENTION
- *      (C-BL1 .. C-BL19) or a RENDERING the ADR's text needed to
+ *      (C-BL1 .. C-BL22) or a RENDERING the ADR's text needed to
  *      compile at all, the assertion SAYS SO in its own message, so the
  *      divergence stays visible in the test output and not only in a
  *      document.

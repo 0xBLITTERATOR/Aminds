@@ -28,7 +28,11 @@
  * am_bus_access_class_t below for the whole of it.
  *
  * WHEN A GRANT IS POSSIBLE. A slot is CPU-eligible if and only if
- * `hpos` is EVEN. That parity is read from the STRUCTURE of the Amiga
+ * `hpos` is EVEN. ONE EXCEPTION since R0496 (ADR-0036 A2, C-BL22): an ODD
+ * slot the blitter RELEASED under the nasty-off rule is CPU-eligible for
+ * that colour clock (am_chipset_blitter_released; cpu_slot_is_eligible
+ * is the only site that tests it); every other odd slot is the grid's.
+ * That parity is read from the STRUCTURE of the Amiga
  * Hardware Reference Manual's Figure 6-9 - every fixed DMA channel sits
  * on an odd position, leaving the alternate slots to the 68000 - and
  * deliberately not from the chapters' inconsistent slot labels (finding

@@ -52,7 +52,8 @@
   between the old and the new position reads `chipset->ipl`. ADR-0023
   is annotated in place with the new position. ADR-0015's pull-model
   arbiter is NOT amended in how or when the CPU asks for a slot: the bus
-  gains one predicate test (D6) and one inline notification call (D7);
+  gains one predicate test (D6) and one inline notification call (D7)
+  *[Amendment A2 (R0495/R0496), RATIFIED 2026-09-23: superseded in part — ADR-0015 **Decision 4** IS amended (an odd slot the blitter released is CPU-eligible, C-BL22; the note is at `0015-timed-bus-path.md` D4), and the bus now carries TWO notification call sites in the one denial loop and a second predicate disjunct; the arrow's argument (B7b) is otherwise unchanged.]*;
   the notification is the first bus → chipset write outside the tick,
   an inversion of ADR-0015's arrow argued as such in D7 and Alternatives
   (*B7b*).
@@ -132,6 +133,7 @@ no dynamic allocation, byte-wise deterministic), the blitter adds:
 | `blt_claimed` | u8 | THIS colour clock's request scalar, `bpl_claimed`/`cop_claimed`'s single-spelling pattern (D6) |
 | `blt_step_kind` | u8 | the step performed this CCK — `AM_CHIPSET_BLT_STEP_NONE/A/B/C/D/IDLE` — an observability scalar for Gate 4 (Table 6-2's sequences are asserted from it, D11), written every tick. *Gate 3 rendering R-2 (2026-09-03): it records the TRANSFER, not the template entry — a D-slot with nothing pending (word 0 of any sourced blit) and a LINE D-slot whose write ONEDOT suppressed hold the slot (C-BL1) but record IDLE, which is what Table 6-2 draws ("-") and what makes the asserted sequences literally comparable to node0127* |
 | `blt_cpu_denied`, `blt_deny_count` | u8 | the BLS* monitor (D7) |
+| `blt_released` | u8 | *[Amendment A2 (R0495/R0496), RATIFIED 2026-09-23: the released colour clock — 1 in exactly the CCK the blitter yields (D7-A2.2); cleared at the head of every `blt_tick` like `blt_claimed`; reset 0; the bus's only reader is `am_chipset_blitter_released` (C-BL22).]* |
 | `dma_slot_taken` | u8 | NOT a blitter scalar: "a fixed-slot engine used this colour clock's slot". **Owner: `am_chipset_tick` itself** — a per-colour-clock scalar that the tick clears at its head and that exactly one producer may set per CCK: `dsk_tick`, `aud_tick` or `spr_tick`, when it actually transfers. Single-writer per CCK holds by an invariant stated in D6 and checked structurally at Gate 4 (*B7a*) |
 
 Reset: every scalar 0 (C-BL8; node0029's "cleared by power-on reset"
@@ -587,7 +589,9 @@ convention CC-24 (R0414), fourth slot unplaced. Until now it cost
 nothing, because no participant could take an odd slot outside its own
 class. The blitter can, so under rule 1 the model offers a blit ONE
 MORE open odd slot per scan line than the hardware would, wherever that
-fourth refresh cycle actually sits. This is a §7.3-1 fidelity
+fourth refresh cycle actually sits — and, since A2 (R0496), a slot the
+nasty-off RELEASE can land on too, so CC-24 perturbs the 68000's throughput
+under a nasty-off blit by up to one colour clock per line. This is a §7.3-1 fidelity
 consequence of an inherited convention, carried here with CC-24's own
 owner (the milestone release flow) and trigger (modelling the Agnus
 strobe registers, or a source placing the slot); D11.2's timing
@@ -625,7 +629,8 @@ order structurally (D11).
 gets no request scalar of its own; its slot use reaches the arbiter
 only through `dma_slot_taken` → blitter → `blt_claimed`, i.e. only
 when a blit is competing. The CPU's own eligibility is unchanged by
-sprites, as it always was (a sprite slot is odd, never CPU-eligible).
+sprites, as it always was (a sprite slot is odd, never CPU-eligible)
+*[Amendment A2 (R0495/R0496), RATIFIED 2026-09-23: an odd slot CAN be CPU-eligible — the one the blitter released (C-BL22) — and a sprite that transfers closes that clock to the release, so sprite activity now defers the 68000's granted slot by a clock without ever denying it by a claim (R0496 test case 3).]*.
 The `am_chipset.h` comment that records "no `spr_claimed`" is amended
 at Gate 3 to say so.
 
@@ -796,7 +801,7 @@ convention below names it as its trigger).
 | C-BL18 | first step in the first OPEN slot after the BLTSIZE write lands: for a CPU write the blit exists from the next CCK; for a Copper MOVE it is live in the write's own CCK but that CCK is Copper-claimed, so its first step is the next open slot (D5, as corrected by Gate 3 finding F-1 — the "same CCK first step" wording was unreachable) | a hardware trace of the start instant on either path |
 | C-BL19 | the last word of an AREA blit holds the template's full N slots — Table 6-2's six truncated tails (rows C, 8, 6, 4, 2, 1) are outliers (D5) | as C-BL11: a hardware trace of a blit tail |
 
-The live register (`CUSTOM_CHIPSET_MILESTONE_STATE.md`) carries each
+The live register (`CUSTOM_CHIPSET_MILESTONE_STATE.md`; since that milestone closed, the active state file — C-BL22's row lives in `PLATFORM_INPUT_MILESTONE_STATE.md`) carries each
 row with these owners and triggers at Gate 5, per the project's
 residual rule.
 
@@ -993,7 +998,7 @@ chipset struct's scalars and step the machine by colour clocks):
 - `am_chipset_t` grows by the D1 scalars; `am_chipset_tick` gains
   `blt_tick` last, a head clear of `dma_slot_taken`, and its in-tick
   IPL derivation block moves to the tail (D8); three engines gain one
-  write each; `am_bus.c` gains one predicate test and one setter call;
+  write each; `am_bus.c` gains one predicate test and one setter call *[Amendment A2 (R0495/R0496), RATIFIED 2026-09-23: two setter calls in the one denial loop, and the predicate test gains the `blt_released` disjunct (C-BL22).]*;
   the custom decode gains **20** WRITE registers (13 at $040–$058, 4 at
   $060–$066, 3 at $070–$074 — *c4*); the header gains one INT bit and
   two DMACON bit macros (BLTEN, BLTPRI — *c7*). No new files outside
@@ -1042,7 +1047,7 @@ chipset struct's scalars and step the machine by colour clocks):
 
 ## Future implications
 
-- Every timing convention (C-BL1, 2, 3, 11, 14, 18, 19) has the same
+- Every timing convention (C-BL1, 2, 3, 11, 14, 18, 19; since A2 also C-BL22, and C-BL2 with its second trigger, an original program) has the same
   trigger: a hardware or Visual-derived bus trace of a blit. When that
   oracle exists, one release re-derives all seven together, and CC-24's
   fourth refresh slot with them if the trace places it.

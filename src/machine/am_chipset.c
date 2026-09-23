@@ -7375,7 +7375,9 @@ static void blt_step(am_chipset_t *chipset, struct am_memory *storage, int *chan
  *     footnote. Until now the convention cost nothing, because no
  *     participant could take an odd slot outside its own class. The
  *     blitter can, so the model offers a blit ONE MORE open odd slot per
- *     scan line than the hardware would. Owner and trigger are CC-24's
+ *     scan line than the hardware would - and since A2 (R0496) a slot the
+ *     nasty-off release can land on, one colour clock a line of the
+ *     68000's throughput under a blit. Owner and trigger are CC-24's
  *     own (R0414); the acceptance suite's timing assertions are on the
  *     MODEL's grid and claim nothing about the hardware's line length.
  *

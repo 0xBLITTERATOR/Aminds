@@ -136,6 +136,19 @@ else
     FAIL=1
 fi
 
+# --- (2b) blt_released's two assignment sites (R0496, ADR-0036 A2) --------
+# The second bus-visible scalar of blt_claimed's shape: the head clear and
+# the one site where the blitter yields the slot. A third setter would be a
+# prediction reaching the arbiter (C-BL22).
+n=$(printf '%s\n' "$engine" | grep -cE 'chipset->blt_released[[:space:]]*=')
+if [ "$n" -eq 2 ]; then
+    echo "  [PASS] blt_released is assigned in exactly TWO places - the head clear and"
+    echo "         the one site where the blitter releases the slot (ADR-0036 A2, C-BL22)"
+else
+    echo "  [FAIL] blt_released is assigned in $n places, not 2 (ADR-0036 A2 D7-A2.2)"
+    FAIL=1
+fi
+
 # --- (3) the dma_slot_taken writer set -------------------------------
 n=$(printf '%s\n' "$engine" | grep -cE 'chipset->dma_slot_taken[[:space:]]*=')
 writers=$(printf '%s\n' "$engine" \
@@ -164,7 +177,7 @@ for field in blt_con0 blt_con1 blt_afwm blt_alwm blt_adat blt_bdat blt_cdat \
              blt_a_hold blt_b_hold blt_a_old blt_b_old blt_d_hold blt_d_addr \
              blt_width blt_height blt_word blt_row blt_d_pending blt_fill_carry \
              blt_seq_len blt_seq_pos blt_line_dot_done blt_busy blt_zero \
-             blt_claimed blt_step_kind blt_cpu_denied blt_deny_count dma_slot_taken; do
+             blt_claimed blt_step_kind blt_cpu_denied blt_deny_count blt_released dma_slot_taken; do
     if ! printf '%s\n' "$code" \
             | sed -n '/^am_status_t am_chipset_reset/,/^}/p' \
             | grep -qE "chipset->$field[[:space:]]*="; then

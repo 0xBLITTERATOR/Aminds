@@ -86,3 +86,26 @@ even`, `three consecutive CPU-eligible`, `release one CPU-eligible`: every
 remaining hit sits in a sentence that carries an A2 mark in the same
 paragraph. Attempt 4 follows.
 
+## Attempt 4 — a full sweep at `f77b1fff`+ (2026-09-23/24, blind Opus) — FAIL
+
+Attempt 3's eight items confirmed applied. FAIL on three more statements of
+the old rule in contract positions, found by the sweep the attempt was
+asked for.
+
+| # | finding | verified | applied |
+|---|---|---|---|
+| B-1 | `tests/machine/test_blitter.c:25–28` file-header summary of the yield rule | read | restated (and `:58`'s C-BL range → C-BL22, M-5) |
+| B-2 | `include/aminds/am_bus.h:30–31` "WHEN A GRANT IS POSSIBLE … iff EVEN" | read | the exception stated there |
+| B-3 | the ADR's Amends block (`:53–56`) denies the ADR-0015 D4 amendment and states the old bus bounds | read | marked |
+| C-1 | D1's inventory lacks `blt_released` | read | row added |
+| C-2 | `check_blitter_structure.sh` does not guard `blt_released` | run | check (2b) added (two assignment sites), field added to check (4); 8 PASS |
+| C-3 | Consequences `:996` "one predicate test and one setter call" | read | marked |
+| C-4 | D6 `:627–628` "a sprite slot is … never CPU-eligible" | read | marked (a sprite transfer defers the released slot; test case 3) |
+| M-1 | CC-24's cost now reaches the 68000 under a blit | read | one clause in the ADR and `blt_tick`'s comment |
+| M-2 | the Future-implications trigger list omits C-BL22 and C-BL2's second trigger | read | added |
+| M-3 | ADR-0015's note in inline form only | read | a blockquote banner after D4 in that file's own precedent |
+| M-4 | D10's footer names the closed register as live | read | the active file named |
+| M-5 | test file's "(C-BL1 .. C-BL19)" | read | → C-BL22 |
+
+Attempt 5 follows.
+
