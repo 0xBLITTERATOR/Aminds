@@ -326,7 +326,7 @@ and their bounds (Denise's line by decision, the blitter's run by the
 software's reads, audio's sample by decision); the empty C category and
 the two reasons it is empty (one core; the join unmeasured); the four
 conditionally parallelizable edges and the boundary each needs; the
-non-parallelizable set, historical without exception; the derived work
+non-parallelizable set, its forbidding ordering historical in every case (two renderings classed otherwise by R0490); the derived work
 unit, "the run between two observations of a sparse observer". Carries
 DTP-8's corrected class (the 64-clock cadence Aminds-architectural) into
 the graph at 2.2 — DTP-8's owner item discharged.
