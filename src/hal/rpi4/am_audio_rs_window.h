@@ -78,7 +78,36 @@ typedef struct am_audio_rs_window {
     uint32_t pending_fill;
     int      pending;
     int      pending_new_min5;  /* this field SET step_min5, so its lead is the companion */
+    /*
+     * R0489 (R-AUD1): THE STATUS WINDOW - the same statistics, but per 5 s
+     * status line instead of per run, so a window that AVERAGES ratio=100
+     * can say whether fields inside it ran late (lead < 0), how low the
+     * ring got (fill_min) and how far the rate controller moved. Fed by the
+     * two calls above; taken and emptied by am_audio_rs_window_status_take
+     * from the status hook. No settle exclusion: every field of the window
+     * counts, because the window is what the ear heard.
+     */
+    struct {
+        uint32_t fields;        /* controller fields in the window */
+        uint32_t fill_min;      /* smallest sampled queue fill; NO_STEP = none */
+        uint32_t step_min;      /* NO_STEP = none */
+        uint32_t step_max;
+        int32_t  lead_min_us;   /* smallest paced lead; valid when lead_n > 0 */
+        uint32_t lead_n;        /* paced fields in the window */
+        uint32_t late;          /* paced fields with lead_us < 0 */
+    } sw;
 } am_audio_rs_window_t;
+
+/* R0489: the status window's snapshot, one per status line. */
+typedef struct am_audio_status_window {
+    uint32_t fields;
+    uint32_t fill_min;      /* NO_STEP when fields == 0 */
+    uint32_t step_min;      /* NO_STEP when fields == 0 */
+    uint32_t step_max;
+    int32_t  lead_min_us;   /* meaningful when lead_n > 0 */
+    uint32_t lead_n;
+    uint32_t late;
+} am_audio_status_window_t;
 
 /* The snapshot D8's line prints, taken at the run's end. */
 typedef struct am_audio_rs_snapshot {
@@ -116,5 +145,11 @@ int64_t am_audio_rs_window_qdl(uint32_t fill, int32_t lead_us);
 
 void am_audio_rs_window_snapshot(const am_audio_rs_window_t *w,
                                  am_audio_rs_snapshot_t *out);
+
+/* R0489: copy the status window into `out` and empty it - the take IS the
+ * window boundary, so a window is exactly the fields between two prints.
+ * Touches nothing of the A3.5 statistics above. */
+void am_audio_rs_window_status_take(am_audio_rs_window_t *w,
+                                    am_audio_status_window_t *out);
 
 #endif /* AM_AUDIO_RS_WINDOW_H */

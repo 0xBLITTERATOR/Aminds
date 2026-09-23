@@ -1673,6 +1673,52 @@ static void ks_on_status(void *ctx, uint64_t seconds)
     uart0_puts(" max_drain_gap_us=");
     put_dec((g_audio.max_drain_gap * 1000000u) / freq);
     /*
+     * R0489 (R-AUD1): THE AUDIO STATUS WINDOW - what the fields INSIDE this
+     * 5 s window did, on the line whose `ratio` is only their average.
+     * Francesco hears gaps with crackles at ratio=100 (2026-09-22) and
+     * nothing here could say whether some fields ran late (the governor's
+     * catch-up, ADR-0052 A2's subject), how low the ring got, or how far
+     * the rate controller moved. The block is ADR-0056 A3.5's pure unit,
+     * per window: taken and emptied here, so a window is exactly the
+     * fields between two prints (specs/audio_status_window.md). Same
+     * physical line (ADR-0059 D3); about 70 more characters on a polled
+     * UART, ~6 ms per 5 s, disclosed in the spec.
+     */
+    {
+        am_audio_status_window_t aw;
+
+        am_audio_rs_window_status_take(&g_audio.rs, &aw);
+        uart0_puts(" aw: fields=");
+        put_dec((uint64_t)aw.fields);
+        uart0_puts(" fill_min=");
+        if (aw.fields == 0u) {
+            uart0_puts("none");
+        } else {
+            put_dec((uint64_t)aw.fill_min);
+        }
+        uart0_puts(" rs_step=");    /* prefixed: the SD stage owns the bare step= spelling (its check counts it) */
+        if (aw.fields == 0u) {
+            uart0_puts("none");
+        } else {
+            put_dec((uint64_t)aw.step_min);
+            uart0_puts("..");
+            put_dec((uint64_t)aw.step_max);
+        }
+        uart0_puts(" lead_min_us=");
+        if (aw.lead_n == 0u) {
+            uart0_puts("none");
+        } else {
+            if (aw.lead_min_us < 0) {
+                uart0_puts("-");
+                put_dec((uint64_t)(-(int64_t)aw.lead_min_us));
+            } else {
+                put_dec((uint64_t)aw.lead_min_us);
+            }
+        }
+        uart0_puts(" late=");
+        put_dec((uint64_t)aw.late);
+    }
+    /*
      * R0470 Gate 4, first sitting (2026-09-18): THE KEYBOARD'S OWN COUNTERS,
      * on the line a Kickstart run actually prints.
      *

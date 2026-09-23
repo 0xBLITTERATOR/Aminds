@@ -9,6 +9,18 @@
  */
 #include "am_audio_rs_window.h"
 
+/* R0489: the status window's empty state (shared by the reset and the take). */
+static void status_clear(am_audio_rs_window_t *w)
+{
+    w->sw.fields = 0u;
+    w->sw.fill_min = AM_AUDIO_RS_WINDOW_NO_STEP;
+    w->sw.step_min = AM_AUDIO_RS_WINDOW_NO_STEP;
+    w->sw.step_max = 0u;
+    w->sw.lead_min_us = 0;
+    w->sw.lead_n = 0u;
+    w->sw.late = 0u;
+}
+
 void am_audio_rs_window_reset(am_audio_rs_window_t *w)
 {
     if (w == NULL) {
@@ -34,6 +46,7 @@ void am_audio_rs_window_reset(am_audio_rs_window_t *w)
     w->pending_fill = 0u;
     w->pending = 0;
     w->pending_new_min5 = 0;
+    status_clear(w);
 }
 
 int64_t am_audio_rs_window_qdl(uint32_t fill, int32_t lead_us)
@@ -58,6 +71,18 @@ void am_audio_rs_window_field(am_audio_rs_window_t *w,
         w->step_max = step;
     }
     w->step_end = step;
+
+    /* R0489: the status window counts EVERY field, settled or not. */
+    w->sw.fields++;
+    if (fill < w->sw.fill_min) {
+        w->sw.fill_min = fill;
+    }
+    if (step < w->sw.step_min) {
+        w->sw.step_min = step;
+    }
+    if (step > w->sw.step_max) {
+        w->sw.step_max = step;
+    }
 
     /* From 250 fields after the prime (A2.2(3), unchanged), and A3's mean.
      * The count saturates: the window is "the 251st field onwards". */
@@ -90,7 +115,22 @@ void am_audio_rs_window_lead(am_audio_rs_window_t *w, int32_t lead_us)
 {
     int64_t qdl;
 
-    if (w == NULL || !w->pending) {
+    if (w == NULL) {
+        return;
+    }
+    /* R0489: the status window takes the lead of every paced field,
+     * pre-settle ones included - `pending` below is A3.5's from-5 s gate
+     * and does not apply here. A lead with no field of its own (none
+     * since the reset) is still a paced field's lead and is counted. */
+    if (w->sw.lead_n == 0u || lead_us < w->sw.lead_min_us) {
+        w->sw.lead_min_us = lead_us;
+    }
+    if (lead_us < 0) {
+        w->sw.late++;
+    }
+    w->sw.lead_n++;
+
+    if (!w->pending) {
         return;   /* an unpaced field, or a lead with no field of its own */
     }
     w->pending = 0;
@@ -151,4 +191,20 @@ void am_audio_rs_window_snapshot(const am_audio_rs_window_t *w,
     out->qdl_max5 = w->qdl_max5;
     out->qdl_dmax5 = w->qdl_dmax5;
     out->qdl_n5 = w->qdl_n5;
+}
+
+void am_audio_rs_window_status_take(am_audio_rs_window_t *w,
+                                    am_audio_status_window_t *out)
+{
+    if (w == NULL || out == NULL) {
+        return;
+    }
+    out->fields = w->sw.fields;
+    out->fill_min = w->sw.fill_min;
+    out->step_min = w->sw.step_min;
+    out->step_max = w->sw.step_max;
+    out->lead_min_us = w->sw.lead_min_us;
+    out->lead_n = w->sw.lead_n;
+    out->late = w->sw.late;
+    status_clear(w);
 }
