@@ -72,3 +72,31 @@ the Reads list completed. M-4 the rewind answered (item 8 ends the run).
 M-5 1.6 ms at the converted 10.4 of 125.4.
 
 Revision 3 committed for attempt 3.
+
+## Attempt 3 — verdict FAIL (on revision 3; 4 blocking, 5 conditions, 6 minor; attempt-2 repairs confirmed)
+
+### Blocking, all confirmed and applied in revision 4
+
+| id | finding | verified against | repair |
+|---|---|---|---|
+| B-1 | item 7's rule cited at `:690–694` (the P4/reset passage); it is `:672–676` | R0490 | corrected in the analysis and the release document |
+| B-2 | the carried-state list short by three: `blt_line_dot_done` (SING, `:7023–7027`, `:7107`); BLTCON1's SIGN, rewritten by the run every pixel (`:7116–7119`) — which also falsifies "the registers do not change during the run"; the in-flight `blt_seq[]`/`blt_seq_len` (rebuilt only at a word's or pixel's end, `:7299`, `:7227`) — so the continuation rule's "re-derive the count" was wrong for the current word | `am_chipset.c` | all three added to I1/I2; the premise qualified; the continuation rule restated |
+| B-3 | "the carried state stands" at a BLTSIZE restart — `blt_start` zeroes `blt_word`, `blt_row`, `blt_a_old`, `blt_b_old`, `blt_d_pending`, `blt_line_dot_done`, `blt_seq_pos`; only the pointers, `blt_b_hold`, `blt_fill_carry`, `blt_a_hold` and the data registers stand | `:6775–6796`, `:6731`; R0490 `:630–634` | the split stated at all three sites |
+| B-4 | "two platform properties / two clauses" against three (the sound clause added at attempt 1) | the document | three, in §0, §1 and §2.2 |
+
+### Conditions, all applied
+
+C-1 the state row's "items 2/5/6" → items 2 and 5, item 6 none. C-2 the
+snapshot is per enabled source channel (up to 3 × 192 mean, 384 KB
+maximum). C-3 `blt_adat` `:6838`, `blt_bdat` `:6868–6870`. C-4 a shallow
+horizontal-major line's consecutive pixels, wherever no vertical step
+and no word crossing intervenes. C-5 audio's candidate declined
+explicitly with owner and reopening trigger.
+
+### Minor, all applied
+
+M-1 the latch-to-write distance is `index(D) + 1`. M-2 BLTCMOD = 0
+self-overlaps every pixel. M-3 313 lines under LACE. M-4 the instrument's
+description quoted from `:588`. M-5 3.6 KB derived [C]. M-6 `:978–984`.
+
+Revision 4 committed for attempt 4.

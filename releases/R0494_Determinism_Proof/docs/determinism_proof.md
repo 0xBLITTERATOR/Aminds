@@ -1,7 +1,11 @@
 # The determinism and synchronisation proof — the two supported candidates against the adversarial cases
 
-**DTP Research Release H (R0494), revision 3 — 2026-09-23** (revision 1
-failed its blind review on 6 blocking findings, revision 2 on 7 — a
+**DTP Research Release H (R0494), revision 4 — 2026-09-23** (revision 1
+failed its blind review on 6 blocking findings, revision 2 on 7, revision
+3 on 4 — the carried-state list short by the line-dot flag, SIGN (mutated
+by the run itself) and the in-flight sequence; "the carried state stands"
+at a restart when `blt_start` zeroes most of it; a citation to the wrong
+item; the presentation clauses counted two where there are three — a
 mid-run re-snapshot must carry the run's per-word state, not only the
 BLTSIZE inputs; a non-BLTSIZE register write while busy is a
 continuation, not a restart; a reset zeroes the pointers; the D-range
@@ -57,11 +61,13 @@ BY CONSTRUCTION provided three invariants hold: (I1) the worker's inputs are the
 snapshot R0490 `:704–708` names — the registers, the source words at
 their slots, the slot count per word — and the worker resolves the run's
 SELF-overlap (item 7: a later A/B/C fetch of a word its own earlier D
-step wrote — most of a horizontal-major line's pixels, where C is fetched
+step wrote — a shallow horizontal-major line's consecutive pixels
+wherever no vertical step and no word crossing intervenes: C is fetched
 through `blt_pt[2]` and the dot written through `blt_pt[3]` into the same
-word until the dot leaves it, `am_chipset.c:7211–7212`, `:7025`,
-`:7072–7084`; none of a vertical-major line's, whose every pixel steps
-`blt_pt[2]` and `blt_pt[3]` by BLTCMOD, `:7103–7106`) against its own output in run
+word, `am_chipset.c:7211–7212`, `:7025`, until a word crossing
+(`:7068–7086`) or a vertical minor step by BLTCMOD (`:7100–7106`, taken
+whenever SIGN is clear) moves both pointers; a vertical-major line steps
+by BLTCMOD every pixel and self-overlaps only when BLTCMOD = 0) against its own output in run
 order, as a same-core run does by executing in order; (I2) at every flush
 clock Core 0 MATERIALISES the run to that clock exactly as the same-core
 deferred run would — the D words landed, `blt_zero` as the latch left it
@@ -100,10 +106,11 @@ has never measured (F-D7 [H]; R0487 5.3's [E] 40–200 ns). For the
 presentation worker the reference semantics is ADR-0037 C3's line and
 ADR-0052 A1.1's flip: determinism of the MACHINE is untouched by
 construction (nothing in the machine reads what the worker produces —
-R0491 §3.3, §3.8), and the proof reduces to two platform properties — the
+R0491 §3.3, §3.8), and the proof reduces to three platform properties — the
 line copied inside its 64 µs lifetime, the flip presenting only a fully
-cleaned half — both already the shipped conventions' obligations, met
-today on one core and to be met by a queue and a per-half clean on two.
+cleaned half, the sample ring kept inside its slack — all three the
+shipped conventions' obligations, met today on one core and to be met by
+a queue, a per-half clean and a cross-core ring on two.
 What H cannot do is bound the two candidates' losses: the blitter's
 late-worker fraction (the wake-up from `wfe` against ≈ 1.7 µs at the
 mean grant cadence — no floor in the record) and the presentation
@@ -122,9 +129,10 @@ the sequence `blt_build_sequence` builds from the live registers (`:6690–6732`
 R0490 `:465–466`), the area pipeline latching the computed word — and clearing
 `blt_zero` if it is non-zero, `:6925` — at the cycle's last slot
 (`:6934–6938`, `:7280–7281`) with the chip-RAM write in a LATER D slot
-(`:7252–7254`: the cycle length later — 2 for A+D, 3 for A+B+D and
-A+C+D, 4 for A+B+C+D, `:6720–6728`, the padded source-less-of-A cycles
-R0490 enumerates being the 2–3 cases), the pointers advancing with the latch
+(`:7252–7254`: `index(D) + 1` slots later, the latch being at the
+cycle's last slot — 2 for A+D, B+D and C+D, 3 for A+B+D, A+C+D and
+B+C+D, 4 for A+B+C+D, `:6720–6728`; R0490's padded no-A cycles are the
+2–3 cases), the pointers advancing with the latch
 (`:6946–6956`); a source-less area blit computes its word inside the D
 slot that writes it and latches nothing (`datapath_at_d`, `:7193`,
 `:7249–7250`); line mode writes each dot through `blt_pt[3]` (`:7025`) and
@@ -158,7 +166,7 @@ participant reads the framebuffer, the ring or the queue (R0491 §3.3,
 "the machine behaves identically" — it does, trivially, because the
 worker reads copies and writes platform memory — but "the picture and
 the sound are the same bytes at the same presentations", which is a
-platform property with two clauses (§2.2).
+platform property with three clauses (§2.2).
 
 ## 2. The proof, candidate by candidate
 
@@ -167,8 +175,13 @@ platform property with two clauses (§2.2).
 **The construction** (R0491 §4.3; R0493 §2.1). At BLTSIZE (or at the
 flush that ends the previous segment of the same blit), Core 0 freezes
 the run's inputs — the registers as they stand (R0490 item 5 guarantees
-they do not change during the run without a flush), the slot COUNT per
-word the registers imply (`:556–557`), the A/B/C source words at the
+no FOREIGN write changes them during the run without a flush; one
+register the run itself mutates, BLTCON1's SIGN bit in line mode,
+`:7116–7119`, is carried state, below), the slot COUNT per word the
+registers imply (`:556–557`) together with the in-flight SEQUENCE
+(`blt_seq[]`, `blt_seq_len`, rebuilt only at `blt_start` `:6796` and at a
+word's or pixel's end `:7299`, `:7227` — the current word finishes on the
+sequence it started with), the A/B/C source words at the
 addresses the pointers will visit AS THEY STAND — and hands the snapshot
 to the worker. The worker computes, in run order, the per-slot results
 for the whole remaining run into private memory: each D word, the state
@@ -201,26 +214,35 @@ items ARE the set of observers (P2 applied to the blitter, R0490
   by the run itself — and is met by the worker computing in run order and
   reading its own earlier results where a fetch addresses a word the run
   already wrote (item 7's rule for a cross-core run: "treating the run as
-  one unit", `:690–694`); the fourth matters only to WHEN a result is
+  one unit", `:672–676`); the fourth matters only to WHEN a result is
   needed, not WHAT it is, when no input moves (F-D4) — the per-slot
   results are a function of the registers, the source words and the run's
   own prior results alone. Immutable: any
-  change to an input IS a flush item (5 for the registers, 2 for a source
-  word, 8 for reset), so by the time an input changes Core 0 has
+  change to an input from OUTSIDE the run IS a flush item (5 for the
+  registers, 2 for a source word, 8 for reset) — the one input the run
+  changes itself, SIGN, is carried state — so by the time an input changes Core 0 has
   materialised the run to that clock and re-snapshots for the remainder
   — and a MID-RUN re-snapshot is not R0490 `:704–708`'s BLTSIZE list: at
   BLTSIZE `blt_start` initialises the run's carried state (`:6775–6796`),
   but mid-run that state is the materialisation's, and the re-snapshot
   must carry it: `blt_a_old` (re-derived every word whether or not USEA
   is set, `:6802`, `:6858`, read by the barrel shift `:6851–6857`),
-  `blt_b_old`/`blt_b_hold` (`:6870–6873`), `blt_a_hold`, `blt_adat`/
-  `blt_bdat`/`blt_cdat` (`:6877`), `blt_fill_carry`, `blt_word`/`blt_row`
-  (the masks and modulo select on them, `:6848–6849`, `:6951–6952`),
-  `blt_seq_pos`, and the pending-D triple `blt_d_hold`/`blt_d_addr`/
-  `blt_d_pending` — the counterexample being any USEA blit with ASH ≠ 0
+  `blt_b_old`/`blt_b_hold` (`:6870–6873`), `blt_a_hold`, `blt_adat`
+  (`:6838`)/`blt_bdat` (`:6868–6870`)/`blt_cdat` (`:6877`),
+  `blt_fill_carry`, `blt_word`/`blt_row` (the masks and modulo select on
+  them, `:6848–6849`, `:6951–6952`), `blt_seq[]`/`blt_seq_len`/
+  `blt_seq_pos` (the in-flight sequence, rebuilt only at a word's or
+  pixel's end, `:7299`, `:7227`), the pending-D triple `blt_d_hold`/
+  `blt_d_addr`/`blt_d_pending`, and in line mode `blt_line_dot_done` (SING's
+  one-dot-per-row flag, `:7023–7027`, cleared on a vertical step `:7107`
+  — R0490 item 5's "line dot flag", `:624`) and BLTCON1's SIGN bit, which
+  the run rewrites every pixel (`:7116–7119`) and which drives the minor
+  step (`:7043–7053`) — the counterexample being any USEA blit with ASH ≠ 0
   re-snapshotted at word k, whose worker would otherwise restart word
   k+1 with `blt_a_old` at its BLTSIZE value and shift every later word
-  wrongly [D].
+  wrongly; a SING line re-snapshotted mid-row, whose worker would draw a
+  dot the serial model suppresses; any line re-snapshotted mid-run, whose
+  worker would step from a SIGN frozen at BLTSIZE [D].
 - **I2 — the state materialised at a flush clock is exactly the same-core
   deferred run's.** The state is R0490 item 5's enumeration (`:621–660`):
   the D words written by the slots to that clock; `blt_zero`, which clears
@@ -232,11 +254,17 @@ items ARE the set of observers (P2 applied to the blitter, R0490
   latch, `:6946–6956`); the carried per-word state I1 enumerates
   (`blt_a_old`, `blt_b_old`, `blt_b_hold`, `blt_a_hold`, `blt_adat`/
   `blt_bdat`/`blt_cdat`, `blt_fill_carry`, `blt_word`/`blt_row`,
-  `blt_seq_pos`); and the one latched-but-unwritten word, whose write is
-  suppressed at a BLTSIZE restart (item 5's restart case) or a reset
-  (item 8) — at the restart its pointer advance and the carried state
-  stand; at a reset nothing of the run survives but the D words already
-  in chip RAM (the observable-intermediate-state row, item 8). ADOPT: the worker's
+  `blt_seq[]`/`blt_seq_len`/`blt_seq_pos`, the pending-D triple,
+  `blt_line_dot_done`, SIGN); and the one latched-but-unwritten word,
+  whose write is suppressed at a BLTSIZE restart (item 5's restart case)
+  or a reset (item 8). At the restart `blt_start` (`:6775–6796`) ZEROES
+  `blt_word`, `blt_row`, `blt_a_old`, `blt_b_old`, `blt_d_pending` and
+  `blt_line_dot_done` and rebuilds the sequence (`blt_seq_pos` = 0,
+  `:6731`), while `blt_pt[0..3]`, `blt_b_hold`, `blt_fill_carry`,
+  `blt_a_hold` (area, `:6771`) and `blt_adat`/`blt_bdat`/`blt_cdat` STAND
+  — R0490 `:630–634`'s exact list; at a reset nothing of the run survives
+  but the D words already in chip RAM (the observable-intermediate-state
+  row, item 8). ADOPT: the worker's
   per-slot results are a deterministic function of the snapshot and its
   own prior results (P1's premise, established for the blitter by R0490
   §3.5); Core 0's COMPUTE of the same slots from the same snapshot yields
@@ -268,7 +296,7 @@ items ARE the set of observers (P2 applied to the blitter, R0490
 | read-modify-write | the CPU's RMW on a word in the pending D range is a read (item 1) then a write (item 2's destination half) — two flushes, both exact | preserved [D] |
 | self-modifying code | the CPU executing from a region the blitter writes: the instruction fetch is a read (item 1) — the CPU fetches what the serial model would have had in RAM by that clock | preserved [D] |
 | CPU/chipset races | the beam race (F-D2, blitter → bitplane at 8 clocks) is item 1; the DMACONR poll race (F-D3) is item 3 | preserved [D]; cost §3.1 |
-| observable intermediate state | the one-word destination pipeline: at a BLTSIZE restart (item 5) the latched word never reaches RAM while the pointers and the carried state stand (`blt_start` never touches `blt_pt[0..3]`, `:6775–6796`); at a reset (item 8) the latched word is likewise suppressed but the pointers, the modulos, BLTCONx, `blt_b_hold` and `blt_fill_carry` are ZEROED (`am_chipset_reset`, `:842–868`; R0490 `:686–688`: "nothing else of the run survives") — only the D words already in chip RAM do. Core 0 materialises each case as the serial model does, whichever source the results came from | preserved under I2 [D] |
+| observable intermediate state | the one-word destination pipeline: at a BLTSIZE restart (item 5) the latched word never reaches RAM; `blt_pt[0..3]`, `blt_b_hold`, `blt_fill_carry`, `blt_a_hold` and the data registers stand (`blt_start` never touches them, `:6775–6796`, R0490 `:630–634`) while the word/row counters, `blt_a_old`/`blt_b_old`, the pending-D flag, the line-dot flag and the sequence position are zeroed; at a reset (item 8) the latched word is likewise suppressed but the pointers, the modulos, BLTCONx, `blt_b_hold` and `blt_fill_carry` are ZEROED (`am_chipset_reset`, `:842–868`; R0490 `:686–688`: "nothing else of the run survives") — only the D words already in chip RAM do. Core 0 materialises each case as the serial model does, whichever source the results came from | preserved under I2 [D] |
 
 **Where the argument is a proof and where it is not.** I1–I3 and the
 table are derived from R0490's flush-set argument, which is itself a
@@ -285,7 +313,8 @@ cases below. It is a design release's Gate 4, not this document's.
 **The construction** (R0493 §2.4; the execution document's Sec. 7, 18.2
 as R0491 read them). Core 0 publishes each Display Representation line at
 `hpos == 0` and copies it into a queue slot within its 64 µs lifetime
-(ADR-0037 C3 — the copy is Core 0's, ≈ 3.6 KB a line); Core 1 drains the
+(ADR-0037 C3 — the copy is Core 0's, ≈ 3.6 KB a line: `units` × (2 + 1 + 1)
+bytes, up to 912 × 4 = 3,648 B, `am_chipset.h:2861–2867` [C]); Core 1 drains the
 queue into the framebuffer's back half (the 1,280 stores a window line,
 the LUT), cleans that half (ADR-0052 A1.1's rule, keyed on the parity it
 presents) and posts the flip at the field boundary Core 0 signals; the
@@ -301,7 +330,7 @@ and the DMA segments — none of which any machine participant reads
 the machine reads what the sinks produce"). Every §12 concern is
 therefore vacuous for the machine's history [D]. What remains is the
 PLATFORM's own determinism — the same bytes presented at the same
-presentations — with two clauses:
+presentations — with three clauses:
 
 - **The line clause.** C3's contract: the pointers are valid until the
   next line boundary. Core 0's copy into the queue must complete inside
@@ -312,8 +341,8 @@ presentations — with two clauses:
   The queue's depth bounds how far Core 1 may lag: with N slots, Core 1
   may be up to N lines behind before Core 0 must either stall (never —
   Sec. 6.1) or drop a line (degrade output). A dropped line is a visible
-  artefact; the depth is the design parameter and the field (312 lines)
-  its natural upper bound. [D]
+  artefact; the depth is the design parameter and the field (312 lines; 313 in
+  the long field under LACE, ADR-0058 A2 `:437`) its natural upper bound. [D]
 - **The flip clause.** A1.1: the flip presents only what is in RAM — the
   clean of the presented half precedes the post, and A1.1 ratifies that
   `am_fb_rpi4_flip` ITSELF cleans, keyed on its parity argument
@@ -356,7 +385,7 @@ the verdict.
 | §13 case | the strongest instance in the record | flush item | survives? |
 |---|---|---|---|
 | maximum dependency density | the heavy phase's DMACONR poll: 1,015 reads a frame, 10.2 a blit, up to 195 of them flushing (R0490 `:616`; F-D3 for the 1,015 and the 843–891 of 896–939) — every ≈ 41 clocks inside a busy blit (R0493 §2.1) | 3 | yes: each flush lands the prefix to that read; a worker already ahead makes each adopt a copy of ≤ 1/10 of a blit; a late worker makes it a compute — exactness either way [D]; cost: ≤ 195 joins a frame |
-| immediate register feedback | a register write while busy — 0.00 measured in all five windows, by the CPU inside a step busy at both ends (R0490 `:348–352`; the two-steps-a-blit blind spot `:997–998`). Item 5 has TWO cases: a BLTSIZE write is a RESTART (`blt_start` from its one call site, `:2377`) — materialise to the restart clock, suppress the latched word, pointers and carried state stand, the worker's remainder discarded and a new BLTSIZE snapshot taken; any other $040–$074 write is a CONTINUATION (`blt_d_pending` is cleared only by reset `:867`, `blt_start` `:6786` and the D write `:7254`, so the latched word IS written at the next D slot) — materialise to the write's clock with NO suppression, re-snapshot the remainder with I1's carried state and the slot count re-derived from the new register value | 5 | yes, under the two-case rule [D] |
+| immediate register feedback | a register write while busy — 0.00 measured in all five windows, by the CPU inside a step busy at both ends (R0490 `:348–352`; the two-steps-a-blit blind spot `:997–998`). Item 5 has TWO cases: a BLTSIZE write is a RESTART (`blt_start` from its one call site, `:2377`) — materialise to the restart clock, suppress the latched word; the pointers, `blt_b_hold`, `blt_fill_carry`, `blt_a_hold` and the data registers stand while the counters, `blt_a_old`/`blt_b_old`, the pending-D flag, the line-dot flag and the sequence position are zeroed (`:6775–6796`); the worker's remainder discarded and a new BLTSIZE snapshot taken; any other $040–$074 write is a CONTINUATION (`blt_d_pending` is cleared only by reset `:867`, `blt_start` `:6786` and the D write `:7254`, so the latched word IS written at the next D slot) — materialise to the write's clock with NO suppression, re-snapshot the remainder with I1's carried state — the CURRENT word finishing on the sequence it started with (the sequence is rebuilt only at a word's or pixel's end, `:7299`, `:7227`), the new register value taking effect at the next `blt_build_sequence` | 5 | yes, under the two-case rule [D] |
 | back-to-back observable accesses | the KS boot's tight poll, ≈ 23 DMACONR reads a blit (R0490 `:513–515`); the 67,067 of heavy's 99,084 BLTSIZE steps in which BZERO was set by BLTSIZE and cleared inside the same step (`:600–602`); the 39 reads in steps where both flags moved — blit ends inside the step (`:603–606`) | 3 | yes: two reads in one step are two flushes at two clocks; the materialisation rule is per clock, not per step [D] |
 | interrupts arriving at the boundary | BLIT raised at the end instant while the CPU is mid-instruction; the handler's first read of the result | 4 | yes: item 4 lands the whole run BEFORE BLIT is presented; the handler reads landed words [D] |
 | DMA contention | the beam race: a bitplane fetch of a D word 8 clocks after its write (F-D2, KS boot line mode, 14 events in 1,000 frames) | 1 | yes for exactness: the fetch is item 1, the run materialised to its clock; the WORKER's contribution here may be nil (the word is needed 2.26 µs after its serial write clock — Core 0 computes it if the worker has not, §3.3) [D] |
@@ -378,13 +407,15 @@ the verdict.
 | insufficient temporal slack / cross-core communication overhead | the first flushing observer: one grant interval after BLTSIZE at the MEAN CPU grant cadence, ≈ 1.7 µs (R0487 `:242` — a mean-derived bound, no floor in the record; the measured in-blit DMACONR spacing is ≈ 41 clocks, R0493 §2.1) against the hand-off (40–200 ns [E] a round trip) plus the worker's wake-up from `wfe` (**no figure in the record**, F-D7) plus one word (≈ 0.1 µs board [E]) — if the worker is late Core 0 computes: exact, and the hand-off is lost | exactness survives; the LATE FRACTION is the bound G asked for and H cannot give: it needs a released core (§4) |
 | worst-case branch paths | a branch-heavy worker (line mode's per-pixel path, `:7210–7232`) is late at every flush: Core 0 computes, exactly; the cost is R0493 §2.1's worst case — the B form plus the hand-offs, ≈ 1–2 points against today's Core 0 | exactness survives; cost bounded by R0493 [D] |
 | HAL-induced synchronisation | none: the D form adds no HAL boundary (the flush set is machine-internal bar the /KBRST reset, item 8 — R0491 §3.1); Sec. 6.1 forbids the wait | survives [D] |
-| cache/coherency effects, false sharing | the snapshot and the result cross L2 once each per blit — 192 words each at the heavy phase's MEAN (R0490 `:610` [M, host]); the architectural maximum is 64 × 1,024 = 65,536 words, 128 KB per buffer (`blt_start`, `:6777–6781`), which a design must meet by a segmented hand-off (the run in pieces, each a prefix) or by a size bound above which the D form is not applied; the A72 cluster is coherent, so no maintenance is owed for a core-to-core buffer [I]; false sharing arises only if the result buffer shares a cache line with state Core 0 writes per clock — a layout rule for the design (64-byte alignment of the hand-off buffers) [D] | survives on layout; cost unmeasured [E] |
+| cache/coherency effects, false sharing | the snapshot and the result cross L2 once each per blit — the result 192 D words at the heavy phase's MEAN (R0490 `:610` [M, host]), the snapshot one word per enabled source channel per word (`:6724–6727`: up to 3 × 192 at the mean); the architectural maximum is 64 × 1,024 = 65,536 words — 128 KB for the result, up to 384 KB for the snapshot (`blt_start`, `:6777–6781`), which a design must meet by a segmented hand-off (the run in pieces, each a prefix) or by a size bound above which the D form is not applied; the A72 cluster is coherent, so no maintenance is owed for a core-to-core buffer [I]; false sharing arises only if the result buffer shares a cache line with state Core 0 writes per clock — a layout rule for the design (64-byte alignment of the hand-off buffers) [D] | survives on layout; cost unmeasured [E] |
 
 ### 3.4 The blitter — the one measurement H can specify without a second core
 
 **A foreign write INTO a pending range (item 2, the two unrecorded halves).** R0490's
 instrument recorded RAW and WAR pairs by last-writer/last-reader per
-word, never "was the blitter's run pending at this write" (`:1013–1015`).
+word, never whether the blitter's run was pending at the write (`:588`: "it
+keeps last writer and last reader per word and reports RAW and WAR
+only"; `:1013–1015`).
 The instrument H specifies: at each BLTSIZE, record the run's A/B/C source
 spans and D span (F-D2: strided rectangles for area mode from the
 pointers, modulos, width and height; a bounding box for line mode); at
@@ -439,11 +470,21 @@ suppressed, the D words already in chip RAM kept — and the worker's
 remainder is discarded with it; the rewound clock starts no run until the
 next BLTSIZE. [D]
 
-**R0490 F-D7's assignment** (`:979–984`: "Release H measures it on the
+**R0490 F-D7's assignment** (`:978–984`: "Release H measures it on the
 board") is declined here for the reason R0491 §4.2 gave and DTP-7
 records: the measurement needs a second core released from `boot.S`'s
 park loop, a `src/` change the track excludes; it is the SMP Bring-Up
 release's Gate 4.
+
+**The third candidate G handed H** — audio's flush-item pipeline, behind
+its own measurement (R0493 §2.2: the `aud_tick` host split and a
+sink-attached profiled run) — is not proved here: its determinism
+argument would be the blitter's in shape (a frozen snapshot per
+sample-run, the seven items as flushes, materialise-to-the-flush-clock)
+but its carried state has not been enumerated the way the blitter's now
+is, and doing so before the mass is known would be a design's work, not a
+proof's. Recorded as declined, owner the same measurement R0493 names,
+reopening trigger a split showing ≥ 3 host points of deferrable mass.
 
 **What both need that this track cannot supply.** A second core released
 from `boot.S:24–32`'s park loop — the SMP Bring-Up release (execution
