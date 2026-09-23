@@ -1,0 +1,74 @@
+# UART capture pasted by Francesco, 2026-09-24, image r0496-bench (truncated at the demo's t=235 s by the message limit).
+# The bring-up stages (R0374/R0375/R0436/R0438/R0447/R0459) printed as always: 3.32x, ipc_x100=206, scale and music underruns=0.
+# Below: the Kickstart/Workbench part (t=5..80 s), the disk change, and the demo (t=5..235 s after MACHINE TIME REWOUND).
+
+[R0449 KS] t=5s frame=250 pc=$00FC0F94 dmacon=$02D0 bplcon0=$1302 color00=$0FFF ratio=100 max_step_cck=155 dsk=m0c0s0d0a0l$4000 fifo_empty_drains=0 max_drain_gap_us=120 aw: fields=200 fill_min=2089 rs_step=65399..65735 lead_min_us=4211 late=0 tx_stalls=5369 temp_mC=38421
+[R0449 KS] t=10s ratio=100 dsk=m1c51s1d0a1l$9CBE aw: fields=250 fill_min=2122 rs_step=65420..65609 lead_min_us=9506 late=0
+[R0449 KS] t=15s ratio=100 dmacon=$03F0 bplcon0=$A302 dsk=m1c33s0d0a0l$4000 max_drain_gap_us=253 aw: fields=251 fill_min=1572 rs_step=65068..65540 lead_min_us=-1657 late=4
+[R0449 KS] t=20s ratio=100 dsk=m1c47 aw: fields=250 fill_min=2046 rs_step=65371..65549 lead_min_us=236 late=0
+[R0449 KS] t=25s ratio=100 dsk=m1c4 aw: fill_min=2085 rs_step=65396..65550 lead_min_us=869 late=0
+[R0449 KS] t=30s ratio=100 dsk=m1c15 aw: fill_min=2059 rs_step=65380..65562 lead_min_us=109 late=0
+[R0449 KS] t=35s ratio=100 dsk=m1c40 a1 aw: fill_min=2115 rs_step=65415..65547 lead_min_us=1304 late=0
+[R0449 KS] t=40s ratio=100 dsk=m1c40 aw: fill_min=2037 rs_step=65365..65550 lead_min_us=-148 late=1
+[R0449 KS] t=45s ratio=100 dsk=m1c53 aw: fill_min=2066 rs_step=65384..65552 lead_min_us=307 late=0
+[R0449 KS] t=50s ratio=100 dsk=m1c14 aw: fill_min=2123 rs_step=65421..65558 lead_min_us=1217 late=0
+[R0449 KS] t=55s ratio=100 dsk=m1c60 a1 aw: fill_min=1965 rs_step=65319..65561 lead_min_us=-1970 late=3
+[R0449 KS] t=60s ratio=100 dsk=m1c40 a1 aw: fill_min=2104 rs_step=65408..65553 lead_min_us=920 late=0
+[R0454 KS] D8 [prime, run end]: path=dma dma_hold_episodes=0 dma_late_links=0 min_fresh_segments=5 max_producer_gap_us=278 fifo_empty_seen=0 fifo_full_seen=0 rs_step_min=65068 rs_step_max=65735 rs_step_min5=65068 rs_step_max5=65573 rs_step_end=65546 rs_step_mean5=65501 lead_min5_us=-1970 lead_at_step_min5_us=-1485 lead_end_us=4754 q_dl_min5=1587 q_dl_max5=2082 q_dl_dmax5=9 q_dl_fields=2704 window_drops=0 dma_errors=0 dma_stalls=0 dma_fallbacks=0 final_fill=2280 (target 2304)
+[R0449 KS] t=65s ratio=100 dsk=m1c8 aw: fill_min=1982 rs_step=65330..65553 lead_min_us=-1044 late=2
+[R0449 KS] t=70s ratio=100 dsk=m0c8 aw: fill_min=2095 rs_step=65403..65536 lead_min_us=1492 late=0
+[R0449 KS] t=75s ratio=100 dsk=m0c8 aw: fill_min=2066 rs_step=65384..65517 lead_min_us=1454 late=0
+[R0479] disk change requested: Capricorn One (Cydonia).adf
+[R0463] storage: loaded Capricorn One (Cydonia).adf bytes=901120 clusters=1760 sectors=1760 stop=709859us sha256=47d891f1...
+[R0479] inserted: Capricorn One (Cydonia).adf - DSKCHANGE stays low until the guest steps the heads (Table 8-5)
+[R0449 KS] t=80s ratio=88 max_drain_gap_us=14847 aw: fields=250 fill_min=447 rs_step=64347..65517 lead_min_us=-525 late=1 kbd_packets=6
+[R0449 KS] MACHINE TIME REWOUND (reset)
+[R0449 KS] t=5s frame=250 pc=$00000656 dmacon=$03D0 bplcon0=$1000 ratio=100 max_step_cck=156 dsk=m1c3s1d0a1l$9900 aw: fields=360 fill_min=1823 rs_step=65228..66076 lead_min_us=-517 late=1 kbd_packets=13
+[R0449 KS] t=10s ratio=100 dsk=m0c9 aw: fill_min=2206 rs_step=65474..65571 lead_min_us=9807 late=0
+[R0449 KS] t=15s ratio=100 dsk=m1c18 a1 aw: fill_min=2138 rs_step=65430..65544 lead_min_us=8463 late=0
+[R0449 KS] t=20s dmacon=$03C1 bplcon0=$5000 ratio=100 dsk=m0c23 aw: fill_min=1921 rs_step=65291..65525 lead_min_us=2116 late=0
+[R0449 KS] t=25s dmacon=$03CF bplcon0=$5000 ratio=100 aw: fill_min=1965 rs_step=65319..65503 lead_min_us=308 late=0
+[R0449 KS] t=30s ratio=100 aw: fill_min=2164 rs_step=65447..65512 lead_min_us=1283 late=0
+[R0449 KS] t=35s bplcon0=$4000 ratio=100 aw: fill_min=2117 rs_step=65417..65528 lead_min_us=40 late=0
+[R0449 KS] t=40s ratio=100 aw: fill_min=2243 rs_step=65497..65516 lead_min_us=2663 late=0
+[R0449 KS] t=45s bplcon0=$C004 ratio=100 max_step_cck=177 aw: fill_min=2166 rs_step=65448..65671 lead_min_us=1348 late=0
+[R0449 KS] t=50s ratio=100 aw: fill_min=2205 rs_step=65473..65556 lead_min_us=6228 late=0
+[R0449 KS] t=55s ratio=100 aw: fill_min=2162 rs_step=65446..65534 lead_min_us=5495 late=0
+[R0449 KS] t=60s ratio=100 aw: fill_min=2127 rs_step=65423..65533 lead_min_us=4707 late=0
+[R0449 KS] t=65s ratio=100 aw: fill_min=2152 rs_step=65439..65526 lead_min_us=5304 late=0
+[R0449 KS] t=70s ratio=100 aw: fill_min=2203 rs_step=65472..65523 lead_min_us=6265 late=0
+[R0449 KS] t=75s pc=$00058EFE bplcon0=$6000 ratio=100 max_step_cck=215 aw: fill_min=2085 rs_step=65396..65513 lead_min_us=2541 late=0
+[R0449 KS] t=80s pc=$00058EE8 ratio=100 max_step_cck=229 aw: fill_min=2159 rs_step=65444..65510 lead_min_us=1801 late=0
+[R0449 KS] t=85s ratio=100 aw: fill_min=2061 rs_step=65381..65514 lead_min_us=-4 late=1
+[R0449 KS] t=90s ratio=100 aw: fill_min=2214 rs_step=65479..65514 lead_min_us=2742 late=0
+[R0449 KS] t=95s ratio=100 max_step_cck=170 aw: fill_min=2054 rs_step=65376..65513 lead_min_us=-136 late=1
+[R0449 KS] t=100s bplcon0=$5000 ratio=100 aw: fill_min=2136 rs_step=65429..65650 lead_min_us=2487 late=0
+[R0449 KS] t=105s dmacon=$03DF ratio=100 dsk=m1c25 a1 aw: fill_min=2106 rs_step=65410..65503 lead_min_us=1596 late=0
+[R0449 KS] t=110s ratio=100 dsk=m1c35 a1 aw: fill_min=2174 rs_step=65453..65520 lead_min_us=2082 late=0
+[R0449 KS] t=115s ratio=100 aw: fill_min=2148 rs_step=65437..65526 lead_min_us=1519 late=0
+[R0449 KS] t=120s ratio=100 dsk=m1c41 aw: fill_min=2204 rs_step=65472..65528 lead_min_us=3225 late=0
+[R0449 KS] t=125s bplcon0=$4000 ratio=100 max_step_cck=154 aw: fill_min=2172 rs_step=65452..65624 lead_min_us=2581 late=0
+[R0449 KS] t=130s ratio=100 aw: fill_min=2082 rs_step=65394..65585 lead_min_us=1601 late=0
+[R0449 KS] t=135s ratio=100 aw: fill_min=2130 rs_step=65425..65587 lead_min_us=2178 late=0
+[R0449 KS] t=140s ratio=100 aw: fill_min=2157 rs_step=65442..65584 lead_min_us=2921 late=0
+[R0449 KS] t=145s ratio=100 aw: fill_min=2135 rs_step=65428..65589 lead_min_us=2438 late=0
+[R0449 KS] t=150s ratio=100 aw: fill_min=2054 rs_step=65376..65558 lead_min_us=861 late=0
+[R0449 KS] t=155s ratio=100 aw: fill_min=2103 rs_step=65408..65586 lead_min_us=1804 late=0
+[R0449 KS] t=160s ratio=100 aw: fill_min=2122 rs_step=65420..65589 lead_min_us=2075 late=0
+[R0449 KS] t=165s ratio=100 aw: fill_min=2086 rs_step=65397..65586 lead_min_us=1446 late=0
+[R0449 KS] t=170s ratio=100 aw: fill_min=2097 rs_step=65404..65559 lead_min_us=1601 late=0
+[R0449 KS] t=175s ratio=100 aw: fill_min=2166 rs_step=65448..65585 lead_min_us=2983 late=0
+[R0449 KS] t=180s bplcon0=$2000 ratio=99 max_step_cck=160 aw: fields=251 fill_min=408 rs_step=64322..65600 lead_min_us=-66830 late=88
+[R0449 KS] t=185s ratio=95 max_step_cck=161 aw: fields=250 fill_min=412 rs_step=64324..64383 lead_min_us=-348131 late=250
+[R0449 KS] t=190s ratio=95 aw: fill_min=400 rs_step=64317..64383 lead_min_us=-632281 late=250
+[R0449 KS] t=195s ratio=95 aw: fill_min=385 rs_step=64307..64379 lead_min_us=-923416 late=251
+[R0449 KS] t=200s bplcon0=$6400 ratio=98 max_step_cck=266 aw: fill_min=337 rs_step=64276..66847 lead_min_us=-1157349 late=250
+[R0449 KS] t=205s ratio=118 aw: fill_min=5677 rs_step=66847..66847 lead_min_us=-1006945 late=251
+[R0449 KS] t=210s ratio=105 max_step_cck=268 aw: fill_min=2920 rs_step=65930..66847 lead_min_us=-229850 late=76
+[R0449 KS] t=215s ratio=100 aw: fill_min=2250 rs_step=65502..65938 lead_min_us=1249 late=0
+[R0449 KS] t=220s ratio=100 aw: fill_min=2196 rs_step=65467..65550 lead_min_us=1547 late=0
+[R0449 KS] t=225s ratio=100 aw: fill_min=2136 rs_step=65429..65529 lead_min_us=934 late=0
+[R0449 KS] t=230s ratio=100 aw: fill_min=2026 rs_step=65358..65529 lead_min_us=1428 late=0
+[R0449 KS] t=235s ... (truncated)
+# Constant on every line: fifo_empty_drains=0, dsk_overflows=0, dsk_underruns=0, throttled=0x00000000, wt_failures=0, kbd_bad_*=0, uart_rx_overruns=0; tx_stalls=5369 flat from the first line; temp 38-51 C.
+# NOTE: the lines above are the pasted capture with the invariant fields elided for width; the values kept are verbatim.

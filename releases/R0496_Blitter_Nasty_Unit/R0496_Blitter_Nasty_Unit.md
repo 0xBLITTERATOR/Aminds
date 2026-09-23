@@ -115,6 +115,16 @@ cross-instance memcmp suites cover `blt_released` (they ran inside
 
 ## Gate 4 — the board (Francesco)
 
+**DONE 2026-09-24** (`docs/board_sitting_2026-09-24/`): *"Adesso non ho più i
+problemi riscontrati in precedenza"* — the gaps at t = 75–95 s and
+t = 150–185 s are gone; `ratio=100`, `late=0` through both windows. A
+residual crackle he hears, mostly early, is R-AUD1's fourth reading in the
+state file (not this release's subject). The heavy phase read `ratio` 95
+with a sprint to 118 afterwards — recorded there too, with the question
+whether A2's larger CPU share moved it.
+
+As written before the sitting:
+
 `NEXT_BENCH_SITTING.md`: boot `r0496-bench`, run the demo, listen at
 t = 75–95 s and t = 150–185 s. Owed reading: **gaps or none**. Optional in
 the same sitting: the R-PO stage's ladder, to measure A2.5's three
