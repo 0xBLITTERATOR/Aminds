@@ -96,3 +96,26 @@ M-4 the disk decline quoted verbatim. M-5 the SD card out of the agents
 list. M-6 §5 points at §1.3's publication points.
 
 Revision 4 committed for attempt 4.
+
+## Attempt 4 — verdict FAIL (on revision 4; 2 blocking, 2 conditions, 4 minor; attempt-3 repairs confirmed in the analysis and its mirrors)
+
+### Blocking, both confirmed and applied in revision 5
+
+| id | finding | verified against | repair |
+|---|---|---|---|
+| B-1 | §5's "B9, the single platform node with an edge INTO a machine participant" — B3 carries the seams, /KBRST's reset and DSKCHANGE inward while a guest runs (the document's own §1.1, §1.3, §2.2 say so); an overcorrection of attempt 1 B-3 | R0491 `:205`, `:232–239`, §3.1 | two inward nodes stated |
+| B-2 | the grant row's writers "stage a, h–l" and readers "every DMA engine" — R0485 §3: stages d, e claim too, k does not; `dma_slot_taken`'s only reader is `blt_tick`, `bpl_claimed` is read by the Copper and sprites | R0485 `:142–153` | row rewritten from the table |
+
+### Conditions, both applied
+
+C-1 R0490 supplied the brief's matrix fields (§3), not §9's answers;
+§3's column sources named. C-2 §5's "all" — B5/B6's read-only
+observations added as the third kind.
+
+### Minor, all applied
+
+M-1 R0485 E3 `:512–514` for "outside the shipped image". M-2 T3
+`:205–218`. M-3 temporal ordering named in §1's intro. M-4 R0487 row 12
+attributed to the CPU; DMA-side atomicity to R0485 §3 / R0490 §3.11.
+
+Revision 5 committed for attempt 5.

@@ -1,9 +1,10 @@
 # The unified temporal dependency graph — CPU, memory, chipset, HAL, platform
 
-**DTP Research Release F (R0492), revision 4 — 2026-09-23** (revision 1
+**DTP Research Release F (R0492), revision 5 — 2026-09-23** (revision 1
 failed its blind review on 7 blocking findings, revision 2 on 2, revision
 3 on 1 — §0 had given Denise's conditional edge the blitter's boundary
-and shape — F-D1's
+and shape — revision 4 on 2 — B3's inward edges forgotten in §5 after B9
+was added, the grant's writers and readers misstated against R0485 §3 — F-D1's
 scope missing from §2.3's mirror, the ADF load named as a chip-RAM
 writer — `docs/gate2_blind_review.md`:
 two distances reversed against R0487, F-D1 quoted without its scope, the
@@ -87,8 +88,10 @@ sample-run — and for everything else the clock itself.
 
 ## 1. Nodes
 
-Drawn as the brief's §10 asks: producers, consumers, state, and the four
-kinds of point (observation, invalidation, synchronisation, publication).
+Drawn as the brief's §10 asks: producers, consumers, state, the four
+kinds of point (observation, invalidation, synchronisation, publication),
+and temporal ordering — carried by §2's distance column and by R0485 §3's
+ratified thirteen-stage order inside the clock.
 Each node names the release that established it.
 
 ### 1.1 State (what edges carry)
@@ -96,7 +99,7 @@ Each node names the release that established it.
 | state | writers | readers | grain of visibility | source |
 |---|---|---|---|---|
 | **the clock** (`timing.cck`, `vpos`, `hpos`) | `enter_one_cck` only (R0485 E1) | every participant, every clock | one colour clock | R0485 `:496` |
-| **the bus grant** (which participant owns this clock's slot) | Agnus's arbitration (stage a, h–l) | the CPU's cycle, every DMA engine | the clock | R0485 §3; R0487 5.0 |
+| **the bus grant** (which participant owns this clock's slot: `dma_slot_taken`, `bpl_claimed`) | the claiming stages — a (the clear), d (audio), e (disk), h (bitplane), i (Copper), j (sprites), l (blitter) — R0485 §3 `:142–153` | the CPU's grant test; the Copper's and the sprites' `bpl_claimed` tests (`:150–151`); `blt_tick`, `dma_slot_taken`'s only reader (`:142`) | the clock | R0485 §3; R0487 5.0 |
 | **chip RAM** (512 KB) | the CPU (at its grant), the blitter's D, the disk (the HAL writes chip RAM only before a guest runs: the synthetic guest images' load, `guest.c:139`, `:365`, `:480`, `:600`, and the R0438 audio bring-up stage's Copper list at $2800 and sine words at $2000, `main.c:2859–2860`, `:2868–2869` — B9) | the CPU, bitplane, sprite, Copper, blitter A/B/C, audio, disk DMA | the clock of the grant | R0485 E2; R0490 F-D1 |
 | **the custom register file** | the CPU, the Copper, sprite DMA and audio DMA through `am_chipset_custom_write` (R0490 `:890–891`, `:898–900`: AUDxDAT 553/295/494 a frame, sprite words 78/76), the blitter's own (BLTxPT, BBUSY/BZERO), the HAL's bring-up stage (COLOR00, B9) | the CPU, the Copper's WAIT/SKIP, every participant's next tick | the same clock | R0490 §3.11; R0491 B9 |
 | **the CIAs' state** | the CPU (E-synchronised), the input models' seams (per field, B3), the timers | the CPU, the IPL derivation | the E cycle (5 CCK) | R0490 §3.9; R0491 §3.5 |
@@ -128,7 +131,7 @@ is fed by Core 0 (R0491 §4.4: no second agent on the console path); cores 1–3
 
 - **Observation points** — R0485 §4's table (`:181–197`), with its
   instruments-only row (`:194`, `am_chipset_denise_sync`, outside the
-  shipped image — R0485 E3 `:508–510`) set aside: a
+  shipped image — R0485 E3 `:512–514`) set aside: a
   CPU register read (its own bus cycle, after that clock's tick); a CPU
   memory read (chip RAM as of the grant clock's tick); the instruction
   boundary (the IPL); a CIA read (the E cycle); the Copper's WAIT/SKIP
@@ -156,8 +159,9 @@ is fed by Core 0 (R0491 §4.4: no second agent on the console path); cores 1–3
 - **Publication points** — the line (`hpos == 0`, B1), the sample (64
   CCK, B2), the field's flip (B3; a pair under LACE), the storage commit
   (B7); inside the machine, every register write and RAM write is its own
-  publication at its clock (R0487 §9 row 12: "writes are already atomic
-  per bus cycle").
+  publication at its clock — the CPU's per bus cycle (R0487 §9 row 12,
+  `:446`: "writes are already atomic per bus cycle"), a DMA engine's at
+  its slot (R0485 §3; R0490 §3.11).
 
 ## 2. Edges, in the brief's five categories
 
@@ -229,7 +233,7 @@ as C or D."
 |---|---|---|---|---|---|
 | the blitter's per-slot work, off Core 0 | an SMP Bring-Up release (a released core, a vector table, a coherency protocol — exec doc Sec. 21.1, 13) | **compute-or-adopt**: Core 0 adopts the worker's D words if present at the flush clock, otherwise computes the run itself (Sec. 6.1's "Core 0 never waits for a worker") — never cheaper than the same-core B form in the worst case, a hand-off in every case | the flush set's earliest member; worst measured 8 clocks | **execution** (the platform) + **unresolved** (the join); its standing under Sec. 10's scanline boundary open | R0491 §4.3; R0490 §3.5 `:704–731` |
 | audio's per-slot work, off Core 0 | the same release | the same shape; the ≈ 41 ms OUTPUT slack behind B2 lets a late producer deposit a pair without a machine-visible effect, but gives the model no production slack at the sample (R0491 §3.3) | the 64-clock sample; the seven flush items | **execution** + **unresolved** | R0491 §3.3; R0490 §3.6 |
-| Denise's run beyond the line | a band- or field-granular Display Representation (a change to ADR-0037 D5 — a machine-model decision, not the HAL's) | unknown until designed; R0486 T3: real software fragments the line rarely (≥ 305 of 312 lines one whole run on the demo) | CLXDAT reads (rare); the publication itself | **Aminds-architectural** (the representation) | R0491 §3.2; R0486 T3 `:200–219`, Q-B1 |
+| Denise's run beyond the line | a band- or field-granular Display Representation (a change to ADR-0037 D5 — a machine-model decision, not the HAL's) | unknown until designed; R0486 T3: real software fragments the line rarely (≥ 305 of 312 lines one whole run on the demo) | CLXDAT reads (rare); the publication itself | **Aminds-architectural** (the representation) | R0491 §3.2; R0486 T3 `:205–218`, Q-B1 |
 | the sinks' presentation work, off Core 0 (not a machine participant) | the SMP release; the exec doc's Sec. 7 / 18.2 Core 1 presentation pipeline | a Class C form for the PLATFORM's work — the machine's ownership untouched by where its lines are drawn | none in the machine: nothing reads what the sinks produce | **execution** (one core does both today; the 6 + 3 + 3 points of R0491 §2 its measured cost on the busy guest [M, board], a lower bound of ≈ 8.3–9.1 % of speed on the real workload [I]) | R0491 §3.8, §0 |
 
 ### 2.5 Non-parallelizable edges (ordering or causality prevents useful separation)
@@ -260,12 +264,16 @@ limits none); the two execution notes are cost verdicts, not limits.
 
 ## 3. The brief's §9 questions, consolidated for the candidate subsystems
 
-*(Classes: every cell is [D] from the release cited in its column's
-heading unless marked; row 13's figures are [M] where R0490 measured
+*(Column sources: Denise — R0446/ADR-0054 and R0486 §3, §5; the blitter —
+R0490 §3.5; audio — R0490 §3.6; the CPU — R0487 §8 verbatim. Classes:
+every cell is [D] from its column's source unless marked; row 13's figures are [M] where R0490 measured
 them and [D] where a decision bounds them.)*
 
-R0487 answered them for the CPU (`:434–448`); R0490 answered them
-participant by participant (§3); R0491 answered row 14 for all. Here they
+R0487 answered them for the CPU (`:434–448`); R0490 supplied the
+per-participant fields of the brief's subsystem matrix (§3, `:354`,
+`:367–368`: owner, inputs, outputs, observation, slack, density,
+deferrability, parallelizability, synchronisation, risk, class), from
+which rows 1–13 below are derived; R0491 answered row 14 for all. Here they
 are laid side by side for the three deferrable edges — the only rows the
 graph can put anything but "the clock" in — with the CPU as the control.
 
@@ -321,8 +329,9 @@ slack.
 ## 5. Where the platform sits in the graph
 
 R0491's eleven boundaries are the graph's platform-side nodes; the
-machine's edges to them are all in §1.3's "publication" sense (a finished
-line, a mixed sample) or 2.2's coarse sense (the field, the stop point)
+machine's edges to them are publications in §1.3's sense (a finished
+line, a mixed sample), coarse deferrals in 2.2's (the field, the stop
+point), or read-only observations that flush nothing (B5, B6 — R0491 §3.7)
 — **no platform node sits on any immediate causal edge between two
 machine participants**. The two places the platform's presence is
 visible in the machine's own timing are the ones R0491 disclosed under
@@ -334,10 +343,11 @@ release owns the measurement (DTP-7). Everything else the platform does
 — the throttle wait, the wait hook, the status line's reads, the stop
 points — runs with machine time stopped or reads without flushing, and
 appears in the graph as nodes with no edge into a machine participant's
-ownership; the one exception is B9, the bring-up stages, the single
-platform node with an edge INTO a machine participant (R0436's COLOR00
-write per line; R0438's chip-RAM words and its Copper/Paula arming; the
-clock itself), before any guest runs.
+ownership; two platform nodes carry an edge INTO a machine participant: B3, while a
+guest runs (the input models' seams into the CIAs and the ports, /KBRST's
+machine reset, DSKCHANGE — R0491 `:205`, `:232–239`, §3.1), and B9, before
+any guest runs (R0436's COLOR00 write per line; R0438's chip-RAM words and
+its Copper/Paula arming; the clock itself).
 
 ## 6. What this establishes, and what it does not
 
