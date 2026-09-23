@@ -30,7 +30,7 @@ both halves written, flip per field (amends ADR-0052 A1.1, an invariant) and
 (b) flip once per field pair (amends ADR-0052 D2/A1's per-field flip and
 clean cadence under LACE; A1.1 intact; 25 Hz for laced content) — (b)
 recommended**;
-LACE clear keeps today's doubling. **PROPOSED, revision 20, awaiting
+LACE clear keeps today's doubling. **PROPOSED, revision 21, awaiting
 Francesco's ratification (§6.3).**
 
 ## Gate 2 — blind review
@@ -64,10 +64,10 @@ busy+output, D4's bars, expected unchanged within ±1).
 
 ## Status
 
-ADR-0058 A2 drafted; revision 20 after nineteen blind Gate 2 FAILs (2 B / 8 C /
+ADR-0058 A2 drafted; revision 21 after nineteen blind Gate 2 FAILs and one PASS WITH CONDITIONS (2 B / 8 C /
 5 M; 3 B / 6 C / 8 M; 3 B / 5 C / 4 M; 2 B / 4 C / 5 M; 2 B / 5 C / 3 M;
 1 B / 4 C / 3 M; 2 B / 4 C / 3 M; 2 B / 6 C / 4 M; 1 B / 2 C / 3 M; 1 B /
-2 C / 4 M; 3 B / 2 C / 5 M; 1 B / 5 C / 6 M; 1 B / 2 C / 6 M; 2 B / 1 C / 3 M; 2 B / 3 C / 1 M; 2 B / 2 C / 2 M; 2 B / 1 C / 1 M; 2 B / 2 C / 1 M; 2 B / 3 C / 3 M), every finding verified at the source and applied; attempt 8's
+2 C / 4 M; 3 B / 2 C / 5 M; 1 B / 5 C / 6 M; 1 B / 2 C / 6 M; 2 B / 1 C / 3 M; 2 B / 3 C / 1 M; 2 B / 2 C / 2 M; 2 B / 1 C / 1 M; 2 B / 2 C / 1 M; 2 B / 3 C / 3 M; attempt 20: 0 B / 1 C / 6 M), every finding verified at the source and applied; attempt 8's
 C-6 produced `docs/amends_sweep.md`, the sweep's scope and per-hit record;
 attempt 9's B-1 corrected A2.D3's rank-2 comparison (both options amend
 ADR-0052 — (a) an invariant, (b) a cadence); attempt 10's B-1 gave the
@@ -96,4 +96,7 @@ Attempt 18 added the header twin `am_fb_rpi4.h:91–94` (a wrapped "each
 field" the line grep missed) and, under (a), A1.6's two triggers. Attempt 19 found D4 `:207–211` restating the header's R-PO premise (the
 ADR's own body now on the end-to-end list), option (a) silent on the
 single-buffer fallback (now stated), and no (a)-side residual (R-IP2
-added). Revision 20 is the one attempt 20 reviews.
+added). **Attempt 20 returned PASS WITH CONDITIONS** (D7's fallback
+attributed to (b) alone; six minors); the condition and the minors are
+applied as revision 21, which is the revision handed to Francesco for
+ratification. **Gate 2 closed 2026-09-23.**

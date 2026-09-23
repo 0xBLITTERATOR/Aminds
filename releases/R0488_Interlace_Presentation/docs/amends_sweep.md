@@ -61,10 +61,12 @@ list below is the hits that also carry a presentation word (`row`, `line`,
 `write`, `lace`, `interlace`, `progressive`) in the display-relevant files
 (ADR-0040/0044/0049/0052/0056/0058/0059, `am_fb_rpi4.c/.h`, `main.c`,
 `am_display_sink.h`, `am_chipset.h`, the spelling check, the R0461 test,
-CLAUDE.md, the state file) — 114 lines when `x2` is taken as the record's
-regex `\bx ?2\b` AND the typographic `×2`/`× 2` of the ADRs (112 without
-the typographic form, 106 with `x2` literal only — attempt 19 M-2; the
-dispositions below cover the union) — plus the broad-term hits outside
+CLAUDE.md, the state file) — the count depends on how `x2` is spelt:
+attempt 20's re-run gives 113 with the literal `x2` (which admits the six
+hex-literal lines listed below and drops `main.c:336`), 108 with the regex
+`\bx ?2\b`, 115 for their union; earlier revisions of this file quoted 114,
+112 and 106 and got the ordering backwards (attempt 19 M-2, attempt 20
+M-3). The dispositions below cover the union — plus the broad-term hits outside
 those files, dispositioned as classes at the end. A2's own text
 (`0058:400` onward) is excluded from the hit list, since it is the
 amendment.
@@ -98,7 +100,7 @@ different "double" or "312").
 | 270 | D6.1 "the square-pixel convention (D2)" | AMENDED — named in the Amends at rev 12; a summary line that names D2 |
 | 277 | D6.3 "the presentation is progressive and takes one field" | AMENDED — A2.1 |
 | 306 | D6.7 "those now double … twice as many rows" | AMENDED (rev 8) — A2.D1 |
-| 318–322 | D7's `double_buffered == 0` bullet — "if the firmware refuses the doubled height … the flip becomes a no-op" | AMENDED — THIS is D7's fallback branch, which A2.D3 (b) says "gains that sentence" (the gated field on the single-buffer path shows a partially evicted picture); rev 9–10 had this row and the next swapped (attempt 10 C-1) |
+| 318–322 | D7's `double_buffered == 0` bullet — "if the firmware refuses the doubled height … the flip becomes a no-op" | AMENDED under BOTH options (rev 21) — THIS is D7's fallback branch: under (b) the gated field on the single-buffer path shows a partially evicted picture; under (a) one store into the one buffer and a field of comb at LACE transitions; rev 9–10 had this row and the next swapped (attempt 10 C-1), rev 11–20 attributed it to (b) alone (attempt 20 C-1) |
 | 332 (330 before rev 12's two-line insertion at `:328`) | D7's BANDS-STAGE bullet "the rest are at doubled row height" | UNAFFECTED — the bands stage writes COLOR00 only (`main.c:2618`, `band = vpos*8/313`) and never sets LACE, so by the R-PO reasoning its doubled rows stand |
 | 340 (338 before rev 12) | Alternatives "(A) Square pixels at 1 : 1 — adopted" | HISTORY — the alternatives as weighed at R0461 |
 | 373, 375–376 | Consequences "1.16× the writes", "one-to-two vertically" (at HEAD; `:371, :374` when first swept, `:373, :374–375` at rev 13 — line numbers in this record are re-based when the ADR grows and can lag by a revision) | AMENDED (rev 7) |
@@ -126,6 +128,7 @@ different "double" or "312").
 | 0044:300 | Future implication "draws one field progressively" | AMENDED |
 | 0049:63 | "vpos→rows, progressive" | AMENDED |
 | 0049:281 | "its double-buffer" | UNAFFECTED |
+| 0049:139 | "`width×2`; the whole-framebuffer flush is over `height × pitch`" | NOT RELEVANT — an unshipped 16-bpp pitch statement (attempt 20 M-4) |
 | 0040 (all 18 hits) | the timing model's 312/313 lines, C-IL2, VPOSR at vpos 312 | UNAFFECTED — A2 relies on them; nothing in A2 changes the timing |
 | 0059:1308 | "two of them" (SD load/store) | NOT RELEVANT |
 

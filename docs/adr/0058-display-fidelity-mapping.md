@@ -401,12 +401,13 @@ choices of the platform layer, none of them machine behaviour.
 
 ## Amendment A2 (R0488) — Interlaced fields are woven into the 512 rows; Residual D6.3's trigger has fired
 
-> **PROPOSED 2026-09-22, revision 20 after nineteen blind Gate 2 attempts (FAIL
+> **PROPOSED 2026-09-22, revision 21 after twenty blind Gate 2 attempts (FAIL
 > 2 B / 8 C / 5 M; 3 B / 6 C / 8 M; 3 B / 5 C / 4 M; 2 B / 4 C / 5 M; 2 B /
 > 5 C / 3 M; 1 B / 4 C / 3 M; 2 B / 4 C / 3 M; 2 B / 6 C / 4 M; 1 B / 2 C /
 > 3 M; 1 B / 2 C / 4 M; 3 B / 2 C / 5 M; 1 B / 5 C / 6 M; 1 B / 2 C / 6 M;
 > 2 B / 1 C / 3 M; 2 B / 3 C / 1 M; 2 B / 2 C / 2 M; 2 B / 1 C / 1 M; 2 B /
-> 2 C / 1 M; 2 B / 3 C / 3 M — all
+> 2 C / 1 M; 2 B / 3 C / 3 M; then attempt 20 PASS WITH CONDITIONS, 1 C /
+> 6 M, applied as revision 21 — all
 > verified and applied; the revision number is authoritative here and the
 > release document and R-VID1 repeat it).
 > Awaiting Francesco's ratification (§6.3), with ONE choice that is his
@@ -463,7 +464,9 @@ choices of the platform layer, none of them machine behaviour.
 > VOID reading"*: the same over-broad premise, restated — the stage's
 > drawing configurations also include `+fb`, `+fb+audio`, `busy+output`,
 > `+pacing(capacity)` and `paced` through the shipped sink, which implement
-> the crop by construction; corrected in place at Gate 3; this ADR's own
+> the crop by construction, and the replica list itself is short by one,
+> `+fbeff+audio` (`main.c:3123`, printed `:3129`); corrected in place at
+> Gate 3 with both completions; this ADR's own
 > ratified body `:1–399` was read whole for this at revision 20 — attempt 19
 > B-1 — and `:24–32`, `:201–211`, `:235`, `:327–333`, `:396` are its R-PO
 > statements, the others already dispositioned), **ADR-0052 D2**'s 2026-09-12 annotation (*"horizontally 1:1 and
@@ -478,8 +481,9 @@ choices of the platform layer, none of them machine behaviour.
 > row in the presented half is one field old, under (b) it is the other
 > field of the current pair or, at a pair start, the pair-before-last; the
 > rule stands, its reason is restated),
-> **D7**'s fallback branch (A2.D3
-> (b)), the Future-implications line `:384–385` "with no change of shape" (the pixel's
+> **D7**'s fallback branch `:318–322` (under BOTH options of A2.D3 — (b)'s
+> gated field shows a partially evicted picture there, (a) makes one store
+> into the one buffer and combs for a field at LACE transitions), the Future-implications line `:384–385` "with no change of shape" (the pixel's
 > shape does change under LACE, A2.D1), and this ADR's own **Consequences**
 > — *"The output path does 1.16× the writes it does now"* (under LACE: 1.16×
 > under (a), 0.58× under (b)) and *"one-to-two vertically"* (one-to-one
@@ -631,7 +635,7 @@ choices of the platform layer, none of them machine behaviour.
 > to the split-off per-field function); `:2156–2163` (the `gov_prime` idempotence comment,
 > whose stated premise — "has just flipped to p" — is false on a gated field
 > under option (b) while its conclusion, `back_parity == last_flip_parity ^
-> 1`, still holds; the comment is re-derived — the register's R0475 Gate 3
+> 1`, still holds; the comment is re-derived — the register's R0475
 > row `PLATFORM_INPUT_MILESTONE_STATE.md:241` — "R0475 GATE 4, FIRST
 > SITTING" — repeats that premise as evidence of the day and is HISTORY,
 > not amended);
@@ -914,7 +918,9 @@ other, and each half would show its other parity's rows stale. Two ways out:
   invariant — *"during a paced run nothing writes the half on screen"* — the
   second store lands in the half being scanned out **through the cached
   mapping** (`am_fb_rpi4.c:670–680`, R0436's finding), and that half is
-  cleaned only at its own next flip, one field later — so what reaches the
+  cleaned only at the flip that next presents it, two field boundaries
+  later (the parities alternate: `main.c:1028–1032` cleans and presents
+  `back_parity`, then toggles) — so what reaches the
   screen mid-field is whatever cache eviction has written back, in
   arbitrary order: the stale-row / streak class G4T-F1 that A1.1 was
   written to close, plus tearing against the scan (the flip itself still
@@ -1088,4 +1094,5 @@ cannot test (A2.2).
   reaches the tube (node0069 says only that one field is offset by half a
   line), and this amendment does not guess it (§6.4).
 - **R-IP1** (owner: Platform Output): the wide-step parity exposure, A2.D2.
-- R-VID1 carries C-IP1, C-IP2, F-IP1, R-IP1 and this amendment's sources.
+- R-VID1 carries C-IP1, C-IP2, F-IP1, R-IP1, R-IP2 (under (a) only) and
+  this amendment's sources.

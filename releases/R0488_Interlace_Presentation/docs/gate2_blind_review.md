@@ -399,3 +399,23 @@ and R-VID1. C-3 `am_fb_rpi4.h:142–143` "present the field" amended under
 (b) — the flip's unit. M-1 `:241` named as the Gate 4 first-sitting row.
 M-2 family 1's count qualified by the `x2`/`×2` spelling. M-3 `0052:579`,
 `:582`.
+
+## Attempt 20 — verdict PASS WITH CONDITIONS (on revision 20; ≈ 320 citations checked; the capture rebuilt and reproduced byte-for-byte; families 2 and 3 at 35 / 14, the wrapped run at 22, the AHRM sweep at 50; ADR-0058's body read whole — no eighth class found)
+
+### Condition, applied
+
+C-1 the Amends' "D7's fallback branch (A2.D3 (b))" attributed the site to
+(b) alone after revision 20 made it an (a) site too; now under both options,
+in the Amends and the record.
+
+### Minors, applied
+
+M-1 `:241` no longer called a Gate 3 row. M-2 R-IP2 in A2.4's closing
+enumeration. M-3 family 1's three counts restated from the reviewer's
+re-run (113 literal / 108 regex / 115 union) with the inversion admitted.
+M-4 `0049:139` dispositioned. M-5 option (a)'s "one field later" → the
+flip that next presents that half, two boundaries later. M-6 D4's replica
+list completed with `+fbeff+audio`.
+
+**Gate 2 closed at revision 21.** The amendment goes to Francesco with the
+one choice that is his: A2.D3 (a) or (b), (b) recommended.
