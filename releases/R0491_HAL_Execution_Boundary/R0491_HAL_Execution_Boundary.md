@@ -21,21 +21,23 @@ use; the join latency unmeasurable until an SMP Bring-Up release). No
 instrument of its own: the figures are earlier captures cited by file and
 line, and counts derivable from the code's constants and R0490's step
 counts. Sources consulted at the line: `guest.c`, `main.c`, `am_fb_rpi4.c`,
-`am_audio_rpi4.h`, `uart0.c`, `kbd_input.c`, `boot.S`, `am_bus.c`,
-`am_chipset.c`, `am_machine.c`, `include/aminds/am_bus.h`; ADR-0034 D2/A1,
+`am_audio_rpi4.h`, `uart0.c`, `kbd_input.c`, `am_sd_rpi4.c`,
+`am_storage_rpi4.h`, `boot.S`, `guest_image.h`, `guest_image_busy.h`,
+`am_bus.c`, `am_chipset.c`, `am_machine.c`, `include/aminds/{am_bus.h,
+am_timing.h, am_engine_profile.h}`; ADR-0034 D2/A1,
 ADR-0037 D5, ADR-0044 D1/D2/D3/D5, ADR-0046 D2, ADR-0052 D1/D2/A1,
 ADR-0054 D1, ADR-0056 C-AD1/D1/D2/D7/R-AD3, ADR-0059 D3/A2, ADR-0061 A1;
 the execution document Sec. 5, 6, 6.1, 7, 10, 11, 13, 14, 18.2, 21.1, 23
 and `:1819–1823`; R0485
-E1–E5/§3/§4/§5/§6/§7.15–7.17; R0486 §2/§4/B1/B3/P1; R0487 §3/§4/§5.2–5.3/§7;
+E1–E5/§3/§4/§5/§6/§7.15–7.17; R0486 §2/§4/B1/B3/P1; R0487 §3/§4/§5.2–5.3/§8;
 R0490 §3.5–3.6/§5/F-D1/F-D3/F-D4/F-D7. Model in
 force: Fable, recorded.
 
 ## Gates 1–3 — the analysis
 
-`docs/hal_execution_boundary.md`, revision 9 (revisions 1–8 failed
-attempts 1–8, `docs/gate2_blind_review.md`). Citation pass (DTP-3,
-DTP-6) over revision 9,
+`docs/hal_execution_boundary.md`, revision 10 (revisions 1–9 failed
+attempts 1–9, `docs/gate2_blind_review.md`). Citation pass (DTP-3,
+DTP-6) over revision 10,
 every line re-read at HEAD on 2026-09-23: `boot.S:24–32`, `:88`;
 `guest.c:340–345`, `:737`, `:826`, `:850–854`, `:915`, `:930`; `main.c:1014`,
 `:1263`, `:1696–1701`, `:1952–1962`, `:2116`, `:2192`, `:2262–2266`;
@@ -78,7 +80,11 @@ added at revision 8: `main.c:562–564`, `:2392–2404`, `:2961`, `:3194–3203`
 `main.c:313–317`, `:2794`, `:2798`, `:2802–2806`, `:3450`;
 `am_fb_rpi4.c:160–163`, `:180–181`, `:189–190`; `uart0.c:195–197`, `:219`;
 `am_sd_rpi4.c:41–45`; `am_engine_profile.h:154–162`; `am_timing.h:113`;
-`boot.S:88–90`; `R0466…/docs/evidence/uart_board_boot2.txt:115–116`.
+`boot.S:88–90`; `R0466…/docs/evidence/uart_board_boot2.txt:115–116`; added at revision 10:
+`guest.c:944–1010`; `main.c:1059–1060`, `:1274`, `:1354`, `:1399`, `:1621`,
+`:1983`, `:2003`, `:2013`, `:2783`; `am_storage_rpi4.h:40`; `am_chipset.c:9062`;
+ADR-0057 `:269–271`; ADR-0048 `:73`, `:79–80`; R0485 `:197`; R0490 `:51–53`;
+`R0442…/docs/research_gate0.md:110`.
 
 ## Gate 2 — blind review
 
@@ -104,9 +110,12 @@ figure taken from the ladder's own sitting); attempt 8 FAIL on revision 8 (2 B /
 hook `hal_wait_cb` added as B8, a third site posting input into the
 models with machine time stopped and the mechanism behind §3.6's drain
 counters; the `l1d_refill` range swept properly, 149–746,825; the
-reciprocal's anchor stated with its range); attempt 9 pending on
-revision 9.
+reciprocal's anchor stated with its range); attempt 9 FAIL on revision 9 (2 B / 5 C / 8 M, all applied — B6 reads
+machine state at the 5 s cadence (R0485 §4's own row, dropped by me);
+the L2 figure's provenance swept to three statements plus ADR-0048's
+VideoCore-pinned datasheet NOTE; the medium and shadow in shared state);
+attempt 10 pending on revision 10.
 
 ## Status
 
-Revision 9 written 2026-09-23 after attempt 8; attempt 9 pending.
+Revision 10 written 2026-09-23 after attempt 9; attempt 10 pending.

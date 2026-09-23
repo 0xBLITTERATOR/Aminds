@@ -304,3 +304,36 @@ M-7 ADR-0034 D3 and ADR-0052 D3 dropped from the Reads line and the release
 document.
 
 Revision 9 committed for attempt 9.
+
+## Attempt 9 — verdict FAIL (on revision 9; 2 blocking, 5 conditions, 8 minor; attempt-8 repairs confirmed, arithmetic recomputed, the ten-boundary call set independently re-derived)
+
+### Blocking, both confirmed and applied in revision 10
+
+| id | finding | verified against | repair |
+|---|---|---|---|
+| B-1 | B6 reads machine state every 5 s (PC, DMACON, BPLCON0, COLOR00, disk counters, drive state) — R0485 §4's own status-line row, which this release cites and then dropped; the row said "platform only" and §0 counted the cadences without it | `guest.c:944–1010`; R0485 `:197` | B6's payload and direction rewritten; §0 "reads it at two more"; B3/B7's small reads named (M-8) |
+| B-2 | "L2 stated twice, both review artefacts, never from a datasheet" — a third statement is a Gate 0 record (`R0442…/research_gate0.md:110`) and ADR-0048 `:73` quotes the datasheet's NOTE, pinned to the VideoCore (`:79–80`) | a `*.md` sweep | restated with all four and their kinds |
+
+### Conditions, all applied
+
+C-1 the audio's 3 points are B2's tap plus B4's producer, undecomposed —
+§3.8 and §5 no longer charge all of it to in-clock work. C-2 the diskette
+medium and its shadow (901,120 bytes each) added to shared state. C-3
+R0490 `:51–53` names three coarse Class B participants (CIAs, disk,
+serial) — the CIAs dispositioned. C-4 the Reads line and the release
+document's source list gained `am_sd_rpi4.c`, `am_storage_rpi4.h`,
+`am_timing.h`, `am_engine_profile.h`, `guest_image*.h`. C-5 §3.8's
+one-directional headroom claim carries §0's range.
+
+### Minor, all applied
+
+M-1 the release document's `:1943` → `:1944` (missed at attempt 7 — a
+DTP-5 recurrence in the release document). M-2 `:77–78`. M-3 R0487's
+hand-over is §8 row 14. M-4 "every image" is ADR-0057 D6 item 5
+(`:269–271`), D2 the instrument. M-5 B8 installed when the PWM init
+succeeded (`:2783`). M-6 `am_audio_rpi4.h:98` and `:103`. M-7 blanking
+lines publish because `den_units` counts every clock (`am_chipset.c:9062`).
+M-8 `gov_present_gated` reads `lace`/`lof` (`:1059–1060`), the
+write-through reads `timing.frame` and the quiet predicate (`:2013`, `:1354`).
+
+Revision 10 committed for attempt 10.
