@@ -364,3 +364,17 @@ C-1 the joint column × flag table printed; the idle column's
 one-sidedness derived from it. C-2 the "39" are blit starts; the hidden
 case — BZERO set and cleared inside the BLTSIZE step — counted: 67,067 on
 heavy. M-1 649. M-2 96.2 + 99.1. M-3 "no fold".
+
+## Attempt 17 — verdict FAIL (on revision 17; 115 citations and ≈ 250 figures checked; all five windows re-run bit-identical; six probes)
+
+### Blocking, both confirmed and applied
+
+| id | finding | verified against | repair |
+|---|---|---|---|
+| B-1 | "the 39 both-flags reads are blit starts": the joint table bins all 39 IDLE (`blt_busy` 0 at the step's end), so they are blit ENDS in which BZERO cleared and the blit finished in one step — two transitions | the joint table; `blt_busy`'s three writers | restated from the printed table |
+| B-2 | the captures' caption said revision 16's instrument | the captures' revision-17 lines | revision 17's, unchanged at 18 |
+
+### Condition, applied
+
+C-1 flush item (2) carries item (1)'s bound: materialised to the writer's
+clock and not beyond.

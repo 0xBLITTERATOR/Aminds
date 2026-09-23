@@ -1,12 +1,11 @@
 # Chipset temporal analysis — Agnus, the DMA grid, the Copper, the sprites, the blitter, Paula, the CIAs, and how they couple
 
-**DTP Research Release D (R0490), revision 17 — 2026-09-23** (revisions
-1–16 failed their blind reviews on 7, 6, 5, 6, 5, 7, 3, 5, 6, 5, 2, 4, 3,
-3, 1 and 1 blocking findings, `docs/gate2_blind_review.md`; the instrument
-and this text were revised each time — revision 17's instrument prints
-the transition reads' joint column × flag table, the strided BLTSIZEs and
-the BZERO toggles hidden inside a BLTSIZE step, so that every interval and
-every mechanism statement in the text is derivable from a printed line). Model in force this
+**DTP Research Release D (R0490), revision 18 — 2026-09-23** (revisions
+1–17 failed their blind reviews on 7, 6, 5, 6, 5, 7, 3, 5, 6, 5, 2, 4, 3,
+3, 1, 1 and 2 blocking findings, `docs/gate2_blind_review.md`; the
+instrument and this text were revised each time — revision 18 corrects one
+mechanism sentence against the joint table it cites and adds the
+materialisation bound to flush item 2; the instrument is revision 17's). Model in force this
 session: Fable (read from the session, not assumed; the Gate Model Policy's
 default for a research release is the main session — recorded per rule 14).
 Evidence classes as the brief defines them: **[M]** measured (run named), **[C]** read from the code at the cited line (R0485's own extra class, kept where R0485's rows are quoted),
@@ -200,8 +199,9 @@ environment, which is what DTP-4 requires:
 | **KS boot** | Kickstart 1.3 + Wb13_1.adf | 500–1500 | the boot: disk, blitter line mode and area, the CPU drawing |
 
 Captures: `docs/chipdep_{demo_heavy,demo_4plane,demo_intro,ks_screen,ks_boot}.txt`
-(revision 16's instrument — the release document and the README name each
-revision's additions; every bucket prints its raw count, every
+(revision 17's instrument, unchanged at revision 18 — the release document
+and the README name each revision's additions; every bucket prints its raw
+count, every
 sub-line event is logged with its clock and kind — 87 on the boot window,
 none elsewhere, the total printed regardless of the 4,096-line cap — and
 the register categories are totalled exactly rather than summed from
@@ -580,7 +580,11 @@ is the 8-clock RAW; the three unresolved reads of §1 are the blitter's own
 C fetches and belong to no cross-participant item);
 (2) any
 write by another participant into the pending A/B/C source range or the D
-range (WAR blt → X: min 120,931 / 1,491, none on heavy); (3) every DMACONR read of a blit until one finds BZERO = 0 — a deferred
+range — the run materialised **to the writer's clock and not beyond**, as
+in item 1: a source slot after the write must see the new word, and a D
+write of the run that the reference machine landed BEFORE the foreign
+write must not land after it (WAR blt → X: min 120,931 / 1,491, none on
+heavy); (3) every DMACONR read of a blit until one finds BZERO = 0 — a deferred
 blitter cannot know that BZERO has cleared without having done the
 per-slot work that clears it (`:6925`, `:7016`, the fill output itself; no
 cheaper test exists), so it flushes at each read until a flush finds BZERO
@@ -594,8 +598,11 @@ compares equal at both ends and is not counted — and such steps are
 common: the instrument counts **67,067 of heavy's 99,084 BLTSIZE steps in
 which BZERO was set by BLTSIZE and cleared by the first non-zero word
 inside the same step**, which the endpoint comparison classifies as
-"only `blt_busy` changed"; the "both flags moved" steps, 39 reads, are
-blit starts — one event moving two flags, not two transitions) — **48.0 a
+"only `blt_busy` changed"; and the 39 reads in steps where "both flags
+moved" are all binned IDLE by the joint table — `blt_busy` 0 at the step's
+end — so they are blit ENDS in which the first non-zero word cleared BZERO
+and the blit finished inside the same step: two transitions in one step,
+the case the count exists to show) — **48.0 a
 frame on
 heavy** (47,973 of 1,014,772; 0.4 on KS boot), none of them binned as
 BZERO = 1, so the true BZERO = 1 count lies between 48.2 and 96.2 a frame,

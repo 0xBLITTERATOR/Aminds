@@ -31,8 +31,8 @@ Gate Model Policy's common case (model in force: Fable, recorded).
 
 ## Gate 1–3 — the analysis
 
-`docs/chipset_temporal_analysis.md`, revision 17, with the five captures in
-`docs/chipdep_*.txt` (revision 17's instrument; `tools/README.md` names
+`docs/chipset_temporal_analysis.md`, revision 18, with the five captures in
+`docs/chipdep_*.txt` (revision 17's instrument, unchanged at revision 18; `tools/README.md` names
 every revision's additions, from the ambiguity handling of revision 2 to
 the joint table and the BLTSIZE counters of revision 17). **Citation pass (DTP-3):**
 every line number in the current revision was re-read at HEAD on
@@ -145,8 +145,12 @@ is strided, not contiguous, on every heavy blit; the idle column's
 one-sidedness needed the joint table; the "39" are blit starts, the hidden
 case being BZERO set and cleared inside a BLTSIZE step, 67,067 on heavy).
 Revision 17: the instrument prints all three; the text follows. Attempt 17
+on revision 17: FAIL (2 B / 1 C — the 39 "both flags" reads are blit ENDS
+with BZERO cleared in the same step, as the joint table's idle column
+shows, not starts; the captures' caption one revision stale; flush item 2
+without item 1's materialisation bound). Revision 18: applied. Attempt 18
 pending.
 
 ## Status
 
-Revision 17 written 2026-09-23; blind review attempt 17 pending.
+Revision 18 written 2026-09-23; blind review attempt 18 pending.
