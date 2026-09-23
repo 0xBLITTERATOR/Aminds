@@ -31,10 +31,10 @@ Gate Model Policy's common case (model in force: Fable, recorded).
 
 ## Gate 1–3 — the analysis
 
-`docs/chipset_temporal_analysis.md`, revision 5, with the five captures in
-`docs/chipdep_*.txt` (revision 5's instrument). **Citation pass (DTP-3):**
-every line number in revision 2 was re-read at HEAD on 2026-09-23 before it
-went to review — `am_chipset.c:1070`, `:6690–6733`, `:6829`, `:7025`,
+`docs/chipset_temporal_analysis.md`, revision 6, with the five captures in
+`docs/chipdep_*.txt` (revision 6's instrument). **Citation pass (DTP-3):**
+every line number in the current revision was re-read at HEAD on 2026-09-23 before it
+went to review — `am_chipset.c:1070`, `:6690–6732`, `:6829`, `:7025`,
 `:7141–7146`, `:7259–7260`, `:7316–7345`, `:7339–7349`, `:7395–7422`;
 `am_timing.h:58`; ADR-0036 D2/D3/D5/D6/D7/D8; R0485 §3/§6/§7;
 `host_profile_after_r0484.md` rows; R0486 §2 and B1; R0487 §5 `:242`/`:259`
@@ -72,8 +72,15 @@ one frame; serial and CIA classified without their matrix fields).
 Revision 5: the instrument prints exact category totals, the destination
 of every resolution and every sub-line event with its clock; the text
 takes its figures from those lines; serial and CIA given their fields.
-Attempt 5 pending.
+Attempt 5 on revision 5: FAIL (5 B / 5 C / 3 M — audio writes still summed
+from rounded cells, "≈ 24" on a rounded blit count, the 5-clock event an
+area-mode write not a dot, §3.11's 82, "16,518.2 exact" the wrong quantity;
+the matrix fields missing on four participants; 42 blitter reads pushed
+through the Copper decoder). Revision 6: raw counts on every bucket, the
+sub-line write's kind logged, BLTSIZE and DMACON-while-busy counted, the
+Copper decoded only when the read is the Copper's; every participant given
+all eleven fields. Attempt 6 pending.
 
 ## Status
 
-Revision 5 written 2026-09-23; blind review attempt 5 pending.
+Revision 6 written 2026-09-23; blind review attempt 6 pending.

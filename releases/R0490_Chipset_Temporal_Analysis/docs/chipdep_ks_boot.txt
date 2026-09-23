@@ -1,9 +1,9 @@
-sub-line WAR cpu->blt d=19 addr=02060 cck=35778802
-sub-line WAR cpu->blt d=19 addr=03E20 cck=35799409
-sub-line WAR cpu->blt d=19 addr=02060 cck=36823756
-sub-line WAR cpu->blt d=19 addr=028E0 cck=36838121
+sub-line WAR cpu->blt d=19 addr=02060 cck=35778802 write=blt_d_addr
+sub-line WAR cpu->blt d=19 addr=03E20 cck=35799409 write=blt_d_addr
+sub-line WAR cpu->blt d=19 addr=02060 cck=36823756 write=blt_d_addr
+sub-line WAR cpu->blt d=19 addr=028E0 cck=36838121 write=blt_d_addr
 sub-line RAW blt->bpl d=68 addr=07428 cck=37560845
-sub-line WAR amb->blt d=5 addr=0C5B8 cck=37561943
+sub-line WAR amb->blt d=5 addr=0C5B8 cck=37561943 write=blt_d_addr
 sub-line RAW blt->bpl d=35 addr=0C5B8 cck=37561978
 sub-line RAW blt->bpl d=173 addr=07B54 cck=37565991
 sub-line RAW blt->bpl d=174 addr=07B56 cck=37565995
@@ -13,82 +13,82 @@ sub-line RAW blt->bpl d=140 addr=08918 cck=37576054
 sub-line RAW blt->bpl d=162 addr=0DB48 cck=37577641
 sub-line RAW blt->bpl d=203 addr=08F06 cck=37580296
 sub-line RAW blt->bpl d=13 addr=0E0E6 cck=37581656
-sub-line WAR amb->blt d=3 addr=09458 cck=37584218
+sub-line WAR amb->blt d=3 addr=09458 cck=37584218 write=blt_pt[3] LINE
 sub-line RAW blt->bpl d=8 addr=09458 cck=37584226
-sub-line WAR amb->blt d=3 addr=0E688 cck=37585802
+sub-line WAR amb->blt d=3 addr=0E688 cck=37585802 write=blt_pt[3] LINE
 sub-line RAW blt->bpl d=11 addr=0E688 cck=37585813
 sub-line RAW blt->bpl d=75 addr=09A46 cck=37588468
 sub-line RAW blt->bpl d=39 addr=0EC76 cck=37590055
-sub-line WAR cpu->blt d=26 addr=02060 cck=39106370
-sub-line WAR cpu->blt d=26 addr=02060 cck=40399159
-sub-line WAR cpu->blt d=26 addr=024A0 cck=40410849
-sub-line WAR cpu->blt d=19 addr=02060 cck=41461816
-sub-line WAR cpu->blt d=26 addr=03E20 cck=41488978
-sub-line WAR cpu->blt d=26 addr=02060 cck=42958375
-sub-line WAR cpu->blt d=19 addr=039E0 cck=42982929
-sub-line WAR cpu->blt d=26 addr=02060 cck=45150725
-sub-line WAR cpu->blt d=26 addr=035A0 cck=45172718
-sub-line WAR cpu->blt d=19 addr=02060 cck=46269864
-sub-line WAR cpu->blt d=26 addr=04AE0 cck=46304707
-sub-line WAR cpu->blt d=26 addr=02060 cck=47402228
-sub-line WAR cpu->blt d=26 addr=02D20 cck=47419102
-sub-line WAR cpu->blt d=26 addr=02060 cck=48757892
-sub-line WAR cpu->blt d=20 addr=03160 cck=48777317
-sub-line WAR cpu->blt d=26 addr=02060 cck=50092027
-sub-line WAR cpu->blt d=26 addr=035A0 cck=50114020
-sub-line WAR cpu->blt d=22 addr=02060 cck=51582113
-sub-line WAR cpu->blt d=26 addr=03160 cck=51601519
-sub-line WAR cpu->blt d=26 addr=02060 cck=52633491
-sub-line WAR cpu->blt d=19 addr=04AE0 cck=52668362
-sub-line WAR cpu->blt d=19 addr=02060 cck=53915498
-sub-line WAR cpu->blt d=26 addr=024A0 cck=53927230
-sub-line WAR cpu->blt d=26 addr=02060 cck=55406804
-sub-line WAR cpu->blt d=19 addr=02060 cck=56597969
-sub-line WAR cpu->blt d=19 addr=02D20 cck=56614743
-sub-line WAR cpu->blt d=26 addr=02060 cck=58105535
-sub-line WAR cpu->blt d=26 addr=028E0 cck=58119812
-sub-line WAR cpu->blt d=20 addr=02060 cck=59779330
-sub-line WAR cpu->blt d=21 addr=046A0 cck=59808381
-sub-line WAR cpu->blt d=26 addr=02060 cck=61003622
-sub-line WAR cpu->blt d=21 addr=024A0 cck=61015340
-sub-line WAR cpu->blt d=26 addr=02060 cck=62461894
-sub-line WAR cpu->blt d=26 addr=02060 cck=64037352
-sub-line WAR cpu->blt d=19 addr=046A0 cck=64069640
-sub-line WAR cpu->blt d=19 addr=02060 cck=65007397
-sub-line WAR cpu->blt d=19 addr=035A0 cck=65034617
-sub-line WAR cpu->blt d=26 addr=02060 cck=66903332
-sub-line WAR cpu->blt d=19 addr=046A0 cck=66937407
-sub-line WAR cpu->blt d=20 addr=02060 cck=67965451
-sub-line WAR cpu->blt d=26 addr=02D20 cck=67982325
-sub-line WAR cpu->blt d=26 addr=02060 cck=70356052
-sub-line WAR cpu->blt d=19 addr=04AE0 cck=70390911
+sub-line WAR cpu->blt d=26 addr=02060 cck=39106370 write=blt_d_addr
+sub-line WAR cpu->blt d=26 addr=02060 cck=40399159 write=blt_d_addr
+sub-line WAR cpu->blt d=26 addr=024A0 cck=40410849 write=blt_d_addr
+sub-line WAR cpu->blt d=19 addr=02060 cck=41461816 write=blt_d_addr
+sub-line WAR cpu->blt d=26 addr=03E20 cck=41488978 write=blt_d_addr
+sub-line WAR cpu->blt d=26 addr=02060 cck=42958375 write=blt_d_addr
+sub-line WAR cpu->blt d=19 addr=039E0 cck=42982929 write=blt_d_addr
+sub-line WAR cpu->blt d=26 addr=02060 cck=45150725 write=blt_d_addr
+sub-line WAR cpu->blt d=26 addr=035A0 cck=45172718 write=blt_d_addr
+sub-line WAR cpu->blt d=19 addr=02060 cck=46269864 write=blt_d_addr
+sub-line WAR cpu->blt d=26 addr=04AE0 cck=46304707 write=blt_d_addr
+sub-line WAR cpu->blt d=26 addr=02060 cck=47402228 write=blt_d_addr
+sub-line WAR cpu->blt d=26 addr=02D20 cck=47419102 write=blt_d_addr
+sub-line WAR cpu->blt d=26 addr=02060 cck=48757892 write=blt_d_addr
+sub-line WAR cpu->blt d=20 addr=03160 cck=48777317 write=blt_d_addr
+sub-line WAR cpu->blt d=26 addr=02060 cck=50092027 write=blt_d_addr
+sub-line WAR cpu->blt d=26 addr=035A0 cck=50114020 write=blt_d_addr
+sub-line WAR cpu->blt d=22 addr=02060 cck=51582113 write=blt_d_addr
+sub-line WAR cpu->blt d=26 addr=03160 cck=51601519 write=blt_d_addr
+sub-line WAR cpu->blt d=26 addr=02060 cck=52633491 write=blt_d_addr
+sub-line WAR cpu->blt d=19 addr=04AE0 cck=52668362 write=blt_d_addr
+sub-line WAR cpu->blt d=19 addr=02060 cck=53915498 write=blt_d_addr
+sub-line WAR cpu->blt d=26 addr=024A0 cck=53927230 write=blt_d_addr
+sub-line WAR cpu->blt d=26 addr=02060 cck=55406804 write=blt_d_addr
+sub-line WAR cpu->blt d=19 addr=02060 cck=56597969 write=blt_d_addr
+sub-line WAR cpu->blt d=19 addr=02D20 cck=56614743 write=blt_d_addr
+sub-line WAR cpu->blt d=26 addr=02060 cck=58105535 write=blt_d_addr
+sub-line WAR cpu->blt d=26 addr=028E0 cck=58119812 write=blt_d_addr
+sub-line WAR cpu->blt d=20 addr=02060 cck=59779330 write=blt_d_addr
+sub-line WAR cpu->blt d=21 addr=046A0 cck=59808381 write=blt_d_addr
+sub-line WAR cpu->blt d=26 addr=02060 cck=61003622 write=blt_d_addr
+sub-line WAR cpu->blt d=21 addr=024A0 cck=61015340 write=blt_d_addr
+sub-line WAR cpu->blt d=26 addr=02060 cck=62461894 write=blt_d_addr
+sub-line WAR cpu->blt d=26 addr=02060 cck=64037352 write=blt_d_addr
+sub-line WAR cpu->blt d=19 addr=046A0 cck=64069640 write=blt_d_addr
+sub-line WAR cpu->blt d=19 addr=02060 cck=65007397 write=blt_d_addr
+sub-line WAR cpu->blt d=19 addr=035A0 cck=65034617 write=blt_d_addr
+sub-line WAR cpu->blt d=26 addr=02060 cck=66903332 write=blt_d_addr
+sub-line WAR cpu->blt d=19 addr=046A0 cck=66937407 write=blt_d_addr
+sub-line WAR cpu->blt d=20 addr=02060 cck=67965451 write=blt_d_addr
+sub-line WAR cpu->blt d=26 addr=02D20 cck=67982325 write=blt_d_addr
+sub-line WAR cpu->blt d=26 addr=02060 cck=70356052 write=blt_d_addr
+sub-line WAR cpu->blt d=19 addr=04AE0 cck=70390911 write=blt_d_addr
 frames 500-1500: cck=70824001 steps=54572826 trace_dropped=0 dma_overflow=0 unknown_reads=0 unknown_writes=0 ambiguous_reads=3 (after 28 resolved at the step's end by pointer movement — to bpl 28, cop 0, spr 0, aud 0, dsk 0, blt 0; 2 of the residue had both pointers moved) ambiguous_writes=0 cpu_byte_chip_accesses(excluded from the tables)=7229
 ambiguous pairs: bpl/blt=3
-DMACONR reads per frame by blitter state (sampled at the step's end): busy&BZERO=1 23.3, busy&BZERO=0 3.0, idle 3.4; CPU writes to $040-$074 in a step busy at both ends: 0.00 per frame
+DMACONR reads per frame by blitter state (sampled at the step's end): busy&BZERO=1 23.3, busy&BZERO=0 3.0, idle 3.4 (raw 23328 / 3006 / 3353); CPU writes to $040-$074 in a step busy at both ends: 0.00 per frame; BLTSIZE writes raw: CPU 1144, Copper 0; DMACON ($096) writes while busy: CPU 0 (step busy at both ends), Copper 0
 blitter self-RAW (the blitter reading a word it wrote itself): total=116.2 per frame min=2559 | <=frame:29.1 >frame:87.0
 chip RAM accesses per frame: cpu r=427 w=19 bpl r=19943 w=0 cop r=118 w=0 spr r=76 w=0 aud r=0 w=0 dsk r=0 w=290 blt r=359 w=504 unk r=0 w=0 amb r=0 w=0
 blitter: busy step-clocks=2045491 (2.9% of cck, step-granular) busy_steps=1047647 of which with BLTPRI set=0
 copper per frame: MOVE=53.1 WAIT=5.9 SKIP=0.0 (MOVE to <$080: 0.0; orphan IR2 at the window's start: 1; MOVEs to $040-$074 with blt_busy at the step's end: 0.00 per frame)
 CPU bus cycles per frame=7536, of which ESYNC=21.2; CIA-A accesses=7.7 CIA-B accesses=11.2
 RAW (write by ROW -> next read by COLUMN, per frame; min distance in cck):
-  cpu->bpl: total=0.2 min=1170 | <=2270:0.0 <=frame:0.0 >frame:0.2
-  cpu->cop: total=81.7 min=16569 | <=frame:0.1 >frame:81.6
-  cpu->spr: total=35.1 min=20289 | <=frame:0.0 >frame:35.1
-  cpu->blt: total=3.7 min=1224 | <=2270:2.1 <=frame:1.6 >frame:0.0
-  dsk->cpu: total=25.0 min=177109 | >frame:25.0
-  dsk->blt: total=235.6 min=110905 | >frame:235.6
-  blt->cpu: total=304.4 min=812 | <=2270:4.1 <=frame:296.2 >frame:4.1
-  blt->bpl: total=19929.1 min=8 | <=16:0.0(n=3) <=64:0.0(n=2) <=227:0.0(n=9) <=2270:2.8 <=frame:49.4 >frame:19876.8
-  blt->amb: total=0.0 min=8035 | <=frame:0.0 >frame:0.0
+  cpu->bpl: total=0.2 min=1170 | <=2270:0.0(n=2) <=frame:0.0(n=10) >frame:0.2(n=202)
+  cpu->cop: total=81.7 min=16569 | <=frame:0.1(n=91) >frame:81.6(n=81648)
+  cpu->spr: total=35.1 min=20289 | <=frame:0.0(n=8) >frame:35.1(n=35106)
+  cpu->blt: total=3.7 min=1224 | <=2270:2.1(n=2085) <=frame:1.6(n=1572) >frame:0.0(n=3)
+  dsk->cpu: total=25.0 min=177109 | >frame:25.0(n=25049)
+  dsk->blt: total=235.6 min=110905 | >frame:235.6(n=235556)
+  blt->cpu: total=304.4 min=812 | <=2270:4.1(n=4099) <=frame:296.2(n=296205) >frame:4.1(n=4067)
+  blt->bpl: total=19929.1 min=8 | <=16:0.0(n=3) <=64:0.0(n=2) <=227:0.0(n=9) <=2270:2.8(n=2830) <=frame:49.4(n=49437) >frame:19876.8(n=19876807)
+  blt->amb: total=0.0 min=8035 | <=frame:0.0(n=2) >frame:0.0(n=1)
 WAR (read by ROW -> next write by COLUMN, per frame; min distance in cck):
-  cpu->dsk: total=178.9 min=90868 | >frame:178.9
-  cpu->blt: total=48.7 min=19 | <=64:0.1(n=70) <=2270:1.2 <=frame:35.0 >frame:12.5
-  bpl->cpu: total=0.1 min=38231 | <=frame:0.0 >frame:0.1
-  bpl->blt: total=0.5 min=1952316 | >frame:0.5
-  cop->cpu: total=0.1 min=1852 | <=2270:0.0 <=frame:0.0
-  spr->cpu: total=0.0 min=2425 | <=frame:0.0
-  blt->cpu: total=0.2 min=1491 | <=2270:0.0 <=frame:0.1 >frame:0.1
-  blt->dsk: total=88.1 min=30289 | <=frame:0.4 >frame:87.7
+  cpu->dsk: total=178.9 min=90868 | >frame:178.9(n=178949)
+  cpu->blt: total=48.7 min=19 | <=64:0.1(n=70) <=2270:1.2(n=1215) <=frame:35.0(n=34972) >frame:12.5(n=12469)
+  bpl->cpu: total=0.1 min=38231 | <=frame:0.0(n=2) >frame:0.1(n=58)
+  bpl->blt: total=0.5 min=1952316 | >frame:0.5(n=508)
+  cop->cpu: total=0.1 min=1852 | <=2270:0.0(n=1) <=frame:0.0(n=49)
+  spr->cpu: total=0.0 min=2425 | <=frame:0.0(n=4)
+  blt->cpu: total=0.2 min=1491 | <=2270:0.0(n=5) <=frame:0.1(n=54) >frame:0.1(n=128)
+  blt->dsk: total=88.1 min=30289 | <=frame:0.4(n=358) >frame:87.7(n=87706)
   amb->blt: total=0.0 min=3 | <=4:0.0(n=2) <=16:0.0(n=1)
 register writes per frame, EXACT category totals: CPU all=46.45 blitter($040-$074)=10.38 audio($0A0-$0DF)=0.00 COLOR=0.00 BPLPT=0.00 INT/DMA($096-$09E)=32.84 | Copper all=53.08 <$080=0.03 COLOR=20.43 sprites=16.00 BPLPT=4.92 COPLC/JMP=1.00 blitter=0.00 | crossings(CPU+Copper>=$080)=99.51
 register writes per frame (offset: cpu/cop), nonzero:

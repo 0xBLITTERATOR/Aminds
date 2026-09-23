@@ -1,11 +1,11 @@
 # Chipset temporal analysis — Agnus, the DMA grid, the Copper, the sprites, the blitter, Paula, the CIAs, and how they couple
 
-**DTP Research Release D (R0490), revision 5 — 2026-09-23** (revisions
-1–4 failed their blind reviews on 7, 6, 5 and 6 blocking findings,
+**DTP Research Release D (R0490), revision 6 — 2026-09-23** (revisions
+1–5 failed their blind reviews on 7, 6, 5, 6 and 5 blocking findings,
 `docs/gate2_blind_review.md`; the instrument and this text were revised
-each time — revision 5's instrument prints exact category totals, the
-destination of every resolved ambiguity, and every sub-line event with its
-clock, so that nothing below is a sum of rounded cells or a recollection). Model in force this
+each time — revision 6's instrument prints raw counts for every bucket,
+the kind of every sub-line write, BLTSIZE and DMACON-while-busy counts,
+and decodes a Copper fetch only when the step's end left it the Copper's). Model in force this
 session: Fable (read from the session, not assumed; the Gate Model Policy's
 default for a research release is the main session — recorded per rule 14).
 Evidence classes as the brief defines them: **[M]** measured (run named),
@@ -120,13 +120,18 @@ as the reader "`amb`" (stamped on the word, in RAW and in WAR): heavy 0,
 (`bpl/blt`, two of them with both pointers moved). The instrument prints
 every sub-line event with its clock and address: the three are at `$0C5B8`,
 `$09458` and `$0E688`, each followed by the blitter's D write of the same
-word **5, 3 and 3 clocks later** (row `amb → blt`), and each of those
-writes is followed by the bitplane's read of the same word **35, 8 and 11
-clocks later** (rows of `blt → bpl`) — so the reads were the blitter's own
-C fetches of a dot it then writes (line mode's read-modify-write: C-fetch,
-IDLE, IDLE, D-write is 3 clocks; the 5 is a dot whose write slot was
-denied once), and the display's fetch came after the write: the beam race
-is the 8-clock RAW, not these. (Revision 1 attributed such reads to the
+word (row `amb → blt`; the log names the write's kind): `$09458` and
+`$0E688` **3 clocks** later through `blt_pt[3]` with BLTCON1 LINE set —
+line mode's dot, C-fetch, IDLE, IDLE, D-write; `$0C5B8` **5 clocks** later
+through `blt_d_addr` with LINE clear — an area blit writing D over a word
+its C channel read (an in-place operation; five clocks because a slot in
+between was not the blitter's). Each of the three writes is followed by
+the bitplane's read of the same word **35, 8 and 11 clocks later** (rows
+of `blt → bpl`); a bitplane fetches a given word once per line at most
+(227 clocks apart, unless two planes share a pointer, which Workbench's do
+not), so the earlier read of the same word was not the bitplane's — the
+three unresolved reads were the blitter's own C fetches, and the display's
+fetch came after the write: the beam race is the 8-clock RAW, not these. (Revision 1 attributed such reads to the
 bitplane and reported a 3-clock WAR; revisions 2–3 dropped them, which hid
 the stamp — attempt 2 B-5, attempt 3 B-4; revision 4 said "each 3 clocks"
 and "all to the bitplane" — attempt 4 B-1, B-2.) The Copper decode follows every fetch at `cop_pc` whatever
@@ -222,7 +227,7 @@ omitted; the captures carry them all):
 | KS boot | blt → dsk | 88 | 30,289 | 0 | 0 | 0.4 | 88 |
 | KS boot | bpl → blt | 0.5 | 1,952,316 | 0 | 0 | 0 | 0.5 |
 | KS boot | bpl → cpu, cop → cpu | 0.1 each | 38,231 / 1,852 | 0 | <0.05 | <0.05 | — |
-| KS boot | **amb → blt** (the 3 unresolved reads: the blitter's own C fetches, §1) | 3 events | **3** | 3 events (3, 3, 5) | 0 | 0 | 0 |
+| KS boot | **amb → blt** (the 3 unresolved reads: the blitter's own C fetches, §1) | 3 events in 1,000 frames | **3** | all 3 (3, 3, 5 clocks) | 0 | 0 | 0 |
 
 **Self-RAW (the blitter reading a word it wrote itself):** heavy 18,977 a
 frame, min 30,382 (each blit reads the previous frame's output of the same
@@ -234,7 +239,7 @@ Three readings of these tables matter for everything below. **(i) The
 data couplings between the chipset's engines and the CPU are coarse on
 real software**: two windows have no cross-participant RAW at all; of the
 three that do, the nearest distance is half a frame on the phase that
-costs the most (heavy, 36,756), 2,897 clocks (12 lines) on 4-plane — where
+costs the most (heavy, 36,756), 2,897 clocks (12.8 lines) on 4-plane — where
 the CPU fills buffers the blitter copies inside the same frame, 1,440 such
 words a frame — and 8 clocks on KS boot. **(ii) Another participant
 overwriting what the blitter has read — the case that bounds a blitter
@@ -310,8 +315,11 @@ Owner: `am_timing_tick` per colour clock (R0485 E1). Inputs: its own
 counters, LACE. Outputs: `hpos`/`vpos`/`frame`, the slot parity, the
 claims and `dma_slot_taken`. Observation: **every participant of the same
 clock** (R0485 §3 stages a, h–l; the CPU's grant test). Slack: **zero**
-[D]. Density: every clock. Deferrability: none — it *is* time. **Class A.**
-Worst-case risk of touching it: the whole machine's determinism. This is
+[D]. Density: every clock. Deferrability: none — it *is* time.
+Parallelizability: none. Synchronisation requirement: it is the
+synchronisation — every other participant's clock is read from it.
+**Class A.** Worst-case risk of touching it: the whole machine's
+determinism. This is
 the brief's §4 "master clock" and nothing in this release proposes to move
 it; every deferral below keeps its slot accounting *here* and defers only
 the work the slot pays for.
@@ -335,7 +343,8 @@ read per slot; the bitplane group is 11.2 host points [M, R0485 §6 /
 arithmetic `bpl_vertical_open` 2.4 and `bpl_ddf_window` 1.9 — three
 self-time symbols, not parts of one another. **Class A for the claim; the
 data path is already Class B by R0446** and there is nothing left of it to
-move. Risk: none new.
+move. Synchronisation requirement: none beyond the claim's own clock; the
+data path's is Denise's flush (R0446). Risk: none new.
 
 ### 3.3 The Copper
 
@@ -350,7 +359,8 @@ statically, §1) set the palette, the sprite and bitplane pointers, the
 display window and the modulos once a frame and wait six times (one in
 the first list, five in the second, the terminal WAIT included). Deferrability:
 none (a MOVE is an event any participant may consume in the same clock);
-none needed. Parallelizability: none. **Class A — and the reason it is
+none needed. Parallelizability: none. Synchronisation requirement: none
+— it runs on the clock; it is what the others synchronise TO. **Class A — and the reason it is
 Class A is the point**: the Copper is the machine's *event generator*.
 Every deferred participant's flush set includes "a Copper MOVE to one of
 my inputs", and the measurement says how often that fires: on the heavy
@@ -360,12 +370,18 @@ it is.
 
 ### 3.4 Sprite DMA
 
-Owner: the grid against SPRxPOS/CTL (`spr_tick`, stage j). Outputs: Denise
-inputs through the write path — **each word flushes Denise's pending run
-immediately** (R0485 7.7). Density [M]: 0 in the demo windows (sprites off),
-76–78 fetches a frame on Workbench (the pointer). Cost 1.1 host points.
-**Class A** (its output is an immediate event); nothing to gain. Risk:
-none.
+Owner: the grid against SPRxPOS/CTL (`spr_tick`, stage j). Inputs: DMACON,
+SPRxPT, `vpos`, `bpl_claimed` of the same clock, chip RAM (R0485 7.7).
+Outputs: SPRxPOS/CTL/DATA/DATB through the write path — **each word flushes
+Denise's pending run immediately** — and the pointer advance. Observation:
+Denise, immediately (the write is the flush); the pointer at a CPU read.
+Slack: immediate, zero [D]. Density [M]: 0 in the demo windows (sprites
+off), 76–78 fetches a frame on Workbench (the pointer); cpu → spr RAW min
+20,289 on KS boot (the pointer image written frames before it is
+fetched). Deferrability: none — its output is an event Denise consumes in
+the clock. Parallelizability: none. Synchronisation requirement: none
+beyond the clock. Cost 1.1 host points. **Class A** (its output is an
+immediate event); nothing to gain. Risk: none.
 
 ### 3.5 The blitter — the participant this release is about
 
@@ -413,10 +429,10 @@ Copper's WAIT/SKIP release through BFD at the next clock (D8).
   (99 blits: ~10 a blit [D from M]), of which **48 while BZERO is still 1**,
   848 while it has cleared, 118 idle [M, step-end sampled; the 48 and the
   118 are of the order of the ≤ 99 step-end bound, the 848 is not]; 30 on
-  KS boot — 1.1 blits a frame, 26 reads while busy: **≈ 24 reads a blit**,
-  a tighter poll than the demo's, 23 of them while BZERO is still 1 (the
-  boot's blits are short and mostly zero-clearing, so BZERO stays 1
-  longer). Slack one clock [D].
+  KS boot — 1,144 BLTSIZE writes and 26,334 busy reads in the window:
+  **≈ 23 reads a blit**, a tighter poll than the demo's, 23,328 of them
+  while BZERO is still 1 (the boot's blits are short and mostly
+  zero-clearing, so BZERO stays 1 longer). Slack one clock [D].
 - **BLIT interrupt.** One clock to the IPL, the CPU at its next boundary
   [D]. INTREQR reads: 6.7 a frame on 4-plane, 2.3 on KS boot.
 - **The Copper's BFD gate.** The next clock [D]; WAITs are 1–6 a frame.
@@ -426,17 +442,19 @@ Copper's WAIT/SKIP release through BFD at the next clock (D8).
 
 **Dependency density.** Two densities, and they differ by orders of
 magnitude. **Data, sub-frame, all pairs and both directions summed
-(RAW + WAR ≤ frame buckets):** heavy 54 + 16,465 ≈ **16,518** a frame
-(16,518.2 exact) —
+(RAW + WAR ≤ frame buckets, raw counts over 1,000 frames):** heavy
+53,608 + 16,464,536 = **16,518.1 a frame** —
 nearly all of it the display reading a buffer the blitter rewrites next
 frame (WAR bpl → blt, ≥ 53,793 clocks away); 4-plane 1,440 + 227 = 1,667
 (≥ 2,897 away); KS boot ≈ 400 (RAW blt → cpu 300, blt → bpl 52, cpu → blt
 3.7; WAR cpu → blt 36, the rest under 1), of which **17 events in 1,000
 frames inside a line** (14 RAW blt → bpl, 3 amb → blt), all in one frame
 (§2.2). **Timing:** every CPU-eligible slot while the CPU is requesting
-the bus and BLTPRI = 0 — on the heavy phase the CPU is *always* requesting
+the bus and BLTPRI = 0 — on the heavy phase the CPU is requesting for at least a quarter of the clocks
 (a DMACONR poll loop, 11,588 granted cycles a frame by this release's
-count, ≥ 26.8 % of its clocks stolen, R0487 §5) and BLTPRI is 0 in every
+count, and a CPU access pending on at least 26.8 % of the phase's clocks —
+the stolen-clock lower bound, R0487 §5; request occupancy itself is not
+measured) and BLTPRI is 0 in every
 busy step (the instrument counts busy steps with BLTPRI set: **0 of
 2,838,934** on heavy, 0 in every window [M] — the measure samples busy
 steps, not every clock) — so the blitter's progress and
@@ -484,7 +502,12 @@ word and row counters and the pending D, sets BBUSY and BZERO and rebuilds
 the sequence, so the pending blit's remaining steps are discarded — for a
 run-granular design that is an abort of the pending run, whose already-
 obtained slots stay obtained, not a flush; (6) the BLTEN/DMAEN gate closing mid-blit (C-BL12, `:7339–7349`), which pauses
-the slot stream and therefore the run's extent; (7) **the run's own
+the slot stream and therefore the run's extent — its rate is bounded by
+the DMACON writes made while a blit is in progress, which the instrument
+counts without reading the value written: heavy 89 in 1,000 frames, 4-plane
+895 in 2,000, none elsewhere (CPU, step busy at both ends; the Copper
+writes DMACON in no window) — an upper bound on the gate closing, since a
+DMACON write need not touch BLTEN or DMAEN; (7) **the run's own
 self-overlap**: a later A/B/C fetch of a word the run's own earlier D step
 wrote must see it (the ordinary scroll; self-RAW min 146 on 4-plane) — a
 same-core run satisfies this by executing in order, a cross-core one by
@@ -536,10 +559,11 @@ most 64 clocks later**, R0485 7.10), AUDxIR, DMA requests, AUDxDAT through
 the write path, the pointer. Observation: the sample at the 64-clock
 boundary; the interrupt at one clock; the pointer at a CPU read. Slack:
 **64 clocks** for the sample [D]. Density [M]: 295–553 fetches a frame;
-CPU writes to $0A0–$0DF **9.2 (heavy), 9.3 (4-plane), 7.8 (intro), 0
-(Workbench)** a frame; INTREQR reads 0–6.7 a frame; **no cross-participant
+CPU writes to $0A0–$0DF **9.0 (heavy), 8.9 (4-plane), 8.3 (intro), 0
+(Workbench)** a frame (exact totals); INTREQR reads 0–6.7 a frame; **no cross-participant
 RAW or WAR involving audio in any window** — the sample data was never
-written inside a window. Deferrability: the per-clock countdown is the fast
+written inside a window. Synchronisation requirement: the 64-clock sample
+boundary and the flush events below; nothing else. Deferrability: the per-clock countdown is the fast
 path R0481 made (the profile's `aud_tick` 8.1 points is mostly that
 arithmetic); the remaining per-slot work (fetch, volume, the mix into the
 64-clock sample) is deferrable to the sample boundary with a flush set of
@@ -557,15 +581,25 @@ instrument exists (R0483's row: 5,533 of 5,542 samples).
 
 ### 3.7 Paula — disk
 
-Owner: the drive's word boundary (ADR-0061 A1), every 112 clocks [D].
+Owner: the drive's word boundary (ADR-0061 A1), every 112 clocks [D], and
+DSKLEN writes. Inputs: DMACON, DSKLEN, ADKCON, DSKSYNC, the drive's words,
+chip RAM (R0485 7.11). Outputs: chip RAM through the write path (reads
+from disk land in RAM), the drive's write serializer, DSKBLK and DSKSYN
+into INTREQ, DSKBYTR. Observation: the RAM at the CPU's next read or
+another DMA reader's next slot; the interrupt at one clock (DSKSYN at the
+drive's boundary path outside the tick, ADR-0023 D3). Slack: one clock
+for the interrupt; the DMA slot for RAM; **112 clocks between words** [D].
 Density [M]: 290 words a frame on KS boot, 0 elsewhere; dsk → blt / cpu
-RAW ≥ 110,905 clocks (the track buffer is read frames later). Cost 4.1
-host points *with the drive idle* — the `dsk_tick` per-clock test, not
-the transfer. Deferrability: the transfer is already coarse; the per-clock
-cost is the gate test. **Class B in kind, but the mass is the idle test,
-which is a scheduling question (R0485 E3's coarse exits), not a
-parallelism one.** Risk: DSKSYN's derivation point outside the tick
-(ADR-0023 D3) fixes the interrupt's clock — untouched.
+RAW ≥ 110,905 clocks (the track buffer is read frames later); cpu → dsk
+WAR ≥ 90,868. Cost 4.1 host points *with the drive idle* — the `dsk_tick`
+per-clock test, not the transfer. Deferrability: the transfer is already
+coarse (a word per 112 clocks, consumed frames later); the per-clock cost
+is the gate test. Parallelizability: nothing worth it at 290 words a
+frame. Synchronisation requirement: the word boundary itself; DSKSYN's
+clock. **Class B in kind, but the mass is the idle test, which is a
+scheduling question (R0485 E3's coarse exits), not a parallelism one.**
+Risk: DSKSYN's derivation point outside the tick (ADR-0023 D3) fixes the
+interrupt's clock — untouched.
 
 ### 3.8 Paula — serial
 
@@ -611,19 +645,36 @@ design.**
 
 ### 3.10 Interrupts (INTREQ/INTENA → IPL)
 
-Two derivation points (ADR-0023 D3), the CPU samples at its instruction
-boundary. Slack: the next boundary [D]. **Class A** — the IPL is the CPU's
-input, and R0487 classified the CPU A.
+Owner: every interrupt source at its own clock; `derive_ipl` at the tick's
+tail and at the drive's DSKSYN path (ADR-0023 D3's two derivation points).
+Inputs: INTREQ, INTENA. Outputs: the IPL. Observation: the CPU at its next
+instruction boundary (`am_machine.c:283`, R0485 7.14). Slack: the next
+boundary — after at most one instruction's bus cycles [D]. Density [M]:
+INTREQ writes 1–3 a frame on the demo (§2.3), INTENA 9–30 on Workbench;
+INTREQR reads 0–6.7 a frame. Deferrability: none — the level is sampled
+by the CPU, which R0487 classified A. Parallelizability: none.
+Synchronisation requirement: the derivation points' clocks. Risk: a
+derivation moved by a clock changes when an interrupt is taken, which is
+what ADR-0036 D8's move of the derive block was about. **Class A** — the
+IPL is the CPU's input.
 
 ### 3.11 Inter-component register paths
 
-Zero slack, same clock [D, R0485 7.16]. Density [M, §2.3]: the write path
-is crossed **619** times a frame on the heavy phase (the blitter set-up),
-**82** on 4-plane, 18 on the intro, **67** on the Workbench screen, 100 on
-its boot — **every one of them is a potential flush event for any deferred
-participant whose input it names**, and the tables above say which
-registers: on the demo, the blitter's own; on Workbench, the Copper's
-palette, pointer and sprite MOVEs and INTENA. **Class A**, by construction.
+Owner: a write through `am_chipset_custom_write` by the CPU, the Copper,
+sprite DMA or audio DMA (R0485 3.1, 7.16). Inputs: the writer's value.
+Outputs: the register file; a Denise flush when the register is a Denise
+input; strobes' side effects. Observation: a later stage of the same
+clock, or the CPU's next read. Slack: **zero**, same clock [D]. Density
+[M, §2.3]: the write path is crossed **619** times a frame on the heavy
+phase (the blitter set-up), **83** on 4-plane, 18 on the intro, **67** on
+the Workbench screen, 100 on its boot — **every one of them is a potential
+flush event for any deferred participant whose input it names**, and the
+tables above say which registers: on the demo, the blitter's own; on
+Workbench, the Copper's palette, pointer and sprite MOVEs and INTENA.
+Deferrability: none — the register file is shared state with no latency.
+Parallelizability: none. Synchronisation requirement: it is the flush
+signal for everything else. Risk: a write reordered across a clock
+changes what a same-clock reader sees. **Class A**, by construction.
 
 ## 4. Cross-participant findings
 

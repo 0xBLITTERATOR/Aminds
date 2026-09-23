@@ -44,7 +44,7 @@ static unsigned long long nread[P_N], nwrite[P_N];
 /* register paths */
 static unsigned long long cpu_wr_reg[256], cop_wr_reg[256], cpu_rd_reg[256];
 static unsigned long long cop_wait, cop_skip, cop_move, cop_move_blocked_ir, cop_orphan_ir2, cop_blt_wr_busy;
-static unsigned long long blt_busy_cck, blt_steps_busy;
+static unsigned long long blt_busy_cck, blt_steps_busy, dmacon_wr_busy_cpu, dmacon_wr_busy_cop, bltsize_wr_cpu, bltsize_wr_cop;
 static unsigned long long unk_read, unk_write, cia_a_acc, cia_b_acc, esync_cycles, cpu_cycles;
 static unsigned long long amb_read, amb_write, amb_pair[P_N][P_N];   /* reads matching two engines' pointers */
 static unsigned long long cpu_byte_chip;                              /* CPU byte accesses to chip RAM: counted, EXCLUDED from the distance tables (rev 2) */
@@ -54,7 +54,7 @@ static unsigned long long blt_reg_wr_busy;                            /* CPU wri
 static unsigned long long selfraw[NB]; static unsigned long long selfraw_min;   /* the blitter reading its own D output (self-overlap) */
 static int step_busy_both;
 
-typedef struct { uint64_t cck; uint8_t who; uint8_t is_write; uint8_t is_cop; uint8_t cop_state; uint8_t mask; int8_t bpl_i, spr_i, aud_i, blt_i; uint32_t addr; uint16_t val; } ev_t;
+typedef struct { uint64_t cck; uint8_t who; uint8_t is_write; uint8_t is_cop; uint8_t cop_state; uint8_t mask; uint8_t wkind; int8_t bpl_i, spr_i, aud_i, blt_i; uint32_t addr; uint16_t val; } ev_t;   /* wkind: 1 = blt_d_addr (area D), 2 = blt_pt[3] (line dot), |4 = BLTCON1 LINE set at the write */
 static ev_t dma[16384]; static unsigned ndma; static unsigned long long dma_overflow;
 static int in_window;
 /* copper decode state from the intercepted fetches */
@@ -129,7 +129,8 @@ am_status_t dtp_sread16(const am_memory_t *mem, uint32_t address, uint16_t *out)
 am_status_t dtp_swrite16(am_memory_t *mem, uint32_t address, uint16_t value){
     if (in_window) {
         uint32_t a = address & 0x7FFFEu; unsigned mk = who_write_mask(a); uint8_t w = resolve(mk, 1);
-        if (ndma < 16384) { dma[ndma].cck=m.timing.cck; dma[ndma].who=w; dma[ndma].is_write=1; dma[ndma].is_cop=0u; dma[ndma].mask=(uint8_t)mk; dma[ndma].bpl_i=-1; dma[ndma].spr_i=-1; dma[ndma].aud_i=-1; dma[ndma].blt_i=(int8_t)((mk>>P_BLT)&1u ? 3 : -1); dma[ndma].addr=a; dma[ndma].val=value; ndma++; } else dma_overflow++;
+        uint8_t wk = (uint8_t)((((m.chipset.blt_d_addr&0x7FFFFu)==a)?1u:0u) | (((m.chipset.blt_pt[3]&0x7FFFFu)==a)?2u:0u) | ((m.chipset.blt_con1 & 0x0001u)?4u:0u));
+        if (ndma < 16384) { dma[ndma].cck=m.timing.cck; dma[ndma].who=w; dma[ndma].is_write=1; dma[ndma].is_cop=0u; dma[ndma].mask=(uint8_t)mk; dma[ndma].wkind=wk; dma[ndma].bpl_i=-1; dma[ndma].spr_i=-1; dma[ndma].aud_i=-1; dma[ndma].blt_i=(int8_t)((mk>>P_BLT)&1u ? 3 : -1); dma[ndma].addr=a; dma[ndma].val=value; ndma++; } else dma_overflow++;
     }
     return am_memory_storage_write16(mem, address, value);
 }
@@ -141,11 +142,12 @@ static void note_read(uint8_t who, uint32_t a, uint64_t cck){
         if (d<=227u && sub_line_printed<64u) { sub_line_printed++; printf("sub-line RAW %s->%s d=%llu addr=%05X cck=%llu\n", pname[lw_who[w]], pname[who], (unsigned long long)d, a, (unsigned long long)cck); } }
     lr_cck[w]=cck; lr_who[w]=who; lr_valid[w]=1;
 }
+static uint8_t g_wkind;   /* the current write's kind, for the sub-line log */
 static void note_write(uint8_t who, uint32_t a, uint64_t cck){
     uint32_t w = a>>1; nwrite[who]++;
     if (who==P_AMB) return;
     if (lr_valid[w] && lr_who[w]!=who) { uint64_t d = cck - lr_cck[w]; int b=bucket(d); war[lr_who[w]][who][b]++; if (warmin[lr_who[w]][who]==0 || d<warmin[lr_who[w]][who]) warmin[lr_who[w]][who]=d?d:1;
-        if (d<=227u && sub_line_printed<64u) { sub_line_printed++; printf("sub-line WAR %s->%s d=%llu addr=%05X cck=%llu\n", pname[lr_who[w]], pname[who], (unsigned long long)d, a, (unsigned long long)cck); } }
+        if (d<=227u && sub_line_printed<64u) { sub_line_printed++; printf("sub-line WAR %s->%s d=%llu addr=%05X cck=%llu write=%s%s\n", pname[lr_who[w]], pname[who], (unsigned long long)d, a, (unsigned long long)cck, (g_wkind&1u)?"blt_d_addr":((g_wkind&2u)?"blt_pt[3]":"-"), (g_wkind&4u)?" LINE":""); } }
     lw_cck[w]=cck; lw_who[w]=who; lw_valid[w]=1;
 }
 /* The phase comes from the Copper's own state AT the fetch (recorded in the
@@ -157,21 +159,21 @@ static void cop_decode(uint16_t val, uint8_t state){
     if (state != (uint8_t)AM_CHIPSET_COP_FETCH2) { cop_ir1=val; cop_phase=1; return; }
     if (!cop_phase) { cop_orphan_ir2++; return; }   /* an IR2 with no IR1 seen (the window opened mid-instruction) */
     cop_phase=0;
-    if ((cop_ir1&1u)==0u) { unsigned off=(cop_ir1>>1)&0xFFu; cop_move++; cop_wr_reg[off]++; if ((cop_ir1&0x1FEu) < 0x080u) cop_move_blocked_ir++; if (off>=0x20u && off<=0x3Au && m.chipset.blt_busy) cop_blt_wr_busy++; }
+    if ((cop_ir1&1u)==0u) { unsigned off=(cop_ir1>>1)&0xFFu; cop_move++; cop_wr_reg[off]++; if ((cop_ir1&0x1FEu) < 0x080u) cop_move_blocked_ir++; if (off>=0x20u && off<=0x3Au && m.chipset.blt_busy) cop_blt_wr_busy++; if (off==0x4Bu && m.chipset.blt_busy) dmacon_wr_busy_cop++; if (off==0x2Cu) bltsize_wr_cop++; }
     else if ((val&1u)==0u) cop_wait++; else cop_skip++;
 }
 static void process_dma(unsigned i){
     ev_t *e=&dma[i];
     if (e->who==P_AMB) { if (!e->is_write) e->who=resolve_late(e); if (e->who==P_AMB) count_amb(e->mask, e->is_write); }
-    if (e->is_write) { if(e->who==P_UNK) unk_write++; note_write(e->who,e->addr,e->cck); }
-    else { if(e->who==P_UNK) unk_read++; note_read(e->who,e->addr,e->cck); if (e->is_cop) cop_decode(e->val, e->cop_state); }   /* the copper decode follows every fetch at cop_pc, ambiguous or not, so IR1/IR2 stay in phase */
+    if (e->is_write) { if(e->who==P_UNK) unk_write++; g_wkind=e->wkind; note_write(e->who,e->addr,e->cck); g_wkind=0u; }
+    else { if(e->who==P_UNK) unk_read++; note_read(e->who,e->addr,e->cck); if (e->who==P_COP || (e->who==P_AMB && e->is_cop)) cop_decode(e->val, e->cop_state); }   /* the copper decode follows a fetch at cop_pc unless the step's end resolved it to ANOTHER engine (rev 6: 42 cop/blt reads on 4-plane were the blitter's) */
 }
 static void process_cpu(const am_bus_trace_record_t *r){
     uint32_t a = r->address & 0x00FFFFFFu;
     cpu_cycles++; if (r->cls == (uint8_t)AM_BUS_ACCESS_ESYNC) esync_cycles++;
     if (a >= 0xBFE000u && a <= 0xBFEFFFu) cia_a_acc++; else if (a >= 0xBFD000u && a <= 0xBFDFFFu) cia_b_acc++;
     if (a < 0x80000u) { if (r->width == (uint8_t)AM_BUS_WIDTH_BYTE) { cpu_byte_chip++; return; } if (r->is_write) note_write(P_CPU, a&0x7FFFEu, r->cck); else note_read(P_CPU, a&0x7FFFEu, r->cck); }
-    else if (a >= 0xDFF000u && a <= 0xDFF1FFu) { unsigned off=(a>>1)&0xFFu; if (r->is_write) { cpu_wr_reg[off]++; if (off>=0x20u && off<=0x3Au && step_busy_both) blt_reg_wr_busy++; }
+    else if (a >= 0xDFF000u && a <= 0xDFF1FFu) { unsigned off=(a>>1)&0xFFu; if (r->is_write) { cpu_wr_reg[off]++; if (off>=0x20u && off<=0x3Au && step_busy_both) blt_reg_wr_busy++; if (off==0x4Bu && step_busy_both) dmacon_wr_busy_cpu++; if (off==0x2Cu) bltsize_wr_cpu++; }
         else { cpu_rd_reg[off]++; if (off==1u) { if (!m.chipset.blt_busy) dmaconr_idle++; else if (m.chipset.blt_zero) dmaconr_busy_zero1++; else dmaconr_busy_zero0++; } } }
 }
 int main(int argc, char **argv){
@@ -206,7 +208,7 @@ int main(int argc, char **argv){
         unsigned long long cck=m.timing.cck-cck0; double nf=(double)(frames-from); int a,b,k;
         printf("frames %u-%u: cck=%llu steps=%llu trace_dropped=%llu dma_overflow=%llu unknown_reads=%llu unknown_writes=%llu ambiguous_reads=%llu (after %llu resolved at the step's end by pointer movement — to bpl %llu, cop %llu, spr %llu, aud %llu, dsk %llu, blt %llu; %llu of the residue had both pointers moved) ambiguous_writes=%llu cpu_byte_chip_accesses(excluded from the tables)=%llu\n", from, frames, cck, steps, dropped, dma_overflow, unk_read, unk_write, amb_read, resolved_amb, resolved_to[P_BPL], resolved_to[P_COP], resolved_to[P_SPR], resolved_to[P_AUD], resolved_to[P_DSK], resolved_to[P_BLT], both_moved, amb_write, cpu_byte_chip);
         printf("ambiguous pairs:"); for(a=0;a<P_N;a++) for(b=0;b<P_N;b++) if(amb_pair[a][b]) printf(" %s/%s=%llu", pname[a], pname[b], amb_pair[a][b]); printf("\n");
-        printf("DMACONR reads per frame by blitter state (sampled at the step's end): busy&BZERO=1 %.1f, busy&BZERO=0 %.1f, idle %.1f; CPU writes to $040-$074 in a step busy at both ends: %.2f per frame\n", dmaconr_busy_zero1/nf, dmaconr_busy_zero0/nf, dmaconr_idle/nf, blt_reg_wr_busy/nf);
+        printf("DMACONR reads per frame by blitter state (sampled at the step's end): busy&BZERO=1 %.1f, busy&BZERO=0 %.1f, idle %.1f (raw %llu / %llu / %llu); CPU writes to $040-$074 in a step busy at both ends: %.2f per frame; BLTSIZE writes raw: CPU %llu, Copper %llu; DMACON ($096) writes while busy: CPU %llu (step busy at both ends), Copper %llu\n", dmaconr_busy_zero1/nf, dmaconr_busy_zero0/nf, dmaconr_idle/nf, dmaconr_busy_zero1, dmaconr_busy_zero0, dmaconr_idle, blt_reg_wr_busy/nf, bltsize_wr_cpu, bltsize_wr_cop, dmacon_wr_busy_cpu, dmacon_wr_busy_cop);
         { unsigned long long t=0; for(k=0;k<NB;k++) t+=selfraw[k]; printf("blitter self-RAW (the blitter reading a word it wrote itself): total=%.1f per frame min=%llu |", t/nf, selfraw_min); for(k=0;k<NB;k++) if(selfraw[k]) printf(" %s:%.1f", bname[k], selfraw[k]/nf); printf("\n"); }
         printf("chip RAM accesses per frame:"); for(k=0;k<P_N;k++) printf(" %s r=%.0f w=%.0f", pname[k], nread[k]/nf, nwrite[k]/nf); printf("\n");
         printf("blitter: busy step-clocks=%llu (%.1f%% of cck, step-granular) busy_steps=%llu of which with BLTPRI set=%llu\n", blt_busy_cck, 100.0*blt_busy_cck/cck, blt_steps_busy, busy_steps_bltpri);
@@ -214,10 +216,10 @@ int main(int argc, char **argv){
         printf("CPU bus cycles per frame=%.0f, of which ESYNC=%.1f; CIA-A accesses=%.1f CIA-B accesses=%.1f\n", cpu_cycles/nf, esync_cycles/nf, cia_a_acc/nf, cia_b_acc/nf);
         printf("RAW (write by ROW -> next read by COLUMN, per frame; min distance in cck):\n");
         for(a=0;a<P_N;a++) for(b=0;b<P_N;b++){ unsigned long long t=0; for(k=0;k<NB;k++) t+=raw[a][b][k]; if(!t) continue;
-            printf("  %s->%s: total=%.1f min=%llu |", pname[a], pname[b], t/nf, rawmin[a][b]); for(k=0;k<NB;k++) if(raw[a][b][k]) { printf(" %s:%.1f", bname[k], raw[a][b][k]/nf); if (k<=4) printf("(n=%llu)", raw[a][b][k]); } printf("\n"); }
+            printf("  %s->%s: total=%.1f min=%llu |", pname[a], pname[b], t/nf, rawmin[a][b]); for(k=0;k<NB;k++) if(raw[a][b][k]) { printf(" %s:%.1f(n=%llu)", bname[k], raw[a][b][k]/nf, raw[a][b][k]); } printf("\n"); }
         printf("WAR (read by ROW -> next write by COLUMN, per frame; min distance in cck):\n");
         for(a=0;a<P_N;a++) for(b=0;b<P_N;b++){ unsigned long long t=0; for(k=0;k<NB;k++) t+=war[a][b][k]; if(!t) continue;
-            printf("  %s->%s: total=%.1f min=%llu |", pname[a], pname[b], t/nf, warmin[a][b]); for(k=0;k<NB;k++) if(war[a][b][k]) { printf(" %s:%.1f", bname[k], war[a][b][k]/nf); if (k<=4) printf("(n=%llu)", war[a][b][k]); } printf("\n"); }
+            printf("  %s->%s: total=%.1f min=%llu |", pname[a], pname[b], t/nf, warmin[a][b]); for(k=0;k<NB;k++) if(war[a][b][k]) { printf(" %s:%.1f(n=%llu)", bname[k], war[a][b][k]/nf, war[a][b][k]); } printf("\n"); }
         { unsigned long long c_blt=0,c_aud=0,c_col=0,c_bpl=0,c_int=0,c_all=0,p_all=0,p_lo=0,p_col=0,p_spr=0,p_bpl=0,p_lc=0,p_blt=0; int o;
           for(o=0;o<256;o++){ c_all+=cpu_wr_reg[o]; p_all+=cop_wr_reg[o]; unsigned off=(unsigned)o*2u;
             if(off>=0x40u&&off<=0x74u){c_blt+=cpu_wr_reg[o]; p_blt+=cop_wr_reg[o];} if(off>=0xA0u&&off<=0xDFu)c_aud+=cpu_wr_reg[o]; if(off>=0x180u&&off<=0x1BFu){c_col+=cpu_wr_reg[o]; p_col+=cop_wr_reg[o];}

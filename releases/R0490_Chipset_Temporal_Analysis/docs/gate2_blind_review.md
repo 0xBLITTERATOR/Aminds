@@ -124,3 +124,27 @@ vertical windows are not tested). M-5 R0484 §3b. M-6 11–12 points with the
 sums. M-7 the BLTPRI measure samples busy steps. M-8 about one in two
 blits. M-9 `:6690–6732`, `:7259–7260`. M-10 the demo's location in the
 README.
+
+## Attempt 5 — verdict FAIL (on revision 5; ≈ 300 citations and figures checked; all five windows re-run bit-identical; the lists decoded; four probe builds)
+
+### Blocking, all confirmed and applied
+
+| id | finding | verified against | repair |
+|---|---|---|---|
+| B-1 | §3.6's audio writes still summed from rounded cells (9.2/9.3/7.8) | the exact-totals line (8.97/8.92/8.28) | 9.0 / 8.9 / 8.3 |
+| B-2 | "≈ 24 reads a blit" on a rounded 1.1 | raw BLTSIZE 1,144 and 26,334 busy reads (the instrument now prints both) | ≈ 23 |
+| B-3 | the 5-clock unresolved event was an area-mode D write, not a line dot | the sub-line log now names the write's kind: `$0C5B8` `blt_d_addr`, LINE clear; the two others `blt_pt[3]` LINE | restated; the bitplane's later reads (once per line at most) show all three reads were the blitter's |
+| B-4 | §3.11's 82 against §2.3's 83 | 82.72 | 83 |
+| B-5 | "16,518.2 exact" was the WAR row's total, not the sub-frame sum | raw bucket counts (53,608 + 16,464,536) | 16,518.1 from the raw counts |
+
+### Conditions and minors, all applied
+
+C-1 every participant given the eleven matrix fields (sprites, disk,
+interrupts, register paths; the synchronisation field on Agnus, bitplane,
+Copper, audio). C-2 a Copper fetch is decoded only when the step's end left
+it the Copper's (the 42 cop/blt reads on 4-plane were the blitter's;
+the totals were unchanged, now by construction). C-3 flush item (6)'s
+rate bounded by DMACON writes while busy (89 / 895 / 0). C-4 "always
+requesting" replaced by the measured lower bound. C-5 the release
+document's citation-pass provenance. M-1 `:6690–6732` in the release
+document. M-2 the `amb → blt` row's units. M-3 12.8 lines.

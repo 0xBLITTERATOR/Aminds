@@ -43,6 +43,11 @@ Research only; no `src/` change. Base commit `7c2b7987`.
   event within a line printed with its distance, address and clock (capped
   at 64); an unresolved read takes part in RAW as reader `amb` as well as
   stamping the word.
+  Revision 6 (after the fifth review): raw counts on every bucket; the kind
+  of every sub-line write (`blt_d_addr` / `blt_pt[3]`, BLTCON1 LINE); raw
+  BLTSIZE writes and DMACON writes while a blit is in progress (CPU, step
+  busy at both ends; Copper); a Copper fetch is decoded only when the
+  step's end left it the Copper's.
   Inputs: the ROM at `/home/francesco/Amiga_ROM/Kickstart_v1.3_Rev_34.005_A500.rom`;
   the Workbench diskette at `/home/francesco/Amiga_Floppy/Wb13_1.adf`; the
   demo `Capricorn One (Cydonia).adf` in the session's scratch directory
