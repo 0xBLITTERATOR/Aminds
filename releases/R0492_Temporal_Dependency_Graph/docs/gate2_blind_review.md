@@ -70,3 +70,29 @@ CPU cell restored to R0487's row 2 ("open set"). M-9 the SD card as a
 polled device with no DMA. M-10 P1/P3 attributed correctly.
 
 Revision 3 committed for attempt 3.
+
+## Attempt 3 — verdict FAIL (on revision 3; 1 blocking, 4 conditions, 6 minor; attempt-2 repairs confirmed in the analysis and its mirrors)
+
+### Blocking, confirmed and applied in revision 4
+
+| id | finding | verified against | repair |
+|---|---|---|---|
+| B-1 | §0 gave all four conditional edges the SMP boundary and "the machine-side three" the compute-or-adopt shape; Denise's is conditional on a new Display Representation, Aminds-architectural (§2.4 and the state row had it right) | R0491 `:384–390`; §2.4 | §0 states the four separately |
+
+### Conditions, all applied
+
+C-1 the blitter's slot stream (Class A, R0490 `:551–554`) added as a
+§2.1 row and named in §2.5. C-2 the R0438 stage's chip-RAM writes
+(`main.c:2859–2860`, `:2868–2869`) and Copper/Paula arming added to the
+chip-RAM writers and to B9's row; `guest.c:600`. C-3 environments on the
+[M] tags (board / host). C-4 the Copper's BBUSY half is one clock (BFD,
+R0490 `:495`, `:520`).
+
+### Minor, all applied
+
+M-1 "taken because it is convenient" restored. M-2 226 CCK (R0486 `:217`).
+M-3 the CPU's memory write given its own row and rationale (R0487 `:217`).
+M-4 the disk decline quoted verbatim. M-5 the SD card out of the agents
+list. M-6 §5 points at §1.3's publication points.
+
+Revision 4 committed for attempt 4.
