@@ -1,11 +1,11 @@
 # Chipset temporal analysis — Agnus, the DMA grid, the Copper, the sprites, the blitter, Paula, the CIAs, and how they couple
 
-**DTP Research Release D (R0490), revision 9 — 2026-09-23** (revisions
-1–8 failed their blind reviews on 7, 6, 5, 6, 5, 7, 3 and 5 blocking
+**DTP Research Release D (R0490), revision 10 — 2026-09-23** (revisions
+1–9 failed their blind reviews on 7, 6, 5, 6, 5, 7, 3, 5 and 6 blocking
 findings, `docs/gate2_blind_review.md`; the instrument and this text were
-revised each time — revision 9 adds the eighth flush item, chipset reset,
-and states the BZERO flush at the rate a DEFERRED blitter would pay, one
-per blit, rather than the rate the reference machine observed). Model in force this
+revised each time — revision 10 corrects what a reset and a BLTSIZE
+restart owe a pending run: its obtained slots' writes are in chip RAM on
+the reference machine and must be materialised BEFORE the run is dropped). Model in force this
 session: Fable (read from the session, not assumed; the Gate Model Policy's
 default for a research release is the main session — recorded per rule 14).
 Evidence classes as the brief defines them: **[M]** measured (run named),
@@ -47,7 +47,7 @@ frame); **bitplane DMA**'s data is already deferred through Denise's log
 and 6 WAITs a frame, the list read statically from chip RAM agreeing with
 the decode; **Paula audio**'s only output is a
 sample every 64 clocks and its inputs change under ten times a frame —
-Class B with one of the smallest flush sets in the machine, but little deferrable
+Class B with a six-item flush set that fires under twenty times a frame, but little deferrable
 mass beyond the countdown R0481 already skips; **the CIAs, the disk, the
 serial port and the sprites** are cheap and coarse. One race was measured
 and is the kind of thing that decides designs: on the Workbench boot the
@@ -192,7 +192,8 @@ environment, which is what DTP-4 requires:
 | **KS boot** | Kickstart 1.3 + Wb13_1.adf | 500–1500 | the boot: disk, blitter line mode and area, the CPU drawing |
 
 Captures: `docs/chipdep_{demo_heavy,demo_4plane,demo_intro,ks_screen,ks_boot}.txt`
-(revision 7's instrument; every bucket prints its raw count, every
+(revision 9's instrument, whose last change added the raw sub-$080 Copper
+offsets line §2.3 relies on; every bucket prints its raw count, every
 sub-line event is logged with its clock and kind — 87 on the boot window,
 none elsewhere, the total printed regardless of the 4,096-line cap — and
 the register categories are totalled exactly rather than summed from
@@ -241,7 +242,7 @@ captures carry them all):
 | KS boot | cpu → bpl | 0.2 | 1,170 | 0 | <0.05 | <0.05 | 0.2 |
 | KS boot | cpu → cop | 82 | 16,569 | 0 | 0 | 0.1 | 82 |
 | KS boot | dsk → blt / dsk → cpu | 236 / 25 | 110,905 / 177,109 | 0 | 0 | 0 | all |
-| intro, KS screen | — | **no cross-participant RAW at all** | | | | | |
+| intro, KS screen | — | **no cross-participant RAW at all** (word accesses; the intro's 513 CPU byte accesses a frame are excluded, §1) | | | | | |
 
 **WAR: X read a word, Y wrote it next** — the writer Y cannot run *early*
 (a deferral runs late, so these rows bound a run-ahead, not a run-behind):
@@ -268,15 +269,19 @@ tell which; KS boot 116 a frame, min 2,559.
 
 Three readings of these tables matter for everything below. **(i) The
 data couplings between the chipset's engines and the CPU are coarse on
-real software**: two windows have no cross-participant RAW at all; of the
+real software**: two windows have no cross-participant RAW at all (at
+word granularity — the intro's CPU traffic is mostly bytes, 513 a frame,
+which the tables exclude, §1); of the
 three that do, the nearest distance is half a frame on the phase that
 costs the most (heavy, 36,756), 2,897 clocks (12.8 lines) on 4-plane — where
 the CPU fills buffers the blitter copies inside the same frame, 1,440 such
 words a frame — and 8 clocks on KS boot. **(ii) Another participant
 overwriting what the blitter has read — the case that bounds a blitter
 run's *input* capture — is rare and far:** WAR blt → cpu min 120,931 on
-4-plane (1,626 words a frame, all more than a frame later) and 1,491 on KS
-boot (0.2 a frame); none on heavy. *(Revision 1 read the WAR table
+4-plane (1,626 words a frame, all more than a frame later); on KS boot
+blt → cpu min 1,491 (0.2 a frame) and **blt → dsk min 30,289 (88 a frame —
+the disk refilling a track buffer the blitter had read from)**; none on
+heavy. *(Revision 1 read the WAR table
 backwards and cited "cpu → blt 19" for this; that row is the CPU reading a
 word the blitter then overwrites 19 clocks later — a bound on the blitter
 running early, which a deferral never does.)* **(iii) The exceptions are
@@ -437,10 +442,12 @@ otherwise — attempt 1 B-3. What IS measured: writes to $040–$074 while a
 blit is in progress — by the CPU in a step busy at both ends, and by the
 Copper at all — **0.00 a frame in all five windows** [M, §2.4]; the CPU
 measure's blind spot is the step in which a blit ENDS (busy at its start,
-idle at its end — one such step per blit, ≈ 99 a frame on heavy), where a
-write before the end instant would be mid-blit and unobserved; the Copper
-measure has no such gap (it tests `blt_busy` at the MOVE). On this
-software no blit's inputs move under it, to that bound. The design consequence is
+idle at its end) and the step in which it STARTS (the BLTSIZE step: a
+write to $040–$074 after BLTSIZE inside the same instruction, a MOVEM
+across the block for instance, would be mid-blit and unobserved) — two
+steps a blit, ≈ 198 a frame on heavy; the Copper measure has no such gap
+(it tests `blt_busy` at the MOVE). On this software no blit's inputs move
+under it, to that bound. The design consequence is
 that a mid-blit register write is a flush event, not that it cannot
 happen.)*
 
@@ -458,8 +465,9 @@ Copper's WAIT/SKIP release through BFD at the next clock (D8).
 - **RAM read at A/B/C ← another writer.** The blitter's *inputs* from
   others: cpu → blt RAW min 2,897 (4-plane, 3,255 a frame — the CPU fills
   a buffer the blitter copies), 1,224 on KS boot. A writer overwriting what
-  the blitter has read (WAR blt → X): min 120,931 (4-plane), 1,491 (KS
-  boot, 0.2 a frame), none on heavy.
+  the blitter has read (WAR blt → X): min 120,931 (4-plane, 1,626 a
+  frame), 1,491 (KS boot, blt → cpu 0.2 a frame) and 30,289 (KS boot,
+  blt → dsk 88 a frame), none on heavy.
 - **BBUSY / BZERO.** DMACONR reads: **1,015 a frame on the heavy phase**
   (99 blits: ~10 a blit [D from M]), of which **48 while BZERO is still 1**,
   848 while it has cleared, 118 idle [M, step-end sampled; the 48 and the
@@ -531,22 +539,24 @@ margin of this item is the 8-clock RAW; the three unresolved reads of §1
 are the blitter's own C fetches and belong to no cross-participant item);
 (2) any
 write by another participant into the pending A/B/C source range or the D
-range (WAR blt → X: min 120,931 / 1,491, none on heavy); (3) the FIRST DMACONR read of each blit — a deferred blitter cannot know
-that BZERO has cleared without having done the per-slot work that clears
-it (`:6925`, `:7016`), so it flushes at the first read whatever the
-reference machine would have observed there; on heavy that is one flush a
-blit, ≈ 99 a frame (the reference machine's own count of reads made while
-BZERO was still 1 is 48, §2.4 — that figure is what the software does, not
-what a deferred blitter pays); after the flush, BZERO's state is known and
-the remaining reads of the blit observe only BBUSY;
+range (WAR blt → X: min 120,931 / 1,491, none on heavy); (3) every DMACONR read of a blit until one finds BZERO = 0 — a deferred
+blitter cannot know that BZERO has cleared without having done the
+per-slot work that clears it (`:6925`, `:7016`, the fill output itself; no
+cheaper test exists), so it flushes at each read until a flush finds BZERO
+0, after which the blit's remaining reads observe only BBUSY; the rate is
+therefore the reads made while BZERO was still 1 (what the software does —
+48 a frame on heavy, §2.4) plus one per blit that is read at all after
+BZERO clears (≤ 99) — **≤ 147 a frame on heavy**, an upper bound because
+the instrument does not record the two per blit jointly;
 (4) the end instant, before BLIT is presented, so that a handler reading
 the result finds it; (5) any write to a blitter register while busy, by
-the CPU or the Copper (0.00 measured) — and a BLTSIZE write while busy is
-not a queue but a **restart**: `blt_start` (`:6775–6796`, C-BL6) zeroes the
-word and row counters and the pending D, sets BBUSY and BZERO and rebuilds
-the sequence, so the pending blit's remaining steps are discarded — for a
-run-granular design that is an abort of the pending run, whose already-
-obtained slots stay obtained, not a flush; (6) the BLTEN/DMAEN gate closing mid-blit (C-BL12, `:7339–7349`), which pauses
+the CPU or the Copper (0.00 measured), a BLTSIZE write included: BLTSIZE
+while busy is a **restart** (`blt_start`, `:6775–6796`, C-BL6 — the word and
+row counters and the pending D zeroed, BBUSY and BZERO set, the sequence
+rebuilt), so the pending blit's REMAINING steps are discarded — but the
+D words its already-obtained slots wrote are in chip RAM on the reference
+machine and survive the restart, so a deferred run is **materialised up to
+the restart clock and then dropped**: a flush, then an abort; (6) the BLTEN/DMAEN gate closing mid-blit (C-BL12, `:7339–7349`), which pauses
 the slot stream and therefore the run's extent — its rate is bounded by
 the DMACON writes made while a blit is in progress, which the instrument
 counts without reading the value written: heavy 89 in 1,000 frames, 4-plane
@@ -558,8 +568,17 @@ wrote must see it (the ordinary scroll; self-RAW min 146 on 4-plane) — a
 same-core run satisfies this by executing in order, a cross-core one by
 treating the run as one unit; **(8) chipset reset** (`am_chipset_reset`,
 `:865–883`: `blt_busy` and `blt_zero` cleared with the counters and the
-sequence, `:877–878`) — the pending run is DISCARDED, not materialised,
-R0486 P4's "reset drops the history" applied to the blitter. A Copper
+sequence, `:877–878`; reached from the machine reset and the CPU's RESET
+instruction, `am_machine.c:163`, `:504`) — no reset path touches chip RAM
+(`am_memory_reset`, `am_memory.c:886–903`, sets the overlay and nothing
+else), so the D words already written by the obtained slots survive the
+reset on the reference machine: the pending run is **materialised up to
+the reset clock, then dropped** — R0486 P4 ("reset drops the history")
+applies to the blitter's *history* (its counters, sequence and pending D),
+not to chip RAM, which P4's own second clause makes the condition
+("the reset's zeroing of what dropped clocks would have written is what
+makes the drop equivalent" — nothing zeroes chip RAM here). *(Revision 9
+said "discarded, not materialised" — attempt 9 B-1/B-2.)* A Copper
 WAIT/SKIP with BFD clear does NOT flush — it reads BBUSY, which the slot
 stream owns. The set's completeness is a derivation from the code's
 observers and mutators [D], not a measurement; attempts 3–8 of the review
@@ -618,13 +637,20 @@ boundary and the flush events below; nothing else. Deferrability: the per-clock 
 path R0481 made (the profile's `aud_tick` 8.1 points is mostly that
 arithmetic); the remaining per-slot work (fetch, volume, the mix into the
 64-clock sample) is deferrable to the sample boundary with a flush set of
-{a write to an AUDx register, an INTREQR/INTENAR read, DMACON/ADKCON writes
-touching audio, a CPU read of AUDxPT/AUDxDAT} — **four items, among the
-smallest in the machine (serial's has three, §3.8)** — from the captures, ≈ 9.5 a frame on heavy (audio writes
-9.0, DMACON 0.5), ≈ 16 on 4-plane (8.9 + INTREQR 6.7 + DMACON 0.5), ≈ 8.6
-on the intro (8.3 + DMACON 0.3; no INTREQR read there), and on Workbench
-only the INTREQR/INTENAR reads — 2.0 a frame on the screen, 4.6 on the boot
-— since no audio register is written there [M]. Parallelizability: the
+six items: {a write to an AUDx register, an INTREQR/INTENAR read,
+DMACON/ADKCON writes touching audio, a CPU read of AUDxPT/AUDxDAT, **another
+participant writing a word a pending run will fetch** (the blitter's item
+2 — R0486 S1: every DMA engine reads chip RAM and the model traps no memory
+write as an input), and **chipset reset** (the pending run materialised to
+the sample boundary it reached, then dropped)} — from the captures, the
+first four give ≈ 9.5 a frame on heavy (audio writes 9.0, DMACON 0.5),
+≈ 16 on 4-plane (8.9 + INTREQR 6.7 + DMACON 0.5), ≈ 8.6 on the intro (8.3
++ DMACON 0.3; no INTREQR read there), and on Workbench only the
+INTREQR/INTENAR reads — 2.0 a frame on the screen, 4.6 on the boot — since
+no audio register is written there; the fifth is **0 in every window** (no
+cross-participant RAW or WAR involving audio); the sixth does not occur in
+the windows [M]. Serial's set (§3.8) has three items because serial reads
+no chip RAM; audio's is the smallest among the engines that do. Parallelizability: the
 per-channel work between flushes is a pure function of registers and the
 sample words. **Class B** — established by the same argument as the
 blitter's, with a smaller mass: audio is 9.4 host points, of which the
@@ -781,7 +807,7 @@ stops holding, and it is the flush that restores it.
 **F-D5 [M].** *The Copper is cheap and immediate; it is the flush generator,
 not a candidate.* 0–54 MOVEs a frame, all consumed within the clock.
 
-**F-D6 [M].** *Paula audio is Class B with one of the smallest flush sets and a small
+**F-D6 [M].** *Paula audio is Class B with a six-item flush set firing under twenty times a frame and a small
 deferrable mass.* Its coupling to the rest is under ten register writes a
 frame; its cost is mostly the countdown that stays per clock.
 

@@ -214,3 +214,23 @@ measure's blind spot (the blit's last step, ≈ 99 a frame) bounded. C-3
 line mode's D set is a bounding box, not a range. M-1 `:7061–7086`. M-2
 "R0485 §3 Fact 3.1". M-3 INTENA 8.6 / 30. M-4 "one of the smallest"
 (serial's has three). M-5 the two WAR rows split. M-6 "of which".
+
+## Attempt 9 — verdict FAIL (on revision 9; ≈ 370 citations and figures checked; all five windows re-run bit-identical; four probe builds)
+
+### Blocking, all confirmed and applied
+
+| id | finding | verified against | repair |
+|---|---|---|---|
+| B-1 | flush item (8) said a reset DISCARDS the pending run; no reset path touches chip RAM, so the obtained slots' D words survive on the reference machine and must be materialised first; P4's second clause is the condition that fails | `am_chipset_reset` `:865–883`, `am_machine.c:163`/`:504`, `am_memory.c:886–903`, R0486 P4 `:114–115` | materialise to the reset clock, then drop |
+| B-2 | item (5)'s BLTSIZE clause said "not a flush", contradicting item (5) and repeating B-1's error | `blt_start` `:6775–6796` | a flush to the restart clock, then an abort |
+| B-3 | item (3)'s "one flush a blit" not derivable: every read that finds BZERO still 1 needs another flush | `:6925`, `:7016`; §2.4's 48 | ≤ 147 a frame on heavy (48 + ≤ 99), an upper bound |
+| B-4 | "another writer overwriting what the blitter read" omitted the disk row on the boot (88 a frame, min 30,289) | the capture | added in §2.2 (ii) and §3.5 |
+| B-5 | the audio flush set lacked the chip-RAM input item (measured 0) and reset; "smallest" compared against serial, which reads no chip RAM | R0486 S1, R0485 7.10 | six items; the comparison restated |
+| B-6 | §1 said "revision 7's instrument" | the captures' sub-$080 line | revision 9's |
+
+### Conditions, all applied
+
+C-1 the mid-blit-write blind spot is two steps a blit (start and end), ≈ 198
+a frame. C-2 the intro's byte-dominated CPU traffic stated where the
+"no RAW" claim is made. C-3 the release document's citation-pass list
+rewritten for the current revision.

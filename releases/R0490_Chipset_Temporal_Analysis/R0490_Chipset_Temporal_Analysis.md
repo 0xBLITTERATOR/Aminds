@@ -31,18 +31,25 @@ Gate Model Policy's common case (model in force: Fable, recorded).
 
 ## Gate 1–3 — the analysis
 
-`docs/chipset_temporal_analysis.md`, revision 9, with the five captures in
-`docs/chipdep_*.txt` (revision 9's instrument — it also prints the raw sub-$080 Copper offsets). **Citation pass (DTP-3):**
-every line number in the current revision was re-read at HEAD on 2026-09-23 before it
-went to review — `am_chipset.c:1070`, `:6690–6732`, `:6829`, `:7025`,
-`:7141–7146`, `:7259–7260`, `:7316–7345`, `:7339–7349`, `:7395–7422`;
-`am_timing.h:58`; ADR-0036 D2/D3/D5/D6/D7/D8; R0485 §3/§6/§7;
-`host_profile_after_r0484.md` rows; R0486 §2 and B1; R0487 §5 `:242`/`:259`
-(the table row and the lower-bound sentence); `blt_start` `:6775–6796`,
-the set at `:6788`; `:7066–7107` (line mode's C pointer); `:7227`, `:7299` (the per-word/per-pixel sequence rebuild);
-`:7395–7422`. Revision 3 also checked the Copper decode against the two
-Workbench Copper lists read statically from chip RAM (COP1LC `$00420`,
-COP2LC `$100C8`, frame 3500).
+`docs/chipset_temporal_analysis.md`, revision 10, with the five captures in
+`docs/chipdep_*.txt` (revision 9's instrument, unchanged at revision 10). **Citation pass (DTP-3):**
+every line number in the current revision was re-read at HEAD on
+2026-09-23 before it went to review — `am_chipset.c:1070`, `:3297`,
+`:4794`, `:5188`, `:6690–6732`, `:6775–6796` (`:6782–6789`), `:6829`,
+`:6925`, `:7016`, `:7025`, `:7061–7107` (`:7061–7086`, `:7072–7075`,
+`:7081–7084`, `:7100–7106`), `:7141–7146`, `:7259–7260`, `:7316–7345`,
+`:7339–7349`, `:7395–7422`, `:865–883` (`:877–878`); `am_machine.c:163`,
+`:283`, `:504`; `am_memory.c:886–903`; `am_timing.h:58`; ADR-0036
+D2/D3/D5/D6/D7/D8, C-BL6, C-BL12; ADR-0023 D3 `:145–162`; ADR-0024;
+ADR-0034 D3; ADR-0061 A1; R0485 §3 (Fact 3.1), §6, 7.6–7.16, E1, E3;
+`host_profile_after_r0484.md` rows; R0486 P1–P5, S1 `:124–131`, B1
+`:317–323`; R0487 §5 `:242`/`:259`, §7.1; R0483's row; R0484
+`gate0_profile.md` §2/§3b; R0488's 2236–2247;
+`ANNEX_Latency_Budget_Platform_Output.md:61`; the DTP state file `:128–129`.
+Revisions 3–9 also checked the Copper decode against the two Workbench
+Copper lists read statically from chip RAM (COP1LC `$00420`, COP2LC
+`$100C8`, frame 3500) and the demo's bitplane fetch count against its own
+DIW/DDF registers at frame 9300.
 
 ## Gate 2 — blind review
 
@@ -96,8 +103,13 @@ applied, the stray files removed. Attempt 8 on revision 8: FAIL (5 B / 3 C
 Workbench; the 27 sub-$080 MOVEs' targets; the 483's losers; DTP-4
 misattributed; the BZERO flush rate stated as the reference machine's, not
 a deferred one's). Revision 9: eight flush items; the rates and cells
-corrected. Attempt 9 pending.
+corrected. Attempt 9 on revision 9: FAIL (6 B / 3 C — a reset and a
+BLTSIZE restart must MATERIALISE the pending run before dropping it, since
+no reset path touches chip RAM; the BZERO flush rate is a bound ≤ 147 not
+99; the disk's WAR row on the boot; the audio flush set lacked its chip-RAM
+item and reset; §1's instrument revision; the blind spot is two steps a
+blit). Revision 10: all applied. Attempt 10 pending.
 
 ## Status
 
-Revision 9 written 2026-09-23; blind review attempt 9 pending.
+Revision 10 written 2026-09-23; blind review attempt 10 pending.
