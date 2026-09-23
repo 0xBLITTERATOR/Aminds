@@ -1,8 +1,8 @@
 # The HAL and the execution boundary — what the platform layer does to the temporal ownership the machine model has
 
-**DTP Research Release E (R0491), revision 11 — 2026-09-23** (revision 1
+**DTP Research Release E (R0491), revision 12 — 2026-09-23** (revision 1
 failed its blind review on 7 blocking findings, revision 2 on 4,
-revision 3 on 3, revision 4 on 2, revision 5 on 2, revision 6 on 3, revision 7 on 3, revision 8 on 2, revision 9 on 2, revision 10 on 1 —
+revision 3 on 3, revision 4 on 2, revision 5 on 2, revision 6 on 3, revision 7 on 3, revision 8 on 2, revision 9 on 2, revision 10 on 1, revision 11 on 2 —
 `docs/gate2_blind_review.md`; the largest reversed the release's one
 "LIMITS" verdict — the line ceiling on Denise's run is the machine
 model's, not the HAL's; revision 3 corrected the ladder's environment,
@@ -24,7 +24,9 @@ the wait hook — a third site that posts input into the models, with
 machine time stopped — and swept the PMU range properly; revision 10
 recorded the status line's read of machine state at its own cadence and
 swept the L2 figure's provenance; revision 11 carried §3.1's reset
-carve-out into §0 and §5). Model in force this
+carve-out into §0 and §5; revision 12 removed a predicate I had
+attributed to the write-through unverified, and propagated the carve-out
+to the register). Model in force this
 session: Fable (read from the session, not assumed; a research release runs
 on the main session under the Gate Model Policy — recorded per rule 14).
 Evidence classes as the brief defines them: **[M]** measured (run named,
@@ -73,8 +75,9 @@ on every iteration of the throttle wait and the WAIT HOOK (`hal_wait_cb`,
 `main.c:313–317`: the audio producer and the input poll) on every spin of
 the framebuffer's mailbox, the console's transmit wait and the card's
 status polls and block transfers — R0485 E3's three coarse machine
-exits (line / 64 CCK / field) plus the two HAL-loop hooks this release
-adds to the list, enumerated here at the code and costed on the board: on
+exits (line / 64 CCK / field) plus the three HAL-loop hooks this release
+adds to the list (the drain, the throttle-wait producer, the wait hook)
+and the storage stop points, enumerated here at the code and costed on the board: on
 the R-PO stage's busy guest — **`k_guest_image_busy`, an 854-byte timed
 loop in RAM (`guest_image_busy.h:18`, loaded by `guest_measure_busy`,
 `guest.c:366`), timed by R0375's METHOD (`main.c:2961`) but not the R0375
@@ -83,9 +86,10 @@ software** — the draw, the
 audio and the pacing together cost **12 of 135 capacity points, ≈ 8.9 %
 of THAT guest's speed — the draw 6, the audio 3, the governor 3** [M,
 board, R0467's capture of 2026-09-17, the standard image's R-PO stage —
-which has no input path, no card storage path (`main.c:533`, "no SD card
-and no R0463" — the drive model is present in every row), no status line
-and no stop points; the status line and the stop points are costed by
+which has no input path at the drain, no card storage path (`main.c:533`,
+"no SD card and no R0463" — the drive model is present in every row), no
+status line and no stop points (the wait hook's poll runs only inside the
+pacing rung's mailbox and clean waits, B8, unmeasured); the status line and the stop points are costed by
 their own releases in §2, the input poll's and the disk change's HAL-side
 cost are unmeasured anywhere — entered in DTP-7]. The ratio does not carry to
 the Kickstart or demo workload: the draw's 6 points are a near-fixed
@@ -145,7 +149,8 @@ presentation work the sinks do INSIDE the colour clock (§3.8, execution):
 both sinks are called synchronously from `enter_one_cck` with no clock
 advancing while they run, so the draw's 1,280 stores a line and the
 audio's tap are serialised into machine time — the 6 + 3 points of §2 are
-that serialisation's measured cost, and the governor's 3 at B3 the same
+that serialisation's measured cost (the audio's 3 being the tap plus B4's
+producer, undecomposed), and the governor's 3 at B3 the same
 kind. The historical Denise fed the CRT without stopping the bus. No
 constraint found here reorders anything the machine does; these two
 lengthen its clock or coarsen its input.
@@ -158,7 +163,7 @@ boundary, at what cadence, and where:
 
 | # | boundary | cadence | site | what crosses | direction |
 |---|---|---|---|---|---|
-| B1 | the display line | once per published line (the hook is inside `am_chipset_display_line(...) == AM_OK && line.units > 0u`, `am_bus.c:179–180` — every line of the PAL frame publishes today: 312 a frame with LACE clear (`am_timing.h:113`), 313 in the long field under LACE (`:176–177`); `den_units` counts every clock, `am_chipset.c:9062`, so blanking lines publish too), of which the 256 window lines store (`am_fb_rpi4.c:604–610` returns early outside 44–299) | `am_bus.c` → `sink->on_line` → `fb_on_line` (`am_fb_rpi4.c:566` ff.) | the finished Display-Representation line → 1,280 stores with LACE clear (two rows), 640 woven (R0488) | machine → platform |
+| B1 | the display line | once per published line (the hook is inside `am_chipset_display_line(...) == AM_OK && line.units > 0u`, `am_bus.c:179–180` — every line of the PAL frame publishes today: 312 a frame with LACE clear (`am_timing.h:113`), 313 in the long field under LACE (`:176–177`); `den_units` counts every hires period, four a clock, `am_chipset.c:9062`, `:9208`, so blanking lines publish too), of which the 256 window lines store (`am_fb_rpi4.c:604–610` returns early outside 44–299) | `am_bus.c` → `sink->on_line` → `fb_on_line` (`am_fb_rpi4.c:566` ff.) | the finished Display-Representation line → 1,280 stores with LACE clear (two rows), 640 woven (R0488) | machine → platform |
 | B1′ | the field wrap | once per frame, on the published line at `vpos == 0` inside `enter_one_cck` (under the same `:179–180` condition) | `am_bus.c:184–186` → `sink->on_frame` (`fb_on_frame`, a no-op in the shipped sink, ADR-0044 D3) | nothing today; the boundary exists | machine → platform |
 | B2 | the audio sample | every 64 clocks, 1,106.6 a frame with LACE clear (70,824 / 64), synchronously inside `enter_one_cck` | `am_bus.c:220–222` (`cck % 64 == 0`) → `audio->on_sample` → the ring (`am_audio_rpi4.c`) | one stereo pair | machine → platform |
 | B3 | the field, after the step | once per frame | `guest.c:850–854` (`on_field`) → `ks_field` (`main.c:2192`) | OUT: `gov_field_paced` → `gov_present_gated` (reading `timing.lace`/`lof`, `main.c:1059–1060`) (the flip and the clean — per present, per pair under LACE, R0488) and the elastic controller's step; the LEAD read; IN: `kbd_input_poll` once more, then `am_kbd_model_tick(AM_KS_FIELD_US)` and `am_pointing_model_field` (the models advance the CIA and port seams — the field is where input becomes machine-visible), `/KBRST` (R0475), the disk change `am_disk_select_take` → `ks_disk_swap` (`main.c:2116`; DSKCHANGE into the machine, a card stop of its own), the storage write-through `ks_write_through` at a stop point (ADR-0059 D3/A2) | both ways |
@@ -167,7 +172,7 @@ boundary, at what cadence, and where:
 | B6 | the status line | every 5 s of machine time (`KS_STATUS_CCK`, `guest.c:737`) | `guest.c:930` ff. → `ks_on_status` (`main.c`) | the line's characters into the console's transmit ring (a copy since R0483, `uart0.c:83–100`: a print used to spin 32.8 ms with no clock advancing) — 378 bytes at R0483 (`uart0.c:85–86`), more since R0489's `aw:` block (`main.c:1731` ff.) and the keyboard counters — the current length unmeasured — **and one mailbox round-trip** for the SoC's temperature and throttle flags (`am_fb_rpi4_query_health` at `main.c:1832`; the header `:1696–1701`), the wait hook (B8) running while it spins; READS of machine state to fill it: `timing.frame`, `cpu.pc`, `chipset.dmacon`, `bplcon0`, `den_color[0]`, the disk counters, `drive.motor/cyl/side/trk_dirty/chng`, `dsk_active`/`dsk_len` (`guest.c:944–1010`; R0485 §4's status-line row, `:197`) | machine → platform (the reads); platform only (the print) |
 | B3′ | the throttle wait | every iteration of `gov_field_paced`'s wait loop, while machine time stands still | `main.c:1136–1144` → `am_audio_rpi4_drain` (`:1144`) | the audio producer: on the DMA path this call refills freed segments (the FIFO is 64 words ≈ 577 µs, ADR-0056 R-AD3; 144 µs is the polled fallback's rule — `:1140–1143`), and the wait lasts milliseconds | platform ↔ platform |
 | B8 | the wait hook | on the spins of a platform wait, while machine time stands still: the framebuffer's clean (every 1,024 cache lines, `am_fb_rpi4.c:160–163`) and its mailbox waits (`:180–181`, `:189–190`), the console's transmit stall (`uart0.c:195–197`, `:219`), and every status poll and every block of a card transfer (`am_sd_rpi4.c:41–45` via `sd_hook`; "up to 5 s of it", `main.c:2802–2805`) | `hal_wait_cb` (`main.c:313–317`), installed at `main.c:2794`, `:2798`, `:2806` in every image whose PWM audio init succeeded (`if (au_status == 0)`, `:2783`) | `audio_drain_cb` (the producer, first) and `kbd_input_poll` — **input posted into the two models' queues** at a third site and cadence, one that carries no machine time | platform → the models' queues; platform ↔ platform |
-| B7 | the stop points | every field, when a committed track's sectors are pending — `ks_write_through` is `ks_field`'s last statement (`main.c:2282`; ADR-0059 A2: "WRITE-THROUGH REPLACES THE SCHEDULE … within one field", `0059:1346–1348`; the periodic write-back kept as a backstop, `:1385–1386`) — and at a disk change | `ks_write_through`, `ks_disk_swap` | card I/O with machine time stopped (the write-through reads `timing.frame` and `am_machine_disk_writes_quiet`, `main.c:2013`, `:1354`, to decide); `gov_prime` (`main.c:1014`) re-anchors after a stop of a field or longer (`main.c:2089–2090`), a shorter one is absorbed | platform only; machine time does not advance |
+| B7 | the stop points | every field, when a committed track's sectors are pending — `ks_write_through` is `ks_field`'s last statement (`main.c:2282`; ADR-0059 A2: "WRITE-THROUGH REPLACES THE SCHEDULE … within one field", `0059:1346–1348`; the periodic write-back kept as a backstop, `:1385–1386`) — and at a disk change | `ks_write_through`, `ks_disk_swap` | card I/O with machine time stopped (the write-through decides on the medium's `generation` and the retry's frame test, `main.c:2003`, `:2012–2014`; the writes-quiet predicate `ks_quiet`, `:1350–1360`, installed at `:1591`, belongs to the periodic write-back backstop, `am_storage_rpi4.c:892–907`, not to the write-through); `gov_prime` (`main.c:1014`) re-anchors after a stop of a field or longer (`main.c:2089–2090`), a shorter one is absorbed | platform only; machine time does not advance |
 
 One crossing is not in the shipped image and is named so it is not
 missed: the bus trace hook (`am_bus_t.trace`, `include/aminds/am_bus.h:524`, attached by `am_bus_trace_attach`, `:772` — the shipped HAL never attaches it; the machine tests, `tests/bench/bench_trace_hook_cost.c` and the R0487/R0490 host tools do). The ARM PMU block is NOT such a crossing: every image prints it once
@@ -251,10 +256,10 @@ run by Francesco 2026-09-17. Two environments in one capture: the rows
 **no medium in DF0** — `main.c:3194–3203` passes no drain callback for
 `n0`/`+hook`/`+fb` and `audio_drain_cb`, not `rpo_disk_drain_cb`, for
 `+fb+audio`, so `g_rpo_disk_pending` is never consumed in those runs
-(`:25`, "this image has no diskette", corroborates); the three
-`+pacing` runs insert a zero-filled static medium from inside the run
-(`main.c:505–551`, `g_rpo_disk_pending = 1` at `:3353`, `:3361`, `:3381`),
-so the drive's event-scheduled word boundary (ADR-0061 A1, R0467) is live
+(`:25`, "this image has no diskette", corroborates); the pacing stage's three
+runs insert a zero-filled static medium from inside the run
+(`main.c:505–551`, `g_rpo_disk_pending = 1` at `:3353`, `:3361`, `:3381`)
+— `busy+output`, `+pacing(capacity)`, `paced` — so the drive's event-scheduled word boundary (ADR-0061 A1, R0467) is live
 only in those. The 6/3 split is internal to the first environment; the
 governor's 3 is internal to the second — the capture subtracts it itself,
 "governor overhead = (busy+output) − capacity = 0.03×" (`:226`), both
@@ -659,8 +664,9 @@ listed so that F and G do not invent it.
 ## 5. What this establishes, and what it does not
 
 Establishes [D, C]: the ten HAL boundaries (B1, B1′, B2, B3, B3′, B4–B8) and their
-cadences at the code; their three-way classification (line, field wrap and
-sample Aminds-architectural and model-side; the field Aminds-architectural
+cadences at the code; their three-way classification (the line Aminds-architectural and
+model-side, the field wrap and the sample Aminds-architectural,
+sink-gated — `am_bus.c:176`, `:220`; the field Aminds-architectural
 for the flip — a Platform Output convention — for input and for the
 write-through's cadence; the drain, the throttle-wait producer, the wait hook, the
 step, the status line and the stops' duration execution). Establishes [D]: two §8 E boundaries, documented separately —

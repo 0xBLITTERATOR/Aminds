@@ -344,7 +344,7 @@ Revision 10 committed for attempt 10.
 
 | id | finding | verified against | repair |
 |---|---|---|---|
-| B-1 | §0 and §5 said the blitter's run "crosses no HAL boundary — its flush set is machine-internal", contradicting §3.1's reset carve-out (and the state row, which had it right) | `main.c:2224–2225`, R0490 `:676–679` | both sentences carry the carve-out |
+| B-1 | §0 and §5 said the blitter's run "crosses no HAL boundary — its flush set is machine-internal", contradicting §3.1's reset carve-out (and the state row — which, attempt 11 found, did NOT have it right either) | `main.c:2224–2225`, R0490 `:676–679` | both sentences carry the carve-out |
 
 ### Conditions, all applied
 
@@ -366,3 +366,31 @@ argument (one caller of `am_chipset_audio_output`, `am_bus.c:224`) made
 the load-bearing one.
 
 Revision 11 committed for attempt 11.
+
+## Attempt 11 — verdict FAIL (on revision 11; 2 blocking, 5 conditions, 3 minor; attempt-10 repairs confirmed in the analysis)
+
+### Blocking, both confirmed and applied in revision 12
+
+| id | finding | verified against | repair |
+|---|---|---|---|
+| B-1 | B7's row said the write-through reads `am_machine_disk_writes_quiet` (`main.c:1354`) — it does not: `ks_write_through` decides on `generation` and the retry's frame test (`:2003`, `:2012–2014`); the quiet predicate is `ks_quiet`, the periodic write-back backstop's (`:1350–1360`, `:1591`; `am_storage_rpi4.c:892–907`). Adopted from attempt 9's M-8 without verification — DTP-5 | `main.c:1350–1360`, `:1591`, `:2003`, `:2012–2014`; `am_storage_rpi4.c:892–907` | row corrected; the release document's citation entry struck with the reason |
+| B-2 | the register's R0491 row still said "crosses no HAL boundary" bare — the sentence attempt 10 ruled blocking; the attempt-10 log entry wrongly said the row "had it right" | state file `:118` | row and log corrected |
+
+### Conditions, all applied
+
+C-1 §0's "two HAL-loop hooks" → three (drain, throttle-wait producer, wait
+hook) plus the stop points. C-2 §0's 6 + 3 now carries the audio's
+tap-plus-producer caveat. C-3 §5's "model-side" restricted to the line;
+the wrap and the sample are sink-gated (`am_bus.c:176`, `:220`). C-4
+DTP-7's "does not STOP" → "STOP steps are a minority, not shown to be
+none". C-5 "no input path" qualified: the wait hook's poll runs inside the
+pacing rung's mailbox/clean waits.
+
+### Minor, all applied
+
+M-1 `den_units` counts hires periods, four a clock (`am_chipset.h:1365`,
+`am_chipset.c:9208`). M-2 the release document's citation list declared
+cumulative by revision, superseded entries annotated. M-3 "the pacing
+stage's three runs".
+
+Revision 12 committed for attempt 12.

@@ -36,9 +36,10 @@ force: Fable, recorded.
 
 ## Gates 1–3 — the analysis
 
-`docs/hal_execution_boundary.md`, revision 11 (revisions 1–10 failed
-attempts 1–10, `docs/gate2_blind_review.md`). Citation pass (DTP-3,
-DTP-6) over revision 11,
+`docs/hal_execution_boundary.md`, revision 12 (revisions 1–11 failed
+attempts 1–11, `docs/gate2_blind_review.md`). Citation pass (DTP-3,
+DTP-6) over revision 12 — the list below is cumulative by revision; an
+entry superseded by a later revision is struck there, not here —
 every line re-read at HEAD on 2026-09-23: `boot.S:24–32`, `:88`;
 `guest.c:340–345`, `:737`, `:826`, `:850–854`, `:915`, `:930`; `main.c:1014`,
 `:1263`, `:1696–1701`, `:1952–1962`, `:2116`, `:2192`, `:2262–2266`;
@@ -54,7 +55,7 @@ the R0490 captures' line 2; added at revision 3: `main.c:505–551`, `:1136`,
 `am_chipset.c:9062`; `uart_rtf3_after.txt:25`, `:225`, `:226`; R0487
 `:142–143`, `:170–171`, `:281–282`, `:448`; R0485 `:293–294`,
 `host_profile_after_r0484.md:9–10`; R0486 `:54–55`, `:229–231`; R0490
-`:718`, `:788–790`; ADR-0046 `:93–96`; ADR-0052 `:452`, `:457–459`; the
+`:718`, `:788–790`; ADR-0046 `:93–96`; ADR-0052 `:457–459` (`:452` cited at revision 3, dropped since); the
 execution document `:661`, `:965`; `R0440…/gate2_review_attempt2.md:678`; added at revision 4:
 `am_machine.c:406`; `guest.c:336–345`, `:911–912`; `main.c:1140–1144`,
 `:1832`, `:1936–1947`, `:2282`, `:3351–3352`; `am_bus.c:220–239`;
@@ -83,10 +84,11 @@ added at revision 8: `main.c:562–564`, `:2961`, `:3194–3203`;
 `am_sd_rpi4.c:41–45`; `am_engine_profile.h:154–162`; `am_timing.h:113`;
 `boot.S:88–90`; `R0466…/docs/evidence/uart_board_boot2.txt:115–116`; added at revision 10:
 `guest.c:944–1010`; `main.c:1059–1060`, `:1274`, `:1354`, `:1399`, `:1621`,
-`:1983`, `:2003`, `:2013`, `:2783`; `am_storage_rpi4.h:40`; `am_chipset.c:9062`;
-ADR-0057 `:269–271`; ADR-0048 `:73`, `:79–80`; R0485 `:197`; R0490 `:51–53`;
+`:1983`, `:2003`, `:2012–2014`, `:2783` (`:1354` cited at revision 10 for the write-through — wrong, struck at revision 12: it is the write-back's `ks_quiet`, `:1350–1360`, `:1591`; `am_storage_rpi4.c:892–907`); `am_storage_rpi4.h:40`; `am_chipset.c:9062`;
+ADR-0057 `:269–271` (superseded at revision 11 by `:250–254`); ADR-0048 `:73`, `:79–80`; R0485 `:197`; R0490 `:51–53`;
 `R0442…/docs/research_gate0.md:110`; added at revision 11: ADR-0057
-`:250–254`; `am_bus.c:224`.
+`:250–254`; `am_bus.c:224`; added at revision 12: `am_chipset.c:9208`,
+`am_chipset.h:1365`; `am_bus.c:176`, `:220`.
 
 ## Gate 2 — blind review
 
@@ -119,8 +121,12 @@ VideoCore-pinned datasheet NOTE; the medium and shadow in shared state);
 attempt 10 FAIL on revision 10 (1 B / 5 C / 2 M, all applied — §0/§5's
 "crosses no HAL boundary" now carries §3.1's reset carve-out; the
 `:1943` entry finally corrected in this document, third time recorded);
-attempt 11 pending on revision 11.
+attempt 11 FAIL on revision 11 (2 B / 5 C / 3 M, all applied — the
+writes-quiet predicate had been attributed to the write-through from a
+reviewer's note without verification (DTP-5 again; it is the backstop's);
+the register row carried the sentence attempt 10 had ruled blocking);
+attempt 12 pending on revision 12.
 
 ## Status
 
-Revision 11 written 2026-09-23 after attempt 10; attempt 11 pending.
+Revision 12 written 2026-09-23 after attempt 11; attempt 12 pending.
