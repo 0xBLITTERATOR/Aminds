@@ -1,14 +1,14 @@
-frames 3500-4500: cck=70824000 steps=67611200 trace_dropped=0 dma_overflow=0 unknown_reads=0 unknown_writes=0 ambiguous_reads=1000 ambiguous_writes=0 cpu_byte_chip_accesses(excluded from the tables)=60
-ambiguous pairs: bpl/cop=1000
+frames 3500-4500: cck=70824000 steps=67611200 trace_dropped=0 dma_overflow=0 unknown_reads=0 unknown_writes=0 ambiguous_reads=0 (after 1000 resolved at the step's end by pointer movement) ambiguous_writes=0 cpu_byte_chip_accesses(excluded from the tables)=60
+ambiguous pairs:
 DMACONR reads per frame by blitter state (sampled at the step's end): busy&BZERO=1 0.0, busy&BZERO=0 0.0, idle 0.0; CPU writes to $040-$074 in a step busy at both ends: 0.00 per frame
 blitter self-RAW (the blitter reading a word it wrote itself): total=0.0 per frame min=0 |
-chip RAM accesses per frame: cpu r=16 w=1 bpl r=20480 w=0 cop r=119 w=0 spr r=78 w=0 aud r=0 w=0 dsk r=0 w=0 blt r=0 w=0 unk r=0 w=0 amb r=1 w=0
+chip RAM accesses per frame: cpu r=16 w=1 bpl r=20480 w=0 cop r=120 w=0 spr r=78 w=0 aud r=0 w=0 dsk r=0 w=0 blt r=0 w=0 unk r=0 w=0 amb r=0 w=0
 blitter: busy step-clocks=0 (0.0% of cck, step-granular) busy_steps=0 of which with BLTPRI set=0
-copper per frame: MOVE=51.0 WAIT=9.0 SKIP=0.0 (MOVE to <$080: 31.0)
+copper per frame: MOVE=54.0 WAIT=6.0 SKIP=0.0 (MOVE to <$080: 0.0; orphan IR2 at the window's start: 1; MOVEs to $040-$074 with blt_busy at the step's end: 0.00 per frame)
 CPU bus cycles per frame=1488, of which ESYNC=11.8; CIA-A accesses=3.7 CIA-B accesses=7.1
 RAW (write by ROW -> next read by COLUMN, per frame; min distance in cck):
 WAR (read by ROW -> next write by COLUMN, per frame; min distance in cck):
 register writes per frame (offset: cpu/cop), nonzero:
-  $000:0.0/17.0 $002:0.0/1.0 $024:0.0/1.0 $034:1.0/0.0 $03C:0.0/1.0 $044:0.0/1.0 $05A:0.0/2.0 $066:0.0/1.0 $078:0.0/7.0 $080:0.0/1.0 $084:1.0/0.0 $086:1.0/0.0 $088:0.0/1.0 $09A:8.6/0.0 $09C:1.0/0.0 $0AA:0.0/1.0 $0BC:0.0/1.0 $0C8:0.0/2.0 $0CC:0.0/1.0 $0D0:0.0/1.0 $0EE:0.0/1.0 $102:0.0/3.0 $122:0.0/1.0 $180:0.0/1.0 $1FE:0.0/6.0
+  $034:1.0/0.0 $084:1.0/0.0 $086:1.0/0.0 $08A:0.0/1.0 $08E:0.0/1.0 $090:0.0/1.0 $092:0.0/1.0 $094:0.0/1.0 $09A:8.6/0.0 $09C:1.0/0.0 $0E0:0.0/1.0 $0E2:0.0/2.0 $0E4:0.0/1.0 $0E6:0.0/1.0 $100:0.0/3.0 $102:0.0/1.0 $104:0.0/1.0 $108:0.0/1.0 $10A:0.0/1.0 $120:0.0/1.0 $122:0.0/1.0 $124:0.0/1.0 $126:0.0/1.0 $128:0.0/1.0 $12A:0.0/1.0 $12C:0.0/1.0 $12E:0.0/1.0 $130:0.0/1.0 $132:0.0/1.0 $134:0.0/1.0 $136:0.0/1.0 $138:0.0/1.0 $13A:0.0/1.0 $13C:0.0/1.0 $13E:0.0/1.0 $180:0.0/2.0 $182:0.0/1.0 $184:0.0/1.0 $186:0.0/1.0 $1A0:0.0/1.0 $1A2:0.0/1.0 $1A4:0.0/1.0 $1A6:0.0/1.0 $1A8:0.0/1.0 $1AA:0.0/1.0 $1AC:0.0/1.0 $1AE:0.0/1.0 $1B0:0.0/1.0 $1B2:0.0/1.0 $1B4:0.0/1.0 $1B6:0.0/1.0 $1B8:0.0/1.0 $1BA:0.0/1.0 $1BC:0.0/1.0 $1BE:0.0/1.0
 register reads per frame (offset: cpu), nonzero:
   $006:1.0 $00A:1.0 $016:1.0 $01C:1.0 $01E:1.0

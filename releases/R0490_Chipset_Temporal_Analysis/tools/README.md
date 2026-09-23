@@ -22,7 +22,12 @@ Research only; no `src/` change. Base commit `7c2b7987`.
   are matched only while it is busy; CPU byte accesses are counted and
   excluded; the blitter's self-RAW, DMACONR reads by `blt_busy`/`blt_zero`
   (sampled at the step's end), CPU writes to $040–$074 in a step busy at
-  both ends, and busy steps with BLTPRI set are reported.
+  both ends, and busy steps with BLTPRI set are reported. Revision 3 (after
+  the second review): the Copper's IR1/IR2 phase is taken from `cop_state`
+  recorded at each fetch (FETCH1 = IR1, FETCH2 = IR2) instead of a private
+  flag; an ambiguous read is resolved at the step's end to the one
+  candidate whose pointer moved off the address, and only the remainder
+  is excluded; Copper MOVEs to $040–$074 while `blt_busy` are counted.
   Build: every `src/machine` source except `am_engine_profile.c` with
   `-std=c17 -O2 -DNDEBUG -I include`, `am_chipset.c` with the two `-D`
   above, plus `run_chipdep.c`; run
