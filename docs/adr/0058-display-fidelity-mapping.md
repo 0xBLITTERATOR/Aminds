@@ -401,11 +401,11 @@ choices of the platform layer, none of them machine behaviour.
 
 ## Amendment A2 (R0488) — Interlaced fields are woven into the 512 rows; Residual D6.3's trigger has fired
 
-> **PROPOSED 2026-09-22, revision 16 after fifteen blind Gate 2 attempts (FAIL
+> **PROPOSED 2026-09-22, revision 17 after sixteen blind Gate 2 attempts (FAIL
 > 2 B / 8 C / 5 M; 3 B / 6 C / 8 M; 3 B / 5 C / 4 M; 2 B / 4 C / 5 M; 2 B /
 > 5 C / 3 M; 1 B / 4 C / 3 M; 2 B / 4 C / 3 M; 2 B / 6 C / 4 M; 1 B / 2 C /
 > 3 M; 1 B / 2 C / 4 M; 3 B / 2 C / 5 M; 1 B / 5 C / 6 M; 1 B / 2 C / 6 M;
-> 2 B / 1 C / 3 M; 2 B / 3 C / 1 M — all
+> 2 B / 1 C / 3 M; 2 B / 3 C / 1 M; 2 B / 2 C / 2 M — all
 > verified and applied; the revision number is authoritative here and the
 > release document and R-VID1 repeat it).
 > Awaiting Francesco's ratification (§6.3), with ONE choice that is his
@@ -449,9 +449,11 @@ choices of the platform layer, none of them machine behaviour.
 > **this ADR's own header `:26–29`** (*"the R-PO stage does not draw
 > through the shipped sink, and `+lut+audio` … runs through `lut_on_line`"*
 > — the second clause is true; the first was over-broad WHEN RATIFIED:
-> `busy+output`, `+fb`, `+fb+audio`, capacity and paced have drawn through
-> `&g_fb_sink` since R0444 (`main.c:3106`, `:3108`, `:3261`, `:3269`,
-> `:3289`; `git log -S` on `r_busyout`), and the replicas are the stage's
+> `+fb` and `+fb+audio` have drawn through `&g_fb_sink` since the RTF-3
+> instrument's research commit `a2f5d0d0` (2026-09-06; `git log -S` on
+> `r_fb = guest_measure_busy`), `busy+output`, capacity and paced since
+> R0444 (`de32e155`, 2026-09-08; `git log -S` on `r_busyout`) —
+> `main.c:3106`, `:3108`, `:3261`, `:3269`, `:3289` — and the replicas are the stage's
 > OTHER sinks — corrected in place at Gate 3 with this note; the live
 > register's replica row `PLATFORM_INPUT_MILESTONE_STATE.md:102` gains the
 > same sentence), **ADR-0052 D2**'s 2026-09-12 annotation (*"horizontally 1:1 and
@@ -492,7 +494,9 @@ choices of the platform layer, none of them machine behaviour.
 > rows"*, `:207–209`) and its Future implication at `:300`; **ADR-0049 `:63`** ("progressive"); **ADR-0052 D6 C4** — whose
 > R0461 annotation says *"write odd rows from the odd field"* in 1-based
 > picture lines, which is A2.D1's parity 0 (row 0, 2, 4 …) in 0-based rows;
-> the wording is reconciled in place — and, by A2.D3's chosen option:
+> the wording was reconciled in place AT DRAFTING (attempt 5, `0052:232–235`,
+> labelled PROPOSED — the one in-place note that precedes Gate 3, because
+> it changes no rule; its label is updated at Gate 3) — and, by A2.D3's chosen option:
 > **under (a)**, **ADR-0052 A1.1**'s invariant *"nothing writes the half on
 > screen"*; **under (b)**, **ADR-0052 D2** *"one mailbox message per field"*
 > (`:73`), **A1** *"per field"* clean count (`:329–330`), **A1.1** *"18 calls
@@ -616,9 +620,11 @@ choices of the platform layer, none of them machine behaviour.
 > through … this is the RTF-3 reading"*) — so the per-line `lace` test
 > A2.D1 adds runs on the R-PO workload too. **Its placement is decided
 > here, not left to Gate 3:** ONE test per line, at the top of `fb_on_line`
-> where `top` is computed — selecting the row rule and the loop body (a
-> doubled-store body and a single-store body) — never a per-pixel predicate
-> inside the store loop; so the added cost on the LACE-clear workload is 256
+> where `top` is computed — selecting the row rule and the loop bodies (a
+> doubled-store body and a single-store body, for BOTH loops that store:
+> the pixel loop `am_fb_rpi4.c:628–640` and the short line's black fill
+> `:642–645`) — never a per-pixel predicate
+> inside a store loop; so the added cost on the LACE-clear workload is 256
 > tests a field against 1,280 stores a line, which is what licenses the
 > "unchanged within ±1" expectation below. **D4's board readings — R-PO capacity
 > ≥ 115 and busy+output ≥ 1.15× (RTF-3) — are therefore re-owed in form**,
@@ -764,26 +770,42 @@ ADR-0044 D5's "progressive for now … one field per draw" becomes
 "progressive under LACE = 0, woven under LACE = 1".
 
 **A2.D2 — The field's parity reaches the sink once per field, from the
-timing's flop, read AFTER the wrap — on the paths that have a field
-boundary callback; on the paths that do not, the sink presents
-progressively by its initial state, which `am_fb_rpi4_init` establishes.**
-Five shipped draw paths run through `fb_on_line` (`&g_fb_sink`): the
-Kickstart image's `guest_run_kickstart` (`main.c:3049`) and the R-PO stage's
-`+pacing(capacity)` and `paced` (`guest_measure_pacing`, `:3269`, `:3289`),
-which have `on_field` (`guest.h:44–48`) and receive the boundary read; and
-the R-PO stage's `+fb`, `+fb+audio` and `busy+output` (`guest_measure_busy`,
-`:3106`, `:3108`, `:3261`, `guest.h:26–29`, no `on_field`) and the bands
-stage (`:2595–2596`, attached with no governor), which never call
-`am_fb_rpi4_set_field`. **Rule:** `am_fb_rpi4_init` sets `lace = 0` and the
-field parity to 0, explicitly, beside its existing `back_parity` /
-`last_flip_parity` reset (`am_fb_rpi4.h:91–94`, `:126`); a path that never
-calls `set_field` therefore draws every line doubled, exactly as today — a
-premise stated, not assumed (§7.2). Today every such path runs a guest with
+timing's flop, read AFTER the wrap — by the governor's per-field function,
+on every path that has a governor, whether or not that path draws; on the
+paths that have no governor, the sink presents progressively by its initial
+state, which `am_fb_rpi4_init` establishes.** The classification is by
+GOVERNOR, because under option (b) the gated thing is the flip, and the
+flip belongs to every caller of the split function, not only to the paths
+that draw. **Paths with a governor** (`gov_field_paced` / `gov_field_measure`
+→ the split `gov_present_and_track`, `main.c:1049`, `:1080`; five installs):
+the Kickstart image's `guest_run_kickstart` (`:3049`, `ks_field`), the R-PO
+stage's `+pacing(capacity)` and `paced` (`guest_measure_pacing`, `:3269`,
+`:3289`, `on_field` at `guest.h:44–48`) — these three draw through
+`fb_on_line` — and the two audio stages `guest_play_scale` (`:2915`) and
+`guest_play_music` (`:2993`), which flip once per field through
+`gov_field_paced` and never draw: the boundary read and the
+`am_fb_rpi4_set_field` call live in the per-field function, so all five
+receive them; on the two audio stages the flip gating is keyed on the same
+`timing.lace`, which their guests never set (`k_guest_image_scale`,
+`k_guest_image_valkyries` write no `$DFF100`; `BPLCON0` appears in
+`tests/execution/busy.c:195` and `busy_real.c:186` only, both `$1200`), so
+their flip stays per field — a premise stated, not assumed (§7.2).
+**Paths without a governor** — the R-PO stage's `+fb`, `+fb+audio` and
+`busy+output` (`guest_measure_busy`, `:3106`, `:3108`, `:3261`, `guest.h:26–29`,
+no `on_field`) and the bands stage (`:2595–2596`, attached bare) — never
+call `set_field`. **Rule:** `am_fb_rpi4_init` sets `lace = 0` and the field
+parity to 0, explicitly, beside its existing `back_parity = 0` and
+`last_flip_parity = 0` (`am_fb_rpi4.c:368`, `:371`; the header's `:126`
+documents the latter); a path that never calls `set_field` therefore draws
+every line doubled, exactly as today. Every such path runs a guest with
 LACE clear (the R-PO guests, the bands stage's COLOR00 writer), so this is
 also what they should show; a future guest that set LACE on such a path
-would dance, as today, and its owner would add the boundary read.
-*(Revision 16: attempt 15 B-2 — revisions 1–15 stated the boundary read
-for the governed paths only.)* The HAL reads `timing.lof` and
+would dance, as today, and its owner would add the governor. Seven draw
+paths in all through `fb_on_line`, five flip paths; the two sets overlap in
+three. *(Revision 17: revision 16 wrote "five shipped draw paths" over a
+list of seven, and classified by drawing, which missed the two audio
+stages — attempt 16 B-1/B-2. Revisions 1–15 stated the boundary read for
+the governed draw paths only.)* The HAL reads `timing.lof` and
 `timing.lace` at the field boundary it already owns — `gov_present_and_track`
 runs in `on_field`, which fires after the step that crossed vpos 0, when the
 flop already carries the NEW field's value (`am_timing.c:184–196`;

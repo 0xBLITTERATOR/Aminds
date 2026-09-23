@@ -331,3 +331,20 @@ figure alone, with the reason. C-3 the `lace` test's placement decided in
 the ADR: one test per line at the top of `fb_on_line`, two loop bodies,
 never a per-pixel predicate — which is what licenses 256 tests a field and
 the ±1 expectation. M-1 the reading-find accounting updated.
+
+## Attempt 16 — verdict FAIL (on revision 16; ≈ 150 citations checked; the capture rebuilt and reproduced byte-for-byte; the three families reproduced at 114 / 35 / 14; the AHRM sweep at 50 with `grep -a`)
+
+### Blocking, both confirmed and applied
+
+| id | finding | verified against | repair |
+|---|---|---|---|
+| B-1 | A2.D2 said "five shipped draw paths" over a list of seven | every `&g_fb_sink` draw in `main.c` | seven draw paths stated |
+| B-2 | under (b) the gated thing is the flip, and two flip paths that never draw — `guest_play_scale` (`:2915`) and `guest_play_music` (`:2993`), through `gov_field_paced` — were stated nowhere (premise true: their guests write no BPLCON0) | the five installs of the governor's field function; `tests/execution/busy.c:195`, `busy_real.c:186` | A2.D2 re-classified by GOVERNOR: five flip paths receive the boundary read and `set_field`, four bare paths take the init state; a sixth class in the record |
+
+### Conditions and minors, all applied
+
+C-1 the "since R0444" span split: `+fb`/`+fb+audio` since `a2f5d0d0`
+(2026-09-06), the other three since `de32e155`. C-2 the resets cited where
+they are (`am_fb_rpi4.c:368`, `:371`). M-1 the placement decision names
+both storing loops. M-2 the one in-place note made at drafting
+(`0052:232–235`, PROPOSED) acknowledged as such.
