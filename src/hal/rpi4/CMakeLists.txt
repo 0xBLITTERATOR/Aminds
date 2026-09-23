@@ -145,6 +145,25 @@ endif()
 message(STATUS "R0460 layout candidate: ${AMINDS_LAYOUT}, music stage: ${AMINDS_NO_MUSIC}")
 
 # ------------------------------------------------------------------
+# R0497, by Francesco's instruction (2026-09-24): "dal prossimo test
+# riduci al minimo le evidenze di boot ... per contenere i tempi dei test
+# su RPi4". The bring-up stages (R0375's timed guest, R0436's bands,
+# R0438's tone, R0447's scale, R0459's music) and R0374's full register
+# tables are BUILT OUT unless asked for: a bench image prints its banner,
+# the [BOOT] markers, R0374's one verdict line and the DMA-mask line, then
+# runs its stage. OFF is the default for every image; ON restores the
+# 2026-09-23 boot exactly (the stage is a build, never a runtime switch,
+# so the image's banner says which it is).
+# ------------------------------------------------------------------
+option(AMINDS_BRINGUP_STAGES
+       "R0497: build the bring-up stages (R0375/R0436/R0438/R0447/R0459) into the image"
+       OFF)
+if(AMINDS_BRINGUP_STAGES)
+    add_compile_definitions(AMINDS_BRINGUP_STAGES)
+endif()
+message(STATUS "R0497 bring-up stages: ${AMINDS_BRINGUP_STAGES}")
+
+# ------------------------------------------------------------------
 # R0460, by Francesco's instruction (2026-09-12): every image announces
 # ITS OWN NAME on the UART, first, before anything else.
 #
@@ -167,6 +186,11 @@ if(AMINDS_NO_MUSIC)
     string(APPEND _img_cfg " music=off")
 else()
     string(APPEND _img_cfg " music=on")
+endif()
+if(AMINDS_BRINGUP_STAGES)
+    string(APPEND _img_cfg " stages=on")
+else()
+    string(APPEND _img_cfg " stages=off")
 endif()
 if(AMINDS_ENGINE_PROFILE)
     string(APPEND _img_cfg " engine-profile=yes")

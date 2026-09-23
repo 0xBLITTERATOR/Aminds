@@ -310,6 +310,12 @@ static void audio_drain_cb(void *ctx)
  * the bridge, the keyboard model, the pointing model - prints or calls
  * uart0_. So this cannot re-enter the wait it is called from.
  */
+/* R0497: helpers the bring-up stages alone call. A bench image builds the
+ * stages out (AMINDS_BRINGUP_STAGES off), so these are unreferenced there
+ * and -Werror=unused-function would refuse the build; the attribute says
+ * why they stay - one image builds them in, and the code is the same. */
+#define AM_R0497_STAGE_HELPER __attribute__((unused))
+
 static void hal_wait_cb(void *ctx)
 {
     audio_drain_cb(ctx);    /* R0453: feed the PWM FIFO, FIRST */
@@ -572,7 +578,7 @@ static void rpo_disk_drain_cb(void *ctx)
  * `cycles` carries w31, which must be 0 - a diagnostic that VOIDS the
  * reading, never a correction added to the total.
  */
-static void print_pmu_reading(void)
+static AM_R0497_STAGE_HELPER void print_pmu_reading(void)
 {
     am_pmu_rpi4_reading_t r;
     uint64_t inst;
@@ -649,7 +655,7 @@ static void print_pmu_reading(void)
     uart0_puts("\n");
 }
 
-static void print_health(const char *when)
+static AM_R0497_STAGE_HELPER void print_health(const char *when)
 {
     uint32_t temp_mC = 0u;
     uint32_t thr = 0u;
@@ -733,6 +739,30 @@ static am_display_sink_t g_fb_sink;
  * ring inline, so it is a few KiB of .bss, not the stack.
  */
 static am_audio_rpi4_t  g_audio;
+
+/*
+ * R0497: THE WAIT HOOKS, installed from ONE site whichever boot path runs
+ * (the bring-up stages' R0438 stage, or the bench image's short path).
+ * Written at R0447/R0453/R0463/R0454 inside the R0438 stage; moved here
+ * unchanged because a bench image builds that stage out and the Kickstart
+ * stage cannot run without them:
+ *   - R0447 (boot 10, C-AO-R1): every mailbox wait feeds the PWM FIFO -
+ *     the flip's round-trip blocked the core for up to 1,846 us against
+ *     the FIFO's ~577 us (ADR-0056 R-AD3); with the drain as the
+ *     framebuffer driver's wait hook the run read 0 empty drains;
+ *   - R0453: the polled UART's TX wait feeds the FIFO too;
+ *   - R0463 (ADR-0059 D3 item 2, I-SD14): the storage driver's own wait
+ *     hook - every poll and every block of a card transfer feeds the FIFO,
+ *     which keeps a stop point of up to 5 s from starving the device;
+ *   - R0454 (ADR-0056 D8): the run-end snapshot.
+ */
+static void install_wait_hooks(void)
+{
+    am_fb_rpi4_set_wait_hook(hal_wait_cb, &g_audio);
+    uart0_set_wait_hook(hal_wait_cb, &g_audio);
+    am_sd_rpi4_set_wait_hook(hal_wait_cb, &g_audio);
+    guest_set_run_end_hook(audio_run_end_cb, &g_audio);
+}
 static am_audio_sink_t  g_audio_sink;
 
 /*
@@ -2409,6 +2439,7 @@ void kernel_main(uint64_t entry_exception_level)
     am_status_t status_rom;
     am_status_t status_reset;
     am_status_t status_dump;
+    int r0374_pass;
     uint64_t current_el;
 
     /* Stage 1-2. boot.S has already settled the exception level and
@@ -2492,6 +2523,20 @@ void kernel_main(uint64_t entry_exception_level)
 
     /* ---- The result ---- */
 
+    /*
+     * R0497 (Francesco, 2026-09-24: "riduci al minimo le evidenze di boot"):
+     * the register/timing/expected tables print only with the bring-up
+     * stages built in (AMINDS_BRINGUP_STAGES) or on a MISMATCH, where the
+     * diagnosis needs them. The check itself always runs and its verdict
+     * line always prints: R0374's environment validation is one line on
+     * a bench image, its full report on a bring-up image.
+     */
+    r0374_pass = (g_machine.cpu.ssp == SYNTHETIC_SSP
+                  && g_machine.cpu.pc == SYNTHETIC_PC
+                  && g_machine.timing.cck == 20u);
+#ifndef AMINDS_BRINGUP_STAGES
+    if (!r0374_pass) {
+#endif
     uart0_puts("\n--- CPU state after reset ---\n");
     status_dump = am_cpu_dump_state(&g_machine.cpu, g_dump, sizeof g_dump);
     if (status_dump == AM_OK) {
@@ -2519,10 +2564,11 @@ void kernel_main(uint64_t entry_exception_level)
     uart0_puts("  PC=");
     put_hex32(SYNTHETIC_PC);
     uart0_puts("  cck=20  hpos=20  vpos=0  frame=0\n");
+#ifndef AMINDS_BRINGUP_STAGES
+    }
+#endif
 
-    if (g_machine.cpu.ssp == SYNTHETIC_SSP
-            && g_machine.cpu.pc == SYNTHETIC_PC
-            && g_machine.timing.cck == 20u) {
+    if (r0374_pass) {
         uart0_puts("\n*** R0374 PASS: the reset ran through the bus, the overlay\n");
         uart0_puts("    and the ROM window, on the target, with MMU and caches on.\n");
     } else {
@@ -2542,6 +2588,17 @@ void kernel_main(uint64_t entry_exception_level)
      * --------------------------------------------------------------- */
     (void)am_machine_shutdown(&g_machine);
 
+#ifdef AMINDS_BRINGUP_STAGES
+    /*
+     * R0497: the bring-up stages - R0375's timed guest (38 s of Amiga
+     * time), R0436's colour bands, R0438's tone, R0447's scale and R0459's
+     * music - are BUILT IN only with -DAMINDS_BRINGUP_STAGES=ON. They were
+     * proven on every sitting since their releases and cost Francesco
+     * about a minute per boot; a bench image goes from the banner to the
+     * Kickstart stage (or the R-PO stage) with nothing between. The one
+     * thing the later stages took from these is the firmware's DMA
+     * channel mask, queried in the #else branch below.
+     */
     uart0_puts("\n=== Aminds R0375 - R0362's timed guest, on this board ===\n");
     /* R0460 (ADR-0057 D2): the counters are begun immediately before the
      * timed run and latched immediately after it, so that the cycle count
@@ -2791,22 +2848,7 @@ void kernel_main(uint64_t entry_exception_level)
              * same run read 0 and a 29 us worst gap, and was clean by ear
              * (boot 10 F). The hook is installed once and stays: the
              * driver runs it whenever it spins, in every later stage. */
-            am_fb_rpi4_set_wait_hook(hal_wait_cb, &g_audio);
-            /* R0453: the polled UART's TX wait feeds the FIFO too, so a
-             * stage may print while audio is live (every later stage: the
-             * drain fills what was idle spin time). */
-            uart0_set_wait_hook(hal_wait_cb, &g_audio);
-            /* R0463 (ADR-0059 D3 item 2; spec §1.1, I-SD14): the storage
-             * driver's OWN wait hook - the ADR says it in as many words,
-             * "The Kickstart image installs the audio drain through it
-             * beside main.c:1529 and :1533". From here every poll of a
-             * status bit and every block of a card transfer feeds the PWM
-             * FIFO (N = 1, spec §2 item 2), which is what keeps a stop
-             * point - up to 5 s of it - from starving the audio device. */
-            am_sd_rpi4_set_wait_hook(hal_wait_cb, &g_audio);
-            /* R0454 (ADR-0056 D8): the run-end snapshot, installed once like
-             * the two wait hooks. */
-            guest_set_run_end_hook(audio_run_end_cb, &g_audio);
+            install_wait_hooks();   /* R0497: the one site both boot paths share */
             uart0_puts("OK (ring cap=");
             put_dec((uint64_t)AM_AUDIO_RPI4_RING_CAP);
             uart0_puts(")\n");
@@ -2951,6 +2993,34 @@ void kernel_main(uint64_t entry_exception_level)
             (void)am_machine_shutdown(&g_machine);
         }
     }
+#else  /* !AMINDS_BRINGUP_STAGES - R0497: the bench image's short path */
+    /* R0454 (ADR-0056 D1): the DMA channel mask, once per boot. With the
+     * stages built out it is asked for here, by the same mailbox tag; the
+     * framebuffer and audio devices are initialised by the stage that
+     * follows, exactly as they were re-initialised by every stage before. */
+    if (am_fb_rpi4_init(&g_fb) != 0) {
+        uart0_puts("[R0497] framebuffer init FAILED - send the capture. Halting.\n");
+        uart0_tx_flush();
+        return;
+    }
+    if (am_fb_rpi4_query_dma_mask(&g_dma_mask)) {
+        uart0_puts("[R0454] firmware DMA channel mask (tag 0x00060001) = 0x");
+        put_hex32(g_dma_mask);
+        uart0_puts("\n");
+    } else {
+        g_dma_mask = 0u;
+        uart0_puts("[R0454] firmware DMA channel mask query FAILED - no channel, audio stays polled\n");
+    }
+    if (am_audio_rpi4_init(&g_audio, g_dma_mask) != 0) {
+        uart0_puts("[R0497] PWM audio init FAILED - send the capture. Halting.\n");
+        uart0_tx_flush();
+        return;
+    }
+    install_wait_hooks();
+    uart0_puts("[R0497] short path: framebuffer and audio up, wait hooks installed (ring cap=");
+    put_dec((uint64_t)AM_AUDIO_RPI4_RING_CAP);
+    uart0_puts("); bring-up stages built out - the stage follows\n");
+#endif /* AMINDS_BRINGUP_STAGES */
 
 #ifndef AM_ENGINE_PROFILE
     /* (skipped in the build-rpi4-pmu research image: measured twice already,
@@ -2968,6 +3038,7 @@ void kernel_main(uint64_t entry_exception_level)
      * measurement RUN Francesco captures; the numbers are the deliverable.
      */
 #ifndef AM_ENGINE_PROFILE
+#ifdef AMINDS_BRINGUP_STAGES   /* R0497: the scale and the music are bring-up stages too */
     /* ---------------------------------------------------------------
      * R0447 LISTEN - by Francesco's instruction (2026-09-09) as early as it
      * runs: right after the bring-up stages (the very-first position hung on
@@ -3120,6 +3191,7 @@ void kernel_main(uint64_t entry_exception_level)
         uart0_puts("[R0459 MUSIC] fb/audio init failed - no music.\n");
     }
 #endif /* !AMINDS_NO_MUSIC */
+#endif /* R0497: AMINDS_BRINGUP_STAGES (the scale and the music) */
 #endif /* !AM_ENGINE_PROFILE */
 
 #ifdef AMINDS_KICKSTART
