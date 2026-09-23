@@ -144,3 +144,19 @@ and §3's caption. M-5 §2.2's header admits the cost verdicts. M-6 R0485
 `:185–186`. M-7 "Class C form" reconciled with 2.4's conditional class.
 
 Revision 6 committed for attempt 6.
+
+## Attempt 6 — verdict PASS WITH CONDITIONS (on revision 6; nothing blocking; 2 conditions, 6 minor; all attempt-5 repairs confirmed in every mirror)
+
+| id | finding | verified against | repair (revision 7) |
+|---|---|---|---|
+| C-1 | "three of R0490's notes class a rendering otherwise" — the interrupts' two derivation points are a fourth (architectural) | R0490 `:880–881` | four, in §0, §2.5, §6 and the state row |
+| C-2 | §2.4's Denise row carried only the representation condition; any cross-core form also meets the one-core platform and the unmeasured join | §2.3, §0 | the row's boundary and limiting factor extended |
+| M-1 | "one line wide" → two | review log `:129` | corrected in the header and the release document |
+| M-2 | the R0438 stage's DMACON enable is at `main.c:2881–2883`, outside the cited range | `main.c:2881–2883` | range widened |
+| M-3 | the CIAs are also declined on mass (R0490 `:861`) — three, not two | R0490 `:861` | §0 and the state row |
+| M-4 | audio's row-14 cell lacked the reset carve-out | R0491 §3.3 | added |
+| M-5 | §0's figures carried no class/environment | DTP-1 | one [M, host] on the paragraph |
+| M-6 | the CPU's row-14 cell gave R0487's answer where the preamble promised R0491's | R0491 §3.4 | both given |
+
+Revision 7 is the frozen text. Six attempts; five FAIL; the sixth PASS
+WITH CONDITIONS, applied.
