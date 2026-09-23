@@ -15,7 +15,11 @@ instead of the AHRM.
 ## Scope
 
 **In scope — live text that a reader or Gate 3 acts on:** `docs/adr/`,
-`src/`, `include/`, `tests/`, `CLAUDE.md`, the active state file
+`src/`, `include/`, `tests/`, the repository-root live documents
+(`CLAUDE.md`, `ANNEX_Latency_Budget_Platform_Output.md`,
+`ANNEX_Reactivity_Mechanisms.md`, `NEXT_BENCH_SITTING.md` — added at
+revision 12, attempt 11 C-1; only the latency ANNEX carries a hit), the
+active state file
 `PLATFORM_INPUT_MILESTONE_STATE.md`, and the one frozen release test the
 Amends already names, `releases/R0461_Display_Fidelity_Mapping/tests/host/
 test_display_window.c` (amended in place because the ratified rule changes
@@ -38,8 +42,14 @@ ROW-MAPPING family; and, from revision 11, the CADENCE family for option
 `20 ms) after`, filtered by `flip`, `clean`, `present`, `mailbox`,
 `toggle`, `back_parity`, `framebuffer`, `picture`, `drawn`, over
 `docs/adr`, `src/hal`, `include`, `tests`, CLAUDE.md, the state file and the
-R0461 test (A2's own text excluded) — 36 lines, dispositioned in their own
-section below.
+R0461 test (A2's own text excluded) — 35 lines by the grep (the count said
+36 at revision 11; two of the family's rows, `0052:384–385` and
+`am_fb_rpi4.c:142`, are end-to-end-reading finds, not term finds); plus a
+third family, added at revision 12 after attempt 11 found statements that
+name the flip's ORDER or WORK CONTENT rather than its rate, or a cadence in
+Hz: `and its flip`, `and flip`, `after the field's compute`, `Hz`, `beats
+at`, `refreshes`, `\+0–20 ms`, filtered by the same presentation words —
+dispositioned in their own section below.
 
 ## Method
 
@@ -80,7 +90,7 @@ different "double" or "312").
 | 185, 190 | D4 table and its "312 lines" premise | AMENDED — D4, A2.D3 (rev 8 for the premise) |
 | 236 | D7 grant read-back `double_buffered` | UNAFFECTED |
 | 255 | D4b "bought at 1.16× the writes" | AMENDED (rev 8) — D4b, A2.D3 |
-| 270 | D6.1 "the square-pixel convention (D2)" | AMENDED with D2 — a summary line that names D2; carries no figure of its own |
+| 270 | D6.1 "the square-pixel convention (D2)" | AMENDED — named in the Amends at rev 12; a summary line that names D2 |
 | 277 | D6.3 "the presentation is progressive and takes one field" | AMENDED — A2.1 |
 | 306 | D6.7 "those now double … twice as many rows" | AMENDED (rev 8) — A2.D1 |
 | 318–322 | D7's `double_buffered == 0` bullet — "if the firmware refuses the doubled height … the flip becomes a no-op" | AMENDED — THIS is D7's fallback branch, which A2.D3 (b) says "gains that sentence" (the gated field on the single-buffer path shows a partially evicted picture); rev 9–10 had this row and the next swapped (attempt 10 C-1) |
@@ -180,7 +190,7 @@ UNAFFECTED; `include/aminds/am_engine_profile.h:6` "busy + physical output
 
 | line | text | disposition |
 |---|---|---|
-| 0052:63 | D2 annotation "the per-field clean's own figure with them (see A1.1)" | AMENDED with A1.1 — per pair under LACE under (b) |
+| 0052:63 | D2 annotation "the per-field clean's own figure with them (see A1.1)" | AMENDED — named in the Amends at rev 12; per pair under LACE under (b) |
 | 0052:73 | "one mailbox message per field" | AMENDED (rev 10) |
 | 0052:176 | cost mandate "includes the per-field mailbox flip round-trip" | UNAFFECTED — the mandate is measured on the R-PO stage, LACE clear; the measurement's definition does not change |
 | 0052:330 | "17,841 cache lines at 64 bytes per field" | AMENDED (rev 10) |
@@ -188,9 +198,9 @@ UNAFFECTED; `include/aminds/am_engine_profile.h:6` "busy + physical output
 | 0052:392 | "lines re-written every field" | UNAFFECTED in substance (above) |
 | 0052:442 | "about 150 µs per field, for the clean" | AMENDED (rev 10) |
 | 0052:485 | "the per-field clean goes to A1.4(b)" | HISTORY — R0449's hand-off |
-| 0056:352–355 | C-AD1 "presented about one field (20 ms) after it is drawn … sound would trail the picture by roughly 22 ms" | AMENDED (rev 11) — about two fields for laced content under (b); disclosed, not re-tuned; a Historical Validation observation with its trigger |
+| 0056:352–355 | C-AD1 "presented about one field (20 ms) after it is drawn … sound would trail the picture by roughly 22 ms" | AMENDED (rev 11, corrected rev 12) — under (b) the long field's picture latency is ≈ 40 ms, so the offset (audio − video) is ≈ 2 ms for it and ≈ 22 ms for the short field: asymmetric within the pair, not doubled; disclosed, not re-tuned; a Historical Validation observation with its trigger |
 | 0056:1138 | "the line clean at every field phase" (host model) | NOT RELEVANT — the audio ring model |
-| 0058:17, :186 | this ADR's header "A1.1 (the per-field clean …)" and D4's clean row | AMENDED — D4's clean row halves under (b) with LACE (rev 10) |
+| 0058:17–18, :186 | this ADR's header "A1.1 (the per-field clean …)" and D4's clean row | AMENDED — named in the Amends at rev 12; D4's clean row halves under (b) with LACE (rev 10) |
 | 0034:729 | "the full pin state of both ports on every field tick" | NOT RELEVANT — input |
 | am_fb_rpi4.h:170 | "crackles on every field with the flip" (boot 9 observation) | HISTORY |
 | am_fb_rpi4.c:142 | the A1.1 quotation | AMENDED (rev 11) |
@@ -198,14 +208,29 @@ UNAFFECTED; `include/aminds/am_engine_profile.h:6` "busy + physical output
 | main.c:1023–1025 | `gov_present_and_track`'s header | AMENDED (rev 10) |
 | main.c:3209 | RTF-3's capacity definition "zero-copy flip round-trip + the elastic controller, per field" | UNAFFECTED — defined on the R-PO busy guest, LACE clear |
 | test_timing_master_clock.c:35, test_pointing_model.c:94/:201 | field-tick statements of the timing and pointing models | NOT RELEVANT |
-| state file :104, :113, :165 and the ledger rows | A1.4(b), the pitch term (samples "after the field's compute and flip" — the controller still runs every field under (b), so it stands), RTF-3 | UNAFFECTED |
+| state file :104, :165 | A1.4(b), RTF-3 | UNAFFECTED |
+| state file :111, :113 | ADR-0056 A3's "sampling the queue at the field's compute-and-flip end" and the pitch term "after the field's compute and flip" | AMENDED (rev 12) — under (b) the gated field has no flip; the sample's lead differs between the pair's fields by the missing work; see the third family and the Amends (ADR-0056 A3.1). Rev 11 marked `:113` UNAFFECTED on a rate-only reason (attempt 11 B-2) |
+
+### The order / work-content / Hz family — added at revision 12
+
+| line | text | disposition |
+|---|---|---|
+| 0056:1415–1418 | A3.1 "samples the whole queue once per field, in `gov_present_and_track`. That runs after the field's compute and its flip" | AMENDED (rev 12) — under (b) the sample lives in the split-off per-field function and the gated field has no flip; the lead alternates within the pair by the missing clean + round-trip (≈ 150–600 µs → ≈ 5–20 `rs_step` units at 35.5/ms, `0056:1429`), at 25 Hz on laced content; disclosed; trigger: R-AUD1's step-range instrument showing it |
+| 0056:1429, :1509, :536 | "35.5 units per ms" | UNAFFECTED — the sensitivity A2 uses to quantify the above |
+| 0052:83–88 | M1 "50 Hz PAL fields on a ~60 Hz scan-out beats at 10 Hz (two refreshes, some for one)" | AMENDED (rev 12) — under (b) laced content is presented at 25 Hz: 2.4 refreshes, a 5 Hz beat; M1's figure is the progressive one |
+| 0052:89 ff. | D1 rejects lock-to-display | UNAFFECTED |
+| ANNEX_Latency_Budget_Platform_Output.md:62 | "Display buffering … Tight double: +0–20 ms" | AMENDED (rev 12) — +0–40 ms for laced content under (b); annotated in place at Gate 3 |
+| ANNEX_Latency_Budget_Platform_Output.md (other rows) | quantisation, publication, physical display | UNAFFECTED — none depends on the flip's cadence |
+| 0058:328 | D7 "(`main.c:1072`, `band = vpos * 8 / 313`)" | stale citation in ratified text, found by this sweep: the expression is at `main.c:2618`; corrected in place at rev 12 with the reason (attempt 11 M-4) |
+| 0058:158–162 | D3's black-fill rationale "the back buffer holds the field-before-last's pixels" | AMENDED (rev 12) — LACE-clear reason; the rule stands |
+| 0058:757–763 | A2.D3's own rank-1 weighing | restated at rev 12 to carry (b)'s two audio-side consequences |
 
 ## What the sweep cannot do, recorded after attempt 9
 
 A term sweep finds text that names the old rule in the old words. Attempt
 9 found three sites that state the rule in other words — an assertion in
 arithmetic (`test_display_window.c:107–108`), a function header that says
-"per field" (`main.c:1022–1024`), and a cadence sentence whose line the
+"per field" (`main.c:1023–1025`), and a cadence sentence whose line the
 filter matched on its first clause (`0052:73`). Those are found by reading
 the ARTEFACTS the amendment changes (the sink, the governor's per-field
 function, the frozen test, ADR-0052's D2/A1) end to end, which this record

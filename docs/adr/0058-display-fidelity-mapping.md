@@ -325,7 +325,9 @@ choices of the platform layer, none of them machine behaviour.
   the model's own gate, and on the board by the photograph.
 - **The bands stage looks different now, and that is expected, not a
   regression.** It renders through the shipped sink and picks its band
-  from the whole field (`main.c:1072`, `band = vpos * 8 / 313`), so after
+  from the whole field (`main.c:2618` — this line said `:1072` from R0461
+  until 2026-09-23, stale since the file grew; corrected by ADR-0058 A2's
+  sweep — `band = vpos * 8 / 313`), so after
   D1 only lines 44..299 are presented: **band 0 disappears** (it covers
   lines 0..38), band 1 shows its second half, and the rest are at doubled
   row height — **seven bands, the first partial**. Francesco inspects
@@ -399,10 +401,10 @@ choices of the platform layer, none of them machine behaviour.
 
 ## Amendment A2 (R0488) — Interlaced fields are woven into the 512 rows; Residual D6.3's trigger has fired
 
-> **PROPOSED 2026-09-22, revision 11 after ten blind Gate 2 attempts (FAIL
+> **PROPOSED 2026-09-22, revision 12 after eleven blind Gate 2 attempts (FAIL
 > 2 B / 8 C / 5 M; 3 B / 6 C / 8 M; 3 B / 5 C / 4 M; 2 B / 4 C / 5 M; 2 B /
 > 5 C / 3 M; 1 B / 4 C / 3 M; 2 B / 4 C / 3 M; 2 B / 6 C / 4 M; 1 B / 2 C /
-> 3 M; 1 B / 2 C / 4 M — all
+> 3 M; 1 B / 2 C / 4 M; 3 B / 2 C / 5 M — all
 > verified and applied; the revision number is authoritative here and the
 > release document and R-VID1 repeat it).
 > Awaiting Francesco's ratification (§6.3), with ONE choice that is his
@@ -444,8 +446,17 @@ choices of the platform layer, none of them machine behaviour.
 > lines in every field"* — under LACE the long field is 313 lines and the
 > discard is 57, vpos 312 being outside the window like the other 56),
 > **ADR-0052 D2**'s 2026-09-12 annotation (*"horizontally 1:1 and
-> vertically doubled"*, `0052:58–60` — one of the four ADR-0052 items this
+> vertically doubled"*, `0052:58–60`, and its `:63` *"the per-field clean's
+> own figure"* under (b) — one of the four ADR-0052 items this
 > ADR's header already amends; LACE-clear; annotated in place at Gate 3),
+> this ADR's own header items `:17–18` (*"A1.1 (the per-field clean's stated
+> extent)"* — per pair under LACE under (b)) and **D6.1** `:270` (*"the
+> square-pixel convention (D2)"* — a summary of D2, amended with it), **D3
+> `:158–162`**'s black-fill rationale (*"the back buffer holds the
+> field-before-last's pixels"* — LACE-clear: under (a) the untouched parity
+> row in the presented half is one field old, under (b) it is the other
+> field of the current pair or, at a pair start, the pair-before-last; the
+> rule stands, its reason is restated),
 > **D7**'s fallback branch (A2.D3
 > (b)), the Future-implications line "with no change of shape" (the pixel's
 > shape does change under LACE, A2.D1), and this ADR's own **Consequences**
@@ -478,16 +489,42 @@ choices of the platform layer, none of them machine behaviour.
 > (`:73`), **A1** *"per field"* clean count (`:329–330`), **A1.1** *"18 calls
 > per field"* (`:384–385`, and the shipped comment quoting it,
 > `am_fb_rpi4.c:142`) and **A1.3(ii)** *"about 150 µs per field"* (`:442`) —
-> once per field pair under LACE (a cadence, A2.D3); and **ADR-0056 C-AD1's
+> once per field pair under LACE (a cadence, A2.D3); **ADR-0056 C-AD1's
 > estimate** (`0056:352–355`, *"the picture itself is presented about one
 > field (20 ms) after it is drawn … sound would trail the picture by roughly
-> 22 ms"*): under (b) with LACE the long field is presented about two fields
-> (≈ 40 ms) after it is drawn, so for laced content the A/V offset that
-> estimate states is roughly doubled — disclosed here, annotated in place at
-> Gate 3, and NOT re-tuned (`TARGET_FILL` is ADR-0056's, set for the
-> progressive case the R-PO stages measure; a laced-content offset is a
-> Historical Validation observation, owner Platform Output, trigger: a
-> laced program with synchronised sound whose offset is reported). Under
+> 22 ms"* — its arithmetic is offset = audio latency − video latency,
+> 41.6 − 20): under (b) with LACE the long field is presented about two
+> fields (≈ 40 ms) after it is drawn and the short field about one, so for
+> laced content the offset is NOT uniform: about 41.6 − 40 ≈ 2 ms for the
+> long field and ≈ 22 ms for the short — sound nearly in step with one
+> field of each pair and trailing the other, an asymmetry within the pair,
+> while the picture's own latency doubles for the long field. *(Revision 12:
+> revisions 11 said "roughly doubled", which inverted C-AD1's subtraction —
+> attempt 11 B-1.)* Disclosed here, annotated in place at Gate 3, and NOT
+> re-tuned (`TARGET_FILL` is a queue-depth target, independent of video
+> latency, set for the progressive case the R-PO stages measure; a
+> laced-content offset is a Historical Validation observation, owner
+> Platform Output, trigger: a laced program with synchronised sound whose
+> offset is reported); **ADR-0056 A3.1** (`0056:1415–1418`, RATIFIED:
+> *"It samples the whole queue once per field, in `gov_present_and_track`.
+> That runs after the field's compute and its flip"*): under (b) the sample
+> lives in the split-off per-field function, and on the gated field there
+> is no flip and no clean, so the sampled lead differs between the two
+> fields of a pair by that work — the clean ≈ 150 µs (ADR-0052 A1.3(ii))
+> plus the mailbox round-trip, bounded by the ≤ 0.03× mandate (≈ 600 µs) —
+> which at A3's 35.5 step units per ms is an `rs_step` alternation of
+> roughly 5–20 units at 25 Hz on laced content; disclosed as (b)'s cost to
+> the audio path, not hidden behind "the controller keeps running once per
+> field", and observable by the very instrument R-AUD1 owes (the
+> controller's per-window step range); trigger: that instrument showing a
+> 25 Hz alternation on laced content, owner Platform Output; **ADR-0052 M1**
+> (`0052:83–88`, *"presenting 50 Hz PAL fields on a ~60 Hz HDMI scan-out
+> beats at 10 Hz (some fields shown for two refreshes, some for one)"*):
+> under (b) laced content is presented at 25 Hz, 60/25 = 2.4 refreshes per
+> presentation — two or three — beating at 5 Hz; M1's figure is the
+> progressive one; the root document
+> `ANNEX_Latency_Budget_Platform_Output.md:62` (*"Tight double: +0–20 ms"*),
+> the row C-AD1 cites, becomes +0–40 ms for laced content under (b) — annotated in place at Gate 3. Under
 > EITHER option `am_fb_rpi4.c:616–617` (*"the governor toggles back_parity
 > each field, so the field is composed off-screen and presented by the
 > flip"*) is false under LACE — under (b) the gated field neither flips nor
@@ -762,7 +799,12 @@ time but lets rows tear and go stale mid-field, which no monitor did either.
 A late whole field against a torn one: the tube never showed the second, and
 the first is what every deinterlacing display shows — rank 1 does not
 settle it cleanly, and this ADR says so rather than pretending it does
-(D4b's own manner). At **rank 2 (Architectural Correctness)** the two
+(D4b's own manner). (b) also carries two audio-side consequences on laced
+content, stated in the Amends: the A/V offset becomes asymmetric within the
+pair (≈ 2 ms / ≈ 22 ms, ADR-0056 C-AD1's arithmetic) and the controller's
+sampled lead alternates by the gated field's missing flip-and-clean work
+(≈ 5–20 `rs_step` units at 25 Hz, ADR-0056 A3.1); (a) carries neither, and
+carries the stale-row class instead. At **rank 2 (Architectural Correctness)** the two
 separate — not because one amends ADR-0052 and the other does not (both
 do), but in WHAT they amend: **(a)** amends an INVARIANT, A1.1's coherency
 rule, and re-opens the stale-row class R0456 closed; **(b)** amends a

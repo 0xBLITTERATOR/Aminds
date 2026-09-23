@@ -30,7 +30,7 @@ both halves written, flip per field (amends ADR-0052 A1.1, an invariant) and
 (b) flip once per field pair (amends ADR-0052 D2/A1's per-field flip and
 clean cadence under LACE; A1.1 intact; 25 Hz for laced content) — (b)
 recommended**;
-LACE clear keeps today's doubling. **PROPOSED, revision 11, awaiting
+LACE clear keeps today's doubling. **PROPOSED, revision 12, awaiting
 Francesco's ratification (§6.3).**
 
 ## Gate 2 — blind review
@@ -48,7 +48,7 @@ by A2.D3's three cases while the elastic audio controller runs every field;
 the R0461 test's square-pixel assertion amended in place; a comment at the
 two R-PO replicas and the in-place annotations the Amends list names
 (ADR-0052 D2 and A1.6, ADR-0044 D1/D5, `am_fb_rpi4.h:35/:45–49`,
-`am_display_sink.h:60–63`, `main.c:336`). Host, per A2.D5's two clauses:
+`am_display_sink.h:60–64`, `main.c:336`, ADR-0056 C-AD1/A3.1, ADR-0052 M1, the latency ANNEX `:62`). Host, per A2.D5's two clauses:
 (i) a CTest-registered test in this release's `tests/host/` — the row
 mapping over both LACE states and both parities, the transitions, the flip
 gating of (b) and the short-grant guard, no ROM and no disk; (ii) an
@@ -60,12 +60,16 @@ stand still.
 
 ## Status
 
-ADR-0058 A2 drafted; revision 11 after ten blind Gate 2 FAILs (2 B / 8 C /
+ADR-0058 A2 drafted; revision 12 after eleven blind Gate 2 FAILs (2 B / 8 C /
 5 M; 3 B / 6 C / 8 M; 3 B / 5 C / 4 M; 2 B / 4 C / 5 M; 2 B / 5 C / 3 M;
 1 B / 4 C / 3 M; 2 B / 4 C / 3 M; 2 B / 6 C / 4 M; 1 B / 2 C / 3 M; 1 B /
-2 C / 4 M), every finding verified at the source and applied; attempt 8's
+2 C / 4 M; 3 B / 2 C / 5 M), every finding verified at the source and applied; attempt 8's
 C-6 produced `docs/amends_sweep.md`, the sweep's scope and per-hit record;
 attempt 9's B-1 corrected A2.D3's rank-2 comparison (both options amend
 ADR-0052 — (a) an invariant, (b) a cadence); attempt 10's B-1 gave the
 sweep a cadence term family (36 hits, six of them amended, ADR-0056 C-AD1's
-A/V-offset estimate among them). Revision 11 is the one attempt 11 reviews.
+A/V-offset estimate among them); attempt 11's B-1 corrected that estimate's
+direction (the offset closes for the long field and is asymmetric within
+the pair — not doubled), and its B-2/B-3 added a third family (ADR-0056
+A3.1's sample point, ADR-0052 M1's judder figure, the latency ANNEX).
+Revision 12 is the one attempt 12 reviews.
