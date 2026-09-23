@@ -46,8 +46,9 @@ Research only; no `src/` change. Base commit `7c2b7987`.
   Revision 6 (after the fifth review): raw counts on every bucket; the kind
   of every sub-line write (`blt_d_addr` / `blt_pt[3]`, BLTCON1 LINE); raw
   BLTSIZE writes and DMACON writes while a blit is in progress (CPU, step
-  busy at both ends; Copper); a Copper fetch is decoded only when the
-  step's end left it the Copper's.
+  busy at both ends; Copper); a Copper fetch is decoded unless the
+  step's end resolved it to another engine (an unresolved `cop_pc`
+  candidate is still decoded).
   Inputs: the ROM at `/home/francesco/Amiga_ROM/Kickstart_v1.3_Rev_34.005_A500.rom`;
   the Workbench diskette at `/home/francesco/Amiga_Floppy/Wb13_1.adf`; the
   demo `Capricorn One (Cydonia).adf` in the session's scratch directory
@@ -56,7 +57,13 @@ Research only; no `src/` change. Base commit `7c2b7987`.
   Build: every `src/machine` source except `am_engine_profile.c` with
   `-std=c17 -O2 -DNDEBUG -I include`, `am_chipset.c` with the two `-D`
   above, plus `run_chipdep.c`; run
-  `run_chipdep <rom> <adf> <frames> <from_frame>`.
+  `run_chipdep <rom> <adf> <END_FRAME> <FROM_FRAME>` — the third argument
+  is the frame the run STOPS at (exclusive), not a count; a run whose end
+  is below its start exits 0 with an empty capture. The five windows,
+  verbatim:
+  `run_chipdep $ROM "$DEMO" 10250 9250`, `run_chipdep $ROM "$DEMO" 9000 7000`,
+  `run_chipdep $ROM "$DEMO" 2300 2236`, `run_chipdep $ROM $WB 4500 3500`,
+  `run_chipdep $ROM $WB 1500 500`.
   Windows used: `docs/chipdep_*.txt` (demo 9250–10250, 7000–9000,
   2236–2300; Kickstart 1.3 + Wb13_1.adf 3500–4500, 500–1500). The ROM and
   the disk images are read in place and are not in the repository.

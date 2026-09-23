@@ -172,3 +172,23 @@ C-3 "saturated" tagged [I] with the 88 % figure and the IDLE-slot caveat.
 M-1 ANNEX `:61` dispositioned in F-D7. M-2 F-D2 aligned with §1. M-3 the
 omission rule's one exception stated. M-4 `cpu → spr` 8 events. M-5 the
 blitter's 600 decomposed.
+
+## Attempt 7 — verdict FAIL (on revision 7; ≈ 340 citations and figures checked; all five windows re-run bit-identical; four probe builds)
+
+### Blocking, all confirmed and applied
+
+| id | finding | verified against | repair |
+|---|---|---|---|
+| B-1 | ADR-0023 D3's second derivation point is the INTENA/INTREQ write tail, not the drive's DSKSYN path (a caller of it) | `0023:157–160`; `am_chipset.c:3297` | §3.10 and §3.7 corrected |
+| B-2 | KS boot's 4 `cop`-candidate reads went to the bitplane, not the blitter | the capture's own resolution line | corrected |
+| B-3 | the intro's audio flush count ≈ 10 against 8.6 by the stated set | the capture | 8.6 |
+
+### Conditions and minors, all applied
+
+C-1 "bound" withdrawn: the two corroborations reconcile the Copper and the
+bitplane (the demo's 12,144 = 2 × 22 × 276 added); the blitter has no
+independent derivation, said plainly. C-2 the README names argv[3] as the
+end frame and gives the five commands verbatim. C-3 the seven stray files
+a review left at the repository root removed. M-1 the README's decode
+wording. M-2 the 27 sub-$080 MOVEs on the boot: origin not established.
+M-3 99.08 × 6 = 594.5. M-4 the 70 WAR events' eleven addresses.

@@ -31,8 +31,8 @@ Gate Model Policy's common case (model in force: Fable, recorded).
 
 ## Gate 1–3 — the analysis
 
-`docs/chipset_temporal_analysis.md`, revision 7, with the five captures in
-`docs/chipdep_*.txt` (revision 7's instrument). **Citation pass (DTP-3):**
+`docs/chipset_temporal_analysis.md`, revision 8, with the five captures in
+`docs/chipdep_*.txt` (revision 7's instrument, unchanged at revision 8). **Citation pass (DTP-3):**
 every line number in the current revision was re-read at HEAD on 2026-09-23 before it
 went to review — `am_chipset.c:1070`, `:6690–6732`, `:6829`, `:7025`,
 `:7141–7146`, `:7259–7260`, `:7316–7345`, `:7339–7349`, `:7395–7422`;
@@ -87,8 +87,12 @@ audio flush set's count; 99 "larger than" 118). Revision 7: the log
 uncapped in practice (4,096) with a printed total; the text counts all 87;
 the register-path density with audio and sprite DMA words (1,172 on
 heavy); the third attribution failure mode named with two corroborations.
-Attempt 7 pending.
+Attempt 7 on revision 7: FAIL (3 B / 3 C / 4 M — ADR-0023 D3's second
+derivation point misnamed, a resolution destination wrong for KS boot,
+the intro's audio flush count; "bound" overstated; the README's invocation
+mislabelled; seven stray files at the repository root). Revision 8: all
+applied, the stray files removed. Attempt 8 pending.
 
 ## Status
 
-Revision 7 written 2026-09-23; blind review attempt 7 pending.
+Revision 8 written 2026-09-23; blind review attempt 8 pending.

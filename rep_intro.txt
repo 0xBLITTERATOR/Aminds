@@ -1,1 +1,0 @@
-nohup: impossibile eseguire il comando './run_chipdep': File o directory non esistente
