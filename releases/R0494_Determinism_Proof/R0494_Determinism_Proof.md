@@ -27,7 +27,7 @@ ADR-0048 `:22–33`, ADR-0052 D1/D2/A1.1 (`:371–380`), ADR-0058 A2; the
 execution document `:662`, `:713–720`, `:1217–1220`, Sec. 7, 10, 13, 18.2,
 21.1; R0490 `:237–238`, `:561–562`, `:623–626`, `:713–715`; R0491 `:211`;
 `am_chipset.c:2377`, `:842–868`, `:877`, `:6690–6732`, `:6720–6731`,
-`:6716`, `:6771`, `:6775–6796`, `:6786–6795`, `:6802`, `:6829–6858`,
+`:6716`, `:6771`, `:6775–6796`, `:6780`, `:6786–6795`, `:6802`, `:6829–6858`,
 `:6868–6877`, `:6925`, `:6934–6938`, `:6946–6956`, `:7023–7027`,
 `:7043–7053`, `:7068–7086`, `:7100–7107`, `:7116–7119`, `:7193`,
 `:7210–7234`, `:7249–7254`, `:7280–7281`, `:7299`, `:7339–7349`, `:861–867`,
@@ -37,9 +37,9 @@ execution document `:662`, `:713–720`, `:1217–1220`, Sec. 7, 10, 13, 18.2,
 
 ## Gates 1–3 — the analysis
 
-`docs/determinism_proof.md`, revision 5 (revisions 1–4 failed attempts
-1–4, `docs/gate2_blind_review.md`). Citation pass (DTP-3, DTP-6, DTP-9)
-over revision 5: every line above re-read at HEAD on 2026-09-23.
+`docs/determinism_proof.md`, revision 6 (revisions 1–5 failed attempts
+1–5, `docs/gate2_blind_review.md`). Citation pass (DTP-3, DTP-6, DTP-9)
+over revision 6: every line above re-read at HEAD on 2026-09-23.
 
 ## Gate 2 — blind review
 
@@ -60,9 +60,13 @@ continuation rule's "new register value at the next rebuild" was wrong
 for every register but USEx/LINE, read live at the cycle's last slot;
 I2's BZERO clause was false for line mode and source-less blits; the A72
 coherency premise made conditional on Sec. 13's open precondition; the
-restart list completed with R0490's three); attempt 5 pending on
-revision 5.
+restart list completed with R0490's three); attempt 5 FAIL on revision 5 (4 B / 3 C / 4 M, all applied — `blt_zero`
+added to the carried state (set by `blt_start`, cleared sticky by the
+run); USEx/LINE are read live at every slot, only the slot sequence
+waits; the worker's per-step record made the same enumeration as I1/I2;
+the last word's one-slot flush; B3′'s drain moves with B4/B8); attempt 6
+pending on revision 6.
 
 ## Status
 
-Revision 5 written 2026-09-23 after attempt 4; attempt 5 pending.
+Revision 6 written 2026-09-23 after attempt 5; attempt 6 pending.

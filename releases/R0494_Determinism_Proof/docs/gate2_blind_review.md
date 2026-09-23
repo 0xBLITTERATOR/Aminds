@@ -129,3 +129,28 @@ drain site moves with B4's. M-7 "the same word" qualified by BLTCPT =
 BLTDPT.
 
 Revision 5 committed for attempt 5.
+
+## Attempt 5 — verdict FAIL (on revision 5; 4 blocking, 3 conditions, 4 minor; attempt-4 repairs confirmed; every `am_chipset.c` line re-read)
+
+### Blocking, all confirmed and applied in revision 6
+
+| id | finding | verified against | repair |
+|---|---|---|---|
+| B-1 | `blt_zero` missing from the carried state — set by `blt_start`, cleared sticky by the run; a re-snapshot without it ends a blit with BZERO 1 where the serial model gives 0 | `:6789`, `:6925`, `:7016` | added to I1, I2 and the worker's record; "two registers the run itself mutates" |
+| B-2 | "only USEx/LINE wait for the rebuild" — they too are read live at every slot (`:7183–7184`, `:7193`, `:6934`, `:6946–6949`); only the slot SEQUENCE waits | `am_chipset.c` | the clause restated; the USEA counterexample stated as reproduced |
+| B-3 | the worker's per-step record (D word, BZERO, pointers, two holds) was a strict subset of I2's state | the document | the record made I1/I2's enumeration |
+| B-4 | "`index(D) + 1`, 2–4 slots" is false for the last word: a one-slot `[D]` flush writes it 1 slot after the latch | `:7289–7294`, `:7268–7273` | stated in §1 and I2 |
+
+### Conditions, all applied
+
+C-1 B3′'s throttle-wait drain moves with B4/B8 (one consumer). C-2
+"immutable until the next flush that moves an input"; "write-once per
+segment". C-3 the release document's list gained `:7016`, `:7002–7010`,
+`:7097–7098`; the state row's I2 clause extended.
+
+### Minor, all applied
+
+M-1 R0490's "ends with nothing latched". M-2 `:6724–6726`. M-3 the width
+is BLTSIZE-derived. M-4 line mode's pointers advance in `blt_line_pixel`.
+
+Revision 6 committed for attempt 6.
