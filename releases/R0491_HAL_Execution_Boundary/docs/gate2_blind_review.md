@@ -417,3 +417,29 @@ disclosure of the `aw:` block's ≈ 70 characters (`main.c:1724–1725`). M-3
 supersessions annotated.
 
 Revision 13 committed for attempt 13.
+
+## Attempt 13 — verdict FAIL (on revision 13; 3 blocking, 3 conditions, 3 minor; attempt-12 repairs confirmed)
+
+### Blocking, all confirmed and applied in revision 14
+
+| id | finding | verified against | repair |
+|---|---|---|---|
+| B-1 | "912 a line" — `AM_CHIPSET_DEN_LINE_PERIODS` is a BOUND; a PAL line publishes 908 (227 × 4), as the header's own comment says. Introduced at revision 13 by the attempt-12 C-1 repair | `am_chipset.h:1360–1365`, `am_fb_rpi4.c:616` | corrected |
+| B-2 | §3.4 and §5 said B5 is the CPU's only HAL contact / "never writes it" — the /KBRST reset re-enters the CPU (`am_machine_reset` → `am_cpu_reset`) | `main.c:2224–2225`, `am_machine.c:203` | carve-out added to §3.4 and §5 |
+| B-3 | "that reading is the R0463 boot of 2026-09-16" — six R0375-stage readings print `ipc_x100=190` with both miss fields 0; the evaluation names none. Third DTP-5 recurrence on this one sentence | a full sweep | identification withdrawn, candidate set stated [I] |
+
+### Conditions, all applied
+
+C-1 the `+pacing(capacity)` rung runs `gov_field_measure` (deadline +
+present), not B3 — labelled "B3's governor half"; §0's "exactly" softened
+(the LEAD read is Kickstart-only, `:1127`). C-2 "1,280 stores" on each of
+the 256 window lines. C-3 §0's "does not carry" → "may not be assumed to
+carry — re-derived below".
+
+### Minor, all applied
+
+M-1 `uart0.c:213–214` struck from the release document's list (never
+cited). M-2 §0's wait-hook enumeration gained the clean. M-3 the table's
+rows reordered B1, B1′, B2, B3, B3′, B4–B8.
+
+Revision 14 committed for attempt 14.

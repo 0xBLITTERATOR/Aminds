@@ -36,9 +36,9 @@ force: Fable, recorded.
 
 ## Gates 1–3 — the analysis
 
-`docs/hal_execution_boundary.md`, revision 13 (revisions 1–12 failed
-attempts 1–12, `docs/gate2_blind_review.md`). Citation pass (DTP-3,
-DTP-6) over revision 13 — the list below is cumulative by revision; an
+`docs/hal_execution_boundary.md`, revision 14 (revisions 1–13 failed
+attempts 1–13, `docs/gate2_blind_review.md`). Citation pass (DTP-3,
+DTP-6) over revision 14 — the list below is cumulative by revision; an
 entry superseded by a later revision is struck there, not here —
 every line re-read at HEAD on 2026-09-23: `boot.S:24–32`, `:88`;
 `guest.c:340–345`, `:737`, `:826`, `:850–854`, `:915`, `:930`; `main.c:1014`,
@@ -89,7 +89,9 @@ ADR-0057 `:269–271` (superseded at revision 11 by `:250–254`); ADR-0048 `:73
 `R0442…/docs/research_gate0.md:110`; added at revision 11: ADR-0057
 `:250–254`; `am_bus.c:224`; added at revision 12: `am_chipset.c:9208`,
 `am_chipset.h:1365`; `am_bus.c:176`, `:220`; added at revision 13: `am_chipset.c:9113`;
-`main.c:1724–1725`; `uart0.c:213–214`.
+`main.c:1724–1725` (`uart0.c:213–214` listed here at revision 13 in
+error — never cited by the analysis); added at revision 14:
+`am_chipset.h:1360–1365`; `am_machine.c:203`; `main.c:1083–1090`, `:1127`.
 
 ## Gate 2 — blind review
 
@@ -128,8 +130,12 @@ reviewer's note without verification (DTP-5 again; it is the backstop's);
 the register row carried the sentence attempt 10 had ruled blocking);
 attempt 12 FAIL on revision 12 (1 B / 4 C / 4 M, all applied — §3.4's
 "does not STOP" head clause, withdrawn in the register at attempt 11,
-was still in the analysis); attempt 13 pending on revision 13.
+was still in the analysis); attempt 13 FAIL on revision 13 (3 B / 3 C / 3 M, all applied — "912 a
+line" read from a buffer bound whose own comment says 908 (introduced by
+the attempt-12 repair); §3.4 lacked the reset carve-out; the PMU boot
+identification withdrawn, six readings share the figure: DTP-5 a third
+time on that sentence); attempt 14 pending on revision 14.
 
 ## Status
 
-Revision 13 written 2026-09-23 after attempt 12; attempt 13 pending.
+Revision 14 written 2026-09-23 after attempt 13; attempt 14 pending.
