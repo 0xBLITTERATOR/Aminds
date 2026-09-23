@@ -1,7 +1,7 @@
-frames 500-1500: cck=70824001 steps=54572826 trace_dropped=0 dma_overflow=0 unknown_reads=0 unknown_writes=0 ambiguous_reads=3 (after 1000 resolved at the step's end by pointer movement) ambiguous_writes=0 cpu_byte_chip_accesses(excluded from the tables)=7229
+frames 500-1500: cck=70824001 steps=54572826 trace_dropped=0 dma_overflow=0 unknown_reads=0 unknown_writes=0 ambiguous_reads=3 (after 28 resolved at the step's end by pointer movement; 2 of the residue had both pointers moved) ambiguous_writes=0 cpu_byte_chip_accesses(excluded from the tables)=7229
 ambiguous pairs: bpl/blt=3
 DMACONR reads per frame by blitter state (sampled at the step's end): busy&BZERO=1 23.3, busy&BZERO=0 3.0, idle 3.4; CPU writes to $040-$074 in a step busy at both ends: 0.00 per frame
-blitter self-RAW (the blitter reading a word it wrote itself): total=116.2 per frame min=2559 | <=frame:29.2 >frame:87.0
+blitter self-RAW (the blitter reading a word it wrote itself): total=116.2 per frame min=2559 | <=frame:29.1 >frame:87.0
 chip RAM accesses per frame: cpu r=427 w=19 bpl r=19943 w=0 cop r=118 w=0 spr r=76 w=0 aud r=0 w=0 dsk r=0 w=290 blt r=359 w=504 unk r=0 w=0 amb r=0 w=0
 blitter: busy step-clocks=2045491 (2.9% of cck, step-granular) busy_steps=1047647 of which with BLTPRI set=0
 copper per frame: MOVE=53.1 WAIT=5.9 SKIP=0.0 (MOVE to <$080: 0.0; orphan IR2 at the window's start: 1; MOVEs to $040-$074 with blt_busy at the step's end: 0.00 per frame)
@@ -14,16 +14,17 @@ RAW (write by ROW -> next read by COLUMN, per frame; min distance in cck):
   dsk->cpu: total=25.0 min=177109 | >frame:25.0
   dsk->blt: total=235.6 min=110905 | >frame:235.6
   blt->cpu: total=304.4 min=812 | <=2270:4.1 <=frame:296.2 >frame:4.1
-  blt->bpl: total=19929.1 min=8 | <=16:0.0 <=64:0.0 <=227:0.0 <=2270:2.8 <=frame:49.4 >frame:19876.8
+  blt->bpl: total=19929.1 min=8 | <=16:0.0(n=3) <=64:0.0(n=2) <=227:0.0(n=9) <=2270:2.8 <=frame:49.4 >frame:19876.8
 WAR (read by ROW -> next write by COLUMN, per frame; min distance in cck):
   cpu->dsk: total=178.9 min=90868 | >frame:178.9
-  cpu->blt: total=48.7 min=19 | <=64:0.1 <=2270:1.2 <=frame:35.0 >frame:12.5
+  cpu->blt: total=48.7 min=19 | <=64:0.1(n=70) <=2270:1.2 <=frame:35.0 >frame:12.5
   bpl->cpu: total=0.1 min=38231 | <=frame:0.0 >frame:0.1
-  bpl->blt: total=0.5 min=70789 | <=frame:0.0 >frame:0.5
+  bpl->blt: total=0.5 min=1952316 | >frame:0.5
   cop->cpu: total=0.1 min=1852 | <=2270:0.0 <=frame:0.0
   spr->cpu: total=0.0 min=2425 | <=frame:0.0
   blt->cpu: total=0.2 min=1491 | <=2270:0.0 <=frame:0.1 >frame:0.1
   blt->dsk: total=88.1 min=30289 | <=frame:0.4 >frame:87.7
+  amb->blt: total=0.0 min=3 | <=4:0.0(n=2) <=16:0.0(n=1)
 register writes per frame (offset: cpu/cop), nonzero:
   $000:0.0/0.0 $020:0.0/0.0 $022:0.0/0.0 $024:0.2/0.0 $034:1.0/0.0 $040:0.9/0.0 $042:0.8/0.0 $044:0.5/0.0 $046:0.5/0.0 $048:0.4/0.0 $04A:0.4/0.0 $04C:0.5/0.0 $04E:0.5/0.0 $050:0.2/0.0 $052:0.3/0.0 $054:0.9/0.0 $056:0.9/0.0 $058:1.1/0.0 $060:0.3/0.0 $062:0.5/0.0 $064:0.2/0.0 $066:0.8/0.0 $070:0.2/0.0 $072:0.1/0.0 $074:0.3/0.0 $084:1.0/0.0 $086:1.0/0.0 $08A:0.0/1.0 $08E:0.0/1.0 $090:0.0/1.0 $092:0.0/1.0 $094:0.0/1.0 $096:0.0/0.0 $09A:30.0/0.0 $09C:2.9/0.0 $0E0:0.0/1.0 $0E2:0.0/2.0 $0E4:0.0/1.0 $0E6:0.0/1.0 $100:0.0/2.9 $102:0.0/1.0 $104:0.0/1.0 $108:0.0/1.0 $10A:0.0/1.0 $120:0.0/1.0 $122:0.0/1.0 $124:0.0/1.0 $126:0.0/1.0 $128:0.0/1.0 $12A:0.0/1.0 $12C:0.0/1.0 $12E:0.0/1.0 $130:0.0/1.0 $132:0.0/1.0 $134:0.0/1.0 $136:0.0/1.0 $138:0.0/1.0 $13A:0.0/1.0 $13C:0.0/1.0 $13E:0.0/1.0 $180:0.0/1.9 $182:0.0/1.0 $184:0.0/1.0 $186:0.0/1.0 $1A0:0.0/1.0 $1A2:0.0/1.0 $1A4:0.0/1.0 $1A6:0.0/1.0 $1A8:0.0/1.0 $1AA:0.0/1.0 $1AC:0.0/1.0 $1AE:0.0/1.0 $1B0:0.0/1.0 $1B2:0.0/1.0 $1B4:0.0/1.0 $1B6:0.0/1.0 $1B8:0.0/1.0 $1BA:0.0/1.0 $1BC:0.0/1.0 $1BE:0.0/1.0
 register reads per frame (offset: cpu), nonzero:

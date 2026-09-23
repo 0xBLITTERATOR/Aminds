@@ -1,0 +1,1 @@
+nohup: impossibile eseguire il comando './probe2': File o directory non esistente

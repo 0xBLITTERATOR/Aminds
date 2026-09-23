@@ -28,6 +28,12 @@ Research only; no `src/` change. Base commit `7c2b7987`.
   flag; an ambiguous read is resolved at the step's end to the one
   candidate whose pointer moved off the address, and only the remainder
   is excluded; Copper MOVEs to $040–$074 while `blt_busy` are counted.
+  Revision 4 (after the third review): a bitplane pointer is a candidate
+  only for a plane BPLCON0's BPU admits; a read still unresolved at the
+  step's end STAMPS the word as read by `amb` (so a later write measures a
+  WAR against it, row `amb->X`) instead of being dropped; the frame bucket
+  is 70,824 (a PAL frame; it was 70,908); the sub-line buckets print raw
+  counts.
   Build: every `src/machine` source except `am_engine_profile.c` with
   `-std=c17 -O2 -DNDEBUG -I include`, `am_chipset.c` with the two `-D`
   above, plus `run_chipdep.c`; run

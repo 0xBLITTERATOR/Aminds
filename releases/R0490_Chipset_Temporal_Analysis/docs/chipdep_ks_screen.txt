@@ -1,4 +1,4 @@
-frames 3500-4500: cck=70824000 steps=67611200 trace_dropped=0 dma_overflow=0 unknown_reads=0 unknown_writes=0 ambiguous_reads=0 (after 1000 resolved at the step's end by pointer movement) ambiguous_writes=0 cpu_byte_chip_accesses(excluded from the tables)=60
+frames 3500-4500: cck=70824000 steps=67611200 trace_dropped=0 dma_overflow=0 unknown_reads=0 unknown_writes=0 ambiguous_reads=0 (after 0 resolved at the step's end by pointer movement; 0 of the residue had both pointers moved) ambiguous_writes=0 cpu_byte_chip_accesses(excluded from the tables)=60
 ambiguous pairs:
 DMACONR reads per frame by blitter state (sampled at the step's end): busy&BZERO=1 0.0, busy&BZERO=0 0.0, idle 0.0; CPU writes to $040-$074 in a step busy at both ends: 0.00 per frame
 blitter self-RAW (the blitter reading a word it wrote itself): total=0.0 per frame min=0 |

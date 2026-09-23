@@ -27,7 +27,7 @@ enum { P_CPU, P_BPL, P_COP, P_SPR, P_AUD, P_DSK, P_BLT, P_UNK, P_AMB, P_N };
 static const char *pname[P_N] = {"cpu","bpl","cop","spr","aud","dsk","blt","unk","amb"};
 enum { NB = 8 };
 static const char *bname[NB] = {"<=1","<=4","<=16","<=64","<=227","<=2270","<=frame",">frame"};
-static int bucket(uint64_t d){ if(d<=1)return 0; if(d<=4)return 1; if(d<=16)return 2; if(d<=64)return 3; if(d<=227)return 4; if(d<=2270)return 5; if(d<=70908)return 6; return 7; }
+static int bucket(uint64_t d){ if(d<=1)return 0; if(d<=4)return 1; if(d<=16)return 2; if(d<=64)return 3; if(d<=227)return 4; if(d<=2270)return 5; if(d<=70824)return 6; return 7; }   /* rev 4: the frame bucket is a PAL frame, 70,824 */
 
 static am_machine_t m; static am_disk_medium_t med; static uint8_t rom[262144];
 static am_bus_trace_t tr; static am_bus_trace_record_t recs[8192];
@@ -69,7 +69,8 @@ static int8_t g_bpl_i, g_spr_i, g_aud_i, g_blt_i;   /* which of the engine's poi
 static unsigned who_read_mask(uint32_t a){
     unsigned i, mk=0u;
     g_bpl_i=g_spr_i=g_aud_i=g_blt_i=-1;
-    for(i=0;i<6;i++) if((m.chipset.bpl_pt[i]&0x7FFFFu)==a) { mk|=1u<<P_BPL; g_bpl_i=(int8_t)i; break; }
+    { unsigned bpu = (m.chipset.bplcon0 >> 12) & 7u;   /* a plane above BPU cannot be fetching (rev 4: the stale pointers of unused planes were the ambiguity's main source) */
+      for(i=0;i<6 && i<bpu;i++) if((m.chipset.bpl_pt[i]&0x7FFFFu)==a) { mk|=1u<<P_BPL; g_bpl_i=(int8_t)i; break; } }
     if((m.chipset.cop_pc&0x7FFFFu)==a) mk|=1u<<P_COP;
     for(i=0;i<8;i++) if((m.chipset.spr_pt[i]&0x7FFFFu)==a) { mk|=1u<<P_SPR; g_spr_i=(int8_t)i; break; }
     for(i=0;i<4;i++) if((m.chipset.aud_ptr[i]&0x7FFFFu)==a) { mk|=1u<<P_AUD; g_aud_i=(int8_t)i; break; }
@@ -82,7 +83,7 @@ static unsigned who_read_mask(uint32_t a){
  * pointer right after its fetch; a stale pointer that merely equalled the
  * address stays put). Resolved this way: `resolved_amb`; still ambiguous
  * (none or several moved): counted and excluded. */
-static unsigned long long resolved_amb;
+static unsigned long long resolved_amb; static unsigned long long both_moved;
 static uint8_t resolve_late(const ev_t *e){
     unsigned moved=0u, n=0u; uint8_t who=P_AMB;
     if ((e->mask>>P_BPL)&1u) { if ((m.chipset.bpl_pt[e->bpl_i]&0x7FFFFu)!=e->addr) { moved|=1u<<P_BPL; } }
@@ -93,6 +94,7 @@ static uint8_t resolve_late(const ev_t *e){
     if ((e->mask>>P_BLT)&1u) { if ((m.chipset.blt_pt[e->blt_i]&0x7FFFFu)!=e->addr) { moved|=1u<<P_BLT; } }
     { unsigned k; for(k=0;k<P_N;k++) if(moved&(1u<<k)) { n++; who=(uint8_t)k; } }
     if (n==1u) { resolved_amb++; return who; }
+    if (n>=2u) both_moved++;
     return P_AMB;
 }
 static unsigned who_write_mask(uint32_t a){
@@ -132,7 +134,7 @@ am_status_t dtp_swrite16(am_memory_t *mem, uint32_t address, uint16_t value){
 }
 static void note_read(uint8_t who, uint32_t a, uint64_t cck){
     uint32_t w = a>>1; nread[who]++;
-    if (who==P_AMB) return;   /* excluded from the distance tables; the word's stamps are left as they were */
+    if (who==P_AMB) { lr_cck[w]=cck; lr_who[w]=P_AMB; lr_valid[w]=1; return; }   /* rev 4: an unresolved read still STAMPS the word, so a later write measures a WAR against "some DMA reader" (row amb->X) instead of against a stale earlier reader */
     if (who==P_BLT && lw_valid[w] && lw_who[w]==P_BLT) { uint64_t d=cck-lw_cck[w]; selfraw[bucket(d)]++; if (selfraw_min==0||d<selfraw_min) selfraw_min=d?d:1; }
     if (lw_valid[w] && lw_who[w]!=who) { uint64_t d = cck - lw_cck[w]; int b=bucket(d); raw[lw_who[w]][who][b]++; if (rawmin[lw_who[w]][who]==0 || d<rawmin[lw_who[w]][who]) rawmin[lw_who[w]][who]=d?d:1; }
     lr_cck[w]=cck; lr_who[w]=who; lr_valid[w]=1;
@@ -199,7 +201,7 @@ int main(int argc, char **argv){
     }
     {
         unsigned long long cck=m.timing.cck-cck0; double nf=(double)(frames-from); int a,b,k;
-        printf("frames %u-%u: cck=%llu steps=%llu trace_dropped=%llu dma_overflow=%llu unknown_reads=%llu unknown_writes=%llu ambiguous_reads=%llu (after %llu resolved at the step's end by pointer movement) ambiguous_writes=%llu cpu_byte_chip_accesses(excluded from the tables)=%llu\n", from, frames, cck, steps, dropped, dma_overflow, unk_read, unk_write, amb_read, resolved_amb, amb_write, cpu_byte_chip);
+        printf("frames %u-%u: cck=%llu steps=%llu trace_dropped=%llu dma_overflow=%llu unknown_reads=%llu unknown_writes=%llu ambiguous_reads=%llu (after %llu resolved at the step's end by pointer movement; %llu of the residue had both pointers moved) ambiguous_writes=%llu cpu_byte_chip_accesses(excluded from the tables)=%llu\n", from, frames, cck, steps, dropped, dma_overflow, unk_read, unk_write, amb_read, resolved_amb, both_moved, amb_write, cpu_byte_chip);
         printf("ambiguous pairs:"); for(a=0;a<P_N;a++) for(b=0;b<P_N;b++) if(amb_pair[a][b]) printf(" %s/%s=%llu", pname[a], pname[b], amb_pair[a][b]); printf("\n");
         printf("DMACONR reads per frame by blitter state (sampled at the step's end): busy&BZERO=1 %.1f, busy&BZERO=0 %.1f, idle %.1f; CPU writes to $040-$074 in a step busy at both ends: %.2f per frame\n", dmaconr_busy_zero1/nf, dmaconr_busy_zero0/nf, dmaconr_idle/nf, blt_reg_wr_busy/nf);
         { unsigned long long t=0; for(k=0;k<NB;k++) t+=selfraw[k]; printf("blitter self-RAW (the blitter reading a word it wrote itself): total=%.1f per frame min=%llu |", t/nf, selfraw_min); for(k=0;k<NB;k++) if(selfraw[k]) printf(" %s:%.1f", bname[k], selfraw[k]/nf); printf("\n"); }
@@ -209,10 +211,10 @@ int main(int argc, char **argv){
         printf("CPU bus cycles per frame=%.0f, of which ESYNC=%.1f; CIA-A accesses=%.1f CIA-B accesses=%.1f\n", cpu_cycles/nf, esync_cycles/nf, cia_a_acc/nf, cia_b_acc/nf);
         printf("RAW (write by ROW -> next read by COLUMN, per frame; min distance in cck):\n");
         for(a=0;a<P_N;a++) for(b=0;b<P_N;b++){ unsigned long long t=0; for(k=0;k<NB;k++) t+=raw[a][b][k]; if(!t) continue;
-            printf("  %s->%s: total=%.1f min=%llu |", pname[a], pname[b], t/nf, rawmin[a][b]); for(k=0;k<NB;k++) if(raw[a][b][k]) printf(" %s:%.1f", bname[k], raw[a][b][k]/nf); printf("\n"); }
+            printf("  %s->%s: total=%.1f min=%llu |", pname[a], pname[b], t/nf, rawmin[a][b]); for(k=0;k<NB;k++) if(raw[a][b][k]) { printf(" %s:%.1f", bname[k], raw[a][b][k]/nf); if (k<=4) printf("(n=%llu)", raw[a][b][k]); } printf("\n"); }
         printf("WAR (read by ROW -> next write by COLUMN, per frame; min distance in cck):\n");
         for(a=0;a<P_N;a++) for(b=0;b<P_N;b++){ unsigned long long t=0; for(k=0;k<NB;k++) t+=war[a][b][k]; if(!t) continue;
-            printf("  %s->%s: total=%.1f min=%llu |", pname[a], pname[b], t/nf, warmin[a][b]); for(k=0;k<NB;k++) if(war[a][b][k]) printf(" %s:%.1f", bname[k], war[a][b][k]/nf); printf("\n"); }
+            printf("  %s->%s: total=%.1f min=%llu |", pname[a], pname[b], t/nf, warmin[a][b]); for(k=0;k<NB;k++) if(war[a][b][k]) { printf(" %s:%.1f", bname[k], war[a][b][k]/nf); if (k<=4) printf("(n=%llu)", war[a][b][k]); } printf("\n"); }
         printf("register writes per frame (offset: cpu/cop), nonzero:\n ");
         for(k=0;k<256;k++) if(cpu_wr_reg[k]||cop_wr_reg[k]) printf(" $%03X:%.1f/%.1f", k*2, cpu_wr_reg[k]/nf, cop_wr_reg[k]/nf); printf("\n");
         printf("register reads per frame (offset: cpu), nonzero:\n ");

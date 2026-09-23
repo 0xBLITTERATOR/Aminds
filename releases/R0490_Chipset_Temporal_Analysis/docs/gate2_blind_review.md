@@ -68,3 +68,29 @@ M-1 the DMA total's parts. M-2 R0487 §5 `:242`/`:259`. M-3 serial 0.9
 alone. M-4 JOY0DAT/POTGOR. M-5 the BLTCON0/1 CPU reads (< 0.05) named.
 M-6 `:7395–7422`. M-7 the DMACONR step-end bound (≤ 99 of 1,015). M-8
 "hpos 6" dropped (not recorded).
+
+## Attempt 3 — verdict FAIL (on revision 3; ≈ 350 citations and figures checked; all five windows re-run bit-identical; three probes built)
+
+### Blocking, all confirmed and applied
+
+| id | finding | verified against | repair |
+|---|---|---|---|
+| B-1 | the static Copper-list cross-check miscounted list 1 (it holds 20 MOVEs + 2 WAITs, of which `MOVE $1FE` and the final WAIT never execute after the COPJMP2 strobe → 19 + 1 executed) | the lists read from chip RAM | the reconciliation written out: 19 + 35 = 54, 1 + 5 = 6 |
+| B-2 | self-RAW heavy "18,974" was revision 2's (18,977 at HEAD) | the captures | corrected (18,977; the ≤ frame / > frame split re-read after the bucket change) |
+| B-3 | §0's "4–51 MOVEs" was revision 2's | rev-3 capture 54 | 0–54 everywhere (the intro has 0) |
+| B-4 | the residue's explanation (line mode's C read) was contradicted by the data: 176 / 29 were ordinary A/B fetches against stale pointers of planes above BPU; dropping them hid the reader stamp | the reviewer's classification probe, then the rev-4 run | the BPU rule added (the residue falls to 0 / 0 / 0 / 0 / 3); an unresolved read STAMPS the word (row `amb → blt`: 3 events, min 3, each followed by the blitter's D write of the same word — line mode's RMW or the beam race from the other side; stated both ways) |
+| B-5 | "revision 2's instrument" in §1 for captures that were revision 3's | HEAD reproduces them; rev 2 does not | provenance corrected (revision 4's now) |
+
+### Conditions and minors, all applied
+
+C-1 the late-resolution rule's bias stated (an engine that does not
+advance its pointer loses; line mode's C pointer `:7066–7107`; 483 / 28
+decided that way). C-2 KS boot 53 MOVEs (53.1). C-3 the beam race's rate
+from raw counts: 14 events in 1,000 frames (3 / 2 / 9 by bucket); the
+instrument prints raw counts for the sub-line buckets. C-4 0–54. C-5 R0486
+B1 quoted with both halves (the deferral alone a same-core loss). M-1
+11,588 is this release's own count. M-2 `blt_start` `:6775–6796`, the set
+at `:6788`. M-3 R0485 E3. M-4 the bit interval [C]. M-5 the frame bucket
+is now 70,824. M-6 BPL1MOD/BPL2MOD. M-7 C-BL12 / D5 for the gate. M-8 the
+BLTCON0/1 CPU reads reconciled with the readable set. M-9 the step-end
+bound stated against the 48 and the 118.
