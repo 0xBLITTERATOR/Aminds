@@ -66,6 +66,29 @@ status line of a Kickstart run. The reading it enables is R-AUD1's — its
 pre-declared interpretation is in the spec §5 — and is taken in the same
 sitting, on the demo, at its heaviest phase and wherever the gaps are heard.
 
+## Gate 4 — DONE 2026-09-23 (Francesco's sitting, three captures)
+
+`docs/board_sitting_2026-09-23/step1_write_bench.txt`, `step2_demo.txt`,
+`step3_stage.txt`. The block prints on every 5 s line in the form the
+specification fixed (`aw: fields= fill_min= rs_step=a..b lead_min_us=
+late=`), on Workbench and on the demo, before and after the machine-time
+rewind (`fields=363` on the first window after it — the window that
+spans the rewind, as expected). What it read is R-AUD1's first two
+attributions (`PLATFORM_INPUT_MILESTONE_STATE.md`, row R-AUD1): on
+Workbench idle the audible gaps are late fields of 0.3–2 ms in the
+drive-seek and keyboard windows; during the long commits the stop itself
+(`fill_min` 419); in the demo's t=75–95 s window — where the gaps are
+worst — every counter is clean (`late=0`, `fill_min` ≥ 2,106, `rs_step`
+narrow), which is the instrument's most useful result: it excludes the
+delivery path there and points at the samples the machine produces.
+
+## Gate 5 — FROZEN 2026-09-23
+
+No ADR touched (the block is a status-line convention, R0483's row
+extended). Host: 16/0 checks, 3 mutations caught, verify PASS (Gate 3's
+row). The residual it instruments, R-AUD1, stays open with its next step
+named in the state file.
+
 ## Status
 
-Gate 3 done 2026-09-23, host verify rc=0; awaiting Francesco's sitting (Gate 4), then Gate 5.
+**FROZEN 2026-09-23.**
