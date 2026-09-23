@@ -1,8 +1,8 @@
 # The HAL and the execution boundary — what the platform layer does to the temporal ownership the machine model has
 
-**DTP Research Release E (R0491), revision 10 — 2026-09-23** (revision 1
+**DTP Research Release E (R0491), revision 11 — 2026-09-23** (revision 1
 failed its blind review on 7 blocking findings, revision 2 on 4,
-revision 3 on 3, revision 4 on 2, revision 5 on 2, revision 6 on 3, revision 7 on 3, revision 8 on 2, revision 9 on 2 —
+revision 3 on 3, revision 4 on 2, revision 5 on 2, revision 6 on 3, revision 7 on 3, revision 8 on 2, revision 9 on 2, revision 10 on 1 —
 `docs/gate2_blind_review.md`; the largest reversed the release's one
 "LIMITS" verdict — the line ceiling on Denise's run is the machine
 model's, not the HAL's; revision 3 corrected the ladder's environment,
@@ -23,7 +23,8 @@ the 854-byte busy guest run under R0375's METHOD, not the R0375 stage's
 the wait hook — a third site that posts input into the models, with
 machine time stopped — and swept the PMU range properly; revision 10
 recorded the status line's read of machine state at its own cadence and
-swept the L2 figure's provenance). Model in force this
+swept the L2 figure's provenance; revision 11 carried §3.1's reset
+carve-out into §0 and §5). Model in force this
 session: Fable (read from the session, not assumed; a research release runs
 on the main session under the Gate Model Policy — recorded per rule 14).
 Evidence classes as the brief defines them: **[M]** measured (run named,
@@ -38,11 +39,12 @@ Reads: R0485 (E1–E5, §3, §4's loop row, §5, §6, §7.15–7.17), R0486 (§2
 R0487 (§3, §4, §5.2–5.3, the hand-over at §8 row 14), R0490 (§3.5–3.6,
 §5, F-D1/F-D3/F-D4, the flush sets, F-D7 [H]);
 ADR-0034 D2/A1, ADR-0037 D5, ADR-0044 D1/D2/D3/D5, ADR-0046 D2,
-ADR-0052 D1/D2/A1, ADR-0054 D1, ADR-0056 C-AD1/D1/D2/D7/R-AD3,
+ADR-0048 (`:73`, `:79–80`),
+ADR-0052 D1/D2/A1, ADR-0054 D1, ADR-0056 C-AD1/D1/D2/D7/R-AD3, ADR-0057 D2/D6,
 ADR-0059 D3/A2, ADR-0061 A1; `Aminds_Bare-Metal_Multi-Core_Exec_v1.4.md` (the proposed
 execution architecture, not an ADR: Sec. 5, 6, 6.1, 7, 10, 11, 13, 14,
 18.2, 21.1, 23, `:1819–1823`); `src/hal/rpi4/{guest.c, main.c, am_fb_rpi4.c, am_audio_rpi4.h,
-uart0.c, kbd_input.c, am_sd_rpi4.c, am_storage_rpi4.h, boot.S,
+am_audio_rpi4.c, uart0.c, kbd_input.c, am_sd_rpi4.c, am_storage_rpi4.h, boot.S,
 guest_image.h, guest_image_busy.h}`, `src/machine/{am_bus.c, am_chipset.c,
 am_machine.c}`, `include/aminds/{am_bus.h, am_timing.h,
 am_engine_profile.h}` at the lines cited. A citation pass was made over this revision before review
@@ -108,7 +110,10 @@ above real time, against 12 of 35 = 34 % on the busy guest** — the
 minimum is the conservative anchor for headroom, the maximum for speed;
 unmeasured as a difference. It **preserves** every ownership the
 machine model has and **limits none of them**: the blitter's Class B run
-(R0490 §3.5, "Class B on the evidence", `:709`) crosses no HAL boundary — its flush set is machine-internal;
+(R0490 §3.5, "Class B on the evidence", `:709`) crosses no HAL boundary
+except through chipset reset, flush item 8, which `ks_field`'s /KBRST
+path raises (§3.1's carve-out — an event of the whole machine, not a
+shortening of the run); the other seven items are machine-internal;
 Denise's run ends at the line because `den_flush` runs at `hpos == 0`
 inside `am_chipset_tick` whether or not a sink is attached
 (`am_chipset.c:10293–10294`; the ladder's `+hook = none = 135` bounds the
@@ -166,7 +171,7 @@ boundary, at what cadence, and where:
 
 One crossing is not in the shipped image and is named so it is not
 missed: the bus trace hook (`am_bus_t.trace`, `include/aminds/am_bus.h:524`, attached by `am_bus_trace_attach`, `:772` — the shipped HAL never attaches it; the machine tests, `tests/bench/bench_trace_hook_cost.c` and the R0487/R0490 host tools do). The ARM PMU block is NOT such a crossing: every image prints it once
-after the R0375 stage (ADR-0057 D6 item 5, `0057:269–271`; `main.c:562–564`); the per-engine
+after the R0375 stage (ADR-0057 D6 item 0, `0057:250–254`; the placement `main.c:562–564`); the per-engine
 profiler (`AM_ENGINE_PROFILE`: its stage from `main.c:3450`, its macros
 `am_engine_profile.h:154–162`) is the research-only
 instrument. The storage's READ side — the ADF load at boot and at a disk
@@ -355,10 +360,12 @@ refills the DMA chain's segments (`guest.c:340–344`; the whole queue — ring
 plus queued segments — is held at `TARGET_FILL` 2,304 pairs, `:60–64`,
 `:78`, ≈ 41.6 ms, ADR-0056 C-AD1), the DMA channel feeding the PWM FIFO
 (ADR-0056 D1, D2). That ≈ 41 ms is OUTPUT slack: nothing in the machine
-reads the mixed sample (R0490 §3.6: no cross-participant RAW or WAR
-involving audio **in any window** of R0490's captures, `:752–753` — a
-measured absence, not a structural property — its item 4 is a CPU read of AUDxPT/AUDxDAT, `:760`, not of a
-sample; the mixed pair exists only in `am_chipset_audio_output`'s result
+reads the mixed sample — structurally: `am_chipset_audio_output` has one
+caller in `src/`, the bus's tap (`am_bus.c:224`), and the pair is that
+call's local; R0490 §3.6's flush set names a CPU read of AUDxPT/AUDxDAT
+(`:760`), a register, never a sample (its "no cross-participant RAW or
+WAR involving audio in any window", `:752–753`, is about the DMA-side
+sample DATA in chip RAM — corroboration for the inputs, not for the pair); the mixed pair exists only in `am_chipset_audio_output`'s result
 for the sink, `am_bus.c:220–239`, and is no machine register), so a
 producer running on
 another core could deposit a pair up to that much late without a
@@ -417,8 +424,8 @@ is when the CIA's serial seam and the ports' pins move. **ADR-0034 D2, a
 ratified ADR, requires scanline-boundary visibility** ("the CIA model is
 mutated solely at the event boundary, with scanline-boundary visibility",
 `0034:131–133`); the shipped image realises it per field, which R0470
-recorded for the keyboard as I-KB2 ("the poll runs once per field, so a
-keystroke is seen at most 19.967 ms after its byte lands — STANDS",
+recorded for the keyboard as I-KB2 ("STANDS. The poll runs once per field, so a
+keystroke is seen at most 19.967 ms after its byte lands",
 `R0470…md:419`; the sentence predates R0474's move of the poll to the
 drain — the visibility, not the poll, is what is per field now). **The
 pointing family is different**: R0471 built its model onto the same field
@@ -466,8 +473,9 @@ entered in DTP-7].
 None crosses a HAL boundary other than the machine reset of §3.1's
 carve-out, which ends everything at once. The remaining coarse Class B
 participants of R0490 (`:51–53`) — the CIAs, the disk, the serial port —
-likewise: the CIAs are touched only through the input models' seams (B3,
-§3.5) and the /KBRST reset;
+likewise: the CIAs are touched through the input models' seams (B3, §3.5), the
+/KBRST reset, and B5's read-only per-step sample of CIA-A's PA1 pin
+(`guest.c:915`);
 no HAL consumer of Paula's serial exists in `src/hal/rpi4/` (only the
 `offsetof` assert on `ser_per` at `main.c:229`), and the disk's medium crosses
 only at B7's stop points. [D]
@@ -492,7 +500,8 @@ between steps, undecomposed, so only part of it is in-clock — and the
 governor's 3 after the step, of §2 [M, board, the busy guest]; on the
 real workload ≈ 8.3–9.1 % of speed and ≈ 33–41 % of the headroom above
 real time (§0's reciprocal across R-PERF1's range, [I]) — a larger share
-of headroom at the range's minimum, about the same at its maximum. The execution
+of headroom than the busy guest's 34 % at the range's minimum, about the
+same as it at the maximum. The execution
 document's Sec. 7 (a Core 1 presentation pipeline, `:762`) and Sec. 18.2
 (`:1417`) exist to move exactly this work off the machine's core; that is
 the SMP Bring-Up release's matter (Sec. 21.1), inside the track's
@@ -610,7 +619,7 @@ the shape above and not otherwise.
   instructions retired; `uart_rtf3_after.txt:88–92`) **on the R0375 stage
   of the standard image** — the 547-byte timed guest with no sink
   attached, the PMU block printed once, immediately after that run
-  (ADR-0057 D2's instrument, D6 item 5's placement, `main.c:562–564`). The R-PO ladder is a different stage
+  (ADR-0057 D2's instrument, D6 item 0's convention, `0057:250–254`; the placement `main.c:562–564`). The R-PO ladder is a different stage
   with a different guest binary (`k_guest_image_busy`, 854 bytes) and
   prints no PMU; the evaluation that R0485 `:293–294` and
   `host_profile_after_r0484.md:9–10` cite
@@ -663,7 +672,7 @@ draw, audio and pacing cost on the busy guest, 12 of 135 capacity points,
 split 6/3/3 (R0467's ladder, 2026-09-17, the standard image's R-PO stage —
 not the whole HAL). Establishes [D]: the HAL preserves
 every ownership A–D found and limits none — the blitter's Class B run
-crosses no HAL boundary; Denise's line ceiling is the model's (ADR-0037 D5,
+crosses no HAL boundary except the /KBRST reset's flush item 8 (§3.1); Denise's line ceiling is the model's (ADR-0037 D5,
 ADR-0054 D1), carried to F/G as such; the audio's output queue is ≈ 41 ms
 of OUTPUT slack with no production slack at the sample; the CPU's Class A
 is untouched. Establishes [D]: the keyboard is visible per field where ADR-0034

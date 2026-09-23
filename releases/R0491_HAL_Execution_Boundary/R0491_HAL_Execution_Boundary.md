@@ -21,12 +21,13 @@ use; the join latency unmeasurable until an SMP Bring-Up release). No
 instrument of its own: the figures are earlier captures cited by file and
 line, and counts derivable from the code's constants and R0490's step
 counts. Sources consulted at the line: `guest.c`, `main.c`, `am_fb_rpi4.c`,
-`am_audio_rpi4.h`, `uart0.c`, `kbd_input.c`, `am_sd_rpi4.c`,
+`am_audio_rpi4.h`, `am_audio_rpi4.c`, `uart0.c`, `kbd_input.c`, `am_sd_rpi4.c`,
 `am_storage_rpi4.h`, `boot.S`, `guest_image.h`, `guest_image_busy.h`,
 `am_bus.c`, `am_chipset.c`, `am_machine.c`, `include/aminds/{am_bus.h,
 am_timing.h, am_engine_profile.h}`; ADR-0034 D2/A1,
-ADR-0037 D5, ADR-0044 D1/D2/D3/D5, ADR-0046 D2, ADR-0052 D1/D2/A1,
-ADR-0054 D1, ADR-0056 C-AD1/D1/D2/D7/R-AD3, ADR-0059 D3/A2, ADR-0061 A1;
+ADR-0037 D5, ADR-0044 D1/D2/D3/D5, ADR-0046 D2, ADR-0048, ADR-0052
+D1/D2/A1, ADR-0054 D1, ADR-0056 C-AD1/D1/D2/D7/R-AD3, ADR-0057 D2/D6,
+ADR-0059 D3/A2, ADR-0061 A1;
 the execution document Sec. 5, 6, 6.1, 7, 10, 11, 13, 14, 18.2, 21.1, 23
 and `:1819–1823`; R0485
 E1–E5/§3/§4/§5/§6/§7.15–7.17; R0486 §2/§4/B1/B3/P1; R0487 §3/§4/§5.2–5.3/§8;
@@ -35,9 +36,9 @@ force: Fable, recorded.
 
 ## Gates 1–3 — the analysis
 
-`docs/hal_execution_boundary.md`, revision 10 (revisions 1–9 failed
-attempts 1–9, `docs/gate2_blind_review.md`). Citation pass (DTP-3,
-DTP-6) over revision 10,
+`docs/hal_execution_boundary.md`, revision 11 (revisions 1–10 failed
+attempts 1–10, `docs/gate2_blind_review.md`). Citation pass (DTP-3,
+DTP-6) over revision 11,
 every line re-read at HEAD on 2026-09-23: `boot.S:24–32`, `:88`;
 `guest.c:340–345`, `:737`, `:826`, `:850–854`, `:915`, `:930`; `main.c:1014`,
 `:1263`, `:1696–1701`, `:1952–1962`, `:2116`, `:2192`, `:2262–2266`;
@@ -49,7 +50,7 @@ ADR-0034 `:131–133`; the execution document `:673`, `:713–720`,
 `uart_rtf3_after.txt:211–226`; R0470 `:419`; R0486 `:55`; R0485 §4's loop
 row and `:294`; `PLATFORM_INPUT_MILESTONE_STATE.md:211`, `:216`, `:217`;
 the R0490 captures' line 2; added at revision 3: `main.c:505–551`, `:1136`,
-`:1943`, `:2089–2090`, `:3353/3361/3381`; `am_bus.c:179–180`;
+`:1944`, `:2089–2090`, `:3353/3361/3381`; `am_bus.c:179–180`;
 `am_chipset.c:9062`; `uart_rtf3_after.txt:25`, `:225`, `:226`; R0487
 `:142–143`, `:170–171`, `:281–282`, `:448`; R0485 `:293–294`,
 `host_profile_after_r0484.md:9–10`; R0486 `:54–55`, `:229–231`; R0490
@@ -74,7 +75,7 @@ revision 7: `PLATFORM_INPUT_MILESTONE_STATE.md:243`; `main.c:223–229`,
 `:726–732`, `:957`; ADR-0052 `:56`, `:371`; R0490 `:52–53`;
 `R0463…/uart_boot2_attempt3_written.txt:81`;
 `R0484…/board_sitting_2026-09-22/capture1_workbench_keyboard.txt:7–8`;
-added at revision 8: `main.c:562–564`, `:2392–2404`, `:2961`, `:3194–3203`;
+added at revision 8: `main.c:562–564`, `:2961`, `:3194–3203`;
 `guest.c:366`; `uart_rtf3_after.txt:88–92`; `capture1_workbench_keyboard.txt:3`;
 `R0463…/uart_boot2_attempt3_written.txt:78`; added at revision 9:
 `main.c:313–317`, `:2794`, `:2798`, `:2802–2806`, `:3450`;
@@ -84,7 +85,8 @@ added at revision 8: `main.c:562–564`, `:2392–2404`, `:2961`, `:3194–3203`
 `guest.c:944–1010`; `main.c:1059–1060`, `:1274`, `:1354`, `:1399`, `:1621`,
 `:1983`, `:2003`, `:2013`, `:2783`; `am_storage_rpi4.h:40`; `am_chipset.c:9062`;
 ADR-0057 `:269–271`; ADR-0048 `:73`, `:79–80`; R0485 `:197`; R0490 `:51–53`;
-`R0442…/docs/research_gate0.md:110`.
+`R0442…/docs/research_gate0.md:110`; added at revision 11: ADR-0057
+`:250–254`; `am_bus.c:224`.
 
 ## Gate 2 — blind review
 
@@ -114,8 +116,11 @@ reciprocal's anchor stated with its range); attempt 9 FAIL on revision 9 (2 B / 
 machine state at the 5 s cadence (R0485 §4's own row, dropped by me);
 the L2 figure's provenance swept to three statements plus ADR-0048's
 VideoCore-pinned datasheet NOTE; the medium and shadow in shared state);
-attempt 10 pending on revision 10.
+attempt 10 FAIL on revision 10 (1 B / 5 C / 2 M, all applied — §0/§5's
+"crosses no HAL boundary" now carries §3.1's reset carve-out; the
+`:1943` entry finally corrected in this document, third time recorded);
+attempt 11 pending on revision 11.
 
 ## Status
 
-Revision 10 written 2026-09-23 after attempt 9; attempt 10 pending.
+Revision 11 written 2026-09-23 after attempt 10; attempt 11 pending.

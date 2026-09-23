@@ -337,3 +337,32 @@ M-8 `gov_present_gated` reads `lace`/`lof` (`:1059–1060`), the
 write-through reads `timing.frame` and the quiet predicate (`:2013`, `:1354`).
 
 Revision 10 committed for attempt 10.
+
+## Attempt 10 — verdict FAIL (on revision 10; 1 blocking, 5 conditions, 2 minor; all attempt-9 repairs confirmed, arithmetic and sweeps reproduced)
+
+### Blocking, confirmed and applied in revision 11
+
+| id | finding | verified against | repair |
+|---|---|---|---|
+| B-1 | §0 and §5 said the blitter's run "crosses no HAL boundary — its flush set is machine-internal", contradicting §3.1's reset carve-out (and the state row, which had it right) | `main.c:2224–2225`, R0490 `:676–679` | both sentences carry the carve-out |
+
+### Conditions, all applied
+
+C-1 §3.7's "CIAs touched only through the seams" omitted B5's per-step
+PA1 read (`guest.c:915`). C-2 §3.8's "about the same at its maximum"
+named no comparator — the busy guest's 34 % stated. C-3 the release
+document's `:1943` — recorded as repaired at attempts 7 and 9, never
+actually changed in that file — now `:1944` (verified by grep after the
+edit); the stale `:2392–2404` entry struck. C-4 ADR-0048, ADR-0057 and
+`am_audio_rpi4.c` added to both source lists. C-5 "every image prints
+the PMU" is ADR-0057 D6 item 0 (`:250–254`), not item 5; the placement is
+`main.c:562–564` alone.
+
+### Minor, all applied
+
+M-1 the I-KB2 quotation restored to the source's order. M-2 §3.3's RAW/WAR
+sentence re-scoped as corroboration for the DMA-side data; the structural
+argument (one caller of `am_chipset_audio_output`, `am_bus.c:224`) made
+the load-bearing one.
+
+Revision 11 committed for attempt 11.
