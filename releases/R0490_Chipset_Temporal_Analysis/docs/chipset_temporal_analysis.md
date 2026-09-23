@@ -370,7 +370,8 @@ claims and `dma_slot_taken`. Observation: **every participant of the same
 clock** (R0485 §3 stages a, h–l; the CPU's grant test). Slack: **zero**
 [D]. Density: every clock. Deferrability: none — it *is* time
 *(historical: the beam and the slot grid are Agnus's)*.
-Parallelizability: none. Synchronisation requirement: it is the
+Parallelizability: none *(historical: there is one beam)*. Synchronisation
+requirement: it is the
 synchronisation — every other participant's clock is read from it.
 **Class A.** Worst-case risk of touching it: the whole machine's
 determinism. This is
