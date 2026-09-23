@@ -61,7 +61,10 @@ list below is the hits that also carry a presentation word (`row`, `line`,
 `write`, `lace`, `interlace`, `progressive`) in the display-relevant files
 (ADR-0040/0044/0049/0052/0056/0058/0059, `am_fb_rpi4.c/.h`, `main.c`,
 `am_display_sink.h`, `am_chipset.h`, the spelling check, the R0461 test,
-CLAUDE.md, the state file) — 114 lines — plus the broad-term hits outside
+CLAUDE.md, the state file) — 114 lines when `x2` is taken as the record's
+regex `\bx ?2\b` AND the typographic `×2`/`× 2` of the ADRs (112 without
+the typographic form, 106 with `x2` literal only — attempt 19 M-2; the
+dispositions below cover the union) — plus the broad-term hits outside
 those files, dispositioned as classes at the end. A2's own text
 (`0058:400` onward) is excluded from the hit list, since it is the
 amendment.
@@ -80,6 +83,7 @@ different "double" or "312").
 | line | text | disposition |
 |---|---|---|
 | 20 | header Amends: A1.6 "the tear residual's row count, which doubles" | AMENDED (rev 8) — LACE-clear statement; A2.D1 |
+| 201–211 | D4: "The reading is the R-PO stage … Its two sinks are replicas of the shipped one (Amends, above). Any drawing configuration — `+fbeff`, `+lut`, `+lut+audio` …" | AMENDED (rev 20) — the header's over-broad premise restated in D4; reached by nothing but a whole read of this ADR's body, now on the end-to-end list (attempt 19 B-1) |
 | 26–29 | header: "the R-PO stage does not draw through the shipped sink, and `+lut+audio` … runs through `lut_on_line`" | AMENDED (rev 16) — the first clause over-broad when ratified: five R-PO readings draw through `&g_fb_sink` (`main.c:3106/3108/3261/3269/3289`); the `+lut+audio` clause true; corrected in place at Gate 3 (attempt 15 B-1); a reading find, not a term find |
 | 53, 55 | "A PAL lores pixel is square" — Commodore's quotation | UNAFFECTED — a source, quoted; the machine's lores pixel on the tube is square when progressive |
 | 84 | "he chose square pixels, 640 × 512" | HISTORY — Francesco's R0461 choice |
@@ -129,6 +133,7 @@ different "double" or "312").
 
 | line | text | disposition |
 |---|---|---|
+| am_fb_rpi4.h:142–143 | `am_fb_rpi4_flip`'s contract "present the field" | AMENDED under (b) (rev 20) — under LACE a flip presents a woven pair; the flip's UNIT changes (attempt 19 C-3). `:9–10`, `:134–137` are R0444-stale but not falsified by A2; `:103–110`, `:177–188` survive |
 | am_fb_rpi4.h:91–94 | "the governor toggles it each field and the flip presents the other half" — the header twin of `am_fb_rpi4.c:616–617`; "each field" wraps `:92–93` | AMENDED (rev 19) — false under either option under LACE; re-derived at Gate 3 (attempt 18 B-1). Found by a two-line-window re-run of the cadence family, which also returns `0052:384–385` and `0056:1416–1417`, both already here |
 | am_fb_rpi4.h:35–36 | "the standard PAL display WINDOW, doubled vertically: 640 x 512" | AMENDED (rev 9) — annotated at Gate 3 with `:45–49` |
 | am_fb_rpi4.h:45–49 | "Vertical is x2 — each window line drawn to two rows … square" | AMENDED — annotated at Gate 3 |
@@ -227,7 +232,7 @@ UNAFFECTED; `include/aminds/am_engine_profile.h:6` "busy + physical output
 | src/hal/rpi4/am_audio_rs_window.h:26–29 | "The controller samples after the field's compute and its flip … q_dl removes that term by construction" | AMENDED (rev 12, corrected rev 13) — the shipped comment of A3.1's statement; under (b) the gated field has no flip, so the sample is EARLIER by the missing work: raw `fill` and `rs_step` alternate (5–21 units), `q_dl` does not — the missing work is the late-sampling term with the opposite sign and cancels in `q_dl` by construction, so A3.5's `q_dl_dmax5` zones (`:31–35`) stand; rev 12 said the opposite (attempt 12 B-1); annotated at Gate 3 |
 | 0052:48 | D1 "makes the display's refresh (typically 60 Hz) the time authority" (lock-to-display, rejected) | UNAFFECTED |
 | 0052:569–573, :590–592; state :105, :106 | A1.6's triggers "a streak reappearing" and "a tear observed at the frame boundary" | AMENDED under option (a) only (rev 19) — under (a) with LACE both would fire on designed behaviour; re-worded at Gate 3 to the LACE-clear display; under (b) they stand (attempt 18 C-1) |
-| state :241 | R0475's Gate 3 row repeating `gov_prime`'s "has just left back_parity = p ^ 1" premise | HISTORY — evidence of the day; the live comment `main.c:2156–2163` is the amended site (attempt 18 C-2) |
+| state :241 | R0475's GATE 4 first-sitting row (2026-09-20) repeating `gov_prime`'s "has just left back_parity = p ^ 1" premise | HISTORY — evidence of the day; the live comment `main.c:2156–2163` is the amended site (attempt 18 C-2) |
 | 0052:65–66, :81, :85–86, :146–147 | "double buffering to remove the tearing", "only tear-freeness is [affected]", "double buffering removes tearing", "a tear-free flip" | AMENDED under option (a) only (rev 18) — a SEVENTH class, TEAR-FREENESS (attempt 17 B-2): family 1's `doubl` matched `:65` and `:85` but the presentation-word filter lacked `tear`, `draw`, `scan-out`; the end-to-end read of `:56–75` had them and did not disposition them. Under (b) all four stand |
 | 0024:732, am_sd_rpi4.h:510, state :186 | "flips the relation" (E-clock), an EMMC clock in Hz, an ADR-0034 ledger row | NOT RELEVANT |
 | 0058:136 | BT.601 "13.5 MHz for a 4:3 picture" | NOT RELEVANT — the sampling standard D2 cites |
@@ -253,7 +258,7 @@ filter matched on its first clause (`0052:73`). Those are found by reading
 the ARTEFACTS the amendment changes (the sink, the governor's per-field
 function, the frozen test, ADR-0052's D2/A1) end to end, which this record
 now also claims to have done for: `am_fb_rpi4.c:553–650`, `main.c:1018–1100`
-and `:2150–2170`, `am_fb_rpi4.h` whole (added at rev 19), `test_display_window.c` whole, ADR-0052 D2 (`:56–75`), A1
+and `:2150–2170`, `am_fb_rpi4.h` whole (added at rev 19), ADR-0058's own ratified body `:1–399` whole (added at rev 20 — its R-PO statements are `:24–32`, `:201–211`, `:235`, `:327–333`, `:396`), `test_display_window.c` whole, ADR-0052 D2 (`:56–75`), A1
 (`:320–345`), A1.3 (`:436–446`), A1.6 (`:576–590`), D6 C4 (`:220–236`).
 
 ## The wrapped-phrase run, added at revision 19
@@ -263,10 +268,14 @@ line (`am_fb_rpi4.h:92–93`, "each ⏎ field"). A two-line-window run over the
 whole scope for the phrases `each/every/per ⏎ field`, `tear ⏎ free`, `two ⏎
 rows`, `each ⏎ window`, `once ⏎ per`, `one ⏎ field`, `per ⏎ pair` (the
 first word at a line's end, the second at the next line's start after any
-comment prefix) returns 18 wrapped hits. Four are presentation statements
+comment prefix) returns 22 wrapped hits (this said 18 at revision 19: four `src/machine/`
+hits were dropped from the count — `am_timing.c:33` "toggled once ⏎ per
+line", `am_chipset.c:1243` "the one ⏎ field both sources agree about",
+`:6799` "evaluated ONCE ⏎ per word", `:9853` "true exactly once ⏎ per line"
+— all NOT RELEVANT; attempt 19 C-1). Four are presentation statements
 and all four are already dispositioned above: `am_fb_rpi4.h:92–93`,
-`0052:384–385`, `0056:1416–1417`, `0044:208–209`. The other fourteen are
-POTGO (`0033:513`), keyboard (`0034:788`, `:805`, `kbd_input.c:107`), the
+`0052:384–385`, `0056:1416–1417`, `0044:208–209`. The other eighteen are
+the four `src/machine/` hits above, POTGO (`0033:513`), keyboard (`0034:788`, `:805`, `kbd_input.c:107`), the
 blitter (`0036:1088`), the timing model (`0040:455`, `test_agnus_skeleton.c:194`,
 `test_interlace_timing.c:1172`), SD (`0059:1513`), the disk slot sequence
 (`am_chipset.h:2456`), the guest rewind (`guest.c:903`), `gov_prime`'s

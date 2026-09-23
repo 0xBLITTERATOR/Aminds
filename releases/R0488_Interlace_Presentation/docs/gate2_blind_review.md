@@ -381,3 +381,21 @@ C-1 under (a) only, A1.6's two triggers ("a streak reappearing", "a tear
 observed at the frame boundary", `0052:569–573`, `:590–592`, register
 `:105`/`:106`) re-worded at Gate 3 to the LACE-clear display. C-2 state
 `:241` dispositioned HISTORY. M-1 "five" ADR-0052 header items.
+
+## Attempt 19 — verdict FAIL (on revision 19; ≈ 265 citations checked; the capture rebuilt and reproduced byte-for-byte; families 2 and 3 at 35 / 14, family 1 at 112 by the literal regex; the AHRM sweep at 50)
+
+### Blocking, both confirmed and applied
+
+| id | finding | verified against | repair |
+|---|---|---|---|
+| B-1 | this ADR's D4 `:207–211` restates the header's over-broad R-PO premise ("its two sinks are replicas … any drawing configuration — `+fbeff`, `+lut`, `+lut+audio`"); reached by nothing — the ADR's own body was not on the end-to-end list | `0058:201–211`; the five `&g_fb_sink` draws | in the Amends beside `:26–29`; the body read whole and its R-PO statements enumerated |
+| B-2 | option (a) said nothing about the single-buffer fallback, where "both halves" has no referent and a literal `+ height·pitch` writes past the allocation | `am_fb_rpi4.c:471`, `:621–624`, `:492`; D7 `:318–322` | (a) now states one store into the one buffer on that branch, the flip a no-op, one field of comb at LACE transitions; D7's fallback gains it under (a) too |
+
+### Conditions and minors, all applied
+
+C-1 the wrapped run's count corrected to 22 (four `src/machine/` hits, NOT
+RELEVANT). C-2 an (a)-side residual R-IP2 with owner and trigger, in A2.4
+and R-VID1. C-3 `am_fb_rpi4.h:142–143` "present the field" amended under
+(b) — the flip's unit. M-1 `:241` named as the Gate 4 first-sitting row.
+M-2 family 1's count qualified by the `x2`/`×2` spelling. M-3 `0052:579`,
+`:582`.

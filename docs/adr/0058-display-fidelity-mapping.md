@@ -401,12 +401,12 @@ choices of the platform layer, none of them machine behaviour.
 
 ## Amendment A2 (R0488) — Interlaced fields are woven into the 512 rows; Residual D6.3's trigger has fired
 
-> **PROPOSED 2026-09-22, revision 19 after eighteen blind Gate 2 attempts (FAIL
+> **PROPOSED 2026-09-22, revision 20 after nineteen blind Gate 2 attempts (FAIL
 > 2 B / 8 C / 5 M; 3 B / 6 C / 8 M; 3 B / 5 C / 4 M; 2 B / 4 C / 5 M; 2 B /
 > 5 C / 3 M; 1 B / 4 C / 3 M; 2 B / 4 C / 3 M; 2 B / 6 C / 4 M; 1 B / 2 C /
 > 3 M; 1 B / 2 C / 4 M; 3 B / 2 C / 5 M; 1 B / 5 C / 6 M; 1 B / 2 C / 6 M;
 > 2 B / 1 C / 3 M; 2 B / 3 C / 1 M; 2 B / 2 C / 2 M; 2 B / 1 C / 1 M; 2 B /
-> 2 C / 1 M — all
+> 2 C / 1 M; 2 B / 3 C / 3 M — all
 > verified and applied; the revision number is authoritative here and the
 > release document and R-VID1 repeat it).
 > Awaiting Francesco's ratification (§6.3), with ONE choice that is his
@@ -457,7 +457,16 @@ choices of the platform layer, none of them machine behaviour.
 > `main.c:3106`, `:3108`, `:3261`, `:3269`, `:3289` — and the replicas are the stage's
 > OTHER sinks — corrected in place at Gate 3 with this note; the live
 > register's replica row `PLATFORM_INPUT_MILESTONE_STATE.md:102` gains the
-> same sentence), **ADR-0052 D2**'s 2026-09-12 annotation (*"horizontally 1:1 and
+> same sentence), **and this ADR's own D4 `:207–211`** (*"Its two sinks are
+> replicas of the shipped one (Amends, above). Any drawing configuration —
+> `+fbeff`, `+lut`, `+lut+audio` — that does not implement the crop yields a
+> VOID reading"*: the same over-broad premise, restated — the stage's
+> drawing configurations also include `+fb`, `+fb+audio`, `busy+output`,
+> `+pacing(capacity)` and `paced` through the shipped sink, which implement
+> the crop by construction; corrected in place at Gate 3; this ADR's own
+> ratified body `:1–399` was read whole for this at revision 20 — attempt 19
+> B-1 — and `:24–32`, `:201–211`, `:235`, `:327–333`, `:396` are its R-PO
+> statements, the others already dispositioned), **ADR-0052 D2**'s 2026-09-12 annotation (*"horizontally 1:1 and
 > vertically doubled"*, `0052:58–60`, and its `:63` *"the per-field clean's
 > own figure"* under (b) — one of the five ADR-0052 items this
 > ADR's header already amends; LACE-clear; annotated in place at Gate 3),
@@ -606,7 +615,12 @@ choices of the platform layer, none of them machine behaviour.
 > `am_fb_rpi4.h:91–94` (*"the governor toggles it each field and the flip
 > presents the other half"* — "each field" wraps across `:92–93`, which is
 > why the line-based cadence grep missed it; the header was not on the
-> end-to-end read list either, and now is — attempt 18 B-1). In place, to be annotated at Gate 3: `include/aminds/
+> end-to-end read list either, and now is — attempt 18 B-1) and, under (b),
+> the same header's `am_fb_rpi4_flip` contract `:142–143` (*"present the
+> field"*: under LACE one flip presents a half holding a woven PAIR —
+> A2.D3 (b)'s "every rule about WHAT a flip presents is untouched" names
+> A1.1, the clean before the post and R0456's guarantee, and this
+> statement of the flip's UNIT is the one it changes — attempt 19 C-3). In place, to be annotated at Gate 3: `include/aminds/
 > am_display_sink.h:60–64` (the named rework); `src/hal/rpi4/am_fb_rpi4.h:35–36`
 > (*"doubled vertically: 640 x 512"*) and `:45–49`;
 > `src/hal/rpi4/main.c:1023–1025` (`gov_present_and_track`'s header, *"the
@@ -618,8 +632,9 @@ choices of the platform layer, none of them machine behaviour.
 > whose stated premise — "has just flipped to p" — is false on a gated field
 > under option (b) while its conclusion, `back_parity == last_flip_parity ^
 > 1`, still holds; the comment is re-derived — the register's R0475 Gate 3
-> row `PLATFORM_INPUT_MILESTONE_STATE.md:241` repeats that premise as
-> evidence of the day and is HISTORY, not amended);
+> row `PLATFORM_INPUT_MILESTONE_STATE.md:241` — "R0475 GATE 4, FIRST
+> SITTING" — repeats that premise as evidence of the day and is HISTORY,
+> not amended);
 > `src/hal/rpi4/am_fb_rpi4.c:557–559` (*"Progressive for now — interlace
 > field alternation reaches rows at the pacing release"* — superseded by
 > A2.D1, the comment re-derived), `:580–582` (*"rows 2·(vpos − 44) and +1,
@@ -851,7 +866,7 @@ and 392 across a commit on the Workbench (`capture2_…txt`, t=140 s), i.e.
 under two lines; the widest on the whole record is the Copper-held step of
 68,241 CCK ≈ 300 lines (this amendment's conversion, 68,241 / 227; ADR-0052
 A1.6 / G3-F1 state it as *"about 300 rows"* before R0461 and *"about 600
-rows"* after, `0052:578–584`;
+rows"* after, `0052:579` and `:582`;
 `PLATFORM_INPUT_MILESTONE_STATE.md:106`), dissolved by R0458 for the
 Kickstart boot only — see the residual below; lines 0–1 may be published
 before the latch and are outside the window; every window line is published inside its own
@@ -884,6 +899,15 @@ other, and each half would show its other parity's rows stale. Two ways out:
 
 - **(a) Write each laced line to BOTH halves at its parity row; flip per
   field as today.** Each field appears as soon as it is drawn (50 Hz).
+  **On the single-buffer fallback** (`double_buffered == 0`,
+  `am_fb_rpi4.c:471`, `:621–624`: `back_off` is 0 and there is no second
+  half — the allocation may be exactly `height` rows) the second store is
+  NOT made: one store at the parity row into the one buffer, the flip a
+  no-op as today, and the picture combs for one field at each LACE
+  transition exactly as under (b) on that branch — stated so that "both
+  halves" has a referent on every branch and a literal implementation
+  cannot write past the allocation *(revision 20: attempt 19 B-2)*; D7's
+  fallback branch gains this sentence under (a) as it gains (b)'s.
   **Cost:** the per-field stores are 256 × 640 × 2 = 327,680 — D4's figure,
   unchanged in count but not in reason (two halves, not two rows); the clean
   and the flip stay per field. **What it gives up:** ADR-0052 A1.1's ratified
@@ -1043,7 +1067,12 @@ cannot test (A2.2).
   Historical Validation's presentation criteria, when written, are the
   expected source); **C-IP2** — the one-line exposure of the
   boundary `lace` read (A2.D2; trigger: a program observed writing LACE in
-  that window). Both triggers are carried in R-VID1.
+  that window); and, **under option (a) only, R-IP2** — laced content is
+  presented with the stale-row / tear class G4T-F1 re-opened by design
+  (owner: Platform Output; trigger: a streak or tear observed on a LACED
+  display, or a fidelity objective that names tear-freeness for laced
+  content — the two A1.6 triggers keep the LACE-clear display); under (b)
+  R-IP2 does not exist. All triggers are carried in R-VID1.
 - **F-IP1** (owner: Platform Output): leg 1 sourced, leg 2 derived from
   node02CD with node018A's premise; the host figure (ratio 1.52) is a
   self-consistency check of model and demo, not a corroboration of the
