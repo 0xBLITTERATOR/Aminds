@@ -31,9 +31,10 @@ Fable, recorded.
 
 ## Gates 1–3 — the analysis
 
-`docs/parallelism_candidates.md`, revision 8 (revisions 1–7 failed
-attempts 1–7, `docs/gate2_blind_review.md`). Citation pass (DTP-3,
-DTP-6, DTP-9) over revision 8: every line above re-read at HEAD on 2026-09-23; the per-blit
+`docs/parallelism_candidates.md`, revision 9 (revisions 1–7 failed
+attempts 1–7; revision 8 PASS WITH CONDITIONS at attempt 8, applied as
+revision 9 — `docs/gate2_blind_review.md`). Citation pass (DTP-3, DTP-6,
+DTP-9) over revision 9: every line above re-read at HEAD on 2026-09-23; the per-blit
 arithmetic recomputed from the printed inputs (823 ms / 250 frames; 99.08
 blits; 28.7 steps × 13.32 clocks); added at revision 3: R0490 `:237–252`,
 `:513–515`, `:790–792`, `:929`; R0487 `:236–242`; R0485 `:299–300`,
@@ -43,7 +44,10 @@ blits; 28.7 steps × 13.32 clocks); added at revision 3: R0490 `:237–252`,
 R0491 §3.2; `am_chipset.c:5342`; `am_bus.c:220–221`; `run_guest_perf.c`;
 added at revision 6: R0490 `:510–513`; ADR-0048 `:30–31`; added at
 revision 7: R0490 `:196`; ADR-0048 `:26–30`; added at revision 8: R0490
-`:258–270`; `host_profile_after_r0484.md:55`; R0492 `:216–218`, `:387`.
+`:258–270`; `host_profile_after_r0484.md:55`; R0492 `:216–218`, `:387`;
+added at revision 9: R0490 `:503–508`, `:556–557`, `:585`;
+`2026-09-21_performance_evaluation.md:20–27`; `am_chipset.h:2852`;
+`PLATFORM_INPUT_MILESTONE_STATE.md:212`.
 
 ## Gate 2 — blind review
 
@@ -68,9 +72,32 @@ DRAM traffic" survived in §1's table with an [M] tag; the hand-off still
 said "the two D candidates"; audio's precondition now names the profiled
 run with a sink the mix needs); attempt 7 FAIL on revision 7 (1 B / 3 C / 6 M, all applied — §0 stated
 ADR-0048's unmeasured cause as fact where §1 and §2.4 hedged it; `den_flush`
-IS isolated at 1.3 % host, its per-invocation share is not); attempt 8
-pending on revision 8.
+IS isolated at 1.3 % host, its per-invocation share is not); attempt 8 PASS WITH CONDITIONS on revision 8 (nothing blocking; 2 C /
+5 M, applied as revision 9 — the host→board proxy carried as 5.2–6.1, the
+post-R0484 pair giving the upper end; the WAR direction that bears on an
+already-fetched source range is blt → X, none on heavy; the slot COUNT,
+not the sequence, is known at BLTSIZE).
+
+## Gate 5 — FROZEN 2026-09-23
+
+Research release, no `src/` change (verified: `git diff 673a97e4^..HEAD
+-- src` is empty), no ADR touched, no board step. What it establishes is
+in `docs/parallelism_candidates.md` §4; what it hands to H and I is at its
+end. Eight blind attempts, seven FAIL. The classification moved twice
+under review — the presentation worker from C to D (ADR-0037's lifetime
+contract; ADR-0048's measured regression) and audio's cross-core form
+from E to D (its deferrable mass bounded only above, part of it never
+profiled) — and the blitter's per-blit arithmetic was wrong by 4× in
+revision 1 (the host window is 250 frames). What did not move: no Class
+C anywhere; the blitter's cross-core form the one machine-side candidate
+with a computed expected-case gain (≈ 9–10 % of the heavy phase before the
+landing) and a bounded worst case; no candidate an implementation
+recommendation on this evidence. Failures after revision 2 were the
+DTP-9 classes — mirrors lagging a reclass (three times on the D count),
+tags, and one estimate stated as fact — caught in eight attempts.
 
 ## Status
 
-Revision 8 written 2026-09-23 after attempt 7; attempt 8 pending.
+**FROZEN 2026-09-23.** Next: Research Release H (the determinism and
+synchronisation proof — the adversarial pass on the two supported D
+candidates and the §12 obligations).

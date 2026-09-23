@@ -200,3 +200,18 @@ hand-off phrase "the one Class C candidate" (`:387`) disposed of as F's
 loose prose, corrected by F's §2.3.
 
 Revision 8 committed for attempt 8.
+
+## Attempt 8 — verdict PASS WITH CONDITIONS (on revision 8; nothing blocking; 2 conditions, 5 minor; all attempt-7 repairs confirmed in every mirror; arithmetic reproduced)
+
+| id | finding | verified against | repair (revision 9) |
+|---|---|---|---|
+| C-1 | the ≈ 5.2 host→board proxy is the pre-R0481 evaluation's; the post-R0484 pair (823 ms host per 250 frames vs ≈ 5,050 ms board at ratio ≈ 0.99) gives ≈ 6.1 — the board figures understated ≈ 18 % | `2026-09-21_performance_evaluation.md:20–27`; `capture3_demo.txt:3`; state file `:212` | the proxy carried as 5.2–6.1; per blit 20–24 µs, ≈ 10–12 % of a core, audio 0.7–0.85 µs, 3.5–21× |
+| C-2 | the WAR direction that bears on an already-fetched source range is blt → X (R0490's own "source half"), none on heavy — the sentence looked for cpu → blt in the WAR table | R0490 `:503–508`, `:585` | the three halves stated: D-range unrecorded; not-yet-fetched inseparable from RAW; already-fetched none on heavy |
+| M-1 | "third Class D" vs "second worker candidate" | §0 | ordinal clarified |
+| M-2 | the obtained-slot SEQUENCE is not knowable at BLTSIZE — the COUNT per word is (`:556–557`) | R0490 | corrected; F-D4's independence stated |
+| M-3 | the hand-offs' 0.2 subtracted as host points without its unit; the Denise analogue's 2.3 % `busy` omitted | R0486 `:54–55` | both stated |
+| M-4 | the 3.9 µs host figure tagged [I] in the analysis, [E] in the mirrors — it is [D]; the board conversion [E] | brief §19 | [D] host / [E] board in all three |
+| M-5 | `am_chipset.h:2852` opens the borrowed-pointer sentence | the header | `:2852–2859` |
+
+Revision 9 is the frozen text. Eight attempts; seven FAIL; the eighth
+PASS WITH CONDITIONS, applied.
