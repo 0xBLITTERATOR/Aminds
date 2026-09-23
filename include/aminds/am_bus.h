@@ -177,7 +177,8 @@ typedef enum am_bus_width {
  * third class is R0408, ADR-0024 Decision 1) - the region model F-8
  * promised:
  *
- *   - ARBITRATED: the cycle contends for the CPU's even slot (H-3)
+ *   - ARBITRATED: the cycle contends for the CPU's even slot (H-3; or
+ *     the one odd slot a nasty-off blitter released - C-BL22, R0496)
  *     exactly as R0352 built it, and costs its two CCK once granted.
  *     Chip RAM, slow RAM, and the custom-register window by inference
  *     H-M7.

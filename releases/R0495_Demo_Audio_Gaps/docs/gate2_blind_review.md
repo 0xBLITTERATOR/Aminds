@@ -35,3 +35,30 @@ bus-cycle count over the 7581 window is 275 (the session's pass), the
 review wrote 278; the rate is 5.3 either way.
 
 Errata committed 2026-09-23; a confirming attempt 2 follows.
+
+## Attempt 2 — the errata as committed at `9f08eaba` (2026-09-23, blind Opus) — FAIL
+
+The unit endorsed a second time; the decision text and the code confirmed
+to agree; every primary and cross-check citation verified as carrying its
+claim. FAIL because the session's attempt-1 "applied" column was false for
+E-C6's `am_chipset.h` half — the batch that wrote it aborted on a mismatched
+anchor before the write, and the session read the failure as another
+file's (DTP-9, the exact failure, this time the session's own) — and
+because D7's body carried no annotation while A2.2's heading claimed one.
+
+| # | finding | verified | applied |
+|---|---|---|---|
+| B-1 | `am_chipset.h` ~3110–3121 still "ONE CALL SITE … not reported … ONLY at CPU-eligible" | `git show 9f08eaba -- include/aminds/am_chipset.h` empty; grep | both paragraphs replaced; grep for the three phrases returns 0 |
+| B-2 | `am_chipset.h` ~2987 "EVEN slots only" | grep | replaced |
+| B-3 | D7 unannotated at `:87–89`, `:642–643`, `:652`, `:678` (R-4), `:687–688`, `:903`; A2.2's heading said "amended in place" | read | five `*[Amendment A2 …]*` marks in the A1 precedent's shape plus the R-4 note and the `:903` note; heading corrected; the D7-A2.n / A2.n label collision named |
+| C-1 | `AM_SLOT_CPU_ELIGIBLE`'s "one place" block silent on the exception | read | the arbiter's rule stated there: the macro OR `am_chipset_blitter_released()`, the exception in one bus site |
+| C-2 | ground (b) borrowed F-13 without saying R0411 adjudicated it for Figure 6-9 | `CUSTOM_CHIPSET_MILESTONE_STATE.md` "the outlier LOST" | restated: (b) shows only that the labels are not a physical phase; the deviation rests on (a) and (c) |
+| C-3 | no C-BL22 row in the live register; R-AUD1's V1 clause still "1,967" | read | row added to `PLATFORM_INPUT_MILESTONE_STATE.md`; the clause restated as 0–40 CCK |
+| C-4 | the two closed C-BL2 rows' trigger column lacked A2's second trigger | read | appended |
+| M-1 | `am_chipset.h` ~1709–1717 (sprite claim "never" defers) and `am_bus.h:180` ("even slot") | read | one clause each |
+| M-2 | `blt_tick` block item 6 silent on clause (iii) | read | sentence added |
+| M-3 | "275 bus cycles" — the window boundary | re-derived: 275 to the store's first clock, 278 through it | boundary named in the ADR and the record |
+| M-4 | the variant patches carried scratchpad paths; A2.5's `:1454–1491` vs `:1454–1495`; the label collision | `patch -p1 --dry-run` | re-emitted with `a/`/`b/` labels and dry-run applied clean against `a2e57586`; line range and labels fixed |
+
+Attempt 3 follows, on the three B rows and the mirror check.
+

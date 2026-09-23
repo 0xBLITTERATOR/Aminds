@@ -1,5 +1,5 @@
---- /tmp/claude-1000/-home-francesco-projects-Aminds/bb2d4b3e-4dd7-4fbc-bae5-1b9bacf30f9a/scratchpad/r0495/base_am_bus.c	2026-09-23 23:33:27.712951741 +0200
-+++ /tmp/claude-1000/-home-francesco-projects-Aminds/bb2d4b3e-4dd7-4fbc-bae5-1b9bacf30f9a/scratchpad/r0495/v2/src/machine/am_bus.c	2026-09-23 22:53:53.617962432 +0200
+--- a/src/machine/am_bus.c
++++ b/src/machine/am_bus.c
 @@ -280,7 +280,7 @@
       * the machine, and a call per iteration is a real cost on the
       * bare-metal target.
@@ -17,8 +17,8 @@
              }
              AM_ENGINE_PROF_BEGIN(CCK, 1u) /* class 1: the grant loop inside an instruction */
              status = enter_one_cck(bus, storage);
---- /tmp/claude-1000/-home-francesco-projects-Aminds/bb2d4b3e-4dd7-4fbc-bae5-1b9bacf30f9a/scratchpad/r0495/base_am_chipset.c	2026-09-23 23:33:27.712951741 +0200
-+++ /tmp/claude-1000/-home-francesco-projects-Aminds/bb2d4b3e-4dd7-4fbc-bae5-1b9bacf30f9a/scratchpad/r0495/v2/src/machine/am_chipset.c	2026-09-23 22:53:53.617962432 +0200
+--- a/src/machine/am_chipset.c
++++ b/src/machine/am_chipset.c
 @@ -7394,23 +7394,30 @@
      if (chipset->blt_busy == 0u) {
          chipset->blt_cpu_denied = 0u;
@@ -61,8 +61,8 @@
          }
      }
  
---- /tmp/claude-1000/-home-francesco-projects-Aminds/bb2d4b3e-4dd7-4fbc-bae5-1b9bacf30f9a/scratchpad/r0495/base_am_chipset.h	2026-09-23 23:33:27.716951757 +0200
-+++ /tmp/claude-1000/-home-francesco-projects-Aminds/bb2d4b3e-4dd7-4fbc-bae5-1b9bacf30f9a/scratchpad/r0495/v2/include/aminds/am_chipset.h	2026-09-23 22:53:53.617962432 +0200
+--- a/include/aminds/am_chipset.h
++++ b/include/aminds/am_chipset.h
 @@ -2524,6 +2524,7 @@
      uint8_t  blt_claimed;
      uint8_t  blt_step_kind;

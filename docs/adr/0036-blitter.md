@@ -86,7 +86,7 @@ another fixed-slot channel:
    > blitter > 68000 (F-BL10, node012B: "The lowest priorities are
    assigned to the blitter and the 68000, in that order"), and BLTPRI = 0 makes the
    blitter release one CPU-eligible slot after the 68000 has been
-   "unsatisfied for three consecutive memory cycles" (node012B, the
+   "unsatisfied for three consecutive memory cycles" (node012B, the *[Amendment A2 (R0495/R0496), RATIFIED 2026-09-23: superseded — the count is over COLOUR CLOCKS and the release is the next OPEN slot at either parity, which the 68000 takes (C-BL22); see the end of this document.]* the
    BLS* pin of node023B). No engine so far has had a decision to make
    about the CPU.
 3. **It writes memory at a program-chosen address stream** — the second
@@ -641,7 +641,7 @@ loop (`am_bus_cpu_cycle`, the `steal_wait++` branch: a pending
 ARBITRATED access at a CPU-eligible slot, refused by a claimant). The
 CPU-eligible slots are the even CCKs (H-3; `AM_SLOT_CPU_ELIGIBLE`), so
 "three consecutive memory cycles" means three consecutive
-CPU-eligible slots.
+CPU-eligible slots. *[Amendment A2 (R0495/R0496), RATIFIED 2026-09-23: superseded — the count is over COLOUR CLOCKS and the release is the next OPEN slot at either parity, which the 68000 takes (C-BL22); see the end of this document.]*
 
 Mechanism, two halves and one arrow between them:
 
@@ -650,7 +650,7 @@ Mechanism, two halves and one arrow between them:
   `am_chipset_note_cpu_denied(chipset)`, which sets `blt_cpu_denied` :=
   1. Nothing else in the bus changes: the CPU still asks the same way,
   the loop still calls `enter_one_cck` per denial. An odd-slot wait
-  (`waits++`) is the grid, not a refusal, and is not reported. **This is
+  (`waits++`) is the grid, not a refusal, and is not reported *[Amendment A2 (R0495/R0496), RATIFIED 2026-09-23: superseded — the `waits++` branch reports too; the count is over COLOUR CLOCKS and the release is the next OPEN slot at either parity, which the 68000 takes (C-BL22); see the end of this document.]*. **This is
   an inversion of ADR-0015's arrow, and is argued as one** (*B7b*): the
   pull model flows chipset → bus (the bus reads recorded facts through
   const inline predicates); this setter is the first bus → chipset write
@@ -676,6 +676,7 @@ Mechanism, two halves and one arrow between them:
   the threshold 3 (this decision named no bound; an unbounded u8 would
   wrap and make the yield after a mid-blit BLTPRI clear depend on the
   wrap phase, §7.2); R-4 — the monitor runs at every CPU-eligible CCK
+  *[Amendment A2 (R0495/R0496), RATIFIED 2026-09-23: R-4's first clause amended — the monitor runs at EVERY colour clock; its second clause, above the gate, stands, and the RELEASE runs below the gate (A2.2 clause i).]*
   while a blit exists, including while the BLTEN/DMAEN gate is shut
   (D5's pause is about steps), so the denial flag cannot survive a pause
   as stale state; it claims nothing either way.* If BLTPRI = 0 and `blt_deny_count` ≥ 3: the
@@ -686,7 +687,7 @@ Mechanism, two halves and one arrow between them:
 Result under continuous contention with BLTPRI = 0: the blitter holds
 three consecutive CPU-eligible slots the CPU asked for, then yields the
 fourth — the 68000 obtains one access per four even CCKs, every odd
-slot still going to the blitter. With BLTPRI = 1 it never yields
+slot still going to the blitter *[Amendment A2 (R0495/R0496), RATIFIED 2026-09-23: superseded — the count is over COLOUR CLOCKS and the release is the next OPEN slot at either parity, which the 68000 takes — one access per FIVE colour clocks (C-BL22); see the end of this document.]*. With BLTPRI = 1 it never yields
 (node002F). The denial is counted whoever caused it (Copper or
 bitplanes included): "the 68000 is unsatisfied" is a statement about
 the CPU, and the release is the blitter's response to it. Convention
@@ -900,7 +901,7 @@ chipset struct's scalars and step the machine by colour clocks):
 5. **Contention**: a CPU loop with the bus trace on, against (a)
    BLTPRI = 1 — every even slot of the blit's span in `steal_wait`,
    the CPU access lands after the blit; (b) BLTPRI = 0 — the
-   one-in-four pattern of D7; (c) an odd slot taken by a sprite fetch
+   one-in-four pattern of D7 *[A2: the one-in-five pattern of D7 as amended]*; (c) an odd slot taken by a sprite fetch
    (`dma_slot_taken`) — the blit delayed one CCK, the sprite fetch
    untouched; (d) display DMA on — bitplane slots skipped by the
    blitter, the total blit time lengthened by exactly the claimed
@@ -1495,7 +1496,7 @@ recorded in full in `releases/R0495_Demo_Audio_Gaps/docs/gate0_research.md`:
    A2.1 (the unit), where it agrees with the source; it is NOT a ground
    for A2.3, where the source is not silent (Family B) *[E-B4]*.
 
-### A2.2 — The decisions (D7 and C-BL2 amended in place; ADR-0015 D4 amended by A2.3; F-6 deviated from by convention C-BL22)
+### A2.2 — The decisions (D7 annotated at each superseded sentence and C-BL2 rewritten in D10; ADR-0015 D4 amended by D7-A2.3; F-6 deviated from by convention C-BL22). *Labels: "D7-A2.n" are the decision bullets below; "A2.n" are this amendment's sections.*
 
 - **D7-A2.1 — The unit.** The monitor counts **colour clocks** during which
   a pending ARBITRATED CPU access is unsatisfied — even or odd. The bus
@@ -1546,7 +1547,11 @@ recorded in full in `releases/R0495_Demo_Audio_Gaps/docs/gate0_research.md`:
   manual's own parity labels are figure conventions, not a physical
   phase — node002A and node0048 put the Copper on ODD and the fixed
   channels on EVEN, node012B/Figure 6-9 the reverse (ADR-0015 D4's own
-  F-13 records the inconsistency); (c) Francesco's A500 (A2.4: the demo
+  F-13 records the inconsistency; that dissent was adjudicated at R0411
+  in favour of Figure 6-9's structure, `CUSTOM_CHIPSET_MILESTONE_STATE.md`
+  "the outlier LOST", so (b) does not discount Figure 6-10 — it only
+  shows the labels are not a physical phase; the deviation rests on (a)
+  and (c)); (c) Francesco's A500 (A2.4: the demo
   plays with no gaps — gross outcome) rules out a model that still drops a
   160 ms hold, and V1 does (A2.3). The reading under which D7 as ratified is
   defensible — "68000 cycle requests" are requests the 68000 makes only at
@@ -1557,7 +1562,7 @@ recorded in full in `releases/R0495_Demo_Audio_Gaps/docs/gate0_research.md`:
   *[E-C2: the draft said "4 … per 5 on average as its phase moves"; the
   access itself is ADR-0015 D4's two colour clocks, so three unsatisfied
   plus two is five, and the count does not depend on parity — the V2 trace
-  measured 1,454 CCK over 275 bus cycles, 5.3]*.
+  measured 1,454 CCK over 275 bus cycles up to the store's first clock, 5.3]*.
 - **C-BL2 (rewritten):** nasty-off = three consecutive colour clocks with a
   pending CPU access unsatisfied, then one released open slot at either
   parity, which the 68000 takes. Trigger: a hardware trace of CPU
@@ -1635,7 +1640,7 @@ V1 from A2.3 at gross outcome.]*
   eligibility predicate's parity test gains `|| blt_released`),
   `src/machine/am_chipset.c` (`blt_tick`'s monitor), `include/aminds/am_chipset.h`
   (`blt_released`; the D7 comment), and nothing else in `src/`.
-- `tests/machine/test_blitter.c:1454–1491`: the BLTPRI = 0 assertions are
+- `tests/machine/test_blitter.c:1454–1495`: the BLTPRI = 0 assertions are
   amended **where they live** (spent = 3 colour clocks from an even-slot
   request at $40: refused $40, $41, $42, granted $43 — the trace record's
   `steal_wait`/`waits` split to be re-derived, not assumed). New cases in

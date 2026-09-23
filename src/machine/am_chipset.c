@@ -7380,6 +7380,9 @@ static void blt_step(am_chipset_t *chipset, struct am_memory *storage, int *chan
  *  6. A NULL STORAGE VIEW CLAIMS NOTHING AND STEPS NOTHING - bpl_tick's
  *     and cop_tick's own bench posture, applied again. The blit stalls
  *     where it stands and BBUSY holds.
+ *     The MONITOR and the RELEASE still run (A2 clause iii, R0496): a
+ *     release is a fact about the bus, not a step, and is decided before
+ *     the storage test below.
  *
  * THE PLACEMENT LAST IN am_chipset_tick IS A CONSTRAINT AND NOT A
  * PREFERENCE (D6): every claim and every `dma_slot_taken` write of this

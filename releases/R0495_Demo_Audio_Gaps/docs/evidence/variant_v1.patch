@@ -1,5 +1,5 @@
---- /tmp/claude-1000/-home-francesco-projects-Aminds/bb2d4b3e-4dd7-4fbc-bae5-1b9bacf30f9a/scratchpad/r0495/base_am_bus.c	2026-09-23 23:33:27.712951741 +0200
-+++ /tmp/claude-1000/-home-francesco-projects-Aminds/bb2d4b3e-4dd7-4fbc-bae5-1b9bacf30f9a/scratchpad/r0495/v1/src/machine/am_bus.c	2026-09-23 22:53:53.617962432 +0200
+--- a/src/machine/am_bus.c
++++ b/src/machine/am_bus.c
 @@ -588,6 +588,7 @@
                  am_chipset_note_cpu_denied(bus->chipset);
              } else {
@@ -8,8 +8,8 @@
              }
              AM_ENGINE_PROF_BEGIN(CCK, 1u) /* class 1: the grant loop inside an instruction */
              status = enter_one_cck(bus, storage);
---- /tmp/claude-1000/-home-francesco-projects-Aminds/bb2d4b3e-4dd7-4fbc-bae5-1b9bacf30f9a/scratchpad/r0495/base_am_chipset.c	2026-09-23 23:33:27.712951741 +0200
-+++ /tmp/claude-1000/-home-francesco-projects-Aminds/bb2d4b3e-4dd7-4fbc-bae5-1b9bacf30f9a/scratchpad/r0495/v1/src/machine/am_chipset.c	2026-09-23 22:53:53.617962432 +0200
+--- a/src/machine/am_chipset.c
++++ b/src/machine/am_chipset.c
 @@ -7398,20 +7398,19 @@
      }
  

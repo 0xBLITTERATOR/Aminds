@@ -1709,7 +1709,10 @@ typedef struct am_chipset {
      * NO spr_claimed EXISTS, and the absence is a decision (ADR-0028
      * D4, C-15): the sprite slots are ODD, so a sprite claim can never
      * deny the 68000 or the Copper and the arbiter has no question to
-     * ask.
+     * ask. (R0496, C-BL22: a sprite-TAKEN odd slot is not open, so a
+     * nasty-off release cannot land on it and the 68000's grant moves
+     * to the next open slot - a deferral by the open test, not a
+     * denial by a claim; R0496's test case 3.)
      *
      * R0426 DISCHARGED THAT DEFERRAL WITHOUT ADDING ONE (ADR-0036 D6).
      * The blitter needs "was this odd slot REQUESTED" for node012B's
@@ -2940,6 +2943,12 @@ am_status_t am_chipset_slot_class(uint16_t cck, am_slot_class_t *out_class);
  * and the chipset would share one definition, and the bus kept its own
  * local copy anyway - so this macro is the definition both now use.
  *
+ * R0496 (ADR-0036 A2, C-BL22): the ARBITER's rule for the 68000 is this
+ * macro OR am_chipset_blitter_released() - one released odd slot per
+ * nasty-off yield. This macro stays the grid's parity and nothing
+ * else; the exception lives at am_bus.c's cpu_slot_is_eligible and
+ * only there.
+ *
  * A macro rather than a function because the bus evaluates it inside
  * its denial loop, the hottest path in the machine; a cross-module call
  * per iteration is a real cost on the bare-metal target. The accessor
@@ -2984,8 +2993,10 @@ am_status_t am_chipset_slot_is_cpu_eligible(uint16_t cck, int *out_eligible);
  * non-NULL - the bus's own wire, established at am_bus_init.
  *
  * WHAT IT IS NOT: a statement about parity. The bus consults it for
- * EVEN slots only, because an odd slot was never the CPU's to begin
- * with (F-6/R0356) and a bitplane claim there costs the 68000 nothing.
+ * every slot the parity test admitted - the EVEN ones, and since R0496
+ * (ADR-0036 A2, C-BL22) the one ODD slot the blitter released; a
+ * released slot passed D6's open test, so the claim is 0 there by
+ * construction and the test is the priority order stated once.
  */
 static inline int am_chipset_bitplane_claims(const am_chipset_t *chipset)
 {
@@ -3107,18 +3118,19 @@ static inline int am_chipset_interlace_enabled(const am_chipset_t *chipset)
  * bus's responsibility) and cannot be reconstructed from anything the
  * chipset records.
  *
- * IT IS BOUNDED, and the bounds are the argument: ONE BIT, ONE CALL
- * SITE (am_bus.c's `steal_wait++` branch, and only there - an odd-slot
- * wait is the grid, not a refusal, and is not reported), ONE SCALAR
- * that the chipset alone consumes and clears. The bus reaches no
- * blitter internals and learns nothing about the blit.
+ * IT IS BOUNDED, and the bounds are the argument: ONE BIT, TWO CALL
+ * SITES in ONE loop (am_bus.c's `steal_wait++` branch since R0426 and
+ * its `waits++` branch since R0496 - ADR-0036 A2: node012B counts the
+ * 68000's unsatisfied MEMORY CYCLES, colour clocks, whatever kept it
+ * waiting), ONE SCALAR that the chipset alone consumes and clears. The
+ * bus reaches no blitter internals and learns nothing about the blit.
  *
  * THE CONSUMPTION IS CROSS-COLOUR-CLOCK AND THAT IS LOAD-BEARING: the
- * bus calls this in the refused colour clock N, AFTER N's own blt_tick
- * has run, so the flag is consumed at the NEXT CPU-eligible colour
- * clock. blt_tick therefore reads and clears it ONLY at CPU-eligible
- * colour clocks; an odd-CCK clear would lose every denial and D7's
- * three-then-yield result with it.
+ * bus calls this in the unsatisfied colour clock N, AFTER N's own
+ * blt_tick has run, so the flag is consumed at N+1 - at EVERY colour
+ * clock (R0496). Before A2 it was consumed at CPU-eligible clocks only,
+ * which counted three of THOSE and charged twice the source's unit;
+ * R0495 traced the demo's audio gaps to it.
  *
  * `chipset` must be non-NULL - the bus's own wire, established at
  * am_bus_init.

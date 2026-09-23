@@ -190,7 +190,7 @@ loop, restated in the release document):
 | run | baseline | V1 | V2 |
 |---|---|---|---|
 | tick 3805: CRA → last CLR of the loop (CCK) | 2,255 | 1,396 | 1,200 |
-| tick 7581 (four channels retriggered): CRA → mask store at $45EA (CCK) | not traced | **1,967** — of which 243 are the EXTER handler that fired at +1,709 because the timer had already expired; the loop's last body instruction begins at +1,661 and the store would land at ≈ +1,690 without the interrupt (`istream_v1_7581.txt:107–118`) | **1,454** (275 bus cycles: 5.3 CCK each) |
+| tick 7581 (four channels retriggered): CRA → mask store at $45EA (CCK) | not traced | **1,967** — of which 243 are the EXTER handler that fired at +1,709 because the timer had already expired; the loop's last body instruction begins at +1,661 and the store would land at ≈ +1,690 without the interrupt (`istream_v1_7581.txt:107–118`) | **1,454** (275 bus cycles up to the store's first clock, 278 through it: 5.3 CCK each) |
 | timer (CRA → EXTER as seen, CCK) | 1,687 | 1,658 | 1,656 |
 | HOLD runs ≥ 20 ms, frames 3500–5000 | **77** (longest 159.7 ms) | 0 | 0 |
 | HOLD runs ≥ 20 ms, frames 7400–9300 | **42** (longest 319.3 ms) | **1** (160.1 ms, frame 7581) | **0** |
