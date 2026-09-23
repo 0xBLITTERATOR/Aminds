@@ -33,9 +33,9 @@ in force: Fable, recorded.
 
 ## Gates 1–3 — the analysis
 
-`docs/temporal_dependency_graph.md`, revision 5 (revisions 1–4 failed
-attempts 1–4, `docs/gate2_blind_review.md`). Citation pass (DTP-3,
-DTP-6, DTP-9) over revision 5: every line above re-read at HEAD on 2026-09-23,
+`docs/temporal_dependency_graph.md`, revision 6 (revisions 1–5 failed
+attempts 1–5, `docs/gate2_blind_review.md`). Citation pass (DTP-3,
+DTP-6, DTP-9) over revision 6: every line above re-read at HEAD on 2026-09-23,
 plus R0485 `:154`, `:186–187`, `:195–197`; R0487 `:214`, `:216`,
 `:438–443`, `:461`; R0490 `:409`, `:452`, `:465–466`, `:474–475`, `:504`,
 `:806–816`, `:827–841`, `:854–864`, `:890–891`, `:898–900`, `:907–909`;
@@ -44,7 +44,8 @@ R0491 §4.4's console-path paragraph; added at revision 3: R0485 `:163–165`,
 `guest.c:139`, `:365`, `:480`; `am_sd_rpi4.c:959`; added at revision 4:
 R0485 `:189`; R0486 `:217`; R0487 `:217`; R0490 `:495`, `:520`, `:539–554`;
 `guest.c:600`; `main.c:2859–2880`; added at revision 5: R0485 `:142–153`,
-`:512–514`; R0487 `:446`; R0490 `:354`, `:367–368`; R0491 `:205`, `:232–239`; every sentence of the analysis that names a figure grepped
+`:512–514`; R0487 `:446`; R0490 `:354`, `:367–368` (widened to `:367–375` at revision 6); R0491 `:205`, `:232–239`; added at revision 6: R0485 `:185`; R0490
+`:369–375`; every sentence of the analysis that names a figure grepped
 for its source release's line.
 
 ## Gate 2 — blind review
@@ -62,7 +63,10 @@ added as a Class A row; the R0438 stage's chip-RAM writes in B9); attempt
 4 FAIL on revision 4 (2 B / 2 C / 4 M, all applied — §5 called B9 "the
 single" inward platform node, forgetting B3's seams, reset and DSKCHANGE
 that the document's own §1–§2 carry; the grant's writers and readers
-restated from R0485 §3's table); attempt 5 pending on revision 5.
+restated from R0485 §3's table); attempt 5 FAIL on revision 5 (1 B / 4 C / 7 M, all applied — the
+matrix-fields citation introduced at attempt 4 spanned one line of nine;
+the header's failure history re-sequenced); attempt 6 pending on
+revision 6.
 DTP-8's owner item ("Release F carries the corrected class") is discharged
 by §2.2. The
 reviewer's brief carries DTP-9's rule: each repair is verified by grep in
@@ -70,4 +74,4 @@ the analysis, this document and the state file before the next attempt.
 
 ## Status
 
-Revision 5 written 2026-09-23 after attempt 4; attempt 5 pending.
+Revision 6 written 2026-09-23 after attempt 5; attempt 6 pending.

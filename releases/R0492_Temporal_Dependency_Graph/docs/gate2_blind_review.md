@@ -119,3 +119,28 @@ M-1 R0485 E3 `:512–514` for "outside the shipped image". M-2 T3
 attributed to the CPU; DMA-side atomicity to R0485 §3 / R0490 §3.11.
 
 Revision 5 committed for attempt 5.
+
+## Attempt 5 — verdict FAIL (on revision 5; 1 blocking, 4 conditions, 7 minor; attempt-4 repairs confirmed in the analysis and its mirrors)
+
+### Blocking, confirmed and applied in revision 6
+
+| id | finding | verified against | repair |
+|---|---|---|---|
+| B-1 | `:367–368` cited for eleven matrix fields; the range carries "owner" only, the rest run to `:375` — a pointer introduced by the attempt-4 C-1 repair | R0490 `:367–375` | `:367–375` in the analysis and the release document |
+
+### Conditions, all applied
+
+C-1 §0's "in every case but two" scoped to all of §2.1's rows. C-2 §3's
+derivation sentence scoped to the blitter's and audio's columns, rows
+1–9 and 13. C-3 `cop_claimed`, `blt_claimed` added to the grant's state
+cell. C-4 the header's failure history re-sequenced by revision.
+
+### Minor, all applied
+
+M-1 "abbreviated", not "verbatim". M-2 2,897 is the demo's minimum
+(4-plane; 1,224 on KS boot). M-3 the HAL split out as a chip-RAM writer;
+the image loads no longer tagged B9. M-4 [M, host] on the beam-race row
+and §3's caption. M-5 §2.2's header admits the cost verdicts. M-6 R0485
+`:185–186`. M-7 "Class C form" reconciled with 2.4's conditional class.
+
+Revision 6 committed for attempt 6.
