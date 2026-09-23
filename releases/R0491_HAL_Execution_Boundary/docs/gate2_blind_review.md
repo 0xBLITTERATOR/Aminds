@@ -55,3 +55,51 @@ M-10 the SMP measurement's minimum was overstated (a probe needs no vector
 table) — restated as an [I] with the boot-path change as the real minimum.
 
 Revision 2 committed for attempt 2.
+
+## Attempt 2 — verdict FAIL (on revision 2; 4 blocking, 7 conditions, 13 minor; all attempt-1 repairs confirmed landed)
+
+### Blocking, all confirmed and applied in revision 3
+
+| id | finding | verified against | repair |
+|---|---|---|---|
+| B-1 | "drive tick live and a diskette in DF0" misstates the ladder's environment: the thermal-matched rows run with no medium (`:25` "this image has no diskette"); only the three `+pacing` runs insert the zero-filled medium; and R0467's "after" image has the event-scheduled drive (ADR-0061 A1), not a tick | `uart_rtf3_after.txt:25`, `main.c:3353/3361/3381`, `:505–551` | §2 states the two environments; figures unchanged |
+| B-2 | "the CPU's boundary is the instruction (R0487 §3)" — R0487 says the next colour clock after each bus cycle; unobservable only between two bus cycles | R0487 `:142–143`, `:170–171` | §3.4 corrected |
+| B-3 | the PMU figure (ipc 1.90, zero L1 misses) is the BOARD's, attributed to the host; tag [D, C] on an [M] figure | R0485 `:293–294`, `host_profile_after_r0484.md:9–10` | §4.4 corrected and retagged |
+| B-4 | "R0490 D2" / "D1–D3" do not exist (R0490's findings are F-D1..F-D7; F-D2 is the beam race) | `chipset_temporal_analysis.md:916–965`, `:718` | cited §3.5 / F-D4 / `:718`; Reads line corrected |
+
+### Conditions, all applied
+
+C-1 the 12-point figure is the R-PO stage of the standard image — no input,
+disk, status line or stop points — stated in §0, §2, §5. C-2 "566 a field"
+contradicted B5's step counts: given as `steps/32` (≈ 166 heavy, ≈ 2,113 KS
+screen) with `main.c:1943`'s 566 attributed to the R0474-era boot. C-3 the
+150 µs clean is A1.3(ii)'s BUDGET under the option not chosen
+(`0052:452`, `:457–459`), not a measurement — relabelled. C-4 the 64-clock
+cadence: R0490 `:788–790` says historical, ADR-0046 D2 says Aminds's
+choice — decided for ADR-0046, recorded as DTP-8 in the track register.
+C-5 "no §8 E boundary" contradicted §3.5 — input's per-field visibility IS
+one, carved out in §0 and §5. C-6 R0487's three hand-offs (`:448`,
+`:281–282`) undischarged — §3.4 records them; the unmade measurement is
+DTP-7 in the register with owner and trigger. C-7 the throttle wait calls
+`am_audio_rpi4_drain` every iteration (`main.c:1136`) — row B3′ added; the
+"nothing finer" sentences qualified to "while machine time advances".
+
+### Minor, all applied
+
+M-1 pacing line `:225`, overhead `:226`. M-2 "seven boundaries" → nine
+(with B1′ and B3′). M-3 the trace hook is attached by the machine tests,
+the bench and the R0487/R0490 tools, not R0490's alone. M-4 the L2 size is
+stated once (`R0440…/gate2_review_attempt2.md:678`, 1 MB) — quoted with
+that provenance. M-5 the frontier figures are R0486 §4's table
+(`:229–231`). M-6 R0486 `:54–55`. M-7 `gov_prime` re-anchors only after a
+stop ≥ a field (`main.c:2089–2090`). M-8 B1/B1′ sit under
+`am_chipset_display_line(...) == AM_OK && line.units > 0u`
+(`am_bus.c:179–180`) — stated; `den_units` increments every clock
+(`am_chipset.c:9062`), so every line publishes. M-9 §0 said "the ring"
+for the whole output queue — aligned. M-10 Sec. 6 forbids advancing
+machine TIME (`:661`). M-11 the event-boundary clause is `:965`. M-12
+I-KB2 is the keyboard's; the pointing model is R0471's on the same hook.
+M-13 B5's site is the loop body from `guest.c:826`, reads at `:826`,
+`:827`, `:846–848`, `:850`, `:915`.
+
+Revision 3 committed for attempt 3.
