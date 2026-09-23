@@ -31,17 +31,17 @@ Gate Model Policy's common case (model in force: Fable, recorded).
 
 ## Gate 1–3 — the analysis
 
-`docs/chipset_temporal_analysis.md`, revision 11, with the five captures in
-`docs/chipdep_*.txt` (revision 9's instrument, unchanged since). **Citation pass (DTP-3):**
+`docs/chipset_temporal_analysis.md`, revision 12, with the five captures in
+`docs/chipdep_*.txt` (revision 12's instrument — it adds the D-pipeline occupancy and line-mode step counts). **Citation pass (DTP-3):**
 every line number in the current revision was re-read at HEAD on
 2026-09-23 before it went to review — `am_chipset.c:1070`, `:3297`,
 `:4794`, `:5188`, `:6690–6732`, `:6775–6796` (`:6782–6789`), `:6829`,
-`:6925`, `:6934–6938`, `:7016`, `:7025`, `:7061–7107` (`:7061–7086`, `:7072–7075`,
-`:7081–7084`, `:7100–7106`), `:7141–7146`, `:7227`, `:7252–7254`, `:7259–7260`, `:7299`, `:7316–7345`,
+`:6178–6181`, `:6925`, `:6934–6938`, `:7016`, `:7025`, `:7061–7107` (`:7061–7086`, `:7072–7075`,
+`:7081–7084`, `:7100–7106`), `:7141–7146`, `:7210–7232`, `:7227`, `:7252–7254`, `:7259–7260`, `:7299`, `:7316–7345`,
 `:7339–7349`, `:7395–7422`, `:865–883` (`:861–862`, `:867`, `:877–878`); `:5135–5138`; `am_machine.c:163`,
 `:283`, `:504`; `am_memory.c:886–903`; `am_timing.h:58`; ADR-0036
 D2/D3/D5/D6/D7/D8, C-BL6, C-BL12; ADR-0023 D3 `:145–162`; ADR-0024;
-ADR-0034 D3; ADR-0061 A1; R0485 §3 (Fact 3.1), §6, 7.6–7.16, E1, E3;
+ADR-0034 D3; ADR-0061 A1; ADR-0015 D4; R0396 (the bus trace); R0446 (ADR-0054); R0481 (the audio fast path); R0485 §3 (Fact 3.1), §6, 7.6–7.16, E1, E3;
 `host_profile_after_r0484.md` rows; R0486 P1–P5, S1 `:124–131`, B1
 `:317–323`; R0487 §5 `:242`/`:259`, §7.1; R0483's row; R0484
 `gate0_profile.md` §2/§3b; R0488's 2236–2247;
@@ -113,8 +113,13 @@ blit). Revision 10: all applied. Attempt 10 on revision 10: FAIL (5 B /
 pipeline being one word deep; the ≤ 147 built on a ± 99 figure; the Copper
 measure's sampling; AUDxIR missing from the audio set; R0487 §5.3's
 hand-off estimate unswept; the three-way constraint distinction absent).
-Revision 11: all applied. Attempt 11 pending.
+Revision 11: all applied. Attempt 11 on revision 11: FAIL (2 B / 3 C /
+5 M — the BZERO rate's lower end was the point estimate; the AUDxLEN rate
+against its own basis; the D-pipeline claim unmeasured and line mode not
+separated; the three-way distinction announced, not applied). Revision 12:
+the instrument measures `blt_d_pending` at busy step ends and line-mode
+steps; the verdicts tagged by kind; the rest applied. Attempt 12 pending.
 
 ## Status
 
-Revision 11 written 2026-09-23; blind review attempt 11 pending.
+Revision 12 written 2026-09-23; blind review attempt 12 pending.

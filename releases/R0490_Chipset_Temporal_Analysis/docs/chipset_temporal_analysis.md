@@ -1,15 +1,15 @@
 # Chipset temporal analysis — Agnus, the DMA grid, the Copper, the sprites, the blitter, Paula, the CIAs, and how they couple
 
-**DTP Research Release D (R0490), revision 11 — 2026-09-23** (revisions
-1–10 failed their blind reviews on 7, 6, 5, 6, 5, 7, 3, 5, 6 and 5
+**DTP Research Release D (R0490), revision 12 — 2026-09-23** (revisions
+1–11 failed their blind reviews on 7, 6, 5, 6, 5, 7, 3, 5, 6, 5 and 2
 blocking findings, `docs/gate2_blind_review.md`; the instrument and this
-text were revised each time — revision 11 fixes the exact boundary a reset
-or a BLTSIZE restart leaves in chip RAM: the last COMPLETED D slot, the
-word still latched in the one-deep destination pipeline being dropped
-with the run). Model in force this
+text were revised each time — revision 12 states the BZERO flush rate as
+the upper bound it is, measures the destination pipeline's occupancy
+instead of asserting it, and separates line mode's direct dot write from
+area mode's one-word pipeline). Model in force this
 session: Fable (read from the session, not assumed; the Gate Model Policy's
 default for a research release is the main session — recorded per rule 14).
-Evidence classes as the brief defines them: **[M]** measured (run named), **[C]** a constant read from the source (R0485's own extra class, kept where R0485's rows are quoted),
+Evidence classes as the brief defines them: **[M]** measured (run named), **[C]** read from the code at the cited line (R0485's own extra class, kept where R0485's rows are quoted),
 **[D]** derived from the source at the line cited, **[I]** inferred from
 evidence, **[E]** estimated, **[H]** hypothesis. Every host figure is a host
 figure; nothing here was run on the board.
@@ -336,19 +336,18 @@ are listed in §2.3).
 
 ## 3. The participants — the brief's matrix, on the evidence
 
-Every constraint below is one of the brief's three kinds (§8, "this
-distinction is mandatory"): **historical** — the Amiga's own behaviour, the
-slot grid, the write path's same-clock visibility, BZERO's semantics;
-**Aminds-architectural** — how the model renders it, the thirteen-stage
-tick order, the one in-tick derivation point, the register file as a
-shared structure with no latency, the flush-or-log discipline; or
-**execution** — the host's or the board's cost of it. A "Deferrability:
-none" verdict below is historical when the observation is the Amiga's
-(the Copper's MOVE consumed in the clock, the IPL's sample) and
-architectural when it is the model's rendering (the register file's
-zero latency, §3.11, is the model's way of being exact about a same-clock
-historical visibility — a different rendering that preserved the
-observation would be admissible, the observation would not). Fields, per
+The brief's three kinds of constraint (§8, "this distinction is
+mandatory") are **historical** — the Amiga's own behaviour: the slot grid,
+the write path's same-clock visibility, BZERO's semantics; **Aminds-
+architectural** — the model's rendering of it: the thirteen-stage tick
+order, the one in-tick derivation point, the register file as a shared
+structure with no latency, the flush-or-log discipline; and **execution**
+— the host's or the board's cost. The systematic classification of every
+constraint is Release E's (the track's plan, §4, letter E); this release
+marks the kind of each verdict it makes below — a "Deferrability: none" is
+tagged *(historical)* when the observation it protects is the Amiga's and
+*(architectural)* when it is the model's rendering of one; a "nothing
+worth it" is *(execution)*, a cost verdict. Fields, per
 the brief's subsystem matrix: owner (who advances it) ·
 inputs · outputs · **observation point** (where a result is first seen) ·
 **slack** (clocks between production and first possible observation) ·
@@ -365,7 +364,8 @@ Owner: `am_timing_tick` per colour clock (R0485 E1). Inputs: its own
 counters, LACE. Outputs: `hpos`/`vpos`/`frame`, the slot parity, the
 claims and `dma_slot_taken`. Observation: **every participant of the same
 clock** (R0485 §3 stages a, h–l; the CPU's grant test). Slack: **zero**
-[D]. Density: every clock. Deferrability: none — it *is* time.
+[D]. Density: every clock. Deferrability: none — it *is* time
+*(historical: the beam and the slot grid are Agnus's)*.
 Parallelizability: none. Synchronisation requirement: it is the
 synchronisation — every other participant's clock is read from it.
 **Class A.** Worst-case risk of touching it: the whole machine's
@@ -386,8 +386,9 @@ Density: 6,400–22,400 fetches a frame [M]; its *inputs* from other
 participants are coarse (blt → bpl min 36,756 / 101,002 in the demo; cpu →
 bpl 1,170 at 0.2 a frame on KS boot, none in the demo windows) with the
 measured 8-clock exception on KS boot. Deferrability: **the claim is not deferrable** (it
-decides who else gets the clock); the fetch's *value* is already deferred
-through the landing log. Parallelizability: the fetch itself is one RAM
+decides who else gets the clock — *historical*, the DMA priority of the
+slot grid); the fetch's *value* is already deferred
+through the landing log *(architectural, R0446)*. Parallelizability: the fetch itself is one RAM
 read per slot; the bitplane group is 11.2 host points [M, R0485 §6 /
 `host_profile_after_r0484.md`], of which `bpl_tick` is 6.8 and the window
 arithmetic `bpl_vertical_open` 2.4 and `bpl_ddf_window` 1.9 — three
@@ -408,8 +409,8 @@ participant (2.0 host points, R0485 §6); Workbench's two lists (read
 statically, §1) set the palette, the sprite and bitplane pointers, the
 display window and the modulos once a frame and wait six times (one in
 the first list, five in the second, the terminal WAIT included). Deferrability:
-none (a MOVE is an event any participant may consume in the same clock);
-none needed. Parallelizability: none. Synchronisation requirement: none
+none (a MOVE is an event any participant may consume in the same clock —
+*historical*: the Copper writes the register the beam is at); none needed. Parallelizability: none. Synchronisation requirement: none
 — it runs on the clock; it is what the others synchronise TO. **Class A — and the reason it is
 Class A is the point**: the Copper is the machine's *event generator*.
 Every deferred participant's flush set includes "a Copper MOVE to one of
@@ -429,7 +430,7 @@ Slack: immediate, zero [D]. Density [M]: 0 in the demo windows (sprites
 off), 76–78 fetches a frame on Workbench (the pointer); cpu → spr RAW min
 20,289 on KS boot (the pointer image written frames before it is
 fetched). Deferrability: none — its output is an event Denise consumes in
-the clock. Parallelizability: none. Synchronisation requirement: none
+the clock *(historical)*. Parallelizability: none *(execution: 1.1 points)*. Synchronisation requirement: none
 beyond the clock. Cost 1.1 host points. **Class A** (its output is an
 immediate event); nothing to gain. Risk: none.
 
@@ -460,9 +461,11 @@ idle at its end) and the step in which it STARTS (the BLTSIZE step: a
 write to $040–$074 after BLTSIZE inside the same instruction, a MOVEM
 across the block for instance, would be mid-blit and unobserved) — two
 steps a blit, ≈ 198 a frame on heavy; the Copper measure samples
-`blt_busy` at the same step's end (the decode runs after the step), so it
-has the same gap in principle — but §2.3's exact totals show the Copper
-writes NO register in $040–$074 in any window, so the gap is empty for it. On this software no blit's inputs move
+`blt_busy` at the step's end too (the decode runs after the step) but is
+gated on that alone, so it is blind on the ENDING step only (one a blit)
+and would over-count, not miss, on the starting step — and §2.3's exact
+totals show the Copper writes NO register in $040–$074 in any window, so
+its gap is empty. On this software no blit's inputs move
 under it, to that bound. The design consequence is
 that a mid-blit register write is a flush event, not that it cannot
 happen.)*
@@ -561,13 +564,14 @@ per-slot work that clears it (`:6925`, `:7016`, the fill output itself; no
 cheaper test exists), so it flushes at each read until a flush finds BZERO
 0, after which the blit's remaining reads observe only BBUSY; the rate is
 therefore the reads made while BZERO was still 1 plus one per blit that is
-read at all after BZERO clears — on heavy **of the order of 150 a frame**
-(48 reads while BZERO = 1 by the step-end classification, which §2.4 bounds
-at ± 99 and in both directions, plus ≤ 99 blits), against the 1,015 reads
-the software makes: between one in seven and one in four of the demo's
-DMACONR reads would flush a deferred blitter, the rest observe BBUSY only;
-the exact count would need a per-read classification at the read's own
-clock, which the instrument does not make;
+read at all after BZERO clears — on heavy **at most ≈ 250 a frame** (the
+reads while BZERO = 1 are 48 by the step-end classification, which §2.4
+bounds at ± 99 in both directions, so ≤ 147; plus ≤ 99 blits), against the
+1,015 reads the software makes: **up to one in four** of the demo's DMACONR
+reads would flush a deferred blitter, the rest observe BBUSY only — the
+point estimate 48 + 99 ≈ 147 is one in seven, but it is not a floor; the
+exact count would need a per-read classification at the read's own clock,
+which the instrument does not make;
 (4) the end instant, before BLIT is presented, so that a handler reading
 the result finds it; (5) any write to a blitter register while busy, by
 the CPU or the Copper (0.00 measured), a BLTSIZE write included: BLTSIZE
@@ -577,15 +581,22 @@ rebuilt), so the pending blit's REMAINING steps are discarded — but the
 D words its already-obtained slots wrote are in chip RAM on the reference
 machine and survive the restart, so a deferred run is **materialised up to
 the last COMPLETED D slot before the restart and then dropped**: a flush,
-then an abort. The boundary is one word finer than "up to the restart
-clock": the destination pipeline is one word deep — `blt_area_word`
+then an abort. In AREA mode the boundary is one word finer than "up to the
+restart clock": the destination pipeline is one word deep — `blt_area_word`
 latches the computed word into `blt_d_hold`/`blt_d_addr` and sets
 `blt_d_pending` (`:6934–6938`), and the chip-RAM write happens in a LATER D
 slot (`:7252–7254`) — and `blt_start` zeroes `blt_d_pending` (`:6786`), so a
 word latched but not yet written never reaches chip RAM on the reference
 machine (ADR-0036 D2: *"a fresh pipeline"*); a deferred run must drop that
-word too. On the heavy phase every busy step ends with a word latched
-(`blt_d_pending` = 1), so the case is the rule, not the exception; (6) the BLTEN/DMAEN gate closing mid-blit (C-BL12, `:7339–7349`), which pauses
+word too. In LINE mode there is no such word: the dot is written to
+storage directly through `blt_pt[3]` in its own D slot (`:7025`), and the
+line path never calls `blt_area_word` (`:7210–7232`), so "the last
+completed D slot" is the whole rule there. Measured [M, `busy_steps … with
+a D word latched` in the captures]: on the heavy phase **every** busy step
+ends with a word latched (2,838,934 of 2,838,934), on 4-plane 80.5 %
+(2,194,525 of 2,724,860), on KS boot 61.9 % (648,588 of 1,047,647; its
+1,097 line-mode busy steps latch none) — the dropped word is the common
+case, not the exception; (6) the BLTEN/DMAEN gate closing mid-blit (C-BL12, `:7339–7349`), which pauses
 the slot stream and therefore the run's extent — its rate is bounded by
 the DMACON writes made while a blit is in progress, which the instrument
 counts without reading the value written: heavy 89 in 1,000 frames, 4-plane
@@ -601,11 +612,12 @@ sequence, `:877–878`; reached from the machine reset and the CPU's RESET
 instruction, `am_machine.c:163`, `:504`) — no reset path touches chip RAM
 (`am_memory_reset`, `am_memory.c:886–903`, sets the overlay and nothing
 else), so the D words already written by the obtained slots survive the
-reset on the reference machine — except the one word latched in the
-destination pipeline, which `am_chipset_reset` zeroes with its address
-and its pending flag (`:861–862`, `:867`) before it ever reaches RAM: the
-pending run is **materialised up to the last completed D slot before the
-reset, the latched word dropped with the rest** — R0486 P4 ("reset drops the history")
+reset on the reference machine — except, in area mode, the one word
+latched in the destination pipeline, which `am_chipset_reset` zeroes with
+its address and its pending flag (`:861–862`, `:867`) before it ever
+reaches RAM (line mode latches nothing, item 5): the pending run is
+**materialised up to the last completed D slot before the reset, the
+latched word dropped with the rest** — R0486 P4 ("reset drops the history")
 applies to the blitter's *history* (its counters, sequence and pending D),
 not to chip RAM, which P4's own second clause makes the condition
 ("the reset's zeroing of what dropped clocks would have written is what
@@ -687,8 +699,10 @@ INTREQR/INTENAR reads — 2.0 a frame on the screen, 4.6 on the boot — since
 no audio register is written there; the fifth is **0 in every window** (no
 cross-participant RAW or WAR involving audio); the sixth (reset) is not
 counted by the instrument, and the seventh fires once per DMA block end —
-AUDxLEN words per channel, a few times a second on the demo's players [I,
-from the AUDxLEN writes' rate; not counted]. Serial's set (§3.8) has three
+on heavy the four channels' AUDxLEN writes total 1.4 a frame (`$0A4` 0.3,
+`$0B4` 0.3, `$0C4` 0.4, `$0D4` 0.4), ≈ 70 block ends a second, ≈ 395 words
+a block against the 553 fetches a frame [I, from the AUDxLEN writes'
+rate; the interrupt itself is not counted]. Serial's set (§3.8) has three
 items because serial reads no chip RAM; audio's is the smallest among the
 engines that do. Parallelizability: the
 per-channel work between flushes is a pure function of registers and the
@@ -717,7 +731,7 @@ WAR ≥ 90,868. Cost 4.1 host points *with the drive idle* — the `dsk_tick`
 per-clock test, not the transfer. Deferrability: the transfer is already
 coarse (a word per 112 clocks, consumed frames later); the per-clock cost
 is the gate test. Parallelizability: nothing worth it at 290 words a
-frame. Synchronisation requirement: the word boundary itself; DSKSYN's
+frame *(execution)*. Synchronisation requirement: the word boundary itself; DSKSYN's
 clock. **Class B in kind, but the mass is the idle test, which is a
 scheduling question (R0485 E3's coarse exits), not a parallelism one.**
 Risk: DSKSYN's derivation point outside the tick (ADR-0023 D3) fixes the
@@ -726,7 +740,8 @@ interrupt's clock — untouched.
 ### 3.8 Paula — serial
 
 Owner: SERDAT writes, the receive line's edges and the bit clock — a bit
-every `(SERPER RATE)+1` clocks (`ser_bit_interval`, R0485 7.12 [C]).
+every `(SERPER RATE)+1` clocks (`ser_bit_interval`, `am_chipset.c:6178–6181`,
+R0485 7.12 [C]).
 Inputs: SERPER, SERDAT, the line. Outputs: TBE/RBF into INTREQ, SERDATR.
 Observation: SERDATR at the CPU's next read; the interrupt at one clock
 [D]. Slack: one clock for the interrupt; the bit interval for the data
@@ -736,8 +751,8 @@ lists); cost 0.9 host points (`host_profile_after_r0484.md`), the per-clock
 `ser_tick` test with the port idle. Deferrability: the shift register
 could be advanced by count at each SERDAT write, SERDATR read or interrupt
 edge (its state between those is a function of the bit clock alone) [D].
-Parallelizability: nothing worth it. Synchronisation: none beyond the
-flush at those three events. Risk: a receive edge is an external input
+Parallelizability: nothing worth it *(execution)*. Synchronisation: none
+beyond the flush at those three events. Risk: a receive edge is an external input
 whose clock a run must not skip. **Class B, on the inventory's fields and
 the profile; not exercised by the five windows, stated as such.**
 
@@ -759,7 +774,7 @@ with three events that must land on their own clock: a timer underflow
 and the keyboard handshake's edges (ADR-0034 D3's clocking), which an
 advance-by-count must check for inside the run rather than skip. That
 check is the same shape as the blitter's flush set and is not designed
-here. Parallelizability: nothing worth 0.7 points. Synchronisation: the
+here. Parallelizability: nothing worth 0.7 points *(execution)*. Synchronisation: the
 E-synchronised access itself (ADR-0024) is the flush. Risk: the three
 edge events above. **Class B, on the inventory's fields, the profile and
 the measured access rates; the advance-by-count is a sketch, not a
@@ -778,7 +793,9 @@ boundary — after at most one instruction's bus cycles [D]. Density [M]:
 INTREQ writes 1.5 / 7.2 / 1.5 a frame on the demo's three windows (§2.3),
 INTENA 8.6 (screen) and 30 (boot) on Workbench;
 INTREQR reads 0–6.7 a frame. Deferrability: none — the level is sampled
-by the CPU, which R0487 classified A. Parallelizability: none.
+by the CPU, which R0487 classified A *(historical: the IPL is the 68000's
+input; architectural: the two derivation points are the model's)*.
+Parallelizability: none.
 Synchronisation requirement: the derivation points' clocks. Risk: a
 derivation moved by a clock changes when an interrupt is taken, which is
 what ADR-0036 D8's move of the derive block was about. **Class A** — the
@@ -859,8 +876,8 @@ repository — the project has never measured one, and none is asserted
 here. Two estimates name a hand-off and neither is a measurement:
 R0487 §5.3 (`mc68000_temporal_analysis.md:280–283`) puts a cross-core
 hand-off on the A72 at *"tens to a hundred nanoseconds each way … a round
-trip of 40–200 ns"* [E, the class of the hardware, with Release E/H named
-to measure it] — which, if borne out, is one to two orders below the
+trip of 40–200 ns"* [E, the class of the hardware; R0487 names Release E
+to measure it, this release hands the measurement to H] — which, if borne out, is one to two orders below the
 2.26 µs margin and would make the D form viable on the data side; and
 `ANNEX_Latency_Budget_Platform_Output.md:61` ("presentation publication
 (worker hand-off) … per line-band +2–5 ms, multi-core only"), a budget for

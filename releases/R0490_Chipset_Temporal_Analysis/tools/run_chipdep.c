@@ -44,7 +44,7 @@ static unsigned long long nread[P_N], nwrite[P_N];
 /* register paths */
 static unsigned long long cpu_wr_reg[256], cop_wr_reg[256], cpu_rd_reg[256];
 static unsigned long long cop_wait, cop_skip, cop_move, cop_move_blocked_ir, cop_orphan_ir2, cop_blt_wr_busy;
-static unsigned long long blt_busy_cck, blt_steps_busy, dmacon_wr_busy_cpu, dmacon_wr_busy_cop, bltsize_wr_cpu, bltsize_wr_cop;
+static unsigned long long blt_busy_cck, blt_steps_busy, busy_steps_dpending, busy_steps_line, dmacon_wr_busy_cpu, dmacon_wr_busy_cop, bltsize_wr_cpu, bltsize_wr_cop;
 static unsigned long long unk_read, unk_write, cia_a_acc, cia_b_acc, esync_cycles, cpu_cycles;
 static unsigned long long amb_read, amb_write, amb_pair[P_N][P_N];   /* reads matching two engines' pointers */
 static unsigned long long cpu_byte_chip;                              /* CPU byte accesses to chip RAM: counted, EXCLUDED from the distance tables (rev 2) */
@@ -192,7 +192,7 @@ int main(int argc, char **argv){
         if (in_window) {
             unsigned i=0, j=0; steps++;
             step_busy_both = (busy0 && m.chipset.blt_busy);
-            if (step_busy_both) { blt_busy_cck += m.timing.cck-c0; blt_steps_busy++; if (m.chipset.dmacon & AM_CHIPSET_DMACON_BLTPRI) busy_steps_bltpri++; }
+            if (step_busy_both) { blt_busy_cck += m.timing.cck-c0; blt_steps_busy++; if (m.chipset.dmacon & AM_CHIPSET_DMACON_BLTPRI) busy_steps_bltpri++; if (m.chipset.blt_d_pending) busy_steps_dpending++; if (m.chipset.blt_con1 & 0x0001u) busy_steps_line++; }
             /* merge: DMA events (in order) and trace CYCLE records (in order); ties -> DMA first */
             while (i<ndma || j<tr.count) {
                 if (j<tr.count && tr.records[j].kind!=(uint8_t)AM_BUS_TRACE_CYCLE) { j++; continue; }
@@ -212,7 +212,7 @@ int main(int argc, char **argv){
         printf("DMACONR reads per frame by blitter state (sampled at the step's end): busy&BZERO=1 %.1f, busy&BZERO=0 %.1f, idle %.1f (raw %llu / %llu / %llu); CPU writes to $040-$074 in a step busy at both ends: %.2f per frame; BLTSIZE writes raw: CPU %llu, Copper %llu; DMACON ($096) writes while busy: CPU %llu (step busy at both ends), Copper %llu\n", dmaconr_busy_zero1/nf, dmaconr_busy_zero0/nf, dmaconr_idle/nf, dmaconr_busy_zero1, dmaconr_busy_zero0, dmaconr_idle, blt_reg_wr_busy/nf, bltsize_wr_cpu, bltsize_wr_cop, dmacon_wr_busy_cpu, dmacon_wr_busy_cop);
         { unsigned long long t=0; for(k=0;k<NB;k++) t+=selfraw[k]; printf("blitter self-RAW (the blitter reading a word it wrote itself): total=%.1f per frame min=%llu |", t/nf, selfraw_min); for(k=0;k<NB;k++) if(selfraw[k]) printf(" %s:%.1f", bname[k], selfraw[k]/nf); printf("\n"); }
         printf("chip RAM accesses per frame:"); for(k=0;k<P_N;k++) printf(" %s r=%.0f w=%.0f", pname[k], nread[k]/nf, nwrite[k]/nf); printf("\n");
-        printf("blitter: busy step-clocks=%llu (%.1f%% of cck, step-granular) busy_steps=%llu of which with BLTPRI set=%llu\n", blt_busy_cck, 100.0*blt_busy_cck/cck, blt_steps_busy, busy_steps_bltpri);
+        printf("blitter: busy step-clocks=%llu (%.1f%% of cck, step-granular) busy_steps=%llu of which with BLTPRI set=%llu, with a D word latched (blt_d_pending) at the step's end=%llu, in line mode=%llu\n", blt_busy_cck, 100.0*blt_busy_cck/cck, blt_steps_busy, busy_steps_bltpri, busy_steps_dpending, busy_steps_line);
         printf("copper per frame: MOVE=%.1f WAIT=%.1f SKIP=%.1f (MOVE to <$080: %.1f; orphan IR2 at the window's start: %llu; MOVEs to $040-$074 with blt_busy at the step's end: %.2f per frame)\n", cop_move/nf, cop_wait/nf, cop_skip/nf, cop_move_blocked_ir/nf, cop_orphan_ir2, cop_blt_wr_busy/nf);
         printf("CPU bus cycles per frame=%.0f, of which ESYNC=%.1f; CIA-A accesses=%.1f CIA-B accesses=%.1f\n", cpu_cycles/nf, esync_cycles/nf, cia_a_acc/nf, cia_b_acc/nf);
         printf("RAW (write by ROW -> next read by COLUMN, per frame; min distance in cck):\n");

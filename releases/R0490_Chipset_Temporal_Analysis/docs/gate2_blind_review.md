@@ -253,3 +253,25 @@ C-1 the reset item's "[M]" withdrawn (not counted). C-2 the brief's
 three-way distinction stated at §3's head and applied to §3.11. M-1
 `:7227`, `:7299` in the citation list. M-2 DTP-3 at `:130`. M-3 [C]
 declared.
+
+## Attempt 11 — verdict FAIL (on revision 11; ≈ 110 citations and ≈ 135 figures checked; all five windows re-run bit-identical; four probe builds)
+
+### Blocking, both confirmed and applied
+
+| id | finding | verified against | repair |
+|---|---|---|---|
+| B-1 | item (3)'s "one in seven to one in four" took the discarded point estimate as a floor | §2.4's ± 99 | "at most ≈ 250 a frame, up to one in four"; the point estimate named as such |
+| B-2 | the AUDxLEN block-end rate "a few times a second" against its own basis (1.4 writes a frame ≈ 70 a second) | the heavy capture's per-offset line | corrected, with the block length it implies |
+
+### Conditions and minors, all applied
+
+C-1 the D-pipeline occupancy measured by the instrument (heavy 100 %,
+4-plane 80.5 %, KS boot 61.9 %). C-2 line mode's direct dot write (`:7025`,
+never through `blt_area_word` `:7210–7232`) separated from area mode's
+one-word pipeline in items 5 and 8; the boundary "last completed D slot"
+covers both. C-3 the three-way paragraph scoped (the systematic
+classification is Release E's) and the verdicts tagged by kind. M-1 the
+Copper measure's gap (ending step only). M-2 R0487 names Release E. M-3
+ADR-0015 D4, R0396, R0446, R0481 in the citation list. M-4 [C] as R0485
+defines it, with the code line. M-5 the track state file's §4 row D and
+§7 ledger carry R0490.

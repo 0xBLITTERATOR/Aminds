@@ -50,6 +50,8 @@ Research only; no `src/` change. Base commit `7c2b7987`.
   step's end resolved it to another engine (an unresolved `cop_pc`
   candidate is still decoded).
   Revision 9: the raw count of Copper MOVEs below $080 by offset.
+  Revision 12: among busy steps (busy at both ends), those ending with a D
+  word latched (`blt_d_pending`) and those in line mode (BLTCON1 LINE).
   Inputs: the ROM at `/home/francesco/Amiga_ROM/Kickstart_v1.3_Rev_34.005_A500.rom`;
   the Workbench diskette at `/home/francesco/Amiga_Floppy/Wb13_1.adf`; the
   demo `Capricorn One (Cydonia).adf` in the session's scratch directory
