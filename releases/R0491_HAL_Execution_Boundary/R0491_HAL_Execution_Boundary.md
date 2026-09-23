@@ -22,9 +22,9 @@ instrument of its own: the figures are earlier captures cited by file and
 line, and counts derivable from the code's constants and R0490's step
 counts. Sources consulted at the line: `guest.c`, `main.c`, `am_fb_rpi4.c`,
 `am_audio_rpi4.h`, `am_audio_rpi4.c`, `uart0.c`, `kbd_input.c`, `am_sd_rpi4.c`,
-`am_storage_rpi4.h`, `boot.S`, `guest_image.h`, `guest_image_busy.h`,
+`am_storage_rpi4.c`, `am_storage_rpi4.h`, `boot.S`, `guest_image.h`, `guest_image_busy.h`,
 `am_bus.c`, `am_chipset.c`, `am_machine.c`, `include/aminds/{am_bus.h,
-am_timing.h, am_engine_profile.h}`; ADR-0034 D2/A1,
+am_timing.h, am_chipset.h, am_engine_profile.h}`; ADR-0034 D2/A1,
 ADR-0037 D5, ADR-0044 D1/D2/D3/D5, ADR-0046 D2, ADR-0048, ADR-0052
 D1/D2/A1, ADR-0054 D1, ADR-0056 C-AD1/D1/D2/D7/R-AD3, ADR-0057 D2/D6,
 ADR-0059 D3/A2, ADR-0061 A1;
@@ -36,9 +36,9 @@ force: Fable, recorded.
 
 ## Gates 1–3 — the analysis
 
-`docs/hal_execution_boundary.md`, revision 12 (revisions 1–11 failed
-attempts 1–11, `docs/gate2_blind_review.md`). Citation pass (DTP-3,
-DTP-6) over revision 12 — the list below is cumulative by revision; an
+`docs/hal_execution_boundary.md`, revision 13 (revisions 1–12 failed
+attempts 1–12, `docs/gate2_blind_review.md`). Citation pass (DTP-3,
+DTP-6) over revision 13 — the list below is cumulative by revision; an
 entry superseded by a later revision is struck there, not here —
 every line re-read at HEAD on 2026-09-23: `boot.S:24–32`, `:88`;
 `guest.c:340–345`, `:737`, `:826`, `:850–854`, `:915`, `:930`; `main.c:1014`,
@@ -88,7 +88,8 @@ added at revision 8: `main.c:562–564`, `:2961`, `:3194–3203`;
 ADR-0057 `:269–271` (superseded at revision 11 by `:250–254`); ADR-0048 `:73`, `:79–80`; R0485 `:197`; R0490 `:51–53`;
 `R0442…/docs/research_gate0.md:110`; added at revision 11: ADR-0057
 `:250–254`; `am_bus.c:224`; added at revision 12: `am_chipset.c:9208`,
-`am_chipset.h:1365`; `am_bus.c:176`, `:220`.
+`am_chipset.h:1365`; `am_bus.c:176`, `:220`; added at revision 13: `am_chipset.c:9113`;
+`main.c:1724–1725`; `uart0.c:213–214`.
 
 ## Gate 2 — blind review
 
@@ -125,8 +126,10 @@ attempt 11 FAIL on revision 11 (2 B / 5 C / 3 M, all applied — the
 writes-quiet predicate had been attributed to the write-through from a
 reviewer's note without verification (DTP-5 again; it is the backstop's);
 the register row carried the sentence attempt 10 had ruled blocking);
-attempt 12 pending on revision 12.
+attempt 12 FAIL on revision 12 (1 B / 4 C / 4 M, all applied — §3.4's
+"does not STOP" head clause, withdrawn in the register at attempt 11,
+was still in the analysis); attempt 13 pending on revision 13.
 
 ## Status
 
-Revision 12 written 2026-09-23 after attempt 11; attempt 12 pending.
+Revision 13 written 2026-09-23 after attempt 12; attempt 13 pending.

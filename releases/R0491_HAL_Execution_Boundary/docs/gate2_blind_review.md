@@ -394,3 +394,26 @@ cumulative by revision, superseded entries annotated. M-3 "the pacing
 stage's three runs".
 
 Revision 12 committed for attempt 12.
+
+## Attempt 12 — verdict FAIL (on revision 12; 1 blocking, 4 conditions, 4 minor; attempt-11 blocking repairs confirmed, arithmetic and sweeps reproduced)
+
+### Blocking, confirmed and applied in revision 13
+
+| id | finding | verified against | repair |
+|---|---|---|---|
+| B-1 | §3.4's head clause "which does not STOP" survived the attempt-11 C-4 repair, which was applied to the register only | `uart_rtf3_after.txt:200`, `am_machine.c:406` | clause rewritten as the bound |
+
+### Conditions, all applied
+
+C-1 "four a clock" cited to `am_chipset.c:9113` and `am_chipset.h:1365`.
+C-2 `am_storage_rpi4.c` in both source lists. C-3 `am_chipset.h` in both.
+C-4 §0's "costed on the board" qualified per item.
+
+### Minor, all applied
+
+M-1 `uart0.c:219` is the flush, `:195–197` the stall. M-2 R0489's own
+disclosure of the `aw:` block's ≈ 70 characters (`main.c:1724–1725`). M-3
+§5's audio item points at §3.3's reset carve-out. M-4 the two un-struck
+supersessions annotated.
+
+Revision 13 committed for attempt 13.
