@@ -217,6 +217,10 @@ UNAFFECTED; `include/aminds/am_engine_profile.h:6` "busy + physical output
 |---|---|---|
 | 0056:1415–1418 | A3.1 "samples the whole queue once per field, in `gov_present_and_track`. That runs after the field's compute and its flip" | AMENDED (rev 12) — under (b) the sample lives in the split-off per-field function and the gated field has no flip; the lead alternates within the pair by the missing clean + round-trip (≈ 150–600 µs → ≈ 5–20 `rs_step` units at 35.5/ms, `0056:1429`), at 25 Hz on laced content; disclosed; trigger: R-AUD1's step-range instrument showing it |
 | 0056:1429, :1509, :536 | "35.5 units per ms" | UNAFFECTED — the sensitivity A2 uses to quantify the above |
+| src/hal/rpi4/am_audio_rs_window.h:26–29 | "The controller samples after the field's compute and its flip … q_dl removes that term by construction" | AMENDED (rev 12) — the shipped comment of A3.1's statement; under (b) the gated field has no flip, and `q_dl`'s lead correction removes the LATE-sampling term, not the missing-work term, which is what alternates; annotated at Gate 3 |
+| 0052:48 | D1 "makes the display's refresh (typically 60 Hz) the time authority" (lock-to-display, rejected) | UNAFFECTED |
+| 0024:732, am_sd_rpi4.h:510, state :186 | "flips the relation" (E-clock), an EMMC clock in Hz, an ADR-0034 ledger row | NOT RELEVANT |
+| (run) | the third family's grep over its scope returns 12 lines; the ones not listed here are the two A2 rows (`:113`, `:216`) and `0052:83–84` above | — |
 | 0052:83–88 | M1 "50 Hz PAL fields on a ~60 Hz scan-out beats at 10 Hz (two refreshes, some for one)" | AMENDED (rev 12) — under (b) laced content is presented at 25 Hz: 2.4 refreshes, a 5 Hz beat; M1's figure is the progressive one |
 | 0052:89 ff. | D1 rejects lock-to-display | UNAFFECTED |
 | ANNEX_Latency_Budget_Platform_Output.md:62 | "Display buffering … Tight double: +0–20 ms" | AMENDED (rev 12) — +0–40 ms for laced content under (b); annotated in place at Gate 3 |

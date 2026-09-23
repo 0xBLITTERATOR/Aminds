@@ -236,3 +236,24 @@ Validation trigger. M-1 `main.c:1023–1025`, the last clause named. M-2 the
 release document's Status paragraph reconciled. M-3 the sweep record's
 header dated across revisions 9–11. M-4 the `:641–644` Gate 3 instruction
 given per option.
+
+## Attempt 11 — verdict FAIL (on revision 11; 124 citations checked; the capture rebuilt and reproduced byte-for-byte; both sweep families re-run — the row-mapping family reproduces at 114, the cadence family at 35)
+
+### Blocking, all three confirmed and applied
+
+| id | finding | verified against | repair |
+|---|---|---|---|
+| B-1 | the ADR-0056 C-AD1 consequence was stated backwards: C-AD1's offset is audio latency − video latency (41.6 − 20 ≈ 22 ms), so a 40 ms picture latency for the long field CLOSES the offset (≈ 2 ms) and leaves the short field's at ≈ 22 ms — asymmetric within the pair, not "roughly doubled"; the wrong statement stood in the ADR, the sweep and R-VID1 | `0056:349–356` | corrected in all three; the rank-1 weighing carries it; the inversion recorded in the ADR |
+| B-2 | a class neither family reaches — statements that anchor the controller's sample to the flip's ORDER or WORK CONTENT: ADR-0056 A3.1 `:1415–1418` ("after the field's compute and its flip", straddling a line break), its shipped comment `am_audio_rs_window.h:26–29`, state rows `:111`/`:113` (`:113` had been marked UNAFFECTED on a rate-only reason); under (b) the gated field has no flip or clean, so the sampled lead alternates within the pair by ≈ 150–600 µs → ≈ 5–20 `rs_step` units at 25 Hz | the lines; `0056:1429` (35.5 units/ms); `0052:442`, `:174–178` | a third family added and swept; the consequence disclosed and quantified in the Amends and the rank-1 weighing, with R-AUD1's owed instrument as its trigger |
+| B-3 | ADR-0052 M1's "beats at 10 Hz (two refreshes, some for one)" is the progressive figure; under (b) laced content at 25 Hz is 2.4 refreshes, a 5 Hz beat — a cadence in Hz, invisible to the per-field terms | `0052:83–88` | in the Amends; the Hz terms in the third family |
+
+### Conditions and minors, all applied
+
+C-1 the repository-root live documents added to the scope; the latency
+ANNEX `:62` ("Tight double: +0–20 ms") amended to +0–40 ms for laced
+content under (b). C-2 `0058:270`, `:17–18` and `0052:63` named in the
+Amends, as the record's own AMENDED definition requires. M-1 the release
+document's `:60–64`. M-2 the closing section's `:1023–1025`. M-3 the
+cadence count corrected to 35 with the two end-to-end finds named. M-4
+D7's stale `main.c:1072` corrected in place to `:2618` with the reason.
+M-5 D3 `:158–162`'s black-fill rationale added to the Amends.

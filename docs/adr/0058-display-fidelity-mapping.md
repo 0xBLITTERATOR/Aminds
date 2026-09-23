@@ -517,7 +517,10 @@ choices of the platform layer, none of them machine behaviour.
 > the audio path, not hidden behind "the controller keeps running once per
 > field", and observable by the very instrument R-AUD1 owes (the
 > controller's per-window step range); trigger: that instrument showing a
-> 25 Hz alternation on laced content, owner Platform Output; **ADR-0052 M1**
+> 25 Hz alternation on laced content, owner Platform Output (the shipped
+> comment of that statement, `src/hal/rpi4/am_audio_rs_window.h:26–29`,
+> is annotated with it at Gate 3 — `q_dl` removes the late-sampling term,
+> not the missing-work term); **ADR-0052 M1**
 > (`0052:83–88`, *"presenting 50 Hz PAL fields on a ~60 Hz HDMI scan-out
 > beats at 10 Hz (some fields shown for two refreshes, some for one)"*):
 > under (b) laced content is presented at 25 Hz, 60/25 = 2.4 refreshes per
