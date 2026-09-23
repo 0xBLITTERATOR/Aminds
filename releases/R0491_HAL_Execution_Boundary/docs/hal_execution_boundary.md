@@ -1,15 +1,17 @@
 # The HAL and the execution boundary — what the platform layer does to the temporal ownership the machine model has
 
-**DTP Research Release E (R0491), revision 4 — 2026-09-23** (revision 1
+**DTP Research Release E (R0491), revision 5 — 2026-09-23** (revision 1
 failed its blind review on 7 blocking findings, revision 2 on 4,
-revision 3 on 3 —
+revision 3 on 3, revision 4 on 2 —
 `docs/gate2_blind_review.md`; the largest reversed the release's one
 "LIMITS" verdict — the line ceiling on Denise's run is the machine
 model's, not the HAL's; revision 3 corrected the ladder's environment,
 the CPU's observation point, the board/host attribution of the PMU
 figure, and R0490's finding ids; revision 4 costed the HAL loop at the
 STOP cadence, named the R0375 guest behind the 8.9 %, and fixed the
-write-through's cadence). Model in force this
+write-through's cadence; revision 5 found the one §8 E boundary the
+release had measured and not dispositioned — the sinks' work done inside
+the colour clock — and the reset item reachable from the field hook). Model in force this
 session: Fable (read from the session, not assumed; a research release runs
 on the main session under the Gate Model Policy — recorded per rule 14).
 Evidence classes as the brief defines them: **[M]** measured (run named,
@@ -20,14 +22,14 @@ kept where its rows are quoted). No `src/` change; nothing was run on the
 board for this release — every board figure is a committed capture of an
 earlier sitting, cited by file and line.
 
-Reads: R0485 (E1–E5, §3, §4's loop row, §5, §7.15–7.17), R0486 (§2, B1),
+Reads: R0485 (E1–E5, §3, §4's loop row, §5, §6, §7.15–7.17), R0486 (§2, §4, B1, B3, P1),
 R0487 (§3, §4, §5.2–5.3, the hand-over at §7 row 14), R0490 (§3.5–3.6,
 §5, F-D1/F-D3/F-D4, the flush sets, F-D7 [H]);
-ADR-0033 (the seams), ADR-0034 D2/D3, ADR-0037 D5, ADR-0044 D1/D2/D5,
-ADR-0046, ADR-0052 D1/D2/D3/A1, ADR-0054 D1, ADR-0056 C-AD1/D1/D2,
-ADR-0059 D3/A2; `Aminds_Bare-Metal_Multi-Core_Exec_v1.4.md` (the proposed
-execution architecture, not an ADR: Sec. 5, 6, 6.1, 10, 11, 13, 14, 21.1,
-`:1819–1823`); `src/hal/rpi4/{guest.c, main.c, am_fb_rpi4.c, am_audio_rpi4.h,
+ADR-0034 D2/D3, ADR-0037 D5, ADR-0044 D1/D2/D3/D5, ADR-0046 D2,
+ADR-0052 D1/D2/D3/A1, ADR-0054 D1, ADR-0056 C-AD1/D1/D2/D7/R-AD3,
+ADR-0059 D3/A2, ADR-0061 A1; `Aminds_Bare-Metal_Multi-Core_Exec_v1.4.md` (the proposed
+execution architecture, not an ADR: Sec. 5, 6, 6.1, 7, 10, 11, 13, 14,
+18.2, 21.1, 23, `:1819–1823`); `src/hal/rpi4/{guest.c, main.c, am_fb_rpi4.c, am_audio_rpi4.h,
 uart0.c, kbd_input.c, boot.S}`, `src/machine/{am_bus.c, am_chipset.c}` at
 the lines cited. A citation pass was made over this revision before review
 (DTP-3, DTP-6): every line below was re-read at HEAD.
@@ -40,7 +42,9 @@ Aminds-architectural / execution (§8 G, "this distinction is mandatory").
 
 ## 0. The result in one paragraph
 
-The HAL touches the machine at **four cadences**: the
+The HAL crosses into or out of the machine at **four cadences**, and
+reads it at a fifth (the step — B5, one colour clock per step under STOP,
+§3.4): the
 line (the display sink's `on_line`), 64 colour clocks (the audio sample),
 the field (the sink's `on_frame` at the wrap; the guest loop's `on_field`
 after the step — the governor's flip and clean, the input models' tick, the
@@ -50,13 +54,17 @@ ring) — plus the audio producer's call on every iteration of the throttle
 wait, while machine time stands still — R0485 E3's three coarse machine
 exits (line / 64 CCK / field) plus the two HAL-loop hooks this release
 adds to the list, enumerated here at the code and costed on the board: on
-the R-PO stage's busy guest — **the frozen R0375 program, a timed loop in
-RAM, not Amiga software** (`uart_rtf3_after.txt:7–8`) — the draw, the
+the R-PO stage's busy guest — **the frozen R0375 program** (`uart_rtf3_after.txt:7–9`), **a timed guest
+loop in RAM with no Kickstart — not Amiga software**
+(`PLATFORM_INPUT_MILESTONE_STATE.md:205`) — the draw, the
 audio and the pacing together cost **12 of 135 capacity points, ≈ 8.9 %
 of THAT guest's speed — the draw 6, the audio 3, the governor 3** [M,
 board, R0467's capture of 2026-09-17, the standard image's R-PO stage —
-which has no input path, no disk path, no status line and no stop points;
-those are costed by their own releases in §2]. The ratio does not carry to
+which has no input path, no card storage path (`main.c:533`, "no SD card
+and no R0463" — the drive model is present in every row), no status line
+and no stop points; the status line and the stop points are costed by
+their own releases in §2, the input poll's and the disk change's HAL-side
+cost are unmeasured anywhere — entered in DTP-7]. The ratio does not carry to
 the Kickstart or demo workload: the draw's 6 points are a near-fixed
 per-frame cost against a synthetic guest's denominator, and the real
 workload runs at 1.15–1.26× with both sinks (R-PERF1,
@@ -85,9 +93,18 @@ image is coarser than a ratified rule is input: ADR-0034 D2 ratifies
 scanline-boundary visibility, the image ticks the keyboard and pointing
 models once per field (R0470's I-KB2 for the keyboard; the pointing
 model is R0471's and is presented at the same hook) — Aminds-architectural,
-disclosed. To the brief's §8 E: **that one constraint is a boundary the
-historical machine does not impose** — it is documented separately in §3.5
-as §8 E asks; no other constraint found here is one.
+disclosed. To the brief's §8 E ("artificial serialization that is not
+required by the historical machine … document it separately", brief
+`:390`): **two boundaries answer it, each documented separately** — the
+per-field input visibility (§3.5, Aminds-architectural), and the
+presentation work the sinks do INSIDE the colour clock (§3.8, execution):
+both sinks are called synchronously from `enter_one_cck` with no clock
+advancing while they run, so the draw's 1,280 stores a line and the
+audio's tap are serialised into machine time — the 6 + 3 points of §2 are
+that serialisation's measured cost, and the governor's 3 at B3 the same
+kind. The historical Denise fed the CRT without stopping the bus. No
+constraint found here reorders anything the machine does; these two
+lengthen its clock or coarsen its input.
 
 ## 1. The boundaries, as they are [D, C]
 
@@ -103,7 +120,7 @@ boundary, at what cadence, and where:
 | B3 | the field, after the step | once per frame | `guest.c:850–854` (`on_field`) → `ks_field` (`main.c:2192`) | OUT: `gov_field_paced` → `gov_present_gated` (the flip and the clean — per present, per pair under LACE, R0488) and the elastic controller's step; the LEAD read; IN: `kbd_input_poll` once more, then `am_kbd_model_tick(AM_KS_FIELD_US)` and `am_pointing_model_field` (the models advance the CIA and port seams — the field is where input becomes machine-visible), `/KBRST` (R0475), the disk change `am_disk_select_take` → `ks_disk_swap` (`main.c:2116`; DSKCHANGE into the machine, a card stop of its own), the storage write-through `ks_write_through` at a stop point (ADR-0059 D3/A2) | both ways |
 | B4 | every 32nd step | `DRAIN_EVERY` (`guest.c:345`) — `steps / 32`, workload-dependent: ≈ 166 a field on the heavy demo, ≈ 2,113 on the Kickstart screen (B5's step counts; `main.c:1944`'s "about 28,300 times a second, 566 per field" is the R0474-era figure for the Kickstart boot) | `guest.c` → `ks_drain` (`main.c:1952–1962`) | `audio_drain_cb` (the ring → the DMA chain's free segments — the producer, `guest.c:340–344`), `kbd_input_poll` (UART0 RX → the bridge → `am_kbd_post_event` / `am_pointing_post` — **writes into the two input models' queues**, `kbd_input.c:43–78`, `:109–115`), `uart0_tx_drain` (the console's ring → the wire) | platform → the models' queues; platform ↔ platform |
 | B5 | the step | every `am_machine_step` — heavy 5,318 a frame, KS screen 67,611 (the captures' `steps` over 1,000 frames, `chipdep_demo_heavy.txt:2`, `chipdep_ks_screen.txt:2`) | the loop body from `guest.c:826` | reads: `cpu.pc` (`:826`, consumed on the failure path), `timing.cck` before and after (`:827`, `:846–848`), `timing.frame` (`:850`), CIA-A's LED pin (`:915`, per step because the ROM's 15-clock pulse would escape a sparser sampler — R0485 §4's loop row) | reads only |
-| B6 | the status line | every 5 s of machine time (`KS_STATUS_CCK`, `guest.c:737`) | `guest.c:930` ff. → `ks_on_status` (`main.c`) | the line's characters into the console's transmit ring (a copy since R0483, `uart0.c:83–100`: a print used to spin 32.8 ms with no clock advancing) — 378 bytes at R0483, ≈ 70 more since R0489 plus the keyboard counters — **and one mailbox round-trip** for the SoC's temperature and throttle flags (`am_fb_rpi4_query_health` at `main.c:1832`; the header `:1696–1701`), the wait hook feeding the audio FIFO while it spins | platform only |
+| B6 | the status line | every 5 s of machine time (`KS_STATUS_CCK`, `guest.c:737`) | `guest.c:930` ff. → `ks_on_status` (`main.c`) | the line's characters into the console's transmit ring (a copy since R0483, `uart0.c:83–100`: a print used to spin 32.8 ms with no clock advancing) — 378 bytes at R0483 (`uart0.c:85–86`), more since R0489's `aw:` block (`main.c:1731` ff.) and the keyboard counters — the current length unmeasured [E] — **and one mailbox round-trip** for the SoC's temperature and throttle flags (`am_fb_rpi4_query_health` at `main.c:1832`; the header `:1696–1701`), the wait hook feeding the audio FIFO while it spins | platform only |
 | B3′ | the throttle wait | every iteration of `gov_field_paced`'s wait loop, while machine time stands still | `main.c:1136–1144` → `am_audio_rpi4_drain` (`:1144`) | the audio producer: on the DMA path this call refills freed segments (the FIFO is 64 words ≈ 577 µs, ADR-0056 R-AD3; 144 µs is the polled fallback's rule — `:1140–1143`), and the wait lasts milliseconds | platform ↔ platform |
 | B7 | the stop points | every field, when a committed track's sectors are pending — `ks_write_through` is `ks_field`'s last statement (`main.c:2282`; ADR-0059 A2: "WRITE-THROUGH REPLACES THE SCHEDULE … within one field", `0059:1346–1348`; the periodic write-back kept as a backstop, `:1385–1386`) — and at a disk change | `ks_write_through`, `ks_disk_swap` | card I/O with machine time stopped; `gov_prime` (`main.c:1014`) re-anchors after a stop of a field or longer (`main.c:2089–2090`), a shorter one is absorbed | platform only; machine time does not advance |
 
@@ -133,8 +150,12 @@ becomes visible to the CIA and the ports).
   deferral flushes at the line boundary inside the tick (ADR-0054 D1,
   `am_chipset.c:10293–10294`) whether a sink is attached or not. The Amiga
   publishes no line — Denise emits a pixel stream — so the grain is not
-  historical; and it is not execution, because the sink's own call is free
-  (`+hook = none`, §2).
+  historical; and the CALL is not an execution constraint — `+hook = none`
+  bounds it below the ladder's ±1-point resolution (ADR-0052 `:460`, ±1 =
+  ±0.01×), not at zero — while the WORK the shipped sink does inside that
+  call is (§3.8).
+- B1′'s grain, the field wrap, is **Aminds-architectural**: ADR-0044 D3's
+  boundary, with a no-op sink behind it today.
 - B2's grain, 64 clocks, is **Aminds-architectural**: ADR-0046 D2 chooses
   K = 64 CCK as a time-domain guarantee ("64 CCK is shorter than the
   Amiga's minimum output sample period (≈ 124 CCK at the fastest
@@ -155,6 +176,8 @@ becomes visible to the CIA and the ports).
   R0474 composed the input poll (`main.c:1936–1947`: the mouse's byte rate
   needed the UART drained oftener than the field) and R0483 the console
   drain.
+- B3′ is **execution**: the audio producer kept alive through the idle
+  that holds time.
 - B5, B6 and B7 are **execution**: bookkeeping, diagnostics, persistence.
 
 ## 2. What each boundary costs [M, board; D for the split]
@@ -181,16 +204,16 @@ throughout, `none` flat at 135 four times):
 | configuration | capacity | delta | what it buys |
 |---|---|---|---|
 | `none` | 135 | — | the machine alone |
-| `+hook` (a sink that copies nothing) | 135 | 0 | B1's call and B1′: the boundary's own cost is nil |
+| `+hook` (a sink that copies nothing) | 135 | 0 | B1's call and B1′: the boundary's own cost is below the reading's ±1-point resolution (ADR-0052 `:460`), not measurably nonzero |
 | `+fb` (the shipped sink) | 129 | **−6** | B1's stores: 1,280 a window line, the LUT lookups, the clamp |
 | `+fb+audio` | 126 | **−3** | B2 and B4's producer: the ring, the segments, the resampler |
 | `+pacing(capacity)` | 123 | **−3** | B3: the governor's deadline arithmetic, the flip round-trip, the clean (whose budget under A1.3(ii) — the option not chosen — is ≈ 150 µs a present, `0052:457–459`; not a measurement), the controller — "governor overhead = 0.03×" on the capture's own line |
 | `paced(throttle ON)` | 100 | — | real time held |
 
 So the draw, the audio and the pacing are **12 of 135 points ≈ 8.9 % of
-the R0375 guest's speed** — the R-PO stage has no input path, no disk
-path, no status line and no stop points, so this is not the whole HAL's
-cost — and the draw is twice each of the other two. The remaining 23 points — 123 → 100 — are the throttle wait, the
+the R0375 guest's speed** — the R-PO stage has no input path, no card
+storage path, no status line and no stop points, so this is not the whole
+HAL's cost — and the draw is twice each of the other two. The remaining 23 points — 123 → 100 — are the throttle wait, the
 idle the governor spends holding Amiga time (R0485 §5's "decouple machine
 time from wall time"), not a cost. [M, board.] The corresponding host
 figures do not exist: the HAL does not run on the host (R0485 §6's profile
@@ -220,8 +243,15 @@ Taken against what A–D established, participant by participant.
 
 The blitter's eight flush events are all inside the machine: chip-RAM
 reads and writes against the pending ranges, the DMACONR read, the end
-instant, register writes, the DMA gate, self-overlap, reset. **None of them
-is a HAL boundary.** B1 consumes Denise's lines, not the blitter's RAM; B3's
+instant, register writes, the DMA gate, self-overlap, reset. **Seven of
+the eight are reachable from no HAL boundary; the eighth, chipset reset,
+is** — `ks_field` (B3) calls `am_machine_reset` when the keyboard model
+asserts /KBRST (`main.c:2224–2225`; R0490 item 8 names the machine reset
+and the CPU's RESET as its sources, `:676`). A reset materialises the
+pending run to the clock it reached and drops the latched word (R0490 item
+8): an event of the whole machine that ends every run at once, not a
+shortening of the blitter's ownership between resets — the PRESERVED
+verdict stands with that carve-out. B1 consumes Denise's lines, not the blitter's RAM; B3's
 flip presents the framebuffer, not chip RAM; B5's reads touch the CPU's PC
 and a CIA pin. A run-granular blitter therefore needs nothing from the HAL
 and is obstructed by nothing in it — the HAL neither sees the run nor
@@ -256,17 +286,21 @@ bounded it at ≤ 1.4 %; attempt 1 B-1 and B-6 — both withdrawn.)*
 The audio engine's Class B run ends at the sample, and the sample is B2:
 `on_sample` is called synchronously at every 64th clock inside
 `enter_one_cck` (`am_bus.c:220–222`), so **the machine model has no
-production slack at all** — the mixed pair must exist at that clock. What
+production slack beyond the sample clock** — the 64 clocks R0490 §3.6
+records (`:748–749`) are internal to the run and end at B2; the mixed pair
+must exist at that clock. The same reset carve-out as §3.1 applies: audio's
+flush item 6 is chipset reset (`:763–764`), reachable from B3. What
 lies behind the boundary is the HAL's output queue: a 4,096-pair ring
 (`AM_AUDIO_RPI4_RING_CAP`, `am_audio_rpi4.h:55`) from which the drain (B4)
 refills the DMA chain's segments (`guest.c:340–344`; the whole queue — ring
 plus queued segments — is held at `TARGET_FILL` 2,304 pairs, `:60–64`,
 `:78`, ≈ 41.6 ms, ADR-0056 C-AD1), the DMA channel feeding the PWM FIFO
 (ADR-0056 D1, D2). That ≈ 41 ms is OUTPUT slack: nothing in the machine
-reads the mixed sample (R0490 §3.6: audio has no cross-participant RAW or
-WAR — its item 4 is a CPU read of AUDxPT/AUDxDAT, `:760`, not of a
+reads the mixed sample (R0490 §3.6: no cross-participant RAW or WAR
+involving audio **in any of the five sampled windows**, `:752–753` — a
+measured absence, not a structural property — its item 4 is a CPU read of AUDxPT/AUDxDAT, `:760`, not of a
 sample; the mixed pair exists only in `am_chipset_audio_output`'s result
-for the sink, `am_bus.c:220–243`, and is no machine register), so a
+for the sink, `am_bus.c:220–239`, and is no machine register), so a
 producer running on
 another core could deposit a pair up to that much late without a
 machine-visible effect — the premise a Class D audio form would rest on,
@@ -301,7 +335,8 @@ demo (B5). R0487 measured the model's side of that step machinery at
 15.6–19.1 % of host time (`:183–196`); the HAL's side — the loop body's
 reads and the drain's three calls at that cadence — has no measurement in
 the record, host or board (the ladder runs the R0375 guest, which does
-not STOP). It is entered with DTP-7 as the second unmade item: owner the
+not STOP: `steps=26885971 cck=134784170` at `uart_rtf3_after.txt:200` is
+5.01 clocks a step against STOP's one, `am_machine.c:406` [D]). It is entered with DTP-7 as the second unmade item: owner the
 first release that instruments the Kickstart loop on the board, trigger
 any candidate in G that touches the step cadence. The hand-off
 measurement is **not made** either: §4.2 explains why it cannot be on the
@@ -341,14 +376,41 @@ The write-through and the disk change run at stop points with machine time
 not advancing (ADR-0059 D3; `main.c:2262–2266`, "a swap costs a card
 stop"), so no machine ownership is involved: an execution matter — the
 card's latency is paid in wall time, the governor re-primes, the audio
-queue rides out a stop under its depth (R0482's 2.7–4.1 ms commits do; the
+queue rides out a stop under its depth (the `r0484-bench` captures'
+2.7–4.1 ms commits do, `:217`; the
 156–333 ms first commits do not — the D8 windows record the consequence).
 [M, board, the R0482 and `r0484-bench` sittings of 2026-09-22,
 `PLATFORM_INPUT_MILESTONE_STATE.md:211`, `:216–217`]
 
 ### 3.7 The Copper, the sprites, the interrupts, the register paths (Class A) — untouched
 
-None crosses a HAL boundary. [D]
+None crosses a HAL boundary other than the machine reset of §3.1's
+carve-out, which ends everything at once. [D]
+
+### 3.8 The sinks' work inside the colour clock — the §8 E boundary that is execution
+
+`enter_one_cck` calls `on_line` at `hpos == 0` (`am_bus.c:176–182`) and
+`on_sample` at every 64th clock (`:220–239`) **synchronously**: no colour
+clock advances while `fb_on_line` makes its 1,280 stores (640 woven) and
+the LUT lookups, or while the audio tap resamples and enqueues; and
+`ks_field`'s flip round-trip and clean (B3) run the same way after the
+step. The historical Denise fed the CRT and Paula the DACs without
+stopping the bus; the machine model does not require the presentation to
+be finished before the next clock either — the Display Representation is
+complete at the line boundary and the sample at its clock, and nothing in
+the machine reads what the sinks produce (§3.3). What serialises the
+platform's work into machine time is therefore neither historical nor
+Aminds-architectural: it is **execution** — one core does both, and the
+sink call is the only place it can (`boot.S:24–32`). Its cost is measured:
+the draw's 6, the audio's 3 and the governor's 3 of §2 [M, board, the
+R0375 guest], a larger share on the real workload (§0). The execution
+document's Sec. 7 (a Core 1 presentation pipeline, `:762`) and Sec. 18.2
+(`:1417`) exist to move exactly this work off the machine's core; that is
+the SMP Bring-Up release's matter (Sec. 21.1), inside the track's
+exclusions, and it is a Class C form for the PLATFORM's work, not for any
+machine participant — the machine's temporal ownership is untouched by
+where its lines are drawn, which is why this section is a §8 E disclosure
+and not a finding against the HAL's preservation verdict.
 
 ## 4. The execution environment, and what it does to Class C/D
 
@@ -450,7 +512,9 @@ the shape above and not otherwise.
   is the idle that holds time.
 - **Memory behaviour** [M, board, for the PMU figure]: **the board** is
   compute-bound inside L1 — its PMU reads `ipc = 1.90` with zero L1 misses
-  (R0485 `:293–294`, `host_profile_after_r0484.md:9–10`); the host→board
+  on the demo boot under Kickstart 1.3 — the run of
+  `docs/research/2026-09-21_performance_evaluation.md` §0 (`:27–28`), as
+  R0485 `:293–294` and `host_profile_after_r0484.md:9–10` carry it; the host→board
   ratio is ≈ 5.2. The four A72 cores share the L2
   and the DRAM controller, and the VideoCore shares DRAM with all of them
   (the execution document, `:1819–1823`); a Class D form would put the
@@ -472,10 +536,13 @@ listed so that F and G do not invent it.
 ## 5. What this establishes, and what it does not
 
 Establishes [D, C]: the nine HAL boundaries (B1, B1′, B2, B3, B3′, B4–B7) and their
-cadences at the code; their three-way classification (line and sample
-Aminds-architectural and model-side; the field historical for the flip,
-architectural for input, disk change and storage; the drain, the step, the
-status line and the stop points execution). Establishes [M, board]: the
+cadences at the code; their three-way classification (line, field wrap and
+sample Aminds-architectural and model-side; the field historical for the
+flip, architectural for input, disk change and storage; the drain, the
+throttle-wait producer, the step, the status line and the stop points
+execution). Establishes [D]: two §8 E boundaries, documented separately —
+the per-field input visibility (§3.5) and the sinks' work inside the colour
+clock (§3.8, execution, the 12 points its measured cost). Establishes [M, board]: the
 draw, audio and pacing cost on the busy guest, 12 of 135 capacity points,
 split 6/3/3 (R0467's ladder, 2026-09-17, the standard image's R-PO stage —
 not the whole HAL). Establishes [D]: the HAL preserves
@@ -485,7 +552,7 @@ ADR-0054 D1), carried to F/G as such; the audio's output queue is ≈ 41 ms
 of OUTPUT slack with no production slack at the sample; the CPU's Class A
 is untouched. Establishes [D]: input is visible per field where ADR-0034
 D2 ratifies per scanline (R0470 I-KB2, R0471), an Aminds-architectural
-coarsening, disclosed — the one §8 E boundary. Establishes [D]: the
+coarsening, disclosed — one of the two §8 E boundaries. Establishes [D]: the
 64-clock cadence is Aminds-architectural (ADR-0046 D2), against R0490's
 reading, recorded in the register. Establishes: R0487's hand-off
 measurement is not made here (a residual, owner and trigger named). Establishes [I]: one core runs Aminds and the join latency

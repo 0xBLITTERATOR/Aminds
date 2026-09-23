@@ -145,3 +145,41 @@ ADR-0056 D1/D2, ADR-0034 D2). M-12 `DRAIN_EVERY` is the audio producer's
 (`guest.c:336–345`); R0474 composed the poll onto it (`main.c:1936–1947`).
 
 Revision 4 committed for attempt 4.
+
+## Attempt 4 — verdict FAIL (on revision 4; 2 blocking, 5 conditions, 9 minor; all attempt-3 repairs confirmed landed)
+
+### Blocking, both confirmed and applied in revision 5
+
+| id | finding | verified against | repair |
+|---|---|---|---|
+| B-1 | "none of the blitter's eight flush events is a HAL boundary" — item 8, chipset reset, is reachable from `ks_field`'s /KBRST reset (B3) | `main.c:2224–2225`, R0490 `:676`, `:763–764` | §3.1, §3.3, §3.7 carve the reset out; the verdict stands with the reason stated |
+| B-2 | §8 E closed with a universal negative while the release's own measurement — the sinks called synchronously inside `enter_one_cck`, 6 + 3 + 3 points — is presentation work serialised into machine time, which the historical machine does not require | `am_bus.c:176–182`, `:220–239`, brief `:390`, exec doc Sec. 7 `:762`, Sec. 18.2 `:1417` | §3.8 added: an execution constraint, documented separately, cost measured, owner named; §0 and §5 name two §8 E boundaries |
+
+### Conditions, all applied
+
+C-1 "no production slack at all" contradicted R0490 `:748–749` (64 clocks
+of slack for the sample) — "no slack beyond the sample clock". C-2 §0's
+"four cadences" omitted B5's per-step reads — "crosses at four, reads at a
+fifth". C-3 "those are costed in §2" — only B6/B7 are; the input poll's
+and disk change's HAL-side costs are unmeasured, entered in DTP-7. C-4
+"the boundary's own cost is nil" overstated an integer reading —
+"below the ±1-point resolution (ADR-0052 `:460`)"; the classification
+bullet rests on the bound. C-5 B1′ and B3′ were unclassified — bullets
+added, §5 extended.
+
+### Minor, all applied
+
+M-1 `uart_rtf3_after.txt:7–9` for the guest's identity, state file `:205`
+for "a timed guest loop in RAM". M-2 §3.6's 2.7–4.1 ms are the
+`r0484-bench` captures' (`:217`). M-3 "the R0375 guest does not STOP" —
+derived from `:200`'s 5.01 clocks a step [D]. M-4 R0490's RAW/WAR absence
+is "in any window" — a measured absence. M-5 `am_bus.c:220–239`. M-6 the
+Reads line and the release document's Gate 0 list aligned to the body
+(ADR-0033 dropped from the Reads line; ADR-0037/0054/0061, ADR-0044 D3,
+ADR-0056 D7/R-AD3, R0485 §6, Sec. 7/18.2/23 added). M-7 the PMU run named
+(the demo boot under Kickstart 1.3, `2026-09-21_performance_evaluation.md:27–28`).
+M-8 the status line's "≈ 70 more" uncited — tagged [E] with the `aw:`
+site. M-9 "no disk path" → "no card storage path" (`main.c:533`; the drive
+model is present in every row).
+
+Revision 5 committed for attempt 5.
