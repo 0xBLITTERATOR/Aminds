@@ -234,3 +234,22 @@ C-1 the mid-blit-write blind spot is two steps a blit (start and end), ≈ 198
 a frame. C-2 the intro's byte-dominated CPU traffic stated where the
 "no RAW" claim is made. C-3 the release document's citation-pass list
 rewritten for the current revision.
+
+## Attempt 10 — verdict FAIL (on revision 10; ≈ 350 citations and figures checked; all five windows re-run bit-identical; probes on the D pipeline's occupancy)
+
+### Blocking, all confirmed and applied
+
+| id | finding | verified against | repair |
+|---|---|---|---|
+| B-1 | "materialised up to the reset/restart clock" is one word too many: the destination pipeline is one word deep (`blt_d_hold`/`blt_d_addr`/`blt_d_pending` at `:6934–6938`, the write in a later D slot `:7252–7254`), and both `blt_start` `:6786` and `am_chipset_reset` `:861–862`/`:867` drop the latched word before it reaches RAM (ADR-0036 D2 "a fresh pipeline"); on heavy every busy step ends with a word latched | the lines | items 5 and 8: up to the last COMPLETED D slot, the latched word dropped |
+| B-2 | "≤ 147" built on the 48, which §2.4 bounds at ± 99 both ways | §2.4 | "of the order of 150", one in seven to one in four of the reads, the exact count not made |
+| B-3 | "the Copper measure tests `blt_busy` at the MOVE" — it samples the step's end like the CPU measure | `run_chipdep.c` | corrected; the gap is empty because the Copper writes no blitter register |
+| B-4 | the audio flush set lacked the AUDxIR instant (`aud_ir` `:5135–5138`) | R0485 7.10 item 4 | seventh item |
+| B-5 | "the one estimate that names a hand-off": R0487 §5.3 `:280–283` gives 40–200 ns [E] | R0487 | both estimates cited; an [E] does not lift the [H] |
+
+### Conditions and minors, all applied
+
+C-1 the reset item's "[M]" withdrawn (not counted). C-2 the brief's
+three-way distinction stated at §3's head and applied to §3.11. M-1
+`:7227`, `:7299` in the citation list. M-2 DTP-3 at `:130`. M-3 [C]
+declared.
