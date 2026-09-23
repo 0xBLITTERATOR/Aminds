@@ -41,3 +41,34 @@ until BZERO 0. M-4 an exception's stack writes are item 2 events. M-5
 assignment to H declined explicitly in §4.
 
 Revision 2 committed for attempt 2.
+
+## Attempt 2 — verdict FAIL (on revision 2; 7 blocking, 6 conditions, 5 minor; attempt-1 repairs confirmed)
+
+### Blocking, all confirmed and applied in revision 3
+
+| id | finding | verified against | repair |
+|---|---|---|---|
+| B-1 | a mid-run re-snapshot of "registers + source words + slot count" loses the run's carried per-word state — `blt_a_old` is re-derived every word (`:6802`, `:6858`); a USEA blit with ASH ≠ 0 re-snapshotted at word k shifts every later word wrongly | `am_chipset.c:6802`, `:6848–6858`, `:6870–6877`, `:6951–6952` | I1 and I2 carry the state list |
+| B-2 | item 5 treated as always a restart; `blt_start` has one call site (BLTSIZE, `:2377`) — any other register write while busy continues the blit and the latched word IS written | `:2377`, `:6786`, `:7254`, `:867` | item 5 split: restart vs continuation, with the continuation rule (no suppression) |
+| B-3 | "pointers stand, `blt_b_hold` and `blt_fill_carry` resume" at a reset — `am_chipset_reset` zeroes them all | `:842–868`; R0490 `:686–688` | item 8 scoped: only the landed D words survive |
+| B-4 | "none inside a frame on heavy" — 54 a frame fall inside a frame (`:243`); the criterion is "inside a pending run" (36,756 ≈ 96 mean blits) | R0490 `:243`, `:246` | restated at both sites; KS boot's buckets stated, placement unresolved |
+| B-5 | "≤ 192 A words" — 192 is the heavy mean; the maximum is 64 × 1,024 words | R0490 `:610`; `:6777–6781` | mean and maximum stated; the design's answer named |
+| B-6 | the §13 sort stated three ways ("fourteen named cases", "four cost cases", "two excluded … three cost … two clauses") | the document | one sort, §0's, echoed |
+| B-7 | "line mode's every pixel" — only while the dot stays in the word; none on a vertical-major line | `:7072–7084`, `:7103–7106` | corrected in §0 and the RAW row |
+
+### Conditions, all applied
+
+C-1 the latch-to-write distance is the cycle length, 2–4. C-2 item 6
+needs no re-snapshot. C-3 item 5's "0.00" carries R0490's blind-spot
+caveat. C-4 the same-cycle rule is R0485 Fact 1.3 (the grant loop settles
+before the CPU's transfer), not the thirteen-stage order. C-5 the ≤ 195
+anchored at `:616`. C-6 the state row's duplicated clause deleted.
+
+### Minor, all applied
+
+M-1 one instrument is `tools/research/` work, the other a Gate 4 test.
+M-2 the memory-visibility row states the excluded case as excluded. M-3
+the Reads list completed. M-4 the rewind answered (item 8 ends the run).
+M-5 1.6 ms at the converted 10.4 of 125.4.
+
+Revision 3 committed for attempt 3.

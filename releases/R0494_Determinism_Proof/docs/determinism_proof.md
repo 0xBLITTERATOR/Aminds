@@ -1,7 +1,13 @@
 # The determinism and synchronisation proof — the two supported candidates against the adversarial cases
 
-**DTP Research Release H (R0494), revision 2 — 2026-09-23** (revision 1
-failed its blind review on 6 blocking findings, `docs/gate2_blind_review.md`:
+**DTP Research Release H (R0494), revision 3 — 2026-09-23** (revision 1
+failed its blind review on 6 blocking findings, revision 2 on 7 — a
+mid-run re-snapshot must carry the run's per-word state, not only the
+BLTSIZE inputs; a non-BLTSIZE register write while busy is a
+continuation, not a restart; a reset zeroes the pointers; the D-range
+read's criterion is "inside a pending run", not "inside a frame"; the
+192 words are a mean, not a bound; §13's sort stated three ways; line
+mode's self-overlap is most pixels, not every one — `docs/gate2_blind_review.md`:
 the snapshot invariant dropped item 7 — line mode's C fetch reads the
 run's own D write through the same pointer; the prefix invariant was
 stated over chip-RAM words when BZERO clears at the LATCH, slots before
@@ -19,8 +25,9 @@ follows is a proof ABOUT THE MODEL from the properties A–G established
 disposition), with every step
 that would need a measurement named as such and the instrument that would
 make it described — not built (§5 of the track state: no `src/` under the
-track; the two instruments named are `tools/research/` work, itself
-Release I's to schedule or decline).
+track; the item-2 instrument named in §3.4 is `tools/research/` work,
+Release I's to schedule or decline; the other test named, R0484's
+per-step hash, is a design release's Gate 4).
 
 Reads: R0493 (§2.1, §2.4, §4 — the two candidates and their conditions;
 the counterexamples handed here), R0492 (§2.2–2.4, §3), R0491 (§3.3, §3.8,
@@ -31,9 +38,10 @@ F-D3 `:937–946`; F-D4 `:948–956`; F-D7 `:965–989`; `:503–508`, `:556–5
 ADR-0036 D2 (the fresh pipeline at restart), ADR-0037 C3 (`0037:491–498`),
 ADR-0048 (`:22–33`), ADR-0052 D1/D2/A1.1 (`0052:371–380`), ADR-0058 A2
 (the flip per field pair under LACE), `src/machine/am_chipset.c` at the
-lines R0490 cites (`:6775–6796`, `:6925`, `:6934–6938`, `:6946–6956`,
-`:7025`, `:7193`, `:7211–7212`, `:7249–7250`, `:7252–7254`, `:7280–7281`,
-`:7339–7349`, `:861–867`, `:865–883`), `src/machine/am_machine.c:163`, `:504`,
+lines R0490 cites (`:2377`, `:842–868`, `:877`, `:6690–6732`, `:6720–6728`, `:6775–6796`,
+`:6786`, `:6802`, `:6848–6858`, `:6870–6877`, `:6925`, `:6934–6938`,
+`:6946–6956`, `:7025`, `:7072–7084`, `:7103–7106`, `:7193`, `:7210–7234`,
+`:7249–7254`, `:7280–7281`, `:7339–7349`, `:861–867`, `:865–883`), `src/machine/am_machine.c:163`, `:504`,
 `src/machine/am_memory.c:886–903`, `src/hal/rpi4/am_fb_rpi4.c:566` (`fb_on_line`) and the flip
 (ADR-0052 A1.1's site), `boot.S:24–32`; the brief §12, §13, §17 H. A citation pass
 was made before review (DTP-3, DTP-6, DTP-9).
@@ -49,8 +57,11 @@ BY CONSTRUCTION provided three invariants hold: (I1) the worker's inputs are the
 snapshot R0490 `:704–708` names — the registers, the source words at
 their slots, the slot count per word — and the worker resolves the run's
 SELF-overlap (item 7: a later A/B/C fetch of a word its own earlier D
-step wrote — line mode's every pixel, `am_chipset.c:7211–7212` and
-`:7025` through `blt_pt[2]`/`blt_pt[3]`) against its own output in run
+step wrote — most of a horizontal-major line's pixels, where C is fetched
+through `blt_pt[2]` and the dot written through `blt_pt[3]` into the same
+word until the dot leaves it, `am_chipset.c:7211–7212`, `:7025`,
+`:7072–7084`; none of a vertical-major line's, whose every pixel steps
+`blt_pt[2]` and `blt_pt[3]` by BLTCMOD, `:7103–7106`) against its own output in run
 order, as a same-core run does by executing in order; (I2) at every flush
 clock Core 0 MATERIALISES the run to that clock exactly as the same-core
 deferred run would — the D words landed, `blt_zero` as the latch left it
@@ -73,10 +84,17 @@ equivalence, the cost rows bound the gain. The
 one join (adopt or compute) at each flush clock, no lock, no wait (Sec.
 6.1), the frozen snapshot immutable until the run ends — and its
 quantity on the heavy phase, over all eight items (§4's table): ≈ 99
-hand-offs a frame plus re-snapshots at items 2 (rate unmeasured), 5 (0.00
-measured) and 6 (≤ 0.09 a frame, R0490's DMACON-while-busy bound); joins
-≤ 195 (item 3) + 99 (item 4) + item 1's D-range reads (14 in 1,000 frames
-on KS boot; none inside a frame on heavy) + items 2/5/6/8 as above, at a
+hand-offs a frame plus re-snapshots at items 2 (rate unmeasured) and 5 (0.00 measured
+inside busy-at-both-ends steps; the two-steps-a-blit blind spot stands) —
+item 6 (the gate closing) needs NO re-snapshot, since a paused slot stream
+moves no input (`:7339–7349`: "re-opening it resumes where the blit
+stopped") and the obtained-slot sequence matters only to WHEN; joins
+≤ 195 (item 3) + 99 (item 4) + item 1's D-range reads (on heavy none falls inside a
+pending run — the blt → bpl minimum of 36,756 clocks, R0490 `:243`, is
+≈ 96 mean blits of ≈ 382 clocks later, though 54 a frame fall inside a
+FRAME; on KS boot 14 in 1,000 frames land within a line of the write,
+`:246`, plus 2.8 a frame within ten lines and 49 within a frame, whose
+placement against a pending run is unresolved) + items 2/5/6/8 as above, at a
 per-join cost this repository
 has never measured (F-D7 [H]; R0487 5.3's [E] 40–200 ns). For the
 presentation worker the reference semantics is ADR-0037 C3's line and
@@ -104,8 +122,9 @@ the sequence `blt_build_sequence` builds from the live registers (`:6690–6732`
 R0490 `:465–466`), the area pipeline latching the computed word — and clearing
 `blt_zero` if it is non-zero, `:6925` — at the cycle's last slot
 (`:6934–6938`, `:7280–7281`) with the chip-RAM write in a LATER D slot
-(`:7252–7254`: two or three slots later under the padded cycles R0490
-enumerates, `:6720–6728`), the pointers advancing with the latch
+(`:7252–7254`: the cycle length later — 2 for A+D, 3 for A+B+D and
+A+C+D, 4 for A+B+C+D, `:6720–6728`, the padded source-less-of-A cycles
+R0490 enumerates being the 2–3 cases), the pointers advancing with the latch
 (`:6946–6956`); a source-less area blit computes its word inside the D
 slot that writes it and latches nothing (`datapath_at_d`, `:7193`,
 `:7249–7250`); line mode writes each dot through `blt_pt[3]` (`:7025`) and
@@ -187,19 +206,37 @@ items ARE the set of observers (P2 applied to the blitter, R0490
   results are a function of the registers, the source words and the run's
   own prior results alone. Immutable: any
   change to an input IS a flush item (5 for the registers, 2 for a source
-  word, 8 for reset), so by the time an input changes Core 0 has landed
-  the prefix up to that clock and re-snapshots for the remainder [D].
+  word, 8 for reset), so by the time an input changes Core 0 has
+  materialised the run to that clock and re-snapshots for the remainder
+  — and a MID-RUN re-snapshot is not R0490 `:704–708`'s BLTSIZE list: at
+  BLTSIZE `blt_start` initialises the run's carried state (`:6775–6796`),
+  but mid-run that state is the materialisation's, and the re-snapshot
+  must carry it: `blt_a_old` (re-derived every word whether or not USEA
+  is set, `:6802`, `:6858`, read by the barrel shift `:6851–6857`),
+  `blt_b_old`/`blt_b_hold` (`:6870–6873`), `blt_a_hold`, `blt_adat`/
+  `blt_bdat`/`blt_cdat` (`:6877`), `blt_fill_carry`, `blt_word`/`blt_row`
+  (the masks and modulo select on them, `:6848–6849`, `:6951–6952`),
+  `blt_seq_pos`, and the pending-D triple `blt_d_hold`/`blt_d_addr`/
+  `blt_d_pending` — the counterexample being any USEA blit with ASH ≠ 0
+  re-snapshotted at word k, whose worker would otherwise restart word
+  k+1 with `blt_a_old` at its BLTSIZE value and shift every later word
+  wrongly [D].
 - **I2 — the state materialised at a flush clock is exactly the same-core
   deferred run's.** The state is R0490 item 5's enumeration (`:621–660`):
   the D words written by the slots to that clock; `blt_zero`, which clears
-  at the LATCH of the first non-zero word (`:6925`), two or three slots
-  before that word's write under the padded cycles — so a DMACONR read
+  at the LATCH of the first non-zero word (`:6925`), two to four slots
+  before that word's write (the cycle length, `:6720–6728`) — so a DMACONR read
   between the latch and the write sees BZERO = 0 on the serial model, and
   the materialisation must reproduce the latch, not merely the landed
   words; `blt_pt[0..3]` as the last step left them (they advance with the
-  latch, `:6946–6956`); `blt_b_hold` and `blt_fill_carry`; and the one
-  latched-but-unwritten word, whose write is suppressed at a restart or
-  reset (items 5, 8) while its pointer advance stands. ADOPT: the worker's
+  latch, `:6946–6956`); the carried per-word state I1 enumerates
+  (`blt_a_old`, `blt_b_old`, `blt_b_hold`, `blt_a_hold`, `blt_adat`/
+  `blt_bdat`/`blt_cdat`, `blt_fill_carry`, `blt_word`/`blt_row`,
+  `blt_seq_pos`); and the one latched-but-unwritten word, whose write is
+  suppressed at a BLTSIZE restart (item 5's restart case) or a reset
+  (item 8) — at the restart its pointer advance and the carried state
+  stand; at a reset nothing of the run survives but the D words already
+  in chip RAM (the observable-intermediate-state row, item 8). ADOPT: the worker's
   per-slot results are a deterministic function of the snapshot and its
   own prior results (P1's premise, established for the blitter by R0490
   §3.5); Core 0's COMPUTE of the same slots from the same snapshot yields
@@ -220,18 +257,18 @@ items ARE the set of observers (P2 applied to the blitter, R0490
 |---|---|---|
 | event ordering | every observable event of the blitter (a D word visible, BZERO/BBUSY changing, BLIT raised) happens at a flush clock or at the slot stream's own clock (BBUSY, the end instant — item 4, F-D4); the ordering among them is the serial model's because Core 0 lands prefixes in flush-clock order | preserved [D] |
 | register visibility | BBUSY and BZERO: BBUSY is the slot stream's (Core 0's, per clock); BZERO is materialised at every DMACONR read until one finds it 0 (item 3) — from the per-slot results to that read's clock, INCLUDING a latch not yet written (`:6925`) — the same value the serial model shows | preserved under I2's latch clause [D] |
-| memory visibility | a D word is in chip RAM by the clock of any read of it (item 1: materialised to the reader's clock) and no earlier than the serial model would have written it MATTERS only to a reader — and every reader is item 1; a word landed EARLIER than its serial clock is invisible unless read, and a read is item 1 (a word landed early could be overwritten by a foreign write that the serial model would have applied BEFORE the blitter's — item 2's destination half — which is why the prefix extent is "not beyond") | preserved under items 1–2 [D] |
+| memory visibility | a D word is in chip RAM by the clock of any read of it (item 1: materialised to the reader's clock) and no earlier than the serial model would have written it MATTERS only to a reader — and every reader is item 1; under I2's "never a slot beyond" no word is ever landed early — the excluded case being a word landed ahead of its serial clock and then overwritten by a foreign write the serial model would have applied BEFORE the blitter's (item 2's destination half), which is exactly why the extent rule stops at the flush clock | preserved under items 1–2 [D] |
 | bus ordering | the slot stream (claims, denials, BLTPRI) stays on Core 0 per clock (R0490 `:551–554`, Class A); no bus cycle moves | preserved [D] |
 | interrupts | BLIT (INTREQ bit 6) is raised at the end instant, which is the slot stream's (F-D4) — Core 0's clock; item 4 lands the whole run before presenting it | preserved [D] |
 | exceptions | none originate in the blitter; a CPU exception during a blit changes a blitter input only through a register write (item 5) or through its stack writes into chip RAM, which are item 2 events if they fall in a pending range | preserved under items 2, 5 [D] |
 | DMA | the disk's, audio's, bitplane's and sprites' reads and writes of chip RAM are item 1 / item 2 events against the pending ranges — the address test is the flush trigger (F-D2's strided rectangle or bounding box) | preserved under the address test [D] |
-| same-cycle interactions | a read and the blitter's write in the same colour clock: the serial model orders them by the thirteen-stage order (R0485 §3); item 1's "to the reader's clock" lands the prefix INCLUDING that clock's D slot if it precedes the read in the stage order — Core 0 knows the order because it runs the clock | preserved [D] |
-| read-after-write | item 1 (foreign reader of D); item 7 (self) by the worker's in-order self-resolution (I1) — the case that breaks a snapshot-only worker, line mode's every pixel | preserved under I1 [D] |
+| same-cycle interactions | a CPU read and the blitter's D write in the same colour clock: the record's rule is R0485 Fact 1.3 (`:43–55`) — the CPU's bus cycle settles the previous debt and spins the grant loop, one `enter_one_cck` per stolen slot, BEFORE its own transfer, so the chipset's tick for that clock (the blitter's D slot included, stage l) precedes the CPU's read of the granted clock (R0485 §4 `:186`: "up to and including the grant clock's tick"); a DMA reader in the same clock is ordered by the thirteen-stage order inside the tick (R0485 §3). Item 1's "to the reader's clock" therefore lands the D slot of the grant clock before a CPU read, and lands or omits a same-clock DMA reader's word by the stage order — Core 0 runs both | preserved [D] |
+| read-after-write | item 1 (foreign reader of D); item 7 (self) by the worker's in-order self-resolution (I1) — the case that breaks a snapshot-only worker: most pixels of a horizontal-major line (`:7072–7084`), any scrolling area blit whose source span overlaps its D span | preserved under I1 [D] |
 | write-after-write | item 2's destination half: a foreign write into the pending D range — the serial model's order is blitter-then-foreign if the D slot precedes the write; the D form lands the prefix to the writer's clock, so the foreign write lands after, as in the serial model | preserved [D]; its RATE unmeasured (§3.4) |
 | read-modify-write | the CPU's RMW on a word in the pending D range is a read (item 1) then a write (item 2's destination half) — two flushes, both exact | preserved [D] |
 | self-modifying code | the CPU executing from a region the blitter writes: the instruction fetch is a read (item 1) — the CPU fetches what the serial model would have had in RAM by that clock | preserved [D] |
 | CPU/chipset races | the beam race (F-D2, blitter → bitplane at 8 clocks) is item 1; the DMACONR poll race (F-D3) is item 3 | preserved [D]; cost §3.1 |
-| observable intermediate state | the one-word destination pipeline at a restart or reset (items 5, 8): the latched word never reaches RAM, the pointers stand, `blt_b_hold` and `blt_fill_carry` resume — Core 0 materialises the same state when applying, whichever source the results came from | preserved under I2 [D] |
+| observable intermediate state | the one-word destination pipeline: at a BLTSIZE restart (item 5) the latched word never reaches RAM while the pointers and the carried state stand (`blt_start` never touches `blt_pt[0..3]`, `:6775–6796`); at a reset (item 8) the latched word is likewise suppressed but the pointers, the modulos, BLTCONx, `blt_b_hold` and `blt_fill_carry` are ZEROED (`am_chipset_reset`, `:842–868`; R0490 `:686–688`: "nothing else of the run survives") — only the D words already in chip RAM do. Core 0 materialises each case as the serial model does, whichever source the results came from | preserved under I2 [D] |
 
 **Where the argument is a proof and where it is not.** I1–I3 and the
 table are derived from R0490's flush-set argument, which is itself a
@@ -309,7 +346,8 @@ fields Core 1 misses — which is the cost bound H owes and cannot give
 
 ## 3. The adversarial cases (brief §13), and what survives
 
-Each of the brief's fourteen named cases, applied to both candidates,
+Each of the brief's sixteen named cases, in fourteen rows, applied to
+both candidates,
 with the strongest counterexample this record can build for each and
 the verdict.
 
@@ -317,12 +355,12 @@ the verdict.
 
 | §13 case | the strongest instance in the record | flush item | survives? |
 |---|---|---|---|
-| maximum dependency density | the heavy phase's DMACONR poll: 1,015 reads a frame, 10.2 a blit, up to 195 of them flushing (F-D3) — every ≈ 41 clocks inside a busy blit (R0493 §2.1) | 3 | yes: each flush lands the prefix to that read; a worker already ahead makes each adopt a copy of ≤ 1/10 of a blit; a late worker makes it a compute — exactness either way [D]; cost: ≤ 195 joins a frame |
-| immediate register feedback | a BLTSIZE write while busy (restart) — 0.00 measured on all five windows (item 5's rate) | 5 | yes: materialise to the restart clock, suppress the latched word, pointers stand — the same rule as the same-core run [D]; the worker's remaining output is discarded, a new snapshot taken |
+| maximum dependency density | the heavy phase's DMACONR poll: 1,015 reads a frame, 10.2 a blit, up to 195 of them flushing (R0490 `:616`; F-D3 for the 1,015 and the 843–891 of 896–939) — every ≈ 41 clocks inside a busy blit (R0493 §2.1) | 3 | yes: each flush lands the prefix to that read; a worker already ahead makes each adopt a copy of ≤ 1/10 of a blit; a late worker makes it a compute — exactness either way [D]; cost: ≤ 195 joins a frame |
+| immediate register feedback | a register write while busy — 0.00 measured in all five windows, by the CPU inside a step busy at both ends (R0490 `:348–352`; the two-steps-a-blit blind spot `:997–998`). Item 5 has TWO cases: a BLTSIZE write is a RESTART (`blt_start` from its one call site, `:2377`) — materialise to the restart clock, suppress the latched word, pointers and carried state stand, the worker's remainder discarded and a new BLTSIZE snapshot taken; any other $040–$074 write is a CONTINUATION (`blt_d_pending` is cleared only by reset `:867`, `blt_start` `:6786` and the D write `:7254`, so the latched word IS written at the next D slot) — materialise to the write's clock with NO suppression, re-snapshot the remainder with I1's carried state and the slot count re-derived from the new register value | 5 | yes, under the two-case rule [D] |
 | back-to-back observable accesses | the KS boot's tight poll, ≈ 23 DMACONR reads a blit (R0490 `:513–515`); the 67,067 of heavy's 99,084 BLTSIZE steps in which BZERO was set by BLTSIZE and cleared inside the same step (`:600–602`); the 39 reads in steps where both flags moved — blit ends inside the step (`:603–606`) | 3 | yes: two reads in one step are two flushes at two clocks; the materialisation rule is per clock, not per step [D] |
 | interrupts arriving at the boundary | BLIT raised at the end instant while the CPU is mid-instruction; the handler's first read of the result | 4 | yes: item 4 lands the whole run BEFORE BLIT is presented; the handler reads landed words [D] |
 | DMA contention | the beam race: a bitplane fetch of a D word 8 clocks after its write (F-D2, KS boot line mode, 14 events in 1,000 frames) | 1 | yes for exactness: the fetch is item 1, the run materialised to its clock; the WORKER's contribution here may be nil (the word is needed 2.26 µs after its serial write clock — Core 0 computes it if the worker has not, §3.3) [D] |
-| memory ownership changes | a BLTxPT write mid-blit (a register write while busy) | 5 | yes (as immediate register feedback) [D] |
+| memory ownership changes | a BLTxPT write mid-blit — a CONTINUATION (item 5's second case): the pointer moves, the blit goes on from the new address; materialise to the write's clock, no suppression, re-snapshot with the carried state | 5 | yes, under the continuation rule [D] |
 | same-cycle CPU/chipset interactions | a CPU read of a D word in the same colour clock as its D slot | 1 | yes: the stage order decides; Core 0 runs the clock and lands the prefix including or excluding that slot accordingly [D] |
 | repeated observation of supposedly deferred state | the DMACONR poll again — R0490's own worry ("a deferred blitter cannot know that BZERO has cleared without having done the per-slot work that clears it") | 3 | yes: after the first flush finds BZERO 0 the remaining reads of that blit observe BBUSY only (the slot stream's) — 843–891 of 896–939 busy reads on heavy (F-D3) [D] |
 | pathological short temporal windows | a blit of one word, read immediately: the run IS its first flush | 1/3/4 | yes: compute-or-adopt degenerates to compute; a hand-off was paid for nothing — a cost case, exact [D] |
@@ -333,14 +371,14 @@ the verdict.
 |---|---|---|
 | self-modifying code (as a worker hazard) | the worker executes no guest code; the guest's self-modification is a CPU write into chip RAM, item 2 or an ordinary write | excluded by I3 [D]; the guest-side case is §12's row above |
 
-### 3.3 The blitter — the four cost cases
+### 3.3 The blitter — the four cost rows (six of §13's cases)
 
 | §13 case | the bound, and what it needs | verdict |
 |---|---|---|
 | insufficient temporal slack / cross-core communication overhead | the first flushing observer: one grant interval after BLTSIZE at the MEAN CPU grant cadence, ≈ 1.7 µs (R0487 `:242` — a mean-derived bound, no floor in the record; the measured in-blit DMACONR spacing is ≈ 41 clocks, R0493 §2.1) against the hand-off (40–200 ns [E] a round trip) plus the worker's wake-up from `wfe` (**no figure in the record**, F-D7) plus one word (≈ 0.1 µs board [E]) — if the worker is late Core 0 computes: exact, and the hand-off is lost | exactness survives; the LATE FRACTION is the bound G asked for and H cannot give: it needs a released core (§4) |
 | worst-case branch paths | a branch-heavy worker (line mode's per-pixel path, `:7210–7232`) is late at every flush: Core 0 computes, exactly; the cost is R0493 §2.1's worst case — the B form plus the hand-offs, ≈ 1–2 points against today's Core 0 | exactness survives; cost bounded by R0493 [D] |
 | HAL-induced synchronisation | none: the D form adds no HAL boundary (the flush set is machine-internal bar the /KBRST reset, item 8 — R0491 §3.1); Sec. 6.1 forbids the wait | survives [D] |
-| cache/coherency effects, false sharing | the snapshot (≤ 192 A words + registers) and the result (192 D words) cross L2 once each per blit; the A72 cluster is coherent, so no maintenance is owed for a core-to-core buffer [I]; false sharing arises only if the result buffer shares a cache line with state Core 0 writes per clock — a layout rule for the design (64-byte alignment of the hand-off buffers) [D] | survives on layout; cost unmeasured [E] |
+| cache/coherency effects, false sharing | the snapshot and the result cross L2 once each per blit — 192 words each at the heavy phase's MEAN (R0490 `:610` [M, host]); the architectural maximum is 64 × 1,024 = 65,536 words, 128 KB per buffer (`blt_start`, `:6777–6781`), which a design must meet by a segmented hand-off (the run in pieces, each a prefix) or by a size bound above which the D form is not applied; the A72 cluster is coherent, so no maintenance is owed for a core-to-core buffer [I]; false sharing arises only if the result buffer shares a cache line with state Core 0 writes per clock — a layout rule for the design (64-byte alignment of the hand-off buffers) [D] | survives on layout; cost unmeasured [E] |
 
 ### 3.4 The blitter — the one measurement H can specify without a second core
 
@@ -372,7 +410,7 @@ not failed.
 | DMA contention | the audio DMA engine and the GPU's scan-out read DRAM the worker writes; ADR-0048's regression is the measured warning for a DMA-engine copy path (+fb 115 vs 117/118), attributed (not measured) to a synchronous drain and DRAM traffic — a core reader owes no drain (coherent cluster) but the DRAM term stands | survives for exactness; the cost is the design's to beat, ADR-0048 the bar [M for the regression, E for the transfer] |
 | memory ownership changes | the line's lifetime: C3's 64 µs — Core 0's copy into the queue must complete inside it; the shipped `fb_on_line` already does more inside it | survives [D] |
 | pathological short temporal windows | LACE: the flip per field pair (ADR-0058 A2) — a missed half costs two fields, not one | survives for exactness; doubles the drop's visibility [D] |
-| insufficient temporal slack | a field is ≈ 20 ms and the queue can hold a field; Core 1's work per field is the movable part of the 12 busy-guest points of 135 — ≈ 10 of ≈ 125 on the real workload by R0491 §0's reciprocal [I] — ≈ 1.6 ms of a 20 ms field at the whole 12, less for the movable part [I] | survives; the drop RATE needs a released core (§4) |
+| insufficient temporal slack | a field is ≈ 20 ms and the queue can hold a field; Core 1's work per field is the movable part of the 12 busy-guest points of 135 — ≈ 10 of ≈ 125 on the real workload by R0491 §0's reciprocal [I] — ≈ 1.6 ms of a 20 ms field at the converted ≈ 10.4 of 125.4 (1.78 ms at 12 of 135), less for the movable part [I] | survives; the drop RATE needs a released core (§4) |
 | HAL-induced synchronisation | the per-half completion flag (Core 1 → Core 0) and the queue's head/tail — two words, no lock, no wait on Core 0 | survives [D] |
 | cache/coherency, false sharing | the queue slots and the flag on their own cache lines; the framebuffer halves are already the GPU's and cleaned per half (A1.1) — the clean moves to Core 1 with the writes | survives on layout [D] |
 | cross-core communication overhead | one flag write per field, one queue slot per line (3.6 KB) — the queue copy is the cost, on Core 0, replacing the 1,280 stores | survives; the net on Core 0 is the design's measurement |
@@ -381,7 +419,7 @@ not failed.
 
 | candidate | hand-offs | joins | waits | locks | shared state | what is unmeasured |
 |---|---|---|---|---|---|---|
-| the blitter's D form | one per BLTSIZE (≈ 99 a frame on heavy) plus one per re-snapshot: item 2 (rate unmeasured, §3.4), item 5 (0.00 measured), item 6 (the gate closing mid-blit — ≤ 89 in 1,000 frames on heavy, ≤ 895 in 2,000 on 4-plane, an upper bound from DMACON-while-busy writes, R0490 `:666–672`) | one per flush clock, all eight items: item 3 ≤ 195; item 4 = 99; item 1's D-range reads 14 in 1,000 frames on KS boot and none inside a frame on heavy (the blitter ↔ display minimum ≥ 36,756 clocks, F-D1); items 2, 5, 6 as in the hand-off column; item 7 none (the worker's own); item 8 at a reset only | none (Sec. 6.1: compute on a late worker) | none | the snapshot buffer (write-once by Core 0, read by the worker), the result buffer (write-once by the worker, read by Core 0), one "delivered up to word N" counter | the per-join cost (F-D7 [H]; R0487 5.3's [E] 40–200 ns); the worker's wake-up from `wfe` (no figure); item 2's rate (§3.4); the late fraction |
+| the blitter's D form | one per BLTSIZE (≈ 99 a frame on heavy) plus one per re-snapshot: item 2 (rate unmeasured, §3.4), item 5 (0.00 measured inside busy-at-both-ends steps, R0490 `:348–352`; the blind spot `:997–998`); item 6 (the gate closing — ≤ 89 in 1,000 frames on heavy, ≤ 895 in 2,000 on 4-plane, R0490 `:666–672`) needs no re-snapshot: a paused slot stream moves no input, only WHEN the results are needed | one per flush clock, all eight items: item 3 ≤ 195; item 4 = 99; item 1's D-range reads: on heavy none inside a pending run (minimum 36,756 clocks, R0490 `:243`, ≈ 96 mean blits later; 54 a frame inside a FRAME); on KS boot 14 in 1,000 frames within a line (`:246`), 2.8 a frame within ten lines and 49 within a frame — unresolved against a pending run; items 2, 5, 6 as in the hand-off column; item 7 none (the worker's own); item 8 at a reset only | none (Sec. 6.1: compute on a late worker) | none | the snapshot buffer (write-once by Core 0, read by the worker), the result buffer (write-once by the worker, read by Core 0), one "delivered up to word N" counter | the per-join cost (F-D7 [H]; R0487 5.3's [E] 40–200 ns); the worker's wake-up from `wfe` (no figure); item 2's rate (§3.4); the late fraction |
 | the presentation worker | one queue slot per window line the draw stores (256 of the 312 published, R0491 B1), one flag per field | none on the machine's side; Core 0 reads the flag at the field boundary | none (a missed half is a dropped field, not a wait) | none | the line queue (N × 3.6 KB), the per-half flag, the ring (already) | the drop rate under load; the net Core 0 saving after the queue copy (ADR-0048's bar) |
 
 **Sec. 10 of the execution document** (R0491 §4.3's open point, handed to
@@ -392,6 +430,14 @@ met in kind (a deterministic event boundary — the flush clock is decided
 by Core 0's own clock, never by the worker's timing), and its scanline
 grain governs external events, which the D words are not. The execution
 document's ADR is where that reading is confirmed or refused (I).
+
+**A machine reset rewinds time** (R0485 Fact 1.1 `:31–36`: `am_timing_reset`
+returns `cck` and `frame` to zero; "any pending-history or frontier design
+must say what a rewind does to it"): item 8 ends the run — `blt_busy`
+cleared (`am_chipset.c:877`), the run's state zeroed, the latched word
+suppressed, the D words already in chip RAM kept — and the worker's
+remainder is discarded with it; the rewound clock starts no run until the
+next BLTSIZE. [D]
 
 **R0490 F-D7's assignment** (`:979–984`: "Release H measures it on the
 board") is declined here for the reason R0491 §4.2 gave and DTP-7
@@ -415,9 +461,9 @@ same-core deferred run under R0490's eight items; the shipped one-core
 presentation under C3 and A1.1); the three invariants under which the
 blitter's D form is equivalent to it word for word and clock for clock;
 the §12 list discharged item by item under those invariants; the §13
-cases sorted — nine flush items, two excluded by construction, three cost
-cases for the blitter; vacuous, two platform clauses and three cost cases
-for the presentation worker; the synchronisation requirement of each in
+cases sorted as §0 states — nine flush-item rows, one excluded by I3,
+four cost rows for the blitter; vacuous for the machine, three platform
+clauses and the cost rows for the presentation worker; the synchronisation requirement of each in
 kind and, where the record allows, in number. Establishes [I]: the
 presentation worker's per-field work ≈ 1–2 ms of a 20 ms field.
 
