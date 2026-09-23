@@ -1,7 +1,9 @@
 # The unified temporal dependency graph — CPU, memory, chipset, HAL, platform
 
-**DTP Research Release F (R0492), revision 2 — 2026-09-23** (revision 1
-failed its blind review on 7 blocking findings, `docs/gate2_blind_review.md`:
+**DTP Research Release F (R0492), revision 3 — 2026-09-23** (revision 1
+failed its blind review on 7 blocking findings, revision 2 on 2 — F-D1's
+scope missing from §2.3's mirror, the ADF load named as a chip-RAM
+writer — `docs/gate2_blind_review.md`:
 two distances reversed against R0487, F-D1 quoted without its scope, the
 disk and serial edges missing, the register file's class flattened).** Model in
 force this session: Fable (read from the session, not assumed; a research
@@ -69,9 +71,10 @@ the join. The **non-parallelizable edges** are everything else — the CPU
 (R0487 §8: Class A on the historical constraints alone), Agnus's grid,
 the Copper, the sprites, the interrupts, the register paths (R0490 §5) —
 **historical** for the ordering that forbids separation in every case,
-with two renderings R0490 classes otherwise: the register file as one
+with three notes R0490 classes otherwise: the register file as one
 structure (architectural, `:907–909`) and the sprites' and bitplane's
-"nothing worth it" (execution, `:452`, `:409`). The work unit the dependency structure
+parallelizability verdicts (execution — R0490's "nothing worth it" class,
+`:366–367`; `:452`, `:409`). The work unit the dependency structure
 derives (brief §9's closing instruction) is therefore not a frame, a
 line, an instruction or a clock but **the run between two observations
 of a sparse observer**: a Denise line-run, a blitter run, an audio
@@ -89,10 +92,10 @@ Each node names the release that established it.
 |---|---|---|---|---|
 | **the clock** (`timing.cck`, `vpos`, `hpos`) | `enter_one_cck` only (R0485 E1) | every participant, every clock | one colour clock | R0485 `:496` |
 | **the bus grant** (which participant owns this clock's slot) | Agnus's arbitration (stage a, h–l) | the CPU's cycle, every DMA engine | the clock | R0485 §3; R0487 5.0 |
-| **chip RAM** (512 KB) | the CPU (at its grant), the blitter's D, the disk, the HAL's ADF load at a stop point | the CPU, bitplane, sprite, Copper, blitter A/B/C, audio, disk DMA | the clock of the grant | R0485 E2; R0490 F-D1 |
+| **chip RAM** (512 KB) | the CPU (at its grant), the blitter's D, the disk (the HAL writes chip RAM only before a guest runs — the synthetic guest images' load, `guest.c:139`, `:365`, `:480`; B9's kind) | the CPU, bitplane, sprite, Copper, blitter A/B/C, audio, disk DMA | the clock of the grant | R0485 E2; R0490 F-D1 |
 | **the custom register file** | the CPU, the Copper, sprite DMA and audio DMA through `am_chipset_custom_write` (R0490 `:890–891`, `:898–900`: AUDxDAT 553/295/494 a frame, sprite words 78/76), the blitter's own (BLTxPT, BBUSY/BZERO), the HAL's bring-up stage (COLOR00, B9) | the CPU, the Copper's WAIT/SKIP, every participant's next tick | the same clock | R0490 §3.11; R0491 B9 |
 | **the CIAs' state** | the CPU (E-synchronised), the input models' seams (per field, B3), the timers | the CPU, the IPL derivation | the E cycle (5 CCK) | R0490 §3.9; R0491 §3.5 |
-| **the IPL** | `derive_ipl` at stage m | the CPU at the instruction boundary | the next boundary | R0485 `:154`, `:187`; R0490 §3.10 |
+| **the IPL** | `derive_ipl` at ADR-0023 D3's two derivation points — the tick's tail (stage m) and the end of any INTENA/INTREQ write — with the drive's DSKSYN path a further caller of the second (R0490 `:869–873`) | the CPU at the instruction boundary | the next boundary | R0485 `:154`, `:187`; R0490 §3.10 |
 | **the Denise pipeline** (run + landing log, R0446) | Denise's input writes, the flush | CLXDAT reads; the line publication | a line (I1) | R0486 S2, I1 |
 | **the blitter's pending run** (the model's, if deferred) | the slot stream | the flush set's readers | per flush event | R0490 §3.5 |
 | **the audio mix** | the per-slot work | the 64-clock sample | 64 CCK | R0490 §3.6 |
@@ -111,12 +114,16 @@ platform's (R0491's eleven boundaries): the display sink B1/B1′, the audio
 sink B2, the field hook B3, the throttle-wait producer B3′, the drain B4,
 the step's reads B5, the status line B6, the stop points B7, the wait hook
 B8, the bring-up stages B9. The platform's agents beyond Core 0: the GPU's
-scan-out, the audio DMA engine and PWM, the SD card (the PL011's FIFO is fed by Core 0 itself — R0491 §4.4: no
-second agent on the console path); cores 1–3 parked (`boot.S:24–32`).
+scan-out, the audio DMA engine and PWM, the SD card as a device Core 0 polls through the wait hook (B8), with no
+DMA (`am_sd_rpi4.c:959`) and no shared memory of its own (the PL011's FIFO
+is likewise fed by Core 0 — R0491 §4.4: no second agent on the console
+path); cores 1–3 parked (`boot.S:24–32`).
 
 ### 1.3 The four kinds of point
 
-- **Observation points** — R0485 §4's table (`:181–197`), unchanged: a
+- **Observation points** — R0485 §4's table (`:181–197`), with its
+  instruments-only row (`:194`, `am_chipset_denise_sync`, outside the
+  shipped image — R0485 E3 `:508–510`) set aside: a
   CPU register read (its own bus cycle, after that clock's tick); a CPU
   memory read (chip RAM as of the grant clock's tick); the instruction
   boundary (the IPL); a CIA read (the E cycle); the Copper's WAIT/SKIP
@@ -126,8 +133,9 @@ second agent on the console path); cores 1–3 parked (`boot.S:24–32`).
   B9), the loop's per-step reads (`:196`, B5) and the status line (`:197`,
   B6) — the latter two read-only observers that flush
   nothing (struct reads, not `am_chipset_custom_read` — R0491 §3.7).
-- **Invalidation points** — the flush sets: Denise's (any input write,
-  CLXDAT read, the line; R0486 P1), the blitter's eight (R0490 `:574–695`),
+- **Invalidation points** — the flush sets: Denise's five flush sites (an input write, the landing-log's
+  overflow — R0486 I2 — a CLXDAT read, the line boundary, and
+  `am_chipset_denise_sync` for tests and instruments only; R0485 `:163–165`), the blitter's eight (R0490 `:574–695`),
   audio's seven (`:759–770`), the disk's at least nine (`:780–784`), the
   serial's five (`:833–837`); and the two machine-wide ones: chipset
   reset (item 8 / item 6; reachable from the HAL through B3's /KBRST,
@@ -164,22 +172,22 @@ unresolved — with the release that established it.
 | Copper WAIT/SKIP ← beam, ← BBUSY | a condition | its own clock | **historical** | R0490 §3.3 |
 | sprite DMA → Denise | a sprite word | the clock | **historical** | R0490 §3.4 `:448–452` |
 | bitplane DMA → Denise | the claim (the slot) | zero for the claim; the data goes to Denise's run (a deferrable edge, 2.2) | **historical** for the claim | R0490 §3.2 `:402–409` |
-| blitter D write → bitplane fetch (the beam race) | a word in chip RAM | **8 clocks** at the measured minimum (KS boot), 14 events in 1,000 frames; ≥ 36,756 clocks on the heavy demo | **historical** (the software races the beam) | R0490 F-D2 `:922`, F-D1 |
+| blitter D write → bitplane fetch (the beam race) | a word in chip RAM | **8 clocks** at the measured minimum (KS boot), 14 events in 1,000 frames; ≥ 36,756 clocks blitter ↔ display on the heavy demo | **historical** (the software races the beam) | R0490 F-D2 `:922`, F-D1 |
 | CIA ↔ CPU | CIA registers | the E cycle, 5 CCK | **historical** (ADR-0022/0024) | R0490 §3.9 `:851`; R0485 `:243` |
 | INTREQ/INTENA → IPL → CPU | the level | the next instruction boundary | **historical** (sampled between instructions; the sample point's exact place H-7) | R0490 §3.10 `:875`; R0487 §8 |
 | Paula audio → AUDxIR | the interrupt | one clock | **historical** | R0490 §3.6 `:748` |
 | Paula disk → DSKSYN/DSKBLK, the transfer | words, flags | one clock for the interrupt; the DMA slot for RAM; 112 clocks between words | **historical** | R0490 §3.7 `:806–807` |
 | Paula serial → TBE/RBF | flags | one clock for the interrupt, the bit interval for data | **historical** | R0490 §3.8 `:827` |
-| CPU internal time → the boundary | the whole instruction's time | charged at the boundary | **Aminds-architectural** — a structure that REMOVES an edge (ADR-0013 D3) | R0487 §8 `:461` |
+| CPU internal time → the boundary | the whole instruction's time | charged at the boundary | **Aminds-architectural** — a structure that REMOVES CPU-internal work rather than adding an edge (ADR-0013 D3) | R0487 §8 `:461` |
 | the bring-up stage → COLOR00, → the clock (B9) | a register write per line, the clock advance | the clock — before any guest runs | **execution** (bring-up instrumentation) | R0491 B9 |
 
 ### 2.2 Deferrable edges (the result may wait for a later observation without changing behaviour)
 
 | edge | carries | deferrable to | invalidated by | limiting factor on the DEFERRAL's extent | source |
 |---|---|---|---|---|---|
-| Denise inputs → the pixel pipeline → CLXDAT / the line | pixels | the line boundary (I1) or the next input write / CLXDAT read | R0486 P1's flush-on-input; the line | **Aminds-architectural**: the bound is ADR-0037 D5's per-line publication (`0037:467, 500–508`), not the HAL's (R0491 §3.2); the EXISTENCE of the slack historical (S2, S4) | R0486 Q-B1 `:262`; R0446/ADR-0054 D1 shipped |
-| the slot stream → the blitter's per-slot work → D words, BZERO | A/B/C fetches, minterm, fill, D writes | the earliest of the eight flush events; the end instant follows from the slot stream alone with no input moving (F-D4) | the eight items `:574–680` (RAM read of pending D, foreign write into A/B/C/D, DMACONR until BZERO 0, the end, a register write while busy, the DMA gate, self-overlap, reset) | **historical** for the flush set's members (BZERO, DMACONR, the shared bus); **Aminds-architectural** for the deferral itself (the slot-stream / work split is the model's, R0490 `:551–560`) | R0490 §3.5, F-D3, F-D4; Class B `:709` |
-| the slot grid → audio's per-slot work → the sample | fetch, volume, mix | the 64-clock sample boundary | the seven items `:760–770` (an AUDx write, INTREQR/INTENAR read, DMACON/ADKCON audio bits, a CPU read of AUDxPT/AUDxDAT, a foreign write into a pending fetch, reset, the AUDxIR instant) | **Aminds-architectural** for the 64-clock grain (ADR-0046 D2; DTP-8 — R0490 `:788–790` called it historical, decided against); **historical** for AUDxIR and the pointers | R0490 §3.6 `:748–785`, F-D6 |
+| Denise inputs → the pixel pipeline → CLXDAT / the line | pixels | the line boundary (I1) or the next input write / CLXDAT read | R0486 P1's flush-on-input; the landing log's overflow (I2); a CLXDAT read; the line | **Aminds-architectural**: the bound is ADR-0037 D5's per-line publication (`0037:467, 500–508`), not the HAL's (R0491 §3.2); the EXISTENCE of the slack historical (S2, S4) | R0486 Q-B1 `:262`; R0446/ADR-0054 D1 shipped |
+| the slot stream → the blitter's per-slot work → D words, BZERO | A/B/C fetches, minterm, fill, D writes | the earliest of the eight flush events; the end instant follows from the slot stream alone with no input moving (F-D4) | the eight items `:574–695` (RAM read of pending D, foreign write into A/B/C/D, DMACONR until BZERO 0, the end, a register write while busy, the DMA gate, self-overlap, reset) | **historical** for the flush set's members (BZERO, DMACONR, the shared bus); **Aminds-architectural** for the deferral itself (the slot-stream / work split is the model's, R0490 `:551–560`) | R0490 §3.5, F-D3, F-D4; Class B `:709` |
+| the slot grid → audio's per-slot work → the sample | fetch, volume, mix | the 64-clock sample boundary | the seven items `:759–770` (an AUDx write, INTREQR/INTENAR read, DMACON/ADKCON audio bits, a CPU read of AUDxPT/AUDxDAT, a foreign write into a pending fetch, reset, the AUDxIR instant) | **Aminds-architectural** for the 64-clock grain (ADR-0046 D2; DTP-8 — R0490 `:788–790` called it historical, decided against); **historical** for the AUDxIR instant | R0490 §3.6 `:748–785`, F-D6 |
 | the CIAs' timers → the CIA state | counts | R0490 §3.9's untested sketch: a run of E ticks is a subtraction, with three events that must land on their own clock (a timer underflow and its cascade, a TOD alarm, the keyboard handshake's edges) — Class B, "nothing worth 0.7 points" | those three events | **historical** for the events; declined on mass (execution) | R0490 §3.9 `:854–864`; R0485 `:243` |
 | the disk's transfer work | words into RAM at the slot, DSKBLK/DSKSYN | between words (112 clocks) with a flush set of at least nine (`:780–784`) — Class B in kind, declined: "the mass is the idle test, a scheduling question, not a parallelism one" | the nine items | **historical** for the set; declined on mass (execution) | R0490 §3.7 `:806–816` |
 | the serial shift register | bits at the bit clock | the bit interval, with a five-item flush set (`:833–837`) — Class B on the inventory's fields, not exercised by the five windows | the five items | **historical**; declined on mass (execution) | R0490 §3.8 `:827–841` |
@@ -188,18 +196,21 @@ unresolved — with the release that established it.
 
 ### 2.3 Parallelizable deferrable edges (deferrable AND independent enough to run concurrently)
 
-**None established.** For an edge to belong here it must be deferrable
+**No MACHINE edge established** — the platform's presentation work is
+the one Class C form (2.4's fourth row; R0491 §3.8, "a Class C form for
+the PLATFORM's work"), conditional on the SMP release like the rest. For
+a machine edge to belong here it must be deferrable
 (2.2) and its result joinable before its earliest observer from another
 core. The three sparse-observer deferrable edges each fail the second test
 today for the same two reasons: (i) the platform runs one core — cores
 1–3 park in `wfe` with no release address (`boot.S:24–32`; R0491 §4.1);
-(ii) the join latency against the smallest measured margin — 8 clocks ≈
-2.26 µs for the blitter (F-D2), 64 clocks ≈ 18 µs for audio (R0490
+(ii) the join latency against the smallest measured margin — 8 clocks for the blitter (F-D2; ≈ 2.26 µs at `:728–729`), 64 clocks ≈ 18 µs for audio (R0490
 `:748–749`), one line ≈ 64 µs for Denise (I1) — has never been measured on
 this platform (F-D7 [H]; R0487 5.3's [E] of tens to a hundred ns each way;
 DTP-7). The category stays empty **not because the data forbids it** (F-D1:
-the blitter's data couplings are ≥ 36,756 clocks on the demo; audio's
-cross-participant RAW/WAR are absent in every measured window) **but
+the blitter's data coupling TO THE DISPLAY is ≥ 36,756 clocks on the
+demo, its CPU-side input coupling 2,897 at the minimum, R0490 `:504`;
+audio's cross-participant RAW/WAR are absent in every measured window) **but
 because the second condition is unmeasured and the first is unmet** — the
 limiting factor is **execution** (the one-core platform) and **unresolved**
 (the join). R0490 §5 said the same in its words: "Nothing is established
@@ -231,7 +242,8 @@ visibility", R0490 §3.11 `:907–909`); **bitplane's claim** (the slot).
 The ORDERING that forbids separation is **historical** in every case;
 three of R0490's own notes class a rendering otherwise — the register
 file as one structure (**architectural**, `:909`), the sprites' and
-bitplane's "nothing worth it" (**execution**, `:452`, `:409`) — and the
+bitplane's parallelizability verdicts (**execution**, R0490's "nothing
+worth it" class `:366–367`; `:452`, `:409`) — and the
 CPU's internal time collapsed to the boundary is Aminds-architectural and
 removes work rather than creating an edge. No edge in this category is
 limited by the HAL (R0491 §5: the HAL preserves every ownership and
@@ -251,7 +263,7 @@ graph can put anything but "the clock" in — with the CPU as the control.
 | §9 | Denise (R0446 shipped) | the blitter's per-slot work | Paula audio's per-slot work | the CPU (control) |
 |---|---|---|---|---|
 | 1 input event | a Denise-input register write; the beam's clock | the slot the arbitration grants | the audio slot; the period countdown | every grant clock; the IPL |
-| 2 consumes | registers only — no chip RAM (S1) | the live registers, read at every word (R0490 `:465–466`) and unchanged during the run by flush item 5 (`:704–706`) + the A/B/C words at their slots + its own earlier D writes + the obtained-slot sequence (`:704–708`) | AUDx registers, chip RAM at the pointer | the machine's live state at each clock |
+| 2 consumes | registers only — no chip RAM (S1) | the live registers, read at every word (R0490 `:465–466`) and unchanged during the run by flush item 5 (`:704–706`) + the A/B/C words at their slots + its own earlier D writes + the obtained-slot sequence (`:704–708`) | AUDx registers, chip RAM at the pointer | registers; memory at the grant clock (open set); the IPL; the grant |
 | 3 produces | pixels; CLXDAT | D words; BZERO; the end instant | the mixed sample; AUDxIR; the pointer | writes; register state; time |
 | 4 first observed | a CLXDAT read; the line's publication | a RAM read of the D range (8 clocks at the measured minimum); a DMACONR read (BZERO); the end | the sample at 64 CCK; AUDxIR at one clock; the pointer at a CPU read | the next colour clock |
 | 5 earliest deadline | the next input write / CLXDAT read / `hpos == 0` | the earliest flush event | the sample boundary | the next colour clock |
@@ -259,10 +271,10 @@ graph can put anything but "the clock" in — with the CPU as the control.
 | 7 invalidates | any input write | the eight items | the seven items | any DMA write to a word it will read; any register change; any claim that moves a grant |
 | 8 forces observation | CLXDAT; the line | RAM read of D; DMACONR; the end; a register write while busy | the sample; the interrupt; a pointer read | every bus cycle |
 | 9 forces synchronisation | the line (I1) | the flush events; reset | the sample; reset | every bus cycle (grant + value), every CPU write (distance 1) |
-| 10 an immutable history? | yes — the landing log (R0446) [D] | yes — registers + words at slots + slot sequence, frozen at hand-off (P3) [D] | yes in kind — the fetched words and the register values at their slots would be the history; R0490 §3.6 names the flush set, not a log [I] | no [D] |
+| 10 an immutable history? | yes — the landing log (R0446) [D] | yes — registers + words at slots + slot sequence, frozen at hand-off (R0490 `:704–708`; P1 for its exactness, P3 for the run-granular form) [D] | yes in kind — the fetched words and the register values at their slots would be the history; R0490 §3.6 names the flush set, not a log [I] | no [D] |
 | 11 a deterministic function of it? | yes (P1) | yes, with no input moving (F-D4); the flush restores it when one does | yes | of the whole machine's history only |
 | 12 atomic publication? | the line | the flush (materialise to the reader's/writer's clock, not beyond) | the sample | per bus cycle already |
-| 13 worst-case slack | one line (bounded by I1) | **8 clocks** measured minimum (KS boot); ≥ 36,756 on the heavy demo | **64 clocks** | **zero** |
+| 13 worst-case slack | one line (bounded by I1) | **8 clocks** measured minimum (KS boot, blitter → bitplane); ≥ 36,756 to the display on the heavy demo, 2,897 from the CPU on 4-plane (`:504`) | **64 clocks** | **zero** |
 | 14 the HAL preserves it? | preserved; the line ceiling is the model's | preserved; no HAL boundary in the flush set bar the /KBRST reset | preserved; ≈ 41 ms OUTPUT slack behind the sample, no production slack | nothing to preserve |
 
 The work unit each row derives (brief §9's last instruction): for Denise
@@ -326,7 +338,7 @@ and their bounds (Denise's line by decision, the blitter's run by the
 software's reads, audio's sample by decision); the empty C category and
 the two reasons it is empty (one core; the join unmeasured); the four
 conditionally parallelizable edges and the boundary each needs; the
-non-parallelizable set, its forbidding ordering historical in every case (two renderings classed otherwise by R0490); the derived work
+non-parallelizable set, its forbidding ordering historical in every case (three notes classed otherwise by R0490); the derived work
 unit, "the run between two observations of a sparse observer". Carries
 DTP-8's corrected class (the 64-clock cadence Aminds-architectural) into
 the graph at 2.2 — DTP-8's owner item discharged.

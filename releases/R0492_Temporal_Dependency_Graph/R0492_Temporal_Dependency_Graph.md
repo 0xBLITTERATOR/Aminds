@@ -20,7 +20,7 @@ will be set against in G.
 ## Gate 0
 
 No new measurement: F integrates A–E. Every figure is a frozen release's,
-cited by file and line: R0485 (`:181–194`, `:231–246`, `:496–522`), R0486
+cited by file and line: R0485 (`:154`, `:163–165`, `:181–197`, `:231–246`, `:496–522`), R0486
 (`:96–172`, `:185–219`, `:229–231`, `:262–290`), R0487 (`:220–283`,
 `:434–466`), R0490 (§3.1–3.11 with the flush sets `:574–695`, `:759–770`,
 `:780–784`, `:833–837`, F-D1–F-D7 `:916–965`, `:991–1025`), R0491 (§0,
@@ -33,13 +33,15 @@ in force: Fable, recorded.
 
 ## Gates 1–3 — the analysis
 
-`docs/temporal_dependency_graph.md`, revision 2 (revision 1 failed
-attempt 1, `docs/gate2_blind_review.md`). Citation pass (DTP-3, DTP-6,
-DTP-9) over revision 2: every line above re-read at HEAD on 2026-09-23,
+`docs/temporal_dependency_graph.md`, revision 3 (revisions 1 and 2 failed
+attempts 1 and 2, `docs/gate2_blind_review.md`). Citation pass (DTP-3,
+DTP-6, DTP-9) over revision 3: every line above re-read at HEAD on 2026-09-23,
 plus R0485 `:154`, `:186–187`, `:195–197`; R0487 `:214`, `:216`,
 `:438–443`, `:461`; R0490 `:409`, `:452`, `:465–466`, `:474–475`, `:504`,
 `:806–816`, `:827–841`, `:854–864`, `:890–891`, `:898–900`, `:907–909`;
-R0491 §4.4's console-path paragraph; every sentence of the analysis that names a figure grepped
+R0491 §4.4's console-path paragraph; added at revision 3: R0485 `:163–165`,
+`:194`, `:508–510`; R0487 `:436`; R0490 `:366–367`, `:728–729`, `:869–873`;
+`guest.c:139`, `:365`, `:480`; `am_sd_rpi4.c:959`; every sentence of the analysis that names a figure grepped
 for its source release's line.
 
 ## Gate 2 — blind review
@@ -48,7 +50,10 @@ for its source release's line.
 5 M, all applied — two distances reversed against R0487 `:214–216`, F-D1
 quoted without "to the display", the disk's and serial's Class B edges
 missing, the register file's architectural rendering flattened to
-"historical", three pointers a line off); attempt 2 pending on revision 2.
+"historical", three pointers a line off); attempt 2 FAIL on revision 2 (2 B / 4 C / 10 M, all applied — F-D1's
+scope had reached §0 but not §2.3, a DTP-9 mirror miss recorded as done;
+the ADF load is a writer of the medium, not of chip RAM); attempt 3
+pending on revision 3.
 DTP-8's owner item ("Release F carries the corrected class") is discharged
 by §2.2. The
 reviewer's brief carries DTP-9's rule: each repair is verified by grep in
@@ -56,4 +61,4 @@ the analysis, this document and the state file before the next attempt.
 
 ## Status
 
-Revision 2 written 2026-09-23 after attempt 1; attempt 2 pending.
+Revision 3 written 2026-09-23 after attempt 2; attempt 3 pending.
