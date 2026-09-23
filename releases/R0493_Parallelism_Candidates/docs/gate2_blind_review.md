@@ -106,7 +106,7 @@ Revision 4 committed for attempt 4.
 | id | finding | verified against | repair |
 |---|---|---|---|
 | B-1 | "the soonest a read can be granted" — 6.11 clocks is the phase's MEAN grant cadence; no minimum inter-grant distance exists in the record, and the 68000's bus cycle is 2 CCK | R0487 `:242`, `:248` | restated as a mean-derived bound [D]; the true worst case shorter and unrecorded |
-| B-2 | "< 4.7" bounds fetch and volume only: the mix (`am_chipset_audio_output`) is outside `aud_*` and never ran in the profile — `run_guest_perf.c` attaches no audio sink, `am_bus.c:220–221` gates the tap | R0490 `:757–758`; `am_bus.c:220–221`; `run_guest_perf.c` | the bound scoped; the mix stated unmeasured; the rank-last sentence re-qualified |
+| B-2 | "< 4.7" bounds fetch and volume only: the mix (`am_chipset_audio_output`) is outside `aud_*` and never ran in the profile — `run_guest_perf.c` attaches no audio sink, `am_bus.c:220–221` gates the tap | R0490 `:757–758`; `am_bus.c:220–221`; `run_guest_perf.c` | the bound scoped in §1 and §2.2; the mix stated unmeasured — §0 and §4 were missed (attempt 5 B-2) |
 | B-3 | §0's "both D candidates", the §16 table's form 2/3 rows and §4's "twice … no for everything else" had not followed audio's reclass to D | the document | all three worker candidates named; audio's pipeline form stated |
 
 ### Conditions, all applied
@@ -125,3 +125,28 @@ M-1 §0 accounts for all seven forms. M-2 "D5's own rationale". M-3 R0487
 lists. M-5 0.14–0.3 µs.
 
 Revision 5 committed for attempt 5.
+
+## Attempt 5 — verdict FAIL (on revision 5; 2 blocking, 4 conditions, 6 minor; arithmetic reproduced)
+
+### Blocking, both confirmed and applied in revision 6
+
+| id | finding | verified against | repair |
+|---|---|---|---|
+| B-1 | form 7's "none inside" — the document prices machine-side independent work (the blitter's ≈ 10 % of a core, audio's share) | the document | the reason restated: no more than one worker's worth in total |
+| B-2 | audio's < 4.7 unscoped in §0 and §4 (scoped in §1/§2.2 — the attempt-4 repair reached two of four mirrors) | R0490 `:757–758` | scoped everywhere |
+
+### Conditions, all applied
+
+C-1 ADR-0048's DRAM traffic "rises rather than falls", not "doubled".
+C-2 form 1's "too small" → bounded only above, part unmeasured. C-3 [E,
+through the proxy] on every board projection. C-4 "not shown to pay".
+
+### Minor, all applied
+
+M-1 896–939. M-2 audio's pipeline in form 2's cell. M-3 §0's headline
+splits the presentation work from the Amiga temporal model. M-4 the
+first NON-ZERO word's timing stated against F-D3 and `:510–513`. M-5 the
+state row's per-blit divisor names the 250 frames. M-6 R0491 §3.2/B1/B2
+in the release document's Gate 0 list.
+
+Revision 6 committed for attempt 6.
