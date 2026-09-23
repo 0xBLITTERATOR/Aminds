@@ -7,8 +7,8 @@ the session's own decision, after the board sitting's Step 2 showed every
 delivery counter clean in the first window. Owner: Custom Chipset (an
 erratum against a closed milestone's ADR, recorded in the active state file
 as R0458's Copper erratum was). **An investigation release: it measures and
-proposes; it changes nothing in `src/`.** The fix is a separate release,
-opened when ADR-0036 Amendment A2 is ratified.
+proposes; it changes nothing in `src/`.** The fix is the separate release
+R0496, opened on ADR-0036 Amendment A2's ratification (2026-09-23).
 
 ## Gate 0 — dependency analysis and research
 
@@ -41,13 +41,19 @@ on the main session. *(Model in force this session: Fable; rule 14.)*
   `src/machine/*.c` except `am_engine_profile.c`, `-std=c17 -O2 -DNDEBUG
   -I include`. Its `.raw`/`.evt` outputs are content and are not committed.
 - `docs/gate0_research.md` and `docs/evidence/` (summaries, tick traces,
-  instruction streams without opcodes, blit spans).
+  instruction streams without opcodes, blit spans, **and the two experiment
+  variants as patches against `a2e57586` — `variant_v1.patch`,
+  `variant_v2.patch`**, so the V1/V2 comparison is reproducible).
 - **ADR-0036 Amendment A2 (PROPOSED)** in `docs/adr/0036-blitter.md`.
 
 ## Gate 2 — blind review of the amendment
 
 `docs/gate2_blind_review.md` — attempts and verdicts, every finding verified
 at source before it is applied (DTP-3/4/5/6 discipline carried over).
+**Attempt 1 (Opus, blind): FAIL on the supporting text, the core finding
+(A2.1, the unit) endorsed** — 5 B / 7 C / 4 M, all verified and applied as
+errata to the ratified text, this record and R0496 (the log has the
+table). A confirming attempt 2 follows.
 
 ## Gates 3–5
 

@@ -1,0 +1,73 @@
+--- /tmp/claude-1000/-home-francesco-projects-Aminds/bb2d4b3e-4dd7-4fbc-bae5-1b9bacf30f9a/scratchpad/r0495/base_am_bus.c	2026-09-23 23:33:27.712951741 +0200
++++ /tmp/claude-1000/-home-francesco-projects-Aminds/bb2d4b3e-4dd7-4fbc-bae5-1b9bacf30f9a/scratchpad/r0495/v2/src/machine/am_bus.c	2026-09-23 22:53:53.617962432 +0200
+@@ -280,7 +280,7 @@
+      * the machine, and a call per iteration is a real cost on the
+      * bare-metal target.
+      */
+-    if (!AM_SLOT_CPU_ELIGIBLE(bus->timing->hpos)) {
++    if (!AM_SLOT_CPU_ELIGIBLE(bus->timing->hpos) && bus->chipset->blt_released == 0u) {
+         return 0;
+     }
+     /*
+@@ -588,6 +588,7 @@
+                 am_chipset_note_cpu_denied(bus->chipset);
+             } else {
+                 waits++;        /* what H-3 is a hypothesis ABOUT */
++                am_chipset_note_cpu_denied(bus->chipset); /* R0495 experiment: every unsatisfied memory cycle counts */
+             }
+             AM_ENGINE_PROF_BEGIN(CCK, 1u) /* class 1: the grant loop inside an instruction */
+             status = enter_one_cck(bus, storage);
+--- /tmp/claude-1000/-home-francesco-projects-Aminds/bb2d4b3e-4dd7-4fbc-bae5-1b9bacf30f9a/scratchpad/r0495/base_am_chipset.c	2026-09-23 23:33:27.712951741 +0200
++++ /tmp/claude-1000/-home-francesco-projects-Aminds/bb2d4b3e-4dd7-4fbc-bae5-1b9bacf30f9a/scratchpad/r0495/v2/src/machine/am_chipset.c	2026-09-23 22:53:53.617962432 +0200
+@@ -7394,23 +7394,30 @@
+     if (chipset->blt_busy == 0u) {
+         chipset->blt_cpu_denied = 0u;
+         chipset->blt_deny_count = 0u;
++        chipset->blt_released = 0u;
+         return;
+     }
+ 
+     eligible = AM_SLOT_CPU_ELIGIBLE(timing->hpos);
+-    if (eligible) {
+-        if (chipset->blt_cpu_denied != 0u) {
+-            if (chipset->blt_deny_count < 3u) {
+-                chipset->blt_deny_count = (uint8_t)(chipset->blt_deny_count + 1u);
+-            }
+-        } else {
+-            chipset->blt_deny_count = 0u;
++    (void)eligible;
++    chipset->blt_released = 0u;
++    /* R0495 experiment V2: count every colour clock; release the next OPEN slot whatever its parity */
++    if (chipset->blt_cpu_denied != 0u) {
++        if (chipset->blt_deny_count < 3u) {
++            chipset->blt_deny_count = (uint8_t)(chipset->blt_deny_count + 1u);
+         }
+-        chipset->blt_cpu_denied = 0u;
+-        if ((chipset->dmacon & AM_CHIPSET_DMACON_BLTPRI) == 0u
+-                && chipset->blt_deny_count >= 3u) {
++    } else {
++        chipset->blt_deny_count = 0u;
++    }
++    chipset->blt_cpu_denied = 0u;
++    if ((chipset->dmacon & AM_CHIPSET_DMACON_BLTPRI) == 0u
++            && chipset->blt_deny_count >= 3u) {
++        am_slot_class_t c2 = AM_SLOT_CLASS_FREE;
++        if (am_chipset_slot_class(timing->hpos, &c2) == AM_OK && c2 != AM_SLOT_CLASS_REFRESH
++                && chipset->dma_slot_taken == 0u && chipset->bpl_claimed == 0u && chipset->cop_claimed == 0u) {
+             chipset->blt_deny_count = 0u;
+-            release = 1;        /* the released cycle - node012B */
++            release = 1;
++            chipset->blt_released = 1u;
+         }
+     }
+ 
+--- /tmp/claude-1000/-home-francesco-projects-Aminds/bb2d4b3e-4dd7-4fbc-bae5-1b9bacf30f9a/scratchpad/r0495/base_am_chipset.h	2026-09-23 23:33:27.716951757 +0200
++++ /tmp/claude-1000/-home-francesco-projects-Aminds/bb2d4b3e-4dd7-4fbc-bae5-1b9bacf30f9a/scratchpad/r0495/v2/include/aminds/am_chipset.h	2026-09-23 22:53:53.617962432 +0200
+@@ -2524,6 +2524,7 @@
+     uint8_t  blt_claimed;
+     uint8_t  blt_step_kind;
+     uint8_t  blt_cpu_denied;
++    uint8_t  blt_released;   /* R0495 experiment V2 */
+     uint8_t  blt_deny_count;
+     uint8_t  dma_slot_taken;
+ 

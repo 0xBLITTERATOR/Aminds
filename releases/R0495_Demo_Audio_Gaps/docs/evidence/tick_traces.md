@@ -2,6 +2,9 @@
 
 ## baseline
 ```
+I VERTB frame=3805 vpos=0 cck=269653358
+I EXTER frame=3805 vpos=11 cck=269655817
+I EXTER frame=3805 vpos=19 cck=269657829
 W frame=3805 vpos=3 cck=269654130 pc=00458A addr=BFDE00 dmacon_after=03CC
 W frame=3805 vpos=9 cck=269655425 pc=0045C8 addr=DFF096 dmacon_after=03C8
 W frame=3805 vpos=12 cck=269656074 pc=004C22 addr=DFF096 dmacon_after=03CC

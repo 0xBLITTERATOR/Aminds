@@ -62,6 +62,40 @@ the main session against A2's three decisions: each maps to one clause of
 - `CMakeLists.txt`: executable, `add_test`, the `verify` step, the
   dependency.
 
+## Gate 3 annotations (rule 14) — the errata of A2's blind Gate 2, applied here
+
+A2's blind review (attempt 1, Opus) returned after the ratification and
+after this release's Gate 3: **FAIL on the supporting text, the unit
+(A2.1) endorsed.** Every finding was verified at source by the session and
+applied 2026-09-23 as errata marked *[E-n]* in the ratified A2 text, in
+R0495's record, and in this tree:
+
+- **E-B5** — the three clauses Gate 3 had rendered in the spec (release
+  below the pause gate; the count holds at a closed slot; D6's open test
+  before the release) lifted into D7-A2.2, plus the NULL-storage posture
+  decided (monitor and release run, the step does not — what the code
+  does).
+- **E-B4** — A2.3 now quotes F-6 and Figure 6-10, names its deviation as
+  **convention C-BL22** (D10) with owner and trigger, and names the
+  amendment of **ADR-0015 D4** (a note placed there). The corpus sweep
+  (R0495 §4a) found node002A's second statement of the unit and the
+  manual's inconsistent parity labels (F-13).
+- **E-C6** — three comments that stated the removed bound replaced:
+  `am_bus.c` ("the ODD-slot case never reaches here"), `am_chipset.h`
+  ("EVEN slots only"; "ONE CALL SITE … not reported … ONLY at
+  CPU-eligible"), and `blt_tick`'s block comment items 3 and 4.
+- **E-C2** — the rate is one access per **5** CCK at either phase (3
+  unsatisfied + the access's 2); spec §1 and §4 corrected.
+- **E-C7** — three uncontended-path costs named, not one (spec §6, A2.5).
+- **E-M2** — the blit-span probe re-run on the merged code
+  (`docs/gate4_blit_spans_3804_3805.md`): the demo's copy now ends at vpos
+  280–281 instead of 220–222 — 60 lines longer, still 20 lines before its
+  next BLTSIZE at vpos 301. A fidelity observation worth its own line: a
+  rule more generous to the 68000 than A2 (WinUAE's) would lengthen it
+  further; the margin is C-BL22's trigger territory.
+- Register rows appended (E-C4): C-BL2 in two closed state files and D10;
+  H-3 in `CORRECTNESS_CAMPAIGN_STATE.md`.
+
 ## Evidence
 
 | criterion | result |
@@ -83,8 +117,9 @@ cross-instance memcmp suites cover `blt_released` (they ran inside
 
 `NEXT_BENCH_SITTING.md`: boot `r0496-bench`, run the demo, listen at
 t = 75–95 s and t = 150–185 s. Owed reading: **gaps or none**. Optional in
-the same sitting: the R-PO stage's ladder, to measure A2.5's "one flag clear
-per colour clock" on the uncontended path rather than assert it.
+the same sitting: the R-PO stage's ladder, to measure A2.5's three
+uncontended-path costs (E-C7) rather than assert them. The image was
+rebuilt after the errata (comment-only source changes) and is byte-identical.
 
 ## Gate 5
 

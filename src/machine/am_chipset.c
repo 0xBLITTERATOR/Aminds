@@ -7312,18 +7312,21 @@ static void blt_step(am_chipset_t *chipset, struct am_memory *storage, int *chan
  *     That is what keeps C-15 true - a machine that never writes BLTSIZE
  *     is byte-identical to the R0425 one, blitter fields included.
  *
- *  3. THE BLS* MONITOR (D7), AT CPU-ELIGIBLE COLOUR CLOCKS ONLY. The bus
- *     sets `blt_cpu_denied` in the refused colour clock N, AFTER N's own
- *     blt_tick has run, so the flag is consumed at the NEXT CPU-eligible
- *     colour clock. An odd-CCK clear would lose every denial and D7's
- *     three-then-yield result with it.
+ *  3. THE BLS* MONITOR (D7 as amended by A2 - R0496), AT EVERY COLOUR
+ *     CLOCK. The bus sets `blt_cpu_denied` in the unsatisfied colour
+ *     clock N - a refused even slot OR a waited odd one - AFTER N's own
+ *     blt_tick has run, so the flag is consumed here at N+1.
  *
  *     node012B: with BLTPRI = 0 "the DMA manager will monitor the 68000
  *     cycle requests. If the 68000 is unsatisfied for three consecutive
  *     memory cycles, the blitter will release the bus for one cycle";
  *     with BLTPRI = 1 it keeps every available cycle (node002F). The
- *     CPU-eligible slots are the even ones (H-3), so "three consecutive
- *     memory cycles" is three consecutive CPU-eligible slots.
+ *     node's own unit is the colour clock - "A memory cycle is
+ *     approximately 280 ns" - so three memory cycles are three colour
+ *     clocks, and the release is the next OPEN slot at either parity
+ *     (C-BL22). (R0426 had read the count over CPU-eligible clocks
+ *     only, twice the source's; R0495 traced the demo's audio gaps to
+ *     it.)
  *
  *     THE COUNT SATURATES AT THE THRESHOLD, and the saturation is a
  *     rendering rather than a source (Gate 3 notes, open item): D7 states
@@ -7342,12 +7345,14 @@ static void blt_step(am_chipset_t *chipset, struct am_memory *storage, int *chan
  *     step, BBUSY unchanged - and re-opening it resumes where the blit
  *     stopped, which is the rendering under which enabling and disabling
  *     are inverses. A BLTSIZE write with the gate closed sets BBUSY and
- *     waits. THE MONITOR RUNS ABOVE IT rather than below, and that is
+ *     waits. THE COUNT RUNS ABOVE IT rather than below, and that is
  *     the second rendering this function makes explicit: D5's pause is
- *     written about STEPS, D7's monitor about CPU-ELIGIBLE COLOUR
- *     CLOCKS, and running the monitor regardless keeps the denial flag
- *     from surviving a pause as stale state. It claims nothing either
- *     way.
+ *     written about STEPS, D7's monitor about COLOUR CLOCKS, and running
+ *     the count regardless keeps the denial flag from surviving a pause
+ *     as stale state. THE RELEASE RUNS BELOW IT (A2 clause i, R0496): a
+ *     paused blitter holds nothing and releases nothing, so the 68000
+ *     never receives an odd slot from a blit that is not claiming. It
+ *     claims nothing either way.
  *
  *  5. AN OPEN SLOT (D6), three tests in this order:
  *       (1) not a REFRESH slot - refresh slots are never open (Figure

@@ -305,8 +305,11 @@ static int cpu_slot_is_eligible(const am_bus_t *bus)
      * ADR-0026 D3: the tick for this colour clock has ALREADY decided
      * and recorded the answer, so this consults a fact and never
      * recomputes a window. The mask test lives in the tick, where it
-     * always was. The ODD-slot case never reaches here, deliberately -
-     * an odd slot was not the CPU's to lose.
+     * always was. An ODD slot reaches here in ONE case only - the
+     * blitter released it (R0496, ADR-0036 A2) - and a released slot
+     * passed D6's open test in the tick, so the three claimant tests
+     * below hold trivially for it; they run anyway, because they ARE
+     * the priority order, stated once.
      */
     if (am_chipset_bitplane_claims(bus->chipset)) {
         return 0;

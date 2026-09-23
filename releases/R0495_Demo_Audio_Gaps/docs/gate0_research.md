@@ -13,8 +13,13 @@ code (Manifest §14 — the HAL contributes nothing to the sample values).
 
 Source discipline: `docs/guides/GATE0_RESEARCH_PROTOCOL.md`. Corpus consulted:
 the AHRM in its ADCD 2.1 rendering (admitted 2026-09-21), node012B fetched
-2026-09-23 and quoted verbatim below; node002F for DMACON; the MC68000 timings
-were not needed (§4 explains why). Cross-check: WinUAE 5.0.0, tag `5.0.0` =
+2026-09-23 and quoted verbatim below; node002F for DMACON; **and, after the
+blind review's C-5, the whole guide** — all 745 nodes of the mirror's index
+fetched 2026-09-23 into a local cache outside the repository
+(`/home/francesco/ahrm_adcd21/`, numbering verified: node0011 is the
+alphabetical register summary), flattened and swept for the terms this
+record decides on (§4a); the MC68000 timings were not needed (§4 explains
+why). Cross-check: WinUAE 5.0.0, tag `5.0.0` =
 commit `975a167c7636d563db1c8b3292f690b6f30e71d2` (resolved from the tag object
 on 2026-09-23), hypothesis-grade under the 2026-09-11 admission, never a code
 donor. Content handling: the demo ADF and the Kickstart ROM were read in place;
@@ -80,11 +85,13 @@ long). Not the fault: the timer does what the latch says.
 | DMACON CLR ch2+ch3 (03CC→**03C0**) — the main loop, still in ch3 | 13 | **+2,255** |
 
 The loop that should take < 1,656 CCK takes > 2,255. The instruction stream
-between the CRA write and the late CLR is **112 instructions, 270 CPU bus
-cycles, sum of costs 2,288 CCK: 8 CCK per bus cycle, every one of them**
-(`istream_3805.txt`: `cost=8` for one bus cycle, 16 for two, 24 for three, 41
-for five). A 68000 bus cycle is 4 CPU clocks = 2 CCK; the other 6 CCK per
-access are three refused CPU-eligible slots. The refuser is the blitter: a
+between the CRA write and the late CLR is **112 instructions, 273 CPU bus
+cycles, sum of costs 2,288 CCK: 8 CCK per bus cycle for the bus-bound
+majority (45 of 112 instructions at exactly 8 per cycle; 7.0–12.0 across
+the stream, 8.4 on average)** (`istream_3805.txt`: `cost=8` for one bus
+cycle, 16 for two, 24 for three, 41 for five; the review's C-1 corrected the
+draft's "270, every one of them"). A 68000 bus cycle is 4 CPU clocks =
+2 CCK; the other 6 CCK per access are three refused CPU-eligible slots. The refuser is the blitter: a
 **62 × 255-word A→D copy (BLTCON0 $09F0), started at vpos 301 of every frame
 and running until vpos ≈ 220 of the next** (`evidence/blit_spans_3804_3805.txt`)
 — the demo's full-screen buffer copy — with **BLTPRI = 0** (DMACON $03CC =
@@ -132,14 +139,38 @@ and an odd-slot wait "is the grid, not a refusal").
 earlier: a memory cycle is one 280 ns colour clock. Three consecutive memory
 cycles are three colour clocks — half of what D7 charges. D7 did not weigh the
 definition; it inherited H-3's parity rule and re-scaled the count to it. The
-node also says what a delayed 68000 waits for — "its next available memory
-slot", not its next even slot — and the release rule's purpose (one cycle for
-the 68000) is defeated if the released cycle can fall on a parity the 68000
-may not use, which under a literal count it would half the time.
+release rule's purpose (one cycle for the 68000) is defeated if the
+released cycle can fall on a parity the 68000 may not use, which under a
+literal count it would half the time. *(The draft also read the node's "the
+68000 must wait until its next available memory slot" as "not its next even
+slot"; the blind review's B-2 showed the sentence's own paragraph — "do not
+match perfectly with the allocation of even cycles" — presupposes the even
+allocation. Withdrawn.)* The node ALSO says "The 68000 uses only the
+even-numbered memory access cycles" and draws Figure 6-10 — the "normal
+68000 cycle", odd half internal, even half memory; that is F-6, and the
+amendment's A2.3 deviates from it as a named convention (C-BL22) rather
+than reading it away.
 
 The MC68000 instruction timings are not in question: with 8 CCK per bus cycle
 every instruction in the stream is bus-bound and its internal cycles are
-hidden; the 270 bus cycles are the count the code needs on any 68000.
+hidden; the 273 bus cycles are the model's own count (ADR-0035's prefetch
+rendering included), and nothing in the argument depends on their exactness.
+
+### 4a. The corpus sweep (Family A, after the review's C-5)
+
+Flattened text of all 745 nodes, case-insensitive:
+
+| term | nodes | disposition |
+|---|---|---|
+| "memory cycle" | 002A, 0048, 0049, 0005, 011B, 0123, 012B, 025D, 0272 | **002A: "(memory cycles are 280 ns.)"** — a second statement of the unit; 0048/0049: the Copper's cycles in memory cycles; 0005, 011B, 0123: the phrase in passing; 025D, 0272: index entries |
+| "BLITHOG" | 012B, 025F, 0264 | 012B the rule; the others index entries |
+| "blitter-nasty" / "blitter nasty" | 002F, 012B, 0170, 024E | **0170: BLTPRI = 1 "the blitter has full (instead of partial) priority over the 680x0"** — "partial" is the nasty-off share; 024E index |
+| "unsatisfied", "release the bus", "three consecutive" | 012B only | the rule is stated once in the manual |
+| "even-numbered" / "even cycles" | 002A, 0048, 012B | **002A and 0048 put the Copper on ODD cycles and display/audio/disk/refresh/sprites on EVEN; 012B and Figure 6-9 the reverse** — the manual's parity labels are figure conventions, already recorded as ADR-0015's F-13 |
+| "BLTPRI" | 002F, 0170, 024B | as above; 024B index |
+
+Nothing in the sweep states the released cycle's parity; the two nodes that
+name the unit agree (280 ns).
 
 ## 5. The experiment: two renderings of the literal rule, on the host
 
@@ -159,15 +190,20 @@ loop, restated in the release document):
 | run | baseline | V1 | V2 |
 |---|---|---|---|
 | tick 3805: CRA → last CLR of the loop (CCK) | 2,255 | 1,396 | 1,200 |
-| tick 7581 (four channels retriggered): CRA → mask store at $45EA (CCK) | not traced | **1,967** | **1,454** |
+| tick 7581 (four channels retriggered): CRA → mask store at $45EA (CCK) | not traced | **1,967** — of which 243 are the EXTER handler that fired at +1,709 because the timer had already expired; the loop's last body instruction begins at +1,661 and the store would land at ≈ +1,690 without the interrupt (`istream_v1_7581.txt:107–118`) | **1,454** (275 bus cycles: 5.3 CCK each) |
 | timer (CRA → EXTER as seen, CCK) | 1,687 | 1,658 | 1,656 |
 | HOLD runs ≥ 20 ms, frames 3500–5000 | **77** (longest 159.7 ms) | 0 | 0 |
 | HOLD runs ≥ 20 ms, frames 7400–9300 | **42** (longest 319.3 ms) | **1** (160.1 ms, frame 7581) | **0** |
 | `tests/machine/test_blitter.c` against the variant | 214 checks pass | not run | 212 pass, **2 FAIL**: the two BLTPRI = 0 assertions (`:1481`, `:1486`) — the released cycle now costs 3 colour clocks, not 6 |
 
-V1 halves the denial and clears the first window but is still too slow for a
-tick that retriggers all four channels (1,967 > 1,656). V2 clears both
-windows with ≈ 200 CCK (12 %) of margin on the heaviest traced tick.
+V1 halves the denial and clears the first window; on the four-channel tick
+it misses the timer by **0–40 CCK** (≈ +1,690 against 1,655–1,690 — the
+draft's "1,967 against 1,655" counted the handler the miss itself caused;
+review B-3), a margin inside the model's event-accuracy class for a
+contended bus (ADR-0013). V2 clears both windows with ≈ 200 CCK (12 %) of
+margin on the heaviest traced tick. **The two variants are committed as
+`evidence/variant_v1.patch` and `evidence/variant_v2.patch`** against the
+pre-R0496 tree (`a2e57586`), so the experiment is reproducible (review C-3).
 
 ## 6. Cross-check (hypothesis-grade): WinUAE 5.0.0
 
@@ -181,7 +217,9 @@ and code at the pinned commit:
 `blt_info.nasty_cnt` is set to 1 at the request and incremented once per
 **colour clock** waited (`do_cycles(1 * CYCLE_UNIT)`), at any parity; the CPU
 takes the first slot whose `cycle_line_slot` is free with no parity test.
-`include/blitter.h:49`: `#define BLIT_NASTY_CPU_STEAL_CYCLE_COUNT 3`.
+`include/custom.h:49`: `#define BLIT_NASTY_CPU_STEAL_CYCLE_COUNT 3` (the draft
+wrote `include/blitter.h:49`, which at that commit is a declaration — review
+B-1).
 `blitter.cpp:1734`: with BLTPRI clear and `nasty_cnt >= 3` the blitter marks
 the cycle `CYCLE_PIPE_CPUSTEAL` and does not use it. WinUAE thus counts in
 colour clocks and lets the CPU use the released cycle at either parity — the

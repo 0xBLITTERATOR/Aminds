@@ -1,0 +1,45 @@
+--- /tmp/claude-1000/-home-francesco-projects-Aminds/bb2d4b3e-4dd7-4fbc-bae5-1b9bacf30f9a/scratchpad/r0495/base_am_bus.c	2026-09-23 23:33:27.712951741 +0200
++++ /tmp/claude-1000/-home-francesco-projects-Aminds/bb2d4b3e-4dd7-4fbc-bae5-1b9bacf30f9a/scratchpad/r0495/v1/src/machine/am_bus.c	2026-09-23 22:53:53.617962432 +0200
+@@ -588,6 +588,7 @@
+                 am_chipset_note_cpu_denied(bus->chipset);
+             } else {
+                 waits++;        /* what H-3 is a hypothesis ABOUT */
++                am_chipset_note_cpu_denied(bus->chipset); /* R0495 experiment: every unsatisfied memory cycle counts */
+             }
+             AM_ENGINE_PROF_BEGIN(CCK, 1u) /* class 1: the grant loop inside an instruction */
+             status = enter_one_cck(bus, storage);
+--- /tmp/claude-1000/-home-francesco-projects-Aminds/bb2d4b3e-4dd7-4fbc-bae5-1b9bacf30f9a/scratchpad/r0495/base_am_chipset.c	2026-09-23 23:33:27.712951741 +0200
++++ /tmp/claude-1000/-home-francesco-projects-Aminds/bb2d4b3e-4dd7-4fbc-bae5-1b9bacf30f9a/scratchpad/r0495/v1/src/machine/am_chipset.c	2026-09-23 22:53:53.617962432 +0200
+@@ -7398,20 +7398,19 @@
+     }
+ 
+     eligible = AM_SLOT_CPU_ELIGIBLE(timing->hpos);
+-    if (eligible) {
+-        if (chipset->blt_cpu_denied != 0u) {
+-            if (chipset->blt_deny_count < 3u) {
+-                chipset->blt_deny_count = (uint8_t)(chipset->blt_deny_count + 1u);
+-            }
+-        } else {
+-            chipset->blt_deny_count = 0u;
+-        }
+-        chipset->blt_cpu_denied = 0u;
+-        if ((chipset->dmacon & AM_CHIPSET_DMACON_BLTPRI) == 0u
+-                && chipset->blt_deny_count >= 3u) {
+-            chipset->blt_deny_count = 0u;
+-            release = 1;        /* the released cycle - node012B */
++    /* R0495 experiment V1: count every colour clock (node012B: a memory cycle is ~280 ns) */
++    if (chipset->blt_cpu_denied != 0u) {
++        if (chipset->blt_deny_count < 3u) {
++            chipset->blt_deny_count = (uint8_t)(chipset->blt_deny_count + 1u);
+         }
++    } else {
++        chipset->blt_deny_count = 0u;
++    }
++    chipset->blt_cpu_denied = 0u;
++    if (eligible && (chipset->dmacon & AM_CHIPSET_DMACON_BLTPRI) == 0u
++            && chipset->blt_deny_count >= 3u) {
++        chipset->blt_deny_count = 0u;
++        release = 1;
+     }
+ 
+     if ((chipset->dmacon & gate) != gate) {

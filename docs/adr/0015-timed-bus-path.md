@@ -226,7 +226,10 @@ relationships), 6.4, 6.5, 7.2, 7.3.
    single placeholder hook `am_chipset_tick(am_chipset_t *,
    const am_timing_t *)`, a no-op, introduced now so the order is
    structural code, not a comment; **(3) the CPU's pending access is
-   tested**: a slot is CPU-eligible iff `hpos` is **even** — the parity
+   tested**: a slot is CPU-eligible iff `hpos` is **even** *[ADR-0036 A2
+   (R0496, ratified 2026-09-23): ONE exception — an odd slot the blitter
+   RELEASED under the nasty-off rule (`blt_released`, convention C-BL22) is
+   CPU-eligible; every other odd slot remains the grid's]* — the parity
    read from Figure 6-9's structure, where every fixed channel sits on
    odd positions, not from the chapters' inconsistent labels (F-13); the
    parity is a property of `hpos`, not of `cck`, because line lengths

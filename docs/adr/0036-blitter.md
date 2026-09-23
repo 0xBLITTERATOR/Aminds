@@ -773,7 +773,8 @@ convention below names it as its trigger).
 | id | convention as decided | trigger |
 |---|---|---|
 | C-BL1 | **every blit step, idle included, holds one obtained slot** (D5; reversed from the record's draft) | hardware trace showing the CPU inside a blit's idle slots with BLTPRI = 1 |
-| C-BL2 | nasty-off = three consecutive refused CPU-eligible slots, then one released even slot (D7) | CPU-throughput trace against a nasty-off blit |
+| C-BL2 | nasty-off = three consecutive refused CPU-eligible slots, then one released even slot (D7) *[ADR-0036 A2, R0496, 2026-09-23: rewritten — three consecutive COLOUR CLOCKS unsatisfied, then one released OPEN slot at either parity, which the 68000 takes; the even-slot rendering was twice node012B's unit.]* | CPU-throughput trace against a nasty-off blit; an original program whose timing fails under the rule and passes under a neighbour (A2) |
+| C-BL22 *(A2, R0496)* | the 68000 is admitted to an ODD slot in exactly one case — the blitter released it this colour clock (`blt_released`); a deviation from node012B's "the 68000 uses only the even-numbered memory access cycles" / Figure 6-10 (F-6) and an amendment of ADR-0015 D4, taken on the rule's purpose, the manual's inconsistent parity labels (F-13) and Francesco's A500 (A2.3, A2.4). Owner: Custom Chipset | a hardware trace of the 68000's throughput against a nasty-off blit that resolves the released cycle's parity; or an original program whose timing discriminates V1 from this rule beyond the model's event-accuracy class |
 | C-BL3 | LINE = 4 slots per pixel, `[C][-][-][D]`, no flush (D5) | bus trace of a line blit |
 | C-BL4 | Bresenham at 2× scale; SIGN recomputed from BLTAPTL; tie (acc = 0) steps the minor axis; program's initial SIGN honoured for pixel 0 only (D4) | hardware pixel dump of a zero-term line, or of an inconsistent-SIGN program *[Amendment A1 (R0450), RATIFIED 2026-09-10: rewritten: scale-free for any consistent triple; the tie rule places two pixels of Kickstart 1.3's hand (#27, #33) — A1.2.]* |
 | C-BL5 | texture bit for pixel k = bit 0 of the load-rotated B value rotated left k times = written-word bit (BSH − k) mod 16, replicated across the B word (D4) | a program whose line LF reads B outside the pixel position, with a hardware dump *[Amendment A1 (R0450), RATIFIED 2026-09-10: unchanged — B's load-time rotation stays C-BL5's source in LINE mode (A1.2).]* |
@@ -1441,8 +1442,12 @@ by R0495 (`releases/R0495_Demo_Audio_Gaps/`, an investigation release under
 §28.3) from the host reproduction of the audio gaps Francesco heard on the
 board on 2026-09-23 (R-AUD1). Blind Gate 2 history: the release's
 `docs/gate2_blind_review.md`, to be moved to `docs/adr_history.md` at the fix
-release's Gate 5. Not shipped: the fix is the next release, opened on
-ratification.
+release's Gate 5. Shipped by **R0496**, opened on the ratification.
+**Errata applied 2026-09-23** from the blind Gate 2's verdict (FAIL on the
+supporting text, the core finding endorsed; attempt 1 in R0495's
+`docs/gate2_blind_review.md`): the corrections below are marked *[E-n]*;
+the decision Francesco ratified is unchanged, its grounds are restated
+honestly.
 
 ### A2.1 — Why
 
@@ -1459,16 +1464,23 @@ states. Its own C-BL2 row named a hardware throughput trace as the only
 reopening trigger; the trigger that actually fired is different and is
 recorded in full in `releases/R0495_Demo_Audio_Gaps/docs/gate0_research.md`:
 
-1. **The source's definition** (above), plus the node's statement of what a
-   delayed 68000 waits for — *"its next available memory slot"* — and the
-   rule's stated purpose (a cycle *for the 68000*), which a released cycle
-   the 68000 may not use would defeat.
+1. **The source's definition** (above; a second statement of the unit is
+   node002A's "(memory cycles are 280 ns.)" — corpus sweep, R0495 record
+   §4a), plus the rule's stated purpose — the blitter "will release the bus
+   for one cycle", a cycle *for the 68000*, which a released cycle the
+   68000 may not use would defeat. *[E-2: the draft also cited the node's
+   "the 68000 must wait until its next available memory slot" as saying
+   "not its next even slot"; read in its paragraph — "instructions [that]
+   do not match perfectly with the allocation of even cycles" — the
+   possessive presupposes the even allocation. Withdrawn as a ground.]*
 2. **An original program that depends on the literal rate.** The demo's
    replayer starts a CIA-B one-shot (latch 330 ≈ 1,655 CCK), retriggers up
    to four Paula channels (DMACON CLR, LC/LEN/PER) and stores a mask the
    timer's handler then SETs. Its loop runs inside a 62 × 255-word A→D blit
    with BLTPRI = 0. Under D7 the loop takes **2,255 CCK** for two channels
-   (270 CPU bus cycles at 8 CCK each; instruction stream in the record) —
+   (the trace window, CCK 269654130 → 269656385; 112 instructions, 273 CPU
+   bus cycles, 8 CCK per bus cycle for the bus-bound majority and 8.4 on
+   average — the model's own count, prefetch included *[E-C1]*) —
    the handler fires mid-loop, the loop's later CLR silences the channels
    the handler enabled, and the music stops for 80–320 ms every few row
    ticks: **77 holds ≥ 20 ms in frames 3500–5000, 42 in 7400–9300**, the two
@@ -1477,10 +1489,13 @@ recorded in full in `releases/R0495_Demo_Audio_Gaps/docs/gate0_research.md`:
    counts the CPU's wait in colour clocks at any parity
    (`custom.cpp dma_cycle`: "CPU gets one cycle if it has been waiting at
    least 4 cycles (all DMA cycles count …)"), threshold
-   `BLIT_NASTY_CPU_STEAL_CYCLE_COUNT 3` (`include/blitter.h:49`), and lets
-   the CPU take the released cycle whatever its parity.
+   `BLIT_NASTY_CPU_STEAL_CYCLE_COUNT 3` (`include/custom.h:49` *[E-1: the
+   draft wrote `include/blitter.h:49`, which is a declaration]*), and lets
+   the CPU take the released cycle whatever its parity. It is cited for
+   A2.1 (the unit), where it agrees with the source; it is NOT a ground
+   for A2.3, where the source is not silent (Family B) *[E-B4]*.
 
-### A2.2 — The decisions (D7 and C-BL2 amended in place; F-6/H-3 bounded)
+### A2.2 — The decisions (D7 and C-BL2 amended in place; ADR-0015 D4 amended by A2.3; F-6 deviated from by convention C-BL22)
 
 - **D7-A2.1 — The unit.** The monitor counts **colour clocks** during which
   a pending ARBITRATED CPU access is unsatisfied — even or odd. The bus
@@ -1497,40 +1512,101 @@ recorded in full in `releases/R0495_Demo_Audio_Gaps/docs/gate0_research.md`:
   **either parity** — and records the release in a new one-colour-clock
   scalar the bus reads (`blt_released`, cleared at the head of every
   `blt_tick` like `blt_claimed`). It executes no step in that clock and
-  clears the count.
+  clears the count. Three clauses the decision carries *[E-B5: the draft
+  left them to Gate 3, which rendered them in R0496's spec]*: **(i)** the
+  COUNT runs above the BLTEN/DMAEN gate (R-4, unchanged) but the RELEASE
+  decision runs below it — a paused blitter holds nothing and releases
+  nothing, so the 68000 never receives an odd slot from a blit that is not
+  claiming; **(ii)** D6's open test runs BEFORE the release decision, and a
+  count of 3 at a slot that is not open HOLDS (saturated) until the next
+  open slot — the 68000 could not have used a closed slot either;
+  **(iii)** with a NULL storage view (R-5, the bench posture) the monitor
+  and the release still run — the release is a fact about the bus, not a
+  step — while the step does not; nothing moves, the 68000 is admitted to
+  a released slot exactly as with storage.
 - **D7-A2.3 — The 68000 takes it.** The bus's eligibility predicate admits
   an ODD slot **only when `blt_released` is set for it**; every other odd
-  slot stays the grid's (F-6 unchanged for the uncontended machine — the
-  68000's request phase, H-3's subject, is not touched). This is the
-  smallest reading under which the released cycle is always usable, which
-  is what the source says it is for. Result under continuous contention: the
-  68000 obtains one access per **4 colour clocks** when its request falls on
-  an even slot (refused E, E+1, E+2; granted E+3), per 5 on average as its
-  phase moves (the host measured `cost=15` for three bus cycles).
+  slot stays the grid's — the 68000's request phase, H-3's subject, is not
+  touched. **This clause deviates from a primary statement and amends a
+  ratified decision, and says so** *[E-B4]*: node012B — the node A2 quotes
+  — also says *"The 68000 uses only the even-numbered memory access
+  cycles"* and draws, in Figure 6-10, the "normal 68000 cycle" as an odd
+  internal-operation half and an even memory-access half (F-6, transcribed
+  at `am_chipset.h` near `AM_SLOT_CPU_ELIGIBLE`); and **ADR-0015 Decision 4**
+  states "a slot is CPU-eligible iff `hpos` is even", which this clause
+  amends (an amendment note is placed there). The deviation is recorded
+  as **convention C-BL22** (owner: Custom Chipset; trigger: a hardware
+  trace of the 68000's throughput against a nasty-off blit that resolves
+  the released cycle's parity; or an original program whose timing
+  discriminates V1 from this rule beyond the model's event-accuracy
+  class). Its grounds, weighed: (a) the rule's purpose — "release the bus
+  for one cycle" is a cycle for the 68000, and under the literal count the
+  cycle after three unsatisfied ones is the parity opposite the request's
+  half the time; (b) F-6 is a description of the *normal* cycle, and the
+  manual's own parity labels are figure conventions, not a physical
+  phase — node002A and node0048 put the Copper on ODD and the fixed
+  channels on EVEN, node012B/Figure 6-9 the reverse (ADR-0015 D4's own
+  F-13 records the inconsistency); (c) Francesco's A500 (A2.4: the demo
+  plays with no gaps — gross outcome) rules out a model that still drops a
+  160 ms hold, and V1 does (A2.3). The reading under which D7 as ratified is
+  defensible — "68000 cycle requests" are requests the 68000 makes only at
+  its even cycles, so three unsatisfied ones are three even cycles — is
+  weighed and not adopted: it reads the unit the node defines two
+  paragraphs earlier out of the sentence. Result under continuous
+  contention: **one access per 5 colour clocks at either request phase**
+  *[E-C2: the draft said "4 … per 5 on average as its phase moves"; the
+  access itself is ADR-0015 D4's two colour clocks, so three unsatisfied
+  plus two is five, and the count does not depend on parity — the V2 trace
+  measured 1,454 CCK over 275 bus cycles, 5.3]*.
 - **C-BL2 (rewritten):** nasty-off = three consecutive colour clocks with a
   pending CPU access unsatisfied, then one released open slot at either
   parity, which the 68000 takes. Trigger: a hardware trace of CPU
   throughput against a nasty-off blit (unchanged), or an original program
   whose timing fails under this rule and passes under a neighbour.
-- **What does not change:** BLTPRI = 1 keeps every cycle (node002F); D6's
-  open-slot test and engine order; the bus → chipset arrow (D7's argued
-  inversion) — it gains no new call site, only a second caller of the same
-  setter in the same loop; `AM_SLOT_CPU_ELIGIBLE` and the H-3 instrument.
+  **Register text, for the live rows this falsifies** *[E-C4]* — the C-BL2
+  rows of `CUSTOM_CHIPSET_MILESTONE_STATE.md` and
+  `HISTORICAL_BOOT_MILESTONE_STATE.md` and D10's own row get appended:
+  *"[ADR-0036 A2, R0496, 2026-09-23: rewritten — three consecutive COLOUR
+  CLOCKS unsatisfied, then one released OPEN slot at either parity, which
+  the 68000 takes; the even-slot rendering was twice node012B's unit.]"*;
+  the **H-3** row of `CORRECTNESS_CAMPAIGN_STATE.md` gets appended:
+  *"[ADR-0036 A2 / C-BL22, R0496: one exception — an odd slot the blitter
+  RELEASED (`blt_released`) is granted to the 68000; every other odd slot
+  is still the grid's.]"*
+- **What does not change:** BLTPRI = 1 keeps every cycle (node002F;
+  node0170: BLTPRI = 1 is "full (instead of partial) priority over the
+  680x0"); D6's open-slot test and engine order; the bus → chipset arrow
+  (D7's argued inversion) — a second caller of the same setter in the same
+  loop; `AM_SLOT_CPU_ELIGIBLE` and the H-3 instrument's fields.
 
 ### A2.3 — Alternatives considered (§7.5)
 
 - **Keep D7 (three CPU-eligible slots, 8 CCK).** Rejected: contradicts the
   node's own unit; the demo's replayer cannot meet its timer.
-- **V1 — three colour clocks, but release only at the next EVEN slot
-  (68000 strictly even).** Halves the denial (6 CCK per access) and clears
-  the first window, but a tick that retriggers all four channels still takes
-  **1,967 CCK against a 1,655 CCK timer** (frame 7581; one 160 ms hold
-  remains). Rejected on the evidence and on the text: a released cycle the
-  68000 cannot use is not "one cycle" for the 68000.
+- **V1 — three colour clocks, but release only at the next CPU-eligible
+  (even) slot.** The smaller change: no eligibility-predicate change, no
+  bus-visible scalar, ADR-0015 D4 untouched, and its released cycle is by
+  construction usable. It gives one access per 6 CCK and clears the first
+  window; in the second, a tick that retriggers all four channels drops one
+  160 ms hold (frame 7581). **The margin is small** *[E-B3: the draft wrote
+  "1,967 CCK against a 1,655 CCK timer"; the 1,967 includes the 243 CCK
+  handler that ran BECAUSE the timer had fired — the loop's last body
+  instruction begins at CRA + 1,661 and the mask store would land at
+  ≈ +1,690 without it, against a timer seen at 1,655–1,690: a deficit of
+  0–40 CCK, inside ADR-0013's event-accuracy class for a contended bus]*.
+  V1 is therefore NOT rejected on that number. It is not adopted because
+  (a) the source releases the bus "for one cycle" — the next one — and V1
+  makes that cycle the next even one on the model's authority, not the
+  source's; and (b) Francesco's A500 plays this demo with no gaps, and the
+  model under V1 still drops one — a gross-outcome discrimination the
+  secondary class is admitted for. Reopened by C-BL22's trigger.
 - **WinUAE's full float — the 68000 takes any free slot at any time.**
   Goes beyond this defect: it changes the uncontended machine's phase,
   H-3's measured subject, on a cross-check's authority alone. Left as the
-  neighbour C-BL2's trigger names; not adopted.
+  neighbour C-BL22's trigger names; not adopted.
+- **Keep D7's parity reading of the count but admit the unit** — i.e. the
+  reading under which D7 was defensible (D7-A2.3 above): not adopted, for
+  the reason given there.
 
 ### A2.4 — Evidence classes, and what Francesco is asked
 
@@ -1546,7 +1622,12 @@ Amiga 500 the demo has no gaps and plays perfectly** — gross outcome, the
 class's own bound; it corroborates the literal rate and decides nothing
 about the parity of the released cycle on its own.
 Ratification asked of Francesco: **A2 as written (D7-A2.1–A2.3, C-BL2)** —
-**granted.**
+**granted.** *[E-B4: what that ratification covers, stated in full because
+the draft's ask did not: the unit (A2.1); the release at either parity
+(A2.2); the 68000's admission to a released odd slot, which deviates from
+F-6 as a named convention (C-BL22) and amends ADR-0015 D4 (A2.3). The
+ground he supplied — his A500 plays the demo clean — is what discriminates
+V1 from A2.3 at gross outcome.]*
 
 ### A2.5 — Gate 3 bounds and Gate 4 obligations for the fix release
 
@@ -1565,6 +1646,13 @@ Ratification asked of Francesco: **A2 as written (D7-A2.1–A2.3, C-BL2)** —
   E+3 → granted E+4).
 - Gate 4: `run_audiotap` on the demo's two windows: **0 holds ≥ 20 ms in
   3500–5000 and in 7400–9300** (the host result of the V2 variant, to be
-  reproduced on the merged code); the R-PO ladder unaffected (no host
-  cost added on the uncontended path beyond one flag clear per colour
-  clock — to be measured, not asserted). Board: Francesco hears the demo.
+  reproduced on the merged code); the R-PO ladder: the uncontended path
+  gains THREE costs *[E-C7]* — one flag clear per colour clock in
+  `blt_tick`, one inline chipset read in the eligibility predicate's
+  odd-slot early return on every odd iteration of the denial loop, and one
+  setter call per mis-phase clock in the `waits++` branch — all inside the
+  machine's hottest path; measured on the stage, not asserted. Board:
+  Francesco hears the demo. The blitter's own side *[E-M2]*: a nasty-off
+  blit now yields one slot in five instead of one in eight, so the demo's
+  62 × 255 copy takes longer per frame — the host re-runs the blit-span
+  probe on the merged code and R0496 records the spans.

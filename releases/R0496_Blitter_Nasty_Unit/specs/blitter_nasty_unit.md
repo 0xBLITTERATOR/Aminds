@@ -20,8 +20,9 @@ during which a pending ARBITRATED CPU access is unsatisfied — a refused
 even slot and a waited odd slot alike; at 3, with BLTPRI = 0, the blitter
 releases the **next open slot** (D6's own test) at **either parity**, and
 the 68000 takes it. From an even-slot request: refused E, E+1, E+2;
-granted E+3 — **3 CCK** of arbitration, one access per 4 CCK under
-continuous contention with the request phase re-aligning afterwards.
+granted E+3 — **3 CCK** of arbitration, and with the access's own two
+colour clocks (ADR-0015 D4) **one access per 5 CCK** under continuous
+contention, at either request phase (A2 erratum E-C2).
 
 ## 2. State
 
@@ -68,7 +69,7 @@ RUNS and the Copper's back-to-back MOVEs take every even slot, the 68000
 was totally starved under D7 (the released even slot went to the Copper,
 which outranks it); under A2 the count — "the 68000 is unsatisfied",
 whoever caused it — reaches 3 and the blitter releases an open ODD slot,
-which the 68000 takes: one access per 4 CCK during a MOVE run inside a
+which the 68000 takes: one access per 5 CCK during a MOVE run inside a
 blit. Without a blit the starvation is unchanged (`test_copper.c` group 9's
 exact counts are taken with no blit running).
 
@@ -118,5 +119,10 @@ had; A2's count reaches 3 at E+3 because E+1's wait now counts.
 - Host: R0484's per-step hash / R0474's determinism check unchanged in
   form (two runs identical).
 - Board (Francesco): the demo's music without gaps; the R-PO stage's
-  ladder read once (A2.5: the uncontended path gains one flag clear per
-  colour clock — measured, not asserted).
+  ladder read once (A2.5 as corrected by E-C7: the uncontended path gains
+  THREE costs — the flag clear per colour clock in `blt_tick`, the inline
+  chipset read in the predicate's odd-slot return on every odd iteration
+  of the denial loop, the setter call per mis-phase clock — measured, not
+  asserted).
+- Host (E-M2): the blit-span probe re-run on the merged code — the demo's
+  62 × 255 copy must still complete before its next BLTSIZE at vpos 301.
