@@ -401,10 +401,11 @@ choices of the platform layer, none of them machine behaviour.
 
 ## Amendment A2 (R0488) — Interlaced fields are woven into the 512 rows; Residual D6.3's trigger has fired
 
-> **PROPOSED 2026-09-22, revision 14 after thirteen blind Gate 2 attempts (FAIL
+> **PROPOSED 2026-09-22, revision 15 after fourteen blind Gate 2 attempts (FAIL
 > 2 B / 8 C / 5 M; 3 B / 6 C / 8 M; 3 B / 5 C / 4 M; 2 B / 4 C / 5 M; 2 B /
 > 5 C / 3 M; 1 B / 4 C / 3 M; 2 B / 4 C / 3 M; 2 B / 6 C / 4 M; 1 B / 2 C /
-> 3 M; 1 B / 2 C / 4 M; 3 B / 2 C / 5 M; 1 B / 5 C / 6 M; 1 B / 2 C / 6 M — all
+> 3 M; 1 B / 2 C / 4 M; 3 B / 2 C / 5 M; 1 B / 5 C / 6 M; 1 B / 2 C / 6 M;
+> 2 B / 1 C / 3 M — all
 > verified and applied; the revision number is authoritative here and the
 > release document and R-VID1 repeat it).
 > Awaiting Francesco's ratification (§6.3), with ONE choice that is his
@@ -546,13 +547,25 @@ choices of the platform layer, none of them machine behaviour.
 > the row C-AD1 cites, becomes +0–40 ms for laced content under (b), and the
 > ANNEX's sums derived from it (`:66–68`, *"engineered configuration +8–35
 > ms ≈ +0.5–1.5 PAL frames"*, and `:71–72`, *"sits at or under the
-> threshold"* of the 20–50 ms band) become +8–55 ms for laced content —
-> ≈ +0.4–2.75 PAL frames by exact division, the ANNEX's own rounding
-> having given 35 ms as "1.5 frames" where 35/20 = 1.75; the annotation
-> states both figures and the rule it used — — at the top of the range above the band's upper edge;
-> the ANNEX is non-normative and is annotated in place at Gate 3, the
-> figure disclosed and not engineered away here (a 50 Hz laced presentation
-> is option (a), or C-IP1's trigger). Under
+> threshold"* of the 20–50 ms band) become +8–55 ms for laced content:
+> ≈ +0.4–2.75 PAL frames by exact division, or "≈ +0.5–2.75" in the
+> ANNEX's own rounding (which gave 35 ms as "1.5 frames" where 35/20 =
+> 1.75) — the Gate 3 annotation writes the exact-division figure and names
+> the rule; at the top of the range the sum is above the band's upper edge.
+> A fifth class follows from the fourth — the ANNEX's BUDGET and OBJECTIVE,
+> stated as an allocation OF the amended table rather than a figure in it:
+> §5 (`ANNEX:130–136`, *"end-to-end input-to-photon latency ≤ (measured
+> typical A500+CRT chain) + 25 ms (one PAL frame), stretch objective +10
+> ms; allocated per stage as in §3's engineered column"*), §4's *"this
+> annex's +10 ms stretch objective is conservative"* (`:113–115`), and
+> `ANNEX_Reactivity_Mechanisms.md:23–26`, which restates the objective:
+> under (b) the display-buffering stage alone is +0–40 ms for laced
+> content, so the +25 ms cap is exceeded at the top of the range and the
+> +10 ms stretch is out of reach for laced content; both ANNEXes are
+> non-normative and stated for the progressive case, and are annotated in
+> place at Gate 3 with the laced-content exception and its reason — the
+> figure is disclosed and not engineered away here (a 50 Hz laced
+> presentation is option (a), or C-IP1's trigger). Under
 > EITHER option `am_fb_rpi4.c:616–617` (*"the governor toggles back_parity
 > each field, so the field is composed off-screen and presented by the
 > flip"*) is false under LACE — under (b) the gated field neither flips nor
@@ -563,7 +576,7 @@ choices of the platform layer, none of them machine behaviour.
 > `src/hal/rpi4/main.c:1023–1025` (`gov_present_and_track`'s header, *"the
 > per-field governor work … present the field by the zero-copy flip … then
 > run the elastic audio controller once"* — the function (b) splits, the
-> last clause the one it keeps per field) and `:1083` (ADR-0056 A3.5's lead anchored to
+> last clause the one it keeps per field) and `:1083–1084` (ADR-0056 A3.5's lead anchored to
 > *"the controller's sample inside `gov_present_and_track`"*, re-anchored
 > to the split-off per-field function); `:2156–2163` (the `gov_prime` idempotence comment,
 > whose stated premise — "has just flipped to p" — is false on a gated field
@@ -582,11 +595,22 @@ choices of the platform layer, none of them machine behaviour.
 > the window constants, not their row arithmetic) — **they keep the
 > progressive mapping unchanged, because the R-PO stages run the frozen
 > guests with LACE clear (no R-PO guest sets BPLCON0's LACE bit:
-> `guest_image_busy.h` writes `$1200`, the others touch no `$DFF1xx`), and
-> A2.D1 applies to the Kickstart image's sink alone; a comment at each
-> replica says so.** For the same reason **D4's board reading (R-PO capacity
-> ≥ 115) is not re-owed**: the workload it is read on never enters the
-> amended branch.
+> `guest_image_busy.h` writes `$1200`, the others touch no `$DFF1xx`), so
+> the amended BRANCH is never entered on their workload; a comment at each
+> replica says so.** The amended TEST is another matter: `fb_on_line` is
+> the shipped sink of BOTH images, and the R-PO stage draws its
+> `busy+output`, `+pacing(capacity)` and `paced` readings through it
+> (`main.c:3261`, `:3269`, `:3289` pass `&g_fb_sink`; `:3252–3254`: *"same
+> sink the pacing run draws through … this is the RTF-3 reading"*), so the
+> per-line `lace` test A2.D1 adds runs on the R-PO workload too, 256 times a
+> field against 1,280 stores a line. **D4's board readings — R-PO capacity
+> ≥ 115 and busy+output ≥ 1.15× (RTF-3) — are therefore re-owed in form**,
+> and are read in the same sitting as the Kickstart boot, one extra boot of
+> the stage image; the expectation, written before the reading: unchanged
+> within the status line's ±1, and any drop attributed before the freeze.
+> *(Revision 15: revisions 7–14 said the reading was "not re-owed" because
+> "the R-PO stage cannot see it (it measures the replicas)" — false, attempt
+> 14 B-1; the replicas are the stage's OTHER sinks.)*
 
 ### A2.1 — Why: the trigger, and what was measured
 
@@ -906,11 +930,13 @@ unchanged (the Kickstart image prints no flip read-backs — `flip_resp` /
 `flip_yoff` are printed only by the R-PO stage, `main.c:3341–3344`, compiled
 out of this image — and this amendment adds no field to the line), and
 **the demo's heaviest-phase `ratio`, 98 at R0484, is read again in the same
-boot**: the per-line `lace` test A2.D1 adds to `fb_on_line` runs on every
-progressive line of the Kickstart image too, and the R-PO stage cannot see
-it (it measures the replicas, which A2 leaves unchanged), so this reading
-is the one that measures it — a drop below 98 is attributed before the
-freeze, not explained away.
+boot**, and **the R-PO stage's capacity and busy+output (D4's bars, ≥ 115
+and ≥ 1.15×) are read in one extra boot of the stage image in the same
+sitting**: the per-line `lace` test A2.D1 adds to `fb_on_line` runs on every
+progressive line of both images (the stage draws through `&g_fb_sink`,
+`main.c:3261/3269/3289`), so both readings measure it — expectation,
+unchanged within ±1; a drop is attributed before the freeze, not explained
+away.
 **Failure branch:** a picture that still moves is reported as such; a host
 weave energy on the inverse's side means `fb_on_line`'s parity is wired
 against A2.D1 — a Gate 3 defect, not a fact about F-IP1, which this criterion

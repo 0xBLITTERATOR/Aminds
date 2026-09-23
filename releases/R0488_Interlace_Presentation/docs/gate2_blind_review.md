@@ -297,3 +297,19 @@ conventions. M-3 the release document's 36 → 35. M-4 `0052:88`. M-5 the
 demo's heaviest-phase ratio (98) named as the board reading that measures
 the per-line `lace` test on the progressive path. M-6 the record's header
 dated to revision 14; state `:113` no longer called A2's own row.
+
+## Attempt 14 — verdict FAIL (on revision 14; ≈ 210 citations checked; the capture rebuilt and reproduced byte-for-byte; the three families reproduced at 114 / 35 / 14; the AHRM sweep at 50)
+
+### Blocking, both confirmed and applied
+
+| id | finding | verified against | repair |
+|---|---|---|---|
+| B-1 | "the R-PO stage cannot see it (it measures the replicas)" was false: the stage's `busy+output`, `+pacing(capacity)` and `paced` runs draw through `&g_fb_sink` = the shipped `fb_on_line` (`main.c:3261/3269/3289`, `:3252–3254` "this is the RTF-3 reading"), so the per-line `lace` test runs on the R-PO workload and D4's capacity / RTF-3 bars are re-owed in form; "A2.D1 applies to the Kickstart image's sink alone" was false too | `main.c:3047`, `:3069`, `:3230`, `:3252–3289`; `am_fb_rpi4.c:659–662` | the Amends and A2.D5 rewritten: the bars re-owed, read in one extra boot of the stage image in the same sitting, expectation unchanged within ±1, any drop attributed; the release document and R-VID1 carry it |
+| B-2 | a fifth class — the ANNEX's budget/objective stated as an allocation OF the amended table (`ANNEX:130–136`, `:113–115`, `ANNEX_Reactivity_Mechanisms.md:23–26`) — dispositioned UNAFFECTED by a class statement that its own words falsify | both ANNEXes | added to the Amends and the record: the +25 ms cap exceeded at the top of the range and the +10 ms stretch out of reach for laced content under (b); non-normative, annotated with the exception |
+
+### Conditions and minors, all applied
+
+C-1 the malformed ANNEX sentence repaired; both rounding conventions
+stated; the Gate 3 annotation writes the exact-division figure. M-1 the
+record's rank-1 row cited by heading, not by a line number that moves.
+M-2 the cadence table's `:216` exception stated. M-3 `main.c:1083–1084`.

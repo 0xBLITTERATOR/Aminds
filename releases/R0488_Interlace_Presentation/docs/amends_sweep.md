@@ -139,7 +139,8 @@ different "double" or "312").
 | am_fb_rpi4.c:639 | the second store `/* D3: x2 */` | GATE 3 — skipped under LACE |
 | am_fb_rpi4.c:600–602 | the black-fill comment "would show the field-before-last's pixels, because this is the back buffer" — D3 `:158–162`'s shipped twin | AMENDED (rev 13) — restated per option with the ADR sentence (attempt 12 C-4) |
 | am_fb_rpi4.c:641–644 | a short line's unfillable columns zeroed in `row` AND `row2` | GATE 3, by option: under (b) `row2` is skipped under LACE; under (a) the columns are blacked in BOTH halves at the parity row, or a short line shows the field-before-last's pixels in the presented half (the failure `:641`'s comment exists to prevent) |
-| main.c:1043 ff. | `gov_field_measure` calls the same `gov_present_and_track` | UNAFFECTED — the R-PO stages run guests with LACE clear, so the gated branch never fires there (the same reason D4's board reading is not re-owed) |
+| main.c:1043 ff. | `gov_field_measure` calls the same `gov_present_and_track` | UNAFFECTED — the R-PO stages run guests with LACE clear, so the gated branch never fires there |
+| main.c:3252–3254, :3261, :3269, :3289 | the R-PO stage's `busy+output`, `+pacing(capacity)` and `paced` runs draw through `&g_fb_sink` = the shipped `fb_on_line` — "this is the RTF-3 reading" | AMENDED (rev 15) — the per-line `lace` test runs on the R-PO workload; D4's bars are re-owed in form and read in the same sitting (attempt 14 B-1; revisions 7–14 said the stage "measures the replicas") |
 | 0052:392 | "Without it, lines re-written every field …" (why the clean is needed) | UNAFFECTED in substance — under (b) the back half is rewritten across the pair and cleaned before its flip; the necessity stands |
 | main.c:333–336 | "R0461: 640 periods x 2 rows, not 912 x 1" — `nullfill_on_line`'s header, a third R-PO sink that copies nothing (mis-attributed to "the stage header" until rev 13) | AMENDED (rev 9) — a comment; the progressive figure stands for the R-PO stages |
 | main.c:382, 464 | the replicas' `top = win_row * 2u;` | AMENDED — unchanged by decision (no R-PO guest sets LACE); a comment at each |
@@ -147,7 +148,7 @@ different "double" or "312").
 | main.c:2156–2163 | `gov_prime` idempotence comment | AMENDED — re-derived under (b) |
 | am_display_sink.h:60–64 | the named `on_frame` rework (the sentence ends at `:64`) | AMENDED — declined, A2.D2 (range corrected at rev 9 from `:62–66`, at rev 10 from `:60–63`) |
 | main.c:1023–1025 | `gov_present_and_track`'s header (its last clause, "then run the elastic audio controller once", is the one (b) keeps per field) "the per-field governor work … present the field by the zero-copy flip" | AMENDED (rev 10) — the function option (b) splits; not reached by the terms, found by attempt 9 |
-| main.c:1083 | ADR-0056 A3.5's lead "inside `gov_present_and_track`" | AMENDED (rev 10) — re-anchored at Gate 3 |
+| main.c:1083–1084 | ADR-0056 A3.5's lead "inside `gov_present_and_track`" | AMENDED (rev 10) — re-anchored at Gate 3 |
 | am_chipset.h:81 | the model's double-buffered display line | NOT RELEVANT — the Display Representation, not the presentation |
 | am_chipset.h:435, 936, 1983, 2405 | disk double-write interlock, blitter accumulator | NOT RELEVANT |
 | am_chipset.h:898 | "two rows with two different owners" (serial) | NOT RELEVANT |
@@ -211,7 +212,7 @@ UNAFFECTED; `include/aminds/am_engine_profile.h:6` "busy + physical output
 | main.c:3209 | RTF-3's capacity definition "zero-copy flip round-trip + the elastic controller, per field" | UNAFFECTED — defined on the R-PO busy guest, LACE clear |
 | test_timing_master_clock.c:35, test_pointing_model.c:94/:201 | field-tick statements of the timing and pointing models | NOT RELEVANT |
 | state file :104, :165 | A1.4(b), RTF-3 | UNAFFECTED |
-| state file :70, :77, :78, :80, :189, :192, :211, :214, :215, :220, :233 | ledger rows about R0462, R0469, R0470, R0471, ADR-0034 A1, R-WB1, the R0484 sitting, R0471 Gate 3 and R0474 — "per field"/"every field" in input, disk and keyboard senses | NOT RELEVANT (each read; listed at rev 14 so the family's 35 are all here — attempt 13 C-2) |
+| state file :70, :77, :78, :80, :189, :192, :211, :214, :215, :220, :233 | ledger rows about R0462, R0469, R0470, R0471, ADR-0034 A1, R-WB1, the R0484 sitting, R0471 Gate 3 and R0474 — "per field"/"every field" in input, disk and keyboard senses | NOT RELEVANT (each read; listed at rev 14 so the family's 35 are all here with `:216`, R-VID1, A2's own row — attempt 13 C-2, attempt 14 M-2) |
 | state file :111, :113 | ADR-0056 A3's "sampling the queue at the field's compute-and-flip end" and the pitch term "after the field's compute and flip" | AMENDED (rev 12) — under (b) the gated field has no flip; the sample's lead differs between the pair's fields by the missing work; see the third family and the Amends (ADR-0056 A3.1). Rev 11 marked `:113` UNAFFECTED on a rate-only reason (attempt 11 B-2) |
 
 ### The order / work-content / Hz family — added at revision 12
@@ -229,11 +230,12 @@ UNAFFECTED; `include/aminds/am_engine_profile.h:6` "busy + physical output
 | 0052:83–88 | M1 "50 Hz PAL fields on a ~60 Hz scan-out beats at 10 Hz (two refreshes, some for one)" | AMENDED (rev 12) — under (b) laced content is presented at 25 Hz: 2.4 refreshes, a 5 Hz beat; M1's figure is the progressive one |
 | 0052:88 | M1's close "eliminating it would require lock-to-display, which D1 rejects" (D1's own rejection `:47–50`) | UNAFFECTED |
 | ANNEX_Latency_Budget_Platform_Output.md:62 | "Display buffering … Tight double: +0–20 ms" | AMENDED (rev 12) — +0–40 ms for laced content under (b); annotated in place at Gate 3 |
-| ANNEX_Latency_Budget_Platform_Output.md:66–68, :71–72 | the sums "+8–35 ms ≈ +0.5–1.5 PAL frames" and "sits at or under the threshold" | AMENDED (rev 13) — a fourth class, DERIVED AGGREGATES of an amended figure (attempt 12 C-3): +8–55 ms ≈ +0.5–2.75 PAL frames for laced content under (b), above the 20–50 ms band's top; annotated in place at Gate 3 |
-| ANNEX_Latency_Budget_Platform_Output.md (other rows) | quantisation, publication, physical display | UNAFFECTED — none depends on the flip's cadence |
+| ANNEX_Latency_Budget_Platform_Output.md:66–68, :71–72 | the sums "+8–35 ms ≈ +0.5–1.5 PAL frames" and "sits at or under the threshold" | AMENDED (rev 13) — a fourth class, DERIVED AGGREGATES of an amended figure (attempt 12 C-3): +8–55 ms for laced content under (b) — ≈ +0.4–2.75 PAL frames by exact division (the ANNEX's own rounding would say +0.5–2.75), above the 20–50 ms band's top; annotated in place at Gate 3 with the exact-division figure |
+| ANNEX_Latency_Budget_Platform_Output.md:113–115, :130–136; ANNEX_Reactivity_Mechanisms.md:23–26 | the +10 ms stretch objective "conservative", the §5 budget "+25 ms … allocated per stage as in §3's engineered column", and its restatement | AMENDED (rev 15) — a FIFTH class, the BUDGET/OBJECTIVE stated as an allocation of the amended table (attempt 14 B-2): for laced content under (b) the display-buffering stage alone is +0–40 ms, the +25 ms cap is exceeded at the top of the range and the stretch is out of reach; both ANNEXes are non-normative, stated for the progressive case, annotated with the laced exception at Gate 3 |
+| ANNEX_Latency_Budget_Platform_Output.md (table rows other than :62) | quantisation, publication, physical display, 50 Hz mismatch | UNAFFECTED — none depends on the flip's cadence |
 | 0058:328 | D7 "(`main.c:1072`, `band = vpos * 8 / 313`)" | stale citation in ratified text, found by this sweep: the expression is at `main.c:2618`; corrected in place at rev 12 with the reason (attempt 11 M-4) |
 | 0058:158–162 | D3's black-fill rationale "the back buffer holds the field-before-last's pixels" | AMENDED (rev 12) — LACE-clear reason; the rule stands |
-| 0058:757–763 | A2.D3's own rank-1 weighing | restated at rev 12 to carry (b)'s two audio-side consequences |
+| 0058, A2.D3's "Recommendation, recorded" paragraph (cited by heading, not line — A2's own text moves every revision) | A2.D3's own rank-1 weighing | restated at rev 12 to carry (b)'s two audio-side consequences |
 
 ## What the sweep cannot do, recorded after attempt 9
 
