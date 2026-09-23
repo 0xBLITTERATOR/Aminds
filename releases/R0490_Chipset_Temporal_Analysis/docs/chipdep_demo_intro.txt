@@ -1,4 +1,4 @@
-frames 2236-2300: cck=4539998 steps=356524 trace_dropped=0 dma_overflow=0 unknown_reads=0 unknown_writes=0 ambiguous_reads=0 (after 0 resolved at the step's end by pointer movement; 0 of the residue had both pointers moved) ambiguous_writes=0 cpu_byte_chip_accesses(excluded from the tables)=32812
+frames 2236-2300: cck=4539998 steps=356524 trace_dropped=0 dma_overflow=0 unknown_reads=0 unknown_writes=0 ambiguous_reads=0 (after 0 resolved at the step's end by pointer movement — to bpl 0, cop 0, spr 0, aud 0, dsk 0, blt 0; 0 of the residue had both pointers moved) ambiguous_writes=0 cpu_byte_chip_accesses(excluded from the tables)=32812
 ambiguous pairs:
 DMACONR reads per frame by blitter state (sampled at the step's end): busy&BZERO=1 0.0, busy&BZERO=0 0.0, idle 0.0; CPU writes to $040-$074 in a step busy at both ends: 0.00 per frame
 blitter self-RAW (the blitter reading a word it wrote itself): total=0.0 per frame min=0 |
@@ -8,6 +8,7 @@ copper per frame: MOVE=0.0 WAIT=1.0 SKIP=0.0 (MOVE to <$080: 0.0; orphan IR2 at 
 CPU bus cycles per frame=18814, of which ESYNC=2.5; CIA-A accesses=0.0 CIA-B accesses=1.0
 RAW (write by ROW -> next read by COLUMN, per frame; min distance in cck):
 WAR (read by ROW -> next write by COLUMN, per frame; min distance in cck):
+register writes per frame, EXACT category totals: CPU all=18.12 blitter($040-$074)=0.00 audio($0A0-$0DF)=8.28 COLOR=0.00 BPLPT=8.00 INT/DMA($096-$09E)=1.84 | Copper all=0.00 <$080=0.00 COLOR=0.00 sprites=0.00 BPLPT=0.00 COPLC/JMP=0.00 blitter=0.00 | crossings(CPU+Copper>=$080)=18.12
 register writes per frame (offset: cpu/cop), nonzero:
   $096:0.3/0.0 $09C:1.5/0.0 $0A0:0.2/0.0 $0A2:0.2/0.0 $0A4:0.2/0.0 $0A6:0.2/0.0 $0A8:1.0/0.0 $0B0:0.2/0.0 $0B2:0.2/0.0 $0B4:0.2/0.0 $0B6:0.2/0.0 $0B8:1.0/0.0 $0C0:0.3/0.0 $0C2:0.3/0.0 $0C4:0.3/0.0 $0C6:0.2/0.0 $0C8:1.0/0.0 $0D0:0.3/0.0 $0D2:0.3/0.0 $0D4:0.3/0.0 $0D6:0.2/0.0 $0D8:1.0/0.0 $0E0:1.0/0.0 $0E2:1.0/0.0 $0E4:1.0/0.0 $0E6:1.0/0.0 $0E8:1.0/0.0 $0EA:1.0/0.0 $0EC:1.0/0.0 $0EE:1.0/0.0
 register reads per frame (offset: cpu), nonzero:

@@ -94,3 +94,33 @@ at `:6788`. M-3 R0485 E3. M-4 the bit interval [C]. M-5 the frame bucket
 is now 70,824. M-6 BPL1MOD/BPL2MOD. M-7 C-BL12 / D5 for the gate. M-8 the
 BLTCON0/1 CPU reads reconciled with the readable set. M-9 the step-end
 bound stated against the 48 and the 118.
+
+## Attempt 4 — verdict FAIL (on revision 4; ≈ 330 citations and figures checked; all five windows re-run bit-identical; the lists decoded independently; counters added to the instrument by the reviewer)
+
+### Blocking, all confirmed and applied
+
+| id | finding | verified against | repair |
+|---|---|---|---|
+| B-1 | the 483 late resolutions on 4-plane went to the BLITTER, not the bitplane | a `resolved_to` counter (now in the instrument) | corrected; the instrument prints the destinations |
+| B-2 | "each followed 3 clocks later" against 5, 3, 3 | the instrument's new sub-line event log | the three events named with their distances and the bitplane's later reads (35, 8, 11) |
+| B-3 | 1,442 survived from revision 3 | the rev-4 capture | 1,440 |
+| B-4 | "WAITs 1–9 a frame" invented | the captures (1/3/1/6/6) | 1–6 |
+| B-5 | "wait three times" against six | the static decode | six, one + five |
+| B-6 | "polled once" on KS boot against ≈ 24 reads a blit | 1.1 blits, 26 busy reads a frame | corrected |
+
+### Conditions and minors, all applied
+
+C-1 exact category totals printed by the instrument and used (4-plane 68.7,
+COLOR 7.1, crossings 82.7; audio 9.0 / 8.9 / 8.3). C-2 an unresolved read
+now takes part in RAW too (row `blt → amb`). C-3 the 17 sub-line events
+stated as one frame's burst (29,210 clocks), the average marked as
+understating it. C-4 flush item (1)'s smallest margin is the 8-clock RAW;
+the three `amb` reads are the blitter's own C fetches, shown by the
+bitplane's later reads. C-5 serial and the CIAs given their matrix fields
+and an evidence-bounded class. C-6 the release document's R0487 §5 and
+`:7395–7422`. M-1 896. M-2 16,518. M-3 11,592. M-4 the BPU rule's two
+edges noted in the README's limits (BPU = 7 admits six planes; the DDF and
+vertical windows are not tested). M-5 R0484 §3b. M-6 11–12 points with the
+sums. M-7 the BLTPRI measure samples busy steps. M-8 about one in two
+blits. M-9 `:6690–6732`, `:7259–7260`. M-10 the demo's location in the
+README.

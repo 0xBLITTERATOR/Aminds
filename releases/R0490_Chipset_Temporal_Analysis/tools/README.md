@@ -33,7 +33,21 @@ Research only; no `src/` change. Base commit `7c2b7987`.
   step's end STAMPS the word as read by `amb` (so a later write measures a
   WAR against it, row `amb->X`) instead of being dropped; the frame bucket
   is 70,824 (a PAL frame; it was 70,908); the sub-line buckets print raw
-  counts.
+  counts. Two edges of the BPU rule, stated: at BPU = 7 the rule admits
+  six planes where the fetch engine fetches none, and it does not test the
+  DDF or vertical windows, so a plane below BPU can still be a stale
+  candidate (the late resolution then decides). Revision 5 (after the fourth review): an "EXACT category totals"
+  line for the register writes (CPU and Copper, by category, and the
+  crossings) so the document need not sum rounded cells; the destination
+  of every ambiguity resolved at the step's end; every cross-participant
+  event within a line printed with its distance, address and clock (capped
+  at 64); an unresolved read takes part in RAW as reader `amb` as well as
+  stamping the word.
+  Inputs: the ROM at `/home/francesco/Amiga_ROM/Kickstart_v1.3_Rev_34.005_A500.rom`;
+  the Workbench diskette at `/home/francesco/Amiga_Floppy/Wb13_1.adf`; the
+  demo `Capricorn One (Cydonia).adf` in the session's scratch directory
+  (`scratchpad/demo/`, not in the repository — a copy of Francesco's own
+  image, read in place).
   Build: every `src/machine` source except `am_engine_profile.c` with
   `-std=c17 -O2 -DNDEBUG -I include`, `am_chipset.c` with the two `-D`
   above, plus `run_chipdep.c`; run

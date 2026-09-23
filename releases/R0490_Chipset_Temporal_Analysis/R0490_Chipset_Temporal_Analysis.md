@@ -26,16 +26,16 @@ Built here without a `src/` change (the storage accessors renamed at
 compile time; the bus trace for the CPU): `tools/run_chipdep.c`. Sources
 consulted at the line: ADR-0036 D5/D7/D8 (the slot stream, the three
 denials, BBUSY/BZERO/BLIT), R0485 §3 (the stage order), R0486 P1–P5, R0487
-§3 (the CPU's granted cycles and stolen clocks). No new architecture; the
+§5 `:242`/`:259` and §7.1 (the CPU's granted cycles and stolen clocks). No new architecture; the
 Gate Model Policy's common case (model in force: Fable, recorded).
 
 ## Gate 1–3 — the analysis
 
-`docs/chipset_temporal_analysis.md`, revision 4, with the five captures in
-`docs/chipdep_*.txt` (revision 4's instrument). **Citation pass (DTP-3):**
+`docs/chipset_temporal_analysis.md`, revision 5, with the five captures in
+`docs/chipdep_*.txt` (revision 5's instrument). **Citation pass (DTP-3):**
 every line number in revision 2 was re-read at HEAD on 2026-09-23 before it
 went to review — `am_chipset.c:1070`, `:6690–6733`, `:6829`, `:7025`,
-`:7141–7146`, `:7259`, `:7316–7345`, `:7339–7349`, `:7395–7412`;
+`:7141–7146`, `:7259–7260`, `:7316–7345`, `:7339–7349`, `:7395–7422`;
 `am_timing.h:58`; ADR-0036 D2/D3/D5/D6/D7/D8; R0485 §3/§6/§7;
 `host_profile_after_r0484.md` rows; R0486 §2 and B1; R0487 §5 `:242`/`:259`
 (the table row and the lower-bound sentence); `blt_start` `:6775–6796`,
@@ -63,8 +63,17 @@ contradicted by the data, the captures' provenance mis-stated). Revision
 4: the BPU rule in the attribution (a plane above BPU cannot fetch), the
 unresolved reads stamped rather than dropped (3 in 1,000 frames remain,
 KS boot only), the frame bucket at 70,824, raw counts on the sub-line
-buckets, every figure swept against the rev-4 captures. Attempt 4 pending.
+buckets, every figure swept against the rev-4 captures. Attempt 4 on
+revision 4: FAIL (6 B / 6 C / 10 M — the 483 resolutions went to the
+blitter not the bitplane, "each 3 clocks" against 5/3/3, one revision-3
+figure, an invented WAIT range, "polled once" against ≈ 24 a blit; the
+category totals summed from rounded cells; the 17 sub-line events all in
+one frame; serial and CIA classified without their matrix fields).
+Revision 5: the instrument prints exact category totals, the destination
+of every resolution and every sub-line event with its clock; the text
+takes its figures from those lines; serial and CIA given their fields.
+Attempt 5 pending.
 
 ## Status
 
-Revision 4 written 2026-09-23; blind review attempt 4 pending.
+Revision 5 written 2026-09-23; blind review attempt 5 pending.
