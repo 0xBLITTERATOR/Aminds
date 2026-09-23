@@ -78,7 +78,7 @@ Revision 3 committed for attempt 3.
 
 | id | finding | verified against | repair |
 |---|---|---|---|
-| B-1 | "three Class D classifications" — the document makes four (audio's cross-core form was reclassed to D at attempt 2 and not counted) | the document's own §2.1–2.4, §4 | four: three worker candidates, one representation question; mirrored |
+| B-1 | "three Class D classifications" — the document makes four (audio's cross-core form was reclassed to D at attempt 2 and not counted) | the document's own §2.1–2.4, §4 | four: three worker candidates, one representation question; mirrored in §0's count and §4 — NOT in §0's "both D candidates" nor the §16 table (attempt 4 B-3) |
 | B-2 | the worst case "≈ 0.2 %" was baselined on the B form while the expected case was baselined on today's Core 0; the flush set's tests (≈ 1–2 points [E]) are paid whether or not the worker delivers | the document's own cost model; brief `:509` | both cases named against the same baseline: a loss of ≈ 1–2 points plus the hand-offs |
 
 ### Conditions, all applied
@@ -98,3 +98,30 @@ blit figures tagged. M-6 1,106.6 derived. M-7 the hand-off band's floor
 0.04.
 
 Revision 4 committed for attempt 4.
+
+## Attempt 4 — verdict FAIL (on revision 4; 3 blocking, 5 conditions, 5 minor; arithmetic reproduced)
+
+### Blocking, all confirmed and applied in revision 5
+
+| id | finding | verified against | repair |
+|---|---|---|---|
+| B-1 | "the soonest a read can be granted" — 6.11 clocks is the phase's MEAN grant cadence; no minimum inter-grant distance exists in the record, and the 68000's bus cycle is 2 CCK | R0487 `:242`, `:248` | restated as a mean-derived bound [D]; the true worst case shorter and unrecorded |
+| B-2 | "< 4.7" bounds fetch and volume only: the mix (`am_chipset_audio_output`) is outside `aud_*` and never ran in the profile — `run_guest_perf.c` attaches no audio sink, `am_bus.c:220–221` gates the tap | R0490 `:757–758`; `am_bus.c:220–221`; `run_guest_perf.c` | the bound scoped; the mix stated unmeasured; the rank-last sentence re-qualified |
+| B-3 | §0's "both D candidates", the §16 table's form 2/3 rows and §4's "twice … no for everything else" had not followed audio's reclass to D | the document | all three worker candidates named; audio's pipeline form stated |
+
+### Conditions, all applied
+
+C-1 the 69-clock spacing is the frame average [D]; inside a busy blit
+≈ 41 clocks a poll [D]. C-2 the per-sample comparison made on the board
+side (3.5–17× the round trip; an upper bound only). C-3 board projections
+tagged [E]. C-4 99 round trips ≈ 0.02–0.1 %; the ≈ 0.04–0.2 % carried as
+each transfer priced as a round trip. C-5 `aud_service`'s inlining stated
+as [I] (one static call site, no profile row).
+
+### Minor, all applied
+
+M-1 §0 accounts for all seven forms. M-2 "D5's own rationale". M-3 R0487
+`:428–480`. M-4 R0491 §3.2, `am_chipset.h`, ADR-0041, ADR-0054 D1 in both
+lists. M-5 0.14–0.3 µs.
+
+Revision 5 committed for attempt 5.
