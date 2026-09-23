@@ -21,17 +21,17 @@ use; the join latency unmeasurable until an SMP Bring-Up release). No
 instrument of its own: the figures are earlier captures cited by file and
 line, and counts derivable from the code's constants and R0490's step
 counts. Sources consulted at the line: `guest.c`, `main.c`, `am_fb_rpi4.c`,
-`am_audio_rpi4.h`, `uart0.c`, `boot.S`, `am_bus.h`; ADR-0044 D5, ADR-0046,
-ADR-0052 D1/D2/D3/A1, ADR-0056 C-AD1/D4, ADR-0059 D3/A2, ADR-0034 D3; the
+`am_audio_rpi4.h`, `uart0.c`, `boot.S`, `am_bus.h`; ADR-0044 D1/D2/D5, ADR-0046,
+ADR-0052 D1/D2/D3/A1, ADR-0056 C-AD1/D1/D2, ADR-0059 D3/A2, ADR-0034 D2/D3; the
 execution document Sec. 5, 6, 10, 11, 13, 14, 21.1 and `:1819–1823`; R0485
 E3/§5/§6/7.15–7.17; R0486 §2/B1; R0490 §2.1/§2.3/§3.5/§3.6/F-D7. Model in
 force: Fable, recorded.
 
 ## Gates 1–3 — the analysis
 
-`docs/hal_execution_boundary.md`, revision 3 (revisions 1 and 2 failed
-attempts 1 and 2, `docs/gate2_blind_review.md`). Citation pass (DTP-3,
-DTP-6) over revision 3,
+`docs/hal_execution_boundary.md`, revision 4 (revisions 1–3 failed
+attempts 1–3, `docs/gate2_blind_review.md`). Citation pass (DTP-3,
+DTP-6) over revision 4,
 every line re-read at HEAD on 2026-09-23: `boot.S:24–32`, `:88`;
 `guest.c:340–345`, `:737`, `:826`, `:850–854`, `:915`, `:930`; `main.c:1014`,
 `:1263`, `:1696–1701`, `:1952–1962`, `:2116`, `:2192`, `:2262–2266`;
@@ -48,14 +48,21 @@ the R0490 captures' line 2; added at revision 3: `main.c:505–551`, `:1136`,
 `:142–143`, `:170–171`, `:281–282`, `:448`; R0485 `:293–294`,
 `host_profile_after_r0484.md:9–10`; R0486 `:54–55`, `:229–231`; R0490
 `:718`, `:788–790`; ADR-0046 `:93–96`; ADR-0052 `:452`, `:457–459`; the
-execution document `:661`, `:965`; `R0440…/gate2_review_attempt2.md:678`.
+execution document `:661`, `:965`; `R0440…/gate2_review_attempt2.md:678`; added at revision 4:
+`am_machine.c:406`; `guest.c:336–345`, `:911–912`; `main.c:1140–1144`,
+`:1832`, `:1936–1947`, `:2282`, `:3351–3352`; `am_bus.c:220–243`;
+`uart_rtf3_after.txt:7–8`; ADR-0059 `:1346–1348`, `:1385–1386`; R0487
+`:183–196`; R0490 `:704–709`, `:760`; R0485 `:507–508`; the execution
+document `:662`; `PLATFORM_INPUT_MILESTONE_STATE.md:205`.
 
 ## Gate 2 — blind review
 
 `docs/gate2_blind_review.md`: attempt 1 FAIL on revision 1 (7 B / 10 C /
 10 M, all applied); attempt 2 FAIL on revision 2 (4 B / 7 C / 13 M, all applied; DTP-7 and
-DTP-8 entered in the track register); attempt 3 pending on revision 3.
+DTP-8 entered in the track register); attempt 3 FAIL on revision 3 (3 B / 4 C / 12 M, all applied; DTP-7
+extended with the STOP-loop cost; state file §4/§7 rows rewritten from
+revision 4); attempt 4 pending on revision 4.
 
 ## Status
 
-Revision 3 written 2026-09-23 after attempt 2; attempt 3 pending.
+Revision 4 written 2026-09-23 after attempt 3; attempt 4 pending.

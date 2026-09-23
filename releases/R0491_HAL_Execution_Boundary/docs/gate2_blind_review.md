@@ -103,3 +103,45 @@ M-13 B5's site is the loop body from `guest.c:826`, reads at `:826`,
 `:827`, `:846–848`, `:850`, `:915`.
 
 Revision 3 committed for attempt 3.
+
+## Attempt 3 — verdict FAIL (on revision 3; 3 blocking, 4 conditions, 12 minor; attempt-2 repairs confirmed except C-4/C-1 below)
+
+### Blocking, all confirmed and applied in revision 4
+
+| id | finding | verified against | repair |
+|---|---|---|---|
+| B-1 | "nothing crosses at a finer grain than the 32-step drain" is false outward: B2 (64 clocks) and B1 (227) are finer than 32 steps (≈ 426 clocks on the demo) | the document's own rows | restricted to the inward direction, the drain's grain given in clocks per workload |
+| B-2 | "the STOP loop is machine-internal" is false: under STOP `am_machine_step` is one clock and the loop is `guest.c:825`'s — B5's reads run per clock, the drain per 32 clocks | `am_machine.c:406`, R0487 `:183–185`, `guest.c:825`, `:911–912` | §3.4 costs the HAL loop at the STOP cadence; the HAL-side measurement recorded as unmade in DTP-7 with owner and trigger |
+| B-3 | the track state's §4 and §7 rows still carried revision 1's reversed conclusions ("capped at the line by the per-line sink", "≤ 1.4 %", "enabled by the ring", "nothing finer") | `DETERMINISTIC_TEMPORAL_PARALLELISM_STATE.md:82`, `:118` | both rows rewritten from revision 4 |
+
+### Conditions, all applied
+
+C-1 the governor's 3 does not straddle the environments: `busy+output`
+and `capacity` are both medium-inserted (`main.c:3351–3352`; the capture
+subtracts them at `:226`) — corrected; the coincidence of the two 126s
+noted. C-2 B7 "on the storage's schedule" contradicts ADR-0059 A2
+("WRITE-THROUGH REPLACES THE SCHEDULE", `:1346–1348`) and `main.c:2282`
+(`ks_write_through` last in `ks_field`) — row rewritten. C-3 the 8.9 %
+figure's guest is the frozen R0375 program (`uart_rtf3_after.txt:7–8`),
+not Amiga software, and the ratio does not carry to the real workload
+(R-PERF1, state file `:205`) — named in §0, §2, §5. C-4 R0490 `:718` does
+not carry "Class B"; `:709` does — corrected (the attempt-2 B-4 repair had
+landed on the wrong line).
+
+### Minor, all applied
+
+M-1 `main.c:1944` ("28,300 … 566 per field"). M-2 `:1136–1144`, the call
+at `:1144`. M-3 `am_fb_rpi4_query_health` at `:1832`. M-4 exec doc `:662`.
+M-5 the 156–218 ms commits are the `r0484-bench` sitting's (`:217`), the
+333 ms R0482's (`:211`). M-6 "of one size" contradicted 6/3/3 — the draw is
+twice each of the others. M-7 R0490 §3.6 item 4 is a CPU read of
+AUDxPT/AUDxDAT (`:760`); the premise restated on the mixed pair being no
+machine register (`am_bus.c:220–243`). M-8 R0485 E3 names three exits
+(`:507–508`); the drain and the throttle wait are this release's additions.
+M-9 the FIFO is 64 words ≈ 577 µs on the DMA path (`main.c:1140–1143`).
+M-10 the hand-off inputs are R0490 `:704–708`'s; R0486 P1 is the exactness
+rule. M-11 the release document's Gate 0 list aligned (ADR-0044 D1/D2,
+ADR-0056 D1/D2, ADR-0034 D2). M-12 `DRAIN_EVERY` is the audio producer's
+(`guest.c:336–345`); R0474 composed the poll onto it (`main.c:1936–1947`).
+
+Revision 4 committed for attempt 4.
