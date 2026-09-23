@@ -152,8 +152,11 @@ reconcile to the word: the Copper's chip-RAM reads are exactly 2 × (MOVE +
 WAIT) in every window (10 / 34 / 2 / 120 / 118 against 5 / 17 / 1 / 60 /
 59 instructions), and the bitplane's reads are the display's geometry
 (KS screen 20,480 = 2 planes × 40 words × 256 lines of a hires Workbench;
-heavy 12,144 = 2 planes × 22 words × 276 lines of the demo's lores
-window). **The blitter — 38,102 of heavy's 50,809 DMA accesses — has no
+heavy 12,144 = 2 planes × 22 words × 276 lines — from the demo's own
+registers at frame 9300: DIWSTRT `$2281` / DIWSTOP `$36C1` give VSTART 34,
+VSTOP 310 (V8 the complement of V7), 276 lines; DDFSTRT `$28` / DDFSTOP
+`$D0` give (208 − 40) / 8 + 1 = 22 lores words; BPLCON0 `$2000`, two
+planes). **The blitter — 38,102 of heavy's 50,809 DMA accesses — has no
 such independent derivation**; its attribution rests on the pointer match
 while busy and on the absence of unknowns, which is a weaker check, and
 the headline blitter figures carry that caveat. Unknown (matching nothing): **0 reads, 0
