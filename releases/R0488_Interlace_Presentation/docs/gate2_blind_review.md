@@ -313,3 +313,21 @@ C-1 the malformed ANNEX sentence repaired; both rounding conventions
 stated; the Gate 3 annotation writes the exact-division figure. M-1 the
 record's rank-1 row cited by heading, not by a line number that moves.
 M-2 the cadence table's `:216` exception stated. M-3 `main.c:1083–1084`.
+
+## Attempt 15 — verdict FAIL (on revision 15; ≈ 270 citations checked; the capture rebuilt and reproduced byte-for-byte; the three families reproduced at 114 / 35 / 14; the Gate 0 table's 50 nodes each dispositioned — the reviewer's copy of the corpus was not on its path, disclosed)
+
+### Blocking, both confirmed and applied
+
+| id | finding | verified against | repair |
+|---|---|---|---|
+| B-1 | this ADR's own ratified header `:26–29` ("the R-PO stage does not draw through the shipped sink") repeats the claim attempt 14 disproved — over-broad when ratified (five readings through `&g_fb_sink` since R0444); undispositioned; the register's replica row `:102` carries the same premise | `main.c:3106/3108/3261/3269/3289`, `:2595–2596`; `git log -S r_busyout` | in the Amends (corrected in place at Gate 3 with the note); the record; the register row corrected |
+| B-2 | A2.D2's "once per field" boundary read exists only on the governed paths; `guest_measure_busy` (`+fb`, `+fb+audio`, `busy+output` — the RTF-3 reading) and the bands stage have no `on_field`, so the sink's field state there was an unstated premise | `guest.h:26–29` vs `:44–48`; the five draws | A2.D2 now enumerates the five paths and rules that `am_fb_rpi4_init` sets `lace = 0` / parity 0 explicitly, so a path without `set_field` draws doubled as today |
+
+### Conditions and minors, all applied
+
+C-1 the five `&g_fb_sink` draws enumerated (`+fb`, `+fb+audio` added). C-2
+the fabricated "ANNEX's own rounding" figure withdrawn; the exact-division
+figure alone, with the reason. C-3 the `lace` test's placement decided in
+the ADR: one test per line at the top of `fb_on_line`, two loop bodies,
+never a per-pixel predicate — which is what licenses 256 tests a field and
+the ±1 expectation. M-1 the reading-find accounting updated.

@@ -401,11 +401,11 @@ choices of the platform layer, none of them machine behaviour.
 
 ## Amendment A2 (R0488) — Interlaced fields are woven into the 512 rows; Residual D6.3's trigger has fired
 
-> **PROPOSED 2026-09-22, revision 15 after fourteen blind Gate 2 attempts (FAIL
+> **PROPOSED 2026-09-22, revision 16 after fifteen blind Gate 2 attempts (FAIL
 > 2 B / 8 C / 5 M; 3 B / 6 C / 8 M; 3 B / 5 C / 4 M; 2 B / 4 C / 5 M; 2 B /
 > 5 C / 3 M; 1 B / 4 C / 3 M; 2 B / 4 C / 3 M; 2 B / 6 C / 4 M; 1 B / 2 C /
 > 3 M; 1 B / 2 C / 4 M; 3 B / 2 C / 5 M; 1 B / 5 C / 6 M; 1 B / 2 C / 6 M;
-> 2 B / 1 C / 3 M — all
+> 2 B / 1 C / 3 M; 2 B / 3 C / 1 M — all
 > verified and applied; the revision number is authoritative here and the
 > release document and R-VID1 repeat it).
 > Awaiting Francesco's ratification (§6.3), with ONE choice that is his
@@ -446,7 +446,15 @@ choices of the platform layer, none of them machine behaviour.
 > in place at Gate 3 with the LACE case), **D3 `:172`** (*"56 of the 312
 > lines in every field"* — under LACE the long field is 313 lines and the
 > discard is 57, vpos 312 being outside the window like the other 56),
-> **ADR-0052 D2**'s 2026-09-12 annotation (*"horizontally 1:1 and
+> **this ADR's own header `:26–29`** (*"the R-PO stage does not draw
+> through the shipped sink, and `+lut+audio` … runs through `lut_on_line`"*
+> — the second clause is true; the first was over-broad WHEN RATIFIED:
+> `busy+output`, `+fb`, `+fb+audio`, capacity and paced have drawn through
+> `&g_fb_sink` since R0444 (`main.c:3106`, `:3108`, `:3261`, `:3269`,
+> `:3289`; `git log -S` on `r_busyout`), and the replicas are the stage's
+> OTHER sinks — corrected in place at Gate 3 with this note; the live
+> register's replica row `PLATFORM_INPUT_MILESTONE_STATE.md:102` gains the
+> same sentence), **ADR-0052 D2**'s 2026-09-12 annotation (*"horizontally 1:1 and
 > vertically doubled"*, `0052:58–60`, and its `:63` *"the per-field clean's
 > own figure"* under (b) — one of the four ADR-0052 items this
 > ADR's header already amends; LACE-clear; annotated in place at Gate 3),
@@ -548,10 +556,13 @@ choices of the platform layer, none of them machine behaviour.
 > ANNEX's sums derived from it (`:66–68`, *"engineered configuration +8–35
 > ms ≈ +0.5–1.5 PAL frames"*, and `:71–72`, *"sits at or under the
 > threshold"* of the 20–50 ms band) become +8–55 ms for laced content:
-> ≈ +0.4–2.75 PAL frames by exact division, or "≈ +0.5–2.75" in the
-> ANNEX's own rounding (which gave 35 ms as "1.5 frames" where 35/20 =
-> 1.75) — the Gate 3 annotation writes the exact-division figure and names
-> the rule; at the top of the range the sum is above the band's upper edge.
+> ≈ +0.4–2.75 PAL frames by exact division — the ANNEX's own "+0.5–1.5" for
+> 8–35 ms follows no rule this amendment can reproduce (8/20 rounded up,
+> 35/20 rounded down), so the annotation writes the exact-division figure
+> and says so rather than inventing a second convention *(revision 16:
+> revision 15 offered "+0.5–2.75" as the ANNEX's rounding, which it is
+> not — attempt 15 C-2)*; at the top of the range the sum is above the
+> band's upper edge.
 > A fifth class follows from the fourth — the ANNEX's BUDGET and OBJECTIVE,
 > stated as an allocation OF the amended table rather than a figure in it:
 > §5 (`ANNEX:130–136`, *"end-to-end input-to-photon latency ≤ (measured
@@ -598,12 +609,18 @@ choices of the platform layer, none of them machine behaviour.
 > `guest_image_busy.h` writes `$1200`, the others touch no `$DFF1xx`), so
 > the amended BRANCH is never entered on their workload; a comment at each
 > replica says so.** The amended TEST is another matter: `fb_on_line` is
-> the shipped sink of BOTH images, and the R-PO stage draws its
-> `busy+output`, `+pacing(capacity)` and `paced` readings through it
-> (`main.c:3261`, `:3269`, `:3289` pass `&g_fb_sink`; `:3252–3254`: *"same
-> sink the pacing run draws through … this is the RTF-3 reading"*), so the
-> per-line `lace` test A2.D1 adds runs on the R-PO workload too, 256 times a
-> field against 1,280 stores a line. **D4's board readings — R-PO capacity
+> the shipped sink of BOTH images, and the R-PO stage draws five of its
+> readings through it — `+fb`, `+fb+audio`, `busy+output`,
+> `+pacing(capacity)` and `paced` (`main.c:3106`, `:3108`, `:3261`, `:3269`,
+> `:3289` pass `&g_fb_sink`; `:3252–3254`: *"same sink the pacing run draws
+> through … this is the RTF-3 reading"*) — so the per-line `lace` test
+> A2.D1 adds runs on the R-PO workload too. **Its placement is decided
+> here, not left to Gate 3:** ONE test per line, at the top of `fb_on_line`
+> where `top` is computed — selecting the row rule and the loop body (a
+> doubled-store body and a single-store body) — never a per-pixel predicate
+> inside the store loop; so the added cost on the LACE-clear workload is 256
+> tests a field against 1,280 stores a line, which is what licenses the
+> "unchanged within ±1" expectation below. **D4's board readings — R-PO capacity
 > ≥ 115 and busy+output ≥ 1.15× (RTF-3) — are therefore re-owed in form**,
 > and are read in the same sitting as the Kickstart boot, one extra boot of
 > the stage image; the expectation, written before the reading: unchanged
@@ -747,7 +764,26 @@ ADR-0044 D5's "progressive for now … one field per draw" becomes
 "progressive under LACE = 0, woven under LACE = 1".
 
 **A2.D2 — The field's parity reaches the sink once per field, from the
-timing's flop, read AFTER the wrap.** The HAL reads `timing.lof` and
+timing's flop, read AFTER the wrap — on the paths that have a field
+boundary callback; on the paths that do not, the sink presents
+progressively by its initial state, which `am_fb_rpi4_init` establishes.**
+Five shipped draw paths run through `fb_on_line` (`&g_fb_sink`): the
+Kickstart image's `guest_run_kickstart` (`main.c:3049`) and the R-PO stage's
+`+pacing(capacity)` and `paced` (`guest_measure_pacing`, `:3269`, `:3289`),
+which have `on_field` (`guest.h:44–48`) and receive the boundary read; and
+the R-PO stage's `+fb`, `+fb+audio` and `busy+output` (`guest_measure_busy`,
+`:3106`, `:3108`, `:3261`, `guest.h:26–29`, no `on_field`) and the bands
+stage (`:2595–2596`, attached with no governor), which never call
+`am_fb_rpi4_set_field`. **Rule:** `am_fb_rpi4_init` sets `lace = 0` and the
+field parity to 0, explicitly, beside its existing `back_parity` /
+`last_flip_parity` reset (`am_fb_rpi4.h:91–94`, `:126`); a path that never
+calls `set_field` therefore draws every line doubled, exactly as today — a
+premise stated, not assumed (§7.2). Today every such path runs a guest with
+LACE clear (the R-PO guests, the bands stage's COLOR00 writer), so this is
+also what they should show; a future guest that set LACE on such a path
+would dance, as today, and its owner would add the boundary read.
+*(Revision 16: attempt 15 B-2 — revisions 1–15 stated the boundary read
+for the governed paths only.)* The HAL reads `timing.lof` and
 `timing.lace` at the field boundary it already owns — `gov_present_and_track`
 runs in `on_field`, which fires after the step that crossed vpos 0, when the
 flop already carries the NEW field's value (`am_timing.c:184–196`;

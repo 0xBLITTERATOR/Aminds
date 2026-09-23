@@ -30,7 +30,7 @@ both halves written, flip per field (amends ADR-0052 A1.1, an invariant) and
 (b) flip once per field pair (amends ADR-0052 D2/A1's per-field flip and
 clean cadence under LACE; A1.1 intact; 25 Hz for laced content) — (b)
 recommended**;
-LACE clear keeps today's doubling. **PROPOSED, revision 15, awaiting
+LACE clear keeps today's doubling. **PROPOSED, revision 16, awaiting
 Francesco's ratification (§6.3).**
 
 ## Gate 2 — blind review
@@ -39,7 +39,9 @@ Francesco's ratification (§6.3).**
 
 ## Gates 3–5 — after ratification
 
-`am_fb_rpi4.c`: `am_fb_rpi4_set_field` and the parity row under LACE — plus,
+`am_fb_rpi4.c`: `am_fb_rpi4_set_field`, `am_fb_rpi4_init`'s explicit `lace = 0` /
+parity 0, the per-line test at the top of `fb_on_line` selecting one of two
+loop bodies (A2.D2, Amends), and the parity row under LACE — plus,
 under option (a), the second store into the front half, or, under the
 recommended option (b), nothing more in the sink; `main.c`: the per-field
 read of `timing.lace/lof` at the governor boundary and, under (b), the split
@@ -62,10 +64,10 @@ busy+output, D4's bars, expected unchanged within ±1).
 
 ## Status
 
-ADR-0058 A2 drafted; revision 15 after fourteen blind Gate 2 FAILs (2 B / 8 C /
+ADR-0058 A2 drafted; revision 16 after fifteen blind Gate 2 FAILs (2 B / 8 C /
 5 M; 3 B / 6 C / 8 M; 3 B / 5 C / 4 M; 2 B / 4 C / 5 M; 2 B / 5 C / 3 M;
 1 B / 4 C / 3 M; 2 B / 4 C / 3 M; 2 B / 6 C / 4 M; 1 B / 2 C / 3 M; 1 B /
-2 C / 4 M; 3 B / 2 C / 5 M; 1 B / 5 C / 6 M; 1 B / 2 C / 6 M; 2 B / 1 C / 3 M), every finding verified at the source and applied; attempt 8's
+2 C / 4 M; 3 B / 2 C / 5 M; 1 B / 5 C / 6 M; 1 B / 2 C / 6 M; 2 B / 1 C / 3 M; 2 B / 3 C / 1 M), every finding verified at the source and applied; attempt 8's
 C-6 produced `docs/amends_sweep.md`, the sweep's scope and per-hit record;
 attempt 9's B-1 corrected A2.D3's rank-2 comparison (both options amend
 ADR-0052 — (a) an invariant, (b) a cadence); attempt 10's B-1 gave the
@@ -81,5 +83,9 @@ ANNEX's sums). Attempt 13's B-1 corrected A2.D4's LACE 1→0 transient (the comb
 the short field of the pair before LAST, traced through the flip). Attempt 14's B-1 found that the R-PO stage draws through the shipped
 `fb_on_line` (not the replicas), so D4's capacity and RTF-3 bars are re-owed
 in form and read in the same sitting — one extra boot of the stage image;
-its B-2 added a fifth class (the ANNEXes' budget/objective). Revision 15 is
-the one attempt 15 reviews.
+its B-2 added a fifth class (the ANNEXes' budget/objective). Attempt 15's B-1 found the ADR's own ratified header repeating the "does
+not draw through the shipped sink" claim (now in the Amends); its B-2 made
+A2.D2 state the sink's field state on the three R-PO paths and the bands
+stage that have no `on_field` (`am_fb_rpi4_init` sets `lace = 0`, parity 0);
+its C-3 fixed the `lace` test's placement (one per line, two loop bodies).
+Revision 16 is the one attempt 16 reviews.
