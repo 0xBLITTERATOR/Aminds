@@ -1,0 +1,161 @@
+/*
+ * run_chipdep.c - RESEARCH ONLY (R0490, DTP Release D). The chipset's
+ * temporal dependencies as they happen: who reads and writes chip RAM, how
+ * many colour clocks separate a write by one participant from the next
+ * read by another (and a read from the next write), and how often each
+ * engine's register path and readable state are touched. No src/ change:
+ * am_chipset.c is compiled with its two storage accessors RENAMED
+ * (-Dam_memory_storage_read16=dtp_sread16 -Dam_memory_storage_write16=
+ * dtp_swrite16), the wrappers below record the access and call the real
+ * accessor; the CPU's cycles come from the bus trace (R0396). Events are
+ * merged in machine-time order per step - DMA before the CPU at the same
+ * clock, which is ADR-0015 D4's order.
+ *
+ * WHO is reading is inferred from the address: at the call the engine's
+ * pointer register equals the address (bpl_pt[n], cop_pc, spr_pt[n],
+ * aud_ptr[n], dsk_pt, blt_pt[0..2] for reads; blt_d_addr, dsk_pt for
+ * writes; line mode's dot goes through blt_pt[3]). A read matching no pointer
+ * is counted as UNKNOWN and reported.
+ */
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include "aminds/am_machine.h"
+#include "aminds/am_disk_medium.h"
+
+enum { P_CPU, P_BPL, P_COP, P_SPR, P_AUD, P_DSK, P_BLT, P_UNK, P_N };
+static const char *pname[P_N] = {"cpu","bpl","cop","spr","aud","dsk","blt","unk"};
+enum { NB = 8 };
+static const char *bname[NB] = {"<=1","<=4","<=16","<=64","<=227","<=2270","<=frame",">frame"};
+static int bucket(uint64_t d){ if(d<=1)return 0; if(d<=4)return 1; if(d<=16)return 2; if(d<=64)return 3; if(d<=227)return 4; if(d<=2270)return 5; if(d<=70908)return 6; return 7; }
+
+static am_machine_t m; static am_disk_medium_t med; static uint8_t rom[262144];
+static am_bus_trace_t tr; static am_bus_trace_record_t recs[8192];
+
+#define WORDS (0x80000u/2u)
+static uint64_t lw_cck[WORDS]; static uint8_t lw_who[WORDS]; static uint8_t lw_valid[WORDS];
+static uint64_t lr_cck[WORDS]; static uint8_t lr_who[WORDS]; static uint8_t lr_valid[WORDS];
+
+/* RAW: writer -> reader -> bucket ; WAR: reader -> writer -> bucket */
+static unsigned long long raw[P_N][P_N][NB], war[P_N][P_N][NB];
+static unsigned long long rawmin[P_N][P_N], warmin[P_N][P_N];
+static unsigned long long nread[P_N], nwrite[P_N];
+
+/* register paths */
+static unsigned long long cpu_wr_reg[256], cop_wr_reg[256], cpu_rd_reg[256];
+static unsigned long long cop_wait, cop_skip, cop_move, cop_move_blocked_ir;
+static unsigned long long blt_busy_cck, blt_steps_busy;
+static unsigned long long unk_read, unk_write, cia_a_acc, cia_b_acc, esync_cycles, cpu_cycles;
+
+typedef struct { uint64_t cck; uint8_t who; uint8_t is_write; uint32_t addr; uint16_t val; } ev_t;
+static ev_t dma[16384]; static unsigned ndma; static unsigned long long dma_overflow;
+static int in_window;
+/* copper decode state from the intercepted fetches */
+static int cop_phase; static uint16_t cop_ir1;
+
+static uint8_t who_read(uint32_t a){
+    unsigned i;
+    for(i=0;i<6;i++) if((m.chipset.bpl_pt[i]&0x7FFFFu)==a) return P_BPL;
+    if((m.chipset.cop_pc&0x7FFFFu)==a) return P_COP;
+    for(i=0;i<8;i++) if((m.chipset.spr_pt[i]&0x7FFFFu)==a) return P_SPR;
+    for(i=0;i<4;i++) if((m.chipset.aud_ptr[i]&0x7FFFFu)==a) return P_AUD;
+    if((m.chipset.dsk_pt&0x7FFFFu)==a) return P_DSK;
+    for(i=0;i<3;i++) if((m.chipset.blt_pt[i]&0x7FFFFu)==a) return P_BLT;
+    return P_UNK;
+}
+static uint8_t who_write(uint32_t a){
+    if((m.chipset.blt_d_addr&0x7FFFFu)==a) return P_BLT;
+    if((m.chipset.blt_pt[3]&0x7FFFFu)==a) return P_BLT;   /* line mode's dot writes through blt_pt[3] (am_chipset.c:7025) */
+    if((m.chipset.dsk_pt&0x7FFFFu)==a) return P_DSK;
+    return P_UNK;
+}
+am_status_t dtp_sread16(const am_memory_t *mem, uint32_t address, uint16_t *out){
+    am_status_t s = am_memory_storage_read16(mem, address, out);
+    if (in_window) {
+        uint32_t a = address & 0x7FFFEu; uint8_t w = who_read(a);
+        if (ndma < 16384) { dma[ndma].cck=m.timing.cck; dma[ndma].who=w; dma[ndma].is_write=0; dma[ndma].addr=a; dma[ndma].val=*out; ndma++; } else dma_overflow++;
+    }
+    return s;
+}
+am_status_t dtp_swrite16(am_memory_t *mem, uint32_t address, uint16_t value){
+    if (in_window) {
+        uint32_t a = address & 0x7FFFEu; uint8_t w = who_write(a);
+        if (ndma < 16384) { dma[ndma].cck=m.timing.cck; dma[ndma].who=w; dma[ndma].is_write=1; dma[ndma].addr=a; dma[ndma].val=value; ndma++; } else dma_overflow++;
+    }
+    return am_memory_storage_write16(mem, address, value);
+}
+static void note_read(uint8_t who, uint32_t a, uint64_t cck){
+    uint32_t w = a>>1; nread[who]++;
+    if (lw_valid[w] && lw_who[w]!=who) { uint64_t d = cck - lw_cck[w]; int b=bucket(d); raw[lw_who[w]][who][b]++; if (rawmin[lw_who[w]][who]==0 || d<rawmin[lw_who[w]][who]) rawmin[lw_who[w]][who]=d?d:1; }
+    lr_cck[w]=cck; lr_who[w]=who; lr_valid[w]=1;
+}
+static void note_write(uint8_t who, uint32_t a, uint64_t cck){
+    uint32_t w = a>>1; nwrite[who]++;
+    if (lr_valid[w] && lr_who[w]!=who) { uint64_t d = cck - lr_cck[w]; int b=bucket(d); war[lr_who[w]][who][b]++; if (warmin[lr_who[w]][who]==0 || d<warmin[lr_who[w]][who]) warmin[lr_who[w]][who]=d?d:1; }
+    lw_cck[w]=cck; lw_who[w]=who; lw_valid[w]=1;
+}
+static void cop_decode(uint16_t val){
+    if (cop_phase==0) { cop_ir1=val; cop_phase=1; return; }
+    cop_phase=0;
+    if ((cop_ir1&1u)==0u) { cop_move++; cop_wr_reg[(cop_ir1>>1)&0xFFu]++; if ((cop_ir1&0x1FEu) < 0x080u) cop_move_blocked_ir++; }
+    else if ((val&1u)==0u) cop_wait++; else cop_skip++;
+}
+static void process_dma(unsigned i){
+    ev_t *e=&dma[i];
+    if (e->is_write) { if(e->who==P_UNK) unk_write++; note_write(e->who,e->addr,e->cck); }
+    else { if(e->who==P_UNK) unk_read++; note_read(e->who,e->addr,e->cck); if (e->who==P_COP) cop_decode(e->val); }
+}
+static void process_cpu(const am_bus_trace_record_t *r){
+    uint32_t a = r->address & 0x00FFFFFFu;
+    cpu_cycles++; if (r->cls == (uint8_t)AM_BUS_ACCESS_ESYNC) esync_cycles++;
+    if (a >= 0xBFE000u && a <= 0xBFEFFFu) cia_a_acc++; else if (a >= 0xBFD000u && a <= 0xBFDFFFu) cia_b_acc++;
+    if (a < 0x80000u) { if (r->is_write) note_write(P_CPU, a&0x7FFFEu, r->cck); else note_read(P_CPU, a&0x7FFFEu, r->cck); }
+    else if (a >= 0xDFF000u && a <= 0xDFF1FFu) { unsigned off=(a>>1)&0xFFu; if (r->is_write) cpu_wr_reg[off]++; else cpu_rd_reg[off]++; }
+}
+int main(int argc, char **argv){
+    FILE *f; uint32_t frames, from, last=0; uint64_t cck0=0; unsigned long long steps=0, dropped=0;
+    if (argc<5) { fprintf(stderr,"usage: run_chipdep <rom> <adf> <frames> <from>\n"); return 2; }
+    f=fopen(argv[1],"rb"); if(!f) return 2; if (fread(rom,1,sizeof rom,f)!=sizeof rom) return 2; fclose(f);
+    f=fopen(argv[2],"rb"); if(!f) return 2; if (fread(med.bytes,1,sizeof med.bytes,f)!=sizeof med.bytes) return 2; fclose(f);
+    frames=(uint32_t)atol(argv[3]); from=(uint32_t)atol(argv[4]);
+    if (am_machine_init(&m)!=AM_OK) return 3; if (am_memory_load_rom(&m.memory,rom,(uint32_t)sizeof rom)!=AM_OK) return 3;
+    if (am_machine_reset(&m)!=AM_OK) return 3; if (am_machine_disk_insert(&m,&med)!=AM_OK) return 3;
+    if (am_bus_trace_attach(&m.bus, &tr, recs, 8192u)!=AM_OK) return 3;
+    while (m.timing.frame < frames) {
+        uint64_t c0=m.timing.cck; int busy0=m.chipset.blt_busy;
+        ndma=0u;
+        if (am_machine_step(&m)!=AM_OK) return 4;
+        if (in_window) {
+            unsigned i=0, j=0; steps++;
+            if (busy0 && m.chipset.blt_busy) { blt_busy_cck += m.timing.cck-c0; blt_steps_busy++; }
+            /* merge: DMA events (in order) and trace CYCLE records (in order); ties -> DMA first */
+            while (i<ndma || j<tr.count) {
+                if (j<tr.count && tr.records[j].kind!=(uint8_t)AM_BUS_TRACE_CYCLE) { j++; continue; }
+                if (j>=tr.count || (i<ndma && dma[i].cck <= tr.records[j].cck)) { process_dma(i); i++; }
+                else { process_cpu(&tr.records[j]); j++; }
+            }
+            dropped += tr.dropped;
+        }
+        tr.count=0u; tr.dropped=0u;
+        if (m.timing.frame != last) { last=m.timing.frame; if (last==from) { in_window=1; cck0=m.timing.cck; } }
+    }
+    {
+        unsigned long long cck=m.timing.cck-cck0; double nf=(double)(frames-from); int a,b,k;
+        printf("frames %u-%u: cck=%llu steps=%llu trace_dropped=%llu dma_overflow=%llu unknown_reads=%llu unknown_writes=%llu\n", from, frames, cck, steps, dropped, dma_overflow, unk_read, unk_write);
+        printf("chip RAM accesses per frame:"); for(k=0;k<P_N;k++) printf(" %s r=%.0f w=%.0f", pname[k], nread[k]/nf, nwrite[k]/nf); printf("\n");
+        printf("blitter: busy step-clocks=%llu (%.1f%% of cck, step-granular) busy_steps=%llu\n", blt_busy_cck, 100.0*blt_busy_cck/cck, blt_steps_busy);
+        printf("copper per frame: MOVE=%.1f WAIT=%.1f SKIP=%.1f (MOVE to <$080: %.1f)\n", cop_move/nf, cop_wait/nf, cop_skip/nf, cop_move_blocked_ir/nf);
+        printf("CPU bus cycles per frame=%.0f, of which ESYNC=%.1f; CIA-A accesses=%.1f CIA-B accesses=%.1f\n", cpu_cycles/nf, esync_cycles/nf, cia_a_acc/nf, cia_b_acc/nf);
+        printf("RAW (write by ROW -> next read by COLUMN, per frame; min distance in cck):\n");
+        for(a=0;a<P_N;a++) for(b=0;b<P_N;b++){ unsigned long long t=0; for(k=0;k<NB;k++) t+=raw[a][b][k]; if(!t) continue;
+            printf("  %s->%s: total=%.1f min=%llu |", pname[a], pname[b], t/nf, rawmin[a][b]); for(k=0;k<NB;k++) if(raw[a][b][k]) printf(" %s:%.1f", bname[k], raw[a][b][k]/nf); printf("\n"); }
+        printf("WAR (read by ROW -> next write by COLUMN, per frame; min distance in cck):\n");
+        for(a=0;a<P_N;a++) for(b=0;b<P_N;b++){ unsigned long long t=0; for(k=0;k<NB;k++) t+=war[a][b][k]; if(!t) continue;
+            printf("  %s->%s: total=%.1f min=%llu |", pname[a], pname[b], t/nf, warmin[a][b]); for(k=0;k<NB;k++) if(war[a][b][k]) printf(" %s:%.1f", bname[k], war[a][b][k]/nf); printf("\n"); }
+        printf("register writes per frame (offset: cpu/cop), nonzero:\n ");
+        for(k=0;k<256;k++) if(cpu_wr_reg[k]||cop_wr_reg[k]) printf(" $%03X:%.1f/%.1f", k*2, cpu_wr_reg[k]/nf, cop_wr_reg[k]/nf); printf("\n");
+        printf("register reads per frame (offset: cpu), nonzero:\n ");
+        for(k=0;k<256;k++) if(cpu_rd_reg[k]) printf(" $%03X:%.1f", k*2, cpu_rd_reg[k]/nf); printf("\n");
+    }
+    return 0;
+}

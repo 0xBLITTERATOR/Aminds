@@ -1,0 +1,11 @@
+frames 2236-2300: cck=4539998 steps=356524 trace_dropped=0 dma_overflow=0 unknown_reads=0 unknown_writes=0
+chip RAM accesses per frame: cpu r=18437 w=276 bpl r=22400 w=0 cop r=2 w=0 spr r=0 w=0 aud r=494 w=0 dsk r=0 w=0 blt r=0 w=0 unk r=0 w=0
+blitter: busy step-clocks=0 (0.0% of cck, step-granular) busy_steps=0
+copper per frame: MOVE=0.0 WAIT=1.0 SKIP=0.0 (MOVE to <$080: 0.0)
+CPU bus cycles per frame=18814, of which ESYNC=2.5; CIA-A accesses=0.0 CIA-B accesses=1.0
+RAW (write by ROW -> next read by COLUMN, per frame; min distance in cck):
+WAR (read by ROW -> next write by COLUMN, per frame; min distance in cck):
+register writes per frame (offset: cpu/cop), nonzero:
+  $096:0.3/0.0 $09C:1.5/0.0 $0A0:0.2/0.0 $0A2:0.2/0.0 $0A4:0.2/0.0 $0A6:0.2/0.0 $0A8:1.0/0.0 $0B0:0.2/0.0 $0B2:0.2/0.0 $0B4:0.2/0.0 $0B6:0.2/0.0 $0B8:1.0/0.0 $0C0:0.3/0.0 $0C2:0.3/0.0 $0C4:0.3/0.0 $0C6:0.2/0.0 $0C8:1.0/0.0 $0D0:0.3/0.0 $0D2:0.3/0.0 $0D4:0.3/0.0 $0D6:0.2/0.0 $0D8:1.0/0.0 $0E0:1.0/0.0 $0E2:1.0/0.0 $0E4:1.0/0.0 $0E6:1.0/0.0 $0E8:1.0/0.0 $0EA:1.0/0.0 $0EC:1.0/0.0 $0EE:1.0/0.0
+register reads per frame (offset: cpu), nonzero:
+  $004:1.0

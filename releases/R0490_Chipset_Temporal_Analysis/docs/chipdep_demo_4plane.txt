@@ -1,0 +1,19 @@
+frames 7000-9000: cck=141648020 steps=13117777 trace_dropped=0 dma_overflow=0 unknown_reads=0 unknown_writes=0
+chip RAM accesses per frame: cpu r=14802 w=1777 bpl r=6401 w=0 cop r=34 w=0 spr r=0 w=0 aud r=295 w=0 dsk r=0 w=0 blt r=14112 w=9880 unk r=0 w=0
+blitter: busy step-clocks=68142290 (48.1% of cck, step-granular) busy_steps=2724860
+copper per frame: MOVE=15.5 WAIT=1.5 SKIP=0.0 (MOVE to <$080: 3.5)
+CPU bus cycles per frame=17414, of which ESYNC=8.2; CIA-A accesses=0.0 CIA-B accesses=1.0
+RAW (write by ROW -> next read by COLUMN, per frame; min distance in cck):
+  cpu->bpl: total=0.4 min=24364 | <=frame:0.3 >frame:0.1
+  cpu->cop: total=0.0 min=209413 | >frame:0.0
+  cpu->blt: total=3254.9 min=2897 | <=frame:1441.5 >frame:1813.5
+  blt->bpl: total=6390.6 min=17643 | <=frame:0.2 >frame:6390.4
+  blt->cop: total=0.0 min=289608 | >frame:0.0
+WAR (read by ROW -> next write by COLUMN, per frame; min distance in cck):
+  bpl->cpu: total=0.2 min=233181 | >frame:0.2
+  bpl->blt: total=1411.6 min=60916 | <=frame:229.3 >frame:1182.3
+  blt->cpu: total=1626.2 min=120931 | >frame:1626.2
+register writes per frame (offset: cpu/cop), nonzero:
+  $000:0.0/1.0 $006:0.0/2.0 $008:0.0/0.0 $00A:0.0/0.0 $00C:0.0/0.0 $030:0.0/0.3 $040:3.5/0.0 $042:3.5/0.0 $044:0.4/0.0 $046:0.4/0.0 $04C:4.0/0.0 $04E:4.0/0.0 $050:4.0/0.0 $052:4.0/0.0 $054:4.4/0.0 $056:4.4/0.0 $058:5.7/0.0 $062:1.8/0.0 $064:1.8/0.0 $066:0.4/0.0 $070:1.8/0.3 $080:0.4/0.0 $082:0.4/0.0 $096:0.5/0.0 $09C:7.2/0.0 $0A0:0.3/0.0 $0A2:0.3/0.0 $0A4:0.3/0.0 $0A6:0.3/0.0 $0A8:1.0/0.0 $0B0:0.3/0.3 $0B2:0.3/0.0 $0B4:0.3/0.0 $0B6:0.2/0.0 $0B8:1.0/0.0 $0C0:0.4/0.0 $0C2:0.4/0.0 $0C4:0.4/0.0 $0C6:0.4/0.0 $0C8:1.0/0.0 $0D0:0.4/0.0 $0D2:0.4/0.0 $0D4:0.4/0.0 $0D6:0.2/0.0 $0D8:1.0/0.0 $0E0:0.0/0.5 $0E2:0.0/0.5 $0E4:0.0/0.5 $0E6:0.0/0.5 $0E8:0.0/0.5 $0EA:0.0/0.5 $0EC:0.0/0.5 $0EE:0.0/0.5 $0F0:0.0/0.3 $108:0.0/1.5 $10A:0.0/1.5 $130:0.0/0.3 $170:0.0/0.3 $180:0.4/0.0 $182:0.4/0.0 $184:0.4/0.0 $186:0.4/0.0 $188:0.4/0.0 $18A:0.4/0.0 $18C:0.4/0.0 $18E:0.4/0.0 $190:0.4/0.0 $192:0.4/0.0 $194:0.4/0.0 $196:0.4/0.0 $198:0.4/0.0 $19A:0.4/0.0 $19C:0.4/0.0 $19E:0.4/0.0 $1B0:0.0/0.3 $1D8:0.0/1.0 $1EC:0.0/1.0 $1F0:0.0/0.3 $1FE:0.0/1.5
+register reads per frame (offset: cpu), nonzero:
+  $004:306.6 $006:306.6 $01E:6.7
