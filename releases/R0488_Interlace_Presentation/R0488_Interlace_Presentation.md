@@ -30,8 +30,8 @@ both halves written, flip per field (amends ADR-0052 A1.1, an invariant) and
 (b) flip once per field pair (amends ADR-0052 D2/A1's per-field flip and
 clean cadence under LACE; A1.1 intact; 25 Hz for laced content) — (b)
 recommended**;
-LACE clear keeps today's doubling. **PROPOSED, revision 21, awaiting
-Francesco's ratification (§6.3).**
+LACE clear keeps today's doubling. **RATIFIED 2026-09-23 ("ratifico R0488"), revision 21; option (b) as
+recommended, the message naming none — recorded in the ADR.**
 
 ## Gate 2 — blind review
 

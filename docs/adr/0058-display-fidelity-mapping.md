@@ -1,7 +1,9 @@
 # ADR-0058 — The display fidelity mapping: what is presented, and in what shape
 
 - **Status:** **RATIFIED by Francesco 2026-09-12 ("ratifico"), and
-  target-validated on the Raspberry Pi 4 the same day.** How it was
+  target-validated on the Raspberry Pi 4 the same day. Amendment A2
+  (interlace presentation, R0488) RATIFIED 2026-09-23 ("ratifico R0488"),
+  option (b) of A2.D3 as recommended; target validation pending.** How it was
   reviewed, what three blind Gate 2 passes changed, and what the board
   said, are in
   `releases/R0461_Display_Fidelity_Mapping/docs/adr_history.md`.
@@ -410,8 +412,13 @@ choices of the platform layer, none of them machine behaviour.
 > 6 M, applied as revision 21 — all
 > verified and applied; the revision number is authoritative here and the
 > release document and R-VID1 repeat it).
-> Awaiting Francesco's ratification (§6.3), with ONE choice that is his
-> (A2.D3).** Drafted the day he reported, from the board and beside
+> **RATIFIED by Francesco 2026-09-23 ("ratifico R0488").** The message
+> named no A2.D3 option; the amendment's recommendation, **option (b)**
+> (flip once per field pair, ADR-0052 A1.1 intact), is taken as the
+> ratified form and is what R0488's Gates 3–5 implement — recorded here so
+> that a preference for (a) can be stated against it before Gate 3 lands.
+> The Gate 2 attempt history moves to `releases/R0488_Interlace_Presentation/docs/adr_history.md`
+> at Gate 5, per the ratified-text rule.** Drafted the day he reported, from the board and beside
 > Amiberry, that Capricorn One's opening pictures *"ballano"* on Aminds and
 > stand still there (`PLATFORM_INPUT_MILESTONE_STATE.md`, row **R-VID1**).
 > Gate 0 record: `releases/R0488_Interlace_Presentation/docs/gate0_research.md`
