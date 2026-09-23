@@ -348,3 +348,17 @@ C-1 the "since R0444" span split: `+fb`/`+fb+audio` since `a2f5d0d0`
 they are (`am_fb_rpi4.c:368`, `:371`). M-1 the placement decision names
 both storing loops. M-2 the one in-place note made at drafting
 (`0052:232–235`, PROPOSED) acknowledged as such.
+
+## Attempt 17 — verdict FAIL (on revision 17; ≈ 215 citations checked; the capture rebuilt and reproduced byte-for-byte; the three families reproduced at 114 / 35 / 14; the AHRM sweep at 50)
+
+### Blocking, both confirmed and applied
+
+| id | finding | verified against | repair |
+|---|---|---|---|
+| B-1 | one gloss (the black-fill comment) covered three sites `am_fb_rpi4.c:557–559`, `:580–582`, `:600–602`, fitting the third only — a misattributed citation (Francesco's 2026-09-06 ruling) introduced at revision 13 | the three comments | three entries, each with its own text and repair |
+| B-2 | a seventh class, TEAR-FREENESS: ADR-0052's ratified statements that double buffering removes tearing (`0052:65–66`, `:81`, `:85–86`, `:146–147`) are false under option (a) with LACE — A2.D3 (a) concedes the substance but the Amends named only A1.1; family 1 matched two of the lines and the filter lacked `tear`/`draw`/`scan-out`; the `:56–75` end-to-end read had them and did not disposition them | the four lines | in the Amends under (a); in the record; R-VID1's (a) description carries them |
+
+### Condition and minor, applied
+
+C-1 the record's preamble dated across every revision. M-1 one spelling of
+the black-fill loop (`:642–645`).

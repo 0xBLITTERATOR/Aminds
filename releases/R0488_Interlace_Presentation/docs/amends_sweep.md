@@ -1,7 +1,7 @@
 # ADR-0058 A2 — the Amends sweep, with its scope and every hit's disposition
 
 Written 2026-09-23 at revision 9, after blind Gate 2 attempt 8's C-6, and
-extended at revisions 10–14 (attempt 9 found three sites the row-mapping
+extended at every revision from 10 to 18 (attempt 9 found three sites the row-mapping
 terms do not reach; attempt 10 found that option (b) had created a second
 CLASS — per-field cadence statements — with no term family of its own, and
 the family below was added and swept):
@@ -139,7 +139,7 @@ different "double" or "312").
 | am_fb_rpi4.c:592 | `top = win_row * 2u;` | GATE 3 — becomes `2·win_row + parity` under LACE |
 | am_fb_rpi4.c:639 | the second store `/* D3: x2 */` | GATE 3 — skipped under LACE |
 | am_fb_rpi4.c:600–602 | the black-fill comment "would show the field-before-last's pixels, because this is the back buffer" — D3 `:158–162`'s shipped twin | AMENDED (rev 13) — restated per option with the ADR sentence (attempt 12 C-4) |
-| am_fb_rpi4.c:641–644 | a short line's unfillable columns zeroed in `row` AND `row2` | GATE 3, by option: under (b) `row2` is skipped under LACE; under (a) the columns are blacked in BOTH halves at the parity row, or a short line shows the field-before-last's pixels in the presented half (the failure `:641`'s comment exists to prevent) |
+| am_fb_rpi4.c:642–645 (the `for` to the brace; `:641` is its comment) | a short line's unfillable columns zeroed in `row` AND `row2` | GATE 3, by option: under (b) `row2` is skipped under LACE; under (a) the columns are blacked in BOTH halves at the parity row, or a short line shows the field-before-last's pixels in the presented half (the failure `:641`'s comment exists to prevent) |
 | main.c:1043 ff. | `gov_field_measure` calls the same `gov_present_and_track` | UNAFFECTED — the R-PO stages run guests with LACE clear, so the gated branch never fires there |
 | main.c:2915, :2993 | `guest_play_scale` and `guest_play_music` flip once per field through `gov_field_paced` and never draw | AMENDED (rev 17) — a SIXTH class, flip-cadence paths that do not draw (attempt 16 B-2): under (b) the gating is keyed on `timing.lace`, which their guests never set (`tests/execution/busy.c:195`, `busy_real.c:186` are the only BPLCON0 writes, `$1200`), so their flip stays per field; stated in A2.D2 |
 | main.c:3106, :3108, :3252–3254, :3261, :3269, :3289 | the R-PO stage's `+fb`, `+fb+audio`, `busy+output`, `+pacing(capacity)` and `paced` runs — five — draw through `&g_fb_sink` = the shipped `fb_on_line` — "this is the RTF-3 reading" (three of the five, and the bands stage `:2595–2596`, have no `on_field`: A2.D2's init rule) | AMENDED (rev 15) — the per-line `lace` test runs on the R-PO workload; D4's bars are re-owed in form and read in the same sitting (attempt 14 B-1; revisions 7–14 said the stage "measures the replicas") |
@@ -225,6 +225,7 @@ UNAFFECTED; `include/aminds/am_engine_profile.h:6` "busy + physical output
 | 0056:1429, :1509, :536 | "35.5 units per ms" | UNAFFECTED — the sensitivity A2 uses to quantify the above |
 | src/hal/rpi4/am_audio_rs_window.h:26–29 | "The controller samples after the field's compute and its flip … q_dl removes that term by construction" | AMENDED (rev 12, corrected rev 13) — the shipped comment of A3.1's statement; under (b) the gated field has no flip, so the sample is EARLIER by the missing work: raw `fill` and `rs_step` alternate (5–21 units), `q_dl` does not — the missing work is the late-sampling term with the opposite sign and cancels in `q_dl` by construction, so A3.5's `q_dl_dmax5` zones (`:31–35`) stand; rev 12 said the opposite (attempt 12 B-1); annotated at Gate 3 |
 | 0052:48 | D1 "makes the display's refresh (typically 60 Hz) the time authority" (lock-to-display, rejected) | UNAFFECTED |
+| 0052:65–66, :81, :85–86, :146–147 | "double buffering to remove the tearing", "only tear-freeness is [affected]", "double buffering removes tearing", "a tear-free flip" | AMENDED under option (a) only (rev 18) — a SEVENTH class, TEAR-FREENESS (attempt 17 B-2): family 1's `doubl` matched `:65` and `:85` but the presentation-word filter lacked `tear`, `draw`, `scan-out`; the end-to-end read of `:56–75` had them and did not disposition them. Under (b) all four stand |
 | 0024:732, am_sd_rpi4.h:510, state :186 | "flips the relation" (E-clock), an EMMC clock in Hz, an ADR-0034 ledger row | NOT RELEVANT |
 | 0058:136 | BT.601 "13.5 MHz for a 4:3 picture" | NOT RELEVANT — the sampling standard D2 cites |
 | state file :71, :74, :78, :241 | ledger rows (R0463, R0466, R0470, R0475) matching `Hz`/`refreshes` in other senses | NOT RELEVANT |

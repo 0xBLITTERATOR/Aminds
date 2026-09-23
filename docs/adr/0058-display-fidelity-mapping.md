@@ -401,11 +401,11 @@ choices of the platform layer, none of them machine behaviour.
 
 ## Amendment A2 (R0488) — Interlaced fields are woven into the 512 rows; Residual D6.3's trigger has fired
 
-> **PROPOSED 2026-09-22, revision 17 after sixteen blind Gate 2 attempts (FAIL
+> **PROPOSED 2026-09-22, revision 18 after seventeen blind Gate 2 attempts (FAIL
 > 2 B / 8 C / 5 M; 3 B / 6 C / 8 M; 3 B / 5 C / 4 M; 2 B / 4 C / 5 M; 2 B /
 > 5 C / 3 M; 1 B / 4 C / 3 M; 2 B / 4 C / 3 M; 2 B / 6 C / 4 M; 1 B / 2 C /
 > 3 M; 1 B / 2 C / 4 M; 3 B / 2 C / 5 M; 1 B / 5 C / 6 M; 1 B / 2 C / 6 M;
-> 2 B / 1 C / 3 M; 2 B / 3 C / 1 M; 2 B / 2 C / 2 M — all
+> 2 B / 1 C / 3 M; 2 B / 3 C / 1 M; 2 B / 2 C / 2 M; 2 B / 1 C / 1 M — all
 > verified and applied; the revision number is authoritative here and the
 > release document and R-VID1 repeat it).
 > Awaiting Francesco's ratification (§6.3), with ONE choice that is his
@@ -498,7 +498,15 @@ choices of the platform layer, none of them machine behaviour.
 > labelled PROPOSED — the one in-place note that precedes Gate 3, because
 > it changes no rule; its label is updated at Gate 3) — and, by A2.D3's chosen option:
 > **under (a)**, **ADR-0052 A1.1**'s invariant *"nothing writes the half on
-> screen"*; **under (b)**, **ADR-0052 D2** *"one mailbox message per field"*
+> screen"* AND the ratified statements that the double buffer REMOVES
+> TEARING, which A2.D3 (a) concedes it no longer does under LACE — a
+> seventh class, tear-freeness, distinct from A1.1's coherency and older
+> than it (R0444): **D2** `0052:65–66` (*"double buffering to remove the
+> tearing the single-buffer free-running draw had"*), **D2's close** `:81`
+> (*"only tear-freeness is [affected]"*), **M1** `:85–86` (*"double buffering
+> removes tearing, not the cadence beat"*) and **D4(b)**'s VERIFY item
+> `:146–147` (*"a tear-free flip"*) — each annotated in place at Gate 3 with
+> the LACE exception if (a) is chosen; under (b) all four stand; **under (b)**, **ADR-0052 D2** *"one mailbox message per field"*
 > (`:73`), **A1** *"per field"* clean count (`:329–330`), **A1.1** *"18 calls
 > per field"* (`:384–385`, and the shipped comment quoting it,
 > `am_fb_rpi4.c:142`) and **A1.3(ii)** *"about 150 µs per field"* (`:442`) —
@@ -597,11 +605,19 @@ choices of the platform layer, none of them machine behaviour.
 > whose stated premise — "has just flipped to p" — is false on a gated field
 > under option (b) while its conclusion, `back_parity == last_flip_parity ^
 > 1`, still holds; the comment is re-derived);
-> `src/hal/rpi4/am_fb_rpi4.c:557–559`, `:580–582`, `:600–602` (the
-> black-fill comment, D3 `:158–162`'s shipped twin: *"the field-before-last's
-> pixels, because this is the back buffer"* — restated per option with the
-> ADR sentence), `:639`, `:641–644` (the short line's `row2` zeroing: skipped
-> under LACE under (b); under (a) blacked at the parity row in both halves);
+> `src/hal/rpi4/am_fb_rpi4.c:557–559` (*"Progressive for now — interlace
+> field alternation reaches rows at the pacing release"* — superseded by
+> A2.D1, the comment re-derived), `:580–582` (*"rows 2·(vpos − 44) and +1,
+> which makes a lores pixel two columns by two rows — square"* — the
+> LACE-clear rule, the LACE case added), `:600–602` (the black-fill comment,
+> D3 `:158–162`'s shipped twin: *"the field-before-last's pixels, because
+> this is the back buffer"* — restated per option with the ADR sentence;
+> *revision 18: revisions 13–17 covered all three sites with this third
+> gloss — attempt 17 B-1*), `:639` (the second store, skipped under LACE
+> under (b)), `:642–645` (the short line's black fill of `row2`: skipped
+> under LACE under (b); under (a) blacked at the parity row in both halves
+> — one spelling of this loop throughout, the `for` at `:642` to the brace
+> at `:645`);
 > and the two R-PO stage sinks `main.c:355` `efficient_on_line` and `:437`
 > `lut_on_line` (with `nullfill_on_line`'s header at `:333–336`, *"640
 > periods x 2 rows"* — a third R-PO sink that copies nothing),
