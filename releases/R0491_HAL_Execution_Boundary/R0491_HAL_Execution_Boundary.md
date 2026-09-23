@@ -29,19 +29,25 @@ force: Fable, recorded.
 
 ## Gates 1–3 — the analysis
 
-`docs/hal_execution_boundary.md`, revision 1. Citation pass (DTP-3, DTP-6):
-every line cited was re-read at HEAD on 2026-09-23 — `boot.S:24–31`;
-`guest.c:345`, `:737`, `:826`, `:850–854`, `:915`, `:930`; `main.c:1003`,
-`:2181`; `am_fb_rpi4.c:566`; `am_audio_rpi4.h:55`, `:78`; `uart0.c:83–100`;
-`am_bus.h:269`, `:558`; the execution document `:1819–1823`;
-`releases/R0467_Drive_Tick_Cost/docs/evidence/uart_rtf3_after.txt:188–230`;
-R0485 `temporal_model_inventory.md` §5's loop row and `:294`; R0486 §2;
-R0490 §2.1 and §2.3.
+`docs/hal_execution_boundary.md`, revision 2 (revision 1 failed attempt 1,
+`docs/gate2_blind_review.md`). Citation pass (DTP-3, DTP-6) over revision 2,
+every line re-read at HEAD on 2026-09-23: `boot.S:24–32`, `:88`;
+`guest.c:340–345`, `:737`, `:826`, `:850–854`, `:915`, `:930`; `main.c:1014`,
+`:1263`, `:1696–1701`, `:1952–1962`, `:2116`, `:2192`, `:2262–2266`;
+`am_fb_rpi4.c:566`, `:604–610`; `am_audio_rpi4.h:55`, `:60–64`, `:78`;
+`kbd_input.c:43–78`, `:109–115`; `uart0.c:83–100`; `am_bus.c:184–186`,
+`:220–222`; `include/aminds/am_bus.h:524`, `:772`; `am_chipset.c:10293–10294`;
+ADR-0034 `:131–133`; the execution document `:673`, `:713–720`,
+`:1001–1007`, `:1619–1622`, `:1819–1823`; R0467's
+`uart_rtf3_after.txt:211–226`; R0470 `:419`; R0486 `:55`; R0485 §4's loop
+row and `:294`; `PLATFORM_INPUT_MILESTONE_STATE.md:211`, `:216`, `:217`;
+the R0490 captures' line 2.
 
 ## Gate 2 — blind review
 
-`docs/gate2_blind_review.md`, attempt 1 pending on revision 1.
+`docs/gate2_blind_review.md`: attempt 1 FAIL on revision 1 (7 B / 10 C /
+10 M, all applied); attempt 2 pending on revision 2.
 
 ## Status
 
-Revision 1 written 2026-09-23; blind review pending.
+Revision 2 written 2026-09-23 after attempt 1; attempt 2 pending.
