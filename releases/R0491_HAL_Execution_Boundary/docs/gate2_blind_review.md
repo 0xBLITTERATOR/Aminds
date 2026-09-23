@@ -469,3 +469,27 @@ and `uart_rtf3_after.txt:7–8/7–9` annotated as superseded. M-4 §3.5
 tagged [D, C].
 
 Revision 15 committed for attempt 15.
+
+## Attempt 15 — verdict FAIL (on revision 15; 1 blocking, 2 conditions, 5 minor; attempt-14 repairs confirmed, arithmetic reproduced)
+
+### Blocking, confirmed and applied in revision 16
+
+| id | finding | verified against | repair |
+|---|---|---|---|
+| B-1 | the enumeration omitted the bring-up stages: HAL code writing COLOR00 through the real decode once per line and elapsing the machine itself (1 CCK; 64 CCK in the audio stage), in every image before the guest runs — R0485 §4's own row (`:195`), cited by this release and dropped | `main.c:2644–2645`, `:2715–2719`, `:2919–2920`; no `AMINDS_KICKSTART` guard `:2285–2955`; `R0463…:83–86` | row B9 added and classified (execution, bring-up only); §0 and §1 scoped "while a guest runs"; "three grains" → four; §5 eleven boundaries; the state row |
+
+### Conditions, both applied
+
+C-1 §3.7's "likewise" reworded. C-2 the "conservative anchor" clause
+states its direction (each end chosen where the HAL's share is larger).
+
+### Minor, all applied
+
+M-1 §3.6: the hold path is the consequence of the ring emptying, not an
+alternative; `underruns` is not on the status line. M-2 0.6 → 0.65. M-3
+Sec. 6 quoted for the authority rule (`:666`, `:670`, `:708`), Sec. 10
+(`:1003`) for Core 0 as consumer. M-4 the release document's `:661`,
+`:1140–1144` annotated; `guest.c:827`, `:846–848` listed. M-5 the fourth
+L2 hit dispositioned (no size stated).
+
+Revision 16 committed for attempt 16.

@@ -36,9 +36,9 @@ force: Fable, recorded.
 
 ## Gates 1–3 — the analysis
 
-`docs/hal_execution_boundary.md`, revision 15 (revisions 1–14 failed
-attempts 1–14, `docs/gate2_blind_review.md`). Citation pass (DTP-3,
-DTP-6) over revision 15 — the list below is cumulative by revision; an
+`docs/hal_execution_boundary.md`, revision 16 (revisions 1–15 failed
+attempts 1–15, `docs/gate2_blind_review.md`). Citation pass (DTP-3,
+DTP-6) over revision 16 — the list below is cumulative by revision; an
 entry superseded by a later revision is struck there, not here —
 every line re-read at HEAD on 2026-09-23: `boot.S:24–32`, `:88`;
 `guest.c:340–345`, `:737`, `:826`, `:850–854`, `:915`, `:930`; `main.c:1014`,
@@ -57,7 +57,7 @@ the R0490 captures' line 2; added at revision 3: `main.c:505–551`, `:1136`,
 `host_profile_after_r0484.md:9–10`; R0486 `:54–55`, `:229–231`; R0490
 `:718`, `:788–790`; ADR-0046 `:93–96`; ADR-0052 `:457–459` (`:452` cited at revision 3, dropped since); the
 execution document `:661`, `:965`; `R0440…/gate2_review_attempt2.md:678`; added at revision 4:
-`am_machine.c:406`; `guest.c:336–345`, `:911–912`; `main.c:1140–1144`,
+`am_machine.c:406`; `guest.c:336–345`, `:911–912`; `main.c:1140–1143` (the call itself `:1144`),
 `:1832`, `:1936–1947`, `:2282`, `:3351–3352`; `am_bus.c:220–239`;
 `uart_rtf3_after.txt:7–8` (superseded: the capture's "program" wording is corrected by the code, revision 8/15); ADR-0059 `:1346–1348`, `:1385–1386`; R0487
 `:183–196`; R0490 `:704–709`, `:760`; R0485 `:507–508`; the execution
@@ -92,7 +92,11 @@ ADR-0057 `:269–271` (superseded at revision 11 by `:250–254`); ADR-0048 `:73
 `main.c:1724–1725` (`uart0.c:213–214` listed here at revision 13 in
 error — never cited by the analysis); added at revision 14:
 `am_chipset.h:1360–1365`; `am_machine.c:203`; `main.c:1083–1090`, `:1127`; added at revision 15: `guest.c:316`, `:946`,
-`:947–1010`; `am_chipset.c:1070`; `R0483…md:3`.
+`:947–1010`; `am_chipset.c:1070`; `R0483…md:3`; added at revision 16: `main.c:1703`,
+`:2644–2645`, `:2715–2719`, `:2919–2920`; `guest.c:827`, `:846–848`;
+R0485 `:195`; `R0463…/uart_boot2_attempt3_written.txt:83–86`; the
+execution document `:666`, `:670`, `:708`, `:1003`;
+`research/RealTime_Fidelity_Recovery/PROMPT_2_Performance_Fidelity.md:151`.
 
 ## Gate 2 — blind review
 
@@ -138,9 +142,11 @@ identification withdrawn, six readings share the figure: DTP-5 a third
 time on that sentence); attempt 14 FAIL on revision 14 (2 B / 3 C / 4 M, all applied — the
 reciprocal's residue is machine + the HAL work the ladder does not carry,
 so the 10.4 points are a lower bound; R-PERF1's anchor predates R0483 and
-includes a 24.4 ms console stop; B6 reads the PC too); attempt 15 pending
-on revision 15.
+includes a 24.4 ms console stop; B6 reads the PC too); attempt 15 FAIL on revision 15 (1 B / 2 C / 5 M, all applied — the
+bring-up stages, HAL code that writes COLOR00 and elapses the machine
+itself before any guest runs, added as B9: R0485 §4's own row, which this
+release cites and had dropped); attempt 16 pending on revision 16.
 
 ## Status
 
-Revision 15 written 2026-09-23 after attempt 14; attempt 15 pending.
+Revision 16 written 2026-09-23 after attempt 15; attempt 16 pending.
