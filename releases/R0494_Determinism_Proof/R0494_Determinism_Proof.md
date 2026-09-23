@@ -24,9 +24,10 @@ R0490 `:243`, `:246`, `:348–352`, `:465–466`, `:503–508`, `:513–515`,
 `:588`, `:624`, `:630–634`, `:672–676`, `:704–708`, `:922–998`, `:1007–1015`, R0487 `:242`, `:274–283`, R0485 `:31–36`, `:43–55`, `:186`; R0486
 `:96–120`, §4; ADR-0036 D2, ADR-0037 D5/C3 (`:491–498`), ADR-0046 D2,
 ADR-0048 `:22–33`, ADR-0052 D1/D2/A1.1 (`:371–380`), ADR-0058 A2; the
-execution document `:662`, `:713–720`, Sec. 7, 10, 13, 18.2, 21.1;
+execution document `:662`, `:713–720`, `:1217–1220`, Sec. 7, 10, 13, 18.2,
+21.1; R0490 `:237–238`, `:561–562`, `:623–626`, `:713–715`; R0491 `:211`;
 `am_chipset.c:2377`, `:842–868`, `:877`, `:6690–6732`, `:6720–6731`,
-`:6771`, `:6775–6796`, `:6786–6787`, `:6802`, `:6838`, `:6848–6858`,
+`:6716`, `:6771`, `:6775–6796`, `:6786–6795`, `:6802`, `:6829–6858`,
 `:6868–6877`, `:6925`, `:6934–6938`, `:6946–6956`, `:7023–7027`,
 `:7043–7053`, `:7068–7086`, `:7100–7107`, `:7116–7119`, `:7193`,
 `:7210–7234`, `:7249–7254`, `:7280–7281`, `:7299`, `:7339–7349`, `:861–867`,
@@ -36,9 +37,9 @@ execution document `:662`, `:713–720`, Sec. 7, 10, 13, 18.2, 21.1;
 
 ## Gates 1–3 — the analysis
 
-`docs/determinism_proof.md`, revision 4 (revisions 1–3 failed attempts
-1–3, `docs/gate2_blind_review.md`). Citation pass (DTP-3, DTP-6, DTP-9)
-over revision 4: every line above re-read at HEAD on 2026-09-23.
+`docs/determinism_proof.md`, revision 5 (revisions 1–4 failed attempts
+1–4, `docs/gate2_blind_review.md`). Citation pass (DTP-3, DTP-6, DTP-9)
+over revision 5: every line above re-read at HEAD on 2026-09-23.
 
 ## Gate 2 — blind review
 
@@ -54,8 +55,14 @@ mean, 65,536 the maximum; §13's sort stated once); attempt 3 FAIL on revision 3
 state gained the line-dot flag, SIGN (which the run itself rewrites) and
 the in-flight sequence; at a restart `blt_start` zeroes most of it; item
 7's citation corrected; three presentation clauses; audio's candidate
-declined with owner and trigger); attempt 4 pending on revision 4.
+declined with owner and trigger); attempt 4 FAIL on revision 4 (2 B / 6 C / 7 M, all applied — the
+continuation rule's "new register value at the next rebuild" was wrong
+for every register but USEx/LINE, read live at the cycle's last slot;
+I2's BZERO clause was false for line mode and source-less blits; the A72
+coherency premise made conditional on Sec. 13's open precondition; the
+restart list completed with R0490's three); attempt 5 pending on
+revision 5.
 
 ## Status
 
-Revision 4 written 2026-09-23 after attempt 3; attempt 4 pending.
+Revision 5 written 2026-09-23 after attempt 4; attempt 5 pending.

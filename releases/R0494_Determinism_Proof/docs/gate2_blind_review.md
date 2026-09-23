@@ -100,3 +100,32 @@ self-overlaps every pixel. M-3 313 lines under LACE. M-4 the instrument's
 description quoted from `:588`. M-5 3.6 KB derived [C]. M-6 `:978–984`.
 
 Revision 4 committed for attempt 4.
+
+## Attempt 4 — verdict FAIL (on revision 4; 2 blocking, 6 conditions, 7 minor; attempt-3 repairs confirmed; every carried-state line read at HEAD)
+
+### Blocking, both confirmed and applied in revision 5
+
+| id | finding | verified against | repair |
+|---|---|---|---|
+| B-1 | the continuation rule's "the new register value taking effect at the next `blt_build_sequence`" — only USEx/LINE wait for the rebuild; `blt_area_word` and `blt_line_pixel` read the minterm, shifts, masks, width and modulos LIVE at the cycle's last slot (an LF change between A and D slots changes the current word and BZERO) | `am_chipset.c:6829–6837`, `:6848–6849`, `:6934`, `:6952`, `:7002–7010`, `:7263` | the clause scoped to USEx/LINE; the live registers named; the counterexample stated as reproduced |
+| B-2 | I2's "`blt_zero` clears at the latch, two to four slots before the write" is false for line mode (`:7016`/`:7025`, same slot) and source-less blits (`:7250`/`:7252–7254`, same slot); the quantity is `index(D) + 1` | `am_chipset.c`; R0490 `:644–646`, `:658–660` | restated per shape; the state row mirrored |
+
+### Conditions, all applied
+
+C-1 the A72 coherency premise made conditional on Sec. 13's open
+precondition (`:1217–1220`, the armstub / `CPUECTLR_EL1`). C-2 the restart
+list gained the denial count, BBUSY/BZERO set, line-mode `blt_a_hold`
+(R0490 `:623–626`); "exact list" dropped. C-3 fourteen rows for the
+blitter, nine for the presentation worker. C-4 §0's snapshot cite split
+between `:704–708` and `:556–557`. C-5 the state row's joins clause
+restored to items 2/5/6/8. C-6 the eager snapshot's source-read cost on
+Core 0 named as a design term.
+
+### Minor, all applied
+
+M-1 `:6795`. M-2 two pointers, one address. M-3 `:6716` for line mode.
+M-4 382 cited to R0493 §2.1. M-5 the 0.05 threshold caveat. M-6 B8's
+drain site moves with B4's. M-7 "the same word" qualified by BLTCPT =
+BLTDPT.
+
+Revision 5 committed for attempt 5.
