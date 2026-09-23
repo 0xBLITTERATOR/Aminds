@@ -255,3 +255,21 @@ function, the frozen test, ADR-0052's D2/A1) end to end, which this record
 now also claims to have done for: `am_fb_rpi4.c:553–650`, `main.c:1018–1100`
 and `:2150–2170`, `am_fb_rpi4.h` whole (added at rev 19), `test_display_window.c` whole, ADR-0052 D2 (`:56–75`), A1
 (`:320–345`), A1.3 (`:436–446`), A1.6 (`:576–590`), D6 C4 (`:220–236`).
+
+## The wrapped-phrase run, added at revision 19
+
+Attempt 18 showed that a line-based grep misses a phrase broken across a
+line (`am_fb_rpi4.h:92–93`, "each ⏎ field"). A two-line-window run over the
+whole scope for the phrases `each/every/per ⏎ field`, `tear ⏎ free`, `two ⏎
+rows`, `each ⏎ window`, `once ⏎ per`, `one ⏎ field`, `per ⏎ pair` (the
+first word at a line's end, the second at the next line's start after any
+comment prefix) returns 18 wrapped hits. Four are presentation statements
+and all four are already dispositioned above: `am_fb_rpi4.h:92–93`,
+`0052:384–385`, `0056:1416–1417`, `0044:208–209`. The other fourteen are
+POTGO (`0033:513`), keyboard (`0034:788`, `:805`, `kbd_input.c:107`), the
+blitter (`0036:1088`), the timing model (`0040:455`, `test_agnus_skeleton.c:194`,
+`test_interlace_timing.c:1172`), SD (`0059:1513`), the disk slot sequence
+(`am_chipset.h:2456`), the guest rewind (`guest.c:903`), `gov_prime`'s
+re-anchor rule about TIME (`main.c:1994–1995`), the bands stage's one-field
+band length (`main.c:2600–2601`) and a Denise idle sample (`test_denise_quiescence.c:642`)
+— NOT RELEVANT, each read.
