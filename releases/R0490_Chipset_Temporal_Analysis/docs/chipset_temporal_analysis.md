@@ -1,11 +1,11 @@
 # Chipset temporal analysis — Agnus, the DMA grid, the Copper, the sprites, the blitter, Paula, the CIAs, and how they couple
 
-**DTP Research Release D (R0490), revision 18 — 2026-09-23** (revisions
-1–17 failed their blind reviews on 7, 6, 5, 6, 5, 7, 3, 5, 6, 5, 2, 4, 3,
-3, 1, 1 and 2 blocking findings, `docs/gate2_blind_review.md`; the
-instrument and this text were revised each time — revision 18 corrects one
-mechanism sentence against the joint table it cites and adds the
-materialisation bound to flush item 2; the instrument is revision 17's). Model in force this
+**DTP Research Release D (R0490), revision 19 — 2026-09-23, FROZEN**
+(revisions 1–17 failed their blind reviews on 7, 6, 5, 6, 5, 7, 3, 5, 6,
+5, 2, 4, 3, 3, 1, 1 and 2 blocking findings; attempt 18, on revision 18,
+returned PASS WITH CONDITIONS — two conditions and two minors, applied as
+this revision; `docs/gate2_blind_review.md`. The instrument is revision
+17's.) Model in force this
 session: Fable (read from the session, not assumed; the Gate Model Policy's
 default for a research release is the main session — recorded per rule 14).
 Evidence classes as the brief defines them: **[M]** measured (run named), **[C]** read from the code at the cited line (R0485's own extra class, kept where R0485's rows are quoted),
@@ -320,7 +320,7 @@ $096–$09E), rounded here to the nearest unit:
 | 4-plane | 69 (68.7) — blitter 44, audio 9, COLOR 7, INT/DMA 8 (INTREQ $09C 7.2), COP1LC 1 | 14 — BPLPT 8, BPL1MOD/BPL2MOD 6; 3 WAIT | VPOSR/VHPOSR 613, INTREQR 6.7 |
 | intro | 18 (18.1) — audio 8 (8.3), BPLPT 8, INT/DMA 2 | 0; 1 WAIT | VPOSR 1 |
 | KS screen | 13 — INTENA $09A 8.6, INTREQ 1, POTGO 1, COP2LCH/L 2 | **54** — COLOR 21, sprite pointers 16, BPLPT 5, BPLCON0/1/2, DIWSTRT/STOP, DDFSTRT/STOP, BPL1/2MOD 11, COPJMP2 1; 6 WAIT; **none below $080** | 5 (VHPOSR, JOY0DAT, POTGOR, INTENAR, INTREQR, 1 each) |
-| KS boot | 46 (46.5) — blitter 10, INTENA 30, INTREQ 3, POTGO 1, COP2LC 2, DSKLEN 0.2 | 53 (53.1; from frame 560 the same two lists as KS screen; at frame 520, inside the window, COP2LC is `$00276`, a zero-filled region that decodes as consecutive `MOVE $000,$0000` — the 27 sub-$080 MOVEs the instrument prints, all to $000, are the boot's first frames running that list before Intuition's takes over; read statically at frames 520 and 560 by §1's method); 6 WAIT | DMACONR 30, INTENAR/INTREQR 2.3 each, VHPOSR/JOY0DAT/POTGOR 1 each, BLTCON0/1 < 0.05 (a CPU read of a register outside `am_chipset_custom_read`'s readable set, `:1070`, which returns the bus's default — the reads exist, they observe nothing of the blitter) |
+| KS boot | 46 (46.5) — blitter 10, INTENA 30, INTREQ 3, POTGO 1, COP2LC 2, DSKLEN 0.2 | 53 (53.1; from frame 560 the same two lists as KS screen; at frame 520, inside the window, COP2LC is `$00276`, a zero-filled region that decodes as consecutive `MOVE $000,$0000` — the 27 sub-$080 MOVEs the instrument prints, all to $000, are the boot's first frames running that list before Intuition's takes over; read statically at frames 520 and 560 by §1's method); 6 WAIT | DMACONR 30, INTENAR/INTREQR 2.3 each, VHPOSR/JOY0DAT/POTGOR 1 each, BLTCON0/1 < 0.05 (a CPU read of a register outside `am_chipset_custom_read`'s readable set, `:1070`, which returns the window's placeholder, `$0000` (ADR-0036 D2, C-BL10) — the reads exist, they observe nothing of the blitter) |
 
 Register-path crossings a frame (CPU writes + Copper MOVEs at or above
 $080, exact): heavy **619** (618.75), 4-plane **83** (82.72), intro 18
@@ -581,10 +581,12 @@ C fetches and belong to no cross-participant item);
 (2) any
 write by another participant into the pending A/B/C source range or the D
 range — the run materialised **to the writer's clock and not beyond**, as
-in item 1: a source slot after the write must see the new word, and a D
-write of the run that the reference machine landed BEFORE the foreign
-write must not land after it (WAR blt → X: min 120,931 / 1,491, none on
-heavy); (3) every DMACONR read of a blit until one finds BZERO = 0 — a deferred
+in item 1: a source slot after the write must see the new word (the
+source half — measured as WAR blt → X: min 120,931 / 1,491, none on heavy),
+and a D write of the run that the reference machine landed BEFORE the
+foreign write must not land after it (the destination half — a write-after-
+write pair the instrument does not record: it keeps last writer and last
+reader per word and reports RAW and WAR only; its rate is unmeasured, §5); (3) every DMACONR read of a blit until one finds BZERO = 0 — a deferred
 blitter cannot know that BZERO has cleared without having done the
 per-slot work that clears it (`:6925`, `:7016`, the fill output itself; no
 cheaper test exists), so it flushes at each read until a flush finds BZERO
@@ -600,9 +602,14 @@ which BZERO was set by BLTSIZE and cleared by the first non-zero word
 inside the same step**, which the endpoint comparison classifies as
 "only `blt_busy` changed"; and the 39 reads in steps where "both flags
 moved" are all binned IDLE by the joint table — `blt_busy` 0 at the step's
-end — so they are blit ENDS in which the first non-zero word cleared BZERO
-and the blit finished inside the same step: two transitions in one step,
-the case the count exists to show) — **48.0 a
+end — so they are blit ENDS in which BZERO moved and the blit finished
+inside the same step: two transitions in one step, the case the count
+exists to show. The table prints the column, not BZERO's direction; the
+reading "the first non-zero word cleared it" excludes two alternatives:
+BZERO set 0 → 1 would need a blit that started AND finished in the step
+(heavy's blits average 192 D words over ≈ 28.7 busy steps, so none can),
+and a chipset reset inside the step clears both flags (`:877–878`) but no
+reset path is exercised in the window) — **48.0 a
 frame on
 heavy** (47,973 of 1,014,772; 0.4 on KS boot), none of them binned as
 BZERO = 1, so the true BZERO = 1 count lies between 48.2 and 96.2 a frame,
@@ -919,8 +926,9 @@ rule is flush-on-input with an address test against the pending range —
 for an area blit the D set is a strided rectangle known at BLTSIZE — the
 pointer adds BLTDMOD at each row's last word (`:6946–6956`), and on the
 heavy phase **all 99,084 blits have BLTDMOD ≠ 0 with width and height above
-1** (66 of 1,144 on the boot), so the test is against a row-strided span
-or its bounding box, not a contiguous range; for line mode — which the one
+1** (66 of 1,144 on the boot; **0 of 11,467 on 4-plane**, whose blits are
+all contiguous), so the test is against a row-strided span or its bounding
+box, not a contiguous range in general; for line mode — which the one
 measured race is — the D writes walk `blt_pt[3]` by ±2 on a word crossing
 and by BLTCMOD on a vertical step (`:7072–7075`, `:7081–7084`,
 `:7105–7106`), so only a conservative bounding box is known at BLTSIZE and
@@ -1002,7 +1010,9 @@ to be run when a design exists); the fill's and line mode's per-pixel
 costs in isolation (the fill is inline in `blt_area_word` and
 `blt_line_pixel` is absent from the profile's symbols; `blt_minterm` alone
 is isolated, 2.0 points); a
-join latency (H); anything about software outside the five windows — a
+join latency (H); the rate of a foreign write INTO a pending blit's D range
+(a write-after-write pair, flush item 2's destination half — not recorded
+by the instrument); anything about software outside the five windows — a
 demo that races the blitter against the beam on purpose would move the
 minima toward F-D2's class, and the instrument would show it.
 

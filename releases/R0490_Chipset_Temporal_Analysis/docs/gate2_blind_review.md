@@ -378,3 +378,21 @@ heavy. M-1 649. M-2 96.2 + 99.1. M-3 "no fold".
 
 C-1 flush item (2) carries item (1)'s bound: materialised to the writer's
 clock and not beyond.
+
+## Attempt 18 — verdict PASS WITH CONDITIONS (on revision 18; 109 citations checked; all five windows re-run bit-identical; the ungated decode and the static lists reproduced)
+
+### Conditions, applied as revision 19
+
+C-1 flush item (2)'s destination half is a write-after-write pair the
+instrument does not record: the measured parenthetical scoped to the source
+half, the gap added to §5. C-2 the 39's direction argued by excluding the
+two alternatives (a blit starting and finishing in one step — impossible at
+≈ 28.7 busy steps a blit — and a reset inside the step, not exercised).
+
+### Minors, applied
+
+M-1 4-plane's 0 of 11,467 strided blits quoted beside heavy's 99,084 and
+the boot's 66. M-2 "the window's placeholder, $0000" (ADR-0036 D2,
+C-BL10).
+
+**Gate 2 closed at revision 19; R0490 FROZEN 2026-09-23.**

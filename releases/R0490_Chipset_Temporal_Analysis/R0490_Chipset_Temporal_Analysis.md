@@ -31,8 +31,8 @@ Gate Model Policy's common case (model in force: Fable, recorded).
 
 ## Gate 1–3 — the analysis
 
-`docs/chipset_temporal_analysis.md`, revision 18, with the five captures in
-`docs/chipdep_*.txt` (revision 17's instrument, unchanged at revision 18; `tools/README.md` names
+`docs/chipset_temporal_analysis.md`, revision 19 (frozen), with the five captures in
+`docs/chipdep_*.txt` (revision 17's instrument, unchanged since; `tools/README.md` names
 every revision's additions, from the ambiguity handling of revision 2 to
 the joint table and the BLTSIZE counters of revision 17). **Citation pass (DTP-3):**
 every line number in the current revision was re-read at HEAD on
@@ -148,9 +148,25 @@ Revision 17: the instrument prints all three; the text follows. Attempt 17
 on revision 17: FAIL (2 B / 1 C — the 39 "both flags" reads are blit ENDS
 with BZERO cleared in the same step, as the joint table's idle column
 shows, not starts; the captures' caption one revision stale; flush item 2
-without item 1's materialisation bound). Revision 18: applied. Attempt 18
-pending.
+without item 1's materialisation bound). Revision 18: applied. **Attempt
+18 on revision 18: PASS WITH CONDITIONS** (C-1 flush item 2's destination
+half is a write-after-write pair the instrument does not record — the
+parenthetical scoped to the source half and the gap added to §5; C-2 the
+39's direction argued by excluding the two alternatives; M-1 4-plane's 0
+of 11,467 strided blits quoted; M-2 "the window's placeholder"). Applied
+as revision 19.
+
+## Gate 5 — FROZEN 2026-09-23
+
+Research release, no `src/` change (verified: `git diff 7c2b7987..HEAD --
+src/machine` is empty; the `src/hal/rpi4` changes in the range are
+R0488's), no ADR touched, no board step. What it establishes is in
+`docs/chipset_temporal_analysis.md` §5; what it hands to E, F, G and H is
+at its end. Eighteen blind attempts; the instrument grew from one that
+counted accesses to one that prints every figure the text uses, which is
+the method lesson recorded as DTP-6 in the track state file.
 
 ## Status
 
-Revision 18 written 2026-09-23; blind review attempt 18 pending.
+**FROZEN 2026-09-23.** Next: Research Release E (the HAL / execution
+boundary).
