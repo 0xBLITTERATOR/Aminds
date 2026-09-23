@@ -41,3 +41,33 @@ not recommended). M-4 T3's 310 / 305 by phase. M-5 the 106 named. M-6
 R0490 does not establish exactness under every blit shape. M-7 E4's kinds.
 
 Revision 2 committed for attempt 2.
+
+## Attempt 2 — verdict FAIL (on revision 2; 3 blocking, 6 conditions, 9 minor; attempt-1 repairs confirmed, arithmetic reproduced)
+
+### Blocking, all confirmed and applied in revision 3
+
+| id | finding | verified against | repair |
+|---|---|---|---|
+| B-1 | audio's "≤ 1.3 points deferrable" is the `aud_*` mass outside `aud_tick`; the fetch runs inside `aud_tick` (`aud_service`, `am_chipset.c:5748`) and R0490 bounds the split only as "the larger part" stays — deferrable < 4.7 [I]; the E verdict rested on it | R0490 `:755–757`, `:790–792`; `host_profile_after_r0484.md:21`, `:37` | bound restated; cross-core reclassed D, ranked last, conditional on a host split |
+| B-2 | the item-2 argument set 4-plane's 2,897-clock minimum against HEAVY's 382-clock blit; 4-plane's blit extent is not in the record; heavy has no cpu → blt row at all | R0490 `:237–252`, `:504`, `:610`, `:929` | restated: unmeasured on heavy (below threshold), unbounded on 4-plane |
+| B-3 | "0.87× at R-PERF1's sitting" — R-PERF1 is the Workbench 1.15–1.26×; the demo's 0.87 → 0.95 is the R0481 sitting | state file `:205–206`; R0485 `:299–300` | corrected |
+
+### Conditions, all applied
+
+C-1 the 8–10 points stated as the bound BEFORE the landing. C-2 the
+earliest observer worst case: one poll interval ≈ 1.7 µs after BLTSIZE
+(R-PERF3's loop; R0487 `:242`), 11 µs the average; prefix-wise
+compute-or-adopt stated. C-3 "≈ 50×" replaced by the derivation. C-4 three
+Class D classifications, two worker candidates. C-5 §0 carries the worst
+case. C-6 the R0492 state row's "one Class C" qualified per F's own §2.3.
+
+### Minor, all applied
+
+M-1 R0487 §5.2 `:236–242`. M-2 `:790–792`. M-3 ADR-0037 D5 paraphrased,
+not quoted. M-4 §0's figures tagged [I]; F-D3 cited for "ten a blit"
+only. M-5 the L2/DRAM sharing restated per R0491. M-6 the 1.4 % is
+bookkeeping plus replay. M-7 "the A words", item 7 added. M-8 the Reads
+list gained ADR-0054 D1 and ADR-0056 C-AD1. M-9 the 256 window lines; the
+hand-off band 8–40 µs.
+
+Revision 3 committed for attempt 3.

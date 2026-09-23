@@ -1,7 +1,10 @@
 # The parallelism candidates — classes A–E on the evidence, with the cost each would pay
 
-**DTP Research Release G (R0493), revision 2 — 2026-09-23** (revision 1
-failed its blind review on 6 blocking findings, `docs/gate2_blind_review.md`:
+**DTP Research Release G (R0493), revision 3 — 2026-09-23** (revision 1
+failed its blind review on 6 blocking findings, revision 2 on 3 — audio's
+deferrable mass bounded wrongly from a symbol group, the item-2 argument
+comparing a 4-plane count against a heavy-phase blit length, the demo's
+board figure misattributed — `docs/gate2_blind_review.md`:
 the host window is 250 frames, not 1,000 — the per-blit figure was 4× too
 small; a blit has A and D slots only — its length was overstated 2×; the
 item-2 counterexample's premise was refuted by the line it cited; the
@@ -20,10 +23,11 @@ handed to H.
 
 Reads: R0492 (the graph: §2.2–2.4, §3, §4, §6), R0491 (§0, §2, §3.3, §3.8,
 §4.2–4.4), R0490 (§3.5 `:551–560`, `:704–731`; §3.6 `:741–795`; F-D1–F-D7
-`:916–965`), R0487 (§5.3 `:274–283`, §7 `:242`, §8 `:428–478`), R0486 (§2, §4,
+`:916–965`), R0487 (§5.2 `:236–242`, §5.3 `:274–283`, §8 `:428–478`), R0486 (§2, §4,
 T3), R0485 (§6 `:264–304`, E4 `:515–521`, E5 `:522`), the brief §11, §13, §14, §15, §16,
-§17 G; ADR-0037 C3 (`0037:491–498`), ADR-0048 (`0048:22–33`), ADR-0052
-D1/A1.1, ADR-0058 A2; `PLATFORM_INPUT_MILESTONE_STATE.md:205–206`
+§17 G; ADR-0037 C3 (`0037:491–498`) and D5 (`:500–508`), ADR-0048
+(`0048:22–33`), ADR-0052 D1/A1.1, ADR-0054 D1 (R0446), ADR-0056 C-AD1,
+ADR-0058 A2; `PLATFORM_INPUT_MILESTONE_STATE.md:205–206`
 (R-PERF1/R-PERF2); `R0484…/docs/gate0_profile.md:38` (the 250-frame
 window);
 `docs/research/2026-09-21_performance_evaluation.md` §0–§1 (the board's
@@ -34,8 +38,10 @@ analysis, the release document and the state file.
 ## 0. The result in one paragraph
 
 **No Class C candidate exists — not in the machine model and not on the
-platform — and two Class D candidates do, both conditional on the SMP
-Bring-Up release and each on one more thing.** Of F's three
+platform. Three classifications are Class D, of which two are worker
+candidates conditional on the SMP Bring-Up release and each on one more
+thing, and the third (Denise beyond the line) is a representation
+question, not recommended.** Of F's three
 sparse-observer deferrable edges: Denise's is the shipped same-core form,
 whose measured gain came not from deferral — deferral alone COST 1.4 % on
 the host (R0486 §2) — but from the quiet-run skip and the fill that a
@@ -46,22 +52,31 @@ with a computed bound**: on the heavy phase a blit is ≈ 192 D words over
 ≈ 28.7 busy steps ≈ 382 clocks ≈ 108 µs of Amiga time (R0490 `:610`; R0487
 `:242`'s 13.32 CCK a step), 99.08 a frame (`:319`), ≈ 3.9 µs of host time
 each for the per-slot work (11.6 % of 823 ms per 250-frame window, R0485
-`:302`; R0484 `:38`) ≈ 20 µs on the board [I], against a first observer —
-the DMACONR read — ≈ 11 µs in (F-D3) that needs only BZERO, i.e. the run's
-first words, and an end instant at ≈ 108 µs by which the whole run must
-be landed: a worker handed the frozen run at BLTSIZE has ≈ 5× the time it
-needs for the whole blit and ≈ 50× for what the first read needs; the
-≈ 200 hand-offs a frame cost ≈ 0.1–0.2 % of the frame at R0487 5.3's [E]
+`:302`; R0484 `:38`) ≈ 20 µs on the board [I]; the earliest observer is the
+software's DMACONR poll — worst case one poll interval ≈ 6 clocks ≈ 1.7 µs
+after BLTSIZE (R-PERF3's `btst` loop on BBUSY; R0487 §5.2's grant cadence),
+≈ 11 µs on average [I] — and it needs only BZERO, i.e. the first non-zero D
+word, which the worker has ≈ 0.1 µs after the hand-off; the end instant at
+≈ 108 µs needs the whole run: a worker handed the frozen run at BLTSIZE has
+≈ 5× the time it needs for the whole blit and, for the first word, ≈ 1.7 µs
+against a hand-off plus one word of ≈ 0.2–0.3 µs [E] — the wake-up bound H
+owes; the
+≈ 200 hand-offs a frame cost ≈ 0.04–0.2 % of the frame at R0487 5.3's [E]
 round trip; the D-word landing stays on Core 0 (R0491 §4.3). The bound is
-therefore **up to ≈ 11 host points less the landing and the flush set's
-tests, ≈ 8–10 % of the heavy phase [I]**, conditional on the SMP release,
+therefore **up to ≈ 11 host points before the landing (unquantified) and
+the flush set's tests — ≈ 8–10 % of the heavy phase in the expected case,
+a ≈ 0.2 % loss in the worst [I]**, conditional on the SMP release,
 a measured join (F-D7 [H]) and H's bounds on two counterexamples — the
 beam race's 8 clocks ≈ 2.26 µs against the worker's wake-up, and a foreign
-write INTO a pending source range, whose rate R0490 did not record (the
-measured 4-plane RAW stream lands ≥ 2,897 clocks ahead of a 382-clock
-blit, i.e. before the run is armed). Audio's per-slot work is **Class B**
-with ≤ 1.3 host points of deferrable mass [I] — too small for any boundary
-(E across cores). The platform's presentation work is the **second Class
+write INTO a pending source range, whose rate R0490 did not record (on
+the heavy phase no cpu → blt RAW row exists at all — below the table's
+0.05-a-frame threshold; the 4-plane row's 2,897-clock minimum bounds
+nothing without a 4-plane blit extent, which is not in the record). Audio's per-slot work is **Class B** on the same core; its deferrable
+mass is bounded by the record only ABOVE, at < 4.7 host points ("the
+countdown that stays per clock is the larger part" of 9.4, R0490
+`:790–792`, I for the split) — so its cross-core form is **D, lowest
+priority, conditional first on a host symbol split** that this track can
+make and has not; E is not established. The platform's presentation work is the **second Class
 D**: the draw's 6, the audio sink's 3 and the governor's 3 of R0491 §2 (12
 of 135 capacity points on the busy guest [M, board]; ≈ 8.3–9.1 % of the
 real workload's speed as a lower bound [I]) touch no machine ownership,
@@ -80,7 +95,8 @@ exists), and "one auxiliary worker" is the shape of both D candidates.
 permits, on this evidence, is two conditional workers — one for the
 platform's presentation, one for the blitter's per-slot work — neither an
 implementation recommendation yet: each waits on the SMP release, and
-each on a measurement this track cannot make.**
+each on a measurement this track cannot make; a third, audio's, waits on a
+measurement this track could make and would rank last.**
 
 ## 1. The cost model (brief §11, §14), and what it can and cannot be fed
 
@@ -95,13 +111,13 @@ the Raspberry Pi 4. The terms this repository can feed:
 
 | term | what exists | class |
 |---|---|---|
-| useful work per candidate | host profile shares (R0485 §6: Denise 27.3 %, blitter 14.3 % — of which per-slot ≈ 11.6 [M for the symbols], audio 9.4 — of which deferrable ≤ 1.3 [I: 9.4 − `aud_tick`'s 8.1, which is "mostly" the countdown, R0490 `:756`, `:790–791`], bitplane 11.2, CPU ≤ 10.5, tick + IPL 8.8, `enter_one_cck` 7.4); 823 ms of host time per 250-frame window on the heavy phase (R0485 `:302`, R0484 `:38`); board capacity points for the platform's work (R0491 §2: 6 / 3 / 3 of 135) | [M, host] / [M, board] |
-| the board's speed on the real workload | 1.15–1.26× unpaced with both sinks (R-PERF1, pre-R0483); the demo's heaviest phase 0.87× at R-PERF1's sitting, ≈ 1.0× after R0484 [E, host projection through the ≈ 5.2 proxy — R0485 6.2]; ratio 100, 98, 98, 98, 101, 106 at t = 185–210 s on the 2026-09-22 sitting (`capture3_demo.txt:3` — the 106 is the catch-up sprint R-PERF2 records) | [M, board] / [E] |
+| useful work per candidate | host profile shares (R0485 §6: Denise 27.3 %, blitter 14.3 % — of which per-slot ≈ 11.6 [M for the symbols], audio 9.4 — of which the deferrable per-slot work is bounded only above, < 4.7 [I: the countdown "is the larger part", R0490 `:790–792`; `aud_service` is called from inside `aud_tick`, `am_chipset.c:5748`, so `aud_tick`'s 8.1 contains the fetch; 1.3 is merely the non-`aud_tick` `aud_*` mass, `host_profile_after_r0484.md:21`, `:37`], bitplane 11.2, CPU ≤ 10.5, tick + IPL 8.8, `enter_one_cck` 7.4); 823 ms of host time per 250-frame window on the heavy phase (R0485 `:302`, R0484 `:38`); board capacity points for the platform's work (R0491 §2: 6 / 3 / 3 of 135) | [M, host] / [M, board] |
+| the board's speed on the real workload | 1.15–1.26× unpaced with both sinks (R-PERF1, pre-R0483); the demo's heaviest phase 0.87× → 0.95× [M, board, the R0481 sitting — R0485 6.2 `:299–300`], ≈ 1.0× after R0484 [E, host projection through the ≈ 5.2 proxy]; ratio 100, 98, 98, 98, 101, 106 at t = 185–210 s on the 2026-09-22 sitting (`capture3_demo.txt:3` — the 106 is the catch-up sprint R-PERF2 records) | [M, board] / [E] |
 | synchronisation + communication (the join) | **unmeasured** — F-D7 [H]; R0487 5.3's [E]: an A72 cross-core hand-off of the order of tens to a hundred nanoseconds each way | [E] |
 | waiting | zero by construction under Sec. 6.1 (Core 0 never waits; compute-or-adopt falls back) — the cost moves into "serialisation": the same-core path taken when the worker is late | [D] |
 | serialisation | the same-core B form's cost when adopted late: the full per-slot work, plus the hand-off already paid | [D] |
-| cache / memory | the four A72 cores share L2 and DRAM with the VideoCore (R0491 §4.4); the board is L1-resident on the R0375 stage (`ipc_x100` 190–204, misses rounding to zero — the transfer to the demo workload [I], R0491 §4.4); a worker's inputs and outputs cross L2 — cost unmeasured, owner the SMP release's coherency protocol (Sec. 13); the one measured attempt to move the draw off Core 0 by another agent (a DMA engine, ADR-0048) regressed on a synchronous per-line `dc cvac` drain and doubled DRAM traffic (`0048:22–33`) | [M, board] for the R0375 residency and ADR-0048's regression; the crossing [E] |
-| execution-boundary overhead | the flush set's implementation cost — the address test against the pending D range on every foreign RAM access (F-D2: a strided rectangle or a bounding box), the DMACONR test, the register-write test — **unmeasured**; R0486 §2 measured the analogous per-clock bookkeeping for Denise at 1.4 % `busy_real` on the host | [M, host] for the analogue; the blitter's [E] |
+| cache / memory | the four A72 cores share the L2 and the DRAM controller, and the VideoCore shares DRAM with all of them (R0491 §4.4); the board is L1-resident on the R0375 stage (`ipc_x100` 190–204, misses rounding to zero — the transfer to the demo workload [I], R0491 §4.4); a worker's inputs and outputs cross L2 — cost unmeasured, owner the SMP release's coherency protocol (Sec. 13); the one measured attempt to move the draw off Core 0 by another agent (a DMA engine, ADR-0048) regressed on a synchronous per-line `dc cvac` drain and doubled DRAM traffic (`0048:22–33`) | [M, board] for the R0375 residency and ADR-0048's regression; the crossing [E] |
+| execution-boundary overhead | the flush set's implementation cost — the address test against the pending D range on every foreign RAM access (F-D2: a strided rectangle or a bounding box), the DMACONR test, the register-write test — **unmeasured**; R0486 §2 measured Denise's per-clock bookkeeping plus its replay at 1.4 % `busy_real` on the host — an upper bound on the bookkeeping alone | [M, host] for the analogue; the blitter's [E] |
 
 Two terms are therefore estimates and one is a hypothesis; the brief's
 own rule (§11: "never present an estimate as a measurement") governs
@@ -125,8 +141,14 @@ host time per 250-frame window after R0484 (R0485 `:302`; the window
 clocks ≈ 108 µs** of Amiga time (consistent with 192 words × 2 slots =
 384); per-slot work ≈ 0.116 × 823 ms / (99.08 × 250) ≈ **3.9 µs of host
 time per blit**, ≈ 20 µs on the board through the ≈ 5.2 proxy; the first
-DMACONR read lands ≈ 1/10 of the way in ≈ **11 µs** [I from 10.2 reads a
-blit spread over it]; the worker's throughput requirement ≈ 99 × 20 µs =
+DMACONR read: on average ≈ 1/10 of the way in ≈ 11 µs [I from 10.2 reads
+a blit spread over it]; **worst case, the case §11 governs by, within one
+poll interval of BLTSIZE** — R-PERF3's loop is `btst #6` on DMACONR
+followed by BLTCON0/BLTDPT/BLTSIZE (`PLATFORM_INPUT_MILESTONE_STATE.md:208`),
+KS boot polls ≈ 23 times a blit (R0490 `:513–515`), and a granted CPU
+cycle recurs every ≈ 6.11 clocks on the heavy phase (R0487 `:242`) — so
+≈ 6 clocks ≈ 1.7 µs; a read AT BLTSIZE's clock materialises nothing (the
+run has no slot yet) and sees BZERO = 1 correctly; the worker's throughput requirement ≈ 99 × 20 µs =
 2 ms per 20 ms frame ≈ 10 % of one core.
 
 **Same-core, run-granular (Class B in kind; gain unproven).** R0490 §3.5
@@ -144,8 +166,8 @@ recorded; not a design candidate on the same core.**
 
 **Cross-core (Class D).** The shape is R0491 §4.3's compute-or-adopt: at
 BLTSIZE Core 0 freezes the run's inputs (the live registers, unchanged
-during the run by item 5; the A/B/C words at their slots; the obtained-
-slot sequence — R0490 `:704–708`), a worker computes the D words and
+during the run by item 5; the A words at their slots (B and C unused on this phase); the run's own
+earlier writes (item 7); the obtained-slot sequence — R0490 `:704–708`), a worker computes the D words and
 BZERO, Core 0 adopts them at each flush clock if present and computes
 the remainder itself if not. Worst-case terms:
 
@@ -154,14 +176,19 @@ the remainder itself if not. Worst-case terms:
   the flush (R0491 §4.3, "Core 0 landing them in chip RAM") — 192 stores a
   blit, part of `blt_area_word`'s 7.1 points, not isolated [E for the
   split]; the worker's result is complete before any flush needs the
-  whole of it: the first observer, the DMACONR read at ≈ 11 µs, needs only
-  BZERO — cleared by the first non-zero D word (R0490 D3 step 7, F-D3) —
-  which the worker has within its first microsecond; the end instant at
+  whole of it: the first observer, the DMACONR read — worst case ≈ 1.7 µs after
+  BLTSIZE, ≈ 11 µs on average — needs only BZERO, cleared by the first
+  non-zero D word (R0490 D3 step 7, F-D3), which the worker has ≈ 0.1 µs
+  after the hand-off (20 µs / 192 words) [I]; compute-or-adopt works
+  prefix-wise at each flush (Core 0 computes the words up to the reader's
+  clock if the worker has not delivered them; the frozen inputs make the
+  prefixes identical), so a late first word costs Core 0 one word, not
+  the blit; the end instant at
   ≈ 108 µs needs the whole run, which the worker finishes at ≈ 20 µs plus
   the hand-off [I: an expected-case figure, see the worst case below];
 - **communication** ≈ two transfers per blit at R0487 5.3's [E] tens to a
-  hundred nanoseconds each way — ≈ 200 hand-offs a frame ≈ 20–40 µs of a
-  20 ms frame ≈ 0.1–0.2 % [E];
+  hundred nanoseconds each way — ≈ 200 hand-offs a frame at 40–200 ns a round trip ≈ 8–40 µs of a
+  20 ms frame ≈ 0.04–0.2 % [E];
 - **waiting**: none (Sec. 6.1); **serialisation**: the same-core path on a
   late worker, plus the hand-off already paid — the WORST case, which the
   brief's §11 makes the governing one: if the worker is late at every
@@ -187,9 +214,11 @@ the remainder itself if not. Worst-case terms:
   execution document's ADR's to confirm (I).
 
 Speedup bound on the heavy phase [I, expected case]: Core 0's time falls
-by up to ≈ 11 host points minus the landing minus the tests (≈ 1–2 points
-by the Denise analogue) minus the hand-offs (≈ 0.2) — **≈ 8–10 host points,
-≈ 8–10 % of the phase**, where the board holds ≈ 0.98–1.0× with a catch-up
+by up to ≈ 11 host points minus the tests (≈ 1–2 points by the Denise
+analogue) minus the hand-offs (≈ 0.2) — **≈ 8–10 host points before the
+landing, ≈ 8–10 % of the phase as an upper bound**; the landing (192
+stores a blit inside `blt_area_word`'s 7.1) is a further subtraction the
+profile does not isolate [E], where the board holds ≈ 0.98–1.0× with a catch-up
 sprint to 106 (`capture3_demo.txt:3`: 100, 98, 98, 98, 101, 106; R0485
 6.2 [E]). Worst case: a loss of ≈ 0.2 %. The expected case is the margin
 benchmark 1 lacks on this demo; the worst case is what the design must
@@ -209,11 +238,14 @@ be shown not to be.
    that blit — correct, and a loss of the hand-off. The bound H owes is
    the fraction of blits whose first observer falls inside the wake-up.
 2. **A foreign write INTO a pending source or D range (item 2) —
-   unmeasured.** R0490 `:504` records cpu → blt RAW 3,255 a frame on
-   4-plane with a MINIMUM distance of 2,897 clocks: every measured write
-   lands ≥ 2,897 clocks before the blitter reads it — before a 382-clock
-   blit is even armed — so none of those 3,255 is a write into a pending
-   run, and no re-hand-off follows from them. What would force a
+   unmeasured.** On the heavy phase — the phase the cost model is built on —
+   R0490's RAW/WAR table carries NO cpu → blt row at all (`:241–252`; rows
+   under 0.05 events a frame are omitted, `:237–238`), so no such write is
+   measured there. The 4-plane row (`:504`: cpu → blt RAW 3,255 a frame,
+   minimum distance 2,897 clocks) bounds nothing here: the 4-plane blits
+   are a different shape (all contiguous, 11,467 in 2,000 frames, `:929`)
+   and their extent is not in the record, so whether 2,897 clocks lands
+   before or inside a pending 4-plane run cannot be said. What would force a
    re-hand-off (a write into a range the frozen run has not yet fetched,
    or into its D range) is exactly what R0490 §5 lists as not recorded
    (`:1013–1015`: "the rate of a foreign write INTO a pending blit's D
@@ -234,27 +266,33 @@ and a join this repository has never measured.
 
 ### 2.2 Paula audio's per-slot work
 
-**Same-core (Class B).** R0490 §3.6: exact under the seven-item flush set,
-deferrable to the 64-clock sample; useful work ≤ 1.3 host points (9.4
-total [M, host], of which `aud_tick`'s 8.1 is "mostly" the per-clock
-countdown R0481 made cheap — R0490 `:756`, `:790–791`: "M for the shares,
-I for the split" — so 1.3 is an upper bound on the deferrable mass [I]).
-Gain bounded above by ≈ 1.3 points minus the tests — below the
-ladder's ±1-point resolution on the board [I]. **Not worth a design**;
-recorded as B because the ownership exists.
+**Same-core (Class B).** R0490 §3.6: the seven-item flush set,
+deferrable to the 64-clock sample. Useful work: the record bounds the
+deferrable per-slot mass only ABOVE — audio is 9.4 host points [M, host]
+"of which the countdown that stays per clock is the larger part [M for the
+shares, I for the split]" (R0490 `:790–792`), so **< 4.7 points**; the 1.3
+that is the `aud_*` mass outside `aud_tick` (`host_profile_after_r0484.md:21`,
+`:37`) is NOT the deferrable mass, because the per-slot fetch runs inside
+`aud_tick` (`aud_service`, `am_chipset.c:5748`) and the mix runs outside
+the `aud_*` group. The same-core gain is unproven for the same reason as
+the blitter's (R0486 §2: deferral alone costs; there is no skip beyond
+the quiescence gate ADR-0041 already ships). **Class B; the split is a
+host symbol measurement this track could make and has not.**
 
-**Cross-core (Class E).** The useful work per sample-run — ≤ 1.3 % of 3.29 ms
-of host time a frame / 1,106.6 samples — is ≤ 0.039 µs of host time per
-sample ≈ 0.2 µs on the board [I], of the same order as R0487 5.3's [E]
-round trip; the ≈ 41 ms of OUTPUT slack behind B2 (R0491
-§3.3) would let a producer be late, but the machine's mix must exist at
-the sample clock (no production slack), so the worker would have to be a
-whole-sample-run-ahead pipeline with the seven flush items as its
-invalidations — the flush rate ≈ 9.5–16 a frame on the demo (R0490
-`:768–770`) is low, but the work is too small to pay any boundary.
-**Rejected (E)** on the performance analysis — the total mass, ≤ 1.3
-points, is below the ladder's resolution whatever the per-sample ratio —
-not on determinism.
+**Cross-core (Class D, lowest priority; E not established).** Per
+sample-run the work is between ≈ 0.04 and ≈ 0.14 µs of host time (1.3 to
+4.7 % of 3.29 ms a frame over 1,106.6 samples) ≈ 0.2–0.7 µs on the board
+[I] — of the same order as R0487 5.3's [E] round trip, so a per-sample
+hand-off cannot pay; the ≈ 41 ms of OUTPUT slack behind B2 (R0491 §3.3) is
+the platform's, not the model's (the mix must exist at the sample clock),
+so a worker would be a pipeline one sample-run ahead, re-handed at each
+of the seven flush items (≈ 9.5–16 a frame on the demo, R0490 `:768–770`)
+rather than per sample — at which rate the hand-offs are negligible and
+the useful work is whatever the split turns out to be, < 4.7 points.
+Revision 2 called this E on a mass of 1.3; that mass was the wrong
+symbol group. **Class D on the record — conditional on the split first,
+then on everything the blitter's form is conditional on — and ranked
+last: even the upper bound is under half the blitter's.**
 
 ### 2.3 Denise beyond the line
 
@@ -269,10 +307,10 @@ phase, 305 on four-plane — R0486 `:212`).
 Representation would let the run span lines — an Aminds-architectural
 change to ADR-0037 D5, not a HAL matter (R0491 §3.2). What it would buy:
 the per-line flush and publication (the line boundary's own cost —
-R0486 `:54–55`'s 1.4 % is the per-clock bookkeeping, not the flush; the
+R0486 `:54–56`'s 1.4 % is the per-clock bookkeeping plus the replay, not the flush; the
 flush's cost per line is not isolated in the record) minus a larger
 state and a coarser publication that ADR-0037 D5's Gate 2 already weighed
-against a frame ("state size, frame-rate coupling", `0037:500–508`). The
+against a frame (≈ 850 KB of state; a fixed frame-rate coupling — `0037:500–508`). The
 useful work does not grow with the run's length — Denise's per-clock
 pipeline is the same per pixel however the run is bounded — so the gain
 is the per-line overhead alone, unmeasured, and the D form's cross-core
@@ -316,8 +354,10 @@ boundary, representation, or publication mechanism"), and it is where F
 placed this edge (R0492 §2.4, its fourth row).
 
 **Cost terms.** Communication: the copy into the queue — 3.6 KB a line at
-Core 0 (Core 0 keeps a per-line cost, smaller than the 1,280 framebuffer
-stores it sheds) [D]; Core 1 reads the queue from L2 and does the 1,280
+Core 0 on the 256 window lines the draw stores today (the other 56
+published lines return early, R0491 B1; queueing them would be new cost)
+— a per-line cost Core 0 keeps, smaller than the 1,280 framebuffer stores
+it sheds [D]; Core 1 reads the queue from L2 and does the 1,280
 stores and the clean. Synchronisation: the queue's depth and the flip's
 field boundary — the governor's already. Cache/memory: **the one measured
 precedent is a regression** — ADR-0048's R0440 DMA line copy (`0048:22–33`)
@@ -375,12 +415,15 @@ Establishes [D from A–F's [M]/[D], with the bounds [I]/[E] as tagged]:
 the class of every candidate — Denise B (shipped) and D beyond the line
 (a representation question, not recommended); the blitter's per-slot work
 B in kind on the same core with no proven gain (R0486 §2) and **D across
-cores** (≈ 10 % of the heavy phase at the estimate; two bounds for H); audio B (too small) and E across cores; the presentation work
+cores** (≈ 8–10 % of the heavy phase as an expected-case upper bound, a
+≈ 0.2 % loss in the worst; two bounds for H); audio B on the same core and
+D across cores, ranked last, conditional first on a host split of its
+mass (< 4.7 points); the presentation work
 **D** (a line queue under ADR-0037 C3; ADR-0048's regression to beat;
 conditional on the SMP release and the Platform Output ADR); everything
-else A or declined. The seven forms: one shipped, one the shape of both D candidates (one
-auxiliary worker — for presentation, for the blitter), five ruled out or
-not recommended. The answer to
+else A or declined. The seven forms: one shipped, one the shape of the D worker candidates
+(one auxiliary worker — for presentation, for the blitter, last for
+audio), five ruled out or not recommended. The answer to
 §14's question — *does the temporal model provide enough independent
 useful work for parallel execution to beat the cost of the boundary on
 the Raspberry Pi 4?* — is **conditionally yes, twice — for the platform's presentation work (D:
