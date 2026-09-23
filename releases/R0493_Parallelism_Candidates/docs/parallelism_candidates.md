@@ -470,9 +470,11 @@ D across cores, ranked last, conditional first on a host split of its
 mass (< 4.7 points); the presentation work
 **D** (a line queue under ADR-0037 C3; ADR-0048's regression to beat;
 conditional on the SMP release and the Platform Output ADR); everything
-else A or declined. The seven forms: one shipped, one the shape of the D worker candidates
-(one auxiliary worker — for presentation, for the blitter, last for
-audio), five ruled out or not recommended. The answer to
+else A or declined. The seven forms: one shipped (conservative deferral), two that are one
+thing (one auxiliary worker — for presentation, for the blitter, last for
+audio — running a temporal pipeline), four ruled out (CPU/chipset
+separation, limited multi-domain, CPU-internal decomposition, broader
+multicore). The answer to
 §14's question — *does the temporal model provide enough independent
 useful work for parallel execution to beat the cost of the boundary on
 the Raspberry Pi 4?* — is **conditionally yes, twice on this evidence — for the platform's
