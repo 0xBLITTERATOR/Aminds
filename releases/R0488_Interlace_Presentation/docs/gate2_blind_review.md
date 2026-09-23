@@ -1,8 +1,11 @@
 # R0488 — Gate 2 blind review of ADR-0058 Amendment A2
 
-Independent reviewer (Opus, read-only, adversarial), on revision 1 of the
-amendment; every finding re-verified by the session at the source before
-being applied.
+Independent reviewers (Opus, read-only, adversarial), one fresh reviewer per
+attempt, on successive revisions of the amendment — revision 1 at attempt 1,
+revision N at attempt N; every finding re-verified by the session at the
+source before being applied. *(This preamble said "on revision 1" until
+2026-09-23; attempt 18's B-2 read it as a stale record. Attempt 17's C-1
+concerned `amends_sweep.md`'s preamble, which was updated then.)*
 
 ## Attempt 1 — verdict FAIL (26 citations checked; the host measurement independently rebuilt and reproduced)
 
@@ -362,3 +365,19 @@ both storing loops. M-2 the one in-place note made at drafting
 
 C-1 the record's preamble dated across every revision. M-1 one spelling of
 the black-fill loop (`:642–645`).
+
+## Attempt 18 — verdict FAIL (on revision 18; ≈ 235 citations checked; the capture rebuilt and reproduced byte-for-byte; the three families reproduced at 114 / 35 / 14; the AHRM sweep at 50)
+
+### Blocking, confirmed and applied
+
+| id | finding | verified against | repair |
+|---|---|---|---|
+| B-1 | `am_fb_rpi4.h:91–94` ("the governor toggles it each field and the flip presents the other half"), the header twin of `am_fb_rpi4.c:616–617`, unlisted: "each field" wraps across `:92–93`, so the line-based cadence grep missed it, and the header was not on the end-to-end read list | the header; a two-line-window re-run of the cadence family | in the Amends beside its `.c` twin; the header added to the end-to-end list |
+| B-2 | this log's own preamble said "on revision 1 of the amendment" — stale; the reviewer read attempt 17's C-1 (which concerned `amends_sweep.md`'s preamble, applied then) as this file's | the log's `:3–5` | the preamble rewritten; the misreading noted there |
+
+### Conditions and minor, applied
+
+C-1 under (a) only, A1.6's two triggers ("a streak reappearing", "a tear
+observed at the frame boundary", `0052:569–573`, `:590–592`, register
+`:105`/`:106`) re-worded at Gate 3 to the LACE-clear display. C-2 state
+`:241` dispositioned HISTORY. M-1 "five" ADR-0052 header items.

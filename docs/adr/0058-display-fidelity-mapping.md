@@ -401,11 +401,12 @@ choices of the platform layer, none of them machine behaviour.
 
 ## Amendment A2 (R0488) — Interlaced fields are woven into the 512 rows; Residual D6.3's trigger has fired
 
-> **PROPOSED 2026-09-22, revision 18 after seventeen blind Gate 2 attempts (FAIL
+> **PROPOSED 2026-09-22, revision 19 after eighteen blind Gate 2 attempts (FAIL
 > 2 B / 8 C / 5 M; 3 B / 6 C / 8 M; 3 B / 5 C / 4 M; 2 B / 4 C / 5 M; 2 B /
 > 5 C / 3 M; 1 B / 4 C / 3 M; 2 B / 4 C / 3 M; 2 B / 6 C / 4 M; 1 B / 2 C /
 > 3 M; 1 B / 2 C / 4 M; 3 B / 2 C / 5 M; 1 B / 5 C / 6 M; 1 B / 2 C / 6 M;
-> 2 B / 1 C / 3 M; 2 B / 3 C / 1 M; 2 B / 2 C / 2 M; 2 B / 1 C / 1 M — all
+> 2 B / 1 C / 3 M; 2 B / 3 C / 1 M; 2 B / 2 C / 2 M; 2 B / 1 C / 1 M; 2 B /
+> 2 C / 1 M — all
 > verified and applied; the revision number is authoritative here and the
 > release document and R-VID1 repeat it).
 > Awaiting Francesco's ratification (§6.3), with ONE choice that is his
@@ -458,7 +459,7 @@ choices of the platform layer, none of them machine behaviour.
 > register's replica row `PLATFORM_INPUT_MILESTONE_STATE.md:102` gains the
 > same sentence), **ADR-0052 D2**'s 2026-09-12 annotation (*"horizontally 1:1 and
 > vertically doubled"*, `0052:58–60`, and its `:63` *"the per-field clean's
-> own figure"* under (b) — one of the four ADR-0052 items this
+> own figure"* under (b) — one of the five ADR-0052 items this
 > ADR's header already amends; LACE-clear; annotated in place at Gate 3),
 > this ADR's own header items `:17–18` (*"A1.1 (the per-field clean's stated
 > extent)"* — per pair under LACE under (b)) and **D6.1** `:270` (*"the
@@ -506,7 +507,15 @@ choices of the platform layer, none of them machine behaviour.
 > (*"only tear-freeness is [affected]"*), **M1** `:85–86` (*"double buffering
 > removes tearing, not the cadence beat"*) and **D4(b)**'s VERIFY item
 > `:146–147` (*"a tear-free flip"*) — each annotated in place at Gate 3 with
-> the LACE exception if (a) is chosen; under (b) all four stand; **under (b)**, **ADR-0052 D2** *"one mailbox message per field"*
+> the LACE exception if (a) is chosen; under (b) all four stand; and, under
+> (a) only, the two ratified TRIGGERS that detect that class stop
+> discriminating designed behaviour from a regression — A1.6's
+> scan-out-reads-RAM row `0052:569–573` (*"a streak reappearing"*, register
+> twin `PLATFORM_INPUT_MILESTONE_STATE.md:105`) and A1.6's step-granular row
+> `:590–592` (*"a tear observed at the frame boundary"*, register twin
+> `:106`) — so under (a) both triggers are re-worded at Gate 3 to "on a
+> LACE-clear display" and a laced-content streak or tear is charged to
+> (a) by design; under (b) both stand as written; **under (b)**, **ADR-0052 D2** *"one mailbox message per field"*
 > (`:73`), **A1** *"per field"* clean count (`:329–330`), **A1.1** *"18 calls
 > per field"* (`:384–385`, and the shipped comment quoting it,
 > `am_fb_rpi4.c:142`) and **A1.3(ii)** *"about 150 µs per field"* (`:442`) —
@@ -593,7 +602,11 @@ choices of the platform layer, none of them machine behaviour.
 > each field, so the field is composed off-screen and presented by the
 > flip"*) is false under LACE — under (b) the gated field neither flips nor
 > toggles; under (a) the second store composes on-screen — and is
-> re-derived at Gate 3. In place, to be annotated at Gate 3: `include/aminds/
+> re-derived at Gate 3, together with its declaration-site twin
+> `am_fb_rpi4.h:91–94` (*"the governor toggles it each field and the flip
+> presents the other half"* — "each field" wraps across `:92–93`, which is
+> why the line-based cadence grep missed it; the header was not on the
+> end-to-end read list either, and now is — attempt 18 B-1). In place, to be annotated at Gate 3: `include/aminds/
 > am_display_sink.h:60–64` (the named rework); `src/hal/rpi4/am_fb_rpi4.h:35–36`
 > (*"doubled vertically: 640 x 512"*) and `:45–49`;
 > `src/hal/rpi4/main.c:1023–1025` (`gov_present_and_track`'s header, *"the
@@ -604,7 +617,9 @@ choices of the platform layer, none of them machine behaviour.
 > to the split-off per-field function); `:2156–2163` (the `gov_prime` idempotence comment,
 > whose stated premise — "has just flipped to p" — is false on a gated field
 > under option (b) while its conclusion, `back_parity == last_flip_parity ^
-> 1`, still holds; the comment is re-derived);
+> 1`, still holds; the comment is re-derived — the register's R0475 Gate 3
+> row `PLATFORM_INPUT_MILESTONE_STATE.md:241` repeats that premise as
+> evidence of the day and is HISTORY, not amended);
 > `src/hal/rpi4/am_fb_rpi4.c:557–559` (*"Progressive for now — interlace
 > field alternation reaches rows at the pacing release"* — superseded by
 > A2.D1, the comment re-derived), `:580–582` (*"rows 2·(vpos − 44) and +1,

@@ -129,6 +129,7 @@ different "double" or "312").
 
 | line | text | disposition |
 |---|---|---|
+| am_fb_rpi4.h:91–94 | "the governor toggles it each field and the flip presents the other half" — the header twin of `am_fb_rpi4.c:616–617`; "each field" wraps `:92–93` | AMENDED (rev 19) — false under either option under LACE; re-derived at Gate 3 (attempt 18 B-1). Found by a two-line-window re-run of the cadence family, which also returns `0052:384–385` and `0056:1416–1417`, both already here |
 | am_fb_rpi4.h:35–36 | "the standard PAL display WINDOW, doubled vertically: 640 x 512" | AMENDED (rev 9) — annotated at Gate 3 with `:45–49` |
 | am_fb_rpi4.h:45–49 | "Vertical is x2 — each window line drawn to two rows … square" | AMENDED — annotated at Gate 3 |
 | am_fb_rpi4.c:235, 471, 492 | the flip's doubled virtual height, `double_buffered` | UNAFFECTED |
@@ -225,6 +226,8 @@ UNAFFECTED; `include/aminds/am_engine_profile.h:6` "busy + physical output
 | 0056:1429, :1509, :536 | "35.5 units per ms" | UNAFFECTED — the sensitivity A2 uses to quantify the above |
 | src/hal/rpi4/am_audio_rs_window.h:26–29 | "The controller samples after the field's compute and its flip … q_dl removes that term by construction" | AMENDED (rev 12, corrected rev 13) — the shipped comment of A3.1's statement; under (b) the gated field has no flip, so the sample is EARLIER by the missing work: raw `fill` and `rs_step` alternate (5–21 units), `q_dl` does not — the missing work is the late-sampling term with the opposite sign and cancels in `q_dl` by construction, so A3.5's `q_dl_dmax5` zones (`:31–35`) stand; rev 12 said the opposite (attempt 12 B-1); annotated at Gate 3 |
 | 0052:48 | D1 "makes the display's refresh (typically 60 Hz) the time authority" (lock-to-display, rejected) | UNAFFECTED |
+| 0052:569–573, :590–592; state :105, :106 | A1.6's triggers "a streak reappearing" and "a tear observed at the frame boundary" | AMENDED under option (a) only (rev 19) — under (a) with LACE both would fire on designed behaviour; re-worded at Gate 3 to the LACE-clear display; under (b) they stand (attempt 18 C-1) |
+| state :241 | R0475's Gate 3 row repeating `gov_prime`'s "has just left back_parity = p ^ 1" premise | HISTORY — evidence of the day; the live comment `main.c:2156–2163` is the amended site (attempt 18 C-2) |
 | 0052:65–66, :81, :85–86, :146–147 | "double buffering to remove the tearing", "only tear-freeness is [affected]", "double buffering removes tearing", "a tear-free flip" | AMENDED under option (a) only (rev 18) — a SEVENTH class, TEAR-FREENESS (attempt 17 B-2): family 1's `doubl` matched `:65` and `:85` but the presentation-word filter lacked `tear`, `draw`, `scan-out`; the end-to-end read of `:56–75` had them and did not disposition them. Under (b) all four stand |
 | 0024:732, am_sd_rpi4.h:510, state :186 | "flips the relation" (E-clock), an EMMC clock in Hz, an ADR-0034 ledger row | NOT RELEVANT |
 | 0058:136 | BT.601 "13.5 MHz for a 4:3 picture" | NOT RELEVANT — the sampling standard D2 cites |
@@ -250,5 +253,5 @@ filter matched on its first clause (`0052:73`). Those are found by reading
 the ARTEFACTS the amendment changes (the sink, the governor's per-field
 function, the frozen test, ADR-0052's D2/A1) end to end, which this record
 now also claims to have done for: `am_fb_rpi4.c:553–650`, `main.c:1018–1100`
-and `:2150–2170`, `test_display_window.c` whole, ADR-0052 D2 (`:56–75`), A1
+and `:2150–2170`, `am_fb_rpi4.h` whole (added at rev 19), `test_display_window.c` whole, ADR-0052 D2 (`:56–75`), A1
 (`:320–345`), A1.3 (`:436–446`), A1.6 (`:576–590`), D6 C4 (`:220–236`).
