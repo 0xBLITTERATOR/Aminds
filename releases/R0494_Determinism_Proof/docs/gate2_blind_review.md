@@ -211,3 +211,19 @@ Revision 8 committed for attempt 8.
 finding like any other — verified at the document's PINNED tree before it
 is applied, never at HEAD. Revision 9 committed for attempt 9.
 
+## Attempt 9 — revision 9 — FAIL (2026-09-24, blind Opus)
+
+| # | finding | verified | applied in revision 10 |
+|---|---|---|---|
+| B-1 | the release document's pinned-tree paragraph said "at HEAD every `am_chipset.c` line above 883 is one higher"; measured, the reset block is +1, `:2377` +2, the blitter band +3, the gate comment +6 | re-measured by the session by text search at HEAD: `:877`→`:878`, `:2377`→`:2379`, `:6690`→`:6693`, `:7299`→`:7302`, `:7339`→`:7345` | the bands stated as measured on the day, with the rule that HEAD drifts and the pinned tree is the reference |
+| C-1 | "≈ 0.1 µs board [E]" without a source | R0493 `:83` ("≈ 0.10–0.13 µs a word (board [E])") | cited |
+| C-2 | R0490's quotation runs to `:589` | read | `:588–589` in the proof and the list |
+| C-3 | the header's shift "sixteen below `:2477`" over-general (+3 / +15 / +16 by band) | measured | bands stated |
+| M-1 | I2's line clause omitted `blt_pt[0]`'s Bresenham advance | `:7043–7053` | added |
+| M-2 | R0493 `:89`/`:247` carry the 99 round trips | read | `:89–90`, `:247–248` |
+| M-3 | the queue's natural bound is the 256 window lines, not the field | R0491 `:202` | restated |
+| M-4 | "64-byte alignment" without a source for the A72's line size | — | the constant left to the SMP Bring-Up release |
+| M-5 | attempt 8's M-4 discharged inside attempt 7's prose | read | moved to attempt 6's |
+
+Revision 10 committed for attempt 10.
+

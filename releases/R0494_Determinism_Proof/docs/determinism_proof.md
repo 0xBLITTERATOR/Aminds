@@ -1,12 +1,14 @@
 # The determinism and synchronisation proof — the two supported candidates against the adversarial cases
 
-**DTP Research Release H (R0494), revision 9 — 2026-09-23** (revision 1
+**DTP Research Release H (R0494), revision 10 — 2026-09-24** (revision 1
 failed its blind review on 6 blocking findings, revision 2 on 7, revision
 3 on 4, revision 4 on 2, revision 5 on 4, revision 6 on 3 — §0's BZERO
 clause unscoped, the flip's poster, the citation list's unmade repair —
 revision 7 on 1 — a `blt_step_kind` clause that contradicted the line it
 cited; revision 8 on 2 — two header citations re-pointed at HEAD's lines
-while the document is pinned to `4b296ab5`; revision 5's own: `blt_zero` missing from the
+while the document is pinned to `4b296ab5`; revision 9 on 1 — the
+pinned-tree paragraph mapped one file's shift and mapped it wrong;
+revision 5's own: `blt_zero` missing from the
 carried state; USEx/LINE read live too, only the slot sequence waits; the
 worker's record a subset of I2's state; the last word's one-slot flush — the continuation rule's closing clause wrong
 (only the USEx/LINE bits wait for the rebuild; the minterm, shifts, masks,
@@ -298,7 +300,8 @@ items ARE the set of observers (P2 applied to the blitter, R0490
   the serial model, and the materialisation must reproduce the latch, not
   merely the landed words; `blt_pt[0..3]` as the last step left them (in area mode they advance
   with the latch, `:6946–6956`; in line mode inside `blt_line_pixel`,
-  `:7068–7086`, `:7103–7106`, with no latch); the carried per-word state I1 enumerates
+  `:7068–7086`, `:7103–7106`, and `blt_pt[0]`'s own Bresenham advance
+  `:7043–7053`, with no latch); the carried per-word state I1 enumerates
   (`blt_a_old`, `blt_b_old`, `blt_b_hold`, `blt_a_hold`, `blt_adat`/
   `blt_bdat`/`blt_cdat`, `blt_fill_carry`, `blt_word`/`blt_row`,
   `blt_seq[]`/`blt_seq_len`/`blt_seq_pos`, the pending-D triple,
@@ -405,8 +408,10 @@ presentations — with three clauses:
   The queue's depth bounds how far Core 1 may lag: with N slots, Core 1
   may be up to N lines behind before Core 0 must either stall (never —
   Sec. 6.1) or drop a line (degrade output). A dropped line is a visible
-  artefact; the depth is the design parameter and the field (312 lines; 313 in
-  the long field under LACE, ADR-0058 A2 `:430–435`) its natural upper bound. [D]
+  artefact; the depth is the design parameter and the 256 window lines the
+  draw stores (R0491 B1, `:202`) its natural upper bound — a field is 312
+  lines, 313 in the long field under LACE (ADR-0058 A2 `:430–435`), but the
+  other 56–57 are published and dropped as today. [D]
 - **The flip clause.** A1.1: the flip presents only what is in RAM — the
   clean of the presented half precedes the post, and A1.1 ratifies that
   `am_fb_rpi4_flip` ITSELF cleans, keyed on its parity argument
@@ -468,16 +473,16 @@ the verdict.
 
 | §13 case | the bound, and what it needs | verdict |
 |---|---|---|
-| insufficient temporal slack / cross-core communication overhead | the first flushing observer: one grant interval after BLTSIZE at the MEAN CPU grant cadence, ≈ 1.7 µs (R0487 `:242` — a mean-derived bound, no floor in the record; the measured in-blit DMACONR spacing is ≈ 41 clocks, R0493 §2.1) against the hand-off (40–200 ns [E] a round trip) plus the worker's wake-up from `wfe` (**no figure in the record**, F-D7) plus one word (≈ 0.1 µs board [E]) — if the worker is late Core 0 computes: exact, and the hand-off is lost | exactness survives; the LATE FRACTION is the bound G asked for and H cannot give: it needs a released core (§4) |
-| worst-case branch paths | a branch-heavy worker (line mode's per-pixel path, `:7210–7232`) is late at every flush: Core 0 computes, exactly; the cost is R0493 §2.1's worst case — the flush tests, ≈ 1–2 points against today's Core 0, plus the hand-offs alone, ≈ 0.04–0.2 % (R0493 `:90`, `:248`: ≈ 99 a frame at 40–200 ns [E]); the B form is what a late worker degenerates TO, its baseline, not a cost above it (R0493 `:96–97`, `:157`) | exactness survives; cost bounded by R0493 [D] |
+| insufficient temporal slack / cross-core communication overhead | the first flushing observer: one grant interval after BLTSIZE at the MEAN CPU grant cadence, ≈ 1.7 µs (R0487 `:242` — a mean-derived bound, no floor in the record; the measured in-blit DMACONR spacing is ≈ 41 clocks, R0493 §2.1) against the hand-off (40–200 ns [E] a round trip) plus the worker's wake-up from `wfe` (**no figure in the record**, F-D7) plus one word (≈ 0.10–0.13 µs board [E], R0493 `:83`) — if the worker is late Core 0 computes: exact, and the hand-off is lost | exactness survives; the LATE FRACTION is the bound G asked for and H cannot give: it needs a released core (§4) |
+| worst-case branch paths | a branch-heavy worker (line mode's per-pixel path, `:7210–7232`) is late at every flush: Core 0 computes, exactly; the cost is R0493 §2.1's worst case — the flush tests, ≈ 1–2 points against today's Core 0, plus the hand-offs alone, ≈ 0.04–0.2 % (R0493 `:89–90`, `:247–248`: ≈ 99 a frame at 40–200 ns [E]); the B form is what a late worker degenerates TO, its baseline, not a cost above it (R0493 `:96–97`, `:157`) | exactness survives; cost bounded by R0493 [D] |
 | HAL-induced synchronisation | none: the D form adds no HAL boundary (the flush set is machine-internal bar the /KBRST reset, item 8 — R0491 §3.1); Sec. 6.1 forbids the wait | survives [D] |
-| cache/coherency effects, false sharing | the snapshot and the result cross L2 once each per blit — the result 192 D words at the heavy phase's MEAN (R0490 `:610` [M, host]), the snapshot one word per enabled source channel per word (`:6724–6726`: up to 3 × 192 at the mean); the architectural maximum is 64 × 1,024 = 65,536 words — 128 KB for the result, up to 384 KB for the snapshot (`blt_start`, `:6777–6781`), which a design must meet by a segmented hand-off (the run in pieces, each a prefix) or by a size bound above which the D form is not applied; and building the snapshot at BLTSIZE means Core 0 performs all the A/B/C source reads up front — part of `blt_step`'s 2.2 host points that R0493 counts inside the movable 11.3 (R0490 `:561–562`, `:713–715`) — a term the design must either keep on Core 0 (reducing the movable mass) or hand the worker with addresses instead of words (which item 2's flush then protects); IF the A72 cores participate in cluster coherency when Aminds gains control, no maintenance is owed for a core-to-core buffer [I] — a precondition the execution document's Sec. 13 registers as unestablished (`:1217–1220`: a property of the firmware armstub; `CPUECTLR_EL1` written nowhere in this tree) and owns, the SMP Bring-Up release's Gate 2 to settle; the verdict is conditional on it; false sharing arises only if the result buffer shares a cache line with state Core 0 writes per clock — a layout rule for the design (64-byte alignment of the hand-off buffers) [D] | survives on layout; cost unmeasured [E] |
+| cache/coherency effects, false sharing | the snapshot and the result cross L2 once each per blit — the result 192 D words at the heavy phase's MEAN (R0490 `:610` [M, host]), the snapshot one word per enabled source channel per word (`:6724–6726`: up to 3 × 192 at the mean); the architectural maximum is 64 × 1,024 = 65,536 words — 128 KB for the result, up to 384 KB for the snapshot (`blt_start`, `:6777–6781`), which a design must meet by a segmented hand-off (the run in pieces, each a prefix) or by a size bound above which the D form is not applied; and building the snapshot at BLTSIZE means Core 0 performs all the A/B/C source reads up front — part of `blt_step`'s 2.2 host points that R0493 counts inside the movable 11.3 (R0490 `:561–562`, `:713–715`) — a term the design must either keep on Core 0 (reducing the movable mass) or hand the worker with addresses instead of words (which item 2's flush then protects); IF the A72 cores participate in cluster coherency when Aminds gains control, no maintenance is owed for a core-to-core buffer [I] — a precondition the execution document's Sec. 13 registers as unestablished (`:1217–1220`: a property of the firmware armstub; `CPUECTLR_EL1` written nowhere in this tree) and owns, the SMP Bring-Up release's Gate 2 to settle; the verdict is conditional on it; false sharing arises only if the result buffer shares a cache line with state Core 0 writes per clock — a layout rule for the design (cache-line alignment of the hand-off buffers; the A72's line size is the SMP Bring-Up release's to cite, not this document's) [D] | survives on layout; cost unmeasured [E] |
 
 ### 3.4 The blitter — the one measurement H can specify without a second core
 
 **A foreign write INTO a pending range (item 2, the two unrecorded halves).** R0490's
 instrument recorded RAW and WAR pairs by last-writer/last-reader per
-word, never whether the blitter's run was pending at the write (`:588`: "it
+word, never whether the blitter's run was pending at the write (`:588–589`: "it
 keeps last writer and last reader per word and reports RAW and WAR
 only"; `:1013–1015`).
 The instrument H specifies: at each BLTSIZE, record the run's A/B/C source

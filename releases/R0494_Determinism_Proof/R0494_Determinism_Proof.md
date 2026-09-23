@@ -20,19 +20,24 @@ can be measured on the host.
 No new measurement: H argues from A–G's [D]/[M] properties. **Code lines
 are cited against the tree at `4b296ab5` (= `b4145f57~1`, the last commit
 before R0496 changed `blt_tick` and inserted `blt_released` at
-`am_chipset.c:883`; R0496 also grew `include/aminds/am_chipset.h` by
-+31/−6, so at HEAD every header line below `:2477` is sixteen higher —
-the display-line struct is `:2861–2867` pinned, `:2877–2883` at HEAD —
-and `:1365` is unmoved); at HEAD every `am_chipset.c` line above 883 is one
-higher, and R0496 changes nothing the proof relies on — `blt_released` and
+`am_chipset.c:883`, rewrote `blt_tick` and grew its comments; its errata
+moved lines again). **Re-check every code citation at the pinned tree,
+never at HEAD** — measured on 2026-09-24 against that day's HEAD,
+`am_chipset.c` cited lines had moved by +1 (the reset block, `:877` →
+`:878`), +2 (`:2377` → `:2379`), +3 (the whole blitter band `:6690`–`:7299`
+→ `:6693`–`:7302`) and +6 (`:7339` → `:7345`), and `am_chipset.h` by 0
+(`:1365`), +3 (`:1716`–`:2473`), +15 (`:2486`–`:2530`) and +16 (from
+`:2531`: the lifetime `:2852–2854` and the struct `:2861–2867` →
+`:2868–2870`, `:2877–2883`); the bands drift with every later commit and
+are not maintained here. R0496 changes nothing the proof relies on — `blt_released` and
 `blt_deny_count` are slot-stream state the proof already assigns to
 Core 0.** Sources cited by section: R0490 §3.5/§5, R0491 §0/§2/§3.1/§3.3/§3.8/§4.2–4.4,
 R0493 §2.1/§2.2/§2.4/§4, R0492 §2.2–2.4/§3, R0487 §5.3, R0485 §3/§4,
-R0486 P1–P4/S1–S4/§4, the execution document Sec. 6/6.1;
+R0486 P1–P4/S1–S4/§4, the execution document Sec. 6/6.1/7/10/13/18.2/21.1;
 by line: R0493 §2.1/§2.4/§4, R0492 §2.2–2.4/§3, R0491 §3.1/§3.3/§3.8/§4.3,
 R0490 `:243`, `:246`, `:348–352`, `:465–466`, `:503–508`, `:513–515`,
 `:551–560`, `:574–695`, `:585`, `:600–616`, `:666–672`, `:686–688`,
-`:588`, `:624`, `:630–634`, `:672–676`, `:704–708`, `:922–998`, `:1007–1015`, R0487 `:242`, `:274–283`, R0485 `:31–36`, `:43–55`, `:186`; R0486
+`:588–589`, `:624`, `:630–634`, `:672–676`, `:704–708`, `:922–998`, `:1007–1015`, R0487 `:242`, `:274–283`, R0485 `:31–36`, `:43–55`, `:186`; R0486
 `:96–120`, §4; ADR-0036 D2, ADR-0037 D5/C3 (`:491–498`), ADR-0046 D2,
 ADR-0048 `:22–33`, ADR-0052 D1/D2/A1.1 (`:371–380`), ADR-0058 A2; the
 execution document `:662`, `:713–720`, `:1217–1220`, Sec. 7, 10, 13, 18.2,
@@ -42,15 +47,15 @@ execution document `:662`, `:713–720`, `:1217–1220`, Sec. 7, 10, 13, 18.2,
 `:6868–6877`, `:6920–6925`, `:6934–6938`, `:6946–6956`, `:7002–7010`, `:7016`, `:7023–7027`,
 `:7043–7053`, `:7068–7086`, `:7097–7098`, `:7100–7107`, `:7116–7119`, `:7183–7184`, `:7193`,
 `:7208`, `:7210–7234`, `:7218–7221`, `:7249–7256`, `:7268–7273`, `:7280–7281`, `:7289–7294`, `:7299`, `:7339–7349`, `:861–867`,
-`:863`, `:865–883`; R0491 `:205–206`, `:683–687`; `main.c:1144`; R0493 `:90`, `:96–97`, `:157`, `:248`; `am_chipset.h:1365`, `:2852–2854`, `:2861–2867`; ADR-0037 `:491–498`; R0493 `:266–272`; `am_chipset.c:7185–7193`; `am_chipset.c:7196–7207`; ADR-0058 `:430–435`; R0467 `uart_rtf3_after.txt:211–226`; `am_fb_rpi4.c:566`;
+`:863`, `:865–883`; R0491 `:205–206`, `:683–687`; `main.c:1144`; R0493 `:90`, `:96–97`, `:157`, `:248`; `am_chipset.h:1365`, `:2852–2854`, `:2861–2867`; ADR-0037 `:491–498`; R0493 `:83`, `:89–90`, `:247–248`, `:266–272`; `am_chipset.c:7043–7053`, `:7185–7193`; `am_chipset.c:7196–7207`; ADR-0058 `:430–435`; R0467 `uart_rtf3_after.txt:211–226`; `am_fb_rpi4.c:566`;
 `am_audio_rpi4.h:98`; ADR-0056 C-AD1; `am_machine.c:163`, `:504`;
 `am_memory.c:886–903`; `boot.S:24–32`. Model in force: Fable, recorded.
 
 ## Gates 1–3 — the analysis
 
-`docs/determinism_proof.md`, revision 9 (revisions 1–8 failed attempts
-1–8, `docs/gate2_blind_review.md`). Citation pass (DTP-3, DTP-6, DTP-9)
-over revision 9: every line above re-read at `4b296ab5` on 2026-09-23 — and the
+`docs/determinism_proof.md`, revision 10 (revisions 1–9 failed attempts
+1–9, `docs/gate2_blind_review.md`). Citation pass (DTP-3, DTP-6, DTP-9)
+over revision 10: every line above re-read at `4b296ab5` on 2026-09-23 — and the
 list itself checked against the log's "applied" rows, after attempt 6
 found attempt 5's C-3 recorded as applied to this list while the list did
 not carry it (DTP-9's exact failure).
@@ -85,7 +90,9 @@ received attempt 5's C-3 (recorded as applied — DTP-9); the RAW row
 qualified as §0 is; the cost row's worst case restated as flush tests plus
 hand-offs against the B form as baseline; `blt_step_kind` placed outside
 the observation set; the self-modifying-code exclusion re-reasoned; the
-width also changes at reset); attempt 7 FAIL on revision 7 (1 B / 4 C / 6 M, all applied — the `blt_step_kind` clause attempt 6's C-4 had introduced
+width also changes at reset; and its M-3 — §1's BZERO clause gains
+"whether or not USED" — applied in revision 7 and, until revision 10,
+missing from this prose); attempt 7 FAIL on revision 7 (1 B / 4 C / 6 M, all applied — the `blt_step_kind` clause attempt 6's C-4 had introduced
 contradicted `:7256` (a sourced blit's word 0, not a source-less step);
 the artifact's own header and the state file still said revision 6; two
 citations attempt 7 held not to carry their claims (ADR-0058 `:437` for
@@ -93,16 +100,23 @@ citations attempt 7 held not to carry their claims (ADR-0058 `:437` for
 attempt 8: that citation was correct at the pinned tree, and the
 "repair" revision 8 applied was HEAD's line numbers); the section-level citations added;
 the pinned tree stated; B1's 6 points given their run; §2.2's queue scoped
-to the window lines; 1.7 ms; attempt 6's M-3 — "whether or not USED" in
-§1 — is in the proof and was missing from this prose); attempt 8 FAIL on
+to the window lines; 1.7 ms); attempt 8 FAIL on
 revision 8 (2 B / 2 C / 4 M, all applied — the two header citations
 restored to the pinned tree's lines (`:2852–2854` the lifetime, `:2861–2867`
 the struct): attempt 7's C-2 had read HEAD, where R0496 shifted the header
 +16, and the session applied it without re-checking at `4b296ab5`; the
 section mirror swept, not enumerated (R0490 §3.5/§5, R0487 §5.3, exec
 Sec. 6/6.1 added); the header's shift stated; §1's source-less clause
-qualified with USED; two wording nits); attempt 9 pending on revision 9.
+qualified with USED; two wording nits); attempt 9 FAIL on revision 9 (1 B /
+3 C / 5 M, all applied — the pinned-tree paragraph had mapped
+`am_chipset.c` as "+1 above 883" when the blitter band is +3 and the gate
+comment +6: restated as measured bands with the rule "re-check at the
+pinned tree"; the one-word figure sourced (R0493 `:83`); R0490's quotation
+`:588–589`; the header's own bands; `blt_pt[0]`'s advance in I2's line
+clause; the queue's bound is the 256 window lines; the cache-line constant
+left to the SMP release; R0493's `:89–90`/`:247–248`); attempt 10 pending
+on revision 10.
 
 ## Status
 
-Revision 9 written 2026-09-23 after attempt 8; attempt 9 pending.
+Revision 10 written 2026-09-24 after attempt 9; attempt 10 pending.
