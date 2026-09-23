@@ -10,6 +10,7 @@ session.
 | **1** | **R0481** | Paula's countdown fast path — about a quarter of the machine's cost on a four-channel demo, removed with every bit of audio state proved identical | **`ratio=100` through the demo's frames 9250–10250**, where it read **87** |
 | **2** | **R0482** | a disk commit is one block write by LBA; no line per commit; the periodic write-back retired | **DONE on the board 2026-09-22**: `ratio=100` through 16 commits, `wt_failures=0`. **One thing left:** the FIRST commit cost 333 ms — the line now prints `wt_first_stop_us`, `wt_last_stop_us`, `wt_long_stops` to separate one slow first write from every write slow |
 | **3** | **R0483** | **the console no longer stops the machine to print**: a 378-byte status line was 32.8 ms of frozen machine every 5 s, draining 79 % of a 41 ms audio queue — **the gap you heard at `ratio=100`** | **no more five-second gap at `ratio=100`**, `tx_stalls=0`, and `lead_min5_us` on the D8 block no longer around −28,000 |
+| **6** | **R0488** | **interlace presentation** — a laced picture is woven into the 512 rows, one row per field line, and presented once per field pair (ADR-0058 A2, ratified 2026-09-23, option (b)) | **the demo's opening pictures stand still** (they "danced"); the rest of the demo and the status line unchanged; heaviest-phase `ratio` re-read (98). **A second boot** of the R-PO stage image: capacity ≥ 115 and busy+output ≥ 1.15×, expected unchanged within ±1 |
 | **5** | **R0489** | **the audio status window** — each 5 s status line now says what the fields INSIDE it did: `aw: fields= fill_min= rs_step=a..b lead_min_us= late=` | **where you hear a gap at `ratio=100`**: `late > 0` = fields ran late inside the window (the catch-up); an `rs_step` range wider than 65,508–65,561 = the rate controller; `fill_min` near 0 = the ring |
 | **4** | **R0484** | **Denise's serializer step rewritten** — a third of Denise's time was the six-plane push loop; same state after every colour clock, proved by oracle, by 231 k forced cases and by a per-step hash of Denise over the demo and Workbench | **`ratio=100` at t=185–205s**: R0481 alone read **95** there; the host projects **~100, with no margin** — the number is the finding either way |
 
@@ -35,7 +36,7 @@ git pull
 cmake -B build-rpi4-kickstart -S src/hal/rpi4 \
       -DCMAKE_TOOLCHAIN_FILE="$(pwd)/tools/rpi4-baremetal.toolchain.cmake" \
       -DAMINDS_KICKSTART_ROM=/home/francesco/Amiga_ROM/Kickstart_v1.3_Rev_34.005_A500.rom \
-      -DAMINDS_IMAGE_NAME=r0489-bench \
+      -DAMINDS_IMAGE_NAME=r0490-bench \
       -DAMINDS_DISK_IMAGE=Wb13_1.adf
 cmake --build build-rpi4-kickstart -j4
 ```
@@ -43,7 +44,7 @@ cmake --build build-rpi4-kickstart -j4
 Copy `build-rpi4-kickstart/kernel8.img` to the card's FAT boot partition. The
 card keeps both diskettes in `/aminds/disks/` as it has them now.
 
-**The banner must read** `=== Aminds IMAGE: r0489-bench [... disk=Wb13_1.adf] ===`.
+**The banner must read** `=== Aminds IMAGE: r0490-bench [... disk=Wb13_1.adf] ===`.
 
 Bench, power, grounds: unchanged. Keyboard in the Pico. **Do not reflash the
 RP2040.**
@@ -86,6 +87,7 @@ seconds** — the heavy phase is at `t=185–205s`.
 | **D5** | does it LOOK and SOUND smooth? | yours alone to judge |
 | **D6** | **at `ratio=100` stretches (t=225s onward): is the five-second gap GONE?** | **this is R0483.** If a gap remains and lands every 5 s, note `tx_stalls` on the line; if it does not land on the 5-second clock, it is R-TX3 (pacing), not the console |
 | **D7** | on the D8 block at `t=60s`: `lead_min5_us` | **DONE 2026-09-22: −331 µs** |
+| **D9** | **the opening pictures of the demo (the first ~60 s), which danced on 2026-09-22: do they stand still?** (R0488) | **this is R-VID1.** Still = A2 works on the board. If they still move, say whether by one line at 50 Hz (as before) or differently. Also: does anything else in the demo look different from the last sitting? |
 | **D8** | **every status line's `aw:` block** (R0489). When you hear a gap or a crackle, note the `t=` of the next line and its `aw:` values | **this is R-AUD1.** `late > 0` in a window whose `ratio` says 100 = fields ran late inside it (the governor's catch-up, ADR-0052 A2); `rs_step` wider than 65,508–65,561 with `late = 0` = the rate controller's step; `fill_min` near 0 = the ring itself ran dry. Also note a window where you heard NOTHING wrong, as the control |
 
 **If D2 still reads below 100**, the number it reads is the finding: the
@@ -95,6 +97,29 @@ the per-period tail (`releases/R0484_Denise_Serializer_Step/docs/gate0_profile.m
 §4) — the next step would be structural, not arithmetic, and it is not started.
 
 ---
+
+### Step 3 — the second boot: the R-PO stage image (R0488's Gate 4, D4's bars)
+
+R0488 changed the shipped display sink, and the R-PO stage draws through it
+for its capacity and busy+output readings, so ADR-0058 D4's two bars are
+re-owed in form. Build the stage image from the same tree and boot it once:
+
+```sh
+cmake -B build-rpi4 -S src/hal/rpi4 \
+      -DCMAKE_TOOLCHAIN_FILE="$(pwd)/tools/rpi4-baremetal.toolchain.cmake" \
+      -DAMINDS_IMAGE_NAME=r0490-stage
+cmake --build build-rpi4 -j4
+```
+
+Copy `build-rpi4/kernel8.img` to the card in place of the Kickstart image,
+boot, let the stage run to its end (a few minutes), and paste the UART log.
+
+| # | look for | meaning |
+|---|---|---|
+| **S1** | the line `[R-PO+pacing] busy+output=… +pacing(capacity)=… paced(throttle ON)=…` | **capacity ≥ 115 and busy+output ≥ 1.15×** — expected **unchanged within ±1** from the last stage reading; a drop is R0488's to attribute before it freezes |
+| **S2** | `flip_resp` / `flip_yoff` on the stage's lines | unchanged (the stage's guests never set LACE, so the woven path is never taken there) |
+
+Then put the Kickstart image back on the card.
 
 ## 4. Outcome record
 

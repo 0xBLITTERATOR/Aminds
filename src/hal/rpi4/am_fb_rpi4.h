@@ -32,8 +32,8 @@
  * The framebuffer geometry requested from the firmware.
  *
  * R0461 (ADR-0058 D1/D3, RATIFIED 2026-09-12) REPLACED THE WHOLE LINE
- * AND FIELD with the standard PAL display WINDOW, doubled vertically:
- * 640 x 512. Until this release the request was 912 x 313 - every
+ * AND FIELD with the standard PAL display WINDOW, doubled vertically with
+ * LACE clear and woven under LACE (R0488, ADR-0058 A2): 640 x 512. Until this release the request was 912 x 313 - every
  * period Denise can emit and every line of the field, border and blank
  * included - because ADR-0044 D5 mapped units to columns directly. That
  * presented what the chip GENERATES; a PAL set presents what the window
@@ -42,11 +42,15 @@
  * The numbers are NOT spelled here. They are machine semantics, authored
  * once on the model side and consumed here
  * (AM_CHIPSET_PAL_STD_WINDOW_*, ADR-0058 D6.8). Horizontal is 1:1 - one
- * period, one column, nothing resampled. Vertical is x2 - each window
- * line drawn to two rows - which is what makes a lores pixel square
- * (two columns by two rows), the aspect Commodore published for PAL
- * lores, and is the only integer choice that neither invents nor
- * discards a pixel (ADR-0058 D2/D3).
+ * period, one column, nothing resampled. Vertical is x2 with LACE clear
+ * - each window line drawn to two rows - which is what makes a lores
+ * pixel square (two columns by two rows), the aspect Commodore published
+ * for PAL lores, and is the only integer choice that neither invents nor
+ * discards a pixel (ADR-0058 D2/D3); under LACE (R0488, ADR-0058 A2.D1)
+ * each field's line is drawn to ONE row, 2*(vpos-44) + parity, so the
+ * 512 rows hold a 512-line interlaced picture at x1 and a lores pixel is
+ * two columns by one row - the picture's own aspect, the pixel's shape
+ * changed.
  *
  * The firmware MAY return different geometry; the draw path clamps to
  * whatever am_fb_rpi4_init records, which is the VERIFY item (D4).
@@ -89,8 +93,10 @@ typedef struct am_fb_rpi4 {
      * firmware refuses 2x, double_buffered stays 0 and am_fb_rpi4_flip is a
      * no-op - the single-buffer fallback (D2 alternative B, recorded on the
      * UART). `back_parity` is the half fb_on_line draws into (0 = the low
-     * half, 1 = the high half at y = height); the governor toggles it each
-     * field and the flip presents the other half. Single-buffered runs leave
+     * half, 1 = the high half at y = height); the governor toggles it at
+     * each flip - every field with LACE clear, once per field PAIR under
+     * LACE (R0488, ADR-0058 A2.D3 option (b)) - and the flip presents the
+     * other half. Single-buffered runs leave
      * back_parity 0 and draw into the one buffer, as before this release.
      */
     uint32_t virt_height;      /* virtual height granted (2x physical wanted) */
@@ -110,6 +116,23 @@ typedef struct am_fb_rpi4 {
      * on the half already on screen would otherwise present stale data).
      */
     unsigned last_flip_parity;
+
+    /*
+     * R0488 (ADR-0058 Amendment A2, RATIFIED 2026-09-23): THE FIELD'S
+     * PARITY, handed to the sink once per field by the governor's per-field
+     * function (am_fb_rpi4_set_field), read from the timing's flop AFTER
+     * the wrap so it names the NEW field (A2.D2). `lace` = BPLCON0's LACE as
+     * the timing consulted it at the wrap; `field_parity` = 0 for the long
+     * field (LOF = 1, the odd field, the picture's line 1 - AHRM node0074/
+     * 005C/0069, F-IP1) and 1 for the short. With `lace` set fb_on_line puts
+     * a window line on ONE row, 2*(vpos-44) + field_parity - the weave; with
+     * it clear the line is doubled as ADR-0058 D3 says. am_fb_rpi4_init sets
+     * both to 0, so a draw path that never calls set_field (the R-PO stage's
+     * busy+output, +fb, +fb+audio and the bands stage, which have no
+     * governor) presents progressively, exactly as before this release.
+     */
+    unsigned lace;
+    unsigned field_parity;
 } am_fb_rpi4_t;
 
 /*
@@ -140,7 +163,9 @@ am_display_sink_t am_fb_rpi4_sink(am_fb_rpi4_t *fb);
 
 /*
  * R0444 (ADR-0052 D2), extended by R0456 (ADR-0052 Amendment A1.1):
- * present the field. FIRST, before any early return, cleans the `parity`
+ * present the field - or, under LACE, the woven PAIR the half holds
+ * (R0488, ADR-0058 A2.D3 option (b): the flip's unit is the half, one
+ * field or two). FIRST, before any early return, cleans the `parity`
  * half (or the one buffer in the single-buffer fallback) out of the ARM
  * D-cache to RAM - keyed on the `parity` ARGUMENT, never on
  * fb->back_parity, so every caller is correct by construction. THEN, and
@@ -158,6 +183,16 @@ am_display_sink_t am_fb_rpi4_sink(am_fb_rpi4_t *fb);
  * y = height). No-op (no clean, no record) if `fb` is NULL or not ready.
  */
 void am_fb_rpi4_flip(am_fb_rpi4_t *fb, unsigned parity);
+
+/*
+ * R0488 (ADR-0058 A2.D2): tell the sink which field is about to be drawn.
+ * `lace` is the timing's LACE flop as consulted at the wrap, `lof` its
+ * long-frame flop AFTER the wrap (1 = the long field). Called once per
+ * field by the governor before that field's window lines arrive; the
+ * window is lines 44..299, so the boundary read falls within one step of
+ * vpos 0 (C-IP2's one-step exposure). No-op if `fb` is NULL.
+ */
+void am_fb_rpi4_set_field(am_fb_rpi4_t *fb, unsigned lace, unsigned lof);
 
 /*
  * R0447 (boot 10): a hook the driver calls while it SPINS on the mailbox

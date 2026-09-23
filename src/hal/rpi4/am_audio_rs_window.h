@@ -23,7 +23,12 @@
  *
  *        q_dl = fill - lead_us * 55,441.5 / 1e6 pairs
  *
- *    The controller samples after the field's compute and its flip, so a
+ *    The controller samples after the field's compute and its flip -
+ *    under LACE, R0488 (ADR-0058 A2.D3 option (b)), the gated field has
+ *    no flip and no clean, so the sample falls EARLIER by that work and
+ *    raw `fill` (hence rs_step) alternates within the pair by up to ~21
+ *    units; q_dl does NOT move, the same delta entering the lead and
+ *    cancelling by construction below, so A3.5's zones stand - so a
  *    field that finishes late samples a queue that the PWM has drained
  *    further: 55.44 pairs per ms of lead, 35.5 rs_step units per ms
  *    (A3.1). q_dl removes that term by construction, so what is left is

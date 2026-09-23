@@ -61,7 +61,10 @@ typedef void (*am_display_line_fn)(void *ctx, const am_display_line_t *line);
  * field parity (even/odd interlace) and field length at the boundary is
  * NAMED as accepted ADR-0008-style rework (ADR-0044 D1, attempt-1 C5) -
  * if it does, on_frame gains those arguments then, not as a surprise
- * mid-implementation. NULL is allowed: a sink that does not care about
+ * mid-implementation. (R0488, ADR-0058 A2.D2: the rework was DECLINED -
+ * the field's parity reaches the sink through the HAL's own per-field
+ * hand-off, am_fb_rpi4_set_field, read from the timing's flop after the
+ * wrap; on_frame keeps its one argument.) NULL is allowed: a sink that does not care about
  * the field boundary leaves it NULL and the bus skips the call.
  */
 typedef void (*am_display_frame_fn)(void *ctx);

@@ -60,7 +60,8 @@
   32-bit XRGB8888 → 16-bit RGB565, and its VERIFY list gains D2's items)
   and **ADR-0044 D5** (the colour mapping: the 4→8 `c|c<<4` expansion →
   the 4→5 / 4→6 bit-replication expansion of D1). D5's geometry
-  (units→columns, vpos→rows, progressive), the host mock as the Gate 4
+  (units→columns, vpos→rows, progressive — *woven under LACE since R0488,
+  ADR-0058 A2, 2026-09-23*), the host mock as the Gate 4
   boundary instrument, and single-buffering + the deferrals (ADR-0044 D3)
   are **unchanged**. The board-agnostic boundary `am_display_sink.h` is
   **untouched** — this changes the Pi 4 framebuffer's own pixel format,

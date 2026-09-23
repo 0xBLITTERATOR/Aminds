@@ -62,41 +62,72 @@ Kickstart image (the pictures stand still; the demo's heaviest-phase ratio
 read again, 98 expected) and one boot of the R-PO stage image (capacity and
 busy+output, D4's bars, expected unchanged within ±1).
 
+## Gate 3 — DONE 2026-09-23 (option (b))
+
+- `src/hal/rpi4/am_fb_rpi4.{h,c}`: `lace` and `field_parity` in the sink's
+  state, set to 0 by `am_fb_rpi4_init`; `am_fb_rpi4_set_field(fb, lace,
+  lof)` (parity 0 for the long field); `fb_on_line` tests the field state
+  once per line and takes one of two loop bodies — woven (one row,
+  `2·(vpos−44) + parity`, the short-grant guard `top < height`, the short
+  line's black fill on that row) or doubled (unchanged). Comments at the
+  Amends' sites re-derived.
+- `src/hal/rpi4/main.c`: `gov_present_and_track` split into
+  `gov_present_gated(m)` — `set_field` from the timing's flop after the
+  wrap, then the flip and toggle every field with LACE clear and, under
+  LACE, only when the new field is the long one (A2.D3 (b)'s three cases) —
+  and the ungated elastic controller call; both governor variants pass the
+  machine; `gov_prime`'s idempotence comment re-derived on the invariant;
+  the three R-PO replicas' headers say why they keep the progressive
+  mapping.
+- In-place annotations, as the Amends list: ADR-0044 D1/D5/Future
+  implications, ADR-0049 `:63`, ADR-0052 D2/`:73`/A1/A1.1/A1.3(ii)/M1/A1.6,
+  ADR-0056 C-AD1/A3.1, `am_display_sink.h`, `am_fb_rpi4.h` (`:35–36`,
+  `:45–49`, `:91–94`, `:142–143`), `am_fb_rpi4.c:142`, `am_audio_rs_window.h`,
+  the latency ANNEX (`:62`, the sums, §5) and the reactivity ANNEX. ADR-0058's
+  own body: to be annotated at Gate 5 with the amendment's history move
+  (the Amends list is the index).
+- `releases/R0461_Display_Fidelity_Mapping/tests/host/test_display_window.c`
+  amended in place (the header, the two-row comment, the row-511 and the
+  square-pixel assertions now say "with LACE clear") — CLAUDE.md's one
+  permitted case.
+- **A2.D5 (i)** `tests/host/test_interlace_presentation.c` (CTest
+  `interlace_presentation`, the hosted-include pattern of R0442): 23 checks,
+  0 failures — both LACE states, both parities, the window's edges, the
+  short-grant guard both ways, the short line, the back half, the two
+  transitions, option (b)'s gating truth table, the init state. **Bites:**
+  three mutations (parity inverted / guard unamended / weave disabled)
+  caught with 15 / 5 / 10 failing lines. `tests/check_interlace_gating.sh`
+  binds the gate's one spelling in `main.c` to the test's truth table and
+  the sink's one per-line test (8 checks).
+- **A2.D5 (ii)** `tests/host/interlace_capture.c` (ROM and ADF as argv, not
+  in ctest): the real sink driven by the real machine over frames
+  2236–2247 with `set_field` at each boundary as the governor does —
+  `docs/host_interlace_capture_frames_2236_2247.txt`: the mapped 512 × 640
+  buffer's hash is **UNCHANGED from field to field** for all twelve fields
+  where the reference machine alternates every field, and its weave energy
+  is **1,302,948 raw = 76,644 in 12-bit units** — F-IP1's weave exactly,
+  not the inverse's 1,988,184 / 116,952.
+- The machine is untouched: `git diff --stat -- src/machine` is empty for
+  this release (the one `include/` change is the comment annotation at
+  `am_display_sink.h:60–64` the Amends name), so the per-step hash is
+  identical by construction.
+- Host `verify` (fresh Release build): **rc=0, 29,599 `[PASS]`, 0 `[FAIL]`**
+  (+31 over R0489: the test's 23 and the check's 8). Cross: Kickstart image
+  `kernel8.img` **896,900 bytes** (+224 over R0489), R-PO stage image
+  **623,892 bytes**; `tools/check_rpi4_boot_image.sh` 40 PASS / 0 FAIL on
+  both.
+
+## Gate 4 — the board (Francesco), one sitting, two boots
+
+Per A2.D5 and the Amends: (1) the Kickstart image with the demo — the
+opening pictures stand still; the rest of the demo unchanged; the status
+line's fields unchanged; the heaviest phase's `ratio` re-read (98 at
+R0484); (2) the R-PO stage image — capacity ≥ 115 and busy+output ≥ 1.15×,
+expected unchanged within ±1 (the per-line `lace` test runs on that
+workload too). `NEXT_BENCH_SITTING.md` row 6.
+
 ## Status
 
-ADR-0058 A2 drafted; revision 21 after nineteen blind Gate 2 FAILs and one PASS WITH CONDITIONS (2 B / 8 C /
-5 M; 3 B / 6 C / 8 M; 3 B / 5 C / 4 M; 2 B / 4 C / 5 M; 2 B / 5 C / 3 M;
-1 B / 4 C / 3 M; 2 B / 4 C / 3 M; 2 B / 6 C / 4 M; 1 B / 2 C / 3 M; 1 B /
-2 C / 4 M; 3 B / 2 C / 5 M; 1 B / 5 C / 6 M; 1 B / 2 C / 6 M; 2 B / 1 C / 3 M; 2 B / 3 C / 1 M; 2 B / 2 C / 2 M; 2 B / 1 C / 1 M; 2 B / 2 C / 1 M; 2 B / 3 C / 3 M; attempt 20: 0 B / 1 C / 6 M), every finding verified at the source and applied; attempt 8's
-C-6 produced `docs/amends_sweep.md`, the sweep's scope and per-hit record;
-attempt 9's B-1 corrected A2.D3's rank-2 comparison (both options amend
-ADR-0052 — (a) an invariant, (b) a cadence); attempt 10's B-1 gave the
-sweep a cadence term family (35 hits, six of them amended, ADR-0056 C-AD1's
-A/V-offset estimate among them); attempt 11's B-1 corrected that estimate's
-direction (the offset closes for the long field and is asymmetric within
-the pair — not doubled), and its B-2/B-3 added a third family (ADR-0056
-A3.1's sample point, ADR-0052 M1's judder figure, the latency ANNEX).
-Attempt 12's B-1 corrected the `q_dl` statement (the gated field's missing
-work cancels in `q_dl` and shows in raw `fill`/`rs_step` only, so A3.5's
-zones stand) and its C-3 added a fourth class, derived aggregates (the
-ANNEX's sums). Attempt 13's B-1 corrected A2.D4's LACE 1→0 transient (the comb is against
-the short field of the pair before LAST, traced through the flip). Attempt 14's B-1 found that the R-PO stage draws through the shipped
-`fb_on_line` (not the replicas), so D4's capacity and RTF-3 bars are re-owed
-in form and read in the same sitting — one extra boot of the stage image;
-its B-2 added a fifth class (the ANNEXes' budget/objective). Attempt 15's B-1 found the ADR's own ratified header repeating the "does
-not draw through the shipped sink" claim (now in the Amends); its B-2 made
-A2.D2 state the sink's field state on the three R-PO paths and the bands
-stage that have no `on_field` (`am_fb_rpi4_init` sets `lace = 0`, parity 0);
-its C-3 fixed the `lace` test's placement (one per line, two loop bodies).
-Attempt 16 re-classified A2.D2 by governor rather than by drawing (seven
-draw paths, five flip paths — the two audio stages flip without drawing).
-Attempt 17 split a three-site gloss into three and added the seventh class
-— ADR-0052's tear-freeness statements, amended under option (a) only.
-Attempt 18 added the header twin `am_fb_rpi4.h:91–94` (a wrapped "each
-field" the line grep missed) and, under (a), A1.6's two triggers. Attempt 19 found D4 `:207–211` restating the header's R-PO premise (the
-ADR's own body now on the end-to-end list), option (a) silent on the
-single-buffer fallback (now stated), and no (a)-side residual (R-IP2
-added). **Attempt 20 returned PASS WITH CONDITIONS** (D7's fallback
-attributed to (b) alone; six minors); the condition and the minors are
-applied as revision 21, which is the revision handed to Francesco for
-ratification. **Gate 2 closed 2026-09-23.**
+Gate 3 done 2026-09-23; Gate 4 awaits Francesco's sitting; Gate 5 after it
+(D6.3 and ADR-0052 D6 C4 close, the amendment's attempt history moves to
+`docs/adr_history.md`).

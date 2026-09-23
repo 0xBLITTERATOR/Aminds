@@ -23,7 +23,10 @@ The governing requirement:
 This is measurable, not rhetorical: it is the budget annex's stretch
 objective — added end-to-end latency ≤ +10 ms (≈ half a PAL frame,
 under common perception thresholds) versus the measured A500+CRT
-baseline, verified button-to-photon at Gate 4 target validation.
+baseline, verified button-to-photon at Gate 4 target validation. *(For
+progressive content; laced content under ADR-0058 A2 option (b), R0488,
+2026-09-23, is presented per field pair and is out of this objective's
+reach by declaration — see the latency ANNEX §5.)*
 
 Everything here is a mechanism candidate: chosen by the owning
 release **by measurement**, never adopted because this annex names it

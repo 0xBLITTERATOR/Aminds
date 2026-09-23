@@ -353,7 +353,14 @@ into the PWM FIFO while it has room.
     at the field boundary, and the latency annex's display row gives
     "Tight double: +0–20 ms" (`ANNEX_Latency_Budget_Platform_Output.md:62`).
     So sound would trail the picture by roughly 22 ms, against roughly
-    17 ms today. ANNEX
+    17 ms today. *(2026-09-23, ADR-0058 A2 option (b), R0488: for LACED
+    content the long field's picture is presented about two fields, ≈ 40
+    ms, after it is drawn, so this offset — audio latency minus video
+    latency — is ≈ 2 ms for the long field and ≈ 22 ms for the short: an
+    asymmetry within each pair, not a uniform change. Disclosed, not
+    re-tuned: TARGET_FILL is a queue-depth target set for the progressive
+    case the R-PO stages measure; a laced-content A/V offset is a
+    Historical Validation observation, owner Platform Output.)* ANNEX
     §A.3
     ("the audio ring buffer's depth **is** the audio latency") and
     Manifest §21.4 ("must avoid introducing timing behavior that changes
@@ -1416,7 +1423,13 @@ modelled.**
 - **Where the controller samples.** It samples the whole queue once per
   field, in `gov_present_and_track`. That runs after the field's compute
   and its flip, and **before** the throttle wait (branch `main.c:600-606`,
-  `:646-652`).
+  `:646-652`). *(2026-09-23, ADR-0058 A2 option (b), R0488: under LACE the
+  gated field has no flip and no clean, so its sample falls earlier by that
+  work — raw `fill`, and with it `rs_step`, alternates within the pair by
+  up to ≈ 21 units at 25 Hz; `q_dl` does not move, the same delta entering
+  the lead with the same 55.44 pairs/ms and cancelling, so A3.5's zones
+  stand. The sample is still "inside `gov_present_and_track`": R0488 split
+  that function into a gated present and an ungated controller call.)*
 - **Why the sample moves with the field's lead.** At that instant the tap
   has produced audio up to the field's end in Amiga time, within one
   64-CCK tap. `gov_deadline` maps that instant to wall time, as the

@@ -59,17 +59,21 @@ Added latency **relative to the real machine**, per stage. PAL frame =
 | Physical input → event | USB HID @125 Hz: **+8 ms** | USB @1 kHz: **+1 ms**, or **GPIO-native: ~0** (§4.2) | both models |
 | Quantization at the deterministic event boundary | Per-frame: **+0–20 ms** | **Per-scanline: +0–64 µs** (§4.1) | both models |
 | Presentation publication (worker hand-off) | Whole frame: **+20 ms** | Per line-band: **+2–5 ms** | **multi-core only** — ~0 in single-core inline presentation |
-| Display buffering | Triple: **+20–40 ms** | Tight double: **+0–20 ms** | both models |
+| Display buffering | Triple: **+20–40 ms** | Tight double: **+0–20 ms** (*+0–40 ms for LACED content since ADR-0058 A2 option (b), R0488, 2026-09-23: a laced pair is presented together*) | both models |
 | Physical display | TV, no game mode: **+30–100 ms** | Gaming monitor / game mode: **+5–10 ms** | both models; outside project control, inside setup guidance |
 | 50 Hz mismatch handling | Rate conversion: ±1 frame jitter | Custom HDMI timing from machine VSYNC: **~0** | both models; §4.4 of the architecture |
 
 **Sums (added vs real A500):** lazy configuration **+80–190 ms** —
 ruinous, and perceptibly so; engineered configuration **+8–35 ms ≈
-+0.5–1.5 PAL frames**. Commonly reported perception thresholds for
++0.5–1.5 PAL frames** (*for laced content under ADR-0058 A2 (b): +8–55 ms,
+≈ 0.4–2.75 PAL frames by exact division — above the band's upper edge at
+the top of the range; 2026-09-23*). Commonly reported perception thresholds for
 added latency in direct manipulation cluster around **20–50 ms**
 (VERIFY: the literature varies by task and study; cite what the ADR
 relies on). The engineered configuration sits at or under the
-threshold: **achievable with discipline, not with heroics.**
+threshold: **achievable with discipline, not with heroics.** (*Stated for
+the progressive case; laced content under ADR-0058 A2 (b) exceeds it at
+the top of its range — see the row above; 2026-09-23.*)
 
 ## 4. Two design consequences the estimate exposes
 
@@ -130,6 +134,10 @@ follower algorithm; to be re-cited precisely by the ADR.)
 > **Proposed for the Platform Output ADR:** end-to-end input-to-photon
 > latency ≤ **(measured typical A500+CRT chain) + 25 ms** (one PAL
 > frame), stretch objective **+10 ms**; allocated per stage as in §3's
+> *(progressive content; for LACED content ADR-0058 A2 option (b) —
+> R0488, 2026-09-23 — presents a pair together, so the display-buffering
+> stage alone is +0–40 ms and this cap is exceeded at the top of its range;
+> a declared exception, not a re-budget)*
 > engineered column; measured button-to-photon at Bare-Metal Target
 > Validation; every overrun of the per-stage allocation **counted and
 > reported** under the architecture's §6.1 accounting, including when

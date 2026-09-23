@@ -1145,6 +1145,11 @@ target_include_directories(test_denise_serializer_step PRIVATE src/machine inclu
 # -I include put the sink and the aminds/ headers on the path.
 add_executable(test_colour_lut releases/R0442_Display_Colour_LUT/tests/host/test_colour_lut.c)
 target_include_directories(test_colour_lut PRIVATE src/hal/rpi4 include)
+# R0488 (ADR-0058 A2): the sink's row mapping under LACE, both parities, the
+# guards, the transitions and option (b)'s gating truth table - the same
+# hosted-include pattern as test_colour_lut.
+add_executable(test_interlace_presentation releases/R0488_Interlace_Presentation/tests/host/test_interlace_presentation.c)
+target_include_directories(test_interlace_presentation PRIVATE src/hal/rpi4 include)
 
 # --- R0454 the audio DMA chain - host adversarial unit (ADR-0056 D4/D5/D7) -----
 # test_colour_lut's pattern: compiles the Pi 4 TU am_pwm_dma_rpi4.c hosted
@@ -3022,6 +3027,7 @@ add_test(NAME collision_lut COMMAND test_collision_lut)
 add_test(NAME denise_hoists COMMAND test_denise_hoists)
 add_test(NAME denise_serializer_step COMMAND test_denise_serializer_step)
 add_test(NAME colour_lut COMMAND test_colour_lut)
+add_test(NAME interlace_presentation COMMAND test_interlace_presentation)
 add_test(NAME pwm_dma_chain COMMAND test_pwm_dma_chain)
 add_test(NAME audio_rs_window COMMAND test_audio_rs_window)
 add_test(NAME audio_status_window COMMAND test_audio_status_window)
@@ -3503,6 +3509,10 @@ add_custom_target(verify
     COMMAND $<TARGET_FILE:test_display_window>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0461 window single-spelling check - the four numbers live once, in am_chipset.h..."
     COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_display_window_spelling.sh
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0488 interlace presentation - the woven row mapping, the parities, the guards, the transitions, the gating of option b, ADR-0058 A2..."
+    COMMAND $<TARGET_FILE:test_interlace_presentation>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0488 gating single-spelling check - the flip gate is one predicate in main.c and in the test..."
+    COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_interlace_gating.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0463 EMMC2 block device - identification, divider, transactions, error path and wait hook against a fake controller..."
     COMMAND $<TARGET_FILE:test_sd_rpi4>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0463 SHA-256 - FIPS 180-4 against the NIST example values and sha256sum..."
@@ -3554,7 +3564,7 @@ add_custom_target(verify
     COMMAND ${CMAKE_COMMAND} -E echo "      tools/vecflat.py piped into build/am68k_vectors."
     WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
     COMMENT "Aminds acceptance checks: R0001 through the most recent frozen release. (R0401 replaced an enumeration of several hundred release identifiers that had stopped at R0355 and was wrong the moment any release froze - the exact defect class this release exists to eliminate. CORRECTNESS_CAMPAIGN_STATE.md is authoritative for what is frozen.)"
-    DEPENDS test_bus_trace test_chipset_slot_grid test_display_sink test_audio_sink test_collision_lut test_denise_hoists test_denise_serializer_step test_colour_lut test_pmu_arithmetic test_display_window test_sd_rpi4 test_sha256 test_storage_rpi4 test_storage_runs test_pwm_dma_chain test_audio_rs_window test_audio_status_window test_mcl68_suite test_machine_skeleton test_cpu_reset test_cpu_instruction_cycle
+    DEPENDS test_bus_trace test_chipset_slot_grid test_display_sink test_audio_sink test_collision_lut test_denise_hoists test_denise_serializer_step test_colour_lut test_interlace_presentation test_pmu_arithmetic test_display_window test_sd_rpi4 test_sha256 test_storage_rpi4 test_storage_runs test_pwm_dma_chain test_audio_rs_window test_audio_status_window test_mcl68_suite test_machine_skeleton test_cpu_reset test_cpu_instruction_cycle
             test_cpu_moveq test_cpu_clr test_cpu_not test_cpu_swap test_cpu_ext
             test_cpu_move test_cpu_add test_cpu_sub test_cpu_cmp test_cpu_and
             test_cpu_or test_cpu_eor test_cpu_bra test_cpu_bcc test_cpu_bsr_rts

@@ -72,7 +72,13 @@ D6 (R0444, the pacing release): the governor is about TIME, not interlace
 geometry, so it takes no interlace rows and no `on_frame` signature extension
 — the interlace-to-rows mapping moves to the Historical Boot milestone, with
 real interlaced software as its trigger. The sink boundary stays unchanged at
-R0444.)*
+R0444.)* *(Closed 2026-09-23 by ADR-0058 Amendment A2, R0488, ratified: the
+trigger fired — Capricorn One's interlaced pictures — and the mapping landed
+in the HAL: the field's parity reaches the sink once per field through
+`am_fb_rpi4_set_field`, read from the timing's flop after the wrap, and
+under LACE a line goes to ONE row, `2·(vpos − 44) + parity`. The `on_frame`
+signature extension named here as accepted rework was declined; `on_frame`
+keeps its one argument.)*
 
 The struct shape is the input bridge's (`am_input_bridge`'s
 callback-plus-context, ADR-0034 — a shape precedent only); the CALL-SITE
@@ -199,6 +205,9 @@ The host mock (D5) proves the model-side path with no hardware.
   not here — one field per draw). *(Re-deferred in place 2026-09-08 by
   ADR-0052 D6: the pacing release (R0444) takes no interlace rows — the
   mapping moves to Historical Boot; see the D1 annotation above.)*
+  *(2026-09-23, ADR-0058 A2, R0488: "progressive for now" is now
+  "progressive under LACE = 0, woven under LACE = 1" — see the D1
+  annotation.)*
   **Amended in place 2026-09-12 by ADR-0058 D1/D3 (R0461, ratified):
   the sink no longer presents the whole line and the whole field. It
   presents the standard PAL display WINDOW and nothing else — periods
@@ -206,7 +215,9 @@ The host mock (D5) proves the model-side path with no hardware.
   opens, not what Denise generates. Period `u` maps to column
   `u − 258` (1:1, nothing resampled) and each window line to TWO rows,
   `2·(vpos − 44)` and `+1`, which makes a lores pixel two columns by two
-  rows: square, the aspect Commodore published for PAL lores (44/44).
+  rows: square, the aspect Commodore published for PAL lores (44/44) —
+  *with LACE clear; under LACE (ADR-0058 A2, R0488, 2026-09-23) to the ONE
+  row `2·(vpos − 44) + parity`, two columns by one row*.
   Lines outside the window are dropped; a short line's unfillable
   columns are set to black (ADR-0052 C-PC1). The four numbers are
   authored once, on the machine side
@@ -297,4 +308,5 @@ measured (`attribution.md` §12) — recorded for the pacing release.
 - The audio sink (§21.4) and the input path (the latency annex) are the
   milestone's next boundaries behind this pattern.
 - Interlace fields reach framebuffer rows at the pacing release (this
-  release draws one field progressively).
+  release draws one field progressively). *(They reached them at R0488,
+  ADR-0058 A2, 2026-09-23, not at the pacing release — see D1.)*

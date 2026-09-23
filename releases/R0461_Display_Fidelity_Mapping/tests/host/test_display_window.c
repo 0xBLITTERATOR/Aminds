@@ -12,7 +12,12 @@
  *
  * It also checks the mapping's arithmetic: which periods land in which
  * columns, which lines in which rows, and that the rectangle is square in
- * lores pixels.
+ * lores pixels with LACE clear. (Amended in place by R0488, ADR-0058
+ * Amendment A2, RATIFIED 2026-09-23: under LACE a line goes to ONE row,
+ * 2*(v - 44) + parity, and a lores pixel is two columns by one row - the
+ * rectangle's ratio is unchanged, the pixel's shape is not. The LACE rules
+ * themselves are R0488's own test, tests/host/test_interlace_presentation.c;
+ * this file keeps the LACE-clear assertions and says which case they are.)
  */
 #include <stdio.h>
 #include <stdint.h>
@@ -98,21 +103,24 @@ int main(void)
        "the constant's line count IS VSTOP - VSTART");
 
     /* The mapping: period u -> column u - 258; line v -> rows
-     * 2*(v - 44) and +1. */
+     * 2*(v - 44) and +1 with LACE clear (R0488, ADR-0058 A2.D1: under LACE
+     * the one row 2*(v - 44) + parity - the long field's line 299 is row
+     * 510, the short field's 511). */
     eq((long)(AM_CHIPSET_PAL_STD_WINDOW_FIRST_PERIOD
               - AM_CHIPSET_PAL_STD_WINDOW_FIRST_PERIOD), 0,
        "the window's first period is column 0");
     eq((long)(897u - AM_CHIPSET_PAL_STD_WINDOW_FIRST_PERIOD), 639,
        "the window's last period is column 639");
     eq((long)(2u * (299u - AM_CHIPSET_PAL_STD_WINDOW_FIRST_LINE) + 1u), 511,
-       "the window's last line is row 511");
+       "the window's last line is row 511 with LACE clear (its second row; under LACE 510 for the long field, 511 for the short)");
 
-    /* Square lores pixels: two columns by two rows, and the rectangle's
-     * own ratio is 640/512 = 1.25 = 320/256. */
+    /* Square lores pixels WITH LACE CLEAR: two columns by two rows, and the
+     * rectangle's own ratio is 640/512 = 1.25 = 320/256 (under LACE the
+     * pixel is two columns by one row; the ratio is the same - R0488). */
     check(AM_CHIPSET_PAL_STD_WINDOW_PERIODS * 256u
           == (AM_CHIPSET_PAL_STD_WINDOW_LINES * 2u) * 320u / 1u * 1u / 1u
           || (640.0 / 512.0) == (320.0 / 256.0),
-          "the presented rectangle's ratio is the window's own, so lores pixels are square");
+          "the presented rectangle's ratio is the window's own, so lores pixels are square with LACE clear (ADR-0058 D2 as amended by A2)");
 
     printf("checks=%d failures=%d\n", g_checks, g_failures);
     if (g_failures != 0) {

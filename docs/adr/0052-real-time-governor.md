@@ -61,6 +61,16 @@ PAL display window, horizontally 1:1 and vertically doubled. Everything
 about the flip below is unchanged in KIND: still 2× height virtually
 (1,024 rows now), still one mailbox message, still zero copy. Only the
 sizes move, and the per-field clean's own figure with them (see A1.1).*
+*(Amended in place 2026-09-23 by ADR-0058 Amendment A2, R0488, ratified,
+option (b): "vertically doubled" holds with LACE clear; under LACE the 512
+rows are a WEAVE, each field's line on one row. And the flip's CADENCE is
+amended under LACE: the mailbox message and the clean run once per field
+PAIR — the half then holds a woven pair — so "one mailbox message per
+field" below, A1's per-field clean and A1.3(ii)'s "150 µs per field" are
+per present, and a present is per pair under LACE. Everything about WHAT a
+flip presents — A1.1's invariant, the clean before the post — is
+unchanged. The tear-freeness this decision buys (below, and M1) is kept:
+option (a), which would have traded it, was not chosen.)*
 
 Own-the-scan-out pairs with **double buffering** to remove the tearing the
 single-buffer free-running draw had. The buffer is **presented by a page flip,
@@ -70,7 +80,8 @@ offset" mailbox tag (0x00048009)** — the GPU's scan-out base moves; the ARM
 copies nothing. This is what meets the **≤ 0.03× cost mandate**: a CPU
 whole-frame copy would be ~1.14 MB/field × 50 Hz ≈ 57 MB/s on Core 0 (well over
 budget), and R0440 already proved a DRAM-staging DMA copy is a NET LOSS (bytes
-cross DRAM twice). The flip is O(1) — one mailbox message per field.
+cross DRAM twice). The flip is O(1) — one mailbox message per field
+(*per present; once per field pair under LACE — ADR-0058 A2, 2026-09-23*).
 
 **Tear at the flip:** to avoid the flip taking effect mid-scan, the governor
 issues it in the display's vertical-blank window when that is observable (the
@@ -86,6 +97,9 @@ for one) regardless of buffering — double buffering removes tearing, not the
 cadence beat. This does NOT affect time fidelity (the §7.3 priority; the model
 still advances at exact Amiga time) and is named here so it is not a surprise at
 Historical Boot; eliminating it would require lock-to-display, which D1 rejects.
+*(2026-09-23, ADR-0058 A2 option (b): laced content is presented at 25 Hz —
+60/25 = 2.4 refreshes per presentation, two or three — so its beat is 5 Hz;
+the 10 Hz figure is the progressive one.)*
 
 ### D3 — Elastic audio: a slow tracking controller, not a per-sample fixed resample (F-PG2, ANNEX §A.3)
 
@@ -327,7 +341,8 @@ annotated in place at Gate 3.
 1. **D2's present.** "present it with … (0x00048009)" now means: the flip
    cleans the half it presents, then posts the mailbox message (A1.1).
    **D2's "The flip is O(1)" no longer holds.** The present includes one
-   clean of 1,141,824 bytes, 17,841 cache lines at 64 bytes per field.
+   clean of 1,141,824 bytes, 17,841 cache lines at 64 bytes per field
+   (*per present; under LACE one present per field pair — ADR-0058 A2*).
    *(2026-09-12, ADR-0058: 1,310,720 bytes, 20,480 lines, under the
    640 × 512 window. The statement's substance — the present is not
    O(1) — is unchanged.)*
@@ -382,7 +397,8 @@ it wrongly.)
   - `am_fb_rpi4_init` sets the virtual offset to 0 and re-sets the
     recorded parity to 0 to match, so the record survives every re-init.
 - **Audio during the clean.** Every 1,024 lines (64 KiB, 18 calls per
-  field) the clean calls the framebuffer driver's existing wait hook,
+  field — *per present; per field pair under LACE, ADR-0058 A2*) the clean
+  calls the framebuffer driver's existing wait hook,
   which the HAL sets to the audio drain (R0447).
   - ADR-0046 D5's 144 µs rule is **designed to hold**. That one 64 KiB
     clean of dirty lines takes under 144 µs is **read** on the target by
@@ -439,7 +455,8 @@ it wrongly.)
   - **(i) Capacity ≥ 115, binding.** This is RTF-3's fidelity floor, the
     purpose of D5.
   - **(ii) Overhead ≤ 0.03×, binding as well.** At boot 2's figures that
-    leaves ≈ 0.01×, about 150 µs per field, for the clean. It is read at
+    leaves ≈ 0.01×, about 150 µs per field (*per present; under LACE the
+    clean runs once per field pair — ADR-0058 A2*), for the clean. It is read at
     the printed line: the ratio is an integer, so ±1 is ±0.01×, and 0.03×
     passes while 0.04× fails.
 - **The clean's own share is attributed within one image, never across
@@ -583,6 +600,9 @@ it wrongly.)
     Its extent in MACHINE LINES, which is what the residual is really
     about, is unchanged; only the row count the eye sees doubles. The
     window crop also removes the border rows from the tear's reach.)*
+    *(2026-09-23, ADR-0058 A2: under LACE a line is ONE row, so the tear's
+    extent in rows equals its extent in machine lines there — the doubling
+    is the LACE-clear case.)*
     It likely went unseen because that phase's screens are uniform.
     *(R0458, ADR-0027 A1, shipped 2026-09-11: that step was CC-18's; the
     Kickstart boot's longest is now 248 CCK, about 1.1 lines, so this

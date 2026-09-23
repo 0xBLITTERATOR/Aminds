@@ -333,7 +333,9 @@ static void audio_run_end_cb(void *ctx)
 /* R-PO: a display sink that reads NOTHING (the bus still calls
  * am_chipset_display_line and this on_line, but no pixels are copied), to
  * split the framebuffer cost into the per-line hook+accessor vs the actual
- * per-window copy (R0461: 640 periods x 2 rows, not 912 x 1). */
+ * per-window copy (R0461: 640 periods x 2 rows, not 912 x 1; the R-PO
+ * stage runs its guests with LACE clear, so the shipped sink's woven path
+ * of R0488 is never taken here and the progressive figure stands). */
 static void nullfill_on_line(void *ctx, const am_display_line_t *line)
 {
     (void)ctx;
@@ -351,7 +353,14 @@ static void nullfill_on_frame(void *ctx)
  * emit wide stores. Coherency (a per-frame flush, or an uncached/DMA path) is
  * the display/pacing release's design choice; this measures the FILL cost, the
  * ~5.6% erosion's source. Does not touch the frozen R0436 sink. Writes the
- * corrected R-in-low-byte order (matches expand_12_to_xrgb8888). */
+ * corrected R-in-low-byte order (matches expand_12_to_xrgb8888).
+ * R0488 (ADR-0058 A2): this replica keeps the PROGRESSIVE mapping,
+ * `top = win_row * 2` and the double store, by decision - no R-PO guest
+ * sets BPLCON0's LACE bit (guest_image_busy.h writes $1200, the others
+ * touch no $DFF1xx), so the woven path the shipped fb_on_line gained is
+ * never taken on this stage's workload, and its cost figures (ADR-0056
+ * D8.6's +lut+audio bar) stay comparable. The replica residual
+ * (PLATFORM_INPUT_MILESTONE_STATE.md) recorded its trigger as fired. */
 static void efficient_on_line(void *ctx, const am_display_line_t *line)
 {
     am_fb_rpi4_t *fb = (am_fb_rpi4_t *)ctx;
@@ -434,6 +443,8 @@ static void fill_rpo_lut(void)
                        | ((b | (b << 4)) << 16);
     }
 }
+/* R0488 (ADR-0058 A2): progressive mapping kept by decision, as in
+ * efficient_on_line above - the R-PO guests never set LACE. */
 static void lut_on_line(void *ctx, const am_display_line_t *line)
 {
     am_fb_rpi4_t *fb = (am_fb_rpi4_t *)ctx;
@@ -1020,16 +1031,45 @@ static uint64_t gov_deadline(uint64_t cck_now)
          + ((cck_now - g_gov.cck0) * g_gov.freq) / (uint64_t)AM_TIMING_CCK_HZ_PAL;
 }
 
-/* The per-field governor work common to both variants: present the field by
- * the zero-copy flip and swap the back-buffer parity, then run the elastic
- * audio controller once. */
-static void gov_present_and_track(void)
+/*
+ * The per-field governor work common to both variants, SPLIT in two by
+ * R0488 (ADR-0058 Amendment A2.D3 option (b), RATIFIED 2026-09-23):
+ *
+ *  1. gov_present_gated - hand the sink the NEW field's parity, read from
+ *     the timing's flop after the wrap (A2.D2: this runs in on_field, after
+ *     the step that crossed vpos 0, so `lof` already names the field about
+ *     to be drawn), then present by the zero-copy flip and swap the
+ *     back-buffer parity - EVERY field with LACE clear, exactly as R0444
+ *     did; with LACE set only when the new field is the LONG one, because
+ *     the back half then holds a complete pair (a long field at rows 0, 2,
+ *     4 ... and a short one at 1, 3, 5 ...) - the three cases of A2.D3 (b),
+ *     in full. The gated field (LACE set, new lof = 0) neither flips nor
+ *     toggles, so the short field lands in the same half as its partner.
+ *     ADR-0052 A1.1 is intact: nothing writes the half on screen. What (b)
+ *     amends is a CADENCE - D2's "one mailbox message per field" and A1's
+ *     per-field clean become once per pair under LACE.
+ *  2. the elastic audio controller, once per field, gated by nothing (its
+ *     sample point is unchanged - ADR-0056 A3.1's "inside
+ *     gov_present_and_track" still holds; the LEAD read in gov_field_paced
+ *     follows it as before).
+ */
+static void gov_present_gated(const am_machine_t *m)
 {
     unsigned p = g_fb.back_parity & 1u;
+    unsigned lace = (unsigned)(m->timing.lace & 1u);
+    unsigned lof = (unsigned)(m->timing.lof & 1u);
 
-    am_fb_rpi4_flip(&g_fb, p);        /* present the just-drawn buffer (D2) */
-    g_fb.back_parity = p ^ 1u;        /* draw the next field into the other  */
-    am_audio_rpi4_elastic_field(&g_audio);   /* slow tracking, once/field (D3) */
+    am_fb_rpi4_set_field(&g_fb, lace, lof);   /* A2.D2: before this field's window lines */
+    if (!lace || lof) {
+        am_fb_rpi4_flip(&g_fb, p);            /* present the just-drawn buffer, or pair (D2, A2.D3 b) */
+        g_fb.back_parity = p ^ 1u;            /* draw the next field into the other  */
+    }
+}
+
+static void gov_present_and_track(const am_machine_t *m)
+{
+    gov_present_gated(m);
+    am_audio_rpi4_elastic_field(&g_audio);   /* slow tracking, once/field (D3) - never gated */
 }
 
 #ifndef AMINDS_KICKSTART   /* R0449: its one user, the R-PO +pacing stage, is compiled out of the Kickstart image */
@@ -1046,7 +1086,7 @@ static void gov_field_measure(void *ctx)
     volatile uint64_t deadline = gov_deadline(m->timing.cck);
 
     (void)deadline;   /* computed to charge its cost; intentionally NOT waited */
-    gov_present_and_track();
+    gov_present_and_track(m);
 }
 #endif /* !AMINDS_KICKSTART */
 
@@ -1077,7 +1117,7 @@ static void gov_field_paced(void *ctx)
     uint64_t deadline = gov_deadline(m->timing.cck);
 
     gov_arm_instrument(m);
-    gov_present_and_track();
+    gov_present_and_track(m);
     {
         /* R0454 (ADR-0056 A3.5): this field's LEAD, read immediately after
          * the controller's sample inside gov_present_and_track - the
@@ -2202,10 +2242,17 @@ static void ks_field(void *ctx)
          * gov_prime() is the re-anchor the house already uses for a
          * mid-run discontinuity (ADR-0059 D3's D8 resume calls it and
          * nothing else). Its back_parity assignment is idempotent HERE
-         * by derivation, not by luck: gov_present_and_track has just
-         * flipped to p and left back_parity = p ^ 1, and gov_prime
-         * recomputes last_flip_parity ^ 1, which is the same p ^ 1 - so
-         * re-anchoring the clock cannot disturb the field being drawn.
+         * by derivation, not by luck: back_parity == last_flip_parity ^ 1
+         * is an INVARIANT of the presenting path - every flip records the
+         * half it presented and the toggle sets back_parity to its
+         * complement, and a field that does NOT flip (R0488, ADR-0058
+         * A2.D3 option (b): the gated short field under LACE) changes
+         * neither side of it - so gov_prime's recomputation of
+         * last_flip_parity ^ 1 yields the back_parity already in force,
+         * whether or not this boundary flipped, and re-anchoring the clock
+         * cannot disturb the field being drawn. (Re-derived by R0488: the
+         * earlier wording, "gov_present_and_track has just flipped to p",
+         * was a premise true of every field only while LACE was clear.)
          */
         gov_prime();
         am_kbd_model_reset(&g_kbd_model);

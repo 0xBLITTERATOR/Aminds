@@ -139,7 +139,9 @@ static uint32_t g_clean_stride = 64u;
  * cleans without invalidating - R0436's am_fb_rpi4_flush already
  * establishes this is the right op for a write-back mapping the GPU must
  * see). Bracketed by `dsb sy`. Calls the driver's wait hook every 1,024
- * lines (A1.1: "64 KiB, 18 calls per field" at the 64-byte stride) so a
+ * lines (A1.1: "64 KiB, 18 calls per field" at the 64-byte stride - per
+ * PRESENT; under LACE a present is once per field pair, R0488, ADR-0058
+ * A2.D3 option (b)) so a
  * stage with audio already running (the hook set to the drain, R0447)
  * keeps its FIFO fed during the clean instead of starving across it.
  * Shared by am_fb_rpi4_init's whole-allocation clear and am_fb_rpi4_flip's
@@ -369,6 +371,8 @@ int am_fb_rpi4_init(am_fb_rpi4_t *fb)
     fb->flip_resp = 0u;
     fb->flip_yoff = 0u;
     fb->last_flip_parity = 0u;
+    fb->lace = 0u;            /* R0488 (ADR-0058 A2.D2): progressive until a governor says otherwise */
+    fb->field_parity = 0u;
 
     /*
      * ATTEMPT 1 - set the mode and allocate in ONE property message, the
@@ -555,8 +559,9 @@ static uint32_t expand_12_to_xrgb8888(uint16_t c)
  * D3), tearing on scan-out by design. Geometry maps units -> columns and
  * the line's own vpos -> row (D5), clamped to the granted framebuffer so
  * a longer line or a taller field never writes out of bounds. Progressive
- * for now - interlace field alternation reaches rows at the pacing
- * release (D5).
+ * with LACE clear, woven with LACE set (R0488, ADR-0058 A2 - the field
+ * alternation reaches rows through am_fb_rpi4_set_field, once per field,
+ * from the governor; D5's "progressive for now" is closed).
  */
 static void fb_on_line(void *ctx, const am_display_line_t *line)
 {
@@ -568,19 +573,33 @@ static void fb_on_line(void *ctx, const am_display_line_t *line)
     uint32_t n;
     uint32_t win_row;
     uint32_t top;
+    unsigned woven;
 
     if (fb == NULL || !fb->ready || line == NULL) {
         return;
     }
     /*
+     * R0488 (ADR-0058 Amendment A2, RATIFIED 2026-09-23): ONE test per
+     * line, here, selecting the row rule and the loop bodies below - never
+     * a per-pixel predicate inside a store loop (A2's Amends: 256 tests a
+     * field against 1,280 stores a line on the LACE-clear workload the R-PO
+     * bars are read on). Under LACE a field's line goes to ONE row,
+     * 2*(vpos-44) + field_parity, and nothing is doubled: the 512-row
+     * buffer holds a 512-line picture at x1 (A2.D1). With LACE clear the
+     * line is doubled exactly as D3 says.
+     */
+    woven = fb->lace & 1u;
+    /*
      * R0461 (ADR-0058 D1/D3, RATIFIED 2026-09-12) - THE PRESENTED
      * RECTANGLE. Only the standard PAL display window is presented:
      * lines 44..299 and periods 258..897, the numbers spelled once, on
      * the machine side (AM_CHIPSET_PAL_STD_WINDOW_*). A line outside the
-     * window is dropped; inside it, period u goes to column u - 258 and
-     * the line to rows 2*(vpos - 44) and +1, which makes a lores pixel
-     * two columns by two rows - square, the aspect Commodore published
-     * for PAL lores.
+     * window is dropped; inside it, period u goes to column u - 258 and,
+     * with LACE clear, the line to rows 2*(vpos - 44) and +1, which makes
+     * a lores pixel two columns by two rows - square, the aspect Commodore
+     * published for PAL lores. With LACE set (R0488, ADR-0058 A2.D1) the
+     * line goes to the ONE row 2*(vpos - 44) + field_parity: two columns
+     * by one row, the interlaced picture's own aspect on the tube.
      */
     if (line->vpos < AM_CHIPSET_PAL_STD_WINDOW_FIRST_LINE) {
         return;
@@ -589,9 +608,9 @@ static void fb_on_line(void *ctx, const am_display_line_t *line)
     if (win_row >= AM_CHIPSET_PAL_STD_WINDOW_LINES) {
         return;   /* below the window */
     }
-    top = win_row * 2u;
-    if (top + 1u >= fb->height) {
-        return;   /* the firmware granted fewer rows than the window needs */
+    top = win_row * 2u + (woven ? (fb->field_parity & 1u) : 0u);
+    if (top + (woven ? 0u : 1u) >= fb->height) {
+        return;   /* the firmware granted fewer rows than the window needs (A2.D1's short-grant guard) */
     }
     /*
      * The columns this line can fill. A PAL line publishes 908 periods,
@@ -613,8 +632,12 @@ static void fb_on_line(void *ctx, const am_display_line_t *line)
     }
     /*
      * R0444 (ADR-0052 D2/§1.3): draw into the BACK buffer's half. When
-     * double-buffered the governor toggles back_parity each field, so the
-     * field is composed off-screen and presented by the flip; when single-
+     * double-buffered the governor toggles back_parity at each flip - every
+     * field with LACE clear, once per field PAIR with LACE set (R0488,
+     * ADR-0058 A2.D3 option (b): the gated field draws its parity rows into
+     * the same half as its partner, and the pair is presented together) -
+     * so a field, or a pair, is composed off-screen and presented by the
+     * flip; when single-
      * buffered back_parity is forced 0 and this is the one buffer, exactly
      * as before this release.
      */
@@ -624,6 +647,20 @@ static void fb_on_line(void *ctx, const am_display_line_t *line)
              : 0u;
     row = (volatile uint8_t *)fb->base + back_off
         + (uintptr_t)top * fb->pitch;
+    if (woven) {
+        /* R0488 (ADR-0058 A2.D1): the woven body - one row, one store. */
+        for (x = 0u; x < n; x++) {
+            uint32_t v = g_xrgb_lut[line->colour[x
+                            + AM_CHIPSET_PAL_STD_WINDOW_FIRST_PERIOD] & 0x0FFFu];
+
+            *(volatile uint32_t *)(row + (uintptr_t)x * 4u) = v;
+        }
+        /* A short line's unfillable columns: black (C-PC1), this row only. */
+        for (; x < AM_CHIPSET_PAL_STD_WINDOW_PERIODS && x < fb->width; x++) {
+            *(volatile uint32_t *)(row + (uintptr_t)x * 4u) = 0u;
+        }
+        return;
+    }
     row2 = row + fb->pitch;
     for (x = 0u; x < n; x++) {
         volatile uint32_t *px = (volatile uint32_t *)(row + (uintptr_t)x * 4u);
@@ -636,13 +673,25 @@ static void fb_on_line(void *ctx, const am_display_line_t *line)
                         + AM_CHIPSET_PAL_STD_WINDOW_FIRST_PERIOD] & 0x0FFFu];
 
         *px = v;
-        *(volatile uint32_t *)(row2 + (uintptr_t)x * 4u) = v;   /* D3: x2 */
+        *(volatile uint32_t *)(row2 + (uintptr_t)x * 4u) = v;   /* D3: x2 (LACE clear) */
     }
-    /* A short line's unfillable columns: black, not last-but-one field. */
+    /* A short line's unfillable columns: black, not last-but-one field
+     * (under LACE, the other field of the pair or the pair before last -
+     * the woven body above blacks its one row; A2's Amends). */
     for (; x < AM_CHIPSET_PAL_STD_WINDOW_PERIODS && x < fb->width; x++) {
         *(volatile uint32_t *)(row + (uintptr_t)x * 4u) = 0u;
         *(volatile uint32_t *)(row2 + (uintptr_t)x * 4u) = 0u;
     }
+}
+
+/* R0488 (ADR-0058 A2.D2): see am_fb_rpi4.h. Pure bookkeeping. */
+void am_fb_rpi4_set_field(am_fb_rpi4_t *fb, unsigned lace, unsigned lof)
+{
+    if (fb == NULL) {
+        return;
+    }
+    fb->lace = lace & 1u;
+    fb->field_parity = (lof & 1u) ? 0u : 1u;   /* the long field (LOF = 1) is the odd field, row parity 0 */
 }
 
 /*

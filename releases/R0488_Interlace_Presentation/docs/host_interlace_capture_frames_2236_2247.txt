@@ -1,0 +1,13 @@
+interlace_capture: the real fb_on_line, set_field at each field boundary as gov_present_gated does, one host buffer
+after field 2236 (lace=1 lof=1 parity=0): mapped-buffer hash 95f370ebad5ad0fe (first); weave energy raw=1302948 12-bit=76644
+after field 2237 (lace=1 lof=0 parity=1): mapped-buffer hash 95f370ebad5ad0fe UNCHANGED from the previous field; weave energy raw=1302948 12-bit=76644
+after field 2238 (lace=1 lof=1 parity=0): mapped-buffer hash 95f370ebad5ad0fe UNCHANGED from the previous field; weave energy raw=1302948 12-bit=76644
+after field 2239 (lace=1 lof=0 parity=1): mapped-buffer hash 95f370ebad5ad0fe UNCHANGED from the previous field; weave energy raw=1302948 12-bit=76644
+after field 2240 (lace=1 lof=1 parity=0): mapped-buffer hash 95f370ebad5ad0fe UNCHANGED from the previous field; weave energy raw=1302948 12-bit=76644
+after field 2241 (lace=1 lof=0 parity=1): mapped-buffer hash 95f370ebad5ad0fe UNCHANGED from the previous field; weave energy raw=1302948 12-bit=76644
+after field 2242 (lace=1 lof=1 parity=0): mapped-buffer hash 95f370ebad5ad0fe UNCHANGED from the previous field; weave energy raw=1302948 12-bit=76644
+after field 2243 (lace=1 lof=0 parity=1): mapped-buffer hash 95f370ebad5ad0fe UNCHANGED from the previous field; weave energy raw=1302948 12-bit=76644
+after field 2244 (lace=1 lof=1 parity=0): mapped-buffer hash 95f370ebad5ad0fe UNCHANGED from the previous field; weave energy raw=1302948 12-bit=76644
+after field 2245 (lace=1 lof=0 parity=1): mapped-buffer hash 95f370ebad5ad0fe UNCHANGED from the previous field; weave energy raw=1302948 12-bit=76644
+after field 2246 (lace=1 lof=1 parity=0): mapped-buffer hash 95f370ebad5ad0fe UNCHANGED from the previous field; weave energy raw=1302948 12-bit=76644
+after field 2247 (lace=1 lof=0 parity=1): mapped-buffer hash 95f370ebad5ad0fe UNCHANGED from the previous field; weave energy raw=1302948 12-bit=76644
