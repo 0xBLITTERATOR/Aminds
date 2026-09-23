@@ -1,0 +1,49 @@
+# Step 3 of NEXT_BENCH_SITTING.md — the R-PO stage image r0490-stage (R0488's Gate 4, ADR-0058 D4's
+# bars), run by Francesco on the physical Raspberry Pi 4, 2026-09-23. Transcribed verbatim from his
+# message (the R-PO and R-PO+pacing blocks; the bring-up stages above them passed as in Step 1:
+# R0375 3.23x, ipc_x100=198 l1d_refill=796729 l1d_miss_per_1k_x100=2).
+# Reading (session, 2026-09-23):
+#  - S1: busy+output=135 (>= 1.15x), +pacing(capacity)=132 (>= 115), paced(throttle ON)=100 —
+#    ADR-0058 D4's two bars MET; governor overhead 0.03x; flip readback resp=0x80000000 yoff=0 (S2).
+#  - The ladder MOVED since R0467's capture of 2026-09-17: none 135 -> 146 (flat x4, throttled=0),
+#    +hook 146, +fb 139 (-7), +fb+audio 135 (-4), capacity 132 (-3), paced 100. R0481 and R0484
+#    landed between the two captures; the machine alone is 8 % faster on the busy guest, the
+#    platform's three parts now 7 / 4 / 3 = 14 of 146 (9.6 %) against 6 / 3 / 3 = 12 of 135 (8.9 %).
+=== Aminds R-PO - Platform Output cost (RTF-3) ===
+[R0454 R-PO] audio delivery: DMA (mask=0x000037F5 ch=7 DMA-Lite DEBUG.LITE=1) self-test pacing=PASS refetch=not-run fallback=none quiesce_timeouts=0
+[R-PO] fb base=0x000000003E97A000 pitch=2560 640x512
+        [health before n0 (cold)] temp_mC=43779 throttled=0x00000000
+        [run] steps=26885971 cck=134784170 wall_ms=25926
+        [health after n0] temp_mC=46214 throttled=0x00000000
+        [run] steps=26885971 cck=134784170 wall_ms=25953
+        [health after +hook] temp_mC=48162 throttled=0x00000000
+        [run] steps=26885971 cck=134784170 wall_ms=25931
+        [run] steps=26885971 cck=134784170 wall_ms=27294
+        [run] steps=26885971 cck=134784170 wall_ms=25931
+        [run] steps=26885971 cck=134784170 wall_ms=28141
+        [run] steps=26885971 cck=134784170 wall_ms=25935
+        [run] steps=26885971 cck=134784170 wall_ms=27575
+        [run] steps=26885971 cck=134784170 wall_ms=28433
+        [run] steps=26885971 cck=134784170 wall_ms=25931
+[R-PO] EFFICIENT (inline) fill: +fbeff=137  +fbeff+audio=133 (vs none 146)
+        [run] steps=26885971 cck=134784170 wall_ms=27241
+        [run] steps=26885971 cck=134784170 wall_ms=28109
+        [run] steps=26885971 cck=134784170 wall_ms=25931
+[R-PO] R0442 colour LUT: +lut=139  +lut+audio=135 (vs none 146, vs +fbeff 137)
+        [health after n3 (end)] temp_mC=52546 throttled=0x00000000
+[R-PO] thermal control - none x4 (run order): 146 146 146 146
+[R-PO] config vs its PRECEDING none (thermal-matched):
+        +hook(no copy)=146 (vs none 146)   +fb=139 (vs none 146)   +fb+audio=135 (vs none 146)
+=== Aminds R-PO +pacing - Real-Time Governor capacity (ADR-0052 D5) ===
+[R-PO+pacing] fb 640x512 virt_h=1024 double_buffered=1
+        [run] steps=26885971 cck=134784170 wall_ms=28134
+        [pacing run] steps=26885971 cck=134784170 wall_ms=28723
+        [pacing run] steps=26885971 cck=134784170 wall_ms=37994
+[R-PO+pacing] busy+output=135  +pacing(capacity)=132  paced(throttle ON)=100  fifo_empty_drains=0 max_drain_gap_us=76
+        governor overhead = (busy+output) - capacity = 0.03x
+        elastic (PACED run only, R0447): drops=0 dups=0 ring_dropped=368 produced=2105634 drained=2109248 ring_fill_after_prints=142 underruns=0 rs_step=65512/65536
+        flip readback: resp=0x80000000 yoff=0
+[R0454 R-PO+pacing] D8 [prime, run end]: path=dma dma_hold_episodes=0 dma_late_links=0 min_fresh_segments=6 max_producer_gap_us=76
+        fifo_empty_seen=0 fifo_full_seen=0 ring_short=403701 rs_step_min=65421 rs_step_max=66847 rs_step_min5=65421 rs_step_max5=65623
+        rs_step_end=65512 rs_step_mean5=65517 lead_min5_us=2339 lead_at_step_min5_us=2339 lead_end_us=4880 q_dl_min5=1992 q_dl_max5=2169 q_dl_dmax5=3 q_dl_fields=1603 window_drops=0 dma_errors=0 dma_stalls=0 dma_fallbacks=0
+        final_fill=2048 (whole queue at run end; target 2304) PWM_STA(end)=0x00000600 [bit2 WERR1 bit3 RERR1 bit4 GAPO1 bit5 GAPO2 bit8 BERR]

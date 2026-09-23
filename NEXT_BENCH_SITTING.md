@@ -131,12 +131,14 @@ Then put the Kickstart image back on the card.
 | **W4 `wt_max_stop_us` =** | 181,042 | first commit; `wt_long_stops=4` (181 ms … 50.7 ms), later commits 2.7 ms |
 | **W5 `ratio=100` through the writes** | 96 / 93 during, 100 after | the long commits (t=125–130 s) |
 | W6 the entries survive power-off | | |
-| D1 swap without `refused` | | |
-| **D2 `ratio` at t=185–205s =** | | |
+| D1 swap without `refused` | DONE 2026-09-23 | `[R0479] inserted:` with no `refused` |
+| **D2 `ratio` at t=185–205s =** | not received | the log truncated at the demo's t=140 s; t=5–140 s all 100 |
 | D3 `ratio` at t=315s+ = | | |
-| D4 no `ratio` above 100 | | |
-| D5 smooth to eye and ear | | |
-| **D8 `aw:` reading** | first reading 2026-09-23 | idle gaps = late fields (−0.3 … −2 ms) in drive-seek and keyboard windows; write gaps = the stop itself (fill_min 419) |
+| D4 no `ratio` above 100 | t=5–140 s: none | |
+| D5 smooth to eye and ear | eye YES, ear NO | gaps at t=75–95 s and t=150–185 s (Francesco) |
+| **D8 `aw:` reading** | two readings 2026-09-23 | Workbench: idle gaps = late fields (−0.3 … −2 ms) in drive-seek and keyboard windows; write gaps = the stop itself. **The demo at t=75–95 s: every counter clean while the gaps are audible — the samples themselves, a model question** |
+| **D9 pictures still (R0488)** | DONE 2026-09-23 | "il video non balla più" |
+| **S1 stage image** | DONE 2026-09-23 | busy+output=135, capacity=132, paced=100; none 146 (was 135) |
 
 **Capture the whole UART session to a file.**
 
