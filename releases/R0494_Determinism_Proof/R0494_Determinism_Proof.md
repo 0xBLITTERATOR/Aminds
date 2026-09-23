@@ -17,7 +17,14 @@ can be measured on the host.
 
 ## Gate 0
 
-No new measurement: H argues from A–G's [D]/[M] properties. Sources cited
+No new measurement: H argues from A–G's [D]/[M] properties. **Code lines
+are cited against the tree at `4b296ab5` (= `b4145f57~1`, the last commit
+before R0496 changed `blt_tick` and inserted `blt_released` at
+`am_chipset.c:883`); at HEAD every `am_chipset.c` line above 883 is one
+higher, and R0496 changes nothing the proof relies on — `blt_released` and
+`blt_deny_count` are slot-stream state the proof already assigns to
+Core 0.** Sources cited by section: R0491 §0/§2/§3.1/§3.3/§3.8/§4.2–4.4,
+R0493 §2.1/§2.2/§2.4/§4, R0492 §2.2–2.4/§3, R0485 §3/§4, R0486 P1–P4/S1–S4/§4;
 by line: R0493 §2.1/§2.4/§4, R0492 §2.2–2.4/§3, R0491 §3.1/§3.3/§3.8/§4.3,
 R0490 `:243`, `:246`, `:348–352`, `:465–466`, `:503–508`, `:513–515`,
 `:551–560`, `:574–695`, `:585`, `:600–616`, `:666–672`, `:686–688`,
@@ -31,15 +38,15 @@ execution document `:662`, `:713–720`, `:1217–1220`, Sec. 7, 10, 13, 18.2,
 `:6868–6877`, `:6920–6925`, `:6934–6938`, `:6946–6956`, `:7002–7010`, `:7016`, `:7023–7027`,
 `:7043–7053`, `:7068–7086`, `:7097–7098`, `:7100–7107`, `:7116–7119`, `:7183–7184`, `:7193`,
 `:7208`, `:7210–7234`, `:7218–7221`, `:7249–7256`, `:7268–7273`, `:7280–7281`, `:7289–7294`, `:7299`, `:7339–7349`, `:861–867`,
-`:863`, `:865–883`; R0491 `:205–206`, `:683–687`; `main.c:1144`; R0493 `:90`, `:96–97`, `:157`, `:248`; `am_chipset.h:2861–2867`; ADR-0058 `:437`; `am_fb_rpi4.c:566`;
+`:863`, `:865–883`; R0491 `:205–206`, `:683–687`; `main.c:1144`; R0493 `:90`, `:96–97`, `:157`, `:248`; `am_chipset.h:1365`, `:2865–2867`, `:2874–2880`; `am_chipset.c:7196–7207`; ADR-0058 `:430–435`; R0467 `uart_rtf3_after.txt:211–226`; `am_fb_rpi4.c:566`;
 `am_audio_rpi4.h:98`; ADR-0056 C-AD1; `am_machine.c:163`, `:504`;
 `am_memory.c:886–903`; `boot.S:24–32`. Model in force: Fable, recorded.
 
 ## Gates 1–3 — the analysis
 
-`docs/determinism_proof.md`, revision 7 (revisions 1–6 failed attempts
-1–6, `docs/gate2_blind_review.md`). Citation pass (DTP-3, DTP-6, DTP-9)
-over revision 7: every line above re-read at HEAD on 2026-09-23 — and the
+`docs/determinism_proof.md`, revision 8 (revisions 1–7 failed attempts
+1–7, `docs/gate2_blind_review.md`). Citation pass (DTP-3, DTP-6, DTP-9)
+over revision 8: every line above re-read at `4b296ab5` on 2026-09-23 — and the
 list itself checked against the log's "applied" rows, after attempt 6
 found attempt 5's C-3 recorded as applied to this list while the list did
 not carry it (DTP-9's exact failure).
@@ -74,8 +81,14 @@ received attempt 5's C-3 (recorded as applied — DTP-9); the RAW row
 qualified as §0 is; the cost row's worst case restated as flush tests plus
 hand-offs against the B form as baseline; `blt_step_kind` placed outside
 the observation set; the self-modifying-code exclusion re-reasoned; the
-width also changes at reset); attempt 7 pending on revision 7.
+width also changes at reset); attempt 7 FAIL on revision 7 (1 B / 4 C / 6 M, all applied — the `blt_step_kind` clause attempt 6's C-4 had introduced
+contradicted `:7256` (a sourced blit's word 0, not a source-less step);
+the artifact's own header and the state file still said revision 6; two
+citations that did not carry their claims (`am_chipset.h:2861–2867` for the
+struct, ADR-0058 `:437` for 312/313); the section-level citations added;
+the pinned tree stated; B1's 6 points given their run; §2.2's queue scoped
+to the window lines; 1.7 ms); attempt 8 pending on revision 8.
 
 ## Status
 
-Revision 7 written 2026-09-23 after attempt 6; attempt 7 pending.
+Revision 8 written 2026-09-23 after attempt 7; attempt 8 pending.

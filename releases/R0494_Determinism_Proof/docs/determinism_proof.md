@@ -1,8 +1,11 @@
 # The determinism and synchronisation proof — the two supported candidates against the adversarial cases
 
-**DTP Research Release H (R0494), revision 6 — 2026-09-23** (revision 1
+**DTP Research Release H (R0494), revision 8 — 2026-09-23** (revision 1
 failed its blind review on 6 blocking findings, revision 2 on 7, revision
-3 on 4, revision 4 on 2, revision 5 on 4 — `blt_zero` missing from the
+3 on 4, revision 4 on 2, revision 5 on 4, revision 6 on 3 — §0's BZERO
+clause unscoped, the flip's poster, the citation list's unmade repair —
+revision 7 on 1 — a `blt_step_kind` clause that contradicted the line it
+cited; revision 5's own: `blt_zero` missing from the
 carried state; USEx/LINE read live too, only the slot sequence waits; the
 worker's record a subset of I2's state; the last word's one-slot flush — the continuation rule's closing clause wrong
 (only the USEx/LINE bits wait for the rebuild; the minterm, shifts, masks,
@@ -78,10 +81,12 @@ by BLTCMOD every pixel and self-overlaps only when BLTCMOD = 0) against its own 
 order, as a same-core run does by executing in order; (I2) at every flush
 clock Core 0 MATERIALISES the run to that clock exactly as the same-core
 deferred run would — the D words landed, `blt_zero` as the latch left it
-(it clears at the cycle's last slot whether or not USED, `am_chipset.c:6920–6925`:
-`index(D) + 1` slots before the word's write in a sourced area blit, one
-slot for the run's last word, the same slot as the write in line mode and
-in a source-less area blit), the pointers, `blt_b_hold`, `blt_fill_carry`
+(it clears at the word's datapath instant, whether or not USED,
+`am_chipset.c:6920–6925` — the cycle's last slot in a sourced area blit,
+`index(D) + 1` slots before the word's write, one slot for the run's last
+word; the D slot itself, the same slot as the write, in a source-less
+area blit whose datapath runs there, `:7249–7254`; and the pixel's own
+D slot in line mode), the pointers, `blt_b_hold`, `blt_fill_carry`
 and the whole carried per-word state I1 enumerates as the last step left
 them, the one latched-but-unwritten word suppressed at a restart or
 reset — adopting the worker's per-slot results if delivered to that
@@ -156,7 +161,9 @@ own clock, exactly the words the slots up to that clock have written and
 the flags (BBUSY, BZERO) as the slots up to that clock have left them.
 `blt_step_kind` — the per-clock observability scalar `blt_step` sets
 (`:7208`, downgraded to IDLE for a SING-suppressed dot `:7218–7221` and for
-a source-less step with no write `:7256`) — is OUTSIDE the observation set:
+a D slot that finds nothing pending — word 0 of any SOURCED blit,
+`:7196–7207`, `:7256`; a source-less blit computes in its D slot and always
+writes, `:7249–7254`) — is OUTSIDE the observation set:
 no machine participant reads it (the arbiter reads `blt_claimed`), it
 exists for the bus trace and the tests, and under the D form it describes
 the slot stream, which stays Core 0's, so it is the same value per clock
@@ -353,8 +360,12 @@ cases below. It is a design release's Gate 4, not this document's.
 **The construction** (R0493 §2.4; the execution document's Sec. 7, 18.2
 as R0491 read them). Core 0 publishes each Display Representation line at
 `hpos == 0` and copies it into a queue slot within its 64 µs lifetime
-(ADR-0037 C3 — the copy is Core 0's, ≈ 3.6 KB a line: `units` × (2 + 1 + 1)
-bytes, up to 912 × 4 = 3,648 B, `am_chipset.h:2861–2867` [C]); Core 1 drains the
+(ADR-0037 C3, the 64 µs lifetime at `am_chipset.h:2865–2867` — the copy is
+Core 0's, ≈ 3.6 KB a line: `units` × (2 + 1 + 1) bytes, up to 912 × 4 =
+3,648 B, the struct at `am_chipset.h:2874–2880` with `units` = 904/908/912
+and `AM_CHIPSET_DEN_LINE_PERIODS` 912 at `:1365` [C]; ONLY the window lines
+the draw stores are queued — 256 of the 312 published, R0491 B1, as §4's
+table counts them — the rest are published and dropped as today); Core 1 drains the
 queue into the framebuffer's back half (the 1,280 stores a window line,
 the LUT), cleans that half (ADR-0052 A1.1's rule, keyed on the parity it
 presents) and sets the per-half drawn-and-clean flag; **Core 0 posts the
@@ -380,14 +391,16 @@ presentations — with three clauses:
 - **The line clause.** C3's contract: the pointers are valid until the
   next line boundary. Core 0's copy into the queue must complete inside
   that window; it does today (the shipped `fb_on_line` finishes its
-  1,280 stores inside the line — B1 costs 6 points, not a stall), and a
+  1,280 stores inside the line — B1 costs 6 points, not a stall: R0491 §2's
+  ladder, `+fb` 129 against `+hook` 135 [M, board], R0467's after-capture
+  of 2026-09-17, `uart_rtf3_after.txt:211–226`), and a
   3.6 KB copy against the 1,280 stores it replaces on Core 0 is the
   design's measurement, not asserted here (§5).
   The queue's depth bounds how far Core 1 may lag: with N slots, Core 1
   may be up to N lines behind before Core 0 must either stall (never —
   Sec. 6.1) or drop a line (degrade output). A dropped line is a visible
   artefact; the depth is the design parameter and the field (312 lines; 313 in
-  the long field under LACE, ADR-0058 A2 `:437`) its natural upper bound. [D]
+  the long field under LACE, ADR-0058 A2 `:430–435`) its natural upper bound. [D]
 - **The flip clause.** A1.1: the flip presents only what is in RAM — the
   clean of the presented half precedes the post, and A1.1 ratifies that
   `am_fb_rpi4_flip` ITSELF cleans, keyed on its parity argument
@@ -486,7 +499,7 @@ not failed.
 | DMA contention | the audio DMA engine and the GPU's scan-out read DRAM the worker writes; ADR-0048's regression is the measured warning for a DMA-engine copy path (+fb 115 vs 117/118), attributed (not measured) to a synchronous drain and DRAM traffic — a core reader owes no drain IF the cluster is coherent at hand-over (Sec. 13's open precondition, `:1217–1220`) but the DRAM term stands | survives for exactness; the cost is the design's to beat, ADR-0048 the bar [M for the regression, E for the transfer] |
 | memory ownership changes | the line's lifetime: C3's 64 µs — Core 0's copy into the queue must complete inside it; the shipped `fb_on_line` already does more inside it | survives [D] |
 | pathological short temporal windows | LACE: the flip per field pair (ADR-0058 A2) — a missed half costs two fields, not one | survives for exactness; doubles the drop's visibility [D] |
-| insufficient temporal slack | a field is ≈ 20 ms and the queue can hold a field; Core 1's work per field is the movable part of the 12 busy-guest points of 135 — ≈ 10 of ≈ 125 on the real workload by R0491 §0's reciprocal [I] — ≈ 1.6 ms of a 20 ms field at the converted ≈ 10.4 of 125.4 (1.78 ms at 12 of 135), less for the movable part [I] | survives; the drop RATE needs a released core (§4) |
+| insufficient temporal slack | a field is ≈ 20 ms and the queue can hold a field; Core 1's work per field is the movable part of the 12 busy-guest points of 135 — ≈ 10 of ≈ 125 on the real workload by R0491 §0's reciprocal [I] — ≈ 1.7 ms of a 20 ms field at the converted ≈ 10.4 of 125.4 (1.66 ms; 1.78 ms at 12 of 135), less for the movable part [I] | survives; the drop RATE needs a released core (§4) |
 | HAL-induced synchronisation | the per-half completion flag (Core 1 → Core 0) and the queue's head/tail — two words, no lock, no wait on Core 0 | survives [D] |
 | cache/coherency, false sharing | the queue slots and the flag on their own cache lines; the framebuffer halves are already the GPU's and cleaned per half (A1.1) — the clean moves to Core 1 with the writes | survives on layout [D] |
 | cross-core communication overhead | one flag write per field, one queue slot per line (3.6 KB) — the queue copy is the cost, on Core 0, replacing the 1,280 stores | survives; the net on Core 0 is the design's measurement |
@@ -495,7 +508,7 @@ not failed.
 
 | candidate | hand-offs | joins | waits | locks | shared state | what is unmeasured |
 |---|---|---|---|---|---|---|
-| the blitter's D form | one per BLTSIZE (≈ 99 a frame on heavy) plus one per re-snapshot: item 2 (rate unmeasured, §3.4), item 5 (0.00 measured inside busy-at-both-ends steps, R0490 `:348–352`; the blind spot `:997–998`); item 6 (the gate closing — ≤ 89 in 1,000 frames on heavy, ≤ 895 in 2,000 on 4-plane, R0490 `:666–672`) needs no re-snapshot: a paused slot stream moves no input, only WHEN the results are needed | one per flush clock, all eight items: item 3 ≤ 195; item 4 = 99; item 1's D-range reads: on heavy none inside a pending run (minimum 36,756 clocks, R0490 `:243`, ≈ 96 mean blits later; 54 a frame inside a FRAME); on KS boot 14 in 1,000 frames within a line (`:246`), 2.8 a frame within ten lines and 49 within a frame — unresolved against a pending run; items 2, 5, 6 as in the hand-off column; item 7 none (the worker's own); item 8 at a reset only | none (Sec. 6.1: compute on a late worker) | none | the snapshot buffer (write-once per snapshot segment by Core 0, read by the worker), the result buffer (write-once by the worker, read by Core 0), one "delivered up to word N" counter | the per-join cost (F-D7 [H]; R0487 5.3's [E] 40–200 ns); the worker's wake-up from `wfe` (no figure); item 2's rate (§3.4); the late fraction |
+| the blitter's D form | one per BLTSIZE (≈ 99 a frame on heavy) plus one per re-snapshot: item 2 (rate unmeasured, §3.4), item 5 (0.00 measured inside busy-at-both-ends steps, R0490 `:348–352`; the blind spot `:997–998`); item 6 (the gate closing — ≤ 89 in 1,000 frames on heavy, ≤ 895 in 2,000 on 4-plane, R0490 `:666–672`) needs no re-snapshot: a paused slot stream moves no input, only WHEN the results are needed | one per flush clock, all eight items: item 3 ≤ 195; item 4 = 99; item 1's D-range reads: on heavy none inside a pending run for the PRINTED blt → bpl row (minimum 36,756 clocks, R0490 `:243`, ≈ 96 mean blits later; 54 a frame inside a FRAME; rows under 0.05 events a frame are omitted from R0490's table, `:237–238`, as §0 says); on KS boot 14 in 1,000 frames within a line (`:246`), 2.8 a frame within ten lines and 49 within a frame — unresolved against a pending run; items 2, 5, 6 as in the hand-off column; item 7 none (the worker's own); item 8 at a reset only | none (Sec. 6.1: compute on a late worker) | none | the snapshot buffer (write-once per snapshot segment by Core 0, read by the worker), the result buffer (write-once by the worker, read by Core 0), one "delivered up to word N" counter | the per-join cost (F-D7 [H]; R0487 5.3's [E] 40–200 ns); the worker's wake-up from `wfe` (no figure); item 2's rate (§3.4); the late fraction |
 | the presentation worker | one queue slot per window line the draw stores (256 of the 312 published, R0491 B1), one flag per field | none on the machine's side; Core 0 reads the flag at the field boundary | none (a missed half is a dropped field, not a wait) | none | the line queue (N × 3.6 KB), the per-half flag, the ring (already) | the drop rate under load; the net Core 0 saving after the queue copy (ADR-0048's bar) |
 
 **Sec. 10 of the execution document** (R0491 §4.3's open point, handed to

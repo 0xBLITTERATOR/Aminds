@@ -176,3 +176,21 @@ before the edit was made, and the edit was never made; revision 7 makes it.
 
 Revision 7 committed for attempt 7.
 
+## Attempt 7 — revision 7 — FAIL (2026-09-23, blind Opus)
+
+| # | finding | verified at | applied in revision 8 |
+|---|---|---|---|
+| B-1 | §1's `blt_step_kind` clause said `:7256` downgrades "a source-less step with no write"; that `else` is a D slot with nothing pending — word 0 of a SOURCED blit (`:7196–7207`); a source-less blit computes in its D slot and always writes | `b4145f57~1` `:7244–7257` | restated |
+| C-1 | the artifact's header said revision 6 and omitted attempt 6; the state file's two rows said revision 6 | read | header → revision 8 with the history; state file rows updated |
+| C-2 | `am_chipset.h:2861–2867` cited for the per-line byte arithmetic; the struct is `:2874–2880`, 912 is `:1365` | read | recited; `:2865–2867` kept for the lifetime |
+| C-3 | ADR-0058 A2 `:437` cited for 312/313; the claim is `:430–435` | read | recited |
+| C-4 | the release document's Gate 0 list mirrors all 203 line citations but not the SECTIONS used (R0491 §0/§4.2/§4.4, R0493 §2.2, R0485 §3, R0486 S1–S4) | — | added |
+| M-1 | citations are against the pre-R0496 tree while the document said HEAD | `git show b4145f57~1` | the pinned commit stated in the Gate 0 paragraph, with the +1 shift and why R0496 changes nothing |
+| M-2 | "B1 costs 6 points" without provenance | R0491 §2 `:296–300`, `:322` | R0467's after-capture named |
+| M-3 | I2's BZERO lead clause "the cycle's last slot" contradicted by its own source-less exception | — | lead with the datapath instant |
+| M-4 | §2.2 queued every published line, §4 only the 256 window lines | — | §2.2 scoped |
+| M-5 | 10.4/125.4 × 20 ms = 1.66 → "≈ 1.7 ms" | arithmetic | corrected |
+| M-6 | §4's item-1 cell lacked §0's 0.05-events-a-frame qualifier | R0490 `:237–238` | carried |
+
+Revision 8 committed for attempt 8.
+
