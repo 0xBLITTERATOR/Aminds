@@ -539,3 +539,15 @@ named before `:60–64`, `:78`. M-3 `uart_rtf3_after.txt:8–9` listed. M-4
 the track state's §2 R-PERF1 pointer `:203` → `:205`.
 
 Revision 18 committed for attempt 18.
+
+## Attempt 18 — verdict PASS WITH CONDITIONS (on revision 18; the reviewer labelled one factual error "blocking" while passing — treated as a condition to apply AND as grounds for a confirming attempt 19)
+
+| id | finding | verified against | repair (revision 19) |
+|---|---|---|---|
+| B-1 | §4.4 called the console ring shared state "the PL011 drains" — Core 0 drains it itself (`uart0_tx_drain`) at B4/B8; no second agent | `uart0.c:174–183`, `:98` | restated: Core-0-private, listed for completeness |
+| C-1 | `am_machine_t` is 1,333,048 bytes today, not R0398's 1,310,928 | `main.c:188` | today's figure given [C], the exec doc's dated |
+| M-1 | the release document's exec-doc `:661` entry was still unannotated (recorded as done at attempt 17 — not done) | exec doc `:661` blank | annotated, verified by grep |
+| M-2 | "each measured or bounded" overstated B6's health round-trip — only R0447's flip figure (1,846 µs) exists as a proxy | `main.c:2785–2786` | stated |
+| M-3 | §0's B6 read list omitted `timing.frame` | `guest.c:944` | added |
+
+Revision 19 committed for the confirming attempt 19.

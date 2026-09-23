@@ -36,9 +36,10 @@ force: Fable, recorded.
 
 ## Gates 1–3 — the analysis
 
-`docs/hal_execution_boundary.md`, revision 18 (revisions 1–17 failed
-attempts 1–17, `docs/gate2_blind_review.md`). Citation pass (DTP-3,
-DTP-6) over revision 18 — the list below is cumulative by revision; an
+`docs/hal_execution_boundary.md`, revision 19 (revisions 1–17 failed
+attempts 1–17; revision 18 PASS WITH CONDITIONS at attempt 18, the
+conditions applied as revision 19 — `docs/gate2_blind_review.md`).
+Citation pass (DTP-3, DTP-6) over revision 19 — the list below is cumulative by revision; an
 entry superseded by a later revision is struck there, not here —
 every line re-read at HEAD on 2026-09-23: `boot.S:24–32`, `:88`;
 `guest.c:340–345`, `:737`, `:826`, `:850–854`, `:915`, `:930`; `main.c:1014`,
@@ -100,7 +101,8 @@ execution document `:666`, `:670`, `:708`, `:1003`;
 `main.c:2285`, `:2955` (the guard span; omitted from this list at
 revision 16); added at revision 17: `R0471…/docs/research_gate0.md:215–225`;
 `R0490…/docs/chipdep_ks_boot.txt:89`; the execution document `:998–1005`; added at revision 18:
-`uart_rtf3_after.txt:8–9`; `R0445…/docs/gate4_result.md:16`.
+`uart_rtf3_after.txt:8–9`; `R0445…/docs/gate4_result.md:16`; added at
+revision 19: `uart0.c:112–118`, `:174–183`; `main.c:188`, `:2785–2786`.
 
 ## Gate 2 — blind review
 
@@ -155,9 +157,12 @@ record excludes from the Kickstart stage; I had called it "the Kickstart
 boot's"); attempt 17 FAIL on revision 17 (1 B / 2 C / 4 M, all applied — the
 STOP-share withdrawal had not reached the DTP-7 row; R0471's 906,800
 steps/s mixes the R0375 stage's step count with the busy guest's wall
-time, flagged, the figure standing to 0.1 %); attempt 18 pending on
-revision 18.
+time, flagged, the figure standing to 0.1 %); attempt 18 PASS WITH CONDITIONS on revision 18 (one factual error the
+reviewer labelled blocking but did not fail on — the console ring named
+the PL011 as its consumer; it is Core-0-private — plus one condition and
+three minors, all applied as revision 19); attempt 19 run on revision 19
+to confirm, because a "blocking" label stood in the passing report.
 
 ## Status
 
-Revision 18 written 2026-09-23 after attempt 17; attempt 18 pending.
+Revision 19 written 2026-09-23 after attempt 18; confirmation attempt 19 pending.

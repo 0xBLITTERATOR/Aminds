@@ -1,8 +1,9 @@
 # The HAL and the execution boundary — what the platform layer does to the temporal ownership the machine model has
 
-**DTP Research Release E (R0491), revision 18 — 2026-09-23** (revision 1
+**DTP Research Release E (R0491), revision 19 — 2026-09-23** (revision 1
 failed its blind review on 7 blocking findings, revision 2 on 4,
-revision 3 on 3, revision 4 on 2, revision 5 on 2, revision 6 on 3, revision 7 on 3, revision 8 on 2, revision 9 on 2, revision 10 on 1, revision 11 on 2, revision 12 on 1, revision 13 on 3, revision 14 on 2, revision 15 on 1, revision 16 on 1, revision 17 on 1 —
+revision 3 on 3, revision 4 on 2, revision 5 on 2, revision 6 on 3, revision 7 on 3, revision 8 on 2, revision 9 on 2, revision 10 on 1, revision 11 on 2, revision 12 on 1, revision 13 on 3, revision 14 on 2, revision 15 on 1, revision 16 on 1, revision 17 on 1; revision 18 PASS WITH CONDITIONS, applied
+here —
 `docs/gate2_blind_review.md`; the largest reversed the release's one
 "LIMITS" verdict — the line ceiling on Denise's run is the machine
 model's, not the HAL's; revision 3 corrected the ladder's environment,
@@ -39,7 +40,9 @@ dropped; revision 17 re-attributed the 28,300/s drain figure to the R0446
 busy guest its own record names, and gave the Kickstart boot's rate from
 R0490's capture; revision 18 propagated attempt 16's STOP-share
 withdrawal to the register and flagged the inherited step-count mix in
-R0471's arithmetic). Model in force this
+R0471's arithmetic; revision 19 applied attempt 18's conditions — the
+console ring is Core-0-private, not shared state, and `am_machine_t` is
+1,333,048 bytes today). Model in force this
 session: Fable (read from the session, not assumed; a research release runs
 on the main session under the Gate Model Policy — recorded per rule 14).
 Evidence classes as the brief defines them: **[M]** measured (run named,
@@ -76,8 +79,9 @@ Aminds-architectural / execution (§8 G, "this distinction is mandatory").
 
 While a guest runs, the HAL crosses into or out of the machine at **four
 cadences**, and reads it at two more (the step — B5, one colour clock per step under STOP,
-§3.4 — and every 5 s of machine time, the status line's read of the PC,
-DMACON, BPLCON0, COLOR00, the disk counters and the drive's state, B6):
+§3.4 — and every 5 s of machine time, the status line's read of the frame
+counter, the PC, DMACON, BPLCON0, COLOR00, the disk counters and the
+drive's state, B6):
 the
 line (the display sink's `on_line`), 64 colour clocks (the audio sample),
 the field (the sink's `on_frame` at the wrap; the guest loop's `on_field`
@@ -654,15 +658,18 @@ the shape above and not otherwise.
 
 ### 4.4 Shared state, synchronisation, memory (brief §8 A–D, F) — as they stand [D, C]
 
-- **Shared state today:** one `am_machine_t` (1,310,928 bytes at R0398,
-  the execution document's Sec. 6 figure, `:673`), owned by Core 0, read by the sinks on Core 0; the
+- **Shared state today:** one `am_machine_t`, 1,333,048 bytes today (`main.c:188`'s
+  `_Static_assert`) [C] — 1,310,928 at R0398 is the figure the execution
+  document's Sec. 6 snapshot argument uses (`:673`), owned by Core 0, read by the sinks on Core 0; the
   framebuffer (640 × 512 × 4 × 2 halves — the GPU's scan-out reads it, the
   one consumer on another agent, coherent by the explicit clean at each
   present, ADR-0052 A1.1); the audio output queue (the 4,096-pair ring
   Core 0 writes and the drain reads, the DMA chain's segments the drain
   writes and the DMA engine reads — coherent by R0454's segment
-  discipline); the console's transmit ring (Core 0 writes, the PL011
-  drains); the diskette medium `g_disk_medium` (`main.c:1274`, handed to
+  discipline); the console's transmit ring (`uart0.c:112–118`) — Core 0 writes it
+  and Core 0 drains it into the PL011's own FIFO at B4 and B8
+  (`uart0_tx_drain`, `uart0.c:174–183`): NO second agent, listed for
+  completeness and not as shared state; the diskette medium `g_disk_medium` (`main.c:1274`, handed to
   the drive model at `:1621` — the model writes decoded tracks into it,
   the HAL reads it every field against `g_disk_shadow`, `:1399`, `:1983`,
   `:2003`; `AM_STORAGE_DD_BYTES` = 901,120 bytes each,
@@ -670,7 +677,9 @@ the shape above and not otherwise.
 - **Synchronisation points today:** the flip's clean and mailbox
   round-trip (B3), the status line's health mailbox round-trip (B6), the
   segment hand-off to the DMA chain (B4), the storage and disk-change stops
-  (B7) — each measured or bounded by its release, none a lock: there is one
+  (B7) — each measured or bounded by its release except B6's health
+  round-trip, whose only proxy in the record is R0447's flip round-trip,
+  "up to 1,846 µs" (`main.c:2785–2786`); none a lock: there is one
   core. The governor's throttle wait is a polling loop (`main.c:1136–1147`) and
   is the idle that holds time (ADR-0052 D1's pacing law).
 - **Memory behaviour** [M, board, for the PMU figure]: **the board** is
