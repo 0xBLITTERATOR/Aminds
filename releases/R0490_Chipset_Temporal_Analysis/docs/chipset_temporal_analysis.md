@@ -1,11 +1,12 @@
 # Chipset temporal analysis — Agnus, the DMA grid, the Copper, the sprites, the blitter, Paula, the CIAs, and how they couple
 
-**DTP Research Release D (R0490), revision 16 — 2026-09-23** (revisions
-1–15 failed their blind reviews on 7, 6, 5, 6, 5, 7, 3, 5, 6, 5, 2, 4, 3,
-3 and 1 blocking findings, `docs/gate2_blind_review.md`; the instrument
-and this text were revised each time — revision 16's instrument also
-prints which flag moved in each transition step, so that every interval
-in the text is derivable from a printed line). Model in force this
+**DTP Research Release D (R0490), revision 17 — 2026-09-23** (revisions
+1–16 failed their blind reviews on 7, 6, 5, 6, 5, 7, 3, 5, 6, 5, 2, 4, 3,
+3, 1 and 1 blocking findings, `docs/gate2_blind_review.md`; the instrument
+and this text were revised each time — revision 17's instrument prints
+the transition reads' joint column × flag table, the strided BLTSIZEs and
+the BZERO toggles hidden inside a BLTSIZE step, so that every interval and
+every mechanism statement in the text is derivable from a printed line). Model in force this
 session: Fable (read from the session, not assumed; the Gate Model Policy's
 default for a research release is the main session — recorded per rule 14).
 Evidence classes as the brief defines them: **[M]** measured (run named), **[C]** read from the code at the cited line (R0485's own extra class, kept where R0485's rows are quoted),
@@ -315,7 +316,7 @@ $096–$09E), rounded here to the nearest unit:
 
 | window | CPU register writes | Copper MOVEs (of which to < $080, CDANG-gated) | CPU register reads |
 |---|---|---|---|
-| heavy | **615** — blitter 600 (99.08 blits × 6 registers {BLTCON0, BLTAPTH/L, BLTDPTH/L, BLTSIZE} = 594.5, the rest 5.3 BLTCON1/AFWM/ALWM/AMOD/DMOD once a frame), audio 9, COLOR 2, INT/DMA 2, COP1LC 2 | 4 — BPL1/2PTH/L; 1 WAIT | **DMACONR 1,015**, VPOSR/VHPOSR 650 |
+| heavy | **615** — blitter 600 (99.08 blits × 6 registers {BLTCON0, BLTAPTH/L, BLTDPTH/L, BLTSIZE} = 594.5, the rest 5.3 BLTCON1/AFWM/ALWM/AMOD/DMOD once a frame), audio 9, COLOR 2, INT/DMA 2, COP1LC 2 | 4 — BPL1/2PTH/L; 1 WAIT | **DMACONR 1,015**, VPOSR/VHPOSR 649 |
 | 4-plane | 69 (68.7) — blitter 44, audio 9, COLOR 7, INT/DMA 8 (INTREQ $09C 7.2), COP1LC 1 | 14 — BPLPT 8, BPL1MOD/BPL2MOD 6; 3 WAIT | VPOSR/VHPOSR 613, INTREQR 6.7 |
 | intro | 18 (18.1) — audio 8 (8.3), BPLPT 8, INT/DMA 2 | 0; 1 WAIT | VPOSR 1 |
 | KS screen | 13 — INTENA $09A 8.6, INTREQ 1, POTGO 1, COP2LCH/L 2 | **54** — COLOR 21, sprite pointers 16, BPLPT 5, BPLCON0/1/2, DIWSTRT/STOP, DDFSTRT/STOP, BPL1/2MOD 11, COPJMP2 1; 6 WAIT; **none below $080** | 5 (VHPOSR, JOY0DAT, POTGOR, INTENAR, INTREQR, 1 each) |
@@ -338,11 +339,13 @@ step that changed `blt_busy` or `blt_zero`, which the classification can
 place at the wrong end, are **48.0 a frame on heavy** and 0.4 on KS boot;
 the instrument prints which column they landed in and which flag moved
 — on heavy **none in BZERO = 1, 5.2 a frame in BZERO = 0, 42.8 a frame in
-idle; by flag, 42.8 only `blt_busy`, 5.2 only `blt_zero`, 0.04 both** — so
-the BZERO = 1 column can only gain (48.2–96.2); the 5.2 `blt_zero`-only
-reads sit in steps busy at both ends and cannot be idle, so the idle column
-can only lose (75.6–118.4); and the BZERO = 0 column can do both
-(843–891); on KS boot all 0.4 landed in idle, all `blt_busy`-only). Writes to a blitter register ($040–$074) while a blit is in
+idle; and the joint column × flag table: the 5.2 in BZERO = 0 are all
+`blt_zero`-only steps, the 42.8 in idle are `blt_busy`-only (42.8) or both
+flags (0.04), none of the `blt_zero`-only reads landed idle** — so the
+BZERO = 1 column can only gain (48.2–96.2); a `blt_zero`-only step is busy
+at both ends by construction (`blt_zero` moves only while a blit runs), so
+the idle column can only lose (75.6–118.4); and the BZERO = 0 column can do
+both (843–891); on KS boot all 0.4 landed in idle, all `blt_busy`-only). Writes to a blitter register ($040–$074) while a blit is in
 progress: **by the CPU, inside a step busy at both ends, 0.00 a frame in
 every window; by the Copper, 0.00 a frame in every window — the Copper
 writes no blitter register at all in the five windows** (its MOVE targets
@@ -587,12 +590,16 @@ read at all after BZERO clears. The reads while BZERO = 1 are 48.2 a frame
 by the step-end classification; the instrument counts the reads made
 inside a step that changed `blt_busy` or `blt_zero` — the reads it can
 detect as misplaceable (a step in which a flag changed and changed back
-compares equal at both ends and is not counted; the instrument's "both
-flags moved" count — 39 reads on heavy — shows steps with more than one
-transition exist) — **48.0 a frame on
+compares equal at both ends and is not counted — and such steps are
+common: the instrument counts **67,067 of heavy's 99,084 BLTSIZE steps in
+which BZERO was set by BLTSIZE and cleared by the first non-zero word
+inside the same step**, which the endpoint comparison classifies as
+"only `blt_busy` changed"; the "both flags moved" steps, 39 reads, are
+blit starts — one event moving two flags, not two transitions) — **48.0 a
+frame on
 heavy** (47,973 of 1,014,772; 0.4 on KS boot), none of them binned as
 BZERO = 1, so the true BZERO = 1 count lies between 48.2 and 96.2 a frame,
-and item (3)'s rate is **at most ≈ 195 a frame** (96 + ≤ 99 blits) against
+and item (3)'s rate is **at most ≈ 195 a frame** (96.2 + 99.1 blits) against
 the 1,015 reads the software makes: **up to one in five** of the demo's
 DMACONR reads would flush a deferred blitter, the rest observe BBUSY
 only;
@@ -692,7 +699,7 @@ architectural rendering, the flush-or-log discipline)* — run-granular,
 same-core, exact under the flush set — and worth about 11–12 of the blitter's 14.3
 host points on the heavy phase [M: the named per-slot symbols sum to 11.3
 — `blt_area_word` 7.1, `blt_step` 2.2, `blt_minterm` 2.0 — and 14.3 − 2.7 =
-11.6 with the folded symbols]: the largest deferrable mass in the
+11.6 counting the group's smaller `blt_*` symbols; the table has no fold]: the largest deferrable mass in the
 machine after Denise's fill, which R0446 already took. Whether the same
 work can also run on another core (Class C, or D under a margin rule) is
 **[H]**: it turns on a join latency this track has not measured (F-D7) and
@@ -902,11 +909,15 @@ the main timeline and defers only the work per slot respects both.
 KS boot, 14 events in 1,000 frames inside a line (the 3 `amb` reads of §1
 are the blitter's own C fetches, not part of the race). A deferred blitter's exactness
 rule is flush-on-input with an address test against the pending range —
-cheap for an area blit, whose D range is contiguous and known at BLTSIZE;
-for line mode — which the one measured race is — the D writes walk
-`blt_pt[3]` by ±2 on a word crossing and by BLTCMOD on a vertical step
-(`:7072–7075`, `:7081–7084`, `:7105–7106`), so only a conservative bounding
-box is known at BLTSIZE and the test is against that.
+for an area blit the D set is a strided rectangle known at BLTSIZE — the
+pointer adds BLTDMOD at each row's last word (`:6946–6956`), and on the
+heavy phase **all 99,084 blits have BLTDMOD ≠ 0 with width and height above
+1** (66 of 1,144 on the boot), so the test is against a row-strided span
+or its bounding box, not a contiguous range; for line mode — which the one
+measured race is — the D writes walk `blt_pt[3]` by ±2 on a word crossing
+and by BLTCMOD on a vertical step (`:7072–7075`, `:7081–7084`,
+`:7105–7106`), so only a conservative bounding box is known at BLTSIZE and
+the test is against that.
 
 **F-D3 [M, step-end sampled].** *The DMACONR poll is the blitter's real
 frontier on the demo* — 1,015 reads a frame, ten a blit — **and 843–891

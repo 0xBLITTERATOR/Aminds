@@ -62,6 +62,9 @@ Research only; no `src/` change. Base commit `7c2b7987`.
   / source-less D-only / sourced with a padded cycle / other).
   Revision 16: the transition-step DMACONR reads also split by which flag
   moved in the step (only `blt_busy`, only `blt_zero`, both).
+  Revision 17: the joint column × flag table of those reads; BLTSIZE steps
+  whose blit has BLTDMOD ≠ 0 with width and height above 1; BLTSIZE steps
+  in which BZERO was set and cleared inside the same step.
   Inputs: the ROM at `/home/francesco/Amiga_ROM/Kickstart_v1.3_Rev_34.005_A500.rom`;
   the Workbench diskette at `/home/francesco/Amiga_Floppy/Wb13_1.adf`; the
   demo `Capricorn One (Cydonia).adf` in the session's scratch directory

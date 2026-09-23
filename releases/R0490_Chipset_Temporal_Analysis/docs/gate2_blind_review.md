@@ -349,3 +349,18 @@ flag kind, which the instrument now prints (42,756 / 5,178 / 39). C-2 the
 M-1 the release document's stacked "it adds" clauses replaced by a
 pointer to the README's per-revision list. M-2 the intro's reads "mostly
 words" (244 bytes a frame).
+
+## Attempt 16 — verdict FAIL (on revision 16; 113 citations checked; all five windows re-run bit-identical; six probes)
+
+### Blocking, confirmed and applied
+
+| id | finding | verified against | repair |
+|---|---|---|---|
+| B-1 | F-D2's "an area blit's D range is contiguous": every heavy blit has BLTDMOD ≠ 0 with width and height above 1 — a strided rectangle | `:6946–6956`; the instrument now counts strided BLTSIZEs: 99,084 of 99,084 | restated: a row-strided span or its bounding box |
+
+### Conditions and minors, all applied
+
+C-1 the joint column × flag table printed; the idle column's
+one-sidedness derived from it. C-2 the "39" are blit starts; the hidden
+case — BZERO set and cleared inside the BLTSIZE step — counted: 67,067 on
+heavy. M-1 649. M-2 96.2 + 99.1. M-3 "no fold".

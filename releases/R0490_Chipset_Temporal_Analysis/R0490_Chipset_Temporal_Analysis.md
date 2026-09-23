@@ -31,10 +31,10 @@ Gate Model Policy's common case (model in force: Fable, recorded).
 
 ## Gate 1–3 — the analysis
 
-`docs/chipset_temporal_analysis.md`, revision 16, with the five captures in
-`docs/chipdep_*.txt` (revision 16's instrument; `tools/README.md` names
+`docs/chipset_temporal_analysis.md`, revision 17, with the five captures in
+`docs/chipdep_*.txt` (revision 17's instrument; `tools/README.md` names
 every revision's additions, from the ambiguity handling of revision 2 to
-the transition-flag split of revision 16). **Citation pass (DTP-3):**
+the joint table and the BLTSIZE counters of revision 17). **Citation pass (DTP-3):**
 every line number in the current revision was re-read at HEAD on
 2026-09-23 before it went to review — `am_chipset.c:1070`, `:3297`,
 `:4794`, `:5188`, `:6690–6732`, `:6775–6796` (`:6782–6789`), `:6829`,
@@ -140,8 +140,13 @@ splits both, the text follows. Attempt 15 on revision 15: FAIL (1 B / 3 C
 one-sided interval and the "39 reads" rested on unprinted facts; F-D3's
 denominator; the release document's stacked "it adds" clauses). Revision
 16: the instrument prints the transition reads by flag; the text follows.
-Attempt 16 pending.
+Attempt 16 on revision 16: FAIL (1 B / 2 C / 3 M — an area blit's D set
+is strided, not contiguous, on every heavy blit; the idle column's
+one-sidedness needed the joint table; the "39" are blit starts, the hidden
+case being BZERO set and cleared inside a BLTSIZE step, 67,067 on heavy).
+Revision 17: the instrument prints all three; the text follows. Attempt 17
+pending.
 
 ## Status
 
-Revision 16 written 2026-09-23; blind review attempt 16 pending.
+Revision 17 written 2026-09-23; blind review attempt 17 pending.
