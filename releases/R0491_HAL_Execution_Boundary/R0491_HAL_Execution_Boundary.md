@@ -57,7 +57,7 @@ the R0490 captures' line 2; added at revision 3: `main.c:505–551`, `:1136`,
 `:142–143`, `:170–171`, `:281–282`, `:448`; R0485 `:293–294`,
 `host_profile_after_r0484.md:9–10`; R0486 `:54–55`, `:229–231`; R0490
 `:718`, `:788–790`; ADR-0046 `:93–96`; ADR-0052 `:457–459` (`:452` cited at revision 3, dropped since); the
-execution document `:661`, `:965`; `R0440…/gate2_review_attempt2.md:678`; added at revision 4:
+execution document `:661` (a blank line — superseded by `:662` at revision 4), `:965`; `R0440…/gate2_review_attempt2.md:678`; added at revision 4:
 `am_machine.c:406`; `guest.c:336–345`, `:911–912`; `main.c:1140–1143` (the call itself `:1144`),
 `:1832`, `:1936–1947`, `:2282`, `:3351–3352`; `am_bus.c:220–239`;
 `uart_rtf3_after.txt:7–8` (superseded: the capture's "program" wording is corrected by the code, revision 8/15); ADR-0059 `:1346–1348`, `:1385–1386`; R0487
