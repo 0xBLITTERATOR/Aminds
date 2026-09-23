@@ -96,7 +96,8 @@ different "double" or "312").
 | 318–322 | D7's `double_buffered == 0` bullet — "if the firmware refuses the doubled height … the flip becomes a no-op" | AMENDED — THIS is D7's fallback branch, which A2.D3 (b) says "gains that sentence" (the gated field on the single-buffer path shows a partially evicted picture); rev 9–10 had this row and the next swapped (attempt 10 C-1) |
 | 330 | D7's BANDS-STAGE bullet "the rest are at doubled row height" | UNAFFECTED — the bands stage writes COLOR00 only (`main.c:2618`, `band = vpos*8/313`) and never sets LACE, so by the R-PO reasoning its doubled rows stand |
 | 338 | Alternatives "(A) Square pixels at 1 : 1 — adopted" | HISTORY — the alternatives as weighed at R0461 |
-| 371, 374 | Consequences "1.16× the writes", "one-to-two vertically" | AMENDED (rev 7) |
+| 373, 374–375 | Consequences "1.16× the writes", "one-to-two vertically" (at HEAD; `:371, :374` when first swept) | AMENDED (rev 7) |
+| 384–385 | Future implication "512 rows take a 512-line interlaced picture at ×1, with no change of shape" | AMENDED — a reading find (no term matches it), named in the Amends since rev 4; the row was missing here until rev 13 (attempt 12 C-2) |
 | 389 | "Ratify ADR-0058 revision 3 … square pixels" | HISTORY — the ratification record |
 
 ### ADR-0052
@@ -136,10 +137,11 @@ different "double" or "312").
 | am_fb_rpi4.c:582 | "two columns by two rows — square" | AMENDED — GATE 3 |
 | am_fb_rpi4.c:592 | `top = win_row * 2u;` | GATE 3 — becomes `2·win_row + parity` under LACE |
 | am_fb_rpi4.c:639 | the second store `/* D3: x2 */` | GATE 3 — skipped under LACE |
+| am_fb_rpi4.c:600–602 | the black-fill comment "would show the field-before-last's pixels, because this is the back buffer" — D3 `:158–162`'s shipped twin | AMENDED (rev 13) — restated per option with the ADR sentence (attempt 12 C-4) |
 | am_fb_rpi4.c:641–644 | a short line's unfillable columns zeroed in `row` AND `row2` | GATE 3, by option: under (b) `row2` is skipped under LACE; under (a) the columns are blacked in BOTH halves at the parity row, or a short line shows the field-before-last's pixels in the presented half (the failure `:641`'s comment exists to prevent) |
 | main.c:1043 ff. | `gov_field_measure` calls the same `gov_present_and_track` | UNAFFECTED — the R-PO stages run guests with LACE clear, so the gated branch never fires there (the same reason D4's board reading is not re-owed) |
 | 0052:392 | "Without it, lines re-written every field …" (why the clean is needed) | UNAFFECTED in substance — under (b) the back half is rewritten across the pair and cleaned before its flip; the necessity stands |
-| main.c:336 | "R0461: 640 periods x 2 rows, not 912 x 1" (R-PO stage header) | AMENDED (rev 9) — the replica comment; keeps the progressive mapping, says so at Gate 3 |
+| main.c:333–336 | "R0461: 640 periods x 2 rows, not 912 x 1" — `nullfill_on_line`'s header, a third R-PO sink that copies nothing (mis-attributed to "the stage header" until rev 13) | AMENDED (rev 9) — a comment; the progressive figure stands for the R-PO stages |
 | main.c:382, 464 | the replicas' `top = win_row * 2u;` | AMENDED — unchanged by decision (no R-PO guest sets LACE); a comment at each |
 | main.c:2602 | "the 312/313-line PAL field" | UNAFFECTED — correct |
 | main.c:2156–2163 | `gov_prime` idempotence comment | AMENDED — re-derived under (b) |
@@ -198,7 +200,7 @@ UNAFFECTED; `include/aminds/am_engine_profile.h:6` "busy + physical output
 | 0052:392 | "lines re-written every field" | UNAFFECTED in substance (above) |
 | 0052:442 | "about 150 µs per field, for the clean" | AMENDED (rev 10) |
 | 0052:485 | "the per-field clean goes to A1.4(b)" | HISTORY — R0449's hand-off |
-| 0056:352–355 | C-AD1 "presented about one field (20 ms) after it is drawn … sound would trail the picture by roughly 22 ms" | AMENDED (rev 11, corrected rev 12) — under (b) the long field's picture latency is ≈ 40 ms, so the offset (audio − video) is ≈ 2 ms for it and ≈ 22 ms for the short field: asymmetric within the pair, not doubled; disclosed, not re-tuned; a Historical Validation observation with its trigger |
+| 0056:351–355 | C-AD1 "presented about one field (20 ms) after it is drawn … sound would trail the picture by roughly 22 ms" | AMENDED (rev 11, corrected rev 12) — under (b) the long field's picture latency is ≈ 40 ms, so the offset (audio − video) is ≈ 2 ms for it and ≈ 22 ms for the short field: asymmetric within the pair, not doubled; disclosed, not re-tuned; a Historical Validation observation with its trigger |
 | 0056:1138 | "the line clean at every field phase" (host model) | NOT RELEVANT — the audio ring model |
 | 0058:17–18, :186 | this ADR's header "A1.1 (the per-field clean …)" and D4's clean row | AMENDED — named in the Amends at rev 12; D4's clean row halves under (b) with LACE (rev 10) |
 | 0034:729 | "the full pin state of both ports on every field tick" | NOT RELEVANT — input |
@@ -215,15 +217,18 @@ UNAFFECTED; `include/aminds/am_engine_profile.h:6` "busy + physical output
 
 | line | text | disposition |
 |---|---|---|
-| 0056:1415–1418 | A3.1 "samples the whole queue once per field, in `gov_present_and_track`. That runs after the field's compute and its flip" | AMENDED (rev 12) — under (b) the sample lives in the split-off per-field function and the gated field has no flip; the lead alternates within the pair by the missing clean + round-trip (≈ 150–600 µs → ≈ 5–20 `rs_step` units at 35.5/ms, `0056:1429`), at 25 Hz on laced content; disclosed; trigger: R-AUD1's step-range instrument showing it |
+| 0056:1416–1418 | A3.1 "samples the whole queue once per field, in `gov_present_and_track`. That runs after the field's compute and its flip" | AMENDED (rev 12) — under (b) the sample lives in the split-off per-field function and the gated field has no flip; the lead alternates within the pair by the missing clean + round-trip (≈ 150–600 µs → ≈ 5–21 `rs_step` units at 35.5/ms, `0056:1429`), at 25 Hz on laced content, in raw `fill`/`rs_step` only (`q_dl` invariant); disclosed; trigger: R-AUD1's step-range instrument showing it |
 | 0056:1429, :1509, :536 | "35.5 units per ms" | UNAFFECTED — the sensitivity A2 uses to quantify the above |
-| src/hal/rpi4/am_audio_rs_window.h:26–29 | "The controller samples after the field's compute and its flip … q_dl removes that term by construction" | AMENDED (rev 12) — the shipped comment of A3.1's statement; under (b) the gated field has no flip, and `q_dl`'s lead correction removes the LATE-sampling term, not the missing-work term, which is what alternates; annotated at Gate 3 |
+| src/hal/rpi4/am_audio_rs_window.h:26–29 | "The controller samples after the field's compute and its flip … q_dl removes that term by construction" | AMENDED (rev 12, corrected rev 13) — the shipped comment of A3.1's statement; under (b) the gated field has no flip, so the sample is EARLIER by the missing work: raw `fill` and `rs_step` alternate (5–21 units), `q_dl` does not — the missing work is the late-sampling term with the opposite sign and cancels in `q_dl` by construction, so A3.5's `q_dl_dmax5` zones (`:31–35`) stand; rev 12 said the opposite (attempt 12 B-1); annotated at Gate 3 |
 | 0052:48 | D1 "makes the display's refresh (typically 60 Hz) the time authority" (lock-to-display, rejected) | UNAFFECTED |
 | 0024:732, am_sd_rpi4.h:510, state :186 | "flips the relation" (E-clock), an EMMC clock in Hz, an ADR-0034 ledger row | NOT RELEVANT |
-| (run) | the third family's grep over its scope returns 12 lines; the ones not listed here are the two A2 rows (`:113`, `:216`) and `0052:83–84` above | — |
+| 0058:136 | BT.601 "13.5 MHz for a 4:3 picture" | NOT RELEVANT — the sampling standard D2 cites |
+| state file :71, :74, :78, :241 | ledger rows (R0463, R0466, R0470, R0475) matching `Hz`/`refreshes` in other senses | NOT RELEVANT |
+| (run) | the third family's grep — its terms, the CADENCE family's filter words (`flip`, `clean`, `present`, `mailbox`, `toggle`, `back_parity`, `framebuffer`, `picture`, `drawn`) — over its scope returns 14 lines (rev 12 said 12); all 14 are in this table or are A2's own rows (`:113`, `:216`). Two rows above are READING finds, not term finds: `ANNEX:62` (no filter word on the line) and `0052:48` | — |
 | 0052:83–88 | M1 "50 Hz PAL fields on a ~60 Hz scan-out beats at 10 Hz (two refreshes, some for one)" | AMENDED (rev 12) — under (b) laced content is presented at 25 Hz: 2.4 refreshes, a 5 Hz beat; M1's figure is the progressive one |
 | 0052:89 ff. | D1 rejects lock-to-display | UNAFFECTED |
 | ANNEX_Latency_Budget_Platform_Output.md:62 | "Display buffering … Tight double: +0–20 ms" | AMENDED (rev 12) — +0–40 ms for laced content under (b); annotated in place at Gate 3 |
+| ANNEX_Latency_Budget_Platform_Output.md:66–68, :71–72 | the sums "+8–35 ms ≈ +0.5–1.5 PAL frames" and "sits at or under the threshold" | AMENDED (rev 13) — a fourth class, DERIVED AGGREGATES of an amended figure (attempt 12 C-3): +8–55 ms ≈ +0.5–2.75 PAL frames for laced content under (b), above the 20–50 ms band's top; annotated in place at Gate 3 |
 | ANNEX_Latency_Budget_Platform_Output.md (other rows) | quantisation, publication, physical display | UNAFFECTED — none depends on the flip's cadence |
 | 0058:328 | D7 "(`main.c:1072`, `band = vpos * 8 / 313`)" | stale citation in ratified text, found by this sweep: the expression is at `main.c:2618`; corrected in place at rev 12 with the reason (attempt 11 M-4) |
 | 0058:158–162 | D3's black-fill rationale "the back buffer holds the field-before-last's pixels" | AMENDED (rev 12) — LACE-clear reason; the rule stands |

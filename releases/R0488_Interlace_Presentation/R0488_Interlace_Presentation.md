@@ -30,7 +30,7 @@ both halves written, flip per field (amends ADR-0052 A1.1, an invariant) and
 (b) flip once per field pair (amends ADR-0052 D2/A1's per-field flip and
 clean cadence under LACE; A1.1 intact; 25 Hz for laced content) — (b)
 recommended**;
-LACE clear keeps today's doubling. **PROPOSED, revision 12, awaiting
+LACE clear keeps today's doubling. **PROPOSED, revision 13, awaiting
 Francesco's ratification (§6.3).**
 
 ## Gate 2 — blind review
@@ -60,10 +60,10 @@ stand still.
 
 ## Status
 
-ADR-0058 A2 drafted; revision 12 after eleven blind Gate 2 FAILs (2 B / 8 C /
+ADR-0058 A2 drafted; revision 13 after twelve blind Gate 2 FAILs (2 B / 8 C /
 5 M; 3 B / 6 C / 8 M; 3 B / 5 C / 4 M; 2 B / 4 C / 5 M; 2 B / 5 C / 3 M;
 1 B / 4 C / 3 M; 2 B / 4 C / 3 M; 2 B / 6 C / 4 M; 1 B / 2 C / 3 M; 1 B /
-2 C / 4 M; 3 B / 2 C / 5 M), every finding verified at the source and applied; attempt 8's
+2 C / 4 M; 3 B / 2 C / 5 M; 1 B / 5 C / 6 M), every finding verified at the source and applied; attempt 8's
 C-6 produced `docs/amends_sweep.md`, the sweep's scope and per-hit record;
 attempt 9's B-1 corrected A2.D3's rank-2 comparison (both options amend
 ADR-0052 — (a) an invariant, (b) a cadence); attempt 10's B-1 gave the
@@ -72,4 +72,7 @@ A/V-offset estimate among them); attempt 11's B-1 corrected that estimate's
 direction (the offset closes for the long field and is asymmetric within
 the pair — not doubled), and its B-2/B-3 added a third family (ADR-0056
 A3.1's sample point, ADR-0052 M1's judder figure, the latency ANNEX).
-Revision 12 is the one attempt 12 reviews.
+Attempt 12's B-1 corrected the `q_dl` statement (the gated field's missing
+work cancels in `q_dl` and shows in raw `fill`/`rs_step` only, so A3.5's
+zones stand) and its C-3 added a fourth class, derived aggregates (the
+ANNEX's sums). Revision 13 is the one attempt 13 reviews.

@@ -257,3 +257,23 @@ document's `:60–64`. M-2 the closing section's `:1023–1025`. M-3 the
 cadence count corrected to 35 with the two end-to-end finds named. M-4
 D7's stale `main.c:1072` corrected in place to `:2618` with the reason.
 M-5 D3 `:158–162`'s black-fill rationale added to the Amends.
+
+## Attempt 12 — verdict FAIL (on revision 12; 118 citations checked; the capture rebuilt and reproduced byte-for-byte; families 1 and 2 reproduced at 114 / 35, family 3 at 14 against a stated 12)
+
+### Blocking, confirmed and applied
+
+| id | finding | verified against | repair |
+|---|---|---|---|
+| B-1 | the Gate 3 annotation for `am_audio_rs_window.h:26–29` was false: an earlier sample raises raw `fill` by 55.44 pairs/ms AND the lead by the same Δt, so `q_dl = fill − lead·55.44` is invariant — the missing work IS the late-sampling term with the opposite sign; the alternation shows in raw `fill`/`rs_step` only, and A3.5's `q_dl_dmax5` zones (39 / 46 pairs) are unperturbed | `am_audio_rpi4.c:777–789`, `am_audio_rs_window.h:20–35`, `main.c:1080–1090` | the A3.1 item rewritten with the controller's arithmetic; the zones stated unperturbed; state rows `:111`/`:113` named for annotation |
+
+### Conditions and minors, all applied
+
+C-1 state rows `:111`/`:113` now named in the Amends. C-2 the Future-
+implications line `:384–385` given its row in the record. C-3 a fourth
+class — derived aggregates of an amended figure — the ANNEX's sums
+(`:66–68`, `:71–72`) amended for laced content under (b). C-4
+`am_fb_rpi4.c:600–602`, D3 `:158–162`'s shipped twin, in the Gate 3 list.
+C-5 family 3's count corrected to 14, its five unlisted hits dispositioned,
+its two reading finds marked. M-1 `0056:351–355`. M-2 `0056:1416–1418`.
+M-3 5–21 units. M-4 `:641–644` in the ADR's Gate 3 list. M-5 `main.c:333–336`
+attributed to `nullfill_on_line`. M-6 the Consequences row's line numbers.

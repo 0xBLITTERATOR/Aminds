@@ -401,10 +401,10 @@ choices of the platform layer, none of them machine behaviour.
 
 ## Amendment A2 (R0488) — Interlaced fields are woven into the 512 rows; Residual D6.3's trigger has fired
 
-> **PROPOSED 2026-09-22, revision 12 after eleven blind Gate 2 attempts (FAIL
+> **PROPOSED 2026-09-22, revision 13 after twelve blind Gate 2 attempts (FAIL
 > 2 B / 8 C / 5 M; 3 B / 6 C / 8 M; 3 B / 5 C / 4 M; 2 B / 4 C / 5 M; 2 B /
 > 5 C / 3 M; 1 B / 4 C / 3 M; 2 B / 4 C / 3 M; 2 B / 6 C / 4 M; 1 B / 2 C /
-> 3 M; 1 B / 2 C / 4 M; 3 B / 2 C / 5 M — all
+> 3 M; 1 B / 2 C / 4 M; 3 B / 2 C / 5 M; 1 B / 5 C / 6 M — all
 > verified and applied; the revision number is authoritative here and the
 > release document and R-VID1 repeat it).
 > Awaiting Francesco's ratification (§6.3), with ONE choice that is his
@@ -490,7 +490,7 @@ choices of the platform layer, none of them machine behaviour.
 > per field"* (`:384–385`, and the shipped comment quoting it,
 > `am_fb_rpi4.c:142`) and **A1.3(ii)** *"about 150 µs per field"* (`:442`) —
 > once per field pair under LACE (a cadence, A2.D3); **ADR-0056 C-AD1's
-> estimate** (`0056:352–355`, *"the picture itself is presented about one
+> estimate** (`0056:351–355`, *"As an ESTIMATE, the picture itself is presented about one
 > field (20 ms) after it is drawn … sound would trail the picture by roughly
 > 22 ms"* — its arithmetic is offset = audio latency − video latency,
 > 41.6 − 20): under (b) with LACE the long field is presented about two
@@ -505,29 +505,49 @@ choices of the platform layer, none of them machine behaviour.
 > latency, set for the progressive case the R-PO stages measure; a
 > laced-content offset is a Historical Validation observation, owner
 > Platform Output, trigger: a laced program with synchronised sound whose
-> offset is reported); **ADR-0056 A3.1** (`0056:1415–1418`, RATIFIED:
+> offset is reported); **ADR-0056 A3.1** (`0056:1416–1418`, RATIFIED:
 > *"It samples the whole queue once per field, in `gov_present_and_track`.
 > That runs after the field's compute and its flip"*): under (b) the sample
 > lives in the split-off per-field function, and on the gated field there
-> is no flip and no clean, so the sampled lead differs between the two
-> fields of a pair by that work — the clean ≈ 150 µs (ADR-0052 A1.3(ii))
-> plus the mailbox round-trip, bounded by the ≤ 0.03× mandate (≈ 600 µs) —
-> which at A3's 35.5 step units per ms is an `rs_step` alternation of
-> roughly 5–20 units at 25 Hz on laced content; disclosed as (b)'s cost to
-> the audio path, not hidden behind "the controller keeps running once per
-> field", and observable by the very instrument R-AUD1 owes (the
-> controller's per-window step range); trigger: that instrument showing a
-> 25 Hz alternation on laced content, owner Platform Output (the shipped
-> comment of that statement, `src/hal/rpi4/am_audio_rs_window.h:26–29`,
-> is annotated with it at Gate 3 — `q_dl` removes the late-sampling term,
-> not the missing-work term); **ADR-0052 M1**
+> is no flip and no clean, so the sample falls EARLIER by that work — the
+> clean ≈ 150 µs (ADR-0052 A1.3(ii), `0052:442`) plus the mailbox
+> round-trip, bounded by the ≤ 0.03× mandate (`0052:174–178`, ≈ 600 µs of a
+> 20 ms field). What that moves, and what it does not, from the controller's
+> own arithmetic (`am_audio_rpi4.c:777–789`: `err = fill − TARGET_FILL`,
+> `dev_step = err·41/64`; `am_audio_rs_window.h:20–30`: `q_dl = fill −
+> lead_us·55,441.5/10⁶`): an earlier sample finds the queue less drained
+> by 55.44 pairs per ms, so the RAW `fill` — and with it `rs_step`, at
+> A3's 35.5 units per ms (`0056:1429`) — alternates within the pair by
+> roughly **5–21 units** at 25 Hz on laced content (0.15 × 35.5 = 5.3;
+> 0.6 × 35.5 = 21.3); `q_dl` does NOT move, because the same Δt enters the
+> lead with the same 55.44 pairs/ms and cancels — the missing work IS the
+> late-sampling term with the opposite sign — so A3.5's pre-declared
+> `q_dl_dmax5` zones (39 pairs, 46 on Kickstart, `am_audio_rs_window.h:31–35`)
+> are unperturbed by (b). *(Revision 13: revision 12 said the opposite of
+> `q_dl` — attempt 12 B-1.)* Disclosed as (b)'s cost to the audio path, not
+> hidden behind "the controller keeps running once per field", and
+> observable by the very instrument R-AUD1 owes (the controller's per-window
+> step range); trigger: that instrument showing a 25 Hz alternation on laced
+> content, owner Platform Output. The shipped comment of A3.1's statement,
+> `src/hal/rpi4/am_audio_rs_window.h:26–29`, and the live register's rows
+> `PLATFORM_INPUT_MILESTONE_STATE.md:111` (the A3 window bound, *"sampling
+> the queue at the field's compute-and-flip end"*) and `:113` (the pitch
+> term, *"after the field's compute and flip"*) are annotated with it at
+> Gate 3; **ADR-0052 M1**
 > (`0052:83–88`, *"presenting 50 Hz PAL fields on a ~60 Hz HDMI scan-out
 > beats at 10 Hz (some fields shown for two refreshes, some for one)"*):
 > under (b) laced content is presented at 25 Hz, 60/25 = 2.4 refreshes per
 > presentation — two or three — beating at 5 Hz; M1's figure is the
 > progressive one; the root document
 > `ANNEX_Latency_Budget_Platform_Output.md:62` (*"Tight double: +0–20 ms"*),
-> the row C-AD1 cites, becomes +0–40 ms for laced content under (b) — annotated in place at Gate 3. Under
+> the row C-AD1 cites, becomes +0–40 ms for laced content under (b), and the
+> ANNEX's sums derived from it (`:66–68`, *"engineered configuration +8–35
+> ms ≈ +0.5–1.5 PAL frames"*, and `:71–72`, *"sits at or under the
+> threshold"* of the 20–50 ms band) become +8–55 ms ≈ +0.5–2.75 PAL frames
+> for laced content — at the top of the range above the band's upper edge;
+> the ANNEX is non-normative and is annotated in place at Gate 3, the
+> figure disclosed and not engineered away here (a 50 Hz laced presentation
+> is option (a), or C-IP1's trigger). Under
 > EITHER option `am_fb_rpi4.c:616–617` (*"the governor toggles back_parity
 > each field, so the field is composed off-screen and presented by the
 > flip"*) is false under LACE — under (b) the gated field neither flips nor
@@ -544,9 +564,14 @@ choices of the platform layer, none of them machine behaviour.
 > whose stated premise — "has just flipped to p" — is false on a gated field
 > under option (b) while its conclusion, `back_parity == last_flip_parity ^
 > 1`, still holds; the comment is re-derived);
-> `src/hal/rpi4/am_fb_rpi4.c:557–559`, `:580–582`, `:639`; and the two
-> R-PO stage sinks `main.c:355` `efficient_on_line` and `:437` `lut_on_line`
-> (with the stage header's *"640 periods x 2 rows"* at `:336`),
+> `src/hal/rpi4/am_fb_rpi4.c:557–559`, `:580–582`, `:600–602` (the
+> black-fill comment, D3 `:158–162`'s shipped twin: *"the field-before-last's
+> pixels, because this is the back buffer"* — restated per option with the
+> ADR sentence), `:639`, `:641–644` (the short line's `row2` zeroing: skipped
+> under LACE under (b); under (a) blacked at the parity row in both halves);
+> and the two R-PO stage sinks `main.c:355` `efficient_on_line` and `:437`
+> `lut_on_line` (with `nullfill_on_line`'s header at `:333–336`, *"640
+> periods x 2 rows"* — a third R-PO sink that copies nothing),
 > which replicate `top = win_row * 2` and the double store (`tests/
 > check_display_window_spelling.sh` check 4 binds the three sinks to NAME
 > the window constants, not their row arithmetic) — **they keep the
@@ -806,7 +831,7 @@ settle it cleanly, and this ADR says so rather than pretending it does
 content, stated in the Amends: the A/V offset becomes asymmetric within the
 pair (≈ 2 ms / ≈ 22 ms, ADR-0056 C-AD1's arithmetic) and the controller's
 sampled lead alternates by the gated field's missing flip-and-clean work
-(≈ 5–20 `rs_step` units at 25 Hz, ADR-0056 A3.1); (a) carries neither, and
+(≈ 5–21 `rs_step` units at 25 Hz, ADR-0056 A3.1; `q_dl` unmoved); (a) carries neither, and
 carries the stale-row class instead. At **rank 2 (Architectural Correctness)** the two
 separate — not because one amends ADR-0052 and the other does not (both
 do), but in WHAT they amend: **(a)** amends an INVARIANT, A1.1's coherency
