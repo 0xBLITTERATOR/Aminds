@@ -182,7 +182,7 @@ Revision 7 committed for attempt 7.
 |---|---|---|---|
 | B-1 | §1's `blt_step_kind` clause said `:7256` downgrades "a source-less step with no write"; that `else` is a D slot with nothing pending — word 0 of a SOURCED blit (`:7196–7207`); a source-less blit computes in its D slot and always writes | `b4145f57~1` `:7244–7257` | restated |
 | C-1 | the artifact's header said revision 6 and omitted attempt 6; the state file's two rows said revision 6 | read | header → revision 8 with the history; state file rows updated |
-| C-2 | `am_chipset.h:2861–2867` cited for the per-line byte arithmetic; the struct is `:2874–2880`, 912 is `:1365` | read | recited; `:2865–2867` kept for the lifetime |
+| C-2 | `am_chipset.h:2861–2867` cited for the per-line byte arithmetic; the struct is `:2874–2880`, 912 is `:1365` | read — **at HEAD, not at the pinned tree: attempt 8 refuted this row.** At `4b296ab5` the struct IS `:2861–2867` and the lifetime is `:2852–2854`; the reviewer read HEAD (+16 after R0496) and the session applied the instruction without re-checking | recited wrongly in revision 8; restored in revision 9 |
 | C-3 | ADR-0058 A2 `:437` cited for 312/313; the claim is `:430–435` | read | recited |
 | C-4 | the release document's Gate 0 list mirrors all 203 line citations but not the SECTIONS used (R0491 §0/§4.2/§4.4, R0493 §2.2, R0485 §3, R0486 S1–S4) | — | added |
 | M-1 | citations are against the pre-R0496 tree while the document said HEAD | `git show b4145f57~1` | the pinned commit stated in the Gate 0 paragraph, with the +1 shift and why R0496 changes nothing |
@@ -193,4 +193,21 @@ Revision 7 committed for attempt 7.
 | M-6 | §4's item-1 cell lacked §0's 0.05-events-a-frame qualifier | R0490 `:237–238` | carried |
 
 Revision 8 committed for attempt 8.
+
+## Attempt 8 — revision 8 — FAIL (2026-09-23, blind Opus)
+
+| # | finding | verified at `4b296ab5` | applied in revision 9 |
+|---|---|---|---|
+| B-1 | "the 64 µs lifetime at `am_chipset.h:2865–2867`" — those lines are `units`/`vpos`/the struct's close; C-DN8's lifetime is `:2852–2854` | `git show 4b296ab5:include/aminds/am_chipset.h` | recited |
+| B-2 | "the struct at `am_chipset.h:2874–2880`" — the struct is `:2861–2867` (attempt 7's C-2 read HEAD; the release document's Gate 2 prose repeated it) | same | recited; the attempt-7 row annotated above; the release document's prose corrected |
+| C-1 | the section mirror still lacked R0490 §3.5/§5, R0487 §5.3, exec Sec. 6/6.1 — revision 8 applied attempt 7's enumeration instead of sweeping | grep of the proof's section references | added |
+| C-2 | the pinned-tree statement named only `am_chipset.c`; the header shifted +16 below `:2477` | `git diff 4b296ab5 HEAD --stat include/aminds/am_chipset.h` | stated |
+| M-1 | §1's source-less clause holds only with USED (`:7185–7193`) | read | qualified |
+| M-2 | "items 2, 5, 6 as in the hand-off column" (item 6 has none there) | — | "at the rates the hand-off column gives (item 6: none)" |
+| M-3 | "H's reading, as G's" uncited | R0493 `:266–272` | cited |
+| M-4 | the release document's attempt-6 prose omitted M-3 | — | added |
+
+**Lesson, recorded for the track:** a reviewer's repair instruction is a
+finding like any other — verified at the document's PINNED tree before it
+is applied, never at HEAD. Revision 9 committed for attempt 9.
 
