@@ -516,3 +516,26 @@ and the comment separately. M-5 §0's four cadences vs §1's four inward
 grains distinguished.
 
 Revision 17 committed for attempt 17.
+
+## Attempt 17 — verdict FAIL (on revision 17; 1 blocking, 2 conditions, 4 minor; attempt-16 repairs confirmed in the analysis)
+
+### Blocking, confirmed and applied in revision 18
+
+| id | finding | verified against | repair |
+|---|---|---|---|
+| B-1 | DTP-7's row still said "STOP steps are a minority" — the inference attempt 16 C-1 withdrew from §3.4 | state file `:129`; `uart_rtf3_after.txt:200` | row aligned to §3.4's wording |
+
+### Conditions, both applied
+
+C-1 R0471's 906,800 steps/s divides the R0375 stage's 26,916,013 steps
+(`R0445…/gate4_result.md:16`) by R0446's busy-guest median — the busy
+guest's own count gives ≈ 905,800; flagged, the figure stands to 0.1 %.
+C-2 the §7 row's "the 12 points are its cost" decomposed as §0/§3.8 do.
+
+### Minor, all applied
+
+M-1 exec doc `:661` annotated as blank/superseded. M-2 `am_audio_rpi4.h`
+named before `:60–64`, `:78`. M-3 `uart_rtf3_after.txt:8–9` listed. M-4
+the track state's §2 R-PERF1 pointer `:203` → `:205`.
+
+Revision 18 committed for attempt 18.
