@@ -216,3 +216,23 @@ spurious hex `x2` hits dispositioned. M-2 the four ranges corrected
 `am_fb_rpi4.h:35–36`. The sweep record gained a closing section on what a
 term sweep cannot find and the artefacts read end to end instead, which
 surfaced `am_fb_rpi4.c:641–644` (the short-line zeroing of `row2`).
+
+## Attempt 10 — verdict FAIL (on revision 10; 141 citations checked; the capture rebuilt and reproduced byte-for-byte; the AHRM and repository sweeps re-run and matched)
+
+### Blocking, confirmed and applied
+
+| id | finding | verified against | repair |
+|---|---|---|---|
+| B-1 | option (b)'s cadence class had no term family in the sweep, so three more per-field statements were undispositioned: ADR-0052 A1.1 "18 calls per field" (`:384–385`), its shipped quotation `am_fb_rpi4.c:142`, and `am_fb_rpi4.c:616–617` "toggles back_parity each field … composed off-screen" (false under either option, and marked UNAFFECTED inside a range the record claimed read end to end) | each line; the sweep's term list | a cadence family added to the sweep (36 hits, each dispositioned); the three sites in the Amends; `:616–617` re-derived at Gate 3 under either option |
+
+### Conditions and minors, all applied
+
+C-1 the sweep's D7 rows un-swapped: `:318–322` (`double_buffered == 0`)
+is the fallback branch A2.D3 (b) extends; `:330` is the bands stage,
+UNAFFECTED (COLOR00 only, never LACE). C-2 ADR-0056 C-AD1's estimate
+(`:352–355`, ≈ 22 ms A/V offset) added to the Amends: about two fields for
+laced content under (b), disclosed and not re-tuned, with a Historical
+Validation trigger. M-1 `main.c:1023–1025`, the last clause named. M-2 the
+release document's Status paragraph reconciled. M-3 the sweep record's
+header dated across revisions 9–11. M-4 the `:641–644` Gate 3 instruction
+given per option.
