@@ -1,6 +1,10 @@
 # ADR-0058 A2 — the Amends sweep, with its scope and every hit's disposition
 
-Written 2026-09-23 at revision 9, after blind Gate 2 attempt 8's C-6:
+Written 2026-09-23 at revision 9, after blind Gate 2 attempt 8's C-6, and
+extended at revisions 10 and 11 (attempt 9 found three sites the row-mapping
+terms do not reach; attempt 10 found that option (b) had created a second
+CLASS — per-field cadence statements — with no term family of its own, and
+the family below was added and swept):
 seven attempts had each surfaced one more site the Amends list did not
 reach, because the sweep declared its terms but not its scope and kept no
 per-hit record. This file is that record; the Amends list in the ADR cites
@@ -28,7 +32,14 @@ changes the rule (the same rule that keeps R0461's release document saying
 `progressive`, `two rows`, `x2` / `x 2`, `win_row * 2`, `odd rows`, `1.16`,
 `one-to-two`, `two columns by two rows`, `square`, `doubl` (double, doubled,
 doubles, doubling), `twice`, `one by two`, `312`, `vertically`, `513`,
-`each window line`, `two of them`, `both rows` — case-insensitive.
+`each window line`, `two of them`, `both rows` — case-insensitive — the
+ROW-MAPPING family; and, from revision 11, the CADENCE family for option
+(b): `per field`, `per-field`, `each field`, `every field`, `once/field`,
+`20 ms) after`, filtered by `flip`, `clean`, `present`, `mailbox`,
+`toggle`, `back_parity`, `framebuffer`, `picture`, `drawn`, over
+`docs/adr`, `src/hal`, `include`, `tests`, CLAUDE.md, the state file and the
+R0461 test (A2's own text excluded) — 36 lines, dispositioned in their own
+section below.
 
 ## Method
 
@@ -72,8 +83,8 @@ different "double" or "312").
 | 270 | D6.1 "the square-pixel convention (D2)" | AMENDED with D2 — a summary line that names D2; carries no figure of its own |
 | 277 | D6.3 "the presentation is progressive and takes one field" | AMENDED — A2.1 |
 | 306 | D6.7 "those now double … twice as many rows" | AMENDED (rev 8) — A2.D1 |
-| 319 | D7 "if the firmware refuses the doubled height" | UNAFFECTED — the flip's virtual height |
-| 330 | D7 fallback "the rest are at doubled rows" | AMENDED — D7's fallback branch, A2.D3 (b) |
+| 318–322 | D7's `double_buffered == 0` bullet — "if the firmware refuses the doubled height … the flip becomes a no-op" | AMENDED — THIS is D7's fallback branch, which A2.D3 (b) says "gains that sentence" (the gated field on the single-buffer path shows a partially evicted picture); rev 9–10 had this row and the next swapped (attempt 10 C-1) |
+| 330 | D7's BANDS-STAGE bullet "the rest are at doubled row height" | UNAFFECTED — the bands stage writes COLOR00 only (`main.c:2618`, `band = vpos*8/313`) and never sets LACE, so by the R-PO reasoning its doubled rows stand |
 | 338 | Alternatives "(A) Square pixels at 1 : 1 — adopted" | HISTORY — the alternatives as weighed at R0461 |
 | 371, 374 | Consequences "1.16× the writes", "one-to-two vertically" | AMENDED (rev 7) |
 | 389 | "Ratify ADR-0058 revision 3 … square pixels" | HISTORY — the ratification record |
@@ -108,12 +119,14 @@ different "double" or "312").
 |---|---|---|
 | am_fb_rpi4.h:35–36 | "the standard PAL display WINDOW, doubled vertically: 640 x 512" | AMENDED (rev 9) — annotated at Gate 3 with `:45–49` |
 | am_fb_rpi4.h:45–49 | "Vertical is x2 — each window line drawn to two rows … square" | AMENDED — annotated at Gate 3 |
-| am_fb_rpi4.c:235, 471, 492, 616 | the flip's doubled virtual height, `double_buffered`, `back_parity` | UNAFFECTED |
+| am_fb_rpi4.c:235, 471, 492 | the flip's doubled virtual height, `double_buffered` | UNAFFECTED |
+| am_fb_rpi4.c:616–617 | "when double-buffered the governor toggles back_parity each field, so the field is composed off-screen and presented by the flip" | AMENDED (rev 11) — false under LACE under EITHER option ((b): the gated field neither flips nor toggles; (a): the second store composes on-screen); re-derived at Gate 3. Rev 9–10 marked this UNAFFECTED inside a range claimed read end to end (attempt 10 B-1) |
+| am_fb_rpi4.c:142 | the shipped comment quoting A1.1 "64 KiB, 18 calls per field" | AMENDED (rev 11) — per pair under LACE under (b) |
 | am_fb_rpi4.c:557–559 | "Progressive for now" | AMENDED — GATE 3 |
 | am_fb_rpi4.c:582 | "two columns by two rows — square" | AMENDED — GATE 3 |
 | am_fb_rpi4.c:592 | `top = win_row * 2u;` | GATE 3 — becomes `2·win_row + parity` under LACE |
 | am_fb_rpi4.c:639 | the second store `/* D3: x2 */` | GATE 3 — skipped under LACE |
-| am_fb_rpi4.c:641–644 | a short line's unfillable columns zeroed in `row` AND `row2` | GATE 3 — `row2` skipped under LACE (found by the end-to-end read, not the terms) |
+| am_fb_rpi4.c:641–644 | a short line's unfillable columns zeroed in `row` AND `row2` | GATE 3, by option: under (b) `row2` is skipped under LACE; under (a) the columns are blacked in BOTH halves at the parity row, or a short line shows the field-before-last's pixels in the presented half (the failure `:641`'s comment exists to prevent) |
 | main.c:1043 ff. | `gov_field_measure` calls the same `gov_present_and_track` | UNAFFECTED — the R-PO stages run guests with LACE clear, so the gated branch never fires there (the same reason D4's board reading is not re-owed) |
 | 0052:392 | "Without it, lines re-written every field …" (why the clean is needed) | UNAFFECTED in substance — under (b) the back half is rewritten across the pair and cleaned before its flip; the necessity stands |
 | main.c:336 | "R0461: 640 periods x 2 rows, not 912 x 1" (R-PO stage header) | AMENDED (rev 9) — the replica comment; keeps the progressive mapping, says so at Gate 3 |
@@ -121,7 +134,7 @@ different "double" or "312").
 | main.c:2602 | "the 312/313-line PAL field" | UNAFFECTED — correct |
 | main.c:2156–2163 | `gov_prime` idempotence comment | AMENDED — re-derived under (b) |
 | am_display_sink.h:60–64 | the named `on_frame` rework (the sentence ends at `:64`) | AMENDED — declined, A2.D2 (range corrected at rev 9 from `:62–66`, at rev 10 from `:60–63`) |
-| main.c:1022–1024 | `gov_present_and_track`'s header "the per-field governor work … present the field by the zero-copy flip" | AMENDED (rev 10) — the function option (b) splits; not reached by the terms, found by attempt 9 |
+| main.c:1023–1025 | `gov_present_and_track`'s header (its last clause, "then run the elastic audio controller once", is the one (b) keeps per field) "the per-field governor work … present the field by the zero-copy flip" | AMENDED (rev 10) — the function option (b) splits; not reached by the terms, found by attempt 9 |
 | main.c:1083 | ADR-0056 A3.5's lead "inside `gov_present_and_track`" | AMENDED (rev 10) — re-anchored at Gate 3 |
 | am_chipset.h:81 | the model's double-buffered display line | NOT RELEVANT — the Display Representation, not the presentation |
 | am_chipset.h:435, 936, 1983, 2405 | disk double-write interlock, blitter accumulator | NOT RELEVANT |
@@ -162,6 +175,30 @@ UNAFFECTED; `include/aminds/am_engine_profile.h:6` "busy + physical output
 1.16x" — a DIFFERENT 1.16, the RTF-3 ratio of 2026-09-06, NOT RELEVANT;
 `am_timing.h:177` ("313 PAL / 263 NTSC lines"), UNAFFECTED; `am_cia.h:143`
 "progressively" (SDR shifting), NOT RELEVANT.
+
+### The cadence family (option (b)) — added at revision 11
+
+| line | text | disposition |
+|---|---|---|
+| 0052:63 | D2 annotation "the per-field clean's own figure with them (see A1.1)" | AMENDED with A1.1 — per pair under LACE under (b) |
+| 0052:73 | "one mailbox message per field" | AMENDED (rev 10) |
+| 0052:176 | cost mandate "includes the per-field mailbox flip round-trip" | UNAFFECTED — the mandate is measured on the R-PO stage, LACE clear; the measurement's definition does not change |
+| 0052:330 | "17,841 cache lines at 64 bytes per field" | AMENDED (rev 10) |
+| 0052:384–385 | A1.1 "18 calls per field" | AMENDED (rev 11) |
+| 0052:392 | "lines re-written every field" | UNAFFECTED in substance (above) |
+| 0052:442 | "about 150 µs per field, for the clean" | AMENDED (rev 10) |
+| 0052:485 | "the per-field clean goes to A1.4(b)" | HISTORY — R0449's hand-off |
+| 0056:352–355 | C-AD1 "presented about one field (20 ms) after it is drawn … sound would trail the picture by roughly 22 ms" | AMENDED (rev 11) — about two fields for laced content under (b); disclosed, not re-tuned; a Historical Validation observation with its trigger |
+| 0056:1138 | "the line clean at every field phase" (host model) | NOT RELEVANT — the audio ring model |
+| 0058:17, :186 | this ADR's header "A1.1 (the per-field clean …)" and D4's clean row | AMENDED — D4's clean row halves under (b) with LACE (rev 10) |
+| 0034:729 | "the full pin state of both ports on every field tick" | NOT RELEVANT — input |
+| am_fb_rpi4.h:170 | "crackles on every field with the flip" (boot 9 observation) | HISTORY |
+| am_fb_rpi4.c:142 | the A1.1 quotation | AMENDED (rev 11) |
+| am_fb_rpi4.c:616–617 | "toggles back_parity each field" | AMENDED (rev 11) |
+| main.c:1023–1025 | `gov_present_and_track`'s header | AMENDED (rev 10) |
+| main.c:3209 | RTF-3's capacity definition "zero-copy flip round-trip + the elastic controller, per field" | UNAFFECTED — defined on the R-PO busy guest, LACE clear |
+| test_timing_master_clock.c:35, test_pointing_model.c:94/:201 | field-tick statements of the timing and pointing models | NOT RELEVANT |
+| state file :104, :113, :165 and the ledger rows | A1.4(b), the pitch term (samples "after the field's compute and flip" — the controller still runs every field under (b), so it stands), RTF-3 | UNAFFECTED |
 
 ## What the sweep cannot do, recorded after attempt 9
 

@@ -399,10 +399,10 @@ choices of the platform layer, none of them machine behaviour.
 
 ## Amendment A2 (R0488) — Interlaced fields are woven into the 512 rows; Residual D6.3's trigger has fired
 
-> **PROPOSED 2026-09-22, revision 10 after nine blind Gate 2 attempts (FAIL
+> **PROPOSED 2026-09-22, revision 11 after ten blind Gate 2 attempts (FAIL
 > 2 B / 8 C / 5 M; 3 B / 6 C / 8 M; 3 B / 5 C / 4 M; 2 B / 4 C / 5 M; 2 B /
 > 5 C / 3 M; 1 B / 4 C / 3 M; 2 B / 4 C / 3 M; 2 B / 6 C / 4 M; 1 B / 2 C /
-> 3 M — all
+> 3 M; 1 B / 2 C / 4 M — all
 > verified and applied; the revision number is authoritative here and the
 > release document and R-VID1 repeat it).
 > Awaiting Francesco's ratification (§6.3), with ONE choice that is his
@@ -475,14 +475,30 @@ choices of the platform layer, none of them machine behaviour.
 > the wording is reconciled in place — and, by A2.D3's chosen option:
 > **under (a)**, **ADR-0052 A1.1**'s invariant *"nothing writes the half on
 > screen"*; **under (b)**, **ADR-0052 D2** *"one mailbox message per field"*
-> (`:73`), **A1** *"per field"* clean count (`:329–330`) and **A1.3(ii)**
-> *"about 150 µs per field"* (`:442`) — once per field pair under LACE
-> (a cadence, A2.D3). In place, to be annotated at Gate 3: `include/aminds/
+> (`:73`), **A1** *"per field"* clean count (`:329–330`), **A1.1** *"18 calls
+> per field"* (`:384–385`, and the shipped comment quoting it,
+> `am_fb_rpi4.c:142`) and **A1.3(ii)** *"about 150 µs per field"* (`:442`) —
+> once per field pair under LACE (a cadence, A2.D3); and **ADR-0056 C-AD1's
+> estimate** (`0056:352–355`, *"the picture itself is presented about one
+> field (20 ms) after it is drawn … sound would trail the picture by roughly
+> 22 ms"*): under (b) with LACE the long field is presented about two fields
+> (≈ 40 ms) after it is drawn, so for laced content the A/V offset that
+> estimate states is roughly doubled — disclosed here, annotated in place at
+> Gate 3, and NOT re-tuned (`TARGET_FILL` is ADR-0056's, set for the
+> progressive case the R-PO stages measure; a laced-content offset is a
+> Historical Validation observation, owner Platform Output, trigger: a
+> laced program with synchronised sound whose offset is reported). Under
+> EITHER option `am_fb_rpi4.c:616–617` (*"the governor toggles back_parity
+> each field, so the field is composed off-screen and presented by the
+> flip"*) is false under LACE — under (b) the gated field neither flips nor
+> toggles; under (a) the second store composes on-screen — and is
+> re-derived at Gate 3. In place, to be annotated at Gate 3: `include/aminds/
 > am_display_sink.h:60–64` (the named rework); `src/hal/rpi4/am_fb_rpi4.h:35–36`
 > (*"doubled vertically: 640 x 512"*) and `:45–49`;
-> `src/hal/rpi4/main.c:1022–1024` (`gov_present_and_track`'s header, *"the
-> per-field governor work … present the field by the zero-copy flip"* —
-> the function (b) splits) and `:1083` (ADR-0056 A3.5's lead anchored to
+> `src/hal/rpi4/main.c:1023–1025` (`gov_present_and_track`'s header, *"the
+> per-field governor work … present the field by the zero-copy flip … then
+> run the elastic audio controller once"* — the function (b) splits, the
+> last clause the one it keeps per field) and `:1083` (ADR-0056 A3.5's lead anchored to
 > *"the controller's sample inside `gov_present_and_track`"*, re-anchored
 > to the split-off per-field function); `:2156–2163` (the `gov_prime` idempotence comment,
 > whose stated premise — "has just flipped to p" — is false on a gated field
