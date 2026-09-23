@@ -242,3 +242,36 @@ M-2 312 lines / 1,106.6 samples a frame are the LACE-clear figures; the
 long field has 313 (`am_timing.h:176–177`).
 
 Revision 7 committed for attempt 7.
+
+## Attempt 7 — verdict FAIL (on revision 7; 3 blocking, 4 conditions, 4 minor; attempt-6 repairs confirmed, arithmetic recomputed exactly)
+
+### Blocking, all confirmed and applied in revision 8
+
+| id | finding | verified against | repair |
+|---|---|---|---|
+| B-1 | "the PMU (the research image only)" false — every image prints the PMU block after the R0375 stage (ADR-0057 D2) | `main.c:562–564`, `:2549`, `:2556` unguarded | sentence rewritten; the per-engine profiler (`AM_ENGINE_PROFILE`, `:2392–2404`) named as the research-only instrument |
+| B-2 | §5 still said "the field historical for the flip" after attempt 6 C-2 was applied in §1 only | §1 vs §5 | §5 aligned |
+| B-3 | the ladder's guest was called "the frozen R0375 program"; it is `k_guest_image_busy` (854 bytes) run under R0375's METHOD — the R0375 stage runs the 547-byte `k_guest_image`; the capture's own `:7–9` prose is loose | `guest_image.h:18`, `guest_image_busy.h:18`, `guest.c:139/366/481`, `main.c:2961` | §0, §2, §3.4, §3.8, §5 and the state row corrected |
+
+### Conditions, all applied
+
+C-1 "191–204" — the record's R0375-stage `ipc_x100` readings span 190–204
+(the reviewer's own sweep missed the `.log` captures carrying 191 and 204;
+the session re-swept: 190 ×6, 191 ×4, 192 ×2, 195, 196, 198, 200, 203 ×4,
+204) — stated as 190–204 with `l1d_refill` 157–4,310. C-2 the PMU figure
+now taken from the ladder's own sitting (`uart_rtf3_after.txt:88–92`,
+`ipc_x100=203`, `l1d_refill=4310`), the R0463 boot's 190 named as the
+evaluation's source. C-3 storage classified twice — split: the
+write-through's cadence Aminds-architectural (ADR-0059 A2), the stop's
+duration execution; §1, §3.6, §5 aligned. C-4 the drain counters cover the
+`r0484-bench` capture's 157–175 ms stops only; the R0482 sitting's 333 ms
+stop carries none — stated, DTP-7 row corrected.
+
+### Minor, all applied
+
+M-1 the title block's revision number. M-2 §5's 12 points split 9 inside
+the clock + 3 after the step. M-3 the no-medium rows supported by
+`main.c:3194–3203` (no drain callback / `audio_drain_cb`), `:25` as
+corroboration. M-4 the release document's `am_bus.c:220–243` → `:220–239`.
+
+Revision 8 committed for attempt 8.

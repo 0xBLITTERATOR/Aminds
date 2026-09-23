@@ -33,9 +33,9 @@ force: Fable, recorded.
 
 ## Gates 1–3 — the analysis
 
-`docs/hal_execution_boundary.md`, revision 7 (revisions 1–6 failed
-attempts 1–6, `docs/gate2_blind_review.md`). Citation pass (DTP-3,
-DTP-6) over revision 7,
+`docs/hal_execution_boundary.md`, revision 8 (revisions 1–7 failed
+attempts 1–7, `docs/gate2_blind_review.md`). Citation pass (DTP-3,
+DTP-6) over revision 8,
 every line re-read at HEAD on 2026-09-23: `boot.S:24–32`, `:88`;
 `guest.c:340–345`, `:737`, `:826`, `:850–854`, `:915`, `:930`; `main.c:1014`,
 `:1263`, `:1696–1701`, `:1952–1962`, `:2116`, `:2192`, `:2262–2266`;
@@ -54,7 +54,7 @@ the R0490 captures' line 2; added at revision 3: `main.c:505–551`, `:1136`,
 `:718`, `:788–790`; ADR-0046 `:93–96`; ADR-0052 `:452`, `:457–459`; the
 execution document `:661`, `:965`; `R0440…/gate2_review_attempt2.md:678`; added at revision 4:
 `am_machine.c:406`; `guest.c:336–345`, `:911–912`; `main.c:1140–1144`,
-`:1832`, `:1936–1947`, `:2282`, `:3351–3352`; `am_bus.c:220–243`;
+`:1832`, `:1936–1947`, `:2282`, `:3351–3352`; `am_bus.c:220–239`;
 `uart_rtf3_after.txt:7–8`; ADR-0059 `:1346–1348`, `:1385–1386`; R0487
 `:183–196`; R0490 `:704–709`, `:760`; R0485 `:507–508`; the execution
 document `:662`; `PLATFORM_INPUT_MILESTONE_STATE.md:205`; added at
@@ -71,7 +71,10 @@ revision 7: `PLATFORM_INPUT_MILESTONE_STATE.md:243`; `main.c:223–229`,
 `guest_image.h:18`, `guest_image_busy.h:18`; ADR-0034 `:72–75`, `:85–87`,
 `:726–732`, `:957`; ADR-0052 `:56`, `:371`; R0490 `:52–53`;
 `R0463…/uart_boot2_attempt3_written.txt:81`;
-`R0484…/board_sitting_2026-09-22/capture1_workbench_keyboard.txt:7–8`.
+`R0484…/board_sitting_2026-09-22/capture1_workbench_keyboard.txt:7–8`;
+added at revision 8: `main.c:562–564`, `:2392–2404`, `:2961`, `:3194–3203`;
+`guest.c:366`; `uart_rtf3_after.txt:88–92`; `capture1_workbench_keyboard.txt:3`;
+`R0463…/uart_boot2_attempt3_written.txt:78`.
 
 ## Gate 2 — blind review
 
@@ -90,9 +93,12 @@ attempt 6 FAIL on revision 6 (3 B / 3 C / 2 M, all applied — the
 reciprocal re-anchored at the with-HAL 1.15× (≈ 8.3 % of speed, ≈ 41 % of
 headroom); the PMU stage corrected a second time (R0375 stage, not R-PO:
 DTP-5 again); the pointing family's field cadence is ratified by ADR-0034
-A1 item 9, the keyboard alone is the coarsening); attempt 7 pending on
-revision 7.
+A1 item 9, the keyboard alone is the coarsening); attempt 7 FAIL on revision 7 (3 B / 4 C / 4 M, all applied — the ladder's
+guest is the 854-byte busy guest under R0375's method, not the R0375
+program; the PMU prints in every image; §5's flip class aligned; the PMU
+figure taken from the ladder's own sitting); attempt 8 pending on
+revision 8.
 
 ## Status
 
-Revision 7 written 2026-09-23 after attempt 6; attempt 7 pending.
+Revision 8 written 2026-09-23 after attempt 7; attempt 8 pending.

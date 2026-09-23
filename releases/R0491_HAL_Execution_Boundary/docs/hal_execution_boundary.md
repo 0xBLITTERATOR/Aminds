@@ -1,14 +1,14 @@
 # The HAL and the execution boundary — what the platform layer does to the temporal ownership the machine model has
 
-**DTP Research Release E (R0491), revision 6 — 2026-09-23** (revision 1
+**DTP Research Release E (R0491), revision 8 — 2026-09-23** (revision 1
 failed its blind review on 7 blocking findings, revision 2 on 4,
-revision 3 on 3, revision 4 on 2, revision 5 on 2, revision 6 on 3 —
+revision 3 on 3, revision 4 on 2, revision 5 on 2, revision 6 on 3, revision 7 on 3 —
 `docs/gate2_blind_review.md`; the largest reversed the release's one
 "LIMITS" verdict — the line ceiling on Denise's run is the machine
 model's, not the HAL's; revision 3 corrected the ladder's environment,
 the CPU's observation point, the board/host attribution of the PMU
 figure, and R0490's finding ids; revision 4 costed the HAL loop at the
-STOP cadence, named the R0375 guest behind the 8.9 %, and fixed the
+STOP cadence, named the synthetic guest behind the 8.9 %, and fixed the
 write-through's cadence; revision 5 found the one §8 E boundary the
 release had measured and not dispositioned — the sinks' work done inside
 the colour clock — and the reset item reachable from the field hook; revision 6 removed a
@@ -17,7 +17,9 @@ reversed the direction of the 8.9 %'s transfer to the real workload;
 revision 7 re-anchored that transfer at the with-HAL reading, moved the
 PMU figure to the stage that actually printed it, and separated the
 pointing family — whose field cadence ADR-0034 A1 ratifies — from the
-keyboard's coarsening). Model in force this
+keyboard's coarsening; revision 8 named the ladder's guest correctly —
+the 854-byte busy guest run under R0375's METHOD, not the R0375 stage's
+547-byte program — and took the PMU figure from the ladder's own sitting). Model in force this
 session: Fable (read from the session, not assumed; a research release runs
 on the main session under the Gate Model Policy — recorded per rule 14).
 Evidence classes as the brief defines them: **[M]** measured (run named,
@@ -60,9 +62,11 @@ ring) — plus the audio producer's call on every iteration of the throttle
 wait, while machine time stands still — R0485 E3's three coarse machine
 exits (line / 64 CCK / field) plus the two HAL-loop hooks this release
 adds to the list, enumerated here at the code and costed on the board: on
-the R-PO stage's busy guest — **the frozen R0375 program** (`uart_rtf3_after.txt:7–9`), **a timed guest
-loop in RAM with no Kickstart — not Amiga software**
-(`PLATFORM_INPUT_MILESTONE_STATE.md:205`) — the draw, the
+the R-PO stage's busy guest — **`k_guest_image_busy`, an 854-byte timed
+loop in RAM (`guest_image_busy.h:18`, loaded by `guest_measure_busy`,
+`guest.c:366`), timed by R0375's METHOD (`main.c:2961`) but not the R0375
+stage's 547-byte program (`guest_image.h:18`); no Kickstart, not Amiga
+software** — the draw, the
 audio and the pacing together cost **12 of 135 capacity points, ≈ 8.9 %
 of THAT guest's speed — the draw 6, the audio 3, the governor 3** [M,
 board, R0467's capture of 2026-09-17, the standard image's R-PO stage —
@@ -85,7 +89,7 @@ Amiga-second]: the ladder's `1/1.26 − 1/1.35 = 0.053` for the sinks and
 machine alone `1/0.797 ≈ 125.4` — the HAL ≈ 10.4 points, **≈ 8.3 % of the
 real workload's speed (no larger a share than 8.9 %) but ≈ 41 % of its
 headroom above real time (10.4 of 25.4, against 12 of 35 = 34 % on the
-R0375 guest)** — unmeasured as a difference. It **preserves** every ownership the
+busy guest)** — unmeasured as a difference. It **preserves** every ownership the
 machine model has and **limits none of them**: the blitter's Class B run
 (R0490 §3.5, "Class B on the evidence", `:709`) crosses no HAL boundary — its flush set is machine-internal;
 Denise's run ends at the line because `den_flush` runs at `hpos == 0`
@@ -143,8 +147,10 @@ boundary, at what cadence, and where:
 | B7 | the stop points | every field, when a committed track's sectors are pending — `ks_write_through` is `ks_field`'s last statement (`main.c:2282`; ADR-0059 A2: "WRITE-THROUGH REPLACES THE SCHEDULE … within one field", `0059:1346–1348`; the periodic write-back kept as a backstop, `:1385–1386`) — and at a disk change | `ks_write_through`, `ks_disk_swap` | card I/O with machine time stopped; `gov_prime` (`main.c:1014`) re-anchors after a stop of a field or longer (`main.c:2089–2090`), a shorter one is absorbed | platform only; machine time does not advance |
 
 Two crossings are not in the shipped image and are named so they are not
-missed: the bus trace hook (`am_bus_t.trace`, `include/aminds/am_bus.h:524`, attached by `am_bus_trace_attach`, `:772` — the shipped HAL never attaches it; the machine tests, `tests/bench/bench_trace_hook_cost.c` and the R0487/R0490 host tools do) and the PMU (the research
-image only). The storage's READ side — the ADF load at boot and at a disk
+missed: the bus trace hook (`am_bus_t.trace`, `include/aminds/am_bus.h:524`, attached by `am_bus_trace_attach`, `:772` — the shipped HAL never attaches it; the machine tests, `tests/bench/bench_trace_hook_cost.c` and the R0487/R0490 host tools do). The ARM PMU block is NOT such a crossing: every image prints it once
+after the R0375 stage (ADR-0057 D2, `main.c:562–564`); the per-engine
+profiler (`AM_ENGINE_PROFILE`, `main.c:2392–2404`) is the research-only
+instrument. The storage's READ side — the ADF load at boot and at a disk
 change — is a stop-point transfer of B7's kind (the medium is loaded with
 machine time stopped), not a running boundary.
 
@@ -191,8 +197,11 @@ becomes visible to the CIA and the ports).
   flip, `0052:56`; A1.1's clean, `:371`; R0488's field pair): the Amiga
   publishes no field any more than it publishes a line, its scan-out is
   continuous, and the field is the historical unit the convention CHOSE —
-  and **Aminds-architectural for input, the disk change and storage** — input's ratified rule is finer
-  (§3.5), the disk change and the write-through are the platform's.
+  and **Aminds-architectural for input and for the write-through's CADENCE**
+  — input's ratified rule is finer (§3.5); "within one field" is ADR-0059
+  A2's ratified decision (`0059:1346–1348`), a Platform Output convention
+  — while the stop's DURATION, the card's latency, is **execution** (B7's
+  bullet).
 - B4's grain, 32 steps, is **execution**: the audio producer's cadence
   (`guest.c:336–345`, ADR-0056 D7's conservative FIFO rule), onto which
   R0474 composed the input poll (`main.c:1936–1947`: the mouse's byte rate
@@ -209,7 +218,10 @@ standard (non-Kickstart) image (R0467's "after" capture,
 `releases/R0467_Drive_Tick_Cost/docs/evidence/uart_rtf3_after.txt:211–226`: none ×4 at `:211`, the thermal-matched ladder at `:215`, the pacing line at `:225`, the overhead line at `:226`),
 run by Francesco 2026-09-17. Two environments in one capture: the rows
 `none`, `+hook`, `+fb`, `+fb+audio` run with the drive model present and
-**no medium in DF0** (`:25`, "this image has no diskette"); the three
+**no medium in DF0** — `main.c:3194–3203` passes no drain callback for
+`n0`/`+hook`/`+fb` and `audio_drain_cb`, not `rpo_disk_drain_cb`, for
+`+fb+audio`, so `g_rpo_disk_pending` is never consumed in those runs
+(`:25`, "this image has no diskette", corroborates); the three
 `+pacing` runs insert a zero-filled static medium from inside the run
 (`main.c:505–551`, `g_rpo_disk_pending = 1` at `:3353`, `:3361`, `:3381`),
 so the drive's event-scheduled word boundary (ADR-0061 A1, R0467) is live
@@ -233,7 +245,7 @@ throughout, `none` flat at 135 four times):
 | `paced(throttle ON)` | 100 | — | real time held |
 
 So the draw, the audio and the pacing are **12 of 135 points ≈ 8.9 % of
-the R0375 guest's speed** — the R-PO stage has no input path, no card
+the busy guest's speed** — the R-PO stage has no input path, no card
 storage path, no status line and no stop points, so this is not the whole
 HAL's cost — and the draw is twice each of the other two. The remaining 23 points — 123 → 100 — are the throttle wait, the
 idle the governor spends holding Amiga time (R0485 §5's "decouple machine
@@ -356,7 +368,7 @@ drains a frame on the Kickstart screen against 5,318 and ≈ 166 on the
 demo (B5). R0487 measured the model's side of that step machinery at
 15.6–19.1 % of host time (`:183–196`); the HAL's side — the loop body's
 reads and the drain's three calls at that cadence — has no measurement in
-the record, host or board (the ladder runs the R0375 guest, which does
+the record, host or board (the ladder runs the 854-byte busy guest, which does
 not STOP: `steps=26885971 cck=134784170` at `uart_rtf3_after.txt:200` is
 5.01 clocks a step against STOP's one, `am_machine.c:406` — a bound: STOP
 steps are a minority, not shown to be none [D]). It is entered with DTP-7 as the second unmade item: owner the
@@ -404,12 +416,16 @@ model; whether to close it is a Platform Input matter, not this track's.
 
 The write-through and the disk change run at stop points with machine time
 not advancing (ADR-0059 D3; `main.c:2262–2266`, "a swap costs a card
-stop"), so no machine ownership is involved: an execution matter — the
-card's latency is paid in wall time, the governor re-primes, and the
+stop"), so no machine ownership is involved. Two classes in one
+mechanism: the write-through's cadence, within one field of a commit, is
+Aminds-architectural (ADR-0059 A2, `:1346–1348`); the stop's duration is
+execution — the card's latency is paid in wall time, the governor re-primes, and the
 audio path's counters across the stops read `fifo_empty_drains=0
 max_drain_gap_us=1397` (`R0484…/board_sitting_2026-09-22/capture1_workbench_keyboard.txt:7–8`):
 the PWM FIFO was never found empty and the drain kept running through
-the 156–333 ms stops; what the ring held during a stop is not
+the 157–175 ms stops that capture records (`:3`, "175391, then 156930");
+the 333 ms stop of the R0482 sitting (`PLATFORM_INPUT_MILESTONE_STATE.md:211`)
+carries no drain instrumentation; what the ring held during a stop is not
 instrumented — a 41 ms queue with the machine producing nothing must
 empty across such a stop unless the drain's hold-last-sample path
 (`am_audio_rpi4.h:98–103`) is what the FIFO received [D, unmeasured;
@@ -442,7 +458,7 @@ platform's work into machine time is therefore neither historical nor
 Aminds-architectural: it is **execution** — one core does both, and the
 sink call is the only place it can (`boot.S:24–32`). Its cost is measured:
 the draw's 6, the audio's 3 and the governor's 3 of §2 [M, board, the
-R0375 guest]; on the real workload about the same share of speed (≈ 8.3 %)
+busy guest]; on the real workload about the same share of speed (≈ 8.3 %)
 but a larger share of the headroom above real time (≈ 41 % against 34 %,
 §0's reciprocal, [I]). The execution
 document's Sec. 7 (a Core 1 presentation pipeline, `:762`) and Sec. 18.2
@@ -552,18 +568,21 @@ the shape above and not otherwise.
   core. The governor's throttle wait is a polling loop (`main.c:1136–1147`) and
   is the idle that holds time (ADR-0052 D1's pacing law).
 - **Memory behaviour** [M, board, for the PMU figure]: **the board** is
-  compute-bound inside L1 — its PMU reads `ipc_x100=190` with an L1 miss
-  rate that rounds to zero per 1,000 instructions (`l1i_refill=320`,
-  `l1d_refill=157` over 53.5 G instructions retired) **on the R0375 stage
+  compute-bound inside L1 — in the same sitting as §2's ladder its PMU
+  reads `ipc_x100=203` with an L1 miss rate that rounds to zero per 1,000
+  instructions (`l1i_refill=306`, `l1d_refill=4310` over 35.1 G
+  instructions retired; `uart_rtf3_after.txt:88–92`) **on the R0375 stage
   of the standard image** — the 547-byte timed guest with no sink
   attached, the PMU block printed once, immediately after that run
-  (ADR-0057 D2, `main.c:562–563`; `R0463…/gate4_board/uart_boot2_attempt3_written.txt:70–78`,
-  Francesco, 2026-09-16, the stage's header at `:70`, `*** R0375 PASS ***`
-  at `:81`). The R-PO ladder is a different stage with a different guest
-  binary (`k_guest_image_busy`, 854 bytes) and prints no PMU; the
-  evaluation that R0485 `:293–294` and `host_profile_after_r0484.md:9–10`
-  cite (`2026-09-21_performance_evaluation.md:27–28`) quotes the figure
-  without naming a run; other boots' R0375-stage readings are 191–204 [I:
+  (ADR-0057 D2, `main.c:562–564`). The R-PO ladder is a different stage
+  with a different guest binary (`k_guest_image_busy`, 854 bytes) and
+  prints no PMU; the evaluation that R0485 `:293–294` and
+  `host_profile_after_r0484.md:9–10` cite
+  (`2026-09-21_performance_evaluation.md:27–28`) quotes `ipc=1.90`
+  without naming a run — that reading is the R0463 boot of 2026-09-16
+  (`R0463…/gate4_board/uart_boot2_attempt3_written.txt:78`, `l1d_refill=157`);
+  across the record's R0375-stage readings `ipc_x100` spans 190–204 and
+  `l1d_refill` 157–4,310, the miss rate rounding to zero in each [I:
   two transfers of the L1 property — from the R0375 guest to the ladder's
   busy guest, and to the Kickstart workload; neither measured]; the host→board ratio is ≈ 5.2. The four A72 cores share the L2
   and the DRAM controller, and the VideoCore shares DRAM with all of them
@@ -588,12 +607,13 @@ listed so that F and G do not invent it.
 
 Establishes [D, C]: the nine HAL boundaries (B1, B1′, B2, B3, B3′, B4–B7) and their
 cadences at the code; their three-way classification (line, field wrap and
-sample Aminds-architectural and model-side; the field historical for the
-flip, architectural for input, disk change and storage; the drain, the
-throttle-wait producer, the step, the status line and the stop points
-execution). Establishes [D]: two §8 E boundaries, documented separately —
+sample Aminds-architectural and model-side; the field Aminds-architectural
+for the flip — a Platform Output convention — for input and for the
+write-through's cadence; the drain, the throttle-wait producer, the step,
+the status line and the stops' duration execution). Establishes [D]: two §8 E boundaries, documented separately —
 the per-field input visibility (§3.5) and the sinks' work inside the colour
-clock (§3.8, execution, the 12 points its measured cost). Establishes [M, board]: the
+clock (§3.8, execution: the two sinks' 9 points inside the clock plus the
+governor's 3 after the step, its measured cost). Establishes [M, board]: the
 draw, audio and pacing cost on the busy guest, 12 of 135 capacity points,
 split 6/3/3 (R0467's ladder, 2026-09-17, the standard image's R-PO stage —
 not the whole HAL). Establishes [D]: the HAL preserves
