@@ -228,7 +228,11 @@ extension it would need) is a display-geometry decision best made with real
 interlaced software, which arrives at Historical Boot. Re-deferring it is why
 D6's "no change to the sink boundary" holds — the boundary is untouched here.
 Recorded, not silently dropped (§7.2): its owner is the Historical Boot
-milestone, its trigger is real interlaced software.
+milestone, its trigger is real interlaced software. **C4 CLOSED 2026-09-23:**
+the trigger fired with Capricorn One's interlaced pictures (R-VID1), the
+hand-off is ADR-0058 Amendment A2 (R0488) — the parity through
+`am_fb_rpi4_set_field`, the flip once per field pair under LACE, this
+ADR's A1.1 intact — validated on the board 2026-09-23.
 
 *Amended in place 2026-09-12 by ADR-0058 D3 (R0461, ratified), on two
 counts. **(a) The owner moved.** The Historical Boot milestone CLOSED on

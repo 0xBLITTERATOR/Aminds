@@ -126,8 +126,31 @@ R0484); (2) the R-PO stage image — capacity ≥ 115 and busy+output ≥ 1.15×
 expected unchanged within ±1 (the per-line `lace` test runs on that
 workload too). `NEXT_BENCH_SITTING.md` row 6.
 
+## Gate 4 — DONE 2026-09-23 (Francesco's sitting)
+
+Boot 1, `r0490-bench`: "il video non balla più" — the opening pictures
+stand still (A2.D5's board clause); the demo's status lines unchanged in
+form; `ratio=100` on every received line (the log truncated at the demo's
+t=140 s, so the heaviest phase's re-read is not in hand — the D2 figure
+belongs to R0481's row, not to this release's bars). Boot 2,
+`r0490-stage`: `busy+output=135 +pacing(capacity)=132 paced(throttle
+ON)=100`, `flip readback: resp=0x80000000 yoff=0` — D4's bars (capacity
+≥ 115, busy+output ≥ 1.15×) met with margin; the ladder's `none` moved from
+135 to 146 between R0467's capture and this one (R0481, R0484), so the
+"unchanged within ±1" expectation is read against this sitting's own
+`none`. Captures:
+`releases/R0489_Audio_Status_Window/docs/board_sitting_2026-09-23/step2_demo.txt`,
+`step3_stage.txt`.
+
+## Gate 5 — FROZEN 2026-09-23
+
+D6.3 closed in ADR-0058 (the trigger fired, the woven presentation shipped
+and seen still); ADR-0052 D6's C4 closed (the hand-off is A2); the
+amendment's attempt-history block replaced by a pointer to
+`docs/adr_history.md`; ADR-0058's status line reads target-validated.
+Host: 23/0 checks, `check_interlace_gating`, verify PASS (Gate 3's row).
+R-VID1 answered.
+
 ## Status
 
-Gate 3 done 2026-09-23; Gate 4 awaits Francesco's sitting; Gate 5 after it
-(D6.3 and ADR-0052 D6 C4 close, the amendment's attempt history moves to
-`docs/adr_history.md`).
+**FROZEN 2026-09-23.**

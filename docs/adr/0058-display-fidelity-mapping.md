@@ -3,7 +3,8 @@
 - **Status:** **RATIFIED by Francesco 2026-09-12 ("ratifico"), and
   target-validated on the Raspberry Pi 4 the same day. Amendment A2
   (interlace presentation, R0488) RATIFIED 2026-09-23 ("ratifico R0488"),
-  option (b) of A2.D3 as recommended; target validation pending.** How it was
+  option (b) of A2.D3 as recommended, and target-validated on the
+  Raspberry Pi 4 the same day (the pictures stand still; D4's bars met).** How it was
   reviewed, what three blind Gate 2 passes changed, and what the board
   said, are in
   `releases/R0461_Display_Fidelity_Mapping/docs/adr_history.md`.
@@ -403,22 +404,15 @@ choices of the platform layer, none of them machine behaviour.
 
 ## Amendment A2 (R0488) — Interlaced fields are woven into the 512 rows; Residual D6.3's trigger has fired
 
-> **PROPOSED 2026-09-22, revision 21 after twenty blind Gate 2 attempts (FAIL
-> 2 B / 8 C / 5 M; 3 B / 6 C / 8 M; 3 B / 5 C / 4 M; 2 B / 4 C / 5 M; 2 B /
-> 5 C / 3 M; 1 B / 4 C / 3 M; 2 B / 4 C / 3 M; 2 B / 6 C / 4 M; 1 B / 2 C /
-> 3 M; 1 B / 2 C / 4 M; 3 B / 2 C / 5 M; 1 B / 5 C / 6 M; 1 B / 2 C / 6 M;
-> 2 B / 1 C / 3 M; 2 B / 3 C / 1 M; 2 B / 2 C / 2 M; 2 B / 1 C / 1 M; 2 B /
-> 2 C / 1 M; 2 B / 3 C / 3 M; then attempt 20 PASS WITH CONDITIONS, 1 C /
-> 6 M, applied as revision 21 — all
-> verified and applied; the revision number is authoritative here and the
-> release document and R-VID1 repeat it).
-> **RATIFIED by Francesco 2026-09-23 ("ratifico R0488").** The message
-> named no A2.D3 option; the amendment's recommendation, **option (b)**
-> (flip once per field pair, ADR-0052 A1.1 intact), is taken as the
-> ratified form and is what R0488's Gates 3–5 implement — recorded here so
-> that a preference for (a) can be stated against it before Gate 3 lands.
-> The Gate 2 attempt history moves to `releases/R0488_Interlace_Presentation/docs/adr_history.md`
-> at Gate 5, per the ratified-text rule.** Drafted the day he reported, from the board and beside
+> **RATIFIED by Francesco 2026-09-23 ("ratifico R0488"), option (b) of
+> A2.D3 as recommended; TARGET-VALIDATED 2026-09-23** (Francesco's sitting:
+> the demo's opening pictures stand still — "il video non balla più" — and
+> the R-PO stage image read busy+output 135, capacity 132, D4's bars met;
+> `releases/R0489_Audio_Status_Window/docs/board_sitting_2026-09-23/`).
+> The amendment's drafting and review history — twenty blind Gate 2
+> attempts, revision 21 ratified — is in
+> `releases/R0488_Interlace_Presentation/docs/adr_history.md`, moved there
+> at Gate 5 per the ratified-text rule. Drafted the day he reported, from the board and beside
 > Amiberry, that Capricorn One's opening pictures *"ballano"* on Aminds and
 > stand still there (`PLATFORM_INPUT_MILESTONE_STATE.md`, row **R-VID1**).
 > Gate 0 record: `releases/R0488_Interlace_Presentation/docs/gate0_research.md`
@@ -700,7 +694,8 @@ interlaced 512-line picture at exactly ×1.)"* **The trigger has fired — and
 D6.3's own wording was wrong about what the sink does:** it does not take
 *one* field, it takes *every* field into the same rows, which is why the
 picture moves. The residual's diagnosis is corrected here; its landing was
-right.
+right. **D6.3 CLOSED 2026-09-23 at R0488's Gate 5:** the woven presentation
+shipped and was seen still on the board.
 
 **MEASURED, host** (`releases/R0488_Interlace_Presentation/tools/run_frames.c`
 — a frame dumper over the host machine with the display sink attached,
