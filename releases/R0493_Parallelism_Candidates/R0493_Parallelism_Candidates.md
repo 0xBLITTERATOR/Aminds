@@ -18,7 +18,7 @@ evidence.
 No new measurement: G costs F's edges with A–E's figures. Sources cited
 by line: R0492 (§2.2–2.4, §3, §4, §6), R0491 (§0, §2, §3.2, §3.3, §3.8,
 §4.2–4.4, B1, B2), R0490 (`:319`, `:504`, `:509`, `:551–560`, `:610`, `:704–731`, `:741–795`,
-`:768–777`, `:790–792`, `:916–965`, `:1003–1015`), R0487 (`:236–248`, `:274–283`, `:428–480`), R0486 (`:54–55`,
+`:768–777`, `:790–792`, `:916–985`, `:1003–1015`), R0487 (`:236–248`, `:274–283`, `:428–480`), R0486 (`:54–55`,
 §4, `:212`), R0485 (`:264–304`, `:515–522`), `R0484…/docs/gate0_profile.md:38`,
 ADR-0037 `:491–498` (C3), `:500–508`, ADR-0041, ADR-0048 `:22–33`, ADR-0054 D1,
 `am_chipset.h:2853–2866`, `am_chipset.c:5342`, `:5748`, `am_bus.c:220–221`,
@@ -31,9 +31,9 @@ Fable, recorded.
 
 ## Gates 1–3 — the analysis
 
-`docs/parallelism_candidates.md`, revision 6 (revisions 1–5 failed
-attempts 1–5, `docs/gate2_blind_review.md`). Citation pass (DTP-3,
-DTP-6, DTP-9) over revision 6: every line above re-read at HEAD on 2026-09-23; the per-blit
+`docs/parallelism_candidates.md`, revision 7 (revisions 1–6 failed
+attempts 1–6, `docs/gate2_blind_review.md`). Citation pass (DTP-3,
+DTP-6, DTP-9) over revision 7: every line above re-read at HEAD on 2026-09-23; the per-blit
 arithmetic recomputed from the printed inputs (823 ms / 250 frames; 99.08
 blits; 28.7 steps × 13.32 clocks); added at revision 3: R0490 `:237–252`,
 `:513–515`, `:790–792`, `:929`; R0487 `:236–242`; R0485 `:299–300`,
@@ -41,7 +41,8 @@ blits; 28.7 steps × 13.32 clocks); added at revision 3: R0490 `:237–252`,
 `PLATFORM_INPUT_MILESTONE_STATE.md:208`; added at revision 4: R0490
 `:773–777`; added at revision 5: R0487 `:248`, `:479–480`; R0490 `:757–758`;
 R0491 §3.2; `am_chipset.c:5342`; `am_bus.c:220–221`; `run_guest_perf.c`;
-added at revision 6: R0490 `:510–513`; ADR-0048 `:30–31`.
+added at revision 6: R0490 `:510–513`; ADR-0048 `:30–31`; added at
+revision 7: R0490 `:196`; ADR-0048 `:26–30`.
 
 ## Gate 2 — blind review
 
@@ -61,8 +62,11 @@ volume only, the mix never having run in the profile (no sink in
 `run_guest_perf.c`); §0's "both D candidates" and the §16 table had
 not followed audio's reclass); attempt 5 FAIL on revision 5 (2 B / 4 C / 6 M, all applied — form 7's
 reason contradicted §2.1/§2.2; audio's < 4.7 unscoped in §0 and §4 while
-scoped in §1 and §2.2); attempt 6 pending on revision 6.
+scoped in §1 and §2.2); attempt 6 FAIL on revision 6 (2 B / 2 C / 5 M, all applied — "doubled
+DRAM traffic" survived in §1's table with an [M] tag; the hand-off still
+said "the two D candidates"; audio's precondition now names the profiled
+run with a sink the mix needs); attempt 7 pending on revision 7.
 
 ## Status
 
-Revision 6 written 2026-09-23 after attempt 5; attempt 6 pending.
+Revision 7 written 2026-09-23 after attempt 6; attempt 7 pending.

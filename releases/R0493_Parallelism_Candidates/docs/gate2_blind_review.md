@@ -150,3 +150,27 @@ state row's per-blit divisor names the 250 frames. M-6 R0491 §3.2/B1/B2
 in the release document's Gate 0 list.
 
 Revision 6 committed for attempt 6.
+
+## Attempt 6 — verdict FAIL (on revision 6; 2 blocking, 2 conditions, 5 minor; arithmetic reproduced)
+
+### Blocking, both confirmed and applied in revision 7
+
+| id | finding | verified against | repair |
+|---|---|---|---|
+| B-1 | "doubled DRAM traffic" survived in §1's cache/memory cell, tagged [M, board] — ADR-0048 says "rises rather than falls", "analysis, not measured" | `0048:26–30` | quoted; the tag split (numbers [M], cause [E]) |
+| B-2 | the hand-off's "the two D candidates" — the third recurrence of the uncounted reclass; audio's candidate had no §12 obligation handed to H | the document | restated; audio's pipeline handed to H behind its measurement |
+
+### Conditions, both applied
+
+C-1 form 7's "not enough to occupy a second and a third core"
+contradicted §0's two workers — restated as volume, not occupancy. C-2
+audio's precondition is a host split AND a profiled run with a sink
+attached (a `tools/research/` change) — in all four mirrors.
+
+### Minor, all applied
+
+M-1 the 382-clock product tagged [D]. M-2 "A and D only" tagged [I]. M-3
+F-D7 runs to `:985`. M-4 the 4-plane window cited (`:196`). M-5 the
+blitter's FILL-mode remark separated from R0486's fill argument.
+
+Revision 7 committed for attempt 7.
