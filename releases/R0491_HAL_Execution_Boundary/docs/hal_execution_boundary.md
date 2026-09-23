@@ -1,8 +1,8 @@
 # The HAL and the execution boundary — what the platform layer does to the temporal ownership the machine model has
 
-**DTP Research Release E (R0491), revision 14 — 2026-09-23** (revision 1
+**DTP Research Release E (R0491), revision 15 — 2026-09-23** (revision 1
 failed its blind review on 7 blocking findings, revision 2 on 4,
-revision 3 on 3, revision 4 on 2, revision 5 on 2, revision 6 on 3, revision 7 on 3, revision 8 on 2, revision 9 on 2, revision 10 on 1, revision 11 on 2, revision 12 on 1, revision 13 on 3 —
+revision 3 on 3, revision 4 on 2, revision 5 on 2, revision 6 on 3, revision 7 on 3, revision 8 on 2, revision 9 on 2, revision 10 on 1, revision 11 on 2, revision 12 on 1, revision 13 on 3, revision 14 on 2 —
 `docs/gate2_blind_review.md`; the largest reversed the release's one
 "LIMITS" verdict — the line ceiling on Denise's run is the machine
 model's, not the HAL's; revision 3 corrected the ladder's environment,
@@ -26,9 +26,13 @@ recorded the status line's read of machine state at its own cadence and
 swept the L2 figure's provenance; revision 11 carried §3.1's reset
 carve-out into §0 and §5; revision 12 removed a predicate I had
 attributed to the write-through unverified, and propagated the carve-out
-to the register; revision 14 corrected a line-length I had misread from a
+to the register; revision 13 restated §3.4's STOP clause as the bound it
+is and cited the period count; revision 14 corrected a line-length I had misread from a
 buffer bound, carried the reset carve-out to the CPU, and withdrew a
-PMU-boot identification six readings share). Model in force this
+PMU-boot identification six readings share; revision 15 relabelled the
+reciprocal's residue — the ladder removes only the costs it carries, so
+the 10.4 points are a lower bound on the HAL — and disclosed the R-PERF1
+anchor's pre-R0483 console stop). Model in force this
 session: Fable (read from the session, not assumed; a research release runs
 on the main session under the Gate Model Policy — recorded per rule 14).
 Evidence classes as the brief defines them: **[M]** measured (run named,
@@ -86,8 +90,10 @@ the ladder that follows, the status line and the stop points by their
 releases (§2), the wait hook and the throttle-wait producer not at all: on
 the R-PO stage's busy guest — **`k_guest_image_busy`, an 854-byte timed
 loop in RAM (`guest_image_busy.h:18`, loaded by `guest_measure_busy`,
-`guest.c:366`), timed by R0375's METHOD (`main.c:2961`) but not the R0375
-stage's 547-byte program (`guest_image.h:18`); no Kickstart, not Amiga
+`guest.c:366`), timed by R0375's METHOD (`main.c:2961`; `guest.c:316`, "same frozen R0375
+method as guest_run") but not the R0375 stage's 547-byte program
+(`guest_image.h:18`) — the R0467 capture's header says "the same frozen
+R0375 program" (`uart_rtf3_after.txt:8–9`), loose prose the code corrects; no Kickstart, not Amiga
 software** — the draw, the
 audio and the pacing together cost **12 of 135 capacity points, ≈ 8.9 %
 of THAT guest's speed — the draw 6, the audio 3, the governor 3** [M,
@@ -111,15 +117,23 @@ still ran, the same governor path as the ladder's `+pacing(capacity)` rung,
 by the reciprocal [I, from the ladder, assuming the HAL's cost fixed per
 Amiga-second]: the ladder's `1/1.26 − 1/1.35 = 0.053` for the sinks and
 `1/1.23 − 1/1.26 = 0.019` for the pacing, removed from `1/1.15` at the
-minimum, give the machine alone `1/0.797 ≈ 125.4` — the HAL ≈ 10.4
-points, ≈ 8.3 % of speed and ≈ 41 % of the headroom above real time (10.4
-of 25.4); at the run's maximum 1.26×, machine alone ≈ 138.6, the HAL
-≈ 12.6 points, ≈ 9.1 % of speed and ≈ 33 % of headroom (12.6 of 38.6).
-**Across the measured range the HAL is ≈ 8.3–9.1 % of the real workload's
-speed — about the busy guest's 8.9 % — and ≈ 33–41 % of its headroom
-above real time, against 12 of 35 = 34 % on the busy guest** — the
-minimum is the conservative anchor for headroom, the maximum for speed;
-unmeasured as a difference. It **preserves** every ownership the
+minimum, give **the machine plus the HAL work the ladder does not carry**
+(the status line, the drain's input poll, the wait hook, any stop point —
+DTP-7's unmeasured items) `1/0.797 ≈ 125.4` — the draw, the audio and the
+pacing ≈ 10.4 points, ≈ 8.3 % of speed and ≈ 41 % of the headroom above
+real time (10.4 of 25.4); at the run's maximum 1.26×, ≈ 138.6, ≈ 12.6
+points, ≈ 9.1 % of speed and ≈ 33 % of headroom (12.6 of 38.6). **Across
+the measured range those three parts are ≈ 8.3–9.1 % of the real
+workload's speed — about the busy guest's 8.9 % — and ≈ 33–41 % of its
+headroom above real time, against 12 of 35 = 34 % on the busy guest; a
+LOWER BOUND on the HAL's share, since the rest of the HAL sits in the
+base** — the minimum is the conservative anchor for headroom, the maximum
+for speed; unmeasured as a difference. One more disclosure on the anchor:
+R-PERF1's sitting is 2026-09-20 (`:205`, `:243`), before R0483 (opened
+2026-09-22, `R0483…md:3`) moved the console print into a ring, so those
+ratios include a console stop the shipped image no longer pays — 281
+bytes at 115200 8N1 = 24.4 ms of stopped machine per 5 s (`:205`), ≈ 0.6
+capacity points at 115 — inside the base, not the 10.4. It **preserves** every ownership the
 machine model has and **limits none of them**: the blitter's Class B run
 (R0490 §3.5, "Class B on the evidence", `:709`) crosses no HAL boundary
 except through chipset reset, flush item 8, which `ks_field`'s /KBRST
@@ -190,8 +204,9 @@ instrument. The storage's READ side — the ADF load at boot and at a disk
 change — is a stop-point transfer of B7's kind (the medium is loaded with
 machine time stopped), not a running boundary.
 
-Outward, the finest grain is the sample (B2, 64 clocks), then the line
-(B1, 227 clocks); INTO the machine nothing crosses at a finer grain than
+Outward, the finest PUBLISHED grain is the sample (B2, 64 clocks), then
+the line (B1, 227 clocks), and the finest outward READ is B5's, one colour
+clock per step under STOP; INTO the machine nothing crosses at a finer grain than
 the 32-step drain — 32 steps ≈ 426 clocks on the heavy demo and ≈ 34 on
 the Kickstart screen (B5's step counts), and one colour clock per step
 under STOP (§3.4); B3′ and B8 run only while machine time stands still.
@@ -387,12 +402,13 @@ Aminds-architectural; the queue's depth is a Platform Output convention
 (C-AD1); Paula's per-period output is historical and is not what crosses.
 [D, with the sizes as C]
 
-### 3.4 The 68000 (R0487, Class A) — PRESERVED; B5 is its only HAL contact bar the reset
+### 3.4 The 68000 (R0487, Class A) — PRESERVED; B5 and B6 are its only HAL contacts bar the reset
 
 The CPU's observation point is the next colour clock after each bus cycle
 (R0487 §3, `:142–143`), its only unobservable window the gap between two
 bus cycles of one instruction (R0487 §4, `:170–171`); the HAL reads its PC
-per step (B5) and never writes it — except through the /KBRST machine
+per step (B5) and again every 5 s of machine time (B6, `guest.c:946`) and
+never writes it — except through the /KBRST machine
 reset of §3.1's carve-out (`main.c:2224–2225` → `am_machine_reset` →
 `am_cpu_reset`, `am_machine.c:203`), which re-enters the CPU from its reset
 vectors together with everything else. The governor's throttle wait between fields
@@ -457,7 +473,7 @@ execution (the models could be ticked per
 line at the loop's own cost — the execution document's Sec. 10 proposes
 the scanline for exactly this reason, but D2 already ratifies it). Recorded
 here as the one place (the keyboard) the shipped image is coarser than its own ratified
-model; whether to close it is a Platform Input matter, not this track's.
+model; whether to close it is a Platform Input matter, not this track's. [D, C]
 
 ### 3.6 Storage and the disk change (ADR-0059, R0479) — machine time stops; nothing temporal crosses
 
@@ -493,7 +509,12 @@ likewise: the CIAs are touched through the input models' seams (B3, §3.5), the
 (`guest.c:915`);
 no HAL consumer of Paula's serial exists in `src/hal/rpi4/` (only the
 `offsetof` assert on `ser_per` at `main.c:229`), and the disk's medium crosses
-only at B7's stop points. [D]
+only at B7's stop points. B6's 5 s read of DMACON, BPLCON0, COLOR00, the
+disk counters and the drive's state (`guest.c:947–1010`) touches all of
+them read-only and flushes nothing: they are struct reads, not
+`am_chipset_custom_read` (`am_chipset.c:1070`) — the distinction that
+matters for §3.1, where a DMACONR READ through the register path is flush
+item 3 and a struct read of `dmacon` is not. [D]
 
 ### 3.8 The sinks' work inside the colour clock — the §8 E boundary that is execution
 
@@ -514,8 +535,9 @@ sink call is the only place it can (`boot.S:24–32`). Its cost is measured:
 the draw's 6, the audio's 3 — B2's synchronous tap AND B4's producer
 between steps, undecomposed, so only part of it is in-clock — and the
 governor's 3 after the step, of §2 [M, board, the busy guest]; on the
-real workload ≈ 8.3–9.1 % of speed and ≈ 33–41 % of the headroom above
-real time (§0's reciprocal across R-PERF1's range, [I]) — a larger share
+real workload those three parts are ≈ 8.3–9.1 % of speed and ≈ 33–41 % of
+the headroom above real time — a lower bound on the HAL's share (§0's
+reciprocal across R-PERF1's pre-R0483 range, [I]) — a larger share
 of headroom than the busy guest's 34 % at the range's minimum, about the
 same as it at the maximum. The execution
 document's Sec. 7 (a Core 1 presentation pipeline, `:762`) and Sec. 18.2

@@ -443,3 +443,29 @@ cited). M-2 §0's wait-hook enumeration gained the clean. M-3 the table's
 rows reordered B1, B1′, B2, B3, B3′, B4–B8.
 
 Revision 14 committed for attempt 14.
+
+## Attempt 14 — verdict FAIL (on revision 14; 2 blocking, 3 conditions, 4 minor; attempt-13 repairs confirmed, sweeps and arithmetic reproduced)
+
+### Blocking, both confirmed and applied in revision 15
+
+| id | finding | verified against | repair |
+|---|---|---|---|
+| B-1 | the reciprocal removed only the ladder's two deltas from a full-Kickstart base, then called the residue "the machine alone" and the 10.4 points "the HAL" — the base also carries B4's poll, B6, B7, B8 (DTP-7's unmeasured items) and, being the R0475 sitting of 2026-09-20, the pre-R0483 24.4 ms console stop | state file `:205`, `:243`; `R0483…md:3` | relabelled: machine + uncarried HAL work; 10.4 a LOWER BOUND; the pre-R0483 stop disclosed; §3.8 and the state row propagated |
+| B-2 | "B5 is its only HAL contact" — B6 reads `cpu.pc` every 5 s | `guest.c:946` | §3.4 heading and body |
+
+### Conditions, all applied
+
+C-1 §3.7 gained B6's read-only reads of DMACON, BPLCON0, COLOR00, the
+disk counters and the drive state, with the struct-read vs
+`am_chipset_custom_read` distinction that keeps them off flush item 3.
+C-2 "finest PUBLISHED grain" vs "finest outward READ" (B5 under STOP).
+C-3 the capture's "same frozen R0375 program" header noted as prose the
+code corrects (`guest.c:316`).
+
+### Minor, all applied
+
+M-1 revision 13 added to the header narrative. M-2/M-3 `main.c:562–563`
+and `uart_rtf3_after.txt:7–8/7–9` annotated as superseded. M-4 §3.5
+tagged [D, C].
+
+Revision 15 committed for attempt 15.
