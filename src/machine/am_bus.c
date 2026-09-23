@@ -265,7 +265,8 @@ static am_status_t settle_debt(am_bus_t *bus, struct am_memory *storage)
 /*
  * The eligibility rule, in one place: a slot is CPU-eligible if and
  * only if hpos is EVEN (H-3, read from Figure 6-9's structure - see
- * am_bus.h). A plain, non-fallible internal function, in the same shape
+ * am_bus.h) OR the blitter released this colour clock (R0496, ADR-0036
+ * A2 / C-BL22 - the block below). A plain, non-fallible internal function, in the same shape
  * and for the same reason as am_timing.c's own line-length helper.
  */
 static int cpu_slot_is_eligible(const am_bus_t *bus)

@@ -41,7 +41,8 @@ static void den_collide_rebuild(am_chipset_t *chipset);
  *
  * RESOLVED IN FAVOUR OF FIGURE 6-9 AND CHAPTER 6, which agree with
  * each other: the fixed channels sit on ODD positions and the 68000
- * takes the EVEN ones. Two primary statements agree, one disagrees.
+ * takes the EVEN ones (with ONE exception since R0496: the odd slot a
+ * nasty-off blitter released, ADR-0036 A2 / C-BL22). Two primary statements agree, one disagrees.
  * That is a majority of the sources, not a preference, and it is also
  * the reading under which the AHRM's own explanation works - the CPU
  * "appears to have the memory all of the time" precisely because no
@@ -6529,8 +6530,9 @@ static void ser_tick(am_chipset_t *chipset, int *changed)
  *   IT IS A PRIORITY PARTICIPANT WITH A YIELD RULE. Display > Copper >
  *   blitter > 68000 (node012B: "The lowest priorities are assigned to
  *   the blitter and the 68000, in that order"), and with BLTPRI = 0 it
- *   gives one CPU-eligible slot back after the 68000 has been
- *   "unsatisfied for three consecutive memory cycles". No engine before
+ *   releases the next OPEN slot, at either parity, after the 68000 has
+ *   been "unsatisfied for three consecutive memory cycles" - three
+ *   colour clocks (D7 as amended by A2, R0496, C-BL22). No engine before
  *   it had a decision to make ABOUT the CPU.
  *
  *   IT WRITES MEMORY AT A PROGRAM-CHOSEN ADDRESS STREAM - the SECOND

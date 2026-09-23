@@ -62,3 +62,27 @@ because D7's body carried no annotation while A2.2's heading claimed one.
 
 Attempt 3 follows, on the three B rows and the mirror check.
 
+## Attempt 3 — the B rows and mirrors at `f77b1fff` (2026-09-23, blind Opus) — FAIL
+
+Attempt 2's B-1/B-2 (the header) and all four C rows confirmed applied by
+diff and grep; the patches apply clean out of tree. FAIL on D7's body: the
+"Chipset (the monitor)" bullet — the very mechanism A2 reverses — carried
+no mark while its neighbours did, and two comment mirrors were missed.
+
+| # | finding | verified | applied |
+|---|---|---|---|
+| B-1 | D7 `:665–674` unmarked: "at every CPU-eligible CCK … reads and clears it ONLY at CPU-eligible CCKs … Gate 4 asserts the one-in-four pattern" | read | two marks: the bullet's lead clause and its end |
+| B-2 | D7 `:658`, `:661` — "refused at a CPU-eligible slot", "one call site" — the §16.3 bound at its pre-A2 value | read | both marked (two call sites in one loop; either parity) |
+| C-1 | `am_bus.c:266–268` doc comment: "if and only if hpos is EVEN" | read | "OR the blitter released this colour clock" |
+| C-2 | D7's in-body C-BL2 definition `:693–697` unmarked | read | the rows' rewrite text appended |
+| C-3 | `am_chipset.c:6531–6533` section header: "gives one CPU-eligible slot back" | read | restated |
+| M-1 | the Context mark split a parenthetical and doubled "the" | read | moved to the sentence's end |
+| M-2 | A2.5's file list omitted `include/aminds/am_bus.h` | read | added |
+| M-3 | `am_chipset.c:42–44` F-13 block silent on the exception | read | one clause |
+
+After applying, the whole of D7 (`:632–705`), the rest of the ADR's body
+and `src/`+`include/` were swept for `one-in-four`, `four even`, `released
+even`, `three consecutive CPU-eligible`, `release one CPU-eligible`: every
+remaining hit sits in a sentence that carries an A2 mark in the same
+paragraph. Attempt 4 follows.
+

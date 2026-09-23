@@ -86,8 +86,8 @@ another fixed-slot channel:
    > blitter > 68000 (F-BL10, node012B: "The lowest priorities are
    assigned to the blitter and the 68000, in that order"), and BLTPRI = 0 makes the
    blitter release one CPU-eligible slot after the 68000 has been
-   "unsatisfied for three consecutive memory cycles" (node012B, the *[Amendment A2 (R0495/R0496), RATIFIED 2026-09-23: superseded — the count is over COLOUR CLOCKS and the release is the next OPEN slot at either parity, which the 68000 takes (C-BL22); see the end of this document.]* the
-   BLS* pin of node023B). No engine so far has had a decision to make
+   "unsatisfied for three consecutive memory cycles" (node012B, the
+   BLS* pin of node023B). *[Amendment A2 (R0495/R0496), RATIFIED 2026-09-23: superseded — the count is over COLOUR CLOCKS and the release is the next OPEN slot at either parity, which the 68000 takes (C-BL22); see the end of this document.]* No engine so far has had a decision to make
    about the CPU.
 3. **It writes memory at a program-chosen address stream** — the second
    storage-writing participant after the disk channel (ADR-0031 D9),
@@ -655,14 +655,15 @@ Mechanism, two halves and one arrow between them:
   pull model flows chipset → bus (the bus reads recorded facts through
   const inline predicates); this setter is the first bus → chipset write
   outside `am_chipset_tick`. It is taken because the fact it carries — a
-  pending CPU access was refused at a CPU-eligible slot — exists nowhere
+  pending CPU access was refused at a CPU-eligible slot *[Amendment A2 (R0495/R0496), RATIFIED 2026-09-23: an unsatisfied colour clock at EITHER parity]* — exists nowhere
   in the chipset and cannot be reconstructed from anything the chipset
   records (§14.2: arbitration is the bus's responsibility, and only the
-  arbiter sees the refusal). It is bounded to one bit, one call site,
+  arbiter sees the refusal). It is bounded to one bit, one call site
+  *[Amendment A2 (R0495/R0496), RATIFIED 2026-09-23: TWO call sites in the one denial loop — the `waits++` branch reports too; the bound and the argument otherwise stand]*,
   one scalar the chipset alone consumes and clears (§16.3: the coupling
   is explicit, named, and grep-visible); the bus never reaches blitter
   internals.
-- **Chipset (the monitor):** at every CPU-eligible CCK, before the
+- **Chipset (the monitor):** at every CPU-eligible CCK *[Amendment A2 (R0495/R0496), RATIFIED 2026-09-23: at EVERY colour clock; the whole bullet is superseded as marked at its end]*, before the
   claim decision, `blt_tick` runs: if `blt_cpu_denied`: `blt_deny_count`
   := `blt_deny_count` + 1, else `blt_deny_count` := 0; then
   `blt_cpu_denied` := 0. **Timing of the flag** (*C4*): the bus sets it
@@ -672,6 +673,7 @@ Mechanism, two halves and one arrow between them:
   reads and clears it ONLY at CPU-eligible CCKs — an odd-CCK clear would
   lose every denial and D7's three-then-yield result with it. Gate 4
   asserts the one-in-four pattern, which fails under an odd-CCK clear.
+  *[Amendment A2 (R0495/R0496), RATIFIED 2026-09-23: superseded — the monitor runs, reads and clears at EVERY colour clock (the flag set in N is consumed at N+1; three colour clocks are node012B's own unit), and the released slot is the next OPEN one at either parity; the Gate 4 pattern is one-in-five (C-BL22); see the end of this document.]*
   *Gate 3 renderings (2026-09-03): R-3 — `blt_deny_count` SATURATES at
   the threshold 3 (this decision named no bound; an unbounded u8 would
   wrap and make the yield after a mid-blit BLTPRI clear depend on the
@@ -694,7 +696,7 @@ the CPU, and the release is the blitter's response to it. Convention
 C-BL2 is thereby refined from the record's form to: the count is over
 consecutive CPU-eligible slots at which a pending CPU access was
 refused; a CPU that has no pending access resets it. Trigger: a
-hardware trace of CPU throughput against a nasty-off blit.
+hardware trace of CPU throughput against a nasty-off blit. *[ADR-0036 A2, R0496, 2026-09-23: rewritten — three consecutive COLOUR CLOCKS unsatisfied, then one released OPEN slot at either parity, which the 68000 takes; the even-slot rendering was twice node012B's unit; second trigger: an original program whose timing fails under the rule and passes under a neighbour.]*
 
 ### D8 — Status and interrupts: BBUSY, BZERO, BLIT, the Copper's BFD
 
@@ -1637,7 +1639,7 @@ V1 from A2.3 at gross outcome.]*
 ### A2.5 — Gate 3 bounds and Gate 4 obligations for the fix release
 
 - Files: `src/machine/am_bus.c` (one added call in the `waits++` branch; the
-  eligibility predicate's parity test gains `|| blt_released`),
+  eligibility predicate's parity test gains `|| blt_released`), `include/aminds/am_bus.h` (the ARBITRATED class's comment, E-M1),
   `src/machine/am_chipset.c` (`blt_tick`'s monitor), `include/aminds/am_chipset.h`
   (`blt_released`; the D7 comment), and nothing else in `src/`.
 - `tests/machine/test_blitter.c:1454–1495`: the BLTPRI = 0 assertions are
