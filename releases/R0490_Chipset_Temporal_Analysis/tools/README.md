@@ -60,6 +60,8 @@ Research only; no `src/` change. Base commit `7c2b7987`.
   Revision 15: the transition-step DMACONR reads split by the column they
   were binned into; the unlatched busy step ends split by cause (line mode
   / source-less D-only / sourced with a padded cycle / other).
+  Revision 16: the transition-step DMACONR reads also split by which flag
+  moved in the step (only `blt_busy`, only `blt_zero`, both).
   Inputs: the ROM at `/home/francesco/Amiga_ROM/Kickstart_v1.3_Rev_34.005_A500.rom`;
   the Workbench diskette at `/home/francesco/Amiga_Floppy/Wb13_1.adf`; the
   demo `Capricorn One (Cydonia).adf` in the session's scratch directory

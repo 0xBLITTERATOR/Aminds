@@ -31,8 +31,10 @@ Gate Model Policy's common case (model in force: Fable, recorded).
 
 ## Gate 1–3 — the analysis
 
-`docs/chipset_temporal_analysis.md`, revision 15, with the five captures in
-`docs/chipdep_*.txt` (revision 15's instrument — it adds the transition-step reads by column and the unlatched busy steps by kind — it adds every resolution's loser, the line-mode ∩ latched count, DMACONR reads in transition steps, and the byte accesses' direction). **Citation pass (DTP-3):**
+`docs/chipset_temporal_analysis.md`, revision 16, with the five captures in
+`docs/chipdep_*.txt` (revision 16's instrument; `tools/README.md` names
+every revision's additions, from the ambiguity handling of revision 2 to
+the transition-flag split of revision 16). **Citation pass (DTP-3):**
 every line number in the current revision was re-read at HEAD on
 2026-09-23 before it went to review — `am_chipset.c:1070`, `:3297`,
 `:4794`, `:5188`, `:6690–6732`, `:6775–6796` (`:6782–6789`), `:6829`,
@@ -133,8 +135,13 @@ rows one revision behind; the D-only blit's unlatched case unexplained;
 on revision 14: FAIL (3 B / 1 C / 1 M — the boot's unlatched steps are
 mostly the padded-cycle kind, not fills; the transition reads' intervals
 by column; COP2LC = `$00276` at frame 520). Revision 15: the instrument
-splits both, the text follows. Attempt 15 pending.
+splits both, the text follows. Attempt 15 on revision 15: FAIL (1 B / 3 C
+/ 2 M — the captures' caption said revision 13; the idle column's
+one-sided interval and the "39 reads" rested on unprinted facts; F-D3's
+denominator; the release document's stacked "it adds" clauses). Revision
+16: the instrument prints the transition reads by flag; the text follows.
+Attempt 16 pending.
 
 ## Status
 
-Revision 15 written 2026-09-23; blind review attempt 15 pending.
+Revision 16 written 2026-09-23; blind review attempt 16 pending.

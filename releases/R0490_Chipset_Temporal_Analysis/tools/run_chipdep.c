@@ -44,7 +44,7 @@ static unsigned long long nread[P_N], nwrite[P_N];
 /* register paths */
 static unsigned long long cpu_wr_reg[256], cop_wr_reg[256], cpu_rd_reg[256];
 static unsigned long long cop_wait, cop_skip, cop_move, cop_move_blocked_ir, cop_orphan_ir2, cop_blt_wr_busy;
-static unsigned long long blt_busy_cck, blt_steps_busy, busy_steps_dpending, busy_steps_line, busy_steps_line_dpending, dmaconr_transition, dmaconr_transition_col[3], unl_line, unl_donly, unl_sourced, unl_other, cpu_byte_rd, cpu_byte_wr, dmacon_wr_busy_cpu, dmacon_wr_busy_cop, bltsize_wr_cpu, bltsize_wr_cop;
+static unsigned long long blt_busy_cck, blt_steps_busy, busy_steps_dpending, busy_steps_line, busy_steps_line_dpending, dmaconr_transition, dmaconr_transition_col[3], dmaconr_transition_kind[3], unl_line, unl_donly, unl_sourced, unl_other, cpu_byte_rd, cpu_byte_wr, dmacon_wr_busy_cpu, dmacon_wr_busy_cop, bltsize_wr_cpu, bltsize_wr_cop;
 static unsigned long long unk_read, unk_write, cia_a_acc, cia_b_acc, esync_cycles, cpu_cycles;
 static unsigned long long amb_read, amb_write, amb_pair[P_N][P_N];   /* reads matching two engines' pointers */
 static unsigned long long cpu_byte_chip;                              /* CPU byte accesses to chip RAM: counted, EXCLUDED from the distance tables (rev 2) */
@@ -52,7 +52,7 @@ static unsigned long long busy_steps_bltpri;                          /* busy-at
 static unsigned long long dmaconr_busy_zero1, dmaconr_busy_zero0, dmaconr_idle;   /* DMACONR reads by blitter state, sampled at step end */
 static unsigned long long blt_reg_wr_busy;                            /* CPU writes to $040-$074 in a step busy at both ends */
 static unsigned long long selfraw[NB]; static unsigned long long selfraw_min;   /* the blitter reading its own D output (self-overlap) */
-static int step_busy_both, step_transition;   /* the step changed blt_busy or blt_zero: a DMACONR read inside it is classified at the wrong end */
+static int step_busy_both, step_transition, step_transition_kind;   /* 0 = only blt_busy changed, 1 = only blt_zero, 2 = both */   /* the step changed blt_busy or blt_zero: a DMACONR read inside it is classified at the wrong end */
 
 typedef struct { uint64_t cck; uint8_t who; uint8_t is_write; uint8_t is_cop; uint8_t cop_state; uint8_t mask; uint8_t wkind; int8_t bpl_i, spr_i, aud_i, blt_i; uint32_t addr; uint16_t val; } ev_t;   /* wkind: 1 = blt_d_addr (area D), 2 = blt_pt[3] (line dot), |4 = BLTCON1 LINE set at the write */
 static ev_t dma[16384]; static unsigned ndma; static unsigned long long dma_overflow;
@@ -174,7 +174,7 @@ static void process_cpu(const am_bus_trace_record_t *r){
     if (a >= 0xBFE000u && a <= 0xBFEFFFu) cia_a_acc++; else if (a >= 0xBFD000u && a <= 0xBFDFFFu) cia_b_acc++;
     if (a < 0x80000u) { if (r->width == (uint8_t)AM_BUS_WIDTH_BYTE) { cpu_byte_chip++; if (r->is_write) cpu_byte_wr++; else cpu_byte_rd++; return; } if (r->is_write) note_write(P_CPU, a&0x7FFFEu, r->cck); else note_read(P_CPU, a&0x7FFFEu, r->cck); }
     else if (a >= 0xDFF000u && a <= 0xDFF1FFu) { unsigned off=(a>>1)&0xFFu; if (r->is_write) { cpu_wr_reg[off]++; if (off>=0x20u && off<=0x3Au && step_busy_both) blt_reg_wr_busy++; if (off==0x4Bu && step_busy_both) dmacon_wr_busy_cpu++; if (off==0x2Cu) bltsize_wr_cpu++; }
-        else { cpu_rd_reg[off]++; if (off==1u) { int col = (!m.chipset.blt_busy) ? 2 : (m.chipset.blt_zero ? 0 : 1); if (step_transition) { dmaconr_transition++; dmaconr_transition_col[col]++; } if (col==2) dmaconr_idle++; else if (col==0) dmaconr_busy_zero1++; else dmaconr_busy_zero0++; } } }
+        else { cpu_rd_reg[off]++; if (off==1u) { int col = (!m.chipset.blt_busy) ? 2 : (m.chipset.blt_zero ? 0 : 1); if (step_transition) { dmaconr_transition++; dmaconr_transition_col[col]++; dmaconr_transition_kind[step_transition_kind]++; } if (col==2) dmaconr_idle++; else if (col==0) dmaconr_busy_zero1++; else dmaconr_busy_zero0++; } } }
 }
 int main(int argc, char **argv){
     FILE *f; uint32_t frames, from, last=0; uint64_t cck0=0; unsigned long long steps=0, dropped=0;
@@ -197,6 +197,7 @@ int main(int argc, char **argv){
                   int line = (m.chipset.blt_con1 & 0x0001u) != 0; int has_src = (m.chipset.blt_con0 & 0x0E00u) != 0u; int used = (m.chipset.blt_con0 & 0x0100u) != 0u;
                   if (line) unl_line++; else if (!has_src && used) unl_donly++; else if (has_src && used) unl_sourced++; else unl_other++; } }
             step_transition = (busy0 != m.chipset.blt_busy) || (zero0 != m.chipset.blt_zero);
+            step_transition_kind = (busy0 != m.chipset.blt_busy && zero0 != m.chipset.blt_zero) ? 2 : ((zero0 != m.chipset.blt_zero) ? 1 : 0);
             /* merge: DMA events (in order) and trace CYCLE records (in order); ties -> DMA first */
             while (i<ndma || j<tr.count) {
                 if (j<tr.count && tr.records[j].kind!=(uint8_t)AM_BUS_TRACE_CYCLE) { j++; continue; }
@@ -215,7 +216,7 @@ int main(int argc, char **argv){
         printf("ambiguous pairs:"); for(a=0;a<P_N;a++) for(b=0;b<P_N;b++) if(amb_pair[a][b]) printf(" %s/%s=%llu", pname[a], pname[b], amb_pair[a][b]); printf("\n");
         printf("resolved at the step's end, winner/loser:"); for(a=0;a<P_N;a++) for(b=0;b<P_N;b++) if(resolved_loser[a][b]) printf(" %s/%s=%llu", pname[a], pname[b], resolved_loser[a][b]); printf("\n");
         printf("CPU byte accesses to chip RAM (excluded): reads=%llu writes=%llu\n", cpu_byte_rd, cpu_byte_wr);
-        printf("DMACONR reads per frame by blitter state (sampled at the step's end): busy&BZERO=1 %.1f, busy&BZERO=0 %.1f, idle %.1f (raw %llu / %llu / %llu; of which in a step that changed blt_busy or blt_zero, i.e. classified at the wrong end possibly: %llu — binned as BZERO=1 %llu, BZERO=0 %llu, idle %llu); CPU writes to $040-$074 in a step busy at both ends: %.2f per frame; BLTSIZE writes raw: CPU %llu, Copper %llu; DMACON ($096) writes while busy: CPU %llu (step busy at both ends), Copper %llu\n", dmaconr_busy_zero1/nf, dmaconr_busy_zero0/nf, dmaconr_idle/nf, dmaconr_busy_zero1, dmaconr_busy_zero0, dmaconr_idle, dmaconr_transition, dmaconr_transition_col[0], dmaconr_transition_col[1], dmaconr_transition_col[2], blt_reg_wr_busy/nf, bltsize_wr_cpu, bltsize_wr_cop, dmacon_wr_busy_cpu, dmacon_wr_busy_cop);
+        printf("DMACONR reads per frame by blitter state (sampled at the step's end): busy&BZERO=1 %.1f, busy&BZERO=0 %.1f, idle %.1f (raw %llu / %llu / %llu; of which in a step that changed blt_busy or blt_zero, i.e. classified at the wrong end possibly: %llu — binned as BZERO=1 %llu, BZERO=0 %llu, idle %llu; by what changed in the step: only blt_busy %llu, only blt_zero %llu, both %llu); CPU writes to $040-$074 in a step busy at both ends: %.2f per frame; BLTSIZE writes raw: CPU %llu, Copper %llu; DMACON ($096) writes while busy: CPU %llu (step busy at both ends), Copper %llu\n", dmaconr_busy_zero1/nf, dmaconr_busy_zero0/nf, dmaconr_idle/nf, dmaconr_busy_zero1, dmaconr_busy_zero0, dmaconr_idle, dmaconr_transition, dmaconr_transition_col[0], dmaconr_transition_col[1], dmaconr_transition_col[2], dmaconr_transition_kind[0], dmaconr_transition_kind[1], dmaconr_transition_kind[2], blt_reg_wr_busy/nf, bltsize_wr_cpu, bltsize_wr_cop, dmacon_wr_busy_cpu, dmacon_wr_busy_cop);
         { unsigned long long t=0; for(k=0;k<NB;k++) t+=selfraw[k]; printf("blitter self-RAW (the blitter reading a word it wrote itself): total=%.1f per frame min=%llu |", t/nf, selfraw_min); for(k=0;k<NB;k++) if(selfraw[k]) printf(" %s:%.1f", bname[k], selfraw[k]/nf); printf("\n"); }
         printf("chip RAM accesses per frame:"); for(k=0;k<P_N;k++) printf(" %s r=%.0f w=%.0f", pname[k], nread[k]/nf, nwrite[k]/nf); printf("\n");
         printf("blitter: busy step-clocks=%llu (%.1f%% of cck, step-granular) busy_steps=%llu of which with BLTPRI set=%llu, with a D word latched (blt_d_pending) at the step's end=%llu, in line mode=%llu (of which latched=%llu); unlatched busy step-ends by kind: line=%llu D-only(no source)=%llu sourced(D not the cycle's last slot)=%llu other=%llu\n", blt_busy_cck, 100.0*blt_busy_cck/cck, blt_steps_busy, busy_steps_bltpri, busy_steps_dpending, busy_steps_line, busy_steps_line_dpending, unl_line, unl_donly, unl_sourced, unl_other);

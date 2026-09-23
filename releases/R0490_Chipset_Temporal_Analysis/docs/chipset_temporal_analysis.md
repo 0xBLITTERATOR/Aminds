@@ -1,11 +1,11 @@
 # Chipset temporal analysis — Agnus, the DMA grid, the Copper, the sprites, the blitter, Paula, the CIAs, and how they couple
 
-**DTP Research Release D (R0490), revision 15 — 2026-09-23** (revisions
-1–14 failed their blind reviews on 7, 6, 5, 6, 5, 7, 3, 5, 6, 5, 2, 4, 3
-and 3 blocking findings, `docs/gate2_blind_review.md`; the instrument and
-this text were revised each time — revision 15's instrument splits the
-transition-step reads by the column they landed in and the unlatched busy
-steps by their cause, and the text takes its intervals from those lines). Model in force this
+**DTP Research Release D (R0490), revision 16 — 2026-09-23** (revisions
+1–15 failed their blind reviews on 7, 6, 5, 6, 5, 7, 3, 5, 6, 5, 2, 4, 3,
+3 and 1 blocking findings, `docs/gate2_blind_review.md`; the instrument
+and this text were revised each time — revision 16's instrument also
+prints which flag moved in each transition step, so that every interval
+in the text is derivable from a printed line). Model in force this
 session: Fable (read from the session, not assumed; the Gate Model Policy's
 default for a research release is the main session — recorded per rule 14).
 Evidence classes as the brief defines them: **[M]** measured (run named), **[C]** read from the code at the cited line (R0485's own extra class, kept where R0485's rows are quoted),
@@ -199,8 +199,8 @@ environment, which is what DTP-4 requires:
 | **KS boot** | Kickstart 1.3 + Wb13_1.adf | 500–1500 | the boot: disk, blitter line mode and area, the CPU drawing |
 
 Captures: `docs/chipdep_{demo_heavy,demo_4plane,demo_intro,ks_screen,ks_boot}.txt`
-(revision 13's instrument — the release document names each revision's
-additions; every bucket prints its raw count, every
+(revision 16's instrument — the release document and the README name each
+revision's additions; every bucket prints its raw count, every
 sub-line event is logged with its clock and kind — 87 on the boot window,
 none elsewhere, the total printed regardless of the 4,096-line cap — and
 the register categories are totalled exactly rather than summed from
@@ -280,7 +280,7 @@ real software**: two windows have no cross-participant RAW at all (at
 word granularity — the intro's CPU chip-RAM WRITES are mostly bytes, 268 a
 frame against 7 words, which the tables exclude, §1, so its absence of
 `cpu → X` rows says nothing about the CPU as a writer there; its reads are
-words, 18,193 a frame); of the
+mostly words, 18,193 against 244 bytes a frame); of the
 three that do, the nearest distance is half a frame on the phase that
 costs the most (heavy, 36,756), 2,897 clocks (12.8 lines) on 4-plane — where
 the CPU fills buffers the blitter copies inside the same frame, 1,440 such
@@ -336,11 +336,13 @@ DMACONR reads a frame by the blitter's state at the step's end — heavy:
 idle**; KS boot: 23 / 3 / 3.4; none elsewhere (the reads made inside a
 step that changed `blt_busy` or `blt_zero`, which the classification can
 place at the wrong end, are **48.0 a frame on heavy** and 0.4 on KS boot;
-the instrument prints which column they landed in — on heavy **none in
-BZERO = 1, 5.2 a frame in BZERO = 0, 42.8 a frame in idle** — so the
-BZERO = 1 column can only gain (48.2–96.2), the idle column only lose
-(75.6–118.4), and the BZERO = 0 column both (843–891); on KS boot all 0.4
-landed in idle). Writes to a blitter register ($040–$074) while a blit is in
+the instrument prints which column they landed in and which flag moved
+— on heavy **none in BZERO = 1, 5.2 a frame in BZERO = 0, 42.8 a frame in
+idle; by flag, 42.8 only `blt_busy`, 5.2 only `blt_zero`, 0.04 both** — so
+the BZERO = 1 column can only gain (48.2–96.2); the 5.2 `blt_zero`-only
+reads sit in steps busy at both ends and cannot be idle, so the idle column
+can only lose (75.6–118.4); and the BZERO = 0 column can do both
+(843–891); on KS boot all 0.4 landed in idle, all `blt_busy`-only). Writes to a blitter register ($040–$074) while a blit is in
 progress: **by the CPU, inside a step busy at both ends, 0.00 a frame in
 every window; by the Copper, 0.00 a frame in every window — the Copper
 writes no blitter register at all in the five windows** (its MOVE targets
@@ -585,8 +587,9 @@ read at all after BZERO clears. The reads while BZERO = 1 are 48.2 a frame
 by the step-end classification; the instrument counts the reads made
 inside a step that changed `blt_busy` or `blt_zero` — the reads it can
 detect as misplaceable (a step in which a flag changed and changed back
-compares equal at both ends and is not counted; 39 reads a window sit in
-steps where both flags moved, so such steps exist) — **48.0 a frame on
+compares equal at both ends and is not counted; the instrument's "both
+flags moved" count — 39 reads on heavy — shows steps with more than one
+transition exist) — **48.0 a frame on
 heavy** (47,973 of 1,014,772; 0.4 on KS boot), none of them binned as
 BZERO = 1, so the true BZERO = 1 count lies between 48.2 and 96.2 a frame,
 and item (3)'s rate is **at most ≈ 195 a frame** (96 + ≤ 99 blits) against
@@ -907,8 +910,10 @@ box is known at BLTSIZE and the test is against that.
 
 **F-D3 [M, step-end sampled].** *The DMACONR poll is the blitter's real
 frontier on the demo* — 1,015 reads a frame, ten a blit — **and 843–891
-of the 896 reads made while busy find BZERO already 0** (§2.4's
-transition-step intervals). BZERO is set at BLTSIZE,
+of the 896–939 reads made while busy find BZERO already 0** (§2.4's
+transition-step intervals: the busy total is itself a step-end figure,
+896 by the classification and up to 939 if the 42.8 idle-binned
+transition reads were made before their blit ended). BZERO is set at BLTSIZE,
 cleared by the first non-zero destination word and stays cleared (D3 step
 7, D8 [D]); after that a DMACONR read observes only BBUSY, which the slot
 stream owns. This is the fact that makes run-granular blitter work viable

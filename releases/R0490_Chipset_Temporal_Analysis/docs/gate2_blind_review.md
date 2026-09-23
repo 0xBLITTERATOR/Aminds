@@ -332,3 +332,20 @@ blind spot.
 C-1 the predicate detects the misplaceable reads it can see (a flag that
 changes and changes back is not counted). M-1 the sprites separated from
 the three Class B participants in §0.
+
+## Attempt 15 — verdict FAIL (on revision 15; ≈ 90 citations and ≈ 240 figures checked; all five windows re-run bit-identical; five probes)
+
+### Blocking, confirmed and applied
+
+| id | finding | verified against | repair |
+|---|---|---|---|
+| B-1 | §2's caption said "revision 13's instrument" for revision 15's captures | the captures | revision 16's, the caption re-stamped and the README cited |
+
+### Conditions and minors, all applied
+
+C-1 the idle column's one-sided interval rests on the transition reads'
+flag kind, which the instrument now prints (42,756 / 5,178 / 39). C-2 the
+"39 reads" now printed. C-3 F-D3's denominator as the interval 896–939.
+M-1 the release document's stacked "it adds" clauses replaced by a
+pointer to the README's per-revision list. M-2 the intro's reads "mostly
+words" (244 bytes a frame).
