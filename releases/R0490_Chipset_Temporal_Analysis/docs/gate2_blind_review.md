@@ -294,3 +294,25 @@ none" verdicts. C-2 every resolution's winner/loser printed. C-3 the
 line ∩ latched count printed (0 of 1,097). C-4 the disk's flush set
 enumerated (≥ 9) before the comparison. M-1 audio fetches 0 on Workbench.
 M-2 DTP-3 at `:131`. M-3 the Copper's duplicate mention.
+
+## Attempt 13 — verdict FAIL (on revision 13; ≈ 115 citations and ≈ 200 figures checked; all five windows re-run bit-identical; two probes)
+
+### Blocking, all confirmed and applied
+
+| id | finding | verified against | repair |
+|---|---|---|---|
+| B-1 | the superseded "≤ 99 blit-end" bound survived at three sites against item (3)'s measured 48.0 | `run_chipdep.c`'s transition predicate | all three restated on the measured transition-step count |
+| B-2 | serial's flush set of three omitted SERPER writes (the bit interval is reloaded from SERPER at every bit boundary, `:6267`, `:6276`, `:6343`) and reset | the call sites | five items; the comparison with audio restated |
+| B-3 | the track state's R0490 rows one revision behind | the state file | updated (and at every revision from now) |
+
+### Conditions and minors, all applied
+
+C-1 §5's "does not establish": the fill and `blt_line_pixel` are folded,
+`blt_minterm` is isolated. C-2 the D-only blit (`datapath_at_d`, `:7184`,
+`:7193`, `:7249–7254`) computes in the D slot that writes — nothing
+latched — which with line mode explains 80.5 % / 61.9 %. C-3 `blt_start`'s
+reset list completed; `blt_b_hold` and `blt_fill_carry` named among the
+surviving state. C-4 "two or more" (one boot read matched three; 29 loser
+cells against 28). C-5 §3.2's parallelizability tag. M-1 item (1)'s
+boundary: to the reader's clock, not beyond. M-2 §5's [M] carries the
+blind spot.
