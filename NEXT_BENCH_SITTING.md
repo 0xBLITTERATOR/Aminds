@@ -82,15 +82,13 @@ that nothing else moved). Then the second boot, Step 2 of the table above:
 Steps 1–3 below are the 2026-09-23 sitting's, kept for reference and already
 read.
 
-### And one thing that is not a boot at all — 30 seconds at the keyboard
+### ~~And one thing that is not a boot at all~~ — **DONE 2026-09-24**
 
-**Copy the Capricorn One demo ADF from the SD card back onto this machine**,
-anywhere under `~/Amiga_Floppy/`. It is not here any more, and without it I
-cannot run the host profile that discharges **R0499-OQ1** — the three
-`ratio` points the demo's heavy phase lost between `r0484-bench` (98) and
-`r0496-bench` (95), which nobody has attributed and on which a frozen
-release's "2 % remaining margin" rests. With the file present the whole test
-runs on the host, unattended, and costs you no sitting at all.
+Francesco copied **`Capricorn One (Cydonia).adf`** and
+**`State of the Art (Spaceballs).adf`** into `~/Amiga_Floppy/` at 22:00.
+**R0499-OQ1's discharge and R0500's demo re-profile are both unblocked and
+run on the host, unattended, costing no sitting.** Nothing further is owed
+here.
 
 
 ### Step 1 — the write benchmark (R0482)
