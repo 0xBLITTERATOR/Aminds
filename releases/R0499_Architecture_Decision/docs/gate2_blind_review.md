@@ -152,3 +152,59 @@ ever needs a durable architectural record, that is the V0.2 session's
 ADR, not this release's.
 
 **Four independent reviewers, four independent routes to Gate B.**
+
+## Attempt 5 — revision 5 (2026-09-24, blind Opus 5, CONFIRMING) — FAIL
+
+A confirming review, asked to do two things: re-verify that each of
+attempt 4's seven conditions actually reached **every** mirror, and
+review the document afresh. **It earned its place: two of the seven had
+not landed, and one of the report's own claims turned out to be an
+over-reach rather than a bookkeeping slip.** A fifth reviewer reached
+Gate B independently from A–H before reading §12.
+
+| # | finding | the session's own verification | applied in revision 6 |
+|---|---|---|---|
+| **B-1** | **attempt 4's C-3 unapplied in the DTP state file**: `:86` still said the machine misses "Francesco's **two** benchmarks", the exact sentence C-3 was raised against — while the same row, 1,400 words later, said benchmark 2 is met. `git diff` confirms revision 5 rewrote only the row's tail | confirmed at source, and at `PLATFORM_INPUT_MILESTONE_STATE.md:220–221` | rewritten: benchmark 1 missed, benchmark 2 met after the write, with the locator |
+| **B-2** | **§7's ledger row never updated** — `:125` still read "**rev 4**", with no attempt 4, no PASS WITH CONDITIONS, no corrected need limb. The Reads block declares §7 a read, so it is a declared mirror | confirmed | row taken to revision 6 with the full review history, the benchmark split and R0499-OQ1 |
+| **B-3** | **"the brief's §5" does not carry the exclusion (§6.4).** `00_brief.md:163` — §5 is "S2′ is the reference experiment". The exclusions are **§21** (`:804`). The slip is traceable: the *state file's* §5 restates them, and the report kept the restatement's number | confirmed by opening both: §5 is the reference experiment, §21 is "Explicit exclusions" | corrected in both mirrors to §21 with `00_brief.md:804`, and the restatement named as the source of the confusion |
+| **B-4** | **"larger than either Class D candidate's expected gain" is false on the report's own figures.** As percentages the HAL's 8.3–9.1 % [I, board] against the blitter's expected ≈ 9–10 % [I, host] is **backwards**; as points it is the host-to-board conversion **brief §19 forbids by name**, which this same report flags twice. R0491 makes no such comparison | confirmed: `hal_execution_boundary.md:565–575` carries the lower-bound statement alone; the inference was this report's own | **claim withdrawn**, and the withdrawal written in full rather than silently deleted — the two quantities are not comparable, and this was the one place the report over-claimed |
+| **B-5** | **R0499-OQ1 attributes t = 180–195 s to the 2026-09-22 reading; its own source says t = 185–200 s.** "Same frames" is right; the shared t-window is not — the two images are offset ~5 s | confirmed decisively by the raw capture: `capture3_demo.txt:14–17` prints 100/98/98/98 at t=185 frame=9262, t=190, t=195, t=200 frame=10013 | both register rows rewritten to "same FRAMES (9250–10250)" with each image's own t-window and the capture's locator |
+| **B-6 — REFUSED, then its real defect repaired** | reported as §6.4 **fabrication**: "`$4400` appears nowhere in the repository", after a repo-wide sweep | **the finding does not survive.** `$4400` appears twice, both predating this report: `docs/research/2026-09-21_performance_evaluation.md:25` ("15500+, `$4400`, raster wait \| 96–97 \| 0.965×") and `R0481_Audio_Countdown_Fast_Path.md:68`. The reviewer's sweep missed both | the fabrication charge is refused **and the refusal recorded in the report itself**, so a later reader can check it. But a real defect sat inside the wrong diagnosis: the figure carried no citation and no class, which criterion (c) requires and DTP-1 makes a trigger. Both added |
+| C-1 | "six repairs" where the conditions are seven | confirmed against four mirrors | "seven" |
+| C-2 | OQ1's trigger still said "on the same guest workload", which commit `bc38a406` had already recorded as unattainable and replaced with identical Amiga time | confirmed — the register row carried both wordings | the report and the earlier half of the register row restated |
+| C-3 | "the need limb, **twice** corrected" — it was rewritten at revisions 2, 3, 4 and 5, and the Release Document says "three" | confirmed | "corrected FOUR times (revisions 2, 3, 4 and 5)" |
+| M-1 | `am_bus.c:220` is R0491's pre-R0498 locator and today points at R0498's comment | confirmed; the report already corrects the substance two sentences later | annotated "R0491's pre-R0498 line numbering" |
+| M-3 | "R0487 §8 `:459–460` carries **two further** non-historical entries" reads as exhaustive; `:459–462` carries **four** | confirmed by opening the four rows | "`:459–462` carries **four** … **none** is about a temporal distance" |
+| M-4 | the ledger calls R0494 "OPEN 2026-09-23" while §4 says FROZEN 2026-09-24 | confirmed | corrected |
+
+**And the sweep caught a sixth instance before this revision shipped.**
+Running the old-text grep that DTP-9 prescribes — for the OLD wording,
+across every mirror — showed C-2 still half-applied: both register rows
+carried "on the same guest workload" in their earlier half while their
+tails carried the replacement, exactly the double-wording the reviewer
+had flagged. Repaired, and re-swept to zero. This is the first instance
+of DTP-9 in this release found by the session rather than by a reviewer,
+and it was found by doing the one thing the lesson already said to do.
+
+**The lesson this attempt bought, and it is not a new one.** DTP-9 has
+now recurred five times in this release alone. Every previous instance
+was found by a reviewer; the discipline that would have caught all five
+is the one DTP-9 already states and this session kept not doing —
+**after applying a repair, grep every mirror for the OLD text, not the
+new.** Revision 6's sweep does exactly that, and it is recorded in the
+citation pass.
+
+**What the reviewer confirmed with no finding:** the other five of
+attempt 4's seven conditions applied in every mirror, each re-verified at
+source (including all seven of §7's new slack-map locators, opened one by
+one, and `parallelism_candidates.md:95`); ~70 line citations opened, of
+which only the three named above fail; a full DTP-6 superseded-figure
+sweep finding nothing newer than R0485 §6 for the host profile,
+`r0496-bench` for the board reading, or `step3_stage.txt` for the R-PO
+ladder; the arithmetic, including 6.11 CCK = 1.723 µs, 382 CCK =
+107.7 µs, 8 CCK = 2.256 µs, and Gate C's 5 + 2 = 7; §22's twelve sections
+and §23's fourteen questions; and no host-to-board conversion anywhere
+**except** B-4's, which is now gone.
+
+**Five reviewers, five independent routes to Gate B.** The reviewer's own
+closing: *"the FAIL is the document, not the decision."*

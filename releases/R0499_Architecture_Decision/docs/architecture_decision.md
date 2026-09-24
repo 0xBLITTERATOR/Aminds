@@ -1,6 +1,6 @@
 # Deterministic Temporal Parallelism — the architecture decision and the final report
 
-**DTP Research Release I (R0499), revision 5 — 2026-09-24** (revision 1
+**DTP Research Release I (R0499), revision 6 — 2026-09-24** (revision 1
 failed its blind review on eight blocking findings: R0491's mandatory
 three-way classification inverted, the brief's §8 E read as a class, the
 exactness proofs quoted without their conditions, the R0375 stage's speed
@@ -18,8 +18,17 @@ blocking finding, of the class the track's own DTP-6 exists to prevent:
 the deficit window's decomposition was a **pre-R0481** profile that this
 repository's own later measurement supersedes (R0485 §6 profiles the
 identical frames after R0484), and revision 4 replaced it. Revision 5
-applies attempt 4's PASS WITH CONDITIONS — six repairs in the prose and
-the registers, none of them to a figure, a citation or the Gate. Model in
+applied attempt 4's PASS WITH CONDITIONS — seven repairs in the prose and
+the registers, none of them to a figure, a citation or the Gate — and
+**attempt 5, a confirming review, returned FAIL on six**: two of attempt
+4's own conditions had not reached every mirror (DTP-9, a fifth time),
+the brief's exclusions were cited to §5 where they live in §21, a board
+reading's t-window was wrong by 5 s, and — the one that was not
+bookkeeping — this report's claim that the HAL's cost exceeds either
+candidate's expected gain was **backwards for the blitter and an illegal
+host-to-board conversion besides**. Revision 6 applies all six and
+withdraws that claim. **One of attempt 5's findings did NOT survive
+verification and is recorded as refused**, in the citation pass below. Model in
 force: Opus 5 (1M context), recorded per Gate Model Policy rule 14; the
 Machine Timing design-phase pin is closed and does not apply.
 
@@ -104,6 +113,20 @@ stated source in the process — the ≥ 8 clocks is F-D2's beam race and not
 R0490 `:610`, and the presentation's field bounds the FLIP while the
 draw's slack is one line — which is why the pass is run before the
 review and not in answer to it.
+
+**One finding of attempt 5 REFUSED, and the refusal verified rather than
+asserted.** The reviewer reported `$4400` as appearing "nowhere in the
+repository" and therefore as fabricated under §6.4 — the gravest class of
+finding this project recognises. It does appear, twice, and both
+occurrences predate this report: `docs/research/2026-09-21_performance_evaluation.md:25`
+("15500+, `$4400`, raster wait | 96–97 | 0.965×") and
+`R0481_Audio_Countdown_Fast_Path.md:68` ("raster wait, `$4400`"). The
+reviewer's repository-wide sweep missed both. **The finding's remedy was
+applied anyway, because a real defect sat inside the wrong diagnosis:**
+the figure carried no citation and no evidence class, which criterion (c)
+requires and DTP-1 makes a trigger. It now carries both. A refused
+finding is recorded here rather than dropped, so that a later reader can
+check the refusal as readily as the repairs.
 
 ---
 
@@ -224,8 +247,16 @@ nasty-off yield so the 68000 obtains a slot every ≈ 5 colour clocks
 instead of every 8 against a busy blit, which makes the guest execute
 more instructions per frame in exactly this blit-heavy phase — host time
 the model must pay. Trigger: a host profile of frames 9250–10250 before
-and after `b4145f57` on the same guest workload, which costs no board
-sitting. *(This report does not quote the R0375
+and after `b4145f57`, which costs no board sitting. **Not "at identical
+guest workload", the rule's usual basis: that is unattainable here, and
+the unattainability IS the hypothesis** — the change alters how many bus
+slots the 68000 gets, so the guest genuinely diverges (the control run
+shows a different `pc` at the same frame, not merely a different speed).
+The comparison is made at **identical AMIGA time**, which
+`tools/research/oq1_grant_cadence.sh` gives by construction — every
+window is 250 frames = 5 s of Amiga time whatever the guest did inside
+it — with **`host_ms` as the measure**, because that is what the board's
+`ratio` is made of, and **`steps` as the explanatory variable**. *(This report does not quote the R0375
 stage's 3.2–3.3×: R-PERF1 forbids it in writing — "Do NOT quote 3.19x as
 the machine's speed — it is one stage's micro-workload", owner Francesco
 — and it would make the need look settled when it is not.)* The 118 is
@@ -263,8 +294,13 @@ exactly those frames after R0484 — four merged passes, 1,432 samples
 
 *(Two earlier revisions argued this limb wrongly, and the blind Gate 2
 caught both. Revision 2 argued from **R-PERF3's** polling loop, whose
-window is t = 315–500 s — the `$4400` raster-wait phase at `ratio` 96–97
-— and not this one. Revision 3 then quoted the **pre-R0481** table from
+window is t = 315–500 s — the `$4400` raster-wait phase at `ratio`
+**96–97** [M, board] — and not this one. Both the `bplcon0` value and the
+ratio are the 2026-09-21 evaluation's row for frames 15500+
+(`docs/research/2026-09-21_performance_evaluation.md:25`: "15500+,
+`$4400`, raster wait | 96–97 | 0.965×"), and R0481 names the same phase
+(`R0481_Audio_Countdown_Fast_Path.md:68`); at 50 frames a second, frame
+15500 is t = 310 s, which is that window. Revision 3 then quoted the **pre-R0481** table from
 `docs/research/2026-09-21_performance_evaluation.md:40–48`, which that
 same document supersedes in its own addendum (`:138–150`: after R0481,
 Paula falls to ≈ 4 %) and which R0485 §6 replaces for these exact frames.
@@ -363,9 +399,10 @@ centre is. The grant is decided at its own clock; register writes are
 visible at zero distance; the IPL at the next instruction boundary; the
 sprites' words at the clock; the beam race at 8 clocks minimum; the CIAs'
 E cycle at 5. Every one of those distances is **historical** (R0492 §2.1) — with §2.5's
-four carve-outs noted in §7. R0487 §8 `:459–460` carries two further
-non-historical entries on the CPU side, one of them classed an **Aminds
-residual** (DS-2); neither is about a temporal distance.
+four carve-outs noted in §7. R0487 §8 `:459–462` carries **four**
+non-historical entries on the CPU side — an Aminds convention, the Aminds
+residual DS-2, and two Aminds-architectural; **none** is about a temporal
+distance.
 
 ---
 
@@ -443,7 +480,7 @@ attempts). The three-way classification the brief demands:
   classification (`hal_execution_boundary.md:742–749`): **the line**
   (Aminds-architectural and model-side); **the field wrap and the
   64-colour-clock sample** (Aminds-architectural, sink-gated —
-  `am_bus.c:176`, `:220`); **the field** (Aminds-architectural for the
+  `am_bus.c:176`, `:220` (R0491's pre-R0498 line numbering)); **the field** (Aminds-architectural for the
   flip — a Platform Output convention — for input, and for the
   write-through's cadence). Plus the per-line publication that sizes
   Denise's window (ADR-0037 D5) and the atomic instruction handler.
@@ -484,8 +521,18 @@ of its headroom above real time** [I, by the reciprocal across R-PERF1's
 115–126 with-HAL board range], **derived from the busy guest's measured
 12 of 135** [M, board] — whose own figures are 8.9 % and 34 %
 (`hal_execution_boundary.md:137–146`, §3.8 `:565`). It is a **lower
-bound** on what the HAL costs, and it is larger than either Class D
-candidate's expected gain.
+bound**, on the board, on what the HAL costs. **This report previously
+added that it is "larger than either Class D candidate's expected gain";
+that claim is withdrawn, and it was wrong twice over.** Read as
+percentages it is backwards for the blitter — the HAL's 8.3–9.1 % [I,
+board] against an expected ≈ 9–10 % [I, host] — and read as points it is
+the host-to-board conversion **brief §19 forbids by name**, which this
+same report flags twice (`:176–178`). Neither candidate's expected gain
+has ever been expressed in the HAL's environment, workload or
+denominator, so **the two are not comparable**; R0491 makes no such
+comparison and `hal_execution_boundary.md:565–575` carries the
+lower-bound statement alone. The inference was this report's own, and it
+was the one place it over-claimed.
 
 **Both ladders, as DTP-10 obliges this release** (owner: Release I, quotes
 both): R0467's capture of 2026-09-17, which R0491, R0492 and R0493 cost
@@ -734,7 +781,7 @@ Economically, none is, and the gap is nameable rather than vague:
 
 | what is missing | needs a released core? | who can supply it |
 |---|---|---|
-| the cross-core join's real cost on this A72 | **yes** | the **SMP Bring-Up release** — a `src/` change to `boot.S`'s park loop, excluded from this track by the brief's §5 |
+| the cross-core join's real cost on this A72 | **yes** | the **SMP Bring-Up release** — a `src/` change to `boot.S`'s park loop, excluded from this track by the brief's **§21** (`00_brief.md:804`) — the track's own §5 restates those exclusions, and this report cited the restatement's number against the brief |
 | the worker's wake-up from `wfe` | **yes** | the same release |
 | the late fraction — how often Core 0 computes anyway | **yes** | the same release |
 | the presentation worker's **drop rate** | **yes** | the same release |

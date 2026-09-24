@@ -5,10 +5,14 @@ Parallelism research track (Francesco's brief, `docs/research/dtp/00_brief.md`,
 §17 letter I and §22). Releases A–H are frozen; this one **recommends** — the decision is
 Francesco's (Manifest §6.3; the brief's §1).
 
-Revision 5; four blind Gate 2 attempts — three FAIL on the document and
-**attempt 4 PASS WITH CONDITIONS on revision 4**, its seven repairs
-applied here and none of them touching a figure, a citation or the Gate.
-**Four reviewers, four independent routes to Gate B on the record.**
+Revision 6; five blind Gate 2 attempts. Three FAIL, **attempt 4 PASS
+WITH CONDITIONS**, and **attempt 5 — a confirming review of the applied
+revision — FAIL on six**, which is why the confirming pass exists: two
+of attempt 4's own conditions had not reached every mirror, and one
+claim of this report was an over-reach rather than a bookkeeping slip.
+All six applied as revision 6; one further finding was **refused after
+verification** and the refusal recorded. **Five reviewers, five
+independent routes to Gate B on the record.**
 **No `src/` change, no ADR, no Roadmap edit** — the track's terms, and
 this release keeps them.
 
@@ -64,7 +68,8 @@ presentation worker meets ADR-0048's
 measured regression, and **seven quantities have never been measured** —
 the join's real cost on this A72, the `wfe` wake-up, the late fraction,
 the drop rate, the A72 cluster-coherency precondition (all five needing a
-released core, i.e. the SMP Bring-Up release the brief's §5 excluded),
+released core, i.e. the SMP Bring-Up release the brief's **§21**
+excluded, `00_brief.md:804` — the track's own §5 only restates them),
 and two that do **not**: **item 2's rate** (its instrument is specified in
 R0494 §3.4 and was never built) and **the presentation worker's net Core 0
 saving** against ADR-0048's regression. **The research would recommend
@@ -105,8 +110,20 @@ supersedes.)*
 
 ## Gate 2 — blind review
 
-`docs/gate2_blind_review.md`. **Attempt 4: PASS WITH CONDITIONS**, all
-seven conditions applied as revision 5 — the Reads block's stale
+`docs/gate2_blind_review.md`. **Attempt 5, confirming: FAIL on six**,
+all applied as revision 6 — the two of attempt 4's conditions that had
+not reached every mirror (the state file's §4 need limb and its §7 ledger
+row), the brief's exclusions cited to §5 where they live in **§21**, a
+board reading's t-window wrong by 5 s in R0499-OQ1's own rows, R0499-OQ1's
+comparison basis restated as **identical Amiga time**, and — the one that
+was not bookkeeping — **the withdrawal of this report's claim that the
+HAL's cost exceeds either Class D candidate's expected gain**, which was
+backwards for the blitter (8.3–9.1 % against ≈ 9–10 %) and an illegal
+host-to-board conversion besides. A sixth finding, `$4400` reported as
+fabricated, was **refused**: it appears twice in the record, both
+predating this report — but its real defect, a figure with no citation
+and no evidence class, was repaired anyway. **Attempt 4: PASS WITH
+CONDITIONS**, all seven applied as revision 5 — the Reads block's stale
 uniqueness claim, the citation pass's stale date, **R0499-OQ1 filed in
 both live registers** (it had been announced as an open item and entered
 in none), the need limb's conflation of the two benchmarks, HOST points
