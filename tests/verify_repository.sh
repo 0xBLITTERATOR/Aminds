@@ -46,27 +46,28 @@ echo ""
 echo "2. Build"
 
 rm -rf build_verify
-if cmake -S . -B build_verify -DCMAKE_BUILD_TYPE=Debug > build_verify_configure.log 2>&1; then
+mkdir -p logs   # R0498/2026-09-24: every log this script writes lives in logs/
+if cmake -S . -B build_verify -DCMAKE_BUILD_TYPE=Debug > logs/build_verify_configure.log 2>&1; then
     pass "cmake configure succeeded"
 else
-    fail "cmake configure failed - see build_verify_configure.log"
+    fail "cmake configure failed - see logs/build_verify_configure.log"
 fi
 
-if cmake --build build_verify > build_verify_build.log 2>&1; then
+if cmake --build build_verify > logs/build_verify_build.log 2>&1; then
     pass "build succeeded"
 else
-    fail "build failed - see build_verify_build.log"
+    fail "build failed - see logs/build_verify_build.log"
 fi
 
 echo ""
 echo "3. Placeholder program runs"
 
 if [ -x build_verify/amcheck ]; then
-    if ./build_verify/amcheck > build_verify_run.log 2>&1; then
+    if ./build_verify/amcheck > logs/build_verify_run.log 2>&1; then
         pass "amcheck ran successfully"
-        echo "       output: $(cat build_verify_run.log)"
+        echo "       output: $(cat logs/build_verify_run.log)"
     else
-        fail "amcheck did not run cleanly - see build_verify_run.log"
+        fail "amcheck did not run cleanly - see logs/build_verify_run.log"
     fi
 else
     fail "amcheck binary not found after build"

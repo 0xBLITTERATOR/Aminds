@@ -36,7 +36,11 @@ docs/references/
 # build-verify-r0470/ (with 320 MB SD card images in it) reached a "git add -A"
 # and got a push rejected by GitHub. A pattern cannot be forgotten.
 build-*/
-# R0498: the cross/host build logs a session writes beside those trees are
-# transcripts, not artefacts - one slipped into a commit at 85k lines.
+# R0498: the cross/host build logs a session writes are transcripts, not
+# artefacts - two slipped into a commit at 85k lines each. Francesco's
+# instruction of 2026-09-24: they all live in logs/, which is ignored
+# except for the README that records the convention.
 build-*.log
+logs/*
+!logs/README.md
 build_*/
