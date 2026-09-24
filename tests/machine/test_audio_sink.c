@@ -78,6 +78,13 @@ typedef struct audio_mock {
                                  * SETTLED on a constant sum (must be 0) */
     int32_t  last_sum_l, last_sum_r;
     uint32_t steady;            /* consecutive taps with an unchanged sum */
+    /* R0498: a scratch chipset whose output stage is stepped in
+     * parallel with the machine's, so the delivered pair can be checked
+     * against the accessor's sum AT EVERY TAP and not only on a DC
+     * plateau. It is never ticked and never sees a register write - the
+     * filter is the only thing in it that runs. */
+    am_chipset_t shadow;
+    int      shadow_mismatch;
     int      cadence_bad;       /* a tap landed off cck % 64 == 0 (must be 0)  */
     int      null_ctx;          /* on_sample was handed a NULL ctx (must be 0) */
     /*
@@ -124,9 +131,17 @@ static void mock_on_sample(void *ctx, int16_t left, int16_t right)
          * side mis-assigned), and the filter has UNITY DC GAIN by
          * construction, so the equality is still exact and still checked -
          * at every tap where the accessor's sum has been UNCHANGED long
-         * enough for the network to settle. 256 taps is the settling
-         * length the filter's own suite measures (a step is exact by tap
-         * ~200; test_audio_output_filter case 2). */
+         * enough for the network to settle. A full-scale step is
+         * permanently exact at tap 60 (measured on the shipped
+         * coefficients, R0498); 256 is that with a margin.
+         *
+         * AND AT EVERY TAP, MOVING OR NOT, the mock runs the accessor's
+         * sum through a SCRATCH machine's own output stage and requires
+         * the delivered pair to equal it. That restores the dynamic check
+         * this assertion had before A1 - the settled-tap equality alone
+         * would only ever be read on a DC plateau - and it costs no
+         * duplication of the arithmetic: the scratch machine IS the
+         * implementation, stepped in parallel. */
         if (am_chipset_audio_output(&k->m->chipset, &out) == AM_OK) {
             for (x = 0u; x < 4u; x++) {
                 if (out.side[x] == (uint8_t)AM_AUDIO_SIDE_LEFT) {
@@ -145,6 +160,17 @@ static void mock_on_sample(void *ctx, int16_t left, int16_t right)
             if (k->steady >= 256u
                     && ((int16_t)exp_left != left || (int16_t)exp_right != right)) {
                 k->mix_mismatch = 1;
+            }
+            {
+                int16_t ref_l = 0;
+                int16_t ref_r = 0;
+
+                if (am_chipset_audio_filter(&k->shadow, (int16_t)exp_left,
+                                            (int16_t)exp_right,
+                                            &ref_l, &ref_r) != AM_OK
+                        || ref_l != left || ref_r != right) {
+                    k->shadow_mismatch = 1;
+                }
             }
             /*
              * The two-channel same-side sum, verified HERE at the tap
@@ -179,6 +205,10 @@ static void mock_on_sample(void *ctx, int16_t left, int16_t right)
 static am_audio_sink_t make_sink(audio_mock_t *k)
 {
     am_audio_sink_t s;
+    /* R0498: the shadow output stage the per-tap check runs (see the mock's
+     * own fields). am_chipset_init leaves the filter's state zeroed, which
+     * is the same state the machine's own starts from. */
+    (void)am_chipset_init(&k->shadow);
     s.on_sample = mock_on_sample;
     s.ctx = k;
     return s;
@@ -437,8 +467,15 @@ static void test_mix_matches_accessor(void)
 
     CHECK(k->count > 0u, "*** the sink received samples");
     CHECK(!k->mix_mismatch,
-          "*** every delivered (left,right) equals am_chipset_audio_output summed "
-          "by the accessor's own side map - the sink adds and drops nothing (C3)");
+          "*** at every SETTLED tap the delivered (left,right) equals "
+          "am_chipset_audio_output summed by the accessor's own side map - the "
+          "sink adds and drops nothing, and the output stage's DC gain is one "
+          "(C3, as ADR-0045 A1 leaves it)");
+    CHECK(!k->shadow_mismatch,
+          "*** and at EVERY tap, moving or settled, the delivered pair equals "
+          "that same sum run through a scratch machine's output stage - the "
+          "dynamic form of C3, which the filter would otherwise have left "
+          "checkable only on a DC plateau");
 
     /* Channel 0 is LEFT: a non-silent playback puts signal on left and
      * leaves right (channels 1,2) silent for this single-channel case. */
@@ -504,8 +541,10 @@ static void test_two_channel_same_side_sum(void)
 
     CHECK(k->count > 0u, "*** the sink received samples");
     CHECK(!k->mix_mismatch,
-          "*** every tap's (left,right) matches the accessor summed by side "
-          "with two LEFT channels active (C3)");
+          "*** every SETTLED tap's (left,right) matches the accessor summed by "
+          "side with two LEFT channels active (C3)");
+    CHECK(!k->shadow_mismatch,
+          "...and every tap's matches it through the scratch output stage");
     CHECK(k->taps_two_left_nonzero > 0u,
           "*** at >=1 tap BOTH LEFT channels carried a non-zero sample and the "
           "delivered left equalled sample[0] + sample[3] - the genuine two-"

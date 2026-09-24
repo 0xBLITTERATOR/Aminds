@@ -3426,7 +3426,7 @@ add_custom_target(verify
     COMMAND $<TARGET_FILE:test_blitter>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0496 blitter nasty unit - three colour clocks, the released slot at either parity - ADR-0036 A2..."
     COMMAND $<TARGET_FILE:test_blitter_nasty_unit>
-    COMMAND ${CMAKE_COMMAND} -E echo "Running R0498 audio output filter - the LED switch, unity DC gain, no limit cycle, determinism..."
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0498 audio output filter - unity DC gain, no limit cycle, no CIA dependence, determinism..."
     COMMAND $<TARGET_FILE:test_audio_output_filter>
     COMMAND ${CMAKE_COMMAND} -E echo "Running Historical Boot - blitter LINE fidelity: the 28 Kickstart 1.3 line programs from the committed write stream, the C-BL20 and C-BL21 probes and the white-box assertion, ADR-0036 Amendment A1 - test suite..."
     COMMAND $<TARGET_FILE:test_blitter_line_kickstart>

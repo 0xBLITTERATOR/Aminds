@@ -405,6 +405,52 @@ if [ "$CHECK6_FAIL" -eq 0 ]; then
     fi
 fi
 
+# ---------------------------------------------------------------------
+# CHECK (7) - THE OUTPUT STAGE'S ONE MUTATOR (R0498, ADR-0045 A1).
+#
+# check (6) guards the PURE accessor's single call site. A1 added a
+# MUTATING sibling, am_chipset_audio_filter, whose correctness depends on
+# being called exactly once per output-stage cadence tick, in order: a
+# second caller anywhere in src/machine would advance the filter twice
+# for one colour clock and the machine's audio output would no longer be
+# a function of its own history. The accessor's guard exists for a
+# leak; this one exists for a DOUBLE STEP, and the greppable predicate is
+# the same shape.
+#
+# am_chipset.c is excluded as the defining TU, for check (6)'s own reason.
+echo ""
+echo "=== Checking audio output stage discipline (ADR-0045 A1) ==="
+CHECK7_FAIL=0
+for tu in src/machine/*.c; do
+    case "$tu" in
+        src/machine/am_bus.c) continue ;;      # the one licensed caller - A1.D1
+        src/machine/am_chipset.c) continue ;;  # the DEFINING TU
+    esac
+    tu_code=$("$STRIP_CC" -fpreprocessed -dD -E "$tu" 2>/dev/null)
+    if printf '%s\n' "$tu_code" \
+            | grep -qE 'am_chipset_audio_filter[[:space:]]*\('; then
+        echo "  [FAIL] $tu calls am_chipset_audio_filter - the machine's audio"
+        echo "         output stage must be advanced from ONE site, am_bus.c's"
+        echo "         cadence, or it steps twice for one colour clock (ADR-0045 A1)"
+        FAIL=1
+        CHECK7_FAIL=1
+    fi
+done
+if [ "$CHECK7_FAIL" -eq 0 ]; then
+    bus_code=$("$STRIP_CC" -fpreprocessed -dD -E src/machine/am_bus.c 2>/dev/null)
+    if printf '%s\n' "$bus_code" \
+            | grep -cE 'am_chipset_audio_filter[[:space:]]*\(' | grep -qx 1; then
+        echo "  [PASS] am_chipset_audio_filter is called from am_bus.c EXACTLY ONCE"
+        echo "         and from nowhere else in src/machine/ - the output stage"
+        echo "         advances once per cadence tick (ADR-0045 A1, R0498)"
+    else
+        echo "  [FAIL] am_bus.c does not call am_chipset_audio_filter exactly once -"
+        echo "         the machine's output stage is not advanced, or is advanced"
+        echo "         more than once per colour clock (ADR-0045 A1)"
+        FAIL=1
+    fi
+fi
+
 # (7) R0451 (ADR-0024 Amendment A1, A1.2.2) - the interrupt acknowledge's
 #     ONE legitimate call site.
 #

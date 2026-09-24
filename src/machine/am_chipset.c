@@ -9710,24 +9710,44 @@ am_status_t am_chipset_display_line(const am_chipset_t *chipset,
  *
  * WHAT IT IS, FROM THE SOURCE. node00ED, describing Figure 5-5: "Figure
  * 5-5 shows a frequency domain plot of the anti-aliasing low-pass filter
- * used in the system", and the figure itself is flat ("passes all
- * frequences below about 5kHz") and down 30 dB by about 10 kHz.
- * node00EE: "The system includes a low-pass filter that eliminates
- * aliasing distortion ... This filter becomes active around 4 KHz and
- * gradually begins to attenuate (cut off) the signal. Generally, you
- * cannot clearly hear frequencies higher than 7 KHz."
+ * used in the system", whose caption reads "filter passes all frequences
+ * below about 5kHz". node00EE: "The system includes a low-pass filter
+ * that eliminates aliasing distortion ... This filter becomes active
+ * around 4 KHz and gradually begins to attenuate (cut off) the signal.
+ * Generally, you cannot clearly hear frequencies higher than 7 KHz."
+ * node00F0: "the Amiga's 7 KHz cut-off filter".
  *
- * WHY FIVE POLES (A1.D2). Flat to 5 kHz and -30 dB at 10 kHz is one
- * octave for 30 dB; a pole gives 6 dB per octave, so the figure's own
- * slope is five of them, and "flat to 5 kHz" is the maximally-flat
- * (Butterworth) alignment rather than a cascade of identical poles,
- * which would already be 15 dB down at 5 kHz. Realised as the standard
- * pair of Butterworth quadratic sections, Q = 0.6180 and Q = 1.6180,
- * plus the real pole, each bilinear-transformed at the tap rate.
+ * THE CORPUS BEARS A KNEE AND A CUT-OFF, AND NO ORDER. Figure 5-5 is
+ * ASCII: calibrated on its own tick columns the 0 dB top ends at about
+ * 4 kHz and the diagonal meets the -30 dB FLOOR at about 7 kHz, and the
+ * diagonal's run is six columns because there are six text rows between
+ * `0db` and `-30db`. It states no slope. (The first draft of A1 read
+ * "-30 dB at 10 kHz" off it and derived five poles; the blind Gate 2
+ * refuted that and the session confirmed it at source - R0498's record
+ * Sec 3b.)
  *
- * THE NUMBERS ARE DERIVED, NOT CHOSEN (Sec 7.2). fs is the tap rate,
- * 3,546,895 / 64 = 55,420.234375 Hz (ADR-0046 D2's cadence at
- * am_timing.h's PAL colour clock); fc = 5,000 Hz; w0 = 2*pi*fc/fs =
+ * WHY FIVE POLES IS THEREFORE A CONVENTION, C-AU2: Francesco chose it by
+ * ear on 2026-09-24 ("filtro a 5 poli") from three renderings of the
+ * same 72 seconds - no filter, one pole, five poles - which is the only
+ * instrument that can choose an order the manual does not state. Owner:
+ * the Custom Chipset track. Trigger: an admitted A500 schematic or a
+ * measured response of the real network; his ear may also revise it.
+ * Realised as the standard pair of Butterworth quadratic sections,
+ * Q = 0.6180 and Q = 1.6180, plus the real pole, each bilinear-
+ * transformed at the output stage's rate.
+ *
+ * THE RATE IS THE MACHINE'S, AND IT IS SHARED WITH ADR-0046 D2 (A1.D1;
+ * Sec 16.3). The coefficients below are a function of fs = the colour
+ * clock / 64, the cadence the bus taps on - a constant ADR-0046 D2 chose
+ * as a tap OVERSAMPLING figure. Since A1 it is also the machine's output
+ * stage's own clock, so it may no longer be changed as a Platform Output
+ * parameter alone: changing it retunes this filter and the coefficients
+ * must be re-derived with it. The static assertion under the table is
+ * what makes that impossible to do silently.
+ *
+ * THE NUMBERS ARE DERIVED, NOT CHOSEN (Sec 7.2). fs is the output
+ * stage's rate, 3,546,895 / 64 = 55,420.234375 Hz (am_timing.h's PAL
+ * colour clock over ADR-0046 D2's cadence); fc = 5,000 Hz; w0 = 2*pi*fc/fs =
  * 0.566867443 rad. For each quadratic section the RBJ low-pass with
  * that w0 and Q gives, before the Q30 scaling:
  *
@@ -9750,11 +9770,17 @@ am_status_t am_chipset_display_line(const am_chipset_t *chipset,
  *
  * FIXED POINT (A1.D4). Coefficients Q30 - the largest, |a1| = 1.447,
  * scales to 1.55e9, inside int32 - state and signal Q12, products
- * accumulated in int64 and shifted back by 30 with round-to-nearest. The
- * mixed input is at most +-16,384 (ADR-0046 D2's C1 bound), so Q12 state
- * reaches +-6.7e7 and the widest product is about 1.0e17: int64 carries
- * it with four orders of magnitude to spare. No floating point runs on
- * the machine path, so host and target compute the same bits.
+ * accumulated in int64 and shifted back by 30 with round-to-nearest.
+ *
+ * THE OVERFLOW MARGIN IS THE INTERMEDIATE NODE'S, NOT THE INPUT'S. The
+ * mixed input is at most +-16,384 (ADR-0046 D2's C1 bound), but a
+ * five-pole cascade OVERSHOOTS - measured, a full-scale step peaks at
+ * 18,588, +13.45%, which an analog network does too and which is why the
+ * output is deliberately not clamped below int16. The l1 bound of the
+ * worst intermediate node is about 1.14e8 in Q12, giving a widest
+ * product of about 1.8e17 against int64's 9.2e18: 52 times over. No
+ * floating point runs on the machine path, so host and target compute
+ * the same bits.
  *
  * THERE IS NO BYPASS ON THIS MACHINE, and that is a configuration
  * decision rather than an omission (A1.D3 as re-decided, Francesco
@@ -9798,6 +9824,18 @@ am_status_t am_chipset_display_line(const am_chipset_t *chipset,
  * A 16,384 step now settles at exactly 16,384 and an impulse decays to
  * exactly 0 - no limit cycle, no DC offset.
  */
+/*
+ * R0498 (A1.D1, Sec 16.3): the coefficients below were derived at
+ * fs = AM_TIMING_CCK_HZ_PAL / AM_CHIPSET_AUD_OUTPUT_CADENCE_CCK =
+ * 55,420.234375 Hz. Changing either constant retunes this filter, so the
+ * two are pinned together here rather than in prose.
+ */
+_Static_assert(AM_TIMING_CCK_HZ_PAL == 3546895u
+                   && AM_CHIPSET_AUD_OUTPUT_CADENCE_CCK == 64u,
+               "ADR-0045 A1: the output filter's coefficients are a function of "
+               "the colour clock over the output stage's cadence - re-derive "
+               "k_aud_flt_bq/k_aud_flt_op before changing either");
+
 static const int32_t k_aud_flt_bq[2][5] = {
     /* Q = 0.6180339887: b0, b1, b2, a1, a2 */
     {   58541099,  117082200,   58541099, -1262928566,  423351140 },

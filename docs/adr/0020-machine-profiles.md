@@ -123,7 +123,7 @@ characteristics.** Of the seven:
 | timing characteristics | **carried** — it is the one that varies, and it controls `am_timing_init` |
 | memory configuration | **deferred**, Decision 2, on a stated trigger |
 | CPU model | invariant by construction — Roadmap §12 scopes this project to the MC68000 |
-| chipset generation | invariant — OCS only; ECS is explicitly out of scope until a Roadmap revision |
+| chipset generation | invariant — OCS only; ECS is explicitly out of scope until a Roadmap revision *[ADR-0045 Amendment A1 (R0498), RATIFIED 2026-09-24: the BOARD REVISION is now load-bearing and is recorded here — the reference machine is an **early Amiga 500**, on which node00EE's audio-filter bypass control bit does not exist, so the low-pass network is always in circuit and CIA-A PA1 drives only the power LED. It is invariant for the same reason as the generation: a later-A500 or A2000 profile would restore the bit and is residual R-AU1's, owner Custom Chipset, trigger a Roadmap revision admitting another profile.]* |
 | ROM configuration | invariant — Kickstart 1.3 is the ratified Historical Boot target, and no ROM mechanism exists yet |
 | storage devices | none modelled yet |
 | peripheral configuration | none modelled yet |

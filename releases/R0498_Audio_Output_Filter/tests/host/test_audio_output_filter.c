@@ -53,13 +53,13 @@ static am_status_t compose(am_machine_t *m)
     return am_machine_init(m);
 }
 
-/* Drives CIA-A PA1 the Amiga's own way (DDRA bit 1 = 1, which Kickstart
- * sets, then PRA). On the reference machine this is the power LED's
- * brightness and NOTHING ELSE - the assertions below are that it reaches
- * neither the output nor the state. */
+/* Drives CIA-A PA1 the Amiga's own way (DDRA bit 1 = 1, then PRA). Bit 1
+ * ONLY: bit 0 is OVL, which nothing here should drive. On the reference
+ * machine PA1 is the power LED's brightness and NOTHING ELSE - the
+ * assertions below are that it reaches neither the output nor the state. */
 static void set_led(am_machine_t *m, int pa1)
 {
-    (void)am_cia_write(&m->chipset.cia_a, AM_CIA_REG_DDRA, 0x03u);
+    (void)am_cia_write(&m->chipset.cia_a, AM_CIA_REG_DDRA, 0x02u);
     (void)am_cia_write(&m->chipset.cia_a, AM_CIA_REG_PRA,
                        (uint8_t)(pa1 ? 0x02u : 0x00u));
 }
@@ -156,6 +156,7 @@ int main(void)
               "network is always in circuit");
 
     /* ---- 5. ...nor the state */
+    ok = 1;
     CHECK(compose(&g_a) == AM_OK && compose(&g_b) == AM_OK, "two machines compose");
     set_led(&g_a, 0);                       /* A: LED bright */
     set_led(&g_b, 1);                       /* B: LED dim */

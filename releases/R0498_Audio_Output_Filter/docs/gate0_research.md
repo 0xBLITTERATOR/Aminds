@@ -84,14 +84,21 @@ suspects (A) and (B) at the source.
 
 and the figure itself, transcribed from the mirror:
 
+the figure itself, transcribed whole from the mirror (the row count is
+what §3b argues from, so it is not abridged here):
+
 ```
+      /|\
+       |
    0db |________ filter
        |        \ response
        |         \
-       |          \      filter passes all frequences below about 5kHz.
- -30db |_____________\_____
-                 |         |         |
-                5kHz     10kHz     15kHz
+       |          \
+       |           \      filter passes all frequences below about 5kHz.
+       |            \
+ -30db |_____________\_____ ___________________________________________\
+                 |         |         |         |         |         |   /
+                5kHz     10kHz     15kHz     20kHz     25kHz     30kHz
 ```
 
 **node00EE**, *Low-Pass Filter*:
@@ -189,10 +196,13 @@ Rendered offline over the same 72 s tap, at the tap rate, per channel:
 |---|---|---|
 | **as shipped, no filter** | **11,272** | **11,652** |
 | one pole at 4.4 kHz | 68 | 4,631 |
-| **five poles (Butterworth) at 5 kHz — Figure 5-5's own curve** | **0** | **2,748** |
+| **five poles (Butterworth) at 5 kHz** | **0** | **2,748** |
 
-Five poles is what the figure's slope states: flat to ≈ 5 kHz and −30 dB
-by ≈ 10 kHz is ≈ 30 dB per octave, and one pole is 6 dB per octave. The
+These three renderings are OFFLINE and in floating point — they are the
+listening material and the motivation, not the decision's arithmetic; the
+shipped fixed-point filter measures 2,716 and 3,236 (the release
+document). **Five poles is NOT what the figure states** — §3b — it is
+Francesco's ear's choice from these three, recorded as convention C-AU2. The
 one-pole rendering is offered as the alternative because a first-order RC
 is the cheapest shape and is what a bypassed-filter A500 is commonly said
 to retain — a claim the corpus does NOT carry, which is why it is an

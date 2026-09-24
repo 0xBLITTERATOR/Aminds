@@ -232,7 +232,7 @@ static am_status_t enter_one_cck(am_bus_t *bus, struct am_memory *storage)
      * bit-identical in machine state - which is now true of MORE of the
      * machine than before, not less.
      */
-    if ((bus->timing->cck % 64u) == 0u) {
+    if ((bus->timing->cck % (uint64_t)AM_CHIPSET_AUD_OUTPUT_CADENCE_CCK) == 0u) {
         am_chipset_audio_output_t out;
 
         if (am_chipset_audio_output(bus->chipset, &out) == AM_OK) {

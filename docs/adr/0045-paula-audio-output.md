@@ -1,7 +1,7 @@
 # ADR-0045 — Paula's audio output: the DAC path (byte selection, volume, stereo sides)
 
 - **Status:** **RATIFIED by Francesco, 2026-09-05** ("emendo, procedi" /
-  "ratifica, procedi"); **Amendment A1 (R0498) RATIFIED by Francesco 2026-09-24 — the audio output's low-pass filter (node00ED Figure 5-5, node00EE), switched by CIA-A PRA bit 1; see the end of this document.** **FROZEN (Gate 5) 2026-09-05** with R0437. Three
+  "ratifica, procedi"); **Amendment A1 (R0498) RATIFIED by Francesco 2026-09-24 — the audio output's low-pass filter (node00ED, node00EE), ALWAYS IN CIRCUIT: the reference machine is an early A500 with no bypass bit (A1.D3); its order is convention C-AU2, his ear's; see the end of this document.** **FROZEN (Gate 5) 2026-09-05** with R0437. Three
   blind Opus Gate 2 reviews (attempts 1–2 FAIL→remediated, attempt 3 PASS
   WITH CONDITIONS) and a Fable deep investigation of the volume cadence are
   recorded in `releases/R0437_Audio_Output_Representation/docs/adr_history.md`.
@@ -256,9 +256,23 @@ have fired that deferral:
   output. Paula's registers, DMA, interrupts, channel state machine and
   timing are untouched: the filter is a pure function of the sample
   stream plus its own state, and it reads no machine state but the
-  samples and the switch of A1.D3. It therefore does not disturb
-  ADR-0029's arcs, this ADR's D1–D4, or ADR-0046 D2's 64-colour-clock
-  cadence.
+  samples — nothing in it reads the CIA (A1.D3). It therefore does not
+  disturb ADR-0029's arcs or this ADR's D1–D4.
+  **The 64-colour-clock cadence is now the machine's own output-stage
+  clock as well as ADR-0046 D2's tap, and that is a §16.3 coupling this
+  decision owns rather than leaves implicit:** C-AU2's coefficients are a
+  function of the colour clock over it, so it may no longer be changed as
+  a Platform Output parameter alone. `AM_CHIPSET_AUD_OUTPUT_CADENCE_CCK`
+  names it once, the bus taps on that name, and a `_Static_assert` beside
+  the coefficient table pins the two together so the drift cannot be
+  silent. Two more consequences the decision states rather than leaves to
+  be found: the mix and the filter run on that cadence **whether or not a
+  sink is attached** (an A500 carries the network whatever it is plugged
+  into, and the machine's state may not depend on who is listening — the
+  note in ADR-0046 D2 records it), and **the filtered pair overshoots
+  D2/C1's published ±16,384**, a five-pole step peaking at ≈ ±18,600,
+  still inside int16 and deliberately unclamped because an analog network
+  overshoots too.
 - **A1.D2 (RE-DECIDED 2026-09-24) — Five poles at 5 kHz, and the ORDER is
   a convention chosen by ear, not a reading of the manual.** The draft
   derived five poles from "flat to ≈ 5 kHz, −30 dB by ≈ 10 kHz ⇒ 30
@@ -308,14 +322,38 @@ have fired that deferral:
   profile restores the bit, and with it the polarity question the corpus
   does not answer.
 - **A1.D4 — Determinism:** the filter is **integer fixed-point**, its
-  state lives in `am_chipset_t` beside the audio scalars and is zeroed by
-  `am_chipset_reset`, so the existing cross-instance `memcmp` determinism
-  suites cover it for nothing and host and target compute the same bits.
-  No floating point on the machine path.
+  state lives in `am_chipset_t` and is zeroed by `am_chipset_reset`, so the
+  existing cross-instance `memcmp` determinism suites cover it for nothing
+  and host and target compute the same bits. No floating point on the
+  machine path. **It is declared LAST in the struct, and the position is a
+  decision:** every earlier field's offset is asserted somewhere
+  (`src/hal/rpi4/main.c` pins `dsk_pt` at 364 and `dsk_fifo` at 384), so a
+  field placed beside the audio scalars — where it belongs by subject —
+  would move them all. **Owner (§15.6): the chipset owns `aud_flt_*` and
+  `am_chipset_audio_filter` is its only mutator; the bus owns the cadence
+  it is advanced on.**
 - **A1.D5 — What this does NOT decide:** the direct (non-DMA) output path
   (node00EF, still deferred); any second, always-on filter stage (the
-  corpus describes none — A1.3); the platform's own reproduction, which
-  stays ADR-0046's.
+  corpus describes none, and node00EE's *"an external filter with an
+  appropriate cutoff frequency may be required"* and node00F2 both argue
+  against one — A1.3); the platform's own reproduction, which stays
+  ADR-0046's and now has a question of its own.
+  **Two residuals this amendment makes load-bearing and does not close:**
+  - **R-AU2 — the held-byte DC.** D3's disclosed residual (an idle channel
+    holds its last byte × live volume and is never forced to zero) now
+    passes through a stage with **unity DC gain by construction**, so a
+    stopped channel's offset is preserved exactly rather than decaying:
+    the real machine's output is AC-coupled and this model has no such
+    stage. Deliberate — the low-pass is what the corpus describes, output
+    coupling is not — and the amended `test_audio_sink.c` leans on it,
+    which is why it is named here. Owner: Custom Chipset. Trigger: an
+    audible DC artefact, a source describing the output coupling, or the
+    audible-output release D3 already defers to.
+  - **R-AU3 — the platform's reconstruction.** The machine now band-limits
+    its own output; what the Raspberry Pi's PWM path and elastic resampler
+    do with it (anti-imaging, reconstruction) is Platform Output's own
+    question and is not answered here. Owner: Platform Output. Trigger:
+    the next audio reproduction reading.
 
 ### A1.3 — Alternatives considered (§7.5)
 
@@ -327,8 +365,9 @@ have fired that deferral:
   largest 4,631 — better than none, worse than the figure's own shape.
   **Not adopted because the corpus does not carry it**: no node describes
   a second stage or a first-order response, and §6.4 forbids asserting
-  one. It is kept as C-AU1's neighbour and is one of the two renderings
-  Francesco is asked to listen to (A1.4).
+  one. It was the second of the three renderings Francesco listened to on
+  2026-09-24, and he chose five poles: **C-AU2 records that choice, and
+  this bullet records what it was chosen against.**
 - **Put the filter in Platform Output** (the placement Francesco's brief
   proposed, in the shape of ADR-0046 R1's underrun-hold policy).
   Rejected, and this is the amendment's one real architectural argument:
@@ -342,7 +381,9 @@ have fired that deferral:
   The constraint the brief was protecting — that Paula's state stay
   cycle-exact — is met by A1.D1 and A1.D4 instead.
 - **A higher-order or measured-from-hardware response.** Deferred: it
-  needs a source the project has not admitted. C-AU1's trigger covers it.
+  needs a source the project has not admitted. **C-AU2's trigger covers
+  it** (an admitted A500 schematic or a measured response of the real
+  network).
 
 ### A1.4 — What Francesco is asked
 
@@ -354,18 +395,30 @@ have fired that deferral:
 
 ### A1.5 — Gate 3 bounds and Gate 4 obligations
 
-- Files: `include/aminds/am_chipset.h` (the filter's state and its
-  coefficients), `src/machine/am_chipset.c` (`am_chipset_reset` and the
-  audio-output composition), and nothing else in `src/`.
-- Tests in R0498's own `tests/`: the filter's step response against
-  hand-computed fixed-point values; the switch (C-AU1) both ways; reset
-  zeroes the state; a machine that never enables audio is byte-identical
-  to one without the filter; determinism across two instances.
+- Files: `include/aminds/am_chipset.h` (the filter's state, the cadence
+  constant and the declaration), `src/machine/am_chipset.c`
+  (`am_chipset_reset` and the filter itself) and **`src/machine/am_bus.c`**
+  — the draft said "nothing else in `src/`", and the cadence split is why
+  that was wrong: recorded here as a rule-14 deviation rather than left to
+  be noticed. The mix and the filter had to become unconditional for the
+  machine's state to stay independent of whether a sink is attached.
+- Tests in R0498's own `tests/`: the filter's step and impulse responses
+  against hand-computed fixed-point values; unity DC; decay to exactly
+  zero; **that /LED reaches neither the output nor the state** (there is
+  no bypass to test "both ways"); reset zeroes the state; a machine that
+  never plays audio leaves it zero; determinism across two instances.
+  Amended where they live: ADR-0046 D2/C3's three assertions in
+  `tests/machine/test_audio_sink.c` — which now also runs a scratch output
+  stage per tap, so the equality is checked while the signal MOVES and not
+  only on a DC plateau — and `tests/check_bus_discipline.sh` gains check
+  (7), the output stage's one mutator call site.
 - Gate 4: `run_audiotap` over the demo's first 72 s on the merged code —
-  **0 steps above 4,000** on either channel with the filter engaged, and
-  the unfiltered figures reproduced with it bypassed; host `verify` rc 0;
-  the boot image's size and the R-PO ladder read once (the filter is
-  per-tap work on the machine path — measured, not asserted).
+  **0 steps above 4,000** on either channel (met: 2,716 and 3,236 largest,
+  against 11,272/11,652 and 2,965/10,944 before); host `verify` rc 0; the
+  boot image built and checked; and the R-PO ladder read once on the board
+  against ADR-0052's **busy+output ≥ 1.15×** bar, because the filter is
+  unconditional per-tap work on the machine path — measured, not
+  asserted.
 - Board: Francesco hears the demo.
 
 ### A1.6 — Gate 3's finding, and how Francesco settled it (SUPERSEDED IN PART by A1.D2/A1.D3 as re-decided)

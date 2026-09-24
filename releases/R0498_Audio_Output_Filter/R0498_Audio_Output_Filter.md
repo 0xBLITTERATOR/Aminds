@@ -17,10 +17,13 @@ own 8-bit data (plateaus of 2–6 taps, large steps at whole multiples of the
 plateau, **none** coinciding with a DMACON/volume/period write), which is
 what Paula's DAC emits and what ADR-0029's and ADR-0045's transcribed arcs
 produce; what is missing is the **anti-aliasing low-pass filter node00ED
-and node00EE describe as part of the system**, whose response Figure 5-5
-gives. Rendered over the same 72 s: as shipped **11,272** steps above 4,000
-and a largest step of **11,652**; at Figure 5-5's shape (five poles, 5 kHz)
-**0** and **2,748**; at one pole/4.4 kHz, 68 and 4,631.
+and node00EE describe as part of the system**. The corpus gives its knee
+(4–5 kHz) and its cut-off (7 kHz) and **no order** — Figure 5-5 is ASCII
+and states none, which the blind Gate 2 refuted the first draft over and
+the session confirmed at source (§3b). Rendered over the same 72 s: as
+shipped **11,272** steps above 4,000 and a largest step of **11,652**; at
+five poles / 5 kHz **0** and **2,748** (offline float; the shipped fixed
+point gives 2,716 and 3,236); at one pole / 4.4 kHz, 68 and 4,631.
 
 **New architecture** (§6.3): a stage that did not exist, with its own
 state, in the machine's audio output path — and its *placement* is itself
@@ -63,12 +66,18 @@ subagent. *(Model in force: Opus 5 (1M context); rule 14.)*
   keeps its single `src/machine` caller.
 - `tests/machine/test_audio_sink.c`: ADR-0046 D2/C3's three assertions
   amended **where they live** — the sink now receives the mix through the
-  output stage, so the exact equality is asserted at a SETTLED tap (the
-  filter has unity DC gain by construction) and both tests gain a
-  settling tail that stops audio DMA and elapses 300 taps, which makes a
-  constant two-channel sum out of ADR-0045 D3's own held bytes. C3's
-  subject — no channel dropped, no side mis-assigned — is untouched.
-  ADR-0046 D2 carries the note.
+  output stage, so the mock (a) runs a **scratch chipset's own output
+  stage** in parallel and requires the delivered pair to equal the
+  accessor's sum through it **at every tap**, moving or not, and (b) keeps
+  the raw equality as a DC cross-check at a settled tap, for which both
+  tests gain a tail that stops audio DMA and elapses 300 taps (a full-scale
+  step is permanently exact at tap 60; 256 is the margin). C3's subject —
+  no channel dropped, no side mis-assigned — is untouched. ADR-0046's
+  Status and D2 carry the note.
+- `tests/check_bus_discipline.sh`: **check (7)** — `am_chipset_audio_filter`
+  is called from `am_bus.c` exactly once and from nowhere else in
+  `src/machine/`. The accessor's guard exists for a leak; this one exists
+  for a double step.
 - The four `sizeof(am_machine_t)` assertions re-measured to **1,333,128**
   (ADR-0054 D5), exactly the 80 bytes of filter state.
 - `releases/R0498_Audio_Output_Filter/tests/host/test_audio_output_filter.c`
@@ -78,8 +87,8 @@ subagent. *(Model in force: Opus 5 (1M context); rule 14.)*
 
 | criterion | result |
 |---|---|
-| the filter's own suite | `test_audio_output_filter`: **15 checks, 0 failures** — the exact step and impulse responses, unity DC, decay to exactly zero, the switch both ways, the network charged across a bypass, cross-instance determinism, a silent machine's state untouched |
-| host `verify` (fresh Release build) | **rc 0, 29,663 `[PASS]`, 0 `[FAIL]`** |
+| the filter's own suite | `test_audio_output_filter`: **17 checks, 0 failures** — the exact step and impulse responses, unity DC, decay to exactly zero, **that /LED reaches neither the output nor the state**, cross-instance determinism, a silent machine's state untouched |
+| host `verify` (fresh Release build) | **rc 0, 29,666 `[PASS]`, 0 `[FAIL]`** |
 | **the demo on the SHIPPED code** | steps > 4,000: **R 0 (max 2,716), L 0 (max 3,236)** — against 11,272/11,652 and 2,965/10,944 before the filter |
 | cross build `r0498-bench` | rc 0, `kernel8.img` **872,108 B**; boot-image check **40 PASS, 0 FAIL** |
 | listening | `/home/francesco/Aminds_listen/demo_intro_R0498_shipped.wav` — the shipped code's own 72 s |

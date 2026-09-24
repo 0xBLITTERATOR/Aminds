@@ -19,10 +19,66 @@ two of them change what he ratified.
 | C-2 | the one-pole alternative was rejected "because the corpus does not carry it" while the adopted shape is not carried either | **CONFIRMED by B-2**: the asymmetry is real | both shapes become candidates under one convention, chosen by ear |
 | C-6 | node00EE's bypass exists only on *"later A500 models"*, and the reference machine names no board revision | **CONFIRMED at source** | **the second thing put to Francesco**, and it may resolve B-1 entirely |
 | C-4 | DDRA is 0 after reset, so PA1 reads 1 (pulled up) and a freshly reset machine boots **bypassed** | **CONFIRMED** (`am_cia.c`'s `port_read`) | to be stated in the redraft |
-| C-1, C-3, C-5, C-7, C-8, M-1…M-4 | the Platform Output reconstruction question is a separate row; ADR-0045 D3's held-byte residual is undispositioned; the fixed-point contract; the instrument's description; the state's owner and the stronger regression; four minors | C-7 and M-1 applied to the record; C-5 is answered by the implementation (Q30/Q12, unity DC by derivation, 15 checks); the rest carried | see the redraft |
+| C-1 | the Platform Output reconstruction question is a separate row, not a rejected alternative | — | attempt 2 C-10: row **R-AU3** added |
+| C-3 | ADR-0045 D3's held-byte residual is undispositioned, and a filter smooths it rather than resolving it | — | attempt 2 C-9: row **R-AU2** added and disclosed in A1.D5 |
+| C-5 | the fixed-point contract is absent (width, structure, rounding, coefficient derivation, headroom) | — | answered by the implementation: Q30/Q12, two biquads + a real pole, round-to-nearest, numerators derived for unity DC, the ℓ¹ headroom stated |
+| C-6 | node00EE's bypass is conditioned on "later A500 models" and the reference machine names no revision | source read | **the question that resolved the release** — Francesco: early A500 |
+| C-7 | the instrument taps the post-mix pair through the tap contract, not "the machine's own stream, no HAL" | — | the record's Instruments and §2 corrected |
+| C-8 | the state's owner is unnamed, and the byte-identity regression is weaker than the bypass-identity one | — | attempt 2 C-4: owner named in A1.D4; the bypass-identity form is impossible (no bypass) and its real equivalent — R0437's golden reproducing byte-for-byte — passes |
+| M-1 | the plateau orderings in the record are slightly wrong | recounted | corrected |
+| M-2 | A1.4 and A1.D2 are in tension (his ear vs the figure's shape) | — | resolved by the re-decision: C-AU2 is his ear |
+| M-3 | Gate 4's performance line should name its bar | — | ADR-0052's busy+output ≥ 1.15× named in A1.5 |
+| M-4 | a five-pole 5 kHz filter's group delay against ADR-0056 C-AD1's ≈ 22 ms A/V offset | sub-millisecond | stated here: the cascade's group delay at DC is 0.10 ms (computed from the shipped coefficients), three orders below C-AD1's offset and inside its own disclosed variation; no row owed |
 
 **What the session did NOT do:** apply B-2 and C-6 to the ratified text by
 itself. A1.D2's shape and C-AU1's applicability are what Francesco
 ratified, and B-2 says the shape rests on a reading the source does not
 support while C-6 says the switch may not exist on the machine he owns.
 Those go back to him.
+
+## Attempt 2 — A1 after the re-decision (2026-09-24, blind Opus 5) — FAIL
+
+*"The engineering is sound — the filter is correctly derived, correctly
+implemented, deterministic, and I reproduced every number in it
+independently."* The reviewer re-derived every Q30 literal from `w0` and
+the two Q values, reproduced the step and impulse literals, measured the
+real settling (60 taps) and the step overshoot (18,588, +13.45%), and
+re-read Figure 5-5's geometry independently — confirming attempt 1's B-2
+and, this time, cross-checking the axis against Figure 5-6's four markers.
+The FAIL is the record: the refuted figure reading and the withdrawn
+switch survived in seven places, including the shipped function's own
+"why" comment. **He also withdrew attempt 1's recommendation of a new ADR:
+with the switch gone the stage is one linear function of the mixed pair,
+completing a deferral ADR-0045 wrote about itself three times, so an
+amendment is correct.**
+
+| # | finding | verified | applied |
+|---|---|---|---|
+| B-1 | `am_chipset.c`'s "WHY FIVE POLES" paragraph still derived the order from "−30 dB at 10 kHz" | read | replaced: the corpus's knee and cut-off, and the order as C-AU2 with owner and trigger |
+| B-2 | `am_chipset.h` declared a /LED switch the function does not have, and repeated the figure claim | read | both replaced; the overshoot stated |
+| B-3 | ADR-0045's Status line still said "switched by CIA-A PRA bit 1" | read | "always in circuit… no bypass bit" |
+| B-4 | the machine's coefficients are tuned to ADR-0046 D2's tap constant, undeclared and unguarded | read | `AM_CHIPSET_AUD_OUTPUT_CADENCE_CCK` names it once, the bus taps on that name, a `_Static_assert` beside the coefficient table pins the pair, A1.D1 owns the coupling and the D2 annotation says K is no longer Platform Output's alone |
+| C-1 | A1.5's "nothing else in `src/`" was exceeded by `am_bus.c` | read | the file added and the deviation recorded (rule 14) |
+| C-2 | A1.5/A1.6 owed impossible obligations (the switch "both ways") | read | replaced with what shipped |
+| C-3 | three more sentences the re-decision falsified | read | corrected |
+| C-4 | A1.D4 misplaced the state and named no owner | read | the real placement, its reason, and the owner |
+| C-5 | the evidence table said 15 checks and described the switch | ran it: 17 | corrected in the release document and the register |
+| C-6 | the release document, the record and the register still cited the figure as stating the shape | read | all three corrected |
+| C-7 | "the reference machine profile gains a line" was applied nowhere | swept | **ADR-0020's element table annotated in place** |
+| C-8 | C-AU2 and R-AU1 had no register rows | read | both added, with owner and trigger |
+| C-9 | attempt 1's C-3, now load-bearing: unity DC gain preserves D3's held byte forever | read | **R-AU2** opened, disclosed in A1.D5, and the test's dependence on it named |
+| C-10 | attempt 1's C-1: the Platform Output reconstruction question | read | **R-AU3** opened |
+| C-11 | C3's assertion is now checked only on a DC plateau | read | the mock runs a SCRATCH chipset's output stage per tap and requires equality at every tap; the settled check stays as the DC cross-check |
+| C-12 | the 256-tap threshold cited a settling figure the suite does not measure | the reviewer measured 60 | the comment cites 60 and calls 256 the margin |
+| C-13 | the new MUTATING function had no call-site discipline | ran the script | **check (7)** added to `check_bus_discipline.sh`: exactly one caller, `am_bus.c` |
+| C-14 | the filtered pair exceeds D2/C1's published ±16,384 | the reviewer measured 18,588 | stated in A1.D1, the header and the D2 annotation |
+| M-1…M-3 | the verify echo, `ok` not re-initialised, `set_led` driving OVL | read | all three |
+| M-4 | the figure was abridged in the record whose §3b argues from its row count | read | transcribed whole |
+| M-5 | 2,748 (offline float) vs 2,716/3,236 (shipped fixed point) unreconciled | read | both named, each labelled |
+| M-6 | the overflow margin was computed from the input bound, not the intermediate node's ℓ¹ | the reviewer computed 1.14e8 / 1.8e17 | the real derivation |
+| M-7 | ADR-0046's Status did not record the annotation, and D2's "mutates no model state" is now false of that block | read | both |
+| M-8 | attempt 1's log compressed nine findings into one row, so three could not be checked | read | the row expanded to one per finding, above |
+| M-9 | two 85k-line build logs were committed | `git show` | removed from the index and `build-*.log` added to `.gitignore` |
+
+Attempt 3 follows.
+

@@ -2865,16 +2865,19 @@ typedef struct am_chipset {
     /*
      * THE AUDIO OUTPUT'S LOW-PASS FILTER (ADR-0045 Amendment A1, R0498,
      * RATIFIED 2026-09-24) - node00ED's "anti-aliasing low-pass filter
-     * used in the system", whose Figure 5-5 is flat to about 5 kHz and
-     * down about 30 dB by 10 kHz, and node00EE's "becomes active around
-     * 4 KHz ... you cannot clearly hear frequencies higher than 7 KHz".
+     * used in the system", whose Figure 5-5 passes "all frequences below
+     * about 5kHz", and node00EE's "becomes active around 4 KHz ... you
+     * cannot clearly hear frequencies higher than 7 KHz". The ORDER is
+     * convention C-AU2 (five poles, Francesco's ear): the figure states
+     * none.
      *
      * IT IS THE MACHINE'S, NOT THE PLATFORM'S (A1.D1): an A500 carries it
      * whatever the machine is plugged into, and the instrument that
      * reproduces the guest's crackle taps the MACHINE. Paula's registers,
      * DMA, interrupts, channel state machine and timing are untouched:
      * this is a pure function of the mixed stereo pair plus the state
-     * below and the /LED switch.
+     * below. Nothing here reads the CIA - the reference machine is an
+     * early A500 with no bypass bit (A1.D3).
      *
      * THE STATE RUNS WHETHER OR NOT A SINK IS ATTACHED (A1.D1, and the
      * note added to ADR-0046 D2): the filter is in the circuit on real
@@ -4001,6 +4004,18 @@ typedef struct am_chipset_audio_output {
 } am_chipset_audio_output_t;
 
 /*
+ * THE AUDIO OUTPUT STAGE'S CADENCE, in colour clocks (ADR-0045 A1, R0498).
+ *
+ * It is ADR-0046 D2's tap cadence, and since A1 it is ALSO the machine's
+ * output stage's own clock: the low-pass filter's coefficients are a
+ * function of the colour clock over this number, so it may no longer be
+ * changed as a Platform Output parameter alone. `am_bus.c` taps on it and
+ * `am_chipset.c` asserts the rate it derived the coefficients at against
+ * it, which is what keeps the two from drifting apart silently (Sec 16.3).
+ */
+#define AM_CHIPSET_AUD_OUTPUT_CADENCE_CCK 64u
+
+/*
  * THE AUDIO OUTPUT'S LOW-PASS FILTER, one step (ADR-0045 A1, R0498).
  *
  * Takes the mixed stereo pair the tap computed from the accessor's side
@@ -4009,10 +4024,14 @@ typedef struct am_chipset_audio_output {
  * from ONE site - am_bus.c's 64-colour-clock cadence - on every such
  * clock, sink or no sink.
  *
- * The filter always RUNS; the /LED switch (C-AU1) selects which of the
- * two the machine emits, filtered or raw, because on real hardware the
- * network stays in circuit and the bypass routes around it - so a switch
- * mid-stream does not produce a step of its own.
+ * THERE IS NO BYPASS on this machine and nothing here reads the CIA: the
+ * reference A500 is an early one, on which node00EE's control bit does
+ * not exist (A1.D3; C-AU1 withdrawn, residual R-AU1 for a later-A500 or
+ * A2000 profile). The network is always in circuit.
+ *
+ * The filtered pair OVERSHOOTS the raw mix's +-16,384 (ADR-0046 D2's C1):
+ * a five-pole step peaks at about +-18,600, still inside int16 and
+ * deliberately not clamped - an analog network overshoots too.
  */
 am_status_t am_chipset_audio_filter(am_chipset_t *chipset,
                                     int16_t in_left, int16_t in_right,
