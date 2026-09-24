@@ -1,14 +1,32 @@
-# Optimisation milestone — a proposal, for Francesco's approval
+# The optimisation programme — ADOPTED 2026-09-24
 
 **Drafted 2026-09-24, on Francesco's question "possiamo usare le
 informazioni recuperate dall'analisi per pianificare una milestone di
 ottimizzazione sulla Roadmap?" — and his instruction to list the releases
 with the detail of each intervention.**
 
-**This is a PROPOSAL. It is not Roadmap text and nothing here is
-approved.** The Roadmap is Francesco's (Manifest §6.3); a new milestone
-needs a Roadmap revision (v1.6) that he authorises. Model in force:
-Opus 5 (1M context), recorded per Gate Model Policy rule 14.
+**ADOPTED by Francesco on 2026-09-24 — *"ok includi questo piano"* — on
+the recommendation this document makes in §4: option (b), the seven
+releases are taken INSIDE the existing Historical Validation milestone,
+and THE ROADMAP IS NOT EDITED. v1.5 remains current.**
+
+Why (b) and not a new milestone, on the Roadmap's own words rather than
+on convenience: Historical Validation's stated objective is *"Validate
+the reconstructed machine against historical software"*
+(`Aminds_Strategic_Roadmap_v1.5.md:573–577`), and Francesco ruled on
+2026-09-04 that **holding real Amiga speed is a Historical Fidelity
+requirement, not optional optimisation**. Running Capricorn One at
+`ratio` 100 therefore *is* validating the machine against historical
+software; it does not need a milestone of its own. This is also
+consistent with his decision earlier the same day to add no new
+milestone.
+
+*(If he meant instead that the plan should become Roadmap text as a
+milestone of its own, that is one instruction away and only §4 changes —
+nothing in §3 depends on the placement.)*
+
+Model in force: Opus 5 (1M context), recorded per Gate Model Policy
+rule 14.
 
 ---
 
@@ -285,7 +303,7 @@ figures that chose the targets.
 
 ---
 
-## 4. Placement on the Roadmap — and the one thing that is Francesco's
+## 4. Placement on the Roadmap — DECIDED (b), 2026-09-24
 
 On 2026-09-24 Francesco declined a new milestone for the DTP track and
 placed its follow-on inside **Historical Validation**. This proposal is a
@@ -299,7 +317,7 @@ filed — so the placement question is genuinely open, and it is his:
 - **(c) releases against the existing R-PERF rows** in the active
   milestone register, with no Roadmap involvement.
 
-**The recommendation is (b).** Every release above is a same-core
+**Francesco chose (b).** The reasoning, as put to him: Every release above is a same-core
 optimisation of an already-reconstructed machine with an
 already-ratified architecture; none introduces a component, a layer or a
 HAL contract; and "demonstrate historical correctness at historical
