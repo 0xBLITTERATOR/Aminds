@@ -5,16 +5,16 @@ Parallelism research track (Francesco's brief, `docs/research/dtp/00_brief.md`,
 §17 letter I and §22). Releases A–H are frozen; this one **recommends** — the decision is
 Francesco's (Manifest §6.3; the brief's §1).
 
-Revision 8; seven blind Gate 2 attempts. **Four FAIL (attempts 1, 2, 3 and 6)**, **attempt 4 PASS
-WITH CONDITIONS**, and three confirming reviews of the applied
-revisions — **attempt 5 FAIL on six, attempt 6 FAIL on three, attempt 7
-FAIL on three**, which is why the confirming pass exists: two
+Revision 9; eight blind Gate 2 attempts. **Seven FAIL (attempts 1, 2, 3, 5, 6, 7 and 8)** and
+**attempt 4 PASS WITH CONDITIONS**; four of the seven were confirming
+reviews of an already-applied revision — **5 FAIL on six, 6 on three, 7
+on three, 8 on four**, which is why the confirming pass exists: two
 of attempt 4's own conditions had not reached every mirror, and one
 claim of this report was an over-reach rather than a bookkeeping slip.
 All six applied as revision 6; one further finding was **refused after
-verification** and the refusal recorded. **Seven reviewers, seven
+verification** and the refusal recorded. **Eight reviewers, eight
 independent routes to Gate B on the record — the decision has not moved
-across eight revisions, and no reviewer has ever proposed a different one.**
+across nine revisions, and no reviewer has ever proposed a different one.**
 **No `src/` change, no ADR, no Roadmap edit** — the track's terms, and
 this release keeps them.
 
@@ -113,7 +113,23 @@ is missed, benchmark 2 is met after the write.)*
 
 ## Gate 2 — blind review
 
-`docs/gate2_blind_review.md`. **Attempt 7, confirming: FAIL on three**,
+`docs/gate2_blind_review.md`. **Attempt 8, confirming: FAIL on four**,
+all applied as revision 9 — and it refuted a conclusion revision 8 had
+built on attempt 7's own correction. **The claim that the `$2000` phase
+also BEGINS ≈ 250 frames earlier after R0496, and that this corroborates
+R0499-OQ1's hypothesis, is withdrawn.** The `r0484-bench` start is not in
+the record — that capture is a partial transcription with no sample
+between t = 125 s and t = 185 s — and the premise that the demo's
+replayer advances on CPU work is **falsified by R0495's own frozen trace
+of this demo**, which puts its row tick on **VERTB, every 4 frames**.
+Only the phase's END shift is derivable, and it settles nothing.
+**Attempt 8 also bounded the instrument**: its control's run-to-run
+`host_ms` spread is **4.97 points** against the ≈ 3-point board movement
+the item must explain, so the trigger now demands N ≥ 5 passes per build
+with mean and spread; and the tool's phase filter did not *anchor*
+windows, since `run_guest_perf` emits a fixed 250-frame grid — it now
+reports phase-relative indices and discards the straddling first and last.
+**Attempt 7, confirming: FAIL on three**,
 all applied as revision 8 — and one of them was substantive rather than
 bookkeeping. **R0499-OQ1's two board readings are of the same PHASE
 (`bplcon0=$2000`), not the same FRAMES**, and my earlier wording

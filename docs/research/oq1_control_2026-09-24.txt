@@ -4,10 +4,24 @@ RESEARCH ONLY (Roadmap §6). Raw output of tools/research/oq1_grant_cadence.sh's
 two builds against Wb13_1.adf, 2000 frames, on the development HOST.
 Kickstart 1.3 read in place; no bytes of ROM or ADF appear here.
 
-It validates the INSTRUMENT, not the hypothesis: the Workbench boot is not
-blit-heavy (R0487 :244 — one grant per 47.6 CCK, 99.2 % STOP), so it cannot
-exercise the changed nasty-off grant cadence. The demo is the workload that
-decides, and its ADF is not on this host.
+It validates the INSTRUMENT and BOUNDS ITS RESOLUTION; it says nothing about
+the hypothesis. The Workbench boot is not blit-heavy (R0487 :244 — the
+Wb13_1.adf row, one grant per 47.6 CCK, 99.2 % STOP; NOT :242, the demo's
+heaviest-phase row at one per 6.11), so it cannot exercise the changed
+nasty-off grant cadence. The demo decides, and its ADF is not on this host.
+
+THE RESOLUTION BOUND, which the first reading of this file missed. Across the
+eight windows, at guest workloads identical to within +-0.23 %, per-window
+host_ms differs run to run by -2.50 %, +0.06 %, +1.61 %, +0.08 %, +2.48 %,
++1.31 %, -0.19 %, -0.35 % — a 4.97-POINT SPREAD, against the ~3-point board
+movement R0499-OQ1 must explain. A single run per build therefore cannot
+answer the question; N >= 5 passes with mean and spread are required, and a
+difference inside the spread is no result.
+
+Note also that the guest DIVERGES between the two builds — the pc differs at
+the same frame ($00FE93DA vs $00C08688 at frames 1750-2000) — so the honest
+statement is not that the boot "cannot be affected", but that the host cost
+stays inside the run-to-run spread.
 
 b4145f57^ = 4b296ab5 (before R0496)   b4145f57 = R0496 Gate 3
 

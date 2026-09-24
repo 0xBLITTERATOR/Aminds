@@ -1,6 +1,6 @@
 # Deterministic Temporal Parallelism — the architecture decision and the final report
 
-**DTP Research Release I (R0499), revision 8 — 2026-09-24** (revision 1
+**DTP Research Release I (R0499), revision 9 — 2026-09-24** (revision 1
 failed its blind review on eight blocking findings: R0491's mandatory
 three-way classification inverted, the brief's §8 E read as a class, the
 exactness proofs quoted without their conditions, the R0375 stage's speed
@@ -39,8 +39,15 @@ them substantive rather than bookkeeping: R0499-OQ1's two board readings
 are of the same **PHASE**, not the same **frames**, and the earlier
 wording explained their t-offset by the boots differing when both
 captures print an identical `t=5s frame=250 pc=$00000656`. Revision 8
-applies it, and the correction turns out to **support** the open item
-rather than weaken it. Model in
+applies it. **Revision 8 then attached a conclusion to that correction —
+that the phase also begins ≈ 250 frames earlier and that this corroborates
+R0499-OQ1's hypothesis — and attempt 8 refuted it**: the `r0484-bench`
+start is not in the record (a partial transcription with no sample
+between t = 125 s and t = 185 s), and the premise that the demo's
+replayer advances on CPU work is falsified by R0495's own trace, which
+puts its row tick on **VERTB, every 4 frames**. Withdrawn in revision 9.
+That is the third over-reach of one class in this release, and the class
+never varies: **an inference never checked against the source.** Model in
 force: Opus 5 (1M context), recorded per Gate Model Policy rule 14; the
 Machine Timing design-phase pin is closed and does not apply.
 
@@ -157,8 +164,14 @@ block did not carry it.** After each repair this revision greps every
 mirror for the OLD text, not the new: `"brief's §5"`, `"larger than
 either"`, `"would cover the deficit"`, `"on the same guest workload"`,
 `"two benchmarks"`, `"Three revisions"`, `":242"` beside `47.6`, `"rev
-4"`, `"revision 5"`, `"Four independent reviewers"`. Every hit outside
-this release's own review log is treated as an unapplied repair. DTP-9
+4"`, `"revision 5"`, `"Four independent reviewers"`, `"frames
+9250–10250"` (the frame-anchored trigger), `"corroborating evidence"`,
+`"same frames"`, and `":242"` beside `47.6`. **And the sweep now covers
+`tools/` and `docs/research/`, not only the three `.md` mirrors** — that
+omission is exactly why revision 8 left the frame-anchored trigger in
+the analysis and the wrong `:242` in the committed instrument, both
+found by attempt 8. Every hit outside this release's own review log is
+treated as an unapplied repair. DTP-9
 has now recurred **nine** times in this release; the sweep is the only
 thing that has ever caught one before a reviewer did.
 
@@ -299,18 +312,28 @@ and **118** / **105** at t = 205–210 (the 2026-09-24 capture on
 resolve it.** On `r0484-bench`, 2026-09-22, the same phase read **100 /
 98 / 98 / 98** [M, board] (`PLATFORM_INPUT_MILESTONE_STATE.md:227`), and
 **R0487 §6 states benchmark 1's remaining margin as 2 %** on that basis
-(`mc68000_temporal_analysis.md:330`) — a frozen release of this track.
+(`mc68000_temporal_analysis.md:329–330`) — a frozen release of this track.
 The 2026-09-24 reading is taken as current (DTP-5: the later capture, on
 the later image), which makes the margin ≈ 5 % and **supersedes R0487's
 2 % wherever this report relies on it**. The three-point movement between
 the two images is **unexplained and is recorded as an open item**:
 **R0499-OQ1**, owner Custom Chipset. A hypothesis worth testing first,
 recorded as a hypothesis and not a finding: R0496 changed the blitter's
-nasty-off yield so the 68000 obtains a slot every ≈ 5 colour clocks
+nasty-off yield so the 68000 obtains a slot every ≈ 5 colour clocks [I —
+the **8** is measured (R0495 `:20`, "the 68000 gets one access per 8 CCK
+against it"); the **≈ 5** is NOT derivable from ADR-0036 A2 as printed
+and is asserted at `PLATFORM_INPUT_MILESTONE_STATE.md:231`, so it is
+carried as inferred, never as derived]
 instead of every 8 against a busy blit, which makes the guest execute
 more instructions per frame in exactly this blit-heavy phase — host time
-the model must pay. Trigger: a host profile of frames 9250–10250 before
-and after `b4145f57`, which costs no board sitting. **Not "at identical
+the model must pay. Trigger: a host profile of **the `bplcon0=$2000` PHASE** before and
+after `b4145f57` — **phase-anchored, never frame-anchored**: the phase
+sits at different frame numbers in the two runs, so profiling "frames
+9250–10250" on both sides would compare DIFFERENT demo content. It costs
+no board sitting, and it requires **N ≥ 5 passes per build with the mean
+and spread reported per window**, because the instrument's own control
+measured a **4.97-point single-run spread** against a ≈ 3-point board
+movement; a difference inside that spread is no result. **Not "at identical
 guest workload", the rule's usual basis: that is unattainable here, and
 the unattainability IS the hypothesis** — the change alters how many bus
 slots the 68000 gets, so the guest genuinely diverges (the control run
@@ -383,7 +406,13 @@ The giveaway was internal: this report bounds audio's deferrable mass at
 forbids exactly this — do not quote an older figure when the repository
 holds a later frozen measurement — and DTP-6 exists for it.)*
 
-**So the deficit lies where the candidates' work is, and Gate C is refused
+**So the deficit lies where the candidates' work is — a **structural**
+bridge from a board deficit to a host profile, not the numeric conversion
+§19 forbids, and licensed [I] by `mc68000_temporal_analysis.md:327–329`
+("the host→board proxy is ~5.2 … the share is expected to transfer
+approximately [I] — not exactly") and by
+`PLATFORM_INPUT_MILESTONE_STATE.md:219` ("a valid RELATIVE proxy, checked
+rather than assumed"), and Gate C is refused
 on economics rather than on the absence of a target — and the corrected
 profile refuses it more cleanly than the wrong one did:**
 
@@ -483,7 +512,14 @@ E cycle at 5. Every one of those distances is **historical** (R0492 §2.1) — w
 four carve-outs noted in §7. R0487 §8 `:459–464` carries **six**
 non-historical entries on the CPU side — an Aminds convention, the Aminds
 residual DS-2, and four Aminds-architectural; **none** is about a temporal
-distance.
+distance. The table then continues with two more non-historical rows —
+`:465`, the Amdahl ceiling, "a measured bound, host", explicitly outside
+the classification, and `:466`, the cross-core round trip, **execution** —
+and neither is a temporal distance *inside the machine* either. *(This
+sentence has been corrected three times for exhaustiveness: "two further
+at `:459–460`", then "four at `:459–462`", now six plus two. An
+exhaustive claim about a table is worth making only by counting the
+table's own class column, which is how it was finally settled.)*
 
 ---
 

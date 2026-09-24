@@ -290,3 +290,41 @@ both `$4400` occurrences and confirmed the `[M, board]` tag is justified
 by the source table's own column header.
 
 **Seven reviewers, seven independent routes to Gate B.**
+
+## Attempt 8 — revision 8 (2026-09-24, blind Opus 5, CONFIRMING) — FAIL
+
+Four blocking, five conditional, seven minor. **The important one is not a
+mirror or a citation: it refuted a CONCLUSION revision 8 had built on top
+of attempt 7's own correction.** An eighth reviewer reached Gate B
+independently.
+
+| # | finding | the session's own verification | applied in revision 9 |
+|---|---|---|---|
+| **B-1 — the "corroborating evidence" inference is not derivable, and its premise is false** | revision 8 claimed the `$2000` phase also **begins** ≈ 250 frames earlier after R0496 and called this corroboration, on the ground that "the demo's replayer advances on CPU work" | **all three legs confirmed at source.** (a) `capture3_demo.txt` is a partial **TRANSCRIPTION** by its own header and **has no sample between t = 125 s and t = 185 s** — while that same header proves the samples existed (`max_step_cck … 243 (t=125s..180s)`). The `r0484-bench` phase start is bounded only to (125 s, 185 s]: **I was using absence of data as data.** (b) The premise is **falsified by this repository's own frozen trace of this very demo**: `releases/R0495_Demo_Audio_Gaps/docs/gate0_research.md:50–51` puts the replayer's row tick on **VERTB, every 4 frames**, with a CIA-B one-shot — Amiga-time locked, not CPU-work locked. More bus slots let a channel loop finish before its timer fires; they do not advance the script. (c) At 5 s sampling the only derivable quantity is the phase **END**, moving somewhere in (0, 10) s — one bin | **withdrawn in all five mirrors and in the instrument's header.** Only the end shift survives, recorded as a bare observation that settles nothing. **Third over-reach of one class in this release, and the class never varies: an inference never checked against the source** |
+| **B-2** | the **frame-anchored trigger survived in the primary artifact** — `architecture_decision.md` still prescribed "a host profile of frames 9250–10250", the design attempt 7 condemned, while both registers had moved to phase-anchored | confirmed | replaced; and the recorded DTP-9 sweep now covers `tools/` and `docs/research/`, not only the three `.md` mirrors — **that omission is exactly why this survived** |
+| **B-3** | attempt 6's `:242`→`:244` repair **never reached the committed instrument**: `oq1_grant_cadence.sh` still cited R0487 `:242` for the Workbench cadence | confirmed by opening both rows again | corrected. Same cause as B-2: the sweep had never looked outside `.md` |
+| **B-4** | the attempt counts were wrong in two mirrors — "Four FAIL (attempts 1, 2, 3 and 6)" counts six attempts as four and double-counts attempt 6; "Blind Gate 2, SIX attempts" in a row narrating seven | confirmed | corrected to seven FAIL of eight attempts |
+| **C-1** | **the instrument does not deliver the anchoring its header claims.** `run_guest_perf.c` emits a FIXED 250-frame grid aligned from frame 0 and samples `bplcon0` **once per window**; so filtering rows on `$2000` selects *frame-anchored* windows at different phase-relative offsets (up to 249 frames), first and last straddling the boundary by different amounts | confirmed by reading `run_guest_perf.c:65–84`: `next += 250`, one `m.chipset.bplcon0` per boundary | the script now reports a **phase-relative index** per window and marks the straddling first and last as not comparable |
+| **C-2 — the instrument cannot resolve the effect it exists to detect, and my own committed control says so** | at guest workloads identical to ±0.23 %, per-window `host_ms` differs run to run by −2.50 %, +0.06 %, +1.61 %, +0.08 %, +2.48 %, +1.31 %, −0.19 %, −0.35 % | **recomputed from the committed file: a 4.97-point spread, against the ≈ 3-point board movement the item must explain.** My "noise, as expected" was *asserted*, not measured against that spread — and the data refuting it was in the file I had committed an hour earlier | the trigger now requires **N ≥ 5 passes per build with mean and spread per window**, and `OQ1_PASSES` implements it; a difference inside the spread is **no result** |
+| C-3 | a transcription's silence attributed to the instrument: "prints `frame=` only at t = 5 s" — the board prints it on every line; the committed file elides invariant fields for width | confirmed | restated, and the numbers noted as recoverable from Francesco's full capture at no board cost |
+| C-4 | attempt 7's M-6 landed in the registers only, and the **≈ 5** is still not derivable from A2 as printed | confirmed: the **8** is measured (R0495 `:20`); the ≈ 5 is asserted at `PLATFORM_INPUT_MILESTONE_STATE.md:231` | tagged `[I]` in the analysis with both sources named, and explicitly **not** carried as derived |
+| C-5 | the last environment crossing is unlabelled — a board deficit placed by a host profile | confirmed **not** to be §19's forbidden numeric conversion, and licensed by `mc68000_temporal_analysis.md:327–329` and `PLATFORM_INPUT_MILESTONE_STATE.md:219` | tagged `[I]` and both licences cited |
+| M-1…M-7 | `:329–330`; `:465–466` (**third** exhaustiveness correction of one sentence); the derived-frames upper end; DTP-5's board-vs-board extension; the un-extended sweep list; a run-together sentence; and the control's "cannot exercise" overstating what its own diverging `pc` shows | each confirmed | all applied |
+
+**What this attempt is really about.** Attempt 7 forced a correct
+correction. Revision 8 then *built a conclusion on it* — and the
+conclusion was made the same way as the two claims already withdrawn:
+by reasoning from what the numbers seemed to mean rather than by opening
+the source. The capture that would have refuted it was cited three lines
+away; the trace that falsifies the premise is a frozen release of this
+same session's own work. **A repaired instrument with a wrong conclusion
+attached is worse than either alone, because it turns an honest open
+item into a half-answered one.**
+
+**And C-2 is the sharper lesson.** The evidence that my own instrument
+could not resolve the effect was sitting in the control file I committed
+to satisfy a previous finding. Committing the raw output is what made it
+checkable — by the reviewer, and now by anyone.
+
+**Eight reviewers, eight independent routes to Gate B.** No reviewer has
+proposed a different Gate across nine revisions.

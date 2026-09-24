@@ -42,21 +42,44 @@
 #              not move in the heavy phase, the hypothesis is dead and OQ1
 #              needs another one.
 #
-# CONTROL ALREADY TAKEN (2026-09-24, this host, Wb13_1.adf, frames 1750-2000):
-#   before  steps=13,775,633  host_ms=630.6
-#   after   steps=13,800,663  host_ms=628.4
-# +0.18 % steps, -0.35 % host_ms - noise, as expected: the Workbench boot is
-# not blit-heavy (R0487 `:242` puts it at one grant per 47.6 CCK, 99.2 % STOP),
-# so it cannot exercise the changed cadence. It proves the instrument, not the
-# hypothesis. The demo is the workload that decides.
+# CONTROL TAKEN 2026-09-24 (this host, Wb13_1.adf, 2000 frames) - and it says
+# something the first reading of it missed. Across the eight windows, at guest
+# workloads identical to within +-0.23 %, per-window host_ms differs run to run
+# by -2.50 %, +0.06 %, +1.61 %, +0.08 %, +2.48 %, +1.31 %, -0.19 %, -0.35 %:
+# a 4.97-POINT SPREAD. The board movement this item must explain is ~3 points.
+#
+# THEREFORE A SINGLE RUN PER BUILD CANNOT ANSWER THE QUESTION. The earlier
+# reading called the frames 1750-2000 pair (+0.18 % steps, -0.35 % host_ms)
+# "noise, as expected" - true, but ASSERTED rather than measured against the
+# spread, and the spread is the finding. Any run must take N >= 5 passes per
+# build, report the MEAN and the SPREAD per window, and treat any difference
+# inside the spread as NO RESULT. Set OQ1_PASSES to choose N.
+#
+# The Workbench boot also cannot exercise the changed cadence in the first
+# place - R0487 :244 (the Wb13_1.adf row: one grant per 47.6 CCK, 99.2 % STOP;
+# NOT :242, which is the demo's heaviest-phase row at one per 6.11 and says the
+# opposite of this point). So the control proves the INSTRUMENT and bounds its
+# resolution; it says nothing about the hypothesis. The demo decides.
 #
 # PREREQUISITE, the only one: the Capricorn One demo ADF on this host. It is
 # not here - see NEXT_BENCH_SITTING.md. ROM and ADF are read in place.
+#
+# ONE MORE LIMIT OF THE INSTRUMENT, STATED BECAUSE IT IS NOT OBVIOUS.
+# run_guest_perf.c emits a FIXED 250-frame window grid aligned from frame 0,
+# and samples bplcon0 ONCE per window, at the boundary (see its printf). So
+# selecting rows whose bplcon0 reads $2000 FILTERS frame-anchored windows; it
+# does not ANCHOR them on the phase. With the phase starting at different
+# frames in the two builds, the selected windows sit at different phase-relative
+# offsets (up to 249 frames) and the first and last straddle the boundary by
+# different amounts. This script therefore reports, for every selected window,
+# its offset from the FIRST window in which $2000 was seen, and compares only
+# INTERIOR windows - never the straddling first and last.
 set -e
 REPO=/home/francesco/projects/Aminds
 ROM=${AMINDS_ROM:-/home/francesco/Amiga_ROM/Kickstart_v1.3_Rev_34.005_A500.rom}
 ADF="${1:?usage: oq1_grant_cadence.sh <path to the demo ADF> [frames]}"
 FRAMES="${2:-10500}"
+PASSES="${OQ1_PASSES:-5}"
 OUT="${OQ1_OUT:-$(mktemp -d)}"
 
 for C in 'b4145f57^' b4145f57; do
@@ -65,21 +88,40 @@ for C in 'b4145f57^' b4145f57; do
   [ -d "$WT" ] || git -C "$REPO" worktree add --detach "$WT" "$C" >/dev/null
   gcc -O3 -g -I "$WT/include" -o "$OUT/perf-$TAG" \
       "$WT/tools/research/run_guest_perf.c" "$WT"/src/machine/*.c -lm
-  echo "=== $C ($TAG) ==="
-  "$OUT/perf-$TAG" "$ROM" "$ADF" "$FRAMES" | tee "$OUT/perf-$TAG.txt"
+  echo "=== $C ($TAG) - $PASSES passes ==="
+  for n in $(seq 1 "$PASSES"); do
+    "$OUT/perf-$TAG" "$ROM" "$ADF" "$FRAMES" > "$OUT/perf-$TAG.pass$n.txt"
+    echo "  pass $n done"
+  done
+  cat "$OUT/perf-$TAG.pass1.txt" > "$OUT/perf-$TAG.txt"
 done
 
 echo
 echo "=== the windows that decide - the \$2000 PHASE, wherever it falls ==="
-echo "(phase-anchored: the frame numbers differ between the two builds, by design)"
+echo "(phase-RELATIVE: window 0 is the first in which \$2000 was sampled;"
+echo " windows 0 and LAST straddle the phase boundary and are NOT comparable)"
 for TAG in $(git -C "$REPO" rev-parse --short 'b4145f57^') $(git -C "$REPO" rev-parse --short b4145f57); do
-  echo "--- $TAG ---"
-  awk '/bplcon0=\$2000/' "$OUT/perf-$TAG.txt"
+  echo "--- $TAG : mean and spread over $PASSES passes, by phase-relative index ---"
+  for n in $(seq 1 "$PASSES"); do
+    awk -v pass="$n" '/bplcon0=\$2000/ { print pass, ++k, $2, $3, $4 }' \
+        "$OUT/perf-$TAG.pass$n.txt"
+  done | awk '
+    { ms=$4; sub(/host_ms=/,"",ms)+0; st=$5; sub(/steps=/,"",st)
+      i=$2; n[i]++; s[i]+=ms; q[i]+=ms*ms; if(!(i in lo)||ms<lo[i])lo[i]=ms
+      if(!(i in hi)||ms>hi[i])hi[i]=ms; frames[i]=$3; steps[i]=st }
+    END { print "  idx  window            mean_ms   min_ms   max_ms  spread%  steps"
+          for(i=1;i<=length(n);i++){ m=s[i]/n[i]
+            printf "  %3d  %-16s %8.1f %8.1f %8.1f  %6.2f  %s%s\n",
+              i-1, frames[i], m, lo[i], hi[i], 100*(hi[i]-lo[i])/m, steps[i],
+              (i==1||i==length(n)) ? "   <-- straddles, ignore" : "" } }'
 done
 echo
-echo "Compare host_ms per window (identical Amiga time by construction: every"
-echo "window is 250 frames). steps is the explanatory variable. ALSO record WHERE"
-echo "the phase starts in each run - if it starts earlier after R0496, that is"
-echo "corroboration, not noise." 
+echo "READ IT THIS WAY. Identical AMIGA time is guaranteed by construction (every"
+echo "window is 250 frames). host_ms is the measure; steps is the explanatory"
+echo "variable. A between-build difference INSIDE the per-window spread is NO"
+echo "RESULT: the control of 2026-09-24 measured a 4.97-point single-run spread"
+echo "against a ~3-point board movement. Do NOT read a phase-start shift as"
+echo "corroboration - see the header: the r0484-bench start is not in the record"
+echo "and the demo's replayer is VERTB-driven, not CPU-work-driven." 
 echo
 echo "artifacts in $OUT (worktrees included; git worktree prune after removing)"
