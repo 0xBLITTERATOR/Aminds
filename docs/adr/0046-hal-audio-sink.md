@@ -84,7 +84,18 @@ the true shape of the R0436 display hook (which fires on `timing->hpos == 0`
 and mutates nothing when no sink is attached): in `enter_one_cck`, after a
 successful (`AM_OK`) tick, when a sink is attached and **`timing->cck % 64
 == 0`** (a stateless predicate — no tap-counter field, so the bus gains no
-new state and an unattached run is bit-identical), the tap reads
+new state and an unattached run is bit-identical) *[ADR-0045 Amendment A1
+(R0498), RATIFIED 2026-09-24: the MIX and the machine's audio output
+filter now run on this cadence WHETHER OR NOT A SINK IS ATTACHED — an
+A500 carries that network whatever it is plugged into — while the SINK
+CALL stays behind the NULL guard exactly as written here. D2's substance
+is untouched and is now true of more of the machine, not less: the bus
+still gains no state, the predicate is still stateless, the mix is still
+by the accessor's published side map, and an attached run and an
+unattached run are still bit-identical in machine state. What the sink
+RECEIVES is the mix through the output stage, so C3's equality is exact
+at a settled tap; `tests/machine/test_audio_sink.c` is amended where it
+lives and asserts it there.]*, the tap reads
 `am_chipset_audio_output` and MIXES BY THE ACCESSOR'S PUBLISHED SIDE MAP —
 `left = Σ sample[x] where side[x] == LEFT`, `right = Σ where side[x] ==
 RIGHT` — never a hardcoded channel list, so the SRC-4 assignment ADR-0045

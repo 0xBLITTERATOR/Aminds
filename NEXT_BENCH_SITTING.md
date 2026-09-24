@@ -11,7 +11,8 @@ holds (77 and 42 before). One image, one boot, one question.
 
 | | release | what changed | the number that decides |
 |---|---|---|---|
-| **0** | **R0497** | the bench image boots from the banner straight to Kickstart — no timed guest, no bands, no tone, no scale, no Valkyries (built out; `stages=off` in the banner) | **the boot reaches Workbench with nothing between the banner and the `[R0449 KS]` lines, and `fifo_empty_drains=0` stays** (the wait hooks are installed on the short path) — the ≈ 55 s per boot are gone |
+| **0** | **R0498** | the A500's audio output low-pass filter (node00ED/node00EE), five poles at 5 kHz, always in circuit — the reference machine is an early A500, so there is no bypass bit | **gli scoppiettii: spariti o no.** Sull'host la demo passa da 11.272 salti >4.000 a **0**. Tutto il resto invariato (immagini ferme, `ratio`, blocco `aw:`) |
+| **0b** | **R0497** | the bench image boots from the banner straight to Kickstart — no timed guest, no bands, no tone, no scale, no Valkyries (built out; `stages=off` in the banner) | **the boot reaches Workbench with nothing between the banner and the `[R0449 KS]` lines, and `fifo_empty_drains=0` stays** (the wait hooks are installed on the short path) — the ≈ 55 s per boot are gone |
 | **1** | **R0496** | the blitter's nasty-off yield counts colour clocks and releases the next open slot at either parity (ADR-0036 A2) | **the demo's music at t = 75–95 s and t = 150–185 s: gaps or none.** Everything else — the pictures standing still (R0488), `ratio`, the `aw:` block — expected unchanged |
 | *optional* | R-PO stage | — | a second boot of `r0490-stage`'s successor is NOT owed; if convenient, `r0496-stage` reads the ladder once (A2.5: one flag clear per colour clock on the uncontended path — to be measured, not asserted) |
 
@@ -41,7 +42,7 @@ git pull
 cmake -B build-rpi4-kickstart -S src/hal/rpi4 \
       -DCMAKE_TOOLCHAIN_FILE="$(pwd)/tools/rpi4-baremetal.toolchain.cmake" \
       -DAMINDS_KICKSTART_ROM=/home/francesco/Amiga_ROM/Kickstart_v1.3_Rev_34.005_A500.rom \
-      -DAMINDS_IMAGE_NAME=r0497-bench \
+      -DAMINDS_IMAGE_NAME=r0498-bench \
       -DAMINDS_DISK_IMAGE=Wb13_1.adf
 cmake --build build-rpi4-kickstart -j4
 ```
@@ -49,7 +50,7 @@ cmake --build build-rpi4-kickstart -j4
 Copy `build-rpi4-kickstart/kernel8.img` to the card's FAT boot partition. The
 card keeps both diskettes in `/aminds/disks/` as it has them now.
 
-**The banner must read** `=== Aminds IMAGE: r0497-bench [... stages=off disk=Wb13_1.adf] ===` — and then NOTHING until the Kickstart lines: the bring-up stages (timed guest, bands, tone, scale, music) are built out since R0497 (your instruction of 2026-09-24). `-DAMINDS_BRINGUP_STAGES=ON` brings them back when a sitting needs them.
+**The banner must read** `=== Aminds IMAGE: r0498-bench [... stages=off disk=Wb13_1.adf] ===` — and then NOTHING until the Kickstart lines: the bring-up stages (timed guest, bands, tone, scale, music) are built out since R0497 (your instruction of 2026-09-24). `-DAMINDS_BRINGUP_STAGES=ON` brings them back when a sitting needs them.
 
 Bench, power, grounds: unchanged. Keyboard in the Pico. **Do not reflash the
 RP2040.**

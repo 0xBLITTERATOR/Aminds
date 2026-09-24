@@ -10,11 +10,12 @@
  *      value, and a step settles at EXACTLY the input (unity DC gain -
  *      the derivation in am_chipset.c, not a rounded coefficient set);
  *   3. an impulse decays to EXACTLY zero: no limit cycle, no DC offset;
- *   4. the switch (C-AU1): PA1 = 1 (LED dim) passes the input through
- *      unchanged, PA1 = 0 (bright) filters;
- *   5. the filter RUNS while bypassed - re-engaging mid-stream gives the
- *      value the network would hold, not a restart (the physical
- *      reading: the bypass routes around a network that stays charged);
+ *   4. THERE IS NO BYPASS on this machine: the reference A500 is an early
+ *      one, node00EE's control bit does not exist, and driving CIA-A PA1
+ *      either way changes nothing in the output (A1.D3 as re-decided,
+ *      Francesco 2026-09-24);
+ *   5. and the state does not depend on it either - two machines driven
+ *      identically but with opposite /LED levels stay byte-identical;
  *   6. two machines driven identically are byte-identical, filter state
  *      included;
  *   7. a machine whose audio never plays leaves the state at zero.
@@ -52,9 +53,10 @@ static am_status_t compose(am_machine_t *m)
     return am_machine_init(m);
 }
 
-/* C-AU1's two states, driven the Amiga's own way: CIA-A PRA bit 1 is an
- * OUTPUT (DDRA bit 1 = 1, which Kickstart sets), so writing PRA drives
- * the pin. */
+/* Drives CIA-A PA1 the Amiga's own way (DDRA bit 1 = 1, which Kickstart
+ * sets, then PRA). On the reference machine this is the power LED's
+ * brightness and NOTHING ELSE - the assertions below are that it reaches
+ * neither the output nor the state. */
 static void set_led(am_machine_t *m, int pa1)
 {
     (void)am_cia_write(&m->chipset.cia_a, AM_CIA_REG_DDRA, 0x03u);
@@ -92,7 +94,6 @@ int main(void)
 
     /* ---- 1. reset: discharged, and silence in -> silence out */
     CHECK(compose(&g_a) == AM_OK, "a machine composes");
-    set_led(&g_a, 0);
     ok = 1;
     for (i = 0u; i < 64u; i++) {
         if (step_once(&g_a, 0, 0, &yr) != 0 || yr != 0) { ok = 0; }
@@ -139,48 +140,39 @@ int main(void)
     CHECK(ok, "...and it decays to EXACTLY zero and stays there - no limit cycle, "
               "no DC offset, which a fixed-point IIR only gets by construction");
 
-    /* ---- 4. the switch, both ways (C-AU1) */
+    /* ---- 4. there is no bypass: /LED reaches neither the output... */
     CHECK(compose(&g_a) == AM_OK, "a machine composes");
-    set_led(&g_a, 1);                       /* LED dim: bypass */
+    set_led(&g_a, 1);                       /* LED dim */
     ok = 1;
     for (i = 0u; i < 32u; i++) {
         int16_t in = (int16_t)((i & 1u) ? 12000 : -12000);
         y = step_once(&g_a, in, in, &yr);
-        if (y != in || yr != in) { ok = 0; }
+        if (y == in && i > 4u) { ok = 0; }  /* a bypass would pass it through */
     }
-    CHECK(ok, "*** 4. PA1 = 1 (LED dim) BYPASSES: a 24,000-peak square wave comes "
-              "out sample for sample, which is what the model did before A1 and "
-              "what node00EE's \"bypass the low pass filter\" says");
-    set_led(&g_a, 0);
-    y = step_once(&g_a, 12000, 12000, &yr);
-    CHECK(y != 12000,
-          "...and PA1 = 0 (bright) filters: the same input no longer passes through");
+    CHECK(ok, "*** 4. with the LED DIM a 24,000-peak square wave does NOT come out "
+              "sample for sample: the reference machine is an EARLY A500, where "
+              "node00EE's bypass control bit - \"In A2000's with 2 layer "
+              "motherboards and later A500 models\" - does not exist, so the "
+              "network is always in circuit");
 
-    /* ---- 5. the network stays charged while bypassed */
+    /* ---- 5. ...nor the state */
     CHECK(compose(&g_a) == AM_OK && compose(&g_b) == AM_OK, "two machines compose");
-    set_led(&g_a, 0);
-    set_led(&g_b, 0);
-    for (i = 0u; i < 40u; i++) {            /* both charge on the same signal */
-        (void)step_once(&g_a, 16384, 16384, NULL);
-        (void)step_once(&g_b, 16384, 16384, NULL);
+    set_led(&g_a, 0);                       /* A: LED bright */
+    set_led(&g_b, 1);                       /* B: LED dim */
+    for (i = 0u; i < 120u; i++) {
+        int16_t in = (int16_t)(((int)(i * 4099u) % 32768) - 16384);
+        y = step_once(&g_a, in, in, NULL);
+        yr = step_once(&g_b, in, in, NULL);
+        if (y != yr) { ok = 0; }
     }
-    set_led(&g_b, 1);                       /* B bypasses for a while... */
-    for (i = 0u; i < 40u; i++) {
-        (void)step_once(&g_a, -16384, -16384, NULL);
-        (void)step_once(&g_b, -16384, -16384, NULL);
-    }
-    set_led(&g_b, 0);                       /* ...and comes back */
-    y = step_once(&g_a, -16384, -16384, NULL);
-    yr = step_once(&g_b, -16384, -16384, NULL);
-    CHECK(y == yr,
-          "*** 5. a machine that bypassed for 40 taps and re-engaged emits exactly "
-          "what a machine that never bypassed emits: the network ran the whole "
-          "time, so the switch itself makes no step (A1.D3's physical reading)");
+    CHECK(ok, "*** 5. two machines driven identically but with OPPOSITE /LED "
+              "levels emit the same sample at every tap");
     CHECK(memcmp(&g_a.chipset.aud_flt_bq, &g_b.chipset.aud_flt_bq,
                  sizeof g_a.chipset.aud_flt_bq) == 0
               && memcmp(&g_a.chipset.aud_flt_op, &g_b.chipset.aud_flt_op,
                         sizeof g_a.chipset.aud_flt_op) == 0,
-          "...and their filter state is byte-identical");
+          "...and their filter state is byte-identical: nothing in this path "
+          "reads the CIA (C-AU1 withdrawn)");
 
     /* ---- 6. determinism across instances */
     CHECK(compose(&g_a) == AM_OK && compose(&g_b) == AM_OK, "two machines compose");

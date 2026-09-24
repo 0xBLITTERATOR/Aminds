@@ -50,19 +50,25 @@ subagent. *(Model in force: Opus 5 (1M context); rule 14.)*
   Q30 coefficients, Q12 state, int64 accumulator, **the numerators derived
   from the rounded denominators so the DC gain is exactly one** (rounding
   each coefficient on its own settles a 16,384 step at 16,398, a 14-LSB
-  error with no source); the /LED switch read through
-  `am_cia_port_a_pin`; the filter RUNS while bypassed, so the switch
-  itself makes no step.
+  error with no source). **No switch: the reference machine is an early
+  A500 and node00EE's bypass bit does not exist on it, so the network is
+  always in circuit and nothing in this path reads the CIA** (A1.D3 as
+  re-decided; C-AU1 withdrawn, residual R-AU1 opened for a later-A500 or
+  A2000 profile).
 - `src/machine/am_bus.c`: the 64-colour-clock cadence now runs the mix and
   the filter **unconditionally** and keeps the sink call behind its NULL
   guard — so the machine's state no longer depends on whether anyone is
   listening, which is what ADR-0046 D2's "an unattached run is
   bit-identical" was protecting. The accessor stays `const` and pure and
   keeps its single `src/machine` caller.
-- `tests/machine/single_tu_link_stubs.c`: the two Denise single-TU
-  harnesses gain the `am_cia_port_a_pin` trap, as that file's own rule
-  says ("any future release that adds another cross-module reference
-  extends this file").
+- `tests/machine/test_audio_sink.c`: ADR-0046 D2/C3's three assertions
+  amended **where they live** — the sink now receives the mix through the
+  output stage, so the exact equality is asserted at a SETTLED tap (the
+  filter has unity DC gain by construction) and both tests gain a
+  settling tail that stops audio DMA and elapses 300 taps, which makes a
+  constant two-channel sum out of ADR-0045 D3's own held bytes. C3's
+  subject — no channel dropped, no side mis-assigned — is untouched.
+  ADR-0046 D2 carries the note.
 - The four `sizeof(am_machine_t)` assertions re-measured to **1,333,128**
   (ADR-0054 D5), exactly the 80 bytes of filter state.
 - `releases/R0498_Audio_Output_Filter/tests/host/test_audio_output_filter.c`
@@ -73,35 +79,40 @@ subagent. *(Model in force: Opus 5 (1M context); rule 14.)*
 | criterion | result |
 |---|---|
 | the filter's own suite | `test_audio_output_filter`: **15 checks, 0 failures** — the exact step and impulse responses, unity DC, decay to exactly zero, the switch both ways, the network charged across a bypass, cross-instance determinism, a silent machine's state untouched |
-| host `verify` (fresh Release build) | **rc 0, 29,662 `[PASS]`, 0 `[FAIL]`** |
-| the demo, filter FORCED engaged | steps > 4,000: **R 0 (max 2,716), L 0 (max 3,236)** — against 11,272/11,652 and 2,965/10,944 unfiltered |
-| the demo, A1 as ratified (the guest drives /LED) | **unchanged from unfiltered** — the guest dims the LED at t ≈ 11.1 s and the music starts at t ≈ 19 s (A1.6) |
-| cross build `r0498-bench` | rc 0, `kernel8.img` **872,332 B**; boot-image check **40 PASS, 0 FAIL** |
-| listening | `/home/francesco/Aminds_listen/demo_intro_R0498_filter_on.wav` is the SHIPPED filter, forced engaged, over the same 72 s |
+| host `verify` (fresh Release build) | **rc 0, 29,663 `[PASS]`, 0 `[FAIL]`** |
+| **the demo on the SHIPPED code** | steps > 4,000: **R 0 (max 2,716), L 0 (max 3,236)** — against 11,272/11,652 and 2,965/10,944 before the filter |
+| cross build `r0498-bench` | rc 0, `kernel8.img` **872,108 B**; boot-image check **40 PASS, 0 FAIL** |
+| listening | `/home/francesco/Aminds_listen/demo_intro_R0498_shipped.wav` — the shipped code's own 72 s |
 
-## Gate 4 / Gate 5
+## Gate 4 — the board
 
-Blocked on the two questions below, not on work: A1.D2's shape rests on a
-reading of Figure 5-5 that the blind Gate 2 refuted and the session
-confirmed, and C-AU1 may not apply to the reference machine at all.
+Francesco boots `r0498-bench` and listens to the demo: **the crackle gone,
+and nothing else changed** (the pictures still still, `ratio`, the `aw:`
+block). The host says 0 steps above 4,000 where there were 11,272.
+Also owed once, since the filter is unconditional per-tap work on the
+machine path: the R-PO stage's ladder, against ADR-0052's **busy+output
+≥ 1.15×** bar — measured, not asserted.
 
-## What Francesco is asked (after the ratification, because the review
-changed two of its premises)
+## Gate 5
 
-1. **The shape is his ear's, not the manual's.** The blind Gate 2 refuted
-   A1.D2's derivation and the session confirmed it at source: Figure 5-5
-   states a knee at 4–5 kHz and a floor by ≈ 7 kHz, and **no order at
-   all** — the "30 dB/octave" the draft read off it is an artifact of the
-   ASCII grid. The order must become a convention chosen by listening:
-   `demo_intro_R0498_filter_on.wav` (five poles, what is implemented),
-   `demo_intro_rc4400.wav` (one pole), `demo_intro_host_r0496.wav` (none).
-2. **Which Amiga 500 is the reference machine?** node00EE: the bypass bit
-   exists only *"In A2000's with 2 layer motherboards and later A500
-   models"*. The ratified machine configuration names no board revision.
-   **If it is an early A500 there is no bypass, the filter is always in
-   circuit, and B-1 dissolves** — the demo's LED write dims the lamp and
-   nothing else, which is also what his own A500 and Amiberry sound like.
-   If it is a later one, C-AU1 stands and this demo is faithfully
-   unfiltered.
-3. Everything else the review raised is the session's to carry into the
-   redraft.
+After that boot: freeze, and move A1's Gate 2 history to
+`docs/adr_history.md` with one line per attempt.
+
+## What Francesco settled (2026-09-24)
+
+*"Ratifico ADR-0045 A1"*, then *"filtro a 5 poli, amiga early, filtro
+sempre attivo"* — which answers both questions the blind Gate 2 sent back:
+
+1. **The order is his ear's**, recorded as convention **C-AU2** (five
+   poles, Butterworth, 5 kHz) rather than as a reading of Figure 5-5,
+   which states no order.
+2. **The reference machine is an early A500**, so node00EE's bypass bit
+   does not exist, the filter is always in circuit, **C-AU1 is withdrawn**
+   and residual **R-AU1** carries the later-A500/A2000 profile.
+
+That also reconciles the record without inventing a second filter stage —
+which node00EE's own closing sentence and node00F2 both argue against.
+
+**The reference machine configuration gains a line:** *early Amiga 500, no
+audio-filter bypass*, beside the 512 KB chip + 512 KB A501 trapdoor and
+Kickstart 1.3 he ratified on 2026-08-24.

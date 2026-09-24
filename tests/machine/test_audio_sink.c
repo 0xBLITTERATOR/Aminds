@@ -73,7 +73,11 @@ typedef struct audio_mock {
     uint64_t cck[CAP_SAMPLES];
     uint32_t count;
     int      overflow;          /* the recorder ran out of room               */
-    int      mix_mismatch;      /* delivered != accessor-summed-by-side (must be 0) */
+    int      mix_mismatch;      /* R0498: delivered != accessor-summed-by-side,
+                                 * counted only where the output stage has
+                                 * SETTLED on a constant sum (must be 0) */
+    int32_t  last_sum_l, last_sum_r;
+    uint32_t steady;            /* consecutive taps with an unchanged sum */
     int      cadence_bad;       /* a tap landed off cck % 64 == 0 (must be 0)  */
     int      null_ctx;          /* on_sample was handed a NULL ctx (must be 0) */
     /*
@@ -108,7 +112,21 @@ static void mock_on_sample(void *ctx, int16_t left, int16_t right)
         }
         /* THE MIX PROOF: re-read the accessor at this same instant and sum
          * it by the accessor's OWN side map. It must equal what was
-         * delivered (the sink adds and drops nothing, mixes by side - C3). */
+         * delivered (the sink adds and drops nothing, mixes by side - C3).
+         *
+         * R0498 (ADR-0045 Amendment A1, RATIFIED 2026-09-24) MOVES THE
+         * INSTANT AT WHICH THAT IS EXACT, and the amendment is here rather
+         * than beside it because this is where the assertion lives. What
+         * the sink now receives is the machine's OUTPUT STAGE's pair - the
+         * same side-map mix, through the A500's low-pass network - so the
+         * delivered value trails the accessor's sum while the sum is
+         * moving. C3's own subject is untouched (no channel dropped, no
+         * side mis-assigned), and the filter has UNITY DC GAIN by
+         * construction, so the equality is still exact and still checked -
+         * at every tap where the accessor's sum has been UNCHANGED long
+         * enough for the network to settle. 256 taps is the settling
+         * length the filter's own suite measures (a step is exact by tap
+         * ~200; test_audio_output_filter case 2). */
         if (am_chipset_audio_output(&k->m->chipset, &out) == AM_OK) {
             for (x = 0u; x < 4u; x++) {
                 if (out.side[x] == (uint8_t)AM_AUDIO_SIDE_LEFT) {
@@ -117,7 +135,15 @@ static void mock_on_sample(void *ctx, int16_t left, int16_t right)
                     exp_right += (int32_t)out.sample[x];
                 }
             }
-            if ((int16_t)exp_left != left || (int16_t)exp_right != right) {
+            if (exp_left == k->last_sum_l && exp_right == k->last_sum_r) {
+                if (k->steady < 0xFFFFFFFFu) { k->steady++; }
+            } else {
+                k->steady = 0u;
+                k->last_sum_l = exp_left;
+                k->last_sum_r = exp_right;
+            }
+            if (k->steady >= 256u
+                    && ((int16_t)exp_left != left || (int16_t)exp_right != right)) {
                 k->mix_mismatch = 1;
             }
             /*
@@ -130,9 +156,10 @@ static void mock_on_sample(void *ctx, int16_t left, int16_t right)
             if (out.side[0] == (uint8_t)AM_AUDIO_SIDE_LEFT
                     && out.side[3] == (uint8_t)AM_AUDIO_SIDE_LEFT
                     && out.sample[0] != 0 && out.sample[3] != 0
+                    && k->steady >= 256u
                     && (int16_t)((int32_t)out.sample[0]
                                  + (int32_t)out.sample[3]) == left) {
-                k->taps_two_left_nonzero++;
+                k->taps_two_left_nonzero++;   /* R0498: at a SETTLED tap */
             }
         }
         if (k->count < CAP_SAMPLES) {
@@ -394,6 +421,20 @@ static void test_mix_matches_accessor(void)
      * whole sinewave and the sink sees a real, changing signal. */
     CHECK(elapse(m, 20u * 2u * 447u), "it plays the sinewave for ~20 word periods");
 
+    /*
+     * R0498's SETTLING TAIL. The equality the two assertions below state
+     * is exact only where the machine's output stage has settled, because
+     * since ADR-0045 A1 the sink receives the mix THROUGH the A500's
+     * low-pass network (unity DC gain, so a constant sum comes out
+     * unchanged). Stopping audio DMA leaves each channel holding its last
+     * byte times its live volume - ADR-0045 D3's own disclosed behaviour,
+     * which makes a constant, non-zero, two-channel sum - and 300 taps is
+     * past the 256 the mock requires and the ~200 the filter's own suite
+     * measures.
+     */
+    chip_write(m, AM_CHIPSET_CUSTOM_DMACON, 0x000Fu);   /* CLR every AUDxEN */
+    CHECK(elapse(m, 300u * 64u), "the held samples settle the output stage");
+
     CHECK(k->count > 0u, "*** the sink received samples");
     CHECK(!k->mix_mismatch,
           "*** every delivered (left,right) equals am_chipset_audio_output summed "
@@ -446,6 +487,20 @@ static void test_two_channel_same_side_sum(void)
     enable_audio(m, (uint16_t)(0x0001u | 0x0008u));   /* AUD0 + AUD3 */
 
     CHECK(elapse(m, 30u * 2u * 631u), "it plays both LEFT channels for a while");
+
+    /*
+     * R0498's SETTLING TAIL. The equality the two assertions below state
+     * is exact only where the machine's output stage has settled, because
+     * since ADR-0045 A1 the sink receives the mix THROUGH the A500's
+     * low-pass network (unity DC gain, so a constant sum comes out
+     * unchanged). Stopping audio DMA leaves each channel holding its last
+     * byte times its live volume - ADR-0045 D3's own disclosed behaviour,
+     * which makes a constant, non-zero, two-channel sum - and 300 taps is
+     * past the 256 the mock requires and the ~200 the filter's own suite
+     * measures.
+     */
+    chip_write(m, AM_CHIPSET_CUSTOM_DMACON, 0x000Fu);   /* CLR every AUDxEN */
+    CHECK(elapse(m, 300u * 64u), "the held samples settle the output stage");
 
     CHECK(k->count > 0u, "*** the sink received samples");
     CHECK(!k->mix_mismatch,

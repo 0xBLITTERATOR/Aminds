@@ -259,20 +259,54 @@ have fired that deferral:
   samples and the switch of A1.D3. It therefore does not disturb
   ADR-0029's arcs, this ADR's D1–D4, or ADR-0046 D2's 64-colour-clock
   cadence.
-- **A1.D2 — The shape is Figure 5-5's:** a five-pole low-pass at 5 kHz
-  (flat to ≈ 5 kHz, ≈ −30 dB at ≈ 10 kHz ⇒ ≈ 30 dB/octave ⇒ five poles at
-  6 dB/octave each). Rendered over the measured stream it leaves **0
-  steps above 4,000 and a largest step of 2,748**. The alternative
-  measured — one pole at 4.4 kHz — leaves 68 and 4,631 (A1.3).
-- **A1.D3 — The switch is the Amiga's own:** CIA-A PRA bit 1, the /LED
-  bit node00EE names, read through `am_cia_port_a_pin(&chipset->cia_a, 1)`
-  — which the model already has, so no new wiring and no host hotkey.
-  **The polarity is a convention, because the corpus does not state it**
-  (node014A gives only *"PA1..LED\* led light (0=bright)"*): **C-AU1** —
-  PA1 = 0 (LED bright) engages the filter, PA1 = 1 (LED dim) bypasses it.
-  Owner: the Custom Chipset track. Trigger: a source stating the bypass
-  polarity, a hardware observation of an A500 with the LED dim, or
-  Francesco's own A500.
+- **A1.D2 (RE-DECIDED 2026-09-24) — Five poles at 5 kHz, and the ORDER is
+  a convention chosen by ear, not a reading of the manual.** The draft
+  derived five poles from "flat to ≈ 5 kHz, −30 dB by ≈ 10 kHz ⇒ 30
+  dB/octave"; the blind Gate 2 refuted that and the session confirmed it
+  at source. Calibrated from Figure 5-5's own tick columns (17, 27, 37 =
+  5, 10, 15 kHz ⇒ two columns per kHz, origin at the y-axis, cross-checked
+  against Figure 5-6's "4kHz" marker), the 0 dB top ends at ≈ 4 kHz and
+  the diagonal meets the −30 dB **floor** at ≈ 7 kHz — and its run is six
+  columns because there are six text rows between `0db` and `-30db`. **The
+  figure states no order and no slope.**
+  **What the corpus does bear**, and what this decision keeps: the knee is
+  at 4–5 kHz (node00EE "becomes active around 4 KHz"; the figure "passes
+  all frequences below about 5kHz") and the response is gone by 7 kHz
+  (node00EE "cannot clearly hear frequencies higher than 7 KHz"; node00F0
+  "the Amiga's 7 KHz cut-off filter"; the figure's floor at ≈ 7 kHz).
+  **The order is convention C-AU2**: five poles, Butterworth, at 5 kHz —
+  **chosen by Francesco 2026-09-24 ("filtro a 5 poli") from the three
+  renderings of A1.4**, which is the only instrument that can choose it.
+  Owner: Custom Chipset. Trigger: an admitted A500 schematic or a measured
+  response of the real network; his ear may also revise it.
+  Realised as the standard pair of Butterworth quadratic sections
+  (Q = 0.6180, Q = 1.6180) plus the real pole, each bilinear-transformed
+  at the tap rate. Measured over the demo's first 72 s **on the shipped
+  code: 0 steps above 4,000 on either side** (2,716 and 3,236 largest),
+  against 11,272/11,652 and 2,965/10,944 before.
+- **A1.D3 (RE-DECIDED 2026-09-24) — There is NO bypass: the reference
+  machine is an EARLY Amiga 500, and its filter is always in circuit.**
+  node00EE qualifies the control bit explicitly — *"In A2000's with 2
+  layer motherboards and **later A500 models** there is a control bit that
+  allows the audio output to bypass the low pass filter"* — and the
+  ratified machine configuration named no board revision. **Francesco
+  settled it 2026-09-24: "amiga early, filtro sempre attivo".** The
+  reference machine profile therefore gains *early A500: no audio-filter
+  bypass*, CIA-A PA1 drives the power LED's brightness and nothing else,
+  and **nothing in the audio path reads the CIA**.
+  **C-AU1 is WITHDRAWN.** It was the draft's convention for a polarity the
+  corpus does not state, and it had a measured consequence that was itself
+  the evidence against it: this demo dims the LED at t ≈ 11.1 s and the
+  music starts at t ≈ 19 s, so under C-AU1 the filter was out of circuit
+  for every note — while the same demo plays clean on Francesco's own
+  A500. The board revision reconciles the record without inventing a
+  second filter stage, which node00EE's closing sentence (*"an external
+  filter with an appropriate cutoff frequency may be required"*) and
+  node00F2 both argue against.
+  **Residual R-AU1** (owner: Custom Chipset; trigger: a Roadmap revision
+  admitting a later-A500 or A2000 profile — ADR-0020's subject): that
+  profile restores the bit, and with it the polarity question the corpus
+  does not answer.
 - **A1.D4 — Determinism:** the filter is **integer fixed-point**, its
   state lives in `am_chipset_t` beside the audio scalars and is zeroed by
   `am_chipset_reset`, so the existing cross-instance `memcmp` determinism
@@ -312,14 +346,11 @@ have fired that deferral:
 
 ### A1.4 — What Francesco is asked
 
-1. **Ratify or reject A1** (A1.D1–A1.D5, C-AU1).
-2. **Listen and choose the shape**, which is the one thing measurement
-   cannot settle: `/home/francesco/Aminds_listen/demo_intro_host_r0496.wav`
-   (as shipped), `demo_intro_bw5000.wav` (A1.D2, the figure's curve) and
-   `demo_intro_rc4400.wav` (the one-pole alternative). If bw5000 sounds
-   right, A1.D2 stands as drafted.
-3. If he remembers his A500's behaviour with the power LED dimmed, that
-   settles C-AU1's polarity at gross outcome.
+1. **Ratify or reject A1** — *granted 2026-09-24, "Ratifico ADR-0045 A1"*.
+2. **Listen and choose the shape** — *answered 2026-09-24, "filtro a 5
+   poli"; recorded as convention C-AU2 in A1.D2.*
+3. **Which A500** — *answered 2026-09-24, "amiga early, filtro sempre
+   attivo"; recorded in A1.D3, C-AU1 withdrawn, residual R-AU1 opened.*
 
 ### A1.5 — Gate 3 bounds and Gate 4 obligations
 
@@ -337,7 +368,7 @@ have fired that deferral:
   per-tap work on the machine path — measured, not asserted).
 - Board: Francesco hears the demo.
 
-### A1.6 — Gate 3's finding: C-AU1 decides whether this demo is filtered at all, and the machine's own evidence disputes the polarity
+### A1.6 — Gate 3's finding, and how Francesco settled it (SUPERSEDED IN PART by A1.D2/A1.D3 as re-decided)
 
 Recorded at Gate 3, 2026-09-24, because it is the first thing the
 implementation showed and it bears on a convention this amendment
@@ -383,7 +414,11 @@ bypasses on hardware — in which case the Aminds model is driving /LED
 differently from the real machine, which is a CIA question, not an audio
 one. **This is C-AU1's trigger, fired at Gate 3 and put to Francesco.**
 
-Until he answers, the implementation ships as ratified: C-AU1 as written,
-the filter engaged when PA1 = 0. Nothing about A1.D1, A1.D2 or A1.D4
-depends on the answer — only which of the two states this demo lands in.
+**He answered on 2026-09-24: "filtro a 5 poli, amiga early, filtro sempre
+attivo."** Reading 1 and reading 2 are both set aside: the reference
+machine is an early A500, node00EE's control bit does not exist on it, the
+network is always in circuit, and C-AU1 is withdrawn (A1.D3 as
+re-decided). On the shipped code the demo's first 72 s now measure **0
+steps above 4,000 on either side** — the row above that reads "unchanged"
+was the state of the tree before this answer.
 

@@ -9756,21 +9756,31 @@ am_status_t am_chipset_display_line(const am_chipset_t *chipset,
  * it with four orders of magnitude to spare. No floating point runs on
  * the machine path, so host and target compute the same bits.
  *
- * THE SWITCH (C-AU1). node00EE: "there is a control bit that allows the
- * audio output to bypass the low pass filter. This control bit is the
- * same output bit of the 8520 CIA that controls the brightness of the
- * red "power" LED (CIA A $BFE001 - Bit 1: /LED)." The corpus does NOT
- * state which polarity bypasses - node014A gives only "PA1..LED* led
- * light (0=bright)" - so the polarity is convention C-AU1: PA1 = 0 (LED
- * bright) engages the filter, PA1 = 1 (LED dim) bypasses it. Owner: the
- * Custom Chipset track; trigger: a source stating the polarity, or a
- * hardware observation of an A500 with the LED dimmed.
+ * THERE IS NO BYPASS ON THIS MACHINE, and that is a configuration
+ * decision rather than an omission (A1.D3 as re-decided, Francesco
+ * 2026-09-24: "amiga early, filtro sempre attivo"). node00EE qualifies
+ * the bypass bit explicitly - "In A2000's with 2 layer motherboards and
+ * LATER A500 MODELS there is a control bit that allows the audio output
+ * to bypass the low pass filter" - and the reference machine is an EARLY
+ * A500, so the control bit does not exist and the network is always in
+ * circuit. CIA-A PA1 therefore drives the power LED's brightness in this
+ * model and nothing else, which is what node0117's "led light
+ * (0=bright)/audio filter control (A500 & A2000)" describes for the
+ * machines that have it.
  *
- * THE FILTER RUNS EVEN WHEN BYPASSED, and that is the physical reading:
- * the network stays in circuit and the bypass routes around it, so
- * flipping /LED mid-stream does not step the output by whatever charge
- * the network happened to hold. It also keeps the state independent of
- * the guest's switching, which is what makes it testable.
+ * The first draft made the polarity a convention (C-AU1) and engaged the
+ * filter on PA1 = 0. Measured, that left the demo that motivated this
+ * release entirely unfiltered - it dims the LED at t = 11.1 s and the
+ * music starts at t = 19 s - which contradicted the machine's own
+ * admitted evidence (the same demo plays clean on Francesco's A500). The
+ * board revision is what reconciled it, and C-AU1 is withdrawn: nothing
+ * in this path reads the CIA.
+ *
+ * A LATER-A500 OR A2000 PROFILE would restore the bit, and with it the
+ * polarity question the corpus does not answer. Residual R-AU1, owner
+ * Custom Chipset; trigger: a Roadmap revision admitting another machine
+ * profile (ADR-0020's subject), which is also when the polarity must be
+ * sourced.
  */
 #define AUD_FLT_Q      30
 #define AUD_FLT_SHIFT  12
@@ -9821,7 +9831,6 @@ am_status_t am_chipset_audio_filter(am_chipset_t *chipset,
 {
     const int16_t in[2] = { in_left, in_right };
     int16_t out[2];
-    int engaged;
     unsigned side;
 
     if (chipset == NULL || out_left == NULL || out_right == NULL) {
@@ -9830,9 +9839,6 @@ am_status_t am_chipset_audio_filter(am_chipset_t *chipset,
     if (!chipset->initialized) {
         return AM_ERROR_NOT_INITIALIZED;
     }
-
-    /* C-AU1: PA1 = 0 (LED bright) engages, PA1 = 1 (dim) bypasses. */
-    engaged = (am_cia_port_a_pin(&chipset->cia_a, 1u) == 0);
 
     for (side = 0u; side < 2u; side++) {
         int32_t x = (int32_t)in[side] << AUD_FLT_SHIFT;
@@ -9852,7 +9858,7 @@ am_status_t am_chipset_audio_filter(am_chipset_t *chipset,
         y = (y + (1 << (AUD_FLT_SHIFT - 1))) >> AUD_FLT_SHIFT;
         if (y > 32767) { y = 32767; }
         if (y < -32768) { y = -32768; }
-        out[side] = engaged ? (int16_t)y : in[side];
+        out[side] = (int16_t)y;
     }
 
     *out_left = out[0];
