@@ -93,7 +93,11 @@ write, and dips only during the first commits
 unpaced **1.15–1.26×** [M, board, R-PERF1] is the *thinness* of the
 margin, not a miss — its minimum sits exactly on the RTF-3 bar of 1.15×,
 with zero margin (`PLATFORM_INPUT_MILESTONE_STATE.md:214`). **And the deficit lies where the
-candidates' work is**: for that window (frames 9250–10250,
+candidates' work is** — a **structural** bridge from a board deficit to a
+host profile, not the numeric conversion §19 forbids, and licensed [I] by
+`mc68000_temporal_analysis.md:327–329` and
+`PLATFORM_INPUT_MILESTONE_STATE.md:219` ("a valid RELATIVE proxy, checked
+rather than assumed"): for that window (frames 9250–10250,
 `bplcon0=$2000`) this track's own Release A profiled the identical frames
 after R0484 — **Denise 27.3 %, the blitter 14.3 %, bitplane DMA 11.2 %,
 the 68000 side ≤ 10.5 %, Paula audio 9.4 %**
@@ -128,7 +132,8 @@ Only the phase's END shift is derivable, and it settles nothing.
 the item must explain, so the trigger now demands N ≥ 5 passes per build
 with mean and spread; and the tool's phase filter did not *anchor*
 windows, since `run_guest_perf` emits a fixed 250-frame grid — it now
-reports phase-relative indices and discards the straddling first and last.
+reports phase-relative indices and **marks** the straddling first and last
+as not comparable, for the reader to exclude.
 **Attempt 7, confirming: FAIL on three**,
 all applied as revision 8 — and one of them was substantive rather than
 bookkeeping. **R0499-OQ1's two board readings are of the same PHASE
@@ -136,10 +141,7 @@ bookkeeping. **R0499-OQ1's two board readings are of the same PHASE
 explained their 5 s offset by "their boots differing" when both captures
 print an identical `t=5s frame=250 pc=$00000656`. The phase runs
 t=185–200 s (frames 9262–10013, printed) on `r0484-bench` and t=180–195 s
-on `r0496-bench`, which prints no frame number after t=5 s at all. **The
-phase begins ≈ 250 frames EARLIER after R0496 — which is corroborating
-evidence FOR the open item's hypothesis, not against it**, since the
-demo's replayer advances on CPU work. The instrument was frame-anchored
+on `r0496-bench`, which prints no frame number after t=5 s at all. **An earlier wording said the phase also BEGINS ≈ 250 frames earlier and called that corroborating evidence for the hypothesis. BOTH HALVES WERE WRONG and the claim is WITHDRAWN**: the `r0484-bench` start is not in the record (a partial transcription with no sample between t = 125 s and t = 185 s, an interval that OVERLAPS `r0496-bench`'s), and R0495's own frozen trace of this demo puts its replayer's row tick on **VERTB, every 4 frames** (`releases/R0495_Demo_Audio_Gaps/docs/gate0_research.md:50–51`) — Amiga-time locked, not CPU-work locked. Only the phase's END shift is derivable, in (0, 10) s at 5 s sampling, and it settles nothing either way. The instrument was frame-anchored
 and is now phase-anchored; profiling "frames 9250–10250" on both sides
 would have compared different demo content. Also: `R0490 D3` is a label
 R0490 does not carry (its D3 is the blitter's flush step; the Class B
@@ -206,9 +208,11 @@ conclusion rather than defaulting to it.
    on `r0484-bench` (t = 185–200 s, frames 9262–10013) and 95 on
    `r0496-bench` (t = 180–195 s, no frame number printed). R0487 §6's 2 %
    margin rests on the earlier reading, the three points are
-   unattributed, and **the phase itself arrives ≈ 250 frames earlier
-   after R0496, which corroborates the hypothesis rather than weakening
-   it**. Owner Custom Chipset; testable on the host at no board cost,
+   unattributed, and the phase's **END** shift is the only
+   derivable part, in (0, 10) s at 5 s sampling, and it settles nothing:
+   the earlier "begins ≈ 250 frames earlier ⇒ corroborates" reading is
+   **withdrawn** (the `r0484-bench` start is not in the record, and
+   R0495's trace puts the demo's replayer on VERTB every 4 frames). Owner Custom Chipset; testable on the host at no board cost,
    once the demo ADF is back on this machine.
 
 ## Gate 5

@@ -328,3 +328,47 @@ checkable — by the reviewer, and now by anyone.
 
 **Eight reviewers, eight independent routes to Gate B.** No reviewer has
 proposed a different Gate across nine revisions.
+
+## Attempt 9 — revision 9 (2026-09-24, blind Opus 5, CONFIRMING) — FAIL
+
+Four blocking, six conditional, four minor. **Two of the four are the
+worst kind this release has produced: a finding applied WITHOUT opening
+the source it was about, which made a correct document wrong; and a
+committed instrument that prints incorrect numbers silently.** A ninth
+reviewer reached Gate B independently.
+
+| # | finding | the session's own verification | applied in revision 10 |
+|---|---|---|---|
+| **B-1** | **the withdrawn "corroborating evidence" claim survives in FIVE mirrors** — the Release Document's V0.2 handover item and its Gate 2 section, both DTP rows, and **the committed instrument's own header**, whose epilogue then says "Do NOT read a phase-start shift as corroboration — **see the header**". The tool pointed a future reader at the header for the refutation, and the header carried the claim | confirmed at all five | withdrawn everywhere, in reported speech; the instrument's header now carries the three-count refutation instead |
+| **B-2 — a finding applied without opening the ADR it was about** | revision 9 wrote that the **≈ 5 colour clocks** is "NOT derivable from ADR-0036 A2 as printed … carried as inferred, never as derived", citing `PLATFORM_INPUT_MILESTONE_STATE.md:231` | **both halves false, and I opened the ADR this time.** `docs/adr/0036-blitter.md:1574` **states it**: "one access per 5 colour clocks at either request phase"; `:1575–1578` **derives** it (three unsatisfied clocks plus ADR-0015 D4's two-clock access, parity-independent) **and cross-checks it against a V2 trace of 1,454 CCK over 275 bus cycles, 5.3**; `:1679` restates it. And `:231` is **R-AUD1**, a different item — the figure is at `:228` | restored to **[D]** with the ADR's own derivation and cross-check cited. **The two register rows had `[D]` right all along and were left alone; the analysis was "corrected" into an error.** This was attempt 8's C-4 applied on trust, against this release's own stated rule that every finding is verified at source before it is applied — the rule exists precisely because a reviewer can be wrong, as attempt 5 already proved |
+| **B-3 — the committed instrument cannot print a correct number** | its awk indexed fields positionally, but `run_guest_perf.c` pads every field with printf widths | **reproduced.** A real line splits as `$4="host_ms="`, `$5=<the number>`, `$6="steps=…"`, and the indices shift with the magnitude of the numbers. The reducer read `$4` as `host_ms` and `$5` as `steps`, so it printed the window's **end frame** in the mean_ms column and the literal string `host_ms=` in the steps column — silently, no error | rewritten to **parse by key**, with `LC_ALL=C` (an `it_IT` locale prints a decimal comma and breaks the arithmetic just as silently), and **tested against realistic padded output including the width-shift case** before committing. `sst[i]` now means mean_steps, not the last pass's |
+| **B-4** | the citation pass dated to revision 8 in a revision-9 document; "all seven reviews" where there had been eight; DTP-9's recurrence count stale | confirmed | re-dated, corrected to nine reviews and twelve recurrences |
+| C-1 | the recorded sweep could not be run as written: `"frames 9250–10250"` occurs legitimately at `:374`, in `NEXT_BENCH_SITTING.md` and in five frozen releases, and the list already contained `"corroborating evidence"` — which **would have hit** the Release Document. So for revision 9 the sweep was *declared, not run* | confirmed, and it is the direct cause of B-1 | the term narrowed to `"profile of frames 9250"`, `"corroborat"` added, and the sweep actually run across `.md`, `.sh` and `.txt` |
+| C-2 | the "4.97-point single-run spread" is one pass of each build, not a same-build run-to-run spread | confirmed — every figure recomputed from the committed lines and exact | renamed in all four places; the operational conclusion (N ≥ 5) is unaffected |
+| C-3/C-4/C-6 | the tool's header and the Release Document said it "discards" straddling windows and reports means; the code only annotates, and `steps` was the last pass's | confirmed | header and Release Document corrected to "marks, for the reader to exclude"; mean_steps computed; the dead `pass1 → .txt` line removed; the control's provenance restated as one `run_guest_perf` pass per build |
+| C-5 | the Release Document carried the board-deficit-to-host-profile bridge without the disclosure its own analysis carries | confirmed | the clause carried across with both licences |
+| M-1…M-4 | the 6.9 % is this report's own sum of four cells R0485 prints separately (DTP-4); `R0495 :20` named no file; `length()` portability; the locale | each confirmed | tagged `[C]` with the four cells named; full path given; the rewrite tracks `last` explicitly so `length()` is gone; `LC_ALL=C` added |
+
+**Two lessons, and the second is new.**
+
+**One: a review finding is evidence, not instruction.** B-2 happened
+because attempt 8's C-4 was applied on trust. This release had already
+proved a reviewer can be wrong — attempt 5's `$4400` fabrication charge
+was refused and upheld four times — and the rule "every finding verified
+at source before it is applied" was written down in this very document.
+It was not followed once, and it turned two correct register rows and a
+correct classification into a wrong one.
+
+**Two: a batch edit that aborts mid-way loses its earlier edits
+silently.** Twice in this revision a Python edit batch hit a failed
+anchor and exited *before* writing, discarding repairs already made in
+memory and reporting only the anchor error — which is how the
+instrument's header kept its withdrawn claim after being "repaired". The
+DTP-9 register already records this exact mechanism from ADR-0036 A2's
+errata. **Every batch now pre-checks all anchors and writes only if all
+of them resolve.**
+
+**Nine reviewers, nine independent routes to Gate B.** The reviewer's
+own summary: the analysis is "in the best shape it has been in — I found
+no defect in the Gate, the economics limb, the need limb, or the ~90
+citations I opened."

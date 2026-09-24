@@ -1,7 +1,10 @@
 # R0499-OQ1 — the instrument's control run, 2026-09-24
 
-RESEARCH ONLY (Roadmap §6). Raw output of tools/research/oq1_grant_cadence.sh's
-two builds against Wb13_1.adf, 2000 frames, on the development HOST.
+RESEARCH ONLY (Roadmap §6). ONE pass of tools/research/run_guest_perf.c per
+build against Wb13_1.adf, 2000 frames, on the development HOST — taken before
+the N-passes requirement existed, and it is what created that requirement. The
+committed oq1_grant_cadence.sh no longer emits this shape: its stdout is now
+two summary tables.
 Kickstart 1.3 read in place; no bytes of ROM or ADF appear here.
 
 It validates the INSTRUMENT and BOUNDS ITS RESOLUTION; it says nothing about

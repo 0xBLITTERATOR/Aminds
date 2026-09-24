@@ -1,6 +1,6 @@
 # Deterministic Temporal Parallelism — the architecture decision and the final report
 
-**DTP Research Release I (R0499), revision 9 — 2026-09-24** (revision 1
+**DTP Research Release I (R0499), revision 10 — 2026-09-24** (revision 1
 failed its blind review on eight blocking findings: R0491's mandatory
 three-way classification inverted, the brief's §8 E read as a class, the
 exactness proofs quoted without their conditions, the R0375 stage's speed
@@ -109,10 +109,10 @@ mirror, three citation and figure repairs, and **the withdrawal of one
 over-claim**, applied as **revision 6**. A sixth finding of attempt 5
 was **refused** after verification and the refusal recorded below; and
 **attempts 6 and 7, both confirming, returned FAIL on three each**,
-applied as revisions 7 and 8. It is validated by all seven reviews and by
+applied as revisions 7 and 8. It is validated by all nine reviews and by
 the citation pass below.
 
-**Citation pass (DTP-3, DTP-6, DTP-9), revision 8:** every section
+**Citation pass (DTP-3, DTP-6, DTP-9), revision 10:** every section
 locator and every line citation above re-read at its source on
 2026-09-24. The pass was first run at revision 2, after the blind review
 found five locators that did not carry their claim (R0492 §0's line
@@ -166,13 +166,16 @@ either"`, `"would cover the deficit"`, `"on the same guest workload"`,
 `"two benchmarks"`, `"Three revisions"`, `":242"` beside `47.6`, `"rev
 4"`, `"revision 5"`, `"Four independent reviewers"`, `"frames
 9250–10250"` (the frame-anchored trigger), `"corroborating evidence"`,
-`"same frames"`, and `":242"` beside `47.6`. **And the sweep now covers
+`"same frames"`, `":242"` beside `47.6`, `"profile of frames 9250"`
+(narrowed: the bare string `"frames 9250–10250"` occurs legitimately at
+`:374`, in `NEXT_BENCH_SITTING.md` and in five frozen releases, so the
+blanket rule could not be run as written), and `"corroborat"`. **And the sweep now covers
 `tools/` and `docs/research/`, not only the three `.md` mirrors** — that
 omission is exactly why revision 8 left the frame-anchored trigger in
 the analysis and the wrong `:242` in the committed instrument, both
 found by attempt 8. Every hit outside this release's own review log is
 treated as an unapplied repair. DTP-9
-has now recurred **nine** times in this release; the sweep is the only
+has now recurred **twelve** times in this release; the sweep is the only
 thing that has ever caught one before a reviewer did.
 
 **Revision 8's own new citations, read at source before they were
@@ -319,11 +322,20 @@ the later image), which makes the margin ≈ 5 % and **supersedes R0487's
 the two images is **unexplained and is recorded as an open item**:
 **R0499-OQ1**, owner Custom Chipset. A hypothesis worth testing first,
 recorded as a hypothesis and not a finding: R0496 changed the blitter's
-nasty-off yield so the 68000 obtains a slot every ≈ 5 colour clocks [I —
-the **8** is measured (R0495 `:20`, "the 68000 gets one access per 8 CCK
-against it"); the **≈ 5** is NOT derivable from ADR-0036 A2 as printed
-and is asserted at `PLATFORM_INPUT_MILESTONE_STATE.md:231`, so it is
-carried as inferred, never as derived]
+nasty-off yield so the 68000 obtains a slot every ≈ 5 colour clocks [D — ADR-0036 A2 **states it**:
+`docs/adr/0036-blitter.md:1574`, "one access per 5 colour clocks at
+either request phase", **derived** at `:1575–1578` (three unsatisfied
+clocks plus ADR-0015 D4's two-clock access, parity-independent) and
+**cross-checked there against a V2 trace of 1,454 CCK over 275 bus
+cycles, 5.3**; restated at `:1679`. The **8** is the pre-A2 rendering,
+`releases/R0495_Demo_Audio_Gaps/R0495_Demo_Audio_Gaps.md:20`.
+*Revision 9 wrote "NOT derivable from A2 as printed … carried as
+inferred, never as derived" and cited `PLATFORM_INPUT_MILESTONE_STATE.md:231`,
+which is R-AUD1 and not this item. Both halves were wrong, and they were
+written by applying a review finding WITHOUT OPENING THE ADR IT WAS
+ABOUT — against this release's own rule that every finding is verified
+at source before it is applied. The two register rows had it right all
+along and were left alone; the analysis was "corrected" into an error.*]
 instead of every 8 against a busy blit, which makes the guest execute
 more instructions per frame in exactly this blit-heavy phase — host time
 the model must pay. Trigger: a host profile of **the `bplcon0=$2000` PHASE** before and
@@ -332,8 +344,8 @@ sits at different frame numbers in the two runs, so profiling "frames
 9250–10250" on both sides would compare DIFFERENT demo content. It costs
 no board sitting, and it requires **N ≥ 5 passes per build with the mean
 and spread reported per window**, because the instrument's own control
-measured a **4.97-point single-run spread** against a ≈ 3-point board
-movement; a difference inside that spread is no result. **Not "at identical
+measured a **4.97-point spread between one pass of each build** against a
+≈ 3-point board movement (no same-build repeat was taken); a difference inside that spread is no result. **Not "at identical
 guest workload", the rule's usual basis: that is unattainable here, and
 the unattainability IS the hypothesis** — the change alters how many bus
 slots the 68000 gets, so the guest genuinely diverges (the control run
@@ -381,7 +393,7 @@ the equivalent disclosure for the `$4400` phase:
 | `am_chipset_tick` + `derive_ipl` | 8.8 % |
 | `enter_one_cck` + timing | 7.4 % |
 | disk (drive idle) | 4.1 % |
-| Copper, sprite DMA, serial, CIA, everything else | 6.9 % |
+| Copper, sprite DMA, serial, CIA, everything else | 6.9 % [C — this report's own sum of four cells R0485 prints separately: 2.0 + 1.1 + 1.6 + 2.2 at `temporal_model_inventory.md:281–285`; DTP-4 forbids passing a sum of rounded cells off as measured] |
 
 *(Two earlier revisions argued this limb wrongly, and the blind Gate 2
 caught both. Revision 2 argued from **R-PERF3's** polling loop, whose
