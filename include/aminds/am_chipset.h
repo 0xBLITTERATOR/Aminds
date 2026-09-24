@@ -2852,6 +2852,49 @@ typedef struct am_chipset {
     uint8_t  ser_quiet;      /* R0434 (ADR-0043 D1) - documented with the
                               * UART's own fields above, declared here
                               * because den_hist's prefix rule says so */
+
+    /*
+     * DECLARED LAST, AND THE POSITION IS THE DECISION (R0498): every
+     * earlier field's offset is asserted somewhere - src/hal/rpi4/main.c
+     * pins dsk_pt at 364 and dsk_fifo at 384, and R0416/R0464 pin the
+     * order of the nine before them - so a new field that went in beside
+     * the audio scalars, where it belongs by subject, would move them
+     * all. It goes at the end instead, and this comment is why.
+     */
+
+    /*
+     * THE AUDIO OUTPUT'S LOW-PASS FILTER (ADR-0045 Amendment A1, R0498,
+     * RATIFIED 2026-09-24) - node00ED's "anti-aliasing low-pass filter
+     * used in the system", whose Figure 5-5 is flat to about 5 kHz and
+     * down about 30 dB by 10 kHz, and node00EE's "becomes active around
+     * 4 KHz ... you cannot clearly hear frequencies higher than 7 KHz".
+     *
+     * IT IS THE MACHINE'S, NOT THE PLATFORM'S (A1.D1): an A500 carries it
+     * whatever the machine is plugged into, and the instrument that
+     * reproduces the guest's crackle taps the MACHINE. Paula's registers,
+     * DMA, interrupts, channel state machine and timing are untouched:
+     * this is a pure function of the mixed stereo pair plus the state
+     * below and the /LED switch.
+     *
+     * THE STATE RUNS WHETHER OR NOT A SINK IS ATTACHED (A1.D1, and the
+     * note added to ADR-0046 D2): the filter is in the circuit on real
+     * hardware, so the machine's own state may not depend on whether
+     * anyone is listening. D2's substance is untouched - the BUS gains no
+     * state, the tap stays a stateless predicate, and an attached run and
+     * an unattached run remain bit-identical in machine state.
+     *
+     * FIXED POINT, NEVER FLOATING (A1.D4): coefficients Q30, state Q12,
+     * int64 accumulator. Host and target compute the same bits, and the
+     * cross-instance memcmp determinism suites cover these fields for
+     * nothing because they live here.
+     *
+     * aud_flt_bq[side][section][0..3] = x1, x2, y1, y2 of the two
+     * biquads (Butterworth Q = 0.618 and Q = 1.618); aud_flt_op[side][0..1]
+     * = x1, y1 of the real pole. Side 0 = LEFT, 1 = RIGHT, the same map
+     * ADR-0045 D4 owns.
+     */
+    int32_t  aud_flt_bq[2][2][4];
+    int32_t  aud_flt_op[2][2];
 } am_chipset_t;
 
 /*
@@ -3956,6 +3999,24 @@ typedef struct am_chipset_audio_output {
     int16_t sample[4];   /* signed DAC output, -8192..+8128           */
     uint8_t side[4];     /* am_audio_side_t: 0,3 = LEFT; 1,2 = RIGHT  */
 } am_chipset_audio_output_t;
+
+/*
+ * THE AUDIO OUTPUT'S LOW-PASS FILTER, one step (ADR-0045 A1, R0498).
+ *
+ * Takes the mixed stereo pair the tap computed from the accessor's side
+ * map (ADR-0046 D2 owns that mix and keeps it) and returns the pair the
+ * machine's output stage emits, advancing the filter's state. Called
+ * from ONE site - am_bus.c's 64-colour-clock cadence - on every such
+ * clock, sink or no sink.
+ *
+ * The filter always RUNS; the /LED switch (C-AU1) selects which of the
+ * two the machine emits, filtered or raw, because on real hardware the
+ * network stays in circuit and the bypass routes around it - so a switch
+ * mid-stream does not produce a step of its own.
+ */
+am_status_t am_chipset_audio_filter(am_chipset_t *chipset,
+                                    int16_t in_left, int16_t in_right,
+                                    int16_t *out_left, int16_t *out_right);
 
 am_status_t am_chipset_audio_output(const am_chipset_t *chipset,
                                     am_chipset_audio_output_t *out);

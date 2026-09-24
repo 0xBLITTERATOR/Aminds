@@ -2,9 +2,15 @@
 
 **Model in force this session: Opus 5 (1M context); the Machine Timing
 design-phase pin is closed and does not apply (rule 14, recorded).**
-Instruments: `releases/R0495_Demo_Audio_Gaps/tools/run_audiotap.c` (the
-machine's own sample stream, no HAL), and two scratch analysers kept
-outside the repository (a step/plateau scanner and a filter renderer).
+Instruments: `releases/R0495_Demo_Audio_Gaps/tools/run_audiotap.c` — which
+attaches an `am_audio_sink_t` and therefore captures **the machine's
+representation as mixed and point-sampled by ADR-0046 D2's tap**: the
+post-mix stereo pair every 64 colour clocks, with no Raspberry Pi code in
+the path (no PWM, no DMA, no ring, no resampler) — and two scratch
+analysers kept outside the repository (a step/plateau scanner and a filter
+renderer). *[Blind Gate 2 attempt 1, C-7: the draft said "the machine's own
+sample stream, no HAL", which understates what the tap contract
+contributes and overstates the independence.]*
 Corpus: the AHRM in the admitted ADCD 2.1 rendering, mirrored locally on
 2026-09-23 and swept again for this record.
 
@@ -39,14 +45,17 @@ cadence):
 
 | quantity, t = 20–72 s | right channel | left channel |
 |---|---|---|
-| runs of identical consecutive pairs (the plateau) | most common **3**, then 1, 2, 4, 5 | most common **2**, then 1, 4, 3, 5 |
+| runs of identical consecutive pairs (the plateau) | most common **3**, then 2, 1, 4, 5, 6 | most common **2**, then 4, 1, 3, 5 |
 | steps > 4,000 | 11,272 | 2,965 |
 | spacing between large steps (taps) | 4, 5, 6, then 10, 11, 12, 16, 18 | 4, 2, then 10, 6, 8, 16, 18 |
 | largest step | **11,652** (−4,539 → +7,113) | 10,944 |
 
-A plateau of 2–6 taps at 55.4 kHz is a source rate of 9–28 kHz; the
-demo's channels in that window run `per` 285–570, i.e. 6.2–12.4 kHz
-(the `.evt` log). The large steps are spaced at whole multiples of the
+A plateau of 2–6 taps at 55.4 kHz is a change rate of 9–28 kHz, and the
+demo's channels in that window run `per` 285–570, i.e. 6.2–12.4 kHz each
+(the `.evt` log): **the tap carries the SUM of the two channels on each
+side**, so the mixed value changes about twice as often as either
+channel's own period, which is the two figures' reconciliation *[Gate 2
+C-7]*. The large steps are spaced at whole multiples of the
 plateau — they are the **successive bytes of the instrument**, held until
 the next period elapses. **None of the 66 largest right-channel steps
 coincides with a DMACON, `AUDxVOL` or `AUDxPER` change** (checked against
@@ -96,14 +105,73 @@ and the figure itself, transcribed from the mirror:
 > This control bit is the same output bit of the 8520 CIA that controls
 > the brightness of the red 'power' LED (CIA A $BFE001 - Bit 1: /LED)."
 
-**node014A** gives the bit's sense but not the bypass's: `PA1..LED*  led
-light (0=bright)`.
+**node0117** is the corpus's own statement that this bit IS the control —
+and the record's first draft missed it, citing node014A, which does not
+mention the filter at all *[Gate 2 attempt 1, B-3]*:
 
-Corpus sweep for the filter (all 745 nodes, flattened): `node00E8`
-(the chapter's own index of "Limitations of the low pass filter"),
-`node00ED`, `node00EE`, `node01AD` (the figure list), `node024A` (index).
-Nothing else describes it; **nothing in the corpus states which polarity
-of /LED bypasses**, and nothing describes a second, always-on stage.
+> `PA1..LED*       led light (0=bright)/audio filter control (A500 & A2000)`
+
+It gives the LED's sense and not the bypass's. node014A repeats only the
+first half. **node00EE's own closing sentence**, which the first draft
+quoted around, bears on whether anything is left in the path when the
+filter is bypassed:
+
+> "Bypassing the filter allows for improved sound in some applications,
+> but **an external filter with an appropriate cutoff frequency may be
+> required**."
+
+That is the corpus arguing AGAINST a second, always-on stage: if bypassing
+left one in circuit, an external filter would not be "required".
+
+### 3a. The corpus sweep, redone (Gate 2 attempt 1, B-3)
+
+The first draft swept only `low-pass`/`low pass`/`lowpass` and reported
+five nodes. A sweep on **`filter`** over all 745 flattened nodes returns
+**nine**, and three of the four it had missed bear on the decision:
+
+| node | what it carries | disposition |
+|---|---|---|
+| node00ED | Figure 5-5 and the aliasing paragraph | the response; §3b re-reads the figure |
+| node00EE | the filter's description and the bypass bit | the decision's main source |
+| **node0117** | **`PA1..LED*  led light (0=bright)/audio filter control (A500 & A2000)`** | **C-AU1's real primary node**; the draft cited node014A, which does not mention the filter |
+| **node00F0** | *"makes the most effective use of the Amiga's **7 KHz cut-off filter**"* | a textual cutoff figure, and it says 7 kHz, not 5 |
+| **node00F2** | *"If the filter on the Amiga is **bypassed** and the volume is set to the maximum ($40), this feature can be used to make modulated carriers up to 1.79 MHz"* | bypass leaves the path essentially open — evidence against a second, always-on stage |
+| node00E8 | the chapter index ("Limitations of the low pass filter") | index |
+| node019D, node01AD, node024A | the figure list and two indexes | index |
+
+**Still true after the redone sweep: nothing states which polarity of
+/LED bypasses**, and nothing describes a second, always-on stage — and
+node00EE's closing sentence and node00F2 both argue there is none.
+
+### 3b. Figure 5-5, re-read on its own axis (Gate 2 attempt 1, B-2 — the
+draft's reading was wrong)
+
+The first draft read the figure as "flat to ≈ 5 kHz, −30 dB by ≈ 10 kHz"
+and derived five poles from the implied 30 dB/octave. Calibrated from the
+figure's own columns in the mirror, that is not what it shows. The tick
+row's marks sit at columns 17, 27, 37 … labelled 5, 10, 15 kHz, so the
+axis is **2 columns per kHz with 0 Hz at column 7** — which is exactly
+where the y-axis bar sits, and the calibration is confirmed independently
+by Figure 5-6's own "4kHz" marker. On that axis:
+
+- the 0 dB flat top ends at column 15 → the response **departs 0 dB at
+  ≈ 4 kHz** (node00EE: "becomes active around 4 KHz");
+- the diagonal reaches the −30 dB row at column 21 → **≈ 7 kHz**, not
+  10 kHz.
+
+And the deeper point, which is the blocking one: the diagonal's run is six
+columns because there are six text rows between `0db` and `-30db`. **The
+slope is a typographic artifact of the ASCII grid, and −30 dB is the
+plot's floor — the baseline all three of the chapter's figures sit on —
+not a marked crossing.** The figure cannot bear an order or a dB/octave
+figure at all.
+
+**What the corpus therefore bears about the response**, and nothing more:
+the knee is at 4–5 kHz (node00EE's "around 4 KHz"; the figure's "passes
+all frequences below about 5kHz"), and it is effectively gone by 7 kHz
+(node00EE's "cannot clearly hear frequencies higher than 7 KHz";
+node00F0's "the Amiga's 7 KHz cut-off filter"; the figure's floor at
+≈ 7 kHz). **The ORDER is not stated anywhere.**
 
 **The model has no filter at all.** ADR-0045 deferred it in as many words
 (*"(D) Apply the low-pass filter / saturation now. Rejected: the filter

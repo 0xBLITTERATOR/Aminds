@@ -1367,20 +1367,24 @@ static void group_f_structure(void)
     printf("(f) structure: the sizes, and the one-way arrows read in the "
            "source text\n");
 
-    CHECK(sizeof(am_machine_t) == 1333048u,
-          "*** sizeof(am_machine_t) is 1,333,048 - the compiler's figure, "
-          "measured at Gate 3 and asserted, never predicted: 1,320,200 before "
-          "R0462 plus the 12,840-byte am_drive_t (D1.5's own argument for "
-          "keeping the 880 KiB medium OUTSIDE the struct). The Pi 4 image's "
-          "own assertions in src/hal/rpi4/main.c and mmu.h are owed to the "
-          "integration step");
+    CHECK(sizeof(am_machine_t) == 1333128u,
+          "*** sizeof(am_machine_t) is 1,333,128 - the compiler's figure, "
+          "measured at each Gate 3 and asserted, never predicted: 1,320,200 "
+          "before R0462, plus the 12,840-byte am_drive_t (D1.5's own argument "
+          "for keeping the 880 KiB medium OUTSIDE the struct) = 1,333,048, "
+          "plus R0498's 80 bytes of audio-output-filter state (ADR-0045 A1: "
+          "2 sides x 2 biquads x 4 int32, plus 2 sides x 2 int32 for the real "
+          "pole). The Pi 4 image's own assertions in src/hal/rpi4/main.c and "
+          "mmu.h are owed to the integration step");
     CHECK(sizeof(am_drive_t) == 12840u && sizeof(am_disk_medium_t) == 901124u,
           "am_drive_t is 12,840 bytes (the NTSC track buffer is 12,784 of "
           "them) and am_disk_medium_t is 901,124");
-    CHECK(sizeof(am_drive_t) == 12840u && sizeof(am_machine_t) == 1333048u,
+    CHECK(sizeof(am_drive_t) == 12840u && sizeof(am_machine_t) == 1333128u,
           "*** R0467 RE-MEASURED BOTH AT ITS OWN GATE 3 (ADR-0054 D5: the "
           "compiler's figure, never predicted) and they did NOT move - which is "
-          "a result, not an omission. The release changes three am_drive_t "
+          "a result, not an omission. (R0498 re-measured them again in 2026-09-24: "
+          "am_drive_t still 12,840, the machine 1,333,128 - the 80 bytes of "
+          "ADR-0045 A1's output filter, and nothing else.) The release changes three am_drive_t "
           "fields and all three are size-neutral BY CONSTRUCTION: rot_cck -> "
           "rot_hold is uint8_t for uint8_t in the same position, and "
           "next_boundary_cck replaces the removed cck, uint64_t for uint64_t in "

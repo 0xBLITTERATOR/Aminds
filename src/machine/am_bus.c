@@ -217,13 +217,29 @@ static am_status_t enter_one_cck(am_bus_t *bus, struct am_memory *storage)
      * failed read (structurally unreachable here - the chipset is
      * initialized) publishes no sample.
      */
-    if (bus->audio != NULL && (bus->timing->cck % 64u) == 0u
-            && bus->audio->on_sample != NULL) {
+    /*
+     * R0498 (ADR-0045 Amendment A1, RATIFIED 2026-09-24) SPLITS THIS IN
+     * TWO, and the split is the amendment's D1: the MACHINE's output
+     * stage - the mix and the low-pass filter node00ED and node00EE
+     * describe - runs on this cadence WHETHER OR NOT A SINK IS ATTACHED,
+     * because an A500 carries that network whatever it is plugged into
+     * and the machine's own state may not depend on who is listening;
+     * the SINK CALL stays exactly where D2 put it, behind the NULL
+     * guard. D2's substance is untouched and a note records it there:
+     * the bus still gains no state (the predicate is still
+     * `cck % 64 == 0`), the mix is still by the accessor's published
+     * side map, and an attached run and an unattached run are still
+     * bit-identical in machine state - which is now true of MORE of the
+     * machine than before, not less.
+     */
+    if ((bus->timing->cck % 64u) == 0u) {
         am_chipset_audio_output_t out;
 
         if (am_chipset_audio_output(bus->chipset, &out) == AM_OK) {
             int32_t left = 0;
             int32_t right = 0;
+            int16_t fl = 0;
+            int16_t fr = 0;
             unsigned x;
 
             for (x = 0u; x < 4u; x++) {
@@ -233,8 +249,11 @@ static am_status_t enter_one_cck(am_bus_t *bus, struct am_memory *storage)
                     right += (int32_t)out.sample[x];
                 }
             }
-            bus->audio->on_sample(bus->audio->ctx,
-                                  (int16_t)left, (int16_t)right);
+            if (am_chipset_audio_filter(bus->chipset, (int16_t)left,
+                                        (int16_t)right, &fl, &fr) == AM_OK
+                    && bus->audio != NULL && bus->audio->on_sample != NULL) {
+                bus->audio->on_sample(bus->audio->ctx, fl, fr);
+            }
         }
     }
     return AM_OK;

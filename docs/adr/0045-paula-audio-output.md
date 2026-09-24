@@ -1,7 +1,7 @@
 # ADR-0045 — Paula's audio output: the DAC path (byte selection, volume, stereo sides)
 
 - **Status:** **RATIFIED by Francesco, 2026-09-05** ("emendo, procedi" /
-  "ratifica, procedi"); **Amendment A1 (R0498) PROPOSED 2026-09-24, awaiting ratification — the audio output's low-pass filter (node00ED Figure 5-5, node00EE), switched by CIA-A PRA bit 1; see the end of this document.** **FROZEN (Gate 5) 2026-09-05** with R0437. Three
+  "ratifica, procedi"); **Amendment A1 (R0498) RATIFIED by Francesco 2026-09-24 — the audio output's low-pass filter (node00ED Figure 5-5, node00EE), switched by CIA-A PRA bit 1; see the end of this document.** **FROZEN (Gate 5) 2026-09-05** with R0437. Three
   blind Opus Gate 2 reviews (attempts 1–2 FAIL→remediated, attempt 3 PASS
   WITH CONDITIONS) and a Fable deep investigation of the volume cadence are
   recorded in `releases/R0437_Audio_Output_Representation/docs/adr_history.md`.
@@ -215,7 +215,10 @@ witnessed to take effect without DMA restart** (the live-read proof).
 
 ## Amendment A1 (R0498) — the audio output's low-pass filter, the deferral's trigger having fired
 
-**Status: PROPOSED 2026-09-24, awaiting Francesco's ratification.** Drafted
+**Status: RATIFIED by Francesco 2026-09-24 ("Ratifico ADR-0045 A1").** The
+blind Gate 2 was running when the ratification arrived; its verdict is
+recorded in R0498's `docs/gate2_blind_review.md` and any finding is applied
+as an erratum before R0498's Gate 5 (the A2 precedent, rule 14). Drafted
 by R0498 (`releases/R0498_Audio_Output_Filter/`) out of register row
 R-AUD1's fifth reading: with R0496's gaps gone, Francesco still hears
 *"piccoli scoppiettii … specialmente nella parte iniziale"* on the board
@@ -333,3 +336,54 @@ have fired that deferral:
   the boot image's size and the R-PO ladder read once (the filter is
   per-tap work on the machine path — measured, not asserted).
 - Board: Francesco hears the demo.
+
+### A1.6 — Gate 3's finding: C-AU1 decides whether this demo is filtered at all, and the machine's own evidence disputes the polarity
+
+Recorded at Gate 3, 2026-09-24, because it is the first thing the
+implementation showed and it bears on a convention this amendment
+created.
+
+**Measured on the merged code**, over the demo's first 72 s of the
+machine's own samples (`run_audiotap`, steps above 4,000 on each side):
+
+| | right | left |
+|---|---|---|
+| before A1 | 11,272 (max 11,652) | 2,965 (max 10,944) |
+| **A1 as ratified, the guest driving /LED** | **11,272 (max 11,652)** | **2,965 (max 10,944)** |
+| A1 with the filter forced engaged | **0 (max 2,716)** | **0 (max 3,236)** |
+
+The filter works, and it removes the crackle by the measure — **but this
+demo bypasses it.** Traced on the host: the guest drives CIA-A PA1 to 1 at
+frame 556 (t ≈ 11.1 s) and leaves it there, while the music starts at
+t ≈ 19 s. Under **C-AU1** (PA1 = 1 ⇒ bypass) the filter is therefore out of
+circuit for every note Francesco hears, and A1 as ratified changes nothing
+for this demo.
+
+**The machine's own admitted evidence disputes that.** Francesco's A500
+plays this same demo — the same program, dimming the same LED — and he
+reports *"si sente tutto alla perfezione"* (2026-09-23, admitted as
+original-software-on-original-hardware evidence, gross outcome, 2026-09-10).
+If the demo dims the LED on his A500 too, then on real hardware the output
+is still smoothed with the LED dim, and exactly one of two things is true:
+
+1. **C-AU1's polarity is inverted** — PA1 = 1 engages — which the corpus
+   does not exclude, since it states the bit and never its sense
+   (node00EE names the bit; node014A gives only `PA1..LED* led light
+   (0=bright)`); or
+2. **a second stage is always in circuit**, which node00ED's *"the
+   anti-aliasing low-pass filter used in the system"* would then describe
+   and node00EE's bypass would leave alone. The corpus describes no such
+   split, so the model may not invent one (§6.4).
+
+**The observation that settles it costs no capture and no sitting:** when
+the demo runs on his A500, **does the power LED go dim?** If it does and
+the sound is still clean, reading 1 or 2 holds and C-AU1 is wrong as
+written; if the LED stays bright, C-AU1 is right and the demo never
+bypasses on hardware — in which case the Aminds model is driving /LED
+differently from the real machine, which is a CIA question, not an audio
+one. **This is C-AU1's trigger, fired at Gate 3 and put to Francesco.**
+
+Until he answers, the implementation ships as ratified: C-AU1 as written,
+the filter engaged when PA1 = 0. Nothing about A1.D1, A1.D2 or A1.D4
+depends on the answer — only which of the two states this demo lands in.
+

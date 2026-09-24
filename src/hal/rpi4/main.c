@@ -181,11 +181,18 @@ void kernel_main(uint64_t entry_exception_level);
  * removed cck, uint64_t for uint64_t in the same position. The drive
  * stays 12,840 bytes and the machine 1,333,048.
  *
+ * R0498 (ADR-0045 Amendment A1, ratified 2026-09-24) re-measured it at ITS
+ * Gate 3, and this time the figure MOVED: 1,333,048 -> 1,333,128, exactly
+ * the 80 bytes of the audio output filter's state (two sides x two biquads
+ * x four int32 of x1/x2/y1/y2 = 64, plus two sides x two int32 for the real
+ * pole = 16). Predicted from the field list and then confirmed by the
+ * compiler, in that order - which is what ADR-0054 D5 asks for.
+ *
  * The bound that actually matters is the second one: whatever the
  * struct's size, it must not fit the reserved stack, or ADR-0016 C10's
  * rule would be advice rather than arithmetic.
  */
-_Static_assert(sizeof(am_machine_t) == 1333048u,
+_Static_assert(sizeof(am_machine_t) == 1333128u,
                "am_machine_t changed size: update the figure in this comment "
                "and in mmu.h, both of which state it (R0398/F-3)");
 

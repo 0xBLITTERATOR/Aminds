@@ -31,6 +31,25 @@
 #include <stdio.h>
 #include <stdlib.h>
 
+/*
+ * R0498 (ADR-0045 Amendment A1): am_chipset_audio_filter reads CIA-A's
+ * PA1 - the /LED bit node00EE names as the filter's bypass control
+ * (convention C-AU1) - through am_cia_port_a_pin. Neither harness can
+ * reach it: the filter's one caller is am_bus.c's 64-colour-clock
+ * cadence, and am_bus.c is in neither translation unit. Trapping rather
+ * than returning keeps that a premise and not an assumption, exactly as
+ * the two R0452 stubs below do.
+ */
+int am_cia_port_a_pin(const am_cia_t *cia, uint8_t bit)
+{
+    (void)cia;
+    (void)bit;
+    fprintf(stderr, "single_tu_link_stubs: am_cia_port_a_pin reached - this "
+                    "single-TU harness was assumed never to run the audio "
+                    "output filter's /LED switch (R0498)\n");
+    exit(1);
+}
+
 int am_cia_port_b_pin(const am_cia_t *cia, uint8_t bit)
 {
     (void)cia;

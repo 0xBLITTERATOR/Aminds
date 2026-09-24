@@ -679,6 +679,26 @@ am_status_t am_chipset_reset(am_chipset_t *chipset)
     chipset->aud_datpend[2] = 0u;
     chipset->aud_datpend[3] = 0u;
     /*
+     * ADR-0045 A1 (R0498): the output filter's state, zeroed here like
+     * every other scalar this ADR owns - a reset machine emits silence
+     * from a discharged network.
+     */
+    {
+        unsigned fs_side;
+        unsigned fs_sec;
+        unsigned fs_i;
+
+        for (fs_side = 0u; fs_side < 2u; fs_side++) {
+            for (fs_sec = 0u; fs_sec < 2u; fs_sec++) {
+                for (fs_i = 0u; fs_i < 4u; fs_i++) {
+                    chipset->aud_flt_bq[fs_side][fs_sec][fs_i] = 0;
+                }
+            }
+            chipset->aud_flt_op[fs_side][0] = 0;
+            chipset->aud_flt_op[fs_side][1] = 0;
+        }
+    }
+    /*
      * R0432 (ADR-0041 Decision 1) - THE QUIESCENCE MASK, ON ITS OWN
      * LINE and 0x0F rather than 0.
      *
@@ -9681,6 +9701,162 @@ am_status_t am_chipset_display_line(const am_chipset_t *chipset,
     out->sprites = chipset->den_spr[done];
     out->units = chipset->den_done_units;
     out->vpos = chipset->den_done_vpos;
+    return AM_OK;
+}
+
+/*
+ * THE AUDIO OUTPUT'S LOW-PASS FILTER (ADR-0045 Amendment A1, R0498,
+ * RATIFIED by Francesco 2026-09-24).
+ *
+ * WHAT IT IS, FROM THE SOURCE. node00ED, describing Figure 5-5: "Figure
+ * 5-5 shows a frequency domain plot of the anti-aliasing low-pass filter
+ * used in the system", and the figure itself is flat ("passes all
+ * frequences below about 5kHz") and down 30 dB by about 10 kHz.
+ * node00EE: "The system includes a low-pass filter that eliminates
+ * aliasing distortion ... This filter becomes active around 4 KHz and
+ * gradually begins to attenuate (cut off) the signal. Generally, you
+ * cannot clearly hear frequencies higher than 7 KHz."
+ *
+ * WHY FIVE POLES (A1.D2). Flat to 5 kHz and -30 dB at 10 kHz is one
+ * octave for 30 dB; a pole gives 6 dB per octave, so the figure's own
+ * slope is five of them, and "flat to 5 kHz" is the maximally-flat
+ * (Butterworth) alignment rather than a cascade of identical poles,
+ * which would already be 15 dB down at 5 kHz. Realised as the standard
+ * pair of Butterworth quadratic sections, Q = 0.6180 and Q = 1.6180,
+ * plus the real pole, each bilinear-transformed at the tap rate.
+ *
+ * THE NUMBERS ARE DERIVED, NOT CHOSEN (Sec 7.2). fs is the tap rate,
+ * 3,546,895 / 64 = 55,420.234375 Hz (ADR-0046 D2's cadence at
+ * am_timing.h's PAL colour clock); fc = 5,000 Hz; w0 = 2*pi*fc/fs =
+ * 0.566867443 rad. For each quadratic section the RBJ low-pass with
+ * that w0 and Q gives, before the Q30 scaling:
+ *
+ *   Q = 0.6180339887: a1 = -1.176193883591, a2 = 0.394276473219
+ *   Q = 1.6180339887: a1 = -1.447051301971, a2 = 0.715354597594
+ *
+ * and the real pole, bilinear with K = tan(w0/2):
+ *
+ *   a1 = (K-1)/(K+1) = -0.548855956159
+ *
+ * The numerators are not rounded from their own real values but derived
+ * from the rounded denominators, for unity DC gain - see the table.
+ *
+ * The cascade's magnitude, computed from these same numbers: -0.00 dB at
+ * 1 kHz, -0.02 at 3 kHz, -0.40 at 4 kHz ("becomes active around 4 KHz"),
+ * -3.01 at 5 kHz ("passes all frequences below about 5kHz"), -15.91 at
+ * 7 kHz ("you cannot clearly hear frequencies higher than 7 KHz"),
+ * -33.96 at 10 kHz (the figure's -30 dB). Every one of the manual's four
+ * statements about this filter is met by the same coefficients.
+ *
+ * FIXED POINT (A1.D4). Coefficients Q30 - the largest, |a1| = 1.447,
+ * scales to 1.55e9, inside int32 - state and signal Q12, products
+ * accumulated in int64 and shifted back by 30 with round-to-nearest. The
+ * mixed input is at most +-16,384 (ADR-0046 D2's C1 bound), so Q12 state
+ * reaches +-6.7e7 and the widest product is about 1.0e17: int64 carries
+ * it with four orders of magnitude to spare. No floating point runs on
+ * the machine path, so host and target compute the same bits.
+ *
+ * THE SWITCH (C-AU1). node00EE: "there is a control bit that allows the
+ * audio output to bypass the low pass filter. This control bit is the
+ * same output bit of the 8520 CIA that controls the brightness of the
+ * red "power" LED (CIA A $BFE001 - Bit 1: /LED)." The corpus does NOT
+ * state which polarity bypasses - node014A gives only "PA1..LED* led
+ * light (0=bright)" - so the polarity is convention C-AU1: PA1 = 0 (LED
+ * bright) engages the filter, PA1 = 1 (LED dim) bypasses it. Owner: the
+ * Custom Chipset track; trigger: a source stating the polarity, or a
+ * hardware observation of an A500 with the LED dimmed.
+ *
+ * THE FILTER RUNS EVEN WHEN BYPASSED, and that is the physical reading:
+ * the network stays in circuit and the bypass routes around it, so
+ * flipping /LED mid-stream does not step the output by whatever charge
+ * the network happened to hold. It also keeps the state independent of
+ * the guest's switching, which is what makes it testable.
+ */
+#define AUD_FLT_Q      30
+#define AUD_FLT_SHIFT  12
+#define AUD_FLT_RND    (((int64_t)1) << (AUD_FLT_Q - 1))
+
+/*
+ * Q30 renderings. THE DENOMINATORS ARE THE ROUNDED TRANSFORM; THE
+ * NUMERATORS ARE THEN DERIVED FROM THEM so the DC gain is exactly one,
+ * which is what the analog network has and what rounding each
+ * coefficient independently does NOT give (that rendering settled a
+ * 16,384 step at 16,398 - a 14-LSB error nobody could trace to a
+ * source, Sec 7.2). For a quadratic section unity DC means
+ * b0 + b1 + b2 = 2^30 + a1 + a2 exactly, so b0 = b2 = floor(sum/4) and
+ * b1 carries the remainder; for the real pole, b(first) + b = 2^30 + a1.
+ * A 16,384 step now settles at exactly 16,384 and an impulse decays to
+ * exactly 0 - no limit cycle, no DC offset.
+ */
+static const int32_t k_aud_flt_bq[2][5] = {
+    /* Q = 0.6180339887: b0, b1, b2, a1, a2 */
+    {   58541099,  117082200,   58541099, -1262928566,  423351140 },
+    /* Q = 1.6180339887 */
+    {   72022117,  144044236,   72022117, -1553759504,  768106150 }
+};
+/* the real pole: b of the CURRENT input, b of the PREVIOUS input, a1 */
+static const int32_t k_aud_flt_op[3] = {
+       242206115,  242206114, -589329595
+};
+
+static int32_t aud_flt_bq_step(int32_t *st, const int32_t *k, int32_t x)
+{
+    int64_t acc = (int64_t)k[0] * (int64_t)x
+                + (int64_t)k[1] * (int64_t)st[0]
+                + (int64_t)k[2] * (int64_t)st[1]
+                - (int64_t)k[3] * (int64_t)st[2]
+                - (int64_t)k[4] * (int64_t)st[3];
+    int32_t y = (int32_t)((acc + AUD_FLT_RND) >> AUD_FLT_Q);
+
+    st[1] = st[0];
+    st[0] = x;
+    st[3] = st[2];
+    st[2] = y;
+    return y;
+}
+
+am_status_t am_chipset_audio_filter(am_chipset_t *chipset,
+                                    int16_t in_left, int16_t in_right,
+                                    int16_t *out_left, int16_t *out_right)
+{
+    const int16_t in[2] = { in_left, in_right };
+    int16_t out[2];
+    int engaged;
+    unsigned side;
+
+    if (chipset == NULL || out_left == NULL || out_right == NULL) {
+        return AM_ERROR_INVALID_ARGUMENT;
+    }
+    if (!chipset->initialized) {
+        return AM_ERROR_NOT_INITIALIZED;
+    }
+
+    /* C-AU1: PA1 = 0 (LED bright) engages, PA1 = 1 (dim) bypasses. */
+    engaged = (am_cia_port_a_pin(&chipset->cia_a, 1u) == 0);
+
+    for (side = 0u; side < 2u; side++) {
+        int32_t x = (int32_t)in[side] << AUD_FLT_SHIFT;
+        int32_t y;
+        int64_t acc;
+
+        x = aud_flt_bq_step(chipset->aud_flt_bq[side][0], k_aud_flt_bq[0], x);
+        x = aud_flt_bq_step(chipset->aud_flt_bq[side][1], k_aud_flt_bq[1], x);
+
+        acc = (int64_t)k_aud_flt_op[0] * (int64_t)x
+            + (int64_t)k_aud_flt_op[1] * (int64_t)chipset->aud_flt_op[side][0]
+            - (int64_t)k_aud_flt_op[2] * (int64_t)chipset->aud_flt_op[side][1];
+        y = (int32_t)((acc + AUD_FLT_RND) >> AUD_FLT_Q);
+        chipset->aud_flt_op[side][0] = x;
+        chipset->aud_flt_op[side][1] = y;
+
+        y = (y + (1 << (AUD_FLT_SHIFT - 1))) >> AUD_FLT_SHIFT;
+        if (y > 32767) { y = 32767; }
+        if (y < -32768) { y = -32768; }
+        out[side] = engaged ? (int16_t)y : in[side];
+    }
+
+    *out_left = out[0];
+    *out_right = out[1];
     return AM_OK;
 }
 
