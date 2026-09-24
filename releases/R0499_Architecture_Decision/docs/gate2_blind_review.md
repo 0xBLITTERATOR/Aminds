@@ -250,3 +250,43 @@ been true.
 
 **Six reviewers, six independent routes to Gate B.** No reviewer across
 seven revisions has ever proposed a different Gate.
+
+## Attempt 7 — revision 7 (2026-09-24, blind Opus 5, CONFIRMING) — FAIL
+
+Three blocking, five conditional, six minor — and **one of the three was
+substantive rather than bookkeeping, the first since attempt 5's B-4.**
+A seventh reviewer reached Gate B independently.
+
+| # | finding | the session's own verification | applied in revision 8 |
+|---|---|---|---|
+| **B-1** | **DTP-9's NINTH recurrence**: the review history stale in three mirrors — §7's ledger row `:125` (the row attempt 5's B-2 already repaired) still at revision 6 and narrating five attempts while asserting "six reviewers, seven revisions"; the analysis's header stopping at revision 6; the acceptance block excluding the most recent review | confirmed at all three | all brought to revision 8 / attempt 7 |
+| **B-2 — SUBSTANTIVE** | **R0499-OQ1's two board readings are of the same PHASE, not the same FRAMES, and the stated cause is falsified.** The rows claimed "Same FRAMES (9250–10250)" and explained the 5 s offset by "the two images' t-windows differ by ~5 s because their boots do" | **the captures are decisive, and I opened them.** Both print an **identical** `t=5s frame=250 pc=$00000656 dmacon=$03D0 bplcon0=$1000` — the boots do **not** differ. `demo_capture_uart.txt` prints `frame=` **only at t = 5 s** (2 occurrences in the whole file, both there), so the cited `:61–67` cannot carry a frame range at all — DTP-6. And the phase boundary moved: `$2000` first appears at t=180 on `r0496-bench` and t=185 on `r0484-bench`; it ends at `$6400` at t=200 and t=205 respectively | both rows rewritten to **same PHASE**, with each run's own t-window, the printed frames where they exist and the arithmetic where they do not. **And the finding turned out to SUPPORT the open item**: the phase arriving ≈ 250 frames earlier after R0496 is corroborating evidence, because the demo's replayer advances on CPU work and a guest given more bus slots gets through its own script sooner in Amiga time |
+| **B-3** | **`R0490 D3` is a label R0490 does not carry** (§6.4). Every `D3` in that document is an ADR reference or the blitter's **D3 flush step** | confirmed by sweeping the token; the Class B verdict is carried at `:51–53` and `:1003`, the mass at `:861` | relocated, with the wrong label named so the error is not silently absorbed |
+| C-1 | attempt 6's C-5 landed in one mirror only — the Release Document still set 8.3–9.1 % against ≈ 9–10 % untagged, the juxtaposition that invited attempt 6's B-2 | confirmed | both tagged, §19 named |
+| C-2/C-3/C-5, M-3, M-4 | five figures missing an environment or a class, several of them the very figures whose environment was load-bearing in two withdrawn claims | each confirmed against its tagged twin elsewhere | all tagged |
+| C-4 | disclosure asymmetry: the `$4400` phase is disclosed as pre-R0481 with no later capture, but the deficit window's profile is not disclosed as predating R0496–R0498 — although **R0499-OQ1 is precisely the claim that R0496 moved that window** | confirmed; no later host profile exists, so DTP-6 is satisfied and the asymmetry is the finding | disclosed, with the parallel to §5 named |
+| M-1 | a spliced clause in the DTP row: attempt 4's "seven repairs…" tail attached to the sentence about the refused finding | confirmed | separated |
+| M-2 | "R0487 §8 `:459–462` carries **four**" — the non-historical rows continue at `:463` and `:464` | confirmed by printing the class column for `:458–466`: `:459` convention, `:460` residual DS-2, `:461–:464` four architectural, `:465` a measured bound outside the classification | "`:459–464` carries **six** … one convention, one residual, **four** architectural". This is attempt 5's M-3 recurring with a new number, which is its own lesson about exhaustiveness claims |
+| M-5 | the Reads block omits `oq1_control_2026-09-24.txt`, which this release committed | confirmed | added |
+| M-6 | the OQ1 hypothesis's "≈ 5 colour clocks instead of 8" carries no locator and no class — it is a derivation from ADR-0036 A2, not a measurement | confirmed | cited to A2 and tagged `[D]` |
+
+**The instrument was repaired, not just the prose.** B-2's consequence is
+not editorial: `tools/research/oq1_grant_cadence.sh` selected its window
+by frame number, so it would have profiled **different demo content** on
+the two sides and answered a question nobody asked. It now anchors on
+`bplcon0=$2000`, and its header states why, with the captures' evidence.
+**A wrong measurement design is worse than a wrong sentence, because it
+produces a number that looks like an answer.**
+
+**And the sweep caught the same error in a third mirror.** After the two
+register rows were repaired, DTP-9's old-text grep found "the same frames
+read `ratio` 100/98/98/98" still standing in the DTP file's §4 row — a
+site neither the reviewer nor I had listed. Repaired and re-swept to
+zero. **Three of the last four DTP-9 instances were caught by the session
+rather than by a reviewer.**
+
+**The refusal upheld a third time.** Attempt 7 independently re-opened
+both `$4400` occurrences and confirmed the `[M, board]` tag is justified
+by the source table's own column header.
+
+**Seven reviewers, seven independent routes to Gate B.**

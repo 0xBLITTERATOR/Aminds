@@ -2,9 +2,20 @@
 # RESEARCH ONLY (Roadmap §6). Not wired into CMake.
 #
 # R0499-OQ1: did R0496's changed nasty-off grant cadence cost host time in the
-# demo's heavy phase (frames 9250-10250, bplcon0=$2000)? The demo's `ratio`
-# there read 98 on `r0484-bench` (2026-09-22) and 95 on `r0496-bench`
-# (2026-09-24); R0487 §6's "2 % remaining margin" rests on the former.
+# demo's heavy phase (the bplcon0=$2000 phase)? The demo's `ratio` there read 98
+# on `r0484-bench` (2026-09-22) and 95 on `r0496-bench` (2026-09-24); R0487 §6's
+# "2 % remaining margin" rests on the former.
+#
+# ANCHOR THE WINDOW ON THE PHASE, NEVER ON A FRAME NUMBER. The blind Gate 2's
+# seventh attempt found that the two board captures are of the same PHASE at
+# DIFFERENT frames: on r0484-bench the $2000 phase runs t=185-200s, frames
+# 9262-10013 (both printed, capture3_demo.txt:14-17); on r0496-bench it runs
+# t=180-195s and ends a whole 5 s sample earlier. Profiling "frames 9250-10250"
+# on both sides would therefore compare DIFFERENT demo content and answer a
+# question nobody asked. It also cuts the other way and is worth stating: the
+# phase arriving ~250 frames earlier after R0496 is itself corroborating
+# evidence FOR the hypothesis, because the demo's replayer advances on CPU work
+# and a guest given more bus slots gets through its script sooner in Amiga time.
 #
 # HYPOTHESIS (a hypothesis, not a finding): ADR-0036 A2 gives the 68000 a slot
 # every ~5 colour clocks instead of every 8 against a busy nasty-off blit, so
@@ -59,11 +70,16 @@ for C in 'b4145f57^' b4145f57; do
 done
 
 echo
-echo "=== the windows that decide - frames 9250-10250, bplcon0=\$2000 ==="
-echo "(the rows to compare are those whose bplcon0 reads \$2000)"
+echo "=== the windows that decide - the \$2000 PHASE, wherever it falls ==="
+echo "(phase-anchored: the frame numbers differ between the two builds, by design)"
 for TAG in $(git -C "$REPO" rev-parse --short 'b4145f57^') $(git -C "$REPO" rev-parse --short b4145f57); do
   echo "--- $TAG ---"
-  awk '$0 ~ /bplcon0=\$2000/ && $2+0 >= 9250 && $2+0 <= 10250' "$OUT/perf-$TAG.txt"
+  awk '/bplcon0=\$2000/' "$OUT/perf-$TAG.txt"
 done
+echo
+echo "Compare host_ms per window (identical Amiga time by construction: every"
+echo "window is 250 frames). steps is the explanatory variable. ALSO record WHERE"
+echo "the phase starts in each run - if it starts earlier after R0496, that is"
+echo "corroboration, not noise." 
 echo
 echo "artifacts in $OUT (worktrees included; git worktree prune after removing)"

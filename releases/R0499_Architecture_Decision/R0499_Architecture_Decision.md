@@ -5,15 +5,16 @@ Parallelism research track (Francesco's brief, `docs/research/dtp/00_brief.md`,
 §17 letter I and §22). Releases A–H are frozen; this one **recommends** — the decision is
 Francesco's (Manifest §6.3; the brief's §1).
 
-Revision 7; six blind Gate 2 attempts. Three FAIL, **attempt 4 PASS
-WITH CONDITIONS**, and **attempt 5 — a confirming review of the applied
-revision — FAIL on six**, which is why the confirming pass exists: two
+Revision 8; seven blind Gate 2 attempts. **Four FAIL (attempts 1, 2, 3 and 6)**, **attempt 4 PASS
+WITH CONDITIONS**, and three confirming reviews of the applied
+revisions — **attempt 5 FAIL on six, attempt 6 FAIL on three, attempt 7
+FAIL on three**, which is why the confirming pass exists: two
 of attempt 4's own conditions had not reached every mirror, and one
 claim of this report was an over-reach rather than a bookkeeping slip.
 All six applied as revision 6; one further finding was **refused after
-verification** and the refusal recorded. **Six reviewers, six
+verification** and the refusal recorded. **Seven reviewers, seven
 independent routes to Gate B on the record — the decision has not moved
-across seven revisions, and no reviewer has ever proposed a different one.**
+across eight revisions, and no reviewer has ever proposed a different one.**
 **No `src/` change, no ADR, no Roadmap edit** — the track's terms, and
 this release keeps them.
 
@@ -47,7 +48,7 @@ that the V0.2 Roadmap is defined together. This release recommends.)*
 
 With one qualification the record forces: *"same-core temporal paradigm"*
 must not be read as *deferral pays on one core*. R0486 measured deferral
-alone as a **cost** of 1.4 % (`busy_real`) and 2.3 % (`busy`); what is
+alone as a **cost** of 1.4 % (`busy_real`) and 2.3 % (`busy`) [M, host]; what is
 reusable is **temporal-ownership analysis**, which is what makes a skip, a
 fill or a coarser representation provably safe.
 
@@ -112,7 +113,23 @@ is missed, benchmark 2 is met after the write.)*
 
 ## Gate 2 — blind review
 
-`docs/gate2_blind_review.md`. **Attempt 6, confirming: FAIL on three**,
+`docs/gate2_blind_review.md`. **Attempt 7, confirming: FAIL on three**,
+all applied as revision 8 — and one of them was substantive rather than
+bookkeeping. **R0499-OQ1's two board readings are of the same PHASE
+(`bplcon0=$2000`), not the same FRAMES**, and my earlier wording
+explained their 5 s offset by "their boots differing" when both captures
+print an identical `t=5s frame=250 pc=$00000656`. The phase runs
+t=185–200 s (frames 9262–10013, printed) on `r0484-bench` and t=180–195 s
+on `r0496-bench`, which prints no frame number after t=5 s at all. **The
+phase begins ≈ 250 frames EARLIER after R0496 — which is corroborating
+evidence FOR the open item's hypothesis, not against it**, since the
+demo's replayer advances on CPU work. The instrument was frame-anchored
+and is now phase-anchored; profiling "frames 9250–10250" on both sides
+would have compared different demo content. Also: `R0490 D3` is a label
+R0490 does not carry (its D3 is the blitter's flush step; the Class B
+verdict is §0 `:51–53` and §5 `:1003`), and the review history was stale
+in three mirrors again — DTP-9's ninth.
+**Attempt 6, confirming: FAIL on three**,
 all applied as revision 7 — the DTP state file's §4 row left at revision
 5 while its §7 row had moved on (DTP-9's **seventh** recurrence in this
 release); the acceptance block still saying attempt 4's repairs landed
@@ -131,8 +148,11 @@ board reading's t-window wrong by 5 s in R0499-OQ1's own rows, R0499-OQ1's
 comparison basis restated as **identical Amiga time**, and — the one that
 was not bookkeeping — **the withdrawal of this report's claim that the
 HAL's cost exceeds either Class D candidate's expected gain**, which was
-backwards for the blitter (8.3–9.1 % against ≈ 9–10 %) and an illegal
-host-to-board conversion besides. A sixth finding, `$4400` reported as
+backwards for the blitter — the HAL's **8.3–9.1 % [I, board]** against
+the blitter's expected **≈ 9–10 % [I, host]**, two different
+environments, workloads and denominators, which is why **brief §19
+forbids setting one against the other** — and an illegal host-to-board
+conversion besides. A sixth finding, `$4400` reported as
 fabricated, was **refused**: it appears twice in the record, both
 predating this report — but its real defect, a figure with no citation
 and no evidence class, was repaired anyway. **Attempt 4: PASS WITH
@@ -165,10 +185,15 @@ conclusion rather than defaulting to it.
    own need limb, because the demo's heavy phase misses it today —
    **benchmark 1**, specifically; benchmark 2 is met after the write.
 4. **R0499-OQ1**, carried into `PLATFORM_INPUT_MILESTONE_STATE.md` so it
-   survives this file's freeze: the same frames read `ratio` 98 on
-   `r0484-bench` and 95 on `r0496-bench`, R0487 §6's 2 % margin rests on
-   the earlier reading, and the three points are unattributed. Owner
-   Custom Chipset; testable on the host at no board cost.
+   survives this file's freeze: the same **phase** (`bplcon0=$2000`) —
+   **not the same frames**, which attempt 7 corrected — reads `ratio` 98
+   on `r0484-bench` (t = 185–200 s, frames 9262–10013) and 95 on
+   `r0496-bench` (t = 180–195 s, no frame number printed). R0487 §6's 2 %
+   margin rests on the earlier reading, the three points are
+   unattributed, and **the phase itself arrives ≈ 250 frames earlier
+   after R0496, which corroborates the hypothesis rather than weakening
+   it**. Owner Custom Chipset; testable on the host at no board cost,
+   once the demo ADF is back on this machine.
 
 ## Gate 5
 

@@ -1,6 +1,6 @@
 # Deterministic Temporal Parallelism — the architecture decision and the final report
 
-**DTP Research Release I (R0499), revision 7 — 2026-09-24** (revision 1
+**DTP Research Release I (R0499), revision 8 — 2026-09-24** (revision 1
 failed its blind review on eight blocking findings: R0491's mandatory
 three-way classification inverted, the brief's §8 E read as a class, the
 exactness proofs quoted without their conditions, the R0375 stage's speed
@@ -28,7 +28,19 @@ bookkeeping — this report's claim that the HAL's cost exceeds either
 candidate's expected gain was **backwards for the blitter and an illegal
 host-to-board conversion besides**. Revision 6 applies all six and
 withdraws that claim. **One of attempt 5's findings did NOT survive
-verification and is recorded as refused**, in the citation pass below. Model in
+verification and is recorded as refused**, in the citation pass below.
+**Attempt 6, also confirming, returned FAIL on three** — the review
+history stale in two mirrors, the same forbidden conversion surviving in
+§1 in its stronger *sufficiency* form, and a §6.4 citation naming the
+wrong row of the right table (R0487 `:242` where the claim lives at
+`:244`) — applied as revision 7 with its five conditional and five minor
+findings. **Attempt 7, confirming again, returned FAIL on three**, one of
+them substantive rather than bookkeeping: R0499-OQ1's two board readings
+are of the same **PHASE**, not the same **frames**, and the earlier
+wording explained their t-offset by the boots differing when both
+captures print an identical `t=5s frame=250 pc=$00000656`. Revision 8
+applies it, and the correction turns out to **support** the open item
+rather than weaken it. Model in
 force: Opus 5 (1M context), recorded per Gate Model Policy rule 14; the
 Machine Timing design-phase pin is closed and does not apply.
 
@@ -50,7 +62,9 @@ it. Nothing new is asserted.
 `releases/R0494_Determinism_Proof/docs/determinism_proof.md`);
 Francesco's brief `docs/research/dtp/00_brief.md` §§5–24;
 `DETERMINISTIC_TEMPORAL_PARALLELISM_STATE.md` (§1's open questions, §4,
-§7, §8's DTP-1…DTP-10 and R0499-OQ1, which this release itself filed there); `PLATFORM_INPUT_MILESTONE_STATE.md` (R-PERF1,
+§7, §8's DTP-1…DTP-10 and R0499-OQ1, which this release itself filed there);
+`docs/research/oq1_control_2026-09-24.txt` (R0499-OQ1's instrument control,
+committed by this release); `PLATFORM_INPUT_MILESTONE_STATE.md` (R-PERF1,
 R-PERF2, R-PERF3, R-AUD1, and the two benchmarks at `:219`);
 **`docs/research/2026-09-21_performance_evaluation.md`** — whose
 **pre-R0481** decomposition revision 3 wrongly quoted (`:40–48`); its own
@@ -86,10 +100,12 @@ none touching a figure, a citation or the Gate, applied as **revision
 returned FAIL on six** — two of attempt 4's own conditions unlanded in a
 mirror, three citation and figure repairs, and **the withdrawal of one
 over-claim**, applied as **revision 6**. A sixth finding of attempt 5
-was **refused** after verification and the refusal recorded below. It is
-validated by those reviews and by the citation pass below.
+was **refused** after verification and the refusal recorded below; and
+**attempts 6 and 7, both confirming, returned FAIL on three each**,
+applied as revisions 7 and 8. It is validated by all seven reviews and by
+the citation pass below.
 
-**Citation pass (DTP-3, DTP-6, DTP-9), revision 7:** every section
+**Citation pass (DTP-3, DTP-6, DTP-9), revision 8:** every section
 locator and every line citation above re-read at its source on
 2026-09-24. The pass was first run at revision 2, after the blind review
 found five locators that did not carry their claim (R0492 §0's line
@@ -143,8 +159,23 @@ either"`, `"would cover the deficit"`, `"on the same guest workload"`,
 `"two benchmarks"`, `"Three revisions"`, `":242"` beside `47.6`, `"rev
 4"`, `"revision 5"`, `"Four independent reviewers"`. Every hit outside
 this release's own review log is treated as an unapplied repair. DTP-9
-has now recurred **seven** times in this release; the sweep is the only
+has now recurred **nine** times in this release; the sweep is the only
 thing that has ever caught one before a reviewer did.
+
+**Revision 8's own new citations, read at source before they were
+written:** `mc68000_temporal_analysis.md:459–464` (six non-historical
+rows, counted by opening the class column: one convention, one residual,
+**four** architectural — the previous "two further at `:459–460`" was an
+exhaustiveness error twice over), R0490 `:51–53`, `:1003` and `:861` (the
+Class B verdict and its mass, replacing the label **"R0490 D3"**, which
+R0490 does not carry — its D3 is the blitter's flush step), and the two
+board captures re-opened line by line for R0499-OQ1:
+`capture3_demo.txt:14–17` and `demo_capture_uart.txt:61–65`, plus each
+capture's own `t=5s frame=250` boot line, which is what falsified the
+"their boots differ" explanation. **That last one is the lesson of this
+revision: the claim I had to withdraw was not a citation that failed to
+carry its text, but an inference I never checked against the captures at
+all.**
 
 **One finding of attempt 5 REFUSED, and the refusal verified rather than
 asserted.** The reviewer reported `$4400` as appearing "nowhere in the
@@ -264,7 +295,7 @@ and **118** / **105** at t = 205–210 (the 2026-09-24 capture on
 `r0496-bench` [M, board],
 `releases/R0496_Blitter_Nasty_Unit/docs/board_sitting_2026-09-24/demo_capture_uart.txt:61–67`).
 
-**Two board readings of the same frames disagree, and this report does not
+**Two board readings of the same PHASE disagree, and this report does not
 resolve it.** On `r0484-bench`, 2026-09-22, the same phase read **100 /
 98 / 98 / 98** [M, board] (`PLATFORM_INPUT_MILESTONE_STATE.md:227`), and
 **R0487 §6 states benchmark 1's remaining margin as 2 %** on that basis
@@ -310,7 +341,12 @@ are that evidence, and they are the paragraph above.
 **Where that deficit's time actually goes.** The window is frames
 9250–10250, `bplcon0=$2000`, and this track's own **Release A** profiled
 exactly those frames after R0484 — four merged passes, 1,432 samples
-(`temporal_model_inventory.md:264–285`) [M, host, post-R0484]:
+(`temporal_model_inventory.md:264–285`) [M, host, post-R0484]. **It is the
+latest host profile of these frames and it predates R0496, R0497 and
+R0498** — no later one exists anywhere in `releases/` or `docs/`, so
+DTP-6 is satisfied; the disclosure is made because **R0499-OQ1 is
+precisely the claim that R0496 moved this window**, and because §5 makes
+the equivalent disclosure for the `$4400` phase:
 
 | subsystem, frames 9250–10250 | share of sampled host time |
 |---|---|
@@ -392,7 +428,7 @@ R0486 separates four things the shipped Denise work had fused
 |---|---|---|
 | **Temporal ownership** — a participant owns its state between two observations of it | **general**: it is a statement about the observation set, and every participant has one (R0485 §7 enumerates all seventeen) | R0486 §3.1 |
 | **The observation set is what bounds the ownership** | **general**, and it is the analytic instrument this whole track ran on | R0486 §3.1, property P2 (`adr0054_generalisation.md:104–107`) — §3.2 is the properties SPECIFIC to Denise |
-| **Deferral of the owned work to the observation** | **general in kind, negative in value on one core**: a cost of 1.4 % (`busy_real`) / 2.3 % (`busy`), measured | R0486 §2 |
+| **Deferral of the owned work to the observation** | **general in kind, negative in value on one core**: a cost of 1.4 % (`busy_real`) / 2.3 % (`busy`) [M, host], measured | R0486 §2 |
 | **The size of the window** (a line) | **Aminds's**, ADR-0037 D5 option (b), decided at Gate 2 for state size and frame-rate coupling | R0486 §5, `0037:467, 500–508` |
 
 The property worth carrying forward is the **first two**: temporal
@@ -444,9 +480,9 @@ centre is. The grant is decided at its own clock; register writes are
 visible at zero distance; the IPL at the next instruction boundary; the
 sprites' words at the clock; the beam race at 8 clocks minimum; the CIAs'
 E cycle at 5. Every one of those distances is **historical** (R0492 §2.1) — with §2.5's
-four carve-outs noted in §7. R0487 §8 `:459–462` carries **four**
+four carve-outs noted in §7. R0487 §8 `:459–464` carries **six**
 non-historical entries on the CPU side — an Aminds convention, the Aminds
-residual DS-2, and two Aminds-architectural; **none** is about a temporal
+residual DS-2, and four Aminds-architectural; **none** is about a temporal
 distance.
 
 ---
@@ -465,7 +501,7 @@ report states the shape and cites the rows:
 | Copper | the machine, per slot | its writes, zero to one clock | none | none | none | **A** |
 | Bitplane / sprite / disk DMA | the machine, per slot | the slot | none | none | none | **A** |
 | Paula audio | the machine, per 64-clock sample | the sample; AUDxIR at its own instant | 64 clocks | conditional on an `aud_tick` split | **D**, ranked last | **D** |
-| CIA, disk, serial | the machine, per E cycle / per word | the E cycle (5 clocks); the disk's DSKSYN/DSKBLK at one clock | coarse input, one-clock deadlines | coarse but dense in effect | no | **B, declined on mass** (R0490 D3; R0492 `:56–58`) |
+| CIA, disk, serial | the machine, per E cycle / per word | the E cycle (5 clocks); the disk's DSKSYN/DSKBLK at one clock | coarse input, one-clock deadlines | coarse but dense in effect | no | **B, declined on mass** (R0490 §0 `:51–53` and §5 `:1003`, the mass at `:861`; R0492 `:56–58` — **not "R0490 D3"**, a label R0490 does not carry: its D3 is the blitter's flush step) |
 | Presentation (platform) | the HAL, per line and per field | the framebuffer flip | a field | yes | **D**, exactness proved (H) | **D** |
 
 Sources, corrected at the blind Gate 2: the **per-participant fields** are
@@ -668,7 +704,7 @@ flush items. Exact under I1 (the snapshot and the worker's in-order
 self-resolution), I2 (materialisation to the flush clock, including
 BZERO's latch timing per blit shape) and I3 (the worker writes no machine
 state). Conditions: the SMP Bring-Up release; a measured join; and H's two
-open bounds. Expected ≈ 9–10 % of the heavy phase [I]; the ≈ 11 host points are the
+open bounds. Expected ≈ 9–10 % of the heavy phase [I, host]; the ≈ 11 host points are the
 figure R0493 `:92–93` qualifies as "before the landing"; **worst case a
 1–2 HOST point loss** [E] (`parallelism_candidates.md:95`).
 
@@ -696,7 +732,7 @@ recommended).
 The track's value is as much in what it killed as in what it kept:
 
 1. **"Deferral is the win."** Falsified by measurement: deferral alone
-   costs 1.4 % on the host (R0486 §2). The shipped Denise gain was the
+   costs 1.4 % on the host [M, host] (R0486 §2). The shipped Denise gain was the
    skip and the fill.
 2. **"Denise's slack generalises to the other chips."** Falsified by
    enumeration: every other chip participant has an output observed at a
@@ -706,7 +742,8 @@ The track's value is as much in what it killed as in what it kept:
    and the cross-core form's worst case is a loss (R0493 §2.1).
 4. **"The HAL is what is holding the machine back."** Falsified: the HAL
    preserves every ownership and limits none (R0491). Its cost is real
-   (8.3–9.1 % of speed) but it is not a *boundary* — it is a bill.
+   (≈ 8.3–9.1 % of the real workload's speed [I, board]) but it is not a
+   *boundary* — it is a bill.
 5. **"There is a Class C candidate somewhere."** Falsified by sweep:
    none, in the machine or on the platform (R0493 §0).
 6. **"A second core is free once the SMP release exists."** Unproven and
