@@ -5,14 +5,15 @@ Parallelism research track (Francesco's brief, `docs/research/dtp/00_brief.md`,
 §17 letter I and §22). Releases A–H are frozen; this one **recommends** — the decision is
 Francesco's (Manifest §6.3; the brief's §1).
 
-Revision 6; five blind Gate 2 attempts. Three FAIL, **attempt 4 PASS
+Revision 7; six blind Gate 2 attempts. Three FAIL, **attempt 4 PASS
 WITH CONDITIONS**, and **attempt 5 — a confirming review of the applied
 revision — FAIL on six**, which is why the confirming pass exists: two
 of attempt 4's own conditions had not reached every mirror, and one
 claim of this report was an over-reach rather than a bookkeeping slip.
 All six applied as revision 6; one further finding was **refused after
-verification** and the refusal recorded. **Five reviewers, five
-independent routes to Gate B on the record.**
+verification** and the refusal recorded. **Six reviewers, six
+independent routes to Gate B on the record — the decision has not moved
+across seven revisions, and no reviewer has ever proposed a different one.**
 **No `src/` change, no ADR, no Roadmap edit** — the track's terms, and
 this release keeps them.
 
@@ -102,15 +103,27 @@ attacked same-core, whose cross-core form R0493 classes a representation
 question and does not recommend; the second is the **blitter**, whose
 worst case is a loss with a join nobody has measured; bitplane DMA and
 the 68000 side are Class A and immovable; **audio is fifth**, and R0493
-ranks it last. *(Three revisions argued this limb wrongly and the blind
+ranks it last. *(FOUR revisions argued this limb wrongly and the blind
 Gate 2 caught each: the R0375 stage's speed, which R-PERF1 forbids
 quoting; then R-PERF3's polling loop, which is a different phase; then a
 pre-R0481 profile that the repository's own later measurement
-supersedes.)*
+supersedes; and then the conflation of the two benchmarks — benchmark 1
+is missed, benchmark 2 is met after the write.)*
 
 ## Gate 2 — blind review
 
-`docs/gate2_blind_review.md`. **Attempt 5, confirming: FAIL on six**,
+`docs/gate2_blind_review.md`. **Attempt 6, confirming: FAIL on three**,
+all applied as revision 7 — the DTP state file's §4 row left at revision
+5 while its §7 row had moved on (DTP-9's **seventh** recurrence in this
+release); the acceptance block still saying attempt 4's repairs landed
+"as this revision"; **the host-to-board conversion surviving in §1 in its
+stronger, sufficiency form** ("its expected case would cover the
+deficit"), withdrawn like its weaker twin; and **a §6.4 citation defect
+of my own making** — R0487 `:242` cited in both register rows for the
+Workbench cadence, which is `:244`; `:242` is the demo's heaviest phase
+and says the opposite of the point. Attempt 6 also **independently
+upheld the refusal** of attempt 5's `$4400` fabrication charge.
+**Attempt 5, confirming: FAIL on six**,
 all applied as revision 6 — the two of attempt 4's conditions that had
 not reached every mirror (the state file's §4 need limb and its §7 ledger
 row), the brief's exclusions cited to §5 where they live in **§21**, a

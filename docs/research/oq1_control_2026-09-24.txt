@@ -1,0 +1,32 @@
+# R0499-OQ1 — the instrument's control run, 2026-09-24
+
+RESEARCH ONLY (Roadmap §6). Raw output of tools/research/oq1_grant_cadence.sh's
+two builds against Wb13_1.adf, 2000 frames, on the development HOST.
+Kickstart 1.3 read in place; no bytes of ROM or ADF appear here.
+
+It validates the INSTRUMENT, not the hypothesis: the Workbench boot is not
+blit-heavy (R0487 :244 — one grant per 47.6 CCK, 99.2 % STOP), so it cannot
+exercise the changed nasty-off grant cadence. The demo is the workload that
+decides, and its ADF is not on this host.
+
+b4145f57^ = 4b296ab5 (before R0496)   b4145f57 = R0496 Gate 3
+
+## before — 4b296ab5
+frames     0-  250  host_ms=   404.5  steps= 7629058  cck/step=  2.3  pc=$00FC0F94 bplcon0=$1302 dmacon=$02D0
+frames   250-  500  host_ms=   310.4  steps=15065504  cck/step=  1.2  pc=$00FC0F94 bplcon0=$1302 dmacon=$02D0
+frames   500-  750  host_ms=   607.0  steps=12862671  cck/step=  1.4  pc=$00FC0F94 bplcon0=$0302 dmacon=$03F0
+frames   750- 1000  host_ms=   634.3  steps=13274545  cck/step=  1.3  pc=$00FC0F94 bplcon0=$0302 dmacon=$03F0
+frames  1000- 1250  host_ms=   605.4  steps=15488936  cck/step=  1.1  pc=$00FC0F94 bplcon0=$0302 dmacon=$03F0
+frames  1250- 1500  host_ms=   641.2  steps=12946674  cck/step=  1.4  pc=$00FF46F4 bplcon0=$0302 dmacon=$03F0
+frames  1500- 1750  host_ms=   624.9  steps=13783819  cck/step=  1.3  pc=$00FC0F94 bplcon0=$0302 dmacon=$03F0
+frames  1750- 2000  host_ms=   630.6  steps=13775633  cck/step=  1.3  pc=$00FE93DA bplcon0=$0302 dmacon=$03F0
+
+## after — b4145f57
+frames     0-  250  host_ms=   394.4  steps= 7629019  cck/step=  2.3  pc=$00FC0F94 bplcon0=$1302 dmacon=$02D0
+frames   250-  500  host_ms=   310.6  steps=15074064  cck/step=  1.2  pc=$00FC0F94 bplcon0=$1302 dmacon=$02D0
+frames   500-  750  host_ms=   616.8  steps=12891777  cck/step=  1.4  pc=$00FC0F94 bplcon0=$0302 dmacon=$03F0
+frames   750- 1000  host_ms=   634.8  steps=13275900  cck/step=  1.3  pc=$00FC0F94 bplcon0=$0302 dmacon=$03F0
+frames  1000- 1250  host_ms=   620.4  steps=15483899  cck/step=  1.1  pc=$00FC0F94 bplcon0=$0302 dmacon=$03F0
+frames  1250- 1500  host_ms=   649.6  steps=12961457  cck/step=  1.4  pc=$00FE4826 bplcon0=$0302 dmacon=$03F0
+frames  1500- 1750  host_ms=   623.7  steps=13787340  cck/step=  1.3  pc=$00FC0F94 bplcon0=$0302 dmacon=$03F0
+frames  1750- 2000  host_ms=   628.4  steps=13800663  cck/step=  1.3  pc=$00C08688 bplcon0=$0302 dmacon=$03F0

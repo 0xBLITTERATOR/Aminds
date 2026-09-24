@@ -208,3 +208,45 @@ and §23's fourteen questions; and no host-to-board conversion anywhere
 
 **Five reviewers, five independent routes to Gate B.** The reviewer's own
 closing: *"the FAIL is the document, not the decision."*
+
+## Attempt 6 — revision 6 (2026-09-24, blind Opus 5, CONFIRMING) — FAIL
+
+Three blocking, five conditional, five minor — and **the reviewer
+independently adjudicated attempt 5's refused `$4400` finding and upheld
+the refusal**, having swept the repository itself and opened both
+occurrences. That is the outcome a recorded refusal is for.
+
+| # | finding | the session's own verification | applied in revision 7 |
+|---|---|---|---|
+| **B-1** | **DTP-9's SEVENTH recurrence, at two sites.** (a) The DTP state file's §4 letter-I row still said revision 5, "attempt 4 PASS WITH CONDITIONS", "Four independent reviewers" — attempt 5's B-1 had repaired the *benchmark sentence inside the row* and left its tail, so §4 sat two attempts behind §7's `:125` in the same file. (b) The analysis's own **acceptance block** said attempt 4's seven were "applied as **this revision**" — they were applied as revision 5 — and omitted attempt 5 entirely, so the document's header and its validation clause disagreed | both confirmed at source | both rewritten; the row now carries all six attempts, and the acceptance block names revision 5, revision 6 and the refused finding |
+| **B-2** | **the forbidden conversion survived in §1 in its STRONGER form.** Attempt 5's B-4 removed "larger than either candidate's expected gain" from §6; §1 still said the blitter's "**expected case would cover the deficit**" — a HOST-side ≈ 9–10 % set against a BOARD-side ≈ 5 % `ratio` shortfall, which is brief §19's prohibition as a **sufficiency claim**, the strongest form of it | confirmed: `parallelism_candidates.md:92–93` is `[I, host]`; the deficit at `:231–240` is `[M, board]`; and this report refutes the comparison itself at `:526–535` | withdrawn, with both environments named and §19 cited — and §6's withdrawal cross-referenced, so the two now agree |
+| **B-3** | **a §6.4 misattributed citation in BOTH register rows, and it is mine.** They cite R0487 `:242` for "the Workbench boot is not blit-heavy — one grant per 47.6 CCK, 99.2 % STOP". `:242` is the **demo's heaviest-phase** row (one per 6.11); the Workbench row is `:244` | confirmed by opening both lines: `:242` "Capricorn One, heaviest phase (9250–10250) … one per 6.11"; `:244` "Kickstart screen, `Wb13_1.adf` (3500–4500), 99.2 % STOP … one per 47.6" | corrected to `:244` in both rows, with `:242` named as the wrong row and why it says the opposite. **A wrong locator inside the right table is the hardest kind to catch by reading; the only defence is opening it** |
+| C-1 | the citation pass was stale again — headed revision 4 while revisions 6 and 7 added seven citations; and the review log claimed a sweep "recorded in the citation pass" that the block did not carry | confirmed, and the claim was mine | pass re-dated to revision 7, the seven named as read at source, and the DTP-9 old-text sweep actually written into it |
+| C-2 | the round-trip convention stated at half its multiplier: "99 hand-offs priced as full round trips … 0.04–0.2 %" — 99 round trips are 0.02–0.1 %; the doubling comes from each hand-off's TWO transfers | confirmed verbatim at `parallelism_candidates.md:89–91` | restated with the two transfers named and the source quoted |
+| C-3 | attempt 5's table in this log has no M-2 row | confirmed — the reviewer's numbering skipped it | noted here: attempt 5 issued M-1, M-3, M-4; there was no M-2 |
+| C-4 | attempt 5's C-3 landed in one mirror only — the Release Document still said "Three revisions argued this limb wrongly", and undercounts on its own ordering | confirmed | "FOUR revisions", with the benchmark conflation added as the fourth |
+| C-5 | two figures without their class, one placed beside a figure of the other environment — exactly the juxtaposition that invites B-2 | confirmed | both tagged, and Q13 now names the two environments explicitly and says §19 forbids the subtraction |
+| M-1 | Q12's "12 of 135" is R0467's ladder and DTP-10's trigger fires on it, with no pointer to §6's both-ladders treatment | confirmed | cross-referenced, both ladders quoted at the point of use |
+| M-2 | `R0481_Audio_Countdown_Fast_Path.md` cited bare, in a directory whose name differs from the file's | confirmed | full path given, with the mismatch noted |
+| M-3 | the Reads block enumerates §8 as "DTP-1…DTP-10"; §8 now also carries R0499-OQ1, which this release filed there | confirmed | added |
+| M-4 | **the OQ1 control run had no printed evidence in the tree** — its figures lived only in two register rows, against DTP-6's "a line the instrument PRINTS" | confirmed | the instrument's raw output committed at `docs/research/oq1_control_2026-09-24.txt` and cited from both rows |
+| M-5 | the `$4400` phase's `ratio` 96–97 is that phase's **pre-R0481** reading, and the very line cited beside it projects the same phase to ~1.16× | confirmed; no later board capture reaches t = 315–500 s, so it is not a DTP-6 supersession — but it is the class DTP-6 guards | named in the text rather than left silent |
+
+**The refusal, upheld.** Attempt 6 swept the repository independently and
+found `$4400` exactly where attempt 5's charge said it was not, quoted
+verbatim and correctly, with the `[M, board]` tag justified by the source
+table's own column header. Its verdict: *"The session was right to refuse,
+and right to repair the real defect that sat inside the wrong
+diagnosis."* **This is why a refused finding is written into the report
+rather than dropped** — the next reviewer could check the refusal as
+easily as the repairs, and did.
+
+**And the sweep caught an eighth DTP-9 instance before this shipped.**
+The prescribed old-text grep found "Five reviewers, five" still standing
+in two mirrors after the count had become six. Repaired and re-swept to
+zero. Two of the last three instances were caught by the session rather
+than by a reviewer, which is the first time in this release that has
+been true.
+
+**Six reviewers, six independent routes to Gate B.** No reviewer across
+seven revisions has ever proposed a different Gate.

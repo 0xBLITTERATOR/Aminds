@@ -1,6 +1,6 @@
 # Deterministic Temporal Parallelism — the architecture decision and the final report
 
-**DTP Research Release I (R0499), revision 6 — 2026-09-24** (revision 1
+**DTP Research Release I (R0499), revision 7 — 2026-09-24** (revision 1
 failed its blind review on eight blocking findings: R0491's mandatory
 three-way classification inverted, the brief's §8 E read as a class, the
 exactness proofs quoted without their conditions, the R0375 stage's speed
@@ -50,7 +50,7 @@ it. Nothing new is asserted.
 `releases/R0494_Determinism_Proof/docs/determinism_proof.md`);
 Francesco's brief `docs/research/dtp/00_brief.md` §§5–24;
 `DETERMINISTIC_TEMPORAL_PARALLELISM_STATE.md` (§1's open questions, §4,
-§7, §8's DTP-1…DTP-10); `PLATFORM_INPUT_MILESTONE_STATE.md` (R-PERF1,
+§7, §8's DTP-1…DTP-10 and R0499-OQ1, which this release itself filed there); `PLATFORM_INPUT_MILESTONE_STATE.md` (R-PERF1,
 R-PERF2, R-PERF3, R-AUD1, and the two benchmarks at `:219`);
 **`docs/research/2026-09-21_performance_evaluation.md`** — whose
 **pre-R0481** decomposition revision 3 wrongly quoted (`:40–48`); its own
@@ -79,12 +79,17 @@ which is a limit of this report and not of the releases it points at —
 and (d) the chosen Gate is justified AND the stronger gates are refused
 on the record. It is validated by the blind Gate 2 review in
 `docs/gate2_blind_review.md`, whose first attempt found eight blocking
-defects in exactly those categories and whose **fourth attempt returned
-PASS WITH CONDITIONS on revision 4** — seven repairs to prose and
-registers, none touching a figure, a citation or the Gate, applied as
-this revision — and by the citation pass below.
+defects in exactly those categories; whose **fourth attempt returned PASS
+WITH CONDITIONS on revision 4** — seven repairs to prose and registers,
+none touching a figure, a citation or the Gate, applied as **revision
+5**; and whose **fifth, a confirming review of that applied revision,
+returned FAIL on six** — two of attempt 4's own conditions unlanded in a
+mirror, three citation and figure repairs, and **the withdrawal of one
+over-claim**, applied as **revision 6**. A sixth finding of attempt 5
+was **refused** after verification and the refusal recorded below. It is
+validated by those reviews and by the citation pass below.
 
-**Citation pass (DTP-3, DTP-6, DTP-9), revision 4:** every section
+**Citation pass (DTP-3, DTP-6, DTP-9), revision 7:** every section
 locator and every line citation above re-read at its source on
 2026-09-24. The pass was first run at revision 2, after the blind review
 found five locators that did not carry their claim (R0492 §0's line
@@ -113,6 +118,33 @@ stated source in the process — the ≥ 8 clocks is F-D2's beam race and not
 R0490 `:610`, and the presentation's field bounds the FLIP while the
 draw's slack is one line — which is why the pass is run before the
 review and not in answer to it.
+
+**Revisions 6 and 7 extended the pass again, and attempt 6 was right that
+revision 6 had not.** Revision 6 added five citations the revision-4
+dating could not cover — `00_brief.md:804`,
+`hal_execution_boundary.md:565–575`,
+`docs/research/2026-09-21_performance_evaluation.md:25`,
+`releases/R0481_Audio_Event_Scheduling/R0481_Audio_Countdown_Fast_Path.md:68`
+and `capture3_demo.txt:14–17` — and revision 7 adds
+`mc68000_temporal_analysis.md:244` and
+`docs/research/oq1_control_2026-09-24.txt`. All seven read at source for
+this revision. **`:244` is here because of a defect of this report's
+own**: both register rows cited R0487 `:242` for the Workbench boot's
+cadence, and `:242` is the DEMO's heaviest-phase row — one grant per
+6.11 clocks, the opposite of the point the rows were making. The
+Workbench row is `:244`. A wrong locator that happens to sit in the same
+table is the hardest kind to catch by reading, and the only defence is
+opening it.
+
+**The DTP-9 sweep, recorded because the review log claimed it and the
+block did not carry it.** After each repair this revision greps every
+mirror for the OLD text, not the new: `"brief's §5"`, `"larger than
+either"`, `"would cover the deficit"`, `"on the same guest workload"`,
+`"two benchmarks"`, `"Three revisions"`, `":242"` beside `47.6`, `"rev
+4"`, `"revision 5"`, `"Four independent reviewers"`. Every hit outside
+this release's own review log is treated as an unapplied repair. DTP-9
+has now recurred **seven** times in this release; the sweep is the only
+thing that has ever caught one before a reviewer did.
 
 **One finding of attempt 5 REFUSED, and the refusal verified rather than
 asserted.** The reviewer reported `$4400` as appearing "nowhere in the
@@ -194,7 +226,7 @@ Exactness, so conditioned, is not the obstacle. **Economics is**, and it
 is unresolved in a way no document in this track can resolve:
 
 - the blitter's cross-core form is expected to move ≈ 9–10 % of the heavy
-  phase's host work — the per-slot symbols are **11.3–11.6 of the
+  phase's host work [I, host] — the per-slot symbols are **11.3–11.6 of the
   blitter's 14.3 host points** [M, host] (`parallelism_candidates.md:178`)
   — and, in its **worst case, to LOSE 1–2 HOST points** [E]
   (`parallelism_candidates.md:95`; host points, not the board ladder's
@@ -298,8 +330,14 @@ window is t = 315–500 s — the `$4400` raster-wait phase at `ratio`
 **96–97** [M, board] — and not this one. Both the `bplcon0` value and the
 ratio are the 2026-09-21 evaluation's row for frames 15500+
 (`docs/research/2026-09-21_performance_evaluation.md:25`: "15500+,
-`$4400`, raster wait | 96–97 | 0.965×"), and R0481 names the same phase
-(`R0481_Audio_Countdown_Fast_Path.md:68`); at 50 frames a second, frame
+`$4400`, raster wait | 96–97 | 0.965×"). **That 96–97 is the phase's
+PRE-R0481 measured reading**, and R0481 `:68` projects the same phase to
+**~1.16×** — a projection, not a measurement, and no later board capture
+reaches that window (`r0496-bench` ends at t = 235 s), so this is not a
+DTP-6 supersession; it is the class DTP-6 guards, named here rather than
+left silent. R0481 names the same phase
+(`releases/R0481_Audio_Event_Scheduling/R0481_Audio_Countdown_Fast_Path.md:68` —
+note the directory name differs from the file's); at 50 frames a second, frame
 15500 is t = 310 s, which is that window. Revision 3 then quoted the **pre-R0481** table from
 `docs/research/2026-09-21_performance_evaluation.md:40–48`, which that
 same document supersedes in its own addendum (`:138–150`: after R0481,
@@ -318,9 +356,16 @@ profile refuses it more cleanly than the wrong one did:**
   the line", which R0493 classes a **representation question and does not
   recommend**;
 - the **second**, the **blitter at 14.3 %**, is the best-supported
-  candidate — its per-slot symbols are 11.3–11.6 of those points, its
-  expected case would cover the deficit, and its **worst case is a loss**
-  against a join nobody has measured;
+  candidate — its per-slot symbols are 11.3–11.6 of those points and its
+  expected case is the largest of any candidate's, **≈ 9–10 % of the
+  heavy phase's HOST work** [I, host]. *This report previously added that
+  the expected case "would cover the deficit"; that is withdrawn too.*
+  The deficit is benchmark 1's **board** `ratio` shortfall of ≈ 5 %
+  [M, board], and setting a host-side gain against it is the conversion
+  **brief §19 forbids by name** — the same error §6 withdraws in its
+  weaker form, left standing here in its stronger one, a sufficiency
+  claim. And its **worst case is a loss** against a join nobody has
+  measured;
 - **bitplane DMA (11.2 %)** and **the 68000 side (≤ 10.5 %)** are
   **Class A** and immovable;
 - **audio (9.4 %)** is third among the candidates and R0493 ranks it
@@ -705,7 +750,10 @@ The track's value is as much in what it killed as in what it kept:
 11. **Worst-case synchronisation cost?** **Unmeasured** — the estimate is
     **40–200 ns per ROUND TRIP** [E] (R0487 `:281–283`: "tens to a hundred
     nanoseconds each way"), with ≈ 99 hand-offs a frame **priced as full
-    round trips** by R0493's convention (`:89–91`), ≈ 0.04–0.2 % of a
+    round trips** by R0493's convention — **each hand-off's TWO transfers
+    priced as a full round trip** (`:89–91`: 99 round trips at 40–200 ns
+    are ≈ 0.02–0.1 % of the frame, "carried below as ≈ 0.04–0.2 %, each
+    transfer priced as a full round trip") — ≈ 0.04–0.2 % of a
     frame; the `wfe` wake-up has no figure at
     all; the late fraction is unknown. This is the honest answer and it is
     why Gate C is not taken.
@@ -717,13 +765,21 @@ The track's value is as much in what it killed as in what it kept:
     undecomposed part of the audio's 3**: the tap stays on Core 0 and only
     B4's producer moves (R0494 `:385–389`), and R0491 `:751–752` does not
     decompose that 3. R0493's figure for the whole platform presentation
-    work is **12 of 135** (`parallelism_candidates.md:113–115`). **Neither is realisable without the SMP release**, and
+    work is **12 of 135** (`parallelism_candidates.md:113–115`) — **R0467's
+    2026-09-17 ladder; DTP-10's trigger fires on any figure derived from
+    the 12-of-135 split, so read it with §6, which quotes BOTH ladders
+    (the 2026-09-23 `step3_stage.txt` gives 7 / 4 / 3 = 14 of 146, 9.6 %,
+    against this 6 / 3 / 3 = 12 of 135, 8.9 %) and finds the shares moved
+    by under a point.** **Neither is realisable without the SMP release**, and
     neither is justified by a need that exists.
 13. **Is it large enough to justify the complexity?** **No, today** — but
     not because there is no target. The deficit is ≈ 5 % across one
-    ≈ 20 s phase of the demo, against Francesco's own criterion; the
-    candidates' expected case is single-digit and their worst case is
-    negative; and **five of the seven deciding quantities need a core that
+    ≈ 20 s phase of the demo, against Francesco's own criterion — a
+    **board** `ratio` shortfall [M, board]; the candidates' expected case
+    is single-digit **host** work [I, host] and their worst case is
+    negative. **The two are named in their own environments on purpose:
+    brief §19 forbids setting one against the other, so "is it large
+    enough" is answered on each side separately and never by subtraction;** and **five of the seven deciding quantities need a core that
     has never executed Aminds code** (`boot.S:24–32`).
 14. **Are we discovering an architecture, or isolated optimisations?**
     **An analysis discipline and two isolated opportunities.** Temporal
