@@ -2,7 +2,8 @@
 
 **OPENED 2026-09-24**, the last release of the Deterministic Temporal
 Parallelism research track (Francesco's brief, `docs/research/dtp/00_brief.md`,
-§17 letter I and §22). Releases A–H are frozen; this one decides.
+§17 letter I and §22). Releases A–H are frozen; this one **recommends** — the decision is
+Francesco's (Manifest §6.3; the brief's §1).
 **No `src/` change, no ADR, no Roadmap edit** — the track's terms, and
 this release keeps them.
 
@@ -69,16 +70,22 @@ edges — one already exploited same-core, one a representation question,
 one (audio) ranked last and never profiled with a sink attached. There is
 no second independent domain, let alone several.
 
-**And the need, honestly stated, does not point at multicore** — which is
-a different and stronger claim than "the need is absent". There **is** a
-live criterion the machine misses: Francesco's own *"il 100% fisso sulla
-demo"*, against a real workload that runs unpaced at 1.15–1.26× [M, board,
-R-PERF1] and a heavy phase reading `ratio` 95. But **R-PERF3 disassembled
-where that time goes** — a tight polling loop, a raster wait on
-VPOSR/VHPOSR and a BBUSY wait on DMACONR, i.e. chipset register reads
-through the bus model — **work neither Class D candidate touches**. (This
-release does not quote the R0375 stage's 3.2–3.3×: R-PERF1 forbids it in
-writing, and revision 1 did.)
+**And the need, honestly stated.** There **is** a live criterion the
+machine misses — Francesco's two benchmarks of 2026-09-21, *"il 100%
+fisso sulla demo e il 100% fisso dopo la scrittura su disco"* — against a
+real workload that runs unpaced at 1.15–1.26× [M, board, R-PERF1] and a
+heavy phase reading `ratio` 95. **And the deficit lies where the
+candidates' work is**: in that window (frames 9250–10250, `bplcon0=$2000`)
+the measured host decomposition is **audio ≈ 24 %, Denise ≈ 21 %, the
+blitter ≈ 14 %, the 68000 barely visible**
+(`docs/research/2026-09-21_performance_evaluation.md:40–48`). So Gate C is
+refused **on economics, not on the absence of a target** — the largest
+share belongs to the candidate ranked last and never profiled with a sink
+attached, and the blitter's worst case is a loss with a join nobody has
+measured. *(Revisions 1 and 2 argued this limb wrongly — first from the
+R0375 stage's speed, which R-PERF1 forbids quoting, then from R-PERF3's
+polling loop, which is a different phase of the demo. The blind Gate 2
+caught both.)*
 
 ## Gate 2 — blind review
 
@@ -87,8 +94,8 @@ is applied, as through the whole track.
 
 ## What this hands to the V0.2 Roadmap
 
-1. The decision, with Gate C's four measurements as a **stated payoff
-   test** — which turns "an SMP bring-up release" from an ambition into a
+1. The recommendation, with Gate C's **seven** measurements as a
+   **stated payoff test** — two of them host-side, needing no second core — which turns "an SMP bring-up release" from an ambition into a
    research-driven proposal.
 2. The instrument: temporal-ownership analysis, the graph, and I1–I3,
    which apply to any future candidate the Roadmap creates (ECS, AGA and

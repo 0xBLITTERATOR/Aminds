@@ -36,3 +36,33 @@ corrected it**, and both are adopted:
    one a future release is most likely to get backwards.
 
 Attempt 2 follows on revision 2.
+
+## Attempt 2 — revision 2 (2026-09-24, blind Opus 5) — FAIL
+
+**The reviewer again reaches Gate B independently**, and again the FAIL is
+the document. Seven blocking, six conditional, six minor — and the
+heaviest is a finding that makes the report materially better.
+
+| # | finding | the session's own verification | applied in revision 3 |
+|---|---|---|---|
+| **B-1** | **the rewritten need limb argues from R-PERF3's polling loop, whose window is t = 315–500 s — NOT the window that misses the criterion.** For frames 9250–10250 (`bplcon0=$2000`) the frozen decomposition is audio ≈ 24 %, Denise ≈ 21 %, blitter ≈ 14 %, the 68000 "barely visible" | **confirmed at source**: `docs/research/2026-09-21_performance_evaluation.md:22` pins the phase, `:40–48` prints the decomposition; R-PERF3's own window is `PLATFORM_INPUT_MILESTONE_STATE.md:217` | the limb rewritten a second time: **the deficit DOES lie where the candidates' work is**, and Gate C is refused on economics rather than on the absence of a target. The evaluation document added to the Reads block — this report had been arguing against it without citing it |
+| B-2 | §10 Q13 still quoted 3.32× as the machine's speed — the defect attempt 1 raised, in a section §1 says the report avoids | read | deleted |
+| B-3 | "1–2 **board capacity** points" — a host figure converted into a board one, which brief §19 forbids by name; R0493 says host points at all four of its sites | read | "HOST points" at both sites, with the citation |
+| **B-4** | **the state file was never touched by revision 2's commit** — both its rows still said revision 1, "four measurements", DTP-2 alone, and "3.32× on the board, throttled" | `git show --name-only` | both rows rewritten; **DTP-9 a fourth time, and this time the mirror was a different file** |
+| B-5 | "four measurements" survived in two places after B-8 made it seven | read | seven, both |
+| B-6 | the owner-set criterion — the whole need limb's premise — was cited to R-AUD1, which does not carry it | read: the benchmarks are `PLATFORM_INPUT_MILESTONE_STATE.md:219`, verbatim at `2026-09-21_performance_evaluation.md:6–7` | recited, and quoted in full |
+| B-7 | §10 Q11 restated the join estimate at twice its value (each way, not round trip) — §1 had it right | `mc68000_temporal_analysis.md:281–283` | corrected |
+| C-1…C-6 | the "6 + 3 of 135" the record says cannot be formed; §22's fourth constraint class (ARM64/Pi 4) never answered; the report's own acceptance criterion (c) not met by its tables; "sink-gated" stale since R0498; the decision still legislated in three places; ADR-0048's figures without class | each read at source | all applied — including a new ARM64/Pi 4 bullet from R0491 §4.4, and criterion (c) restated to what the report actually keeps |
+| M-1…M-6 | the Aminds-residual class, R0492 §2.5's own locator, the joins/waits column swapped against R0494, `step3_stage.txt` by bare filename, B4's producer unmentioned, the phase boundary at t = 200 | read | all applied |
+
+**The finding that improves the report.** B-1 does not move the Gate — the
+reviewer says so and the session agrees — but it replaces a false reason
+with a true one. The earlier text let a reader conclude that multicore is
+irrelevant to the machine's one live deficit; the frozen profile does not
+support that, and a future release could have been badly misled by it.
+What survives is stronger and simpler: **the reason not to take Gate C is
+that you would be choosing an architecture on an estimate**, which is what
+§12 said all along.
+
+Attempt 3 follows on revision 3.
+
