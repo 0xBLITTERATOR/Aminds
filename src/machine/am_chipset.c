@@ -9898,10 +9898,13 @@ am_status_t am_chipset_audio_filter(am_chipset_t *chipset,
 
         y = (y + (1 << (AUD_FLT_SHIFT - 1))) >> AUD_FLT_SHIFT;
         /* A DEFENSIVE SATURATION THAT CANNOT FIRE, and the bound is why:
-         * the cascade's l1 gain is 1.4257, so a mix inside D2/C1's
-         * +-16,384 cannot exceed +-23,358. It is kept because "cannot" is
-         * an arithmetic claim about a coefficient set, and the set is
-         * C-AU2's - a future order would have to re-derive it. */
+         * the cascade's l1 gain is 1.42595, so a mix inside D2/C1's
+         * +-16,384 cannot exceed +-23,363 - a bound that is ATTAINED, not
+         * merely bounding: an input of 16,384 x sign(h[N-1-k]) drives this
+         * code to 23,363. Under C1's real, asymmetric -16,384..+16,256 the
+         * reachable extremes are +23,207 and -23,335. It is kept because
+         * "cannot" is an arithmetic claim about a coefficient set, and the
+         * set is C-AU2's - a future order would have to re-derive it. */
         if (y > 32767) { y = 32767; }
         if (y < -32768) { y = -32768; }
         out[side] = (int16_t)y;

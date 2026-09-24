@@ -435,6 +435,19 @@ for tu in src/machine/*.c; do
         src/machine/am_chipset.c) continue ;;  # the DEFINING TU
     esac
     tu_code=$("$STRIP_CC" -fpreprocessed -dD -E "$tu" 2>/dev/null)
+    # THE STRIP GUARD every other check carries (R0387: "a guard that
+    # silently degrades is worse than none"). Without it a TU that fails to
+    # strip is SKIPPED, and a second caller planted in that TU reports a
+    # PASS - reproduced by mutation at the blind Gate 2's fourth attempt,
+    # C-3, which is how this branch got here.
+    if [ -z "$tu_code" ]; then
+        echo "  [FAIL] could not strip comments from $tu with"
+        echo "         '$STRIP_CC -fpreprocessed -dD -E' - the check cannot run, and"
+        echo "         is reported as failed rather than silently skipped"
+        FAIL=1
+        CHECK8_FAIL=1
+        continue
+    fi
     if printf '%s\n' "$tu_code" \
             | grep -qE 'am_chipset_audio_filter[[:space:]]*\('; then
         echo "  [FAIL] $tu calls am_chipset_audio_filter - the machine's audio"

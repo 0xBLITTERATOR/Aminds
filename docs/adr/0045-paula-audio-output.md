@@ -273,8 +273,12 @@ have fired that deferral:
   sink is attached** (an A500 carries the network whatever it is plugged
   into, and the machine's state may not depend on who is listening — the
   note in ADR-0046 D2 records it), and **the filtered pair overshoots
-  D2/C1's published ±16,384**, a five-pole step peaking at ≈ ±18,600,
-  still inside int16 and deliberately unclamped because an analog network
+  D2/C1's published ±16,384**: a five-pole step peaks at **18,588** and
+  the cascade's **ℓ¹ bound is ±23,363** (ℓ¹ gain 1.42595, and it is
+  ATTAINED — an input of 16,384 × sign(h[N−1−k]) reaches it on the shipped
+  integer code; under C1's real, asymmetric −16,384..+16,256 the reachable
+  extremes are +23,207 and −23,335). Both are inside int16 and the pair is
+  deliberately unclamped to the mix's bound, because an analog network
   overshoots too.
 - **A1.D2 (RE-DECIDED 2026-09-24) — Five poles at 5 kHz, and the ORDER is
   a convention chosen by ear, not a reading of the manual.** The draft
@@ -405,15 +409,20 @@ have fired that deferral:
   that was wrong: recorded here as a rule-14 deviation rather than left to
   be noticed. The mix and the filter had to become unconditional for the
   machine's state to stay independent of whether a sink is attached.
-  **And three files outside `src/machine/`, for one reason — the struct
-  grew by the filter's 80 bytes and ADR-0054 D5 obliges every release that
-  touches it to re-measure:** `src/hal/rpi4/main.c` and
+  **And six files outside `src/machine/`, for three reasons.** Because the
+  struct grew by the filter's 80 bytes and ADR-0054 D5 obliges every
+  release that touches it to re-measure: `src/hal/rpi4/main.c` and
   `src/hal/rpi4/mmu.h` (the `sizeof(am_machine_t)` static assertion and
   the figure in its prose, 1,333,048 → **1,333,128**) and
   `tests/machine/test_disk_drive.c` (two more assertions of the same
-  figure, amended where they live). *[Completed at the blind Gate 2's
-  third attempt, C-3: the list had been corrected once and was still
-  short.]*
+  figure, amended where they live). Because the **sink's published
+  contract changed**: `include/aminds/am_audio_sink.h` and
+  `include/aminds/am_bus.h` — what the sink receives is the filtered pair,
+  and its bound. And because the new suite needs wiring: `CMakeLists.txt`.
+  *[Corrected twice: at the blind Gate 2's third attempt (C-3, the three
+  `sizeof` sites) and at its fourth (C-5, the two headers its own C-2
+  repair had changed in the same commit that declared the list complete,
+  plus the CMake wiring). A bound is not corrected until it is swept.]*
 - Tests in R0498's own `tests/`: the filter's step and impulse responses
   against hand-computed fixed-point values; unity DC; decay to exactly
   zero; **that /LED reaches neither the output nor the state** (there is
@@ -423,7 +432,7 @@ have fired that deferral:
   `tests/machine/test_audio_sink.c` — which now also runs a scratch output
   stage per tap, so the equality is checked while the signal MOVES and not
   only on a DC plateau — and `tests/check_bus_discipline.sh` gains check
-  (7), the output stage's one mutator call site.
+  (8), the output stage's one mutator call site.
 - Gate 4: `run_audiotap` over the demo's first 72 s on the merged code —
   **0 steps above 4,000** on either channel (met: 2,716 and 3,236 largest,
   against 11,272/11,652 and 2,965/10,944 before); host `verify` rc 0; the

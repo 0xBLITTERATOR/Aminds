@@ -74,12 +74,13 @@ subagent. *(Model in force: Opus 5 (1M context); rule 14.)*
   step is permanently exact at tap 60; 256 is the margin). C3's subject —
   no channel dropped, no side mis-assigned — is untouched. ADR-0046's
   Status and D2 carry the note.
-- `tests/check_bus_discipline.sh`: **check (7)** — `am_chipset_audio_filter`
+- `tests/check_bus_discipline.sh`: **check (8)** — `am_chipset_audio_filter`
   is called from `am_bus.c` exactly once and from nowhere else in
   `src/machine/`. The accessor's guard exists for a leak; this one exists
   for a double step.
-- The four `sizeof(am_machine_t)` assertions re-measured to **1,333,128**
-  (ADR-0054 D5), exactly the 80 bytes of filter state.
+- The **three** `sizeof(am_machine_t)` assertions (`main.c`,
+  `test_disk_drive.c` ×2) and `mmu.h`'s prose figure re-measured to
+  **1,333,128** (ADR-0054 D5), exactly the 80 bytes of filter state.
 - `releases/R0498_Audio_Output_Filter/tests/host/test_audio_output_filter.c`
   and its CMake wiring.
 

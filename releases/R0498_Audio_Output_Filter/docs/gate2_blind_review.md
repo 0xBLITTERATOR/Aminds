@@ -115,3 +115,36 @@ and that the 256/60 settling justification is correct (a step is
 permanently exact from tap 60, an impulse from tap 56). Attempt 4
 follows.
 
+## Attempt 4 — after attempt 3's repairs (2026-09-24, blind Opus 5) — PASS WITH CONDITIONS
+
+The first non-FAIL, at the fourth attempt. *"The engineering reproduces
+for the fourth independent time — I re-derived every coefficient, the
+magnitude table, the step/impulse literals, the settling tap and the group
+delay from scratch, and all of them are exact."* Five conditions and two
+minors, **two of them defects the previous round's repairs introduced**.
+All applied; the reviewer's own recommendation was that a fifth full
+attempt is not warranted by findings of this size.
+
+| # | finding | the session's own verification | applied |
+|---|---|---|---|
+| **C-1** | the ℓ¹ figure `1.4257` and the bound `±23,358`, published at four sites, cannot be re-derived: the norm is **1.425947011** and the bound **±23,363** — and it is ATTAINED | **reproduced**: the ℓ¹ norm computed from the shipped Q30 coefficients is 1.425947011 → 23,362.716, and an input of 16,384 × sign(h[N−1−k]) drives the shipped integer code to **23,363**; under C1's real asymmetric −16,384..+16,256 the extremes are **+23,207 / −23,335** | all four sites corrected, the bound described as attained, the asymmetric extremes added |
+| C-2 | ADR-0046's Status annotation published the step PEAK (±18,600) as the bound, 25 % narrower than the three headers | read | both figures given: 18,588 for a step, ±23,363 as the ℓ¹ bound |
+| **C-3** | **check (8) had no strip guard — the branch every other check carries — so a TU that fails to strip is SKIPPED, and a second caller planted in it reports a PASS** | **reproduced** with a stripper that fails on `am_cia.c` only, then re-tested after the fix: it now prints `[FAIL] could not strip comments from src/machine/am_cia.c` | the guard added, with R0387's reason and the mutation in the comment |
+| C-4 | two live cross-references still sent the reader to "check (7)", which is the interrupt-acknowledge guard | read | both → (8) |
+| C-5 | A1.5's file list, corrected once, was still short by the two headers its own C-2 repair had changed **in the same commit that declared it complete**, plus `CMakeLists.txt` | `git diff` over R0498's commits | six files, three reasons, and the lesson written into the note |
+| M-1 | the cadence paragraph called the HAL figures "consumers, not second definitions" — they are hardcoded duplicates that nothing pins, and `PWM_RANGE` was unnamed | read | three figures named, and what the assertion does and does not guarantee |
+| M-2 | "the four `sizeof` assertions" — there are three, plus one prose figure | read | corrected |
+
+The reviewer also verified independently, by mutation, that check (8)
+bites on a second caller in another TU, on two calls on two lines and on
+**two calls on one line**; that the interrupt-acknowledge guard reports
+its own result when check (8) fails; that the Figure 5-5 sweep is clean
+(the one surviving "/LED bypasses" line is inside R-AUD1's dated fourth
+reading, superseded in the same cell by the fifth — history, and it
+stays); and that the bench sheet's R-PO row is actionable, because the
+stage is excluded by `AMINDS_KICKSTART`/`AM_ENGINE_PROFILE` and **not** by
+R0497's `AMINDS_BRINGUP_STAGES`.
+
+**Gate 2 is Francesco's to pass.** R0498's Gate 5 waits on his board
+listen; these errata are applied before it, on the ADR-0036 A2 precedent.
+

@@ -815,8 +815,8 @@ am_status_t am_bus_display_detach(am_bus_t *bus);
  * tick), the four channels summed by am_chipset_audio_output's own side
  * map (0,3 = LEFT; 1,2 = RIGHT) AND THEN PUT THROUGH THE MACHINE'S AUDIO
  * OUTPUT STAGE (ADR-0045 A1.D1, R0498): what the sink receives is the
- * filtered pair, whose bound is +-23,358 rather than the mix's
- * +-16,384.
+ * filtered pair, whose bound is +-23,363 (the cascade's l1 gain, 1.42595)
+ * rather than the mix's +-16,384; a full-scale step peaks at 18,588.
  * Attaching NULL is exactly am_bus_audio_detach.
  *
  * The ordinary caller is am_machine_attach_audio_sink (the E3 wiring site,

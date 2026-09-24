@@ -68,8 +68,8 @@ extern "C" {
  * THE MACHINE'S AUDIO OUTPUT STAGE - the A500's own low-pass network,
  * which is part of the machine and not of any platform (A1.D1) - so the
  * bound above is the stage's INPUT. Its output overshoots: a full-scale
- * step peaks at about +-18,600 and the cascade's l1 bound is +-23,358,
- * both still inside int16, and the overshoot is faithful (an analog
+ * step peaks at 18,588 and the cascade's l1 bound is +-23,363 (l1 gain
+ * 1.42595), both still inside int16, and the overshoot is faithful (an analog
  * network does it too). Passed by value
  * (R2). The sink consumes or copies the sample within the call; nothing
  * is borrowed.

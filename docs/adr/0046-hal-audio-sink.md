@@ -15,7 +15,7 @@
   The blind Opus Gate 2 review (PASS WITH CONDITIONS, attempt 1) and its
   seven applied conditions, and the Gate 3 notes, are recorded in
   `releases/R0438_Audio_Sink/docs/adr_history.md`. Release document:
-  `releases/R0438_Audio_Sink/R0438_Audio_Sink.md`. **D2 ANNOTATED by ADR-0045 Amendment A1 (R0498), RATIFIED 2026-09-24:** the mix and the machine's audio output filter run on D2's cadence whether or not a sink is attached, and what the sink receives is the mix through that filter; C1's published ±16,384 becomes ≈ ±18,600 after it; the cadence constant is now shared with the machine and may not be changed as a Platform Output parameter alone.
+  `releases/R0438_Audio_Sink/R0438_Audio_Sink.md`. **D2 ANNOTATED by ADR-0045 Amendment A1 (R0498), RATIFIED 2026-09-24:** the mix and the machine's audio output filter run on D2's cadence whether or not a sink is attached, and what the sink receives is the mix through that filter; C1's published ±16,384 becomes **18,588 for a full-scale step and ±23,363 as the cascade's ℓ¹ bound** after it, both inside int16; the cadence constant is now shared with the machine and may not be changed as a Platform Output parameter alone.
 - **Date:** 2026-09-05.
 - **Release:** R0438 (Platform Output — the HAL audio sink + Pi 4 audio).
   Gate 0 record: `releases/R0438_Audio_Sink/docs/research_gate0.md` —
