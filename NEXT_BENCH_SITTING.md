@@ -1,4 +1,4 @@
-# The next target session — the demo's audio (R0496)
+# The next target session — the demo's crackle (R0498)
 
 **2026-09-24 (updated: R0496 READ on the board — the gaps are gone; R0497 added on Francesco's instruction to cut the boot time).** Francesco heard the demo's audio gaps at t = 75–95 s
 and t = 150–185 s with every delivery counter clean (R-AUD1, Step 2 of the
@@ -59,14 +59,38 @@ RP2040.**
 
 ## 3. The session
 
-### The one step for R0496 — the demo, listened to
+### The one step that decides — the demo, listened to on `r0498-bench`
 
-Boot `r0496-bench` to Workbench, swap in the demo diskette as on 2026-09-23,
-start the demo, and **listen through t = 75–95 s and t = 150–185 s**. Paste
-the UART log as before if convenient (the `aw:` block and `ratio` are the
-control that nothing else moved), but the reading that decides is yours:
-**gaps, or none.** Nothing else in this sheet is owed for R0496; Steps 1–3
-below are the 2026-09-23 sitting's, kept for reference and already read.
+**Boot `r0498-bench`** (not `r0496-bench` — that image was 2026-09-23's and
+its question is already answered: the gaps are gone and you confirmed it).
+Boot to Workbench, swap in the demo diskette as on 2026-09-23, start the
+demo, and **listen**. Two readings, in this order:
+
+1. **The crackle — the question R0498 exists for.** Listen through the whole
+   demo, not one window: the residual *scoppiettii* were everywhere, not at a
+   particular moment. On the host the same run falls from **11,272** steps
+   greater than 4,000 to **0**. Your ear decides: gone, reduced, or unchanged.
+2. **The gaps stay gone** — t = 75–95 s and t = 150–185 s, the R0496 control.
+   If they came back, R0498 did something R0496 did not intend and that is
+   the finding, not the crackle.
+
+Paste the UART log if convenient (the `aw:` block and `ratio` are the control
+that nothing else moved). Then the second boot, Step 2 of the table above:
+**`r0498-stage`**, one boot, paste the `[R-PO+pacing]` line — that one is
+**owed by ADR-0045 A1.5** and the freeze of R0498 waits on it.
+
+Steps 1–3 below are the 2026-09-23 sitting's, kept for reference and already
+read.
+
+### And one thing that is not a boot at all — 30 seconds at the keyboard
+
+**Copy the Capricorn One demo ADF from the SD card back onto this machine**,
+anywhere under `~/Amiga_Floppy/`. It is not here any more, and without it I
+cannot run the host profile that discharges **R0499-OQ1** — the three
+`ratio` points the demo's heavy phase lost between `r0484-bench` (98) and
+`r0496-bench` (95), which nobody has attributed and on which a frozen
+release's "2 % remaining margin" rests. With the file present the whole test
+runs on the host, unattended, and costs you no sitting at all.
 
 
 ### Step 1 — the write benchmark (R0482)
