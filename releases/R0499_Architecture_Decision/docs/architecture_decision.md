@@ -1,6 +1,13 @@
 # Deterministic Temporal Parallelism — the architecture decision and the final report
 
-**DTP Research Release I (R0499), revision 1 — 2026-09-24.** Model in
+**DTP Research Release I (R0499), revision 2 — 2026-09-24** (revision 1
+failed its blind review on eight blocking findings: R0491's mandatory
+three-way classification inverted, the brief's §8 E read as a class, the
+exactness proofs quoted without their conditions, the R0375 stage's speed
+quoted where R-PERF1 forbids it in writing, DTP-10's both-ladders duty
+unhonoured, five wrong section locators with no citation pass recorded,
+the HAL's share attributed to the wrong workload, and Gate C's condition
+short by three). Model in
 force: Opus 5 (1M context), recorded per Gate Model Policy rule 14; the
 Machine Timing design-phase pin is closed and does not apply.
 
@@ -10,6 +17,40 @@ repeated here it carries the environment and the evidence class the
 track's own DTP-1 requires ([D] derived, [M] measured, [E] estimated,
 [I] inferred, [C] computed, [H] held open), and the release that measured
 it. Nothing new is asserted.
+
+**Reads** — the eight frozen analyses
+(`releases/R0485_Temporal_Model_Inventory/docs/temporal_model_inventory.md`,
+`releases/R0486_Deferral_Generalisation/docs/adr0054_generalisation.md`,
+`releases/R0487_MC68000_Temporal_Analysis/docs/mc68000_temporal_analysis.md`,
+`releases/R0490_Chipset_Temporal_Analysis/docs/chipset_temporal_analysis.md`,
+`releases/R0491_HAL_Execution_Boundary/docs/hal_execution_boundary.md`,
+`releases/R0492_Temporal_Dependency_Graph/docs/temporal_dependency_graph.md`,
+`releases/R0493_Parallelism_Candidates/docs/parallelism_candidates.md`,
+`releases/R0494_Determinism_Proof/docs/determinism_proof.md`);
+Francesco's brief `docs/research/dtp/00_brief.md` §§5–24;
+`DETERMINISTIC_TEMPORAL_PARALLELISM_STATE.md` (§1's open questions, §4,
+§7, §8's DTP-1…DTP-10); `PLATFORM_INPUT_MILESTONE_STATE.md` (R-PERF1,
+R-PERF2, R-PERF3, R-AUD1); `Aminds_Bare-Metal_Multi-Core_Exec_v1.4.md`
+Sec. 13 (`:1217–1220`); ADR-0037 D5/C3, ADR-0046 D2, ADR-0048, ADR-0052
+A1.1/A2, ADR-0054 D1, ADR-0045 A1; `src/hal/rpi4/boot.S:24–32`; and the
+board capture
+`releases/R0496_Blitter_Nasty_Unit/docs/board_sitting_2026-09-24/demo_capture_uart.txt`.
+
+**Acceptance and validation.** This report is accepted when (a) every
+§22 section is present and answered from a frozen release rather than
+from this document's own reasoning, (b) every §23 question is answered
+and traceable, (c) every figure carries its source, environment and
+class, and (d) the chosen Gate is justified AND the stronger gates are
+refused on the record. It is validated by the blind Gate 2 review in
+`docs/gate2_blind_review.md`, whose first attempt found eight blocking
+defects in exactly those categories, and by the citation pass below.
+
+**Citation pass (DTP-3, DTP-6, DTP-9), revision 2:** every section
+locator and every line citation above re-read at its source on
+2026-09-24, after the blind review found five locators that did not carry
+their claim (R0492 §0's line range, R0491 §4.3, R0492 §3 vs R0490 §3,
+R0493 §2.2 vs §2.4, R0486 §3.2 vs §3.1) and one figure attributed to the
+wrong workload (the HAL's 8.3–9.1 %).
 
 ---
 
@@ -25,12 +66,18 @@ decision:
 1. **The machine has one centre, and everything is a clock away from it.**
    One clock, one bus, one register file, one chip RAM; every
    participant's edges to that centre are per colour clock or per slot
-   (R0492 §0, `temporal_dependency_graph.md:61–79`). Across every row of
+   (R0492 §0, `temporal_dependency_graph.md:41–44`). Across every row of
    the graph's immediate-causal table the limiting factor is
-   **historical**, not Aminds's and not the HAL's, in every case but two
-   (ibid.).
-2. **Temporal slack of the kind ADR-0054 exploited exists in exactly one
-   participant.** Its *existence* is historical — any participant whose
+   **historical**, not Aminds's and not the HAL's, **in every case but
+   two** (`:50–53`) — and the two are nameable: the atomic instruction
+   handler that collapses the CPU's internal time (Aminds's, and it
+   *removes* work rather than adding an edge) and the bring-up stage's
+   COLOR00 write, B9 (execution, before any guest runs).
+2. **Slack under ADR-0054's WHOLE condition — an observation set sparse
+   enough that a whole run may be deferred — exists in exactly one
+   participant.** (Other participants have slack of other sizes: the
+   blitter a run, audio 64 clocks — §7's map. What none has is Denise's
+   observation set.) Its *existence* is historical — any participant whose
    only in-machine observer is as sparse as Denise's CLXDAT would have it
    — but **no other participant has that observation set**: every other
    chip participant has at least one output observed at a one-clock or
@@ -38,43 +85,82 @@ decision:
    R0485 §7). Denise's slack's *size* is an Aminds decision (ADR-0037 D5's
    per-line publication), not a property of the hardware.
 3. **Deferral by itself does not pay, and the shipped win did not come
-   from it.** R0486 measured deferral alone as a **COST of 1.4 % on the host**
-   (`busy_real`; 2.3 % on `busy` — `adr0054_generalisation.md:55`); ADR-0054's measured gain came from the quiet-run skip and from
+   from it.** R0486 measured deferral alone as a **COST of 1.4 %**
+   [M, host, `busy_real`] and 2.3 % [M, host, `busy`]
+   (`adr0054_generalisation.md:55`); ADR-0054's measured gain came from
+   the quiet-run skip and from
    the fill that a known run extent allowed — work *removed*, not work
    *moved* (R0493 §0, `parallelism_candidates.md:64–70`).
 4. **No candidate is both deferrable and independently parallelizable
    as the machine stands.** There is **no Class C candidate — not in the
    machine model and not on the platform** (R0493 §0, `:53–55`). Four
    classifications are **Class D**, each requiring a new architectural
-   boundary, representation or publication mechanism *and* an SMP
-   bring-up release that does not exist.
+   boundary, representation or publication mechanism; three of them also
+   require an **SMP bring-up release that does not exist**, and the
+   fourth — Denise beyond the line — is conditional on a *representation*
+   rather than on a second core (R0493 `:56–63`, R0492 `:75–77`).
 
-Two of those Class D candidates are **provably exact** — the blitter's
-per-slot work across cores and the presentation worker — under three
-invariants stated so that a design can be checked against them (R0494
-I1/I2/I3). Exactness is not the obstacle. **Economics is**, and it is
-unresolved in a way no document in this track can resolve:
+Two of those Class D candidates carry a **proof of exactness**, and the
+proofs are not the same shape and neither is unconditional:
+
+- **the blitter's per-slot work across cores** is exact under R0494's
+  three invariants I1/I2/I3 — **conditionally on R0490's own same-core
+  argument, which R0490 §5 leaves untested under every blit shape**
+  (`determinism_proof.md:97–101`; that test is a design release's Gate 4);
+- **the presentation worker's** proof is *not* I1–I3 at all: the machine's
+  determinism is untouched by construction, because nothing in the machine
+  reads what the worker produces, and the proof reduces to **three
+  platform properties** — the line copied inside ADR-0037 C3's 64 µs
+  lifetime, the flip presenting only a fully cleaned half, the ring kept
+  inside its slack (`determinism_proof.md:126–133`).
+
+Exactness, so conditioned, is not the obstacle. **Economics is**, and it
+is unresolved in a way no document in this track can resolve:
 
 - the blitter's cross-core form is expected to move ≈ 9–10 % of the heavy
   phase's host work — the per-slot symbols are **11.3–11.6 of the
-  blitter's 14.3 host points** (`parallelism_candidates.md:178`) — and, in
-  its **worst case, to LOSE 1–2 points** against today's single core
-  (R0493 §2.1);
+  blitter's 14.3 host points** [M, host] (`parallelism_candidates.md:178`)
+  — and, in its **worst case, to LOSE 1–2 board capacity points** [E]
+  against today's single core (R0493 §2.1);
 - the presentation worker meets ADR-0048's **measured regression** head on
   (+fb 115 against 117/118, `0048:22–33`);
 - and **three of the quantities the decision needs have never been
-  measured**: the cross-core join (R0487 5.3's [E] 40–200 ns each way is
-  an estimate, not a measurement — DTP-7), the worker's wake-up from
-  `wfe` (no figure in the record at all), and the late fraction — how
-  often Core 0 would have to compute anyway (R0494 §4).
+  measured**: the cross-core join (R0487 5.3's [E] — tens to a hundred
+  nanoseconds *each way*, **a round trip of 40–200 ns**; R0493 `:89–91`
+  prices each transfer as a full round trip, which is the convention this
+  report uses — DTP-7), the worker's wake-up from `wfe` (no figure in the
+  record at all), and the late fraction — how often Core 0 would have to
+  compute anyway (R0494 §4).
 
-**And the machine does not need it.** On the board the model runs at
-**3.32× real Amiga speed** (R0375, the 2026-09-24 capture) and the
-governor throttles it to 100 %. The one place it does not hold is the
-demo's heaviest phase — `ratio` 95 for ≈ 20 s, repaid by a 118 sprint
-(the 2026-09-24 board capture, t = 185–210 s) — a deficit of about 5 %
-against candidates whose best case is a single-digit gain and whose worst
-case is a loss.
+**And the need, stated honestly, does not point at multicore.** Two
+things, in this order, because the first is easy to get wrong.
+
+**There IS a live criterion the machine currently misses.** Francesco set
+it: *"il 100% fisso sulla demo"* (R-AUD1's opening,
+`PLATFORM_INPUT_MILESTONE_STATE.md`). The real workload does not meet it —
+the full Kickstart workload with both sinks attached runs unpaced at
+**1.15× to 1.26×** [M, board, R-PERF1], and the demo's heaviest phase
+reads `ratio` **99 / 95 / 95 / 95 / 98** across t = 180–200 s, then
+**118** and **105** at t = 205–210 (the 2026-09-24 capture,
+`demo_capture_uart.txt:61–67`; the sub-100 band is t = 180–200, and 95
+holds for three of its five windows). *(This report does not quote the R0375
+stage's 3.2–3.3×: R-PERF1 forbids it in writing — "Do NOT quote 3.19x as
+the machine's speed — it is one stage's micro-workload", owner Francesco
+— and it would make the need look settled when it is not.)* The 118 is
+not the deficit being repaid, either: it is the governor's unbounded
+catch-up, which **R-PERF2 records as a defect** — *"a real Amiga never
+does this"* — with ADR-0052 Amendment A2 proposed and unratified, owner
+Francesco.
+
+**And multicore is not what would close it.** R-PERF3 disassembled where
+the demo's time actually goes: for most of its run the guest sits in a
+**tight polling loop** — a raster wait on VPOSR/VHPOSR at `$4E9F2` ff and
+a BBUSY wait on DMACONR at `$4E988` — so the dominant cost is **chipset
+register reads through the bus model**, work the CPU does at its own
+clock, which **neither Class D candidate touches**. Moving the blitter's
+per-slot work or the presentation off Core 0 leaves that loop exactly
+where it is. That, and not a headline speed figure, is why the deficit
+does not argue for a second core.
 
 **The decision is Gate B** (§12), with Gate C named as reachable on a
 stated and measurable condition rather than rejected.
@@ -89,7 +175,7 @@ R0486 separates four things the shipped Denise work had fused
 | property | general or specific | evidence |
 |---|---|---|
 | **Temporal ownership** — a participant owns its state between two observations of it | **general**: it is a statement about the observation set, and every participant has one (R0485 §7 enumerates all seventeen) | R0486 §3.1 |
-| **The observation set is what bounds the ownership** | **general**, and it is the analytic instrument this whole track ran on | R0486 §3.2 |
+| **The observation set is what bounds the ownership** | **general**, and it is the analytic instrument this whole track ran on | R0486 §3.1, property P2 (`adr0054_generalisation.md:104–107`) — §3.2 is the properties SPECIFIC to Denise |
 | **Deferral of the owned work to the observation** | **general in kind, negative in value on one core**: a cost of 1.4 % (`busy_real`) / 2.3 % (`busy`), measured | R0486 §2 |
 | **The size of the window** (a line) | **Aminds's**, ADR-0037 D5 option (b), decided at Gate 2 for state size and frame-rate coupling | R0486 §5, `0037:467, 500–508` |
 
@@ -125,8 +211,9 @@ From R0485 (A) and R0490 (D), unchanged here:
   (R0485 E3) — and these, not the participants, are where the machine
   becomes observable to anything outside it.
 - **Thirteen in-machine decoupling mechanisms already exist** (3 defer,
-  6 skip, 2 reorder, 2 event) and **all are same-core**; ADR-0054 D1 is
-  the only precedent that defers a participant's *work* (R0485 E4).
+  6 skip, 2 reorder, 2 event), **plus three more outside the model that
+  also decouple**, and **all are same-core**; ADR-0054 D1 is the only
+  precedent that defers a participant's *work* (R0485 E4, `:515–521`).
 
 The ownership boundaries the machine permits are therefore: **between two
 observations of a participant's output**, and nowhere else. The graph (F)
@@ -140,7 +227,9 @@ Where the machine **prevents** ownership boundaries: everywhere the
 centre is. The grant is decided at its own clock; register writes are
 visible at zero distance; the IPL at the next instruction boundary; the
 sprites' words at the clock; the beam race at 8 clocks minimum; the CIAs'
-E cycle at 5. Every one of those limits is **historical** (R0492 §2.1).
+E cycle at 5. Every one of those distances is **historical** (R0492 §2.1) — with §2.5's
+four carve-outs noted in §7, and R0487 §8 `:459–460`'s two
+Aminds-convention constraints on the CPU side.
 
 ---
 
@@ -158,11 +247,25 @@ report states the shape and cites the rows:
 | Copper | the machine, per slot | its writes, zero to one clock | none | none | none | **A** |
 | Bitplane / sprite / disk DMA | the machine, per slot | the slot | none | none | none | **A** |
 | Paula audio | the machine, per 64-clock sample | the sample; AUDxIR at its own instant | 64 clocks | conditional on an `aud_tick` split | **D**, ranked last | **D** |
-| CIA | the machine, per E cycle | the E cycle, 5 clocks | 5 clocks | coarse but dense in effect | no | **A/B** |
+| CIA, disk, serial | the machine, per E cycle / per word | the E cycle (5 clocks); the disk's DSKSYN/DSKBLK at one clock | coarse input, one-clock deadlines | coarse but dense in effect | no | **B, declined on mass** (R0490 D3; R0492 `:56–58`) |
 | Presentation (platform) | the HAL, per line and per field | the framebuffer flip | a field | yes | **D**, exactness proved (H) | **D** |
 
-Sources: R0492 §3 (the full table), R0493 §1 (the classification), R0494
-§2 (the two proofs). **No row is Class C.**
+Sources, corrected at the blind Gate 2: the **per-participant fields** are
+**R0490 §3** (`chipset_temporal_analysis.md:354`, `:367–375`), which
+R0492 `:281–284` names; R0492 §3 (`:273–315`) carries four columns —
+Denise, the blitter, audio, and the CPU as control. The
+**classification** is R0493 **§0 and §2.1–2.5** (`:140` is the cost
+model, not the classification). The proofs are R0494 §2.1 (the blitter)
+and §2.2 (the presentation worker). **No row is Class C.**
+
+Five of the brief's eleven matrix columns — inputs, outputs, dependency
+density, synchronisation requirement, worst-case risk — are **not
+reproduced here**: they are carried per participant in R0490 §3 at the
+lines above, and this report points at them rather than copying ninety
+cells it did not derive. Six participants the brief's §7 lists are not
+rows above and live in R0490 §3 and R0492 §2.1: the memory system, the
+bus and arbitration, interrupts, the serial port, input, and the register
+paths.
 
 ---
 
@@ -198,40 +301,75 @@ attempts). The three-way classification the brief demands:
 
 - **Historical constraints:** the centre (§3), and every immediate-causal
   edge but two (R0492 §0).
-- **Aminds architectural constraints:** the per-line publication that
-  sizes Denise's window (ADR-0037 D5); the atomic instruction handler;
-  the 64-colour-clock audio tap (ADR-0046 D2 — and note the track's own
-  DTP-8: R0490 §3.6 had called this historical, R0491 corrected it, and
-  R0492 carries the correction). Since R0498 that cadence is **also the
-  machine's audio output-stage clock** (ADR-0045 A1.D1) — a coupling
-  created after this track's measurements and recorded here because a
-  later reader of the graph must know the constant is no longer Platform
-  Output's alone.
-- **HAL / execution constraints:** four crossing cadences while a guest
-  runs — the line, 64 colour clocks, the field, every 32nd step — plus
-  the wait hook and the throttle-wait producer (R0491 §0). **None of them
-  bounds a machine-side ownership**; they are where the machine's three
-  coarse exits meet the platform.
+- **Aminds architectural constraints**, taken from R0491 §5's own
+  classification (`hal_execution_boundary.md:742–749`): **the line**
+  (Aminds-architectural and model-side); **the field wrap and the
+  64-colour-clock sample** (Aminds-architectural, sink-gated —
+  `am_bus.c:176`, `:220`); **the field** (Aminds-architectural for the
+  flip — a Platform Output convention — for input, and for the
+  write-through's cadence). Plus the per-line publication that sizes
+  Denise's window (ADR-0037 D5) and the atomic instruction handler.
+  On the sample cadence note the track's own **DTP-8**: R0490 §3.6 had
+  called it historical, R0491 corrected it to Aminds-architectural, and
+  R0492 carries the correction. Since R0498 that same cadence is **also
+  the machine's audio output-stage clock** (ADR-0045 A1.D1) — a coupling
+  created after this track's measurements, recorded here because a later
+  reader must know the constant is no longer Platform Output's alone.
+- **HAL / execution constraints**, same source: **the drain, the
+  throttle-wait producer, the wait hook, the step, the status line, the
+  stops' duration and the bring-up stages**. **None of them bounds a
+  machine-side ownership**; they are where the machine's three coarse
+  exits meet the platform, and their cost is a bill rather than a
+  boundary.
 
 **Opportunities the HAL preserves:** all of them. **Opportunities lost to
-execution-boundary cost:** the reciprocal transfer — the HAL's share is
-**8.3–9.1 % of speed and 33–41 % of headroom** on the R-PO stage's busy
-guest, a **lower bound** on what the HAL costs (R0491 §4.3). That is the
-budget any cross-core scheme competes against, and it is larger than
-either Class D candidate's expected gain.
+execution-boundary cost:** the reciprocal transfer — the draw, the audio
+and the pacing are **≈ 8.3–9.1 % of the REAL WORKLOAD's speed and ≈ 33–41 %
+of its headroom above real time** [I, by the reciprocal across R-PERF1's
+115–126 with-HAL board range], **derived from the busy guest's measured
+12 of 135** [M, board] — whose own figures are 8.9 % and 34 %
+(`hal_execution_boundary.md:137–146`, §3.8 `:565`). It is a **lower
+bound** on what the HAL costs, and it is larger than either Class D
+candidate's expected gain.
 
-**Two boundaries R0491 classed E** (execution, not machine): the
-keyboard's per-field visibility and the sinks' work done inside the
-colour clock. Neither admits a parallel domain.
+**Both ladders, as DTP-10 obliges this release** (owner: Release I, quotes
+both): R0467's capture of 2026-09-17, which R0491, R0492 and R0493 cost
+with — none 135 ×4, +hook 135, +fb 129, +fb+audio 126, capacity 123,
+paced 100, i.e. the platform's parts 6 / 3 / 3 = **12 of 135, 8.9 %**; and
+Francesco's of 2026-09-23 (`step3_stage.txt`, image `r0490-stage`) — none
+146, +hook 146, +fb 139, +fb+audio 135, capacity 132, paced 100, i.e.
+7 / 4 / 3 = **14 of 146, 9.6 %** (R0481 and R0484 landed between them).
+**Every verdict in this report stands on either: the shares moved by less
+than one point.**
+
+**The two boundaries R0491 answers the brief's §8 E with** — §8 E is the
+brief's subsection on HAL abstraction cost, not a class — are the
+**keyboard's per-field visibility (Aminds-architectural, R0491 §3.5)** and
+the **sinks' work inside the colour clock (execution, §3.8)**
+(`hal_execution_boundary.md:182–184`). Neither admits a parallel domain.
 
 ---
 
 ## 7. Dependency graph, slack map, synchronisation budget
 
-**Graph** — R0492 in full. One centre; edges per clock or per slot;
-three sparse-observer deferrable edges; **no machine edge parallelizable
-today**, for a reason that is not about the Amiga at all: *one core is
-released* and *the join is unmeasured* (R0492 §0).
+**Graph** — R0492 in full, and its five edge categories with their
+limiting factors: **immediate causal** (the grant, distance zero one way
+and one clock the other; the register paths, zero and same-clock; the IPL,
+the next instruction boundary; the Copper's writes, zero to one clock; the
+sprites' words, the clock; the beam race, 8 clocks measured minimum; the
+CIAs' E cycle, 5 clocks) — **historical in every row but two**, and the
+two are the atomic instruction handler (Aminds, and it removes work) and
+the bring-up stage's COLOR00 write, B9 (execution, before any guest runs)
+(`temporal_dependency_graph.md:41–53`); **deferrable with sparse
+observers** (three); **deferrable with coarse observers** (three: the
+CIAs' E cycle, input to the field, the drive to the card); **conditional**
+(four); and **historical-by-construction** (the rest). **No machine edge
+is parallelizable today**, for a reason that is not about the Amiga at
+all: *one core is released* and *the join is unmeasured* (R0492 §0).
+R0492 §2.5 carries four notes classed otherwise than §2.1's distances —
+the register file as one structure and the IPL's two derivation points
+(architectural), and the sprites' and bitplane's parallelizability
+verdicts (execution) (`:83–87`).
 
 **Slack map** — where useful slack exists:
 
@@ -249,8 +387,8 @@ the IPL, the Copper, the DMA slots, the beam race, the CIAs.
 
 | candidate | hand-offs | joins | waits | locks | shared state | unmeasured |
 |---|---|---|---|---|---|---|
-| the blitter's D form | ≈ 99 a frame on the heavy phase, plus re-snapshots | one per flush clock, eight items | **none** (compute on a late worker) | none | the snapshot buffer, the result buffer, one counter | the per-join cost, the `wfe` wake-up, item 2's rate, the late fraction |
-| the presentation worker | one queue slot per window line (256 of 312), one flag per field | one per field | none on the machine's side | none | the line queue, the per-half flag | the queue's depth in practice, the drop rate |
+| the blitter's D form | ≈ 99 a frame on the heavy phase, plus re-snapshots | one per flush clock over eight items — **item 3 ≤ 195, item 4 = 99**; item 1's D-range reads: on heavy none inside a pending run, on Kickstart boot 14 in 1,000 frames within a line, 2.8 a frame within ten lines, 49 within a frame (unresolved) (R0494 `:524`) | **none** — Core 0 computes when the worker is late | none | the snapshot buffer, the result buffer, one "delivered up to word N" counter | the per-join cost, the `wfe` wake-up, **item 2's rate** (its instrument is specified in R0494 §3.4 and was never built), the late fraction |
+| the presentation worker | one queue slot per window line (256 of 312), one flag per field | one per field | none on the machine's side; a late worker **drops a field** rather than falling back to Core 0 | none | the line queue (N × 3.6 KB), the per-half flag, **the ring** (R0494 `:525`) | the drop rate, and **the net Core 0 saving after the queue copy** — ADR-0048's regression is the measured bar it must clear |
 
 **The budget's shape is the finding**: both candidates need *no locks and
 no waits*, which is why H could prove them exact — and both have their
@@ -268,10 +406,11 @@ flush items. Exact under I1 (the snapshot and the worker's in-order
 self-resolution), I2 (materialisation to the flush clock, including
 BZERO's latch timing per blit shape) and I3 (the worker writes no machine
 state). Conditions: the SMP Bring-Up release; a measured join; and H's two
-open bounds. Expected ≈ 9–10 % of the heavy phase before the landing;
-**worst case a 1–2 point loss**.
+open bounds. Expected ≈ 9–10 % of the heavy phase [I]; the ≈ 11 host points are the
+figure R0493 `:92–93` qualifies as "before the landing"; **worst case a
+1–2 board capacity point loss** [E].
 
-**(2) The presentation worker on a second core** (R0493 §2.2, R0494 §2.2).
+**(2) The presentation worker on a second core** (R0493 **§2.4**, R0494 §2.2).
 Core 0 publishes each Display Representation line at `hpos == 0` and
 copies it into a queue slot within ADR-0037 C3's 64 µs lifetime; Core 1
 drains into the framebuffer's back half, cleans it and marks the half;
@@ -337,10 +476,12 @@ The track's value is as much in what it killed as in what it kept:
 9. **Which constraints are historical / Aminds / execution?** §6, and the
    graph's own row-by-row classification (R0492 §2.1): historical in every
    immediate-causal row but two.
-10. **Minimum synchronisation architecture?** For either surviving
-    candidate: a snapshot buffer, a result buffer and one progress
-    counter; **no locks, no waits** — Core 0 computes when the worker is
-    late (R0494 §4).
+10. **Minimum synchronisation architecture?** They differ. **The
+    blitter's:** a snapshot buffer, a result buffer and one progress
+    counter; no locks, no waits — **Core 0 computes when the worker is
+    late**. **The presentation worker's:** the line queue, the per-half
+    flag and the ring; no locks, no waits — and a late worker **drops a
+    field** (R0494 `:524–525`).
 11. **Worst-case synchronisation cost?** **Unmeasured** — the estimate is
     40–200 ns per hand-off each way [E] (R0487 5.3), ≈ 99 hand-offs a
     frame, ≈ 0.04–0.2 % of a frame; the `wfe` wake-up has no figure at
@@ -378,7 +519,12 @@ the boundary.
 
 ---
 
-## 12. FINAL DECISION — Gate B
+## 12. THE DECISION THIS RESEARCH RECOMMENDS — Gate B
+
+*(For Francesco's approval. Manifest §6.3 and the brief's §1 keep final
+architectural authority and release approval with him; his own covering
+instruction for this track was that the V0.2 Roadmap is defined together
+at its end. Nothing below is settled by this document.)*
 
 > **Gate B — Reusable same-core temporal paradigm: temporal ownership is
 > broadly useful, but multicore execution is not justified.**
@@ -404,16 +550,25 @@ reached.** Gate C requires domains that are architecturally *and
 economically* justified. Architecturally, two are: H proved them exact.
 Economically, none is, and the gap is nameable rather than vague:
 
-| what is missing | who can supply it |
-|---|---|
-| the cross-core join's real cost on this A72 | the **SMP Bring-Up release** — a `src/` change to `boot.S`'s park loop, excluded from this track by the brief's §5 |
-| the worker's wake-up from `wfe` | the same release |
-| the late fraction — how often Core 0 computes anyway | the same release, with a released core |
-| whether the A72 cores participate in cluster coherency when Aminds takes control | the execution document's Sec. 13, which registers it as unestablished (`:1217–1220`) |
+| what is missing | needs a released core? | who can supply it |
+|---|---|---|
+| the cross-core join's real cost on this A72 | **yes** | the **SMP Bring-Up release** — a `src/` change to `boot.S`'s park loop, excluded from this track by the brief's §5 |
+| the worker's wake-up from `wfe` | **yes** | the same release |
+| the late fraction — how often Core 0 computes anyway | **yes** | the same release |
+| the presentation worker's **drop rate** | **yes** | the same release |
+| whether the A72 cores participate in cluster coherency when Aminds takes control | **yes** | `Aminds_Bare-Metal_Multi-Core_Exec_v1.4.md` Sec. 13, which registers it as unestablished (`:1217–1220`) |
+| **item 2's rate** — how often a foreign write lands in a pending D range | **no** | a host instrument **specified in R0494 §3.4 and never built**; this track could have made it and did not |
+| the presentation worker's **net Core 0 saving after the queue copy** | **no** | a host measurement against ADR-0048's regression, which is the bar it must clear |
 
-**Gate C becomes the right answer the day those four are measured and the
-blitter's cross-core form shows a gain rather than a loss.** Until then
-choosing it would be choosing an architecture on an estimate.
+Seven, not four: R0494 §5 hands the last two to this release directly, and
+they are the two that do **not** need a second core — which makes them the
+cheapest first step if Francesco wants the question reopened.
+
+**The research would recommend re-opening Gate C** once those quantities
+are measured and the blitter's cross-core form shows a gain rather than a
+loss. Until then, choosing Gate C would be choosing an architecture on an
+estimate — and whether to spend a release finding out is Francesco's call,
+not this document's.
 
 **Why Gate D was rejected.** Gate D needs *multiple sufficiently
 independent temporal domains*. The graph has one centre and three
@@ -436,11 +591,19 @@ Three things, and none of them is a `src/` change:
    this track never saw, because the Roadmap may change what the machine
    does (ECS, AGA and a faster CPU are all out of scope today, and all
    would change the slack map).
-3. **DTP-2, the governance question Francesco owns**: how these nine
-   research releases reconcile with the Manifest's release model — they
-   produced documents, not code, and the Roadmap has no category for
-   them. That is his call at the V0.2 session, and it is the last open
-   item of the track.
+3. **Three questions for the V0.2 session, all Francesco's**, which the
+   state file has been collecting as the track ran (§1 there):
+   1. **How the Roadmap should name research releases** (DTP-2). They
+      produced documents, not code. Roadmap §6 *does* define Research, and
+      R0455 is a precedent for reconciling one — so this is a naming and
+      placement question, not a void.
+   2. **Where this milestone sits relative to Historical Validation.**
+   3. **What *"1.0× fixed on real software"* becomes as a Roadmap
+      criterion** — the benchmark he set on 2026-09-21, and *"il 100%
+      fisso sulla demo"*. This one bears on §1 of this very report: **at
+      `ratio` 95 the demo's heavy phase misses it today.** Whether that
+      makes the SMP question live is his to decide, and §12 gives the
+      cheapest two measurements that would inform it.
 
 ---
 
@@ -455,3 +618,15 @@ Three things, and none of them is a `src/` change:
 - Any performance figure for a parallel form. Every number in §8 is an
   expectation derived from a same-core profile, not a measurement of a
   parallel run.
+- **That the exactness proofs are unconditional.** The blitter's rests on
+  R0490's same-core argument, which is untested under every blit shape;
+  the presentation worker's is three platform clauses, not I1–I3 (§1).
+- **Item 2's rate** and **the presentation worker's net Core 0 saving**:
+  both measurable on the host, both unmeasured, both handed to this
+  release by R0494 §5 and left open by it (§12).
+- **Audio's deferrable mass**, which is bounded only ABOVE — under 4.7
+  host points [I] — because its mix has never been executed in a profiled
+  run: `run_guest_perf.c` attaches no sink (R0493 `:103–112`).
+- **Anything measured for this release.** No figure anywhere in this
+  report is new; every one is quoted from a frozen release, with its
+  environment and class.

@@ -25,7 +25,11 @@ conclusions, the dependency graph and slack map, the synchronisation
 budget, the candidate architectures, the adversarial findings, the
 fourteen §23 questions answered one by one, and **the final decision**.
 
-## The decision
+## The decision this research recommends
+
+*(For Francesco's approval. Manifest §6.3 and the brief's §1 keep final
+architectural authority with him; the brief's own closing instruction is
+that the V0.2 Roadmap is defined together. This release recommends.)*
 
 > **Gate B — reusable same-core temporal paradigm: temporal ownership is
 > broadly useful, but multicore execution is not justified.**
@@ -43,25 +47,38 @@ candidates.
 
 **Gate C rejected on economics, not on architecture, and with its
 condition named**: two candidates (the blitter's per-slot work across
-cores, the presentation worker) are **provably exact** under R0494's
-I1–I3, and neither is economically justified — the blitter's worst case
+cores, the presentation worker) carry **proofs of exactness** — the
+blitter's under R0494's I1–I3 and **conditional on R0490's untested
+same-core argument**, the presentation worker's on three platform
+properties and not on I1–I3 at all — and neither is economically
+justified — the blitter's worst case
 is a **1–2 point loss**, the presentation worker meets ADR-0048's
-measured regression, and **four quantities have never been measured** (the
-join's real cost on this A72, the `wfe` wake-up, the late fraction, and
-whether the A72 cores participate in cluster coherency when Aminds takes
-control). All four need the SMP Bring-Up release, which the brief's §5
-excluded from this track. **Gate C becomes right the day they are
-measured and the blitter's cross-core form shows a gain rather than a
-loss.**
+measured regression, and **seven quantities have never been measured** —
+the join's real cost on this A72, the `wfe` wake-up, the late fraction,
+the drop rate, the A72 cluster-coherency precondition (all five needing a
+released core, i.e. the SMP Bring-Up release the brief's §5 excluded),
+and two that do **not**: **item 2's rate** (its instrument is specified in
+R0494 §3.4 and was never built) and **the presentation worker's net Core 0
+saving** against ADR-0048's regression. **The research would recommend
+re-opening Gate C** once they are measured and the blitter's cross-core
+form shows a gain rather than a loss; the two host-side ones are the
+cheapest first step.
 
 **Gate D rejected**: the graph has one centre and three sparse-observer
 edges — one already exploited same-core, one a representation question,
 one (audio) ranked last and never profiled with a sink attached. There is
 no second independent domain, let alone several.
 
-**And the need is absent**: the board runs at **3.32× real Amiga speed**
-and is throttled to 100 %; the only deficit in the record is `ratio` 95
-for ≈ 20 s of one demo, repaid by a 118 sprint.
+**And the need, honestly stated, does not point at multicore** — which is
+a different and stronger claim than "the need is absent". There **is** a
+live criterion the machine misses: Francesco's own *"il 100% fisso sulla
+demo"*, against a real workload that runs unpaced at 1.15–1.26× [M, board,
+R-PERF1] and a heavy phase reading `ratio` 95. But **R-PERF3 disassembled
+where that time goes** — a tight polling loop, a raster wait on
+VPOSR/VHPOSR and a BBUSY wait on DMACONR, i.e. chipset register reads
+through the bus model — **work neither Class D candidate touches**. (This
+release does not quote the R0375 stage's 3.2–3.3×: R-PERF1 forbids it in
+writing, and revision 1 did.)
 
 ## Gate 2 — blind review
 
@@ -77,10 +94,13 @@ is applied, as through the whole track.
    which apply to any future candidate the Roadmap creates (ECS, AGA and
    a faster CPU are all out of scope today and all would change the slack
    map).
-3. **DTP-2**, the one governance question Francesco owns: how nine
-   research releases that produced documents rather than code reconcile
-   with the Manifest's release model. That is his call at the V0.2
-   session, and it is the track's last open item.
+3. **Three questions for the V0.2 session, all his**, as the state file
+   §1 collected them: how the Roadmap should name research releases
+   (DTP-2 — Roadmap §6 does define Research and R0455 is a precedent, so
+   it is a placement question and not a void); where this milestone sits
+   relative to Historical Validation; and what *"1.0× fixed on real
+   software"* becomes as a Roadmap criterion — which bears on the report's
+   own need limb, because the demo's heavy phase misses it today.
 
 ## Gate 5
 
