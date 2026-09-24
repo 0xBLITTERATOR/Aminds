@@ -372,3 +372,57 @@ of them resolve.**
 own summary: the analysis is "in the best shape it has been in — I found
 no defect in the Gate, the economics limb, the need limb, or the ~90
 citations I opened."
+
+## Attempt 10 — revision 10 (2026-09-24, blind Opus 5, CONFIRMING) — **PASS WITH CONDITIONS**
+
+**The first non-FAIL since attempt 4**, on a document nine reviews had
+worked over. A tenth reviewer reached Gate B independently. Its own
+summary: *"Nine reviews have removed every substantive defect I can find:
+the figures are right, the citations hold, the instrument works, the Gate
+is right, and the three withdrawn claims are correctly withdrawn while
+the one wrongly withdrawn claim is correctly restored."*
+
+**What this reviewer did that none of the previous nine did.** It
+**compiled `run_guest_perf.c` itself** and ran it on the real ROM and
+`Wb13_1.adf` — and the `steps` it measured (7629019, 15074064, 12891777,
+13275900, 15483899) are **identical digit for digit** to the "after"
+column of this release's committed control file. That independently
+establishes `docs/research/oq1_control_2026-09-24.txt` as genuine,
+reproducible data rather than a transcription. It also **wrote its own C
+generator** emitting the identical printf format with 4- and 5-digit
+frames and 6/7/8-digit `steps`, and ran the committed awk against it,
+rather than taking the session's word that the parser had been tested. It
+could not make the tool print a wrong number.
+
+| # | condition | the session's own verification | applied in revision 11 |
+|---|---|---|---|
+| **B-1** | **DTP-9's thirteenth: revision 10 repaired the analysis and the instrument and did not walk the prose mirrors.** Attempt 9 is absent from the Release Document, both DTP rows and the analysis header; the counts read "eight attempts", "Seven FAIL", "Eight reviewers" | confirmed at all five sites | all brought to ten attempts / eight FAIL / two PASS WITH CONDITIONS / eleven revisions, with attempt 9's two serious findings narrated where a reader meets them |
+| **C-1** | attempt 9's own C-2 rename did not reach two mirrors **or the epilogue the tool PRINTS** — `:161` still said "4.97-point single-run spread", the exact phrase C-2 named, while the header's correction never reached stdout | confirmed | renamed everywhere, stdout included |
+| **C-2** | **the committed instrument printed a garbled sentence**: `:163–164` emitted "…not in the record, and the demo's / and the demo's replayer is VERTB-driven…" | confirmed — and it is the *same* mechanism as attempt 9's own lesson 2, in the same file: an edit that landed badly | the duplicated fragment dropped |
+| M-1 | the 1.15–1.26× range quoted without the vintage its source attaches — R0491 `:567` dates that reciprocal **pre-R0483** | confirmed; and confirmed that **no later unpaced reading of this workload exists**, so nothing is superseded | dated, with the "nothing supersedes it, but it is not the machine today" disclosure |
+| M-2 | "settles nothing either way. **And and** the instrument…" | confirmed | fixed |
+| M-3 | "no frame range is derivable … — by the `ratio=100` arithmetic … ≈ 8,990–9,740" reads as self-contradiction | confirmed | "though, **by computation rather than by print** [D]" |
+| M-4 | the reducer never checks that each phase-relative index received `PASSES` samples — cheap insurance in a tool whose last two defects were both silent | confirmed | an `n` column added and **re-tested against padded input including the 5-digit frame width shift** |
+
+**The reviewer's three independent adjudications, all upholding the
+record.** (1) The **≈ 5 colour clocks restored to [D] is correct, and the
+demotion was the error** — it opened ADR-0036 A2 itself and found the
+statement, the derivation and the V2 cross-check. (2) The **phase-start
+withdrawal is correct and not an over-correction**: it confirmed the two
+start intervals — (125 s, 185 s] and (175 s, 180 s] — **overlap**, so no
+start offset is derivable at all, and that R0495's VERTB finding
+falsifies the CPU-work premise. (3) The **HAL over-claim withdrawal was
+required, not defensive**. And `$4400` stays refused — **upheld a fifth
+time**.
+
+**One tension the reviewer checked and declined to raise**, recorded here
+because it is a real reading of the corpus: R0491 `:573` calls the
+presentation pipeline "a Class C form for the PLATFORM's work", while
+this report says no Class C candidate exists in the machine **or on the
+platform**. R0493 — the classification authority, and later — makes that
+clause deliberately and re-classes the presentation work **D**, because
+it is conditional on a release that does not exist. This report follows
+the later release, which is what DTP-5 requires.
+
+**Ten reviewers, ten independent routes to Gate B across eleven
+revisions. No reviewer has ever proposed a different Gate.**

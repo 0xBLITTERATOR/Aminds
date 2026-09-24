@@ -147,20 +147,20 @@ for TAG in $(git -C "$REPO" rev-parse --short 'b4145f57^') $(git -C "$REPO" rev-
       if(!(i in hi)||ms>hi[i])hi[i]=ms
       if(i>last)last=i }
     END { if(last==0){ print "  (no window sampled bplcon0=$2000)"; exit }
-          print "  idx  window            mean_ms   min_ms   max_ms  spread%    mean_steps"
+          print "  idx  window            mean_ms   min_ms   max_ms  spread%    mean_steps  n"
           for(i=1;i<=last;i++){ if(!(i in n)) continue; m=sum[i]/n[i]
-            printf "  %3d  %-16s %8.1f %8.1f %8.1f  %6.2f  %12.0f%s\n",
+            printf "  %3d  %-16s %8.1f %8.1f %8.1f  %6.2f  %12.0f %2d%s\n",
               i-1, frames[i], m, lo[i], hi[i],
-              (m>0 ? 100*(hi[i]-lo[i])/m : 0), sst[i]/n[i],
+              (m>0 ? 100*(hi[i]-lo[i])/m : 0), sst[i]/n[i], n[i],
               (i==1||i==last) ? "   <-- straddles the phase boundary, NOT comparable" : "" } }'
 done
 echo
 echo "READ IT THIS WAY. Identical AMIGA time is guaranteed by construction (every"
 echo "window is 250 frames). host_ms is the measure; steps is the explanatory"
 echo "variable. A between-build difference INSIDE the per-window spread is NO"
-echo "RESULT: the control of 2026-09-24 measured a 4.97-point single-run spread"
+echo "RESULT: the control of 2026-09-24 measured a 4.97-point one-pass-per-build difference"
 echo "against a ~3-point board movement. Do NOT read a phase-start shift as"
-echo "corroboration: the r0484-bench start is not in the record, and the demo's"
-echo "and the demo's replayer is VERTB-driven, not CPU-work-driven." 
+echo "corroboration: the r0484-bench start is not in the record, and the"
+echo "demo's replayer is VERTB-driven, not CPU-work-driven." 
 echo
 echo "artifacts in $OUT (worktrees included; git worktree prune after removing)"

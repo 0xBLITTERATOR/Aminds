@@ -1,6 +1,6 @@
 # Deterministic Temporal Parallelism — the architecture decision and the final report
 
-**DTP Research Release I (R0499), revision 10 — 2026-09-24** (revision 1
+**DTP Research Release I (R0499), revision 11 — 2026-09-24** (revision 1
 failed its blind review on eight blocking findings: R0491's mandatory
 three-way classification inverted, the brief's §8 E read as a class, the
 exactness proofs quoted without their conditions, the R0375 stage's speed
@@ -109,10 +109,10 @@ mirror, three citation and figure repairs, and **the withdrawal of one
 over-claim**, applied as **revision 6**. A sixth finding of attempt 5
 was **refused** after verification and the refusal recorded below; and
 **attempts 6 and 7, both confirming, returned FAIL on three each**,
-applied as revisions 7 and 8. It is validated by all nine reviews and by
+applied as revisions 7 and 8. It is validated by all ten reviews and by
 the citation pass below.
 
-**Citation pass (DTP-3, DTP-6, DTP-9), revision 10:** every section
+**Citation pass (DTP-3, DTP-6, DTP-9), revision 11:** every section
 locator and every line citation above re-read at its source on
 2026-09-24. The pass was first run at revision 2, after the blind review
 found five locators that did not carry their claim (R0492 §0's line
@@ -166,7 +166,9 @@ either"`, `"would cover the deficit"`, `"on the same guest workload"`,
 `"two benchmarks"`, `"Three revisions"`, `":242"` beside `47.6`, `"rev
 4"`, `"revision 5"`, `"Four independent reviewers"`, `"frames
 9250–10250"` (the frame-anchored trigger), `"corroborating evidence"`,
-`"same frames"`, `":242"` beside `47.6`, `"profile of frames 9250"`
+`"same frames"`, `":242"` beside `47.6`, `"profile of frames 9250"`,
+`"revision 9"`, `"Eight reviewers"`, `"EIGHT attempts"`, `"Seven FAIL"`,
+`"run-to-run"`, `"single-run spread"`
 (narrowed: the bare string `"frames 9250–10250"` occurs legitimately at
 `:374`, in `NEXT_BENCH_SITTING.md` and in five frozen releases, so the
 blanket rule could not be run as written), and `"corroborat"`. **And the sweep now covers
@@ -175,7 +177,7 @@ omission is exactly why revision 8 left the frame-anchored trigger in
 the analysis and the wrong `:242` in the committed instrument, both
 found by attempt 8. Every hit outside this release's own review log is
 treated as an unapplied repair. DTP-9
-has now recurred **twelve** times in this release; the sweep is the only
+has now recurred **thirteen** times in this release; the sweep is the only
 thing that has ever caught one before a reviewer did.
 
 **Revision 8's own new citations, read at source before they were
@@ -344,8 +346,8 @@ sits at different frame numbers in the two runs, so profiling "frames
 9250–10250" on both sides would compare DIFFERENT demo content. It costs
 no board sitting, and it requires **N ≥ 5 passes per build with the mean
 and spread reported per window**, because the instrument's own control
-measured a **4.97-point spread between one pass of each build** against a
-≈ 3-point board movement (no same-build repeat was taken); a difference inside that spread is no result. **Not "at identical
+measured a **4.97-point difference between one pass of each build** against
+a ≈ 3-point board movement (no same-build repeat was taken); a difference inside that spread is no result. **Not "at identical
 guest workload", the rule's usual basis: that is unattainable here, and
 the unattainability IS the hypothesis** — the change alters how many bus
 slots the 68000 gets, so the guest genuinely diverges (the control run
@@ -365,7 +367,10 @@ Francesco.
 
 **And the margin is thin everywhere, which is a different statement from
 a miss.** The full Kickstart workload with both sinks attached runs
-unpaced at **1.15× to 1.26×** [M, board, R-PERF1]. That is headroom
+unpaced at **1.15× to 1.26×** [M, board, R-PERF1, 2026-09-21 — **pre-R0483**,
+as R0491 `:567` dates the reciprocal; no later unpaced reading of this
+workload exists, so nothing supersedes it, but it is not the machine
+today]. That is headroom
 *above* real time, not a deficit: R-PERF1's own trigger sets the unpaced
 bar at 115 and records the minimum as "EXACTLY the RTF-3 criterion …
 with zero margin" (`PLATFORM_INPUT_MILESTONE_STATE.md:214`). This report

@@ -5,16 +5,17 @@ Parallelism research track (Francesco's brief, `docs/research/dtp/00_brief.md`,
 §17 letter I and §22). Releases A–H are frozen; this one **recommends** — the decision is
 Francesco's (Manifest §6.3; the brief's §1).
 
-Revision 9; eight blind Gate 2 attempts. **Seven FAIL (attempts 1, 2, 3, 5, 6, 7 and 8)** and
-**attempt 4 PASS WITH CONDITIONS**; four of the seven were confirming
-reviews of an already-applied revision — **5 FAIL on six, 6 on three, 7
-on three, 8 on four**, which is why the confirming pass exists: two
+Revision 11; ten blind Gate 2 attempts. **Eight FAIL (attempts 1, 2, 3, 5, 6, 7, 8 and 9)**, and
+**attempts 4 and 10 PASS WITH CONDITIONS**; six of the ten were
+confirming reviews of an already-applied revision — **5 on six, 6 on
+three, 7 on three, 8 on four, 9 on four, and 10 PASS WITH CONDITIONS**, which is why the confirming pass exists: two
 of attempt 4's own conditions had not reached every mirror, and one
 claim of this report was an over-reach rather than a bookkeeping slip.
 All six applied as revision 6; one further finding was **refused after
-verification** and the refusal recorded. **Eight reviewers, eight
+verification** and the refusal recorded. **Ten reviewers, ten
 independent routes to Gate B on the record — the decision has not moved
-across nine revisions, and no reviewer has ever proposed a different one.**
+across eleven revisions, and no reviewer has ever proposed a different
+one.**
 **No `src/` change, no ADR, no Roadmap edit** — the track's terms, and
 this release keeps them.
 
@@ -117,7 +118,34 @@ is missed, benchmark 2 is met after the write.)*
 
 ## Gate 2 — blind review
 
-`docs/gate2_blind_review.md`. **Attempt 8, confirming: FAIL on four**,
+`docs/gate2_blind_review.md`. **Attempt 10, confirming: PASS WITH
+CONDITIONS** — the first non-FAIL since attempt 4, on a document nine
+reviews had worked over; its conditions were applied as revision 11 and
+none touched a figure, a citation or the Gate. The reviewer **compiled
+`run_guest_perf.c` itself and reproduced this release's committed control
+file's `steps` digit for digit**, confirming it is genuine reproducible
+data, and **audited the instrument's awk by constructing its own padded
+test input** rather than taking the session's word for it.
+
+**Attempt 9, confirming: FAIL on four**, applied as revision 10, and two
+of the four were the worst of this release. **(1) A review finding
+applied WITHOUT opening the source it was about.** Revision 9 demoted the
+≈ 5 colour clocks from [D], writing that it is "NOT derivable from
+ADR-0036 A2 as printed", on attempt 8's say-so. A2 **states** it
+(`0036:1574`), **derives** it (`:1575–1578` — three unsatisfied clocks
+plus ADR-0015 D4's two-clock access, parity-independent) and
+**cross-checks** it against a V2 trace of 1,454 CCK over 275 bus cycles;
+`:1679` restates it. The two register rows had [D] right all along; the
+analysis was "corrected" into an error. This release's own rule — every
+finding verified at source before it is applied — exists precisely
+because a reviewer can be wrong, which attempt 5's refused `$4400` charge
+had already proved. **(2) The committed instrument printed wrong numbers
+silently**: its awk indexed printf-padded fields positionally, emitting
+the window's end frame in the mean_ms column and the literal string
+`host_ms=` in the steps column. Rewritten to parse by key, with
+`LC_ALL=C`, and tested against padded input before committing.
+
+**Attempt 8, confirming: FAIL on four**,
 all applied as revision 9 — and it refuted a conclusion revision 8 had
 built on attempt 7's own correction. **The claim that the `$2000` phase
 also BEGINS ≈ 250 frames earlier after R0496, and that this corroborates
@@ -127,8 +155,9 @@ between t = 125 s and t = 185 s — and the premise that the demo's
 replayer advances on CPU work is **falsified by R0495's own frozen trace
 of this demo**, which puts its row tick on **VERTB, every 4 frames**.
 Only the phase's END shift is derivable, and it settles nothing.
-**Attempt 8 also bounded the instrument**: its control's run-to-run
-`host_ms` spread is **4.97 points** against the ≈ 3-point board movement
+**Attempt 8 also bounded the instrument**: its control's
+**one-pass-per-build** `host_ms` difference is **4.97 points** (no
+same-build repeat was taken) against the ≈ 3-point board movement
 the item must explain, so the trigger now demands N ≥ 5 passes per build
 with mean and spread; and the tool's phase filter did not *anchor*
 windows, since `run_guest_perf` emits a fixed 250-frame grid — it now

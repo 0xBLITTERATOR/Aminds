@@ -16,7 +16,8 @@ nasty-off grant cadence. The demo decides, and its ADF is not on this host.
 THE RESOLUTION BOUND, which the first reading of this file missed. Across the
 eight windows, at guest workloads identical to within +-0.23 %, per-window
 host_ms differs run to run by -2.50 %, +0.06 %, +1.61 %, +0.08 %, +2.48 %,
-+1.31 %, -0.19 %, -0.35 % — a 4.97-POINT SPREAD, against the ~3-point board
++1.31 %, -0.19 %, -0.35 % — a 4.97-POINT ONE-PASS-PER-BUILD DIFFERENCE (no same-build repeat
+was taken), against the ~3-point board
 movement R0499-OQ1 must explain. A single run per build therefore cannot
 answer the question; N >= 5 passes with mean and spread are required, and a
 difference inside the spread is no result.
@@ -24,7 +25,7 @@ difference inside the spread is no result.
 Note also that the guest DIVERGES between the two builds — the pc differs at
 the same frame ($00FE93DA vs $00C08688 at frames 1750-2000) — so the honest
 statement is not that the boot "cannot be affected", but that the host cost
-stays inside the run-to-run spread.
+stays inside that one-pass-per-build difference.
 
 b4145f57^ = 4b296ab5 (before R0496)   b4145f57 = R0496 Gate 3
 
