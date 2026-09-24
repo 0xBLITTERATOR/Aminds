@@ -118,6 +118,33 @@ machine model at all, and is the only one in the whole analysis measured
 
 ---
 
+## 2b. MEASURED 2026-09-24 — R0500's re-profile supersedes §2's table
+
+**§2 above is R0485 §6, kept for the record. It is superseded by R0500's
+re-profile of the shipped code**
+(`releases/R0500_Optimisation_Reprofile/docs/demo_reprofile.md`), which
+also found that **R0485's window no longer matches the phase**: on this
+build `$2000` runs frames 8750–10000, so R0485's 9250–10250 mixes two
+phases. The ranking that governs the programme is now:
+
+| group | demo, shipped | note |
+|---|---|---|
+| **Denise** | **26.37 %** | still the largest single participant |
+| **PLUMBING (per-clock)** | **15.66 %** of 16.45 % total | O-3's real target |
+| **blitter** | **15.85 %** | rose from 14.3 %, not interpreted |
+| bitplane DMA | 9.66 % | Class A |
+| audio | 8.75 % | gated (R0432) and still this size |
+| **O-2's idle participants** | **6.88 %** | Copper 2.22 + disk 2.10 + sprite 1.10 + serial 0.87 + CIA 0.59 |
+| R0498's filter | 0.23 % | measured, 5,533,130 calls |
+
+**The ordering of §3 stands.** An intermediate Workbench profile had
+suggested promoting O-3 above O-2; the demo re-profile **withdrew that**,
+because the plumbing's per-STEP part costs 10.26 points on Workbench and
+**0.79 on the demo** — the deciding workload's guest sits inside blits
+rather than executing instructions, and is entered 11.0 × less often.
+
+---
+
 ## 3. The releases
 
 Seven. One is mandatory and first; the rest are ranked by **evidence

@@ -76,11 +76,18 @@ disk **2.68 %**, Copper **3.77 %**, CIA **0.66 %** — sum to **9.47 %**,
 against ≈ 7.9 % on the demo's window. On a Workbench screen none of them
 is doing meaningful work.
 
-**O-3 is bigger than the plan assumed, and should be re-ranked above
-O-2 on evidence** — pending the demo re-profile, which is what decides.
-The plan credited the dispatch with 16.2 % from the demo's table; here
-the per-step and per-clock plumbing is **34.89 %**, and over 6 points of
-it is interrupt derivation repeated on every step.
+~~**O-3 is bigger than the plan assumed, and should be re-ranked above
+O-2 on evidence**~~ — **WITHDRAWN by the demo re-profile the same day
+(`demo_reprofile.md` §2), which is what this sentence itself said would
+decide it.** On the demo the plumbing is **16.45 %**, exactly the plan's
+16.2 %: the 34.89 % here is **workload-specific**. The plumbing splits
+into a **per-STEP** part (10.26 points here, **0.79 on the demo** —
+`am_machine_step` and the interrupt request are entered **11.0 × fewer
+times** there, because that guest sits inside long blits rather than
+executing instructions) and a **per-CLOCK** part that does transfer
+(`am_timing_tick`'s call count is identical on both workloads to within
+100 calls). **O-3 is not promoted.** The claim is left struck through
+rather than deleted, so the reasoning that produced it stays checkable.
 
 **Nothing here re-ranks O-4, O-5 or O-6**, which turn on the demo's
 window and on board figures this workload cannot speak to.
