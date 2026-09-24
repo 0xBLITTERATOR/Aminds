@@ -1,0 +1,42 @@
+  pass 1 done
+  pass 2 done
+  pass 3 done
+  pass 4 done
+  pass 5 done
+Preparazione dell'albero di lavoro in corso (HEAD scollegato b4145f57)
+Aggiornamento dei file in corso:  92% (7261/7835)Aggiornamento dei file in corso:  93% (7287/7835)Aggiornamento dei file in corso:  94% (7365/7835)Aggiornamento dei file in corso:  95% (7444/7835)Aggiornamento dei file in corso:  96% (7522/7835)Aggiornamento dei file in corso:  97% (7600/7835)Aggiornamento dei file in corso:  98% (7679/7835)Aggiornamento dei file in corso:  99% (7757/7835)Aggiornamento dei file in corso: 100% (7835/7835)Aggiornamento dei file in corso: 100% (7835/7835), fatto.
+=== b4145f57 (b4145f57) - 5 passes ===
+  pass 1 done
+  pass 2 done
+  pass 3 done
+  pass 4 done
+  pass 5 done
+
+=== the windows that decide - the $2000 PHASE, wherever it falls ===
+(phase-RELATIVE: window 0 is the first in which $2000 was sampled;
+ windows 0 and LAST straddle the phase boundary and are NOT comparable)
+--- 4b296ab5 : mean and spread over 5 passes, by phase-relative index ---
+  idx  window            mean_ms   min_ms   max_ms  spread%    mean_steps  n
+    0  9000-9250           573.7    563.6    587.0    4.08       1639551  5   <-- straddles the phase boundary, NOT comparable
+    1  9250-9500           841.9    822.2    871.1    5.81       1331404  5
+    2  9500-9750           847.0    834.6    861.1    3.13       1330006  5
+    3  9750-10000          851.5    832.4    868.8    4.27       1328207  5   <-- straddles the phase boundary, NOT comparable
+--- b4145f57 : mean and spread over 5 passes, by phase-relative index ---
+  idx  window            mean_ms   min_ms   max_ms  spread%    mean_steps  n
+    0  8750-9000           632.1    624.3    648.1    3.77       1716021  5   <-- straddles the phase boundary, NOT comparable
+    1  9000-9250           870.7    864.2    877.9    1.57       1533312  5
+    2  9250-9500           880.2    869.7    905.9    4.11       1532884  5
+    3  9500-9750           886.1    871.8    911.3    4.46       1530361  5
+    4  9750-10000          896.9    868.8    992.8   13.83       1526549  5   <-- straddles the phase boundary, NOT comparable
+
+READ IT THIS WAY. Identical AMIGA time is guaranteed by construction (every
+window is 250 frames). host_ms is the measure; steps is the explanatory
+variable. A between-build difference INSIDE the per-window spread is NO
+RESULT: the control of 2026-09-24 measured a 4.97-point one-pass-per-build difference
+against a ~3-point board movement. Do NOT read a phase-start shift as
+corroboration: the r0484-bench start is not in the record, and the
+demo's replayer is VERTB-driven, not CPU-work-driven.
+
+artifacts in /tmp/claude-1000/-home-francesco-projects-Aminds/bb2d4b3e-4dd7-4fbc-bae5-1b9bacf30f9a/scratchpad/oq1run (worktrees included; git worktree prune after removing)
+
+[exited with code 0]
