@@ -1,6 +1,6 @@
 # Deterministic Temporal Parallelism — the architecture decision and the final report
 
-**DTP Research Release I (R0499), revision 4 — 2026-09-24** (revision 1
+**DTP Research Release I (R0499), revision 5 — 2026-09-24** (revision 1
 failed its blind review on eight blocking findings: R0491's mandatory
 three-way classification inverted, the brief's §8 E read as a class, the
 exactness proofs quoted without their conditions, the R0375 stage's speed
@@ -13,7 +13,13 @@ a DIFFERENT phase of the demo from the one that misses the criterion —
 and in that phase the measured decomposition puts the cost squarely where
 the candidates' work is. Three of revision 2's own repairs had also
 landed in one place and not in their mirrors, and the state file was
-never touched at all (DTP-9, a fourth time). Model in
+never touched at all (DTP-9, a fourth time). Revision 3 failed on one
+blocking finding, of the class the track's own DTP-6 exists to prevent:
+the deficit window's decomposition was a **pre-R0481** profile that this
+repository's own later measurement supersedes (R0485 §6 profiles the
+identical frames after R0484), and revision 4 replaced it. Revision 5
+applies attempt 4's PASS WITH CONDITIONS — six repairs in the prose and
+the registers, none of them to a figure, a citation or the Gate. Model in
 force: Opus 5 (1M context), recorded per Gate Model Policy rule 14; the
 Machine Timing design-phase pin is closed and does not apply.
 
@@ -37,10 +43,16 @@ Francesco's brief `docs/research/dtp/00_brief.md` §§5–24;
 `DETERMINISTIC_TEMPORAL_PARALLELISM_STATE.md` (§1's open questions, §4,
 §7, §8's DTP-1…DTP-10); `PLATFORM_INPUT_MILESTONE_STATE.md` (R-PERF1,
 R-PERF2, R-PERF3, R-AUD1, and the two benchmarks at `:219`);
-**`docs/research/2026-09-21_performance_evaluation.md`** — the only
-document in the record that decomposes the heavy phase's host time by
-subsystem, and the one the blind Gate 2's second attempt found this
-report arguing against without citing;
+**`docs/research/2026-09-21_performance_evaluation.md`** — whose
+**pre-R0481** decomposition revision 3 wrongly quoted (`:40–48`); its own
+addendum supersedes it (`:138–150`), and **R0485 §6 carries the
+post-R0484 profile of the same frames**
+(`temporal_model_inventory.md:264–285`), which is the decomposition this
+report uses. It is cited here because the blind Gate 2's second attempt
+found this report arguing against it without citing it — not because it
+is the only such decomposition in the record, which it is not
+(R0490 `:710–716` and `:786–792` carry the same 14.3 and 9.4 host
+points);
 `releases/R0489_Audio_Status_Window/docs/board_sitting_2026-09-23/step3_stage.txt`
 (DTP-10's second ladder); `Aminds_Bare-Metal_Multi-Core_Exec_v1.4.md`
 Sec. 13 (`:1217–1220`); ADR-0037 D5/C3, ADR-0046 D2, ADR-0048, ADR-0052
@@ -58,14 +70,40 @@ which is a limit of this report and not of the releases it points at —
 and (d) the chosen Gate is justified AND the stronger gates are refused
 on the record. It is validated by the blind Gate 2 review in
 `docs/gate2_blind_review.md`, whose first attempt found eight blocking
-defects in exactly those categories, and by the citation pass below.
+defects in exactly those categories and whose **fourth attempt returned
+PASS WITH CONDITIONS on revision 4** — seven repairs to prose and
+registers, none touching a figure, a citation or the Gate, applied as
+this revision — and by the citation pass below.
 
-**Citation pass (DTP-3, DTP-6, DTP-9), revision 2:** every section
+**Citation pass (DTP-3, DTP-6, DTP-9), revision 4:** every section
 locator and every line citation above re-read at its source on
-2026-09-24, after the blind review found five locators that did not carry
-their claim (R0492 §0's line range, R0491 §4.3, R0492 §3 vs R0490 §3,
-R0493 §2.2 vs §2.4, R0486 §3.2 vs §3.1) and one figure attributed to the
-wrong workload (the HAL's 8.3–9.1 %).
+2026-09-24. The pass was first run at revision 2, after the blind review
+found five locators that did not carry their claim (R0492 §0's line
+range, R0491 §4.3, R0492 §3 vs R0490 §3, R0493 §2.2 vs §2.4, R0486 §3.2
+vs §3.1) and one figure attributed to the wrong workload (the HAL's
+8.3–9.1 %). **Revisions 3 and 4 added six citations that pass could not
+have covered, and all six were re-read at source for this revision:**
+`PLATFORM_INPUT_MILESTONE_STATE.md:227`,
+`mc68000_temporal_analysis.md:330`,
+`temporal_model_inventory.md:264–285`,
+`2026-09-21_performance_evaluation.md:138–150`,
+`demo_capture_uart.txt:61–67` and `src/hal/rpi4/main.c:195`. DTP-3's
+trigger is an artifact submitted to review without a *current* citation
+pass recorded — a pass whose recorded date predates the citations it is
+claimed to cover fires it just as surely, which is why this block is
+re-dated rather than left standing. **Revision 5's own new citations were
+read at source before they were written**, not after: the slack map's
+seven locators (`0037:491–498` through R0493 `:117`; R0490 `:922` and
+`:966` with R0493 `:99` and `:296`; R0493 `:71` and `:181`; R0493
+`:79–86` resting on R0487 `:242`; R0490 `:746–749`; R0493 `:443–444`),
+the Reads block's four (`2026-09-21_performance_evaluation.md:40–48` and
+`:138–150`, R0490 `:710–716` and `:786–792`), `parallelism_candidates.md:95`
+in the Release Document, and `PLATFORM_INPUT_MILESTONE_STATE.md:214` and
+`:220–221` in the need limb. Two of the slack map's rows changed their
+stated source in the process — the ≥ 8 clocks is F-D2's beam race and not
+R0490 `:610`, and the presentation's field bounds the FLIP while the
+draw's slack is one line — which is why the pass is run before the
+review and not in answer to it.
 
 ---
 
@@ -153,13 +191,18 @@ is unresolved in a way no document in this track can resolve:
 **And the need, stated honestly, does not point at multicore.** Two
 things, in this order, because the first is easy to get wrong.
 
-**There IS a live criterion the machine currently misses.** Francesco set
-it: *"il nostro benchmark è il 100% fisso sulla demo e il 100% fisso dopo
-la scrittura su disco"* — the two benchmarks of 2026-09-21
+**There IS a live criterion the machine currently misses — one of the
+two, and precisely which one matters.** Francesco set them: *"il nostro
+benchmark è il 100% fisso sulla demo e il 100% fisso dopo la scrittura su
+disco"* — the two benchmarks of 2026-09-21
 (`PLATFORM_INPUT_MILESTONE_STATE.md:219`; verbatim at
-`docs/research/2026-09-21_performance_evaluation.md:6–7`). The real workload does not meet it —
-the full Kickstart workload with both sinks attached runs unpaced at
-**1.15× to 1.26×** [M, board, R-PERF1], and the demo's heaviest phase
+`docs/research/2026-09-21_performance_evaluation.md:6–7`). Of the two,
+**benchmark 1 is missed and benchmark 2 is met**: benchmark 2 holds after
+the write and dips only *during* the first commits — *"benchmark 2 holds
+AFTER the write and dips DURING it"*, and from the second commit on
+`ratio=100` at every status line through 16 commits
+(`PLATFORM_INPUT_MILESTONE_STATE.md:220–221`) [M, board]. Benchmark 1 is
+the one the machine misses: the demo's heaviest phase
 reads `ratio` **99 / 95 / 95 / 95** across t = 180–195 s with
 `bplcon0=$2000`, then **98** at t = 200 as the phase changes to `$6400`,
 and **118** / **105** at t = 205–210 (the 2026-09-24 capture on
@@ -190,6 +233,16 @@ not the deficit being repaid, either: it is the governor's unbounded
 catch-up, which **R-PERF2 records as a defect** — *"a real Amiga never
 does this"* — with ADR-0052 Amendment A2 proposed and unratified, owner
 Francesco.
+
+**And the margin is thin everywhere, which is a different statement from
+a miss.** The full Kickstart workload with both sinks attached runs
+unpaced at **1.15× to 1.26×** [M, board, R-PERF1]. That is headroom
+*above* real time, not a deficit: R-PERF1's own trigger sets the unpaced
+bar at 115 and records the minimum as "EXACTLY the RTF-3 criterion …
+with zero margin" (`PLATFORM_INPUT_MILESTONE_STATE.md:214`). This report
+quotes it as the thinness of the margin the benchmarks sit on, never as
+evidence that the criterion is missed — benchmark 1's `ratio` readings
+are that evidence, and they are the paragraph above.
 
 **Where that deficit's time actually goes.** The window is frames
 9250–10250, `bplcon0=$2000`, and this track's own **Release A** profiled
@@ -476,7 +529,19 @@ derivation points (architectural), and the sprites' and bitplane's
 parallelizability verdicts (execution)
 (`temporal_dependency_graph.md:262–267`; summarised at `:83–87`).
 
-**Slack map** — where useful slack exists:
+**Slack map** — where useful slack exists. It is an INDEX, per criterion
+(c), and each row's locator, re-read at source for revision 5: **Denise's
+64 µs** is ADR-0037's lifetime contract C3 read by R0493 `:117`
+(`0037:491–498`); the **blitter's ≥ 8 clocks** is F-D2's measured beam
+race, ≈ 2.26 µs (R0490 `:922`, `:966`; R0493 `:99`, `:296`); its **≈ 382
+clocks ≈ 108 µs** is R0493's derivation from ≈ 28.7 busy steps × 13.32
+CCK (`:71`, derived at `:181`) [D]; the **≈ 1.7 µs worst case after
+BLTSIZE** is R0493 `:79–86`, **mean-derived from R0487 `:242`'s one grant
+per 6.11 clocks and explicitly not a floor** — that release states the
+record holds no minimum inter-grant distance, so the true worst case is
+shorter and unrecorded; **audio's 64 clocks** is R0490 `:746–749`; and
+the **presentation's field** bounds the FLIP, not the draw, whose slack
+is one line (R0493 `:443–444`):
 
 | where | how much | who observes it |
 |---|---|---|

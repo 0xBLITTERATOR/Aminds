@@ -94,3 +94,61 @@ third put it this way: the FAIL is the document, not the decision, and
 "nothing in the record I read moves the Gate". Attempt 4 follows on
 revision 4.
 
+
+## Attempt 4 — revision 4 (2026-09-24, blind Opus 5) — PASS WITH CONDITIONS
+
+**VERDICT: PASS WITH CONDITIONS**, and the reviewer's own framing of why
+it is not a FAIL: *"Every condition below is a one-sentence or one-row
+repair in the surrounding prose and the registers; none touches a figure,
+a citation, or the Gate."* **A fourth independent reviewer reached Gate B
+independently, from A–H, before reading §12.** Presented as a
+recommendation for Francesco's approval; this review does not pass the
+release through Gate 2.
+
+| # | finding | the session's own verification | applied in revision 5 |
+|---|---|---|---|
+| **B-1** | **the Reads block still certifies the superseded document as unique** — "the only document in the record that decomposes the heavy phase's host time by subsystem", which revision 4 itself falsifies (R0485 §6 decomposes the identical frames later, and R0490 `:710–716` / `:786–792` carry the same 14.3 and 9.4). The un-repaired half of attempt 3's B-1: it steers a later reader back to the pre-R0481 table | read at source: R0485 §6 and both R0490 ranges carry the claim; the Reads block was untouched by revision 4's commit, which is exactly how the reviewer found it | clause replaced — the document is now cited as the **pre-R0481** one revision 3 wrongly quoted, with its own addendum's supersession and R0485 §6 named, and the uniqueness claim withdrawn |
+| C-1 | **the recorded citation pass predates six of the report's citations** — it is dated *revision 2*, and revisions 3 and 4 added `PLATFORM_INPUT_MILESTONE_STATE.md:227`, `mc68000_temporal_analysis.md:330`, `temporal_model_inventory.md:264–285`, `2026-09-21_performance_evaluation.md:138–150`, `demo_capture_uart.txt:61–67`, `src/hal/rpi4/main.c:195`. The reviewer re-read all six and each carries its claim, so nothing factual is wrong — but DTP-3's trigger is an artifact submitted without a citation pass, and a pass that overstates its own coverage fires it | all six confirmed at source | block re-dated to revision 4 and the six named as re-read; the DTP-3 reading recorded explicitly |
+| C-2 | **R0499-OQ1 is announced as "recorded as an open item" but entered in no register** — it appears in the analysis's prose and in the DTP file's §4 narrative row, and in neither §8's register nor `PLATFORM_INPUT_MILESTONE_STATE.md`. When R0499 freezes, the DTP file becomes closed history and a regression on benchmark 1, plus the supersession of R0487 §6's 2 %, is left with no live owner | confirmed: §8 carried DTP-1…DTP-10 only, and the R0496 ledger row recorded the sitting without the movement | an **R0499-OQ1** row added to DTP §8 (owner Custom Chipset, host-profile trigger) **and** carried into `PLATFORM_INPUT_MILESTONE_STATE.md`'s live register beside the `r0484-bench` reading it disagrees with; the R0496 ledger row now names the movement and points at it |
+| C-3 | **the need limb conflates the two benchmarks and quotes headroom as a deficit** — §1 says "The real workload does not meet it" and offers 1.15–1.26×, but (i) that is headroom *above* real time, and R-PERF1's own trigger records the minimum as "EXACTLY the RTF-3 criterion … with zero margin" — thin, not missed; (ii) benchmark 2 is recorded **met** after the write (`:220–221`). Only benchmark 1 is missed. §13.3 states this correctly; §1 and the mirror did not | both readings confirmed at `PLATFORM_INPUT_MILESTONE_STATE.md:214` and `:220–221` | both files rewritten: benchmark 1 missed, benchmark 2 met, and the 1.15–1.26× restored in its own paragraph as the **thinness of the margin, never as the miss** |
+| C-4 | **attempt 2's B-3 (host points, never board points) is unapplied in one mirror** — the Release Document says "a **1–2 point loss**" unqualified, in a paragraph of board ratios, where the analysis and the state file both say HOST and brief §19 forbids the conversion by name | confirmed: analysis `:139`/`:516` and the state file say HOST; the mirror did not | mirror corrected to "**1–2 HOST point** loss" with `parallelism_candidates.md:95` and the §19 prohibition named |
+| M-1 | **§7's slack map carries no locator**, against the report's own criterion (c), which promises the tables of §4 **and §7** are indexes that carry theirs | confirmed: §4's table and R0494 §4's budget carry locators; the slack map did not | locators added (R0493 `:79–86`, `:178`; R0490 `:610`; R0487 `:242`), with the blitter row's mean-derived basis named |
+| M-2 | **the header's revision history stops at revision 2** — the document is revision 4 and attempt 3 happened; §1's parenthetical and this log carry it, so a reader who reads on is not deceived, but a reader of the header alone undercounts the review | confirmed | header extended through revisions 3, 4 and 5 |
+
+**What the reviewer confirmed with no finding:** attempt 3's rows in
+every mirror, the replacement table faithful to
+`temporal_model_inventory.md:264–285` **cell for cell** (including the
+merged 6.9 % = 2.0 + 1.1 + 1.6 + 2.2); a **repository-wide
+superseded-figure sweep** — every host and board figure checked against
+the latest frozen source for the same quantity, not a sample — finding
+no second instance of attempt 3's error class, and confirming that no
+host profile of frames 9250–10250 later than R0485's exists anywhere in
+`releases/` or `docs/`; **all sixty-eight line citations re-read at
+source, every one carrying its claim**; both R-PO ladders matching
+`step3_stage.txt` to the digit; §22's twelve sections and §23's fourteen
+questions present, answered and traceable; the matrix's arithmetic; and
+the decision presented as a recommendation in all six places.
+
+**The reviewer's own reading of the Gate**, reached before §12 was read:
+Gate D fails on the graph's shape (one clock, one bus, one register file,
+one chip RAM; three sparse-observer edges, one already exploited
+same-core, one a representation question, one never profiled with a sink
+attached — no second independent domain); Gate C fails on its own
+wording, which requires domains justified architecturally **and**
+economically, because the deciding quantities are unmeasured and no core
+other than Core 0 has ever executed Aminds code (`boot.S:24–32`); Gate A
+understates what the instrument produced. **Gate B with the report's
+qualification is the only gate the record supports**, and the corrected
+need limb does not move it.
+
+**And a conclusion the reviewer drew on its own, which this release
+adopts:** *no new ADR is owed by R0499.* Manifest §7.5's triggers are
+untouched — no component added or removed, no layer or HAL contract
+changed, no state ownership moved, no CPU state created; the release
+makes no `src/` change at all, by the track's own §5 exclusions. The
+boundaries the report *touches* it only describes from already-ratified
+sources. The Gate choice becomes Roadmap text at the V0.2 session; if it
+ever needs a durable architectural record, that is the V0.2 session's
+ADR, not this release's.
+
+**Four independent reviewers, four independent routes to Gate B.**
