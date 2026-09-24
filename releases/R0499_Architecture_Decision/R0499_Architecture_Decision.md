@@ -1,11 +1,12 @@
 # R0499 — DTP Research Release I: the architecture decision and the final report
 
-**OPENED 2026-09-24**, the last release of the Deterministic Temporal
-Parallelism research track (Francesco's brief, `docs/research/dtp/00_brief.md`,
+**OPENED AND FROZEN 2026-09-24** — the last release of the Deterministic
+Temporal Parallelism research track, and with it **the track closes** (Francesco's brief, `docs/research/dtp/00_brief.md`,
 §17 letter I and §22). Releases A–H are frozen; this one **recommends** — the decision is
 Francesco's (Manifest §6.3; the brief's §1).
 
-Revision 11; ten blind Gate 2 attempts. **Eight FAIL (attempts 1, 2, 3, 5, 6, 7, 8 and 9)**, and
+**GATE 5 FROZEN at revision 11**, on Francesco's word of 2026-09-24 that
+the track's verifications are finished. Ten blind Gate 2 attempts. **Eight FAIL (attempts 1, 2, 3, 5, 6, 7, 8 and 9)**, and
 **attempts 4 and 10 PASS WITH CONDITIONS**; six of the ten were
 confirming reviews of an already-applied revision — **5 on six, 6 on
 three, 7 on three, 8 on four, 9 on four, and 10 PASS WITH CONDITIONS**, which is why the confirming pass exists: two

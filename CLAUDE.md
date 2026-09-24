@@ -38,11 +38,20 @@ Before any release work on this repository:
    are closed history kept for precedent (the campaign file also holds
    the full text of the live register the milestone files index).
    *Update this line when the active state file changes.*
-   **A research track runs BESIDE the active milestone since 2026-09-22:
-   `DETERMINISTIC_TEMPORAL_PARALLELISM_STATE.md`** (Francesco's brief,
-   preserved at `docs/research/dtp/00_brief.md`) — research only, no
-   `src/` changes, Roadmap untouched until he defines V0.2 with the
-   session at the track's end. Its releases are documents.
+   **The Deterministic Temporal Parallelism research track, which ran
+   beside the active milestone from 2026-09-22, CLOSED 2026-09-24**:
+   `DETERMINISTIC_TEMPORAL_PARALLELISM_STATE.md` is now closed history,
+   not a resumption point. All nine releases A–I (R0485–R0487, R0490–R0494,
+   R0499) are frozen. Its result: **the Amiga 500's temporal structure
+   does not contain a multicore architecture**, and the research
+   **recommends Gate B** — carry the temporal-ownership analysis forward,
+   do not pursue multicore execution — for Francesco's approval. No
+   `src/` change, no ADR, no Roadmap edit were made, per the track's own
+   terms. **One thing is still owed and it is Francesco's: the V0.2
+   Roadmap session**, with the three questions that file's closing
+   section names. Its brief stays at `docs/research/dtp/00_brief.md`; its
+   one live item, **R0499-OQ1**, was carried into the active milestone's
+   register.
 2. That file's own opening section names everything else to read
    (Manifest, Roadmap, ADRs, `CONCURRENT_RELEASE_PROTOCOL.md`) and how
    to resume. Follow it.
