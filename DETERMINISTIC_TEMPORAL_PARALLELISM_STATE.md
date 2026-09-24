@@ -51,11 +51,15 @@ the earlier reading. Its instrument is `tools/research/oq1_grant_cadence.sh`,
 its control `docs/research/oq1_control_2026-09-24.txt`; it needs no board
 sitting, only the Capricorn One ADF back on the host.
 
-**What is Francesco's, and the only reason this track is not simply
-done:** the three questions §1 collected for the V0.2 session — how the
-Roadmap should name research releases, where this milestone sits relative
-to Historical Validation, and what *"1.0× fixed on real software"*
-becomes as a Roadmap criterion.
+**The V0.2 session was held the same day and the track is now simply
+done.** Francesco's answers, in his words — *"1. non creiamo nessuna
+nuova milestone sulla roadmap; 2. non creiamo la milestone, saranno delle
+release di historical validation; 3. manteniamolo, valuteremo ulteriori
+ottimizzazioni"*: **no new Roadmap milestone**; the follow-on work is
+**releases inside the existing Historical Validation milestone**; and the
+**100 %-fixed benchmark stands unchanged**, with further optimisations
+evaluated against it. **The Roadmap is not edited and v1.5 remains
+current.** See §6.
 
 ---
 
@@ -137,7 +141,31 @@ the 68000 to another core, speculative execution, change to the timing model,
 change to historical behaviour, HAL redesign, or ADR change outside the
 decision process. **No `src/` file changes under this track.**
 
-## 6. DRAFT Roadmap milestone text — for the V0.2 discussion, NOT applied
+## 6. DRAFT Roadmap milestone text — **REJECTED by Francesco, 2026-09-24, and never applied**
+
+**The V0.2 session was held on 2026-09-24 and its three questions are
+answered. The draft below is retained only as the proposal that was put
+and declined; it is NOT Roadmap text and never became any.** Francesco:
+*"1. non creiamo nessuna nuova milestone sulla roadmap; 2. non creiamo la
+milestone, saranno delle release di historical validation; 3.
+manteniamolo, valuteremo ulteriori ottimizzazioni."*
+
+- **(1) and (2): no new Roadmap milestone, for this track or out of it.**
+  The follow-on work — anything Gate B's temporal-ownership analysis
+  earns — is taken as **releases inside the existing Historical
+  Validation milestone** (Roadmap v1.5 §"Historical Validation",
+  `Aminds_Strategic_Roadmap_v1.5.md:573`). The milestone set does not
+  grow; the work lands as releases within it. **The Roadmap is therefore
+  NOT edited, and v1.5 remains current.**
+- **(3) The benchmark stands as it is.** *"Il 100 % fisso sulla demo e il
+  100 % fisso dopo la scrittura su disco"* is kept unchanged as the
+  criterion, and further optimisations will be evaluated against it
+  rather than the criterion being softened to fit what the machine does
+  today. Benchmark 1 is still missed at the demo's heavy phase and
+  benchmark 2 is met after the write; that is the standing position, not
+  a reason to restate the bar.
+
+*(Retained below: the text as proposed.)*
 
 > ## Deterministic Temporal Parallelism (research milestone)
 > Determine whether, and to what extent, the temporal structure of the
@@ -150,10 +178,8 @@ decision process. **No `src/` file changes under this track.**
 > evidence requirements, and a frozen artifact. A negative result is a valid
 > result.
 
-Open questions for that discussion, collected as the track runs: (1) how the
-Roadmap should name research releases (§1 above); (2) where this milestone sits
-relative to Historical Validation; (3) what "1.0× fixed on real software" — the
-benchmark Francesco set on 2026-09-21 — becomes as a Roadmap criterion.
+The three open questions this section collected are **all answered above,
+2026-09-24**. Nothing in this track remains open to Francesco.
 
 ## 7. Ledger
 

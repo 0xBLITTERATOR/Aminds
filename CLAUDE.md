@@ -47,11 +47,14 @@ Before any release work on this repository:
    **recommends Gate B** — carry the temporal-ownership analysis forward,
    do not pursue multicore execution — for Francesco's approval. No
    `src/` change, no ADR, no Roadmap edit were made, per the track's own
-   terms. **One thing is still owed and it is Francesco's: the V0.2
-   Roadmap session**, with the three questions that file's closing
-   section names. Its brief stays at `docs/research/dtp/00_brief.md`; its
-   one live item, **R0499-OQ1**, was carried into the active milestone's
-   register.
+   terms — and **the V0.2 Roadmap session was held the same day, so
+   nothing is owed**: Francesco decided **no new Roadmap milestone**, the
+   follow-on work becomes **releases inside the existing Historical
+   Validation milestone**, and the 100 %-fixed benchmark **stands
+   unchanged** with further optimisations evaluated against it.
+   **The Roadmap is therefore NOT edited and v1.5 remains current.** Its
+   brief stays at `docs/research/dtp/00_brief.md`; its one live item,
+   **R0499-OQ1**, was carried into the active milestone's register.
 2. That file's own opening section names everything else to read
    (Manifest, Roadmap, ADRs, `CONCURRENT_RELEASE_PROTOCOL.md`) and how
    to resume. Follow it.
