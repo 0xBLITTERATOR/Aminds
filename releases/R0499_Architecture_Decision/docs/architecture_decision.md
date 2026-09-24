@@ -1,6 +1,6 @@
 # Deterministic Temporal Parallelism — the architecture decision and the final report
 
-**DTP Research Release I (R0499), revision 3 — 2026-09-24** (revision 1
+**DTP Research Release I (R0499), revision 4 — 2026-09-24** (revision 1
 failed its blind review on eight blocking findings: R0491's mandatory
 three-way classification inverted, the brief's §8 E read as a class, the
 exactness proofs quoted without their conditions, the R0375 stage's speed
@@ -162,8 +162,27 @@ the full Kickstart workload with both sinks attached runs unpaced at
 **1.15× to 1.26×** [M, board, R-PERF1], and the demo's heaviest phase
 reads `ratio` **99 / 95 / 95 / 95** across t = 180–195 s with
 `bplcon0=$2000`, then **98** at t = 200 as the phase changes to `$6400`,
-and **118** / **105** at t = 205–210 (the 2026-09-24 capture,
-`demo_capture_uart.txt:61–67`). *(This report does not quote the R0375
+and **118** / **105** at t = 205–210 (the 2026-09-24 capture on
+`r0496-bench` [M, board],
+`releases/R0496_Blitter_Nasty_Unit/docs/board_sitting_2026-09-24/demo_capture_uart.txt:61–67`).
+
+**Two board readings of the same frames disagree, and this report does not
+resolve it.** On `r0484-bench`, 2026-09-22, the same phase read **100 /
+98 / 98 / 98** [M, board] (`PLATFORM_INPUT_MILESTONE_STATE.md:227`), and
+**R0487 §6 states benchmark 1's remaining margin as 2 %** on that basis
+(`mc68000_temporal_analysis.md:330`) — a frozen release of this track.
+The 2026-09-24 reading is taken as current (DTP-5: the later capture, on
+the later image), which makes the margin ≈ 5 % and **supersedes R0487's
+2 % wherever this report relies on it**. The three-point movement between
+the two images is **unexplained and is recorded as an open item**:
+**R0499-OQ1**, owner Custom Chipset. A hypothesis worth testing first,
+recorded as a hypothesis and not a finding: R0496 changed the blitter's
+nasty-off yield so the 68000 obtains a slot every ≈ 5 colour clocks
+instead of every 8 against a busy blit, which makes the guest execute
+more instructions per frame in exactly this blit-heavy phase — host time
+the model must pay. Trigger: a host profile of frames 9250–10250 before
+and after `b4145f57` on the same guest workload, which costs no board
+sitting. *(This report does not quote the R0375
 stage's 3.2–3.3×: R-PERF1 forbids it in writing — "Do NOT quote 3.19x as
 the machine's speed — it is one stage's micro-workload", owner Francesco
 — and it would make the need look settled when it is not.)* The 118 is
@@ -172,33 +191,57 @@ catch-up, which **R-PERF2 records as a defect** — *"a real Amiga never
 does this"* — with ADR-0052 Amendment A2 proposed and unratified, owner
 Francesco.
 
-**Where that deficit's time actually goes — and it is NOT the CPU.** The
-window is frames 9250–10250, `bplcon0=$2000`, which the 2026-09-21
-evaluation measured at board `ratio` 87–89 before R0481/R0484
-(`docs/research/2026-09-21_performance_evaluation.md:22`) and whose host
-decomposition it prints (`:40–48`) [M, host, gprof, that window]:
-**Paula audio ≈ 24 %, Denise ≈ 21 %, the blitter ≈ 14 %**, bitplane DMA
-≈ 6 %, the chipset frame ≈ 7 %, serial ≈ 3 % — and **the 68000 itself
-"barely visible"**, which R0487 corroborates at ≤ 10.5 % of host time
-(`mc68000_temporal_analysis.md:325`) and R0485 E5 again.
+**Where that deficit's time actually goes.** The window is frames
+9250–10250, `bplcon0=$2000`, and this track's own **Release A** profiled
+exactly those frames after R0484 — four merged passes, 1,432 samples
+(`temporal_model_inventory.md:264–285`) [M, host, post-R0484]:
 
-*(An earlier revision argued here that the dominant cost is a tight
-register-polling loop and that multicore therefore cannot help. That is
-**R-PERF3's finding for R-PERF3's window** — t = 315–500 s, the `$4400`
-raster-wait phase at `ratio` 96–97 — and it is not this window. The blind
-Gate 2 caught the substitution; what follows is what the record supports.)*
+| subsystem, frames 9250–10250 | share of sampled host time |
+|---|---|
+| **Denise** | **27.3 %** |
+| **blitter** | **14.3 %** |
+| bitplane DMA | 11.2 % |
+| the 68000 side (an upper bound — the group includes accessors the DMA engines also call) | ≤ 10.5 % |
+| **Paula audio** (four live channels) | **9.4 %** |
+| `am_chipset_tick` + `derive_ipl` | 8.8 % |
+| `enter_one_cck` + timing | 7.4 % |
+| disk (drive idle) | 4.1 % |
+| Copper, sprite DMA, serial, CIA, everything else | 6.9 % |
 
-**So the deficit DOES lie where the candidates' work lives, and Gate C is
-refused on economics rather than on the absence of a target.** The largest
-single share in that window is **audio**, which R0493 ranks **last** of
-the three worker candidates and whose deferrable mass is bounded only from
-above — under 4.7 host points [I] — because its mix has never been
-executed in a profiled run (`run_guest_perf.c` attaches no sink,
-`parallelism_candidates.md:103–112`). The second and third are Denise,
-already exploited same-core, and the blitter, whose expected case would
-cover the deficit and whose **worst case is a loss**, with a join nobody
-has measured. The reason not to take Gate C is therefore precisely §12's:
-it would be choosing an architecture on an estimate.
+*(Two earlier revisions argued this limb wrongly, and the blind Gate 2
+caught both. Revision 2 argued from **R-PERF3's** polling loop, whose
+window is t = 315–500 s — the `$4400` raster-wait phase at `ratio` 96–97
+— and not this one. Revision 3 then quoted the **pre-R0481** table from
+`docs/research/2026-09-21_performance_evaluation.md:40–48`, which that
+same document supersedes in its own addendum (`:138–150`: after R0481,
+Paula falls to ≈ 4 %) and which R0485 §6 replaces for these exact frames.
+The giveaway was internal: this report bounds audio's deferrable mass at
+"under 4.7 host points", which is half of **9.4**, not of 24. Brief §20
+forbids exactly this — do not quote an older figure when the repository
+holds a later frozen measurement — and DTP-6 exists for it.)*
+
+**So the deficit lies where the candidates' work is, and Gate C is refused
+on economics rather than on the absence of a target — and the corrected
+profile refuses it more cleanly than the wrong one did:**
+
+- the **largest** term is **Denise, 27.3 %**, which ADR-0054 and R0484
+  already attacked **same-core**; its cross-core form is "Denise beyond
+  the line", which R0493 classes a **representation question and does not
+  recommend**;
+- the **second**, the **blitter at 14.3 %**, is the best-supported
+  candidate — its per-slot symbols are 11.3–11.6 of those points, its
+  expected case would cover the deficit, and its **worst case is a loss**
+  against a join nobody has measured;
+- **bitplane DMA (11.2 %)** and **the 68000 side (≤ 10.5 %)** are
+  **Class A** and immovable;
+- **audio (9.4 %)** is third among the candidates and R0493 ranks it
+  **last**, its deferrable mass bounded only from above — under 4.7 host
+  points [I] — because its mix has never been executed in a profiled run
+  (`run_guest_perf.c` attaches no sink,
+  `parallelism_candidates.md:103–112`).
+
+The reason not to take Gate C is therefore precisely §12's: it would be
+choosing an architecture on an estimate.
 
 **The decision this research RECOMMENDS is Gate B** (§12) — for
 Francesco's approval, not settled here — with Gate C named as reachable
@@ -304,8 +347,10 @@ reproduced here**: they are carried per participant in R0490 §3 at the
 lines above, and this report points at them rather than copying ninety
 cells it did not derive. Six participants the brief's §7 lists are not
 rows above and live in R0490 §3 and R0492 §2.1: the memory system, the
-bus and arbitration, interrupts, the serial port, input, and the register
-paths.
+bus and arbitration, interrupts, **Agnus** (the beam counters, the DMA
+grid and arbitration — R0490 §3.1, R0485 §7.3), input, and the register
+paths. (The serial port IS in the table, in row 7 with the CIAs and the
+disk.)
 
 ---
 
@@ -369,8 +414,8 @@ attempts). The three-way classification the brief demands:
 - **ARM64 / Raspberry Pi 4 execution constraints** — the brief's fourth
   class, and the one this report can say least about because no second
   core has ever run. R0491 §4.4 (`hal_execution_boundary.md:663–738`)
-  carries them: one `am_machine_t` of 1,333,048 bytes (1,333,128 since
-  R0498), per-core L1, a shared L2 and DRAM, and the GPU and the DMA
+  carries them: one `am_machine_t` of 1,333,048 bytes (**1,333,128** since R0498 —
+  `src/hal/rpi4/main.c:195`'s static assertion), per-core L1, a shared L2 and DRAM, and the GPU and the DMA
   engines as further agents on that same DRAM — so a second core's working
   set and a worker's hand-off buffers would contend for L2 and memory
   bandwidth with the framebuffer's own traffic. **None of it is
@@ -392,10 +437,12 @@ candidate's expected gain.
 **Both ladders, as DTP-10 obliges this release** (owner: Release I, quotes
 both): R0467's capture of 2026-09-17, which R0491, R0492 and R0493 cost
 with — none 135 ×4, +hook 135, +fb 129, +fb+audio 126, capacity 123,
-paced 100, i.e. the platform's parts 6 / 3 / 3 = **12 of 135, 8.9 %**; and
+paced 100 [M, board, R0467's after-capture, 2026-09-17], i.e. the
+platform's parts 6 / 3 / 3 = **12 of 135, 8.9 %**; and
 Francesco's of 2026-09-23 (`releases/R0489_Audio_Status_Window/docs/board_sitting_2026-09-23/step3_stage.txt`, image `r0490-stage`) — none
-146, +hook 146, +fb 139, +fb+audio 135, capacity 132, paced 100, i.e.
-7 / 4 / 3 = **14 of 146, 9.6 %** (R0481 and R0484 landed between them).
+146, +hook 146, +fb 139, +fb+audio 135, capacity 132, paced 100
+[M, board, `r0490-stage`, 2026-09-23], i.e. 7 / 4 / 3 = **14 of 146,
+9.6 %** (R0481 and R0484 landed between them).
 **Every verdict in this report stands on either: the shares moved by less
 than one point.**
 
@@ -615,7 +662,9 @@ and would throw away the instrument.
 
 **Why Gate C was rejected — and the exact condition under which it is
 reached.** Gate C requires domains that are architecturally *and
-economically* justified. Architecturally, two are: H proved them exact.
+economically* justified. Architecturally, two are — H proved them exact, the blitter's
+conditionally on R0490's untested same-core argument and the presentation
+worker's on three platform properties rather than on I1–I3.
 Economically, none is, and the gap is nameable rather than vague:
 
 | what is missing | needs a released core? | who can supply it |

@@ -66,3 +66,31 @@ that you would be choosing an architecture on an estimate**, which is what
 
 Attempt 3 follows on revision 3.
 
+## Attempt 3 — revision 3 (2026-09-24, blind Opus 5) — FAIL
+
+One blocking, two conditional, three minor — and **a third reviewer
+reaching Gate B independently**. Attempt 2's rows were confirmed applied
+in **every** mirror this time, the state file included (B-4's recurrence
+closed).
+
+| # | finding | the session's own verification | applied in revision 4 |
+|---|---|---|---|
+| **B-1** | **the deficit window's decomposition is a SUPERSEDED profile.** The table quoted (audio ≈ 24 %) is pre-R0481; the same document supersedes it in its own addendum, and **R0485 §6 — the first entry in this report's own Reads block — carries the post-R0484 profile of the identical frames**: Denise 27.3 %, blitter 14.3 %, bitplane 11.2 %, 68000 ≤ 10.5 %, **Paula audio 9.4 %** | **confirmed**: `2026-09-21_performance_evaluation.md:138–150` ("after R0481 Paula is down to ~4 %") and `temporal_model_inventory.md:264–285` (frames 9250–10250, four passes, 1,432 samples). The internal giveaway the session missed: this report bounds audio's deferrable mass at "under 4.7 host points", which is half of **9.4**, not of 24 | the table replaced and the limb rewritten a **third** time — and it refuses Gate C more cleanly: the largest term is **Denise**, already exploited same-core and declined cross-core on a representation ground; the blitter is second with a negative worst case; audio is **fifth**, ranked last. Brief §20 and DTP-6 named as what this violated |
+| C-1 | the deficit's size (≈ 5 %) contradicts a frozen release of this track: `r0484-bench` read 100/98/98/98 on 2026-09-22 and R0487 §6 puts the margin at **2 %** on that basis | both read at source | both readings named; the later taken as current per DTP-5; R0487's 2 % marked superseded where relied on; the movement recorded as **R0499-OQ1** with an owner, and a host-side hypothesis to test first (R0496's larger CPU slot share in this blit-heavy phase) at no board cost |
+| C-2 | §4's coverage sentence lists "the serial port" as a missing row — it is in the table — while **Agnus** is in neither the table nor the list | read | Agnus named with its locators; the serial port's row pointed at |
+| M-1 | §12 drops the exactness conditions at the one place the decision is made | read | added |
+| M-2 | the board readings and both ladders carry no evidence class, against the report's own criterion (c) | read | tagged |
+| M-3 | 1,333,128 without a locator | `main.c:195` | added |
+
+**What the reviewer confirmed with no finding:** all of attempt 2's rows
+in all three mirrors; all forty-one line citations re-read at source with
+none failing to carry its claim; both ladders matching `step3_stage.txt`
+to the digit; §22's twelve sections and §23's fourteen questions present,
+answered and traceable; the ARM64/Pi 4 class faithful to R0491 §4.4; and
+the decision presented as a recommendation throughout.
+
+**Three independent reviewers, three independent routes to Gate B.** The
+third put it this way: the FAIL is the document, not the decision, and
+"nothing in the record I read moves the Gate". Attempt 4 follows on
+revision 4.
+

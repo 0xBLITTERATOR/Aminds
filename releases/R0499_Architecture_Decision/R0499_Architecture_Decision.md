@@ -4,6 +4,9 @@
 Parallelism research track (Francesco's brief, `docs/research/dtp/00_brief.md`,
 §17 letter I and §22). Releases A–H are frozen; this one **recommends** — the decision is
 Francesco's (Manifest §6.3; the brief's §1).
+
+Revision 4; three blind Gate 2 attempts, each FAIL on the document and
+each reaching **Gate B independently on the record**.
 **No `src/` change, no ADR, no Roadmap edit** — the track's terms, and
 this release keeps them.
 
@@ -75,17 +78,22 @@ machine misses — Francesco's two benchmarks of 2026-09-21, *"il 100%
 fisso sulla demo e il 100% fisso dopo la scrittura su disco"* — against a
 real workload that runs unpaced at 1.15–1.26× [M, board, R-PERF1] and a
 heavy phase reading `ratio` 95. **And the deficit lies where the
-candidates' work is**: in that window (frames 9250–10250, `bplcon0=$2000`)
-the measured host decomposition is **audio ≈ 24 %, Denise ≈ 21 %, the
-blitter ≈ 14 %, the 68000 barely visible**
-(`docs/research/2026-09-21_performance_evaluation.md:40–48`). So Gate C is
-refused **on economics, not on the absence of a target** — the largest
-share belongs to the candidate ranked last and never profiled with a sink
-attached, and the blitter's worst case is a loss with a join nobody has
-measured. *(Revisions 1 and 2 argued this limb wrongly — first from the
-R0375 stage's speed, which R-PERF1 forbids quoting, then from R-PERF3's
-polling loop, which is a different phase of the demo. The blind Gate 2
-caught both.)*
+candidates' work is**: for that window (frames 9250–10250,
+`bplcon0=$2000`) this track's own Release A profiled the identical frames
+after R0484 — **Denise 27.3 %, the blitter 14.3 %, bitplane DMA 11.2 %,
+the 68000 side ≤ 10.5 %, Paula audio 9.4 %**
+(`temporal_model_inventory.md:264–285`) [M, host]. So Gate C is refused
+**on economics, not on the absence of a target**, and the corrected
+profile refuses it more cleanly: the largest term is **Denise**, already
+attacked same-core, whose cross-core form R0493 classes a representation
+question and does not recommend; the second is the **blitter**, whose
+worst case is a loss with a join nobody has measured; bitplane DMA and
+the 68000 side are Class A and immovable; **audio is fifth**, and R0493
+ranks it last. *(Three revisions argued this limb wrongly and the blind
+Gate 2 caught each: the R0375 stage's speed, which R-PERF1 forbids
+quoting; then R-PERF3's polling loop, which is a different phase; then a
+pre-R0481 profile that the repository's own later measurement
+supersedes.)*
 
 ## Gate 2 — blind review
 
