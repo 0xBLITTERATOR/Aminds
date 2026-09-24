@@ -4012,6 +4012,13 @@ typedef struct am_chipset_audio_output {
  * changed as a Platform Output parameter alone. `am_bus.c` taps on it and
  * `am_chipset.c` asserts the rate it derived the coefficients at against
  * it, which is what keeps the two from drifting apart silently (Sec 16.3).
+ *
+ * TWO HAL CONSTANTS DERIVE THE SAME NUMBER and must move with it:
+ * AM_AUDIO_RPI4_TAP_HZ_X100 (src/hal/rpi4/am_audio_rpi4.c) and the rate
+ * main.c prints beside it. They are CONSUMERS of this cadence, not
+ * second definitions of it, and the static assertion breaks the build
+ * before either can drift - but a developer changing the cadence should
+ * be pointed at them, which is what this paragraph is for.
  */
 #define AM_CHIPSET_AUD_OUTPUT_CADENCE_CCK 64u
 
@@ -4030,8 +4037,10 @@ typedef struct am_chipset_audio_output {
  * A2000 profile). The network is always in circuit.
  *
  * The filtered pair OVERSHOOTS the raw mix's +-16,384 (ADR-0046 D2's C1):
- * a five-pole step peaks at about +-18,600, still inside int16 and
- * deliberately not clamped - an analog network overshoots too.
+ * a five-pole step peaks at about +-18,600 and the cascade's l1 bound is
+ * +-23,358, both inside int16. It is NOT clamped to the raw mix's bound -
+ * an analog network overshoots too - and the int16 saturation in the
+ * implementation is a defensive guard the l1 bound shows cannot fire.
  */
 am_status_t am_chipset_audio_filter(am_chipset_t *chipset,
                                     int16_t in_left, int16_t in_right,

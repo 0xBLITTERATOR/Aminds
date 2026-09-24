@@ -406,7 +406,15 @@ if [ "$CHECK6_FAIL" -eq 0 ]; then
 fi
 
 # ---------------------------------------------------------------------
-# CHECK (7) - THE OUTPUT STAGE'S ONE MUTATOR (R0498, ADR-0045 A1).
+# CHECK (8) - THE OUTPUT STAGE'S ONE MUTATOR (R0498, ADR-0045 A1).
+#
+# NUMBERED (8) AND NOT (7), and the variable is CHECK8_FAIL, because (7)
+# and CHECK7_FAIL are the ADR-0024 A1.2.2 interrupt-acknowledge guard's
+# below. The first draft of this check reused both: a mutation test showed
+# the interrupt-acknowledge section then printing its header and NOTHING
+# else - no PASS, no FAIL - because its own gate had already been set. A
+# guard that silences another guard is worse than no guard (blind Gate 2
+# attempt 3, C-4).
 #
 # check (6) guards the PURE accessor's single call site. A1 added a
 # MUTATING sibling, am_chipset_audio_filter, whose correctness depends on
@@ -420,7 +428,7 @@ fi
 # am_chipset.c is excluded as the defining TU, for check (6)'s own reason.
 echo ""
 echo "=== Checking audio output stage discipline (ADR-0045 A1) ==="
-CHECK7_FAIL=0
+CHECK8_FAIL=0
 for tu in src/machine/*.c; do
     case "$tu" in
         src/machine/am_bus.c) continue ;;      # the one licensed caller - A1.D1
@@ -433,13 +441,17 @@ for tu in src/machine/*.c; do
         echo "         output stage must be advanced from ONE site, am_bus.c's"
         echo "         cadence, or it steps twice for one colour clock (ADR-0045 A1)"
         FAIL=1
-        CHECK7_FAIL=1
+        CHECK8_FAIL=1
     fi
 done
-if [ "$CHECK7_FAIL" -eq 0 ]; then
+if [ "$CHECK8_FAIL" -eq 0 ]; then
     bus_code=$("$STRIP_CC" -fpreprocessed -dD -E src/machine/am_bus.c 2>/dev/null)
-    if printf '%s\n' "$bus_code" \
-            | grep -cE 'am_chipset_audio_filter[[:space:]]*\(' | grep -qx 1; then
+    # COUNT CALLS, NOT LINES: `grep -c` counts matching lines, so two calls
+    # on one line - the exact double step this check exists for - would
+    # have passed it (attempt 3, M-1).
+    n_filter=$(printf '%s\n' "$bus_code" \
+            | grep -oE 'am_chipset_audio_filter[[:space:]]*\(' | wc -l)
+    if [ "$n_filter" -eq 1 ]; then
         echo "  [PASS] am_chipset_audio_filter is called from am_bus.c EXACTLY ONCE"
         echo "         and from nowhere else in src/machine/ - the output stage"
         echo "         advances once per cadence tick (ADR-0045 A1, R0498)"

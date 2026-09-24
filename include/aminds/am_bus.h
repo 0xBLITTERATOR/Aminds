@@ -555,9 +555,16 @@ typedef struct am_bus {
      * hook's reason: a platform that has wired its audio device keeps it
      * wired through a machine reset.
      *
-     * WHAT IT COSTS OFF-PATH: one predictable NULL compare in enter_one_cck
-     * per colour clock, beside the display hook's - it touches no machine
-     * state, which is what keeps off-by-default bit-identical.
+     * WHAT IT COSTS OFF-PATH, SINCE ADR-0045 A1 (R0498): more than the one
+     * predictable NULL compare it used to be. The mix and the machine's
+     * audio output stage now run on the tap's cadence WHETHER OR NOT a
+     * sink is attached - an A500 carries that network whatever it is
+     * plugged into, and the machine's state may not depend on who is
+     * listening - and only the sink CALL is behind the NULL compare. What
+     * that keeps is the property that mattered: attached and unattached
+     * runs are bit-identical in machine state, now of MORE of the machine
+     * than before. The cost is R0498's Gate 4 obligation to read the R-PO
+     * ladder once on the board (ADR-0052's busy+output >= 1.15x).
      *
      * THE TAP IS STATELESS (ADR-0046 D2/C2). It fires on the predicate
      * `timing->cck % 64 == 0`, a property of the master clock the bus
@@ -804,8 +811,12 @@ am_status_t am_bus_display_detach(am_bus_t *bus);
  * R0438 (ADR-0046 D2) - attach a HAL audio sink. `sink` must outlive the
  * attachment; nothing is copied. From this point the bus calls
  * sink->on_sample with ONE MIXED STEREO SAMPLE at the per-CCK tap rate
- * (timing->cck % 64 == 0, on a successful tick), the four channels summed
- * by am_chipset_audio_output's own side map (0,3 = LEFT; 1,2 = RIGHT).
+ * (timing->cck % AM_CHIPSET_AUD_OUTPUT_CADENCE_CCK == 0, on a successful
+ * tick), the four channels summed by am_chipset_audio_output's own side
+ * map (0,3 = LEFT; 1,2 = RIGHT) AND THEN PUT THROUGH THE MACHINE'S AUDIO
+ * OUTPUT STAGE (ADR-0045 A1.D1, R0498): what the sink receives is the
+ * filtered pair, whose bound is +-23,358 rather than the mix's
+ * +-16,384.
  * Attaching NULL is exactly am_bus_audio_detach.
  *
  * The ordinary caller is am_machine_attach_audio_sink (the E3 wiring site,

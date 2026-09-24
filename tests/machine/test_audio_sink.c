@@ -376,7 +376,11 @@ static void test_off_by_default_bit_identity(void)
     CHECK(k->count > 0u, "*** the sink actually fired during the drive");
     CHECK(machine_state_equal(a, b),
           "*** the chipset/cpu/timing state is BYTE-IDENTICAL with and without "
-          "the sink - the tap reads the representation and mutates nothing (D2)");
+          "the sink - and since ADR-0045 A1 that holds because the machine's "
+          "audio output stage advances in BOTH, not because nothing is "
+          "mutated: only the sink CALL is behind the NULL guard, so the "
+          "machine's state does not depend on who is listening (D2 as "
+          "annotated)");
 
     (void)am_machine_shutdown(a);
     (void)am_machine_shutdown(b);

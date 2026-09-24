@@ -149,7 +149,7 @@ int main(void)
         y = step_once(&g_a, in, in, &yr);
         if (y == in && i > 4u) { ok = 0; }  /* a bypass would pass it through */
     }
-    CHECK(ok, "*** 4. with the LED DIM a 24,000-peak square wave does NOT come out "
+    CHECK(ok, "*** 4. with the LED DIM a +-12,000 square wave does NOT come out "
               "sample for sample: the reference machine is an EARLY A500, where "
               "node00EE's bypass control bit - \"In A2000's with 2 layer "
               "motherboards and later A500 models\" - does not exist, so the "

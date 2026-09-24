@@ -82,8 +82,6 @@ suspects (A) and (B) at the source.
 > frequencies. Figure 5-5 shows a frequency domain plot of the
 > **anti-aliasing low-pass filter used in the system**."
 
-and the figure itself, transcribed from the mirror:
-
 the figure itself, transcribed whole from the mirror (the row count is
 what §3b argues from, so it is not abridged here):
 
@@ -220,7 +218,9 @@ the 2026-09-11 admission, and admitted here only for what Francesco
 heard: the same demo is *less* crackly there. That is consistent with an
 output filter and with nothing else the record can name; it decides
 nothing, and no Amiberry/WinUAE source is cited for a filter shape in this
-record. Under §6.4 the shape comes from Figure 5-5 or it is not asserted.
+record. Under §6.4 the shape is not asserted from a source at all: the corpus
+bears a knee and a cut-off (§3b) and states no order, so the order is
+convention **C-AU2**, chosen by ear.
 
 ## 6. Disposition
 

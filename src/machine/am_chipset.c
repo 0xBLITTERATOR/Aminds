@@ -9765,8 +9765,11 @@ am_status_t am_chipset_display_line(const am_chipset_t *chipset,
  * 1 kHz, -0.02 at 3 kHz, -0.40 at 4 kHz ("becomes active around 4 KHz"),
  * -3.01 at 5 kHz ("passes all frequences below about 5kHz"), -15.91 at
  * 7 kHz ("you cannot clearly hear frequencies higher than 7 KHz"),
- * -33.96 at 10 kHz (the figure's -30 dB). Every one of the manual's four
- * statements about this filter is met by the same coefficients.
+ * and -33.96 at 10 kHz. Each of the manual's THREE statements about this
+ * filter - the 4 kHz knee, the "below about 5kHz" caption and the 7 kHz
+ * cut-off - is met by the same coefficients. The figure states no order
+ * and no slope, so nothing here is derived from it: the order is C-AU2
+ * (above), and there is no fourth statement to meet.
  *
  * FIXED POINT (A1.D4). Coefficients Q30 - the largest, |a1| = 1.447,
  * scales to 1.55e9, inside int32 - state and signal Q12, products
@@ -9894,6 +9897,11 @@ am_status_t am_chipset_audio_filter(am_chipset_t *chipset,
         chipset->aud_flt_op[side][1] = y;
 
         y = (y + (1 << (AUD_FLT_SHIFT - 1))) >> AUD_FLT_SHIFT;
+        /* A DEFENSIVE SATURATION THAT CANNOT FIRE, and the bound is why:
+         * the cascade's l1 gain is 1.4257, so a mix inside D2/C1's
+         * +-16,384 cannot exceed +-23,358. It is kept because "cannot" is
+         * an arithmetic claim about a coefficient set, and the set is
+         * C-AU2's - a future order would have to re-derive it. */
         if (y > 32767) { y = 32767; }
         if (y < -32768) { y = -32768; }
         out[side] = (int16_t)y;

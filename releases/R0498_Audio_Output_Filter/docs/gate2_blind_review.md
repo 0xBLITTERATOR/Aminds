@@ -82,3 +82,36 @@ amendment is correct.**
 
 Attempt 3 follows.
 
+## Attempt 3 — after attempt 2's repairs (2026-09-24, blind Opus 5) — FAIL
+
+Everything the reviewer re-derived, re-measured or mutation-tested came
+out sound for the third independent time; the FAIL is two surviving
+§6.4 misattributions of the refuted figure reading, plus a defect the
+session itself had introduced.
+
+| # | finding | verified | applied |
+|---|---|---|---|
+| B-1 | A1.1 item 1 still said *"Figure 5-5 gives its response — flat to about 5 kHz, −30 dB by about 10 kHz"*, contradicting A1.D2 forty lines below | read | replaced with the caption and the three sourced statements; the order pointed at C-AU2 |
+| B-2 | the shipped comment's closing sentence still paired 10 kHz with the figure's −30 dB and counted it among "the manual's FOUR statements" — and it is arithmetically impossible on the comment's own reading | read | "three statements", the parenthetical deleted, "nothing here is derived from the figure" |
+| C-1 | the record's §5 still said *"the shape comes from Figure 5-5 or it is not asserted"* | read | the shape is C-AU2, not a source |
+| C-2 | `am_audio_sink.h`, `am_bus.h`'s attach contract and `am_bus.h`'s off-path cost still published the pre-A1 contract and the ±16,384 bound | read; the ℓ¹ bound ±23,358 recomputed | all three annotated in place |
+| C-3 | A1.5's file list was still short: the struct grew, so `main.c`, `mmu.h` and `test_disk_drive.c` changed too | read | added, with ADR-0054 D5 as the reason |
+| **C-4** | **the new check reused `CHECK7_FAIL` and the number (7), which the ADR-0024 interrupt-acknowledge guard already owns — mutation-tested, the audio check FAILs and the interrupt guard then prints its header and NOTHING** | **reproduced** | renumbered **(8)**, `CHECK8_FAIL`, with the reason in the header comment |
+| C-5 | the bench sheet's R-PO row was the R0496-era one: *optional*, "not owed", pointing at an image built before the filter existed | read | replaced with an **owed** `r0498-stage` ladder read, the 1.15× bar named and the build command given |
+| C-6 | `test_audio_sink.c`'s PASS text still said the tap "mutates nothing" | read | restated: identity holds because the stage advances in BOTH |
+| **M-1** | **the new check counted matching LINES: two calls on one line would have passed it** | **reproduced, then re-tested after the fix — it now FAILs** | counts calls |
+| M-2 | the register said host `verify` 29,663 | ran it: 29,666 | corrected |
+| M-3 | ADR-0020's Status did not record its annotation | read | added |
+| M-4 | the header said "deliberately not clamped" while the code clamps | read | the header says not clamped to the mix's bound; the code's saturation documented as a guard the ℓ¹ bound shows cannot fire |
+| M-5 | two more build logs still tracked from Gate 3's commit | `git ls-files` | removed from the index |
+| M-6 | the record carried both the pre- and post-repair lead-in to the figure | read | one |
+| M-7 | two HAL constants derive the same rate | read | named beside the cadence macro as consumers |
+| M-8 | "a 24,000-peak square wave" is peak-to-peak | read | "±12,000" |
+
+The reviewer also confirmed, independently and by mutation, that the
+scratch-output-stage check fires at moving taps and catches a wrong
+delivered value; that the `_Static_assert` fires when the cadence moves;
+and that the 256/60 settling justification is correct (a step is
+permanently exact from tap 60, an impulse from tap 56). Attempt 4
+follows.
+

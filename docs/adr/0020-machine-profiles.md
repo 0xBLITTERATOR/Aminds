@@ -5,7 +5,7 @@
   PASS WITH CONDITIONS, after all nine conditions were applied (R0398),
   and after he chose the stricter of the two available repairs for
   condition 1 — *"togli name e ratifica"* — which removed the exception
-  rather than documenting it (R0399).
+  rather than documenting it (R0399). **ANNOTATED by ADR-0045 Amendment A1 (R0498), RATIFIED 2026-09-24:** the §15.2 element table's chipset row now records the reference machine's BOARD REVISION — an early Amiga 500, on which node00EE's audio-filter bypass bit does not exist — because A1 made it load-bearing in `src/machine/`; residual R-AU1 carries a later-A500 or A2000 profile.
 - **Date:** 2026-08-26
 - **Release:** R0394
 - **Amends:** **ADR-0013 Decision 4** — corrected at R0398, review

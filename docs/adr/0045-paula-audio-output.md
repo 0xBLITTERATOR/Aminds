@@ -236,9 +236,12 @@ have fired that deferral:
 
 1. **The corpus specifies the filter, and it is the machine's.**
    node00ED calls it *"the anti-aliasing low-pass filter used in the
-   system"* and Figure 5-5 gives its response — flat to about 5 kHz,
-   −30 dB by about 10 kHz; node00EE adds *"becomes active around 4 KHz"*
-   and *"you cannot clearly hear frequencies higher than 7 KHz"*.
+   system"* and Figure 5-5 plots its response, whose caption passes *"all
+   frequences below about 5kHz"* — **the figure states no order and no
+   slope; A1.D2 says why, and the order is convention C-AU2**; node00EE
+   adds *"becomes active around 4 KHz"* and *"you cannot clearly hear
+   frequencies higher than 7 KHz"*, and node00F0 *"the Amiga's 7 KHz
+   cut-off filter"*.
 2. **The model emits the unfiltered staircase, and it is audible.**
    Measured over the demo's first 72 s of the machine's own samples:
    plateaus of 2–6 taps (the channels' own 6–12 kHz periods at the
@@ -402,6 +405,15 @@ have fired that deferral:
   that was wrong: recorded here as a rule-14 deviation rather than left to
   be noticed. The mix and the filter had to become unconditional for the
   machine's state to stay independent of whether a sink is attached.
+  **And three files outside `src/machine/`, for one reason — the struct
+  grew by the filter's 80 bytes and ADR-0054 D5 obliges every release that
+  touches it to re-measure:** `src/hal/rpi4/main.c` and
+  `src/hal/rpi4/mmu.h` (the `sizeof(am_machine_t)` static assertion and
+  the figure in its prose, 1,333,048 → **1,333,128**) and
+  `tests/machine/test_disk_drive.c` (two more assertions of the same
+  figure, amended where they live). *[Completed at the blind Gate 2's
+  third attempt, C-3: the list had been corrected once and was still
+  short.]*
 - Tests in R0498's own `tests/`: the filter's step and impulse responses
   against hand-computed fixed-point values; unity DC; decay to exactly
   zero; **that /LED reaches neither the output nor the state** (there is
