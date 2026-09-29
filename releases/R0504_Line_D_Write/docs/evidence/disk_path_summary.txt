@@ -1,0 +1,5 @@
+# sota_disk: every disk DMA start / DSKBLK / head step, frames 1400-9800 (host, before A3) - summary
+DMA starts: 97
+read durations: <250ms: 0  250-450ms: 97  450-1000ms: 0  >1000ms: 0
+summary: DMA starts=97 DSKBLK=97
+tracks read more than once: 

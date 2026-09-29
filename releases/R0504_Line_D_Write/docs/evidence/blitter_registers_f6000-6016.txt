@@ -1,0 +1,30 @@
+# sota_blt: blitter register activity, frames 6000-6016 (host, main @ 0b977f60, before A3)
+  f6001 con0 09F0->0100 con1 0012->0000  busy=0 cpu.pc=050B60
+  f6001 con0 0100->0100 con1 0000->0003  busy=0 cpu.pc=050B2C
+  f6001 con0 0100->7A4A con1 0003->0003  busy=0 cpu.pc=050B30
+  f6001 SIZE w=2 h=13 con0=7A4A con1=0003 D=05D1C8 busy=0 cpu.pc=050B44
+  f6001 con0 7A4A->0A4A con1 0003->0003  busy=0 cpu.pc=050B30
+  f6001 SIZE w=2 h=14 con0=0A4A con1=0003 D=05CF8A busy=0 cpu.pc=050B44
+  f6001 con0 0A4A->AA4A con1 0003->0003  busy=0 cpu.pc=050B30
+  f6001 SIZE w=2 h=7 con0=AA4A con1=0003 D=05CD22 busy=0 cpu.pc=050B44
+  f6001 con0 AA4A->AA4A con1 0003->004B  busy=0 cpu.pc=050B2C
+  f6001 con0 AA4A->FA4A con1 004B->004B  busy=0 cpu.pc=050B30
+  f6001 SIZE w=2 h=13 con0=FA4A con1=004B D=05CBEC busy=0 cpu.pc=050B44
+  f6001 con0 FA4A->0A4A con1 004B->004B  busy=0 cpu.pc=050B30
+  f6001 con0 0A4A->0A4A con1 004B->0057  busy=0 cpu.pc=050B2C
+  f6001 con0 0A4A->8A4A con1 0057->0057  busy=0 cpu.pc=050B30
+  f6001 SIZE w=2 h=8 con0=8A4A con1=0057 D=05C74A busy=0 cpu.pc=050B44
+  f6001 SIZE w=2 h=14 con0=8A4A con1=0003 D=05C95A busy=0 cpu.pc=050B44
+  f6001 SIZE w=2 h=19 con0=FA4A con1=0053 D=05CA66 busy=0 cpu.pc=050B44
+  f6001 SIZE w=2 h=10 con0=2A4A con1=0003 D=05CC4A busy=0 cpu.pc=050B44
+  f6001 SIZE w=2 h=13 con0=AA4A con1=0043 D=05CE88 busy=0 cpu.pc=050B44
+  f6001 SIZE w=2 h=8 con0=3A4A con1=004B D=05CE88 busy=0 cpu.pc=050B44
+  f6001 SIZE w=2 h=23 con0=FA4A con1=0043 D=05CD28 busy=0 cpu.pc=050B44
+  f6001 SIZE w=2 h=10 con0=1A4A con1=004B D=05C932 busy=0 cpu.pc=050B44
+  f6001 SIZE w=2 h=6 con0=7A4A con1=0057 D=05C750 busy=0 cpu.pc=050B44
+  f6001 SIZE w=2 h=8 con0=7A4A con1=0013 D=05C82C busy=0 cpu.pc=050B44
+  f6001 SIZE w=2 h=15 con0=FA4A con1=0053 D=05C85A busy=0 cpu.pc=050B44
+  f6001 SIZE w=2 h=11 con0=EA4A con1=0053 D=05C888 busy=0 cpu.pc=050B44
+  f6001 SIZE w=2 h=17 con0=CA4A con1=004B D=05CD84 busy=0 cpu.pc=050B44
+  f6001 SIZE w=2 h=25 con0=9A4A con1=004B D=05D1D0 busy=0 cpu.pc=050B44
+frames 6000..6016: steps=70977 busy_steps=0 (0.00%) BLTEN_steps=100.0% con_changes=223 size_changes=123  dmacon=07FF intena=6024

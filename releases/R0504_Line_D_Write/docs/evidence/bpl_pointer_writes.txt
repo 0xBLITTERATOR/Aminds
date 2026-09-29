@@ -1,0 +1,31 @@
+f3749 line~249 BPL1PT 046000 -> 0477B4  cpu.pc=05086A cop_pc=0525E8 con0=2200 dmacon=07FF
+f3749 line~249 BPL2PT 04F58A -> 050D3C  cpu.pc=05086A cop_pc=0525E8 con0=2200 dmacon=07FF
+f3749: blit starts=0  cop1lc=0525E4 cop2lc=000276
+f3750 line~150 BPL1PT 04891C -> 049780  cpu.pc=0508A8 cop_pc=0525E8 con0=2200 dmacon=07FF
+f3750 line~150 BPL2PT 051EA6 -> 052D08  cpu.pc=0508A8 cop_pc=0525E8 con0=2200 dmacon=07FF
+f3750: blit starts=0  cop1lc=0525E4 cop2lc=000276
+f5999 line~114 BPL1PT 066658 -> 067648  cpu.pc=050B76 cop_pc=050DB4 con0=6200 dmacon=07FF
+f5999 line~114 BPL2PT 063480 -> 064470  cpu.pc=050B76 cop_pc=050DB4 con0=6200 dmacon=07FF
+f5999 line~114 BPL3PT 0602A8 -> 061298  cpu.pc=050B76 cop_pc=050DB4 con0=6200 dmacon=07FF
+f5999 line~114 BPL4PT 05D0D0 -> 05E0C2  cpu.pc=050B76 cop_pc=050DB4 con0=6200 dmacon=07FF
+f5999 line~114 BPL5PT 06CA08 -> 05AEE8  cpu.pc=050B76 cop_pc=050DB4 con0=6200 dmacon=07FF
+f5999 line~114 BPL6PT 075F90 -> 076F82  cpu.pc=050B76 cop_pc=050DB4 con0=6200 dmacon=07FF
+f5999 line~  6 BPL1PT 068222 -> 069830  cpu.pc=050BB4 cop_pc=050CFC con0=6200 dmacon=07FF
+f5999 line~  6 BPL2PT 06504C -> 066658  cpu.pc=050BB4 cop_pc=050CFC con0=6200 dmacon=07FF
+f5999 line~  6 BPL3PT 061E74 -> 063480  cpu.pc=050BB4 cop_pc=050CFC con0=6200 dmacon=07FF
+f5999 line~  6 BPL4PT 05EC9C -> 0602A8  cpu.pc=050BB4 cop_pc=050CFC con0=6200 dmacon=07FF
+f5999 line~  6 BPL5PT 05BAC4 -> 05D0D0  cpu.pc=050BB4 cop_pc=050CFC con0=6200 dmacon=07FF
+f5999 line~  6 BPL6PT 077B5C -> 079168  cpu.pc=050BB4 cop_pc=050CFC con0=6200 dmacon=07FF
+f5999: blit starts=0  cop1lc=050C98 cop2lc=000276
+f6000 line~ 27 BPL1PT 069830 -> 066760  cpu.pc=0013D0 cop_pc=050DB4 con0=6200 dmacon=07FF
+f6000 line~ 27 BPL2PT 066658 -> 063588  cpu.pc=0013D0 cop_pc=050DB4 con0=6200 dmacon=07FF
+f6000 line~ 27 BPL3PT 063480 -> 0603B0  cpu.pc=0013D0 cop_pc=050DB4 con0=6200 dmacon=07FF
+f6000 line~ 27 BPL4PT 0602A8 -> 05D1D8  cpu.pc=0013D0 cop_pc=050DB4 con0=6200 dmacon=07FF
+f6000 line~ 27 BPL5PT 05D0D0 -> 05A000  cpu.pc=0013D0 cop_pc=050DB4 con0=6200 dmacon=07FF
+f6000 line~ 27 BPL6PT 079168 -> 076098  cpu.pc=0013D0 cop_pc=050DB4 con0=6200 dmacon=07FF
+f6000: blit starts=0  cop1lc=050C98 cop2lc=000276
+f9749 line~123 BPL1PT 076340 -> 07714E  cpu.pc=04FD9C cop_pc=051D5E con0=3200 dmacon=07FF
+f9749 line~123 BPL2PT 07636C -> 07717C  cpu.pc=04FD9C cop_pc=051D5E con0=3200 dmacon=07FF
+f9749 line~123 BPL3PT 07636C -> 07717A  cpu.pc=04FD9C cop_pc=051D5E con0=3200 dmacon=07FF
+f9749: blit starts=0  cop1lc=051D5A cop2lc=000276
+f9750: blit starts=0  cop1lc=051D5A cop2lc=000276
