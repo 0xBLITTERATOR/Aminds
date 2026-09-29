@@ -1,4 +1,34 @@
-# R0500 — O-1: re-measure before optimising
+# R0500 — ABANDONED 2026-09-29
+
+**ABANDONED** on Francesco's instruction of 2026-09-29: *"non ratifico,
+respingo tutte le ADR e le ultime due release"*.
+
+**No `src/` change was ever made by this release**, so nothing is
+reverted. It was a measurement release.
+
+**What is a measurement and not a decision does not become false by being
+refused, and is therefore kept rather than deleted** — the profiles and
+their raw `gprof` output stay in `docs/`, marked as belonging to an
+abandoned release. Three of its findings are facts about the repository
+that a future session would otherwise have to rediscover:
+
+1. **R0485 §6's window no longer matches the phase.** On the shipped
+   build `bplcon0=$2000` runs frames 8750–10000; R0485 profiled
+   9250–10250, so its last 250 frames fall in `$6400`.
+2. **At `-O3` the participants' symbols do not exist** — `spr_tick`,
+   `dsk_tick`, `cop_tick`, `aud_tick`, `blt_tick` are inlined into
+   `am_chipset_tick`, so a `gprof -p` table reports they cost nothing.
+   Only `gprof -l` separates a participant from its dispatch.
+3. **The per-step and per-clock plumbing behave differently across
+   workloads**, so a ranking taken on one does not transfer to another.
+
+**The identifier R0500 is permanently retired** (§10.1).
+
+*(The original release document follows, retained for the record.)*
+
+---
+
+# R0500 — O-1: re-measure before optimising [ABANDONED]
 
 **OPENED 2026-09-24** under Manifest §28.3, by the session's own decision,
 as the first release of the optimisation programme Francesco adopted the

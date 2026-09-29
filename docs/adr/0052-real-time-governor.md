@@ -639,8 +639,16 @@ it wrongly.)
 
 ## Amendment A2 (R-PERF2) — the governor bounds its lag instead of repaying it
 
-> **RATIFIED by Francesco, 2026-09-24** (*"ratifico DR-0059 A3 e ADR-0052 A2"*),
-> three days after it was proposed and the same evening the board produced its
+> **REFUSED by Francesco, 2026-09-29** — *"non ratifico, respingo tutte le ADR
+> e le ultime due release"*, withdrawing the ratification he had given on
+> 2026-09-24. **A2 is NOT ratified. NO CODE WAS EVER WRITTEN against it**, so
+> nothing has to be undone: R0501, opened for it, is abandoned. A2.5's
+> alternative **(A) Leave it** — *"the demo still runs; the stutter is the
+> board's honest limit"* — is what the machine does today, and the measurement
+> that motivated the amendment stays in R-PERF2 either way.
+>
+> *(The text below is retained as the proposal that was put and refused.)*
+> It was proposed three days and the same evening the board produced its
 > clearest evidence yet: on `r0498-bench` the lead accumulated to **−1.34 s**
 > across the demo's heavy phase and was repaid at `ratio` **118 / 113**
 > (`releases/R0498_Audio_Output_Filter/docs/board_sitting_2026-09-24/reading.md`).

@@ -1,4 +1,30 @@
-# R0501 — the governor bounds its lag (ADR-0052 Amendment A2)
+# R0501 — ABANDONED 2026-09-29
+
+**ABANDONED before any code was written**, on Francesco's refusal of
+2026-09-29: *"non ratifico, respingo tutte le ADR e le ultime due
+release"*. This release existed only to implement ADR-0052 Amendment A2;
+with A2 refused it has no basis.
+
+**Nothing has to be undone.** A2 was the one open amendment against which
+no code had ever been written — the ADR said so explicitly — so the
+abandonment costs nothing and reverts nothing. The governor behaves today
+exactly as it did before this release was opened, which is A2.5's
+alternative **(A) Leave it**.
+
+**The identifier R0501 is permanently retired** (Manifest §10.1: release
+identifiers are sequential and permanent, never reused, even for an
+abandoned release). The next release is R0502.
+
+**What survives, because it is a measurement and not a decision:** the
+board reading of 2026-09-24 — the lead accumulating to −1.34 s across the
+demo's heavy phase and repaid at `ratio` 118 / 113 — stays in the
+register under **R-PERF2**, where it was before A2 was ever drafted.
+
+*(The original release document follows, retained for the record.)*
+
+---
+
+# R0501 — the governor bounds its lag (ADR-0052 Amendment A2) [ABANDONED]
 
 **OPENED 2026-09-24** on Francesco's ratification — *"ratifico DR-0059 A3
 e ADR-0052 A2"* — the same evening the board produced A2's clearest

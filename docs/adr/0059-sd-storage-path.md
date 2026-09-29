@@ -1426,7 +1426,18 @@ that **CONV-SD8's guards bind the periodic policy alone**.
 
 ## Amendment A3 (R0482) — a commit is one block write, and a short stop is absorbed rather than forgiven
 
-> **RATIFIED by Francesco, 2026-09-24** (*"ratifico DR-0059 A3 e ADR-0052 A2"*).
+> **REFUSED by Francesco, 2026-09-29** — *"non ratifico, respingo tutte le ADR
+> e le ultime due release"*, withdrawing the ratification he had given on
+> 2026-09-24. **A3 is NOT ratified and no longer has architectural standing.**
+>
+> **The consequence has to be stated rather than left implicit: A3's decisions
+> are ALREADY SHIPPED AND RUNNING.** R0482 implemented them, the board has read
+> them (2026-09-22 and 2026-09-23), and they are what makes the guest's writes
+> reach the card. The refusal therefore does not undo code; it removes the
+> ratified basis from code that is live. **That gap is now an open item for
+> Francesco to close** — by re-ratifying, by amending, or by instructing that
+> R0482 be reverted. Nothing is reverted on the strength of a one-line refusal.
+>
 > Code was written
 > and verified on the host; **not yet run on the board**. It amends three things
 > Amendment A2 ratified the same day — decisions 4 and 8, and A2.4's backstop —
