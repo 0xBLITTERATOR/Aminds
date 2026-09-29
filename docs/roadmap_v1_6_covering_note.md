@@ -1,4 +1,4 @@
-# Roadmap v1.6 — covering note (revision 2)
+# Roadmap v1.6 — covering note (revision 3)
 
 **Proposed 2026-09-29 on Francesco's instruction. Revision 2 the same day,
 after the blind Gate 2 of the first revision returned FAIL on three
@@ -76,14 +76,40 @@ one-time dependency on the Reference.
 |---|---|---|
 | 1 | **Fast Foundation** | The tree; the oracle *instrumented* (its definition is now the Manifest's); and the baseline — which requires ***State of the Art* to run and be frozen on the Reference first**. It never has. |
 | 2 | **SMP Bring-Up** | Scope from the Cortex-A72 and BCM2711 sources alone. Acceptance is **the seven quantities R0499 §12 named as never measured — a go/no-go**. The track may stop here with an honest number. |
-| 3 | **Decoupled Presentation** | R0494 proved this worker never touches the machine's history. |
-| 4 | **Denise Worker** *(new)* | Denise is 26–27 % of the machine core on every profile and revision 1 had no milestone that moved her *work*. Reconciles at CLXDAT reads. |
-| 5 | **Blitter Worker** | Proved exact by R0494; keeps the invariants' content at observation points, drops their host-time form. After the go/no-go, because its worst case is a loss. |
+| 3 | **Decoupled Presentation** | R0494 proved this worker never touches the machine's history. Entry gate: the drop rate. |
+| 4 | **Denise Worker** *(new)* | The largest single participant on every host profile — 27.3 / 26.37 / 32.50 % [M, host] — and revision 1 had no milestone that moved her *work*. Reconciles at CLXDAT reads, CLXCON writes and the register-write log. |
+| 5 | **Blitter Worker** | Proved exact by R0494 under a stated condition; **Fast owes exactly the same Amiga-time materialisation** — revision 2's "drops their host-time form" was wrong, there was no host-time form. Entry gate: the late fraction. |
 | 6 | **Audio Worker** | Ranked last for mass, not for determinism; its gain is whatever the baseline's sink-attached profile measures. |
 | 7 | **Batched Machine Clock** | A deterministic technique (the Reference's O-3), applied where Fast can afford to. 15.66 per-clock points on Capricorn One. |
 | 8 | **GPU Presentation** *(Research)* | May fail. **Cannot start without two rulings from Francesco** (F-R2). |
 | 9 | **Fast CPU** *(Conditional)* | Only on evidence, and it must still charge every DMA-stolen cycle. |
 | 10 | **State of the Art** | The acceptance he named — exact on the board's own hash stream, over N runs — plus the measured capacity. |
+
+## The second review's correction, and the honest ceiling it exposes
+
+Revision 2 still claimed that abandoning determinism "loosens the joins".
+**It does not.** R0494's worker designs already joined only at Amiga-time
+flush clocks with no lock and no wait; Fast's workers owe exactly that. What
+Fast buys is a *place* to build those designs without touching the
+Reference, release from the constitutional bars, presentation latency as
+fluidity, and no single-core ordering — organisational freedom, not a new
+technique.
+
+**And that has a consequence Francesco must hear before he ratifies.**
+Because §39.3 makes Fast's output bit-identical to a deterministic
+Reference, **Fast is deterministic wherever the guest or the oracle can
+look.** "Abbandona in maniera assoluta il determinismo" survives as freedom
+in *host* scheduling and presentation — far narrower than the words. What
+can leave Core 0, on the demo's host profile [M, host]: Denise ≈ 26 points,
+the blitter's per-slot work ≈ 11 of its 16, the audio mix. What can be
+batched on Core 0: ≈ 15.7 points of per-clock dispatch. What **stays per
+clock on Core 0 whatever the core count**: bitplane DMA, the 68000's bus
+accounting, the blitter's slot stream, Paula's countdown, the Copper. **So
+four cores will not scale near linearly; the answer to §38.1 is likely a
+modest multiple, bounded by Core 0's serial fraction** [I, host — not a
+board figure]. If he wanted raw speed regardless of correctness, the
+acceptance demo he chose — a 1992 raster-synchronised production — is the
+one that forbids it.
 
 ## What is Francesco's, stated once
 

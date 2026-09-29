@@ -1,4 +1,4 @@
-# Aminds Strategic Roadmap — v1.6
+# Aminds Strategic Roadmap — v1.6 (PROPOSED)
 ## Companion Document to the Aminds Development Manifest
 
 > **APPROVED by Francesco 2026-09-10 ("approvo Roadmap v1.4").** v1.4 is
@@ -234,8 +234,9 @@ Historical Validation
 ```
 
 **v1.6 adds a second track**, the Performance Edition (Manifest Part VI). It
-starts from the Reference Edition as it stands and does not gate, and is not
-gated by, the first track:
+**depends on the Reference track once** — *State of the Art* must run and be
+frozen on the Reference before Fast Foundation can pin to it — **and
+thereafter neither track gates the other**:
 
 ```
 Reference Edition ── State of the Art run and FROZEN there first (golden output)
@@ -246,17 +247,20 @@ Fast Foundation ─── the edition exists; the oracle instrumented; the basel
         ▼
 SMP Bring-Up ────── cores released; the SEVEN quantities measured — a GO/NO-GO
         │
-        ├──────────────┬──────────────┬──────────────┐
-        ▼              ▼              ▼              ▼
-Decoupled        Denise           Blitter          Audio
-Presentation     Worker           Worker           Worker
-        │              │              │              │
-        └──────────────┴──────────────┴──────────────┘
+        ├──────────────────────────────┬──────────────┐
+        ▼                              ▼              ▼
+Decoupled Presentation            Blitter          Audio
+  (entry gate: drop rate)         Worker           Worker
+        │                    (entry gate: late fraction)
+        ▼                              │              │
+Denise Worker                          │              │
+        │                              │              │
+        ├── GPU Presentation           │              │
+        │   (Research, §6 — may fail)  │              │
+        └──────────────────────────────┴──────────────┘
         │
         ▼
 Batched Machine Clock
-        │
-        ├────────────── GPU Presentation  (Research, §6 — may fail)
         │
         ├────────────── Fast CPU          (Conditional — only if the baseline demands it)
         ▼
@@ -631,6 +635,8 @@ Validate the reconstructed machine against historical software.
 
 Success is measured by architectural correctness rather than the number of supported applications.
 
+*v1.6:* this milestone also owns the one piece of Reference work the Fast track depends on — running *State of the Art* to completion on the Reference Edition, on host and board, and freezing the release that does, so that Fast Foundation has golden output to pin to.
+
 ---
 
 ## The Aminds Fast Track (v1.6)
@@ -648,7 +654,11 @@ made these milestones nameable before a line of Fast code exists.*
 measured.** Three deliverables, none of them optimisation:
 
 1. **The tree.** `src/fast/` created as a copy of the Reference machine
-   model (§40.1), building and booting on the shared HAL, its image
+   model (§40.1) **and its headers**, with **Fast's own platform-integration
+   layer** on the shared substrate — preceded by an **include audit** that
+   fixes, from the code, which HAL files are substrate and which are the
+   Reference's (today `am_fb_rpi4.h`, `am_pmu_rpi4.c` and `link.ld` are the
+   Reference's) — its image
    announcing its edition on the UART. From this point it diverges freely.
 2. **The oracle instrument** (§40.4). Correctness is *defined* by Manifest
    §39.3 — the machine's per-field image and audio sample stream identical to
@@ -666,6 +676,11 @@ measured.** Three deliverables, none of them optimisation:
    release. **The Fast track therefore depends on the Reference track once,
    here, and thereafter by pin**; §14's "either may finish first" holds only
    after this milestone.
+
+Also here, because they need no released core: the **two host-side
+quantities** of R0499 §12's seven — item 2's rate (the instrument R0494 §3.4
+specified) and the presentation worker's net Core 0 saving against
+ADR-0048's regression.
 
 Acceptance: the number Fast must beat; the oracle **instrumented** as
 Manifest §40.4 requires — the Reference's output exporter, the board-side
@@ -692,21 +707,25 @@ shared substrate
 passes the Reference's host verification and a board benchmark before it
 ships.
 
-Acceptance — **the go/no-go**: the **seven quantities R0499 §12 lists as
-never measured**, measured on this Cortex-A72 — the cross-core join's real
-cost, the `wfe` wake-up, the late fraction, the presentation drop rate, the
-cluster-coherency precondition, item 2's rate (a host instrument R0494 §3.4
-specified and nobody built), and the presentation worker's net Core 0 saving
-against ADR-0048's regression. **If they show that no worker can pay for
+Acceptance — **the go/no-go, and only what a bare substrate can measure**:
+of R0499 §12's seven never-measured quantities, the three that need a
+released core and no worker — **the cross-core join's real cost, the `wfe`
+wake-up, and the cluster-coherency precondition** — measured on this
+Cortex-A72. The two host-side ones belong to Fast Foundation; the remaining
+two need the worker they describe and become **entry gates**: the **late
+fraction** at the Blitter Worker's opening, the **drop rate** at Decoupled
+Presentation's. **If the join cost alone shows that no worker can pay for
 itself, the Fast track stops here with an honest number, and that is a valid
 result.**
 
 ## Decoupled Presentation
 
 **Denise's output consumed on a second core.** The presentation worker of
-R0493 §2.4 and R0494 §3 — the line publication queued to another core, the
-framebuffer write and the flip off the machine core, one field of latency
-permitted. R0494 proved this candidate never touches the machine's history,
+R0493 §2.4 and R0494 §2.2 — the line publication queued to another core and
+the framebuffer write off it; Core 0 posts the flip, as R0494 has it. One
+field of latency is **Fast's own choice** under §39.4, not the research's.
+**Entry gate:** the drop rate, measured on the first worker build. R0494
+proved this candidate never touches the machine's history,
 which is why it is first: the machine core loses the presentation cost and
 nothing about the guest's execution changes.
 
@@ -718,16 +737,23 @@ never folded into correctness.
 ## Denise Worker
 
 **Denise's pixel composition — the largest single cost — off the machine
-core.** Denise is 26–27 % of the machine core on every profile in the record
-(R0499 §1; R0500 before its abandonment), and Decoupled Presentation moves
+core.** Denise is the largest single participant on every **host** profile
+in the record — 27.3 % (R0485 via R0499 §1), 26.37 % (the demo) and 32.50 %
+(the Workbench boot), the last two from R0500 before its abandonment
+[M, host; not board figures] — and Decoupled Presentation moves
 only her *output*, not her *work*. This milestone moves the composition
 itself — planar-to-pixel, palette, sprites, collisions — to a worker, and
 reconciles with the machine at the one place the guest can see Denise's
 result: **CLXDAT reads**, where the collision state must be exactly what the
 Reference would have produced at that Amiga-time instant. The research
-classed "Denise beyond the line" a representation question and declined to
-recommend it under determinism; under §39.3's rule it is a worker like the
-others, with one observation point.
+classed "Denise beyond the line" a representation question and declined it
+**on economics** — *"at most 1.3 host points"* for the deferrable part, and
+*"inherits every objection of 2.1"* (R0493 §2.3) — not on determinism. Fast
+takes it on because, with the whole composition off the core rather than the
+flush's share alone, the mass is Denise's 26–32 points and not 1.3. Its
+reconciliation points, all of them: **CLXDAT reads** (clear-on-read),
+**CLXCON writes**, and the time-stamped register-write log the composition
+replays from. It follows Decoupled Presentation, whose queue it consumes.
 
 Acceptance: oracle passes — including on software that reads CLXDAT — and
 Denise's share is measurably gone from the machine core in board units.
@@ -739,10 +765,14 @@ observation.** The DTP track's best-supported candidate (R0493 §2.1), which
 R0494 **proved exact** under three invariants — a complete snapshot, results
 materialised at the observation points, the worker never writing machine
 state — and refused only because its cross-core cost had never been measured.
-Fast keeps the invariants' *content* where the guest can look and drops their
-*host-time* form: the worker takes a blit at BLTSIZE and runs it ahead of the
-68000, and DMACONR's BBUSY and BZERO, and every D word the guest reads, are
-exactly what the Reference would show at that Amiga-time instant. It goes
+**Fast owes exactly what R0494's invariants already required** — a complete
+snapshot at BLTSIZE, results materialised at every Amiga-time flush clock,
+the worker never writing machine state — and adds nothing looser: the D-word
+landing stays on the machine core (R0493 `:91`), and DMACONR's BBUSY and
+BZERO, and every D word the guest reads, are exactly what the Reference would
+show at that Amiga-time instant. What Fast adds is only the place to build
+it. **Entry gate:** the late fraction, measured on the first worker build. It
+goes
 after SMP Bring-Up's go/no-go, because R0493 §2.1 puts its worst case at a
 **loss** if the join is expensive.
 
@@ -798,8 +828,11 @@ precedent.
 ## Fast CPU *(Conditional)*
 
 **A faster 68000 — only if the evidence demands it.** R0487 bounds the CPU's
-share at ≤ 10.5 % on Capricorn One's heaviest phase; *State of the Art*'s 3D
-arithmetic may put it far higher. This milestone is **opened only if** the
+share at ≤ 10.5 % on Capricorn One's heaviest phase; whether *State of the
+Art*'s 3D
+arithmetic puts it higher is a **hypothesis** — the demo has never run on any
+edition — and Fast Foundation's baseline is what turns it into a number. This
+milestone is **opened only if** the
 Fast Foundation baseline and the post-Batched-Machine-Clock profile show
 the 68000 as the residual bottleneck. Its first form is an interpreter with a
 cheaper instruction path **that still charges every DMA-stolen cycle** — the
@@ -810,7 +843,11 @@ effect; dynamic recompilation is a last resort and needs its own ADR.
 ## State of the Art
 
 **Spaceballs' *State of the Art* runs fluidly and correctly on Aminds Fast,
-on the board.** *Fluidly*: paced, no `ratio` below 100 anywhere in the demo.
+on the board.** *Fluidly*: paced, no `ratio` below 100 anywhere in the demo
+— `ratio` being Fast's own governor's measure of Amiga time delivered against
+real time, defined in Fast Foundation — **and a bound on presented fields
+dropped or late**, since §39.3 moves those out of correctness and into here;
+the bound is Fast Foundation's to set and this milestone's to meet.
 *Correctly*: the oracle passes **exactly**, on the board's own per-field hash
 stream, for the whole demo, over N runs. And the answer to Manifest §38.1: **the measured capacity above
 real time, unpaced**, for this demo and for the Reference Edition's own

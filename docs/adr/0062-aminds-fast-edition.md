@@ -1,6 +1,6 @@
 # ADR-0062 — Aminds Fast: a second edition, a separate tree, a shared substrate, and the Reference Edition's golden output as its oracle
 
-- **Status:** **PROPOSED 2026-09-29**, revision 2 the same day, on Francesco's instruction. Awaiting his ratification (Manifest §6.3) together with Manifest v1.4 and Roadmap v1.6. Revision 1 failed its blind Gate 2 on three blocking findings, all verified at source and applied here; a second blind Gate 2 precedes ratification because this revision changes the decisions D2–D4.
+- **Status:** **PROPOSED 2026-09-29**, revision 3 the same day, on Francesco's instruction. Awaiting his ratification (Manifest §6.3) together with Manifest v1.4 and Roadmap v1.6. Revision 1 failed its blind Gate 2 on three blocking findings, all verified at source and applied here; a second blind Gate 2 precedes ratification because this revision changes the decisions D2–D4.
 - **Model in force:** Fable 5.1, recorded per Gate Model Policy rule 14.
 - **Amends:** nothing in the Reference Edition. Introduces Manifest §2.9 and Part VI (§§38–41). **On Francesco's instruction of 2026-09-29 (*"non considerare il documento Multi-core exec"*), `Aminds_Bare-Metal_Multi-Core_Exec_v1.4.md` is NOT a design input to Aminds Fast** and is not cited here; the SMP scope below is derived from the hardware alone.
 
@@ -57,12 +57,17 @@ Reference's tree. The Reference tree does not know Fast exists.
 
 **D3 — A shared substrate, a per-edition integration layer, and a
 regression gate on the substrate.** What is shared is the platform
-*substrate*: device drivers (UART, SD, PWM/DMA, framebuffer mailbox, PMU),
-`boot.S`, the MMU code, and their extensions for Fast (secondary-core
-release, per-core stacks and vectors, coherency, interrupt controller,
-inter-core signalling, GPU access). What is **not** shared is the
-platform-integration layer — main loop, real-time governor, presentation and
-audio glue — which is an edition's, and Fast has its own. **Because the
+*substrate* — the files in `src/hal/rpi4/` that include no machine header,
+today `boot.S`, `mmu`, `uart0`, `am_sd_rpi4`, `am_storage_rpi4`,
+`am_pwm_dma_rpi4`, `am_audio_rs_window`, `am_sha256`, `am_fb_rpi4.c`,
+`am_disk_select.c`, `freestanding.c` — and their extensions for Fast
+(secondary-core release, per-core stacks and vectors, coherency, interrupt
+controller, inter-core signalling, GPU access). What is **not** shared is the
+platform-integration layer — `main.c`, `guest.c`, `am_fb_rpi4.h` (sized from
+`am_chipset.h`), `am_audio_rpi4.h`, `am_pmu_rpi4.c` (the Reference's engine
+profile), `am_disk_select.h`, `link.ld` (pins the Reference's hot symbols) —
+which is an edition's, and Fast has its own. The list is fixed by an
+**include audit** in Fast Foundation, not by this ADR's memory of the tree. **Because the
 substrate is the code Core 0 runs at boot, every change to it passes the
 Reference Edition's full host verification and a board benchmark against its
 last frozen reading before it ships**, whether or not the Reference calls the
@@ -110,13 +115,28 @@ signalling. Its first worker is whichever has zero fidelity exposure, chosen
 at its own Gate 0.
 
 **D9 — What abandoning determinism actually buys, stated so it is not
-overclaimed.** It does not remove the research's obstacles. It removes the
-requirement that a worker's result be materialised exactly at every point in
-*host* time — only at the guest's observation points in *Amiga* time — which
-loosens the joins R0494 had to prove exact and makes their cost measurable.
-**That cost is still unmeasured**, which is why the Fast track's second
-milestone is a go/no-go on the seven quantities R0499 §12 lists, and why the
-track may honestly stop there.
+overclaimed — and revision 2 overclaimed it.** It does **not** buy a looser
+join. R0494's worker designs already joined only at Amiga-time flush clocks
+with no lock and no wait (its I1–I3, `determinism_proof.md:84–97`), the
+D-word landing already stayed on Core 0 (R0493 `:91`), and Fast's workers owe
+**exactly that same Amiga-time materialisation** under §39.3. What it buys is
+four things: **(1)** a place to build those workers without regression
+exposure to the Reference; **(2)** release from the constitutional bars
+(§13.5, §4.4, §4.6) that forbade the Reference from trying; **(3)**
+presentation latency and dropped fields as fluidity rather than fidelity;
+**(4)** no single-core ordering constraint, so the machine core may batch
+between observation points and the workers may run ahead. **The cross-core
+cost is still unmeasured**, which is why the Fast track measures before it
+builds, and why it may honestly stop.
+
+**D10 — What the research's constructions carry, and what does not bind
+Fast.** R0493's and R0494's worker constructions cite sections of the
+Reference's earlier multi-core design document, which Francesco has excluded
+as an input to Fast. The *observation points and reconciliation rules* those
+constructions establish are the DTP track's own findings and bind Fast; any
+core allocation, no-wait or degrade rule they inherit from the excluded
+document **does not bind Fast unless re-derived** in a Fast release's own
+Gate 0.
 
 ## Alternatives Considered
 
