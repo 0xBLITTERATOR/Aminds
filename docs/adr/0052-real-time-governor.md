@@ -639,10 +639,26 @@ it wrongly.)
 
 ## Amendment A2 (R-PERF2) — the governor bounds its lag instead of repaying it
 
-> **PROPOSED 2026-09-21. NO CODE IS WRITTEN.** Unlike this project's other open
-> amendments, nothing has been implemented against this one: it changes the
-> governor's contract, and the measurement that motivates it arrived from the
-> board an hour before the text. Francesco ratifies or refuses it first.
+> **RATIFIED by Francesco, 2026-09-24** (*"ratifico DR-0059 A3 e ADR-0052 A2"*),
+> three days after it was proposed and the same evening the board produced its
+> clearest evidence yet: on `r0498-bench` the lead accumulated to **−1.34 s**
+> across the demo's heavy phase and was repaid at `ratio` **118 / 113**
+> (`releases/R0498_Audio_Output_Filter/docs/board_sitting_2026-09-24/reading.md`).
+>
+> **ONE THING THE RATIFICATION DOES NOT SETTLE, and which A2 itself forbids
+> settling in code.** A2.6 asks Francesco to ratify two things — *that* the
+> governor abandons lost time, **and what the bound is** — and A2.4 decision 2
+> requires the number to be named here rather than invented in an
+> implementation (§7.2). This text names only a range: one field (19,967 µs) as
+> "the smallest defensible value", with "a small multiple defensible too".
+> **The bound is therefore carried as ONE FIELD, and the reason is a
+> consistency argument rather than a preference: ADR-0059 Amendment A3
+> decision 4 — ratified in the same message — already makes one field the
+> re-anchor threshold for a storage stop, and the constant
+> `AM_KS_FIELD_US = 19967u` already exists in `src/hal/rpi4/main.c`.** Using
+> the same threshold for the governor's lag leaves the system one named number
+> with one documented reason instead of two. **If Francesco wants a multiple,
+> it is one constant and this paragraph.**
 
 ### A2.1 — The measurement
 

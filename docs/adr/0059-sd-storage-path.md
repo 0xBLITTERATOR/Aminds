@@ -1426,7 +1426,8 @@ that **CONV-SD8's guards bind the periodic policy alone**.
 
 ## Amendment A3 (R0482) — a commit is one block write, and a short stop is absorbed rather than forgiven
 
-> **PROPOSED 2026-09-21. Awaiting Francesco's ratification (§6.3).** Code written
+> **RATIFIED by Francesco, 2026-09-24** (*"ratifico DR-0059 A3 e ADR-0052 A2"*).
+> Code was written
 > and verified on the host; **not yet run on the board**. It amends three things
 > Amendment A2 ratified the same day — decisions 4 and 8, and A2.4's backstop —
 > against a measurement A2 did not have.
