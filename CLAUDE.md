@@ -38,8 +38,8 @@ Before any release work on this repository:
    open v1.x release, make the acceptance set run on the cycle-exact
    machine, then name the Reference by commit and export its golden
    output. `PLATFORM_INPUT_MILESTONE_STATE.md` (closed 2026-09-29 into
-   this milestone; **its register stays live until the milestone's Gate 0
-   sweep carries every open row across**),
+   this milestone; **its register is now the Reference's residual
+   register**, re-homed in place by R0502 — owners and triggers stand),
    `PLATFORM_OUTPUT_MILESTONE_STATE.md` (closed 2026-09-13),
    `HISTORICAL_BOOT_MILESTONE_STATE.md` (closed 2026-09-12),
    `CUSTOM_CHIPSET_MILESTONE_STATE.md` (closed 2026-09-10),

@@ -1,5 +1,7 @@
 # R0405 — CIA Architecture
 
+> *(R0502, 2026-09-29 — the Frozen Reference disposition sweep, Roadmap v2.0 §9B step (1): the status line below (*OPEN, at Gate 2 (re-attempt)*) is stale. §2 of this document records the Gate 2 outcome — FAIL, then PASS WITH CONDITIONS, all applied — and *"frozen on that basis per ADR-0021's precedent"*; ADR-0022 revision 2 was re-ratified by Francesco (its own status line). **Disposition: FROZEN.** No other line is edited.)*
+
 **Status:** OPEN, at Gate 2 (re-attempt) — **Date:** 2026-08-26 —
 **New ADR:** ADR-0022, revision 2 (the 8520 CIA pair).
 

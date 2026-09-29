@@ -64,3 +64,9 @@ exercised, and now is.
 | id | item | owner / trigger |
 |---|---|---|
 | **R-BC1** | `verify` is not run at Release by any habit or hook, so this can regress silently the moment a new host test is added | build integrity; trigger: a Release build failing again — worth a CI step or a documented pre-freeze check, which is a decision for Francesco rather than a thing to install unasked |
+
+---
+
+## Gate 5 — FROZEN 2026-09-29 *(block written by R0502 on 2026-09-29, the Frozen Reference disposition sweep; the freeze is dated to its evidence)*
+
+§32.1 functional: the Release configuration configures and builds (`rc=0`, zero errors, zero warnings on a clean configure — table above) and the suite runs in it; commit `60afb158`, 2026-09-21. §32.2 technical: a build-configuration repair, no machine behaviour touched. §32.3 validation: host — `verify` in the Release configuration; bare-metal — not applicable to a host build configuration and not claimed. §32.4 documentation: this document and its residual **R-BC1** (`verify` is not run at Release by any habit or hook), carried to the Reference's register with its owner and trigger unchanged. Frozen on this evidence by R0502; the freeze block was owed since 2026-09-21.

@@ -92,3 +92,9 @@ to go to the target and re-measure, not to stack optimisations on a projection.
 |---|---|---|
 | **R-AF1** | The gain is a HOST measurement and a projection to the board through a proxy factor of ~5.2 (range 5.0–5.4) | Francesco; trigger: his next sitting — `ratio=` through the demo's frames 9250–10250 |
 | **R-AF2** | The per-step hash proves equivalence on ONE workload. It is a strong one — four channels, 72 M steps, period expiries, DMA restarts and audio interrupts all exercised — but it is one | performance; trigger: any audio-dependent divergence between board and host |
+
+---
+
+## Gate 5 — FROZEN 2026-09-29 *(block written by R0502 on 2026-09-29, the Frozen Reference disposition sweep; the freeze is dated to its evidence)*
+
+§32.1 functional: Paula's countdown fast path, implemented at commit `7d6f55fc` (2026-09-21) — the per-step hash proves the output identical on the demo workload (R-AF2 states the bound). §32.3 validation: host `verify` `rc=0`, 29,533 `[PASS]`, 0 `[FAIL]`, unchanged count; cross build and cross `verify` `rc=0`, 40 `[PASS]` (table above); bare-metal — the demo ran on the board with this release on 2026-09-22 (register: *"THE DEMO ON THE BOARD WITH R0481 — benchmark 1 NOT met"*, commit `24804471`). **The criterion this release was opened against — Francesco's benchmark 1, `ratio` fixed at 100 on the demo — was NOT met by it and is recorded as missed**: the heavy phase read 95, then 98 with R0484, then 95 again with R0496 (R0499-OQ1, discharged: the price of ADR-0036 A2's correctness). The release is functionally complete and correct; the benchmark belongs to the machine, not to this release, and under Manifest v2.0 it is the Frozen Reference's baseline to record, not to improve. §32.4: R-AF1, R-AF2 carried. Frozen on this evidence by R0502.

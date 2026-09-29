@@ -1,5 +1,7 @@
 # R0421 — vAmigaTS Licence Re-evaluation and Adoption Decision
 
+> *(R0502, 2026-09-29 — the Frozen Reference disposition sweep, Roadmap v2.0 §9B step (1): **RESEARCH RECORD** (Roadmap §6 shape — no Gates, no Freeze), closed as written; it supersedes R0415's V1 finding under §11.2. **Disposition: closed research record.** No other line is edited.)*
+
 **Status:** research/evaluation record (Roadmap §6 shape — no Gates,
 no Freeze in the acceptance-test sense; it changes a recorded decision
 and hands Francesco a recommendation). **Date:** 2026-09-02. Opened by

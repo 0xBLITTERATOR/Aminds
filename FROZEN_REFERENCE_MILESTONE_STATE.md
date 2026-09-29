@@ -87,22 +87,36 @@ board `ratio` of each title — the baseline the scanline machine must beat.
 
 | release | scope | state |
 |---|---|---|
-| **R0502** | Step (1): the disposition sweep — every release document read, every release and every register row of the closed milestones dispositioned; the per-slot ADRs classified Reference-only or superseded | **TO OPEN** — next action |
+| **R0502** | Step (1): the disposition sweep — every release document read and dispositioned; the per-slot ADRs classified | **FROZEN 2026-09-29** (Gate 5). 501 folders read by `tests/host/sweep_release_status.sh`; 18 lacked a disposition: five stale status lines annotated (R0354, R0405, R0421, R0457, R0460), ten freeze blocks written on recorded evidence (R0477, R0478, R0481–R0484, R0495–R0498 — the last three declared frozen 2026-09-24 in commit `d077e3a4` but never in their documents), two Release Documents that did not exist written (R0415 research record; **R0480, a shipped and board-validated release with no document at all**), R0481 and R0484 now record benchmark 1 as missed. **R0472 carried open** (`carried.txt`). `docs/adr/REFERENCE_SCOPE.md` PROPOSED: none superseded, ten Reference-only, the rest carried — one ratification item |
+| **R0503** | R-HK1: the twelve tracked build trees (`build-a3-*`, `build-chk-*`, `build-rpi4-*`, ≈ 2,600 files) untracked — `git rm -r --cached`, the working trees left on disk, `.gitignore` made to hold — so the Reference's tree is copied without them | **NEXT** — §28.3 housekeeping release of its own, never bundled (R-HK1's own trigger, FIRED) |
 
 ## Register — the rows this milestone owns
 
-**Carried by reference until R0502's sweep**: every row still open in
-`PLATFORM_INPUT_MILESTONE_STATE.md` (which itself carries the earlier
-milestones' open rows). Known open at opening, by name, so none is lost
-before the sweep: **R0472** (joystick delivery path, Gate 3 done, Gate 4
-never sat); **R-PT8** (parked: Gate 4 case F not run); **R-WB1** (parked:
-Workbench's busy pointer after write-then-read); **R-HK1** (tracked build
-trees, no live owner); **R-VID1** (the demo's intro pictures "dance");
-**R-AUD1** (audio gaps at `ratio=100`, since attributed in part to the
-demo's own material at `r0498-bench`); **R-PERF2**; the r0498 readings.
+**The Platform Input register** (`PLATFORM_INPUT_MILESTONE_STATE.md`, which
+carries every earlier milestone's open rows) **is, from R0502, the
+Reference's residual register**: its conventions, disclosures, invariants and
+findings stand unchanged and in place, owners and triggers as written; a
+trigger that fires opens a step-(2) release against ground truth. Its
+*action* rows were read one by one at R0502 and are dispositioned here; no
+row was deleted there.
 
 | item | class | disposition |
 |---|---|---|
+| **R0472 — the joystick's delivery path, Gate 3 done 2026-09-19, Gate 4 never sat** | open release, carried | owner: **Francesco** — one board sitting with a USB gamepad on the Pico (the criteria are in the release document); or his decision to abandon it (code stays, identifier retired). Trigger: any step-(2) sitting. **Blocks the naming of the Reference** (Roadmap §9B: no open v1.x release) |
+| **R-PT8 — R0471 Gate 4 case F unrun** (keyboard presence surviving the mouse's detach) | criterion unrun, carried | owner: **Francesco**; trigger: a powered USB hub, or any sitting with keyboard and mouse together. Does not block the Reference: the host test is the evidence, the bench case the corroboration |
+| **R-WB1 — Workbench's busy pointer stays up after write-then-read on the board** | finding, carried | owner: **Francesco** — five status lines with the pointer up, from `r0483-bench` or later, and whether it appeared after the first write or after all. Trigger: that capture. Under v2.0 it is also an **acceptance-set question**: *Workbench 1.3*'s reachability-plus-quiescence (Manifest §17.8) will meet it at step (2) |
+| **§7.2's GO — the guest raster shear, board half** (R0465 discharged the host half 2026-09-17) | criterion, board half owed | owner: **Francesco**; trigger: the first step-(2) sitting that boots Workbench — the shear is visible or it is not |
+| **Which controller port the mouse occupies** (R0471 Gate 0) | convention, carried | owner: **Francesco** for the convention; trigger: an RKRM or `gameport.device` autodoc entering the corpus, or original-hardware evidence |
+| **R-HK1 — the tracked build trees** | housekeeping, FIRED | → **R0503** |
+| **R-PERF2 — the governor's lag** (the −1.34 s lead across the demo's heavy phase, repaid at `ratio` 118/113) | measurement, **closed as a decision** | ADR-0052 A2 was REFUSED 2026-09-29; R0501 abandoned; the governor behaves as A2.5's alternative (A), *leave it*. Under v2.0 the Reference's pacing is a baseline to record, not to improve; the measurement stays in the register as a fact |
+| **R-AUD1 — the demo's audio** | closed in its demo line; **one disclosure open** | gaps: gone (R0496); crackle: the filter (R0498) and the demo's own material (`r0498-bench`). **Open:** the Workbench-idle late fields of the first reading (input-side work per field, not instrumented) — owner: the Reference's register; trigger: a step-(2) Workbench sitting that shows late fields |
+| **R-VID1 — the intro pictures "dance"** | closed | answered 2026-09-23 on the board (*"il video non balla più"*), R0488 frozen |
+| **R0499-OQ1 — the three points** | closed | discharged 2026-09-24: +15.1 % guest `steps` in the heavy phase under ADR-0036 A2 — the price of correctness |
+| **R-DEMO1 / R-DEMO2 — demos stop at their first screen; node0195** | closed | R0476 (ADR-0031 A2, ratified 2026-09-21): the first Amiga demo ran on Aminds |
+| **R-KB3 — `/KBRST` asserted and nobody listens** | closed | R0475 (frozen 2026-09-21) gave the line its consumer |
+| **The refusal of 2026-09-29, scope paused** | closed | Francesco's ruling the same day: the record stands as it is; A2 refused, A3 ratified, R0500/R0501 abandoned, every other ADR untouched |
+| **The optimisation programme of 2026-09-24 (O-1..O-7)** | closed as a programme | written for the cycle-exact machine; not resumed for the Reference (its performance is a baseline). Its measurements (R0500's `workbench_profile.md`, `demo_reprofile.md`, `oq1_discharge.md`) remain facts the SMP Substrate milestone will cite |
+| **`docs/adr/REFERENCE_SCOPE.md`** | PROPOSED | owner: **Francesco** — ratify as guidance, or move rows. Trigger: the Scanline Skeleton milestone cannot open its first ADR without it |
 | **Ratified item 4 — when a blit starts — is PROVISIONAL** (Manifest §17.3): barrier start after `BLTSIZE`, capped at ≈ 1 blit/line for `WaitBlit` software, against a mid-line start with a per-blit acyclic wait | open decision | owner: Francesco; trigger: step (3)'s measurement of the acceptance set's peak blit-start rate per line — reported to him with the number, he decides |
 | **Ratified item 6 — source rulings for SMP Substrate and GPU Presentation** (firmware core parking; Cortex-A72 TRM; GIC manual; V3D ground truth; Mesa-derived code) | open decision | owner: Francesco; trigger: the opening of each of those milestones — asked then, not before |
 | **Ratified item 8 — "frozen" requires correcting the Reference until the acceptance set runs on it** | consequence | owner: this milestone; trigger: step (2)'s releases; each correction is a release against ground truth, never a convenience |

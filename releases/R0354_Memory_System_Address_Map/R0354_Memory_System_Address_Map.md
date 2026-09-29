@@ -1,4 +1,6 @@
 # Release R0354
+
+> *(R0502, 2026-09-29 — the Frozen Reference disposition sweep, Roadmap v2.0 §9B step (1): the status line below is stale. This design release's product, ADR-0016, was RATIFIED by Francesco in writing on 2026-08-24 and implemented by R0355–R0358; the Memory System milestone closed that day. **Disposition: FROZEN (closed) as a design release — product ratified and implemented.** No other line of this document is edited.)*
 ## Memory System — Address Map (milestone-opening: research + ADR-0016)
 
 **Release ID:** R0354

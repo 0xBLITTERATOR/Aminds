@@ -67,3 +67,9 @@ banner straight to Kickstart; `fifo_empty_drains=0` on the status lines
 
 After that boot. `NEXT_BENCH_SITTING.md` already names `r0497-bench` as the
 image to build.
+
+---
+
+## Gate 5 — FROZEN 2026-09-24 *(block written by R0502 on 2026-09-29, the Frozen Reference disposition sweep; the freeze is dated to its evidence)*
+
+Declared frozen in the register and in commit `d077e3a4` on 2026-09-24; this block was owed to the document. §32.1 functional: the bring-up stages build out by default; the image boots from the banner straight to its stage (commit `4cefa0e1`). §32.3 validation: host `verify` and the boot-image check on the short path (Gate 3); bare-metal — the images of the 2026-09-24 sitting (`r0498-bench`, `r0498-stage`) were built from `main` after this release with the default option, and booted by its short path. §32.4: no ADR; no register row of its own.

@@ -1,5 +1,7 @@
 # R0460 — The image layout policy (Platform Output)
 
+> *(R0502, 2026-09-29 — the Frozen Reference disposition sweep, Roadmap v2.0 §9B step (1): this document carries no status line. `HISTORICAL_BOOT_MILESTONE_STATE.md` :404 records **FROZEN 2026-09-12 (Gate 5, merge `19d2367b`)**, ADR-0057 RATIFIED, the sitting read valid on every pre-declared condition; `release/r0460-image-layout-policy` is merged into `main`. **Disposition: FROZEN 2026-09-12.** No other line is edited.)*
+
 **Opened 2026-09-12**, autonomously, as the owner release of the register
 row the speed-variance sitting answered
 (`research/Target_Speed_Variance/reading.md`). Milestone: Historical Boot.

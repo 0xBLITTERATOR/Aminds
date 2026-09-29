@@ -126,3 +126,9 @@ which node00EE's own closing sentence and node00F2 both argue against.
 **The reference machine configuration gains a line:** *early Amiga 500, no
 audio-filter bypass*, beside the 512 KB chip + 512 KB A501 trapdoor and
 Kickstart 1.3 he ratified on 2026-08-24.
+
+---
+
+## Gate 5 — FROZEN 2026-09-24 *(block written by R0502 on 2026-09-29, the Frozen Reference disposition sweep; the freeze is dated to its evidence)*
+
+Declared frozen in the register and in commit `d077e3a4` on 2026-09-24; this block was owed to the document. §32.1 functional: ADR-0045 Amendment A1 — the five-pole output filter, always in circuit on the early Amiga 500 Francesco fixed as the reference machine (*"amiga early, filtro sempre attivo"*) — implemented (commit `6cabbf5f`). §32.3 validation: host — the filtered rendering of the machine's own sample stream (Gate 3); bare-metal 2026-09-24 — `r0498-bench`: the gaps stay gone and the remaining crackle is the demo's own material; `r0498-stage`, **the ladder A1.5 owed**: `busy+output` 133, `+pacing(capacity)` **131 ≥ 115** (margin +16), paced 100, `none` control flat ×4 with `throttled=0x0` — **RTF-3 closes**; the filter's cost located by step count (≈ 268 ns per invocation). Evidence: `docs/board_sitting_2026-09-24/{reading.md,rpo_ladder.md,stage_capture.txt}`. **ADR-0045 A1 RATIFIED 2026-09-24**; its blind Gate 2 history is `docs/gate2_blind_review.md` here, pointed to by the ratified text (clean-ADR rule met by the pointer). §32.4: **C-AU2**, **R-AU1**, **R-AU2**, **R-AU3** in the register.

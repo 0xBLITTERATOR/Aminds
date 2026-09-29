@@ -51,3 +51,9 @@ bites on a re-added write-back and on a second write route.
 
 `wt_max_stop_us` on the status line — projected ~3.3 ms — and `ratio=100`
 through a guest write. Both are on `NEXT_BENCH_SITTING.md`.
+
+---
+
+## Gate 5 — FROZEN 2026-09-29 *(block written by R0502 on 2026-09-29, the Frozen Reference disposition sweep; the freeze is dated to its evidence)*
+
+§32.1 functional: a disk commit is one block write; commit `d63377a9` (2026-09-21). §32.3 validation: host storage test 171 checks, 0 failures; host `verify` `rc=0`, 29,533 `[PASS]`; cross `rc=0`; bare-metal 2026-09-22 (commit `9f6b22f7`): **benchmark 2 — `ratio` 100 through a guest write — met from the second commit on**; the first commit's 333 ms was excluded from our side by count on the host (0 block reads, 1 block write on the first commit as on the second; commit `4024991a`) and attributed to the card's first program cycle after idle. §32.4: the residual rows above carried. Frozen on this evidence by R0502.

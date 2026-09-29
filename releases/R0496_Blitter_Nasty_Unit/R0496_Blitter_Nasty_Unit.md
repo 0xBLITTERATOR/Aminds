@@ -140,3 +140,9 @@ After the board: freeze; move A2's Gate 2 history to
 `releases/R0495_Demo_Audio_Gaps/docs/adr_history.md` (the ADR keeps clean
 text); close the R-AUD1 demo line in the state file (the Workbench-idle
 late fields remain a separate item).
+
+---
+
+## Gate 5 — FROZEN 2026-09-24 *(block written by R0502 on 2026-09-29, the Frozen Reference disposition sweep; the freeze is dated to its evidence)*
+
+Declared frozen in the register and in commit `d077e3a4` on 2026-09-24; this block was owed to the document. §32.1 functional: ADR-0036 A2 implemented — the nasty-off monitor counts colour clocks at node012B's own unit (commit `b4145f57`; `test_blitter_nasty_unit` 43/0 in its own directory). §32.3 validation: host `verify` green (Gate 3's row); bare-metal 2026-09-24 — `r0498-bench`: **the audio gaps are gone** (the residual crackle attributed to the demo's own material, then to the missing output filter — R0498), and `r0498-stage`: the ladder at identical guest workload (`steps=26885971`, `cck=134784170` on both dates), RTF-3 closing at capacity 131 against the binding 115. Evidence: `docs/gate4_*` here and `releases/R0498_Audio_Output_Filter/docs/board_sitting_2026-09-24/`. The three-point cost of the rule was attributed by R0499-OQ1 (+15.1 % guest `steps` in the heavy phase: correctness, not a defect). §32.4: **C-BL22** in the register.

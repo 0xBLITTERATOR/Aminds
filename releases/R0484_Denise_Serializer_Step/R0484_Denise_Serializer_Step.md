@@ -75,3 +75,9 @@ Gate 2 — **not worth it for −1.9 %**. Recorded so it is not re-derived.
 |---|---|---|
 | **R-DS1** | The gain is a host measurement projected through the ~5.2 proxy; the projection lands ON the benchmark with no margin | Francesco; trigger: `ratio=` through frames 9250–10250 on the next sitting |
 | **R-DS2** | The per-step hash proves equivalence on two workloads (the demo, Workbench); the oracle tests prove it on the function's whole input structure | performance; trigger: any Denise divergence between board and host |
+
+---
+
+## Gate 5 — FROZEN 2026-09-29 *(block written by R0502 on 2026-09-29, the Frozen Reference disposition sweep; the freeze is dated to its evidence)*
+
+§32.1 functional: the serializer's three steps without the per-bit assembly; commit `88a08ec8` (2026-09-22); the per-step hash proves equivalence on two workloads (R-DS2). §32.3 validation: host `verify` (fresh Release build) `rc=0`, 29,552 `[PASS]`, 0 `[FAIL]`; cross build `rc=0`, `kernel8.img` 895,908 bytes, cross `verify` 40 `[PASS]`; bare-metal — `r0484-bench`, captures 2 and 3 of 2026-09-22 (commit `074c6acf`): persistence and typing confirmed, the demo's heaviest phase at **98** (from 95). **Benchmark 1 was not met by this release either, and is recorded as missed** (see R0481's block). §32.4: **R-DS1**, **R-DS2** carried. Frozen on this evidence by R0502.

@@ -79,3 +79,9 @@ went; a status line is 378, ten of them fit).
 | **R-TX1** | The ring is 4 KiB by construction. A burst larger than that (many lines inside one field) stalls exactly as before, counted | Platform Output; trigger: `tx_stalls` > 0 on a capture |
 | **R-TX2** | The `lead_min5_us` negatives on every Kickstart run since R0454 were this stop. They should now shrink to the real worst field; if they do not, something else stops the machine | Platform Output; trigger: `lead_min5_us` still below −20,000 on the next D8 block |
 | **R-TX3** | The gaps **below** `ratio=100` are a different mechanism — production falls short of the DMA's consumption and the ring empties; at 0.95× a full ring lasts 0.8 s. That is the pacing deficit R0481 reduced and did not eliminate, not the console | performance; trigger: R-PERF1's next sitting |
+
+---
+
+## Gate 5 — FROZEN 2026-09-29 *(block written by R0502 on 2026-09-29, the Frozen Reference disposition sweep; the freeze is dated to its evidence)*
+
+§32.1 functional: the console no longer stops the machine to speak; commit `20d92db8` (2026-09-22). §32.3 validation: host `verify` `rc=0`, 29,544 `[PASS]` (+11), 0 `[FAIL]`; cross `rc=0`; bare-metal — the `r0484-bench` sitting of 2026-09-22 read this release PASS (`lead_min5` no longer negative; commit `e58e3990`). §32.4: **R-TX1**, **R-TX2**, **R-TX3** carried. Frozen on this evidence by R0502.

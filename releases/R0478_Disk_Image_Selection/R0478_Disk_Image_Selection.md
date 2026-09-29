@@ -77,3 +77,9 @@ and the banner must then read `disk=Capricorn One (Cydonia).adf`. **If it reads
 |---|---|---|
 | **R-DS1** | **No runtime disk change.** A multi-disk demo cannot be given disk 2. `am_machine_disk_eject` exists in the model and is exercised by host tests; what is missing is the HAL's gesture and the user's way of asking for it | Historical Validation; trigger: a demo or game that asks for a second diskette — which is the first thing a two-disk demo will do |
 | **R-DS2** | The card carries macOS `._` resource-fork files (4,096 bytes) beside the real images, visible in Francesco's own listing. Harmless while the name is exact; **any future "pick a disk automatically" rule must skip them** or it will try to mount one | Historical Validation; trigger: the runtime chooser of R-DS1 |
+
+---
+
+## Gate 5 — FROZEN 2026-09-29 *(block written by R0502 on 2026-09-29, the Frozen Reference disposition sweep; the freeze is dated to its evidence)*
+
+§32.1 functional: the diskette is named at configure time (`AMINDS_DISK_IMAGE`, default `Wb13_1.adf`); a non-default diskette configures, builds and reaches the image (table above); commit `88be452d`, 2026-09-21. §32.3 validation: host and cross `verify` `rc=0`; bare-metal — every bench image since 2026-09-21 was built with a named diskette and booted it on the board (`r0484-bench` 2026-09-22, `r0490-bench` 2026-09-23, `r0496-bench` and `r0498-bench` 2026-09-24; the sittings are in the Platform Input register). §32.4: residuals **R-DS1** (no runtime disk change — delivered afterwards by R0479, frozen 2026-09-21, so the row is closed by it) and **R-DS2** (macOS `._` files beside the images) carried. Frozen on this evidence by R0502.

@@ -1,5 +1,7 @@
 # R0457 — The flat-memory harness wraps the opcode read: MCL68, the reference vectors and the frame instrument measure the CPU again
 
+> *(R0502, 2026-09-29 — the Frozen Reference disposition sweep, Roadmap v2.0 §9B step (1): the status line below (*Gate 5 on merge*) is stale: the merge happened — `bfb4a180`; `release/r0457-vector-harness-prefetch-wrap` is merged into `main`; `HISTORICAL_BOOT_MILESTONE_STATE.md` :401 records **FROZEN 2026-09-11**. **Disposition: FROZEN 2026-09-11.** No other line is edited.)*
+
 **Status:** Gates 0–4 (host) complete on `release/r0457-vector-harness-prefetch-wrap`;
 Gate 5 on merge. Opened 2026-09-11.
 - **Model:** Opus 5, the main session. The Gate Model Policy's default

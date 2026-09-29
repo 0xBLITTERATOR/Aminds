@@ -79,3 +79,9 @@ R0496.**
    on his A500 (or trust a real-hardware capture of it)? That admits the
    secondary evidence class to the amendment; the amendment does not depend
    on it.
+
+---
+
+## Gate 5 — FROZEN 2026-09-29 *(block written by R0502 on 2026-09-29, the Frozen Reference disposition sweep; the freeze is dated to its evidence)*
+
+An investigation release, no `src/` change. §32.1 functional: the demo's audio gaps reproduced on the host (commit `a2e57586`, 2026-09-23), the cause located at the blitter's nasty-off release rule, and the amendment drafted; its product, **ADR-0036 Amendment A2, was RATIFIED by Francesco on 2026-09-23** (commit `4b296ab5`, with his confirmation that the demo plays clean on his Amiga 500) and **implemented by R0496**. §32.4: the amendment's blind Gate 2 history lives in this release's `docs/gate2_blind_review.md`, which the ratified text points to and does not reproduce — the clean-ADR rule is met by that pointer, and the move to a second file this document's Gate 5 plan named is not made, one copy being enough. Frozen on this evidence by R0502.
