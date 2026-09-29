@@ -47,8 +47,13 @@ machine's frames and audio with its output.
   machine serial.
 - **Not a barrier per frame.** Copper and raster effects need a beam
   relationship finer than a field; the scanline is the coarsest unit at
-  which they survive, and it is the boundary the research had already found
-  for Denise (64 µs of slack, ADR-0054).
+  which they survive, and it is a boundary Aminds already had: ADR-0037 C3's
+  per-line publication of Denise's output, whose 64 µs lifetime R0493
+  (`parallelism_candidates.md:117`, `:438`) and R0499 §7 read as Denise's
+  slack — and which R0499 §1 (`:242–243`) is careful to call *"an Aminds
+  decision … not a property of the hardware"*. The scanline is chosen because
+  it is the grain at which the machine already publishes, not because the
+  hardware has 64 µs of slack.
 - **Not free-running components with buffers only.** He chose the scanline
   barrier over it; without any barrier, beam-synchronised effects are not
   guaranteed and the machine is not testable by comparison.
@@ -80,15 +85,48 @@ scanline came from.
   would be third-party code. Two rulings required.
 - *State of the Art* has **never run** on any build of Aminds.
 
+## Revision 2 — what the first blind review found, in plain words
+
+Four blocking findings, all applied. **Two were architectural and the
+review was right.** As first written, the barrier contract said a component
+reads *nothing* of another's until the line ends. Under that rule the 68000
+could not see its own `BLTSIZE` take effect — `WaitBlit` would return at
+once and the next blit's registers would overwrite the first before it ran
+— and could not see its own interrupt acknowledge, so a handler that clears
+`INTREQ` and returns would be re-entered until the line ended. Workbench,
+Capricorn One and State of the Art all do exactly these things. The contract
+now lets a component observe any deterministic function of published state,
+**its own writes**, and closed-form durations; the machine stays
+deterministic at the scanline and the holes close. Second: "all frozen" was
+false — Platform Input is open, several releases are unfrozen, and the
+Reference cannot be named until they are dispositioned; the first milestone
+now does that. Third: "scanline determinism costs nothing" was false; it
+costs per-line write buffering and a merge, stated. Fourth: a citation to
+ADR-0054 for a figure that lives in ADR-0037.
+
 ## What Francesco is asked to ratify explicitly
 
 1. **Scanline-level determinism kept** (Manifest §4.4) — the step beyond
-   *"trascurando il determinismo a ciclo di cck"*.
+   *"trascurando il determinismo a ciclo di cck"* — **with its cost stated**:
+   per-line buffering of chip-RAM writes and a merge at every barrier.
+0. **Where the two machines live** (§2.3.2): the scanline machine in the
+   machine tree as Aminds; the Frozen Reference as a complete separate copy
+   of tree and headers at the named commit. A §6.3 structural decision.
 2. **The priority orders** (§4.5, §7.3) with Performance third.
 3. **The Perceptual Oracle's form** (§17.8): one scanline for frames,
    spectral over 20 ms for audio, stage frame counts for progress.
 4. **The source rulings** the SMP Substrate and GPU Presentation milestones
    cannot open without.
+
+## Ratification checklist — what changes the day he ratifies
+
+- `CLAUDE.md`: the priority order in "Non-negotiables", the active state
+  file (Platform Input closes into the Frozen Reference milestone), the
+  Manifest and Roadmap version bullets.
+- The Gate protocol's references to deterministic execution.
+- The memory files that cite v1.x priorities.
+- The two 100 % benchmarks of 2026-09-21 survive as the Reference's board
+  baselines; the scanline machine is measured against them.
 
 ## What was not done
 

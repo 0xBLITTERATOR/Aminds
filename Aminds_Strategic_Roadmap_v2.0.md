@@ -1,9 +1,9 @@
 # Aminds Strategic Roadmap — v2.0 (PROPOSED)
 ## Companion Document to the Aminds Development Manifest
 
-> **APPROVED by Francesco 2026-09-10 ("approvo Roadmap v1.4").** v1.4 is
-> the Roadmap in force from that date; v1.3 is superseded and kept for
-> history. The Roadmap is **non-normative** — it provides direction, and
+> **v2.0 — PROPOSED 2026-09-29, not in force; v1.5 remains the Roadmap in
+> force until Francesco approves.** The history below is v1.4's and v1.5's
+> banners, kept as written. The Roadmap is **non-normative** — it provides direction, and
 > the commitment lives in releases (Manifest §28.2).
 >
 > What changed against v1.3, and why, is in
@@ -38,8 +38,9 @@
   which had never listed Platform Output.
 - **v2.0** — **PROPOSED 2026-09-29, on Francesco's instruction**, as the
   companion of Manifest v2.0. The cycle-exact reconstruction the v1.x
-  milestones built — Machine Foundation through Platform Input, all
-  frozen — becomes **the Frozen Reference** (Manifest §2.3.1), and the
+  milestones built — Machine Foundation through Historical Boot frozen,
+  **Platform Input still open with several releases unfrozen** — becomes
+  **the Frozen Reference** (Manifest §2.3.1) once those are dispositioned, and the
   Roadmap's destination changes: **the scanline machine** — every
   component an independent process, a barrier per line, determinism at
   the scanline and not the colour clock — measured against the Reference
@@ -83,7 +84,7 @@ Whenever a conflict exists:
 
 The Roadmap may evolve.
 
-The Manifest changes only to resolve verified architectural inconsistencies.
+The Manifest changes to resolve verified architectural inconsistencies, or — as with v2.0 — on Francesco's deliberate instruction, recorded in its Revision History and ratified by him.
 
 ---
 
@@ -203,11 +204,15 @@ The roadmap is organized into major engineering milestones.
 
 Each milestone represents a coherent stage in the construction of the virtual Amiga machine.
 
-**Completed under v1.x — the cycle-exact reconstruction, now the Frozen
+**Built under v1.x — the cycle-exact reconstruction that becomes the Frozen
 Reference:** Machine Foundation → Machine Skeleton → CPU Architecture →
 Machine Timing → Memory System → Custom Chipset → Platform Output →
-Historical Boot → Platform Input. (Historical Validation, never opened, is
-absorbed by the Oracle below.)
+Historical Boot, all frozen; **Platform Input, open**, its remaining
+releases dispositioned by the first v2.0 milestone. (Historical Validation,
+never opened, is absorbed by the Oracle below.) **v2.0 reverses the
+2026-09-24 decisions that no new milestone be added and that follow-on work
+sit inside Historical Validation**; the two 100 % benchmarks of 2026-09-21
+survive as the Reference's board baselines.
 
 **v2.0 — the scanline machine:**
 
@@ -264,19 +269,19 @@ State of the Art ── fluid and correct on Aminds, on the board; capacity meas
 
 ### Frozen Reference
 
-**Tag the cycle-exact machine, keep it buildable, and take from it everything the new machine will be measured against.** The last frozen release before v2.0's ratification is tagged as the Reference; its build target stays in the tree and is never changed except through a release correcting a behaviour proved wrong against ground truth (Manifest §2.3.1). Then, on it: **run *State of the Art* to completion** — it has never run on any build of Aminds; the only trace in the record is the copied ADF — on the host and on the board; profile it phase-anchored; and **export the golden output** for the whole acceptance set: every frame at VBLANK, the audio stream, and the frame count at each stage of each title.
+**Close what is open, name the Reference by commit, keep it buildable, and take from it everything the new machine will be measured against.** First, **disposition every open release** of Platform Input — R0462, R0463, R0465, R0472, R0475 and any other the ledger shows unfrozen — as frozen, abandoned or carried, and close the ADR-refusal scope Francesco paused on 2026-09-29; only then is there a "last frozen release" to name. Its machine tree and headers are **copied whole** into the Reference's own tree (Manifest §2.3.2) with its own build target, and changed thereafter only through a release correcting a behaviour proved wrong against ground truth. **Then, and as part of what defines the Reference, run the acceptance set on it until it runs correctly** — correcting the Reference through ordinary releases where it does not — and dispose of the in-force ADRs that specify per-slot behaviour (ADR-0015, ADR-0016, ADR-0036 among them) as Reference-only or superseded, at this milestone's Gate 0. Then, on it: **run *State of the Art* to completion** — it has never run on any build of Aminds; the only trace in the record is the copied ADF — on the host and on the board; profile it phase-anchored; and **export the golden output** for the whole acceptance set: every frame at VBLANK, the audio stream, and the frame count at each stage of each title.
 
-Acceptance: the tag; the exporter; golden output for the three titles; and the board `ratio` of each — the baseline the scanline machine must beat.
+Acceptance: no open v1.x release; the Reference named by commit and building from its own tree; the exporter; golden output for the three titles; **an input record-and-replay format and scripted disk changes**, without which "the same input sequence" cannot be reproduced for Workbench or Capricorn One; and the board `ratio` of each title — the baseline the scanline machine must beat.
 
 ### Perceptual Oracle
 
-**The comparison instrument Manifest §17.8 defines, built and proved.** Frames: every row matches the Reference's at index ±1. Audio: the DMA stream exactly where exact; the output spectrally over 20 ms windows within a decibel tolerance this milestone **derives** — from the Reference's own run-to-run resampling variation, not from a number that makes a test pass. Progress: stage frame counts equal. **Proved against deliberately broken builds** — a shifted palette, a dropped line, a detuned channel — each of which it must fail; the Reference against itself proves nothing.
+**The comparison instrument Manifest §17.8 defines, built and proved.** Frames: every row matches the Reference's at index ±1. Audio: the DMA stream exactly where exact; the output spectrally over 20 ms windows within a decibel tolerance this milestone **derives** from a stated basis — the Reference's *board* run-to-run resampling variation, which exists and is measured (its host runs are deterministic and give none), or a stated psychoacoustic floor — not from a number that makes a test pass. Frames: one whole-frame vertical offset of at most one scanline, no horizontal tolerance. Progress: within one frame per stage. Progress: stage frame counts equal. **Proved against deliberately broken builds** — a shifted palette, a dropped line, a detuned channel — each of which it must fail; the Reference against itself proves nothing.
 
-Acceptance: the Oracle fails every broken build and passes the Reference against the Reference; its tolerances are documented with their derivation.
+Acceptance: the Oracle fails every broken build; its tolerances are documented with their derivation from §17.3's error model; its verdict on the Reference against itself is the trivial pass that proves only that it runs.
 
 ### Scanline Skeleton
 
-**The new execution model on one core.** The line clock replaces the colour-clock stepping; the **barrier** (§17.3) and its publication rules; the **per-line DMA budget** (§18.3) computed from display mode and DMA state; the Copper's exact horizontal position within the line; the 68000's estimated write positions from its own budget. **Single core, deliberately**: this milestone proves the model, not the parallelism. It starts from the Reference's code and removes the per-clock interleaving.
+**The new execution model on one core.** The line clock replaces the colour-clock stepping; the **barrier** (§17.3) and its publication rules; the **per-line DMA budget** (§18.3) computed from display mode and DMA state; the Copper's exact horizontal position within the line; the 68000's estimated write positions from its own budget. **Single core, deliberately**: this milestone proves the model, not the parallelism. It starts from a copy of the Reference's code and replaces the per-clock stepping with the line loop, the per-line budget and the barrier merge — a rewrite of the machine's spine with the components' semantics kept, and the largest single release sequence of the Roadmap; its Gate 0 sizes it honestly rather than calling it a removal.
 
 Acceptance: *Workbench 1.3* boots and passes the Oracle; a run repeated is identical at every barrier (§4.4).
 
@@ -292,7 +297,7 @@ Acceptance, per release: the acceptance set passes the Oracle; the component rea
 
 **It cannot open without a source ruling from Francesco:** the two admitted host sources do not cover the firmware's core parking (which `boot.S` itself calls undocumented), `CPUECTLR_EL1.SMPEN` (the Cortex-A72 TRM) or the GIC (its own Arm manual). On his instruction, the project's earlier multi-core design document is **not** an input.
 
-Acceptance — **the go/no-go**: the cost of a four-way barrier on this Cortex-A72, measured, against the line's 64 µs. If the barrier costs more than the work it frees, the track stops here with an honest number.
+Acceptance — **the go/no-go**: the **per-line critical path** — the slowest component's line work, plus the barrier, plus the merge — measured on this Cortex-A72 against the single-core line time. A barrier alone costs well under a microsecond on this cluster and would decide nothing; what decides is whether the longest component (on the Reference's profiles, Denise at 26–27 host points, not the 68000 at ≤ 10.5) plus synchronisation beats the serial line. If it does not, the track stops here with an honest number.
 
 ### Components on Cores
 
@@ -686,7 +691,7 @@ This roadmap is intentionally limited to the original Amiga 500 OCS architecture
 
 Future systems — including ECS, AGA, Amiga 1200, Amiga 4000, RTG, PPC or other extensions — are explicitly outside the scope of this roadmap. Those systems will be addressed by future roadmap revisions.
 
-The Manifest (§13.6) establishes ARM64 platform portability beyond Raspberry Pi 4 as an architectural objective, and names Raspberry Pi 5 as the leading candidate for that future demonstration (§13.2, per ADR-0002). This Roadmap deliberately does not include a milestone for demonstrating it: maintaining the HAL boundary with discipline (§14.4) is already required of every Release from R0002 onward, at no extra cost, but actually implementing and validating a second-platform port is a separate engineering effort that this Roadmap's team does not commit to executing. Portability is treated as an opportunity the disciplined architecture leaves open to other developers, to be picked up — by this project or by others — after Historical Validation, per Section 14.
+The Manifest (§13.6) establishes ARM64 platform portability beyond Raspberry Pi 4 as an architectural objective, and names Raspberry Pi 5 as the leading candidate for that future demonstration (§13.2, per ADR-0002). This Roadmap deliberately does not include a milestone for demonstrating it: maintaining the HAL boundary with discipline (§14.4) is already required of every Release from R0002 onward, at no extra cost, but actually implementing and validating a second-platform port is a separate engineering effort that this Roadmap's team does not commit to executing. Portability is treated as an opportunity the disciplined architecture leaves open to other developers, to be picked up — by this project or by others — after the v2.0 track completes (Section 14).
 
 ---
 

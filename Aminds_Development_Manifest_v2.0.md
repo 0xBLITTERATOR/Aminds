@@ -10,7 +10,7 @@ Status: Living Document (v2.0 PROPOSED 2026-09-29, awaiting Francesco's ratifica
 - **v1.1** — Closed the chapter-numbering gap in the original draft; consolidated the release-engineering content previously duplicated between Part III and Part V into a single authoritative treatment; generalized the target platform from an exclusive Raspberry Pi 5 focus to the ARM64 bare-metal platform family, with Raspberry Pi 5 as the reference implementation, ported through a Hardware Abstraction Layer; added a Glossary; clarified Manifest revision governance and the status of project licensing.
 - **v1.2** — Changed the reference ARM64 bare-metal platform from Raspberry Pi 5 to Raspberry Pi 4 Model B (Cortex-A72), per ADR-0002: Raspberry Pi 5's I/O sits behind a PCIe-attached southbridge (RP1) rather than being directly memory-mapped, making a first bare-metal bring-up disproportionately difficult for this project's team, and no Raspberry Pi 5 hardware was yet owned. Raspberry Pi 4 has a complete official peripherals datasheet and a mature bare-metal tutorial ecosystem. Raspberry Pi 5 remains in scope as the leading future candidate for the ARM64 platform portability objective (Sec. 13.6), once the HAL boundary has been proven on the new reference platform.
 - **v1.3** — Renamed the project from "AMinds" to "Aminds" throughout the document. Editorial change only; no principle, architecture, or process defined by the Manifest is affected.
-- **v2.0** — **PROPOSED 2026-09-29 on Francesco's instruction — a change to fundamental principles, requiring his deliberate ratification.** The machine's execution model changes from **cycle-exact** to **scanline-exact**: every component becomes an independent process, resynchronised at a barrier once per scanline (§17.2–17.3); the interleaving of CPU and DMA within a line is no longer modelled (§18.3, §20.3–20.4); determinism is kept at the granularity of the scanline and dropped at the colour clock (§4.4). The cycle-exact machine as it stands at ratification is **frozen as the Reference** (§2.3.1): a measurement instrument that no longer evolves, whose output is the measure of the new machine's correctness through a **Perceptual Oracle** (§17.8) — the same frame at VBLANK within one scanline, the same audio within a stated spectral tolerance. Correctness is demonstrated on an **acceptance set** — *State of the Art* (Spaceballs, 1992), *Capricorn One*, *Workbench 1.3*. Performance rises in the priority orders (§4.5, §7.3), which Francesco is asked to ratify explicitly, as he is the choice to keep scanline-level determinism (§4.4) — a step this text takes beyond his words *"trascurando il determinismo a ciclo di cck"*, because it costs nothing and keeps the machine testable. Motivation: the Deterministic Temporal Parallelism research (R0485–R0499) established that cycle-exact interleaving is serial by nature and cannot use the platform's cores; Francesco's response is to change the granularity at which the machine is exact, not to build a second machine beside it. Sections revised: Preface (Commitment), §2.3, §2.8, §4.3, §4.4, §4.5, §7.3, §12.3, §13.5, §16.4, §17.2, §17.3, §17.5, §17.6, new §17.8, §18.3, §19.2, §19.5, §19.6, §20.3, §20.4, §23.2, §24.2, §25.3, §27.3, §28.5, §31.4, §34.2, §34.4, §34.6; Appendix A gains four terms. Everything else stands as written.
+- **v2.0** — **PROPOSED 2026-09-29 on Francesco's instruction — a change to fundamental principles, requiring his deliberate ratification.** The machine's execution model changes from **cycle-exact** to **scanline-exact**: every component becomes an independent process, resynchronised at a barrier once per scanline (§17.2–17.3); the interleaving of CPU and DMA within a line is no longer modelled (§18.3, §20.3–20.4); determinism is kept at the granularity of the scanline and dropped at the colour clock (§4.4). The cycle-exact machine as it stands at ratification is **frozen as the Reference** (§2.3.1): a measurement instrument that no longer evolves, whose output is the measure of the new machine's correctness through a **Perceptual Oracle** (§17.8) — the same frame at VBLANK within one scanline, the same audio within a stated spectral tolerance. Correctness is demonstrated on an **acceptance set** — *State of the Art* (Spaceballs, 1992), *Capricorn One*, *Workbench 1.3*. Performance rises in the priority orders (§4.5, §7.3), which Francesco is asked to ratify explicitly, as he is the choice to keep scanline-level determinism (§4.4) — a step this text takes beyond his words *"trascurando il determinismo a ciclo di cck"*, because it costs nothing and keeps the machine testable. Motivation: the Deterministic Temporal Parallelism research (R0485–R0499) established that cycle-exact interleaving is serial by nature and admits **no economically justified** multicore form — two candidates were proved exact and refused on cost never measured; Francesco's response is to change the granularity at which the machine is exact, not to build a second machine beside it. **Revision 2 (same day)** applied a blind Gate 2's four blocking findings: the barrier contract now lets a component observe, within the line, any deterministic function of published state, its own writes and closed-form durations — without which the CPU could not see its own `BLTSIZE` or its own interrupt acknowledge and all three acceptance titles would break; the Frozen Reference is named by commit after every open release is dispositioned, since Platform Input is open today and "all frozen" was false; scanline determinism is costed honestly (per-line chip-RAM write buffering and merge), not called free; the 64 µs line slack is cited to its source, ADR-0037 C3, an Aminds publication boundary and not a hardware property. Sections revised: Preface (Commitment), §2.3, §2.8, §4.3, §4.4, §4.5, §7.3, §12.3, §13.5, §16.4, §17.2, §17.3, §17.5, §17.6, new §17.8, §18.3, §19.2, §19.5, §19.6, §20.3, §20.4, §23.2, §24.2, §25.3, §27.3, §28.5, §31.4, §34.2, §34.4, §34.6; Appendix A gains four terms. Everything else stands as written.
 
 ---
 
@@ -304,6 +304,8 @@ Timing accuracy is a progressive architectural objective. The project must prior
 
 The architecture must allow increasing timing precision as the implementation evolves through successive releases.
 
+*From v2.0 this doctrine is read at the scanline: "CPU and chipset synchronization" is exact at the barrier and by closed-form estimate within the line (§17.3); "custom chip DMA interaction" is a per-line budget (§18.3); Copper execution and audio/video timing keep their horizontal exactness. Precision may still increase release by release — within the line, by better estimates — but the cycle-exact interleaving belongs to the Frozen Reference (§2.3.1).*
+
 ---
 
 ## 1.8 Project Vision Statement
@@ -426,7 +428,11 @@ Future machines must be introduced as explicit machine profiles and not as modif
 
 ### 2.3.1 The Frozen Reference
 
-From v2.0 the project holds **two builds of one machine**. **The Frozen Reference** is the cycle-exact Amiga 500 as this project reconstructed and board-validated it up to the ratification of v2.0 — the last frozen release before that date, tagged and kept **buildable but no longer evolving**. It is a **measurement instrument**: for a given ROM, disk image and input sequence it produces the frames and the audio against which the new machine is judged (§17.8). It is touched only through an ordinary release, and only to correct a behaviour shown wrong against the Authorized Technical Ground Truth (§4.3.1) — never to follow the new machine. **Aminds**, unqualified, is from v2.0 the scanline-exact machine that Parts I–V now describe.
+From v2.0 the project holds **two builds of one machine**. **The Frozen Reference** is the cycle-exact Amiga 500 as this project reconstructed and board-validated it — **named by commit** at the moment the Roadmap's first v2.0 milestone closes, and not before: today the Platform Input milestone is open, several releases are unfrozen and one refusal's scope awaits Francesco's word, so "the last frozen release" is not yet a thing that exists. Naming it requires that every open release be dispositioned (frozen, abandoned or carried), and that **the acceptance set run correctly on it** — corrected through ordinary releases where it does not — because a Reference that cannot run *State of the Art* cannot measure it. Once named it is tagged and kept **buildable but no longer evolving**, preserved as its own tree beside the machine that supersedes it (§2.3.2). It is a **measurement instrument**: for a given ROM, disk image and input sequence it produces the frames and the audio against which the new machine is judged (§17.8). It is touched only through an ordinary release, and only to correct a behaviour shown wrong against the Authorized Technical Ground Truth (§4.3.1) — never to follow the new machine. **Aminds**, unqualified, is from v2.0 the scanline-exact machine that Parts I–V now describe.
+
+### 2.3.2 Where the Two Live
+
+The scanline machine is developed in the machine tree as Aminds — it *is* Aminds. The Frozen Reference is preserved as a **separate, complete copy of the machine tree and its headers at the named commit**, built by its own target, never edited except through a Reference-correcting release under v1.3's own cycle-level rules (§28.5, §31.4). The two trees share the platform substrate only where an include audit finds it neutral of either machine's headers — today it is not, and the audit is the first act of the Roadmap's SMP Substrate milestone. This placement is a structural decision under §6.3, put to Francesco with this revision.
 
 ---
 
@@ -732,7 +738,9 @@ Determinism at the scanline is essential, for the same reasons cycle-level deter
 - architectural validation;
 - AI-assisted development.
 
-A scanline whose published state differs between two runs is a defect and must be investigated. *(Francesco's instruction was to disregard determinism at the colour clock; keeping it at the scanline is this text's proposal — it costs nothing once the barrier is exact, and without it the machine could not be tested by comparison. He is asked to ratify it explicitly.)*
+A scanline whose published state differs between two runs is a defect and must be investigated. **Scanline determinism is a constraint, not a priority that performance may trade against** — which is why it sits below Performance in §4.5 and §7.3 and is still never given up: those orders rank *trade-offs*, and this is not one.
+
+*(Francesco's instruction was to disregard determinism at the colour clock; keeping it at the scanline is this text's proposal, and it is not free: it costs per-line buffering of chip-RAM writes and a deterministic merge at every barrier, plus read-your-own-writes inside each component, which unbuffered direct writes would avoid. It is proposed because without it the machine cannot be tested by comparison, and the price is paid once, in the Scanline Skeleton. He is asked to ratify it explicitly, knowing the cost.)*
 
 ---
 
@@ -746,7 +754,7 @@ The priority order, revised in v2.0 and put to Francesco for explicit ratificati
 2. architectural clarity;
 3. **performance**;
 4. maintainability;
-5. reproducibility at the scanline (§4.4).
+5. reproducibility at the scanline (§4.4) — **a constraint, never traded** (§4.4); it is listed last only because it is not a trade-off dimension.
 
 *(In v1.x performance was fifth and reproducibility third. v2.0 exists to make the machine fast; the order says so.)*
 
@@ -761,7 +769,7 @@ Achieving hard real-time execution requirements is not considered optional perfo
 Requirements such as:
 
 - 50Hz/60Hz frame pacing;
-- DMA slot timing;
+- DMA timing — from v2.0, the per-line DMA budget (§18.3);
 - Copper execution timing;
 - input latency constraints;
 
@@ -1009,7 +1017,7 @@ When multiple engineering solutions exist, decisions must follow this strict pri
 2. Architectural Correctness
 3. **Performance**
 4. Maintainability
-5. Reproducibility — at the scanline (§4.4)
+5. Reproducibility — at the scanline (§4.4), **a constraint that this order does not trade**
 6. Development Convenience
 
 *(v2.0 moves Performance from fifth to third; Francesco is asked to ratify this order explicitly.)*
@@ -1421,7 +1429,7 @@ Architectural decisions must originate from:
 
 The architecture must model the machine that existed. It must not redesign the machine according to modern software assumptions.
 
-From v2.0 the Frozen Reference (§2.3.1) stands beside the original hardware as an architectural reference: the hardware for what the machine **does**, the Reference for what it **produces** at scanline granularity. v2.0 redesigns the *implementation's* granularity of time; the machine software observes at that granularity is the Amiga.
+From v2.0 the Frozen Reference (§2.3.1) stands beside the original hardware as an architectural reference: the hardware for what the machine **does**, the Reference for what it **produces** at scanline granularity. v2.0 redesigns the *implementation's* granularity of time; what software observes is the Amiga, exact at the scanline and by §17.3's estimates within it.
 
 ---
 
@@ -1532,7 +1540,9 @@ Multi-core utilization must never compromise:
 - the published-state contract at the barrier (§17.3);
 - perceptual fidelity as the Oracle measures it (§17.8).
 
-Parallel execution is therefore allowed by construction wherever the barrier contract holds, and forbidden wherever a component would read another's state between barriers. The colour-clock interleaving that made the cycle-exact machine serial (R0485–R0499) is no longer modelled, which is what makes this possible.
+Parallel execution is therefore allowed by construction wherever the barrier contract holds, and forbidden wherever a component would read another's *unpublished, non-derivable* state between barriers (§17.3). The colour-clock interleaving that made the cycle-exact machine serial (R0485–R0499) is no longer modelled, which is what makes this possible.
+
+The responsibility groups below are v1.x's and are kept as history and as one possible allocation; from v2.0 the CPU, the Copper, the Blitter and the DMA budget are **separate processes**, not one "primary engine", and the allocation of processes to cores is decided per release from the per-line critical path (Roadmap: SMP Substrate).
 
 Potential execution responsibilities may include:
 
@@ -1829,6 +1839,8 @@ Device subsystems own:
 
 Shared state must not exist without explicit architectural definition.
 
+From v2.0 chip RAM has **one owner per line for reading — the published state — and several writers within it**: each writer's chip-RAM writes are buffered in its own process and merged at the barrier under the documented ordering rules (§17.3). The memory subsystem owns the published image and the merge; no component owns another's buffer.
+
 ---
 
 ## 15.7 State Visibility Principle
@@ -1956,9 +1968,11 @@ The scanline is the machine's execution quantum, and the **barrier** at its end 
 
 - **At line start** every component receives the state published at the previous barrier: the register file, chip RAM as published, the DMA enable and display state, the interrupt state.
 - **Within the line** each component performs its line's work **independently**, from that state and its own: the 68000 executes its per-line cycle budget (§18.3); the Copper processes its list to the line's WAIT positions; the Blitter performs its per-line share; Denise composes the line; Paula produces the line's samples; the disk, CIAs and serial advance their line.
-- **Crossing the line boundary from inside a line** is permitted only for effects whose horizontal position the source defines exactly: the Copper's register writes carry their colour-clock position and Denise honours them within the line. The 68000's register writes carry a **deterministic estimated position** derived from its own budget consumed in the line — a function of the CPU's progress alone, so identical between runs — and are honoured at that position; their true cycle-exact position is not modelled, and the difference is the approximation §17.6 accepts.
-- **At the barrier** every component publishes: registers written, memory written, interrupts raised, DMA state, Blitter busy and zero flags, audio samples. The next line's start state is the deterministic merge of the publications under documented ordering rules.
-- **No component reads another's unpublished state.** A component that needs another's result before the barrier has found a design error, not a synchronisation need.
+- **What a component may observe within the line — the rule that makes the machine both independent and testable:** any **deterministic function of (a) the state published at the previous barrier, (b) its own writes in this line, and (c) closed-form durations** — a blit's length from its size and the per-line budget, a sample's position from its period, a timer's expiry from its latch. Nothing else. Concretely: the 68000 sees `BBUSY` set the instant it writes `BLTSIZE` (its own write) and sees the blit **complete at a deterministic estimated position** computed in closed form from the blit's size and the line's budget; it sees its own `INTREQ` and `INTENA` writes in its interrupt priority level **immediately**; it reads `VHPOSR` and `VPOSR` as **the same estimated position** its own writes carry; it reads its CIA timers exactly, because the CIAs run in the CPU's own process on the E clock. A component that needs a result none of (a)–(c) can give before the barrier has found a design error.
+- **Positions of effects crossing components within the line:** the Copper's register writes carry their **exact** colour-clock position, and Denise and display DMA honour them within the line; the 68000's writes carry the **deterministic estimated position** derived from its own budget consumed — a function of the CPU's progress alone, identical between runs — and are honoured at that position. Where a Copper write and a CPU write meet at the same position, the Copper's is ordered first, because its position is exact and the CPU's estimated. A Copper write that changes the display's DMA demand mid-line (`BPLCON0`, DDF, the pointers) takes effect on **display DMA from the next line**; the line's budget is fixed from line-start state. These are the approximations §17.6 accepts.
+- **Interrupts within the line:** those whose position is exact or closed-form are delivered at that position — VERTB at its beam line, the Copper's at its position, the audio channels' at their sample positions, the CIAs' from their latches; the Blitter's at the estimated completion; the disk's and the serial port's at the barrier. The CPU's own acknowledge takes effect immediately (above), so a handler is never re-entered for an interrupt it has cleared.
+- **At the barrier** every component publishes: registers written, chip-RAM writes (buffered per writer), interrupts raised, DMA state, the Blitter's results and flags, audio samples. The next line's start state is the **deterministic merge** of the publications under documented ordering rules: positioned writes in position order, the Copper before the CPU at equal positions, then the barrier-time publications in a fixed component order.
+- **One wait is permitted, and named:** a component reading chip RAM the Blitter is writing in this line, at or after the blit's estimated completion, waits for the Blitter's process to have produced it. Every other read is wait-free by construction.
 
 Higher-level hardware events — a frame, a VBLANK interrupt, a Copper strobe — are derived from this model as before.
 
@@ -2014,7 +2028,7 @@ The selected accuracy level must be justified by:
 - compatibility requirements;
 - engineering constraints.
 
-**v2.0 selects scanline accuracy for execution and cycle accuracy for horizontal position where the source defines it** (the Copper, display and audio DMA). Justification: the acceptance set's behaviour is beam-synchronised through the Copper, which stays exact; the Frozen Reference exists as a measure of what is lost; and the cycle-exact interleaving of CPU and DMA is serial by nature and cannot use the platform (R0485–R0499). What is given up: effects that depend on the 68000's exact cycle position within a line, bounded by the Oracle's tolerance of one scanline.
+**v2.0 selects scanline accuracy for execution and cycle accuracy for horizontal position where the source defines it** (the Copper, display and audio DMA). Justification: the acceptance set's behaviour is beam-synchronised through the Copper, which stays exact; the Frozen Reference exists as a measure of what is lost; and the cycle-exact interleaving of CPU and DMA is serial by nature and cannot use the platform (R0485–R0499). What is given up, and disclosed here in full: the 68000's exact cycle position within a line (its writes and its reads of the beam are estimated from its own budget); the per-slot interleaving of CPU and DMA (a per-line budget instead, with an instruction that straddles a line carrying its overrun as deterministic debt into the next); a mid-line Copper change to the display's DMA demand acting from the next line; and the Blitter's completion seen at an estimated rather than exact position. Each is bounded by the Oracle's tolerance (§17.8); none affects the beam, the fixed display and audio DMA, or the Copper, which stay exact.
 
 ---
 
@@ -2025,7 +2039,7 @@ Real-time execution requirements are part of historical fidelity.
 Requirements include:
 
 - 50Hz/60Hz display timing;
-- DMA slot scheduling;
+- DMA scheduling — from v2.0, the per-line budget (§18.3);
 - Copper execution timing;
 - input responsiveness.
 
@@ -2037,11 +2051,11 @@ Real-time behavior is not treated as optional optimization. It is part of recrea
 
 Correctness under v2.0 is measured, not argued. The **Perceptual Oracle** compares the machine's output with the Frozen Reference's (§2.3.1) for the same ROM, disk image and input sequence:
 
-- **Frames**, at VBLANK: equivalent if every row of the machine's frame matches a row of the Reference's frame at the same index or at index ±1 — **one scanline** of tolerance, which is the barrier's own granularity and therefore the smallest physically meaningful bound, not a tuned threshold.
-- **Audio**: the DMA sample stream compared exactly where the design keeps it exact; the output stream compared **spectrally** over windows of one field (20 ms) within a decibel tolerance the Oracle's own release derives and documents.
-- **Progress**: the software reaches each of its stages at the same frame count as on the Reference.
+- **Frames**, at VBLANK: equivalent if there is **one vertical offset for the whole frame, of at most one scanline**, under which every row matches the Reference's row exactly — a whole-frame alignment, not a per-row search (which would accept swapped or duplicated rows), with **no horizontal tolerance**. One scanline is the bound because §17.3's approximations displace a CPU-driven effect by at most the line in which its estimate errs; the Oracle's own release derives this from §17.3's error model and documents it.
+- **Audio**: the DMA sample stream compared exactly where the design keeps it exact; the output stream compared **spectrally** over windows of one field (20 ms) within a decibel tolerance the Oracle's release derives from a stated basis — the Reference's *board* run-to-run resampling variation, which is measured and non-zero, or a stated psychoacoustic floor — and documents.
+- **Progress**: the software reaches each of its stages within **one frame** of the Reference's frame count; an accumulating drift beyond that is a defect, a one-frame offset is the approximation's price.
 
-The Oracle is validated the only way an oracle can be: against deliberately broken builds it must fail. Because the machine is deterministic at the scanline (§4.4), one run suffices for a verdict, and running twice tests the determinism itself. It runs on the host; on the board a per-field hash stream over the UART gives the same comparison, at a stated cost.
+The Oracle is validated the only way an oracle can be: against deliberately broken builds it must fail — a shifted palette, a dropped line, a detuned channel, a stage reached a frame early. Because the machine is deterministic at the scanline (§4.4), one run suffices for a verdict, and running twice tests the determinism itself. It runs on the host against the Reference's golden output. **On the board** the comparison is **against the scanline machine's own host run** — the same build, the same published state — through a per-field hash stream over the UART, at a stated cost; floating-point stays out of the published state unless a release proves its result identical on host and board. When the Oracle rejects an output that a human judges faithful, the Oracle is not overruled by argument: either its derivation is corrected through a release, or the approximation is.
 
 The Oracle is the regression suite of the scanline machine. No release ships against the acceptance set without it.
 
@@ -2096,7 +2110,7 @@ The architecture must model:
 - Blitter and Copper interaction;
 - display and audio DMA requirements.
 
-From v2.0 the arbitration is modelled **per scanline as a budget**, not per slot as an interleaving. The DMA slots each enabled channel takes in a line follow from the display mode, the DMA enable state and the machine profile, and are computed exactly; the 68000's available cycles in the line are the remainder (§20.3); the Blitter's share within the line follows a documented per-line rule for nasty-on and nasty-off, not per-slot arbitration. The slot counts remain historical; their interleaving is not modelled.
+From v2.0 the arbitration is modelled **per scanline as a budget**, not per slot as an interleaving. The budget is a budget of **chip-bus access opportunities**, because only chip-bus accesses contend with DMA: the 68000's ROM fetches, CIA accesses and internal cycles are outside it and unaffected. The slots the display, audio, disk and sprite channels take in a line follow from the display mode, the DMA enable state and the machine profile and are computed exactly — including which slots low-resolution bitplanes leave to the CPU; the Copper's and the Blitter's demand-driven slots are charged from each one's own line-start plan; the 68000's chip-bus opportunities in the line are what remains. Blitter–CPU sharing within a line follows a documented per-line rule for nasty-on and nasty-off, **computed from line-start state** so that it cannot depend on the CPU's own demand in the same line. The slot counts remain historical; their interleaving is not modelled.
 
 The budget must be calculated deterministically according to:
 
@@ -2149,7 +2163,7 @@ The architecture must preserve the relationship between:
 - display generation;
 - audio generation.
 
-The behavior of each component emerges from their interaction.
+The behavior of each component emerges from their interaction — from v2.0, an interaction expressed at the scanline barrier and at the exact or estimated positions §17.3 defines, not at every colour clock. The chipset remains one subsystem in what it *is*; it becomes several processes in how it *executes*.
 
 ---
 
@@ -2288,7 +2302,7 @@ The CPU subsystem must expose timing information required by:
 - DMA scheduling;
 - interrupt handling.
 
-From v2.0 instruction execution advances **within the CPU's per-scanline cycle budget** (§18.3) and does not interleave with DMA per cycle. Instruction timing remains the MC68000's own; what changes is that the cycles DMA takes from the CPU are charged per line, not per slot. The CPU must not exceed its budget in a line, and unspent budget does not carry over.
+From v2.0 instruction execution advances **within the CPU's per-scanline cycle budget** (§18.3) and does not interleave with DMA per cycle. Instruction timing remains the MC68000's own; what changes is that the cycles DMA takes from the CPU are charged per line, not per slot. An instruction that straddles the line's end completes, and its overrun is carried into the next line as **deterministic debt**; unspent budget does not carry over. A CPU held to a hard per-line cut would be systematically slower than the MC68000, because long instructions straddle lines.
 
 ---
 
@@ -2536,7 +2550,7 @@ The objective is preservation, not reinvention.
 
 Modern improvements are acceptable only when they do not compromise historical behavior.
 
-v2.0 redesigns how the machine is *executed* — independent components, a scanline barrier, every core — not what the machine *is*: what software observes at scanline granularity is the Amiga, and the Frozen Reference keeps the cycle-exact account beside it.
+v2.0 redesigns how the machine is *executed* — independent components, a scanline barrier, every core — not what the machine *is*: what software observes is the Amiga at the scanline exactly and within the line by the estimates §17.3 defines, and the Frozen Reference keeps the cycle-exact account beside it.
 
 ---
 
@@ -2750,7 +2764,7 @@ The review must verify consistency with:
 
 - Aminds architecture principles;
 - machine model boundaries;
-- scanline determinism and the barrier contract (§4.4, §17.3);
+- scanline determinism and the barrier contract (§4.4, §17.3) — or, for a release correcting the Frozen Reference, v1.3's cycle-level requirements;
 - hardware integration strategy.
 
 Architecture decisions must be understood before implementation.
@@ -3071,7 +3085,7 @@ Gate 2 verifies that the proposed implementation respects:
 
 - Aminds architecture;
 - machine model boundaries;
-- scanline determinism and the barrier contract (§4.4, §17.3).
+- scanline determinism and the barrier contract (§4.4, §17.3) — or, for a release correcting the Frozen Reference, v1.3's cycle-level requirements.
 
 ---
 
@@ -3452,13 +3466,13 @@ The target hardware is part of the preservation objective.
 
 Timing behavior is a fundamental component of historical fidelity.
 
-Correct output produced with historically incorrect timing is not considered valid — at the granularity §17.6 selects. From v2.0, timing within a scanline is approximate by design (§17.3) and its effect is bounded by the Oracle's tolerance (§17.8); timing at and across scanlines is exact and validated as before.
+Correct output produced with historically incorrect timing is not considered valid — at the granularity §17.6 selects. From v2.0, timing within a scanline is approximate by design (§17.3) and its effect is bounded by the Oracle's tolerance (§17.8). What stays exact at and across scanlines is the beam, the fixed display and audio DMA, and the Copper; the 68000's per-line budget and the Blitter's estimated completion are approximate by the disclosures of §17.6, and are validated through the Oracle, not by cycle count.
 
 Timing validation must consider:
 
 - master clock progression;
-- CCK execution;
-- CPU cycle accounting;
+- scanline execution and the barrier (v2.0; CCK execution in the Frozen Reference);
+- the per-line CPU budget and its debt (v2.0; cycle accounting in the Frozen Reference);
 - DMA arbitration;
 - Copper timing;
 - Blitter timing;
@@ -3933,7 +3947,7 @@ Aminds does not recreate the past by imitation. Aminds preserves the past throug
 
 - **ADR (Architectural Decision Record):** the documented record of an architectural decision — problem, alternatives, chosen solution, consequences, future implications.
 - **ARM64:** the 64-bit ARM processor architecture used by the Aminds bare-metal platform family, including the reference Raspberry Pi 4 implementation.
-- **CCK (Colour Clock):** the Amiga's fundamental hardware timing unit, used by Aminds as the master timing reference for machine execution.
+- **CCK (Colour Clock):** the Amiga's fundamental hardware timing unit; from v2.0 the unit of horizontal position and of the per-line budget, no longer the unit of execution (§17.2), which it remains in the Frozen Reference.
 - **DMA (Direct Memory Access):** hardware-mediated memory access used by the Amiga chipset (Agnus, Copper, Blitter, audio/video DMA) without CPU intervention.
 - **ECS (Enhanced Chip Set):** the second generation of Amiga custom chipset, succeeding OCS.
 - **HAL (Hardware Abstraction Layer):** the Aminds layer that exposes physical-platform resources (display, audio, input, timers, storage, peripherals) to the emulation core, and is the mechanism enabling portability across ARM64 boards.
@@ -3941,7 +3955,7 @@ Aminds does not recreate the past by imitation. Aminds preserves the past throug
 - **OCS (Original Chip Set):** the first generation of Amiga custom chipset, used by the Amiga 500 reference machine profile.
 - **POSIX:** the portable operating system interface standard that Aminds' bare-metal target explicitly does not depend on.
 - **Scanline Barrier:** the synchronisation point at the end of every scanline at which all components publish their state and from which the next line starts (§17.3); from v2.0 the machine's only synchronisation point.
-- **Frozen Reference:** the cycle-exact Aminds as board-validated at v2.0's ratification, kept buildable and unchanging as the measurement instrument for the scanline machine (§2.3.1).
+- **Frozen Reference:** the cycle-exact Aminds, named by commit once every open release is dispositioned and the acceptance set runs on it, kept buildable as its own tree and changed only by a Reference-correcting release (§2.3.1, §2.3.2).
 - **Perceptual Oracle:** the instrument that compares the machine's frames and audio with the Frozen Reference's within one scanline and a stated spectral tolerance (§17.8).
 - **Acceptance Set:** the software on which v2.0's correctness is demonstrated — *State of the Art*, *Capricorn One*, *Workbench 1.3* (§24.2).
 - **ROM (Read-Only Memory):** here referring to the Amiga Kickstart ROM, part of a machine profile's software environment.
