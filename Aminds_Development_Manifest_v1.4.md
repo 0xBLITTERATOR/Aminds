@@ -10,7 +10,7 @@ Status: Living Document (v1.4 PROPOSED 2026-09-29, awaiting Francesco's ratifica
 - **v1.1** — Closed the chapter-numbering gap in the original draft; consolidated the release-engineering content previously duplicated between Part III and Part V into a single authoritative treatment; generalized the target platform from an exclusive Raspberry Pi 5 focus to the ARM64 bare-metal platform family, with Raspberry Pi 5 as the reference implementation, ported through a Hardware Abstraction Layer; added a Glossary; clarified Manifest revision governance and the status of project licensing.
 - **v1.2** — Changed the reference ARM64 bare-metal platform from Raspberry Pi 5 to Raspberry Pi 4 Model B (Cortex-A72), per ADR-0002: Raspberry Pi 5's I/O sits behind a PCIe-attached southbridge (RP1) rather than being directly memory-mapped, making a first bare-metal bring-up disproportionately difficult for this project's team, and no Raspberry Pi 5 hardware was yet owned. Raspberry Pi 4 has a complete official peripherals datasheet and a mature bare-metal tutorial ecosystem. Raspberry Pi 5 remains in scope as the leading future candidate for the ARM64 platform portability objective (Sec. 13.6), once the HAL boundary has been proven on the new reference platform.
 - **v1.3** — Renamed the project from "AMinds" to "Aminds" throughout the document. Editorial change only; no principle, architecture, or process defined by the Manifest is affected.
-- **v1.4** — **PROPOSED 2026-09-29 on Francesco's instruction; a change to fundamental principles, requiring his deliberate ratification.** Introduces **editions** (§2.9) and a second edition of Aminds, **Aminds Fast**, governed by a new **Part VI**. Aminds Fast abandons determinism absolutely and pursues performance as its sole objective, to answer one bounded question: how fast can an Amiga 500 emulation run on the reference ARM64 platform when every hardware resource — all cores, the GPU — is used without restraint. The Reference Edition — everything this Manifest defined before v1.4 — is unchanged in substance: its identity, values, architecture and process stand as written, and Part VI states precisely which of them Fast inherits and which it sets aside. Motivation: the Deterministic Temporal Parallelism research track (R0485–R0494, R0499, closed 2026-09-24) established that the reference machine's temporal structure does not admit multicore execution *under determinism*; Francesco's response is a second edition in which that constraint is removed, so the question can be answered rather than declined. Carve-out notes are added at §4.4, §4.5, §4.5.1, §7.3, §7.6, §13.1 and §13.5; Appendix A gains four terms.
+- **v1.4** — **PROPOSED 2026-09-29 on Francesco's instruction; a change to fundamental principles, requiring his deliberate ratification.** Introduces **editions** (§2.9) and a second edition of Aminds, **Aminds Fast**, governed by a new **Part VI**. Aminds Fast abandons determinism absolutely and pursues performance as its sole objective, to answer one bounded question: how fast can an Amiga 500 emulation run on the reference ARM64 platform when every hardware resource — all cores, the GPU — is used without restraint. The Reference Edition — everything this Manifest defined before v1.4 — is unchanged in substance: its identity, values, architecture and process stand as written, and Part VI states precisely which of them Fast inherits and which it sets aside. Motivation: Francesco's question. The Deterministic Temporal Parallelism research track (R0485–R0494, R0499, closed 2026-09-24) **proved two multicore candidates exact** and refused them on **economics never measured** and on **historical per-clock coupling** — its own words: *"Exactness, so conditioned, is not the obstacle. Economics is."* Fast does not remove those obstacles; it inherits them. What it removes is the requirement that a worker's result be materialised exactly at every point in *host* time, which loosens the synchronisation the research had to prove and lets its costs finally be measured. The track's map of the machine is Fast's design basis. Carve-out notes are added at §4.4, §4.5, §4.5.1, §7.3, §7.6, §13.1 and §13.5; Appendix A gains four terms.
 
 ---
 
@@ -270,6 +270,8 @@ The objectives are:
 During development, host-based environments may be used as engineering tools where appropriate. However, the final Aminds platform architecture must not depend on the presence of a Linux kernel or POSIX runtime environment, on any specific ARM64 board, or on Raspberry Pi 4 in particular.
 
 Host operating systems are development tools, not architectural dependencies. Raspberry Pi 4 is the reference deployment target, not an architectural dependency.
+
+> *Editions (§2.9): the objective "preserve deterministic machine behaviour" above is the Reference Edition's. Part VI §39.6 gives the Performance Edition's reading of every clause of Parts I–V.*
 
 ---
 
@@ -672,6 +674,8 @@ For Aminds, the original hardware behavior represents the primary reference mode
 
 The project does not begin from applications. The project begins from the machine.
 
+> *Editions (§2.9): for Aminds Fast the Reference Edition is the specification for machine semantics (§39.3); the host platform's ground truth binds it fully. Part VI §39.6 gives the Performance Edition's reading of every clause of Parts I–V.*
+
 Software compatibility must emerge from:
 
 - accurate hardware modeling;
@@ -738,7 +742,7 @@ Determinism is essential for:
 
 Non-deterministic behavior must be considered an engineering concern and investigated.
 
-> *Editions (§2.9): this section binds the Reference Edition only. Aminds Fast abandons determinism absolutely (§39.1); in Fast, runs that differ are not a defect. See Part VI.*
+> *Editions (§2.9): this section binds the Reference Edition only. Aminds Fast abandons determinism absolutely (§39.1); in Fast, runs that differ are not a defect. See Part VI, and §39.6 for the reading of every clause.*
 
 ---
 
@@ -756,7 +760,7 @@ The priority order is:
 
 Premature micro-optimization is considered a risk when it introduces complexity before correctness has been demonstrated.
 
-> *Editions (§2.9): in Aminds Fast the order is §39.2's — observable correctness is a gate and performance is the objective; reproducibility is absent from the list. See Part VI.*
+> *Editions (§2.9): in Aminds Fast the order is §39.2's — observable correctness is a gate and performance is the objective; reproducibility is absent from the list. See Part VI, and §39.6 for the reading of every clause.*
 
 ---
 
@@ -775,7 +779,7 @@ are classified as requirements of Historical Fidelity.
 
 Real-time execution behavior is part of reproducing the original machine.
 
-> *Editions (§2.9): for Aminds Fast real time is the floor, not the goal — its figure of merit is capacity above real time (§39.4). See Part VI.*
+> *Editions (§2.9): for Aminds Fast real time is the floor, not the goal — its figure of merit is capacity above real time (§39.4). See Part VI, and §39.6 for the reading of every clause.*
 
 ---
 
@@ -1022,7 +1026,7 @@ When multiple engineering solutions exist, decisions must follow this strict pri
 
 Development convenience is never the deciding factor.
 
-> *Editions (§2.9): Aminds Fast decides by §39.2's order, in which Historical Fidelity is replaced by observable correctness against the Reference Edition and Reproducibility does not appear. See Part VI.*
+> *Editions (§2.9): Aminds Fast decides by §39.2's order, in which Historical Fidelity is replaced by observable correctness against the Reference Edition and Reproducibility does not appear. See Part VI, and §39.6 for the reading of every clause.*
 
 ---
 
@@ -1065,7 +1069,7 @@ Prototype code must not silently become part of the validated platform.
 
 Experimental features require explicit promotion through the release process.
 
-> *Editions (§2.9): Aminds Fast is not an experiment inside the Reference Edition — it is a separate tree (§40.1), which is how this section is honoured rather than waived. See Part VI.*
+> *Editions (§2.9): Aminds Fast is not an experiment inside the Reference Edition — it is a separate tree (§40.1), which is how this section is honoured rather than waived. See Part VI, and §39.6 for the reading of every clause.*
 
 ---
 
@@ -1479,7 +1483,7 @@ Aminds does not assume the presence of:
 
 The target platform is a dedicated Amiga preservation machine, on whichever supported ARM64 board it runs.
 
-> *Editions (§2.9): the fourth objective above — deterministic execution — is the Reference Edition's. Aminds Fast runs on the same bare-metal platform for the first three and for unrestrained access to every core and the GPU (§40.3). See Part VI.*
+> *Editions (§2.9): the fourth objective above — deterministic execution — is the Reference Edition's. Aminds Fast runs on the same bare-metal platform for the first three and for unrestrained access to every core and the GPU (§40.3). See Part VI, and §39.6 for the reading of every clause.*
 
 ---
 
@@ -1545,7 +1549,7 @@ Multi-core utilization must never compromise:
 
 Parallel execution is allowed only when architectural boundaries guarantee deterministic behavior.
 
-> *Editions (§2.9): this constraint binds the Reference Edition. Aminds Fast is released from it entirely (§40.3); the responsibility groups below remain a starting point it may depart from. See Part VI.*
+> *Editions (§2.9): this constraint binds the Reference Edition. Aminds Fast is released from it entirely (§40.3); the responsibility groups below remain a starting point it may depart from. See Part VI, and §39.6 for the reading of every clause.*
 
 Potential execution responsibilities may include:
 
@@ -3933,7 +3937,9 @@ It is not a second preservation platform, not a replacement for the Reference Ed
 
 ## 38.3 Origin
 
-The Deterministic Temporal Parallelism research track (R0485–R0494, R0499; closed 2026-09-24) established that the Reference Edition's temporal structure does not admit multicore execution *while determinism is preserved*: every candidate decomposition was either historically constrained, exact only under invariants nobody could yet measure, or economically unjustified. The track's map of the machine — its participants, their observers, their slack, and which of them could in principle move to another core — is the design basis of this Part. Aminds Fast removes the one constraint that made those candidates fail.
+The Deterministic Temporal Parallelism research track (R0485–R0494, R0499; closed 2026-09-24) is the design basis of this Part, and it must be cited for what it found, not for what would be convenient. It **proved** that two candidate workers — the blitter's per-slot work and the presentation pipeline — can execute on another core **exactly**, word for word and clock for clock, under stated invariants (R0494). It refused both on two grounds that had nothing to do with determinism: the **economics were never measured**, because no core other than Core 0 has ever executed Aminds code, and the largest costs — bitplane DMA, the 68000's bus accounting — are **historically coupled per clock** (Class A) and cannot move at all. Its verdict was explicit: *"Exactness, so conditioned, is not the obstacle. Economics is."*
+
+Aminds Fast therefore **inherits both obstacles**. What abandoning determinism buys is narrower and real: a worker need no longer materialise its result exactly at every point in *host* time — only at the points where the guest can observe it in *Amiga* time (§39.3) — which loosens the joins the research had to prove exact, and lets their cost finally be measured. The first thing the Fast track does is therefore not build a worker but **release a core and measure** (Roadmap: SMP Bring-Up), so that every later decision rests on the seven quantities R0499 §12 named as never measured.
 
 ---
 
@@ -3941,9 +3947,9 @@ The Deterministic Temporal Parallelism research track (R0485–R0494, R0499; clo
 
 ## 39.1 Determinism Is Abandoned Absolutely
 
-Aminds Fast makes no promise of reproducible behaviour. The same machine profile, software, configuration and input sequence **may produce different runs**, and that difference is not a defect. §4.4, the fourth objective of §13.1, the constraint of §13.5 and the *Reproducibility* term of §7.3 do not apply to it.
+Aminds Fast makes no promise of reproducible **execution**. Which core does what and when, how long a field takes on the host, when a frame reaches the screen, how work is batched between the points the guest can observe — none of this is required to repeat from run to run, and a difference there is not a defect. §4.4, the fourth objective of §13.1, the constraint of §13.5 and the *Reproducibility* term of §7.3 do not apply to it.
 
-This is the edition's defining choice, and it is made once, here, for the whole edition — never partially, never per component.
+**What is abandoned is precisely stated, because "absolutely" needs an object: run-to-run reproducibility of host execution and presentation.** It is *not* the machine's behaviour in Amiga time at the points the guest observes — that is the subject of correctness (§39.3), and a Fast machine that let a demo's Amiga-time timeline drift would not be fast, it would be wrong. This choice is made once, here, for the whole edition.
 
 ## 39.2 Correctness Is a Gate; Performance Is the Objective
 
@@ -3961,7 +3967,11 @@ Aminds Fast has one objective — performance — and one constraint — correct
 
 For the Reference Edition, the original hardware is the specification (§4.3). **For Aminds Fast, the Reference Edition is the specification.** Fast does not consult the Authorized Technical Ground Truth (§4.3.1); it matches Aminds.
 
-*Correct*, for Aminds Fast, means **observably equivalent to the Reference Edition** — the same frames and the same sound, for the same software and input — at a granularity and within a tolerance that Fast's first Roadmap milestone defines and its oracle instrument (§40.4) enforces. Where Fast and the Reference disagree, the Reference is right by definition. The one exception: if the disagreement reveals the Reference itself to be wrong against ground truth, the Reference is corrected first, through its own release process, and Fast follows.
+*Correct*, for Aminds Fast, means **the machine's own output is identical to the Reference Edition's, in Amiga time**: the image of every field as the machine produces it, and the audio sample stream as the machine produces it, for the same software and input, **by exact hash** — not by tolerance. Two things follow, and both are deliberate. First, Fast must preserve the Reference's Amiga-time behaviour **wherever the guest can observe it** — the 68000's cycle accounting, DMA cycle stealing, a blitter's busy status at the moment it is read — because a guest that reads a different value takes a different branch and no tolerance recovers the timeline; those points are the Class A coupling the research named, and Fast keeps them. Second, everything the guest *cannot* observe is free: on which core a blit executes, when its pixels are composed, how the host clock is batched between observation points, how many host runs it takes. What the display shows late or drops is **fluidity**, measured separately from correctness (§39.4), never folded into it.
+
+Where Fast and the Reference disagree, the Reference is right by definition. The one exception: if the disagreement reveals the Reference itself to be wrong against ground truth, the Reference is corrected first, through its own release process, and Fast follows.
+
+**The ground truth Fast does not consult is the Amiga's** — the Hardware Reference Manual, the ROM Kernel manuals, the 68000 manual (§4.3.1's first family) — because the Reference Edition has already read them and is their result. **The host platform's ground truth binds Fast fully** — the Arm Architecture Reference Manual, the BCM2711 datasheet, and whatever §4.3.1's second family names — because Fast's HAL and multi-core work stand on it and nothing else does.
 
 ## 39.4 Real Time Is the Floor, Not the Goal
 
@@ -3975,9 +3985,32 @@ Aminds Fast is fast, not undisciplined. It inherits, unchanged:
 - **No Magic** (§7.2) and **No Fabricated Knowledge** (§6.4) — every performance figure names its environment and evidence class, and a claim without a measurement is a hypothesis;
 - **Smallest Correct Change** (§6.5) and **Architectural Authority** (§6.3);
 - **Architectural Decision Records** (§7.5);
-- the **release process, gates, freeze and identifiers** of Part V, in the same repository and the same numbering;
-- **Human-Scale Increments** and the rule that Bare-Metal Target Validation is performed by the project's owner alone;
-- the **legal boundary** (§1.9): Fast reads the same ROMs and disk images in place, and embeds nothing.
+- the **release process, gates, freeze and identifiers** of Part V, in the same repository and the same numbering — **as read by §39.6**, since Part V as written asks every release to preserve determinism;
+- the **Hidden Compatibility Logic Principle** (§2.6) and its kin (§15.4, §25.2), **strengthened**: an edition with one named acceptance demo is the edition most tempted to special-case it, and a State of the Art–specific path is an architectural defect however well documented;
+- **No Hidden Coupling, State Ownership and No Leakage** (Part IV), which bind a four-core machine harder than a one-core one;
+- the **legal boundary** (§1.9): Fast reads the same ROMs and disk images in place, and embeds nothing;
+- and two rules that live in the Roadmap rather than here, restated so Part VI is complete on its own: **Human-Scale Increments** (Roadmap §10), and that **Bare-Metal Target Validation is performed by the project's owner alone** (Roadmap §3).
+
+## 39.6 Reading Parts I–V for the Performance Edition
+
+**The default rule.** Every clause of Parts I–V binds Aminds Fast **unless** this section gives it a Fast reading or Part VI sets it aside by name. §2.9's statement that an unqualified *Aminds* means the Reference Edition applies to **identity and description**, never to **obligation**: it says whose machine a sentence is about, not whom a rule excuses. The carve-out notes scattered through Parts I–V are reminders of this section, not a list of exemptions — a clause without a note is still read here.
+
+**Clauses that name determinism or historical fidelity as a requirement of every release, and their Fast reading:**
+
+| clause | as written | for Aminds Fast |
+|---|---|---|
+| §27.3 Release Engineering Principles | every release preserves historical fidelity and deterministic behaviour | every release preserves **observable correctness against the pinned Reference** (§39.3); determinism of host execution is not required |
+| §28.5, §31.4 Gate 2 | verifies deterministic execution requirements | verifies the **oracle's exactness requirements** are met by design, and that **no change to the shared substrate (§40.2) can regress the Reference** |
+| §31.6 Gate 4 | Historical Compatibility Validation | **oracle validation**: exact per-field and audio-stream hashes against the pinned Reference, on the host **and on the board** (§40.4), over N runs |
+| §34.2 Validation Objectives | Historical Fidelity; Deterministic Execution | observable correctness; **Deterministic Execution is set aside** |
+| §34.4 Host-Side Automated Validation | host tests are deterministic | host oracle tests are **repeatable in verdict** across N runs; their execution need not repeat |
+| §34.6 Timing Validation | correct output with historically incorrect timing is not valid | **holds unchanged in Amiga time** — that is exactly §39.3; it does not apply to host time |
+| §7.7, §33.10, §35.9, §36.8, §36.10 | regression and reproducibility of behaviour | the **oracle is the regression suite**; build reproducibility (§30.11) holds; run reproducibility is set aside |
+| §4.3, §4.3.1, §4.2, §6.4 | the machine and its ground truth are the specification | the **Reference Edition** is the specification for machine semantics; the **host-platform ground truth** binds fully (§39.3) |
+| §4.6 Historical Constraints Over Modern Patterns | historical structure over modern convenience | historical **semantics** at observation points; modern structure everywhere else is the point |
+| §7.2 No Magic — admissible reasons | hardware, configuration, documented environment | **plus a measured performance technique**, cited to its measurement |
+| §13.1 fourth objective, §13.5 constraint, §4.4, §4.5, §4.5.1, §7.3 | as noted at each | set aside or replaced as §39.1, §39.2 and §39.4 state |
+| Part V's remaining clauses; Part IV's ownership, coupling and leakage principles; §5, §6, §14.3, §14.4 | as written | **as written** |
 
 ---
 
@@ -3985,23 +4018,27 @@ Aminds Fast is fast, not undisciplined. It inherits, unchanged:
 
 ## 40.1 A Separate Tree
 
-Aminds Fast's machine model lives in its own source tree, **separate from the Reference Edition's**. It **begins as a copy** of the Reference machine model and **diverges freely** from there — that is the cheapest correct start, and the research track's map is a map of exactly that code.
+Aminds Fast's machine model lives in its own source tree, **separate from the Reference Edition's**. It **begins as a copy** of the Reference machine model **and of its public headers**, under Fast's own namespace, and **diverges freely** from there — that is the cheapest correct start, and the research track's map is a map of exactly that code. The copy is complete: the Reference's headers carry its struct layouts and size assertions, and a Fast tree that borrowed them would be bound to the Reference's memory layout at every change.
 
 It is **never** a compile-time variant, a flag, or a conditional path inside the Reference Edition's machine model. §7.6 forbids experimental paths inside the validated platform, and a non-deterministic branch inside a deterministic machine would be a hidden coupling of the kind Part IV exists to prevent. The Reference Edition's tree does not know that Fast exists.
 
 ## 40.2 A Shared Platform Layer
 
-The Hardware Abstraction Layer is **shared** by both editions and **extended** for Fast — multi-core bring-up, inter-core signalling, GPU access, and whatever else the platform offers. The extensions are built, verified and maintained in the shared HAL so that both editions boot on one platform layer; the Reference Edition simply does not call them, because its determinism forbids it. The HAL boundary discipline of §13.4 and §14.4 binds both editions equally: Fast may use every resource the platform has, but only through the HAL.
+The platform layer is shared **where it is genuinely neutral and nowhere else**. Today's HAL is not one thing: it is **device drivers** — UART, SD, PWM/DMA, the framebuffer mailbox, the PMU, the boot and MMU code — and, beside them, a **platform-integration layer** — the main loop, the real-time governor, the presentation and audio glue — that includes the Reference machine's headers and asserts its structure sizes. Only the first is shared. **Fast has its own platform-integration layer**, because the Reference's is an edition's, not a platform's.
+
+The shared substrate is **extended** for Fast — secondary-core release, per-core stacks and vector tables, coherency, the interrupt controller, inter-core signalling, GPU access — and the Reference Edition does not call the extensions. But **the substrate is the code Core 0 runs at boot**, so a change to it is a Reference regression risk whether or not the Reference calls the new paths. Therefore: **every change to the shared substrate passes the Reference Edition's full host verification and a board benchmark against its last frozen reading before it ships**, and a regression there blocks the Fast release that caused it. The HAL boundary discipline of §13.4 and §14.4 binds both editions equally, and GPU shader or kernel code that implements machine semantics lives in Fast's machine tree, not in the substrate.
 
 ## 40.3 Permitted Means
 
-Aminds Fast may use, without further authorisation: every processor core; the GPU; any memory layout; speculative, batched or event-driven execution; run-ahead with late reconciliation; dynamic recompilation. Nothing in §13.5's constraint list binds it. §13.5's grouping of responsibilities — emulation, presentation, peripheral, diagnostic — is a starting point it may depart from as measurement dictates.
+Aminds Fast may use, **in kind**: every processor core; the GPU; any memory layout; speculative, batched or event-driven execution; run-ahead with late reconciliation; dynamic recompilation. *In kind* means no principle of this Manifest forbids the class of means; it does not mean any instance is pre-authorised — each is an architectural decision under §6.3 and §7.5, with its own ADR and its own ratification, and dynamic recompilation in particular is a last resort (Roadmap). Nothing in §13.5's constraint list binds it. §13.5's grouping of responsibilities — emulation, presentation, peripheral, diagnostic — is a starting point it may depart from as measurement dictates.
 
 ## 40.4 The Oracle Instrument
 
-Correctness (§39.3) is enforced by an **oracle instrument**: a host harness that runs both editions on the same ROM, disk image and input, and compares their outputs — frames and audio — at a defined granularity and tolerance. The Reference Edition produces the golden output; Fast is measured against it. The instrument is a Reference Edition asset, because it is the Reference that defines truth, and a Fast acceptance instrument, because no Fast release ships without passing it.
+Correctness (§39.3) is enforced by an **oracle instrument** built on **golden output**: for a given ROM, disk image and input sequence, the Reference Edition records — once, from a **named frozen release** — the hash of every field's image and of the audio sample stream, in Amiga time. Fast produces the same streams, on the host **and on the board** (a per-field hash stream over the UART, since the concurrency that makes Fast non-deterministic exists only on the board), and the oracle compares them **exactly**. Every Fast release names the Reference release its golden output is pinned to.
 
-Defining the granularity and tolerance — what "the same frame" means when two machines are not cycle-aligned — is the first and hardest engineering question of the edition, and it belongs to its first Roadmap milestone, not to this Manifest.
+The instrument is a **Fast asset**: the Reference Edition contributes only an exporter of its own output, a generic instrument it has nearly had since R0484, and gains no knowledge of Fast (§40.1, §41.5). The oracle is itself validated the only way an oracle can be — **against deliberately broken builds**, which it must fail — because passing the Reference against itself proves nothing. Acceptance is taken over **N runs**, not one, since Fast's execution does not repeat.
+
+What remains for the first Roadmap milestone is not the *definition* of correctness, which is §39.3's, but its **instrumentation**: the exporter, the board-side hash stream, the broken-build corpus, and N.
 
 ## 40.5 Platform
 
@@ -4021,7 +4058,7 @@ Aminds Fast's milestones form a **separate track** in the Strategic Roadmap. The
 
 ## 41.3 Measurement Discipline
 
-Every Aminds Fast performance figure names its **environment** (host or board) and its **evidence class**. Host profiler figures and board capacity figures are different units and are **never converted into one another** — a rule the research track wrote for itself and this Part makes constitutional. A speed claim without a board measurement is a hypothesis.
+Every Aminds Fast performance figure names its **environment** (host or board) and its **evidence class**. Host profiler figures and board capacity figures are different units, and **host figures are never converted into board figures** — Francesco's rule for the research track (its brief, §19), which this Part makes constitutional and, for symmetry, applies in both directions. A speed claim without a board measurement is a hypothesis.
 
 ## 41.4 Knowledge Flow
 
@@ -4029,7 +4066,7 @@ Correctness flows one way: a Reference Edition defect discovered by Fast is fixe
 
 ## 41.5 Independence
 
-The Reference Edition never depends on Aminds Fast. Fast may be paused, discontinued or deleted without a single change to the Reference Edition's tree, tests or documents.
+The Reference Edition never depends on Aminds Fast. Fast may be paused, discontinued or deleted without a single change to the Reference Edition's machine tree, tests or documents; what the Reference keeps — its output exporter and the shared substrate's extensions — are platform instruments and drivers that stand on their own. **The dependency runs the other way, once and then by pin**: Fast's golden output comes from a frozen Reference release, so the acceptance software must have run on the Reference first, and every Fast release names the Reference release it is judged against.
 
 ---
 

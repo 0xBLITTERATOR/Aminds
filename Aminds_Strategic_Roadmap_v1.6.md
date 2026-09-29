@@ -79,7 +79,7 @@ Whenever a conflict exists:
 
 The Roadmap may evolve.
 
-The Manifest changes only to resolve verified architectural inconsistencies.
+The Manifest changes only to resolve verified architectural inconsistencies, or — as with v1.4 — on Francesco's deliberate instruction, recorded in its Revision History and ratified by him.
 
 ---
 
@@ -238,23 +238,23 @@ starts from the Reference Edition as it stands and does not gate, and is not
 gated by, the first track:
 
 ```
-Reference Edition (as frozen at the Fast Foundation's opening)
+Reference Edition ── State of the Art run and FROZEN there first (golden output)
         │
         ▼
-Fast Foundation ─── the edition exists; the oracle; the baseline
+Fast Foundation ─── the edition exists; the oracle instrumented; the baseline
         │
         ▼
-SMP Bring-Up ────── cores 1–3 released; signalling measured
+SMP Bring-Up ────── cores released; the SEVEN quantities measured — a GO/NO-GO
         │
-        ├──────────────┬──────────────┐
-        ▼              ▼              ▼
-Decoupled        Blitter          Audio
-Presentation     Worker           Worker
-        │              │              │
-        └──────────────┴──────────────┘
+        ├──────────────┬──────────────┬──────────────┐
+        ▼              ▼              ▼              ▼
+Decoupled        Denise           Blitter          Audio
+Presentation     Worker           Worker           Worker
+        │              │              │              │
+        └──────────────┴──────────────┴──────────────┘
         │
         ▼
-Decoupled Machine Clock
+Batched Machine Clock
         │
         ├────────────── GPU Presentation  (Research, §6 — may fail)
         │
@@ -284,12 +284,13 @@ State of the Art ── Spaceballs fluid and correct on Aminds Fast
 
 | Milestone | Primary Objective |
 |---|---|
-| **Fast Foundation** | The edition exists, its correctness oracle is built, and its target is measured |
-| **SMP Bring-Up** | Release cores 1–3 and measure what the research track never could |
-| **Decoupled Presentation** | Denise's output on a second core — the first parallel gain |
-| **Blitter Worker** | The blitter on its own core, run-ahead permitted |
+| **Fast Foundation** | The edition exists, its oracle is instrumented against a frozen Reference, and its target is measured |
+| **SMP Bring-Up** | Release the cores and measure the seven quantities the research named — a go/no-go before any worker |
+| **Decoupled Presentation** | The line publication and the display off the machine core — the safest first gain |
+| **Denise Worker** | Denise's pixel composition — the largest single cost — off the machine core |
+| **Blitter Worker** | The blitter on its own core, run-ahead permitted, exact at every guest observation |
 | **Audio Worker** | Paula on its own core |
-| **Decoupled Machine Clock** | The per-colour-clock dispatch replaced where nothing observes it |
+| **Batched Machine Clock** | The per-colour-clock dispatch batched between observation points — a deterministic technique, applied where the Reference could not risk it |
 | **GPU Presentation** *(Research)* | The VideoCore for the pixel pipeline — may fail |
 | **Fast CPU** *(Conditional)* | A faster 68000 — only if the baseline shows it is the bottleneck |
 | **State of the Art** | Spaceballs' demo runs fluidly and correctly on Aminds Fast |
@@ -649,34 +650,56 @@ measured.** Three deliverables, none of them optimisation:
 1. **The tree.** `src/fast/` created as a copy of the Reference machine
    model (§40.1), building and booting on the shared HAL, its image
    announcing its edition on the UART. From this point it diverges freely.
-2. **The oracle instrument** (§40.4). The first and hardest question of the
-   edition: what "the same frame" and "the same sound" mean when two
-   machines are not cycle-aligned. This milestone *defines* the granularity
-   and tolerance — frame-boundary image equivalence, audio-stream
-   equivalence, and how mid-frame register effects are judged — and *builds*
-   the host harness that enforces it against the Reference Edition.
-3. **The baseline.** *State of the Art* profiled on the **Reference
-   Edition**, on the host (line-level, phase-anchored) and on the board
-   (`ratio` per phase), so that every later milestone targets measured cost
-   rather than assumed cost. The reprofile discipline R0500 established —
-   phase-anchored windows, `gprof -l` at `-O3`, N ≥ 5 passes — is the
-   method.
+2. **The oracle instrument** (§40.4). Correctness is *defined* by Manifest
+   §39.3 — the machine's per-field image and audio sample stream identical to
+   the Reference's in Amiga time, by exact hash — so this milestone does not
+   define it; it **instruments** it: the Reference's output exporter, Fast's
+   matching streams on host and board, the comparison, and the proof that the
+   oracle fails what it should.
+3. **The baseline — which requires the Reference Edition first.** *State of
+   the Art* has **never run on the Reference Edition**; the only trace of it
+   in the record is the copied ADF. Before Fast exists it must: run to
+   completion on the Reference, on the host and on the board, be profiled
+   there (line-level with `gprof -l` at `-O3`, phase-anchored, N ≥ 5 passes —
+   the discipline R0499's review forced and R0500 applied before it was
+   abandoned), and have its golden output recorded from a **frozen** Reference
+   release. **The Fast track therefore depends on the Reference track once,
+   here, and thereafter by pin**; §14's "either may finish first" holds only
+   after this milestone.
 
-Acceptance: the number Fast must beat, the written definition of "fluid and
-correct" for *State of the Art*, and an oracle that passes the Reference
-Edition against itself.
+Acceptance: the number Fast must beat; the oracle **instrumented** as
+Manifest §40.4 requires — the Reference's output exporter, the board-side
+per-field hash stream, a corpus of deliberately broken builds the oracle
+demonstrably fails, and N — with correctness itself already *defined* by
+§39.3; and the Reference release Fast is pinned to, named.
 
 ## SMP Bring-Up
 
-**Release cores 1–3 and measure what the research track never could.** The
-HAL gains: per-core entry from `boot.S`'s park loop, per-core stacks, MMU
-and caches, a stated cache-coherency policy, inter-core signalling (mailbox
-and SEV/WFE), and per-core generic timers. Pure platform work, in the shared
-HAL (§40.2), which the Reference Edition does not call.
+**Release the cores and measure the seven quantities the research named —
+a go/no-go before any worker is built.** The scope is what a Cortex-A72
+cluster under Aminds' control requires, derived from the Arm Architecture
+Reference Manual and the BCM2711 datasheet and from nothing inherited (on
+Francesco's instruction, the Reference's earlier multi-core design document
+is not an input): secondary-core release protocol; per-core stacks **and
+per-core `VBAR_EL1` vector tables with per-core fault handling** — a data
+abort on a worker core is a disclosed platform fault, not a silent hang;
+coherency enablement against the Authorized sources; **interrupt-controller
+bring-up and routing**; inter-core signalling; and, as the first worker,
+whichever has **zero fidelity exposure** — a diagnostic consumer is the
+natural candidate, decided at the release's own Gate 0. All of it in the
+shared substrate
+(Manifest §40.2), **all of it on the boot path Core 0 runs**, so every step
+passes the Reference's host verification and a board benchmark before it
+ships.
 
-Acceptance: four cores each running a verified workload, and the **measured
-cross-core hand-off latency and `wfe` wake-up** on this Cortex-A72 — the two
-quantities R0494 §5 named as unmeasurable without exactly this release.
+Acceptance — **the go/no-go**: the **seven quantities R0499 §12 lists as
+never measured**, measured on this Cortex-A72 — the cross-core join's real
+cost, the `wfe` wake-up, the late fraction, the presentation drop rate, the
+cluster-coherency precondition, item 2's rate (a host instrument R0494 §3.4
+specified and nobody built), and the presentation worker's net Core 0 saving
+against ADR-0048's regression. **If they show that no worker can pay for
+itself, the Fast track stops here with an honest number, and that is a valid
+result.**
 
 ## Decoupled Presentation
 
@@ -687,43 +710,74 @@ permitted. R0494 proved this candidate never touches the machine's history,
 which is why it is first: the machine core loses the presentation cost and
 nothing about the guest's execution changes.
 
-Acceptance: oracle passes; machine-core time per field falls by a measured
-amount on the board; the drop rate under load is measured and disclosed.
+Acceptance: oracle passes on host and board; machine-core time per field
+falls by a measured amount **in board units** (capacity, the R-PO stage's
+instrument); the drop rate under load is measured and disclosed as fluidity,
+never folded into correctness.
+
+## Denise Worker
+
+**Denise's pixel composition — the largest single cost — off the machine
+core.** Denise is 26–27 % of the machine core on every profile in the record
+(R0499 §1; R0500 before its abandonment), and Decoupled Presentation moves
+only her *output*, not her *work*. This milestone moves the composition
+itself — planar-to-pixel, palette, sprites, collisions — to a worker, and
+reconciles with the machine at the one place the guest can see Denise's
+result: **CLXDAT reads**, where the collision state must be exactly what the
+Reference would have produced at that Amiga-time instant. The research
+classed "Denise beyond the line" a representation question and declined to
+recommend it under determinism; under §39.3's rule it is a worker like the
+others, with one observation point.
+
+Acceptance: oracle passes — including on software that reads CLXDAT — and
+Denise's share is measurably gone from the machine core in board units.
 
 ## Blitter Worker
 
-**The blitter on its own core, run-ahead permitted.** The DTP track's
-best-supported candidate (R0493 §2.1, R0494 §2), now free of the invariants
-I1–I3 that made it exact-but-unmeasurable: the worker takes a blit at
-BLTSIZE, runs it ahead of the 68000, and reconciles only where the guest can
-observe the result — DMACONR's BBUSY and BZERO, and the D-word landing in
-chip RAM before a read of it.
+**The blitter on its own core, run-ahead permitted, exact at every guest
+observation.** The DTP track's best-supported candidate (R0493 §2.1), which
+R0494 **proved exact** under three invariants — a complete snapshot, results
+materialised at the observation points, the worker never writing machine
+state — and refused only because its cross-core cost had never been measured.
+Fast keeps the invariants' *content* where the guest can look and drops their
+*host-time* form: the worker takes a blit at BLTSIZE and runs it ahead of the
+68000, and DMACONR's BBUSY and BZERO, and every D word the guest reads, are
+exactly what the Reference would show at that Amiga-time instant. It goes
+after SMP Bring-Up's go/no-go, because R0493 §2.1 puts its worst case at a
+**loss** if the join is expensive.
 
-Acceptance: oracle passes on blitter-heavy software; the blitter's share of
-machine-core time (14–16 % on the reference profiles) is measurably gone from
-the machine core on the board.
+Acceptance: oracle passes on blitter-heavy software; the blitter's share is
+measurably gone from the machine core **in board units**.
 
 ## Audio Worker
 
 **Paula on its own core.** The mix, the filter and the delivery on a core
-of their own, with a deep buffer. R0493 ranked this last under determinism;
-without it, it is the cheapest worker of the three.
+of their own, with a deep buffer. R0493 ranked this candidate last **because
+its mass was the smallest bounded and the rest unmeasured** — not because of
+determinism — and made it conditional on a sink-attached profile that has
+still not been taken. That profile is part of Fast Foundation's baseline;
+this worker's expected gain is whatever it measures, and no more.
 
 Acceptance: oracle passes on audio; no underrun on the board under the
 heaviest phase the baseline measured.
 
-## Decoupled Machine Clock
+## Batched Machine Clock
 
-**The per-colour-clock dispatch replaced wherever nothing observes it.** On
-the machine core, after the three workers have left it: the Reference
-Edition steps every participant every colour clock — R0500 measured that
-dispatch at 16.45 % of the demo's heaviest phase. Fast replaces it with
-event-driven or batched execution between the points where a participant is
-actually observed — the 68000's bus accesses, Copper waits, register reads.
-This is the "abandon determinism" payoff on the core that keeps the CPU.
+**The per-colour-clock dispatch batched between observation points.** On the
+machine core, after the workers have left it: the Reference steps every
+participant every colour clock, and the *per-clock* part of that dispatch
+measured **15.66 points** of Capricorn One's heaviest phase (R0500, before its
+abandonment; 16.45 with the per-step part). Fast advances the machine
+event-to-event between the points where the guest can observe it. **This is
+a deterministic technique** — it was the Reference's own optimisation target
+O-3 — and it is here not because Fast may do what the Reference may not, but
+because Fast, judged only at observation points and with fewer participants
+left on the core, can apply it far more aggressively without the Reference's
+regression risk.
 
 Acceptance: oracle passes; machine-core time per field falls by a measured
-amount; the residual is profiled so that Fast CPU can be decided on evidence.
+amount in board units; the residual is profiled so that Fast CPU is decided
+on evidence.
 
 ## GPU Presentation *(Research, Roadmap §6)*
 
@@ -734,22 +788,31 @@ milestone is **Research**: no Gates, no Freeze, it may fail and may be
 discarded. If it produces a working path it is promoted to releases under
 §7.6; if not, its findings are recorded and Decoupled Presentation stands.
 
+**It cannot start without two rulings from Francesco**, because the
+BCM2711 datasheet does not document the V3D block at all: which sources are
+admitted as ground truth for the GPU (Manifest §4.3.1's second family has
+none for it today), and whether any Mesa-derived code may be read or used —
+the third-party code policy admits FatFs alone and states it is not a
+precedent.
+
 ## Fast CPU *(Conditional)*
 
 **A faster 68000 — only if the evidence demands it.** R0487 bounds the CPU's
 share at ≤ 10.5 % on Capricorn One's heaviest phase; *State of the Art*'s 3D
 arithmetic may put it far higher. This milestone is **opened only if** the
-Fast Foundation baseline and the post-Decoupled-Machine-Clock profile show
-the 68000 as the residual bottleneck. Its first form is an interpreter freed
-of per-cycle bus interleaving; dynamic recompilation is a last resort and
-needs its own ADR.
+Fast Foundation baseline and the post-Batched-Machine-Clock profile show
+the 68000 as the residual bottleneck. Its first form is an interpreter with a
+cheaper instruction path **that still charges every DMA-stolen cycle** — the
+68000's bus accounting is Class A coupling (R0499 §1) and a CPU that stopped
+paying for contention would fail the oracle on the first raster-synchronised
+effect; dynamic recompilation is a last resort and needs its own ADR.
 
 ## State of the Art
 
 **Spaceballs' *State of the Art* runs fluidly and correctly on Aminds Fast,
 on the board.** *Fluidly*: paced, no `ratio` below 100 anywhere in the demo.
-*Correctly*: the oracle passes at the Fast Foundation's tolerance for the
-whole demo. And the answer to Manifest §38.1: **the measured capacity above
+*Correctly*: the oracle passes **exactly**, on the board's own per-field hash
+stream, for the whole demo, over N runs. And the answer to Manifest §38.1: **the measured capacity above
 real time, unpaced**, for this demo and for the Reference Edition's own
 benchmarks.
 
@@ -792,7 +855,7 @@ The authoritative Definition of Done that every Release must satisfy is defined 
 
 This roadmap is intentionally limited to the historical reconstruction of the original Amiga 500 OCS architecture, on the reference platform defined in the Manifest (Raspberry Pi 4).
 
-**v1.6 adds one thing to that scope and changes nothing else in it: the Aminds Fast track** (Manifest Part VI) — a Performance Edition of the same Amiga 500 OCS machine, on the same platform, judged for correctness against the Reference Edition rather than against the historical record. It is not a second machine family and not a second platform; it is the same machine, asked a different question.
+**v1.6 adds one thing to that scope and changes nothing else in it: the Aminds Fast track** (Manifest Part VI) — a Performance Edition of the same Amiga 500 OCS machine, on the same platform, judged for correctness against the Reference Edition rather than against the historical record. It is not a second machine family and not a second platform; it is the same machine, asked a different question. **This supersedes, for the Fast track only, Francesco's decision of 2026-09-24 that no new milestone be added**; the Reference track keeps that decision.
 
 Future systems — including ECS, AGA, Amiga 1200, Amiga 4000, RTG, PPC or other extensions — are explicitly outside the scope of this roadmap. Those systems will be addressed by future roadmap revisions.
 
@@ -821,6 +884,6 @@ The Strategic Roadmap is considered complete when:
 - deterministic validation has been achieved;
 - the resulting machine fully complies with the Aminds Development Manifest.
 
-**The Aminds Fast track (v1.6) is complete when** *State of the Art* runs fluidly and correctly on Aminds Fast on the board, and the measured capacity above real time is recorded — the answer to Manifest §38.1. Its completion is independent of the Reference Edition track's: either may finish first.
+**The Aminds Fast track (v1.6) is complete when** *State of the Art* runs fluidly and correctly on Aminds Fast on the board, and the measured capacity above real time is recorded — the answer to Manifest §38.1. Its completion is independent of the Reference Edition track's **after Fast Foundation**, which requires *State of the Art* to have run and been frozen on the Reference first; thereafter either may finish first.
 
 At that point, a new Strategic Roadmap may be created for future machine families or for ARM64 platform portability, while preserving the same engineering principles. Such a roadmap is not necessarily executed by this project's original team: the disciplined HAL boundary maintained throughout this Roadmap is what makes that future work possible for other developers, whether or not this project's owner carries it out directly.

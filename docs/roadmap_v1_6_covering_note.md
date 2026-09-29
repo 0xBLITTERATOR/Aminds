@@ -1,7 +1,9 @@
-# Roadmap v1.6 — covering note
+# Roadmap v1.6 — covering note (revision 2)
 
-**Proposed 2026-09-29 on Francesco's instruction. Awaiting his approval,
-together with Manifest v1.4 and ADR-0062.**
+**Proposed 2026-09-29 on Francesco's instruction. Revision 2 the same day,
+after the blind Gate 2 of the first revision returned FAIL on three
+blocking findings, each verified at source. Awaiting his approval, together
+with Manifest v1.4 and ADR-0062; a second blind review precedes it.**
 
 ## What Francesco asked for, verbatim
 
@@ -16,75 +18,94 @@ together with Manifest v1.4 and ADR-0062.**
 > Milestone: State of the Art — Spaceball gira in maniera fluida e corretta
 > su Aminds Fast.*
 
+## What the first review corrected, because he should know it
+
+**Revision 1 misstated the research record in the Manifest's own
+motivation.** It said the DTP track found that multicore fails *under
+determinism* and that Fast "removes the one constraint". The track said the
+opposite in two places — R0494 §5: *"neither fails on determinism"*; R0499
+§1: *"Exactness … is not the obstacle. Economics is."* It **proved** the
+workers exact and refused them because their cross-core cost was never
+measured and because the largest costs are historical per-clock coupling.
+**Fast inherits both obstacles.** Revision 2 says so, and makes the second
+milestone a go/no-go on exactly those unmeasured costs.
+
+**The review pointed at `Aminds_Bare-Metal_Multi-Core_Exec_v1.4.md`**, the
+Reference's earlier deterministic multi-core design. **Francesco ruled it
+out as an input** (*"non considerare il documento Multi-core exec"*), so
+revision 2 derives the SMP Bring-Up scope from the hardware sources alone
+and cites that document nowhere.
+
+**Revision 1's "shared HAL" could not be built:** `main.c` includes the
+Reference machine's headers and asserts its struct sizes. Revision 2 shares
+only the substrate — drivers, boot, MMU — gives Fast its own integration
+layer, and gates every substrate change on the Reference's regression suite
+and a board benchmark, because the substrate is Core 0's own boot path.
+
+**Revision 1 left "correct" undefined and proposed a tolerance.** Revision 2
+defines it in the Manifest: **exact, in Amiga time, at the machine's own
+output** — per-field image and audio stream, by hash — with host execution
+free. The tolerance answer given to Francesco's question 1 is withdrawn;
+ADR-0062 alternative (E) records why.
+
 ## What changed, and where
 
-**Manifest v1.3 → v1.4** (a change to fundamental principles, so his
-deliberate ratification is required by the Living Document Philosophy):
+**Manifest v1.3 → v1.4** (a change to fundamental principles):
 
-- **§2.9 Editions** — new. The concept of two editions and the one-line
-  identity of each.
-- **Part VI (§§38–41) — Aminds Fast, the Performance Edition** — new.
-  Purpose and the question (§38); principles, including the priority order
-  and the list of what is *not* abandoned (§39); architecture — separate
-  tree, shared HAL, permitted means, the oracle, the platform (§40);
-  governance — one process, two tracks, measurement discipline, knowledge
-  flow, independence (§41).
-- **Carve-out notes** at §4.4, §4.5, §4.5.1, §7.3, §7.6, §13.1, §13.5 —
-  one italic line each, pointing at Part VI. **No sentence of Parts I–V is
-  changed in substance.**
-- **Appendix A** gains *Edition*, *Reference Edition*, *Performance
-  Edition*, *Oracle Instrument*.
+- **§2.9 Editions** — new.
+- **Part VI (§§38–41)** — new: purpose (§38, with the research cited for
+  what it found); principles, including **§39.6, the clause-by-clause reading
+  of Parts I–V for Fast**, with an explicit default rule (§39); architecture
+  — complete copy, shared substrate with a regression gate, permitted means
+  *in kind*, golden-output oracle on host and board, platform (§40);
+  governance (§41).
+- **Carve-out notes** at §1.6.1, §4.3, §4.4, §4.5, §4.5.1, §7.3, §7.6,
+  §13.1, §13.5 — all pointing at §39.6.
+- **Appendix A** gains four terms.
 
-**Roadmap v1.5 → v1.6:**
+**Roadmap v1.5 → v1.6:** §2 amended; §7, §8, §9 gain the Fast track (now
+**ten** milestones); §12 admits it and records that it supersedes the
+2026-09-24 "no new milestone" decision for this track only; §14 states the
+one-time dependency on the Reference.
 
-- **§7** gains a second track diagram; **§8** a second table; **§9** the
-  nine Fast milestone descriptions; **§12** admits the track to scope;
-  **§14** gains the track's completion criterion. The Reference Edition's
-  track is untouched.
+**ADR-0062**, revision 2: nine decisions, eight alternatives refused.
 
-**ADR-0062** records the structural decision — separate tree, shared HAL,
-Reference as oracle — with the alternatives refused and why.
+## The milestones, and why these ten
 
-## The milestones, and why these nine
-
-The design basis is the Deterministic Temporal Parallelism track. It mapped
-which participants of the machine could move to another core and what
-stopped each of them; what stopped them was exactness. Fast removes that
-constraint, so the track's candidates become Fast's milestones in the order
-the track's own dependency analysis gives:
-
-| # | milestone | why it is here, and what it rests on |
+| # | milestone | why, and what it rests on |
 |---|---|---|
-| 1 | **Fast Foundation** | Nothing can be optimised against an undefined notion of "correct" or an unmeasured baseline. R0500's lesson — a target table built on a stale window — is why the baseline comes first, and R0499's — every claim verified at source — is why the oracle does. |
-| 2 | **SMP Bring-Up** | The release the DTP track named as the prerequisite for every measurement it could not make (R0494 §5). Pure HAL. |
-| 3 | **Decoupled Presentation** | R0494 proved this worker never touches the machine's history; it is the safest first gain. |
-| 4 | **Blitter Worker** | The DTP's best-supported candidate (R0493 §2.1), freed of invariants I1–I3. |
-| 5 | **Audio Worker** | Ranked last under determinism, cheapest without it. |
-| 6 | **Decoupled Machine Clock** | R0500 measured the per-clock dispatch at 16.45 % of the heavy phase; this is where abandoning determinism pays on the core that keeps the CPU. |
-| 7 | **GPU Presentation** *(Research)* | Genuinely unknown feasibility on bare-metal Pi 4. Roadmap §6: may fail. |
-| 8 | **Fast CPU** *(Conditional)* | R0487 bounds the CPU at ≤ 10.5 % on Capricorn One, but *State of the Art*'s 3D may differ. Opened only on evidence. |
-| 9 | **State of the Art** | The acceptance he named, plus the measured answer to the question he asked. |
+| 1 | **Fast Foundation** | The tree; the oracle *instrumented* (its definition is now the Manifest's); and the baseline — which requires ***State of the Art* to run and be frozen on the Reference first**. It never has. |
+| 2 | **SMP Bring-Up** | Scope from the Cortex-A72 and BCM2711 sources alone. Acceptance is **the seven quantities R0499 §12 named as never measured — a go/no-go**. The track may stop here with an honest number. |
+| 3 | **Decoupled Presentation** | R0494 proved this worker never touches the machine's history. |
+| 4 | **Denise Worker** *(new)* | Denise is 26–27 % of the machine core on every profile and revision 1 had no milestone that moved her *work*. Reconciles at CLXDAT reads. |
+| 5 | **Blitter Worker** | Proved exact by R0494; keeps the invariants' content at observation points, drops their host-time form. After the go/no-go, because its worst case is a loss. |
+| 6 | **Audio Worker** | Ranked last for mass, not for determinism; its gain is whatever the baseline's sink-attached profile measures. |
+| 7 | **Batched Machine Clock** | A deterministic technique (the Reference's O-3), applied where Fast can afford to. 15.66 per-clock points on Capricorn One. |
+| 8 | **GPU Presentation** *(Research)* | May fail. **Cannot start without two rulings from Francesco** (F-R2). |
+| 9 | **Fast CPU** *(Conditional)* | Only on evidence, and it must still charge every DMA-stolen cycle. |
+| 10 | **State of the Art** | The acceptance he named — exact on the board's own hash stream, over N runs — plus the measured capacity. |
 
-## Three things put to Francesco explicitly, because they are choices
+## What is Francesco's, stated once
 
-1. **"Correct" without determinism.** The Manifest deliberately does *not*
-   define the oracle's tolerance; it makes that Fast Foundation's first
-   deliverable. If he would rather fix it now — e.g. "frame-boundary images
-   identical, audio within N dB" — it goes into §40.4.
-2. **The two tracks' priority.** v1.6 says neither gates the other. It does
-   not say which gets the next board sitting. That is his, sitting by
-   sitting (ADR-0062 F-R4).
-3. **The name of the acceptance demo.** He wrote *"Spaceball"*; the ADF he
-   copied is *State of the Art (Spaceballs)* — the 1992 demo by the group
-   Spaceballs. The Roadmap uses the demo's title and the group's name.
+1. **Ratify the definition of "correct"** (Manifest §39.3): exact in Amiga
+   time at the machine's output; host execution free. **He chose (b) — fix it
+   in the Manifest now — and it is fixed. But the content differs from the
+   tiered scheme he was shown**: the review argued, and the session agrees,
+   that a tolerance hides the errors that matter and cannot recover a drifted
+   timeline (ADR-0062 alt. E). §39.3 is what he is asked to ratify; if he
+   prefers the tiered scheme it is one section.
+2. **Two rulings for the GPU** before its Research can open: admitted ground
+   truth for V3D, and whether Mesa-derived code may be read or used.
+3. **Confirm the GPU's status.** He asked for *"tutte le risorse … GPU"*; the
+   Roadmap makes the GPU Research that may fail, because its sources are
+   unknown. If he wants it committed, it needs (2) first.
+4. **The two tracks' priority**, sitting by sitting (F-R4).
 
-## What was not done
+## Disclosures
 
-- **Nothing was implemented.** No `src/fast/`, no HAL change, no build
-  target. Architecture before implementation (§4.1): these three documents
-  are the architecture, and they wait for his word.
-- **The Reference Edition's benchmark and determinism are unchanged**, as he
-  confirmed on 2026-09-24.
-- **The optimisation programme adopted on 2026-09-24 is not withdrawn by
-  this note** — but it is now the Reference Edition's concern, and whether
-  it continues in parallel with Fast is one of the priority questions above.
+- **R0500 is abandoned** (his instruction of 2026-09-29). Its profiles are
+  cited here as measurements that remain facts; the release does not.
+- **The optimisation programme of 2026-09-24** belongs to the Reference
+  track; its O-1 was R0500. Whether it continues is part of question 4.
+- **Nothing is implemented.** No `src/fast/`, no substrate change, no build
+  target.

@@ -1,8 +1,8 @@
-# ADR-0062 — Aminds Fast: a second edition, a separate tree, a shared HAL, and the Reference Edition as its oracle
+# ADR-0062 — Aminds Fast: a second edition, a separate tree, a shared substrate, and the Reference Edition's golden output as its oracle
 
-- **Status:** **PROPOSED 2026-09-29**, on Francesco's instruction of the same day. Awaiting his ratification (Manifest §6.3) together with Manifest v1.4 and Roadmap v1.6, which this ADR underpins. Blind Gate 2 review to precede it.
+- **Status:** **PROPOSED 2026-09-29**, revision 2 the same day, on Francesco's instruction. Awaiting his ratification (Manifest §6.3) together with Manifest v1.4 and Roadmap v1.6. Revision 1 failed its blind Gate 2 on three blocking findings, all verified at source and applied here; a second blind Gate 2 precedes ratification because this revision changes the decisions D2–D4.
 - **Model in force:** Fable 5.1, recorded per Gate Model Policy rule 14.
-- **Amends:** nothing in the Reference Edition. Introduces Manifest §2.9 and Part VI (§§38–41).
+- **Amends:** nothing in the Reference Edition. Introduces Manifest §2.9 and Part VI (§§38–41). **On Francesco's instruction of 2026-09-29 (*"non considerare il documento Multi-core exec"*), `Aminds_Bare-Metal_Multi-Core_Exec_v1.4.md` is NOT a design input to Aminds Fast** and is not cited here; the SMP scope below is derived from the hardware alone.
 
 ## Context
 
@@ -15,66 +15,108 @@ ARM64 through a HAL that implements the hardware interface. The Roadmap must
 carry every milestone to *"State of the Art — Spaceballs gira in maniera
 fluida e corretta su Aminds Fast"*.
 
-Three facts of the record shape the decision:
+Three facts of the record shape the decision, and the first must be stated
+as the record states it:
 
 1. **The Deterministic Temporal Parallelism track (R0485–R0494, R0499)
-   closed five days earlier with Gate B**: the Reference machine's temporal
-   structure does not admit multicore execution *under determinism*. Every
-   candidate was either historically constrained (Class A), exact only under
-   invariants nobody could measure without a released core, or economically
-   unjustified. R0494 §5's last sentence handed the question back: *"Whether
-   V0.2 opens the SMP Bring-Up release … is Francesco's."*
+   proved two multicore candidates exact and refused them on economics and
+   historical coupling — not on determinism.** R0494 §5: *"neither fails on
+   determinism."* R0499 §1: *"Exactness, so conditioned, is not the
+   obstacle. Economics is."* What could not move at all — bitplane DMA, the
+   68000's bus accounting — is **Class A, historical per-clock coupling**.
+   What could move was refused because its cross-core cost had never been
+   measured: no core other than Core 0 has ever executed Aminds code. **Fast
+   inherits both obstacles.** Revision 1 of this ADR said the opposite, and
+   the blind review caught it against those two lines.
 2. **That track produced a complete map of the machine** — participants,
-   observers, slack, classification — which is precisely the design input a
-   multicore decomposition needs once the exactness constraint is lifted.
+   observers, slack, classification, and the exact reconciliation points of
+   each candidate worker — which is what a multicore decomposition needs
+   whatever its determinism policy.
 3. **The Reference Edition is a working, board-validated, deterministic
-   machine.** Anything that risks its determinism or its fidelity is
+   machine**, and its platform layer is not neutral: `src/hal/rpi4/main.c`
+   includes `aminds/am_machine.h` and asserts `sizeof(am_machine_t)`.
+   Anything that risks the Reference's determinism, fidelity or benchmark is
    forbidden by Manifest §4.4, §7.6 and Part IV.
 
 The architectural question is therefore not *whether* to build Fast but
-*where it lives, what it shares, and what it is measured against*.
+*where it lives, what it shares, what it is measured against, and what it
+actually gains from abandoning determinism*.
 
 ## Decision
 
 **D1 — Fast is an edition, not a mode.** Aminds has two editions (Manifest
-§2.9): the Reference Edition (everything defined before v1.4) and the
-Performance Edition. Fast is a distinct machine with its own priority order
-(§39.2), not a configuration of the Reference.
+§2.9): the Reference Edition and the Performance Edition. Fast is a distinct
+machine with its own priority order (§39.2) and its own reading of Parts I–V
+(§39.6), not a configuration of the Reference.
 
-**D2 — A separate tree that begins as a copy.** Fast's machine model lives
-in `src/fast/`, created by copying `src/machine/` and diverging from there.
-It is **never** a compile-time variant, flag or conditional path inside
-`src/machine/`. The Reference tree does not know Fast exists.
+**D2 — A separate tree that begins as a complete copy.** Fast's machine model
+and its public headers live under Fast's own namespace, created by copying
+`src/machine/` **and** `include/aminds/` and diverging from there. It is
+**never** a compile-time variant, flag or conditional path inside the
+Reference's tree. The Reference tree does not know Fast exists.
 
-**D3 — A shared, extended HAL.** `src/hal/` serves both editions. Fast's
-needs — multi-core bring-up, inter-core signalling, GPU access — are built
-into the shared HAL as ordinary HAL releases, verified there, and simply not
-called by the Reference Edition. The HAL boundary discipline (§13.4, §14.4)
-binds both.
+**D3 — A shared substrate, a per-edition integration layer, and a
+regression gate on the substrate.** What is shared is the platform
+*substrate*: device drivers (UART, SD, PWM/DMA, framebuffer mailbox, PMU),
+`boot.S`, the MMU code, and their extensions for Fast (secondary-core
+release, per-core stacks and vectors, coherency, interrupt controller,
+inter-core signalling, GPU access). What is **not** shared is the
+platform-integration layer — main loop, real-time governor, presentation and
+audio glue — which is an edition's, and Fast has its own. **Because the
+substrate is the code Core 0 runs at boot, every change to it passes the
+Reference Edition's full host verification and a board benchmark against its
+last frozen reading before it ships**, whether or not the Reference calls the
+new paths. GPU code that implements machine semantics lives in Fast's machine
+tree, not in the substrate (§14.4).
 
-**D4 — The Reference Edition is Fast's specification and oracle.** Fast does
-not consult the Authorized Technical Ground Truth; it matches the Reference
-Edition. Correctness is observable equivalence — frames and audio — at a
-granularity and tolerance the Fast Foundation milestone defines, enforced by
-a host harness that runs both editions on identical inputs (§40.4). Where
-they disagree the Reference is right by definition, unless the disagreement
-proves the Reference wrong against ground truth, in which case the Reference
-is fixed first.
+**D4 — Correctness is exact in Amiga time, and the oracle is Fast's,
+consuming the Reference's golden output.** *Correct* means the machine's
+per-field image and audio sample stream are **identical to the Reference's,
+by hash, in Amiga time** (§39.3). What Fast abandons is run-to-run
+reproducibility of **host** execution and presentation (§39.1) — not the
+machine's behaviour at any point the guest can observe, which Fast must keep
+or the demo's timeline drifts and no tolerance recovers it. The oracle
+instrument (§40.4): the Reference, from a **named frozen release**, exports
+golden hashes once; Fast produces matching streams on host **and on the
+board** (a per-field hash stream over the UART); the comparison is exact,
+over N runs; the oracle is validated against deliberately broken builds. The
+instrument is a **Fast asset**; the Reference contributes a generic exporter
+and learns nothing of Fast.
 
 **D5 — One process, one identifier sequence, one repository.** Fast releases
-use the same Gates, freeze and R-numbers, and state their edition in their
-first line. Fast's milestones are a second Roadmap track that neither gates
-nor is gated by the first.
+use the same Gates, freeze and R-numbers, as read by §39.6, and state their
+edition in their first line. Fast's milestones are a second Roadmap track.
 
-**D6 — Independence.** The Reference Edition never depends on Fast. Fast may
-be paused or deleted without a change to the Reference's tree, tests or
-documents.
+**D6 — Independence, and the one dependency, named.** The Reference never
+depends on Fast, and Fast may be deleted without a change to the Reference's
+machine tree, tests or documents. **Fast depends on the Reference once and
+then by pin**: its golden output requires the acceptance software to have run
+and been frozen on the Reference first, and every Fast release names the
+Reference release it is judged against.
 
 **D7 — Measurement discipline is constitutional for Fast (§41.3).** Every
-performance figure names environment and class; host profiler points and
-board capacity points are never converted into one another. This is the DTP
-brief's §19 rule, promoted from a research-track convention to a Manifest
-requirement because Fast will live and die by such figures.
+performance figure names environment and class; host figures are never
+converted into board figures — Francesco's brief §19, promoted.
+
+**D8 — The SMP substrate is scoped from the hardware, not from prior
+Aminds design documents.** On Francesco's instruction, the Reference's
+earlier multi-core design document is not a design input to Fast. The SMP
+Bring-Up milestone's scope is what a Cortex-A72 cluster under Aminds'
+control requires and nothing inherited: secondary-core release, per-core
+stacks and per-core `VBAR_EL1` vector tables with disclosed fault handling,
+coherency enablement against the Arm Architecture Reference Manual and the
+BCM2711 datasheet, interrupt-controller bring-up and routing, and inter-core
+signalling. Its first worker is whichever has zero fidelity exposure, chosen
+at its own Gate 0.
+
+**D9 — What abandoning determinism actually buys, stated so it is not
+overclaimed.** It does not remove the research's obstacles. It removes the
+requirement that a worker's result be materialised exactly at every point in
+*host* time — only at the guest's observation points in *Amiga* time — which
+loosens the joins R0494 had to prove exact and makes their cost measurable.
+**That cost is still unmeasured**, which is why the Fast track's second
+milestone is a go/no-go on the seven quantities R0499 §12 lists, and why the
+track may honestly stop there.
 
 ## Alternatives Considered
 
@@ -84,65 +126,80 @@ hidden coupling Part IV forbids — and every Reference release would have to
 prove it left the Fast paths untouched. §7.6 forbids experimental paths in
 the validated platform.
 
-**(B) A separate repository.** Rejected. The oracle (D4) needs both editions
-buildable from one tree on the host to compare them on identical inputs; the
-shared HAL (D3) would otherwise be duplicated or vendored; and the identifier
-sequence, the register and the release process would split. Independence
-(D6) is achieved by a separate *tree*, which gives everything a separate
-repository would except the friction.
+**(B) A separate repository.** Rejected. The shared substrate would be
+duplicated or vendored, the identifier sequence and register would split,
+and the golden-output pin (D6) would cross repositories. Independence is
+achieved by a separate *tree* and a *pin*.
 
-**(C) Start Fast from scratch, or from a third-party emulator.** Rejected.
-From scratch discards a board-validated, correct machine model that the DTP
-track has already mapped for exactly this decomposition; the copy (D2) is
-the cheapest correct start. A third-party core is forbidden by the project's
-third-party code policy — FatFs is the one admission and not a precedent —
-and would break D4, since the oracle presumes the two editions agree on
-semantics and differ only in execution.
+**(C) Sharing the whole HAL as it stands (revision 1's D3).** Rejected by the
+review and by `main.c:29` and `:195`: today's platform-integration layer
+includes the Reference's headers and asserts its struct sizes. Sharing it
+would bind Fast to the Reference's memory layout at every change and make
+every Fast platform edit a Reference edit.
 
-**(D) Make the Reference Edition itself faster and multicore.** Rejected by
-the record: the DTP track spent nine releases establishing that this cannot
-be done under determinism, and Francesco has kept the Reference's
-determinism and benchmark unchanged (2026-09-24). Fast exists so the
-Reference does not have to change.
+**(D) The oracle as a Reference asset running both editions side by side
+(revision 1's D4).** Rejected: it contradicts independence (§41.5) and
+requires both editions in one host process. Golden output recorded once per
+frozen Reference release gives the same comparison with a one-way dependency
+and a pin.
 
-**(E) Fast as a Research activity (Roadmap §6), not an edition.** Rejected.
-Research has no Gates, no Freeze and may be discarded; a machine that runs a
-demo end to end on the board is a permanent engineering artifact with users.
-One of Fast's milestones — GPU Presentation — *is* Research, because its
-feasibility is genuinely unknown; the edition as a whole is not.
+**(E) Correctness by tolerance — perceptual frame comparison, ±1 scanline,
+spectral audio (the first answer given to Francesco's question 1).**
+Rejected in favour of D4 after the review's argument, which is correct: a
+guest that observes a different value at a different Amiga-time instant takes
+a different branch, and once the timeline drifts no tolerance recovers it.
+Tolerance would hide the one class of error that matters most while failing
+on the class that matters least. Exactness in Amiga time at observation
+points is both stricter and more honest, and it leaves Fast free everywhere
+the guest cannot look.
+
+**(F) Start Fast from scratch, or from a third-party emulator.** Rejected.
+From scratch discards a board-validated machine the research has already
+mapped for this decomposition; a third-party core is forbidden by the
+third-party code policy (FatFs alone, not a precedent) and would break D4,
+which presumes the editions agree on semantics.
+
+**(G) Make the Reference Edition itself faster and multicore.** Rejected by
+the record and by Francesco's 2026-09-24 decisions: the Reference's
+determinism and benchmark stand.
+
+**(H) Fast as Research (Roadmap §6), not an edition.** Rejected. A machine
+that runs a demo end to end on the board is a permanent artifact. One Fast
+milestone — GPU Presentation — *is* Research, because its feasibility and
+even its documentation sources are unknown.
 
 ## Consequences
 
-- **The Reference Edition is untouched.** Its identity (§2.8), values,
-  architecture and Roadmap track stand as written; v1.4 adds carve-out notes
-  that *point at* Part VI and change no sentence of Parts I–V in substance.
-- **The DTP track becomes a design document.** R0492's graph, R0493's
-  classification and R0494's proofs name the workers, their observers and
-  their reconciliation points; Fast's milestones follow them directly.
-- **The SMP Bring-Up release the DTP track could not justify is now
-  justified** — by Fast, whose whole purpose needs it — and its first
-  deliverable is the two measurements R0494 §5 named.
-- **Correctness becomes cheaper to test and harder to define.** Cheaper: the
-  oracle is a host harness against a machine that already exists. Harder:
-  "the same frame" between two machines that are not cycle-aligned has no
-  obvious meaning for mid-frame register effects, and defining it is the
-  Fast Foundation milestone's first job — and the place where Fast is most
-  likely to discover that "absolutely no determinism" still needs a frame
-  boundary it can agree on.
+- **The Reference Edition is untouched in substance.** Its identity, values,
+  architecture and Roadmap track stand; v1.4 adds §2.9, Part VI, and notes
+  that point at §39.6.
+- **The Fast track depends on the Reference track once**: *State of the Art*
+  must run and be frozen on the Reference before Fast Foundation can pin to
+  it. Roadmap §14's "either may finish first" holds only after that.
+- **The DTP track becomes a design document.** It names the workers and
+  their observation points. No earlier multi-core design document is an
+  input, on Francesco's instruction.
+- **The SMP Bring-Up release is opened, and it is a go/no-go.** Its
+  acceptance is the seven measurements R0499 §12 named. If they show no
+  worker can pay for itself on this A72, the Fast track stops with an honest
+  number.
+- **Every substrate change is a Reference regression risk and is gated as
+  one.** The Reference already misses its benchmark 1 by ≈ 5 board points; a
+  coherency or MMU change that cost it one more would block the Fast release
+  that made it.
 - **Two trees of machine code will drift.** A Reference fix does not reach
-  Fast automatically (§41.4). This is accepted: Fast's correctness is
-  measured against the Reference's *output*, not its source, so drift is
-  caught by the oracle, not by inspection.
-- **Board time is the binding resource for Fast as much as for the
-  Reference.** Every Fast performance claim needs the board (§41.3); the
-  Roadmap places the board-dependent acceptance at the end, and the host
-  oracle carries everything before it.
+  Fast automatically (§41.4). Accepted: drift is caught by the oracle, which
+  compares output, not source.
+- **Board time is the binding resource for both tracks.** Every Fast
+  performance and correctness claim needs the board (§41.3, §40.4).
 
 ## Register
 
 | id | item | owner / trigger |
 |---|---|---|
-| **F-R1** | The oracle's granularity and tolerance are undefined until Fast Foundation defines them; until then "correct" for Fast is a word, not a test | Fast Foundation; trigger: the milestone's first release |
-| **F-R2** | GPU Presentation may be infeasible on bare-metal Pi 4 (V3D is undocumented at the level this project requires) | Research, §6; trigger: the research's own end |
-| **F-R3** | `src/fast/` and `src/machine/` will drift; a Reference defect fixed after the copy is not automatically fixed in Fast | Fast track; trigger: any oracle failure whose cause is a Reference fix Fast never received |
-| **F-R4** | The Reference Edition's track and the Fast track compete for one owner's board sittings | Francesco; trigger: a sitting that cannot serve both |
+| **F-R1** | The oracle is defined (§39.3) but not instrumented: the exporter, the board-side hash stream, the broken-build corpus and N do not exist | Fast Foundation; trigger: its first release |
+| **F-R2** | GPU Presentation has **no admitted ground truth** — the BCM2711 datasheet does not document V3D — and may need Mesa-derived code, which the third-party policy does not admit. **Two rulings from Francesco are required before it can start** | Francesco; trigger: the Research milestone's opening |
+| **F-R3** | `src/fast/` and `src/machine/` will drift | Fast track; trigger: an oracle failure whose cause is a Reference fix Fast never received |
+| **F-R4** | The two tracks compete for one owner's board sittings | Francesco; trigger: a sitting that cannot serve both |
+| **F-R5** | *State of the Art* has never run on the Reference Edition; until it has, Fast's "correct" has nothing to be compared against | Fast Foundation, on the Reference track; trigger: the demo's first board run |
+| **F-R6** | Every change to the shared substrate is a Reference regression risk on Core 0's own boot path | every substrate release; trigger: the Reference's host verify or board benchmark moving |
