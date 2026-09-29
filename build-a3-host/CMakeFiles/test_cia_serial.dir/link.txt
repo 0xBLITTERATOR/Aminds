@@ -1,1 +1,0 @@
-/usr/bin/cc -g CMakeFiles/test_cia_serial.dir/tests/machine/test_cia_serial.c.o -o test_cia_serial  libaminds_machine.a

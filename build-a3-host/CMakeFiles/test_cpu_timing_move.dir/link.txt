@@ -1,1 +1,0 @@
-/usr/bin/cc -g CMakeFiles/test_cpu_timing_move.dir/tests/machine/test_cpu_timing_move.c.o -o test_cpu_timing_move  libaminds_machine.a

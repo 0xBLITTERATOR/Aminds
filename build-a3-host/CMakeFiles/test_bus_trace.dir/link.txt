@@ -1,1 +1,0 @@
-/usr/bin/cc -g CMakeFiles/test_bus_trace.dir/tests/machine/test_bus_trace.c.o -o test_bus_trace  libaminds_machine.a

@@ -1,1 +1,0 @@
-/usr/bin/cc -g CMakeFiles/test_cpu_dispatch_restore.dir/tests/machine/test_cpu_dispatch_restore.c.o -o test_cpu_dispatch_restore  libaminds_machine.a

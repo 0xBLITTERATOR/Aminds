@@ -1,1 +1,0 @@
-/usr/bin/cc -g CMakeFiles/test_cpu_address_error_data.dir/tests/machine/test_cpu_address_error_data.c.o -o test_cpu_address_error_data  libaminds_machine.a

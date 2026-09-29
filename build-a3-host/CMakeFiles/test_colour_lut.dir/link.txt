@@ -1,1 +1,0 @@
-/usr/bin/cc -g CMakeFiles/test_colour_lut.dir/releases/R0442_Display_Colour_LUT/tests/host/test_colour_lut.c.o -o test_colour_lut

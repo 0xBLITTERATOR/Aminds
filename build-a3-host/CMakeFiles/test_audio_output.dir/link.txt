@@ -1,1 +1,0 @@
-/usr/bin/cc -g CMakeFiles/test_audio_output.dir/tests/machine/test_audio_output.c.o -o test_audio_output  libaminds_machine.a

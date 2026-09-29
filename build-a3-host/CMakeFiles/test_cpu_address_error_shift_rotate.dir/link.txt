@@ -1,1 +1,0 @@
-/usr/bin/cc -g CMakeFiles/test_cpu_address_error_shift_rotate.dir/tests/machine/test_cpu_address_error_shift_rotate.c.o -o test_cpu_address_error_shift_rotate  libaminds_machine.a

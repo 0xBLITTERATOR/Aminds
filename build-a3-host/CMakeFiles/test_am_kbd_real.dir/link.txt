@@ -1,1 +1,0 @@
-/usr/bin/cc -g CMakeFiles/test_am_kbd_real.dir/tests/machine/test_am_kbd_model.c.o CMakeFiles/test_am_kbd_real.dir/src/machine/am_kbd_model.c.o CMakeFiles/test_am_kbd_real.dir/src/machine/am_cia.c.o -o test_am_kbd_real

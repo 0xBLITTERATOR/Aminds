@@ -1,1 +1,0 @@
-/usr/bin/cc -g CMakeFiles/test_cpu_timing_mul_div.dir/tests/machine/test_cpu_timing_mul_div.c.o -o test_cpu_timing_mul_div  libaminds_machine.a

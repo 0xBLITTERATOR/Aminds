@@ -1,1 +1,0 @@
-/usr/bin/cc -g CMakeFiles/test_cpu_address_error_sp_relative.dir/tests/machine/test_cpu_address_error_sp_relative.c.o -o test_cpu_address_error_sp_relative  libaminds_machine.a

@@ -1,1 +1,0 @@
-/usr/bin/cc -g CMakeFiles/test_iack_esync.dir/tests/machine/test_iack_esync.c.o -o test_iack_esync  libaminds_machine.a

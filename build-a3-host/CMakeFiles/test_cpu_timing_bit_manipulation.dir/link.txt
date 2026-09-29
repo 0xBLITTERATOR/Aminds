@@ -1,1 +1,0 @@
-/usr/bin/cc -g CMakeFiles/test_cpu_timing_bit_manipulation.dir/tests/machine/test_cpu_timing_bit_manipulation.c.o -o test_cpu_timing_bit_manipulation  libaminds_machine.a

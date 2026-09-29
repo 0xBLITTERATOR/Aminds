@@ -1,1 +1,0 @@
-/usr/bin/cc -g CMakeFiles/test_audio_rs_window.dir/releases/R0454_Audio_DMA_Delivery/tests/host/test_audio_rs_window.c.o -o test_audio_rs_window

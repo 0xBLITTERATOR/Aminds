@@ -1,1 +1,0 @@
-/usr/bin/cc -g CMakeFiles/test_cpu_address_error_move_cmpi_tst.dir/tests/machine/test_cpu_address_error_move_cmpi_tst.c.o -o test_cpu_address_error_move_cmpi_tst  libaminds_machine.a

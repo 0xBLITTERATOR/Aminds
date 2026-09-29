@@ -1,1 +1,0 @@
-/usr/bin/cc -g CMakeFiles/test_pwm_dma_chain.dir/releases/R0454_Audio_DMA_Delivery/tests/host/test_pwm_dma_chain.c.o -o test_pwm_dma_chain

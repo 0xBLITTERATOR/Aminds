@@ -1,1 +1,0 @@
-/usr/bin/cc -g CMakeFiles/test_esync_access.dir/tests/machine/test_esync_access.c.o -o test_esync_access  libaminds_machine.a

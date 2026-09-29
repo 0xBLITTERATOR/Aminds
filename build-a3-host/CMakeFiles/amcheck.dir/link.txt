@@ -1,1 +1,0 @@
-/usr/bin/cc -g CMakeFiles/amcheck.dir/src/bootstrap/amcheck.c.o -o amcheck  libaminds_machine.a

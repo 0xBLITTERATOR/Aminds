@@ -1,1 +1,0 @@
-/usr/bin/cc -g CMakeFiles/test_timing_master_clock.dir/tests/machine/test_timing_master_clock.c.o -o test_timing_master_clock  libaminds_machine.a

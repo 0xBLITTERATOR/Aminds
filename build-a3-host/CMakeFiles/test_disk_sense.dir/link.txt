@@ -1,1 +1,0 @@
-/usr/bin/cc -g CMakeFiles/test_disk_sense.dir/tests/machine/test_disk_sense.c.o -o test_disk_sense  libaminds_machine.a

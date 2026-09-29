@@ -1,1 +1,0 @@
-/usr/bin/cc -g CMakeFiles/test_machine_interrupts.dir/tests/machine/test_machine_interrupts.c.o -o test_machine_interrupts  libaminds_machine.a

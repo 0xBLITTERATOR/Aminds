@@ -1,1 +1,0 @@
-/usr/bin/cc -g CMakeFiles/test_serial_quiescence.dir/tests/machine/test_serial_quiescence.c.o -o test_serial_quiescence  libaminds_machine.a

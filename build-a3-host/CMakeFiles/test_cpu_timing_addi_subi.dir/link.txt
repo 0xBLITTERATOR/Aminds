@@ -1,1 +1,0 @@
-/usr/bin/cc -g CMakeFiles/test_cpu_timing_addi_subi.dir/tests/machine/test_cpu_timing_addi_subi.c.o -o test_cpu_timing_addi_subi  libaminds_machine.a

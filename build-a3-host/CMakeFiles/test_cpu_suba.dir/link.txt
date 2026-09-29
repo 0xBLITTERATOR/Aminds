@@ -1,1 +1,0 @@
-/usr/bin/cc -g CMakeFiles/test_cpu_suba.dir/tests/machine/test_cpu_suba.c.o -o test_cpu_suba  libaminds_machine.a

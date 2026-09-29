@@ -1,1 +1,0 @@
-/usr/bin/cc -g CMakeFiles/test_cpu_reset.dir/tests/machine/test_cpu_reset.c.o -o test_cpu_reset  libaminds_machine.a
