@@ -224,7 +224,7 @@ survive as the Reference's board baselines.
 Frozen Reference ── the v1.x machine tagged, kept buildable, State of the Art run on it
         │
         ▼
-Perceptual Oracle ── frames within one scanline, audio spectrally; proved against broken builds
+Perceptual Oracle ── rows exact except beside estimated events, audio spectrally; proved against broken builds
         │
         ▼
 Scanline Skeleton ── the barrier, the per-line budget, one core; Workbench passes the Oracle
@@ -254,7 +254,7 @@ State of the Art ── fluid and correct on Aminds, on the board; capacity meas
 | Milestone (v2.0) | Primary Objective |
 |---|---|
 | **Frozen Reference** | Tag the cycle-exact machine, keep it buildable, run the acceptance set on it, export its golden output |
-| **Perceptual Oracle** | The comparison instrument — one scanline, spectral audio — proved against builds it must fail |
+| **Perceptual Oracle** | The comparison instrument — local event-bound rows, spectral audio, progress per stage — proved against builds it must fail |
 | **Scanline Skeleton** | The barrier and the per-line budget, on one core; Workbench 1.3 boots and passes the Oracle |
 | **Independent Components** | Copper, Denise, Blitter, Paula, CPU made independent one at a time, each passing the Oracle |
 | **SMP Substrate** | Cores released, FPU/SIMD enabled, coherency and signalling; the barrier's cost measured — a go/no-go |
@@ -273,13 +273,13 @@ State of the Art ── fluid and correct on Aminds, on the board; capacity meas
 
 ### Frozen Reference
 
-**Close what is open, make the acceptance set run, then name the Reference by commit and take from it everything the new machine will be measured against — in that order.** **(1)** At Gate 0, **sweep every release's own document** — the ledger's status cells are stale in places, and a list written from them named four frozen releases as open — and disposition each release without a freeze block (today at least R0472) as frozen, abandoned or carried; close the ADR-refusal scope Francesco paused on 2026-09-29; and dispose of the in-force ADRs that specify per-slot behaviour (ADR-0015, ADR-0016, ADR-0036 among them) as Reference-only or superseded. **(2)** Run the acceptance set on the cycle-exact machine, **on the host and on the board**, and correct it through ordinary releases until it meets a **stated criterion** — for *State of the Art*, which has never run on any build, the criterion is Francesco's judgement by eye and ear plus a stable board `ratio` trace, under the secondary evidence class he admitted (gross outcome only). This is likely the milestone's dominant cost. **(3)** Only then: name the commit, **copy the machine tree and headers whole** into the Reference's own tree (Manifest §2.3.2) with its own build target, and export the golden output. The Reference changes thereafter only through a release correcting a behaviour proved wrong against ground truth. Then, on it: **run *State of the Art* to completion** — it has never run on any build of Aminds; the only trace in the record is the copied ADF — on the host and on the board; profile it phase-anchored; and **export the golden output** for the whole acceptance set: every frame at VBLANK, the audio stream, and the frame count at each stage of each title.
+**Close what is open, make the acceptance set run, then name the Reference by commit and take from it everything the new machine will be measured against — in that order.** **(1)** At Gate 0, **sweep every release's own document** — the ledger's status cells are stale in places, and a list written from them named four frozen releases as open — and disposition each release without a freeze block (today at least R0472) as frozen, abandoned or carried; close the ADR-refusal scope Francesco paused on 2026-09-29; and dispose of the in-force ADRs that specify per-slot behaviour (ADR-0015, ADR-0016, ADR-0036 among them) as Reference-only or superseded. **(2)** Run the acceptance set on the cycle-exact machine, **on the host and on the board**, and correct it through ordinary releases until it meets a **stated criterion** — for *State of the Art*, which has never run on any build, the criterion is Francesco's judgement by eye and ear plus a stable board `ratio` trace, under the secondary evidence class he admitted (gross outcome only). This is likely the milestone's dominant cost. **(3)** Only then: name the commit, **copy the machine tree and headers whole** into the Reference's own tree (Manifest §2.3.2) with its own build target, and export the golden output. The Reference changes thereafter only through a release correcting a behaviour proved wrong against ground truth. Then, on the named Reference: profile the acceptance set phase-anchored; **measure the highest blit-start rate per line in its heavy phases with `WaitBlit` between blits**, the number that decides Manifest §17.3's provisional choice on when a blit starts; and **export the golden output** for the whole acceptance set: every frame at VBLANK, the audio stream, and the frame count at each stage of each title.
 
 Acceptance: no open v1.x release; the Reference named by commit and building from its own tree; the exporter; golden output for the three titles; **an input record-and-replay format and scripted disk changes**, without which "the same input sequence" cannot be reproduced for Workbench or Capricorn One; and the board `ratio` of each title — the baseline the scanline machine must beat.
 
 ### Perceptual Oracle
 
-**The comparison instrument Manifest §17.8 defines, built and proved.** Audio: the DMA stream exactly where exact; the output spectrally over 20 ms windows within a decibel tolerance this milestone **derives** from a stated basis — the Reference's *board* run-to-run resampling variation, which exists and is measured (its host runs are deterministic and give none), or a stated psychoacoustic floor — not from a number that makes a test pass. Frames: rows exact, except within one line of an estimated-position event where a displacement inside its error bound explains the difference, with a per-frame cap — the local, event-bound translation of "±1 scanline" (Manifest §17.8), put to Francesco. Progress: per stage, drift bounded by stage length for frame-locked titles; reachability plus quiescent-frame identity for Workbench. Input: recorded and replayed at scanline grain, at the barrier, in both machines. Progress: stage frame counts equal. **Proved against deliberately broken builds** — a shifted palette, a dropped line, a detuned channel — each of which it must fail; the Reference against itself proves nothing.
+**The comparison instrument Manifest §17.8 defines, built and proved.** Audio: the DMA stream exactly where exact; the output spectrally over 20 ms windows within a decibel tolerance this milestone **derives** from a stated basis — the Reference's *board* run-to-run resampling variation, which exists and is measured (its host runs are deterministic and give none), or a stated psychoacoustic floor — not from a number that makes a test pass. Frames: rows exact, except within one line of an estimated-position event where a displacement inside its error bound explains the difference, with a per-frame cap — the local, event-bound translation of "±1 scanline" (Manifest §17.8), put to Francesco. Progress: per stage, drift bounded by stage length for frame-locked titles; reachability plus quiescent-frame identity for Workbench. Input: recorded and replayed at scanline grain, at the barrier, in both machines.  **Proved against deliberately broken builds** — a shifted palette, a dropped line, a detuned channel — each of which it must fail; the Reference against itself proves nothing.
 
 Acceptance: the Oracle fails every broken build; its tolerances are documented with their derivation from §17.3's error model; its verdict on the Reference against itself is the trivial pass that proves only that it runs.
 
@@ -633,6 +633,10 @@ whose changes vanish at power-off is not a smaller first step; it is an
 intermediate configuration, which this project does not build.
 
 ### Releases already open under it
+
+*(v1.5 text, kept as history: both were frozen on 2026-09-16 and ADR-0059
+was ratified; the open-release count is the Frozen Reference milestone's
+Gate 0 sweep in §9B.)*
 
 - **R0462** — the drive and the medium layer (ADR-0055 has called it
   "release 2" since 2026-09-10).

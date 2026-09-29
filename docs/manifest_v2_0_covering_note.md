@@ -133,16 +133,45 @@ plainly open.** The text now says so and sends the count to a Gate 0 sweep.
    of tree and headers at the named commit. A §6.3 structural decision.
 3. **The priority orders** (§4.5, §7.3) with Performance third, and scanline
    determinism stated as a constraint above both.
-4. **When a blit starts** (§17.3): at the barrier after its `BLTSIZE` —
-   simple, deterministic, cross-core without waits, at most about one blit
-   per scanline for software that waits between blits — **recommended**;
-   or mid-line, faster for such software but serialising CPU and Blitter.
+4. **When a blit starts** (§17.3) — **provisional, decided on a measurement**:
+   at the barrier after its `BLTSIZE` — simple, deterministic, cross-core
+   without waits, but at most about one blit per scanline (≈ 312 a frame) for
+   software that waits between blits, which a vector demo's line-draw loop
+   may exceed; or mid-line, with a per-blit acyclic in-line wait on the CPU.
+   The Frozen Reference milestone measures the acceptance set's peak
+   blit-start rate; he decides on that number.
 5. **The Oracle's translation of "±1 scanline"** (§17.8): rows exact except
    within one line of an estimated-position event, where a displacement
    inside its error bound must explain the difference; Progress per stage,
    and reachability-plus-quiescence for Workbench.
 6. **The source rulings** the SMP Substrate and GPU Presentation milestones
    cannot open without.
+7. **What "independent" became.** *"Tutte le elaborazioni indipendenti"* is,
+   in the text, *independent except the named schedule*: inside a line the
+   Copper runs before the CPU, both before Denise (one line behind), and the
+   CPU may wait once on a blit's output. This is what his word turned into,
+   and it should be ratified as such.
+8. **What "frozen" allows.** The Reference must be *corrected* until the
+   acceptance set runs on it before it is named, and may be corrected after,
+   through releases, when shown wrong against ground truth. *State of the
+   Art* has never run on any build: making it run on the Reference is likely
+   the largest single cost in the plan, and it comes before anything new.
+
+## Revision 4 — the third review: PASS WITH CONDITIONS
+
+Nothing blocking. *"The core of §17.3 now holds together: the in-line waits
+cannot deadlock, cleared interrupts are not re-raised, every Copper write is
+honoured at its exact position, and a blit started by the CPU is well
+defined."* Its nine conditions and five minors are applied: the blit-start
+choice made provisional on a measured number (item 4); a Copper-started
+blit specified; the one cross-core wait widened to the blit's zero flag;
+Denise's line-N publications merge before line N+1's events, and
+`CLXDAT`'s read-to-clear is a positioned write; the Oracle pairs frames at
+the measured drift; the Copper's blindness to the CPU's same-line writes,
+and a barrier-started blit's view of post-`BLTSIZE` writes, disclosed in
+§17.6; "exact at the scanline" corrected at three sites; the Roadmap's
+stale Oracle wording and duplicated step removed. Items 7 and 8 above are
+the two further steps beyond his words the reviewer asked him to hear.
 
 ## Ratification checklist — what changes the day he ratifies
 
