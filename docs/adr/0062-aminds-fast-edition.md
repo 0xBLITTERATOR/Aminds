@@ -11,7 +11,9 @@ Aminds, **Aminds Fast**, in his words: it *"abbandona in maniera assoluta il
 determinismo"*, it *"punta esclusivamente alle performance"*, and it must
 answer *"quanto può essere veloce una emulazione A500 su RPI4 sfruttando al
 massimo tutte le risorse hardware (4 CPU, GPU etc.)"*. The target remains
-ARM64 through a HAL that implements the hardware interface. The Roadmap must
+ARM64 through a HAL that implements the hardware interface. Later the same
+day: *"Includi anche la FPU"* — the floating-point and SIMD unit of each core
+is a resource Fast exploits. The Roadmap must
 carry every milestone to *"State of the Art — Spaceballs gira in maniera
 fluida e corretta su Aminds Fast"*.
 
@@ -128,6 +130,20 @@ presentation latency and dropped fields as fluidity rather than fidelity;
 between observation points and the workers may run ahead. **The cross-core
 cost is still unmeasured**, which is why the Fast track measures before it
 builds, and why it may honestly stop.
+
+**D11 — The FPU and SIMD unit are admitted, with one constraint the oracle
+imposes.** On the Cortex-A72 the VFPv4 floating-point and NEON SIMD
+instruction sets share one unit per core; Fast may use both without further
+authorisation *in kind* (§40.3). The constraint is §39.3's: the Reference
+computes its output in integer arithmetic on purpose, and Fast's output must
+match it bit for bit. So integer NEON is free everywhere — planar-to-pixel
+conversion, palette lookup, the audio mix — and floating-point is free
+wherever its result never reaches the compared output; but a floating-point
+path whose result *does* reach the per-field image or the audio sample stream
+ships only if the oracle proves it exact. This is not a restriction on speed:
+the paths that benefit most from SIMD — Denise's composition, the mix, the
+five-pole filter — are integer paths, and integer NEON reproduces integer
+arithmetic exactly.
 
 **D10 — What the research's constructions carry, and what does not bind
 Fast.** R0493's and R0494's worker constructions cite sections of the

@@ -294,7 +294,7 @@ State of the Art ── Spaceballs fluid and correct on Aminds Fast
 | **Denise Worker** | Denise's pixel composition — the largest single cost — off the machine core |
 | **Blitter Worker** | The blitter on its own core, run-ahead permitted, exact at every guest observation |
 | **Audio Worker** | Paula on its own core |
-| **Batched Machine Clock** | The per-colour-clock dispatch batched between observation points — a deterministic technique, applied where the Reference could not risk it |
+| **Batched Machine Clock** | The per-colour-clock dispatch batched between observation points — a deterministic technique, applied where the Reference could not risk it; SIMD across the batch where the participants allow |
 | **GPU Presentation** *(Research)* | The VideoCore for the pixel pipeline — may fail |
 | **Fast CPU** *(Conditional)* | A faster 68000 — only if the baseline shows it is the bottleneck |
 | **State of the Art** | Spaceballs' demo runs fluidly and correctly on Aminds Fast |
@@ -754,6 +754,9 @@ flush's share alone, the mass is Denise's 26–32 points and not 1.3. Its
 reconciliation points, all of them: **CLXDAT reads** (clear-on-read),
 **CLXCON writes**, and the time-stamped register-write log the composition
 replays from. It follows Decoupled Presentation, whose queue it consumes.
+**Expected means: integer NEON** — planar-to-pixel conversion and palette
+lookup are the textbook SIMD workload, and integer NEON reproduces the
+Reference's integer pixel arithmetic exactly, as §39.3 requires.
 
 Acceptance: oracle passes — including on software that reads CLXDAT — and
 Denise's share is measurably gone from the machine core in board units.
@@ -787,6 +790,11 @@ its mass was the smallest bounded and the rest unmeasured** — not because of
 determinism — and made it conditional on a sink-attached profile that has
 still not been taken. That profile is part of Fast Foundation's baseline;
 this worker's expected gain is whatever it measures, and no more.
+**Expected means: integer NEON** for the four-channel mix and the five-pole
+filter (Q30/Q12 in the Reference; R0498's board reading put that path at
+≈ 268 ns per invocation, ≈ 400 A72 cycles for ~15 multiply-accumulates —
+far above what the arithmetic costs, and a SIMD candidate). Floating-point
+here only if the oracle proves the sample stream bit-identical (§40.3).
 
 Acceptance: oracle passes on audio; no underrun on the board under the
 heaviest phase the baseline measured.

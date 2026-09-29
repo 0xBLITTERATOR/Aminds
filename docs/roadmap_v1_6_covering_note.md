@@ -18,6 +18,12 @@ with Manifest v1.4 and ADR-0062; a second blind review precedes it.**
 > Milestone: State of the Art — Spaceball gira in maniera fluida e corretta
 > su Aminds Fast.*
 
+And later the same day: *"Includi anche la FPU"* — the floating-point and
+SIMD unit is a resource Fast exploits (Manifest §38.1, §40.3; ADR-0062 D11),
+with the one constraint §39.3 imposes: where its result reaches the compared
+output it must match the Reference's integer arithmetic bit for bit, which
+integer NEON does and floating-point must prove.
+
 ## What the first review corrected, because he should know it
 
 **Revision 1 misstated the research record in the Manifest's own
