@@ -1,5 +1,17 @@
 # PLATFORM INPUT MILESTONE — Persistent State
 
+> **CLOSED 2026-09-29 into the Frozen Reference milestone**, on
+> Francesco's ratification of Manifest v2.0 / Roadmap v2.0 (Roadmap §9A:
+> *"Platform Input is open and is closed by the Frozen Reference
+> milestone"*). Its three device families shipped — keyboard (R0470),
+> mouse (R0471, R0473, R0474), floppy (R0462–R0469, R0476–R0482) — and
+> the joystick's **R0472 is the one plainly open release**. Its
+> disposition, and that of **every row in this file's register**, is the
+> Frozen Reference milestone's Gate 0 sweep (Roadmap §9B, step (1));
+> **until that sweep completes, this register remains the live one**, read
+> through `FROZEN_REFERENCE_MILESTONE_STATE.md`, which is the resumption
+> point now. For everything else this file is closed history.
+
 **Read this file first.** It is the resumption point for the active
 milestone. Non-normative: where this file and the Manifest, the Roadmap
 or an ADR disagree, **they win** (§11.1) — fix this file.

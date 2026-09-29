@@ -12,7 +12,15 @@ Aminds is a virtual Amiga platform designed for the ARM64 bare-metal
 platform family, with Raspberry Pi 4 as the reference target platform,
 created to preserve the original computer experience through accurate
 hardware modeling, disciplined engineering and historical software
-compatibility (Manifest §2.8).
+compatibility (Manifest §2.8). **From Manifest v2.0 (ratified
+2026-09-29)** the machine is executed at the **scanline** — every
+component an independent process, resynchronised at a barrier once per
+line, deterministic at the scanline and not at the colour clock (§17.2,
+§17.3, §4.4) — and the cycle-exact machine the v1.x milestones built is
+kept whole as the **Frozen Reference** (§2.3.1), the instrument the new
+machine is measured against through the **Perceptual Oracle** (§17.8)
+on the acceptance set *State of the Art*, *Capricorn One*, *Workbench
+1.3*.
 
 Current Roadmap scope (§12): historical reconstruction of the Amiga 500
 OCS architecture on Raspberry Pi 4 only. ECS, AGA, Amiga 1200/4000, RTG,
@@ -24,11 +32,14 @@ Roadmap revision opens them.
 Before any release work on this repository:
 
 1. Read the active persistent state file. **Currently:
-   `PLATFORM_INPUT_MILESTONE_STATE.md`** — the Platform Input milestone
-   (keyboard, mouse, joystick, and floppy drives virtual via ADF files),
-   opened 2026-09-13 by Francesco's instruction ("chiudi Platform Output
-   e apri Platform Input"), the same message that closed Platform Output
-   with both its objectives met (R0461 and R0454, frozen and merged).
+   `FROZEN_REFERENCE_MILESTONE_STATE.md`** — the Frozen Reference
+   milestone, the first of Roadmap v2.0 §9B, opened 2026-09-29 on
+   Francesco's ratification of Manifest v2.0 / Roadmap v2.0: close every
+   open v1.x release, make the acceptance set run on the cycle-exact
+   machine, then name the Reference by commit and export its golden
+   output. `PLATFORM_INPUT_MILESTONE_STATE.md` (closed 2026-09-29 into
+   this milestone; **its register stays live until the milestone's Gate 0
+   sweep carries every open row across**),
    `PLATFORM_OUTPUT_MILESTONE_STATE.md` (closed 2026-09-13),
    `HISTORICAL_BOOT_MILESTONE_STATE.md` (closed 2026-09-12),
    `CUSTOM_CHIPSET_MILESTONE_STATE.md` (closed 2026-09-10),
@@ -52,7 +63,7 @@ Before any release work on this repository:
    follow-on work becomes **releases inside the existing Historical
    Validation milestone**, and the 100 %-fixed benchmark **stands
    unchanged** with further optimisations evaluated against it.
-   **The Roadmap is therefore NOT edited and v1.5 remains current.** Its
+   **The Roadmap was therefore not edited then; v1.5 remained current until v2.0 on 2026-09-29.** Its
    brief stays at `docs/research/dtp/00_brief.md`; its one live item,
    **R0499-OQ1**, was carried into the active milestone's register.
 2. That file's own opening section names everything else to read
@@ -90,9 +101,12 @@ backstop for when the full Manifest isn't in front of you mid-session.
   MC68000 Programmer's Reference Manual), never guessed.
 - **Smallest Correct Change** (§6.5): no incidental refactoring inside
   a feature release.
-- **Priority order when solutions conflict** (§7.3): Historical
-  Fidelity → Architectural Correctness → Maintainability →
-  Reproducibility → Performance → Development Convenience.
+- **Priority order when solutions conflict** (§7.3, v2.0): Historical
+  Fidelity → Architectural Correctness → **Performance** →
+  Maintainability → Reproducibility → Development Convenience — and
+  above the whole order, never traded, **scanline determinism** (§4.4).
+  *(v1.x had Performance fifth; Francesco ratified the change
+  2026-09-29.)*
 - **Authority order while a release is open** (§11.1): Manifest →
   Active Release Document → Approved Specifications → Acceptance Tests
   → Existing Implementation. Code never overrides an approved spec.
@@ -106,9 +120,14 @@ backstop for when the full Manifest isn't in front of you mid-session.
 
 ## Where things live
 
-- `Aminds_Development_Manifest_v1.3.md` — normative. The constitution.
-- `Aminds_Strategic_Roadmap_v1.5.md` — non-normative. **Current since
-  2026-09-13**, when Francesco instructed the addition of the **Platform
+- `Aminds_Development_Manifest_v2.0.md` — normative. The constitution,
+  **ratified 2026-09-29** (`docs/manifest_v2_0_covering_note.md` is its
+  decision record). v1.3 governed until that day and is the Manifest the
+  Frozen Reference was built under.
+- `Aminds_Strategic_Roadmap_v2.0.md` — non-normative. **Current since
+  2026-09-29**: nine milestones to *State of the Art* (§9B), the v1.x
+  milestones kept as history (§9A). *(v1.5 was current from 2026-09-13,
+  when Francesco instructed the addition of the **Platform
   Input** milestone (keyboard, mouse, joystick, and floppy drives
   virtual via ADF files), placed after Historical Boot and before
   Historical Validation. v1.5 also repaired a v1.4 defect: Section 7's

@@ -1,8 +1,20 @@
 # Manifest v2.0 and Roadmap v2.0 — covering note
 
-**Proposed 2026-09-29 on Francesco's instruction, after he confirmed the
-shape question by question. Awaiting his ratification. A blind Gate 2
-review of the pair precedes it.** There is no separate ADR for this change
+**RATIFIED BY FRANCESCO 2026-09-29 — all eight items below, at revision 4,
+after three blind Gate 2 reviews (FAIL, FAIL, PASS WITH CONDITIONS).** Asked
+whether *"Ok continuiamo"* was the ratification, he chose *"Ratifico tutti
+gli otto punti"*: item 4 stays provisional until the blit-start rate is
+measured; item 6's source rulings are given when the SMP Substrate and GPU
+Presentation milestones open. In the same answer he ruled on the refusal he
+had paused on that morning (*"respingo tutte le ADR… fermo tutto, ne
+parliamo"*): **the Reference's ADR record stands as it is** — ADR-0001–0061,
+with ADR-0052 A2 refused and ADR-0059 A3 ratified — and the blanket refusal
+is superseded by v2.0. Manifest v2.0 and Roadmap v2.0 are in force; the
+Frozen Reference milestone opened the same day
+(`FROZEN_REFERENCE_MILESTONE_STATE.md`).
+
+*Proposed 2026-09-29 on Francesco's instruction, after he confirmed the
+shape question by question.* There is no separate ADR for this change
 at his choice; the structural decision and its reasons live here and in
 the Manifest's own revision entry.
 

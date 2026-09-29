@@ -1,8 +1,7 @@
-# Aminds Strategic Roadmap — v2.0 (PROPOSED)
+# Aminds Strategic Roadmap — v2.0
 ## Companion Document to the Aminds Development Manifest
 
-> **v2.0 — PROPOSED 2026-09-29, not in force; v1.5 remains the Roadmap in
-> force until Francesco approves.** The history below is v1.4's and v1.5's
+> **v2.0 — proposed and APPROVED by Francesco on 2026-09-29; in force.** The history below is v1.4's and v1.5's
 > banners, kept as written. The Roadmap is **non-normative** — it provides direction, and
 > the commitment lives in releases (Manifest §28.2).
 >
@@ -19,9 +18,9 @@
 > Section 8's table did. A document that names its milestones in two
 > places will eventually disagree with itself, and this one did.
 
-**Document Version:** 2.0 (PROPOSED 2026-09-29, awaiting Francesco's approval; v1.5 remains in force until then)
+**Document Version:** 2.0 (approved by Francesco 2026-09-29)
 **Status:** Living Document (non-normative)
-**Companion To:** Aminds Development Manifest v2.0 (PROPOSED 2026-09-29)
+**Companion To:** Aminds Development Manifest v2.0 (ratified 2026-09-29)
 
 ### Revision History
 
@@ -36,7 +35,7 @@
   keyboard, mouse, joystick, and floppy drives, the last of these
   virtual, backed by ADF files. Repairs Section 7's sequence diagram,
   which had never listed Platform Output.
-- **v2.0** — **PROPOSED 2026-09-29, on Francesco's instruction**, as the
+- **v2.0** — **Proposed 2026-09-29 on Francesco's instruction and approved by him the same day**, as the
   companion of Manifest v2.0. The cycle-exact reconstruction the v1.x
   milestones built — Machine Foundation through Historical Boot frozen,
   **Platform Input still open** — becomes **the Frozen Reference** (Manifest
@@ -279,7 +278,7 @@ Acceptance: no open v1.x release; the Reference named by commit and building fro
 
 ### Perceptual Oracle
 
-**The comparison instrument Manifest §17.8 defines, built and proved.** Audio: the DMA stream exactly where exact; the output spectrally over 20 ms windows within a decibel tolerance this milestone **derives** from a stated basis — the Reference's *board* run-to-run resampling variation, which exists and is measured (its host runs are deterministic and give none), or a stated psychoacoustic floor — not from a number that makes a test pass. Frames: rows exact, except within one line of an estimated-position event where a displacement inside its error bound explains the difference, with a per-frame cap — the local, event-bound translation of "±1 scanline" (Manifest §17.8), put to Francesco. Progress: per stage, drift bounded by stage length for frame-locked titles; reachability plus quiescent-frame identity for Workbench. Input: recorded and replayed at scanline grain, at the barrier, in both machines.  **Proved against deliberately broken builds** — a shifted palette, a dropped line, a detuned channel — each of which it must fail; the Reference against itself proves nothing.
+**The comparison instrument Manifest §17.8 defines, built and proved.** Audio: the DMA stream exactly where exact; the output spectrally over 20 ms windows within a decibel tolerance this milestone **derives** from a stated basis — the Reference's *board* run-to-run resampling variation, which exists and is measured (its host runs are deterministic and give none), or a stated psychoacoustic floor — not from a number that makes a test pass. Frames: rows exact, except within one line of an estimated-position event where a displacement inside its error bound explains the difference, with a per-frame cap — the local, event-bound translation of "±1 scanline" (Manifest §17.8), ratified by Francesco 2026-09-29. Progress: per stage, drift bounded by stage length for frame-locked titles; reachability plus quiescent-frame identity for Workbench. Input: recorded and replayed at scanline grain, at the barrier, in both machines.  **Proved against deliberately broken builds** — a shifted palette, a dropped line, a detuned channel — each of which it must fail; the Reference against itself proves nothing.
 
 Acceptance: the Oracle fails every broken build; its tolerances are documented with their derivation from §17.3's error model; its verdict on the Reference against itself is the trivial pass that proves only that it runs.
 
