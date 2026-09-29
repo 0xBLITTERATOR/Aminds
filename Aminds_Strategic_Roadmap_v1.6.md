@@ -43,7 +43,9 @@
   Raspberry Pi 4 using every core and the GPU. The track's acceptance
   milestone is **State of the Art**: Spaceballs' demo of that name runs
   fluidly and correctly on Aminds Fast. The Reference Edition's track
-  (Machine Foundation … Historical Validation) is unchanged. Sections 7,
+  (Machine Foundation … Historical Validation) is unchanged in its
+  milestones; Historical Validation gains one item, the *State of the Art*
+  run Fast depends on. Sections 7,
   8, 9, 12 and 14 are extended; nothing existing is removed. What changed
   and why is in `docs/roadmap_v1_6_covering_note.md`.
 
@@ -245,7 +247,7 @@ Reference Edition ── State of the Art run and FROZEN there first (golden out
 Fast Foundation ─── the edition exists; the oracle instrumented; the baseline
         │
         ▼
-SMP Bring-Up ────── cores released; the SEVEN quantities measured — a GO/NO-GO
+SMP Bring-Up ────── cores released; join cost, wfe wake-up, coherency — a GO/NO-GO
         │
         ├──────────────────────────────┬──────────────┐
         ▼                              ▼              ▼
@@ -289,7 +291,7 @@ State of the Art ── Spaceballs fluid and correct on Aminds Fast
 | Milestone | Primary Objective |
 |---|---|
 | **Fast Foundation** | The edition exists, its oracle is instrumented against a frozen Reference, and its target is measured |
-| **SMP Bring-Up** | Release the cores and measure the seven quantities the research named — a go/no-go before any worker |
+| **SMP Bring-Up** | Release the cores and measure what a bare substrate can of the seven the research named — a go/no-go before any worker |
 | **Decoupled Presentation** | The line publication and the display off the machine core — the safest first gain |
 | **Denise Worker** | Denise's pixel composition — the largest single cost — off the machine core |
 | **Blitter Worker** | The blitter on its own core, run-ahead permitted, exact at every guest observation |
@@ -646,7 +648,9 @@ release sequence under the ordinary Gates, in the same repository and the
 same identifier sequence as the Reference Edition (§41.1). The design basis
 is the Deterministic Temporal Parallelism research track (R0485–R0494,
 R0499), whose map of the machine's participants, observers and slack is what
-made these milestones nameable before a line of Fast code exists.*
+made these milestones nameable before a line of Fast code exists. **Their
+order rests on Capricorn One's profile, because State of the Art's does not
+exist yet; it is provisional until Fast Foundation's baseline.***
 
 ## Fast Foundation
 
@@ -690,8 +694,9 @@ demonstrably fails, and N — with correctness itself already *defined* by
 
 ## SMP Bring-Up
 
-**Release the cores and measure the seven quantities the research named —
-a go/no-go before any worker is built.** The scope is what a Cortex-A72
+**Release the cores and measure, of the seven quantities the research
+named, the three a bare substrate can — a go/no-go before any worker is
+built.** The scope is what a Cortex-A72
 cluster under Aminds' control requires, derived from the Arm Architecture
 Reference Manual and the BCM2711 datasheet and from nothing inherited (on
 Francesco's instruction, the Reference's earlier multi-core design document
@@ -699,13 +704,19 @@ is not an input): secondary-core release protocol; per-core stacks **and
 per-core `VBAR_EL1` vector tables with per-core fault handling** — a data
 abort on a worker core is a disclosed platform fault, not a silent hang;
 coherency enablement against the Authorized sources; **interrupt-controller
-bring-up and routing**; inter-core signalling; and, as the first worker,
+bring-up and routing**; inter-core signalling; **enabling the FPU and SIMD unit on every core**
+(off in today's image: `-mgeneral-regs-only`, no `CPACR_EL1` write), with
+floating-point state saved across exceptions and a Fast compile-flag set;
+and, as the first worker,
 whichever has **zero fidelity exposure** — a diagnostic consumer is the
 natural candidate, decided at the release's own Gate 0. All of it in the
 shared substrate
 (Manifest §40.2), **all of it on the boot path Core 0 runs**, so every step
 passes the Reference's host verification and a board benchmark before it
-ships.
+ships. **It cannot open without a source ruling from Francesco** (ADR-0062
+F-R7): the two named sources do not cover the firmware's core parking, which
+`boot.S` itself calls undocumented, nor `CPUECTLR_EL1.SMPEN` (the Cortex-A72
+TRM), nor the interrupt controller (Arm's GIC documentation).
 
 Acceptance — **the go/no-go, and only what a bare substrate can measure**:
 of R0499 §12's seven never-measured quantities, the three that need a
@@ -738,9 +749,11 @@ never folded into correctness.
 
 **Denise's pixel composition — the largest single cost — off the machine
 core.** Denise is the largest single participant on every **host** profile
-in the record — 27.3 % (R0485 via R0499 §1), 26.37 % (the demo) and 32.50 %
+in the record — 27.3 % (R0485 via R0499 §1, from a window R0500 later found
+straddles two phases), 26.37 % (Capricorn One's heavy phase) and 32.50 %
 (the Workbench boot), the last two from R0500 before its abandonment
-[M, host; not board figures] — and Decoupled Presentation moves
+[M, host; not board figures; *State of the Art* has never been profiled] —
+and Decoupled Presentation moves
 only her *output*, not her *work*. This milestone moves the composition
 itself — planar-to-pixel, palette, sprites, collisions — to a worker, and
 reconciles with the machine at the one place the guest can see Denise's
@@ -750,7 +763,12 @@ classed "Denise beyond the line" a representation question and declined it
 **on economics** — *"at most 1.3 host points"* for the deferrable part, and
 *"inherits every objection of 2.1"* (R0493 §2.3) — not on determinism. Fast
 takes it on because, with the whole composition off the core rather than the
-flush's share alone, the mass is Denise's 26–32 points and not 1.3. Its
+flush's share alone, the mass is **at most** Denise's 26–32 host points and
+not 1.3 — *at most*, because the per-clock landing stays on Core 0 (R0486's
+1.4 %) and the split between what moves and what stays is **unmeasured**
+(R0500's second finding); R0493 §2.3 also warned the cross-core form has a
+*"smaller mass per unit of slack"*, which Fast Foundation's baseline must
+price. Its
 reconciliation points, all of them: **CLXDAT reads** (clear-on-read),
 **CLXCON writes**, and the time-stamped register-write log the composition
 replays from. It follows Decoupled Presentation, whose queue it consumes.

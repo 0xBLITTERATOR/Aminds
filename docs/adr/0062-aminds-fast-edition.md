@@ -1,6 +1,6 @@
 # ADR-0062 — Aminds Fast: a second edition, a separate tree, a shared substrate, and the Reference Edition's golden output as its oracle
 
-- **Status:** **PROPOSED 2026-09-29**, revision 3 the same day, on Francesco's instruction. Awaiting his ratification (Manifest §6.3) together with Manifest v1.4 and Roadmap v1.6. Revision 1 failed its blind Gate 2 on three blocking findings, all verified at source and applied here; a second blind Gate 2 precedes ratification because this revision changes the decisions D2–D4.
+- **Status:** **PROPOSED 2026-09-29**, revision 4 the same day, on Francesco's instruction. **Awaiting his ratification** (Manifest §6.3) together with Manifest v1.4 and Roadmap v1.6. Three blind Gate 2 reviews: attempts 1 and 2 FAIL on three blocking findings each, all verified at source and applied; **attempt 3 PASS WITH CONDITIONS**, its six conditions and six minors applied as this revision. The FPU amendment (D11) landed during attempt 3 and was reviewed by it.
 - **Model in force:** Fable 5.1, recorded per Gate Model Policy rule 14.
 - **Amends:** nothing in the Reference Edition. Introduces Manifest §2.9 and Part VI (§§38–41). **On Francesco's instruction of 2026-09-29 (*"non considerare il documento Multi-core exec"*), `Aminds_Bare-Metal_Multi-Core_Exec_v1.4.md` is NOT a design input to Aminds Fast** and is not cited here; the SMP scope below is derived from the hardware alone.
 
@@ -60,15 +60,18 @@ Reference's tree. The Reference tree does not know Fast exists.
 **D3 — A shared substrate, a per-edition integration layer, and a
 regression gate on the substrate.** What is shared is the platform
 *substrate* — the files in `src/hal/rpi4/` that include no machine header,
-today `boot.S`, `mmu`, `uart0`, `am_sd_rpi4`, `am_storage_rpi4`,
-`am_pwm_dma_rpi4`, `am_audio_rs_window`, `am_sha256`, `am_fb_rpi4.c`,
-`am_disk_select.c`, `freestanding.c` — and their extensions for Fast
+found by a file-by-file **include audit** and not written from memory (two
+attempts at a list here were both wrong) — illustratively `boot.S`, `mmu`,
+`uart0`, `am_sd_rpi4`, `am_storage_rpi4`, `am_pwm_dma_rpi4`,
+`am_audio_rs_window`, `am_sha256`, `freestanding.c`; with `am_fb_rpi4` and
+`am_disk_select` **pending neutralisation**, since their `.h` pull in
+`am_chipset.h` and `am_kbd_model.h` — and their extensions for Fast
 (secondary-core release, per-core stacks and vectors, coherency, interrupt
 controller, inter-core signalling, GPU access). What is **not** shared is the
-platform-integration layer — `main.c`, `guest.c`, `am_fb_rpi4.h` (sized from
-`am_chipset.h`), `am_audio_rpi4.h`, `am_pmu_rpi4.c` (the Reference's engine
-profile), `am_disk_select.h`, `link.ld` (pins the Reference's hot symbols) —
-which is an edition's, and Fast has its own. The list is fixed by an
+platform-integration layer — `main.c`, `guest.c/.h`, `kbd_input`,
+`am_audio_rpi4`, `am_pmu_rpi4` (the Reference's engine profile), the
+`guest_image*` headers, `link.ld` (pins the Reference's hot symbols) — which
+is an edition's, and Fast has its own. The list is fixed by an
 **include audit** in Fast Foundation, not by this ADR's memory of the tree. **Because the
 substrate is the code Core 0 runs at boot, every change to it passes the
 Reference Edition's full host verification and a board benchmark against its
@@ -131,20 +134,6 @@ between observation points and the workers may run ahead. **The cross-core
 cost is still unmeasured**, which is why the Fast track measures before it
 builds, and why it may honestly stop.
 
-**D11 — The FPU and SIMD unit are admitted, with one constraint the oracle
-imposes.** On the Cortex-A72 the VFPv4 floating-point and NEON SIMD
-instruction sets share one unit per core; Fast may use both without further
-authorisation *in kind* (§40.3). The constraint is §39.3's: the Reference
-computes its output in integer arithmetic on purpose, and Fast's output must
-match it bit for bit. So integer NEON is free everywhere — planar-to-pixel
-conversion, palette lookup, the audio mix — and floating-point is free
-wherever its result never reaches the compared output; but a floating-point
-path whose result *does* reach the per-field image or the audio sample stream
-ships only if the oracle proves it exact. This is not a restriction on speed:
-the paths that benefit most from SIMD — Denise's composition, the mix, the
-five-pole filter — are integer paths, and integer NEON reproduces integer
-arithmetic exactly.
-
 **D10 — What the research's constructions carry, and what does not bind
 Fast.** R0493's and R0494's worker constructions cite sections of the
 Reference's earlier multi-core design document, which Francesco has excluded
@@ -153,6 +142,25 @@ constructions establish are the DTP track's own findings and bind Fast; any
 core allocation, no-wait or degrade rule they inherit from the excluded
 document **does not bind Fast unless re-derived** in a Fast release's own
 Gate 0.
+
+**D11 — The FPU and SIMD unit are admitted, with one constraint the oracle
+imposes.** On the Cortex-A72 the VFPv4 floating-point and NEON SIMD
+instruction sets share one unit per core; Fast may use both *in kind*
+(§40.3) — no principle forbids the class, and each instance is still an ADR.
+**The unit is off in today's image** (`-mgeneral-regs-only`; no `CPACR_EL1`
+enablement anywhere), so its enablement — per core, with floating-point
+state saved across exceptions, and a Fast compile-flag set — is SMP
+Bring-Up's substrate work under §40.2's regression gate. The constraint is §39.3's: the Reference
+computes its output in integer arithmetic on purpose, and Fast's output must
+match it bit for bit. So integer NEON is free everywhere — planar-to-pixel
+conversion, palette lookup, the audio mix — and floating-point is free
+wherever its result never reaches the compared output; but a floating-point
+path whose result *does* reach the per-field image or the audio sample stream
+ships only on an exactness argument confirmed by the oracle — a finite corpus
+cannot prove floating point exact by itself. This is not a restriction on speed:
+the paths that benefit most from SIMD — Denise's composition, the mix, the
+five-pole filter — are integer paths, and integer NEON reproduces integer
+arithmetic exactly.
 
 ## Alternatives Considered
 
@@ -216,7 +224,10 @@ even its documentation sources are unknown.
   their observation points. No earlier multi-core design document is an
   input, on Francesco's instruction.
 - **The SMP Bring-Up release is opened, and it is a go/no-go.** Its
-  acceptance is the seven measurements R0499 §12 named. If they show no
+  acceptance is the three of R0499 §12's seven that a bare substrate can
+  measure; two more are host-side and belong to Fast Foundation, and the
+  last two are the first-release go/no-go points of the workers that
+  produce them. If they show no
   worker can pay for itself on this A72, the Fast track stops with an honest
   number.
 - **Every substrate change is a Reference regression risk and is gated as
@@ -239,3 +250,4 @@ even its documentation sources are unknown.
 | **F-R4** | The two tracks compete for one owner's board sittings | Francesco; trigger: a sitting that cannot serve both |
 | **F-R5** | *State of the Art* has never run on the Reference Edition; until it has, Fast's "correct" has nothing to be compared against | Fast Foundation, on the Reference track; trigger: the demo's first board run |
 | **F-R6** | Every change to the shared substrate is a Reference regression risk on Core 0's own boot path | every substrate release; trigger: the Reference's host verify or board benchmark moving |
+| **F-R7** | **SMP Bring-Up has a ground-truth gap the two named sources do not close**: the secondary cores' release depends on firmware parking `boot.S:8` itself calls *"undocumented"*; cluster coherency needs `CPUECTLR_EL1.SMPEN`, documented in the **Cortex-A72 TRM**, not the Arm ARM; the interrupt controller needs Arm's **GIC** documentation. **A source-admission ruling from Francesco is required before SMP Bring-Up opens**, mirroring F-R2 | Francesco; trigger: the milestone's opening |

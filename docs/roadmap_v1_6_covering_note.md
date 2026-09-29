@@ -1,9 +1,9 @@
-# Roadmap v1.6 — covering note (revision 3)
+# Roadmap v1.6 — covering note (revision 4)
 
-**Proposed 2026-09-29 on Francesco's instruction. Revision 2 the same day,
-after the blind Gate 2 of the first revision returned FAIL on three
-blocking findings, each verified at source. Awaiting his approval, together
-with Manifest v1.4 and ADR-0062; a second blind review precedes it.**
+**Proposed 2026-09-29 on Francesco's instruction; revision 4 the same day.
+Three blind Gate 2 reviews: two FAIL on three blocking findings each, all
+verified at source and applied; the third PASS WITH CONDITIONS, applied
+here. Awaiting his approval, together with Manifest v1.4 and ADR-0062.**
 
 ## What Francesco asked for, verbatim
 
@@ -74,14 +74,14 @@ ADR-0062 alternative (E) records why.
 2026-09-24 "no new milestone" decision for this track only; §14 states the
 one-time dependency on the Reference.
 
-**ADR-0062**, revision 2: nine decisions, eight alternatives refused.
+**ADR-0062**, revision 4: eleven decisions, eight alternatives refused, seven register items.
 
 ## The milestones, and why these ten
 
 | # | milestone | why, and what it rests on |
 |---|---|---|
 | 1 | **Fast Foundation** | The tree; the oracle *instrumented* (its definition is now the Manifest's); and the baseline — which requires ***State of the Art* to run and be frozen on the Reference first**. It never has. |
-| 2 | **SMP Bring-Up** | Scope from the Cortex-A72 and BCM2711 sources alone. Acceptance is **the seven quantities R0499 §12 named as never measured — a go/no-go**. The track may stop here with an honest number. |
+| 2 | **SMP Bring-Up** | Scope from the hardware sources — **and it needs a source ruling from him first** (F-R7: the firmware's core parking is undocumented, `CPUECTLR_EL1` is in the Cortex-A72 TRM, the GIC has its own manual). Acceptance: **the three of R0499 §12's seven a bare substrate can measure — a go/no-go**. The track may stop here with an honest number. |
 | 3 | **Decoupled Presentation** | R0494 proved this worker never touches the machine's history. Entry gate: the drop rate. |
 | 4 | **Denise Worker** *(new)* | The largest single participant on every host profile — 27.3 / 26.37 / 32.50 % [M, host] — and revision 1 had no milestone that moved her *work*. Reconciles at CLXDAT reads, CLXCON writes and the register-write log. |
 | 5 | **Blitter Worker** | Proved exact by R0494 under a stated condition; **Fast owes exactly the same Amiga-time materialisation** — revision 2's "drops their host-time form" was wrong, there was no host-time form. Entry gate: the late fraction. |
@@ -106,16 +106,19 @@ Because §39.3 makes Fast's output bit-identical to a deterministic
 Reference, **Fast is deterministic wherever the guest or the oracle can
 look.** "Abbandona in maniera assoluta il determinismo" survives as freedom
 in *host* scheduling and presentation — far narrower than the words. What
-can leave Core 0, on the demo's host profile [M, host]: Denise ≈ 26 points,
-the blitter's per-slot work ≈ 11 of its 16, the audio mix. What can be
+can leave Core 0, on Capricorn One's host profile [M, host]: **at most**
+Denise ≈ 26 points (the per-clock landing stays, the split unmeasured), the
+blitter's per-slot work 11.3–11.6 of R0485's 14.3 (R0500's 15.85 is a later,
+different profile), the audio mix. What can be
 batched on Core 0: ≈ 15.7 points of per-clock dispatch. What **stays per
 clock on Core 0 whatever the core count**: bitplane DMA, the 68000's bus
 accounting, the blitter's slot stream, Paula's countdown, the Copper. **So
 four cores will not scale near linearly; the answer to §38.1 is likely a
 modest multiple, bounded by Core 0's serial fraction** [I, host — not a
 board figure]. If he wanted raw speed regardless of correctness, the
-acceptance demo he chose — a 1992 raster-synchronised production — is the
-one that forbids it.
+acceptance demo he chose — a 1992 production that, on the hypothesis of its
+content (it has never run here), is raster-synchronised — is the one that
+forbids it.
 
 ## What is Francesco's, stated once
 
