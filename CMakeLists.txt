@@ -2057,6 +2057,10 @@ target_link_libraries(test_blitter PRIVATE aminds_machine)
 add_executable(test_blitter_nasty_unit releases/R0496_Blitter_Nasty_Unit/tests/host/test_blitter_nasty_unit.c)
 target_link_libraries(test_blitter_nasty_unit PRIVATE aminds_machine)
 
+# R0504 - the LINE-mode D write follows USEC (ratified 2026-09-29); the release's own directory.
+add_executable(test_blitter_line_usec releases/R0504_Line_D_Write/tests/host/test_blitter_line_usec.c)
+target_link_libraries(test_blitter_line_usec PRIVATE aminds_machine)
+
 # R0498 - the audio output's low-pass filter (ADR-0045 Amendment A1).
 add_executable(test_audio_output_filter releases/R0498_Audio_Output_Filter/tests/host/test_audio_output_filter.c)
 target_link_libraries(test_audio_output_filter PRIVATE aminds_machine)
@@ -3030,6 +3034,7 @@ add_test(NAME disk_drive COMMAND test_disk_drive)
 add_test(NAME wordsync_track_read COMMAND test_wordsync_track_read)
 add_test(NAME blitter COMMAND test_blitter)
 add_test(NAME blitter_nasty_unit COMMAND test_blitter_nasty_unit)
+add_test(NAME blitter_line_usec COMMAND test_blitter_line_usec)
 add_test(NAME audio_output_filter COMMAND test_audio_output_filter)
 add_test(NAME blitter_line_kickstart COMMAND test_blitter_line_kickstart)
 add_test(NAME display_sink COMMAND test_display_sink)
@@ -3426,6 +3431,8 @@ add_custom_target(verify
     COMMAND $<TARGET_FILE:test_blitter>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0496 blitter nasty unit - three colour clocks, the released slot at either parity - ADR-0036 A2..."
     COMMAND $<TARGET_FILE:test_blitter_nasty_unit>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0504 blitter LINE D write - USEC enables the write, USED does not..."
+    COMMAND $<TARGET_FILE:test_blitter_line_usec>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0498 audio output filter - unity DC gain, no limit cycle, no CIA dependence, determinism..."
     COMMAND $<TARGET_FILE:test_audio_output_filter>
     COMMAND ${CMAKE_COMMAND} -E echo "Running Historical Boot - blitter LINE fidelity: the 28 Kickstart 1.3 line programs from the committed write stream, the C-BL20 and C-BL21 probes and the white-box assertion, ADR-0036 Amendment A1 - test suite..."
@@ -3624,7 +3631,7 @@ add_custom_target(verify
             test_audio_output
             test_disk_dma test_disk_fifo test_disk_fifo_full test_disk_sense
             test_disk_drive
-            test_blitter test_blitter_nasty_unit test_audio_output_filter test_blitter_line_kickstart
+            test_blitter test_blitter_nasty_unit test_blitter_line_usec test_audio_output_filter test_blitter_line_kickstart
             test_denise_playfield test_denise_sprites
             test_denise_collisions test_denise_quiescence
             test_interlace_timing

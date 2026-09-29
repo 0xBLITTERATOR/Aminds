@@ -7043,7 +7043,14 @@ static void blt_line_pixel(am_chipset_t *chipset, struct am_memory *storage)
      * not the pixel. node001A's SING: "Single bit per horizontal line
      * for use with subsequent area fill".
      */
-    if ((con0 & BLT_USED) != 0u
+    /* R0504 (2026-09-29, ratified by Francesco in the release document):
+     * in LINE mode the write is enabled by USEC, not USED - the corpus
+     * prescribes both set and is silent on either alone; WinUAE 975a167c
+     * blitter.cpp:729 and vAmiga 7ae95310 SlowBlitter.cpp:1449 agree, and
+     * State of the Art's dancers ($xA4A, no USED) are drawn only this way.
+     * Convention C-BL23; trigger: a hardware capture of a LINE blit with
+     * exactly one of USEC/USED set. */
+    if ((con0 & BLT_USEC) != 0u
             && !(((con1 & BLT_SING) != 0u) && chipset->blt_line_dot_done != 0u)) {
         (void)am_memory_storage_write16(storage, chipset->blt_pt[3], d);
         chipset->blt_line_dot_done = 1u;

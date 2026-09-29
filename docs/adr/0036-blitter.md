@@ -359,7 +359,7 @@ what the three coefficients are:
   3. With USEC: `blt_cdat` := fetch at `blt_pt[2]`; c := `blt_cdat`.
   4. d := LF(a, B-word, c), bitwise (D3 step 5); zero detect (D3
      step 7).
-  5. Write: if USED and not (ONEDOT and `blt_line_dot_done`): d is
+  5. Write: if USED *[R0504, ratified by Francesco 2026-09-29 in the release document: **if USEC** — USED has no effect on the LINE write, and with USEC clear nothing is drawn; convention C-BL23]* and not (ONEDOT and `blt_line_dot_done`): d is
      written at `blt_pt[3]` in the pixel's D slot (D5); on a write
      `blt_line_dot_done` := 1. ONEDOT suppresses the WRITE, not the
      slot and not the pixel (node001A's SING: "Single bit per horizontal
@@ -783,6 +783,7 @@ convention below names it as its trigger).
 | C-BL1 | **every blit step, idle included, holds one obtained slot** (D5; reversed from the record's draft) | hardware trace showing the CPU inside a blit's idle slots with BLTPRI = 1 |
 | C-BL2 | nasty-off = three consecutive refused CPU-eligible slots, then one released even slot (D7) *[ADR-0036 A2, R0496, 2026-09-23: rewritten — three consecutive COLOUR CLOCKS unsatisfied, then one released OPEN slot at either parity, which the 68000 takes; the even-slot rendering was twice node012B's unit.]* | CPU-throughput trace against a nasty-off blit; an original program whose timing fails under the rule and passes under a neighbour (A2) |
 | C-BL22 *(A2, R0496)* | the 68000 is admitted to an ODD slot in exactly one case — the blitter released it this colour clock (`blt_released`); a deviation from node012B's "the 68000 uses only the even-numbered memory access cycles" / Figure 6-10 (F-6) and an amendment of ADR-0015 D4, taken on the rule's purpose, the manual's inconsistent parity labels (F-13) and Francesco's A500 (A2.3, A2.4). Owner: Custom Chipset | a hardware trace of the 68000's throughput against a nasty-off blit that resolves the released cycle's parity; or an original program whose timing discriminates V1 from this rule beyond the model's event-accuracy class |
+| C-BL23 *(R0504, 2026-09-29)* | in LINE mode the D write is enabled by USEC, not USED; with USEC clear nothing is drawn (D4 step 5 as amended; corpus silent — WinUAE `975a167c` blitter.cpp:729, vAmiga `7ae95310` SlowBlitter.cpp:1449, *State of the Art*'s `$xA4A`) | a hardware capture of a LINE blit with exactly one of USEC/USED set |
 | C-BL3 | LINE = 4 slots per pixel, `[C][-][-][D]`, no flush (D5) | bus trace of a line blit |
 | C-BL4 | Bresenham at 2× scale; SIGN recomputed from BLTAPTL; tie (acc = 0) steps the minor axis; program's initial SIGN honoured for pixel 0 only (D4) | hardware pixel dump of a zero-term line, or of an inconsistent-SIGN program *[Amendment A1 (R0450), RATIFIED 2026-09-10: rewritten: scale-free for any consistent triple; the tie rule places two pixels of Kickstart 1.3's hand (#27, #33) — A1.2.]* |
 | C-BL5 | texture bit for pixel k = bit 0 of the load-rotated B value rotated left k times = written-word bit (BSH − k) mod 16, replicated across the B word (D4) | a program whose line LF reads B outside the pixel position, with a hardware dump *[Amendment A1 (R0450), RATIFIED 2026-09-10: unchanged — B's load-time rotation stays C-BL5's source in LINE mode (A1.2).]* |
