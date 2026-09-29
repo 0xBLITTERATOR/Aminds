@@ -1,6 +1,21 @@
 # ADR-0062 — Aminds Fast: a second edition, a separate tree, a shared substrate, and the Reference Edition's golden output as its oracle
 
-- **Status:** **PROPOSED 2026-09-29**, revision 4 the same day, on Francesco's instruction. **Awaiting his ratification** (Manifest §6.3) together with Manifest v1.4 and Roadmap v1.6. Three blind Gate 2 reviews: attempts 1 and 2 FAIL on three blocking findings each, all verified at source and applied; **attempt 3 PASS WITH CONDITIONS**, its six conditions and six minors applied as this revision. The FPU amendment (D11) landed during attempt 3 and was reviewed by it.
+> **WITHDRAWN 2026-09-29, never in force.** This draft was built on a reading
+> Francesco corrected the same day — *"Forse sono stato poco chiaro e mi
+> scuso. Devo rivedere interamente l'architettura di Aminds. Rendendo
+> indipendenti tutte le elaborazioni e trascurando il determinismo a ciclo di
+> cck."* He then confirmed the shape: **not a second edition beside a living
+> Reference, but a re-architecture of Aminds itself** — every component an
+> independent process, synchronised **per scanline**, cycle-level determinism
+> dropped; the deterministic machine **frozen as a measurement reference**;
+> correctness judged by **perceptual equivalence** to it at VBLANK (±1
+> scanline, spectral audio); the acceptance set *State of the Art*,
+> *Capricorn One*, *Workbench 1.3*. That is a **Manifest v2.0**, drafted
+> separately. This file is kept as history of what was proposed and refused,
+> including three blind Gate 2 reviews whose findings remain instructive.
+
+
+- **Status:** **WITHDRAWN 2026-09-29** (was PROPOSED, revision 4 the same day, on Francesco's instruction. **Awaiting his ratification** (Manifest §6.3) together with Manifest v1.4 and Roadmap v1.6. Three blind Gate 2 reviews: attempts 1 and 2 FAIL on three blocking findings each, all verified at source and applied; **attempt 3 PASS WITH CONDITIONS**, its six conditions and six minors applied as this revision. The FPU amendment (D11) landed during attempt 3 and was reviewed by it.
 - **Model in force:** Fable 5.1, recorded per Gate Model Policy rule 14.
 - **Amends:** nothing in the Reference Edition. Introduces Manifest §2.9 and Part VI (§§38–41). **On Francesco's instruction of 2026-09-29 (*"non considerare il documento Multi-core exec"*), `Aminds_Bare-Metal_Multi-Core_Exec_v1.4.md` is NOT a design input to Aminds Fast** and is not cited here; the SMP scope below is derived from the hardware alone.
 

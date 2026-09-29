@@ -1,5 +1,20 @@
 # Roadmap v1.6 — covering note (revision 4)
 
+> **WITHDRAWN 2026-09-29, never in force.** This draft was built on a reading
+> Francesco corrected the same day — *"Forse sono stato poco chiaro e mi
+> scuso. Devo rivedere interamente l'architettura di Aminds. Rendendo
+> indipendenti tutte le elaborazioni e trascurando il determinismo a ciclo di
+> cck."* He then confirmed the shape: **not a second edition beside a living
+> Reference, but a re-architecture of Aminds itself** — every component an
+> independent process, synchronised **per scanline**, cycle-level determinism
+> dropped; the deterministic machine **frozen as a measurement reference**;
+> correctness judged by **perceptual equivalence** to it at VBLANK (±1
+> scanline, spectral audio); the acceptance set *State of the Art*,
+> *Capricorn One*, *Workbench 1.3*. That is a **Manifest v2.0**, drafted
+> separately. This file is kept as history of what was proposed and refused,
+> including three blind Gate 2 reviews whose findings remain instructive.
+
+
 **Proposed 2026-09-29 on Francesco's instruction; revision 4 the same day.
 Three blind Gate 2 reviews: two FAIL on three blocking findings each, all
 verified at source and applied; the third PASS WITH CONDITIONS, applied
