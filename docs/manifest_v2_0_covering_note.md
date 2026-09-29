@@ -1,0 +1,96 @@
+# Manifest v2.0 and Roadmap v2.0 — covering note
+
+**Proposed 2026-09-29 on Francesco's instruction, after he confirmed the
+shape question by question. Awaiting his ratification. A blind Gate 2
+review of the pair precedes it.** There is no separate ADR for this change
+at his choice; the structural decision and its reasons live here and in
+the Manifest's own revision entry.
+
+## What he asked, and what he confirmed
+
+> *Devo rivedere interamente l'architettura di Aminds. Rendendo indipendenti
+> tutte le elaborazioni e trascurando il determinismo a ciclo di cck.*
+
+Asked four questions whose answers change the shape, he chose: the
+cycle-exact machine is **frozen as a measurement reference**; correctness is
+**perceptual equivalence** to it at VBLANK, within one scanline and a
+spectral audio tolerance; components resynchronise **per scanline**; the
+software that must stay correct is **State of the Art, Capricorn One,
+Workbench 1.3**. Earlier the same day: the FPU is a resource to use; the
+project's earlier multi-core design document is not an input.
+
+## The decision, in one paragraph
+
+The machine's unit of execution becomes the **scanline**; the colour clock
+remains the unit of horizontal position. Within a line every component
+works independently from the state published at the previous barrier; at
+the line's end all publish, and the next line starts from the merge. The
+Copper keeps its exact horizontal position, because the acceptance set's
+beam effects rest on it; the 68000's writes get a deterministic estimated
+position from its own per-line budget; DMA is charged per line as a
+budget, never interleaved per slot. **Determinism is dropped at the colour
+clock and kept at the scanline** — a proposal beyond his words, made
+because a barrier that is exact makes it free, and without it the machine
+could not be tested by comparison. The cycle-exact machine is tagged as the
+Frozen Reference and never evolves; a Perceptual Oracle compares the new
+machine's frames and audio with its output.
+
+## Why this and not the alternatives
+
+- **Not a second edition beside a living Reference.** That was the
+  withdrawn v1.4/v1.6/ADR-0062 draft. He corrected it: one direction of
+  development, the old machine frozen as an instrument.
+- **Not exact equivalence in Amiga time.** The withdrawn draft's second
+  reviewer argued for it and it was adopted; he chose perceptual
+  equivalence instead. Exactness in Amiga time would have kept the 68000's
+  cycle position within a line, which is the coupling that made the old
+  machine serial.
+- **Not a barrier per frame.** Copper and raster effects need a beam
+  relationship finer than a field; the scanline is the coarsest unit at
+  which they survive, and it is the boundary the research had already found
+  for Denise (64 µs of slack, ADR-0054).
+- **Not free-running components with buffers only.** He chose the scanline
+  barrier over it; without any barrier, beam-synchronised effects are not
+  guaranteed and the machine is not testable by comparison.
+- **Not a rewrite from scratch.** The Scanline Skeleton starts from the
+  Reference's code and removes the per-clock interleaving; the Reference is
+  board-validated and the research has mapped it.
+
+## What the research track becomes
+
+The Deterministic Temporal Parallelism track (R0485–R0494, R0499) found
+that under colour-clock determinism the largest costs are serial by nature
+and the movable ones were economically unmeasured. v2.0 does not refute it;
+it changes the premise. Its map of who observes whom defines what each
+component must publish at the barrier, and its slack map is where the
+scanline came from.
+
+## What carries over from the withdrawn draft's reviews — facts about the platform, verified in the code
+
+- `main.c` includes the machine's headers and asserts `sizeof(am_machine_t)`;
+  `am_fb_rpi4.h`, `am_pmu_rpi4.c` and `link.ld` are bound to the Reference
+  machine. The platform layer is **not** neutral; an include audit comes
+  first.
+- The FPU and SIMD unit are **off** in today's image: `-mgeneral-regs-only`,
+  and no `CPACR_EL1` write anywhere.
+- SMP has a **ground-truth gap**: the firmware's core parking is undocumented
+  (`boot.S` says so), `CPUECTLR_EL1.SMPEN` is in the Cortex-A72 TRM, the GIC
+  has its own manual. A source ruling from Francesco is required.
+- The GPU's V3D block is **undocumented** in the BCM2711 datasheet; Mesa
+  would be third-party code. Two rulings required.
+- *State of the Art* has **never run** on any build of Aminds.
+
+## What Francesco is asked to ratify explicitly
+
+1. **Scanline-level determinism kept** (Manifest §4.4) — the step beyond
+   *"trascurando il determinismo a ciclo di cck"*.
+2. **The priority orders** (§4.5, §7.3) with Performance third.
+3. **The Perceptual Oracle's form** (§17.8): one scanline for frames,
+   spectral over 20 ms for audio, stage frame counts for progress.
+4. **The source rulings** the SMP Substrate and GPU Presentation milestones
+   cannot open without.
+
+## What was not done
+
+Nothing is implemented. No tag, no exporter, no `src/` change. v1.3 and
+v1.5 remain in force.
