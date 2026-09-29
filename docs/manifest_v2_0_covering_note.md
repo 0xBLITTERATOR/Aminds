@@ -30,8 +30,9 @@ beam effects rest on it; the 68000's writes get a deterministic estimated
 position from its own per-line budget; DMA is charged per line as a
 budget, never interleaved per slot. **Determinism is dropped at the colour
 clock and kept at the scanline** — a proposal beyond his words, made
-because a barrier that is exact makes it free, and without it the machine
-could not be tested by comparison. The cycle-exact machine is tagged as the
+because once the barrier exists its cost is bounded — per-line write
+buffering and a merge — and without it the machine could not be tested by
+comparison. The cycle-exact machine is tagged as the
 Frozen Reference and never evolves; a Perceptual Oracle compares the new
 machine's frames and audio with its output.
 
@@ -47,8 +48,8 @@ machine's frames and audio with its output.
   machine serial.
 - **Not a barrier per frame.** Copper and raster effects need a beam
   relationship finer than a field; the scanline is the coarsest unit at
-  which they survive, and it is a boundary Aminds already had: ADR-0037 C3's
-  per-line publication of Denise's output, whose 64 µs lifetime R0493
+  which they survive, and it is a boundary Aminds already had: ADR-0037 D5's
+  per-line publication of Denise's output, whose 64 µs lifetime (C3) R0493
   (`parallelism_candidates.md:117`, `:438`) and R0499 §7 read as Denise's
   slack — and which R0499 §1 (`:242–243`) is careful to call *"an Aminds
   decision … not a property of the hardware"*. The scanline is chosen because
@@ -104,18 +105,43 @@ now does that. Third: "scanline determinism costs nothing" was false; it
 costs per-line write buffering and a merge, stated. Fourth: a citation to
 ADR-0054 for a figure that lives in ADR-0037.
 
+## Revision 3 — the second review, and a correction of my own
+
+The second blind review found four more blocking defects, all in the
+barrier contract and the Oracle, and all applied: interrupt raises were
+published at the barrier *after* the CPU's positioned acknowledge, so a
+cleared interrupt came back — now every raise is a positioned event merged
+with acknowledges by position; the "one permitted wait" contradicted the
+Blitter working from line-start state — now a blit starts at the barrier
+after its `BLTSIZE`, a choice put to him below; a Copper pointer or modulo
+write was deferred a line, which breaks split screens — now every Copper
+write is honoured at its exact position; and the Oracle's whole-frame offset
+rejected the very displacements the contract produces — now the rule is
+local and event-bound. **And a correction of my own:** revision 2 named
+R0462, R0463, R0465, R0472 and R0475 as unfrozen, copied from the first
+review without opening the rows. R0462, R0463 and R0465 carry freeze
+markers in the ledger; R0475's own document says frozen; **only R0472 is
+plainly open.** The text now says so and sends the count to a Gate 0 sweep.
+
 ## What Francesco is asked to ratify explicitly
 
 1. **Scanline-level determinism kept** (Manifest §4.4) — the step beyond
    *"trascurando il determinismo a ciclo di cck"* — **with its cost stated**:
    per-line buffering of chip-RAM writes and a merge at every barrier.
-0. **Where the two machines live** (§2.3.2): the scanline machine in the
+2. **Where the two machines live** (§2.3.2): the scanline machine in the
    machine tree as Aminds; the Frozen Reference as a complete separate copy
    of tree and headers at the named commit. A §6.3 structural decision.
-2. **The priority orders** (§4.5, §7.3) with Performance third.
-3. **The Perceptual Oracle's form** (§17.8): one scanline for frames,
-   spectral over 20 ms for audio, stage frame counts for progress.
-4. **The source rulings** the SMP Substrate and GPU Presentation milestones
+3. **The priority orders** (§4.5, §7.3) with Performance third, and scanline
+   determinism stated as a constraint above both.
+4. **When a blit starts** (§17.3): at the barrier after its `BLTSIZE` —
+   simple, deterministic, cross-core without waits, at most about one blit
+   per scanline for software that waits between blits — **recommended**;
+   or mid-line, faster for such software but serialising CPU and Blitter.
+5. **The Oracle's translation of "±1 scanline"** (§17.8): rows exact except
+   within one line of an estimated-position event, where a displacement
+   inside its error bound must explain the difference; Progress per stage,
+   and reachability-plus-quiescence for Workbench.
+6. **The source rulings** the SMP Substrate and GPU Presentation milestones
    cannot open without.
 
 ## Ratification checklist — what changes the day he ratifies

@@ -39,8 +39,10 @@
 - **v2.0** — **PROPOSED 2026-09-29, on Francesco's instruction**, as the
   companion of Manifest v2.0. The cycle-exact reconstruction the v1.x
   milestones built — Machine Foundation through Historical Boot frozen,
-  **Platform Input still open with several releases unfrozen** — becomes
-  **the Frozen Reference** (Manifest §2.3.1) once those are dispositioned, and the
+  **Platform Input still open** — becomes **the Frozen Reference** (Manifest
+  §2.3.1) once its remaining releases are dispositioned. Revisions 2 and 3
+  (same day) applied two blind Gate 2 reviews' findings; see the covering
+  note, and the
   Roadmap's destination changes: **the scanline machine** — every
   component an independent process, a barrier per line, determinism at
   the scanline and not the colour clock — measured against the Reference
@@ -207,8 +209,10 @@ Each milestone represents a coherent stage in the construction of the virtual Am
 **Built under v1.x — the cycle-exact reconstruction that becomes the Frozen
 Reference:** Machine Foundation → Machine Skeleton → CPU Architecture →
 Machine Timing → Memory System → Custom Chipset → Platform Output →
-Historical Boot, all frozen; **Platform Input, open**, its remaining
-releases dispositioned by the first v2.0 milestone. (Historical Validation,
+Historical Boot, all frozen; **Platform Input, open** — at least R0472
+plainly so, and the ledger's status cells stale in places — its remaining
+releases dispositioned by the first v2.0 milestone from each release's own
+document. (Historical Validation,
 never opened, is absorbed by the Oracle below.) **v2.0 reverses the
 2026-09-24 decisions that no new milestone be added and that follow-on work
 sit inside Historical Validation**; the two 100 % benchmarks of 2026-09-21
@@ -245,7 +249,7 @@ State of the Art ── fluid and correct on Aminds, on the board; capacity meas
 
 # 8. Milestone Overview
 
-*v1.x milestones, all frozen — see Section 9A.*
+*v1.x milestones — Machine Foundation through Historical Boot frozen, Platform Input open — see Section 9A.*
 
 | Milestone (v2.0) | Primary Objective |
 |---|---|
@@ -269,13 +273,13 @@ State of the Art ── fluid and correct on Aminds, on the board; capacity meas
 
 ### Frozen Reference
 
-**Close what is open, name the Reference by commit, keep it buildable, and take from it everything the new machine will be measured against.** First, **disposition every open release** of Platform Input — R0462, R0463, R0465, R0472, R0475 and any other the ledger shows unfrozen — as frozen, abandoned or carried, and close the ADR-refusal scope Francesco paused on 2026-09-29; only then is there a "last frozen release" to name. Its machine tree and headers are **copied whole** into the Reference's own tree (Manifest §2.3.2) with its own build target, and changed thereafter only through a release correcting a behaviour proved wrong against ground truth. **Then, and as part of what defines the Reference, run the acceptance set on it until it runs correctly** — correcting the Reference through ordinary releases where it does not — and dispose of the in-force ADRs that specify per-slot behaviour (ADR-0015, ADR-0016, ADR-0036 among them) as Reference-only or superseded, at this milestone's Gate 0. Then, on it: **run *State of the Art* to completion** — it has never run on any build of Aminds; the only trace in the record is the copied ADF — on the host and on the board; profile it phase-anchored; and **export the golden output** for the whole acceptance set: every frame at VBLANK, the audio stream, and the frame count at each stage of each title.
+**Close what is open, make the acceptance set run, then name the Reference by commit and take from it everything the new machine will be measured against — in that order.** **(1)** At Gate 0, **sweep every release's own document** — the ledger's status cells are stale in places, and a list written from them named four frozen releases as open — and disposition each release without a freeze block (today at least R0472) as frozen, abandoned or carried; close the ADR-refusal scope Francesco paused on 2026-09-29; and dispose of the in-force ADRs that specify per-slot behaviour (ADR-0015, ADR-0016, ADR-0036 among them) as Reference-only or superseded. **(2)** Run the acceptance set on the cycle-exact machine, **on the host and on the board**, and correct it through ordinary releases until it meets a **stated criterion** — for *State of the Art*, which has never run on any build, the criterion is Francesco's judgement by eye and ear plus a stable board `ratio` trace, under the secondary evidence class he admitted (gross outcome only). This is likely the milestone's dominant cost. **(3)** Only then: name the commit, **copy the machine tree and headers whole** into the Reference's own tree (Manifest §2.3.2) with its own build target, and export the golden output. The Reference changes thereafter only through a release correcting a behaviour proved wrong against ground truth. Then, on it: **run *State of the Art* to completion** — it has never run on any build of Aminds; the only trace in the record is the copied ADF — on the host and on the board; profile it phase-anchored; and **export the golden output** for the whole acceptance set: every frame at VBLANK, the audio stream, and the frame count at each stage of each title.
 
 Acceptance: no open v1.x release; the Reference named by commit and building from its own tree; the exporter; golden output for the three titles; **an input record-and-replay format and scripted disk changes**, without which "the same input sequence" cannot be reproduced for Workbench or Capricorn One; and the board `ratio` of each title — the baseline the scanline machine must beat.
 
 ### Perceptual Oracle
 
-**The comparison instrument Manifest §17.8 defines, built and proved.** Frames: every row matches the Reference's at index ±1. Audio: the DMA stream exactly where exact; the output spectrally over 20 ms windows within a decibel tolerance this milestone **derives** from a stated basis — the Reference's *board* run-to-run resampling variation, which exists and is measured (its host runs are deterministic and give none), or a stated psychoacoustic floor — not from a number that makes a test pass. Frames: one whole-frame vertical offset of at most one scanline, no horizontal tolerance. Progress: within one frame per stage. Progress: stage frame counts equal. **Proved against deliberately broken builds** — a shifted palette, a dropped line, a detuned channel — each of which it must fail; the Reference against itself proves nothing.
+**The comparison instrument Manifest §17.8 defines, built and proved.** Audio: the DMA stream exactly where exact; the output spectrally over 20 ms windows within a decibel tolerance this milestone **derives** from a stated basis — the Reference's *board* run-to-run resampling variation, which exists and is measured (its host runs are deterministic and give none), or a stated psychoacoustic floor — not from a number that makes a test pass. Frames: rows exact, except within one line of an estimated-position event where a displacement inside its error bound explains the difference, with a per-frame cap — the local, event-bound translation of "±1 scanline" (Manifest §17.8), put to Francesco. Progress: per stage, drift bounded by stage length for frame-locked titles; reachability plus quiescent-frame identity for Workbench. Input: recorded and replayed at scanline grain, at the barrier, in both machines. Progress: stage frame counts equal. **Proved against deliberately broken builds** — a shifted palette, a dropped line, a detuned channel — each of which it must fail; the Reference against itself proves nothing.
 
 Acceptance: the Oracle fails every broken build; its tolerances are documented with their derivation from §17.3's error model; its verdict on the Reference against itself is the trivial pass that proves only that it runs.
 
@@ -289,7 +293,7 @@ Acceptance: *Workbench 1.3* boots and passes the Oracle; a run repeated is ident
 
 **One release per component, each made independent of the others between barriers, on one core**: the Copper (beam-exact within the line, publishing its writes with positions); Denise (composing the line from published state and positioned writes); the Blitter (its per-line share, publishing results and flags at the barrier); Paula (the line's samples); the 68000 (its per-line budget). The order is by risk to the Oracle, lowest first, decided at the milestone's own Gate 0.
 
-Acceptance, per release: the acceptance set passes the Oracle; the component reads nothing unpublished (a structural check, not a test).
+Acceptance, per release: the acceptance set passes the Oracle; the component observes nothing outside Manifest §17.3's rule (a)–(d) — a structural check, not a test.
 
 ### SMP Substrate
 
@@ -297,7 +301,7 @@ Acceptance, per release: the acceptance set passes the Oracle; the component rea
 
 **It cannot open without a source ruling from Francesco:** the two admitted host sources do not cover the firmware's core parking (which `boot.S` itself calls undocumented), `CPUECTLR_EL1.SMPEN` (the Cortex-A72 TRM) or the GIC (its own Arm manual). On his instruction, the project's earlier multi-core design document is **not** an input.
 
-Acceptance — **the go/no-go**: the **per-line critical path** — the slowest component's line work, plus the barrier, plus the merge — measured on this Cortex-A72 against the single-core line time. A barrier alone costs well under a microsecond on this cluster and would decide nothing; what decides is whether the longest component (on the Reference's profiles, Denise at 26–27 host points, not the 68000 at ≤ 10.5) plus synchronisation beats the serial line. If it does not, the track stops here with an honest number.
+Acceptance — **the go/no-go**: the **per-line critical path over the line's dependency graph** (Manifest §17.3: Copper → CPU, both → Denise pipelined, the Blitter's cross-core wait), measured on this Cortex-A72 against the single-core line time. A barrier alone is expected to cost well under a microsecond on this cluster [I, unmeasured] and would decide nothing by itself; what decides is whether the longest chain — on the Reference's profiles Denise at 27.3 host points is the likeliest, not the 68000 at ≤ 10.5 — plus synchronisation beats the serial line. If it does not, the track stops here with an honest number.
 
 ### Components on Cores
 
@@ -317,9 +321,9 @@ Acceptance — **the go/no-go**: the **per-line critical path** — the slowest 
 
 ---
 
-## 9A. Milestones of the cycle-exact reconstruction (v1.x) — completed, frozen as the Reference
+## 9A. Milestones of the cycle-exact reconstruction (v1.x) — the machine that becomes the Reference
 
-*Retained as history. Every milestone below is frozen; together they are the machine v2.0 measures against.*
+*Retained as history. Machine Foundation through Historical Boot are frozen; Platform Input is open and is closed by the Frozen Reference milestone. Together they are the machine v2.0 measures against.*
 
 ## Machine Foundation
 
