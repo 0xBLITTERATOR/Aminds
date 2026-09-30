@@ -9,8 +9,18 @@ appear, in every scene, with the music, and does `ratio` stay stable?**
 ## 1. WORK ON COPIES
 
 As always: the card's images are yours; the demo does not write to disk.
-Keep *State of the Art (Spaceballs).adf* in `/aminds/disks/` beside the
-others — the image names it at configure time.
+
+**FIRST, copy the demo onto the card** — `/aminds/disks/` currently holds
+only the Workbench images (the boot of 2026-09-30 listed `BB_WB13_1.adf`,
+`Wb13_1.adf`, `ORIGINAL_Wb13_1.adf` and refused the load with `fr=4`, file
+not found, so Kickstart waited for a diskette). From
+`/home/francesco/Amiga_Floppy/` copy, with exactly this name, spaces and
+parentheses included:
+
+    State of the Art (Spaceballs).adf
+
+(and *Capricorn One (Cydonia).adf* too, if you want it back on the card).
+The image names the diskette at configure time and reads it from there.
 
 ## 2. Build and copy
 
