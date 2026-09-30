@@ -1,0 +1,100 @@
+# R0506 — *State of the Art* on the Reference, part 3: which memory cycles the 68000 may use
+
+**OPENED 2026-09-30** as the third step-(2) release of the Frozen Reference
+milestone, out of R0505's third finding. **Nothing is implemented.** This is
+a Gate 0 record and a decision put to Francesco, because what it touches is
+ratified core timing: ADR-0015 D4's **F-6 / H-3** (the 68000 uses the
+even-numbered memory cycles; a mis-phased access waits one colour clock for
+the next even slot), and every count built on it (ADR-0016 C8, ADR-0024 A1's
+entry charges, ADR-0036 D7/A2's denial arithmetic, the frozen reset cost,
+the Denise golden traces).
+
+## The finding
+
+With R0504 and R0505 in place the demo is correct scene by scene but
+**8 % slow**: its end screen at frame 13,750 on the Reference against
+12,750 on vAmiga (`7ae95310`, headless, same ROM and ADF). The lag is made
+in the blitter-heavy dancer scenes. Measured in the first pastel scene
+(frames 3500–4100), where the demo's Copper list executes 45–51 colour
+MOVEs on every displayed line:
+
+| | Reference today | vAmiga | Reference, experiment |
+|---|---|---|---|
+| animation steps (word `$50092`) per 100 frames | 23–25 | **50** | **50** |
+| the step handler's duration (entry `$0500D4` → `rte` `$050108`) | mean **3.68 frames**, max 4.61 | ≤ 2 (one step per SOFT) | mean **1.39**, max 1.79 |
+| scene length | 875 frames | 450 | 450 |
+| end screen | frame 13,750 | 12,750 | **12,750** |
+
+Where the Reference's handler spends its time (`sota_prof`, frames
+3700–4000): 83 % in CPU steps of ≥ 64 colour clocks — the blits' own spans
+(clear 29.9k, fill 33.7k CCK under this scene's bus load) account for a
+quarter; **the rest is ordinary register-only instructions of the line
+drawer taking 40–60 CCK each** (`$0507E0 addiw`: 56; `$05081C movew`: 49),
+because the Copper's MOVE run takes every even slot of the line and F-6
+lets the 68000 use only even slots: for ~180 CCK of every displayed line the
+CPU cannot fetch an instruction. Freeing the blitter's idle slots (C-BL1,
+tried first) changed little (3.68 → 3.39 frames). **Letting the 68000 take
+the first free slot of either parity** — the experiment column, one
+predicate in `am_bus.c`'s `cpu_slot_is_eligible`, reverted — reproduces
+vAmiga to the frame: same step rate, same scene length, same end frame.
+
+## What the sources say
+
+- **Primary (AHRM node012B):** *"The 68000 uses only the even-numbered
+  memory access cycles … the allocation of alternate memory cycles to the
+  68000 makes it appear to the 68000 that it has the memory all of the time
+  … Some 68000 instructions do not match perfectly with the allocation of
+  even cycles and cause cycles to be missed. If cycles are missed, the 68000
+  must wait until its next available memory slot before continuing"*, with
+  Figure 6-10 (*"odd cycle, assigned to other devices / even cycle,
+  available to the 68000"*). F-6/H-3 is the literal reading of this text and
+  it is what the Reference does. The text describes the **allocation** in
+  the uncontended machine; it does not say what Agnus does when the even
+  slot is taken by the Copper or the blitter and the odd one is free.
+- **Secondary, hypothesis grade, pinned:** WinUAE `975a167c`
+  `custom.cpp:16079` `dma_cycle()` — the 68000's chip access is granted at
+  the first colour clock whose slot is free and not a bitplane fetch, **of
+  either parity**, waiting one colour clock at a time; vAmiga `7ae95310`
+  `Agnus.cpp:489` `executeUntilBusIsFree()` — the same, no parity test. The
+  two agree; their independence is not established.
+- **Original software, gross outcome:** the demo's animation is
+  music-locked on real Amigas; at the Reference's step rate it would run at
+  half speed against the music in every dancer scene. **Francesco can add a
+  hardware datum with a stopwatch**: on his Amiga 500, the time from the
+  Spaceballs dragon to the end text is ≈ 3 min 35 s if the machine takes
+  either parity (frame 12,750 − 2,000 at 50 Hz) and ≈ 3 min 55 s if it does
+  not (13,750) — a 20-second difference, the secondary class's own kind of
+  evidence.
+
+## What changes if the rule changes (measured under the experiment)
+
+`verify` fallout: **38 checks in 13 suites**, every one an assertion of the
+parity convention or a count built on it — `test_machine_timed_bus` (the
+mis-phased NOP's 3 CCK), `test_memory_map` and `test_esync_access` (chip
+from an odd slot costs 3), `test_iack_esync` and `test_machine_boundary_poll`
+(ADR-0024 A1's "+ slot wait 1"), `test_timing_master_clock` (300 NOPs + 2
+parity CCK), `test_agnus_skeleton` (beam reads land on even hpos),
+`test_copper` / `test_blitter` / `test_blitter_nasty_unit` (the 68000
+"totally starved" by a MOVE run or a nasty blit), `test_bus_trace`,
+`test_machine_stepping` (the documented reset cost), and the two Denise
+golden traces (`test_denise_trace`, `test_denise_quiescence`), which are
+frozen outputs of a CPU-timed run. Also: every board number of the
+Reference's baseline moves (the machine does less waiting), R0375's speed
+figure included.
+
+## The decision (his)
+
+The rule to adopt, if he agrees: **the 68000 is granted the first open slot
+at or after its request, whatever its parity; nothing else in the priority
+order changes** (fixed DMA, Copper and blitter still outrank it; the
+released-cycle rule of ADR-0036 A2 becomes a special case of it). ADR-0015
+D4 amended; F-6/H-3 rewritten as *the allocation of the uncontended
+machine*; the 38 assertions re-derived under the new rule, each with its
+new number stated, and the two Denise goldens regenerated and re-frozen.
+Alternatives: (a) keep F-6 and record the demo's 8 % as a known deviation of
+the Reference — honest, but the Reference then measures a machine that
+runs this title's dancers at half speed; (b) wait for his stopwatch before
+deciding.
+
+This is a Manifest §6.3 decision on ratified core timing; it does not
+proceed without him.
