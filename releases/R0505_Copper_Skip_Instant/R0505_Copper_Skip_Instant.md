@@ -113,6 +113,18 @@ three states on free even slots, comparing in the third. Nothing else.
 silhouettes over gradient squares at t ≈ 75–85 s and again near the end —
 by eye. Everything else as at R0504.
 
-## Gate 5
+## Gate 4 — the board, read (2026-09-30)
 
-After the board.
+`docs/board_sitting_2026-09-30/reading.md`: *"non ci sono più le schermate
+piene di rumore"* — the pastel scenes are drawn. The end screen came at
+t = 275 s (frame 13,772), twenty seconds after the music: R0506. `ratio`
+86–93 through the first pastel scene, the board's cost of that scene.
+
+## Gate 5 — FROZEN 2026-09-30
+
+§32.1: the SKIP's instant as ratified, T1–T4 green; §32.2: two idle states
+and a moved comparison, the decision pointed to from ADR-0027; §32.3: host
+`verify` 29,677/0, `test_copper` 137, the board run above; §32.4: this
+document, `docs/evidence/`, the sitting. Known limitations: the 8 % lag
+(R0506, decision Francesco's); the artefacts he names at the fingers and at
+t ≈ 170–175 s, examined against vAmiga in R0506's Gate 0.
