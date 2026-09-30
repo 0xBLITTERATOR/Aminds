@@ -14,3 +14,46 @@ and R0506 (the 68000's slot parity) on *State of the Art*.
   is decided, since the 68000's slot rule moves every timing.
 - vAmiga's texture is 912 × 313 ABGR with its own horizontal cut-out; the
   Reference's line is 912 units; the sheets scale both by 2:1 horizontally.
+
+## 2026-10-01 — *State of the Art*, the first frames of the first dancer scene (R0506 engine)
+
+Francesco placed the "fingers" artefact in the very first frames of the
+first dancer scene (*"le Dita sono proprio quelle dei primi frame"*,
+2026-09-30). Examined on the host with the R0506 arbiter in force, against
+vAmiga `7ae95310` headless dumped **without warp** over the scene's opening
+(warp mode updates vAmiga's texture only every ≈ 17 frames, so warp-mode
+dumps cannot be aligned frame by frame).
+
+- **Alignment.** Both machines go black between the Spaceballs dragon and
+  the dancer: the Reference from frame 2222 to 2388 (166 frames), vAmiga
+  for the same length within the instrument's resolution. The dancer's
+  first frame is Reference **2388** ↔ vAmiga texture **2314**; the black
+  fraction of the next five frames matches pairwise at that offset of 74
+  (0.93, 0.92/0.91, 0.89, 0.87, 0.85). The offset is boot and disk time
+  (the text screens appear ≈ 100 frames apart, the dragon ≈ 116).
+- **What the scene's opening is.** A zoom-out: the silhouette starts as a
+  close-up filling the display (a rounded top edge, the ring pattern in a
+  strip above it and at the right) and pulls back to the full figure over
+  ≈ 60 frames while the palette fades in
+  (`sota_first_dancer_frames_reference_*.png`,
+  `sota_first_dancer_zoomout_reference_2424_2448.png`). **No fingers and no
+  finger gaps occur in the Reference's first 60 frames**; the silhouette's
+  edges are smooth at full resolution
+  (`sota_first_dancer_topband_*.png`, top two rows).
+- **vAmiga draws this opening differently** (`sota_first_dancer_frames_vamiga_*.png`):
+  two black shapes with a vertical strip of pattern between them, the
+  pattern alternating bright and dim on successive frames, and the
+  geometry offset from ours by ≈ 70 lores pixels beyond its texture origin.
+  This is the same scene in which the 2026-09-30 sheets found vAmiga the
+  odd one out against Amiberry's screenshot of the whole figure, so vAmiga
+  does not arbitrate here.
+- **What is needed:** a photograph of the board, or an Amiberry capture,
+  of the first two or three seconds of this scene (`NEXT_BENCH_SITTING.md`
+  item 3). If the board shows fingers where the host shows a torso
+  close-up, the difference is in the machine and the host frames above are
+  the reference to diff against; if it shows the same close-up with
+  streaks, the streaks are the target.
+
+Method note: the vAmiga dumper gained a range mode (`lo-hi`) that turns
+warp off 40 frames before the range and writes every distinct texture by
+its own number; it is a scratchpad instrument, not repository code.
