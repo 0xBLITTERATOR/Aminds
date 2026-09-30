@@ -1,0 +1,60 @@
+=== Aminds IMAGE: r0504-bench [layout=default kickstart=yes music=on stages=off disk=State of the Art (Spaceballs).adf] ===
+(boot banner and R0374/R0454/R0497 lines as in every image of this family; SD init ok; storage: 7 entries in /aminds/disks)
+[R0463] storage: loaded State of the Art (Spaceballs).adf bytes=901120 clusters=1760 sectors=1760 stop=716459us sha256=6eb968f6b97f22ed49322d99f7b142242fea458f82fcb91eff40ba52e6b4d703
+[R0463] sd: inserted df0 generation=0
+[R0454 KS] audio delivery: DMA (mask=0x000037F5 ch=7 DMA-Lite DEBUG.LITE=1) self-test pacing=PASS refetch=not-run fallback=none quiesce_timeouts=0
+t=5s frame=250 pc=$0003FBDA dmacon=$07F0 bplcon0=$2200 ratio=100 max_step_cck=32549 dsk=m1c1s0d0a1l$9F40 fill_min=1651 lead_min_us=-1700 late=1
+t=10s frame=500 pc=$0003F922 dmacon=$07FE bplcon0=$2200 ratio=100 max_step_cck=32565 dsk=m1c7s1 fill_min=1828 lead_min_us=-242 late=1
+t=15s frame=751 pc=$0003F1CA bplcon0=$2200 ratio=100 max_step_cck=32899 dsk=m1c13s1 fill_min=2101 lead_min_us=-1012 late=2
+t=20s frame=1001 pc=$0003F2AE bplcon0=$2200 ratio=100 max_step_cck=32478 dsk=m1c21s0 fill_min=2049 lead_min_us=-2228 late=5
+t=25s frame=1252 pc=$00C0295A bplcon0=$2200 ratio=100 max_step_cck=16467 dsk=m1c28s1 fill_min=2213 lead_min_us=226 late=0
+t=30s frame=1502 pc=$000527D6 bplcon0=$3200 ratio=100 max_step_cck=16451 dsk=m1c30s0 fill_min=2087 lead_min_us=-496 late=1
+t=35s frame=1752 pc=$0003E0D4 bplcon0=$1200 ratio=100 max_step_cck=165 dsk=m1c35s1 fill_min=2182 lead_min_us=1932 late=0
+t=40s frame=2003 pc=$0003E28A bplcon0=$C200 ratio=100 max_step_cck=230 dsk=m1c36s0 fill_min=2192 lead_min_us=2608 late=0
+t=45s frame=2253 pc=$00050516 bplcon0=$C200 ratio=100 max_step_cck=39122 dsk=m1c39s1 fill_min=2175 lead_min_us=3635 late=0
+t=50s frame=2504 pc=$00050BDC bplcon0=$3200 ratio=100 max_step_cck=19592 dsk=m1c41s1 fill_min=1976 lead_min_us=-1285 late=42
+t=55s frame=2754 pc=$00050BDC bplcon0=$3200 ratio=100 max_step_cck=19645 dsk=m1c42s1 fill_min=2016 lead_min_us=-4429 late=208
+t=60s frame=3004 pc=$00040220 bplcon0=$0200 ratio=100 max_step_cck=19403 dsk=m1c44s0 fill_min=2191 lead_min_us=-1803 late=107
+[R0454 KS] D8 [prime, run end]: path=dma dma_hold_episodes=0 dma_late_links=0 min_fresh_segments=3 max_producer_gap_us=14639 ring_short=1191594 rs_step_min=65118 rs_step_max=65808 lead_min5_us=-4429 window_drops=0 dma_errors=0 dma_stalls=0 dma_fallbacks=0 final_fill=2341
+t=65s frame=3255 pc=$0004529A bplcon0=$5200 ratio=100 max_step_cck=26445 dsk=m1c47s0 fill_min=1963 lead_min_us=-928 late=3
+t=70s frame=3505 pc=$000451B0 bplcon0=$5200 ratio=100 max_step_cck=26465 dsk=m1c53s1 fill_min=2179 lead_min_us=-292 late=15
+t=75s frame=3756 pc=$000504BA bplcon0=$2200 ratio=100 max_step_cck=32614 dsk=m1c54s1 fill_min=227 lead_min_us=-62913 late=97
+t=80s frame=4006 pc=$000013D0 bplcon0=$2200 ratio=100 max_step_cck=32200 dsk=m1c54s1 fill_min=2347 lead_min_us=-581 late=5
+t=85s frame=4256 pc=$00040760 bplcon0=$6200 ratio=100 max_step_cck=33100 dsk=m1c57s0 fill_min=1818 lead_min_us=-13219 late=195
+t=90s frame=4507 pc=$00050228 bplcon0=$0200 ratio=100 max_step_cck=32395 dsk=m1c57s0 fill_min=2080 lead_min_us=-12118 late=153
+t=95s frame=4757 pc=$00045D24 bplcon0=$3200 ratio=97 max_step_cck=19704 dsk=m1c63s0 fill_min=556 lead_min_us=-128601 late=201
+t=100s frame=5008 pc=$00045D24 bplcon0=$3200 ratio=98 max_step_cck=19648 dsk=m1c63s1 fill_min=615 lead_min_us=-231028 late=251
+t=105s frame=5258 pc=$00045312 bplcon0=$3200 ratio=98 max_step_cck=19439 dsk=m1c63s1 fill_min=661 lead_min_us=-336839 late=250
+t=110s frame=5508 pc=$00050074 bplcon0=$6200 ratio=102 max_step_cck=33138 dsk=m1c67s0 fill_min=665 lead_min_us=-361035 late=250
+t=115s frame=5759 pc=$0005007C bplcon0=$6200 ratio=103 max_step_cck=32400 dsk=m1c67s0 fill_min=4163 lead_min_us=-246890 late=251
+t=120s frame=6009 pc=$00050BB4 bplcon0=$6200 ratio=102 max_step_cck=32421 dsk=m1c67s0 fill_min=3701 lead_min_us=-96916 late=192
+t=125s frame=6260 pc=$00040D7C bplcon0=$6200 ratio=100 max_step_cck=33148 dsk=m1c69s1 fill_min=2352 lead_min_us=-3339 late=120
+t=130s frame=6510 pc=$0004006E bplcon0=$6200 ratio=100 max_step_cck=32458 fill_min=2229 lead_min_us=-995 late=78
+t=135s frame=6760 pc=$0004006E bplcon0=$6200 ratio=100 max_step_cck=32443 fill_min=1975 lead_min_us=-5253 late=95
+t=140s frame=7011 pc=$00040E08 bplcon0=$6200 ratio=100 max_step_cck=32449 fill_min=2188 lead_min_us=-1242 late=101
+t=145s frame=7261 pc=$00040066 bplcon0=$6200 ratio=100 max_step_cck=32501 fill_min=2145 lead_min_us=-2144 late=87
+t=150s frame=7512 pc=$0004006E bplcon0=$6200 ratio=100 max_step_cck=32443 fill_min=2189 lead_min_us=-1036 late=65
+t=155s frame=7762 pc=$000013D0 bplcon0=$4200 ratio=100 max_step_cck=41527 dsk=m1c71s1 fill_min=2102 lead_min_us=-2313 late=51
+t=160s frame=8012 pc=$0004C226 bplcon0=$4200 ratio=100 max_step_cck=44026 dsk=m1c73s0 fill_min=2184 lead_min_us=-786 late=10
+t=165s frame=8263 pc=$0004CF42 bplcon0=$4200 ratio=100 max_step_cck=43449 fill_min=2105 lead_min_us=-2337 late=22
+t=170s frame=8513 pc=$0000134C dmacon=$07FB bplcon0=$4200 ratio=100 max_step_cck=43421 fill_min=2234 lead_min_us=-19 late=2
+t=175s frame=8764 pc=$00040E16 bplcon0=$6200 ratio=100 max_step_cck=42073 dsk=m1c65s0 fill_min=2126 lead_min_us=-2476 late=117
+t=180s frame=9014 pc=$00001BEA bplcon0=$6200 ratio=100 max_step_cck=33206 dsk=m1c77s0 fill_min=2221 lead_min_us=-653 late=71
+t=185s frame=9264 pc=$00040E20 bplcon0=$6200 ratio=100 max_step_cck=32518 fill_min=2101 lead_min_us=-2673 late=72
+t=190s frame=9515 pc=$00040E54 bplcon0=$6200 ratio=100 max_step_cck=32473 fill_min=2164 lead_min_us=-1601 late=50
+t=195s frame=9765 pc=$0004FB1C bplcon0=$3200 ratio=88 max_step_cck=39992 dsk=m1c23s0 fill_min=170 lead_min_us=-649104 late=194
+t=200s frame=10016 pc=$000400E0 bplcon0=$3200 ratio=99 max_step_cck=33412 dsk=m0c45s0 fill_min=205 lead_min_us=-701648 late=251
+t=205s frame=10266 pc=$0004F070 bplcon0=$3200 ratio=100 max_step_cck=32482 fill_min=229 lead_min_us=-724016 late=250
+t=210s frame=10516 pc=$0004F078 bplcon0=$3200 ratio=100 max_step_cck=33633 fill_min=415 lead_min_us=-733403 late=250
+t=215s frame=10767 pc=$0004FD9C bplcon0=$3200 ratio=100 max_step_cck=31116 fill_min=1286 lead_min_us=-695252 late=251
+t=220s frame=11017 pc=$00040C52 bplcon0=$3200 ratio=101 max_step_cck=27481 fill_min=796 lead_min_us=-702262 late=250
+t=225s frame=11268 pc=$00040128 bplcon0=$3200 ratio=101 max_step_cck=19429 fill_min=2929 lead_min_us=-645957 late=251
+t=230s frame=11518 pc=$00040128 bplcon0=$3200 ratio=101 max_step_cck=19427 fill_min=2738 lead_min_us=-611153 late=250
+t=235s frame=11768 pc=$00040128 bplcon0=$3200 ratio=110 max_step_cck=19449 fill_min=2706 lead_min_us=-579118 late=250
+t=240s frame=12019 pc=$00040DDA bplcon0=$3200 ratio=103 max_step_cck=19451 fill_min=2313 lead_min_us=-140331 late=85
+t=245s frame=12269 pc=$00040128 bplcon0=$0200 ratio=100 max_step_cck=19476 fill_min=1959 lead_min_us=-3870 late=62
+t=250s frame=12520 pc=$00040120 bplcon0=$3200 ratio=100 max_step_cck=19496 fill_min=1926 lead_min_us=-959 late=66
+t=255s frame=12770 pc=$000401C2 dmacon=$07F0 bplcon0=$2200 ratio=100 max_step_cck=19495 fill_min=1937 lead_min_us=-623 late=41
+t=260s frame=13020 pc=$000401C2 ratio=100 max_step_cck=106 fill_min=2153 lead_min_us=2523 late=0
+t=265s frame=13271 pc=$000401C2 ratio=100 max_step_cck=106 fill_min=2090 lead_min_us=1176 late=0
+(every line: dsk_overflows=0 dsk_underruns=0 kbd_present=false wt_*=0 tx_stalls=0 tx_max_fill=2612 throttled=0x00000000; temp_mC 32090 -> 52059; other fields elided, the full stream is in Francesco's terminal)
