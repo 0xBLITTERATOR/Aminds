@@ -105,7 +105,26 @@ dancers appear, in every scene, with the music, and does `ratio` stay
 stable?** His judgement by eye and ear plus the `ratio` trace is the
 criterion.
 
-## Gate 5
+## Gate 4 — the board, read (2026-09-30)
 
-After the board: freeze; the two frame-timeline files are the Reference's
-first record of this title.
+`docs/board_sitting_2026-09-30/`: the run reached the end screen at
+t = 255 s on the host's frame timeline; **the dancers appear**; `ratio`
+dips to 88 and the audio `late` count saturates in the blitter-heavy
+scenes — recorded as the Reference's board baseline for this title.
+Francesco reported artefacts and scenes not drawn correctly; his Amiberry
+screenshots showed the grain, streaks and shattering to be the demo's own,
+and the one scene type that is genuinely wrong — the pastel scenes — is a
+second Reference defect (the Copper SKIP's comparison instant), opened as
+**R0505**. This release's own criterion — the LINE-mode D write — holds on
+the board as on the host.
+
+## Gate 5 — FROZEN 2026-09-30
+
+On Francesco's instruction (*"congela R503"*, read as this release: R0503
+was already frozen). §32.1 functional: the LINE write follows USEC, T1–T6
+green; §32.2: one predicate, the decision ratified and pointed to from
+ADR-0036; §32.3: host `verify` 29,672/0 at Gate 3, the board run above;
+§32.4: this document, `docs/evidence/`, `docs/board_sitting_2026-09-30/`.
+Known limitations: the pastel scenes (R0505); the demo timeline's lag
+against vAmiga (R0505's document, Gate 0); R0502's `carried.txt` still
+names R0472.

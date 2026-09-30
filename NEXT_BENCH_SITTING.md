@@ -1,10 +1,11 @@
-# The next target session — *State of the Art* (R0504)
+# The next target session — *State of the Art* (R0505)
 
 **2026-09-29.** Manifest v2.0 is in force; the Frozen Reference milestone is open;
-this is its step (2) for the first acceptance title. On the host the demo
-now shows its dancers in every scene (the LINE-mode D write follows USEC,
-R0504, ratified today). **One image, one boot, one question: do the dancers
-appear, in every scene, with the music, and does `ratio` stay stable?**
+R0504 is frozen (the dancers). R0505 fixes the **pastel scenes** (black
+silhouettes over gradient squares, t ≈ 75–85 s and again near the end),
+which the board showed as noise or bare outlines. **One image, one boot, one
+question: are the pastel scenes drawn — silhouettes on gradient squares?**
+Everything else should look as before; the grain is the demo's.
 
 ## 1. WORK ON COPIES
 
@@ -30,14 +31,14 @@ git pull
 cmake -B build-rpi4-kickstart -S src/hal/rpi4 \
       -DCMAKE_TOOLCHAIN_FILE="$(pwd)/tools/rpi4-baremetal.toolchain.cmake" \
       -DAMINDS_KICKSTART_ROM=/home/francesco/Amiga_ROM/Kickstart_v1.3_Rev_34.005_A500.rom \
-      -DAMINDS_IMAGE_NAME=r0504-bench \
+      -DAMINDS_IMAGE_NAME=r0505-bench \
       -DAMINDS_DISK_IMAGE="State of the Art (Spaceballs).adf"
 cmake --build build-rpi4-kickstart -j4
 ```
 
 Copy `build-rpi4-kickstart/kernel8.img` to the card's FAT boot partition
-(the image already built here is 872,148 B; the UART banner reads
-`r0504-bench`).
+(the image already built here is 872,212 B; the UART banner reads
+`r0505-bench`).
 
 ## 3. The session
 

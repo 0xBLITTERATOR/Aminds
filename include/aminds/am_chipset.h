@@ -1141,7 +1141,16 @@ enum {
     AM_CHIPSET_COP_FETCH2,       /* reads IR2, then decodes and executes */
     AM_CHIPSET_COP_WAITING,      /* off the bus (F-CP3) - no slot claims */
     AM_CHIPSET_COP_WAKEUP,       /* F-CP1's "one extra memory cycle to wake up" */
-    AM_CHIPSET_COP_HALTED        /* R0458 (ADR-0027 A1): a refused MOVE - off the bus until VB or a CPU strobe */
+    AM_CHIPSET_COP_HALTED,       /* R0458 (ADR-0027 A1): a refused MOVE - off the bus until VB or a CPU strobe */
+    /* R0505 (ratified 2026-09-30, C-CP-A2): a SKIP compares THREE Copper
+     * cycles after its second word - two free even slots pass unused,
+     * the comparison is made on the third, IR1 is fetched on the fourth
+     * (WinUAE 975a167c custom.cpp COP_skip_in2/COP_skip1/COP_skip; the
+     * corpus says only "two memory cycles", node0049). Appended, so no
+     * pinned value moves. */
+    AM_CHIPSET_COP_SKIP_IDLE1,
+    AM_CHIPSET_COP_SKIP_IDLE2,
+    AM_CHIPSET_COP_SKIP_CMP
 };
 
 /*

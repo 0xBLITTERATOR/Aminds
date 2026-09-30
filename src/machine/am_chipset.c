@@ -4521,10 +4521,13 @@ static void cop_execute(am_chipset_t *chipset, const struct am_timing *timing)
      * definition, rather than defining a second meaning. Trigger for
      * C-BL7: a source or a trace distinguishing SKIP's BFD from WAIT's.
      */
-    if (cop_condition_met(chipset, timing) && cop_blitter_gate(chipset)) {
-        chipset->cop_pc = (uint32_t)(chipset->cop_pc + 4u) & AM_CHIPSET_BPL_PT_MASK;
-    }
-    chipset->cop_state = (uint8_t)AM_CHIPSET_COP_FETCH1;
+    /* R0505 (C-CP-A2): NOT evaluated here. The comparison is made three
+     * Copper cycles after IR2, in cop_tick's SKIP_CMP state; `timing` is
+     * consulted there. State of the Art's per-line loops exit on a SKIP
+     * whose IR2 lands at hpos 4 with a target of hpos 8: the hardware
+     * skips (compares at hpos 10), a compare at the fetch did not. */
+    (void)timing;
+    chipset->cop_state = (uint8_t)AM_CHIPSET_COP_SKIP_IDLE1;
 }
 
 /*
@@ -4650,6 +4653,25 @@ static void cop_tick(am_chipset_t *chipset, const struct am_timing *timing,
 
     if (chipset->cop_state == (uint8_t)AM_CHIPSET_COP_WAKEUP) {
         chipset->cop_claimed = 1u;
+        chipset->cop_state = (uint8_t)AM_CHIPSET_COP_FETCH1;
+        return;
+    }
+    /* R0505 (C-CP-A2): the SKIP's two idle cycles and its comparison cycle.
+     * Each needs a free even slot (the eligibility test above) and claims
+     * nothing - "free cycle needed, cycle not allocated". IR1 follows on
+     * the next eligible slot. */
+    if (chipset->cop_state == (uint8_t)AM_CHIPSET_COP_SKIP_IDLE1) {
+        chipset->cop_state = (uint8_t)AM_CHIPSET_COP_SKIP_IDLE2;
+        return;
+    }
+    if (chipset->cop_state == (uint8_t)AM_CHIPSET_COP_SKIP_IDLE2) {
+        chipset->cop_state = (uint8_t)AM_CHIPSET_COP_SKIP_CMP;
+        return;
+    }
+    if (chipset->cop_state == (uint8_t)AM_CHIPSET_COP_SKIP_CMP) {
+        if (cop_condition_met(chipset, timing) && cop_blitter_gate(chipset)) {
+            chipset->cop_pc = (uint32_t)(chipset->cop_pc + 4u) & AM_CHIPSET_BPL_PT_MASK;
+        }
         chipset->cop_state = (uint8_t)AM_CHIPSET_COP_FETCH1;
         return;
     }

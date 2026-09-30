@@ -5,10 +5,10 @@ under Manifest §28.3 (a validated machine-behaviour change), out of R0504's
 board reading of the same day. **Owner:** the Frozen Reference milestone.
 **Model in force:** Fable (rule 14; main session).
 
-## The decision — PROPOSED, awaiting Francesco's ratification
+## The decision — RATIFIED by Francesco 2026-09-30 ("Ok ratifico R0505")
 
-In the form he chose for R0504 (the decision recorded here; ADR-0027 gets a
-dated pointer at D4's SKIP clause once ratified):
+In the form he chose for R0504: the decision recorded here; ADR-0027 D4's
+SKIP clause carries a dated pointer to this document.
 
 > The Copper's **SKIP** evaluates its beam comparison **three Copper cycles
 > after the fetch of its second word**: after IR2, two free even slots pass
@@ -89,17 +89,29 @@ fetched at hpos 12. Validated before Gate 3: 5/0 on the patched model,
 T1/T2/T4 FAIL on the unpatched one. `test_copper` (137 checks) must stay
 green; host `verify` green.
 
-## Gate 3 — implementation *(after ratification)*
+## Gate 3 — implementation (done)
 
 `include/aminds/am_chipset.h`: three Copper states appended
 (`SKIP_IDLE1`, `SKIP_IDLE2`, `SKIP_CMP`); `src/machine/am_chipset.c`:
 `cop_execute`'s SKIP branch enters `SKIP_IDLE1`; `cop_tick` advances the
 three states on free even slots, comparing in the third. Nothing else.
 
-## Gate 4
+## Gate 4 — host
 
-Host: the suite above, `test_copper`, `verify`; the demo's frames against
-vAmiga's at the same frame numbers. Board: Francesco — the pastel scenes.
+| | |
+|---|---|
+| this release's suite | **5 checks, 0 failures** |
+| `test_copper` | 137 checks, unchanged |
+| host `verify` (Release) | **rc 0, 29,677 `[PASS]`, 0 `[FAIL]`** — `logs/r0505_verify.log` |
+| the demo vs vAmiga | the pastel scenes now drawn as vAmiga draws them (`docs/evidence/ratified_build_vs_vamiga.png`: frames 3750, 4000, 9750, 10250) |
+| the demo's timeline | end screen at **frame 13,750** on the Reference vs **12,750** on vAmiga (`frame_status_ratified_build.txt`) — the third finding, carried to the next release |
+| cross build `r0505-bench` | rc 0, `kernel8.img` 872,212 B, boot-image check 40/0 |
+
+## Gate 4 — the board (Francesco)
+
+`r0505-bench` (`NEXT_BENCH_SITTING.md`): the pastel scenes — black
+silhouettes over gradient squares at t ≈ 75–85 s and again near the end —
+by eye. Everything else as at R0504.
 
 ## Gate 5
 

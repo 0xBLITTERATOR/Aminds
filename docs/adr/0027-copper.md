@@ -236,7 +236,14 @@ WAIT/SKIP consume the beam counters R0409 exposed.
      hpos), then FETCH1.
    - **SKIP** (IR1 bit 0 = 1, IR2 bit 0 = 1): same comparison,
      evaluated ONCE at execute; if satisfied, `cop_pc += 4` masked
-     (skip one instruction); then FETCH1.
+     (skip one instruction); then FETCH1. *[R0505, ratified by Francesco 2026-09-30
+     in the release document (`releases/R0505_Copper_Skip_Instant/`):
+     **evaluated three Copper cycles after IR2** — two free even slots
+     unused, the comparison on the third, IR1 on the fourth; the mask and
+     the `>=` unchanged; WAIT unchanged. Convention C-CP-A2 (trigger: a
+     hardware trace of a SKIP's cycles); corpus: node0049's "two memory
+     cycles" are the fetches; WinUAE `975a167c` custom.cpp:10982–11010,
+     vAmiga `7ae95310` (next fetch, beam + 2 — dissent recorded).]*
    - **BFD (IR2 bit 15)**: with no blitter, blitter-finished is
      vacuously TRUE (I-7's own BBUSY=0), so BFD changes nothing —
      its full semantics are the blitter release's, named on the
