@@ -82,6 +82,29 @@ frozen outputs of a CPU-timed run. Also: every board number of the
 Reference's baseline moves (the machine does less waiting), R0375's speed
 figure included.
 
+## Francesco's observations on `r0505-bench` (2026-09-30), mapped
+
+- *"Alla fine la musica era finita ma si vedeva ancora una ballerina
+  danzare"*: the board reached the end screen at t = 275 s (frame 13,772);
+  the soundtrack is Amiga-time fixed and ended around t = 255 s. The last
+  scene played on for twenty seconds without music — the 8 % lag itself.
+- *"Tra t=170 e t=175 … poi una schermata gialla per qualche secondo"*: the
+  `$04C000` part ends when its VBLANK-driven counter (`$4C4EE`) reaches 408
+  (`$4C226: cmpiw #408; bcs`), and its last phase is a yellow flash
+  (`color00 = $0FF5`). On the Reference that phase holds for ≈ 500 frames
+  (8,550–9,050), on vAmiga ≈ 250 — the same counter starved by the same
+  rule; the part's total is 900 frames here against 750 there.
+- *"Nei primi frame tra le dita è pieno di artefatti"*: the first red-dancer
+  scene. Our frames show the whole figure over the grain, as Amiberry's
+  screenshot of that scene does; vAmiga renders the scene as a magnified
+  close-up and is the odd one out there, so it cannot arbitrate the fingers.
+  A same-pose comparison against a WinUAE-core capture is the check, and
+  poses cannot be aligned across machines until the timing agrees — after
+  this release's decision.
+
+Every observation still open on this title therefore leads to the same
+decision.
+
 ## The decision (his)
 
 The rule to adopt, if he agrees: **the 68000 is granted the first open slot
