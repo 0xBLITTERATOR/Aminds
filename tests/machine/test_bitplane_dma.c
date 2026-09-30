@@ -711,20 +711,26 @@ static void test_group2_the_theft(void)
             uint64_t spent = m.timing.cck - before;
 
             CHECK(st == AM_OK && spent == 2u,
-                  "*** a CPU chip-RAM access standing on a STOLEN even slot waits: one "
-                  "colour clock for the theft, one more for the odd slot that follows, "
-                  "and is granted on the next free even slot");
-            CHECK(tr.count == 1u && rec[0].steal_wait == 1u && rec[0].waits == 1u,
-                  "*** and the trace DISCRIMINATES: steal_wait 1 (the denial Agnus "
-                  "caused), waits 1 (the mis-phase denial) - H-3's observable is not "
-                  "overloaded, it gets a sibling field");
+                  "*** a CPU chip-RAM access standing on a STOLEN even slot (cell 2, plane "
+                  "6) waits TWO colour clocks - cell 3 is plane 2's, the next open slot is "
+                  "cell 4 - R0506: the first open slot of either parity, and with BPU=6 the "
+                  "odd cell that follows is a bitplane cell too");
+            CHECK(tr.count == 1u && rec[0].steal_wait == 2u && rec[0].waits == 0u,
+                  "*** and the trace records both as theft: steal_wait 2, waits 0 - "
+                  "R0506 retired H-3's mis-phase wait, so `waits` is structurally 0 "
+                  "and every denial is a slot another owner held");
         } else {
             CHECK(0, "the machine reached the stolen slot");
         }
         (void)am_bus_trace_detach(&m.bus);
     }
 
-    /* The control: a mis-phase with nothing stolen records waits only. */
+    /* The control: an odd slot NOBODY holds records no wait at all. Before
+     * R0506 this control stood inside the fetch window at start + 9 (cell 1)
+     * and expected one parity CCK; under R0506 cell 1 is plane 4's slot in a
+     * BPU=4 line - a theft, not a mis-phase - so the open odd slot has to be
+     * taken OUTSIDE the window, three CCK before DDFSTRT's first fetch, where
+     * no plane, sprite or refresh owner stands. */
     default_setup(&s);
     s.bpu = 4u;                        /* four planes steal nothing */
     configure(&m, &s);
@@ -732,14 +738,14 @@ static void test_group2_the_theft(void)
         uint16_t start = ddf_start(0, s.ddfstrt);
 
         CHECK(am_bus_trace_attach(&m.bus, &tr, rec, 64u) == AM_OK, "a trace attaches");
-        if (drive_to_hpos(&m, (uint16_t)(start + 9u))) {   /* an odd slot */
+        if (drive_to_hpos(&m, (uint16_t)(start - 3u))) {   /* an open ODD slot */
             uint16_t v = 0u;
 
             (void)am_memory_read16(&m.memory, CHIP_PROBE, &v);
-            CHECK(tr.count == 1u && rec[0].waits == 1u && rec[0].steal_wait == 0u,
-                  "*** the control: a mis-phased access with NOTHING stolen records "
-                  "waits 1 and steal_wait 0 - the two counters mean two different "
-                  "things and are not a re-spelling of each other");
+            CHECK(tr.count == 1u && rec[0].waits == 0u && rec[0].steal_wait == 0u,
+                  "*** the control: an access from an odd slot with NOTHING stolen "
+                  "records no wait at all - R0506: the odd slot is open, the grant is "
+                  "immediate (H-3's one-CCK mis-phase is gone)");
         } else {
             CHECK(0, "the machine reached an odd slot inside the window");
         }

@@ -31,29 +31,36 @@ git pull
 cmake -B build-rpi4-kickstart -S src/hal/rpi4 \
       -DCMAKE_TOOLCHAIN_FILE="$(pwd)/tools/rpi4-baremetal.toolchain.cmake" \
       -DAMINDS_KICKSTART_ROM=/home/francesco/Amiga_ROM/Kickstart_v1.3_Rev_34.005_A500.rom \
-      -DAMINDS_IMAGE_NAME=r0505-bench \
+      -DAMINDS_IMAGE_NAME=r0506-bench \
       -DAMINDS_DISK_IMAGE="State of the Art (Spaceballs).adf"
 cmake --build build-rpi4-kickstart -j4
 ```
 
 Copy `build-rpi4-kickstart/kernel8.img` to the card's FAT boot partition
-(the image already built here is 872,212 B; the UART banner reads
-`r0505-bench`).
+(the image already built here is 872,100 B; the UART banner reads
+`r0506-bench`).
 
 ## 3. The session
 
 1. Power on; the banner names the image. The demo boots by itself from the
    named diskette — nothing to type.
-2. Watch and listen to the end (about 4 min 15 s on the host; the end screen
+2. **What R0506 changes, to check by clock:** the end screen should arrive
+   with the music's end (about 3 min 35 s from the Spaceballs dragon), no
+   dancer left dancing after it; the yellow screen at t ≈ 170–175 s about
+   half as long as last time. If you can, note the dragon-to-end time.
+3. **The fingers (next finding, not this release's):** a photo of the
+   screen in the first two or three seconds of the first dancer scene, or an
+   Amiberry screenshot of the same moment, is what that investigation needs.
+4. Watch and listen to the end (about 4 min 15 s on the host; the end screen
    is a static text page). Note, per scene: dancers visible or not; anything
    that looks wrong to your eye (the host shows grainy textures behind the
    dancers, streaks in the white-dancer scene at ≈ 2:10–2:30 — tell me
    whether the real thing / Amiberry looks the same).
-3. Capture the whole UART status stream; the `ratio` column is the trace.
+5. Capture the whole UART status stream; the `ratio` column is the trace.
 
 ## 4. Outcome record
 
-Paste the capture and your notes; R0504 freezes on them, or opens the next
+Paste the capture and your notes; R0506 freezes on them, or opens the next
 step-(2) release on what you saw.
 
 ## 5. Known and NOT faults

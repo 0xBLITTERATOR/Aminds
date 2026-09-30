@@ -1434,15 +1434,15 @@ static void test_group6_contention(void)
         CHECK(am_memory_read16(&g_m.memory, BUF_C, &probe) == AM_OK,
               "an ARBITRATED CPU access is issued into a running blit");
         spent = g_m.timing.cck - before;
-        CHECK(spent == 8u && g_m.chipset.blt_busy == 0u,
+        CHECK(spent == 7u && g_m.chipset.blt_busy == 0u,
               "*** BLTPRI = 1: the 68000 is denied for the blit's WHOLE remaining span "
-              "and granted the moment it ends - 8 colour clocks, the blit's own seven "
-              "slots plus the odd clock after them. node002F, verbatim: BLTPRI is "
-              "\"preventing micro from stealing any bus cycles while blitter DMA is "
-              "running\"");
-        CHECK(tr.count == 1u && rec[0].steal_wait == 4u && rec[0].waits == 4u,
-              "...and the trace still DISCRIMINATES: four thefts (the blitter's four "
-              "claimed EVEN slots) and four mis-phases. `steal_wait` was widened BY "
+              "and granted the moment it ends - 7 colour clocks, the blit's own seven "
+              "slots (R0506: the odd clock after them is open and taken at once). "
+              "node002F, verbatim: BLTPRI is \"preventing micro from stealing any bus "
+              "cycles while blitter DMA is running\"");
+        CHECK(tr.count == 1u && rec[0].steal_wait == 7u && rec[0].waits == 0u,
+              "...and the trace records seven thefts and no mis-phase - R0506: every "
+              "one of the blit's seven slots, idle included (C-BL1), is a held slot. `steal_wait` was widened BY "
               "DEFINITION at ADR-0027 to \"any Agnus DMA claimant\", which was written "
               "for this - the record is still 24 bytes and per-thief attribution stays "
               "deferred (ADR-0036 D9)");
@@ -1491,8 +1491,8 @@ static void test_group6_contention(void)
               "approximately 280 ns\"; \"If the 68000 is unsatisfied for three "
               "consecutive memory cycles, the blitter will release the bus for one "
               "cycle\" (ADR-0036 A2)");
-        CHECK(tr.count == 1u && rec[0].steal_wait == 2u && rec[0].waits == 1u,
-              "...two thefts and one mis-phase, and the blit is NOT over - the "
+        CHECK(tr.count == 1u && rec[0].steal_wait == 3u && rec[0].waits == 0u,
+              "...three thefts (R0506: $41 is the blit's idle slot, held) and the blit is NOT over - the "
               "released cycle costs it exactly one colour clock (C-BL2 as rewritten "
               "by A2)");
         CHECK(g_m.chipset.blt_busy != 0u,

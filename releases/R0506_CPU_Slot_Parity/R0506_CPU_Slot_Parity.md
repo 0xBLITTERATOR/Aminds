@@ -1,9 +1,12 @@
 # R0506 — *State of the Art* on the Reference, part 3: which memory cycles the 68000 may use
 
 **OPENED 2026-09-30** as the third step-(2) release of the Frozen Reference
-milestone, out of R0505's third finding. **Nothing is implemented.** This is
-a Gate 0 record and a decision put to Francesco, because what it touches is
-ratified core timing: ADR-0015 D4's **F-6 / H-3** (the 68000 uses the
+milestone, out of R0505's third finding. **The decision below was RATIFIED
+by Francesco the same day (*"Ok T506, le Dita sono proprio quelle dei primi
+frame"*) and is implemented — Gates 1–4 (host) below; the board half is
+his.** *(The paragraph that follows is the Gate 0 record as it was put to
+him.)* This is a Gate 0 record and a decision put to Francesco, because what
+it touches is ratified core timing: ADR-0015 D4's **F-6 / H-3** (the 68000 uses the
 even-numbered memory cycles; a mis-phased access waits one colour clock for
 the next even slot), and every count built on it (ADR-0016 C8, ADR-0024 A1's
 entry charges, ADR-0036 D7/A2's denial arithmetic, the frozen reset cost,
@@ -121,3 +124,80 @@ deciding.
 
 This is a Manifest §6.3 decision on ratified core timing; it does not
 proceed without him.
+
+---
+
+## The decision — RATIFIED by Francesco 2026-09-30 ("Ok T506")
+
+**The 68000 is granted the first open slot at or after its request, whatever
+its parity; nothing else in the priority order changes.** A slot is open
+when no other owner holds it in that colour clock: not a REFRESH slot, not a
+fixed channel's transfer, not a bitplane cell, not the Copper's, not the
+blitter's. F-6 and H-3 are re-read as the allocation of the uncontended
+machine; ADR-0036 A2's released cycle (C-BL22) becomes a special case. There
+is no separate ADR text, at his choice (as for R0504 and R0505): ADR-0015 D4
+carries a dated amendment note pointing here, ADR-0036 and ADR-0024 carry the
+consequential notes. In the same message he placed the fingers artefact: *"le
+Dita sono proprio quelle dei primi frame"* — the very first frames of the
+first dancer scene, carried below as the next finding.
+
+## Gate 1 — specification
+
+The rule has no new state and one predicate. Its specification is the
+existing suites, re-derived: every assertion that counted a parity wait
+now counts what the slot's owner costs, and its message says which owner.
+The mechanical record — every old number beside its new one — is
+`docs/fallout_rederivation.md` (`git diff -U0` of the eleven test files at
+Gate 4). The Denise golden traces, frozen outputs of CPU-timed runs, are
+regenerated from this engine and re-frozen as its baseline.
+
+## Gate 3 — implementation (done)
+
+`src/machine/am_bus.c`, `cpu_slot_is_eligible`: the parity test
+(`AM_SLOT_CPU_ELIGIBLE(hpos) || blitter_released`) is replaced by an
+ownership test — REFRESH class denied, a fixed channel's transfer in this
+clock denied (`am_chipset_fixed_slot_taken`, new inline in
+`include/aminds/am_chipset.h` reading `dma_slot_taken`), then the existing
+bitplane/Copper/blitter claim tests. In the denial loop every denial is
+recorded as `steal_wait`; `waits` (H-3's mis-phase) no longer occurs.
+Nothing else in `src/`.
+
+## Gate 4 — host
+
+| | |
+|---|---|
+| host `verify` (Release) | **rc 0, 29,677 `[PASS]`, 0 `[FAIL]`** — `logs/r0506_verify.log`, summary in `docs/evidence/verify_summary.md` |
+| assertions re-derived | **25 `CHECK` lines in 11 files** plus two helpers (`a1_slot_wait`, `slot_wait_after_anchor`) that now return 0 — Gate 0 had counted 38 failing checks in 13 suites under the *experiment*; the ratified rule still denies REFRESH and fixed-channel slots, and `test_timing_master_clock` and `test_machine_stepping` pass unchanged under it |
+| goldens | 5 regenerated: `denise_state_hires0/1`, `denise_trace_busy/busyreal/rulez` (the others regenerate byte-identical) |
+| the demo vs vAmiga | measured at Gate 0 under the same rule: L1 handler 1.39 frames, 50 steps / 100 frames, end screen at frame **12,750** — vAmiga's frame |
+| cross build `r0506-bench` | rc 0, `kernel8.img` 872,100 B, boot-image check **40/0** (`logs/r0506_boot_check.log`) |
+
+The new numbers, by suite (old → new):
+
+- `test_machine_timed_bus`: a NOP after an odd boundary 3 → **2** CCK; the boundary stays odd; a 32-bit access from an odd slot **4** CCK.
+- `test_memory_map`, `test_esync_access`: chip access from an odd slot 3 → **2** CCK, `waits` 0 (the custom-register probe in `test_memory_map` now parks itself on an even slot first, since the machine no longer does).
+- `test_iack_esync`, `test_machine_boundary_poll`: ADR-0024 A1's "+ slot wait 1" → **0**; entry 20 + dur from either parity; the vector read's premise is an odd anchor, not a wait.
+- `test_agnus_skeleton`: beam reads compose at the slot of grant; slot 227 is reachable through the bus.
+- `test_bitplane_dma`: a request on a stolen even cell (cell 2, plane 6, BPU=6) waits **2** (cell 3 is plane 2's, cell 4 opens), `steal_wait` 2 / `waits` 0; the control moved from cell 1 — plane 4's in a BPU=4 line, a theft — to an open odd slot three CCK before DDFSTRT: **0** waits.
+- `test_blitter`: BLTPRI=1, 7 CCK, `steal_wait` 7 / `waits` 0; BLTPRI=0, `steal_wait` 3 / `waits` 0.
+- `test_copper`: inside a MOVE run the 68000 is **no longer starved** — spent 0, no wait (the run holds the even slots; the odd ones are open). This is the mechanism of the demo's 8 %.
+- `test_blitter_nasty_unit` (R0496's own file, amended where the assertions live): 3/0, 3/0, 4/0, 3/0; case 6 spent 0 at $41.
+- `test_bus_trace`: no parity wait record.
+
+## Gate 4 — the board (Francesco)
+
+`r0506-bench` (`NEXT_BENCH_SITTING.md`). What the rule predicts, by eye and
+by clock: the end screen **within a second or two of the music's end**
+(≈ 3 min 35 s from the dragon), no dancer after the music; the yellow
+screen at t ≈ 170–175 s about **half as long** as at `r0505-bench`; the
+`ratio` column lower through the dancer scenes. The fingers of the first
+frames are the next finding, not this release's: a photograph or Amiberry
+capture of those first frames, if he can take one, is the input that
+finding needs.
+
+## Gate 5 — pending the board
+
+Freeze on his reading, as R0504 and R0505 did. Known limitation carried:
+the fingers artefact in the first frames of the first dancer scene, and the
+top-of-screen artefacts at t ≈ 170–175 s, both to be examined with the
+timeline now aligned to vAmiga's.

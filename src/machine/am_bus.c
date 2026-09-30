@@ -308,9 +308,31 @@ static int cpu_slot_is_eligible(const am_bus_t *bus)
      * odd slot stays the grid's: F-6 and H-3 are untouched for the
      * uncontended machine.
      */
-    if (!AM_SLOT_CPU_ELIGIBLE(bus->timing->hpos)
-            && !am_chipset_blitter_released(bus->chipset)) {
-        return 0;
+    /*
+     * R0506 (ratified by Francesco 2026-09-30, in the release document):
+     * THE 68000 IS GRANTED THE FIRST OPEN SLOT AT OR AFTER ITS REQUEST,
+     * WHATEVER ITS PARITY. F-6's "even-numbered cycles" and H-3's one-CCK
+     * mis-phase wait describe the allocation of the uncontended machine
+     * (node012B, Figure 6-10), not a lock: when the even slot is taken and
+     * the odd one is open, Agnus grants the odd one (WinUAE 975a167c
+     * custom.cpp:16079 dma_cycle; vAmiga 7ae95310 Agnus.cpp:489). The
+     * released-cycle rule of ADR-0036 A2 (C-BL22) is now a special case
+     * of this one. What still denies the 68000 is the slot's OWNER: a
+     * REFRESH slot, a fixed channel's transfer (dma_slot_taken), a
+     * bitplane cell, the Copper, the blitter - the priority order below,
+     * unchanged. State of the Art's Copper MOVE runs took every even slot
+     * of a line and, under the old reading, the 68000 with them.
+     */
+    {
+        am_slot_class_t cls = AM_SLOT_CLASS_FREE;
+
+        if (am_chipset_slot_class(bus->timing->hpos, &cls) != AM_OK
+                || cls == AM_SLOT_CLASS_REFRESH) {
+            return 0;
+        }
+        if (am_chipset_fixed_slot_taken(bus->chipset)) {
+            return 0;
+        }
     }
     /*
      * R0410 (ADR-0026 Decision 3) - THE ARBITER'S FIRST REAL COMPETITOR.
@@ -590,7 +612,7 @@ am_status_t am_bus_cpu_cycle(am_bus_t *bus, uint32_t address,
              * needs one; a step budget would be a debug aid, never
              * semantics.
              */
-            if (AM_SLOT_CPU_ELIGIBLE(bus->timing->hpos)) {
+            if (1) {            /* R0506: every denial is a slot another owner holds - `waits` (H-3's mis-phase) no longer occurs */
                 steal_wait++;   /* the slot was the CPU's; Agnus took it -
                                  * a bitplane cell, the Copper (R0411) or
                                  * the blitter (R0426) */

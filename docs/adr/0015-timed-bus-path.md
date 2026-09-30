@@ -260,6 +260,30 @@ relationships), 6.4, 6.5, 7.2, 7.3.
    > clock. The inline note at clause (3) says the same; the deviation from
    > F-6 and its trigger are recorded in ADR-0036 D10 (C-BL22).**
 
+   > **AMENDED IN PLACE by R0506 (RATIFIED by Francesco 2026-09-30, *"Ok
+   > T506"*, recorded in the release document
+   > `releases/R0506_CPU_Slot_Parity/R0506_CPU_Slot_Parity.md` — no separate
+   > ADR text, at his choice) — clause (3) is rewritten: **a slot is
+   > CPU-eligible iff no other owner holds it in that colour clock** — not a
+   > REFRESH slot, not a fixed channel's transfer (`dma_slot_taken`), not a
+   > bitplane cell, not the Copper's, not the blitter's — **whatever its
+   > parity**. The 68000 is granted the first open slot at or after its
+   > request. F-6's "even-numbered cycles" and H-3's one-CCK mis-phase wait
+   > are re-read as the allocation of the UNCONTENDED machine (node012B,
+   > Figure 6-10: alternate slots because a word cycle spans two), not as a
+   > lock on parity; when the even slot is taken and the odd one is open,
+   > Agnus grants the odd one (cross-checks: WinUAE 975a167c
+   > `custom.cpp:16079` `dma_cycle`; vAmiga 7ae95310 `Agnus.cpp:489`
+   > `executeUntilBusIsFree`). ADR-0036 A2's released-cycle rule (C-BL22)
+   > becomes a special case of this clause. Consequences recorded there: the
+   > trace's `waits` counter is structurally 0 (every denial is theft); a
+   > mis-phased access on an open bus now costs 2 CCK, not 3; ADR-0024
+   > A1.2.3's "+ slot wait 1" is 0; the priority order and the boundary
+   > convention above are unchanged. Trigger that would reopen it: a
+   > primary-source statement that Agnus withholds an open odd slot from the
+   > 68000, or a board measurement of *State of the Art*'s dragon-to-end
+   > time nearer 3:55 than 3:35.**
+
    > **AMENDED IN PLACE by R0431 (ADR-0040 D3, RATIFIED WITH CONDITIONS
    > 2026-09-04) — the order gains a step (0), and this Decision's own
    > words "in this order and no other" are why the amendment is named

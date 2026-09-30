@@ -187,9 +187,12 @@ static uint64_t a1_iack_dur(uint64_t cck)
 
 static uint64_t a1_slot_wait(uint16_t boundary_hpos, uint64_t dur)
 {
-    uint64_t anchor_hpos = ((uint64_t)boundary_hpos + dur) % AM_TIMING_LINE_CCK_SHORT;
-
-    return (anchor_hpos & 1u) != 0u ? 1u : 0u;
+    /* R0506 (ratified 2026-09-30): the 68000 takes the first open slot of
+     * either parity, so an uncontended vector read after an odd anchor
+     * waits nothing. H-3's one-CCK term is retired; the rule's shape is
+     * kept so the derivation reads as ADR-0024 A1.2.3 wrote it. */
+    (void)boundary_hpos; (void)dur;
+    return 0u;
 }
 
 static uint64_t a1_entry_cck(uint64_t boundary_cck, uint16_t boundary_hpos)
@@ -579,7 +582,7 @@ static void test_a_taken_interrupt_is_the_whole_step(void)
           "whose excess composes on top of the cell) and H-6 is repaid");
     CHECK(m.timing.cck == before + a1_entry_cck(before, before_hpos),
           "*** the clause-(ii) step charged 20 + dur + slot wait CCK, computed from the boundary "
-          "by the rule (ADR-0024 A1.2.3; here 20 + 7 + 1 = 28): the documented 22 CCK - 44 "
+          "by the rule (ADR-0024 A1.2.3; here 20 + 7 + 0 = 27, R0506 having retired the slot wait): the documented 22 CCK - 44 "
           "clock periods at ADR-0013 Decision 1's 2 clocks per colour clock - charged in full "
           "through the SAME am_bus_instruction_boundary clause (iii) uses, with the "
           "acknowledge's E wait and the vector read's parity CCK ON TOP: one charging path, "
@@ -615,7 +618,7 @@ static void test_a_taken_interrupt_is_the_whole_step(void)
     CHECK(am_bus_settle(&probe.bus, &probe.memory) == AM_OK, "settling the last grant's own debt returns AM_OK");
     CHECK(probe.timing.cck == probe_before + a1_entry_real_bus_cck(probe_before, probe_before_hpos),
           "those six cycles cost, in REAL bus time, their nominal 12 CCK plus the "
-          "acknowledge's E wait (dur - 2) plus the vector read's parity CCK - computed from the "
+          "acknowledge's E wait (dur - 2) and no parity CCK (R0506) - computed from the "
           "boundary by the rule (here 12 + 5 + 1 = 18); the boundary remainder is computed from "
           "the NOMINAL time, 22 - 12 = 10 CCK (ADR-0024 D4)");
     CHECK(X_C7_TOTAL_CCK - ENTRY_GRANTED_CCK == ENTRY_REMAINDER_CCK,
@@ -890,7 +893,7 @@ static void test_level_7_is_edge_triggered_and_does_not_retrigger(void)
           "through the machine step rather than only through a direct primitive call");
     CHECK(m.timing.cck == chain,
           "and the entry charged 20 + dur + slot wait CCK, from the rule (R0451, ADR-0024 A1; "
-          "here 20 + 5 + 1 = 26, where R0353 charged X-C7's 22)");
+          "here 20 + 5 + 0 = 25 under R0506, where R0353 charged X-C7's 22)");
     CHECK(m.bus.prev_ipl == 7u, "the bus's sample history now holds 7");
 
     /* HELD at 7: NOT retriggered, three steps running. */
@@ -947,7 +950,7 @@ static void test_levels_one_to_six_are_level_sensitive(void)
     CHECK(am_machine_step(&m) == AM_OK, "the first step with level 6 held returns AM_OK");
     CHECK(m.cpu.pc == HANDLER_BASE && m.timing.cck == chain,
           "level 6 above a zero mask is taken - the entry is the whole step, charged "
-          "20 + dur + slot wait from the rule (R0451, ADR-0024 A1; here 20 + 7 + 1 = 28)");
+          "20 + dur + slot wait from the rule (R0451, ADR-0024 A1; here 20 + 7 + 0 = 27, R0506)");
     CHECK(mask_of(&m) == 6u,
           "the mask is now 6, so the SAME held level 6 is inhibited by the CPU's own rule");
 

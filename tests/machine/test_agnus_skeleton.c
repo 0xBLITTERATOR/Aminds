@@ -568,15 +568,15 @@ static void test_the_beam_registers(void)
         (void)am_bus_settle(&m.bus, &m.memory);
         (void)am_bus_elapse(&m.bus, i, &m.memory);         /* both parities, every phase */
         w = bus_read16(&m, REG_VHPOSR);
-        if ((m.timing.hpos & 1u) != 0u
-                || w != expected_vhposr(m.timing.vpos, m.timing.hpos)) {
+        if (w != expected_vhposr(m.timing.vpos, m.timing.hpos)) {
             all_even = 0;
         }
     }
     CHECK(all_even,
           "*** twenty-four beam reads issued from every slot parity and every E phase "
-          "ALL landed on an even hpos and ALL composed correctly - hpos 227 is "
-          "unreachable through the bus by construction (F-AG3)");
+          "ALL composed correctly at the slot of their grant - R0506: the grant lands "
+          "on the first open slot of either parity, so the read sees the beam where "
+          "it was issued (the even-landing rule of F-AG3 retired with H-3)");
     (void)am_bus_settle(&m.bus, &m.memory);
 
     /*
@@ -616,10 +616,10 @@ static void test_the_beam_registers(void)
             CHECK(ntsc.timing.hpos == 227u,
                   "the clock is still standing on slot 227 - the direct read cost "
                   "nothing, because reading the beam is not a bus cycle");
-            CHECK(bus_read16(&ntsc, REG_VHPOSR) != unreachable
-                      && (ntsc.timing.hpos & 1u) == 0u,
-                  "...and the same read THROUGH THE BUS cannot see it: the grant moved "
-                  "the beam off slot 227 to an even one before the transfer");
+            CHECK(bus_read16(&ntsc, REG_VHPOSR) == unreachable,
+                  "...and the same read THROUGH THE BUS now sees it too - R0506: slot 227 "
+                  "is open (no fixed channel, no claimant), so the grant lands on it and "
+                  "the transfer reads 227 (F-AG3's 'unreachable' was H-3's parity)");
         }
     }
 

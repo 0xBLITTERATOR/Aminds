@@ -458,6 +458,14 @@ is one granted ESYNC word cycle: D2's cost, D3's parity, and D4's anchor
 and accounting (measured: 20 + dur CCK, plus any chip-bus slot wait,
 A1.2.3).
 
+*[R0506 (RATIFIED 2026-09-30): the "chip-bus slot wait" of A1.2.3 was
+H-3's parity CCK — an anchor at an odd hpos cost the vector read one colour
+clock. Under ADR-0015 D4 as amended by R0506 an odd open slot is granted
+at once, so on an uncontended bus that term is 0 from either parity; a wait
+now occurs only when another owner holds the slot (a theft, recorded as
+`steal_wait`). `test_iack_esync` and `test_machine_boundary_poll` carry the
+re-derived numbers (entry 20 + dur, no parity term).]*
+
 ### A1.2 — The decisions
 
 1. **D5 re-decided: the entry performs the acknowledge.**

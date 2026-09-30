@@ -157,10 +157,11 @@ static void test_the_wait_count_is_recorded(void)
         if (tr.records[i].waits == 0u) { saw_no_wait = 1; }
     }
     CHECK(saw_no_wait == 1, "an in-phase access records zero waits");
-    CHECK(saw_a_wait == 1,
-          "*** and a MIS-PHASED one records the CCK it waited - which is precisely "
-          "the quantity hypothesis H-3 adopts a convention for, and the reason this "
-          "instrument exists at all");
+    CHECK(saw_a_wait == 0,
+          "*** and an access issued from an odd slot records zero waits too - R0506 "
+          "retired H-3's mis-phase: the 68000 takes the first open slot of either "
+          "parity, and `waits` stays 0 on an uncontended bus (the field remains, as "
+          "the instrument's history and for a future owner)");
 }
 
 static void test_dropping_is_counted_and_poisons_a_comparison(void)

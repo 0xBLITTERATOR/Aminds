@@ -422,11 +422,11 @@ static void test_bsr_charges_nine_and_the_next_step_pays_the_parity_wait(void)
      * cost is 2 - ADR-0013 clause (iii), "bus waits included".
      */
     CHECK(am_machine_step(&m) == AM_OK, "the following NOP step returns AM_OK");
-    CHECK(m.timing.cck == RESET_END_CCK + 9u + 3u,
-          "the NOP after a mis-phased boundary charges 3 CCK - one parity-denial CCK plus "
-          "its own 2 - which is H-3's wait, and NOT part of any documented figure");
-    CHECK((m.timing.hpos & 1u) == 0u,
-          "the denial re-phased the machine: the boundary is even again");
+    CHECK(m.timing.cck == RESET_END_CCK + 9u + 2u,
+          "the NOP after an odd-slot boundary charges its documented 2 CCK - R0506: no "
+          "parity denial, the 68000 is granted the odd slot it stands on");
+    CHECK((m.timing.hpos & 1u) != 0u,
+          "no denial, no re-phasing: the boundary stays odd (R0506)");
 }
 
 /* --- 5. A 32-bit access is two word cycles, low address first ------------ */
@@ -469,9 +469,9 @@ static void test_a_32_bit_access_is_two_word_cycles_low_address_first(void)
     CHECK(am_memory_read32(&m.memory, 0x00000200u, &value) == AM_OK,
           "a mis-phased timed 32-bit read returns AM_OK");
     CHECK(am_bus_settle(&m.bus, &m.memory) == AM_OK, "settling returns AM_OK");
-    CHECK(m.timing.cck == before + 5u,
-          "a mis-phased 32-bit access costs 5 CCK - ONE denial plus two 2-CCK cycles: the "
-          "second cycle inherits the corrected phase and waits for nothing");
+    CHECK(m.timing.cck == before + 4u,
+          "a 32-bit access from an odd slot costs 4 CCK - two 2-CCK cycles and no denial "
+          "(R0506); each cycle is still tested for eligibility separately");
 
     /*
      * Part C - the ORDER, and Alternative C2 itself.

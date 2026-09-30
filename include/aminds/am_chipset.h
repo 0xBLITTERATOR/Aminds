@@ -3111,6 +3111,14 @@ static inline int am_chipset_copper_claims(const am_chipset_t *chipset)
  * `chipset` must be non-NULL - the bus's own wire, established at
  * am_bus_init.
  */
+/* R0506: a fixed channel's transfer in this colour clock (refresh is a
+ * class, tested by the bus through am_chipset_slot_class). The bus reads
+ * the fact the tick recorded, as it reads the three claims below. */
+static inline int am_chipset_fixed_slot_taken(const am_chipset_t *chipset)
+{
+    return chipset->dma_slot_taken != 0u;
+}
+
 static inline int am_chipset_blitter_claims(const am_chipset_t *chipset)
 {
     return chipset->blt_claimed != 0u;

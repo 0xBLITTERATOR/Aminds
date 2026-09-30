@@ -1657,14 +1657,14 @@ static void test_group9_priority_and_determinism(void)
         before = g_m.timing.cck;
         st = am_memory_read16(&g_m.memory, CHIP_PROBE, &probe);
         spent = g_m.timing.cck - before;
-        CHECK(st == AM_OK && spent == 21u,
-              "*** THE 68000 IS TOTALLY STARVED FOR THE MOVE RUN'S DURATION and is "
-              "granted the moment the list reaches its WAIT: 21 colour clocks denied, "
-              "not one of them an even slot the Copper left free. R0410's bounded-"
-              "denial guarantee is RETIRED by this release and this is what replaces "
-              "it - F-CP8's \"steals memory cycles from ... the 680x0\", modelled");
-        CHECK(tr.count == 1u && rec[0].steal_wait == 10u && rec[0].waits == 11u,
-              "*** and the trace still DISCRIMINATES: ten thefts (the Copper's ten "
+        CHECK(st == AM_OK && spent == 0u,
+              "*** R0506: THE 68000 IS NOT STARVED BY A MOVE RUN - the Copper takes the "
+              "even slots (F-CP8's theft, still modelled) and the 68000 is granted the "
+              "odd slot it stands on, at once. Under the retired even-only rule this "
+              "access waited 21 colour clocks; State of the Art's dancers were drawn at "
+              "half speed by exactly that difference");
+        CHECK(tr.count == 1u && rec[0].steal_wait == 0u && rec[0].waits == 0u,
+              "*** and the trace records neither theft nor wait (R0506). Before it: ten thefts (the Copper's ten "
               "claimed even slots) and eleven mis-phases - `steal_wait` widened to "
               "cover either Agnus claimant, H-3's own observable untouched, the record "
               "still 24 bytes and per-thief attribution deferred");

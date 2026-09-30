@@ -169,9 +169,10 @@ int main(void)
               "*** 1. refused $40, waited $41, refused $42, GRANTED the released ODD $43: "
               "three colour clocks - node012B's \"three consecutive memory cycles\" at "
               "its own unit, \"approximately 280 ns\" (D7-A2.1, A2.3)");
-        CHECK(tr.count == 1u && rec[0].steal_wait == 2u && rec[0].waits == 1u,
-              "...two thefts and one mis-phase in the trace record - the instrument's "
-              "fields keep their meanings (A2.2's `waits`/`steal_wait` clause)");
+        CHECK(tr.count == 1u && rec[0].steal_wait == 3u && rec[0].waits == 0u,
+              "...three thefts in the trace record - R0506: the blit holds $41 too "
+              "(C-BL1, every step a slot), so the odd clock is a theft, not H-3's "
+              "mis-phase; `waits` is retired to 0");
         CHECK(g_m.chipset.blt_released != 0u && g_m.chipset.blt_claimed == 0u
                   && g_m.chipset.blt_deny_count == 0u,
               "...`blt_released` is set in the granted clock, the blitter claimed "
@@ -189,8 +190,8 @@ int main(void)
         CHECK(spent == 3u && g_m.timing.hpos == 0x0044u,
               "*** 2. waited $41, refused $42, waited $43, GRANTED the released $44 - "
               "three colour clocks again; the waited odd slots count (D7-A2.1)");
-        CHECK(tr.count == 1u && rec[0].steal_wait == 1u && rec[0].waits == 2u,
-              "...one theft and two mis-phases");
+        CHECK(tr.count == 1u && rec[0].steal_wait == 3u && rec[0].waits == 0u,
+              "...three thefts (R0506: $41 and $43 are the blit's, not mis-phases)");
     }
 
     /* ---- 3. the released slot must be OPEN: a sprite owns $15 */
@@ -223,8 +224,9 @@ int main(void)
                   "but $15 is the sprite's (a transfer happens in it, `dma_slot_taken`): "
                   "NOT open, the count HOLDS, and the release lands on $16 - four colour "
                   "clocks, one more than the open case (D7-A2.2: \"the next OPEN slot\")");
-            CHECK(tr.count == 1u && rec[0].steal_wait == 2u && rec[0].waits == 2u,
-                  "...two thefts ($12, $14) and two mis-phases ($13, $15)");
+            CHECK(tr.count == 1u && rec[0].steal_wait == 4u && rec[0].waits == 0u,
+                  "...four thefts ($12, $14 the blit's; $13 the blit's idle slot; $15 the "
+                  "sprite's) - R0506: every denial is a held slot");
             CHECK(g_m.chipset.spr_pos[0] == 0x2A00u,
                   "...and the sprite's own fetch at $15 happened - the sprite outranks "
                   "both the blitter and the 68000 (node012B)");
@@ -248,8 +250,8 @@ int main(void)
               "*** 4. the second access pays its two clocks of debt and then waits its "
               "OWN three ($45, $46, $47), granted $48 - the count reset at the first "
               "grant; a stale count would have released the very next open slot");
-        CHECK(tr.count == 1u && rec[0].steal_wait == 1u && rec[0].waits == 2u,
-              "...one theft and two mis-phases in the second record");
+        CHECK(tr.count == 1u && rec[0].steal_wait == 3u && rec[0].waits == 0u,
+              "...three thefts in the second record (R0506)");
     }
 
     /* ---- 5. BLTPRI = 1 untouched */
@@ -272,11 +274,11 @@ int main(void)
         chip_write(&g_m, AM_CHIPSET_CUSTOM_DMACON, (uint16_t)(DMACON_SET | DMACON_DMAEN));
         if (drive_to_hpos(&g_m, 0x0041u)) {
             spent = timed_read(&g_m, rec, &tr);
-            CHECK(spent == 1u && g_m.timing.hpos == 0x0042u && g_m.chipset.blt_released == 0u,
-                  "*** 6. no blit, request at the odd $41: one mis-phase, granted the even "
-                  "$42 - F-6 unchanged for the uncontended machine; nothing released");
-            CHECK(tr.count == 1u && rec[0].steal_wait == 0u && rec[0].waits == 1u,
-                  "...no theft, one mis-phase");
+            CHECK(spent == 0u && g_m.timing.hpos == 0x0041u && g_m.chipset.blt_released == 0u,
+                  "*** 6. no blit, request at the odd $41: granted at once on $41 - R0506: "
+                  "the first open slot of either parity; nothing released, nothing waited");
+            CHECK(tr.count == 1u && rec[0].steal_wait == 0u && rec[0].waits == 0u,
+                  "...no theft, no wait");
         } else {
             CHECK(0, "the machine reached $41");
         }

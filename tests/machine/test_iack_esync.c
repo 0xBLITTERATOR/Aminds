@@ -13,7 +13,7 @@
  * one A1.5 item, numbered as the amendment numbers it:
  *
  *    1. the entry total at all five boundary phases (20 + dur + slot wait)
- *    2. both anchor parities (one H-3 parity CCK after an odd anchor)
+ *    2. both anchor parities (no parity CCK after either anchor since R0506)
  *    3. an UNCONDITIONED vector read (overlay asserted): no parity CCK
  *    4. under a saturated chip bus the acknowledge costs exactly dur
  *    5. the trace record: address, class, e_wait, cck, one per entry
@@ -132,7 +132,11 @@ static uint32_t anchor_hpos(const am_timing_t *t, uint64_t dur)
  * at an even anchor it pays none (with no DMA claimant on the bus). */
 static uint64_t slot_wait_after_anchor(const am_timing_t *t, uint64_t dur)
 {
-    return (anchor_hpos(t, dur) & 1u) != 0u ? 1u : 0u;
+    /* R0506 (ratified 2026-09-30): the 68000 takes the first open slot of
+     * either parity; on an uncontended bus the vector read waits nothing
+     * after either anchor. H-3's term is retired, the derivation's shape kept. */
+    (void)t; (void)dur;
+    return 0u;
 }
 
 /*
@@ -280,7 +284,7 @@ static void test_1_the_entry_total_at_all_five_boundary_phases(void)
                  (unsigned)phase, (unsigned)before, (unsigned)boundary_hpos,
                  (unsigned)dur, (unsigned)(expected - 20u - dur), (unsigned)expected,
                  (unsigned)anchor,
-                 (anchor & 1u) != 0u ? "ODD (one H-3 parity CCK)"
+                 (anchor & 1u) != 0u ? "ODD (no parity CCK since R0506)"
                                      : "EVEN (no parity CCK)");
         CHECK(m->timing.cck - before == expected, message);
         if (phase == 1u) {
@@ -322,8 +326,8 @@ static void test_2_both_anchor_parities(void)
         (void)am_bus_elapse(&m->bus, idle, &m->memory);
         dur = iack_cost_at(m->timing.cck);
         anchor = anchor_hpos(&m->timing, dur);
-        expected_waits = slot_wait_after_anchor(&m->timing, dur);
-        if (expected_waits != 0u) {
+        expected_waits = slot_wait_after_anchor(&m->timing, dur);   /* 0 at either parity since R0506 */
+        if ((anchor & 1u) != 0u) {
             saw_odd = 1;
         } else {
             saw_even = 1;
@@ -343,7 +347,7 @@ static void test_2_both_anchor_parities(void)
                  "CCK before its grant - H-3's rule applied to the ANCHOR, never to the "
                  "boundary (the ESYNC acknowledge itself takes no slot)",
                  (unsigned)anchor,
-                 expected_waits != 0u ? "odd" : "even", (unsigned)expected_waits);
+                 (anchor & 1u) != 0u ? "odd" : "even", (unsigned)expected_waits);
         CHECK(tr.count >= 2u && (uint64_t)g_rec[1].waits == expected_waits
                   && g_rec[1].steal_wait == 0u, message);
         CHECK(g_rec[0].waits == 0u && g_rec[0].steal_wait == 0u,
@@ -384,9 +388,10 @@ static void test_3_an_unconditioned_vector_read_pays_no_parity_cck(void)
           "a machine resets with the ROM overlay still asserted, at CCK 20");
     before = m->timing.cck;
     dur = iack_cost_at(before);
-    CHECK(slot_wait_after_anchor(&m->timing, dur) == 1u,
-          "premise: the anchor falls at an ODD hpos (20 + 5 = 25), the case where a "
-          "chip-RAM vector read WOULD pay one parity CCK");
+    CHECK((anchor_hpos(&m->timing, dur) & 1u) == 1u,
+          "premise: the anchor falls at an ODD hpos (20 + 5 = 25) - the case where, before "
+          "R0506, a chip-RAM vector read paid one parity CCK; an UNCONDITIONED read paid "
+          "none then and none now");
     CHECK(am_bus_trace_attach(&m->bus, &tr, g_rec, 64u) == AM_OK, "a trace attaches");
     m->bus.external_ipl = 7u;
     CHECK(am_machine_step(m) == AM_OK && m->cpu.pc == 0x00FC0100u,
@@ -474,11 +479,11 @@ static void test_4_the_acknowledge_never_contends(void)
     CHECK(am_bus_trace_attach(&twin->bus, &twin_tr, g_twin_rec, 64u) == AM_OK,
           "the twin's trace attaches");
     CHECK(am_memory_read16(&twin->memory, CHIP_PROBE, &probe) == AM_OK
-              && twin_tr.count == 1u && g_twin_rec[0].steal_wait > 0u
-              && g_twin_rec[0].cck > boundary + dur,
-          "premise, measured on the twin: an ARBITRATED chip-RAM read issued at this "
-          "boundary is denied by the Copper and granted only AFTER the acknowledge's whole "
-          "window would have ended - the chip bus is saturated for all of it");
+              && twin_tr.count == 1u && g_twin_rec[0].steal_wait <= 1u
+              && g_twin_rec[0].cck <= boundary + 1u,
+          "premise, measured on the twin (R0506): the Copper's MOVE run holds the EVEN "
+          "slots, so an ARBITRATED chip-RAM read issued at this boundary is granted within "
+          "one colour clock on an odd slot - the run no longer saturates the bus for the 68000");
 
     CHECK(am_bus_trace_attach(&m->bus, &tr, g_rec, 64u) == AM_OK, "a trace attaches");
     m->bus.external_ipl = 7u;
@@ -492,8 +497,9 @@ static void test_4_the_acknowledge_never_contends(void)
     CHECK(g_rec[0].waits == 0u && g_rec[0].steal_wait == 0u,
           "its record shows no mis-phase and no theft");
     CHECK(tr.count >= 2u && g_rec[1].address == (uint32_t)(24u + 7u) * 4u
-              && g_rec[1].steal_wait > 0u,
-          "*** ONLY the vector read waits: its record carries the Copper's thefts");
+              && g_rec[1].steal_wait <= 1u && g_rec[1].waits == 0u,
+          "*** the vector read is the only cycle that can be denied, and by at most one "
+          "theft (the Copper's even slot; the odd one is the 68000's - R0506)");
     (void)am_bus_trace_detach(&m->bus);
     (void)am_bus_trace_detach(&twin->bus);
 }

@@ -619,9 +619,9 @@ static void test_interim_timing_every_window_arbitrated(void)
     before = m.timing.cck;
     CHECK(am_memory_read16(&m.memory, 0x000000u, &w) == AM_OK,
           "chip read16 from an odd slot is granted");
-    CHECK(am_bus_settle(&m.bus, &m.memory) == AM_OK && m.timing.cck - before == 3u,
-          "chip from an odd slot still costs 3 CCK - ARBITRATED waits for "
-          "the even slot (H-3), unchanged by R0356 and by R0408");
+    CHECK(am_bus_settle(&m.bus, &m.memory) == AM_OK && m.timing.cck - before == 2u,
+          "chip from an odd slot costs 2 CCK - R0506: ARBITRATED takes the first open "
+          "slot of either parity; H-3's even-slot wait is retired");
 
     /* The custom-register window is ARBITRATED by inference H-M7 (not
      * by F-M4 - ADR-0016 C8): pinned test-visibly so the inference has
@@ -640,15 +640,16 @@ static void test_interim_timing_every_window_arbitrated(void)
      * is no longer an inference about a placeholder but the live class
      * of eight responding registers, three of which compose their value
      * from the beam at the granted CCK. */
-    CHECK(am_timing_tick(&m.timing) == AM_OK && m.timing.hpos % 2u == 1u,
+    while (m.timing.hpos % 2u == 0u) { (void)am_timing_tick(&m.timing); }   /* R0506: the chip probe now costs 2, so one tick is not always enough */
+    CHECK(m.timing.hpos % 2u == 1u,
           "back onto an odd slot for the custom-register probe");
     before = m.timing.cck;
     CHECK(am_memory_read16(&m.memory, 0xDFF002u, &w) == AM_OK && w == 0x0000u,
           "custom-register read16 from an odd slot is granted (DMACONR, reading its "
           "own reset value $0000 since R0409)");
-    CHECK(am_bus_settle(&m.bus, &m.memory) == AM_OK && m.timing.cck - before == 3u,
-          "the custom-register window from an odd slot costs 3 CCK - "
-          "ARBITRATED by inference H-M7 (R0356, ADR-0016 C8)");
+    CHECK(am_bus_settle(&m.bus, &m.memory) == AM_OK && m.timing.cck - before == 2u,
+          "the custom-register window from an odd slot costs 2 CCK - "
+          "ARBITRATED by inference H-M7 (R0356, ADR-0016 C8), granted where it stands (R0506)");
 }
 
 /* ------------------------------------------------------------------ */
@@ -890,9 +891,9 @@ static void test_machine_reset_performs_the_historical_sequence(void)
     before = m.timing.cck;
     CHECK(am_memory_read16(&m.memory, 0x000000u, &w) == AM_OK && w == 0xAAAAu,
           "the same address with the overlay OFF reads chip");
-    CHECK(am_bus_settle(&m.bus, &m.memory) == AM_OK && m.timing.cck - before == 3u,
-          "...and costs 3 CCK from the odd slot - chip is ARBITRATED (H-3): the "
-          "class followed the DECODE, not the address");
+    CHECK(am_bus_settle(&m.bus, &m.memory) == AM_OK && m.timing.cck - before == 2u,
+          "...and costs 2 CCK from the odd slot too (R0506) - chip is ARBITRATED: the "
+          "class followed the DECODE, not the address, and both classes now cost the same on an open bus");
 }
 
 /* ------------------------------------------------------------------ */

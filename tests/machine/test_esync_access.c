@@ -638,9 +638,9 @@ static void test_the_other_classes_are_unchanged(void)
     before = m.timing.cck;
     CHECK(am_memory_read16(&m.memory, CHIP_PROBE, &word) == AM_OK,
           "a chip-RAM word read from an odd slot is granted");
-    CHECK(am_bus_settle(&m.bus, &m.memory) == AM_OK && m.timing.cck - before == 3u,
-          "chip RAM from an odd slot still costs 3 CCK - one H-3 parity denial plus "
-          "its own 2. The E clock does not reach the arbitrated world at all");
+    CHECK(am_bus_settle(&m.bus, &m.memory) == AM_OK && m.timing.cck - before == 2u,
+          "chip RAM from an odd slot costs 2 CCK - R0506: no parity denial, the odd "
+          "slot is open. The E clock does not reach the arbitrated world at all");
 
     CHECK(am_bus_cpu_cycle(&m.bus, CHIP_PROBE, 0, AM_BUS_WIDTH_WORD,
                            (am_bus_access_class_t)3, &m.memory) == AM_ERROR_INVALID_ARGUMENT,
@@ -769,11 +769,12 @@ static void test_the_trace_exposes_the_e_wait(void)
           "one manual tick lands the beam on an odd slot");
     CHECK(am_bus_cpu_cycle(&m.bus, CHIP_PROBE, 0, AM_BUS_WIDTH_WORD,
                            AM_BUS_ACCESS_ARBITRATED, &m.memory) == AM_OK,
-          "an ARBITRATED cycle from an odd slot is granted after one denial");
-    CHECK(tr.count == 2u && tr.records[1].waits == 1u
+          "an ARBITRATED cycle from an odd slot is granted at once (R0506)");
+    CHECK(tr.count == 2u && tr.records[1].waits == 0u
               && tr.records[1].e_wait == 0u,
-          "*** its record carries waits == 1 and e_wait == 0 - two different waits, "
-          "two different fields, neither borrowing the other's meaning");
+          "*** its record carries waits == 0 and e_wait == 0 - two different fields, "
+          "neither borrowing the other's meaning; R0506 retired the parity wait the "
+          "first used to show");
 
     /* And the comparison mode can SEE the new field: an instrument that
      * carries a quantity it cannot compare is the R0387 defect. */

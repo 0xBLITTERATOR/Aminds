@@ -1680,3 +1680,16 @@ V1 from A2.3 at gross outcome.]*
   blit now yields one slot in five instead of one in eight, so the demo's
   62 × 255 copy takes longer per frame — the host re-runs the blit-span
   probe on the merged code and R0496 records the spans.
+
+---
+
+*[R0506 (RATIFIED by Francesco 2026-09-30, recorded in
+`releases/R0506_CPU_Slot_Parity/R0506_CPU_Slot_Parity.md`): **C-BL22 is now
+a special case.** ADR-0015 D4 clause (3) grants the 68000 the first OPEN slot
+of either parity; a slot the blitter released under the nasty-off rule is
+open, so the 68000 takes it by the general clause, and `blt_released` is no
+longer consulted by the bus's eligibility predicate (the setter and the
+counter remain the blitter's own bookkeeping of D10). The R0496 cases that
+counted "grid waits" from an odd-slot request (E+1, E+2, E+3 → granted E+4)
+were re-derived in that release's own `tests/` — the request is granted at
+E when E is open; see `releases/R0506_CPU_Slot_Parity/docs/fallout_rederivation.md`.]*
