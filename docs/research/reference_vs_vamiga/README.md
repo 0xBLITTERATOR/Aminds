@@ -57,3 +57,34 @@ dumps cannot be aligned frame by frame).
 Method note: the vAmiga dumper gained a range mode (`lo-hi`) that turns
 warp off 40 frames before the range and writes every distinct texture by
 its own number; it is a scratchpad instrument, not repository code.
+
+### Correction, 2026-10-01 07:30
+
+The section above is superseded in two points. The fingers Francesco meant
+are in the demo's **opening hands scene** (frames ≈ 440–1290), not in the
+first dancer scene; and Amiberry's clean captures of that scene were taken
+with a faster CPU setting — **in cycle-exact 1× Amiberry draws the same comb
+of hand outlines the Reference draws**. The mechanism and the measurements
+are in `releases/R0507_Blitter_Idle_Cycles/`, closed at Gate 0 with no
+change. vAmiga, which never drops a step there, is the odd one out.
+
+## 2026-10-01 — *Capricorn One* re-measured on the R0506 engine
+
+Promised above ("to be re-measured once R0506 is decided"). Both machines
+sampled every 100 frames to 12,000 (the Reference's own frame count;
+vAmiga's texture number, which runs ≈ 22 behind its Agnus frame), scenes
+classified by colour signature:
+
+| scene change | Reference | vAmiga (texture) |
+|---|---|---|
+| title → dark | 300 | 200 |
+| dark → picture | 1000 | — (vAmiga's border is not black; same class) |
+| light scene starts | 2200 | 2100 |
+| light scene ends | 3500 | 3500 |
+| first red scene | 9000–9200 | 9000–9100 |
+| second red scene | 11400–11900 | 11300–11800 |
+
+Every boundary agrees within the 100-frame grid; the "few hundred frames
+in both directions" of 2026-09-30 is gone with the parity rule. *Capricorn
+One* is therefore in step with vAmiga over its whole run, as *State of the
+Art* is at its end frame.
