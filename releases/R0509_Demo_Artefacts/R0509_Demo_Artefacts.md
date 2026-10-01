@@ -73,3 +73,55 @@ Two readings remain, and only a capture decides between them:
 for each other scene he counts among the artefacts, one screenshot with
 its time, so that each can be taken apart the same way. The record stays
 at Gate 0 until then.
+
+---
+
+## Francesco's correction (2026-10-01, evening) and the Gate 0 conclusion
+
+*"Gli artefatti non sono le figure a dente di sega. Gli artefatti più evidenti
+sono linee orizzontali random o aree con evidente flickering, esempio tra i
+frame che presentano testo (tra 0:35 e 0:38, e tra 0:56 e 1:03); percepisco
+flickering anche su zone specifiche come nel primo quinto in alto del frame al
+minuto 2:42."* The sawtooth figures above are therefore not the complaint;
+they stay recorded (the demo's own `exg`, drawn alike by vAmiga) and the
+question of their look on Amiberry is withdrawn.
+
+**The named moments, on the host** (`golden/state_of_the_art/manifest.txt`,
+fields = board frames):
+
+| moment | fields | host: consecutive fields |
+|---|---|---|
+| 0:35–0:38, text screens | 1740–1900 | identical from 1740 to 1816 (one hash); then **49 consecutive distinct frames** 1817–1865 — a fade, each frame new, no A/B alternation; identical again after |
+| 0:56–1:03, text ("VOTE") screens | 2780–3160 | 262 consecutive distinct frames 2780–2857 — a progressive transition, no alternation |
+| 2:42, top fifth | 8080–8150 | 52 distinct of 71 — the part's animation, progressive |
+
+Nothing alternates and nothing is torn in the machine's own output: every
+field is a whole frame produced at VBLANK, and a static screen is one hash
+field after field. **The random horizontal lines and the zone flicker are
+not produced by the Reference machine. They are the board's presentation**,
+and both mechanisms are already written down as Platform Output conventions
+in ADR-0052:
+
+1. **The flip is not synchronised to the HDMI vertical blank.** The governor
+   presents at the Amiga field boundary with the "set virtual offset" mailbox
+   request (ADR-0052 D2); the ADR says: *"If vblank timing is not cheaply
+   available on the board, the flip is issued at the field boundary regardless
+   (own-the-scan-out tolerates residual tear by design) … only tear-freeness
+   is [affected], and that is a refinement, not the acceptance."* A flip that
+   lands mid-scan shows the old frame above a line and the new one below it,
+   at a height that drifts with the 50/60 Hz phase: **a random horizontal
+   line** on every frame whose content changed, invisible on a static screen
+   and conspicuous during a fade or where only one zone moves.
+2. **The 50-on-60 Hz cadence beat (M1).** `src/hal/rpi4/config.txt` pins no
+   HDMI mode, so the monitor's preferred mode (60 Hz) scans out 50 PAL fields a
+   second: some fields are shown twice, some once, a 10 Hz beat the ADR names
+   as *inherent* — perceived as flicker where consecutive fields differ.
+
+Amiberry has neither: its host presents whole frames at the display's own
+vertical sync. The Reference's output, as exported, is what Amiberry shows;
+the board's presentation of it is not.
+
+**Decision at Gate 0:** no machine defect; R0509 closes into **R0510**, a
+Platform Output release on the presentation path (below). The teeth of the
+blue-dancer scene are left as recorded; if Francesco ever sees them drawn
+differently on Amiberry, that reopens here.
