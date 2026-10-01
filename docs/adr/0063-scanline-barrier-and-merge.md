@@ -1,8 +1,11 @@
 # ADR-0063 — The scanline barrier and the merge: the line loop that replaces the colour-clock spine
 
 - **Status:** **PROPOSED 2026-10-01** (Scanline Skeleton milestone, R0516
-  Gate 0, decision 1 of 7). Awaiting a blind Gate 2 review and Francesco's
-  ratification (Manifest §6.3). Implements Manifest v2.0 §17.2–17.3, which
+  Gate 0, decision 1 of 7). **Blind Gate 2 attempt 1 (2026-10-01): FAIL** — eight blocking
+  findings, all accepted, recorded with their dispositions in
+  `releases/R0516_Skeleton_Gate0/docs/gate2_blind_review_1.md`; revision 2
+  follows, after Francesco's erratum on §17.3 (finding B7). Then a second
+  blind Gate 2 and his ratification (Manifest §6.3). Implements Manifest v2.0 §17.2–17.3, which
   he ratified on 2026-09-29; this ADR decides *how*, not *whether*.
 - **Scope:** the new machine in `src/machine`. The Frozen Reference
   (`reference/`, ADR-0015/0016/0036 and the other per-slot decisions,

@@ -1,8 +1,11 @@
 # ADR-0064 — The per-line DMA budget: slots as a budget, not an interleaving
 
 - **Status:** **PROPOSED 2026-10-01** (Scanline Skeleton milestone, R0516
-  Gate 0, decision 2 of 7). Awaiting a blind Gate 2 review and Francesco's
-  ratification (§6.3). Implements Manifest v2.0 §18.3 and §20.4.
+  Gate 0, decision 2 of 7). **Blind Gate 2 attempt 1 (2026-10-01): FAIL** — eight blocking
+  findings, all accepted, recorded with their dispositions in
+  `releases/R0516_Skeleton_Gate0/docs/gate2_blind_review_1.md`; revision 2
+  follows, after Francesco's erratum on §17.3 (finding B7). Then a second
+  blind Gate 2 and his ratification (§6.3). Implements Manifest v2.0 §18.3 and §20.4.
 - **Scope:** the new machine. The Reference's slot model (R0395's frozen
   grid classes, ADR-0016 C8, ADR-0026/0028/0036's claims) is **kept as
   the source of the counts** and not re-derived.
