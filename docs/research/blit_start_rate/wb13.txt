@@ -1,0 +1,25 @@
+frames     1-  250: blits      6  max/frame    2  max/line  2  lines>=2: 1
+frames   251-  500: blits     28  max/frame    2  max/line  1  lines>=2: 0
+frames   501-  750: blits    214  max/frame   25  max/line  2  lines>=2: 8
+frames   751- 1000: blits     70  max/frame   15  max/line  2  lines>=2: 2
+frames  1001- 1250: blits     40  max/frame   19  max/line  2  lines>=2: 2
+frames  1251- 1500: blits    820  max/frame   33  max/line  2  lines>=2: 134
+frames  1501- 1750: blits     64  max/frame    4  max/line  1  lines>=2: 0
+frames  1751- 2000: blits     63  max/frame   18  max/line  2  lines>=2: 1
+frames  2001- 2250: blits     78  max/frame    4  max/line  1  lines>=2: 0
+frames  2251- 2500: blits     45  max/frame    3  max/line  1  lines>=2: 0
+frames  2501- 2750: blits     38  max/frame    2  max/line  1  lines>=2: 0
+frames  2751- 3000: blits     66  max/frame   12  max/line  2  lines>=2: 1
+frames  3001- 3250: blits     80  max/frame   14  max/line  2  lines>=2: 3
+frames  3251- 3500: blits      8  max/frame    8  max/line  1  lines>=2: 0
+frames  3501- 3750: blits      0  max/frame    0  max/line  0  lines>=2: 0
+frames  3751- 4000: blits      0  max/frame    0  max/line  0  lines>=2: 0
+frames  4001- 4250: blits      0  max/frame    0  max/line  0  lines>=2: 0
+frames  4251- 4500: blits      0  max/frame    0  max/line  0  lines>=2: 0
+frames  4501- 4750: blits      0  max/frame    0  max/line  0  lines>=2: 0
+frames  4751- 5000: blits      0  max/frame    0  max/line  0  lines>=2: 0
+frames  5001- 5250: blits      0  max/frame    0  max/line  0  lines>=2: 0
+frames  5251- 5500: blits      0  max/frame    0  max/line  0  lines>=2: 0
+frames  5501- 5750: blits      0  max/frame    0  max/line  0  lines>=2: 0
+frames  5751- 6000: blits      0  max/frame    0  max/line  0  lines>=2: 0
+TOTAL blits 1620; max per frame 33 (frame 1278); max per scanline 2 (frame 205, vpos 28); trace dropped 0
