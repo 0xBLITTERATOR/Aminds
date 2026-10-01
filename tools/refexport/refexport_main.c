@@ -1,0 +1,23 @@
+/* refexport_main.c - command line of the exporter (R0508). */
+#include "refexport.h"
+#include <stdlib.h>
+#include <string.h>
+static void usage(void) {
+    fprintf(stderr, "usage: refexport --rom ROM [--adf ADF] --fields N [--title T] [--script S] [--stages F]\n"
+                    "                 [--frames DIR --every N] [--audio FILE] [--commit HASH] [--out MANIFEST]\n"); }
+int main(int argc, char **argv) {
+    rx_options_t o; FILE *out = stdout; int i; const char *outp = NULL; memset(&o, 0, sizeof o);
+    for (i = 1; i < argc; i++) {
+        const char *a = argv[i]; const char *v = (i + 1 < argc) ? argv[i + 1] : NULL;
+        if (!strcmp(a, "--rom") && v) o.rom_path = v; else if (!strcmp(a, "--adf") && v) o.adf_path = v;
+        else if (!strcmp(a, "--fields") && v) o.fields = (uint32_t)strtoul(v, 0, 10); else if (!strcmp(a, "--title") && v) o.title = v;
+        else if (!strcmp(a, "--script") && v) o.script_path = v; else if (!strcmp(a, "--stages") && v) o.stages_path = v;
+        else if (!strcmp(a, "--frames") && v) o.frames_dir = v; else if (!strcmp(a, "--every") && v) o.frames_every = (unsigned)strtoul(v, 0, 10);
+        else if (!strcmp(a, "--audio") && v) o.audio_path = v; else if (!strcmp(a, "--commit") && v) o.machine_commit = v;
+        else if (!strcmp(a, "--out") && v) outp = v; else { usage(); return 2; }
+        i++;
+    }
+    if (o.fields == 0) { usage(); return 2; }
+    if (outp) { out = fopen(outp, "w"); if (!out) { perror(outp); return 2; } }
+    { int r = rx_run(&o, out, stderr); if (out != stdout) fclose(out); return r; }
+}

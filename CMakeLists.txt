@@ -2065,6 +2065,20 @@ target_link_libraries(test_blitter_line_usec PRIVATE aminds_machine)
 add_executable(test_copper_skip_instant releases/R0505_Copper_Skip_Instant/tests/host/test_copper_skip_instant.c)
 target_link_libraries(test_copper_skip_instant PRIVATE aminds_machine)
 
+# R0508 (Frozen Reference milestone, step 3): the golden-output EXPORTER -
+# a host tool, not a test: it runs the machine for a ROM, a diskette and an
+# input script and writes the manifest the Perceptual Oracle (Manifest
+# Sec 17.8) reads. Its own suite checks the script grammar, determinism of
+# the pipeline, event application and the stage anchors. The exporter is
+# NOT in `verify`'s dependency list by name; its suite is.
+add_library(refexport_core STATIC tools/refexport/refexport.c)
+target_include_directories(refexport_core PUBLIC tools/refexport)
+target_link_libraries(refexport_core PUBLIC aminds_machine)
+add_executable(refexport tools/refexport/refexport_main.c)
+target_link_libraries(refexport PRIVATE refexport_core)
+add_executable(test_refexport releases/R0508_Reference_Export/tests/host/test_refexport.c)
+target_link_libraries(test_refexport PRIVATE refexport_core)
+
 # R0498 - the audio output's low-pass filter (ADR-0045 Amendment A1).
 add_executable(test_audio_output_filter releases/R0498_Audio_Output_Filter/tests/host/test_audio_output_filter.c)
 target_link_libraries(test_audio_output_filter PRIVATE aminds_machine)
@@ -3040,6 +3054,7 @@ add_test(NAME blitter COMMAND test_blitter)
 add_test(NAME blitter_nasty_unit COMMAND test_blitter_nasty_unit)
 add_test(NAME blitter_line_usec COMMAND test_blitter_line_usec)
 add_test(NAME copper_skip_instant COMMAND test_copper_skip_instant)
+add_test(NAME refexport COMMAND test_refexport)
 add_test(NAME audio_output_filter COMMAND test_audio_output_filter)
 add_test(NAME blitter_line_kickstart COMMAND test_blitter_line_kickstart)
 add_test(NAME display_sink COMMAND test_display_sink)
@@ -3440,6 +3455,8 @@ add_custom_target(verify
     COMMAND $<TARGET_FILE:test_blitter_line_usec>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0505 Copper SKIP instant - the comparison three cycles after IR2..."
     COMMAND $<TARGET_FILE:test_copper_skip_instant>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0508 reference exporter test suite..."
+    COMMAND $<TARGET_FILE:test_refexport>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0498 audio output filter - unity DC gain, no limit cycle, no CIA dependence, determinism..."
     COMMAND $<TARGET_FILE:test_audio_output_filter>
     COMMAND ${CMAKE_COMMAND} -E echo "Running Historical Boot - blitter LINE fidelity: the 28 Kickstart 1.3 line programs from the committed write stream, the C-BL20 and C-BL21 probes and the white-box assertion, ADR-0036 Amendment A1 - test suite..."
@@ -3638,7 +3655,7 @@ add_custom_target(verify
             test_audio_output
             test_disk_dma test_disk_fifo test_disk_fifo_full test_disk_sense
             test_disk_drive
-            test_blitter test_blitter_nasty_unit test_blitter_line_usec test_copper_skip_instant test_audio_output_filter test_blitter_line_kickstart
+            test_blitter test_blitter_nasty_unit test_blitter_line_usec test_copper_skip_instant test_refexport test_audio_output_filter test_blitter_line_kickstart
             test_denise_playfield test_denise_sprites
             test_denise_collisions test_denise_quiescence
             test_interlace_timing

@@ -1,0 +1,61 @@
+/*
+ * refexport.h - the Frozen Reference's golden-output exporter (R0508).
+ *
+ * Runs the cycle-exact machine on the host for a ROM, a disk image and an
+ * input script, and writes a MANIFEST: one line per field at VBLANK with a
+ * hash of the frame's colour rows and a hash of the field's audio samples,
+ * the input events as applied (frame, line, colour clock), the declared
+ * stage anchors with their frame hashes, and a footer hash over all of it.
+ * Optionally it also writes every N-th frame as PPM and the whole audio
+ * stream as s16le stereo. The manifest is what the Perceptual Oracle
+ * (Manifest Sec 17.8) reads; raw output is reproducible from the manifest's
+ * inputs because the machine is deterministic.
+ */
+#ifndef AMINDS_REFEXPORT_H
+#define AMINDS_REFEXPORT_H
+
+#include <stdio.h>
+#include <stdint.h>
+
+typedef enum {
+    RX_EV_KEY_MAKE, RX_EV_KEY_BREAK, RX_EV_MOUSE_DX, RX_EV_MOUSE_DY,
+    RX_EV_MOUSE_BTN, RX_EV_JOY, RX_EV_DISK_INSERT, RX_EV_DISK_EJECT
+} rx_event_kind_t;
+
+typedef struct {
+    uint32_t        frame;      /* field index at which it applies          */
+    uint16_t        line;       /* scanline within the field (0 = top)      */
+    rx_event_kind_t kind;
+    int             arg;        /* key code, delta, mask                    */
+    char            path[256];  /* RX_EV_DISK_INSERT                        */
+} rx_event_t;
+
+#define RX_MAX_EVENTS 4096
+#define RX_MAX_STAGES 64
+
+typedef struct {
+    const char *title;          /* free text in the header                  */
+    const char *rom_path;       /* NULL: machine runs without a ROM         */
+    const char *adf_path;       /* NULL: no diskette at power-on            */
+    const char *script_path;    /* NULL: no input                           */
+    const char *stages_path;    /* NULL: no stage anchors                   */
+    const char *frames_dir;     /* NULL: no PPM output                      */
+    unsigned    frames_every;   /* PPM every N fields (0 = none)            */
+    const char *audio_path;     /* NULL: no raw audio                       */
+    uint32_t    fields;         /* how many fields to run                   */
+    const char *machine_commit; /* recorded in the header, free text        */
+} rx_options_t;
+
+/* Parses one script line into *ev. Returns 1 on an event, 0 on a blank or
+ * comment line, -1 on a malformed line. Grammar in specs/export_format.md. */
+int rx_parse_event(const char *line, rx_event_t *ev);
+
+/* Runs the export. Writes the manifest to `out`, diagnostics to `log`
+ * (may be NULL). Returns 0 on success. */
+int rx_run(const rx_options_t *opt, FILE *out, FILE *log);
+
+/* FNV-1a 64, the manifest's hash. Exposed for the test. */
+uint64_t rx_fnv1a64(uint64_t h, const void *data, size_t len);
+#define RX_FNV_INIT 1469598103934665603ULL
+
+#endif

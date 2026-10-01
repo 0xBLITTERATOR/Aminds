@@ -1,0 +1,7 @@
+# Workbench 1.3 (Wb13_1.adf) boot on the Reference. Anchors from the
+# blit-start measurement (docs/research/blit_start_rate/wb13.txt): the
+# screen opens around fields 1250-1500. Progress for Workbench is stage
+# reachability plus identity of quiescent frames (Manifest Sec 17.8).
+boot_blits_begin 500
+screen_opens 1250
+quiescent 5000

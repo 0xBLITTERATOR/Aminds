@@ -1,0 +1,14 @@
+# State of the Art (Spaceballs) - stage anchors on the Reference, from the
+# 2026-10-01 measurements (sota_run status, every 10 frames; see
+# docs/research/reference_vs_vamiga/README.md and R0506/R0507). A stage is
+# named at the first field of its code region; the exporter records the
+# frame hash there. Anchors are declared, not detected.
+loader_text_screens 1580
+spaceballs_dragon 1856
+dragon_faded_black 2222
+first_dancer_scene 2388
+pastel_scenes 3500
+part_04C000 7760
+part_04F000 9670
+final_part_040000 11060
+end_page 12770

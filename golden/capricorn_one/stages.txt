@@ -1,0 +1,11 @@
+# Capricorn One (Cydonia) - stage anchors on the Reference, from the
+# 2026-10-01 colour-signature timeline (every 100 frames) in
+# docs/research/reference_vs_vamiga/README.md. Declared, not detected.
+title_light 200
+dark 300
+picture 1000
+light_scene 2200
+light_scene_end 3500
+first_red_scene 9000
+second_red_scene 11400
+end 11900

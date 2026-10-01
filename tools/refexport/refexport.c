@@ -1,0 +1,252 @@
+/* refexport.c - see refexport.h. R0508. */
+#include "refexport.h"
+#include <stdlib.h>
+#include <string.h>
+#include "aminds/am_machine.h"
+#include "aminds/am_memory.h"
+#include "aminds/am_timing.h"
+#include "aminds/am_chipset.h"
+#include "aminds/am_display_sink.h"
+#include "aminds/am_audio_sink.h"
+#include "aminds/am_kbd_model.h"
+#include "aminds/am_pointing_model.h"
+#include "aminds/am_disk_medium.h"
+
+#define RX_FIELD_US 19967u      /* the HAL's own field period for the keyboard tick */
+
+uint64_t rx_fnv1a64(uint64_t h, const void *data, size_t len)
+{
+    const unsigned char *p = (const unsigned char *)data;
+    size_t i;
+    for (i = 0; i < len; i++) { h ^= p[i]; h *= 1099511628211ULL; }
+    return h;
+}
+
+/* ---- a small SHA-256 for the header's identification of ROM and ADF ---- */
+static const uint32_t K256[64] = {
+0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
+0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
+0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
+0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2 };
+#define ROR(x,n) (((x)>>(n))|((x)<<(32-(n))))
+static void sha256_block(uint32_t st[8], const unsigned char b[64])
+{
+    uint32_t w[64], a,bb,c,d,e,f,g,h,t1,t2; int i;
+    for (i=0;i<16;i++) {
+        w[i]=((uint32_t)b[4*i]<<24)|((uint32_t)b[4*i+1]<<16)|((uint32_t)b[4*i+2]<<8)|b[4*i+3];
+    }
+    for (i=16;i<64;i++) {
+        uint32_t s0=ROR(w[i-15],7)^ROR(w[i-15],18)^(w[i-15]>>3), s1=ROR(w[i-2],17)^ROR(w[i-2],19)^(w[i-2]>>10);
+        w[i]=w[i-16]+s0+w[i-7]+s1;
+    }
+    a=st[0];bb=st[1];c=st[2];d=st[3];e=st[4];f=st[5];g=st[6];h=st[7];
+    for (i=0;i<64;i++) {
+        t1=h+(ROR(e,6)^ROR(e,11)^ROR(e,25))+((e&f)^(~e&g))+K256[i]+w[i];
+        t2=(ROR(a,2)^ROR(a,13)^ROR(a,22))+((a&bb)^(a&c)^(bb&c));
+        h=g;g=f;f=e;e=d+t1;d=c;c=bb;bb=a;a=t1+t2;
+    }
+    st[0]+=a;st[1]+=bb;st[2]+=c;st[3]+=d;st[4]+=e;st[5]+=f;st[6]+=g;st[7]+=h;
+}
+static void sha256_hex(const unsigned char *data, size_t len, char out[65])
+{
+    uint32_t st[8]={0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19};
+    unsigned char blk[64]; size_t i=0; uint64_t bits=(uint64_t)len*8u; int k;
+    for (; i+64<=len; i+=64) {
+        sha256_block(st, data+i);
+    }
+    {
+        size_t r=len-i; memset(blk,0,64); memcpy(blk,data+i,r); blk[r]=0x80;
+        if (r>=56) { sha256_block(st,blk); memset(blk,0,64); }
+        for (k=0;k<8;k++) {
+            blk[63-k]=(unsigned char)(bits>>(8*k));
+        }
+        sha256_block(st,blk);
+    }
+    for (k=0;k<8;k++) {
+        sprintf(out+8*k,"%08x",st[k]);
+    }
+    out[64]=0;
+}
+
+/* ---- the run state ---- */
+typedef struct {
+    am_machine_t      m;
+    am_disk_medium_t  medium;      /* the diskette at power-on, if any      */
+    am_disk_medium_t  medium2;     /* a diskette inserted by the script     */
+    am_kbd_model_t    kbd;
+    am_pointing_model_t ptr;
+    uint64_t frame_hash;           /* running over the current field        */
+    uint32_t frame_lines;
+    uint64_t audio_hash;
+    uint32_t audio_samples;
+    uint64_t prev_frame_hash;
+    uint64_t total_hash;
+    uint32_t field;                /* fields completed                      */
+    int      field_done;           /* set by on_frame                       */
+    FILE    *audio;
+    FILE    *out;
+    const rx_options_t *opt;
+    /* the current field's rows, for the PPM */
+    uint16_t rows[314][912];
+    uint16_t row_units[314];
+} rx_state_t;
+
+static unsigned char g_rom[262144];
+
+static void on_line(void *ctx, const am_display_line_t *l)
+{
+    rx_state_t *s = (rx_state_t *)ctx;
+    s->frame_hash = rx_fnv1a64(s->frame_hash, &l->vpos, sizeof l->vpos);
+    s->frame_hash = rx_fnv1a64(s->frame_hash, &l->units, sizeof l->units);
+    s->frame_hash = rx_fnv1a64(s->frame_hash, l->colour, (size_t)l->units * sizeof(uint16_t));
+    s->frame_lines++;
+    if (l->vpos < 314u) { unsigned n = l->units > 912u ? 912u : l->units; memcpy(s->rows[l->vpos], l->colour, n * sizeof(uint16_t)); s->row_units[l->vpos] = (uint16_t)n; }
+}
+static void on_frame(void *ctx) { ((rx_state_t *)ctx)->field_done = 1; }
+static void on_sample(void *ctx, int16_t left, int16_t right)
+{
+    rx_state_t *s = (rx_state_t *)ctx; int16_t v[2]; v[0]=left; v[1]=right;
+    s->audio_hash = rx_fnv1a64(s->audio_hash, v, sizeof v); s->audio_samples++;
+    if (s->audio) { unsigned char b[4] = { (unsigned char)(left & 0xFF), (unsigned char)((uint16_t)left >> 8), (unsigned char)(right & 0xFF), (unsigned char)((uint16_t)right >> 8) }; fwrite(b, 1, 4, s->audio); }
+}
+
+static int load_file(const char *path, unsigned char *buf, size_t cap, size_t *got, char sha[65])
+{
+    FILE *f = fopen(path, "rb"); size_t n;
+    if (!f) return -1;
+    n = fread(buf, 1, cap, f); fclose(f); *got = n; sha256_hex(buf, n, sha); return 0;
+}
+
+int rx_parse_event(const char *line, rx_event_t *ev)
+{
+    char a[16], b[16], c[300]; unsigned fr, ln = 0; int n; const char *p = line;
+    while (*p == ' ' || *p == '\t') p++;
+    if (*p == 0 || *p == '\n' || *p == '#') return 0;
+    memset(ev, 0, sizeof *ev);
+    if (sscanf(p, "%u:%u %15s %15s %299s", &fr, &ln, a, b, c) == 5 || (ln = 0, sscanf(p, "%u %15s %15s %299s", &fr, a, b, c) == 4)) {
+        ev->frame = fr; ev->line = (uint16_t)ln;
+        if (!strcmp(a, "key") && !strcmp(b, "make"))  { ev->kind = RX_EV_KEY_MAKE;  ev->arg = (int)strtol(c, 0, 16); return 1; }
+        if (!strcmp(a, "key") && !strcmp(b, "break")) { ev->kind = RX_EV_KEY_BREAK; ev->arg = (int)strtol(c, 0, 16); return 1; }
+        if (!strcmp(a, "mouse") && !strcmp(b, "dx"))  { ev->kind = RX_EV_MOUSE_DX;  ev->arg = atoi(c); return 1; }
+        if (!strcmp(a, "mouse") && !strcmp(b, "dy"))  { ev->kind = RX_EV_MOUSE_DY;  ev->arg = atoi(c); return 1; }
+        if (!strcmp(a, "mouse") && !strcmp(b, "btn")) { ev->kind = RX_EV_MOUSE_BTN; ev->arg = (int)strtol(c, 0, 0); return 1; }
+        if (!strcmp(a, "joy") && !strcmp(b, "sw"))    { ev->kind = RX_EV_JOY;       ev->arg = (int)strtol(c, 0, 0); return 1; }
+        if (!strcmp(a, "disk") && !strcmp(b, "insert")) { if (strlen(c) >= sizeof ev->path) return -1; ev->kind = RX_EV_DISK_INSERT; memcpy(ev->path, c, strlen(c) + 1u); return 1; }
+        return -1;
+    }
+    n = sscanf(p, "%u:%u %15s %15s", &fr, &ln, a, b);
+    if (n != 4) { ln = 0; n = sscanf(p, "%u %15s %15s", &fr, a, b); if (n != 3) return -1; }
+    ev->frame = fr; ev->line = (uint16_t)ln;
+    if (!strcmp(a, "disk") && !strcmp(b, "eject")) { ev->kind = RX_EV_DISK_EJECT; return 1; }
+    return -1;
+}
+
+static int apply_event(rx_state_t *s, const rx_event_t *ev, FILE *log)
+{
+    switch (ev->kind) {
+    case RX_EV_KEY_MAKE:  return am_kbd_post_event(&s->kbd, (am_kbd_event_t){ AM_KBD_EV_MAKE,  (uint8_t)ev->arg }) ? 0 : -1;
+    case RX_EV_KEY_BREAK: return am_kbd_post_event(&s->kbd, (am_kbd_event_t){ AM_KBD_EV_BREAK, (uint8_t)ev->arg }) ? 0 : -1;
+    case RX_EV_MOUSE_DX:  return am_pointing_post(&s->ptr, (am_pointing_event_t){ AM_PTR_EV_DX, (uint8_t)(int8_t)ev->arg }) ? 0 : -1;
+    case RX_EV_MOUSE_DY:  return am_pointing_post(&s->ptr, (am_pointing_event_t){ AM_PTR_EV_DY, (uint8_t)(int8_t)ev->arg }) ? 0 : -1;
+    case RX_EV_MOUSE_BTN: return am_pointing_post(&s->ptr, (am_pointing_event_t){ AM_PTR_EV_BTN, (uint8_t)ev->arg }) ? 0 : -1;
+    case RX_EV_JOY:       return am_pointing_post(&s->ptr, (am_pointing_event_t){ AM_PTR_EV_SW, (uint8_t)ev->arg }) ? 0 : -1;
+    case RX_EV_DISK_EJECT: return am_machine_disk_eject(&s->m) == AM_OK ? 0 : -1;
+    case RX_EV_DISK_INSERT: {
+        size_t got; char sha[65];
+        if (load_file(ev->path, s->medium2.bytes, sizeof s->medium2.bytes, &got, sha) != 0 || got != AM_DISK_MEDIUM_BYTES) { if (log) fprintf(log, "disk insert: cannot read %s\n", ev->path); return -1; }
+        (void)am_machine_disk_eject(&s->m);
+        if (log) fprintf(log, "disk insert %s sha256=%s\n", ev->path, sha);
+        return am_machine_disk_insert(&s->m, &s->medium2) == AM_OK ? 0 : -1; }
+    }
+    return -1;
+}
+
+static void write_ppm(const rx_state_t *s, const char *dir, uint32_t field)
+{
+    char path[1024]; FILE *f; unsigned y, x;
+    snprintf(path, sizeof path, "%s/f%06u.ppm", dir, (unsigned)field);
+    f = fopen(path, "wb"); if (!f) return;
+    fprintf(f, "P6\n912 %u\n255\n", (unsigned)s->frame_lines);
+    for (y = 0; y < s->frame_lines && y < 314u; y++) for (x = 0; x < 912u; x++) {
+        uint16_t c = x < s->row_units[y] ? s->rows[y][x] : 0u; unsigned char rgb[3];
+        rgb[0] = (unsigned char)(((c >> 8) & 15u) * 17u); rgb[1] = (unsigned char)(((c >> 4) & 15u) * 17u); rgb[2] = (unsigned char)((c & 15u) * 17u); fwrite(rgb, 1, 3, f); }
+    fclose(f);
+}
+
+static rx_state_t g_state;   /* the machine is large; keep it off the stack */
+
+int rx_run(const rx_options_t *opt, FILE *out, FILE *log)
+{
+    rx_state_t *s = &g_state; am_display_sink_t ds; am_audio_sink_t as;
+    rx_event_t *events = NULL; unsigned nev = 0, next_ev = 0; char rom_sha[65] = "none", adf_sha[65] = "none"; size_t rom_len = 0, adf_len = 0;
+    struct { char name[64]; uint32_t frame; } stages[RX_MAX_STAGES]; unsigned nst = 0, i;
+    uint64_t field_hashes_cap = 0; (void)field_hashes_cap;
+    uint64_t *stage_hash = NULL;
+
+    memset(s, 0, sizeof *s); s->opt = opt; s->out = out;
+    if (opt->script_path) {
+        FILE *f = fopen(opt->script_path, "r"); char line[512];
+        if (!f) { if (log) fprintf(log, "script: cannot open %s\n", opt->script_path); return 2; }
+        events = (rx_event_t *)calloc(RX_MAX_EVENTS, sizeof *events);
+        while (fgets(line, sizeof line, f) && nev < RX_MAX_EVENTS) { int r = rx_parse_event(line, &events[nev]); if (r < 0) { if (log) fprintf(log, "script: malformed: %s", line); fclose(f); free(events); return 2; } if (r > 0) nev++; }
+        fclose(f);
+        /* the script must be in order: the exporter applies, it does not sort */
+        for (i = 1; i < nev; i++) if (events[i].frame < events[i-1].frame || (events[i].frame == events[i-1].frame && events[i].line < events[i-1].line)) { if (log) fprintf(log, "script: out of order at event %u\n", i); free(events); return 2; }
+    }
+    if (opt->stages_path) {
+        FILE *f = fopen(opt->stages_path, "r"); char line[256];
+        if (!f) { if (log) fprintf(log, "stages: cannot open %s\n", opt->stages_path); free(events); return 2; }
+        while (fgets(line, sizeof line, f) && nst < RX_MAX_STAGES) { char nm[64]; unsigned fr; if (line[0] == '#' || line[0] == '\n') continue; if (sscanf(line, "%63s %u", nm, &fr) == 2) { strcpy(stages[nst].name, nm); stages[nst].frame = fr; nst++; } }
+        fclose(f); stage_hash = (uint64_t *)calloc(nst ? nst : 1, sizeof *stage_hash);
+    }
+
+    if (am_machine_init(&s->m) != AM_OK) return 3;
+    if (opt->rom_path) { if (load_file(opt->rom_path, g_rom, sizeof g_rom, &rom_len, rom_sha) != 0) { if (log) fprintf(log, "rom: cannot read %s\n", opt->rom_path); return 2; } if (am_memory_load_rom(&s->m.memory, g_rom, (uint32_t)rom_len) != AM_OK) return 3; }
+    if (am_machine_reset(&s->m) != AM_OK) return 3;
+    if (opt->adf_path) { if (load_file(opt->adf_path, s->medium.bytes, sizeof s->medium.bytes, &adf_len, adf_sha) != 0 || adf_len != AM_DISK_MEDIUM_BYTES) { if (log) fprintf(log, "adf: cannot read %s\n", opt->adf_path); return 2; } if (am_machine_disk_insert(&s->m, &s->medium) != AM_OK) return 3; }
+
+    am_kbd_model_init(&s->kbd); am_kbd_bind(&s->kbd, &s->m.chipset.cia_a);
+    am_pointing_model_init(&s->ptr); am_pointing_bind(&s->ptr, &s->m.chipset, AM_PTR_PORT, AM_SW_PORT);
+    ds.on_line = on_line; ds.on_frame = on_frame; ds.ctx = s; (void)am_machine_attach_display_sink(&s->m, &ds);
+    as.on_sample = on_sample; as.ctx = s; (void)am_machine_attach_audio_sink(&s->m, &as);
+    if (opt->audio_path) { s->audio = fopen(opt->audio_path, "wb"); if (!s->audio && log) fprintf(log, "audio: cannot write %s\n", opt->audio_path); }
+
+    fprintf(out, "# aminds refexport v1\n");
+    fprintf(out, "title %s\n", opt->title ? opt->title : "-");
+    fprintf(out, "machine %s\n", opt->machine_commit ? opt->machine_commit : "-");
+    fprintf(out, "rom sha256 %s bytes %u\n", rom_sha, (unsigned)rom_len);
+    fprintf(out, "adf sha256 %s bytes %u\n", adf_sha, (unsigned)adf_len);
+    fprintf(out, "fields %u\n", (unsigned)opt->fields);
+    fprintf(out, "hash fnv1a64 over (vpos,units,colour[units]) per line in field order; audio over (left,right) s16 per sample at the tap rate\n");
+    fprintf(out, "columns F field frame_hash audio_hash samples lines same_as_previous\n");
+    s->frame_hash = RX_FNV_INIT; s->audio_hash = RX_FNV_INIT; s->total_hash = RX_FNV_INIT;
+
+    while (s->field < opt->fields) {
+        /* events due at or before this point of the field */
+        while (next_ev < nev && events[next_ev].frame == s->field && events[next_ev].line <= s->m.timing.vpos) {
+            int r = apply_event(s, &events[next_ev], log);
+            fprintf(out, "E %u %u %llu %s%s\n", (unsigned)s->field, (unsigned)s->m.timing.vpos, (unsigned long long)s->m.timing.cck, r == 0 ? "applied " : "REFUSED ", events[next_ev].kind == RX_EV_DISK_INSERT ? events[next_ev].path : "");
+            next_ev++;
+        }
+        if (next_ev < nev && events[next_ev].frame < s->field) { fprintf(out, "E %u - - SKIPPED-late\n", (unsigned)events[next_ev].frame); next_ev++; continue; }
+        if (am_machine_step(&s->m) != AM_OK) { fprintf(out, "ERROR machine step failed at field %u\n", (unsigned)s->field); break; }
+        if (s->field_done) {
+            int same; char line[256];
+            s->field_done = 0;
+            same = (s->field > 0 && s->frame_hash == s->prev_frame_hash);
+            snprintf(line, sizeof line, "F %u %016llx %016llx %u %u %d\n", (unsigned)s->field, (unsigned long long)s->frame_hash, (unsigned long long)s->audio_hash, (unsigned)s->audio_samples, (unsigned)s->frame_lines, same);
+            fputs(line, out); s->total_hash = rx_fnv1a64(s->total_hash, line, strlen(line));
+            for (i = 0; i < nst; i++) if (stages[i].frame == s->field) stage_hash[i] = s->frame_hash;
+            if (opt->frames_dir && opt->frames_every && (s->field % opt->frames_every) == 0u) write_ppm(s, opt->frames_dir, s->field);
+            s->prev_frame_hash = s->frame_hash; s->frame_hash = RX_FNV_INIT; s->audio_hash = RX_FNV_INIT; s->audio_samples = 0; s->frame_lines = 0; s->field++;
+            am_kbd_model_tick(&s->kbd, RX_FIELD_US);   /* the HAL's per-field keyboard tick */
+            am_pointing_model_field(&s->ptr);          /* and the pointing model's field hook */
+        }
+    }
+    for (i = 0; i < nst; i++) fprintf(out, "S %s %u %016llx\n", stages[i].name, (unsigned)stages[i].frame, (unsigned long long)stage_hash[i]);
+    fprintf(out, "END fields %u total %016llx\n", (unsigned)s->field, (unsigned long long)s->total_hash);
+    if (s->audio) fclose(s->audio);
+    (void)am_machine_detach_audio_sink(&s->m); (void)am_machine_detach_display_sink(&s->m);
+    free(events); free(stage_hash);
+    return 0;
+}
