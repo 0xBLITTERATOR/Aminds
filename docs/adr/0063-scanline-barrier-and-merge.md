@@ -1,12 +1,12 @@
 # ADR-0063 — The scanline barrier and the merge: the line loop that replaces the colour-clock spine
 
-- **Status:** **PROPOSED, revision 3 (2026-10-02)** — Scanline Skeleton
+- **Status:** **PROPOSED, revision 4 (2026-10-02)** — Scanline Skeleton
   milestone, R0516 Gate 0, decision 1 of 7. Revision 1 FAILED its blind
   Gate 2 (eight blocking, `docs/gate2_blind_review_1.md` of R0516);
-  revision 2 FAILED attempt 2 (`gate2_blind_review_2.md`: BL4, C-a, C-c, C-d,
-  C-f and minors touch this ADR), all applied here with **Manifest Erratum
-  E1** (§17.3, ratified 2026-10-02, reading (i)). Awaiting a third blind
-  Gate 2 and Francesco's ratification (§6.3). Implements Manifest v2.0 §17.2–17.3.
+  revision 2 FAILED attempt 2 (BL4, C-a, C-c, C-d, C-f); revision 3 FAILED
+  attempt 3 (X2, X3, K2, K3, K7 touch this ADR — `gate2_blind_review_3.md`),
+  all applied here with **Manifest Erratum E1** (§17.3, ratified
+  2026-10-02, reading (i)). Awaiting a fourth blind Gate 2 and Francesco's ratification (§6.3). Implements Manifest v2.0 §17.2–17.3.
 - **Scope:** the new machine in `src/machine`. The Frozen Reference
   (`reference/`) and its per-slot ADRs are not touched.
 
@@ -46,7 +46,14 @@ by the Copper's writes at or before that position (a Copper `MOVE` to
 the hardware) — **including Paula's DMA requests and the disk FIFO's
 transfers, decided per slot in the walk from published channel and drive
 state** (finding BL4), so that an audio or disk slot is taken only when a
-word moves; *the Blitter's plan* (ADR-0064 D3), which takes its share of
+word moves — and **this walk's audio function is the only one** (finding
+K2): Paula's step (4) consumes the walk's per-channel sample and request
+positions, and the CPU's interrupt view (ADR-0065 D4) takes `AUDxIR`'s
+positions from the same function; the words a request fetches come from
+the published image of the previous barrier (a CPU write into a sample
+buffer in the same line is seen one line late — disclosed, E2), and under
+attach modulation (`ADKCON` `USExPx`) the next period or volume is the
+fetched word, from that same image; *the Blitter's plan* (ADR-0064 D3), which takes its share of
 the open slots at each position, including a blit the Copper has just
 started. A Copper `WAIT` on blitter-finished resolves **one clock after** the
 completion position the same walk computes (the Reference's order: the
@@ -112,8 +119,8 @@ value, width); **interrupt raise** (a bit — including a CPU write to
 acknowledge** (a CPU write to `INTREQ` with `CLR`); **enable change**
 (`INTENA`, `DMACON`, `ADKCON` with their set/clear sense); **state-changing
 read** (a read of a shared register that alters it: `CLXDAT`, `DSKBYTR`'s
-`DSKBYT` bit, the serial `SERDATR`/`RBF` path — not the CIAs' `ICR`, which
-is CPU-private; the complete list is fixed at Gate 1 from the AHRM's
+`DSKBYT` bit; whether `SERDATR` is one is settled at R-SK1 (`RBF` clears
+through `INTREQ`); not the CIAs' `ICR`, which is CPU-private; the complete list is fixed at Gate 1 from the AHRM's
 register summary, node by node, and is this ADR's R-SK1); **DMA-state change** (a blit started, a disk run begun). Barrier-
 time events carry the line's last position. Each source appends to its own
 buffer in program order and reads no other source's buffer except as D5
@@ -127,7 +134,11 @@ only — R-SK2 of revision 1 is withdrawn). Within a line a writer reads
 through a view = the published array overlaid with **its own** log —
 for the Blitter, its own log **since the blit began**, across lines, so
 that line mode (`C = D`) and overlapping copies read their own earlier
-output while their words publish only at completion; for the CPU, also the
+output; **the Blitter's words publish at completion, except when the blit
+races the display** (finding K3): if, at blit start, the destination range
+intersects the planes or sprite data the published display fetches — a
+closed-form test on published state — its words are published **at their
+own positions** (§17.3: "per word where a later release shows it matters"); for the CPU, also the
 Copper's positioned register writes at or before the read's estimated
 position, and the Blitter's results at or after completion (D5). The
 register file is likewise a published image plus positioned register
@@ -151,8 +162,9 @@ positions (D1 (6)), **a fetch preceding an event at the same position**: a CPU w
 resolve by position; a raise and an acknowledge of the same bit resolve by
 position; **a state-changing read clears only the bits present in the
 value it returned** (E1) — for `CLXDAT`, so collisions Denise published
-after the read survive to the next read; for single-bit flags (`DSKBYT`,
-`RBF`) the same rule means a byte that arrived after the read is kept,
+after the read survive to the next read; for single-bit flags (`DSKBYT`)
+the same rule means a byte that arrived after the read is kept, which
+holds because disk byte events carry their exact positions in the walk,
 and R-SK1 settles each register's semantics on its own hardware behaviour
 (finding C-d). The CIAs' `ICR` is **not** a merge event: the CIAs are the
 CPU's private state (D1 (3)) and their read-to-clear happens there, once. **(e)** The result is the image of this barrier;
@@ -183,13 +195,11 @@ chip-RAM write into a word that a plane or sprite of the current display
 fetches, **only when the row that word is displayed on lies within the
 bound of the beam line** (the race case — a write far from the beam is
 seen the same by both machines), at *that displayed row*; **(iii)** a
-blit whose destination is displayed within its run **writes its words at
-their own positions** (§17.3 allows per-word positioning "where a later
-release shows it matters"; it matters exactly here, finding C-f), so each
-such word is an event like (ii) at its displayed row with the per-word
-position's bound — the `BLTSIZE` write's own estimate error plus the
-Blitter's throughput term of ADR-0065 D5 — and no blit declares a span of
-hundreds of rows. **`A field line`** for every CPU
+blit that races the display (D3's per-word case) emits each word as an
+event like (ii) at its displayed row, with the per-word position's bound
+— the `BLTSIZE` write's own estimate error, the barrier-start offset
+(ADR-0065 D5's T_blitstart) and the Blitter's throughput term — so no
+blit declares a span of hundreds of rows. **`A field line`** for every CPU
 write to an audio register. Events outside the race window are not
 emitted, so the Oracle's per-frame cap stays a cap.
 
@@ -235,14 +245,22 @@ board hashes the same state against the host run of the same build (§17.8).
   `BPLCON0` write within a line) is measured by the Oracle on the
   acceptance set; trigger to revisit: a frame failure the disclosure
   explains.
-- **R-SK6 — Erratum E2 to §17.6, proposed (finding C-c).** §17.6 says the
-  losses are "disclosed here in full"; these five of this ADR's and
-  ADR-0064's are not in its list and are proposed as one added sentence:
-  *the slot budget does not follow a CPU `BPLCON0` write within its line
-  (fetch does); the Blitter does not see the CPU's same-line `DMACON` or
-  Blitter-register writes; the Copper does not see the Blitter's same-line
-  chip-RAM writes; collisions reach the CPU two lines after the line that
-  produced them; the Blitter under nasty off is never faster than the
-  hardware's and up to a fifth of the open slots slower where the CPU is
-  off the bus.* His to ratify as an erratum, as E1 was.
+- **R-SK6 — Erratum E2 to §17.6, proposed (findings C-c, X2, K7).** §17.6
+  says the losses are "disclosed here in full"; these are not in its list
+  and are proposed as one added paragraph, figures included: *(1) the slot
+  budget does not follow a CPU `BPLCON0`/`DDF`/`DMACON` write within its
+  line — fetch and enables do, and a slot so double-booked serves both the
+  fetch and the planned opportunity; (2) the Blitter does not see the CPU's
+  or the disk's same-line chip-RAM writes, nor the CPU's same-line
+  `DMACON` and Blitter-register writes; (3) the Copper does not see the
+  Blitter's same-line chip-RAM writes; (4) collisions reach the CPU two
+  lines after the line that produced them; (5) `DSKBYTR` polling sees the
+  line's bytes at their positions, so a poll loop faster than a line holds
+  each byte one line late; (6) Paula sees a CPU write into a sample buffer
+  one line late; (7) under nasty off the Blitter is never faster than the
+  hardware's and up to one slot in five (open stretches) or one in three
+  (odd-taken patterns) slower in a line whose demand assumption is too
+  high, and the 68000 in such a line may run faster or slower than the
+  hardware by up to half its chip throughput.* His to ratify as an
+  erratum, as E1 was.
 - **Decision for Francesco:** ratify D1–D7, and Erratum E2.

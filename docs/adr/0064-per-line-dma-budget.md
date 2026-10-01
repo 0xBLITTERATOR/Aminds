@@ -1,10 +1,10 @@
 # ADR-0064 — The per-line DMA budget: slots as a budget, not an interleaving
 
-- **Status:** **PROPOSED, revision 3 (2026-10-02)** — Scanline Skeleton
+- **Status:** **PROPOSED, revision 4 (2026-10-02)** — Scanline Skeleton
   milestone, R0516 Gate 0, decision 2 of 7. Revision 1 FAILED its blind
-  Gate 2 (B3, B4, C4); revision 2 FAILED attempt 2 (BL1, BL4, C-a and
-  minors — `releases/R0516_Skeleton_Gate0/docs/gate2_blind_review_2.md`),
-  all applied here. Awaiting a third blind Gate 2 and Francesco's
+  Gate 2 (B3, B4, C4); revision 2 FAILED attempt 2 (BL1, BL4, C-a); revision 3 FAILED attempt 3
+  (X1–X3, K1, K2 — `releases/R0516_Skeleton_Gate0/docs/gate2_blind_review_3.md`),
+  all applied here. Awaiting a fourth blind Gate 2 and Francesco's
   ratification (§6.3). Implements
   Manifest v2.0 §18.3 and §20.4.
 - **Scope:** the new machine. The Reference's slot model is **kept as the
@@ -44,13 +44,16 @@ drive state (track position, word sync, `DSKLEN`; the Reference's
 not after it, and the walk stays acyclic: neither depends on the CPU, the
 Copper or the Blitter. Slots no fixed owner takes are **open**, of either
 parity (R0506 — a hypothesis-grade cross-check reading that the Reference
-adopted; not a hardware measurement). **Double booking (finding C-a):** when
-a CPU write honoured at step (5) of ADR-0063 D1 enables a channel or raises
-BPU mid-line, the fetch in a slot the plan had left open **does happen**
-(the hardware's owner wins the slot) and the CPU's or Blitter's opportunity
-there is displaced to the next; a fetch and an event at one position are
-ordered **fetch first** (the DMA cycle precedes a write landing in the same
-clock).
+adopted; not a hardware measurement). **Double booking (findings C-a, X3):** when a CPU write honoured at step
+(5) of ADR-0063 D1 enables a channel or raises BPU mid-line, the fetch in a
+slot the plan had left open **does happen** (the hardware's owner wins the
+data path) **and the budget is not touched**: the CPU's or Blitter's
+opportunity in that slot stands as planned, so nothing already positioned
+moves — the slot serves both, a disclosed approximation (Erratum E2) that
+costs one word of chip bandwidth per such slot and keeps §17.3's "the
+Blitter depends on nothing in the line" and "what is fixed from line-start
+state is only the CPU's and the Blitter's budget" literally true. A fetch
+and an event at one position are ordered **fetch first**.
 
 ### D2 — The Copper's slots, at its own positions, with the Reference's cost model
 
@@ -62,35 +65,48 @@ per-position function** within the walk. Its slots are taken from the
 open slots at their positions, ahead of the Blitter and the CPU, as the
 priority order has it.
 
-### D3 — The Blitter's plan, from line-start state, with the Reference's nasty monitor replayed at the highest demand a 68000 can produce (finding BL1)
+### D3 — The Blitter's plan, from line-start state, with the Reference's nasty monitor replayed against a virtual 68000 whose demand is line-start state (findings BL1, X1, X2, K1)
 
 A blit in progress — or one the Copper starts in this walk at its position
 — takes slots per its per-word template (ADR-0036 D5, C-BL1 and C-BL19
 kept, R-BL-IDLE). **Nasty on:** every open slot after the fixed owners and
 the Copper, up to the blit's need. **Nasty off:** the Reference's own
-monitor is replayed over the line's clock sequence during the walk,
-driven by a **virtual 68000 at the highest access rate the Reference's
-grant loop can generate** — it has an access waiting from the first clock
-after each two-clock grant (the Reference charges a granted cycle two
-colour clocks, `settle_debt`, during which nothing is denied), it is
-denied every clock the slot is closed or taken, the denial flag set in
-clock N is consumed in N+1, the count saturates at three and **holds on a
-closed slot**, the release is the next open slot and resets the count. In
-an all-open stretch this releases one slot in **five** (grant 2, denied 3),
-not one in four: the Reference's own rate at maximum demand. The replay is
-closed-form and independent of the real CPU, as §18.3 requires.
+monitor — a counter of the CPU's unsatisfied colour clocks whoever took
+them, the flag set in clock N consumed in N+1, saturating at three and
+holding on a closed slot, the release the next open slot — is replayed
+over the line's clock sequence during the walk against a **virtual
+68000**. The virtual 68000's demand is **line-start state**: it issues as
+many chip accesses in the line as the real CPU made **in the previous
+line** (a published count), spaced as the real one spaced them (its
+published inter-access pattern), **capped** at the highest rate the
+Reference's grant loop can generate (an access waiting from the first
+clock after each two-clock grant). The monitor's count, flag and the
+virtual CPU's phase are **private walk state, published at the barrier
+and hashed** (finding K1). This is closed-form and independent of the
+CPU's demand *in the line*, as §18.3 requires, and tracks the real demand
+with one line of lag instead of assuming its maximum.
 
-**Its cost, disclosed in both directions (findings C4, BL1):** the real
-68000's demand is at most this and usually less. Where it is less (a
-`WaitBlit` loop from ROM touching chip once per iteration), the slots the
-replay released go unused and the blit runs **slower** than on the
-hardware; where the real CPU would have been denied *more* clocks than the
-virtual one (it never is — the virtual one is denied the maximum), none.
-So the Blitter under nasty off is **never faster** than the hardware's and
-is slower by at most the released fifth of the open slots in lines where
-the CPU stays off the bus. That bound is a term of ε (ADR-0065 D5) and a
-§17.6 disclosure (Erratum E2, proposed). The Blitter's words are placed
-at positions; its completion is a closed-form position (ADR-0067).
+**Its cost, disclosed in both directions and per slot pattern (findings
+BL1, X1, X2).** The replay fixes *where* the released slots fall. A real
+CPU whose demand in this line differs from the previous line's meets
+those fixed slots with more or less waiting than it has in the Reference,
+where every release follows three denied clocks after its own request:
+the new CPU can run **faster** than the hardware (sparser demand than
+assumed: it finds releases waiting) or **slower** (denser demand: it
+finds none). The worst case, from the slot-table simulation kept at
+`releases/R0516_Skeleton_Gate0/docs/gate2_attempt3_reviewer_slot_sim.py`:
+on a lores 4-plane line with sprites, a CPU making one chip access every
+2–4 internal clocks gets **29–23 accesses in the Reference and up to
+39–35 under the maximum-rate assumption** (+34 % to +52 %); with the
+previous-line demand as the assumption the error is zero in steady state
+and bounded by that worst case in the line where demand changes. The
+Blitter's side: under the maximum-rate assumption it is never faster than
+the hardware's and slower by the released share — **one slot in five** in
+an all-open stretch, **one in three** where the odd slots are taken (the
+DDF window of ≤ 4 lores planes, the sprite band): about 30 % of a lores
+4-plane line's open slots in the worst line. These are the figures
+Erratum E2 carries (ADR-0063 R-SK6). The Blitter's words are placed at
+positions; its completion is a closed-form position (ADR-0067).
 
 ### D4 — The CPU's budget: what remains, in two dimensions
 
@@ -115,20 +131,25 @@ possible where a discrepancy needs explaining.
 - **Counting slots without positions** — rejected: no position for writes.
 - **The nasty-off share from the CPU's actual demand** — rejected by
   §18.3's words and by the acyclic wait.
-- **"Three of every four open slots" (revision 1), and "the CPU wants every
-  clock" (revision 2)** — rejected by findings B3 and BL1: neither is a
-  demand a 68000 can produce; the virtual 68000 at the grant loop's own
-  maximum rate is.
+- **"Three of every four open slots" (revision 1), "the CPU wants every
+  clock" (revision 2), the maximum producible rate alone (revision 3)** —
+  rejected by findings B3, BL1 and X1: the first two are not demands a
+  68000 can produce; the third is, but makes a real CPU with sparser
+  demand up to 52 % faster than the hardware. The previous line's measured
+  demand, capped at that rate, is line-start state and tracks the truth
+  with one line of lag.
 - **Re-deriving the fixed tables** — rejected: they are board-validated
   ground, inherited as code.
 
 ## Consequences
 
-- The Blitter under nasty off is never faster than the hardware's and
-  slower by at most the released fifth of the open slots where the CPU is
-  off the bus; disclosed (D3), a term of ε, measured.
+- Under nasty off the Blitter is never faster than the hardware's and is
+  slower by at most one slot in five (open stretches) or one in three
+  (odd-taken patterns) in a line whose demand assumption is too high; the
+  CPU may run faster or slower than the hardware in such a line; both are
+  terms of ε (ADR-0065 D5), derived first and confirmed by measurement.
 - The Reference's measured cases (R0506's `test_copper` MOVE run, R0496's
-  nasty cases, R0494's blit spans) become the plan's acceptance tests,
+  nasty cases, R0495's blit-span probe and R0496's recorded spans) become the plan's acceptance tests,
   restated as per-line totals and positions.
 
 ## Residuals and decisions for Francesco
