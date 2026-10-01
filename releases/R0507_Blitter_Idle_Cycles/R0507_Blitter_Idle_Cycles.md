@@ -195,3 +195,28 @@ sees *"lungo tutta la demo"* look the same there, and whether its end page
 also arrives with the music's end. If they do, *State of the Art* runs on
 the Reference as it runs on the best model of the hardware, and step (2) of
 the milestone is complete for this title.
+
+## Original hardware, by video (Francesco, 2026-10-01 07:40)
+
+He points at a recording of the demo on real hardware —
+<https://www.youtube.com/watch?v=SMDau8msLrY> — whose author lists *Amiga
+500, ACA500+ "used mainly for RAM extension", Retrotink RGB2COMP, Magewell
+Pro*. His reading of it: **the music ends a few moments before the end
+page.** Evidence class: original software on original hardware, gross
+outcome only (admitted 2026-09-10). **Caveat, recorded:** an ACA500+ is an
+accelerator; its 68000 clock and the presence of fast RAM are not stated,
+and both move exactly the timings in question. The recording cannot be
+decoded on this host (no video tools), so its readings are his.
+
+What it says, as far as it goes: the end page a few moments *after* the
+music's end sits between the Reference (coincident, frame 12,770) and
+`r0505-bench` (twenty seconds late), and **against the experiment**, whose
+end page would come four to six seconds *before* the music. It does not
+touch the comb.
+
+Two readings still worth taking from the same video, since no real A500 is
+at hand: **(a)** in the opening hands scene, ten to twenty seconds into the
+demo, whether the ghost of hand outlines stands on the right of the
+picture — the real machine's answer to C-BL1, bounded by the caveat;
+**(b)** the music-end-to-end-page gap in seconds. Both go into R-BL-IDLE's
+row as they arrive.
