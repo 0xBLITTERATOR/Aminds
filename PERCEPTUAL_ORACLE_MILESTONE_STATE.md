@@ -72,8 +72,10 @@ touches the Reference.
 
 | release | scope | state |
 |---|---|---|
+| **R0513** | The Oracle, frames: AMROWS1 per-row streams from the exporter, the event-bound rule with its span and cap derived from §17.3, `oracle frames`; four broken builds of the exporter (`RX_FAULT` 1–4). Verdicts: Reference vs itself PASS; palette shift, dropped line, one-field-early all FAIL; detune untouched by frames | **FROZEN 2026-10-01** — verify 29,710/0. Carried to R0515: the drift must be bounded by Progress, never free |
 
 ## Register — the rows this milestone owns
 
 | item | state | owner / trigger |
 |---|---|---|
+| **O-DRIFT** — a frame Oracle with a free drift accepts a stage reached a field early (R0513 Gate 4, `RX_FAULT=4` at drift −1) | open until R0515 | owner: the milestone; trigger: R0515's Progress rule supplies the drift per stage, bounded by stage length from §17.3's error model |

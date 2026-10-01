@@ -86,6 +86,9 @@ typedef struct {
     uint32_t field;                /* fields completed                      */
     int      field_done;           /* set by on_frame                       */
     FILE    *audio;
+    FILE    *rows_f;               /* R0513: AMROWS1 stream                 */
+    uint64_t row_hash[320];        /* this field's per-row hashes           */
+    uint32_t fault_line_skip;      /* RX_FAULT drop_line: lines skipped     */
     FILE    *out;
     const rx_options_t *opt;
     /* the current field's rows, for the PPM */
@@ -95,17 +98,56 @@ typedef struct {
 
 static unsigned char g_rom[262144];
 
+/*
+ * R0513: DELIBERATELY BROKEN BUILDS of the exporter, selected at compile
+ * time with -DRX_FAULT=<n>, applied to the machine's output on its way to
+ * the hashes - the faults the Roadmap names, which the Oracle must fail:
+ *   1 palette_shift : every colour word +1 on its blue nibble (wraps)
+ *   2 drop_line     : line 100 of every field is dropped; the rest move up
+ *   3 detune        : the audio stream resampled by 1 % (every 100th sample
+ *                     repeated) - a channel that plays 1 % flat
+ *   4 early_stage   : field 0's output is skipped, so every later frame
+ *                     arrives one field early
+ * A production build has RX_FAULT 0. The fault is named in the manifest
+ * header so a broken manifest can never pass for a golden one.
+ */
+#ifndef RX_FAULT
+#define RX_FAULT 0
+#endif
 static void on_line(void *ctx, const am_display_line_t *l)
 {
     rx_state_t *s = (rx_state_t *)ctx;
-    s->frame_hash = rx_fnv1a64(s->frame_hash, &l->vpos, sizeof l->vpos);
-    s->frame_hash = rx_fnv1a64(s->frame_hash, &l->units, sizeof l->units);
-    s->frame_hash = rx_fnv1a64(s->frame_hash, l->colour, (size_t)l->units * sizeof(uint16_t));
+    uint16_t vpos = l->vpos; uint16_t units = l->units; uint16_t tmp[912]; const uint16_t *col = l->colour;
+    uint64_t rh;
+#if RX_FAULT == 2
+    if (vpos == 100u) { s->fault_line_skip++; return; }
+    if (vpos > 100u) vpos = (uint16_t)(vpos - 1u);
+#endif
+#if RX_FAULT == 1
+    { unsigned i, n = units > 912u ? 912u : units; for (i = 0; i < n; i++) tmp[i] = (uint16_t)((l->colour[i] & 0xFF0u) | ((l->colour[i] + 1u) & 0x00Fu)); col = tmp; }
+#endif
+    (void)tmp;
+    rh = RX_FNV_INIT;
+    rh = rx_fnv1a64(rh, &vpos, sizeof vpos);
+    rh = rx_fnv1a64(rh, &units, sizeof units);
+    rh = rx_fnv1a64(rh, col, (size_t)units * sizeof(uint16_t));
+    s->frame_hash = rx_fnv1a64(s->frame_hash, &vpos, sizeof vpos);
+    s->frame_hash = rx_fnv1a64(s->frame_hash, &units, sizeof units);
+    s->frame_hash = rx_fnv1a64(s->frame_hash, col, (size_t)units * sizeof(uint16_t));
+    if (s->frame_lines < 320u) s->row_hash[s->frame_lines] = rh;
     s->frame_lines++;
-    if (l->vpos < 314u) { unsigned n = l->units > 912u ? 912u : l->units; memcpy(s->rows[l->vpos], l->colour, n * sizeof(uint16_t)); s->row_units[l->vpos] = (uint16_t)n; }
+    if (vpos < 314u) { unsigned n = units > 912u ? 912u : units; memcpy(s->rows[vpos], col, n * sizeof(uint16_t)); s->row_units[vpos] = (uint16_t)n; }
 }
 static void on_frame(void *ctx) { ((rx_state_t *)ctx)->field_done = 1; }
+static void on_sample_raw(void *ctx, int16_t left, int16_t right);
 static void on_sample(void *ctx, int16_t left, int16_t right)
+{
+#if RX_FAULT == 3
+    { static unsigned k = 0; if (++k == 100u) { k = 0; on_sample_raw(ctx, left, right); } }
+#endif
+    on_sample_raw(ctx, left, right);
+}
+static void on_sample_raw(void *ctx, int16_t left, int16_t right)
 {
     rx_state_t *s = (rx_state_t *)ctx; int16_t v[2]; v[0]=left; v[1]=right;
     s->audio_hash = rx_fnv1a64(s->audio_hash, v, sizeof v); s->audio_samples++;
@@ -214,9 +256,11 @@ int rx_run(const rx_options_t *opt, FILE *out, FILE *log)
     am_pointing_model_init(&s->ptr); am_pointing_bind(&s->ptr, &s->m.chipset, AM_PTR_PORT, AM_SW_PORT);
     ds.on_line = on_line; ds.on_frame = on_frame; ds.ctx = s; (void)am_machine_attach_display_sink(&s->m, &ds);
     as.on_sample = on_sample; as.ctx = s; (void)am_machine_attach_audio_sink(&s->m, &as);
+    if (opt->rows_path) { s->rows_f = fopen(opt->rows_path, "wb"); if (s->rows_f) fwrite("AMROWS1\0", 1, 8, s->rows_f); }
     if (opt->audio_path) { s->audio = fopen(opt->audio_path, "wb"); if (!s->audio && log) fprintf(log, "audio: cannot write %s\n", opt->audio_path); }
 
     fprintf(out, "# aminds refexport v1\n");
+    if (RX_FAULT != 0) fprintf(out, "FAULT %d BROKEN BUILD - not golden\n", (int)RX_FAULT);
     fprintf(out, "title %s\n", opt->title ? opt->title : "-");
     fprintf(out, "machine %s\n", opt->machine_commit ? opt->machine_commit : "-");
     fprintf(out, "rom sha256 %s bytes %u\n", rom_sha, (unsigned)rom_len);
@@ -239,6 +283,10 @@ int rx_run(const rx_options_t *opt, FILE *out, FILE *log)
         if (s->field_done) {
             int same; char line[256];
             s->field_done = 0;
+#if RX_FAULT == 4
+            if (s->field == 0u && s->fault_line_skip == 0u) { s->fault_line_skip = 1u; s->frame_hash = RX_FNV_INIT; s->audio_hash = RX_FNV_INIT; s->audio_samples = 0; s->frame_lines = 0; continue; }
+#endif
+            if (s->rows_f) { uint32_t f = s->field; uint16_t n = (uint16_t)(s->frame_lines > 320u ? 320u : s->frame_lines); fwrite(&f, 4, 1, s->rows_f); fwrite(&n, 2, 1, s->rows_f); fwrite(s->row_hash, 8, n, s->rows_f); }
             same = (s->field > 0 && s->frame_hash == s->prev_frame_hash);
             snprintf(line, sizeof line, "F %u %016llx %016llx %u %u %d\n", (unsigned)s->field, (unsigned long long)s->frame_hash, (unsigned long long)s->audio_hash, (unsigned)s->audio_samples, (unsigned)s->frame_lines, same);
             fputs(line, out); s->total_hash = rx_fnv1a64(s->total_hash, line, strlen(line));
@@ -270,6 +318,7 @@ int rx_run(const rx_options_t *opt, FILE *out, FILE *log)
         }
     }
     free(st_sum); free(st_max); free(st_n);
+    if (s->rows_f) fclose(s->rows_f);
     if (s->audio) fclose(s->audio);
     (void)am_machine_detach_audio_sink(&s->m); (void)am_machine_detach_display_sink(&s->m);
     free(events); free(stage_hash);

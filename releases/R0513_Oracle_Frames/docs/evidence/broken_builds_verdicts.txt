@@ -1,0 +1,18 @@
+== refexport_fault1 (RX_FAULT=1) vs the Reference, 2,600 fields of State of the Art, drift 0
+SUMMARY fields 2600 exact 0 admitted 0 failed 2600 rows differing 803642 admitted 0 rejected 803642
+VERDICT FAIL
+== refexport_fault2 (RX_FAULT=2) vs the Reference, 2,600 fields of State of the Art, drift 0
+SUMMARY fields 2600 exact 0 admitted 0 failed 2600 rows differing 351482 admitted 0 rejected 353917
+VERDICT FAIL
+== refexport_fault3 (RX_FAULT=3) vs the Reference, 2,600 fields of State of the Art, drift 0
+SUMMARY fields 2600 exact 2600 admitted 0 failed 0 rows differing 0 admitted 0 rejected 0
+VERDICT PASS
+== refexport_fault4 (RX_FAULT=4) vs the Reference, 2,600 fields of State of the Art, drift 0
+SUMMARY fields 2600 exact 1545 admitted 0 failed 1055 rows differing 251667 admitted 0 rejected 271711
+VERDICT FAIL
+== the Reference against a second export of itself
+SUMMARY fields 2600 exact 2600 admitted 0 failed 0 rows differing 0 admitted 0 rejected 0
+VERDICT PASS
+== RX_FAULT=4 (every frame one field early) with drift -1
+SUMMARY fields 2599 exact 2599 admitted 0 failed 0 rows differing 0 admitted 0 rejected 0
+VERDICT PASS
