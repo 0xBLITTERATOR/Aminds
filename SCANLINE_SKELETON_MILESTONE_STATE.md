@@ -66,14 +66,15 @@ parallelism.
   milestone, written down, and given to the Oracle before any verdict on
   this machine is a verdict.
 
-## Gate 0 — sizing the rewrite (in progress)
+## Gate 0 — sizing the rewrite
 
-See the ledger's first row.
+`releases/R0516_Skeleton_Gate0/R0516_Skeleton_Gate0.md`: the spine measured (73k lines kept, 5–8k rewritten, 2–3k new), the seven decisions named, 1–3 first.
 
 ## Release ledger
 
 | release | scope | state |
 |---|---|---|
+| **R0516** | Gate 0 of the milestone: the Reference's spine sized (eight per-CCK engines, the grant loop, 619 bus-coupled CPU sites), the seven ADR-level decisions named, their order fixed (line loop and barrier; per-line budget; CPU line time, position and ε — then Copper, Blitter, interrupts, traces) | **GATE 0 OPEN** — next: the three ADR drafts with blind Gate 2, then Francesco's ratification |
 
 ## Register — the rows this milestone owns
 
