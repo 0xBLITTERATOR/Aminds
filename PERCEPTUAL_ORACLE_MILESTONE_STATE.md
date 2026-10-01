@@ -68,6 +68,27 @@ touches the Reference.
   machine do not exist yet (the Scanline Skeleton is the next milestone), so
   this milestone proves the Oracle on the Reference and on its broken builds.
 
+## Acceptance, checked 2026-10-01 after R0515
+
+Roadmap §9B: *"the Oracle fails every broken build; its tolerances are
+documented with their derivation from §17.3's error model; its verdict on
+the Reference against itself is the trivial pass that proves only that it
+runs."*
+
+| clause | state |
+|---|---|
+| fails every broken build | **met** — palette shift (frames), dropped line (frames, Progress), detuned stream (audio, exact and spectral), one field early (Progress at ε = 0; frames at drift 0): `releases/R051{3,4,5}_*/docs/evidence/` |
+| tolerances documented with their derivation | **met** — the frame rule's span and cap from §17.3's placement of estimated events (R0513 spec); the audio tolerance 1.0 dB from the level JND with the board's resampling variation two orders inside it, floor −60 dBFS (R0514 spec); the Progress bound ceil(ε·L) with ε the compared machine's stated error, 0 for the Reference (R0515 spec) |
+| the Reference against itself: the trivial pass | **met** — frames 2,600 exact, audio exact and 0 dB, four stages at drift 0 |
+
+What the milestone leaves to the next: **ε** (the Scanline Skeleton derives
+it with its design and states it before its first verdict); the compared
+machine's **event traces** (`F field line bound`, `A field line`), which the
+Skeleton's exporter must emit; **O-AUDIO-DMA**; and the Oracle on the board
+(§17.8's per-field hash stream over the UART), which belongs to the
+Skeleton's board release. **The milestone is complete on its own acceptance;
+Francesco's word closes it.**
+
 ## Release ledger
 
 | release | scope | state |
@@ -76,9 +97,11 @@ touches the Reference.
 
 | **R0514** | The Oracle, audio: exact up to the one-line latency of declared CPU writes; spectral per field in 1/12-octave bands within 1.0 dB (psychoacoustic JND, the board's resampling variation two orders inside it); `oracle audio`. Verdicts: Reference vs itself PASS; the 1 % slow build FAIL (every field with sound: 1,140 exact failures, 1,067 spectral, worst band 38 dB); palette shift untouched | **FROZEN 2026-10-01** — verify 29,718/0. Residual O-AUDIO-DMA |
 
+| **R0515** | The Oracle, Progress and the whole verdict: anchors found by row identity, drift per stage against ceil(ε·L) with ε the compared machine's stated error (0 for the Reference), reachability, Workbench quiescence, the frame rule per stage at the measured drift with early-start fields reported as lost; `oracle progress`. Verdicts: Reference vs itself PASS; one-field-early FAIL; dropped line FAIL (no anchor found) | **FROZEN 2026-10-01** — verify 29,727/0. O-DRIFT closed |
+
 ## Register — the rows this milestone owns
 
 | item | state | owner / trigger |
 |---|---|---|
-| **O-DRIFT** — a frame Oracle with a free drift accepts a stage reached a field early (R0513 Gate 4, `RX_FAULT=4` at drift −1) | open until R0515 | owner: the milestone; trigger: R0515's Progress rule supplies the drift per stage, bounded by stage length from §17.3's error model |
+| **O-DRIFT** — a frame Oracle with a free drift accepts a stage reached a field early (R0513 Gate 4, `RX_FAULT=4` at drift −1) | **CLOSED by R0515** — the drift is measured at each anchor against ceil(ε·L) and judged before it pairs anything | — |
 | **O-AUDIO-DMA** — §17.8's exact comparison is applied to the Reference's mixed output stream, not to the four channels' DMA streams, which the frozen tree does not expose | open | owner: the Scanline Skeleton milestone; trigger: the new machine's own trace exposes channel streams, and the Reference's can be read without editing it (a sink over `aud_*` state) — then compare channel by channel |

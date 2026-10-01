@@ -1,0 +1,28 @@
+== the Reference against a second export of itself (2,600 fields; anchors in range: loader text 1580, dragon 1856, faded 2222, first dancer 2388)
+S loader_text_screens ref 1580 new 1580 drift +0 bound 0 OK
+S spaceballs_dragon ref 1856 new 1856 drift +0 bound 0 OK
+S dragon_faded_black ref 2222 new 2222 drift +0 bound 0 OK
+S first_dancer_scene ref 2388 new 2388 drift +0 bound 0 OK
+SUMMARY stages 4 failed 0; frames fields 1020 exact 1020 admitted 0 failed 0 lost 0; quiescence -
+VERDICT PASS
+== RX_FAULT=4 (every frame one field early), epsilon 0
+S loader_text_screens NOT REACHED: expected field 1580+0, bound 0, no field in 1580..1580 equals it
+S spaceballs_dragon NOT REACHED: expected field 1856+0, bound 0, no field in 1856..1856 equals it
+S dragon_faded_black NOT REACHED: expected field 2222+0, bound 0, no field in 2222..2222 equals it
+S first_dancer_scene NOT REACHED: expected field 2388+0, bound 0, no field in 2388..2388 equals it
+SUMMARY stages 4 failed 4; frames fields 0 exact 0 admitted 0 failed 0 lost 0; quiescence -
+VERDICT FAIL
+== RX_FAULT=4 with epsilon 0.001
+S loader_text_screens NOT REACHED: expected field 1580+0, bound 0, no field in 1580..1580 equals it
+S spaceballs_dragon ref 1856 new 1855 drift -1 bound 1 OK
+S dragon_faded_black ref 2222 new 2221 drift -1 bound 1 OK
+S first_dancer_scene ref 2388 new 2387 drift -1 bound 1 OK
+SUMMARY stages 4 failed 1; frames fields 744 exact 744 admitted 0 failed 0 lost 0; quiescence -
+VERDICT FAIL
+== RX_FAULT=2 (dropped line)
+S loader_text_screens NOT REACHED: expected field 1580+0, bound 0, no field in 1580..1580 equals it
+S spaceballs_dragon NOT REACHED: expected field 1856+0, bound 0, no field in 1856..1856 equals it
+S dragon_faded_black NOT REACHED: expected field 2222+0, bound 0, no field in 2222..2222 equals it
+S first_dancer_scene NOT REACHED: expected field 2388+0, bound 0, no field in 2388..2388 equals it
+SUMMARY stages 4 failed 4; frames fields 0 exact 0 admitted 0 failed 0 lost 0; quiescence -
+VERDICT FAIL

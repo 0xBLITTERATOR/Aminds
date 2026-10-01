@@ -80,3 +80,29 @@ int ao_audio_run(const char *ref_pcm, const char *new_pcm, const char *ref_manif
                  uint32_t max_fields, FILE *out, ao_audio_report_t *rep);
 /* exposed for the suite: the band spectrum of one field (dBFS per band, -200 when empty) */
 void ao_band_spectrum(const int16_t *lr, uint32_t n, double *bands_db);
+
+/* ---- R0515: Progress, and the whole verdict ----------------------------
+ * The Reference's stage anchors (`S name field hash` in its manifest) are
+ * looked for in the compared stream BY ROW IDENTITY: the first field at or
+ * after the previous found anchor whose rows equal the Reference's anchor
+ * field's rows. drift_k = found_k - A_k. Bound on |drift_k|:
+ * ceil(epsilon * (A_k - A_0)) - epsilon the scanline machine's stated
+ * relative error of its per-line time estimate (Manifest Sec 17.3), 0 for
+ * the Reference and until the Scanline Skeleton derives its own. A stage not
+ * found within the bound (searching A_k + drift_{k-1} - bound .. + bound) is
+ * NOT REACHED: fail. Workbench adds quiescence: the last `quiescent` fields
+ * of both streams identical, row for row and to each other.
+ * Then the frame rule runs per stage segment at that stage's drift. */
+#define AO_MAX_STAGES 64
+typedef struct { char name[64]; uint32_t ref_field; uint32_t new_field; int32_t drift; uint32_t bound; int reached; } ao_stage_t;
+typedef struct {
+    ao_stage_t stage[AO_MAX_STAGES]; unsigned nstages;
+    int any_failed; unsigned stages_failed;
+    int quiescent_checked, quiescent_ok;
+    uint32_t fields_lost;           /* fields the compared stream never showed, to an early next stage */
+    ao_frames_report_t frames;      /* the per-stage frame comparison, summed */
+} ao_progress_report_t;
+int ao_frames_run_range(const char *ref_path, const char *new_path, const char *events_path,
+                        int32_t drift, uint32_t start_field, uint32_t count, FILE *out, ao_frames_report_t *rep);
+int ao_progress_run(const char *ref_manifest, const char *ref_rows, const char *new_rows, const char *events_path,
+                    double epsilon, uint32_t quiescent, FILE *out, ao_progress_report_t *rep);

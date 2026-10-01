@@ -2104,7 +2104,7 @@ target_link_libraries(test_refexport PRIVATE refexport_core)
 # R0513 (Perceptual Oracle milestone): the Oracle, frames - a library and a
 # command line over AMROWS1 streams; and the exporter's DELIBERATELY BROKEN
 # BUILDS (RX_FAULT 1..4), each a separate target the Oracle must fail.
-add_library(oracle_core STATIC tools/oracle/oracle.c tools/oracle/oracle_audio.c)
+add_library(oracle_core STATIC tools/oracle/oracle.c tools/oracle/oracle_audio.c tools/oracle/oracle_progress.c)
 target_include_directories(oracle_core PUBLIC tools/oracle)
 target_link_libraries(oracle_core PUBLIC m)
 add_executable(oracle tools/oracle/oracle_main.c)
@@ -2113,6 +2113,8 @@ add_executable(test_oracle_frames releases/R0513_Oracle_Frames/tests/host/test_o
 target_link_libraries(test_oracle_frames PRIVATE oracle_core)
 add_executable(test_oracle_audio releases/R0514_Oracle_Audio/tests/host/test_oracle_audio.c)
 target_link_libraries(test_oracle_audio PRIVATE oracle_core)
+add_executable(test_oracle_progress releases/R0515_Oracle_Progress/tests/host/test_oracle_progress.c)
+target_link_libraries(test_oracle_progress PRIVATE oracle_core)
 foreach(fault 1 2 3 4)
   add_library(refexport_core_fault${fault} STATIC tools/refexport/refexport.c)
   target_include_directories(refexport_core_fault${fault} PUBLIC tools/refexport)
@@ -3100,6 +3102,7 @@ add_test(NAME copper_skip_instant COMMAND test_copper_skip_instant)
 add_test(NAME refexport COMMAND test_refexport)
 add_test(NAME oracle_frames COMMAND test_oracle_frames)
 add_test(NAME oracle_audio COMMAND test_oracle_audio)
+add_test(NAME oracle_progress COMMAND test_oracle_progress)
 add_test(NAME audio_output_filter COMMAND test_audio_output_filter)
 add_test(NAME blitter_line_kickstart COMMAND test_blitter_line_kickstart)
 add_test(NAME display_sink COMMAND test_display_sink)
@@ -3508,6 +3511,8 @@ add_custom_target(verify
     COMMAND $<TARGET_FILE:test_oracle_frames>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0514 oracle audio test suite..."
     COMMAND $<TARGET_FILE:test_oracle_audio>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0515 oracle progress test suite..."
+    COMMAND $<TARGET_FILE:test_oracle_progress>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0498 audio output filter - unity DC gain, no limit cycle, no CIA dependence, determinism..."
     COMMAND $<TARGET_FILE:test_audio_output_filter>
     COMMAND ${CMAKE_COMMAND} -E echo "Running Historical Boot - blitter LINE fidelity: the 28 Kickstart 1.3 line programs from the committed write stream, the C-BL20 and C-BL21 probes and the white-box assertion, ADR-0036 Amendment A1 - test suite..."
@@ -3706,7 +3711,7 @@ add_custom_target(verify
             test_audio_output
             test_disk_dma test_disk_fifo test_disk_fifo_full test_disk_sense
             test_disk_drive
-            test_blitter test_blitter_nasty_unit test_blitter_line_usec test_copper_skip_instant test_refexport test_oracle_frames test_oracle_audio test_audio_output_filter test_blitter_line_kickstart
+            test_blitter test_blitter_nasty_unit test_blitter_line_usec test_copper_skip_instant test_refexport test_oracle_frames test_oracle_audio test_oracle_progress test_audio_output_filter test_blitter_line_kickstart
             test_denise_playfield test_denise_sprites
             test_denise_collisions test_denise_quiescence
             test_interlace_timing
