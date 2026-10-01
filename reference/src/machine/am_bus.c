@@ -1,0 +1,1101 @@
+#include "aminds/am_bus.h"
+#include "aminds/am_timing.h"
+#include "aminds/am_chipset.h"
+#include "aminds/am_display_sink.h"   /* R0436 (ADR-0044) - the display hook */
+#include "aminds/am_audio_sink.h"     /* R0438 (ADR-0046) - the audio hook   */
+#include "aminds/am_drive.h"          /* R0462 (ADR-0061) - DF0, a per-CCK participant */
+#include <stddef.h>
+#include <string.h>
+/* Research instrument, OFF by default: the AM_ENGINE_PROF_* pairs around
+ * enter_one_cck's three call sites and, inside it, around am_timing_tick
+ * and am_chipset_tick expand to nothing unless AM_ENGINE_PROFILE is
+ * defined (the build-rpi4-pmu research build only), leaving this
+ * translation unit byte-identical. See that header. */
+#include "aminds/am_engine_profile.h"
+
+/*
+ * One granted word bus cycle is four 68000 clock periods (research
+ * finding F-9), and the 68000 clock is exactly 2 x CCK (ADR-0013
+ * Decision 1), so a grant costs exactly two colour clocks. Named rather
+ * than written as a literal 2, because the two 2s in this file mean
+ * different things: this one is a bus-cycle duration, the other is the
+ * clocks-per-CCK ratio already named by am_timing.h.
+ */
+#define AM_BUS_CYCLE_CCK 2u
+
+/*
+ * Enters one colour clock, in ADR-0015 Decision 4's order and no other:
+ * since R0431 (ADR-0040 D3, which AMENDS that Decision) step (0) - the
+ * publication of BPLCON0's LACE to the master clock - then Timing, then
+ * every clocked participant in the AHRM's historical priority order. R0352 wrote "today that participant list is one no-op
+ * hook"; it is called anyway, so that the order is structural code and
+ * the Custom Chipset milestone fills a slot that already exists rather
+ * than inventing one (Manifest Sec 7.2 - the order is not a comment).
+ * That slot now holds the two 8520s, Paula's interrupt backbone, the
+ * beam's VERTB latch, Agnus's bitplane fetch engine and - since R0411 -
+ * the Copper, which is the first participant in it that runs a guest's
+ * own program.
+ *
+ * `storage` is CARRIED THROUGH and consulted by nothing here (ADR-0026
+ * Decision 4): the bus owns no memory, so it hands the view to the
+ * participant that needs it and keeps nothing. NULL is the bench
+ * posture and reaches the chipset as NULL, which fetches nothing.
+ *
+ * The arbiter test is deliberately NOT here: whether a pending access
+ * may be granted at the CCK just entered is the caller's step (3), and
+ * an idle elapse has nothing pending to test.
+ *
+ * STEP (0), R0431 (ADR-0040 D3) - THE MASTER CLOCK'S FIRST INPUT FROM A
+ * PARTICIPANT, and the bus carries it because the bus is the one
+ * component that already holds both pointers non-const for exactly this
+ * purpose (ADR-0015 E3's wiring). One bit - BPLCON0's LACE - travels
+ * chipset -> clock, and the clock consults it only at the field wrap
+ * (convention C-IL1). The alternatives are on ADR-0040's record: a tick
+ * parameter (fifteen call sites for a value that is 0 at fourteen of
+ * them), a non-const timing pointer inside the chipset (ADR-0013
+ * D3(d)'s boundary, for one bit), the machine layer (which does not
+ * tick), and the clock reading the chipset (a dependency from the clock
+ * to a participant - the wrong direction for the component everything
+ * else is timed by).
+ *
+ * IT PUBLISHES ON A CHANGE, comparing against THE CLOCK'S OWN `lace`
+ * and not against a shadow held here (ratification condition C-R2). The
+ * property the "no invented latency" claim rests on is that the mirror
+ * EQUALS its source at every colour clock, and the comparison is what
+ * holds it: a shadow could disagree with the clock whenever the clock
+ * is reset without it, and would then suppress the very publication
+ * that restores agreement. So a BPLCON0 write landing on the last
+ * colour clock of a field - by the CPU or by a Copper MOVE - is seen by
+ * that field's wrap, because the next entry publishes first and its
+ * tick IS the wrap. Reading bus->timing->lace directly is the shape
+ * cpu_slot_is_eligible already established with bus->timing->hpos.
+ *
+ * THE STATUS IS PROPAGATED although the failure is structurally
+ * unreachable - the setter fails only on a NULL or uninitialized clock,
+ * both rejected at am_bus_init - because the very next line propagates
+ * am_timing_tick's identical unreachable failure, and one function with
+ * two treatments of the same unreachable failure is a reader's puzzle.
+ */
+static am_status_t enter_one_cck(am_bus_t *bus, struct am_memory *storage)
+{
+    am_status_t status;
+
+    if (am_chipset_interlace_enabled(bus->chipset) != bus->timing->lace) {
+        status = am_timing_set_interlace(bus->timing,
+                                         am_chipset_interlace_enabled(bus->chipset));
+        if (status != AM_OK) {
+            return status;
+        }
+    }
+
+    AM_ENGINE_PROF_BEGIN(TIM, 0u)
+    status = am_timing_tick(bus->timing);
+    AM_ENGINE_PROF_END(TIM)
+    if (status != AM_OK) {
+        return status;
+    }
+    AM_ENGINE_PROF_BEGIN(CHIP, 0u)
+    status = am_chipset_tick(bus->chipset, bus->timing, storage);
+    AM_ENGINE_PROF_END(CHIP)
+    if (status != AM_OK) {
+        /*
+         * R0436 (ADR-0044 Gate 3 note 1): the display hook fires ONLY on
+         * a successful tick. A faulting cycle has no valid published line,
+         * so we return its status without touching the sink.
+         */
+        return status;
+    }
+
+    /*
+     * R0462 (ADR-0061 D4.1) - THE DRIVE, immediately after the chipset
+     * and only on a successful tick, which is why it sits inside the
+     * CHIP bucket's shadow rather than before the return above: a
+     * faulting chipset has no boundary state worth sampling, and the
+     * drive would then read pins from a chip that just failed.
+     *
+     * R0467 (ADR-0061 Amendment A1) - IT IS A SCHEDULED PARTICIPANT, and
+     * this is the line the whole release exists for. The drive used to be
+     * TICKED here on every colour clock: five pin bits sampled about 3.5
+     * million times a second, roughly 165 executed instructions under
+     * LTO, EVEN WITH THE MOTOR OFF. That cost was ADR-0061 D4.6's, gated
+     * on RTF-3 >= 1.15x - and when the criterion was finally read it
+     * FAILED at 104, with the bare machine down from 138/137/133 to 110
+     * at identical guest workload. The fallback D4.6 pre-declared is now
+     * engaged: the drive names the colour clock at which it next wants to
+     * be entered, and the always-paid cost here is ONE LOAD AND ONE
+     * COMPARE.
+     *
+     * THE COMPARE IS AN EQUALITY, AND A `>=` IS FORBIDDEN (I-4). Equality
+     * is safe only because enter_one_cck is entered exactly once for
+     * every colour clock, from its three call sites; a `>=` would HIDE a
+     * missed clock instead of failing on it.
+     *
+     * am_drive_next_boundary_cck is `static inline` and answers
+     * UINT64_MAX for a NULL drive, so the bench posture - a bus composed
+     * without a machine - can never match a real colour clock and needs
+     * no separate NULL test. The status is NOT discarded: a drive that
+     * refuses (a never-initialized one, or one armed with its motor off)
+     * must keep propagating out of enter_one_cck exactly as it did when
+     * the per-CCK tick refused.
+     */
+    if (bus->timing->cck == am_drive_next_boundary_cck(bus->drive)) {
+        status = am_drive_word_boundary(bus->drive, bus->chipset,
+                                        bus->timing->cck);
+        if (status != AM_OK) {
+            return status;
+        }
+    }
+
+    /*
+     * R0436 (ADR-0044 D2) - THE DISPLAY SINK HOOK, the R0396 trace hook's
+     * shape one layer in (per colour clock, not per bus cycle, because
+     * line completion is a per-CCK event - review O2). When a line just
+     * completed (post-tick hpos == 0, the line wrap - am_chipset.c's own
+     * "Post-tick hpos 0 IS the line wrap") and a sink is attached, hand
+     * it am_chipset_display_line's result: the just-completed buffer,
+     * borrowed under C-DN8 and stable until the next line boundary.
+     *
+     * am_chipset_display_line is called from EXACTLY HERE in all of
+     * src/machine (tests/check_bus_discipline.sh check (5) enforces it):
+     * the sink is the accessor's one licensed src/ caller, so a
+     * participant TU reaching the Display Representation to forward it
+     * outward - the §14.3 inversion D2 rejects - fails that check loudly.
+     *
+     * GATE 3 NOTE 3 (startup guard): guard on the accessor's OWN validity
+     * (units > 0), not on hpos == 0 alone. Before the first real line has
+     * been fetched the accessor honestly returns units == 0; a zero-units
+     * line must not be delivered as a spurious empty line.
+     *
+     * GATE 3 NOTE 2 (ordering): on_line BEFORE on_frame at the field wrap.
+     * When this tick both completes a line (hpos == 0) and wraps the
+     * field (post-tick vpos == 0), the just-completed line is the field's
+     * last; it reaches the sink first, then on_frame marks the boundary,
+     * so a single-buffered implementation draws the final line before it
+     * presents.
+     */
+    if (bus->display != NULL && bus->timing->hpos == 0u) {
+        am_display_line_t line;
+
+        if (am_chipset_display_line(bus->chipset, &line) == AM_OK
+                && line.units > 0u) {
+            if (bus->display->on_line != NULL) {
+                bus->display->on_line(bus->display->ctx, &line);
+            }
+            if (bus->timing->vpos == 0u && bus->display->on_frame != NULL) {
+                bus->display->on_frame(bus->display->ctx);
+            }
+        }
+    }
+
+    /*
+     * R0438 (ADR-0046 D2) - THE AUDIO SINK TAP, the display hook's shape
+     * for a mixed stereo sample. It is guarded by the same successful-tick
+     * gate above (a faulting cycle already returned, C5) and fires when a
+     * sink is attached and the STATELESS predicate timing->cck % 64 == 0
+     * holds (C2 - a property of the master clock the bus already carries,
+     * NOT a tap-counter field, so an unattached run gains no state and is
+     * byte-identical). K = 64 CCK is the time-domain oversampling of D2/C4.
+     *
+     * THE MIX IS BY THE ACCESSOR'S OWN PUBLISHED SIDE MAP (C3, §16.3 No
+     * Hidden Coupling): left = Sum sample[x] where side[x] == LEFT, right =
+     * Sum where side[x] == RIGHT. The SRC-4 channel->side assignment
+     * ADR-0045 D4 owns is read from out.side[x], never re-encoded as a
+     * hardcoded ch0+ch3 / ch1+ch2 list here. Each channel's sample is
+     * -8192..+8128 (R0437 D2), so a two-channel side sum is -16384..+16256
+     * (C1) - inside int16, no saturation, so the accumulation is a plain
+     * int32 sum cast down with nothing to clamp.
+     *
+     * am_chipset_audio_output is called from EXACTLY HERE in all of
+     * src/machine (tests/check_bus_discipline.sh check (6) enforces it):
+     * the sink is the accessor's one licensed src/ caller, mirroring the
+     * display sink's check (5). The tap READS the representation and
+     * mutates no model state; a quiescent channel's accessor result is its
+     * held sample times the live volume (R0432's aud_quiet gate is
+     * untouched - the tap only reads).
+     *
+     * IT GATES ON THE ACCESSOR'S AM_OK (C5), like the display hook: a
+     * failed read (structurally unreachable here - the chipset is
+     * initialized) publishes no sample.
+     */
+    /*
+     * R0498 (ADR-0045 Amendment A1, RATIFIED 2026-09-24) SPLITS THIS IN
+     * TWO, and the split is the amendment's D1: the MACHINE's output
+     * stage - the mix and the low-pass filter node00ED and node00EE
+     * describe - runs on this cadence WHETHER OR NOT A SINK IS ATTACHED,
+     * because an A500 carries that network whatever it is plugged into
+     * and the machine's own state may not depend on who is listening;
+     * the SINK CALL stays exactly where D2 put it, behind the NULL
+     * guard. D2's substance is untouched and a note records it there:
+     * the bus still gains no state (the predicate is still
+     * `cck % 64 == 0`), the mix is still by the accessor's published
+     * side map, and an attached run and an unattached run are still
+     * bit-identical in machine state - which is now true of MORE of the
+     * machine than before, not less.
+     */
+    if ((bus->timing->cck % (uint64_t)AM_CHIPSET_AUD_OUTPUT_CADENCE_CCK) == 0u) {
+        am_chipset_audio_output_t out;
+
+        if (am_chipset_audio_output(bus->chipset, &out) == AM_OK) {
+            int32_t left = 0;
+            int32_t right = 0;
+            int16_t fl = 0;
+            int16_t fr = 0;
+            unsigned x;
+
+            for (x = 0u; x < 4u; x++) {
+                if (out.side[x] == (uint8_t)AM_AUDIO_SIDE_LEFT) {
+                    left += (int32_t)out.sample[x];
+                } else {
+                    right += (int32_t)out.sample[x];
+                }
+            }
+            if (am_chipset_audio_filter(bus->chipset, (int16_t)left,
+                                        (int16_t)right, &fl, &fr) == AM_OK
+                    && bus->audio != NULL && bus->audio->on_sample != NULL) {
+                bus->audio->on_sample(bus->audio->ctx, fl, fr);
+            }
+        }
+    }
+    return AM_OK;
+}
+
+/*
+ * Pays the outstanding cycle debt one colour clock at a time,
+ * decrementing only after a clock has actually been consumed - so a
+ * participant that fails mid-settle leaves the REMAINING debt
+ * outstanding rather than silently forgiving it.
+ */
+static am_status_t settle_debt(am_bus_t *bus, struct am_memory *storage)
+{
+    am_status_t status;
+
+    while (bus->cycle_cck_debt > 0u) {
+        AM_ENGINE_PROF_BEGIN(CCK, 2u)     /* class 2: settle_debt, the boundary catch-up */
+        status = enter_one_cck(bus, storage);
+        AM_ENGINE_PROF_END(CCK)
+        if (status != AM_OK) {
+            return status;
+        }
+        bus->cycle_cck_debt--;
+    }
+    return AM_OK;
+}
+
+/*
+ * The eligibility rule, in one place: a slot is CPU-eligible if and
+ * only if hpos is EVEN (H-3, read from Figure 6-9's structure - see
+ * am_bus.h) OR the blitter released this colour clock (R0496, ADR-0036
+ * A2 / C-BL22 - the block below). A plain, non-fallible internal function, in the same shape
+ * and for the same reason as am_timing.c's own line-length helper.
+ */
+static int cpu_slot_is_eligible(const am_bus_t *bus)
+{
+    /*
+     * R0396: the parity rule has ONE spelling now. R0395 added
+     * am_chipset_slot_is_cpu_eligible so the chipset and the bus would
+     * agree on one definition, and left this local copy behind - which
+     * made that claim false. AM_SLOT_CPU_ELIGIBLE is the shared
+     * definition; it is a macro rather than a cross-module call because
+     * this predicate sits inside the denial loop, the hottest path in
+     * the machine, and a call per iteration is a real cost on the
+     * bare-metal target.
+     */
+    /*
+     * R0496 (ADR-0036 A2, D7-A2.3): an ODD slot is the 68000's in ONE
+     * case - the blitter released it this colour clock (node012B: "the
+     * blitter will release the bus for one cycle", a cycle FOR the
+     * 68000, at whatever parity the count reached 3 on). Every other
+     * odd slot stays the grid's: F-6 and H-3 are untouched for the
+     * uncontended machine.
+     */
+    /*
+     * R0506 (ratified by Francesco 2026-09-30, in the release document):
+     * THE 68000 IS GRANTED THE FIRST OPEN SLOT AT OR AFTER ITS REQUEST,
+     * WHATEVER ITS PARITY. F-6's "even-numbered cycles" and H-3's one-CCK
+     * mis-phase wait describe the allocation of the uncontended machine
+     * (node012B, Figure 6-10), not a lock: when the even slot is taken and
+     * the odd one is open, Agnus grants the odd one (WinUAE 975a167c
+     * custom.cpp:16079 dma_cycle; vAmiga 7ae95310 Agnus.cpp:489). The
+     * released-cycle rule of ADR-0036 A2 (C-BL22) is now a special case
+     * of this one. What still denies the 68000 is the slot's OWNER: a
+     * REFRESH slot, a fixed channel's transfer (dma_slot_taken), a
+     * bitplane cell, the Copper, the blitter - the priority order below,
+     * unchanged. State of the Art's Copper MOVE runs took every even slot
+     * of a line and, under the old reading, the 68000 with them.
+     */
+    {
+        am_slot_class_t cls = AM_SLOT_CLASS_FREE;
+
+        if (am_chipset_slot_class(bus->timing->hpos, &cls) != AM_OK
+                || cls == AM_SLOT_CLASS_REFRESH) {
+            return 0;
+        }
+        if (am_chipset_fixed_slot_taken(bus->chipset)) {
+            return 0;
+        }
+    }
+    /*
+     * R0410 (ADR-0026 Decision 3) - THE ARBITER'S FIRST REAL COMPETITOR.
+     *
+     * Parity says the slot is the 68000's. Agnus may still have taken
+     * it: with more than four lores planes, or three or more hires
+     * planes, the fetch pattern's EVEN cells carry a plane, and "if
+     * there are more than four bitplanes, bitplane DMA will begin to
+     * steal cycles from the 68000" (F-BP3).
+     *
+     * ONE SCALAR READ, and the reason it is only that is the whole of
+     * ADR-0026 D3: the tick for this colour clock has ALREADY decided
+     * and recorded the answer, so this consults a fact and never
+     * recomputes a window. The mask test lives in the tick, where it
+     * always was. An ODD slot reaches here in ONE case only - the
+     * blitter released it (R0496, ADR-0036 A2) - and a released slot
+     * passed D6's open test in the tick, so the three claimant tests
+     * below hold trivially for it; they run anyway, because they ARE
+     * the priority order, stated once.
+     */
+    if (am_chipset_bitplane_claims(bus->chipset)) {
+        return 0;
+    }
+    /*
+     * R0411 (ADR-0027 Decision 3) - THE ARBITER'S SECOND REAL
+     * COMPETITOR, and it amends R0356's eligibility clause exactly as
+     * R0410 amended it: one more recorded fact, read and not recomputed.
+     *
+     * The Copper shares the 68000's own even slot class - Figure 6-9's
+     * open boxes are labelled "Slots available for Blitter, Copper and
+     * 68000" (am_chipset.h transcribes it) - and it OUTRANKS the 68000
+     * there: "the Copper steals memory cycles from either the blitter
+     * or the 680x0" (F-CP8). Priority order is therefore expressed by
+     * the order of these two tests plus the tick's own: display DMA,
+     * then the Copper, then the 68000.
+     */
+    if (am_chipset_copper_claims(bus->chipset)) {
+        return 0;
+    }
+    /*
+     * R0426 (ADR-0036 Decision 6) - THE ARBITER'S THIRD REAL COMPETITOR,
+     * and it amends the clause exactly as R0410 and R0411 amended it:
+     * one more recorded fact, read and not recomputed.
+     *
+     * It comes LAST of the three because that IS the priority order.
+     * node012B: "The lowest priorities are assigned to the blitter and
+     * the 68000, in that order" - so display DMA, then the Copper, then
+     * the blitter, then the 68000, expressed by the order of these three
+     * tests plus the tick's own engine order and nowhere else.
+     *
+     * ONE INLINE SCALAR READ ON THE HOTTEST PATH IN THE MACHINE, and it
+     * is evaluated only when the two tests above have already passed
+     * (Manifest Sec 7.3-5). The blitter's own slot rule reads five other
+     * engines' state; recomputing any of it here would be the R0396
+     * two-spelling defect a third time, and a worse one, because the
+     * copy could not be written without duplicating those five engines
+     * too.
+     *
+     * A CPU DENIED BY THE BLITTER COUNTS IN `steal_wait` LIKE ANY OTHER
+     * AGNUS DENIAL: ADR-0027 widened the field's DEFINITION to "any
+     * Agnus DMA claimant", which was written for this. The record stays
+     * 24 bytes and per-thief attribution stays deferred (ADR-0036 D9).
+     */
+    return !am_chipset_blitter_claims(bus->chipset);
+}
+
+/*
+ * R0396 - the trace hook. Called ONLY behind `bus->trace != NULL`, so
+ * a machine with tracing off never reaches it and never pays for it.
+ */
+static void trace_record(am_bus_t *bus, uint8_t kind, uint32_t address,
+                         uint16_t waits, uint16_t published_n,
+                         uint8_t is_write, uint8_t width, uint8_t cls,
+                         uint16_t e_wait, uint16_t steal_wait)
+{
+    am_bus_trace_t *tr = bus->trace;
+    am_bus_trace_record_t *rec;
+
+    if (tr->count >= tr->capacity) {
+        tr->dropped++;   /* counted, never silent - R0387 S-5 */
+        return;
+    }
+    rec = &tr->records[tr->count];
+    rec->cck = bus->timing->cck;
+    rec->address = address;
+    rec->waits = waits;
+    rec->published_n = published_n;
+    rec->kind = kind;
+    rec->is_write = is_write;
+    rec->width = width;
+    rec->cls = cls;
+    rec->e_wait = e_wait; /* R0408: an ESYNC cycle's full duration; 0 otherwise */
+    /* R0410: the denials AGNUS caused, kept apart from `waits` so H-3's
+     * observable survives the arrival of a second cause of waiting. */
+    rec->steal_wait = steal_wait;
+    tr->count++;
+}
+
+am_status_t am_bus_init(am_bus_t *bus, struct am_timing *timing,
+                        struct am_chipset *chipset)
+{
+    if (bus == NULL || timing == NULL || chipset == NULL) {
+        return AM_ERROR_INVALID_ARGUMENT;
+    }
+    /*
+     * The precondition check precedes the zeroing deliberately, exactly
+     * as am_timing_init's own range check does: a rejected init must
+     * leave the caller's struct genuinely untouched, not
+     * zeroed-then-rejected.
+     */
+    if (!timing->initialized || !chipset->initialized) {
+        return AM_ERROR_NOT_INITIALIZED;
+    }
+
+    memset(bus, 0, sizeof(*bus));
+    bus->timing = timing;
+    bus->chipset = chipset;
+    bus->initialized = 1;
+    return AM_OK;
+}
+
+am_status_t am_bus_reset(am_bus_t *bus)
+{
+    if (bus == NULL) {
+        return AM_ERROR_INVALID_ARGUMENT;
+    }
+    if (!bus->initialized) {
+        return AM_ERROR_NOT_INITIALIZED;
+    }
+
+    /*
+     * Bookkeeping only. `timing` and `chipset` are deliberately NOT
+     * cleared: wiring is identity, not state (ADR-0015 Decision 8), and
+     * a machine that lost its wiring on reset would have to be re-wired
+     * by someone - which would put a second wiring site into the
+     * codebase and break Decision 1's structural rule.
+     */
+    bus->cpu_word_cycles = 0u;
+    bus->cycle_cck_debt = 0u;
+    /*
+     * R0353: the sample history goes with the bookkeeping. After a
+     * reset no level has been presented yet, so the first level the
+     * poll sees is always a genuine edge - which is the behaviour a
+     * machine coming out of reset must have.
+     */
+    bus->prev_ipl = 0u;
+    /*
+     * R0407 (ADR-0023 Decision 4, re-attempt condition 9): and so does
+     * the connector's own drive. am_machine_reset returns the model to
+     * POWER-ON POSTURE, and a held external interrupt is not modelled
+     * state that survives it - a test that wants a held line after a
+     * reset drives the field again, deliberately. Note the asymmetry
+     * with am_chipset_reset, which does NOT touch this field: the
+     * chipset has no claim to the connector, and the RESET instruction
+     * therefore leaves it alone while a machine reset clears it. Two
+     * questions, two answers, both decided rather than inherited.
+     *
+     * am_bus_init needs no line of its own: it memsets the whole struct,
+     * exactly as it does for prev_ipl.
+     */
+    bus->external_ipl = 0u;
+    return AM_OK;
+}
+
+am_status_t am_bus_cpu_cycle(am_bus_t *bus, uint32_t address,
+                             int is_write, am_bus_width_t width,
+                             am_bus_access_class_t cls,
+                             struct am_memory *storage)
+{
+    am_status_t status;
+    uint16_t waits = 0u;
+    uint16_t e_wait = 0u;
+    uint16_t steal_wait = 0u;
+
+    if (bus == NULL) {
+        return AM_ERROR_INVALID_ARGUMENT;
+    }
+    if (!bus->initialized) {
+        return AM_ERROR_NOT_INITIALIZED;
+    }
+    if (width != AM_BUS_WIDTH_BYTE && width != AM_BUS_WIDTH_WORD) {
+        return AM_ERROR_INVALID_ARGUMENT;
+    }
+    if (cls != AM_BUS_ACCESS_ARBITRATED && cls != AM_BUS_ACCESS_UNCONDITIONED
+            && cls != AM_BUS_ACCESS_ESYNC) {
+        return AM_ERROR_INVALID_ARGUMENT; /* validated as width is - never
+                                           * defaulted or clamped (ADR-0016 D3/C7).
+                                           * R0408 taught it a THIRD value, not a
+                                           * fall-through: the guard still rejects
+                                           * everything outside the enumeration. */
+    }
+    /* R0396: that day arrived. `address` and `is_write` are consulted
+     * by the trace hook below, exactly as this comment anticipated -
+     * and no signature had to change to get them. */
+
+    /* ALL validation is complete: from here on machine time may move,
+     * and every path below either grants or reports a real failure. */
+
+    /* (2) of the deferred-elapse model: the previous grant's own two
+     * CCK are consumed before this access is tested against a slot. */
+    status = settle_debt(bus, storage);
+    if (status != AM_OK) {
+        return status;
+    }
+
+    /*
+     * (3): the pending access is tested first against the CCK the
+     * machine is ALREADY at - its start CCK, whose participants' state
+     * is current by construction. Each denial costs exactly one CCK,
+     * entered through the same (1)-(2) order.
+     *
+     * R0356 (ADR-0016 Decision 3): the eligibility test is what the
+     * access class selects, and it is ALL it selects. An UNCONDITIONED
+     * cycle - ROM, placeholder devices, unmapped space - never
+     * contended for the chip bus on real hardware, so it proceeds
+     * straight to its grant; the grant itself (the debt, the transfer
+     * point, the cpu_word_cycles accounting) is identical for the two
+     * ORIGINAL classes, per U5's double-charge argument in am_bus.h.
+     * R0408 (ADR-0024, Sec 24.2 redefinition): ESYNC also skips the
+     * eligibility loop but derives its own duration and settles it in
+     * full before the transfer - the branch below.
+     */
+    if (cls == AM_BUS_ACCESS_ARBITRATED) {
+        while (!cpu_slot_is_eligible(bus)) {
+            /*
+             * R0410 (ADR-0026 Decision 3) - WHY THIS COLOUR CLOCK WAS
+             * DENIED, decided BEFORE it is consumed, so the reason
+             * describes the clock actually refused.
+             *
+             * The two counters are disjoint by construction and mean
+             * two different things: `waits` is a MIS-PHASE, which is
+             * what hypothesis H-3 is a hypothesis about, and it has
+             * been the only cause of waiting since R0352. `steal_wait`
+             * is a slot parity said was the CPU's and Agnus took -
+             * theft, which did not exist before this release. Merging
+             * them would have destroyed the instrument R0396 built to
+             * settle H-3, which is the same argument R0408 made when it
+             * gave the E wait a sibling field rather than an overload.
+             *
+             * R0411 (ADR-0027 Consequences) WIDENS `steal_wait` BY
+             * DEFINITION, not by format: it counts a CPU-eligible slot
+             * taken by ANY Agnus DMA claimant - a bitplane cell or the
+             * Copper. H-3's load-bearing discrimination survives whole
+             * (theft versus mis-phase); per-thief attribution is
+             * deferred and named in the ADR, and the record stays 24
+             * bytes.
+             *
+             * R0410'S BOUNDED-DENIAL GUARANTEE IS RETIRED HERE, and the
+             * comment that claimed it is replaced rather than kept
+             * beside its correction, because AS A STATEMENT ABOUT THIS
+             * LOOP it is simply false now. It read: the clamp puts the
+             * fetch window's end at $DF (lores) or $DB (hires) at the
+             * latest, so hpos
+             * $00-$17's twelve even slots are CPU-eligible on every
+             * line whatever a program writes into DDFSTRT/DDFSTOP -
+             * therefore no register value can starve the 68000 for a
+             * whole line. That is STILL TRUE OF THE BITPLANE ENGINE and
+             * FALSE OF THE MACHINE: a back-to-back Copper MOVE run
+             * claims every even slot with no gap at all (H, H+2, the
+             * next FETCH1 at H+4), so no register value bounds this
+             * loop any more.
+             *
+             * IT IS HISTORICALLY FAITHFUL, which is why it is adopted
+             * rather than guarded against: F-CP8's "steals memory
+             * cycles from ... the 680x0" is exactly this, and the
+             * hardware hangs the same way. The Copper releases the bus
+             * at a WAIT (F-CP3), which is what real lists do and what
+             * test_copper.c's group 9 asserts as an exact count - total
+             * starvation for a MOVE run's duration, progress the moment
+             * the list waits. R0458 (ADR-0027 A1, CC-18'): this holds of
+             * LEGAL MOVE runs only - a MOVE to a protected register now
+             * halts the Copper off the bus, so a run through non-list
+             * memory (Kickstart 1.3's copinit + $A0) stops at its first
+             * such pair instead of starving the CPU.
+             * The Sec 24.3 row records the residual and names a
+             * diagnostic step budget as the option if debugging ever
+             * needs one; a step budget would be a debug aid, never
+             * semantics.
+             */
+            if (1) {            /* R0506: every denial is a slot another owner holds - `waits` (H-3's mis-phase) no longer occurs */
+                steal_wait++;   /* the slot was the CPU's; Agnus took it -
+                                 * a bitplane cell, the Copper (R0411) or
+                                 * the blitter (R0426) */
+                /*
+                 * R0426 (ADR-0036 Decision 7) - THE BLS* MONITOR'S ONE
+                 * INPUT, and the release's ONE ARROW that runs BUS ->
+                 * CHIPSET outside am_chipset_tick.
+                 *
+                 * node012B's nasty-off rule watches "the 68000 ...
+                 * unsatisfied for three consecutive memory cycles", and
+                 * THIS BRANCH IS THE ONLY PLACE IN THE MODEL WHERE THAT
+                 * FACT EXISTS: a pending ARBITRATED access, at a
+                 * CPU-eligible slot, refused by a claimant. The chipset
+                 * cannot reconstruct it from anything it records
+                 * (Manifest Sec 14.2 - only the arbiter sees the
+                 * refusal), which is why the pull model is inverted here
+                 * and why ADR-0036 D7 argues the inversion rather than
+                 * assuming it. It is bounded to ONE BIT, ONE SCALAR the
+                 * chipset alone consumes and clears - and, since R0496,
+                 * TWO call sites in this one loop; the bus reaches no
+                 * blitter internals.
+                 *
+                 * R0426 left the `waits++` branch below untouched ("an
+                 * odd-slot wait is the GRID, not a refusal"); R0496
+                 * (ADR-0036 A2) reports it too, because node012B counts
+                 * memory cycles - colour clocks - the 68000 spends
+                 * unsatisfied, whatever kept it waiting. The monitor
+                 * only ever acts while a blit runs, so an uncontended
+                 * line's odd clocks still look like nothing at all.
+                 */
+                am_chipset_note_cpu_denied(bus->chipset);
+            } else {
+                waits++;        /* what H-3 is a hypothesis ABOUT */
+                /*
+                 * R0496 (ADR-0036 A2, D7-A2.1): the odd-slot wait is
+                 * still the GRID for the instrument - `waits` keeps its
+                 * meaning - but it is a memory cycle the 68000 spent
+                 * unsatisfied, and node012B counts those. Same setter,
+                 * same one bit, a second caller in the same loop.
+                 */
+                am_chipset_note_cpu_denied(bus->chipset);
+            }
+            AM_ENGINE_PROF_BEGIN(CCK, 1u) /* class 1: the grant loop inside an instruction */
+            status = enter_one_cck(bus, storage);
+            AM_ENGINE_PROF_END(CCK)
+            if (status != AM_OK) {
+                return status;
+            }
+        }
+    }
+
+    /*
+     * Granted - and the count happens HERE, before any wait, for every
+     * class. ADR-0015 Decision 6's posture is that a grant that
+     * happened cannot be uncharged, so if a participant fails while the
+     * E wait below is being paid, the cycle still counts against the
+     * instruction's boundary charge. It is the only order that leaves
+     * the failure path defined rather than accidental.
+     */
+    bus->cpu_word_cycles++;
+
+    if (cls == AM_BUS_ACCESS_ESYNC) {
+        /*
+         * R0408 (ADR-0024 Decisions 2 and 4) - THE E-SYNCHRONIZED
+         * CYCLE. The peripheral cycle completes at the next E-period
+         * anchor, so its duration is one whole period plus whatever is
+         * left of the period this cycle started inside.
+         *
+         * THE SPELLING IS LOAD-BEARING and is the ADR's own (Decision
+         * 2 carries it exclusively). The apparently equivalent modular
+         * form `(0 - phase) % 5` is WRONG under C's unsigned semantics
+         * at FOUR of the five phases, and at any width this code could
+         * use: 2^32 and 2^64 are both congruent to 1 (mod 5), so the
+         * wrapped subtraction computes `(1 - phase) mod 5` - an
+         * off-by-one in PHASE rather than one bad value at the extreme.
+         * Written as below, the subtraction's operands are 5 and 0..4
+         * so it never wraps at all: the inner result is 1..5, the outer
+         * remainder 0..4, and the duration 5..9. `bus->timing->cck`
+         * here is the CYCLE'S START CCK - the previous grant's debt is
+         * already settled above, and an ESYNC cycle runs no eligibility
+         * loop.
+         */
+        uint64_t duration = (uint64_t)AM_TIMING_E_PERIOD_CCK
+            + ((AM_TIMING_E_PERIOD_CCK
+                - (bus->timing->cck % AM_TIMING_E_PERIOD_CCK))
+               % AM_TIMING_E_PERIOD_CCK);
+
+        e_wait = (uint16_t)duration;
+        /*
+         * THE WHOLE DURATION IS ELAPSED BEFORE THIS RETURNS - not the
+         * duration less a nominal cycle, and no 2-CCK residue is left
+         * as debt. That is what puts the caller's transfer AT THE
+         * ANCHOR, which is where the hardware's is: "the data is
+         * latched as E goes low internally" (F-ES2), and Sec 10.11's
+         * Note 2 puts E's fall on the same S6 edge Sec 4.1.1 puts the
+         * latch on. It is the one thing revision 1 of ADR-0024 got
+         * wrong, and the reason revision 1 failed its Gate.
+         *
+         * Reusing cycle_cck_debt + settle_debt rather than a private
+         * loop is deliberate: a participant that fails mid-wait then
+         * leaves the REMAINING wait outstanding instead of silently
+         * forgiving it, exactly as it does for a nominal cycle's two
+         * CCK. uint8_t is wide enough - the duration is 5..9.
+         */
+        bus->cycle_cck_debt = (uint8_t)duration;
+        status = settle_debt(bus, storage);
+        if (status != AM_OK) {
+            return status;
+        }
+    } else {
+        /*
+         * The two original classes, unchanged: the caller performs its
+         * own transfer immediately, at this CCK, and the cycle's two
+         * colour clocks become debt, paid before anything can observe
+         * the machine again.
+         */
+        bus->cycle_cck_debt = (uint8_t)AM_BUS_CYCLE_CCK;
+    }
+    /*
+     * R0396, as R0408 leaves it: recorded at the instant the CALLER'S
+     * TRANSFER HAPPENS, so `cck` keeps its documented meaning for all
+     * three classes. For a nominal cycle that is the grant, before the
+     * two CCK become debt; for an ESYNC cycle it is the anchor, after
+     * the whole wait - which is why this sits below the branch rather
+     * than above it. `cck - e_wait` recovers the cycle's start. One
+     * predictable branch when tracing is off.
+     */
+    if (bus->trace != NULL) {
+        trace_record(bus, (uint8_t)AM_BUS_TRACE_CYCLE, address, waits, 0u,
+                     (uint8_t)(is_write ? 1 : 0), (uint8_t)width, (uint8_t)cls,
+                     e_wait, steal_wait);
+    }
+    return AM_OK;
+}
+
+am_status_t am_bus_settle(am_bus_t *bus, struct am_memory *storage)
+{
+    if (bus == NULL) {
+        return AM_ERROR_INVALID_ARGUMENT;
+    }
+    if (!bus->initialized) {
+        return AM_ERROR_NOT_INITIALIZED;
+    }
+    return settle_debt(bus, storage);
+}
+
+am_status_t am_bus_elapse(am_bus_t *bus, uint32_t cck,
+                          struct am_memory *storage)
+{
+    am_status_t status;
+    uint32_t i;
+
+    if (bus == NULL) {
+        return AM_ERROR_INVALID_ARGUMENT;
+    }
+    if (!bus->initialized) {
+        return AM_ERROR_NOT_INITIALIZED;
+    }
+
+    for (i = 0u; i < cck; i++) {
+        AM_ENGINE_PROF_BEGIN(CCK, 0u)     /* class 0: am_bus_elapse (stopped CPU, explicit elapse) */
+        status = enter_one_cck(bus, storage);
+        AM_ENGINE_PROF_END(CCK)
+        if (status != AM_OK) {
+            return status;
+        }
+    }
+    return AM_OK;
+}
+
+am_status_t am_bus_trace_attach(am_bus_t *bus, am_bus_trace_t *trace,
+                                am_bus_trace_record_t *storage,
+                                uint32_t capacity)
+{
+    if (bus == NULL || trace == NULL || storage == NULL || capacity == 0u) {
+        /* A trace with nowhere to write is refused, not accepted and
+         * then silently dropping everything. */
+        return AM_ERROR_INVALID_ARGUMENT;
+    }
+    if (!bus->initialized) {
+        return AM_ERROR_NOT_INITIALIZED;
+    }
+    trace->records = storage;
+    trace->capacity = capacity;
+    trace->count = 0u;
+    trace->dropped = 0u;   /* an attach always starts a FRESH trace */
+    bus->trace = trace;
+    return AM_OK;
+}
+
+am_status_t am_bus_trace_detach(am_bus_t *bus)
+{
+    if (bus == NULL) {
+        return AM_ERROR_INVALID_ARGUMENT;
+    }
+    if (!bus->initialized) {
+        return AM_ERROR_NOT_INITIALIZED;
+    }
+    bus->trace = NULL;   /* the trace keeps whatever it recorded */
+    return AM_OK;
+}
+
+/*
+ * R0436 (ADR-0044 D2) - attach/detach the HAL display sink. The exact
+ * shape of am_bus_trace_attach/detach above: the field is bus-private, so
+ * the platform reaches it through these, not by assigning bus->display.
+ * `sink` is borrowed - nothing is copied - and NULL is accepted, making
+ * am_bus_display_attach(bus, NULL) identical to am_bus_display_detach.
+ */
+am_status_t am_bus_display_attach(am_bus_t *bus,
+                                  const struct am_display_sink *sink)
+{
+    if (bus == NULL) {
+        return AM_ERROR_INVALID_ARGUMENT;
+    }
+    if (!bus->initialized) {
+        return AM_ERROR_NOT_INITIALIZED;
+    }
+    bus->display = sink;
+    return AM_OK;
+}
+
+am_status_t am_bus_display_detach(am_bus_t *bus)
+{
+    if (bus == NULL) {
+        return AM_ERROR_INVALID_ARGUMENT;
+    }
+    if (!bus->initialized) {
+        return AM_ERROR_NOT_INITIALIZED;
+    }
+    bus->display = NULL;
+    return AM_OK;
+}
+
+/*
+ * R0438 (ADR-0046 D2) - attach/detach the HAL audio sink. The exact shape
+ * of am_bus_display_attach/detach above: the field is bus-private, so the
+ * platform reaches it through these, not by assigning bus->audio. `sink`
+ * is borrowed - nothing is copied - and NULL is accepted, making
+ * am_bus_audio_attach(bus, NULL) identical to am_bus_audio_detach.
+ */
+am_status_t am_bus_audio_attach(am_bus_t *bus,
+                                const struct am_audio_sink *sink)
+{
+    if (bus == NULL) {
+        return AM_ERROR_INVALID_ARGUMENT;
+    }
+    if (!bus->initialized) {
+        return AM_ERROR_NOT_INITIALIZED;
+    }
+    bus->audio = sink;
+    return AM_OK;
+}
+
+am_status_t am_bus_audio_detach(am_bus_t *bus)
+{
+    if (bus == NULL) {
+        return AM_ERROR_INVALID_ARGUMENT;
+    }
+    if (!bus->initialized) {
+        return AM_ERROR_NOT_INITIALIZED;
+    }
+    bus->audio = NULL;
+    return AM_OK;
+}
+
+/*
+ * R0462 (ADR-0061 D3.1) - wire the internal drive. am_bus.h states the
+ * contract; two things about the mechanism are worth stating here.
+ *
+ * NULL IS REFUSED, unlike the two sinks above: a sink is a platform
+ * option and NULL means "off", while a drive is WIRING (ADR-0015 D8) and
+ * a machine does not lose its drive at runtime.
+ *
+ * THE TRACK LENGTH TRAVELS HERE, through the drive's own entry rather
+ * than by assigning its field: the bus is wired to the clock, the drive
+ * is ticked with the chipset - which carries no video standard - and
+ * this is the one site that sees both. The two figures live in
+ * am_drive.c and nowhere else, which is why a STANDARD crosses and not a
+ * word count.
+ */
+am_status_t am_bus_drive_attach(am_bus_t *bus, struct am_drive *drive)
+{
+    am_status_t status;
+
+    if (bus == NULL || drive == NULL) {
+        return AM_ERROR_INVALID_ARGUMENT;
+    }
+    if (!bus->initialized) {
+        return AM_ERROR_NOT_INITIALIZED;
+    }
+    status = am_drive_set_video_standard(drive, bus->timing->standard);
+    if (status != AM_OK) {
+        return status;   /* the wire is NOT made: a drive with the wrong
+                          * track length would drop a word per revolution */
+    }
+    bus->drive = drive;
+    return AM_OK;
+}
+
+/*
+ * R0462 (ADR-0061 D3.6) - the sense lines as a value.
+ *
+ * WITH NO DRIVE IT IS ADR-0055 D2's ratified $38 (PA5..PA2 = 1110), the
+ * constant am_chipset_disk_sense composed itself until this release. That
+ * is what makes every bench bus - and every one of the eighteen suites
+ * that compose a chipset without a machine - behave exactly as before.
+ */
+uint8_t am_bus_drive_sense_bits(const am_bus_t *bus)
+{
+    if (bus == NULL || !bus->initialized || bus->drive == NULL) {
+        return 0x38u;
+    }
+    return am_drive_sense_bits(bus->drive);
+}
+
+/*
+ * R0467 (ADR-0061 Amendment A1) - RAISE THE DRIVE'S PIN EVENT.
+ *
+ * Its two callers are the two hook sites: am_memory.c's timed_byte_write
+ * after a successful CIA-B PRB or DDRB write, and am_machine.c's RESET
+ * clause after am_drive_dresb. The drive is reached THROUGH THE
+ * COMPONENT THAT OWNS THE WIRE, exactly as am_bus_drive_sense_bits does
+ * above: a direct am_memory.c -> am_drive.c call would put a device
+ * dereference inside the memory unit and break D3.6's one-way arrow.
+ *
+ * AM_OK FOR A BUS WITH NO DRIVE, deliberately, in the sense-bits idiom:
+ * a bus composed without a machine has no drive, and every suite that
+ * predates R0462 writes CIA-B PRB through such a bus. An error there
+ * would change behaviour in eighteen suites that have nothing to do with
+ * this release. A drive that is present but refuses still propagates.
+ */
+am_status_t am_bus_drive_pins_event(am_bus_t *bus)
+{
+    if (bus == NULL || !bus->initialized || bus->drive == NULL) {
+        return AM_OK;               /* the bench posture, not an error */
+    }
+    return am_drive_pins_event(bus->drive, bus->chipset, bus->timing->cck);
+}
+
+am_status_t am_bus_trace_compare(const am_bus_trace_t *a,
+                                 const am_bus_trace_t *b,
+                                 am_bus_trace_divergence_t *out)
+{
+    uint32_t i;
+    uint32_t shorter;
+
+    if (a == NULL || b == NULL || out == NULL) {
+        return AM_ERROR_INVALID_ARGUMENT;
+    }
+    out->diverged = 0;
+    out->index = 0u;
+    out->field = NULL;
+
+    /*
+     * A trace that DROPPED records is not compared as if it were
+     * complete. Reporting "identical up to record N" about a trace that
+     * silently stopped recording at N would be the exact failure R0387
+     * found in the vector runner, and it is refused here by design.
+     */
+    if (a->dropped != 0u || b->dropped != 0u) {
+        out->diverged = 1;
+        out->index = (a->dropped != 0u) ? a->count : b->count;
+        out->field = "trace incomplete: records were dropped";
+        return AM_OK;
+    }
+
+    shorter = (a->count < b->count) ? a->count : b->count;
+    for (i = 0u; i < shorter; i++) {
+        const am_bus_trace_record_t *ra = &a->records[i];
+        const am_bus_trace_record_t *rb = &b->records[i];
+        const char *field = NULL;
+
+        /* Named fields, in the order a reader would want them: what
+         * kind of event, then where, then when, then how long it
+         * waited. "Record 4013 differs" is not actionable; this is. */
+        if (ra->kind != rb->kind)                     { field = "kind"; }
+        else if (ra->address != rb->address)          { field = "address"; }
+        else if (ra->is_write != rb->is_write)        { field = "direction"; }
+        else if (ra->width != rb->width)              { field = "width"; }
+        else if (ra->cls != rb->cls)                  { field = "access class"; }
+        else if (ra->cck != rb->cck)                  { field = "cck"; }
+        else if (ra->waits != rb->waits)              { field = "waits"; }
+        else if (ra->e_wait != rb->e_wait)            { field = "E wait"; }
+        else if (ra->steal_wait != rb->steal_wait)    { field = "steal wait"; }
+        else if (ra->published_n != rb->published_n)  { field = "published n"; }
+
+        if (field != NULL) {
+            out->diverged = 1;
+            out->index = i;
+            out->field = field;
+            return AM_OK;
+        }
+    }
+    if (a->count != b->count) {
+        out->diverged = 1;
+        out->index = shorter;
+        out->field = "length: one trace ran out while the other continued";
+    }
+    return AM_OK;
+}
+
+am_status_t am_bus_instruction_boundary(am_bus_t *bus, uint16_t published_n,
+                                        struct am_memory *storage)
+{
+    am_status_t status;
+    uint32_t documented_cck;
+    uint32_t granted_cck;
+
+    if (bus == NULL) {
+        return AM_ERROR_INVALID_ARGUMENT;
+    }
+    if (!bus->initialized) {
+        return AM_ERROR_NOT_INITIALIZED;
+    }
+
+    /* The last granted cycle finishes before the remainder is measured
+     * against it. */
+    status = am_bus_settle(bus, storage);
+    if (status != AM_OK) {
+        return status;
+    }
+
+    /*
+     * ADR-0015 Decision 5(ii). The refusal is the whole point: n/2 on
+     * an odd n would silently discard half a colour clock, and half a
+     * colour clock of drift per instruction is exactly the kind of
+     * invisible error this project exists to not have.
+     */
+    if ((published_n & 1u) != 0u) {
+        return AM_ERROR_INVALID_ARGUMENT;
+    }
+
+    documented_cck = (uint32_t)published_n / 2u;
+    /*
+     * THE NOMINAL GRANTED TIME - two CCK per granted word cycle - and
+     * NOT the machine time those cycles actually consumed. Under R0356
+     * the two coincided, so the distinction did not have to be drawn;
+     * R0408 (ADR-0024 D4) makes an ESYNC cycle cost 5..9 CCK while this
+     * quantity still counts it as 2, and that is deliberate rather than
+     * an oversight. It is what keeps an instruction's DOCUMENTED total
+     * charged in full with the E wait composing ON TOP of it, never
+     * inside it - the same rule R0353's suites already assert for
+     * arbitration denials, which this line has never counted either.
+     */
+    granted_cck = (uint32_t)bus->cpu_word_cycles * AM_BUS_CYCLE_CCK;
+
+    if (documented_cck > granted_cck) {
+        status = am_bus_elapse(bus, documented_cck - granted_cck, storage);
+        if (status != AM_OK) {
+            return status;
+        }
+    }
+    /*
+     * else: convention X-C6. The NOMINAL granted time already meets or
+     * exceeds the published cost, so nothing further is charged and the
+     * total stands at the time actually granted. Reachable only for a
+     * Group-0-consumed execution with a deep effective address, whose
+     * pre-fault cycles the sources do not document (hypothesis H-8);
+     * the invariant 4*(r+w) <= n over every published cell is what
+     * makes that the only reachable case.
+     *
+     * R0408 does NOT widen this branch, and the reason is the same
+     * distinction the comment above draws: X-C6 tests the nominal
+     * quantity, so an ESYNC cycle's extra 3..7 CCK cannot push an
+     * instruction into it. Real time exceeding the documented total is
+     * the ordinary case for a CIA access, not the X-C6 case - the wait
+     * composes on top and the remainder is computed as if it had not
+     * happened.
+     */
+
+    /*
+     * R0396 - the boundary marker, recorded AFTER the remainder is
+     * charged so its cck is the instruction's true end. Without these a
+     * divergence report could say "the 4013th cycle differs" but not
+     * which instruction contained it, and locating a divergence is the
+     * entire point of a comparison mode.
+     */
+    if (bus->trace != NULL) {
+        trace_record(bus, (uint8_t)AM_BUS_TRACE_BOUNDARY, 0u, 0u, published_n,
+                     0u, 0u, 0u, 0u, 0u);
+    }
+
+    bus->cpu_word_cycles = 0u;
+    return AM_OK;
+}

@@ -2071,9 +2071,31 @@ target_link_libraries(test_copper_skip_instant PRIVATE aminds_machine)
 # Sec 17.8) reads. Its own suite checks the script grammar, determinism of
 # the pipeline, event application and the stage anchors. The exporter is
 # NOT in `verify`'s dependency list by name; its suite is.
+# R0511 (Frozen Reference milestone, step 3): THE FROZEN REFERENCE's own
+# target - the byte-for-byte copy under reference/ of src/machine and
+# include/aminds at the named commit (reference/README.md), built with the
+# machine library's own sources list and flags. The exporter links against
+# it, so the golden output is the Reference's by construction.
+# tests/check_reference_frozen.sh (in `verify`) fails on any drift.
+add_library(aminds_reference STATIC
+    reference/src/machine/am_bus.c
+    reference/src/machine/am_chipset.c
+    reference/src/machine/am_cia.c
+    reference/src/machine/am_cpu.c
+    reference/src/machine/am_drive.c
+    reference/src/machine/am_kbd_model.c
+    reference/src/machine/am_machine.c
+    reference/src/machine/am_memory.c
+    reference/src/machine/am_pointing_model.c
+    reference/src/machine/am_timing.c
+)
+target_include_directories(aminds_reference PUBLIC reference/include)
+target_compile_options(aminds_reference PRIVATE $<TARGET_PROPERTY:aminds_machine,COMPILE_OPTIONS>)
+target_compile_definitions(aminds_reference PRIVATE $<TARGET_PROPERTY:aminds_machine,COMPILE_DEFINITIONS>)
+
 add_library(refexport_core STATIC tools/refexport/refexport.c)
 target_include_directories(refexport_core PUBLIC tools/refexport)
-target_link_libraries(refexport_core PUBLIC aminds_machine)
+target_link_libraries(refexport_core PUBLIC aminds_reference)
 add_executable(refexport tools/refexport/refexport_main.c)
 target_link_libraries(refexport PRIVATE refexport_core)
 add_executable(test_refexport releases/R0508_Reference_Export/tests/host/test_refexport.c)
@@ -3167,6 +3189,8 @@ add_test(NAME cpu_timing_mul_div COMMAND test_cpu_timing_mul_div)
 add_custom_target(verify
     COMMAND ${CMAKE_COMMAND} -E echo "Running repository verification..."
     COMMAND bash ${CMAKE_SOURCE_DIR}/tests/verify_repository.sh
+    COMMAND ${CMAKE_COMMAND} -E echo "Checking the Frozen Reference copy against its named commit (R0511)..."
+    COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_reference_frozen.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0479 disk-selection gesture test suite..."
     COMMAND $<TARGET_FILE:test_disk_select>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0483 console transmit ring test suite..."
