@@ -73,7 +73,7 @@ parallelism.
 
 | release | scope | state |
 |---|---|---|
-| **R0516** | Gate 0 of the milestone: the Reference's spine sized (eight per-CCK engines, the grant loop, 619 bus-coupled CPU sites), the seven ADR-level decisions named, their order fixed (line loop and barrier; per-line budget; CPU line time, position and ε — then Copper, Blitter, interrupts, traces) | **GATE 0 OPEN** — ADR-0063/0064/0065 drafted; blind Gate 2 attempt 1 FAIL (8 blocking, all accepted, `docs/gate2_blind_review_1.md`); Erratum E1 ratified 2026-10-02; attempt 2 FAIL (4 blocking), attempt 3 FAIL (3 blocking, 20 of 27 prior findings met) — `docs/gate2_blind_review_{2,3}.md`; **revision 4 in progress** |
+| **R0516** | Gate 0 of the milestone: the Reference's spine sized (eight per-CCK engines, the grant loop, 619 bus-coupled CPU sites), the seven ADR-level decisions named, their order fixed (line loop and barrier; per-line budget; CPU line time, position and ε — then Copper, Blitter, interrupts, traces) | **GATE 0 OPEN** — ADR-0063/0064/0065 drafted; blind Gate 2 attempt 1 FAIL (8 blocking, all accepted, `docs/gate2_blind_review_1.md`); Erratum E1 ratified 2026-10-02; attempt 2 FAIL (4 blocking), attempt 3 FAIL (3 blocking, 20 of 27 prior findings met) — `docs/gate2_blind_review_{2,3}.md`; **revision 4 committed (2ac0b5fe, 89be95d6), blind Gate 2 attempt 4 running** — the release document carries the Gate 2 table |
 
 ## Register — the rows this milestone owns
 

@@ -79,10 +79,31 @@ sequence with *Workbench 1.3* as the running proof; 4–7 follow, each
 measured by the Oracle. The acceptance set's other two titles are reported
 at every release and required at the Independent Components milestone.
 
+## Gate 2 record for ADR-0063 / 0064 / 0065 (decisions 1–3)
+
+| attempt | date | ADR revision | verdict | report |
+|---|---|---|---|---|
+| 1 | 2026-10-02 | 1 | FAIL — 8 blocking, all accepted; Erratum E1 to §17.3 proposed and ratified (i) the same day | `docs/gate2_blind_review_1.md` |
+| 2 | 2026-10-02 | 2 | FAIL — 4 blocking (BL1–BL4), 8 conditions, minors; all accepted | `docs/gate2_blind_review_2.md` |
+| 3 | 2026-10-02 | 3 | FAIL — 3 blocking (X1 ε derivation, X2 E2's figures, X3 double booking), 8 conditions K1–K8, 6 minors; 20 of 27 prior findings met; all accepted; the reviewer's slot simulation kept as `docs/gate2_attempt3_reviewer_slot_sim.py` | `docs/gate2_blind_review_3.md` |
+| 4 | 2026-10-02 | 4 (commits 2ac0b5fe, 89be95d6) | *running* — a fourth reviewer, blind, same materials plus the three reports | `docs/gate2_blind_review_4.md` when it returns |
+
+Revision 4 in one paragraph: the nasty-off virtual 68000's demand is the
+previous line's measured demand (line-start state) capped at the grant
+loop's maximum rate, its state published and hashed; a double-booked slot
+serves both the fetch and the planned opportunity, nothing moves; ε is five
+mechanisms (T_nasty, T_blitstart, T_cop, T_latency, T_fetch) with worst
+cases from the slot simulation, its lines and events frozen per title from
+the Reference's golden trace in `golden/<title>/epsilon.txt`; resync points
+are decidable trace rules; one audio function in the walk; per-word blit
+publication is machine semantics with a closed-form trigger; Erratum E2 is
+restated per slot pattern and in both directions.
+
 ## What this Gate 0 asks of Francesco
 
-Nothing yet: the ADR drafts for decisions 1–3 come next, each with its
-blind Gate 2, and are then his to ratify. Two words of his are owed
+Nothing yet: the ADR drafts for decisions 1–3 are written, their fourth
+blind Gate 2 is running, and they are then his to ratify together with
+Erratum E2 (ADR-0063 R-SK6). Two words of his are owed
 earlier, for other files: the closure of the Frozen Reference and
 Perceptual Oracle milestones, both complete on their acceptance and open
 only on his items.
