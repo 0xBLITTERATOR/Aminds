@@ -58,7 +58,7 @@ the file count equals the commit's.
 | guard | `reference/ equals commit 8aa205e5 (28 files)` |
 | exporter on the Reference | 500 fields of *State of the Art* re-exported: F lines identical to `golden/state_of_the_art/manifest.txt` |
 | own suite of the exporter | 17/0 |
-| host `verify` (Release) | **rc 0, 13 `[PASS]`, 0 `[FAIL]`**, the guard in it — `logs/r0511_verify.log` |
+| host `verify` (Release) | **rc 0, 29,694 `[PASS]`, 0 `[FAIL]`**, the guard in it — `logs/r0511_verify.log`. **Two failures on the way, both mine, recorded:** (1) the first run stopped at the new verify step itself — the echo text carried parentheses that `/bin/sh` rejected unquoted; the freeze block below was written against that run's 13 `[PASS]` before the log was read, which is the error the §32.3 criterion exists to catch; (2) the second run failed `check_denise_structure.sh`, whose repository-wide `git ls-files` scan found `reference/src/machine/am_chipset.c` as a second writer of Denise's inputs — the scan now excludes `reference/`, which is the model's image at its named commit and is guarded by its own check, not a second model. |
 
 ## Gate 5 — FROZEN 2026-10-01
 

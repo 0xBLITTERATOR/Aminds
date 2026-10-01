@@ -938,7 +938,10 @@ fi
 den_inputs='bplcon0|bplcon1|bplcon2|diwstrt|diwstop|den_color|clxcon|spr_pos|spr_ctl|spr_data|spr_datb|bpl_dat'
 bad18=""
 skipped18=""
-for f in $(git ls-files '*.c' '*.h' 2>/dev/null); do
+# R0511: the Frozen Reference's copy under reference/ is a byte-for-byte
+# image of the model at its named commit, guarded by check_reference_frozen.sh;
+# it is not a second writer of Denise's inputs and is excluded here.
+for f in $(git ls-files '*.c' '*.h' 2>/dev/null | grep -v '^reference/'); do
     if [ "$f" = "src/machine/am_chipset.c" ]; then
         continue
     fi

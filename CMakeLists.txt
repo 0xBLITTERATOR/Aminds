@@ -3189,7 +3189,7 @@ add_test(NAME cpu_timing_mul_div COMMAND test_cpu_timing_mul_div)
 add_custom_target(verify
     COMMAND ${CMAKE_COMMAND} -E echo "Running repository verification..."
     COMMAND bash ${CMAKE_SOURCE_DIR}/tests/verify_repository.sh
-    COMMAND ${CMAKE_COMMAND} -E echo "Checking the Frozen Reference copy against its named commit (R0511)..."
+    COMMAND ${CMAKE_COMMAND} -E echo "Checking the Frozen Reference copy against its named commit - R0511..."
     COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_reference_frozen.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0479 disk-selection gesture test suite..."
     COMMAND $<TARGET_FILE:test_disk_select>
