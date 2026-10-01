@@ -62,6 +62,18 @@ int main(void) {
       CHECK(fline[0] && sline[0] && !strcmp(fline, sline), "S boot 7 carries F 7's frame hash");
       free(s); fclose(m); unlink(sp); }
 
+    printf("T5 host profile per stage (R0512)\n");
+    { char sp[] = "/tmp/refexport_t5_XXXXXX"; int fd = mkstemp(sp); FILE *f = fdopen(fd, "w"); char pp[] = "/tmp/refexport_t5p_XXXXXX"; int fd2 = mkstemp(pp); close(fd2); FILE *m = tmpfile(); FILE *pf; char line[256]; int sawP = 0, sawT = 0, n_a = -1;
+      fputs("a 0\nb 6\n", f); fclose(f);
+      memset(&o, 0, sizeof o); o.fields = 10; o.stages_path = sp; o.profile_path = pp; o.title = "t5";
+      CHECK(rx_run(&o, m, NULL) == 0, "run with a profile path completes");
+      pf = fopen(pp, "r");
+      while (pf && fgets(line, sizeof line, pf)) { if (!strncmp(line, "P a 0 ", 6)) { sawP++; sscanf(line, "P a 0 %d", &n_a); } if (!strncmp(line, "P b 6 ", 6)) sawP++; if (!strncmp(line, "TOTAL fields 10 ", 16)) sawT = 1; }
+      if (pf) fclose(pf);
+      CHECK(sawP == 2 && sawT == 1, "one P line per stage and a TOTAL line");
+      CHECK(n_a == 6, "stage a covers fields 0..5: six fields");
+      fclose(m); unlink(sp); unlink(pp); }
+
     printf("\n%d passed, %d failed\n", g_pass, g_fail);
     printf(g_fail ? "%d TEST(S) FAILED\n" : "ALL TESTS PASSED\n", g_fail);
     return g_fail ? 1 : 0;

@@ -1,7 +1,9 @@
 /* refexport.c - see refexport.h. R0508. */
+#define _POSIX_C_SOURCE 199309L
 #include "refexport.h"
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 #include "aminds/am_machine.h"
 #include "aminds/am_memory.h"
 #include "aminds/am_timing.h"
@@ -182,6 +184,8 @@ int rx_run(const rx_options_t *opt, FILE *out, FILE *log)
     struct { char name[64]; uint32_t frame; } stages[RX_MAX_STAGES]; unsigned nst = 0, i;
     uint64_t field_hashes_cap = 0; (void)field_hashes_cap;
     uint64_t *stage_hash = NULL;
+    /* R0512: host time per field, accumulated per stage (stage i covers fields [frame_i, frame_{i+1}) ; fields before the first anchor are 'pre') */
+    double *st_sum = NULL, *st_max = NULL; uint32_t *st_n = NULL; double pre_sum = 0, pre_max = 0; uint32_t pre_n = 0; struct timespec t_field; double total_host = 0;
 
     memset(s, 0, sizeof *s); s->opt = opt; s->out = out;
     if (opt->script_path) {
@@ -198,6 +202,7 @@ int rx_run(const rx_options_t *opt, FILE *out, FILE *log)
         if (!f) { if (log) fprintf(log, "stages: cannot open %s\n", opt->stages_path); free(events); return 2; }
         while (fgets(line, sizeof line, f) && nst < RX_MAX_STAGES) { char nm[64]; unsigned fr; if (line[0] == '#' || line[0] == '\n') continue; if (sscanf(line, "%63s %u", nm, &fr) == 2) { strcpy(stages[nst].name, nm); stages[nst].frame = fr; nst++; } }
         fclose(f); stage_hash = (uint64_t *)calloc(nst ? nst : 1, sizeof *stage_hash);
+        st_sum = (double *)calloc(nst ? nst : 1, sizeof *st_sum); st_max = (double *)calloc(nst ? nst : 1, sizeof *st_max); st_n = (uint32_t *)calloc(nst ? nst : 1, sizeof *st_n);
     }
 
     if (am_machine_init(&s->m) != AM_OK) return 3;
@@ -220,6 +225,7 @@ int rx_run(const rx_options_t *opt, FILE *out, FILE *log)
     fprintf(out, "hash fnv1a64 over (vpos,units,colour[units]) per line in field order; audio over (left,right) s16 per sample at the tap rate\n");
     fprintf(out, "columns F field frame_hash audio_hash samples lines same_as_previous\n");
     s->frame_hash = RX_FNV_INIT; s->audio_hash = RX_FNV_INIT; s->total_hash = RX_FNV_INIT;
+    clock_gettime(CLOCK_MONOTONIC, &t_field);
 
     while (s->field < opt->fields) {
         /* events due at or before this point of the field */
@@ -237,6 +243,13 @@ int rx_run(const rx_options_t *opt, FILE *out, FILE *log)
             snprintf(line, sizeof line, "F %u %016llx %016llx %u %u %d\n", (unsigned)s->field, (unsigned long long)s->frame_hash, (unsigned long long)s->audio_hash, (unsigned)s->audio_samples, (unsigned)s->frame_lines, same);
             fputs(line, out); s->total_hash = rx_fnv1a64(s->total_hash, line, strlen(line));
             for (i = 0; i < nst; i++) if (stages[i].frame == s->field) stage_hash[i] = s->frame_hash;
+            {   /* R0512: this field's host time goes to the stage whose anchor is the latest at or before it */
+                struct timespec now; double us; int si = -1;
+                clock_gettime(CLOCK_MONOTONIC, &now);
+                us = (double)(now.tv_sec - t_field.tv_sec) * 1e6 + (double)(now.tv_nsec - t_field.tv_nsec) / 1e3; t_field = now; total_host += us;
+                for (i = 0; i < nst; i++) if (stages[i].frame <= s->field && (si < 0 || stages[i].frame >= stages[si].frame)) si = (int)i;
+                if (si >= 0) { st_sum[si] += us; st_n[si]++; if (us > st_max[si]) st_max[si] = us; } else { pre_sum += us; pre_n++; if (us > pre_max) pre_max = us; }
+            }
             if (opt->frames_dir && opt->frames_every && (s->field % opt->frames_every) == 0u) write_ppm(s, opt->frames_dir, s->field);
             s->prev_frame_hash = s->frame_hash; s->frame_hash = RX_FNV_INIT; s->audio_hash = RX_FNV_INIT; s->audio_samples = 0; s->frame_lines = 0; s->field++;
             am_kbd_model_tick(&s->kbd, RX_FIELD_US);   /* the HAL's per-field keyboard tick */
@@ -245,6 +258,18 @@ int rx_run(const rx_options_t *opt, FILE *out, FILE *log)
     }
     for (i = 0; i < nst; i++) fprintf(out, "S %s %u %016llx\n", stages[i].name, (unsigned)stages[i].frame, (unsigned long long)stage_hash[i]);
     fprintf(out, "END fields %u total %016llx\n", (unsigned)s->field, (unsigned long long)s->total_hash);
+    if (opt->profile_path) {
+        FILE *pf = fopen(opt->profile_path, "w");
+        if (pf) {
+            fprintf(pf, "# aminds refexport host profile v1 - host microseconds per field (a PAL field is 20,000 us of Amiga time)\n");
+            fprintf(pf, "title %s\nmachine %s\nfields %u\ncolumns P stage first_field fields mean_us max_us ratio_percent\n", opt->title ? opt->title : "-", opt->machine_commit ? opt->machine_commit : "-", (unsigned)s->field);
+            if (pre_n) fprintf(pf, "P (before-first-anchor) 0 %u %.0f %.0f %.1f\n", (unsigned)pre_n, pre_sum / pre_n, pre_max, 100.0 * (pre_sum / pre_n) / 20000.0);
+            for (i = 0; i < nst; i++) if (st_n[i]) fprintf(pf, "P %s %u %u %.0f %.0f %.1f\n", stages[i].name, (unsigned)stages[i].frame, (unsigned)st_n[i], st_sum[i] / st_n[i], st_max[i], 100.0 * (st_sum[i] / st_n[i]) / 20000.0);
+            fprintf(pf, "TOTAL fields %u host_s %.2f amiga_s %.2f ratio_percent %.1f\n", (unsigned)s->field, total_host / 1e6, s->field * 0.02, 100.0 * (total_host / 1e6) / (s->field * 0.02));
+            fclose(pf);
+        }
+    }
+    free(st_sum); free(st_max); free(st_n);
     if (s->audio) fclose(s->audio);
     (void)am_machine_detach_audio_sink(&s->m); (void)am_machine_detach_display_sink(&s->m);
     free(events); free(stage_hash);
