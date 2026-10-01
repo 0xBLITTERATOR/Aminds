@@ -1,7 +1,9 @@
 # PERCEPTUAL ORACLE MILESTONE — Persistent State
 
-**Read this file first.** It is the resumption point for the active
-milestone. Non-normative: where this file and the Manifest, the Roadmap
+> **CLOSED 2026-10-02 by Francesco** (*"Perceptual Oracle: chiuso, accettazione soddisfatta"*). Closed history, kept for precedent; not a resumption point. Its open rows — O-AUDIO-DMA and ε — are carried into the Scanline Skeleton's register, where they already stand.
+
+**Read this file first.** It was the resumption point for the active
+milestone while it ran. Non-normative: where this file and the Manifest, the Roadmap
 or an ADR disagree, **they win** (§11.1) — fix this file.
 
 **OPENED 2026-10-01 on Francesco's instruction** (*"Ok avvia milestone

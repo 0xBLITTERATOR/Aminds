@@ -5,9 +5,8 @@ milestone. Non-normative: where this file and the Manifest, the Roadmap
 or an ADR disagree, **they win** (§11.1) — fix this file.
 
 **OPENED 2026-10-01 at Gate 0**, the third milestone of Roadmap v2.0 §9B,
-after the Perceptual Oracle milestone met its acceptance (its closure, and
-the Frozen Reference's, are Francesco's word — both files stay open on his
-items and are read through this one). Predecessors:
+after the Perceptual Oracle milestone met its acceptance. **Both predecessors
+were CLOSED by Francesco on 2026-10-02**; their open rows are carried below. Predecessors:
 `PERCEPTUAL_ORACLE_MILESTONE_STATE.md` (the instrument this machine will be
 judged by; it leaves ε and the event traces to this milestone),
 `FROZEN_REFERENCE_MILESTONE_STATE.md` (the Reference at `8aa205e5`, tree
@@ -74,12 +73,17 @@ parallelism.
 
 | release | scope | state |
 |---|---|---|
-| **R0516** | Gate 0 of the milestone: the Reference's spine sized (eight per-CCK engines, the grant loop, 619 bus-coupled CPU sites), the seven ADR-level decisions named, their order fixed (line loop and barrier; per-line budget; CPU line time, position and ε — then Copper, Blitter, interrupts, traces) | **GATE 0 OPEN** — ADR-0063/0064/0065 drafted; **blind Gate 2 attempt 1 FAIL** (8 blocking, all accepted, dispositions in `docs/gate2_blind_review_1.md`). **Francesco's input needed before revision 2 can close the barrier's merge: an erratum to Manifest §17.3 on `CLXDAT` and Denise's lagged publications (B7), reading (i) recommended** |
+| **R0516** | Gate 0 of the milestone: the Reference's spine sized (eight per-CCK engines, the grant loop, 619 bus-coupled CPU sites), the seven ADR-level decisions named, their order fixed (line loop and barrier; per-line budget; CPU line time, position and ε — then Copper, Blitter, interrupts, traces) | **GATE 0 OPEN** — ADR-0063/0064/0065 drafted; blind Gate 2 attempt 1 FAIL (8 blocking, all accepted, `docs/gate2_blind_review_1.md`); Erratum E1 ratified 2026-10-02; **revision 2 in progress** toward attempt 2 |
 
 ## Register — the rows this milestone owns
 
 | item | state | owner / trigger |
 |---|---|---|
-| **E-17.3** — Manifest §17.3 is self-inconsistent on Denise's lagged publications ("barrier N+1 does not wait for Denise(N)" vs "merge at barrier N+1 before line N+1's events") and the `CLXDAT` read-to-clear (B7 of the blind review) | open — **Francesco's** | trigger: his erratum; reading (i) recommended in `releases/R0516_Skeleton_Gate0/docs/gate2_blind_review_1.md` |
+| **E-17.3** — Manifest §17.3's self-inconsistency on Denise's lagged publications and `CLXDAT` (B7) | **CLOSED 2026-10-02 — Erratum E1 ratified, reading (i)**: barrier N+1 takes Denise(N)'s publications first; a state-changing read clears only the bits it returned | applied in the Manifest in place |
 | **ε** — the compared machine's stated relative error of its per-line time estimate (Oracle, R0515) | to derive | owner: this milestone; trigger: the CPU budget ADR |
 | **O-AUDIO-DMA** (from the Oracle milestone) | open | owner: this milestone; trigger: the new machine's trace exposes channel streams |
+| *carried from the Reference (closed 2026-10-02)*: **R0510** present at vblank / 50 Hz | Gate 0, decision Francesco's | owner: Francesco (decision: both / flip only / neither; his monitor's 50 Hz), then a sitting |
+| *carried*: **R0472** joystick Gate 4 | open release | owner: Francesco — a sitting with a USB gamepad, or abandonment |
+| *carried*: **R-PT8**, **R-WB1** | board findings | owner: Francesco — sittings |
+| *carried*: **`docs/adr/REFERENCE_SCOPE.md`** | PROPOSED | owner: Francesco — ratify as guidance or move rows |
+| *carried*: **R-BL-IDLE** and the Reference's residual register | held | read in `FROZEN_REFERENCE_MILESTONE_STATE.md` and `PLATFORM_INPUT_MILESTONE_STATE.md` |

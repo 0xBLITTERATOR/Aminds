@@ -1,7 +1,9 @@
 # FROZEN REFERENCE MILESTONE — Persistent State
 
-**Read this file first.** It is the resumption point for the active
-milestone. Non-normative: where this file and the Manifest, the Roadmap
+> **CLOSED 2026-10-02 by Francesco** (*"Frozen Reference: chiuso, accettazione soddisfatta"*). Closed history, kept for precedent; not a resumption point. Its open rows — R0510 (Platform Output, decision and sitting), R0472 (joystick sitting), R-PT8, R-WB1, `docs/adr/REFERENCE_SCOPE.md`, R-BL-IDLE and the rest of the Reference's residual register — are **carried**: owners and triggers unchanged, read from here, listed again in the Scanline Skeleton's register under *carried from the Reference*.
+
+**Read this file first.** It was the resumption point for the active
+milestone while it ran. Non-normative: where this file and the Manifest, the Roadmap
 or an ADR disagree, **they win** (§11.1) — fix this file.
 
 **OPENED 2026-09-29 by Francesco's ratification of Manifest v2.0 and

@@ -35,8 +35,11 @@ Before any release work on this repository:
    `SCANLINE_SKELETON_MILESTONE_STATE.md`** — the Scanline Skeleton
    milestone, the third of Roadmap v2.0 §9B, opened 2026-10-01 at Gate 0
    after the Perceptual Oracle milestone met its acceptance
-   (`PERCEPTUAL_ORACLE_MILESTONE_STATE.md`, R0513–R0515; its closure is
-   Francesco's word).
+   (`PERCEPTUAL_ORACLE_MILESTONE_STATE.md`, R0513–R0515). **Both the
+   Frozen Reference and the Perceptual Oracle milestones were CLOSED by
+   Francesco on 2026-10-02**; their files are closed history, their open
+   rows carried into the Skeleton's register. **Manifest v2.0 carries
+   Erratum E1 (2026-10-02, §17.3)**, ratified the same day.
    `FROZEN_REFERENCE_MILESTONE_STATE.md` (opened 2026-09-29) **stays open
    beside it on three items that are Francesco's** — R0510's presentation
    decision, R0472's joystick sitting, R-WB1 — and his acceptance that the
