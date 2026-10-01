@@ -1,0 +1,72 @@
+step 227 (vbl 454) frame 692: SOFT handler 1.92 frames
+step 228 (vbl 456) frame 694: SOFT handler 1.91 frames
+step 229 (vbl 458) frame 696: SOFT handler 1.91 frames
+step 230 (vbl 460) frame 698: SOFT handler 1.48 frames
+step 231 (vbl 463) frame 701: SOFT handler 2.24 frames
+step 232 (vbl 467) frame 705: SOFT handler 2.25 frames
+step 233 (vbl 471) frame 709: SOFT handler 2.26 frames
+step 234 (vbl 475) frame 713: SOFT handler 2.25 frames
+step 235 (vbl 478) frame 716: SOFT handler 1.83 frames
+step 236 (vbl 481) frame 719: SOFT handler 2.24 frames
+step 237 (vbl 485) frame 723: SOFT handler 2.25 frames
+step 238 (vbl 489) frame 727: SOFT handler 2.27 frames
+step 239 (vbl 493) frame 731: SOFT handler 2.26 frames
+step 240 (vbl 497) frame 735: SOFT handler 2.25 frames
+step 241 (vbl 501) frame 739: SOFT handler 2.27 frames
+step 242 (vbl 505) frame 743: SOFT handler 2.25 frames
+step 243 (vbl 509) frame 747: SOFT handler 2.25 frames
+step 244 (vbl 513) frame 751: SOFT handler 2.26 frames
+step 245 (vbl 517) frame 755: SOFT handler 2.24 frames
+step 246 (vbl 521) frame 759: SOFT handler 2.25 frames
+step 247 (vbl 525) frame 763: SOFT handler 2.26 frames
+step 248 (vbl 529) frame 767: SOFT handler 2.25 frames
+step 249 (vbl 533) frame 771: SOFT handler 2.24 frames
+step 250 (vbl 537) frame 775: SOFT handler 2.26 frames
+step 251 (vbl 541) frame 779: SOFT handler 2.25 frames
+step 252 (vbl 545) frame 783: SOFT handler 2.25 frames
+step 253 (vbl 548) frame 786: SOFT handler 1.85 frames
+step 254 (vbl 551) frame 789: SOFT handler 2.24 frames
+step 255 (vbl 555) frame 793: SOFT handler 2.26 frames
+step 256 (vbl 559) frame 797: SOFT handler 2.26 frames
+step 257 (vbl 563) frame 801: SOFT handler 2.25 frames
+step 258 (vbl 567) frame 805: SOFT handler 2.25 frames
+step 259 (vbl 571) frame 809: SOFT handler 2.25 frames
+step 260 (vbl 575) frame 813: SOFT handler 2.26 frames
+step 261 (vbl 579) frame 817: SOFT handler 2.26 frames
+step 262 (vbl 582) frame 820: SOFT handler 1.82 frames
+step 263 (vbl 584) frame 822: SOFT handler 1.83 frames
+step 264 (vbl 586) frame 824: SOFT handler 1.82 frames
+step 265 (vbl 588) frame 826: SOFT handler 1.81 frames
+step 266 (vbl 590) frame 828: SOFT handler 1.82 frames
+step 267 (vbl 592) frame 830: SOFT handler 1.04 frames
+PC profile inside the SOFT handler (16-byte buckets, % of 86.4 frames):
+  3F6E0: 1.6%
+  3F6F0: 1.2%
+  3F8D0: 0.7%
+  3F8E0: 4.2%
+  3F8F0: 1.0%
+  3F900: 1.4%
+  3F910: 1.3%
+  3F920: 8.5%
+  3F930: 0.8%
+  3F940: 1.0%
+  3F950: 1.2%
+  3F960: 6.5%
+  3F970: 4.6%
+  3FAC0: 0.9%
+  3FAD0: 1.1%
+  3FAE0: 0.8%
+  3FAF0: 1.3%
+  3FB00: 2.3%
+  3FB10: 1.0%
+  3FB20: 1.5%
+  3FB30: 1.2%
+  3FB50: 0.8%
+  3FB60: 4.5%
+  3FB70: 0.7%
+  3FB80: 0.6%
+  3FB90: 4.5%
+  3FBD0: 19.6%
+  3FC60: 18.0%
+  3FCB0: 1.6%
+  4EFF0: 1.3%

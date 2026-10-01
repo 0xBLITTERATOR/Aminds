@@ -1,0 +1,43 @@
+diff --git a/src/machine/am_chipset.c b/src/machine/am_chipset.c
+index c288386f..f4c0e328 100644
+--- a/src/machine/am_chipset.c
++++ b/src/machine/am_chipset.c
+@@ -6765,6 +6765,13 @@ static void blt_build_sequence(am_chipset_t *chipset)
+     n = (uint8_t)(2u
+                   + (((con0 & BLT_USEB) != 0u) ? 1u : 0u)
+                   + ((((con0 & BLT_USEC) != 0u) && ((con0 & BLT_USED) != 0u)) ? 1u : 0u));
++    /* R0507 EXPERIMENT (not ratified): in FILL mode, D without C costs one
++     * more idle cycle per word (WinUAE 975a167c blitter.cpp:177 "Condition:
++     * If D without C: Add extra cycle"; vAmiga 7ae95310 SlowBlitter.cpp
++     * fill programs, BUSIDLE). Table 6-2 excludes fill ("No fill"). */
++    if ((chipset->blt_con1 & 0x0018u) != 0u && (con0 & BLT_USED) != 0u && (con0 & BLT_USEC) == 0u) {
++        n = (uint8_t)(n + 1u);
++    }
+ 
+     if ((con0 & BLT_USEA) != 0u) { chipset->blt_seq[len++] = (uint8_t)AM_CHIPSET_BLT_STEP_A; }
+     if ((con0 & BLT_USEB) != 0u) { chipset->blt_seq[len++] = (uint8_t)AM_CHIPSET_BLT_STEP_B; }
+@@ -7521,8 +7528,22 @@ static void blt_tick(am_chipset_t *chipset, const struct am_timing *timing,
+         return;                 /* the bench posture: nothing moves */
+     }
+ 
+-    chipset->blt_claimed = 1u;
+-    blt_step(chipset, storage, changed);
++    /*
++     * R0507 EXPERIMENT (not ratified): an IDLE entry of the per-word
++     * template advances the blit but does NOT claim the slot - the 68000
++     * may use it (WinUAE 975a167c blitter.cpp:139 "Blitter idle cycle is
++     * not used by blitter, CPU can still use it"; vAmiga 7ae95310
++     * SlowBlitter.cpp:1105 `busidle` tests the bus free and does not
++     * allocate it). C-BL1 claimed every entry. A LINE pixel's D slot
++     * stays claimed even when SING suppressed its dot (the write cycle
++     * happens; the dot does not).
++     */
++    {
++        int line_d = ((chipset->blt_con1 & BLT_LINE) != 0u) && (chipset->blt_seq_pos == 3u);
++
++        blt_step(chipset, storage, changed);
++        chipset->blt_claimed = (uint8_t)((chipset->blt_step_kind != (uint8_t)AM_CHIPSET_BLT_STEP_IDLE || line_d) ? 1u : 0u);
++    }
+ }
+ 
+ /*

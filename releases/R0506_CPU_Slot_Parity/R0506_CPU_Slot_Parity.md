@@ -195,9 +195,23 @@ frames are the next finding, not this release's: a photograph or Amiberry
 capture of those first frames, if he can take one, is the input that
 finding needs.
 
-## Gate 5 — pending the board
+## Gate 4 — the board, read (2026-10-01)
 
-Freeze on his reading, as R0504 and R0505 did. Known limitation carried:
-the fingers artefact in the first frames of the first dancer scene, and the
-top-of-screen artefacts at t ≈ 170–175 s, both to be examined with the
-timeline now aligned to vAmiga's.
+Francesco's capture of `r0506-bench` (`docs/board_sitting_2026-10-01/capture.txt`):
+*"Ok schermata gialla e fine musica con video"* — the yellow screen is
+short and the end page arrives with the music's end. In the capture the
+end page (`color00=$0FFF`, `pc=$0400CA`) is at t = 255 s, **frame 12,770**,
+against vAmiga's ≈ 12,750 and `r0505-bench`'s 13,772; `ratio` holds 99–102
+throughout. *"Comunque sono sempre presenti artefatti, sia sulle dita che
+lungo tutta la demo. Le ultime schermate da T=250 ne sono un esempio
+lampante."* — carried to R0507, whose Gate 0 found the mechanism (the
+blitter's idle cycles).
+
+## Gate 5 — FROZEN 2026-10-01
+
+§32.1: the rule as ratified, the 25 re-derived assertions green; §32.2:
+one predicate in the arbiter, ADR-0015 D4 amended in place, ADR-0036 and
+ADR-0024 annotated; §32.3: host `verify` 29,677/0, the board run above;
+§32.4: this document, `docs/evidence/`, `docs/fallout_rederivation.md`,
+the sitting. Known limitations carried to R0507: the artefacts he names
+(the opening hands scene, the final scenes).

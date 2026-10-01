@@ -1,0 +1,8 @@
+UART capture of r0506-bench as pasted by Francesco on 2026-10-01 (status every 5 s). Key lines:
+
+[R0449 KS] t=250s frame=12520 pc=$00040120 dmacon=$07FF bplcon0=$3200 color00=$0000 ratio=100
+[R0449 KS] t=255s frame=12770 pc=$000400CA dmacon=$07F0 bplcon0=$0200 color00=$0FFF ratio=100
+[R0449 KS] t=260s frame=13020 pc=$000401C2 dmacon=$07F0 bplcon0=$2200 color00=$0000 ratio=100 max_step_cck=85
+[R0449 KS] t=265s frame=13271 pc=$000401C2 dmacon=$07F0 bplcon0=$2200 color00=$0000 ratio=100 max_step_cck=34
+
+(The full stream is in the session transcript of 2026-10-01; r0505-bench's end page had been at t=275 s, frame 13,772.)
