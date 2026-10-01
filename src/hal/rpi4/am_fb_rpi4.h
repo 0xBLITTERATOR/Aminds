@@ -184,6 +184,9 @@ am_display_sink_t am_fb_rpi4_sink(am_fb_rpi4_t *fb);
  */
 void am_fb_rpi4_flip(am_fb_rpi4_t *fb, unsigned parity);
 
+/* R0510-B Gate 0 probe: one "set vsync" mailbox call (tag 0x0004800E); returns the response code word. */
+uint32_t am_fb_rpi4_set_vsync_once(uint32_t *value_out);
+
 /*
  * R0488 (ADR-0058 A2.D2): tell the sink which field is about to be drawn.
  * `lace` is the timing's LACE flop as consulted at the wrap, `lof` its

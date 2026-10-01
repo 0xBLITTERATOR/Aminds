@@ -61,6 +61,19 @@
  * flip: the GPU's scan-out base moves, the ARM copies nothing.
  */
 #define TAG_SET_VIRT_OFFSET 0x00048009u
+/*
+ * R0510-B (Gate 0 probe, 2026-10-02): the firmware's "set vsync" tag. NOT
+ * in the firmware wiki's property-interface page (checked 2026-10-02: no
+ * vsync tag documented there); named in the Raspberry Pi kernel tree as
+ * RPI_FIRMWARE_FRAMEBUFFER_SET_VSYNC = 0x0004800e
+ * (include/soc/bcm2835/raspberrypi-firmware.h, rpi-6.6.y) and used by
+ * drivers/video/fbdev/bcm2708_fb.c for FBIO_WAITFORVSYNC with a u32
+ * argument of 0 - a hypothesis-grade cross-check: what the firmware does
+ * with it (block until the vertical blank? return at once? refuse?) is
+ * what the probe below measures on the board. Nothing in the image acts on
+ * it until that measurement is read.
+ */
+#define TAG_SET_VSYNC       0x0004800Eu
 
 #define PIXORDER_RGB 1u
 
@@ -336,6 +349,22 @@ static void fb_post_virt_offset(am_fb_rpi4_t *fb, unsigned parity)
  * of the ~10-op inline conversion; output is byte-identical (D2). The
  * generator is defined below, so it is forward-declared here.
  */
+/* R0510-B probe: post TAG_SET_VSYNC once; returns the response code word
+ * (bit 31 = request processed) and the value word the firmware returned. */
+uint32_t am_fb_rpi4_set_vsync_once(uint32_t *value_out)
+{
+    uint32_t i = mbox_begin();
+    uint32_t vidx;
+    g_mbox[i++] = TAG_SET_VSYNC;
+    g_mbox[i++] = 4u;
+    g_mbox[i++] = 0u;
+    vidx = i;
+    g_mbox[i++] = 0u;
+    (void)mbox_post(i);
+    if (value_out) *value_out = g_mbox[vidx];
+    return g_mbox[1];
+}
+
 static uint32_t g_xrgb_lut[4096];
 static uint32_t expand_12_to_xrgb8888(uint16_t c);
 

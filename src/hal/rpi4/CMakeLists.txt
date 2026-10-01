@@ -155,6 +155,12 @@ message(STATUS "R0460 layout candidate: ${AMINDS_LAYOUT}, music stage: ${AMINDS_
 # 2026-09-23 boot exactly (the stage is a build, never a runtime switch,
 # so the image's banner says which it is).
 # ------------------------------------------------------------------
+option(AMINDS_VSYNC_PROBE
+    "R0510-B Gate 0: time ten 'set vsync' firmware calls at boot and print them (one UART line; nothing acts on it)" OFF)
+if(AMINDS_VSYNC_PROBE)
+    add_compile_definitions(AMINDS_VSYNC_PROBE=1)
+endif()
+
 option(AMINDS_BRINGUP_STAGES
        "R0497: build the bring-up stages (R0375/R0436/R0438/R0447/R0459) into the image"
        OFF)

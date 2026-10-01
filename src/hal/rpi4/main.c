@@ -3027,6 +3027,28 @@ void kernel_main(uint64_t entry_exception_level)
     uart0_puts("[R0497] short path: framebuffer and audio up, wait hooks installed (ring cap=");
     put_dec((uint64_t)AM_AUDIO_RPI4_RING_CAP);
     uart0_puts("); bring-up stages built out - the stage follows\n");
+#ifdef AMINDS_VSYNC_PROBE
+    /*
+     * R0510-B Gate 0 PROBE (2026-10-02): ten "set vsync" mailbox calls back
+     * to back, each timed on the generic timer. If the firmware blocks until
+     * the vertical blank, the deltas are the display period (20,000 us at
+     * 50 Hz) with the first one shorter; if it returns at once, they are a
+     * few tens of microseconds; if it refuses, the response word says so.
+     * Printed once, before the machine starts; nothing acts on the result.
+     */
+    {
+        uint32_t resp = 0u, val = 0u; uint64_t t0, t1, freq; unsigned n;
+        __asm__ volatile("mrs %0, cntfrq_el0" : "=r"(freq)); if (freq == 0u) freq = 1u;
+        uart0_puts("[R0510B probe] set_vsync x10:");
+        for (n = 0; n < 10u; n++) {
+            __asm__ volatile("mrs %0, cntpct_el0" : "=r"(t0));
+            resp = am_fb_rpi4_set_vsync_once(&val);
+            __asm__ volatile("mrs %0, cntpct_el0" : "=r"(t1));
+            uart0_puts(" "); put_dec((uint64_t)(((t1 - t0) * 1000000u) / freq)); /* generic timer -> us */
+        }
+        uart0_puts(" us; last resp=0x"); put_hex32(resp); uart0_puts(" val=0x"); put_hex32(val); uart0_puts("\n");
+    }
+#endif
 #endif /* AMINDS_BRINGUP_STAGES */
 
 #ifndef AM_ENGINE_PROFILE
