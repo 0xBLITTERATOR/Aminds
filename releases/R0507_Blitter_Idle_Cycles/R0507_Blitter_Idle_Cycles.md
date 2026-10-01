@@ -1,6 +1,6 @@
 # R0507 — *State of the Art* on the Reference, part 4: the cycles the blitter does not use
 
-**OPENED 2026-10-01** as the fourth step-(2) release of the Frozen Reference
+**OPENED 2026-10-01 — RELEASE CLOSED 2026-10-01 at Gate 0, no change: see the last section.** Opened as the fourth step-(2) release of the Frozen Reference
 milestone, out of Francesco's reading of `r0506-bench` (*"sono sempre
 presenti artefatti, sia sulle dita che lungo tutta la demo"*) and his seven
 Amiberry captures of the opening hands scene. **Nothing is implemented.**
@@ -154,3 +154,44 @@ sequences compared to node0127, the two Denise golden traces); the
 experiment's `verify` stopped at its first failing suite
 (`logs/r0507_experiment_verify.log`). Every board baseline of the
 Reference moves again, as at R0506.
+
+---
+
+## Francesco's answer (2026-10-01, 07:26) — and the closure
+
+*"Non ho un A500 reale; in cycle exact 1x Amiberry anche Amiberry crea gli
+artefatti intorno alla mano."* Three captures of Amiberry with **CPU 68000,
+"A500/A1200 or cycle exact", CPU speed 0 %, frequency 1×** show the same
+comb of hand outlines the Reference draws. The clean captures of 06:37 were
+taken with a faster CPU setting; they are withdrawn as evidence of the
+hands scene (the record above that called Amiberry "clean" is corrected
+here, not rewritten).
+
+What this settles:
+
+- **The Reference agrees with the strongest cross-check in its cycle-exact
+  mode at the level that matters** — the demo's own behaviour — and with
+  the board's global pacing (end page with the music's end, frame 12,770).
+  vAmiga and non-cycle-exact Amiberry are the faster machines; their
+  lockstep steps are not evidence against the Reference.
+- WinUAE's comment that the 68000 may use the blitter's idle cycles and
+  its extra fill idle are both in WinUAE, and WinUAE still drops the steps.
+  So the two experimental rules **do not model WinUAE's machine**: with
+  them the Reference ran 4–5.6 s early. Whatever balance of costs WinUAE
+  carries, the Reference's C-BL1/C-BL19 balance lands on the same visible
+  outcome and the same end frame. There is no primary source and no
+  hardware to prefer one balance over the other.
+- **Decision (Gate 0, within the release's own authority — no ratified
+  convention changes): C-BL1 and C-BL19 stand. The comb between the fingers
+  is the demo on a 7 MHz Amiga 500, as the best model of it shows.** The
+  idle-cycle question is carried as residual **R-BL-IDLE** in the milestone
+  register: owner the Reference, trigger a primary statement on the
+  blitter's unused cycles under BLTPRI or a fill-mode cycle table (the 1985
+  errata, if Francesco admits it), or a run on original hardware.
+
+What remains asked of him, cheaply, with Amiberry in the same cycle-exact
+setting: whether **the final scenes from t ≈ 250 s** and the artefacts he
+sees *"lungo tutta la demo"* look the same there, and whether its end page
+also arrives with the music's end. If they do, *State of the Art* runs on
+the Reference as it runs on the best model of the hardware, and step (2) of
+the milestone is complete for this title.
