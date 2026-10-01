@@ -1,183 +1,225 @@
 # ADR-0063 — The scanline barrier and the merge: the line loop that replaces the colour-clock spine
 
-- **Status:** **PROPOSED 2026-10-01** (Scanline Skeleton milestone, R0516
-  Gate 0, decision 1 of 7). **Blind Gate 2 attempt 1 (2026-10-01): FAIL** — eight blocking
-  findings, all accepted, recorded with their dispositions in
-  `releases/R0516_Skeleton_Gate0/docs/gate2_blind_review_1.md`; revision 2
-  follows, after Francesco's erratum on §17.3 (finding B7). Then a second
-  blind Gate 2 and his ratification (Manifest §6.3). Implements Manifest v2.0 §17.2–17.3, which
-  he ratified on 2026-09-29; this ADR decides *how*, not *whether*.
+- **Status:** **PROPOSED, revision 2 (2026-10-02)** — Scanline Skeleton
+  milestone, R0516 Gate 0, decision 1 of 7. Revision 1 FAILED its blind
+  Gate 2 on 2026-10-01 (eight blocking findings, recorded verbatim with
+  dispositions in `releases/R0516_Skeleton_Gate0/docs/gate2_blind_review_1.md`);
+  revision 2 applies all of them and **Manifest Erratum E1** (§17.3,
+  ratified by Francesco 2026-10-02, reading (i)). Awaiting a second blind
+  Gate 2 and his ratification (§6.3). Implements Manifest v2.0 §17.2–17.3.
 - **Scope:** the new machine in `src/machine`. The Frozen Reference
-  (`reference/`, ADR-0015/0016/0036 and the other per-slot decisions,
-  Reference-only by R0502) is not touched and not amended.
+  (`reference/`) and its per-slot ADRs are not touched.
 
 ## Context
 
 The Reference advances one colour clock at a time: `am_bus_elapse` enters a
-clock, ticks the timing, runs eight engines in the AHRM's priority order
-(`bpl, cop, spr, aud, dsk, ser, blt, den`), then tests the CPU's pending
-bus cycle against the slot's owner (`am_bus_cpu_cycle`). Every
-cross-component effect is immediate because everything shares the clock.
-Manifest §17.3 replaces this with a **line** as the quantum and a
-**barrier** at its end as the only synchronisation point; within the line
-each component works from the state published at the previous barrier,
-with a stated schedule (Copper → CPU → Denise one behind; Paula, disk,
-CIAs, serial beside them; the Blitter from its line-start plan). This ADR
-fixes the data structures and the order of the barrier so that two runs
-are identical at every barrier (§4.4) and the Oracle (R0513–R0515) can
-read the result.
+clock, ticks the timing, ticks the engines (in code order `aud, dsk, ser,
+bpl, cop, spr, den, blt` — the AHRM's priority is expressed by their
+*claims* on the slot, not by that order), then tests the CPU's pending bus
+cycle against the slot's owner. Manifest §17.3 makes the **line** the
+quantum and a **barrier** at its end the only synchronisation point, with
+an in-line schedule and a merge whose tie-break it states. This ADR fixes
+the data structures and the order so that two runs are identical at every
+barrier (§4.4) and the Oracle (R0513–R0515) can read the result.
 
 ## Decisions
 
-### D1 — The line loop
+### D1 — The line loop: one position-ordered plan walk, then the CPU, then the barrier
 
-`am_machine_step` becomes `am_machine_line`: one call advances the machine
-by exactly one scanline (227 colour clocks of position; the long/short-line
-and 312/313-line rules of ADR-0040 kept as *position* arithmetic in
-`am_timing`). Inside, in this order and no other: **(1)** line start —
-every component receives the published image (D3); **(2)** the Copper's
-line (ADR-0066, to come): a list walk from its published PC to the line's
-last position, every MOVE emitted as a positioned write, every WAIT/SKIP
-resolved at an exact colour clock, every blit it starts emitted as a
-positioned `BLTSIZE`; **(3)** the fixed DMA plan of the line (ADR-0064):
-which slots display fetch, sprites, audio, disk and refresh take, computed
-from published state **and** the Copper's positioned writes of this line
-to `BPLCON0`, `DDFSTRT/STOP`, `BPLxPT`, modulos and `DMACON` — the Copper's
-writes are exact and the display honours them (§17.3); **(4)** the CPU's
-line (ADR-0065): instructions executed against its budget, each chip
-access charged, each write positioned, until the budget is spent or the
-line's time is up; **(5)** the Blitter's line share from its plan; **(6)**
-Paula's samples, the disk's and the serial port's line, the CIAs on the E
-clock inside the CPU's process; **(7)** the barrier (D4); **(8)** Denise
-composes line N−1 from the image at barrier N−1 plus line N−1's positioned
-writes, publishes it to the display sink and its collision state into
-barrier N's merge *ahead of* line N's events. The fixed display fetch of
-line N is part of (3)+(8): fetch addresses come from the plan, data from
-the published image of barrier N−1 plus the Copper's and CPU's positioned
-chip-RAM writes of line N ordered by position (§17.3's "display and sprite
-fetch for line N read the published image of barrier N−1 plus line N's
-positioned writes").
+`am_machine_line` advances the machine by one scanline (227 colour clocks
+of position; ADR-0040's long/short-*frame* line counts kept — the PAL
+reference machine has no 228-clock lines). In order:
+
+**(1) Line start.** Every component receives the image published at the
+previous barrier (D3).
+
+**(2) The plan walk — Copper, fixed DMA and Blitter together, in position
+order (finding B4).** One walk over positions 0..226 advances three things
+that depend on published state and on each other but **never on the
+CPU**: *the Copper* (ADR-0066), fetching its words in the open even slots
+it reaches, emitting each MOVE as a positioned register write, resolving
+each WAIT/SKIP at its exact clock, and starting a blit at its own position
+when it writes `BLTSIZE` under `CDANG`; *the fixed DMA owners* (ADR-0064
+D1), whose slots at each position follow from published state as modified
+by the Copper's writes at or before that position (a Copper `MOVE` to
+`BPLCON0` or `DDFSTRT` at position p changes the cells from p on, as on
+the hardware); *the Blitter's plan* (ADR-0064 D3), which takes its share of
+the open slots at each position, including a blit the Copper has just
+started. A Copper `WAIT` on blitter-finished is resolved against the
+Blitter's completion position computed by the same walk. The walk is a
+pure function of published state: it is acyclic because every input of
+every step is either published or produced earlier in the same walk. Its
+outputs: the Copper's positioned events; the line's slot owner at every
+position; the Blitter's placed words and its completion position (or
+"continues"); and the CPU's **opportunity list** — the open positions
+left.
+
+**(3) The CPU's line** (ADR-0065), with the CIAs **inside its process** on
+the E clock (one reading, finding C3: the CIAs' only in-line writer is the
+CPU; their timer and TOD raises are events of the CPU's step, carrying
+the CPU's position, ranked as §17.3's tie-break ranks the CIAs). The CPU
+sees the Copper's positioned events of this line at or before its own
+estimated position (the schedule), its own writes, closed-form durations,
+and the Blitter's chip-RAM results at or after the blit's completion
+position (D5).
+
+**(4) Paula's samples, the disk's and the serial port's line**, from
+published state, each emitting positioned events (audio raises at sample
+positions; disk and serial raises at the line's last position).
+
+**(5) Fetch addresses and enables, evaluated after the CPU (finding B5).**
+The *budget* of the line was fixed by the plan walk, as §17.3 requires
+("what is fixed from line-start state is only the CPU's and the Blitter's
+budget"). *Which addresses* display and sprite fetch read, and *whether*
+a channel is enabled at a position, are evaluated now from the Copper's
+**and the CPU's** positioned register writes in position order, so that a
+CPU write to `BPLxPT`, a modulo, `BPLCON0`, `DDFSTRT/STOP` or `DMACON` at
+estimated position p is honoured from p on, as the Manifest says. Where
+the CPU's write would also have changed the *slots* (a `BPLCON0` that
+changes BPU), the slot budget stays the plan's: the mismatch is disclosed
+under §17.6 as "the CPU's display-register writes move fetch addresses and
+enables at their estimated position, not the line's slot budget", and the
+Oracle measures it.
+
+**(6) The barrier** (D4), which **includes the display fetch of this line**
+(finding B6): as the merge applies the line's events in position order, it
+performs line N's fetches at their slot positions between the events,
+each fetch reading the array as it stands at that position — exactly "the
+published image of barrier N−1 plus line N's positioned writes before the
+fetch". No second image, no undo log: the fetch is interleaved with the
+merge that produces the next image.
+
+**(7) Denise composes line N during line N+1** from the words fetched at
+barrier N and the positioned register writes of line N (colour, `BPLCON`,
+sprites' positions and data at their fetch positions), publishes the line
+to the display sink, and publishes its state-bearing results — collision
+bits, sprite/playfield state Denise owns — **into barrier N+1's merge,
+first** (Erratum E1: the barrier waits for no process; it consumes a result
+that precedes it).
 
 ### D2 — Positioned events
 
-Every effect that crosses components inside a line is an **event**:
-`{position (0..226, or the line's last position for barrier-time events),
-source rank, sequence number within source, kind, payload}`. Kinds:
-register write (address, value, width), chip-RAM write (address, value,
-width), interrupt raise (bit), interrupt acknowledge (bit — a CPU write to
-`INTREQ` with the clear sense), state-changing read (`CLXDAT`'s
-read-to-clear, `JOYxDAT`'s… — enumerated at Gate 1), DMA-state change.
-Each source appends to its own buffer in program order; **no source reads
-another's buffer within the line** except as §17.3 allows: the CPU reads
-the Copper's events of this line (schedule), Denise reads both one line
-behind, the plan reads the Copper's register writes.
+Every effect that crosses components inside a line is an event
+`{position, source rank, sequence within source, kind, payload}`. Kinds:
+**register write** (address, value, width); **chip-RAM write** (address,
+value, width); **interrupt raise** (a bit — including a CPU write to
+`INTREQ` with `SET`, which *is* a raise, finding C7); **interrupt
+acknowledge** (a CPU write to `INTREQ` with `CLR`); **enable change**
+(`INTENA`, `DMACON`, `ADKCON` with their set/clear sense); **state-changing
+read** (a read that alters state: `CLXDAT`, `DSKBYTR`'s `DSKBYT` bit, the
+serial `SERDATR`/`RBF` path, the CIAs' `ICR` — the complete list is fixed at
+Gate 1 from the AHRM's register summary, node by node, and is this ADR's
+R-SK1); **DMA-state change** (a blit started, a disk run begun). Barrier-
+time events carry the line's last position. Each source appends to its own
+buffer in program order and reads no other source's buffer except as D5
+allows.
 
-### D3 — The published image and the per-writer buffers
+### D3 — The published image, the writers and their views
 
-Chip RAM is **one array plus per-writer write logs**. Within a line a
-writer reads chip RAM through a view that is the published array
-overlaid with **its own** log of the line (and, for the CPU, the Copper's
-positioned writes at or before the read's own estimated position — the
-schedule's visibility); it never sees another writer's unmerged writes.
-At the barrier the logs are merged into the array in D4's order. The
-register file is handled the same way: a per-component register image
-plus positioned register writes. The cost (§4.4's stated cost): one
-overlay lookup per chip read for the writers that write — the CPU and the
-Blitter; the Copper reads only its list, which it does not write.
+Chip RAM is **one array plus per-writer write logs**. The writers are the
+**CPU, the Blitter and disk DMA** (finding C1; the Copper writes registers
+only — R-SK2 of revision 1 is withdrawn). Within a line a writer reads
+through a view = the published array overlaid with **its own** log —
+for the Blitter, its own log **since the blit began**, across lines, so
+that line mode (`C = D`) and overlapping copies read their own earlier
+output while their words publish only at completion; for the CPU, also the
+Copper's positioned register writes at or before the read's estimated
+position, and the Blitter's results at or after completion (D5). The
+register file is likewise a published image plus positioned register
+writes. **Partition (finding C2):** *shared* registers and chip RAM change
+**only** through events applied by the merge; *private* state — the
+CPU's registers and flags, the Copper's PC and state, the Blitter's
+internal pipeline, Paula's channel counters, the CIAs' timers — is
+published as line-end state and merged as such. The CPU's local `INTREQ`
+image is private; the merged `INTREQ` is shared.
 
 ### D4 — The barrier and the merge
 
-At the line's end: **(a)** every component publishes its event buffer
-and its line-end state; **(b)** the events of all sources are merged in
-one order: **by position; at equal position by source rank — Copper,
-CPU, Blitter, Paula, disk, CIAs, serial; within one source by sequence
-number** (§17.3's tie-break, verbatim); Denise's publications for the
-previous line are merged **first**, before any event of this line; **(c)**
-the merged sequence is applied to the array and the register file in that
-order — a CPU write and a Blitter result to the same word resolve by
-position, the later wins; a raise and an acknowledge of the same interrupt
-resolve by position, so an acknowledge after a raise clears it and a raise
-after an acknowledge stands; **(d)** the result is the published image of
-this barrier, and the next line starts from it. The merge is a pure
-function of the buffers, so it is deterministic by construction; the
-barrier's state is **hashable**, and the determinism check of this
-milestone hashes it every line.
+**(a)** Every component publishes its event buffer and its line-end
+state. **(b)** Denise's publications for the previous line enter the merge
+**first** (E1). **(c)** The line's events are merged **by position; at
+equal position by source rank — Copper, CPU, Blitter, Paula, disk, CIAs,
+serial; within one source by sequence** (§17.3 verbatim). **(d)** The
+merged sequence is applied to the array and the register file in that
+order, with this line's display and sprite fetches interleaved at their
+positions (D1 (6)): a CPU write and a Blitter result to the same word
+resolve by position; a raise and an acknowledge of the same bit resolve by
+position; **a state-changing read clears only the bits present in the
+value it returned** (E1), so collisions Denise published after the read
+survive to the next read. **(e)** The result is the image of this barrier;
+the next line starts from it. The merge is a pure function of the
+buffers; the barrier's state is hashed every line (D7).
 
-### D5 — What a component may observe within the line
+### D5 — What a component may observe within the line, and the one wait
 
-Exactly §17.3's four: published state; its own writes; closed-form
-durations; the positioned events of sources scheduled before it. The
-code expresses this as *which buffers a component's view includes*, and
-a debug build asserts that no other buffer is read. The named cross-core
-wait — the CPU reading a blit's output or `BLTZERO` at or after the
-blit's completion position — is, on one core, a sequencing rule: the
-Blitter's line share runs *before* such a CPU read is served (the CPU's
-line is suspended at that read, the Blitter's share up to the completion
-position is executed, the read resumes); the wait becomes a real wait
-only on cores (SMP Substrate milestone).
+§17.3's four: published state; its own writes; closed-form durations; the
+positioned events of sources scheduled before it. The code states each
+component's view as the set of buffers it may read; a debug build asserts
+no other read. The one cross-core wait — the CPU reading chip RAM a blit
+writes, or `BLTZERO`, at or after the blit's completion position — is on
+one core a sequencing rule: the CPU's step suspends at that read, the
+Blitter's placed words up to the completion position are produced, the
+read resumes seeing them; on cores it becomes a wait that cannot cycle,
+because the Blitter's plan depends on nothing in the line.
 
-### D6 — The event traces for the Oracle
+### D6 — The event traces for the Oracle (findings B2, C6)
 
-The exporter of this machine emits, per field, `F field line bound` for
-every CPU write that reaches the display within the line (a positioned
-register write to Denise's or the display fetch's registers, or a
-chip-RAM write into a fetched plane) and for every blit completion that
-does, with `bound` = ADR-0065's ε-derived line error; and `A field line`
-for every CPU write to an audio register. Denise's one-line-behind
-composition means a CPU write positioned on line N lands on the display
-at line N — one line behind the Reference's at most when the estimate is
-off by a line: that is the "±1 scanline" the Oracle admits.
+The exporter emits per field: **`F field line bound`** for **(i)** a CPU
+write to a display register (Denise's colour and control registers, the
+fetch's pointers and modulos, `BPLCON0–2`, `DDFSTRT/STOP`, `DIWSTRT/STOP`,
+sprite registers, `DMACON` bits that gate display), at the beam line of
+its estimated position with ADR-0065 D5's per-event bound; **(ii)** a CPU
+chip-RAM write into a word that a plane or sprite of the current display
+fetches, **only when the row that word is displayed on lies within the
+bound of the beam line** (the race case — a write far from the beam is
+seen the same by both machines), at *that displayed row*; **(iii)** a
+blit whose destination words are displayed within its run, with `line` =
+its first destination row within the race window and `bound` = the span
+of rows from its start line to its completion line plus ADR-0064 D3's
+disclosed throughput difference in lines. **`A field line`** for every CPU
+write to an audio register. Events outside the race window are not
+emitted, so the Oracle's per-frame cap stays a cap.
 
 ### D7 — Determinism is checked, not assumed
 
 Every release of this milestone runs the acceptance set twice and compares
 the barrier hashes of every line; a difference is a blocking defect. The
-host and the board hash the same state (§17.8's board comparison is
-against the host run of the same build).
+board hashes the same state against the host run of the same build (§17.8).
 
 ## Alternatives
 
-- **A barrier per frame.** Rejected by the Manifest's own argument: the
-  Copper's and the raster effects of the acceptance set need the line.
-- **Immediate cross-component visibility within the line** (a shared
-  register file written in place). Rejected: it reintroduces the
-  interleaving the model removes, and makes the order of in-line effects
-  depend on the host's scheduling once components leave one core; the
-  schedule and the positioned events are what keep the result identical on
-  one core and on four.
-- **A single write log rather than per-writer logs.** Rejected: a writer
-  would see others' unmerged writes, which §17.3 forbids, and the merge's
-  tie-break would have to be applied at write time, serialising the
-  writers.
-- **Denise in line** (composing line N during line N). Rejected: it would
-  need the CPU's positioned writes of line N before the CPU's line has
-  run; one line behind is the Manifest's choice and ADR-0037 D5's
-  publication boundary already exists for it.
+- **A barrier per frame** — rejected by the Manifest's own argument.
+- **Immediate cross-component visibility within the line** — rejected: it
+  reintroduces the interleaving and makes in-line order depend on host
+  scheduling once components leave one core.
+- **Three sequential steps (Copper, then fixed plan, then Blitter)**
+  (revision 1) — rejected by finding B4: they depend on one another in a
+  cycle; the joint walk is the acyclic form.
+- **A second image or undo logs for Denise's fetch** — rejected: the fetch
+  interleaved with the merge gives the Manifest's "image of barrier N−1
+  plus line N's writes before the fetch" at no copy.
+- **A single write log** — rejected: writers would see each other's
+  unmerged writes.
 
 ## Consequences
 
-- The eight engines' `*_tick` functions and `am_bus_cpu_cycle`'s denial
-  loop are retired from the new machine; their semantics move into
-  per-line steps (ADR-0064 to 0067). `am_bus.c`'s grant loop goes.
-- Memory doubles its write path: array + log; chip reads by writers take
-  the overlay. Measured at Gate 4 of the first implementing release and
-  reported against the Reference's host profile (`golden/*/profile_host.txt`).
-- The Oracle's inputs exist from the first release: rows, audio, traces.
-- `tests/check_bus_discipline.sh` and the Denise structure checks, written
-  for the Reference's per-clock spine, are re-scoped to `reference/` or
-  re-derived for the new spine at Gate 1 of the first implementing
-  release — never weakened silently.
+- The eight engines' `*_tick` functions and the grant loop are retired
+  from the new machine; their semantics move into the plan walk and the
+  per-line steps (ADR-0064–0067). Chip reads by writers take one overlay
+  lookup; measured at the first implementing release against
+  `golden/*/profile_host.txt`.
+- The CPU's display-register writes move fetch addresses and enables, not
+  the slot budget — disclosed under §17.6 (D1 (5)).
+- `tests/check_bus_discipline.sh` and the Denise structure checks are
+  re-scoped to `reference/` or re-derived for the new spine at Gate 1 of
+  the first implementing release; never weakened silently.
 
 ## Residuals and decisions for Francesco
 
-- **R-SK1** The enumerated kinds of state-changing reads (D2) are
-  completed at Gate 1 from the AHRM's register list; any register whose
-  read has a side effect and is missed would break the merge's promise
-  — the Gate 1 list is checked against node by node.
-- **R-SK2** The CPU's visibility of the Copper's chip-RAM writes within
-  the line (the Copper writes only registers; a Copper `MOVE` to a
-  chip-RAM-backed register does not exist) — confirmed at Gate 1; if a
-  path exists, it is positioned like the rest.
-- **Decision for Francesco:** ratify D1–D7 as the barrier's architecture,
-  or send the tie-break or the one-line-behind choice back; both are the
-  Manifest's words, so a change there is a Manifest change first.
+- **R-SK1** The complete list of state-changing reads (D2), fixed at
+  Gate 1 against the AHRM register summary node by node.
+- **R-SK5** The §17.6 disclosure of D1 (5) (budget vs fetch under a CPU
+  `BPLCON0` write within a line) is measured by the Oracle on the
+  acceptance set; trigger to revisit: a frame failure the disclosure
+  explains.
+- **Decision for Francesco:** ratify D1–D7.
