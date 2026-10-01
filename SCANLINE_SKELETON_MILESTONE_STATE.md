@@ -73,7 +73,7 @@ parallelism.
 
 | release | scope | state |
 |---|---|---|
-| **R0516** | Gate 0 of the milestone: the Reference's spine sized (eight per-CCK engines, the grant loop, 619 bus-coupled CPU sites), the seven ADR-level decisions named, their order fixed (line loop and barrier; per-line budget; CPU line time, position and ε — then Copper, Blitter, interrupts, traces) | **GATE 0 OPEN** — ADR-0063/0064/0065 drafted; blind Gate 2 attempt 1 FAIL (8 blocking, all accepted, `docs/gate2_blind_review_1.md`); Erratum E1 ratified 2026-10-02; **revision 2 in progress** toward attempt 2 |
+| **R0516** | Gate 0 of the milestone: the Reference's spine sized (eight per-CCK engines, the grant loop, 619 bus-coupled CPU sites), the seven ADR-level decisions named, their order fixed (line loop and barrier; per-line budget; CPU line time, position and ε — then Copper, Blitter, interrupts, traces) | **GATE 0 OPEN** — ADR-0063/0064/0065 drafted; blind Gate 2 attempt 1 FAIL (8 blocking, all accepted, `docs/gate2_blind_review_1.md`); Erratum E1 ratified 2026-10-02; attempt 2 FAIL (4 blocking), attempt 3 FAIL (3 blocking, 20 of 27 prior findings met) — `docs/gate2_blind_review_{2,3}.md`; **revision 4 in progress** |
 
 ## Register — the rows this milestone owns
 
@@ -82,7 +82,7 @@ parallelism.
 | **E-17.3** — Manifest §17.3's self-inconsistency on Denise's lagged publications and `CLXDAT` (B7) | **CLOSED 2026-10-02 — Erratum E1 ratified, reading (i)**: barrier N+1 takes Denise(N)'s publications first; a state-changing read clears only the bits it returned | applied in the Manifest in place |
 | **ε** — the compared machine's stated relative error of its per-line time estimate (Oracle, R0515) | to derive | owner: this milestone; trigger: the CPU budget ADR |
 | **O-AUDIO-DMA** (from the Oracle milestone) | open | owner: this milestone; trigger: the new machine's trace exposes channel streams |
-| *carried from the Reference (closed 2026-10-02)*: **R0510** present at vblank / 50 Hz | **R0510-A (50 Hz, `config.txt`) built as `r0510a-bench` on his request for the commands, 2026-10-02 — sitting his; R0510-B (flip at vblank) awaits its Gate 0** | owner: Francesco for the sitting; the author for R0510-B's Gate 0 |
+| *carried from the Reference (closed 2026-10-02)*: **R0510** present at vblank / 50 Hz | **R0510-A DONE 2026-10-02** — his sitting: the beat and the other artefacts gone with the 50 Hz mode; residual a **stationary tear band at the top** (both at t=155–190 and on the strobing finale) = the flip landing at a fixed scan position; **R0510-B (present at the vertical blank) at Gate 0** on that reading (`releases/R0510_Present_At_Vblank/docs/board_sitting_2026-10-02/reading.md`) | owner: the author for R0510-B's Gate 0 and build; Francesco for its sitting |
 | *carried*: **R0472** joystick Gate 4 | open release | owner: Francesco — a sitting with a USB gamepad, or abandonment |
 | *carried*: **R-PT8**, **R-WB1** | board findings | owner: Francesco — sittings |
 | *carried*: **`docs/adr/REFERENCE_SCOPE.md`** | PROPOSED | owner: Francesco — ratify as guidance or move rows |
