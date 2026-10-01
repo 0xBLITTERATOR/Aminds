@@ -32,9 +32,11 @@ Roadmap revision opens them.
 Before any release work on this repository:
 
 1. Read the active persistent state file. **Currently:
-   `PERCEPTUAL_ORACLE_MILESTONE_STATE.md`** — the Perceptual Oracle
-   milestone, the second of Roadmap v2.0 §9B, opened 2026-10-01 on
-   Francesco's instruction (*"Ok avvia milestone successiva"*).
+   `SCANLINE_SKELETON_MILESTONE_STATE.md`** — the Scanline Skeleton
+   milestone, the third of Roadmap v2.0 §9B, opened 2026-10-01 at Gate 0
+   after the Perceptual Oracle milestone met its acceptance
+   (`PERCEPTUAL_ORACLE_MILESTONE_STATE.md`, R0513–R0515; its closure is
+   Francesco's word).
    `FROZEN_REFERENCE_MILESTONE_STATE.md` (opened 2026-09-29) **stays open
    beside it on three items that are Francesco's** — R0510's presentation
    decision, R0472's joystick sitting, R-WB1 — and his acceptance that the

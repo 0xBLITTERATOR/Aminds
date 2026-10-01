@@ -1,0 +1,83 @@
+# SCANLINE SKELETON MILESTONE — Persistent State
+
+**Read this file first.** It is the resumption point for the active
+milestone. Non-normative: where this file and the Manifest, the Roadmap
+or an ADR disagree, **they win** (§11.1) — fix this file.
+
+**OPENED 2026-10-01 at Gate 0**, the third milestone of Roadmap v2.0 §9B,
+after the Perceptual Oracle milestone met its acceptance (its closure, and
+the Frozen Reference's, are Francesco's word — both files stay open on his
+items and are read through this one). Predecessors:
+`PERCEPTUAL_ORACLE_MILESTONE_STATE.md` (the instrument this machine will be
+judged by; it leaves ε and the event traces to this milestone),
+`FROZEN_REFERENCE_MILESTONE_STATE.md` (the Reference at `8aa205e5`, tree
+`reference/`, golden output in `golden/`).
+
+## What to read, and in what order
+
+1. `Aminds_Development_Manifest_v2.0.md` §17.2–17.3 (the scanline as
+   execution quantum; the barrier contract: line-start state, the
+   in-line schedule Copper → CPU → Denise one behind, what a component may
+   observe, the blit's provisional start at the barrier, positioned
+   writes and interrupts, the merge and its tie-break, the one cross-core
+   wait, the budget's two dimensions), §18.3 (the per-line budget), §20.3
+   (debt), §20.4, §17.6 (disclosed approximations), §17.8 (what the Oracle
+   expects: `F field line bound` and `A field line` event traces).
+2. `Aminds_Strategic_Roadmap_v2.0.md` §9B *Scanline Skeleton*: one core,
+   deliberately; starts from a copy of the Reference's code; replaces the
+   per-clock stepping with the line loop, the per-line budget and the
+   barrier merge; **its Gate 0 sizes it honestly rather than calling it a
+   removal**. Acceptance: *Workbench 1.3* boots and passes the Oracle; a
+   repeated run is identical at every barrier.
+3. The DTP research (R0485–R0494, R0499): who observes whom — the
+   publication each component owes at the barrier — and the slack map
+   the scanline came from (`docs/research/dtp/00_brief.md` and the
+   releases' own `docs/`).
+4. `docs/adr/` — the Reference's record stands and is **not** the new
+   machine's: every per-slot decision (ADR-0015, 0016, 0036 among them) is
+   Reference-only by R0502's classification; the new machine's
+   architecture takes **new ADRs**, each with a blind Gate 2 and
+   Francesco's ratification before implementation (§6.3).
+5. `docs/guides/CONCURRENT_RELEASE_PROTOCOL.md`.
+
+## The objective, from the Roadmap
+
+The new execution model on one core: the line clock, the barrier and its
+publication rules, the per-line DMA budget from display mode and DMA
+state, the Copper's exact horizontal position, the 68000's estimated write
+positions from its own budget. Single core: the model is proved, not the
+parallelism.
+
+## Standing constraints that bind every release here
+
+- The Reference (`reference/`) is never edited. The new machine is
+  developed in `src/machine` (Manifest §2.3.2) — which today still *is*
+  the Reference's code byte for byte; the first release that changes it
+  is the first line of the new machine, and `check_reference_frozen.sh`
+  keeps the two apart.
+- Architecture before implementation: the barrier/merge, the budget, the
+  estimated position and debt, the blit start, Denise one behind, the
+  event traces — each an ADR ratified before its code (§6.3).
+- Every release ships with the Oracle's verdict on *Workbench 1.3* against
+  `golden/workbench_13` (and on the other two titles, reported, not yet
+  required), and with the determinism check (two runs, identical rows and
+  audio at every field).
+- ε (the CPU's relative line-time estimate error) is derived in this
+  milestone, written down, and given to the Oracle before any verdict on
+  this machine is a verdict.
+
+## Gate 0 — sizing the rewrite (in progress)
+
+See the ledger's first row.
+
+## Release ledger
+
+| release | scope | state |
+|---|---|---|
+
+## Register — the rows this milestone owns
+
+| item | state | owner / trigger |
+|---|---|---|
+| **ε** — the compared machine's stated relative error of its per-line time estimate (Oracle, R0515) | to derive | owner: this milestone; trigger: the CPU budget ADR |
+| **O-AUDIO-DMA** (from the Oracle milestone) | open | owner: this milestone; trigger: the new machine's trace exposes channel streams |
