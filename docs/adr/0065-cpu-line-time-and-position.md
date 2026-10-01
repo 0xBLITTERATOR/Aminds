@@ -18,7 +18,7 @@
 ### D1 — Line time is the CPU's own clock, charged by the Reference's instruction timing
 
 The CPU keeps its per-instruction cycle counts. Line time runs 454 CPU
-clocks, 0..453, (227 colour clocks × 2; PAL only). Each instruction's cycles are
+clocks, 0..453 (227 colour clocks × 2; PAL only). Each instruction's cycles are
 charged as it executes; the **estimated position** is `line_time / 2` in
 colour clocks.
 
