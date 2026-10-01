@@ -74,8 +74,11 @@ touches the Reference.
 |---|---|---|
 | **R0513** | The Oracle, frames: AMROWS1 per-row streams from the exporter, the event-bound rule with its span and cap derived from §17.3, `oracle frames`; four broken builds of the exporter (`RX_FAULT` 1–4). Verdicts: Reference vs itself PASS; palette shift, dropped line, one-field-early all FAIL; detune untouched by frames | **FROZEN 2026-10-01** — verify 29,710/0. Carried to R0515: the drift must be bounded by Progress, never free |
 
+| **R0514** | The Oracle, audio: exact up to the one-line latency of declared CPU writes; spectral per field in 1/12-octave bands within 1.0 dB (psychoacoustic JND, the board's resampling variation two orders inside it); `oracle audio`. Verdicts: Reference vs itself PASS; the 1 % slow build FAIL (every field with sound: 1,140 exact failures, 1,067 spectral, worst band 38 dB); palette shift untouched | **FROZEN 2026-10-01** — verify 29,718/0. Residual O-AUDIO-DMA |
+
 ## Register — the rows this milestone owns
 
 | item | state | owner / trigger |
 |---|---|---|
 | **O-DRIFT** — a frame Oracle with a free drift accepts a stage reached a field early (R0513 Gate 4, `RX_FAULT=4` at drift −1) | open until R0515 | owner: the milestone; trigger: R0515's Progress rule supplies the drift per stage, bounded by stage length from §17.3's error model |
+| **O-AUDIO-DMA** — §17.8's exact comparison is applied to the Reference's mixed output stream, not to the four channels' DMA streams, which the frozen tree does not expose | open | owner: the Scanline Skeleton milestone; trigger: the new machine's own trace exposes channel streams, and the Reference's can be read without editing it (a sink over `aud_*` state) — then compare channel by channel |

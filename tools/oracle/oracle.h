@@ -55,3 +55,28 @@ int ao_events_load(const char *path, ao_event_rec_t *recs, int cap);
 int ao_frames_run(const char *ref_path, const char *new_path, const char *events_path,
                   int32_t drift, uint32_t max_fields, FILE *out, ao_frames_report_t *rep);
 #endif
+
+/* ---- R0514: audio ------------------------------------------------------
+ * Streams are s16le stereo at the Reference's tap rate (one mixed sample
+ * per 64 colour clocks, 3,546,895 / 64 = 55,420.2 Hz). Fields are cut by
+ * the per-field sample counts of a manifest (the `F` lines' 5th column).
+ * EXACT rule: every sample equal, except samples inside the admitted window
+ * of a declared audio-register write event (`A <field> <line>` in the
+ * events file): the line of the write and the next - the one-line latency
+ * of the scanline machine's CPU writes (Manifest Sec 17.3/17.8).
+ * SPECTRAL rule: per field, Hann window, magnitude spectrum folded into
+ * 1/12-octave bands from 100 Hz to 20 kHz; a band compares in dB where
+ * either stream is above the floor; |delta| <= tol_db. */
+typedef struct {
+    uint32_t fields, fields_exact, fields_admitted, fields_failed_exact, fields_failed_spectral;
+    uint64_t samples_compared, samples_differing, samples_admitted, samples_rejected;
+    double worst_band_db; uint32_t worst_field; double worst_band_hz;
+    int any_failed;
+} ao_audio_report_t;
+#define AO_TAP_HZ (3546895.0 / 64.0)
+#define AO_AUDIO_BANDS 96
+int ao_audio_run(const char *ref_pcm, const char *new_pcm, const char *ref_manifest,
+                 const char *events_path, double tol_db, double floor_dbfs, int spectral,
+                 uint32_t max_fields, FILE *out, ao_audio_report_t *rep);
+/* exposed for the suite: the band spectrum of one field (dBFS per band, -200 when empty) */
+void ao_band_spectrum(const int16_t *lr, uint32_t n, double *bands_db);

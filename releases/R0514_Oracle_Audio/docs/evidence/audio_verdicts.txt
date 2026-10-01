@@ -1,0 +1,9 @@
+== the Reference against a second export of itself, 2,600 fields of State of the Art
+SUMMARY fields 2600 exact 2600 admitted 0 failed_exact 0 failed_spectral 0 samples 2877225 differing 0 admitted 0 rejected 0 worst_band 0.00 dB (field 0, 0 Hz)
+VERDICT PASS
+== refexport_fault3 (RX_FAULT=3, the stream 1 % slow) against the Reference
+SUMMARY fields 2600 exact 1460 admitted 0 failed_exact 1140 failed_spectral 1067 samples 2877225 differing 1250176 admitted 0 rejected 1250176 worst_band 38.01 dB (field 797, 200 Hz)
+VERDICT FAIL
+== refexport_fault1 (palette shift) against the Reference: audio untouched
+SUMMARY fields 2600 exact 2600 admitted 0 failed_exact 0 failed_spectral 0 samples 2877225 differing 0 admitted 0 rejected 0 worst_band 0.00 dB (field 0, 0 Hz)
+VERDICT PASS
