@@ -82,7 +82,7 @@ parallelism.
 | **E-17.3** — Manifest §17.3's self-inconsistency on Denise's lagged publications and `CLXDAT` (B7) | **CLOSED 2026-10-02 — Erratum E1 ratified, reading (i)**: barrier N+1 takes Denise(N)'s publications first; a state-changing read clears only the bits it returned | applied in the Manifest in place |
 | **ε** — the compared machine's stated relative error of its per-line time estimate (Oracle, R0515) | to derive | owner: this milestone; trigger: the CPU budget ADR |
 | **O-AUDIO-DMA** (from the Oracle milestone) | open | owner: this milestone; trigger: the new machine's trace exposes channel streams |
-| *carried from the Reference (closed 2026-10-02)*: **R0510** present at vblank / 50 Hz | Gate 0, decision Francesco's | owner: Francesco (decision: both / flip only / neither; his monitor's 50 Hz), then a sitting |
+| *carried from the Reference (closed 2026-10-02)*: **R0510** present at vblank / 50 Hz | **R0510-A (50 Hz, `config.txt`) built as `r0510a-bench` on his request for the commands, 2026-10-02 — sitting his; R0510-B (flip at vblank) awaits its Gate 0** | owner: Francesco for the sitting; the author for R0510-B's Gate 0 |
 | *carried*: **R0472** joystick Gate 4 | open release | owner: Francesco — a sitting with a USB gamepad, or abandonment |
 | *carried*: **R-PT8**, **R-WB1** | board findings | owner: Francesco — sittings |
 | *carried*: **`docs/adr/REFERENCE_SCOPE.md`** | PROPOSED | owner: Francesco — ratify as guidance or move rows |

@@ -32,12 +32,52 @@ tre ADR per il secondo Gate 2.
 
 ## 3. R0510 — le righe orizzontali e il flicker sulla board
 
-Sono la presentazione, non la macchina. Due interventi proposti:
-flip al vertical blank HDMI; scan-out a 50 Hz (`hdmi_group=1
-hdmi_mode=19`, 720p50). **Decisione:** entrambi / solo il flip / nessuno.
-E: il tuo monitor accetta 50 Hz? (Se rifiuta, lo schermo resta nero e la
-seduta è persa.) Dopo la decisione costruisco `r0510-bench` e torna qui
-la seduta.
+Sono la presentazione, non la macchina. Due interventi, in due metà:
+
+- **R0510-A, pronta ora:** scan-out a **50 Hz** (`hdmi_group=1`,
+  `hdmi_mode=19`, 1280×720 a 50 Hz) — toglie il battimento 50-su-60 Hz,
+  cioè il flicker a 10 Hz dove i field differiscono. Solo `config.txt`.
+- **R0510-B, dopo il suo Gate 0:** flip al vertical blank HDMI — toglie la
+  riga orizzontale random. Richiede di sorgenziare il tag firmware; non è
+  in questa immagine.
+
+### Compilazione e copia (R0510-A, immagine `r0510a-bench`)
+
+```sh
+cd /home/francesco/projects/Aminds
+git pull
+cmake -B build-rpi4-kickstart -S src/hal/rpi4 \
+      -DCMAKE_TOOLCHAIN_FILE="$(pwd)/tools/rpi4-baremetal.toolchain.cmake" \
+      -DAMINDS_KICKSTART_ROM=/home/francesco/Amiga_ROM/Kickstart_v1.3_Rev_34.005_A500.rom \
+      -DAMINDS_IMAGE_NAME=r0510a-bench \
+      -DAMINDS_DISK_IMAGE="State of the Art (Spaceballs).adf"
+cmake --build build-rpi4-kickstart -j4
+```
+
+Già costruita qui: `build-rpi4-kickstart/kernel8.img` 872.100 B, boot check
+40/0 (`logs/r0510a_boot_check.log`).
+
+**Copia sulla partizione FAT della scheda DUE file**, non uno:
+
+1. `build-rpi4-kickstart/kernel8.img`
+2. `src/hal/rpi4/config.txt` — **è cambiato**: contiene le due righe del
+   50 Hz. Senza questo file la scheda resta a 60 Hz e l'immagine non cambia
+   nulla.
+
+(Il disco `State of the Art (Spaceballs).adf` è già in `/aminds/disks/`.)
+
+### Cosa guardare
+
+- Il banner UART deve dire `r0510a-bench`.
+- Se lo schermo resta **nero** dopo l'arcobaleno del firmware: il monitor
+  non accetta 50 Hz. Togli le due righe `hdmi_group=1`/`hdmi_mode=19` dal
+  `config.txt` sulla scheda e riavvia: torna il 60 Hz; dimmelo, e R0510-A
+  è chiusa come non applicabile al tuo monitor.
+- Se parte: il **flicker a zone** (dissolvenze 0:35–0:38 e 0:56–1:03, il
+  quinto alto a 2:42) deve sparire o ridursi molto; le **righe
+  orizzontali random** possono restare — quelle sono R0510-B. Dimmi quale
+  dei due resta.
+- `ratio` deve restare 100.
 
 ## 4. Sedute board rimaste (quando vuoi)
 

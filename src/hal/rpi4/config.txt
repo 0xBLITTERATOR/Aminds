@@ -40,3 +40,10 @@ hdmi_force_hotplug=1
 # heatsink now fitted, watch the [health] temp: if it approaches ~85 C a fan
 # is needed, but at 600 MHz it sat at 39 C so there is thermal headroom.
 force_turbo=1
+
+# R0510-A (2026-10-02): scan out at 50 Hz so that each PAL field is shown
+# once - removes the 50-on-60 Hz cadence beat ADR-0052 M1 names. CEA mode
+# 19 is 1280x720 at 50 Hz, the mode every PAL-capable display accepts.
+# A monitor that refuses 50 Hz shows nothing: then delete these two lines.
+hdmi_group=1
+hdmi_mode=19
