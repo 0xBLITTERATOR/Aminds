@@ -32,12 +32,15 @@ Roadmap revision opens them.
 Before any release work on this repository:
 
 1. Read the active persistent state file. **Currently:
-   `FROZEN_REFERENCE_MILESTONE_STATE.md`** — the Frozen Reference
-   milestone, the first of Roadmap v2.0 §9B, opened 2026-09-29 on
-   Francesco's ratification of Manifest v2.0 / Roadmap v2.0: close every
-   open v1.x release, make the acceptance set run on the cycle-exact
-   machine, then name the Reference by commit and export its golden
-   output. `PLATFORM_INPUT_MILESTONE_STATE.md` (closed 2026-09-29 into
+   `PERCEPTUAL_ORACLE_MILESTONE_STATE.md`** — the Perceptual Oracle
+   milestone, the second of Roadmap v2.0 §9B, opened 2026-10-01 on
+   Francesco's instruction (*"Ok avvia milestone successiva"*).
+   `FROZEN_REFERENCE_MILESTONE_STATE.md` (opened 2026-09-29) **stays open
+   beside it on three items that are Francesco's** — R0510's presentation
+   decision, R0472's joystick sitting, R-WB1 — and his acceptance that the
+   set runs; its three steps are complete and the Reference is named
+   (`8aa205e5`, tag `frozen-reference`, tree `reference/`); its register is
+   the Reference's residual register. `PLATFORM_INPUT_MILESTONE_STATE.md` (closed 2026-09-29 into
    this milestone; **its register is now the Reference's residual
    register**, re-homed in place by R0502 — owners and triggers stand),
    `PLATFORM_OUTPUT_MILESTONE_STATE.md` (closed 2026-09-13),
