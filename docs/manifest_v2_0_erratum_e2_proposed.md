@@ -1,5 +1,7 @@
 # Manifest v2.0 — Erratum E2, PROPOSED (2026-10-02): the 68000 and the Blitter are one process inside the line
 
+**Status: SUPERSEDED 2026-10-02, never ratified** — after the sixth blind Gate 2 Francesco chose A2 (the bus process, `releases/R0516_Skeleton_Gate0/docs/decision_bus_process.md`); the change is drafted as Manifest v2.1, not as this erratum. Kept as history. *(Original header follows.)*
+
 **Status: PROPOSED, for Francesco's ratification.** Not applied to the
 Manifest until he ratifies it, as E1 was (2026-10-02). Origin: five blind
 Gate 2 failures of ADR-0063/0064/0065 on one mechanism — the nasty-off
