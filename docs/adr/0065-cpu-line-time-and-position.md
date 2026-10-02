@@ -5,14 +5,7 @@ its debt, its interrupts, and ε". The number is kept; the estimate, the
 budget and the debt are withdrawn in Manifest v2.1; the file name
 `0065-cpu-line-time-and-position.md` is kept with the number.)*
 
-- **Status:** **PROPOSED, revision 11 (2026-10-02)** — revision 7 FAILED the seventh blind Gate 2 (the drive's latency claim, a citation, `CLXDAT`'s wording), revision 8 the eighth (the HAL-side models' steps, a citation, the exercised inputs); applied here — Scanline Skeleton
-  milestone, R0516 Gate 0, decision 3 of 7. **Written on Manifest v2.1 as
-  proposed.** History: revisions 1–6 FAILED six blind Gate 2 reviews, the
-  blocking findings of this ADR all on ε — its derivation, its units, its
-  resynchronisation points, its vacuity (B1, BL2, X1, Y2, Y3, Z1–Z3,
-  W3–W7); the sixth review's W7 (a cited exporter log that did not exist)
-  was corrected at once. Revision 9 passed the ninth's scrutiny but for text in the other two documents; revision 10 PASSED the tenth blind Gate 2 WITH CONDITIONS (none on this ADR beyond its Status line). **Before Francesco for ratification** (§6.3). Implements Manifest v2.1 §17.3 (the 68000 inside
-  the bus process), §17.8 (ε), §20.3 and §20.4.
+- **Status:** **RATIFIED by Francesco 2026-10-02** (revision 11, with Manifest v2.1 and Roadmap v2.1) — Scanline Skeleton milestone, R0516 Gate 0, decision 3 of 7. Ten blind Gate 2 reviews preceded ratification; their history is in `releases/R0516_Skeleton_Gate0/docs/adr_history.md`, not here. Implements Manifest v2.1 §17.3 (the 68000 inside the bus process), §17.8 (ε), §20.3 and §20.4.
 - **Scope:** the new machine's 68000, which is the Reference's
   `am_cpu.c` with its 619 bus-coupled sites **untouched**.
 
@@ -41,7 +34,7 @@ them**: it is a member of the bus process (ADR-0063 D1 (2)), so a motor,
 step or select written to CIA-B reaches its pins at the write's clock,
 its `/RDY`, `/TRK0`, `/CHNG` and index are sensed live, and its word
 stream, `DSKSYNC`, `DSKBLK` and the index interrupt are at the
-Reference's clocks (the seventh review's V1); **(c)** the input script's events, at the first step boundary at or after the named line's start — the Reference's exporter's own predicate, so both machines apply
+Reference's clocks; **(c)** the input script's events, at the first step boundary at or after the named line's start — the Reference's exporter's own predicate, so both machines apply
 them at the same boundary. Of these, the acceptance set exercises only (b) — every field, through the keyboard model's sync and power-up traffic and the pointing model's field hook — and not (a) (`releases/R0516_Skeleton_Gate0/docs/register_access_counts/`: `CLXDAT`, `DSKBYTR` and `SERDATR` are read zero times) nor (c) (the golden runs use no input script); (b) executes where the Reference's exporter executes it, so the Oracle sees no difference from it.
 
 ### D3 — The CIAs are inside the bus process

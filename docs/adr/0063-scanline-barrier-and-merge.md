@@ -1,23 +1,6 @@
 # ADR-0063 — The scanline barrier and the line loop: the bus process, its consumers, and the merge that remains
 
-- **Status:** **PROPOSED, revision 11 (2026-10-02)** — Scanline Skeleton
-  milestone, R0516 Gate 0, decision 1 of 7. **Written on Manifest v2.1 as
-  proposed** (`Aminds_Development_Manifest_v2.1.md`,
-  `docs/manifest_v2_1_covering_note.md`): one **bus process** — the 68000,
-  the Copper, the Blitter, Agnus's slot arbitration, the audio and disk
-  DMA engines, the drive, the serial port and the CIAs, colour clock by
-  colour clock, the Frozen Reference's bus loop kept whole — with Denise, Paula's output, the HAL-side models' host-facing halves and presentation as line-granular processes. Revision 7 FAILED the seventh blind Gate 2 on four fixable
-  points (`gate2_blind_review_7.md`: the drive is per-colour-clock in the
-  Reference and belongs in the bus process; the line loop's control
-  structure; leftover v2.0 sentences in the Manifest; four citations), all
-  applied here. History:
-  revisions 1–6 under v2.0 and the proposed Erratum E2 FAILED six blind
-  Gate 2 reviews (`releases/R0516_Skeleton_Gate0/docs/gate2_blind_review_{1..6}.md`,
-  each recorded verbatim with dispositions); the sixth found the
-  68000–Blitter pair sound and the error model not; Francesco chose A2 and
-  confirmed the restatement (2026-10-02). Erratum E1 (§17.3, ratified
-  2026-10-02) stands and is applied here. Revision 8 FAILED the eighth (`gate2_blind_review_8.md`: the HAL-side models' machine-facing steps at the barrier; Paula's split in the Manifest; three citations), applied here. Revision 9 FAILED the ninth on two text fixes (`gate2_blind_review_9.md`: §15.6's ownership sentence, one citation) with the design judged sound and complete; applied here. Revision 10 PASSED the tenth blind Gate 2 WITH CONDITIONS (`gate2_blind_review_10.md`: seven, no blocking finding), applied here. **Before Francesco for ratification** (§6.3). Implements Manifest v2.1
-  §17.2–17.3.
+- **Status:** **RATIFIED by Francesco 2026-10-02** (revision 11, with Manifest v2.1 and Roadmap v2.1) — Scanline Skeleton milestone, R0516 Gate 0, decision 1 of 7. Ten blind Gate 2 reviews preceded ratification; their history is in `releases/R0516_Skeleton_Gate0/docs/adr_history.md`, not here. Implements Manifest v2.1 §17.2–17.3.
 - **Scope:** the new machine in `src/machine`. The Frozen Reference
   (`reference/`) and its per-slot ADRs are not touched; its bus loop is
   **copied**, not rewritten, into the bus process.
@@ -170,12 +153,13 @@ re-derived.
   decidable reset and the Oracle's tolerance becomes empty on *Capricorn
   One*. Francesco chose A2.
 - **The drive among the line-granular processes** (revision 7, and the
-  restatement Francesco confirmed) — withdrawn by the seventh review's V1:
-  the drive is a per-colour-clock participant of the Reference's loop
-  (word boundaries, pin events, sense bits); outside it, a motor or step
-  seen a line late would shift the word stream, `DSKSYNC`/`DSKBLK` and
-  the index interrupt, and ε would not be zero on three titles that load
-  throughout. Reported to Francesco as the one change to his reading.
+  restatement Francesco confirmed) — withdrawn: the drive is a
+  per-colour-clock participant of the Reference's loop (word boundaries,
+  pin events, sense bits); outside it, a motor or step seen a line late
+  would shift the word stream, `DSKSYNC`/`DSKBLK` and the index
+  interrupt, and ε would not be zero on three titles that load
+  throughout. Reported to Francesco as a change to his reading; accepted
+  with the ratification.
 - **Denise inside the bus process too** (ε = 0 including `CLXDAT`) —
   offered to Francesco and declined: Denise is the largest movable share
   of the line (27 % of the host profile) and no acceptance title reads

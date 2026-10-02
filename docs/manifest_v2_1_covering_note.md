@@ -1,6 +1,6 @@
 # Manifest v2.1 and Roadmap v2.1 — covering note
 
-**PROPOSED 2026-10-02; the tenth blind Gate 2 PASSED WITH CONDITIONS (all applied) — before Francesco for ratification.** v2.0 governs until then.
+**RATIFIED BY FRANCESCO 2026-10-02 ("ok ratifico pacchetto v2.1")** — Manifest v2.1, Roadmap v2.1 and ADR-0063/0064/0065 at revision 11, after ten blind Gate 2 reviews (the tenth PASS WITH CONDITIONS, applied). In the same answer he parked R0510-B until presentation runs on another core (*Components on Cores*).
 
 ## What he asked, and what he confirmed
 

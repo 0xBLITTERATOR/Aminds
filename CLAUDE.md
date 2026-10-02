@@ -13,13 +13,17 @@ platform family, with Raspberry Pi 4 as the reference target platform,
 created to preserve the original computer experience through accurate
 hardware modeling, disciplined engineering and historical software
 compatibility (Manifest §2.8). **From Manifest v2.0 (ratified
-2026-09-29)** the machine is executed at the **scanline** — every
-component an independent process, resynchronised at a barrier once per
-line, deterministic at the scanline and not at the colour clock (§17.2,
-§17.3, §4.4) — and the cycle-exact machine the v1.x milestones built is
-kept whole as the **Frozen Reference** (§2.3.1), the instrument the new
-machine is measured against through the **Perceptual Oracle** (§17.8)
-on the acceptance set *State of the Art*, *Capricorn One*, *Workbench
+2026-09-29) and v2.1 (ratified 2026-10-02)** the machine is executed at the
+**scanline** across processes: one **bus process** runs the Frozen
+Reference's colour-clock loop whole inside the line (the 68000, the Copper,
+the Blitter, Agnus's arbitration, the audio and disk DMA, the drive, the
+serial port, the CIAs), and Denise (one line behind), Paula's output, the
+HAL-side models' host-facing halves and presentation are line-granular
+processes resynchronised at a barrier once per line (§17.2, §17.3, §4.4);
+the cycle-exact machine the v1.x milestones built is kept whole as the
+**Frozen Reference** (§2.3.1), the instrument the new machine is measured
+against through the **Perceptual Oracle** (§17.8) — exactly, ε = 0 — on the
+acceptance set *State of the Art*, *Capricorn One*, *Workbench
 1.3*.
 
 Current Roadmap scope (§12): historical reconstruction of the Amiga 500
@@ -128,18 +132,21 @@ backstop for when the full Manifest isn't in front of you mid-session.
 
 ## Where things live
 
-- `Aminds_Development_Manifest_v2.1.md` — **PROPOSED 2026-10-02** (one bus
-  process; `docs/manifest_v2_1_covering_note.md`), awaiting Francesco's
-  ratification; until then `Aminds_Development_Manifest_v2.0.md` governs.
-  *Update this bullet at ratification.*
-- `Aminds_Development_Manifest_v2.0.md` — normative. The constitution,
+- `Aminds_Development_Manifest_v2.1.md` — normative. **RATIFIED 2026-10-02**
+  (`docs/manifest_v2_1_covering_note.md` is its decision record): one **bus
+  process** — the 68000, the Copper, the Blitter, Agnus's arbitration, the
+  audio and disk DMA, the drive, the serial port, the CIAs — runs the
+  Frozen Reference's loop whole inside the line; Denise (one line behind),
+  Paula's output, the HAL-side models' host-facing halves and presentation
+  are the line-granular processes; ε = 0.
+- `Aminds_Development_Manifest_v2.0.md` — history: the constitution
   **ratified 2026-09-29** (`docs/manifest_v2_0_covering_note.md` is its
   decision record). v1.3 governed until that day and is the Manifest the
   Frozen Reference was built under.
-- `Aminds_Strategic_Roadmap_v2.1.md` — **PROPOSED 2026-10-02** with Manifest
-  v2.1; v2.0 current until approved.
-- `Aminds_Strategic_Roadmap_v2.0.md` — non-normative. **Current since
-  2026-09-29**: nine milestones to *State of the Art* (§9B), the v1.x
+- `Aminds_Strategic_Roadmap_v2.1.md` — non-normative. **Current since
+  2026-10-02** (approved with Manifest v2.1).
+- `Aminds_Strategic_Roadmap_v2.0.md` — history. **Current from
+  2026-09-29 to 2026-10-02**: nine milestones to *State of the Art* (§9B), the v1.x
   milestones kept as history (§9A). *(v1.5 was current from 2026-09-13,
   when Francesco instructed the addition of the **Platform
   Input** milestone (keyboard, mouse, joystick, and floppy drives

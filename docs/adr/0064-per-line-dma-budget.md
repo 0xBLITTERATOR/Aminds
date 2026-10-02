@@ -5,13 +5,7 @@ interleaving". The budget is withdrawn in Manifest v2.1; the ADR number
 and the file name `0064-per-line-dma-budget.md` are kept, as §10.1 keeps
 identifiers.)*
 
-- **Status:** **PROPOSED, revision 11 (2026-10-02)** — revision 7 FAILED the seventh blind Gate 2 (the line loop's control structure, the drive), revision 8 the eighth (the step's definition, a wording); applied here — Scanline Skeleton
-  milestone, R0516 Gate 0, decision 2 of 7. **Written on Manifest v2.1 as
-  proposed.** History: revisions 1–6 FAILED six blind Gate 2 reviews, every
-  blocking finding of this ADR on the nasty-off share computed from
-  line-start state (B3, BL1, X1, Y1, Z1) or on the plan's double booking
-  (C-a, X3); Francesco chose A2 (2026-10-02). Revision 9 passed the ninth's scrutiny but for text in the other two documents; revision 10 PASSED the tenth blind Gate 2 WITH CONDITIONS (none on this ADR beyond its Status line). **Before Francesco for ratification** (§6.3). Implements Manifest v2.1 §18.3 and
-  §20.4.
+- **Status:** **RATIFIED by Francesco 2026-10-02** (revision 11, with Manifest v2.1 and Roadmap v2.1) — Scanline Skeleton milestone, R0516 Gate 0, decision 2 of 7. Ten blind Gate 2 reviews preceded ratification; their history is in `releases/R0516_Skeleton_Gate0/docs/adr_history.md`, not here. Implements Manifest v2.1 §18.3 and §20.4.
 - **Scope:** the new machine's bus process. The Reference's slot model is
   **kept as code**, not as the source of counts: R0395's frozen grid
   classes, ADR-0026's bitplane cells, ADR-0028's sprite positions,
@@ -71,7 +65,7 @@ withdrawn.)
 
 ### D4 — Blit start, Copper `WAIT` on blitter-finished, `DSKLEN`, audio writes: all exact
 
-Every finding the six reviews raised about these — the blit's start
+Every question raised in review about these — the blit's start
 position (§17.3's provisional item 4), the Copper's `WAIT`/`SKIP` with
 `BFD` clear seeing a blit the CPU started in the same line, a `DSKLEN`
 missing a sync passing in its own line, an `AUDxLC/LEN` write in the

@@ -1,7 +1,7 @@
 # Aminds Strategic Roadmap — v2.1
 ## Companion Document to the Aminds Development Manifest
 
-> **v2.1 — proposed 2026-10-02 with Manifest v2.1, awaiting Francesco's approval; v2.0 (approved 2026-09-29) in force until then.** What changes against v2.0: the Scanline Skeleton keeps the Reference's bus loop whole as one **bus process** and the independent components are Denise, Paula's output, the HAL-side models' host-facing halves and presentation (Manifest v2.1 revision entry; `docs/manifest_v2_1_covering_note.md`).
+> **v2.1 — proposed 2026-10-02 with Manifest v2.1 and APPROVED by Francesco the same evening; in force.** What changes against v2.0: the Scanline Skeleton keeps the Reference's bus loop whole as one **bus process** and the independent components are Denise, Paula's output, the HAL-side models' host-facing halves and presentation (Manifest v2.1 revision entry; `docs/manifest_v2_1_covering_note.md`).
 >
 > **v2.0 — proposed and APPROVED by Francesco on 2026-09-29.** The history below is v1.4's and v1.5's
 > banners, kept as written. The Roadmap is **non-normative** — it provides direction, and
@@ -54,7 +54,7 @@
   rewritten; Sections 1–6 and 10–11 stand. The withdrawn v1.6 draft and
   its three blind reviews are history; the facts those reviews established
   about the platform carry over unchanged and are cited where they bind.
-- **v2.1** — Proposed 2026-10-02 with Manifest v2.1, on Francesco's choice A2. The Scanline Skeleton's content and the Independent Components' list change: one bus process (68000, Copper, Blitter, Agnus arbitration, audio and disk DMA, the drive, the serial port, CIAs) kept from the Reference; Denise, Paula's output, the HAL-side models' host-facing halves and presentation as the independent processes; no cross-core wait; the SMP Substrate's go/no-go restated over the new dependency graph and the expected headroom stated in advance as an Amdahl estimate (about 1.4–1.5× on the acceptance set's profiles, from Denise's measured host share). Milestone names and order unchanged.
+- **v2.1** — Proposed and approved 2026-10-02 with Manifest v2.1, on Francesco's choice A2. The Scanline Skeleton's content and the Independent Components' list change: one bus process (68000, Copper, Blitter, Agnus arbitration, audio and disk DMA, the drive, the serial port, CIAs) kept from the Reference; Denise, Paula's output, the HAL-side models' host-facing halves and presentation as the independent processes; no cross-core wait; the SMP Substrate's go/no-go restated over the new dependency graph and the expected headroom stated in advance as an Amdahl estimate (about 1.4–1.5× on the acceptance set's profiles, from Denise's measured host share). Milestone names and order unchanged.
 
 ---
 
@@ -271,7 +271,7 @@ State of the Art ── fluid and correct on Aminds, on the board; capacity meas
 
 ## 9B. The v2.0 Milestones
 
-*Manifest v2.1 governs once ratified (v2.0 until then). Every milestone is a release sequence under the ordinary Gates. Facts established by the withdrawn v1.6 draft's blind reviews are cited where they bind; they were verified in the code and remain true.*
+*Manifest v2.1 governs. Every milestone is a release sequence under the ordinary Gates. Facts established by the withdrawn v1.6 draft's blind reviews are cited where they bind; they were verified in the code and remain true.*
 
 ### Frozen Reference
 
