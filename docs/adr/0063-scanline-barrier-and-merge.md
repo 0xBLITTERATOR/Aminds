@@ -263,7 +263,7 @@ re-derived.
   lines of the collision (then collisions move into the bus process under
   an amendment).
 - **R-SK7** ADR-0066 (Denise's process), ADR-0067 (Paula's output),
-  ADR-0068 (the peripherals), ADR-0069 (the exporter and the hash) do not
+  ADR-0068 (the HAL-side models), ADR-0069 (the exporter and the hash) do not
   exist yet; their Gate 2 rechecks D1 (3)–(5) and D2 against their own
   decisions.
 - **Decision for Francesco:** ratify D1–D6 together with Manifest v2.1.
