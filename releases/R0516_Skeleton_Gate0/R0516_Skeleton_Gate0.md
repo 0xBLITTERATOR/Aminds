@@ -124,8 +124,15 @@ the 68000 unchanged, what it observes across the barrier, ε = 0
 the Oracle amendments and the slot simulations of revisions 1–6 are
 history, kept in `docs/`.
 
-## What this Gate 0 asks of Francesco
+## Gate 5 — FROZEN 2026-10-02
 
-Ratify **Manifest v2.1** and **Roadmap v2.1** (`docs/manifest_v2_1_covering_note.md`)
-and the three ADRs at revision 11 — the tenth blind Gate 2 passed with
-conditions, all applied.
+Francesco ratified the package the same evening (*"ok ratifico pacchetto
+v2.1"*): Manifest v2.1, Roadmap v2.1, ADR-0063/0064/0065 at revision 11.
+The ADRs' texts were cleaned of their Gate 2 history at ratification
+(`docs/adr_history.md` keeps it, with the ten reports). This release carried
+no code; its verify is the Reference's standing one. Decisions 4–7
+(ADR-0066 Denise's process, ADR-0067 Paula's output, ADR-0068 the HAL-side
+models' two halves, ADR-0069 the exporter and the hash) are drafted by the
+implementing releases that need them, in the order the Roadmap's Skeleton
+text gives: the line loop and the barrier first (R0517), then Denise, then
+Paula's output, then the models and the exporter.

@@ -2,32 +2,15 @@
 
 Fatto oggi su tua parola: Erratum E1 "(i)", chiusura di Frozen Reference e
 Perceptual Oracle, `REFERENCE_SCOPE.md` ratificato, scelte A e A2 con la
-rilettura confermata. Restano **una ratifica** e **una seduta**.
+rilettura confermata. Non resta nulla di urgente: sotto l'immagine per le sedute future e le due
+sedute facoltative.
 
-## 1. Ratifica del pacchetto v2.1 (una parola: "ratifico", oppure le obiezioni)
+## 1. Ratificato (2026-10-02, sera)
 
-Il decimo Gate 2 cieco ha dato PASS WITH CONDITIONS, nessun bloccante;
-condizioni applicate (revisione 11). Il pacchetto:
-
-- **`Aminds_Development_Manifest_v2.1.md`** — un solo processo bus (68000,
-  Copper, Blitter, arbitraggio Agnus, DMA audio e disco, drive e medium,
-  seriale, CIA) che esegue intero il loop del Reference a passi interi; Denise
-  una linea indietro, l'uscita Paula, le metà lato host dei modelli HAL e la
-  presentazione come processi a grana di linea; niente stima, budget, debito
-  o attesa fra core; ε = 0; §17.6 dichiara solo il residuo esatto di
-  `CLXDAT`, il lag dell'uscita audio e l'input al confine di passo. Nota di
-  copertura: `docs/manifest_v2_1_covering_note.md`.
-- **`Aminds_Strategic_Roadmap_v2.1.md`** — Skeleton e Independent Components
-  riscritti di conseguenza; il margine SMP dichiarato in anticipo (≈ 1,4–1,5×
-  sui titoli profilati, stima di Amdahl).
-- **ADR-0063/0064/0065 revisione 11** — loop di linea, record per linea e
-  merge residuo; il processo bus; il 68000 invariato e ε = 0.
-
-Due restringimenti della tua rilettura, già riportati, che la ratifica
-conferma: il **drive** sta nel processo bus; i **passi lato macchina** di
-tastiera e puntatore si eseguono alla barriera contro lo stato vivo.
-
-Dopo la ratifica apro la prima release implementativa dello Skeleton.
+Manifest v2.1, Roadmap v2.1 e ADR-0063/0064/0065 rev. 11 sono in vigore;
+R0510-B parcheggiata fino a *Components on Cores* per tua scelta. La prima
+release implementativa dello Skeleton è aperta (R0517). Nessuna decisione
+aperta oggi.
 
 ## 2. R0510-B: seduta negativa, ritirata — immagine da usare d'ora in poi: `r0510c-bench`
 
