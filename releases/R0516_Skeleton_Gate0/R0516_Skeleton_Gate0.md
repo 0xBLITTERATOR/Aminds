@@ -88,7 +88,7 @@ at every release and required at the Independent Components milestone.
 | 3 | 2026-10-02 | 3 | FAIL — 3 blocking (X1 ε derivation, X2 E2's figures, X3 double booking), 8 conditions K1–K8, 6 minors; 20 of 27 prior findings met; all accepted; the reviewer's slot simulation kept as `docs/gate2_attempt3_reviewer_slot_sim.py` | `docs/gate2_blind_review_3.md` |
 | 4 | 2026-10-02 | 4 (commits 2ac0b5fe, 89be95d6) | FAIL — 3 blocking (Y1 the previous-line *count* is censored by its own supply and can starve the CPU; Y2 ε's figures, units and missing terms; Y3 resync points not exact), 7 conditions L1–L7, 5 minors; 10 of 15 prior findings met, 4 partially, 1 not; all accepted; the author re-ran the sweep (`docs/gate2_rev5_*.py`) | `docs/gate2_blind_review_4.md` |
 | 5 | 2026-10-02 | 5 (dbb81a9b) | FAIL — 3 blocking (Z1 the entry state is not line-start state and the mechanism drifts in closed loop, its figures withdrawn; Z2 ε still unsound; Z3 resyncs not exact), 6 conditions M1–M6, 8 minors; 11 of 19 attempt-4 findings met, 8 partially. **No revision 6 of the same mechanism: the structural choice goes to Francesco** (`docs/decision_cpu_blitter_one_process.md`) | `docs/gate2_blind_review_5.md` |
-| 6 | 2026-10-02 | 6 — on **Erratum E2 as proposed** (Francesco chose A) | *running* — a sixth reviewer, blind, told E2 is proposed and asked to judge it too | `docs/gate2_blind_review_6.md` when it returns |
+| 6 | 2026-10-02 | 6 — on **Erratum E2 as proposed** (Francesco chose A) | FAIL — **the pair is sound** ("should not be revised again"); 7 blocking: E2 incomplete (W1, replacement texts given), the Copper's BFD view (W2), ε not an upper bound and empty on the acceptance set (W3–W6), a log cited that does not exist (W7, corrected at once); 8 conditions, 9 minors. **Second choice to Francesco:** `docs/decision_bus_process.md` (A2 the bus process, ε = 0; A1 the pair with the loose Oracle), with the measured register-access counts of the three titles (`docs/register_access_counts/`) | `docs/gate2_blind_review_6.md` |
 
 Revision 5 in one paragraph: the nasty-off virtual 68000 replays the
 previous line's **gap sequence** closed-loop through the Reference's
@@ -104,7 +104,10 @@ sweep's figures.
 
 ## What this Gate 0 asks of Francesco
 
-**Francesco chose A on 2026-10-02.** What follows for him: ratify
-**Erratum E2** (`docs/manifest_v2_0_erratum_e2_proposed.md`, with the
-Roadmap's consequential edits) and the three ADRs at revision 6, once the
-sixth blind Gate 2 has been applied.
+**A second choice, A2 or A1 — `docs/decision_bus_process.md`.** The pair
+(his choice A) is confirmed sound by the sixth review; the Oracle's
+tolerance is not. A2: the Copper, the audio DMA requests, the disk DMA and
+the slot classes join the pair in one bus process — ε = 0, the Oracle
+exact, independence reduced to Denise, Paula's output, peripherals and
+presentation (a Manifest v2.1). A1: the pair only, with the loose Oracle
+the sixth review describes. The author recommends A2.

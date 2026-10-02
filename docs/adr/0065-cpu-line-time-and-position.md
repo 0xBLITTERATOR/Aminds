@@ -152,9 +152,10 @@ through the handler's entry**, so OS-mediated waits need no recognition —
 attempt 5's M5) — are read from the exporter's own record of the
 Reference run: the CPU bus-cycle trace of `am_bus_trace_attach` (granted
 cycles with their request and grant clocks, instruction boundaries) and
-the register-write and interrupt-entry log `tools/refexport` keeps after
-each `am_machine_step` (attempt 5's M1: the hook records no slots; none
-are needed). Written per title to **`golden/<title>/epsilon.txt`**, one
+a register-write and interrupt-entry log **to be added to
+`tools/refexport` at Gate 1 of the first implementing release** (no edit
+to `reference/`; attempt 6's W7 — no such log exists today; attempt 5's
+M1: the hook records no slots; none are needed). Written per title to **`golden/<title>/epsilon.txt`**, one
 line per stage, `E <stage> <eps> <B> <n_cop> <n_copwait> <n_fetch>
 <n_latency>`. Measurement at the first implementing release **confirms
 measured ≤ derived**; a measurement above the bound is a defect, never a
