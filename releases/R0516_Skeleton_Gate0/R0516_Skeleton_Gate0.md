@@ -92,7 +92,7 @@ at every release and required at the Independent Components milestone.
 | 7 | 2026-10-02 | 7 — on **Manifest v2.1 as proposed** (Francesco chose A2 and confirmed the restatement) | FAIL — structure confirmed (Denise's lag exact, Paula's output publishes nothing, the Oracle works at ε = 0); 4 blocking, all fixable and applied the same day: the drive belongs in the bus process (V1 — one change to Francesco's confirmed reading, reported), the line loop on instruction boundaries with the exporter's input predicate (V2), leftover v2.0 sentences in the Manifest (V3), four citations (V4); 7 conditions, 5 minors | `docs/gate2_blind_review_7.md` |
 | 8 | 2026-10-02 | 8 — Manifest v2.1 and Roadmap v2.1 revised accordingly | FAIL — structure holds (the line loop deterministic, the drive inside, Paula's inputs exactly the four samples and volumes, Denise's record complete); 3 blocking, all fixable and applied: the HAL-side models' machine-facing steps execute at the barrier against live bus state (U1 — one more narrowing of the confirmed reading, reported), Paula's split missing from the Manifest and Roadmap (U2), three citations (U3); 7 conditions, 5 minors | `docs/gate2_blind_review_8.md` |
 | 9 | 2026-10-02 | 9 | FAIL — **"the design is sound and complete"**; 2 blocking text fixes (§15.6's ownership sentence left behind; the R0493 citation), 7 conditions (where the HAL split falls and the board change it implies; the hash state completed; step boundary everywhere; the exact `CLXDAT` residual; the k-barrier wait), 5 minors; all applied | `docs/gate2_blind_review_9.md` |
-| 10 | 2026-10-02 | 10 | *running* — a tenth reviewer, blind, asked to verify the changed sentences and sweep once more | `docs/gate2_blind_review_10.md` when it returns |
+| 10 | 2026-10-02 | 10 | **PASS WITH CONDITIONS** — no blocking finding; every attempt-9 finding met; 7 conditions (five leftover phrases, the hash list in D5, a reset between a collision and its barrier — fixed by stamping each delta bit with its last-production clock and dropping bits older than a reset), 7 minors; all applied as revision 11 | `docs/gate2_blind_review_10.md` |
 
 Revision 5 in one paragraph: the nasty-off virtual 68000 replays the
 previous line's **gap sequence** closed-loop through the Reference's
@@ -127,5 +127,5 @@ history, kept in `docs/`.
 ## What this Gate 0 asks of Francesco
 
 Ratify **Manifest v2.1** and **Roadmap v2.1** (`docs/manifest_v2_1_covering_note.md`)
-and the three ADRs at revision 10, once the tenth blind Gate 2 has been
-applied.
+and the three ADRs at revision 11 — the tenth blind Gate 2 passed with
+conditions, all applied.

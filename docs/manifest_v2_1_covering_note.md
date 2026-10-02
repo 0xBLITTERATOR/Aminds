@@ -1,7 +1,6 @@
 # Manifest v2.1 and Roadmap v2.1 — covering note
 
-**PROPOSED 2026-10-02; awaiting Francesco's ratification.** v2.0 governs
-until then.
+**PROPOSED 2026-10-02; the tenth blind Gate 2 PASSED WITH CONDITIONS (all applied) — before Francesco for ratification.** v2.0 governs until then.
 
 ## What he asked, and what he confirmed
 
@@ -11,7 +10,7 @@ one process; the sixth review found that pair sound) and then **A2**: the
 Copper, the audio and disk DMA engines and Agnus's slot arbitration join
 it — **one bus process**, the Frozen Reference's bus loop kept whole,
 with Denise, Paula's output, the HAL-side models' host-facing halves and
-presentation as the line-granular independent processes. He confirmed a ten-line restatement and two readings: the bus process's cycle-identity with the Reference is a **measured property**, not a constitutional constraint; **Denise stays independent**, one line behind, the `CLXDAT` two-line latency disclosed. Two items of that restatement were then narrowed by the seventh and eighth blind reviews and reported to him: **the drive** is a per-colour-clock participant of the Reference's loop and stays in the bus process; **the keyboard and pointing models' machine-facing steps** execute at the barrier against the bus process's live state, where the Reference's exporter runs them, and only their host-facing halves are line-granular processes.
+presentation as the line-granular independent processes. He confirmed a ten-line restatement and two readings: the bus process's cycle-identity with the Reference is a **measured property**, not a constitutional constraint; **Denise stays independent**, one line behind, the `CLXDAT` latency disclosed (late by up to one line and a step, §17.6). Two items of that restatement were then narrowed by the seventh and eighth blind reviews and reported to him: **the drive** is a per-colour-clock participant of the Reference's loop and stays in the bus process; **the keyboard and pointing models' machine-facing steps** execute at the barrier against the bus process's live state, where the Reference's exporter runs them, and only their host-facing halves are line-granular processes.
 
 ## Why — the record, in one paragraph
 
@@ -24,7 +23,7 @@ Oracle's tolerance was either not an upper bound or empty on *Capricorn
 One*, whose CPU polls the beam 664 times a field. Measured on the
 Reference's golden runs: no title of the acceptance set reads `CLXDAT`,
 `DSKBYTR` or `SERDATR`; all three run a disk loader throughout
-(`releases/R0516_Skeleton_Gate0/docs/register_access_counts/`). The honest machine is the Reference's bus loop plus the processes where the Deterministic Temporal Parallelism research mapped slack (Denise a line, audio 64 colour clocks, presentation).
+(`releases/R0516_Skeleton_Gate0/docs/register_access_counts/`). The honest machine is the Reference's bus loop plus the processes where the Deterministic Temporal Parallelism research mapped slack (Denise a line, audio 64 colour clocks, presentation; the Blitter's, also mapped, stays in the bus process).
 
 ## What changes, and what does not
 
@@ -47,7 +46,7 @@ as the contract; the barrier; Erratum E1; the Oracle's tools; the acceptance set
 
 1. Manifest v2.1 as written (the revision entry lists every section).
 2. Roadmap v2.1.
-3. ADR-0063/0064/0065 at revision 10, after their tenth blind Gate 2.
+3. ADR-0063/0064/0065 at revision 11 (the tenth review's conditions applied).
 
 ## What was not done
 
