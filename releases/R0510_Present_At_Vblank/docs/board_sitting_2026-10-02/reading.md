@@ -41,3 +41,35 @@ it to **calibrate and re-anchor** a timer-predicted vsync, and defers the
 flip to that instant. The tag stays hypothesis-grade in provenance (named in
 the Raspberry Pi kernel tree, absent from the property-interface wiki); its
 behaviour on this board is now measured.
+
+## Third sitting (same day): `r0510b-bench` — NEGATIVE
+
+Francesco: *"Persistono tearing anche su altre parti del video (vedi la
+parte con le parole all'inizio della demo), la parte superiore è
+peggiorata e adesso il tearing ed il flickering compromettono anche
+l'interno del video, le ballerine sono piene di artefatti tearing
+orizzontale e la musica finisce e le ballerine ancora ballano."*
+
+Read with the capture (status every 5 s, the new `vs:` fields):
+
+| counter at t = 255 s | value | reading |
+|---|---|---|
+| `period_us` | 19999–20000 | calibration right: 50.0 Hz |
+| `resyncs` / `long_waits` | 218 / **218** | **every** re-anchor waited a whole period (> 5 ms): the blocking call, made ≤ 1.5 ms before the predicted return instant, found the physical vsync already past — so the tag **returns ≥ 1.5 ms after the vsync**. Anchoring on the return instant put every flip ≥ 1.5 ms into the active scan-out: a band ~50 lines below the top, worse than R0510-A's |
+| `late` / `flips`, `max_late_us` | 4678 / 12527, **19,996** | a third of the flips issued > 500 µs after their instant, some a whole field late: `max_step_cck` reads 32,000–51,000 colour clocks (9–14 ms) — one machine step (a blit holding the CPU's bus cycle, C-BL1) spans the predicted vsync and the poll cannot run until it ends; in the blit-heavy scenes (the hands, the dancers) this happens continuously — the tearing "inside the picture" |
+| `replaced` | 243 | fields never shown |
+| `ratio` | 98–99 for ~100 s, 118 once | the 20 ms stalls (one per second) plus the flips' mailbox round trips inside the drain hook slowed the machine by ~2 % |
+| `lead_min_us` | **−767,145** | the governor fell 0.77 s behind real time by t = 235 s: the elastic audio stayed continuous while the picture lagged — "the music ends and the dancers still dance" |
+| temperature / throttling | 47–55 °C, 0 | not thermal |
+
+**Conclusion.** R0510-B's mechanism — a flip timed from inside the
+machine's instruction loop — cannot work on this machine: the loop's
+step is one instruction and an instruction can hold the bus for 14 ms.
+Two measured facts for the next design: the firmware's vsync tag returns
+at least 1.5 ms after the vertical sync (the anchor must subtract that
+latency, which a boot-time binary search with the tag can measure: call
+at `return − d`, the first `d` that returns quickly is the latency); and
+the flip must be issued **asynchronously** — from a timer interrupt at the
+predicted vsync, or from another core — never from the machine loop.
+**Withdrawn as default the same evening**: `r0510c-bench` (`AMINDS_VSYNC_ALIGN`
+OFF) restores R0510-A's immediate flip; the code stays behind the option.

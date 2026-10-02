@@ -161,9 +161,20 @@ if(AMINDS_VSYNC_PROBE)
     add_compile_definitions(AMINDS_VSYNC_PROBE=1)
 endif()
 
+# R0510-B: the vblank-aligned deferred flip. WITHDRAWN AS DEFAULT after the
+# 2026-10-02 sitting (release document: every resync waited a whole period,
+# flips late by up to a field across long machine steps, ratio 98, audio lead
+# -767 ms). OFF = immediate flips (R0510-A behaviour). Kept for a redesign.
+option(AMINDS_VSYNC_ALIGN
+    "R0510-B: defer each field's flip to the predicted vertical sync (withdrawn default; OFF = immediate flips)"
+    OFF)
+if(AMINDS_VSYNC_ALIGN)
+    add_compile_definitions(AMINDS_VSYNC_ALIGN=1)
+endif()
+
 # R0510-B: how early before the predicted vertical sync the deferred flip
-# is issued (microseconds). 0 = at the predicted vsync. A sitting that still
-# shows a band at the very top may try 300-600 here.
+# is issued (microseconds). 0 = at the predicted vsync. Only with
+# AMINDS_VSYNC_ALIGN=ON.
 set(AMINDS_VSYNC_LEAD_US "0" CACHE STRING
     "R0510-B: issue the vblank-aligned flip this many us before the predicted vsync")
 add_compile_definitions(AMINDS_VSYNC_LEAD_US=${AMINDS_VSYNC_LEAD_US}u)

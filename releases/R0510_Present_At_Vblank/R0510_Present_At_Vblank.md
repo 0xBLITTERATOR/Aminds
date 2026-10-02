@@ -87,3 +87,48 @@ under the 800 µs blanking interval, `replaced` a few per minute. If a thin
 band remains at the very top, the firmware applies the pan later than the
 vsync instant: a second build with `-DAMINDS_VSYNC_LEAD_US=400` is the
 one-variable follow-up.
+
+## R0510-B WITHDRAWN as default (2026-10-02, third sitting) — back to Gate 0
+
+The sitting was negative (`docs/board_sitting_2026-10-02/reading.md`, third
+section): the top band worse, tearing inside the picture, the picture 0.77 s
+behind the music. The counters give the two causes, both structural:
+
+1. **A flip timed from inside the machine loop cannot hit a vblank.** The
+   loop's step is one instruction; under a blit holding the CPU's bus cycle
+   a step lasts up to 14 ms (`max_step_cck` 51,000), so the poll misses the
+   vsync by up to a field in exactly the scenes that matter. This is the
+   same fact Manifest v2.1 writes into ADR-0063 D1 (several barriers at one
+   step boundary) — seen from the presentation side.
+2. **The firmware's vsync tag returns ≥ 1.5 ms after the sync.** Anchoring
+   on its return put the flip into the active scan-out and made every
+   re-anchor wait a whole period, 20 ms a second: ratio 98, audio lead
+   −767 ms.
+
+**Done at once:** `AMINDS_VSYNC_ALIGN` option, default OFF — immediate
+flips, R0510-A's behaviour; the code kept for the redesign; `r0510c-bench`
+built (874,188 B, boot check 40/0, `logs/r0510c_*`). This is the image for
+every sitting until R0510-B is redesigned.
+
+**The redesign, and what it needs from Francesco.** The flip has to be issued
+asynchronously at the predicted vsync, with the tag's latency measured at
+boot (a binary search over the call instant: ≤ 10 calls, ≤ 200 ms). Two
+ways to be asynchronous on this board, neither free:
+
+- **A timer interrupt on core 0** (the generic timer's EL1 physical timer):
+  the handler posts the "set virtual offset" if the main loop is not inside
+  a mailbox transaction, else sets a flag the loop honours at once. With
+  the firmware's default GIC routing this needs the GIC — the **source
+  ruling** the Roadmap's SMP Substrate already waits for; with `enable_gic=0`
+  in `config.txt` the legacy ARM_LOCAL routing applies, whose documentation
+  in the admitted BCM2711 datasheet R0510-B's Gate 0 must verify (No
+  Fabricated Knowledge: not assumed here).
+- **Another core** running presentation — the Roadmap's *Components on
+  Cores*, after the SMP Substrate; under v2.1 presentation is a
+  line-granular process, so this is its natural home, and the tear is then
+  solved where the architecture puts it.
+
+Until one of these is in hand, R0510-B is **PARKED** at Gate 0 with the two
+measured facts; the artefacts of R0510-A's stationary band stand disclosed
+(ADR-0052 D2 "residual tear", refined by the 50 Hz mode). Francesco's
+choice: the source ruling for an interrupt path now, or wait for the cores.

@@ -1097,6 +1097,7 @@ static struct {
 
 static inline uint64_t vs_now(void) { uint64_t t; __asm__ volatile("mrs %0, cntpct_el0" : "=r"(t)); return t; }
 
+#ifdef AMINDS_VSYNC_ALIGN
 static void vs_calibrate(void)
 {
     uint32_t resp = 0u, val = 0u; uint64_t t0, t1; unsigned n;
@@ -1117,6 +1118,7 @@ static void vs_calibrate(void)
     g_vs.flips = g_vs.resyncs = g_vs.late = g_vs.replaced = g_vs.long_waits = 0u; g_vs.max_late_us = 0u;
     g_vs.calibrated = 1;
 }
+#endif /* AMINDS_VSYNC_ALIGN */
 
 static void vs_flip_now(void)
 {
@@ -1814,10 +1816,21 @@ static void ks_on_start(void *ctx)
     g_d8_window_open = 1;
     g_d8_window_swaps = 0u;
     gov_prime();
-    vs_calibrate();         /* R0510-B: ~220 ms once, before the first field; falls back to immediate flips if refused */
+#ifdef AMINDS_VSYNC_ALIGN
+    /* R0510-B (2026-10-02 sitting: WITHDRAWN as default - see the release
+     * document). Kept behind AMINDS_VSYNC_ALIGN=ON for a redesign: the board
+     * showed every resync waiting a whole period (the tag returns >= 1.5 ms
+     * after the vsync, so a call made inside that window misses it) and flips
+     * late by up to a field whenever one machine step - a blit holding the
+     * CPU's bus cycle - spans the predicted vsync; ratio fell to 98 and the
+     * audio lead to -767 ms. Default OFF: immediate flips, as R0510-A. */
+    vs_calibrate();
     uart0_puts("[R0510B] vsync "); uart0_puts(g_vs.calibrated ? "aligned, period_us=" : "tag refused: immediate flips");
     if (g_vs.calibrated) put_dec((g_vs.period * 1000000u) / g_vs.freq);
     uart0_puts("\n");
+#else
+    g_vs.calibrated = 0;    /* R0510-B withdrawn as default: immediate flips (R0510-A behaviour) */
+#endif
     am_audio_rpi4_reset_counters(&g_audio);
     g_gapo_armed = 0;
     (void)am_audio_rpi4_pwm_flags_clear();

@@ -29,13 +29,20 @@ tastiera e puntatore si eseguono alla barriera contro lo stato vivo.
 
 Dopo la ratifica apro la prima release implementativa dello Skeleton.
 
-## 2. Seduta R0510-B: il flip al vertical blank (`r0510b-bench`)
+## 2. R0510-B: seduta negativa, ritirata — immagine da usare d'ora in poi: `r0510c-bench`
 
-La sonda ha risposto (grazie): il tag blocca fino al vsync successivo, periodo
-19,995 ms, quindi il monitor è davvero a 50,0 Hz. L'immagine `r0510b-bench`
-misura il periodo all'avvio, rinvia il flip di ogni campo al vsync previsto e
-si riallinea al vsync vero circa una volta al secondo. Il tempo della macchina
-non si muove; cambia solo quando il flip viene emesso.
+La tua terza seduta (banda in alto peggiorata, tearing dentro il quadro,
+musica che finisce prima) ha dato i numeri che servivano: ogni riallineamento
+ha aspettato un periodo intero (il tag del firmware ritorna ≥ 1,5 ms dopo il
+vsync), e un terzo dei flip è uscito in ritardo fino a un campo, perché un
+singolo passo della macchina (un blit che tiene il bus) dura fino a 14 ms e
+il poll non può girare. Il flip va emesso **fuori** dal loop della macchina:
+da un interrupt timer o da un altro core. Dettagli e opzioni nel documento
+della release.
+
+**Ritirata come default la sera stessa.** Per qualunque seduta futura
+(R0472, R-WB1) ricompila così — è il comportamento di R0510-A (50 Hz, flip
+immediato) con il codice di R0510-B dormiente:
 
 ```sh
 cd /home/francesco/projects/Aminds
@@ -43,30 +50,19 @@ git pull
 cmake -B build-rpi4-kickstart -S src/hal/rpi4 \
       -DCMAKE_TOOLCHAIN_FILE="$(pwd)/tools/rpi4-baremetal.toolchain.cmake" \
       -DAMINDS_KICKSTART_ROM=/home/francesco/Amiga_ROM/Kickstart_v1.3_Rev_34.005_A500.rom \
-      -DAMINDS_IMAGE_NAME=r0510b-bench \
+      -DAMINDS_IMAGE_NAME=r0510c-bench \
       -DAMINDS_DISK_IMAGE="State of the Art (Spaceballs).adf" \
-      -DAMINDS_VSYNC_PROBE=OFF
+      -DAMINDS_VSYNC_PROBE=OFF -DAMINDS_VSYNC_ALIGN=OFF
 cmake --build build-rpi4-kickstart -j4
 ```
 
-Copia `build-rpi4-kickstart/kernel8.img` sulla scheda (il `config.txt` a
-50 Hz resta). Cosa guardare:
-
-- all'avvio, la riga `[R0510B] vsync aligned, period_us=19995` (se dice
-  `tag refused` l'immagine flippa come prima e la seduta misura solo questo);
-- **t = 155–190**: le prime linee in alto devono essere sincronizzate;
-- **il finale** (ballerine sul fondo bianco punteggiato): quadri interi, senza
-  banda in alto né sfarfallio da strappo;
-- nella riga di stato ogni 5 s il nuovo campo `vs: period_us= flips=
-  resyncs= late= max_late_us= replaced= long_waits=`: `late` vicino a zero,
-  `max_late_us` ben sotto 800, `replaced` qualche unità al minuto,
-  `resyncs` circa uno al secondo, `ratio` sempre 100.
-
-Se resta una banda sottile proprio in cima (il firmware applica lo
-scorrimento dopo l'istante di vsync), la seconda prova è una sola variabile:
-ricompila con `-DAMINDS_VSYNC_LEAD_US=400` aggiunto al `cmake -B` e rifai la
-seduta. Mi servono la cattura UART (basta una riga di stato ogni 5 s) e la
-tua lettura delle due scene.
+**Una scelta tua, senza fretta:** per il flip asincrono serve un interrupt
+timer su core 0 — con il GIC del firmware (la stessa decisione sulle fonti
+che attende l'SMP Substrate) oppure con `enable_gic=0` e l'instradamento
+legacy, da verificare nel datasheet BCM2711 — oppure si aspetta che la
+presentazione vada su un altro core (Components on Cores), che è dove v2.1
+la mette. Fino ad allora R0510-B resta parcheggiata e la banda di R0510-A
+resta dichiarata.
 
 ## 3. Sedute board rimaste (quando vuoi)
 
