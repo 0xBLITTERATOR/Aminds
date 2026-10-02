@@ -5,13 +5,12 @@ interleaving". The budget is withdrawn in Manifest v2.1; the ADR number
 and the file name `0064-per-line-dma-budget.md` are kept, as §10.1 keeps
 identifiers.)*
 
-- **Status:** **PROPOSED, revision 8 (2026-10-02)** — revision 7 FAILED the seventh blind Gate 2 (`gate2_blind_review_7.md`: the line loop's control structure, the drive; applied here) — Scanline Skeleton
+- **Status:** **PROPOSED, revision 9 (2026-10-02)** — revision 7 FAILED the seventh blind Gate 2 (the line loop's control structure, the drive), revision 8 the eighth (the step's definition, a wording); applied here — Scanline Skeleton
   milestone, R0516 Gate 0, decision 2 of 7. **Written on Manifest v2.1 as
   proposed.** History: revisions 1–6 FAILED six blind Gate 2 reviews, every
   blocking finding of this ADR on the nasty-off share computed from
   line-start state (B3, BL1, X1, Y1, Z1) or on the plan's double booking
-  (C-a, X3); Francesco chose A2 (2026-10-02). Awaiting a seventh blind
-  Gate 2 and his ratification (§6.3). Implements Manifest v2.1 §18.3 and
+  (C-a, X3); Francesco chose A2 (2026-10-02). Awaiting a ninth blind Gate 2 and his ratification (§6.3). Implements Manifest v2.1 §18.3 and
   §20.4.
 - **Scope:** the new machine's bus process. The Reference's slot model is
   **kept as code**, not as the source of counts: R0395's frozen grid
@@ -24,8 +23,7 @@ identifiers.)*
 Agnus allocates each colour clock's slot to one owner: refresh, disk,
 audio, sprites and bitplanes at fixed positions, the Copper and the
 Blitter on demand, the 68000 in the first open slot of either parity
-(R0506); with `BLTPRI` clear the Blitter releases a slot after three
-unsatisfied 68000 cycles (node012B). The Reference implements this per
+(R0506); with `BLTPRI` clear the Blitter releases a slot after three colour clocks of an unsatisfied 68000 (node012B, ADR-0036 D7-A2.1). The Reference implements this per
 clock in `am_bus.c`'s grant loop (`cpu_slot_is_eligible`, the slot loop)
 and `am_chipset.c`'s engines (`bpl_claimed`, `cop_claimed`,
 `dma_slot_taken`, `blt_tick`'s monitor), board-validated across R0395–
@@ -38,8 +36,7 @@ R0506. Manifest v2.1 §18.3 keeps exactly this inside the bus process.
 The bus process's slot arbitration is `am_bus_cpu_cycle`'s grant loop, `am_bus_elapse`'s clock advance and the engines',
 copied from `reference/src/machine` at the named commit (`8aa205e5`)
 with **no semantic change**: fixed owners from the grid and the display
-state as the Copper and the CPU write it at their clocks; the Copper's
-even-slot fetches with R0505's cost model; the Blitter's per-word
+state as the Copper and the CPU write it at their clocks; the Copper's even-slot fetches with R0505's SKIP timing (C-CP-A2); the Blitter's per-word
 template, C-BL1's idle claims, C-BL19, C-BL22's either-parity release;
 the 68000's first open slot of either parity; the monitor at every colour
 clock. The 68000's demand the monitor sees is the real one. Nothing is
@@ -61,9 +58,7 @@ eligibility at every clock is the Reference's.
 
 ### D3 — The line boundary inside the bus process
 
-The bus process runs whole instructions (`am_machine_step`) until the
-beam has passed the line's last clock; the barrier is the first
-instruction boundary at or after that point (ADR-0063 D1), and the line
+The bus process runs whole steps (`am_machine_step`: one instruction, one interrupt entry, or one colour clock while `STOP`ped) until the beam has passed the line's last clock; the barrier is the first step boundary at or after that point, several barriers at one boundary in line order when a step spans several line ends (ADR-0063 D1), and the line
 record is stamped per colour clock so that a straddling instruction's
 clocks fall in the lines they belong to. All state is kept across calls:
 a blit, a Copper `WAIT`, a disk word, a drive revolution, an audio period

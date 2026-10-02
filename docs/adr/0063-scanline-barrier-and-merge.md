@@ -1,6 +1,6 @@
 # ADR-0063 — The scanline barrier and the line loop: the bus process, its consumers, and the merge that remains
 
-- **Status:** **PROPOSED, revision 8 (2026-10-02)** — Scanline Skeleton
+- **Status:** **PROPOSED, revision 9 (2026-10-02)** — Scanline Skeleton
   milestone, R0516 Gate 0, decision 1 of 7. **Written on Manifest v2.1 as
   proposed** (`Aminds_Development_Manifest_v2.1.md`,
   `docs/manifest_v2_1_covering_note.md`): one **bus process** — the 68000,
@@ -18,8 +18,7 @@
   each recorded verbatim with dispositions); the sixth found the
   68000–Blitter pair sound and the error model not; Francesco chose A2 and
   confirmed the restatement (2026-10-02). Erratum E1 (§17.3, ratified
-  2026-10-02) stands and is applied here. Awaiting a seventh blind Gate 2
-  and Francesco's ratification (§6.3). Implements Manifest v2.1
+  2026-10-02) stands and is applied here. Revision 8 FAILED the eighth (`gate2_blind_review_8.md`: the HAL-side models' machine-facing steps at the barrier; Paula's split in the Manifest; three citations), applied here. Awaiting a ninth blind Gate 2 and Francesco's ratification (§6.3). Implements Manifest v2.1
   §17.2–17.3.
 - **Scope:** the new machine in `src/machine`. The Frozen Reference
   (`reference/`) and its per-slot ADRs are not touched; its bus loop is
@@ -46,8 +45,7 @@ end what Denise, Paula's output and the HAL-side models consume, and a
 barrier (§4.4). Six blind reviews showed why nothing finer than this is
 decoupled: the 68000, the Copper and the Blitter observe one another at
 the colour clock in every title of the acceptance set
-(`docs/register_access_counts/`: *Capricorn One* polls the beam 664 times
-a field), and no line-start substitute for that observation has a sound
+(`releases/R0516_Skeleton_Gate0/docs/register_access_counts/`: *Capricorn One* polls the beam 664 times a field), and no line-start substitute for that observation has a sound
 error bound.
 
 ## Decisions
@@ -56,16 +54,10 @@ error bound.
 
 `am_machine_line` advances the machine by one scanline (227 colour
 clocks; ADR-0040's long/short-*frame* line counts kept — the PAL
-reference machine has no 228-clock lines). **The 68000 is not cut at a
-clock**: the line loop calls `am_machine_step` — one whole instruction,
-as the Reference and its exporter do — until the beam has passed the
-line's last clock; **the barrier is the first instruction boundary at or
-after that point**, and the line record (D2) is **stamped per colour
+reference machine has no 228-clock lines). **The 68000 is not cut at a clock**: the line loop calls `am_machine_step` — one step, which is one instruction, one interrupt entry, or one colour clock while `STOP`ped, as the Reference and its exporter do — until the beam has passed the line's last clock; **the barrier is the first step boundary at or after that point** (when one step spans k line ends — a nasty blit holding a CPU bus cycle for its whole length under C-BL1 can — the k barriers occur at that one boundary in line order, each record closing at its own clocks, the merges and hashes applied in line order), and the line record (D2) is **stamped per colour
 clock**, so that Denise(N) takes exactly line N's entries whatever
 instruction straddled the boundary. This is the exporter's own predicate
-(`refexport.c` applies a script event before the first step that starts
-with `vpos ≥ line`), so input lands at the same instruction boundary in
-both machines (§17.8). In order:
+(`refexport.c` applies a script event before the first step that starts with `vpos ≥ line`, and skips one whose field has passed — reproduced literally, the SKIPPED-late rule included), so input lands at the same step boundary in both machines (§17.8). In order:
 
 **(1) Line start.** At the barrier's instruction boundary the bus process
 takes the HAL-side models' inputs (D4) and Denise's collision bits for
@@ -73,11 +65,10 @@ the line before last (D4, E1); nothing else enters it from outside.
 
 **(2) The bus process runs the line** — the Reference's code, instruction
 by instruction and clock by clock: the 68000 with its bus coupling
-(ADR-0015 D4 as amended by R0506, R0425's prefetch), the Copper
-(ADR-0027, R0505's cost model), the Blitter and its nasty monitor
+(ADR-0015 D4 as amended by R0506, R0425's prefetch), the Copper (ADR-0027, R0505's SKIP timing C-CP-A2), the Blitter and its nasty monitor
 (ADR-0036 D5, D7-A2, C-BL1, C-BL19, C-BL22), the bitplane and sprite
 fetches (ADR-0026, ADR-0028), the audio DMA request engine (ADR-0029,
-its delivery ADR-0056), the disk DMA (ADR-0031 and its amendment), **the
+its delivery ADR-0056), the disk DMA (ADR-0031 with its Amendments A1 (R0464) and A2 (R0476)), **the
 drive** (ADR-0061: its word boundaries, index pulse, pin events and sense
 bits at their clocks — R0462), the serial port (ADR-0032) and the CIAs
 (ADR-0022; their E-synchronised access per ADR-0024's own decisions, the
@@ -112,14 +103,7 @@ mix, the ADR-0045 A1 filter (whose state moves with it) and the sink's
 sample — the Reference's arithmetic, one line behind. No sample differs
 from the Reference's; only when it is computed.
 
-**(5) The HAL-side models** (ADR-0068): the keyboard model's serial
-bytes, the pointing model's counter steps and buttons, the serial line's
-far end, disk-image I/O — each from published state, each publishing its
-inputs for the next line start, applied at the barrier's instruction
-boundary as the Reference's exporter applies them (its per-field keyboard
-and pointing ticks and its script events). **The drive is not among
-them**: it is a per-colour-clock participant of the Reference's loop and
-stays in the bus process (D1 (2)).
+**(5) The HAL-side models** (ADR-0068), in two halves. Their **machine-facing steps** — the keyboard model's tick (`am_kbd_model_tick`, which reads CIA-A's `SP` pin and serial phase, consumes the handshake latch and clocks bits in), the pointing model's field hook (which reads `JOYxDAT` through the register path and drives the joystick, pot and fire pins), `am_machine_disk_insert`/`_eject`, the serial far end's line input — **execute at the barrier's step boundary against the bus process's live state**, before it resumes, in the exporter's order: on the boundary that closes a field, the keyboard tick, then the pointing field hook, then the script events due. They are not one barrier behind: the Reference's exporter runs them at exactly that boundary (`refexport.c`), and a model working from published state would move every CIA-A `SP` interrupt by a line. Only their **host-facing halves** — USB/RP2040 decode, ADF file I/O, the serial far end's host buffer — are line-granular processes, gathering events for the next barrier from published state. **The drive is not among them**: it is a per-colour-clock participant of the Reference's loop and stays in the bus process (D1 (2)).
 
 **(6) The barrier** (D4): the publications are collected, the merge that
 remains is applied, the state is hashed (D5), and the next line starts.
@@ -129,21 +113,10 @@ remains is applied, the state is hashed (D5), and the next line starts.
 A **line record**, append-only during the line and read-only after the
 barrier: **(a)** per slot that fetched for display, the slot's position
 and the word — the plane-1 landings and the sprite loads, the `bpl`/`spr`
-engines' loads recorded at the clock they happen; **(b)** every
-`am_chipset_custom_write` to a register of **ADR-0054 D1's whitelist**
-(the Denise-visible registers: colours, `BPLCON0–2`, `DIWSTRT/STOP`,
-`CLXCON`, the sprite position/control/data registers, and direct
-`BPL1DAT–BPL6DAT` writes) from any of its three writer classes — the CPU,
+engines' loads recorded at the clock they happen; **(b)** every `am_chipset_custom_write` to a register of **ADR-0054 D1's whitelist** (the Denise-visible registers: colours, `BPLCON0–2`, `DIWSTRT/STOP`, `CLXCON`, the sprite position/control/data registers, `BPL1DAT`) **and, beyond it, direct `BPL2DAT–BPL6DAT` writes** — which the Reference need not flush on, because `den_load` reads them only at the `BPL1DAT` trigger, but which a separate Denise must receive — from any of its three writer classes — the CPU,
 the Copper, sprite DMA — plus reset, with its colour clock and source;
-**(c)** at every 64th colour clock the audio output stage's inputs (the
-four channels' output sample and volume, D1 (4)); **(d)** the raises of the line
-with their clocks; **(e)** the line-end state of the bus process (the machine state as ADR-0042 D1 defines it — the scalar state of
-`am_bus_t`, `am_chipset_t` minus Denise's buffers, `am_cpu_t`, the drive —
-with host pointers excluded, **plus the line's chip- and slow-RAM write
-stream**, which is the whole of what changed in memory, since chip RAM is
-written **only** by the bus process; the hash (D5) covers the stream, not
-the megabyte, so no write buffering, no chip-RAM merge and no per-line
-memory scan exist). The record's format is fixed at Gate 1 of the
+**(c)** at every 64th colour clock the audio output stage's inputs (the four channels' output sample and volume, D1 (4)), and the reset — `am_chipset_reset` zeroes the filter state, on machine reset and on the `RESET` instruction — so that Paula's output resets its filter with the bus process; **(d)** the raises of the line
+with their clocks; **(e)** the line-end state of the bus process (the hash state, defined here: every field of `am_bus_t`, `am_cpu_t`, `am_chipset_t` and `am_drive_t` by value, **except** host pointers, the fields Denise's process owns (`den_*`, `spr_sr_*`, `spr_sr_left`, `spr_out`, the collision tables) and the fields Paula's output owns (`aud_flt_*`) — **plus the line's chip- and slow-RAM write stream and the medium's write stream** (the drive's track writes), which are the whole of what changed in memory and on the medium, since both are written **only** by the bus process; the hash (D5) covers the streams, not the megabyte, so no write buffering, no chip-RAM merge and no per-line memory scan exist). The record's format is fixed at Gate 1 of the
 first implementing release from `am_display_line_t`'s and the engines'
 existing fields; it is the Denise worker's input the DTP research
 described (R0493 `parallelism_candidates.md`), now the machine's own
@@ -155,8 +128,7 @@ lag arises there.
 
 ### D3 — Ownership: one writer of the machine's state
 
-Chip RAM, slow RAM, the custom register file, the CIAs, the drive and the
-interrupt state are **owned by the bus process**; no other process writes
+Chip RAM, slow RAM, the custom register file, the CIAs, the drive and its medium, and the interrupt state are **owned by the bus process**; disk-image I/O reads the medium for write-back at a barrier, from the published medium write stream; no other process writes
 them within a line. The other processes own their line buffers and
 publish **inputs**: Denise its collision bits; the HAL-side models their
 line signals; Paula's output nothing the machine reads (`ADKCONR`,
@@ -168,20 +140,10 @@ and there is one.
 
 **(a)** Every process publishes its record (D2) and its line-end state.
 **(b)** The merge applies, in this order, at the barrier's instruction
-boundary (D1): **Denise's collision bits for line N−1 into `CLXDAT`** at barrier
-N — ORed into the register under Erratum E1's rule: a `CLXDAT` read the
+boundary (D1): **Denise's collision bits for line N−1 into `CLXDAT`** at barrier N — the **bits produced in that line** (a per-line delta, never her accumulated register, which would undo a partial clear: `den_collide` ORs), ORed into the register under Erratum E1's rule: a `CLXDAT` read the
 bus process performed in line N (a positioned read inside the bus
 process) cleared only the bits it returned, so bits Denise publishes
-afterwards survive to the next read; **the HAL-side models' inputs** into CIA-A's
-`SP`/`CNT` (keyboard), the pointing counters' step inputs and buttons,
-the serial receive line, the disk-image medium; **the input script's
-events** due at this point (keyboard, mouse, joystick, disk
-insert/eject), with the exporter's own predicate. **(c)** §17.3 orders
-these publications after the bus process's own line (already in the
-hardware's internal order) and among themselves as Denise, then the
-HAL-side models; the two touch disjoint state, so their mutual order is
-immaterial and fixed only for the hash. **(d)** The result is the image of
-this barrier. The merge is a pure function of the publications.
+afterwards survive to the next read; **the HAL-side models' machine-facing steps** (D1 (5)) against the bus process's live state, in the exporter's order; **the input script's events** due at this point (keyboard, mouse, joystick, disk insert/eject), with the exporter's own predicate. **(c)** §17.3 orders these after the bus process's own line (already in the hardware's internal order) and among themselves as Denise, then the HAL-side models' steps; Denise's bits and the models' steps touch disjoint state, so their mutual order is immaterial and fixed only for the hash. **(d)** The result is the image of this barrier. The merge is a deterministic function of the publications and of the bus process's state at the barrier.
 
 ### D5 — What a process may observe within the line; determinism checked
 
@@ -258,12 +220,9 @@ re-derived.
 - **R-SK1** The line record's exact field list, fixed at Gate 1 from
   ADR-0054 D1's whitelist and `am_chipset.c`'s `den_*` readers, node by
   node against the AHRM register summary.
-- **R-SK2** `CLXDAT` two lines late: disclosed in §17.6; trigger to
+- **R-SK2** `CLXDAT` at least two lines late (more when one step spans several line ends): disclosed in §17.6; trigger to
   revisit — a title outside the acceptance set that reads it within two
   lines of the collision (then collisions move into the bus process under
   an amendment).
-- **R-SK7** ADR-0066 (Denise's process), ADR-0067 (Paula's output),
-  ADR-0068 (the HAL-side models), ADR-0069 (the exporter and the hash) do not
-  exist yet; their Gate 2 rechecks D1 (3)–(5) and D2 against their own
-  decisions.
+- **R-SK7** ADR-0066 (Denise's process — which publishes per-line collision deltas, D4 (b)), ADR-0067 (Paula's output — the output stage with its reset, D2 (c)), ADR-0068 (the HAL-side models' two halves, D1 (5)), ADR-0069 (the exporter and the hash — the field boundary keyed on the bus process's beam wrap, not on Denise's late `on_frame`; lines and samples in stamp order; the last line's samples drained at a run's end) do not exist yet; their Gate 2 rechecks D1 (3)–(5) and D2 against their own decisions.
 - **Decision for Francesco:** ratify D1–D6 together with Manifest v2.1.

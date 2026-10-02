@@ -90,7 +90,8 @@ at every release and required at the Independent Components milestone.
 | 5 | 2026-10-02 | 5 (dbb81a9b) | FAIL — 3 blocking (Z1 the entry state is not line-start state and the mechanism drifts in closed loop, its figures withdrawn; Z2 ε still unsound; Z3 resyncs not exact), 6 conditions M1–M6, 8 minors; 11 of 19 attempt-4 findings met, 8 partially. **No revision 6 of the same mechanism: the structural choice goes to Francesco** (`docs/decision_cpu_blitter_one_process.md`) | `docs/gate2_blind_review_5.md` |
 | 6 | 2026-10-02 | 6 — on **Erratum E2 as proposed** (Francesco chose A) | FAIL — **the pair is sound** ("should not be revised again"); 7 blocking: E2 incomplete (W1, replacement texts given), the Copper's BFD view (W2), ε not an upper bound and empty on the acceptance set (W3–W6), a log cited that does not exist (W7, corrected at once); 8 conditions, 9 minors. **Second choice to Francesco:** `docs/decision_bus_process.md` (A2 the bus process, ε = 0; A1 the pair with the loose Oracle), with the measured register-access counts of the three titles (`docs/register_access_counts/`) | `docs/gate2_blind_review_6.md` |
 | 7 | 2026-10-02 | 7 — on **Manifest v2.1 as proposed** (Francesco chose A2 and confirmed the restatement) | FAIL — structure confirmed (Denise's lag exact, Paula's output publishes nothing, the Oracle works at ε = 0); 4 blocking, all fixable and applied the same day: the drive belongs in the bus process (V1 — one change to Francesco's confirmed reading, reported), the line loop on instruction boundaries with the exporter's input predicate (V2), leftover v2.0 sentences in the Manifest (V3), four citations (V4); 7 conditions, 5 minors | `docs/gate2_blind_review_7.md` |
-| 8 | 2026-10-02 | 8 — Manifest v2.1 and Roadmap v2.1 revised accordingly | *running* — an eighth reviewer, blind | `docs/gate2_blind_review_8.md` when it returns |
+| 8 | 2026-10-02 | 8 — Manifest v2.1 and Roadmap v2.1 revised accordingly | FAIL — structure holds (the line loop deterministic, the drive inside, Paula's inputs exactly the four samples and volumes, Denise's record complete); 3 blocking, all fixable and applied: the HAL-side models' machine-facing steps execute at the barrier against live bus state (U1 — one more narrowing of the confirmed reading, reported), Paula's split missing from the Manifest and Roadmap (U2), three citations (U3); 7 conditions, 5 minors | `docs/gate2_blind_review_8.md` |
+| 9 | 2026-10-02 | 9 | *running* — a ninth reviewer, blind | `docs/gate2_blind_review_9.md` when it returns |
 
 Revision 5 in one paragraph: the nasty-off virtual 68000 replays the
 previous line's **gap sequence** closed-loop through the Reference's
@@ -126,5 +127,5 @@ history, kept in `docs/`.
 ## What this Gate 0 asks of Francesco
 
 Ratify **Manifest v2.1** and **Roadmap v2.1** (`docs/manifest_v2_1_covering_note.md`)
-and the three ADRs at revision 7, once the seventh blind Gate 2 has been
+and the three ADRs at revision 9, once the ninth blind Gate 2 has been
 applied.

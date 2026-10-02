@@ -10,11 +10,8 @@ ADRs failed on one point, Francesco chose **A** (the 68000 and the Blitter
 one process; the sixth review found that pair sound) and then **A2**: the
 Copper, the audio and disk DMA engines and Agnus's slot arbitration join
 it — **one bus process**, the Frozen Reference's bus loop kept whole,
-with Denise, Paula's output, the peripherals and presentation as the
-line-granular independent processes. He confirmed a ten-line restatement
-and two readings: the bus process's cycle-identity with the Reference is
-a **measured property**, not a constitutional constraint; **Denise stays
-independent**, one line behind, the `CLXDAT` two-line latency disclosed.
+with Denise, Paula's output, the HAL-side models' host-facing halves and
+presentation as the line-granular independent processes. He confirmed a ten-line restatement and two readings: the bus process's cycle-identity with the Reference is a **measured property**, not a constitutional constraint; **Denise stays independent**, one line behind, the `CLXDAT` two-line latency disclosed. Two items of that restatement were then narrowed by the seventh and eighth blind reviews and reported to him: **the drive** is a per-colour-clock participant of the Reference's loop and stays in the bus process; **the keyboard and pointing models' machine-facing steps** execute at the barrier against the bus process's live state, where the Reference's exporter runs them, and only their host-facing halves are line-granular processes.
 
 ## Why — the record, in one paragraph
 
@@ -33,15 +30,17 @@ Deterministic Temporal Parallelism research found could move.
 
 ## What changes, and what does not
 
-Changed: §4.4's note on colour-clock determinism (a measured property
-inside the bus process), §13.5, §15.6, §17.2, §17.3 (schedule, blit
-start, positions, no cross-core wait, no per-line budget, the tie-break),
-§17.5, §17.6 (the disclosed list reduces to `CLXDAT`'s latency, Paula's
-output lag and input at the barrier), §17.8 (ε = 0), §18.3 (per-slot
-arbitration inside the bus process), §19.6, §20.3, §20.4, §34.6, the
-Timing Fidelity Doctrine, Appendix A. Roadmap: the Scanline Skeleton's
-content, the Independent Components' list, the SMP go/no-go's dependency
-graph and the headroom stated in advance (≈ 1.4–1.5× on bus-bound titles).
+Changed: §1.7 (the Timing Fidelity Doctrine), §4.4 (colour-clock
+determinism a measured property inside the bus process), §4.5.1, §13.5,
+§15.6, §16.4, §17.2, §17.3 (schedule, blit start, positions, no cross-core
+wait, no per-line budget, the barrier and its tie-break, the HAL-side
+models' steps), §17.5, §17.6 (the disclosed list reduces to `CLXDAT`'s
+latency, Paula's output lag and input at the step boundary), §17.7, §17.8
+(ε = 0, audio exact), §18.3 (per-slot arbitration inside the bus process),
+§19.1, §19.2, §19.5, §19.6, §20.3, §20.4, §34.6, Appendix A. Roadmap: the
+Scanline Skeleton's content, the Independent Components' list, the SMP
+go/no-go's dependency graph and the headroom stated in advance as an Amdahl
+estimate (≈ 1.4–1.5× on the acceptance set's profiles).
 
 Unchanged: the Frozen Reference and its ADR record; scanline determinism
 as the contract; the barrier; Erratum E1; the Oracle's definition and
@@ -51,7 +50,7 @@ tools; the acceptance set; the priority orders; milestone names and order.
 
 1. Manifest v2.1 as written (the revision entry lists every section).
 2. Roadmap v2.1.
-3. ADR-0063/0064/0065 at revision 7, after their seventh blind Gate 2.
+3. ADR-0063/0064/0065 at revision 9, after their ninth blind Gate 2.
 
 ## What was not done
 
