@@ -89,7 +89,8 @@ at every release and required at the Independent Components milestone.
 | 4 | 2026-10-02 | 4 (commits 2ac0b5fe, 89be95d6) | FAIL — 3 blocking (Y1 the previous-line *count* is censored by its own supply and can starve the CPU; Y2 ε's figures, units and missing terms; Y3 resync points not exact), 7 conditions L1–L7, 5 minors; 10 of 15 prior findings met, 4 partially, 1 not; all accepted; the author re-ran the sweep (`docs/gate2_rev5_*.py`) | `docs/gate2_blind_review_4.md` |
 | 5 | 2026-10-02 | 5 (dbb81a9b) | FAIL — 3 blocking (Z1 the entry state is not line-start state and the mechanism drifts in closed loop, its figures withdrawn; Z2 ε still unsound; Z3 resyncs not exact), 6 conditions M1–M6, 8 minors; 11 of 19 attempt-4 findings met, 8 partially. **No revision 6 of the same mechanism: the structural choice goes to Francesco** (`docs/decision_cpu_blitter_one_process.md`) | `docs/gate2_blind_review_5.md` |
 | 6 | 2026-10-02 | 6 — on **Erratum E2 as proposed** (Francesco chose A) | FAIL — **the pair is sound** ("should not be revised again"); 7 blocking: E2 incomplete (W1, replacement texts given), the Copper's BFD view (W2), ε not an upper bound and empty on the acceptance set (W3–W6), a log cited that does not exist (W7, corrected at once); 8 conditions, 9 minors. **Second choice to Francesco:** `docs/decision_bus_process.md` (A2 the bus process, ε = 0; A1 the pair with the loose Oracle), with the measured register-access counts of the three titles (`docs/register_access_counts/`) | `docs/gate2_blind_review_6.md` |
-| 7 | 2026-10-02 | 7 — on **Manifest v2.1 as proposed** (Francesco chose A2 and confirmed the restatement) | *running* — a seventh reviewer, blind, told v2.1 is proposed and asked to judge it and the Roadmap v2.1 too | `docs/gate2_blind_review_7.md` when it returns |
+| 7 | 2026-10-02 | 7 — on **Manifest v2.1 as proposed** (Francesco chose A2 and confirmed the restatement) | FAIL — structure confirmed (Denise's lag exact, Paula's output publishes nothing, the Oracle works at ε = 0); 4 blocking, all fixable and applied the same day: the drive belongs in the bus process (V1 — one change to Francesco's confirmed reading, reported), the line loop on instruction boundaries with the exporter's input predicate (V2), leftover v2.0 sentences in the Manifest (V3), four citations (V4); 7 conditions, 5 minors | `docs/gate2_blind_review_7.md` |
+| 8 | 2026-10-02 | 8 — Manifest v2.1 and Roadmap v2.1 revised accordingly | *running* — an eighth reviewer, blind | `docs/gate2_blind_review_8.md` when it returns |
 
 Revision 5 in one paragraph: the nasty-off virtual 68000 replays the
 previous line's **gap sequence** closed-loop through the Reference's
@@ -106,10 +107,10 @@ sweep's figures.
 ## Restated under Manifest v2.1 (2026-10-02; the sixth review's N7)
 
 Francesco chose A2: **one bus process** — the 68000, the Copper, the
-Blitter, Agnus's arbitration, the audio and disk DMA engines, the serial
-port and the CIAs, the Reference's `am_bus_elapse` loop kept whole — and
-Denise, Paula's output, the peripherals and presentation as line-granular
-processes. The sizing above was made under v2.0 and is superseded: the
+Blitter, Agnus's arbitration, the audio and disk DMA engines, the drive, the serial
+port and the CIAs, the Reference's instruction step and grant loop kept whole — and
+Denise, Paula's output, the HAL-side models and presentation as
+line-granular processes. The sizing above was made under v2.0 and is superseded: the
 spine is **not** rewritten; `den_tick`'s composition and the audio sink
 are detached into processes fed by a per-line record, and a barrier with a
 hash closes every line. The seven decisions become: **1** the line loop,
@@ -117,7 +118,7 @@ the line record, the merge that remains and the hash (ADR-0063); **2** the
 bus process, the Reference's arbitration kept as code (ADR-0064); **3**
 the 68000 unchanged, what it observes across the barrier, ε = 0
 (ADR-0065); **4** Denise's process (ADR-0066); **5** Paula's output
-(ADR-0067); **6** the peripherals and input at the barrier (ADR-0068);
+(ADR-0067); **6** the HAL-side models and input at the barrier (ADR-0068);
 **7** the exporter and the determinism hash (ADR-0069). The ε apparatus,
 the Oracle amendments and the slot simulations of revisions 1–6 are
 history, kept in `docs/`.

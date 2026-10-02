@@ -1,10 +1,11 @@
 # ADR-0064 — The bus process: the Frozen Reference's bus loop kept whole, and the per-slot arbitration it carries
 
 *(Title under v2.0: "The per-line DMA budget: slots as a budget, not an
-interleaving". The budget is withdrawn in Manifest v2.1; the ADR number is
-kept, as §10.1 keeps identifiers.)*
+interleaving". The budget is withdrawn in Manifest v2.1; the ADR number
+and the file name `0064-per-line-dma-budget.md` are kept, as §10.1 keeps
+identifiers.)*
 
-- **Status:** **PROPOSED, revision 7 (2026-10-02)** — Scanline Skeleton
+- **Status:** **PROPOSED, revision 8 (2026-10-02)** — revision 7 FAILED the seventh blind Gate 2 (`gate2_blind_review_7.md`: the line loop's control structure, the drive; applied here) — Scanline Skeleton
   milestone, R0516 Gate 0, decision 2 of 7. **Written on Manifest v2.1 as
   proposed.** History: revisions 1–6 FAILED six blind Gate 2 reviews, every
   blocking finding of this ADR on the nasty-off share computed from
@@ -34,7 +35,7 @@ R0506. Manifest v2.1 §18.3 keeps exactly this inside the bus process.
 
 ### D1 — The arbitration is the Reference's, per slot, unchanged
 
-The bus process's slot arbitration is `am_bus_elapse`'s and the engines',
+The bus process's slot arbitration is `am_bus_cpu_cycle`'s grant loop, `am_bus_elapse`'s clock advance and the engines',
 copied from `reference/src/machine` at the named commit (`8aa205e5`)
 with **no semantic change**: fixed owners from the grid and the display
 state as the Copper and the CPU write it at their clocks; the Copper's
@@ -49,21 +50,27 @@ computed from line-start state; no slot is double-booked; no plan exists.
 Two call sites change their destination and nothing changes their
 timing: where `den_tick` consumed a fetched word or a register write, the
 word or write is **appended to the line record** (ADR-0063 D2) at the
-same clock; where the audio engine handed a sample to the sink, the audio
-DMA word and the register writes are appended instead and Paula's output
-(ADR-0067) produces the sample one line later from the same inputs. The
+same clock; where the bus's tap handed `am_chipset_audio_output`'s result to the
+sink at every 64th clock, that stage's inputs (the channels' output
+sample and volume) are appended instead and Paula's output (ADR-0067)
+produces the sample one line later from them; the channel state machines
+stay here. The
 engines' *claims* on slots — `bpl_claimed`, `cop_claimed`,
 `dma_slot_taken`, `blt_claimed` — are untouched, so the 68000's
 eligibility at every clock is the Reference's.
 
 ### D3 — The line boundary inside the bus process
 
-The bus process runs 227 clocks per `am_machine_line` call and keeps all
-its state across calls: an instruction, a blit, a Copper `WAIT`, a disk
-word, an audio period in progress simply continue at the next call's
-first clock, as they do across any two clocks of the Reference. The line
-boundary is a point where the process **publishes and is hashed**, not a
-point where anything inside it is cut, deferred or charged. (v2.0's debt,
+The bus process runs whole instructions (`am_machine_step`) until the
+beam has passed the line's last clock; the barrier is the first
+instruction boundary at or after that point (ADR-0063 D1), and the line
+record is stamped per colour clock so that a straddling instruction's
+clocks fall in the lines they belong to. All state is kept across calls:
+a blit, a Copper `WAIT`, a disk word, a drive revolution, an audio period
+in progress simply continue, as they do across any two clocks of the
+Reference. The line boundary is a point where the process **publishes and
+is hashed**, not a point where anything inside it is cut, deferred or
+charged. (v2.0's debt,
 stall and opportunity rules — revisions 1–6 of ADR-0065 D3 — are
 withdrawn.)
 
@@ -111,9 +118,10 @@ in a diagnostic mode (ADR-0069).
 - The Blitter's work runs on the bus process's core — one of the
   consequences Francesco accepted with A2 (Roadmap v2.1 §9B's headroom
   statement).
-- The Reference's slot tests (R0395–R0506's `test_*` suites) apply to the
-  bus process unchanged and are run against it at Gate 4 of the first
-  implementing release.
+- The Reference's slot and arbitration suites (R0395–R0506's `test_*`)
+  apply to the bus process unchanged and are run against it at Gate 4 of
+  the first implementing release; suites that observe Denise's output or
+  the audio sink through the loop are re-homed (ADR-0063 Consequences).
 
 ## Residuals and decisions for Francesco
 

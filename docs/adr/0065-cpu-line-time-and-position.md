@@ -2,9 +2,10 @@
 
 *(Title under v2.0: "The 68000's line: its time, its estimated position,
 its debt, its interrupts, and ε". The number is kept; the estimate, the
-budget and the debt are withdrawn in Manifest v2.1.)*
+budget and the debt are withdrawn in Manifest v2.1; the file name
+`0065-cpu-line-time-and-position.md` is kept with the number.)*
 
-- **Status:** **PROPOSED, revision 7 (2026-10-02)** — Scanline Skeleton
+- **Status:** **PROPOSED, revision 8 (2026-10-02)** — revision 7 FAILED the seventh blind Gate 2 (`gate2_blind_review_7.md`: the drive's latency claim, a citation, `CLXDAT`'s wording; applied here) — Scanline Skeleton
   milestone, R0516 Gate 0, decision 3 of 7. **Written on Manifest v2.1 as
   proposed.** History: revisions 1–6 FAILED six blind Gate 2 reviews, the
   blocking findings of this ADR all on ε — its derivation, its units, its
@@ -21,8 +22,8 @@ budget and the debt are withdrawn in Manifest v2.1.)*
 ### D1 — The 68000's timing, bus coupling and interrupt sampling are the Reference's
 
 The MC68000's instruction semantics, its instruction timing, R0425's
-prefetch model, ADR-0015's timed bus path, ADR-0024 A1's ESYNC cycles
-for the CIAs, and the interrupt priority sampling at instruction
+prefetch model, ADR-0015's timed bus path, ADR-0024's E-synchronised CIA
+cycles (and its Amendment A1's autovectored acknowledge), and the interrupt priority sampling at instruction
 boundaries against the live `INTREQ`/`INTENA` are kept as code inside
 the bus process (ADR-0064 D1). Every chip access is granted at its slot
 by the Reference's arbitration; `VHPOSR`/`VPOSR` return the true beam
@@ -33,30 +34,35 @@ end (ADR-0064 D3).
 
 ### D2 — What the 68000 observes across the barrier, and when
 
-Three things reach the 68000 one or two lines after the hardware would
-deliver them, all disclosed in Manifest v2.1 §17.6: **(a)** `CLXDAT` —
+Three things reach the 68000 later than the hardware would deliver them,
+all disclosed in Manifest v2.1 §17.6: **(a)** `CLXDAT` —
 Denise composes line N during N+1 and publishes its collision bits into
 barrier N+1, so a collision produced in line N is readable from line
 N+2; a read in between clears only the bits it returned (Erratum E1);
-**(b)** the peripherals' line signals — a drive's `/RDY`, `/TRK0`,
-`/CHNG`, index and the keyboard's byte at CIA-A's `SP`, the mouse and
-joystick counter steps, the serial line's received bits — applied at the
-next line start from the state the bus process published (the CIA write
-that caused a step reaches the drive one barrier late, and the drive's
-answer one barrier later); **(c)** the input script's events, at the
-barrier, as in the Reference's exporter. Of these, the acceptance set
-exercises only (b) and (c) (`docs/register_access_counts/`: `CLXDAT`,
-`DSKBYTR` and `SERDATR` are read zero times); (b)'s latencies are
-mechanical quantities of milliseconds and are **identical in the
-Reference's exporter**, which applies input at the barrier too, so the
-Oracle sees no difference from them.
+**(b)** the HAL-side models' inputs — the keyboard model's byte at CIA-A's
+`SP`, the pointing model's counter steps and buttons, the serial line's
+far end, a disk image inserted or ejected — applied at the barrier's
+instruction boundary from published state. **The drive is not one of
+them**: it is a member of the bus process (ADR-0063 D1 (2)), so a motor,
+step or select written to CIA-B reaches its pins at the write's clock,
+its `/RDY`, `/TRK0`, `/CHNG` and index are sensed live, and its word
+stream, `DSKSYNC`, `DSKBLK` and the index interrupt are at the
+Reference's clocks (the seventh review's V1); **(c)** the input script's
+events, at the first instruction boundary at or after the named line's
+start — the Reference's exporter's own predicate, so both machines apply
+them at the same boundary. Of these, the acceptance set exercises only
+(b) and (c) (`docs/register_access_counts/`: `CLXDAT`, `DSKBYTR` and
+`SERDATR` are read zero times), and (b) and (c) are applied where the
+Reference's exporter applies them, so the Oracle sees no difference from
+them.
 
 ### D3 — The CIAs are inside the bus process
 
 The CIAs run on the E clock inside the bus process, as in the Reference
 (ADR-0022, ADR-0024 A1): their timers, TOD and serial shifters are the
-68000's to read at their exact clocks; their port lines are driven by
-the peripherals' publications at line start (D2 (b)). R-SK4 of revision
+68000's to read at their exact clocks; their port lines are driven by the drive
+live, inside the bus process, and by the HAL-side models' publications at
+the barrier (D2 (b)). R-SK4 of revision
 1 is confirmed by construction.
 
 ### D4 — Interrupts are all inside the bus process
@@ -79,9 +85,9 @@ confirms it is the Oracle's own verdict on the acceptance set at the
 first implementing release: Reference golden output against the new
 machine, **PASS with zero admitted rows, zero audio deviation and zero
 drift**, or a defect. The one disclosed blind spot, `CLXDAT` (D2 (a)),
-is not an ε term: it changes *what* a program reads, not *when* the
-68000 runs, and no acceptance title reads it (R-SK2 of ADR-0063 carries
-the trigger).
+is outside ε's model: a different value read can change the program's
+path, and so its timing; it is disclosed, no acceptance title reads it,
+and R-SK2 of ADR-0063 carries the trigger.
 
 ## Alternatives
 
