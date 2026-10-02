@@ -128,10 +128,16 @@ backstop for when the full Manifest isn't in front of you mid-session.
 
 ## Where things live
 
+- `Aminds_Development_Manifest_v2.1.md` — **PROPOSED 2026-10-02** (one bus
+  process; `docs/manifest_v2_1_covering_note.md`), awaiting Francesco's
+  ratification; until then `Aminds_Development_Manifest_v2.0.md` governs.
+  *Update this bullet at ratification.*
 - `Aminds_Development_Manifest_v2.0.md` — normative. The constitution,
   **ratified 2026-09-29** (`docs/manifest_v2_0_covering_note.md` is its
   decision record). v1.3 governed until that day and is the Manifest the
   Frozen Reference was built under.
+- `Aminds_Strategic_Roadmap_v2.1.md` — **PROPOSED 2026-10-02** with Manifest
+  v2.1; v2.0 current until approved.
 - `Aminds_Strategic_Roadmap_v2.0.md` — non-normative. **Current since
   2026-09-29**: nine milestones to *State of the Art* (§9B), the v1.x
   milestones kept as history (§9A). *(v1.5 was current from 2026-09-13,

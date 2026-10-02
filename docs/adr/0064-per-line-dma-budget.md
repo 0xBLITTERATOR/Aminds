@@ -1,154 +1,126 @@
-# ADR-0064 — The per-line DMA budget: slots as a budget, not an interleaving
+# ADR-0064 — The bus process: the Frozen Reference's bus loop kept whole, and the per-slot arbitration it carries
 
-- **Status:** **PROPOSED, revision 6 (2026-10-02)** — Scanline Skeleton
-  milestone, R0516 Gate 0, decision 2 of 7. **Written on Manifest Erratum
-  E2 as proposed** (the 68000–Blitter pair; Francesco's choice A). Revision 1 FAILED its blind
-  Gate 2 (B3, B4, C4); revision 2 FAILED attempt 2 (BL1, BL4, C-a); revision 3 FAILED attempt 3
-  (X1–X3, K1, K2); revision 4 FAILED attempt 4 (Y1, Y2, L4, L6); revision
-  5 FAILED attempt 5 (Z1, Z2 — `gate2_blind_review_5.md`), after which the
-  nasty-off mechanism was abandoned, not revised. Awaiting a sixth blind
-  Gate 2 and Francesco's
-  ratification (§6.3). Implements
-  Manifest v2.0 §18.3 and §20.4.
-- **Scope:** the new machine. The Reference's slot model is **kept as the
-  source of the counts** (R0395's frozen grid classes, ADR-0026's bitplane
-  cells, ADR-0028's sprite positions, ADR-0036's per-word template and
-  its conventions C-BL1/C-BL19, ADR-0015 D4 as amended by R0506).
+*(Title under v2.0: "The per-line DMA budget: slots as a budget, not an
+interleaving". The budget is withdrawn in Manifest v2.1; the ADR number is
+kept, as §10.1 keeps identifiers.)*
+
+- **Status:** **PROPOSED, revision 7 (2026-10-02)** — Scanline Skeleton
+  milestone, R0516 Gate 0, decision 2 of 7. **Written on Manifest v2.1 as
+  proposed.** History: revisions 1–6 FAILED six blind Gate 2 reviews, every
+  blocking finding of this ADR on the nasty-off share computed from
+  line-start state (B3, BL1, X1, Y1, Z1) or on the plan's double booking
+  (C-a, X3); Francesco chose A2 (2026-10-02). Awaiting a seventh blind
+  Gate 2 and his ratification (§6.3). Implements Manifest v2.1 §18.3 and
+  §20.4.
+- **Scope:** the new machine's bus process. The Reference's slot model is
+  **kept as code**, not as the source of counts: R0395's frozen grid
+  classes, ADR-0026's bitplane cells, ADR-0028's sprite positions,
+  ADR-0036's per-word template and conventions, ADR-0015 D4 as amended by
+  R0506, node012B's monitor as `blt_tick` implements it (D7-A2).
 
 ## Context
 
 Agnus allocates each colour clock's slot to one owner: refresh, disk,
 audio, sprites and bitplanes at fixed positions, the Copper and the
 Blitter on demand, the 68000 in the first open slot of either parity
-(R0506). Manifest §18.3 keeps the fixed owners' slots exact and turns the
-rest into a per-line budget; from Erratum E2 that budget belongs to the
-68000–Blitter pair, which grants it slot by slot by the Reference's own
-rule, so that no component's line depends on another's demand in the same
-line and the pair's internal arbitration is exact.
+(R0506); with `BLTPRI` clear the Blitter releases a slot after three
+unsatisfied 68000 cycles (node012B). The Reference implements this per
+clock in `am_bus.c`'s grant loop (`cpu_slot_is_eligible`, the slot loop)
+and `am_chipset.c`'s engines (`bpl_claimed`, `cop_claimed`,
+`dma_slot_taken`, `blt_tick`'s monitor), board-validated across R0395–
+R0506. Manifest v2.1 §18.3 keeps exactly this inside the bus process.
 
 ## Decisions
 
-### D1 — The fixed owners' slots, exactly, from the Reference's own tables and transfer conditions, inside the plan walk
+### D1 — The arbitration is the Reference's, per slot, unchanged
 
-At each position of ADR-0063's plan walk, the owner of the slot follows
-from the published state **as modified by the Copper's writes at or before
-that position**: refresh at the Reference's **three placed** refresh slots
-(`$01/$03/$05`; the fourth unplaced, CC-24); sprites at their sixteen
-positions by channel activity (ADR-0028); bitplanes in the DDF window's
-cells by BPU and resolution (ADR-0026's table). **Audio and disk take a
-slot only when a word actually moves** (finding BL4), exactly as the
-Reference decides it per slot: an audio channel's slot `$0D+2n` is taken
-when the channel has a **DMA request pending** at that position — which
-is a closed form of published state: the channel's period counter,
-length, pointer and the two samples per word (the Reference's `aud_dr`
-logic, reused as a per-position function of the published channel state);
-the disk's slots `$07–$0B` are taken when the drive's serialiser delivers
-a word the DMA accepts at that position — a closed form of the published
-drive state (track position, word sync, `DSKLEN`; the Reference's
-`dsk_tick` transfer condition reused). Both therefore live **in the walk**,
-not after it, and the walk stays acyclic: neither depends on the CPU, the
-Copper or the Blitter. Slots no fixed owner takes are **open**, of either
-parity (R0506 — a hypothesis-grade cross-check reading that the Reference
-adopted; not a hardware measurement). **Double booking (findings C-a, X3):** when a CPU write honoured at step
-(5) of ADR-0063 D1 enables a **display or sprite** channel or raises BPU
-mid-line (audio and disk enables are seen at the barrier — ADR-0065 D5's
-T_latency; finding L6), the fetch in a
-slot the plan had left open **does happen** (the hardware's owner wins the
-data path) **and the budget is not touched**: the CPU's or Blitter's
-opportunity in that slot stands as planned, so nothing already positioned
-moves — the slot serves both, a disclosed approximation (Erratum E2) that
-costs one word of chip bandwidth per such slot — the bandwidth the
-hardware would have had to deny one of the two — and keeps §17.3's "what is fixed
-from line-start state is only the pair's budget" (E2) literally true; what it
-qualifies is §18.3's "computed exactly" for the fixed owners, named in E2
-(finding L4). A fetch
-and an event at one position are ordered **fetch first**.
+The bus process's slot arbitration is `am_bus_elapse`'s and the engines',
+copied from `reference/src/machine` at the named commit (`8aa205e5`)
+with **no semantic change**: fixed owners from the grid and the display
+state as the Copper and the CPU write it at their clocks; the Copper's
+even-slot fetches with R0505's cost model; the Blitter's per-word
+template, C-BL1's idle claims, C-BL19, C-BL22's either-parity release;
+the 68000's first open slot of either parity; the monitor at every colour
+clock. The 68000's demand the monitor sees is the real one. Nothing is
+computed from line-start state; no slot is double-booked; no plan exists.
 
-### D2 — The Copper's slots, at its own positions, with the Reference's cost model
+### D2 — What changes in the loop: publication, not arbitration
 
-The Copper fetches each instruction word in an open even slot (two per
-MOVE; a WAIT fetches its two words, idles until its position, then takes
-its wake cycle; a SKIP compares three cycles after its second word,
-R0505's C-CP-A2) — **the Reference's `cop_tick` cost model, reused as a
-per-position function** within the walk. Its slots are taken from the
-open slots at their positions, ahead of the Blitter and the CPU, as the
-priority order has it.
+Two call sites change their destination and nothing changes their
+timing: where `den_tick` consumed a fetched word or a register write, the
+word or write is **appended to the line record** (ADR-0063 D2) at the
+same clock; where the audio engine handed a sample to the sink, the audio
+DMA word and the register writes are appended instead and Paula's output
+(ADR-0067) produces the sample one line later from the same inputs. The
+engines' *claims* on slots — `bpl_claimed`, `cop_claimed`,
+`dma_slot_taken`, `blt_claimed` — are untouched, so the 68000's
+eligibility at every clock is the Reference's.
 
-### D3 — The pair's budget is the open-slot list; inside the pair, the Reference's grant rule, slot by slot (E2)
+### D3 — The line boundary inside the bus process
 
-The open slots of the line — those D1 and D2 leave — are the
-**68000–Blitter pair's budget**, as a position-ordered list published
-with the plan. Inside the pair (ADR-0063 D1 (3)) each open slot is granted
-by **the Reference's own rule, unchanged**: while a blit holds the bus its
-per-word template takes the slot (ADR-0036 D5; C-BL1's idle-cycle claim
-and C-BL19 kept, R-BL-IDLE stands); under nasty off the monitor — the
-CPU's unsatisfied colour clocks counted whoever took them, the flag set in
-clock N consumed in N+1, saturating at three and holding on a closed slot
-— releases the next open slot of either parity to the 68000 (D7-A2,
-C-BL22); with no blit holding the bus the 68000 takes the first open slot
-of either parity (ADR-0015 D4 as amended by R0506). The CPU's demand the
-monitor sees is the **real** CPU's, because both live in one process:
-nothing is assumed, nothing is replayed, and the five substitutes of
-revisions 1–5 (three slots in four; the maximum rate; the previous line's
-count; the previous line's gap sequence) are gone with their error terms.
-A blit starts at its `BLTSIZE`'s position — the CPU's or the Copper's
-blit-start event from the walk — and holds the bus from the next slot the
-template claims, as in the Reference. The walk's slot classes, the
-Copper's claims and the audio/disk takes are inputs to the pair's grant
-loop exactly as `bpl_claimed`, `cop_claimed` and `dma_slot_taken` are
-inputs to `am_bus.c`'s loop today; the loop and `blt_tick`'s monitor are
-kept as code, fed from the list instead of from the engines' ticks.
+The bus process runs 227 clocks per `am_machine_line` call and keeps all
+its state across calls: an instruction, a blit, a Copper `WAIT`, a disk
+word, an audio period in progress simply continue at the next call's
+first clock, as they do across any two clocks of the Reference. The line
+boundary is a point where the process **publishes and is hashed**, not a
+point where anything inside it is cut, deferred or charged. (v2.0's debt,
+stall and opportunity rules — revisions 1–6 of ADR-0065 D3 — are
+withdrawn.)
 
-The slot simulations kept with R0516 (`gate2_attempt3_reviewer_slot_sim.py`,
-`gate2_rev5_*.py`) remain as the record of why the independent Blitter
-was abandoned; no figure from them is normative here.
+### D4 — Blit start, Copper `WAIT` on blitter-finished, `DSKLEN`, audio writes: all exact
 
-### D4 — The CPU's budget: what remains, in two dimensions
+Every finding the six reviews raised about these — the blit's start
+position (§17.3's provisional item 4), the Copper's `WAIT`/`SKIP` with
+`BFD` clear seeing a blit the CPU started in the same line, a `DSKLEN`
+missing a sync passing in its own line, an `AUDxLC/LEN` write in the
+line of a reload — is resolved by construction: each is a member of the
+bus process observing another at its colour clock, as in the Reference.
+They are listed here so a later reader knows they were considered, not
+forgotten.
 
-The CPU's **chip-bus opportunities** are the open slots the pair's grant
-rule gives it, decided slot by slot as it runs (D3); its **line time** is
-227 colour clocks in its own clocks (two per colour clock). ADR-0065
-charges each chip access to the slot the rule grants it at or after the
-CPU's position — which positions the access exactly as the Reference does
-— and each non-chip cycle to time only; when the line's open slots run
-out the CPU stalls to the line's end, the access served in the next line
-(ADR-0065 D3).
+### D5 — The bus process's state is published and traceable
 
-### D5 — The plan is published and traceable
-
-The line's plan — slot owners by position, the Copper's take, the
-open-slot list — and the pair's grants over it are part
-of the barrier's published state, hashed with it, and exportable per
-line, so that a per-line comparison with the Reference's per-slot trace is
-possible where a discrepancy needs explaining.
+The bus process's line-end state is part of the barrier's hash
+(ADR-0063 D5). The Reference's `am_bus_trace_attach` hook is kept in the
+bus process, so a per-cycle comparison with the Reference's own trace is
+possible where a discrepancy needs explaining; the exporter may attach it
+in a diagnostic mode (ADR-0069).
 
 ## Alternatives
 
-- **Counting slots without positions** — rejected: no position for writes.
-- **The Blitter independent of the CPU inside the line, its nasty-off
-  share from a line-start substitute for the CPU's demand** (revisions
-  1–5: three of every four open slots; the CPU wants every clock; the
-  maximum producible rate; the previous line's count; the previous line's
-  gap sequence) — abandoned by Francesco's choice A after five blind
-  Gate 2 failures (B3, BL1, X1, Y1, Z1): each substitute is wrong by a
-  large bounded amount in some lines (analytically up to a whole line
-  slower or 0.65 faster for the CPU, −36 %/+57 % for the Blitter), and no
-  sound ε bound was found for the consequence.
-- **Re-deriving the fixed tables** — rejected: they are board-validated
-  ground, inherited as code.
+- **A per-line budget of chip-bus opportunities, with the Blitter–CPU
+  share computed from line-start state** (Manifest v2.0; revisions 1–5:
+  three of every four open slots, the CPU wants every clock, the maximum
+  producible rate, the previous line's count, the previous line's gap
+  sequence) — withdrawn: each substitute is wrong by a large bounded
+  amount in some lines (analytically a whole line slower or 0.65 faster
+  for the CPU, −36 %/+57 % for the Blitter), shown by five blind reviews
+  and the simulations kept in R0516's `docs/`.
+- **The 68000–Blitter pair with the Copper and the DMA engines in a
+  line-start plan** (Erratum E2; revision 6) — the pair sound, the plan's
+  blind spots not boundable; withdrawn with A2.
+- **Re-deriving the slot model from the AHRM for the new machine** —
+  rejected: the Reference's is board-validated ground, inherited as code
+  (Smallest Correct Change, §6.5).
 
 ## Consequences
 
-- Blitter–CPU arbitration is exact, nasty on and off; the Blitter's
-  slot behaviour, line mode, fill and R0507's hand comb carry over from
-  the Reference as they are.
-- The Blitter's work runs on the CPU's core — one independent component
-  fewer (Roadmap §9B's *Independent Components* count four, per E2).
-- The Reference's measured cases (R0506's `test_copper` MOVE run, R0496's
-  nasty cases, R0495's blit-span probe and R0496's recorded spans) become
-  the plan's and the pair's acceptance tests, restated per line.
+- Blitter–CPU arbitration, blit start and completion, the Copper's
+  `WAIT`s, disk sync and audio reloads are exact; R0507's hand comb and
+  R0506's parity rule carry over as they are.
+- The Blitter's work runs on the bus process's core — one of the
+  consequences Francesco accepted with A2 (Roadmap v2.1 §9B's headroom
+  statement).
+- The Reference's slot tests (R0395–R0506's `test_*` suites) apply to the
+  bus process unchanged and are run against it at Gate 4 of the first
+  implementing release.
 
 ## Residuals and decisions for Francesco
 
 - **R-SK3** — withdrawn (revision 6): there is no assumed demand.
-- **Decision for Francesco:** ratify D1–D5 together with Erratum E2.
+- **R-SK9** The bus process's internal order is cycle-identical to the
+  Reference's today as a measured property (§4.4 note, §17.8), not a
+  constraint: a release that reorders its internal work (clock batching,
+  R0500's O-3 for instance) must pass the Oracle exactly; trigger — any
+  such release names this residual at its Gate 0.
+- **Decision for Francesco:** ratify D1–D5 together with Manifest v2.1.
