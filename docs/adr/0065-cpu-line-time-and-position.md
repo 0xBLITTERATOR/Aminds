@@ -1,14 +1,16 @@
-# ADR-0065 — The 68000's line: its time, its estimated position, its debt, its interrupts, and ε
+# ADR-0065 — The 68000's line: its time, its position, its debt, its interrupts, and ε
 
-- **Status:** **PROPOSED, revision 5 (2026-10-02)** — Scanline Skeleton
-  milestone, R0516 Gate 0, decision 3 of 7. Revision 1 FAILED its blind
+- **Status:** **PROPOSED, revision 6 (2026-10-02)** — Scanline Skeleton
+  milestone, R0516 Gate 0, decision 3 of 7. **Written on Manifest Erratum
+  E2 as proposed** (the 68000–Blitter pair; Francesco's choice A). Revision 1 FAILED its blind
   Gate 2 (B1, B2, B8, C5); revision 2 FAILED attempt 2 (BL2, BL3, C-b, C-e, C-g, C-h); revision 3
   FAILED attempt 3 (X1, K4–K6, K8); revision 4 FAILED attempt 4 (Y2, Y3,
-  L2, L5 — `gate2_blind_review_4.md`), all applied here. Awaiting a fifth
-  blind Gate 2 and Francesco's
+  L2, L5); revision 5 FAILED attempt 5 (Z1–Z3, M1–M3, M5, M6 —
+  `gate2_blind_review_5.md`), after which the error model was rebuilt on
+  E2. Awaiting a sixth blind Gate 2 and Francesco's
   ratification (§6.3). Implements
-  Manifest v2.0 §17.3 (the budget's unit, the estimated position, the
-  CPU's view of interrupts), §20.3 and §20.4.
+  Manifest v2.0 §17.3 as amended by E2 (the budget's unit, the CPU's
+  position, the CPU's view of interrupts), §20.3 and §20.4.
 - **Scope:** the new machine's CPU process. The MC68000's instruction
   semantics and its own instruction timing (the Reference's, through the
   CPU milestone and R0425's prefetch model) are **kept**; only the bus
@@ -20,15 +22,22 @@
 
 The CPU keeps its per-instruction cycle counts. Line time runs 454 CPU
 clocks, 0..453 (227 colour clocks × 2; PAL only). Each instruction's cycles are
-charged as it executes; the **estimated position** is `line_time / 2` in
-colour clocks.
+charged as it executes; the CPU's **position** is `line_time / 2` in
+colour clocks. Under E2 this position is the hardware's whenever the
+state the CPU observed in the line is the hardware's: its slot waits are
+real (D2), its instruction timing the Reference's. The Manifest's word
+"estimated" survives for the cases D5 names, where the CPU observes
+something one line late.
 
-### D2 — A chip access is charged to an opportunity, which positions it
+### D2 — A chip access is charged to the slot the pair's grant rule gives it, which positions it
 
-An arbitrated access (chip RAM, custom registers) takes the **next unused
-opportunity at or after the current estimated position** (ADR-0064 D4);
-the access's position is that opportunity's; line time advances to it if
-behind. ROM, CIA (on the E clock, ADR-0024's ESYNC arithmetic kept as a
+An arbitrated access (chip RAM, slow RAM, custom registers) takes the
+**slot the pair's grant rule grants it at or after the current position**
+(ADR-0064 D3: the first open slot of either parity when no blit holds the
+bus; under a nasty-off blit, the released slot after three unsatisfied
+clocks; under a nasty-on blit, the first open slot the template leaves) —
+the Reference's `cpu_slot_is_eligible` and monitor, run inside the pair;
+the access's position is that slot's; line time advances to it if behind. ROM, CIA (on the E clock, ADR-0024's ESYNC arithmetic kept as a
 closed-form duration) and internal cycles charge time only. A write's
 event carries the opportunity's position; a `VHPOSR`/`VPOSR` read returns
 the position **of its own opportunity** (after it is charged) and the exact
@@ -54,21 +63,20 @@ Debt is deterministic because the budget is.
 
 The CPU samples its interrupt priority level at the instruction boundaries
 the MC68000 defines, against a view that includes, at its current
-estimated position p: **(a)** raises positioned ≤ p from sources it may
+position p: **(a)** raises positioned ≤ p from sources it may
 observe — the Copper's raises and the Copper's `INTENA`/`INTREQ` writes of
 this line, its own `INTREQ` `SET` writes, the CIAs' timer/TOD/serial raises
 (in its own process, exact on the E clock); **(b)** raises it can compute
 in closed form from published state — each audio channel's `AUDxIR` at its
-sample positions from period and length, the Blitter's `BLIT` at the plan's
-completion position, `VERTB` at line 0 position 0 (the Reference's
+sample positions from period and length; **the Blitter's `BLIT` at its
+exact completion slot, from the pair's own process** (E2), `VERTB` at line 0 position 0 (the Reference's
 disclosed first-frame gap kept); **(c)** the disk's and serial port's
 raises, positioned at the line's last position, seen at the next line
 start; **(d)** its own acknowledges and enable changes immediately. Raises,
 acknowledges and enable changes in this view are ordered by the merge's
 tie-break, so the level never disagrees with the published `INTREQ` at the
 barrier **and**, between barriers, **every CPU read of `INTREQR`, `INTENAR`,
-`DMACONR` (its `BBUSY` and `BZERO` bits from the plan's completion
-position) and `VPOSR`/`VHPOSR` is served from this same view** (finding
+`DMACONR` (its `BBUSY` and `BZERO` bits exact, from the pair) and `VPOSR`/`VHPOSR` is served from this same view** (finding
 BL3): a handler that reads `INTREQR` sees the bit that raised its level.
 The interrupt acknowledge cycle is an ESYNC cycle (ADR-0024 A1), charged
 as a closed-form E-clock duration, not as an opportunity; `STOP` ends at
@@ -77,112 +85,80 @@ re-evaluates at the next line start if none. Exception processing is charged at 
 MC68000's cycle counts, its stack and vector accesses as opportunities,
 which positions the handler's first write.
 
-### D5 — ε: one dimensionless bound per stage, derived from the mechanisms in lines of CPU progress, frozen per title from the Reference's trace, confirmed by measurement (findings B1, BL2, X1, K4, K6, K8, Y2, Y3)
+### D5 — ε: one dimensionless bound per stage, from the in-line blind spots E2 leaves, counted from the Reference's trace, confirmed by measurement (findings B1, BL2, K8, Y2 (d), Z2, M1, M2, M5, M6)
 
-**The unit.** Every term is expressed in **lines of CPU progress**: the
-amount by which the CPU's progress in the new machine, converted to the
-time the hardware would have needed for it, differs from the hardware's.
-A CPU that is chip-bound in a line and gets a fraction f more (or fewer)
-chip accesses than the Reference progresses f lines more (or fewer) in
-that line; a CPU that runs free where the hardware's waited gains the
-waited time; a CPU that waits on an event the hardware raised earlier or
-later loses or gains that event's displacement. All terms add in this one
-unit (finding Y2 (d)).
+**What remains estimated under E2.** The CPU's position differs from the
+hardware's only where it observes something the schedule delivers a line
+late or where its slot budget differs from the hardware's for a line. The
+sources, each bounded by **one line** per occurrence, in **lines of CPU
+progress**:
 
-**The terms, each with the worst case in the line or event it occurs
-(ADR-0064 D3's sweep where it is the source).**
-
-- **T_nasty** — a nasty-off blit line whose CPU demand differs from the
-  previous line's (a *transition line*): the CPU in that line is at most
-  **+0.65** or **−0.87** lines off (ADR-0064 D3's 23 → 38 and 46 → 6);
-  **zero** in a line whose demand repeats the previous line's. Carrier:
-  each transition line inside a nasty-off blit.
-- **T_blitlen** — a nasty-off blit's completion position: in each of its
-  transition lines the Blitter's words are at most **+0.46** or **−0.33**
-  of the hardware's for that line, so the completion moves by at most the
-  sum over the blit's transition lines, and a CPU that waits on `BLIT` or
-  polls `BBUSY` inherits that displacement (finding Y2 (e)). Carrier: each
-  nasty-off blit the CPU waits on, with the blit's transition lines.
-- **T_blitstart** — §17.3's provisional barrier start of a CPU-written
-  blit: in the `BLTSIZE` line the hardware's CPU loses the slots the blit
-  takes from the write's position p to the line's end while the new CPU
-  runs free, at most **(227 − p)/227** lines gained; and the completion is
-  seen up to **one line late**, at most **1** line lost per blit the CPU
-  waits on, accumulating across a `WaitBlit` chain. (The measurable cost
-  of the provisional choice Francesco decides with the 2-per-scanline
-  number; with a mid-line start the term vanishes.)
 - **T_cop** — a line in which the CPU writes `COPJMPx`, `COPxLC`, the
-  Copper's `DMACON` bits, **or a word of the running Copper list** (§17.6
-  names the last): the Copper's take for the rest of that line, which the
-  Copper on the hardware would have fetched in even open slots — nearly
-  every open slot of a ≤ 4-lores-plane line — so at most **(227 − p)/227**
-  lines gained by the CPU per such line.
-- **T_latency** — per event: a CPU write to an audio register, `DSKLEN`,
-  `DMACON`'s audio or disk bits, or a sample buffer, is seen by Paula and
-  the disk one barrier late; a CPU that then waits on an estimated raise
-  (an `AUDxIR`, `BLIT` at the plan's completion, a disk or serial raise
-  positioned at the line's end) inherits up to **1** line per wait.
+  Copper's `DMACON` bit, or a word of the running Copper list (§17.6):
+  the Copper acts at the next barrier, so the CPU keeps the even open
+  slots the Copper would have taken for the rest of that line — at most
+  `(227 − p)/227` lines gained, once per such line — and the Copper's
+  own output is one line late, which a Copper raise the CPU then waits on
+  passes to it: **≤ 1 line per such line**, counting both.
+- **T_copwait** — a Copper `WAIT` for blitter-finished whose blit
+  completes in the WAIT's own line resolves at the next line start
+  (ADR-0063 D1 (2)): the Copper's later writes and raises in that line
+  move by ≤ 1 line; a CPU waiting on such a raise inherits it: **≤ 1 line
+  per such WAIT**.
 - **T_fetch** — a line in which the CPU writes `BPLCON0`, `DDFSTRT/STOP`
-  or a display enable (ADR-0063 D1 (5)): the CPU's opportunities differ
-  from the hardware's by the cells the change took or freed, at most **1**
-  line per such line.
+  or a display or sprite enable (ADR-0063 D1 (5)): the pair's open slots
+  differ from the hardware's by the cells the change took or freed, **≤ 1
+  line per such line**.
+- **T_latency** — Paula and the disk see the CPU's writes one barrier
+  late, so an `AUDxIR`, `DSKBLK` or `DSKSYN` raise, and the serial raises,
+  may be positioned up to one line from the hardware's; a CPU waiting on
+  one — by interrupt or by polling `INTREQR` — is displaced by **≤ 1
+  line per such raise it waits on**. Each new write re-anchors the
+  channel, so the displacement of Paula's output itself never exceeds one
+  line (§17.8's audio rule); only the CPU's waits accumulate it.
 
-**Accumulation and the one number.** Error accumulates within an
-execution context and resets at a resynchronisation point, **to a
-residual of one line, never to zero** (finding Y3). For the main context
-at Reference line n, **B(n) = 1 + Σ terms since the main context's last
-resynchronisation**, the handlers' lines the main context was suspended
-through included (finding L5). For a stage of the Oracle's Progress (its
-anchors), with L_stage its length in lines, **ε_stage = max_{n in stage}
-B(n) / L_stage** — dimensionless; the Oracle's Frames per-event bound in
-the stage is `ceil(ε_stage · L_stage)` = max B lines, and its Progress
-drift bound is `ceil(ε_stage · (A_k − A_0))` fields, both as R0513/R0515
-already compute them, with one ε per stage as R0515 requires. No term is
-multiplied by a line count twice.
+No term for the Blitter: its arbitration, start, words and completion are
+exact in the pair. No term for nasty sharing. No term for a blit's start.
 
-**Frozen from the Reference, before any candidate runs (finding K8).**
-The carriers — the Reference's nasty-off blits with their lines and their
-transition lines (the Reference's own CPU gap sequence per line, so the
-candidate's assumption is judged against the hardware's demand), its
-`BLTSIZE` writes with positions, the blits its CPU waited on, its
-Copper-control writes and writes into the running list, its audio/disk
-writes and the waits that follow, its display-control writes, and its
-resynchronisation points — are read from **the Reference's per-slot bus
-trace**, produced by the exporter `tools/refexport` through the
-Reference's existing `am_bus_trace_attach` hook (no edit to `reference/`,
-§2.3.1; finding L2), and written per title to
-**`golden/<title>/epsilon.txt`**: one line per stage, `E <stage> <eps>
-<maxB> <terms>`, where `<terms>` is the sum per kind. Under drift the
-mapping is **per stage, not per line**: a carrier counts in the stage its
-Reference line falls in, and every nasty-off blit's span is widened by a
-third of its length plus one line before its transition lines are
-counted, to cover a candidate blit that starts a line later and runs
-slower (finding Y2 (e)). Measurement against the same trace at the first
-implementing release **confirms measured ≤ derived**; a measurement above
-the bound is a defect, never a new tolerance.
+**Accumulation and the one number — no resynchronisation claimed.** A
+displacement of the CPU's program time persists until an external wait
+absorbs it; five reviews showed that stating *which* waits do so exactly
+is not decidable with the rigour §17.8 needs, so revision 6 claims none
+and takes the loose bound: for a stage of the Oracle's Progress (its
+anchors), **B_stage = 1 + Σ terms of the stage** (lines), with the Σ over
+every occurrence the Reference's trace shows in the stage, and
+**ε_stage = B_stage / L_stage** — dimensionless, one per stage. The
+Oracle's Frames per-event bound in the stage is `ceil(ε_stage · L_stage)`
+= B_stage lines, symmetric (`line−bound−1 .. line+bound`, R0513 amended
+as its own release); its Progress bound is `ceil(ε_stage · (A_k − A_0))`
+fields **plus one** (the residual at A_0, attempt 5's M2 — R0515 amended
+as its own release); its audio events carry the same bound (R0514
+amended as its own release). The bound is sound because every term is a
+worst case and nothing resets it; it is tight enough to reject what the
+design cannot produce when the stage's occurrences are few — the demos'
+Copper-control writes are of the order of one per frame — and **R-SK8**
+below reopens it if a stage's B_stage exceeds a stated magnitude
+(attempt 5's M6). Resynchronisation points are a later tightening, if
+ever needed, under their own ADR amendment with their own blind review.
 
-**Resynchronisation points — decidable from the trace, each exact to the
-one-line residual (findings K4, Y3).** A point resets B to 1 for its
-context when: **(a)** a handler is entered for `VERTB`, or for a CIA
-timer whose latch, `START` or `LOAD` the CPU did not write within the
-current span, **and** the raise is the one that lifted the request level
-above the SR mask at that moment, with no handler of equal or higher
-level running (both read from the trace: SR and the exception stack at
-the raise) — the handler's context only; **(b)** a Copper raise's handler
-entry under the same mask condition; **(c)** exit from a loop of at most
-four instructions containing a `VPOSR`/`VHPOSR` read compared, directly or
-after a mask that keeps vertical bits, with an **immediate**, **only if
-the loop was entered at a line whose B is below the distance to the
-target line** (both machines reach it before the beam does); **(d)** exit
-from a loop of at most four instructions that tests `INTREQR`'s `VERTB`
-bit, under the same entry condition (exact in the CPU's view, ADR-0065
-D4). The residual of one line covers the interrupted instruction's
-remainder (up to 158 clocks), the acknowledge's E-clock phase and the
-loop's last iteration. Not resynchronisation points: `WaitBlit` or a
-`BBUSY` poll (estimated), a CIA timer the CPU started in the span, a
-`VHPOSR` read compared with a register, a handler entered through a mask
-or behind another handler. The exporter recognises (a)–(d) from the
-instruction stream and the trace.
+**Counted from the Reference, frozen before any candidate runs (finding
+K8).** The occurrences — CPU writes to the Copper-control registers and
+into the running list, Copper `WAIT`s on blitter-finished whose blit
+completes in their line, CPU display-control writes, and the audio, disk
+and serial raises the CPU waits on (a wait = a handler entry for that
+level whose `INTREQR` read or vector shows the bit, or an `INTREQR` poll
+loop on it; **an exec `Wait()` on a signal a handler sets is charged
+through the handler's entry**, so OS-mediated waits need no recognition —
+attempt 5's M5) — are read from the exporter's own record of the
+Reference run: the CPU bus-cycle trace of `am_bus_trace_attach` (granted
+cycles with their request and grant clocks, instruction boundaries) and
+the register-write and interrupt-entry log `tools/refexport` keeps after
+each `am_machine_step` (attempt 5's M1: the hook records no slots; none
+are needed). Written per title to **`golden/<title>/epsilon.txt`**, one
+line per stage, `E <stage> <eps> <B> <n_cop> <n_copwait> <n_fetch>
+<n_latency>`. Measurement at the first implementing release **confirms
+measured ≤ derived**; a measurement above the bound is a defect, never a
+new tolerance.
 
 ## Alternatives
 
@@ -193,23 +169,35 @@ instruction stream and the trace.
 - **ε measured on the acceptance set (revision 2)** — rejected by BL2: a
   tolerance fitted to the run it judges; the formula above is derived
   first and the measurement only confirms it.
+- **ε with resynchronisation points (revisions 4–5)** — withdrawn: not
+  decidable with the rigour §17.8 needs (attempt 4's Y3, attempt 5's Z3);
+  the loose bound without resets is sound.
+- **The nasty-off, blit-start and blit-length terms (revisions 3–5)** —
+  gone with E2: the pair makes them exact.
 
 ## Consequences
 
 - The CPU's accessors are the surface of change in `am_cpu.c`'s 619
   bus-coupled sites; instruction tables untouched; R0425's prefetch kept
   as timing with its bus cycles as opportunities.
-- ε is one dimensionless bound per stage and title, derived in lines of
-  CPU progress and frozen from the Reference's trace, with the measurement
-  as confirmation; a release that changes the budget re-derives it.
-- The Oracle's symmetric per-event span (`line−bound−1 .. line+bound`) is
-  an amendment to R0513's specification, opened as **its own release**
-  (§28.3) before the first verdict on this machine (finding L7).
+- ε is one dimensionless bound per stage and title, counted in lines of
+  CPU progress from the Reference's trace, with the measurement as
+  confirmation; a release that changes the schedule re-derives it.
+- Three Oracle amendments, each **its own release** (§28.3) before the
+  first verdict on this machine: R0513's symmetric per-event span;
+  R0514's audio events with a bound; R0515's Progress bound plus one at
+  A_0 (attempt 4's L7, attempt 5's M2, M3).
 
 ## Residuals and decisions for Francesco
 
 - **R-SK4** The CIAs' only in-line writer is the CPU (the chipset's TOD
   and the keyboard's `SP` arrive at the barrier) — confirmed at Gate 1
   against ADR-0022/0024.
-- **Decision for Francesco:** ratify D1–D5; D5's ε is the derivation he is
-  asked to read, because the Oracle's acceptance rests on it.
+- **R-SK8** B_stage magnitude: if any stage's B_stage exceeds **two
+  fields of lines** (625) on a title, the bound is too loose to reject
+  what the design cannot produce; trigger: the first `epsilon.txt` of each
+  title — then resynchronisation points are specified under their own
+  amendment and blind review.
+- **Decision for Francesco:** ratify D1–D5 together with Erratum E2; D5's
+  ε is the short derivation he is asked to read, because the Oracle's
+  acceptance rests on it.
