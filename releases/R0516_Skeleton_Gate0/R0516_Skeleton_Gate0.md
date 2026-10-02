@@ -87,7 +87,7 @@ at every release and required at the Independent Components milestone.
 | 2 | 2026-10-02 | 2 | FAIL — 4 blocking (BL1–BL4), 8 conditions, minors; all accepted | `docs/gate2_blind_review_2.md` |
 | 3 | 2026-10-02 | 3 | FAIL — 3 blocking (X1 ε derivation, X2 E2's figures, X3 double booking), 8 conditions K1–K8, 6 minors; 20 of 27 prior findings met; all accepted; the reviewer's slot simulation kept as `docs/gate2_attempt3_reviewer_slot_sim.py` | `docs/gate2_blind_review_3.md` |
 | 4 | 2026-10-02 | 4 (commits 2ac0b5fe, 89be95d6) | FAIL — 3 blocking (Y1 the previous-line *count* is censored by its own supply and can starve the CPU; Y2 ε's figures, units and missing terms; Y3 resync points not exact), 7 conditions L1–L7, 5 minors; 10 of 15 prior findings met, 4 partially, 1 not; all accepted; the author re-ran the sweep (`docs/gate2_rev5_*.py`) | `docs/gate2_blind_review_4.md` |
-| 5 | 2026-10-02 | 5 | *running* — a fifth reviewer, blind, same materials plus the four reports | `docs/gate2_blind_review_5.md` when it returns |
+| 5 | 2026-10-02 | 5 (dbb81a9b) | FAIL — 3 blocking (Z1 the entry state is not line-start state and the mechanism drifts in closed loop, its figures withdrawn; Z2 ε still unsound; Z3 resyncs not exact), 6 conditions M1–M6, 8 minors; 11 of 19 attempt-4 findings met, 8 partially. **No revision 6 of the same mechanism: the structural choice goes to Francesco** (`docs/decision_cpu_blitter_one_process.md`) | `docs/gate2_blind_review_5.md` |
 
 Revision 5 in one paragraph: the nasty-off virtual 68000 replays the
 previous line's **gap sequence** closed-loop through the Reference's
@@ -103,9 +103,15 @@ sweep's figures.
 
 ## What this Gate 0 asks of Francesco
 
-Nothing yet: the ADR drafts for decisions 1–3 are written, their fifth
-blind Gate 2 is running, and they are then his to ratify together with
-Erratum E2 (ADR-0063 R-SK6). Two words of his are owed
+**One choice, A or B — `docs/decision_cpu_blitter_one_process.md`.** Five
+blind Gate 2 attempts failed on the same mechanism (the nasty-off slot
+split from line-start state). A: the 68000 and the Blitter become one
+process inside the line, replaying the Reference's grant loop — exact,
+blit start mid-line, ε per event only; costs one independent component
+and a Manifest amendment (Erratum E2, replacing the one drafted). B: keep
+the Blitter independent and charge the analytic bounds on every nasty-off
+blit line. The author recommends A. Revision 6 of the three ADRs follows
+the choice.
 earlier, for other files: the closure of the Frozen Reference and
 Perceptual Oracle milestones, both complete on their acceptance and open
 only on his items.
