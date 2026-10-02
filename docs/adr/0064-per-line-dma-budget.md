@@ -5,12 +5,12 @@ interleaving". The budget is withdrawn in Manifest v2.1; the ADR number
 and the file name `0064-per-line-dma-budget.md` are kept, as §10.1 keeps
 identifiers.)*
 
-- **Status:** **PROPOSED, revision 9 (2026-10-02)** — revision 7 FAILED the seventh blind Gate 2 (the line loop's control structure, the drive), revision 8 the eighth (the step's definition, a wording); applied here — Scanline Skeleton
+- **Status:** **PROPOSED, revision 10 (2026-10-02)** — revision 7 FAILED the seventh blind Gate 2 (the line loop's control structure, the drive), revision 8 the eighth (the step's definition, a wording); applied here — Scanline Skeleton
   milestone, R0516 Gate 0, decision 2 of 7. **Written on Manifest v2.1 as
   proposed.** History: revisions 1–6 FAILED six blind Gate 2 reviews, every
   blocking finding of this ADR on the nasty-off share computed from
   line-start state (B3, BL1, X1, Y1, Z1) or on the plan's double booking
-  (C-a, X3); Francesco chose A2 (2026-10-02). Awaiting a ninth blind Gate 2 and his ratification (§6.3). Implements Manifest v2.1 §18.3 and
+  (C-a, X3); Francesco chose A2 (2026-10-02). Awaiting a tenth blind Gate 2 and his ratification (§6.3). Implements Manifest v2.1 §18.3 and
   §20.4.
 - **Scope:** the new machine's bus process. The Reference's slot model is
   **kept as code**, not as the source of counts: R0395's frozen grid

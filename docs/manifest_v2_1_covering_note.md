@@ -24,9 +24,7 @@ Oracle's tolerance was either not an upper bound or empty on *Capricorn
 One*, whose CPU polls the beam 664 times a field. Measured on the
 Reference's golden runs: no title of the acceptance set reads `CLXDAT`,
 `DSKBYTR` or `SERDATR`; all three run a disk loader throughout
-(`releases/R0516_Skeleton_Gate0/docs/register_access_counts/`). The
-honest machine is the Reference's bus loop plus the processes the
-Deterministic Temporal Parallelism research found could move.
+(`releases/R0516_Skeleton_Gate0/docs/register_access_counts/`). The honest machine is the Reference's bus loop plus the processes where the Deterministic Temporal Parallelism research mapped slack (Denise a line, audio 64 colour clocks, presentation).
 
 ## What changes, and what does not
 
@@ -43,14 +41,13 @@ go/no-go's dependency graph and the headroom stated in advance as an Amdahl
 estimate (≈ 1.4–1.5× on the acceptance set's profiles).
 
 Unchanged: the Frozen Reference and its ADR record; scanline determinism
-as the contract; the barrier; Erratum E1; the Oracle's definition and
-tools; the acceptance set; the priority orders; milestone names and order.
+as the contract; the barrier; Erratum E1; the Oracle's tools; the acceptance set; the priority orders; milestone names and order.
 
 ## What Francesco is asked to ratify
 
 1. Manifest v2.1 as written (the revision entry lists every section).
 2. Roadmap v2.1.
-3. ADR-0063/0064/0065 at revision 9, after their ninth blind Gate 2.
+3. ADR-0063/0064/0065 at revision 10, after their tenth blind Gate 2.
 
 ## What was not done
 

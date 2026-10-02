@@ -1,7 +1,7 @@
 # Aminds Strategic Roadmap — v2.1
 ## Companion Document to the Aminds Development Manifest
 
-> **v2.1 — proposed 2026-10-02 with Manifest v2.1, awaiting Francesco's approval; v2.0 (approved 2026-09-29) in force until then.** What changes against v2.0: the Scanline Skeleton keeps the Reference's bus loop whole as one **bus process** and the independent components are Denise, Paula's output, the peripherals and presentation (Manifest v2.1 revision entry; `docs/manifest_v2_1_covering_note.md`).
+> **v2.1 — proposed 2026-10-02 with Manifest v2.1, awaiting Francesco's approval; v2.0 (approved 2026-09-29) in force until then.** What changes against v2.0: the Scanline Skeleton keeps the Reference's bus loop whole as one **bus process** and the independent components are Denise, Paula's output, the HAL-side models' host-facing halves and presentation (Manifest v2.1 revision entry; `docs/manifest_v2_1_covering_note.md`).
 >
 > **v2.0 — proposed and APPROVED by Francesco on 2026-09-29.** The history below is v1.4's and v1.5's
 > banners, kept as written. The Roadmap is **non-normative** — it provides direction, and
@@ -226,7 +226,7 @@ survive as the Reference's board baselines.
 Frozen Reference ── the v1.x machine tagged, kept buildable, State of the Art run on it
         │
         ▼
-Perceptual Oracle ── rows exact except beside estimated events (none under v2.1), audio spectrally; proved against broken builds
+Perceptual Oracle ── rows exact except beside estimated events (none under v2.1), audio spectrally (exact under v2.1); proved against broken builds
         │
         ▼
 Scanline Skeleton ── the barrier, the bus process kept from the Reference, Denise one line behind, one core; Workbench passes the Oracle exactly
@@ -303,7 +303,7 @@ Acceptance, per release: the acceptance set passes the Oracle; the component obs
 
 **It cannot open without a source ruling from Francesco:** the two admitted host sources do not cover the firmware's core parking (which `boot.S` itself calls undocumented), `CPUECTLR_EL1.SMPEN` (the Cortex-A72 TRM) or the GIC (its own Arm manual). On his instruction, the project's earlier multi-core design document is **not** an input.
 
-Acceptance — **the go/no-go**: the **per-line critical path over the line's dependency graph** (Manifest v2.1 §17.3: bus process → Denise pipelined; Paula's output, the HAL-side models' host-facing halves and presentation beside them), measured on this Cortex-A72 against the single-core line time. A barrier alone is expected to cost well under a microsecond on this cluster [I, unmeasured] and would decide nothing by itself; what decides is whether the longest chain — on the Reference's profiles the **bus process** (the 68000, the Copper, the Blitter at 11–16 points, the DMA engines and the per-clock dispatch: the larger part of the line) against Denise at 27.3 — plus synchronisation beats the serial line. **Stated in advance (v2.1), as an estimate and not a measurement:** because the bus process stays serial, the headroom is bounded by Amdahl's law over the share that leaves it — Denise's host share measured at 26.37 % (`releases/R0500_Optimisation_Reprofile/docs/demo_reprofile.md`), 27.3 % (R0485) and 32.50 % (`releases/R0500_Optimisation_Reprofile/docs/workbench_profile.md`) — host figures, not board — audio output and presentation small — giving about 1/(1 − 0.27) ≈ 1.4× to 1/(1 − 0.33) ≈ 1.5× on the acceptance set's profiles. The Deterministic Temporal Parallelism research, which first mapped this, recommended against pursuing multicore execution (Gate B); the go/no-go measures whether the cores pay at all. If it does not pay, the track stops here with an honest number.
+Acceptance — **the go/no-go**: the **per-line critical path over the line's dependency graph** (Manifest v2.1 §17.3: bus process → Denise pipelined; Paula's output, the HAL-side models' host-facing halves and presentation beside them), measured on this Cortex-A72 against the single-core line time. A barrier alone is expected to cost well under a microsecond on this cluster [I, unmeasured] and would decide nothing by itself; what decides is whether the longest chain — on the Reference's profiles the **bus process** (the 68000, the Copper, the Blitter — 14.3–15.85 % on the demo per R0485 and R0500's `demo_reprofile.md`, 0.55 % on Workbench — the DMA engines and the per-clock dispatch: the larger part of the line) against Denise at 27.3 — plus synchronisation beats the serial line. **Stated in advance (v2.1), as an estimate and not a measurement:** because the bus process stays serial, the headroom is bounded by Amdahl's law over the share that leaves it — Denise's host share measured at 26.37 % (`releases/R0500_Optimisation_Reprofile/docs/demo_reprofile.md`), 27.3 % (R0485) and 32.50 % (`releases/R0500_Optimisation_Reprofile/docs/workbench_profile.md`) — host figures, not board — audio output and presentation small — giving about 1/(1 − 0.27) ≈ 1.4× to 1/(1 − 0.33) ≈ 1.5× on the profiled titles (Capricorn One and the Workbench boot; State of the Art has no Denise profile yet). The Deterministic Temporal Parallelism research, which first mapped this, recommended against pursuing multicore execution (Gate B); the go/no-go measures whether the cores pay at all. If it does not pay, the track stops here with an honest number.
 
 ### Components on Cores
 
