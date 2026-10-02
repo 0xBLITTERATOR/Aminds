@@ -40,3 +40,50 @@ flicker at 2:42, the `ratio` trace unchanged at 100.
 - His monitor's acceptance of a 50 Hz mode, if (2): it is read from the
   firmware's EDID report at Gate 0, but a monitor that refuses 50 Hz shows
   nothing, and that is a sitting lost.
+
+## Gate 0 closed, Gate 3 built (2026-10-02): R0510-B, the flip at the vertical blank
+
+**Francesco proceeded with both items**: (2) sat on 2026-10-02 (`docs/board_sitting_2026-10-02/reading.md`:
+the beat and the zone flicker gone, a stationary band at the top left) and the
+probe for (1) returned the same day (same file: the tag blocks until the next
+vsync, period 19.995 ms, response processed).
+
+**The mechanism (Platform Output convention, refining ADR-0052 D2 — no
+machine change):**
+
+1. **Calibrate at the prime** (`vs_calibrate`, `main.c`): one blocking call
+   for phase, ten more to measure the period over ten vsyncs (~220 ms once);
+   if the response lacks bit 31 or the period is outside 40–66 Hz the image
+   falls back to the immediate flip and says so on the UART.
+2. **Defer the present** (`gov_present_gated`): a completed field marks its
+   parity pending; drawing moves to the other half at once, as before; the
+   machine's time and the governor's deadline arithmetic are untouched.
+3. **Poll and flip at the predicted vsync** (`vs_poll`, from `ks_drain`
+   every 32 steps and from the throttle loop): when the generic timer reaches
+   the predicted vsync less `AMINDS_VSYNC_LEAD_US` (default 0), post the
+   "set virtual offset". Lateness over 500 µs is counted, and the maximum kept.
+4. **Re-anchor about once a second** (`VS_RESYNC_FIELDS` = 50): when the
+   predicted vsync is at most 1.5 ms ahead, make one blocking call instead —
+   it returns at the true vsync — refine the period over the true-to-true
+   interval, flip at once. Cost ≈ 1 ms per second; a prediction that was
+   already late costs one period (counted as `long_waits`).
+5. **A field that completes while another is pending replaces it**
+   (counted): the PAL field (≈ 19.97 ms) and the 50.0 Hz scan-out beat about
+   once in 600 fields — ADR-0052 M1's remnant, now a dropped field rather
+   than a torn one.
+
+Status line gains `vs: period_us= flips= resyncs= late= max_late_us=
+replaced= long_waits=`; the prime prints `[R0510B] vsync aligned,
+period_us=…` or `tag refused: immediate flips`.
+
+**Built:** `r0510b-bench` (`build-rpi4-kickstart/kernel8.img`, 874,836 B,
+`logs/r0510b_build.log`; the six `-Wstringop-overflow` warnings are the
+same six as `logs/r0510a_build.log`); boot-image check **40/0**
+(`logs/r0510b_bootcheck.log`). Francesco's sitting: `NEXT_BENCH_SITTING.md` §3.
+
+**Prediction to meet:** the band at the top gone at t = 155–190 and on the
+strobing finale, `ratio` at 100, `late` near zero and `max_late_us` well
+under the 800 µs blanking interval, `replaced` a few per minute. If a thin
+band remains at the very top, the firmware applies the pan later than the
+vsync instant: a second build with `-DAMINDS_VSYNC_LEAD_US=400` is the
+one-variable follow-up.

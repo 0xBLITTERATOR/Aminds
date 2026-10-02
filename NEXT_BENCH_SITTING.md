@@ -39,39 +39,44 @@ flip che atterra sempre nello stesso punto della scansione, vicino al
 bordo alto: sopra la riga c'è il frame precedente. È **R0510-B: flip al
 vertical blank**.
 
-### Seduta breve per R0510-B (una riga di UART, 10 secondi)
+### Seduta R0510-B: il flip al vertical blank (`r0510b-bench`)
 
-Il firmware ha un tag "set vsync" (0x0004800E) che la documentazione
-ufficiale non descrive; il kernel Raspberry Pi lo usa per aspettare il
-vertical blank. Se blocca davvero fino al vblank, posso allineare il flip
-senza costo per campo. L'immagine `r0510b-probe-bench` lo chiama dieci
-volte all'avvio e stampa i tempi, poi parte normalmente (identica a
-`r0510a-bench` per il resto).
+La sonda ha risposto (grazie): il tag blocca fino al vsync successivo, periodo
+19,995 ms, quindi il monitor è davvero a 50,0 Hz. L'immagine `r0510b-bench`
+misura il periodo all'avvio, rinvia il flip di ogni campo al vsync previsto e
+si riallinea al vsync vero circa una volta al secondo. Il tempo della macchina
+non si muove; cambia solo quando il flip viene emesso.
 
 ```sh
 cd /home/francesco/projects/Aminds
 git pull
-cmake -B build-rpi4-probe -S src/hal/rpi4 \
+cmake -B build-rpi4-kickstart -S src/hal/rpi4 \
       -DCMAKE_TOOLCHAIN_FILE="$(pwd)/tools/rpi4-baremetal.toolchain.cmake" \
       -DAMINDS_KICKSTART_ROM=/home/francesco/Amiga_ROM/Kickstart_v1.3_Rev_34.005_A500.rom \
-      -DAMINDS_IMAGE_NAME=r0510b-probe-bench \
+      -DAMINDS_IMAGE_NAME=r0510b-bench \
       -DAMINDS_DISK_IMAGE="State of the Art (Spaceballs).adf" \
-      -DAMINDS_VSYNC_PROBE=ON
-cmake --build build-rpi4-probe -j4
+      -DAMINDS_VSYNC_PROBE=OFF
+cmake --build build-rpi4-kickstart -j4
 ```
 
-Copia `build-rpi4-probe/kernel8.img` sulla scheda (il `config.txt` a 50 Hz
-resta quello che hai già). Mi serve **solo la riga**:
+Copia `build-rpi4-kickstart/kernel8.img` sulla scheda (il `config.txt` a
+50 Hz resta). Cosa guardare:
 
-```
-[R0510B probe] set_vsync x10: ... us; last resp=0x... val=0x...
-```
+- all'avvio, la riga `[R0510B] vsync aligned, period_us=19995` (se dice
+  `tag refused` l'immagine flippa come prima e la seduta misura solo questo);
+- **t = 155–190**: le prime linee in alto devono essere sincronizzate;
+- **il finale** (ballerine sul fondo bianco punteggiato): quadri interi, senza
+  banda in alto né sfarfallio da strappo;
+- nella riga di stato ogni 5 s il nuovo campo `vs: period_us= flips=
+  resyncs= late= max_late_us= replaced= long_waits=`: `late` vicino a zero,
+  `max_late_us` ben sotto 800, `replaced` qualche unità al minuto,
+  `resyncs` circa uno al secondo, `ratio` sempre 100.
 
-Letture possibili: dieci numeri intorno a **20000** (blocca fino al
-vblank: ottimo, R0510-B si fa senza attese per campo); numeri di poche
-decine (ritorna subito: serve un'altra strada); `resp` senza il bit 31 o
-`val` strano (rifiutato). Il resto della demo può girare o no, non serve
-guardarla.
+Se resta una banda sottile proprio in cima (il firmware applica lo
+scorrimento dopo l'istante di vsync), la seconda prova è una sola variabile:
+ricompila con `-DAMINDS_VSYNC_LEAD_US=400` aggiunto al `cmake -B` e rifai la
+seduta. Mi servono la cattura UART (basta una riga di stato ogni 5 s) e la
+tua lettura delle due scene.
 
 ## 4. Sedute board rimaste (quando vuoi)
 

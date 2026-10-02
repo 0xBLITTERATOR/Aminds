@@ -1043,6 +1043,132 @@ static struct {
     int      primed;  /* 0 until the first field captures t0/cck0     */
 } g_gov;
 
+/*
+ * R0510-B (ADR-0052 D2's "residual tear", refined): PRESENT AT THE VERTICAL
+ * BLANK. The flip is no longer issued the instant a field completes; it is
+ * DEFERRED to the display's next vertical sync, predicted from the generic
+ * timer and re-anchored to the firmware's own vsync at intervals.
+ *
+ * The instrument behind it is the 2026-10-02 probe (r0510b-probe-bench,
+ * Francesco's UART line): the firmware's "set vsync" tag (0x0004800E -
+ * undocumented in the property-interface wiki, named in the Raspberry Pi
+ * kernel tree; hypothesis-grade until that probe, measured since) BLOCKS
+ * until the next vertical sync - ten calls at 19445, 19992, 19995, 19994,
+ * 19996, 19995, 19993, 19996, 19994, 19996 us, resp 0x80000000 - so it is a
+ * vblank wait with a 50.0 Hz period, and too expensive to call per field.
+ *
+ * So: (1) at the prime, eleven blocking calls measure the period over ten
+ * vsyncs (~220 ms once) and anchor the phase; (2) a completed field marks
+ * its parity PENDING and the machine runs on; (3) the drain hook (every 32
+ * steps, ~28,000 calls/s) and the throttle loop poll the timer and post the
+ * "set virtual offset" at the predicted vsync, less AMINDS_VSYNC_LEAD_US;
+ * (4) every VS_RESYNC_FIELDS fields the poll, when within VS_RESYNC_WINDOW
+ * of the predicted vsync, makes ONE blocking call instead - it returns at
+ * the true vsync (cost: the remaining window, ~1 ms) - re-anchors the
+ * phase, refines the period from the elapsed true-to-true interval, and
+ * flips at once. The model's time is never moved: the governor's deadline
+ * arithmetic is untouched, and a field that completes while another is
+ * still pending replaces it (one field in ~600 when the PAL field and the
+ * 50.0 Hz scan-out beat; counted, disclosed - ADR-0052 M1's remnant).
+ * Everything here is HAL-side static state (ADR-0016 C10). If the tag is
+ * refused at the prime the image falls back to the immediate flip, and the
+ * status line says so.
+ */
+#ifndef AMINDS_VSYNC_LEAD_US
+#define AMINDS_VSYNC_LEAD_US 0u     /* issue the flip this early before the predicted vsync */
+#endif
+#define VS_CALIBRATE_PERIODS 10u    /* vsyncs measured at the prime */
+#define VS_RESYNC_FIELDS     50u    /* re-anchor on the firmware's vsync about once a second */
+#define VS_RESYNC_WINDOW_US  1500u  /* ...when the predicted vsync is at most this far ahead */
+#define VS_LATE_US           500u   /* a flip issued later than this after the prediction counts as late */
+static struct {
+    int      calibrated;   /* 1 = deferred flips in force; 0 = immediate flips (fallback) */
+    uint64_t freq;         /* CNTFRQ_EL0 */
+    uint64_t period;       /* ticks per vsync, measured, refined at each resync */
+    uint64_t next;         /* predicted next vsync (ticks)                      */
+    uint64_t t_true;       /* the last vsync the firmware itself reported       */
+    int      pending;      /* a completed field awaits its flip                 */
+    unsigned parity;       /* ...and this is its buffer                         */
+    uint32_t since_resync; /* fields since the last true-vsync anchor           */
+    /* counters, printed on the status line */
+    uint32_t flips, resyncs, late, replaced, long_waits;
+    uint32_t max_late_us;
+} g_vs;
+
+static inline uint64_t vs_now(void) { uint64_t t; __asm__ volatile("mrs %0, cntpct_el0" : "=r"(t)); return t; }
+
+static void vs_calibrate(void)
+{
+    uint32_t resp = 0u, val = 0u; uint64_t t0, t1; unsigned n;
+    __asm__ volatile("mrs %0, cntfrq_el0" : "=r"(g_vs.freq)); if (g_vs.freq == 0u) g_vs.freq = 1u;
+    g_vs.calibrated = 0; g_vs.pending = 0;
+    resp = am_fb_rpi4_set_vsync_once(&val);          /* phase only: arbitrary wait */
+    if ((resp & 0x80000000u) == 0u) return;
+    t0 = vs_now();
+    for (n = 0; n < VS_CALIBRATE_PERIODS; n++) {
+        resp = am_fb_rpi4_set_vsync_once(&val);
+        if ((resp & 0x80000000u) == 0u) return;
+    }
+    t1 = vs_now();
+    g_vs.period = (t1 - t0) / VS_CALIBRATE_PERIODS;
+    /* sanity: a scan-out between 40 and 66 Hz, else the tag is not a vsync wait here */
+    if (g_vs.period < (g_vs.freq / 66u) || g_vs.period > (g_vs.freq / 40u)) return;
+    g_vs.t_true = t1; g_vs.next = t1 + g_vs.period; g_vs.since_resync = 0u;
+    g_vs.flips = g_vs.resyncs = g_vs.late = g_vs.replaced = g_vs.long_waits = 0u; g_vs.max_late_us = 0u;
+    g_vs.calibrated = 1;
+}
+
+static void vs_flip_now(void)
+{
+    am_fb_rpi4_flip(&g_fb, g_vs.parity);
+    g_vs.pending = 0; g_vs.flips++;
+}
+
+/* The poll: cheap when nothing is pending or the vsync is not yet due. */
+static void vs_poll(void)
+{
+    uint64_t now, lead;
+    if (!g_vs.calibrated || !g_vs.pending) return;
+    now = vs_now();
+    lead = ((uint64_t)AMINDS_VSYNC_LEAD_US * g_vs.freq) / 1000000u;
+    /* bring the prediction forward to the first vsync not yet passed */
+    while ((int64_t)(now - g_vs.next) > (int64_t)g_vs.period) g_vs.next += g_vs.period;
+    if (g_vs.since_resync >= VS_RESYNC_FIELDS
+            && (int64_t)(g_vs.next - now) >= 0
+            && (uint64_t)(g_vs.next - now) <= (VS_RESYNC_WINDOW_US * g_vs.freq) / 1000000u) {
+        /* re-anchor on the firmware's own vsync: blocks until it, ~1 ms */
+        uint32_t val = 0u; uint64_t t_before = now, t_after; uint64_t n_periods;
+        (void)am_fb_rpi4_set_vsync_once(&val);
+        t_after = vs_now();
+        if ((t_after - t_before) > (5000u * g_vs.freq) / 1000000u) g_vs.long_waits++;  /* the prediction was late: a whole period waited */
+        n_periods = ((t_after - g_vs.t_true) + g_vs.period / 2u) / g_vs.period;
+        if (n_periods != 0u) g_vs.period = (t_after - g_vs.t_true) / n_periods;    /* refined over the true-to-true interval */
+        g_vs.t_true = t_after; g_vs.next = t_after + g_vs.period; g_vs.since_resync = 0u; g_vs.resyncs++;
+        vs_flip_now();
+        return;
+    }
+    if ((int64_t)(now - (g_vs.next - lead)) >= 0) {
+        uint64_t late_us = ((now - (g_vs.next - lead)) * 1000000u) / g_vs.freq;
+        if (late_us > VS_LATE_US) g_vs.late++;
+        if (late_us > g_vs.max_late_us) g_vs.max_late_us = (uint32_t)late_us;
+        g_vs.next += g_vs.period;
+        vs_flip_now();
+    }
+}
+
+static void vs_status(void)
+{
+    uart0_puts(" vs: ");
+    if (!g_vs.calibrated) { uart0_puts("off"); return; }
+    uart0_puts("period_us="); put_dec((g_vs.period * 1000000u) / g_vs.freq);
+    uart0_puts(" flips="); put_dec((uint64_t)g_vs.flips);
+    uart0_puts(" resyncs="); put_dec((uint64_t)g_vs.resyncs);
+    uart0_puts(" late="); put_dec((uint64_t)g_vs.late);
+    uart0_puts(" max_late_us="); put_dec((uint64_t)g_vs.max_late_us);
+    uart0_puts(" replaced="); put_dec((uint64_t)g_vs.replaced);
+    uart0_puts(" long_waits="); put_dec((uint64_t)g_vs.long_waits);
+}
+
 /* Read CNTFRQ_EL0 and arm the governor for a fresh run: the first field
  * captures t0/cck0. R0456 (ADR-0052 Amendment A1.1): the back buffer
  * starts on the half OTHER than the one am_fb_rpi4 last flipped to, not
@@ -1098,7 +1224,14 @@ static void gov_present_gated(const am_machine_t *m)
 
     am_fb_rpi4_set_field(&g_fb, lace, lof);   /* A2.D2: before this field's window lines */
     if (!lace || lof) {
-        am_fb_rpi4_flip(&g_fb, p);            /* present the just-drawn buffer, or pair (D2, A2.D3 b) */
+        if (g_vs.calibrated) {
+            /* R0510-B: defer the present to the display's vertical blank
+             * (vs_poll); a field still pending is replaced, counted. */
+            if (g_vs.pending) g_vs.replaced++;
+            g_vs.pending = 1; g_vs.parity = p; g_vs.since_resync++;
+        } else {
+            am_fb_rpi4_flip(&g_fb, p);        /* present the just-drawn buffer, or pair (D2, A2.D3 b) */
+        }
         g_fb.back_parity = p ^ 1u;            /* draw the next field into the other  */
     }
 }
@@ -1179,6 +1312,7 @@ static void gov_field_paced(void *ctx)
          * fallback's conservative rule. On the DMA path this call is the
          * producer, which refills freed segments.]* */
         am_audio_rpi4_drain(&g_audio);
+        vs_poll();                              /* R0510-B: the deferred flip, if its vsync is due */
         __asm__ volatile("mrs %0, cntpct_el0" : "=r"(now));
         if ((int64_t)(now - deadline) >= 0) {
             break;   /* deadline reached (signed compare tolerates wrap) */
@@ -1680,6 +1814,10 @@ static void ks_on_start(void *ctx)
     g_d8_window_open = 1;
     g_d8_window_swaps = 0u;
     gov_prime();
+    vs_calibrate();         /* R0510-B: ~220 ms once, before the first field; falls back to immediate flips if refused */
+    uart0_puts("[R0510B] vsync "); uart0_puts(g_vs.calibrated ? "aligned, period_us=" : "tag refused: immediate flips");
+    if (g_vs.calibrated) put_dec((g_vs.period * 1000000u) / g_vs.freq);
+    uart0_puts("\n");
     am_audio_rpi4_reset_counters(&g_audio);
     g_gapo_armed = 0;
     (void)am_audio_rpi4_pwm_flags_clear();
@@ -1749,6 +1887,7 @@ static void ks_on_status(void *ctx, uint64_t seconds)
     put_dec((uint64_t)g_audio.fifo_empty_drains);
     uart0_puts(" max_drain_gap_us=");
     put_dec((g_audio.max_drain_gap * 1000000u) / freq);
+    vs_status();            /* R0510-B */
     /*
      * R0489 (R-AUD1): THE AUDIO STATUS WINDOW - what the fields INSIDE this
      * 5 s window did, on the line whose `ratio` is only their average.
@@ -1989,6 +2128,7 @@ static void ks_on_status(void *ctx, uint64_t seconds)
 static void ks_drain(void *ctx)
 {
     audio_drain_cb(ctx);    /* unchanged, FIRST, in full */
+    vs_poll();              /* R0510-B: the deferred flip at the display's vblank, ~28,000 polls/s */
     kbd_input_poll();       /* R0474 */
     /* R0483: the console's transmit ring leaves for the wire from here, at
      * the same ~28,000 calls/s, so a printed line no longer stops the

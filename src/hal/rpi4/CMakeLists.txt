@@ -161,6 +161,13 @@ if(AMINDS_VSYNC_PROBE)
     add_compile_definitions(AMINDS_VSYNC_PROBE=1)
 endif()
 
+# R0510-B: how early before the predicted vertical sync the deferred flip
+# is issued (microseconds). 0 = at the predicted vsync. A sitting that still
+# shows a band at the very top may try 300-600 here.
+set(AMINDS_VSYNC_LEAD_US "0" CACHE STRING
+    "R0510-B: issue the vblank-aligned flip this many us before the predicted vsync")
+add_compile_definitions(AMINDS_VSYNC_LEAD_US=${AMINDS_VSYNC_LEAD_US}u)
+
 option(AMINDS_BRINGUP_STAGES
        "R0497: build the bring-up stages (R0375/R0436/R0438/R0447/R0459) into the image"
        OFF)

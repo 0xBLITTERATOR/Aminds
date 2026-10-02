@@ -21,3 +21,23 @@ page at t = 255 s, frame 12,770, as at R0506):
 scan — **R0510-B, present at the vertical blank**, whose Gate 0 opens on
 this reading. The prediction it must meet: the band at the top disappears
 in both places, the strobe finale shows whole frames, `ratio` stays 100.
+
+## The probe (same day, second sitting): `r0510b-probe-bench`
+
+Francesco's line:
+
+```
+[R0510B probe] set_vsync x10: 19445 19992 19995 19994 19996 19995 19993 19996 19994 19996 us; last resp=0x80000000 val=0x00000000
+```
+
+Reading: the firmware's "set vsync" tag (0x0004800E) **blocks until the next
+vertical sync** — the first call waited a partial period from an arbitrary
+phase, the next nine one full period each, 19,992–19,996 µs — the response
+code carries bit 31 (processed) and the value is 0. Two facts follow: the
+scan-out really is at 50.0 Hz under `hdmi_mode=19` (period 19.995 ms on the
+generic timer); and the tag is a usable vblank wait, but at ~20 ms a call it
+cannot be used per field. R0510-B's design (release document, Gate 3) uses
+it to **calibrate and re-anchor** a timer-predicted vsync, and defers the
+flip to that instant. The tag stays hypothesis-grade in provenance (named in
+the Raspberry Pi kernel tree, absent from the property-interface wiki); its
+behaviour on this board is now measured.
