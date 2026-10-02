@@ -1,6 +1,8 @@
 # The ADR record and the two machines — scope index (R0502, 2026-09-29)
 
-**Status: PROPOSED to Francesco for ratification as one item.** It changes no
+**Status: RATIFIED by Francesco 2026-10-02 as guidance, in one word ("REFERENCE_SCOPE.md: ratifica").** Under Manifest v2.1 (proposed the same day) the scanline machine keeps the Reference's bus loop whole, so every per-slot ADR carries over as code inside the bus process; this index's per-ADR reach remains the guide for what Denise's, Paula's output's and the HAL-side models' ADRs may change. *(Original header follows.)*
+
+**Status (as proposed): PROPOSED to Francesco for ratification as one item.** It changes no
 ADR's status: every ADR below stays exactly as ratified, **in force for the
 Frozen Reference** (Manifest v2.0 §2.3.1), whose cycle-level rules they are
 (§28.5, §31.4). What this index adds is one word per ADR: how far each one

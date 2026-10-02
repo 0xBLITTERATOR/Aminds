@@ -87,5 +87,5 @@ parallelism.
 | *carried from the Reference (closed 2026-10-02)*: **R0510** present at vblank / 50 Hz | **R0510-A DONE 2026-10-02**; **R0510-B BUILT the same day** — the probe answered (the firmware's set-vsync tag blocks until the next vsync, period 19.995 ms, 50.0 Hz confirmed); the flip is deferred to a timer-predicted vsync, re-anchored on the true vsync about once a second (`releases/R0510_Present_At_Vblank/R0510_Present_At_Vblank.md`, Gate 3); `r0510b-bench` 874,836 B, boot check 40/0; **his sitting next** (`NEXT_BENCH_SITTING.md` §3) | owner: the author for R0510-B's Gate 0 and build; Francesco for its sitting |
 | *carried*: **R0472** joystick Gate 4 | open release | owner: Francesco — a sitting with a USB gamepad, or abandonment |
 | *carried*: **R-PT8**, **R-WB1** | board findings | owner: Francesco — sittings |
-| *carried*: **`docs/adr/REFERENCE_SCOPE.md`** | PROPOSED | owner: Francesco — ratify as guidance or move rows |
+| *carried*: **`docs/adr/REFERENCE_SCOPE.md`** | **RATIFIED 2026-10-02** as guidance | closed |
 | *carried*: **R-BL-IDLE** and the Reference's residual register | held | read in `FROZEN_REFERENCE_MILESTONE_STATE.md` and `PLATFORM_INPUT_MILESTONE_STATE.md` |

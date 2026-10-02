@@ -1,45 +1,35 @@
-# Cosa serve da Francesco — 2026-10-02
+# Cosa serve da Francesco — 2026-10-02 (sera)
 
-Nessuna immagine da copiare oggi: prima tre decisioni, poi una seduta.
+Fatto oggi su tua parola: Erratum E1 "(i)", chiusura di Frozen Reference e
+Perceptual Oracle, `REFERENCE_SCOPE.md` ratificato, scelte A e A2 con la
+rilettura confermata. Restano **una ratifica** e **una seduta**.
 
-## 1. Erratum al Manifest §17.3 (un rigo) — sblocca la barriera (ADR-0063)
+## 1. Ratifica del pacchetto v2.1 (una parola: "ratifico", oppure le obiezioni)
 
-Il Gate 2 cieco ha trovato §17.3 incoerente: dice sia *"barrier N+1 does
-not wait for Denise(N)"* sia *"Denise's publications for line N merge at
-barrier N+1 before line N+1's own events"*, e con la lettura-che-azzera di
-`CLXDAT` la CPU cancellerebbe collisioni che non ha mai letto. Due letture:
+Il decimo Gate 2 cieco ha dato PASS WITH CONDITIONS, nessun bloccante;
+condizioni applicate (revisione 11). Il pacchetto:
 
-- **(i) raccomandata** — le pubblicazioni ritardate di Denise si fondono
-  per prime alla barriera N+1, e una lettura che azzera (`CLXDAT`) cancella
-  **solo i bit presenti nel valore restituito**. La frase diventa: *"barrier
-  N+1 takes Denise(N)'s publications first — it waits for no process, it
-  consumes a result that precedes it"*. Non perde nulla; `CLXDAT` si legge
-  in pratica una volta per frame.
-- **(ii)** — le pubblicazioni ritardate di Denise si fondono **dopo** le
-  letture-che-azzerano della riga. Più semplice, ma la frase "before line
-  N+1's own events" va riscritta.
+- **`Aminds_Development_Manifest_v2.1.md`** — un solo processo bus (68000,
+  Copper, Blitter, arbitraggio Agnus, DMA audio e disco, drive e medium,
+  seriale, CIA) che esegue intero il loop del Reference a passi interi; Denise
+  una linea indietro, l'uscita Paula, le metà lato host dei modelli HAL e la
+  presentazione come processi a grana di linea; niente stima, budget, debito
+  o attesa fra core; ε = 0; §17.6 dichiara solo il residuo esatto di
+  `CLXDAT`, il lag dell'uscita audio e l'input al confine di passo. Nota di
+  copertura: `docs/manifest_v2_1_covering_note.md`.
+- **`Aminds_Strategic_Roadmap_v2.1.md`** — Skeleton e Independent Components
+  riscritti di conseguenza; il margine SMP dichiarato in anticipo (≈ 1,4–1,5×
+  sui titoli profilati, stima di Amdahl).
+- **ADR-0063/0064/0065 revisione 11** — loop di linea, record per linea e
+  merge residuo; il processo bus; il 68000 invariato e ε = 0.
 
-**Risposta attesa:** "(i)" oppure "(ii)". Applico l'erratum e riscrivo le
-tre ADR per il secondo Gate 2.
+Due restringimenti della tua rilettura, già riportati, che la ratifica
+conferma: il **drive** sta nel processo bus; i **passi lato macchina** di
+tastiera e puntatore si eseguono alla barriera contro lo stato vivo.
 
-## 2. Chiusura dei due milestone — una parola
+Dopo la ratifica apro la prima release implementativa dello Skeleton.
 
-- **Frozen Reference**: i tre step sono completi, il Reference è nominato
-  (`8aa205e5`, tag `frozen-reference`), l'output golden esportato. Resta
-  aperto solo su voci tue (sotto). *"Chiudi Frozen Reference"* lo chiude.
-- **Perceptual Oracle**: le tre clausole di accettazione sono verificate
-  (`PERCEPTUAL_ORACLE_MILESTONE_STATE.md`). *"Chiudi Oracle"* lo chiude.
-
-## 3. R0510 — presentazione: A fatta, B in corso
-
-**R0510-A (50 Hz) ha funzionato**: il battimento e il flicker a zone sono
-spariti (tua seduta del 2026-10-02). Quello che resta — le prime righe in
-alto a t=155–190 e la scena finale a strobo "non sincronizzata" — è il
-flip che atterra sempre nello stesso punto della scansione, vicino al
-bordo alto: sopra la riga c'è il frame precedente. È **R0510-B: flip al
-vertical blank**.
-
-### Seduta R0510-B: il flip al vertical blank (`r0510b-bench`)
+## 2. Seduta R0510-B: il flip al vertical blank (`r0510b-bench`)
 
 La sonda ha risposto (grazie): il tag blocca fino al vsync successivo, periodo
 19,995 ms, quindi il monitor è davvero a 50,0 Hz. L'immagine `r0510b-bench`
@@ -78,11 +68,9 @@ ricompila con `-DAMINDS_VSYNC_LEAD_US=400` aggiunto al `cmake -B` e rifai la
 seduta. Mi servono la cattura UART (basta una riga di stato ogni 5 s) e la
 tua lettura delle due scene.
 
-## 4. Sedute board rimaste (quando vuoi)
+## 3. Sedute board rimaste (quando vuoi)
 
 - **R0472** joystick: un gamepad USB sul Pico, i criteri nel documento
   della release — oppure abbandono.
 - **R-WB1** Workbench: il puntatore "busy" che resta su dopo
   scrittura-poi-lettura; cinque righe di stato con il puntatore su.
-
-## 5. `docs/adr/REFERENCE_SCOPE.md` — ratifica come guida, o sposta righe.
