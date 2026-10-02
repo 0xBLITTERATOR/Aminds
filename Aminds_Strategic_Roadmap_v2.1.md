@@ -54,7 +54,7 @@
   rewritten; Sections 1–6 and 10–11 stand. The withdrawn v1.6 draft and
   its three blind reviews are history; the facts those reviews established
   about the platform carry over unchanged and are cited where they bind.
-- **v2.1** — Proposed 2026-10-02 with Manifest v2.1, on Francesco's choice A2. The Scanline Skeleton's content and the Independent Components' list change: one bus process (68000, Copper, Blitter, Agnus arbitration, audio and disk DMA, CIAs) kept from the Reference; Denise, Paula's output, peripherals and presentation as the independent components; no cross-core wait; the SMP Substrate's go/no-go restated over the new dependency graph and the expected headroom stated honestly (of the order of 1.4–1.5× on the bus-bound titles). Milestone names and order unchanged.
+- **v2.1** — Proposed 2026-10-02 with Manifest v2.1, on Francesco's choice A2. The Scanline Skeleton's content and the Independent Components' list change: one bus process (68000, Copper, Blitter, Agnus arbitration, audio and disk DMA, CIAs) kept from the Reference; Denise, Paula's output, the HAL-side models and presentation as the independent processes; no cross-core wait; the SMP Substrate's go/no-go restated over the new dependency graph and the expected headroom stated in advance as an Amdahl estimate (about 1.4–1.5× on the bus-bound titles, from Denise's measured host share). Milestone names and order unchanged.
 
 ---
 
@@ -232,7 +232,7 @@ Perceptual Oracle ── rows exact except beside estimated events (none under v
 Scanline Skeleton ── the barrier, the bus process kept from the Reference, Denise one line behind, one core; Workbench passes the Oracle exactly
         │
         ▼
-Independent Components ── Denise, Paula's output, peripherals, presentation — one release each, one core
+Independent Components ── HAL-side models, presentation; Denise and Paula's output hardened as workers — one release each, one core
         │
         ▼
 SMP Substrate ── cores released, FPU/SIMD on, coherency, signalling; barrier cost measured — a GO/NO-GO
@@ -258,7 +258,7 @@ State of the Art ── fluid and correct on Aminds, on the board; capacity meas
 | **Frozen Reference** | Tag the cycle-exact machine, keep it buildable, run the acceptance set on it, export its golden output |
 | **Perceptual Oracle** | The comparison instrument — local event-bound rows, spectral audio, progress per stage — proved against builds it must fail |
 | **Scanline Skeleton** | The barrier, the bus process kept whole from the Reference, Denise one line behind, on one core; Workbench 1.3 boots and passes the Oracle exactly |
-| **Independent Components** | Denise, Paula's output, the peripherals and presentation made independent one at a time, each passing the Oracle |
+| **Independent Components** | The HAL-side models and presentation detached; Denise and Paula's output (detached by the Skeleton) hardened as worker candidates; each passing the Oracle |
 | **SMP Substrate** | Cores released, FPU/SIMD enabled, coherency and signalling; the barrier's cost measured — a go/no-go |
 | **Components on Cores** | The barrier across cores; the speedup measured in board units |
 | **SIMD Paths** | Integer NEON in Denise's composition and Paula's mix and filter |
@@ -293,7 +293,7 @@ Acceptance: *Workbench 1.3* boots and passes the Oracle **exactly** (ε = 0); a 
 
 ### Independent Components
 
-**One release per component, each made independent of the bus process between barriers, on one core**: Denise (if the Skeleton did not already finish detaching her — composition, sprites, collisions published one line behind); Paula's output (mix, filter, sink); the peripherals (drive mechanics, keyboard, mouse, serial, from published CIA and register state, one barrier behind); presentation. The 68000, the Copper and the Blitter are **not** in this list: they are the bus process (Manifest v2.1). The order is by risk to the Oracle, lowest first, decided at the milestone's own Gate 0.
+**One release per component, each made independent of the bus process between barriers, on one core.** The Scanline Skeleton detaches Denise and Paula's output (that is what its acceptance proves); this milestone detaches what remains and hardens all four as worker candidates: the **HAL-side models** (the keyboard model, the pointing model, the serial line's far end, disk-image I/O — from published CIA and register state, one barrier behind, exactly where the Reference's exporter already applies them); **presentation**; then, for Denise and Paula's output, the audit that each reads nothing but its record (Manifest §17.3 (a)–(d)) and the copy discipline that lets the record cross a core. The 68000, the Copper, the Blitter, the DMA engines, the drive, the serial port and the CIAs are **not** in this list: they are the bus process (Manifest v2.1). The order is by risk to the Oracle, lowest first, decided at the milestone's own Gate 0.
 
 Acceptance, per release: the acceptance set passes the Oracle; the component observes nothing outside Manifest §17.3's rule (a)–(d) — a structural check, not a test.
 
@@ -303,7 +303,7 @@ Acceptance, per release: the acceptance set passes the Oracle; the component obs
 
 **It cannot open without a source ruling from Francesco:** the two admitted host sources do not cover the firmware's core parking (which `boot.S` itself calls undocumented), `CPUECTLR_EL1.SMPEN` (the Cortex-A72 TRM) or the GIC (its own Arm manual). On his instruction, the project's earlier multi-core design document is **not** an input.
 
-Acceptance — **the go/no-go**: the **per-line critical path over the line's dependency graph** (Manifest v2.1 §17.3: bus process → Denise pipelined; Paula's output, the peripherals and presentation beside them), measured on this Cortex-A72 against the single-core line time. A barrier alone is expected to cost well under a microsecond on this cluster [I, unmeasured] and would decide nothing by itself; what decides is whether the longest chain — on the Reference's profiles the **bus process** (the 68000, the Copper, the Blitter at 11–16 points, the DMA engines and the per-clock dispatch: the larger part of the line) against Denise at 27.3 — plus synchronisation beats the serial line. **Stated in advance (v2.1):** because the bus process stays serial, the headroom is of the order of 1.4–1.5× on the bus-bound titles, what the Deterministic Temporal Parallelism research found could move; the go/no-go measures it. If it does not pay, the track stops here with an honest number.
+Acceptance — **the go/no-go**: the **per-line critical path over the line's dependency graph** (Manifest v2.1 §17.3: bus process → Denise pipelined; Paula's output, the peripherals and presentation beside them), measured on this Cortex-A72 against the single-core line time. A barrier alone is expected to cost well under a microsecond on this cluster [I, unmeasured] and would decide nothing by itself; what decides is whether the longest chain — on the Reference's profiles the **bus process** (the 68000, the Copper, the Blitter at 11–16 points, the DMA engines and the per-clock dispatch: the larger part of the line) against Denise at 27.3 — plus synchronisation beats the serial line. **Stated in advance (v2.1), as an estimate and not a measurement:** because the bus process stays serial, the headroom is bounded by Amdahl's law over the share that leaves it — Denise's host share measured at 26.4–32.5 % on the Reference's profiles (R0485/R0500 figures, host not board, as `docs/roadmap_v1_6_covering_note.md` reports them), audio output and presentation small — giving about 1/(1 − 0.27) ≈ 1.4× to 1/(1 − 0.33) ≈ 1.5× on the bus-bound titles. The Deterministic Temporal Parallelism research, which first mapped this, recommended against pursuing multicore execution (Gate B); the go/no-go measures whether the cores pay at all. If it does not pay, the track stops here with an honest number.
 
 ### Components on Cores
 
