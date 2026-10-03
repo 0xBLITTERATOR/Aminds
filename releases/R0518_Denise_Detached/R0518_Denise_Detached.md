@@ -1,0 +1,64 @@
+# R0518 — Scanline Skeleton, step 2: Denise detached onto the line record
+
+**OPENED 2026-10-03 at Gate 0.** Manifest v2.1 §17.3 (Denise composes line
+N during N+1 from the bus process's publications; her collision bits enter
+barrier N+1 under Erratum E1), ADR-0063 D1 (3), D2 (a)–(b), D4 (b)–(c);
+Roadmap v2.1 §9B *Scanline Skeleton* ("Denise detached, composing line N
+during N+1 from the publications"). Decision 4 of R0516's seven: **ADR-0066,
+Denise's process**, drafted by this release and taken through a blind
+Gate 2 before Gate 3.
+
+## What this release does
+
+1. **The line record** (ADR-0063 D2 (a)–(b)), stamped per colour clock: the
+   plane-1 landings with their six `bpl_dat` words, the sprite loads, every
+   `am_chipset_custom_write` to ADR-0054 D1's whitelist plus `BPL2DAT–BPL6DAT`
+   from the CPU, the Copper and sprite DMA, and reset — appended by the bus
+   process at the clock they happen (this also closes R-SK11: writes get a
+   stamp).
+2. **Denise's process**: `den_tick`'s composition — playfield, sprites,
+   priorities, collisions (ADR-0037, ADR-0038, R0429, ADR-0054's deferred
+   run) — executed over the record of line N during line N+1, from the
+   record alone (no live register, no live `bpl_dat`), delivering the line
+   to the display sink one line later than today and publishing the line's
+   **collision delta** with each bit's last-production clock.
+3. **The merge gains its first member** (ADR-0063 D4 (b)): Denise's delta
+   into `CLXDAT` at barrier N+1, bits older than a reset carried in the
+   records dropped, E1's partial clear kept.
+4. **Nothing else moves**: Paula's output, the HAL-side models, the hash's
+   field list stay as R0517 left them (the hash gains the record's digest
+   and excludes Denise's buffers, per ADR-0063 D2 (e)).
+
+## Gate 0 — what has to be established before the ADR is drafted
+
+- The complete list of what `den_tick` reads live today (`am_chipset.c`:
+  the `den_*` readers, `den_load`, `den_input_select`, `spr_sr_*`, the
+  collision LUTs) — R-SK1 of ADR-0063, fixed here against ADR-0054 D1's
+  whitelist, node by node.
+- How ADR-0054's deferred run (the pending run and its landing log) maps
+  onto a record consumed one line later: what the "first observation or
+  input change" trigger becomes when the only observer is the barrier.
+- The display sink's contract (ADR-0037 D5, C3: the borrowed line valid one
+  line time) under a one-line lag: `on_line` fires one line later; the
+  exporter's rows and the board's framebuffer path consume it unchanged.
+- The hash: Denise's buffers leave it (`den_*`, `spr_sr_*`, `spr_out`, the
+  LUTs), the record's digest enters.
+
+## Acceptance (Gate 4)
+
+ε = 0 kept: the three titles' F lines identical to golden; `oracle frames`
+and `progress --epsilon 0` PASS; two runs identical at every barrier;
+`CLXDAT` semantics under the delta rule covered by this release's own
+suite (collision produced at clock c of line N, read before and after
+barrier N+1, with and without a reset between); cost measured solo.
+
+## Gates
+
+| gate | state |
+|---|---|
+| 0 | **OPEN 2026-10-03** — the readers' list and the record's fields |
+| 1 | `specs/denise_process.md`; **ADR-0066** drafted |
+| 2 | blind Gate 2 of ADR-0066 (new architecture: escalated, as R0516's were); Francesco's ratification |
+| 3 | implementation |
+| 4 | acceptance above |
+| 5 | freeze |

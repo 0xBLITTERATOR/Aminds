@@ -503,12 +503,27 @@ static uint8_t storage_byte_read(const am_memory_t *memory, resolved_t r)
     return 0x00u;
 }
 
+/* R0517: the process-wide write tap (am_memory.h) */
+static void (*g_write_tap)(void *ctx, int kind, uint32_t offset, uint8_t value);
+static void *g_write_tap_ctx;
+
+void am_memory_set_write_tap(void (*tap)(void *ctx, int kind, uint32_t offset, uint8_t value), void *ctx)
+{
+    g_write_tap = tap;
+    g_write_tap_ctx = ctx;
+}
+
 static void storage_byte_write(am_memory_t *memory, resolved_t r, uint8_t value)
 {
     if (r.kind == AM_MEMORY_REGION_CHIP) {
         memory->chip[r.offset] = value;
     } else if (r.kind == AM_MEMORY_REGION_SLOW) {
         memory->slow[r.offset] = value;
+    } else {
+        return;
+    }
+    if (g_write_tap != NULL) {
+        g_write_tap(g_write_tap_ctx, (int)r.kind, r.offset, value);
     }
 }
 

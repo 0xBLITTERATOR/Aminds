@@ -2101,6 +2101,18 @@ target_link_libraries(refexport PRIVATE refexport_core)
 add_executable(test_refexport releases/R0508_Reference_Export/tests/host/test_refexport.c)
 target_link_libraries(test_refexport PRIVATE refexport_core)
 
+# R0517 (Scanline Skeleton step 1): the same exporter over the NEW machine
+# (src/machine), driving it by am_machine_line and writing the per-line
+# barrier hashes (--barriers, AMBAR1); the release's own suite.
+add_library(refexport_core_new STATIC tools/refexport/refexport.c)
+target_include_directories(refexport_core_new PUBLIC tools/refexport)
+target_link_libraries(refexport_core_new PUBLIC aminds_machine)
+target_compile_definitions(refexport_core_new PRIVATE RX_NEW_MACHINE=1)
+add_executable(refexport_new tools/refexport/refexport_main.c)
+target_link_libraries(refexport_new PRIVATE refexport_core_new)
+add_executable(test_line_loop releases/R0517_Line_Loop/tests/host/test_line_loop.c)
+target_link_libraries(test_line_loop PRIVATE refexport_core_new)
+
 # R0513 (Perceptual Oracle milestone): the Oracle, frames - a library and a
 # command line over AMROWS1 streams; and the exporter's DELIBERATELY BROKEN
 # BUILDS (RX_FAULT 1..4), each a separate target the Oracle must fail.
@@ -3100,6 +3112,7 @@ add_test(NAME blitter_nasty_unit COMMAND test_blitter_nasty_unit)
 add_test(NAME blitter_line_usec COMMAND test_blitter_line_usec)
 add_test(NAME copper_skip_instant COMMAND test_copper_skip_instant)
 add_test(NAME refexport COMMAND test_refexport)
+add_test(NAME line_loop COMMAND test_line_loop)
 add_test(NAME oracle_frames COMMAND test_oracle_frames)
 add_test(NAME oracle_audio COMMAND test_oracle_audio)
 add_test(NAME oracle_progress COMMAND test_oracle_progress)
@@ -3507,6 +3520,8 @@ add_custom_target(verify
     COMMAND $<TARGET_FILE:test_copper_skip_instant>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0508 reference exporter test suite..."
     COMMAND $<TARGET_FILE:test_refexport>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0517 line loop and barrier test suite - the new machine on step boundaries, the hash, two runs identical..."
+    COMMAND $<TARGET_FILE:test_line_loop>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0513 oracle frames test suite..."
     COMMAND $<TARGET_FILE:test_oracle_frames>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0514 oracle audio test suite..."

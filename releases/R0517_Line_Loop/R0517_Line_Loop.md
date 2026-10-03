@@ -1,6 +1,6 @@
 # R0517 — Scanline Skeleton, step 1: the line loop, the barrier and its hash
 
-**OPENED 2026-10-02 at Gate 0**, the first implementing release of the
+**FROZEN 2026-10-03** (opened 2026-10-02), the first implementing release of the
 Scanline Skeleton milestone under **Manifest v2.1** (ratified 2026-10-02)
 and **ADR-0063/0064/0065 revision 11** (ratified the same evening). Roadmap
 v2.1 §9B, *Scanline Skeleton*: *"the line clock around the Reference's bus
@@ -64,12 +64,12 @@ Paula, the HAL-side models, the board image's governor.
 
 | gate | state |
 |---|---|
-| 0 | **OPEN 2026-10-02** — this document |
-| 1 | specification: `specs/line_loop.md` (the loop's predicate on `am_timing_t`, the k-line case, the barrier order, the hash's field list, the exporter's `--barriers` format, the oracle `barriers` verdict) |
-| 2 | proven pattern on a ratified ADR: main session |
-| 3 | implementation |
-| 4 | acceptance above |
-| 5 | freeze |
+| 0 | **DONE 2026-10-02** — this document |
+| 1 | **DONE 2026-10-02** — `specs/line_loop.md`: the step and the line (index = cck / 227), the k-line case, the barrier's order with its two empty slots, the hash's field list (R0517's subset, the complete list R0521's), the taps and why they are process-wide, AMBAR1, `oracle barriers`, the acceptance, the cost |
+| 2 | **DONE 2026-10-02** — proven pattern on a ratified ADR (ADR-0063 D1/D4/D5 implemented as written; no new architecture): main session, no escalation |
+| 3 | **DONE 2026-10-02** — `am_machine_line`, `am_line_attach/detach`, `am_line_fnv1a64` and the barrier hash in `src/machine/am_machine.c` (`am_machine_t` unchanged: the board's size assertion holds); the process-wide write taps in `am_memory.c` (`storage_byte_write`, the one funnel) and `am_drive.c` (`decode_sector`); `refexport_new` (`RX_NEW_MACHINE`: the loop by `am_machine_line`, `--barriers`, the footer's `barriers N writes M`); `oracle barriers`; CMake targets `refexport_core_new`, `refexport_new`, `test_line_loop`, in verify. The release's suite `tests/host/test_line_loop.c`: **15/0** — T1 2,000 calls end at step boundaries past the line's last clock with the index advancing by `lines_ended`; T2 a nasty blit holding the bus makes one call end ≥ 2 lines with one barrier per line; T3 two machines running a writing 68000 for 600 lines give identical hash streams with the same (> 1,000) tapped writes; T4 one byte written from outside at line 300 changes the stream from that barrier on; T5 the new-machine exporter twice over 40 fields: manifests byte-identical, AMBAR1 identical, one barrier per line. Two test-authoring errors on the way, both the test's: the no-ROM 68000 fetched through the reset overlay's ROM window (unarbitrated) so T2 never waited — overlay cleared; T3 expected writes from a 68000 executing zeros — a two-instruction writing loop poked in |
+| 4 | **DONE 2026-10-02** — `tests/host/acceptance.sh`, record `docs/acceptance_2026-10-02.log`: **ε = 0 on all three titles** — the candidate manifests' F lines **identical** to the golden ones (12,800 / 12,000 / 6,000: frame hash, audio hash, samples, lines); Oracle `frames` PASS (every field exact, 0 admitted, 0 failed) and `progress --epsilon 0` PASS (every stage drift +0; Workbench quiescence OK) against a Reference run of the same build; **two candidate runs identical at every barrier**: 3,993,600 / 3,744,735 / 1,872,000 barriers (`oracle barriers`); tapped byte writes 155.8 M / 173.3 M / 13.7 M. Cost, measured solo (ADR-0063 Consequences): Capricorn One, 12,000 fields, the Reference's exporter then the new machine's, one at a time on the same host — **49.02 s against 50.16 s host time, +2.3 %** (`docs/cost_capricorn_*_solo.txt`; ratio 20.4 % → 20.9 % of real time); the acceptance log's larger gap (its candidate ran beside two other exporters on four cores while the golden profile was taken alone) is a confound, not the cost |
+| 5 | **FROZEN 2026-10-03** — `verify` (Debug, the standing suite plus `test_line_loop`): **29,742 `[PASS]`, 0 `[FAIL]`** (`docs/verify_2026-10-03.log`); the Reference guard untouched; the board's `sizeof(am_machine_t)` assertion holds (no machine structure changed). Residuals: **R-SK10** the hash's field list is R0517's subset until R0521 completes it (ADR-0063 D2 (e)); **R-SK11** writes inside a multi-line step are attributed to the first barrier until R0518's per-clock record; **R-SK12** the write taps are process-wide, to move into the structs when the board image's size assertion is revised by the first board release of the Skeleton |
 
 ## What follows
 

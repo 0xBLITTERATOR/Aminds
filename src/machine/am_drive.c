@@ -332,6 +332,16 @@ static int span_inside_run(const am_drive_t *drive, uint32_t start, uint32_t cou
  * write" byte, which node015B says changes at every rewrite of the
  * track and which an ADF has nowhere to hold.
  */
+/* R0517: the process-wide medium write tap (am_drive.h) */
+static void (*g_drive_tap)(void *ctx, uint32_t medium_offset, const uint8_t *bytes, uint32_t len);
+static void *g_drive_tap_ctx;
+
+void am_drive_set_write_tap(void (*tap)(void *ctx, uint32_t medium_offset, const uint8_t *bytes, uint32_t len), void *ctx)
+{
+    g_drive_tap = tap;
+    g_drive_tap_ctx = ctx;
+}
+
 static int decode_sector(am_drive_t *drive, uint32_t sync, int *out_valid)
 {
     uint32_t info;
@@ -389,6 +399,9 @@ static int decode_sector(am_drive_t *drive, uint32_t sync, int *out_valid)
                 changed = 1;
             }
         }
+    }
+    if (changed && g_drive_tap != NULL) {
+        g_drive_tap(g_drive_tap_ctx, medium_offset(drive->trk_cyl, drive->trk_side, sector), dst, 512u);
     }
     return changed;
 }

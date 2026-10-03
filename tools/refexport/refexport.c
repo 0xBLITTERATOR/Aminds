@@ -87,6 +87,10 @@ typedef struct {
     int      field_done;           /* set by on_frame                       */
     FILE    *audio;
     FILE    *rows_f;               /* R0513: AMROWS1 stream                 */
+#ifdef RX_NEW_MACHINE
+    FILE    *barriers_f;           /* R0517: AMBAR1 stream                  */
+    am_line_t line;                /* R0517: the line loop's state          */
+#endif
     uint64_t row_hash[320];        /* this field's per-row hashes           */
     uint32_t fault_line_skip;      /* RX_FAULT drop_line: lines skipped     */
     FILE    *out;
@@ -139,6 +143,17 @@ static void on_line(void *ctx, const am_display_line_t *l)
     if (vpos < 314u) { unsigned n = units > 912u ? 912u : units; memcpy(s->rows[vpos], col, n * sizeof(uint16_t)); s->row_units[vpos] = (uint16_t)n; }
 }
 static void on_frame(void *ctx) { ((rx_state_t *)ctx)->field_done = 1; }
+#ifdef RX_NEW_MACHINE
+static void on_barrier(void *ctx, uint32_t frame, uint16_t vpos, uint64_t line_index, uint64_t hash)
+{
+    rx_state_t *s = (rx_state_t *)ctx;
+    if (s->barriers_f) {
+        unsigned char b[24]; uint16_t z = 0;
+        memcpy(b, &frame, 4); memcpy(b + 4, &vpos, 2); memcpy(b + 6, &z, 2); memcpy(b + 8, &line_index, 8); memcpy(b + 16, &hash, 8);
+        fwrite(b, 1, 24, s->barriers_f);
+    }
+}
+#endif
 static void on_sample_raw(void *ctx, int16_t left, int16_t right);
 static void on_sample(void *ctx, int16_t left, int16_t right)
 {
@@ -257,6 +272,16 @@ int rx_run(const rx_options_t *opt, FILE *out, FILE *log)
     ds.on_line = on_line; ds.on_frame = on_frame; ds.ctx = s; (void)am_machine_attach_display_sink(&s->m, &ds);
     as.on_sample = on_sample; as.ctx = s; (void)am_machine_attach_audio_sink(&s->m, &as);
     if (opt->rows_path) { s->rows_f = fopen(opt->rows_path, "wb"); if (s->rows_f) fwrite("AMROWS1\0", 1, 8, s->rows_f); }
+#ifdef RX_NEW_MACHINE
+    /* R0517: the barrier's hash per line - AMBAR1: 8-byte magic, then records
+     * of (u32 frame, u16 vpos, u16 zero, u64 line_index, u64 hash). */
+    memset(&s->line, 0, sizeof s->line);
+    s->line.on_barrier = on_barrier; s->line.on_barrier_ctx = s;
+    if (opt->barriers_path) { s->barriers_f = fopen(opt->barriers_path, "wb"); if (s->barriers_f) fwrite("AMBAR1\0\0", 1, 8, s->barriers_f); }
+    if (am_line_attach(&s->m, &s->line) != AM_OK) return 3;
+#else
+    if (opt->barriers_path) { if (log) fprintf(log, "barriers: only the new-machine exporter (refexport_new) writes them\n"); return 2; }
+#endif
     if (opt->audio_path) { s->audio = fopen(opt->audio_path, "wb"); if (!s->audio && log) fprintf(log, "audio: cannot write %s\n", opt->audio_path); }
 
     fprintf(out, "# aminds refexport v1\n");
@@ -279,7 +304,16 @@ int rx_run(const rx_options_t *opt, FILE *out, FILE *log)
             next_ev++;
         }
         if (next_ev < nev && events[next_ev].frame < s->field) { fprintf(out, "E %u - - SKIPPED-late\n", (unsigned)events[next_ev].frame); next_ev++; continue; }
+#ifdef RX_NEW_MACHINE
+        /* R0517: one line per iteration - am_machine_step until the beam has
+         * passed the line's last clock; the barriers (k of them when one step
+         * spans k line ends) run inside. The input predicate above is the
+         * same: an event is applied at the first step boundary at or after
+         * its line's start, which is the barrier of the line before. */
+        if (am_machine_line(&s->m, &s->line) != AM_OK) { fprintf(out, "ERROR machine line failed at field %u\n", (unsigned)s->field); break; }
+#else
         if (am_machine_step(&s->m) != AM_OK) { fprintf(out, "ERROR machine step failed at field %u\n", (unsigned)s->field); break; }
+#endif
         if (s->field_done) {
             int same; char line[256];
             s->field_done = 0;
@@ -319,6 +353,11 @@ int rx_run(const rx_options_t *opt, FILE *out, FILE *log)
     }
     free(st_sum); free(st_max); free(st_n);
     if (s->rows_f) fclose(s->rows_f);
+#ifdef RX_NEW_MACHINE
+    if (s->barriers_f) fclose(s->barriers_f);
+    (void)am_line_detach(&s->m, &s->line);
+    fprintf(out, "barriers %llu writes %llu\n", (unsigned long long)s->line.barriers, (unsigned long long)s->line.writes);
+#endif
     if (s->audio) fclose(s->audio);
     (void)am_machine_detach_audio_sink(&s->m); (void)am_machine_detach_display_sink(&s->m);
     free(events); free(stage_hash);

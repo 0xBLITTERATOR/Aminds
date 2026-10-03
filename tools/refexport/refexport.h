@@ -45,7 +45,8 @@ typedef struct {
     uint32_t    fields;         /* how many fields to run                   */
     const char *machine_commit; /* recorded in the header, free text        */
     const char *profile_path;   /* R0512: host time per field, per stage    */
-    const char *rows_path;      /* R0513: per-field row hashes (AMROWS1)    */
+    const char *rows_path;
+    const char *barriers_path; /* R0517: AMBAR1 per-line barrier hashes (RX_NEW_MACHINE builds only) */      /* R0513: per-field row hashes (AMROWS1)    */
 } rx_options_t;
 
 /* Parses one script line into *ev. Returns 1 on an event, 0 on a blank or

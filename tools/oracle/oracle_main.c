@@ -1,9 +1,26 @@
 /* oracle_main.c - command line (R0513): oracle frames --ref ROWS --new ROWS [--events FILE] [--drift N] [--fields N] */
 #include "oracle.h"
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 int main(int argc, char **argv) {
     const char *ref = NULL, *neu = NULL, *ev = NULL; int32_t drift = 0; uint32_t fields = 0xFFFFFFFFu; int i; ao_frames_report_t rep;
+    if (argc >= 2 && !strcmp(argv[1], "barriers")) {
+        /* R0517 (ADR-0063 D5): two AMBAR1 streams, identical at every barrier or
+         * the first difference named. Exit 0 = identical, 1 = differ, 2 = usage/IO. */
+        const char *ap = NULL, *bp = NULL; FILE *fa, *fb; unsigned char ra[24], rb[24], ha[8], hb[8]; unsigned long long n = 0;
+        for (i = 2; i < argc; i++) { const char *a = argv[i]; const char *v = (i + 1 < argc) ? argv[i + 1] : NULL;
+            if (!strcmp(a, "--a") && v) ap = v; else if (!strcmp(a, "--b") && v) bp = v; else { fprintf(stderr, "oracle barriers: bad argument %s\n", a); return 2; } i++; }
+        if (!ap || !bp) { fprintf(stderr, "usage: oracle barriers --a AMBAR1 --b AMBAR1\n"); return 2; }
+        fa = fopen(ap, "rb"); fb = fopen(bp, "rb"); if (!fa || !fb) { fprintf(stderr, "oracle barriers: cannot open\n"); return 2; }
+        if (fread(ha, 1, 8, fa) != 8 || fread(hb, 1, 8, fb) != 8 || memcmp(ha, "AMBAR1\0\0", 8) || memcmp(hb, "AMBAR1\0\0", 8)) { fprintf(stderr, "oracle barriers: not AMBAR1\n"); return 2; }
+        for (;;) { size_t na = fread(ra, 1, 24, fa), nb = fread(rb, 1, 24, fb);
+            if (na == 0 && nb == 0) { printf("BARRIERS PASS identical at %llu barriers\n", n); return 0; }
+            if (na != 24 || nb != 24) { printf("BARRIERS FAIL streams differ in length after %llu barriers\n", n); return 1; }
+            if (memcmp(ra, rb, 24) != 0) { uint32_t fr; uint16_t vp; uint64_t li, xa, xb; memcpy(&fr, ra, 4); memcpy(&vp, ra + 4, 2); memcpy(&li, ra + 8, 8); memcpy(&xa, ra + 16, 8); memcpy(&xb, rb + 16, 8);
+                printf("BARRIERS FAIL first difference at barrier %llu: frame %u vpos %u line %llu hash %016llx vs %016llx\n", n, (unsigned)fr, (unsigned)vp, (unsigned long long)li, (unsigned long long)xa, (unsigned long long)xb); return 1; }
+            n++; }
+    }
     if (argc >= 2 && !strcmp(argv[1], "progress")) {
         const char *mp = NULL, *rr = NULL, *nr = NULL, *evp = NULL; double eps = 0.0; uint32_t q = 0; ao_progress_report_t pr;
         for (i = 2; i < argc; i++) { const char *a = argv[i]; const char *v = (i + 1 < argc) ? argv[i + 1] : NULL;

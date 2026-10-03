@@ -3,7 +3,7 @@
 #include <stdlib.h>
 #include <string.h>
 static void usage(void) {
-    fprintf(stderr, "usage: refexport --rom ROM [--adf ADF] --fields N [--title T] [--script S] [--stages F]\n"
+    fprintf(stderr, "usage: refexport --rom ROM [--adf ADF] --fields N [--title T] [--script S] [--stages F] [--barriers F (new machine only)]\n"
                     "                 [--frames DIR --every N] [--audio FILE] [--commit HASH] [--out MANIFEST] [--profile FILE] [--rows FILE]\n"); }
 int main(int argc, char **argv) {
     rx_options_t o; FILE *out = stdout; int i; const char *outp = NULL; memset(&o, 0, sizeof o);
@@ -14,7 +14,7 @@ int main(int argc, char **argv) {
         else if (!strcmp(a, "--script") && v) o.script_path = v; else if (!strcmp(a, "--stages") && v) o.stages_path = v;
         else if (!strcmp(a, "--frames") && v) o.frames_dir = v; else if (!strcmp(a, "--every") && v) o.frames_every = (unsigned)strtoul(v, 0, 10);
         else if (!strcmp(a, "--audio") && v) o.audio_path = v; else if (!strcmp(a, "--commit") && v) o.machine_commit = v;
-        else if (!strcmp(a, "--out") && v) outp = v; else if (!strcmp(a, "--profile") && v) o.profile_path = v; else if (!strcmp(a, "--rows") && v) o.rows_path = v; else { usage(); return 2; }
+        else if (!strcmp(a, "--out") && v) outp = v; else if (!strcmp(a, "--profile") && v) o.profile_path = v; else if (!strcmp(a, "--rows") && v) o.rows_path = v; else if (!strcmp(a, "--barriers") && v) o.barriers_path = v; else { usage(); return 2; }
         i++;
     }
     if (o.fields == 0) { usage(); return 2; }

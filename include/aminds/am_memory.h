@@ -307,6 +307,15 @@ typedef struct am_memory {
 } am_memory_t;
 
 /*
+ * R0517 (ADR-0063 D2 (e), D5): THE WRITE TAP - one process-wide observer of
+ * every chip- and slow-RAM byte store, installed by am_line_attach for the
+ * barrier's hash. `kind` is the am_memory_region_kind_t value (chip or slow),
+ * `offset` the byte offset within that array. NULL removes it. Process-wide,
+ * not a field: the board image asserts sizeof(am_machine_t).
+ */
+void am_memory_set_write_tap(void (*tap)(void *ctx, int kind, uint32_t offset, uint8_t value), void *ctx);
+
+/*
  * Initializes memory to a deterministic default state (all storage
  * bytes 0, no bus attached, no ROM image loaded, overlay OFF - the
  * overlay belongs to RESET, not to construction; see am_memory_reset).

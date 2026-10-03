@@ -1,0 +1,15 @@
+# aminds refexport host profile v1 - host microseconds per field (a PAL field is 20,000 us of Amiga time)
+title capricorn_one
+machine -
+fields 12000
+columns P stage first_field fields mean_us max_us ratio_percent
+P (before-first-anchor) 0 200 3285 4276 16.4
+P title_light 200 100 2908 3307 14.5
+P dark 300 700 3095 7755 15.5
+P picture 1000 1200 4164 6797 20.8
+P light_scene 2200 1300 3731 6494 18.7
+P light_scene_end 3500 5500 4064 10040 20.3
+P first_red_scene 9000 2400 4635 5776 23.2
+P second_red_scene 11400 500 4343 4939 21.7
+P end 11900 100 4154 4691 20.8
+TOTAL fields 12000 host_s 49.02 amiga_s 240.00 ratio_percent 20.4

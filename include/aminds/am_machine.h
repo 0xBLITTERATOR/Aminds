@@ -352,6 +352,60 @@ am_status_t am_machine_reset(am_machine_t *machine);
 am_status_t am_machine_step(am_machine_t *machine);
 
 /*
+ * R0517 (Manifest v2.1 §17.3; ADR-0063 D1, D4, D5; ADR-0064 D3) - THE LINE
+ * LOOP AND ITS BARRIER, around am_machine_step and changing nothing inside it.
+ *
+ * am_machine_line calls am_machine_step until the beam has passed the current
+ * line's last colour clock, and returns at that STEP boundary (a step is one
+ * instruction, one interrupt entry, or one colour clock while STOPped - the
+ * three clauses am_machine_step documents above). Lines are 227 colour clocks
+ * on the PAL reference machine (ADR-0040: long/short FRAMES differ in line
+ * count, never in line length), so the line index is cck / 227 and a step
+ * that spans k line ends returns lines_ended = k; the caller's k barriers run
+ * at that one boundary, in line order (ADR-0063 D1 (1)).
+ *
+ * THE BARRIER (D4, D5) in this release is the hash: FNV-1a 64 over the line's
+ * chip- and slow-RAM write stream and the medium's write stream (the bus
+ * process is the only writer of all three - R0517 taps them), the timing, the
+ * 68000's registers and the chipset's and drive's scalar state named in
+ * specs/line_loop.md. R0521 (ADR-0069) completes the field list; R0518 adds
+ * the line record and Denise's deltas; R0520 the HAL-side models' steps. Here
+ * the merge that remains is EMPTY and the order of the barrier is the code's.
+ *
+ * The state lives in the CALLER's am_line_t, not in am_machine_t: the board
+ * image asserts sizeof(am_machine_t) (main.c), and this release changes no
+ * machine structure. The write taps are process-wide (one machine per
+ * process on the host and on the board); am_line_attach installs them,
+ * am_line_detach removes them.
+ *
+ * A write made inside a step that spans several lines cannot be attributed
+ * to one of them without the per-clock stamp R0518's record brings; R0517
+ * folds the whole step's stream into the FIRST of the k barriers. Both runs
+ * of a determinism check fold identically, so the check holds; the
+ * attribution is R0518's.
+ */
+typedef struct am_line {
+    uint64_t line_index;    /* cck / 227 of the line whose barrier ran last */
+    uint64_t stream_hash;   /* FNV-1a over the writes since the last barrier  */
+    uint64_t barrier_hash;  /* the last barrier's hash                        */
+    uint32_t lines_ended;   /* lines ended by the last am_machine_line call   */
+    uint32_t steps;         /* steps the last call took                       */
+    uint64_t barriers;      /* barriers run since attach                      */
+    uint64_t writes;        /* chip/slow byte writes tapped since attach      */
+    void (*on_barrier)(void *ctx, uint32_t frame, uint16_t vpos,
+                       uint64_t line_index, uint64_t hash);
+    void *on_barrier_ctx;
+} am_line_t;
+
+#define AM_LINE_CCK 227u
+#define AM_LINE_FNV_INIT 0xcbf29ce484222325ull
+
+uint64_t am_line_fnv1a64(uint64_t h, const void *p, size_t n);
+am_status_t am_line_attach(am_machine_t *machine, am_line_t *line);
+am_status_t am_line_detach(am_machine_t *machine, am_line_t *line);
+am_status_t am_machine_line(am_machine_t *machine, am_line_t *line);
+
+/*
  * Marks the machine as shut down. Symmetric with am_machine_init.
  * After this call, the machine must be reinitialized before further use.
  */

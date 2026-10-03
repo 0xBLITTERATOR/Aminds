@@ -752,3 +752,137 @@ am_status_t am_machine_disk_writes_quiet(const am_machine_t *machine,
     return am_drive_writes_quiet(&machine->drive, pending, out_quiet,
                                  out_last_write_cck, out_generation);
 }
+
+
+/* ------------------------------------------------------------------------
+ * R0517 - the line loop and its barrier (am_machine.h: the contract).
+ * ------------------------------------------------------------------------ */
+
+uint64_t am_line_fnv1a64(uint64_t h, const void *p, size_t n)
+{
+    const uint8_t *b = (const uint8_t *)p;
+    size_t i;
+    for (i = 0; i < n; i++) {
+        h ^= b[i];
+        h *= 0x100000001b3ull;
+    }
+    return h;
+}
+
+static am_line_t *g_line_attached;   /* process-wide, like the taps it owns */
+
+static void line_mem_tap(void *ctx, int kind, uint32_t offset, uint8_t value)
+{
+    am_line_t *line = (am_line_t *)ctx;
+    uint8_t rec[6];
+    rec[0] = (uint8_t)kind;
+    rec[1] = (uint8_t)(offset >> 16); rec[2] = (uint8_t)(offset >> 8); rec[3] = (uint8_t)offset;
+    rec[4] = value; rec[5] = 0u;
+    line->stream_hash = am_line_fnv1a64(line->stream_hash, rec, sizeof rec);
+    line->writes++;
+}
+
+static void line_drive_tap(void *ctx, uint32_t medium_offset, const uint8_t *bytes, uint32_t len)
+{
+    am_line_t *line = (am_line_t *)ctx;
+    uint8_t rec[5];
+    rec[0] = 0xD5u;
+    rec[1] = (uint8_t)(medium_offset >> 24); rec[2] = (uint8_t)(medium_offset >> 16);
+    rec[3] = (uint8_t)(medium_offset >> 8); rec[4] = (uint8_t)medium_offset;
+    line->stream_hash = am_line_fnv1a64(line->stream_hash, rec, sizeof rec);
+    line->stream_hash = am_line_fnv1a64(line->stream_hash, bytes, len);
+}
+
+am_status_t am_line_attach(am_machine_t *machine, am_line_t *line)
+{
+    if (machine == NULL || line == NULL) {
+        return AM_ERROR_INVALID_ARGUMENT;
+    }
+    if (!machine->initialized) {
+        return AM_ERROR_NOT_INITIALIZED;
+    }
+    line->line_index = machine->timing.cck / AM_LINE_CCK;
+    line->stream_hash = AM_LINE_FNV_INIT;
+    line->barrier_hash = AM_LINE_FNV_INIT;
+    line->lines_ended = 0u;
+    line->steps = 0u;
+    line->barriers = 0u;
+    line->writes = 0u;
+    g_line_attached = line;
+    am_memory_set_write_tap(line_mem_tap, line);
+    am_drive_set_write_tap(line_drive_tap, line);
+    return AM_OK;
+}
+
+am_status_t am_line_detach(am_machine_t *machine, am_line_t *line)
+{
+    (void)machine;
+    if (line == NULL || g_line_attached != line) {
+        return AM_ERROR_INVALID_ARGUMENT;
+    }
+    am_memory_set_write_tap(NULL, NULL);
+    am_drive_set_write_tap(NULL, NULL);
+    g_line_attached = NULL;
+    return AM_OK;
+}
+
+/*
+ * The barrier's hash for one ended line (specs/line_loop.md, "the hash"):
+ * the line index, the write stream since the previous barrier, the timing,
+ * the 68000's registers, the chipset's and the drive's scalars. Fields are
+ * hashed BY NAME, never as struct bytes, so no padding enters the hash.
+ */
+static void line_barrier(am_machine_t *m, am_line_t *line, uint64_t line_index)
+{
+    uint64_t h = AM_LINE_FNV_INIT;
+    const am_cpu_t *c = &m->cpu;
+    const am_chipset_t *cs = &m->chipset;
+    const am_drive_t *d = &m->drive;
+    uint32_t stopped = (uint32_t)c->stopped, reset_line = (uint32_t)c->reset_line;
+    uint32_t blt_busy = (uint32_t)cs->blt_busy;
+    uint32_t drive_scalars = ((uint32_t)d->cyl << 24) | ((uint32_t)d->side << 16) | ((uint32_t)d->motor << 8) | (uint32_t)d->trk_dirty;
+
+#define LH(x) h = am_line_fnv1a64(h, &(x), sizeof (x))
+    LH(line_index);
+    LH(line->stream_hash);
+    LH(m->timing.cck); LH(m->timing.hpos); LH(m->timing.vpos); LH(m->timing.frame);
+    LH(c->d); LH(c->a); LH(c->usp); LH(c->ssp); LH(c->pc); LH(c->sr); LH(stopped); LH(reset_line);
+    LH(cs->intena); LH(cs->intreq); LH(cs->dmacon); LH(cs->cop_pc); LH(blt_busy);
+    LH(drive_scalars);
+#undef LH
+    line->barrier_hash = h;
+    line->stream_hash = AM_LINE_FNV_INIT;
+    line->barriers++;
+    line->line_index = line_index;
+    if (line->on_barrier != NULL) {
+        line->on_barrier(line->on_barrier_ctx, m->timing.frame, m->timing.vpos, line_index, h);
+    }
+}
+
+am_status_t am_machine_line(am_machine_t *machine, am_line_t *line)
+{
+    uint64_t start_index, now_index, k;
+    uint32_t steps = 0u;
+
+    if (machine == NULL || line == NULL) {
+        return AM_ERROR_INVALID_ARGUMENT;
+    }
+    if (!machine->initialized) {
+        return AM_ERROR_NOT_INITIALIZED;
+    }
+    start_index = machine->timing.cck / AM_LINE_CCK;
+    do {
+        am_status_t st = am_machine_step(machine);
+        if (st != AM_OK) {
+            return st;
+        }
+        steps++;
+        now_index = machine->timing.cck / AM_LINE_CCK;
+    } while (now_index == start_index);
+    line->steps = steps;
+    line->lines_ended = (uint32_t)(now_index - start_index);
+    for (k = start_index; k < now_index; k++) {
+        line_barrier(machine, line, k);
+    }
+    return AM_OK;
+}

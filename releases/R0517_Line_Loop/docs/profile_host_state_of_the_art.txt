@@ -1,0 +1,16 @@
+# aminds refexport host profile v1 - host microseconds per field (a PAL field is 20,000 us of Amiga time)
+title state_of_the_art
+machine -
+fields 12800
+columns P stage first_field fields mean_us max_us ratio_percent
+P (before-first-anchor) 0 1580 4593 12397 23.0
+P loader_text_screens 1580 276 4331 4629 21.7
+P spaceballs_dragon 1856 366 4080 4501 20.4
+P dragon_faded_black 2222 166 4249 5944 21.2
+P first_dancer_scene 2388 1112 4929 6458 24.6
+P pastel_scenes 3500 4260 5193 7949 26.0
+P part_04C000 7760 1910 5198 8080 26.0
+P part_04F000 9670 1390 5012 9698 25.1
+P final_part_040000 11060 1710 4671 7154 23.4
+P end_page 12770 30 3888 4307 19.4
+TOTAL fields 12800 host_s 63.25 amiga_s 256.00 ratio_percent 24.7

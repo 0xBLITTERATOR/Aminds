@@ -270,6 +270,11 @@ typedef struct am_drive {
     uint64_t next_boundary_cck;
 } am_drive_t;
 
+/* R0517 (ADR-0063 D2 (e)): the medium's write tap - called once per sector the
+ * drive writes back into the medium, with the medium offset and the 512 bytes
+ * as written. Process-wide, like am_memory's. NULL removes it. */
+void am_drive_set_write_tap(void (*tap)(void *ctx, uint32_t medium_offset, const uint8_t *bytes, uint32_t len), void *ctx);
+
 /* ------------------------------------------------------------------ *
  * THE ENTRIES
  * ------------------------------------------------------------------ */

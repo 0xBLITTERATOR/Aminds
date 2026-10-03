@@ -9,7 +9,8 @@ sedute facoltative.
 
 Manifest v2.1, Roadmap v2.1 e ADR-0063/0064/0065 rev. 11 sono in vigore;
 R0510-B parcheggiata fino a *Components on Cores* per tua scelta. La prima
-release implementativa dello Skeleton è aperta (R0517). Nessuna decisione
+release implementativa dello Skeleton (R0517, loop di linea e barriera) è
+congelata il 2026-10-03; R0518 (Denise staccata) è aperta. Nessuna decisione
 aperta oggi.
 
 ## 2. R0510-B: seduta negativa, ritirata — immagine da usare d'ora in poi: `r0510c-bench`
