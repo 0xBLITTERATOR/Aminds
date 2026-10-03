@@ -1,6 +1,6 @@
 # ADR-0063 — The scanline barrier and the line loop: the bus process, its consumers, and the merge that remains
 
-- **Status:** **RATIFIED by Francesco 2026-10-02** (revision 11, with Manifest v2.1 and Roadmap v2.1); **amended by ADR-0066 (R0518, ratified 2026-10-03)** at D1 (1)–(3), D2 (b), D2 (e), D4 (b)–(c), D5 — each clause carries its inline note — Scanline Skeleton milestone, R0516 Gate 0, decision 1 of 7. Ten blind Gate 2 reviews preceded ratification; their history is in `releases/R0516_Skeleton_Gate0/docs/adr_history.md`, not here. Implements Manifest v2.1 §17.2–17.3.
+- **Status:** **RATIFIED by Francesco 2026-10-02** (revision 11, with Manifest v2.1 and Roadmap v2.1); **amended by ADR-0066 (R0518, ratified 2026-10-03)** at D1 (1)–(3), D2 (b), D2 (e), D4 (b)–(c), D5 — each clause carries its inline note — Scanline Skeleton milestone, R0516 Gate 0, decision 1 of 7. Ten blind Gate 2 reviews preceded ratification; their history is in `releases/R0516_Skeleton_Gate0/docs/adr_history.md`, not here. Implements Manifest v2.1 §17.2–17.3.  **Amended by ADR-0067 (R0519, ratified 2026-10-03)** in the clauses that carry its inline note.
 - **Scope:** the new machine in `src/machine`. The Frozen Reference
   (`reference/`) and its per-slot ADRs are not touched; its bus loop is
   **copied**, not rewritten, into the bus process.
@@ -32,6 +32,8 @@ error bound.
 ## Decisions
 
 ### D1 — The line loop
+
+> **[Amendment by ADR-0067 (R0519), RATIFIED by Francesco 2026-10-03.]** (2) "Two things are removed from the loop and nothing is added" → the bus also delivers produced samples at the end of every step on the host; "the audio sink's per-sample call, which moves to Paula's output process" → the sample's computation moves to Paula's output, the sink call stays in the bus; **citation correction**: "the audio DMA request engine (ADR-0029, its delivery ADR-0056)" → "(ADR-0029)", ADR-0056 being the Pi 4's PWM delivery. (4) "the Reference's arithmetic, one line behind" → by the end of the tap's step on the single-threaded schedules, Paula reading entries of the open record there (ADR-0067 D3 clause (b), ratified as the Skeleton's reading of §17.3 on one thread); on cores at most one line behind, its timing C-0067-CORES.
 
 > **[Amendment by ADR-0066 (R0518), RATIFIED by Francesco 2026-10-03.]** (1) Denise replays each line at its close inside the step; a boundary waits for the replays up to S+k−2 and its first barrier merges their fold, the others merge nothing. (3) Denise works from record N−1, closed at the line's close; the **bus** delivers the rows (ADR-0066 D2–D3).
 
@@ -90,6 +92,8 @@ remains is applied, the state is hashed (D5), and the next line starts.
 
 ### D2 — What the bus process publishes, and in what form
 
+> **[Amendment by ADR-0067 (R0519), RATIFIED by Francesco 2026-10-03.]** (c) "`am_chipset_reset` zeroes the filter state" → the bus process appends a RESET entry where the machine calls `am_chipset_reset`, and Paula's processing of it zeroes the filter. (e) the hashed state also excepts the sample ring's read index and the delivering flag, and includes Paula's digest after Denise's (ADR-0067 D4).
+
 > **[Amendment by ADR-0066 (R0518), RATIFIED by Francesco 2026-10-03.]** (b) "with its colour clock and source" → the phase by position (ENGINE / CPU) and the reset kind; `BPL2DAT–BPL6DAT` are received through the six words every `BPL1DAT` entry and landing carries, with no separate entries. (e) `bplcon1/2`, `clxcon`, `spr_data/datb/armed` and the colours leave the hashed bus state (they live only in `am_denise_t`); the record's digest and the post-filter collision mask enter (ADR-0066 D1, D6).
 
 A **line record**, append-only during the line and read-only after the
@@ -115,6 +119,8 @@ and there is one.
 
 ### D4 — The barrier and the merge that remains
 
+> **[Amendment by ADR-0067 (R0519), RATIFIED by Francesco 2026-10-03.]** (c) for Paula's entries, as for Denise's, a machine reset is appended to the record open at the reset, before the timing rewinds, and closes it (ADR-0067 D2).
+
 > **[Amendment by ADR-0066 (R0518), RATIFIED by Francesco 2026-10-03.]** (b) each bit carries the order key `(serial, hpos, phase)`; the reset window is the last reset the bus process executed up to the boundary, whichever record holds it; the per-line deltas fold into ADR-0066 D4's two accumulators and the boundary's first barrier merges the post-filter mask. (c) for Denise's record a barrier reset is stamped at the boundary's own clock, CPU phase, after the entries the line holds (Paula's output's stamp stays ADR-0067's).
 
 **(a)** Every process publishes its record (D2) and its line-end state.
@@ -124,6 +130,8 @@ process) cleared only the bits it returned, so bits Denise publishes
 afterwards survive to the next read; **the HAL-side models' machine-facing steps** (D1 (5)) against the bus process's live state, in the exporter's order; **the input script's events** due at this point (keyboard, mouse, joystick, disk insert/eject), with the exporter's own predicate. **(c)** §17.3 orders these after the bus process's own line (already in the hardware's internal order) and among themselves as Denise, then the HAL-side models' steps; Denise's bits and the models' steps touch disjoint state — except the board's /KBRST machine reset, which zeroes `CLXDAT`: Denise first, then the reset, is the Reference's order, and a reset executed at the barrier is stamped at the head of the next line's record for Denise and Paula's output — so, that case aside, their mutual order is immaterial and fixed only for the hash. **(d)** The result is the image of this barrier. The merge is a deterministic function of the publications and of the bus process's state at the barrier.
 
 ### D5 — What a process may observe within the line; determinism checked
+
+> **[Amendment by ADR-0067 (R0519), RATIFIED by Francesco 2026-10-03.]** "§17.3's four" → for Paula's output on the single-threaded schedules, also the entries already appended to the open record, admitted by equivalence (ADR-0067 D3 clause (b)); the barrier hash includes Paula's digest (ADR-0067 D4).
 
 > **[Amendment by ADR-0066 (R0518), RATIFIED by Francesco 2026-10-03.]** "a debug build asserts no other read" is met structurally for Denise's process: the replay's functions reach only `am_denise_t` and the record (ADR-0066 D6).
 
@@ -177,6 +185,8 @@ re-derived.
 
 ## Consequences
 
+> **[Amendment by ADR-0067 (R0519), RATIFIED by Francesco 2026-10-03.]** "`den_tick`'s composition and the audio sink become processes" → `den_tick`'s composition and the audio output stage become processes; the sink call stays in the bus (ADR-0067 D3).
+
 - The new machine's spine is the Reference's instruction step and grant
   loop wrapped in a line loop on step boundaries (D1); `den_tick`'s composition and the audio sink become processes
   fed by the line record. R0516's sizing is restated in its release
@@ -201,4 +211,5 @@ re-derived.
 - **R-SK2** `CLXDAT` late by up to one line and a step — a collision at clock c of line N enters the register at barrier N+1; a read in the window c..barrier misses it and the first read after the barrier returns it (§17.6's exact residual); disclosed; trigger to revisit — a title outside the acceptance set that reads it inside the window (between the collision and the barrier that follows the next line's end) (then collisions move into the bus process under
   an amendment).
 - **R-SK7** ADR-0066 (Denise's process — which publishes per-line collision deltas with each bit's last-production clock, D4 (b), and the reset rule of D4 (c)), ADR-0067 (Paula's output — the output stage with its reset, D2 (c)), ADR-0068 (the HAL-side models' two halves, D1 (5)), ADR-0069 (the exporter and the hash — the field boundary keyed on the bus process's beam wrap, not on Denise's late `on_frame`; lines and samples in stamp order; the last line's samples drained at a run's end) do not exist yet; their Gate 2 rechecks D1 (3)–(5) and D2 against their own decisions.
+  > **[Amendment by ADR-0067 (R0519), RATIFIED by Francesco 2026-10-03.]** A consumer partitioning samples by field keys the partition on the step boundary that follows the wrap, not on the beam's frame (ADR-0067 R-PA1).
 - **Decision for Francesco:** ratify D1–D6 together with Manifest v2.1.

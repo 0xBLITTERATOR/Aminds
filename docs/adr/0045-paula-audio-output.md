@@ -1,6 +1,6 @@
 # ADR-0045 — Paula's audio output: the DAC path (byte selection, volume, stereo sides)
 
-- **Status:** **RATIFIED by Francesco, 2026-09-05** ("emendo, procedi" /
+- **Status:** **RATIFIED by Francesco, 2026-09-05** ("emendo, procedi" /  **Amended by ADR-0067 (R0519, ratified 2026-10-03)** in the clauses that carry its inline note.
   "ratifica, procedi"); **Amendment A1 (R0498) RATIFIED by Francesco 2026-09-24 — the audio output's low-pass filter (node00ED, node00EE), ALWAYS IN CIRCUIT: the reference machine is an early A500 with no bypass bit (A1.D3); its order is convention C-AU2, his ear's; see the end of this document.** **FROZEN (Gate 5) 2026-09-05** with R0437. Three
   blind Opus Gate 2 reviews (attempts 1–2 FAIL→remediated, attempt 3 PASS
   WITH CONDITIONS) and a Fable deep investigation of the volume cadence are
@@ -84,6 +84,8 @@ established big-endian chip read (`am_memory_storage_read16`), making the
 
 ### D3 — The output representation: a per-channel selected byte + a live-volume accessor
 
+> **[Amendment by ADR-0067 (R0519), RATIFIED by Francesco 2026-10-03.]** For the new machine the accessor `am_chipset_audio_output()` is retired (it remains in `reference/`); the TAP entry's function in `am_paula.c` applies the same expressions to the recorded raw volume, the live value at the tap clock (ADR-0067 D1).
+
 `am_chipset_t` gains one per-channel working field: `aud_outsample[4]`
 (int8, the `penhi`-selected signed sample byte). It is stored **inside
 `aud_tick` at exactly two arc instants**: (i) at `pbufld1` a new
@@ -109,6 +111,8 @@ disclosed residual for the later audible-output release, not decided
 here.)
 
 ### D4 — Stereo sides (SRC-4): channels 0 and 3 → LEFT, 1 and 2 → RIGHT
+
+> **[Amendment by ADR-0067 (R0519), RATIFIED by Francesco 2026-10-03.]** The side map moves into `am_paula.c`, unchanged (ADR-0067 D1).
 
 node00D9 carries a primary-source conflict: the **web** AHRM says 1,2 =
 left / 0,3 = right, but its own footnote records the **printed manual (HRM
@@ -253,6 +257,8 @@ have fired that deferral:
    direction the filter predicts.
 
 ### A1.2 — The decisions
+
+> **[Amendment by ADR-0067 (R0519), RATIFIED by Francesco 2026-10-03.]** A1.D1's `_Static_assert` beside the coefficient table moves with the table into `am_paula.c`. A1.D4: for the new machine the filter's state lives in `am_paula_t`, zeroed by Paula's processing of a RESET entry, which the bus appends at the machine's two calls of `am_chipset_reset` (a harness calling `am_chipset_reset` directly does not zero it); Paula's output is its only mutator; the bus owns the cadence; the determinism coverage moves to `am_paula_state_equal`; "declared LAST in the struct, and the position is a decision" is moot for the new machine (ADR-0067 D1, D5).
 
 - **A1.D1 — The filter exists in the machine's audio output stage.** The
   stereo pair the machine presents to its audio sink is the *filtered*

@@ -1,6 +1,6 @@
 # ADR-0067 — Paula's output: the stage's inputs on the line record, the sample produced by the end of the step
 
-- **Status:** **PROPOSED 2026-10-03** (revision 12, after blind Gate 2 attempts 1–10: FAIL on the field partition, then on citations four times, then on an inconsistently applied rule, then three times on attributions to ADR-0066; attempt 10 PASS WITH CONDITIONS, its conditions applied here. Revision 10 decides the single-threaded schedules only — the host's and the test-only deferred one — as the Scanline Skeleton is "single core, deliberately" (Roadmap v2.1 §9B), and passes the cores schedule's open-record timing to *Components on Cores* as a stated constraint. Each attempt is recorded with its dispositions in `releases/R0519_Paula_Output/docs/gate2_blind_review_{1..10}.md`) — Scanline Skeleton milestone, R0519, decision 5 of R0516's seven. Implements Manifest v2.1 §17.3 (Paula's output stage is a line-granular process), ADR-0063 D1 (4) and D2 (c). **It amends ratified ADR-0046, ADR-0045 (D3, D4 and Amendment A1), ADR-0063, ADR-0064 (D2), ADR-0066 and R0518's finalised specification in the clauses §Amends lists.** Before Francesco for ratification.
+- **Status:** **RATIFIED by Francesco 2026-10-03** ("ratifico l'ADR-0067"; revision 12) — Scanline Skeleton milestone, R0519, decision 5 of R0516's seven. Ten blind Gate 2 reviews preceded ratification; their history is in `releases/R0519_Paula_Output/docs/adr_history.md`, not here. The ratification adopts D3 clause (b) as the Scanline Skeleton's reading of Manifest v2.1 §17.3 on one thread. **This ADR amends ratified ADR-0046, ADR-0045 (D3, D4 and Amendment A1), ADR-0063, ADR-0064 (D2), ADR-0066 and R0518's finalised specification in the clauses §Amends lists; the ratification covers those amendments, annotated inline in the ratification commit.** Implements Manifest v2.1 §17.3 (Paula's output stage is a line-granular process), ADR-0063 D1 (4) and D2 (c). Decision (2) (§28.3, R-DN7) is not covered by the ratification and remains open.
 - **Scope:** the new machine's audio output stage (`src/machine`) and the audio sink's delivery, on the single-threaded schedules. The channel state machines stay in the bus process with their ADRs (ADR-0029, ADR-0041, ADR-0045 D1 and D3's `aud_outsample` store). ADR-0045 Amendment A1's filter arithmetic is kept **as code** and moves with its state. The Frozen Reference is untouched.
 
 ## Context
@@ -577,7 +577,7 @@ in the project's inline amendment form.
   re-partitioning samples by stamp — which would also require amending
   ADR-0056 A3.1/A3.5 for the board's queue. Owner: *Independent
   Components*; trigger: its Paula release's Gate 0.
-- **Decision for Francesco (1):** ratify D1–D5 and the Amends, **including
+- **Decision (1) — RATIFIED 2026-10-03:** D1–D5 and the Amends, **including
   D3 clause (b) as the Scanline Skeleton's reading of Manifest v2.1 §17.3 on
   one thread**: Paula's output may process entries already appended to the
   open record wherever the bus process is stopped, because the result is
@@ -596,7 +596,7 @@ in the project's inline amendment form.
 - **Future implications.** The cores schedule (C-0067-CORES) and the later
   structural audit (A-0067-AUDIT) are where this ADR's single-threaded
   choices are revisited.
-- **Decision for Francesco (2), Manifest §28.3:** R0518's reset-only digest
+- **Decision for Francesco (2), Manifest §28.3 — OPEN:** R0518's reset-only digest
   list has two latent defects — a digest popped after a call's last barrier
   is dropped from the hash, and digests past 64 between two barriers are
   dropped silently — neither reachable on today's paths (R-DN7). D4 rewrites

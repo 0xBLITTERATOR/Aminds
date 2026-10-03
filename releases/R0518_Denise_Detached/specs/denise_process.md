@@ -1,5 +1,7 @@
 # R0518 — specification: Denise's process (**finalised 2026-10-03** at ADR-0066's ratification, revision 8; the implementation's renderings are in §8). **Supersedes R0517 `line_loop.md` §1, §2, §3 and §5 for the new machine: the hashed and exported line index is the serial; the merge is at the boundary's first barrier after the row delivery and the wait.**
 
+> **[Extended by ADR-0067 (R0519), RATIFIED by Francesco 2026-10-03.]** The text below is R0518's as frozen. For the new machine: §1's record also carries Paula's entry list (`pa_n`, `pa[16]`, `pa_digest`), §1's `reset_only` ("its only effective entry is the reset") applies to Denise's list only, and `am_bus_t` gains Paula's state (ADR-0067 D2); §2's barrier hash adds Paula's digest after the record digest and both digests per reset-only record (ADR-0067 D4); §8's pool carries Paula's entries in the same records, `am_bus_den_defer` and `am_bus_den_wait` keeping their signatures (ADR-0067 D2, D3).
+
 ## 1. Data structures (new machine, `src/machine`)
 
 - **`am_denise_record_t`** — one line's inputs: `serial` (u64, bus-owned,

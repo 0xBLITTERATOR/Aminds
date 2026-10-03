@@ -1,6 +1,6 @@
 # ADR-0066 — Denise's process: the per-clock line record, the replay one line behind, and the collision delta
 
-- **Status:** **RATIFIED by Francesco 2026-10-03** ("OK ratifico ADR‑0066"; revision 8) — Scanline Skeleton milestone, R0518, decision 4 of R0516's seven. Seven blind Gate 2 reviews preceded ratification; their history is in `releases/R0518_Denise_Detached/docs/adr_history.md`, not here. **This ADR amends ratified ADR-0063, ADR-0044 and ADR-0037 in the clauses §Amends lists; the ratification covers those amendments, annotated inline in the three ADRs in the ratification commit.** Implements Manifest v2.1 §17.3 (Denise one line behind; her collision bits into barrier N+1 under Erratum E1), §17.6 (the `CLXDAT` residual), ADR-0063 D1 (3), D2 (a)–(b), D4 (b)–(c) as amended.
+- **Status:** **RATIFIED by Francesco 2026-10-03** ("OK ratifico ADR‑0066"; revision 8) — Scanline Skeleton milestone, R0518, decision 4 of R0516's seven. Seven blind Gate 2 reviews preceded ratification; their history is in `releases/R0518_Denise_Detached/docs/adr_history.md`, not here. **This ADR amends ratified ADR-0063, ADR-0044 and ADR-0037 in the clauses §Amends lists; the ratification covers those amendments, annotated inline in the three ADRs in the ratification commit.** Implements Manifest v2.1 §17.3 (Denise one line behind; her collision bits into barrier N+1 under Erratum E1), §17.6 (the `CLXDAT` residual), ADR-0063 D1 (3), D2 (a)–(b), D4 (b)–(c) as amended.  **Amended by ADR-0067 (R0519, ratified 2026-10-03)** in the clauses that carry its inline note.
 - **Scope:** the new machine's Denise (`src/machine`), the display sink's delivery, the exporter's field assembly. The Frozen Reference and Denise's cycle-level ADRs — ADR-0037 (playfield), ADR-0038 (sprites), ADR-0039 (collisions), ADR-0042 (quiescence flags), ADR-0051 (collision LUT), ADR-0053 (hoists), ADR-0054 (the deferred quiet run) — keep their arithmetic **as code**, moved into the process (ADR-0054 D1/D4's mechanism — the pending run, the flush, `am_chipset_denise_sync` — is retired for the new machine and stands for the Reference); the clauses this ADR amends (ADR-0037 D5/C3's accessor and lifetime, ADR-0044 D2's sink boundary, ADR-0063's listed clauses, R0517's spec) are named in §Amends.
 
 ## Context
@@ -50,6 +50,8 @@ CPU write stamped h takes effect from h+1**; a `RESET` instruction runs `am_chip
 
 ### D1 — The line record: every Denise input, with its clock and its phase, from the bus process
 
+> **[Amendment by ADR-0067 (R0519), RATIFIED by Francesco 2026-10-03.]** The by-name list of bus-side record state untouched by `am_chipset_reset` and `am_bus_reset` also covers the sample ring's read index and the delivering flag; the records now also carry Paula's entries, a second list (ADR-0067 D2).
+
 The bus process appends to the **record of the current line**. The bus-side record state — `line_serial`, `last_reset_key`, the two records — lives in **`am_bus_t`**, and **neither `am_chipset_reset` nor `am_bus_reset` touches it** (it is outside the "every field its own reset line" discipline, by name): the serial never restarts. A line is identified by a **line serial** the bus process owns and only ever increments — one per line it enters, never derived from `cck`, which a machine reset (`am_timing_reset`) sets back to zero — together with the beam's `(frame, vpos)` at the line's start (for the record a machine reset opens, taken after `am_timing_reset`). The new machine is **PAL only** — every line 227 clocks, ADR-0040 — and refuses the NTSC profile at init; the replay runs to the record's last clock, 226. The record also carries the **first clock the bus process executed in the line**: 1 when the line starts at the timing's origin (`cck` 0 — after `am_machine_init` or `am_machine_reset`, since `am_timing_tick` increments before `am_chipset_tick` and the origin is never ticked), 0 otherwise.  It appends: **(a)** every
 `am_chipset_custom_write` to a register of `den_input_select`'s set —
 `SPR0POS…SPR7DATB`, `COLOR00–31`, `DIWSTRT/STOP`, `BPLCON0/1/2`, `CLXCON`,
@@ -63,6 +65,8 @@ its own live copies of the registers Agnus and the write path need (D5); the
 record is a copy taken at the write.
 
 ### D2 — Denise's process: a private image, the replay after the record closes, phase order kept
+
+> **[Amendment by ADR-0067 (R0519), RATIFIED by Francesco 2026-10-03.]** "Records in flight": the queue bounds how far the bus process may run ahead of Denise **and of Paula's output** (ADR-0067 C-0067-CORES).
 
 Denise's process owns **`am_denise_t`**: the own-state fields above **and a
 private image of every input** — `bplcon0/1/2`, `diwstrt/stop`,
@@ -88,6 +92,8 @@ process is filling — on the host; on cores, a queue whose depth bounds how
 far the bus process may run ahead of Denise (an implementation decision of Roadmap v2.1's *Components on Cores*, under Manifest §13.5's rule that allocation is per release). What a k-line step leaves behind is not k records but their deltas, held in **two accumulators** (D4): `due`, the fold of every replayed line but the latest, and `last`, the latest replayed line's own delta — so that the line whose merge is not yet due is never mixed with those that are. The k barriers of one boundary merge at one instant, with no `CLXDAT` read between them, against the same reset key, so the fold is exactly the k merges. No queue of deltas and no bound to exceed — a maximal nasty blit (`BLTSIZE` 1024 × 64 = 65,536 words, 2–4 slots a word under C-BL1: 131,072–262,144 colour clocks, at least 577–1,155 line ends in one step, more under display and other DMA; ADR-0036's Liveness note gives the clock figure) is a legal program, not a capacity. On cores the bus process cannot wait for Denise inside a line (§13.5, ADR-0063 D5), and such a step closes at least 577 records before any barrier: the record queue's depth must cover a maximal step's line ends, or records without entries must be compact (R-DN4's constraint).
 
 ### D3 — Publication: each row right after its replay, stamped from the record
+
+> **[Amendment by ADR-0067 (R0519), RATIFIED by Francesco 2026-10-03.]** Its last two sentences (the audio partition staying on and closing on the wrap): a consumer partitioning samples by field keys the partition on the step boundary that follows the wrap (ADR-0067 R-PA1).
 
 At the end of line N's replay the row — `den_line/den_code/den_spr` for N
 (ADR-0037 D5's Display Representation, unchanged in content), read from the
@@ -123,6 +129,8 @@ no readable register for them (F-DD1). `am_chipset_tick` no longer calls
 `den_tick`; the engine-profile instrument's Denise classes (`AM_ENGINE_PROFILE`), the board's instrument table and `guest.c`'s status read of `den_color[0]` move with the process.
 
 ### D6 — The hash and determinism
+
+> **[Amendment by ADR-0067 (R0519), RATIFIED by Francesco 2026-10-03.]** Paula's digest follows Denise's record digest, before the mask; the reset-only list carries both digests of each reset-closed record, Denise's first, and persists in `am_machine_t` across `am_machine_line` calls (ADR-0067 D4).
 
 The barrier hash (ADR-0063 D2 (e)) **excludes** `am_denise_t` entire and **includes**, in R0517 §3's by-name order after the serial: any reset-only records' digests in serial order (a reset-only record gets no barrier of its own and is hashed at the first barrier whose serial is greater than its own), the record's digest (FNV-1a over its entries by named field — `hpos`, `phase`, `kind`, `select`, `value`, and the six side words of a landing or `BPL1DAT` entry — in key order), and the post-filter mask of D4 as one 16-bit value; R0517's hashed `line_index` (`cck / 227`) **becomes the serial**, which a machine reset does not rewind: `am_machine_line` steps until the bus's open serial changes, then runs one barrier per closed, non-reset-only serial in order (a reset-only serial gets no barrier; its digest goes into the next barrier's hash), so AMBAR1's third field and `oracle barriers`' report carry the serial: this **supersedes R0517's `line_loop.md` §1, §2, §3 and §5 for the new machine** (§2 because the merge happens at the boundary's first barrier only, after the row delivery and the wait), declared in R0518's release document; `am_line_attach` initialises `line_index` to the bus's current serial and `lines_ended` counts closed serials that get a barrier (reset-only serials excluded).
 Two runs identical at every barrier (R0517's check) therefore also certify
@@ -209,4 +217,5 @@ close and a core's replay later.
 - **R-DN3** Paula's output and the HAL-side models are untouched here
   (R0519, R0520).
 - **R-DN4** The record queue's depth on cores is *Components on Cores*'s decision under this constraint: no back-pressure inside a line, so the depth covers a maximal step's line ends (≥ 577) or records without entries are compact; the host's two records are the lower bound. R0520 records that R0517's `am_machine_line` computes `now_index − start_index` across a rewound `cck` when the board's /KBRST resets mid-step, and moves that reset to the barrier. **R-SK11** (chip/slow-RAM and medium writes folded into a multi-line step's first barrier) is **re-homed to R0521** (ADR-0069, the exporter's record), trigger: the hash's completion.
+  > **[Amendment by ADR-0067 (R0519), RATIFIED by Francesco 2026-10-03.]** The depth covers both consumers, and the branch "or records without entries are compact" no longer applies as written — every record carries Paula's TAP entries — and must compact records holding only TAPs or fall away (ADR-0067 C-0067-CORES).
 - **Ratified** D1–D7 and the Amends, 2026-10-03.

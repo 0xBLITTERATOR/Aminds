@@ -5,7 +5,7 @@ interleaving". The budget is withdrawn in Manifest v2.1; the ADR number
 and the file name `0064-per-line-dma-budget.md` are kept, as §10.1 keeps
 identifiers.)*
 
-- **Status:** **RATIFIED by Francesco 2026-10-02** (revision 11, with Manifest v2.1 and Roadmap v2.1) — Scanline Skeleton milestone, R0516 Gate 0, decision 2 of 7. Ten blind Gate 2 reviews preceded ratification; their history is in `releases/R0516_Skeleton_Gate0/docs/adr_history.md`, not here. Implements Manifest v2.1 §18.3 and §20.4.
+- **Status:** **RATIFIED by Francesco 2026-10-02** (revision 11, with Manifest v2.1 and Roadmap v2.1) — Scanline Skeleton milestone, R0516 Gate 0, decision 2 of 7. Ten blind Gate 2 reviews preceded ratification; their history is in `releases/R0516_Skeleton_Gate0/docs/adr_history.md`, not here. Implements Manifest v2.1 §18.3 and §20.4.  **Amended by ADR-0067 (R0519, ratified 2026-10-03)** in the clauses that carry its inline note.
 - **Scope:** the new machine's bus process. The Reference's slot model is
   **kept as code**, not as the source of counts: R0395's frozen grid
   classes, ADR-0026's bitplane cells, ADR-0028's sprite positions,
@@ -37,6 +37,8 @@ clock. The 68000's demand the monitor sees is the real one. Nothing is
 computed from line-start state; no slot is double-booked; no plan exists.
 
 ### D2 — What changes in the loop: publication, not arbitration
+
+> **[Amendment by ADR-0067 (R0519), RATIFIED by Francesco 2026-10-03.]** "Paula's output (ADR-0067) produces the sample one line later from them" → on the single-threaded schedules Paula's output produces the sample by the end of the tap's step (ADR-0067 D3); on cores, at most one line behind (§17.6), its timing ADR-0067's C-0067-CORES.
 
 Two call sites change their destination and nothing changes their
 timing: where `den_tick` consumed a fetched word or a register write, the

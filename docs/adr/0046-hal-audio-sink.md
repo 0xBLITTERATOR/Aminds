@@ -1,6 +1,6 @@
 # ADR-0046 — The HAL audio sink: the Platform Output boundary for audio
 
-- **Status:** **RATIFIED by Francesco, 2026-09-05** (post-Gate-2, the
+- **Status:** **RATIFIED by Francesco, 2026-09-05** (post-Gate-2, the  **Amended by ADR-0067 (R0519, ratified 2026-10-03)** in the clauses that carry its inline note.
   seven Gate-2 conditions applied); **FROZEN (Gate 5) 2026-09-05** with
   R0438. **Three ratification
   conditions recorded:** (R1) the underrun policy (hold last sample, D4) is
@@ -78,6 +78,8 @@ boundary is the simplest a ring-buffered device needs and keeps the sink
 free of buffering policy.
 
 ### D2 — The bus mixes and taps at a fixed rate; the boundary stays one-directional (§14.2, §14.3, §21.4)
+
+> **[Amendment by ADR-0067 (R0519), RATIFIED by Francesco 2026-10-03.]** Declared under Manifest §6.3 and §14.4. For the new machine the bus appends the output stage's eight inputs to the line record at the cadence clock and Paula's output (ADR-0067 D2–D3) produces the sample; the bus calls `on_sample` from `am_bus_deliver_samples` at the hpos-0 hook, at the end of every step, at the sink's attach/detach and at the end of a machine reset; the sink's interface is unchanged. The cadence predicate stays stateless; the bus appends Paula's entries and holds the sample ring's read index. "A faulting cycle publishes no sample" → and a failure at an hpos-0 clock also leaves the closed record's samples undelivered until the next delivery point. The A1 annotation's "the low-pass filter's own state, in `am_chipset_t`" → in `am_paula_t`, advanced by Paula's output.
 
 The sink is invoked by a **NULL-guarded, STATELESS tap on `am_bus_t`**,
 the true shape of the R0436 display hook (which fires on `timing->hpos == 0`
@@ -206,6 +208,8 @@ datasheet and the firmware are the authority (F-AS0 VERIFY), the board the
 arbiter. The host mock (D6) proves the model-side path with no hardware.
 
 ### D6 — The mapping, the host mock, and Gate 3 bounds / Gate 4 obligations
+
+> **[Amendment by ADR-0067 (R0519), RATIFIED by Francesco 2026-10-03.]** Condition C7's predicate ("`am_chipset_audio_output(` appears in `src/machine/*.c` only in `am_bus.c`") → the stage's arithmetic in `am_paula.c` is called only from `am_paula_process`, `am_bus_deliver_samples(` only from `am_bus.c` and `am_machine.c`, and the retired accessor nowhere (ADR-0067 D5). The host mock and obligation (2), "at the tap instants" → each tap's sample, delivered by the end of the step that executed it.
 
 - **The host mock:** a test `am_audio_sink` that records every
   `on_sample` into a host buffer; the Gate 4 suite runs a known Paula
