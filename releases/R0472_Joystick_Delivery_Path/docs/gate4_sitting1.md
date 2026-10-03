@@ -73,3 +73,45 @@ Reference. **It is not yet attributed**: Bubble Bobble has never run on the
 board before, so it is unknown whether the pre-R0518 machine holds real time
 in it. The next sitting runs the same disk on `r0472-ref`, built from the
 commit just before R0518 (`e9217bda`), so one sitting settles it.
+
+## The joystick on a PC, the same day: what it actually sends
+
+Francesco's joystick is the **Speedlink COMPETITION PRO EXTRA USB**
+(SL-650212-BKRD). Plugged into the development VM it enumerates as
+`0079:181c` (DragonRise, "SPEEDLINK COMPETITION PRO / Game Controller for
+Android").
+
+**USB descriptors** (`lsusb -v`): full speed, bcdUSB 1.00, bus-powered,
+**100 mA**, one interface of **class 3 (HID), subclass 0, protocol 0**
+(NONE, the gamepad branch), an interrupt IN and an interrupt OUT endpoint of
+64 bytes at 8 ms, a **123-byte** report descriptor. Every figure is within
+the Pico's limits (`CFG_TUH_HID 4`, `CFG_TUH_ENUMERATION_BUFSIZE 256`).
+
+**Report descriptor** (from the kernel's `report_descriptor`): Generic
+Desktop / Gamepad; **15 buttons** (Button page 1–15, one bit each); a **hat
+switch**, 4 bits, logical 0–7 with a null state; **four 8-bit axes** X, Y, Z,
+Rz (0–255); two 8-bit Simulation controls (accelerator, brake); four
+output reports on the LED page. By R0472's declared mapping (C-PAD1: a hat
+and at least two buttons) the descriptor is **accepted**.
+
+**What it sends** (the Linux joystick interface, read while Francesco moved
+the stick and pressed the buttons):
+
+| action | what changes |
+|---|---|
+| up, down, left, right | **axes X and Y only**, digitally: −32767 / 0 / +32767 in the kernel's scale, i.e. the logical extremes and centre |
+| diagonals | X and Y together |
+| the hat | **never moves** |
+| fire buttons | buttons **0, 1, 3 and 4** in descriptor order (no button 2) |
+
+**So two separate problems stand behind sitting 1's result:**
+
+1. **The Pico never mounted the joystick** — not a mapping question:
+   accepted or refused, a mount sends a packet, and none came. Cause still
+   unknown; a cold-plug test (the joystick on the Pico before power-up) is
+   the next discriminator.
+2. **Even mounted, the joystick would not move the Amiga under C-PAD1**:
+   its descriptor declares a hat, so the walk accepts it, but its stick
+   drives X and Y and the hat stays in its null state. Making it work needs
+   the reversible extension C-PAD1 names — reading the X/Y axes — which is
+   Francesco's decision, with its threshold convention.
