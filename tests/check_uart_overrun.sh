@@ -29,6 +29,11 @@
 # COMMENTS ARE STRIPPED BEFORE EVERY CODE CHECK, so this file's prose and
 # the driver's own cannot satisfy a clause. Clause (2) deliberately reads
 # the RAW file, because the quotation it checks for IS a comment.
+# R0520 (ADR-0068 D4, D8, ratified 2026-10-03): reviewed where the
+# assertions live and unchanged - the decode keeps running in ks_drain,
+# ks_field and hal_wait_cb, because it touches no machine state; what changed
+# is downstream of it (the bridge's sinks push to the input port instead of
+# posting into the models, check_input_boundary.sh check (2)).
 set -u
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 UART="${ROOT}/src/hal/rpi4/uart0.c"

@@ -483,6 +483,9 @@ add_executable(aminds_rpi4_boot
     ${AMINDS_ROOT}/third_party/fatfs/ff.c
     ${AMINDS_ROOT}/third_party/fatfs/ffunicode.c
     ${AMINDS_ROOT}/src/hal/am_input_bridge.c
+    # R0520 (ADR-0068 D3, D4): the input port - the queue the bridge's sinks
+    # push into and the boundary that enters the keyboard and pointing models
+    ${AMINDS_ROOT}/src/hal/am_input_port.c
     ${AMINDS_ROOT}/src/machine/am_bus.c
     ${AMINDS_ROOT}/src/machine/am_chipset.c
     ${AMINDS_ROOT}/src/machine/am_cia.c

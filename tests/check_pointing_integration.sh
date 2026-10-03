@@ -27,6 +27,13 @@
 #       .sh clause 1 keeps passing.
 #   (2) ks_field calls am_pointing_model_field LAST, after the governor,
 #       the poll and the keyboard tick.
+#       R0520 (ADR-0068 D3, D8, ratified 2026-10-03; amended where the
+#       assertion lives): the hook moved into am_input_port_boundary, after
+#       the keyboard tick and BEFORE the queued events (Manifest v2.1
+#       Sec 17.3's order - a pointer event popped at a field-closing boundary
+#       reaches the next field's hook); ks_field calls that boundary with
+#       field_closed = 1. And the third sink PUSHES to the port; the port's
+#       boundary posts (check_input_boundary.sh checks (1), (2)).
 #   (3) the driver binds the third sink at construction: kbd_input.c passes
 #       sink_pointing to am_input_bridge_init, rather than leaving it to a
 #       later call that an image could silently omit.
@@ -58,6 +65,12 @@ strip_comments() {
 
 MAINC=$(strip_comments "${MAIN}")
 DRVC=$(strip_comments "${DRV}")
+PORT="${ROOT}/src/hal/am_input_port.c"
+if [ ! -f "${PORT}" ]; then
+    echo "  [FAIL] ${PORT} not found"
+    exit 1
+fi
+PORTC=$(strip_comments "${PORT}")
 
 # A stripper that produces nothing means the check would pass on no text at
 # all - R0387's rule: fail loudly instead.
@@ -92,14 +105,16 @@ else
     FAIL=1
 fi
 
-# --- (3) ks_field presents LAST ----------------------------------------------
+# --- (3) the hook after the tick, now inside the port (R0520) -----------------
 KSFIELD=$(printf '%s\n' "${MAINC}" | awk '/^static void ks_field/,/^}/')
-L_TICK=$(printf '%s\n' "${KSFIELD}" | grep -n 'am_kbd_model_tick(&g_kbd_model, AM_KS_FIELD_US)' | head -1 | cut -d: -f1)
-L_FLD=$(printf  '%s\n' "${KSFIELD}" | grep -n 'am_pointing_model_field(&g_pointing_model)'      | head -1 | cut -d: -f1)
-if [ -n "${L_TICK}" ] && [ -n "${L_FLD}" ] && [ "${L_TICK}" -lt "${L_FLD}" ]; then
-    echo "  [PASS] ks_field presents the pointing state last, after the keyboard tick"
+PB=$(printf '%s\n' "${PORTC}" | awk '/^am_status_t am_input_port_boundary\(/,/^}/')
+L_TICK=$(printf '%s\n' "${PB}" | grep -n 'am_kbd_model_tick(port->kbd, field_us)' | head -1 | cut -d: -f1)
+L_FLD=$(printf  '%s\n' "${PB}" | grep -n 'am_pointing_model_field(port->ptr)'      | head -1 | cut -d: -f1)
+L_CALL=$(printf '%s\n' "${KSFIELD}" | grep -c 'am_input_port_boundary(kbd_input_port(), &g_machine, 1, AM_KS_FIELD_US)' || true)
+if [ -n "${L_TICK}" ] && [ -n "${L_FLD}" ] && [ "${L_TICK}" -lt "${L_FLD}" ] && [ "${L_CALL}" -eq 1 ]; then
+    echo "  [PASS] the port's field-closing boundary presents the pointing state after the keyboard tick, and ks_field calls it (R0520)"
 else
-    echo "  [FAIL] am_pointing_model_field is missing from ks_field or does not come last (tick='${L_TICK}' field='${L_FLD}') - it must run after the poll that may have delivered its packets in this very field"
+    echo "  [FAIL] am_pointing_model_field is missing from am_input_port_boundary or does not follow the tick, or ks_field does not call the field-closing boundary (tick='${L_TICK}' field='${L_FLD}' ks_field calls='${L_CALL}') - Manifest v2.1 Sec 17.3: the keyboard tick, then the pointing hook"
     FAIL=1
 fi
 
@@ -111,10 +126,12 @@ else
     FAIL=1
 fi
 
-if printf '%s\n' "${DRVC}" | grep -q 'am_pointing_post(g_pointing, ev)'; then
-    echo "  [PASS] and the sink posts into the model, never into a chipset seam"
+# R0520 (ADR-0068 D4): the sink pushes to the port; the port posts at the boundary
+if printf '%s\n' "${DRVC}" | grep -q 'am_input_port_push_pointing(&g_port, ev)' \
+   && printf '%s\n' "${PORTC}" | grep -q 'am_pointing_post(port->ptr, ev)'; then
+    echo "  [PASS] and the sink pushes to the input port, which posts into the model at the boundary - never into a chipset seam"
 else
-    echo "  [FAIL] sink_pointing does not post into the pointing model - ADR-0034 D2: no physical input driver directly changes CIA state"
+    echo "  [FAIL] sink_pointing does not push to the input port, or the port does not post into the pointing model - ADR-0034 D2: no physical input driver directly changes CIA state"
     FAIL=1
 fi
 

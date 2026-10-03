@@ -19,7 +19,9 @@
  * treated as Device-nGnRnE memory type", and "The data cache has no
  * effect when the MMU is disabled."
  *
- * am_machine_t is 1,485,952 bytes since R0519 (ADR-0067: Paula's output
+ * am_machine_t is 1,485,960 bytes since R0520 (ADR-0068: the line-attached
+ * mirror and the step's close counters in am_bus_t, +8) - it was 1,485,952
+ * bytes since R0519 (ADR-0067: Paula's output
  * process, her entry list in each line record and the persistent reset-only
  * digest list; main.c carries the arithmetic) - it was 1,484,184 bytes since
  * R0518 (ADR-0066: Denise's process, its two line records and the closed-line

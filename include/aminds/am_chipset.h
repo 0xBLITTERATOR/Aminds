@@ -2834,6 +2834,18 @@ typedef struct am_chipset {
     uint8_t  ser_quiet;      /* R0434 (ADR-0043 D1) - documented with the
                               * UART's own fields above, declared here
                               * because den_hist's prefix rule says so */
+    /*
+     * R0520 (ADR-0068 D1): the post-filter collision mask OR-accumulated
+     * across the boundaries that merge before a barrier hashes it - beside
+     * clxdat in meaning, so that am_chipset_reset (which the RESET
+     * instruction reaches from inside the CPU's step) zeroes it with clxdat;
+     * declared after the disk block, so the board's disk-block offset
+     * assertions do not move. Writers: the merge (am_machine.c), the first
+     * barrier of an am_machine_line_barriers call (hashes, then clears),
+     * am_line_attach (discards) and am_chipset_reset -
+     * check_denise_process_structure.sh (13), (14).
+     */
+    uint16_t clx_merged;
 
     /*
      * R0519 (ADR-0067 D1; ADR-0045 A1.D4 as amended): the audio output

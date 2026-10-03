@@ -243,6 +243,9 @@ int rx_run(const rx_options_t *opt, FILE *out, FILE *log)
     uint64_t *stage_hash = NULL;
     /* R0512: host time per field, accumulated per stage (stage i covers fields [frame_i, frame_{i+1}) ; fields before the first anchor are 'pre') */
     double *st_sum = NULL, *st_max = NULL; uint32_t *st_n = NULL; double pre_sum = 0, pre_max = 0; uint32_t pre_n = 0; struct timespec t_field; double total_host = 0;
+#ifdef RX_NEW_MACHINE
+    int rx_pending = 0, rx_error = 0;   /* R0520 (ADR-0068 D6): an advance whose barriers have not run; an ERROR break */
+#endif
 
     memset(s, 0, sizeof *s); s->opt = opt; s->out = out;
     if (opt->script_path) {
@@ -264,22 +267,32 @@ int rx_run(const rx_options_t *opt, FILE *out, FILE *log)
 
     if (am_machine_init(&s->m) != AM_OK) return 3;
     if (opt->rom_path) { if (load_file(opt->rom_path, g_rom, sizeof g_rom, &rom_len, rom_sha) != 0) { if (log) fprintf(log, "rom: cannot read %s\n", opt->rom_path); return 2; } if (am_memory_load_rom(&s->m.memory, g_rom, (uint32_t)rom_len) != AM_OK) return 3; }
-    if (am_machine_reset(&s->m) != AM_OK) return 3;
-    if (opt->adf_path) { if (load_file(opt->adf_path, s->medium.bytes, sizeof s->medium.bytes, &adf_len, adf_sha) != 0 || adf_len != AM_DISK_MEDIUM_BYTES) { if (log) fprintf(log, "adf: cannot read %s\n", opt->adf_path); return 2; } if (am_machine_disk_insert(&s->m, &s->medium) != AM_OK) return 3; }
+#ifdef RX_NEW_MACHINE
+    /* R0517: the barrier's hash per line - AMBAR1: 8-byte magic, then records
+     * of (u32 frame, u16 vpos, u16 zero, u64 line_index, u64 hash).
+     * R0520 (ADR-0068 D6): attached BEFORE the reset, so the reset's
+     * reset-only record is retained and hashed by the first barrier (with no
+     * line attached the machine retains no closed record, D1). The reset
+     * writes no storage and no medium is in yet, so the hashed write stream
+     * gains nothing. Every early return after this detaches first: the taps
+     * are process-wide and refuse a second attach. */
+    memset(&s->line, 0, sizeof s->line);
+    s->line.on_barrier = on_barrier; s->line.on_barrier_ctx = s;
+    if (opt->barriers_path) { s->barriers_f = fopen(opt->barriers_path, "wb"); if (s->barriers_f) fwrite("AMBAR1\0\0", 1, 8, s->barriers_f); }
+    if (am_line_attach(&s->m, &s->line) != AM_OK) return 3;
+#define RX_DETACH() (void)am_line_detach(&s->m, &s->line)
+#else
+#define RX_DETACH() ((void)0)
+#endif
+    if (am_machine_reset(&s->m) != AM_OK) { RX_DETACH(); return 3; }
+    if (opt->adf_path) { if (load_file(opt->adf_path, s->medium.bytes, sizeof s->medium.bytes, &adf_len, adf_sha) != 0 || adf_len != AM_DISK_MEDIUM_BYTES) { if (log) fprintf(log, "adf: cannot read %s\n", opt->adf_path); RX_DETACH(); return 2; } if (am_machine_disk_insert(&s->m, &s->medium) != AM_OK) { RX_DETACH(); return 3; } }
 
     am_kbd_model_init(&s->kbd); am_kbd_bind(&s->kbd, &s->m.chipset.cia_a);
     am_pointing_model_init(&s->ptr); am_pointing_bind(&s->ptr, &s->m.chipset, AM_PTR_PORT, AM_SW_PORT);
     ds.on_line = on_line; ds.on_frame = on_frame; ds.ctx = s; (void)am_machine_attach_display_sink(&s->m, &ds);
     as.on_sample = on_sample; as.ctx = s; (void)am_machine_attach_audio_sink(&s->m, &as);
     if (opt->rows_path) { s->rows_f = fopen(opt->rows_path, "wb"); if (s->rows_f) fwrite("AMROWS1\0", 1, 8, s->rows_f); }
-#ifdef RX_NEW_MACHINE
-    /* R0517: the barrier's hash per line - AMBAR1: 8-byte magic, then records
-     * of (u32 frame, u16 vpos, u16 zero, u64 line_index, u64 hash). */
-    memset(&s->line, 0, sizeof s->line);
-    s->line.on_barrier = on_barrier; s->line.on_barrier_ctx = s;
-    if (opt->barriers_path) { s->barriers_f = fopen(opt->barriers_path, "wb"); if (s->barriers_f) fwrite("AMBAR1\0\0", 1, 8, s->barriers_f); }
-    if (am_line_attach(&s->m, &s->line) != AM_OK) return 3;
-#else
+#ifndef RX_NEW_MACHINE
     if (opt->barriers_path) { if (log) fprintf(log, "barriers: only the new-machine exporter (refexport_new) writes them\n"); return 2; }
 #endif
     if (opt->audio_path) { s->audio = fopen(opt->audio_path, "wb"); if (!s->audio && log) fprintf(log, "audio: cannot write %s\n", opt->audio_path); }
@@ -306,11 +319,19 @@ int rx_run(const rx_options_t *opt, FILE *out, FILE *log)
         if (next_ev < nev && events[next_ev].frame < s->field) { fprintf(out, "E %u - - SKIPPED-late\n", (unsigned)events[next_ev].frame); next_ev++; continue; }
 #ifdef RX_NEW_MACHINE
         /* R0517: one line per iteration - am_machine_step until the beam has
-         * passed the line's last clock; the barriers (k of them when one step
-         * spans k line ends) run inside. The input predicate above is the
+         * passed the line's last clock. The input predicate above is the
          * same: an event is applied at the first step boundary at or after
-         * its line's start, which is the barrier of the line before. */
-        if (am_machine_line(&s->m, &s->line) != AM_OK) { fprintf(out, "ERROR machine line failed at field %u\n", (unsigned)s->field); break; }
+         * its line's start, which is the boundary of the line before.
+         * R0520 (ADR-0068 D2, D6): the line call in its two phases. The
+         * barriers of the PREVIOUS advance run here - after its F block,
+         * tick and hook and after the events block above, before this
+         * advance - so each barrier (k of them when one step spans k line
+         * ends) hashes the image after the input steps; once per advance
+         * (rx_pending); the SKIPPED-late `continue` above returns to the
+         * events block without them, as before. */
+        if (rx_pending) { rx_pending = 0; if (am_machine_line_barriers(&s->m, &s->line) != AM_OK) { fprintf(out, "ERROR machine line failed at field %u\n", (unsigned)s->field); rx_error = 1; break; } }
+        if (am_machine_line_advance(&s->m, &s->line) != AM_OK) { fprintf(out, "ERROR machine line failed at field %u\n", (unsigned)s->field); rx_error = 1; break; }
+        rx_pending = 1;
 #else
         if (am_machine_step(&s->m) != AM_OK) { fprintf(out, "ERROR machine step failed at field %u\n", (unsigned)s->field); break; }
 #endif
@@ -338,6 +359,11 @@ int rx_run(const rx_options_t *opt, FILE *out, FILE *log)
             am_pointing_model_field(&s->ptr);          /* and the pointing model's field hook */
         }
     }
+#ifdef RX_NEW_MACHINE
+    /* R0520 (ADR-0068 D6): the last advance's barriers, unless the loop ended
+     * on an ERROR break or ran no advance (rx_pending is 0 then) */
+    if (rx_pending && !rx_error) { rx_pending = 0; if (am_machine_line_barriers(&s->m, &s->line) != AM_OK) fprintf(out, "ERROR machine line failed at field %u\n", (unsigned)s->field); }
+#endif
     for (i = 0; i < nst; i++) fprintf(out, "S %s %u %016llx\n", stages[i].name, (unsigned)stages[i].frame, (unsigned long long)stage_hash[i]);
     fprintf(out, "END fields %u total %016llx\n", (unsigned)s->field, (unsigned long long)s->total_hash);
     if (opt->profile_path) {

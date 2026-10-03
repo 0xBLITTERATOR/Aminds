@@ -3,8 +3,10 @@
  *
  * The Pi side of ADR-0034 D2's path: it drains the RP2040's UART byte
  * stream into the platform-neutral packet decoder (am_input_bridge),
- * which produces Ordered Input Events, and delivers each into the
- * Virtual CIA-A keyboard model (am_kbd_post_event / am_kbd_post_reset).
+ * which produces Ordered Input Events, and hands each to the input port
+ * (src/hal/am_input_port.c), which applies them to the Virtual CIA-A
+ * keyboard model and the pointing model at the machine's next line
+ * boundary.
  *
  * This is the FIRST HARDWARE-TOUCHING code of the Input work, and the
  * ONLY part of R0422 that cannot be host-tested: the decoder, the
@@ -14,13 +16,15 @@
  * bytes the RP2040 sent. That check is Francesco's, on the board
  * (host/validation_report.md).
  *
- * WHERE THE DETERMINISTIC EVENT BOUNDARY GOES: today this delivers
- * events straight into the model, which is correct for single-core
- * bring-up. The multi-core ordered queue (Exec-Architecture v1.4 §10,
- * Core 3 producer -> Core 0 consumer) is still PROPOSED, so it is NOT
- * built here (§6.3); when it is ratified, the two sinks below are the
- * seam it slots into - they already produce exactly the Ordered Input
- * Events it will carry.
+ * WHERE THE DETERMINISTIC EVENT BOUNDARY GOES: R0520 (ADR-0068 D3, D4,
+ * ratified 2026-10-03) builds it. The decode below is the host-facing half
+ * and may run wherever the board runs it (the drain, the wait hooks, the
+ * field), because it touches no machine state; the three sinks only PUSH an
+ * event to the port's queue, and the port's boundary - called by the
+ * Kickstart loop between steps, after every step that closes a line - is
+ * the only place the models are entered (ADR-0034 D2: "the CIA model is
+ * mutated solely at the event boundary, with scanline-boundary
+ * visibility"). Until R0520 the sinks posted into the models mid-line.
  *
  * Confined to src/hal/rpi4/ per ADR-0008; never included from
  * src/machine/.
@@ -29,59 +33,67 @@
 #include "aminds/am_input_bridge.h"
 #include "aminds/am_kbd_model.h"
 #include "aminds/am_pointing_model.h"
+#include "aminds/am_input_port.h"
 #include "uart0.h"
 #include "am_disk_select.h"
+#include "kbd_input.h"
 
 static am_input_bridge_t     g_bridge;
-static am_kbd_model_t       *g_model;
-static am_pointing_model_t  *g_pointing;
+/* R0520 (ADR-0068 D3, D4): the queue the sinks push into and the boundary
+ * pops - 4,096 events, in .bss (C-0068-Q). It holds the two model pointers
+ * the sinks used to post into directly. */
+static am_input_port_t       g_port;
 /* R0479: the disk-change gesture watches the same event stream the model
  * receives. It is a Platform Input convention and NOT machine behaviour, so it
  * sits beside the model rather than inside it. */
 static am_disk_select_t      g_disk_select;
 
+/*
+ * R0479 - THE GUEST GETS THE EVENT FIRST AND ALWAYS. The gesture only
+ * WATCHES; it swallows nothing, because a real A500 has no host hotkeys
+ * and forwarding is the more faithful of the two options. The order also
+ * means a bug in the watcher can never cost the guest a keystroke.
+ * R0520: the port calls this observer after the model, at the boundary, for
+ * every key event it applies - the recovery's synthesized BREAKs included, so
+ * the gesture sees what the guest sees.
+ */
+static void observe_key(void *ctx, am_kbd_event_t ev)
+{
+    (void)ctx;
+    (void)am_disk_select_event(&g_disk_select, ev);
+}
+
 static void sink_event(void *ctx, am_kbd_event_t ev)
 {
     (void)ctx;
-    /*
-     * R0479 - THE GUEST GETS THE EVENT FIRST AND ALWAYS. The gesture only
-     * WATCHES; it swallows nothing, because a real A500 has no host hotkeys
-     * and forwarding is the more faithful of the two options. The order also
-     * means a bug in the watcher can never cost the guest a keystroke.
-     */
-    if (g_model != NULL) {
-        (void)am_kbd_post_event(g_model, ev);
-    }
-    (void)am_disk_select_event(&g_disk_select, ev);
+    (void)am_input_port_push_key(&g_port, ev);
 }
 
 static void sink_reset(void *ctx)
 {
     (void)ctx;
-    if (g_model != NULL) {
-        am_kbd_post_reset(g_model);
-    }
+    (void)am_input_port_push_reset(&g_port);
 }
 
 /*
  * R0471: the third sink. The pointing and switch families share this one
  * bridge - one SEQ stream over one wire - and reach their own model, never
  * the chipset: ADR-0034 D2's invariant, "No physical input driver directly
- * changes CIA state", is why there is a model to post into at all.
+ * changes CIA state", is why there is a model to post into at all. R0520:
+ * through the port's queue, like the other two.
  */
 static void sink_pointing(void *ctx, am_pointing_event_t ev)
 {
     (void)ctx;
-    if (g_pointing != NULL) {
-        (void)am_pointing_post(g_pointing, ev);
-    }
+    (void)am_input_port_push_pointing(&g_port, ev);
 }
 
 /* Bind the input path to the machine's keyboard model. Call once, after
  * uart0_init and after the model is initialised and bound to CIA-A. */
 void kbd_input_init(am_kbd_model_t *model)
 {
-    g_model = model;
+    am_input_port_init(&g_port, model, g_port.ptr);
+    g_port.observer = observe_key;
     am_input_bridge_init(&g_bridge, sink_event, sink_reset, sink_pointing,
                          (void *)0);
 }
@@ -100,7 +112,7 @@ void kbd_input_init(am_kbd_model_t *model)
  */
 void kbd_input_bind_pointing(am_pointing_model_t *model)
 {
-    g_pointing = model;
+    g_port.ptr = model;
 }
 
 /* Drain whatever the RP2040 has sent since the last call into the
@@ -113,6 +125,14 @@ void kbd_input_poll(void)
     while ((c = uart0_getc_nb()) >= 0) {
         am_input_bridge_byte(&g_bridge, (uint8_t)c);
     }
+}
+
+/* R0520 (ADR-0068 D3, D5): the port, for the Kickstart loop's boundary
+ * callbacks (ks_boundary, ks_field), the /KBRST re-anchor they install, and
+ * the status line's refusal count. */
+am_input_port_t *kbd_input_port(void)
+{
+    return &g_port;
 }
 
 /* For the on-hardware validation report: the decoder's counters, so

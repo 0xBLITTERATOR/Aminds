@@ -21,12 +21,16 @@
 #include "aminds/am_input_bridge.h"
 /* for am_pointing_model_t, R0471 */
 #include "aminds/am_pointing_model.h"
+/* for am_input_port_t, R0520 (ADR-0068 D3) */
+#include "aminds/am_input_port.h"
 
 /*
  * Install the model the decoded events are posted into. Until this is
  * called the driver's sinks see a NULL model and drop every event on the
  * floor - deliberately, so a partially wired image loses keystrokes instead
- * of dereferencing.
+ * of dereferencing. (R0520: the sinks push to the input port; the port's
+ * boundary drops a key event while its model is NULL, and this call
+ * re-initialises the port's queue.)
  *
  * ADR-0034 D9's order is normative and is the CALLER's to honour:
  * am_kbd_model_init, THEN am_kbd_bind, and only then this.
@@ -76,5 +80,13 @@ const am_input_bridge_t *kbd_input_bridge(void);
  */
 struct am_disk_select;
 am_disk_select_t *kbd_input_disk_select(void);
+
+/*
+ * R0520 (ADR-0068 D3, D4): the input port the three sinks push into. The
+ * Kickstart loop's boundary callbacks pass it to am_input_port_boundary - the
+ * only place the keyboard and pointing models are entered - and the status
+ * line prints its refusal count.
+ */
+am_input_port_t *kbd_input_port(void);
 
 #endif /* AMINDS_RPI4_KBD_INPUT_H */

@@ -1158,7 +1158,14 @@ static void bus_den_closed_push(am_bus_t *bus, const am_den_record_t *rec)
 {
     unsigned next = (bus->den_closed_tail + 1u) % bus->den_closed_cap;
     am_den_closed_t *c;
-    if (next == bus->den_closed_head) { bus->den_closed_overflow = 1u; return; }
+    if (next == bus->den_closed_head) {
+        /* R0520 (ADR-0068 D1): a refused push fails the step at this clock
+         * (the R-DN1 pattern) - the record's barrier would be lost; Denise
+         * and Paula still process it (bus_den_hand_over) */
+        bus->den_closed_overflow = 1u;
+        bus->chipset->den_record_overflow = 1u;
+        return;
+    }
     c = &bus->den_closed[bus->den_closed_tail];
     c->serial = rec->serial; c->digest = rec->digest; c->reset_only = rec->reset_only;
     c->paula_digest = rec->pa_digest;   /* R0519 (ADR-0067 D4): finalised at the close */
@@ -1210,7 +1217,15 @@ static void bus_den_open(am_bus_t *bus, uint8_t first_hpos)
  * delivery point (the hpos-0 hook; the end of am_machine_reset). */
 static void bus_den_hand_over(am_bus_t *bus, am_den_record_t *rec)
 {
-    bus_den_closed_push(bus, rec);
+    /* R0520 (ADR-0068 D1): the step's close counters, for the merge at the
+     * step's end; the record is retained for the barriers only while a line
+     * is attached (with no line, nothing is hashed) */
+    if (!rec->reset_only) {
+        if (bus->step_close_k == 0u) bus->step_close_first = rec->serial;
+        bus->step_close_k++;
+    }
+    bus->step_close_any = 1u;
+    if (bus->den_retain) bus_den_closed_push(bus, rec);
     if (!bus->den_defer) { bus_den_process(bus, rec); bus_pa_through(bus, rec->serial, 0); return; }
     if (bus->den_n_pending == 0u) bus->den_pending = bus->den_open;
     bus->den_n_pending++;

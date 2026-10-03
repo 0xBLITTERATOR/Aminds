@@ -273,7 +273,7 @@ static am_status_t machine_step(am_machine_t *machine);
  * (ADR-0056 A3.5) both rest on. The always-paid cost is the three compares of
  * machine_paula_idle. A failed step returns before this (its samples wait for
  * the next delivery point). The deferred schedule skips it (am_machine_line's
- * boundary processes). The two capacity flags are returned here too: the
+ * boundary processes - R0520: am_machine_line_advance's). The two capacity flags are returned here too: the
  * RESET instruction's appends (ADR-0067 D2) and Paula's ring.
  */
 static int machine_paula_idle(const am_machine_t *m)
@@ -283,10 +283,43 @@ static int machine_paula_idle(const am_machine_t *m)
         && m->paula.samples_produced == m->bus.paula_ring_r;
 }
 
+/*
+ * R0520 (ADR-0068 D1) - THE MERGE, one implementation for both schedules: the
+ * wait to S+k-2, then the accumulators up to S+k-2, each bit admitted only if
+ * produced after the last reset (ADR-0066 D4, Erratum E1), ORed into the live
+ * CLXDAT and into the accumulated mask the next barrier hashes. Called from
+ * the step's boundary on the host schedule and from am_machine_line_advance
+ * on the deferred schedule - one merge site per schedule.
+ */
+static void machine_merge(am_machine_t *machine, uint64_t s_first, uint64_t k)
+{
+    am_den_key_t keys[16];
+    unsigned b;
+    uint64_t upto = (s_first + k) - 2u;   /* S+k-2 */
+    uint16_t pre, mask = 0u;
+
+    am_bus_den_wait(&machine->bus, upto);
+    pre = am_denise_take_merge(&machine->denise, upto, keys);
+    for (b = 0u; b < 16u; b++) {
+        if ((pre & (1u << b)) && keys[b] > machine->bus.den_last_reset_key) mask = (uint16_t)(mask | (1u << b));
+    }
+    machine->chipset.clxdat = (uint16_t)(machine->chipset.clxdat | mask);
+    machine->chipset.clx_merged = (uint16_t)(machine->chipset.clx_merged | mask);
+}
+
 am_status_t am_machine_step(am_machine_t *machine)
 {
-    am_status_t status = machine_step(machine);
+    am_status_t status;
 
+    /* R0520 (ADR-0068 D1): the step's close counters start from zero (a count
+     * left by am_bus_elapse outside a step, or by a reset between steps, is
+     * discarded here); am_bus_reset never touches them */
+    if (machine != NULL) {
+        machine->bus.step_close_first = 0u;
+        machine->bus.step_close_k = 0u;
+        machine->bus.step_close_any = 0u;
+    }
+    status = machine_step(machine);
     if (status != AM_OK) {
         return status;
     }
@@ -295,6 +328,17 @@ am_status_t am_machine_step(am_machine_t *machine)
     }
     if (machine->paula.ring_overflow || machine->chipset.den_record_overflow) {
         return AM_ERROR_CAPACITY;
+    }
+    /* R0520 (ADR-0068 D1): the boundary's machine-side duties, on the host
+     * schedule, at the end of the step that closed the line(s) - for every
+     * driver. The deferred schedule keeps them in am_machine_line_advance. */
+    if (!machine->bus.den_defer) {
+        if (machine->bus.step_close_k > 0u) {
+            machine_merge(machine, machine->bus.step_close_first, machine->bus.step_close_k);
+        }
+        if (machine->bus.step_close_any) {
+            am_bus_deliver_rows(&machine->bus);   /* the bus delivers at every boundary (ADR-0066 D3 as amended) */
+        }
     }
     return AM_OK;
 }
@@ -885,6 +929,11 @@ am_status_t am_line_attach(am_machine_t *machine, am_line_t *line)
     if (!machine->initialized) {
         return AM_ERROR_NOT_INITIALIZED;
     }
+    /* R0520 (ADR-0068 D1): the taps are process-wide - refused while any
+     * line holds them, so at most one machine per process is attached */
+    if (g_line_attached != NULL) {
+        return AM_ERROR_INVALID_ARGUMENT;
+    }
     line->line_index = machine->bus.den_serial;   /* R0518: the serial, not cck/227 */
     line->stream_hash = AM_LINE_FNV_INIT;
     line->barrier_hash = AM_LINE_FNV_INIT;
@@ -895,19 +944,39 @@ am_status_t am_line_attach(am_machine_t *machine, am_line_t *line)
     g_line_attached = line;
     am_memory_set_write_tap(line_mem_tap, line);
     am_drive_set_write_tap(line_drive_tap, line);
+    /* R0520 (ADR-0068 D1): attached - the bus retains closed records from
+     * here; and, by definition, nothing an earlier attachment left is hashed
+     * by this one: the FIFO (records left by a detach between the two phases,
+     * or by a CAPACITY return), the reset-only digest list and the mask */
+    machine->line_attached = 1u;
+    machine->bus.den_retain = 1u;
+    machine->bus.den_closed_head = machine->bus.den_closed_tail;
+    machine->n_reset_digests = 0u;
+    machine->chipset.clx_merged = 0u;
     return AM_OK;
 }
 
 am_status_t am_line_detach(am_machine_t *machine, am_line_t *line)
 {
-    (void)machine;
+    /* R0520 (ADR-0068 D1): matched against the taps' owner only, so a line
+     * can be detached even after its machine was cleared by memset */
     if (line == NULL || g_line_attached != line) {
         return AM_ERROR_INVALID_ARGUMENT;
     }
     am_memory_set_write_tap(NULL, NULL);
     am_drive_set_write_tap(NULL, NULL);
     g_line_attached = NULL;
+    if (machine != NULL) {
+        machine->line_attached = 0u;
+        machine->bus.den_retain = 0u;
+    }
     return AM_OK;
+}
+
+/* R0520 (ADR-0068 D1): the line phases require the machine's attached line */
+static int line_is_attached(const am_machine_t *machine, const am_line_t *line)
+{
+    return machine->line_attached && g_line_attached == line;
 }
 
 /*
@@ -933,7 +1002,7 @@ static void line_barrier(am_machine_t *m, am_line_t *line, const am_den_closed_t
                                                                              * then Paula's digest each (ADR-0066 D6, ADR-0067 D4) */
     LH(rec->digest);                                                    /* the record's digest, by named field          */
     LH(rec->paula_digest);                                              /* R0519: Paula's list's digest (ADR-0067 D4)  */
-    LH(mask);                                                           /* the post-filter collision mask (first barrier) */
+    LH(mask);                                                           /* the post-filter collision mask (first barrier; R0520: accumulated, chipset.clx_merged) */
     LH(line->stream_hash);
     LH(m->timing.cck); LH(m->timing.hpos); LH(m->timing.vpos); LH(m->timing.frame);
     LH(c->d); LH(c->a); LH(c->usp); LH(c->ssp); LH(c->pc); LH(c->sr); LH(stopped); LH(reset_line);
@@ -950,12 +1019,68 @@ static void line_barrier(am_machine_t *m, am_line_t *line, const am_den_closed_t
     }
 }
 
-am_status_t am_machine_line(am_machine_t *machine, am_line_t *line)
+am_status_t am_machine_line_advance(am_machine_t *machine, am_line_t *line)
 {
     uint64_t start_serial, s_first = 0u;
     uint32_t steps = 0u;
     unsigned q, k = 0u, n_fifo;
-    uint16_t mask = 0u;
+
+    if (machine == NULL || line == NULL) {
+        return AM_ERROR_INVALID_ARGUMENT;
+    }
+    if (!machine->initialized) {
+        return AM_ERROR_NOT_INITIALIZED;
+    }
+    if (!line_is_attached(machine, line)) {
+        return AM_ERROR_INVALID_ARGUMENT;
+    }
+    /* R0518 (ADR-0066 D6): the loop runs over the bus's line SERIAL, which a
+     * machine reset never rewinds; steps until the open serial changes. On
+     * the host schedule the last step has already run the boundary's duties
+     * (R0520, ADR-0068 D1). */
+    start_serial = machine->bus.den_serial;
+    do {
+        am_status_t st = am_machine_step(machine);
+        if (st != AM_OK) {
+            return st;
+        }
+        steps++;
+    } while (machine->bus.den_serial == start_serial);
+    line->steps = steps;
+    if (!machine->bus.den_defer) {
+        return AM_OK;
+    }
+    /* The deferred schedule (test-only, R0518 rendering R3) keeps its
+     * boundary here, unchanged in content (ADR-0068 D1, ADR-0067 D3). */
+    if (machine->bus.den_closed_overflow) {
+        return AM_ERROR_CAPACITY;
+    }
+    /* R0519 (ADR-0067 D3): on the deferred schedule Paula processes here,
+     * unconditionally (even when the boundary closes only a reset-only
+     * record) - every closed record, then the open prefix, each record's
+     * samples delivered before the next, and before any row the wait below
+     * delivers. */
+    am_bus_paula_sync(&machine->bus);
+    if (machine->paula.ring_overflow) {
+        return AM_ERROR_CAPACITY;
+    }
+    /* The boundary closes serials S..S+k-1 (the non-reset-only records in
+     * the FIFO). The wait: Denise has processed every serial <= S+k-2. The
+     * merge, once, before the first barrier (D4). */
+    n_fifo = am_bus_den_closed_count(&machine->bus);
+    for (q = 0u; q < n_fifo; q++) {
+        const am_den_closed_t *e = &machine->bus.den_closed[(machine->bus.den_closed_head + q) % machine->bus.den_closed_cap];
+        if (!e->reset_only) { if (k == 0u) s_first = e->serial; k++; }
+    }
+    if (k > 0u) {
+        machine_merge(machine, s_first, k);
+    }
+    am_bus_deliver_rows(&machine->bus);   /* the bus delivers at every boundary (D3) */
+    return AM_OK;
+}
+
+am_status_t am_machine_line_barriers(am_machine_t *machine, am_line_t *line)
+{
     int first = 1;
     am_den_closed_t c;
 
@@ -965,62 +1090,19 @@ am_status_t am_machine_line(am_machine_t *machine, am_line_t *line)
     if (!machine->initialized) {
         return AM_ERROR_NOT_INITIALIZED;
     }
-    /* R0518 (ADR-0066 D6): the loop runs over the bus's line SERIAL, which a
-     * machine reset never rewinds; steps until the open serial changes. */
-    start_serial = machine->bus.den_serial;
-    do {
-        am_status_t st = am_machine_step(machine);
-        if (st != AM_OK) {
-            return st;
-        }
-        steps++;
-    } while (machine->bus.den_serial == start_serial);
-    if (machine->bus.den_closed_overflow) {
-        return AM_ERROR_CAPACITY;
+    if (!line_is_attached(machine, line)) {
+        return AM_ERROR_INVALID_ARGUMENT;
     }
-    /* R0519 (ADR-0067 D3): on the deferred schedule Paula processes here,
-     * unconditionally (even when the boundary closes only a reset-only
-     * record) - every closed record, then the open prefix, each record's
-     * samples delivered before the next, and before any row the wait below
-     * delivers. On the host schedule the last step left nothing. */
-    if (machine->bus.den_defer) {
-        am_bus_paula_sync(&machine->bus);
-    }
-    if (machine->paula.ring_overflow) {
-        return AM_ERROR_CAPACITY;
-    }
-    line->steps = steps;
     line->lines_ended = 0u;
-
-    /* The boundary closes serials S..S+k-1 (the non-reset-only records in
-     * the FIFO). The wait: Denise has processed every serial <= S+k-2. The
-     * merge, once, before the first barrier: the accumulators up to S+k-2,
-     * each bit admitted only if produced after the last reset (D4). */
-    n_fifo = am_bus_den_closed_count(&machine->bus);
-    for (q = 0u; q < n_fifo; q++) {
-        const am_den_closed_t *e = &machine->bus.den_closed[(machine->bus.den_closed_head + q) % machine->bus.den_closed_cap];
-        if (!e->reset_only) { if (k == 0u) s_first = e->serial; k++; }
-    }
-    if (k > 0u) {
-        am_den_key_t keys[16];
-        unsigned b;
-        uint64_t upto = (s_first + k) - 2u;   /* S+k-2 */
-        uint16_t pre;
-        am_bus_den_wait(&machine->bus, upto);
-        pre = am_denise_take_merge(&machine->denise, upto, keys);
-        for (b = 0u; b < 16u; b++) {
-            if ((pre & (1u << b)) && keys[b] > machine->bus.den_last_reset_key) mask = (uint16_t)(mask | (1u << b));
-        }
-        machine->chipset.clxdat = (uint16_t)(machine->chipset.clxdat | mask);
-    }
-    am_bus_deliver_rows(&machine->bus);   /* the bus delivers at every barrier (D3) */
     /* One barrier per non-reset-only serial, in order; a reset-only record's
      * two digests enter the next barrier's hash (ADR-0066 D6, ADR-0067 D4) -
      * in the next call's first barrier when this call has none left. R0519
      * (R-DN7): the list lives in am_machine_t and persists across calls (a
      * digest popped after the call's last barrier was discarded), and a full
      * list is AM_ERROR_CAPACITY with the record left in the FIFO (digests
-     * past 64 were dropped silently). */
+     * past 64 were dropped silently). R0520 (ADR-0068 D1): the first barrier
+     * hashes the mask the boundaries accumulated since the last barrier, and
+     * clears it. */
     while (am_bus_den_closed_count(&machine->bus) != 0u) {
         const am_den_closed_t *head = &machine->bus.den_closed[machine->bus.den_closed_head];
         if (head->reset_only && machine->n_reset_digests + 2u > AM_MACHINE_RESET_DIGESTS) {
@@ -1032,11 +1114,52 @@ am_status_t am_machine_line(am_machine_t *machine, am_line_t *line)
             machine->reset_digests[machine->n_reset_digests++] = c.paula_digest;
             continue;
         }
-        line_barrier(machine, line, &c, first ? mask : 0u);
+        line_barrier(machine, line, &c, first ? machine->chipset.clx_merged : 0u);
+        if (first) {
+            machine->chipset.clx_merged = 0u;
+        }
         first = 0;
         line->lines_ended++;
     }
     return AM_OK;
+}
+
+/* R0520 (ADR-0068 D2): the line call is its two phases in sequence */
+am_status_t am_machine_line(am_machine_t *machine, am_line_t *line)
+{
+    am_status_t st = am_machine_line_advance(machine, line);
+
+    if (st != AM_OK) {
+        return st;
+    }
+    return am_machine_line_barriers(machine, line);
+}
+
+/* R0520 (ADR-0068 D5): the line watch (am_machine.h) */
+void am_line_watch_init(am_line_watch_t *w, const am_machine_t *m)
+{
+    w->serial = m->bus.den_serial;
+    w->frame = m->timing.frame;
+}
+
+unsigned am_line_watch_step(am_line_watch_t *w, const am_machine_t *m)
+{
+    unsigned r = 0u;
+
+    if (m->bus.den_serial != w->serial) {
+        r = AM_LINE_WATCH_LINE;
+        if (m->timing.frame != w->frame) {
+            r |= AM_LINE_WATCH_FIELD;
+        }
+    }
+    w->serial = m->bus.den_serial;
+    w->frame = m->timing.frame;
+    return r;
+}
+
+void am_line_watch_rebase(am_line_watch_t *w, const am_machine_t *m)
+{
+    am_line_watch_init(w, m);
 }
 
 

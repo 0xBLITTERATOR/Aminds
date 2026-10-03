@@ -106,6 +106,15 @@ unsigned guest_play_music(am_machine_t *m,
  *                      calling the twelfth "60 s" would encode the runner's
  *                      cadence in the caller, which is exactly the hidden
  *                      constant No Magic forbids (Manifest 7.2).
+ *
+ * R0520 (ADR-0068 D5): the loop watches the machine's line serial through
+ * am_line_watch_t (am_machine.h) and, after every step that closes a line,
+ * calls on_field(ctx) when the frame changed and on_boundary(ctx) otherwise
+ * - the boundary the HAL-side models' machine-facing steps run at - then
+ * rebases the watch (a /KBRST reset inside the callback changes the serial).
+ * After either callback it checks guest_request_halt(): if a callback asked
+ * for a halt, the loop prints its line and returns 2, the path a failing
+ * step takes.
  */
 int guest_run_kickstart(am_machine_t *m,
                         const am_display_sink_t *disp,
@@ -113,7 +122,17 @@ int guest_run_kickstart(am_machine_t *m,
                         void (*drain)(void *), void *drain_ctx,
                         void (*on_start)(void *),
                         void (*on_field)(void *),
+                        void (*on_boundary)(void *),
                         void (*on_status)(void *, uint64_t), void *ctx);
+
+/*
+ * R0520 (ADR-0068 D3, Decision 1(b)): a boundary callback whose machine is no
+ * longer in a defined state (the /KBRST am_machine_reset failed) asks the
+ * Kickstart loop to stop. The callbacks are void; the loop checks the request
+ * after every on_field/on_boundary and returns 2, reaching main.c's "the
+ * Kickstart stage STOPPED" line and its halt.
+ */
+void guest_request_halt(void);
 #endif
 
 #endif

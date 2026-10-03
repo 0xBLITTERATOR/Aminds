@@ -143,10 +143,18 @@ typedef struct am_machine {
      * ADR-0067 D4; corrects R-DN7). 128 digests = 64 reset-closed records
      * between two barriers, a chosen bound (R-PA3); a 129th is
      * AM_ERROR_CAPACITY from am_machine_line, never a truncated hash.
-     * am_machine_reset leaves both untouched. */
+     * am_machine_reset leaves both untouched. (R0520, ADR-0068 D1: the list
+     * persists while the line stays attached; am_line_attach empties it, and
+     * with no line attached no closed record and no digest is kept; the
+     * capacity return comes from am_machine_line_barriers.) */
     am_paula_t paula;
     uint64_t reset_digests[AM_MACHINE_RESET_DIGESTS];
     unsigned n_reset_digests;
+    /* R0520 (ADR-0068 D1): a line is attached to THIS machine (set by
+     * am_line_attach, cleared by am_line_detach, mirrored into
+     * bus.den_retain). The write taps stay process-wide (R-SK12): at most
+     * one machine per process has a line attached at a time. */
+    uint8_t line_attached;
     const am_machine_profile_t *profile;
     int initialized;
 } am_machine_t;
@@ -371,6 +379,28 @@ am_status_t am_machine_reset(am_machine_t *machine);
  * the reset vectors and the clock at the documented cost of having done
  * so.
  */
+/*
+ * R0520 (ADR-0068 D1, ratified 2026-10-03) - THE BOUNDARY'S MACHINE-SIDE
+ * DUTIES MOVE INTO THE STEP, on the host schedule, for every driver. At the
+ * end of every successful step that closes one or more lines (the bus's open
+ * serial changed during the step), after the step's Paula duties (ADR-0067
+ * D3 (ii)), the step counts the non-reset-only serials it closed (S..S+k-1),
+ * waits for Denise to S+k-2 (a no-op on the host schedule), merges the
+ * collision accumulators into CLXDAT under ADR-0066 D4's rule and Erratum E1
+ * (also ORing the post-filter mask into chipset.clx_merged, which the next
+ * barrier hashes), and delivers Denise's rows. So the board, the measurement
+ * images, the research tools and every harness that steps the machine get the
+ * merge where the line loop gets it. On the deferred schedule (test-only) the
+ * step performs none of this: am_machine_line_advance does, after its steps.
+ *
+ * With no line attached the bus retains no closed record (nothing is hashed),
+ * so a step-only driver cannot fail on the closed-record FIFO's capacity.
+ * With a line attached the step does not pop the FIFO (the barriers do), and
+ * a push refused by a full FIFO fails the step with AM_ERROR_CAPACITY at that
+ * clock (R-0068-FIFO). Lines closed by am_bus_elapse outside a step get no
+ * boundary: their collision bits merge at the next step's boundary through
+ * Denise's fold.
+ */
 am_status_t am_machine_step(am_machine_t *machine);
 
 /*
@@ -398,7 +428,11 @@ am_status_t am_machine_step(am_machine_t *machine);
  * image asserts sizeof(am_machine_t) (main.c), and this release changes no
  * machine structure. The write taps are process-wide (one machine per
  * process on the host and on the board); am_line_attach installs them,
- * am_line_detach removes them.
+ * am_line_detach removes them. [R0520 (ADR-0068 D1): am_machine_t now also
+ * records whether a line is attached (line_attached, mirrored into
+ * bus.den_retain), and a second attach is refused while a line holds the
+ * taps. The boundary's merge and row delivery moved into am_machine_step on
+ * the host schedule, and the line call into two phases - see below.]
  *
  * A write made inside a step that spans several lines cannot be attributed
  * to one of them without the per-clock stamp R0518's record brings; R0517
@@ -410,8 +444,8 @@ typedef struct am_line {
     uint64_t line_index;    /* cck / 227 of the line whose barrier ran last */
     uint64_t stream_hash;   /* FNV-1a over the writes since the last barrier  */
     uint64_t barrier_hash;  /* the last barrier's hash                        */
-    uint32_t lines_ended;   /* lines ended by the last am_machine_line call   */
-    uint32_t steps;         /* steps the last call took                       */
+    uint32_t lines_ended;   /* lines ended by the last am_machine_line(_barriers) call (R0520) */
+    uint32_t steps;         /* steps the last am_machine_line(_advance) call took (R0520) */
     uint64_t barriers;      /* barriers run since attach                      */
     uint64_t writes;        /* chip/slow byte writes tapped since attach      */
     void (*on_barrier)(void *ctx, uint32_t frame, uint16_t vpos,
@@ -423,9 +457,60 @@ typedef struct am_line {
 #define AM_LINE_FNV_INIT 0xcbf29ce484222325ull
 
 uint64_t am_line_fnv1a64(uint64_t h, const void *p, size_t n);
+/*
+ * R0520 (ADR-0068 D1, D2) - ATTACHMENT AND THE TWO PHASES.
+ *
+ * am_line_attach is refused (AM_ERROR_INVALID_ARGUMENT) while any line holds
+ * the process-wide taps; otherwise it installs them, marks the machine
+ * attached (line_attached, bus.den_retain) and discards whatever an earlier
+ * attachment left: it empties the closed-record FIFO, the reset-only digest
+ * list and the accumulated mask, so its barriers hash only records closed
+ * while it is attached. A driver that wants a reset's record in its first
+ * barrier attaches before that reset (the exporter does, D6).
+ * am_line_detach matches the line against the taps' owner only, so it works
+ * even after the machine was cleared by memset; it clears the machine's two
+ * flags.
+ *
+ * The line call is split: am_machine_line_advance steps until the bus's open
+ * serial changes (the boundary's duties ran at the end of the last step on
+ * the host schedule; on the deferred schedule this phase performs them after
+ * its steps) and reports `steps`; am_machine_line_barriers runs one barrier
+ * per closed, non-reset-only serial, in order, and reports `lines_ended` -
+ * its first barrier hashes chipset.clx_merged and clears it. A driver runs the
+ * HAL-side models' machine-facing steps between the two, so every barrier of
+ * the boundary hashes the image after them (ADR-0063 D4 (b), (d)).
+ * am_machine_line is the two in sequence. All three return
+ * AM_ERROR_INVALID_ARGUMENT unless `line` is this machine's attached line.
+ */
 am_status_t am_line_attach(am_machine_t *machine, am_line_t *line);
 am_status_t am_line_detach(am_machine_t *machine, am_line_t *line);
 am_status_t am_machine_line(am_machine_t *machine, am_line_t *line);
+am_status_t am_machine_line_advance(am_machine_t *machine, am_line_t *line);
+am_status_t am_machine_line_barriers(am_machine_t *machine, am_line_t *line);
+
+/*
+ * R0520 (ADR-0068 D5) - THE LINE WATCH, for a driver that steps the machine
+ * itself (the board's Kickstart loop). It lives in the machine's header
+ * because it encapsulates bus.den_serial, which the HAL must not read
+ * directly (Manifest Sec 14.2). am_line_watch_step, called after every step,
+ * returns AM_LINE_WATCH_LINE when the step closed a line (the serial
+ * changed), with AM_LINE_WATCH_FIELD as well when timing.frame changed (the
+ * frame advances only at the line wrap, so a frame change always closes a
+ * line); it updates its baseline. am_line_watch_rebase takes a new baseline
+ * after the driver's boundary callbacks: a machine reset inside them closes
+ * the open record as reset-only and changes the serial, and without the
+ * rebase the next step would report a boundary that did not happen.
+ * `frame` is stored at timing.frame's own width (uint32_t).
+ */
+typedef struct am_line_watch {
+    uint64_t serial;
+    uint32_t frame;
+} am_line_watch_t;
+#define AM_LINE_WATCH_LINE  1u   /* the step closed a line (the serial changed) */
+#define AM_LINE_WATCH_FIELD 2u   /* and timing.frame changed */
+void     am_line_watch_init  (am_line_watch_t *w, const am_machine_t *m);
+unsigned am_line_watch_step  (am_line_watch_t *w, const am_machine_t *m);
+void     am_line_watch_rebase(am_line_watch_t *w, const am_machine_t *m);
 
 /*
  * R0518 (ADR-0066 D7, R-DN2) - TEST-ONLY helpers for the harnesses that drove

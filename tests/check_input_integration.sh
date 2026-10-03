@@ -30,9 +30,16 @@
 #   (2) ks_field runs the governor FIRST AND COMPLETE, then polls, then
 #       ticks. The governor arms an instrument and measures a deadline
 #       (ADR-0056 A3.5); input work must not sit inside that.
+#       R0520 (ADR-0068 D5, ratified 2026-10-03; amended where the assertion
+#       lives, ADR-0066 R-DN2's rule): the tick now runs inside the input
+#       port's field-closing boundary, so the order is the governor, then the
+#       poll (decode only), then am_input_port_boundary(..., 1,
+#       AM_KS_FIELD_US); the tick's own position inside the port is
+#       check_input_boundary.sh check (4).
 #   (3) exactly ONE call site passes ks_field, and the other three still
 #       pass gov_field_paced - so the Kickstart run gained a keyboard and
-#       the R-PO and pacing stages did not change.
+#       the R-PO and pacing stages did not change. R0520: the call site's
+#       text gains ks_boundary (ADR-0068 D8).
 #   (4) AM_KS_FIELD_US is 19967 and its comment DERIVES it from the two
 #       ratified timing constants, rather than stating a rounded 20 ms.
 set -u
@@ -89,17 +96,18 @@ fi
 KSFIELD=$(printf '%s\n' "${CODE}" | awk '/^static void ks_field/,/^}/')
 L_GOV=$(printf '%s\n' "${KSFIELD}" | grep -n 'gov_field_paced(ctx)' | head -1 | cut -d: -f1)
 L_POLL=$(printf '%s\n' "${KSFIELD}" | grep -n 'kbd_input_poll()' | head -1 | cut -d: -f1)
-L_TICK=$(printf '%s\n' "${KSFIELD}" | grep -n 'am_kbd_model_tick(&g_kbd_model, AM_KS_FIELD_US)' | head -1 | cut -d: -f1)
+# R0520: the tick lives in the port's field-closing boundary (ADR-0068 D5)
+L_TICK=$(printf '%s\n' "${KSFIELD}" | grep -n 'am_input_port_boundary(kbd_input_port(), &g_machine, 1, AM_KS_FIELD_US)' | head -1 | cut -d: -f1)
 if [ -n "${L_GOV}" ] && [ -n "${L_POLL}" ] && [ -n "${L_TICK}" ] \
    && [ "${L_GOV}" -lt "${L_POLL}" ] && [ "${L_POLL}" -lt "${L_TICK}" ]; then
-    echo "  [PASS] ks_field: the governor first and complete, then the poll, then the tick"
+    echo "  [PASS] ks_field: the governor first and complete, then the poll, then the port's field-closing boundary (the tick, R0520)"
 else
-    echo "  [FAIL] ks_field's order is wrong or incomplete (gov='${L_GOV}' poll='${L_POLL}' tick='${L_TICK}') - the governor arms an instrument and measures a deadline (ADR-0056 A3.5); input work must not sit inside it"
+    echo "  [FAIL] ks_field's order is wrong or incomplete (gov='${L_GOV}' poll='${L_POLL}' port boundary='${L_TICK}') - the governor arms an instrument and measures a deadline (ADR-0056 A3.5); input work must not sit inside it"
     FAIL=1
 fi
 
 # --- (3) exactly one call site moved ----------------------------------------
-N_KSF=$(printf '%s\n' "${CODE}" | grep -c 'ks_on_start, ks_field, ks_on_status' || true)
+N_KSF=$(printf '%s\n' "${CODE}" | grep -c 'ks_on_start, ks_field, ks_boundary, ks_on_status' || true)   # R0520: gains ks_boundary
 # Counted by subtraction rather than by a line pattern. The first attempt used
 # ^[[:space:]]+gov_field_paced,?$ - the name alone on its line - and reported
 # two where there are three, because one call site is written

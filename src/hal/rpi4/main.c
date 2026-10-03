@@ -192,11 +192,13 @@ void kernel_main(uint64_t entry_exception_level);
  *
  * R0519 (ADR-0067, Gate 3, 2026-10-03) moved it to 1,485,952 (+1,768): the chipset loses the audio output filter state (640 -> 560, -80), am_bus_t gains Paula's pointer, the ring's read count and the delivering flag (152 -> 176, +24), each line record gains Paula's list and digest (6,440 -> 6,680, 2 x +240), am_den_closed_t gains Paula's digest at an unchanged 32 bytes (its fields reordered), and am_machine_t gains am_paula_t (312) and the persistent reset-only digest list (128 x 8 + its count, 1,032 with padding): predicted from the field lists and confirmed by the compiler; the disk-block offsets below did not move (the filter state was the struct's last member).
  *
+ * R0520 (ADR-0068, Gate 3, 2026-10-03) moved it to 1,485,960 (+8): am_bus_t gains the line-attached mirror den_retain, the step's close counters step_close_any, step_close_k and step_close_first (176 -> 184, +8: two bytes in the padding after paula_delivering, then a uint32_t and a uint64_t); am_chipset_t gains the accumulated collision mask clx_merged at offset 556, inside its tail padding (560 -> 560, 0), so the disk-block offsets do not move; am_machine_t gains line_attached in the padding after n_reset_digests (0): predicted from the field lists and confirmed by the compiler.
+ *
  * The bound that actually matters is the second one: whatever the
  * struct's size, it must not fit the reserved stack, or ADR-0016 C10's
  * rule would be advice rather than arithmetic.
  */
-_Static_assert(sizeof(am_machine_t) == 1485952u,
+_Static_assert(sizeof(am_machine_t) == 1485960u,
                "am_machine_t changed size: update the figure in this comment "
                "and in mmu.h, both of which state it (R0398/F-3)");
 
@@ -325,7 +327,10 @@ static void audio_drain_cb(void *ctx)
  * assumed: kbd_input_poll reads uart0_getc_nb only (kbd_input.c:101),
  * which never spins and never transmits, and nothing on the path -
  * the bridge, the keyboard model, the pointing model - prints or calls
- * uart0_. So this cannot re-enter the wait it is called from.
+ * uart0_. So this cannot re-enter the wait it is called from. (R0520,
+ * ADR-0068 D4: the path now ends at the input port's push, which touches
+ * no model and no machine state; the models are entered only at the
+ * Kickstart loop's line boundary.)
  */
 /* R0497: helpers the bring-up stages alone call. A bench image builds the
  * stages out (AMINDS_BRINGUP_STAGES off), so these are unreferenced there
@@ -1816,6 +1821,42 @@ static void ks_storage_load(am_machine_t *m)
     uart0_puts("\n");
 }
 
+/*
+ * R0520 (ADR-0068 D3) - THE /KBRST RE-ANCHOR, as the input port's
+ * on_machine_reset callback (am_input_port_boundary calls it after a
+ * successful am_machine_reset, before am_kbd_model_reset; it is skipped when
+ * the reset fails, and ks_field then halts).
+ *
+ * R0475 GATE 4, FROM THE BOARD - THE GOVERNOR IS ANCHORED IN MACHINE TIME TOO,
+ * AND THE REWIND UNMOORS IT. gov_deadline derives every deadline from
+ * (cck_now - cck0) against a WALL stamp t0 taken at the run's first field.
+ * The reset returns cck_now to zero and leaves t0 seventy-five seconds in the
+ * past, so every later deadline lands far behind `now`, the throttle's wait
+ * breaks immediately, and THE GOVERNOR SIMPLY STOPS PACING - not for a field,
+ * but until machine time climbs back to where it was. Francesco's sitting
+ * measured it: ratio=126 in the window after the reset and 115-124 for the
+ * whole minute that followed, against 100 before.
+ *
+ * gov_prime() is the re-anchor the house already uses for a mid-run
+ * discontinuity (ADR-0059 D3's D8 resume calls it and nothing else). Its
+ * back_parity assignment is idempotent HERE by derivation, not by luck:
+ * back_parity == last_flip_parity ^ 1 is an INVARIANT of the presenting path -
+ * every flip records the half it presented and the toggle sets back_parity to
+ * its complement, and a field that does NOT flip (R0488, ADR-0058 A2.D3 option
+ * (b): the gated short field under LACE) changes neither side of it - so
+ * gov_prime's recomputation of last_flip_parity ^ 1 yields the back_parity
+ * already in force, whether or not this boundary flipped, and re-anchoring the
+ * clock cannot disturb the field being drawn.
+ *
+ * FORBIDDEN here (ADR-0068 D3, check_input_boundary.sh check (6)):
+ * am_machine_step, am_machine_line*, any model entry point.
+ */
+static void ks_kbrst_prime(void *ctx)
+{
+    (void)ctx;
+    gov_prime();
+}
+
 static void ks_on_start(void *ctx)
 {
     /* R0463 (ADR-0059 D3): THE LOAD STOP, before the prime. */
@@ -1888,6 +1929,12 @@ static void ks_on_start(void *ctx)
     am_pointing_bind(&g_pointing_model, &g_machine.chipset,
                      AM_PTR_PORT, AM_SW_PORT);
     kbd_input_bind_pointing(&g_pointing_model);
+
+    /* R0520 (ADR-0068 D3): the governor's re-anchor is the port's /KBRST
+     * on_machine_reset callback - called after a successful am_machine_reset
+     * and before am_kbd_model_reset, the place ks_field called gov_prime. */
+    kbd_input_port()->on_machine_reset = ks_kbrst_prime;
+    kbd_input_port()->reset_ctx = NULL;
 }
 
 /*
@@ -1997,6 +2044,10 @@ static void ks_on_status(void *ctx, uint64_t seconds)
          * from one another. */
         uart0_puts(" uart_rx_overruns=");
         put_dec((uint64_t)uart0_rx_overruns());
+        /* R0520 (ADR-0068 D4): the input port's refusals, beside the UART's
+         * overruns - nonzero is C-0068-Q's and R-0068-TA's trigger */
+        uart0_puts(" in_refused=");
+        put_dec((uint64_t)kbd_input_port()->refused);
         /* R0474: the positive counter. Without it "no errors" and "no
          * traffic" print identically, which is the ambiguity that cost
          * R0470 three sittings. */
@@ -2127,6 +2178,13 @@ static void ks_on_status(void *ctx, uint64_t seconds)
  * so no guest instruction interleaves with the phase expansion, which is
  * what makes the intermediate phases unobservable rather than merely
  * unlikely to be seen.
+ *
+ * [R0520 (ADR-0068 D3, D5, ratified): the tick, the hook and /KBRST moved
+ * into am_input_port_boundary, which runs the hook BEFORE the queued events
+ * (Manifest v2.1 Sec 17.3's order), so a pointer event popped at a
+ * field-closing boundary reaches the next field's hook; and the ratified
+ * ADR added the on_boundary parameter to guest_run_kickstart for the line
+ * boundary (ks_boundary). The governor-first rule above is unchanged.]
  */
 /*
  * R0474 - THE DRAIN, at the audio producer's cadence instead of the
@@ -2389,73 +2447,63 @@ static void ks_disk_swap(am_machine_t *m, const char *name)
     gov_prime();
 }
 
+/*
+ * R0520 (ADR-0068 D5) - THE LINE BOUNDARY that does not close a field: the
+ * live events the host-facing halves queued since the last boundary reach the
+ * keyboard and pointing models here, between steps, after the step that
+ * closed the line - never mid-line (ADR-0034 D2). With field_closed = 0 the
+ * port neither ticks nor resets, so its status is always AM_OK.
+ */
+static void ks_boundary(void *ctx)
+{
+    (void)ctx;
+    (void)am_input_port_boundary(kbd_input_port(), &g_machine, 0, 0u);
+}
+
 static void ks_field(void *ctx)
 {
-    gov_field_paced(ctx);
-    kbd_input_poll();                      /* drain UART0 RX into the bridge */
-    am_kbd_model_tick(&g_kbd_model, AM_KS_FIELD_US);
-    am_pointing_model_field(&g_pointing_model);   /* R0471; LAST, see below */
+    am_status_t st;
 
+    gov_field_paced(ctx);
+    kbd_input_poll();                      /* drain UART0 RX into the bridge (decode only) */
     /*
-     * R0475 - CTRL-AMIGA-AMIGA. The RP2040 detects the combination and
-     * sends one RESET packet; the bridge routes it; am_kbd_post_reset
-     * raises the /KBRST line - and until this release NOTHING READ IT.
-     * The combination worked to its last documented anchor and stopped
-     * there, which is what R-KB3 recorded from the board.
+     * R0520 (ADR-0068 D3, D5): the field-closing boundary's HAL-side steps,
+     * in Manifest v2.1 Sec 17.3's order, in one call that replaces this
+     * function's former tick, hook and /KBRST block: the keyboard model's
+     * tick, then the pointing model's field hook (R0471; a pointer event
+     * popped here now reaches the NEXT field's hook), then the live events
+     * queued since the last boundary, then the port's recovery if a refusal
+     * is pending, then /KBRST.
      *
-     * THE ORDER IS NORMATIVE. am_kbd_model_reset re-arms the keyboard:
-     * it queues the power-up stream and enters SYNC. Doing that before
-     * the machine reset would clock power-up bits into a CIA that
-     * am_chipset_reset is about to clear, losing what was in flight.
-     * The machine takes the reset first; the keyboard then resends its
-     * power-up stream, which is the one part of this path node0179 does
-     * source ("The keyboard must resend the powerup key stream!").
+     * R0475 - CTRL-AMIGA-AMIGA. The RP2040 detects the combination and sends
+     * one RESET packet; the bridge routes it; am_kbd_post_reset raises the
+     * /KBRST line, and the port reads it here, on a field-closing boundary.
+     * THE ORDER IS NORMATIVE and lives in am_input_port.c: the machine takes
+     * the reset first (am_kbd_model_reset re-arms the keyboard, and doing that
+     * first would clock power-up bits into a CIA am_chipset_reset is about to
+     * clear); the governor re-anchors (ks_kbrst_prime, above); the keyboard
+     * then resends its power-up stream, which is the one part of this path
+     * node0179 does source ("The keyboard must resend the powerup key
+     * stream!"), and am_kbd_model_reset is the only thing that clears
+     * reset_asserted. The machine reset itself is a faithful WARM reset: RAM
+     * survives, the ROM overlay returns, the diskette stays in with CHNG
+     * latched, a write in flight is not lost, and the sinks stay attached
+     * (ADR-0015 D8).
      *
-     * AND THE SECOND CALL IS NOT OPTIONAL: am_kbd_model_reset is the
-     * only thing that clears reset_asserted. Without it this would
-     * reset the machine on every field, for ever.
-     *
-     * The machine reset itself is already a faithful WARM reset and
-     * needs nothing from this release: RAM survives, the ROM overlay
-     * returns, the diskette stays in with CHNG latched, a write in
-     * flight is not lost, and the sinks stay attached because wiring is
-     * identity and not state (ADR-0015 D8).
+     * ADR-0068 Decision 1(b): if the machine reset FAILS the port skips the
+     * re-anchor, still resets the model, and returns the status; the machine
+     * is no longer in a defined state, so this field prints its line and asks
+     * the Kickstart loop to halt (it returns 2 after this callback). The rest
+     * of this function then runs as on every field (specs/hal_boundary.md
+     * Sec 3), the write-through included, so the guest's committed writes
+     * reach the card before the halt.
      */
-    if (am_kbd_reset_asserted(&g_kbd_model)) {
-        (void)am_machine_reset(&g_machine);
-        /*
-         * R0475 GATE 4, FROM THE BOARD - THE GOVERNOR IS ANCHORED IN
-         * MACHINE TIME TOO, AND THE REWIND UNMOORS IT.
-         *
-         * gov_deadline derives every deadline from (cck_now - cck0)
-         * against a WALL stamp t0 taken at the run's first field. The
-         * reset returns cck_now to zero and leaves t0 seventy-five
-         * seconds in the past, so every later deadline lands far behind
-         * `now`, the throttle's wait breaks immediately, and THE
-         * GOVERNOR SIMPLY STOPS PACING - not for a field, but until
-         * machine time climbs back to where it was. Francesco's sitting
-         * measured it: ratio=126 in the window after the reset and
-         * 115-124 for the whole minute that followed, against 100
-         * before. That is the board's true unpaced speed on this
-         * workload, held for about five minutes.
-         *
-         * gov_prime() is the re-anchor the house already uses for a
-         * mid-run discontinuity (ADR-0059 D3's D8 resume calls it and
-         * nothing else). Its back_parity assignment is idempotent HERE
-         * by derivation, not by luck: back_parity == last_flip_parity ^ 1
-         * is an INVARIANT of the presenting path - every flip records the
-         * half it presented and the toggle sets back_parity to its
-         * complement, and a field that does NOT flip (R0488, ADR-0058
-         * A2.D3 option (b): the gated short field under LACE) changes
-         * neither side of it - so gov_prime's recomputation of
-         * last_flip_parity ^ 1 yields the back_parity already in force,
-         * whether or not this boundary flipped, and re-anchoring the clock
-         * cannot disturb the field being drawn. (Re-derived by R0488: the
-         * earlier wording, "gov_present_and_track has just flipped to p",
-         * was a premise true of every field only while LACE was clear.)
-         */
-        gov_prime();
-        am_kbd_model_reset(&g_kbd_model);
+    st = am_input_port_boundary(kbd_input_port(), &g_machine, 1, AM_KS_FIELD_US);
+    if (st != AM_OK) {
+        uart0_puts("[R0520 KS] [FAIL] /KBRST am_machine_reset -> status ");
+        put_dec((uint64_t)(unsigned)st);
+        uart0_puts("\n");
+        guest_request_halt();
     }
 
     /*
@@ -3410,7 +3458,7 @@ void kernel_main(uint64_t entry_exception_level)
         g_audio_sink = am_audio_rpi4_sink(&g_audio);
         ks = guest_run_kickstart(&g_machine, &g_fb_sink, &g_audio_sink,
                                  ks_drain, &g_audio,
-                                 ks_on_start, ks_field, ks_on_status,
+                                 ks_on_start, ks_field, ks_boundary, ks_on_status,
                                  &g_machine);
         uart0_puts("\n*** R0449: the Kickstart stage STOPPED (code ");
         put_dec((uint64_t)(unsigned)ks);

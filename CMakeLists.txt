@@ -2169,6 +2169,23 @@ target_compile_definitions(test_paula_output PRIVATE
     R0519_SCENARIO_REF="$<TARGET_FILE:r0519_scenario_ref>")
 add_dependencies(test_paula_output r0519_scenario_new r0519_scenario_ref)
 
+# R0520 (ADR-0068) - the HAL-side models at the barrier: the release's own two
+# suites. test_hal_boundary is the machine side (the boundary in the step, the
+# two phases, attach, the line watch) and runs both exporters for T8 (the two
+# libraries define the same symbols, so it runs the programmes, R0518's
+# pattern); test_input_port is the port, src/hal/am_input_port.c compiled in as
+# test_input_bridge compiles src/hal/am_input_bridge.c.
+add_executable(test_hal_boundary releases/R0520_HAL_Models_Barrier/tests/host/test_hal_boundary.c)
+target_link_libraries(test_hal_boundary PRIVATE aminds_machine)
+target_compile_definitions(test_hal_boundary PRIVATE
+    R0520_REFEXPORT_REF="$<TARGET_FILE:refexport>"
+    R0520_REFEXPORT_NEW="$<TARGET_FILE:refexport_new>")
+add_dependencies(test_hal_boundary refexport refexport_new)
+add_executable(test_input_port
+    releases/R0520_HAL_Models_Barrier/tests/host/test_input_port.c
+    src/hal/am_input_port.c)
+target_link_libraries(test_input_port PRIVATE aminds_machine)
+
 # R0513 (Perceptual Oracle milestone): the Oracle, frames - a library and a
 # command line over AMROWS1 streams; and the exporter's DELIBERATELY BROKEN
 # BUILDS (RX_FAULT 1..4), each a separate target the Oracle must fail.
@@ -3181,6 +3198,8 @@ add_test(NAME refexport COMMAND test_refexport)
 add_test(NAME line_loop COMMAND test_line_loop)
 add_test(NAME denise_process COMMAND test_denise_process)
 add_test(NAME paula_output COMMAND test_paula_output)
+add_test(NAME hal_boundary COMMAND test_hal_boundary)
+add_test(NAME input_port COMMAND test_input_port)
 add_test(NAME oracle_frames COMMAND test_oracle_frames)
 add_test(NAME oracle_audio COMMAND test_oracle_audio)
 add_test(NAME oracle_progress COMMAND test_oracle_progress)
@@ -3594,6 +3613,10 @@ add_custom_target(verify
     COMMAND $<TARGET_FILE:test_denise_process>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0519 the Paula output process - the stage inputs on the line record, the samples by the end of the step, the field partition, the deferred schedule, ADR-0067 - test suite..."
     COMMAND $<TARGET_FILE:test_paula_output>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0520 the HAL-side models at the barrier - the boundary in every step, the two phases, the line watch, the exporters compared, ADR-0068 - test suite..."
+    COMMAND $<TARGET_FILE:test_hal_boundary>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0520 the input port - the order at the boundary, the refusal and the recovery, the failing reset, ADR-0068 - test suite..."
+    COMMAND $<TARGET_FILE:test_input_port>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0513 oracle frames test suite..."
     COMMAND $<TARGET_FILE:test_oracle_frames>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0514 oracle audio test suite..."
@@ -3626,6 +3649,8 @@ add_custom_target(verify
     COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_uart_overrun.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0475 keyboard-reset check - Ctrl-Amiga-Amiga reaches the machine and the loop survives the rewind..."
     COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_kbd_reset.sh
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0520 input-boundary check - the HAL-side models are entered at the boundary only, ADR-0068 D8..."
+    COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_input_boundary.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running Custom Chipset - Denise part 2, the sprite serializers, attachment, video priority and the merge: the model first non-transitive priority resolver - test suite..."
     COMMAND $<TARGET_FILE:test_denise_sprites>
     COMMAND ${CMAKE_COMMAND} -E echo "Running Custom Chipset - Denise part 3, collision detection: the model first pixel-derived software-readable state and its first read-and-clear register - test suite..."
@@ -3809,4 +3834,5 @@ add_custom_target(verify
             test_am_kbd_real test_kbd_cia_integration test_input_bridge
             test_rp2040_firmware test_am_keymap
             test_line_loop test_denise_process test_paula_output
+            test_hal_boundary test_input_port
 )

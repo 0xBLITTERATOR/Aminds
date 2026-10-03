@@ -134,7 +134,8 @@ void am_denise_reset(am_denise_t *den);           /* every field but the ring an
 am_status_t am_denise_replay(am_denise_t *den, am_den_record_t *rec);   /* a closed record: the rest of its clocks, the row into the ring, the fold */
 am_status_t am_denise_continue(am_denise_t *den, am_den_record_t *rec, unsigned upto_hpos); /* TEST ONLY: replay the open record up to a clock, never twice */
 void am_denise_process_reset_only(am_denise_t *den, const am_den_record_t *rec);
-/* the barrier takes due, plus last if last_serial <= upto_serial; returns the pre-filter mask and per-bit keys */
+/* the merge takes due, plus last if last_serial <= upto_serial; returns the pre-filter mask and per-bit keys
+ * (R0520, ADR-0068 D1: called at the boundary - the step's on the host schedule - not at the barrier) */
 uint16_t am_denise_take_merge(am_denise_t *den, uint64_t upto_serial, am_den_key_t keys_out[16]);
 /* the bus pops rows in serial order */
 int am_denise_ring_pop(am_denise_t *den, am_display_line_t *out);

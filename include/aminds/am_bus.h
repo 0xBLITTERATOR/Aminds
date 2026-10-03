@@ -606,7 +606,8 @@ typedef struct am_bus {
      * R0518 (ADR-0066 D1, D3, D4): the bus-side Denise state - pointers to
      * the process and to the records (the machine's two, used in turn), the
      * line serial (never rewound, never reset), the key of the last reset
-     * the bus executed, and the closed-record FIFO the barriers consume.
+     * the bus executed, and the closed-record FIFO the barriers consume
+     * (R0520, ADR-0068 D1: pushed only while a line is attached, den_retain).
      * den_pending/den_n_pending: records closed and not yet processed by
      * Denise - always 0 on the host schedule, where a record is replayed
      * at its close; non-zero only under the TEST-ONLY deferred schedule
@@ -637,6 +638,24 @@ typedef struct am_bus {
     struct am_paula *paula;
     uint64_t paula_ring_r;
     uint8_t  paula_delivering;
+    /*
+     * R0520 (ADR-0068 D1). den_retain: 1 while a line is attached to the
+     * machine (am_line_attach/am_line_detach mirror am_machine_t's
+     * line_attached here, because the decision to push a closed record is
+     * the bus's own, bus_den_hand_over); with no line attached no closed
+     * record is retained and nothing is hashed. The step's close counters:
+     * step_close_first (S) and step_close_k (k) count the non-reset-only
+     * records the current step closed, step_close_any records that it
+     * closed any (the serial changed) - all the boundary's merge needs.
+     * am_machine_step zeroes the three at its start; am_bus_reset touches
+     * none of the four, so a machine reset inside a step (admitted from
+     * on_frame) loses no count; outside the barrier hash. Lines closed by
+     * am_bus_elapse outside a step leave counts the next step discards.
+     */
+    uint8_t  den_retain;
+    uint8_t  step_close_any;
+    uint32_t step_close_k;
+    uint64_t step_close_first;
 } am_bus_t;
 
 /* R0518: a closed record as the barriers see it. R0519 (ADR-0067 D4) adds
@@ -684,7 +703,8 @@ unsigned am_bus_den_closed_count(const am_bus_t *bus);
  * samples before the next is processed (ADR-0067 D3's alternation). Called at
  * the end of every successful am_machine_step on the host schedule (D3 (ii)),
  * at the end of am_machine_reset (iv), at the sink's attach and detach (iii),
- * and at am_machine_line's boundary on the deferred schedule.
+ * and at am_machine_line's boundary on the deferred schedule (R0520, ADR-0068
+ * D2: am_machine_line_advance's boundary).
  *
  * am_bus_deliver_samples: every produced, undelivered sample, in order, to
  * the attached sink's on_sample (released undelivered with no sink). Called

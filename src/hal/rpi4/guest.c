@@ -736,6 +736,15 @@ unsigned guest_play_music(am_machine_t *m,
 /* One status line every 5 s of Amiga time (scope item 4(b)). */
 #define KS_STATUS_CCK ((uint64_t)5u * (uint64_t)AM_TIMING_CCK_HZ_PAL)
 
+/* R0520 (ADR-0068 D3, Decision 1(b)): set by guest_request_halt() from inside
+ * a boundary callback; the Kickstart loop returns 2 on it. */
+static int g_ks_halt_requested;
+
+void guest_request_halt(void)
+{
+    g_ks_halt_requested = 1;
+}
+
 static void ks_put_hex(uint32_t v, int digits)
 {
     static const char hex[] = "0123456789ABCDEF";
@@ -752,6 +761,7 @@ int guest_run_kickstart(am_machine_t *m,
                         void (*drain)(void *), void *drain_ctx,
                         void (*on_start)(void *),
                         void (*on_field)(void *),
+                        void (*on_boundary)(void *),
                         void (*on_status)(void *, uint64_t), void *ctx)
 {
     static const char sha[] = KICKSTART_ROM_SHA256;
@@ -761,7 +771,7 @@ int guest_run_kickstart(am_machine_t *m,
     uint64_t mark_t;
     uint64_t max_step_cck = 0;
     uint64_t hz = timer_hz();
-    uint32_t last_frame;
+    am_line_watch_t watch;   /* R0520 (ADR-0068 D5): replaces last_frame */
     int led;
     int i;
 
@@ -819,7 +829,7 @@ int guest_run_kickstart(am_machine_t *m,
         on_start(ctx);
     }
 
-    last_frame = m->timing.frame;
+    am_line_watch_init(&watch, m);
     mark_cck = m->timing.cck;
     mark_t = timer_now();
     for (;;) {
@@ -847,10 +857,39 @@ int guest_run_kickstart(am_machine_t *m,
             max_step_cck = m->timing.cck - cck0;
         }
         steps++;
-        if (m->timing.frame != last_frame) {
-            last_frame = m->timing.frame;
-            if (on_field != NULL) {
-                on_field(ctx);
+        /*
+         * R0520 (ADR-0068 D5): THE BOUNDARY, after every step that closes a
+         * line. The step itself has already run the boundary's machine-side
+         * duties (the collision merge, the rows - ADR-0068 D1); the callbacks
+         * run the HAL-side models' machine-facing steps there, between steps:
+         * on_field when the frame changed (it advances only at the line wrap,
+         * so a frame change always closes a line), on_boundary otherwise.
+         * Then the rebase: a /KBRST reset inside on_field closes the open
+         * record as reset-only and changes the serial, and without it the
+         * next step would report a boundary that did not happen. Then the
+         * halt a callback may have asked for (ADR-0068 D3, Decision 1(b)).
+         */
+        {
+            unsigned b = am_line_watch_step(&watch, m);
+
+            if (b & AM_LINE_WATCH_LINE) {
+                if (b & AM_LINE_WATCH_FIELD) {
+                    if (on_field != NULL) {
+                        on_field(ctx);
+                    }
+                } else if (on_boundary != NULL) {
+                    on_boundary(ctx);
+                }
+                am_line_watch_rebase(&watch, m);
+                if (g_ks_halt_requested) {
+                    uart0_puts("\n[R0520 KS] [FAIL] halt requested at the boundary, frame=");
+                    put_dec_width((uint64_t)m->timing.frame, 0);
+                    uart0_puts(" cck=");
+                    put_dec_width(m->timing.cck, 0);
+                    uart0_puts(" - halting\n");
+                    uart0_tx_flush();
+                    return 2;
+                }
             }
         }
         /*
@@ -858,7 +897,8 @@ int guest_run_kickstart(am_machine_t *m,
          * reset is taken (main.c's ks_field), and am_machine_reset
          * returns timing.cck and timing.frame to zero beneath this loop
          * - while mark_cck and last_frame are baselines INTO machine
-         * time.
+         * time. (R0520: last_frame is now the line watch's frame
+         * baseline, rebased after every callback above and here.)
          *
          * Unfixed, `m->timing.cck - mark_cck` below is an UNSIGNED
          * subtraction that underflows to about 2^64, and that value is
@@ -883,7 +923,7 @@ int guest_run_kickstart(am_machine_t *m,
         if (m->timing.cck < mark_cck) {
             mark_cck   = m->timing.cck;
             mark_t     = timer_now();
-            last_frame = m->timing.frame;
+            am_line_watch_rebase(&watch, m);   /* R0520: was last_frame */
             /*
              * R0475 GATE 4, FROM THE BOARD - THE SECOND BASELINE.
              *

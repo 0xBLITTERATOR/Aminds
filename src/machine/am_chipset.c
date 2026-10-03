@@ -913,6 +913,7 @@ am_status_t am_chipset_reset(am_chipset_t *chipset)
      * bound uses - one spelling (Manifest Sec 6.5).
      */
     chipset->clxdat = 0u;   /* R0518: the LIVE register; Denise's tables live in her process */
+    chipset->clx_merged = 0u;   /* R0520 (ADR-0068 D1): the accumulated mask goes with CLXDAT */
     for (i = 0u; i < 32u; i++) {
     }
     for (i = 0u; i < 6u; i++) {
