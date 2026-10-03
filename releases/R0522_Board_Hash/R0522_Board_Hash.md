@@ -1,0 +1,104 @@
+# R0522 — Scanline Skeleton: the board's barrier hash against the host run
+
+**Gate 0 opened 2026-10-03**, after R0521's freeze. Manifest v2.1 §17.8 ("On the
+board the comparison is against the scanline machine's own host run — the same
+build, the same published state — through a per-field hash stream over the
+UART, at a stated cost"; "on the board, live input is recorded at that same
+grain so that the host run the board's hash stream is compared with can replay
+it"); ADR-0063 D5's board clause; register row R-0068-BOARD (owner R0522 since
+ADR-0069's ratification). Research: `docs/gate0_research.md`.
+
+**This is not the Skeleton's Roadmap acceptance** (Workbench 1.3 at ε = 0 and a
+repeated host run identical at every barrier, met by R0521 on the host): it is
+the board clause of ADR-0063 D5 and Manifest §17.8, which the milestone owes
+before it closes.
+
+## What this release does
+
+1. **A diagnostic board image attaches a line and hashes every barrier** with
+   R0521's complete hash, and prints **one fold per field** on the console
+   UART.
+2. **The board records its live input as script events**, at §17.8's grain
+   (the field and the line of the boundary that applied it), on the same UART,
+   so the host can replay it.
+3. **The host replays the recorded input with the new-machine exporter** and
+   folds its barriers the same way; the two fold streams are compared field by
+   field.
+4. **One sitting** gives the comparison and the stated cost.
+
+## Gate 0 findings (2026-10-03)
+
+Detailed, with `file:line`, in `docs/gate0_research.md`. The ones that shape
+ADR-0070:
+
+- **G1 — the per-line stream cannot leave the board.** One PL011: TX is the
+  console, RX the RP2040 link, both 115,200 baud (≈ 11,520 B/s each way). The
+  per-line barrier stream would be 375 KB/s (32× the link); the SD card would
+  stop the polled machine about a quarter of the time. A per-field fold is
+  about 0.8–2 KB/s, and it is what §17.8 prescribes.
+- **G2 — the board already steps like the host schedule** (`am_machine_step`
+  and the watch, callbacks on LINE). Hashing needs the line attached before the
+  reset (as the exporter does since R0520) and a barriers call after every
+  callback, after `ks_field`'s disk change and write-through; otherwise the
+  4,096-entry FIFO overflows in about 4,095 lines and the step fails.
+- **G3 — the input port discards the models' return values**, which ADR-0069
+  D5's publication record needs for every processed event, the recovery's
+  synthesized events included. The port needs a record sink: an amendment of
+  ADR-0068 D3/D4.
+- **G4 — the exporter's grammar covers every pop kind** since R0521 (key
+  make/break/reset/status, mouse dx/dy/btn, joy sw, pad status), and its
+  boundaries coincide with the board's (one advance per serial change, events
+  at the loop top, the same order: tick, hook, events, /KBRST). Two blockers:
+  the event cap (`RX_MAX_EVENTS` 4,096, extra lines ignored silently — about
+  11 s of mouse movement) and the event field key (`s->field` counts
+  `on_frame`, which differs from `fields_closed` in case (a) only, no title).
+- **G5 — disk swaps are the hard part.** Write-through means the card's image is
+  not the pristine ADF; the host needs each inserted medium's bytes as they
+  were at insert; the board's disk change follows /KBRST while the exporter's
+  disk events precede it; two exporter inserts trigger R-0069-M2.
+- **G6 — cost.** About 1 KB of FNV-1a per line on the board, estimated +5–7 %
+  [inferred], on a board where R-DN6 has fired (ratio 93–95 during play). The
+  hashed image is a diagnostic variant; its sitting states the cost.
+- **G7 — provenance.** The board banner prints the ROM's sha256 prefix; the
+  medium's identity (`medium_id`) is not printed at insert today.
+- **G8 — the volume of recorded input.** A moving mouse produces about 375
+  events/s; as script lines (≈ 20 B) that is ≈ 7.5 KB/s, about 65 % of the link
+  with the fold and the status line. A saturated burst exceeds the link: the TX
+  ring then drains synchronously (lossless, counted as a stall), costing real
+  time, not data.
+
+## Positions ADR-0070 starts from
+
+1. **Scope of the first comparison: keyboard, mouse, joystick and /KBRST.** The
+   hash image refuses the disk-swap gesture (it prints that it does) — the
+   swap's medium provenance, its order against /KBRST and R-0069-M2 are carried
+   as a residual.
+2. **The replay vehicle is the new-machine exporter**, §17.8's "point the
+   Reference's exporter already uses": the board's records are script lines;
+   the exporter streams its script instead of capping it at 4,096; its event
+   field key is the `fields_closed` index (the watch) in the new build.
+3. **What the board emits**: `[BH] <field> <first serial> <barriers> <fold>` per
+   field (a field = the barriers whose record stamp shares a `frame`), and
+   `[BI] <field>:<line> <event>` per processed event, in the exporter's
+   grammar; plus `medium_id` at insert and the ROM's prefix (already printed).
+4. **A diagnostic image**, CMake option `AMINDS_BOARD_HASH` (OFF by default),
+   image name `r0522-hash`; the bench images are unchanged.
+5. **The port's record sink** (amending ADR-0068 D3/D4): every model call the
+   port makes — popped, synthesized by the recovery, /KBRST — is reported with
+   its result, feeding both `pub_digest` and the `[BI]` lines.
+6. **The host side**: `oracle barriers --fold-fields` folds an AMBAR2 stream the
+   same way; a comparison tool reads the board's capture (`[BH]`, `[BI]`),
+   writes the script, runs the exporter, and names the first differing field.
+7. **Localisation** inside a field is a second sitting's, with group folds for a
+   named field window; registered, not built now.
+
+## Gates
+
+| gate | state |
+|---|---|
+| 0 | **DONE 2026-10-03** — the findings and positions above |
+| 1 | ADR-0070 draft |
+| 2 | blind Gate 2 of ADR-0070 |
+| 3 | — |
+| 4 | — |
+| 5 | — |
