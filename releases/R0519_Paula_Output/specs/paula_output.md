@@ -1,15 +1,17 @@
-# R0519 — specification: Paula's output (draft against ADR-0067 revision 4)
+# R0519 — specification: Paula's output (draft against ADR-0067 revision 5)
 
 ## 1. Data structures (new machine, `src/machine`)
 
 - **`am_paula_record_t`** — `serial`, `frame`, `vpos` (Denise's record's,
   ADR-0066 D1), `n`, `e[16]` of `{hpos:u8, kind:u8 (TAP, RESET), outsample:i8[4],
-  vol:u16[4]}`, `digest` (FNV-1a 64 over `n` and each entry by named field),
+  vol:u16[4]}`, `digest` (FNV-1a 64 over `n` as `uint16_t`, then per entry `kind`, `hpos`,
+  `outsample[0..3]`, `vol[0..3]`, both payloads zero for RESET — ADR-0067 D4),
   `closed`, `reset_only`.
 - **`am_paula_t`** — `aud_flt_bq[2][2][4]`, `aud_flt_op[2][2]` (moved from
   `am_chipset_t`), the sample ring `ring[8]` of `{frame, vpos, serial, hpos,
   left, right}` with its write index `ring_w`, `samples_produced`, the cursor `cursor` (serial, entry index; never in the digest) and the sticky `ring_overflow` flag. The read index `paula_ring_r` lives in `am_bus_t`.
-- `am_bus_t` gains `paula` (a pointer to `am_paula_t`), `paula_recs` (the Paula record pool, the same index as Denise's) and `am_bus_deliver_samples`; `am_machine_t` gains the persistent reset-only digest list (128); `am_den_closed_t`
+- `am_bus_t` gains `paula` (a pointer to `am_paula_t`), `paula_recs` (the Paula record pool, the same index as Denise's) and
+  `paula_ring_r`; the bus gains the function `am_bus_deliver_samples`; `am_machine_t` gains the persistent reset-only digest list (128); `am_den_closed_t`
   gains `paula_digest`; `am_bus_den_defer(bus, pool, paula_pool, n)` takes Paula's pool and moves Paula's open record into it and `am_bus_den_wait` processes and delivers Paula's records too.
 
 ## 2. The bus process's duties

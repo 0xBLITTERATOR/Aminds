@@ -2,7 +2,9 @@
 
 **OPENED 2026-10-03 at Gate 0**, after R0518's freeze. Manifest v2.1 §17.3
 (Paula's output is a line-granular process); ADR-0063 D1 (4) and D2 (c);
-Roadmap v2.1 §9B *Scanline Skeleton* ("The Scanline Skeleton detaches Denise and Paula's output", line 296). Decision 5 of R0516's seven: **ADR-0067, Paula's output**,
+Roadmap v2.1 §9B *Scanline Skeleton* ("**Paula's output** detached: the
+output stage (mix, filter, sink) fed by the channels' output samples and
+volumes the bus process publishes at every 64th colour clock", line 290). Decision 5 of R0516's seven: **ADR-0067, Paula's output**,
 drafted by this release and taken through a blind Gate 2 before Gate 3.
 
 ## What this release does
@@ -28,8 +30,8 @@ drafted by this release and taken through a blind Gate 2 before Gate 3.
   the cadence clock, so the record carries the raw register value at that
   clock (`am_chipset.c`, `am_chipset_audio_output`).
 - **The stage's only state is the filter's** (`aud_flt_bq[2][2][4]`,
-  `aud_flt_op[2][2]`, 80 bytes), zeroed by `am_chipset_reset` on a machine
-  reset and on the `RESET` instruction (ADR-0045 A1). The mix and the clamp
+  `aud_flt_op[2][2]`, 80 bytes), zeroed by `am_chipset_reset` (ADR-0045 A1.D4), which runs on a machine
+  reset and on the `RESET` instruction (ADR-0063 D2 (c)). The mix and the clamp
   are stateless. Paula's output has no machine-visible output: nothing it
   computes is read by the bus process, so there is no merge (contrast
   Denise's collision delta).
@@ -49,7 +51,7 @@ drafted by this release and taken through a blind Gate 2 before Gate 3.
   ADR-0067 revision 2 processes the open record's prefix at every barrier.
 - **The sink's interface is unchanged** (`am_audio_sink.h`,
   `on_sample(ctx, left, right)`), but its call site and timing move, which
-  amends ADR-0046 D2 and D6/C7 (ADR-0067 §Amends).
+  amends ADR-0046 D2 and ADR-0046 D6 (R0438 condition C7) (ADR-0067 §Amends).
 - **Shared code**: Paula's record can share Denise's serial, stamps and
   reset appends (ADR-0066 D1), her close at the line's end (ADR-0066 D2) and
   the record pool (R0518 `specs/denise_process.md` §8), since both are line
@@ -60,8 +62,8 @@ drafted by this release and taken through a blind Gate 2 before Gate 3.
 | gate | state |
 |---|---|
 | 0 | **DONE 2026-10-03** — the findings above |
-| 1 | **DONE 2026-10-03** — ADR-0067 drafted (`docs/adr/0067-paula-output.md`), now at revision 3; `specs/paula_output.md` follows the current revision |
-| 2 | blind Gate 2 of ADR-0067: attempt 1 **FAIL** (1 blocking — the field partition is by step boundary, and Gate 0's citation did not carry its claim; 9 conditions — `docs/gate2_blind_review_1.md`), applied as **revision 2**; attempt 2 **FAIL** (2 blocking — two citations to ADR-0066 that carry only part of their claims; 5 conditions — `docs/gate2_blind_review_2.md`), applied as **revision 3**; attempt 3 **FAIL** (1 blocking — R-PA2 misstated Manifest §36.2; 6 conditions, among them a latent R0518 defect: a trailing reset-only digest discarded, now R-DN7 — `docs/gate2_blind_review_3.md`), applied as **revision 4**; attempt 4 pending |
+| 1 | **DONE 2026-10-03** — ADR-0067 drafted (`docs/adr/0067-paula-output.md`), now at revision 5; `specs/paula_output.md` follows the current revision |
+| 2 | blind Gate 2 of ADR-0067: attempt 1 **FAIL** (1 blocking — the field partition is by step boundary, and Gate 0's citation did not carry its claim; 8 conditions, findings 2–9 (the review's verdict line says nine) — `docs/gate2_blind_review_1.md`), applied as **revision 2**; attempt 2 **FAIL** (2 blocking — two citations to ADR-0066, one carrying part of its claim and one none; 5 conditions — `docs/gate2_blind_review_2.md`), applied as **revision 3**; attempt 3 **FAIL** (1 blocking — R-PA2 misstated Manifest §36.2; 6 conditions, among them a latent R0518 defect: a trailing reset-only digest discarded, now R-DN7 — `docs/gate2_blind_review_3.md`), applied as **revision 4**; attempt 4 **FAIL** (3 blocking — three citations; 5 conditions, among them the §28.3 approval for R-DN7's correction — `docs/gate2_blind_review_4.md`), applied as **revision 5**, every citation checked against its source; attempt 5 pending |
 | 3 | implementation |
 | 4 | acceptance: ε = 0 on the three titles (the F lines' audio hash and sample counts identical to golden), Oracle PASS, barriers identical across two runs; cost measured solo |
 | 5 | freeze |

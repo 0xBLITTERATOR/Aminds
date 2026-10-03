@@ -1,7 +1,7 @@
 # ADR-0067 — Paula's output: the stage's inputs on the line record, the sample produced by the step boundary
 
-- **Status:** **PROPOSED 2026-10-03** (revision 4, after blind Gate 2 attempts 1–3: FAIL on the field partition, then on two citations, then on one misstated citation; each recorded verbatim with dispositions in `releases/R0519_Paula_Output/docs/gate2_blind_review_{1,2,3}.md`) — Scanline Skeleton milestone, R0519, decision 5 of R0516's seven. Implements Manifest v2.1 §17.3 (Paula's output stage is a line-granular process), ADR-0063 D1 (4) and D2 (c). **It amends ratified ADR-0046, ADR-0045 (D3, D4 and Amendment A1), ADR-0063 and ADR-0066 in the clauses §Amends lists.** Awaiting its blind Gate 2, then Francesco's ratification.
-- **Scope:** the new machine's audio output stage (`src/machine`) and the audio sink's delivery. The channel state machines stay in the bus process with their ADRs (ADR-0041, ADR-0045). ADR-0045 Amendment A1's filter arithmetic is kept **as code** and moves with its state. The Frozen Reference is untouched.
+- **Status:** **PROPOSED 2026-10-03** (revision 5, after blind Gate 2 attempts 1–4: FAIL on the field partition, then on citations three times; each recorded with dispositions in `releases/R0519_Paula_Output/docs/gate2_blind_review_{1,2,3,4}.md`) — Scanline Skeleton milestone, R0519, decision 5 of R0516's seven. Implements Manifest v2.1 §17.3 (Paula's output stage is a line-granular process), ADR-0063 D1 (4) and D2 (c). **It amends ratified ADR-0046, ADR-0045 (D3, D4 and Amendment A1), ADR-0063, ADR-0066 and R0518's finalised specification in the clauses §Amends lists.** Awaiting its blind Gate 2, then Francesco's ratification.
+- **Scope:** the new machine's audio output stage (`src/machine`) and the audio sink's delivery. The channel state machines stay in the bus process with their ADRs (ADR-0029, ADR-0056, ADR-0041, ADR-0045 D1/D3). ADR-0045 Amendment A1's filter arithmetic is kept **as code** and moves with its state. The Frozen Reference is untouched.
 
 ## Context
 
@@ -68,17 +68,18 @@ together. Entries, in execution order:
   `RESET_MACHINE`, before the timing rewinds, and the record closes
   reset-closed with Denise's.
 
-The record, once appended to, is never written by Paula's output: it is
-append-only during the line and read-only after its close (ADR-0063 D2).
+Paula's output never writes the record: it is append-only during the line
+(ADR-0063 D2) and read-only from its close (ADR-0066 §Amends, D1 (3):
+"immutable from then on"; ADR-0066 §Amends: "Record N cannot change after
+its close").
 
 **The bound.** A 227-clock record holds at most four cadence clocks. The
 `RESET` instruction takes 132 CPU clocks, 66 colour clocks
 (`am_cpu.c`, `k_timing_reset`), so at most ⌈227/66⌉ = 4 fall in one line.
 A machine reset adds one. The bound is 4 + 4 + 1 = **9**; the record holds
 **16**. A full record raises the record-overflow flag the bus process
-already uses for Denise's record, `am_chipset_t.den_record_overflow`
-(R0518 `specs/denise_process.md` §8; the rule — a status error, never a
-drop — is ADR-0066 R-DN1's), checked after the TAP append in `enter_one_cck`
+already uses for Denise's record (R0518 `specs/denise_process.md` §8),
+`am_chipset_t.den_record_overflow` (`include/aminds/am_chipset.h`; the rule — a status error, never a drop — is ADR-0066 R-DN1's), checked after the TAP append in `enter_one_cck`
 (the clock returns `AM_ERROR_CAPACITY`) and after each reset append (the
 step or `am_machine_reset` returns it). No entry is ever dropped.
 
@@ -112,10 +113,20 @@ points:
   attached at a tap's clock is the one that receives it, as in the
   Reference;
 - **(iv) the end of `am_machine_reset`**: every pending record (the
-  reset-closed one included) and the open prefix. On the board, whose
-  /KBRST calls `am_machine_reset` from inside `on_frame` until R0520, (iv)
-  runs inside `am_bus_deliver_rows`; the ring is empty there and the reset
-  sequence's clocks (cck 1 to 20) hold no tap, as in the Reference.
+  reset-closed one included) and the open prefix. The board takes /KBRST
+  in `ks_field` (`src/hal/rpi4/main.c`), the guest loop's per-field hook,
+  which runs between steps after `am_machine_step` returns
+  (`src/hal/rpi4/guest.c`); its display sink's `on_frame` is empty
+  (`src/hal/rpi4/am_fb_rpi4.c`). (iv) therefore runs between steps, and the
+  reset sequence's clocks (cck 1 to 20) hold no tap, as in the Reference.
+
+**On cores**, by this decision, the audio sink's attach and detach and a
+machine reset are accepted only at a barrier's step boundary — where the
+machine-facing steps such as /KBRST already belong (ADR-0063 D1 (5)) — so
+(iii) and (iv) coincide with (ii) and no wait exists inside a line, which
+Manifest v2.1 §17.3 and ADR-0063 D5 require.
+On the host and deferred schedules they run at whatever step boundary the
+caller chooses, where the bus process is not running.
 
 **Production and delivery alternate per record**: at every point above,
 each record's samples are delivered before the next record is processed.
@@ -148,9 +159,10 @@ its record machinery; `am_machine_init` always composes both.
 ### D4 — The hash
 
 The filter state remains outside the barrier hash (ADR-0063 D2 (e) already
-excluded `aud_flt_*`). **Paula's record digest** is FNV-1a 64 over `n` and,
-for each entry in record order, `kind`, `hpos`, `outsample[0..3]` and
-`vol[0..3]` (zero for a RESET entry), finalised at the close; the cursor is
+excluded `aud_flt_*`). **Paula's record digest** is FNV-1a 64 over `n` (as `uint16_t`) and, for
+each entry in record order, `kind` (`uint8_t`), `hpos` (`uint8_t`),
+`outsample[0..3]` (`int8_t`) and `vol[0..3]` (`uint16_t`) — `outsample` and
+`vol` both zero for a RESET entry — finalised at the close; the cursor is
 not part of the record and never enters it. The digest travels in the
 closed-record FIFO entry beside Denise's (`am_den_closed_t` gains
 `paula_digest`) and is hashed **immediately after Denise's record digest
@@ -159,9 +171,8 @@ digests, Denise's then Paula's, to the pending reset-only list. **That list
 lives in `am_machine_t` and persists across `am_machine_line` calls** until
 the first barrier whose serial is greater than the record's, as ADR-0066 D6
 requires; it holds 128 digests (64 reset-closed records between two
-barriers, each contributing two), and an overflow is `AM_ERROR_CAPACITY`
-from `am_machine_line` or `am_machine_reset`, never a truncated hash
-(§4.4). There is no merge and no mask of Paula's.
+barriers, each contributing two), and an overflow is `AM_ERROR_CAPACITY` from `am_machine_line`, where the list is filled as reset-closed records are popped, never a
+truncated hash (ADR-0066 D6; ADR-0063 D5's barrier-hash check). There is no merge and no mask of Paula's.
 
 ### D5 — Schedules
 
@@ -173,9 +184,9 @@ Denise's. At a barrier Paula processes **every** closed record and then the
 open prefix (D3 (ii)) — Paula has no merge, so it does not inherit Denise's
 S+k−2 lag — delivering each record's samples before processing the next.
 The barrier hashes and the per-boundary samples must equal the host
-schedule's. On cores, D3 (ii), (iii) and (iv) are waits at step boundaries
-for Paula's output to finish the pending records and the open prefix,
-declared in §Amends against ADR-0063 D1 (1); a record slot is reused only
+schedule's. On cores, D3 (ii) is a wait at the barrier for Paula's output to finish
+the pending records and the open prefix, declared in §Amends against
+ADR-0063 D1 (1); (iii) and (iv) coincide with it (D3); a record slot is reused only
 once both Denise and Paula have finished with it (on the host and deferred
 schedules Paula is never behind Denise, so Denise's pending count already
 guards it); the queue depth is *Components on Cores*' decision under
@@ -198,17 +209,17 @@ chipset before.
 
 ## Amends — clauses of ratified ADRs this ADR changes (ratified with it)
 
-- **ADR-0046 D2**: "the sink is invoked … in `enter_one_cck`, after a
-  successful tick, when a sink is attached and `cck % 64 == 0` … the tap
-  reads `am_chipset_audio_output` and mixes" → the bus appends the stage's
+- **ADR-0046 D2**: "in `enter_one_cck`, after a successful (`AM_OK`) tick,
+  when a sink is attached and `timing->cck % 64 == 0` … the tap reads
+  `am_chipset_audio_output` and MIXES" → the bus appends the stage's
   inputs at that clock and Paula's output produces the sample (ADR-0067
   D2–D3); the bus calls `on_sample` from `am_bus_deliver_samples` at the
   hpos-0 hook, at every barrier, and at the sink's attach/detach and the
   end of a machine reset; the sink's interface is unchanged.
 - **ADR-0046 D2**, "so the bus gains no new state" → the cadence predicate
   stays stateless; the bus holds Paula's records and the ring's read index.
-- **ADR-0046 D6** (R0438 condition C7): "`am_chipset_audio_output(` called
-  only from `am_bus.c`" → the stage's arithmetic in `am_paula.c` is called
+- **ADR-0046 D6** (R0438 condition C7): "`am_chipset_audio_output(`
+  appears in `src/machine/*.c` only in `am_bus.c`" → the stage's arithmetic in `am_paula.c` is called
   only from Paula's replay, `am_bus_deliver_samples(` only from `am_bus.c`
   and `am_machine.c`, and the retired accessor nowhere (D6).
 - **ADR-0046 D6**, the host-mock bullet and obligation (2), "matching the
@@ -227,8 +238,10 @@ chipset before.
   zeroed by `am_chipset_reset` … the chipset owns `aud_flt_*` and
   `am_chipset_audio_filter` is its only mutator; the bus owns the cadence"
   → the state lives in `am_paula_t`, zeroed by Paula's processing of a RESET
-  entry, which the bus appends wherever `am_chipset_reset` runs; Paula's
-  output is its only mutator; the bus owns the cadence. The determinism
+  entry, which the bus appends at the machine's two calls of
+  `am_chipset_reset` (`am_machine_reset` and the `RESET` instruction's path
+  in `am_machine_step`; a harness that calls `am_chipset_reset` directly
+  does not zero it); Paula's output is its only mutator; the bus owns the cadence. The determinism
   coverage moves to `am_paula_state_equal`.
 - **ADR-0063 D1 (1)** (as amended by ADR-0066): the boundary also waits
   for Paula's output to process every pending record and the open prefix
@@ -256,8 +269,27 @@ chipset before.
   reset-closed record, Denise's first, and persists in `am_machine_t`
   across `am_machine_line` calls (D4).
 
+- **ADR-0046 D2's Amendment A1 annotation**, "the tap's code block now
+  also ADVANCES … the low-pass filter's own state, in `am_chipset_t`" → the
+  filter's state is advanced by Paula's output, in `am_paula_t`.
+- **ADR-0045 Amendment A1.D4**, "It is declared LAST in the struct, and the
+  position is a decision" → moot for the new machine: the state leaves
+  `am_chipset_t`; the Frozen Reference keeps it.
+- **ADR-0063 Consequences**, "`den_tick`'s composition and the audio sink
+  become processes" → `den_tick`'s composition and the audio output stage
+  become processes; the sink call stays in the bus (D3).
+- **ADR-0066 D1**, the by-name list of bus-side record state untouched by
+  `am_chipset_reset` and `am_bus_reset` ("`line_serial`,
+  `last_reset_key`, the two records") → also Paula's records and the
+  sample ring's read index (D2).
+- **R0518 `specs/denise_process.md` §1** (`am_bus_t`'s contents), **§2**
+  (the barrier's hash order and the reset-only digests) and **§8** (the
+  record pool and `am_bus_den_defer`): superseded for the new machine by this
+  ADR's D2, D4 and D5 and R0519's specification.
+
 At ratification these clauses are annotated inline in ADR-0046, ADR-0045,
-ADR-0063 and ADR-0066, in the project's inline amendment form.
+ADR-0063 and ADR-0066, and R0518's specification carries a superseded note,
+in the project's inline amendment form.
 
 ## Alternatives
 
@@ -283,8 +315,9 @@ ADR-0063 and ADR-0066, in the project's inline amendment form.
   and sample counts stay identical to golden.
 - `am_chipset_t` loses 80 bytes; `am_machine_t` gains `am_paula_t`, two
   Paula records and the persistent reset-only list; `am_den_closed_t` grows
-  by the digest. The board image's size and offset assertions are
-  re-measured (ADR-0054 D5).
+  by the digest. `sizeof(am_machine_t)` is re-measured and asserted at its
+  sites (ADR-0054 D5), and the disk-block offset assertions in
+  `src/hal/rpi4/main.c` are re-measured.
 - On a failure at an hpos-0 clock (the chipset tick or the drive returning
   an error), the clock returns after the record's close but before the
   delivery: those samples stay in the ring, undelivered. Error paths only.
@@ -301,17 +334,34 @@ ADR-0063 and ADR-0066, in the project's inline amendment form.
   exporter or presentation consuming samples on a core schedule.
 - **R-PA2** the Gate 3 sweep, under Manifest §36.2 (frozen release tests
   are never modified; per ADR-0066 R-DN2's rule they are retargeted to
-  `aminds_reference` in CMake or replaced by R0519 tests):
+  `aminds_reference` in CMake or replaced by R0519 tests, and the shared
+  suites under `tests/machine` are amended where their assertions live):
   `tests/machine/test_audio_sink.c` (its mock asserts `cck % 64 == 0` at
   delivery and 64-clock spacing, reads the live accessor and a shadow
   filter), `tests/machine/test_iack_esync.c` (injects a failure from the
   sink call at a cadence clock), `tests/machine/test_audio_output.c`, the
   two audio checks of `tests/check_bus_discipline.sh`, and R0498's frozen
   `test_audio_output_filter.c` (already linked to the Frozen Reference by
-  R0518). Owner: R0519 Gate 3; trigger: Gate 3's entry, the sweep being its
+  R0518); `tools/refexport/refexport.c`, whose teardown closes the audio
+  file before detaching the sink, which under D3 (iii) could write to the
+  closed file on a failed run (detach first); and the frozen release tools
+  `releases/R0495_Demo_Audio_Gaps/tools/run_audiotap.c` (reads the beam's
+  `cck` inside `on_sample`, so its stamps move by up to one line) and
+  `releases/R0459_Music_Stage_Valkyries/tests/host/valk_host_check.c`
+  (samples unchanged, delivered later). Owner: R0519 Gate 3; trigger: Gate 3's entry, the sweep being its
   first step.
 - **R-PA3** the reset-only list's 128 digests are a chosen bound, not a
   derived one: an API caller may call `am_machine_reset` any number of
-  times between two barriers. Owner: R0519; trigger: any harness or driver
-  that reaches the bound.
-- **Decision for Francesco:** ratify D1–D6 and the Amends.
+  times between two barriers. Owner: the Scanline Skeleton milestone;
+  trigger: any harness or driver that reaches the bound.
+- **Decision for Francesco (1):** ratify D1–D6 and the Amends.
+- **Decision for Francesco (2), Manifest §28.3:** R0518 left a latent
+  defect, R-DN7 — a machine reset that closes a record after a call's last
+  barrier drops that record's digest from the hash. D4 rewrites the same
+  list and makes it persist, which corrects it. §28.3 admits a minor
+  correction that changes no architectural behaviour into an active release
+  only if explicitly approved. **Recommended: approve its inclusion in
+  R0519**, because D4 rewrites that list anyway and a separate release
+  would have to be serialised before R0519's Gate 3 for the same lines.
+  The alternative is its own release, opened and frozen before R0519's
+  Gate 3.
