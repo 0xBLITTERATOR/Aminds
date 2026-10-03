@@ -1,4 +1,4 @@
-# R0519 — specification: Paula's output (draft against ADR-0067 revision 2)
+# R0519 — specification: Paula's output (draft against ADR-0067 revision 3)
 
 ## 1. Data structures (new machine, `src/machine`)
 
@@ -8,7 +8,9 @@
   `closed`, `reset_only`.
 - **`am_paula_t`** — `aud_flt_bq[2][2][4]`, `aud_flt_op[2][2]` (moved from
   `am_chipset_t`), the sample ring `ring[8]` of `{frame, vpos, serial, hpos,
-  left, right}` with `ring_w`/`ring_r`, `samples_produced`.
+  left, right}` with its write index `ring_w`, `samples_produced`. The read
+  index `paula_ring_r` and the sticky `samples_overflow` flag live in
+  `am_bus_t`.
 - `am_bus_t` gains `paula`, a pointer to the Paula record pool used with
   Denise's (same index), and `am_bus_deliver_samples`; `am_den_closed_t`
   gains `paula_digest`; `am_bus_den_defer` moves Paula's open record into
@@ -22,12 +24,14 @@
   `am_bus_deliver_samples` **before** `am_bus_deliver_rows`.
 - `am_bus_den_reset_instr` and `am_bus_den_machine_reset_begin` append
   RESET to Paula's record as well; a machine reset closes it reset-only.
-- `am_machine_line`: after the wait, Paula processes every closed record
-  and the open record's prefix; the bus delivers the samples; each barrier
+- `am_machine_line`: unconditionally before the first barrier, Paula
+  processes every pending record and the open record's prefix, delivering
+  each record's samples before the next; the reset-only digest list holds
+  128 and its overflow is `AM_ERROR_CAPACITY`; the bus delivers the samples; each barrier
   hashes Paula's digest after Denise's and before the mask; a reset-closed
   record adds both digests to the reset-only list.
-- `am_machine_attach_audio_sink` / `_detach`: process the open prefix and
-  deliver to the current sink first. `am_machine_reset`: process and
+- `am_bus_audio_attach` / `_detach`: process every pending record and the
+  open prefix and deliver to the current sink first. `am_machine_reset`: process and
   deliver at its end.
 
 ## 3. The replay
@@ -50,9 +54,9 @@ arithmetic, the sample into the ring; RESET → `aud_flt_*` zeroed, nothing else
 - T4 determinism and the deferred schedule: identical barrier hashes,
   identical samples, identical per-boundary sample counts, and identical
   `am_paula_t` filter state at every barrier.
+- T5 capacity: four `RESET` instructions and a machine reset in one line (9 entries) run; a seventeenth entry is `AM_ERROR_CAPACITY`.
 - T6 the sink's attach and detach mid-line: the samples delivered equal the
   Reference's for the same attach and detach points.
-- T5 capacity: four `RESET` instructions and a machine reset in one line (9 entries) run; a seventeenth entry is `AM_ERROR_CAPACITY`.
 
 ## 5. Acceptance
 

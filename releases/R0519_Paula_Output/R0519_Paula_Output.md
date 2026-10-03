@@ -16,9 +16,10 @@ drafted by this release and taken through a blind Gate 2 before Gate 3.
    side map, the mix, ADR-0045 Amendment A1's filter with its state, and the
    sink's sample. At every 64th colour clock the bus process appends the
    stage's inputs to a per-line record, and Paula's output computes the
-   sample from them one line later, with the Reference's arithmetic.
+   sample from them with the Reference's arithmetic, at the latest by the
+   step boundary that follows the tap.
 3. **Nothing else moves.** The hash gains the record's digest; the filter
-   state leaves the bus process's state.
+   state remains outside the hash, as ADR-0063 D2 (e) already had it.
 
 ## Gate 0 findings (2026-10-03)
 
@@ -50,17 +51,18 @@ drafted by this release and taken through a blind Gate 2 before Gate 3.
 - **The sink's interface is unchanged** (`am_audio_sink.h`,
   `on_sample(ctx, left, right)`), but its call site and timing move, which
   amends ADR-0046 D2 and D6/C7 (ADR-0067 §Amends).
-- **Shared code**: Paula's record can share Denise's serial, close and open
-  points, and reset appends (ADR-0066 D1, D5), since both are line records
-  of the same bus process.
+- **Shared code**: Paula's record can share Denise's serial, stamps and
+  reset appends (ADR-0066 D1), her close at the line's end (ADR-0066 D2) and
+  the record pool (R0518 `specs/denise_process.md` §8), since both are line
+  records of the same bus process.
 
 ## Gates
 
 | gate | state |
 |---|---|
 | 0 | **DONE 2026-10-03** — the findings above |
-| 1 | **DONE 2026-10-03** — ADR-0067 revision 1 drafted (`docs/adr/0067-paula-output.md`); `specs/paula_output.md` drafted against it |
-| 2 | blind Gate 2 of ADR-0067: attempt 1 **FAIL** (1 blocking — the field partition is by step boundary, and Gate 0's citation did not carry its claim; 9 conditions — `docs/gate2_blind_review_1.md`), applied as **revision 2**; attempt 2 pending |
+| 1 | **DONE 2026-10-03** — ADR-0067 drafted (`docs/adr/0067-paula-output.md`), now at revision 3; `specs/paula_output.md` follows the current revision |
+| 2 | blind Gate 2 of ADR-0067: attempt 1 **FAIL** (1 blocking — the field partition is by step boundary, and Gate 0's citation did not carry its claim; 9 conditions — `docs/gate2_blind_review_1.md`), applied as **revision 2**; attempt 2 **FAIL** (2 blocking — two citations to ADR-0066 that carry only part of their claims; 5 conditions — `docs/gate2_blind_review_2.md`), applied as **revision 3**; attempt 3 pending |
 | 3 | implementation |
 | 4 | acceptance: ε = 0 on the three titles (the F lines' audio hash and sample counts identical to golden), Oracle PASS, barriers identical across two runs; cost measured solo |
 | 5 | freeze |
