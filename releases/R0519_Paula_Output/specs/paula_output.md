@@ -1,4 +1,4 @@
-# R0519 — specification: Paula's output (draft against ADR-0067 revision 11)
+# R0519 — specification: Paula's output (draft against ADR-0067 revision 12)
 
 ## 1. Data structures (new machine, `src/machine`)
 
@@ -35,7 +35,10 @@
   process the closed record; the hpos-0 delivery calls
   `am_bus_deliver_samples` **before** `am_bus_deliver_rows`.
 - `am_bus_den_reset_instr` and `am_bus_den_machine_reset_begin` append
-  RESET to Paula's list as well.
+  RESET to Paula's list as well, each followed by the overflow check;
+  `pa_digest` is finalised at every close — the reset-closed close in
+  `am_bus_den_machine_reset_begin` included — before `bus_den_closed_push`
+  copies it.
 - `am_machine_step` (host schedule): on every successful return (three tail
   returns today), Paula processes the open
   record's entries so far and the bus delivers; the step returns
@@ -54,8 +57,13 @@
   delivery (from `on_sample`), they and `am_machine_reset` return
   `AM_ERROR_INVALID_ARGUMENT`.
 - `am_machine_reset`: process and deliver on its successful return.
-- `am_bus_den_wait` (deferred schedule): Paula processes every closed record
-  up to the same serial before Denise's slots are freed.
+- `am_bus_den_wait` (deferred schedule): Paula processes, and the bus
+  delivers, each closed record's samples up to the same serial, alternating
+  per record and before each record's row; with `ring_overflow` set it stops
+  freeing slots (the flag returned by the next step or `am_machine_line`).
+- `bus_den_open` guards a slot on Paula's cursor as well as Denise's
+  pending count; `am_paula_process` refuses a record ahead of an unfinished
+  cursor record.
 
 ## 3. Paula's processing
 
@@ -96,6 +104,11 @@ Denise's reset-only handling. It reads only `am_paula_t`, the const record and i
   (R-DN7).
 - T7 the sink's attach and detach mid-line, and a run with no sink: the
   samples delivered, and those after a later attach, equal the Reference's.
+- T8 re-entrancy: `on_sample` calling attach, detach or `am_machine_reset`
+  gets `AM_ERROR_INVALID_ARGUMENT`; a reset from `on_frame` is admitted.
+- T5 sub-case: direct steps on the deferred schedule, then
+  `am_bus_den_wait`: every sample delivered, in order, none lost, no slot
+  reused over Paula's entries.
 
 ## 5. Acceptance
 

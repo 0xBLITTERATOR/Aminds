@@ -1,6 +1,6 @@
 # ADR-0067 — Paula's output: the stage's inputs on the line record, the sample produced by the end of the step
 
-- **Status:** **PROPOSED 2026-10-03** (revision 11, after blind Gate 2 attempts 1–9: FAIL on the field partition, then on citations four times, then on an inconsistently applied rule, then three times on attributions to ADR-0066. Revision 10 decides the single-threaded schedules only — the host's and the test-only deferred one — as the Scanline Skeleton is "single core, deliberately" (Roadmap v2.1 §9B), and passes the cores schedule's open-record timing to *Components on Cores* as a stated constraint. Each attempt is recorded with its dispositions in `releases/R0519_Paula_Output/docs/gate2_blind_review_{1..9}.md`) — Scanline Skeleton milestone, R0519, decision 5 of R0516's seven. Implements Manifest v2.1 §17.3 (Paula's output stage is a line-granular process), ADR-0063 D1 (4) and D2 (c). **It amends ratified ADR-0046, ADR-0045 (D3, D4 and Amendment A1), ADR-0063, ADR-0064 (D2), ADR-0066 and R0518's finalised specification in the clauses §Amends lists.** Awaiting its blind Gate 2, then Francesco's ratification.
+- **Status:** **PROPOSED 2026-10-03** (revision 12, after blind Gate 2 attempts 1–10: FAIL on the field partition, then on citations four times, then on an inconsistently applied rule, then three times on attributions to ADR-0066; attempt 10 PASS WITH CONDITIONS, its conditions applied here. Revision 10 decides the single-threaded schedules only — the host's and the test-only deferred one — as the Scanline Skeleton is "single core, deliberately" (Roadmap v2.1 §9B), and passes the cores schedule's open-record timing to *Components on Cores* as a stated constraint. Each attempt is recorded with its dispositions in `releases/R0519_Paula_Output/docs/gate2_blind_review_{1..10}.md`) — Scanline Skeleton milestone, R0519, decision 5 of R0516's seven. Implements Manifest v2.1 §17.3 (Paula's output stage is a line-granular process), ADR-0063 D1 (4) and D2 (c). **It amends ratified ADR-0046, ADR-0045 (D3, D4 and Amendment A1), ADR-0063, ADR-0064 (D2), ADR-0066 and R0518's finalised specification in the clauses §Amends lists.** Before Francesco for ratification.
 - **Scope:** the new machine's audio output stage (`src/machine`) and the audio sink's delivery, on the single-threaded schedules. The channel state machines stay in the bus process with their ADRs (ADR-0029, ADR-0041, ADR-0045 D1 and D3's `aud_outsample` store). ADR-0045 Amendment A1's filter arithmetic is kept **as code** and moves with its state. The Frozen Reference is untouched.
 
 ## Context
@@ -131,21 +131,32 @@ persistent reset-only digest list (D4) untouched.
   process's thread, Paula may also process the entries already appended to
   the open record, at any point where the bus process is stopped — between
   two of its steps, or inside the hpos-0 hook, which runs between two of its
-  colour clocks. The argument is this ADR's: each appended entry is never
-  altered (D2, fact 5); Paula publishes nothing back to the bus process
-  (fact 2; Manifest v2.1 §17.3 runs Paula's output beside the bus process,
-  feeding nothing into it); delivery to the sink is presentation. So the
-  samples, their order and the barrier hashes equal those of a schedule that
-  processes each record only after its line closes, under clause (a), and
-  delivers later; and Paula, like Denise, publishes nothing the bus process
-  consumes at the line's start. **This is this ADR's reading of Manifest
-  v2.1 §17.3, offered to Francesco under Decision (1)**: ADR-0066's method
-  extended to entries of the open record. What separates it from a cores schedule
+  colour clocks. The text being read is Manifest v2.1 §17.3: at line start "Denise and
+  Paula's output [receive] the bus process's line record", and Paula's output
+  runs "beside them from published state", where what a component may
+  observe is "any deterministic function of (a) the state published at the
+  previous barrier, (b) its own writes in this line, (c) closed-form
+  durations … and (d) the positioned writes and raises of processes
+  scheduled before it in the line" (rule (d) is not invoked: §17.3 places
+  Paula's output "beside" the bus process, not after it). The argument is
+  this ADR's: each appended entry is never altered (D2, fact 5); Paula
+  publishes nothing back to the bus process (fact 2); delivery to the sink
+  is presentation. So record N's samples are the same deterministic
+  function of record N whether computed from its entries as they are
+  appended or from record N as published at barrier N, which line N+1 may
+  consume under (a); their order and the barrier hashes are identical too.
+  It is the rule's *function* form that makes this a reading rather than a
+  deviation needing an erratum. Denise publishes record N's one output only
+  at barrier N+1 (ADR-0066 §Amends, D1 (3)); Paula publishes nothing. **This
+  is this ADR's reading of Manifest v2.1 §17.3, offered to Francesco under
+  Decision (1)**: ADR-0066's method extended to entries of the open
+  record. What separates it from a cores schedule
   is Manifest v2.1 §13.5: "Parallel execution is therefore allowed by
   construction wherever the barrier contract holds, and forbidden wherever a
   component would read another's *unpublished, non-derivable* state between
-  barriers". §17.3 is met by equivalence on any schedule where Paula reads only
-  appended entries while the bus process is stopped; §13.5 forbids the read
+  barriers". §17.3 is met by equivalence on a single-threaded schedule where Paula reads
+  only appended entries while the bus process is stopped (whether the same
+  argument carries a cores barrier read is C-0067-CORES's question); §13.5 forbids the read
   wherever it would run in parallel with the bus process, which on one
   thread it never does; on cores, C-0067-CORES.
 
@@ -205,13 +216,18 @@ delivery, is admitted ((iv) above). The bus holds the delivering flag in
 
 The **bus** delivers the ring — `am_bus_deliver_samples`, `on_sample(ctx,
 left, right)` for every produced, undelivered sample in order — at the
-hpos-0 hook **before** `am_bus_deliver_rows`, after (ii), and at (iii) and
-(iv). With no sink attached the samples are released undelivered, so the
+hpos-0 hook **before** `am_bus_deliver_rows`, after (ii), at (iii) and
+(iv), and, on the deferred schedule, in `am_bus_den_wait`. With no sink attached the samples are released undelivered, so the
 filter runs as A1 requires. **The ring**: Paula owns the slots, the write
 index and `ring_overflow`; the bus owns the read index, in `am_bus_t`
-(ADR-0066 D3's split, §15.6). **Its depth**: by the alternation, at most one
-record's TAPs (four) are pending at any delivery, eight on the error path
-below; the ring holds 8. An overflow is therefore unreachable; the bus reads
+(ADR-0066 D3's split, §15.6). On the host, `bus_den_open` guards a slot on
+Paula's cursor as well as Denise's pending count, and `am_paula_process`
+refuses a record ahead of an unfinished cursor record, so a run that
+continues after a ring-overflow `AM_ERROR_CAPACITY` cannot overwrite
+Paula's unprocessed entries. **Its depth**: by the alternation, at most one
+record's TAPs (four) are pending at any delivery — `am_bus_den_wait`
+included, which alternates per record too — eight on the error path below;
+the ring holds 8. An overflow is therefore unreachable; the bus reads
 `ring_overflow`, and the clock, the step, `am_machine_line`,
 `am_machine_reset` and the attach/detach return it as `AM_ERROR_CAPACITY`.
 No sample is ever dropped.
@@ -223,10 +239,17 @@ and Paula processes at `am_machine_line`'s boundary, unconditionally — every
 closed record and then the open prefix, with no S+k−2 lag, since Paula has
 no merge — and at (iii) and (iv); at the boundary each record's samples are
 delivered before its row. It emulates a later production time, not cores'
-concurrency. Because `am_bus_den_wait` is public and may be called after
-direct steps, on the deferred schedule it also has Paula process every
-closed record up to the same serial before Denise's slots are freed, so no
-slot holding Paula's unprocessed entries is reused. The barrier hashes and the per-boundary samples must equal the
+concurrency. Because `am_bus_den_wait` is public and may be called after direct steps,
+on the deferred schedule it also has Paula process **and the bus deliver**
+each closed record's samples up to the same serial, alternating per record
+and each record's samples before its row; if `ring_overflow` is set it
+stops freeing slots, so no slot holding Paula's unprocessed entries is
+reused, and the sticky flag is returned by the next step or
+`am_machine_line` (its own signature, frozen by R0518, returns nothing). On
+this schedule an attach or detach from `on_line` sends later records'
+samples to the old sink: (iii)'s sink attribution is exact on the host
+only, consistent with a schedule that emulates a later production
+time. The barrier hashes and the per-boundary samples must equal the
 host schedule's.
 
 **A driver that does not step** — a harness calling `am_bus_elapse`,
@@ -369,6 +392,10 @@ they compared `aud_flt_*` inside the chipset before.
   later from them" → on the single-threaded schedules Paula's output
   produces the sample by the end of the tap's step (D3); on cores, at most
   one line behind (§17.6), its timing C-0067-CORES.
+- **ADR-0063 D1 (2)**, "Two things are removed from the loop and nothing is
+  added" → the bus process also gains a delivery of produced samples at the
+  end of every step on the host (D3 (ii)); the mix goes through the moved
+  side table, so ADR-0046 D2's "never a hardcoded channel list" stays true.
 - **ADR-0063 D1 (2)**, "the audio sink's per-sample call, which moves to
   Paula's output process" → the sample's computation moves to Paula's
   output; the sink call stays in the bus, at the delivery points of D3.
@@ -387,7 +414,8 @@ they compared `aud_flt_*` inside the chipset before.
   RESET entry where the machine calls `am_chipset_reset`, and Paula's
   processing of it zeroes the filter.
 - **ADR-0063 D2 (e)**, the hashed state "`am_bus_t` … by value" with its
-  exceptions → also excepting the sample ring's read index; and the hash
+  exceptions → also excepting the sample ring's read index and the
+  delivering flag (zero at every barrier); and the hash
   includes Paula's digest after Denise's (D4).
 - **ADR-0063 D5**, "§17.3's four: published state; its own writes;
   closed-form durations; the positioned publications of processes scheduled
@@ -408,8 +436,9 @@ they compared `aud_flt_*` inside the chipset before.
   wrap, not on the beam's frame (R-PA1).
 - **ADR-0066 D1**, the by-name list of bus-side record state untouched by
   `am_chipset_reset` and `am_bus_reset` ("`line_serial`,
-  `last_reset_key`, the two records") → also the sample ring's read index;
-  the records now also carry Paula's entries (D2).
+  `last_reset_key`, the two records") → also the sample ring's read index
+  and the delivering flag; the records now also carry Paula's entries
+  (D2).
 - **ADR-0066 D2**, "Records in flight", "a queue whose depth bounds how far
   the bus process may run ahead of Denise" → … ahead of Denise and of
   Paula's output; and **ADR-0066 R-DN4**, the record queue's depth on cores,
@@ -498,8 +527,10 @@ in the project's inline amendment form.
   ADR-0069's release (R0521, per R0517's release document), which must key
   any stamp partition on the step boundary that follows the wrap, not on the
   beam's frame — and for that also needs the clock of that boundary, or a
-  per-sample step index, which no stamp carries today; trigger: a consumer
-  of samples by stamp, which is C-0067-CORES's second option.
+  per-sample step index, which no stamp carries today; successor owner, if
+  R0521 freezes first: the milestone that adopts a stamp consumer; trigger:
+  a consumer of samples by stamp, which is C-0067-CORES's second option or
+  A-0067-AUDIT's closed-records outcome.
 - **R-PA2** the Gate 3 sweep, under Manifest §36.2 (frozen release tests
   are never modified; per ADR-0066 R-DN2's rule they are retargeted to
   `aminds_reference` in CMake or replaced by R0519 tests, and the shared
@@ -519,8 +550,13 @@ in the project's inline amendment form.
   (step-driven: their samples arrive by the end of each step;
   `run_audiotap.c` reads the beam's `cck` inside `on_sample`, so its stamps
   move by up to one step, where the Reference stamped the tap's clock).
-  R0518's frozen `test_denise_process.c` needs no change (D2). Owner: R0519
-  Gate 3; trigger: Gate 3's entry, the sweep being its first step.
+  R0518's frozen `test_denise_process.c` needs no change (D2). The ten shared
+  determinism suites that compare chipsets through `am_chipset_state_equal`
+  — `test_disk_fifo`, `test_denise_sprites`, `test_timing_master_clock`,
+  `test_ports`, `test_machine_interrupts`, `test_machine_cia`,
+  `test_blitter`, `test_machine_skeleton`, `test_audio_sink`,
+  `test_serial_uart` — add `am_paula_state_equal`, or they lose the filter's
+  coverage silently when `aud_flt_*` leaves the chipset. Owner: R0519 Gate 3; trigger: Gate 3's entry, the sweep being its first step.
 - **R-PA3** the reset-only list's 128 digests are a chosen bound, not a
   derived one: an API caller may call `am_machine_reset` any number of
   times between two barriers. Owner: the Scanline Skeleton milestone;
@@ -538,17 +574,23 @@ in the project's inline amendment form.
   audit is "a structural check, not a test" (Roadmap v2.1 §9B, line 298):
   whether Paula's open-record reads on the host (D3 clause (b)) pass it, or
   Paula's host schedule must move to closed records with consumers
-  re-partitioning samples by stamp. Owner: *Independent Components*;
-  trigger: its Paula release's Gate 0.
+  re-partitioning samples by stamp — which would also require amending
+  ADR-0056 A3.1/A3.5 for the board's queue. Owner: *Independent
+  Components*; trigger: its Paula release's Gate 0.
 - **Decision for Francesco (1):** ratify D1–D5 and the Amends, **including
   D3 clause (b) as the Scanline Skeleton's reading of Manifest v2.1 §17.3 on
   one thread**: Paula's output may process entries already appended to the
   open record wherever the bus process is stopped, because the result is
-  identical to processing each record after its line closes. The rejected
-  alternative is the strict reading — only closed records — under which the
-  board's audio queue misses up to four pairs at its field sample and
-  ADR-0056 A3.1/A3.5 must be amended (blind review attempt 6, finding 2), or
-  consumers re-partition by stamp. Whether *Independent Components*' later
+  identical to processing each record after its line closes, and §17.3's
+  rule is a deterministic function of published state, which that result
+  is. The rejected alternative is the closed-records reading — ADR-0066's
+  ratified equivalence applied to Paula's entries, unextended — under which
+  the exporter must re-partition samples by stamp (R-PA1) **and** the
+  board's queue misses up to four pairs at its field sample, so ADR-0056
+  A3.1/A3.5 must be amended and A3.2(1)'s margin reassessed (blind review
+  attempt 6, finding 2). §17.3's literal publication reading — records only
+  after their barrier — is unworkable for the board, which has no barriers,
+  and is not offered. Whether *Independent Components*' later
   structural audit accepts clause (b) is left open to that milestone
   (A-0067-AUDIT).
 - **Future implications.** The cores schedule (C-0067-CORES) and the later
