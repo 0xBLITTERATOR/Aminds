@@ -97,8 +97,8 @@ ADR-0070:
 | gate | state |
 |---|---|
 | 0 | **DONE 2026-10-03** — the findings and positions above |
-| 1 | ADR-0070 draft |
-| 2 | blind Gate 2 of ADR-0070 |
+| 1 | **DONE 2026-10-03** — ADR-0070 drafted (`docs/adr/0070-board-hash-against-host-run.md`, revision 1): D1 no disk swap in the first comparison; D2 the diagnostic image; D3 the port's record sink; D4 `[BH]`/`[BI]`/`[BM]` lines; D5 the exporter replays without cap, keyed on the watch; D6 the host comparison; D7 the sitting and the stated cost; D8 a divergence named by field; D9 checks and tests |
+| 2 | blind Gate 2 of ADR-0070 (escalated): attempt 1 running |
 | 3 | — |
 | 4 | — |
 | 5 | — |
