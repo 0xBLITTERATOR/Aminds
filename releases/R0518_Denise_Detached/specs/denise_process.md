@@ -1,24 +1,25 @@
-# R0518 — specification: Denise's process (draft against ADR-0066 revision 3; finalised at the ADR's ratification)
+# R0518 — specification: Denise's process (draft against ADR-0066 revision 4; finalised at the ADR's ratification)
 
 ## 1. Data structures (new machine, `src/machine`)
 
 - **`am_denise_record_t`** — one line's inputs: `serial` (u64, bus-owned,
   monotonic), `frame`, `vpos` (the beam at the line's start), `first_hpos`
-  (0, or 1 for the line after a machine reset), `n_reg` and `reg[227]` of
-  `{hpos:u8, phase:u8 (ENGINE=0, CPU=1), kind:u8 (REG, LANDING, RESET),
+  (1 when the line starts at the timing's origin, else 0), `n_reg` and
+  `reg[256]` (227 slot-bound + 29 outside the grid) of `{hpos:u8, phase:u8
+  (ENGINE=0, CPU=1), kind:u8 (REG, LANDING, RESET_INSTR, RESET_MACHINE),
   select:u8, value:u16, seq:u16}`, `n_land` and `land[64]` of `{hpos, seq,
   words[6]}` (a `BPL1DAT` REG entry also carries `words[6]` in a side slot);
   `digest` (FNV-1a 64 over the entries in key order, finalised at close);
-  `closed`. Overflow of either array → `AM_ERROR_CAPACITY`, the step fails
+  `closed`; `reset_only` (set when a machine reset closes it: its only
+  effective entry is the reset). Overflow of either array → `AM_ERROR_CAPACITY`, the step fails
   deterministically (never a dropped entry).
 - **`am_denise_t`** — the process: the own-state fields moved from
   `am_chipset_t` (`den_*`, `spr_sr_*`, `spr_out`, the LUTs, `den_pf_quiet`,
   `den_spr_quiet`), the private image (`bplcon0/1/2`, `diwstrt/stop`,
   `colour[32]`, `clxcon`, `spr_pos/ctl/data/datb[8]`, `spr_armed[8]`), the
-  delta `clx_delta` with per-bit keys `clx_key[16]`, the row buffers, and
+  **pending delta** `clx_pending` with per-bit maximum keys `clx_key[16]`
+  (one, folded across lines — no queue), the row buffers, and
   `last_row` `{frame, vpos, serial, units, colour*, code*, sprites*}`.
-- **`am_denise_delta_t`** queue in the bus process: 512 entries of
-  `{serial, bits, key[16]}`; overflow → `AM_ERROR_CAPACITY`.
 - The bus process keeps `line_serial`, `last_reset_key`, the two records
   (`rec[2]`), and the live Denise inputs it still needs (`bplcon0`,
   `diwstrt/stop`, `spr_pos/ctl`, `bpl_dat`).
@@ -35,32 +36,37 @@
   write happens inside `am_chipset_tick` before Denise's former slot (a
   flag the tick sets and clears around that span), else `CPU`.
 - `bpl_tick`'s plane-1 landing: append `{hpos, ENGINE, LANDING, words[6]}`.
-- Reset: the `RESET` instruction appends `{hpos, CPU, RESET}` and sets
-  `last_reset_key`; a machine reset closes the open record as **discarded**
-  (no replay, no row), drops the delta queue, sets `last_reset_key`,
-  restarts the serial from the next value, and the next record carries
-  `first_hpos = 1`.
-- At each barrier (R0517's `line_barrier`, in line order): merge the
-  delta of that line's serial (§4), hash the record's digest and the merged
-  bits, then the rest of the hash state (Denise's fields excluded).
+- Reset: the `RESET` instruction appends `{hpos, CPU, RESET_INSTR}` and
+  sets `last_reset_key`; a machine reset closes the open record as
+  **reset-only** (Denise finishes the previous record, then applies the
+  reset alone: every `am_denise_t` field to its reset value, the pending
+  delta and keys included; no row), sets `last_reset_key`; the serial
+  continues (never restarts); the next record carries `first_hpos = 1`.
+- At each barrier (R0517's `line_barrier`, in line order; its hashed
+  `line_index` becomes the serial): merge the pending delta (§4), hash the
+  record's digest and the merged bits, then the rest of the hash state
+  (Denise's fields excluded).
 
 ## 3. The replay (ADR-0066 D2–D3)
 
 `am_denise_replay(den, rec, sink)`: for `h = rec->first_hpos .. 226`:
 apply ENGINE entries at h in seq order; `den_tick(h, rec->vpos)` (a quiet
 run when permitted: no entry in the span, `h > 0`, both flags set, re-tested
-each clock); apply CPU entries at h in seq order. Then publish the row
-from the current buffer (`den_line[den_cur]`, `den_units`) stamped
-`(rec->frame, rec->vpos, rec->serial)` to `sink->on_line`; on the host this
-happens at the first clock of the next line, **before** `on_frame` at a
-wrap. The delta `{serial, clx_delta, clx_key[]}` is queued; `clx_delta`
-cleared.
+each clock); apply CPU entries at h in seq order. Then the row from the current buffer (`den_line[den_cur]`, `den_units`),
+stamped `(rec->frame, rec->vpos, rec->serial)`, is delivered **through
+the bus's hook** (`am_chipset_display_line` reads the process; the
+Reference's `units > 0` guard kept, and at a wrap a suppressed row
+suppresses `on_frame` too); on the host this is the first clock of the
+next line, `on_line` before `on_frame`. The line's delta is ORed into
+`clx_pending`, each bit keeping the maximum key. A quiet run ends before
+an ENGINE entry's clock and after `den_tick(h)` of a CPU entry's clock.
 
 ## 4. The merge of the delta (ADR-0066 D4)
 
-At barrier of serial S: pop the delta of S (it exists unless a machine
-reset dropped it); for each bit b set: if `key[b] > last_reset_key` then
-`clxdat |= bit`. Keys compare as `(serial, hpos, phase, seq)`; a
+At the barrier closing serial S: for each bit b set in `clx_pending` (the
+fold of the lines up to S−1 whose replays have ended — on the host exactly
+line S−1's): if `key[b] > last_reset_key` then `clxdat |= bit`; then
+`clx_pending` is cleared. Keys compare as `(serial, hpos, phase, seq)`; a
 `den_tick(h)` production has phase 0.5 (between ENGINE and CPU).
 
 ## 5. The exporter and consumers
@@ -90,7 +96,12 @@ line is stamped `vpos` 0 as the Reference stamps it.
 - T5 determinism: two runs of 600 lines with sprites, Copper colour
   writes and a `RESET` instruction — identical rows, deltas and barrier
   hashes.
-- T6 capacity: 228 writes in one line → `AM_ERROR_CAPACITY`, no drop.
+- T6 capacity: 257 register entries in one line → `AM_ERROR_CAPACITY`, no
+  drop; a maximal nasty blit (65,536 words) spanning hundreds of lines
+  with collisions in each — the folded delta merges at the one boundary
+  and equals the Reference's `clxdat`.
+- T7 `am_display_line_t`'s `frame` and `serial` stamps and the exporter's
+  closure by serial.
 
 ## 7. Acceptance (Gate 4)
 
