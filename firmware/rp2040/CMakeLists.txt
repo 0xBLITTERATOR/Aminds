@@ -33,6 +33,7 @@ add_executable(aminds_kbd
     src/am_mouse_report.c     # R0473: boot MOUSE report -> pointing events (host-tested)
     src/am_hid_descriptor.c   # R0472: the HID report-descriptor walk (host-tested)
     src/am_pad_report.c       # R0472: pad report -> SW_STATE (host-tested)
+    src/am_pad_quirk.c        # R0472 C-PAD3: the Competition Pro's stored descriptor (host-tested)
 )
 target_include_directories(aminds_kbd PRIVATE
     include

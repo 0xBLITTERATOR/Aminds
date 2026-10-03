@@ -303,3 +303,50 @@ builds (`aminds_kbd.uf2`, 64 000 bytes).
 **Residual C-PAD2** — the quarter threshold, a convention with no source.
 Owner: Francesco; trigger: a pad whose resting stick closes a switch, or a
 title that needs a different travel.
+
+## 10. Amendment, 2026-10-03 (evening) — C-PAD3, the Competition Pro's own driver
+
+**On Francesco's word** (2026-10-03: no self-powered hub on hand; he asked to
+evaluate a device quirk for the Speedlink COMPETITION PRO EXTRA USB).
+
+**Why** (`docs/gate4_diag1.md`, the diagnostic sitting's verbatim log): the
+device enumerates, accepts SET_IDLE, and drops off the bus right after the
+SETUP of GET_DESCRIPTOR (Report); TinyUSB 0.18 then panics on the root port's
+no-device state ("Invalid speed", `hcd_rp2040.c`). Neither TinyUSB nor this
+release's walk ever parses the descriptor. Two explanations remain open —
+power (H1) or the device's own firmware reacting to the request (H2) — and a
+self-powered hub, which would separate them, is not available.
+
+**C-PAD3 (new convention, declared): for USB 0079:181c only, the firmware does
+not request the HID report descriptor.** A TinyUSB application class driver
+(`usbh_app_driver_get_cb`, tried before the built-in drivers,
+`pico-sdk lib/tinyusb/src/host/usbh_pvt.h:62-65`; `firmware/rp2040/src/main.c`)
+claims the HID interface of that VID:PID alone, opens its interrupt IN
+endpoint, reports DEV_STATUS attached, and reads reports. The descriptor it
+walks is the device's own, stored in `am_pad_quirk.c` (123 bytes, read from the
+Linux kernel on 2026-10-03, byte-identical to the host fixture
+`k_competition_pro`). Mapping, threshold and packets are C-PAD1 extended and
+C-PAD2, unchanged; only the descriptor's source differs. No SDK file is
+modified. Every other device returns false from the driver's `open` and
+reaches TinyUSB's HID driver exactly as before.
+
+**What C-PAD3 tests by itself:** if the joystick stays on the bus without the
+request, H2 is confirmed and the joystick works; if it drops anyway, H1
+(power) is the remaining explanation and no firmware change can help.
+
+**Acceptance on the host:** `tests/host/test_pad_quirk.c` (this release's own
+directory) — the VID:PID match and nothing else; the stored descriptor's
+length, first and last item; the walk's X/Y and range; four reports in the
+device's layout (centre, up, down-left, right with two buttons): **9 PASS,
+0 FAIL**. The driver itself is SDK glue, validated on the board only.
+
+**Images:** `build-rp2040/aminds_kbd.uf2` (65 536 B, sha256 `b7de1f53…`) and
+the diagnostic `build-rp2040-diag/aminds_kbd.uf2` (101 376 B, sha256
+`15f11914…`, logs `[DIAG] C-PAD3: ...` lines on UART1 GP4). Both build without
+warnings; `usbh_app_driver_get_cb` is linked from `main.c.o` (it carries the
+SDK declaration's weak attribute and is the only definition).
+
+**Residual C-PAD3** — a device-specific path, kept only while the device needs
+it. Owner: Francesco; trigger: the sitting's result (if H1, the quirk is
+withdrawn; if H2, it stays, recorded), or a TinyUSB update that changes the
+host's enumeration.

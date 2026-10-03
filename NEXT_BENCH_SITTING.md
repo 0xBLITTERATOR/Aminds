@@ -5,32 +5,44 @@ Perceptual Oracle, `REFERENCE_SCOPE.md` ratificato, scelte A e A2 con la
 rilettura confermata. Non resta nulla di urgente: sotto l'immagine per le sedute future e le due
 sedute facoltative.
 
-## 000. Joystick: la prova con un hub USB alimentato (dopo la seduta diagnostica)
+## 000. Joystick: il firmware con il "quirk" (niente hub)
 
-**Esito della seduta diagnostica** (`releases/R0472_Joystick_Delivery_Path/docs/gate4_diag1.md`):
-il joystick si presenta bene, riceve la configurazione, poi **sparisce dalla
-linea** proprio quando il Pico gli chiede la descrizione dei suoi tasti, e la
-libreria USB del Pico si blocca (`PANIC Invalid speed`). Due spiegazioni:
-il joystick resta senza corrente quando si accende del tutto (H1), oppure è
-il suo firmware a scollegarsi e ricollegarsi in un'altra modalità (H2).
+Hai proposto il quirk e l'ho fatto. Il joystick si scollega quando il Pico
+gli chiede la descrizione dei suoi tasti: adesso, **solo per il tuo
+joystick** (`0079:181c`), il Pico **non la chiede più** e usa quella che
+avevamo già letto dal PC. Tutti gli altri dispositivi restano come prima.
+Se il joystick resta collegato, è risolto; se si scollega lo stesso, la causa
+è la corrente e nessun firmware la risolve
+(`releases/R0472_Joystick_Delivery_Path/specs/joystick_firmware.md` §10).
 
-**La prova che le separa:** un **hub USB con il suo alimentatore** (non uno
-alimentato solo dal cavo) tra il Pico e il joystick.
+**Parte A — solo il Pico (2 minuti), per vedere se resta collegato**
 
-1. Firmware diagnostico ancora sul Pico (`build-rp2040-diag/aminds_kbd.uf2`,
-   `b5181aa3…`); filo RX dell'adattatore ancora sul **Pico GP4 (pin 6)**,
-   masse come oggi; Pico alimentato come oggi.
-2. **Alimentatore dell'hub collegato alla presa e acceso** (la sua spia, se
-   ce l'ha, accesa) **prima** di tutto il resto.
-3. Cavo del Pico (la porta USB del Pico, con l'adattatore OTG come oggi)
-   nella porta **a monte** dell'hub; il **joystick** in una porta dell'hub.
-4. Avvia la cattura: `stty -F /dev/ttyUSB0 115200 raw -echo; cat /dev/ttyUSB0 | tee ~/r0472_diag2_hub.txt`
-5. Dai corrente al Pico. Aspetta 15 secondi, muovi lo stick e premi i due
-   tasti, poi Ctrl-C e **mandami** `~/r0472_diag2_hub.txt`.
+1. Flasha il firmware diagnostico nuovo: BOOTSEL premuto mentre colleghi il
+   Pico al PC, copia
+   `/home/francesco/projects/Aminds/build-rp2040-diag/aminds_kbd.uf2`
+   (101 376 byte, sha256 `15f11914…`) su RPI-RP2.
+2. Pico sul banco **alimentato come oggi**; filo RX dell'adattatore sul
+   **Pico GP4 (pin 6)**, masse come oggi (comuni con il Pico).
+3. Cattura: `stty -F /dev/ttyUSB0 115200 raw -echo; cat /dev/ttyUSB0 | tee ~/r0472_diag3_quirk.txt`
+4. **Joystick sul Pico, poi dai corrente.** Aspetta 10 s, poi muovi lo stick
+   nelle quattro direzioni e premi i due tasti di fuoco. Ctrl-C.
+5. Se compaiono righe `[DIAG] C-PAD3: report ...`, il joystick è rimasto
+   collegato: passa alla parte B. Se compare `PANIC`, fermati e mandami la
+   cattura.
 
-Se non hai un hub alimentato, dimmelo: c'è un'altra strada (far chiedere al
-Pico le stringhe del joystick prima di configurarlo, come fa Linux), ma
-prima voglio escludere la corrente.
+**Parte B — il gioco (solo se A è andata bene)**
+
+1. Flasha il firmware normale nuovo:
+   `/home/francesco/projects/Aminds/build-rp2040/aminds_kbd.uf2`
+   (65 536 byte, sha256 `b7de1f53…`).
+2. Filo RX dell'adattatore di nuovo sul **Pi GPIO14 (pin 8)**; Pico GP0
+   (pin 1) → Pi GPIO15 (pin 10); masse comuni (Pico pin 3, Pi pin 6,
+   adattatore). Kernel `build-r0472-rpi4/kernel8.img` (banner
+   `r0472-joystick`), con un gioco da joystick come `joy.adf`.
+3. Cattura `~/r0472_s3_uart.txt`, joystick sul Pico, accendi; guarda che
+   `kbd_packets` salga quando muovi lo stick; gioca J2–J7 della prima
+   seduta (direzioni, diagonali, fuoco).
+4. Mandami le due catture e cosa hai visto.
 
 ## 00. Seduta diagnostica del joystick (breve, solo Pico) — 2026-10-03
 

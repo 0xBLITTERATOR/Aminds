@@ -31,6 +31,8 @@
 #include "am_mouse_report.h"
 #include "am_hid_descriptor.h"
 #include "am_pad_report.h"
+#include "am_pad_quirk.h"
+#include "host/usbh_pvt.h"   /* R0472 C-PAD3: the application-driver hook */
 
 static am_kbd_mcu_t    g_mcu;
 static am_packetizer_t g_pk;
@@ -115,6 +117,154 @@ static void pad_dev_unsupported(void)
 {
     ptr_emit(NULL, AM_PKT_DEV_STATUS,
              (uint8_t)(AM_PKT_DEV_SWITCH | AM_PKT_DEV_UNSUPPORTED));
+}
+
+/* --- R0472, convention C-PAD3: the Competition Pro's own driver ---------- */
+/*
+ * WHY (am_pad_quirk.h has the full record): the Speedlink Competition Pro
+ * (0079:181c) drops off the bus when asked for its HID report descriptor,
+ * and TinyUSB's HID host always asks. TinyUSB 0.18 lets the application
+ * supply class drivers that are tried BEFORE the built-in ones
+ * (usbh_app_driver_get_cb, usbh_pvt.h); this one claims ONLY that VID:PID
+ * and never sends the request: it opens the interrupt IN endpoint, and the
+ * descriptor walked is the one stored in am_pad_quirk.c, read from the same
+ * device on a PC. Every other device returns false from open() and reaches
+ * TinyUSB's own HID driver exactly as before. The reports go through the
+ * same am_pad_report_to_sw and the same SW_STATE / DEV_STATUS packets as any
+ * pad. Nothing here prints except in the diagnostic build.
+ */
+static am_pad_map_t g_cpro_map;
+static bool         g_cpro_map_ok;
+static struct {
+    bool     active;
+    uint8_t  daddr;
+    uint8_t  ep_in;
+    uint16_t ep_size;
+    uint8_t  sw;
+#if AMINDS_TUSB_LOG
+    uint32_t reports;
+#endif
+} g_cpro;
+CFG_TUH_MEM_SECTION CFG_TUH_MEM_ALIGN static uint8_t g_cpro_buf[64];
+
+static bool cpro_arm(void)
+{
+    uint16_t n = g_cpro.ep_size < sizeof(g_cpro_buf) ? g_cpro.ep_size : (uint16_t)sizeof(g_cpro_buf);
+    if (!usbh_edpt_claim(g_cpro.daddr, g_cpro.ep_in)) {
+        return false;
+    }
+    if (!usbh_edpt_xfer(g_cpro.daddr, g_cpro.ep_in, g_cpro_buf, n)) {
+        (void)usbh_edpt_release(g_cpro.daddr, g_cpro.ep_in);
+        return false;
+    }
+    return true;
+}
+
+static bool cpro_init(void)   { g_cpro.active = false; return true; }
+static bool cpro_deinit(void) { return true; }
+
+static bool cpro_open(uint8_t rhport, uint8_t daddr,
+                      tusb_desc_interface_t const *itf, uint16_t max_len)
+{
+    uint16_t vid = 0u, pid = 0u;
+    uint8_t const *p = (uint8_t const *)itf;
+    uint8_t const *end = p + max_len;
+    (void)rhport;
+
+    if (!g_cpro_map_ok || g_cpro.active
+        || itf->bInterfaceClass != TUSB_CLASS_HID
+        || !tuh_vid_pid_get(daddr, &vid, &pid) || !am_pad_quirk_cpro(vid, pid)) {
+        return false;                    /* not this device: TinyUSB's HID driver */
+    }
+    for (p = tu_desc_next(p); p < end; p = tu_desc_next(p)) {
+        if (tu_desc_type(p) == TUSB_DESC_ENDPOINT) {
+            tusb_desc_endpoint_t const *ep = (tusb_desc_endpoint_t const *)p;
+            if (tu_edpt_dir(ep->bEndpointAddress) == TUSB_DIR_IN
+                && ep->bmAttributes.xfer == TUSB_XFER_INTERRUPT) {
+                if (!tuh_edpt_open(daddr, ep)) {
+                    return false;
+                }
+                g_cpro.ep_in   = ep->bEndpointAddress;
+                g_cpro.ep_size = tu_edpt_packet_size(ep);
+                g_cpro.daddr   = daddr;
+                g_cpro.active  = true;
+                g_cpro.sw      = 0u;
+#if AMINDS_TUSB_LOG
+                g_cpro.reports = 0u;
+                printf("[DIAG] C-PAD3: Competition Pro claimed, addr=%u ep_in=%02x size=%u - no report descriptor request\r\n",
+                       (unsigned)daddr, (unsigned)g_cpro.ep_in, (unsigned)g_cpro.ep_size);
+#endif
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
+static bool cpro_set_config(uint8_t daddr, uint8_t itf_num)
+{
+    if (!g_cpro.active || daddr != g_cpro.daddr) {
+        return false;
+    }
+    pad_dev_status(true);                        /* DEV_STATUS attached */
+    usbh_driver_set_config_complete(daddr, itf_num);
+#if AMINDS_TUSB_LOG
+    printf("[DIAG] C-PAD3: configured, reading reports\r\n");
+#endif
+    (void)cpro_arm();
+    return true;
+}
+
+static bool cpro_xfer_cb(uint8_t daddr, uint8_t ep_addr, xfer_result_t result, uint32_t xferred)
+{
+    if (!g_cpro.active || daddr != g_cpro.daddr || ep_addr != g_cpro.ep_in) {
+        return false;
+    }
+    if (result == XFER_RESULT_SUCCESS) {
+        uint8_t sw = am_pad_report_to_sw(&g_cpro_map, g_cpro_buf, (uint16_t)xferred);
+#if AMINDS_TUSB_LOG
+        if (g_cpro.reports++ < 3u) {
+            printf("[DIAG] C-PAD3: report %lu, %lu bytes, sw=%02x\r\n",
+                   (unsigned long)g_cpro.reports, (unsigned long)xferred, (unsigned)sw);
+        }
+#endif
+        if (sw != g_cpro.sw) {
+            g_cpro.sw = sw;
+            ptr_emit(NULL, AM_PKT_SW_STATE, sw);
+        }
+    }
+    (void)cpro_arm();                            /* ask for the next report */
+    return true;
+}
+
+static void cpro_close(uint8_t daddr)
+{
+    if (g_cpro.active && daddr == g_cpro.daddr) {
+        g_cpro.active = false;
+        g_cpro.sw = 0u;
+        pad_dev_status(false);
+#if AMINDS_TUSB_LOG
+        printf("[DIAG] C-PAD3: closed\r\n");
+#endif
+    }
+}
+
+static usbh_class_driver_t const g_app_drivers[] = {
+    {
+        .name       = "AM_CPRO",
+        .init       = cpro_init,
+        .deinit     = cpro_deinit,
+        .open       = cpro_open,
+        .set_config = cpro_set_config,
+        .xfer_cb    = cpro_xfer_cb,
+        .close      = cpro_close,
+    },
+};
+
+usbh_class_driver_t const *usbh_app_driver_get_cb(uint8_t *driver_count)
+{
+    *driver_count = (uint8_t)TU_ARRAY_SIZE(g_app_drivers);
+    return g_app_drivers;
 }
 
 /* --- TinyUSB HID host callbacks (SDK) ---------------------------------- */
@@ -349,6 +499,8 @@ int main(void)
     am_hid_mount_init(&g_mouse_mount);           /* R0473: nor pointing ones */
     am_hid_mount_init(&g_pad_mount);             /* R0472: nor switch ones */
     am_mouse_report_init(&g_mouse);
+    g_cpro_map_ok = am_hid_descriptor_walk(am_pad_quirk_cpro_desc,           /* R0472 C-PAD3 */
+                                           (uint16_t)AM_PAD_QUIRK_CPRO_DESC_LEN, &g_cpro_map);
     am_packetizer_init(&g_pk, uart_tx, NULL);
     am_kbd_mcu_init(&g_mcu, mcu_emit, NULL);
     tusb_init();
