@@ -1,0 +1,115 @@
+=== aminds_kbd DIAG: TinyUSB log level 2 on UART1 GP4, 115200 8N1 ===
+USBH init on controller 0, speed = Full
+sizeof(usbh_device_t) = 86
+sizeof(hcd_event_t) = 12
+sizeof(_ctrl_xfer) = 16
+sizeof(tuh_xfer_t) = 24
+sizeof(tu_fifo_t) = 20
+sizeof(tu_edpt_stream_t) = 36
+HID init
+sizeof(hidh_interface_t) = 14
+HUB init
+sizeof(hw_endpoint_t) = 32
+[0:] USBH Device Attach
+Full Speed
+[0:0] Open EP0 with Size = 8
+Get 8 byte of Device Descriptor
+[0:0] Get Descriptor: 80 06 00 01 00 00 08 00 
+Transfer complete
+on EP 00 with 8 bytes: OK
+Buffer complete
+Transfer complete
+on EP 80 with 8 bytes: OK
+[0:0] Control data:
+  0000:  12 01 00 01 00 00 00 40                          |.......@|
+Buffer complete
+Transfer complete
+on EP 00 with 0 bytes: OK
+
+Set Address = 1
+[0:0] Set Address: 00 05 01 00 00 00 00 00 
+Transfer complete
+on EP 00 with 8 bytes: OK
+Buffer complete
+Transfer complete
+on EP 80 with 0 bytes: OK
+
+[0:1] Open EP0 with Size = 64
+Get Device Descriptor
+[0:1] Get Descriptor: 80 06 00 01 00 00 12 00 
+Transfer complete
+on EP 00 with 8 bytes: OK
+Buffer complete
+Transfer complete
+on EP 80 with 18 bytes: OK
+[0:1] Control data:
+  0000:  12 01 00 01 00 00 00 40 79 00 1C 18 01 01 01 02  |.......@y.......|
+  0010:  00 01                                            |..|
+Buffer complete
+Transfer complete
+on EP 00 with 0 bytes: OK
+
+Get Configuration[0] Descriptor (9 bytes)
+[0:1] Get Descriptor: 80 06 00 02 00 00 09 00 
+Transfer complete
+on EP 00 with 8 bytes: OK
+Buffer complete
+Transfer complete
+on EP 80 with 9 bytes: OK
+[0:1] Control data:
+  0000:  09 02 29 00 01 01 00 80 32                       |..).....2|
+Buffer complete
+Transfer complete
+on EP 00 with 0 bytes: OK
+
+Get Configuration[0] Descriptor
+[0:1] Get Descriptor: 80 06 00 02 00 00 29 00 
+Transfer complete
+on EP 00 with 8 bytes: OK
+Buffer complete
+Transfer complete
+on EP 80 with 41 bytes: OK
+[0:1] Control data:
+  0000:  09 02 29 00 01 01 00 80 32 09 04 00 00 02 03 00  |..).....2.......|
+  0010:  00 00 09 21 11 01 00 01 22 7B 00 07 05 02 03 40  |...!...."{.....@|
+  0020:  00 08 07 05 81 03 40 00 08                       |......@..|
+Buffer complete
+Transfer complete
+on EP 00 with 0 bytes: OK
+
+Set Configuration = 1
+[0:1] Set Configuration: 00 09 01 00 00 00 00 00 
+Transfer complete
+on EP 00 with 8 bytes: OK
+Buffer complete
+Transfer complete
+on EP 80 with 0 bytes: OK
+[1] Aborted transfer on EP 01 ... [1] Aborted transfer on EP 8F   (30 lines, EP 01-0F and 81-8F, condensed here by Claude)
+
+Device configured
+Parsing Configuration descriptor (wTotalLength = 41)
+[1] HID opening Interface 0
+  Open EP 02 with Size = 64
+Allocate interrupt ep 0
+  Open EP 81 with Size = 64
+Allocate interrupt ep 1
+  HID opened
+  Bind EP 02 to driver id 0
+  Bind EP 81 to driver id 0
+HID set config: itf = 0
+HID Set Idle 
+[0:1] Class Request: 21 0A 00 00 00 00 00 00 
+Transfer complete
+on EP 00 with 8 bytes: OK
+Buffer complete
+Transfer complete
+on EP 80 with 0 bytes: OK
+
+HID Get Report Descriptor
+[0:1] Get Descriptor: 81 06 00 22 00 00 7B 00 
+Transfer complete
+on EP 00 with 8 bytes: OK
+
+*** PANIC ***
+
+Invalid speed

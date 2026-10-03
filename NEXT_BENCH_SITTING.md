@@ -5,6 +5,33 @@ Perceptual Oracle, `REFERENCE_SCOPE.md` ratificato, scelte A e A2 con la
 rilettura confermata. Non resta nulla di urgente: sotto l'immagine per le sedute future e le due
 sedute facoltative.
 
+## 000. Joystick: la prova con un hub USB alimentato (dopo la seduta diagnostica)
+
+**Esito della seduta diagnostica** (`releases/R0472_Joystick_Delivery_Path/docs/gate4_diag1.md`):
+il joystick si presenta bene, riceve la configurazione, poi **sparisce dalla
+linea** proprio quando il Pico gli chiede la descrizione dei suoi tasti, e la
+libreria USB del Pico si blocca (`PANIC Invalid speed`). Due spiegazioni:
+il joystick resta senza corrente quando si accende del tutto (H1), oppure è
+il suo firmware a scollegarsi e ricollegarsi in un'altra modalità (H2).
+
+**La prova che le separa:** un **hub USB con il suo alimentatore** (non uno
+alimentato solo dal cavo) tra il Pico e il joystick.
+
+1. Firmware diagnostico ancora sul Pico (`build-rp2040-diag/aminds_kbd.uf2`,
+   `b5181aa3…`); filo RX dell'adattatore ancora sul **Pico GP4 (pin 6)**,
+   masse come oggi; Pico alimentato come oggi.
+2. **Alimentatore dell'hub collegato alla presa e acceso** (la sua spia, se
+   ce l'ha, accesa) **prima** di tutto il resto.
+3. Cavo del Pico (la porta USB del Pico, con l'adattatore OTG come oggi)
+   nella porta **a monte** dell'hub; il **joystick** in una porta dell'hub.
+4. Avvia la cattura: `stty -F /dev/ttyUSB0 115200 raw -echo; cat /dev/ttyUSB0 | tee ~/r0472_diag2_hub.txt`
+5. Dai corrente al Pico. Aspetta 15 secondi, muovi lo stick e premi i due
+   tasti, poi Ctrl-C e **mandami** `~/r0472_diag2_hub.txt`.
+
+Se non hai un hub alimentato, dimmelo: c'è un'altra strada (far chiedere al
+Pico le stringhe del joystick prima di configurarlo, come fa Linux), ma
+prima voglio escludere la corrente.
+
 ## 00. Seduta diagnostica del joystick (breve, solo Pico) — 2026-10-03
 
 La seconda seduta ha detto che il Pico non "monta" mai il Competition Pro:
