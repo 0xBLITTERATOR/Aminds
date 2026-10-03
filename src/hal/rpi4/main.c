@@ -194,11 +194,13 @@ void kernel_main(uint64_t entry_exception_level);
  *
  * R0520 (ADR-0068, Gate 3, 2026-10-03) moved it to 1,485,960 (+8): am_bus_t gains the line-attached mirror den_retain, the step's close counters step_close_any, step_close_k and step_close_first (176 -> 184, +8: two bytes in the padding after paula_delivering, then a uint32_t and a uint64_t); am_chipset_t gains the accumulated collision mask clx_merged at offset 556, inside its tail padding (560 -> 560, 0), so the disk-block offsets do not move; am_machine_t gains line_attached in the padding after n_reset_digests (0): predicted from the field lists and confirmed by the compiler.
  *
+ * R0521 (ADR-0069, Gate 3, 2026-10-03) moved it to 1,485,976 (+16): am_drive_t gains the medium's identity medium_id, a uint64_t appended after next_boundary_cck (12,840 -> 12,848, +8), and am_bus_t gains the field counter fields_closed, a uint64_t appended after step_close_first (184 -> 192, +8); the chipset does not change, so the disk-block offsets asserted below do not move: predicted from the field lists and confirmed by the compiler.
+ *
  * The bound that actually matters is the second one: whatever the
  * struct's size, it must not fit the reserved stack, or ADR-0016 C10's
  * rule would be advice rather than arithmetic.
  */
-_Static_assert(sizeof(am_machine_t) == 1485960u,
+_Static_assert(sizeof(am_machine_t) == 1485976u,
                "am_machine_t changed size: update the figure in this comment "
                "and in mmu.h, both of which state it (R0398/F-3)");
 
@@ -1430,7 +1432,9 @@ static int g_ks_d8_printed;
 /*
  * R0470 (specs/input_integration.md §4): the keyboard model's service
  * interval, in microseconds - ONE PAL FRAME, because the hook that carries
- * it fires when m->timing.frame changes (guest.c).
+ * it fires once per field (guest.c: R0470-R0520 when m->timing.frame
+ * changed; R0521, ADR-0069 D6, when the bus closes a field - the line
+ * watch's FIELD on bus.fields_closed).
  *
  * DERIVED, not rounded, from two ratified constants:
  *

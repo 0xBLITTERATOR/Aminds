@@ -679,3 +679,32 @@ bool am_kbd_idle_empty(const am_kbd_model_t *m)
     }
     return m->state == AM_KBD_IDLE && fifo_empty(m) && !m->pending_fa;
 }
+
+/* --- R0521 (ADR-0069 D5): the model's state for the barrier hash ---------- */
+static uint64_t kbd_fnv1a64(uint64_t h, const void *p, size_t n)
+{
+    const uint8_t *b = (const uint8_t *)p;
+    size_t i;
+    for (i = 0u; i < n; i++) {
+        h ^= b[i];
+        h *= 0x100000001b3ull;   /* the barrier's FNV-1a 64 (am_line_fnv1a64) */
+    }
+    return h;
+}
+
+uint64_t am_kbd_model_hash(const am_kbd_model_t *k, uint64_t h)
+{
+#define LH(x)  h = kbd_fnv1a64(h, &(x), sizeof (x))
+#define LHW(x) do { uint32_t w_ = (uint32_t)(x); h = kbd_fnv1a64(h, &w_, sizeof w_); } while (0)
+    if (k == NULL) {
+        return h;
+    }
+    LH(k->fifo); LH(k->head); LH(k->tail); LHW(k->state);
+    LH(k->now_us); LH(k->present_us);
+    LH(k->in_flight); LHW(k->in_flight_valid); LH(k->current_sdr); LHW(k->sp_pending);
+    LH(k->retransmit); LHW(k->retransmit_valid); LHW(k->pending_fa); LHW(k->reset_asserted);
+    LH(k->sync_us); LH(k->sync_bits);
+#undef LH
+#undef LHW
+    return h;
+}

@@ -54,8 +54,10 @@ basis, with the `LH` idiom (by name, never struct bytes):
   D2's exclusions;
 - **group 4**: `cia_a` then `cia_b`, every member except `initialized`, timers
   by their members;
-- **group 5**: `am_drive_t`'s members other than group 0's packed word, `trk[]`
-  and `medium`; then `(uint32_t)(medium != NULL)`, `medium_id`, `trk_stream`;
+- **group 5**: `am_drive_t`'s members other than group 0's packed word, `trk[]`,
+  `medium` and `medium_id`; then `(uint32_t)(medium != NULL)`, `medium_id`,
+  `trk_stream` (corrected at Gate 3: `medium_id` is hashed once, after the
+  presence bit);
 - **group 6**: `memory.overlay`;
 - **group 7**: `model_hash`; then, at the first barrier, `pub_digest` and
   `pub_count` (then reset to (basis, 0)), and at the others (basis, 0).
@@ -98,7 +100,9 @@ pointer; covered by the coverage check.
   - every processed script event (applied or REFUSED; SKIPPED-late excluded)
     is folded into `pub_digest`/`pub_count`: kind (`uint32_t`), the event's
     named fields at fixed widths, the result (`uint32_t` 0 applied, 1 refused);
-    a disk insert by `am_machine_medium_id()` after the insert (0 if refused);
+    a disk insert by `am_machine_medium_id()` after the insert; a refused
+    insert carries an identity field of 0 with the refused result (ADR-0069 D5's
+    "no identity", rendered as a zero field; noted at Gate 3);
   - order at a boundary: events, SKIPPED-late, /KBRST, `model_hash =
     am_pointing_model_hash(&ptr, am_kbd_model_hash(&kbd, basis))`, barriers;
   - the `disk insert` log line after the insert, with `medium_id=` (none if

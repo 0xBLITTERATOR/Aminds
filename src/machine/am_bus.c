@@ -2,6 +2,7 @@
 #include "aminds/am_denise.h"
 #include "aminds/am_paula.h"          /* R0519 (ADR-0067) - Paula's output process */
 static void bus_den_close(am_bus_t *bus);
+static int bus_rec_reset_at_last_clock(const struct am_den_record *rec);
 static void bus_den_open(am_bus_t *bus, uint8_t first_hpos);
 static void bus_pa_through(am_bus_t *bus, uint64_t last, int deliver);
 #include "aminds/am_timing.h"
@@ -102,7 +103,15 @@ static am_status_t enter_one_cck(am_bus_t *bus, struct am_memory *storage)
     if (bus->timing->hpos == 0u && bus->denise != NULL) {
         /* R0518 (ADR-0066 D1-D2): the line closes at its last clock; the
          * record is complete, Denise replays it (the host's schedule), and the
-         * next record opens before this clock's tick can append to it. */
+         * next record opens before this clock's tick can append to it.
+         * R0521 (ADR-0069 D6): at the field wrap (the beam at (0,0)), the
+         * field is counted - unless the closing record holds a RESET_INSTR
+         * stamped at the line's last clock, ADR-0066 D3's predicate - before
+         * the record is handed over; on every schedule, attached or not. */
+        if (bus->timing->vpos == 0u
+                && !bus_rec_reset_at_last_clock(&bus->den_recs[bus->den_open])) {
+            bus->fields_closed++;
+        }
         bus_den_close(bus);
         bus_den_open(bus, 0u);
     }
@@ -1170,12 +1179,28 @@ static void bus_den_closed_push(am_bus_t *bus, const am_den_record_t *rec)
     c->serial = rec->serial; c->digest = rec->digest; c->reset_only = rec->reset_only;
     c->paula_digest = rec->pa_digest;   /* R0519 (ADR-0067 D4): finalised at the close */
     c->frame = rec->frame; c->vpos = rec->vpos;
-    c->reset_at_226 = 0u;
-    if (rec->n != 0u) {
-        const am_den_entry_t *e = &rec->e[rec->n - 1u];
-        if (e->kind == AM_DEN_KIND_RESET_INSTR && e->hpos == 226u) c->reset_at_226 = 1u;
-    }
+    c->reset_at_226 = 0u;   /* R0521 (ADR-0069 D6): no longer computed here (am_bus.h) */
     bus->den_closed_tail = next;
+}
+
+/*
+ * R0521 (ADR-0069 D6; ADR-0066 D3's predicate): does the record hold a
+ * RESET_INSTR entry stamped at the line's last colour clock? Entries are in
+ * append order, so the ones stamped at that clock are the last ones: the scan
+ * goes back over them only. AM_BUS_LINE_LAST_HPOS is 226 because a PAL line is
+ * 227 colour clocks, hpos 0..226 (ADR-0040: long and short frames differ in
+ * line count, never in line length; the new machine refuses NTSC, ADR-0066
+ * D1). Called for the record closed at the field wrap only.
+ */
+#define AM_BUS_LINE_LAST_HPOS 226u
+static int bus_rec_reset_at_last_clock(const am_den_record_t *rec)
+{
+    unsigned i = rec->n;
+    while (i > 0u && rec->e[i - 1u].hpos == AM_BUS_LINE_LAST_HPOS) {
+        if (rec->e[i - 1u].kind == AM_DEN_KIND_RESET_INSTR) return 1;
+        i--;
+    }
+    return 0;
 }
 
 static void bus_den_process(am_bus_t *bus, am_den_record_t *rec)

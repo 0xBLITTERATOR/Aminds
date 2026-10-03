@@ -771,7 +771,7 @@ int guest_run_kickstart(am_machine_t *m,
     uint64_t mark_t;
     uint64_t max_step_cck = 0;
     uint64_t hz = timer_hz();
-    am_line_watch_t watch;   /* R0520 (ADR-0068 D5): replaces last_frame */
+    am_line_watch_t watch;   /* R0520 (ADR-0068 D5): replaces last_frame; R0521 (ADR-0069 D6): its FIELD is the bus's wrap counter */
     int led;
     int i;
 
@@ -862,8 +862,12 @@ int guest_run_kickstart(am_machine_t *m,
          * line. The step itself has already run the boundary's machine-side
          * duties (the collision merge, the rows - ADR-0068 D1); the callbacks
          * run the HAL-side models' machine-facing steps there, between steps:
-         * on_field when the frame changed (it advances only at the line wrap,
-         * so a frame change always closes a line), on_boundary otherwise.
+         * on_field when the bus closed a field (R0521, ADR-0069 D6: the watch's
+         * FIELD keys on bus.fields_closed, the bus's wrap predicate - a field
+         * closes only at the line wrap, so FIELD always closes a line; in case
+         * (a), a RESET instruction ending at hpos 226 of a field's last line,
+         * no field is closed and ks_field waits for the next one, C-0069-FLD),
+         * on_boundary otherwise.
          * Then the rebase: a /KBRST reset inside on_field closes the open
          * record as reset-only and changes the serial, and without it the
          * next step would report a boundary that did not happen. Then the
@@ -897,8 +901,10 @@ int guest_run_kickstart(am_machine_t *m,
          * reset is taken (main.c's ks_field), and am_machine_reset
          * returns timing.cck and timing.frame to zero beneath this loop
          * - while mark_cck and last_frame are baselines INTO machine
-         * time. (R0520: last_frame is now the line watch's frame
-         * baseline, rebased after every callback above and here.)
+         * time. (R0520: last_frame is now the line watch's baseline,
+         * rebased after every callback above and here. R0521, ADR-0069 D6:
+         * the watch's field baseline is bus.fields_closed, which no reset
+         * rewinds; its serial baseline still needs the rebase.)
          *
          * Unfixed, `m->timing.cck - mark_cck` below is an UNSIGNED
          * subtraction that underflows to about 2^64, and that value is

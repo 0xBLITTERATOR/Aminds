@@ -656,6 +656,19 @@ typedef struct am_bus {
     uint8_t  step_close_any;
     uint32_t step_close_k;
     uint64_t step_close_first;
+    /*
+     * R0521 (ADR-0069 D6, ratified 2026-10-03): the fields the bus process has
+     * closed - incremented ONLY in enter_one_cck's line-close block, at the
+     * clock where the beam is at (0,0) after the wrap, unless the closing
+     * record contains a RESET_INSTR entry stamped 226 (ADR-0066 D3's
+     * predicate: the case in which the Reference delivers no row and raises
+     * no on_frame). Zero at am_bus_init; touched by no reset (it joins
+     * ADR-0066 D1's by-name list beside den_serial), so a /KBRST rewinds
+     * timing.frame without a spurious field. am_line_watch_step's FIELD keys
+     * on it (ADR-0068 D5 as amended). Machine state on every schedule:
+     * hashed, in group 1 (ADR-0069 D1, D2).
+     */
+    uint64_t fields_closed;
 } am_bus_t;
 
 /* R0518: a closed record as the barriers see it. R0519 (ADR-0067 D4) adds
@@ -668,7 +681,10 @@ typedef struct am_den_closed {
     uint32_t frame;
     uint16_t vpos;
     uint8_t  reset_only;
-    uint8_t  reset_at_226;   /* a RESET_INSTR stamped 226: a row of zero periods, no on_frame */
+    uint8_t  reset_at_226;   /* R0518: a RESET_INSTR stamped 226 (a row of zero periods, no on_frame).
+                              * R0521 (ADR-0069 D6): written 0 and read nowhere - the predicate is
+                              * computed in the line-close block for the record closed at the wrap
+                              * (bus.fields_closed); the field stays so the struct does not change */
 } am_den_closed_t;
 
 /* R0518 (ADR-0066): wiring and the bus's duties */

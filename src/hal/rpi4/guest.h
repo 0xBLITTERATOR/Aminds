@@ -109,7 +109,8 @@ unsigned guest_play_music(am_machine_t *m,
  *
  * R0520 (ADR-0068 D5): the loop watches the machine's line serial through
  * am_line_watch_t (am_machine.h) and, after every step that closes a line,
- * calls on_field(ctx) when the frame changed and on_boundary(ctx) otherwise
+ * calls on_field(ctx) when the bus closed a field (R0521, ADR-0069 D6:
+ * bus.fields_closed, not timing.frame) and on_boundary(ctx) otherwise
  * - the boundary the HAL-side models' machine-facing steps run at - then
  * rebases the watch (a /KBRST reset inside the callback changes the serial).
  * After either callback it checks guest_request_halt(): if a callback asked

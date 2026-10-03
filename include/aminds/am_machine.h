@@ -423,10 +423,19 @@ am_status_t am_machine_step(am_machine_t *machine);
  * specs/line_loop.md. R0521 (ADR-0069) completes the field list; R0518 adds
  * the line record and Denise's deltas; R0520 the HAL-side models' steps. Here
  * the merge that remains is EMPTY and the order of the barrier is the code's.
+ * [R0521 (ADR-0069 D1-D5, ratified 2026-10-03): the hash is now a CHAIN of
+ * eight group hashes - group 0 exactly the sequence above (R0520's barrier
+ * hash, kept byte for byte), groups 1-7 the rest of the timing and the bus's
+ * value fields, the 68000, the chipset, the two CIAs, the drive with the
+ * medium's presence and identity and the track-write stream, the memory
+ * overlay, and the driver's terms (the models' hash and the publications) -
+ * every field by name, every exclusion by name (the table beside
+ * line_barrier, checked by tests/check_hash_coverage.sh).]
  *
  * The state lives in the CALLER's am_line_t, not in am_machine_t: the board
  * image asserts sizeof(am_machine_t) (main.c), and this release changes no
- * machine structure. The write taps are process-wide (one machine per
+ * machine structure (R0521, ADR-0069 D4/D6: am_drive_t gains medium_id and
+ * am_bus_t fields_closed - machine state, not line state). The write taps are process-wide (one machine per
  * process on the host and on the board); am_line_attach installs them,
  * am_line_detach removes them. [R0520 (ADR-0068 D1): am_machine_t now also
  * records whether a line is attached (line_attached, mirrored into
@@ -438,10 +447,15 @@ am_status_t am_machine_step(am_machine_t *machine);
  * to one of them without the per-clock stamp R0518's record brings; R0517
  * folds the whole step's stream into the FIRST of the k barriers. Both runs
  * of a determinism check fold identically, so the check holds; the
- * attribution is R0518's.
+ * attribution is R0518's. [R0521 (ADR-0069 D7, R-SK11): the fold is
+ * ratified as a reading of ADR-0063 D1 - a k-line boundary's write streams
+ * (memory, medium, track) and its publications reach its FIRST barrier;
+ * barriers 2..k hash the same live scalars, the models' hash, empty streams
+ * and an empty publication digest. Per-line attribution inside such a
+ * boundary is not provided.]
  */
 typedef struct am_line {
-    uint64_t line_index;    /* cck / 227 of the line whose barrier ran last */
+    uint64_t line_index;    /* the serial of the line whose barrier ran last (R0518; was cck / 227) */
     uint64_t stream_hash;   /* FNV-1a over the writes since the last barrier  */
     uint64_t barrier_hash;  /* the last barrier's hash                        */
     uint32_t lines_ended;   /* lines ended by the last am_machine_line(_barriers) call (R0520) */
@@ -451,6 +465,35 @@ typedef struct am_line {
     void (*on_barrier)(void *ctx, uint32_t frame, uint16_t vpos,
                        uint64_t line_index, uint64_t hash);
     void *on_barrier_ctx;
+    /*
+     * R0521 (ADR-0069 D5, D3, D8, ratified 2026-10-03) - THE DRIVER'S TERMS,
+     * data and not a callback (ADR-0068 D2's "no callback into the driver"
+     * stands). The driver writes model_hash, pub_digest and pub_count OUTSIDE
+     * both phases' calls, never during them; am_line_attach initialises them.
+     *   model_hash  the HAL-side models' state (am_kbd_model_hash,
+     *               am_pointing_model_hash), hashed in group 7 at EVERY
+     *               barrier; 0 at attach, its value for a driver without models.
+     *   pub_digest, pub_count  the publications: the driver FOLDS each
+     *               processed input event (applied or refused) into them; the
+     *               machine hashes them in group 7 at a call's FIRST barrier
+     *               and only then resets them to (offset basis, 0), their value
+     *               at attach - the write stream's pattern.
+     * The machine alone writes the rest:
+     *   group_hash  the eight group hashes of the last barrier, written by
+     *               the barrier before on_barrier (whose signature is
+     *               unchanged), for AMBAR2's group mode;
+     *   trk_stream, trk_writes  the track-write stream (FNV-1a over each
+     *               guest word stored into the drive's track buffer, its
+     *               index and value as two uint16_t), hashed in group 5 and
+     *               reset to the basis at every barrier; its count since
+     *               attach. Not counted in `writes`.
+     */
+    uint64_t model_hash;
+    uint64_t pub_digest;
+    uint32_t pub_count;
+    uint64_t group_hash[8];
+    uint64_t trk_stream;
+    uint64_t trk_writes;
 } am_line_t;
 
 #define AM_LINE_CCK 227u
@@ -490,24 +533,29 @@ am_status_t am_machine_line_barriers(am_machine_t *machine, am_line_t *line);
 
 /*
  * R0520 (ADR-0068 D5) - THE LINE WATCH, for a driver that steps the machine
- * itself (the board's Kickstart loop). It lives in the machine's header
- * because it encapsulates bus.den_serial, which the HAL must not read
- * directly (Manifest Sec 14.2). am_line_watch_step, called after every step,
- * returns AM_LINE_WATCH_LINE when the step closed a line (the serial
- * changed), with AM_LINE_WATCH_FIELD as well when timing.frame changed (the
- * frame advances only at the line wrap, so a frame change always closes a
- * line); it updates its baseline. am_line_watch_rebase takes a new baseline
- * after the driver's boundary callbacks: a machine reset inside them closes
- * the open record as reset-only and changes the serial, and without the
- * rebase the next step would report a boundary that did not happen.
- * `frame` is stored at timing.frame's own width (uint32_t).
+ * itself (the board's Kickstart loop; R0521: and the new-machine exporter's
+ * field tick). It lives in the machine's header because it encapsulates
+ * bus.den_serial and bus.fields_closed, which the HAL must not read directly
+ * (Manifest Sec 14.2). am_line_watch_step, called after every step (or line
+ * advance), returns AM_LINE_WATCH_LINE when it closed a line (the serial
+ * changed), with AM_LINE_WATCH_FIELD as well when the bus closed a field
+ * (R0521, ADR-0069 D6 amending ADR-0068 D5: bus.fields_closed changed - the
+ * bus's own wrap predicate, ADR-0066 D3, no longer timing.frame; a field
+ * closes only at the line wrap, so FIELD always comes with LINE; in case (a),
+ * a RESET instruction whose last grant falls at hpos 226 of a field's last
+ * line, there is no FIELD although timing.frame advanced); it updates its
+ * baseline. am_line_watch_rebase takes a new baseline after the driver's
+ * boundary callbacks: a machine reset inside them closes the open record as
+ * reset-only and changes the serial, and without the rebase the next step
+ * would report a boundary that did not happen (fields_closed is touched by
+ * no reset, so a reset alone never makes a FIELD).
  */
 typedef struct am_line_watch {
     uint64_t serial;
-    uint32_t frame;
+    uint64_t fields;   /* R0521 (ADR-0069 D6): bus.fields_closed at the baseline (was `frame`) */
 } am_line_watch_t;
 #define AM_LINE_WATCH_LINE  1u   /* the step closed a line (the serial changed) */
-#define AM_LINE_WATCH_FIELD 2u   /* and timing.frame changed */
+#define AM_LINE_WATCH_FIELD 2u   /* and the bus closed a field (R0521: fields_closed changed) */
 void     am_line_watch_init  (am_line_watch_t *w, const am_machine_t *m);
 unsigned am_line_watch_step  (am_line_watch_t *w, const am_machine_t *m);
 void     am_line_watch_rebase(am_line_watch_t *w, const am_machine_t *m);
@@ -628,5 +676,13 @@ am_status_t am_machine_disk_writes_quiet(const am_machine_t *machine,
                                          int *out_quiet,
                                          uint64_t *out_last_write_cck,
                                          uint32_t *out_generation);
+
+/*
+ * R0521 (ADR-0069 D4; Manifest Sec 14.2) - the inserted medium's identity,
+ * am_drive_t.medium_id: FNV-1a 64 over its bytes, computed at insert; 0 with
+ * no medium (and for a NULL machine). A driver reads it here, never from the
+ * struct - the exporter records a disk insert by it.
+ */
+uint64_t am_machine_medium_id(const am_machine_t *machine);
 
 #endif /* AMINDS_AM_MACHINE_H */

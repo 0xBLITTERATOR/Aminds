@@ -193,5 +193,11 @@ bool    am_kbd_reset_asserted(const am_kbd_model_t *m); // /KBRST line level
 
 // --- Test/debug accessor (not part of the guest contract) -------------------
 bool    am_kbd_idle_empty(const am_kbd_model_t *m);     // nothing left to send
+// --- R0521 (ADR-0069 D5): the model's state for the barrier hash ----------
+// FNV-1a 64 continued from `h` over every member BY NAME (never the struct's
+// bytes, so no padding enters), enums and bools widened to uint32_t, the host
+// pointer `cia` excluded. The driver folds the result into am_line_t's
+// model_hash; nothing in the model calls it.
+uint64_t am_kbd_model_hash(const am_kbd_model_t *m, uint64_t h);
 
 #endif // AM_KBD_MODEL_H

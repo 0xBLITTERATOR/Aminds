@@ -362,3 +362,30 @@ uint32_t am_pointing_dropped(const am_pointing_model_t *m)
 {
     return (m != NULL) ? m->dropped : 0u;
 }
+
+/* --- R0521 (ADR-0069 D5): the model's state for the barrier hash ---------- */
+static uint64_t ptr_fnv1a64(uint64_t h, const void *p, size_t n)
+{
+    const uint8_t *b = (const uint8_t *)p;
+    size_t i;
+    for (i = 0u; i < n; i++) {
+        h ^= b[i];
+        h *= 0x100000001b3ull;   /* the barrier's FNV-1a 64 (am_line_fnv1a64) */
+    }
+    return h;
+}
+
+uint64_t am_pointing_model_hash(const am_pointing_model_t *p, uint64_t h)
+{
+#define LH(x)  h = ptr_fnv1a64(h, &(x), sizeof (x))
+#define LHW(x) do { uint32_t w_ = (uint32_t)(x); h = ptr_fnv1a64(h, &w_, sizeof w_); } while (0)
+    if (p == NULL) {
+        return h;
+    }
+    LH(p->ptr_port); LH(p->sw_port); LH(p->pend); LH(p->btn); LH(p->sw);
+    LHW(p->ptr_present); LHW(p->sw_present);
+    LH(p->fields); LH(p->steps); LH(p->dropped);
+#undef LH
+#undef LHW
+    return h;
+}

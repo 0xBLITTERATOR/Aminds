@@ -47,7 +47,7 @@ moves from R0521 to R0522. *(Blind Gate 2 attempt 4, N16: Manifest §17.8 itself
 Detailed, with `file:line`, in `docs/gate0_research_2.md`. The ones that
 shape ADR-0069:
 
-- **F1 — what is hashed today**: about 152 B per line (`am_machine.c:988-1020`):
+- **F1 — what is hashed today** *(superseded by ADR-0069 D1–D5, swept at Gate 3: the hash is the chain of eight groups, group 0 being the sequence described here; every field and exclusion by name, D2; the models and the publications reach the hash as the driver's terms on `am_line_t`, D5, not from the machine)*: about 152 B per line (`am_machine.c:988-1020`):
   the serial, the reset-only and record digests, the accumulated collision
   mask, the write stream, four timing fields, the 68000's registers, six
   chipset fields and one packed drive word. Missing against D2 (e): about
@@ -100,7 +100,7 @@ shape ADR-0069:
 
 *(Superseded in part by ADR-0069 as reviewed: position 1's callback became data fields on `am_line_t` (D5); position 5's `timing.frame` became the bus's wrap counter (D6). The ADR governs.)*
 
-1. **Models and publications: a driver hook on `am_line_t`**
+1. *(Superseded by ADR-0069 D5: data fields on `am_line_t` - `model_hash`, `pub_digest`, `pub_count` - set by the driver between the phases, no callback.)* **Models and publications: a driver hook on `am_line_t`**
    (`on_hash(ctx, &h, first)`), called by `line_barrier` at a fixed position.
    The machine stays free of HAL dependencies. The exporter folds its
    keyboard and pointing models and the script events applied at the
@@ -116,7 +116,7 @@ shape ADR-0069:
 4. **The medium's identity computed by the machine at insert** (a 64-bit
    FNV-1a over the medium's bytes, about 1.1 ms per insert), zero when no
    medium is inserted; no third SHA-256 implementation.
-5. **R-SK7**: the HAL field tick keyed on `timing.frame` changing in both
+5. *(Superseded by ADR-0069 D6: the field boundary is the bus's wrap counter `fields_closed`, ADR-0066 D3's predicate; the watch's FIELD keys on it; the exporter's tick follows it in the new-machine build and `on_frame` in the Reference build.)* **R-SK7**: the HAL field tick keyed on `timing.frame` changing in both
    drivers (the exporter adopts `am_line_watch_t` for the tick and hook; its
    F-line partition stays on `on_frame`, the golden format); (c) recorded as
    a residual of the test-only deferred schedule; `reset_at_226` recorded;
@@ -132,7 +132,7 @@ shape ADR-0069:
    subset), so Gate 4 can compare group 0 byte for byte with R0520's AMBAR1
    and the chain continues. `oracle barriers` names the first group that
    differs.
-8. **The grammar**: `F[:L] key reset`, `F[:L] key status attached|detached`,
+8. *(Superseded by ADR-0069 D9: `key status 0|1` and `pad status N`; /KBRST in both exporter builds - ADR-0068 D6's "the Reference build is unchanged" does not stand.)* **The grammar**: `F[:L] key reset`, `F[:L] key status attached|detached`,
    `F[:L] pad status ...`; the exporter takes /KBRST at a field-closing
    boundary in ADR-0068 D3's order (machine reset, then model reset), in its
    own code (ADR-0068 D6 stands: R0520's frozen T8 compares the exporter's E
@@ -152,6 +152,6 @@ shape ADR-0069:
 | 0 | **DONE 2026-10-03** — the findings and positions above; R0522 split off for R-0068-BOARD |
 | 1 | **DONE 2026-10-03** — ADR-0069 drafted (`docs/adr/0069-complete-hash-and-exporter-record.md`, revision 1): D1 the group chain with group 0 = R0520's hash; D2 every field and exclusion by name, a coverage check; D3 `trk[]` by its writes; D4 the medium's identity; D5 the driver's fold (models, publications); D6 the field boundary on the bus's field-delivery counter (the Reference exporter's); D7 the k-line fold ratified; D8 AMBAR2 and groups; D9 the grammar and /KBRST in the exporter; D10 checks, tests, acceptance; **spec** `specs/complete_hash.md` (against revision 7, ratified): the new state and its writers, the wrap predicate, the track tap, the eight groups, the coverage check, the models' hash functions, the exporter per build, AMBAR2 and `oracle barriers`, tests T1–T12, acceptance |
 | 2 | blind Gate 2 of ADR-0069 (escalated: `gate-architecture-review`): attempt 1 **FAIL** (1 blocking — the field counter on Denise's row delivery against ADR-0066 D3; 9 conditions, 9 notes — `docs/gate2_blind_review_1.md`), applied as **revision 2** (the bus's wrap predicate, the driver's terms as data, AMBAR2's 32-byte prefix, the coverage check extended, the publication record, /KBRST's placement); attempt 2 **FAIL** (1 blocking — three statements whose citations did not carry them; 5 conditions, 12 notes — `docs/gate2_blind_review_2.md`), applied as **revision 3** (R-SK7's cores remainder carried, five supersessions, the exporter per build, the cost fallback declared, the register); attempt 3 **FAIL** (1 blocking — ADR-0063 D3 cited for ADR-0061 D6's rule; 8 conditions, 13 notes — `docs/gate2_blind_review_3.md`), applied as **revision 4**; attempt 4 **FAIL** (1 blocking — a false history of the Reference's /KBRST, introduced by attempt 3's N11 disposition; 7 conditions, 18 notes — `docs/gate2_blind_review_4.md`), applied as **revision 5**, every new claim checked against its source; attempt 5 **FAIL** (1 blocking — a §2.3.1 citation left by an earlier disposition; 5 conditions, 11 notes — `docs/gate2_blind_review_5.md`), applied as **revision 6**; attempt 6 **PASS WITH CONDITIONS** (5 conditions, 10 notes, no blocking — `docs/gate2_blind_review_6.md`), applied as **revision 7**; **RATIFIED by Francesco 2026-10-03** ("ratifico ADR-0069"), amendments annotated inline in ADR-0061/0063/0066/0068, history in `docs/adr_history.md`. **Frozen specifications superseded or extended by declaration, never edited (§36.2):** R0508 `export_format.md` (the input script, extended); R0517 `line_loop.md` §3, §4, §5, §7 and its release document's scope items 3–4; R0518 `denise_process.md` §2 (as group 0), §5; R0520 `hal_boundary.md` §1.5, §4 — each as ADR-0069 §Amends states |
-| 3 | escalated (`gate-new-mechanism-implementation`, Opus): running |
+| 3 | **DONE at the host layer 2026-10-03** — escalated (`gate-new-mechanism-implementation`, Opus); `docs/gate3_implementation_notes.md`: the eight-group chain (group 0 = R0520's sequence), the exclusion table and `tests/check_hash_coverage.sh` (7/0, 38/38 mutants), `fields_closed` on ADR-0066 D3's predicate and the watch keyed on it, the track-write tap, `medium_id` and `am_machine_medium_id`, the driver's terms on `am_line_t`, the models' hash functions; the exporter's grammar, /KBRST in both builds, the publication fold, AMBAR2 and `--barrier-groups`; `oracle barriers` on AMBAR1/AMBAR2 with `--project-group0`. `test_complete_hash` 46/0, `test_exporter_record` 38/0, R0508's `test_refexport` 20/0, R0517–R0520's frozen suites unchanged (15/0, 35/0, 55/0, 49/0, 41/0), the broken-build verdicts identical to R0513/R0514's evidence, ctest 194/194, `verify` 30,061/0; `am_machine_t` 1,485,976 B (+16, predicted then measured); board image `r0521-bench` 40/0. Early signals (not Gate 4): group 0 projected byte-identical to R0520's AMBAR1 on 400 fields of each title; `fields_closed` = `on_frame` over the three full titles; the rebuilt Reference exporter's first 400 F lines equal golden; cost +4.3 % / +4.1 % on 2,000 fields (indicative) The orchestrator's mutation check: the track-write fold disabled, T4 fails (1), restored 46/0. The spec's two discrepancies corrected in `specs/complete_hash.md` (group 5 hashes `medium_id` once; a refused insert's identity field 0). The implementer's renderings accepted (the publication record's layout R2; `--barrier-groups` requires `--barriers`; the watch rebased after /KBRST; the test's ROM and floppy paths as CMake cache variables). |
 | 4 | — |
 | 5 | — |

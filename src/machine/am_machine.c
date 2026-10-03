@@ -847,6 +847,15 @@ am_status_t am_machine_disk_eject(am_machine_t *machine)
     return am_drive_eject(&machine->drive);
 }
 
+/* R0521 (ADR-0069 D4): the inserted medium's identity (am_machine.h) */
+uint64_t am_machine_medium_id(const am_machine_t *machine)
+{
+    if (machine == NULL) {
+        return 0u;
+    }
+    return machine->drive.medium_id;
+}
+
 am_status_t am_machine_disk_writes_quiet(const am_machine_t *machine,
                                          int *out_quiet,
                                          uint64_t *out_last_write_cck,
@@ -921,6 +930,18 @@ static void line_drive_tap(void *ctx, uint32_t medium_offset, const uint8_t *byt
     line->stream_hash = am_line_fnv1a64(line->stream_hash, bytes, len);
 }
 
+/* R0521 (ADR-0069 D3): the track-write tap - each guest word stored into the
+ * drive's track buffer, its index and value as two uint16_t (little-endian,
+ * the static assertion beside line_barrier), folded into the track-write
+ * stream; not counted in `writes`, so the exporter's footer keeps its meaning */
+static void line_trk_tap(void *ctx, uint16_t word, uint16_t value)
+{
+    am_line_t *line = (am_line_t *)ctx;
+    line->trk_stream = am_line_fnv1a64(line->trk_stream, &word, sizeof word);
+    line->trk_stream = am_line_fnv1a64(line->trk_stream, &value, sizeof value);
+    line->trk_writes++;
+}
+
 am_status_t am_line_attach(am_machine_t *machine, am_line_t *line)
 {
     if (machine == NULL || line == NULL) {
@@ -941,9 +962,18 @@ am_status_t am_line_attach(am_machine_t *machine, am_line_t *line)
     line->steps = 0u;
     line->barriers = 0u;
     line->writes = 0u;
+    /* R0521 (ADR-0069 D5, D3): the driver's terms at their empty values, the
+     * group hashes cleared, the track-write stream at the offset basis */
+    line->model_hash = 0u;
+    line->pub_digest = AM_LINE_FNV_INIT;
+    line->pub_count = 0u;
+    memset(line->group_hash, 0, sizeof line->group_hash);
+    line->trk_stream = AM_LINE_FNV_INIT;
+    line->trk_writes = 0u;
     g_line_attached = line;
     am_memory_set_write_tap(line_mem_tap, line);
     am_drive_set_write_tap(line_drive_tap, line);
+    am_drive_set_track_tap(line_trk_tap, line);
     /* R0520 (ADR-0068 D1): attached - the bus retains closed records from
      * here; and, by definition, nothing an earlier attachment left is hashed
      * by this one: the FIFO (records left by a detach between the two phases,
@@ -965,6 +995,7 @@ am_status_t am_line_detach(am_machine_t *machine, am_line_t *line)
     }
     am_memory_set_write_tap(NULL, NULL);
     am_drive_set_write_tap(NULL, NULL);
+    am_drive_set_track_tap(NULL, NULL);
     g_line_attached = NULL;
     if (machine != NULL) {
         machine->line_attached = 0u;
@@ -984,19 +1015,132 @@ static int line_is_attached(const am_machine_t *machine, const am_line_t *line)
  * the line index, the write stream since the previous barrier, the timing,
  * the 68000's registers, the chipset's and the drive's scalars. Fields are
  * hashed BY NAME, never as struct bytes, so no padding enters the hash.
+ *
+ * R0521 (ADR-0069 D1-D5, ratified 2026-10-03; specs/complete_hash.md Sec 1.4)
+ * - THE HASH IS A CHAIN OF EIGHT GROUP HASHES. Each group hash is FNV-1a 64
+ * from the offset basis over its own fields; the barrier hash is FNV-1a 64
+ * over the eight group hashes, each an 8-byte little-endian value:
+ *   group 0  exactly R0520's sequence, unchanged in order and width (so group
+ *            0 IS R0520's barrier hash - ADR-0069 D10's continuity check);
+ *   group 1  am_timing_t's remaining fields; am_bus_t's value fields;
+ *   group 2  am_cpu_t's remaining fields;
+ *   group 3  am_chipset_t's remaining value fields, the CIAs excluded;
+ *   group 4  cia_a, then cia_b, timers by their members;
+ *   group 5  the drive's remaining scalars, the medium's presence and
+ *            identity, the track-write stream;
+ *   group 6  the memory overlay;
+ *   group 7  the driver's terms: the models' hash at every barrier; the
+ *            publication digest and count at a call's FIRST barrier only
+ *            (then reset to (basis, 0)), (basis, 0) at the others (D7).
+ * Every field at its declared width; an enum, a bool or an int-typed flag of
+ * group 0 widened to uint32_t (LHW), as R0520 already did for its three. The
+ * group hashes are written to line->group_hash before on_barrier.
+ *
+ * HASH-EXCLUSIONS (ADR-0069 D2) - every member of the covered structs that no
+ * group hashes, one per line, with its reason; tests/check_hash_coverage.sh
+ * fails on a member that is neither hashed nor listed here, or both.
+ *   am_timing_t.initialized - lifecycle flag, not machine state
+ *   am_timing_t.standard - constant; the new machine refuses NTSC (ADR-0066 D1)
+ *   am_bus_t.initialized - lifecycle flag, not machine state
+ *   am_bus_t.timing - host pointer (wiring)
+ *   am_bus_t.chipset - host pointer (wiring)
+ *   am_bus_t.trace - host pointer (an optional trace sink)
+ *   am_bus_t.display - host pointer (the display sink)
+ *   am_bus_t.audio - host pointer (the audio sink)
+ *   am_bus_t.drive - host pointer (wiring)
+ *   am_bus_t.denise - host pointer (wiring)
+ *   am_bus_t.den_recs - host pointer (the record pool)
+ *   am_bus_t.den_closed - host pointer (the closed-record FIFO)
+ *   am_bus_t.paula - host pointer (wiring)
+ *   am_bus_t.den_n - schedule-dependent (the record pool's size: 2 on the host, the pool on the deferred schedule)
+ *   am_bus_t.den_open - schedule-dependent (an index into the pool)
+ *   am_bus_t.den_pending - schedule-dependent (deferred schedule only)
+ *   am_bus_t.den_n_pending - schedule-dependent (deferred schedule only)
+ *   am_bus_t.den_defer - schedule-dependent (the schedule switch itself)
+ *   am_bus_t.den_closed_cap - FIFO bookkeeping
+ *   am_bus_t.den_closed_head - FIFO bookkeeping
+ *   am_bus_t.den_closed_tail - FIFO bookkeeping
+ *   am_bus_t.den_closed_overflow - FIFO bookkeeping (zero at every successful barrier)
+ *   am_bus_t.den_rows_delivered - delivery bookkeeping (depends on the schedule's delivery points)
+ *   am_bus_t.den_retain - attachment (ADR-0068 D1): whether a line is attached
+ *   am_bus_t.step_close_first - step-local (ADR-0068 D1), zeroed at every step
+ *   am_bus_t.step_close_k - step-local (ADR-0068 D1), zeroed at every step
+ *   am_bus_t.step_close_any - step-local (ADR-0068 D1), zeroed at every step
+ *   am_bus_t.paula_ring_r - the sample ring's read count, delivery bookkeeping (ADR-0067 D4)
+ *   am_bus_t.paula_delivering - zero at every barrier (ADR-0067 Amends)
+ *   am_cpu_t.initialized - lifecycle flag, not machine state
+ *   am_chipset_t.initialized - lifecycle flag, not machine state
+ *   am_chipset_t.den_rec - host pointer (the open line record)
+ *   am_chipset_t.clx_merged - hashed in group 0 as the mask (first barrier), then cleared
+ *   am_chipset_t.den_record_overflow - zero at every successful barrier
+ *   am_chipset_t.den_hpos - a copy of timing.hpos written at every chipset tick; timing.hpos is hashed in group 0
+ *   am_chipset_t.den_tick_phase - zero outside am_chipset_tick
+ *   am_cia_t.initialized - lifecycle flag, not machine state
+ *   am_drive_t.trk - by its writes: the track-write stream of group 5 (D3)
+ *   am_drive_t.medium - host pointer; replaced by the presence bit and medium_id (D4)
+ *   am_memory_t.initialized - lifecycle flag, not machine state
+ *   am_memory_t.bus - host pointer (wiring)
+ *   am_memory_t.chipset - host pointer (wiring)
+ *   am_memory_t.timing - host pointer (wiring)
+ *   am_memory_t.chip - RAM reaches the hash through group 0's write stream (ADR-0063 D2 (e))
+ *   am_memory_t.slow - RAM reaches the hash through group 0's write stream (ADR-0063 D2 (e))
+ *   am_memory_t.rom - a read-only input the machine never writes, identified by the manifest's rom sha256 line
+ *   am_machine_t.denise - Denise's process whole (ADR-0066 D6: its output is hashed as the record digests)
+ *   am_machine_t.den_rec - record storage; its content reaches group 0 through the record digests
+ *   am_machine_t.den_closed - record storage; its content reaches group 0 through the record digests
+ *   am_machine_t.paula - Paula's output process whole (ADR-0067 D4)
+ *   am_machine_t.reset_digests - hashed in group 0 by content (the reset-only records' digests)
+ *   am_machine_t.n_reset_digests - hashed in group 0 by content (the reset-only records' digests)
+ *   am_machine_t.line_attached - attachment (ADR-0068 D1)
+ *   am_machine_t.initialized - lifecycle flag, not machine state
+ *   am_machine_t.profile - host pointer to a constant descriptor
+ *   am_kbd_model_t.cia - host pointer (the binding)
+ *   am_pointing_model_t.chipset - host pointer (the binding)
+ *   am_disk_medium_t.bytes - the caller's; reach the hash through medium_id and the decoded-write stream (D4)
+ *   am_disk_medium_t.generation - the caller's write-back mark (ADR-0061 D6), incremented by the decoder
+ * HASH-EXCLUSIONS-END
  */
-static void line_barrier(am_machine_t *m, am_line_t *line, const am_den_closed_t *rec, uint16_t mask)
+_Static_assert(__BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__,
+               "the barrier hash takes every field's bytes as little-endian (ADR-0069 D1): "
+               "a big-endian host needs explicit byte order in line_barrier and the taps");
+
+static void hash_cia_timer(uint64_t *hp, const am_cia_timer_t *y)
 {
-    uint64_t h = AM_LINE_FNV_INIT;
+    uint64_t h = *hp;
+#define LH(x) h = am_line_fnv1a64(h, &(x), sizeof (x))
+    LH(y->counter); LH(y->latch); LH(y->pb_toggle); LH(y->pb_pulse);
+#undef LH
+    *hp = h;
+}
+
+static void hash_cia(uint64_t *hp, const am_cia_t *x)
+{
+    uint64_t h = *hp;
+#define LH(x_) h = am_line_fnv1a64(h, &(x_), sizeof (x_))
+    LH(x->pra); LH(x->prb); LH(x->ddra); LH(x->ddrb);
+    hash_cia_timer(&h, &x->ta);
+    hash_cia_timer(&h, &x->tb);
+    LH(x->cra); LH(x->crb); LH(x->tod); LH(x->tod_latch); LH(x->alarm);
+    LH(x->tod_running); LH(x->tod_latched); LH(x->sdr); LH(x->sdr_shift); LH(x->sdr_bits);
+    LH(x->sp_ext); LH(x->cnt_ext); LH(x->sp_drive_low); LH(x->sp_pulse);
+    LH(x->icr_data); LH(x->icr_mask); LH(x->irq_line); LH(x->port_a_input); LH(x->port_b_input);
+#undef LH
+    *hp = h;
+}
+
+static void line_barrier(am_machine_t *m, am_line_t *line, const am_den_closed_t *rec, uint16_t mask, int first)
+{
+    uint64_t h, g[8];
     const am_cpu_t *c = &m->cpu;
     const am_chipset_t *cs = &m->chipset;
     const am_drive_t *d = &m->drive;
-    uint32_t stopped = (uint32_t)c->stopped, reset_line = (uint32_t)c->reset_line;
-    uint32_t blt_busy = (uint32_t)cs->blt_busy;
-    uint32_t drive_scalars = ((uint32_t)d->cyl << 24) | ((uint32_t)d->side << 16) | ((uint32_t)d->motor << 8) | (uint32_t)d->trk_dirty;
+    const am_bus_t *b = &m->bus;
     unsigned i;
 
-#define LH(x) h = am_line_fnv1a64(h, &(x), sizeof (x))
+#define LH(x)  h = am_line_fnv1a64(h, &(x), sizeof (x))
+#define LHW(x) do { uint32_t w_ = (uint32_t)(x); h = am_line_fnv1a64(h, &w_, sizeof w_); } while (0)
+    /* group 0 - R0520's sequence, byte for byte */
+    h = AM_LINE_FNV_INIT;
     LH(rec->serial);
     for (i = 0u; i < m->n_reset_digests; i++) { LH(m->reset_digests[i]); }   /* reset-only records of lower serials, Denise's
                                                                              * then Paula's digest each (ADR-0066 D6, ADR-0067 D4) */
@@ -1005,13 +1149,92 @@ static void line_barrier(am_machine_t *m, am_line_t *line, const am_den_closed_t
     LH(mask);                                                           /* the post-filter collision mask (first barrier; R0520: accumulated, chipset.clx_merged) */
     LH(line->stream_hash);
     LH(m->timing.cck); LH(m->timing.hpos); LH(m->timing.vpos); LH(m->timing.frame);
-    LH(c->d); LH(c->a); LH(c->usp); LH(c->ssp); LH(c->pc); LH(c->sr); LH(stopped); LH(reset_line);
-    LH(cs->intena); LH(cs->intreq); LH(cs->dmacon); LH(cs->cop_pc); LH(blt_busy); LH(cs->clxdat);
-    LH(drive_scalars);
+    LH(c->d); LH(c->a); LH(c->usp); LH(c->ssp); LH(c->pc); LH(c->sr); LHW(c->stopped); LHW(c->reset_line);
+    LH(cs->intena); LH(cs->intreq); LH(cs->dmacon); LH(cs->cop_pc); LHW(cs->blt_busy); LH(cs->clxdat);
+    LHW(((uint32_t)d->cyl << 24) | ((uint32_t)d->side << 16) | ((uint32_t)d->motor << 8) | (uint32_t)d->trk_dirty);
+    g[0] = h;
+    /* group 1 - the timing's remaining fields; the bus's value fields */
+    h = AM_LINE_FNV_INIT;
+    LH(m->timing.lace); LH(m->timing.lof); LH(m->timing.long_line);
+    LH(b->cpu_word_cycles); LH(b->cycle_cck_debt); LH(b->prev_ipl); LH(b->external_ipl);
+    LH(b->den_serial); LH(b->den_last_reset_key); LH(b->fields_closed);
+    g[1] = h;
+    /* group 2 - the 68000's remaining fields */
+    h = AM_LINE_FNV_INIT;
+    LH(c->last_instruction_timing.kind); LH(c->last_instruction_timing.n);
+    LH(c->last_instruction_timing.r); LH(c->last_instruction_timing.w);
+    g[2] = h;
+    /* group 3 - the chipset's remaining value fields, the CIAs excluded */
+    h = AM_LINE_FNV_INIT;
+    LH(cs->ipl);
+    LH(cs->bplcon0); LH(cs->bpl_pt); LH(cs->bpl1mod); LH(cs->bpl2mod); LH(cs->ddfstrt); LH(cs->ddfstop);
+    LH(cs->diwstrt); LH(cs->diwstop); LH(cs->bpl_dat); LH(cs->bpl_fetched); LH(cs->bpl_claimed);
+    LH(cs->cop1lc); LH(cs->cop2lc); LH(cs->copcon); LH(cs->cop_ir1); LH(cs->cop_ir2); LH(cs->cop_state); LH(cs->cop_claimed);
+    LH(cs->spr_pt); LH(cs->spr_pos); LH(cs->spr_ctl); LH(cs->spr_state);
+    LH(cs->aud_lc); LH(cs->aud_len); LH(cs->aud_per); LH(cs->aud_vol); LH(cs->aud_dat); LH(cs->aud_ptr);
+    LH(cs->aud_lencnt); LH(cs->aud_percnt); LH(cs->aud_outbuf); LH(cs->aud_state); LH(cs->aud_dr);
+    LH(cs->aud_dmasen); LH(cs->aud_intreq2); LH(cs->aud_datpend); LH(cs->aud_outsample); LH(cs->aud_quiet);
+    LH(cs->adkcon);
+    LH(cs->dsk_pt); LH(cs->dsk_len); LH(cs->dsk_sync); LH(cs->dsk_dat); LH(cs->dsk_lencnt);
+    LH(cs->dsk_active); LH(cs->dsk_synced); LH(cs->dsk_byt); LH(cs->dsk_bytdata);
+    LH(cs->dsk_fifo); LH(cs->dsk_fifo_n); LH(cs->dsk_wstarted); LH(cs->dsk_wser_cck); LH(cs->dsk_wser_run);
+    LH(cs->dsk_wout); LH(cs->dsk_wout_valid); LH(cs->dsk_overflows); LH(cs->dsk_underruns);
+    LH(cs->ser_per); LH(cs->ser_dat); LH(cs->ser_tsr); LH(cs->ser_tx_cnt); LH(cs->ser_rsr); LH(cs->ser_rx_cnt);
+    LH(cs->ser_datr); LH(cs->ser_rx_nbits); LH(cs->ser_rxd); LH(cs->ser_rx_prev); LH(cs->ser_ovrun);
+    LH(cs->pot_cnt); LH(cs->pot_target); LH(cs->pot_open); LH(cs->pot_running); LH(cs->pot_resetline);
+    LH(cs->potgo); LH(cs->pot_pin); LH(cs->joy_cnt); LH(cs->joy_pins);
+    LH(cs->irq_prev_a); LH(cs->irq_prev_b);
+    LH(cs->blt_con0); LH(cs->blt_con1); LH(cs->blt_afwm); LH(cs->blt_alwm); LH(cs->blt_pt); LH(cs->blt_mod);
+    LH(cs->blt_adat); LH(cs->blt_bdat); LH(cs->blt_cdat); LH(cs->blt_a_hold); LH(cs->blt_b_hold);
+    LH(cs->blt_a_old); LH(cs->blt_b_old); LH(cs->blt_d_hold); LH(cs->blt_d_addr);
+    LH(cs->blt_width); LH(cs->blt_height); LH(cs->blt_word); LH(cs->blt_row);
+    LH(cs->blt_d_pending); LH(cs->blt_fill_carry); LH(cs->blt_seq); LH(cs->blt_seq_len); LH(cs->blt_seq_pos);
+    LH(cs->blt_line_dot_done); LH(cs->blt_zero); LH(cs->blt_claimed); LH(cs->blt_step_kind);
+    LH(cs->blt_cpu_denied); LH(cs->blt_deny_count); LH(cs->blt_released); LH(cs->dma_slot_taken);
+    LH(cs->ser_quiet);
+    g[3] = h;
+    /* group 4 - cia_a, then cia_b */
+    h = AM_LINE_FNV_INIT;
+    hash_cia(&h, &cs->cia_a);
+    hash_cia(&h, &cs->cia_b);
+    g[4] = h;
+    /* group 5 - the drive's remaining scalars; the medium's presence and
+     * identity; the track-write stream (then reset, like the write stream) */
+    h = AM_LINE_FNV_INIT;
+    LH(d->chng); LH(d->prev_pins); LH(d->rot_hold); LH(d->word);
+    LH(d->trk_cyl); LH(d->trk_side); LH(d->trk_valid);
+    LH(d->wspan_first); LH(d->wspan_len); LH(d->wspan_last); LH(d->recording);
+    LH(d->last_write_cck); LH(d->bad_sectors); LH(d->trk_len); LH(d->next_boundary_cck);
+    LHW(d->medium != NULL); LH(d->medium_id);
+    LH(line->trk_stream);
+    g[5] = h;
+    /* group 6 - the memory overlay */
+    h = AM_LINE_FNV_INIT;
+    LH(m->memory.overlay);
+    g[6] = h;
+    /* group 7 - the driver's terms (D5): the models' hash at every barrier;
+     * the publications at a call's first barrier, then reset (D7) */
+    h = AM_LINE_FNV_INIT;
+    LH(line->model_hash);
+    if (first) {
+        LH(line->pub_digest); LH(line->pub_count);
+        line->pub_digest = AM_LINE_FNV_INIT;
+        line->pub_count = 0u;
+    } else {
+        uint64_t empty_digest = AM_LINE_FNV_INIT;
+        uint32_t empty_count = 0u;
+        LH(empty_digest); LH(empty_count);
+    }
+    g[7] = h;
+    /* the chain */
+    h = AM_LINE_FNV_INIT;
+    for (i = 0u; i < 8u; i++) { LH(g[i]); line->group_hash[i] = g[i]; }
 #undef LH
+#undef LHW
     m->n_reset_digests = 0u;            /* hashed: the persistent list empties (ADR-0067 D4) */
     line->barrier_hash = h;
     line->stream_hash = AM_LINE_FNV_INIT;
+    line->trk_stream = AM_LINE_FNV_INIT;   /* R0521 (ADR-0069 D3): hashed, reset like the write stream */
     line->barriers++;
     line->line_index = rec->serial;
     if (line->on_barrier != NULL) {
@@ -1114,7 +1337,7 @@ am_status_t am_machine_line_barriers(am_machine_t *machine, am_line_t *line)
             machine->reset_digests[machine->n_reset_digests++] = c.paula_digest;
             continue;
         }
-        line_barrier(machine, line, &c, first ? machine->chipset.clx_merged : 0u);
+        line_barrier(machine, line, &c, first ? machine->chipset.clx_merged : 0u, first);
         if (first) {
             machine->chipset.clx_merged = 0u;
         }
@@ -1139,7 +1362,7 @@ am_status_t am_machine_line(am_machine_t *machine, am_line_t *line)
 void am_line_watch_init(am_line_watch_t *w, const am_machine_t *m)
 {
     w->serial = m->bus.den_serial;
-    w->frame = m->timing.frame;
+    w->fields = m->bus.fields_closed;   /* R0521 (ADR-0069 D6): was timing.frame */
 }
 
 unsigned am_line_watch_step(am_line_watch_t *w, const am_machine_t *m)
@@ -1148,12 +1371,12 @@ unsigned am_line_watch_step(am_line_watch_t *w, const am_machine_t *m)
 
     if (m->bus.den_serial != w->serial) {
         r = AM_LINE_WATCH_LINE;
-        if (m->timing.frame != w->frame) {
+        if (m->bus.fields_closed != w->fields) {   /* R0521 (ADR-0069 D6): the bus's wrap counter */
             r |= AM_LINE_WATCH_FIELD;
         }
     }
     w->serial = m->bus.den_serial;
-    w->frame = m->timing.frame;
+    w->fields = m->bus.fields_closed;
     return r;
 }
 

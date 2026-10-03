@@ -3,23 +3,95 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+/* ---- R0521 (ADR-0069 D8): AMBAR1 / AMBAR2 ------------------------------ */
+typedef struct { FILE *f; int v2; uint32_t version, groups, rsize, flags; } ob_file_t;
+static uint64_t ob_le(const unsigned char *b, unsigned n) { uint64_t v = 0; unsigned k; for (k = n; k > 0; k--) v = (v << 8) | b[k - 1]; return v; }
+/* opens and validates the magic (and AMBAR2's header record); 0 on success */
+static int ob_open(ob_file_t *o, const char *path)
+{
+    unsigned char m[8], hd[24];
+    memset(o, 0, sizeof *o);
+    o->f = fopen(path, "rb");
+    if (!o->f) { fprintf(stderr, "oracle barriers: cannot open %s\n", path); return -1; }
+    if (fread(m, 1, 8, o->f) != 8) { fprintf(stderr, "oracle barriers: %s: not AMBAR1 or AMBAR2\n", path); return -1; }
+    if (!memcmp(m, "AMBAR1\0\0", 8)) { o->rsize = 24; return 0; }
+    if (memcmp(m, "AMBAR2\0\0", 8)) { fprintf(stderr, "oracle barriers: %s: not AMBAR1 or AMBAR2\n", path); return -1; }
+    if (fread(hd, 1, 24, o->f) != 24) { fprintf(stderr, "oracle barriers: %s: AMBAR2 without its header record\n", path); return -1; }
+    o->v2 = 1; o->version = (uint32_t)ob_le(hd, 4); o->groups = (uint32_t)ob_le(hd + 4, 4); o->rsize = (uint32_t)ob_le(hd + 8, 4); o->flags = (uint32_t)ob_le(hd + 12, 4);
+    if (o->version != 1u || o->groups != 8u || !((o->rsize == 24u && (o->flags & 1u) == 0u) || (o->rsize == 88u && (o->flags & 1u) == 1u))
+        || (o->flags & ~1u) != 0u || ob_le(hd + 16, 8) != 0u) {
+        fprintf(stderr, "oracle barriers: %s: AMBAR2 header not understood (version %u, groups %u, record size %u, flags %u)\n", path,
+                (unsigned)o->version, (unsigned)o->groups, (unsigned)o->rsize, (unsigned)o->flags);
+        return -1;
+    }
+    return 0;
+}
+static int ob_compare(const char *ap, const char *bp)
+{
+    ob_file_t a, b; unsigned char ra[88], rb[88]; unsigned long long n = 0; int rc = 2;
+    memset(&a, 0, sizeof a); memset(&b, 0, sizeof b);
+    if (ob_open(&a, ap) != 0 || ob_open(&b, bp) != 0) goto done;
+    if (a.v2 != b.v2) { fprintf(stderr, "oracle barriers: a mixed pair (AMBAR1 against AMBAR2) is refused\n"); goto done; }
+    if (a.v2 && (a.version != b.version || a.groups != b.groups || a.rsize != b.rsize)) {
+        fprintf(stderr, "oracle barriers: the two AMBAR2 files differ in version, group count or record size (%u/%u/%u against %u/%u/%u) - refused\n",
+                (unsigned)a.version, (unsigned)a.groups, (unsigned)a.rsize, (unsigned)b.version, (unsigned)b.groups, (unsigned)b.rsize);
+        goto done;
+    }
+    for (;;) { size_t na = fread(ra, 1, a.rsize, a.f), nb = fread(rb, 1, b.rsize, b.f);
+        if (na == 0 && nb == 0) { printf("BARRIERS PASS identical at %llu barriers\n", n); rc = 0; goto done; }
+        if (na != a.rsize || nb != b.rsize) { printf("BARRIERS FAIL streams differ in length after %llu barriers\n", n); rc = 1; goto done; }
+        if (memcmp(ra, rb, a.rsize) != 0) {
+            uint32_t fr = (uint32_t)ob_le(ra, 4); uint16_t vp = (uint16_t)ob_le(ra + 4, 2); uint64_t li = ob_le(ra + 8, 8), xa = ob_le(ra + 16, 8), xb = ob_le(rb + 16, 8);
+            if (!a.v2) { memcpy(&fr, ra, 4); memcpy(&vp, ra + 4, 2); memcpy(&li, ra + 8, 8); memcpy(&xa, ra + 16, 8); memcpy(&xb, rb + 16, 8); }   /* AMBAR1: native order */
+            printf("BARRIERS FAIL first difference at barrier %llu: frame %u vpos %u line %llu hash %016llx vs %016llx", n, (unsigned)fr, (unsigned)vp, (unsigned long long)li, (unsigned long long)xa, (unsigned long long)xb);
+            if (a.rsize == 88u) { unsigned g; for (g = 0; g < 8u; g++) if (memcmp(ra + 24 + 8u * g, rb + 24 + 8u * g, 8) != 0) break;
+                if (g < 8u) printf(": first differing group %u (%016llx vs %016llx)", g, (unsigned long long)ob_le(ra + 24 + 8u * g, 8), (unsigned long long)ob_le(rb + 24 + 8u * g, 8));
+                else printf(": no group differs"); }
+            printf("\n"); rc = 1; goto done; }
+        n++; }
+done:
+    if (a.f) fclose(a.f);
+    if (b.f) fclose(b.f);
+    return rc;
+}
+static int ob_project(const char *in, const char *outp)
+{
+    ob_file_t a; FILE *o = NULL; unsigned char r[88]; unsigned long long n = 0; int rc = 2;
+    if (ob_open(&a, in) != 0) goto done;
+    if (!a.v2 || a.rsize != 88u) { fprintf(stderr, "oracle barriers: --project-group0 needs an AMBAR2 file with groups\n"); goto done; }
+    o = fopen(outp, "wb");
+    if (!o) { fprintf(stderr, "oracle barriers: cannot write %s\n", outp); goto done; }
+    fwrite("AMBAR1\0\0", 1, 8, o);
+    for (;;) { size_t na = fread(r, 1, 88, a.f); uint32_t fr; uint16_t vp, z = 0; uint64_t li, g0; unsigned char w[24];
+        if (na == 0) break;
+        if (na != 88) { fprintf(stderr, "oracle barriers: %s: a truncated record after %llu\n", in, n); goto done; }
+        fr = (uint32_t)ob_le(r, 4); vp = (uint16_t)ob_le(r + 4, 2); li = ob_le(r + 8, 8); g0 = ob_le(r + 24, 8);
+        memcpy(w, &fr, 4); memcpy(w + 4, &vp, 2); memcpy(w + 6, &z, 2); memcpy(w + 8, &li, 8); memcpy(w + 16, &g0, 8);   /* AMBAR1's native layout */
+        fwrite(w, 1, 24, o); n++; }
+    printf("PROJECTED %llu barriers: group 0 as the hash column\n", n); rc = 0;
+done:
+    if (o && fclose(o) != 0) rc = 2;
+    if (a.f) fclose(a.f);
+    return rc;
+}
+
 int main(int argc, char **argv) {
     const char *ref = NULL, *neu = NULL, *ev = NULL; int32_t drift = 0; uint32_t fields = 0xFFFFFFFFu; int i; ao_frames_report_t rep;
     if (argc >= 2 && !strcmp(argv[1], "barriers")) {
-        /* R0517 (ADR-0063 D5): two AMBAR1 streams, identical at every barrier or
-         * the first difference named. Exit 0 = identical, 1 = differ, 2 = usage/IO. */
-        const char *ap = NULL, *bp = NULL; FILE *fa, *fb; unsigned char ra[24], rb[24], ha[8], hb[8]; unsigned long long n = 0;
+        /* R0517 (ADR-0063 D5): two barrier streams, identical at every barrier or
+         * the first difference named. Exit 0 = identical, 1 = differ, 2 = usage/IO.
+         * R0521 (ADR-0069 D8): AMBAR1 or AMBAR2 (with or without groups); a mixed
+         * pair is refused, and two AMBAR2 files whose version, group count or
+         * record size differ; with groups on both sides the first differing
+         * group is named. --project-group0 IN OUT writes an AMBAR1-format stream
+         * whose hash column is group 0 (ADR-0069 D10's continuity check). */
+        const char *ap = NULL, *bp = NULL, *pin = NULL, *pout = NULL;
         for (i = 2; i < argc; i++) { const char *a = argv[i]; const char *v = (i + 1 < argc) ? argv[i + 1] : NULL;
+            if (!strcmp(a, "--project-group0") && v && i + 2 < argc) { pin = v; pout = argv[i + 2]; i += 2; continue; }
             if (!strcmp(a, "--a") && v) ap = v; else if (!strcmp(a, "--b") && v) bp = v; else { fprintf(stderr, "oracle barriers: bad argument %s\n", a); return 2; } i++; }
-        if (!ap || !bp) { fprintf(stderr, "usage: oracle barriers --a AMBAR1 --b AMBAR1\n"); return 2; }
-        fa = fopen(ap, "rb"); fb = fopen(bp, "rb"); if (!fa || !fb) { fprintf(stderr, "oracle barriers: cannot open\n"); return 2; }
-        if (fread(ha, 1, 8, fa) != 8 || fread(hb, 1, 8, fb) != 8 || memcmp(ha, "AMBAR1\0\0", 8) || memcmp(hb, "AMBAR1\0\0", 8)) { fprintf(stderr, "oracle barriers: not AMBAR1\n"); return 2; }
-        for (;;) { size_t na = fread(ra, 1, 24, fa), nb = fread(rb, 1, 24, fb);
-            if (na == 0 && nb == 0) { printf("BARRIERS PASS identical at %llu barriers\n", n); return 0; }
-            if (na != 24 || nb != 24) { printf("BARRIERS FAIL streams differ in length after %llu barriers\n", n); return 1; }
-            if (memcmp(ra, rb, 24) != 0) { uint32_t fr; uint16_t vp; uint64_t li, xa, xb; memcpy(&fr, ra, 4); memcpy(&vp, ra + 4, 2); memcpy(&li, ra + 8, 8); memcpy(&xa, ra + 16, 8); memcpy(&xb, rb + 16, 8);
-                printf("BARRIERS FAIL first difference at barrier %llu: frame %u vpos %u line %llu hash %016llx vs %016llx\n", n, (unsigned)fr, (unsigned)vp, (unsigned long long)li, (unsigned long long)xa, (unsigned long long)xb); return 1; }
-            n++; }
+        if (pin) { if (ap || bp) { fprintf(stderr, "oracle barriers: --project-group0 takes no --a/--b\n"); return 2; } return ob_project(pin, pout); }
+        if (!ap || !bp) { fprintf(stderr, "usage: oracle barriers --a FILE --b FILE   (AMBAR1 or AMBAR2)\n       oracle barriers --project-group0 AMBAR2_WITH_GROUPS AMBAR1_OUT\n"); return 2; }
+        return ob_compare(ap, bp);
     }
     if (argc >= 2 && !strcmp(argv[1], "progress")) {
         const char *mp = NULL, *rr = NULL, *nr = NULL, *evp = NULL; double eps = 0.0; uint32_t q = 0; ao_progress_report_t pr;

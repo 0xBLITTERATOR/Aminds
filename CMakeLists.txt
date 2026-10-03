@@ -2129,7 +2129,8 @@ target_link_libraries(test_refexport PRIVATE refexport_core)
 
 # R0517 (Scanline Skeleton step 1): the same exporter over the NEW machine
 # (src/machine), driving it by am_machine_line and writing the per-line
-# barrier hashes (--barriers, AMBAR1); the release's own suite.
+# barrier hashes (--barriers, AMBAR1; R0521, ADR-0069 D8: AMBAR2, groups with
+# --barrier-groups); the release's own suite.
 add_library(refexport_core_new STATIC tools/refexport/refexport.c)
 target_include_directories(refexport_core_new PUBLIC tools/refexport)
 target_link_libraries(refexport_core_new PUBLIC aminds_machine)
@@ -2185,6 +2186,36 @@ add_executable(test_input_port
     releases/R0520_HAL_Models_Barrier/tests/host/test_input_port.c
     src/hal/am_input_port.c)
 target_link_libraries(test_input_port PRIVATE aminds_machine)
+
+# R0521 (ADR-0069) - the complete barrier hash and the exporter's record: the
+# release's own two suites. test_complete_hash is the machine side (the group
+# chain, group 0 against R0520's sequence, the perturbation twins, the coverage
+# check's negative case, the track-write tap through R0462's drive harness,
+# medium_id, fields_closed against on_frame on a title read in place and in
+# case (a) on both schedules, the watch, the attach). test_exporter_record
+# drives both exporter builds and the Oracle as programmes (R0520's T8
+# pattern) and parses the grammar through the new-machine core.
+# AMINDS_R0521_ROM / AMINDS_R0521_FLOPPY_DIR name the files T7 reads in place
+# (R0517's acceptance.sh paths); nothing is copied.
+set(AMINDS_R0521_ROM "/home/francesco/Amiga_ROM/Kickstart_v1.3_Rev_34.005_A500.rom" CACHE FILEPATH
+    "R0521 T7: the Kickstart 1.3 ROM, read in place")
+set(AMINDS_R0521_FLOPPY_DIR "/home/francesco/Amiga_Floppy" CACHE PATH
+    "R0521 T7: the directory holding the acceptance set's ADFs, read in place")
+add_executable(test_complete_hash releases/R0521_Exporter_Record/tests/host/test_complete_hash.c)
+target_include_directories(test_complete_hash PRIVATE
+    ${CMAKE_SOURCE_DIR}/releases/R0462_Drive_And_Medium/docs/analysis)
+target_link_libraries(test_complete_hash PRIVATE aminds_machine)
+target_compile_definitions(test_complete_hash PRIVATE
+    AM_SOURCE_DIR="${CMAKE_SOURCE_DIR}"
+    AMINDS_R0521_ROM="${AMINDS_R0521_ROM}"
+    AMINDS_R0521_FLOPPY_DIR="${AMINDS_R0521_FLOPPY_DIR}")
+add_executable(test_exporter_record releases/R0521_Exporter_Record/tests/host/test_exporter_record.c)
+target_link_libraries(test_exporter_record PRIVATE refexport_core_new)
+target_compile_definitions(test_exporter_record PRIVATE
+    R0521_REFEXPORT_REF="$<TARGET_FILE:refexport>"
+    R0521_REFEXPORT_NEW="$<TARGET_FILE:refexport_new>"
+    R0521_ORACLE="$<TARGET_FILE:oracle>")
+add_dependencies(test_exporter_record refexport refexport_new oracle)
 
 # R0513 (Perceptual Oracle milestone): the Oracle, frames - a library and a
 # command line over AMROWS1 streams; and the exporter's DELIBERATELY BROKEN
@@ -3211,6 +3242,8 @@ add_test(NAME denise_process COMMAND test_denise_process)
 add_test(NAME paula_output COMMAND test_paula_output)
 add_test(NAME hal_boundary COMMAND test_hal_boundary)
 add_test(NAME input_port COMMAND test_input_port)
+add_test(NAME complete_hash COMMAND test_complete_hash)
+add_test(NAME exporter_record COMMAND test_exporter_record)
 add_test(NAME oracle_frames COMMAND test_oracle_frames)
 add_test(NAME oracle_audio COMMAND test_oracle_audio)
 add_test(NAME oracle_progress COMMAND test_oracle_progress)
@@ -3629,6 +3662,10 @@ add_custom_target(verify
     COMMAND $<TARGET_FILE:test_hal_boundary>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0520 the input port - the order at the boundary, the refusal and the recovery, the failing reset, ADR-0068 - test suite..."
     COMMAND $<TARGET_FILE:test_input_port>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0521 the complete barrier hash - the group chain, group 0 as the R0520 hash, coverage, the track tap, medium_id, the field counter, ADR-0069 - test suite..."
+    COMMAND $<TARGET_FILE:test_complete_hash>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0521 the exporter record - AMBAR2, the grammar, /KBRST in both exporters, the publications, ADR-0069 - test suite..."
+    COMMAND $<TARGET_FILE:test_exporter_record>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0513 oracle frames test suite..."
     COMMAND $<TARGET_FILE:test_oracle_frames>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0514 oracle audio test suite..."
@@ -3663,6 +3700,8 @@ add_custom_target(verify
     COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_kbd_reset.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0520 input-boundary check - the HAL-side models are entered at the boundary only, ADR-0068 D8..."
     COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_input_boundary.sh
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0521 hash-coverage check - every field hashed or excluded by name, the group order, the taps and the counter in their one place, ADR-0069 D10..."
+    COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_hash_coverage.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running Custom Chipset - Denise part 2, the sprite serializers, attachment, video priority and the merge: the model first non-transitive priority resolver - test suite..."
     COMMAND $<TARGET_FILE:test_denise_sprites>
     COMMAND ${CMAKE_COMMAND} -E echo "Running Custom Chipset - Denise part 3, collision detection: the model first pixel-derived software-readable state and its first read-and-clear register - test suite..."
@@ -3848,5 +3887,5 @@ add_custom_target(verify
             test_am_kbd_real test_kbd_cia_integration test_input_bridge
             test_rp2040_firmware test_pad_quirk test_am_keymap
             test_line_loop test_denise_process test_paula_output
-            test_hal_boundary test_input_port
+            test_hal_boundary test_input_port test_complete_hash test_exporter_record
 )

@@ -49,6 +49,11 @@
 #   ks_field calls that boundary. guest.c's frame baseline is now the line
 #   watch's, so clause (3) asks the rewind guard to rebase the watch.
 #
+#   R0521 (ADR-0069 D6, ratified 2026-10-03): the watch's FIELD keys on the
+#   bus's field counter (bus.fields_closed), which no reset touches, instead
+#   of timing.frame; the rebase stays required for the watch's serial
+#   baseline. Assertions unchanged; clause (3)'s message amended.
+#
 # COMMENTS ARE STRIPPED before every code check: this file's prose and
 # the drivers' own name every symbol below.
 set -u
@@ -109,7 +114,7 @@ else
     FAIL=1
 fi
 if printf '%s\n' "${GC}" | tr -d ' \n' | grep -q 'mark_cck=m->timing.cck;mark_t=timer_now();am_line_watch_rebase(&watch,m);'; then
-    echo "  [PASS] and it re-baselines all three: the mark, its host stamp, and the frame (the line watch's baseline, R0520)"
+    echo "  [PASS] and it re-baselines all three: the mark, its host stamp, and the line watch's baseline (R0520; R0521, ADR-0069 D6: the watch's field baseline is bus.fields_closed, which no reset rewinds - the rebase keeps its serial baseline)"
 else
     echo "  [FAIL] the rewind guard does not re-baseline all three of mark_cck, mark_t and the line watch (R0520: was last_frame) - fixing one and leaving another stale reads as an oversight later"
     FAIL=1

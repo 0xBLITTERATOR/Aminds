@@ -268,12 +268,30 @@ typedef struct am_drive {
      * `motor` is 0, and the bus does not discard that status.
      */
     uint64_t next_boundary_cck;
+    /*
+     * R0521 (ADR-0069 D4, ratified 2026-10-03; ADR-0061 D3.1/D3.2/D6 as
+     * amended) - THE INSERTED MEDIUM'S IDENTITY: a 64-bit FNV-1a over its
+     * 901,120 bytes, computed by am_drive_insert; zeroed by am_drive_eject;
+     * 0 at am_drive_init; KEPT by am_drive_reset (am_machine_reset) and
+     * am_drive_dresb (the RESET instruction) - a reset ejects nothing.
+     * Appended at the struct's end, inside the cyl-to-end range the drive
+     * comparisons compare (ADR-0061 D7.1(e)). The barrier hashes it with the
+     * presence bit (medium != NULL), so no value is reserved as a marker; the
+     * medium's later changes reach the hash through the decoded-write stream.
+     * A driver reads it through am_machine_medium_id (am_machine.h).
+     */
+    uint64_t medium_id;
 } am_drive_t;
 
 /* R0517 (ADR-0063 D2 (e)): the medium's write tap - called once per sector the
  * drive writes back into the medium, with the medium offset and the 512 bytes
  * as written. Process-wide, like am_memory's. NULL removes it. */
 void am_drive_set_write_tap(void (*tap)(void *ctx, uint32_t medium_offset, const uint8_t *bytes, uint32_t len), void *ctx);
+/* R0521 (ADR-0069 D3): the TRACK-WRITE tap - called at the guest's write site
+ * into trk[] only (one call per stored word: its index and value), never by
+ * the synthesis, the memset or the clock fixup, which are functions of hashed
+ * state. Process-wide, like the medium write tap; NULL removes it. */
+void am_drive_set_track_tap(void (*tap)(void *ctx, uint16_t word, uint16_t value), void *ctx);
 
 /* ------------------------------------------------------------------ *
  * THE ENTRIES
@@ -479,6 +497,10 @@ am_status_t am_drive_set_video_standard(am_drive_t *drive,
  * `*out_generation` is 0 - it carries no meaning of its own there,
  * because the caller owns the ejected medium and reads its counter
  * directly - and `*out_last_write_cck` is the drive's kept stamp.
+ *
+ * R0521 (ADR-0069 D4): INSERT computes `medium_id` (FNV-1a 64 over the
+ * medium's bytes) when it accepts the medium, and leaves it alone when it
+ * refuses; EJECT of a present medium zeroes it.
  *
  * Insert and eject are legal only BETWEEN MACHINE STEPS, including
  * before the first one (ADR-0059 D3). Nothing enforces that: it is a

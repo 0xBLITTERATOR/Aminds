@@ -17,16 +17,24 @@
 #include <stdio.h>
 #include <stdint.h>
 
+/* R0521 (ADR-0069 D9): three kinds appended, so the first eight keep their
+ * values - RX_EV_KEY_RESET ("F[:L] key reset", am_kbd_post_reset; the
+ * exporter takes /KBRST at the next field-closing boundary), RX_EV_KEY_STATUS
+ * ("F[:L] key status 0|1", am_kbd_post_event with STATUS, a no-op in the
+ * model, recorded for the grammar's completeness) and RX_EV_PAD_STATUS
+ * ("F[:L] pad status N", am_pointing_post with DEV_STATUS, N the DEV_STATUS
+ * byte: bit 0 attached, bit 1 0 = pointing, 1 = switch - ADR-0034 A1). */
 typedef enum {
     RX_EV_KEY_MAKE, RX_EV_KEY_BREAK, RX_EV_MOUSE_DX, RX_EV_MOUSE_DY,
-    RX_EV_MOUSE_BTN, RX_EV_JOY, RX_EV_DISK_INSERT, RX_EV_DISK_EJECT
+    RX_EV_MOUSE_BTN, RX_EV_JOY, RX_EV_DISK_INSERT, RX_EV_DISK_EJECT,
+    RX_EV_KEY_RESET, RX_EV_KEY_STATUS, RX_EV_PAD_STATUS
 } rx_event_kind_t;
 
 typedef struct {
     uint32_t        frame;      /* field index at which it applies          */
     uint16_t        line;       /* scanline within the field (0 = top)      */
     rx_event_kind_t kind;
-    int             arg;        /* key code, delta, mask                    */
+    int             arg;        /* key code, delta, mask, STATUS code (R0521) */
     char            path[256];  /* RX_EV_DISK_INSERT                        */
 } rx_event_t;
 
@@ -46,7 +54,10 @@ typedef struct {
     const char *machine_commit; /* recorded in the header, free text        */
     const char *profile_path;   /* R0512: host time per field, per stage    */
     const char *rows_path;
-    const char *barriers_path; /* R0517: AMBAR1 per-line barrier hashes (RX_NEW_MACHINE builds only) */      /* R0513: per-field row hashes (AMROWS1)    */
+    const char *barriers_path; /* R0517: per-line barrier hashes (RX_NEW_MACHINE builds only; AMBAR1, R0521: AMBAR2) */      /* R0513: per-field row hashes (AMROWS1)    */
+                                /* R0521 (ADR-0069 D8): AMBAR2 - an 8-byte magic, a 24-byte header
+                                 * record, then little-endian records written field by field */
+    int         barrier_groups; /* R0521: --barrier-groups, the eight group hashes after each record (88-byte records) */
 } rx_options_t;
 
 /* Parses one script line into *ev. Returns 1 on an event, 0 on a blank or

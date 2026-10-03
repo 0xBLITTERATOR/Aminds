@@ -342,6 +342,16 @@ void am_drive_set_write_tap(void (*tap)(void *ctx, uint32_t medium_offset, const
     g_drive_tap_ctx = ctx;
 }
 
+/* R0521 (ADR-0069 D3): the process-wide track-write tap (am_drive.h) */
+static void (*g_track_tap)(void *ctx, uint16_t word, uint16_t value);
+static void *g_track_tap_ctx;
+
+void am_drive_set_track_tap(void (*tap)(void *ctx, uint16_t word, uint16_t value), void *ctx)
+{
+    g_track_tap = tap;
+    g_track_tap_ctx = ctx;
+}
+
 static int decode_sector(am_drive_t *drive, uint32_t sync, int *out_valid)
 {
     uint32_t info;
@@ -523,6 +533,9 @@ static am_status_t word_boundary(am_drive_t *drive, struct am_chipset *chipset,
         }
         if (present) {
             drive->trk[drive->word] = out_word;
+            if (g_track_tap != NULL) {
+                g_track_tap(g_track_tap_ctx, drive->word, out_word);   /* R0521 (ADR-0069 D3) */
+            }
             drive->trk_dirty = 1u;
             if (drive->recording == 0u) {
                 drive->recording = 1u;
@@ -631,7 +644,8 @@ am_status_t am_drive_reset(am_drive_t *drive)
     /*
      * am_machine_reset: THE POWER-UP POSTURE, except that the diskette
      * stays in the drive (D1.6 - a reset does not eject) and the track
-     * length stays the machine's.
+     * length stays the machine's. (R0521, ADR-0069 D4: so does its
+     * identity, `medium_id`, which this entry does not touch.)
      *
      * A DIRTY TRACK IS DECODED FIRST, so a reset in the middle of a write
      * loses nothing the guest had already put on the disk.
@@ -679,7 +693,8 @@ am_status_t am_drive_dresb(am_drive_t *drive, uint64_t now)
      * their motor flip-flops" (node01AA), "All drive motors turn off
      * after system reset" (Table 8-5). The change latch, the head, the
      * rotation position, the stamp and the bad-sector count are KEPT -
-     * a reset moves no head and ejects no diskette.
+     * a reset moves no head and ejects no diskette (R0521, ADR-0069 D4:
+     * nor the diskette's identity, `medium_id`).
      *
      * THE PINS ARE KEPT TOO, deliberately: CIA-B's own reset makes DDRB 0,
      * so SEL0* reads high at the next tick. If it was low that is a
@@ -1020,6 +1035,19 @@ am_status_t am_drive_insert(am_drive_t *drive, am_disk_medium_t *medium)
     }
     drive->medium = medium;
     drive->trk_valid = 0u;   /* invalidate only; synthesis is a boundary's */
+    /* R0521 (ADR-0069 D4): the medium's identity, FNV-1a 64 over its bytes
+     * (the barrier's house hash: offset basis 0xcbf29ce484222325, prime
+     * 0x100000001b3 - the same function as am_line_fnv1a64, written here
+     * because the drive sits below the machine layer). */
+    {
+        uint64_t h = 0xcbf29ce484222325ull;
+        uint32_t i;
+        for (i = 0u; i < (uint32_t)AM_DISK_MEDIUM_BYTES; i++) {
+            h ^= medium->bytes[i];
+            h *= 0x100000001b3ull;
+        }
+        drive->medium_id = h;
+    }
     /* `chng` STAYS SET until a step: "It remains low until a disk is
      * inserted AND a step pulse is received" (Table 8-5). */
     return AM_OK;
@@ -1035,6 +1063,7 @@ am_status_t am_drive_eject(am_drive_t *drive)
     }
     end_run(drive);          /* decode into the diskette being removed */
     drive->medium = NULL;
+    drive->medium_id = 0u;   /* R0521 (ADR-0069 D4) */
     drive->chng = 1u;        /* "goes low whenever a disk is removed" */
     drive->trk_valid = 0u;
     /* `last_write_cck` is KEPT, so a caller writing back an ejected image

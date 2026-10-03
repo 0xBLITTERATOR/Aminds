@@ -151,4 +151,10 @@ uint32_t am_pointing_fields (const am_pointing_model_t *m);
 uint32_t am_pointing_steps  (const am_pointing_model_t *m);
 uint32_t am_pointing_dropped(const am_pointing_model_t *m);
 
+/* R0521 (ADR-0069 D5): the model's state for the barrier hash - FNV-1a 64
+ * continued from `h` over every member BY NAME (never the struct's bytes),
+ * bools widened to uint32_t, the host pointer `chipset` excluded. The driver
+ * folds the result into am_line_t's model_hash; nothing in the model calls it. */
+uint64_t am_pointing_model_hash(const am_pointing_model_t *m, uint64_t h);
+
 #endif /* AM_POINTING_MODEL_H */
