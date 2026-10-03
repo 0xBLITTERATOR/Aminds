@@ -29,9 +29,9 @@ fields used here); the full capture is in the session transcript.
 | J1 | the game starts | yes |
 | J2/J3 | directions, diagonals | **yes** (Francesco's report; packets track the stick) |
 | J4/J5 | fire, release | **yes** (Francesco's report) |
-| J6/J7 | unplug, replug | not reported in this sitting |
+| J6/J7 | unplug, replug | **yes** — Francesco, the same evening, in a further run on the same setup ("(J6/J7) are OK"); the fragment he sent (t = 60–95 s) shows `kbd_packets` flat at 18, then 22, 79, 156, 185 as play resumed, with zero link errors |
 
-The release's stated board acceptance — "a guest played with a real gamepad"
+**All seven cases pass.** The release's stated board acceptance — "a guest played with a real gamepad"
 (release document, *What remains Francesco's*) — **is met**.
 
 ## R-DN6, seen again and worse than in sitting 1
