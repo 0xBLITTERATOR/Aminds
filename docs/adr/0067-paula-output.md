@@ -1,6 +1,6 @@
 # ADR-0067 — Paula's output: the stage's inputs on the line record, the sample produced by the next barrier
 
-- **Status:** **PROPOSED 2026-10-03** (revision 7, after blind Gate 2 attempts 1–5: FAIL on the field partition, then on citations four times; attempt 5 also raised the board's per-field audio controller. Revision 6's per-step production was withdrawn before review because Manifest v2.1 §17.3 (a) does not let a process read state no barrier has published. Each attempt is recorded with its dispositions in `releases/R0519_Paula_Output/docs/gate2_blind_review_{1..5}.md`) — Scanline Skeleton milestone, R0519, decision 5 of R0516's seven. Implements Manifest v2.1 §17.3 (Paula's output stage is a line-granular process), ADR-0063 D1 (4) and D2 (c). **It amends ratified ADR-0046, ADR-0045 (D3, D4 and Amendment A1), ADR-0056 (Amendment A3.5), ADR-0063, ADR-0066 and R0518's finalised specification in the clauses §Amends lists.** Awaiting its blind Gate 2, then Francesco's ratification.
+- **Status:** **PROPOSED 2026-10-03** (revision 7, after blind Gate 2 attempts 1–5: FAIL on the field partition, then on citations four times; attempt 5 also raised the board's per-field audio controller. Revision 6's per-step production was withdrawn before review because Manifest v2.1 §17.3 runs Paula's output "from published state", which state between barriers is not. Each attempt is recorded with its dispositions in `releases/R0519_Paula_Output/docs/gate2_blind_review_{1..5}.md`) — Scanline Skeleton milestone, R0519, decision 5 of R0516's seven. Implements Manifest v2.1 §17.3 (Paula's output stage is a line-granular process), ADR-0063 D1 (4) and D2 (c). **It amends ratified ADR-0046, ADR-0045 (D3, D4 and Amendment A1), ADR-0056 (Amendment A3.5), ADR-0063, ADR-0064 (D2), ADR-0066 and R0518's finalised specification in the clauses §Amends lists.** Awaiting its blind Gate 2, then Francesco's ratification.
 - **Scope:** the new machine's audio output stage (`src/machine`) and the audio sink's delivery. The channel state machines stay in the bus process with their ADRs (ADR-0029, ADR-0041, ADR-0045 D1 and D3's `aud_outsample` store). ADR-0045 Amendment A1's filter arithmetic is kept **as code** and moves with its state. The Frozen Reference is untouched.
 
 ## Context
@@ -27,22 +27,22 @@ Five facts fix this ADR's shape (R0519 Gate 0, corrected by attempts 1 and 5):
    returns (`refexport.c:313–336`). Every sample delivered during the step
    that contains the field wrap belongs to the closing field.
 4. **The board's elastic audio controller samples between steps**: once per
-   field, in `ks_field` (`src/hal/rpi4/main.c`; the controller is
-   `am_audio_rpi4_elastic_field` in `am_audio_rpi4.c`, reached through
-   `gov_present_and_track`), called after the step whose frame changed
-   (`src/hal/rpi4/guest.c`). The board drives `am_machine_step` and never
+      field, in `gov_present_and_track` (`src/hal/rpi4/main.c`; the controller
+   is `am_audio_rpi4_elastic_field` in `am_audio_rpi4.c`), reached from the
+   guest loop's `on_field` — `ks_field` on the Kickstart image,
+   `gov_field_paced` or `gov_field_measure` on the other stages — which the
+   loop calls after the step whose frame changed (`src/hal/rpi4/guest.c`). The board drives `am_machine_step` and never
    calls `am_machine_line`, so it has no barrier. ADR-0056 A3.5's bound on
-   the field-to-field change of the lead-corrected queue rests on "the
-   deadline is computed from `m->timing.cck` itself, the same count the tap
-   has produced to".
+   the field-to-field change of the lead-corrected queue rests on "the deadline is computed from `m->timing.cck` itself … the same count the
+   tap has produced to".
 5. **The stage has no state between taps and the record is append-only**,
    so the samples of any prefix of a line's taps can be produced early and
    the rest later with the same result.
 
 Fact 3 says the exporter needs every tap's sample delivered by the end of
-the step in which `am_machine_line` returns. Manifest v2.1 §17.3 (a) lets
-Paula's output read only what a barrier has published, so the barrier is
-where an open line's entries can be processed. On the board, which has no
+the step in which `am_machine_line` returns. Manifest v2.1 §17.3 runs Paula's
+output "from published state", so the barrier is where an open line's
+entries can be processed. On the board, which has no
 barrier until its loop moves to one, the samples of the open line's taps are
 still pending at the field sample, and fact 4's bound must be re-derived
 (§Amends, ADR-0056).
@@ -154,15 +154,20 @@ overflow is unreachable except on the error paths below; the bus reads
 the attach/detach return it as `AM_ERROR_CAPACITY`.
 No sample is ever dropped.
 
-**Reading the open prefix at a barrier is admissible.** Manifest v2.1
-§17.3 lets a process observe "the state published at the previous barrier",
-and at the barrier "the bus process [publishes] its line record — … the
-audio output stage's inputs at every 64th colour clock, … its line-end
-state". The barrier is the first step boundary at or after the line's end
-(ADR-0064 D3), so the bus process's state published there is its state at
-that step boundary, and the entries appended before it — the taps of the
-step's tail included — are part of it: append-only, never altered once
-appended. Paula's processing changes only Paula's own state, and the bus
+**Reading the open prefix at a barrier — this ADR's reading of the
+Manifest, for Francesco to confirm (Decision (3)).** Manifest v2.1 §17.3 lets
+a process observe "the state published at the previous barrier", and at the
+barrier "the bus process [publishes] its line record — … the audio output
+stage's inputs at every 64th colour clock, … its line-end state"; the barrier
+is the first step boundary at or after the line's end (ADR-0064 D3). Neither
+text says whether the entries the bus process appended between the line's
+end and that step boundary — the taps of a straddling step's tail, which
+belong to the next line's record (ADR-0064 D3: "a straddling instruction's
+clocks fall in the lines they belong to") — are published at it. **This ADR
+reads them as published**: they are the audio output stage's inputs the bus
+process has produced by the barrier, append-only and never altered once
+appended. Without this reading those taps would reach the exporter one step
+later and its fields would differ from golden (fact 3). Paula's processing changes only Paula's own state, and the bus
 process is stopped while it happens. Between barriers Paula reads only
 closed records.
 
@@ -295,6 +300,9 @@ chipset before.
   and that shortfall varies between 0 and 4 pairs from field to field, so
   the bound is **43** pairs, **50** on Kickstart; the original figures
   return when the board's loop runs on barriers (R-PA1).
+- **ADR-0064 D2**, "Paula's output (ADR-0067) produces the sample one line
+  later from them" → Paula's output produces the sample at the tap's line
+  close or at the next barrier, whichever comes first (D3).
 - **ADR-0063 D1 (1)** (as amended by ADR-0066): the boundary also waits
   for Paula's output to process every pending record and the open prefix
   (D3); Paula's wait is not lagged to S+k−2.
@@ -393,8 +401,10 @@ in the project's inline amendment form.
   release tools on `am_machine_step` — receives an open line's samples at
   the line's close, up to one line after the tap, and ADR-0056 A3.5's
   bound is relaxed to 43/50 pairs meanwhile; samples carry their stamps
-  inside the process only. Owners: R0520 (ADR-0068) for the board's loop,
-  whose move onto barriers restores A3.5's 39/46; ADR-0069's release for
+  inside the process only. Owners: R0520 (ADR-0068), whose scope puts the board's input at the
+  barrier (ADR-0063 D1 (5); R0517's release document) and so implies a
+  board loop on barriers — the placement of the board's field sample is
+  ADR-0068's to decide, and a loop on barriers restores A3.5's 39/46; ADR-0069's release for
   stamp-keyed consumers, which must key a partition on the barrier that
   follows the wrap. Triggers: R0520's Gate 0; the exporter, presentation
   or the board's audio path consuming samples on a core schedule.
@@ -433,5 +443,13 @@ in the project's inline amendment form.
   only if explicitly approved. **Recommended: approve its inclusion in
   R0519**, because D4 rewrites that list anyway and a separate release
   would have to be serialised before R0519's Gate 3 for the same lines.
-  The alternative is its own release, opened and frozen before R0519's
+    The alternative is its own release, opened and frozen before R0519's
   Gate 3.
+- **Decision for Francesco (3), a reading of Manifest v2.1 §17.3:** confirm
+  that the state the bus process publishes at a barrier includes the
+  entries it appended between the line's end and the barrier's step
+  boundary (D3). **Recommended: confirm.** Without it, the samples of a
+  straddling step's tail arrive one step late and the exporter's fields
+  differ from golden; the only other way to keep ε = 0 would be for the
+  exporter to re-partition samples by their stamps (ADR-0069's territory),
+  a larger change for the same result.
