@@ -254,3 +254,52 @@ The four new files and the four edits; D1–D10 green with the `[PASS]`
 arithmetic reconciled; the image built; and **then it stops** — D12 is
 Francesco's, and by then all three device families will have reached the same
 bench at the same time.
+
+---
+
+## 9. Amendment, 2026-10-03 — C-PAD1 extended to the X/Y axes
+
+**Why.** Sitting 1 (`docs/gate4_sitting1.md`) characterised Francesco's own
+joystick, the Speedlink COMPETITION PRO EXTRA USB (`0079:181c`), on the PC:
+its descriptor declares a hat and fifteen buttons, but **its stick drives the
+X and Y axes and the hat never moves**. Under C-PAD1 as first declared it
+would have been accepted and never moved the Amiga.
+
+**Francesco's decision.** Asked to extend C-PAD1 to the X/Y axes — the
+reversible change §8 names — with the recommendation to approve, he answered
+**"continua"** (2026-10-03). Recorded as approval of that recommendation;
+reversible with one word, as before.
+
+**C-PAD1, as extended:** a device is usable when its descriptor yields **a
+hat switch or a Generic Desktop X/Y axis pair**, and at least two buttons.
+The four Amiga direction switches come from the hat **or** the axes (ORed:
+a device with both reports whichever moves); diagonals close two switches.
+Buttons unchanged: the first two by descriptor order are fire 1 and fire 2.
+Every other device is still refused, observably.
+
+**C-PAD2 (new convention, declared): the threshold.** An axis closes its
+switch in the **outer quarter** of its logical travel: at or below
+`min + (max − min) / 4`, or at or above `max − (max − min) / 4`. Each
+axis's logical range is read from the descriptor, never assumed; a signed
+axis is sign-extended by its field width. The quarter is this release's
+choice — nothing in the corpus says where an analogue stick becomes a
+pushed switch — symmetric, with a dead centre half so a resting analogue
+stick closes nothing. For a digital stick such as the Competition Pro,
+whose axes report only extremes and centre, it cannot matter. HID's Y grows
+downwards, so a low Y is forward.
+
+**Criteria, amended and added:**
+
+| # | criterion | instrument |
+|---|---|---|
+| **D3** (refined) | a descriptor with **neither a hat nor an X/Y pair**, or fewer than two buttons, yields `ok == false` and no guess | `test_rp2040_firmware` |
+| **D13** | the Competition Pro's own 123-byte descriptor yields hat at bit 16, X at 24, Y at 32, ranges 0..255; its reports give the four directions, the diagonals, fire 1 (button 0) and fire 2 (button 1), its buttons 3 and 4 nothing, a short report no axis switch | same |
+| **D14** | the quarter threshold at its edges (63 pushed, 64 centre, 191 centre, 192 pushed on 0..255) and on a signed −127..127 pair (0x81 is left after sign extension) | same |
+
+Host result: `test_rp2040_firmware` 90 `[PASS]`, 0 `[FAIL]` (26 new); both
+modules compile freestanding for the RP2040 under `-Werror`; the device image
+builds (`aminds_kbd.uf2`, 64 000 bytes).
+
+**Residual C-PAD2** — the quarter threshold, a convention with no source.
+Owner: Francesco; trigger: a pad whose resting stick closes a switch, or a
+title that needs a different travel.

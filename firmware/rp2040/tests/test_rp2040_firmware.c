@@ -560,6 +560,122 @@ static void test_pad_refused(void) {
           "would move a guest's joystick on its own");
 }
 
+
+/* R0472, C-PAD1 as extended 2026-10-03 - the Speedlink COMPETITION PRO
+ * EXTRA USB's own report descriptor, read from the kernel's sysfs
+ * report_descriptor on 2026-10-03 (0079:181c). 15 buttons, a 4-bit hat
+ * that the stick never moves, four 8-bit axes X Y Z Rz, two simulation
+ * controls, four output reports. Its input report is 9 bytes, no report
+ * id: buttons bits 0-14, pad 15, hat 16-19, const 20-23, X 24-31,
+ * Y 32-39, Z, Rz, accelerator, brake. */
+static const uint8_t k_competition_pro[] = {
+    0x05,0x01,0x09,0x05,0xa1,0x01,0x15,0x00,0x25,0x01,0x35,0x00,0x45,0x01,0x75,0x01,
+    0x95,0x0f,0x05,0x09,0x19,0x01,0x29,0x0f,0x81,0x02,0x95,0x01,0x81,0x01,0x05,0x01,
+    0x25,0x07,0x46,0x3b,0x01,0x75,0x04,0x95,0x01,0x65,0x14,0x09,0x39,0x81,0x42,0x65,
+    0x00,0x95,0x01,0x81,0x01,0x26,0xff,0x00,0x46,0xff,0x00,0x09,0x30,0x09,0x31,0x09,
+    0x32,0x09,0x35,0x75,0x08,0x95,0x04,0x81,0x02,0x05,0x02,0x15,0x00,0x26,0xff,0x00,
+    0x09,0xc4,0x09,0xc5,0x95,0x02,0x75,0x08,0x81,0x02,0x05,0x08,0x09,0x43,0x15,0x00,
+    0x26,0xff,0x00,0x35,0x00,0x46,0xff,0x00,0x75,0x08,0x95,0x01,0x91,0x82,0x09,0x44,
+    0x91,0x82,0x09,0x45,0x91,0x82,0x09,0x46,0x91,0x82,0xc0
+};
+
+/* An X/Y stick with NO hat, two buttons: accepted only because of the
+ * extension. */
+static const uint8_t k_axes_only[] = {
+    0x05, 0x01,  0x09, 0x04,  0xA1, 0x01,
+    0x05, 0x09,  0x19, 0x01,  0x29, 0x02,
+    0x15, 0x00,  0x25, 0x01,  0x75, 0x01,  0x95, 0x02,  0x81, 0x02,
+    0x75, 0x06,  0x95, 0x01,  0x81, 0x03,
+    0x05, 0x01,  0x09, 0x30,  0x09, 0x31,
+    0x15, 0x00,  0x26, 0xFF, 0x00,  0x75, 0x08,  0x95, 0x02,  0x81, 0x02,
+    0xC0
+};
+
+/* A SIGNED analogue X/Y pair, -127..127, to pin the sign extension. */
+static const uint8_t k_axes_signed[] = {
+    0x05, 0x01,  0x09, 0x04,  0xA1, 0x01,
+    0x05, 0x09,  0x19, 0x01,  0x29, 0x02,
+    0x15, 0x00,  0x25, 0x01,  0x75, 0x01,  0x95, 0x02,  0x81, 0x02,
+    0x75, 0x06,  0x95, 0x01,  0x81, 0x03,
+    0x05, 0x01,  0x09, 0x30,  0x09, 0x31,
+    0x15, 0x81,  0x25, 0x7F,  0x75, 0x08,  0x95, 0x02,  0x81, 0x02,
+    0xC0
+};
+
+static uint8_t cp_report(uint8_t *rep, uint16_t buttons, uint8_t hat, uint8_t x, uint8_t y)
+{
+    rep[0] = (uint8_t)(buttons & 0xFFu);
+    rep[1] = (uint8_t)((buttons >> 8) & 0x7Fu);
+    rep[2] = (uint8_t)(hat & 0x0Fu);
+    rep[3] = x; rep[4] = y; rep[5] = 0x80u; rep[6] = 0x80u; rep[7] = 0u; rep[8] = 0u;
+    return 9u;
+}
+
+static void test_pad_competition_pro(void) {
+    am_pad_map_t m;
+    uint8_t rep[9];
+    printf("R0472 (C-PAD1 extended): the Competition Pro's own descriptor and reports:\n");
+    CHECK(am_hid_descriptor_walk(k_competition_pro, (uint16_t)sizeof(k_competition_pro), &m),
+          "the real 123-byte descriptor yields a usable map");
+    CHECK(m.hat.found && m.hat.bit_offset == 16u && m.hat.bit_size == 4u,
+          "its hat is found at bit 16 (fifteen buttons and one padding bit counted)");
+    CHECK(m.axis_x.found && m.axis_x.bit_offset == 24u && m.axis_x.bit_size == 8u
+          && m.axis_y.found && m.axis_y.bit_offset == 32u,
+          "X is the byte at bit 24, Y the byte at bit 32");
+    CHECK(m.x_logical_min == 0 && m.x_logical_max == 255 && m.y_logical_max == 255,
+          "the axes' range 0..255 is read from the descriptor (the 2-byte 0x26 item)");
+    CHECK(m.button[0].bit_offset == 0u && m.button[1].bit_offset == 1u,
+          "buttons 1 and 2 by descriptor order are bits 0 and 1");
+    (void)cp_report(rep, 0u, 0x0Fu, 0x80u, 0x80u);
+    CHECK(am_pad_report_to_sw(&m, rep, 9) == 0u,
+          "stick centred (128,128), hat null: nothing closed");
+    (void)cp_report(rep, 0u, 0x0Fu, 0x80u, 0x00u);
+    CHECK(am_pad_report_to_sw(&m, rep, 9) == AM_SW_FORWARD, "Y at 0 is forward - as the stick sends UP");
+    (void)cp_report(rep, 0u, 0x0Fu, 0x80u, 0xFFu);
+    CHECK(am_pad_report_to_sw(&m, rep, 9) == AM_SW_BACK, "Y at 255 is back");
+    (void)cp_report(rep, 0u, 0x0Fu, 0x00u, 0x80u);
+    CHECK(am_pad_report_to_sw(&m, rep, 9) == AM_SW_LEFT, "X at 0 is left");
+    (void)cp_report(rep, 0u, 0x0Fu, 0xFFu, 0x80u);
+    CHECK(am_pad_report_to_sw(&m, rep, 9) == AM_SW_RIGHT, "X at 255 is right");
+    (void)cp_report(rep, 0u, 0x0Fu, 0xFFu, 0x00u);
+    CHECK(am_pad_report_to_sw(&m, rep, 9) == (AM_SW_FORWARD | AM_SW_RIGHT),
+          "a diagonal closes both switches, as on a real Amiga joystick");
+    (void)cp_report(rep, 0x0001u, 0x0Fu, 0x80u, 0x80u);
+    CHECK(am_pad_report_to_sw(&m, rep, 9) == AM_SW_BUTTON1, "button 0 is fire 1");
+    (void)cp_report(rep, 0x0002u, 0x0Fu, 0x80u, 0x80u);
+    CHECK(am_pad_report_to_sw(&m, rep, 9) == AM_SW_BUTTON2, "button 1 is fire 2");
+    (void)cp_report(rep, 0x0018u, 0x0Fu, 0x80u, 0x80u);
+    CHECK(am_pad_report_to_sw(&m, rep, 9) == 0u,
+          "buttons 3 and 4 (the pad's other two) close nothing: only the first two map");
+    (void)cp_report(rep, 0u, 0x02u, 0x80u, 0x80u);
+    CHECK(am_pad_report_to_sw(&m, rep, 9) == AM_SW_RIGHT,
+          "the hat still works on a device that has one: hat and axes are ORed");
+    CHECK(am_pad_report_to_sw(&m, rep, 3) == AM_SW_RIGHT,
+          "a short report that stops before X and Y closes no axis switch - absent is not a value");
+}
+
+static void test_pad_axes_threshold(void) {
+    am_pad_map_t m;
+    uint8_t rep[3];
+    printf("R0472 (C-PAD2): the quarter-travel threshold:\n");
+    CHECK(am_hid_descriptor_walk(k_axes_only, (uint16_t)sizeof(k_axes_only), &m),
+          "an X/Y stick with no hat and two buttons is ACCEPTED - the extension");
+    CHECK(!m.hat.found && m.axis_x.found && m.axis_y.found, "with no hat invented");
+    rep[0] = 0u; rep[2] = 0x80u;
+    rep[1] = 63u;  CHECK(am_pad_report_to_sw(&m, rep, 3) == AM_SW_LEFT,  "X 63 = min + 255/4 (integer 63): pushed left");
+    rep[1] = 64u;  CHECK(am_pad_report_to_sw(&m, rep, 3) == 0u,          "X 64: inside the dead centre half");
+    rep[1] = 191u; CHECK(am_pad_report_to_sw(&m, rep, 3) == 0u,          "X 191: still centre");
+    rep[1] = 192u; CHECK(am_pad_report_to_sw(&m, rep, 3) == AM_SW_RIGHT, "X 192 = max - 63: pushed right");
+    CHECK(am_hid_descriptor_walk(k_axes_signed, (uint16_t)sizeof(k_axes_signed), &m)
+          && m.x_logical_min == -127 && m.x_logical_max == 127,
+          "a signed -127..127 pair parses with its range");
+    rep[0] = 0u; rep[2] = 0x00u;
+    rep[1] = 0x81u; CHECK(am_pad_report_to_sw(&m, rep, 3) == AM_SW_LEFT,
+                          "raw 0x81 is -127 after sign extension: pushed left, not right");
+    rep[1] = 0x00u; CHECK(am_pad_report_to_sw(&m, rep, 3) == 0u, "0 is centre on a signed axis");
+    rep[1] = 0x7Fu; CHECK(am_pad_report_to_sw(&m, rep, 3) == AM_SW_RIGHT, "127 is right");
+}
+
 static void test_pad_reaches_the_pi(void) {
     static loop_t L; loop_init(&L);
     am_pad_map_t m;
@@ -598,6 +714,8 @@ int main(void) {
     test_pad_hat_base_one();
     test_pad_hat_geometry();
     test_pad_buttons_and_short_report();
+    test_pad_competition_pro();
+    test_pad_axes_threshold();
     test_pad_refused();
     test_pad_reaches_the_pi();
     if (g_failures == 0) { printf("\nALL TESTS PASSED\n"); return 0; }

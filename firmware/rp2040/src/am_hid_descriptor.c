@@ -124,6 +124,20 @@ static void take_input(walk_state_t *w, am_pad_map_t *out)
              */
             out->hat_logical_min = w->logical_min;
             out->hat_logical_max = w->logical_max;
+        } else if (w->usage_page == AM_HID_PAGE_DESKTOP
+                   && usage == AM_HID_USAGE_X && !out->axis_x.found) {
+            out->axis_x.bit_offset = off;
+            out->axis_x.bit_size   = w->report_size;
+            out->axis_x.found      = true;
+            out->x_logical_min     = w->logical_min;   /* read, never assumed */
+            out->x_logical_max     = w->logical_max;
+        } else if (w->usage_page == AM_HID_PAGE_DESKTOP
+                   && usage == AM_HID_USAGE_Y && !out->axis_y.found) {
+            out->axis_y.bit_offset = off;
+            out->axis_y.bit_size   = w->report_size;
+            out->axis_y.found      = true;
+            out->y_logical_min     = w->logical_min;
+            out->y_logical_max     = w->logical_max;
         } else if (w->usage_page == AM_HID_PAGE_BUTTON
                    && w->buttons_found < 2u) {
             out->button[w->buttons_found].bit_offset = off;
@@ -165,6 +179,16 @@ bool am_hid_descriptor_walk(const uint8_t *desc, uint16_t len,
     out->button[1].bit_offset = 0u;
     out->button[1].bit_size   = 0u;
     out->button[1].found      = false;
+    out->axis_x.bit_offset = 0u;
+    out->axis_x.bit_size   = 0u;
+    out->axis_x.found      = false;
+    out->x_logical_min     = 0;
+    out->x_logical_max     = 0;
+    out->axis_y.bit_offset = 0u;
+    out->axis_y.bit_size   = 0u;
+    out->axis_y.found      = false;
+    out->y_logical_min     = 0;
+    out->y_logical_max     = 0;
 
     while (len >= 1u) {
         uint8_t  prefix = *desc++;
@@ -254,6 +278,9 @@ bool am_hid_descriptor_walk(const uint8_t *desc, uint16_t len,
         len  -= dlen;
     }
 
-    out->ok = out->hat.found && out->button[0].found && out->button[1].found;
+    /* C-PAD1 as extended (2026-10-03): directions from a hat OR from an
+     * X/Y axis pair; two buttons either way. */
+    out->ok = (out->hat.found || (out->axis_x.found && out->axis_y.found))
+              && out->button[0].found && out->button[1].found;
     return out->ok;
 }

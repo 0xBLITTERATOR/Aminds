@@ -70,6 +70,55 @@ static uint8_t hat_to_switches(uint8_t pos)
     }
 }
 
+/*
+ * AN AXIS AS TWO SWITCHES - C-PAD2, a convention, declared 2026-10-03
+ * with C-PAD1's extension to the X/Y axes.
+ *
+ * "Pushed" is the outer QUARTER of the axis's travel at either end:
+ * at or below min + (max - min) / 4, or at or above max - (max - min) / 4.
+ * The quarter is this release's choice, not a sourced figure - nothing
+ * in the corpus says where an analogue stick becomes a pushed switch -
+ * and it is recorded as convention C-PAD2 with that disclosure. It is
+ * symmetric, leaves the centre half dead so a resting analogue stick
+ * closes nothing, and for a DIGITAL stick such as the Competition Pro,
+ * whose axes report only their two extremes and their centre, it cannot
+ * matter at all.
+ *
+ * The value is sign-extended by its field width when the logical minimum
+ * is negative (a signed axis), so the comparison is made in the range
+ * the descriptor declared. An axis the report does not carry closes
+ * nothing, for the hat's reason: absent is not a value.
+ */
+static int32_t axis_value(const uint8_t *data, uint16_t dlen,
+                          const am_pad_field_t *f, int32_t lmin, bool *present)
+{
+    uint32_t raw = read_bits(data, dlen, f->bit_offset, f->bit_size, present);
+
+    if (lmin < 0 && f->bit_size > 0u && f->bit_size < 32u
+        && (raw & ((uint32_t)1u << (f->bit_size - 1u))) != 0u) {
+        raw |= ~(((uint32_t)1u << f->bit_size) - 1u);   /* sign-extend */
+    }
+    return (int32_t)raw;
+}
+
+static uint8_t axis_to_switches(int32_t v, int32_t lmin, int32_t lmax,
+                                uint8_t low_switch, uint8_t high_switch)
+{
+    int32_t quarter;
+
+    if (lmax <= lmin) {
+        return 0u;                      /* a degenerate range closes nothing */
+    }
+    quarter = (lmax - lmin) / 4;
+    if (v <= lmin + quarter) {
+        return low_switch;
+    }
+    if (v >= lmax - quarter) {
+        return high_switch;
+    }
+    return 0u;
+}
+
 uint8_t am_pad_report_to_sw(const am_pad_map_t *map,
                             const uint8_t *report, uint16_t len)
 {
@@ -119,6 +168,27 @@ uint8_t am_pad_report_to_sw(const am_pad_map_t *map,
          * for a zero-based hat would mean UP and would hold a direction
          * down for as long as the device sent short reports.
          */
+    }
+
+    /*
+     * THE X/Y AXES (C-PAD1 as extended, C-PAD2 for the threshold). HID's
+     * Generic Desktop axes grow rightwards for X and DOWNWARDS for Y, so
+     * a low Y is forward. The result is ORed with the hat's: a device
+     * with both reports whichever moves.
+     */
+    if (map->axis_x.found && map->axis_y.found) {
+        bool    px = false, py = false;
+        int32_t x  = axis_value(data, dlen, &map->axis_x, map->x_logical_min, &px);
+        int32_t y  = axis_value(data, dlen, &map->axis_y, map->y_logical_min, &py);
+
+        if (px) {
+            sw |= axis_to_switches(x, map->x_logical_min, map->x_logical_max,
+                                   AM_SW_LEFT, AM_SW_RIGHT);
+        }
+        if (py) {
+            sw |= axis_to_switches(y, map->y_logical_min, map->y_logical_max,
+                                   AM_SW_FORWARD, AM_SW_BACK);
+        }
     }
 
     if (map->button[0].found

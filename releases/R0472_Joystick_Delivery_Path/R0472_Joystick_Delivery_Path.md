@@ -94,7 +94,7 @@ input this release genuinely needs from him, and it is the only one.
 
 **OPEN. Gate 0 COMPLETE 2026-09-19** (`docs/research_gate0.md`).
 **GATE 1 CLOSED 2026-09-19** (`specs/joystick_firmware.md`).
-**GATE 3 DONE 2026-09-19.**
+**GATE 3 DONE 2026-09-19.** **GATE 4 SITTING 1, 2026-10-03:** the pad never mounted on the Pico, and Francesco's joystick turned out to drive X/Y rather than its hat (`docs/gate4_sitting1.md`). **C-PAD1 EXTENDED to the X/Y axes on Francesco's word, 2026-10-03, with the threshold convention C-PAD2** (`specs/joystick_firmware.md` §9; firmware rebuilt, host 90/0).
 
 **The evidence, predicted before it was measured.** Host `verify` **rc=0,
 29 476 `[PASS]`, 0 `[FAIL]`** — up from 29 448 by **exactly the 28** the new

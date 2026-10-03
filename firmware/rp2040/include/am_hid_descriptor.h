@@ -68,6 +68,8 @@
 #define AM_HID_PAGE_DESKTOP        0x01u
 #define AM_HID_PAGE_BUTTON         0x09u
 #define AM_HID_USAGE_HAT_SWITCH    0x39u
+#define AM_HID_USAGE_X             0x30u   /* Generic Desktop X - hid.h */
+#define AM_HID_USAGE_Y             0x31u   /* Generic Desktop Y - hid.h */
 
 /* How many usages may queue up before one MAIN item consumes them.
  * A bound, not a limit anyone reaches: a pad declaring more than this
@@ -89,6 +91,19 @@ typedef struct am_pad_map {
     int32_t        hat_logical_min;   /* READ, never assumed - see below */
     int32_t        hat_logical_max;
     am_pad_field_t button[2];
+    /*
+     * C-PAD1 AS EXTENDED BY FRANCESCO, 2026-10-03 ("continua", answering
+     * the recommendation to read the X/Y axes): a stick that drives the
+     * Generic Desktop X and Y axes - the Speedlink COMPETITION PRO EXTRA
+     * USB does, its hat never moving - is read too. Each axis keeps its
+     * own logical range, read like the hat's, never assumed.
+     */
+    am_pad_field_t axis_x;
+    int32_t        x_logical_min;
+    int32_t        x_logical_max;
+    am_pad_field_t axis_y;
+    int32_t        y_logical_min;
+    int32_t        y_logical_max;
 } am_pad_map_t;
 
 /*
@@ -101,8 +116,8 @@ typedef struct am_pad_map {
  * every direction by one - silently, and on some devices only. That is
  * acceptance criterion D5.
  *
- * NEVER GUESSES. A descriptor with no hat, or with fewer than two
- * buttons, yields ok == false. The declared mapping supports the narrow
+ * NEVER GUESSES. A descriptor with neither a hat nor an X/Y axis pair,
+ * or with fewer than two buttons, yields ok == false. The declared mapping supports the narrow
  * case and refuses the rest visibly (C-PAD1); a best-effort guess was
  * rejected at Gate 1 because a wrong one moves a guest's joystick on
  * its own.

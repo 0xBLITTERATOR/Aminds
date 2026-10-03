@@ -6,6 +6,10 @@
  * says WHERE the hat and the two buttons sit, and this says what the
  * bytes at those positions mean.
  *
+ * C-PAD1 WAS EXTENDED BY FRANCESCO ON 2026-10-03 to read the X/Y axes
+ * as well (a stick whose axes drive the four switches, through the
+ * quarter-travel threshold of convention C-PAD2); see am_pad_report.c.
+ *
  * THE MAPPING IS DECLARED, not derived (C-PAD1): the hat switch becomes
  * the four Amiga direction switches, and the first two buttons in
  * descriptor order become fire 1 and fire 2. The hat's four cardinals

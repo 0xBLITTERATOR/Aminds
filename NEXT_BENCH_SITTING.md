@@ -20,13 +20,32 @@ sedute facoltative.
   il segnale che R0518 aveva registrato (R-DN6). Non so ancora se dipenda da
   R0518 o da Bubble Bobble, che sulla scheda non era mai girato.
 
-### Cosa mi serve sul pad (basta rispondere)
+### Fatto dopo la prima seduta
 
-1. **Marca e modello** del gamepad.
-2. Ha un **selettore X/D** (XInput/DirectInput)? Se sì, mettilo su **D**.
-3. Collegato al Pico, **si accende** (luce, LED)?
+Il tuo joystick (Speedlink COMPETITION PRO EXTRA USB, `0079:181c`) l'ho letto
+dalla VM: è un HID standard, ma **lo stick muove gli assi X/Y e non la croce
+"hat"**. Su tua parola ("continua") la mappatura C-PAD1 ora legge anche gli
+assi (soglia: il quarto esterno della corsa, convenzione C-PAD2). Il firmware
+del Pico è ricompilato e collaudato sull'host (90 controlli, 0 errori).
 
-Un pad Xbox o in modalità XInput non è HID e il Pico non lo vedrà mai.
+### Seconda seduta R0472 — il joystick, con il firmware nuovo
+
+1. **Riflasha il Pico:** BOOTSEL premuto mentre lo colleghi al PC, poi copia
+   `/home/francesco/projects/Aminds/build-rp2040/aminds_kbd.uf2` (64 000
+   byte, sha256 `9cc25229ad4a920a…`) sull'unità RPI-RP2.
+2. **Kernel:** lo stesso della prima seduta,
+   `/home/francesco/projects/Aminds/build-r0472-rpi4/kernel8.img`
+   (banner `r0472-joystick`), con il gioco come `/aminds/disks/joy.adf`.
+3. **Collegamenti, alimentazione e masse:** come nella prima seduta.
+4. **Prova a freddo:** collega il **joystick** al Pico **prima** di dare
+   alimentazione, avvia la cattura
+   (`stty -F /dev/ttyUSB0 115200 raw -echo; cat /dev/ttyUSB0 | tee ~/r0472_s2_uart.txt`),
+   poi accendi. Guarda il valore di `kbd_packets`: se sale (anche di un
+   pacchetto al secondo), il Pico ha montato il joystick.
+5. Se il gioco parte con il fuoco, gioca: J2–J7 della prima seduta. Se vuole
+   il tasto 1, stacca il joystick, attacca la tastiera, premi 1, poi rimetti
+   il joystick: così vediamo anche il collegamento a caldo.
+6. **Mandami** l'esito e la cattura.
 
 ### Seduta facoltativa: confronto di velocità (R-DN6), solo tastiera
 
