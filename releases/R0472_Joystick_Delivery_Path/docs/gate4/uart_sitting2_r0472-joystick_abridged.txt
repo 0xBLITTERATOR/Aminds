@@ -1,0 +1,45 @@
+=== Aminds IMAGE: r0472-joystick [layout=default kickstart=yes music=on stages=off disk=joy.adf] ===
+=== Aminds R0374 - Target Configuration ===
+[BOOT] 1-2 entry reached, .bss cleared; firmware entry EL=2, running at EL1
+[BOOT] 3 building translation tables, enabling MMU + D-cache + I-cache
+[BOOT] 4 MMU and caches ENABLED - this line came through the new mapping
+[BOOT] 5 C environment live, machine model linked
+[BOOT] 6 am_machine_init -> AM_OK
+[BOOT] 7 am_memory_load_rom -> AM_OK
+[BOOT] 8 am_machine_reset -> AM_OK
+
+*** R0374 PASS: the reset ran through the bus, the overlay
+    and the ROM window, on the target, with MMU and caches on.
+[R0454] firmware DMA channel mask (tag 0x00060001) = 0x000037F5
+[R0497] short path: framebuffer and audio up, wait hooks installed (ring cap=4096); bring-up stages built out - the stage follows
+
+=== Aminds R0449 - Kickstart 1.3 cold start === ROM 262144 bytes, sha256 ee05862d8102a084... (checked at configure time), reset PC=$00FC00D2
+[R0449 KS] LED: CIA-A PA1 pin=1 at reset
+[R0463] sd: fw=1779362425 emmc2=0Hz measured=99997560Hz power0=1
+[R0463] sd: signaling 1v8=0
+[R0463] sd: init ok base=100000000Hz mbox=0 id=400000Hz data=25000000Hz ver=2 ocr=C0FF8000 rca=000021DF us=4591
+[R0463] storage: 13 entries in /aminds/disks
+[R0463] storage: loaded joy.adf bytes=901120 clusters=1760 sectors=1760 stop=719058us sha256=6069fb51d462cc1adba4736596a4421797bbd1a4484062e58756dbf3611c8414
+[R0463] sd: inserted df0 generation=0
+[R0454 KS] audio delivery: DMA (mask=0x000037F5 ch=7 DMA-Lite DEBUG.LITE=1) self-test pacing=PASS refetch=not-run fallback=none quiesce_timeouts=0
+[R0449 KS] t=5s frame=250 ratio=100 max_step_cck=155 fill_min=1978 lead_min_us=-292 late=2 kbd_present=false kbd_packets=0 uart_rx_overruns=0 temp_mC=39396
+[R0449 KS] t=10s frame=500 ratio=97 max_step_cck=175 dsk=m1c41s1d0a1l$9CBE fill_min=189 lead_min_us=-155878 late=57 kbd_present=false kbd_packets=0
+[R0449 KS] t=15s frame=751 ratio=89 max_step_cck=181 dsk=m1c51s0d0a1l$9CBE fill_min=183 lead_min_us=-750410 late=251 kbd_present=false kbd_packets=0
+[R0449 KS] t=20s frame=1001 ratio=91 max_step_cck=213 fill_min=178 lead_min_us=-1257929 late=250 kbd_present=false kbd_packets=0
+[R0449 KS] t=25s frame=1252 ratio=103 max_step_cck=212 fill_min=2315 lead_min_us=-1230494 late=251 kbd_present=false kbd_packets=0
+[R0449 KS] t=30s frame=1502 ratio=102 fill_min=4295 lead_min_us=-1066604 late=250 kbd_present=false kbd_packets=0
+[R0449 KS] t=35s frame=1752 ratio=102 fill_min=3898 lead_min_us=-972749 late=250 kbd_present=false kbd_packets=0
+[R0449 KS] t=40s frame=2003 ratio=102 fill_min=3459 lead_min_us=-883033 late=251 kbd_present=false kbd_packets=0
+[R0449 KS] t=45s frame=2253 ratio=102 fill_min=3512 lead_min_us=-794598 late=250 kbd_present=false kbd_packets=0
+[R0449 KS] t=50s frame=2504 ratio=102 fill_min=3574 lead_min_us=-704930 late=251 kbd_present=false kbd_packets=0
+[R0449 KS] t=55s frame=2754 ratio=99 max_step_cck=216 fill_min=476 lead_min_us=-670185 late=250 kbd_present=false kbd_packets=0
+[R0449 KS] t=60s frame=3004 ratio=102 fill_min=536 lead_min_us=-697831 late=250 kbd_present=false kbd_packets=0
+[R0454 KS] D8 [prime, run end]: path=dma dma_hold_episodes=575 dma_late_links=2368 window_drops=1964 dma_errors=0 final_fill=4140 (target 2304)
+[R0449 KS] t=65s frame=3255 ratio=102 lead_min_us=-602917 late=251 kbd_present=false kbd_packets=0
+[R0449 KS] t=70s frame=3505 ratio=103 lead_min_us=-476175 late=250 kbd_present=false kbd_packets=0
+[R0449 KS] t=75s frame=3756 ratio=101 max_step_cck=1131 max_drain_gap_us=1541 lead_min_us=-310251 late=251 kbd_present=false kbd_packets=0
+[R0449 KS] t=80s frame=4006 ratio=100 lead_min_us=-295588 late=250 kbd_present=false kbd_packets=0
+[R0449 KS] t=85s frame=4256 ratio=100 lead_min_us=-301018 late=250 kbd_present=false kbd_packets=0
+[R0449 KS] t=90s frame=4507 ratio=100 max_step_cck=84 lead_min_us=-293418 late=251 kbd_present=false kbd_packets=0
+[R0449 KS] t=95s frame=4757 ratio=100 lead_min_us=-283016 late=250 kbd_present=false kbd_packets=0
+[R0449 KS] t=100s frame=5008 ratio=100 lead_min_us=-274923 late=251 kbd_present=false kbd_packets=0 temp_mC=48162

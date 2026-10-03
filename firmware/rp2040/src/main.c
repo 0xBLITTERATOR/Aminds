@@ -150,6 +150,10 @@ void tuh_hid_mount_cb(uint8_t dev_addr, uint8_t instance,
     /* R0472: `desc` is no longer discarded - it is how a pad is read. */
 
     uint8_t proto = tuh_hid_interface_protocol(dev_addr, instance);
+#if AMINDS_TUSB_LOG
+    printf("[DIAG] HID mount: addr=%u instance=%u protocol=%u report_desc=%u bytes\r\n",
+           (unsigned)dev_addr, (unsigned)instance, (unsigned)proto, (unsigned)len);
+#endif
 
     if (proto == HID_ITF_PROTOCOL_KEYBOARD) {
         if (am_hid_mount_add(&g_mount, dev_addr, instance)) {
@@ -311,8 +315,30 @@ static void ptr_service(uint32_t now_ms)
     }
 }
 
+#if AMINDS_TUSB_LOG
+/* R0472 Gate 4 diagnostic build only (CMake AMINDS_TUSB_LOG): name every
+ * device TinyUSB finishes enumerating, beside TinyUSB's own log on UART1,
+ * so a capture shows how far a device got. Never in the image of record. */
+void tuh_mount_cb(uint8_t dev_addr)
+{
+    uint16_t vid = 0u, pid = 0u;
+    (void)tuh_vid_pid_get(dev_addr, &vid, &pid);
+    printf("[DIAG] device mounted: addr=%u vid=%04x pid=%04x\r\n",
+           (unsigned)dev_addr, (unsigned)vid, (unsigned)pid);
+}
+
+void tuh_umount_cb(uint8_t dev_addr)
+{
+    printf("[DIAG] device unmounted: addr=%u\r\n", (unsigned)dev_addr);
+}
+#endif
+
 int main(void)
 {
+#if AMINDS_TUSB_LOG
+    stdio_init_all();                            /* UART1 GP4 in this build only */
+    printf("\r\n=== aminds_kbd DIAG: TinyUSB log level 2 on UART1 GP4, 115200 8N1 ===\r\n");
+#endif
     uart_init(uart0, 115200);                    /* packet contract §1 */
     gpio_set_function(AM_UART_TX_PIN, GPIO_FUNC_UART);
     uart_set_format(uart0, 8, 1, UART_PARITY_NONE);   /* 8N1, contract §1 */

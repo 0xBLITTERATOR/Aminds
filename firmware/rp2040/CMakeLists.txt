@@ -14,6 +14,13 @@
 cmake_minimum_required(VERSION 3.13)
 include(${PICO_SDK_PATH}/external/pico_sdk_import.cmake)   # from the Pico SDK; Francesco provides
 project(aminds_kbd C CXX ASM)
+# R0472 Gate 4 diagnostic switch (explained beside its use below). TinyUSB's
+# log level is read from the variable LOG inside pico_sdk_init()
+# (pico-sdk lib/tinyusb/hw/bsp/rp2040/family.cmake), so it is set first.
+option(AMINDS_TUSB_LOG "Diagnostic: TinyUSB log and stdio on UART1 GP4" OFF)
+if(AMINDS_TUSB_LOG)
+    set(LOG 2)
+endif()
 pico_sdk_init()
 
 add_executable(aminds_kbd
@@ -42,7 +49,23 @@ target_link_libraries(aminds_kbd PRIVATE
 # and read, on the validation report, as a baud or wiring fault. USB
 # stdio is off too: this device is a USB HOST, and enabling both roles
 # on one controller is not what the firmware is for.
-pico_enable_stdio_uart(aminds_kbd 0)
 pico_enable_stdio_usb(aminds_kbd 0)
+
+# R0472 Gate 4 (2026-10-03): a DIAGNOSTIC build, OFF by default, never the
+# image of record. The Speedlink Competition Pro never reaches
+# tuh_hid_mount_cb on the Pico (zero packets in two sittings, while keyboard
+# and mouse work with the same firmware), and TinyUSB stops silently at
+# whichever enumeration step fails. ON routes stdio, and TinyUSB's own log
+# at level 2, to UART1 on GP4 (pin 6) - a SEPARATE wire from the packet
+# stream on uart0/GP0, so the reason above still holds for that wire.
+#   cmake -B build-rp2040-diag -S firmware/rp2040 -DPICO_SDK_PATH=... -DAMINDS_TUSB_LOG=ON
+if(AMINDS_TUSB_LOG)
+    target_compile_definitions(aminds_kbd PRIVATE
+        AMINDS_TUSB_LOG=1
+        PICO_DEFAULT_UART=1 PICO_DEFAULT_UART_TX_PIN=4 PICO_DEFAULT_UART_RX_PIN=5)
+    pico_enable_stdio_uart(aminds_kbd 1)
+else()
+    pico_enable_stdio_uart(aminds_kbd 0)
+endif()
 
 pico_add_extra_outputs(aminds_kbd)   # produces the .uf2

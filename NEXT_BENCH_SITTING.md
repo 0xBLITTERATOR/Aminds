@@ -5,6 +5,41 @@ Perceptual Oracle, `REFERENCE_SCOPE.md` ratificato, scelte A e A2 con la
 rilettura confermata. Non resta nulla di urgente: sotto l'immagine per le sedute future e le due
 sedute facoltative.
 
+## 00. Seduta diagnostica del joystick (breve, solo Pico) — 2026-10-03
+
+La seconda seduta ha detto che il Pico non "monta" mai il Competition Pro:
+zero pacchetti, mentre tastiera e mouse funzionano con lo stesso firmware
+(`releases/R0472_Joystick_Delivery_Path/docs/gate4_sitting2.md`). Il
+firmware diagnostico stampa, su un secondo filo, il registro della libreria
+USB del Pico: mi dice a quale passo il joystick si ferma.
+
+1. **Flasha il firmware diagnostico:** Pico scollegato dal banco, BOOTSEL
+   premuto mentre lo colleghi al PC, poi copia
+   `/home/francesco/projects/Aminds/build-rp2040-diag/aminds_kbd.uf2`
+   (98 816 byte, sha256 `b5181aa3d93a910b…`) sull'unità RPI-RP2.
+2. **Rimetti il Pico sul banco come oggi**, alimentato **esattamente come
+   oggi** (lo stesso modo con cui tastiera e mouse funzionano).
+3. **Sposta un solo filo:** il filo RX dell'adattatore USB-seriale che oggi
+   va al Pi (GPIO14, pin 8) va sul **Pico GP4 (pin 6)**. La massa
+   dell'adattatore resta dov'è: è già comune con il Pico (Pico pin 3, Pi
+   pin 6). Il Pi non serve per questa prova, ma se il Pico prende
+   alimentazione dal Pi, il Pi deve restare acceso.
+4. **Avvia la cattura** prima di dare corrente:
+   ```sh
+   stty -F /dev/ttyUSB0 115200 raw -echo
+   cat /dev/ttyUSB0 | tee ~/r0472_diag_pico.txt
+   ```
+5. **Joystick sul Pico, poi dai corrente.** Deve comparire la riga
+   `=== aminds_kbd DIAG ...`. Aspetta 10 secondi.
+6. **Stacca il joystick, aspetta 3 secondi, ricollegalo.** Aspetta 10 secondi.
+7. **Per confronto:** stacca il joystick e collega la **tastiera**. Aspetta 10
+   secondi (qui il registro deve arrivare fino a `[DIAG] HID mount`).
+8. Ferma la cattura (Ctrl-C) e **mandami** `~/r0472_diag_pico.txt`.
+
+Dopo la prova: riflasha il firmware normale
+(`build-rp2040/aminds_kbd.uf2`, `c27afdec…`) e rimetti il filo RX sul Pi
+(GPIO14, pin 8).
+
 ## 0. Dopo la prima seduta R0472 (2026-10-03)
 
 **Esito della prima seduta** (`releases/R0472_Joystick_Delivery_Path/docs/gate4_sitting1.md`):
