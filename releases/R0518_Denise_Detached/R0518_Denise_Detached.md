@@ -45,6 +45,18 @@ Gate 2 before Gate 3.
 - The hash: Denise's buffers leave it (`den_*`, `spr_sr_*`, `spr_out`, the
   LUTs), the record's digest enters.
 
+## Gate 0 evidence gathered while the ADR is under review
+
+- `docs/reset_scan/`: **no `RESET` instruction and no machine reset** in
+  any of the three golden runs (0 in 77 M, 95 M and 359 M steps) — ADR-0066
+  D3's `RESET`-stamp disclosure has no instance in the acceptance set.
+- R-DN2's sweep: six harnesses call `am_chipset_denise_sync`
+  (`tests/machine/test_denise_{sprites,quiescence,collisions,trace,playfield}.c`,
+  `test_timing_master_clock.c`); their replacement is the test-only
+  continuation of ADR-0066 D7.
+- `specs/denise_process.md` drafted against revision 3, to be finalised at
+  ratification.
+
 ## Acceptance (Gate 4)
 
 ε = 0 kept: the three titles' F lines identical to golden; `oracle frames`
