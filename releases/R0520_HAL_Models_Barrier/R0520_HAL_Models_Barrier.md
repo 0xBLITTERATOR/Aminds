@@ -192,8 +192,8 @@ AHRM citations in the code already, so no corpus sweep is owed under
 | gate | state |
 |---|---|
 | 0 | **DONE 2026-10-03** — the findings above; B1 run on the host |
-| 1 | ADR-0068 draft |
-| 2 | blind Gate 2 of ADR-0068 |
+| 1 | **DONE 2026-10-03** — ADR-0068 drafted (`docs/adr/0068-hal-models-at-the-barrier.md`, revision 1): D1 the boundary's machine-side duties in the step that closes a line, for every driver (R-DN9); D2 the line loop's `on_boundary` hook before the barriers; D3 `am_input_port`, one implementation of the machine-facing steps in §17.3's order; D4 the queue as the host-facing halves' publication; D5 the board's boundary; D6 the exporter's input in the hook; D7 what stays, recorded; D8 checks, sweep, tests |
+| 2 | blind Gate 2 of ADR-0068 (escalated: `gate-architecture-review`): attempt 1 running |
 | 3 | — |
 | 4 | — |
 | 5 | — |

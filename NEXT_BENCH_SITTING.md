@@ -76,6 +76,13 @@ Pico.
 musica ti sembrano più lenti. Con questo confronto so se il rallentamento è
 di R0518 o del gioco.
 
+*Da sapere (trovato il 2026-10-03, R-DN9):* il kernel B ha un difetto che A
+non ha. Sulla scheda, le collisioni hardware tra sprite e playfield non
+arrivano mai al gioco (il registro `CLXDAT` resta sempre a zero). Se Bubble
+Bobble le usa, nel giro B potresti vedere cose strane (un nemico che non ti
+colpisce, una bolla che attraversa un nemico). Se succede, scrivimelo: è
+questo difetto e non serve un'altra prova. R0520 lo corregge.
+
 ## 1. Ratificato (2026-10-02, sera)
 
 Manifest v2.1, Roadmap v2.1 e ADR-0063/0064/0065 rev. 11 sono in vigore;
