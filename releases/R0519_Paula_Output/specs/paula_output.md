@@ -1,4 +1,4 @@
-# R0519 — specification: Paula's output (draft against ADR-0067 revision 8)
+# R0519 — specification: Paula's output (draft against ADR-0067 revision 9)
 
 ## 1. Data structures (new machine, `src/machine`)
 
@@ -24,7 +24,9 @@
 ## 2. The bus process's duties
 
 - `enter_one_cck`: at the cadence clock (after the chipset tick, the drive
-  and the hpos-0 delivery, where the Reference called the stage) append TAP to the open
+  and the hpos-0 delivery, where the Reference called the stage) read the
+  eight inputs through `am_chipset_audio_inputs(const am_chipset_t *, int8_t
+  outsample[4], uint16_t vol[4])` (new, in `am_chipset.c`) and append TAP to the open
   record's Paula list and check the overflow flag; at hpos 0, the record's
   close also finalises `pa_digest` and, on the host schedule, has Paula
   process the closed record; the hpos-0 delivery calls
@@ -34,8 +36,8 @@
 - `am_machine_step` (host schedule): at its end, Paula processes the open
   record's entries so far and the bus delivers; the step returns
   `AM_ERROR_CAPACITY` if `ring_overflow` is set.
-- `am_machine_line`: on the deferred schedule, before the first barrier,
-  Paula processes every closed record and the open record's prefix,
+- `am_machine_line`: on the deferred schedule, unconditionally (even when
+  the boundary closes only a reset-only record), Paula processes every closed record and the open record's prefix,
   delivering each record's samples before the next (on the host schedule
   nothing is left after the last step); then each barrier
   hashes Paula's digest after Denise's and before the mask; a reset-closed

@@ -53,4 +53,5 @@ To re-attempt: resolve finding 1 with one rule, re-deciding revision 6 against 7
 |---|---|
 | 1 | **Accepted, option (A)**: one rule, ADR-0066's equivalence rule — on the host and deferred schedules Paula may process any entry already appended at any point where the bus process is stopped; on cores the open record only at a barrier's step boundary. Under it revision 6's per-step production is admissible on the host and ranks higher under §7.3 (the board's queue exact, no relaxation of ADR-0056); revision 8 adopts it. Revision 6's withdrawal reason is retracted in the Status and Alternatives. Decision (3) is re-framed to the cores reading only |
 | 2 | Disappears under option (A): ADR-0056 is not amended; R-PA1 loses its board half |
-| 3–11 | Accepted as worded |
+| 3, 5–11 | Accepted as worded |
+| 4 | Dissolved rather than applied as worded: revision 8 redefined (ii) as the end of every step, so the deferred schedule skips (i) and that (ii), and processes at the boundary (review 7, note 10) |
