@@ -1,0 +1,9 @@
+# R0519's AMBAR1 streams, the Gate 4 reference for ADR-0068 D8 (byte-identity)
+# produced 2026-10-03 before Gate 3, by refexport_new built from 30758ba2 (R0519 frozen) in build-r0517 (Release),
+# full titles, no input script; F lines checked identical to golden; files kept out of tree
+0a62a82dc5d14bd1e3f1c8fd4a606999f6491715ebfc6c7095042208546e02e0  capricorn_one.bar
+e9f4a064f05549a3879c2212b2502d75f5f1b3bf1245d42982db05ca5277454a  state_of_the_art.bar
+082db6ec90c1878fb3d0cc4fa7c197066df5fe75e0c71521b6939f66e7b4d686  workbench_13.bar
+# barriers 3744735 writes 173321722
+# barriers 3993600 writes 155776639
+# barriers 1872000 writes 13663310
