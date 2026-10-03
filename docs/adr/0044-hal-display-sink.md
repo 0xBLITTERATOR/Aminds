@@ -1,6 +1,6 @@
 # ADR-0044 — The HAL display sink: the Platform Output boundary for video
 
-- **Status:** **RATIFIED by Francesco, 2026-09-05** ("ratifico");
+- **Status:** **RATIFIED by Francesco, 2026-09-05** ("ratifico"); **D2 and condition C2 amended by ADR-0066 (R0518, ratified 2026-10-03)** for the scanline machine — inline note at D2;
   **FROZEN (Gate 5) 2026-09-05** with R0436. Two blind Opus Gate 2
   reviews (attempt 1 FAIL→remediated, attempt 2 PASS WITH CONDITIONS) and
   the Gate 3 design notes and deviations are recorded in
@@ -96,6 +96,8 @@ beam-racing (ANNEX_Reactivity §A.2 Branch A) will need. `on_frame`
 marks the field boundary for the implementation's own buffer swap.
 
 ### D2 — The bus invokes the sink per completed line; the boundary stays one-directional (§14.2, §14.3, §21.3)
+
+> **[Amendment by ADR-0066 (R0518), RATIFIED by Francesco 2026-10-03.]** For the scanline machine the bus keeps the call site, now `am_bus_deliver_rows` reading Denise's row ring, delivering at its `hpos` 0 hook and at every barrier; Denise's process never calls the sink; `am_display_line_t` gains `frame` and `serial`; condition C2's check (5) is retargeted to the ring's read function (in `am_bus.c` only) and `am_bus_deliver_rows` (from `am_bus.c` and `am_machine.c` only). The Frozen Reference keeps `am_chipset_display_line` (ADR-0066 D3, Amends).
 
 A completed line is published inside `den_tick` at `hpos == 0`, reached
 only inside the bus's per-colour-clock loop (`enter_one_cck` →

@@ -1,6 +1,6 @@
 # ADR-0063 — The scanline barrier and the line loop: the bus process, its consumers, and the merge that remains
 
-- **Status:** **RATIFIED by Francesco 2026-10-02** (revision 11, with Manifest v2.1 and Roadmap v2.1) — Scanline Skeleton milestone, R0516 Gate 0, decision 1 of 7. Ten blind Gate 2 reviews preceded ratification; their history is in `releases/R0516_Skeleton_Gate0/docs/adr_history.md`, not here. Implements Manifest v2.1 §17.2–17.3.
+- **Status:** **RATIFIED by Francesco 2026-10-02** (revision 11, with Manifest v2.1 and Roadmap v2.1); **amended by ADR-0066 (R0518, ratified 2026-10-03)** at D1 (1)–(3), D2 (b), D2 (e), D4 (b)–(c), D5 — each clause carries its inline note — Scanline Skeleton milestone, R0516 Gate 0, decision 1 of 7. Ten blind Gate 2 reviews preceded ratification; their history is in `releases/R0516_Skeleton_Gate0/docs/adr_history.md`, not here. Implements Manifest v2.1 §17.2–17.3.
 - **Scope:** the new machine in `src/machine`. The Frozen Reference
   (`reference/`) and its per-slot ADRs are not touched; its bus loop is
   **copied**, not rewritten, into the bus process.
@@ -32,6 +32,8 @@ error bound.
 ## Decisions
 
 ### D1 — The line loop
+
+> **[Amendment by ADR-0066 (R0518), RATIFIED by Francesco 2026-10-03.]** (1) Denise replays each line at its close inside the step; a boundary waits for the replays up to S+k−2 and its first barrier merges their fold, the others merge nothing. (3) Denise works from record N−1, closed at the line's close; the **bus** delivers the rows (ADR-0066 D2–D3).
 
 `am_machine_line` advances the machine by one scanline (227 colour
 clocks; ADR-0040's long/short-*frame* line counts kept — the PAL
@@ -88,6 +90,8 @@ remains is applied, the state is hashed (D5), and the next line starts.
 
 ### D2 — What the bus process publishes, and in what form
 
+> **[Amendment by ADR-0066 (R0518), RATIFIED by Francesco 2026-10-03.]** (b) "with its colour clock and source" → the phase by position (ENGINE / CPU) and the reset kind; `BPL2DAT–BPL6DAT` are received through the six words every `BPL1DAT` entry and landing carries, with no separate entries. (e) `bplcon1/2`, `clxcon`, `spr_data/datb/armed` and the colours leave the hashed bus state (they live only in `am_denise_t`); the record's digest and the post-filter collision mask enter (ADR-0066 D1, D6).
+
 A **line record**, append-only during the line and read-only after the
 barrier: **(a)** per slot that fetched for display, the slot's position
 and the word — the plane-1 landings — each carrying all six `bpl_dat` words `den_load` reads, as the Reference's deferred-load record does — and the sprite loads, the `bpl`/`spr` engines' loads recorded at the clock they happen (R-SK1 fixes the field list); **(b)** every `am_chipset_custom_write` to a register of **ADR-0054 D1's whitelist** (the Denise-visible registers: colours, `BPLCON0–2`, `DIWSTRT/STOP`, `CLXCON`, the sprite position/control/data registers, `BPL1DAT`) **and, beyond it, direct `BPL2DAT–BPL6DAT` writes** — which the Reference need not flush on, because `den_load` reads them only at the `BPL1DAT` trigger, but which a separate Denise must receive — from any of its three writer classes — the CPU,
@@ -111,6 +115,8 @@ and there is one.
 
 ### D4 — The barrier and the merge that remains
 
+> **[Amendment by ADR-0066 (R0518), RATIFIED by Francesco 2026-10-03.]** (b) each bit carries the order key `(serial, hpos, phase)`; the reset window is the last reset the bus process executed up to the boundary, whichever record holds it; the per-line deltas fold into ADR-0066 D4's two accumulators and the boundary's first barrier merges the post-filter mask. (c) for Denise's record a barrier reset is stamped at the boundary's own clock, CPU phase, after the entries the line holds (Paula's output's stamp stays ADR-0067's).
+
 **(a)** Every process publishes its record (D2) and its line-end state.
 **(b)** The merge applies, in this order, at the barrier's step boundary (D1): **Denise's collision bits for line N−1 into `CLXDAT`** at barrier N — the **bits produced in that line** (a per-line delta, never her accumulated register, which would undo a partial clear: `den_collide` ORs), each bit carrying the clock of its last production in the line; **the merge drops a bit whose last production precedes a reset** carried in line N−1's or line N's record (`am_chipset_reset` zeroes `clxdat` on machine reset, on the `RESET` instruction and on the board's /KBRST), so a reset clears pending bits as in the Reference; the surviving bits are ORed into the register under Erratum E1's rule: a `CLXDAT` read the
 bus process performed in line N (a positioned read inside the bus
@@ -118,6 +124,8 @@ process) cleared only the bits it returned, so bits Denise publishes
 afterwards survive to the next read; **the HAL-side models' machine-facing steps** (D1 (5)) against the bus process's live state, in the exporter's order; **the input script's events** due at this point (keyboard, mouse, joystick, disk insert/eject), with the exporter's own predicate. **(c)** §17.3 orders these after the bus process's own line (already in the hardware's internal order) and among themselves as Denise, then the HAL-side models' steps; Denise's bits and the models' steps touch disjoint state — except the board's /KBRST machine reset, which zeroes `CLXDAT`: Denise first, then the reset, is the Reference's order, and a reset executed at the barrier is stamped at the head of the next line's record for Denise and Paula's output — so, that case aside, their mutual order is immaterial and fixed only for the hash. **(d)** The result is the image of this barrier. The merge is a deterministic function of the publications and of the bus process's state at the barrier.
 
 ### D5 — What a process may observe within the line; determinism checked
+
+> **[Amendment by ADR-0066 (R0518), RATIFIED by Francesco 2026-10-03.]** "a debug build asserts no other read" is met structurally for Denise's process: the replay's functions reach only `am_denise_t` and the record (ADR-0066 D6).
 
 §17.3's four: published state; its own writes; closed-form durations;
 the positioned publications of processes scheduled before it (the bus

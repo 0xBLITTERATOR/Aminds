@@ -1,6 +1,6 @@
 # ADR-0037 — Denise, part 1: the playfield serializer, the colour table, and the Display Representation
 
-- **Status:** **RATIFIED by Francesco, 2026-09-03** — his reply
+- **Status:** **RATIFIED by Francesco, 2026-09-03** (**D5 and C3 amended by ADR-0066 (R0518, ratified 2026-10-03)** for the scanline machine — inline note at D5) — his reply
   "Continua", given to the ratification summary that presented this ADR
   as the only pending decision after attempt 4's PASS WITH CONDITIONS
   (read as the ratification his two previous ones took the same form:
@@ -465,6 +465,8 @@ in the odd-numbered or even-numbered bitplanes", whatever the display
 mode).
 
 ### D5 — The Display Representation, and the publication boundary — DECIDED at Gate 2: option (b)
+
+> **[Amendment by ADR-0066 (R0518), RATIFIED by Francesco 2026-10-03.]** For the scanline machine the accessor `am_chipset_display_line` is replaced by the slot of Denise's row ring carrying the record's stamps `(frame, vpos, serial)`; C3's lifetime becomes the duration of the `on_line` call, after which the slot is released. The Frozen Reference keeps the accessor and the one-line-time contract (ADR-0066 D3, Amends).
 
 **What it is.** The machine's Display Representation (Manifest §21.3) is
 the last completed scan line: `den_done_units` entries of 12-bit colour

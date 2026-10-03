@@ -1,5 +1,7 @@
 # R0517 — specification: the line loop, the barrier and its hash
 
+> **Superseded in §1, §2, §3 and §5 by ADR-0066 (R0518, ratified 2026-10-03) and `releases/R0518_Denise_Detached/specs/denise_process.md`**: the hashed and exported line index becomes the bus's line serial, the barrier loop runs over serials, the merge happens at a boundary's first barrier after the row delivery and the wait, and the hash gains the record's digest and the post-filter collision mask. The text below is R0517's as frozen.
+
 Implements ADR-0063 D1 (the loop), D4 (the barrier, with the merge that
 remains empty in this release), D5 (determinism checked), D6 (no events);
 ADR-0064 D3 (the line boundary inside the bus process); ADR-0065 D1–D2
