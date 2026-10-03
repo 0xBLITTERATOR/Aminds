@@ -55,7 +55,7 @@ shape ADR-0069:
   including both CIAs, drive scalars about 41 B, the memory overlay, the
   keyboard model about 61 B, the pointing model about 22 B), the medium's
   identity and `trk[]` (12,784 B). FNV-1a costs 1.27 ns/byte on the host:
-  about 0.9 µs per line without `trk`, about 1.4 % of a host line; `trk` by
+  about 0.9 µs per line without `trk`, about +6 % of R0520's host time (a host line is about 14.4 µs; the earlier "1.4 %" divided by the Amiga's 64 µs line, an error found by blind Gate 2 attempt 1); `trk` by
   value alone would be 16.2 µs per line.
 - **F2 — the `den_*` rule is misscoped.** Since R0518 the prefix matches
   bus-process state (`den_serial`, `den_last_reset_key`, `den_hpos`), not
@@ -97,6 +97,8 @@ shape ADR-0069:
   R-PA1's citation of R0517's document, which names R0521 and not R-PA1.
 
 ## Positions ADR-0069 starts from (Gate 0's reading, to be argued and reviewed)
+
+*(Superseded in part by ADR-0069 as reviewed: position 1's callback became data fields on `am_line_t` (D5); position 5's `timing.frame` became the bus's wrap counter (D6). The ADR governs.)*
 
 1. **Models and publications: a driver hook on `am_line_t`**
    (`on_hash(ctx, &h, first)`), called by `line_barrier` at a fixed position.
@@ -149,7 +151,7 @@ shape ADR-0069:
 |---|---|
 | 0 | **DONE 2026-10-03** — the findings and positions above; R0522 split off for R-0068-BOARD |
 | 1 | **DONE 2026-10-03** — ADR-0069 drafted (`docs/adr/0069-complete-hash-and-exporter-record.md`, revision 1): D1 the group chain with group 0 = R0520's hash; D2 every field and exclusion by name, a coverage check; D3 `trk[]` by its writes; D4 the medium's identity; D5 the driver's fold (models, publications); D6 the field boundary on the bus's field-delivery counter (the Reference exporter's); D7 the k-line fold ratified; D8 AMBAR2 and groups; D9 the grammar and /KBRST in the exporter; D10 checks, tests, acceptance |
-| 2 | blind Gate 2 of ADR-0069 (escalated: `gate-architecture-review`): attempt 1 **FAIL** (1 blocking — the field counter on Denise's row delivery against ADR-0066 D3; 9 conditions, 9 notes — `docs/gate2_blind_review_1.md`), applied as **revision 2** (the bus's wrap predicate, the driver's terms as data, AMBAR2's 32-byte prefix, the coverage check extended, the publication record, /KBRST's placement); attempt 2 running |
+| 2 | blind Gate 2 of ADR-0069 (escalated: `gate-architecture-review`): attempt 1 **FAIL** (1 blocking — the field counter on Denise's row delivery against ADR-0066 D3; 9 conditions, 9 notes — `docs/gate2_blind_review_1.md`), applied as **revision 2** (the bus's wrap predicate, the driver's terms as data, AMBAR2's 32-byte prefix, the coverage check extended, the publication record, /KBRST's placement); attempt 2 **FAIL** (1 blocking — three statements whose citations did not carry them; 5 conditions, 12 notes — `docs/gate2_blind_review_2.md`), applied as **revision 3** (R-SK7's cores remainder carried, five supersessions, the exporter per build, the cost fallback declared, the register); attempt 3 running |
 | 3 | — |
 | 4 | — |
 | 5 | — |
