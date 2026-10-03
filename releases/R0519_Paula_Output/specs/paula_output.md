@@ -1,26 +1,21 @@
-# R0519 — specification: Paula's output (draft against ADR-0067 revision 3)
+# R0519 — specification: Paula's output (draft against ADR-0067 revision 4)
 
 ## 1. Data structures (new machine, `src/machine`)
 
 - **`am_paula_record_t`** — `serial`, `frame`, `vpos` (Denise's record's,
-  ADR-0066 D1), `n`, `replayed_n` (the cursor), `e[16]` of `{hpos:u8, kind:u8 (TAP, RESET), outsample:i8[4],
+  ADR-0066 D1), `n`, `e[16]` of `{hpos:u8, kind:u8 (TAP, RESET), outsample:i8[4],
   vol:u16[4]}`, `digest` (FNV-1a 64 over `n` and each entry by named field),
   `closed`, `reset_only`.
 - **`am_paula_t`** — `aud_flt_bq[2][2][4]`, `aud_flt_op[2][2]` (moved from
   `am_chipset_t`), the sample ring `ring[8]` of `{frame, vpos, serial, hpos,
-  left, right}` with its write index `ring_w`, `samples_produced`. The read
-  index `paula_ring_r` and the sticky `samples_overflow` flag live in
-  `am_bus_t`.
-- `am_bus_t` gains `paula`, a pointer to the Paula record pool used with
-  Denise's (same index), and `am_bus_deliver_samples`; `am_den_closed_t`
-  gains `paula_digest`; `am_bus_den_defer` moves Paula's open record into
-  its pool and `am_bus_den_wait` processes and delivers Paula's records too.
+  left, right}` with its write index `ring_w`, `samples_produced`, the cursor `cursor` (serial, entry index; never in the digest) and the sticky `ring_overflow` flag. The read index `paula_ring_r` lives in `am_bus_t`.
+- `am_bus_t` gains `paula` (a pointer to `am_paula_t`), `paula_recs` (the Paula record pool, the same index as Denise's) and `am_bus_deliver_samples`; `am_machine_t` gains the persistent reset-only digest list (128); `am_den_closed_t`
+  gains `paula_digest`; `am_bus_den_defer(bus, pool, paula_pool, n)` takes Paula's pool and moves Paula's open record into it and `am_bus_den_wait` processes and delivers Paula's records too.
 
 ## 2. The bus process's duties
 
 - `enter_one_cck`: at the cadence clock (after the chipset tick, where the
-  Reference called the stage) append TAP; at hpos 0, close Paula's record
-  with Denise's and open the next; the hpos-0 delivery calls
+  Reference called the stage) append TAP; at hpos 0, close Paula's record with Denise's and open the next, processing it there on the host schedule only; the hpos-0 delivery calls
   `am_bus_deliver_samples` **before** `am_bus_deliver_rows`.
 - `am_bus_den_reset_instr` and `am_bus_den_machine_reset_begin` append
   RESET to Paula's record as well; a machine reset closes it reset-only.
@@ -54,7 +49,7 @@ arithmetic, the sample into the ring; RESET → `aud_flt_*` zeroed, nothing else
 - T4 determinism and the deferred schedule: identical barrier hashes,
   identical samples, identical per-boundary sample counts, and identical
   `am_paula_t` filter state at every barrier.
-- T5 capacity: four `RESET` instructions and a machine reset in one line (9 entries) run; a seventeenth entry is `AM_ERROR_CAPACITY`.
+- T5 capacity: four `RESET` instructions and a machine reset in one line (9 entries, the machine's bound) run; a seventeenth entry, through a test-only append path, is `AM_ERROR_CAPACITY`; a trailing reset-only digest (a machine reset from `on_frame` during `am_machine_line`) is hashed at the next barrier (R-DN7).
 - T6 the sink's attach and detach mid-line: the samples delivered equal the
   Reference's for the same attach and detach points.
 

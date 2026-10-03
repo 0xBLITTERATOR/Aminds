@@ -2,8 +2,7 @@
 
 **OPENED 2026-10-03 at Gate 0**, after R0518's freeze. Manifest v2.1 §17.3
 (Paula's output is a line-granular process); ADR-0063 D1 (4) and D2 (c);
-Roadmap v2.1 §9B *Scanline Skeleton* ("Denise and Paula's output stage
-detached"). Decision 5 of R0516's seven: **ADR-0067, Paula's output**,
+Roadmap v2.1 §9B *Scanline Skeleton* ("The Scanline Skeleton detaches Denise and Paula's output", line 296). Decision 5 of R0516's seven: **ADR-0067, Paula's output**,
 drafted by this release and taken through a blind Gate 2 before Gate 3.
 
 ## What this release does
@@ -62,7 +61,7 @@ drafted by this release and taken through a blind Gate 2 before Gate 3.
 |---|---|
 | 0 | **DONE 2026-10-03** — the findings above |
 | 1 | **DONE 2026-10-03** — ADR-0067 drafted (`docs/adr/0067-paula-output.md`), now at revision 3; `specs/paula_output.md` follows the current revision |
-| 2 | blind Gate 2 of ADR-0067: attempt 1 **FAIL** (1 blocking — the field partition is by step boundary, and Gate 0's citation did not carry its claim; 9 conditions — `docs/gate2_blind_review_1.md`), applied as **revision 2**; attempt 2 **FAIL** (2 blocking — two citations to ADR-0066 that carry only part of their claims; 5 conditions — `docs/gate2_blind_review_2.md`), applied as **revision 3**; attempt 3 pending |
+| 2 | blind Gate 2 of ADR-0067: attempt 1 **FAIL** (1 blocking — the field partition is by step boundary, and Gate 0's citation did not carry its claim; 9 conditions — `docs/gate2_blind_review_1.md`), applied as **revision 2**; attempt 2 **FAIL** (2 blocking — two citations to ADR-0066 that carry only part of their claims; 5 conditions — `docs/gate2_blind_review_2.md`), applied as **revision 3**; attempt 3 **FAIL** (1 blocking — R-PA2 misstated Manifest §36.2; 6 conditions, among them a latent R0518 defect: a trailing reset-only digest discarded, now R-DN7 — `docs/gate2_blind_review_3.md`), applied as **revision 4**; attempt 4 pending |
 | 3 | implementation |
 | 4 | acceptance: ε = 0 on the three titles (the F lines' audio hash and sample counts identical to golden), Oracle PASS, barriers identical across two runs; cost measured solo |
 | 5 | freeze |
