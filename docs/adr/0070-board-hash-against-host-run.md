@@ -1,6 +1,6 @@
 # ADR-0070 — The board's barrier hash against the host run
 
-- **Status:** **PROPOSED** (revision 5, 2026-10-04) — Scanline Skeleton milestone, R0522. Blind Gate 2 attempts 1–4 FAIL, applied here; awaits attempt 5 and Francesco's ratification. **This ADR amends ratified ADR-0068 (D3, D4, D5, D8 check (6), C-0068-Q) and ADR-0069 (D5, Consequences), and supersedes by declaration (Manifest §36.2) R0520's frozen `specs/hal_boundary.md` §2 and §3, as §Amends lists.** Implements Manifest v2.1 §17.8's board clause and ADR-0063 D5's ("The board hashes the same state against the host run of the same build").
+- **Status:** **PROPOSED** (revision 6, 2026-10-04) — Scanline Skeleton milestone, R0522. Blind Gate 2 attempts 1–4 FAIL; **attempt 5 PASS WITH CONDITIONS**, its conditions applied here; awaits Francesco's ratification. **This ADR amends ratified ADR-0068 (D3, D4, D5, D8 check (6), C-0068-Q) and ADR-0069 (D5, Consequences), and supersedes by declaration (Manifest §36.2) R0520's frozen `specs/hal_boundary.md` §2 and §3, as §Amends lists.** Implements Manifest v2.1 §17.8's board clause and ADR-0063 D5's ("The board hashes the same state against the host run of the same build").
 - **Scope:** a diagnostic board image (`src/hal/rpi4/`, CMake option `AMINDS_BOARD_HASH`, OFF by default); the input port's record sink (`src/hal/am_input_port.c`); a shared, host-compilable record unit (`src/hal/am_input_record.c`, `include/aminds/am_input_record.h`); the exporter's script intake (`tools/refexport/`); `oracle` helpers and a comparison tool (`tools/`). The machine (`src/machine`) is unchanged. The bench images' behaviour is unchanged. The Frozen Reference is untouched.
 
 ## Context
@@ -20,7 +20,7 @@ Eight facts fix this ADR's shape (R0522 Gate 0,
    stays out of the published state unless a release proves its result
    identical on host and board".
 2. **The UART is one PL011 at 115,200 baud**, about 11,520 B/s each way: TX is
-   the console, RX the RP2040 link. A per-line barrier stream (24 B × about 15,625 lines/s) is 32 times the link; a per-field fold line of about 80 B is about 4.0 KB/s. When
+   the console, RX the RP2040 link. A per-line barrier stream (24 B × about 15,625 lines/s) is 32 times the link; a per-field fold line of about 88 B is about 4.4 KB/s. When
    the TX ring is full, a print drains synchronously and calls the wait hook
    (`uart0.c:190-198`), which runs the input decode.
 3. **The board steps like the host schedule**: `am_machine_step` with the line
@@ -46,10 +46,9 @@ Eight facts fix this ADR's shape (R0522 Gate 0,
 
 ## Decision
 
-### D1 — The first comparison: keyboard, mouse, joystick and /KBRST; no disk swap
+### D1 — The first comparison: keyboard, joystick and /KBRST; no disk swap, no mouse
 
-The hash image refuses the disk-swap gesture and prints that it did, from `ks_field` after `am_disk_select_take`, outside the port's boundary. The
-power-on disk is the only medium. Disk swaps — their media's provenance, the
+The hash image refuses the disk-swap gesture and prints that it did, from `ks_field` after `am_disk_select_take`, outside the port's boundary. The power-on disk is the only medium. The image records mouse events like any other, but the first sitting does not compare them (D7, R-0070-MOUSE). Disk swaps — their media's provenance, the
 place of the board's disk change against /KBRST, which ADR-0069 D5 handed to
 R0522 to decide, and R-0069-M2 — are carried as R-0070-SWAP. Neither §17.8 nor
 ADR-0063 D5 requires every input kind in one comparison.
@@ -66,7 +65,7 @@ With `AMINDS_BOARD_HASH=ON` (image name `r0522-hash`; the banner carries `board-
   rebases the watch;
 - `guest.c` captures the boundary's key — the watch's field count and
   `timing.vpos` — at boundary entry and exposes it, and the line's driver
-  terms, through `guest.h` accessors (`guest_boundary_key`, `guest_line_terms`): the HAL code in `main.c` and `kbd_input.c` reads no `am_bus_t` field (§14.2); `guest.c` reads the field count from `am_line_watch_t.fields`, the watch's documented copy of `bus.fields_closed` (`am_machine.h:536-540`), the sanctioned channel, so the machine gains no API (a FIELD-flag counter would miss a step that crosses two wraps);
+  terms, through `guest.h` accessors (`guest_boundary_key`, `guest_line_terms`): the HAL code in `main.c` and `kbd_input.c` reads no `am_bus_t` field (§14.2); `guest.c` reads the field count from `am_line_watch_t.fields`, the copy of `bus.fields_closed` the header documents (`am_machine.h:553-556`); the header says the HAL must not read the bus fields directly, and no ADR yet sanctions reading the watch's members, so this is **this ADR's reading of §14.2** (Decision (b)): reading the documented copy is not bypassing the layer, and a FIELD-flag counter would miss a step that crosses two wraps; the machine gains no API;
 - `main.c`'s callbacks set `model_hash` **immediately after `am_input_port_boundary` returns** (after /KBRST, before any further print or model call), from `am_pointing_model_hash(ptr, am_kbd_model_hash(kbd, FNV basis))` — the only write of `model_hash`; the record sink (D3), whose home is `kbd_input.c`, installed after `kbd_input_init` (which clears the port's callbacks, `am_input_port.c:29`), is the only writer of `pub_digest`/`pub_count`;
 - a failing `am_machine_line_barriers` takes the halt path (`guest_request_halt`, ADR-0068 D3's mechanism), and every halt path drains the RAM buffer into the UART before it stops;
 - the attach goes between the two calls that `guest.c:785-788` evaluates in one `if` expression, which Gate 3 splits;
@@ -106,7 +105,7 @@ The kind codes are numerically equal to the exporter's `RX_EV_*`, pinned by a st
 - **`[BK] <field>:<line>`**, emitted by `guest.c` at key capture **whenever a boundary's key does not follow the previous one in the exporter's sense**: the key is less than or equal to the previous key (a rewind within a field — after a /KBRST at a boundary with `timing.vpos` above 0, and in ADR-0069's case (a), where the beam wraps without a field being counted), or the field count has advanced by more than 1 since the previous boundary (a step that crossed two wraps, where the exporter's `s->field` advances by 1, fact 5). Either would make the script's keys ambiguous (the exporter refuses an out-of-order script, `refexport.c:333`, and keys a two-wrap step's later events one field late). The first boundary's previous key is (0, 0). The tool compares only the fields before the first `[BK]`, with D6's script rule (R-0070-KV). `[BK]` is not part of the script and not part of `pub_digest`.
 - **`[BM] medium_id=<16 hex> insert_us=<n>`** after the power-on insert:
   ADR-0069's delegated measurement of the insert-time identity on the Pi.
-- **Bandwidth, stated**: the `[BH]` and status lines are about 4.1 KB/s; a `[BI]` line is about 26 B, so a moving mouse (about 375 events/s) adds about 9.75 KB/s — about 120 % of the link with the rest — and a saturated input burst exceeds it several times. The recommended sitting uses keyboard and joystick (D7).
+- **Bandwidth, stated**: the `[BH]` and status lines are about 4.5 KB/s; a `[BI]` line is about 26 B, so a moving mouse (about 375 events/s) adds about 9.75 KB/s — about 124 % of the link with the rest — and a saturated input burst exceeds it several times. The recommended sitting uses keyboard and joystick (D7).
 - **The buffer**: 512 KiB in `main.c`, filled by the sink and the `[BH]`/`[BK]`
   lines, emptied by `ks_drain` into the TX ring **one whole line at a time, and
   only when the whole line fits** in the ring, so a direct print (the status
@@ -116,17 +115,15 @@ The kind codes are numerically equal to the exporter's `RX_EV_*`, pinned by a st
   ring, while the buffer's fill exceeds its capacity minus W = 256 KiB. Each
   iteration of that wait calls the wait hook (`hal_wait_cb`), so the audio producer runs in it, as ADR-0056 D7 has every wait call it (`0056:443-446`; ADR-0059 D3.2 the precedent), and a wait of at least one field (`AM_KS_FIELD_US`) re-anchors the governor (`gov_prime`; the one-field threshold is ADR-0059 A3.2(4), `0059:1484-1491`). W is a sizing, not a proven bound:
   decodes outside `ks_drain` (the write-through's and the governor's waits)
-  can refill the queue between two drains. **If the sink finds the buffer's free space below a reserve of 64 KiB**, it drops the `[BI]` line, still counts it in the field's `bi_count` and `<drops>` (so the digest cannot match and the tool reports the capture damaged, not a divergence), and counts the drop on the status line (`bh_drops=`); the record is still folded into `pub_digest`. The reserve is kept for `[BH]` and `[BK]` lines, which are never dropped; should the reserve itself fill, the capture is declared damaged from that point. The board
+  can refill the queue between two drains. **If the sink finds the buffer's free space below a reserve of 64 KiB**, it drops the `[BI]` line, still counts it in the field's `bi_count` and `<drops>` (so the digest cannot match and the tool reports the capture damaged, not a divergence), and counts the drop on the status line (`bh_drops=`); the record is still folded into `pub_digest`. The reserve is kept for `[BH]` and `[BK]` lines, which are never dropped, and it cannot fill: `ks_drain` runs every `DRAIN_EVERY` = 32 steps and leaves the fill at or below capacity − W; between two drains at most 32 boundaries add `[BH]`/`[BK]` lines — at most one `[BK]` and a few `[BH]` lines each, even for a nasty blit spanning several fields — about 16 KB, well under 64 KiB. `<bk_count>` therefore counts every `[BK]` line generated, all of which are written. The board
   loses real time in the waits, counted on the status line (`bh_waits=`,
   `bh_max=`) besides `tx_stalls`, and the longer stops can make the input port
   refuse events in this image (C-0068-Q's premise assumed SD operations were
-  the only long stops) — observation changing execution, which Manifest
-  §15.7 forbids for the machine and which R-0070-TX discloses for this
-  diagnostic image's input path.
+  the only long stops) — observation changing execution: this ADR reads Manifest §15.7 as binding the machine, whose determinism the hash image does not touch, and discloses the input path's refusals in R-0070-TX (Decision (f)).
 
 ### D5 — The exporter reads a script of any length
 
-In both builds the script is read into a list that grows as needed (each event about 280 B with its path field, about 190 MB for a 30-minute session with a moving mouse); a malformed line stays an error; the silent 4,096 cap is gone. The Reference build's parser changes again (a decision, §Decisions). Nothing else in the exporter changes: the event key stays `s->field`, which equals the board's field count up to the first step that crosses two field wraps, where D4's `[BK]` stops the comparison (fact 5).
+In both builds the script is read into a list that grows as needed (each event about 280 B with its path field, about 190 MB for a 30-minute session with a moving mouse); a malformed line stays an error; the silent 4,096 cap is gone. The Reference build's parser changes again (a decision, §Decisions). Nothing else in the exporter's loop or event key changes (D3 moves its fold into the shared unit, D6 adds `--version`): the event key stays `s->field`, which equals the board's field count up to the first step that crosses two field wraps, where D4's `[BK]` stops the comparison (fact 5).
 
 ### D6 — The host comparison
 
@@ -148,7 +145,7 @@ In both builds the script is read into a list that grows as needed (each event a
 
 One sitting:
 
-1. **The stated cost, at an identical workload**: this commit's bench image (option OFF) and `r0522-hash`, each from power-on to the title screen with no input, the same disk; read over the disk-load window (machine time `t=` 10–20 s, where the bench image runs below 100 %: `releases/R0472_Joystick_Delivery_Path/docs/gate4_sitting2.md:36`); both runs boot the same card image, and if the first run's boot writes to it the two workloads differ — the hash image's `[BM]` records the identity it booted, `ratio`, the lead and FIFO counters, `tx_stalls`, `bh_waits`. §17.8 asks for the cost to be stated; it is a measurement, not a pass condition, and it is stated **with R0460's standing image-level variance of 6.3 %** (`PLATFORM_OUTPUT_MILESTONE_STATE.md:70-76`; ADR-0057, `0057:91`), which is of the same size as the expected cost, since the two images differ in layout.
+1. **The stated cost, at an identical workload**: this commit's bench image (option OFF) and `r0522-hash`, each from power-on to the title screen with no input, the same disk; read over the disk-load window (machine time `t=` 10–20 s, where the bench image runs below 100 %: `releases/R0472_Joystick_Delivery_Path/docs/gate4_sitting2.md:36`); both runs boot the same card image, and both must show `gen=0` on their status lines (no write to the disk, `guest.c:1057-1059`), so the two workloads are identical; `ratio`, the lead and FIFO counters, `tx_stalls`, `bh_waits`. §17.8 asks for the cost to be stated; it is a measurement, not a pass condition, and it is stated **with R0460's standing image-level variance of 6.3 %** (`PLATFORM_OUTPUT_MILESTONE_STATE.md:70-76`; ADR-0057, `0057:91`), which is of the same size as the expected cost, since the two images differ in layout.
 2. **The card's image to the host, after the cost runs** (a boot can write to the disk), unless the host already has identical bytes (`oracle fnv` against `[BM]`).
 3. **The comparison**: on `r0522-hash`, play with keyboard and joystick; one Ctrl-Amiga-Amiga; the capture to the tool. The mouse is not compared in this sitting (its event rate exceeds the link, D4).
 
@@ -166,7 +163,7 @@ gesture — is a later sitting's (R-0070-LOC).
   points, at the pop loop and the recovery, and nowhere for the tick, the hook
   or the resets; the sink prints nothing; the swap gesture refused; with the option OFF, no line attach, barriers call, buffer or `[B*]` emission in the image; `AM_KS_FIELD_US == RX_FIELD_US`; the
   models initialised at the same point on both sides (after the insert, before
-  the first step); no `float` or `double` in `src/machine` outside comments (§17.8's floating-point premise holds today).
+  the first step); no `float` or `double` in `src/machine` or in `src/hal/am_input_record.c` (group 7's fold) outside comments (§17.8's floating-point premise holds today).
 - **Tests** (`releases/R0522_Board_Hash/tests/host/`): **T1** the sink: one record
   per entry-point call, pops and recovery events in order, results included,
   nothing for the tick, hook or resets; **T2** the `[BH]` fold equal between the
@@ -180,7 +177,7 @@ gesture — is a later sitting's (R-0070-LOC).
   script of more than 4,096 events replayed; **T5** the `[BI]` formatter round
   trip: every kind over its full argument range (signed dx/dy −128..127, hex
   key codes) parses back through `rx_parse_event` to the same event; **T6** a damaged capture (a `[BI]` line dropped, a `[BH]` line garbled, a status line interleaved) reported as damaged, not divergent, and buffered lines never split by direct prints; **T7** the publication fold: (a) the shared unit's fold against an independent re-implementation of R0521's layout over every kind, insert, eject and a refused result included, the result field 0 for true or `void` and 1 for false; (b) before the fold moves, the sha256 of the AMBAR2 file the frozen R0521 exporter writes for a fixed script covering all eleven kinds is recorded, and after the move the file is byte-identical.
-- **Gate 4**: T1–T7; R0517–R0521's frozen suites, R0508's `test_refexport`, the `RX_FAULT` builds and the Oracle's broken-build tests, and the golden reproduction unchanged in result (ADR-0069 D9's guard for the instrument); T7's byte identity; the board-side guards whose text D2 and D4 touch (`check_uart_overrun.sh`, `check_input_integration.sh`, `check_kbd_reset.sh`, `check_input_boundary.sh`) passing on the source with both branches of the option present (source-level guards do not evaluate `#if`; check (3)'s single-`on_field` rule holds); `verify`; both images build; then Francesco's sitting. **Gate 3 runs escalated** (`gate-new-mechanism-implementation`), as ADR-0068 D8 and ADR-0069 D10 did.
+- **Gate 4**: T1–T7; R0517–R0521's frozen suites, R0508's `test_refexport`, the `RX_FAULT` builds and the Oracle's broken-build tests, and the golden reproduction unchanged in result (ADR-0069 D9's guard for the instrument); T7's byte identity; the board-side guards whose text D2 and D4 touch (`check_uart_overrun.sh`, `check_input_integration.sh`, `check_kbd_reset.sh`, `check_input_boundary.sh`, `check_pointing_integration.sh`, and `tools/check_r0463_line_spelling.sh`, whose exact string literals D1's refusal print and `[BM]`'s fields must not spell) passing on the source with both branches of the option present (source-level guards do not evaluate `#if`; check (3)'s single-`on_field` rule holds); `verify`; both images build; then Francesco's sitting. **Gate 3 runs escalated** (`gate-new-mechanism-implementation`), as ADR-0068 D8 and ADR-0069 D10 did.
 
 ## Alternatives considered
 
@@ -232,14 +229,13 @@ gesture — is a later sitting's (R-0070-LOC).
      swaps need each inserted medium's bytes on the host and touch R-0069-M2;
      a moving mouse produces more text than the UART carries. Keyboard,
      joystick and Ctrl-Amiga-Amiga are compared.
-   - **(b) The input port, a ratified HAL unit (ADR-0068), gains a record sink
-     (D3)**: the comparison needs what the models received, results included,
-     and only the port knows it; NULL, it changes nothing.
+      - **(b) The input port, a ratified HAL unit (ADR-0068), gains a record sink (D3)**: the comparison needs what the models received, results included, and only the port knows it; NULL, it changes nothing. With it, **`guest.c` reads the watch's documented field count** (D2), this ADR's reading of §14.2.
    - **(c) The input is recorded as text script lines (D4)**: they are the
      replay script as they stand and readable in a capture; a binary record
      would carry a mouse but needs its own decoder.
       - **(d) A key that rewinds within a field, or a step that crosses two field wraps, stops the comparison there (D4's `[BK]`)**, rather than being resolved: rare (/KBRST on a multi-line step, case (a), a nasty blit holding the bus for a whole field), and resolving it needs a different script key.
-      - **(e) The Reference build's script parser changes (D5)**: both builds share one parser (ADR-0069 D9), so lifting the 4,096-event cap changes both; the golden reproduction, the `RX_FAULT` builds and the Oracle's broken-build tests guard it.
+         - **(e) The Reference build's script parser changes (D5)**: both builds share one parser (ADR-0069 D9), so lifting the 4,096-event cap changes both; the golden reproduction, the `RX_FAULT` builds and the Oracle's broken-build tests guard it.
+   - **(f) §15.7 read as binding the machine (D4)**: the hash image's waits can make the input port refuse events; the machine's determinism is untouched, and the refusals are disclosed (R-0070-TX).
 
 ## Register
 
@@ -250,6 +246,6 @@ gesture — is a later sitting's (R-0070-LOC).
 - **R-0070-LOC** localising a divergence inside a field. Owner: the Scanline
   Skeleton milestone, successor *Independent Components*. Trigger: a sitting
   whose comparison names a field.
-- **R-0070-KV** a key that rewinds within a field (/KBRST on a multi-line step, case (a)), or a step that crosses two field wraps, stops the comparison (D4's `[BK]`). Owner: the milestone, successor *Independent Components*. Trigger: a capture with a `[BK]` line before 3,000 fields.
+- **R-0070-KV** a key that rewinds within a field (/KBRST on a multi-line step, case (a)), or a step that crosses two field wraps, stops the comparison (D4's `[BK]`). Owner: the milestone, successor *Independent Components*. Trigger: a capture with a `[BK]` line before 3,000 fields. A cheap remedy for the two-wrap half: the machine states stay equal there (one tick per step on both sides), so if `[BK]` carried the field jump the tool could re-key the later `[BI]` lines instead of stopping.
 - **R-0070-MOUSE** the mouse is not compared on the board (D7: its event rate exceeds the link as text). Owner: the milestone, successor *Independent Components*. Trigger: the first board comparison of a mouse-driven title (Workbench 1.3), or a sitting whose question needs the mouse. Remedy: the binary `[BI]` encoding of the Alternatives, or a sitting with rate-limited mouse use.
 - **R-0070-TX** the hash image's UART stalls and buffer waits, and the input refusals they can cause. Owner: the milestone, successor *Independent Components*. Trigger: in a compared window, `in_refused` above 0, `bh_waits` or `bh_drops` above 0, or `bh_max` of at least one field (19,967 µs).
