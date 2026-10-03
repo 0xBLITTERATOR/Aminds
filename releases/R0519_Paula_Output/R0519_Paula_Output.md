@@ -37,19 +37,19 @@ drafted by this release and taken through a blind Gate 2 before Gate 3.
   times per 227-clock line (`am_bus.c`, `enter_one_cck`). `cck` rewinds at a
   machine reset, so the cadence restarts with it, exactly as in the
   Reference.
-- **The field partition is unchanged on the host schedule.** Per clock the
-  bus runs, in order: the timing tick, the hpos-0 record close and open, the
-  chipset tick, the drive, the hpos-0 row delivery (`on_line`, then
-  `on_frame` at the wrap), then the audio tap. A tap at hpos 0 of a field's
-  first line therefore follows `on_frame` in the Reference. If Paula's line
-  N is computed at line N's close and its samples are delivered at the
-  hpos-0 hook **before** the row delivery, every sample reaches the
-  exporter's field partition (`tools/refexport/refexport.c`: `on_frame`
-  closes a field) on the same side as in the Reference. On a core schedule
-  the stamps decide instead (ADR-0069, R-SK7).
-- **The sink interface is unchanged on the host** (`am_audio_sink.h`,
-  `on_sample(ctx, left, right)`). The samples carry the record's stamps
-  inside the process; the HAL boundary is not touched by this release.
+- **The golden field partition is by step boundary** (corrected after
+  blind Gate 2 attempt 1, whose finding 1 showed the first reading wrong
+  and its citation not carrying the claim). The exporter's `on_frame` only
+  sets a flag (`tools/refexport/refexport.c:145`); the F line is written and
+  the audio hash and count reset after `am_machine_step` or
+  `am_machine_line` returns (`refexport.c:313–336`). Every sample delivered
+  during the step containing the wrap belongs to the closing field, taps
+  after the wrap clock included. Paula's samples must therefore all be
+  produced and delivered by the end of the step that executed their taps:
+  ADR-0067 revision 2 processes the open record's prefix at every barrier.
+- **The sink's interface is unchanged** (`am_audio_sink.h`,
+  `on_sample(ctx, left, right)`), but its call site and timing move, which
+  amends ADR-0046 D2 and D6/C7 (ADR-0067 §Amends).
 - **Shared code**: Paula's record can share Denise's serial, close and open
   points, and reset appends (ADR-0066 D1, D5), since both are line records
   of the same bus process.
@@ -60,7 +60,7 @@ drafted by this release and taken through a blind Gate 2 before Gate 3.
 |---|---|
 | 0 | **DONE 2026-10-03** — the findings above |
 | 1 | **DONE 2026-10-03** — ADR-0067 revision 1 drafted (`docs/adr/0067-paula-output.md`); `specs/paula_output.md` drafted against it |
-| 2 | blind Gate 2 of ADR-0067 — pending |
+| 2 | blind Gate 2 of ADR-0067: attempt 1 **FAIL** (1 blocking — the field partition is by step boundary, and Gate 0's citation did not carry its claim; 9 conditions — `docs/gate2_blind_review_1.md`), applied as **revision 2**; attempt 2 pending |
 | 3 | implementation |
 | 4 | acceptance: ε = 0 on the three titles (the F lines' audio hash and sample counts identical to golden), Oracle PASS, barriers identical across two runs; cost measured solo |
 | 5 | freeze |
