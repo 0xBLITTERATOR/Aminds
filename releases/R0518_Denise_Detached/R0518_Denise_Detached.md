@@ -56,9 +56,9 @@ barrier N+1, with and without a reset between); cost measured solo.
 
 | gate | state |
 |---|---|
-| 0 | **OPEN 2026-10-03** — the readers' list and the record's fields |
-| 1 | `specs/denise_process.md`; **ADR-0066** drafted |
-| 2 | blind Gate 2 of ADR-0066 (new architecture: escalated, as R0516's were); Francesco's ratification |
+| 0 | **DONE 2026-10-03** — the readers' list (ADR-0066 Context: inputs, own state, writers — from `am_chipset.c` 7600–9700 and ADR-0054 D1), the record's fields (D1), the one-line delivery (D3), the hash change (D6) |
+| 1 | **ADR-0066 drafted 2026-10-03** (`docs/adr/0066-denise-process.md`, revision 1); `specs/denise_process.md` after its Gate 2 |
+| 2 | blind Gate 2 of ADR-0066 — **attempt 1 running** (escalated, new architecture); then Francesco's ratification |
 | 3 | implementation |
 | 4 | acceptance above |
 | 5 | freeze |
