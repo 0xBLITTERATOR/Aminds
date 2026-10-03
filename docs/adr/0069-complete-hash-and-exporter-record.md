@@ -1,6 +1,6 @@
 # ADR-0069 — The complete barrier hash and the exporter's record
 
-- **Status:** **PROPOSED** (revision 3, 2026-10-03) — Scanline Skeleton milestone, R0521, decision 7 of R0516's seven. Blind Gate 2 attempts 1 and 2 FAIL, applied here; awaits attempt 3 and Francesco's ratification. **This ADR amends ratified ADR-0063 (D1's opening paragraph, D2 (e), D5 and its ADR-0068 inline note), ADR-0066 (D1, D3, D6), ADR-0068 (D2, D4, D5, D6, D7) and supersedes or extends, by declaration (Manifest §36.2), clauses of the frozen specifications of R0508 (`export_format.md`, the input script), R0517 (`line_loop.md` §3, §5), R0518 (`denise_process.md` §5) and R0520 (`hal_boundary.md` §1.5), as §Amends lists.** Implements ADR-0063 D2 (e) and D5 on the host, and ADR-0066 D3's field boundary ("the bus process's beam wrap").
+- **Status:** **PROPOSED** (revision 4, 2026-10-03) — Scanline Skeleton milestone, R0521, decision 7 of R0516's seven. Blind Gate 2 attempts 1–3 FAIL, applied here; awaits attempt 4 and Francesco's ratification. **This ADR amends ratified ADR-0061 (D3.1, D3.2, D6, D7.1(b)), ADR-0063 (D1's opening paragraph, D2 (e), D5 and its ADR-0068 inline note), ADR-0066 (D1, D3, D6), ADR-0068 (D2, D4, D5, D6, D7) and supersedes or extends, by declaration (Manifest §36.2), clauses of the frozen specifications of R0508 (`export_format.md`, the input script), R0517 (`line_loop.md` §3, §4, §5, §7), R0518 (`denise_process.md` §5) and R0520 (`hal_boundary.md` §1.5, §4), as §Amends lists.** Implements ADR-0063 D2 (e) and D5 on the host, and ADR-0066 D3's field boundary ("the bus process's beam wrap").
 - **Scope:** the barrier hash (`src/machine/am_machine.c`), the models' field-by-name hashing (`src/machine/am_kbd_model.c`, `am_pointing_model.c`), the drive's track-write tap and the medium's identity (`src/machine/am_drive.c`), the bus's field counter (`src/machine/am_bus.c`), the exporter's record and script grammar (`tools/refexport/`), `oracle barriers` (`tools/oracle/`). **The board's barrier hash and its comparison with the host run are not here**: once this ADR is ratified they are R0522's (R-0068-BOARD), on this hash. The Frozen Reference is untouched.
 
 ## Context
@@ -20,9 +20,9 @@ Ten facts fix this ADR's shape (R0521 Gate 0,
    `am_drive_t.trk[]`, 12,784 bytes.
 3. **FNV-1a costs 1.27 ns per byte on the host.** A host line costs about
    12.8 µs on the Reference (*State of the Art*: 51.0 s for 3,993,600 lines,
-   golden profile) and about 14.4 µs on R0520 (Capricorn One, 57.7 s for
+   golden profile) and about 15.4 µs on R0520 (Capricorn One, 57.7 s for
    3,744,735 lines), so the fields of fact 2 without `trk` (about 0.9 µs before
-   call overhead) are about **+6 %** of R0520's host time. R0517's whole line
+   call overhead) are about **+6 %** (5.8 %) of R0520's host time. R0517's whole line
    loop (taps, loop and hash together) measured +2.3 % (R0517 release
    document). `trk` by value would be 16.2 µs a line.
 4. **D2 (e)'s `den_*` exclusion is misscoped.** Since R0518 it matches
@@ -43,7 +43,7 @@ Ten facts fix this ADR's shape (R0521 Gate 0,
    D3 (ratified) first gives the predicate — "the bus recognises from the
    record: a `RESET_INSTR` entry at `hpos` 226" — and then the boundary:
    "`on_frame` is the **bus process's beam wrap** ... the HAL-side models'
-   per-field steps always close on the wrap" (`0066:104-108`); ADR-0063 R-SK7:
+   per-field steps always close on the wrap" (`0066:104-109`); ADR-0063 R-SK7:
    "keyed on the bus process's beam wrap, not on Denise's late `on_frame`".
    Today the exporter's tick follows `on_frame`, raised from the row delivery
    (`am_bus.c:1344-1357`), and the board's watch follows `timing.frame`
@@ -52,8 +52,10 @@ Ten facts fix this ADR's shape (R0521 Gate 0,
 9. **The record is AMBAR1**: an 8-byte magic and 24-byte records in native
    byte order (`refexport.c:147-155`); `oracle barriers` names the first
    differing barrier, never a field (`oracle_main.c:8-23`). Frozen tests check
-   the file by `(size − 8) % 24` (R0520 `test_hal_boundary.c:301`; R0517/R0518
-   compare whole files of one build).
+   the file by `(size − 8) % 24` (R0520 `test_hal_boundary.c:301`) and count
+   records within bounds (R0517 `test_line_loop.c:123`, R0518
+   `test_line_loop_serial.c:135`: 40 fields give 12,480 barriers against an
+   upper limit of 12,521, so one header record more still passes).
 10. **The grammar has eight event kinds** (`refexport.h:21-22`): no keyboard
     reset or STATUS, no DEV_STATUS, nothing performing /KBRST; `F:L disk
     eject` is rejected (`refexport.c:185, 194`).
@@ -72,7 +74,7 @@ fields, from the offset basis:
 | 1 | `am_timing_t`'s remaining fields; `am_bus_t`'s value fields (D2) |
 | 2 | `am_cpu_t`'s remaining fields |
 | 3 | `am_chipset_t`'s remaining value fields, CIAs excluded (D2) |
-| 4 | `cia_a`, then `cia_b`, every field of `am_cia_t` and its timers |
+| 4 | `cia_a`, then `cia_b`: `am_cia_t`'s fields and its timers', except `initialized` (D2) |
 | 5 | the drive's remaining scalars, the medium's presence and identity (D4) and the track-write stream (D3) |
 | 6 | the memory overlay |
 | 7 | the driver's terms (D5): the models' hash and the publication digest |
@@ -97,7 +99,9 @@ explicit list.** Excluded, with the reason:
   machine state on every schedule.
 - **`am_chipset_t`**: `den_rec` (pointer); `clx_merged` (hashed in group 0 as
   the mask); `den_record_overflow` (zero at every successful barrier);
-  `den_hpos`, `den_tick_phase` (record bookkeeping); `initialized`.
+  `den_hpos` (reaches the hash through the entry stamps of the record digest,
+  `am_chipset.c:34-44`), `den_tick_phase` (0 outside `am_chipset_tick`);
+  `initialized`.
 - **`am_cpu_t`, `am_timing_t`, `am_cia_t`**: `initialized`; `am_timing_t.standard`
   (constant; the new machine refuses NTSC, ADR-0066 D1).
 - **`am_drive_t`**: `trk[]` (by its writes, D3); `medium` (pointer; replaced by
@@ -110,8 +114,12 @@ explicit list.** Excluded, with the reason:
   `initialized`, `profile`; `am_denise_t` whole (ADR-0066 D6); `am_paula_t`
   whole (ADR-0067 D4).
 - **The models**: the host pointer each holds (`cia`, `chipset`).
+- **`am_disk_medium_t`** (the caller's): its `bytes` reach the hash through
+  the identity and the decoded-write stream (D4); its `generation`, which the
+  machine increments on a decode (`am_drive.c:448`), is the caller's
+  write-back mark (ADR-0061 D6) and is excluded.
 
-**Hashed**: every other member of `am_timing_t`, `am_bus_t` (among them
+`fields_closed` is a `uint64_t`. **Hashed**: every other member of `am_timing_t`, `am_bus_t` (among them
 `den_serial` and `den_last_reset_key`, which the merge filters on), `am_cpu_t`
 (with its nested `am_cpu_instruction_timing_t`), `am_chipset_t`, `am_cia_t`
 (with its `am_cia_timer_t`s), `am_drive_t`, `am_memory_t`'s `overlay`, and the
@@ -143,23 +151,36 @@ bit (`medium != NULL`) and the identity, so no identity value is reserved as a
 marker; `am_drive_eject` zeroes `medium_id`, and `am_drive_reset` keeps it
 (the medium stays inserted across a machine reset, ADR-0061). The medium's
 later changes reach the hash through the decoded-write stream (group 0); this
-rests on ADR-0063 D3's rule that while a medium is inserted only the drive
-writes its bytes. No SHA-256 enters the machine.
+rests on ADR-0061 D6's exclusive-writer rule ("Between insert and eject only
+the decoder writes `bytes`", `0061:609-611`; D1.4), with ADR-0063 D3 for the
+medium's ownership by the bus process. One driver breaks that rule today: the
+exporter's script insert loads into the inserted medium's buffer before
+ejecting it, and a failed load overwrites it without an eject, an insert or a
+decode (R-0069-M2, pre-existing, not corrected here). No SHA-256 enters the
+machine.
 
 ### D5 — The driver's terms: data, not a callback
 
-`am_line_t` gains two fields that the driver sets **between
-`am_machine_line_advance` and `am_machine_line_barriers`**:
+`am_line_t` gains these fields (the driver writes the first three **between
+`am_machine_line_advance` and `am_machine_line_barriers`**; the machine
+writes the last):
 
 - `model_hash` (`uint64_t`): the models' state, hashed into group 7 at
   **every** barrier of the boundary;
 - `pub_digest` (`uint64_t`) and `pub_count` (`uint32_t`): the publications,
-  hashed into group 7 at the **first** barrier only and then cleared by the
-  machine.
+  hashed into group 7 at the **first** barrier of a call. They follow the
+  write stream's pattern (`am_machine.c:938, 1014`): `am_line_attach`
+  initialises them to (FNV-1a offset basis, 0); the driver **folds** each
+  applied entry into them; the machine resets them to (basis, 0) only when it
+  hashes them. A barriers call that pops only reset-only records hashes
+  nothing and resets nothing, so no entry is lost. The empty value is (basis,
+  0) for every driver.
+- `group_hash[8]` (`uint64_t`): written by `line_barrier` before it calls
+  `on_barrier`, so the exporter can record D8's group hashes; `on_barrier`'s
+  signature is unchanged.
 
 No driver callback contributes to the hash (ADR-0068 D2's "no callback into
-the driver" stands; `on_barrier` only reports the finished hash). A driver that sets neither leaves group 7 with the zero
-values.
+the driver" stands; `on_barrier` only reports the finished hash).
 
 - **The models' state** is hashed by `am_kbd_model_hash(const am_kbd_model_t *,
   uint64_t h)` and `am_pointing_model_hash(const am_pointing_model_t *,
@@ -176,14 +197,14 @@ values.
   return value (applied or refused). A disk insert is recorded by the new
   medium's `medium_id`, never by its path; a refused or failed insert by its
   kind and the result, with no identity; an eject by its kind. SKIPPED-late
-  events are not applied and not recorded. The digest starts at FNV-1a's
-  offset basis, accumulates every entry since the last barriers call, and is
-  FNV-1a over the entries, each field at a fixed width; events applied before
+  events are not applied and not recorded. Each entry is folded into
+  `pub_digest` with FNV-1a, each field at a fixed width; events applied before
   the first advance fold into the first barrier with that boundary's own.
   This is the common record for R0522's board path, where the popped events
   (recovery events included) are folded the same way.
-- **The exporter** computes `model_hash` and `pub_digest` from its two models
-  and its applied script events before each barriers call.
+- **The exporter** sets `model_hash` from its two models before each barriers
+  call, and folds each script event it applies into `pub_digest` and
+  `pub_count` as it applies it.
 
 ### D6 — The field boundary is the bus's beam wrap (ADR-0066 D3)
 
@@ -198,7 +219,12 @@ where `reset_at_226` was written and never read), so it holds on every
 schedule and with or without a line attached or a display sink.
 
 - **`am_line_watch_step`'s FIELD flag keys on `fields_closed`**, not on
-  `timing.frame` (amending ADR-0068 D5).
+  `timing.frame` (amending ADR-0068 D5); the watch's `frame` member becomes
+  `fields` (`uint64_t`).
+- **Case (a)**, used below: a `RESET` instruction whose last grant falls at
+  `hpos` 226 of a field's last line, so the closing record contains a
+  `RESET_INSTR` entry at 226 and the Reference delivers no row and raises no
+  `on_frame` for it.
 - **The exporter, per build.** The F line and `s->field` follow `on_frame`
   in both builds (the golden format). The keyboard tick, the pointing hook and
   D9's field-close flag follow, in the new-machine build (`RX_NEW_MACHINE`),
@@ -222,7 +248,7 @@ schedule and with or without a line attached or a display sink.
   questions; they are carried as **R-SK7-CORES**, owner *Components on Cores*,
   and ADR-0066 D3's cores clause is listed in §Amends as deferred there.
 - **AMBAR's `(frame, vpos)` is the closed record's opening stamp**
-  (`am_machine.c:1019`), as written since R0518 (ADR-0066 D6; at R0517's
+  (passed by the call at `am_machine.c:1018`), as written since R0518 (ADR-0066 D6; at R0517's
   freeze the code passed the beam at the boundary, as R0517's spec §5 says);
   R0517's `line_loop.md` §5 is superseded by declaration.
 
@@ -253,7 +279,8 @@ reopening trigger.
 - **`--barrier-groups`** selects the 88-byte records (diagnostic; about 350 MB
   for a full title).
 - **`oracle barriers`** reads AMBAR1 and AMBAR2 and refuses a mixed pair, and
-  refuses two AMBAR2 files whose record sizes differ; with groups on both
+  refuses two AMBAR2 files whose version, group count or record size differ;
+  with groups on both
   sides it names the first group that differs.
   **`oracle barriers --project-group0 IN OUT`** writes an AMBAR1-format stream
   whose hash column is group 0, for D10's continuity check.
@@ -268,7 +295,9 @@ reopening trigger.
   STATUS — a no-op in the model, `am_kbd_model.c:371-379`, recorded for the
   grammar's completeness); `F[:L] pad status N` (`am_pointing_post` with
   DEV_STATUS).
-- **/KBRST in the exporter, both builds**: the F block sets a field-close flag;
+- **/KBRST in the exporter, both builds**: a field-close flag is set where the
+  build's field tick runs (D6: the watch's FIELD in the new build, the F block
+  on `on_frame` in the Reference build);
   the reset check consumes it **after the events block and its SKIPPED-late
   loop, immediately before the barriers call** (new machine) or before the
   next `am_machine_step` (Reference) — ADR-0068 D3's order: tick, hook, every
@@ -309,7 +338,10 @@ reopening trigger.
   identical E and F lines**; AMBAR2 round trip; `oracle barriers` naming the
   group; the projection; the watch in case (a) (no FIELD although
   `timing.frame` changed); `fields_closed` across a machine reset (no
-  spurious FIELD); `am_line_attach` initialising the new `am_line_t` fields.
+  spurious FIELD); `am_line_attach` initialising the new `am_line_t` fields
+  (`pub_digest`, `pub_count`, `group_hash`); `medium_id` across init,
+  `am_machine_reset` and the RESET instruction (`am_drive_dresb`), in the
+  manner of ADR-0061 D7.1(b).
 - **Gate 4**: the three titles at ε = 0 against golden, with the Oracle; two
   runs identical under the complete hash; **group 0 projected to AMBAR1 and
   its sha256 equal to the recorded R0519/R0520 values**
@@ -319,13 +351,18 @@ reopening trigger.
   passing if it is at most +10 %** (D1's groups 1–7 are about +6 % of R0520's
   host time at 1.27 ns per byte, before call overhead). **Declared fallback,
   in order**: (1) hash each contiguous, padding-free run of fields in one call,
-  which yields the same hash values; (2) if still above, a word-wide hash for
-  groups 1–7 only, recorded as a deviation, group 0 unchanged. R0520's exporter (`build-r0520-ref/refexport_new_r0520`, sha256
+  which yields the same hash values; (2) if still above, FNV-1a over 64-bit
+  words (one multiply per 8 bytes) for groups 1–7 only, recorded as a
+  deviation, group 0 unchanged; (3) if still above, the choice returns to
+  Francesco with the measurements. **The rebuilt Reference exporter reproduces
+  `golden/*/manifest.txt` byte for byte** on the three titles, since D9
+  changes the instrument that produced them (Manifest §2.3.1). R0520's exporter (`build-r0520-ref/refexport_new_r0520`, sha256
   `97679bfc…`, from `fa06b2b9`) kept for that measurement.
 - **Sweep**: `am_drive_t` (+`medium_id`) and `am_bus_t` (+`fields_closed`)
-  grow, so the board's `sizeof(am_machine_t)` assertion (`main.c:201`), its
-  comment and `mmu.h`'s figure are revised, predicted then measured (ADR-0054
-  D5); the `am_machine.h` comments on the watch and the line call, `guest.c`'s
+  grow, so the size is revised at all three sites ADR-0054 D5 names
+  (`main.c:201` and its comment, `mmu.h`'s figure, and
+  `tests/machine/test_disk_drive.c:1405, 1414, 1417`, which also asserts
+  `sizeof(am_drive_t)`), predicted then measured as R0518–R0520 did; the `am_machine.h` comments on the watch and the line call, `guest.c`'s
   comments on the watch and R0475's `last_frame` (`:774`, `:858-864`),
   `guest.h:111`, `am_bus.h:671`, `refexport.h`'s event enum, and the release
   document's F1 and Gate 0 positions 1 and 5 (superseded by D5 and D6) are
@@ -364,14 +401,18 @@ reopening trigger.
 - **The determinism check covers D2 (e)'s state and the publications** on the
   host; the board follows in R0522.
 - **Cost**: about +6 % of R0520's host time, bounded at +10 % by Gate 4 with a
-  declared fallback. Board images
+  declared fallback. Board images pay no hash in R0521; R0522 will hash on a
+  board where R-DN6 has already fired, and measures it. Board images
   attach no line and pay no hash; they pay the insert-time identity on each
   disk swap (about 1–2 ms on the Pi), one branch per guest disk-write word,
   and one increment per field.
 - **The board's field tick moves** only in the `RESET_INSTR`-at-226 case, to
   where the golden exporter runs it (the Reference's own board image keyed on
   `timing.frame`); no title exercises it.
-- **/KBRST is exercised on the host** for the first time, in both exporters.
+- **/KBRST is exercised on the host** for the first time, in both exporters,
+  at a step boundary; the Frozen Reference's board image took it inside
+  `on_frame`, mid-step (ADR-0066 R-DN8's history), a difference of place, not
+  of order.
 - `am_machine_t` grows by 16 bytes; the board's size assertion moves.
 
 ## Amends
@@ -379,7 +420,14 @@ reopening trigger.
 - **ADR-0063 D1, opening paragraph** ("the merges and hashes applied in line
   order"): a k-line boundary's writes and publications are hashed by its first
   barrier (D7).
-- **ADR-0063 D2 (e)**: the hashed state is D1's groups and D2's lists; the
+- **ADR-0061 D3.1** (the drive's fields): `medium_id` added. **D3.2** (the
+  reset mapping): `medium_id` is 0 at init, kept by `am_machine_reset` and by
+  the RESET instruction (`am_drive_dresb`), zeroed by eject. **D6** (insert
+  and eject): insert computes `medium_id`, eject zeroes it. **D7.1(b)** (every
+  field across the three entry points): `medium_id` included.
+- **ADR-0063 D2 (e)**, "the inserted medium's identity (its SHA on insert, a
+  marker on eject)": a 64-bit FNV-1a with a presence bit (D4). And: the hashed
+  state is D1's groups and D2's lists; the
   models' state and the publications reach the hash as the driver's terms
   (D5); `am_drive_t` is hashed without `trk[]` (D3), with the medium's
   presence and identity (D4).
@@ -403,9 +451,13 @@ reopening trigger.
   /KBRST step change both builds (D9).
 - **ADR-0068 D7**: R-SK7 is resolved by D6; R-0068-BOARD moves to R0522.
 - **R0517 `specs/line_loop.md` §3** (the subset): the complete list is D1–D5's.
+  **§4** ("changes no machine structure"; "the drive tap once per sector"): D3
+  adds a per-word track-write tap and D4/D6 add fields. **§7** (the hash's size,
+  about 120 bytes): D1's groups.
   **§5** (the stamp, AMBAR1): the record's opening stamp (D6), AMBAR2 (D8).
 - **R0520 `specs/hal_boundary.md` §1.5** (FIELD on `timing.frame`):
-  `fields_closed` (D6).
+  `fields_closed` (D6). **§4** ("The Reference build is untouched", the loop's
+  description): D9 changes both builds.
 - **R0518 `specs/denise_process.md` §5** (the frame hash and rows close "on the
   first row of a later frame"; "the model ticks on `on_frame`"): superseded by
   D6 (the tick on the watch in the new build; the F partition on `on_frame`).
@@ -431,12 +483,15 @@ reopening trigger.
   initialised at the same point as the host replay's (the pointing model's
   counters, the keyboard's absolute `now_us`).
 - **R-0069-M2** the exporter's `apply_event` loads a new image into `medium2`
-  before ejecting (`refexport.c:215-216`), so on a second script insert the
-  eject's run decode (`am_drive.c:1036`) writes into the freshly loaded bytes.
-  Pre-existing; the hash stays correct only because the insert recomputes
-  `medium_id`. Not corrected in R0521 (§28.3: it changes both exporters'
+  before ejecting (`refexport.c:215-216`): (a) on a second script insert the
+  eject's run decode (`am_drive.c:1036`) writes into the freshly loaded bytes,
+  and the hash stays correct only because the insert recomputes `medium_id`;
+  (b) a failed or short load overwrites the inserted medium's bytes and
+  returns REFUSED with no eject, insert or decode, a change the hash does not
+  see. Both break ADR-0061 D6's exclusive-writer rule. Pre-existing. Not corrected in R0521 (§28.3: it changes both exporters'
   insert path). Owner: the Scanline Skeleton milestone; trigger: a script
   with two inserts.
-- **R-PA1** re-homed at R0521's freeze to *Components on Cores* (with
-  C-0067-CORES), ADR-0067's own successor rule ("the milestone that adopts a
-  stamp consumer"); trigger: that milestone's Gate 0.
+- **R-PA1** re-homed at R0521's freeze, keeping both of ADR-0067's triggers
+  (`0067:526-535`): *Independent Components* (A-0067-AUDIT's closed-records
+  outcome), which comes first in the Roadmap, and *Components on Cores*
+  (C-0067-CORES's second option); trigger: the first of their Gates 0.
