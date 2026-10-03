@@ -1,6 +1,6 @@
 # ADR-0068 — The HAL-side models at the barrier: the boundary in every step, the input through a queue
 
-- **Status:** **PROPOSED** (revision 3, 2026-10-03) — Scanline Skeleton milestone, R0520, decision 6 of R0516's seven. Blind Gate 2 attempts 1 and 2 FAIL, applied here; awaits attempt 3 and Francesco's ratification. **This ADR amends ratified ADR-0066 (D1, D3, D4, D6), ADR-0067 (D3), ADR-0063 (D1 (1), D1 (5), D4 (b), D5), ADR-0044 D2's inline ADR-0066 annotation, and the finalised specifications of R0517 (`line_loop.md` §2), R0518 (`denise_process.md` §2, §8) and R0519 (`paula_output.md`) in the clauses §Amends lists. It changes a HAL boundary (Manifest §6.3, §14.4): the HAL→model call becomes a queued event, the change ADR-0063 D1 (5) assigned to this ADR.** Implements Manifest v2.1 §17.3 (the HAL-side models' machine-facing steps execute at the barrier; their host-facing halves publish the events they gathered) and ADR-0063 D1 (5), and builds on the board, for the first time, ADR-0034 D2's "Deterministic Event Boundary".
+- **Status:** **PROPOSED** (revision 4, 2026-10-03) — Scanline Skeleton milestone, R0520, decision 6 of R0516's seven. Blind Gate 2 attempts 1–3 FAIL, applied here; awaits attempt 4 and Francesco's ratification. **This ADR amends ratified ADR-0066 (D1, D3, D4, D6), ADR-0067 (D3), ADR-0063 (D1's opening paragraph, D1 (5), D4 (b), D5), ADR-0044 D2's inline ADR-0066 annotation, and the finalised specifications of R0517 (`line_loop.md` §2), R0518 (`denise_process.md` §2, §4, §8) and R0519 (`paula_output.md`) in the clauses §Amends lists; the frozen specifications are superseded by this declaration and by R0520's release document, never edited (Manifest §36.2). It changes a HAL boundary (Manifest §6.3, §14.4): the HAL→model call becomes a queued event, the change ADR-0063 D1 (5) assigned to this ADR.** Implements Manifest v2.1 §17.3 (the HAL-side models' machine-facing steps execute at the barrier; their host-facing halves publish the events they gathered) and ADR-0063 D1 (5), and builds on the board, for the first time, ADR-0034 D2's "Deterministic Event Boundary".
 - **Scope:** the new machine's line boundary (`src/machine/am_machine.c`, `am_machine.h`), a new common HAL unit (`src/hal/am_input_port.c`), the RP2040 bridge's recovery entry (`src/hal/am_input_bridge.c`), the board's Kickstart guest loop (`src/hal/rpi4/main.c`, `guest.c`, `kbd_input.c`) and the new machine's exporter loop (`tools/refexport/refexport.c` under `RX_NEW_MACHINE`). The keyboard and pointing models' behaviour is unchanged (ADR-0034 and its Amendment A1). The Frozen Reference is untouched.
 
 ## Context
@@ -54,7 +54,7 @@ Seven facts fix this ADR's shape (R0520 Gate 0,
    2,304 packets a second. The PL011 is enabled with UARTEN, TXE and RXE only,
    without RTSEn or CTSEn (`uart0.c:160`), so the Pi cannot hold the RP2040
    back. Most packets give one event; a SEQ gap gives up to 131 (`release_all`,
-   up to 128 BREAKs, `am_input_bridge.c:65-75`; `clear_pointing`, 2, `:52-56`;
+   up to 128 BREAKs, `am_input_bridge.c:65-75`; `clear_pointing`, 2, `:53-57`;
    then the packet's own event), a detach up to 129. **The bridge forgets a key
    before it emits the BREAK** (`held_set(..., false)` then `emit_event`,
    `am_input_bridge.c:71-72, 110-111`), so its held set records what it
@@ -91,7 +91,10 @@ steps the machine get the merge where the line loop gets it.
   taps stay process-wide, as R-SK12 decided, with their owner pointer
   (`g_line_attached`, `am_machine.c:856`): `am_line_attach` is refused
   (`AM_ERROR_INVALID_ARGUMENT`) while any line holds the taps, so at most one
-  machine per process has a line attached at a time.
+  machine per process has a line attached at a time. `am_line_detach` checks
+  that the line is the one attached to that machine. A machine cleared by
+  `memset` while a line is attached leaves the taps held: drivers detach
+  first.
 - **The line phases require the attached line.** `am_machine_line`,
   `am_machine_line_advance` and `am_machine_line_barriers` return
   `AM_ERROR_INVALID_ARGUMENT` unless `line` is the machine's attached line. An
@@ -100,9 +103,15 @@ steps the machine get the merge where the line loop gets it.
 - **With no line attached, the machine retains no closed record.** The bus
   does not push to the FIFO; it counts, per step, the first non-reset-only
   serial closed and how many were closed (S and k), which is all the merge
-  needs. No digest and no mask are kept, because without a line nothing is
-  hashed. So a step-only driver cannot fail on the FIFO's capacity, however
-  many line ends one step holds.
+  needs. The two counters live in `am_bus_t`, are zeroed at the start of
+  every `am_machine_step`, and are not touched by `am_bus_reset`, so a machine
+  reset inside a step (admitted from `on_frame`) does not lose a count. No
+  digest and no mask are kept, because without a line nothing is hashed. So a
+  step-only driver cannot fail on the FIFO's capacity, however many line ends
+  one step holds. A record closed before a line attaches, reset-only records
+  included, is therefore never hashed: a driver that wants a reset's record in
+  its first barrier attaches its line before that reset (D6 does, for the
+  exporter).
 - **With a line attached**, the step does not pop: the barriers consume the
   FIFO (ADR-0066 D6, ADR-0067 D4). The post-filter mask is **OR-accumulated**
   in `am_machine_t` across the boundaries that merge before a barrier runs.
@@ -172,13 +181,18 @@ machine, field_closed, field_us)`, executes at a boundary, in Manifest v2.1
    `am_kbd_model_reset`. This is `ks_field`'s normative order, machine first
    and then the model (`check_kbd_reset.sh`). A failing `am_machine_reset` is
    returned as the function's status, after `am_kbd_model_reset` has still
-   run (so `reset_asserted` clears). The board halts on it, with the same
-   `[FAIL]` line and status print as a failing step (`guest.c:829-840`): the
-   machine is no longer in a defined state.
+   run (so `reset_asserted` clears). On the board, `ks_field` (whose type is
+   `void`, `guest.c:754`) halts on that status by itself: it prints its own
+   line, `[R0520 KS] [FAIL] /KBRST am_machine_reset -> status N - halting`,
+   flushes the console's ring and stops, without `gov_prime`. The machine is
+   no longer in a defined state. Today's board ignores the status
+   (`main.c:2425` casts it to `(void)`), so this is a decision (§Decisions).
 
-The pop loop takes an element and advances the head before it calls out, so a
-push from a decode inside a wait hook during a callback cannot corrupt the
-queue.
+"Every queued event" means the events in the queue when the boundary starts:
+the function takes the queue's tail at entry and pops up to it. The pop loop
+takes an element and advances the head before it calls out, so a push from a
+decode inside a wait hook during a callback cannot corrupt the queue; such a
+push waits for the next boundary.
 
 **Reach.** On the board, the keyboard and pointing models' machine-entry
 functions (`am_kbd_post_event`, `am_kbd_post_reset`, `am_kbd_model_tick`,
@@ -228,13 +242,20 @@ state. The bridge itself is unchanged.
   So `pend[]` is written by both entry points, but only at boundaries, and its
   carry stays with the model (fact 6).
 - **Capacity: 4,096 events.** The longest stops in which `hal_wait_cb`
-  decodes without a boundary are the board's SD operations: the ADF load,
-  0.81 s measured (`releases/R0463_SD_Storage_Path/docs/gate4_board/board_session.md:31`),
-  and the whole-image write-back, 0.53 s (`R0466_SD_Write_Speed.md:119`).
-  `ks_disk_swap` runs the write-back and then the load in one stop
-  (`main.c:2316-2390`): 1.34 s, 3,087 packets at a saturated link, inside
-  4,096. The declared stop bound is 5 s (`R0466_SD_Write_Speed.md:119`), so
-  past 1.78 s of saturated input a refusal is possible. A refusal must
+  decodes without a boundary are the board's SD operations. `ks_disk_swap`
+  runs, in one stop (`main.c:2316-2390`), the write-through of the outgoing
+  image's changed sectors and then the load of the incoming one. The load
+  measured 0.81 s (`releases/R0463_SD_Storage_Path/docs/gate4_board/board_session.md:31`).
+  The write-through writes changed sectors straight to their LBAs, one device
+  write per contiguous run (R0482, `R0482_Write_Through_Cost.md:11-16`); no
+  swap-time figure for it is recorded, so the whole-image write-back's
+  0.53 s (`R0466_SD_Write_Speed.md:119`) is taken as an **assumed upper
+  bound**, since it writes every sector the write-through could write. That
+  gives 1.34 s: 3,087 packets at a saturated link. Events are packets plus at
+  most 130 per SEQ gap, and a gap needs a lost packet, which the decode
+  reading throughout does not cause; one gap's burst included, 3,217 events,
+  inside 4,096. The declared stop bound is 5 s (`R0466_SD_Write_Speed.md:119`),
+  so past about 1.78 s of saturated input a refusal is possible. A refusal must
   therefore recover, and the next rules make it recover.
 - **Why a refusal, not a status error.** The link has no flow control
   (fact 7): the Pi cannot pause the RP2040, so an event that finds the queue
@@ -246,24 +267,40 @@ state. The bridge itself is unchanged.
   over the raw key codes: `down`, the keys whose MAKE it accepted and whose
   BREAK it has not; and `refused_make`, the keys whose MAKE it refused. A
   BREAK for a key in `refused_make` is dropped and clears the bit (a missed
-  MAKE "simply never registers", contract §4). Every other BREAK is pushed, so
-  the behaviour without refusals is unchanged.
+  MAKE "simply never registers", contract §4). An accepted MAKE clears the
+  key's `refused_make` bit. A keyboard STATUS ATTACHED clears `refused_make`
+  (the bridge clears its held set then without BREAKs,
+  `am_input_bridge.c:127-130`, so no BREAK can follow for a refused MAKE).
+  Every other BREAK is pushed, so without refusals the events the models
+  receive are today's, BREAKs for keys the guest does not have down included
+  (after a RESET or a type-ahead drop, as today).
 - **A refusal closes the queue until the next boundary recovers.** On the
   first refused event the port counts it (`port->refused`) and enters
   recovery: every later push is refused and counted the same way, MAKEs
   recorded in `refused_make`, until a boundary has run. A refused RESET is
   remembered (`reset_pending`); refused motion is lost, as a lost DX on the
-  wire is (R0471: no displacement is ever synthesised). The decode keeps
-  reading the UART throughout, so the bridge stays in step with the wire's
+  wire is (R0471: no displacement is ever synthesised). A refused pointing
+  DEV_STATUS is remembered per device, the last one kept (`dev_pending`). The
+  decode keeps reading the UART throughout, so the bridge stays in step with the wire's
   SEQ and framing and the PL011 does not overrun.
 - **The recovery runs at the boundary, after the queue drains.** At the end of
   `am_input_port_boundary`'s step 2, if recovery is pending, the port applies
   through the same model entry points, in this order: a BREAK for every key
   still in `down`, in ascending code order (and clears `down`); a button word
-  of 0 and a switch word of 0 (`clear_pointing`'s pair); then the RESET if
-  `reset_pending`. Then it reopens the queue. These are the events that
-  release everything the models hold, so no key or button stays down after a
-  refusal, refused BREAKs included. A key still physically held gets its MAKE
+  of 0 and a switch word of 0 (`clear_pointing`'s pair); each remembered
+  DEV_STATUS; then the RESET if `reset_pending`. Then it reopens the queue. A
+  refusal raised meanwhile (a decode inside a wait hook during these calls)
+  re-arms the recovery for the next boundary. The recovery's synthesized key
+  events go to the observer too, so the disk-select gesture sees what the
+  guest sees. These events release everything the port knows the models
+  hold, refused BREAKs included. **One limit remains**: the keyboard model's
+  own 10-deep type-ahead (ADR-0034, `am_kbd_model.c:384-394`) drops an event
+  that arrives when it is full and queues $FA instead. Step 2 can fill it at
+  the same boundary, so some of the recovery's BREAKs can be dropped there
+  and their keys stay down in the guest until pressed again. That is the
+  keyboard's own documented overflow, the same as today when the bridge's
+  `release_all` posts up to 128 BREAKs at once, and it is registered
+  (R-0068-TA). A key still physically held gets its MAKE
   again only if the RP2040 sends one; that is the wire's own behaviour after
   a gap. A refused RESET is not lost: it is applied at the recovering
   boundary and taken at the next field-closing boundary (D3).
@@ -284,14 +321,17 @@ state. The bridge itself is unchanged.
 step just taken closed a line and whether `timing.frame` changed) and
 `am_line_watch_rebase(w, m)`. It lives in the machine's header because it
 encapsulates `bus.den_serial`, which the HAL must not read directly
-(Manifest §14.3). It is host-testable and the guest loop uses it. After every
+(Manifest §14.2: "A layer must not bypass another layer to access hidden
+implementation details"). It is host-testable and the guest loop uses it. After every
 step:
 
 - if it closed a line and the frame changed: `on_field(ctx)`, as today
   (`guest.c:850-854`). The frame advances only at the line wrap
   (`am_timing.c:179-181`), where the record closes at `hpos` 0
   (`am_bus.c:102-107`), so a frame change always closes a line;
-- if it closed a line and the frame did not change: the new `on_line(ctx)`;
+- if it closed a line and the frame did not change: the new
+  `on_boundary(ctx)` (the name `ks_line` is taken by a print helper,
+  `main.c:1484`);
 - then, after either callback, `am_line_watch_rebase`: a /KBRST reset inside
   `on_field` closes the open record as reset-only and changes the serial
   (`am_bus.c:1309-1327`), and without the rebase the next step would see a
@@ -302,12 +342,16 @@ step:
 
 The callbacks:
 
-- `ks_line`: `am_input_port_boundary(port, m, 0, 0)`.
+- `ks_boundary`: `am_input_port_boundary(port, m, 0, 0)`.
 - `ks_field`: `gov_field_paced(ctx)` first and complete (ADR-0056 A3.5,
   unchanged), then `kbd_input_poll()` (decode only), then
   `am_input_port_boundary(port, m, 1, AM_KS_FIELD_US)`, which replaces today's
   tick, hook and /KBRST block; then the disk change and the write-through,
   unchanged and in today's order (R0479, R0480).
+
+D5 applies to the Kickstart loop (`guest_run_kickstart`) only. The RAM-guest
+runners (`guest.c:464-530, 584-640`) have no input and keep `last_frame`;
+D1 gives them the merge anyway.
 
 The board attaches **no line** in this release: D1's duties and the HAL-side
 steps run at every boundary, with no barrier hash (D7). The drain cadence
@@ -318,15 +362,25 @@ unchanged. They touch no state the boundary owns, and their placement is for
 
 ### D6 — The exporter: the barriers of each line deferred to the next loop top, its code otherwise unchanged
 
-Under `RX_NEW_MACHINE` the exporter's loop text stays exactly as today
-(`refexport.c:299-341`), with two changes:
+Under `RX_NEW_MACHINE` the exporter attaches its line **before** its reset:
+the `am_line_attach` block (`refexport.c:274-281`) moves to between
+`am_memory_load_rom` and `am_machine_reset` (`:266-267`). So the reset's
+reset-only record is retained and hashed by the first barrier, as today
+(ADR-0066 D1, D6). Attaching earlier adds nothing to the hashed write stream:
+`am_memory_reset` writes no storage (`am_memory.c:910-918`), and no medium is
+inserted until after the reset (`:268`), so the drive's reset has no track to
+write. The loop text stays exactly as today (`refexport.c:299-341`), with two
+changes:
 
 1. `am_machine_line` at `refexport.c:313` becomes `am_machine_line_advance`;
 2. `am_machine_line_barriers` runs at the top of the next iteration, after the
    events block (`refexport.c:301-306`) and before the next advance, guarded so
    it runs once per advance; and once more after the loop exits, for the last
-   advance. A failing barriers call takes the same `ERROR` path as a failing
-   line call.
+   advance, unless the loop ended on an `ERROR` break or ran no advance
+   (`fields == 0`). A failing barriers call takes the same `ERROR` path as a
+   failing line call. It is reported after the F line of the field its
+   advance closed, where today the failing line call is reported before it,
+   so "every F line unchanged" is a statement about successful runs.
 
 So each advance is followed by today's F block, field increment, tick and hook
 (`refexport.c:317-339`), then by today's events block on the next pass, then by
@@ -381,12 +435,15 @@ events. The Reference build (`am_machine_step`) is unchanged.
   model machine-entry functions and the /KBRST `am_machine_reset` (the call
   inside a block conditioned on `am_kbd_reset_asserted`) appear only in
   `am_input_port.c`, plus the named bring-up stage; (2) the bridge's sinks in
-  `kbd_input.c` call only the port's push; (3) the guest loop calls `on_line`
+  `kbd_input.c` call only the port's push; (3) the guest loop calls `on_boundary`
   and `on_field` only after `am_line_watch_step` reports a closed line, and
   calls `am_line_watch_rebase` after them; (4) `am_input_port_boundary`'s
   order is tick, hook, events, recovery, reset; (5) the exporter's new-machine
   loop calls `am_machine_line_barriers` after its events block and before
-  `am_machine_line_advance`, and once after the loop. Mutation-tested.
+  `am_machine_line_advance`, and once after the loop, and its `am_line_attach`
+  precedes its `am_machine_reset`; (6) the port's `on_machine_reset`
+  callback and the observer call no `am_machine_step`, `am_machine_line*` or
+  model entry point. Mutation-tested.
 - **The guards that pin today's order**, amended where their assertions live
   (ADR-0066 R-DN2's rule and CLAUDE.md; Manifest §36.2 for the frozen half):
   `check_input_integration.sh` (governor, poll, then the port's boundary),
@@ -399,7 +456,7 @@ events. The Reference build (`am_machine_step`) is unchanged.
   `check_denise_process_structure.sh` check (14) (the merge's site: the step's
   boundary, and `am_machine_line_advance` on the deferred schedule), and
   `check_input_integration.sh` check (3) (the call site's text
-  `ks_on_start, ks_field, ks_on_status`, which gains `ks_line`).
+  `ks_on_start, ks_field, ks_on_status`, which gains `ks_boundary`).
 - **Other sweep items:** the contract comments in `am_machine.h` for the step,
   the line call and `am_line_t`; `kbd_input.c`'s citation of
   Exec-Architecture v1.4 §10, replaced where the code changes (that document
@@ -422,7 +479,10 @@ events. The Reference build (`am_machine_step`) is unchanged.
   BREAK refused; with another key, its MAKE refused and its later BREAK; a
   RESET refused; then a boundary: the models receive a BREAK for the held key
   and none for the refused-MAKE key, the button and switch words 0, and the
-  RESET; the queue reopens; the type-ahead's $FA is unchanged; **T6** a second
+  RESET; the queue reopens; with more than 10 key events at one boundary,
+  the type-ahead's $FA behaviour is today's and the residual case is shown;
+  a refused MAKE, a STATUS ATTACHED, then the same key's MAKE and BREAK
+  accepted: the BREAK reaches the model; **T6** a second
   `am_line_attach` while a line holds the taps is refused;
   **T7** the line watch: boundaries detected exactly at serial changes, and a
   reset inside the field callback followed by `am_line_watch_rebase` gives no
@@ -431,7 +491,9 @@ events. The Reference build (`am_machine_step`) is unchanged.
   a SKIPPED-late event, a disk insert, a type-ahead overflow, an event due at
   `(fields, 0)` and a late event still pending at the end: identical E and F
   lines and E-line counts; **T9** direct steps between line calls with a line attached:
-  the mask OR-accumulates and a reset clears it.
+  the mask OR-accumulates and a reset clears it; **T10** a reset before
+  `am_line_attach` leaves no record for the first barrier, and a reset after
+  it is hashed by the first barrier (D1, D6).
 - **Gate 4:** the three titles at ε = 0 against golden; the barriers identical
   across two runs; **each title's AMBAR1 stream byte-identical to R0519's**
   (the golden runs have no script events, so D1 and D2 must leave every
@@ -510,14 +572,16 @@ events. The Reference build (`am_machine_step`) is unchanged.
   Gate 3. The port's queue (4,096 events) is the driver's, in the board's
   `.bss`.
 - **A refused event is lost, and recovered**: after a refusal, every key and
-  button is released at the next boundary, and keys held through it need a new
-  press. This can happen only past 1.78 s of saturated input inside one stop.
+  button the port knows the Amiga holds is released at the next boundary,
+  except BREAKs the keyboard's own full type-ahead drops (R-0068-TA), and keys
+  held through it need a new press. This can happen only past 1.78 s of saturated input inside one stop.
 
 ## Amends
 
-- **ADR-0066 D4** ("The boundary that closes serials S…S+k−1 waits, before its
-  first barrier, until Denise has processed every serial ≤ S+k−2 … its first
-  barrier merges"): on the host schedule the wait, the merge and the row
+- **ADR-0066 D4** ("**The boundary that closes serials S…S+k−1 waits, before
+  its first barrier** … **until Denise has ended the replay of every serial ≤
+  S+k−2** … then its **first barrier merges exactly the unmerged lines with
+  serial ≤ S+k−2**"): on the host schedule the wait, the merge and the row
   delivery run at the end of the step that closes the line, for every driver.
   The post-filter mask is OR-accumulated until a barrier hashes it, cleared by
   a reset. With no line attached the step pops the closed records. A full FIFO
@@ -530,9 +594,19 @@ events. The Reference build (`am_machine_step`) is unchanged.
   barrier"): at every boundary, the step's on the host schedule.
 - **ADR-0066 D1** ("until R0520 moves the board's /KBRST to the barrier it
   runs inside `on_frame`, mid-step"): /KBRST is taken at a field-closing step
-  boundary by `am_input_port_boundary`, between steps (R-DN8).
+  boundary by `am_input_port_boundary`, between steps (R-DN8). And ("Records
+  are bus-owned from init, so an exporter's reset before the line loop
+  attaches closes an empty reset-only record"): the record is closed, but
+  retained only while a line is attached; the exporter attaches before its
+  reset (D6).
+- **ADR-0066 D6** (a reset-only record "is hashed at the first barrier whose
+  serial is greater than its own"): when it was closed while a line was
+  attached.
 - **ADR-0044 D2's inline annotation by ADR-0066** ("at every barrier",
   `0044:100`): at every boundary.
+- **R0518 `specs/denise_process.md` §4** ("the first barrier merges … its
+  hash carries the post-filter mask it ORed"): on the host schedule the merge
+  runs at the step, and the first barrier hashes the accumulated mask.
 - **R0518 `specs/denise_process.md` §2** (the delivery, the wait and the merge
   inside `am_machine_line`) **and §8** ("§4's merge is a single path in
   `am_machine_line` … a full FIFO is `AM_ERROR_CAPACITY`"): on the host
@@ -544,8 +618,9 @@ events. The Reference build (`am_machine_step`) is unchanged.
 - **ADR-0067 D3**, clause on the deferred schedule ("Paula processes at
   `am_machine_line`'s boundary"): at `am_machine_line_advance`'s boundary.
   Unchanged in content.
-- **ADR-0063 D1 (1)** ("the merges and hashes applied in line order"): the
-  HAL-side steps of a k-line boundary run once, before its first barrier.
+- **ADR-0063 D1, opening paragraph** (a k-line step's barriers at one
+  boundary, "the merges and hashes applied in line order"): the HAL-side steps
+  of a k-line boundary run once, before its first barrier.
 - **ADR-0063 D1 (5)**, "Where the split falls": the split falls at the queue.
   The host-facing half is the decode up to the queued event.
   `am_pointing_post`, `am_kbd_post_reset` and `am_kbd_post_event` run at the
@@ -565,7 +640,23 @@ events. The Reference build (`am_machine_step`) is unchanged.
 
 ## Decisions for Francesco
 
-1. **Ratify D1–D8 with the amendments above.**
+1. **Ratify D1–D8 with the amendments above.** Three choices inside them
+   are named here, each with its reason:
+   - **(a) A host input event can be refused and recovered, not "never
+     dropped"** (D4). Gate 0's question 7 asked for overflow as a status.
+     But the link has no flow control: the Pi cannot pause the RP2040, so a
+     full queue can only lose the event or stop the machine. The recovery
+     releases every key and button the port knows the Amiga holds, as the
+     wire's own rule does after a lost packet. It can occur only past about
+     1.78 s of saturated input inside one SD stop.
+   - **(b) The board halts when the /KBRST machine reset fails** (D3).
+     Today the status is ignored and the run continues on a machine whose
+     reset did not complete. A halt with its own line is the honest outcome.
+     It has never been observed to fail.
+   - **(c) The measurement images keep their one-time disk insert from the
+     drain** (D7, C-0068-RPO), a departure from ADR-0063 D1 (5)'s
+     disk change at the barrier. It is an instrument's setup, made once in
+     the first 32 steps of a measurement run, not a live event.
 2. **Confirm R0520's scope as amended at Gate 0**: the boundary in the step
    for every driver on the host schedule (D1), which corrects R0518's defect
    R-DN9 for the harnesses and tools as well as for the board. It changes
@@ -574,8 +665,7 @@ events. The Reference build (`am_machine_step`) is unchanged.
 
 ## Register
 
-- **R-DN9** closed by R0520's freeze; its row's "about 16 fields" corrected
-  to about 13. **R-DN8** closed by this ADR's
+- **R-DN9** closed by R0520's freeze. **R-DN8** closed by this ADR's
   ratification (the premise restated in §Amends).
 - **R-DN4**: its R0520 sentence (R0517's `now_index − start_index` across a
   rewound `cck`) is moot. The serial loop and the reset between steps leave
@@ -600,6 +690,15 @@ events. The Reference build (`am_machine_step`) is unchanged.
 - **C-0068-RPO** the measurement images' one-time insert from the drain.
   Owner: *Independent Components*. Trigger: its Gate 0, or the next release
   that changes those images.
+- **R-0068-TA** after a refusal, the recovery's BREAKs can be dropped by the
+  keyboard model's full type-ahead, leaving keys down until pressed again
+  (D4). Owner: the Scanline Skeleton milestone. Trigger: a sitting that
+  reports a stuck key with a nonzero refusal count.
+- **A-0068-AUDIT** the board's reads of live machine state outside the
+  boundary (the LED after every step, the status line, the drain's audio and
+  display work) and the disk-image I/O inline at the field boundary (D5, D7).
+  Owner: *Independent Components*. Trigger: its Gate 0 (the A-0067-AUDIT
+  precedent).
 - **C-0068-Q** the queue's capacity (4,096) and the refusal-and-recovery
   rule.
   Owner: the Scanline Skeleton milestone. Trigger: a sitting that reports a
