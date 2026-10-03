@@ -1,0 +1,66 @@
+# R0519 — Scanline Skeleton, step 3: Paula's output stage detached
+
+**OPENED 2026-10-03 at Gate 0**, after R0518's freeze. Manifest v2.1 §17.3
+(Paula's output is a line-granular process); ADR-0063 D1 (4) and D2 (c);
+Roadmap v2.1 §9B *Scanline Skeleton* ("Denise and Paula's output stage
+detached"). Decision 5 of R0516's seven: **ADR-0067, Paula's output**,
+drafted by this release and taken through a blind Gate 2 before Gate 3.
+
+## What this release does
+
+1. **The channel state machines stay in the bus process** (ADR-0063 D1 (4),
+   §15.6): period counters, byte selection, `AUDxIR`, their reading of
+   `INTREQ`, `DMACON` and `ADKCON`. DMA requests and interrupts depend on
+   them, so they have one owner.
+2. **The output stage moves**: `am_chipset_audio_output`'s volume clamp and
+   side map, the mix, ADR-0045 Amendment A1's filter with its state, and the
+   sink's sample. At every 64th colour clock the bus process appends the
+   stage's inputs to a per-line record, and Paula's output computes the
+   sample from them one line later, with the Reference's arithmetic.
+3. **Nothing else moves.** The hash gains the record's digest; the filter
+   state leaves the bus process's state.
+
+## Gate 0 findings (2026-10-03)
+
+- **The stage's inputs are eight values per cadence clock**: the four
+  channels' `aud_outsample[x]` (int8) and `aud_vol[x]` (raw, clamped at the
+  stage as `min(v & 0x7F, 64)`, ADR-0045 D2/D3). The volume is read live at
+  the cadence clock, so the record carries the raw register value at that
+  clock (`am_chipset.c`, `am_chipset_audio_output`).
+- **The stage's only state is the filter's** (`aud_flt_bq[2][2][4]`,
+  `aud_flt_op[2][2]`, 80 bytes), zeroed by `am_chipset_reset` on a machine
+  reset and on the `RESET` instruction (ADR-0045 A1). The mix and the clamp
+  are stateless. Paula's output has no machine-visible output: nothing it
+  computes is read by the bus process, so there is no merge (contrast
+  Denise's collision delta).
+- **Cadence**: `cck % 64 == 0`, tested after the chipset tick, at most four
+  times per 227-clock line (`am_bus.c`, `enter_one_cck`). `cck` rewinds at a
+  machine reset, so the cadence restarts with it, exactly as in the
+  Reference.
+- **The field partition is unchanged on the host schedule.** Per clock the
+  bus runs, in order: the timing tick, the hpos-0 record close and open, the
+  chipset tick, the drive, the hpos-0 row delivery (`on_line`, then
+  `on_frame` at the wrap), then the audio tap. A tap at hpos 0 of a field's
+  first line therefore follows `on_frame` in the Reference. If Paula's line
+  N is computed at line N's close and its samples are delivered at the
+  hpos-0 hook **before** the row delivery, every sample reaches the
+  exporter's field partition (`tools/refexport/refexport.c`: `on_frame`
+  closes a field) on the same side as in the Reference. On a core schedule
+  the stamps decide instead (ADR-0069, R-SK7).
+- **The sink interface is unchanged on the host** (`am_audio_sink.h`,
+  `on_sample(ctx, left, right)`). The samples carry the record's stamps
+  inside the process; the HAL boundary is not touched by this release.
+- **Shared code**: Paula's record can share Denise's serial, close and open
+  points, and reset appends (ADR-0066 D1, D5), since both are line records
+  of the same bus process.
+
+## Gates
+
+| gate | state |
+|---|---|
+| 0 | **DONE 2026-10-03** — the findings above |
+| 1 | **DONE 2026-10-03** — ADR-0067 revision 1 drafted (`docs/adr/0067-paula-output.md`); `specs/paula_output.md` drafted against it |
+| 2 | blind Gate 2 of ADR-0067 — pending |
+| 3 | implementation |
+| 4 | acceptance: ε = 0 on the three titles (the F lines' audio hash and sample counts identical to golden), Oracle PASS, barriers identical across two runs; cost measured solo |
+| 5 | freeze |
