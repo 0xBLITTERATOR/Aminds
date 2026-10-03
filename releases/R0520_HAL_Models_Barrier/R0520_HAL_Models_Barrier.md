@@ -69,7 +69,7 @@ running it on the host.
   `den_closed_overflow = 1` and the FIFO at 4,095 entries.
 - **Consequence:** on every board image since R0518 (`r0518-bench`,
   `r0519-bench`, `r0472-joystick`), the guest reads `CLXDAT` as zero, and the
-  FIFO is full and dropping records from about the sixteenth field on. Neither
+  FIFO is full and dropping records from about the thirteenth field on. Neither
   was disclosed by R0518, ADR-0066 or the register. R0518's board check was a
   boot check, and the acceptance set reads `CLXDAT` zero times
   (`releases/R0516_Skeleton_Gate0/docs/register_access_counts/`), so the
@@ -197,7 +197,7 @@ AHRM citations in the code already, so no corpus sweep is owed under
 |---|---|
 | 0 | **DONE 2026-10-03** — the findings above; B1 run on the host |
 | 1 | **DONE 2026-10-03** — ADR-0068 drafted (`docs/adr/0068-hal-models-at-the-barrier.md`, revision 1): D1 the boundary's machine-side duties in the step that closes a line, for every driver (R-DN9); D2 the line loop's `on_boundary` hook before the barriers; D3 `am_input_port`, one implementation of the machine-facing steps in §17.3's order; D4 the queue as the host-facing halves' publication; D5 the board's boundary; D6 the exporter's input in the hook; D7 what stays, recorded; D8 checks, sweep, tests |
-| 2 | blind Gate 2 of ADR-0068 (escalated: `gate-architecture-review`): attempt 1 **FAIL** (3 blocking — the deferred schedule's frozen R0519 checks, four citations, the exporter's event boundary under a callback; 9 conditions, 9 notes — `docs/gate2_blind_review_1.md`), applied as **revision 2** (host-schedule step boundary, the two-phase line call, the refusal as a link gap); attempt 2 running |
+| 2 | blind Gate 2 of ADR-0068 (escalated: `gate-architecture-review`): attempt 1 **FAIL** (3 blocking — the deferred schedule's frozen R0519 checks, four citations, the exporter's event boundary under a callback; 9 conditions, 9 notes — `docs/gate2_blind_review_1.md`), applied as **revision 2** (host-schedule step boundary, the two-phase line call, the refusal as a link gap); attempt 2 **FAIL** (3 blocking — a refused BREAK still stuck, the smoke stage's guard, the capacity's "longest stop"; 8 conditions, 11 notes — `docs/gate2_blind_review_2.md`), applied as **revision 3** (the port's recovery from what it accepted, capacity 4,096, the exporter's barriers at the next loop top, no FIFO without a line); attempt 3 running |
 | 3 | — |
 | 4 | — |
 | 5 | — |
