@@ -33,9 +33,13 @@ del Pico è ricompilato e collaudato sull'host (90 controlli, 0 errori).
 1. **Riflasha il Pico:** BOOTSEL premuto mentre lo colleghi al PC, poi copia
    `/home/francesco/projects/Aminds/build-rp2040/aminds_kbd.uf2` (64 000
    byte, sha256 `c27afdec2e3aab40…`, ricompilato da zero il 2026-10-03 alle 16:18) sull'unità RPI-RP2.
-2. **Kernel:** lo stesso della prima seduta,
+2. **Kernel:** stesso percorso e stesso nome della prima seduta, ma
+   **ricompilato il 2026-10-03 alle 16:22** sulla macchina di R0519
+   (880 492 byte, sha256 `9b2308e60349ce16…`, controllo dell'immagine 40/0):
    `/home/francesco/projects/Aminds/build-r0472-rpi4/kernel8.img`
    (banner `r0472-joystick`), con il gioco come `/aminds/disks/joy.adf`.
+   Copialo di nuovo nella partizione di boot: quello della prima seduta è
+   più vecchio.
 3. **Collegamenti, alimentazione e masse:** come nella prima seduta.
 4. **Prova a freddo:** collega il **joystick** al Pico **prima** di dare
    alimentazione, avvia la cattura
@@ -58,7 +62,7 @@ toccare niente.
 | giro | kernel da copiare | banner atteso | cattura |
 |---|---|---|---|
 | A | `/home/francesco/projects/Aminds/build-r0472-ref-rpi4/kernel8.img` (macchina prima di R0518) | `r0472-ref` | `~/r0472_ref_uart.txt` |
-| B | `/home/francesco/projects/Aminds/build-r0472-rpi4/kernel8.img` (macchina di R0518) | `r0472-joystick` | `~/r0472_new_uart.txt` |
+| B | `/home/francesco/projects/Aminds/build-r0472-rpi4/kernel8.img` (macchina di R0519, ricompilato alle 16:22) | `r0472-joystick` | `~/r0472_new_uart.txt` |
 
 La cattura, per ogni giro:
 
