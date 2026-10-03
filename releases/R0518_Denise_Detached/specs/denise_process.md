@@ -1,4 +1,4 @@
-# R0518 — specification: Denise's process (draft against ADR-0066 revision 6; finalised at the ADR's ratification). **Supersedes R0517 `line_loop.md` §1, §3 and §5 for the new machine: the hashed and exported line index is the serial.**
+# R0518 — specification: Denise's process (draft against ADR-0066 revision 7; finalised at the ADR's ratification). **Supersedes R0517 `line_loop.md` §1, §2, §3 and §5 for the new machine: the hashed and exported line index is the serial; the merge is at the boundary's first barrier after the row delivery and the wait.**
 
 ## 1. Data structures (new machine, `src/machine`)
 
@@ -21,7 +21,7 @@
   working delta `clx_work` of the line under replay, the two accumulators
   `clx_due` and `clx_last` with per-bit maximum keys (`due` = the fold of
   every replayed line but the latest, `last` = the latest's own delta; no
-  queue), and the **row ring** (host depth 2; cores R-DN4) of
+  queue), and the **row ring** (host depth 2; cores the record queue's depth plus one) of
   `{frame, vpos, serial, units, colour[912], code[912], sprites[912]}`,
   outside the reset's reach.
 - The bus process keeps `line_serial`, `last_reset_key`, the two records
@@ -30,8 +30,8 @@
 
 ## 2. The bus process's duties (ADR-0066 D1, D5)
 
-- At every clock entry (`enter_one_cck`): if `hpos == 0` or the serial's
-  line changed, **close** the open record (set `digest`, `closed`), hand it
+- At every clock entry (`enter_one_cck`) at `hpos == 0` (a machine reset
+  closes its record itself): **close** the open record (set `digest`, `closed`), hand it
   to the process (§3), open the next with `serial+1`, `first_hpos = 0`.
 - Register write path (`am_chipset_custom_write`): for a select in
   `den_input_select`'s set, apply to the live copy where one exists, then
@@ -79,8 +79,11 @@ At the boundary closing serials S..S+k−1: wait until Denise has replayed
 (or processed, for a reset-only one) every serial ≤ S+k−2 (on the host it
 has); the first barrier merges `clx_due`, plus `clx_last` if its serial is
 S+k−2 (else `last` stays for its own boundary): for each merged bit b, if
-`key[b] > last_reset_key` then `clxdat |= bit`; clear what was merged; its
-hash carries the merged bits; the other barriers merge nothing. Keys compare as `(serial, hpos, phase, seq)`; a
+`key[b] > last_reset_key` then `clxdat |= bit`; clear what was merged; **its
+hash carries the bits it ORed into `clxdat`, after the filter**; the other
+barriers merge nothing. Denise's fold and the bus's read-and-clear are
+mutually exclusive by a hand-off at the serial boundary; `last` carries a
+serial tag (0 = none). Keys compare as `(serial, hpos, phase, seq)`; a
 `den_tick(h)` production has phase 0.5 (between ENGINE and CPU).
 
 ## 5. The exporter and consumers

@@ -59,13 +59,13 @@ Gate 2 before Gate 3.
 - Callers of `am_chipset_display_line` outside `reference/` (for Gate 3,
   where the accessor is retired for the new machine): `src/machine/am_bus.c`
   (the hook — becomes `am_bus_deliver_rows`), `src/machine/am_chipset.c`
-  (the definition), `src/hal/rpi4/main.c` (the board's bring-up stages), and
+  (the definition), `src/hal/rpi4/main.c` (a comment only — no call), and
   seven harnesses under `tests/machine/` (`test_denise_{sprites,quiescence,
   trace,playfield}.c`, `test_interlace_timing.c`, `test_audio_output.c`,
   `test_display_sink.c`) — each re-homed to the row ring at Gate 3.
 - `specs/denise_process.md` drafted and kept at the ADR's current revision,
   to be finalised at ratification; **it supersedes R0517's `line_loop.md`
-  §1, §3 and §5 for the new machine** (the hashed and exported line index
+  §1, §2, §3 and §5 for the new machine** (the hashed and exported line index
   becomes the serial).
 
 ## Acceptance (Gate 4)
@@ -81,8 +81,8 @@ barrier N+1, with and without a reset between); cost measured solo.
 | gate | state |
 |---|---|
 | 0 | **DONE 2026-10-03** — the readers' list (ADR-0066 Context: inputs, own state, writers — from `am_chipset.c` 7600–9700 and ADR-0054 D1), the record's fields (D1), the one-line delivery (D3), the hash change (D6) |
-| 1 | **ADR-0066 drafted 2026-10-03** (`docs/adr/0066-denise-process.md`); revision 1 FAILED its blind Gate 2 (5 blocking — the phase within a clock, the record queue, the reset window, the `BPL1DAT` entry, citations — `docs/gate2_blind_review_1.md`), revision 2 FAILED the second (2 blocking — a machine reset rewinds the timing; the first line after a reset starts at clock 1 — `docs/gate2_blind_review_2.md`); revision 3 FAILED the third (2 blocking — the image never reset after a machine reset; the delta queue not a bound, folded — `docs/gate2_blind_review_3.md`); revision 4 FAILED the fourth (1 blocking — one pending delta merged the latest line a barrier early; two accumulators and a wait at the barrier — `docs/gate2_blind_review_4.md`); revision 5 FAILED the fifth (1 blocking — the wait at a k-line boundary must reach S+k−2 — `docs/gate2_blind_review_5.md`), **revision 6 the same day**; `specs/denise_process.md` after its Gate 2 |
-| 2 | blind Gate 2 of ADR-0066 — attempts 1–5 FAIL; **attempt 6 running** (escalated, new architecture); then Francesco's ratification |
+| 1 | **ADR-0066 drafted 2026-10-03** (`docs/adr/0066-denise-process.md`); revision 1 FAILED its blind Gate 2 (5 blocking — the phase within a clock, the record queue, the reset window, the `BPL1DAT` entry, citations — `docs/gate2_blind_review_1.md`), revision 2 FAILED the second (2 blocking — a machine reset rewinds the timing; the first line after a reset starts at clock 1 — `docs/gate2_blind_review_2.md`); revision 3 FAILED the third (2 blocking — the image never reset after a machine reset; the delta queue not a bound, folded — `docs/gate2_blind_review_3.md`); revision 4 FAILED the fourth (1 blocking — one pending delta merged the latest line a barrier early; two accumulators and a wait at the barrier — `docs/gate2_blind_review_4.md`); revision 5 FAILED the fifth (1 blocking — the wait at a k-line boundary must reach S+k−2 — `docs/gate2_blind_review_5.md`); revision 6 FAILED the sixth (1 blocking — the first barrier hashes the bits after the reset filter — `docs/gate2_blind_review_6.md`), **revision 7 the same day**; `specs/denise_process.md` after its Gate 2 |
+| 2 | blind Gate 2 of ADR-0066 — attempts 1–6 FAIL; **attempt 7 running** (escalated, new architecture); then Francesco's ratification |
 | 3 | implementation |
 | 4 | acceptance above |
 | 5 | freeze |
