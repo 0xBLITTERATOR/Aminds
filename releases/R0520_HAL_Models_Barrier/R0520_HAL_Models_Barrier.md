@@ -11,10 +11,14 @@ and taken through a blind Gate 2 before Gate 3.
 
 ## What this release does
 
-1. **The board runs the line loop.** The board image drives `am_machine_step`
-   only (`src/hal/rpi4/guest.c:178, 400, 515, 633, 828`), so the barrier, and
+1. **The board gets the boundary.** The board image drives `am_machine_step`
+   only (`src/hal/rpi4/guest.c:178, 400, 515, 633, 828`), so the boundary, and
    with it Denise's collision merge, has never run on the board (finding B1).
-   R0520 puts the board on `am_machine_line`.
+   R0520 moves the boundary's machine-side duties into the step that closes a
+   line on the host schedule, for every driver, and gives the board a boundary
+   after every such step (ADR-0068 D1, D5; amended after blind Gate 2 attempt
+   1, which found that this item said "puts the board on `am_machine_line`",
+   an alternative ADR-0068 rejects).
 2. **The HAL-side models' machine-facing steps move to the barrier's step
    boundary**, in ADR-0063 D1 (5)'s order: on a field-closing boundary, the
    keyboard tick, then the pointing field hook, then the live events in the
@@ -193,7 +197,7 @@ AHRM citations in the code already, so no corpus sweep is owed under
 |---|---|
 | 0 | **DONE 2026-10-03** — the findings above; B1 run on the host |
 | 1 | **DONE 2026-10-03** — ADR-0068 drafted (`docs/adr/0068-hal-models-at-the-barrier.md`, revision 1): D1 the boundary's machine-side duties in the step that closes a line, for every driver (R-DN9); D2 the line loop's `on_boundary` hook before the barriers; D3 `am_input_port`, one implementation of the machine-facing steps in §17.3's order; D4 the queue as the host-facing halves' publication; D5 the board's boundary; D6 the exporter's input in the hook; D7 what stays, recorded; D8 checks, sweep, tests |
-| 2 | blind Gate 2 of ADR-0068 (escalated: `gate-architecture-review`): attempt 1 running |
+| 2 | blind Gate 2 of ADR-0068 (escalated: `gate-architecture-review`): attempt 1 **FAIL** (3 blocking — the deferred schedule's frozen R0519 checks, four citations, the exporter's event boundary under a callback; 9 conditions, 9 notes — `docs/gate2_blind_review_1.md`), applied as **revision 2** (host-schedule step boundary, the two-phase line call, the refusal as a link gap); attempt 2 running |
 | 3 | — |
 | 4 | — |
 | 5 | — |
