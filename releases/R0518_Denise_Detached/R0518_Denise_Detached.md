@@ -58,8 +58,8 @@ barrier N+1, with and without a reset between); cost measured solo.
 | gate | state |
 |---|---|
 | 0 | **DONE 2026-10-03** — the readers' list (ADR-0066 Context: inputs, own state, writers — from `am_chipset.c` 7600–9700 and ADR-0054 D1), the record's fields (D1), the one-line delivery (D3), the hash change (D6) |
-| 1 | **ADR-0066 drafted 2026-10-03** (`docs/adr/0066-denise-process.md`); revision 1 FAILED its blind Gate 2 (5 blocking — the phase within a clock, the record queue, the reset window, the `BPL1DAT` entry, citations — `docs/gate2_blind_review_1.md`), **revision 2 the same day**; `specs/denise_process.md` after its Gate 2 |
-| 2 | blind Gate 2 of ADR-0066 — attempt 1 FAIL; **attempt 2 running** (escalated, new architecture); then Francesco's ratification |
+| 1 | **ADR-0066 drafted 2026-10-03** (`docs/adr/0066-denise-process.md`); revision 1 FAILED its blind Gate 2 (5 blocking — the phase within a clock, the record queue, the reset window, the `BPL1DAT` entry, citations — `docs/gate2_blind_review_1.md`), revision 2 FAILED the second (2 blocking — a machine reset rewinds the timing; the first line after a reset starts at clock 1 — `docs/gate2_blind_review_2.md`), **revision 3 the same day**; `specs/denise_process.md` after its Gate 2 |
+| 2 | blind Gate 2 of ADR-0066 — attempts 1–2 FAIL; **attempt 3 running** (escalated, new architecture); then Francesco's ratification |
 | 3 | implementation |
 | 4 | acceptance above |
 | 5 | freeze |

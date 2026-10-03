@@ -1,14 +1,9 @@
 # ADR-0066 — Denise's process: the per-clock line record, the replay one line behind, and the collision delta
 
-- **Status:** **PROPOSED, revision 2 (2026-10-03)** — Scanline Skeleton
-  milestone, R0518, decision 4 of R0516's seven. Revision 1 FAILED its blind
-  Gate 2 (`releases/R0518_Denise_Detached/docs/gate2_blind_review_1.md`: the
-  order within a clock, the record queue, the reset window, the `BPL1DAT`
-  entry, citations), all applied here. Implements Manifest v2.1 §17.3
+- **Status:** **PROPOSED, revision 3 (2026-10-03)** — Scanline Skeleton milestone, R0518, decision 4 of R0516's seven. Revision 1 FAILED its blind Gate 2 (`releases/R0518_Denise_Detached/docs/gate2_blind_review_1.md`: the order within a clock, the record queue, the reset window, the `BPL1DAT` entry, citations); revision 2 FAILED the second (`gate2_blind_review_2.md`: a machine reset rewinds the timing, so keys must come from a monotonic serial; the first line after a reset starts at clock 1), all applied here. **This ADR amends ratified ADR-0063** in the clauses §"Amends" lists; Francesco's ratification of this ADR ratifies those amendments, which are then annotated in ADR-0063. Implements Manifest v2.1 §17.3
   (Denise one line behind; her collision bits into barrier N+1 under Erratum
   E1), §17.6 (the `CLXDAT` residual), ADR-0063 D1 (3), D2 (a)–(b), D4
-  (b)–(c). Awaiting a second blind Gate 2 and Francesco's ratification
-  (§6.3).
+  (b)–(c). Awaiting a third blind Gate 2 and Francesco's ratification (§6.3).
 - **Scope:** the new machine's Denise (`src/machine`), the display sink's
   delivery, the exporter's field assembly. The Frozen Reference and Denise's
   cycle-level ADRs — ADR-0037 (playfield), ADR-0038 (sprites), ADR-0039
@@ -41,10 +36,7 @@ of ADR-0063): *inputs* — `bplcon0`, `bplcon1`, `bplcon2`, `diwstrt`,
 plane-1 trigger — the landing in `bpl_tick` and a `BPL1DAT` register write
 both call it), `spr_pos/spr_ctl/spr_data/spr_datb[8]` and `spr_armed[8]`
 (written through `am_chipset_custom_write` by the CPU, the Copper and
-sprite DMA alike — ADR-0054 F-DD2), the two quiescence flags
-`den_pf_quiet`/`den_spr_quiet` (ADR-0042 D1: set by `den_tick`'s
-end-of-tick predicates, cleared by writes and loads), and `bplcon0`'s LACE
-through `bpl_vertical_open`'s and the window's vertical arithmetic; *own
+sprite DMA alike — ADR-0054 F-DD2), the two quiescence flags `den_pf_quiet`/`den_spr_quiet` (ADR-0042 D1 and D2: set by `den_tick`'s end-of-tick predicates, cleared by writes and loads), (`bpl_vertical_open` and `den_window` read `diwstrt`, `diwstop` and `vpos` only — no `den_*` function reads LACE); *own
 state* — `den_hist`, `den_sr`, `den_sr_left`, `den_hold`, `den_out`,
 `den_units`, `den_cur`, `den_line/den_code/den_spr`, `den_line_vpos`,
 `den_done_*`, `spr_sr_a/b`, `spr_sr_left`, `spr_out`, the collision LUTs,
@@ -58,9 +50,7 @@ advances to clock h; the engines tick in the order `aud, dsk, ser, bpl, cop,
 spr`, then `den_tick(h)` is appended to the pending run, then `blt`; the
 68000's access, if granted at h, happens **after** the tick, and its write
 flushes the pending run — which already holds h — before applying, so **a
-CPU write stamped h takes effect from h+1**; a `RESET` instruction runs
-`am_chipset_reset` at the end of its step, likewise after `den_tick(h)`,
-dropping the pending run with h in it. The landing (`bpl_tick`), a Copper
+CPU write stamped h takes effect from h+1**; a `RESET` instruction runs `am_chipset_reset` after `am_cpu_execute_instruction` returns and before the step's remainder is charged — at the last grant's clock, likewise after `den_tick(h)` — dropping the pending run with h in it. The landing (`bpl_tick`), a Copper
 `MOVE` (`cop_execute`) and a sprite DMA delivery (`spr_deliver`) all come
 **before** `den_tick(h)`. The record must carry this phase.
 
@@ -68,24 +58,15 @@ dropping the pending run with h in it. The landing (`bpl_tick`), a Copper
 
 ### D1 — The line record: every Denise input, with its clock and its phase, from the bus process
 
-The bus process appends to the **record of the current line** (index =
-`cck / 227`; PAL only — every line 227 clocks, ADR-0040): **(a)** every
+The bus process appends to the **record of the current line**. A line is identified by a **line serial** the bus process owns and only ever increments — one per line it enters, never derived from `cck`, which a machine reset (`am_timing_reset`) sets back to zero — together with the beam's `(frame, vpos)` at the line's start; PAL only — every line 227 clocks, ADR-0040. The record also carries the **first clock the bus process executed in the line** (1 for the line that follows a machine reset, since `am_timing_tick` increments before `am_chipset_tick` and the reset state `(cck 0, hpos 0)` is never ticked; 0 otherwise). It appends: **(a)** every
 `am_chipset_custom_write` to a register of `den_input_select`'s set —
 `SPR0POS…SPR7DATB`, `COLOR00–31`, `DIWSTRT/STOP`, `BPLCON0/1/2`, `CLXCON`,
-`BPL1DAT` — as `{hpos, phase, select, value}`, where **phase** is
-`ENGINE` for the Copper and sprite DMA (writers that precede `den_tick(h)`)
-and `CPU` for the 68000 (which follows it); a `BPL1DAT` entry **carries the
-six live `bpl_dat` words** at the write, because `den_load` reads all six
+`BPL1DAT` — as `{hpos, phase, select, value}`, where **phase is defined by position, not by writer**: a write made inside `am_chipset_tick` before Denise's former slot (the Copper's `MOVE`, sprite DMA's delivery, the landing) is `ENGINE`; any write made outside the tick (the 68000's, a harness's, the board's bench writes) is `CPU` — the positional rule reproduces the Reference for every writer there is; a `BPL1DAT` entry **carries the six live `bpl_dat` words** as they stand after the case has assigned `bpl_dat[0]`, because `den_load` reads all six
 at that trigger and planes 2–6 land between plane-1 landings without any
 entry of their own — this is how ADR-0063 D2 (b)'s "a separate Denise must
 receive `BPL2DAT–BPL6DAT`" is met, and no separate `BPL2–6DAT` entries
 exist; **(b)** every plane-1 landing in `bpl_tick` as `{hpos, ENGINE,
-LANDING, bpl_dat[0..5]}`; **(c)** every reset — machine reset, the `RESET`
-instruction, the board's /KBRST step at a barrier — as `{hpos, CPU, RESET}`
-stamped at the clock the bus process is at when it executes (a barrier
-reset: the boundary's own clock, in the CPU phase, so that the entries the
-line already holds precede it). Each entry's **order key** is
-`(line, hpos, phase, sequence)`. Capacity per record: **227 register
+LANDING, bpl_dat[0..5]}`; **(c)** every reset as `{hpos, CPU, RESET}` stamped at the clock the bus process is at when it executes: the `RESET` instruction at its last grant's clock; a **machine reset** (`am_machine_reset`, including the board's /KBRST step at a barrier) at the boundary's own clock, in the CPU phase, so that the entries the line already holds precede it — and a machine reset **closes the open record** (its row is **discarded**, as the Reference's reset zeroes the buffer and never delivers it; every delta still queued is **dropped**) and starts a new serial. Each entry's **order key** is `(serial, hpos, phase, sequence)`, the sequence global across register entries and landings (they cannot share a clock, but the key says so). The order key, not the beam, is what D3's stamps and D4's rule use. Capacity per record: **227 register
 entries** (one chip-bus slot per colour clock bounds every writer) and
 **64 landings** (the DDF clamp admits at most 49 per line, `bpl_tick`); an
 overflow is a **status error, never a dropped entry**. The bus process keeps
@@ -96,36 +77,18 @@ record is a copy taken at the write.
 
 Denise's process owns **`am_denise_t`**: the own-state fields above **and a
 private image of every input** — `bplcon0/1/2`, `diwstrt/stop`,
-`colour[32]` (its own name, so that ADR-0063 D2 (e)'s `den_*` exclusion is
-not misread), `clxcon`, `bpl_dat[6]`, `spr_pos/ctl/data/datb[8]`,
+`colour[32]` (its own name, so that ADR-0063 D2 (e)'s `den_*` exclusion is not misread), `clxcon`, `spr_pos/ctl/data/datb[8]`,
 `spr_armed[8]`, the two quiescence flags, the LUTs. The `den_*` functions
-read `am_denise_t` and nothing of `am_chipset_t`; `bpl_vertical_open`
-becomes a function of `(diwstrt, diwstop, vpos, lace)` shared by Agnus's
-fetch gate (live registers) and `den_window` (the image) — one spelling,
-two callers (check 6). The arithmetic of ADR-0037/0038/0039/0051/0053 is
+read `am_denise_t` and nothing of `am_chipset_t`; `bpl_vertical_open` becomes a pure function of `(diwstrt, diwstop, vpos)` — what it reads today — called by Agnus's fetch gate on the live registers, by `den_window` on the image, and by the engine-profile instrument's two sites: one spelling, four callers (check 6). The arithmetic of ADR-0037/0038/0039/0051/0053 is
 unchanged line by line, and the Reference's Denise suites run against the
 process at Gate 4.
 
-**The replay of line N** runs after record N has **closed** — every entry
-of line N is in it once the bus process has advanced past clock 226 of
-line N, whatever step it is inside. On the host's single core the replay
+**The replay of line N** runs after record N has **closed** — every entry of line N is in it once the bus process has advanced past clock 226 of line N, whatever step it is inside (a CPU write applies at its grant's clock, so "past 226" is one fixed point in `enter_one_cck`), or once a machine reset closed it (D1 (c): then there is no replay and no row). On the host's single core the replay
 runs at that point, the first clock of line N+1, inside the bus process's
 clock advance: the earliest schedule, and the one the Reference's hook
 used. On cores it runs whenever Denise's process reaches record N; the
 rows' content and order and the delta are the same under any schedule
-(D3, D4), which is what makes the two implementations one machine. Over
-`hpos = 0..226`: apply the record's `ENGINE` entries stamped h, in order;
-run `den_tick(h, vpos)`; apply the `CPU` entries stamped h, in order (a
-register write exactly as `am_chipset_custom_write`'s Denise half applies
-it today, the quiescence flags cleared and the LUT rebuilt on `CLXCON` as
-today; a landing or a `BPL1DAT` entry exactly as `den_load_words` on its
-six words; a reset exactly as `am_chipset_reset`'s Denise half). A `CPU`
-entry at clock 226 thus takes effect from the next line's clock 0 through
-the image, as on the hardware. ADR-0054 D2's **quiet runs** are kept with
-their rule: a span of clocks with no entry, **never including `hpos` 0**
-(always a full `den_tick`: the line rotation and the sprite flag's
-derivation live there), both flags re-tested before every clock, replays
-as one `den_quiet_run`. The pending run, the landing log, the flush and
+(D3, D4), which is what makes the two implementations one machine. Over `hpos` from the record's **first executed clock** to 226 (1..226 for the line after a machine reset — the Reference's first row covers exactly those clocks, 904 periods, no rotation, and is hashed into field 0; a `den_tick(0)` there would shift every period): apply the record's `ENGINE` entries stamped h, in order; run `den_tick(h, vpos)`; apply the `CPU` entries stamped h, in order. **Applying an entry**, whatever its phase: a register write exactly as `am_chipset_custom_write`'s Denise half applies it today, the quiescence flags cleared where today's code clears them (`den_load_words` for the playfield flag, the `SPRx` case for the sprite flag) and the LUT rebuilt on `CLXCON`; a landing or a `BPL1DAT` entry exactly as `den_load_words` on its six words (the image keeps no `bpl_dat[]` of its own — the words travel in the entries); a reset sets **every `am_denise_t` field to its reset value**, as init does, which covers what today's reset zeroes in the Agnus and sprite blocks as well as in Denise's. A `CPU` entry at clock 226 thus takes effect from the next line's clock 0 through the image, as in the Reference. ADR-0054 D2's **quiet runs** are kept with their rule: a span of clocks with no entry, **never including `hpos` 0** (always a full `den_tick`: the line rotation and the sprite flag's derivation live there), both flags re-tested before every clock, replays as one `den_quiet_run`; its single `den_collide` call carries the run's first clock as its key (any clock of the run is equivalent: a reset breaks a run). The pending run, the landing log, the flush and
 `am_chipset_denise_sync` of ADR-0054 D1/D4 **do not exist in the new
 machine**: the record is the run and the close of the line is its one
 trigger.
@@ -133,9 +96,7 @@ trigger.
 **Records in flight.** With the replay at the close of each line, at most
 **two** records are live — the one being replayed and the one the bus
 process is filling — on the host; on cores, a queue whose depth bounds how
-far the bus process may run ahead of Denise (an implementation decision of
-*Components on Cores*, Manifest §13.5). What a k-line step leaves behind is
-not k records but **k deltas**, queued for their k barriers (D4).
+far the bus process may run ahead of Denise (an implementation decision of Roadmap v2.1's *Components on Cores*, under Manifest §13.5's rule that allocation is per release). What a k-line step leaves behind is not k records but **k deltas**, queued for their k barriers (D4) — a queue of **512 deltas** (a C-BL1 nasty blit can hold one step across hundreds of lines), overflow a status error, never a dropped delta (R-DN1's policy).
 
 ### D3 — Publication: each row right after its replay, stamped from the record
 
@@ -143,31 +104,19 @@ At the end of line N's replay the row — `den_line/den_code/den_spr` for N
 (ADR-0037 D5's Display Representation, unchanged in content), read from the
 **current** buffer after the replay (not through the Reference's
 `am_chipset_display_line`, whose "last completed line" would be N−1) —
-is delivered to the display sink's `on_line` **immediately**, before the
-next replay can overwrite it, stamped with the **frame and line the record
-carries** (never `den_line_vpos`, which a reset zeroes). On the host this
+is delivered to the display sink's `on_line` **immediately**, before the next replay can overwrite it, stamped with the **record's `(frame, vpos)`** and carrying its serial. One divergence from the Reference is accepted and disclosed: after a `RESET` instruction the Reference delivers that line's row stamped `vpos` 0 (its reset zeroes `den_line_vpos`), a value that enters the frame hash; the record's stamp gives the true line. Kickstart 1.3's two `RESET` sites ($FC00D0 before the cold entry, $FC05FA on the reset path — read from the ROM bytes, a hypothesis) suggest no acceptance title executes it mid-run; Gate 3 confirms from the Reference's trace, and if one does, the exporter reproduces the Reference's stamp for that row (the stamp is a presentation datum, not machine state) so that ε = 0 holds. On the host this
 is the first clock of line N+1 — the Reference's own delivery point, so the
 exporter's field assembly, the board's draw-by-`vpos` and the per-field
 present (`gov_present_gated`, at the wrap) see rows exactly when they see
-them today; on cores it is later, and the same stamps let any consumer
-assemble by `(frame, line)`. ADR-0037 C3's lifetime holds from the
-delivery. `on_frame` is the **bus process's beam wrap** (ADR-0063 R-SK7,
-ADR-0069): the exporter's field closure, its audio partition and the
-HAL-side models' per-field steps stay on it; a consumer that may receive
-rows after the wrap (cores) closes a field when a row of a later frame
-arrives, and drains the last field's rows at the run's end.
+them today; on cores it is later, and the same stamps let any consumer assemble by `(frame, vpos)`. At the wrap clock the replay's `on_line` **precedes** `on_frame`, as the Reference's hook orders them. ADR-0037 C3's lifetime holds from the delivery. `on_frame` is the **bus process's beam wrap** (ADR-0063 R-SK7 — the exporter's ADR, to be numbered ADR-0069, owns it): the exporter's field closure, its audio partition and the
+HAL-side models' per-field steps stay on it; the **frame hash and the rows file** of a consumer that may receive rows after the wrap (cores) close when a row of a later frame arrives, and the last field's rows are drained at the run's end; the **audio partition and the HAL-side models' per-field steps** always close on the wrap.
 
 ### D4 — Collisions: a per-line delta with per-bit order keys, merged under Erratum E1 and the reset rule
 
 During the replay `den_collide` ORs line N's bits into the process's
-**delta** `clx_delta` (`clxdat` leaves `am_denise_t`) and records, per bit,
-the **order key** `(line, hpos, phase)` of its last production. At
+**delta** `clx_delta` (`clxdat` leaves `am_denise_t`) and records, per bit, the **order key** `(serial, hpos, phase)` of its last production — the phase of a bit produced by `den_tick(h)` is the tick's own position, between ENGINE and CPU, so a reset stamped `(h, CPU)` drops bits produced at h. At
 **barrier N+1** the merge (ADR-0063 D4 (b)) ORs into the bus process's live
-`clxdat` every delta bit whose key is **later than the key of the last reset
-the bus process executed up to this barrier's boundary** — whichever
-record that reset sits in: line N's, N+1's, or a later line's partial
-record when a step spans the boundary — and drops the rest, as the
-Reference's reset would have cleared them. When a step spans k line ends,
+`clxdat` every delta bit whose key is **later than the key of the last reset the bus process executed up to this barrier's boundary** — whichever record that reset sits in: line N's, N+1's, or a later line's partial record when a step spans the boundary — and drops the rest, as the Reference's reset would have cleared them; a machine reset drops every queued delta outright (D1 (c)). When a step spans k line ends,
 the k deltas merge at that one boundary in line order. A CPU `CLXDAT` read
 is served from the live register and clears the bits it returned (Erratum
 E1 — the Reference's clear-all of the live value at that instant); the
@@ -178,19 +127,14 @@ returns it.
 
 ### D5 — What stays in the bus process
 
-The live registers Agnus and the write path need: `bplcon0` (BPU, HIRES —
-ADR-0026's fetch cells; LACE — `am_chipset_interlace_enabled`, the field's
-line count), `diwstrt/stop` (the fetch gate's vertical window through the
-shared `bpl_vertical_open`), the sprite position/control registers (sprite
+The live registers Agnus and the write path need: `bplcon0` (BPU, HIRES — ADR-0026's fetch cells; LACE — `am_chipset_interlace_enabled`, the field's line count: the bus's, not Denise's), `diwstrt/stop` (the fetch gate's vertical window through the shared `bpl_vertical_open`), the sprite position/control registers (sprite
 DMA timing — ADR-0028), `bpl_dat` (the landing and the `BPL1DAT` entry's six
 words); the live `clxdat`; the register write path, which **both** applies
 the write to the live copy where one exists and appends it to the record
 (one predicate, `den_input_select`). `bplcon1/2`, the colours and `clxcon`
 have **no live copy**: nothing outside `den_*` reads them, and OCS offers
 no readable register for them (F-DD1). `am_chipset_tick` no longer calls
-`den_tick`; the engine-profile instrument's Denise classes
-(`AM_ENGINE_PROFILE`) and the board's instrument table move with the
-process.
+`den_tick`; the engine-profile instrument's Denise classes (`AM_ENGINE_PROFILE`), the board's instrument table and `guest.c`'s status read of `den_color[0]` move with the process.
 
 ### D6 — The hash and determinism
 
@@ -198,8 +142,7 @@ The barrier hash (ADR-0063 D2 (e)) **excludes** `am_denise_t` entire and
 **includes the record's digest** (FNV-1a over its entries, in key order)
 at the barrier whose record it is, and the delta merged at that barrier.
 Two runs identical at every barrier (R0517's check) therefore also certify
-identical Denise inputs; the rows' identity is the Oracle's. This closes
-R-SK11 (writes attributed to their clock: the record stamps them).
+identical Denise inputs; the rows' identity is the Oracle's. R-SK11 — the chip/slow-RAM byte stores and the drive's sector writes folded into a multi-line step's first barrier — is **not** closed here: the Denise record stamps Denise's inputs, not those streams; R-SK11 stays with its owner.
 R0518's own suite covers D4's window and reset cases
 (`specs/denise_process.md`).
 
@@ -218,14 +161,33 @@ function of D2; **(7)** unchanged; **(8)**, **(10)**, **(11)**, **(12)**,
 **(16)** single-site rules → unchanged in `am_denise.c`; **(9)**, **(13)**
 reset lines → as (5); **(14)** `clxdat`'s writers → the merge (and E1's
 read-clear) are the only writers of the live register, `den_collide`
-writes the delta; **(15)** the quiescence flags cleared in one function →
-the entry application; **(17)** the flush sites, the quiet run's guard, the
-clock append → retired for the new machine (no flush, no append), the
-quiet run's guard kept and asserted; **(18)** nothing outside the file
-assigns a Denise input → nothing outside `am_denise.c` assigns an
-`am_denise_t` field. The Reference's Denise suites and the three harnesses
-ADR-0054 D1 names replace `am_chipset_denise_sync` with "replay the record
-so far" (R-DN2).
+writes the delta; **(15)** the quiescence flags cleared in exactly one function each → unchanged: `den_load_words` for the playfield flag, the `SPRx` application for the sprite flag; **(17)** the flush sites and the clock append → retired for the new machine (no flush, no append); the quiet run's guard and its `den_emit_run` clause → kept and asserted on the replay; **(18)** nothing outside the file assigns a Denise input → two halves: nothing outside `am_denise.c` assigns an `am_denise_t` field, **and** nothing outside the register write path, `bpl_tick`'s landing and reset assigns the bus process's live Denise inputs (`bplcon0`, `diwstrt/stop`, `spr_pos/ctl`, `bpl_dat`) — the second half is what keeps the record complete. **(1)**, re-homed, also pins the bus-side switch point between `spr_tick` and `blt_tick` where the phase changes. The Reference's Denise suites and the three harnesses
+ADR-0054 D1 names replace `am_chipset_denise_sync` with a **test-only continuation** — replay the record's entries not yet replayed, never the same clock twice, never a trigger in the model (R-DN2).
+
+## Amends — clauses of ratified ADR-0063 this ADR changes (ratified with it)
+
+- **D1 (1)** "Denise composes lines N…N+k−2 at that boundary, between the k
+  merges" → Denise replays each line at its close, inside the step; the k
+  barriers at one boundary merge k queued deltas.
+- **D1 (3)** "from barrier N−1's publications" → from record N−1, closed at
+  the line's close.
+- **D2 (b)** "and, beyond it, direct `BPL2DAT–BPL6DAT` writes" → met by the
+  six words every `BPL1DAT` entry and landing carries; no separate entries.
+- **D2 (e)** the hash: `bplcon1/2`, `clxcon`, `spr_data/datb/armed` and the
+  colours leave the hashed bus state (they live only in `am_denise_t`); the
+  record's digest and the merged delta enter.
+- **D4 (b)** "a reset carried in line N−1's or line N's record" → the last
+  reset the bus process executed up to the boundary, whichever record holds
+  it; a machine reset drops every queued delta.
+- **D4 (c)** "stamped at the head of the next line's record" → stamped at
+  the boundary's own clock, CPU phase, after the entries the line holds.
+
+**Why the host schedule is §17.3's and §4.4's.** Record N cannot change
+after its close; the machine consumes Denise's one machine-visible output,
+the delta, at barrier N+1 under either schedule; rows go to presentation,
+which is outside the published state. Row content and order, the delta and
+the hash are therefore identical between the host's replay at the line's
+close and a core's replay later.
 
 ## Alternatives
 
@@ -245,7 +207,7 @@ so far" (R-DN2).
   earliest point at which the record is complete, and on the host it is the
   Reference's own delivery point.
 - **Keeping `clxdat` accumulated in Denise and republishing it** —
-  rejected (ADR-0063's ninth review, Q4): re-ORing an accumulated register
+  rejected (ADR-0063's eighth blind review, Q4, recorded met in the ninth): re-ORing an accumulated register
   would undo a partial clear.
 
 ## Consequences
