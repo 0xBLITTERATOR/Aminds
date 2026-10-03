@@ -188,11 +188,13 @@ void kernel_main(uint64_t entry_exception_level);
  * pole = 16). Predicted from the field list and then confirmed by the
  * compiler, in that order - which is what ADR-0054 D5 asks for.
  *
+ * R0518 (ADR-0066, Gate 3, 2026-10-03) moved it to 1,484,184: the chipset loses Denise's block (9,320 -> 640, -8,680), am_bus_t gains the record state (64 -> 152, +88: the record pool pointer and count, the deferred schedule's pending index, count and switch), and am_machine_t gains am_denise_t (15,696), two line records (2 x 6,440) and the closed-line FIFO (4,096 x 32 = 131,072): +151,056, predicted from the field lists and confirmed by the compiler.
+ *
  * The bound that actually matters is the second one: whatever the
  * struct's size, it must not fit the reserved stack, or ADR-0016 C10's
  * rule would be advice rather than arithmetic.
  */
-_Static_assert(sizeof(am_machine_t) == 1333128u,
+_Static_assert(sizeof(am_machine_t) == 1484184u,
                "am_machine_t changed size: update the figure in this comment "
                "and in mmu.h, both of which state it (R0398/F-3)");
 
@@ -212,28 +214,34 @@ _Static_assert(sizeof(am_machine_t) == 1333128u,
  * dsk_wout_valid. Both come from declaring the fields in the order the
  * ADR's own table gives them, which the specification makes binding -
  * two bytes are not worth a layout that no longer matches the document.
+ *
+ * R0518 (ADR-0066 D1): every figure below moved down by 88 bytes, the
+ * compiler's measurement, because the Denise registers declared ahead of
+ * the disk block - bplcon1/2, the colour table and clxcon among them -
+ * left am_chipset_t for am_denise_t. The block's internal layout, both
+ * holes included, is unchanged: 364 -> 276 and 384 -> 296, and so on.
  */
-_Static_assert(offsetof(am_chipset_t, dsk_pt) == 364u
-               && offsetof(am_chipset_t, dsk_len) == 368u
-               && offsetof(am_chipset_t, dsk_sync) == 370u
-               && offsetof(am_chipset_t, dsk_dat) == 372u
-               && offsetof(am_chipset_t, dsk_lencnt) == 376u
-               && offsetof(am_chipset_t, dsk_active) == 380u
-               && offsetof(am_chipset_t, dsk_synced) == 381u
-               && offsetof(am_chipset_t, dsk_byt) == 382u
-               && offsetof(am_chipset_t, dsk_bytdata) == 383u,
+_Static_assert(offsetof(am_chipset_t, dsk_pt) == 276u
+               && offsetof(am_chipset_t, dsk_len) == 280u
+               && offsetof(am_chipset_t, dsk_sync) == 282u
+               && offsetof(am_chipset_t, dsk_dat) == 284u
+               && offsetof(am_chipset_t, dsk_lencnt) == 288u
+               && offsetof(am_chipset_t, dsk_active) == 292u
+               && offsetof(am_chipset_t, dsk_synced) == 293u
+               && offsetof(am_chipset_t, dsk_byt) == 294u
+               && offsetof(am_chipset_t, dsk_bytdata) == 295u,
                "R0416's nine disk scalars moved: dsk_lencnt is uint32_t since R0464 "
                "and dsk_datpend is retired (ADR-0031 Amendment A1, A1.2 item 1)");
-_Static_assert(offsetof(am_chipset_t, dsk_fifo) == 384u
-               && offsetof(am_chipset_t, dsk_fifo_n) == 390u
-               && offsetof(am_chipset_t, dsk_wstarted) == 391u
-               && offsetof(am_chipset_t, dsk_wser_cck) == 392u
-               && offsetof(am_chipset_t, dsk_wser_run) == 393u
-               && offsetof(am_chipset_t, dsk_wout) == 394u
-               && offsetof(am_chipset_t, dsk_wout_valid) == 396u
-               && offsetof(am_chipset_t, dsk_overflows) == 398u
-               && offsetof(am_chipset_t, dsk_underruns) == 400u
-               && offsetof(am_chipset_t, ser_per) == 402u,
+_Static_assert(offsetof(am_chipset_t, dsk_fifo) == 296u
+               && offsetof(am_chipset_t, dsk_fifo_n) == 302u
+               && offsetof(am_chipset_t, dsk_wstarted) == 303u
+               && offsetof(am_chipset_t, dsk_wser_cck) == 304u
+               && offsetof(am_chipset_t, dsk_wser_run) == 305u
+               && offsetof(am_chipset_t, dsk_wout) == 306u
+               && offsetof(am_chipset_t, dsk_wout_valid) == 308u
+               && offsetof(am_chipset_t, dsk_overflows) == 310u
+               && offsetof(am_chipset_t, dsk_underruns) == 312u
+               && offsetof(am_chipset_t, ser_per) == 314u,
                "R0464's nine FIFO and serializer-clock fields are declared in the "
                "specification's own table order, immediately after R0416's nine");
 _Static_assert(sizeof(am_machine_t) > 16u * 1024u,

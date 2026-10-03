@@ -2030,7 +2030,7 @@ static void test_group7_listings(void)
  * ================================================================== */
 static int machine_state_equal(const am_machine_t *a, const am_machine_t *b)
 {
-    return memcmp(&a->chipset, &b->chipset, sizeof(a->chipset)) == 0
+    return am_chipset_state_equal(&a->chipset, &b->chipset)
         && memcmp(&a->cpu, &b->cpu, sizeof(a->cpu)) == 0
         && memcmp(&a->timing, &b->timing, sizeof(a->timing)) == 0;
 }

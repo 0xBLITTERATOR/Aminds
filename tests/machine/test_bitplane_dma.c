@@ -85,6 +85,16 @@
 #include <stdio.h>
 #include <string.h>
 
+/* R0518 (ADR-0066 R-DN2): the Denise image is replayed from the line record,
+ * so a read of it from outside the model goes through the test-only
+ * continuation first - the same discipline R0446's synced() view had. */
+static const am_denise_t *den(am_machine_t *m)
+{
+    (void)am_machine_denise_continue(m);
+    return &m->denise;
+}
+
+
 static int g_failures = 0;
 
 #define CHECK(cond, message) \
@@ -470,7 +480,7 @@ static int machine_state_equal(const am_machine_t *a, const am_machine_t *b)
     if (memcmp(&a->timing, &b->timing, sizeof(a->timing)) != 0) {
         return 0;
     }
-    if (memcmp(&a->chipset, &b->chipset, sizeof(a->chipset)) != 0) {
+    if (!am_chipset_state_equal(&a->chipset, &b->chipset)) {
         return 0;
     }
     if (a->bus.initialized != b->bus.initialized) {
@@ -1730,7 +1740,7 @@ static void test_group9_latches_and_decode(void)
     }
     CHECK(bus_write16(&m, REG_BPLCON1, 0x1234u) == AM_OK
               && bus_write16(&m, REG_BPLCON2, 0x5678u) == AM_OK
-              && m.chipset.bplcon1 == 0x1234u && m.chipset.bplcon2 == 0x5678u,
+              && den(&m)->bplcon1 == 0x1234u && den(&m)->bplcon2 == 0x5678u,
           "*** BPLCON1 $102 and BPLCON2 $104 ARE claimed since R0427 (ADR-0037 D2) "
           "and store the word WHOLE - R0410 left them on the placeholder because its "
           "chip-column rule waits for the release that CONSUMES a pure-Denise control "

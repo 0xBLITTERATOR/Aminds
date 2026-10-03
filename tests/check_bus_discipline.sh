@@ -103,7 +103,7 @@ fi
 # would have let escape silently. The list is explicit rather than a
 # wildcard: a new participant file must be ADDED here deliberately, which
 # is the moment to think about whether it may reach the CPU.
-for participant_tu in src/machine/am_chipset.c src/machine/am_cia.c src/machine/am_drive.c; do
+for participant_tu in src/machine/am_chipset.c src/machine/am_cia.c src/machine/am_drive.c src/machine/am_denise.c; do   # R0518: Denise's process (ADR-0066 D5: the replay reaches only am_denise_t and the record)
     if grep -n 'am_cpu' "$participant_tu"; then
         echo "  [FAIL] $participant_tu references the CPU (see matches above) - a clocked"
         echo "         participant must have no path to am_cpu_t (ADR-0013 Decision 5)"
@@ -142,7 +142,7 @@ done
 # participant file must be ADDED here deliberately, which is the moment
 # to think about what it may reach.
 STRIP_CC="${CC:-cc}"
-for participant_tu in src/machine/am_chipset.c src/machine/am_cia.c src/machine/am_drive.c; do
+for participant_tu in src/machine/am_chipset.c src/machine/am_cia.c src/machine/am_drive.c src/machine/am_denise.c; do
     code=$("$STRIP_CC" -fpreprocessed -dD -E "$participant_tu" 2>/dev/null)
     if [ -z "$code" ]; then
         echo "  [FAIL] could not strip comments from $participant_tu with"
@@ -265,64 +265,52 @@ fi
 # machine-layer TU that reached the accessor must be caught without
 # anyone remembering to add it to a list.
 echo ""
-echo "=== Checking display-sink boundary discipline (ADR-0044 D6 / C2) ==="
+echo "=== Checking display-sink boundary discipline (ADR-0044 D6 / C2, as amended by ADR-0066) ==="
+# R0518 (ADR-0066 D7, its Amends of ADR-0044 D2): the accessor
+# am_chipset_display_line is retired for the new machine. The sink's data
+# source is now the row ring, and the predicate is retargeted to it:
+#   - am_denise_ring_pop( - the ring's CONSUMING reader - is called in
+#     src/machine/ from am_bus.c alone (am_denise.c defines it);
+#   - am_bus_deliver_rows( - the call site that hands rows to the sink - is
+#     called from am_bus.c and am_machine.c alone (the hpos-0 hook and the
+#     barrier);
+#   - am_denise_last_row( - the TEST-ONLY peek, which pops nothing and
+#     reaches no sink - is called only inside am_machine.c's
+#     am_machine_last_row, the test helper am_machine.h declares;
+#   - am_chipset_display_line( appears nowhere in src/machine/.
+# Same stripping and call-shape discipline as before (R0387).
+c5_fn() {  # file pattern -> "fn1 fn2 " of the functions containing it
+    "$STRIP_CC" -fpreprocessed -dD -E "$1" 2>/dev/null | grep -v '^# [0-9]' \
+        | awk -v pat="$2" '/^[a-zA-Z_].*\(/ { fn=$0; sub(/\(.*/,"",fn); n=split(fn,a,/[ *]+/); fn=a[n] } $0 ~ pat { print fn }' | sort -u | tr '\n' ' '
+}
+pop_tus=""; deliver_tus=""; peek_tus=""; old_tus=""
 for tu in src/machine/*.c; do
-    case "$tu" in
-        src/machine/am_bus.c) continue ;;      # the one licensed caller - ADR-0044 D2
-        # am_chipset.c is the DEFINING TU (M-25, the reason check (4)
-        # excludes am_memory.c): it holds the definition of
-        # am_chipset_display_line, which the call-shape grep matches. A
-        # guard that fired on the definition of the thing it guards would
-        # be deleted within a release. am_chipset.c cannot leak the line
-        # outward anyway - checks (2)/(3) already forbid it any am_bus_*
-        # or timed edge, and the sink field is bus-private - so the
-        # producer TU carries no §14.3-inversion risk to guard here.
-        src/machine/am_chipset.c) continue ;;
-    esac
     code=$("$STRIP_CC" -fpreprocessed -dD -E "$tu" 2>/dev/null)
     if [ -z "$code" ]; then
-        echo "  [FAIL] could not strip comments from $tu with"
-        echo "         '$STRIP_CC -fpreprocessed -dD -E' - the check cannot run, and"
-        echo "         is reported as failed rather than silently skipped"
-        FAIL=1
-        CHECK5_FAIL=1
-        continue
+        echo "  [FAIL] could not strip comments from $tu - reported as failed, not skipped"
+        FAIL=1; CHECK5_FAIL=1; continue
     fi
-    if printf '%s\n' "$code" \
-            | grep -nE 'am_chipset_display_line[[:space:]]*\('; then
-        echo "  [FAIL] $tu calls am_chipset_display_line (see matches above) - the"
-        echo "         Display Representation is handed to the HAL display sink from"
-        echo "         am_bus.c ALONE (ADR-0044 D2). A participant reaching the line"
-        echo "         to forward it outward is the §14.3 inversion the boundary"
-        echo "         rejects; it does not simply appear"
-        FAIL=1
-        CHECK5_FAIL=1
-    fi
+    b=$(basename "$tu")
+    [ "$b" != "am_denise.c" ] && printf '%s\n' "$code" | grep -qE '(^|[^a-zA-Z_])am_denise_ring_pop[[:space:]]*\(' && pop_tus="$pop_tus $b"
+    printf '%s\n' "$code" | grep -vE '^void am_bus_deliver_rows' | grep -qE '(^|[^a-zA-Z_])am_bus_deliver_rows[[:space:]]*\(' && deliver_tus="$deliver_tus $b"
+    [ "$b" != "am_denise.c" ] && printf '%s\n' "$code" | grep -qE '(^|[^a-zA-Z_])am_denise_last_row[[:space:]]*\(' && peek_tus="$peek_tus $b"
+    printf '%s\n' "$code" | grep -qE 'am_chipset_display_line[[:space:]]*\(' && old_tus="$old_tus $b"
 done
-# Confirm the ONE licensed caller actually calls it: a check that passes
-# because the accessor is called NOWHERE (a refactor that removed the bus
-# hook) would be a silent regression of the boundary itself. Reported on
-# check (5)'s own result, like check (4).
-if [ "$CHECK5_FAIL" -eq 0 ]; then
-    bus_code=$("$STRIP_CC" -fpreprocessed -dD -E src/machine/am_bus.c 2>/dev/null)
-    if [ -z "$bus_code" ]; then
-        echo "  [FAIL] could not strip comments from src/machine/am_bus.c to confirm"
-        echo "         the licensed display-sink caller is present"
-        FAIL=1
-    elif printf '%s\n' "$bus_code" \
-            | grep -qE 'am_chipset_display_line[[:space:]]*\('; then
-        echo "  [PASS] am_chipset_display_line is called in src/machine/ from am_bus.c"
-        echo "         and NOWHERE ELSE - the display sink's single licensed data"
-        echo "         source, the greppable form of the §14.3 outward-edge guard"
-        echo "         (a function-pointer sink call is not greppable; its one"
-        echo "         data source is - ADR-0044 C2)"
-    else
-        echo "  [FAIL] am_bus.c does NOT call am_chipset_display_line - the display"
-        echo "         sink's licensed data source has vanished, so the boundary the"
-        echo "         hook implements is gone. This check guards the edge EXISTS as"
-        echo "         much as that it does not leak (ADR-0044 D2)"
-        FAIL=1
-    fi
+peek_fns=$(c5_fn src/machine/am_machine.c '(^|[^a-zA-Z_])am_denise_last_row[[:space:]]*\(')
+if [ "$CHECK5_FAIL" -eq 0 ] && [ "$pop_tus" = " am_bus.c" ] && [ "$deliver_tus" = " am_bus.c am_machine.c" ] \
+   && [ "$peek_tus" = " am_machine.c" ] && [ "$peek_fns" = "am_machine_last_row " ] && [ -z "$old_tus" ]; then
+    echo "  [PASS] the row ring's consuming reader am_denise_ring_pop is called in"
+    echo "         src/machine/ from am_bus.c alone, am_bus_deliver_rows from am_bus.c"
+    echo "         and am_machine.c alone, the test-only peek am_denise_last_row only"
+    echo "         inside am_machine_last_row, and the retired am_chipset_display_line"
+    echo "         nowhere - the display sink's single licensed data source (ADR-0044"
+    echo "         C2, retargeted by ADR-0066 D7)"
+else
+    echo "  [FAIL] display-sink boundary: ring_pop callers [$pop_tus] (want am_bus.c),"
+    echo "         deliver_rows callers [$deliver_tus] (want am_bus.c am_machine.c),"
+    echo "         last_row callers [$peek_tus] in [$peek_fns] (want am_machine.c,"
+    echo "         am_machine_last_row), am_chipset_display_line callers [$old_tus] (want none)"
+    FAIL=1
 fi
 
 # (6) R0438 (ADR-0046 D6, condition C7) - the audio-sink OUTWARD edge.

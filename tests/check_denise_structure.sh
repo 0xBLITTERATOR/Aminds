@@ -297,8 +297,16 @@
 
 set -u
 FAIL=0
-SRC="src/machine/am_chipset.c"
-HDR="include/aminds/am_chipset.h"
+# R0518 (ADR-0066 D7): Denise left am_chipset.c for her own process in the
+# new machine, and these eighteen checks "stand as they are for reference/" -
+# they run, unchanged, over the Frozen Reference's copy of the model that
+# defined them. The new machine's re-homed eighteen are
+# tests/check_denise_process_structure.sh. Check (18)'s population still
+# excludes src/machine/am_chipset.c: the new machine's write path is the one
+# writer of the bus process's live Denise inputs, which that script's (18)
+# asserts as a rule over functions.
+SRC="reference/src/machine/am_chipset.c"
+HDR="reference/include/aminds/am_chipset.h"
 BLT="tests/check_blitter_structure.sh"
 STRIP_CC="${CC:-cc}"
 

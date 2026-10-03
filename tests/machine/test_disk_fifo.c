@@ -78,6 +78,20 @@
 #include <time.h>
 
 /*
+ * R0518 (ADR-0066, ratified 2026-10-03): the new machine is PAL only and
+ * REFUSES the NTSC profile at am_machine_init_with_profile. The NTSC bodies
+ * of this suite are kept in place behind AM_R0518_NTSC_ADMITTED (0) so that
+ * a Roadmap revision admitting NTSC restores them by flipping one switch;
+ * until then each one is replaced by the refusal it now meets. The NTSC
+ * behaviour they measured is the Frozen Reference's (reference/), unchanged.
+ * Residual R-DN5 in SCANLINE_SKELETON_MILESTONE_STATE.md.
+ */
+#ifndef AM_R0518_NTSC_ADMITTED
+#define AM_R0518_NTSC_ADMITTED 0
+#endif
+
+
+/*
  * THE MATRIX MEASURES ITS OWN COST, because A1.5 sets a 60 s `verify`
  * budget and Gate 3 owes the measurement. clock() is ISO C and needs no
  * POSIX; the figure it reports is processor time, which on this
@@ -887,7 +901,7 @@ static void case_defaults(dsk_case_t *c, int ntsc, int write, unsigned length,
 #ifdef AM_DISK_FIFO_FULL_MATRIX
 #define PART_PAL112     1
 #define PART_PAL_RATES  1
-#define PART_NTSC       1
+#define PART_NTSC       AM_R0518_NTSC_ADMITTED
 #define PART_LEN47      1
 #define PART_REARM      1
 #define PART_FULL_GRID  1
@@ -912,7 +926,7 @@ static void case_defaults(dsk_case_t *c, int ntsc, int write, unsigned length,
  */
 #define PART_PAL112     1
 #define PART_PAL_RATES  1
-#define PART_NTSC       1
+#define PART_NTSC       AM_R0518_NTSC_ADMITTED
 #define PART_LEN47      1
 #define PART_REARM      1
 #define PART_FULL_GRID  0
@@ -1296,7 +1310,15 @@ static void test_beam_model_agreement(void)
 
     printf("test_beam_model_agreement\n");
 
-    for (standard = 0; standard < 2; standard++) {
+    {   /* R0518: NTSC refused (ADR-0066) */
+        static am_machine_t r0518_ntsc;
+        memset(&r0518_ntsc, 0, sizeof(r0518_ntsc));
+        CHECK(am_machine_init_with_profile(&r0518_ntsc, &am_machine_profile_a500_ntsc) == AM_ERROR_INVALID_ARGUMENT
+                  && r0518_ntsc.initialized == 0,
+              "R0518: the NTSC profile is REFUSED by the new machine (ADR-0066: PAL only)");
+    }
+
+    for (standard = 0; standard < 1 + AM_R0518_NTSC_ADMITTED; standard++) {   /* R0518: PAL only */
         int h;
         int l;
         int ok = 1;
@@ -2141,7 +2163,7 @@ static void test_state_and_determinism(void)
     CHECK(stepped && g_m.chipset.dsk_lencnt != 16u,
           "a whole PAL frame runs on both, with the same feed at the same colour clock, "
           "and the disk channel really did work during it");
-    CHECK(memcmp(&g_m.chipset, &g_b.chipset, sizeof(g_m.chipset)) == 0
+    CHECK(am_chipset_state_equal(&g_m.chipset, &g_b.chipset)
               && memcmp(g_m.memory.chip, g_b.memory.chip, sizeof(g_m.memory.chip)) == 0,
           "*** and the two machines are STATE-IDENTICAL afterwards, chip RAM included - "
           "the memcmp covers all EIGHTEEN disk fields for nothing, which is why the FIFO "

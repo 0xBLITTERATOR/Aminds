@@ -1,0 +1,137 @@
+/*
+ * am_denise.h - Denise's process: the per-clock line record, the private
+ * register image replayed one line behind, the collision delta, the row
+ * ring (ADR-0066, R0518, ratified 2026-10-03; Manifest v2.1 §17.3).
+ */
+#ifndef AMINDS_AM_DENISE_H
+#define AMINDS_AM_DENISE_H
+
+#include <stdint.h>
+#include <stddef.h>
+#include "aminds/am_status.h"
+#include "aminds/am_chipset.h"   /* am_display_line_t, the register selects */
+
+#define AM_DEN_PERIODS   912u
+#define AM_DEN_REG_CAP   256u    /* 227 slot-bound + 29 headroom (ADR-0066 D1, R-DN1) */
+#define AM_DEN_LAND_CAP  64u     /* the fetch-cell bound (49 in a hires line)       */
+#define AM_DEN_ENTRY_CAP (AM_DEN_REG_CAP + AM_DEN_LAND_CAP)
+#define AM_DEN_WORDS_CAP (AM_DEN_REG_CAP + AM_DEN_LAND_CAP)
+#define AM_DEN_RING      2u      /* host: the replay and the hook share one clock  */
+
+enum { AM_DEN_PHASE_ENGINE = 0u, AM_DEN_PHASE_TICK = 1u, AM_DEN_PHASE_CPU = 2u };
+enum { AM_DEN_KIND_REG = 0u, AM_DEN_KIND_LANDING = 1u, AM_DEN_KIND_RESET_INSTR = 2u, AM_DEN_KIND_RESET_MACHINE = 3u };
+
+/* The order key (serial, hpos, phase): a plain integer, so "later" is ">". */
+typedef uint64_t am_den_key_t;
+#define AM_DEN_KEY(serial, hpos, phase) ((((am_den_key_t)(serial)) << 16) | (((am_den_key_t)(hpos) & 0xFFu) << 8) | ((am_den_key_t)(phase) & 0xFu))
+
+typedef struct am_den_entry {
+    uint8_t  hpos;
+    uint8_t  phase;    /* ENGINE or CPU                                */
+    uint8_t  kind;     /* REG, LANDING, RESET_INSTR, RESET_MACHINE      */
+    uint8_t  select;   /* AM_CHIPSET_CUSTOM_* for REG                   */
+    uint16_t value;
+    uint16_t words;    /* index into am_den_record_t.words, or 0xFFFF   */
+} am_den_entry_t;
+
+typedef struct am_den_record {
+    uint64_t serial;
+    uint32_t frame;
+    uint16_t vpos;
+    uint8_t  first_hpos;   /* 1 for the line that starts at the timing's origin */
+    uint8_t  closed;
+    uint8_t  reset_only;
+    uint16_t n;            /* entries, in append (= key) order               */
+    uint16_t n_reg;        /* REG + RESET entries, bounded by AM_DEN_REG_CAP */
+    uint16_t n_land;       /* LANDING entries, bounded by AM_DEN_LAND_CAP    */
+    uint16_t n_words;
+    int16_t  replayed_hpos;   /* -1: nothing replayed; else the last clock replayed (test continuation) */
+    uint16_t replayed_n;      /* entries consumed so far                          */
+    uint64_t digest;          /* FNV-1a over the entries by named field, at close  */
+    am_den_entry_t e[AM_DEN_ENTRY_CAP];
+    uint16_t words[AM_DEN_WORDS_CAP][6];
+} am_den_record_t;
+
+typedef struct am_den_row {
+    uint8_t  valid;
+    uint16_t units;
+    uint16_t vpos;
+    uint32_t frame;
+    uint64_t serial;
+    uint16_t colour[AM_DEN_PERIODS];
+    uint8_t  code[AM_DEN_PERIODS];
+    uint8_t  spr[AM_DEN_PERIODS];
+} am_den_row_t;
+
+typedef struct am_denise {
+    int initialized;
+    /* --- the private image of Denise's inputs (ADR-0066 D2) --- */
+    uint16_t bplcon0, bplcon1, bplcon2;
+    uint16_t diwstrt, diwstop;
+    uint16_t colour[32];
+    uint16_t clxcon;
+    uint16_t spr_pos[8], spr_ctl[8], spr_data[8], spr_datb[8];
+    uint8_t  spr_armed[8];
+    /* --- own state, the Reference's fields by name --- */
+    uint64_t den_hist[6];
+    uint8_t  clx_cpf_lut[64];
+    uint8_t  clx_sp_lut[256];
+    uint16_t den_sr[6];
+    uint16_t den_hold;
+    uint16_t den_line_vpos;
+    uint16_t den_units;
+    uint16_t den_done_vpos;      /* den_tick(0)'s rotation bookkeeping, as in the Reference */
+    uint16_t den_done_units;
+    uint16_t den_line[2][AM_DEN_PERIODS];
+    uint8_t  den_code[2][AM_DEN_PERIODS];
+    uint8_t  den_spr[2][AM_DEN_PERIODS];
+    uint8_t  den_sr_left;
+    uint8_t  den_out;
+    uint8_t  den_cur;
+    uint8_t  den_pf_quiet;
+    uint8_t  den_spr_quiet;
+    uint16_t spr_sr_a[8], spr_sr_b[8];
+    uint8_t  spr_sr_left[8];
+    uint8_t  spr_out[8];
+    /* --- collisions: the working delta and the two accumulators (D4) --- */
+    am_den_key_t cur_key;        /* the key of the clock under replay (TICK phase) */
+    uint16_t clx_work;  am_den_key_t work_key[16];
+    uint16_t clx_due;   am_den_key_t due_key[16];
+    uint16_t clx_last;  am_den_key_t last_key[16]; uint64_t last_serial;
+    uint64_t replayed_serial;    /* the last serial whose replay (or reset-only processing) ended */
+    /* --- the row ring (D3): Denise owns the slots and the write index --- */
+    am_den_row_t ring[AM_DEN_RING];
+    unsigned ring_w;
+    unsigned ring_r;             /* the bus's read index */
+    uint64_t rows_produced, rows_dropped;
+} am_denise_t;
+
+/* The vertical window, one spelling for Agnus's fetch gate and Denise (ADR-0066 D2, check 6). */
+static inline int am_den_vertical_open(uint16_t diwstrt, uint16_t diwstop, uint16_t vpos)
+{
+    uint16_t vstart = (uint16_t)((diwstrt >> 8) & 0x00FFu);
+    uint16_t vstop = (uint16_t)((diwstop >> 8) & 0x00FFu);
+    vstop = (uint16_t)(vstop | (uint16_t)(((~(diwstop >> 15)) & 1u) << 8));
+    return vpos >= vstart && vpos < vstop;
+}
+
+/* records */
+void am_den_record_open(am_den_record_t *rec, uint64_t serial, uint32_t frame, uint16_t vpos, uint8_t first_hpos);
+am_status_t am_den_record_append(am_den_record_t *rec, uint8_t hpos, uint8_t phase, uint8_t kind, uint8_t select, uint16_t value, const uint16_t *words6);
+void am_den_record_close(am_den_record_t *rec);
+int am_den_input_select(uint8_t reg);   /* the whitelist (ADR-0054 D1 + ADR-0066 D1) */
+
+/* the process */
+am_status_t am_denise_init(am_denise_t *den);
+void am_denise_reset(am_denise_t *den);           /* every field but the ring and ring indices */
+am_status_t am_denise_replay(am_denise_t *den, am_den_record_t *rec);   /* a closed record: the rest of its clocks, the row into the ring, the fold */
+am_status_t am_denise_continue(am_denise_t *den, am_den_record_t *rec, unsigned upto_hpos); /* TEST ONLY: replay the open record up to a clock, never twice */
+void am_denise_process_reset_only(am_denise_t *den, const am_den_record_t *rec);
+/* the barrier takes due, plus last if last_serial <= upto_serial; returns the pre-filter mask and per-bit keys */
+uint16_t am_denise_take_merge(am_denise_t *den, uint64_t upto_serial, am_den_key_t keys_out[16]);
+/* the bus pops rows in serial order */
+int am_denise_ring_pop(am_denise_t *den, am_display_line_t *out);
+/* TEST ONLY: the newest produced row, not popped */
+int am_denise_last_row(const am_denise_t *den, am_display_line_t *out);
+
+#endif

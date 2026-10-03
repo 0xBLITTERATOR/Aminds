@@ -74,6 +74,30 @@
 #include <stdio.h>
 #include <string.h>
 
+/* R0518 (ADR-0066 R-DN2): the Denise image is replayed from the line record,
+ * so a read of it from outside the model goes through the test-only
+ * continuation first - the discipline R0446's sync had, one level down. */
+static const am_denise_t *den(am_machine_t *m)
+{
+    (void)am_machine_denise_continue(m);
+    return &m->denise;
+}
+
+
+/*
+ * R0518 (ADR-0066, ratified 2026-10-03): the new machine is PAL only and
+ * REFUSES the NTSC profile at am_machine_init_with_profile. The NTSC bodies
+ * of this suite are kept in place behind AM_R0518_NTSC_ADMITTED (0) so that
+ * a Roadmap revision admitting NTSC restores them by flipping one switch;
+ * until then each one is replaced by the refusal it now meets. The NTSC
+ * behaviour they measured is the Frozen Reference's (reference/), unchanged.
+ * Residual R-DN5 in SCANLINE_SKELETON_MILESTONE_STATE.md.
+ */
+#ifndef AM_R0518_NTSC_ADMITTED
+#define AM_R0518_NTSC_ADMITTED 0
+#endif
+
+
 static int g_failures = 0;
 
 #define CHECK(cond, message) \
@@ -154,11 +178,13 @@ static am_status_t compose(am_machine_t *m)
     return am_machine_init(m);
 }
 
+#if AM_R0518_NTSC_ADMITTED
 static am_status_t compose_ntsc(am_machine_t *m)
 {
     memset(m, 0, sizeof(*m));
     return am_machine_init_with_profile(m, &am_machine_profile_a500_ntsc);
 }
+#endif
 
 /* am_chipset_custom_write directly: costs NO machine time, so a
  * register can be written at an exactly known colour clock. */
@@ -544,6 +570,15 @@ static void test_group2_pal_alternation(void)
  */
 static void test_group3_ntsc_four_fields(void)
 {
+    printf("test_group3_ntsc_four_fields\n");
+    {   /* R0518: NTSC refused (ADR-0066) */
+        static am_machine_t r0518_ntsc;
+        memset(&r0518_ntsc, 0, sizeof(r0518_ntsc));
+        CHECK(am_machine_init_with_profile(&r0518_ntsc, &am_machine_profile_a500_ntsc) == AM_ERROR_INVALID_ARGUMENT
+                  && r0518_ntsc.initialized == 0,
+              "R0518: the NTSC profile is REFUSED by the new machine (ADR-0066: PAL only)");
+    }
+#if AM_R0518_NTSC_ADMITTED
     uint32_t cck[4];
     uint16_t max_vpos[4];
     uint16_t last_len[4];
@@ -553,7 +588,6 @@ static void test_group3_ntsc_four_fields(void)
     unsigned i;
     int ok = 1;
 
-    printf("test_group3_ntsc_four_fields\n");
 
     CHECK(compose_ntsc(&g_m) == AM_OK, "an NTSC machine composes");
     CHECK(run_to_wrap(&g_m), "and runs to a field boundary");
@@ -612,6 +646,7 @@ static void test_group3_ntsc_four_fields(void)
           "field is 132 long lines and 131 short, or the reverse, by the flop's phase "
           "at its first line. That is why no per-field NTSC figure is asserted "
           "anywhere in this release: only the four-field total is invariant");
+#endif
 }
 
 /* ================================================================== *
@@ -867,7 +902,7 @@ static void test_group5_hires_two_arms(void)
                 break;
             }
             memset(&line, 0, sizeof(line));
-            (void)am_chipset_display_line(&g_m.chipset, &line);
+            (void)am_machine_last_row(&g_m, &line);
             if (line.vpos != (uint16_t)(44u + j) || !hires_shape_ok(&line, j, base)) {
                 shape_ok = 0;
                 break;
@@ -1144,7 +1179,7 @@ static void test_group8_the_313th_line(void)
      * the last line of a field, is the wrap itself. */
     CHECK(run_to_wrap(&g_m), "the long field completes");
     memset(&line, 0, sizeof(line));
-    CHECK(am_chipset_display_line(&g_m.chipset, &line) == AM_OK && line.vpos == 312u,
+    CHECK(am_machine_last_row(&g_m, &line) == AM_OK && line.vpos == 312u,
           "*** the Display Representation publishes a line whose own vpos is 312 - the "
           "313th line of the long field, reaching the display path exactly as the "
           "other 312 do (ADR-0037 D5; the representation already carried the line's "
@@ -1290,7 +1325,7 @@ static void test_group9_copper_across_fields(void)
             }
             steps++;
         }
-        CHECK(g_m.chipset.den_color[1] == MARK_COLOUR,
+        CHECK(den(&g_m)->colour[1] == MARK_COLOUR,
               was_long
                   ? "*** and after the wrap out of a LONG field the restart fetches "
                     "from the SWAPPED COP1LC: the second list runs, its MOVE reaches "

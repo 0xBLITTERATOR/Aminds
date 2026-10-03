@@ -1,0 +1,59 @@
+done ref state_of_the_art rc=0 10:25:20
+done cand state_of_the_art rc=0 10:25:35
+done cand2 state_of_the_art rc=0 10:25:36
+done ref capricorn_one rc=0 10:26:28
+done cand capricorn_one rc=0 10:26:37
+done cand2 capricorn_one rc=0 10:26:37
+done ref workbench_13 rc=0 10:27:03
+done cand2 workbench_13 rc=0 10:27:09
+done cand workbench_13 rc=0 10:27:09
+=== comparisons
+--- state_of_the_art
+F-LINES PASS: candidate manifest's 12800 F lines identical to golden (frames, audio, samples, lines)
+barriers 3993600 writes 155776639
+SUMMARY fields 12800 exact 12800 admitted 0 failed 0 rows differing 0 admitted 0 rejected 0
+VERDICT PASS
+F-STAGE end_page drift +0 fields 30 exact 30 admitted 0 failed 0
+SUMMARY stages 9 failed 0; frames fields 11220 exact 11220 admitted 0 failed 0 lost 0; quiescence -
+VERDICT PASS
+BARRIERS PASS identical at 3993600 barriers
+profile (candidate, then golden):
+# aminds refexport host profile v1 - host microseconds per field (a PAL field is 20,000 us of Amiga time)
+title state_of_the_art
+machine -
+# aminds refexport host profile v1 - host microseconds per field (a PAL field is 20,000 us of Amiga time)
+title state_of_the_art
+machine 4dfb947e
+--- capricorn_one
+F-LINES PASS: candidate manifest's 12000 F lines identical to golden (frames, audio, samples, lines)
+barriers 3744735 writes 173321722
+SUMMARY fields 12000 exact 12000 admitted 0 failed 0 rows differing 0 admitted 0 rejected 0
+VERDICT PASS
+F-STAGE end drift +0 fields 100 exact 100 admitted 0 failed 0
+SUMMARY stages 8 failed 0; frames fields 11800 exact 11800 admitted 0 failed 0 lost 0; quiescence -
+VERDICT PASS
+BARRIERS PASS identical at 3744735 barriers
+profile (candidate, then golden):
+# aminds refexport host profile v1 - host microseconds per field (a PAL field is 20,000 us of Amiga time)
+title capricorn_one
+machine -
+# aminds refexport host profile v1 - host microseconds per field (a PAL field is 20,000 us of Amiga time)
+title capricorn_one
+machine 4dfb947e
+--- workbench_13
+F-LINES PASS: candidate manifest's 6000 F lines identical to golden (frames, audio, samples, lines)
+barriers 1872000 writes 13663310
+SUMMARY fields 6000 exact 6000 admitted 0 failed 0 rows differing 0 admitted 0 rejected 0
+VERDICT PASS
+F-STAGE quiescent drift +0 fields 1000 exact 1000 admitted 0 failed 0
+SUMMARY stages 3 failed 0; frames fields 5500 exact 5500 admitted 0 failed 0 lost 0; quiescence OK
+VERDICT PASS
+BARRIERS PASS identical at 1872000 barriers
+profile (candidate, then golden):
+# aminds refexport host profile v1 - host microseconds per field (a PAL field is 20,000 us of Amiga time)
+title workbench_13
+machine -
+# aminds refexport host profile v1 - host microseconds per field (a PAL field is 20,000 us of Amiga time)
+title workbench_13
+machine 4dfb947e
+=== end

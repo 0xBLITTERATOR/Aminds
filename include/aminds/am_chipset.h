@@ -1436,6 +1436,7 @@ struct am_timing;
  */
 struct am_memory;
 
+struct am_den_record;
 typedef struct am_chipset {
     int initialized;
 
@@ -1737,14 +1738,7 @@ typedef struct am_chipset {
     uint32_t spr_pt[8];
     uint16_t spr_pos[8];
     uint16_t spr_ctl[8];
-    uint16_t spr_data[8];
-    uint16_t spr_datb[8];
-    uint8_t  spr_armed[8];
     uint8_t  spr_state[8];
-    uint16_t spr_sr_a[8];
-    uint16_t spr_sr_b[8];
-    uint8_t  spr_sr_left[8];
-    uint8_t  spr_out[8];
 
     /*
      * R0413 (ADR-0029 Decision 1) - THE FOUR AUDIO CHANNELS, FOURTEEN
@@ -2752,9 +2746,13 @@ typedef struct am_chipset {
      *             reaches 312 in a long PAL field, which is why it is
      *             a uint16_t and always was.
      */
-    uint64_t den_hist[6];
-    uint16_t clxcon;
-    uint16_t clxdat;
+    uint16_t clxdat;         /* LIVE: the merge's and the read-clear's register (ADR-0066 D4) */
+    /* R0518 (ADR-0066 D1): the bus-owned open record this chipset appends to,
+     * the clock the bus is at, and the tick phase (ENGINE inside am_chipset_tick) */
+    struct am_den_record *den_rec;
+    uint8_t  den_hpos;
+    uint8_t  den_tick_phase;
+    uint8_t  den_record_overflow;   /* set when an append failed (R-DN1): the step reports it */
     /*
      * R0443 (ADR-0051): the collision LUT's per-machine tables, a PURE
      * FUNCTION of clxcon (rebuilt eagerly on every clxcon change, incl. reset),
@@ -2766,8 +2764,6 @@ typedef struct am_chipset {
      * clx_sp_lut[present]]. The constant combination table g_clx_hits_lut is
      * file-static in am_chipset.c (clxcon-independent), not here.
      */
-    uint8_t  clx_cpf_lut[64];   /* code -> (cpf1<<1)|cpf2 */
-    uint8_t  clx_sp_lut[256];   /* present -> sp0|sp1<<1|sp2<<2|sp3<<3 */
     /*
      * R0446 (ADR-0054 D1) - THE DEFERRED DENISE'S PENDING RUN, and the
      * OBSERVATION CONTRACT it establishes.
@@ -2816,9 +2812,6 @@ typedef struct am_chipset {
      *      the append is strictly the `else` of the boundary branch,
      *      which check 17 pins.
      */
-    uint8_t  den_defer_n;
-    uint8_t  den_defer_hpos0;
-    uint16_t den_defer_vpos;
     /*
      * R0446 (ADR-0054 D1) - THE LANDING LOG, D2's precondition. The
      * plane-1 landing in bpl_tick does not flush: it is LOGGED -
@@ -2838,26 +2831,6 @@ typedef struct am_chipset {
      * next power of two; on overflow the run flushes and the landing
      * loads directly, which is still exact.
      */
-    uint8_t  den_defer_nload;
-    uint8_t  den_defer_load_idx[64];
-    uint16_t den_defer_load_dat[64][6];
-    uint16_t bplcon1;
-    uint16_t bplcon2;
-    uint16_t den_color[32];
-    uint16_t den_sr[6];
-    uint16_t den_hold;
-    uint16_t den_line_vpos;
-    uint16_t den_units;
-    uint16_t den_done_vpos;
-    uint16_t den_done_units;
-    uint16_t den_line[2][AM_CHIPSET_DEN_LINE_PERIODS];
-    uint8_t  den_code[2][AM_CHIPSET_DEN_LINE_PERIODS];
-    uint8_t  den_spr[2][AM_CHIPSET_DEN_LINE_PERIODS];
-    uint8_t  den_sr_left;
-    uint8_t  den_out;
-    uint8_t  den_cur;
-    uint8_t  den_pf_quiet;   /* R0433 (ADR-0042 D1) */
-    uint8_t  den_spr_quiet;
     uint8_t  ser_quiet;      /* R0434 (ADR-0043 D1) - documented with the
                               * UART's own fields above, declared here
                               * because den_hist's prefix rule says so */
@@ -2935,6 +2908,8 @@ typedef struct am_display_line {
     const uint8_t  *sprites; /* `units` entries, bit n = sprite n PRESENT   */
     uint16_t        units;   /* periods actually emitted: 904 / 908 / 912   */
     uint16_t        vpos;    /* the finished line's OWN number              */
+    uint32_t        frame;   /* R0518 (ADR-0066 D3): the record's frame      */
+    uint64_t        serial;  /* R0518 (ADR-0066 D3): the record's line serial */
 } am_display_line_t;
 
 /*
@@ -3938,8 +3913,6 @@ am_status_t am_chipset_beam_read(const am_chipset_t *chipset,
  *         untouched on any error.
  * Returns: AM_OK, AM_ERROR_INVALID_ARGUMENT, AM_ERROR_NOT_INITIALIZED.
  */
-am_status_t am_chipset_display_line(const am_chipset_t *chipset,
-                                    am_display_line_t *out);
 
 /*
  * R0446 (ADR-0054 D4) - THE DEFERRED DENISE'S OBSERVATION HOOK.
@@ -3974,7 +3947,6 @@ am_status_t am_chipset_display_line(const am_chipset_t *chipset,
  * Params: chipset - must be initialized.
  * Returns: AM_OK, AM_ERROR_INVALID_ARGUMENT, AM_ERROR_NOT_INITIALIZED.
  */
-am_status_t am_chipset_denise_sync(am_chipset_t *chipset);
 
 /*
  * R0437 (ADR-0045) - PAULA'S AUDIO OUTPUT REPRESENTATION, the audio

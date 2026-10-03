@@ -90,6 +90,16 @@
 #include <stdio.h>
 #include <string.h>
 
+/* R0518 (ADR-0066 R-DN2): the Denise image is replayed from the line record,
+ * so a read of it from outside the model goes through the test-only
+ * continuation first - the same discipline R0446's synced() view had. */
+static const am_denise_t *den(am_machine_t *m)
+{
+    (void)am_machine_denise_continue(m);
+    return &m->denise;
+}
+
+
 static int g_failures = 0;
 
 #define CHECK(cond, message) \
@@ -355,7 +365,7 @@ static int machine_state_equal(const am_machine_t *a, const am_machine_t *b)
     if (memcmp(&a->timing, &b->timing, sizeof(a->timing)) != 0) {
         return 0;
     }
-    if (memcmp(&a->chipset, &b->chipset, sizeof(a->chipset)) != 0) {
+    if (!am_chipset_state_equal(&a->chipset, &b->chipset)) {
         return 0;
     }
     if (a->bus.initialized != b->bus.initialized) {
@@ -415,8 +425,8 @@ static void test_group1_registers(void)
     all_zero = 1;
     for (n = 0u; n < 8u; n++) {
         if (g_m.chipset.spr_pt[n] != 0u || g_m.chipset.spr_pos[n] != 0u
-                || g_m.chipset.spr_ctl[n] != 0u || g_m.chipset.spr_data[n] != 0u
-                || g_m.chipset.spr_datb[n] != 0u || g_m.chipset.spr_armed[n] != 0u
+                || g_m.chipset.spr_ctl[n] != 0u || den(&g_m)->spr_data[n] != 0u
+                || den(&g_m)->spr_datb[n] != 0u || den(&g_m)->spr_armed[n] != 0u
                 || g_m.chipset.spr_state[n] != (uint8_t)AM_CHIPSET_SPR_FETCH_CONTROL) {
             all_zero = 0;
         }
@@ -538,21 +548,21 @@ static void test_group1_registers(void)
           "6-3 and Appendix A prints \"06-04\" with no bit-3 row, and the engine derives "
           "only VSTOP/SV8/EV8, so both readings behave identically");
     CHECK(bus_write16(&g_m, REG_SPRDATB(2), 0x1234u) == AM_OK
-              && g_m.chipset.spr_datb[2] == 0x1234u,
+              && den(&g_m)->spr_datb[2] == 0x1234u,
           "SPRxDATB stores the word whole - node00CF's \"holding registers for the data "
           "obtained by DMA cycles\"");
 
     /* ---- WRITER ONE: the CPU, through the bus ---- */
     CHECK(bus_write16(&g_m, REG_SPRDATA(2), 0x4711u) == AM_OK
-              && g_m.chipset.spr_data[2] == 0x4711u && g_m.chipset.spr_armed[2] == 1u,
+              && den(&g_m)->spr_data[2] == 0x4711u && den(&g_m)->spr_armed[2] == 1u,
           "*** WRITER ONE, the CPU: a SPRxDATA write ARMS the channel (node0040, F-SP4 "
           "- the A-buffer write is what re-enables the comparator)");
     CHECK(bus_write16(&g_m, REG_SPRCTL(2), 0x7200u) == AM_OK
-              && g_m.chipset.spr_armed[2] == 0u,
+              && den(&g_m)->spr_armed[2] == 0u,
           "*** ...and a SPRxCTL write DISARMS it - node003F verbatim: \"writing this "
           "address disables sprite horizontal comparator circuit\"");
     CHECK(bus_write16(&g_m, REG_SPRDATB(2), 0x9999u) == AM_OK
-              && g_m.chipset.spr_armed[2] == 0u,
+              && den(&g_m)->spr_armed[2] == 0u,
           "and a DATB write changes the armed flag NEITHER way - F-SP9's manual-mode "
           "order is DATB THEN DATA precisely because only the second of them arms");
 
@@ -574,12 +584,12 @@ static void test_group1_registers(void)
         chip_write(&g_m, AM_CHIPSET_CUSTOM_DMACON,
                    (uint16_t)(DMACON_SET | DMACON_DMAEN | DMACON_COPEN));
         (void)am_bus_elapse(&g_m.bus, 4u, &g_m.memory);
-        CHECK(g_m.chipset.spr_data[0] == 0x5AA5u && g_m.chipset.spr_armed[0] == 1u,
+        CHECK(den(&g_m)->spr_data[0] == 0x5AA5u && den(&g_m)->spr_armed[0] == 1u,
               "*** WRITER TWO, the Copper: a MOVE to SPR0DATA reaches the SAME dispatch "
               "the CPU does (am_chipset_custom_write_offset -> am_chipset_custom_write) "
               "and carries the SAME side effect - the channel is armed");
         (void)am_bus_elapse(&g_m.bus, 4u, &g_m.memory);
-        CHECK(g_m.chipset.spr_ctl[0] == 0x7200u && g_m.chipset.spr_armed[0] == 0u,
+        CHECK(g_m.chipset.spr_ctl[0] == 0x7200u && den(&g_m)->spr_armed[0] == 0u,
               "...and its MOVE to SPR0CTL disarms it again. ONE dispatch, and the "
               "Copper is not a second spelling of it (ADR-0028 D3 / Alternative D)");
     } else {
@@ -594,12 +604,12 @@ static void test_group1_registers(void)
     chip_write(&g_m, AM_CHIPSET_CUSTOM_SPR0DATA, 0x1111u);   /* armed by the CPU */
     enable_sprites(&g_m);
     if (drive_to(&g_m, 1u, (uint16_t)(SLOT_A(0) + 1u))) {
-        CHECK(g_m.chipset.spr_pos[0] == 0x6D60u && g_m.chipset.spr_armed[0] == 1u,
+        CHECK(g_m.chipset.spr_pos[0] == 0x6D60u && den(&g_m)->spr_armed[0] == 1u,
               "*** WRITER THREE, the channel itself: its slot-A word lands in SPR0POS "
               "through the same write path - node00C8, \"the pointers write these words "
               "into SPRxPOS and SPRxCTL\" - and a POS write arms nothing");
         (void)am_bus_elapse(&g_m.bus, 2u, &g_m.memory);
-        CHECK(g_m.chipset.spr_ctl[0] == 0x7200u && g_m.chipset.spr_armed[0] == 0u,
+        CHECK(g_m.chipset.spr_ctl[0] == 0x7200u && den(&g_m)->spr_armed[0] == 0u,
               "*** ...and its slot-B word lands in SPR0CTL AND DISARMS THE CHANNEL. "
               "Three writers, one semantics: modelling arm/disarm for CPU writes alone "
               "would have been the two-spelling defect ADR-0028's Alternative D rejects");
@@ -612,8 +622,8 @@ static void test_group1_registers(void)
     all_zero = 1;
     for (n = 0u; n < 8u; n++) {
         if (g_m.chipset.spr_pt[n] != 0u || g_m.chipset.spr_pos[n] != 0u
-                || g_m.chipset.spr_ctl[n] != 0u || g_m.chipset.spr_data[n] != 0u
-                || g_m.chipset.spr_datb[n] != 0u || g_m.chipset.spr_armed[n] != 0u
+                || g_m.chipset.spr_ctl[n] != 0u || den(&g_m)->spr_data[n] != 0u
+                || den(&g_m)->spr_datb[n] != 0u || den(&g_m)->spr_armed[n] != 0u
                 || g_m.chipset.spr_state[n] != (uint8_t)AM_CHIPSET_SPR_FETCH_CONTROL) {
             all_zero = 0;
         }
@@ -852,7 +862,7 @@ static void test_group3_the_spaceship(void)
         CHECK(g_m.chipset.spr_pt[0] == STRUCT1 + 4u
                   && g_m.chipset.spr_state[0] == (uint8_t)AM_CHIPSET_SPR_WAIT_VSTART,
               "...two words read, pointer at +4, and the channel waiting for VSTART");
-        CHECK(g_m.chipset.spr_armed[0] == 0u,
+        CHECK(den(&g_m)->spr_armed[0] == 0u,
               "and DISARMED, by its own CTL write - the channel disarms itself through "
               "exactly the path a CPU write uses (node003F)");
     } else {
@@ -872,17 +882,17 @@ static void test_group3_the_spaceship(void)
     /* ---- line 109: the WAIT matches, and ACTIVE acts on THIS line ---- */
     if (drive_to(&g_m, 109u, (uint16_t)(SLOT_A(0) + 1u))) {
         CHECK(g_m.chipset.spr_state[0] == (uint8_t)AM_CHIPSET_SPR_ACTIVE
-                  && g_m.chipset.spr_data[0] == 0xA100u,
+                  && den(&g_m)->spr_data[0] == 0xA100u,
               "*** at LINE 109 = VSTART the comparison is satisfied at slot A, and "
               "ACTIVE's own slot-A action runs ON THE SAME LINE - rev 1's \"next line\" "
               "was blocker F-2(a) and is retracted");
-        CHECK(g_m.chipset.spr_armed[0] == 1u,
+        CHECK(den(&g_m)->spr_armed[0] == 1u,
               "...and the DATA write ARMS the channel again (node0040) - the first "
               "fetched data word is what re-enables it");
         CHECK(g_m.chipset.spr_pt[0] == STRUCT1 + 6u,
               "one word read at slot A: the pointer is at +6");
         (void)am_bus_elapse(&g_m.bus, 2u, &g_m.memory);
-        CHECK(g_m.chipset.spr_datb[0] == 0xB100u
+        CHECK(den(&g_m)->spr_datb[0] == 0xB100u
                   && g_m.chipset.spr_pt[0] == STRUCT1 + 8u,
               "*** and slot B takes the SECOND word into DATB - LOW-THEN-HIGH, the "
               "pointer's own order: node00C8's first word to SPRxDATA, second to "
@@ -893,7 +903,7 @@ static void test_group3_the_spaceship(void)
 
     /* ---- lines 110-113: the remaining four pairs ---- */
     if (drive_to(&g_m, 113u, (uint16_t)(SLOT_B(0) + 1u))) {
-        CHECK(g_m.chipset.spr_data[0] == 0xA500u && g_m.chipset.spr_datb[0] == 0xB500u,
+        CHECK(den(&g_m)->spr_data[0] == 0xA500u && den(&g_m)->spr_datb[0] == 0xB500u,
               "lines 110-113 carry the remaining four pairs, in order - the fifth is "
               "$A500/$B500");
         CHECK(g_m.chipset.spr_pt[0] == STRUCT1 + 24u,
@@ -911,7 +921,7 @@ static void test_group3_the_spaceship(void)
               "the data registers (node00BD/00C8) - reuse and termination are ONE "
               "mechanism, and this structure's is the recommended all-zero longword");
         CHECK(g_m.chipset.spr_state[0] == (uint8_t)AM_CHIPSET_SPR_WAIT_VSTART
-                  && g_m.chipset.spr_armed[0] == 0u,
+                  && den(&g_m)->spr_armed[0] == 0u,
               "...the channel is back in WAIT_VSTART and disarmed by that CTL write");
         CHECK(g_m.chipset.spr_pt[0] == STRUCT1 + 28u,
               "*** FOURTEEN WORDS IN TOTAL - 2 control + 10 data + 2 terminator = 28 "
@@ -928,7 +938,7 @@ static void test_group3_the_spaceship(void)
               "evaluation point, so \"this sprite will not be reused in this display "
               "field\" (node00BD) - the terminator needs no special case in the model, "
               "which is why the recommended idiom is an all-zero longword");
-        CHECK(g_m.chipset.spr_data[0] == 0xA500u && g_m.chipset.spr_datb[0] == 0xB500u,
+        CHECK(den(&g_m)->spr_data[0] == 0xA500u && den(&g_m)->spr_datb[0] == 0xB500u,
               "...and the last-fetched line is still in the holding registers, "
               "untouched - the state node00BE's DMA-off vertical bar is rendered from "
               "since R0428 (ADR-0038 D3, in den_sprites; asserted by "
@@ -1003,8 +1013,8 @@ static void test_group4_reuse_and_zero_height(void)
 
     if (drive_to(&g_m, 128u, (uint16_t)(SLOT_B(0) + 1u))) {
         CHECK(g_m.chipset.spr_state[0] == (uint8_t)AM_CHIPSET_SPR_ACTIVE
-                  && g_m.chipset.spr_data[0] == 0xE100u
-                  && g_m.chipset.spr_datb[0] == 0xF100u,
+                  && den(&g_m)->spr_data[0] == 0xE100u
+                  && den(&g_m)->spr_datb[0] == 0xF100u,
               "the second usage starts on LINE 128 = its own VSTART, with its first "
               "descriptor pair");
     } else {
@@ -1012,7 +1022,7 @@ static void test_group4_reuse_and_zero_height(void)
     }
 
     if (drive_to(&g_m, 140u, (uint16_t)(SLOT_B(0) + 1u))) {
-        CHECK(g_m.chipset.spr_data[0] == 0xED00u && g_m.chipset.spr_datb[0] == 0xFD00u
+        CHECK(den(&g_m)->spr_data[0] == 0xED00u && den(&g_m)->spr_datb[0] == 0xFD00u
                   && g_m.chipset.spr_pt[0] == STRUCT2 + 80u,
               "*** thirteen pairs across lines 128-140, twenty-six words, and the "
               "pointer exactly where the printed structure says the terminator begins");
@@ -1052,7 +1062,7 @@ static void test_group4_reuse_and_zero_height(void)
     enable_sprites(&g_m);
     if (drive_to(&g_m, 311u, 0x00E2u)) {
         CHECK(g_m.chipset.spr_pt[0] == STRUCT1 + 28u
-                  && g_m.chipset.spr_data[0] == 0x1111u,
+                  && den(&g_m)->spr_data[0] == 0x1111u,
               "*** THE DISCLOSED EDGE, asserted: a second usage whose VSTART equals the "
               "line its own control pair was fetched on never matches - the evaluation "
               "point has passed - so the channel goes quiet for the field instead of "
@@ -1093,8 +1103,8 @@ static void test_group4_reuse_and_zero_height(void)
     } else {
         CHECK(0, "the machine reached line 112");
     }
-    CHECK(g_m.chipset.spr_data[0] == 0x0000u && g_m.chipset.spr_datb[0] == 0x0000u
-              && g_m.chipset.spr_armed[0] == 0u,
+    CHECK(den(&g_m)->spr_data[0] == 0x0000u && den(&g_m)->spr_datb[0] == 0x0000u
+              && den(&g_m)->spr_armed[0] == 0u,
           "*** and the data registers were NEVER written, so the channel never armed: a "
           "zero-height sprite produces no output, which is exactly what F-SP4 says it "
           "does");
@@ -1197,8 +1207,8 @@ static void test_group5_the_gate(void)
         if (drive_to(&g_m, 60u, 0x0000u)) {
             enable_sprites(&g_m);                                    /* SET again */
             if (drive_to(&g_m, 109u, (uint16_t)(SLOT_B(0) + 1u))) {
-                CHECK(g_m.chipset.spr_data[0] == 0x9001u
-                          && g_m.chipset.spr_datb[0] == 0x9002u,
+                CHECK(den(&g_m)->spr_data[0] == 0x9001u
+                          && den(&g_m)->spr_datb[0] == 0x9002u,
                       "*** DMA re-enabled mid-frame picks up AT THE STATE MACHINE'S "
                       "CURRENT STATE: the channel had already loaded its control pair, "
                       "waited through the disabled span, and matched VSTART 109 on "
@@ -1219,19 +1229,19 @@ static void test_group5_the_gate(void)
     CHECK(bus_read16(&g_m, REG_DMACONR) == 0x0000u,
           "no DMA of any kind is enabled");
     CHECK(bus_write16(&g_m, REG_SPRDATB(5), 0x00FFu) == AM_OK
-              && g_m.chipset.spr_datb[5] == 0x00FFu && g_m.chipset.spr_armed[5] == 0u,
+              && den(&g_m)->spr_datb[5] == 0x00FFu && den(&g_m)->spr_armed[5] == 0u,
           "MANUAL MODE, F-SP9's own order - DATB first, and it arms nothing");
     CHECK(bus_write16(&g_m, REG_SPRDATA(5), 0xFF00u) == AM_OK
-              && g_m.chipset.spr_data[5] == 0xFF00u && g_m.chipset.spr_armed[5] == 1u,
+              && den(&g_m)->spr_data[5] == 0xFF00u && den(&g_m)->spr_armed[5] == 1u,
           "*** ...then DATA, which ARMS - and the whole sequence works with SPREN OFF, "
           "which is the source's own statement that the arm/disarm semantics belong to "
           "the WRITE PATH and not to the DMA engine (node00C7/0040)");
     CHECK(bus_write16(&g_m, REG_SPRPOS(5), 0x6D60u) == AM_OK
-              && g_m.chipset.spr_armed[5] == 1u,
+              && den(&g_m)->spr_armed[5] == 1u,
           "and a POS write - \"moves the sprite horizontally at any time\" (F-SP9) - "
           "leaves it armed");
     CHECK(bus_write16(&g_m, REG_SPRCTL(5), 0x7200u) == AM_OK
-              && g_m.chipset.spr_armed[5] == 0u,
+              && den(&g_m)->spr_armed[5] == 0u,
           "while a CTL write disarms it, DMA or no DMA");
     if (drive_to(&g_m, 3u, 0x0000u)) {
         CHECK(g_m.chipset.spr_pt[5] == STRUCT1,
@@ -1620,7 +1630,7 @@ static void test_group7_the_steal_table(void)
                   "*** THE SHEAR, PRICED EXACTLY: 8 of the structure's 14 words are read "
                   "- 2 control (above the window) + 5 slot-A data + 1 slot-A control - "
                   "and the missing six are the six slot-B words $33 took");
-            CHECK(g_m.chipset.spr_datb[7] == 0x0000u,
+            CHECK(den(&g_m)->spr_datb[7] == 0x0000u,
                   "...DATB is STALE, never written once in the sprite's whole life");
             CHECK(g_m.chipset.spr_pos[7] == 0xB300u && g_m.chipset.spr_ctl[7] == 0x7200u,
                   "*** ...and the control pair it then loads is SHIFTED BY ONE WORD: POS "
@@ -1717,7 +1727,7 @@ static void test_group7_the_steal_table(void)
         }
         if (drive_to(&g_m, 311u, 0x00E2u)) {
             CHECK(g_m.chipset.spr_pt[7] == STRUCT1 + 408u
-                      && g_m.chipset.spr_datb[7] == 0x0000u,
+                      && den(&g_m)->spr_datb[7] == 0x0000u,
                   "*** ...and with CTL at 0 the channel's VSTOP is 0, so from VSTART 109 "
                   "it STREAMS ONE STALE WORD PER LINE to the end of the field - 203 "
                   "lines, 203 words, DATB never written once");
@@ -1780,8 +1790,8 @@ static void test_group8_restart_and_null_sprite(void)
 
         for (n = 0u; n < 8u; n++) {
             if (g_m.chipset.spr_pt[n] != NULL_SPRITE + 4u
-                    || g_m.chipset.spr_data[n] != 0u || g_m.chipset.spr_datb[n] != 0u
-                    || g_m.chipset.spr_armed[n] != 0u) {
+                    || den(&g_m)->spr_data[n] != 0u || den(&g_m)->spr_datb[n] != 0u
+                    || den(&g_m)->spr_armed[n] != 0u) {
                 quiet = 0;
             }
         }
@@ -2040,9 +2050,9 @@ static void test_group9_priority_and_determinism(void)
             for (q = 0u; q < 8u; q++) {
                 if (g_a.chipset.spr_pt[q] != 0u || g_a.chipset.spr_pos[q] != 0u
                         || g_a.chipset.spr_ctl[q] != 0u
-                        || g_a.chipset.spr_data[q] != 0u
-                        || g_a.chipset.spr_datb[q] != 0u
-                        || g_a.chipset.spr_armed[q] != 0u) {
+                        || den(&g_a)->spr_data[q] != 0u
+                        || den(&g_a)->spr_datb[q] != 0u
+                        || den(&g_a)->spr_armed[q] != 0u) {
                     quiet = 0;
                 }
                 if (g_a.chipset.spr_state[q]

@@ -1,0 +1,293 @@
+#!/usr/bin/env bash
+#
+# R0518 - DENISE'S PROCESS: THE EIGHTEEN STRUCTURAL CHECKS, RE-HOMED
+# (ADR-0066 D7). tests/check_denise_structure.sh keeps the eighteen as they
+# were written, over the Frozen Reference's copy (reference/); this file is
+# their new-machine form, over src/machine/am_denise.c (the process), the
+# bus process's am_chipset.c (the record's writers) and am_machine.c (the
+# merge). Numbering follows the original so that each line of D7 maps to
+# one check here:
+#
+#   (1) the phase rule: ENGINE entries before den_tick(h), CPU entries
+#       after, in the replay; and the bus-side switch point between
+#       spr_tick and blt_tick where the phase changes
+#   (2) ADR-0036's check_blitter_structure.sh untouched
+#   (3) den_load_words: two calls, both in den_apply_entry - the LANDING
+#       entry and the BPL1DAT entry, and only those
+#   (4) the colour mask at the entry's application, the one assignment
+#   (5)+(9) every am_denise_t field has a reset line in am_denise_reset,
+#       the row ring and the process's bookkeeping excepted by name
+#   (6) one spelling of the vertical window: am_den_vertical_open
+#   (7) the headers carry am_bus_deliver_rows and the ring's reader, the
+#       row's frame and serial stamps; the retired accessor is gone
+#   (8) den_spr at two named sites, den_emit's inside the period bound
+#  (10) den_sprites called once, inside den_tick
+#  (11) den_hold assigned at two named sites, both from rgb
+#  (12) den_collide at two named sites, den_tick's after den_sprites
+#  (13) clxcon's reset line in the process, clxdat's in the bus's reset
+#  (14) clxdat's writers: the merge (am_machine_line) and E1's read-clear;
+#       the accumulators' writers: den_collide (the working delta), the
+#       fold, the merge's clear and the reset
+#  (15) the quiescence flags: each cleared in one function, set in
+#       am_denise_reset and den_tick only (init sets them through reset)
+#  (16) shift-register writers: den_load_words and den_shift_cck (and the
+#       self-test oracle, compiled only under AM_DENISE_HOISTS_SELFTEST)
+#  (17) no flush and no append exist; the quiet run's guard in the replay
+#       - h > 0, both flags, bounded by the next entry - and den_emit_run
+#       called only from den_quiet_run; am_chipset_denise_sync is gone
+#  (18) nothing outside am_denise.c assigns an am_denise_t field; and the
+#       bus process's live Denise inputs (bplcon0, diwstrt/stop,
+#       spr_pos/ctl, bpl_dat) are assigned only in the register write path,
+#       bpl_tick, init and reset - the rule that keeps the record complete
+#
+# COMMENTS ARE STRIPPED BEFORE EVERY GREP; a failed strip fails the check
+# (R0387's rule). Self-test blocks (#ifdef *_SELFTEST) are removed with the
+# preprocessor's own -fpreprocessed pass left intact, then by sed.
+
+set -u
+FAIL=0
+DEN="src/machine/am_denise.c"
+DENH="include/aminds/am_denise.h"
+CS="src/machine/am_chipset.c"
+MC="src/machine/am_machine.c"
+BUSH="include/aminds/am_bus.h"
+CSH="include/aminds/am_chipset.h"
+BLT="tests/check_blitter_structure.sh"
+CC_="${CC:-cc}"
+
+echo "R0518 Denise's process structural check (ADR-0066 D7)"
+
+strip() { "$CC_" -fpreprocessed -dD -E "$1" 2>/dev/null | grep -v '^# [0-9]'; }
+den=$(strip "$DEN"); cs=$(strip "$CS"); mc=$(strip "$MC"); denh=$(strip "$DENH")
+for v in den cs mc denh; do
+    if [ -z "${!v}" ]; then echo "  [FAIL] could not strip comments ($v) - reported as failed, not skipped"; exit 1; fi
+done
+# drop the self-test oracles: they are compiled only under *_SELFTEST
+den_live=$(printf '%s\n' "$den" | sed '/^#ifdef AM_[A-Z_]*_SELFTEST/,/^#endif/d')
+
+body() { printf '%s\n' "$1" | sed -n "/^[a-zA-Z_].*[^a-zA-Z0-9_]$2(/,/^}/p"; }
+# the functions in which a pattern occurs: "fn1 fn2 " (sorted, unique)
+sites() { printf '%s\n' "$1" | awk -v pat="$2" '/^[a-zA-Z_].*\(/ { fn=$0; sub(/\(.*/,"",fn); n=split(fn,a,/[ *]+/); fn=a[n] } $0 ~ pat { print fn }' | sort -u | tr '\n' ' '; }
+count() { printf '%s\n' "$1" | grep -cE "$2"; }
+pass() { echo "  [PASS] $*"; }
+fail() { echo "  [FAIL] $*"; FAIL=1; }
+
+# --- (1) the phase rule, and the bus-side switch point -----------------
+order=$(body "$den_live" den_replay_range \
+        | grep -oE 'AM_DEN_PHASE_ENGINE\) \{ den_apply_entry|den_quiet_run\(|den_tick\(den, h|AM_DEN_PHASE_CPU\) \{ den_apply_entry' \
+        | sed -E 's/\) \{ den_apply_entry//; s/\(den, h//; s/\($//')
+want='AM_DEN_PHASE_ENGINE
+den_quiet_run
+den_tick
+AM_DEN_PHASE_CPU'
+tick=$(body "$cs" am_chipset_tick | grep -oE 'den_tick_phase = 1u|spr_tick\(chipset|den_tick_phase = 0u|blt_tick\(chipset' | sed -E 's/\(chipset//')
+want_tick='den_tick_phase = 1u
+spr_tick
+den_tick_phase = 0u
+blt_tick'
+if [ "$order" = "$want" ] && [ "$tick" = "$want_tick" ]; then
+    pass "(1) the replay applies a clock's ENGINE entries, then the quiet run or den_tick(h), then its CPU entries (ADR-0066 D1/D2); and am_chipset_tick stamps ENGINE from its entry and switches to CPU between spr_tick and blt_tick - Denise's former slot (D7 (1))"
+else
+    fail "(1) phase order in den_replay_range: [$(echo $order)] want [$(echo $want)]; am_chipset_tick: [$(echo $tick)] want [$(echo $want_tick)]"
+fi
+
+# --- (2) ADR-0036's check untouched ----------------------------------
+if [ -f "$BLT" ] && grep -q "blt_tick LAST" "$BLT" \
+        && grep -q "aud_tick|dsk_tick|ser_tick|bpl_tick|cop_tick|spr_tick|blt_tick" "$BLT"; then
+    pass "(2) tests/check_blitter_structure.sh still carries ADR-0036 D6's seven-engine order"
+else
+    fail "(2) tests/check_blitter_structure.sh is missing or its engine-order check was altered"
+fi
+
+# --- (3) den_load_words: the LANDING and BPL1DAT entries ----------------
+n=$(count "$den_live" '(^|[^a-zA-Z_])den_load_words\(den,')
+s=$(sites "$den_live" '(^|[^a-zA-Z_])den_load_words\(den,')
+land=$(body "$den_live" den_apply_entry | grep -A1 'case AM_DEN_KIND_LANDING:' | grep -c 'den_load_words(den')
+b1=$(body "$den_live" den_apply_entry | grep -c 'case AM_CHIPSET_CUSTOM_BPL1DAT: den_load_words(den')
+if [ "$n" -eq 2 ] && [ "$s" = "den_apply_entry " ] && [ "$land" -eq 1 ] && [ "$b1" -eq 1 ]; then
+    pass "(3) den_load_words is called exactly twice, both in den_apply_entry: the LANDING entry and the BPL1DAT entry - node0023's two conversions, each with the six words the record carries"
+else
+    fail "(3) den_load_words: $n calls in [$s], landing case $land, BPL1DAT case $b1 (want 2, den_apply_entry, 1, 1)"
+fi
+
+# --- (4) the colour mask, at the entry's application ---------------------
+reset_den=$(body "$den_live" am_denise_reset)
+engine_den=$(printf '%s\n' "$den_live" | sed '/^void am_denise_reset/,/^}/d')
+n=$(count "$engine_den" 'den->colour\[[^]]*\][[:space:]]*=[^=]')
+m=$(printf '%s\n' "$engine_den" | grep -E 'den->colour\[[^]]*\][[:space:]]*=[^=]' | grep -c 'AM_CHIPSET_COLOR_MASK')
+s=$(sites "$engine_den" 'den->colour\[[^]]*\][[:space:]]*=[^=]')
+if [ "$n" -eq 1 ] && [ "$m" -eq 1 ] && [ "$s" = "den_apply_entry " ]; then
+    pass "(4) colour[] is assigned in exactly one place outside reset - the COLORxx entry in den_apply_entry - masked with AM_CHIPSET_COLOR_MASK (ADR-0037 D1, C-DN6)"
+else
+    fail "(4) colour[] assignments outside reset: $n, masked $m, in [$s]"
+fi
+
+# --- (5)+(9) every am_denise_t field has its own reset line ---------------
+fields=$(printf '%s\n' "$denh" | sed -n '/^typedef struct am_denise {/,/^} am_denise_t;/p' \
+         | sed '1d;$d' | sed -E 's/\[[^]]*\]//g' | tr ';' '\n' \
+         | sed -E 's/^[[:space:]]*(const[[:space:]]+)?[a-zA-Z_0-9]+[[:space:]]+//' | tr ',' '\n' \
+         | sed -E 's/[[:space:]*]//g' | grep -E '^[a-zA-Z_][a-zA-Z0-9_]*$' | sort -u)
+# excepted by name: the row ring (outside the reset's reach, D3), the
+# process's bookkeeping (initialized, replayed_serial, the row counters),
+# and the two collision LUTs, which the reset REBUILDS through
+# den_collide_rebuild from the reset clxcon (checked below)
+except=' initialized ring ring_w ring_r rows_produced rows_dropped replayed_serial clx_cpf_lut clx_sp_lut '
+missing=""
+for f in $fields; do
+    case "$except" in *" $f "*) continue;; esac
+    printf '%s\n' "$reset_den" | grep -qE "den->$f(\[[^]]*\])*[[:space:]]*=[^=]" || missing="$missing $f"
+done
+rebuild=$(printf '%s\n' "$reset_den" | grep -c 'den_collide_rebuild(den)')
+if [ -z "$missing" ] && [ "$rebuild" -eq 1 ] && [ -n "$fields" ]; then
+    pass "(5)(9) every am_denise_t field is assigned in am_denise_reset by name ($(echo $fields | wc -w) fields), except by name the row ring and its indices, the row counters, initialized and replayed_serial; the collision LUTs are rebuilt there from the reset CLXCON (den_collide_rebuild)"
+else
+    fail "(5)(9) fields with no reset line in am_denise_reset:$missing (den_collide_rebuild calls: $rebuild)"
+fi
+
+# --- (6) the vertical window has one spelling ---------------------------
+defs=$(cat "$DEN" "$DENH" "$CS" "$CSH" | grep -cE 'int am_den_vertical_open\(')
+rule=$(printf '%s\n%s\n%s\n' "$den" "$cs" "$denh" | grep -cE '>> 15\)\) & 1u\) << 8')
+csuse=$(body "$cs" bpl_vertical_open | grep -c 'am_den_vertical_open(')
+denuse=$(sites "$den_live" 'am_den_vertical_open\(')
+if [ "$defs" -eq 1 ] && [ "$rule" -eq 1 ] && [ "$csuse" -eq 1 ] && [ "$denuse" = "den_window " ]; then
+    pass "(6) node0071's vertical rule (V8 = /V7) is spelled once, in am_den_vertical_open; the bus side's bpl_vertical_open and Denise's den_window both call it (ADR-0066 D2)"
+else
+    fail "(6) am_den_vertical_open definitions $defs, V8 spellings $rule, bpl_vertical_open uses it $csuse, Denise callers [$denuse]"
+fi
+
+# --- (7) the headers carry the new surface ------------------------------
+ok7=1
+grep -qE 'void am_bus_deliver_rows\(am_bus_t \*bus\)' "$BUSH" || ok7=0
+grep -qE 'int am_denise_ring_pop\(' "$DENH" || ok7=0
+grep -qE 'am_chipset_display_line\(|am_chipset_denise_sync\(' <(strip "$CSH") && ok7=0
+dl=$(strip "$CSH" | sed -n '/^typedef struct am_display_line {/,/^} am_display_line_t;/p')
+printf '%s\n' "$dl" | grep -qE 'uint32_t[[:space:]]+frame;' || ok7=0
+printf '%s\n' "$dl" | grep -qE 'uint64_t[[:space:]]+serial;' || ok7=0
+if [ "$ok7" -eq 1 ]; then
+    pass "(7) am_bus.h declares am_bus_deliver_rows, am_denise.h the ring's reader am_denise_ring_pop, am_display_line_t carries frame and serial, and am_chipset.h no longer declares am_chipset_display_line or am_chipset_denise_sync (ADR-0066 D3, Amends ADR-0037 D5)"
+else
+    fail "(7) the header surface is not ADR-0066 D3's (deliver_rows, ring_pop, frame/serial, retired accessor and sync)"
+fi
+
+# --- (8) den_spr: two named sites, den_emit's inside the bound -----------
+n=$(count "$engine_den" 'den->den_spr\[[^]]*\]\[[^]]*\][[:space:]]*=[^=]')
+s=$(sites "$engine_den" 'den->den_spr\[[^]]*\]\[[^]]*\][[:space:]]*=[^=]')
+g=$(body "$den_live" den_emit | grep -B4 -E 'den->den_spr\[' | grep -c 'den->den_units < AM_CHIPSET_DEN_LINE_PERIODS')
+r=$(body "$den_live" den_emit_run | grep -cE '\(AM_CHIPSET_DEN_LINE_PERIODS - units\) : 0u;|for \(i = 0u; i < m; i\+\+\)|den->den_spr\[cur\]\[units \+ i\] = present;')
+if [ "$n" -eq 2 ] && [ "$s" = "den_emit den_emit_run " ] && [ "$g" -eq 1 ] && [ "$r" -eq 3 ]; then
+    pass "(8) den_spr is written at exactly two named sites, den_emit (inside the den_units < AM_CHIPSET_DEN_LINE_PERIODS guard) and den_emit_run (its room bound, loop limit and indexed store spelled as ADR-0054 A1 normed) - spellings, not arithmetic"
+else
+    fail "(8) den_spr writes $n in [$s], den_emit guarded $g, den_emit_run spellings $r/3"
+fi
+
+# --- (10) den_sprites: one site, in den_tick ----------------------------
+n=$(count "$den_live" '(^|[^a-zA-Z_])den_sprites\(den,')
+s=$(sites "$den_live" '(^|[^a-zA-Z_])den_sprites\(den,')
+if [ "$n" -eq 1 ] && [ "$s" = "den_tick " ]; then pass "(10) den_sprites is called exactly once, inside den_tick (ADR-0038 D8)"; else fail "(10) den_sprites: $n calls in [$s]"; fi
+
+# --- (11) den_hold: two named sites, both the playfield colour -----------
+n=$(count "$engine_den" 'den->den_hold[[:space:]]*=[^=]')
+nr=$(count "$engine_den" 'den->den_hold[[:space:]]*=[[:space:]]*rgb;')
+s=$(sites "$engine_den" 'den->den_hold[[:space:]]*=[^=]')
+if [ "$n" -eq 2 ] && [ "$nr" -eq 2 ] && [ "$s" = "den_emit den_emit_run " ]; then
+    pass "(11) den_hold is assigned outside reset at exactly two named sites, den_emit and den_emit_run, both from rgb - the playfield colour (ADR-0038 D4, C-DS9)"
+else
+    fail "(11) den_hold assignments $n ($nr from rgb) in [$s]"
+fi
+
+# --- (12) den_collide: two named sites, den_tick's after den_sprites -----
+n=$(count "$den_live" '(^|[^a-zA-Z_])den_collide\(den,')
+s=$(sites "$den_live" '(^|[^a-zA-Z_])den_collide\(den,')
+o=$(body "$den_live" den_tick | grep -oE 'den_sprites\(den|den_collide\(den' | tr '\n' ' ')
+if [ "$n" -eq 2 ] && [ "$s" = "den_quiet_run den_tick " ] && [ "$o" = "den_sprites(den den_collide(den " ]; then
+    pass "(12) den_collide is called at exactly two named sites, den_tick (after den_sprites, so it reads the period's presence) and den_quiet_run (ADR-0039 D3/D5)"
+else
+    fail "(12) den_collide: $n calls in [$s]; order in den_tick [$o]"
+fi
+
+# --- (13) clxcon's and clxdat's reset lines ------------------------------
+a=$(printf '%s\n' "$reset_den" | grep -cE 'den->clxcon[[:space:]]*=[[:space:]]*0u')
+b=$(body "$cs" am_chipset_reset | grep -cE 'chipset->clxdat[[:space:]]*=[[:space:]]*0u')
+if [ "$a" -ge 1 ] && [ "$b" -ge 1 ]; then pass "(13) clxcon has its reset line in am_denise_reset, clxdat in am_chipset_reset - the bus's (ADR-0066 D7 (13))"; else fail "(13) clxcon reset lines $a, clxdat reset lines $b"; fi
+
+# --- (14) clxdat's writers and the accumulators' -------------------------
+w_cs=$(sites "$(printf '%s\n' "$cs" | sed '/^am_status_t am_chipset_reset/,/^}/d')" 'chipset->clxdat[[:space:]]*(=|\|=|&=)[^=]')
+w_mc=$(sites "$mc" 'chipset\.clxdat[[:space:]]*(=|\|=|&=)[^=]')
+w_den=$(count "$den" 'clxdat[[:space:]]*(=|\|=|&=)[^=]')
+w_other=0
+for f in $(git ls-files 'src/*.c' 'src/*.h' 'include/*.h' 2>/dev/null); do
+    case "$f" in "$CS"|"$MC") continue;; esac
+    c=$(strip "$f" | grep -cE '(chipset(\.|->))clxdat[[:space:]]*(=|\|=|&=)[^=]')
+    w_other=$((w_other + c))
+done
+work=$(sites "$engine_den" 'den->clx_work[[:space:]]*(=|\|=)[^=]')
+due=$(sites "$engine_den" 'den->clx_due[[:space:]]*(=|\|=)[^=]')
+last=$(sites "$engine_den" 'den->clx_last[[:space:]]*(=|\|=)[^=]')
+if [ "$w_cs" = "am_chipset_custom_read_effect " ] && [ "$w_mc" = "am_machine_line " ] && [ "$w_den" -eq 0 ] && [ "$w_other" -eq 0 ] \
+   && [ "$work" = "den_collide den_fold " ] && [ "$due" = "am_denise_take_merge den_fold " ] && [ "$last" = "am_denise_take_merge den_fold " ]; then
+    pass "(14) the live CLXDAT is written outside reset only by the merge (am_machine_line) and E1's read-clear (am_chipset_custom_read_effect) - Denise never writes it; the accumulators: clx_work by den_collide and the fold, clx_due and clx_last by the fold and the merge's clear (ADR-0066 D4)"
+else
+    fail "(14) clxdat writers: am_chipset.c [$w_cs] am_machine.c [$w_mc] am_denise.c $w_den elsewhere $w_other; clx_work [$work] clx_due [$due] clx_last [$last]"
+fi
+
+# --- (15) the quiescence flags ------------------------------------------
+c_pf=$(sites "$engine_den" 'den->den_pf_quiet[[:space:]]*=[[:space:]]*0u')
+c_sp=$(sites "$engine_den" 'den->den_spr_quiet[[:space:]]*=[[:space:]]*0u')
+s_pf=$(sites "$den_live" 'den->den_pf_quiet[[:space:]]*=[[:space:]]*1u')
+s_sp=$(sites "$den_live" 'den->den_spr_quiet[[:space:]]*=[[:space:]]*1u')
+initr=$(body "$den_live" am_denise_init | grep -c 'am_denise_reset(den)')
+if [ "$c_pf" = "den_load_words " ] && [ "$c_sp" = "den_apply_entry " ] && [ "$s_pf" = "am_denise_reset den_tick " ] && [ "$s_sp" = "am_denise_reset den_tick " ] && [ "$initr" -eq 1 ]; then
+    pass "(15) den_pf_quiet is cleared only in den_load_words, den_spr_quiet only in den_apply_entry's SPRx case; both are set only in am_denise_reset and den_tick, and am_denise_init sets them through am_denise_reset (ADR-0042 D1/D2/D5, re-homed)"
+else
+    fail "(15) pf clear [$c_pf] spr clear [$c_sp] pf set [$s_pf] spr set [$s_sp] init->reset $initr"
+fi
+
+# --- (16) shift-register writers ----------------------------------------
+w1=$(sites "$engine_den" 'den->(den_sr|den_sr_left)(\[[^]]*\])?[[:space:]]*(=|-=|<<=)[^=]')
+w2=$(sites "$(printf '%s\n' "$den_live" | sed '/^void am_denise_reset/,/^}/d')" 'den->(den_out|den_hist)(\[[^]]*\])?[[:space:]]*(=|\|=|<<=)[^=]')
+w1l=$(sites "$(printf '%s\n' "$den_live" | sed '/^void am_denise_reset/,/^}/d')" 'den->(den_sr|den_sr_left)(\[[^]]*\])?[[:space:]]*(=|-=|<<=)[^=]')
+if [ "$w1l" = "den_load_words den_shift_cck " ] && [ "$w2" = "den_shift_cck " ]; then
+    pass "(16) outside reset and the self-test oracle, den_sr and den_sr_left are written only by den_load_words and den_shift_cck, den_out and den_hist only by den_shift_cck (ADR-0053 D5 as amended by ADR-0054 D3)"
+else
+    fail "(16) den_sr/den_sr_left writers [$w1l] (want den_load_words den_shift_cck); den_out/den_hist writers [$w2] (want den_shift_cck)"
+fi
+
+# --- (17) no flush, no append; the quiet run's guard; the sync is gone ----
+flush=$(printf '%s\n%s\n%s\n' "$den" "$cs" "$mc" | grep -cE 'den_flush\(|den_defer_|am_chipset_denise_sync\(')
+qr=$(sites "$den_live" '(^|[^a-zA-Z_])den_quiet_run\(den,')
+er=$(sites "$den_live" '(^|[^a-zA-Z_])den_emit_run\(den,')
+guard=$(body "$den_live" den_replay_range | grep -oE 'h != 0u|den->den_pf_quiet != 0u|den->den_spr_quiet != 0u|rec->e\[i\]\.hpos : \(upto \+ 1u\)|den_quiet_run\(' | tr '\n' '|')
+want_g='h != 0u|den->den_pf_quiet != 0u|den->den_spr_quiet != 0u|rec->e[i].hpos : (upto + 1u)|den_quiet_run(|'
+if [ "$flush" -eq 0 ] && [ "$qr" = "den_replay_range " ] && [ "$er" = "den_quiet_run " ] && [ "$guard" = "$want_g" ]; then
+    pass "(17) no flush, no deferral log and no sync exist in the new machine; the quiet run is called only from den_replay_range under its guard - h > 0, both flags set, bounded by the next entry's clock, re-tested per clock - and den_emit_run only from den_quiet_run"
+else
+    fail "(17) flush/defer/sync tokens $flush; den_quiet_run callers [$qr]; den_emit_run callers [$er]; guard [$guard] want [$want_g]"
+fi
+
+# --- (18) the two halves ----------------------------------------------------
+bad=""
+for f in $(git ls-files 'src/*.c' 'src/*.h' 'include/*.h' 'tools/*.c' 2>/dev/null); do
+    [ "$f" = "$DEN" ] && continue
+    c=$(strip "$f" | grep -cE '(denise(\.|->)|(^|[^a-zA-Z_])den->)[a-z_0-9]+(\[[^]]*\])*[[:space:]]*(=|\|=|&=|\+=|-=)[^=]')
+    [ "$c" -ne 0 ] && bad="$bad $f($c)"
+done
+inputs='bplcon0|diwstrt|diwstop|spr_pos|spr_ctl|bpl_dat'
+s=$(sites "$cs" "chipset->($inputs)(\[[^]]*\])?[[:space:]]*(=|\|=|&=)[^=]")
+outside=0
+for f in $(git ls-files 'src/*.c' 'src/*.h' 'include/*.h' 2>/dev/null); do
+    [ "$f" = "$CS" ] && continue
+    c=$(strip "$f" | grep -cE "chipset(\.|->)($inputs)(\[[^]]*\])?[[:space:]]*(=|\|=|&=)[^=]")
+    outside=$((outside + c))
+done
+# licensed: the write path, the landing, init and reset - init licensed, not
+# required (am_chipset_init may leave them to its zeroing); the other three required
+lic_ok=1
+for fn in $s; do case " am_chipset_custom_write am_chipset_init am_chipset_reset bpl_tick " in *" $fn "*) ;; *) lic_ok=0;; esac; done
+for fn in am_chipset_custom_write am_chipset_reset bpl_tick; do case " $s" in *" $fn "*) ;; *) lic_ok=0;; esac; done
+if [ -z "$bad" ] && [ "$outside" -eq 0 ] && [ "$lic_ok" -eq 1 ]; then
+    pass "(18) nothing in src/, include/ or tools/ outside am_denise.c assigns an am_denise_t field; and the bus process's live Denise inputs (bplcon0, diwstrt/stop, spr_pos/ctl, bpl_dat) are assigned only in am_chipset_custom_write, bpl_tick, am_chipset_init and am_chipset_reset - the write path, the landing, init and reset, so every input change reaches the record (ADR-0066 D7 (18))"
+else
+    fail "(18) am_denise_t fields assigned outside am_denise.c:${bad:- none}; live inputs assigned in [$s] (licensed: am_chipset_custom_write, am_chipset_init, am_chipset_reset, bpl_tick; the first, third and fourth required), outside am_chipset.c: $outside"
+fi
+
+exit $FAIL

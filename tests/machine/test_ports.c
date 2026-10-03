@@ -21,6 +21,20 @@
 #include <stdio.h>
 #include <string.h>
 
+/*
+ * R0518 (ADR-0066, ratified 2026-10-03): the new machine is PAL only and
+ * REFUSES the NTSC profile at am_machine_init_with_profile. The NTSC bodies
+ * of this suite are kept in place behind AM_R0518_NTSC_ADMITTED (0) so that
+ * a Roadmap revision admitting NTSC restores them by flipping one switch;
+ * until then each one is replaced by the refusal it now meets. The NTSC
+ * behaviour they measured is the Frozen Reference's (reference/), unchanged.
+ * Residual R-DN5 in SCANLINE_SKELETON_MILESTONE_STATE.md.
+ */
+#ifndef AM_R0518_NTSC_ADMITTED
+#define AM_R0518_NTSC_ADMITTED 0
+#endif
+
+
 static int g_failures = 0;
 
 #define CHECK(cond, message) \
@@ -280,6 +294,14 @@ static void test_full_scale_and_wrap(void)
 
     printf("5b-5c. full scale and the wrap, both profiles:\n");
 
+    {   /* R0518: NTSC refused (ADR-0066) */
+        static am_machine_t r0518_ntsc;
+        memset(&r0518_ntsc, 0, sizeof(r0518_ntsc));
+        CHECK(am_machine_init_with_profile(&r0518_ntsc, &am_machine_profile_a500_ntsc) == AM_ERROR_INVALID_ARGUMENT
+                  && r0518_ntsc.initialized == 0,
+              "R0518: the NTSC profile is REFUSED by the new machine (ADR-0066: PAL only)");
+    }
+#if AM_R0518_NTSC_ADMITTED
     /* (b) NTSC: 255 lands exactly 262 boundaries after the write - one
      * frame, which is when node0187 says the guest reads - and holds. */
     memset(&m, 0, sizeof(m));
@@ -331,6 +353,7 @@ static void test_full_scale_and_wrap(void)
           "the system prevents the counters from overflowing (wrapping past a count "
           "of 255)\" is what happens there (ADR-0033 as amended by R0431)");
 
+#endif /* AM_R0518_NTSC_ADMITTED - 5b-5c NTSC */
     memset(&m, 0, sizeof(m));
     (void)am_machine_init(&m);                 /* PAL, the reference machine */
     c = &m.chipset;
@@ -701,7 +724,7 @@ static void test_no_interrupts_and_determinism(void)
                   && g_a.chipset.potgo != 0u && g_a.chipset.pot_pin != 0x0Fu,
               "the script actually MOVED the new state - the comparison below is not "
               "proving that zero equals zero");
-        CHECK(memcmp(&g_a.chipset, &g_b.chipset, sizeof(g_a.chipset)) == 0,
+        CHECK(am_chipset_state_equal(&g_a.chipset, &g_b.chipset),
               "and two machines fed the identical script are bit-identical");
     }
 }
@@ -716,6 +739,14 @@ static void test_ntsc_window(void)
 
     printf("14. the NTSC profile takes a SEVEN-line window:\n");
 
+    {   /* R0518: NTSC refused (ADR-0066) */
+        static am_machine_t r0518_ntsc;
+        memset(&r0518_ntsc, 0, sizeof(r0518_ntsc));
+        CHECK(am_machine_init_with_profile(&r0518_ntsc, &am_machine_profile_a500_ntsc) == AM_ERROR_INVALID_ARGUMENT
+                  && r0518_ntsc.initialized == 0,
+              "R0518: the NTSC profile is REFUSED by the new machine (ADR-0066: PAL only)");
+    }
+#if AM_R0518_NTSC_ADMITTED
     memset(&m, 0, sizeof(m));
     if (am_machine_init_with_profile(&m, &am_machine_profile_a500_ntsc) != AM_OK) {
         printf("  [FAIL] could not compose an NTSC machine\n");
@@ -741,6 +772,9 @@ static void test_ntsc_window(void)
               "boundaries after the write, exactly one NTSC frame, which is when "
               "node0187 says the guest reads it");
     }
+#else
+    (void)m; (void)c;
+#endif
 }
 
 /* ------------------------------------------------------------------ */

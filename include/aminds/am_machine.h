@@ -28,6 +28,7 @@
 #include "aminds/am_audio_sink.h"     /* R0438 (ADR-0046) - audio-sink wiring   */
 #include "aminds/am_disk_medium.h"    /* R0462 (ADR-0061) - the diskette        */
 #include "aminds/am_drive.h"          /* R0462 (ADR-0061) - DF0                 */
+#include "aminds/am_denise.h"         /* R0518 (ADR-0066) - Denise's process     */
 
 /*
  * MACHINE PROFILES (R0394 / ADR-0020). Manifest Sec 15.2 assigns
@@ -125,6 +126,11 @@ typedef struct am_machine {
      * shape Manifest Sec 15.2 exists to prevent. Agnus will be the
      * first such component.
      */
+    /* R0518 (ADR-0066): Denise's process, the two line records and the closed
+     * records' FIFO (host pointers to these live in am_bus_t) */
+    am_denise_t denise;
+    am_den_record_t den_rec[2];
+    am_den_closed_t den_closed[4096];   /* >= a maximal step's line ends (ADR-0066 D2: 577-1,155, more under DMA) */
     const am_machine_profile_t *profile;
     int initialized;
 } am_machine_t;
@@ -404,6 +410,29 @@ uint64_t am_line_fnv1a64(uint64_t h, const void *p, size_t n);
 am_status_t am_line_attach(am_machine_t *machine, am_line_t *line);
 am_status_t am_line_detach(am_machine_t *machine, am_line_t *line);
 am_status_t am_machine_line(am_machine_t *machine, am_line_t *line);
+
+/*
+ * R0518 (ADR-0066 D7, R-DN2) - TEST-ONLY helpers for the harnesses that drove
+ * the Reference's deferred Denise through am_chipset_denise_sync and read her
+ * row through am_chipset_display_line. am_machine_denise_continue replays the
+ * OPEN record's clocks up to the beam's current clock (never a clock twice);
+ * the close of the line replays the rest. am_machine_last_row reads the
+ * newest row Denise produced (the ring's last slot) without popping it. Never
+ * a trigger in the model: nothing in src/ calls either.
+ */
+am_status_t am_machine_denise_continue(am_machine_t *machine);
+am_status_t am_machine_last_row(const am_machine_t *machine, am_display_line_t *out);
+
+/*
+ * R0518 (ADR-0066 D1): am_chipset_t carries ONE wiring pointer, den_rec -
+ * the bus-owned open line record the write path and bpl_tick's landing
+ * append to. Two machines in identical states point at their own records,
+ * so the whole-chipset memcmp the determinism suites use since R0393
+ * (test_ports.c's idiom) is replaced by this comparator: every byte of the
+ * chipset except that pointer. The precedent is machine_wiring_is_sound's
+ * exclusion of am_memory_t's wiring pointers (R0406).
+ */
+int am_chipset_state_equal(const am_chipset_t *a, const am_chipset_t *b);
 
 /*
  * Marks the machine as shut down. Symmetric with am_machine_init.

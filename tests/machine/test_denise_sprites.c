@@ -118,6 +118,16 @@
 #include <stdio.h>
 #include <string.h>
 
+/* R0518 (ADR-0066 R-DN2): the Denise image is replayed from the line record,
+ * so a read of it from outside the model goes through the test-only
+ * continuation first - the discipline R0446's sync had, one level down. */
+static const am_denise_t *den(am_machine_t *m)
+{
+    (void)am_machine_denise_continue(m);
+    return &m->denise;
+}
+
+
 static int g_failures = 0;
 
 #define CHECK(cond, message) \
@@ -226,7 +236,7 @@ static am_status_t compose(am_machine_t *m)
  */
 static void den_sync(am_machine_t *m)
 {
-    (void)am_chipset_denise_sync(&m->chipset);
+    (void)am_machine_denise_continue(m);
 }
 
 static void chip_write(am_machine_t *m, uint8_t sel, uint16_t value)
@@ -331,7 +341,7 @@ static am_display_line_t line_of(am_machine_t *m)
     am_display_line_t l;
 
     memset(&l, 0, sizeof(l));
-    (void)am_chipset_display_line(&m->chipset, &l);
+    (void)am_machine_last_row(m, &l);
     return l;
 }
 
@@ -668,15 +678,15 @@ static void test_group1_listing(void)
           "68000 - every register write below reached Denise through the historically "
           "faithful path, instruction by instruction, and nothing in the program was "
           "authored here");
-    CHECK(g_m.chipset.bplcon0 == 0x1200u && g_m.chipset.bplcon2 == 0x0024u
+    CHECK(g_m.chipset.bplcon0 == 0x1200u && den(&g_m)->bplcon2 == 0x0024u
               && g_m.chipset.diwstrt == 0x2C81u && g_m.chipset.diwstop == 0xF4C1u,
           "...and its control writes landed: BPLCON0 $1200 (one bitplane, lores, single "
           "playfield), BPLCON2 $0024 - \"Sprites have priority over playfields\", "
           "PF2P = PF1P = 100 - and the standard window $2C81/$F4C1");
-    CHECK(g_m.chipset.den_color[0] == LIST_C00 && g_m.chipset.den_color[1] == LIST_C01
-              && g_m.chipset.den_color[17] == 0x0FF0u
-              && g_m.chipset.den_color[18] == 0x00FFu
-              && g_m.chipset.den_color[19] == 0x0F0Fu,
+    CHECK(den(&g_m)->colour[0] == LIST_C00 && den(&g_m)->colour[1] == LIST_C01
+              && den(&g_m)->colour[17] == 0x0FF0u
+              && den(&g_m)->colour[18] == 0x00FFu
+              && den(&g_m)->colour[19] == 0x0F0Fu,
           "...and its five colour writes landed: COLOR00 $0008 dark blue, COLOR01 "
           "$0000 black, and the sprite's own COLOR17 $0FF0 / COLOR18 $00FF / COLOR19 "
           "$0F0F (node02D2's own comments: yellow, cyan, magenta)");
@@ -713,7 +723,7 @@ static void test_group1_listing(void)
         line = line_of(&g_m);
         for (k = 0u; k < 16u; k++) {
             unsigned code = sprite_code(data, datb, k);
-            uint16_t want = (code != 0u) ? g_m.chipset.den_color[16u + code] : LIST_C01;
+            uint16_t want = (code != 0u) ? den(&g_m)->colour[16u + code] : LIST_C01;
 
             seen[code] = 1;
             if (at(&line, SHIP_HSTART + k) != want) {
@@ -1404,7 +1414,7 @@ static void test_group6_no_data(void)
         line = line_of(&g_m);
         for (k = 0u; k < 16u; k++) {
             unsigned code = sprite_code(data, datb, k);
-            uint16_t want = (code != 0u) ? g_m.chipset.den_color[16u + code] : LIST_C01;
+            uint16_t want = (code != 0u) ? den(&g_m)->colour[16u + code] : LIST_C01;
 
             if (at(&line, SHIP_HSTART + k) != want) {
                 bar_ok = 0;
@@ -1732,7 +1742,7 @@ static void test_group8_axis(void)
             if (128u + k < WIN_FIRST) {
                 want = LIST_C00;
             } else {
-                want = (code != 0u) ? g_m.chipset.den_color[16u + code] : LIST_C01;
+                want = (code != 0u) ? den(&g_m)->colour[16u + code] : LIST_C01;
             }
             if (at(&line, 128u + k) != want) {
                 left_ok = 0;
@@ -1759,7 +1769,7 @@ static void test_group8_axis(void)
         ship_words(SHIP_VSTART + 4u, &data, &datb);   /* the structure's FIFTH pair */
         for (k = 0u; k < 16u; k++) {
             unsigned code = sprite_code(data, datb, k);
-            uint16_t want = (code != 0u) ? g_m.chipset.den_color[16u + code] : LIST_C01;
+            uint16_t want = (code != 0u) ? den(&g_m)->colour[16u + code] : LIST_C01;
 
             if (at(&line, 430u + k) != want) {
                 right_ok = 0;
@@ -1979,7 +1989,7 @@ static void test_group9a_three_cases(void)
             if (h == PF_H || h == PF_H + 8u || h == PF_H + 16u) {
                 load_latches(&g_m, words);
             }
-            if (!seen && g_m.chipset.bplcon2 != 0u) {
+            if (!seen && den(&g_m)->bplcon2 != 0u) {
                 seen = 1;
                 change_at = g_m.timing.hpos;
             }
@@ -2096,7 +2106,7 @@ static void test_group9c_ctl_midshift(void)
     chip_write(&g_m, (uint8_t)(AM_CHIPSET_CUSTOM_SPR0POS + 1u),
                ctl_word(0u, PRI_HSTART, 0));
     den_sync(&g_m);   /* R0446 (ADR-0054 D4): a direct read of Denise state */
-    CHECK(g_m.chipset.spr_armed[0] == 0u,
+    CHECK(den(&g_m)->spr_armed[0] == 0u,
           "the SPRxCTL write disarms the channel at once - R0412's own write semantics, "
           "unchanged by this release");
     CHECK(finish_line(&g_m), "and the line completes");
@@ -2231,7 +2241,7 @@ static int step_to_completed_line(am_machine_t *m, uint16_t vpos, unsigned limit
 
 static int machine_state_equal(const am_machine_t *a, const am_machine_t *b)
 {
-    return memcmp(&a->chipset, &b->chipset, sizeof(a->chipset)) == 0
+    return am_chipset_state_equal(&a->chipset, &b->chipset)
         && memcmp(&a->cpu, &b->cpu, sizeof(a->cpu)) == 0
         && memcmp(&a->timing, &b->timing, sizeof(a->timing)) == 0;
 }
@@ -2246,9 +2256,9 @@ static int no_sprite_anywhere(const am_machine_t *m, const am_display_line_t *l)
     unsigned u;
 
     for (n = 0u; n < 8u; n++) {
-        if (m->chipset.spr_armed[n] != 0u || m->chipset.spr_out[n] != 0u
-                || m->chipset.spr_sr_left[n] != 0u
-                || m->chipset.spr_sr_a[n] != 0u || m->chipset.spr_sr_b[n] != 0u) {
+        if (m->denise.spr_armed[n] != 0u || m->denise.spr_out[n] != 0u
+                || m->denise.spr_sr_left[n] != 0u
+                || m->denise.spr_sr_a[n] != 0u || m->denise.spr_sr_b[n] != 0u) {
             return 0;
         }
     }
@@ -2361,14 +2371,14 @@ static void test_group10_invariance(void)
 
         for (n = 0u; n < 8u; n++) {
         den_sync(&g_m);   /* R0446 (ADR-0054 D4): a direct read of Denise state */
-            if (g_m.chipset.spr_sr_a[n] != 0u || g_m.chipset.spr_sr_b[n] != 0u
-                    || g_m.chipset.spr_sr_left[n] != 0u || g_m.chipset.spr_out[n] != 0u) {
+            if (den(&g_m)->spr_sr_a[n] != 0u || den(&g_m)->spr_sr_b[n] != 0u
+                    || den(&g_m)->spr_sr_left[n] != 0u || den(&g_m)->spr_out[n] != 0u) {
                 zeroed = 0;
             }
         }
         for (b = 0u; b < 2u; b++) {
             for (i = 0u; i < AM_CHIPSET_DEN_LINE_PERIODS; i++) {
-                if (g_m.chipset.den_spr[b][i] != 0u) {
+                if (den(&g_m)->den_spr[b][i] != 0u) {
                     zeroed = 0;
                 }
             }
@@ -2379,7 +2389,7 @@ static void test_group10_invariance(void)
               "memset the struct, so each is assigned by name; "
               "tests/check_denise_structure.sh asserts the SPELLING, this asserts the "
               "RESULT");
-        CHECK(g_m.chipset.den_units == 80u,
+        CHECK(den(&g_m)->den_units == 80u,
               "...and den_units is still 80, R0427's own inherited figure: reset "
               "performs twenty colour clocks and enter_one_cck ticks the timing before "
               "the chipset, so those are hpos 1-20. This release did not disturb it");
@@ -2415,7 +2425,7 @@ static void test_group11_structural(void)
         }
         den_sync(&g_m);   /* R0446 (ADR-0054 D4): the bound is read at EVERY
                            * clock, so the sync is per clock too */
-        if (g_m.chipset.den_units > AM_CHIPSET_DEN_LINE_PERIODS) {
+        if (den(&g_m)->den_units > AM_CHIPSET_DEN_LINE_PERIODS) {
             bound_ok = 0;
         }
     }
@@ -2435,36 +2445,46 @@ static void test_group11_structural(void)
           "lifetime contract C-DN8, extended to the third buffer by ADR-0038 D5). The "
           "accessor recomputes nothing: it hands back what den_tick recorded");
     den_sync(&g_m);   /* R0446 (ADR-0054 D4): a direct read of Denise state */
-    CHECK(line.sprites == &g_m.chipset.den_spr[g_m.chipset.den_cur ^ 1u][0],
-          "...and `sprites` points at den_spr[den_cur ^ 1] specifically - the COMPLETED "
-          "line, not the one being built");
+    /* R0518 (ADR-0066 D3; Amends ADR-0037 D5): the row is a COPY in the ring,
+     * taken at the line's close, not a pointer into Denise's buffers - so the
+     * assertion is on content: it is the COMPLETED line's presence. */
+    CHECK(line.units > 0u
+              && memcmp(line.sprites, &den(&g_m)->den_spr[den(&g_m)->den_cur ^ 1u][0], line.units) == 0,
+          "...and `sprites` carries den_spr[den_cur ^ 1]'s content - the COMPLETED "
+          "line, not the one being built (R0518: a ring copy, ADR-0066 D3)");
 
     /* ---- collision is CLAIMED at R0429 (ADR-0039 D2) ---- */
     CHECK(compose(&g_m) == AM_OK, "a fresh machine composes");
     den_sync(&g_m);   /* R0446 (ADR-0054 D4): a direct read of Denise state */
     CHECK(bus_write16(&g_m, REG_CLXCON, 0x1234u) == AM_OK
-              && g_m.chipset.clxcon == 0x1234u
-              && bus_read16(&g_m, REG_CLXDAT) == 0x0001u
+              && den(&g_m)->clxcon == 0x1234u
+              /* R0518 (Manifest v2.1 Sec 17.6, ADR-0066 D4): the continuous bit
+               * the reset clocks produced enters CLXDAT at the barrier closing
+               * the following line, not at its clock - so a read before any
+               * barrier returns 0. The publication itself is R0518's own
+               * test_denise_process T3; the Reference's per-clock value stays
+               * this suite's on reference/ (test_denise_collisions). */
+              && bus_read16(&g_m, REG_CLXDAT) == 0x0000u
               && g_m.chipset.clxdat == 0x0000u,
           "CLXCON $098 and CLXDAT $00E are R0429's, and this check is the CLAIM "
           "CORRECTION ADR-0039 D5 prescribes: a write to $098 lands whole in clxcon, "
-          "and a read of $00E returns $0001 - the continuous bit an unprogrammed, "
-          "window-open machine accumulates from reset - and CLEARS the register. "
+          "and a read of $00E before the first barrier returns 0 (R0518: the continuous "
+          "bit is published at the barrier, Manifest v2.1 Sec 17.6). "
           "R0428 recorded den_spr and den_code for a release that has now arrived and "
           "consumes the period's values directly (ADR-0039 D1's C6)");
 
     /* ---- the bus path reaches the same registers the helpers use ---- */
     den_sync(&g_m);   /* R0446 (ADR-0054 D4): a direct read of Denise state */
     CHECK(bus_write16(&g_m, REG_SPRDATA(3), 0xBEEFu) == AM_OK
-              && g_m.chipset.spr_data[3] == 0xBEEFu
-              && g_m.chipset.spr_armed[3] == 1u,
+              && den(&g_m)->spr_data[3] == 0xBEEFu
+              && den(&g_m)->spr_armed[3] == 1u,
           "a CPU write to $DFF144 + 8*3 lands in spr_data[3] and ARMS channel 3 - the "
           "select arithmetic this suite's helpers use is checked against node0060's own "
           "address table rather than assumed (F-DS1, node0040: \"Writing to the A buffer "
           "enables (arms) the sprite\")");
     den_sync(&g_m);   /* R0446 (ADR-0054 D4): a direct read of Denise state */
     CHECK(bus_write16(&g_m, REG_SPRCTL(3), 0x0000u) == AM_OK
-              && g_m.chipset.spr_armed[3] == 0u,
+              && den(&g_m)->spr_armed[3] == 0u,
           "...and a write to SPRxCTL disarms it again");
 
     /* ---- SRC-3 is stored and consumed by nobody ---- */
@@ -2486,10 +2506,10 @@ static void test_group11_structural(void)
         den_sync(&g_a);   /* R0446 (ADR-0054 D4): both instances, before
                            * their line buffers are compared */
         den_sync(&g_b);
-        same = memcmp(&g_a.chipset.den_line[0][0], &g_b.chipset.den_line[0][0],
-                      sizeof(g_a.chipset.den_line)) == 0
-               && memcmp(&g_a.chipset.den_spr[0][0], &g_b.chipset.den_spr[0][0],
-                         sizeof(g_a.chipset.den_spr)) == 0;
+        same = memcmp(&den(&g_a)->den_line[0][0], &den(&g_b)->den_line[0][0],
+                      sizeof(den(&g_a)->den_line)) == 0
+               && memcmp(&den(&g_a)->den_spr[0][0], &den(&g_b)->den_spr[0][0],
+                         sizeof(den(&g_a)->den_spr)) == 0;
         CHECK(same && (g_a.chipset.spr_ctl[0] & 0x0008u) != 0u
                   && (g_b.chipset.spr_ctl[0] & 0x0008u) == 0u,
               "SPRxCTL BIT 3 (SRC-3) is stored WHOLE and consumed by nothing: two "

@@ -486,6 +486,8 @@ add_executable(aminds_rpi4_boot
     ${AMINDS_ROOT}/src/machine/am_bus.c
     ${AMINDS_ROOT}/src/machine/am_chipset.c
     ${AMINDS_ROOT}/src/machine/am_cia.c
+    # R0518 (ADR-0066): Denise's process, out of am_chipset.c into its own file
+    ${AMINDS_ROOT}/src/machine/am_denise.c
     ${AMINDS_ROOT}/src/machine/am_kbd_model.c
     # R0471: the controller-port pointing/switch model. The Kickstart
     # stage's ks_on_start binds it and ks_field presents it, so the CROSS

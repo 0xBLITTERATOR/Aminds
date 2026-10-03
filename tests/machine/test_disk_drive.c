@@ -62,6 +62,20 @@
  * moved to its own directory (Francesco, 2026-09-22). */
 #include "../../releases/R0462_Drive_And_Medium/tests/host/drive_host_harness.h"
 
+/*
+ * R0518 (ADR-0066, ratified 2026-10-03): the new machine is PAL only and
+ * REFUSES the NTSC profile at am_machine_init_with_profile. The NTSC bodies
+ * of this suite are kept in place behind AM_R0518_NTSC_ADMITTED (0) so that
+ * a Roadmap revision admitting NTSC restores them by flipping one switch;
+ * until then each one is replaced by the refusal it now meets. The NTSC
+ * behaviour they measured is the Frozen Reference's (reference/), unchanged.
+ * Residual R-DN5 in SCANLINE_SKELETON_MILESTONE_STATE.md.
+ */
+#ifndef AM_R0518_NTSC_ADMITTED
+#define AM_R0518_NTSC_ADMITTED 0
+#endif
+
+
 /* The second machine and medium are this file's alone - the reset group
  * composes a B machine beside A - so they stay here, not in the shared header. */
 static am_disk_medium_t g_medium_b;
@@ -116,6 +130,14 @@ static void group_a_vectors(void)
           "on PAL the buffer's words 6,334 to 6,391 stay ZERO and are never "
           "delivered - the buffer is deterministic on both profiles (D2.1)");
 
+    {   /* R0518: NTSC refused (ADR-0066) */
+        static am_machine_t r0518_ntsc;
+        memset(&r0518_ntsc, 0, sizeof(r0518_ntsc));
+        CHECK(am_machine_init_with_profile(&r0518_ntsc, &am_machine_profile_a500_ntsc) == AM_ERROR_INVALID_ARGUMENT
+                  && r0518_ntsc.initialized == 0,
+              "R0518: the NTSC profile is REFUSED by the new machine (ADR-0066: PAL only)");
+    }
+#if AM_R0518_NTSC_ADMITTED
     /* The same medium on an NTSC machine: a longer gap, a longer track. */
     CHECK(compose(&g_machine_b, &am_machine_profile_a500_ntsc),
           "an NTSC machine is composed");
@@ -128,6 +150,7 @@ static void group_a_vectors(void)
     CHECK(fnv1a_track(&g_machine_b.drive) == AM_VEC_TRACK_FNV_NTSC,
           "*** the NTSC track hashes to the generator's NTSC figure: 408 gap "
           "words instead of 350, the same eleven sectors (G2a)");
+#endif
 }
 
 static void group_a_roundtrip(void)
@@ -755,6 +778,14 @@ static void group_c_index(void)
     printf("       [time] one PAL revolution of index counting: %.2f s\n",
            seconds_since(started));
 
+    {   /* R0518: NTSC refused (ADR-0066) */
+        static am_machine_t r0518_ntsc;
+        memset(&r0518_ntsc, 0, sizeof(r0518_ntsc));
+        CHECK(am_machine_init_with_profile(&r0518_ntsc, &am_machine_profile_a500_ntsc) == AM_ERROR_INVALID_ARGUMENT
+                  && r0518_ntsc.initialized == 0,
+              "R0518: the NTSC profile is REFUSED by the new machine (ADR-0066: PAL only)");
+    }
+#if AM_R0518_NTSC_ADMITTED
     /* NTSC: the same rule on a longer track. */
     CHECK(compose(&g_machine_b, &am_machine_profile_a500_ntsc)
               && am_machine_disk_insert(&g_machine_b, &g_medium) == AM_OK,
@@ -788,6 +819,10 @@ static void group_c_index(void)
           "mechanism, which is why both it and the `word` reading above are "
           "required rather than either alone");
 
+#endif /* AM_R0518_NTSC_ADMITTED - index NTSC */
+#if !AM_R0518_NTSC_ADMITTED
+    (void)seed_cck; (void)flag_cck;
+#endif
     /* I-DM4's three negatives, each seeded one word before the wrap. */
     CHECK(compose(m, &am_machine_profile_a500_pal), "a fresh PAL machine");
     CHECK(am_machine_disk_insert(m, &g_medium) == AM_OK, "a diskette is in");
@@ -1315,7 +1350,7 @@ static void group_e_determinism(void)
           "*** the two drives stay byte-identical through a whole write "
           "transfer and its decode - 78,400 colour clocks compared every word "
           "period, with no host time and no randomness anywhere in the path");
-    CHECK(memcmp(&a->chipset, &b->chipset, sizeof(a->chipset)) == 0,
+    CHECK(am_chipset_state_equal(&a->chipset, &b->chipset),
           "and so do the two chipsets");
     CHECK(memcmp(g_medium.bytes, g_medium_b.bytes, sizeof(g_medium.bytes)) == 0
               && g_medium.generation == g_medium_b.generation,
@@ -1367,19 +1402,19 @@ static void group_f_structure(void)
     printf("(f) structure: the sizes, and the one-way arrows read in the "
            "source text\n");
 
-    CHECK(sizeof(am_machine_t) == 1333128u,
-          "*** sizeof(am_machine_t) is 1,333,128 - the compiler's figure, "
+    CHECK(sizeof(am_machine_t) == 1484184u,
+          "*** sizeof(am_machine_t) is 1,484,184 - the compiler's figure, "
           "measured at each Gate 3 and asserted, never predicted: 1,320,200 "
           "before R0462, plus the 12,840-byte am_drive_t (D1.5's own argument "
           "for keeping the 880 KiB medium OUTSIDE the struct) = 1,333,048, "
           "plus R0498's 80 bytes of audio-output-filter state (ADR-0045 A1: "
           "2 sides x 2 biquads x 4 int32, plus 2 sides x 2 int32 for the real "
           "pole). The Pi 4 image's own assertions in src/hal/rpi4/main.c and "
-          "mmu.h are owed to the integration step");
+          "mmu.h are owed to the integration step. R0518 (ADR-0066, Gate 3, 2026-10-03) moved it to 1,484,184: the chipset loses Denise's block (9,320 -> 640, -8,680), am_bus_t gains the record state (64 -> 152, +88: the record pool pointer and count, the deferred schedule's pending index, count and switch), and am_machine_t gains am_denise_t (15,696), two line records (2 x 6,440) and the closed-line FIFO (4,096 x 32 = 131,072): +151,056, predicted from the field lists and confirmed by the compiler");
     CHECK(sizeof(am_drive_t) == 12840u && sizeof(am_disk_medium_t) == 901124u,
           "am_drive_t is 12,840 bytes (the NTSC track buffer is 12,784 of "
           "them) and am_disk_medium_t is 901,124");
-    CHECK(sizeof(am_drive_t) == 12840u && sizeof(am_machine_t) == 1333128u,
+    CHECK(sizeof(am_drive_t) == 12840u && sizeof(am_machine_t) == 1484184u,   /* R0518: was 1,333,128 */
           "*** R0467 RE-MEASURED BOTH AT ITS OWN GATE 3 (ADR-0054 D5: the "
           "compiler's figure, never predicted) and they did NOT move - which is "
           "a result, not an omission. (R0498 re-measured them again in 2026-09-24: "

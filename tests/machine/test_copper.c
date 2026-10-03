@@ -409,7 +409,7 @@ static int machine_state_equal(const am_machine_t *a, const am_machine_t *b)
     if (memcmp(&a->timing, &b->timing, sizeof(a->timing)) != 0) {
         return 0;
     }
-    if (memcmp(&a->chipset, &b->chipset, sizeof(a->chipset)) != 0) {
+    if (!am_chipset_state_equal(&a->chipset, &b->chipset)) {
         return 0;
     }
     if (a->bus.initialized != b->bus.initialized) {

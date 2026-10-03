@@ -19,7 +19,9 @@
  * treated as Device-nGnRnE memory type", and "The data cache has no
  * effect when the MMU is disabled."
  *
- * am_machine_t is 1,333,128 bytes (R0498's 80 bytes of ADR-0045 A1 audio
+ * am_machine_t is 1,484,184 bytes since R0518 (ADR-0066: Denise's process,
+ * its two line records and the closed-line FIFO; main.c carries the
+ * arithmetic) - it was 1,333,128 bytes (R0498's 80 bytes of ADR-0045 A1 audio
  * output filter state on top of 1,333,048) - R0464 took it to 1,320,200 with the
  * disk FIFO, and R0462's am_drive_t added 12,848; R0467 (ADR-0061
  * Amendment A1) re-measured it at Gate 3 and it did NOT move, because

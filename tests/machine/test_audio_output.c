@@ -489,7 +489,7 @@ static void test_group6_determinism(void)
     drive_scenario(&g_a);
     drive_scenario(&g_b);
 
-    equal = (memcmp(&g_a.chipset, &g_b.chipset, sizeof(g_a.chipset)) == 0);
+    equal = (am_chipset_state_equal(&g_a.chipset, &g_b.chipset));
     CHECK(equal,
           "*** two instances driven identically are whole-chipset equal - the "
           "new aud_outsample[4] is covered by the same memcmp that covers all "

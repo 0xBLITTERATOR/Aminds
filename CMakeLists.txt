@@ -32,6 +32,9 @@ add_library(aminds_machine STATIC
     src/machine/am_memory.c
     src/machine/am_timing.c
     src/machine/am_chipset.c
+    # R0518 (ADR-0066): Denise's process - the per-clock line record replayed
+    # one line behind, the collision delta, the row ring.
+    src/machine/am_denise.c
     # R0406 (ADR-0022): the 8520 CIA chip core - one model, two
     # chipset-owned instances. A participant translation unit, and
     # therefore covered by tests/check_bus_discipline.sh's own extended
@@ -1113,9 +1116,14 @@ target_link_libraries(test_audio_sink PRIVATE aminds_machine)
 # is not edited (Manifest Sec 36.2/11.3; R0455 corrected "11.2"); the two extra stubs come from
 # tests/machine/single_tu_link_stubs.c, added here - and they TRAP, because
 # this harness never reaches the disk derivation. Same for test_denise_hoists.
+# R0518 (ADR-0066 D7, Manifest Sec 36.2): Denise left am_chipset.c for
+# am_denise.c, so the three single-TU harnesses that #include "am_chipset.c"
+# to reach the static den_* functions are RETARGETED to the Frozen Reference's
+# copy (reference/src/machine, reference/include) - the code they were frozen
+# against, byte-identical. The frozen test files are not edited.
 add_executable(test_collision_lut releases/R0443_Denise_Collision_LUT/tests/host/test_collision_lut.c
                tests/machine/single_tu_link_stubs.c)
-target_include_directories(test_collision_lut PRIVATE src/machine include)
+target_include_directories(test_collision_lut PRIVATE reference/src/machine reference/include)
 
 # R0445 (ADR-0053 D3.ii) - the Denise pipeline hoists' preserved-reference
 # equivalence test: den_shift_cck vs the mechanically extracted pre-R0445
@@ -1124,14 +1132,14 @@ target_include_directories(test_collision_lut PRIVATE src/machine include)
 # R0452: + tests/machine/single_tu_link_stubs.c, as for test_collision_lut.
 add_executable(test_denise_hoists releases/R0445_Denise_Pipeline_Hoists/tests/host/test_denise_hoists.c
                tests/machine/single_tu_link_stubs.c)
-target_include_directories(test_denise_hoists PRIVATE src/machine include)
+target_include_directories(test_denise_hoists PRIVATE reference/src/machine reference/include)  # R0518: the Reference's copy
 
 # R0484 - den_shift_cck rewritten for cost: the same oracle (den_shift_reference,
 # under AM_DENISE_HOISTS_SELFTEST) on the zero-plane, half-zero, drain and guard
 # cases R0445's random domain never produces. Same single-TU shape.
 add_executable(test_denise_serializer_step releases/R0484_Denise_Serializer_Step/tests/host/test_denise_serializer_step.c
                tests/machine/single_tu_link_stubs.c)
-target_include_directories(test_denise_serializer_step PRIVATE src/machine include)
+target_include_directories(test_denise_serializer_step PRIVATE reference/src/machine reference/include)  # R0518: the Reference's copy
 
 # --- R0442 the colour LUT - host equivalence test (ADR-0050 D2) ----------------
 # Compiles the Pi 4 sink TU am_fb_rpi4.c hosted (#include "am_fb_rpi4.c") and
@@ -1841,7 +1849,13 @@ target_compile_definitions(test_audio_output
 # validation machinery only; nothing in src/machine knows this
 # definition exists (Manifest Sec 15.7).
 add_executable(test_denise_quiescence tests/machine/test_denise_quiescence.c)
-target_link_libraries(test_denise_quiescence PRIVATE aminds_machine)
+# R0518 (ADR-0066 R-DN2 disposition): this suite's goldens record CLXDAT at
+# the Reference's per-clock instants and the deferred Denise's internal state;
+# under the new machine CLXDAT is published at the barrier (Manifest v2.1
+# Sec 17.6) and the deferral is retired (D7 (17)), and the suite forbids
+# regenerating its goldens from the engine under test. It therefore stays
+# the Frozen Reference's suite, linked against reference/ unchanged.
+target_link_libraries(test_denise_quiescence PRIVATE aminds_reference)
 target_compile_definitions(test_denise_quiescence
     PRIVATE AM_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
 
@@ -1865,7 +1879,13 @@ target_compile_definitions(test_denise_quiescence
 # machinery only (Manifest Sec 15.7). The suite also carries its own
 # --generate <dir> mode: it IS the generator.
 add_executable(test_denise_trace tests/machine/test_denise_trace.c)
-target_link_libraries(test_denise_trace PRIVATE aminds_machine)
+# R0518 (ADR-0066 R-DN2 disposition): this suite's goldens record CLXDAT at
+# the Reference's per-clock instants and the deferred Denise's internal state;
+# under the new machine CLXDAT is published at the barrier (Manifest v2.1
+# Sec 17.6) and the deferral is retired (D7 (17)), and the suite forbids
+# regenerating its goldens from the engine under test. It therefore stays
+# the Frozen Reference's suite, linked against reference/ unchanged.
+target_link_libraries(test_denise_trace PRIVATE aminds_reference)
 target_compile_definitions(test_denise_trace
     PRIVATE AM_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
 
@@ -2062,8 +2082,10 @@ add_executable(test_blitter_line_usec releases/R0504_Line_D_Write/tests/host/tes
 target_link_libraries(test_blitter_line_usec PRIVATE aminds_machine)
 
 # R0505 - the Copper SKIP's comparison instant (ratified 2026-09-30); the release's own directory.
+# R0518: reads chipset.den_color, which moved to denise.colour (ADR-0066 D7);
+# the frozen file is not edited, so it links the Frozen Reference instead.
 add_executable(test_copper_skip_instant releases/R0505_Copper_Skip_Instant/tests/host/test_copper_skip_instant.c)
-target_link_libraries(test_copper_skip_instant PRIVATE aminds_machine)
+target_link_libraries(test_copper_skip_instant PRIVATE aminds_reference)
 
 # R0508 (Frozen Reference milestone, step 3): the golden-output EXPORTER -
 # a host tool, not a test: it runs the machine for a ROM, a diskette and an
@@ -2110,8 +2132,24 @@ target_link_libraries(refexport_core_new PUBLIC aminds_machine)
 target_compile_definitions(refexport_core_new PRIVATE RX_NEW_MACHINE=1)
 add_executable(refexport_new tools/refexport/refexport_main.c)
 target_link_libraries(refexport_new PRIVATE refexport_core_new)
-add_executable(test_line_loop releases/R0517_Line_Loop/tests/host/test_line_loop.c)
+# R0518 (ADR-0066 R-DN2, D6): R0517's frozen file is REPLACED by R0518's
+# amended copy - the line index is the serial - and stays byte-identical.
+add_executable(test_line_loop releases/R0518_Denise_Detached/tests/host/test_line_loop_serial.c)
 target_link_libraries(test_line_loop PRIVATE refexport_core_new)
+
+# R0518 (ADR-0066) - Denise's process: the release's own suite and its
+# comparison programme, ONE source built against each library (the two define
+# the same symbols, so the test runs both and compares their output).
+add_executable(r0518_scenario_new releases/R0518_Denise_Detached/tests/host/denise_scenario.c)
+target_link_libraries(r0518_scenario_new PRIVATE aminds_machine)
+add_executable(r0518_scenario_ref releases/R0518_Denise_Detached/tests/host/denise_scenario.c)
+target_link_libraries(r0518_scenario_ref PRIVATE aminds_reference)
+add_executable(test_denise_process releases/R0518_Denise_Detached/tests/host/test_denise_process.c)
+target_link_libraries(test_denise_process PRIVATE aminds_machine)
+target_compile_definitions(test_denise_process PRIVATE
+    R0518_SCENARIO_NEW="$<TARGET_FILE:r0518_scenario_new>"
+    R0518_SCENARIO_REF="$<TARGET_FILE:r0518_scenario_ref>")
+add_dependencies(test_denise_process r0518_scenario_new r0518_scenario_ref)
 
 # R0513 (Perceptual Oracle milestone): the Oracle, frames - a library and a
 # command line over AMROWS1 streams; and the exporter's DELIBERATELY BROKEN
@@ -2138,7 +2176,12 @@ endforeach()
 
 # R0498 - the audio output's low-pass filter (ADR-0045 Amendment A1).
 add_executable(test_audio_output_filter releases/R0498_Audio_Output_Filter/tests/host/test_audio_output_filter.c)
-target_link_libraries(test_audio_output_filter PRIVATE aminds_machine)
+# R0518 (ADR-0066 R-DN2 disposition): this frozen file memcmp's two machines'
+# chipsets whole; am_chipset_t now carries the record wiring pointer (each
+# machine its own), so the frozen test links the Frozen Reference unchanged.
+# The filter's code is the same in the bus process and the Oracle compares
+# the audio exactly.
+target_link_libraries(test_audio_output_filter PRIVATE aminds_reference)
 
 # R0450 - Blitter LINE fidelity (ADR-0036 Amendment A1, RATIFIED by
 # Francesco 2026-09-10 with the evidence-class ruling of A1.5): the LINE
@@ -2281,7 +2324,12 @@ target_link_libraries(test_denise_sprites PRIVATE aminds_machine)
 # NO EXTERNAL ORACLE COVERS ANY OF IT: SingleStepTests and MCL68 are
 # CPU-only and never touch $DFF000, Agnus or Denise.
 add_executable(test_denise_collisions tests/machine/test_denise_collisions.c)
-target_link_libraries(test_denise_collisions PRIVATE aminds_machine)
+# R0518 (ADR-0066 R-DN2 disposition): this suite measures CLXDAT at the
+# Reference's colour-clock granularity (C-CX3: a read sees the bits as of the
+# last completed colour clock); under the new machine CLXDAT is published at
+# the barrier (Manifest v2.1 Sec 17.6). It stays the Frozen Reference's suite;
+# the new machine's collision window is R0518's test_denise_process T3.
+target_link_libraries(test_denise_collisions PRIVATE aminds_reference)
 
 # R0431 - Custom Chipset: INTERLACE TIMING - LACE, the field flop (LOF)
 # and the NTSC line flop (ADR-0040, RATIFIED WITH CONDITIONS by
@@ -3113,6 +3161,7 @@ add_test(NAME blitter_line_usec COMMAND test_blitter_line_usec)
 add_test(NAME copper_skip_instant COMMAND test_copper_skip_instant)
 add_test(NAME refexport COMMAND test_refexport)
 add_test(NAME line_loop COMMAND test_line_loop)
+add_test(NAME denise_process COMMAND test_denise_process)
 add_test(NAME oracle_frames COMMAND test_oracle_frames)
 add_test(NAME oracle_audio COMMAND test_oracle_audio)
 add_test(NAME oracle_progress COMMAND test_oracle_progress)
@@ -3522,6 +3571,8 @@ add_custom_target(verify
     COMMAND $<TARGET_FILE:test_refexport>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0517 line loop and barrier test suite - the new machine on step boundaries, the hash, two runs identical..."
     COMMAND $<TARGET_FILE:test_line_loop>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0518 the Denise process - the record, the replay, the collision window, the deferred schedule, ADR-0066 - test suite..."
+    COMMAND $<TARGET_FILE:test_denise_process>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0513 oracle frames test suite..."
     COMMAND $<TARGET_FILE:test_oracle_frames>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0514 oracle audio test suite..."
@@ -3538,6 +3589,8 @@ add_custom_target(verify
     COMMAND $<TARGET_FILE:test_denise_playfield>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0427 Denise structural check..."
     COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_denise_structure.sh
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0518 the Denise process structural check - the eighteen re-homed, ADR-0066 D7..."
+    COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_denise_process_structure.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0452 disk sense structural check..."
     COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_disk_sense_structure.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0467 drive event-closure structural check..."
@@ -3734,4 +3787,5 @@ add_custom_target(verify
             test_pointing_model
             test_am_kbd_real test_kbd_cia_integration test_input_bridge
             test_rp2040_firmware test_am_keymap
+            test_line_loop test_denise_process
 )

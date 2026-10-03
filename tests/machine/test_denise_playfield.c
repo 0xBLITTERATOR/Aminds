@@ -116,6 +116,30 @@
 #include <stdio.h>
 #include <string.h>
 
+/*
+ * R0518 (ADR-0066, ratified 2026-10-03): the new machine is PAL only and
+ * REFUSES the NTSC profile at am_machine_init_with_profile. The NTSC bodies
+ * of this suite are kept in place behind AM_R0518_NTSC_ADMITTED (0) so that
+ * a Roadmap revision admitting NTSC restores them by flipping one switch;
+ * until then each one is replaced by the refusal it now meets. The NTSC
+ * behaviour they measured is the Frozen Reference's (reference/), unchanged.
+ * Residual R-DN5 in SCANLINE_SKELETON_MILESTONE_STATE.md.
+ */
+#ifndef AM_R0518_NTSC_ADMITTED
+#define AM_R0518_NTSC_ADMITTED 0
+#endif
+
+
+/* R0518 (ADR-0066 R-DN2): the Denise image is replayed from the line record,
+ * so a read of it from outside the model goes through the test-only
+ * continuation first - the discipline R0446's sync had, one level down. */
+static const am_denise_t *den(am_machine_t *m)
+{
+    (void)am_machine_denise_continue(m);
+    return &m->denise;
+}
+
+
 static int g_failures = 0;
 
 #define CHECK(cond, message) \
@@ -200,12 +224,14 @@ static am_status_t compose(am_machine_t *m)
     return am_machine_init(m);
 }
 
+#if AM_R0518_NTSC_ADMITTED   /* R0518: its one caller is the NTSC block */
 static void compose_profile(am_machine_t *m, const am_machine_profile_t *profile)
 {
     memset(m, 0, sizeof(*m));
     (void)am_machine_init_with_profile(m, profile);
     (void)am_machine_reset(m);
 }
+#endif
 
 /*
  * The two write paths, exactly as every chipset suite since R0410 uses
@@ -243,7 +269,7 @@ static void chip_write(am_machine_t *m, uint8_t sel, uint16_t value)
  */
 static void den_sync(am_machine_t *m)
 {
-    (void)am_chipset_denise_sync(&m->chipset);
+    (void)am_machine_denise_continue(m);
 }
 
 static am_status_t bus_write16(am_machine_t *m, uint32_t address, uint16_t value)
@@ -337,7 +363,7 @@ static am_display_line_t line_of(am_machine_t *m)
     am_display_line_t l;
 
     memset(&l, 0, sizeof(l));
-    (void)am_chipset_display_line(&m->chipset, &l);
+    (void)am_machine_last_row(m, &l);
     return l;
 }
 
@@ -630,12 +656,12 @@ static void test_group1_listings(void)
           "68000 - every register write below reached Denise through the historically "
           "faithful path, instruction by instruction, and nothing in the program was "
           "authored here");
-    CHECK(g_m.chipset.bplcon0 == 0x1200u && g_m.chipset.bplcon1 == 0x0000u
+    CHECK(g_m.chipset.bplcon0 == 0x1200u && den(&g_m)->bplcon1 == 0x0000u
               && g_m.chipset.diwstrt == 0x2C81u && g_m.chipset.diwstop == 0xF4C1u
               && g_m.chipset.ddfstrt == 0x0038u && g_m.chipset.ddfstop == 0x00D0u,
           "...and its control writes landed: BPLCON0 $1200 (one bitplane, composite "
           "colour enabled), BPLCON1 $0000, the NTSC window $2C81/$F4C1, DDF $38/$D0");
-    CHECK(g_m.chipset.den_color[0] == 0x0F00u && g_m.chipset.den_color[1] == 0x0FF0u,
+    CHECK(den(&g_m)->colour[0] == 0x0F00u && den(&g_m)->colour[1] == 0x0FF0u,
           "...and its two colour writes landed in den_color: COLOR00 = $0F00 (red "
           "background) and COLOR01 = $0FF0 (yellow) - the thirty-four addresses "
           "ADR-0037 D2 claims, reached from a MOVE.W instruction");
@@ -835,7 +861,7 @@ static void test_group1_listings(void)
         int black = 1;
 
         for (i = 0u; i < 32u; i++) {
-            if (g_m.chipset.den_color[i] != 0x0000u) {
+            if (den(&g_m)->colour[i] != 0x0000u) {
                 black = 0;
             }
         }
@@ -985,7 +1011,7 @@ static void test_group2_figure_3_4(void)
               "published, per period (ADR-0037 D5)");
     }
     CHECK(bus_write16(&g_m, REG_COLOR(28), 0xFABCu) == AM_OK
-              && g_m.chipset.den_color[28] == 0x0ABCu,
+              && den(&g_m)->colour[28] == 0x0ABCu,
           "*** a colour register stores only TWELVE bits: F-DN4's bits 15-12 are "
           "\"Unused (set these to 0)\" and ADR-0037 D1 masks at the write, so an "
           "unmasked $F000 cannot become dead state that splits two behaviourally "
@@ -1308,7 +1334,7 @@ static void test_group5_ehb(void)
             ok = 0;
             break;
         }
-        base = g_m.chipset.den_color[code & 31u];
+        base = den(&g_m)->colour[code & 31u];
         want = (code & 32u) ? (uint16_t)((base >> 1) & 0x0777u) : base;
         if (line.colour[pixel_period(0u, 0u, 0)] != want) {
             ok = 0;
@@ -1326,7 +1352,7 @@ static void test_group5_ehb(void)
           "it. Trigger: a hardware measurement of an EHB colour. The published planar "
           "code stays the full six bits in both halves (F-DN15)");
     {
-        uint16_t base = g_m.chipset.den_color[5];
+        uint16_t base = den(&g_m)->colour[5];
 
         code_word(words, 0x25u);
         CHECK(probe_word(&g_m, words, &line), "one EHB pixel with plane 6 set");
@@ -1501,12 +1527,12 @@ static void test_group6_scroll(void)
         uint16_t at = 0xFFFFu;
         unsigned guard = 0u;
 
-        while (g_m.chipset.bplcon1 == 0x0000u && guard < 2u * FRAME_LINES * LINE_CCK) {
+        while (den(&g_m)->bplcon1 == 0x0000u && guard < 2u * FRAME_LINES * LINE_CCK) {
             (void)elapse(&g_m, 1u);
             at = g_m.timing.hpos;
             guard++;
         }
-        CHECK(g_m.chipset.bplcon1 == 0x0001u && g_m.timing.vpos == 100u,
+        CHECK(den(&g_m)->bplcon1 == 0x0001u && g_m.timing.vpos == 100u,
               "the Copper's MOVE to BPLCON1 lands on line 100, at a colour clock the "
               "test observes rather than predicts");
         CHECK(finish_line(&g_m), "and the line completes");
@@ -1826,12 +1852,12 @@ static void test_group9_midline_colour(void)
     (void)am_chipset_custom_strobe(&g_m.chipset, AM_CHIPSET_CUSTOM_COPJMP1);
     chip_write(&g_m, AM_CHIPSET_CUSTOM_DMACON,
                (uint16_t)(DMACON_SET | DMACON_DMAEN | DMACON_BPLEN | DMACON_COPEN));
-    while (g_m.chipset.den_color[1] == 0x0F00u && guard < 2u * FRAME_LINES * LINE_CCK) {
+    while (den(&g_m)->colour[1] == 0x0F00u && guard < 2u * FRAME_LINES * LINE_CCK) {
         (void)elapse(&g_m, 1u);
         at = g_m.timing.hpos;
         guard++;
     }
-    CHECK(g_m.chipset.den_color[1] == 0x00F0u && g_m.timing.vpos == 100u,
+    CHECK(den(&g_m)->colour[1] == 0x00F0u && g_m.timing.vpos == 100u,
           "the Copper's MOVE to COLOR01 lands on line 100, at a colour clock the test "
           "OBSERVES - no prediction of Copper timing enters the oracle");
     CHECK(finish_line(&g_m), "and the line completes");
@@ -1987,7 +2013,7 @@ static void test_group10_no_data(void)
  * ================================================================== */
 static int machine_state_equal(const am_machine_t *a, const am_machine_t *b)
 {
-    return memcmp(&a->chipset, &b->chipset, sizeof(a->chipset)) == 0
+    return am_chipset_state_equal(&a->chipset, &b->chipset)
         && memcmp(&a->cpu, &b->cpu, sizeof(a->cpu)) == 0
         && memcmp(&a->timing, &b->timing, sizeof(a->timing)) == 0;
 }
@@ -2006,31 +2032,31 @@ static void test_group11_invariance(void)
           "a machine composes and RESETS - am_machine_init does not reset, and this "
           "assertion is about am_machine_reset's own twenty colour clocks");
     den_sync(&g_m);   /* R0446 (ADR-0054 D4): a direct read of Denise state */
-    CHECK(g_m.chipset.den_units == 80u,
+    CHECK(den(&g_m)->den_units == 80u,
           "*** den_units is EIGHTY immediately after am_machine_reset, and that is not "
           "a defect to be fixed but the reset's own tick structure (ADR-0037 D1, Gate "
           "2 attempt 3's B1): reset performs twenty colour clocks - four vector "
           "fetches plus Table 8-14's 12-CCK remainder - and enter_one_cck ticks the "
           "TIMING before the chipset, so those twenty are hpos 1 to 20 and each emits "
           "four hires periods");
-    ok = (g_m.chipset.den_sr_left == 0u && g_m.chipset.den_out == 0u
-          && g_m.chipset.den_hold == 0u && g_m.chipset.den_cur == 0u
-          && g_m.chipset.den_line_vpos == 0u && g_m.chipset.den_done_units == 0u
-          && g_m.chipset.den_done_vpos == 0u && g_m.chipset.bplcon1 == 0u
-          && g_m.chipset.bplcon2 == 0u);
+    ok = (den(&g_m)->den_sr_left == 0u && den(&g_m)->den_out == 0u
+          && den(&g_m)->den_hold == 0u && den(&g_m)->den_cur == 0u
+          && den(&g_m)->den_line_vpos == 0u && den(&g_m)->den_done_units == 0u
+          && den(&g_m)->den_done_vpos == 0u && den(&g_m)->bplcon1 == 0u
+          && den(&g_m)->bplcon2 == 0u);
     for (i = 0u; i < 32u; i++) {
-        if (g_m.chipset.den_color[i] != 0u) {
+        if (den(&g_m)->colour[i] != 0u) {
             ok = 0;
         }
     }
     for (i = 0u; i < 6u; i++) {
-        if (g_m.chipset.den_sr[i] != 0u || g_m.chipset.den_hist[i] != 0u) {
+        if (den(&g_m)->den_sr[i] != 0u || den(&g_m)->den_hist[i] != 0u) {
             ok = 0;
         }
     }
     for (i = 0u; i < AM_CHIPSET_DEN_LINE_PERIODS; i++) {
-        if (g_m.chipset.den_line[0][i] != 0u || g_m.chipset.den_line[1][i] != 0u
-                || g_m.chipset.den_code[0][i] != 0u || g_m.chipset.den_code[1][i] != 0u) {
+        if (den(&g_m)->den_line[0][i] != 0u || den(&g_m)->den_line[1][i] != 0u
+                || den(&g_m)->den_code[0][i] != 0u || den(&g_m)->den_code[1][i] != 0u) {
             ok = 0;
         }
     }
@@ -2041,9 +2067,19 @@ static void test_group11_invariance(void)
           "0. Convention C-DN6 over a corpus silence; trigger, a source stating a "
           "non-zero reset value");
     line = line_of(&g_m);
-    CHECK(line.units == 0u && line.vpos == 0u
-              && line.colour == g_m.chipset.den_line[1]
-              && line.code == g_m.chipset.den_code[1],
+    /* R0518 (ADR-0066 D3; Amends ADR-0037 D5): the accessor's borrowed
+     * pointers into Denise's buffers are replaced by the row ring, so before
+     * the first line boundary there is no row at all - the reader REFUSES
+     * and the caller's zeroed view stays empty. */
+    {
+        am_display_line_t probe;
+        memset(&probe, 0, sizeof(probe));
+        CHECK(am_machine_last_row(&g_m, &probe) != AM_OK && probe.units == 0u
+                  && line.units == 0u && line.vpos == 0u && line.colour == NULL,
+              "R0518: before the first line boundary the row ring is EMPTY - the reader "
+              "refuses, which is the same truth the accessor told: no line has completed");
+    }
+    CHECK(line.units == 0u && line.vpos == 0u,
           "*** and BEFORE THE FIRST LINE BOUNDARY the accessor reports the reset state "
           "honestly - units 0, vpos 0, pointers into buffer 1, which den_tick has "
           "never written. A caller that respects `units` reads nothing at all, which "
@@ -2091,9 +2127,17 @@ static void test_group11_invariance(void)
     }
 
     /* ---- NTSC's alternating line lengths, with the phase pinned ---- */
+    {   /* R0518: NTSC refused (ADR-0066) */
+        static am_machine_t r0518_ntsc;
+        memset(&r0518_ntsc, 0, sizeof(r0518_ntsc));
+        CHECK(am_machine_init_with_profile(&r0518_ntsc, &am_machine_profile_a500_ntsc) == AM_ERROR_INVALID_ARGUMENT
+                  && r0518_ntsc.initialized == 0,
+              "R0518: the NTSC profile is REFUSED by the new machine (ADR-0066: PAL only)");
+    }
+#if AM_R0518_NTSC_ADMITTED
     compose_profile(&g_m, &am_machine_profile_a500_ntsc);   /* init AND reset */
     den_sync(&g_m);   /* R0446 (ADR-0054 D4): a direct read of Denise state */
-    CHECK(g_m.chipset.den_units == 80u, "an NTSC machine resets the same way");
+    CHECK(den(&g_m)->den_units == 80u, "an NTSC machine resets the same way");
     CHECK(finish_line(&g_m), "the NTSC machine reaches its first boundary");
     line = line_of(&g_m);
     CHECK(line.units == 904u && line.vpos == 0u,
@@ -2117,6 +2161,7 @@ static void test_group11_invariance(void)
           "following the timing without ever asking it");
 
     /* ---- a machine that writes no Denise register shows $000 ---- */
+#endif /* AM_R0518_NTSC_ADMITTED */
     CHECK(compose(&g_m) == AM_OK, "a machine composes and writes no Denise register");
     park_the_copper(&g_m);
     CHECK(run_to_completed_line(&g_m, 100u), "and runs a hundred lines");
@@ -2190,7 +2235,7 @@ static void test_group11_invariance(void)
           "memcmp determinism suites cover the whole new block for nothing (ADR-0037 "
           "D1, ADR-0028's argument for the fourth time)");
     den_sync(&g_a);   /* R0446 (ADR-0054 D4): a direct read of Denise state */
-    CHECK(g_a.chipset.den_done_units == 908u && g_a.chipset.den_units <= 908u,
+    CHECK(den(&g_a)->den_done_units == 908u && den(&g_a)->den_units <= 908u,
           "...and the frame really did run: the last completed line is a full 908 "
           "periods and the line being built is inside the bound");
 }
@@ -2218,9 +2263,9 @@ static void test_group12_structural_consequences(void)
     CHECK(compose(&g_m) == AM_OK, "a machine composes");
     park_the_copper(&g_m);
     CHECK(bus_write16(&g_m, REG_BPLCON1, 0x1234u) == AM_OK
-              && g_m.chipset.bplcon1 == 0x1234u
+              && den(&g_m)->bplcon1 == 0x1234u
               && bus_write16(&g_m, REG_BPLCON2, 0x5678u) == AM_OK
-              && g_m.chipset.bplcon2 == 0x5678u,
+              && den(&g_m)->bplcon2 == 0x5678u,
           "$DFF102 BPLCON1 and $DFF104 BPLCON2 are live write registers and store the "
           "word WHOLE - PF2P/PF1P (BPLCON2 bits 5-0) are stored for R0428 and read by "
           "nothing here (ADR-0037 D7)");
@@ -2230,7 +2275,7 @@ static void test_group12_structural_consequences(void)
                                                        + i)) != AM_OK) {
             ok = 0;
         }
-        if (g_m.chipset.den_color[i] != (uint16_t)((0x0111u * (i & 7u) + i) & 0x0FFFu)) {
+        if (den(&g_m)->colour[i] != (uint16_t)((0x0111u * (i & 7u) + i) & 0x0FFFu)) {
             ok = 0;
         }
     }
@@ -2293,18 +2338,18 @@ static void test_group12_structural_consequences(void)
     CHECK(compose(&g_m) == AM_OK, "a machine composes for the double-load check");
     chip_write(&g_m, AM_CHIPSET_CUSTOM_BPL1DAT, 0x00FFu);
     den_sync(&g_m);   /* R0446 (ADR-0054 D4): a direct read of Denise state */
-    CHECK(g_m.chipset.den_sr[0] == 0x00FFu && g_m.chipset.den_sr_left == 16u,
+    CHECK(den(&g_m)->den_sr[0] == 0x00FFu && den(&g_m)->den_sr_left == 16u,
           "a BPL1DAT write loads the serializers and sets sixteen bits remaining - "
           "\"The parallel-to-serial conversion is triggered whenever bitplane #1 is "
           "written\" (F-DN5, node0023)");
     CHECK(elapse(&g_m, 1u), "one colour clock passes");
     den_sync(&g_m);   /* R0446 (ADR-0054 D4): a direct read of Denise state */
-    CHECK(g_m.chipset.den_sr_left == 14u,
+    CHECK(den(&g_m)->den_sr_left == 14u,
           "...and one colour clock spends TWO of them in lores - two lores pixels per "
           "colour clock (F-DN6)");
     chip_write(&g_m, AM_CHIPSET_CUSTOM_BPL1DAT, 0x0F0Fu);
     den_sync(&g_m);   /* R0446 (ADR-0054 D4): a direct read of Denise state */
-    CHECK(g_m.chipset.den_sr[0] == 0x0F0Fu && g_m.chipset.den_sr_left == 16u,
+    CHECK(den(&g_m)->den_sr[0] == 0x0F0Fu && den(&g_m)->den_sr_left == 16u,
           "*** a second BPL1DAT write MID-WORD replaces the serializers at once and "
           "restarts the sixteen: convention C-DN7, and the reason den_load is a DIRECT "
           "CALL from two sites rather than a per-colour-clock flag (ADR-0037 D6) - a "
@@ -2312,7 +2357,7 @@ static void test_group12_structural_consequences(void)
           "load, and node0023 triggers a conversion on EACH write");
     chip_write(&g_m, AM_CHIPSET_CUSTOM_BPL2DAT, 0xAAAAu);
     den_sync(&g_m);   /* R0446 (ADR-0054 D4): a direct read of Denise state */
-    CHECK(g_m.chipset.bpl_dat[1] == 0xAAAAu && g_m.chipset.den_sr[1] == 0x0000u,
+    CHECK(g_m.chipset.bpl_dat[1] == 0xAAAAu && den(&g_m)->den_sr[1] == 0x0000u,
           "...while a BPL2DAT write stores the latch and triggers NOTHING - only plane "
           "1's write signals \"the completion of all bitplanes for that word\"");
 
@@ -2324,7 +2369,7 @@ static void test_group12_structural_consequences(void)
         (void)elapse(&g_m, 1u);
         den_sync(&g_m);   /* R0446 (ADR-0054 D4): the bound is read at EVERY
                            * clock, so the sync is per clock too */
-        if (g_m.chipset.den_units > AM_CHIPSET_DEN_LINE_PERIODS) {
+        if (den(&g_m)->den_units > AM_CHIPSET_DEN_LINE_PERIODS) {
             ok = 0;
         }
     }

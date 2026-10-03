@@ -1,5 +1,6 @@
 #include "aminds/am_machine.h"
 #include <stddef.h>
+#include <string.h>
 /* Research instrument, OFF by default: the AM_ENGINE_PROF_* pair around the
  * instruction execution below expands to nothing unless AM_ENGINE_PROFILE
  * is defined (the build-rpi4-pmu research build only), leaving this
@@ -136,6 +137,19 @@ am_status_t am_machine_init_with_profile(am_machine_t *machine,
 
     /* Recorded LAST, alongside `initialized`: a machine that failed to
      * compose must not look like one that knows what it is. */
+    /* R0518 (ADR-0066): Denise's process and the records; PAL only */
+    if (profile->video_standard != AM_TIMING_STANDARD_PAL) {
+        return AM_ERROR_INVALID_ARGUMENT;
+    }
+    status = am_denise_init(&machine->denise);
+    if (status != AM_OK) {
+        return status;
+    }
+    status = am_bus_den_start(&machine->bus, &machine->denise, machine->den_rec, 2u,
+                              machine->den_closed, (unsigned)(sizeof machine->den_closed / sizeof machine->den_closed[0]));
+    if (status != AM_OK) {
+        return status;
+    }
     machine->profile = profile;
     machine->initialized = 1;
     return AM_OK;
@@ -156,10 +170,12 @@ am_status_t am_machine_reset(am_machine_t *machine)
      * The order is ADR-0015 Decision 9's, and every position in it is
      * load-bearing - see am_machine.h for the full statement.
      */
+    am_bus_den_machine_reset_begin(&machine->bus);   /* R0518: the reset-only record, stamped before the rewind */
     status = am_timing_reset(&machine->timing);
     if (status != AM_OK) {
         return status;
     }
+    am_bus_den_machine_reset_end(&machine->bus);     /* the next record: (frame, vpos) after the rewind, clock 1 */
     status = am_chipset_reset(&machine->chipset);
     if (status != AM_OK) {
         return status;
@@ -501,6 +517,7 @@ am_status_t am_machine_step(am_machine_t *machine)
      *      disappear.)
      */
     if (machine->cpu.reset_line) {
+        am_bus_den_reset_instr(&machine->bus);   /* R0518 (ADR-0066 D1 (c)): the RESET instruction, at its clock */
         status = am_chipset_reset(&machine->chipset);
         if (status == AM_OK) {
             /*
@@ -801,7 +818,7 @@ am_status_t am_line_attach(am_machine_t *machine, am_line_t *line)
     if (!machine->initialized) {
         return AM_ERROR_NOT_INITIALIZED;
     }
-    line->line_index = machine->timing.cck / AM_LINE_CCK;
+    line->line_index = machine->bus.den_serial;   /* R0518: the serial, not cck/227 */
     line->stream_hash = AM_LINE_FNV_INIT;
     line->barrier_hash = AM_LINE_FNV_INIT;
     line->lines_ended = 0u;
@@ -832,7 +849,8 @@ am_status_t am_line_detach(am_machine_t *machine, am_line_t *line)
  * the 68000's registers, the chipset's and the drive's scalars. Fields are
  * hashed BY NAME, never as struct bytes, so no padding enters the hash.
  */
-static void line_barrier(am_machine_t *m, am_line_t *line, uint64_t line_index)
+static void line_barrier(am_machine_t *m, am_line_t *line, const am_den_closed_t *rec, uint16_t mask,
+                         const uint64_t *reset_digests, unsigned n_reset_digests)
 {
     uint64_t h = AM_LINE_FNV_INIT;
     const am_cpu_t *c = &m->cpu;
@@ -841,28 +859,36 @@ static void line_barrier(am_machine_t *m, am_line_t *line, uint64_t line_index)
     uint32_t stopped = (uint32_t)c->stopped, reset_line = (uint32_t)c->reset_line;
     uint32_t blt_busy = (uint32_t)cs->blt_busy;
     uint32_t drive_scalars = ((uint32_t)d->cyl << 24) | ((uint32_t)d->side << 16) | ((uint32_t)d->motor << 8) | (uint32_t)d->trk_dirty;
+    unsigned i;
 
 #define LH(x) h = am_line_fnv1a64(h, &(x), sizeof (x))
-    LH(line_index);
+    LH(rec->serial);
+    for (i = 0u; i < n_reset_digests; i++) { LH(reset_digests[i]); }   /* reset-only records of lower serials (ADR-0066 D6) */
+    LH(rec->digest);                                                    /* the record's digest, by named field          */
+    LH(mask);                                                           /* the post-filter collision mask (first barrier) */
     LH(line->stream_hash);
     LH(m->timing.cck); LH(m->timing.hpos); LH(m->timing.vpos); LH(m->timing.frame);
     LH(c->d); LH(c->a); LH(c->usp); LH(c->ssp); LH(c->pc); LH(c->sr); LH(stopped); LH(reset_line);
-    LH(cs->intena); LH(cs->intreq); LH(cs->dmacon); LH(cs->cop_pc); LH(blt_busy);
+    LH(cs->intena); LH(cs->intreq); LH(cs->dmacon); LH(cs->cop_pc); LH(blt_busy); LH(cs->clxdat);
     LH(drive_scalars);
 #undef LH
     line->barrier_hash = h;
     line->stream_hash = AM_LINE_FNV_INIT;
     line->barriers++;
-    line->line_index = line_index;
+    line->line_index = rec->serial;
     if (line->on_barrier != NULL) {
-        line->on_barrier(line->on_barrier_ctx, m->timing.frame, m->timing.vpos, line_index, h);
+        line->on_barrier(line->on_barrier_ctx, rec->frame, rec->vpos, rec->serial, h);
     }
 }
 
 am_status_t am_machine_line(am_machine_t *machine, am_line_t *line)
 {
-    uint64_t start_index, now_index, k;
+    uint64_t start_serial, s_first = 0u, reset_digests[64];
     uint32_t steps = 0u;
+    unsigned q, k = 0u, n_reset = 0u, n_fifo;
+    uint16_t mask = 0u;
+    int first = 1;
+    am_den_closed_t c;
 
     if (machine == NULL || line == NULL) {
         return AM_ERROR_INVALID_ARGUMENT;
@@ -870,19 +896,86 @@ am_status_t am_machine_line(am_machine_t *machine, am_line_t *line)
     if (!machine->initialized) {
         return AM_ERROR_NOT_INITIALIZED;
     }
-    start_index = machine->timing.cck / AM_LINE_CCK;
+    /* R0518 (ADR-0066 D6): the loop runs over the bus's line SERIAL, which a
+     * machine reset never rewinds; steps until the open serial changes. */
+    start_serial = machine->bus.den_serial;
     do {
         am_status_t st = am_machine_step(machine);
         if (st != AM_OK) {
             return st;
         }
         steps++;
-        now_index = machine->timing.cck / AM_LINE_CCK;
-    } while (now_index == start_index);
+    } while (machine->bus.den_serial == start_serial);
+    if (machine->bus.den_closed_overflow) {
+        return AM_ERROR_CAPACITY;
+    }
     line->steps = steps;
-    line->lines_ended = (uint32_t)(now_index - start_index);
-    for (k = start_index; k < now_index; k++) {
-        line_barrier(machine, line, k);
+    line->lines_ended = 0u;
+
+    /* The boundary closes serials S..S+k-1 (the non-reset-only records in
+     * the FIFO). The wait: Denise has processed every serial <= S+k-2. The
+     * merge, once, before the first barrier: the accumulators up to S+k-2,
+     * each bit admitted only if produced after the last reset (D4). */
+    n_fifo = am_bus_den_closed_count(&machine->bus);
+    for (q = 0u; q < n_fifo; q++) {
+        const am_den_closed_t *e = &machine->bus.den_closed[(machine->bus.den_closed_head + q) % machine->bus.den_closed_cap];
+        if (!e->reset_only) { if (k == 0u) s_first = e->serial; k++; }
+    }
+    if (k > 0u) {
+        am_den_key_t keys[16];
+        unsigned b;
+        uint64_t upto = (s_first + k) - 2u;   /* S+k-2 */
+        uint16_t pre;
+        am_bus_den_wait(&machine->bus, upto);
+        pre = am_denise_take_merge(&machine->denise, upto, keys);
+        for (b = 0u; b < 16u; b++) {
+            if ((pre & (1u << b)) && keys[b] > machine->bus.den_last_reset_key) mask = (uint16_t)(mask | (1u << b));
+        }
+        machine->chipset.clxdat = (uint16_t)(machine->chipset.clxdat | mask);
+    }
+    am_bus_deliver_rows(&machine->bus);   /* the bus delivers at every barrier (D3) */
+    /* One barrier per non-reset-only serial, in order; a reset-only record's
+     * digest enters the next barrier's hash (D6). At most one machine reset
+     * happens per step, so 64 pending digests cannot be exceeded. */
+    while (am_bus_den_closed_pop(&machine->bus, &c)) {
+        if (c.reset_only) {
+            if (n_reset < 64u) reset_digests[n_reset++] = c.digest;
+            continue;
+        }
+        line_barrier(machine, line, &c, first ? mask : 0u, reset_digests, n_reset);
+        n_reset = 0u;
+        first = 0;
+        line->lines_ended++;
     }
     return AM_OK;
+}
+
+
+/* R0518 (ADR-0066 R-DN2): test-only continuation and row reader (am_machine.h). */
+am_status_t am_machine_denise_continue(am_machine_t *machine)
+{
+    am_den_record_t *rec;
+    if (machine == NULL) return AM_ERROR_INVALID_ARGUMENT;
+    if (!machine->initialized) return AM_ERROR_NOT_INITIALIZED;
+    rec = &machine->bus.den_recs[machine->bus.den_open];
+    if (rec == NULL || rec->closed) return AM_OK;
+    /* up to the last clock the bus process has ticked (den_hpos), never the
+     * beam's next clock: that clock's ENGINE entries do not exist yet */
+    return am_denise_continue(&machine->denise, rec, (unsigned)machine->chipset.den_hpos);
+}
+
+am_status_t am_machine_last_row(const am_machine_t *machine, am_display_line_t *out)
+{
+    if (machine == NULL || out == NULL) return AM_ERROR_INVALID_ARGUMENT;
+    if (!machine->initialized) return AM_ERROR_NOT_INITIALIZED;
+    return am_denise_last_row(&machine->denise, out) ? AM_OK : AM_ERROR_INVALID_ARGUMENT;
+}
+
+int am_chipset_state_equal(const am_chipset_t *a, const am_chipset_t *b)
+{
+    size_t off = offsetof(am_chipset_t, den_rec);
+    size_t after = off + sizeof(a->den_rec);
+    if (a == NULL || b == NULL) return 0;
+    return memcmp(a, b, off) == 0
+        && memcmp((const unsigned char *)a + after, (const unsigned char *)b + after, sizeof(*a) - after) == 0;
 }

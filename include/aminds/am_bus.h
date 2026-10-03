@@ -602,7 +602,61 @@ typedef struct am_bus {
      * the bus holds the wire.
      */
     struct am_drive *drive;
+    /*
+     * R0518 (ADR-0066 D1, D3, D4): the bus-side Denise state - pointers to
+     * the process and to the records (the machine's two, used in turn), the
+     * line serial (never rewound, never reset), the key of the last reset
+     * the bus executed, and the closed-record FIFO the barriers consume.
+     * den_pending/den_n_pending: records closed and not yet processed by
+     * Denise - always 0 on the host schedule, where a record is replayed
+     * at its close; non-zero only under the TEST-ONLY deferred schedule
+     * (am_bus_den_defer, spec section 6 T5), which processes them at the
+     * boundary's wait as a core would.
+     */
+    struct am_denise *denise;
+    struct am_den_record *den_recs;   /* den_n records, used round-robin */
+    unsigned den_n;
+    unsigned den_open;
+    unsigned den_pending, den_n_pending;
+    uint8_t  den_defer;
+    uint64_t den_serial;              /* the OPEN record's serial */
+    uint64_t den_last_reset_key;
+    struct am_den_closed *den_closed; /* ring of closed records' digests */
+    unsigned den_closed_cap, den_closed_head, den_closed_tail;
+    uint8_t  den_closed_overflow;
+    uint64_t den_rows_delivered;
 } am_bus_t;
+
+/* R0518: a closed record as the barriers see it */
+typedef struct am_den_closed {
+    uint64_t serial;
+    uint64_t digest;
+    uint8_t  reset_only;
+    uint8_t  reset_at_226;   /* a RESET_INSTR stamped 226: a row of zero periods, no on_frame */
+    uint32_t frame;
+    uint16_t vpos;
+} am_den_closed_t;
+
+/* R0518 (ADR-0066): wiring and the bus's duties */
+am_status_t am_bus_den_start(am_bus_t *bus, struct am_denise *denise, struct am_den_record *recs, unsigned n_recs,
+                             am_den_closed_t *closed, unsigned closed_cap);
+/* The boundary's wait (ADR-0066 D4): every closed record with serial <=
+ * upto is processed by Denise before the merge. A no-op on the host
+ * schedule. Under the deferred schedule it replays them in serial order
+ * and delivers each row (the bus delivers at every barrier, D3). */
+void am_bus_den_wait(am_bus_t *bus, uint64_t upto);
+/* TEST ONLY (spec section 6 T5): switch to the deferred schedule over a
+ * caller-owned pool of n_recs records - replays held back until the wait.
+ * Call between am_machine_init/reset and the first step. A pool slot still
+ * pending when the bus needs it is AM_ERROR_CAPACITY at the step, never a
+ * dropped record. */
+am_status_t am_bus_den_defer(am_bus_t *bus, struct am_den_record *pool, unsigned n_recs);
+void am_bus_den_reset_instr(am_bus_t *bus);           /* the RESET instruction, before am_chipset_reset */
+void am_bus_den_machine_reset_begin(am_bus_t *bus);   /* before am_timing_reset */
+void am_bus_den_machine_reset_end(am_bus_t *bus);     /* after am_timing_reset */
+void am_bus_deliver_rows(am_bus_t *bus);              /* every produced, undelivered row, serial order (ADR-0044 D2 as amended) */
+int  am_bus_den_closed_pop(am_bus_t *bus, am_den_closed_t *out);
+unsigned am_bus_den_closed_count(const am_bus_t *bus);
 
 /*
  * Initializes the bus and wires it to the machine's own clock and

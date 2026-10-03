@@ -949,7 +949,7 @@ int guest_run_kickstart(am_machine_t *m,
             uart0_puts(" bplcon0=$");
             ks_put_hex(m->chipset.bplcon0, 4);
             uart0_puts(" color00=$");
-            ks_put_hex(m->chipset.den_color[0], 4);
+            ks_put_hex(m->denise.colour[0], 4);   /* R0518: the colour table lives in am_denise_t (ADR-0066 D1) */
             uart0_puts(" ratio=");
             put_dec_width(ratio, 0);
             uart0_puts(" max_step_cck=");

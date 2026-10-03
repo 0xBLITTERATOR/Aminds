@@ -233,7 +233,7 @@ static void test_per_line_delivery_and_copy_window(void)
      * and the borrowed pointers were valid for the copy (C-DN8).
      */
     memset(&published, 0, sizeof(published));
-    CHECK(am_chipset_display_line(&m.chipset, &published) == AM_OK,
+    CHECK(am_machine_last_row(&m, &published) == AM_OK,
           "the accessor hands back the current completed line");
     last = &mock->lines[mock->line_count - 1u];
     CHECK(last->vpos == published.vpos && last->units == published.units,

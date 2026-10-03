@@ -26,7 +26,10 @@ typedef enum am_status {
      * Sec 4.2). Reserve "illegal instruction" for when the real
      * MC68000 Illegal Instruction exception (vector 4) is modeled.
      */
-    AM_ERROR_OPCODE_NOT_IMPLEMENTED
+    AM_ERROR_OPCODE_NOT_IMPLEMENTED,
+    /* R0518 (ADR-0066 R-DN1): a bounded record or ring is full - never a
+     * dropped entry; the step reports it. */
+    AM_ERROR_CAPACITY
 } am_status_t;
 
 #endif /* AMINDS_AM_STATUS_H */

@@ -1,4 +1,4 @@
-# R0518 — specification: Denise's process (draft against ADR-0066 revision 8; finalised at the ADR's ratification). **Supersedes R0517 `line_loop.md` §1, §2, §3 and §5 for the new machine: the hashed and exported line index is the serial; the merge is at the boundary's first barrier after the row delivery and the wait.**
+# R0518 — specification: Denise's process (**finalised 2026-10-03** at ADR-0066's ratification, revision 8; the implementation's renderings are in §8). **Supersedes R0517 `line_loop.md` §1, §2, §3 and §5 for the new machine: the hashed and exported line index is the serial; the merge is at the boundary's first barrier after the row delivery and the wait.**
 
 ## 1. Data structures (new machine, `src/machine`)
 
@@ -137,3 +137,31 @@ cost solo against R0517's profile; the Reference's Denise suites
 (`tests/machine/test_denise_*.c`, `test_timing_master_clock.c`) passing
 against the process with `am_chipset_denise_sync` replaced by the test-only
 continuation (R-DN2: six files found at Gate 0's sweep).
+
+## 8. As implemented (Gate 3, 2026-10-03)
+
+The implementation follows §1–§7 with these renderings, each recorded with its
+reason in `docs/gate3_implementation_notes.md`:
+
+- **§1's record layout**: one entry array `e[320]` in record order, with
+  `n_reg` capped at 256 (227 + 29) and `n_land` at 64, and a side array
+  `words[320][6]` for the entries that carry six words (`BPL1DAT` and the
+  landings). Every cap is checked before a store, and a full record raises
+  the overflow flag, so the step returns `AM_ERROR_CAPACITY`. The `seq`
+  field is the entry's position in the array.
+- **§1's bus-side records**: `am_bus_t` holds a pointer to a record pool used
+  round-robin, the machine's two on the host schedule. A test-only deferred
+  schedule (`am_bus_den_defer`, `am_bus_den_wait`) implements §6 T5.
+- **§3's replay** also applies, before its starting clock, any entry stamped
+  before that clock that has not been applied yet. In the machine's own runs
+  this set is exactly the CPU entries stamped 0 that §3 names. Under the
+  test-only continuation it also covers harness writes made after a clock had
+  been replayed.
+- **§4's merge** is a single path in `am_machine_line`: count k over the
+  closed-record FIFO, wait to S+k−2, merge, then one barrier per
+  non-reset-only record. The FIFO holds 4,096 entries, and a full FIFO is
+  `AM_ERROR_CAPACITY`.
+- **§6's tests** are `tests/host/test_denise_process.c` (35 checks) with
+  `denise_scenario.c` built twice, once against each library, for the
+  comparisons with the Reference.
+

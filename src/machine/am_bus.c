@@ -1,4 +1,7 @@
 #include "aminds/am_bus.h"
+#include "aminds/am_denise.h"
+static void bus_den_close(am_bus_t *bus);
+static void bus_den_open(am_bus_t *bus, uint8_t first_hpos);
 #include "aminds/am_timing.h"
 #include "aminds/am_chipset.h"
 #include "aminds/am_display_sink.h"   /* R0436 (ADR-0044) - the display hook */
@@ -94,9 +97,19 @@ static am_status_t enter_one_cck(am_bus_t *bus, struct am_memory *storage)
     if (status != AM_OK) {
         return status;
     }
+    if (bus->timing->hpos == 0u && bus->denise != NULL) {
+        /* R0518 (ADR-0066 D1-D2): the line closes at its last clock; the
+         * record is complete, Denise replays it (the host's schedule), and the
+         * next record opens before this clock's tick can append to it. */
+        bus_den_close(bus);
+        bus_den_open(bus, 0u);
+    }
     AM_ENGINE_PROF_BEGIN(CHIP, 0u)
     status = am_chipset_tick(bus->chipset, bus->timing, storage);
     AM_ENGINE_PROF_END(CHIP)
+    if (bus->chipset->den_record_overflow) {
+        return AM_ERROR_CAPACITY;    /* R-DN1: never a dropped entry */
+    }
     if (status != AM_OK) {
         /*
          * R0436 (ADR-0044 Gate 3 note 1): the display hook fires ONLY on
@@ -173,18 +186,10 @@ static am_status_t enter_one_cck(am_bus_t *bus, struct am_memory *storage)
      * so a single-buffered implementation draws the final line before it
      * presents.
      */
-    if (bus->display != NULL && bus->timing->hpos == 0u) {
-        am_display_line_t line;
-
-        if (am_chipset_display_line(bus->chipset, &line) == AM_OK
-                && line.units > 0u) {
-            if (bus->display->on_line != NULL) {
-                bus->display->on_line(bus->display->ctx, &line);
-            }
-            if (bus->timing->vpos == 0u && bus->display->on_frame != NULL) {
-                bus->display->on_frame(bus->display->ctx);
-            }
-        }
+    if (bus->timing->hpos == 0u) {
+        /* R0518 (ADR-0066 D3): the bus delivers Denise's rows - here, at the
+         * Reference's own point - and on_frame at the beam's wrap. */
+        am_bus_deliver_rows(bus);
     }
 
     /*
@@ -1098,4 +1103,168 @@ am_status_t am_bus_instruction_boundary(am_bus_t *bus, uint16_t published_n,
 
     bus->cpu_word_cycles = 0u;
     return AM_OK;
+}
+
+
+/* ------------------------------------------------------------------------
+ * R0518 (ADR-0066): the bus's duties towards Denise's process.
+ * ------------------------------------------------------------------------ */
+
+static void bus_den_closed_push(am_bus_t *bus, const am_den_record_t *rec)
+{
+    unsigned next = (bus->den_closed_tail + 1u) % bus->den_closed_cap;
+    am_den_closed_t *c;
+    if (next == bus->den_closed_head) { bus->den_closed_overflow = 1u; return; }
+    c = &bus->den_closed[bus->den_closed_tail];
+    c->serial = rec->serial; c->digest = rec->digest; c->reset_only = rec->reset_only;
+    c->frame = rec->frame; c->vpos = rec->vpos;
+    c->reset_at_226 = 0u;
+    if (rec->n != 0u) {
+        const am_den_entry_t *e = &rec->e[rec->n - 1u];
+        if (e->kind == AM_DEN_KIND_RESET_INSTR && e->hpos == 226u) c->reset_at_226 = 1u;
+    }
+    bus->den_closed_tail = next;
+}
+
+static void bus_den_process(am_bus_t *bus, am_den_record_t *rec)
+{
+    if (rec->reset_only) am_denise_process_reset_only(bus->denise, rec);
+    else (void)am_denise_replay(bus->denise, rec);
+}
+
+static void bus_den_open(am_bus_t *bus, uint8_t first_hpos)
+{
+    am_den_record_t *rec;
+    unsigned next = (bus->den_open + 1u) % bus->den_n;
+    if (bus->den_n_pending != 0u && next == bus->den_pending) {
+        /* the deferred schedule's pool is full: never overwrite a record
+         * Denise has not processed (ADR-0066 R-DN1) - the step fails */
+        bus->chipset->den_record_overflow = 1u;
+        bus->den_closed_overflow = 1u;
+        return;
+    }
+    bus->den_open = next;
+    rec = &bus->den_recs[bus->den_open];
+    bus->den_serial++;
+    am_den_record_open(rec, bus->den_serial, bus->timing->frame, bus->timing->vpos, first_hpos);
+    bus->chipset->den_rec = rec;
+}
+
+/* a closed record goes to Denise: at once on the host, queued when deferred */
+static void bus_den_hand_over(am_bus_t *bus, am_den_record_t *rec)
+{
+    bus_den_closed_push(bus, rec);
+    if (!bus->den_defer) { bus_den_process(bus, rec); return; }
+    if (bus->den_n_pending == 0u) bus->den_pending = bus->den_open;
+    bus->den_n_pending++;
+}
+
+static void bus_den_close(am_bus_t *bus)
+{
+    am_den_record_t *rec = &bus->den_recs[bus->den_open];
+    am_den_record_close(rec);
+    bus_den_hand_over(bus, rec);   /* the host's schedule: replayed at the line's close */
+}
+
+am_status_t am_bus_den_start(am_bus_t *bus, struct am_denise *denise, struct am_den_record *recs, unsigned n_recs,
+                             am_den_closed_t *closed, unsigned closed_cap)
+{
+    if (bus == NULL || denise == NULL || recs == NULL || n_recs < 2u || closed == NULL || closed_cap < 2u) {
+        return AM_ERROR_INVALID_ARGUMENT;
+    }
+    bus->denise = denise; bus->den_recs = recs; bus->den_n = n_recs;
+    bus->den_pending = 0u; bus->den_n_pending = 0u; bus->den_defer = 0u;
+    bus->den_closed = closed; bus->den_closed_cap = closed_cap; bus->den_closed_head = 0u; bus->den_closed_tail = 0u; bus->den_closed_overflow = 0u;
+    bus->den_serial = 0u; bus->den_last_reset_key = 0u; bus->den_open = n_recs - 1u; bus->den_rows_delivered = 0u;
+    bus_den_open(bus, 1u);    /* serial 1, at the timing's origin: its first executed clock is 1 */
+    return AM_OK;
+}
+
+am_status_t am_bus_den_defer(am_bus_t *bus, struct am_den_record *pool, unsigned n_recs)
+{
+    am_den_record_t open_copy;
+    if (bus == NULL || bus->denise == NULL || pool == NULL || n_recs < 2u) return AM_ERROR_INVALID_ARGUMENT;
+    if (bus->den_n_pending != 0u) return AM_ERROR_INVALID_ARGUMENT;
+    open_copy = bus->den_recs[bus->den_open];      /* the open record moves into the pool, unchanged */
+    bus->den_recs = pool; bus->den_n = n_recs; bus->den_open = 0u;
+    pool[0] = open_copy;
+    bus->chipset->den_rec = &pool[0];
+    bus->den_defer = 1u;
+    return AM_OK;
+}
+
+void am_bus_den_wait(am_bus_t *bus, uint64_t upto)
+{
+    if (bus == NULL || bus->denise == NULL) return;
+    while (bus->den_n_pending != 0u) {
+        am_den_record_t *rec = &bus->den_recs[bus->den_pending];
+        if (rec->serial > upto) break;
+        bus_den_process(bus, rec);
+        bus->den_pending = (bus->den_pending + 1u) % bus->den_n;
+        bus->den_n_pending--;
+        am_bus_deliver_rows(bus);
+    }
+}
+
+static void bus_den_append_reset(am_bus_t *bus, uint8_t kind)
+{
+    am_den_record_t *rec = &bus->den_recs[bus->den_open];
+    if (am_den_record_append(rec, (uint8_t)bus->timing->hpos, AM_DEN_PHASE_CPU, kind, 0u, 0u, NULL) != AM_OK) {
+        bus->chipset->den_record_overflow = 1u;   /* never a dropped reset (R-DN1) */
+    }
+    bus->den_last_reset_key = AM_DEN_KEY(rec->serial, bus->timing->hpos, AM_DEN_PHASE_CPU);
+}
+
+void am_bus_den_reset_instr(am_bus_t *bus)
+{
+    if (bus == NULL || bus->denise == NULL) return;
+    bus_den_append_reset(bus, AM_DEN_KIND_RESET_INSTR);
+}
+
+void am_bus_den_machine_reset_begin(am_bus_t *bus)
+{
+    am_den_record_t *rec;
+    if (bus == NULL || bus->denise == NULL) return;
+    rec = &bus->den_recs[bus->den_open];
+    /* stamped BEFORE the timing rewinds (ADR-0066 D1 (c)) */
+    bus_den_append_reset(bus, AM_DEN_KIND_RESET_MACHINE);
+    rec->reset_only = 1u;
+    am_den_record_close(rec);
+    bus_den_hand_over(bus, rec);   /* Denise finishes what precedes it, then the reset alone */
+}
+
+void am_bus_den_machine_reset_end(am_bus_t *bus)
+{
+    if (bus == NULL || bus->denise == NULL) return;
+    bus_den_open(bus, 1u);   /* (frame, vpos) after am_timing_reset; first executed clock 1 */
+}
+
+void am_bus_deliver_rows(am_bus_t *bus)
+{
+    am_display_line_t line;
+    if (bus == NULL || bus->denise == NULL) return;
+    while (am_denise_ring_pop(bus->denise, &line)) {
+        bus->den_rows_delivered++;
+        if (line.units == 0u) continue;          /* the Reference hook's guard: no row, no on_frame */
+        if (bus->display != NULL) {
+            if (bus->display->on_line != NULL) bus->display->on_line(bus->display->ctx, &line);
+            if (bus->timing->vpos == 0u && bus->timing->hpos == 0u && bus->display->on_frame != NULL) {
+                bus->display->on_frame(bus->display->ctx);
+            }
+        }
+    }
+}
+
+int am_bus_den_closed_pop(am_bus_t *bus, am_den_closed_t *out)
+{
+    if (bus == NULL || out == NULL || bus->den_closed_head == bus->den_closed_tail) return 0;
+    *out = bus->den_closed[bus->den_closed_head];
+    bus->den_closed_head = (bus->den_closed_head + 1u) % bus->den_closed_cap;
+    return 1;
+}
+
+unsigned am_bus_den_closed_count(const am_bus_t *bus)
+{
+    if (bus == NULL) return 0u;
+    return (bus->den_closed_tail + bus->den_closed_cap - bus->den_closed_head) % bus->den_closed_cap;
 }

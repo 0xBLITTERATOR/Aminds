@@ -97,6 +97,16 @@
 #include <stdio.h>
 #include <string.h>
 
+/* R0518 (ADR-0066 R-DN2): the Denise image is replayed from the line record,
+ * so a read of it from outside the model goes through the test-only
+ * continuation first - the discipline R0446's sync had, one level down. */
+static const am_denise_t *den(am_machine_t *m)
+{
+    (void)am_machine_denise_continue(m);
+    return &m->denise;
+}
+
+
 static int g_failures = 0;
 
 #define CHECK(cond, message) \
@@ -209,7 +219,7 @@ static int machine_state_equal(const am_machine_t *a, const am_machine_t *b)
     if (memcmp(&a->timing, &b->timing, sizeof(a->timing)) != 0) {
         return 0;
     }
-    if (memcmp(&a->chipset, &b->chipset, sizeof(a->chipset)) != 0) {
+    if (!am_chipset_state_equal(&a->chipset, &b->chipset)) {
         return 0;
     }
     if (a->bus.initialized != b->bus.initialized) {
@@ -707,32 +717,24 @@ static void test_an_ntsc_machine_composes_end_to_end(void)
 {
     am_machine_t pal = {0};
     am_machine_t ntsc = {0};
+    uint16_t pal_lines = 0u;
 
     printf("test_an_ntsc_machine_composes_end_to_end\n");
-    CHECK(am_machine_init_with_profile(&ntsc, &am_machine_profile_a500_ntsc) == AM_OK,
-          "an NTSC machine composes");
-    CHECK(ntsc.timing.standard == AM_TIMING_STANDARD_NTSC,
-          "*** and its clock really is NTSC - the first time a whole machine has been");
-    CHECK(ntsc.profile == &am_machine_profile_a500_ntsc,
-          "and it knows which profile built it");
+    /* R0518 (ADR-0066, ratified 2026-10-03): the new machine is PAL only -
+     * Denise's line record is sized and stamped for the 227-clock PAL line -
+     * so the NTSC profile is REFUSED at composition, not composed. R0394's
+     * end-to-end NTSC composition remains validated on the Frozen Reference
+     * (reference/), where this function's previous body still runs. */
+    CHECK(am_machine_init_with_profile(&ntsc, &am_machine_profile_a500_ntsc) == AM_ERROR_INVALID_ARGUMENT,
+          "*** an NTSC machine is REFUSED by the new machine (ADR-0066: PAL only)");
+    CHECK(ntsc.initialized == 0 && ntsc.profile == NULL,
+          "and the refused machine is left uncomposed - it does not know a profile");
 
     CHECK(am_machine_init(&pal) == AM_OK, "a reference machine composes alongside it");
-    CHECK(pal.timing.standard == AM_TIMING_STANDARD_PAL
-          && ntsc.timing.standard == AM_TIMING_STANDARD_NTSC,
-          "*** the two disagree about the video standard, which is the whole point: "
-          "the choice is no longer compile-time");
-    {
-        uint16_t pal_lines = 0u;
-        uint16_t ntsc_lines = 0u;
-
-        CHECK(am_timing_lines_per_frame(&pal.timing, &pal_lines) == AM_OK
-              && am_timing_lines_per_frame(&ntsc.timing, &ntsc_lines) == AM_OK,
-              "both machines answer for their own frame geometry");
-        CHECK(pal_lines != ntsc_lines,
-              "*** and the difference reaches something observable through the "
-              "COMPOSED machine - the two frame geometries differ, which is exactly "
-              "what no test could reach before R0394");
-    }
+    CHECK(pal.timing.standard == AM_TIMING_STANDARD_PAL,
+          "*** and it is PAL - the only standard the new machine composes");
+    CHECK(am_timing_lines_per_frame(&pal.timing, &pal_lines) == AM_OK && pal_lines == 312u,
+          "and the composed machine answers for its own frame geometry: 312 lines");
 }
 
 /*
@@ -916,7 +918,7 @@ static void test_machine_step_is_one_instruction(void)
      * line to be 904 periods and den_units to be 80 after reset.
      */
     CHECK(memcmp(&chipset_before, &m.chipset,
-                 offsetof(am_chipset_t, den_hist)) == 0,
+                 offsetof(am_chipset_t, clxdat)) == 0 /* R0518: the Denise block left for am_denise_t; clxdat is now its first field */,
           "stepping the machine leaves every PRE-R0427 chipset field byte-for-byte "
           "unchanged - the per-CCK participant hook is a real call, and every engine "
           "behind it is gated by a register a NOP step never writes");
@@ -925,8 +927,8 @@ static void test_machine_step_is_one_instruction(void)
      * first. The sync is observationally neutral (D1), so what this
      * still asserts is what it always asserted - the count the elapsed
      * colour clocks owe. */
-    (void)am_chipset_denise_sync(&m.chipset);
-    CHECK(m.chipset.den_units == 880u,
+    (void)am_machine_denise_continue(&m);
+    CHECK(den(&m)->den_units == 880u,
           "*** and the ONE participant that is gated by nothing did its work: Denise "
           "emitted 4 x 200 = 800 hires pixel periods over the 100 NOP steps' 200 "
           "colour clocks, on top of the 80 am_machine_reset itself emits. R0427 is "
