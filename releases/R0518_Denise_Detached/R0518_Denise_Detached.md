@@ -56,6 +56,13 @@ Gate 2 before Gate 3.
   (`tests/machine/test_denise_{sprites,quiescence,collisions,trace,playfield}.c`,
   `test_timing_master_clock.c`); their replacement is the test-only
   continuation of ADR-0066 D7.
+- Callers of `am_chipset_display_line` outside `reference/` (for Gate 3,
+  where the accessor is retired for the new machine): `src/machine/am_bus.c`
+  (the hook — becomes `am_bus_deliver_rows`), `src/machine/am_chipset.c`
+  (the definition), `src/hal/rpi4/main.c` (the board's bring-up stages), and
+  seven harnesses under `tests/machine/` (`test_denise_{sprites,quiescence,
+  trace,playfield}.c`, `test_interlace_timing.c`, `test_audio_output.c`,
+  `test_display_sink.c`) — each re-homed to the row ring at Gate 3.
 - `specs/denise_process.md` drafted and kept at the ADR's current revision,
   to be finalised at ratification; **it supersedes R0517's `line_loop.md`
   §1, §3 and §5 for the new machine** (the hashed and exported line index
