@@ -1,4 +1,4 @@
-# R0519 — specification: Paula's output (draft against ADR-0067 revision 7)
+# R0519 — specification: Paula's output (draft against ADR-0067 revision 8)
 
 ## 1. Data structures (new machine, `src/machine`)
 
@@ -23,18 +23,21 @@
 
 ## 2. The bus process's duties
 
-- `enter_one_cck`: at the cadence clock (after the chipset tick and the
-  drive, where the Reference called the stage) append TAP to the open
+- `enter_one_cck`: at the cadence clock (after the chipset tick, the drive
+  and the hpos-0 delivery, where the Reference called the stage) append TAP to the open
   record's Paula list and check the overflow flag; at hpos 0, the record's
   close also finalises `pa_digest` and, on the host schedule, has Paula
   process the closed record; the hpos-0 delivery calls
   `am_bus_deliver_samples` **before** `am_bus_deliver_rows`.
 - `am_bus_den_reset_instr` and `am_bus_den_machine_reset_begin` append
   RESET to Paula's list as well.
-- `am_machine_line`: unconditionally before the first barrier, Paula
-  processes every pending record and the open record's prefix (both
-  schedules), delivering each record's samples before the next; then each
-  barrier
+- `am_machine_step` (host schedule): at its end, Paula processes the open
+  record's entries so far and the bus delivers; the step returns
+  `AM_ERROR_CAPACITY` if `ring_overflow` is set.
+- `am_machine_line`: on the deferred schedule, before the first barrier,
+  Paula processes every closed record and the open record's prefix,
+  delivering each record's samples before the next (on the host schedule
+  nothing is left after the last step); then each barrier
   hashes Paula's digest after Denise's and before the mask; a reset-closed
   record adds both digests to the persistent list, whose overflow is
   `AM_ERROR_CAPACITY`.
@@ -61,10 +64,9 @@ Denise's reset-only handling. It reads only `am_paula_t` and a const record.
   Reference's, partitioned at the step boundary that follows the wrap, over
   a programme whose taps fall at the wrap clock and in a wrap step's tail
   (a nasty blit holding the bus across the wrap).
-- T3 a driver without barriers: driving `am_machine_step` alone, every
-  sample equals the Reference's and arrives at its line's close; the
-  shortfall at any step boundary is at most four pairs (ADR-0056 A3.5 as
-  amended).
+- T3 per-step delivery: driving `am_machine_step` alone, the samples
+  delivered by the end of each step equal the Reference's at the same step
+  (the board's case, fact 4).
 - T4 machine reset mid-line: the line's taps before the reset are
   delivered, the filter is zeroed after; a reset from `on_frame` (the
   nested case).
