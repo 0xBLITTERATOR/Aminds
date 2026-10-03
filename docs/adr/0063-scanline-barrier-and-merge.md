@@ -44,6 +44,8 @@ clock**, so that Denise(N) takes exactly line N's entries whatever
 instruction straddled the boundary. This is the exporter's own predicate
 (`refexport.c` applies a script event before the first step that starts with `vpos ≥ line`, and skips one whose field has passed — reproduced literally, the SKIPPED-late rule included), so input lands at the same step boundary in both machines (§17.8). In order:
 
+> **[Amendment by ADR-0068 (R0520), RATIFIED by Francesco 2026-10-03.]** When one step spans k line ends, the HAL-side models' machine-facing steps run once at that boundary, before its first barrier, and are hashed by it (ADR-0068 D2).
+
 **(1) Line start.** At the barrier's step boundary the merge applies Denise's collision deltas, then the HAL-side models' machine-facing steps, then the due input events (D4); nothing else enters the bus process from outside. When one step spans k line ends, Denise composes lines N…N+k−2 at that boundary, between the k merges — a wait at the barrier, not inside a line.
 
 **(2) The bus process runs the line** — the Reference's code, instruction
@@ -87,6 +89,8 @@ from the Reference's; only when it is computed.
 
 **(5) The HAL-side models** (ADR-0068), in two halves. Their **machine-facing steps** — the keyboard model's tick (`am_kbd_model_tick`, which reads CIA-A's `SP` pin and serial phase, consumes the handshake latch and clocks bits in), the pointing model's field hook (which reads `JOYxDAT` through the register path and drives the joystick, pot and fire pins), `am_machine_disk_insert`/`_eject`, the serial far end's line input — **execute at the barrier's step boundary against the bus process's live state**, before it resumes, in the exporter's order: on the boundary that closes a field, the keyboard tick, then the pointing field hook, then the script events due. They are not one barrier behind: the Reference's exporter runs them at exactly that boundary (`refexport.c`), and a model working from published state would move every CIA-A `SP` interrupt by a line. Only their **host-facing halves** — USB/RP2040 decode up to the queued event, ADF file I/O, the serial far end's host buffer — are line-granular processes, gathering events for the next barrier from published state. **Where the split falls, precisely:** `am_kbd_post_event` and `am_kbd_post_reset` (the FIFO push and `try_present`, which clocks bits into CIA-A), the /KBRST machine reset and the board's disk change are machine-facing; `am_pointing_post` only accumulates model state and is host-facing, its events reaching the field hook as a snapshot taken at the barrier. On the board, live events take the script events' place in the merge, after the field-closing keyboard tick and pointing hook, followed by the reset and the disk change in that order. **This changes today's board image**, which calls `kbd_input_poll` from the 32-step drain so that a key reaches CIA-A mid-line: under v2.1 it reaches CIA-A at the line's barrier (at most one line later) and after the field's tick instead of before it; the HAL→model call becomes a queued event (a HAL boundary change, ADR-0068). **The drive is not among them**: it is a per-colour-clock participant of the Reference's loop and stays in the bus process (D1 (2)).
 
+> **[Amendment by ADR-0068 (R0520), RATIFIED by Francesco 2026-10-03.]** "Where the split falls": the split falls at a queue. The host-facing half is the RP2040 packet decode up to the queued event; `am_kbd_post_event`, `am_kbd_post_reset` and `am_pointing_post` run at the boundary when their event is popped (`am_input_port_boundary`), so no snapshot is taken; the measurement images' one-time disk insert from the drain is a recorded departure (C-0068-RPO) (ADR-0068 D3, D4, D7).
+
 **(6) The barrier** (D4): the publications are collected, the merge that
 remains is applied, the state is hashed (D5), and the next line starts.
 
@@ -129,6 +133,8 @@ bus process performed in line N (a positioned read inside the bus
 process) cleared only the bits it returned, so bits Denise publishes
 afterwards survive to the next read; **the HAL-side models' machine-facing steps** (D1 (5)) against the bus process's live state, in the exporter's order; **the input script's events** due at this point (keyboard, mouse, joystick, disk insert/eject), with the exporter's own predicate. **(c)** §17.3 orders these after the bus process's own line (already in the hardware's internal order) and among themselves as Denise, then the HAL-side models' steps; Denise's bits and the models' steps touch disjoint state — except the board's /KBRST machine reset, which zeroes `CLXDAT`: Denise first, then the reset, is the Reference's order, and a reset executed at the barrier is stamped at the head of the next line's record for Denise and Paula's output — so, that case aside, their mutual order is immaterial and fixed only for the hash. **(d)** The result is the image of this barrier. The merge is a deterministic function of the publications and of the bus process's state at the barrier.
 
+> **[Amendment by ADR-0068 (R0520), RATIFIED by Francesco 2026-10-03.]** "The HAL-side models' machine-facing steps ... in the exporter's order": on the board they are `am_input_port_boundary`'s steps (tick, hook, events, recovery, reset), followed by the disk change in `ks_field`; in the exporter, its own code; in both, between `am_machine_line_advance` and `am_machine_line_barriers` (ADR-0068 D2, D3, D6).
+
 ### D5 — What a process may observe within the line; determinism checked
 
 > **[Amendment by ADR-0067 (R0519), RATIFIED by Francesco 2026-10-03.]** "§17.3's four" → for Paula's output on the single-threaded schedules, also the entries already appended to the open record, admitted by equivalence (ADR-0067 D3 clause (b)); the barrier hash includes Paula's digest (ADR-0067 D4).
@@ -143,6 +149,8 @@ cross-core wait exists inside a line.** Every release of this milestone
 runs the acceptance set twice and compares the barrier hashes — over the state D2 (e) defines (the line's chip- and slow-RAM write stream, the medium's write stream and the named scalar state) and Denise's and the host-facing halves' publications — of every line; a
 difference is a blocking defect. The board hashes the same state against
 the host run of the same build (§17.8).
+
+> **[Amendment by ADR-0068 (R0520), RATIFIED by Francesco 2026-10-03.]** The board's hash against the host run is deferred to R0521 (R-0068-BOARD); the host-facing halves' publications are hashed with R0521's completion of the hash (R-SK10) (ADR-0068 D4, D7).
 
 ### D6 — The Oracle's event traces: none are emitted
 

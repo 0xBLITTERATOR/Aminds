@@ -99,6 +99,8 @@ marks the field boundary for the implementation's own buffer swap.
 
 > **[Amendment by ADR-0066 (R0518), RATIFIED by Francesco 2026-10-03.]** For the scanline machine the bus keeps the call site, now `am_bus_deliver_rows` reading Denise's row ring, delivering at its `hpos` 0 hook and at every barrier; Denise's process never calls the sink; `am_display_line_t` gains `frame` and `serial`; condition C2's check (5) is retargeted to the ring's read function (in `am_bus.c` only) and `am_bus_deliver_rows` (from `am_bus.c` and `am_machine.c` only). The Frozen Reference keeps `am_chipset_display_line` (ADR-0066 D3, Amends).
 
+> **[Amendment by ADR-0068 (R0520), RATIFIED by Francesco 2026-10-03.]** "At every barrier": at every boundary, the step's on the host schedule (ADR-0068 D1).
+
 A completed line is published inside `den_tick` at `hpos == 0`, reached
 only inside the bus's per-colour-clock loop (`enter_one_cck` →
 `am_chipset_tick`); the machine's `am_machine_step` is instruction-grained

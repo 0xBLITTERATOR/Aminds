@@ -64,6 +64,8 @@ LANDING, bpl_dat[0..5]}`; **(c)** every reset, in two kinds: the `RESET` instruc
 its own live copies of the registers Agnus and the write path need (D5); the
 record is a copy taken at the write.
 
+> **[Amendment by ADR-0068 (R0520), RATIFIED by Francesco 2026-10-03.]** /KBRST is taken at a field-closing step boundary by `am_input_port_boundary`, between steps, not inside `on_frame` (R-DN8). A reset-only record (as any closed record) is retained for hashing only while a line is attached: "an exporter's reset before the line loop attaches" is now made after the exporter attaches (ADR-0068 D1, D6).
+
 ### D2 — Denise's process: a private image, the replay after the record closes, phase order kept
 
 > **[Amendment by ADR-0067 (R0519), RATIFIED by Francesco 2026-10-03.]** "Records in flight": the queue bounds how far the bus process may run ahead of Denise **and of Paula's output** (ADR-0067 C-0067-CORES).
@@ -106,6 +108,8 @@ present (`gov_present_gated`, at the wrap) see rows exactly when they see
 them today; on cores it is later — the bus delivers rows and `on_frame` alike, so the sink sees one caller — and the same stamps let any consumer order by **serial**, which a reset's rewind of `frame` never disturbs. On the host, at the wrap clock the replay's `on_line` **precedes** `on_frame`, as the Reference's hook orders them; on cores `on_frame` is the bus's wrap and the field's rows reach the sink at the following hooks and barriers, stamped. `on_frame` is the **bus process's beam wrap** (ADR-0063 R-SK7 — the exporter's ADR, to be numbered ADR-0069, owns it): the exporter's field closure, its audio partition and the
 HAL-side models' per-field steps stay on it; the **frame hash and the rows file** of a consumer that may receive rows after the wrap (cores) close when a row of a later field arrives in serial order (a constraint passed to ADR-0069, whose decision the closure is — R-SK7), and the last field's rows are drained at the run's end; the **audio partition and the HAL-side models' per-field steps** always close on the wrap.
 
+> **[Amendment by ADR-0068 (R0520), RATIFIED by Francesco 2026-10-03.]** The bus delivers rows at the hpos-0 hook and at every boundary: on the host schedule, at the end of the step that closes a line (ADR-0068 D1).
+
 ### D4 — Collisions: a per-line delta with per-bit order keys, merged under Erratum E1 and the reset rule
 
 During the replay `den_collide` ORs line N's bits into the process's
@@ -116,6 +120,8 @@ read-effect path no longer flushes, which is the §17.6 residual: a
 collision produced at clock c of line N is readable from barrier N+1, a
 read in the window c..barrier misses it, the first read after the barrier
 returns it.
+
+> **[Amendment by ADR-0068 (R0520), RATIFIED by Francesco 2026-10-03.]** On the host schedule the wait, the merge and the row delivery run at the end of the step that closes the line, for every driver; the post-filter mask is OR-accumulated in `am_chipset_t` (`clx_merged`) until a barrier hashes it and is zeroed by `am_chipset_reset`; with no line attached no closed record is retained and S and k come from per-step counters; with a line attached a full FIFO fails the step. On the deferred schedule these duties stay in `am_machine_line_advance` (ADR-0068 D1).
 
 ### D5 — What stays in the bus process
 
@@ -136,6 +142,8 @@ The barrier hash (ADR-0063 D2 (e)) **excludes** `am_denise_t` entire and **inclu
 Two runs identical at every barrier (R0517's check) therefore also certify
 identical Denise inputs; the rows' identity is the Oracle's. R-SK11 — the chip/slow-RAM byte stores and the drive's sector writes folded into a multi-line step's first barrier — is **not** closed here: the Denise record stamps Denise's inputs, not those streams; R-SK11 stays with its owner.
 ADR-0063 D5's debug assertion ("no other read") is met structurally: the replay's functions take only `am_denise_t` and the record, so no `am_chipset_t` is reachable from them. R0518's own suite covers D4's window and reset cases, including a `CLXDAT` read between barrier N and N+1 that must not see line N's bits (`specs/denise_process.md`).
+
+> **[Amendment by ADR-0068 (R0520), RATIFIED by Francesco 2026-10-03.]** The barriers are `am_machine_line_barriers`; on the host schedule the first barrier hashes the accumulated mask rather than merging; a reset-only record is hashed by the first barrier after it only if it was closed while a line was attached; `am_line_attach` empties the FIFO and discards any pending mask and digest list (ADR-0068 D1, D2).
 
 ### D7 — The structure check, check by check
 

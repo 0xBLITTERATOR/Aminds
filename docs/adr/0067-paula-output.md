@@ -317,6 +317,8 @@ filled as reset-closed records are popped, never a truncated hash (ADR-0066
 D6; ADR-0063 D5's barrier-hash check). There is no merge and no mask of
 Paula's.
 
+> **[Amendment by ADR-0068 (R0520), RATIFIED by Francesco 2026-10-03.]** The list persists while the line stays attached; `am_line_attach` empties it, and with no line attached no digest is kept (ADR-0068 D1). On the deferred schedule Paula processes at `am_machine_line_advance`'s boundary, unchanged in content (ADR-0068 D2).
+
 ### D5 — Structure checks, test surface and determinism
 
 `tests/check_bus_discipline.sh` is retargeted: `am_paula.c` joins the
