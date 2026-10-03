@@ -56,8 +56,10 @@ Gate 2 before Gate 3.
   (`tests/machine/test_denise_{sprites,quiescence,collisions,trace,playfield}.c`,
   `test_timing_master_clock.c`); their replacement is the test-only
   continuation of ADR-0066 D7.
-- `specs/denise_process.md` drafted against revision 3, to be finalised at
-  ratification.
+- `specs/denise_process.md` drafted and kept at the ADR's current revision,
+  to be finalised at ratification; **it supersedes R0517's `line_loop.md`
+  §1, §3 and §5 for the new machine** (the hashed and exported line index
+  becomes the serial).
 
 ## Acceptance (Gate 4)
 
@@ -72,8 +74,8 @@ barrier N+1, with and without a reset between); cost measured solo.
 | gate | state |
 |---|---|
 | 0 | **DONE 2026-10-03** — the readers' list (ADR-0066 Context: inputs, own state, writers — from `am_chipset.c` 7600–9700 and ADR-0054 D1), the record's fields (D1), the one-line delivery (D3), the hash change (D6) |
-| 1 | **ADR-0066 drafted 2026-10-03** (`docs/adr/0066-denise-process.md`); revision 1 FAILED its blind Gate 2 (5 blocking — the phase within a clock, the record queue, the reset window, the `BPL1DAT` entry, citations — `docs/gate2_blind_review_1.md`), revision 2 FAILED the second (2 blocking — a machine reset rewinds the timing; the first line after a reset starts at clock 1 — `docs/gate2_blind_review_2.md`); revision 3 FAILED the third (2 blocking — the image never reset after a machine reset; the delta queue not a bound, folded — `docs/gate2_blind_review_3.md`), **revision 4 the same day**; `specs/denise_process.md` after its Gate 2 |
-| 2 | blind Gate 2 of ADR-0066 — attempts 1–3 FAIL; **attempt 4 running** (escalated, new architecture); then Francesco's ratification |
+| 1 | **ADR-0066 drafted 2026-10-03** (`docs/adr/0066-denise-process.md`); revision 1 FAILED its blind Gate 2 (5 blocking — the phase within a clock, the record queue, the reset window, the `BPL1DAT` entry, citations — `docs/gate2_blind_review_1.md`), revision 2 FAILED the second (2 blocking — a machine reset rewinds the timing; the first line after a reset starts at clock 1 — `docs/gate2_blind_review_2.md`); revision 3 FAILED the third (2 blocking — the image never reset after a machine reset; the delta queue not a bound, folded — `docs/gate2_blind_review_3.md`); revision 4 FAILED the fourth (1 blocking — one pending delta merged the latest line a barrier early; two accumulators and a wait at the barrier — `docs/gate2_blind_review_4.md`), **revision 5 the same day**; `specs/denise_process.md` after its Gate 2 |
+| 2 | blind Gate 2 of ADR-0066 — attempts 1–4 FAIL; **attempt 5 running** (escalated, new architecture); then Francesco's ratification |
 | 3 | implementation |
 | 4 | acceptance above |
 | 5 | freeze |

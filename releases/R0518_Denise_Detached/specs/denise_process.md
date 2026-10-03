@@ -1,4 +1,4 @@
-# R0518 — specification: Denise's process (draft against ADR-0066 revision 4; finalised at the ADR's ratification)
+# R0518 — specification: Denise's process (draft against ADR-0066 revision 5; finalised at the ADR's ratification). **Supersedes R0517 `line_loop.md` §1, §3 and §5 for the new machine: the hashed and exported line index is the serial.**
 
 ## 1. Data structures (new machine, `src/machine`)
 
@@ -17,8 +17,9 @@
   `am_chipset_t` (`den_*`, `spr_sr_*`, `spr_out`, the LUTs, `den_pf_quiet`,
   `den_spr_quiet`), the private image (`bplcon0/1/2`, `diwstrt/stop`,
   `colour[32]`, `clxcon`, `spr_pos/ctl/data/datb[8]`, `spr_armed[8]`), the
-  **pending delta** `clx_pending` with per-bit maximum keys `clx_key[16]`
-  (one, folded across lines — no queue), the row buffers, and
+  two accumulators `clx_due` and `clx_last` with per-bit maximum keys
+  (`due` = the fold of every replayed line but the latest, `last` = the
+  latest's own delta; no queue), the row buffers, and
   `last_row` `{frame, vpos, serial, units, colour*, code*, sprites*}`.
 - The bus process keeps `line_serial`, `last_reset_key`, the two records
   (`rec[2]`), and the live Denise inputs it still needs (`bplcon0`,
@@ -57,16 +58,20 @@ stamped `(rec->frame, rec->vpos, rec->serial)`, is delivered **through
 the bus's hook** (`am_chipset_display_line` reads the process; the
 Reference's `units > 0` guard kept, and at a wrap a suppressed row
 suppresses `on_frame` too); on the host this is the first clock of the
-next line, `on_line` before `on_frame`. The line's delta is ORed into
-`clx_pending`, each bit keeping the maximum key. A quiet run ends before
+next line, `on_line` before `on_frame`. At the end of the replay `clx_last` is folded into `clx_due` (maximum key
+per bit) and `clx_last` takes this line's delta. Rows are delivered by the
+bus (at its hpos-0 hook and at every barrier, every produced undelivered
+row in serial order), never by Denise. A quiet run ends before
 an ENGINE entry's clock and after `den_tick(h)` of a CPU entry's clock.
 
 ## 4. The merge of the delta (ADR-0066 D4)
 
-At the barrier closing serial S: for each bit b set in `clx_pending` (the
-fold of the lines up to S−1 whose replays have ended — on the host exactly
-line S−1's): if `key[b] > last_reset_key` then `clxdat |= bit`; then
-`clx_pending` is cleared. Keys compare as `(serial, hpos, phase, seq)`; a
+At the barrier closing serial S: wait until Denise has replayed every
+serial ≤ S−1 (on the host it has); merge `clx_due`, plus `clx_last` if its
+serial is S−1 (else `last` stays for its own barrier): for each merged bit
+b, if `key[b] > last_reset_key` then `clxdat |= bit`; clear what was merged.
+At a k-line boundary the first barrier merges the fold up to S+k−2 and its
+hash carries it; the others merge nothing. Keys compare as `(serial, hpos, phase, seq)`; a
 `den_tick(h)` production has phase 0.5 (between ENGINE and CPU).
 
 ## 5. The exporter and consumers
@@ -89,8 +94,9 @@ line is stamped `vpos` 0 as the Reference stamps it.
   Reference's.
 - T3 the collision window: a collision produced at clock c of line N; a
   `CLXDAT` read at c+10 (same line) returns 0 in the new machine and the
-  bits in the Reference; the first read after barrier N+1 returns them;
-  a `RESET` instruction between c and the barrier drops them.
+  bits in the Reference; **a read between barrier N and barrier N+1 must
+  not see them**; the first read after barrier N+1 returns them; a `RESET`
+  instruction between c and the barrier drops them.
 - T4 machine reset: `am_machine_reset` mid-run; the open record's row is
   not delivered; the next row covers 904 periods; the serial continues.
 - T5 determinism: two runs of 600 lines with sprites, Copper colour
