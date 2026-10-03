@@ -1,4 +1,4 @@
-# R0519 — specification: Paula's output (draft against ADR-0067 revision 10)
+# R0519 — specification: Paula's output (draft against ADR-0067 revision 11)
 
 ## 1. Data structures (new machine, `src/machine`)
 
@@ -12,8 +12,11 @@
   `am_chipset_t`), the sample ring `ring[8]` of `{frame, vpos, serial, hpos,
   left, right}` with its write index `ring_w`, `samples_produced`, the
   cursor `cursor` (serial, entry index; never in the digest) and the sticky
-  `ring_overflow` flag.
-- `am_bus_t` gains `paula` (a pointer to `am_paula_t`) and `paula_ring_r`
+  `ring_overflow` flag. `am_paula_init` zeroes the filter, sets the cursor to
+  (serial 1, entry 0) and empties the ring.
+- `am_bus_t` gains `paula` (a pointer to `am_paula_t`), the delivering flag
+  (zero at every barrier, outside the hash, untouched by `am_bus_reset`) and
+  `paula_ring_r`
   (the ring's read index; outside the hash, untouched by the resets). The
   bus gains the function `am_bus_deliver_samples`.
 - `am_den_closed_t` gains `paula_digest`. `am_machine_t` gains `am_paula_t`
@@ -24,22 +27,25 @@
 ## 2. The bus process's duties
 
 - `enter_one_cck`: at the cadence clock (after the chipset tick, the drive
-  and the hpos-0 delivery, where the Reference called the stage) read the
-  eight inputs through `am_chipset_audio_inputs(const am_chipset_t *, int8_t
-  outsample[4], uint16_t vol[4])` (new, in `am_chipset.c`) and append TAP to the open
+  and the hpos-0 delivery, where the Reference called the stage) read the eight inputs through `am_status_t am_chipset_audio_inputs(const
+  am_chipset_t *, int8_t outsample[4], uint16_t vol[4])` (new, in
+  `am_chipset.c`; no TAP if it fails) and append TAP to the open
   record's Paula list and check the overflow flag; at hpos 0, the record's
   close also finalises `pa_digest` and, on the host schedule, has Paula
   process the closed record; the hpos-0 delivery calls
   `am_bus_deliver_samples` **before** `am_bus_deliver_rows`.
 - `am_bus_den_reset_instr` and `am_bus_den_machine_reset_begin` append
   RESET to Paula's list as well.
-- `am_machine_step` (host schedule): at its end, Paula processes the open
+- `am_machine_step` (host schedule): on every successful return (three tail
+  returns today), Paula processes the open
   record's entries so far and the bus delivers; the step returns
   `AM_ERROR_CAPACITY` if `ring_overflow` is set.
 - `am_machine_line`: on the deferred schedule, unconditionally (even when
   the boundary closes only a reset-only record), Paula processes every closed record and the open record's prefix,
-  delivering each record's samples before the next (on the host schedule
-  nothing is left after the last step); then each barrier
+  delivering each record's samples before the next (on the host schedule nothing is left after the last step); on the
+  deferred schedule samples reach the consumer at the first boundary at or
+  after the tap's line end, up to one line and a step later (more inside a
+  k-line step); then each barrier
   hashes Paula's digest after Denise's and before the mask; a reset-closed
   record adds both digests to the persistent list, whose overflow is
   `AM_ERROR_CAPACITY`.
@@ -47,7 +53,9 @@
   open prefix and deliver to the current sink first; called during a
   delivery (from `on_sample`), they and `am_machine_reset` return
   `AM_ERROR_INVALID_ARGUMENT`.
-- `am_machine_reset`: process and deliver at its end.
+- `am_machine_reset`: process and deliver on its successful return.
+- `am_bus_den_wait` (deferred schedule): Paula processes every closed record
+  up to the same serial before Denise's slots are freed.
 
 ## 3. Paula's processing
 
@@ -81,9 +89,8 @@ Denise's reset-only handling. It reads only `am_paula_t`, the const record and i
   barrier; R0518's frozen suite still 35/0.
 - T6 capacity: four `RESET` instructions and a machine reset in one line
   (9 entries, the machine's bound) run; a seventeenth entry, through `am_paula_test_append`, is
-  `AM_ERROR_CAPACITY`; a 129th reset-only digest is `AM_ERROR_CAPACITY`, and
-  so is a 65th reset-closed record between barriers (the second R0518
-  defect, R-DN7); the ring-overflow guard through
+  `AM_ERROR_CAPACITY`; a 65th reset-closed record between two barriers (its 129th digest) is
+  `AM_ERROR_CAPACITY`, the second R0518 defect corrected (R-DN7); the ring-overflow guard through
   `am_paula_test_shrink_ring` leaves no sample dropped; a trailing reset-only digest (a machine reset
   from `on_frame` during `am_machine_line`) is hashed at the next barrier
   (R-DN7).
