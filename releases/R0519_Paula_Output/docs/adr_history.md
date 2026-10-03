@@ -27,4 +27,5 @@ Francesco's ratification adopts.
 
 **Decision (2)** of revision 12 — the §28.3 inclusion in R0519 of the
 correction of R0518's two latent reset-only-list defects (R-DN7) — was not
-part of the ratification message and remains open.
+part of the ratification message; Francesco approved it separately the same
+day: "Approvo la correzione dei due difetti latenti di R0518 (R-DN7)".

@@ -1,6 +1,6 @@
 # ADR-0067 — Paula's output: the stage's inputs on the line record, the sample produced by the end of the step
 
-- **Status:** **RATIFIED by Francesco 2026-10-03** ("ratifico l'ADR-0067"; revision 12) — Scanline Skeleton milestone, R0519, decision 5 of R0516's seven. Ten blind Gate 2 reviews preceded ratification; their history is in `releases/R0519_Paula_Output/docs/adr_history.md`, not here. The ratification adopts D3 clause (b) as the Scanline Skeleton's reading of Manifest v2.1 §17.3 on one thread. **This ADR amends ratified ADR-0046, ADR-0045 (D3, D4 and Amendment A1), ADR-0063, ADR-0064 (D2), ADR-0066 and R0518's finalised specification in the clauses §Amends lists; the ratification covers those amendments, annotated inline in the ratification commit.** Implements Manifest v2.1 §17.3 (Paula's output stage is a line-granular process), ADR-0063 D1 (4) and D2 (c). Decision (2) (§28.3, R-DN7) is not covered by the ratification and remains open.
+- **Status:** **RATIFIED by Francesco 2026-10-03** ("ratifico l'ADR-0067"; revision 12) — Scanline Skeleton milestone, R0519, decision 5 of R0516's seven. Ten blind Gate 2 reviews preceded ratification; their history is in `releases/R0519_Paula_Output/docs/adr_history.md`, not here. The ratification adopts D3 clause (b) as the Scanline Skeleton's reading of Manifest v2.1 §17.3 on one thread. **This ADR amends ratified ADR-0046, ADR-0045 (D3, D4 and Amendment A1), ADR-0063, ADR-0064 (D2), ADR-0066 and R0518's finalised specification in the clauses §Amends lists; the ratification covers those amendments, annotated inline in the ratification commit.** Implements Manifest v2.1 §17.3 (Paula's output stage is a line-granular process), ADR-0063 D1 (4) and D2 (c). Decision (2) (§28.3, R-DN7) was approved by Francesco separately the same day ("Approvo la correzione dei due difetti latenti di R0518 (R-DN7)").
 - **Scope:** the new machine's audio output stage (`src/machine`) and the audio sink's delivery, on the single-threaded schedules. The channel state machines stay in the bus process with their ADRs (ADR-0029, ADR-0041, ADR-0045 D1 and D3's `aud_outsample` store). ADR-0045 Amendment A1's filter arithmetic is kept **as code** and moves with its state. The Frozen Reference is untouched.
 
 ## Context
@@ -596,7 +596,7 @@ in the project's inline amendment form.
 - **Future implications.** The cores schedule (C-0067-CORES) and the later
   structural audit (A-0067-AUDIT) are where this ADR's single-threaded
   choices are revisited.
-- **Decision for Francesco (2), Manifest §28.3 — OPEN:** R0518's reset-only digest
+- **Decision (2), Manifest §28.3 — APPROVED 2026-10-03:** R0518's reset-only digest
   list has two latent defects — a digest popped after a call's last barrier
   is dropped from the hash, and digests past 64 between two barriers are
   dropped silently — neither reachable on today's paths (R-DN7). D4 rewrites
