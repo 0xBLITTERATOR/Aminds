@@ -149,7 +149,7 @@ shape ADR-0069:
 |---|---|
 | 0 | **DONE 2026-10-03** — the findings and positions above; R0522 split off for R-0068-BOARD |
 | 1 | **DONE 2026-10-03** — ADR-0069 drafted (`docs/adr/0069-complete-hash-and-exporter-record.md`, revision 1): D1 the group chain with group 0 = R0520's hash; D2 every field and exclusion by name, a coverage check; D3 `trk[]` by its writes; D4 the medium's identity; D5 the driver's fold (models, publications); D6 the field boundary on the bus's field-delivery counter (the Reference exporter's); D7 the k-line fold ratified; D8 AMBAR2 and groups; D9 the grammar and /KBRST in the exporter; D10 checks, tests, acceptance |
-| 2 | blind Gate 2 of ADR-0069 (escalated: `gate-architecture-review`): attempt 1 running |
+| 2 | blind Gate 2 of ADR-0069 (escalated: `gate-architecture-review`): attempt 1 **FAIL** (1 blocking — the field counter on Denise's row delivery against ADR-0066 D3; 9 conditions, 9 notes — `docs/gate2_blind_review_1.md`), applied as **revision 2** (the bus's wrap predicate, the driver's terms as data, AMBAR2's 32-byte prefix, the coverage check extended, the publication record, /KBRST's placement); attempt 2 running |
 | 3 | — |
 | 4 | — |
 | 5 | — |
