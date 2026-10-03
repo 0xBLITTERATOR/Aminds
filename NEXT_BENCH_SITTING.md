@@ -15,6 +15,8 @@ Se il joystick resta collegato, è risolto; se si scollega lo stesso, la causa
 è la corrente e nessun firmware la risolve
 (`releases/R0472_Joystick_Delivery_Path/specs/joystick_firmware.md` §10).
 
+**Parte A — FATTA il 2026-10-03: il joystick resta collegato e manda i suoi report** (`docs/gate4_diag2.md`). Resta la parte B.
+
 **Parte A — solo il Pico (2 minuti), per vedere se resta collegato**
 
 1. Flasha il firmware diagnostico nuovo: BOOTSEL premuto mentre colleghi il

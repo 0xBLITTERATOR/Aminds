@@ -346,6 +346,10 @@ the diagnostic `build-rp2040-diag/aminds_kbd.uf2` (101 376 B, sha256
 warnings; `usbh_app_driver_get_cb` is linked from `main.c.o` (it carries the
 SDK declaration's weak attribute and is the only definition).
 
+**Board result, 2026-10-03 (diagnostic sitting 2, `docs/gate4_diag2.md`):**
+with C-PAD3 the joystick stays on the bus and its reports arrive (9 bytes,
+every transfer OK): H2 confirmed, the quirk stays.
+
 **Residual C-PAD3** — a device-specific path, kept only while the device needs
 it. Owner: Francesco; trigger: the sitting's result (if H1, the quirk is
 withdrawn; if H2, it stays, recorded), or a TinyUSB update that changes the

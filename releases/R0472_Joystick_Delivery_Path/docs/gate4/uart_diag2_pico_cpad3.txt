@@ -1,0 +1,37 @@
+=== aminds_kbd DIAG: TinyUSB log level 2 on UART1 GP4, 115200 8N1 ===
+USBH init on controller 0, speed = Full
+AM_CPRO init
+HID init
+HUB init
+[0:] USBH Device Attach
+Full Speed
+[0:0] Get Descriptor: 80 06 00 01 00 00 08 00   -> 12 01 00 01 00 00 00 40
+Set Address = 1
+[0:1] Get Descriptor: 80 06 00 01 00 00 12 00   -> 12 01 00 01 00 00 00 40 79 00 1C 18 01 01 01 02 00 01
+[0:1] Get Descriptor: 80 06 00 02 00 00 09 00   -> 09 02 29 00 01 01 00 80 32
+[0:1] Get Descriptor: 80 06 00 02 00 00 29 00   -> (41 bytes, as in diag 1)
+Set Configuration = 1
+[1] Aborted transfer on EP 01 ... EP 8F   (30 lines)
+Device configured
+Parsing Configuration descriptor (wTotalLength = 41)
+  Open EP 81 with Size = 64
+Allocate interrupt ep 0
+[DIAG] C-PAD3: Competition Pro claimed, addr=1 ep_in=81 size=64 - no report descriptor request
+  AM_CPRO opened
+  Bind EP 02 to driver id 0
+  Bind EP 81 to driver id 0
+AM_CPRO set config: itf = 0
+[DIAG] device mounted: addr=1 vid=0079 pid=181c
+[DIAG] C-PAD3: configured, reading reports
+[1] Claimed EP 0x81
+  Queue EP 81 with 64 bytes ... 
+OK
+Buffer complete
+on EP 81 with 9 bytes: OK
+AM_CPRO xfer callback
+[DIAG] C-PAD3: report 1, 9 bytes, sw=00
+... report 2, 9 bytes, sw=00
+... report 3, 9 bytes, sw=00
+(then the same five-line cycle - claim, queue, 9 bytes OK, callback - repeated
+ 26 more times in the capture Francesco sent, which ends mid-line; the
+ firmware prints the sw value only for the first three reports)
