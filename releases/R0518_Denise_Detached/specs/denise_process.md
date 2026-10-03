@@ -1,4 +1,4 @@
-# R0518 — specification: Denise's process (draft against ADR-0066 revision 7; finalised at the ADR's ratification). **Supersedes R0517 `line_loop.md` §1, §2, §3 and §5 for the new machine: the hashed and exported line index is the serial; the merge is at the boundary's first barrier after the row delivery and the wait.**
+# R0518 — specification: Denise's process (draft against ADR-0066 revision 8; finalised at the ADR's ratification). **Supersedes R0517 `line_loop.md` §1, §2, §3 and §5 for the new machine: the hashed and exported line index is the serial; the merge is at the boundary's first barrier after the row delivery and the wait.**
 
 ## 1. Data structures (new machine, `src/machine`)
 
@@ -8,8 +8,9 @@
   `reg[256]` (227 slot-bound + 29 outside the grid) of `{hpos:u8, phase:u8
   (ENGINE=0, CPU=1), kind:u8 (REG, LANDING, RESET_INSTR, RESET_MACHINE),
   select:u8, value:u16, seq:u16}`, `n_land` and `land[64]` of `{hpos, seq,
-  words[6]}` (a `BPL1DAT` REG entry carries `words[6]` in a side array of 64 slots —
-  the landing bound; overflow → `AM_ERROR_CAPACITY`);
+  words[6]}` (a `BPL1DAT` REG entry carries `words[6]` in a side array of **256**
+  slots — the register-entry bound, since CPU and Copper `BPL1DAT` writes
+  are slot-bound, not landing-bound; overflow → `AM_ERROR_CAPACITY`);
   `digest` (FNV-1a 64 over the entries in key order, finalised at close);
   `closed`; `reset_only` (set when a machine reset closes it: its only
   effective entry is the reset). Overflow of either array → `AM_ERROR_CAPACITY`, the step fails
@@ -24,9 +25,11 @@
   queue), and the **row ring** (host depth 2; cores the record queue's depth plus one) of
   `{frame, vpos, serial, units, colour[912], code[912], sprites[912]}`,
   outside the reset's reach.
-- The bus process keeps `line_serial`, `last_reset_key`, the two records
-  (`rec[2]`), and the live Denise inputs it still needs (`bplcon0`,
-  `diwstrt/stop`, `spr_pos/ctl`, `bpl_dat`).
+- `am_bus_t` keeps `line_serial`, `last_reset_key` and the two records
+  (`rec[2]`), untouched by `am_chipset_reset` and `am_bus_reset`; the
+  chipset keeps the live Denise inputs the bus still needs (`bplcon0`,
+  `diwstrt/stop`, `spr_pos/ctl`, `bpl_dat`). The ring: Denise owns the
+  slots and the write index, the bus the read index.
 
 ## 2. The bus process's duties (ADR-0066 D1, D5)
 
@@ -50,15 +53,17 @@
 - `am_machine_line` steps until the open serial changes; then, for the
   boundary closing serials S..S+k−1: `am_bus_deliver_rows` (every produced
   undelivered row, serial order); the wait of §4; one barrier per closed
-  non-reset-only serial in order — the first merges (§4) and hashes the
-  merged bits, each hashes its record's digest (a reset-only serial's
-  digest into the next barrier's), then the rest of the hash state
-  (Denise's fields excluded).
+  non-reset-only serial in order — each hashes, after the serial: any
+  reset-only digests of lower serials in order, its record's digest (by
+  named field, side words included), the post-filter mask (§4; one u16,
+  zero when nothing passed, at the first barrier; zero elsewhere), then the
+  rest of the hash state (Denise's fields excluded).
 
 ## 3. The replay (ADR-0066 D2–D3)
 
 `am_denise_replay(den, rec)`: if `rec->first_hpos == 1`, apply the CPU
-entries stamped 0 first, in seq order; then for `h = rec->first_hpos ..
+entries stamped 0 first, in seq order (writes after `am_machine_init`
+before the first tick); then for `h = rec->first_hpos ..
 226`: apply ENGINE entries at h in seq order; `den_tick(h, rec->vpos)` (a quiet
 run when permitted: no entry in the span, `h > 0`, both flags set, re-tested
 each clock); apply CPU entries at h in seq order. Then the row from the current buffer (`den_line[den_cur]`, `den_units`),
@@ -80,10 +85,11 @@ At the boundary closing serials S..S+k−1: wait until Denise has replayed
 has); the first barrier merges `clx_due`, plus `clx_last` if its serial is
 S+k−2 (else `last` stays for its own boundary): for each merged bit b, if
 `key[b] > last_reset_key` then `clxdat |= bit`; clear what was merged; **its
-hash carries the bits it ORed into `clxdat`, after the filter**; the other
-barriers merge nothing. Denise's fold and the bus's read-and-clear are
-mutually exclusive by a hand-off at the serial boundary; `last` carries a
-serial tag (0 = none). Keys compare as `(serial, hpos, phase, seq)`; a
+hash carries the post-filter mask it ORed into `clxdat`** (the OR operand,
+zero when nothing passed); the other barriers merge nothing. The fold, a
+reset's clear and the merge's read-and-clear are three critical sections
+under one lock; `last` carries a serial tag (0 = none). On the host the
+lock is trivially uncontended. Keys compare as `(serial, hpos, phase, seq)`; a
 `den_tick(h)` production has phase 0.5 (between ENGINE and CPU).
 
 ## 5. The exporter and consumers
@@ -113,8 +119,9 @@ line is stamped `vpos` 0 as the Reference stamps it.
   not delivered; the next row covers 904 periods; the serial continues.
 - T5 determinism: two runs of 600 lines with sprites, Copper colour
   writes and a `RESET` instruction — identical rows, deltas and barrier
-  hashes; and a **deferred-schedule run** (the replays artificially held
-  back until the barrier's wait, as a core would) — identical hashes.
+  hashes; and a **deferred-schedule run** (a test-only configuration with a
+  record queue and a ring deeper than the host's two, the replays held back
+  until the barrier's wait, as a core would) — identical hashes.
 - T6 capacity: 257 register entries in one line → `AM_ERROR_CAPACITY`, no
   drop; a maximal nasty blit (65,536 words) spanning hundreds of lines
   with collisions in each — the folded delta merges at the one boundary
