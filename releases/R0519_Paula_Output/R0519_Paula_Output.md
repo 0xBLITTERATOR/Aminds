@@ -17,8 +17,8 @@ drafted by this release and taken through a blind Gate 2 before Gate 3.
    side map, the mix, ADR-0045 Amendment A1's filter with its state, and the
    sink's sample. At every 64th colour clock the bus process appends the
    stage's inputs to a per-line record, and Paula's output computes the
-   sample from them with the Reference's arithmetic, at the latest by the
-   step boundary that follows the tap.
+   sample from them with the Reference's arithmetic, delivered at the latest
+   at the tap's line close or the next barrier.
 3. **Nothing else moves.** The hash gains the record's digest; the filter
    state remains outside the hash, as ADR-0063 D2 (e) already had it.
 
@@ -46,9 +46,18 @@ drafted by this release and taken through a blind Gate 2 before Gate 3.
   the audio hash and count reset after `am_machine_step` or
   `am_machine_line` returns (`refexport.c:313–336`). Every sample delivered
   during the step containing the wrap belongs to the closing field, taps
-  after the wrap clock included. Paula's samples must therefore all be
-  produced and delivered by the end of the step that executed their taps:
-  ADR-0067 revision 2 processes the open record's prefix at every barrier.
+  after the wrap clock included. For the exporter, Paula's samples must therefore
+  be produced and delivered by the end of the step in which
+  `am_machine_line` returns: ADR-0067 processes the open record's prefix at
+  every barrier.
+- **The board's audio controller samples between steps** (found by blind
+  Gate 2 attempt 5): its elastic controller reads the queue once per field
+  in `ks_field` (`src/hal/rpi4/main.c`; `am_audio_rpi4_elastic_field`,
+  `am_audio_rpi4.c`), called after the step whose frame changed
+  (`src/hal/rpi4/guest.c`); the board has no barrier. ADR-0056 A3.5's bound
+  rests on the tap having produced up to the beam's `cck` there, so with
+  Paula's samples produced at line closes the bound is re-derived (43/50
+  pairs) until the board's loop runs on barriers (ADR-0067 §Amends).
 - **The sink's interface is unchanged** (`am_audio_sink.h`,
   `on_sample(ctx, left, right)`), but its call site and timing move, which
   amends ADR-0046 D2 and ADR-0046 D6 (R0438 condition C7) (ADR-0067 §Amends).
@@ -62,8 +71,8 @@ drafted by this release and taken through a blind Gate 2 before Gate 3.
 | gate | state |
 |---|---|
 | 0 | **DONE 2026-10-03** — the findings above |
-| 1 | **DONE 2026-10-03** — ADR-0067 drafted (`docs/adr/0067-paula-output.md`), now at revision 5; `specs/paula_output.md` follows the current revision |
-| 2 | blind Gate 2 of ADR-0067: attempt 1 **FAIL** (1 blocking — the field partition is by step boundary, and Gate 0's citation did not carry its claim; 8 conditions, findings 2–9 (the review's verdict line says nine) — `docs/gate2_blind_review_1.md`), applied as **revision 2**; attempt 2 **FAIL** (2 blocking — two citations to ADR-0066, one carrying part of its claim and one none; 5 conditions — `docs/gate2_blind_review_2.md`), applied as **revision 3**; attempt 3 **FAIL** (1 blocking — R-PA2 misstated Manifest §36.2; 6 conditions, among them a latent R0518 defect: a trailing reset-only digest discarded, now R-DN7 — `docs/gate2_blind_review_3.md`), applied as **revision 4**; attempt 4 **FAIL** (3 blocking — three citations; 5 conditions, among them the §28.3 approval for R-DN7's correction — `docs/gate2_blind_review_4.md`), applied as **revision 5**, every citation checked against its source; attempt 5 pending |
+| 1 | **DONE 2026-10-03** — ADR-0067 drafted (`docs/adr/0067-paula-output.md`), now at revision 7; `specs/paula_output.md` follows the current revision |
+| 2 | blind Gate 2 of ADR-0067: attempt 1 **FAIL** (1 blocking — the field partition is by step boundary, and Gate 0's citation did not carry its claim; 8 conditions, findings 2–9 (the review's verdict line says nine) — `docs/gate2_blind_review_1.md`), applied as **revision 2**; attempt 2 **FAIL** (2 blocking — two citations to ADR-0066, one carrying part of its claim and one none; 5 conditions — `docs/gate2_blind_review_2.md`), applied as **revision 3**; attempt 3 **FAIL** (1 blocking — R-PA2 misstated Manifest §36.2; 6 conditions, among them a latent R0518 defect: a trailing reset-only digest discarded, now R-DN7 — `docs/gate2_blind_review_3.md`), applied as **revision 4**; attempt 4 **FAIL** (3 blocking — three citations; 5 conditions, among them the §28.3 approval for R-DN7's correction — `docs/gate2_blind_review_4.md`), applied as **revision 5**, every citation checked against its source; attempt 5 **FAIL** (1 blocking — ADR-0056 cited as a channel-state-machine ADR, inherited from ADR-0063 D1 (2); 5 conditions, among them the board's per-field audio controller, which needs delivery at every step boundary, and R0518's frozen test, which needs its signatures kept — `docs/gate2_blind_review_5.md`), applied as **revision 6** (per-step production; Paula's entries inside the line record), whose per-step production a citation check found inadmissible under Manifest §17.3 (a) before review; **revision 7** keeps Paula's entries inside the line record, returns production to the barrier and amends ADR-0056 A3.5's bound for the board meanwhile; attempt 6 pending |
 | 3 | implementation |
 | 4 | acceptance: ε = 0 on the three titles (the F lines' audio hash and sample counts identical to golden), Oracle PASS, barriers identical across two runs; cost measured solo |
 | 5 | freeze |

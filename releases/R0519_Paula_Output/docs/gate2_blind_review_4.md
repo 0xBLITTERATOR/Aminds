@@ -62,7 +62,7 @@ R-DN7's row is accurate (`am_machine.c:886`, `:940–950`). Nothing sends the re
 
 | # | disposition |
 |---|---|
-| 1 | Accepted as worded |
+| 1 | Accepted; applied as "read-only from its close (ADR-0066 §Amends, D1 (3): \"immutable from then on\"; ADR-0066 §Amends: \"Record N cannot change after its close\")", after the citation check found the proposed wording carried only part of the claim (review 5, note 16) |
 | 2 | Accepted: line 290 of §9B *Scanline Skeleton* quoted |
 | 3 | Accepted: ADR-0054 D5 cited for the `sizeof` assertion only; the offsets cited to `src/hal/rpi4/main.c` |
 | 4 | Accepted: (a)–(e) added to §Amends |
