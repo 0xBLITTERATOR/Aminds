@@ -32,7 +32,7 @@ del Pico è ricompilato e collaudato sull'host (90 controlli, 0 errori).
 
 1. **Riflasha il Pico:** BOOTSEL premuto mentre lo colleghi al PC, poi copia
    `/home/francesco/projects/Aminds/build-rp2040/aminds_kbd.uf2` (64 000
-   byte, sha256 `9cc25229ad4a920a…`) sull'unità RPI-RP2.
+   byte, sha256 `c27afdec2e3aab40…`, ricompilato da zero il 2026-10-03 alle 16:18) sull'unità RPI-RP2.
 2. **Kernel:** lo stesso della prima seduta,
    `/home/francesco/projects/Aminds/build-r0472-rpi4/kernel8.img`
    (banner `r0472-joystick`), con il gioco come `/aminds/disks/joy.adf`.
