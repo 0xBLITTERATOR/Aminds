@@ -2532,6 +2532,17 @@ add_executable(test_rp2040_firmware
 target_include_directories(test_rp2040_firmware PRIVATE
     ${CMAKE_SOURCE_DIR}/include ${CMAKE_SOURCE_DIR}/firmware/rp2040/include)
 
+# R0472 (convention C-PAD3, 2026-10-03): the Competition Pro quirk - the
+# VID:PID match and the stored descriptor through the same walk and extractor
+# every pad uses. The release's own test, in its own directory.
+add_executable(test_pad_quirk
+    releases/R0472_Joystick_Delivery_Path/tests/host/test_pad_quirk.c
+    firmware/rp2040/src/am_pad_quirk.c
+    firmware/rp2040/src/am_hid_descriptor.c
+    firmware/rp2040/src/am_pad_report.c)
+target_include_directories(test_pad_quirk PRIVATE
+    ${CMAKE_SOURCE_DIR}/include ${CMAKE_SOURCE_DIR}/firmware/rp2040/include)
+
 # R0424 (R-d): the HID-usage -> Amiga-raw keymap, supplied by Francesco
 # and cross-checked against the AHRM raw-keycode tables (node019B: the
 # 40-5F codes, cursor keys and scattered numpad; node019C: the 60-67
@@ -3278,6 +3289,7 @@ add_test(NAME cia_serial COMMAND test_cia_serial)
 add_test(NAME am_kbd_real COMMAND test_am_kbd_real)
 add_test(NAME input_bridge COMMAND test_input_bridge)
 add_test(NAME rp2040_firmware COMMAND test_rp2040_firmware)
+add_test(NAME pad_quirk COMMAND test_pad_quirk)
 add_test(NAME am_hid_report COMMAND test_am_hid_report)
 add_test(NAME am_hid_mount COMMAND test_am_hid_mount)
 add_test(NAME am_keymap COMMAND test_am_keymap)
@@ -3677,6 +3689,8 @@ add_custom_target(verify
     COMMAND sh ${CMAKE_SOURCE_DIR}/tools/check_rpi4_driver_syntax.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running Input - the RP2040 firmware, the R-d to R-c loop through the frozen contract - test suite..."
     COMMAND $<TARGET_FILE:test_rp2040_firmware>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running Input - R0472 C-PAD3, the Competition Pro quirk: one VID:PID, its stored descriptor through the common walk - test suite..."
+    COMMAND $<TARGET_FILE:test_pad_quirk>
     COMMAND ${CMAKE_COMMAND} -E echo "Running Input - the HID-to-Amiga keymap, cross-checked against the AHRM raw-keycode tables - test suite..."
     COMMAND $<TARGET_FILE:test_am_keymap>
     COMMAND ${CMAKE_COMMAND} -E echo "Running Input - the HID boot report to Amiga key edges: the SET-to-EDGE conversion, the Ctrl fold and the rollover rule - test suite..."
@@ -3832,7 +3846,7 @@ add_custom_target(verify
             test_serial_uart test_serial_quiescence test_ports test_cia_serial
             test_pointing_model
             test_am_kbd_real test_kbd_cia_integration test_input_bridge
-            test_rp2040_firmware test_am_keymap
+            test_rp2040_firmware test_pad_quirk test_am_keymap
             test_line_loop test_denise_process test_paula_output
             test_hal_boundary test_input_port
 )

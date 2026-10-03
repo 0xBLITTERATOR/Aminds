@@ -5,6 +5,28 @@ Perceptual Oracle, `REFERENCE_SCOPE.md` ratificato, scelte A e A2 con la
 rilettura confermata. Non resta nulla di urgente: sotto l'immagine per le sedute future e le due
 sedute facoltative.
 
+## 0000. R0520 sulla scheda (quando vuoi) — 2026-10-03
+
+R0472 è **congelata** (il joystick funziona, J1–J7). R0520 è **congelata
+sull'host**: le collisioni hardware tornano a funzionare anche sulla scheda
+(R-DN9) e tastiera e joystick arrivano all'Amiga a ogni fine riga attraverso
+una coda. Sulla scheda non è ancora mai girata. Una seduta, uguale alla terza
+del joystick, con il kernel nuovo:
+
+1. Kernel: `/home/francesco/projects/Aminds/build-r0520-joy-rpi4/kernel8.img`
+   (885 636 byte, sha256 `2049115f0dfdd65e…`, banner `r0520-joystick`,
+   controllo dell'immagine 40/0) al posto di `kernel8.img` nella partizione
+   di boot; Bubble Bobble come `joy.adf`, come nella terza seduta.
+2. Pico con il firmware normale (`build-rp2040/aminds_kbd.uf2`,
+   `b7de1f53…`), già sopra; collegamenti, alimentazione e masse come nella
+   terza seduta (Pico GP0 pin 1 → Pi GPIO15 pin 10; masse comuni Pico pin 3,
+   Pi pin 6, adattatore; filo RX dell'adattatore sul Pi GPIO14 pin 8).
+3. Cattura `~/r0520_s1_uart.txt`, accendi, inizia con la tastiera (tasto 1),
+   poi gioca con il joystick per circa tre minuti.
+4. Mandami la cattura e dimmi: tastiera e joystick rispondono come prima?
+   nemici e bolle si toccano come devono? Nella riga di stato guardo anche
+   `in_refused=` (deve restare 0) e `ratio` contro la terza seduta.
+
 ## 000. Joystick: il firmware con il "quirk" (niente hub)
 
 Hai proposto il quirk e l'ho fatto. Il joystick si scollega quando il Pico

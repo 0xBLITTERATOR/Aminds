@@ -92,7 +92,7 @@ input this release genuinely needs from him, and it is the only one.
 
 ## Status
 
-**OPEN. Gate 0 COMPLETE 2026-09-19** (`docs/research_gate0.md`).
+**FROZEN 2026-10-03.** The board acceptance — a guest played with a real gamepad — is met: sitting 3, the Speedlink Competition Pro on Bubble Bobble, J1–J7 all pass (`docs/gate4_sitting3.md`), after the diagnostic sittings found the device dropping off the bus on its report-descriptor request (`docs/gate4_diag1.md`) and convention **C-PAD3** (a TinyUSB application driver for 0079:181c alone, the device's stored descriptor) kept it on (`docs/gate4_diag2.md`; `specs/joystick_firmware.md` §10). Host: `tests/host/test_pad_quirk.c` 9/0, registered in CMake, ctest and `verify` (**29,970 PASS / 0 FAIL**, `logs/r0520_r0472_verify.log`). Images of record: `build-rp2040/aminds_kbd.uf2` (65,536 B, sha256 `b7de1f53…`); the diagnostic build `AMINDS_TUSB_LOG=ON` stays available, OFF by default. Residuals: C-PAD2 (the threshold), C-PAD3 (the quirk, H2 confirmed). **OPEN. Gate 0 COMPLETE 2026-09-19** (`docs/research_gate0.md`).
 **GATE 1 CLOSED 2026-09-19** (`specs/joystick_firmware.md`).
 **GATE 3 DONE 2026-09-19.** **GATE 4 SITTING 1, 2026-10-03:** the pad never mounted on the Pico, and Francesco's joystick turned out to drive X/Y rather than its hat (`docs/gate4_sitting1.md`). **C-PAD1 EXTENDED to the X/Y axes on Francesco's word, 2026-10-03, with the threshold convention C-PAD2** (`specs/joystick_firmware.md` §9; firmware rebuilt, host 90/0).
 
