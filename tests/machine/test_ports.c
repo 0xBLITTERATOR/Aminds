@@ -724,7 +724,7 @@ static void test_no_interrupts_and_determinism(void)
                   && g_a.chipset.potgo != 0u && g_a.chipset.pot_pin != 0x0Fu,
               "the script actually MOVED the new state - the comparison below is not "
               "proving that zero equals zero");
-        CHECK(am_chipset_state_equal(&g_a.chipset, &g_b.chipset),
+        CHECK((am_chipset_state_equal(&g_a.chipset, &g_b.chipset) && am_paula_state_equal(&g_a.paula, &g_b.paula) /* R0519 (ADR-0067 R-PA2) */),
               "and two machines fed the identical script are bit-identical");
     }
 }

@@ -676,25 +676,12 @@ am_status_t am_chipset_reset(am_chipset_t *chipset)
     chipset->aud_datpend[2] = 0u;
     chipset->aud_datpend[3] = 0u;
     /*
-     * ADR-0045 A1 (R0498): the output filter's state, zeroed here like
-     * every other scalar this ADR owns - a reset machine emits silence
-     * from a discharged network.
+     * R0519 (ADR-0067 D1, ADR-0045 A1.D4 as amended): the output filter's
+     * state left the chipset for Paula's output process. It is zeroed there,
+     * when Paula processes the RESET entry the bus appends at the machine's
+     * two calls of this function (am_machine_reset, the RESET instruction);
+     * a harness that calls am_chipset_reset directly does not zero it.
      */
-    {
-        unsigned fs_side;
-        unsigned fs_sec;
-        unsigned fs_i;
-
-        for (fs_side = 0u; fs_side < 2u; fs_side++) {
-            for (fs_sec = 0u; fs_sec < 2u; fs_sec++) {
-                for (fs_i = 0u; fs_i < 4u; fs_i++) {
-                    chipset->aud_flt_bq[fs_side][fs_sec][fs_i] = 0;
-                }
-            }
-            chipset->aud_flt_op[fs_side][0] = 0;
-            chipset->aud_flt_op[fs_side][1] = 0;
-        }
-    }
     /*
      * R0432 (ADR-0041 Decision 1) - THE QUIESCENCE MASK, ON ITS OWN
      * LINE and 0x0F rather than 0.
@@ -7498,259 +7485,36 @@ static void blt_tick(am_chipset_t *chipset, const struct am_timing *timing,
 
 
 /*
- * THE AUDIO OUTPUT'S LOW-PASS FILTER (ADR-0045 Amendment A1, R0498,
- * RATIFIED by Francesco 2026-09-24).
+ * R0519 (ADR-0067 D1, D2) - THE AUDIO OUTPUT STAGE'S INPUTS, the bus's one
+ * read of audio state since the stage moved to Paula's output process
+ * (src/machine/am_paula.c, which now carries ADR-0045 A1's filter, its
+ * coefficients and its static assertion, and ADR-0045 D2-D4's clamp and
+ * side map, moved verbatim). The retired accessor am_chipset_audio_output
+ * and the retired am_chipset_audio_filter remain in reference/.
  *
- * WHAT IT IS, FROM THE SOURCE. node00ED, describing Figure 5-5: "Figure
- * 5-5 shows a frequency domain plot of the anti-aliasing low-pass filter
- * used in the system", whose caption reads "filter passes all frequences
- * below about 5kHz". node00EE: "The system includes a low-pass filter
- * that eliminates aliasing distortion ... This filter becomes active
- * around 4 KHz and gradually begins to attenuate (cut off) the signal.
- * Generally, you cannot clearly hear frequencies higher than 7 KHz."
- * node00F0: "the Amiga's 7 KHz cut-off filter".
- *
- * THE CORPUS BEARS A KNEE AND A CUT-OFF, AND NO ORDER. Figure 5-5 is
- * ASCII: calibrated on its own tick columns the 0 dB top ends at about
- * 4 kHz and the diagonal meets the -30 dB FLOOR at about 7 kHz, and the
- * diagonal's run is six columns because there are six text rows between
- * `0db` and `-30db`. It states no slope. (The first draft of A1 read
- * "-30 dB at 10 kHz" off it and derived five poles; the blind Gate 2
- * refuted that and the session confirmed it at source - R0498's record
- * Sec 3b.)
- *
- * WHY FIVE POLES IS THEREFORE A CONVENTION, C-AU2: Francesco chose it by
- * ear on 2026-09-24 ("filtro a 5 poli") from three renderings of the
- * same 72 seconds - no filter, one pole, five poles - which is the only
- * instrument that can choose an order the manual does not state. Owner:
- * the Custom Chipset track. Trigger: an admitted A500 schematic or a
- * measured response of the real network; his ear may also revise it.
- * Realised as the standard pair of Butterworth quadratic sections,
- * Q = 0.6180 and Q = 1.6180, plus the real pole, each bilinear-
- * transformed at the output stage's rate.
- *
- * THE RATE IS THE MACHINE'S, AND IT IS SHARED WITH ADR-0046 D2 (A1.D1;
- * Sec 16.3). The coefficients below are a function of fs = the colour
- * clock / 64, the cadence the bus taps on - a constant ADR-0046 D2 chose
- * as a tap OVERSAMPLING figure. Since A1 it is also the machine's output
- * stage's own clock, so it may no longer be changed as a Platform Output
- * parameter alone: changing it retunes this filter and the coefficients
- * must be re-derived with it. The static assertion under the table is
- * what makes that impossible to do silently.
- *
- * THE NUMBERS ARE DERIVED, NOT CHOSEN (Sec 7.2). fs is the output
- * stage's rate, 3,546,895 / 64 = 55,420.234375 Hz (am_timing.h's PAL
- * colour clock over ADR-0046 D2's cadence); fc = 5,000 Hz; w0 = 2*pi*fc/fs =
- * 0.566867443 rad. For each quadratic section the RBJ low-pass with
- * that w0 and Q gives, before the Q30 scaling:
- *
- *   Q = 0.6180339887: a1 = -1.176193883591, a2 = 0.394276473219
- *   Q = 1.6180339887: a1 = -1.447051301971, a2 = 0.715354597594
- *
- * and the real pole, bilinear with K = tan(w0/2):
- *
- *   a1 = (K-1)/(K+1) = -0.548855956159
- *
- * The numerators are not rounded from their own real values but derived
- * from the rounded denominators, for unity DC gain - see the table.
- *
- * The cascade's magnitude, computed from these same numbers: -0.00 dB at
- * 1 kHz, -0.02 at 3 kHz, -0.40 at 4 kHz ("becomes active around 4 KHz"),
- * -3.01 at 5 kHz ("passes all frequences below about 5kHz"), -15.91 at
- * 7 kHz ("you cannot clearly hear frequencies higher than 7 KHz"),
- * and -33.96 at 10 kHz. Each of the manual's THREE statements about this
- * filter - the 4 kHz knee, the "below about 5kHz" caption and the 7 kHz
- * cut-off - is met by the same coefficients. The figure states no order
- * and no slope, so nothing here is derived from it: the order is C-AU2
- * (above), and there is no fourth statement to meet.
- *
- * FIXED POINT (A1.D4). Coefficients Q30 - the largest, |a1| = 1.447,
- * scales to 1.55e9, inside int32 - state and signal Q12, products
- * accumulated in int64 and shifted back by 30 with round-to-nearest.
- *
- * THE OVERFLOW MARGIN IS THE INTERMEDIATE NODE'S, NOT THE INPUT'S. The
- * mixed input is at most +-16,384 (ADR-0046 D2's C1 bound), but a
- * five-pole cascade OVERSHOOTS - measured, a full-scale step peaks at
- * 18,588, +13.45%, which an analog network does too and which is why the
- * output is deliberately not clamped below int16. The l1 bound of the
- * worst intermediate node is about 1.14e8 in Q12, giving a widest
- * product of about 1.8e17 against int64's 9.2e18: 52 times over. No
- * floating point runs on the machine path, so host and target compute
- * the same bits.
- *
- * THERE IS NO BYPASS ON THIS MACHINE, and that is a configuration
- * decision rather than an omission (A1.D3 as re-decided, Francesco
- * 2026-09-24: "amiga early, filtro sempre attivo"). node00EE qualifies
- * the bypass bit explicitly - "In A2000's with 2 layer motherboards and
- * LATER A500 MODELS there is a control bit that allows the audio output
- * to bypass the low pass filter" - and the reference machine is an EARLY
- * A500, so the control bit does not exist and the network is always in
- * circuit. CIA-A PA1 therefore drives the power LED's brightness in this
- * model and nothing else, which is what node0117's "led light
- * (0=bright)/audio filter control (A500 & A2000)" describes for the
- * machines that have it.
- *
- * The first draft made the polarity a convention (C-AU1) and engaged the
- * filter on PA1 = 0. Measured, that left the demo that motivated this
- * release entirely unfiltered - it dims the LED at t = 11.1 s and the
- * music starts at t = 19 s - which contradicted the machine's own
- * admitted evidence (the same demo plays clean on Francesco's A500). The
- * board revision is what reconciled it, and C-AU1 is withdrawn: nothing
- * in this path reads the CIA.
- *
- * A LATER-A500 OR A2000 PROFILE would restore the bit, and with it the
- * polarity question the corpus does not answer. Residual R-AU1, owner
- * Custom Chipset; trigger: a Roadmap revision admitting another machine
- * profile (ADR-0020's subject), which is also when the polarity must be
- * sourced.
+ * A PURE READ of the eight raw values the stage reads at a cadence clock:
+ * the four channels' selected output bytes aud_outsample[x] (ADR-0045 D1)
+ * and the four volume registers aud_vol[x] UNCLAMPED (the clamp
+ * min(v & 0x7F, 64) is the stage's, ADR-0045 D2/D3) - the live values at
+ * the clock of the call, which the bus records in the TAP entry. Called
+ * from ONE site, the TAP append in am_bus.c's enter_one_cck
+ * (tests/check_bus_discipline.sh check (6)). Both arrays are untouched on
+ * any error; on a composed machine no error is reachable.
  */
-#define AUD_FLT_Q      30
-#define AUD_FLT_SHIFT  12
-#define AUD_FLT_RND    (((int64_t)1) << (AUD_FLT_Q - 1))
-
-/*
- * Q30 renderings. THE DENOMINATORS ARE THE ROUNDED TRANSFORM; THE
- * NUMERATORS ARE THEN DERIVED FROM THEM so the DC gain is exactly one,
- * which is what the analog network has and what rounding each
- * coefficient independently does NOT give (that rendering settled a
- * 16,384 step at 16,398 - a 14-LSB error nobody could trace to a
- * source, Sec 7.2). For a quadratic section unity DC means
- * b0 + b1 + b2 = 2^30 + a1 + a2 exactly, so b0 = b2 = floor(sum/4) and
- * b1 carries the remainder; for the real pole, b(first) + b = 2^30 + a1.
- * A 16,384 step now settles at exactly 16,384 and an impulse decays to
- * exactly 0 - no limit cycle, no DC offset.
- */
-/*
- * R0498 (A1.D1, Sec 16.3): the coefficients below were derived at
- * fs = AM_TIMING_CCK_HZ_PAL / AM_CHIPSET_AUD_OUTPUT_CADENCE_CCK =
- * 55,420.234375 Hz. Changing either constant retunes this filter, so the
- * two are pinned together here rather than in prose.
- */
-_Static_assert(AM_TIMING_CCK_HZ_PAL == 3546895u
-                   && AM_CHIPSET_AUD_OUTPUT_CADENCE_CCK == 64u,
-               "ADR-0045 A1: the output filter's coefficients are a function of "
-               "the colour clock over the output stage's cadence - re-derive "
-               "k_aud_flt_bq/k_aud_flt_op before changing either");
-
-static const int32_t k_aud_flt_bq[2][5] = {
-    /* Q = 0.6180339887: b0, b1, b2, a1, a2 */
-    {   58541099,  117082200,   58541099, -1262928566,  423351140 },
-    /* Q = 1.6180339887 */
-    {   72022117,  144044236,   72022117, -1553759504,  768106150 }
-};
-/* the real pole: b of the CURRENT input, b of the PREVIOUS input, a1 */
-static const int32_t k_aud_flt_op[3] = {
-       242206115,  242206114, -589329595
-};
-
-static int32_t aud_flt_bq_step(int32_t *st, const int32_t *k, int32_t x)
+am_status_t am_chipset_audio_inputs(const am_chipset_t *chipset,
+                                    int8_t outsample[4], uint16_t vol[4])
 {
-    int64_t acc = (int64_t)k[0] * (int64_t)x
-                + (int64_t)k[1] * (int64_t)st[0]
-                + (int64_t)k[2] * (int64_t)st[1]
-                - (int64_t)k[3] * (int64_t)st[2]
-                - (int64_t)k[4] * (int64_t)st[3];
-    int32_t y = (int32_t)((acc + AUD_FLT_RND) >> AUD_FLT_Q);
-
-    st[1] = st[0];
-    st[0] = x;
-    st[3] = st[2];
-    st[2] = y;
-    return y;
-}
-
-am_status_t am_chipset_audio_filter(am_chipset_t *chipset,
-                                    int16_t in_left, int16_t in_right,
-                                    int16_t *out_left, int16_t *out_right)
-{
-    const int16_t in[2] = { in_left, in_right };
-    int16_t out[2];
-    unsigned side;
-
-    if (chipset == NULL || out_left == NULL || out_right == NULL) {
-        return AM_ERROR_INVALID_ARGUMENT;
-    }
-    if (!chipset->initialized) {
-        return AM_ERROR_NOT_INITIALIZED;
-    }
-
-    for (side = 0u; side < 2u; side++) {
-        int32_t x = (int32_t)in[side] << AUD_FLT_SHIFT;
-        int32_t y;
-        int64_t acc;
-
-        x = aud_flt_bq_step(chipset->aud_flt_bq[side][0], k_aud_flt_bq[0], x);
-        x = aud_flt_bq_step(chipset->aud_flt_bq[side][1], k_aud_flt_bq[1], x);
-
-        acc = (int64_t)k_aud_flt_op[0] * (int64_t)x
-            + (int64_t)k_aud_flt_op[1] * (int64_t)chipset->aud_flt_op[side][0]
-            - (int64_t)k_aud_flt_op[2] * (int64_t)chipset->aud_flt_op[side][1];
-        y = (int32_t)((acc + AUD_FLT_RND) >> AUD_FLT_Q);
-        chipset->aud_flt_op[side][0] = x;
-        chipset->aud_flt_op[side][1] = y;
-
-        y = (y + (1 << (AUD_FLT_SHIFT - 1))) >> AUD_FLT_SHIFT;
-        /* A DEFENSIVE SATURATION THAT CANNOT FIRE, and the bound is why:
-         * the cascade's l1 gain is 1.42595, so a mix inside D2/C1's
-         * +-16,384 cannot exceed +-23,363 - a bound that is ATTAINED, not
-         * merely bounding: an input of 16,384 x sign(h[N-1-k]) drives this
-         * code to 23,363. Under C1's real, asymmetric -16,384..+16,256 the
-         * reachable extremes are +23,207 and -23,335. It is kept because
-         * "cannot" is an arithmetic claim about a coefficient set, and the
-         * set is C-AU2's - a future order would have to re-derive it. */
-        if (y > 32767) { y = 32767; }
-        if (y < -32768) { y = -32768; }
-        out[side] = (int16_t)y;
-    }
-
-    *out_left = out[0];
-    *out_right = out[1];
-    return AM_OK;
-}
-
-/*
- * R0437 (ADR-0045) - PAULA'S AUDIO OUTPUT REPRESENTATION. See the
- * am_chipset_audio_output declaration in am_chipset.h for the full
- * derivation. A PURE READ, the display_line "READS the fact"
- * discipline: no state is mutated and no arc is recomputed.
- */
-am_status_t am_chipset_audio_output(const am_chipset_t *chipset,
-                                    am_chipset_audio_output_t *out)
-{
-    /*
-     * SRC-4 (ADR-0045 D4, node00D9 as adjudicated on Historical
-     * Fidelity): the FIXED per-channel side - 0 and 3 LEFT, 1 and 2
-     * RIGHT. The printed manual and real hardware win over the web
-     * edition's R-L-L-R.
-     */
-    static const uint8_t k_side[4] = {
-        (uint8_t)AM_AUDIO_SIDE_LEFT,   /* channel 0 */
-        (uint8_t)AM_AUDIO_SIDE_RIGHT,  /* channel 1 */
-        (uint8_t)AM_AUDIO_SIDE_RIGHT,  /* channel 2 */
-        (uint8_t)AM_AUDIO_SIDE_LEFT    /* channel 3 */
-    };
     unsigned x;
 
-    if (chipset == NULL || out == NULL) {
+    if (chipset == NULL || outsample == NULL || vol == NULL) {
         return AM_ERROR_INVALID_ARGUMENT;
     }
     if (!chipset->initialized) {
         return AM_ERROR_NOT_INITIALIZED;
     }
     for (x = 0u; x < 4u; x++) {
-        /*
-         * The volume is read LIVE (ADR-0045 D2/D3): AUDxVOL is not a
-         * DAC-side value latch, so a mid-playback write or an
-         * attach-volume delivery is visible here at once. The clamp
-         * min(v & 0x7F, 64) IS node0017's bit-6 decode (bit 6 forces
-         * 64, bits 5-0 give 0..63) - equal for every input, so either
-         * spelling is faithful (No Magic Sec 7.2).
-         */
-        uint16_t masked = (uint16_t)(chipset->aud_vol[x] & 0x7Fu);
-        int vol = (masked > 64u) ? 64 : (int)masked;
-
-        out->sample[x] = (int16_t)((int)chipset->aud_outsample[x] * vol);
-        out->side[x] = k_side[x];
+        outsample[x] = chipset->aud_outsample[x];
+        vol[x] = chipset->aud_vol[x];
     }
     return AM_OK;
 }

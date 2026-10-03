@@ -103,7 +103,7 @@ fi
 # would have let escape silently. The list is explicit rather than a
 # wildcard: a new participant file must be ADDED here deliberately, which
 # is the moment to think about whether it may reach the CPU.
-for participant_tu in src/machine/am_chipset.c src/machine/am_cia.c src/machine/am_drive.c src/machine/am_denise.c; do   # R0518: Denise's process (ADR-0066 D5: the replay reaches only am_denise_t and the record)
+for participant_tu in src/machine/am_chipset.c src/machine/am_cia.c src/machine/am_drive.c src/machine/am_denise.c src/machine/am_paula.c; do   # R0518: Denise's process (ADR-0066 D5: the replay reaches only am_denise_t and the record); R0519: Paula's output (ADR-0067 D5)
     if grep -n 'am_cpu' "$participant_tu"; then
         echo "  [FAIL] $participant_tu references the CPU (see matches above) - a clocked"
         echo "         participant must have no path to am_cpu_t (ADR-0013 Decision 5)"
@@ -142,7 +142,7 @@ done
 # participant file must be ADDED here deliberately, which is the moment
 # to think about what it may reach.
 STRIP_CC="${CC:-cc}"
-for participant_tu in src/machine/am_chipset.c src/machine/am_cia.c src/machine/am_drive.c src/machine/am_denise.c; do
+for participant_tu in src/machine/am_chipset.c src/machine/am_cia.c src/machine/am_drive.c src/machine/am_denise.c src/machine/am_paula.c; do   # R0519: Paula's output (ADR-0067 D5)
     code=$("$STRIP_CC" -fpreprocessed -dD -E "$participant_tu" 2>/dev/null)
     if [ -z "$code" ]; then
         echo "  [FAIL] could not strip comments from $participant_tu with"
@@ -313,154 +313,142 @@ else
     FAIL=1
 fi
 
-# (6) R0438 (ADR-0046 D6, condition C7) - the audio-sink OUTWARD edge.
+# (6) R0438 (ADR-0046 D6, condition C7) - the audio-sink OUTWARD edge,
+#     RETARGETED by R0519 (ADR-0067 D5, amending ADR-0046 D6).
 #
-# R0438 adds the Platform Output boundary for AUDIO: the bus mixes the
-# four Paula channels to one stereo sample and hands it to a HAL audio
-# sink. Exactly as check (5) does for the display sink, the sink is
-# invoked through a FUNCTION POINTER (sink->on_sample(...)), which a
-# comment-stripped grep cannot match by name - so the greppable,
-# load-bearing predicate is the sink's one DATA SOURCE:
-# am_chipset_audio_output, the accessor that reads the mixed representation
-# out of Paula's channels.
-#
-# THE PREDICATE: am_chipset_audio_output( appears in src/machine/*.c only
-# in am_bus.c. That accessor had ZERO src/ callers before this release (its
-# only callers were the tests/ suites); the bus tap is its ONE licensed
-# src/ caller. A participant TU reaching for the audio representation to
-# forward it outward - the §14.3 layer inversion ADR-0046 D2 rejects -
-# would call this accessor, and this check fails the moment it does.
-#
-# COMMENTS ARE STRIPPED and CALL SHAPE is matched, exactly as checks (3),
-# (4) and (5) do. am_chipset.c is EXCLUDED as the DEFINING TU (M-25, the
-# reason check (4) excludes am_memory.c and check (5) excludes
-# am_chipset.c): it holds the definition of am_chipset_audio_output, which
-# the call-shape grep matches. am_chipset.c cannot leak the sample outward
-# anyway - checks (2)/(3) forbid it any am_bus_* or timed edge, and the
-# sink field is bus-private. The DIRECTORY is swept (like checks (4)/(5)),
-# so a new machine-layer TU that reached the accessor is caught without
-# anyone remembering to add it to a list.
+# R0438 guarded the sink's one DATA SOURCE, the accessor
+# am_chipset_audio_output, called from am_bus.c alone. R0519 retires that
+# accessor for the new machine: the bus appends the stage's inputs to the
+# line record, Paula's output (am_paula.c) computes the sample, and the bus
+# hands it to the sink from Paula's ring. The greppable, load-bearing
+# predicates are now:
+#   - am_bus_deliver_samples( - the call site that hands samples to the
+#     sink - is called in src/machine/ from am_bus.c and am_machine.c alone
+#     ("only from", ADR-0067 D5: am_bus.c must call it; am_machine.c may,
+#     and today reaches it through am_bus_paula_sync at the step's end and
+#     the reset's end, so its own list is empty);
+#   - am_chipset_audio_inputs( - the bus's only read of audio state - is
+#     called from am_bus.c alone, inside enter_one_cck (the TAP append), and
+#     is defined in am_chipset.c;
+#   - am_chipset_audio_output( and am_chipset_audio_filter( are neither
+#     defined nor called anywhere in src/machine/.
+# COMMENTS ARE STRIPPED and CALL SHAPE is matched, as checks (3)-(5) do;
+# definition lines are excluded by their return type. A TU that fails to
+# strip FAILS the check rather than being skipped (R0387).
 echo ""
-echo "=== Checking audio-sink boundary discipline (ADR-0046 D6 / C7) ==="
+echo "=== Checking audio-sink boundary discipline (ADR-0046 D6 / C7, as retargeted by ADR-0067 D5) ==="
+dsamp_tus=""; inputs_tus=""; old_audio_tus=""
 for tu in src/machine/*.c; do
-    case "$tu" in
-        src/machine/am_bus.c) continue ;;      # the one licensed caller - ADR-0046 D2
-        src/machine/am_chipset.c) continue ;;  # the DEFINING TU - M-25 (see check (5))
-    esac
     code=$("$STRIP_CC" -fpreprocessed -dD -E "$tu" 2>/dev/null)
     if [ -z "$code" ]; then
-        echo "  [FAIL] could not strip comments from $tu with"
-        echo "         '$STRIP_CC -fpreprocessed -dD -E' - the check cannot run, and"
-        echo "         is reported as failed rather than silently skipped"
-        FAIL=1
-        CHECK6_FAIL=1
-        continue
+        echo "  [FAIL] could not strip comments from $tu - reported as failed, not skipped"
+        FAIL=1; CHECK6_FAIL=1; continue
     fi
-    if printf '%s\n' "$code" \
-            | grep -nE 'am_chipset_audio_output[[:space:]]*\('; then
-        echo "  [FAIL] $tu calls am_chipset_audio_output (see matches above) - the"
-        echo "         audio representation is mixed and handed to the HAL audio sink"
-        echo "         from am_bus.c ALONE (ADR-0046 D2). A participant reaching the"
-        echo "         representation to forward it outward is the §14.3 inversion the"
-        echo "         boundary rejects; it does not simply appear"
-        FAIL=1
-        CHECK6_FAIL=1
-    fi
+    b=$(basename "$tu")
+    printf '%s\n' "$code" | grep -vE '^void am_bus_deliver_samples' | grep -qE '(^|[^a-zA-Z_])am_bus_deliver_samples[[:space:]]*\(' && dsamp_tus="$dsamp_tus $b"
+    printf '%s\n' "$code" | grep -vE '^am_status_t am_chipset_audio_inputs' | grep -qE '(^|[^a-zA-Z_])am_chipset_audio_inputs[[:space:]]*\(' && inputs_tus="$inputs_tus $b"
+    printf '%s\n' "$code" | grep -qE '(^|[^a-zA-Z_])am_chipset_audio_(output|filter)[[:space:]]*\(' && old_audio_tus="$old_audio_tus $b"
 done
-# Confirm the ONE licensed caller actually calls it: a check that passes
-# because the accessor is called NOWHERE (a refactor that removed the bus
-# tap) would be a silent regression of the boundary itself. Reported on
-# check (6)'s own result, like checks (4) and (5).
-if [ "$CHECK6_FAIL" -eq 0 ]; then
-    bus_code=$("$STRIP_CC" -fpreprocessed -dD -E src/machine/am_bus.c 2>/dev/null)
-    if [ -z "$bus_code" ]; then
-        echo "  [FAIL] could not strip comments from src/machine/am_bus.c to confirm"
-        echo "         the licensed audio-sink caller is present"
-        FAIL=1
-    elif printf '%s\n' "$bus_code" \
-            | grep -qE 'am_chipset_audio_output[[:space:]]*\('; then
-        echo "  [PASS] am_chipset_audio_output is called in src/machine/ from am_bus.c"
-        echo "         and NOWHERE ELSE - the audio sink's single licensed data"
-        echo "         source, the greppable form of the §14.3 outward-edge guard"
-        echo "         (a function-pointer sink call is not greppable; its one"
-        echo "         data source is - ADR-0046 C7)"
-    else
-        echo "  [FAIL] am_bus.c does NOT call am_chipset_audio_output - the audio"
-        echo "         sink's licensed data source has vanished, so the boundary the"
-        echo "         hook implements is gone. This check guards the edge EXISTS as"
-        echo "         much as that it does not leak (ADR-0046 D2)"
-        FAIL=1
-    fi
+inputs_fns=$(c5_fn src/machine/am_bus.c '(^|[^a-zA-Z_])am_chipset_audio_inputs[[:space:]]*\(')
+inputs_def=$("$STRIP_CC" -fpreprocessed -dD -E src/machine/am_chipset.c 2>/dev/null | grep -cE '^am_status_t am_chipset_audio_inputs[[:space:]]*\(')
+if [ "$CHECK6_FAIL" -eq 0 ] && { [ "$dsamp_tus" = " am_bus.c am_machine.c" ] || [ "$dsamp_tus" = " am_bus.c" ]; } && [ "$inputs_tus" = " am_bus.c" ] \
+   && [ "$inputs_fns" = "enter_one_cck " ] && [ "$inputs_def" -eq 1 ] && [ -z "$old_audio_tus" ]; then
+    echo "  [PASS] am_bus_deliver_samples is called in src/machine/ from am_bus.c and"
+    echo "         am_machine.c alone, am_chipset_audio_inputs from am_bus.c's"
+    echo "         enter_one_cck alone (defined in am_chipset.c), and the retired"
+    echo "         am_chipset_audio_output / am_chipset_audio_filter nowhere - the audio"
+    echo "         sink's licensed path (ADR-0046 C7, retargeted by ADR-0067 D5)"
+else
+    echo "  [FAIL] audio-sink boundary: deliver_samples callers [$dsamp_tus] (want am_bus.c,"
+    echo "         optionally am_machine.c), audio_inputs callers [$inputs_tus] in [$inputs_fns]"
+    echo "         (want am_bus.c, enter_one_cck), definitions in am_chipset.c [$inputs_def]"
+    echo "         (want 1), retired accessor/filter in [$old_audio_tus] (want none)"
+    FAIL=1
 fi
 
 # ---------------------------------------------------------------------
-# CHECK (8) - THE OUTPUT STAGE'S ONE MUTATOR (R0498, ADR-0045 A1).
+# CHECK (8) - THE OUTPUT STAGE'S ONE MUTATOR (R0498, ADR-0045 A1),
+#     RETARGETED by R0519 (ADR-0067 D5).
 #
 # NUMBERED (8) AND NOT (7), and the variable is CHECK8_FAIL, because (7)
 # and CHECK7_FAIL are the ADR-0024 A1.2.2 interrupt-acknowledge guard's
-# below. The first draft of this check reused both: a mutation test showed
-# the interrupt-acknowledge section then printing its header and NOTHING
-# else - no PASS, no FAIL - because its own gate had already been set. A
-# guard that silences another guard is worse than no guard (blind Gate 2
-# attempt 3, C-4).
+# below (blind Gate 2 of A1, attempt 3, C-4: a guard that silences another
+# guard is worse than no guard).
 #
-# check (6) guards the PURE accessor's single call site. A1 added a
-# MUTATING sibling, am_chipset_audio_filter, whose correctness depends on
-# being called exactly once per output-stage cadence tick, in order: a
-# second caller anywhere in src/machine would advance the filter twice
-# for one colour clock and the machine's audio output would no longer be
-# a function of its own history. The accessor's guard exists for a
-# leak; this one exists for a DOUBLE STEP, and the greppable predicate is
-# the same shape.
-#
-# am_chipset.c is excluded as the defining TU, for check (6)'s own reason.
+# R0498 guarded a DOUBLE STEP: the filter advanced from one site, once per
+# cadence clock. Since R0519 the filter, its state and the stage's
+# arithmetic live in am_paula.c, and the cadence in the bus's TAP append.
+# The predicates:
+#   (a) the stage's arithmetic (pa_stage_output) and the filter (pa_filter)
+#       are each called EXACTLY ONCE in am_paula.c, inside am_paula_process
+#       (once per TAP) - COUNTING CALLS, NOT LINES (attempt 3, M-1);
+#   (b) within src/machine/*.c and include/aminds/*.h, the filter state
+#       aud_flt_* appears in CODE only in am_paula.c and am_paula.h;
+#   (c) the TAP append sits in enter_one_cck AFTER the chipset tick, the
+#       drive and the hpos-0 delivery (samples, then rows), under
+#       cck % AM_CHIPSET_AUD_OUTPUT_CADENCE_CCK == 0 - the Reference's tap
+#       point, read as the order of those lines in the function's body;
+#   (d) the test-only surface (am_paula_test_append, am_paula_test_shrink_ring)
+#       is called nowhere in src/ - it is defined in am_paula.c and reached
+#       from tests/ and releases/ only.
+# Same stripping discipline; a failed strip fails the check.
 echo ""
-echo "=== Checking audio output stage discipline (ADR-0045 A1) ==="
+echo "=== Checking audio output stage discipline (ADR-0045 A1, as retargeted by ADR-0067 D5) ==="
 CHECK8_FAIL=0
-for tu in src/machine/*.c; do
-    case "$tu" in
-        src/machine/am_bus.c) continue ;;      # the one licensed caller - A1.D1
-        src/machine/am_chipset.c) continue ;;  # the DEFINING TU
-    esac
-    tu_code=$("$STRIP_CC" -fpreprocessed -dD -E "$tu" 2>/dev/null)
-    # THE STRIP GUARD every other check carries (R0387: "a guard that
-    # silently degrades is worse than none"). Without it a TU that fails to
-    # strip is SKIPPED, and a second caller planted in that TU reports a
-    # PASS - reproduced by mutation at the blind Gate 2's fourth attempt,
-    # C-3, which is how this branch got here.
-    if [ -z "$tu_code" ]; then
-        echo "  [FAIL] could not strip comments from $tu with"
-        echo "         '$STRIP_CC -fpreprocessed -dD -E' - the check cannot run, and"
-        echo "         is reported as failed rather than silently skipped"
-        FAIL=1
-        CHECK8_FAIL=1
-        continue
-    fi
-    if printf '%s\n' "$tu_code" \
-            | grep -qE 'am_chipset_audio_filter[[:space:]]*\('; then
-        echo "  [FAIL] $tu calls am_chipset_audio_filter - the machine's audio"
-        echo "         output stage must be advanced from ONE site, am_bus.c's"
-        echo "         cadence, or it steps twice for one colour clock (ADR-0045 A1)"
-        FAIL=1
-        CHECK8_FAIL=1
-    fi
-done
-if [ "$CHECK8_FAIL" -eq 0 ]; then
-    bus_code=$("$STRIP_CC" -fpreprocessed -dD -E src/machine/am_bus.c 2>/dev/null)
-    # COUNT CALLS, NOT LINES: `grep -c` counts matching lines, so two calls
-    # on one line - the exact double step this check exists for - would
-    # have passed it (attempt 3, M-1).
-    n_filter=$(printf '%s\n' "$bus_code" \
-            | grep -oE 'am_chipset_audio_filter[[:space:]]*\(' | wc -l)
-    if [ "$n_filter" -eq 1 ]; then
-        echo "  [PASS] am_chipset_audio_filter is called from am_bus.c EXACTLY ONCE"
-        echo "         and from nowhere else in src/machine/ - the output stage"
-        echo "         advances once per cadence tick (ADR-0045 A1, R0498)"
+pa_code=$("$STRIP_CC" -fpreprocessed -dD -E src/machine/am_paula.c 2>/dev/null | grep -v '^# [0-9]')
+bus_code=$("$STRIP_CC" -fpreprocessed -dD -E src/machine/am_bus.c 2>/dev/null | grep -v '^# [0-9]')
+if [ -z "$pa_code" ] || [ -z "$bus_code" ]; then
+    echo "  [FAIL] could not strip comments from am_paula.c or am_bus.c - reported as failed, not skipped"
+    FAIL=1; CHECK8_FAIL=1
+else
+    n_stage=$(printf '%s\n' "$pa_code" | grep -vE '^static void pa_stage_output' | grep -oE '(^|[^a-zA-Z_])pa_stage_output[[:space:]]*\(' | wc -l)
+    n_filt=$(printf '%s\n' "$pa_code" | grep -vE '^static void pa_filter' | grep -oE '(^|[^a-zA-Z_])pa_filter[[:space:]]*\(' | wc -l)
+    f_stage=$(c5_fn src/machine/am_paula.c '[^a-zA-Z_]pa_stage_output[[:space:]]*\(e')
+    f_filt=$(c5_fn src/machine/am_paula.c '[^a-zA-Z_]pa_filter[[:space:]]*\(p,')
+    if [ "$n_stage" -eq 1 ] && [ "$n_filt" -eq 1 ] && [ "$f_stage" = "am_paula_process " ] && [ "$f_filt" = "am_paula_process " ]; then
+        echo "  [PASS] (a) the stage's arithmetic and the filter are each called exactly once,"
+        echo "         inside am_paula_process (once per TAP)"
     else
-        echo "  [FAIL] am_bus.c does not call am_chipset_audio_filter exactly once -"
-        echo "         the machine's output stage is not advanced, or is advanced"
-        echo "         more than once per colour clock (ADR-0045 A1)"
-        FAIL=1
+        echo "  [FAIL] (a) pa_stage_output calls $n_stage in [$f_stage], pa_filter calls $n_filt in"
+        echo "         [$f_filt] (want 1 each, in am_paula_process) - a double step (ADR-0045 A1)"
+        FAIL=1; CHECK8_FAIL=1
+    fi
+    flt_tus=""
+    for f in src/machine/*.c include/aminds/*.h; do
+        c=$("$STRIP_CC" -fpreprocessed -dD -E "$f" 2>/dev/null)
+        if [ -z "$c" ]; then echo "  [FAIL] could not strip comments from $f"; FAIL=1; CHECK8_FAIL=1; continue; fi
+        printf '%s\n' "$c" | grep -v '^# [0-9]' | grep -qE 'aud_flt_' && flt_tus="$flt_tus $(basename "$f")"
+    done
+    if [ "$flt_tus" = " am_paula.h am_paula.c" ] || [ "$flt_tus" = " am_paula.c am_paula.h" ]; then
+        echo "  [PASS] (b) the filter state aud_flt_* appears in code only in am_paula.c and am_paula.h"
+    else
+        echo "  [FAIL] (b) aud_flt_* appears in code in [$flt_tus] (want am_paula.c am_paula.h only)"
+        FAIL=1; CHECK8_FAIL=1
+    fi
+    order=$(printf '%s\n' "$bus_code" | sed -n '/^static am_status_t enter_one_cck(/,/^}/p' \
+        | grep -noE 'am_chipset_tick\(|am_drive_word_boundary\(|am_bus_deliver_samples\(|am_bus_deliver_rows\(|AM_CHIPSET_AUD_OUTPUT_CADENCE_CCK\) == 0u|am_chipset_audio_inputs\(|am_pa_record_append\(' \
+        | sed -E 's/^[0-9]+://' | tr '\n' ' ')
+    want='am_chipset_tick( am_drive_word_boundary( am_bus_deliver_samples( am_bus_deliver_rows( AM_CHIPSET_AUD_OUTPUT_CADENCE_CCK) == 0u am_chipset_audio_inputs( am_pa_record_append( '
+    if [ "$order" = "$want" ]; then
+        echo "  [PASS] (c) the TAP append sits in enter_one_cck after the chipset tick, the"
+        echo "         drive and the hpos-0 delivery (samples, then rows), under the cadence"
+    else
+        echo "  [FAIL] (c) enter_one_cck's order is [$order]"
+        echo "         want [$want]"
+        FAIL=1; CHECK8_FAIL=1
+    fi
+    test_tus=""
+    for f in $(find src -name '*.c'); do
+        c=$("$STRIP_CC" -fpreprocessed -dD -E "$f" 2>/dev/null)
+        [ -z "$c" ] && continue   # not every src/ file preprocesses standalone; the src/machine ones are covered above
+        printf '%s\n' "$c" | grep -v '^# [0-9]' | grep -vE '^am_status_t am_paula_test_' \
+            | grep -qE '(^|[^a-zA-Z_])am_paula_test_(append|shrink_ring)[[:space:]]*\(' && test_tus="$test_tus $f"
+    done
+    if [ -z "$test_tus" ]; then
+        echo "  [PASS] (d) the test-only surface am_paula_test_* is called nowhere in src/"
+    else
+        echo "  [FAIL] (d) am_paula_test_* is called in [$test_tus] - a test-only entry in the model"
+        FAIL=1; CHECK8_FAIL=1
     fi
 fi
 

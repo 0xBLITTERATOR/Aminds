@@ -73,6 +73,16 @@ extern "C" {
  * network does it too). Passed by value
  * (R2). The sink consumes or copies the sample within the call; nothing
  * is borrowed.
+ *
+ * R0519 (ADR-0067 D3): WHEN IT IS CALLED. The new machine's sample is
+ * computed by Paula's output process from the tap's recorded inputs and
+ * delivered by the bus, in tap order, at the end of every step (so every
+ * tap's sample arrives by the end of the step that executed the tap, as in
+ * the Reference), at each line close, at the end of a machine reset and at
+ * the sink's attach and detach. A driver that does not step
+ * (am_bus_elapse, am_bus_cpu_cycle, am_bus_settle) receives samples at line
+ * closes. on_sample must not call am_bus_audio_attach, am_bus_audio_detach
+ * or am_machine_reset: such a call returns AM_ERROR_INVALID_ARGUMENT.
  */
 typedef void (*am_audio_sample_fn)(void *ctx, int16_t left, int16_t right);
 

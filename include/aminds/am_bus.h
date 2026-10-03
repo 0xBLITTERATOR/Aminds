@@ -625,16 +625,31 @@ typedef struct am_bus {
     unsigned den_closed_cap, den_closed_head, den_closed_tail;
     uint8_t  den_closed_overflow;
     uint64_t den_rows_delivered;
+    /*
+     * R0519 (ADR-0067 D2, D3): Paula's output process, wired by
+     * am_bus_paula_start (NULL on a bench bus: no TAP, no sample); the
+     * sample ring's READ count (the bus owns it, Paula the slots - ADR-0066
+     * D3's split); and the delivering flag, set only inside
+     * am_bus_deliver_samples, so it is zero at every barrier. All three are
+     * outside the barrier hash and untouched by am_bus_reset and
+     * am_chipset_reset (ADR-0067 D2, extending ADR-0066 D1's by-name list).
+     */
+    struct am_paula *paula;
+    uint64_t paula_ring_r;
+    uint8_t  paula_delivering;
 } am_bus_t;
 
-/* R0518: a closed record as the barriers see it */
+/* R0518: a closed record as the barriers see it. R0519 (ADR-0067 D4) adds
+ * Paula's digest, hashed after Denise's; the fields are ordered so the entry
+ * stays 32 bytes (the two flags after the stamps). */
 typedef struct am_den_closed {
     uint64_t serial;
     uint64_t digest;
-    uint8_t  reset_only;
-    uint8_t  reset_at_226;   /* a RESET_INSTR stamped 226: a row of zero periods, no on_frame */
+    uint64_t paula_digest;
     uint32_t frame;
     uint16_t vpos;
+    uint8_t  reset_only;
+    uint8_t  reset_at_226;   /* a RESET_INSTR stamped 226: a row of zero periods, no on_frame */
 } am_den_closed_t;
 
 /* R0518 (ADR-0066): wiring and the bus's duties */
@@ -657,6 +672,28 @@ void am_bus_den_machine_reset_end(am_bus_t *bus);     /* after am_timing_reset *
 void am_bus_deliver_rows(am_bus_t *bus);              /* every produced, undelivered row, serial order (ADR-0044 D2 as amended) */
 int  am_bus_den_closed_pop(am_bus_t *bus, am_den_closed_t *out);
 unsigned am_bus_den_closed_count(const am_bus_t *bus);
+
+/*
+ * R0519 (ADR-0067) - Paula's output, on a bus composed with Denise's process.
+ *
+ * am_bus_paula_start wires the process (after am_bus_den_start; refused on a
+ * bus without Denise's process, whose records Paula's entries ride in).
+ *
+ * am_bus_paula_sync: Paula processes every pending record and the open
+ * record's prefix, from her cursor, and the bus delivers each record's
+ * samples before the next is processed (ADR-0067 D3's alternation). Called at
+ * the end of every successful am_machine_step on the host schedule (D3 (ii)),
+ * at the end of am_machine_reset (iv), at the sink's attach and detach (iii),
+ * and at am_machine_line's boundary on the deferred schedule.
+ *
+ * am_bus_deliver_samples: every produced, undelivered sample, in order, to
+ * the attached sink's on_sample (released undelivered with no sink). Called
+ * from am_bus.c (the hpos-0 hook, before am_bus_deliver_rows; the wait) and
+ * am_machine.c alone (tests/check_bus_discipline.sh check (6)).
+ */
+am_status_t am_bus_paula_start(am_bus_t *bus, struct am_paula *paula);
+void am_bus_paula_sync(am_bus_t *bus);
+void am_bus_deliver_samples(am_bus_t *bus);
 
 /*
  * Initializes the bus and wires it to the machine's own clock and
@@ -872,6 +909,16 @@ am_status_t am_bus_display_detach(am_bus_t *bus);
  * filtered pair, whose bound is +-23,363 (the cascade's l1 gain, 1.42595)
  * rather than the mix's +-16,384; a full-scale step peaks at 18,588.
  * Attaching NULL is exactly am_bus_audio_detach.
+ *
+ * R0519 (ADR-0067 D3 (iii), amending ADR-0046 D2): the sample is computed by
+ * Paula's output process and the bus calls on_sample from its ring - at the
+ * hpos-0 hook, at the end of every step, at the end of a machine reset and
+ * here. Before the change this function (and detach) has Paula process
+ * every pending record and the open prefix and delivers them to the CURRENT
+ * sink, so the sink attached at a tap's clock is the one that receives it.
+ * Called from inside on_sample, attach and detach return
+ * AM_ERROR_INVALID_ARGUMENT and change nothing; with Paula's ring-overflow
+ * flag set they return AM_ERROR_CAPACITY and leave the sink unchanged.
  *
  * The ordinary caller is am_machine_attach_audio_sink (the E3 wiring site,
  * ADR-0015); the bus function exists so the field stays private to the bus

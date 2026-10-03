@@ -190,11 +190,13 @@ void kernel_main(uint64_t entry_exception_level);
  *
  * R0518 (ADR-0066, Gate 3, 2026-10-03) moved it to 1,484,184: the chipset loses Denise's block (9,320 -> 640, -8,680), am_bus_t gains the record state (64 -> 152, +88: the record pool pointer and count, the deferred schedule's pending index, count and switch), and am_machine_t gains am_denise_t (15,696), two line records (2 x 6,440) and the closed-line FIFO (4,096 x 32 = 131,072): +151,056, predicted from the field lists and confirmed by the compiler.
  *
+ * R0519 (ADR-0067, Gate 3, 2026-10-03) moved it to 1,485,952 (+1,768): the chipset loses the audio output filter state (640 -> 560, -80), am_bus_t gains Paula's pointer, the ring's read count and the delivering flag (152 -> 176, +24), each line record gains Paula's list and digest (6,440 -> 6,680, 2 x +240), am_den_closed_t gains Paula's digest at an unchanged 32 bytes (its fields reordered), and am_machine_t gains am_paula_t (312) and the persistent reset-only digest list (128 x 8 + its count, 1,032 with padding): predicted from the field lists and confirmed by the compiler; the disk-block offsets below did not move (the filter state was the struct's last member).
+ *
  * The bound that actually matters is the second one: whatever the
  * struct's size, it must not fit the reserved stack, or ADR-0016 C10's
  * rule would be advice rather than arithmetic.
  */
-_Static_assert(sizeof(am_machine_t) == 1484184u,
+_Static_assert(sizeof(am_machine_t) == 1485952u,
                "am_machine_t changed size: update the figure in this comment "
                "and in mmu.h, both of which state it (R0398/F-3)");
 
@@ -3124,8 +3126,13 @@ void kernel_main(uint64_t entry_exception_level)
 
                 do {
                     /* Refill the ring while it has room (each 64-CCK
-                     * elapse crosses one cck%64 tap == one stereo sample). */
-                    while (am_audio_rpi4_ring_free(&g_audio) >= 2u) {
+                     * elapse crosses one cck%64 tap == one stereo sample).
+                     * R0519 (ADR-0067 R-PA2): am_bus_elapse does not step,
+                     * so the samples arrive at line closes, up to four at
+                     * once (one record's TAPs) - refill only while four or
+                     * more pairs are free, so a close never overruns the
+                     * ring this stage paces against. */
+                    while (am_audio_rpi4_ring_free(&g_audio) >= 4u) {
                         (void)am_bus_elapse(&g_machine.bus, 64u,
                                             &g_machine.memory);
                     }

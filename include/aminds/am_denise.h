@@ -10,6 +10,7 @@
 #include <stddef.h>
 #include "aminds/am_status.h"
 #include "aminds/am_chipset.h"   /* am_display_line_t, the register selects */
+#include "aminds/am_paula.h"     /* R0519: am_pa_entry_t, Paula's list in the record */
 
 #define AM_DEN_PERIODS   912u
 #define AM_DEN_REG_CAP   256u    /* 227 slot-bound + 29 headroom (ADR-0066 D1, R-DN1) */
@@ -48,8 +49,14 @@ typedef struct am_den_record {
     int16_t  replayed_hpos;   /* -1: nothing replayed; else the last clock replayed (test continuation) */
     uint16_t replayed_n;      /* entries consumed so far                          */
     uint64_t digest;          /* FNV-1a over the entries by named field, at close  */
+    uint64_t pa_digest;       /* R0519 (ADR-0067 D4): Paula's list, finalised by the bus at every close */
     am_den_entry_t e[AM_DEN_ENTRY_CAP];
     uint16_t words[AM_DEN_WORDS_CAP][6];
+    /* R0519 (ADR-0067 D2): Paula's entry list, a second list in the same
+     * record - TAP at every cadence clock, RESET at the machine's two calls
+     * of am_chipset_reset; cleared by am_den_record_open */
+    uint16_t pa_n;
+    am_pa_entry_t pa[AM_PA_ENTRY_CAP];
 } am_den_record_t;
 
 typedef struct am_den_row {

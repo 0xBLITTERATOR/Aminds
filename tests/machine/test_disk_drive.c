@@ -1350,7 +1350,7 @@ static void group_e_determinism(void)
           "*** the two drives stay byte-identical through a whole write "
           "transfer and its decode - 78,400 colour clocks compared every word "
           "period, with no host time and no randomness anywhere in the path");
-    CHECK(am_chipset_state_equal(&a->chipset, &b->chipset),
+    CHECK((am_chipset_state_equal(&a->chipset, &b->chipset) && am_paula_state_equal(&a->paula, &b->paula) /* R0519 (ADR-0067 R-PA2) */),
           "and so do the two chipsets");
     CHECK(memcmp(g_medium.bytes, g_medium_b.bytes, sizeof(g_medium.bytes)) == 0
               && g_medium.generation == g_medium_b.generation,
@@ -1402,19 +1402,19 @@ static void group_f_structure(void)
     printf("(f) structure: the sizes, and the one-way arrows read in the "
            "source text\n");
 
-    CHECK(sizeof(am_machine_t) == 1484184u,
-          "*** sizeof(am_machine_t) is 1,484,184 - the compiler's figure, "
+    CHECK(sizeof(am_machine_t) == 1485952u,
+          "*** sizeof(am_machine_t) is 1,485,952 - the compiler's figure, "
           "measured at each Gate 3 and asserted, never predicted: 1,320,200 "
           "before R0462, plus the 12,840-byte am_drive_t (D1.5's own argument "
           "for keeping the 880 KiB medium OUTSIDE the struct) = 1,333,048, "
           "plus R0498's 80 bytes of audio-output-filter state (ADR-0045 A1: "
           "2 sides x 2 biquads x 4 int32, plus 2 sides x 2 int32 for the real "
           "pole). The Pi 4 image's own assertions in src/hal/rpi4/main.c and "
-          "mmu.h are owed to the integration step. R0518 (ADR-0066, Gate 3, 2026-10-03) moved it to 1,484,184: the chipset loses Denise's block (9,320 -> 640, -8,680), am_bus_t gains the record state (64 -> 152, +88: the record pool pointer and count, the deferred schedule's pending index, count and switch), and am_machine_t gains am_denise_t (15,696), two line records (2 x 6,440) and the closed-line FIFO (4,096 x 32 = 131,072): +151,056, predicted from the field lists and confirmed by the compiler");
+          "mmu.h are owed to the integration step. R0518 (ADR-0066, Gate 3, 2026-10-03) moved it to 1,484,184: the chipset loses Denise's block (9,320 -> 640, -8,680), am_bus_t gains the record state (64 -> 152, +88: the record pool pointer and count, the deferred schedule's pending index, count and switch), and am_machine_t gains am_denise_t (15,696), two line records (2 x 6,440) and the closed-line FIFO (4,096 x 32 = 131,072): +151,056, predicted from the field lists and confirmed by the compiler. R0519 (ADR-0067, Gate 3, 2026-10-03) moved it to 1,485,952 (+1,768): the chipset loses the audio output filter state (640 -> 560, -80), am_bus_t gains Paula's pointer, the ring's read count and the delivering flag (152 -> 176, +24), each line record gains Paula's list and digest (6,440 -> 6,680, 2 x +240), am_den_closed_t gains Paula's digest at an unchanged 32 bytes (its fields reordered), and am_machine_t gains am_paula_t (312) and the persistent reset-only digest list (128 x 8 + its count, 1,032 with padding): predicted from the field lists and confirmed by the compiler");
     CHECK(sizeof(am_drive_t) == 12840u && sizeof(am_disk_medium_t) == 901124u,
           "am_drive_t is 12,840 bytes (the NTSC track buffer is 12,784 of "
           "them) and am_disk_medium_t is 901,124");
-    CHECK(sizeof(am_drive_t) == 12840u && sizeof(am_machine_t) == 1484184u,   /* R0518: was 1,333,128 */
+    CHECK(sizeof(am_drive_t) == 12840u && sizeof(am_machine_t) == 1485952u,   /* R0519: was 1,484,184 (R0518: was 1,333,128) */
           "*** R0467 RE-MEASURED BOTH AT ITS OWN GATE 3 (ADR-0054 D5: the "
           "compiler's figure, never predicted) and they did NOT move - which is "
           "a result, not an omission. (R0498 re-measured them again in 2026-09-24: "

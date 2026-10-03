@@ -1972,6 +1972,7 @@ void am_den_record_open(am_den_record_t *rec, uint64_t serial, uint32_t frame, u
     rec->serial = serial; rec->frame = frame; rec->vpos = vpos; rec->first_hpos = first_hpos;
     rec->closed = 0u; rec->reset_only = 0u; rec->n = 0u; rec->n_reg = 0u; rec->n_land = 0u; rec->n_words = 0u;
     rec->replayed_hpos = -1; rec->replayed_n = 0u; rec->digest = 0u;
+    rec->pa_n = 0u; rec->pa_digest = 0u;   /* R0519 (ADR-0067 D2): Paula's list, cleared at open */
 }
 
 am_status_t am_den_record_append(am_den_record_t *rec, uint8_t hpos, uint8_t phase, uint8_t kind, uint8_t select, uint16_t value, const uint16_t *words6)

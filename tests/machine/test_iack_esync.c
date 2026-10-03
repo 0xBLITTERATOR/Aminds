@@ -699,6 +699,18 @@ static void test_7_level_validation(void)
  * a participant failure at a chosen CCK, strictly inside the wait. A
  * bench-only manipulation of a subsystem field, disclosed like
  * test_machine_timed_bus.c's Part C; the machine is discarded afterwards.
+ *
+ * R0519 (ADR-0067 D3, R-PA2) MOVES THE INSTANT, NOT THE MECHANISM. The
+ * sample is now computed by Paula's output process and delivered later:
+ * inside enter_one_cck only at a LINE CLOSE (post-tick hpos 0, after that
+ * clock's chipset tick and the drive, before the rows), carrying the line's
+ * taps not yet delivered. So the fault sink is attached DISARMED before the
+ * machine is driven to the boundary (an attach delivers what is pending to
+ * the sink being replaced, ADR-0067 D3 (iii), which would otherwise take the
+ * pending taps away), armed at the boundary, and fires at the first line
+ * close after it - the same "after a successful tick, the next tick fails"
+ * at a chosen CCK, now a multiple of 227 with a tap pending. The two
+ * boundaries are re-derived below for it; every assertion is unchanged.
  */
 typedef struct fault_ctx {
     am_machine_t *m;
@@ -720,6 +732,7 @@ static void fault_on_sample(void *ctx, int16_t left, int16_t right)
 }
 
 #define TAP_PERIOD_CCK 64u   /* ADR-0046 D2's K */
+#define LINE_CCK_PAL 227u    /* R0519: samples reach the sink inside a clock only at a line close */
 
 /* Seeds a machine to stand at `boundary` with mask 0, a sentinel in the
  * six stack bytes the frame would occupy, and the fault tap attached. */
@@ -731,16 +744,19 @@ static void setup_fault_machine(am_machine_t *m, uint64_t boundary,
     seed_move_to_sr(m, 0x2000u);
     (void)reset_dismissing_overlay(m);
     (void)am_machine_step(m);
-    (void)am_bus_elapse(&m->bus, (uint32_t)(boundary - m->timing.cck), &m->memory);
-    seed_word(m, INITIAL_SSP - 6u, 0xA5A5u);
-    seed_word(m, INITIAL_SSP - 4u, 0xA5A5u);
-    seed_word(m, INITIAL_SSP - 2u, 0xA5A5u);
+    /* R0519: attached DISARMED before the drive, so the taps between the
+     * last line close and the boundary stay pending for the armed sink */
     fault->m = m;
-    fault->armed = 1;
+    fault->armed = 0;
     fault->fired_cck = 0u;
     sink->on_sample = fault_on_sample;
     sink->ctx = fault;
     (void)am_bus_audio_attach(&m->bus, sink);
+    (void)am_bus_elapse(&m->bus, (uint32_t)(boundary - m->timing.cck), &m->memory);
+    seed_word(m, INITIAL_SSP - 6u, 0xA5A5u);
+    seed_word(m, INITIAL_SSP - 4u, 0xA5A5u);
+    seed_word(m, INITIAL_SSP - 2u, 0xA5A5u);
+    fault->armed = 1;
     (void)am_bus_trace_attach(&m->bus, tr, g_rec, 64u);
     m->bus.cpu_word_cycles = 0u;
 }
@@ -760,22 +776,29 @@ static int stack_untouched(am_machine_t *m)
 static void test_8_a_participant_failure_during_the_e_wait(void)
 {
     /* A boundary at cck 61: E phase 1, dur 9, anchor 70 - and the tap at
-     * 64 lies strictly inside (61, 70). All three derived below. */
-    const uint64_t boundary = 61u;
+     * 64 lies strictly inside (61, 70). All three derived below.
+     * R0519: the injection instant is the first LINE CLOSE after the
+     * boundary, with a tap pending: a boundary at cck 221 - E phase 1, dur 9,
+     * anchor 230 - puts the close at 227 strictly inside (221, 230) with its
+     * failing clock 228 still short of the anchor, and line 0's taps at 64,
+     * 128 and 192 pending since the drive. */
+    const uint64_t boundary = 221u;
     static am_cpu_t cpu_before;
     am_machine_t *m = &g_m;
     am_bus_trace_t tr;
     am_audio_sink_t sink;
     fault_ctx_t fault;
     uint64_t dur = iack_cost_at(boundary);
-    uint64_t tap = ((boundary / TAP_PERIOD_CCK) + 1u) * TAP_PERIOD_CCK;
+    uint64_t tap = ((boundary / LINE_CCK_PAL) + 1u) * LINE_CCK_PAL;   /* R0519: the delivering close */
     am_status_t status;
     int taken = 7;
 
     printf("test_8_a_participant_failure_during_the_e_wait\n");
-    CHECK(boundary < tap && tap < boundary + dur,
-          "premise: the tap CCK (the first multiple of 64 after the boundary) lies "
-          "strictly inside the acknowledge's E wait");
+    CHECK(boundary < tap && tap + 1u < boundary + dur
+              && (tap - LINE_CCK_PAL) / TAP_PERIOD_CCK < boundary / TAP_PERIOD_CCK,
+          "premise (R0519): the delivering line close (the first multiple of 227 after "
+          "the boundary) lies strictly inside the acknowledge's E wait, its failing "
+          "clock still short of the anchor, with a tap of that line pending");
 
     /* (a) The CPU primitive, called directly. */
     setup_fault_machine(m, boundary, &fault, &sink, &tr);
@@ -841,8 +864,12 @@ static void test_9_a_vector_read_failure_after_the_acknowledge(void)
 {
     /* A boundary at cck 311: E phase 1, dur 9, anchor 320 = 5 x 64 - the
      * tap fires AT the anchor, after its tick, so the acknowledge
-     * completes and the next colour clock - the vector read's - fails. */
-    const uint64_t boundary = 311u;
+     * completes and the next colour clock - the vector read's - fails.
+     * R0519: the injection instant is a LINE CLOSE; the first close that is
+     * also an E anchor is 1135 = 5 x 227 = 227 x 5, reached from a boundary
+     * at 1126 (E phase 1, dur 9), with line 4's taps at 960, 1024 and 1088
+     * pending since the drive. */
+    const uint64_t boundary = 1126u;
     static am_cpu_t cpu_before;
     am_machine_t *m = &g_m;
     am_bus_trace_t tr;
@@ -853,8 +880,10 @@ static void test_9_a_vector_read_failure_after_the_acknowledge(void)
     int taken = 7;
 
     printf("test_9_a_vector_read_failure_after_the_acknowledge\n");
-    CHECK((boundary + dur) % TAP_PERIOD_CCK == 0u,
-          "premise: the acknowledge's anchor is a tap CCK");
+    CHECK((boundary + dur) % LINE_CCK_PAL == 0u
+              && (boundary + dur - LINE_CCK_PAL) / TAP_PERIOD_CCK < boundary / TAP_PERIOD_CCK,
+          "premise (R0519): the acknowledge's anchor is a line close with a tap of "
+          "that line pending - the delivery instant inside enter_one_cck");
 
     setup_fault_machine(m, boundary, &fault, &sink, &tr);
     memcpy(&cpu_before, &m->cpu, sizeof(cpu_before));

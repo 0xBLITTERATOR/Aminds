@@ -150,6 +150,18 @@ am_status_t am_machine_init_with_profile(am_machine_t *machine,
     if (status != AM_OK) {
         return status;
     }
+    /* R0519 (ADR-0067): Paula's output process, on the bus composed with
+     * Denise's (her entries ride in the same records); the reset-only digest
+     * list starts empty */
+    status = am_paula_init(&machine->paula);
+    if (status != AM_OK) {
+        return status;
+    }
+    status = am_bus_paula_start(&machine->bus, &machine->paula);
+    if (status != AM_OK) {
+        return status;
+    }
+    machine->n_reset_digests = 0u;
     machine->profile = profile;
     machine->initialized = 1;
     return AM_OK;
@@ -164,6 +176,11 @@ am_status_t am_machine_reset(am_machine_t *machine)
     }
     if (!machine->initialized) {
         return AM_ERROR_NOT_INITIALIZED;
+    }
+    /* R0519 (ADR-0067 D3): never from inside on_sample - a sample would be
+     * delivered twice or skipped. A reset from on_frame is admitted. */
+    if (machine->bus.paula_delivering) {
+        return AM_ERROR_INVALID_ARGUMENT;
     }
 
     /*
@@ -227,12 +244,62 @@ am_status_t am_machine_reset(am_machine_t *machine)
      * minus the 8 CCK the four vector fetches already spent, is a
      * 12-CCK remainder. Reset ends at cck == 20.
      */
-    return am_bus_instruction_boundary(&machine->bus,
-                                       (uint16_t)AM_MACHINE_RESET_SEQUENCE_CLOCKS,
-                                       &machine->memory);
+    status = am_bus_instruction_boundary(&machine->bus,
+                                         (uint16_t)AM_MACHINE_RESET_SEQUENCE_CLOCKS,
+                                         &machine->memory);
+    if (status != AM_OK) {
+        return status;
+    }
+    /*
+     * R0519 (ADR-0067 D3 (iv)) - every pending record (the reset-closed one
+     * included) and the open prefix, processed and delivered, on both
+     * schedules; then the two capacity flags (the reset appends, the ring).
+     */
+    am_bus_paula_sync(&machine->bus);
+    if (machine->paula.ring_overflow || machine->chipset.den_record_overflow) {
+        return AM_ERROR_CAPACITY;
+    }
+    return AM_OK;
+}
+
+static am_status_t machine_step(am_machine_t *machine);
+
+/*
+ * R0519 (ADR-0067 D3 (ii)) - THE END OF EVERY SUCCESSFUL STEP, on the host
+ * schedule: Paula processes the open record's entries appended so far and the
+ * bus delivers them, so every tap's sample reaches the sink by the end of the
+ * step that executed the tap - the Reference's timing, which the exporter's
+ * field partition (refexport.c) and the board's per-field audio controller
+ * (ADR-0056 A3.5) both rest on. The always-paid cost is the three compares of
+ * machine_paula_idle. A failed step returns before this (its samples wait for
+ * the next delivery point). The deferred schedule skips it (am_machine_line's
+ * boundary processes). The two capacity flags are returned here too: the
+ * RESET instruction's appends (ADR-0067 D2) and Paula's ring.
+ */
+static int machine_paula_idle(const am_machine_t *m)
+{
+    return m->paula.cursor.serial == m->bus.den_serial
+        && m->paula.cursor.entry == m->bus.den_recs[m->bus.den_open].pa_n
+        && m->paula.samples_produced == m->bus.paula_ring_r;
 }
 
 am_status_t am_machine_step(am_machine_t *machine)
+{
+    am_status_t status = machine_step(machine);
+
+    if (status != AM_OK) {
+        return status;
+    }
+    if (!machine->bus.den_defer && !machine_paula_idle(machine)) {
+        am_bus_paula_sync(&machine->bus);
+    }
+    if (machine->paula.ring_overflow || machine->chipset.den_record_overflow) {
+        return AM_ERROR_CAPACITY;
+    }
+    return AM_OK;
+}
+
+static am_status_t machine_step(am_machine_t *machine)
 {
     am_status_t status;
     am_status_t settle_status;
@@ -849,8 +916,7 @@ am_status_t am_line_detach(am_machine_t *machine, am_line_t *line)
  * the 68000's registers, the chipset's and the drive's scalars. Fields are
  * hashed BY NAME, never as struct bytes, so no padding enters the hash.
  */
-static void line_barrier(am_machine_t *m, am_line_t *line, const am_den_closed_t *rec, uint16_t mask,
-                         const uint64_t *reset_digests, unsigned n_reset_digests)
+static void line_barrier(am_machine_t *m, am_line_t *line, const am_den_closed_t *rec, uint16_t mask)
 {
     uint64_t h = AM_LINE_FNV_INIT;
     const am_cpu_t *c = &m->cpu;
@@ -863,8 +929,10 @@ static void line_barrier(am_machine_t *m, am_line_t *line, const am_den_closed_t
 
 #define LH(x) h = am_line_fnv1a64(h, &(x), sizeof (x))
     LH(rec->serial);
-    for (i = 0u; i < n_reset_digests; i++) { LH(reset_digests[i]); }   /* reset-only records of lower serials (ADR-0066 D6) */
+    for (i = 0u; i < m->n_reset_digests; i++) { LH(m->reset_digests[i]); }   /* reset-only records of lower serials, Denise's
+                                                                             * then Paula's digest each (ADR-0066 D6, ADR-0067 D4) */
     LH(rec->digest);                                                    /* the record's digest, by named field          */
+    LH(rec->paula_digest);                                              /* R0519: Paula's list's digest (ADR-0067 D4)  */
     LH(mask);                                                           /* the post-filter collision mask (first barrier) */
     LH(line->stream_hash);
     LH(m->timing.cck); LH(m->timing.hpos); LH(m->timing.vpos); LH(m->timing.frame);
@@ -872,6 +940,7 @@ static void line_barrier(am_machine_t *m, am_line_t *line, const am_den_closed_t
     LH(cs->intena); LH(cs->intreq); LH(cs->dmacon); LH(cs->cop_pc); LH(blt_busy); LH(cs->clxdat);
     LH(drive_scalars);
 #undef LH
+    m->n_reset_digests = 0u;            /* hashed: the persistent list empties (ADR-0067 D4) */
     line->barrier_hash = h;
     line->stream_hash = AM_LINE_FNV_INIT;
     line->barriers++;
@@ -883,9 +952,9 @@ static void line_barrier(am_machine_t *m, am_line_t *line, const am_den_closed_t
 
 am_status_t am_machine_line(am_machine_t *machine, am_line_t *line)
 {
-    uint64_t start_serial, s_first = 0u, reset_digests[64];
+    uint64_t start_serial, s_first = 0u;
     uint32_t steps = 0u;
-    unsigned q, k = 0u, n_reset = 0u, n_fifo;
+    unsigned q, k = 0u, n_fifo;
     uint16_t mask = 0u;
     int first = 1;
     am_den_closed_t c;
@@ -907,6 +976,17 @@ am_status_t am_machine_line(am_machine_t *machine, am_line_t *line)
         steps++;
     } while (machine->bus.den_serial == start_serial);
     if (machine->bus.den_closed_overflow) {
+        return AM_ERROR_CAPACITY;
+    }
+    /* R0519 (ADR-0067 D3): on the deferred schedule Paula processes here,
+     * unconditionally (even when the boundary closes only a reset-only
+     * record) - every closed record, then the open prefix, each record's
+     * samples delivered before the next, and before any row the wait below
+     * delivers. On the host schedule the last step left nothing. */
+    if (machine->bus.den_defer) {
+        am_bus_paula_sync(&machine->bus);
+    }
+    if (machine->paula.ring_overflow) {
         return AM_ERROR_CAPACITY;
     }
     line->steps = steps;
@@ -935,15 +1015,24 @@ am_status_t am_machine_line(am_machine_t *machine, am_line_t *line)
     }
     am_bus_deliver_rows(&machine->bus);   /* the bus delivers at every barrier (D3) */
     /* One barrier per non-reset-only serial, in order; a reset-only record's
-     * digest enters the next barrier's hash (D6). At most one machine reset
-     * happens per step, so 64 pending digests cannot be exceeded. */
-    while (am_bus_den_closed_pop(&machine->bus, &c)) {
+     * two digests enter the next barrier's hash (ADR-0066 D6, ADR-0067 D4) -
+     * in the next call's first barrier when this call has none left. R0519
+     * (R-DN7): the list lives in am_machine_t and persists across calls (a
+     * digest popped after the call's last barrier was discarded), and a full
+     * list is AM_ERROR_CAPACITY with the record left in the FIFO (digests
+     * past 64 were dropped silently). */
+    while (am_bus_den_closed_count(&machine->bus) != 0u) {
+        const am_den_closed_t *head = &machine->bus.den_closed[machine->bus.den_closed_head];
+        if (head->reset_only && machine->n_reset_digests + 2u > AM_MACHINE_RESET_DIGESTS) {
+            return AM_ERROR_CAPACITY;
+        }
+        (void)am_bus_den_closed_pop(&machine->bus, &c);
         if (c.reset_only) {
-            if (n_reset < 64u) reset_digests[n_reset++] = c.digest;
+            machine->reset_digests[machine->n_reset_digests++] = c.digest;
+            machine->reset_digests[machine->n_reset_digests++] = c.paula_digest;
             continue;
         }
-        line_barrier(machine, line, &c, first ? mask : 0u, reset_digests, n_reset);
-        n_reset = 0u;
+        line_barrier(machine, line, &c, first ? mask : 0u);
         first = 0;
         line->lines_ended++;
     }

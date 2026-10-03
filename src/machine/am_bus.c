@@ -1,7 +1,9 @@
 #include "aminds/am_bus.h"
 #include "aminds/am_denise.h"
+#include "aminds/am_paula.h"          /* R0519 (ADR-0067) - Paula's output process */
 static void bus_den_close(am_bus_t *bus);
 static void bus_den_open(am_bus_t *bus, uint8_t first_hpos);
+static void bus_pa_through(am_bus_t *bus, uint64_t last, int deliver);
 #include "aminds/am_timing.h"
 #include "aminds/am_chipset.h"
 #include "aminds/am_display_sink.h"   /* R0436 (ADR-0044) - the display hook */
@@ -187,12 +189,20 @@ static am_status_t enter_one_cck(am_bus_t *bus, struct am_memory *storage)
      * presents.
      */
     if (bus->timing->hpos == 0u) {
+        /* R0519 (ADR-0067 D3): the closed record's samples first - Paula
+         * processed it at the close above - so a record's samples reach the
+         * sink before its row, as the Reference's taps preceded its line. */
+        am_bus_deliver_samples(bus);
         /* R0518 (ADR-0066 D3): the bus delivers Denise's rows - here, at the
          * Reference's own point - and on_frame at the beam's wrap. */
         am_bus_deliver_rows(bus);
     }
 
     /*
+     * [R0519: this block and the next describe the Reference's tap and are
+     * kept for the record. The accessor, the mix and the filter moved to
+     * am_paula.c (ADR-0067 D1); what remains here is the R0519 block below.]
+     *
      * R0438 (ADR-0046 D2) - THE AUDIO SINK TAP, the display hook's shape
      * for a mixed stereo sample. It is guarded by the same successful-tick
      * gate above (a faulting cycle already returned, C5) and fires when a
@@ -237,29 +247,45 @@ static am_status_t enter_one_cck(am_bus_t *bus, struct am_memory *storage)
      * bit-identical in machine state - which is now true of MORE of the
      * machine than before, not less.
      */
-    if ((bus->timing->cck % (uint64_t)AM_CHIPSET_AUD_OUTPUT_CADENCE_CCK) == 0u) {
-        am_chipset_audio_output_t out;
+    /*
+     * R0519 (ADR-0067 D2 (a), amending ADR-0046 D2) - THE TAP IS NOW AN
+     * APPEND. At the Reference's own point - after a successful chipset tick,
+     * the drive and the hpos-0 delivery - and under the same stateless
+     * predicate, the bus records the eight raw values the output stage reads
+     * (aud_outsample[x], aud_vol[x] unclamped) as a TAP entry of the open
+     * line record. Paula's output computes the sample from it with the
+     * Reference's arithmetic, moved (am_paula.c): the clamp, the side map,
+     * the mix and ADR-0045 A1's filter, which still runs whether or not a
+     * sink is attached. The bus delivers the sample from Paula's ring by the
+     * end of the step that executed this clock (ADR-0067 D3).
+     *
+     * am_chipset_audio_inputs is the bus's only read of audio state and is
+     * called from EXACTLY HERE (tests/check_bus_discipline.sh check (6)); as
+     * the Reference's tap did on a failed accessor, no TAP is appended if it
+     * fails (structurally unreachable on a composed machine). A full list
+     * raises the record-overflow flag and the clock fails - never a dropped
+     * entry (ADR-0066 R-DN1's rule, ADR-0067 D2).
+     */
+    if ((bus->timing->cck % (uint64_t)AM_CHIPSET_AUD_OUTPUT_CADENCE_CCK) == 0u
+            && bus->paula != NULL) {
+        int8_t outsample[4];
+        uint16_t vol[4];
 
-        if (am_chipset_audio_output(bus->chipset, &out) == AM_OK) {
-            int32_t left = 0;
-            int32_t right = 0;
-            int16_t fl = 0;
-            int16_t fr = 0;
-            unsigned x;
-
-            for (x = 0u; x < 4u; x++) {
-                if (out.side[x] == (uint8_t)AM_AUDIO_SIDE_LEFT) {
-                    left += (int32_t)out.sample[x];
-                } else {
-                    right += (int32_t)out.sample[x];
-                }
+        if (am_chipset_audio_inputs(bus->chipset, outsample, vol) == AM_OK) {
+            if (am_pa_record_append(&bus->den_recs[bus->den_open], (uint8_t)AM_PA_KIND_TAP,
+                                    (uint8_t)bus->timing->hpos, outsample, vol) != AM_OK) {
+                bus->chipset->den_record_overflow = 1u;
             }
-            if (am_chipset_audio_filter(bus->chipset, (int16_t)left,
-                                        (int16_t)right, &fl, &fr) == AM_OK
-                    && bus->audio != NULL && bus->audio->on_sample != NULL) {
-                bus->audio->on_sample(bus->audio->ctx, fl, fr);
+            if (bus->chipset->den_record_overflow) {
+                return AM_ERROR_CAPACITY;
             }
         }
+    }
+    /* R0519 (ADR-0067 D3): Paula's sticky ring-overflow flag, raised only by
+     * a close's processing, fails the clock of that close - after its TAP, so
+     * no entry is lost to the return. */
+    if (bus->timing->hpos == 0u && bus->paula != NULL && bus->paula->ring_overflow) {
+        return AM_ERROR_CAPACITY;
     }
     return AM_OK;
 }
@@ -859,6 +885,26 @@ am_status_t am_bus_display_detach(am_bus_t *bus)
  * is borrowed - nothing is copied - and NULL is accepted, making
  * am_bus_audio_attach(bus, NULL) identical to am_bus_audio_detach.
  */
+/*
+ * R0519 (ADR-0067 D3 (iii)): before the sink changes, Paula processes every
+ * pending record and the open prefix and the bus delivers them to the
+ * CURRENT sink - so the sink attached at a tap's clock is the one that
+ * receives it, as in the Reference. Refused from inside on_sample (no sample
+ * delivered twice or skipped); refused with the ring-overflow flag set.
+ */
+static am_status_t bus_audio_change(am_bus_t *bus, const struct am_audio_sink *sink)
+{
+    if (bus->paula_delivering) {
+        return AM_ERROR_INVALID_ARGUMENT;
+    }
+    am_bus_paula_sync(bus);
+    if (bus->paula != NULL && bus->paula->ring_overflow) {
+        return AM_ERROR_CAPACITY;
+    }
+    bus->audio = sink;
+    return AM_OK;
+}
+
 am_status_t am_bus_audio_attach(am_bus_t *bus,
                                 const struct am_audio_sink *sink)
 {
@@ -868,8 +914,7 @@ am_status_t am_bus_audio_attach(am_bus_t *bus,
     if (!bus->initialized) {
         return AM_ERROR_NOT_INITIALIZED;
     }
-    bus->audio = sink;
-    return AM_OK;
+    return bus_audio_change(bus, sink);
 }
 
 am_status_t am_bus_audio_detach(am_bus_t *bus)
@@ -880,8 +925,7 @@ am_status_t am_bus_audio_detach(am_bus_t *bus)
     if (!bus->initialized) {
         return AM_ERROR_NOT_INITIALIZED;
     }
-    bus->audio = NULL;
-    return AM_OK;
+    return bus_audio_change(bus, NULL);
 }
 
 /*
@@ -1117,6 +1161,7 @@ static void bus_den_closed_push(am_bus_t *bus, const am_den_record_t *rec)
     if (next == bus->den_closed_head) { bus->den_closed_overflow = 1u; return; }
     c = &bus->den_closed[bus->den_closed_tail];
     c->serial = rec->serial; c->digest = rec->digest; c->reset_only = rec->reset_only;
+    c->paula_digest = rec->pa_digest;   /* R0519 (ADR-0067 D4): finalised at the close */
     c->frame = rec->frame; c->vpos = rec->vpos;
     c->reset_at_226 = 0u;
     if (rec->n != 0u) {
@@ -1143,6 +1188,15 @@ static void bus_den_open(am_bus_t *bus, uint8_t first_hpos)
         bus->den_closed_overflow = 1u;
         return;
     }
+    if (bus->paula != NULL && bus->paula->cursor.serial + bus->den_n <= bus->den_serial + 1u) {
+        /* R0519 (ADR-0067 D3): the slot about to be reused holds serial
+         * den_serial + 1 - den_n, which Paula has not finished (her cursor is
+         * at or before it, after a ring overflow): never overwrite her
+         * unprocessed entries - the step fails */
+        bus->chipset->den_record_overflow = 1u;
+        bus->den_closed_overflow = 1u;
+        return;
+    }
     bus->den_open = next;
     rec = &bus->den_recs[bus->den_open];
     bus->den_serial++;
@@ -1150,19 +1204,29 @@ static void bus_den_open(am_bus_t *bus, uint8_t first_hpos)
     bus->chipset->den_rec = rec;
 }
 
-/* a closed record goes to Denise: at once on the host, queued when deferred */
+/* a closed record goes to Denise: at once on the host, queued when deferred.
+ * R0519 (ADR-0067 D3 (i)): on the host Paula also processes it at once - every
+ * entry not yet processed - and the bus delivers its samples at the next
+ * delivery point (the hpos-0 hook; the end of am_machine_reset). */
 static void bus_den_hand_over(am_bus_t *bus, am_den_record_t *rec)
 {
     bus_den_closed_push(bus, rec);
-    if (!bus->den_defer) { bus_den_process(bus, rec); return; }
+    if (!bus->den_defer) { bus_den_process(bus, rec); bus_pa_through(bus, rec->serial, 0); return; }
     if (bus->den_n_pending == 0u) bus->den_pending = bus->den_open;
     bus->den_n_pending++;
+}
+
+/* the record's close: Denise's digest and Paula's (ADR-0066 D6, ADR-0067 D4) */
+static void bus_rec_close(am_den_record_t *rec)
+{
+    am_den_record_close(rec);
+    am_pa_record_close(rec);
 }
 
 static void bus_den_close(am_bus_t *bus)
 {
     am_den_record_t *rec = &bus->den_recs[bus->den_open];
-    am_den_record_close(rec);
+    bus_rec_close(rec);
     bus_den_hand_over(bus, rec);   /* the host's schedule: replayed at the line's close */
 }
 
@@ -1185,6 +1249,9 @@ am_status_t am_bus_den_defer(am_bus_t *bus, struct am_den_record *pool, unsigned
     am_den_record_t open_copy;
     if (bus == NULL || bus->denise == NULL || pool == NULL || n_recs < 2u) return AM_ERROR_INVALID_ARGUMENT;
     if (bus->den_n_pending != 0u) return AM_ERROR_INVALID_ARGUMENT;
+    /* R0519 (ADR-0067 D3): Paula must have finished every closed record - only
+     * the open one moves, with her entries in it */
+    if (bus->paula != NULL && bus->paula->cursor.serial < bus->den_serial) return AM_ERROR_INVALID_ARGUMENT;
     open_copy = bus->den_recs[bus->den_open];      /* the open record moves into the pool, unchanged */
     bus->den_recs = pool; bus->den_n = n_recs; bus->den_open = 0u;
     pool[0] = open_copy;
@@ -1199,6 +1266,12 @@ void am_bus_den_wait(am_bus_t *bus, uint64_t upto)
     while (bus->den_n_pending != 0u) {
         am_den_record_t *rec = &bus->den_recs[bus->den_pending];
         if (rec->serial > upto) break;
+        /* R0519 (ADR-0067 D3, the deferred schedule): Paula processes, and the
+         * bus delivers, this record's samples before Denise's row; with the
+         * ring-overflow flag set no slot is freed (the next step or
+         * am_machine_line returns the flag) */
+        bus_pa_through(bus, rec->serial, 1);
+        if (bus->paula != NULL && bus->paula->ring_overflow) break;
         bus_den_process(bus, rec);
         bus->den_pending = (bus->den_pending + 1u) % bus->den_n;
         bus->den_n_pending--;
@@ -1215,10 +1288,22 @@ static void bus_den_append_reset(am_bus_t *bus, uint8_t kind)
     bus->den_last_reset_key = AM_DEN_KEY(rec->serial, bus->timing->hpos, AM_DEN_PHASE_CPU);
 }
 
+/* R0519 (ADR-0067 D2 (b)): Paula's RESET entry, at the machine's two calls of
+ * am_chipset_reset; a full list raises the overflow flag (never a drop) */
+static void bus_pa_append_reset(am_bus_t *bus)
+{
+    if (bus->paula == NULL) return;
+    if (am_pa_record_append(&bus->den_recs[bus->den_open], (uint8_t)AM_PA_KIND_RESET,
+                            (uint8_t)bus->timing->hpos, NULL, NULL) != AM_OK) {
+        bus->chipset->den_record_overflow = 1u;
+    }
+}
+
 void am_bus_den_reset_instr(am_bus_t *bus)
 {
     if (bus == NULL || bus->denise == NULL) return;
     bus_den_append_reset(bus, AM_DEN_KIND_RESET_INSTR);
+    bus_pa_append_reset(bus);
 }
 
 void am_bus_den_machine_reset_begin(am_bus_t *bus)
@@ -1228,9 +1313,11 @@ void am_bus_den_machine_reset_begin(am_bus_t *bus)
     rec = &bus->den_recs[bus->den_open];
     /* stamped BEFORE the timing rewinds (ADR-0066 D1 (c)) */
     bus_den_append_reset(bus, AM_DEN_KIND_RESET_MACHINE);
+    bus_pa_append_reset(bus);
     rec->reset_only = 1u;
-    am_den_record_close(rec);
-    bus_den_hand_over(bus, rec);   /* Denise finishes what precedes it, then the reset alone */
+    bus_rec_close(rec);            /* Paula's digest too: the reset-closed close (ADR-0067 D4) */
+    bus_den_hand_over(bus, rec);   /* Denise finishes what precedes it, then the reset alone;
+                                    * Paula processes its TAPs, then the RESET */
 }
 
 void am_bus_den_machine_reset_end(am_bus_t *bus)
@@ -1267,4 +1354,90 @@ unsigned am_bus_den_closed_count(const am_bus_t *bus)
 {
     if (bus == NULL) return 0u;
     return (bus->den_closed_tail + bus->den_closed_cap - bus->den_closed_head) % bus->den_closed_cap;
+}
+
+
+/* ------------------------------------------------------------------------
+ * R0519 (ADR-0067): the bus's duties towards Paula's output process.
+ * ------------------------------------------------------------------------ */
+
+am_status_t am_bus_paula_start(am_bus_t *bus, struct am_paula *paula)
+{
+    if (bus == NULL || paula == NULL || bus->denise == NULL) {
+        return AM_ERROR_INVALID_ARGUMENT;   /* Paula's entries ride in Denise's records */
+    }
+    if (!paula->initialized) {
+        return AM_ERROR_NOT_INITIALIZED;
+    }
+    bus->paula = paula;
+    bus->paula_ring_r = 0u;
+    bus->paula_delivering = 0u;
+    return AM_OK;
+}
+
+/* the record of a serial, if still resident in the pool (the slot guard in
+ * bus_den_open keeps every record Paula has not finished resident) */
+static am_den_record_t *bus_rec_of_serial(am_bus_t *bus, uint64_t serial)
+{
+    uint64_t back;
+    am_den_record_t *rec;
+
+    if (serial > bus->den_serial) return NULL;
+    back = bus->den_serial - serial;
+    if (back >= (uint64_t)bus->den_n) return NULL;
+    rec = &bus->den_recs[(bus->den_open + bus->den_n - (unsigned)back) % bus->den_n];
+    return rec->serial == serial ? rec : NULL;
+}
+
+/*
+ * Paula processes from her cursor through record `last`: closed records whole,
+ * the open record's entries so far. With `deliver`, the bus delivers each
+ * record's samples before Paula processes the next (ADR-0067 D3's
+ * alternation, which bounds the ring's fill at one record's four TAPs);
+ * without it (a close), delivery waits for the next delivery point.
+ */
+static void bus_pa_through(am_bus_t *bus, uint64_t last, int deliver)
+{
+    am_paula_t *p = bus->paula;
+
+    if (p == NULL || bus->denise == NULL) return;
+    while (p->cursor.serial <= last) {
+        uint64_t s = p->cursor.serial;
+        am_den_record_t *rec = bus_rec_of_serial(bus, s);
+        am_status_t st;
+
+        if (rec == NULL) {
+            /* structurally unreachable (bus_den_open's guard): a record Paula
+             * has not finished is gone - fail the next clock, never silently */
+            bus->chipset->den_record_overflow = 1u;
+            return;
+        }
+        st = am_paula_process(p, rec, rec->pa_n, am_paula_ring_free(p, bus->paula_ring_r));
+        if (deliver) am_bus_deliver_samples(bus);
+        if (st != AM_OK || p->cursor.serial == s) return;   /* the ring is full, or the open prefix is done */
+    }
+}
+
+void am_bus_paula_sync(am_bus_t *bus)
+{
+    if (bus == NULL || bus->paula == NULL || bus->denise == NULL) return;
+    bus_pa_through(bus, bus->den_serial, 1);
+    am_bus_deliver_samples(bus);   /* anything a close produced and no delivery point took yet */
+}
+
+void am_bus_deliver_samples(am_bus_t *bus)
+{
+    am_pa_sample_t s;
+    uint8_t was;
+
+    if (bus == NULL || bus->paula == NULL) return;
+    was = bus->paula_delivering;
+    bus->paula_delivering = 1u;
+    while (am_paula_sample_at(bus->paula, bus->paula_ring_r, &s)) {
+        bus->paula_ring_r++;        /* taken before the call: no sample twice, whatever on_sample does */
+        if (bus->audio != NULL && bus->audio->on_sample != NULL) {
+            bus->audio->on_sample(bus->audio->ctx, s.left, s.right);
+        }
+    }
+    bus->paula_delivering = was;
 }

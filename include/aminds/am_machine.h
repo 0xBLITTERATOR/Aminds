@@ -29,6 +29,7 @@
 #include "aminds/am_disk_medium.h"    /* R0462 (ADR-0061) - the diskette        */
 #include "aminds/am_drive.h"          /* R0462 (ADR-0061) - DF0                 */
 #include "aminds/am_denise.h"         /* R0518 (ADR-0066) - Denise's process     */
+#include "aminds/am_paula.h"          /* R0519 (ADR-0067) - Paula's output       */
 
 /*
  * MACHINE PROFILES (R0394 / ADR-0020). Manifest Sec 15.2 assigns
@@ -88,6 +89,10 @@ extern const am_machine_profile_t am_machine_profile_a500_pal;
  */
 extern const am_machine_profile_t am_machine_profile_a500_ntsc;
 
+/* R0519 (ADR-0067 D4): the reset-only digest list's bound - 64 reset-closed
+ * records between two barriers, two digests each (R-PA3: chosen, not derived) */
+#define AM_MACHINE_RESET_DIGESTS 128u
+
 typedef struct am_machine {
     am_cpu_t cpu;
     am_memory_t memory;
@@ -131,6 +136,17 @@ typedef struct am_machine {
     am_denise_t denise;
     am_den_record_t den_rec[2];
     am_den_closed_t den_closed[4096];   /* >= a maximal step's line ends (ADR-0066 D2: 577-1,155, more under DMA) */
+    /* R0519 (ADR-0067): Paula's output process (a pointer to it lives in
+     * am_bus_t), and the reset-only digest list - Denise's then Paula's
+     * digest of each reset-closed record - which PERSISTS across
+     * am_machine_line calls until the next barrier hashes it (ADR-0066 D6,
+     * ADR-0067 D4; corrects R-DN7). 128 digests = 64 reset-closed records
+     * between two barriers, a chosen bound (R-PA3); a 129th is
+     * AM_ERROR_CAPACITY from am_machine_line, never a truncated hash.
+     * am_machine_reset leaves both untouched. */
+    am_paula_t paula;
+    uint64_t reset_digests[AM_MACHINE_RESET_DIGESTS];
+    unsigned n_reset_digests;
     const am_machine_profile_t *profile;
     int initialized;
 } am_machine_t;

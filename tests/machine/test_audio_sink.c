@@ -28,6 +28,13 @@
  * here: its PWM/clock bring-up is Francesco's Bare-Metal Target Validation
  * (ADR-0046 D5). This test is the half that needs no board.
  *
+ * R0519 (ADR-0067, R-PA2): the sample is now computed by Paula's output
+ * process and delivered after its tap (by the end of the step, at a line
+ * close, a reset or an attach/detach); the accessor and the chipset's filter
+ * are retired. The assertions above are unchanged in subject and re-homed
+ * in the mock below: the cadence from the sample's stamps, the mix from the
+ * tap's recorded inputs, the dynamic check through a scratch Paula.
+ *
  * PAL IS THE PROFILE (am_machine_init's own): 227 CCK per line, 312 lines.
  * The eight sinewave samples and the channel-setup idiom are R0437's
  * (test_audio_output.c / the R0413 suite), reused so a known waveform
@@ -57,52 +64,99 @@ static int g_failures = 0;
 
 /* ---- The host mock: a recording am_audio_sink implementation ---- *
  *
- * It holds a pointer to the machine so that, INSIDE the tap callback (when
- * the machine state is current), it can independently read
- * am_chipset_audio_output and sum it by side - the direct proof that what
- * the sink was handed equals what the accessor published. Tests are the
- * accessor's licensed callers; only src/machine is bound by the discipline
- * guard's check (6). */
+ * R0519 (ADR-0067, R-PA2) RE-HOMES THIS MOCK'S ASSERTIONS. Before R0519 the
+ * bus called on_sample AT the tap clock, so the mock could read the machine
+ * there: the cadence from timing->cck, the mix from the accessor
+ * am_chipset_audio_output, the filter from a scratch chipset. Since R0519
+ * the sample is computed by Paula's output process from the TAP entry the
+ * bus records at the cadence clock and is DELIVERED LATER - by the end of the
+ * step, at a line close, at a reset or at an attach/detach (ADR-0067 D3) -
+ * and the accessor and the chipset's filter are retired (D1). So each
+ * assertion moves to where its fact now is:
+ *
+ *   - THE CADENCE is read from the delivered sample's own stamps (serial,
+ *     hpos), which Paula's ring carries (R-PA1): the tap clock is
+ *     (serial - s_base) x 227 + hpos, s_base being the record open at the
+ *     timing's origin (227-clock PAL lines, no reset between). A white-box
+ *     read of the ring slot just delivered (the bus advances its read count
+ *     before the call), as the old mock read timing->cck.
+ *   - THE MIX is checked against the stage's INPUTS recorded at the tap
+ *     clock: the driver (elapse_tapped) steps the bus one clock at a time
+ *     and, at every clock with cck % 64 == 0, reads am_chipset_audio_inputs
+ *     - the eight raw values the TAP entry records - and the mock sums
+ *     them by ADR-0045 D2/D4 (the clamp min(v & 0x7F, 64), 0,3 LEFT and 1,2
+ *     RIGHT), transcribed here as the oracle. Samples are delivered in tap
+ *     order, so delivered sample i belongs to recorded tap i.
+ *   - THE DYNAMIC CHECK runs each tap's recorded inputs through a SCRATCH
+ *     Paula (one record per tap, processed at once) - R0498's "the scratch
+ *     machine IS the implementation, stepped in parallel", with Paula's
+ *     process in place of the chipset's retired filter.
+ */
 
 #define CAP_SAMPLES 65536u
 
 typedef struct audio_mock {
-    const am_machine_t *m;      /* to re-read the accessor at the tap instant */
+    const am_machine_t *m;      /* to read the delivered sample's stamps   */
     int16_t  left[CAP_SAMPLES];
     int16_t  right[CAP_SAMPLES];
-    uint64_t cck[CAP_SAMPLES];
+    uint64_t cck[CAP_SAMPLES];  /* the tap clock, from the sample's stamps  */
     uint32_t count;
     int      overflow;          /* the recorder ran out of room               */
-    int      mix_mismatch;      /* R0498: delivered != accessor-summed-by-side,
+    int      mix_mismatch;      /* R0498: delivered != inputs-summed-by-side,
                                  * counted only where the output stage has
                                  * SETTLED on a constant sum (must be 0) */
     int32_t  last_sum_l, last_sum_r;
     uint32_t steady;            /* consecutive taps with an unchanged sum */
-    /* R0498: a scratch chipset whose output stage is stepped in
-     * parallel with the machine's, so the delivered pair can be checked
-     * against the accessor's sum AT EVERY TAP and not only on a DC
-     * plateau. It is never ticked and never sees a register write - the
-     * filter is the only thing in it that runs. */
-    am_chipset_t shadow;
+    /* R0519: the stage's inputs at each tap clock, recorded by the driver */
+    int8_t   in_os[CAP_SAMPLES][4];
+    uint16_t in_vol[CAP_SAMPLES][4];
+    uint32_t n_in;
+    uint64_t s_base;            /* the record serial open at cck 0            */
+    /* R0519: the scratch Paula the per-tap dynamic check runs */
+    am_paula_t shadow;
+    am_den_record_t shadow_rec;
     int      shadow_mismatch;
     int      cadence_bad;       /* a tap landed off cck % 64 == 0 (must be 0)  */
     int      null_ctx;          /* on_sample was handed a NULL ctx (must be 0) */
     /*
      * A tap at which BOTH LEFT channels (0 and 3, SRC-4) carried a
      * non-zero sample AND the delivered left equalled their sum: the
-     * two-channel same-side sum, checked AT the tap instant (robust, not
-     * post-hoc). Counted, so the test can require it actually happened.
+     * two-channel same-side sum, checked AT the tap's own inputs (robust,
+     * not post-hoc). Counted, so the test can require it actually happened.
      */
     uint32_t taps_two_left_nonzero;
 } audio_mock_t;
 
+/* ADR-0045 D2's clamp and product, transcribed: the oracle, not the code */
+static int32_t channel_out(int8_t byte, uint16_t raw_vol)
+{
+    uint16_t masked = (uint16_t)(raw_vol & 0x7Fu);
+    int32_t vol = (masked > 64u) ? 64 : (int32_t)masked;
+    return (int32_t)byte * vol;
+}
+
+/* one tap's inputs through the scratch Paula: its own record, processed at once */
+static int shadow_step(audio_mock_t *k, const int8_t os[4], const uint16_t vol[4],
+                       int16_t *l, int16_t *r)
+{
+    am_pa_sample_t s;
+    am_den_record_open(&k->shadow_rec, k->shadow.cursor.serial, 0u, 0u, 0u);
+    if (am_paula_test_append(&k->shadow_rec, (uint8_t)AM_PA_KIND_TAP, 0u, os, vol) != AM_OK) {
+        return 0;
+    }
+    am_den_record_close(&k->shadow_rec);
+    if (am_paula_process(&k->shadow, &k->shadow_rec, k->shadow_rec.pa_n, 1u) != AM_OK
+            || !am_paula_sample_at(&k->shadow, k->shadow.samples_produced - 1u, &s)) {
+        return 0;
+    }
+    *l = s.left;
+    *r = s.right;
+    return 1;
+}
+
 static void mock_on_sample(void *ctx, int16_t left, int16_t right)
 {
     audio_mock_t *k = (audio_mock_t *)ctx;
-    am_chipset_audio_output_t out;
-    int32_t exp_left = 0;
-    int32_t exp_right = 0;
-    unsigned x;
 
     if (k == NULL) {
         return;   /* cannot record; the ctx-null flag below never gets set */
@@ -111,85 +165,66 @@ static void mock_on_sample(void *ctx, int16_t left, int16_t right)
         k->null_ctx = 1;
     }
 
-    /* THE CADENCE: the tap must fire only on cck % 64 == 0 (D2/C2/C4). */
+    /* THE CADENCE: the tap must have fired only on cck % 64 == 0 (D2/C2/C4),
+     * read from the delivered sample's stamps (see the header above). */
     if (k->m != NULL) {
-        uint64_t now = k->m->timing.cck;
-        if ((now % 64u) != 0u) {
-            k->cadence_bad = 1;
+        am_pa_sample_t st;
+        if (k->m->bus.paula_ring_r != 0u
+                && am_paula_sample_at(&k->m->paula, k->m->bus.paula_ring_r - 1u, &st)) {
+            uint64_t now = (st.serial - k->s_base) * LINE_CCK + st.hpos;
+            if ((now % 64u) != 0u) {
+                k->cadence_bad = 1;
+            }
+            if (k->count < CAP_SAMPLES) {
+                k->cck[k->count] = now;
+            }
+        } else {
+            k->cadence_bad = 1;   /* a delivery with no produced sample behind it */
         }
-        /* THE MIX PROOF: re-read the accessor at this same instant and sum
-         * it by the accessor's OWN side map. It must equal what was
-         * delivered (the sink adds and drops nothing, mixes by side - C3).
-         *
-         * R0498 (ADR-0045 Amendment A1, RATIFIED 2026-09-24) MOVES THE
-         * INSTANT AT WHICH THAT IS EXACT, and the amendment is here rather
-         * than beside it because this is where the assertion lives. What
-         * the sink now receives is the machine's OUTPUT STAGE's pair - the
-         * same side-map mix, through the A500's low-pass network - so the
-         * delivered value trails the accessor's sum while the sum is
-         * moving. C3's own subject is untouched (no channel dropped, no
-         * side mis-assigned), and the filter has UNITY DC GAIN by
-         * construction, so the equality is still exact and still checked -
-         * at every tap where the accessor's sum has been UNCHANGED long
-         * enough for the network to settle. A full-scale step is
-         * permanently exact at tap 60 (measured on the shipped
-         * coefficients, R0498); 256 is that with a margin.
-         *
-         * AND AT EVERY TAP, MOVING OR NOT, the mock runs the accessor's
-         * sum through a SCRATCH machine's own output stage and requires
-         * the delivered pair to equal it. That restores the dynamic check
-         * this assertion had before A1 - the settled-tap equality alone
-         * would only ever be read on a DC plateau - and it costs no
-         * duplication of the arithmetic: the scratch machine IS the
-         * implementation, stepped in parallel. */
-        if (am_chipset_audio_output(&k->m->chipset, &out) == AM_OK) {
-            for (x = 0u; x < 4u; x++) {
-                if (out.side[x] == (uint8_t)AM_AUDIO_SIDE_LEFT) {
-                    exp_left += (int32_t)out.sample[x];
-                } else {
-                    exp_right += (int32_t)out.sample[x];
-                }
-            }
-            if (exp_left == k->last_sum_l && exp_right == k->last_sum_r) {
-                if (k->steady < 0xFFFFFFFFu) { k->steady++; }
-            } else {
-                k->steady = 0u;
-                k->last_sum_l = exp_left;
-                k->last_sum_r = exp_right;
-            }
-            if (k->steady >= 256u
-                    && ((int16_t)exp_left != left || (int16_t)exp_right != right)) {
-                k->mix_mismatch = 1;
-            }
-            {
-                int16_t ref_l = 0;
-                int16_t ref_r = 0;
+    }
 
-                if (am_chipset_audio_filter(&k->shadow, (int16_t)exp_left,
-                                            (int16_t)exp_right,
-                                            &ref_l, &ref_r) != AM_OK
-                        || ref_l != left || ref_r != right) {
-                    k->shadow_mismatch = 1;
-                }
-            }
-            /*
-             * The two-channel same-side sum, verified HERE at the tap
-             * instant: channels 0 and 3 are both LEFT (SRC-4). When both
-             * carry a non-zero sample and the delivered left equals their
-             * sum, neither was dropped - the genuine two-channel add
-             * (F-AS3). Recorded so the two-channel test can require it.
-             */
-            if (out.side[0] == (uint8_t)AM_AUDIO_SIDE_LEFT
-                    && out.side[3] == (uint8_t)AM_AUDIO_SIDE_LEFT
-                    && out.sample[0] != 0 && out.sample[3] != 0
-                    && k->steady >= 256u
-                    && (int16_t)((int32_t)out.sample[0]
-                                 + (int32_t)out.sample[3]) == left) {
-                k->taps_two_left_nonzero++;   /* R0498: at a SETTLED tap */
-            }
+    /* THE MIX PROOF, against the inputs recorded at this sample's tap.
+     *
+     * R0498 (ADR-0045 Amendment A1) put the A500's low-pass network between
+     * the mix and the sink, so the delivered value trails the inputs' sum
+     * while the sum is moving; the filter has UNITY DC GAIN, so the equality
+     * is still exact and still checked at every tap where the sum has been
+     * UNCHANGED long enough for the network to settle (a full-scale step is
+     * permanently exact at tap 60; 256 is that with a margin). AND AT EVERY
+     * TAP the scratch Paula's output for the same inputs must equal the
+     * delivered pair - the dynamic form. */
+    if (k->count < k->n_in) {
+        const int8_t *os = k->in_os[k->count];
+        const uint16_t *vol = k->in_vol[k->count];
+        int32_t c0 = channel_out(os[0], vol[0]);
+        int32_t c1 = channel_out(os[1], vol[1]);
+        int32_t c2 = channel_out(os[2], vol[2]);
+        int32_t c3 = channel_out(os[3], vol[3]);
+        int32_t exp_left = c0 + c3;     /* SRC-4: 0 and 3 LEFT  */
+        int32_t exp_right = c1 + c2;    /*        1 and 2 RIGHT */
+        int16_t ref_l = 0;
+        int16_t ref_r = 0;
+
+        if (exp_left == k->last_sum_l && exp_right == k->last_sum_r) {
+            if (k->steady < 0xFFFFFFFFu) { k->steady++; }
+        } else {
+            k->steady = 0u;
+            k->last_sum_l = exp_left;
+            k->last_sum_r = exp_right;
         }
-        if (k->count < CAP_SAMPLES) {
-            k->cck[k->count] = now;
+        if (k->steady >= 256u
+                && ((int16_t)exp_left != left || (int16_t)exp_right != right)) {
+            k->mix_mismatch = 1;
+        }
+        if (!shadow_step(k, os, vol, &ref_l, &ref_r) || ref_l != left || ref_r != right) {
+            k->shadow_mismatch = 1;
+        }
+        /* The two-channel same-side sum, at the tap's own inputs: channels
+         * 0 and 3 are both LEFT (SRC-4). When both carry a non-zero sample
+         * and the delivered left equals their sum at a settled tap, neither
+         * was dropped - the genuine two-channel add (F-AS3). */
+        if (c0 != 0 && c3 != 0 && k->steady >= 256u && (int16_t)(c0 + c3) == left) {
+            k->taps_two_left_nonzero++;
         }
     }
 
@@ -205,10 +240,12 @@ static void mock_on_sample(void *ctx, int16_t left, int16_t right)
 static am_audio_sink_t make_sink(audio_mock_t *k)
 {
     am_audio_sink_t s;
-    /* R0498: the shadow output stage the per-tap check runs (see the mock's
-     * own fields). am_chipset_init leaves the filter's state zeroed, which
-     * is the same state the machine's own starts from. */
-    (void)am_chipset_init(&k->shadow);
+    /* R0519: the scratch Paula the per-tap check runs; am_paula_init leaves
+     * the filter zeroed, the state the machine's own starts from. s_base is
+     * serial 1, the record a composed machine opens at the timing's origin;
+     * a test that resets the machine afterwards sets it again. */
+    (void)am_paula_init(&k->shadow);
+    k->s_base = 1u;
     s.on_sample = mock_on_sample;
     s.ctx = k;
     return s;
@@ -219,6 +256,33 @@ static am_audio_sink_t make_sink(audio_mock_t *k)
 static int elapse(am_machine_t *m, uint32_t cck)
 {
     return am_bus_elapse(&m->bus, cck, &m->memory) == AM_OK;
+}
+
+/* R0519: the same drive one colour clock at a time, recording the stage's
+ * inputs at every cadence clock (what the TAP entry records) for the mock */
+static int elapse_tapped(am_machine_t *m, audio_mock_t *k, uint32_t cck)
+{
+    uint32_t i;
+    for (i = 0u; i < cck; i++) {
+        if (am_bus_elapse(&m->bus, 1u, &m->memory) != AM_OK) {
+            return 0;
+        }
+        if ((m->timing.cck % 64u) == 0u && k->n_in < CAP_SAMPLES) {
+            if (am_chipset_audio_inputs(&m->chipset, k->in_os[k->n_in], k->in_vol[k->n_in]) != AM_OK) {
+                return 0;
+            }
+            k->n_in++;
+        }
+    }
+    return 1;
+}
+
+/* R0519 (ADR-0067 D3 (iii)): re-attaching the attached sink delivers every
+ * tap appended so far - am_bus_elapse does not step, so the open line's taps
+ * wait for its close otherwise */
+static int flush(am_machine_t *m)
+{
+    return am_bus_audio_attach(&m->bus, m->bus.audio) == AM_OK;
 }
 
 static void chip_write(am_machine_t *m, uint8_t sel, uint16_t value)
@@ -282,6 +346,7 @@ static void lay_out_sinewave(am_machine_t *m, uint32_t at)
 static int machine_state_equal(const am_machine_t *a, const am_machine_t *b)
 {
     return am_chipset_state_equal(&a->chipset, &b->chipset)
+        && am_paula_state_equal(&a->paula, &b->paula)   /* R0519: the filter left the chipset */
         && memcmp(&a->cpu, &b->cpu, sizeof(a->cpu)) == 0
         && memcmp(&a->timing, &b->timing, sizeof(a->timing)) == 0;
 }
@@ -394,6 +459,7 @@ static void test_cadence(void)
     am_audio_sink_t sink;
     uint32_t i;
     int step_is_64 = 1;
+    uint64_t start_cck;
 
     printf("test_cadence\n");
     m = (am_machine_t *)calloc(1u, sizeof(*m));
@@ -405,12 +471,18 @@ static void test_cadence(void)
     sink = make_sink(k);
     CHECK(am_machine_attach_audio_sink(m, &sink) == AM_OK, "the mock attaches");
     (void)am_machine_reset(m);
+    k->s_base = m->bus.den_serial;   /* R0519: the record open at cck 0 after the reset */
+    start_cck = m->timing.cck;
 
     /* Drive a known number of colour clocks; count expected taps. A tap
      * fires on every cck that is a multiple of 64. */
     CHECK(elapse(m, FIELD_CCK), "it drives one PAL field");
+    CHECK(flush(m), "R0519: the open line's taps delivered (re-attach, ADR-0067 D3 (iii))");
 
     CHECK(k->count > 0u, "*** the sink received samples");
+    CHECK(k->count == (uint32_t)(m->timing.cck / 64u - start_cck / 64u),
+          "*** R0519: exactly one sample per multiple of 64 in the field - every "
+          "tap delivered, none twice, the open line's included once flushed");
     CHECK(!k->overflow, "the recorder did not overflow");
     CHECK(!k->null_ctx, "on_sample always received the mock ctx");
     CHECK(!k->cadence_bad,
@@ -453,7 +525,7 @@ static void test_mix_matches_accessor(void)
 
     /* Enough for many word periods, so the DAC output moves through the
      * whole sinewave and the sink sees a real, changing signal. */
-    CHECK(elapse(m, 20u * 2u * 447u), "it plays the sinewave for ~20 word periods");
+    CHECK(elapse_tapped(m, k, 20u * 2u * 447u), "it plays the sinewave for ~20 word periods");
 
     /*
      * R0498's SETTLING TAIL. The equality the two assertions below state
@@ -467,17 +539,20 @@ static void test_mix_matches_accessor(void)
      * measures.
      */
     chip_write(m, AM_CHIPSET_CUSTOM_DMACON, 0x000Fu);   /* CLR every AUDxEN */
-    CHECK(elapse(m, 300u * 64u), "the held samples settle the output stage");
+    CHECK(elapse_tapped(m, k, 300u * 64u), "the held samples settle the output stage");
+    CHECK(flush(m) && k->count == k->n_in,
+          "R0519: every recorded tap's sample delivered (the open line's by re-attach)");
 
     CHECK(k->count > 0u, "*** the sink received samples");
     CHECK(!k->mix_mismatch,
           "*** at every SETTLED tap the delivered (left,right) equals "
-          "am_chipset_audio_output summed by the accessor's own side map - the "
+          "the tap's recorded inputs summed by ADR-0045 D2/D4 (R0519: the accessor's "
+          "arithmetic, moved to Paula's output) - the "
           "sink adds and drops nothing, and the output stage's DC gain is one "
           "(C3, as ADR-0045 A1 leaves it)");
     CHECK(!k->shadow_mismatch,
           "*** and at EVERY tap, moving or settled, the delivered pair equals "
-          "that same sum run through a scratch machine's output stage - the "
+          "that tap's inputs run through a scratch Paula's output stage - the "
           "dynamic form of C3, which the filter would otherwise have left "
           "checkable only on a DC plateau");
 
@@ -527,7 +602,7 @@ static void test_two_channel_same_side_sum(void)
     set_channel(m, 3u, SINE_DATA_2, 4u, 631u, 48u);
     enable_audio(m, (uint16_t)(0x0001u | 0x0008u));   /* AUD0 + AUD3 */
 
-    CHECK(elapse(m, 30u * 2u * 631u), "it plays both LEFT channels for a while");
+    CHECK(elapse_tapped(m, k, 30u * 2u * 631u), "it plays both LEFT channels for a while");
 
     /*
      * R0498's SETTLING TAIL. The equality the two assertions below state
@@ -541,7 +616,9 @@ static void test_two_channel_same_side_sum(void)
      * measures.
      */
     chip_write(m, AM_CHIPSET_CUSTOM_DMACON, 0x000Fu);   /* CLR every AUDxEN */
-    CHECK(elapse(m, 300u * 64u), "the held samples settle the output stage");
+    CHECK(elapse_tapped(m, k, 300u * 64u), "the held samples settle the output stage");
+    CHECK(flush(m) && k->count == k->n_in,
+          "R0519: every recorded tap's sample delivered (the open line's by re-attach)");
 
     CHECK(k->count > 0u, "*** the sink received samples");
     CHECK(!k->mix_mismatch,

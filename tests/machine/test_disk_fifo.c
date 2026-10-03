@@ -2163,7 +2163,7 @@ static void test_state_and_determinism(void)
     CHECK(stepped && g_m.chipset.dsk_lencnt != 16u,
           "a whole PAL frame runs on both, with the same feed at the same colour clock, "
           "and the disk channel really did work during it");
-    CHECK(am_chipset_state_equal(&g_m.chipset, &g_b.chipset)
+    CHECK((am_chipset_state_equal(&g_m.chipset, &g_b.chipset) && am_paula_state_equal(&g_m.paula, &g_b.paula) /* R0519 (ADR-0067 R-PA2) */)
               && memcmp(g_m.memory.chip, g_b.memory.chip, sizeof(g_m.memory.chip)) == 0,
           "*** and the two machines are STATE-IDENTICAL afterwards, chip RAM included - "
           "the memcmp covers all EIGHTEEN disk fields for nothing, which is why the FIFO "

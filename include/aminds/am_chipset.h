@@ -2836,50 +2836,12 @@ typedef struct am_chipset {
                               * because den_hist's prefix rule says so */
 
     /*
-     * DECLARED LAST, AND THE POSITION IS THE DECISION (R0498): every
-     * earlier field's offset is asserted somewhere - src/hal/rpi4/main.c
-     * pins dsk_pt at 364 and dsk_fifo at 384, and R0416/R0464 pin the
-     * order of the nine before them - so a new field that went in beside
-     * the audio scalars, where it belongs by subject, would move them
-     * all. It goes at the end instead, and this comment is why.
+     * R0519 (ADR-0067 D1; ADR-0045 A1.D4 as amended): the audio output
+     * filter's state, aud_flt_bq/aud_flt_op, was declared last here (R0498's
+     * "the position is the decision"). It left the chipset with the output
+     * stage and lives in am_paula_t (include/aminds/am_paula.h); the Frozen
+     * Reference keeps it here. Every field above keeps its offset.
      */
-
-    /*
-     * THE AUDIO OUTPUT'S LOW-PASS FILTER (ADR-0045 Amendment A1, R0498,
-     * RATIFIED 2026-09-24) - node00ED's "anti-aliasing low-pass filter
-     * used in the system", whose Figure 5-5 passes "all frequences below
-     * about 5kHz", and node00EE's "becomes active around 4 KHz ... you
-     * cannot clearly hear frequencies higher than 7 KHz". The ORDER is
-     * convention C-AU2 (five poles, Francesco's ear): the figure states
-     * none.
-     *
-     * IT IS THE MACHINE'S, NOT THE PLATFORM'S (A1.D1): an A500 carries it
-     * whatever the machine is plugged into, and the instrument that
-     * reproduces the guest's crackle taps the MACHINE. Paula's registers,
-     * DMA, interrupts, channel state machine and timing are untouched:
-     * this is a pure function of the mixed stereo pair plus the state
-     * below. Nothing here reads the CIA - the reference machine is an
-     * early A500 with no bypass bit (A1.D3).
-     *
-     * THE STATE RUNS WHETHER OR NOT A SINK IS ATTACHED (A1.D1, and the
-     * note added to ADR-0046 D2): the filter is in the circuit on real
-     * hardware, so the machine's own state may not depend on whether
-     * anyone is listening. D2's substance is untouched - the BUS gains no
-     * state, the tap stays a stateless predicate, and an attached run and
-     * an unattached run remain bit-identical in machine state.
-     *
-     * FIXED POINT, NEVER FLOATING (A1.D4): coefficients Q30, state Q12,
-     * int64 accumulator. Host and target compute the same bits, and the
-     * cross-instance memcmp determinism suites cover these fields for
-     * nothing because they live here.
-     *
-     * aud_flt_bq[side][section][0..3] = x1, x2, y1, y2 of the two
-     * biquads (Butterworth Q = 0.618 and Q = 1.618); aud_flt_op[side][0..1]
-     * = x1, y1 of the real pole. Side 0 = LEFT, 1 = RIGHT, the same map
-     * ADR-0045 D4 owns.
-     */
-    int32_t  aud_flt_bq[2][2][4];
-    int32_t  aud_flt_op[2][2];
 } am_chipset_t;
 
 /*
@@ -3999,8 +3961,9 @@ typedef struct am_chipset_audio_output {
  * output stage's own clock: the low-pass filter's coefficients are a
  * function of the colour clock over this number, so it may no longer be
  * changed as a Platform Output parameter alone. `am_bus.c` taps on it and
- * `am_chipset.c` asserts the rate it derived the coefficients at against
- * it, which is what keeps the two from drifting apart silently (Sec 16.3).
+ * `am_paula.c` (since R0519, ADR-0067 D1; `am_chipset.c` before) asserts the
+ * rate it derived the coefficients at against it, which is what keeps the
+ * two from drifting apart silently (Sec 16.3).
  *
  * THREE HAL FIGURES RE-DERIVE THIS RATE and must move with it:
  * AM_AUDIO_RPI4_TAP_HZ_X100 and PWM_RANGE (src/hal/rpi4/am_audio_rpi4.c,
@@ -4016,31 +3979,23 @@ typedef struct am_chipset_audio_output {
 #define AM_CHIPSET_AUD_OUTPUT_CADENCE_CCK 64u
 
 /*
- * THE AUDIO OUTPUT'S LOW-PASS FILTER, one step (ADR-0045 A1, R0498).
+ * R0519 (ADR-0067 D1) - am_chipset_audio_filter and am_chipset_audio_output
+ * are RETIRED for the new machine (they remain in reference/): the stage's
+ * clamp, side map, mix and low-pass filter moved, verbatim, into Paula's
+ * output process (src/machine/am_paula.c), which computes the sample from
+ * the TAP entries the bus appends to the line record. The type above stays:
+ * Paula's stage fills it per TAP exactly as the accessor filled it.
  *
- * Takes the mixed stereo pair the tap computed from the accessor's side
- * map (ADR-0046 D2 owns that mix and keeps it) and returns the pair the
- * machine's output stage emits, advancing the filter's state. Called
- * from ONE site - am_bus.c's 64-colour-clock cadence - on every such
- * clock, sink or no sink.
- *
- * THERE IS NO BYPASS on this machine and nothing here reads the CIA: the
- * reference A500 is an early one, on which node00EE's control bit does
- * not exist (A1.D3; C-AU1 withdrawn, residual R-AU1 for a later-A500 or
- * A2000 profile). The network is always in circuit.
- *
- * The filtered pair OVERSHOOTS the raw mix's +-16,384 (ADR-0046 D2's C1):
- * a five-pole step peaks at 18,588 and the cascade's l1 bound is +-23,363
- * (l1 gain 1.42595, and the bound is attained), both inside int16. It is NOT clamped to the raw mix's bound -
- * an analog network overshoots too - and the int16 saturation in the
- * implementation is a defensive guard the l1 bound shows cannot fire.
+ * THE STAGE'S INPUTS (ADR-0067 D2): the eight raw values at a cadence clock -
+ * aud_outsample[0..3] and aud_vol[0..3], the volumes UNCLAMPED - copied out,
+ * nothing mutated. The bus's only read of audio state; called from the TAP
+ * append in am_bus.c alone (tests/check_bus_discipline.sh check (6)).
+ * Params: chipset - must be initialized; outsample, vol - MANDATORY,
+ *         untouched on any error.
+ * Returns: AM_OK, AM_ERROR_INVALID_ARGUMENT, AM_ERROR_NOT_INITIALIZED.
  */
-am_status_t am_chipset_audio_filter(am_chipset_t *chipset,
-                                    int16_t in_left, int16_t in_right,
-                                    int16_t *out_left, int16_t *out_right);
-
-am_status_t am_chipset_audio_output(const am_chipset_t *chipset,
-                                    am_chipset_audio_output_t *out);
+am_status_t am_chipset_audio_inputs(const am_chipset_t *chipset,
+                                    int8_t outsample[4], uint16_t vol[4]);
 
 /*
  * One colour clock of chipset participation - step (2) of the machine's

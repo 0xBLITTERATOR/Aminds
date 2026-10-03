@@ -358,8 +358,11 @@ int rx_run(const rx_options_t *opt, FILE *out, FILE *log)
     (void)am_line_detach(&s->m, &s->line);
     fprintf(out, "barriers %llu writes %llu\n", (unsigned long long)s->line.barriers, (unsigned long long)s->line.writes);
 #endif
-    if (s->audio) fclose(s->audio);
+    /* R0519 (ADR-0067 R-PA2): detach BEFORE closing the audio file - the new
+     * machine's detach delivers any pending sample to the current sink first
+     * (ADR-0067 D3 (iii)), which writes to s->audio. */
     (void)am_machine_detach_audio_sink(&s->m); (void)am_machine_detach_display_sink(&s->m);
+    if (s->audio) { fclose(s->audio); s->audio = NULL; }
     free(events); free(stage_hash);
     return 0;
 }

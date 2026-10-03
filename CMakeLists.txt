@@ -35,6 +35,10 @@ add_library(aminds_machine STATIC
     # R0518 (ADR-0066): Denise's process - the per-clock line record replayed
     # one line behind, the collision delta, the row ring.
     src/machine/am_denise.c
+    # R0519 (ADR-0067): Paula's output process - the audio output stage (clamp,
+    # side map, mix, ADR-0045 A1's filter and its state) fed by the line
+    # record's TAP and RESET entries, and the sample ring the bus delivers.
+    src/machine/am_paula.c
     # R0406 (ADR-0022): the 8520 CIA chip core - one model, two
     # chipset-owned instances. A participant translation unit, and
     # therefore covered by tests/check_bus_discipline.sh's own extended
@@ -2151,6 +2155,20 @@ target_compile_definitions(test_denise_process PRIVATE
     R0518_SCENARIO_REF="$<TARGET_FILE:r0518_scenario_ref>")
 add_dependencies(test_denise_process r0518_scenario_new r0518_scenario_ref)
 
+# R0519 (ADR-0067) - Paula's output: the release's own suite and its
+# comparison programme, ONE source built against each library (R0518's
+# pattern), the suite itself linked against the new machine.
+add_executable(r0519_scenario_new releases/R0519_Paula_Output/tests/host/paula_scenario.c)
+target_link_libraries(r0519_scenario_new PRIVATE aminds_machine)
+add_executable(r0519_scenario_ref releases/R0519_Paula_Output/tests/host/paula_scenario.c)
+target_link_libraries(r0519_scenario_ref PRIVATE aminds_reference)
+add_executable(test_paula_output releases/R0519_Paula_Output/tests/host/test_paula_output.c)
+target_link_libraries(test_paula_output PRIVATE aminds_machine)
+target_compile_definitions(test_paula_output PRIVATE
+    R0519_SCENARIO_NEW="$<TARGET_FILE:r0519_scenario_new>"
+    R0519_SCENARIO_REF="$<TARGET_FILE:r0519_scenario_ref>")
+add_dependencies(test_paula_output r0519_scenario_new r0519_scenario_ref)
+
 # R0513 (Perceptual Oracle milestone): the Oracle, frames - a library and a
 # command line over AMROWS1 streams; and the exporter's DELIBERATELY BROKEN
 # BUILDS (RX_FAULT 1..4), each a separate target the Oracle must fail.
@@ -3162,6 +3180,7 @@ add_test(NAME copper_skip_instant COMMAND test_copper_skip_instant)
 add_test(NAME refexport COMMAND test_refexport)
 add_test(NAME line_loop COMMAND test_line_loop)
 add_test(NAME denise_process COMMAND test_denise_process)
+add_test(NAME paula_output COMMAND test_paula_output)
 add_test(NAME oracle_frames COMMAND test_oracle_frames)
 add_test(NAME oracle_audio COMMAND test_oracle_audio)
 add_test(NAME oracle_progress COMMAND test_oracle_progress)
@@ -3573,6 +3592,8 @@ add_custom_target(verify
     COMMAND $<TARGET_FILE:test_line_loop>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0518 the Denise process - the record, the replay, the collision window, the deferred schedule, ADR-0066 - test suite..."
     COMMAND $<TARGET_FILE:test_denise_process>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0519 the Paula output process - the stage inputs on the line record, the samples by the end of the step, the field partition, the deferred schedule, ADR-0067 - test suite..."
+    COMMAND $<TARGET_FILE:test_paula_output>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0513 oracle frames test suite..."
     COMMAND $<TARGET_FILE:test_oracle_frames>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0514 oracle audio test suite..."
@@ -3787,5 +3808,5 @@ add_custom_target(verify
             test_pointing_model
             test_am_kbd_real test_kbd_cia_integration test_input_bridge
             test_rp2040_firmware test_am_keymap
-            test_line_loop test_denise_process
+            test_line_loop test_denise_process test_paula_output
 )

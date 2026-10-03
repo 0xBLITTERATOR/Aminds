@@ -46,6 +46,20 @@
  * NO EXTERNAL ORACLE covers any of this: SingleStepTests and MCL68 are
  * CPU-only and never touch Paula. Disclosed per R0402 S-6's precedent.
  *
+ * R0519 (ADR-0067 D1, R-PA2) RETIRES THE ACCESSOR for the new machine: its
+ * clamp and side map moved, verbatim, into Paula's output process
+ * (src/machine/am_paula.c), which reads the eight raw values the bus
+ * records at each cadence clock (am_chipset_audio_inputs) and outputs only
+ * the FILTERED stereo mix - the per-channel product is no longer observable
+ * as such. The assertions stay where they live, re-homed in two halves:
+ * groups 1-5 and 7 read the chipset half through audio_output() below - the
+ * inputs from am_chipset_audio_inputs, the product and the side from ADR-0045
+ * D2/D4 transcribed here (the oracle, as oracle 3 already was) - so the
+ * golden still proves the byte selection and the live volume read byte for
+ * byte; and group 8 (new) proves the MOVED arithmetic end to end: Paula's
+ * settled output for held inputs equals the products summed by side (the
+ * filter's DC gain is one, ADR-0045 A1).
+ *
  * PAL IS THE PROFILE (am_machine_init's own): 227 CCK per line.
  */
 #include "aminds/am_machine.h"
@@ -95,6 +109,40 @@ static void put(am_machine_t *m, uint32_t address, uint16_t value)
 static int elapse(am_machine_t *m, uint32_t cck)
 {
     return am_bus_elapse(&m->bus, cck, &m->memory) == AM_OK;
+}
+
+/*
+ * R0519 (ADR-0067 D1): the per-channel view the retired accessor returned,
+ * composed from the chipset's inputs (am_chipset_audio_inputs - the live
+ * aud_outsample[x] and the RAW aud_vol[x]) and ADR-0045 D2/D4 transcribed:
+ * out = byte x min(vol & 0x7F, 64), sides 0,3 LEFT and 1,2 RIGHT. Paula's
+ * moved copy of the same arithmetic is proved by group 8.
+ */
+static am_status_t audio_output(const am_chipset_t *chipset, am_chipset_audio_output_t *out)
+{
+    static const uint8_t side[4] = {
+        (uint8_t)AM_AUDIO_SIDE_LEFT, (uint8_t)AM_AUDIO_SIDE_RIGHT,
+        (uint8_t)AM_AUDIO_SIDE_RIGHT, (uint8_t)AM_AUDIO_SIDE_LEFT
+    };
+    int8_t os[4];
+    uint16_t vol[4];
+    am_status_t st;
+    unsigned x;
+
+    if (out == NULL) {
+        return AM_ERROR_INVALID_ARGUMENT;
+    }
+    st = am_chipset_audio_inputs(chipset, os, vol);
+    if (st != AM_OK) {
+        return st;
+    }
+    for (x = 0u; x < 4u; x++) {
+        uint16_t masked = (uint16_t)(vol[x] & 0x7Fu);
+        int v = (masked > 64u) ? 64 : (int)masked;
+        out->sample[x] = (int16_t)((int)os[x] * v);
+        out->side[x] = side[x];
+    }
+    return AM_OK;
 }
 
 /* The Copper parked on a WAIT that never wakes (R0411 idiom): a Copper
@@ -235,7 +283,7 @@ static void expect_volume_curve(unsigned x, int8_t byte, const char *label)
         int32_t want = (int32_t)byte * (int32_t)vols[i];
 
         set_vol(&g_m, x, vols[i]);   /* costs no machine time - read LIVE */
-        if (am_chipset_audio_output(&g_m.chipset, &out) != AM_OK) {
+        if (audio_output(&g_m.chipset, &out) != AM_OK) {
             ok = 0;
             break;
         }
@@ -261,7 +309,7 @@ static void test_group2_volume_math(void)
     (void)compose(&g_m);
     park_the_copper(&g_m);
     chip_write(&g_m, AM_CHIPSET_CUSTOM_AUD0DAT, 0x7F5Au);
-    CHECK(am_chipset_audio_output(&g_m.chipset, &out) == AM_OK
+    CHECK(audio_output(&g_m.chipset, &out) == AM_OK
               && (int)g_m.chipset.aud_outsample[0] == 127,
           "direct-mode AUD0DAT $7F5A loads the high byte $7F = +127 as the "
           "selected sample (node00DA/D1)");
@@ -283,17 +331,17 @@ static void test_group2_volume_math(void)
     park_the_copper(&g_m);
     chip_write(&g_m, AM_CHIPSET_CUSTOM_AUD0DAT, 0x7F5Au);   /* +127 */
     set_vol(&g_m, 0u, 0x0040u);   /* bit 6 set => 64 */
-    (void)am_chipset_audio_output(&g_m.chipset, &out);
+    (void)audio_output(&g_m.chipset, &out);
     CHECK(out.sample[0] == (int16_t)(127 * 64),
           "AUDxVOL bit 6 forces maximum: $40 decodes to 64 (node0017), so "
           "+127 x 64 = 8128");
     set_vol(&g_m, 0u, 0x007Fu);   /* $7F = bit6 + 63 => clamps to 64 */
-    (void)am_chipset_audio_output(&g_m.chipset, &out);
+    (void)audio_output(&g_m.chipset, &out);
     CHECK(out.sample[0] == (int16_t)(127 * 64),
           "clamp == decode: $7F (bit 6 set) clamps to 64, NOT 63+64 - "
           "min(v & 0x7F, 64) equals node0017's bit-6 encoding for every input");
     set_vol(&g_m, 0u, 0xFFC0u);   /* stray high bits above bit 6 ignored */
-    (void)am_chipset_audio_output(&g_m.chipset, &out);
+    (void)audio_output(&g_m.chipset, &out);
     CHECK(out.sample[0] == (int16_t)(127 * 64),
           "bits above bit 6 are ignored by the 6-bit register decode (node0017)");
 
@@ -302,7 +350,7 @@ static void test_group2_volume_math(void)
     park_the_copper(&g_m);
     chip_write(&g_m, AM_CHIPSET_CUSTOM_AUD0DAT, 0x805Au);   /* high byte $80 = -128 */
     set_vol(&g_m, 0u, 64u);
-    (void)am_chipset_audio_output(&g_m.chipset, &out);
+    (void)audio_output(&g_m.chipset, &out);
     CHECK((int)g_m.chipset.aud_outsample[0] == -128
               && out.sample[0] == (int16_t)(-8192),
           "full range: -128 x 64 = -8192, the signed-16 low bound; +127 x 64 "
@@ -321,7 +369,7 @@ static void test_group3_stereo_sides(void)
 
     (void)compose(&g_m);
     park_the_copper(&g_m);
-    (void)am_chipset_audio_output(&g_m.chipset, &out);
+    (void)audio_output(&g_m.chipset, &out);
 
     CHECK(out.side[0] == (uint8_t)AM_AUDIO_SIDE_LEFT,
           "*** SRC-4: channel 0 -> LEFT (printed HRM 1e p.136 + real hardware, "
@@ -371,7 +419,7 @@ static void test_group4_live_read(void)
     ptr_pre = g_m.chipset.aud_ptr[0];
     outbuf_pre = g_m.chipset.aud_outbuf[0];
     sample_pre = g_m.chipset.aud_outsample[0];
-    (void)am_chipset_audio_output(&g_m.chipset, &before);
+    (void)audio_output(&g_m.chipset, &before);
     want_before = (int16_t)((int)sample_pre * 64);
 
     CHECK(before.sample[0] == want_before,
@@ -385,7 +433,7 @@ static void test_group4_live_read(void)
     ptr_post = g_m.chipset.aud_ptr[0];
     outbuf_post = g_m.chipset.aud_outbuf[0];
     sample_post = g_m.chipset.aud_outsample[0];
-    (void)am_chipset_audio_output(&g_m.chipset, &after);
+    (void)audio_output(&g_m.chipset, &after);
     want_after = (int16_t)((int)sample_pre * 32);
 
     CHECK(after.sample[0] == want_after && want_after != want_before,
@@ -403,7 +451,7 @@ static void test_group4_live_read(void)
 
     /* volume 0 mid-playback silences without stopping DMA */
     set_vol(&g_m, 0u, 0u);
-    (void)am_chipset_audio_output(&g_m.chipset, &after);
+    (void)audio_output(&g_m.chipset, &after);
     CHECK(after.sample[0] == 0
               && g_m.chipset.aud_state[0] == state_pre,
           "AUDxVOL 0 mid-playback silences the channel (the tracker idiom) with "
@@ -424,7 +472,7 @@ static void test_group5_reset_and_contract(void)
     printf("test_group5_reset_silence_and_contract\n");
 
     (void)compose(&g_m);
-    if (am_chipset_audio_output(&g_m.chipset, &out) != AM_OK) {
+    if (audio_output(&g_m.chipset, &out) != AM_OK) {
         all_zero = 0;
     }
     for (x = 0u; x < 4u; x++) {
@@ -451,14 +499,22 @@ static void test_group5_reset_and_contract(void)
           "am_chipset_reset zeroes aud_outsample on every channel (C2, the "
           "explicit reset line - reset may not memset)");
 
-    /* accessor argument validation, the am_chipset_display_line contract */
-    CHECK(am_chipset_audio_output(NULL, &out) == AM_ERROR_INVALID_ARGUMENT,
-          "am_chipset_audio_output(NULL, out) is rejected");
-    CHECK(am_chipset_audio_output(&g_m.chipset, NULL) == AM_ERROR_INVALID_ARGUMENT,
-          "am_chipset_audio_output(chipset, NULL) is rejected");
-    memset(&bare, 0, sizeof(bare));   /* initialized == 0 */
-    CHECK(am_chipset_audio_output(&bare, &out) == AM_ERROR_NOT_INITIALIZED,
-          "am_chipset_audio_output on an uninitialised chipset is rejected");
+    /* argument validation, the am_chipset_display_line contract - R0519:
+     * carried by am_chipset_audio_inputs, the accessor's successor as the
+     * chipset's audio read (ADR-0067 D2) */
+    {
+        int8_t os[4];
+        uint16_t vol[4];
+        CHECK(am_chipset_audio_inputs(NULL, os, vol) == AM_ERROR_INVALID_ARGUMENT,
+              "am_chipset_audio_inputs(NULL, ...) is rejected");
+        CHECK(am_chipset_audio_inputs(&g_m.chipset, NULL, vol) == AM_ERROR_INVALID_ARGUMENT
+                  && am_chipset_audio_inputs(&g_m.chipset, os, NULL) == AM_ERROR_INVALID_ARGUMENT,
+              "am_chipset_audio_inputs(chipset, NULL, ...) is rejected, either array");
+        memset(&bare, 0, sizeof(bare));   /* initialized == 0 */
+        CHECK(am_chipset_audio_inputs(&bare, os, vol) == AM_ERROR_NOT_INITIALIZED,
+              "am_chipset_audio_inputs on an uninitialised chipset is rejected");
+        (void)out;
+    }
 }
 
 /* ================================================================== *
@@ -497,6 +553,84 @@ static void test_group6_determinism(void)
     CHECK(g_a.chipset.aud_outsample[0] == g_b.chipset.aud_outsample[0],
           "and the two instances store the SAME selected byte (C4: the "
           "cross-instance memcmp is unaffected by the new field)");
+    CHECK(am_paula_state_equal(&g_a.paula, &g_b.paula),
+          "R0519: and their output stages' filter state is equal (it left the "
+          "chipset for am_paula_t, ADR-0067 D5)");
+}
+
+/* ================================================================== *
+ * GROUP 8 - R0519 (ADR-0067 D1): THE MOVED ARITHMETIC, END TO END. Paula's
+ * output process applies ADR-0045 D2's clamp and D4's side map to each TAP
+ * entry, mixes and filters. Its filter has unity DC gain (ADR-0045 A1), so
+ * for inputs held constant the output SETTLES on the products summed by
+ * side - exactly, on the shipped coefficients, by tap 60 for a full-scale
+ * step. Each case feeds 400 identical TAPs to a fresh Paula (one record per
+ * tap) and compares the last sample with arithmetic written here.
+ * ================================================================== */
+static am_den_record_t g_rec8;
+
+static int paula_settled(const int8_t os[4], const uint16_t vol[4], int16_t *l, int16_t *r)
+{
+    static am_paula_t p;
+    am_pa_sample_t s;
+    unsigned i;
+
+    if (am_paula_init(&p) != AM_OK) {
+        return 0;
+    }
+    for (i = 0u; i < 400u; i++) {
+        am_den_record_open(&g_rec8, p.cursor.serial, 0u, 0u, 0u);
+        if (am_paula_test_append(&g_rec8, (uint8_t)AM_PA_KIND_TAP, 0u, os, vol) != AM_OK) {
+            return 0;
+        }
+        am_den_record_close(&g_rec8);
+        if (am_paula_process(&p, &g_rec8, g_rec8.pa_n, 1u) != AM_OK) {
+            return 0;
+        }
+    }
+    if (!am_paula_sample_at(&p, p.samples_produced - 1u, &s)) {
+        return 0;
+    }
+    *l = s.left;
+    *r = s.right;
+    return 1;
+}
+
+static void test_group8_paula_moved_arithmetic(void)
+{
+    static const struct {
+        int8_t os[4];
+        uint16_t vol[4];
+        int16_t left, right;
+        const char *what;
+    } c[] = {
+        { { 127, 0, 0, 0 }, { 0x0040u, 0, 0, 0 },  127 * 64, 0,
+          "*** +127 at AUD0VOL $40 settles LEFT at 8128: bit 6 forces 64 (node0017), channel 0 is LEFT" },
+        { { 127, 0, 0, 0 }, { 0x007Fu, 0, 0, 0 },  127 * 64, 0,
+          "*** +127 at $7F settles at 8128: the clamp min(v & 0x7F, 64), not 63 + 64" },
+        { { 127, 0, 0, 0 }, { 0xFFC0u, 0, 0, 0 },  127 * 64, 0,
+          "*** +127 at $FFC0 settles at 8128: bits above bit 6 are ignored" },
+        { { 127, 0, 0, 0 }, { 32u, 0, 0, 0 },      127 * 32, 0,
+          "+127 at 32 settles at 4064: the volume is linear in amplitude (node00DC)" },
+        { { -128, 0, 0, 0 }, { 64u, 0, 0, 0 },     -8192, 0,
+          "*** -128 at 64 settles at -8192: the signed DAC (node00D7), the low bound" },
+        { { 0, 100, 0, 0 }, { 0, 64u, 0, 0 },      0, 6400,
+          "*** channel 1 alone settles on the RIGHT side only (SRC-4)" },
+        { { 0, 0, -50, 0 }, { 0, 0, 48u, 0 },      0, -2400,
+          "*** channel 2 alone settles on the RIGHT side only (SRC-4)" },
+        { { 0, 0, 0, 90 }, { 0, 0, 0, 16u },       1440, 0,
+          "*** channel 3 alone settles on the LEFT side only (SRC-4)" },
+        { { 127, 127, -127, 64 }, { 64u, 64u, 64u, 48u }, 127 * 64 + 64 * 48, 127 * 64 - 127 * 64,
+          "*** all four: LEFT = ch0 + ch3, RIGHT = ch1 + ch2 - the mix by the moved side map (ADR-0046 D2/C3)" },
+    };
+    unsigned i;
+
+    printf("test_group8_paula_moved_arithmetic (R0519)\n");
+    for (i = 0u; i < sizeof c / sizeof c[0]; i++) {
+        int16_t l = 0;
+        int16_t r = 0;
+        CHECK(paula_settled(c[i].os, c[i].vol, &l, &r) && l == c[i].left && r == c[i].right, c[i].what);
+    }
 }
 
 /* ================================================================== *
@@ -529,9 +663,9 @@ static int golden_script(am_machine_t *m, uint32_t k)
 
 static void format_record(am_machine_t *m, char *buf, size_t n)
 {
-    am_chipset_audio_output_t o;
+    am_chipset_audio_output_t o = { { 0, 0, 0, 0 }, { 0, 0, 0, 0 } };   /* R0519: audio_output is local now, so the compiler sees the error path */
 
-    (void)am_chipset_audio_output(&m->chipset, &o);
+    (void)audio_output(&m->chipset, &o);
     (void)snprintf(buf, n, "%u %d %d %d %d %u %u %u %u",
                    (unsigned)m->timing.cck,
                    (int)o.sample[0], (int)o.sample[1],
@@ -679,6 +813,7 @@ int main(int argc, char **argv)
     test_group5_reset_and_contract();
     test_group6_determinism();
     test_group7_golden();
+    test_group8_paula_moved_arithmetic();
 
     printf("\n%s\n", g_failures == 0 ? "ALL PASS" : "FAILURES PRESENT");
     return g_failures == 0 ? 0 : 1;
