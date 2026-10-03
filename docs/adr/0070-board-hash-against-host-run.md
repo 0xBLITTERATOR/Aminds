@@ -229,12 +229,12 @@ gesture — is a later sitting's (R-0070-LOC).
      swaps need each inserted medium's bytes on the host and touch R-0069-M2;
      a moving mouse produces more text than the UART carries. Keyboard,
      joystick and Ctrl-Amiga-Amiga are compared.
-      - **(b) The input port, a ratified HAL unit (ADR-0068), gains a record sink (D3)**: the comparison needs what the models received, results included, and only the port knows it; NULL, it changes nothing. With it, **`guest.c` reads the watch's documented field count** (D2), this ADR's reading of §14.2.
+   - **(b) The input port, a ratified HAL unit (ADR-0068), gains a record sink (D3)**: the comparison needs what the models received, results included, and only the port knows it; NULL, it changes nothing. With it, **`guest.c` reads the watch's documented field count** (D2), this ADR's reading of §14.2.
    - **(c) The input is recorded as text script lines (D4)**: they are the
      replay script as they stand and readable in a capture; a binary record
      would carry a mouse but needs its own decoder.
-      - **(d) A key that rewinds within a field, or a step that crosses two field wraps, stops the comparison there (D4's `[BK]`)**, rather than being resolved: rare (/KBRST on a multi-line step, case (a), a nasty blit holding the bus for a whole field), and resolving it needs a different script key.
-         - **(e) The Reference build's script parser changes (D5)**: both builds share one parser (ADR-0069 D9), so lifting the 4,096-event cap changes both; the golden reproduction, the `RX_FAULT` builds and the Oracle's broken-build tests guard it.
+   - **(d) A key that rewinds within a field, or a step that crosses two field wraps, stops the comparison there (D4's `[BK]`)**, rather than being resolved: rare (/KBRST on a multi-line step, case (a), a nasty blit holding the bus for a whole field), and resolving it needs a different script key.
+   - **(e) The Reference build's script parser changes (D5)**: both builds share one parser (ADR-0069 D9), so lifting the 4,096-event cap changes both; the golden reproduction, the `RX_FAULT` builds and the Oracle's broken-build tests guard it.
    - **(f) §15.7 read as binding the machine (D4)**: the hash image's waits can make the input port refuse events; the machine's determinism is untouched, and the refusals are disclosed (R-0070-TX).
 
 ## Register
