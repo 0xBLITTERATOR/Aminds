@@ -1,9 +1,9 @@
-# R0519 — specification: Paula's output (draft against ADR-0067 revision 9)
+# R0519 — specification: Paula's output (draft against ADR-0067 revision 10)
 
 ## 1. Data structures (new machine, `src/machine`)
 
 - **`am_den_record_t`** (R0518's line record) gains Paula's list: `pa_n`
-  (`uint16_t`), `pa[16]` of `{kind:u8 (TAP, RESET), hpos:u8,
+  (`uint16_t`), `pa[16]` of `{kind:u8 (TAP 1, RESET 2), hpos:u8,
   outsample:i8[4], vol:u16[4]}` and `pa_digest` (FNV-1a 64, native byte
   order, over `pa_n` then per entry `kind`, `hpos`, `outsample[0..3]`,
   `vol[0..3]`, both payloads zero for RESET — ADR-0067 D4), written by the
@@ -44,18 +44,22 @@
   record adds both digests to the persistent list, whose overflow is
   `AM_ERROR_CAPACITY`.
 - `am_bus_audio_attach` / `_detach`: process every pending record and the
-  open prefix and deliver to the current sink first.
+  open prefix and deliver to the current sink first; called during a
+  delivery (from `on_sample`), they and `am_machine_reset` return
+  `AM_ERROR_INVALID_ARGUMENT`.
 - `am_machine_reset`: process and deliver at its end.
 
 ## 3. Paula's processing
 
-`am_paula_process(p, rec, upto)`: from the cursor, for each entry of the
-record's Paula list in order up to `upto` entries, TAP → the Reference's
+`am_paula_process(p, rec, upto, free_slots)` (`free_slots` the ring's free
+count, passed by value by the bus, which owns the read index): from the
+cursor, for each entry of the record's Paula list in order up to `upto`
+entries, TAP → the Reference's
 `am_chipset_audio_output` arithmetic, the mix, `am_chipset_audio_filter`'s
 arithmetic, the sample into the ring (or stop, cursor unadvanced, if the
 ring is full); RESET → `aud_flt_*` zeroed, nothing else. A reset-closed
 record is processed like any other (its TAPs, then the RESET) — unlike
-Denise's reset-only handling. It reads only `am_paula_t` and a const record.
+Denise's reset-only handling. It reads only `am_paula_t`, the const record and its arguments.
 
 ## 4. Tests (`tests/host/test_paula_output.c`)
 
@@ -76,10 +80,11 @@ Denise's reset-only handling. It reads only `am_paula_t` and a const record.
   samples, per-boundary sample counts and `am_paula_t` filter state at every
   barrier; R0518's frozen suite still 35/0.
 - T6 capacity: four `RESET` instructions and a machine reset in one line
-  (9 entries, the machine's bound) run; a seventeenth entry, through a
-  test-only append path, is `AM_ERROR_CAPACITY`; a 129th reset-only digest
-  is `AM_ERROR_CAPACITY`; the ring-overflow guard through a test-only path
-  leaves no sample dropped; a trailing reset-only digest (a machine reset
+  (9 entries, the machine's bound) run; a seventeenth entry, through `am_paula_test_append`, is
+  `AM_ERROR_CAPACITY`; a 129th reset-only digest is `AM_ERROR_CAPACITY`, and
+  so is a 65th reset-closed record between barriers (the second R0518
+  defect, R-DN7); the ring-overflow guard through
+  `am_paula_test_shrink_ring` leaves no sample dropped; a trailing reset-only digest (a machine reset
   from `on_frame` during `am_machine_line`) is hashed at the next barrier
   (R-DN7).
 - T7 the sink's attach and detach mid-line, and a run with no sink: the

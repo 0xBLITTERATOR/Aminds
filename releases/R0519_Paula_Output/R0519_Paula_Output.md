@@ -18,7 +18,8 @@ drafted by this release and taken through a blind Gate 2 before Gate 3.
    sink's sample. At every 64th colour clock the bus process appends the
    stage's inputs to a per-line record, and Paula's output computes the
    sample from them with the Reference's arithmetic, delivered by the end of
-   the step that executed the tap (on cores, by the next barrier).
+   the step that executed the tap (the cores schedule is left to *Components
+   on Cores*).
 3. **Nothing else moves.** The hash gains the record's digest; the filter
    state remains outside the hash, as ADR-0063 D2 (e) already had it.
 
@@ -49,7 +50,7 @@ drafted by this release and taken through a blind Gate 2 before Gate 3.
   after the wrap clock included. For the exporter, Paula's samples must therefore
   be produced and delivered by the end of the step in which
   `am_machine_line` returns: ADR-0067 processes the open record's prefix at
-  the end of every step on the host (on cores, at the barrier).
+  the end of every step on the host.
 - **The board's audio controller samples between steps** (found by blind
   Gate 2 attempt 5): its elastic controller reads the queue once per field
   in `gov_present_and_track` (`src/hal/rpi4/main.c`;
@@ -60,7 +61,8 @@ drafted by this release and taken through a blind Gate 2 before Gate 3.
   rests on the tap having produced up to the beam's `cck` there, so every
   tap's sample must be delivered by the end of its own step: ADR-0067 has
   Paula process the open record at the end of every step on the host, which
-  ratified ADR-0066's equivalence rule admits.
+  ADR-0067's clause (b) admits (D3), extending ADR-0066's rule for closed
+  records.
 - **The sink's interface is unchanged** (`am_audio_sink.h`,
   `on_sample(ctx, left, right)`), but its call site and timing move, which
   amends ADR-0046 D2 and ADR-0046 D6 (R0438 condition C7) (ADR-0067 §Amends).
@@ -74,8 +76,8 @@ drafted by this release and taken through a blind Gate 2 before Gate 3.
 | gate | state |
 |---|---|
 | 0 | **DONE 2026-10-03** — the findings above |
-| 1 | **DONE 2026-10-03** — ADR-0067 drafted (`docs/adr/0067-paula-output.md`), now at revision 9; `specs/paula_output.md` follows the current revision |
-| 2 | blind Gate 2 of ADR-0067: attempt 1 **FAIL** (1 blocking — the field partition is by step boundary, and Gate 0's citation did not carry its claim; 8 conditions, findings 2–9 (the review's verdict line says nine) — `docs/gate2_blind_review_1.md`), applied as **revision 2**; attempt 2 **FAIL** (2 blocking — two citations to ADR-0066, one carrying part of its claim and one none; 5 conditions — `docs/gate2_blind_review_2.md`), applied as **revision 3**; attempt 3 **FAIL** (1 blocking — R-PA2 misstated Manifest §36.2; 6 conditions, among them a latent R0518 defect: a trailing reset-only digest discarded, now R-DN7 — `docs/gate2_blind_review_3.md`), applied as **revision 4**; attempt 4 **FAIL** (3 blocking — three citations; 5 conditions, among them the §28.3 approval for R-DN7's correction — `docs/gate2_blind_review_4.md`), applied as **revision 5**, every citation checked against its source; attempt 5 **FAIL** (1 blocking — ADR-0056 cited as a channel-state-machine ADR, inherited from ADR-0063 D1 (2); 5 conditions, among them the board's per-field audio controller, which needs delivery at every step boundary, and R0518's frozen test, which needs its signatures kept — `docs/gate2_blind_review_5.md`), applied as **revision 6** (per-step production; Paula's entries inside the line record), whose per-step production was withdrawn before review on a strict reading of §17.3; **revision 7** returned production to the barrier and amended ADR-0056 A3.5; attempt 6 **FAIL** (1 blocking — the strict rule was applied inconsistently, and ratified ADR-0066's equivalence rule admits per-step production on the host — `docs/gate2_blind_review_6.md`), applied as **revision 8**: one rule (ADR-0066's), per-step production on the host, the open record only at barriers on cores, ADR-0056 untouched; attempt 7 **FAIL** (1 blocking — the rule attributed to ADR-0066, which states it only for closed records — `docs/gate2_blind_review_7.md`), applied as **revision 9**: the rule in three clauses, each with its source; attempt 8 pending |
+| 1 | **DONE 2026-10-03** — ADR-0067 drafted (`docs/adr/0067-paula-output.md`), now at revision 10; `specs/paula_output.md` follows the current revision |
+| 2 | blind Gate 2 of ADR-0067: attempt 1 **FAIL** (1 blocking — the field partition is by step boundary, and Gate 0's citation did not carry its claim; 8 conditions, findings 2–9 (the review's verdict line says nine) — `docs/gate2_blind_review_1.md`), applied as **revision 2**; attempt 2 **FAIL** (2 blocking — two citations to ADR-0066, one carrying part of its claim and one none; 5 conditions — `docs/gate2_blind_review_2.md`), applied as **revision 3**; attempt 3 **FAIL** (1 blocking — R-PA2 misstated Manifest §36.2; 6 conditions, among them a latent R0518 defect: a trailing reset-only digest discarded, now R-DN7 — `docs/gate2_blind_review_3.md`), applied as **revision 4**; attempt 4 **FAIL** (3 blocking — three citations; 5 conditions, among them the §28.3 approval for R-DN7's correction — `docs/gate2_blind_review_4.md`), applied as **revision 5**, every citation checked against its source; attempt 5 **FAIL** (1 blocking — ADR-0056 cited as a channel-state-machine ADR, inherited from ADR-0063 D1 (2); 5 conditions, among them the board's per-field audio controller, which needs delivery at every step boundary, and R0518's frozen test, which needs its signatures kept — `docs/gate2_blind_review_5.md`), applied as **revision 6** (per-step production; Paula's entries inside the line record), whose per-step production was withdrawn before review on a strict reading of §17.3; **revision 7** returned production to the barrier and amended ADR-0056 A3.5; attempt 6 **FAIL** (1 blocking — the strict rule was applied inconsistently, and ratified ADR-0066's equivalence rule admits per-step production on the host — `docs/gate2_blind_review_6.md`), applied as **revision 8**: one rule (ADR-0066's), per-step production on the host, the open record only at barriers on cores, ADR-0056 untouched; attempt 7 **FAIL** (1 blocking — the rule attributed to ADR-0066, which states it only for closed records — `docs/gate2_blind_review_7.md`), applied as **revision 9**: the rule in three clauses, each with its source; attempt 8 **FAIL** (1 blocking — the release document still credited the open-record read to ADR-0066; 6 conditions, most on the cores provisions — `docs/gate2_blind_review_8.md`), applied as **revision 10**: the single-threaded schedules only (the Skeleton is single-core by Roadmap), cores passed to *Components on Cores* as C-0067-CORES, Decision (3) withdrawn from this ADR; attempt 9 pending |
 | 3 | implementation |
 | 4 | acceptance: ε = 0 on the three titles (the F lines' audio hash and sample counts identical to golden), Oracle PASS, barriers identical across two runs; cost measured solo |
 | 5 | freeze |
