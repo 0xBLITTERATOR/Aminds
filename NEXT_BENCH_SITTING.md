@@ -7,6 +7,8 @@ sedute facoltative.
 
 ## 0000. R0520 sulla scheda (quando vuoi) — 2026-10-03
 
+**FATTA il 2026-10-03**: collisioni OK, tastiera e joystick attraverso la coda senza rifiuti (`in_refused=0`); velocità come R0519 (`releases/R0520_HAL_Models_Barrier/docs/gate4_board_sitting1.md`).
+
 R0472 è **congelata** (il joystick funziona, J1–J7). R0520 è **congelata
 sull'host**: le collisioni hardware tornano a funzionare anche sulla scheda
 (R-DN9) e tastiera e joystick arrivano all'Amiga a ogni fine riga attraverso

@@ -1,0 +1,100 @@
+=== Aminds IMAGE: r0520-joystick [layout=default kickstart=yes music=on stages=off disk=joy.adf] ===
+=== Aminds R0374 - Target Configuration ===
+[BOOT] 1-2 entry reached, .bss cleared; firmware entry EL=2, running at EL1
+[BOOT] 3 building translation tables, enabling MMU + D-cache + I-cache
+[BOOT] 4 MMU and caches ENABLED - this line came through the new mapping
+[BOOT] 5 C environment live, machine model linked
+[BOOT] 6 am_machine_init -> AM_OK
+[BOOT] 7 am_memory_load_rom -> AM_OK
+[BOOT] 8 am_machine_reset -> AM_OK
+
+*** R0374 PASS: the reset ran through the bus, the overlay
+    and the ROM window, on the target, with MMU and caches on.
+[R0454] firmware DMA channel mask (tag 0x00060001) = 0x000037F5
+[R0497] short path: framebuffer and audio up, wait hooks installed (ring cap=4096); bring-up stages built out - the stage follows
+
+=== Aminds R0449 - Kickstart 1.3 cold start === ROM 262144 bytes, sha256 ee05862d8102a084... (checked at configure time), reset PC=$00FC00D2
+[R0449 KS] LED: CIA-A PA1 pin=1 at reset
+[R0463] sd: fw=1779362425 emmc2=0Hz measured=99997560Hz power0=1
+[R0463] sd: signaling 1v8=0
+[R0463] sd: init ok base=100000000Hz mbox=0 id=400000Hz data=25000000Hz ver=2 ocr=C0FF8000 rca=000021DF us=4594
+[R0463] storage: 13 entries in /aminds/disks
+[R0463] storage: loaded joy.adf bytes=901120 clusters=1760 sectors=1760 stop=722892us sha256=782971fe0598be3eae4e60b9c8c40620fe37481a1f8647a9c8255bd8e130cdd3
+[R0463] sd: inserted df0 generation=0
+[R0454 KS] audio delivery: DMA (mask=0x000037F5 ch=7 DMA-Lite DEBUG.LITE=1) self-test pacing=PASS refetch=not-run fallback=none quiesce_timeouts=0
+[R0449 KS] LED: CIA-A PA1 pin 1->0 at frame 16 cck 1179727
+[R0449 KS] LED: CIA-A PA1 pin 0->1 at frame 16 cck 1179742
+[R0449 KS] LED: CIA-A PA1 pin 1->0 at frame 104 cck 7396232
+[R0449 KS] t=5s frame=250 ratio=100 max_step_cck=155 lead_min_us=-1086 late=4 kbd_bad_sync=0 kbd_bad_frame=0 kbd_seq_gaps=0 uart_rx_overruns=0 in_refused=0 kbd_packets=0 temp_mC=29655
+[R0449 KS] t=10s frame=500 ratio=95 max_step_cck=180 lead_min_us=-243921 late=87 kbd_bad_sync=0 kbd_bad_frame=0 kbd_seq_gaps=0 uart_rx_overruns=0 in_refused=0 kbd_packets=0 temp_mC=32090
+[R0449 KS] t=15s frame=751 ratio=89 max_step_cck=181 lead_min_us=-882067 late=251 kbd_bad_sync=0 kbd_bad_frame=0 kbd_seq_gaps=0 uart_rx_overruns=0 in_refused=0 kbd_packets=0 temp_mC=32577
+[R0449 KS] t=20s frame=1001 ratio=95 max_step_cck=181 lead_min_us=-1345704 late=250 kbd_bad_sync=0 kbd_bad_frame=0 kbd_seq_gaps=0 uart_rx_overruns=0 in_refused=0 kbd_packets=0 temp_mC=33064
+[R0449 KS] t=25s frame=1252 ratio=106 max_step_cck=181 lead_min_us=-1119955 late=251 kbd_bad_sync=0 kbd_bad_frame=0 kbd_seq_gaps=0 uart_rx_overruns=0 in_refused=0 kbd_packets=0 temp_mC=33551
+[R0449 KS] t=30s frame=1502 ratio=105 max_step_cck=181 lead_min_us=-837239 late=250 kbd_bad_sync=0 kbd_bad_frame=0 kbd_seq_gaps=0 uart_rx_overruns=0 in_refused=0 kbd_packets=0 temp_mC=35012
+[R0449 KS] t=35s frame=1752 ratio=105 max_step_cck=181 lead_min_us=-588144 late=250 kbd_bad_sync=0 kbd_bad_frame=0 kbd_seq_gaps=0 uart_rx_overruns=0 in_refused=0 kbd_packets=0 temp_mC=35012
+[R0449 KS] t=40s frame=2003 ratio=105 max_step_cck=181 lead_min_us=-334072 late=251 kbd_bad_sync=0 kbd_bad_frame=0 kbd_seq_gaps=0 uart_rx_overruns=0 in_refused=0 kbd_packets=0 temp_mC=35499
+[R0449 KS] LED: CIA-A PA1 pin 0->1 at frame 2150 cck 152337562
+[R0449 KS] t=45s frame=2253 ratio=101 max_step_cck=221 lead_min_us=-78957 late=194 kbd_bad_sync=0 kbd_bad_frame=0 kbd_seq_gaps=0 uart_rx_overruns=0 in_refused=0 kbd_packets=0 temp_mC=36473
+[R0449 KS] t=50s frame=2504 ratio=97 max_step_cck=67 lead_min_us=-158365 late=251 kbd_bad_sync=0 kbd_bad_frame=0 kbd_seq_gaps=0 uart_rx_overruns=0 in_refused=0 kbd_packets=2 temp_mC=36960
+[R0449 KS] t=55s frame=2754 ratio=97 max_step_cck=145 lead_min_us=-337017 late=250 kbd_bad_sync=0 kbd_bad_frame=0 kbd_seq_gaps=0 uart_rx_overruns=0 in_refused=0 kbd_packets=5 temp_mC=37934
+[R0449 KS] t=60s frame=3004 ratio=96 max_step_cck=145 lead_min_us=-562129 late=250 kbd_bad_sync=0 kbd_bad_frame=0 kbd_seq_gaps=0 uart_rx_overruns=0 in_refused=0 kbd_packets=5 temp_mC=38421
+[R0454 KS] D8 [prime, run end]: path=dma dma_hold_episodes=874 dma_late_links=2850 min_fresh_segments=0 max_producer_gap_us=325
+        fifo_empty_seen=0 fifo_full_seen=0 ring_short=2247264 rs_step_min=64225 rs_step_max=66847 rs_step_min5=64225 rs_step_max5=66847
+        rs_step_end=64381 rs_step_mean5=65633 lead_min5_us=-1345704 lead_at_step_min5_us=-35168 lead_end_us=-562129 q_dl_min5=1759 q_dl_max5=75190 q_dl_dmax5=428 q_dl_fields=2704 window_drops=44068 dma_errors=0 dma_stalls=0 dma_fallbacks=0
+        final_fill=447 (whole queue at run end; target 2304) PWM_STA(end)=0x00000600 [bit2 WERR1 bit3 RERR1 bit4 GAPO1 bit5 GAPO2 bit8 BERR]
+[R0454 KS] audio delivery: DMA (mask=0x000037F5 ch=7 DMA-Lite DEBUG.LITE=1) self-test pacing=PASS refetch=PASS fallback=none quiesce_timeouts=0
+
+[R0449 KS] t=65s frame=3255 ratio=96 max_step_cck=224 lead_min_us=-779624 late=251 kbd_bad_sync=0 kbd_bad_frame=0 kbd_seq_gaps=0 uart_rx_overruns=0 in_refused=0 kbd_packets=5 temp_mC=38909
+[R0449 KS] t=70s frame=3505 ratio=94 max_step_cck=225 lead_min_us=-1079337 late=250 kbd_bad_sync=0 kbd_bad_frame=0 kbd_seq_gaps=0 uart_rx_overruns=0 in_refused=0 kbd_packets=5 temp_mC=38909
+[R0449 KS] t=75s frame=3756 ratio=94 max_step_cck=225 lead_min_us=-1412579 late=251 kbd_bad_sync=0 kbd_bad_frame=0 kbd_seq_gaps=0 uart_rx_overruns=0 in_refused=0 kbd_packets=33 temp_mC=39883
+[R0449 KS] t=80s frame=4006 ratio=93 max_step_cck=225 lead_min_us=-1765291 late=250 kbd_bad_sync=0 kbd_bad_frame=0 kbd_seq_gaps=0 uart_rx_overruns=0 in_refused=0 kbd_packets=51 temp_mC=40370
+[R0449 KS] t=85s frame=4256 ratio=93 max_step_cck=225 lead_min_us=-2121902 late=250 kbd_bad_sync=0 kbd_bad_frame=0 kbd_seq_gaps=0 uart_rx_overruns=0 in_refused=0 kbd_packets=129 temp_mC=39883
+[R0449 KS] t=90s frame=4507 ratio=93 max_step_cck=225 lead_min_us=-2491675 late=251 kbd_bad_sync=0 kbd_bad_frame=0 kbd_seq_gaps=0 uart_rx_overruns=0 in_refused=0 kbd_packets=196 temp_mC=40370
+[R0449 KS] t=95s frame=4757 ratio=93 max_step_cck=225 lead_min_us=-2847137 late=250 kbd_bad_sync=0 kbd_bad_frame=0 kbd_seq_gaps=0 uart_rx_overruns=0 in_refused=0 kbd_packets=204 temp_mC=40857
+[R0449 KS] t=100s frame=5008 ratio=94 max_step_cck=225 lead_min_us=-3191506 late=251 kbd_bad_sync=0 kbd_bad_frame=0 kbd_seq_gaps=0 uart_rx_overruns=0 in_refused=0 kbd_packets=211 temp_mC=41344
+[R0449 KS] t=105s frame=5258 ratio=95 max_step_cck=225 lead_min_us=-3453487 late=250 kbd_bad_sync=0 kbd_bad_frame=0 kbd_seq_gaps=0 uart_rx_overruns=0 in_refused=0 kbd_packets=211 temp_mC=41831
+[R0449 KS] t=110s frame=5508 ratio=94 max_step_cck=225 lead_min_us=-3777618 late=250 kbd_bad_sync=0 kbd_bad_frame=0 kbd_seq_gaps=0 uart_rx_overruns=0 in_refused=0 kbd_packets=217 temp_mC=42318
+[R0449 KS] t=115s frame=5759 ratio=94 max_step_cck=225 lead_min_us=-4109252 late=251 kbd_bad_sync=0 kbd_bad_frame=0 kbd_seq_gaps=0 uart_rx_overruns=0 in_refused=0 kbd_packets=250 temp_mC=42318
+[R0449 KS] t=120s frame=6009 ratio=94 max_step_cck=225 lead_min_us=-4450205 late=250 kbd_bad_sync=0 kbd_bad_frame=0 kbd_seq_gaps=0 uart_rx_overruns=0 in_refused=0 kbd_packets=296 temp_mC=42318
+[R0449 KS] t=125s frame=6260 ratio=93 max_step_cck=225 lead_min_us=-4818206 late=251 kbd_bad_sync=0 kbd_bad_frame=0 kbd_seq_gaps=0 uart_rx_overruns=0 in_refused=0 kbd_packets=327 temp_mC=43779
+[R0449 KS] t=130s frame=6510 ratio=93 max_step_cck=225 lead_min_us=-5186456 late=250 kbd_bad_sync=0 kbd_bad_frame=0 kbd_seq_gaps=0 uart_rx_overruns=0 in_refused=0 kbd_packets=351 temp_mC=42805
+[R0449 KS] t=135s frame=6760 ratio=93 max_step_cck=225 lead_min_us=-5538920 late=250 kbd_bad_sync=0 kbd_bad_frame=0 kbd_seq_gaps=0 uart_rx_overruns=0 in_refused=0 kbd_packets=361 temp_mC=44753
+[R0449 KS] t=140s frame=7011 ratio=99 max_step_cck=225 lead_min_us=-5736283 late=251 kbd_bad_sync=0 kbd_bad_frame=0 kbd_seq_gaps=0 uart_rx_overruns=0 in_refused=0 kbd_packets=380 temp_mC=43779
+[R0449 KS] t=145s frame=7261 ratio=101 max_step_cck=221 lead_min_us=-5592483 late=250 kbd_bad_sync=0 kbd_bad_frame=0 kbd_seq_gaps=0 uart_rx_overruns=0 in_refused=0 kbd_packets=414 temp_mC=44266
+[R0449 KS] t=150s frame=7512 ratio=99 max_step_cck=221 lead_min_us=-5592233 late=251 kbd_bad_sync=0 kbd_bad_frame=0 kbd_seq_gaps=0 uart_rx_overruns=0 in_refused=0 kbd_packets=414 temp_mC=44753
+[R0449 KS] t=155s frame=7762 ratio=97 max_step_cck=160 lead_min_us=-5725168 late=250 kbd_bad_sync=0 kbd_bad_frame=0 kbd_seq_gaps=0 uart_rx_overruns=0 in_refused=0 kbd_packets=430 temp_mC=44753
+[R0449 KS] t=160s frame=8012 ratio=96 max_step_cck=145 lead_min_us=-5937332 late=250 kbd_bad_sync=0 kbd_bad_frame=0 kbd_seq_gaps=0 uart_rx_overruns=0 in_refused=0 kbd_packets=430 temp_mC=44266
+[R0449 KS] t=165s frame=8263 ratio=96 max_step_cck=223 lead_min_us=-6125279 late=251 kbd_bad_sync=0 kbd_bad_frame=0 kbd_seq_gaps=0 uart_rx_overruns=0 in_refused=0 kbd_packets=430 temp_mC=44266
+[R0449 KS] t=170s frame=8513 ratio=95 max_step_cck=224 lead_min_us=-6402273 late=250 kbd_bad_sync=0 kbd_bad_frame=0 kbd_seq_gaps=0 uart_rx_overruns=0 in_refused=0 kbd_packets=438 temp_mC=44266
+[R0449 KS] t=175s frame=8764 ratio=94 max_step_cck=225 lead_min_us=-6726073 late=251 kbd_bad_sync=0 kbd_bad_frame=0 kbd_seq_gaps=0 uart_rx_overruns=0 in_refused=0 kbd_packets=446 temp_mC=45240
+[R0449 KS] t=180s frame=9014 ratio=94 max_step_cck=225 lead_min_us=-7068625 late=250 kbd_bad_sync=0 kbd_bad_frame=0 kbd_seq_gaps=0 uart_rx_overruns=0 in_refused=0 kbd_packets=507 temp_mC=45240
+[R0449 KS] t=185s frame=9264 ratio=93 max_step_cck=225 lead_min_us=-7429061 late=250 kbd_bad_sync=0 kbd_bad_frame=0 kbd_seq_gaps=0 uart_rx_overruns=0 in_refused=0 kbd_packets=529 temp_mC=46701
+[R0449 KS] t=190s frame=9515 ratio=94 max_step_cck=225 lead_min_us=-7777096 late=251 kbd_bad_sync=0 kbd_bad_frame=0 kbd_seq_gaps=0 uart_rx_overruns=0 in_refused=0 kbd_packets=637 temp_mC=47188
+[R0449 KS] t=195s frame=9765 ratio=95 max_step_cck=225 lead_min_us=-8062753 late=250 kbd_bad_sync=0 kbd_bad_frame=0 kbd_seq_gaps=0 uart_rx_overruns=0 in_refused=0 kbd_packets=710 temp_mC=46214
+[R0449 KS] t=200s frame=10016 ratio=94 max_step_cck=225 lead_min_us=-8404185 late=251 kbd_bad_sync=0 kbd_bad_frame=0 kbd_seq_gaps=0 uart_rx_overruns=0 in_refused=0 kbd_packets=731 temp_mC=47188
+[R0449 KS] t=205s frame=10266 ratio=93 max_step_cck=225 lead_min_us=-8756504 late=250 kbd_bad_sync=0 kbd_bad_frame=0 kbd_seq_gaps=0 uart_rx_overruns=0 in_refused=0 kbd_packets=810 temp_mC=46214
+[R0449 KS] t=210s frame=10516 ratio=93 max_step_cck=225 lead_min_us=-9127711 late=250 kbd_bad_sync=0 kbd_bad_frame=0 kbd_seq_gaps=0 uart_rx_overruns=0 in_refused=0 kbd_packets=896 temp_mC=48162
+[R0449 KS] t=215s frame=10767 ratio=93 max_step_cck=225 lead_min_us=-9480786 late=251 kbd_bad_sync=0 kbd_bad_frame=0 kbd_seq_gaps=0 uart_rx_overruns=0 in_refused=0 kbd_packets=939 temp_mC=47188
+[R0449 KS] t=220s frame=11017 ratio=93 max_step_cck=225 lead_min_us=-9831241 late=250 kbd_bad_sync=0 kbd_bad_frame=0 kbd_seq_gaps=0 uart_rx_overruns=0 in_refused=0 kbd_packets=962 temp_mC=47188
+[R0449 KS] t=225s frame=11268 ratio=94 max_step_cck=225 lead_min_us=-10176621 late=251 kbd_bad_sync=0 kbd_bad_frame=0 kbd_seq_gaps=0 uart_rx_overruns=0 in_refused=0 kbd_packets=1014 temp_mC=47675
+[R0449 KS] t=230s frame=11518 ratio=93 max_step_cck=225 lead_min_us=-10543260 late=250 kbd_bad_sync=0 kbd_bad_frame=0 kbd_seq_gaps=0 uart_rx_overruns=0 in_refused=0 kbd_packets=1032 temp_mC=46701
+[R0449 KS] t=235s frame=11768 ratio=94 max_step_cck=225 lead_min_us=-10881619 late=250 kbd_bad_sync=0 kbd_bad_frame=0 kbd_seq_gaps=0 uart_rx_overruns=0 in_refused=0 kbd_packets=1061 temp_mC=47188
+[R0449 KS] t=240s frame=12019 ratio=94 max_step_cck=225 lead_min_us=-11207272 late=251 kbd_bad_sync=0 kbd_bad_frame=0 kbd_seq_gaps=0 uart_rx_overruns=0 in_refused=0 kbd_packets=1064 temp_mC=47675
+[R0449 KS] t=245s frame=12269 ratio=95 max_step_cck=225 lead_min_us=-11487731 late=250 kbd_bad_sync=0 kbd_bad_frame=0 kbd_seq_gaps=0 uart_rx_overruns=0 in_refused=0 kbd_packets=1096 temp_mC=47188
+[R0449 KS] t=250s frame=12520 ratio=94 max_step_cck=225 lead_min_us=-11793176 late=251 kbd_bad_sync=0 kbd_bad_frame=0 kbd_seq_gaps=0 uart_rx_overruns=0 in_refused=0 kbd_packets=1098 temp_mC=47675
+[R0449 KS] t=255s frame=12770 ratio=93 max_step_cck=225 lead_min_us=-12162898 late=250 kbd_bad_sync=0 kbd_bad_frame=0 kbd_seq_gaps=0 uart_rx_overruns=0 in_refused=0 kbd_packets=1113 temp_mC=47675
+[R0449 KS] t=260s frame=13020 ratio=93 max_step_cck=225 lead_min_us=-12527694 late=250 kbd_bad_sync=0 kbd_bad_frame=0 kbd_seq_gaps=0 uart_rx_overruns=0 in_refused=0 kbd_packets=1127 temp_mC=49137
+[R0449 KS] t=265s frame=13271 ratio=93 max_step_cck=225 lead_min_us=-12911428 late=251 kbd_bad_sync=0 kbd_bad_frame=0 kbd_seq_gaps=0 uart_rx_overruns=0 in_refused=0 kbd_packets=1155 temp_mC=49137
+[R0449 KS] t=270s frame=13521 ratio=93 max_step_cck=225 lead_min_us=-13301578 late=250 kbd_bad_sync=0 kbd_bad_frame=0 kbd_seq_gaps=0 uart_rx_overruns=0 in_refused=0 kbd_packets=1183 temp_mC=48162
+[R0449 KS] t=275s frame=13772 ratio=93 max_step_cck=225 lead_min_us=-13684070 late=251 kbd_bad_sync=0 kbd_bad_frame=0 kbd_seq_gaps=0 uart_rx_overruns=0 in_refused=0 kbd_packets=1197 temp_mC=48162
+[R0449 KS] t=280s frame=14022 ratio=94 max_step_cck=225 lead_min_us=-13977931 late=250 kbd_bad_sync=0 kbd_bad_frame=0 kbd_seq_gaps=0 uart_rx_overruns=0 in_refused=0 kbd_packets=1200 temp_mC=48650
+[R0449 KS] t=285s frame=14272 ratio=99 max_step_cck=221 lead_min_us=-14047729 late=250 kbd_bad_sync=0 kbd_bad_frame=0 kbd_seq_gaps=0 uart_rx_overruns=0 in_refused=0 kbd_packets=1200 temp_mC=49624
+[R0449 KS] t=290s frame=14523 ratio=95 max_step_cck=225 lead_min_us=-14318369 late=251 kbd_bad_sync=0 kbd_bad_frame=0 kbd_seq_gaps=0 uart_rx_overruns=0 in_refused=0 kbd_packets=1200 temp_mC=49137
+[R0449 KS] t=295s frame=14773 ratio=94 max_step_cck=225 lead_min_us=-14663717 late=250 kbd_bad_sync=0 kbd_bad_frame=0 kbd_seq_gaps=0 uart_rx_overruns=0 in_refused=0 kbd_packets=1242 temp_mC=49137
+[R0449 KS] t=300s frame=15024 ratio=93 max_step_cck=225 lead_min_us=-15035467 late=251 kbd_bad_sync=0 kbd_bad_frame=0 kbd_seq_gaps=0 uart_rx_overruns=0 in_refused=0 kbd_packets=1311 temp_mC=50111
+[R0449 KS] t=305s frame=15274 ratio=93 max_step_cck=225 lead_min_us=-15384179 late=250 kbd_bad_sync=0 kbd_bad_frame=0 kbd_seq_gaps=0 uart_rx_overruns=0 in_refused=0 kbd_packets=1379 temp_mC=49624
+[R0449 KS] t=310s frame=15524 ratio=93 max_step_cck=225 lead_min_us=-15750247 late=250 kbd_bad_sync=0 kbd_bad_frame=0 kbd_seq_gaps=0 uart_rx_overruns=0 in_refused=0 kbd_packets=1397 temp_mC=50598
+[R0449 KS] t=315s frame=15775 ratio=95 max_step_cck=225 lead_min_us=-16029329 late=251 kbd_bad_sync=0 kbd_bad_frame=0 kbd_seq_gaps=0 uart_rx_overruns=0 in_refused=0 kbd_packets=1398 temp_mC=50598
+[R0449 KS] t=320s frame=16025 ratio=94 max_step_cck=225 lead_min_us=-16371371 late=250 kbd_bad_sync=0 kbd_bad_frame=0 kbd_seq_gaps=0 uart_rx_overruns=0 in_refused=0 kbd_packets=1401 temp_mC=50111
+[R0449 KS] t=325s frame=16276 ratio=93 max_step_cck=225 lead_min_us=-16741761 late=251 kbd_bad_sync=0 kbd_bad_frame=0 kbd_seq_gaps=0 uart_rx_overruns=0 in_refused=0 kbd_packets=1443 temp_mC=50111
+[R0449 KS] t=330s frame=16526 ratio=99 max_step_cck=224 lead_min_us=-16946494 late=250 kbd_bad_sync=0 kbd_bad_frame=0 kbd_seq_gaps=0 uart_rx_overruns=0 in_refused=0 kbd_packets=1455 temp_mC=48650
