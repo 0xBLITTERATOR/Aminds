@@ -340,6 +340,8 @@ Francesco's constraints:
    - **No two-way coupling.** The chipset reads no `am_drive_t` field and
      the drive reads no `am_chipset_t` field (D4.4); D7.1(f) checks both.
 
+> **[Amendment by ADR-0069 (R0521), RATIFIED by Francesco 2026-10-03.]** D3.1: `am_drive_t` gains `medium_id` (a 64-bit FNV-1a of the inserted medium's bytes, appended at the struct's end). D3.2: `medium_id` is 0 at init, kept by `am_machine_reset` and by the RESET instruction (`am_drive_dresb`), zeroed by eject (ADR-0069 D4).
+
 ### D4 — The drive tick, the word boundary, the index and the boundary entries
 
 1. **The drive tick.**
@@ -610,6 +612,8 @@ Francesco's constraints:
   decoder writes `bytes`. R0463 loads before insert and writes back only
   while quiet, reading `bytes` (ADR-0059 D5).
 
+> **[Amendment by ADR-0069 (R0521), RATIFIED by Francesco 2026-10-03.]** Insert computes `medium_id`; eject zeroes it; a driver reads it through `am_machine_medium_id()` (ADR-0069 D4).
+
 ### D7 — Acceptance
 
 1. **Host tests** in `tests/machine/test_disk_drive.c`, registered in
@@ -692,6 +696,8 @@ Francesco's constraints:
 4. **Board validation** is Francesco's and needs R0463: ADR-0059 D8's boot 2
    method, plus the `generation`, writes-quiet and `bad_sectors` values
    printed at the write-back.
+
+> **[Amendment by ADR-0069 (R0521), RATIFIED by Francesco 2026-10-03.]** D7.1(b)'s check of every field across the three entry points includes `medium_id` (ADR-0069 D4, D10).
 
 ### D8 — This ADR's side of ADR-0059 D10
 

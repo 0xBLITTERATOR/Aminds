@@ -44,6 +44,8 @@ clock**, so that Denise(N) takes exactly line N's entries whatever
 instruction straddled the boundary. This is the exporter's own predicate
 (`refexport.c` applies a script event before the first step that starts with `vpos ≥ line`, and skips one whose field has passed — reproduced literally, the SKIPPED-late rule included), so input lands at the same step boundary in both machines (§17.8). In order:
 
+> **[Amendment by ADR-0069 (R0521), RATIFIED by Francesco 2026-10-03.]** A k-line boundary's write streams and publications are hashed by its first barrier; barriers 2..k hash the same live scalars, the models' hash and empty streams (ADR-0069 D7).
+
 > **[Amendment by ADR-0068 (R0520), RATIFIED by Francesco 2026-10-03.]** When one step spans k line ends, the HAL-side models' machine-facing steps run once at that boundary, before its first barrier, and are hashed by it (ADR-0068 D2).
 
 **(1) Line start.** At the barrier's step boundary the merge applies Denise's collision deltas, then the HAL-side models' machine-facing steps, then the due input events (D4); nothing else enters the bus process from outside. When one step spans k line ends, Denise composes lines N…N+k−2 at that boundary, between the k merges — a wait at the barrier, not inside a line.
@@ -113,6 +115,8 @@ nothing outside `den_*` reads Denise's state. `JOY0DAT`/`JOY1DAT`,
 `JOYTEST` and `POTxDAT` are bus-process state (ADR-0033), so no read-back
 lag arises there.
 
+> **[Amendment by ADR-0069 (R0521), RATIFIED by Francesco 2026-10-03.]** The hashed state is ADR-0069's eight-group chain (group 0 = the R0517–R0520 subset) over D2's explicit name and exclusion lists, replacing the `den_*` prefix rule; the models' state and the publications are driver-set terms on `am_line_t` (D5); `am_drive_t` is hashed without `trk[]`, which is hashed by its writes (D3); the medium's identity is a 64-bit FNV-1a with a presence bit, not "its SHA on insert, a marker on eject" (D4) (ADR-0069 D1–D5).
+
 ### D3 — Ownership: one writer of the machine's state
 
 Chip RAM, slow RAM, the custom register file, the CIAs, the drive and its medium, and the interrupt state are **owned by the bus process**; disk-image I/O reads the medium for write-back at a barrier, from the published medium write stream; no other process writes
@@ -151,6 +155,8 @@ difference is a blocking defect. The board hashes the same state against
 the host run of the same build (§17.8).
 
 > **[Amendment by ADR-0068 (R0520), RATIFIED by Francesco 2026-10-03.]** The board's hash against the host run is deferred to R0521 (R-0068-BOARD); the host-facing halves' publications are hashed with R0521's completion of the hash (R-SK10) (ADR-0068 D4, D7).
+
+> **[Amendment by ADR-0069 (R0521), RATIFIED by Francesco 2026-10-03.]** The hash is ADR-0069's group chain; the host-facing halves' publications are folded at a boundary's first barrier (ADR-0069 D1, D5). The board's hash against the host run is R0522's (R-0068-BOARD), not R0521's.
 
 ### D6 — The Oracle's event traces: none are emitted
 

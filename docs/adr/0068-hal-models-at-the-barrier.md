@@ -181,6 +181,8 @@ all k barriers at that one boundary. Its "merges and hashes applied in line
 order" (D1) is read for the HAL-side steps the way ADR-0066 D4 read it for
 Denise: one application at the boundary, hashed by the first barrier.
 
+> **[Amendment by ADR-0069 (R0521), RATIFIED by Francesco 2026-10-03.]** "No callback into the driver" stands: the driver's hash terms (`model_hash`, `pub_digest`, `pub_count`) are data it sets outside both phases' calls (ADR-0069 D5).
+
 ### D3 — The board's machine-facing steps in one function: `am_input_port`
 
 A new common HAL unit, `am_input_port` (`src/hal/am_input_port.c`,
@@ -345,6 +347,8 @@ state. The bridge itself is unchanged.
   to R0521 with the models' state: R-SK10's row is amended to carry D5's
   publications as well as D2 (e)'s state.
 
+> **[Amendment by ADR-0069 (R0521), RATIFIED by Francesco 2026-10-03.]** The publication record's format is ADR-0069 D5's: each processed event by kind, named fields and the model's return value, an insert by `medium_id`, folded into `pub_digest`.
+
 ### D5 — The board: the boundary after every step that closes a line
 
 `am_machine.h` gains a small watch, `am_line_watch_t` with
@@ -391,6 +395,8 @@ the LED sampling after every step and the per-step `max_step_cck` are
 unchanged. They touch no state the boundary owns, and their placement is for
 *Independent Components*' audit (Roadmap v2.1 §9B).
 
+> **[Amendment by ADR-0069 (R0521), RATIFIED by Francesco 2026-10-03.]** The watch's FIELD flag keys on `am_bus_t.fields_closed`, not on `timing.frame`; its `frame` member becomes `fields` (ADR-0069 D6). In case (a) the board's whole per-field hook skips that field (C-0069-FLD).
+
 ### D6 — The exporter: the barriers of each line deferred to the next loop top, its code otherwise unchanged
 
 Under `RX_NEW_MACHINE` the exporter attaches its line **before** its reset:
@@ -430,6 +436,8 @@ is that each barrier now hashes the image after the input steps (fact 4). The
 exporter does not use `am_input_port`: its script is not a queue of live
 events. The Reference build (`am_machine_step`) is unchanged.
 
+> **[Amendment by ADR-0069 (R0521), RATIFIED by Francesco 2026-10-03.]** The loop also takes /KBRST and sets the driver's hash terms, in the order events, SKIPPED-late, /KBRST, `model_hash`, barriers; "The Reference build (`am_machine_step`) is unchanged" no longer holds: the parser and the /KBRST step change both builds (ADR-0069 D9). The exporter still does not use `am_input_port`.
+
 ### D7 — What stays where it is, recorded
 
 - **The board's barrier hash and its comparison with the host run** (ADR-0063
@@ -462,6 +470,8 @@ events. The Reference build (`am_machine_step`) is unchanged.
   exporter-level determinism check (Gate 0 question 11): R0521's grammar
   (R-0068-GRAMMAR). R0520's own host test covers /KBRST through the port
   (D8 T4).
+
+> **[Amendment by ADR-0069 (R0521), RATIFIED by Francesco 2026-10-03.]** R-SK7's field-boundary clause is resolved by ADR-0069 D6; R-0068-BOARD moves to R0522.
 
 ### D8 — Structure checks, the sweep and the tests
 

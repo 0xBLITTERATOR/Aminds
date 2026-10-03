@@ -1,6 +1,6 @@
 # ADR-0069 — The complete barrier hash and the exporter's record
 
-- **Status:** **PROPOSED** (revision 7, 2026-10-03) — Scanline Skeleton milestone, R0521, decision 7 of R0516's seven. Blind Gate 2 attempts 1–5 FAIL; **attempt 6 PASS WITH CONDITIONS**, its conditions applied here; awaits Francesco's ratification. **This ADR amends ratified ADR-0061 (D3.1, D3.2, D6, D7.1(b)), ADR-0063 (D1's opening paragraph, D2 (e), D5 and its ADR-0068 inline note), ADR-0066 (D1, D3, D6), ADR-0068 (D2, D4, D5, D6, D7) and supersedes or extends, by declaration (Manifest §36.2), clauses of the frozen specifications of R0508 (`export_format.md`, the input script), R0517 (`line_loop.md` §3, §4, §5, §7), R0518 (`denise_process.md` §5) and R0520 (`hal_boundary.md` §1.5, §4), as §Amends lists.** Implements ADR-0063 D2 (e) and D5 on the host, and ADR-0066 D3's field boundary ("the bus process's beam wrap").
+- **Status:** **RATIFIED by Francesco 2026-10-03** ("ratifico ADR-0069"; revision 7) — Scanline Skeleton milestone, R0521, decision 7 of R0516's seven. Six blind Gate 2 reviews preceded ratification; their history is in `releases/R0521_Exporter_Record/docs/adr_history.md`, not here. The ratification covers the choices named in §Decisions — the field boundary on the bus's wrap predicate with C-0069-FLD, the Reference build of the exporter changed, the barrier-hash baseline moved with group 0 carrying the old one — and Decision 2's recommendation (R-0069-M2 left to its own release). **This ADR amends ratified ADR-0061 (D3.1, D3.2, D6, D7.1(b)), ADR-0063 (D1's opening paragraph, D2 (e), D5 and its ADR-0068 inline note), ADR-0066 (D1, D3, D6) and ADR-0068 (D2, D4, D5, D6, D7), annotated inline in the ratification commit, and supersedes or extends, by declaration and never by edit (Manifest §36.2), the clauses §Amends lists in the frozen specifications of R0508, R0517, R0518 and R0520.** Implements ADR-0063 D2 (e) and D5 on the host, and ADR-0066 D3's field boundary ("the bus process's beam wrap").
 - **Scope:** the barrier hash (`src/machine/am_machine.c`), the models' field-by-name hashing (`src/machine/am_kbd_model.c`, `am_pointing_model.c`), the drive's track-write tap and the medium's identity (`src/machine/am_drive.c`), the bus's field counter (`src/machine/am_bus.c`), the exporter's record and script grammar (`tools/refexport/`), `oracle barriers` (`tools/oracle/`). **The board's barrier hash and its comparison with the host run are not here**: once this ADR is ratified they are R0522's (R-0068-BOARD), on this hash. The Frozen Reference is untouched.
 
 ## Context
@@ -498,7 +498,7 @@ needs per-line attribution inside a k-line boundary.
 - **R0508 `specs/export_format.md`**, "The input script": extended by D9's three
   events and /KBRST.
 
-## Decisions for Francesco
+## Decisions (ratified 2026-10-03)
 
 1. **Ratify D1–D10 with the amendments above.** The choices inside them, each
    with its reason:
