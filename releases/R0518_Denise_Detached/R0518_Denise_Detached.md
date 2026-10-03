@@ -10,12 +10,14 @@ Gate 2 before Gate 3.
 
 ## What this release does
 
-1. **The line record** (ADR-0063 D2 (a)–(b)), stamped per colour clock: the
-   plane-1 landings with their six `bpl_dat` words, the sprite loads, every
-   `am_chipset_custom_write` to ADR-0054 D1's whitelist plus `BPL2DAT–BPL6DAT`
-   from the CPU, the Copper and sprite DMA, and reset — appended by the bus
-   process at the clock they happen (this also closes R-SK11: writes get a
-   stamp).
+1. **The line record** (ADR-0063 D2 (a)–(b) as ADR-0066 amends it), keyed
+   by a bus-owned monotonic serial and stamped per colour clock with a
+   phase: the plane-1 landings with their six `bpl_dat` words, every
+   `am_chipset_custom_write` to ADR-0054 D1's whitelist (a `BPL1DAT` entry
+   carrying the six live words) from the Copper, sprite DMA and the CPU,
+   and the resets — appended by the bus process at the clock they happen.
+   (R-SK11, the memory write streams' attribution, is **not** closed here:
+   it moves to R0521.)
 2. **Denise's process**: `den_tick`'s composition — playfield, sprites,
    priorities, collisions (ADR-0037, ADR-0038, ADR-0039, ADR-0051,
    ADR-0053; ADR-0054's quiet runs kept, its deferred run and flush
@@ -70,8 +72,8 @@ barrier N+1, with and without a reset between); cost measured solo.
 | gate | state |
 |---|---|
 | 0 | **DONE 2026-10-03** — the readers' list (ADR-0066 Context: inputs, own state, writers — from `am_chipset.c` 7600–9700 and ADR-0054 D1), the record's fields (D1), the one-line delivery (D3), the hash change (D6) |
-| 1 | **ADR-0066 drafted 2026-10-03** (`docs/adr/0066-denise-process.md`); revision 1 FAILED its blind Gate 2 (5 blocking — the phase within a clock, the record queue, the reset window, the `BPL1DAT` entry, citations — `docs/gate2_blind_review_1.md`), revision 2 FAILED the second (2 blocking — a machine reset rewinds the timing; the first line after a reset starts at clock 1 — `docs/gate2_blind_review_2.md`), **revision 3 the same day**; `specs/denise_process.md` after its Gate 2 |
-| 2 | blind Gate 2 of ADR-0066 — attempts 1–2 FAIL; **attempt 3 running** (escalated, new architecture); then Francesco's ratification |
+| 1 | **ADR-0066 drafted 2026-10-03** (`docs/adr/0066-denise-process.md`); revision 1 FAILED its blind Gate 2 (5 blocking — the phase within a clock, the record queue, the reset window, the `BPL1DAT` entry, citations — `docs/gate2_blind_review_1.md`), revision 2 FAILED the second (2 blocking — a machine reset rewinds the timing; the first line after a reset starts at clock 1 — `docs/gate2_blind_review_2.md`); revision 3 FAILED the third (2 blocking — the image never reset after a machine reset; the delta queue not a bound, folded — `docs/gate2_blind_review_3.md`), **revision 4 the same day**; `specs/denise_process.md` after its Gate 2 |
+| 2 | blind Gate 2 of ADR-0066 — attempts 1–3 FAIL; **attempt 4 running** (escalated, new architecture); then Francesco's ratification |
 | 3 | implementation |
 | 4 | acceptance above |
 | 5 | freeze |

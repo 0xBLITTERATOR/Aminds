@@ -82,7 +82,7 @@ parallelism.
 | item | state | owner / trigger |
 |---|---|---|
 | **R-SK10** the barrier hash's field list (R0517's subset) | OPEN | owner: R0521 (ADR-0069) completes it per ADR-0063 D2 (e); trigger: a divergence the subset would miss is a defect of R0521's scope |
-| **R-SK11** writes inside a multi-line step attributed to the first barrier | OPEN | owner: R0518's per-clock record; closes when the record stamps writes |
+| **R-SK11** writes inside a multi-line step attributed to the first barrier | OPEN | owner: **R0521** (ADR-0069, the exporter's record and the complete hash — re-homed from R0518 on 2026-10-03: Denise's record stamps Denise's inputs, not the memory streams); trigger: the hash's completion |
 | **R-SK12** the write taps are process-wide statics | OPEN | owner: the first board release of the Skeleton, which revises `main.c`'s `sizeof(am_machine_t)` assertion; trigger: a second machine instance in one process |
 | **R0516-DEC — CPU and Blitter: one process or two** | **A chosen by Francesco 2026-10-02** (one process); Erratum E2 proposed, ADR revision 6 drafted | **CLOSED 2026-10-02** at the ratification of Manifest v2.1 |
 | **R0516-DEC2 — the bus process or the pair alone** | **A2 chosen 2026-10-02, restatement confirmed; v2.1 drafted and passed its tenth blind Gate 2 with conditions**; two narrowings of the confirmed reading reported (the drive inside the bus process; the HAL-side models' machine-facing steps at the barrier) | **A2 chosen 2026-10-02, restatement confirmed, v2.1 drafted** | **CLOSED 2026-10-02** at the ratification of Manifest v2.1 |
