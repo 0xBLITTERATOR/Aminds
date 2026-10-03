@@ -1,9 +1,90 @@
-# Cosa serve da Francesco — 2026-10-03
+# Cosa serve da Francesco — 2026-10-03 (seduta R0472 pronta)
 
 Fatto oggi su tua parola: Erratum E1 "(i)", chiusura di Frozen Reference e
 Perceptual Oracle, `REFERENCE_SCOPE.md` ratificato, scelte A e A2 con la
 rilettura confermata. Non resta nulla di urgente: sotto l'immagine per le sedute future e le due
 sedute facoltative.
+
+## 0. Seduta R0472 — il joystick (preparata 2026-10-03)
+
+**Scopo (criterio D12):** un gamepad USB vero fa giocare un gioco vero. È
+l'unico criterio di R0472 che non gira sull'host; gli altri undici sono già
+verdi.
+
+### Cosa ti serve
+
+- **Un gamepad USB HID con croce direzionale riportata come "hat".** Molti pad
+  generici (modalità DirectInput) lo fanno. Un pad Xbox in modalità XInput
+  **non è HID** e il Pico lo rifiuterà. Vengono usati la croce e i primi due
+  pulsanti nell'ordine del descrittore: il primo è il fuoco, il secondo il
+  fuoco 2 (pochi giochi lo usano). Lo stick analogico **non** è usato (C-PAD1).
+- **Un ADF di un gioco che usa il joystick nella porta 2**, cioè quella
+  destra, dove ogni gioco Amiga lo aspetta. Nessuno dei tre dischi che hai già
+  usa il joystick.
+- Il banco della seduta del mouse del 20 settembre (R0471/R0473, accettata),
+  **senza tastiera**: il Pico ha una sola porta USB e non c'è hub alimentato.
+
+### Preparazione (una volta)
+
+1. **Il disco.** Copia il tuo gioco sulla scheda SD, nella cartella delle
+   immagini, **con questo nome esatto**:
+   `/aminds/disks/joy.adf`. Usa una copia: Aminds scrive sul disco le
+   modifiche del gioco (salvataggi, punteggi).
+2. **Il kernel.** Copia
+   `/home/francesco/projects/Aminds/build-r0472-rpi4/kernel8.img` nella
+   partizione di boot della SD al posto di `kernel8.img`. È già compilato
+   (879 308 byte, controllo di boot 40/0) ed è la macchina nuova di R0518: il
+   percorso del joystick è lo stesso codice di prima.
+3. **Il firmware del Pico.** È lo stesso file della seduta del mouse
+   (`aminds_kbd.uf2`, sha256 `257d3d0cce2f8cf3…`); riflashalo per sicurezza:
+   tieni premuto **BOOTSEL** mentre colleghi il Pico al PC con il cavo USB,
+   compare l'unità **RPI-RP2**, copiaci
+   `/home/francesco/projects/Aminds/build-rp2040/aminds_kbd.uf2`; il Pico si
+   riavvia da solo e l'unità sparisce.
+
+### Collegamenti, alimentazione e masse (come il 20 settembre)
+
+- **Dati:** Pico **GP0** (pin 1) → Pi **GPIO15 / RXD** (pin 10).
+- **Masse comuni, obbligatorie:** Pico **GND** (pin 3) ↔ Pi **GND** (pin 6). E
+  anche la massa dell'adattatore della console ↔ Pi GND.
+- **Console per la cattura:** RX dell'adattatore ← Pi **GPIO14 / TXD**
+  (pin 8). Il TX dell'adattatore **non** va su GPIO15: quello era l'eco della
+  terza seduta di R0470.
+- **Alimentazione:** il Pi dal suo alimentatore. Il Pico come nella seduta
+  del mouse: non alimentarlo da due parti contemporaneamente. **Il gamepad
+  prende i 5 V dalla porta USB del Pico** (con l'adattatore OTG): collegalo
+  lì, da solo. Un pad con vibrazione o luci molto assorbenti potrebbe non
+  enumerarsi, lo stesso limite che ha impedito il caso F del mouse.
+
+### Esecuzione
+
+1. Sul PC avvia la cattura della console:
+   ```sh
+   stty -F /dev/ttyUSB0 115200 raw -echo
+   cat /dev/ttyUSB0 | tee ~/r0472_uart.txt
+   ```
+2. Collega il gamepad al Pico, poi accendi il Pi.
+3. **Controlla il banner:** deve dire `r0472-joystick` e `disk=joy.adf`. Se
+   dice altro, la SD non ha il kernel o il disco giusti.
+4. Il gioco parte da solo dal disco. I casi da provare:
+
+| # | caso | cosa deve succedere |
+|---|---|---|
+| J1 | il gioco si avvia e accetta il fuoco per iniziare | parte |
+| J2 | le quattro direzioni, una alla volta | il personaggio si muove nelle quattro direzioni giuste |
+| J3 | le diagonali | si muove in diagonale |
+| J4 | il primo pulsante | il fuoco funziona |
+| J5 | lasci la croce | si ferma subito: nessuna direzione resta premuta |
+| J6 | stacchi il pad durante il gioco | il movimento si ferma |
+| J7 | lo ricolleghi | funziona di nuovo entro un secondo |
+| J8 | il secondo pulsante, solo se il gioco lo usa | il fuoco 2 funziona |
+
+5. **Mandami** l'esito di ogni caso e il file `~/r0472_uart.txt`.
+
+**Se non si muove niente:** non è detto che sia un guasto. Un pad senza "hat"
+viene rifiutato e **sul Pi non si vede** (residuo R-PAD1): nella cattura
+`kbd_packets` cresce solo per il traffico di base. Prova un altro pad, e
+mandami comunque la cattura.
 
 ## 1. Ratificato (2026-10-02, sera)
 
