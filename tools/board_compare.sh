@@ -61,7 +61,10 @@ for f in "${CAP}" "${ROM}" "${ADF}"; do [ -f "$f" ] || refuse "no such file: $f"
 
 TMP="$(mktemp -d "${TMPDIR:-/tmp}/board_compare.XXXXXX")" || refuse "cannot make a scratch directory"
 trap 'rm -rf "${TMP}"' EXIT
-tr -d '\r' < "${CAP}" > "${TMP}/cap"
+# CR and NUL are dropped: the board emits neither inside a line, and a
+# receiver's framing error inserts a NUL (the first sitting's capture, R0522
+# Gate 4); every kept byte stays under the [BH] <check>.
+tr -d '\r\000' < "${CAP}" > "${TMP}/cap"
 
 # --- 1. provenance ------------------------------------------------------
 BAN=$(grep -a -m1 '^=== Aminds IMAGE: ' "${TMP}/cap" || true)

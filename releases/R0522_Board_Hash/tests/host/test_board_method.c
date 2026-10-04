@@ -683,6 +683,22 @@ int main(void)
             s2 = tool(dcap, rom_a, adf_a, 1, out, sizeof out); printf("%s", out);
             CHECK(s2 == 0 && pass_n(out, &stopf, &stopped) == n_a, "*** a status line interleaved: PASS over the same n fields");
         } else CHECK(0, "run A's capture has a [BI] line in field 9");
+        /* (c2) receiver noise: NUL bytes INSERTED into a [BH] and a [BI] line
+         * (the first board sitting's capture, 2026-10-04: a framing burst put
+         * four NULs into [BH] 7333-7335). The board never emits a NUL; the
+         * tool drops them as it drops CR, and the <check> still guards every
+         * byte it keeps - a NUL that REPLACED a byte is case (b)'s damage. */
+        bh = t ? strstr(t, "\n[BH] 12 ") : NULL;
+        bi = t ? strstr(t, "\n[BI] 9:") : NULL;
+        if (bh && bi && bi < bh) {
+            FILE *o = fopen(dcap, "wb");
+            size_t a1 = (size_t)(bi - t) + 5u, a2 = (size_t)(bh - t) + 12u;
+            fwrite(t, 1, a1, o); fputc(0, o);
+            fwrite(t + a1, 1, a2 - a1, o); fputc(0, o); fputc(0, o);
+            fwrite(t + a2, 1, len - a2, o); fclose(o);
+            s2 = tool(dcap, rom_a, adf_a, 1, out, sizeof out); printf("%s", out);
+            CHECK(s2 == 0 && pass_n(out, &stopf, &stopped) == n_a && !contains(out, "DAMAGED"), "*** NUL bytes inserted by the receiver: PASS over the same n fields, no damage");
+        } else CHECK(0, "run A's capture has [BI] 9:* before [BH] 12");
         /* (d) the refusals */
         s2 = tool(cap, rom_a, adf_a, 0, out, sizeof out);
         if (contains(AM_BUILD_ID, "-dirty")) CHECK(s2 == 2 && contains(out, "REFUSED: build id") && contains(out, "dirty"), "*** a dirty build is refused without the test's override");

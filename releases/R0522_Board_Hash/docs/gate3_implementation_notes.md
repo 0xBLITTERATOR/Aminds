@@ -126,6 +126,16 @@ on every run.
   place (`/home/francesco/Amiga_Floppy/Wb13_1.adf`). Its ROM and ADF are
   R0521's T7 cache paths (`AMINDS_R0521_ROM`, `AMINDS_R0521_FLOPPY_DIR`).
 
+- **R19 (Gate 4, 2026-10-04). The tool drops NUL bytes** as it drops CR.
+  Francesco's first hash-image capture (cost run H) carried six NULs: two at
+  power-on, four INSERTED into `[BH]` 7333–7335 by a receiver burst that also
+  lost about three lines. The board emits no NUL inside a line, and the
+  `<check>` still guards every byte kept; a NUL that replaced a byte stays
+  damage (T3 case (b)). New T3 case (c2) inserts NULs into a `[BI]` and a
+  `[BH]` line and expects the same PASS; a mutant tool without the drop fails
+  it (`logs/r0522_gate4_nul_mutant.log`). The lost lines remain damage, as D6
+  wants.
+
 ## Where the spec and the ADR read differently (the ADR governs; recorded)
 
 - **Spec §3, "`on_barrier` accumulates the field partition … emits each
