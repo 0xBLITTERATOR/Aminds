@@ -81,3 +81,38 @@ orchestrator to reach the eject-decode path, provoked it**.
 
 To decide: the card's `MonkIsla.adf` and `wbtest.adf` against the originals,
 sector by sector (hashes only, no content in evidence).
+
+### Part B — the hypothesis CONFIRMED by the card's files (2026-10-04)
+
+Francesco copied the card's `MonkIsla.adf` and `wbtest.adf` to the host
+(`~/Amiga_Floppy/card_MonkIsla.adf` `4dce5bf2…`, `card_wbtest.adf`
+`f1f4f6ad…`) with his original `MonkIsla_orig.adf` (`6069fb51…`, the hash of
+the first load). He added: the directory `C` already existed; he was creating
+one named `C…something`. Compared sector by sector (hashes and AmigaDOS
+structure counts only; no content in evidence):
+
+- **Exactly two sectors of Monkey Island changed: blocks 1195 and 1196**,
+  sectors 7 and 8 of track 54 head 0 — the cylinder the status line shows the
+  guest on (`c54`) at the swap. **Each is byte-identical to `wbtest.adf`'s
+  block at the same LBA**; the other nine sectors of that track are Monkey
+  Island's own. So part of a write the guest was making to `wbtest.adf`'s track
+  54 landed on `MonkIsla.adf`: the DMA write was in flight when the swap's eject
+  happened, and with no Amiga time between eject and insert it continued onto
+  the incoming diskette. The next eject decoded it into `MonkIsla.adf`'s bytes
+  and the write-through persisted it there — faithfully, to the diskette in the
+  drive.
+- `wbtest.adf` on the card: 5 blocks changed against `Wb13_1.adf` (880, 1195,
+  1573, 1584, 1585); its root directory holds 25 entries against the
+  original's 23 — **`A` and the new `C…` directory are there**.
+
+**Conclusion.** R0525's host half wrote what the guest wrote, to the file of
+the diskette that was in the drive; no sector went to a wrong file by our
+code, and no write failed. **The defect is the swap's zero Amiga time**,
+present since R0479's gesture (T-DIFF: R0525's device writes are HEAD's): a
+real hand cannot exchange a diskette in microseconds, so a real Amiga never
+sees an in-flight write cross onto the next diskette. The sitting's step 3
+(the orchestrator's instruction, to reach the eject-decode path) provoked it,
+and it cost Francesco his card copy of Monkey Island (to be restored from his
+original). Owner of the fix: a new release (§28.3), register row
+**R-IC-SWAPTIME**. Part B's power cycle (step 7) was not reached: register row
+**R-IC-DISKPC**, carried to that release's sitting.
