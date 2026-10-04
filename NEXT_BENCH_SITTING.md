@@ -40,10 +40,11 @@ cat /dev/ttyUSB0 | tee ~/r0522_costo_B.txt
    (Ctrl-C).
 2. **Costo, giro H**: uguale, con il kernel H e la cattura
    `~/r0522_costo_H.txt`. Niente tasti.
-3. **Il disco sul PC**: spegni, togli la scheda SD, copia
-   `/aminds/disks/joy.adf` sul PC come `~/Amiga_Floppy/joy_r0522.adf`,
-   rimetti la scheda. Serve al PC per rifare la stessa partita: deve essere
-   il disco com'è adesso, dopo i due giri.
+3. **Il disco sul PC: già fatto** (2026-10-04, `~/Amiga_Floppy/Bubble Bobble.adf`,
+   sha256 `782971fe0598be3e…`, lo stesso che la scheda ha caricato come
+   `joy.adf` nelle sedute precedenti). Non serve ricopiarlo: la scheda stampa
+   l'impronta del disco all'avvio e la confronto io; solo se fosse diversa ti
+   chiederò di ricopiarlo.
 4. **Il confronto**: kernel H ancora sulla scheda, **tastiera** sul Pico.
    Cattura `~/r0522_confronto.txt`, accendi.
    - Al titolo premi **1**. Poi stacca la tastiera, attacca il **joystick**,
@@ -54,9 +55,8 @@ cat /dev/ttyUSB0 | tee ~/r0522_costo_B.txt
    - Premi di nuovo **1**, rimetti il joystick e gioca **un altro minuto**.
    - Poi chiudi la cattura (Ctrl-C) e spegni. **Non cambiare disco**: il
      kernel H rifiuta il cambio e lo scrive.
-5. **Mandami** le tre catture e il disco: `~/r0522_costo_B.txt`,
-   `~/r0522_costo_H.txt`, `~/r0522_confronto.txt`, `~/Amiga_Floppy/joy_r0522.adf`
-   (basta che siano lì: il disco lo leggo dov'è e non lo copio nel progetto).
+5. **Mandami** le tre catture: `~/r0522_costo_B.txt`, `~/r0522_costo_H.txt`,
+   `~/r0522_confronto.txt` (basta che siano lì).
 
 Il controllo lo faccio io: `tools/board_compare.sh` dice `PASS over n
 fields`, oppure il primo quadro diverso. Nella cattura guardo anche
