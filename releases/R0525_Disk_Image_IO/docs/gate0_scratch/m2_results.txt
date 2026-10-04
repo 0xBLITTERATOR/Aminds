@@ -1,0 +1,20 @@
+3797d441e27a5c7f
+ef63c0d64f8599bb
+3797d441e27a5c7f
+ef63c0d64f8599bb
+two:   new manifests same, barriers same, ref manifests same
+short: new manifests DIFF, barriers DIFF, ref manifests DIFF
+short(fix) F lines == one-insert F lines: new yes, ref yes
+short(orig) F lines == one-insert F lines: new no
+E 2 0 141648 applied /tmp/claude-1000/-h
+
+real	0m28,697s
+user	0m28,562s
+sys	0m0,132s
+
+X6 (run by hand, same scratch builds; not in the script): golden/state_of_the_art, 12,800 fields, the command line of releases/R0517_Line_Loop/tests/host/acceptance.sh
+(--rom ... --adf "State of the Art (Spaceballs).adf" --fields 12800 --stages golden/state_of_the_art/stages.txt --title state_of_the_art), fixed exporter:
+  Reference build (ref_fix): 12,800 F lines identical to golden/state_of_the_art/manifest.txt; the whole manifest minus its `machine` and `title` lines identical.
+  New-machine build (new_fix): 12,800 F lines identical to the golden's.
+  The other two titles were not run: no script, no insert event, the changed code is not reached (golden/*/manifest.txt hold 0 E lines).
+First differing barrier of the unfixed exporter on `short` (600 fields): 59,701 (frame 191, vpos 109) - where Kickstart first reads the corrupted boot block.
