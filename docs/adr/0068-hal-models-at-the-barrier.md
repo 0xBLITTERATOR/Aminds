@@ -8,6 +8,8 @@
 > 2. D1's list of `clx_merged`'s writers ("the merge, the first barrier's clear and `am_chipset_reset`") omits **`am_line_attach`**, which clears it by D1's own definition ("`am_line_attach` discards any mask … left from an earlier attachment") and in R0520's spec.
 > 3. The Scope line names `src/hal/am_input_bridge.c` ("the RP2040 bridge's recovery entry"), but D4 leaves the bridge **unchanged**; the recovery is the port's. The bridge was not modified.
 
+> **Amendment A1 (R0524) RATIFIED by Francesco 2026-10-04** ("Ratifico Aq e Adr-0068", revision 2) — see the end of this document.
+
 ## Context
 
 Seven facts fix this ADR's shape (R0520 Gate 0,
@@ -225,6 +227,8 @@ takes an element and advances the head before it calls out, so a push from a
 decode inside a wait hook during a callback cannot corrupt the queue; such a
 push waits for the next boundary.
 
+> **[Amendment A1 (R0524), RATIFIED by Francesco 2026-10-04.]** The queue's length is fixed at the first call of `port_take` (made after step 1, before any dispatch); `port_take` takes an element and advances the head before it returns it, so the same holds; the boundary's loop dispatches what `port_take` yields (A1.D2).
+
 **Reach.** On the board, the keyboard and pointing models' machine-entry
 functions (`am_kbd_post_event`, `am_kbd_post_reset`, `am_kbd_model_tick`,
 `am_kbd_model_reset`, `am_pointing_post`, `am_pointing_model_field`) and the
@@ -238,6 +242,8 @@ profile in the engine-profile image (whose block, `:3719-3949`, has no
 unreachable in the Kickstart image (the `return` at `:3423`). Its model is initialised unbound (`am_kbd_model_init`, `:3978`, with
 no `am_kbd_bind`), so it reaches no CIA and no machine. The exporter keeps its
 own code for the same order (D6).
+
+> **[Amendment A1 (R0524), RATIFIED by Francesco 2026-10-04.]** Reach: unchanged in content. Within `am_input_port.c` the entry points are called from the machine group only (A1.D3); the host group calls none.
 
 **Forbidden inside the function's callbacks** (`on_machine_reset`, the
 observer): `am_machine_step`, `am_machine_line*`, and any model entry point.
@@ -261,6 +267,8 @@ image".
 
 > **[Amendment by ADR-0070 (R0522), RATIFIED by Francesco 2026-10-04.]** The port gains an optional record sink, called for each call of `am_kbd_post_event`, `am_kbd_post_reset` and `am_pointing_post` at the pop loop and in the recovery, with the result (0 for true or `void`, 1 for false); the sink joins the callbacks that must not call `am_machine_step`, `am_machine_line*` or a model entry point, and the sink alone must not push to the port (ADR-0070 D3).
 
+> **[Amendment A1 (R0524), RATIFIED by Francesco 2026-10-04.]** Read: "for each call of `am_kbd_post_event`, `am_kbd_post_reset` and `am_pointing_post` at the pop loop and in the recovery" means each call the machine half makes to dispatch an event `port_take` yielded, the queue's events and the recovery's alike (A1.D2; ADR-0070 D3 annotated likewise).
+
 ### D4 — The queue is the host-facing halves' publication, and a refusal recovers from what the models received
 
 The host-facing half of the keyboard and the pointing device is the RP2040
@@ -270,6 +278,8 @@ am_kbd_event_t}`, `{RESET}` or `{POINTING, am_pointing_event_t}`. Only
 `am_input_port_boundary` pops. The decode may run wherever the board runs it
 today (`ks_drain`, `hal_wait_cb`, `ks_field`), because it touches no machine
 state. The bridge itself is unchanged.
+
+> **[Amendment A1 (R0524), RATIFIED by Francesco 2026-10-04.]** "Only `am_input_port_boundary` pops": the queue is popped only inside `port_take`, a function of the host half that the boundary pulls (A1.D2); no other function reads `head`, `q` or `count` to remove an event.
 
 - **The queue is the snapshot ADR-0063 D1 (5) asks for.** `am_pointing_post`
   runs at the boundary when its event is popped, where the exporter calls it.
@@ -344,6 +354,9 @@ state. The bridge itself is unchanged.
   again only if the RP2040 sends one; that is the wire's own behaviour after
   a gap. A refused RESET is not lost: it is applied at the recovering
   boundary and taken at the next field-closing boundary (D3).
+
+> **[Amendment A1 (R0524), RATIFIED by Francesco 2026-10-04.]** The recovery's events are the later stages of `port_take`'s yield, in the order stated, through the one dispatch the queue's events use; "the end of step 2" is the call of `port_take` that finds the queue's `n` events yielded (A1.D2). "Then it reopens the queue", a clarification and not a change: the flag is cleared when `port_take` finds the queue exhausted, **before the first recovery event**, as `am_input_port.c` did and `am_input_port.h` says ("the flag cleared first"); the sentence after it ("A refusal raised meanwhile ... re-arms the recovery for the next boundary") already presupposes it.
+
 - The board's status line prints `port->refused` beside the UART's overrun
   count. The queue is separate from the keyboard model's own 10-deep
   type-ahead, whose overflow the guest sees as $FA (ADR-0034), and leaves it
@@ -499,6 +512,9 @@ events. The Reference build (`am_machine_step`) is unchanged.
   precedes its `am_machine_reset`; (6) the port's `on_machine_reset`
   callback and the observer call no `am_machine_step`, `am_machine_line*` or
   model entry point. Mutation-tested.
+
+> **[Amendment A1 (R0524), RATIFIED by Francesco 2026-10-04.]** Check (4) now reads: the boundary's order is tick, hook, the take loop (one `port_take` call, one dispatch), then /KBRST; `port_take`'s stage order is queue, the flag cleared, BREAKs ascending, BTN, SW, DEV_STATUS, RESET; `check_input_boundary.sh` (4) pins both (4a, 4b). D8's list gains a second structure check, `tests/check_component_observation.sh` (A1.D4).
+
 - **The guards that pin today's order**, amended where their assertions live
   (ADR-0066 R-DN2's rule and CLAUDE.md; Manifest §36.2 for the frozen half):
   `check_input_integration.sh` (governor, poll, then the port's boundary),
@@ -512,6 +528,9 @@ events. The Reference build (`am_machine_step`) is unchanged.
   boundary, and `am_machine_line_advance` on the deferred schedule), and
   `check_input_integration.sh` check (3) (the call site's text
   `ks_on_start, ks_field, ks_on_status`, which gains `ks_boundary`).
+
+> **[Amendment A1 (R0524), RATIFIED by Francesco 2026-10-04.]** A1 uses this rule for `check_input_boundary.sh` (4) and `check_board_hash.sh` (5), the only two assertions that fail on the split port (Gate 0, S2.3: the other checks of both scripts, and `check_kbd_reset.sh`, `check_pointing_integration.sh`, `check_input_integration.sh` and `check_uart_overrun.sh`, pass unedited).
+
 - **Other sweep items:** the contract comments in `am_machine.h` for the step,
   the line call and `am_line_t`; `kbd_input.c`'s citation of
   Exec-Architecture v1.4 §10, replaced where the code changes (that document
@@ -786,3 +805,118 @@ events. The Reference build (`am_machine_step`) is unchanged.
   nonzero refusal count.
 
 > **[Amendment by ADR-0070 (R0522), RATIFIED by Francesco 2026-10-04.]** In the hash image the premise of SD operations as the only long stops does not hold (ADR-0070 D4, R-0070-TX).
+
+## Amendment A1 (R0524) — the input port's two halves and their one hand-off
+
+**Status: RATIFIED by Francesco 2026-10-04 ("Ratifico Aq e Adr-0068"; "Aq" is A1; revision 2).** Drafted by R0524 (`releases/R0524_Input_Host_Halves/`); the Gate 0 record is `releases/R0524_Input_Host_Halves/docs/gate0_research.md` (cited **S1–S9**), its one disclosed scratch experiment is in `releases/R0524_Input_Host_Halves/docs/gate0_scratch/` (**X1–X4**), and the specification is `releases/R0524_Input_Host_Halves/specs/input_halves.md`. The Gate 2 history is in `releases/R0524_Input_Host_Halves/docs/adr_history.md`, not here. Manifest §6.3: it changes the wording of ratified D3, D4 and D8 and adds a check.
+
+Implements Manifest v2.1 §17.3: the HAL-side models' host-facing halves "gather events for the next barrier" and publish "the events they gathered"; their machine-facing steps run at the barrier (§17.3, lines 1971 and 1976 of the Manifest). Roadmap v2.1 §9B asks of each *Independent Components* release that the component "observes nothing outside rule (a)-(d)" as "a structural check, not a test".
+
+### A1 — Context
+
+ADR-0068 D3 and D4 built the keyboard and pointing devices' publication: the bridge's three sinks push events to the port's queue, and `am_input_port_boundary` pops them and calls the models at the barrier. They left both halves in one object and the pop loop and the recovery inside the boundary's body.
+
+1. **Five words have two writing groups.** `am_input_port_t` has 18 members (`include/aminds/am_input_port.h:86-100`). `count` is incremented by `port_enqueue` (`src/hal/am_input_port.c:52`) and decremented by the boundary (`:236`); `recovering` is set by `port_refuse` (`:45`) and cleared by the boundary (`:257`); `down` is set and cleared by the push (`:73`, `:88`) and cleared by the boundary (`:261`); `reset_pending` is set by the push (`:121`) and cleared by the boundary (`:277`); `dev_pending` is set by the push (`:142`) and cleared by the boundary (`:272`). The boundary reads seven host-owned members: `count` (`:232`), `q` (`:234`), `head` (`:235`), `recovering` (`:256`), `down` (`:259`), `dev_pending` (`:270`), `reset_pending` (`:276`). A prototype of the ownership rule over HEAD's file reports exactly these seven (function, member) pairs, all in `am_input_port_boundary`, and none over the file with the hand-off of D2 below (Gate 0, X3; re-run at Gate 1 on both files: FAIL with 7 pairs, PASS with 0).
+2. **The host half reads no machine data and never did.** The functions of `am_input_port.c` other than the boundary name no `am_machine|chipset|bus|cia|drive|memory|cpu|denise|paula|timing` identifier and no `g_machine` (comment-stripped sweep: 0 hits; the file's only two are `am_machine_t` and `am_machine_reset` at `:210` and `:286`, both in the boundary). The three sinks and `kbd_input_poll` in `src/hal/rpi4/kbd_input.c` hold 0; `src/hal/am_input_bridge.c` holds 0 in the whole file. The input part of register row A-0068-AUDIT therefore passes (see §Register).
+3. **What is shared is the refusal bookkeeping.** The recovery's events are a function of host-owned words only (`down`, `dev_pending`, `reset_pending`); today the machine half merely holds the loop that walks them (`am_input_port.c:256-280`).
+4. **No structural check forbids a read of another process's data** (R0523 F16, register R-IC-OBS): the existing checks cover the assign side (`tests/check_denise_process_structure.sh` check (18), `:290-315`) and reach (`tests/check_bus_discipline.sh:106`, `:145`).
+
+The question A1 settles is how to make the two halves separable data with one named hand-off, **without changing what any model receives, when, or in what order**.
+
+### A1 — Decision
+
+**A1.D1 — The owner partition of `am_input_port_t`.** Every member has exactly one owner, written as a tag in the header's member comment.
+
+| owner | members | written by (after A1) |
+|---|---|---|
+| **host** (the half that gathers and publishes) | `q`, `tail`, `head`, `count`, `refused`, `recovering`, `down`, `refused_make`, `reset_pending`, `dev_pending` | the host group only (D3): the three `am_input_port_push_*` and their helpers, and `port_take`; plus `am_input_port_init`'s one `memset` at wiring (`am_input_port.c:29`) |
+| **machine** (the half whose steps run at the barrier) | `kbd`, `ptr`, `observer`, `observer_ctx`, `on_machine_reset`, `reset_ctx`, `record`, `record_ctx` | **wiring only**, before the run: `am_input_port_init` (`:30-31`), `kbd_input_init` (`kbd_input.c:98-104`, writes `observer` at `:101`), `kbd_input_bind_pointing` (`:118-121`, writes `ptr`), `kbd_input_bind_record` (`:159-163`, writes `record`, `record_ctx`), and `main.c:1969-1970` (`on_machine_reset`, `reset_ctx`) |
+
+Afterwards **no word has two writing groups**: the five multi-writer words of Context 1 are written only in host-group functions (`count` by push `++` and take `--`; `recovering`, `down`, `reset_pending`, `dev_pending` by push (set) and `port_take` (clear)), and the machine-owned members are written only at wiring. `head` moves from the boundary to `port_take`. Outside the translation unit, `src/` and `tools/` read exactly one host-owned member, `refused`, from the board's status line (`main.c:2091`: a diagnostic read of the host half's own counter, classified by R0528, not by this release); the test suites read `count`, `refused`, `recovering`, `reset_pending` and `dev_pending` of the port and are outside the check's rows. That no `src/hal` or `tools/` code outside `am_input_port.c` writes a host-owned member is **enforced** by the check's rule R8 (A1.D4): every use of `kbd_input_port()` there is one of four listed sites — the wiring `main.c:1969-1970` (two machine-owned members) and the two boundary calls `main.c:2528`, `:2575` — or the one named exception, the status line's read of `refused` (`main.c:2091`, rule R5, owner R0528). `g_port` is file-static to `kbd_input.c` (`:50`), where R4d covers it; the sweep behind the listed set (every use of `kbd_input_port()` in `src/`, `tools/` and `include/`, every use of `g_port` outside `kbd_input.c`: none) shows exactly those five uses and no other.
+
+**A1.D2 — One hand-off, `port_take`, pulled by the boundary.** A `static` function of the host half, in the same translation unit:
+
+`static bool port_take(am_input_port_t *port, port_cursor_t *cur, am_input_ev_t *out)`
+
+It returns true with `*out` filled with the next event of the host half's publication, or false when the publication is exhausted. The cursor (`port_cursor_t`: the count fixed at the first pull, the stage, the BREAK scan's code and the device index) belongs to the machine half: it lives on the boundary's stack, zeroed at the boundary's entry; the host half keeps nothing between calls. The order of what is yielded is exactly D3's and D4's:
+
+1. **The queue.** At the first call the number `n` of queued events (`count`) is fixed. Then, `n` times: the element at `head` is copied to `*out`, `head` is advanced and `count` decremented, and true is returned — each element is taken and the head advanced **before the call returns**, i.e. before the caller dispatches it (D3: "takes an element and advances the head before it calls out"). The first call is made after step 1 of D3 (the tick and the hook) and before any dispatch.
+2. **The end of the queue.** On the call after the `n`-th event: if `recovering` is clear the publication is exhausted (false). Otherwise `recovering` is cleared **here, before the first recovery event is returned** (so a push from a callback during the recovery finds the queue reopened, and one during the queue's events finds it as closed as it was, as today: `am_input_port.c:256-257`).
+3. **The recovery, in D4's order**, each remembered item cleared before its event is returned (`:253-255`, `:261`, `:272`, `:277`): a BREAK for every `down` bit in ascending code order 0..127 (the bit cleared first); a pointing BTN of 0; a pointing SW of 0; each remembered DEV_STATUS, device 0 then device 1 (`dev_pending[d]` cleared, its argument `dev_pending[d] - 1`); then RESET if `reset_pending` (cleared).
+4. **Exhausted:** false, and every later call false, changing nothing.
+
+The boundary becomes: step 1 (tick, hook), `while (port_take) dispatch`, step 4 (/KBRST), in that order, with the dispatch the **one** path the queue's events and the recovery's events both take: a KEY event through `port_key`, a RESET through `port_reset`, a POINTING event through `port_pointing` — the same three functions as today (`:240`, `:243`, `:246`; the recovery at `:264`, `:267-268`, `:273`, `:278`). So the observer (`port_key`, `:178-180`) and the record sink (`port_record`, `:155-166`) see one path, called in the same sequence.
+
+**A1.D3 — The reach of each half.**
+
+- The **host group** — `am_input_port_push_key`, `_push_reset`, `_push_pointing`, `port_closed`, `port_refuse`, `port_enqueue`, `bit_get`, `bit_set`, `bit_clr`, `port_take` — reads and writes only host-owned members of the port and its own arguments; names no machine identifier; names no machine-owned member; calls no model entry point, no callback and no function of the machine group. (The header already says the pushes never call a model: `am_input_port.h:107-108`.)
+- The **machine group** — `am_input_port_boundary`, `port_key`, `port_reset`, `port_pointing`, `port_record` — names no host-owned member and calls no host-group function **except `port_take`**. It touches the machine at the barrier as D3 allows (the tick, the hook, the model entry points, /KBRST); its reach stays D3's Reach and `tests/check_input_boundary.sh` checks (1) and (6).
+- **Wiring** — `am_input_port_init`, `kbd_input_init`, `kbd_input_bind_pointing`, `kbd_input_bind_record`, the accessors, `main.c:1969-1970` — is single-threaded set-up before the run, exempt by name.
+- The same split holds in the driver file `kbd_input.c`: the host functions are the three sinks and `kbd_input_poll`; the machine functions are `observe_key` and `record_sink`; neither names a member of `g_port`; the sinks call only the port's push (`check_input_boundary.sh` check (2) already pins this).
+
+**A1.D4 — The new check, `tests/check_component_observation.sh`** (register R-IC-OBS), added to D8's checks: one *row* per component, eight rules — **R1** reach (the group names no identifier of another process), **R2** receivers (every `X->`/`X.` receiver is the group's own struct pointer or a by-value local), **R3** file-scope state (the non-`const` file-scope objects of the row's translation unit are exactly the row's list), **R4** owner (every member of the port has exactly one tag; each function is in a group; no group names the other's members; the machine group's only call into the host group is `port_take`), **R5** named, self-expiring exceptions (a known open violation is listed with its register row and owner; the check fails if a listed exception no longer matches, so it cannot outlive its repair or hide a new one), **R6** bare globals (a row's translation unit names no non-`const` object declared `extern` in a header of the tree, nor a macro that expands to one, and declares none itself), **R7** function-local state (every `static` inside a function body is a `const` object that is not a pointer), **R8** port access (every use of `kbd_input_port()` in `src/hal` and `tools/` belongs to a listed set). Rows now: the board's keyboard and pointing host half and machine half (`am_input_port.c`, `am_input_bridge.c`, `kbd_input.c`), the board's access to the port (`main.c` and the rest of `src/hal` and `tools/`, R8), the exporter's host half (`rx_parse_event`), and — as prior art, run now so the instrument is exercised on three components — Denise (`am_denise.c`) and Paula's output (`am_paula.c`). **Three named exceptions**: Denise's F4, the lazy lookup table `g_clx_hits_lut`/`g_clx_hits_ready` (`am_denise.c:756-757`; owner R0526); Denise's profile instrument, the global counter `am_engine_prof_quiet_clocks` (`am_denise.c:2126`, declared `am_engine_profile.h:138`) and the eight uses of the macros `AM_ENGINE_PROF_BEGIN`/`AM_ENGINE_PROF_END` that expand to the profile accumulators (`am_engine_profile.h:154-167`; Manifest §16.3 lists "global mutable state" under No Hidden Coupling; owner R0526); and the board's status-line read of `refused` (`main.c:2091`; owner R0528). Each later release in the milestone adds or tightens its row. The check is **L1** in R0523's sense (a unit's functions read only their arguments, their own struct and `const` tables; no bare global, no function-local mutable state), **within the limits stated plainly as unenforced in spec §6 and registered as R-IC-OBS-X**: state reached through a call into another unit (R1 sees only identifiers of the listed prefixes, R6 only objects named in headers), the record's consumers writing (R0523 F3) and the bus reading consumers back (F5), and the other items of that list; L2 (what the driver's schedule hands a component) stays with each component's ADR. The rules, rows and mutation tests are fixed in `specs/input_halves.md`.
+
+### A1 — What does not change
+
+- **The events the models receive, their order and their boundaries.** The same events reach the same model entry points at the same boundaries, in D3's order (tick, hook, queue, recovery, /KBRST); `/KBRST` stays field-granular and its step is unchanged (`am_input_port.c:282-293`).
+- **The observer and record-sink call sequence** — the observer after the model (R0479), the record sink after each of the three entry-point calls, with the same result codes — and their ADR-0070 D3 prohibitions (no `am_machine_step`, `am_machine_line*`, model entry point; the sink alone no push).
+- **The refusal rule** (a push refused while `recovering` or full, counted in `refused`; MAKEs in `refused_make`; refused RESET and DEV_STATUS remembered), **the capacity** (4,096, `am_input_port.h:84`) and **the keyboard model's own 10-deep type-ahead** (R-0068-TA's limit).
+- **The publication record** (ADR-0069 D5, ADR-0070 D3): the same events, kinds, fields and results.
+- **The public interface**: the five public functions and the struct's member names, types and order; no new public symbol, no new translation unit, no CMake change to `am_input_port.c`'s targets (`src/hal/rpi4/CMakeLists.txt:511`; `CMakeLists.txt:2204`, `:2247`, `:2259`). Only the header's comments change.
+- **The exporter** (`tools/refexport/`): it never used the port (ADR-0068 D6) and is not edited.
+
+Evidence, not argument: Gate 0 ran HEAD's port against the same port with `port_take` (`docs/gate0_scratch/am_input_port_take.patch`, harness `diff_port.c`) on random pushes and boundaries with pushes re-entering from the callbacks, comparing the queue, every bookkeeping word, both models, the folded stream of record-sink, observer and /KBRST-callback calls and the returned status after every operation: **0 divergences in about 3 million boundaries** (S2.2); two seeded "snapshot at the barrier" variants diverged in 300 of 400 seeds, so the harness sees the one corner where pull semantics differ from a snapshot (a callback that pushes). The test the release carries is the differential `test_input_halves` T1 (spec §7), run at Gate 4 against a verbatim copy of HEAD's file; the unedited `test_input_port` already pins the callback-push case: T11 (a) (`releases/R0520_HAL_Models_Barrier/tests/host/test_input_port.c:280-291`) has the observer push 4,097 events during the recovery and requires the queue to take 4,096, refuse one and re-arm the recovery.
+
+### A1 — Amends
+
+Each sentence is quoted as it stands (line breaks of the source collapsed to spaces) and annotated inline, in the ratification commit, in the project's form, `> **[Amendment A1 (R0524), RATIFIED by Francesco 2026-10-04.]** …`.
+
+**ADR-0068 D3** (`docs/adr/0068-hal-models-at-the-barrier.md:222-226`):
+
+1. *"“Every queued event” means the events in the queue when the boundary starts: the function takes the queue's tail at entry and pops up to it. The pop loop takes an element and advances the head before it calls out, so a push from a decode inside a wait hook during a callback cannot corrupt the queue; such a push waits for the next boundary."* — Annotation: the queue's length is fixed at the first call of `port_take` (made after step 1, before any dispatch); `port_take` takes an element and advances the head before it returns it, so the same holds; the boundary's loop dispatches what `port_take` yields.
+2. *"**Reach.** On the board, the keyboard and pointing models' machine-entry functions (`am_kbd_post_event`, `am_kbd_post_reset`, `am_kbd_model_tick`, `am_kbd_model_reset`, `am_pointing_post`, `am_pointing_model_field`) and the /KBRST `am_machine_reset` (the call conditioned on `am_kbd_reset_asserted`) are called from `am_input_port.c` and nowhere else."* (`:228-232`) — Annotation: unchanged in content; within `am_input_port.c` they are called from the machine group only (A1.D3), and the host group calls none.
+3. The inline annotation by ADR-0070 at D3 (`:262`): *"…called for each call of `am_kbd_post_event`, `am_kbd_post_reset` and `am_pointing_post` at the pop loop and in the recovery, with the result…"* — read: for each call the machine half makes to dispatch an event `port_take` yielded, the queue's events and the recovery's alike.
+
+**ADR-0068 D4** (`:266-272`, `:326-331`):
+
+4. *"Only `am_input_port_boundary` pops."* (`:269-270`; the same words are in `am_input_port.h:10-11`) — Annotation: the queue is popped only inside `port_take`, a function of the host half that the boundary pulls (A1.D2); no other function reads `head`, `q` or `count` to remove an event.
+5. *"At the end of `am_input_port_boundary`'s step 2, if recovery is pending, the port applies through the same model entry points, in this order: a BREAK for every key still in `down`, in ascending code order (and clears `down`); a button word of 0 and a switch word of 0 (`clear_pointing`'s pair); each remembered DEV_STATUS; then the RESET if `reset_pending`."* — Annotation: the recovery's events are the later stages of `port_take`'s yield, in this order, through the one dispatch the queue's events use; "the end of step 2" is the call of `port_take` that finds the queue's `n` events yielded.
+6. *"Then it reopens the queue."* (`:331`) — Annotation, a clarification, not a change: the flag is cleared when `port_take` finds the queue exhausted, **before the first recovery event**, as `am_input_port.c:256-257` does today and `am_input_port.h:22-23` says ("the flag cleared first"); the sentence after it ("A refusal raised meanwhile … re-arms the recovery for the next boundary") already presupposes it.
+
+**ADR-0068 D8** (`:495-496`, `:502`):
+
+7. *"(4) `am_input_port_boundary`'s order is tick, hook, events, recovery, reset;"* — Annotation: the boundary's order is tick, hook, the take loop, reset; `port_take`'s stage order is queue, the flag cleared, BREAKs ascending, BTN, SW, DEV_STATUS, RESET. `check_input_boundary.sh` (4) pins both.
+8. *"**The guards that pin today's order**, amended where their assertions live"* (`:502`, the bullet's opening) — A1 uses this rule for `check_input_boundary.sh` (4) and for `check_board_hash.sh` (5), the only two assertions that fail on the split port (Gate 0, S2.3: the other checks of both scripts, and `check_kbd_reset.sh`, `check_pointing_integration.sh`, `check_input_integration.sh`, `check_uart_overrun.sh`, pass unedited).
+9. D8's list gains the second structure check, `tests/check_component_observation.sh` (A1.D4).
+
+**ADR-0070 D3 and D9** (consequential, annotated in ADR-0070): D3's *"— at the pop loop and in the recovery, in pop and recovery order —"* (`0070-board-hash-against-host-run.md:78-79`) and D9's *"the sink called at exactly the three entry points, at the pop loop and the recovery, and nowhere for the tick, the hook or the resets;"* (`:162-164`) are read as: from the one dispatch the boundary applies to the events `port_take` yields; `check_board_hash.sh` (5) is amended accordingly (spec §5).
+
+**Header comment**, `include/aminds/am_input_port.h:10-11` and `:16-25`, and the member comments `:86-100`: changed to say the above (spec §4).
+
+### A1 — Alternatives considered
+
+- **T0 — annotate the members and whitelist the boundary's seven accesses in the check.** Rejected: a whitelist of the very accesses R0523's F13 names makes the check pass without separating anything.
+- **T2 — several pull functions** (`pending`, `pop`, `recovery_begin`, `next_down`, …). Rejected: six hand-offs, not one, and more text for checks to pin.
+- **A public hand-off.** Rejected: a public symbol and a header change for no consumer. (The Gate 0 experiment's public form was also divergence-free; the static form is the smaller change.)
+- **A snapshot of the publication at the boundary** (the queue and the bookkeeping copied or cleared at its start). Rejected: it differs from D3/D4's pull semantics exactly when a callback pushes — the queue reopened at the start instead of when the queue is exhausted, or `down` cleared at the start instead of per BREAK. Gate 0 measured the difference (300 of 400 seeds), and T11 (a) is that case.
+- **P — physical sub-structs** (`port->host.*`, `port->mach.*`) **and a translation-unit split.** Rejected for this release: every test site reading `count`, `refused`, `recovering`, … changes, and a second translation unit touches four CMake targets and adds a public symbol, for no behavioural gain; both belong to *Components on Cores*, where a core boundary needs them (register R-IC-PORTCORE).
+- **A new ADR.** Not owed: no new observation, no new timing, no change to the refusal rule or the capacity. It would be owed if any of them moved, or if a physical split were chosen for an effect on timing.
+
+### A1 — Consequences
+
+- **Two guard assertions are amended where they live**: `tests/check_input_boundary.sh` (4) and `tests/check_board_hash.sh` (5) (spec §5). Nothing else in the tree pins the boundary's text (Gate 0, S2.3).
+- **One new check**, `tests/check_component_observation.sh`, nine rows and eight rules, mutation-tested (59 mutants of the check and 17 of the two amended assertions), added to `verify`; its mutation runner lives in this release's `tests/host/`.
+- **ADR-0068 is annotated inline** at the sentences of §Amends; ADR-0070 D3 and D9 likewise.
+- **The board image changes** (`am_input_port.c` is in every board image, `src/hal/rpi4/CMakeLists.txt:511`): the boot check 40/0 on `r0524-bench` and `r0524-hash` is owed. The barrier hash, the `[BI]` stream and the `[BH]` folds are unchanged for any capture, because the models receive the same events at the same boundaries; the board comparison of ADR-0070 is carried to R0525's sitting, which owes one anyway, unless Francesco asks for it earlier (register R-0524-BOARD).
+- **Cost** ≈ 0: Gate 0 measured one more call and an 8-byte cursor zeroing per boundary at +0.95 ns on the host (S7, X4), about 0.0015 % of the board's real time; re-measured at Gate 4.
+- **The Oracle cannot see this release** (the acceptance set carries no input events and the exporter does not use the port); the evidence is the differential test and the five unedited suites, spec §7.
+
+### A1 — Register
+
+- **R-IC-OBS** — closes at R0524's freeze (its trigger, Gate 3: the check exists, mutation-tested, on the real tree). It closes F16 **for L1 within the stated limits only**; what stays uncovered is registered as R-IC-OBS-X below, not closed.
+- **R-IC-OBS-X** (new) — what the check does not enforce: (a) state reached through a call into another unit (an accessor or function returning or reading global state: R1 matches identifiers by prefix, R6 objects by name); (b) the consumer writing into the record (R0523 F3, Denise); (c) the bus reading its consumers' state back (F5; A-0067-BACKEDGE); (d) L2; (e) R3 accepts a file-scope `static const T *p` as `const`; (f) R4d does not see a libc call on the whole port (`memset(port, …)`); (g) the exporter's script loader, inline in `rx_run`; (h) the board's reads at the LED, the drain and the status line other than `refused` (A-0068-AUDIT). Owner: *Independent Components*. Trigger: each later release's Gate 0 (R0525 to R0528) re-reads the list for its own component and either adds the rule or restates the item; the milestone's closure restates what remains. (b) is R0526's and (c) R0526's (Denise's) and R0527's (Paula's), by R0523's findings table (F3, F5).
+- **R-0524-BOARD** (new) — the first board run of the split port, and ADR-0070's comparison for it (`tools/board_compare.sh`, expecting `PASS over n fields`), is deferred to R0525's sitting (R0524 freezes on host evidence and 40/0 on both images). Owner: R0525 (its Gate 4 sitting); Francesco may call a separate sitting earlier. Trigger: that sitting. If it is **not held** — R0525 is abandoned or freezes without it — the row stays OPEN and is carried in every summary until Francesco holds a sitting or releases the row; it is never closed by lapse. If it **shows a divergence**, the split is trace-identical on the host but not on the board: R0524 is reopened by a **corrective release under Manifest §28.3**, which repairs the cause or, if the divergence is a changed observation, goes through a new ADR.
+- **A-0068-AUDIT** — its **input part passes** (Context 2); the row stays OPEN. Owner: *Independent Components*. Its trigger in the state file, "its Gate 0" (`INDEPENDENT_COMPONENTS_MILESTONE_STATE.md:92`), is consumed (the milestone's Gate 0 was R0523's); restated: **R0525's Gate 0** (disk-image I/O inline at the field boundary) and **R0528's Gate 0** (the LED, the status line, the drain). The status line's read of `refused` is E-REFUSED in the check until R0528 classifies it.
+- **R-IC-PORTCORE** (new) — the port is one object on one core. Across cores, `count`, `recovering` and the recovery's words (`down`, `reset_pending`, `dev_pending`) need single-writer counters or epochs, and the status line's read of `refused` (`main.c:2091`) an atomic one; A1's split makes that change local to the host-group functions. **A core boundary also changes the pull semantics exactly at the corner A1 preserves**: a push made while the recovery runs finds the queue reopened mid-barrier (T11 (a)) and a `down` bit set during the recovery's BREAK scan is yielded in the same recovery (spec §2, T3 (e)); the Gate 0 variants V1 and V2 of T4 are what a snapshot at the barrier would do. *Components on Cores* therefore needs a **new ADR that changes an observation** (which push is seen at which boundary), not only counters or epochs. Owner: *Components on Cores*. Trigger: that milestone's Gate 0.
+- **C-0068-Q**, **R-0068-TA**, **R-0070-TX** — stay OPEN, owner *Independent Components*, triggers unchanged. Gate 0 checked them as the milestone ordered: not fired (S3: `in_refused` 0 in the R0520 and R0522 sittings, 17,702 fields and 1,613 events in the latter). The refusal rule is not changed by A1; the board has never exercised a refusal (a disclosed limit), it is exercised on the host only.
+- **R-IC-ORACLE** — its trigger is reached at R0524's Gate 4: the Oracle's blindness to input is recorded there with the stand-ins; the row stays with the milestone.

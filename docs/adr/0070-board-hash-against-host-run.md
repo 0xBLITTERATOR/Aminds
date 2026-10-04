@@ -82,6 +82,8 @@ records**: they follow from the model state and the field boundary on both
 sides, and the exporter records none of them. The existing key observer (the
 disk-select gesture) is unchanged.
 
+> **[Amendment A1 (R0524), RATIFIED by Francesco 2026-10-04.]** "At the pop loop and in the recovery, in pop and recovery order" is read as: from the one dispatch the boundary applies to the events `port_take` yields, the queue's and the recovery's alike (ADR-0068 Amendment A1, A1.D2). `check_board_hash.sh` (5) is amended accordingly.
+
 The sink is added to ADR-0068 D3's list of callbacks that must not call `am_machine_step`, `am_machine_line*` or a model entry point, and to D8's check (6); **the sink alone** must also not push to the port (a push from the sink inside the recovery would change `down` mid-loop) — the pushes ADR-0068 admits from decodes inside wait hooks are unaffected. **The sink prints nothing**: it folds the record into the line's
 `pub_digest`/`pub_count` and appends its formatted `[BI]` line to a board-side RAM buffer owned by `main.c`, which `ks_drain` empties into the UART (D4's buffer rules); so no UART stall, and no wait-hook decode, happens inside the port's boundary.
 
@@ -164,6 +166,9 @@ gesture — is a later sitting's (R-0070-LOC).
   or the resets; the sink prints nothing; the swap gesture refused; with the option OFF, no line attach, barriers call, buffer or `[B*]` emission in the image; `AM_KS_FIELD_US == RX_FIELD_US`; the
   models initialised at the same point on both sides (after the insert, before
   the first step); no `float` or `double` in `src/machine` or in `src/hal/am_input_record.c` (group 7's fold) outside comments (§17.8's floating-point premise holds today).
+
+> **[Amendment A1 (R0524), RATIFIED by Francesco 2026-10-04.]** "The sink called at exactly the three entry points, at the pop loop and the recovery, and nowhere for the tick, the hook or the resets" is read as: from the one dispatch the boundary applies to the events `port_take` yields, and nowhere else; `check_board_hash.sh` (5) is amended accordingly (ADR-0068 Amendment A1, spec `releases/R0524_Input_Host_Halves/specs/input_halves.md` §5.2).
+
 - **Tests** (`releases/R0522_Board_Hash/tests/host/`): **T1** the sink: one record
   per entry-point call, pops and recovery events in order, results included,
   nothing for the tick, hook or resets; **T2** the `[BH]` fold equal between the
