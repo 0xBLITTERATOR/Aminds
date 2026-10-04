@@ -1,0 +1,22 @@
+# R0525 Gate 1 scratch differential, 2026-10-04 (second run: the retry cadence keyed on the PUBLISHED machine frame, real phase), tree eeb9bbe9 (src/ include/ tools/ = 833de0eb).
+# Produced by: build_and_run.sh <repo> <work> 400. Replaces the first run (driver field count, phase fed to HEAD: 0 of 400 divergent, 2,814,915 boundaries), whose design was superseded.
+main.c sha256 ffbaa92a9316016abbcdfbf7e3bf19cec690b47751ae1ddc331fa1ad49f3b9e3
+head_disk.inc sha256 6f5550e44cb6487127cebb0d891249fe708b24f4805de75a68e51b6b9223a6d3  lines 223
+### 1. HEAD vs the published-frame design, real phase (/KBRST rewinds the machine's frame count; no phase is fed)
+seeds: 400   divergent seeds: 0
+coverage counters identical on both sides
+seeds with card != medium after the epilogue (diskette inserted): HEAD 0 / new 0
+coverage (HEAD side):
+coverage: boundaries=2815623 swaps_done=62842 swap_req=71908 refused_swaps=4255 failed_loads=22906 load_ok=36081 insert_refused=8473 card_fail_ops=47841 dev_write_fail=190302 dev_write_ok=348081 partial_fail_calls=160 frag_split_calls=4853 retry_wrote=605 swaps_with_open_track=7523 eject_decodes=7523 edit_restore=29713 revert_to_card=3630 revert_after_failure=3396 commits=144467 pend_tracks=48028 kbrst=33575 rewrite_same=17789 stops_with_card_differing=70 final_diff_seeds=0 final_diff_sectors=0
+ops per seed 3000 (+160 epilogue boundaries); boundaries compared: 2815623
+
+### 2. seeded variants of the new side against HEAD (real phase); each should diverge
+VAR_FIELDCOUNT: divergent seeds 398 of 400
+VAR_FRAME_ONLY_WHEN_HELD: divergent seeds 243 of 400
+VAR_REV1_PREDICATE: divergent seeds 374 of 400
+VAR_SEQ_NETCHANGE: divergent seeds 378 of 400
+VAR_REINSERT_RESEEDS: divergent seeds 397 of 400
+VAR_CARDGEN_ON_FAIL: divergent seeds 400 of 400
+VAR_LOAD_NO_CARDIMG: divergent seeds 367 of 400
+VAR_NO_CARDIMG_COPY: divergent seeds 24 of 400
+VAR_NO_CADENCE: divergent seeds 394 of 400
