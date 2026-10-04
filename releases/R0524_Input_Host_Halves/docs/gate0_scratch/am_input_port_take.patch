@@ -1,0 +1,144 @@
+--- a/src/hal/am_input_port.c
++++ b/src/hal/am_input_port.c
+@@ -17,6 +17,8 @@
+ #include <string.h>
+ #include "aminds/am_input_port.h"
+ 
++typedef struct { uint32_t n; uint8_t stage; uint8_t code; uint8_t dev; } port_cursor_t;
++
+ static int  bit_get(const uint8_t set[16], uint8_t code) { return (set[(code >> 3) & 15u] >> (code & 7u)) & 1u; }
+ static void bit_set(uint8_t set[16], uint8_t code)       { set[(code >> 3) & 15u] = (uint8_t)(set[(code >> 3) & 15u] | (1u << (code & 7u))); }
+ static void bit_clr(uint8_t set[16], uint8_t code)       { set[(code >> 3) & 15u] = (uint8_t)(set[(code >> 3) & 15u] & ~(1u << (code & 7u))); }
+@@ -149,6 +151,55 @@
+     return true;
+ }
+ 
++
++static bool port_take(am_input_port_t *port, port_cursor_t *cur, am_input_ev_t *out)
++{
++    memset(out, 0, sizeof *out);
++    if (cur->stage == 0u) { cur->n = port->count; cur->stage = 1u; }
++    if (cur->stage == 1u) {
++        if (cur->n > 0u) {
++            *out = port->q[port->head];
++            port->head = (port->head + 1u) % AM_INPUT_PORT_CAP;
++            port->count--;
++            cur->n--;
++            return true;
++        }
++        if (!port->recovering) { cur->stage = 7u; return false; }
++        port->recovering = 0u;
++        cur->stage = 2u; cur->code = 0u;
++    }
++    if (cur->stage == 2u) {
++        while (cur->code < 128u) {
++            uint8_t code = cur->code++;
++            if (bit_get(port->down, code)) {
++                bit_clr(port->down, code);
++                out->kind = (uint8_t)AM_INPUT_EV_KEY; out->u.key.kind = AM_KBD_EV_BREAK; out->u.key.code = code;
++                return true;
++            }
++        }
++        cur->stage = 3u;
++    }
++    if (cur->stage == 3u) { cur->stage = 4u; out->kind = (uint8_t)AM_INPUT_EV_POINTING; out->u.ptr.kind = AM_PTR_EV_BTN; out->u.ptr.arg = 0u; return true; }
++    if (cur->stage == 4u) { cur->stage = 5u; cur->dev = 0u; out->kind = (uint8_t)AM_INPUT_EV_POINTING; out->u.ptr.kind = AM_PTR_EV_SW; out->u.ptr.arg = 0u; return true; }
++    if (cur->stage == 5u) {
++        while (cur->dev < 2u) {
++            uint8_t d = cur->dev++;
++            if (port->dev_pending[d] != 0u) {
++                uint8_t arg = (uint8_t)(port->dev_pending[d] - 1u);
++                port->dev_pending[d] = 0u;
++                out->kind = (uint8_t)AM_INPUT_EV_POINTING; out->u.ptr.kind = AM_PTR_EV_DEV_STATUS; out->u.ptr.arg = arg;
++                return true;
++            }
++        }
++        cur->stage = 6u;
++    }
++    if (cur->stage == 6u) {
++        cur->stage = 7u;
++        if (port->reset_pending) { port->reset_pending = 0u; out->kind = (uint8_t)AM_INPUT_EV_RESET; return true; }
++    }
++    return false;
++}
++
+ /* R0522 (ADR-0070 D3): one record per entry-point call, right after it, with
+  * its result (0 true or void, 1 false). The kind codes are the exporter's
+  * (am_input_record.h); a model call outside D3's domain is AM_INREC_OTHER. */
+@@ -209,9 +260,6 @@
+ 
+ am_status_t am_input_port_boundary(am_input_port_t *port, am_machine_t *machine, int field_closed, uint32_t field_us)
+ {
+-    uint32_t n;
+-    unsigned code, d;
+-
+     if (port == NULL) {
+         return AM_ERROR_INVALID_ARGUMENT;
+     }
+@@ -227,56 +275,18 @@
+         }
+     }
+ 
+-    /* 2. the events in the queue when the boundary starts, in pop order: the
+-     *    element taken and the head advanced before the call */
+-    n = port->count;
+-    while (n > 0u) {
+-        am_input_ev_t e = port->q[port->head];
+-        port->head = (port->head + 1u) % AM_INPUT_PORT_CAP;
+-        port->count--;
+-        n--;
+-        switch (e.kind) {
+-        case AM_INPUT_EV_KEY:
+-            port_key(port, e.u.key);
+-            break;
+-        case AM_INPUT_EV_RESET:
+-            port_reset(port);
+-            break;
+-        case AM_INPUT_EV_POINTING:
+-            port_pointing(port, e.u.ptr.kind, e.u.ptr.arg);
+-            break;
+-        default:
+-            break;
+-        }
+-    }
+-
+-    /* 3. the recovery, after the queue drains (D4): the flag cleared FIRST, so
+-     *    a refusal raised during these calls re-arms it for the next boundary;
+-     *    each remembered item cleared before its call */
+-    if (port->recovering) {
+-        port->recovering = 0u;
+-        for (code = 0u; code < 128u; code++) {
+-            if (bit_get(port->down, (uint8_t)code)) {
+-                am_kbd_event_t brk;
+-                bit_clr(port->down, (uint8_t)code);
+-                brk.kind = AM_KBD_EV_BREAK;
+-                brk.code = (uint8_t)code;
+-                port_key(port, brk);
++    {
++        port_cursor_t cur;
++        am_input_ev_t e;
++        memset(&cur, 0, sizeof cur);
++        while (port_take(port, &cur, &e)) {
++            switch (e.kind) {
++            case AM_INPUT_EV_KEY:      port_key(port, e.u.key); break;
++            case AM_INPUT_EV_RESET:    port_reset(port); break;
++            case AM_INPUT_EV_POINTING: port_pointing(port, e.u.ptr.kind, e.u.ptr.arg); break;
++            default: break;
+             }
+         }
+-        port_pointing(port, AM_PTR_EV_BTN, 0u);    /* the bridge's clear_pointing pair */
+-        port_pointing(port, AM_PTR_EV_SW, 0u);
+-        for (d = 0u; d < 2u; d++) {
+-            if (port->dev_pending[d] != 0u) {
+-                uint8_t arg = (uint8_t)(port->dev_pending[d] - 1u);
+-                port->dev_pending[d] = 0u;
+-                port_pointing(port, AM_PTR_EV_DEV_STATUS, arg);
+-            }
+-        }
+-        if (port->reset_pending) {
+-            port->reset_pending = 0u;
+-            port_reset(port);
+-        }
+     }
+ 
+     /* 4. /KBRST, field-granular: the machine first, then the driver's

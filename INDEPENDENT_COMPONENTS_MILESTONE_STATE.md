@@ -79,7 +79,7 @@ by ADR-0067 D3(b)'s argument — needed before R0527's Gate 0.
 | release | scope | state |
 |---|---|---|
 | **R0523** | Independent Components Gate 0: inventory, the §17.3 (a)–(d) audit (F1–F17), the order by risk, register mapping | **DONE 2026-10-04** (research release, no code) — Q1, Q2 with Francesco |
-| **R0524** | the HAL models' keyboard and pointing host-facing halves; the observation audit script | Gate 0 opened 2026-10-04 |
+| **R0524** | the HAL models' keyboard and pointing host-facing halves; the observation audit script | **Gate 0 DONE 2026-10-04** (`releases/R0524_Input_Host_Halves/`): ADR-0068 **Amendment A1** suffices (no new observation or timing) — one hand-off `port_take`, every port member owner-tagged, no word with two writers; trace-identical on a differential harness (≈ 3 M boundaries); C-0068-Q/R-0068-TA/R-0070-TX not fired, refusal rule unchanged; `check_component_observation.sh` designed; board comparison rides R0525's sitting; Gate 1 next |
 
 ## Register — the rows this milestone owns
 

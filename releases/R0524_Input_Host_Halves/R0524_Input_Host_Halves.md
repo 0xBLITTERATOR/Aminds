@@ -1,0 +1,80 @@
+# R0524 — Independent Components: the HAL models' host-facing halves (keyboard, pointing), and the observation audit
+
+**Model in force for this step: Sonnet** (Gate Model Policy default; no escalation: Gate 0 found no new architecture, below). **Gate 0 opened and done 2026-10-04**, the first release of the *Independent Components* milestone's order by risk (R0523, `releases/R0523_Independent_Components_Gate0/`: rank 1, "none, and no power to detect either"). Research only: no `src/`, `tools/`, `tests/`, ADR, Manifest or Roadmap edit; `reference/` untouched; nothing committed. Full evidence, with every sweep and its dispositions: `docs/gate0_research.md` (cited **S1–S9**); one disclosed scratch experiment in `docs/gate0_scratch/` (**X1–X4**). Tree at `0c946746`.
+
+Manifest v2.1 §17.3: the HAL-side models' host-facing halves "gather events for the next barrier"; at the barrier they publish "the events they gathered"; their machine-facing steps run at the barrier. The milestone's acceptance per release: the acceptance set passes the Oracle (ε = 0), and the component observes nothing outside rule (a)–(d) — "a structural check, not a test" (Roadmap v2.1 §9B).
+
+## Result
+
+1. **Amendment A1 to ADR-0068, not a new ADR.** No new observation, no new timing: the same events reach the models at the same boundaries (S3). A new ADR would be owed only if the refusal rule, the capacity or the timing moved; none does.
+2. **The split's shape (S2): one hand-off.** The port's pop loop and recovery move into **one `static` function of the host half**, `port_take(port, cursor, &event)`, pulled by the machine half at the boundary; the boundary becomes *tick, hook, `while (take) dispatch`, /KBRST*. One struct, one translation unit, the same field names and public functions (so the tests stay byte-identical); each member carries an owner tag. After it **no word has two writing groups**: R0523's F13 ("written by both halves") is itemised in S1 as five words (`count`, `recovering`, `down`, `reset_pending`, `dev_pending`) and the seven host-owned members the boundary reads.
+3. **Bit-identical, tested at Gate 0, not argued (S2.2).** A differential harness (HEAD's port against the patched one, random pushes and boundaries, pushes re-entering from the callbacks) found **0 divergences in about 3 million boundaries** over five queue capacities; two seeded "snapshot at the barrier" variants diverge in 300 of 400 seeds, so the harness sees the one corner that matters. `test_input_port` on the patched file: 41/0, output byte-identical.
+4. **C-0068-Q, R-0068-TA, R-0070-TX: triggers not fired** (`in_refused=0` in the R0520 and R0522 sittings, 17,702 fields, 1,613 events; all hash-image counters 0). They stay OPEN with their triggers; **the refusal rule is not changed** (S3). The board has never exercised a refusal; that is disclosed, not repaired.
+5. **`tests/check_component_observation.sh` (R-IC-OBS), L1 (S4):** five rules (reach, receivers, file-scope state, per-member owner, named self-expiring exceptions), rows for the board's C1/C2 host half and machine half, the exporter's `rx_parse_event`, and Denise and Paula folded in as prior art (their TUs checked for what already holds; F4 the one listed exception). Mutation-tested, about 20 mutants planned.
+6. **Evidence for a release the Oracle cannot see (S5):** the acceptance run never touches the port (the exporter does not use it), so it cannot move; the stand-ins are `test_input_port`, `test_hal_boundary`, `test_exporter_record`, `test_board_hash` and `test_board_method` T3 (the board's loop on the host with the real `board_hash.c` and port source), all **unedited and passing**, plus a new differential test and the check's mutation runner.
+7. **The board image changes; a board comparison sitting is not owed by the letter** (S6): the boot check 40/0 on `r0524-bench` and `r0524-hash` is. The comparison rides the first sitting the milestone owes anyway (R0525's) unless Francesco wants it earlier — his decision, below. **Cost ≈ 0** (S7): +0.95 ns per boundary on the host, ≈ 0.0015 % of board real time.
+
+## What this release will do
+
+1. Split `am_input_port.c` along the existing function boundary with the hand-off of §S2.1; tag every `am_input_port_t` member *host*, *machine* or *wiring* in the header's comments.
+2. Add `tests/check_component_observation.sh` to `verify` (CMake) and its mutation runner; amend, where the assertions live, `check_input_boundary.sh` (4) and `check_board_hash.sh` (5) (the only two guards that fail on the patched port, S2.3).
+3. Annotate ADR-0068 D3, D4, D8 inline with A1; update the header comment ("Only `am_input_port_boundary` pops").
+4. Add the differential test and the runner under this release's own `tests/host/`.
+
+**Not in this release (Smallest Correct Change):** the refusal rule, capacity (4,096) or type-ahead behaviour; the exporter (it never used the port); `kbd_input.c`, `main.c`, `guest.c`, the bridge; `src/machine/`; any physical (sub-struct) or translation-unit split; the status line's `refused` read (`main.c:2091`, R0528's classification); disk I/O (R0525).
+
+## Gate 0 findings (2026-10-04)
+
+- **G1 — the host half reads no machine data and never did** (S1.2): the three TUs hold 0 reads of machine state and no machine identifier outside the boundary's `am_machine_t *machine` parameter (the /KBRST reset, `am_input_port.c:286`). The input part of **A-0068-AUDIT passes**.
+- **G2 — what is shared is the refusal bookkeeping** (S1): `count` and `head` (queue occupancy), `recovering`, `down`, `reset_pending`, `dev_pending`. The machine half reads and clears them at the boundary (`am_input_port.c:232-280`).
+- **G3 — the recovery is the host half's publication**: a function of host-owned bookkeeping only. Moving the loop that walks it to the host side is what makes the data separable without changing a single call the models receive.
+- **G4 — pull, not snapshot.** D3/D4's semantics are pull semantics (the queue's length fixed at the boundary's start, the head advanced before each call, the flag cleared when the queue is exhausted): a snapshot at the barrier differs when a callback pushes (the T11 (a) case), and the harness shows it (S2.2). The hand-off is therefore an iterator with a cursor owned by the machine half.
+- **G5 — two guard assertions pin the boundary's text** and move with it (S2.3); nothing else in the tree does.
+- **G6 — the Oracle and the acceptance run cannot move** (S5); the evidence is the exporter-side and port-side suites, unedited.
+- **G7 — the check is expressible in grep** (S4): receiver census per function, owner tags per member, named exceptions that fail when stale; `check_hash_coverage.sh`'s struct parser needs one extension (function-pointer members).
+- **G8 — the exporter needs nothing**: its host half is `rx_parse_event`, a pure function of its arguments (S1.6).
+
+## Positions the amendment starts from (draft outline of A1)
+
+*Amendment A1 to ADR-0068 — the input port's two halves and their one hand-off.* Status line: proposed; ratification Francesco's (Manifest §6.3).
+
+1. **Context.** §17.3's host-facing halves gather and publish; ADR-0068 D3/D4 built the publication (the queue) and left both halves in one object whose five bookkeeping words both write (R0523 F13, S1).
+2. **Decision.** (a) The port's members are partitioned by owner: *host* (`q`, `tail`, `head`, `count`, `refused`, `recovering`, `down`, `refused_make`, `reset_pending`, `dev_pending`), *machine* (`kbd`, `ptr`, `observer`, `observer_ctx`, `on_machine_reset`, `reset_ctx`, `record`, `record_ctx`), the machine's being set at wiring; (b) **one hand-off**, `port_take`, yields the host half's publication to the boundary in D3/D4's order — the queue's events (their number fixed at the first pull; each taken and the head advanced before dispatch), then, if a refusal is pending, the flag cleared, then D4's recovery events — through the one dispatch the queue's events use; (c) the machine half names no host-owned member and calls no host function but the hand-off; the host half names no machine-owned member and calls no model; (d) `check_component_observation.sh` enforces (c) as D8's new check.
+3. **What does not change** (stated, not argued): the events, their order, the boundaries, the observer and record-sink call sequence, the refusal rule and capacity, the type-ahead limit, the publication record, `/KBRST`'s field granularity. Evidence: S2.2 and the unedited suites.
+4. **Amends (inline, annotated):** D3's pop paragraph and "Reach"; D4's "The recovery runs at the boundary, after the queue drains"; D8 check (4) (the boundary's order, and now the hand-off's order) and, with ADR-0070 D9, check (5); `am_input_port.h:10-11`.
+5. **Alternatives:** T0 annotate-and-whitelist (the check would pass without separating anything); T2 several pull functions; **P** sub-structs (every test that reads `count`, `refused`, `recovering` changes) and a TU split (four CMake targets; a public symbol) — both left to *Components on Cores*; a **snapshot at the boundary** (differs when a callback pushes, S2.2).
+6. **Consequences.** Two guard assertions amended; one new check; ADR-0068 text annotated; the board image changes by a few hundred bytes; cost ≈ 0.
+7. **Register.** R-IC-OBS closed at the freeze; A-0068-AUDIT's input part recorded as passing (row open for R0525, R0528); C-0068-Q, R-0068-TA, R-0070-TX open with their triggers; **new R-IC-PORTCORE**: the port is one object on one core; across cores `count`, `recovering` and the recovery words need single-writer counters or epochs (and the status line's read of `refused` an atomic one); owner *Components on Cores*, trigger its Gate 0.
+
+## Gates
+
+| gate | state |
+|---|---|
+| 0 | **DONE 2026-10-04** — the findings and positions above; `docs/gate0_research.md`, `docs/gate0_scratch/` |
+| 1 | **next** — A1 drafted (its text in a release-local `docs/adr_0068_a1.md`, annotated into ADR-0068 only at ratification, as R0521/R0522 did); spec `specs/input_halves.md`: the ownership table, the hand-off's contract and stage order, the check's rows and rules, the two amended assertions, the tests |
+| 2 | **one blind review of A1** (Sonnet main session by default; blind, run as ADR-0068's and ADR-0070's were, the review saved in this release's `docs/`); escalate to Opus only if the review finds a changed observation or timing — then it is a new ADR. Francesco ratifies (decisions listed below, with their explanations) |
+| 3 | implement (≈ +60 lines in `am_input_port.c`, tags in the header); `check_component_observation.sh` and its mutation runner; the two amended assertions; the `verify` line in `CMakeLists.txt`; `test_input_halves` T1 |
+| 4 | host: `verify`; `acceptance.sh` at ε = 0 on the three titles and two runs identical at every barrier (standing constraints; cannot move); the five suites of S5 unedited and passing; the differential test; the check on the real tree and 100 % of its mutants killed; the host micro-benchmark figure; both images built clean (`r0524-bench`, `r0524-hash`), boot check 40/0. **Board comparison: carried to R0525's sitting (S6)** — decided by the orchestrator 2026-10-04 on the evidence above and the standing rule that board sittings are the scarcest resource (precedent: R0521 froze on host evidence and a 40/0 image); a ≈ 6-minute sitting only if Francesco asks |
+| 5 | freeze: R-IC-OBS closed; A-0068-AUDIT's input part recorded; R-IC-PORTCORE opened; C-0068-Q, R-0068-TA, R-0070-TX re-stated open with evidence |
+
+## Register rows
+
+| row | action here |
+|---|---|
+| **R-IC-OBS** | closed at Gate 5 (its trigger: this Gate 3) |
+| **A-0068-AUDIT** | input part recorded PASS (G1); the row stays OPEN for R0525 (disk I/O inline) and R0528 (LED, status line, drain) |
+| **C-0068-Q**, **R-0068-TA**, **R-0070-TX** | stay OPEN, owner *Independent Components*, triggers unchanged; Gate 0 checked them as ordered: not fired (S3). The refusal rule is not changed |
+| **R-IC-ORACLE** | trigger reached (R0524's Gate 4): the Oracle's blindness to input is recorded in S5 with the stand-ins; the row stays with the milestone (R0525's Gate 4, R0526/R0527's Gate 0 remain its triggers) |
+| **R-IC-PORTCORE** (new) | see A1's Register |
+| the rest | untouched |
+
+## The sitting question (decided, not asked)
+
+Gate 0 framed the board comparison's timing as Francesco's question. The
+orchestrator decided it (2026-10-04): the split is trace-identical on the host
+(about 3 M boundaries, the unedited suites, T3 on the real `board_hash.c`), the
+board-specific code is not edited, and a sitting is the project's scarcest
+resource — so R0524 freezes on host evidence plus 40/0 on both images, and its
+board comparison rides R0525's sitting, which the disk-swap path owes anyway.
+Francesco can still ask for a separate ≈ 6-minute sitting. **Nothing needs him
+before Gate 2's ratification of A1.**
