@@ -1,7 +1,65 @@
 # Cosa serve da Francesco — 2026-10-04 (R0522 pronta per la scheda)
 
-Nessuna seduta obbligatoria aperta: la 00000 (R0522) è fatta. Resta solo la
-seduta facoltativa R-DN6 più in basso.
+Una seduta da fare: la 000000 qui sotto (R0524 + R0525). Le altre sono
+storia, più la seduta facoltativa R-DN6.
+
+## 000000. R0524 + R0525: una seduta, due kernel — 2026-10-04
+
+Serve a due cose: il confronto scheda-PC della coda di input divisa in due
+(R0524, Parte A) e la prova sulla scheda del nuovo percorso di scrittura dei
+dischi (R0525, Parte B: scrittura, cambio disco, spegnimento). Tutti e due i
+kernel: controllo dell'immagine 40/0, dal commit pulito `1a040dfa`.
+
+**Collegamenti, alimentazione e masse: come nella seduta R0522** — Pico GP0
+(pin 1) → Pi GPIO15 (pin 10); masse comuni Pico pin 3, Pi pin 6 e massa
+dell'adattatore; filo RX dell'adattatore sul Pi GPIO14 (pin 8); Pico col
+firmware normale (`build-rp2040/aminds_kbd.uf2`, `b7de1f53…`, già sopra); il
+Pi dal suo alimentatore, il Pico dal Pi.
+
+**Prima di tutto, sulla scheda SD dal PC:** copia
+`~/Amiga_Floppy/Wb13_1.adf` in `/aminds/disks/` **con il nome `wbtest.adf`**.
+È il disco su cui la Parte B scrive: così il tuo `ORIGINAL_Wb13_1.adf` resta
+intatto.
+
+| | kernel da copiare come `kernel8.img` | byte | sha256 | banner |
+|---|---|---|---|---|
+| **A** | `/home/francesco/projects/Aminds/build-r0525-rpi4/kernel8.img` | 910 872 | `bea1f92ef74e65b6…` | `r0525-hash … disk=joy.adf board-hash=on id=1a040dfa…` (senza `-dirty`) |
+| **B** | `/home/francesco/projects/Aminds/build-r0525-bench-rpi4/kernel8.img` | 889 068 | `373789beeb397845…` | `r0525-bench … disk=wbtest.adf` |
+
+Cattura, come l'ultima volta, nella cartella `logs` (cambia solo il nome):
+
+```sh
+stty -F /dev/ttyUSB0 115200 raw -echo
+cat /dev/ttyUSB0 | tee /home/francesco/projects/Aminds/logs/r0525_A.log
+```
+
+**Parte A — kernel A, Bubble Bobble, circa 3 minuti** (cattura `r0525_A.log`):
+1. Tastiera sul Pico, avvia la cattura, accendi. Al titolo premi **1**.
+2. Stacca la tastiera, attacca il **joystick**, gioca circa **un minuto**.
+3. Rimetti la tastiera, **Ctrl-Amiga-Amiga** (Ctrl + Windows sinistro +
+   Windows destro, o Menu). Premi di nuovo **1**, rimetti il joystick, gioca
+   **un altro minuto**.
+4. Chiudi la cattura (Ctrl-C), spegni. Non cambiare disco.
+
+**Parte B — kernel B, Workbench, circa 10 minuti** (cattura `r0525_B.log`;
+lasciala aperta per tutta la parte, anche durante lo spegnimento del passo 7):
+1. Accendi: parte Workbench da `wbtest.adf`. Apri una **Shell** come nelle
+   sedute di scrittura di settembre (mouse per aprirla, poi la tastiera).
+2. Scrivi `makedir df0:A` e aspetta **10 secondi**.
+3. Scrivi `makedir df0:C` e **subito dopo**, appena torna il prompt, fai il
+   **cambio disco: Ctrl + Windows sinistro + Alt sinistro**. Sulla console
+   compare `inserted: <nome>`.
+4. Ripeti il cambio disco finché la console non scrive
+   **`inserted: wbtest.adf`**. Passano tutti i dischi della cartella, uno
+   dopo l'altro: è normale, e se un gioco chiede qualcosa ignoralo.
+5. Nella Shell: `dir df0:` — devono esserci **A** e **C**.
+6. Scrivi `makedir df0:B` e aspetta **10 secondi**.
+7. **Spegni e riaccendi** (la cattura resta aperta). Riapri la Shell e
+   scrivi `dir df0:` — devono esserci **A, C e B**.
+8. Chiudi la cattura (Ctrl-C).
+
+**Dimmi** se ai passi 5 e 7 le cartelle c'erano, e che le due catture sono in
+`logs/`. Il confronto della Parte A e la lettura della Parte B li faccio io.
 
 ## 00000. R0522: la scheda contro l'host — la seduta che chiude il milestone — 2026-10-04
 
