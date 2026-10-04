@@ -251,6 +251,8 @@ gesture — is a later sitting's (R-0070-LOC).
 
 > **[Amendment A2 to ADR-0068 (R0525), RATIFIED by Francesco 2026-10-04.]** The trigger **fired** (R0525 is R-0069-M2's release) and is dispositioned: the row stays a residual with a restated trigger (A2's Register).
 
+> **[Amended by ADR-0071 (R0529), RATIFIED by Francesco 2026-10-04.]** Restated in ADR-0071's Register: the comparison of swaps is **the two-event form** (D10); D1 of ADR-0070 (the hash image refuses the swap) is unchanged.
+
 - **R-0070-LOC** localising a divergence inside a field. Owner: the Scanline
   Skeleton milestone, successor *Independent Components*. Trigger: a sitting
   whose comparison names a field.

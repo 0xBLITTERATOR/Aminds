@@ -599,11 +599,17 @@ Francesco's constraints:
   invalidates the track. A write in progress continues in the controller
   and completes (D4.2); its words are not stored. Eject with no medium is a
   no-op returning `AM_OK`.
+
+> **[Amended by ADR-0071 (R0529), RATIFIED by Francesco 2026-10-04.]** Restated unchanged; the board now **relies** on its second sentence (D8) and on its last (a failed load's recovery, D5).
+
 - **Insert:** refused with `AM_ERROR_INVALID_ARGUMENT` when a medium is
   already present (eject first; a swap is always eject → load → insert).
   Otherwise it sets `medium` and invalidates the track; synthesis happens at
   the next qualifying word boundary (D2.2). `chng` stays set until a step
   (D3.5).
+
+> **[Amended by ADR-0071 (R0529), RATIFIED by Francesco 2026-10-04.]** Unchanged; the model is untouched. **Amiga time may now pass between the load and the insert of a swap**, which D6's text allowed (the insert is a call "only between machine steps", `:595`) and no driver had used.
+
 - **`generation` across a swap.** It belongs to the caller's
   `am_disk_medium_t` and is never reset by the machine. R0463 owns the mark:
   it records `generation` after a load and after each write-back, and

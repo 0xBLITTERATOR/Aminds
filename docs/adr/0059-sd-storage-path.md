@@ -1376,6 +1376,9 @@ never had.
    decoded into the image the caller is about to write back"* (ADR-0061 D6).
    Writing the card before ejecting would write the image **without the guest's
    last track**.
+
+> **[Amended by ADR-0071 (R0529), RATIFIED by Francesco 2026-10-04.]** **The order stands; the insert is made N boundaries after the load.** (The refusal is ADR-0059 A3.2 (6)'s, below.)
+
 7. **D3's stop-free window is NO LONGER GUARANTEED, and the measurement says
    so.** A swap in the first minute is counted and the D8 block prints
    `D8 CONTAMINATED: n disk change(s) …  THIS READING IS NOT COMPARABLE WITH ONE
@@ -1501,6 +1504,9 @@ rewrite an image write-through had already made current.
    following fields and `ratio` reads exactly 100. **A stop of one field
    (19,967 µs) or longer still re-anchors**, as D3 requires, rather than
    sprinting. The threshold is the field, named here and not invented in code.
+
+> **[Amended by ADR-0071 (R0529), RATIFIED by Francesco 2026-10-04.]** Restated unchanged; D4 applies it to the insert's own stop.
+
 5. **THE PERIODIC WRITE-BACK IS RETIRED** (amends A2.4). It covered exactly one
    case — a span that failed after the guest's *last* write — and
    write-through now covers that itself: **a failed span is retried once a
@@ -1514,6 +1520,8 @@ rewrite an image write-through had already made current.
    one comparison writes exactly the sectors the eject's own decode changed.
    **If any sector fails to reach the card, the swap is REFUSED and the diskette
    goes back in** — it is never traded for the next one with data outstanding.
+
+> **[Amended by ADR-0071 (R0529), RATIFIED by Francesco 2026-10-04.]** Restated unchanged (D3 (4)).
 
 ### A3.3 — Evidence
 
