@@ -1,0 +1,50 @@
+AmigaMail_Vol2_guide node00DF | VI-1: Creating Virtual Voices with Amiga Audio
+AmigaMail_Vol2_guide node0101 | VIII-9: Keeping Time--Interval Timers in Amiga UNIX
+AmigaMail_Vol2_guide node0126 | Configuration
+AmigaMail_Vol2_guide node0190 | III-17/SIGF_Single.c
+Devices_Manual_guide node001C | 2 / About Amiga Audio / Definitions
+Devices_Manual_guide node0127 | 8 Narrator Device / A More Technical Explanation
+Devices_Manual_guide node020E |  8SVXSEQN.FADE.doc / Optional Data Chunk FADE 
+Devices_Manual_guide node021B |  AIFF / Local Chunk Types / The Common Chunk 
+Devices_Manual_guide node026A | FANT.doc / Polygon modes 
+Devices_Manual_guide node0293 | SAMP.doc / The BODY Chunk 
+Devices_Manual_guide node0295 | SAMP.doc / The Waveheader Explained 
+Devices_Manual_guide node0299 | SAMP.doc / Converting Midi Sample Dump to SAMP 
+Hardware_Manual_guide node0004 | 1 / Components of the Amiga / The MC68000 and the Amiga Custom Chips
+Hardware_Manual_guide node0028 | A Register Summary / COP1LCH, COP1LCL, COP2LCH, COP2LCL
+Hardware_Manual_guide node00D6 | 5 Audio Hardware / Introducing Sound Generation
+Hardware_Manual_guide node00DE | 5 / / Data Output Rate / Limitations on Selection of Sampling Period
+Hardware_Manual_guide node00DF | 5 / / Selecting the Data Output Rate / Specifying the Period Value
+Hardware_Manual_guide node00F0 | 5 Audio Hardware / The Equal-tempered Musical Scale
+Hardware_Manual_guide node0119 | 6 Blitter Hardware / What is the Blitter?
+Hardware_Manual_guide node0177 | G Keyboard Interface / Power-Up Sequence
+Hardware_Manual_guide node0181 | 8 / / Reading Mouse/Trackball Controllers / Counter Limitations
+Hardware_Manual_guide node01A0 | 8 / Serial I/O Interface / Introduction To Serial Circuitry
+Hardware_Manual_guide node01A1 | 8 / Serial I/O Interface / Setting The Baud Rate
+Hardware_Manual_guide node01EF | Glossary / frequency
+Hardware_Manual_guide node0223 | Glossary / sampling rate
+Includes_and_Autodocs_2._guide node022C | intuition.library/MoveWindow
+Includes_and_Autodocs_2._guide node025A | intuition.library/SizeWindow
+Includes_and_Autodocs_2._guide node0264 | intuition.library/WindowToBack
+Includes_and_Autodocs_2._guide node0265 | intuition.library/WindowToFront
+Includes_and_Autodocs_2._guide node0292 | dos.library/Delay
+Includes_and_Autodocs_2._guide node04F2 | parallel.device/OpenDevice
+Includes_and_Autodocs_2._guide node0598 | Text_Autodocs/intuition.doc
+Includes_and_Autodocs_2._guide node059A | Text_Autodocs/dos.doc
+Includes_and_Autodocs_2._guide node05AE | Text_Autodocs/parallel.doc
+Includes_and_Autodocs_3._guide node0051 | animation.datatype/animation.datatype
+Includes_and_Autodocs_3._guide node00A6 | cd.device/CD_CONFIG
+Includes_and_Autodocs_3._guide node0151 | dos.library/Delay
+Includes_and_Autodocs_3._guide node03C8 | intuition.library/MoveWindow
+Includes_and_Autodocs_3._guide node03FA | intuition.library/SizeWindow
+Includes_and_Autodocs_3._guide node0405 | intuition.library/WindowToBack
+Includes_and_Autodocs_3._guide node0406 | intuition.library/WindowToFront
+Includes_and_Autodocs_3._guide node04F4 | parallel.device/OpenDevice
+Includes_and_Autodocs_3._guide node0533 | realtime.library/CreatePlayer
+Includes_and_Autodocs_3._guide node053B | realtime.library/SetPlayerAttrs
+Includes_and_Autodocs_3._guide node0565 | sound.datatype/sound.datatype
+Includes_and_Autodocs_3._guide node05D1 | include/datatypes/animationclass.h
+Includes_and_Autodocs_3._guide node064F | include/datatypes/soundclass.h
+Includes_and_Autodocs_3._guide node0652 | include/classes/window.h
+Libraries_Manual_guide node000B | 1 / / Multitasking / What the System Does For You
+Libraries_Manual_guide node0129 | 4 / Other Window Functions / Program Control of Window Arrangement

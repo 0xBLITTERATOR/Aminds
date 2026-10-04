@@ -1,0 +1,19 @@
+cd c:
+; R0529 Gate 0 scratch script: writes at known moments with pauses between
+Echo "AMINDS R0529 X3 start"
+MakeDir DF0:x3a
+Echo >DF0:x3a/one "first write"
+Wait 6
+MakeDir DF0:x3b
+Echo >DF0:x3b/two "second write"
+Wait 6
+Echo >DF0:x3c "third write"
+Wait 6
+Echo >DF0:x3d "fourth write"
+Wait 6
+Echo "AMINDS R0529 X3 done"
+; padding so that the file needs exactly two OFS data blocks, as the original does
+; padding so that the file needs exactly two OFS data blocks, as the original does
+; padding so that the file needs exactly two OFS data blocks, as the original does
+
+# Re-creation: cp Wb13_1.adf to a scratch dir, then R0462 tests/host/adf_startup_edit.py --write <copy> --content x3_startup_script.txt (569 bytes, two data blocks). corpus_sweep.sh expects the flattened corpus in ./txt and ./ahrm_txt (scratchpad; rebuild with the fetch list in gate0_research.md S1.1).

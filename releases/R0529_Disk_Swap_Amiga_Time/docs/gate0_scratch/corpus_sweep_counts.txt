@@ -1,0 +1,12 @@
+R0529 Gate 0 corpus sweeps (A-i/A-ii). Corpus: AHRM 745 nodes local (/home/francesco/ahrm_adcd21) + 5,983 nodes fetched 2026-10-04 from http://amigadev.elowar.com/read/ADCD_2.1/ (Devices 776, Libraries 1,559, Includes_and_Autodocs_2 1,467, _3 1,643, AmigaMail_Vol2 538). Matcher: LC_ALL=C /bin/grep -a -l -i -E over HTML with tags stripped.
+
+=== S-A  /disk.?change|diskchange|CHNG|DSKCHANGE|DISKINSERTED|DISKREMOVED|TD_CHANGE|ADDCHANGEINT|REMCHANGEINT/
+ nodes: 106
+=== S-B  /(once|every|each|per) (a )?second/
+ nodes: 50
+=== S-C  /polled|polling|poll /
+ nodes: 16
+=== S-D  /safe to remove|remove a disk|removing a disk/
+ nodes: 10
+=== S-E  /DSKRDY|RDY\*/
+ nodes: 16
