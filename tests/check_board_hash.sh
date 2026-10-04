@@ -28,9 +28,12 @@
 #       nowhere else in src/hal;
 #   (5) the port calls the sink at exactly the three entry points - right
 #       after am_kbd_post_event, am_kbd_post_reset and am_pointing_post, which
-#       the pop loop and the recovery both reach - and nowhere for the tick,
-#       the hook or the resets (am_input_port_boundary itself records
-#       nothing);
+#       the boundary's one dispatch reaches for the queue's events and the
+#       recovery's alike (port_take yields all three kinds in its recovery
+#       stages) - and nowhere for the tick, the hook or the resets
+#       (am_input_port_boundary and port_take record nothing themselves)
+#       [R0524, ADR-0068 Amendment A1 amending ADR-0070 D9: the pop loop and
+#       the recovery are now one dispatch over what port_take yields];
 #   (6) the sink prints nothing (no uart0 call in it or one call deep);
 #   (7) the swap gesture is refused in the hash image: ks_field's
 #       AMINDS_BOARD_HASH branch prints and does not swap, and ks_disk_swap
@@ -50,7 +53,9 @@
 # COMMENT-BLIND (R0387's rule: a stripper that produces nothing fails the
 # check). SOURCE-LEVEL: #if is not evaluated - both branches of the option are
 # read, which is what clause (8) needs. Mutation-tested at R0522's Gate 3
-# (releases/R0522_Board_Hash/docs/gate3_implementation_notes.md).
+# (releases/R0522_Board_Hash/docs/gate3_implementation_notes.md); clause (5)'s
+# R0524 amendment at R0524's Gate 3 (releases/R0524_Input_Host_Halves/, the
+# mutants Q10-Q17 of tests/host/mutate_component_observation.sh).
 set -u
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 PORT="${ROOT}/src/hal/am_input_port.c"
@@ -186,18 +191,37 @@ k3=$(printf '%s\n' "${PP}" | awk '/am_pointing_post\(port->ptr, ev\)/ {a=NR} /po
 PB=$(fbody "${PC}" '^am_status_t am_input_port_boundary\(')
 N_PBREC=$(printf '%s\n' "${PB}" | grep -cE 'port_record\(|->record\(' || true)
 N_DIRECT=$(printf '%s\n' "${PB}" | grep -cE 'am_kbd_post_event\(|am_kbd_post_reset\(|am_pointing_post\(' || true)
-RECOV=$(printf '%s\n' "${PB}" | awk '/if \(port->recovering\) \{/ {on=1} on {print} /\/\* 4\./ {exit}')
-POP=$(printf '%s\n' "${PB}" | awk '/n = port->count;/ {on=1} on {print} /if \(port->recovering\) \{/ {exit}')
-reach=1
-for fn in port_key port_reset port_pointing; do
-    printf '%s\n' "${POP}" | grep -q "${fn}(port" || reach=0
-    printf '%s\n' "${RECOV}" | grep -q "${fn}(port" || reach=0
+# R0524: the boundary's one dispatch (the while (port_take( block) holds each of the three
+# calls exactly once; port_take's recovery stages yield all three kinds and its queue
+# stage yields stored events; port_take enters no model and records nothing
+PT=$(fbody "${PC}" '^static bool port_take\(')
+L_WH=$(lnum "${PB}" 'while \(port_take\(')
+DISP=""
+if [ -n "${L_WH}" ]; then
+    E_WH=$(printf '%s\n' "${PB}" | awk -v s="${L_WH}" 'NR >= s { n = gsub(/\{/, "{"); m = gsub(/\}/, "}"); d += n - m; if (NR > s || n > 0) started = 1; if (started && d <= 0) { print NR; exit } }')
+    DISP=$(printf '%s\n' "${PB}" | sed -n "${L_WH},${E_WH}p")
+fi
+d_one=1
+for fn in 'port_key\(port' 'port_reset\(port' 'port_pointing\(port'; do
+    [ "$(printf '%s\n' "${DISP}" | grep -oE "${fn}" | wc -l)" -eq 1 ] || d_one=0
 done
+PT_RECOV=$(printf '%s\n' "${PT}" | awk '/port->recovering = 0u;/ {on=1} on {print}')
+PT_QUEUE=$(printf '%s\n' "${PT}" | awk '/port->recovering = 0u;/ {exit} {print}')
+t_rec=1
+for k in AM_INPUT_EV_KEY AM_INPUT_EV_POINTING AM_INPUT_EV_RESET; do
+    printf '%s\n' "${PT_RECOV}" | grep -q "${k}" || t_rec=0
+done
+printf '%s\n' "${PT_QUEUE}" | grep -qF '*out = port->q[port->head];' || t_rec=0
+t_nomodel=1
+printf '%s\n' "${PT}" | grep -qE '(^|[^a-zA-Z_])(am_kbd_post_event|am_kbd_post_reset|am_pointing_post|port_record)\(' && t_nomodel=0
+[ -n "${PT}" ] || { t_rec=0; t_nomodel=0; }
+reach=1
+[ "${d_one}" -eq 1 ] && [ "${t_rec}" -eq 1 ] && [ "${t_nomodel}" -eq 1 ] || reach=0
 if [ "${N_CB}" -eq 1 ] && [ "${N_PRC}" -eq 1 ] && [ "${N_PR}" -eq 3 ] && [ "${k1}" = 1 ] && [ "${k2}" = 1 ] && [ "${k3}" = 1 ] \
    && [ "${N_PBREC}" -eq 0 ] && [ "${N_DIRECT}" -eq 0 ] && [ "${reach}" -eq 1 ]; then
-    pass "(5) the port calls the sink in one place (port_record), from exactly three sites - right after am_kbd_post_event, am_kbd_post_reset and am_pointing_post - which the pop loop and the recovery both reach; am_input_port_boundary records nothing itself (the tick, the hook, the resets)"
+    pass "(5) the port calls the sink in one place (port_record), from exactly three sites - right after am_kbd_post_event, am_kbd_post_reset and am_pointing_post - which the boundary's one dispatch reaches for the queue's events and the recovery's alike (port_take yields all three kinds in its recovery stages); am_input_port_boundary and port_take record nothing themselves"
 else
-    fail "(5) sink calls ${N_CB} (want 1), in port_record ${N_PRC}; port_record call sites ${N_PR} (want 3); after the entry point: key=${k1} reset=${k2} pointing=${k3}; in the boundary itself: records ${N_PBREC}, entry points ${N_DIRECT} (want 0, 0); the pop loop and the recovery reach all three=${reach}"
+    fail "(5) sink calls ${N_CB} (want 1), in port_record ${N_PRC}; port_record call sites ${N_PR} (want 3); after the entry point: key=${k1} reset=${k2} pointing=${k3}; in the boundary itself: records ${N_PBREC}, entry points ${N_DIRECT} (want 0, 0); the one dispatch holds each of the three calls once=${d_one}; port_take's recovery yields all three kinds and its queue stage the stored events=${t_rec}; port_take enters no model and records nothing=${t_nomodel}"
 fi
 
 # --- (6) the sink prints nothing ------------------------------------------------

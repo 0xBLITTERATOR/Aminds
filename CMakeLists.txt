@@ -2269,6 +2269,33 @@ target_compile_definitions(test_board_method PRIVATE
     R0522_ORACLE="$<TARGET_FILE:oracle>")
 add_dependencies(test_board_method refexport_new oracle aminds_build_identity)
 
+# R0524 (ADR-0068 Amendment A1) - the input port's two halves: the
+# release's differential test. test_input_halves #includes the NEW
+# src/hal/am_input_port.c (so port_take and its cursor are visible to T3) and
+# links, as the second port, a VERBATIM copy of the port as it stood at
+# R0522's freeze (tests/host/ref/am_input_port_head.c, sha256 and git blob
+# in the release notes) compiled with its public symbols renamed head_* (the
+# recipe of the Gate 0 experiment). The copy's sha256 is computed here at
+# configure time and handed to the test, which compares it with the one it
+# pins: a changed reference fails T1's start-up.
+set(R0524_HEAD_PORT ${CMAKE_SOURCE_DIR}/releases/R0524_Input_Host_Halves/tests/host/ref/am_input_port_head.c)
+file(SHA256 ${R0524_HEAD_PORT} R0524_HEAD_PORT_SHA256)
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${R0524_HEAD_PORT})
+add_library(r0524_port_head OBJECT ${R0524_HEAD_PORT})
+target_compile_definitions(r0524_port_head PRIVATE
+    am_input_port_init=head_init
+    am_input_port_push_key=head_push_key
+    am_input_port_push_reset=head_push_reset
+    am_input_port_push_pointing=head_push_pointing
+    am_input_port_boundary=head_boundary)
+target_link_libraries(r0524_port_head PRIVATE aminds_machine)
+add_executable(test_input_halves
+    releases/R0524_Input_Host_Halves/tests/host/test_input_halves.c
+    $<TARGET_OBJECTS:r0524_port_head>)
+target_include_directories(test_input_halves PRIVATE src)
+target_link_libraries(test_input_halves PRIVATE aminds_machine)
+target_compile_definitions(test_input_halves PRIVATE R0524_HEAD_PORT_SHA256="${R0524_HEAD_PORT_SHA256}")
+
 # R0513 (Perceptual Oracle milestone): the Oracle, frames - a library and a
 # command line over AMROWS1 streams; and the exporter's DELIBERATELY BROKEN
 # BUILDS (RX_FAULT 1..4), each a separate target the Oracle must fail.
@@ -3299,6 +3326,7 @@ add_test(NAME denise_process COMMAND test_denise_process)
 add_test(NAME paula_output COMMAND test_paula_output)
 add_test(NAME hal_boundary COMMAND test_hal_boundary)
 add_test(NAME input_port COMMAND test_input_port)
+add_test(NAME input_halves COMMAND test_input_halves)
 add_test(NAME complete_hash COMMAND test_complete_hash)
 add_test(NAME exporter_record COMMAND test_exporter_record)
 add_test(NAME board_hash COMMAND test_board_hash)
@@ -3721,6 +3749,8 @@ add_custom_target(verify
     COMMAND $<TARGET_FILE:test_hal_boundary>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0520 the input port - the order at the boundary, the refusal and the recovery, the failing reset, ADR-0068 - test suite..."
     COMMAND $<TARGET_FILE:test_input_port>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0524 the input port two halves - the differential against the port as frozen at R0522, the recovery, the hand-off contract, ADR-0068 Amendment A1 - test suite..."
+    COMMAND $<TARGET_FILE:test_input_halves>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0521 the complete barrier hash - the group chain, group 0 as the R0520 hash, coverage, the track tap, medium_id, the field counter, ADR-0069 - test suite..."
     COMMAND $<TARGET_FILE:test_complete_hash>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0521 the exporter record - AMBAR2, the grammar, /KBRST in both exporters, the publications, ADR-0069 - test suite..."
@@ -3767,6 +3797,8 @@ add_custom_target(verify
     COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_hash_coverage.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0522 board-hash check - the hash image wired as the host harness models it, ADR-0070 D9..."
     COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_board_hash.sh
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0524 component-observation check - the input port host and machine halves, the owner tags, the one hand-off, and the prior-art rows for Denise and the Paula output, ADR-0068 Amendment A1 D4..."
+    COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_component_observation.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running Custom Chipset - Denise part 2, the sprite serializers, attachment, video priority and the merge: the model first non-transitive priority resolver - test suite..."
     COMMAND $<TARGET_FILE:test_denise_sprites>
     COMMAND ${CMAKE_COMMAND} -E echo "Running Custom Chipset - Denise part 3, collision detection: the model first pixel-derived software-readable state and its first read-and-clear register - test suite..."
@@ -3953,5 +3985,5 @@ add_custom_target(verify
             test_rp2040_firmware test_pad_quirk test_am_keymap
             test_line_loop test_denise_process test_paula_output
             test_hal_boundary test_input_port test_complete_hash test_exporter_record
-            test_board_hash test_board_method
+            test_board_hash test_board_method test_input_halves
 )

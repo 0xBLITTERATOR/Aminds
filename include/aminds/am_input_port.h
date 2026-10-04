@@ -7,22 +7,31 @@
  * header. The host-facing half of the keyboard and the pointing device is the
  * RP2040 packet decode (am_input_bridge) up to the queued event: the bridge's
  * sinks only PUSH (am_input_port_push_*), wherever the board decodes (the
- * drain, the wait hooks, the field). Only am_input_port_boundary pops, at a
- * line boundary, between the machine's steps, in Manifest v2.1 Sec 17.3's
- * order:
+ * drain, the wait hooks, the field).
+ *
+ * R0524 (ADR-0068 Amendment A1) - THE TWO HALVES. The port has a HOST half
+ * (the pushes, port_take and their helpers: it gathers and publishes;
+ * port_take, a static function of the unit, is the one hand-off and the only
+ * place the queue is popped) and a MACHINE half (am_input_port_boundary and
+ * what it calls: it pulls the publication through port_take at a line
+ * boundary, between the machine's steps, in Manifest v2.1 Sec 17.3's order):
  *
  *   1. if field_closed: am_kbd_model_tick(kbd, field_us), then
  *      am_pointing_model_field(ptr);
- *   2. the events in the queue when the boundary starts, in pop order,
+ *   2. the events port_take yields from the queue, those in it when the
+ *      boundary starts (their number fixed at the first take), in pop order,
  *      through the models' own entry points (am_kbd_post_event, then the
  *      optional observer; am_kbd_post_reset; am_pointing_post) - each element
- *      is taken and the head advanced BEFORE the call, so a push from a decode
- *      inside a wait hook during a callback cannot corrupt the queue and waits
- *      for the next boundary;
- *   3. if a refusal is pending, the recovery (D4): the flag cleared first,
- *      then a BREAK for every key still in `down` in ascending code order
- *      (also to the observer), BTN 0 and SW 0, each remembered DEV_STATUS,
- *      then the RESET if one was refused;
+ *      is taken and the head advanced BEFORE port_take returns it, so a push
+ *      from a decode inside a wait hook during a callback cannot corrupt the
+ *      queue and waits for the next boundary;
+ *   3. if a refusal is pending, the recovery (D4), the events port_take
+ *      yields once the queue is exhausted: the flag cleared first, before the
+ *      first recovery event, then a BREAK for every key still in `down` in
+ *      ascending code order (also to the observer), BTN 0 and SW 0, each
+ *      remembered DEV_STATUS, then the RESET if one was refused. Steps 2 and
+ *      3 go through ONE dispatch: the same three functions, so the observer
+ *      and the record sink see one path, in one sequence;
  *   4. if field_closed and am_kbd_reset_asserted: am_machine_reset, then
  *      on_machine_reset ONLY if the reset returned AM_OK, then
  *      am_kbd_model_reset ALWAYS (so the line clears); the reset's status is
@@ -55,6 +64,15 @@
  * received: `down` (MAKE accepted, BREAK not), `refused_make` (MAKE refused;
  * its BREAK is dropped), `reset_pending`, `dev_pending`. The bookkeeping is
  * updated at push, whether the event is accepted or refused.
+ *
+ * OWNERS (R0524, ADR-0068 A1). Each member of am_input_port_t carries one tag
+ * in its comment, [host] or [machine]. Host members are written only by the
+ * host group (the pushes, port_take and their helpers; am_input_port_init's
+ * one memset at wiring). Machine members are set at wiring, before the run,
+ * and read only by the machine group. The machine group names no host member
+ * and calls no host function but port_take. Wiring (am_input_port_init and the
+ * driver's init and bind functions) is single-threaded set-up, exempt by name.
+ * tests/check_component_observation.sh checks it.
  */
 #ifndef AMINDS_AM_INPUT_PORT_H
 #define AMINDS_AM_INPUT_PORT_H
@@ -84,19 +102,19 @@ typedef struct {
 #define AM_INPUT_PORT_CAP 4096u
 
 typedef struct am_input_port {
-    am_kbd_model_t      *kbd;
-    am_pointing_model_t *ptr;
-    am_input_ev_t        q[AM_INPUT_PORT_CAP];
-    uint32_t             head, tail, count;
-    uint32_t             refused;            /* events refused, ever */
-    uint8_t              recovering;         /* a refusal happened; the queue is closed */
-    uint8_t              down[16];           /* raw codes whose MAKE was accepted, BREAK not */
-    uint8_t              refused_make[16];   /* raw codes whose MAKE was refused */
-    uint8_t              reset_pending;      /* a RESET was refused */
-    uint8_t              dev_pending[2];     /* refused DEV_STATUS per device (arg bit 1): 0 none, else arg + 1 */
-    void (*observer)(void *ctx, am_kbd_event_t ev);   void *observer_ctx;
-    void (*on_machine_reset)(void *ctx);               void *reset_ctx;
-    void (*record)(void *ctx, const am_input_record_t *r); void *record_ctx;   /* R0522 (ADR-0070 D3) */
+    am_kbd_model_t      *kbd;                /* [machine] the keyboard model (set at wiring) */
+    am_pointing_model_t *ptr;                /* [machine] the pointing model (set at wiring) */
+    am_input_ev_t        q[AM_INPUT_PORT_CAP];                       /* [host] the queue */
+    uint32_t             head, tail, count;  /* [host] head: taken by port_take; tail: pushed; count: queued */
+    uint32_t             refused;            /* [host] events refused, ever */
+    uint8_t              recovering;         /* [host] a refusal happened; the queue is closed */
+    uint8_t              down[16];           /* [host] raw codes whose MAKE was accepted, BREAK not */
+    uint8_t              refused_make[16];   /* [host] raw codes whose MAKE was refused */
+    uint8_t              reset_pending;      /* [host] a RESET was refused */
+    uint8_t              dev_pending[2];     /* [host] refused DEV_STATUS per device (arg bit 1): 0 none, else arg + 1 */
+    void (*observer)(void *ctx, am_kbd_event_t ev);   void *observer_ctx;   /* [machine] */
+    void (*on_machine_reset)(void *ctx);               void *reset_ctx;      /* [machine] */
+    void (*record)(void *ctx, const am_input_record_t *r); void *record_ctx;   /* [machine] R0522 (ADR-0070 D3) */
 } am_input_port_t;
 
 /* Empties the queue and the bookkeeping, binds the two models (either may be

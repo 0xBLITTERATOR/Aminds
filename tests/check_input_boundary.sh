@@ -21,10 +21,15 @@
 #   (3) the Kickstart loop calls on_boundary and on_field only after
 #       am_line_watch_step reports a closed line, and calls
 #       am_line_watch_rebase after them; last_frame is gone from it (D5);
-#   (4) am_input_port_boundary's order is tick, hook, events (each element
-#       taken and the head advanced before the call), recovery (its flag
-#       cleared first), reset (the machine, the callback only on AM_OK, the
-#       model) (D3, D4);
+#   (4) am_input_port_boundary's order is tick, hook, the take loop - one
+#       port_take call, one dispatch for the queue's events and the recovery's
+#       alike - then reset (the machine, the callback only on AM_OK, the
+#       model) (4a); port_take's stage order is the queue (each element taken
+#       and the head advanced before it is yielded), the flag cleared first,
+#       the BREAKs ascending, BTN, SW, the DEV_STATUS, the RESET (4b)
+#       [R0524, ADR-0068 Amendment A1 amending D8's check (4): the boundary's
+#       old pop loop and recovery moved into the host half's one hand-off,
+#       port_take];
 #   (5) the exporter's new-machine loop calls am_machine_line_barriers after
 #       its events block and before am_machine_line_advance, and once after
 #       the loop; its am_line_attach precedes its am_machine_reset, and every
@@ -45,7 +50,9 @@
 # produces nothing fails the check (R0387's rule). Mutation-tested at R0520's
 # Gate 3 (releases/R0520_HAL_Models_Barrier/docs/gate3_implementation_notes.md);
 # check (6)'s R0522 amendment at R0522's Gate 3
-# (releases/R0522_Board_Hash/docs/gate3_implementation_notes.md). Source-level:
+# (releases/R0522_Board_Hash/docs/gate3_implementation_notes.md); check (4)'s
+# R0524 amendment at R0524's Gate 3 (releases/R0524_Input_Host_Halves/, the
+# mutants Q1-Q9 of tests/host/mutate_component_observation.sh). Source-level:
 # it reads both branches of AMINDS_BOARD_HASH (#if is not evaluated).
 set -u
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -148,31 +155,45 @@ else
 fi
 
 # --- (4) the port's order -----------------------------------------------------
-o_tick=$(lnum "${PB}" 'am_kbd_model_tick\(port->kbd, field_us\)')
-o_hook=$(lnum "${PB}" 'am_pointing_model_field\(port->ptr\)')
-o_n=$(lnum "${PB}" 'n = port->count;')
-o_head=$(lnum "${PB}" 'port->head = \(port->head \+ 1u\) % AM_INPUT_PORT_CAP;')
-o_ev=$(lnum "${PB}" 'port_key\(port, e\.u\.key\);')
-o_rec=$(lnum "${PB}" 'port->recovering = 0u;')
-o_recif=$(lnum "${PB}" 'if \(port->recovering\) \{')
-o_ask=$(lnum "${PB}" 'am_kbd_reset_asserted\(')
-o_mr=$(lnum "${PB}" 'am_machine_reset\(machine\)')
-o_ok=$(lnum "${PB}" 'if \(st == AM_OK && port->on_machine_reset != NULL\)')
-o_cb=$(lnum "${PB}" 'port->on_machine_reset\(port->reset_ctx\)')
-o_mod=$(lnum "${PB}" 'am_kbd_model_reset\(port->kbd\)')
-seq="${o_tick:-x} ${o_hook:-x} ${o_n:-x} ${o_head:-x} ${o_ev:-x} ${o_recif:-x} ${o_rec:-x} ${o_ask:-x} ${o_mr:-x} ${o_ok:-x} ${o_cb:-x} ${o_mod:-x}"
-inc=1; prev=0
-for v in $seq; do
-    case "$v" in x) inc=0; break;; esac
-    if [ "$v" -le "$prev" ]; then inc=0; break; fi
-    prev=$v
-done
-# the recovery clears its flag as the FIRST statement of its block
-first_rec=""; [ -n "${o_recif}" ] && first_rec=$(printf '%s\n' "${PB}" | awk -v s="${o_recif}" 'NR > s && NF > 0 {print NR; exit}')
-if [ "$inc" -eq 1 ] && [ "${first_rec}" = "${o_rec}" ]; then
-    pass "(4) am_input_port_boundary: the tick, the hook, the events (the head advanced before the call), the recovery (its flag cleared first), then the machine reset, the callback only on AM_OK, the model reset"
+# R0524 (ADR-0068 A1, amending D8's check (4)): two parts, both must hold.
+# Positions are character offsets in the comment-stripped body, so two
+# statements on one line are ordered by column.
+offs() { OFFRE="$2" perl -0777 -ne 'if (/$ENV{OFFRE}/) { print $-[0] }' <<<"$1"; }
+# strictly increasing and all present; prints the list, returns 1 on a miss or a disorder
+incr() { local v prev=-1 ok=0; for v in "$@"; do case "$v" in x) ok=1; break;; esac; if [ "$v" -le "$prev" ]; then ok=1; break; fi; prev=$v; done; return $ok; }
+PT=$(fbody "${PC}" '^static bool port_take\(')
+# (4a) the boundary's order
+A4=('am_kbd_model_tick\(port->kbd, field_us\)' 'am_pointing_model_field\(port->ptr\)' 'memset\(&cur, 0, sizeof cur\);' 'while \(port_take\(port, &cur, &e\)\) \{'
+    'port_key\(port, e\.u\.key\);' 'am_kbd_reset_asserted\(' 'am_machine_reset\(machine\)' 'if \(st == AM_OK && port->on_machine_reset != NULL\)'
+    'port->on_machine_reset\(port->reset_ctx\)' 'am_kbd_model_reset\(port->kbd\)')
+seq4a=""
+for re in "${A4[@]}"; do v=$(offs "${PB}" "$re"); seq4a="${seq4a} ${v:-x}"; done
+n_take=$(printf '%s\n' "${PB}" | grep -cE '(^|[^a-zA-Z_])port_take\(' || true)
+L_WH=$(lnum "${PB}" 'while \(port_take\(port, &cur, &e\)\) \{')
+DISP=""; [ -n "${L_WH}" ] && DISP=$(printf '%s\n' "${PB}" | sed -n "${L_WH},$(blockend "${PB}" "${L_WH}")p")
+d_key=$(printf '%s\n' "${DISP}" | grep -oE 'port_key\(port, e\.u\.key\)' | wc -l)
+d_rst=$(printf '%s\n' "${DISP}" | grep -oE 'port_reset\(port\)' | wc -l)
+d_ptr=$(printf '%s\n' "${DISP}" | grep -oE 'port_pointing\(port,' | wc -l)
+ok4a=1
+incr ${seq4a} || ok4a=0
+[ "${n_take}" -eq 1 ] && [ "${d_key}" -eq 1 ] && [ "${d_rst}" -eq 1 ] && [ "${d_ptr}" -eq 1 ] || ok4a=0
+# (4b) the hand-off's order
+B4=('cur->n = port->count;' '\*out = port->q\[port->head\];' 'port->head = \(port->head \+ 1u\) % AM_INPUT_PORT_CAP;' 'port->count--;' 'if \(!port->recovering\)'
+    'port->recovering = 0u;' 'uint8_t code = cur->code\+\+;' 'bit_get\(port->down, code\)' 'bit_clr\(port->down, code\);' 'out->u\.key\.kind = AM_KBD_EV_BREAK;'
+    'out->u\.ptr\.kind = AM_PTR_EV_BTN;' 'out->u\.ptr\.kind = AM_PTR_EV_SW;' 'uint8_t d = cur->dev\+\+;' 'port->dev_pending\[d\] = 0u;'
+    'out->u\.ptr\.kind = AM_PTR_EV_DEV_STATUS;' 'port->reset_pending = 0u;' 'out->kind = \(uint8_t\)AM_INPUT_EV_RESET;')
+seq4b=""
+for re in "${B4[@]}"; do v=$(offs "${PT}" "$re"); seq4b="${seq4b} ${v:-x}"; done
+n_clr=$(printf '%s\n' "${PT}" | grep -cE 'port->recovering = 0u;' || true)
+first_clr=$(OFFPT="${PT}" perl -0777 -e '$_ = $ENV{OFFPT}; print((/if \(!port->recovering\) \{[^{}]*\}\s*port->recovering = 0u;/) ? 1 : 0)')
+ok4b=1
+[ -n "${PT}" ] || ok4b=0
+incr ${seq4b} || ok4b=0
+[ "${n_clr}" -eq 1 ] && [ "${first_clr}" = 1 ] || ok4b=0
+if [ "${ok4a}" -eq 1 ] && [ "${ok4b}" -eq 1 ]; then
+    pass "(4) am_input_port_boundary: the tick, the hook, the take loop with its one dispatch, then the machine reset, the callback only on AM_OK, the model reset; port_take: the queue (the head advanced before the yield), the flag cleared first, the BREAKs ascending, BTN, SW, the DEV_STATUS, the RESET"
 else
-    fail "(4) the port's order (tick hook n head event recovery-if recovery-clear ask reset ok callback model): [${seq}]; first statement of the recovery block at '${first_rec}', the clear at '${o_rec}'"
+    fail "(4) (4a: $([ "${ok4a}" -eq 1 ] && echo ok || echo FAILED)) boundary order (tick hook memset take-loop event ask reset ok callback model): [${seq4a# }]; port_take calls ${n_take} (want 1); the dispatch holds key=${d_key} reset=${d_rst} pointing=${d_ptr} (want 1 each); (4b: $([ "${ok4b}" -eq 1 ] && echo ok || echo FAILED)) port_take order (n queue head count recovering-if recovering-clear code bit_get bit_clr BREAK BTN SW dev dev_pending DEV RESET-clear RESET): [${seq4b# }]; recovering clears ${n_clr} (want 1), the one right after the if block=${first_clr}"
 fi
 
 # --- (5) the exporter -------------------------------------------------------
