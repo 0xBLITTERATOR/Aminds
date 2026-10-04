@@ -131,3 +131,50 @@ parallelism.
 | *carried*: **R-PT8**, **R-WB1** | board findings | owner: Francesco — sittings |
 | *carried*: **`docs/adr/REFERENCE_SCOPE.md`** | **RATIFIED 2026-10-02** as guidance | closed |
 | *carried*: **R-BL-IDLE** and the Reference's residual register | held | read in `FROZEN_REFERENCE_MILESTONE_STATE.md` and `PLATFORM_INPUT_MILESTONE_STATE.md` |
+
+## Closure audit (prepared 2026-10-04, for Francesco's closure decision)
+
+The Roadmap's acceptance for the Skeleton (§9B: Workbench 1.3 passes the Oracle
+exactly at ε = 0; a run repeated is identical at every barrier) was met on the
+host by R0521 (2026-10-03, under the complete hash). ADR-0063 D5's board clause
+(the board hashed against the host run) is R0522's, whose sitting closes
+R-0068-BOARD. This audit proposes, row by row, what happens to every open row
+the milestone owns when it closes; **nothing below is applied until Francesco
+closes the milestone**.
+
+**A — resolved, to close at the milestone's closure**
+
+| row | why |
+|---|---|
+| **ε** (to derive) | ADR-0065 sets it: "the error model §17.8 asks for has no terms: ε = 0 for every title and every stage" (`0065:57-59`); every release R0517–R0521 accepted at ε = 0 |
+| **E-0063-D1.2** (ADR-0063 D1 (2)'s citation of ADR-0056) | ADR-0067's ratification annotated the correction inline in ADR-0063 D1 (2) ("citation correction", `0063:36`), which was this row's trigger |
+
+**B — already owned by a later milestone or by the Roadmap; no action**
+
+R-SK7-CORES, R-DN4, C-0067-CORES (*Components on Cores*); C-0069-FLD,
+A-0068-AUDIT, C-0068-RPO, A-0067-AUDIT, R-PA1 (*Independent Components*,
+R-PA1 with *Components on Cores* as successor); R-DN6 (*Components on Cores*,
+fired, still unattributed: the `r0472-ref` comparison sitting attributes it);
+R-DN5 (the Roadmap revision that admits NTSC).
+
+**C — owned by the milestone, successor already named: move to *Independent Components***
+
+R-0069-STAMP, R-0069-M2, R-0070-SWAP, R-0070-MOUSE, R-0070-LOC, R-0070-KV,
+R-0070-TX.
+
+**D — owned by the milestone, no successor named: proposed *Independent Components***
+
+| row | reason for the proposal |
+|---|---|
+| R-DN1 (Denise's record capacity), R-PA3 (the reset-only digest list's 128), R-0068-FIFO (the closed-record FIFO with a line attached) | chosen capacities of the line record; *Independent Components* hardens the record for crossing a core and audits each component's inputs, which is where a capacity is re-derived |
+| R-0068-TA, C-0068-Q (the input queue's type-ahead limit and capacity) | the HAL-side models' host-facing halves are *Independent Components*' first item (Roadmap v2.1 §9B) |
+| R-PA5 (a reset from a sink callback during a step's settle) | a driver contract of Paula's output, whose audit is *Independent Components*' |
+| O-AUDIO-DMA (the four channels' DMA streams compared, not only the mixed output) | not resolved: its trigger needs the new machine to expose the channel streams; the mixed output is compared exactly at ε = 0 in every release; *Independent Components*' Paula release is where the streams can be exposed |
+
+**E — closed by R0522**: R-0068-BOARD, when the sitting compares equal under
+its criterion.
+
+**F — carried, Francesco's**: R0510 (presentation at vblank, parked until
+*Components on Cores*), R-PT8 and R-WB1 (board findings, his sittings), R-BL-IDLE
+and the Reference's residual register (held in their own files). They are not
+the Skeleton's to close and pass as carried to the next active state file.
