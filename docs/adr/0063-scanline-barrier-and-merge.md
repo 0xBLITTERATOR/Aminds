@@ -125,6 +125,8 @@ them within a line. The other processes own their line buffers and publish **inp
 1–6) are therefore gone: they existed to merge three chip-RAM writers,
 and there is one.
 
+> **[Amendment A2 to ADR-0068 (R0525), RATIFIED by Francesco 2026-10-04.]** Read, for disk-image I/O's host half: it persists, at a barrier, from the **published mirror** of the medium — a copy the machine half makes at the field boundary by comparing the medium's `bytes` with the mirror when `generation` moved (ADR-0059 A2.3 (3)) — not from a write stream. The drive's write tap (`am_drive.c:339-342`) is process-wide and single-owner and is not used. The medium stays owned by the bus process, the host half never names it, and the buffer is lent to the host half only while no drive holds a pointer to it (A2.D1–D3).
+
 ### D4 — The barrier and the merge that remains
 
 > **[Amendment by ADR-0067 (R0519), RATIFIED by Francesco 2026-10-03.]** (c) for Paula's entries, as for Denise's, a machine reset is appended to the record open at the reset, before the timing rewinds, and closes it (ADR-0067 D2).

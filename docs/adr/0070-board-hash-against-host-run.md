@@ -248,6 +248,9 @@ gesture — is a later sitting's (R-0070-LOC).
 - **R-0070-SWAP** disk swaps in the board comparison. Owner: the Scanline
   Skeleton milestone, successor *Independent Components*. Trigger: a title
   that needs a second disk, or R-0069-M2's release.
+
+> **[Amendment A2 to ADR-0068 (R0525), RATIFIED by Francesco 2026-10-04.]** The trigger **fired** (R0525 is R-0069-M2's release) and is dispositioned: the row stays a residual with a restated trigger (A2's Register).
+
 - **R-0070-LOC** localising a divergence inside a field. Owner: the Scanline
   Skeleton milestone, successor *Independent Components*. Trigger: a sitting
   whose comparison names a field.

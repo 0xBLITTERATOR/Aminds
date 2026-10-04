@@ -1354,6 +1354,9 @@ never had.
    shadow copy of the medium is compared per 512-byte sector when, and only
    when, `generation` moves — which `decode_sector` advances only if a byte
    really changed. It cannot drift if the model's commit points ever change.
+
+> **[Amendment A2 to ADR-0068 (R0525), RATIFIED by Francesco 2026-10-04.]** **The shadow's role is split in two**: the **published mirror**, which the machine half compares with the live medium, still per 512-byte sector and only when `generation` moves, at the field boundary; and **the card's image** (`card_img`, host-owned), which the host half compares with the mirror before it writes a sector. The host half writes the card **from the mirror**, not from the live bytes (A2.D2). A2.3 (3)'s mechanism and its "cannot drift" property are kept, and "the card's shadow" of A2.3 (5) below is `card_img`.
+
 4. **`am_storage_writeback` becomes one case of `am_storage_writeback_span`**,
    with every guard, the whitelist, the seam and the ordering unchanged.
 5. **Guards 3 and 4 (CONV-SD8) belong to the PERIODIC policy alone.** They
@@ -1363,6 +1366,9 @@ never had.
    hold. The span path carries its own, stronger precondition: the caller has
    **compared** the medium against the card's shadow sector by sector, where
    `due()` only infers change from a counter.
+
+> **[Amendment A2 to ADR-0068 (R0525), RATIFIED by Francesco 2026-10-04.]** The precondition is kept as **two comparisons in two halves**: the machine half compares the live medium with the mirror (when `generation` moved), and the host half compares **the mirror — which equals the live medium at the boundary where it compares — against the card's image** before it writes a sector; "the medium" the host half compares is the published mirror, "the card's shadow" is `card_img`, and the caller that compared is the unit's `persist`, not the driver (A2.D2; spec §1.4 I8).
+
 6. **A THIRD STOP POINT EXISTS, at a moment the user chooses** (R0479's disk
    change, Ctrl + Left-Amiga + Left-Alt). It performs eject → write-back →
    load → insert, in **that order**, because `am_drive_insert` refuses over a
@@ -1404,6 +1410,8 @@ Disk writes become a few milliseconds slower per track — **more faithful, not
 less**, since a real drive is busy for a whole rotation and the guest already
 budgets for it. And 880 KB of `.bss` for the shadow, against an image of 3.3 MB
 on a board with at least 1 GB.
+
+> **[Amendment A2 to ADR-0068 (R0525), RATIFIED by Francesco 2026-10-04.]** The 880 KB is the mirror's now; `card_img` adds 880 KB and the generations 13.75 KB — **+915,200 bytes over today's image**, read against R0524's two images (A2.D2): `.bss` 4,480,104 and 5,004,840 bytes, `_stack_top` 5,906,784 and 6,454,816, inside the boot check's bounds; `kernel8.img` does not grow.
 
 ### A2.7 — Register
 
@@ -1473,6 +1481,9 @@ rewrite an image write-through had already made current.
    `[first, first+count)` of the medium to the LBAs recorded for them, merging
    LBA-contiguous sectors into one device write, **and touches nothing else**:
    no mount, no open, no FAT, no directory, no print, no hash.
+
+> **[Amendment A2 to ADR-0068 (R0525), RATIFIED by Francesco 2026-10-04.]** "of the medium" reads "of the view's bytes, which on the board is the published mirror"; `am_storage_write_sectors` is unchanged (`am_storage_rpi4.c:917-960`) and still reads only the bytes it is handed.
+
 2. **What that relies on, stated rather than assumed.** The file's chain cannot
    change while the machine runs: this unit is the card's only writer and never
    extends, truncates or creates. And **a card swapped under power is not

@@ -165,6 +165,8 @@ ejecting it, and a failed load overwrites it without an eject, an insert or a
 decode (R-0069-M2, pre-existing, not corrected here). No SHA-256 enters the
 machine.
 
+> **[Amendment A2 to ADR-0068 (R0525), RATIFIED by Francesco 2026-10-04.]** Corrected by A2.D7 in both exporter builds: a script insert loads into the buffer the machine does not hold; a refused read changes nothing the machine sees.
+
 ### D5 — The driver's terms: data, not a callback
 
 `am_line_t` gains these fields. The driver writes the first three **outside both phases' calls, never during them** (the machine initialises them at attach and resets `pub_digest`/`pub_count` when it hashes them); the machine alone writes the last:
@@ -529,6 +531,8 @@ needs per-line attribution inside a k-line boundary.
    your explicit approval; the recommendation is to leave it to its own
    release.
 
+> **[Amendment A2 to ADR-0068 (R0525), RATIFIED by Francesco 2026-10-04.]** The explicit approval was given for R0525, not R0521: Francesco approved folding the fix into R0525 on 2026-10-04 ("ratifico A2"; "4. ok includi correzione"); R0521's own decision stands as ratified.
+
 ## Register
 
 - **R-SK10** closed by R0521's freeze. **R-SK7**: its field-boundary clause
@@ -552,6 +556,9 @@ needs per-line attribution inside a k-line boundary.
   before load", which the code does not do. Not corrected in R0521 (§28.3: it changes both exporters'
   insert path). Owner: the Scanline Skeleton milestone, successor *Independent Components*; trigger: a script
   with two inserts.
+
+> **[Amendment A2 to ADR-0068 (R0525), RATIFIED by Francesco 2026-10-04.]** Fixed by R0525 (A2.D7); **closes at R0525's freeze**; the eject-before-load reading is rejected (A2.D7).
+
 - **R-PA1** re-homed at R0521's freeze to *Independent Components*, which
   comes first in the Roadmap, with *Components on Cores* as its successor.
   Trigger, as ADR-0067 states it (`0067:533-535`): "a consumer of samples by

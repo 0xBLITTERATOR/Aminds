@@ -612,6 +612,8 @@ Francesco's constraints:
   decoder writes `bytes`. R0463 loads before insert and writes back only
   while quiet, reading `bytes` (ADR-0059 D5).
 
+> **[Amendment A2 to ADR-0068 (R0525), RATIFIED by Francesco 2026-10-04.]** The rule stands; two statements are added. **A host exception, in writing, for both drivers:** a driver may write a medium buffer only while no drive holds a pointer to it (the board's load between its eject and its insert; the exporter's load into the buffer it does not hold). **The write-back no longer reads `bytes`:** the host half writes the card from the published mirror, and only the machine half reads the medium (A2.D1, D2, D7).
+
 > **[Amendment by ADR-0069 (R0521), RATIFIED by Francesco 2026-10-03.]** Insert computes `medium_id`; eject zeroes it; a driver reads it through `am_machine_medium_id()` (ADR-0069 D4).
 
 ### D7 — Acceptance
@@ -832,6 +834,8 @@ Francesco's constraints:
 | Encoder vector generator (D7.1(a)) | owed | R0462 Gate 3 | Gate 3 closing without the generator and its hashes committed |
 | Snapshot is machine + medium | consequence | Platform Input | a save-state feature |
 | Medium exclusive-writer rule | invariant | R0463 / R0462 | any writer of `bytes` other than the decoder and R0463's pre-insert load |
+
+> **[Amendment A2 to ADR-0068 (R0525), RATIFIED by Francesco 2026-10-04.]** The trigger reads: any writer of `bytes` other than the decoder and a driver's load into a buffer no drive holds; its enforcement for the board is the unit's lend protocol (A2.D1) and, for the exporter, the check's row (14).
 
 ## Decisions for Francesco
 
