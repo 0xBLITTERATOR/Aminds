@@ -41,3 +41,43 @@ exporter and oracle: `build-r0525-cmp/`.
 - **R-0524-BOARD: CLOSED** — the split input port (R0524) equals the host run on
   the board over 12,339 fields with keyboard, joystick and one /KBRST.
 - As the spec says, Part A is not evidence for the disk path (`gen=0`).
+
+## Part B — `logs/r0525_B.log` (41,562 B, sha256 33162c9828ba7574…): NOT completed; a disk was corrupted
+
+Francesco: *"il sistema è andato in errore dopo che fatto la combinazione di
+cambio disco per la terza volta, si è riavviato e adesso mi dice unable to
+load Monkey_Island"*.
+
+What the capture shows:
+- `wbtest.adf` loaded at boot (sha256 `921ccb7e…`, the host's `Wb13_1.adf`).
+  Entry A written at t≈130 s: `wt_commits` 0→4, `wt_sectors` 0→4,
+  `wt_failures=0`, `gen` 0→4.
+- Step 3 (entry C, then the swap at once): swaps to `MonkIsla.adf` (sha256
+  `6069fb51…`, the hash the board printed for it in R0472's sitting 2) and,
+  about 2 s later, to `Pang.adf`. Between the t=175 and t=180 status lines
+  `gen` 4→8 and `wt_commits` 4→7, `wt_sectors` 4→8, `wt_max_stop_us=320963`.
+- The catalogue walked on to `wbtest.adf`, reloaded with sha256 `381ae0d8…`
+  (changed from `921ccb7e…`: the writes reached it).
+- At t≈222 s one more swap → `MonkIsla.adf`, now loaded with sha256
+  **`4dce5bf2…`, not `6069fb51…`: the card's copy of Monkey Island was
+  modified** between its first insert (t≈176 s) and its second.
+- From frame 11,863 the power LED blinks (a guest alert), the machine reboots
+  (frame 12,174, Kickstart's screen), boots Monkey Island from df0, and the
+  game reports that it cannot load.
+
+Hypothesis (not yet evidenced — the card's files will decide): **the swap is
+instantaneous in Amiga time.** Step 3 asked for the swap right after
+`makedir C`, while the guest still had C's blocks to write (AmigaDOS's buffers
+or trackdisk's track buffer, drive motor on). With no Amiga time between
+eject and insert, the guest cannot see the diskette leave, and its pending
+write for `wbtest.adf` lands on `MonkIsla.adf` — four sectors, around track
+40 where both diskettes hold their root block — and the next eject decodes it
+and the write-through persists it to `MonkIsla.adf` exactly as the guest
+wrote it. A real user cannot swap a diskette in zero Amiga time; AmigaDOS
+would see the change and ask for the volume back. If confirmed, the defect is
+**pre-existing since R0479's swap gesture** (R0525's T-DIFF shows the same
+device writes as HEAD), and **the sitting's step 3, written by the
+orchestrator to reach the eject-decode path, provoked it**.
+
+To decide: the card's `MonkIsla.adf` and `wbtest.adf` against the originals,
+sector by sector (hashes only, no content in evidence).
