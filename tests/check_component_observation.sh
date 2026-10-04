@@ -6,6 +6,10 @@
 # A COMPONENT'S HOST HALF OBSERVES NOTHING OUTSIDE ITS OWN HALF: a structural
 # check, not a test (Roadmap v2.1 Sec 9B), made so that the rule R0523's
 # audit found missing (finding F16) is read from the source on every verify.
+# R0525 (ADR-0068 Amendment A2 D9, ratified 2026-10-04; register A-0068-AUDIT's
+# disk part, R-IC-QUIET, C-0068-RPO) extends it with rows (10)-(15), for
+# disk-image I/O: the unit's two halves, the board's access to the unit, the
+# exporter's disk host half and the live reads of the medium's generation.
 #
 # ROWS - one numbered check each ([PASS]/[FAIL]):
 #   (1) the port's header: every member of am_input_port_t carries exactly one
@@ -26,6 +30,31 @@
 #   (8) Paula's output (prior art): am_paula.c - R1, R2, R3, R6, R7
 #   (9) the board's access to the port: every use of kbd_input_port() in
 #       src/hal and tools/ - R8, R5, with the named exception E-REFUSED
+#   (10) the disk unit's header: every member of am_disk_io_t carries exactly
+#       one tag, [host], [machine] or [published], the pinned sets (13 host,
+#       3 machine, 5 published; 21 members) - R4a'
+#   (11) the disk host half: am_disk_io.c's host group (persist, load,
+#       retry_pending, stats) - R1 (+ the unit's extras: the whole unit names
+#       no storage, UART or board identifier), R2, R3, R4b, R4c, R4d' (names no
+#       machine-owned member, writes no machine-owned or published member,
+#       takes no non-const alias of one, calls no machine-group function),
+#       R6, R7
+#   (12) the disk machine half: insert, reinsert, eject, publish,
+#       published_generation and the one step they share - R4b, R4c, R4d' (it
+#       names no host-owned member and calls no host-group function)
+#   (13) the board's access to the unit - R10 (a)-(j) over main.c: g_disk_io
+#       and g_disk_medium only where listed, the retired names gone, the card's
+#       two calls each once in its adapter, the machine's insert and eject only
+#       in the named exception E-RPO, ks_field's order (the port boundary, the
+#       swap request, the publication, ks_persist - last), ks_disk_swap's call
+#       order, and the cadence's input (ks_persist passes the unit nothing and
+#       names no machine object) - and R5
+#   (14) the exporter's disk host half: refexport.c - R9 (every load_file
+#       destination, the insert block's order, medium2 only in the spare
+#       expression, every assignment of ->inserted at a listed site)
+#   (15) live reads of the medium's generation: R11 over src/hal and tools (the
+#       research drivers aside) - the disk unit's machine half, the storage
+#       unit's own view field, and the named exception E-STATUS-GEN - and R5
 #
 # RULES
 #   R1 reach       a group names no identifier of another process
@@ -55,6 +84,14 @@
 #   R7 local state every static inside a function body is a const object
 #                  that is not a pointer
 #   R8 port access every use of kbd_input_port() is one of the listed ones
+#   R4a' / R4d' (R0525) the disk unit's owner tags ([host] [machine] [published])
+#                  and the groups' reach, as R4a and R4d for the port
+#   R9 exporter    (R0525) the exporter's script insert loads only into the
+#                  buffer the machine does not hold: pinned textually
+#   R10 unit access (R0525) the board's access to the disk unit, by counts,
+#                  enclosing function and first-occurrence order in main.c
+#   R11 generation reads (R0525) the identifier `generation` outside the
+#                  listed places
 #
 # NAMED EXCEPTIONS (R5): F4 - Denise's lazy lookup table g_clx_hits_lut and
 # g_clx_hits_ready (R0523 finding F4, owner R0526); E-PROF - Denise's profile
@@ -62,7 +99,11 @@
 # AM_ENGINE_PROF_BEGIN/END, at the listed functions (Manifest Sec 16.3 lists
 # "global mutable state" under No Hidden Coupling; register R-IC-OBS-X, owner
 # R0526); E-REFUSED - the board's status line reading the host-owned "refused"
-# (main.c, owner R0528, register A-0068-AUDIT).
+# (main.c, owner R0528, register A-0068-AUDIT); (R0525) E-RPO - the measurement
+# images' one insert from the drain, rpo_disk_drain_cb, in the non-Kickstart
+# images (owner R0525, register C-0068-RPO, self-expiring); E-STATUS-GEN - the
+# status line's read of the live medium's generation (guest.c, owner R0528,
+# register A-0068-AUDIT).
 #
 # WHAT IT DOES NOT ENFORCE (register R-IC-OBS-X, owner Independent Components,
 # trigger each later release's Gate 0): (a) state reached through a call into
@@ -80,14 +121,17 @@
 # check that reads that file, with its number. Source-level: preprocessor lines
 # are dropped and both branches of any #if are read. Mutation-tested at R0524's
 # Gate 3 (releases/R0524_Input_Host_Halves/tests/host/
-# mutate_component_observation.sh, M01-M59 and Q1-Q17, log in logs/).
+# mutate_component_observation.sh, M01-M59 and Q1-Q17, log in logs/) and, for
+# rows (10)-(15) and the three assertions R0525 amended, at R0525's Gate 3
+# (releases/R0525_Disk_Image_IO/tests/host/mutate_disk_observation.sh,
+# D01-D62 and QD1-QD8, log in logs/).
 set -u
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 FAIL=0
 pass() { echo "  [PASS] $*"; }
 fail() { echo "  [FAIL] $*"; FAIL=1; }
 
-echo "=== Checking each component observes nothing outside its own half (R0524, ADR-0068 A1 D4) ==="
+echo "=== Checking each component observes nothing outside its own half (R0524, ADR-0068 A1 D4; R0525, A2 D9) ==="
 
 command -v perl >/dev/null 2>&1 || { echo "  [FAIL] perl is required"; exit 1; }
 out=$(perl - "${ROOT}" <<'PERL_EOF'
@@ -819,6 +863,532 @@ sub fn_calls_excluding_self {
     }
 }
 
+# ================================================================ R0525 (ADR-0068 Amendment A2 D9): rows (10)-(15)
+# the disk-image I/O unit's two halves, the board's access to it, the exporter's disk host half, and the live reads of
+# the medium's generation. Rules R4a' R4d' (the unit), R1 (+ the unit's extras), R9 (the exporter), R10 (the board),
+# R11 (generation reads); R2, R3, R4b, R4c, R5, R6, R7 as above.
+my $DIO_H = "include/aminds/am_disk_io.h";
+my $DIO_C = "src/hal/am_disk_io.c";
+my $GUEST = "src/hal/rpi4/guest.c";
+
+my @DIO_HOST = qw(card long_stop_us card_gen card_img card_seq retry commits sectors failures long_stops max_stop_us first_stop_us last_stop_us);
+my @DIO_MACH = qw(medium armed pub_mark);
+my @DIO_PUB  = qw(mirror pub_gen pub_seq pub_frame lent);
+my %DOWN;
+$DOWN{$_} = 'host' for @DIO_HOST;
+$DOWN{$_} = 'machine' for @DIO_MACH;
+$DOWN{$_} = 'published' for @DIO_PUB;
+my %GROUP_DIO = (
+    am_disk_io_persist => 'host', am_disk_io_load => 'host', am_disk_io_retry_pending => 'host', am_disk_io_stats => 'host',
+    am_disk_io_insert => 'machine', am_disk_io_reinsert => 'machine', am_disk_io_eject => 'machine', am_disk_io_publish => 'machine',
+    am_disk_io_published_generation => 'machine', io_publish_step => 'machine',
+    am_disk_io_init => 'wiring',
+);
+
+# R4a': the members of am_disk_io_t with their tags, from the header's raw text (the array declarators' [...] stripped)
+sub dio_members {
+    my ($raw) = @_;
+    return (undef, "the header is missing") unless defined $raw;
+    my ($body) = $raw =~ /typedef\s+struct\s+am_disk_io\s*\{(.*?)\}\s*am_disk_io_t\s*;/s;
+    return (undef, "no struct am_disk_io / am_disk_io_t in the header") unless defined $body;
+    my @mem;
+    for my $line (split /\n/, $body) {
+        my ($code, $cm) = ($line, '');
+        if ($line =~ m{^(.*?)/\*(.*?)\*/\s*$}) { ($code, $cm) = ($1, $2); }
+        elsif ($line =~ m{^(.*?)/\*(.*)$}) { ($code, $cm) = ($1, $2); }
+        next unless $code =~ /\S/;
+        my @tags = $cm =~ /\[([a-z]+)\]/g;
+        my @stmts = grep { /\S/ } split /;/, $code;
+        for my $s (@stmts) {
+            my @names;
+            if ($s =~ /\(\s*\*\s*(\w+)\s*\)/) { push @names, $1; }
+            else {
+                for my $p (split /,/, $s) {
+                    my $q = $p;
+                    $q =~ s/\[[^\]]*\]//g;
+                    my ($nm) = $q =~ /(\w+)\s*$/;
+                    push @names, $nm if defined $nm;
+                }
+            }
+            push @mem, { name => $_, tags => [@tags] } for @names;
+        }
+    }
+    return (\@mem, undef);
+}
+
+# member expressions io->M (the receiver spelled io, not preceded by a word character, '.' or '>'), with their position
+sub dio_exprs {
+    my ($t) = @_;
+    my @e;
+    while ($t =~ /(?<![\w.>])io\s*->\s*(\w+)/g) {
+        my ($name, $s0, $e0) = ($1, $-[0], $+[0]);
+        my $pos = $e0;
+        while (substr($t, $pos) =~ /^(\s*\[)/) {          # balanced [...] subscripts belong to the expression
+            my $d = 0; my $i = $pos + length($1) - 1;
+            for (; $i < length $t; $i++) {
+                my $c = substr($t, $i, 1);
+                $d++ if $c eq '['; $d-- if $c eq ']';
+                last if $d == 0;
+            }
+            $pos = $i + 1;
+        }
+        push @e, { name => $name, start => $s0, end => $pos, pre => substr($t, 0, $s0), post => substr($t, $pos) };
+    }
+    return @e;
+}
+sub dio_is_write {
+    my ($x) = @_;
+    my ($pre, $post) = ($x->{pre}, $x->{post});
+    return 1 if $post =~ /^\s*(?:=(?!=)|\+=|-=|\*=|\/=|%=|\|=|&=|\^=|<<=|>>=|\+\+|--)/;
+    return 1 if $pre =~ /(?:\+\+|--)\s*$/;
+    if ($pre =~ /(.?)\s*&\s*$/s) {                         # a unary & (address-of): not preceded by a word character, ) ] or &
+        my $b = $1;
+        return 1 if $b eq '' || $b !~ /[\w\)\]&]/;
+    }
+    return 1 if $pre =~ /\b(?:memcpy|memset|memmove)\s*\(\s*(?:\([^()]*\)\s*)?$/;
+    return 0;
+}
+# the group-level R4d' census over function statements
+sub dio_r4d {   # function statements, group ('host'|'machine'), names of the other group's functions -> list of findings
+    my ($fs, $grp, @other_funcs) = @_;
+    my @x;
+    for my $s (@$fs) {
+        my $t = $s->{body};
+        my (%names, %wr);
+        for my $e (dio_exprs($t)) {
+            my $o = $DOWN{$e->{name}};
+            next unless defined $o;
+            if ($grp eq 'host') {
+                $names{"machine member $e->{name}"} = 1 if $o eq 'machine';
+                $wr{$e->{name}} = 1 if ($o eq 'machine' || $o eq 'published') && dio_is_write($e);
+            } else {
+                $names{"host member $e->{name}"} = 1 if $o eq 'host';
+            }
+        }
+        push @x, "$s->{name}: names a " . $_ for sort keys %names;
+        push @x, "$s->{name}: writes the " . ($DOWN{$_} // '?') . " member $_" for sort keys %wr;
+        if ($grp eq 'host') {
+            # an alias of a non-host member without const: T *name = ...io->M...;
+            while ($t =~ /(?:^|[;{}])\s*((?:\w+\s+)+)\*\s*(\w+)\s*=(?!=)\s*([^;]*);/g) {
+                my ($ty, $nm, $rhs) = ($1, $2, $3);
+                my @w = $ty =~ /\w+/g;
+                next if grep { $_ eq 'const' } @w;
+                for my $e (dio_exprs($rhs)) {
+                    my $o = $DOWN{$e->{name}};
+                    if (defined $o && $o ne 'host') { push @x, "$s->{name}: a non-const alias '$nm' of the $o member $e->{name}"; last; }
+                }
+            }
+        }
+        my @c = calls_of($t, @other_funcs);
+        push @x, "$s->{name}: calls $_" for @c;
+    }
+    return @x;
+}
+sub r4c_dio {
+    my ($text) = @_;
+    my @bad;
+    while ($text =~ /\bam_disk_io_t\s*(?:const\s*)?\*\s*(?:const\s*)?(\w+)/g) { push @bad, $1 if $1 ne 'io'; }
+    return @bad;
+}
+
+# ---------------------------------------------------------------- (10) the unit's header
+{
+    my $n = 10;
+    my $h = load($DIO_H);
+    if (!stripper_fail($n, $h)) {
+        my ($mem, $err) = dio_members($h->{raw});
+        if (!defined $mem) {
+            emit('FAIL', $n, "R4a': $err");
+        } else {
+            my (@untagged, @multi, @bad, %tagged);
+            for my $m (@$mem) {
+                my @t = @{$m->{tags}};
+                if (@t == 0) { push @untagged, $m->{name}; next; }
+                if (@t > 1) { push @multi, $m->{name}; next; }
+                if ($t[0] ne 'host' && $t[0] ne 'machine' && $t[0] ne 'published') { push @bad, "$m->{name}:[$t[0]]"; next; }
+                $tagged{$m->{name}} = $t[0];
+            }
+            my @h = sort grep { $tagged{$_} eq 'host' } keys %tagged;
+            my @m = sort grep { $tagged{$_} eq 'machine' } keys %tagged;
+            my @p = sort grep { $tagged{$_} eq 'published' } keys %tagged;
+            my $same = (join(",", @h) eq join(",", sort @DIO_HOST)) && (join(",", @m) eq join(",", sort @DIO_MACH)) && (join(",", @p) eq join(",", sort @DIO_PUB));
+            if (!@untagged && !@multi && !@bad && $same && @$mem == 21) {
+                emit('PASS', $n, "R4a': every one of the " . scalar(@$mem) . " members of am_disk_io_t has exactly one tag, " . scalar(@h) . " [host], " . scalar(@m) . " [machine] and " . scalar(@p) . " [published], the sets the script pins");
+            } else {
+                my @x;
+                push @x, "no tag: " . plist(@untagged) if @untagged;
+                push @x, "more than one tag: " . plist(@multi) if @multi;
+                push @x, "a tag that is none of [host] [machine] [published]: " . plist(@bad) if @bad;
+                push @x, "the tagged sets differ from the pinned ones (host: " . join(" ", @h) . "; machine: " . join(" ", @m) . "; published: " . join(" ", @p) . ")" if !$same;
+                push @x, "member count " . scalar(@$mem) . " (want 21)" if @$mem != 21;
+                emit('FAIL', $n, "R4a': " . join("; ", @x));
+            }
+        }
+    }
+}
+
+# ---------------------------------------------------------------- (11) and (12) the unit's two halves
+{
+    my $f = load($DIO_C);
+    my ($e11, $e12) = (stripper_fail(11, $f), 0);
+    $e12 = stripper_fail(12, $f);
+    my @all  = funcs($f);
+    my @host = grep { ($GROUP_DIO{$_->{name}} // '') eq 'host' } @all;
+    my @mach = grep { ($GROUP_DIO{$_->{name}} // '') eq 'machine' } @all;
+    my @wire = grep { ($GROUP_DIO{$_->{name}} // '') eq 'wiring' } @all;
+    my @host_names = grep { $GROUP_DIO{$_} eq 'host' } keys %GROUP_DIO;
+    my @mach_names = grep { $GROUP_DIO{$_} eq 'machine' } keys %GROUP_DIO;
+    if (!$e11) {
+        my $n = 11;
+        my @x;
+        my $text = join_texts(@host);
+        my @r1 = r1_hits($text, undef);
+        push @x, "R1: the host group names " . join(", ", @r1) if @r1;
+        my %u;
+        $u{$1} = 1 while $f->{code} =~ /\b((?:am_storage_|uart0_|ks_|g_ks)\w*)/g;
+        push @x, "R1 unit extras: the translation unit names " . join(", ", sort keys %u) if %u;
+        my @r2 = r2_bad($text, qw(io out));
+        push @x, "R2: receivers outside [io out]: " . join(", ", @r2) if @r2;
+        my @objs = map { @{$_->{names}} } grep { $_->{kind} eq 'obj' && !$_->{const} && !$_->{extern} } @{$f->{st}};
+        push @x, "R3: non-const file-scope objects: " . join(", ", sort @objs) if @objs;
+        my ($nogroup, $missing) = r4b($f, \%GROUP_DIO);
+        push @x, "R4b: functions in no group: " . join(", ", @$nogroup) if @$nogroup;
+        push @x, "R4b: listed functions that do not exist: " . join(", ", @$missing) if @$missing;
+        my @alias;
+        for my $s (@host, @wire) { for my $a (r4c_dio($s->{text})) { push @alias, "$s->{name}:$a"; } }
+        push @x, "R4c: an alias of am_disk_io_t * in " . join(", ", @alias) if @alias;
+        my @d = dio_r4d(\@host, 'host', @mach_names);
+        push @x, "R4d': " . join("; ", @d) if @d;
+        my %h6 = r6_hits($f->{code});
+        push @x, "R6: names a bare global or its macro: " . join(", ", map { "$_ x$h6{$_}" } sort keys %h6) if %h6;
+        my @ext = extern_obj_decls($f->{code});
+        push @x, "R6: declares extern objects itself: " . join(", ", @ext) if @ext;
+        my @r7;
+        for my $s (@all) { push @r7, map { "$s->{name}: $_" } r7_bad($s->{body}); }
+        push @x, "R7: function-local state: " . join("; ", @r7) if @r7;
+        if (!@x) {
+            emit('PASS', $n, "am_disk_io.c, the disk host half (" . join(" ", sort map { $_->{name} } @host) . "): names no identifier of another process (R1) and, in the whole unit, no storage, UART or board identifier; receivers within [io out] (R2); no file-scope state (R3), no bare global (R6), no function-local state (R7); every function is in a group (R4b); no alias of the unit (R4c); no host function names a machine-owned member, writes a machine-owned or published one, takes a non-const alias of one, or calls a machine-group function (R4d')");
+        } else {
+            emit('FAIL', $n, join("; ", @x));
+        }
+    }
+    if (!$e12) {
+        my $n = 12;
+        my @x;
+        my @alias;
+        for my $s (@mach) { for my $a (r4c_dio($s->{text})) { push @alias, "$s->{name}:$a"; } }
+        push @x, "R4c: an alias of am_disk_io_t * in " . join(", ", @alias) if @alias;
+        my @d = dio_r4d(\@mach, 'machine', @host_names);
+        push @x, "R4d': " . join("; ", @d) if @d;
+        my ($nogroup, $missing) = r4b($f, \%GROUP_DIO);
+        push @x, "R4b: the group table does not match the unit (no group: " . plist(@$nogroup) . "; missing: " . plist(@$missing) . ")" if @$nogroup || @$missing;
+        if (!@x) {
+            emit('PASS', $n, "am_disk_io.c, the disk machine half (" . join(" ", sort map { $_->{name} } @mach) . "): names no host-owned member and calls no host-group function (R4d'), declares no alias of the unit (R4c); its reach is the two machine-facing calls and the reads that publish");
+        } else {
+            emit('FAIL', $n, join("; ", @x));
+        }
+    }
+}
+
+# ---------------------------------------------------------------- (13) the board's access to the unit; E-RPO; the cadence's input
+{
+    my $n = 13;
+    my $m = load($MAIN);
+    if (!stripper_fail($n, $m)) {
+        my $t = $m->{code};
+        my %fn = map { $_->{name} => $_ } funcs($m);
+        my @x;
+        my $cnt = sub { my ($txt, $re) = @_; my $c = () = $txt =~ /$re/g; return $c; };
+        # (a) g_disk_io: the one definition, or the first argument of an am_disk_io_*( call
+        {
+            my $all = $cnt->($t, qr/\bg_disk_io\b/);
+            my $def = $cnt->($t, qr/\bstatic\s+am_disk_io_t\s+g_disk_io\s*;/);
+            my $arg = $cnt->($t, qr/\bam_disk_io_\w+\s*\(\s*&g_disk_io\b/);
+            push @x, "R10 (a): g_disk_io occurs $all time(s): $def definition(s) and $arg first argument(s) of am_disk_io_* calls (want every one, and one definition)" if $def != 1 || $all != $def + $arg;
+        }
+        # (b) g_disk_medium: its definition and the second argument of am_disk_io_init
+        {
+            my $all = $cnt->($t, qr/\bg_disk_medium\b/);
+            my $def = $cnt->($t, qr/\bstatic\s+am_disk_medium_t\s+g_disk_medium\s*;/);
+            my $ini = $cnt->($t, qr/\bam_disk_io_init\s*\(\s*&g_disk_io\s*,\s*&g_disk_medium\b/);
+            push @x, "R10 (b): g_disk_medium occurs $all time(s) ($def definition(s), $ini as am_disk_io_init's second argument; want 2: 1 and 1)" if $all != 2 || $def != 1 || $ini != 1;
+        }
+        # (c) names that must not occur
+        {
+            my @hit;
+            for my $re (qr/\bg_disk_shadow\b/, qr/\bg_ks_view\b/, qr/\bks_quiet\b/, qr/\bquiet_ctx\b/, qr/\bg_wt_\w*/, qr/\bks_sector_differs\b/, qr/\bks_write_through\w*/, qr/\bAM_WT_SECTOR\w*/, qr/\bg_ks_field_no\b/, qr/\bgeneration\b/) {
+                my @mm = $t =~ /($re)/g;
+                push @hit, sort keys %{{ map { $_ => 1 } @mm }};
+            }
+            push @x, "R10 (c): names that must not occur in main.c: " . join(", ", @hit) if @hit;
+        }
+        # (d) the card's two calls, each once and in its adapter; the removed ones never
+        {
+            my $load = $cnt->($t, qr/\bam_storage_load\s*\(/);
+            my $wr   = $cnt->($t, qr/\bam_storage_write_sectors\s*\(/);
+            my $in_cl = $fn{ks_card_load}  ? $cnt->($fn{ks_card_load}{text},  qr/\bam_storage_load\s*\(/) : 0;
+            my $in_cw = $fn{ks_card_write} ? $cnt->($fn{ks_card_write}{text}, qr/\bam_storage_write_sectors\s*\(/) : 0;
+            push @x, "R10 (d): am_storage_load( occurs $load time(s), $in_cl in ks_card_load (want 1 and 1)" if $load != 1 || $in_cl != 1;
+            push @x, "R10 (d): am_storage_write_sectors( occurs $wr time(s), $in_cw in ks_card_write (want 1 and 1)" if $wr != 1 || $in_cw != 1;
+            my $wb = $cnt->($t, qr/\bam_storage_(?:writeback|writeback_span|status)\b/);
+            push @x, "R10 (d): am_storage_writeback / am_storage_writeback_span / am_storage_status occur $wb time(s) (want 0)" if $wb != 0;
+            my $vw = $cnt->($t, qr/\bam_storage_medium_view_t\b/);
+            my $vw_in = ($fn{ks_card_load} ? $cnt->($fn{ks_card_load}{text}, qr/\bam_storage_medium_view_t\b/) : 0) + ($fn{ks_card_write} ? $cnt->($fn{ks_card_write}{text}, qr/\bam_storage_medium_view_t\b/) : 0);
+            push @x, "R10 (d): am_storage_medium_view_t occurs $vw time(s), $vw_in inside ks_card_load and ks_card_write (want all of them)" if $vw != $vw_in;
+        }
+        # (e) the machine's insert and eject: once in all, inside rpo_disk_drain_cb (E-RPO); that function's and g_rpo_medium's conditions
+        my $erpo_live = 0;
+        {
+            my $ins = $cnt->($t, qr/\bam_machine_disk_insert\s*\(/);
+            my $ejc = $cnt->($t, qr/\bam_machine_disk_eject\s*\(/);
+            my $in_rpo = $fn{rpo_disk_drain_cb} ? $cnt->($fn{rpo_disk_drain_cb}{text}, qr/\bam_machine_disk_(?:insert|eject)\s*\(/) : 0;
+            $erpo_live = $in_rpo;
+            push @x, "R10 (e): am_machine_disk_insert( occurs $ins time(s) and am_machine_disk_eject( $ejc time(s) in main.c, $in_rpo of them in rpo_disk_drain_cb (want one in all, in it: E-RPO)" if $ins + $ejc != 1 || $in_rpo != 1;
+            # the enclosing conditions of the two definitions, read from the text with its preprocessor lines kept
+            my @stack; my %cond;
+            for my $line (split /\n/, $m->{str}) {
+                if ($line =~ /^\s*#\s*(?:if|ifdef|ifndef)\b(.*)$/) { push @stack, $line; }
+                elsif ($line =~ /^\s*#\s*elif\b/) { $stack[-1] .= " " . $line if @stack; }
+                elsif ($line =~ /^\s*#\s*endif\b/) { pop @stack; }
+                elsif ($line =~ /\bstatic\s+am_disk_medium_t\s+g_rpo_medium\b/) { $cond{g_rpo_medium} = join(" ", @stack); }
+                elsif ($line =~ /\bstatic\s+void\s+rpo_disk_drain_cb\s*\(/) { $cond{rpo_disk_drain_cb} = join(" ", @stack); }
+            }
+            for my $d (qw(g_rpo_medium rpo_disk_drain_cb)) {
+                push @x, "R10 (e): the definition of $d is not found" unless exists $cond{$d};
+                push @x, "R10 (e): the definition of $d has no enclosing condition containing !defined(AMINDS_KICKSTART) (E-RPO's guard)" if exists $cond{$d} && $cond{$d} !~ /!\s*defined\s*\(\s*AMINDS_KICKSTART\s*\)/;
+            }
+        }
+        # (f) ks_field's order, and nothing after ks_persist();
+        {
+            my $kf = $fn{ks_field} ? $fn{ks_field}{body} : undef;
+            if (!defined $kf) { push @x, "R10 (f): ks_field not found in main.c"; }
+            else {
+                my @pats = (qr/\bam_input_port_boundary\s*\(/, qr/\bam_disk_select_take\s*\(/, qr/\bam_disk_io_publish\s*\(\s*&g_disk_io\s*,\s*&g_machine\s*\)/, qr/\bks_persist\s*\(/);
+                my @names = ('am_input_port_boundary(', 'am_disk_select_take(', 'am_disk_io_publish(&g_disk_io, &g_machine)', 'ks_persist(');
+                my @pos; my $okf = 1;
+                for my $i (0 .. $#pats) {
+                    my $c = $cnt->($kf, $pats[$i]);
+                    if ($c != 1) { push @x, "R10 (f): $names[$i] occurs $c time(s) in ks_field (want 1)"; $okf = 0; next; }
+                    $kf =~ $pats[$i]; push @pos, $-[0];
+                }
+                if ($okf) {
+                    my $inc = 1; for my $i (1 .. $#pos) { $inc = 0 if $pos[$i] <= $pos[$i - 1]; }
+                    push @x, "R10 (f): ks_field's order is not am_input_port_boundary, am_disk_select_take, am_disk_io_publish(&g_disk_io, &g_machine), ks_persist" if !$inc;
+                }
+                push @x, "R10 (f): ks_field has a statement after ks_persist();" if $kf !~ /\bks_persist\s*\(\s*\)\s*;\s*\}\s*$/;
+            }
+        }
+        # (g) am_disk_io_persist( once, in ks_persist; ks_persist( called once in ks_disk_swap and once in ks_field
+        {
+            my $p = $cnt->($t, qr/\bam_disk_io_persist\s*\(/);
+            my $p_in = $fn{ks_persist} ? $cnt->($fn{ks_persist}{text}, qr/\bam_disk_io_persist\s*\(/) : 0;
+            push @x, "R10 (g): am_disk_io_persist( occurs $p time(s), $p_in in ks_persist (want 1 and 1)" if $p != 1 || $p_in != 1;
+            my $all = $cnt->($t, qr/\bks_persist\s*\(/);
+            my $def = $cnt->($t, qr/\bstatic\s+void\s+ks_persist\s*\(/);
+            my $in_sw = $fn{ks_disk_swap} ? $cnt->($fn{ks_disk_swap}{text}, qr/\bks_persist\s*\(/) : 0;
+            my $in_fl = $fn{ks_field}     ? $cnt->($fn{ks_field}{text},     qr/\bks_persist\s*\(/) : 0;
+            push @x, "R10 (g): ks_persist( occurs $all time(s) ($def definition(s), $in_sw in ks_disk_swap, $in_fl in ks_field; want 3: 1, 1, 1)" if $all != 3 || $def != 1 || $in_sw != 1 || $in_fl != 1;
+        }
+        # (h) ks_disk_swap's call order
+        {
+            my $sw = $fn{ks_disk_swap} ? $fn{ks_disk_swap}{body} : undef;
+            if (!defined $sw) { push @x, "R10 (h): ks_disk_swap not found in main.c"; }
+            else {
+                my @names = qw(am_disk_io_eject ks_persist am_disk_io_retry_pending am_disk_io_reinsert am_disk_io_load am_disk_io_insert);
+                my @pos; my $okh = 1;
+                for my $nm (@names) {
+                    my $c = $cnt->($sw, qr/\b\Q$nm\E\s*\(/);
+                    if ($c != 1) { push @x, "R10 (h): $nm( occurs $c time(s) in ks_disk_swap (want 1)"; $okh = 0; next; }
+                    $sw =~ /\b\Q$nm\E\s*\(/; push @pos, $-[0];
+                }
+                if ($okh) {
+                    my $inc = 1; for my $i (1 .. $#pos) { $inc = 0 if $pos[$i] <= $pos[$i - 1]; }
+                    push @x, "R10 (h): ks_disk_swap's call order is not eject, persist, retry_pending, reinsert, load, insert" if !$inc;
+                }
+            }
+        }
+        # (i) the unit's load twice, its insert three times
+        {
+            my $l = $cnt->($t, qr/\bam_disk_io_load\s*\(/);
+            my $l_sl = $fn{ks_storage_load} ? $cnt->($fn{ks_storage_load}{text}, qr/\bam_disk_io_load\s*\(/) : 0;
+            my $l_sw = $fn{ks_disk_swap}    ? $cnt->($fn{ks_disk_swap}{text},    qr/\bam_disk_io_load\s*\(/) : 0;
+            push @x, "R10 (i): am_disk_io_load( occurs $l time(s) ($l_sl in ks_storage_load, $l_sw in ks_disk_swap; want 2: 1 and 1)" if $l != 2 || $l_sl != 1 || $l_sw != 1;
+            my $i = $cnt->($t, qr/\bam_disk_io_insert\s*\(/);
+            my $i_sl = $fn{ks_storage_load} ? $cnt->($fn{ks_storage_load}{text}, qr/\bam_disk_io_insert\s*\(/) : 0;
+            my $i_sw = $fn{ks_disk_swap}    ? $cnt->($fn{ks_disk_swap}{text},    qr/\bam_disk_io_insert\s*\(/) : 0;
+            push @x, "R10 (i): am_disk_io_insert( occurs $i time(s) ($i_sl in ks_storage_load, $i_sw in ks_disk_swap; want 3: 2 and 1)" if $i != 3 || $i_sl != 2 || $i_sw != 1;
+        }
+        # (j) the cadence's input (N1)
+        {
+            my $kp = $fn{ks_persist};
+            if (!$kp) { push @x, "R10 (j): ks_persist not found in main.c"; }
+            else {
+                my @calls = $kp->{text} =~ /\bam_disk_io_persist\s*\(([^()]*)\)/g;
+                my @bad = grep { (my $a = $_) =~ s/\s+//g; $a ne '&g_disk_io' } @calls;
+                push @x, "R10 (j): ks_persist does not call am_disk_io_persist with exactly the argument &g_disk_io (calls: " . join(" | ", @calls) . ")" if @calls != 1 || @bad;
+                push @x, "R10 (j): ks_persist names g_machine - the host path may not read the machine (the cadence is the published frame)" if $kp->{text} =~ /\bg_machine\b/;
+            }
+            my $pb = $cnt->($t, qr/\bam_disk_io_publish\s*\(/);
+            my $pb_in = $fn{ks_field} ? $cnt->($fn{ks_field}{text}, qr/\bam_disk_io_publish\s*\(/) : 0;
+            push @x, "R10 (j): am_disk_io_publish( occurs $pb time(s), $pb_in in ks_field (want 1 and 1)" if $pb != 1 || $pb_in != 1;
+        }
+        # R5: the named exception E-RPO - the one insert in rpo_disk_drain_cb
+        push @x, "R5: exception E-RPO (main.c's insert in rpo_disk_drain_cb, owner R0525, C-0068-RPO) is STALE - it no longer matches; remove the exception" if $erpo_live == 0;
+        if (!@x) {
+            emit('PASS', $n, "main.c reaches the disk unit only at the listed places: g_disk_io only as the first argument of the unit's functions and g_disk_medium only at its init (R10 a, b); none of the retired names or any read of `generation` (c); the card's read and write each once, in their adapters (d); the machine's insert and eject only in the named exception E-RPO, rpo_disk_drain_cb, in the non-Kickstart images (e, R5, owner R0525, C-0068-RPO); ks_field's order is the port boundary, the swap request, the publication, ks_persist - last (f); ks_persist is the one caller of am_disk_io_persist and is called once in ks_disk_swap and once in ks_field (g); the swap's call order is eject, persist, retry-pending, reinsert, load, insert (h, i); and the cadence's input is pinned: ks_persist passes the unit nothing and names no machine object (j)");
+        } else {
+            emit('FAIL', $n, join("; ", @x));
+        }
+    }
+}
+
+# ---------------------------------------------------------------- (14) the exporter's disk host half
+{
+    my $n = 14;
+    my $f = load($RX);
+    if (!stripper_fail($n, $f)) {
+        my %fn = map { $_->{name} => $_ } funcs($f);
+        my @x;
+        my $ae = $fn{apply_event}; my $rr = $fn{rx_run};
+        if (!$ae || !$rr) {
+            emit('FAIL', $n, "R9: apply_event or rx_run not found in $RX");
+        } else {
+            my $t = $f->{code};
+            my $cnt = sub { my ($txt, $re) = @_; my $c = () = $txt =~ /$re/g; return $c; };
+            # the insert block and the eject case of apply_event
+            my ($blk) = $ae->{body} =~ /(case\s+RX_EV_DISK_INSERT\s*:\s*\{.*)/s;
+            my $blk_t = '';
+            if (defined $blk) {
+                my ($d, $i) = (0, index($blk, '{'));
+                for (; $i < length $blk; $i++) {
+                    my $c = substr($blk, $i, 1);
+                    $d++ if $c eq '{'; $d-- if $c eq '}';
+                    last if $d == 0;
+                }
+                $blk_t = substr($blk, 0, $i + 1);
+            }
+            my ($ejc) = $ae->{body} =~ /(case\s+RX_EV_DISK_EJECT\s*:.*?)(?=case\s+RX_EV_DISK_INSERT)/s;
+            push @x, "R9: the insert block (case RX_EV_DISK_INSERT) is not found in apply_event" if $blk_t eq '';
+            push @x, "R9: the eject case (case RX_EV_DISK_EJECT) is not found in apply_event" unless defined $ejc;
+            # every load_file( call other than the definition: its destination argument
+            my @dests;
+            while ($t =~ /\bload_file\s*\(/g) {
+                my $s0 = $-[0];
+                next if substr($t, 0, $s0) =~ /\b(?:static\s+)?int\s+$/;
+                my ($d, $i, $cur, @args) = (0, $+[0], '');
+                for (; $i < length $t; $i++) {
+                    my $c = substr($t, $i, 1);
+                    if ($c eq '(' || $c eq '[') { $d++; }
+                    elsif ($c eq ')' || $c eq ']') { last if $d == 0; $d--; }
+                    if ($c eq ',' && $d == 0) { push @args, $cur; $cur = ''; next; }
+                    $cur .= $c;
+                }
+                push @args, $cur;
+                my $dst = $args[1] // ''; $dst =~ s/^\s+|\s+$//g; $dst =~ s/\s+/ /g;
+                push @dests, [$dst, $s0];
+            }
+            my %seen; $seen{$_->[0]}++ for @dests;
+            my @unlisted = sort grep { $_ ne 'spare->bytes' && $_ ne 'g_rom' && $_ ne 's->medium.bytes' } keys %seen;
+            push @x, "R9: load_file( into an unlisted destination: " . join(", ", @unlisted) if @unlisted;
+            for my $want (qw(spare->bytes g_rom s->medium.bytes)) {
+                push @x, "R9: load_file( into $want occurs " . ($seen{$want} // 0) . " time(s) (want 1)" if ($seen{$want} // 0) != 1;
+            }
+            my $in_blk = $blk_t ne '' ? $cnt->($blk_t, qr/\bload_file\s*\(\s*[^,]*,\s*spare->bytes\b/) : 0;
+            push @x, "R9: the load into spare->bytes is not inside the insert block of apply_event" if $in_blk != 1;
+            # the power-on load precedes the first insert of s->medium in rx_run
+            {
+                my $rt = $rr->{text};
+                my ($ld, $in);
+                $ld = $-[0] if $rt =~ /\bload_file\s*\(\s*[^,]*,\s*s->medium\.bytes\b/;
+                $in = $-[0] if $rt =~ /\bam_machine_disk_insert\s*\(\s*&s->m\s*,\s*&s->medium\s*\)/;
+                push @x, "R9: in rx_run the power-on load into s->medium.bytes is not found before the power-on insert" if !defined $ld || !defined $in || $ld >= $in;
+            }
+            # medium2: the member declaration and the one expression only
+            {
+                my $all = $cnt->($t, qr/\bmedium2\b/);
+                my $decl = $cnt->($t, qr/\bam_disk_medium_t\s+medium2\s*;/);
+                (my $norm = $t) =~ s/\s+/ /g;
+                my $expr = $cnt->($norm, qr/\(\s*s->inserted\s*==\s*&s->medium2\s*\)\s*\?\s*&s->medium\s*:\s*&s->medium2\b/);
+                push @x, "R9: the identifier medium2 occurs $all time(s) ($decl declaration(s), $expr use(s) of the spare expression; want 3: 1 and 1 expression of two)" if $all != 3 || $decl != 1 || $expr != 1;
+            }
+            if ($blk_t ne '') {
+                # order inside the block: load_file, then the first eject, then the first insert
+                my @p;
+                for my $re (qr/\bload_file\s*\(/, qr/\bam_machine_disk_eject\s*\(/, qr/\bam_machine_disk_insert\s*\(/) {
+                    if ($blk_t =~ $re) { push @p, $-[0]; } else { push @p, undef; }
+                }
+                push @x, "R9: the insert block does not hold load_file, am_machine_disk_eject, am_machine_disk_insert" if grep { !defined $_ } @p;
+                push @x, "R9: the insert block's order is not load_file, am_machine_disk_eject, am_machine_disk_insert" if !(grep { !defined $_ } @p) && !($p[0] < $p[1] && $p[1] < $p[2]);
+                # every insert takes `spare` and is followed by `s->inserted = spare`
+                my @ins; while ($blk_t =~ /\bam_machine_disk_insert\s*\(([^()]*)\)/g) { push @ins, [$1, $-[0], $+[0]]; }
+                push @x, "R9: the insert block holds " . scalar(@ins) . " am_machine_disk_insert( call(s) (want 2: one per build)" if @ins != 2;
+                for my $k (0 .. $#ins) {
+                    my ($args, $s0, $e0) = @{$ins[$k]};
+                    my @a = split /,/, $args; my $a2 = $a[1] // ''; $a2 =~ s/\s+//g;
+                    push @x, "R9: an am_machine_disk_insert( of the insert block does not take spare as its second argument ($a2)" if $a2 ne 'spare';
+                    my $until = ($k < $#ins) ? $ins[$k + 1][1] : length $blk_t;
+                    my $seg = substr($blk_t, $e0, $until - $e0);
+                    push @x, "R9: an am_machine_disk_insert( of the insert block is not followed by s->inserted = spare" if $seg !~ /\bs->inserted\s*=\s*spare\s*;/;
+                }
+                push @x, "R9: the insert block does not reset s->inserted = NULL after its eject" if $blk_t !~ /\bam_machine_disk_eject\s*\([^)]*\)\s*;\s*s->inserted\s*=\s*NULL\s*;/;
+            }
+            push @x, "R9: the eject case does not contain s->inserted = NULL" if defined $ejc && $ejc !~ /\bs->inserted\s*=\s*NULL\s*;/;
+            # every assignment to ->inserted is a listed site
+            {
+                my $tot = $cnt->($t, qr/->\s*inserted\s*=(?!=)/);
+                my $po = $cnt->($rr->{text}, qr/->\s*inserted\s*=(?!=)/);
+                my $po_ok = $cnt->($rr->{text}, qr/\bs->inserted\s*=\s*&s->medium\s*;/);
+                my $in_blk2 = $blk_t ne '' ? $cnt->($blk_t, qr/->\s*inserted\s*=(?!=)/) : 0;
+                my $in_ejc = defined $ejc ? $cnt->($ejc, qr/->\s*inserted\s*=(?!=)/) : 0;
+                push @x, "R9: assignments to ->inserted: $tot in the file, $po in rx_run ($po_ok of them the power-on s->inserted = &s->medium), $in_blk2 in the insert block, $in_ejc in the eject case (want 5: 1, 3, 1)" if $tot != 5 || $po != 1 || $po_ok != 1 || $in_blk2 != 3 || $in_ejc != 1;
+            }
+        }
+        if (!@x) {
+            emit('PASS', $n, "refexport.c, the exporter's disk host half: every load_file( into a listed destination (spare->bytes in the insert block, g_rom, the power-on s->medium.bytes before its insert), medium2 only in the member and the one spare expression, the insert block's order load, eject, insert with both inserts taking the spare, and every assignment of ->inserted at a listed site (R9); that the spare is never the held buffer in every path is the exporter tests' (R-IC-OBS-X)");
+        } else {
+            emit('FAIL', $n, join("; ", @x));
+        }
+    }
+}
+
+# ---------------------------------------------------------------- (15) live reads of the medium's generation; E-STATUS-GEN
+{
+    my $n = 15;
+    my $m = load($MAIN);
+    if (!stripper_fail($n, $m)) {
+        my @files = (find_files("$ROOT/src/hal", qr/\.[ch]$/), find_files("$ROOT/tools", qr/\.[ch]$/));
+        my (@bad, $ex);
+        $ex = 0;
+        for my $p (@files) {
+            (my $rel = $p) =~ s{^\Q$ROOT\E/}{};
+            next if $rel =~ m{^tools/research/};
+            my $f = load($rel);
+            next unless defined $f->{code};
+            my $total = () = $f->{code} =~ /\bgeneration\b/g;
+            next unless $total;
+            if ($rel eq 'src/hal/rpi4/am_storage_rpi4.c' || $rel eq 'src/hal/rpi4/am_storage_rpi4.h') { next; }   # the storage unit's own view field
+            if ($rel eq $DIO_C) {
+                my $in_mach = 0;
+                for my $s (funcs($f)) {
+                    next unless ($GROUP_DIO{$s->{name}} // '') eq 'machine';
+                    $in_mach += () = $s->{text} =~ /\bgeneration\b/g;
+                }
+                push @bad, "$rel: " . ($total - $in_mach) . " read(s) of `generation` outside the machine-group functions" if $total != $in_mach;
+                next;
+            }
+            if ($rel eq $GUEST) { $ex = $total; next; }
+            push @bad, "$rel: $total use(s) of the identifier `generation`";
+        }
+        push @bad, "R5: exception E-STATUS-GEN (guest.c's read of the live medium's generation in the status line, owner R0528, A-0068-AUDIT) is STALE - it no longer matches; remove the exception" if $ex == 0;
+        push @bad, "R5: exception E-STATUS-GEN matches $ex times, listed once" if $ex > 1;
+        if (!@bad) {
+            emit('PASS', $n, "the identifier `generation` is read in src/hal and tools/ (research drivers aside) only by the disk unit's machine half, the storage unit's own view field, and the one named exception E-STATUS-GEN, the status line's read in guest.c (owner R0528, A-0068-AUDIT) (R11, R5)");
+        } else {
+            emit('FAIL', $n, join("; ", @bad));
+        }
+    }
+}
+
 # an informational line (not a check): what G is
 print "INFO\t0\tG, the non-const extern objects declared in the headers of include/, src/, tools/: " . join(", ", sort keys %G) . "; macros that expand to them: " . join(", ", sort keys %GMAC) . "\n";
 PERL_EOF
@@ -831,14 +1401,14 @@ while IFS=$'\t' read -r st n msg; do
         INFO) echo "  [INFO] $msg";;
     esac
 done <<<"${out}"
-# every one of the nine checks must have reported (a check that fell silent is a failure)
-for n in 1 2 3 4 5 6 7 8 9; do
+# every one of the fifteen checks must have reported (a check that fell silent is a failure)
+for n in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15; do
     if ! printf '%s\n' "${out}" | grep -qE "^(PASS|FAIL)	${n}	"; then
         fail "($n) the check produced no result"
     fi
 done
 
 if [ "${FAIL}" -eq 0 ]; then
-    pass "the port's two halves, the bridge, the driver, the exporter's host half, Denise and Paula's output observe nothing outside their own halves (L1, within the stated limits), and the board reaches the port only at the listed places"
+    pass "the port's two halves, the bridge, the driver, the exporter's host half, Denise and Paula's output, and the disk unit's two halves observe nothing outside their own halves (L1, within the stated limits), and the board reaches the port and the disk unit, and the exporter loads a diskette, only at the listed places"
 fi
 exit "${FAIL}"

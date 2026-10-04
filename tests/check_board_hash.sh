@@ -283,7 +283,9 @@ L_LD=$(lnum "${KSS}" 'ks_storage_load\(')
 L_KI=$(lnum "${KSS}" 'am_kbd_model_init\(&g_kbd_model\)')
 L_PI=$(lnum "${KSS}" 'am_pointing_model_init\(&g_pointing_model\)')
 SL=$(fbody "${MC}" '^static void ks_storage_load\(am_machine_t \*m\)')
-N_INS=$(printf '%s\n' "${SL}" | grep -c 'am_machine_disk_insert(m, &g_disk_medium)' || true)   # one per branch of the option
+# R0525 (ADR-0068 A2, spec 5.3): the boot insert is the disk unit's, and the clause is TIGHTENED - the comment's own claim (one per
+# branch of the option) is asserted rather than assumed: -ge 1 would pass with one branch's insert deleted
+N_INS=$(printf '%s\n' "${SL}" | grep -c 'am_disk_io_insert(&g_disk_io, m)' || true)   # one per branch of the option
 L_OS=$(lnum "${KS}" '(^|[^a-zA-Z_])on_start\(ctx\);')
 L_WI=$(lnum "${KS}" 'am_line_watch_init\(&watch, m\);')
 L_LOOP=$(lnum "${KS}" 'for \(;;\) \{')
@@ -295,7 +297,7 @@ L_XL=$(lnum "${RUN}" 'while \(s->field < opt->fields\) \{')
 ok10=1
 for v in "${L_LD}" "${L_KI}" "${L_PI}" "${L_OS}" "${L_WI}" "${L_LOOP}" "${L_XI}" "${L_XK}" "${L_XP}" "${L_XL}"; do [ -z "$v" ] && ok10=0; done
 if [ "${ok10}" -eq 1 ]; then
-    { [ "${L_LD}" -lt "${L_KI}" ] && [ "${L_KI}" -lt "${L_PI}" ] && [ "${N_INS}" -ge 1 ] && [ "${L_OS}" -lt "${L_WI}" ] && [ "${L_WI}" -lt "${L_LOOP}" ] \
+    { [ "${L_LD}" -lt "${L_KI}" ] && [ "${L_KI}" -lt "${L_PI}" ] && [ "${N_INS}" -eq 2 ] && [ "${L_OS}" -lt "${L_WI}" ] && [ "${L_WI}" -lt "${L_LOOP}" ] \
       && [ "${L_XI}" -lt "${L_XK}" ] && [ "${L_XK}" -lt "${L_XP}" ] && [ "${L_XP}" -lt "${L_XL}" ]; } || ok10=0
 fi
 if [ "${ok10}" -eq 1 ]; then

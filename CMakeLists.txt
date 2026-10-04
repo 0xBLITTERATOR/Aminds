@@ -2296,6 +2296,101 @@ target_include_directories(test_input_halves PRIVATE src)
 target_link_libraries(test_input_halves PRIVATE aminds_machine)
 target_compile_definitions(test_input_halves PRIVATE R0524_HEAD_PORT_SHA256="${R0524_HEAD_PORT_SHA256}")
 
+# R0525 (ADR-0068 Amendment A2) - disk-image I/O's two halves. test_disk_io is
+# the unit (T-U) and the persistence guarantee G1-G8 against absolute
+# expectations (T-G): src/hal/am_disk_io.c linked as its own object (the
+# sensitivity runner links a text-edited copy instead), over the REAL machine
+# layer (R0462's drive harness header and the independent generator's vectors,
+# on this target's include path only) and a fake card. test_disk_io_diff is
+# T-DIFF, the differential persistence harness against HEAD's code, and
+# test_refexport_m2 is T-M2 for the exporter - both below, after the
+# exporter and the storage unit's sources are defined.
+add_executable(test_disk_io
+    releases/R0525_Disk_Image_IO/tests/host/test_disk_io.c
+    src/hal/am_disk_io.c)
+target_include_directories(test_disk_io PRIVATE src
+    ${CMAKE_SOURCE_DIR}/releases/R0462_Drive_And_Medium/docs/analysis)
+target_link_libraries(test_disk_io PRIVATE aminds_machine)
+
+# T-DIFF (R0525, ADR-0068 A2.D6): HEAD's disk code (a VERBATIM copy of ks_write_through_arm, ks_sector_differs,
+# ks_write_through and ks_disk_swap from main.c at the pinned tree, whose sha256 is computed here at configure time and
+# handed to the test, which compares it with the one it pins) against the NEW code (am_disk_io.c #included, and the
+# board's own ks_card_write, ks_card_load, ks_persist and ks_disk_swap, extracted from the tree's main.c at BUILD time:
+# the build fails if a name is missing), over the REAL storage unit and real FAT images (R0463's harness and images plus
+# two diskettes added by make_disk_io_images.sh). third_party/fatfs only on a line that names a test_* target.
+set(R0525_HEAD_DISK ${CMAKE_SOURCE_DIR}/releases/R0525_Disk_Image_IO/tests/host/ref/ks_disk_head.inc)
+file(SHA256 ${R0525_HEAD_DISK} R0525_HEAD_DISK_SHA256)
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${R0525_HEAD_DISK})
+set(R0525_NEW_INC ${CMAKE_BINARY_DIR}/r0525_ks_disk_new.inc)
+add_custom_command(OUTPUT ${R0525_NEW_INC}
+    COMMAND bash ${CMAKE_SOURCE_DIR}/releases/R0525_Disk_Image_IO/tests/host/extract_new_driver.sh
+            ${CMAKE_SOURCE_DIR}/src/hal/rpi4/main.c ${R0525_NEW_INC}
+    DEPENDS ${CMAKE_SOURCE_DIR}/src/hal/rpi4/main.c
+            ${CMAKE_SOURCE_DIR}/releases/R0525_Disk_Image_IO/tests/host/extract_new_driver.sh
+    COMMENT "R0525: extracting the board's disk driver text (ks_card_write, ks_card_load, ks_persist, ks_disk_swap) for T-DIFF")
+add_executable(test_disk_io_diff releases/R0525_Disk_Image_IO/tests/host/test_disk_io_diff.c ${R0525_NEW_INC} src/hal/rpi4/am_storage_rpi4.c src/hal/rpi4/am_sha256.c)
+target_sources(test_disk_io_diff PRIVATE third_party/fatfs/ff.c third_party/fatfs/ffunicode.c)
+target_include_directories(test_disk_io_diff PRIVATE src src/hal/rpi4 third_party/fatfs include ${CMAKE_BINARY_DIR})
+target_link_libraries(test_disk_io_diff PRIVATE aminds_machine)
+target_compile_definitions(test_disk_io_diff PRIVATE
+    AM_STORAGE_TEST_DIR="${CMAKE_BINARY_DIR}/r0525_diff_images"
+    AM_STORAGE_TEST_GENERATOR="${CMAKE_SOURCE_DIR}/releases/R0463_SD_Storage_Path/tests/host/make_storage_images.sh"
+    AM_DIO_IMAGE_GENERATOR="${CMAKE_SOURCE_DIR}/releases/R0525_Disk_Image_IO/tests/host/make_disk_io_images.sh"
+    DIO_NEW_INC="r0525_ks_disk_new.inc"
+    R0525_HEAD_DISK_SHA256="${R0525_HEAD_DISK_SHA256}")
+
+# T-M2 (R0525, ADR-0068 A2.D7): the exporter's script insert. ref/refexport_head.c is a VERBATIM copy of HEAD's
+# tools/refexport/refexport.c (sha256 and git blob in the release notes; the hash is computed here and handed to the
+# tests, which pin it), built in its two builds beside the fixed ones. test_refexport_m2 #includes the FIXED exporter (so
+# its apply_event is the code under test) and runs everything; test_refexport_m2_head is the same machine-layer body built
+# against the head copy with M2_EXPECT_DEFECT, which asserts the defect (the construction is shown capable of failing).
+# The ROM and the ADFs are read IN PLACE by the exporters (AMINDS_R0521_ROM, AMINDS_R0521_FLOPPY_DIR), never copied.
+set(R0525_HEAD_RX ${CMAKE_SOURCE_DIR}/releases/R0525_Disk_Image_IO/tests/host/ref/refexport_head.c)
+file(SHA256 ${R0525_HEAD_RX} R0525_HEAD_RX_SHA256)
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${R0525_HEAD_RX})
+add_library(r0525_rxhead_core_new STATIC ${R0525_HEAD_RX} src/hal/am_input_record.c)
+target_include_directories(r0525_rxhead_core_new PUBLIC tools/refexport)
+target_link_libraries(r0525_rxhead_core_new PUBLIC aminds_machine)
+target_compile_definitions(r0525_rxhead_core_new PRIVATE RX_NEW_MACHINE=1)
+add_executable(r0525_refexport_head_new tools/refexport/refexport_main.c)
+target_link_libraries(r0525_refexport_head_new PRIVATE r0525_rxhead_core_new)
+target_include_directories(r0525_refexport_head_new PRIVATE ${AMINDS_BUILD_IDENTITY_DIR})
+add_dependencies(r0525_refexport_head_new aminds_build_identity)
+add_library(r0525_rxhead_core_ref STATIC ${R0525_HEAD_RX})
+target_include_directories(r0525_rxhead_core_ref PUBLIC tools/refexport)
+target_link_libraries(r0525_rxhead_core_ref PUBLIC aminds_reference)
+add_executable(r0525_refexport_head_ref tools/refexport/refexport_main.c)
+target_link_libraries(r0525_refexport_head_ref PRIVATE r0525_rxhead_core_ref)
+target_include_directories(r0525_refexport_head_ref PRIVATE ${AMINDS_BUILD_IDENTITY_DIR})
+add_dependencies(r0525_refexport_head_ref aminds_build_identity)
+add_executable(test_refexport_m2 releases/R0525_Disk_Image_IO/tests/host/test_refexport_m2.c src/hal/am_input_record.c)
+target_include_directories(test_refexport_m2 PRIVATE src tools/refexport
+    ${CMAKE_SOURCE_DIR}/releases/R0462_Drive_And_Medium/docs/analysis)
+target_link_libraries(test_refexport_m2 PRIVATE aminds_machine)
+target_compile_definitions(test_refexport_m2 PRIVATE
+    RX_NEW_MACHINE=1
+    M2_RX_SOURCE="refexport.c"
+    M2_HEAD_RX_SHA256="${R0525_HEAD_RX_SHA256}"
+    M2_WORKDIR="${CMAKE_BINARY_DIR}/r0525_m2"
+    M2_ROM="${AMINDS_R0521_ROM}"
+    M2_FLOPPY_DIR="${AMINDS_R0521_FLOPPY_DIR}"
+    M2_T7B_SCRIPT="${CMAKE_SOURCE_DIR}/releases/R0522_Board_Hash/tests/host/t7b_script.txt"
+    M2_EXE_NEW_FIX="$<TARGET_FILE:refexport_new>"
+    M2_EXE_REF_FIX="$<TARGET_FILE:refexport>"
+    M2_EXE_NEW_HEAD="$<TARGET_FILE:r0525_refexport_head_new>"
+    M2_EXE_REF_HEAD="$<TARGET_FILE:r0525_refexport_head_ref>")
+add_dependencies(test_refexport_m2 refexport refexport_new r0525_refexport_head_new r0525_refexport_head_ref)
+add_executable(test_refexport_m2_head releases/R0525_Disk_Image_IO/tests/host/test_refexport_m2.c src/hal/am_input_record.c)
+target_include_directories(test_refexport_m2_head PRIVATE src tools/refexport
+    ${CMAKE_SOURCE_DIR}/releases/R0462_Drive_And_Medium/docs/analysis)
+target_link_libraries(test_refexport_m2_head PRIVATE aminds_machine)
+target_compile_definitions(test_refexport_m2_head PRIVATE
+    RX_NEW_MACHINE=1
+    M2_EXPECT_DEFECT=1
+    M2_RX_SOURCE="${R0525_HEAD_RX}"
+    M2_HEAD_RX_SHA256="${R0525_HEAD_RX_SHA256}"
+    M2_WORKDIR="${CMAKE_BINARY_DIR}/r0525_m2_head")
+
 # R0513 (Perceptual Oracle milestone): the Oracle, frames - a library and a
 # command line over AMROWS1 streams; and the exporter's DELIBERATELY BROKEN
 # BUILDS (RX_FAULT 1..4), each a separate target the Oracle must fail.
@@ -3327,6 +3422,10 @@ add_test(NAME paula_output COMMAND test_paula_output)
 add_test(NAME hal_boundary COMMAND test_hal_boundary)
 add_test(NAME input_port COMMAND test_input_port)
 add_test(NAME input_halves COMMAND test_input_halves)
+add_test(NAME disk_io COMMAND test_disk_io)
+add_test(NAME disk_io_diff COMMAND test_disk_io_diff)
+add_test(NAME refexport_m2 COMMAND test_refexport_m2)
+add_test(NAME refexport_m2_head COMMAND test_refexport_m2_head)
 add_test(NAME complete_hash COMMAND test_complete_hash)
 add_test(NAME exporter_record COMMAND test_exporter_record)
 add_test(NAME board_hash COMMAND test_board_hash)
@@ -3751,6 +3850,13 @@ add_custom_target(verify
     COMMAND $<TARGET_FILE:test_input_port>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0524 the input port two halves - the differential against the port as frozen at R0522, the recovery, the hand-off contract, ADR-0068 Amendment A1 - test suite..."
     COMMAND $<TARGET_FILE:test_input_halves>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0525 disk-image I/O - the unit: the lend, the publication, the card image, the cadence, and the persistence guarantee G1-G8 against absolute expectations, ADR-0068 Amendment A2 - test suite..."
+    COMMAND $<TARGET_FILE:test_disk_io>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0525 T-DIFF - the HEAD disk code against am_disk_io, over the real storage unit and real FAT images, seeds 1..100, the whole 400-seed run is the disk_io_diff test, nothing excluded, nothing fed, ADR-0068 Amendment A2.D6..."
+    COMMAND $<TARGET_FILE:test_disk_io_diff> 1 100
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0525 T-M2 - the exporter script insert: R-0069-M2 fixed in both builds, the HEAD copy shown to have the defect, ADR-0068 Amendment A2.D7..."
+    COMMAND $<TARGET_FILE:test_refexport_m2>
+    COMMAND $<TARGET_FILE:test_refexport_m2_head>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0521 the complete barrier hash - the group chain, group 0 as the R0520 hash, coverage, the track tap, medium_id, the field counter, ADR-0069 - test suite..."
     COMMAND $<TARGET_FILE:test_complete_hash>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0521 the exporter record - AMBAR2, the grammar, /KBRST in both exporters, the publications, ADR-0069 - test suite..."
@@ -3985,5 +4091,6 @@ add_custom_target(verify
             test_rp2040_firmware test_pad_quirk test_am_keymap
             test_line_loop test_denise_process test_paula_output
             test_hal_boundary test_input_port test_complete_hash test_exporter_record
-            test_board_hash test_board_method test_input_halves
+            test_board_hash test_board_method test_input_halves test_disk_io
+            test_disk_io_diff test_refexport_m2 test_refexport_m2_head
 )

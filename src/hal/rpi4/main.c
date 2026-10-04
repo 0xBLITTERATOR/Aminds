@@ -22,6 +22,7 @@
 #include "am_sd_rpi4.h"    /* R0463 (ADR-0059 D2/D3) - the EMMC2 block device */
 #include "am_storage_rpi4.h" /* R0463 (ADR-0059 D4/D5/D6) - the storage file  */
 #include "aminds/am_disk_medium.h" /* R0462 (ADR-0061 D1) - the diskette      */
+#include "aminds/am_disk_io.h"     /* R0525 (ADR-0068 A2) - disk-image I/O: the host and machine halves */
 #ifdef AM_ENGINE_PROFILE
 #include "aminds/am_engine_profile.h"  /* research: per-engine accumulators   */
 #endif
@@ -1540,94 +1541,44 @@ static const am_storage_blockdev_t g_ks_bd = {
 static const am_storage_env_t g_ks_env = { ks_storage_print, ks_now_us, NULL };
 
 /*
- * I-SD10's adapter, and the whole of it. `bytes` and `generation` come
- * straight from the ratified am_disk_medium_t (ADR-0061 D1); the writes-quiet
- * query does NOT, and that is why the view carries a callback instead of a
- * third medium field - ADR-0061 D5.4 puts writes-quiet on the MACHINE, which
- * asks the controller and the drive one question each.
+ * R0525 (ADR-0068 Amendment A2) - DISK-IMAGE I/O's TWO HALVES. The R0480 and
+ * R0482 write-through - the shadow and its arming, the counters, the
+ * comparison, the write by LBA, the retry - is the am_disk_io unit now
+ * (include/aminds/am_disk_io.h, src/hal/am_disk_io.c), and the history
+ * comments of that code moved there with it. This file is the DRIVER: it wires
+ * the unit, supplies the two card adapters below and sequences the halves at
+ * the field boundary (ks_field, ks_persist, ks_disk_swap); NEITHER HALF CALLS
+ * THE OTHER. `ks_quiet` and the storage view's live `generation` pointer are
+ * gone (A2.D8, R-IC-QUIET): a bound callback that reads the drive is itself a
+ * live read, and am_storage_status, its only consumer, has no caller.
  */
-static void ks_quiet(void *ctx, am_storage_quiet_t *out)
-{
-    const am_machine_t *m = (const am_machine_t *)ctx;
-
-    if (am_machine_disk_writes_quiet(m, &out->quiet, &out->last_write_cck,
-                                     &out->generation) != AM_OK) {
-        /* A machine that cannot answer is not quiet: CONV-SD8 then never
-         * releases a write-back, which is the safe direction to fail in. */
-        out->quiet = 0;
-        out->last_write_cck = 0u;
-        out->generation = 0u;
-    }
-}
-
-static am_storage_medium_view_t g_ks_view;   /* bound by ks_storage_load */
+static am_disk_io_t g_disk_io;
 
 /*
- * R0480 - WRITE-THROUGH: THE CARD IS WRITTEN WHEN THE GUEST WRITES.
- *
- * Francesco's requirement, in his words: it must be "come una vera Amiga".
- * On an A500 the head commits a track to the diskette within a rotation and
- * nobody presses anything; the medium IS the persistent thing. Here the medium
- * is RAM and the card is the only persistence, so until this release we had a
- * write cache with no flush: nothing reached the card before t = 65 s AT ALL,
- * and after it only at the second consecutive quiet 5-second status.
- *
- * THE SHADOW, and why it is a shadow rather than a notification from the
- * model. The first sketch added a commit record to am_drive_t; that is a §6.3
- * surface change to the machine model for something the HAL can find out by
- * itself. This copy costs 880 KB of .bss - the image is 3.3 MB on a board with
- * at least 1 GB - and it CANNOT DRIFT if the model's commit points ever change,
- * because it compares bytes instead of trusting a signal.
- *
- * WHEN IT RUNS. Only when `generation` has moved, which `decode_sector`
- * advances only when a byte REALLY changes (ADR-0061 D1.1/D5.3) - so a guest
- * rewriting identical content costs nothing. A track run ends at most once per
- * disk revolution, about 200 ms, against a field of 20 ms.
- *
- * WHAT IT COSTS. About 1 ms of memcmp over 880 KB, plus the card write of the
- * changed sectors. AND THAT WRITE IS ONLY AFFORDABLE BECAUSE OF R0466: it took
- * the board's per-sector write cost from 3,285 us to about 300 us by
- * coalescing runs below FatFs. One track is 11 contiguous sectors - 36 ms
- * before that release, a few ms after - against an audio queue of 2,304 pairs,
- * about 41 ms. Proposed a week earlier this would have emptied the queue on
- * every track and pinned the resample step at its -2 % clamp.
+ * The card adapters: the only callers of the storage unit's write and load.
+ * The views are built with positional initialisers in the struct's order
+ * (bytes, generation, quiet, quiet_ctx), so this file names none of the
+ * fields A2.D8 unbinds. The one cast, in ks_card_write, is because the
+ * storage unit's view type has a non-const `bytes`; the unit only READS it
+ * (am_storage_rpi4.c:952-953, test_write_sectors).
  */
-#define AM_WT_SECTOR_BYTES 512u
-#define AM_WT_SECTORS      (AM_STORAGE_DD_BYTES / AM_WT_SECTOR_BYTES)   /* 1760 */
-
-static uint8_t  g_disk_shadow[AM_STORAGE_DD_BYTES];
-static uint32_t g_wt_generation;      /* the generation the shadow matches */
-static uint32_t g_wt_commits;         /* write-through stops so far        */
-static uint32_t g_wt_sectors;         /* sectors written by them           */
-static uint32_t g_wt_failures;        /* stops that did not reach the card */
-static int      g_wt_armed;           /* a diskette is in and the shadow matches it */
-static int      g_wt_retry;           /* a span failed: compare again without waiting
-                                       * for the guest to write once more            */
-static uint64_t g_wt_max_stop_us;     /* the longest write-through stop so far       */
-static uint64_t g_wt_first_stop_us;   /* the FIRST commit's stop, kept apart: on the
-                                       * board it read 333,018 us where the next
-                                       * sixteen stayed under one field, and a
-                                       * maximum alone cannot tell "one slow first
-                                       * write" from "every write slow"           */
-static uint64_t g_wt_last_stop_us;    /* the most recent commit's stop             */
-static uint32_t g_wt_long_stops;      /* commits at or over one field (re-anchored) */
-
-/*
- * SEEDING THE SHADOW IS NOT OPTIONAL. Without it the first comparison would
- * find all 1,760 sectors different from a zeroed shadow and write the whole
- * image back - an 0.53 s stop for a diskette nobody has touched. It is called
- * after every successful insert, the boot load's and R0479's swap alike.
- */
-static void ks_write_through_arm(void)
+static int ks_card_write(void *ctx, const uint8_t *bytes, uint32_t first, uint32_t count)
 {
-    uint32_t i;
+    am_storage_medium_view_t v = { (uint8_t *)bytes, NULL, NULL, NULL };
 
-    for (i = 0u; i < AM_STORAGE_DD_BYTES; i++) {
-        g_disk_shadow[i] = g_disk_medium.bytes[i];
-    }
-    g_wt_generation = g_disk_medium.generation;
-    g_wt_armed = 1;
+    (void)ctx;
+    return am_storage_write_sectors(&g_ks_bd, &v, first, count);
 }
+
+static int ks_card_load(void *ctx, const char *name, uint8_t *dst, uint64_t stop_start_us)
+{
+    am_storage_medium_view_t v = { dst, NULL, NULL, NULL };
+
+    (void)ctx;
+    return am_storage_load(&g_ks_bd, &g_ks_env, name, &v, stop_start_us);
+}
+
+static const am_disk_io_card_t g_ks_card = { ks_card_write, ks_card_load, ks_now_us, NULL };
 
 
 
@@ -1784,11 +1735,10 @@ static void ks_storage_load(am_machine_t *m)
     put_dec(g_sd.init_us);
     uart0_puts("\n");
 
-    /* I-SD10's three assignments, plus the machine's writes-quiet query. */
-    g_ks_view.bytes = g_disk_medium.bytes;
-    g_ks_view.generation = &g_disk_medium.generation;
-    g_ks_view.quiet = ks_quiet;
-    g_ks_view.quiet_ctx = m;
+    /* R0525 (ADR-0068 A2.D2, D8): the unit's wiring replaces I-SD10's four
+     * view assignments - no live `generation` pointer, no writes-quiet
+     * callback. The buffer starts lent: nothing is inserted yet. */
+    am_disk_io_init(&g_disk_io, &g_disk_medium, &g_ks_card, (uint64_t)AM_KS_FIELD_US);
 
     /* ADR-0059 D8 boot 1: the listing, then the load. */
     /*
@@ -1802,9 +1752,8 @@ static void ks_storage_load(am_machine_t *m)
     am_disk_select_init(kbd_input_disk_select());
     (void)am_storage_list_each(&g_ks_bd, &g_ks_env, ks_catalog_entry,
                                kbd_input_disk_select());
-    rc = am_storage_load(&g_ks_bd, &g_ks_env, AM_KS_DISK_IMAGE, &g_ks_view,
-                         stop_start_us);
-    if (rc != AM_STORAGE_OK) {
+    rc = am_disk_io_load(&g_disk_io, AM_KS_DISK_IMAGE, stop_start_us);
+    if (rc != 0) {
         if (g_sd.last_error.code != AM_SD_OK) {
             ks_sd_error("io");   /* a card error reaches the capture with its
                                   * registers, not as a bare dev= code */
@@ -1829,7 +1778,7 @@ static void ks_storage_load(am_machine_t *m)
         char bm[AM_INREC_LINE_MAX];
         uint64_t t_ins = ks_now_us(NULL);
 
-        st = am_machine_disk_insert(m, &g_disk_medium);
+        st = am_disk_io_insert(&g_disk_io, m);   /* R0525: the insert and the mirror's seeding copy */
         t_ins = ks_now_us(NULL) - t_ins;
         if (st == AM_OK && am_inrec_bm_format(bm, sizeof bm, am_machine_medium_id(m),
                                               (uint32_t)t_ins) > 0) {
@@ -1838,11 +1787,8 @@ static void ks_storage_load(am_machine_t *m)
         }
     }
 #else
-    st = am_machine_disk_insert(m, &g_disk_medium);
+    st = am_disk_io_insert(&g_disk_io, m);
 #endif
-    if (st == AM_OK) {
-        ks_write_through_arm();
-    }
     if (st != AM_OK) {
         ks_line("sd: insert refused status=");
         put_dec((uint64_t)(unsigned)st);
@@ -1850,7 +1796,7 @@ static void ks_storage_load(am_machine_t *m)
         return;
     }
     ks_line("sd: inserted df0 generation=");
-    put_dec((uint64_t)g_disk_medium.generation);
+    put_dec((uint64_t)am_disk_io_published_generation(&g_disk_io));
     uart0_puts("\n");
 }
 
@@ -1991,6 +1937,7 @@ static void ks_on_status(void *ctx, uint64_t seconds)
     uint64_t freq;
     uint32_t temp_mC = 0u;
     uint32_t thr = 0u;
+    am_disk_io_stats_t wt;
 
     (void)ctx;
     __asm__ volatile("mrs %0, cntfrq_el0" : "=r"(freq));
@@ -2099,20 +2046,21 @@ static void ks_on_status(void *ctx, uint64_t seconds)
      * instead of a line per commit - which cost ~15 ms of stopped machine to
      * announce a 3 ms write. wt_failures above 0 is the one that matters: it
      * means guest data is in RAM and not on the card. */
+    am_disk_io_stats(&g_disk_io, &wt);       /* R0525: the host half's counters, by value */
     uart0_puts(" wt_commits=");
-    put_dec((uint64_t)g_wt_commits);
+    put_dec((uint64_t)wt.commits);
     uart0_puts(" wt_sectors=");
-    put_dec((uint64_t)g_wt_sectors);
+    put_dec((uint64_t)wt.sectors);
     uart0_puts(" wt_failures=");
-    put_dec((uint64_t)g_wt_failures);
+    put_dec((uint64_t)wt.failures);
     uart0_puts(" wt_max_stop_us=");
-    put_dec(g_wt_max_stop_us);
+    put_dec(wt.max_stop_us);
     uart0_puts(" wt_first_stop_us=");
-    put_dec(g_wt_first_stop_us);
+    put_dec(wt.first_stop_us);
     uart0_puts(" wt_last_stop_us=");
-    put_dec(g_wt_last_stop_us);
+    put_dec(wt.last_stop_us);
     uart0_puts(" wt_long_stops=");
-    put_dec((uint64_t)g_wt_long_stops);
+    put_dec((uint64_t)wt.long_stops);
     /* R0483: tx_stalls above 0 means a print found the ring full and the
      * machine stopped for it, as before this release; tx_max_fill says how
      * close the ring came to that. */
@@ -2286,133 +2234,32 @@ static void ks_drain(void *ctx)
 }
 
 /*
- * R0480: one write-through stop. Compares the shadow against the medium a
- * sector at a time and writes each CONTIGUOUS RUN of changed sectors, so a
- * track's eleven sectors go to the card as one span and R0466's coalescing
- * merges them below FatFs.
+ * R0525 (ADR-0068 A2.D4) - THE HOST HALF's ONE CALLER. One write-through stop:
+ * am_disk_io_persist writes the card from the unit's published mirror (the
+ * comparison, the runs, the write by LBA, the retry and the counters are the
+ * unit's: R0480, R0482), and this driver re-anchors the governor when the
+ * stop was one field or more.
  *
- * THE SHADOW IS UPDATED ONLY FOR SECTORS THAT REACHED THE CARD. A failed span
- * leaves its shadow stale, so the NEXT commit retries it instead of believing
- * a write that never happened - which is the difference between a disclosed
- * failure and silent data loss.
+ * R0482 (ADR-0059 Amendment A3, PROPOSED): A STOP SHORTER THAN ONE FIELD DOES
+ * NOT RE-ANCHOR. gov_prime() DISCARDS the stop's wall time, so a few-
+ * millisecond commit showed as `ratio=99` for ever after - the machine was
+ * made to look slow in order to forgive a delay it could simply have
+ * absorbed. The governor's deadline is absolute: a stop that fits inside one
+ * field's slack is repaid by the following fields and `ratio` reads exactly
+ * 100. A LONGER stop still re-anchors, as ADR-0059 D3 requires, rather than
+ * sprinting.
+ *
+ * persist returns 0 when it attempted nothing, so no re-anchor follows a
+ * no-op. The cadence's input is the unit's published frame: this function
+ * passes nothing and names no machine object (check_component_observation.sh
+ * row (13), R10 (j)).
  */
-/* A sector comparison of our own: `memcmp` is not declared in this
- * freestanding image, and a 512-byte loop the compiler can vectorise is
- * cheaper to reason about than adding a libc dependency for one call. */
-static int ks_sector_differs(uint32_t off)
+static void ks_persist(void)
 {
-    uint32_t k;
+    uint64_t stop_us = am_disk_io_persist(&g_disk_io);
 
-    for (k = 0u; k < AM_WT_SECTOR_BYTES; k++) {
-        if (g_disk_shadow[off + k] != g_disk_medium.bytes[off + k]) {
-            return 1;
-        }
-    }
-    return 0;
-}
-
-static void ks_write_through(void)
-{
-    uint32_t gen;
-    uint32_t i;
-    uint32_t run_first = 0u;
-    uint32_t run_len = 0u;
-    uint64_t t_start = 0u;
-    int wrote = 0;
-    int failed = 0;
-
-    if (!g_wt_armed || g_ks_view.bytes == NULL) {
-        return;
-    }
-    gen = g_disk_medium.generation;
-    /*
-     * R0482: A FAILED SPAN IS RETRIED WITHOUT WAITING FOR THE GUEST. R0480
-     * retried only when the generation moved again, so a write that failed
-     * after the guest's LAST write would never have reached the card - the
-     * periodic backstop was the only thing covering that, and it is retired
-     * here. The retry runs once a second, not every field: a card that is
-     * failing should not also cost a comparison fifty times a second.
-     */
-    if (gen == g_wt_generation
-            && !(g_wt_retry && (g_machine.timing.frame % 50u) == 0u)) {
-        return;
-    }
-
-    for (i = 0u; i <= AM_WT_SECTORS; i++) {
-        int changed = (i < AM_WT_SECTORS)
-                   && ks_sector_differs(i * AM_WT_SECTOR_BYTES);
-
-        if (changed) {
-            if (run_len == 0u) {
-                run_first = i;
-            }
-            run_len++;
-            continue;
-        }
-        if (run_len == 0u) {
-            continue;
-        }
-        if (!wrote && !failed) {
-            t_start = ks_now_us(NULL);
-        }
-        /*
-         * R0482 - BY LBA, THROUGH THE SECTOR MAP THE LOAD RECORDED. R0480
-         * went through FatFs and the board measured 35 ms for 512 bytes: 25
-         * block reads and 2 writes per commit, a ~15 ms UART line printed
-         * with the machine stopped, and a SHA-256 over the whole 880 KB
-         * image. This is one device write per LBA-contiguous run and nothing
-         * else - no line is printed here AT ALL, because the 5-second status
-         * carries the counters and a line per commit was itself a third of
-         * the cost it reported.
-         */
-        if (am_storage_write_sectors(&g_ks_bd, &g_ks_view, run_first, run_len)
-                == AM_STORAGE_OK) {
-            uint32_t off = run_first * AM_WT_SECTOR_BYTES;
-            uint32_t len = run_len * AM_WT_SECTOR_BYTES;
-            uint32_t k;
-
-            for (k = 0u; k < len; k++) {
-                g_disk_shadow[off + k] = g_disk_medium.bytes[off + k];
-            }
-            g_wt_sectors += run_len;
-            wrote = 1;
-        } else {
-            /* the shadow is NOT advanced: the retry above finds it again */
-            g_wt_failures++;
-            failed = 1;
-        }
-        run_len = 0u;
-    }
-
-    g_wt_retry = failed;
-    g_wt_generation = gen;
-    if (wrote || failed) {
-        uint64_t stop_us = ks_now_us(NULL) - t_start;
-
-        g_wt_commits++;
-        if (g_wt_commits == 1u) {
-            g_wt_first_stop_us = stop_us;
-        }
-        g_wt_last_stop_us = stop_us;
-        if (stop_us > g_wt_max_stop_us) {
-            g_wt_max_stop_us = stop_us;
-        }
-        if (stop_us >= (uint64_t)AM_KS_FIELD_US) {
-            g_wt_long_stops++;
-        }
-        /*
-         * R0482 (ADR-0059 Amendment A3, PROPOSED): A STOP SHORTER THAN ONE
-         * FIELD DOES NOT RE-ANCHOR. gov_prime() DISCARDS the stop's wall
-         * time, so a few-millisecond commit showed as `ratio=99` for ever
-         * after - the machine was made to look slow in order to forgive a
-         * delay it could simply have absorbed. The governor's deadline is
-         * absolute: a stop that fits inside one field's slack is repaid by
-         * the following fields and `ratio` reads exactly 100. A LONGER stop
-         * still re-anchors, as ADR-0059 D3 requires, rather than sprinting.
-         */
-        if (stop_us >= (uint64_t)AM_KS_FIELD_US) {
-            gov_prime();
-        }
+    if (stop_us >= (uint64_t)AM_KS_FIELD_US) {
+        gov_prime();
     }
 }
 
@@ -2452,7 +2299,7 @@ static void ks_disk_swap(am_machine_t *m, const char *name)
     uart0_puts(name);
     uart0_puts("\n");
 
-    st = am_machine_disk_eject(m);          /* decodes the dirty track first */
+    st = am_disk_io_eject(&g_disk_io, m);   /* decodes the dirty track, publishes it, lends the buffer */
     if (st != AM_OK) {
         uart0_puts("[R0479] eject refused - the diskette stays in\n");
         return;
@@ -2468,18 +2315,17 @@ static void ks_disk_swap(am_machine_t *m, const char *name)
      * now writes exactly those sectors. The order is unchanged and still
      * normative: eject first, THEN the card.
      */
-    ks_write_through();
-    if (g_wt_retry) {
+    ks_persist();
+    if (am_disk_io_retry_pending(&g_disk_io)) {
         uart0_puts("[R0479] WARNING: the outgoing diskette has sectors that did "
                    "NOT reach the card - the swap is REFUSED so they are not "
                    "lost; the diskette goes back in\n");
-        (void)am_machine_disk_insert(m, &g_disk_medium);
+        (void)am_disk_io_reinsert(&g_disk_io, m);
         return;
     }
 
-    rc = am_storage_load(&g_ks_bd, &g_ks_env, name, &g_ks_view,
-                         ks_now_us(NULL));
-    if (rc != AM_STORAGE_OK) {
+    rc = am_disk_io_load(&g_disk_io, name, ks_now_us(NULL));
+    if (rc != 0) {
         /*
          * A REFUSED LOAD LEAVES THE BYTES ZEROED (I-SD11), so re-inserting
          * would hand the guest a blank diskette that looks like a formatted
@@ -2495,12 +2341,11 @@ static void ks_disk_swap(am_machine_t *m, const char *name)
         return;
     }
 
-    st = am_machine_disk_insert(m, &g_disk_medium);
+    st = am_disk_io_insert(&g_disk_io, m);   /* R0480: the new diskette is the new baseline (the mirror is seeded) */
     if (st != AM_OK) {
         uart0_puts("[R0479] insert refused\n");
         return;
     }
-    ks_write_through_arm();   /* R0480: the new diskette is the new baseline */
     (void)am_disk_select_set_current(kbd_input_disk_select(), name);
     uart0_puts("[R0479] inserted: ");
     uart0_puts(name);
@@ -2616,8 +2461,14 @@ static void ks_field(void *ctx)
      * outgoing image back and re-arms the shadow, so running this first would
      * do the same work twice; running it last means the only thing it can find
      * is a track the guest committed in THIS field.
+     *
+     * R0525 (ADR-0068 A2.D4): the two halves, in this order and last - the
+     * machine half's publication (it reads the medium at the boundary, AFTER
+     * the port boundary, because /KBRST's reset can end a run and write the
+     * medium there), then the host half's persistence.
      */
-    ks_write_through();
+    am_disk_io_publish(&g_disk_io, &g_machine);
+    ks_persist();
 }
 #endif /* AMINDS_KICKSTART */
 #endif /* !AM_ENGINE_PROFILE */

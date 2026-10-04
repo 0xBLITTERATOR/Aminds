@@ -385,13 +385,21 @@ else
     # than loosened - it names both. The boot load in ks_on_start, and the
     # swap's load in ks_disk_swap. A THIRD still fails, which is what this
     # clause was always for.
+    # R0525 (ADR-0068 A2, spec 5.1): the same two places, one level up. The
+    # card is READ by exactly one call, am_storage_load inside ks_card_load,
+    # which the disk unit reaches only through am_disk_io_load; THAT is called
+    # from the boot load and from ks_disk_swap and nowhere else. A second
+    # route to the card's read, or a third call of the unit's load, fails.
     NLOADCALL=$(printf '%s\n' "${MCODE}" | grep -c 'am_storage_load(' || true)
+    KSCARDLOAD=$(printf '%s\n' "${MCODE}" | awk '/^static int ks_card_load\(/,/^}/')
+    NLOAD_CARD=$(printf '%s\n' "${KSCARDLOAD}" | grep -c 'am_storage_load(' || true)
     KSSWAP=$(printf '%s\n' "${MCODE}" | awk '/^static void ks_disk_swap/,/^}/')
-    NLOAD_SWAP=$(printf '%s\n' "${KSSWAP}" | grep -c 'am_storage_load(' || true)
-    if [ "${NLOADCALL}" -eq 2 ] && [ "${NLOAD_SWAP}" -eq 1 ]; then
-        echo "  [PASS] am_storage_load is called from exactly two named places: the boot load and ks_disk_swap (R0479)"
+    NDIO_LOAD=$(printf '%s\n' "${MCODE}" | grep -c 'am_disk_io_load(' || true)
+    NDIO_SWAP=$(printf '%s\n' "${KSSWAP}" | grep -c 'am_disk_io_load(' || true)
+    if [ "${NLOADCALL}" -eq 1 ] && [ "${NLOAD_CARD}" -eq 1 ] && [ "${NDIO_LOAD}" -eq 2 ] && [ "${NDIO_SWAP}" -eq 1 ]; then
+        echo "  [PASS] the card is read by exactly one call, am_storage_load inside ks_card_load, which the disk unit reaches only through am_disk_io_load, called from exactly two named places: the boot load and ks_disk_swap (R0479, ADR-0068 A2)"
     else
-        echo "  [FAIL] main.c calls am_storage_load ${NLOADCALL} time(s), ${NLOAD_SWAP} of them in ks_disk_swap - want 2 and 1"
+        echo "  [FAIL] main.c calls am_storage_load ${NLOADCALL} time(s), ${NLOAD_CARD} of them in ks_card_load (want 1 and 1); am_disk_io_load ${NDIO_LOAD} time(s), ${NDIO_SWAP} of them in ks_disk_swap (want 2 and 1)"
         FAIL=1
     fi
 
@@ -399,19 +407,22 @@ else
     NWB_ALL=$(printf '%s\n' "${MCODE}" | grep -c 'am_storage_writeback(' || true)
     NWB_ST=$(printf '%s\n' "${KSSTATUS}" | grep -c 'am_storage_writeback(' || true)
     # R0482 (ADR-0059 Amendment A3): the card is reached by EXACTLY ONE call,
-    # am_storage_write_sectors, and only from ks_write_through. The whole-image
+    # am_storage_write_sectors, and only from ks_write_through (R0525, spec
+    # 5.2: from ks_card_write, which the disk unit reaches only through
+    # am_disk_io_persist, called once, in ks_persist). The whole-image
     # FatFs write-back is unreached from this file: the periodic backstop is
     # retired (the board measured it at 355 ms to rewrite an image already
     # current) and the swap's call is gone (it carried the periodic policy's
     # guards and printed `refused not-due` on the board). A write-back that
     # reappears here, or a second route to the card, fails this clause.
-    KSWT=$(printf '%s\n' "${MCODE}" | awk '/^static void ks_write_through\(void\)/,/^}/')
+    KSCW=$(printf '%s\n' "${MCODE}" | awk '/^static int ks_card_write\(/,/^}/')
     NWS_ALL=$(printf '%s\n' "${MCODE}" | grep -c 'am_storage_write_sectors(' || true)
-    NWS_WT=$(printf '%s\n' "${KSWT}" | grep -c 'am_storage_write_sectors(' || true)
-    if [ "${NWB_ALL}" -eq 0 ] && [ "${NWS_ALL}" -eq 1 ] && [ "${NWS_WT}" -eq 1 ]; then
-        echo "  [PASS] the card is written from exactly one place: am_storage_write_sectors inside ks_write_through (R0482); the whole-image write-back is unreached"
+    NWS_CW=$(printf '%s\n' "${KSCW}" | grep -c 'am_storage_write_sectors(' || true)
+    NPERSIST=$(printf '%s\n' "${MCODE}" | grep -c 'am_disk_io_persist(' || true)
+    if [ "${NWB_ALL}" -eq 0 ] && [ "${NWS_ALL}" -eq 1 ] && [ "${NWS_CW}" -eq 1 ] && [ "${NPERSIST}" -eq 1 ]; then
+        echo "  [PASS] the card is written from exactly one place: am_storage_write_sectors inside ks_card_write, which the disk unit reaches only through am_disk_io_persist, called once, in ks_persist (R0482, ADR-0068 A2); the whole-image write-back is unreached"
     else
-        echo "  [FAIL] am_storage_writeback appears ${NWB_ALL} time(s) in main.c (want 0); am_storage_write_sectors ${NWS_ALL} time(s), ${NWS_WT} of them in ks_write_through (want 1 and 1)"
+        echo "  [FAIL] am_storage_writeback appears ${NWB_ALL} time(s) in main.c (want 0); am_storage_write_sectors ${NWS_ALL} time(s), ${NWS_CW} of them in ks_card_write (want 1 and 1); am_disk_io_persist ${NPERSIST} time(s) (want 1)"
         FAIL=1
     fi
     NWIN=$(printf '%s\n' "${MCODE}" | grep -cE '#[[:space:]]*define[[:space:]]+AM_KS_WRITEBACK_FIRST_SECONDS[[:space:]]+65u' || true)

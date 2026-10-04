@@ -92,6 +92,8 @@ typedef struct {
     am_machine_t      m;
     am_disk_medium_t  medium;      /* the diskette at power-on, if any      */
     am_disk_medium_t  medium2;     /* a diskette inserted by the script     */
+    am_disk_medium_t *inserted;    /* R0525 (ADR-0068 A2.D7, R-0069-M2): the buffer the machine holds -
+                                    * NULL, &medium or &medium2; a script insert loads ONLY into the other */
     am_kbd_model_t    kbd;
     am_pointing_model_t ptr;
     uint64_t frame_hash;           /* running over the current field        */
@@ -251,20 +253,25 @@ static int apply_event(rx_state_t *s, const rx_event_t *ev, FILE *log)
     case RX_EV_KEY_RESET:  am_kbd_post_reset(&s->kbd); return 0;
     case RX_EV_KEY_STATUS: return am_kbd_post_event(&s->kbd, (am_kbd_event_t){ AM_KBD_EV_STATUS, (uint8_t)ev->arg }) ? 0 : -1;
     case RX_EV_PAD_STATUS: return am_pointing_post(&s->ptr, (am_pointing_event_t){ AM_PTR_EV_DEV_STATUS, (uint8_t)ev->arg }) ? 0 : -1;
-    case RX_EV_DISK_EJECT: return am_machine_disk_eject(&s->m) == AM_OK ? 0 : -1;
+    case RX_EV_DISK_EJECT: if (am_machine_disk_eject(&s->m) != AM_OK) return -1; s->inserted = NULL; return 0;
     case RX_EV_DISK_INSERT: {
         size_t got; char sha[65];
-        if (load_file(ev->path, s->medium2.bytes, sizeof s->medium2.bytes, &got, sha) != 0 || got != AM_DISK_MEDIUM_BYTES) { if (log) fprintf(log, "disk insert: cannot read %s\n", ev->path); return -1; }
-        (void)am_machine_disk_eject(&s->m);
+        /* R0525 (ADR-0068 A2.D7; R-0069-M2): the load goes ONLY into the buffer the machine does not hold - ADR-0061 D6's
+         * exclusive-writer rule, "a driver may write a medium buffer only while no drive holds a pointer to it" - so a
+         * refused read (a short file) changes nothing the machine sees, and the eject's run decode lands in the
+         * outgoing buffer, never in the freshly loaded one. Then eject, then insert the spare. */
+        am_disk_medium_t *spare = (s->inserted == &s->medium2) ? &s->medium : &s->medium2;
+        if (load_file(ev->path, spare->bytes, sizeof spare->bytes, &got, sha) != 0 || got != AM_DISK_MEDIUM_BYTES) { if (log) fprintf(log, "disk insert: cannot read %s\n", ev->path); return -1; }
+        (void)am_machine_disk_eject(&s->m); s->inserted = NULL;
 #ifdef RX_NEW_MACHINE
         /* R0521 (ADR-0069 D8): the log line after the insert, with the medium's
          * identity; a REFUSED insert's line carries none */
-        { int r = am_machine_disk_insert(&s->m, &s->medium2) == AM_OK ? 0 : -1;
+        { int r = am_machine_disk_insert(&s->m, spare) == AM_OK ? 0 : -1; if (r == 0) s->inserted = spare;
           if (log) { if (r == 0) fprintf(log, "disk insert %s sha256=%s medium_id=%016llx\n", ev->path, sha, (unsigned long long)am_machine_medium_id(&s->m)); else fprintf(log, "disk insert %s sha256=%s REFUSED\n", ev->path, sha); }
           return r; }
 #else
         if (log) fprintf(log, "disk insert %s sha256=%s\n", ev->path, sha);
-        return am_machine_disk_insert(&s->m, &s->medium2) == AM_OK ? 0 : -1;
+        { int r = am_machine_disk_insert(&s->m, spare) == AM_OK ? 0 : -1; if (r == 0) s->inserted = spare; return r; }
 #endif
         }
     }
@@ -410,7 +417,7 @@ int rx_run(const rx_options_t *opt, FILE *out, FILE *log)
 #define RX_DETACH() ((void)0)
 #endif
     if (am_machine_reset(&s->m) != AM_OK) { RX_DETACH(); return 3; }
-    if (opt->adf_path) { if (load_file(opt->adf_path, s->medium.bytes, sizeof s->medium.bytes, &adf_len, adf_sha) != 0 || adf_len != AM_DISK_MEDIUM_BYTES) { if (log) fprintf(log, "adf: cannot read %s\n", opt->adf_path); RX_DETACH(); return 2; } if (am_machine_disk_insert(&s->m, &s->medium) != AM_OK) { RX_DETACH(); return 3; } }
+    if (opt->adf_path) { if (load_file(opt->adf_path, s->medium.bytes, sizeof s->medium.bytes, &adf_len, adf_sha) != 0 || adf_len != AM_DISK_MEDIUM_BYTES) { if (log) fprintf(log, "adf: cannot read %s\n", opt->adf_path); RX_DETACH(); return 2; } if (am_machine_disk_insert(&s->m, &s->medium) != AM_OK) { RX_DETACH(); return 3; } s->inserted = &s->medium; }
 
     am_kbd_model_init(&s->kbd); am_kbd_bind(&s->kbd, &s->m.chipset.cia_a);
     am_pointing_model_init(&s->ptr); am_pointing_bind(&s->ptr, &s->m.chipset, AM_PTR_PORT, AM_SW_PORT);

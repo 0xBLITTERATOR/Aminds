@@ -509,6 +509,10 @@ add_executable(aminds_rpi4_boot
     # R0520 (ADR-0068 D3, D4): the input port - the queue the bridge's sinks
     # push into and the boundary that enters the keyboard and pointing models
     ${AMINDS_ROOT}/src/hal/am_input_port.c
+    # R0525 (ADR-0068 Amendment A2): disk-image I/O - the host half (the card,
+    # from the published mirror) and the machine half (the disk change and the
+    # publication), one HAL unit
+    ${AMINDS_ROOT}/src/hal/am_disk_io.c
     ${AMINDS_ROOT}/src/machine/am_bus.c
     ${AMINDS_ROOT}/src/machine/am_chipset.c
     ${AMINDS_ROOT}/src/machine/am_cia.c
