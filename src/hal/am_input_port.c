@@ -149,14 +149,43 @@ bool am_input_port_push_pointing(am_input_port_t *port, am_pointing_event_t ev)
     return true;
 }
 
+/* R0522 (ADR-0070 D3): one record per entry-point call, right after it, with
+ * its result (0 true or void, 1 false). The kind codes are the exporter's
+ * (am_input_record.h); a model call outside D3's domain is AM_INREC_OTHER. */
+static void port_record(am_input_port_t *port, uint32_t kind, uint32_t a, uint32_t b, int ok)
+{
+    am_input_record_t r;
+
+    if (port->record != NULL) {
+        r.kind = kind;
+        r.a = a;
+        r.b = b;
+        r.result = ok ? 0u : 1u;
+        port->record(port->record_ctx, &r);
+    }
+}
+
 /* A key event through the model, then the observer (the guest first, R0479). */
 static void port_key(am_input_port_t *port, am_kbd_event_t ev)
 {
     if (port->kbd != NULL) {
-        (void)am_kbd_post_event(port->kbd, ev);
+        bool ok = am_kbd_post_event(port->kbd, ev);
+        port_record(port, ev.kind == AM_KBD_EV_MAKE ? AM_INREC_KEY_MAKE
+                        : ev.kind == AM_KBD_EV_BREAK ? AM_INREC_KEY_BREAK
+                        : ev.kind == AM_KBD_EV_STATUS ? AM_INREC_KEY_STATUS : AM_INREC_OTHER,
+                    ev.code, 0u, ok);
     }
     if (port->observer != NULL) {
         port->observer(port->observer_ctx, ev);
+    }
+}
+
+/* The keyboard's RESET entry point (void: recorded with result 0). */
+static void port_reset(am_input_port_t *port)
+{
+    if (port->kbd != NULL) {
+        am_kbd_post_reset(port->kbd);
+        port_record(port, AM_INREC_KEY_RESET, 0u, 0u, 1);
     }
 }
 
@@ -165,9 +194,16 @@ static void port_pointing(am_input_port_t *port, am_pointing_ev_kind_t kind, uin
     am_pointing_event_t ev;
 
     if (port->ptr != NULL) {
+        bool ok;
         ev.kind = kind;
         ev.arg = arg;
-        (void)am_pointing_post(port->ptr, ev);
+        ok = am_pointing_post(port->ptr, ev);
+        port_record(port, kind == AM_PTR_EV_DX ? AM_INREC_MOUSE_DX
+                        : kind == AM_PTR_EV_DY ? AM_INREC_MOUSE_DY
+                        : kind == AM_PTR_EV_BTN ? AM_INREC_MOUSE_BTN
+                        : kind == AM_PTR_EV_SW ? AM_INREC_JOY
+                        : kind == AM_PTR_EV_DEV_STATUS ? AM_INREC_PAD_STATUS : AM_INREC_OTHER,
+                    (uint32_t)kind, arg, ok);
     }
 }
 
@@ -204,9 +240,7 @@ am_status_t am_input_port_boundary(am_input_port_t *port, am_machine_t *machine,
             port_key(port, e.u.key);
             break;
         case AM_INPUT_EV_RESET:
-            if (port->kbd != NULL) {
-                am_kbd_post_reset(port->kbd);
-            }
+            port_reset(port);
             break;
         case AM_INPUT_EV_POINTING:
             port_pointing(port, e.u.ptr.kind, e.u.ptr.arg);
@@ -241,9 +275,7 @@ am_status_t am_input_port_boundary(am_input_port_t *port, am_machine_t *machine,
         }
         if (port->reset_pending) {
             port->reset_pending = 0u;
-            if (port->kbd != NULL) {
-                am_kbd_post_reset(port->kbd);
-            }
+            port_reset(port);
         }
     }
 

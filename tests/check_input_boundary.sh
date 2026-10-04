@@ -31,14 +31,22 @@
 #       early return after the attach detaches first (D6);
 #   (6) the port's on_machine_reset callback and the observer, as the board
 #       installs them, call no am_machine_step, am_machine_line* or model
-#       entry point - themselves or one call deep (D3);
+#       entry point - themselves or one call deep (D3); [R0522, ADR-0070 D3
+#       amending ADR-0068 D3 and this check: the hash image's record sink
+#       (kbd_input.c, `g_port.record = ...`) is held to the same list and, the
+#       sink alone, to no push to the port either (a push from it inside the
+#       recovery would change `down` mid-loop); its one-call-deep reach includes
+#       the shared record unit, src/hal/am_input_record.c]
 #   (7) the Kickstart loop returns 2 on guest_request_halt(), checked after
 #       the callbacks, and ks_field requests it when the port's /KBRST reset
 #       fails (D3, Decision 1(b)).
 #
 # COMMENT-BLIND: every check reads comment-stripped text; a stripper that
 # produces nothing fails the check (R0387's rule). Mutation-tested at R0520's
-# Gate 3 (releases/R0520_HAL_Models_Barrier/docs/gate3_implementation_notes.md).
+# Gate 3 (releases/R0520_HAL_Models_Barrier/docs/gate3_implementation_notes.md);
+# check (6)'s R0522 amendment at R0522's Gate 3
+# (releases/R0522_Board_Hash/docs/gate3_implementation_notes.md). Source-level:
+# it reads both branches of AMINDS_BOARD_HASH (#if is not evaluated).
 set -u
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 PORT="${ROOT}/src/hal/am_input_port.c"
@@ -205,27 +213,31 @@ fi
 # --- (6) the callbacks call nothing forbidden ------------------------------
 cb_reset=$(printf '%s\n' "${MC}" | grep -oE 'kbd_input_port\(\)->on_machine_reset = [a-zA-Z_][a-zA-Z0-9_]*;' | sed -E 's/.*= ([a-zA-Z_0-9]+);/\1/' | sort -u)
 cb_obs=$(printf '%s\n' "${DC}" | grep -oE 'g_port\.observer = [a-zA-Z_][a-zA-Z0-9_]*;' | sed -E 's/.*= ([a-zA-Z_0-9]+);/\1/' | sort -u)
-ALLC=$(for f in "${ROOT}"/src/hal/rpi4/*.c; do strip "$f"; done)
-check_cb() {   # text-of-file name -> prints the offending calls, or nothing
-    local b called c sub
+cb_rec=$(printf '%s\n' "${DC}" | grep -oE 'g_port\.record = [a-zA-Z_][a-zA-Z0-9_]*;' | sed -E 's/.*= ([a-zA-Z_0-9]+);/\1/' | sort -u)   # R0522
+ALLC=$(for f in "${ROOT}"/src/hal/rpi4/*.c "${ROOT}/src/hal/am_input_record.c"; do strip "$f"; done)
+check_cb() {   # text-of-file name [pattern] -> prints the offending calls, or nothing
+    local b called c sub pat="${3:-${FORBID}}"
     b=$(fbody "$1" "^static void $2\\(")
     [ -z "$b" ] && { echo "missing:$2"; return; }
-    printf '%s\n' "$b" | grep -oE "${FORBID}" | sed "s/^/$2:/"
+    printf '%s\n' "$b" | grep -oE "${pat}" | sed "s/^/$2:/"
     called=$(printf '%s\n' "$b" | sed '1d' | grep -oE '[a-zA-Z_][a-zA-Z0-9_]*[[:space:]]*\(' | sed -E 's/[[:space:]]*\($//' | grep -vxE 'if|while|for|switch|return|sizeof' | sort -u)
     for c in $called; do
         sub=$(printf '%s\n' "${ALLC}" | awk -v re="^[a-zA-Z_].*[^a-zA-Z0-9_]${c}\\\\(" '$0 ~ re && $0 !~ /;[[:space:]]*$/ {on=1} on {print} on && /^}/ {on=0}')
-        printf '%s\n' "$sub" | grep -oE "${FORBID}" | sed "s/^/$2->$c:/"
+        printf '%s\n' "$sub" | grep -oE "${pat}" | sed "s/^/$2->$c:/"
     done
 }
+# R0522 (ADR-0070 D3): the record sink's list - check (6)'s, plus the port's pushes
+FORBID_REC='(^|[^a-zA-Z_])(am_machine_step|am_machine_line[a-z_]*|am_kbd_post_event|am_kbd_post_reset|am_kbd_model_tick|am_kbd_model_reset|am_pointing_post|am_pointing_model_field|am_input_port_push_[a-z]+)\('
 viol=""
-if [ -n "${cb_reset}" ] && [ -n "${cb_obs}" ]; then
+if [ -n "${cb_reset}" ] && [ -n "${cb_obs}" ] && [ -n "${cb_rec}" ]; then
     for n in ${cb_reset}; do viol="${viol}$(check_cb "${MC}" "$n")"; done
     for n in ${cb_obs}; do viol="${viol}$(check_cb "${DC}" "$n")"; done
+    for n in ${cb_rec}; do viol="${viol}$(check_cb "${DC}" "$n" "${FORBID_REC}")"; done
 fi
-if [ -n "${cb_reset}" ] && [ -n "${cb_obs}" ] && [ -z "${viol}" ]; then
-    pass "(6) the port's callbacks as the board installs them - on_machine_reset = ${cb_reset} (main.c), observer = ${cb_obs} (kbd_input.c) - call no am_machine_step, am_machine_line* or model entry point, themselves or one call deep"
+if [ -n "${cb_reset}" ] && [ -n "${cb_obs}" ] && [ -n "${cb_rec}" ] && [ -z "${viol}" ]; then
+    pass "(6) the port's callbacks as the board installs them - on_machine_reset = ${cb_reset} (main.c), observer = ${cb_obs} (kbd_input.c), record = ${cb_rec} (kbd_input.c, the hash image; R0522) - call no am_machine_step, am_machine_line* or model entry point, and the sink no push, themselves or one call deep"
 else
-    fail "(6) on_machine_reset='${cb_reset}' observer='${cb_obs}'; forbidden calls: ${viol:- none (a callback is not installed)}"
+    fail "(6) on_machine_reset='${cb_reset}' observer='${cb_obs}' record='${cb_rec}'; forbidden calls: ${viol:- none (a callback is not installed)}"
 fi
 
 # --- (7) the halt -------------------------------------------------------------

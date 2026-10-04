@@ -412,6 +412,29 @@ ${_ks_body}};
         "${AMINDS_KS_SHA256}); header generated - this is the Kickstart image")
 endif()
 
+# ------------------------------------------------------------------
+# R0522 (ADR-0070 D2, ratified 2026-10-04) - THE BOARD'S HASH IMAGE, a
+# diagnostic variant, OFF by default: the Kickstart loop attaches a line before
+# the reset, runs the barriers after every boundary callback and prints one
+# [BH] fold per field, the port's record sink prints the input as [BI] script
+# lines through a 512 KiB RAM buffer, [BK] marks a key the script cannot carry,
+# [BM] the power-on medium's identity, and the banner carries `board-hash=on`
+# and the build identity (generated AT BUILD TIME, tools/build_identity.cmake).
+# With the option OFF none of it is compiled - not the buffer, not the record
+# unit, not the attach - and the bench images behave as before (the input
+# port's NULL sink test is in every image: ADR-0070 D2's last item).
+# The hash image needs the Kickstart stage (the loop it hashes lives there).
+# ------------------------------------------------------------------
+option(AMINDS_BOARD_HASH
+    "R0522 (ADR-0070): the diagnostic image that hashes every barrier and records its input (needs AMINDS_KICKSTART_ROM)" OFF)
+if(AMINDS_BOARD_HASH)
+    if(NOT AMINDS_KICKSTART_ROM)
+        message(FATAL_ERROR "R0522: AMINDS_BOARD_HASH=ON needs AMINDS_KICKSTART_ROM - the hash image hashes the Kickstart loop")
+    endif()
+    add_compile_definitions(AMINDS_BOARD_HASH=1)
+endif()
+message(STATUS "R0522 board hash image: ${AMINDS_BOARD_HASH}")
+
 # R0374: the machine model, linked into kernel8.img for the first time.
 # src/machine is platform-independent by construction (ADR-0008), so it
 # is compiled here unmodified - this campaign's zero-diff requirement is
@@ -506,6 +529,23 @@ add_executable(aminds_rpi4_boot
     ${AMINDS_ROOT}/src/machine/am_memory.c
     ${AMINDS_ROOT}/src/machine/am_timing.c
 )
+
+if(AMINDS_BOARD_HASH)
+    # R0522 (ADR-0070 D2-D4): the buffer, and the shared record unit the host
+    # tools link too; the build identity, regenerated on every build
+    target_sources(aminds_rpi4_boot PRIVATE
+        board_hash.c
+        ${AMINDS_ROOT}/src/hal/am_input_record.c)
+    set(_r0522_id_dir ${CMAKE_CURRENT_BINARY_DIR}/generated/build_identity)
+    add_custom_target(aminds_build_identity
+        COMMAND ${CMAKE_COMMAND} -DAMINDS_SRC=${AMINDS_ROOT}
+                -DAMINDS_OUT=${_r0522_id_dir}/am_build_identity.h
+                -P ${AMINDS_ROOT}/tools/build_identity.cmake
+        BYPRODUCTS ${_r0522_id_dir}/am_build_identity.h
+        COMMENT "R0522: the build identity (commit, dirty flag)")
+    target_include_directories(aminds_rpi4_boot PRIVATE ${_r0522_id_dir})
+    add_dependencies(aminds_rpi4_boot aminds_build_identity)
+endif()
 
 # R0460 (ADR-0057 D2/D5, RATIFIED 2026-09-12): the PMU measurement
 # instrument SHIPS, in every image. The image's own layout is what the

@@ -134,6 +134,27 @@ int guest_run_kickstart(am_machine_t *m,
  * Kickstart stage STOPPED" line and its halt.
  */
 void guest_request_halt(void);
+
+#ifdef AMINDS_BOARD_HASH
+/*
+ * R0522 (ADR-0070 D2, ratified 2026-10-04) - THE HASH IMAGE'S ACCESSORS
+ * (compiled only with AMINDS_BOARD_HASH=ON). The HAL code in main.c and
+ * kbd_input.c reads no am_bus_t field (Manifest Sec 14.2): guest.c captures
+ * the boundary's key at boundary entry - the line watch's field count
+ * (am_line_watch_t.fields, the documented copy of bus.fields_closed:
+ * ADR-0070's reading of Sec 14.2, Decision (b)) and timing.vpos - and owns
+ * the board's am_line_t.
+ *
+ *   guest_boundary_key  the key of the boundary being run (the record sink
+ *                       keys its [BI] line with it);
+ *   guest_line_terms    the line, for its driver terms: main.c writes
+ *                       model_hash (once per boundary, immediately after
+ *                       am_input_port_boundary returns), the record sink
+ *                       folds pub_digest/pub_count. Nothing else writes them.
+ */
+void       guest_boundary_key(uint64_t *field, uint16_t *line);
+am_line_t *guest_line_terms(void);
+#endif
 #endif
 
 #endif

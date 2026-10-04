@@ -37,6 +37,11 @@
 #include "uart0.h"
 #include "am_disk_select.h"
 #include "kbd_input.h"
+#ifdef AMINDS_BOARD_HASH
+#include "aminds/am_input_record.h"
+#include "guest.h"
+#include "board_hash.h"
+#endif
 
 static am_input_bridge_t     g_bridge;
 /* R0520 (ADR-0068 D3, D4): the queue the sinks push into and the boundary
@@ -114,6 +119,49 @@ void kbd_input_bind_pointing(am_pointing_model_t *model)
 {
     g_port.ptr = model;
 }
+
+#ifdef AMINDS_BOARD_HASH
+/*
+ * R0522 (ADR-0070 D3, D4, ratified 2026-10-04) - THE RECORD SINK, the hash
+ * image's only. The port calls it right after each call of its three event
+ * entry points (am_kbd_post_event, am_kbd_post_reset, am_pointing_post), at
+ * the pop loop and in the recovery, with the call's result - inside the
+ * port's boundary. So it does exactly two things and nothing that can wait,
+ * print or touch the machine:
+ *   - folds the record into the line's pub_digest/pub_count with the shared
+ *     unit's fold (ADR-0069 D5; R0521's rendering R2) - the only writer of
+ *     them on the board;
+ *   - appends the record's [BI] line, keyed with the boundary's key that
+ *     guest.c captured at entry, to the RAM buffer (bh_append never blocks;
+ *     it counts the field's bi_count and digest, and drops the line under
+ *     the reserve rule).
+ * It calls no am_machine_step, am_machine_line*, model entry point or push
+ * (ADR-0068 D3's list as ADR-0070 amends it; check_input_boundary.sh (6)).
+ */
+static void record_sink(void *ctx, const am_input_record_t *r)
+{
+    am_line_t *line = guest_line_terms();
+    uint64_t field;
+    uint16_t at;
+    char buf[AM_INREC_LINE_MAX];
+
+    (void)ctx;
+    line->pub_digest = am_inrec_fold(line->pub_digest, r);
+    line->pub_count++;
+    guest_boundary_key(&field, &at);
+    if (am_inrec_format(buf, sizeof buf, field, at, r) > 0) {
+        bh_append(buf);
+    }
+}
+
+/* R0522: install the record sink. After kbd_input_init, which clears the
+ * port's callbacks. */
+void kbd_input_bind_record(void)
+{
+    g_port.record = record_sink;
+    g_port.record_ctx = (void *)0;
+}
+#endif
 
 /* Drain whatever the RP2040 has sent since the last call into the
  * decoder. Non-blocking: returns when the RX FIFO is empty. Call once

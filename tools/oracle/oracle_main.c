@@ -3,6 +3,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include "aminds/am_input_record.h"   /* R0522 (ADR-0070 D6): the [BH] fold and FNV-1a */
 /* ---- R0521 (ADR-0069 D8): AMBAR1 / AMBAR2 ------------------------------ */
 typedef struct { FILE *f; int v2; uint32_t version, groups, rsize, flags; } ob_file_t;
 static uint64_t ob_le(const unsigned char *b, unsigned n) { uint64_t v = 0; unsigned k; for (k = n; k > 0; k--) v = (v << 8) | b[k - 1]; return v; }
@@ -74,9 +75,53 @@ done:
     if (a.f) fclose(a.f);
     return rc;
 }
+/* R0522 (ADR-0070 D4, D6): --fold-fields IN - the board's [BH] partition of a
+ * barrier stream: a field is a maximal run of consecutive barriers whose
+ * record stamp has the same frame; one line per partition, "<index> <frame>
+ * <first serial> <barriers> <fold>", the fold the shared unit's
+ * am_inrec_bh_fold over the barrier hashes from the offset basis. Every
+ * partition is printed, the last one too, which the stream may have cut: a
+ * reader counting complete partitions counts all but the last. */
+static int ob_fold_fields(const char *in)
+{
+    ob_file_t a; unsigned char r[88]; unsigned long long idx = 0, n = 0, bars = 0; uint32_t pfr = 0; uint64_t first = 0, fold = 0; int open = 0, rc = 2;
+    if (ob_open(&a, in) != 0) goto done;
+    for (;;) { size_t na = fread(r, 1, a.rsize, a.f); uint32_t fr; uint64_t li, h;
+        if (na == 0) break;
+        if (na != a.rsize) { fprintf(stderr, "oracle barriers: %s: a truncated record after %llu\n", in, n); goto done; }
+        if (a.v2) { fr = (uint32_t)ob_le(r, 4); li = ob_le(r + 8, 8); h = ob_le(r + 16, 8); }
+        else { memcpy(&fr, r, 4); memcpy(&li, r + 8, 8); memcpy(&h, r + 16, 8); }   /* AMBAR1: native order */
+        if (open && fr != pfr) { printf("%llu %u %llu %llu %016llx\n", idx++, (unsigned)pfr, (unsigned long long)first, bars, (unsigned long long)fold); open = 0; }
+        if (!open) { open = 1; pfr = fr; first = li; bars = 0; fold = AM_INREC_FNV_INIT; }
+        fold = am_inrec_bh_fold(fold, h); bars++; n++; }
+    if (open) printf("%llu %u %llu %llu %016llx\n", idx, (unsigned)pfr, (unsigned long long)first, bars, (unsigned long long)fold);
+    rc = 0;
+done:
+    if (a.f) fclose(a.f);
+    return rc;
+}
+
+/* R0522 (ADR-0070 D6): fnv FILE... - each file's FNV-1a 64 as %016llx, one per
+ * line in argument order (the medium identity's function: am_drive_insert's
+ * medium_id over an ADF's 901,120 bytes). */
+static int o_fnv(int argc, char **argv)
+{
+    int i;
+    if (argc < 3) { fprintf(stderr, "usage: oracle fnv FILE [FILE...]\n"); return 2; }
+    for (i = 2; i < argc; i++) {
+        FILE *f = fopen(argv[i], "rb"); unsigned char b[65536]; size_t k; uint64_t h = AM_INREC_FNV_INIT;
+        if (!f) { fprintf(stderr, "oracle fnv: cannot open %s\n", argv[i]); return 2; }
+        while ((k = fread(b, 1, sizeof b, f)) > 0) h = am_inrec_fnv(h, b, k);
+        if (ferror(f)) { fclose(f); fprintf(stderr, "oracle fnv: cannot read %s\n", argv[i]); return 2; }
+        fclose(f);
+        printf("%016llx\n", (unsigned long long)h);
+    }
+    return 0;
+}
 
 int main(int argc, char **argv) {
     const char *ref = NULL, *neu = NULL, *ev = NULL; int32_t drift = 0; uint32_t fields = 0xFFFFFFFFu; int i; ao_frames_report_t rep;
+    if (argc >= 2 && !strcmp(argv[1], "fnv")) return o_fnv(argc, argv);   /* R0522 (ADR-0070 D6) */
     if (argc >= 2 && !strcmp(argv[1], "barriers")) {
         /* R0517 (ADR-0063 D5): two barrier streams, identical at every barrier or
          * the first difference named. Exit 0 = identical, 1 = differ, 2 = usage/IO.
@@ -85,12 +130,14 @@ int main(int argc, char **argv) {
          * record size differ; with groups on both sides the first differing
          * group is named. --project-group0 IN OUT writes an AMBAR1-format stream
          * whose hash column is group 0 (ADR-0069 D10's continuity check). */
-        const char *ap = NULL, *bp = NULL, *pin = NULL, *pout = NULL;
+        const char *ap = NULL, *bp = NULL, *pin = NULL, *pout = NULL, *ff = NULL;
         for (i = 2; i < argc; i++) { const char *a = argv[i]; const char *v = (i + 1 < argc) ? argv[i + 1] : NULL;
             if (!strcmp(a, "--project-group0") && v && i + 2 < argc) { pin = v; pout = argv[i + 2]; i += 2; continue; }
+            if (!strcmp(a, "--fold-fields") && v) { ff = v; i++; continue; }   /* R0522 (ADR-0070 D6) */
             if (!strcmp(a, "--a") && v) ap = v; else if (!strcmp(a, "--b") && v) bp = v; else { fprintf(stderr, "oracle barriers: bad argument %s\n", a); return 2; } i++; }
+        if (ff) { if (ap || bp || pin) { fprintf(stderr, "oracle barriers: --fold-fields takes no other argument\n"); return 2; } return ob_fold_fields(ff); }
         if (pin) { if (ap || bp) { fprintf(stderr, "oracle barriers: --project-group0 takes no --a/--b\n"); return 2; } return ob_project(pin, pout); }
-        if (!ap || !bp) { fprintf(stderr, "usage: oracle barriers --a FILE --b FILE   (AMBAR1 or AMBAR2)\n       oracle barriers --project-group0 AMBAR2_WITH_GROUPS AMBAR1_OUT\n"); return 2; }
+        if (!ap || !bp) { fprintf(stderr, "usage: oracle barriers --a FILE --b FILE   (AMBAR1 or AMBAR2)\n       oracle barriers --project-group0 AMBAR2_WITH_GROUPS AMBAR1_OUT\n       oracle barriers --fold-fields AMBAR_FILE\n       oracle fnv FILE [FILE...]\n"); return 2; }
         return ob_compare(ap, bp);
     }
     if (argc >= 2 && !strcmp(argv[1], "progress")) {

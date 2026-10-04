@@ -2,11 +2,17 @@
 #include "refexport.h"
 #include <stdlib.h>
 #include <string.h>
+/* R0522 (ADR-0070 D6): the build identity - the commit and a dirty flag,
+ * generated AT BUILD TIME by tools/build_identity.cmake (a custom target run
+ * on every build), printed by --version and compared by tools/board_compare.sh
+ * with the identity the board's hash image prints in its banner. */
+#include "am_build_identity.h"
 static void usage(void) {
-    fprintf(stderr, "usage: refexport --rom ROM [--adf ADF] --fields N [--title T] [--script S] [--stages F] [--barriers F [--barrier-groups] (new machine only)]\n"
+    fprintf(stderr, "usage: refexport --version\n       refexport --rom ROM [--adf ADF] --fields N [--title T] [--script S] [--stages F] [--barriers F [--barrier-groups] (new machine only)]\n"
                     "                 [--frames DIR --every N] [--audio FILE] [--commit HASH] [--out MANIFEST] [--profile FILE] [--rows FILE]\n"); }
 int main(int argc, char **argv) {
     rx_options_t o; FILE *out = stdout; int i; const char *outp = NULL; memset(&o, 0, sizeof o);
+    for (i = 1; i < argc; i++) if (!strcmp(argv[i], "--version")) { printf("refexport id=%s\n", AM_BUILD_ID); return 0; }   /* R0522 */
     for (i = 1; i < argc; i++) {
         const char *a = argv[i]; const char *v = (i + 1 < argc) ? argv[i + 1] : NULL;
         if (!strcmp(a, "--barrier-groups")) { o.barrier_groups = 1; continue; }   /* R0521: a flag, no value */

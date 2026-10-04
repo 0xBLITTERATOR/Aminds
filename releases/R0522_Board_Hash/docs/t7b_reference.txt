@@ -1,0 +1,33 @@
+R0522 T7(b) - ADR-0070 D9: the frozen R0521 exporter's AMBAR2 sha256 for a
+fixed eleven-kind script, recorded BEFORE the publication fold moved into the
+shared record unit (src/hal/am_input_record.c). After the move the file must
+be byte-identical (test_board_hash T7(b) re-runs it).
+
+recorded        2026-10-04, R0522 Gate 3, before any source change
+tree            a0dcd1a0574cb4a485cce833691d7818d3177b38 (clean)
+exporter        build-r0522/refexport_new (Release), built from that tree
+script          releases/R0522_Board_Hash/tests/host/t7b_script.txt
+                sha256 e266acb9a1bb45dd83c63fa78e858c4fc02696aa52f18323a0727e2624a83c32
+                kinds: key make, key break, key reset, key status, mouse dx,
+                mouse dy, mouse btn, joy sw, pad status, disk eject, disk insert
+                (11 of 11); 4 + 1 REFUSED results (type-ahead full; a BREAK
+                of a refused make)
+inputs (read in place, never copied)
+  --rom   /home/francesco/Amiga_ROM/Kickstart_v1.3_Rev_34.005_A500.rom
+  --adf   "/home/francesco/Amiga_Floppy/State of the Art (Spaceballs).adf"
+  insert  /home/francesco/Amiga_Floppy/Wb13_1.adf (the exporter's own log:
+          medium_id=6f70cef5124ae25b)
+command  refexport_new --rom ROM --adf ADF --fields 60 --script SCRIPT
+                       --barriers OUT.ambar --barrier-groups --out OUT.manifest
+
+AMBAR2 (88-byte records, groups)   1,647,392 bytes, 18,720 barriers
+  sha256 3797d441e27a5c7fbcc78cc15d8c090180f5a8926017a91a488cafa43d8e3e85
+manifest (new build)
+  sha256 ef63c0d64f8599bb10dee375ed24fdceaca54c0b0071d3cdad2f1cc167aa99ab
+  29 E lines, END fields 60 total 1e98b09b21d186f3
+
+Also recorded, for D5's parser change in the Reference build (Decision (e)):
+the Reference exporter (build-r0522/refexport) on the same script and inputs,
+without --barriers:
+manifest (Reference build)
+  sha256 d89a7ae5a122ebc53ebca5ee395723552129e7c0e78f0dc1f22d565a04779507

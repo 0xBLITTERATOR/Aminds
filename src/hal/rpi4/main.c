@@ -41,6 +41,13 @@
  * header (Gate 3 finding, recorded in the release document) and this is its
  * first consumer. */
 #include "kbd_input.h"
+#ifdef AMINDS_BOARD_HASH
+/* R0522 (ADR-0070 D2, D4): the hash image's buffer, its build identity
+ * (generated at build time) and the shared record unit's [BM] formatter */
+#include "board_hash.h"
+#include "am_build_identity.h"
+#include "aminds/am_input_record.h"
+#endif
 
 #include <stdint.h>
 #include <stddef.h>
@@ -1810,7 +1817,29 @@ static void ks_storage_load(am_machine_t *m)
     /* R0479: so the FIRST gesture moves on from what is actually in the
      * drive, not from the top of the list. */
     (void)am_disk_select_set_current(kbd_input_disk_select(), AM_KS_DISK_IMAGE);
+#ifdef AMINDS_BOARD_HASH
+    {
+        /*
+         * R0522 (ADR-0070 D4; ADR-0069's delegated measurement): THE POWER-ON
+         * MEDIUM'S IDENTITY AND WHAT IT COST. medium_id is FNV-1a 64 over the
+         * 901,120 bytes, computed by the insert (ADR-0069 D4); insert_us is
+         * the insert's wall time on the Pi. Printed directly, before the
+         * loop: the tool compares it with `oracle fnv` of the ADF it replays.
+         */
+        char bm[AM_INREC_LINE_MAX];
+        uint64_t t_ins = ks_now_us(NULL);
+
+        st = am_machine_disk_insert(m, &g_disk_medium);
+        t_ins = ks_now_us(NULL) - t_ins;
+        if (st == AM_OK && am_inrec_bm_format(bm, sizeof bm, am_machine_medium_id(m),
+                                              (uint32_t)t_ins) > 0) {
+            uart0_puts(bm);
+            uart0_puts("\n");
+        }
+    }
+#else
     st = am_machine_disk_insert(m, &g_disk_medium);
+#endif
     if (st == AM_OK) {
         ks_write_through_arm();
     }
@@ -1939,6 +1968,14 @@ static void ks_on_start(void *ctx)
      * and before am_kbd_model_reset, the place ks_field called gov_prime. */
     kbd_input_port()->on_machine_reset = ks_kbrst_prime;
     kbd_input_port()->reset_ctx = NULL;
+#ifdef AMINDS_BOARD_HASH
+    /* R0522 (ADR-0070 D3, D4): the port's record sink, after kbd_input_init
+     * (which clears the port's callbacks); the buffer's hooks - the wait
+     * hook every core wait runs (ADR-0056 D7), the governor's re-anchor
+     * after a wait of a field or more (ADR-0059 A3.2(4)), the clock. */
+    kbd_input_bind_record();
+    bh_set_hooks(hal_wait_cb, &g_audio, gov_prime, ks_now_us, (uint64_t)AM_KS_FIELD_US);
+#endif
 }
 
 /*
@@ -2083,6 +2120,24 @@ static void ks_on_status(void *ctx, uint64_t seconds)
     put_dec((uint64_t)uart0_tx_stalls());
     uart0_puts(" tx_max_fill=");
     put_dec((uint64_t)uart0_tx_max_fill());
+#ifdef AMINDS_BOARD_HASH
+    {
+        /* R0522 (ADR-0070 D4, R-0070-TX): the buffer's waits, the longest in
+         * microseconds, and the lines it lost - above 0 in a compared window
+         * is R-0070-TX's trigger */
+        uint32_t bw;
+        uint64_t bm;
+        uint32_t bd;
+
+        bh_counters(&bw, &bm, &bd);
+        uart0_puts(" bh_waits=");
+        put_dec((uint64_t)bw);
+        uart0_puts(" bh_max=");
+        put_dec(bm);
+        uart0_puts(" bh_drops=");
+        put_dec((uint64_t)bd);
+    }
+#endif
     if (am_fb_rpi4_query_health(&temp_mC, &thr)) {
         uart0_puts(" throttled=0x");
         put_hex32(thr);
@@ -2215,6 +2270,13 @@ static void ks_drain(void *ctx)
     audio_drain_cb(ctx);    /* unchanged, FIRST, in full */
     vs_poll();              /* R0510-B: the deferred flip at the display's vblank, ~28,000 polls/s */
     kbd_input_poll();       /* R0474 */
+#ifdef AMINDS_BOARD_HASH
+    /* R0522 (ADR-0070 D4): the hash image's buffer - whole lines into the
+     * transmit ring while each fits, then the wait while the fill exceeds
+     * capacity minus W (the only place it waits: outside any boundary) */
+    bh_drain();
+    bh_wait();
+#endif
     /* R0483: the console's transmit ring leaves for the wire from here, at
      * the same ~28,000 calls/s, so a printed line no longer stops the
      * machine for its length on the wire. Last, after the audio producer and
@@ -2375,6 +2437,7 @@ static void ks_write_through(void)
  * then the card's file is LEFT UNTOUCHED - which matters because these are
  * Francesco's original images.
  */
+#ifndef AMINDS_BOARD_HASH   /* R0522 (ADR-0070 D1): the hash image refuses the swap */
 static void ks_disk_swap(am_machine_t *m, const char *name)
 {
     am_status_t st;
@@ -2450,6 +2513,7 @@ static void ks_disk_swap(am_machine_t *m, const char *name)
      * R0475's Gate 4 found on the reset path. */
     gov_prime();
 }
+#endif /* !AMINDS_BOARD_HASH */
 
 /*
  * R0520 (ADR-0068 D5) - THE LINE BOUNDARY that does not close a field: the
@@ -2462,6 +2526,12 @@ static void ks_boundary(void *ctx)
 {
     (void)ctx;
     (void)am_input_port_boundary(kbd_input_port(), &g_machine, 0, 0u);
+#ifdef AMINDS_BOARD_HASH
+    /* R0522 (ADR-0070 D2): the models' state, immediately after the port's
+     * boundary - the only write of model_hash; guest.c's barriers follow */
+    guest_line_terms()->model_hash =
+        am_pointing_model_hash(&g_pointing_model, am_kbd_model_hash(&g_kbd_model, AM_LINE_FNV_INIT));
+#endif
 }
 
 static void ks_field(void *ctx)
@@ -2503,6 +2573,13 @@ static void ks_field(void *ctx)
      * reach the card before the halt.
      */
     st = am_input_port_boundary(kbd_input_port(), &g_machine, 1, AM_KS_FIELD_US);
+#ifdef AMINDS_BOARD_HASH
+    /* R0522 (ADR-0070 D2): the models' state, immediately after the port's
+     * boundary (after /KBRST, before any print or model call) - the only
+     * write of model_hash; guest.c's barriers follow this callback */
+    guest_line_terms()->model_hash =
+        am_pointing_model_hash(&g_pointing_model, am_kbd_model_hash(&g_kbd_model, AM_LINE_FNV_INIT));
+#endif
     if (st != AM_OK) {
         uart0_puts("[R0520 KS] [FAIL] /KBRST am_machine_reset -> status ");
         put_dec((uint64_t)(unsigned)st);
@@ -2521,7 +2598,16 @@ static void ks_field(void *ctx)
         const char *want = NULL;
 
         if (am_disk_select_take(kbd_input_disk_select(), &want) != 0) {
+#ifdef AMINDS_BOARD_HASH
+            /* R0522 (ADR-0070 D1): the first comparison has no disk swap - the
+             * power-on diskette is the only medium (R-0070-SWAP); the gesture
+             * is refused, outside the port's boundary, and says so */
+            uart0_puts("[R0522] disk change NOT taken - the hash image keeps the power-on diskette (ADR-0070 D1): ");
+            uart0_puts(want);
+            uart0_puts("\n");
+#else
             ks_disk_swap(&g_machine, want);
+#endif
         }
     }
 
@@ -2682,6 +2768,13 @@ void kernel_main(uint64_t entry_exception_level)
     uart0_puts(AMINDS_IMAGE_NAME);
     uart0_puts(" [");
     uart0_puts(AMINDS_IMAGE_CONFIG);
+#ifdef AMINDS_BOARD_HASH
+    /* R0522 (ADR-0070 D2): the hash image says so, with its build identity
+     * (the commit and a dirty flag, generated at build time); the comparison
+     * tool checks it against `refexport_new --version` and refuses a
+     * mismatch or a dirty build */
+    uart0_puts(" board-hash=on id=" AM_BUILD_ID);
+#endif
     uart0_puts("] ===\n");
     uart0_puts("=== Aminds R0374 - Target Configuration ===\n");
 

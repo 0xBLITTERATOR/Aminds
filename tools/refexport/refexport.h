@@ -38,7 +38,8 @@ typedef struct {
     char            path[256];  /* RX_EV_DISK_INSERT                        */
 } rx_event_t;
 
-#define RX_MAX_EVENTS 4096
+/* R0522 (ADR-0070 D5): RX_MAX_EVENTS (4096) is gone - the script list grows
+ * as needed in both builds. */
 #define RX_MAX_STAGES 64
 
 typedef struct {

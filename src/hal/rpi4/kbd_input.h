@@ -89,4 +89,11 @@ am_disk_select_t *kbd_input_disk_select(void);
  */
 am_input_port_t *kbd_input_port(void);
 
+#ifdef AMINDS_BOARD_HASH
+/* R0522 (ADR-0070 D3): the hash image installs the port's record sink (the
+ * fold into the line's publications and the [BI] line); call after
+ * kbd_input_init, which clears the port's callbacks. */
+void kbd_input_bind_record(void);
+#endif
+
 #endif /* AMINDS_RPI4_KBD_INPUT_H */

@@ -2119,11 +2119,25 @@ target_include_directories(aminds_reference PUBLIC reference/include)
 target_compile_options(aminds_reference PRIVATE $<TARGET_PROPERTY:aminds_machine,COMPILE_OPTIONS>)
 target_compile_definitions(aminds_reference PRIVATE $<TARGET_PROPERTY:aminds_machine,COMPILE_DEFINITIONS>)
 
+# R0522 (ADR-0070 D2, D6): THE BUILD IDENTITY - the commit and a dirty flag,
+# generated AT BUILD TIME (this target runs on every build; the header is
+# rewritten only when it changes), for `refexport --version` in every exporter
+# build; the board's hash image generates its own the same way.
+set(AMINDS_BUILD_IDENTITY_DIR ${CMAKE_BINARY_DIR}/generated/build_identity)
+add_custom_target(aminds_build_identity ALL
+    COMMAND ${CMAKE_COMMAND} -DAMINDS_SRC=${CMAKE_SOURCE_DIR}
+            -DAMINDS_OUT=${AMINDS_BUILD_IDENTITY_DIR}/am_build_identity.h
+            -P ${CMAKE_SOURCE_DIR}/tools/build_identity.cmake
+    BYPRODUCTS ${AMINDS_BUILD_IDENTITY_DIR}/am_build_identity.h
+    COMMENT "R0522: the build identity (commit, dirty flag)")
+
 add_library(refexport_core STATIC tools/refexport/refexport.c)
 target_include_directories(refexport_core PUBLIC tools/refexport)
 target_link_libraries(refexport_core PUBLIC aminds_reference)
 add_executable(refexport tools/refexport/refexport_main.c)
 target_link_libraries(refexport PRIVATE refexport_core)
+target_include_directories(refexport PRIVATE ${AMINDS_BUILD_IDENTITY_DIR})
+add_dependencies(refexport aminds_build_identity)
 add_executable(test_refexport releases/R0508_Reference_Export/tests/host/test_refexport.c)
 target_link_libraries(test_refexport PRIVATE refexport_core)
 
@@ -2131,12 +2145,15 @@ target_link_libraries(test_refexport PRIVATE refexport_core)
 # (src/machine), driving it by am_machine_line and writing the per-line
 # barrier hashes (--barriers, AMBAR1; R0521, ADR-0069 D8: AMBAR2, groups with
 # --barrier-groups); the release's own suite.
-add_library(refexport_core_new STATIC tools/refexport/refexport.c)
+# R0522 (ADR-0070 D3): the publication fold is the shared record unit's.
+add_library(refexport_core_new STATIC tools/refexport/refexport.c src/hal/am_input_record.c)
 target_include_directories(refexport_core_new PUBLIC tools/refexport)
 target_link_libraries(refexport_core_new PUBLIC aminds_machine)
 target_compile_definitions(refexport_core_new PRIVATE RX_NEW_MACHINE=1)
 add_executable(refexport_new tools/refexport/refexport_main.c)
 target_link_libraries(refexport_new PRIVATE refexport_core_new)
+target_include_directories(refexport_new PRIVATE ${AMINDS_BUILD_IDENTITY_DIR})
+add_dependencies(refexport_new aminds_build_identity)
 # R0518 (ADR-0066 R-DN2, D6): R0517's frozen file is REPLACED by R0518's
 # amended copy - the line index is the serial - and stays byte-identical.
 add_executable(test_line_loop releases/R0518_Denise_Detached/tests/host/test_line_loop_serial.c)
@@ -2217,14 +2234,52 @@ target_compile_definitions(test_exporter_record PRIVATE
     R0521_ORACLE="$<TARGET_FILE:oracle>")
 add_dependencies(test_exporter_record refexport refexport_new oracle)
 
+# R0522 (ADR-0070) - the board's barrier hash against the host run: the
+# release's own two suites. test_board_hash is the units (the port's record
+# sink with src/hal/am_input_port.c compiled in, the [BH] fold against the
+# Oracle, the [BI] formatter round trip through rx_parse_event, the
+# publication fold against R0521's layout and T7(b)'s byte identity).
+# test_board_method is the method (T3, T4, T6): a host harness driving the
+# machine as the board's loop does, compiling the board's own
+# src/hal/rpi4/board_hash.c (its uart0 seam supplied by the test), whose
+# captures go through tools/board_compare.sh and the exporter. ROM and ADFs
+# are R0521's T7 paths, read in place.
+add_executable(test_board_hash releases/R0522_Board_Hash/tests/host/test_board_hash.c src/hal/am_input_port.c)
+target_link_libraries(test_board_hash PRIVATE refexport_core_new)
+target_compile_definitions(test_board_hash PRIVATE
+    R0522_SOURCE_DIR="${CMAKE_SOURCE_DIR}"
+    R0522_ROM="${AMINDS_R0521_ROM}"
+    R0522_FLOPPY_DIR="${AMINDS_R0521_FLOPPY_DIR}"
+    R0522_REFEXPORT_NEW="$<TARGET_FILE:refexport_new>"
+    R0522_REFEXPORT_REF="$<TARGET_FILE:refexport>"
+    R0522_ORACLE="$<TARGET_FILE:oracle>")
+add_dependencies(test_board_hash refexport refexport_new oracle)
+add_executable(test_board_method
+    releases/R0522_Board_Hash/tests/host/test_board_method.c
+    src/hal/am_input_port.c
+    src/hal/am_input_record.c
+    src/hal/rpi4/board_hash.c)
+target_include_directories(test_board_method PRIVATE src/hal/rpi4 ${AMINDS_BUILD_IDENTITY_DIR})
+target_link_libraries(test_board_method PRIVATE aminds_machine)
+target_compile_definitions(test_board_method PRIVATE
+    R0522_ROM="${AMINDS_R0521_ROM}"
+    R0522_FLOPPY_DIR="${AMINDS_R0521_FLOPPY_DIR}"
+    R0522_TOOL="${CMAKE_SOURCE_DIR}/tools/board_compare.sh"
+    R0522_REFEXPORT_NEW="$<TARGET_FILE:refexport_new>"
+    R0522_ORACLE="$<TARGET_FILE:oracle>")
+add_dependencies(test_board_method refexport_new oracle aminds_build_identity)
+
 # R0513 (Perceptual Oracle milestone): the Oracle, frames - a library and a
 # command line over AMROWS1 streams; and the exporter's DELIBERATELY BROKEN
 # BUILDS (RX_FAULT 1..4), each a separate target the Oracle must fail.
 add_library(oracle_core STATIC tools/oracle/oracle.c tools/oracle/oracle_audio.c tools/oracle/oracle_progress.c)
 target_include_directories(oracle_core PUBLIC tools/oracle)
 target_link_libraries(oracle_core PUBLIC m)
-add_executable(oracle tools/oracle/oracle_main.c)
+# R0522 (ADR-0070 D6): `oracle barriers --fold-fields` folds with the shared
+# record unit's [BH] fold; `oracle fnv` is the medium identity's function.
+add_executable(oracle tools/oracle/oracle_main.c src/hal/am_input_record.c)
 target_link_libraries(oracle PRIVATE oracle_core)
+target_include_directories(oracle PRIVATE ${CMAKE_SOURCE_DIR}/include)
 add_executable(test_oracle_frames releases/R0513_Oracle_Frames/tests/host/test_oracle_frames.c)
 target_link_libraries(test_oracle_frames PRIVATE oracle_core)
 add_executable(test_oracle_audio releases/R0514_Oracle_Audio/tests/host/test_oracle_audio.c)
@@ -2238,6 +2293,8 @@ foreach(fault 1 2 3 4)
   target_compile_definitions(refexport_core_fault${fault} PRIVATE RX_FAULT=${fault})
   add_executable(refexport_fault${fault} tools/refexport/refexport_main.c)
   target_link_libraries(refexport_fault${fault} PRIVATE refexport_core_fault${fault})
+  target_include_directories(refexport_fault${fault} PRIVATE ${AMINDS_BUILD_IDENTITY_DIR})
+  add_dependencies(refexport_fault${fault} aminds_build_identity)
 endforeach()
 
 # R0498 - the audio output's low-pass filter (ADR-0045 Amendment A1).
@@ -3244,6 +3301,8 @@ add_test(NAME hal_boundary COMMAND test_hal_boundary)
 add_test(NAME input_port COMMAND test_input_port)
 add_test(NAME complete_hash COMMAND test_complete_hash)
 add_test(NAME exporter_record COMMAND test_exporter_record)
+add_test(NAME board_hash COMMAND test_board_hash)
+add_test(NAME board_method COMMAND test_board_method)
 add_test(NAME oracle_frames COMMAND test_oracle_frames)
 add_test(NAME oracle_audio COMMAND test_oracle_audio)
 add_test(NAME oracle_progress COMMAND test_oracle_progress)
@@ -3666,6 +3725,10 @@ add_custom_target(verify
     COMMAND $<TARGET_FILE:test_complete_hash>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0521 the exporter record - AMBAR2, the grammar, /KBRST in both exporters, the publications, ADR-0069 - test suite..."
     COMMAND $<TARGET_FILE:test_exporter_record>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0522 the board hash units - the port record sink, the BH fold against the Oracle, the BI formatter round trip, the publication fold and T7b, ADR-0070 - test suite..."
+    COMMAND $<TARGET_FILE:test_board_hash>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0522 the board hash method - the board loop on the host, its captures through tools/board_compare.sh, damaged captures, ADR-0070 - test suite..."
+    COMMAND $<TARGET_FILE:test_board_method>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0513 oracle frames test suite..."
     COMMAND $<TARGET_FILE:test_oracle_frames>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0514 oracle audio test suite..."
@@ -3702,6 +3765,8 @@ add_custom_target(verify
     COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_input_boundary.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0521 hash-coverage check - every field hashed or excluded by name, the group order, the taps and the counter in their one place, ADR-0069 D10..."
     COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_hash_coverage.sh
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0522 board-hash check - the hash image wired as the host harness models it, ADR-0070 D9..."
+    COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_board_hash.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running Custom Chipset - Denise part 2, the sprite serializers, attachment, video priority and the merge: the model first non-transitive priority resolver - test suite..."
     COMMAND $<TARGET_FILE:test_denise_sprites>
     COMMAND ${CMAKE_COMMAND} -E echo "Running Custom Chipset - Denise part 3, collision detection: the model first pixel-derived software-readable state and its first read-and-clear register - test suite..."
@@ -3888,4 +3953,5 @@ add_custom_target(verify
             test_rp2040_firmware test_pad_quirk test_am_keymap
             test_line_loop test_denise_process test_paula_output
             test_hal_boundary test_input_port test_complete_hash test_exporter_record
+            test_board_hash test_board_method
 )

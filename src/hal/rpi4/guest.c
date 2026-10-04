@@ -745,6 +745,54 @@ void guest_request_halt(void)
     g_ks_halt_requested = 1;
 }
 
+#ifdef AMINDS_BOARD_HASH
+/*
+ * R0522 (ADR-0070 D2, D4, ratified 2026-10-04) - THE HASH IMAGE. Compiled only
+ * with AMINDS_BOARD_HASH=ON; the bench images carry none of this block nor
+ * the four marked places in guest_run_kickstart below.
+ *
+ * THE LINE is the board's, attached between the ROM load and the reset, as
+ * the exporter attaches it (ADR-0068 D6), so the reset's record is hashed. It
+ * is a file-scope static, not a local of guest_run_kickstart as ADR-0070 D2
+ * words it, because guest_line_terms() must reach it; guest_run_kickstart is
+ * still its only attacher.
+ *
+ * THE BOUNDARY'S KEY - the watch's field count and timing.vpos - is captured
+ * at boundary entry, before on_field/on_boundary, and bh_boundary_key emits
+ * [BK] by D4's two rules (board_hash.c: one code with R0522's host harness).
+ *
+ * THE BARRIERS run after the callbacks - after ks_field's write-through - and
+ * before the rebase; on_barrier feeds the field partition, and the [BH] line
+ * of each partition the call closed is appended after it returns. A failing
+ * barriers call takes the halt path (ADR-0068 D3's mechanism), which drains
+ * the RAM buffer before it stops.
+ */
+#include "board_hash.h"
+
+static am_line_t g_ks_line;
+static uint64_t  g_ks_key_field;
+static uint16_t  g_ks_key_line;
+
+static void ks_hash_on_barrier(void *ctx, uint32_t frame, uint16_t vpos,
+                               uint64_t line_index, uint64_t hash)
+{
+    (void)ctx;
+    (void)vpos;
+    bh_barrier(frame, line_index, hash);
+}
+
+void guest_boundary_key(uint64_t *field, uint16_t *line)
+{
+    *field = g_ks_key_field;
+    *line = g_ks_key_line;
+}
+
+am_line_t *guest_line_terms(void)
+{
+    return &g_ks_line;
+}
+#endif /* AMINDS_BOARD_HASH */
+
 static void ks_put_hex(uint32_t v, int digits)
 {
     static const char hex[] = "0123456789ABCDEF";
@@ -783,9 +831,25 @@ int guest_run_kickstart(am_machine_t *m,
      * overlay (ADR-0016 D4) maps it at $000000, so the reset vectors are
      * the ROM's own. The overlay is the ROM's to release through CIA-A
      * PA0 - unlike the RAM guests above, this runner never clears it. */
+    /* R0522 (ADR-0070 D2): the load and the reset were one `if` expression;
+     * split, so the hash image can attach its line between them. Both
+     * branches print the line the combined test printed. */
     if (am_memory_load_rom(&m->memory, k_kickstart_rom,
-                           (uint32_t)KICKSTART_ROM_SIZE) != AM_OK
-            || am_machine_reset(m) != AM_OK) {
+                           (uint32_t)KICKSTART_ROM_SIZE) != AM_OK) {
+        uart0_puts("[R0449 KS] [FAIL] ROM load or reset\n");
+        (void)am_machine_shutdown(m);
+        return 4;
+    }
+#ifdef AMINDS_BOARD_HASH
+    g_ks_line.on_barrier = ks_hash_on_barrier;
+    g_ks_line.on_barrier_ctx = NULL;
+    if (am_line_attach(m, &g_ks_line) != AM_OK) {
+        uart0_puts("[R0522 KS] [FAIL] am_line_attach\n");
+        (void)am_machine_shutdown(m);
+        return 4;
+    }
+#endif
+    if (am_machine_reset(m) != AM_OK) {
         uart0_puts("[R0449 KS] [FAIL] ROM load or reset\n");
         (void)am_machine_shutdown(m);
         return 4;
@@ -847,6 +911,9 @@ int guest_run_kickstart(am_machine_t *m,
             uart0_puts(" cck=");
             put_dec_width(m->timing.cck, 0);
             uart0_puts(" - halting\n");
+#ifdef AMINDS_BOARD_HASH
+            bh_flush();         /* R0522 (ADR-0070 D2): the RAM buffer first */
+#endif
             uart0_tx_flush();   /* R0483: the loop that drained the ring is ending */
             return 2;
         }
@@ -877,6 +944,12 @@ int guest_run_kickstart(am_machine_t *m,
             unsigned b = am_line_watch_step(&watch, m);
 
             if (b & AM_LINE_WATCH_LINE) {
+#ifdef AMINDS_BOARD_HASH
+                /* R0522 (ADR-0070 D2, D4): the key at boundary entry, [BK] by both rules */
+                g_ks_key_field = watch.fields;
+                g_ks_key_line = m->timing.vpos;
+                bh_boundary_key(g_ks_key_field, g_ks_key_line);
+#endif
                 if (b & AM_LINE_WATCH_FIELD) {
                     if (on_field != NULL) {
                         on_field(ctx);
@@ -884,6 +957,14 @@ int guest_run_kickstart(am_machine_t *m,
                 } else if (on_boundary != NULL) {
                     on_boundary(ctx);
                 }
+#ifdef AMINDS_BOARD_HASH
+                /* R0522 (ADR-0070 D2): the barriers after the callbacks, before the rebase */
+                if (am_machine_line_barriers(m, &g_ks_line) != AM_OK) {
+                    uart0_puts("\n[R0522 KS] [FAIL] am_machine_line_barriers\n");
+                    guest_request_halt();
+                }
+                bh_barriers_done();
+#endif
                 am_line_watch_rebase(&watch, m);
                 if (g_ks_halt_requested) {
                     uart0_puts("\n[R0520 KS] [FAIL] halt requested at the boundary, frame=");
@@ -891,6 +972,9 @@ int guest_run_kickstart(am_machine_t *m,
                     uart0_puts(" cck=");
                     put_dec_width(m->timing.cck, 0);
                     uart0_puts(" - halting\n");
+#ifdef AMINDS_BOARD_HASH
+                    bh_flush();     /* R0522 (ADR-0070 D2): the RAM buffer first */
+#endif
                     uart0_tx_flush();
                     return 2;
                 }

@@ -1,0 +1,35 @@
+# R0522 T7(b) (ADR-0070 D9): the fixed script covering all eleven event kinds.
+# The frozen R0521 exporter's AMBAR2 sha256 for it was recorded in
+# docs/t7b_reference.txt BEFORE the publication fold moved into the shared
+# record unit; after the move the file must be byte-identical.
+# Twelve makes at one boundary overflow the keyboard model's 10-deep
+# type-ahead, so refused results are folded too. The insert reads its ADF in
+# place (one script insert only: two would reach R-0069-M2).
+5:10 key status 1
+5:20 key make 45
+5:20 key make 46
+5:20 key make 47
+5:20 key make 48
+5:20 key make 49
+5:20 key make 4a
+5:20 key make 4b
+5:20 key make 4c
+5:20 key make 4d
+5:20 key make 4e
+5:20 key make 4f
+5:20 key make 50
+6:0 key break 45
+6:3 key status 0
+7:30 mouse dx -5
+7:31 mouse dy 7
+7:32 mouse btn 1
+8:0 mouse btn 0
+8:1 mouse dx -128
+8:1 mouse dy 127
+9:50 joy sw 0x10
+10:0 joy sw 0
+11:100 pad status 3
+11:101 pad status 0x80
+12:0 disk eject
+14:0 disk insert /home/francesco/Amiga_Floppy/Wb13_1.adf
+30:100 key reset

@@ -222,6 +222,8 @@ void uart0_tx_flush(void)
 }
 
 uint32_t uart0_tx_stalls(void)   { return g_uart0_tx_stalls; }
+/* R0522 (ADR-0070 D4): never blocks; what putc can take without a stall. */
+uint32_t uart0_tx_room(void)     { return UART0_TX_RING_CAP - (g_uart0_tx_head - g_uart0_tx_tail); }
 uint32_t uart0_tx_max_fill(void) { return g_uart0_tx_max_fill; }
 
 char uart0_getc(void)

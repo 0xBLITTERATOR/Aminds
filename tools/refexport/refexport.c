@@ -13,6 +13,23 @@
 #include "aminds/am_kbd_model.h"
 #include "aminds/am_pointing_model.h"
 #include "aminds/am_disk_medium.h"
+#ifdef RX_NEW_MACHINE
+/* R0522 (ADR-0070 D3): the publication fold lives in the shared record unit,
+ * which the board's hash image links too; its kind codes are this exporter's
+ * rx_event_kind_t, pinned here, the one translation unit that sees both. */
+#include "aminds/am_input_record.h"
+_Static_assert(AM_INREC_KEY_MAKE    == (unsigned)RX_EV_KEY_MAKE,    "R0522: kind codes equal rx_event_kind_t");
+_Static_assert(AM_INREC_KEY_BREAK   == (unsigned)RX_EV_KEY_BREAK,   "R0522: kind codes equal rx_event_kind_t");
+_Static_assert(AM_INREC_MOUSE_DX    == (unsigned)RX_EV_MOUSE_DX,    "R0522: kind codes equal rx_event_kind_t");
+_Static_assert(AM_INREC_MOUSE_DY    == (unsigned)RX_EV_MOUSE_DY,    "R0522: kind codes equal rx_event_kind_t");
+_Static_assert(AM_INREC_MOUSE_BTN   == (unsigned)RX_EV_MOUSE_BTN,   "R0522: kind codes equal rx_event_kind_t");
+_Static_assert(AM_INREC_JOY         == (unsigned)RX_EV_JOY,         "R0522: kind codes equal rx_event_kind_t");
+_Static_assert(AM_INREC_DISK_INSERT == (unsigned)RX_EV_DISK_INSERT, "R0522: kind codes equal rx_event_kind_t");
+_Static_assert(AM_INREC_DISK_EJECT  == (unsigned)RX_EV_DISK_EJECT,  "R0522: kind codes equal rx_event_kind_t");
+_Static_assert(AM_INREC_KEY_RESET   == (unsigned)RX_EV_KEY_RESET,   "R0522: kind codes equal rx_event_kind_t");
+_Static_assert(AM_INREC_KEY_STATUS  == (unsigned)RX_EV_KEY_STATUS,  "R0522: kind codes equal rx_event_kind_t");
+_Static_assert(AM_INREC_PAD_STATUS  == (unsigned)RX_EV_PAD_STATUS,  "R0522: kind codes equal rx_event_kind_t");
+#endif
 
 #define RX_FIELD_US 19967u      /* the HAL's own field period for the keyboard tick */
 
@@ -267,28 +284,30 @@ static int apply_event(rx_state_t *s, const rx_event_t *ev, FILE *log)
  * reset or an eject; then the model entry point's result (uint32_t: 0 applied,
  * 1 refused). The machine hashes and resets the digest at the next call's
  * first barrier.
+ * [R0522 (ADR-0070 D3): the layout moved, byte for byte, into the shared
+ * record unit's am_inrec_fold (src/hal/am_input_record.c), which the board's
+ * record sink folds with too; this function now only builds the record. T7
+ * pins the layout: (a) against an independent re-implementation, (b) the
+ * AMBAR2 file of a fixed eleven-kind script byte-identical to the one R0521's
+ * exporter wrote (releases/R0522_Board_Hash/docs/t7b_reference.txt).]
  */
 static void rx_pub_fold(rx_state_t *s, const rx_event_t *ev, int r)
 {
-    uint64_t h = s->line.pub_digest;
-    uint32_t kind = (uint32_t)ev->kind, result = r == 0 ? 0u : 1u, pk = 0u;
-    uint8_t  arg8 = (uint8_t)ev->arg;
+    am_input_record_t rec;
     uint64_t id;
-#define PF(x) h = am_line_fnv1a64(h, &(x), sizeof (x))
-    PF(kind);
+
+    rec.kind = (uint32_t)ev->kind; rec.a = 0u; rec.b = 0u; rec.result = r == 0 ? 0u : 1u;
     switch (ev->kind) {
-    case RX_EV_KEY_MAKE: case RX_EV_KEY_BREAK: case RX_EV_KEY_STATUS: PF(arg8); break;
-    case RX_EV_MOUSE_DX:   pk = (uint32_t)AM_PTR_EV_DX;  arg8 = (uint8_t)(int8_t)ev->arg; PF(pk); PF(arg8); break;
-    case RX_EV_MOUSE_DY:   pk = (uint32_t)AM_PTR_EV_DY;  arg8 = (uint8_t)(int8_t)ev->arg; PF(pk); PF(arg8); break;
-    case RX_EV_MOUSE_BTN:  pk = (uint32_t)AM_PTR_EV_BTN; PF(pk); PF(arg8); break;
-    case RX_EV_JOY:        pk = (uint32_t)AM_PTR_EV_SW;  PF(pk); PF(arg8); break;
-    case RX_EV_PAD_STATUS: pk = (uint32_t)AM_PTR_EV_DEV_STATUS; PF(pk); PF(arg8); break;
-    case RX_EV_DISK_INSERT: id = r == 0 ? am_machine_medium_id(&s->m) : 0u; PF(id); break;
+    case RX_EV_KEY_MAKE: case RX_EV_KEY_BREAK: case RX_EV_KEY_STATUS: rec.a = (uint8_t)ev->arg; break;
+    case RX_EV_MOUSE_DX:   rec.a = (uint32_t)AM_PTR_EV_DX;  rec.b = (uint8_t)(int8_t)ev->arg; break;
+    case RX_EV_MOUSE_DY:   rec.a = (uint32_t)AM_PTR_EV_DY;  rec.b = (uint8_t)(int8_t)ev->arg; break;
+    case RX_EV_MOUSE_BTN:  rec.a = (uint32_t)AM_PTR_EV_BTN; rec.b = (uint8_t)ev->arg; break;
+    case RX_EV_JOY:        rec.a = (uint32_t)AM_PTR_EV_SW;  rec.b = (uint8_t)ev->arg; break;
+    case RX_EV_PAD_STATUS: rec.a = (uint32_t)AM_PTR_EV_DEV_STATUS; rec.b = (uint8_t)ev->arg; break;
+    case RX_EV_DISK_INSERT: id = r == 0 ? am_machine_medium_id(&s->m) : 0u; rec.a = (uint32_t)id; rec.b = (uint32_t)(id >> 32); break;
     case RX_EV_KEY_RESET: case RX_EV_DISK_EJECT: break;
     }
-    PF(result);
-#undef PF
-    s->line.pub_digest = h;
+    s->line.pub_digest = am_inrec_fold(s->line.pub_digest, &rec);
     s->line.pub_count++;
 }
 #endif
@@ -326,8 +345,24 @@ int rx_run(const rx_options_t *opt, FILE *out, FILE *log)
     if (opt->script_path) {
         FILE *f = fopen(opt->script_path, "r"); char line[512];
         if (!f) { if (log) fprintf(log, "script: cannot open %s\n", opt->script_path); return 2; }
-        events = (rx_event_t *)calloc(RX_MAX_EVENTS, sizeof *events);
-        while (fgets(line, sizeof line, f) && nev < RX_MAX_EVENTS) { int r = rx_parse_event(line, &events[nev]); if (r < 0) { if (log) fprintf(log, "script: malformed: %s", line); fclose(f); free(events); return 2; } if (r > 0) nev++; }
+        /* R0522 (ADR-0070 D5, Decision (e)): the list grows as needed, in both
+         * builds - the silent 4,096-event cap (R0508's RX_MAX_EVENTS, extra
+         * lines ignored without notice) is gone; a malformed line stays an
+         * error, and so does a list that cannot grow. */
+        unsigned cap = 0;
+        for (;;) {
+            rx_event_t ev; int r;
+            if (!fgets(line, sizeof line, f)) break;
+            r = rx_parse_event(line, &ev);
+            if (r < 0) { if (log) fprintf(log, "script: malformed: %s", line); fclose(f); free(events); return 2; }
+            if (r == 0) continue;
+            if (nev == cap) {
+                unsigned ncap = cap ? cap * 2u : 1024u; rx_event_t *ne = (ncap > cap) ? (rx_event_t *)realloc(events, (size_t)ncap * sizeof *events) : NULL;
+                if (!ne) { if (log) fprintf(log, "script: out of memory at event %u\n", nev); fclose(f); free(events); return 2; }
+                events = ne; cap = ncap;
+            }
+            events[nev++] = ev;
+        }
         fclose(f);
         /* the script must be in order: the exporter applies, it does not sort */
         for (i = 1; i < nev; i++) if (events[i].frame < events[i-1].frame || (events[i].frame == events[i-1].frame && events[i].line < events[i-1].line)) { if (log) fprintf(log, "script: out of order at event %u\n", i); free(events); return 2; }

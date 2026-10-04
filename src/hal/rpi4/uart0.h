@@ -28,6 +28,9 @@ uint32_t uart0_tx_drain(void);
 void     uart0_tx_flush(void);
 uint32_t uart0_tx_stalls(void);
 uint32_t uart0_tx_max_fill(void);
+/* R0522 (ADR-0070 D4): the bytes the transmit ring can take now, so the hash
+ * image's buffer moves a line into it only when the whole line fits. */
+uint32_t uart0_tx_room(void);
 char uart0_getc(void);
 /* R0422: non-blocking RX. 1 if a byte is waiting in the RX FIFO, else 0.
  * The packet decoder drains available bytes without blocking the main
