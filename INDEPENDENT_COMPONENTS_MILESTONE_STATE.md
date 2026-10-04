@@ -1,0 +1,114 @@
+# INDEPENDENT COMPONENTS MILESTONE — Persistent State
+
+**Read this file first.** It is the resumption point for the active
+milestone. Non-normative: where this file and the Manifest, the Roadmap
+or an ADR disagree, **they win** (§11.1) — fix this file.
+
+**OPENED 2026-10-04 at Gate 0**, the fourth milestone of Roadmap v2.1 §9B,
+when Francesco closed the Scanline Skeleton ("Chiudo Scanline Skeleton") after
+R0522's board sitting (`PASS over 17702 fields`, R-0068-BOARD closed).
+Predecessor: `SCANLINE_SKELETON_MILESTONE_STATE.md` (closed history; its
+closure audit re-homed the rows below). The Frozen Reference
+(`reference/`, `8aa205e5`) and the Perceptual Oracle are closed; the
+Reference's residual register is held in `FROZEN_REFERENCE_MILESTONE_STATE.md`
+and `PLATFORM_INPUT_MILESTONE_STATE.md`.
+
+## What to read, and in what order
+
+1. `Aminds_Development_Manifest_v2.1.md` §17.2–17.3 — above all §17.3's rule
+   (a)–(d) on what a component may observe, which is this milestone's
+   acceptance check — §17.8 (the Oracle, ε = 0), §4.4 (scanline
+   determinism), §13.5.
+2. `Aminds_Strategic_Roadmap_v2.1.md` §9B *Independent Components*: one
+   release per component, each made independent of the bus process between
+   barriers, on one core — the HAL-side models' host-facing halves (keyboard,
+   pointing, the serial line's far end, disk-image I/O; their machine-facing
+   steps stay at the barrier), presentation, then for Denise and Paula's
+   output the audit that each reads nothing but its record and the copy
+   discipline that lets the record cross a core. **The order is by risk to
+   the Oracle, lowest first, decided at this milestone's own Gate 0.**
+3. The new machine's ADRs: ADR-0063 (the scanline machine), ADR-0064,
+   ADR-0065 (ε = 0), ADR-0066 (Denise one behind), ADR-0067 (Paula's output),
+   ADR-0068 (the HAL models at the barrier), ADR-0069 (the complete hash and
+   the exporter's record), ADR-0070 (the board's hash against the host run).
+   `docs/adr/REFERENCE_SCOPE.md` for which older ADRs bind the Reference only.
+4. `SCANLINE_SKELETON_MILESTONE_STATE.md` — the ledger R0516–R0522 and the
+   test-running practice of its last releases (R0521's `acceptance.sh`, the
+   `verify` target, the board images and `tools/board_compare.sh`).
+5. `docs/guides/CONCURRENT_RELEASE_PROTOCOL.md`, `docs/guides/GATE0_RESEARCH_PROTOCOL.md`.
+
+## The objective, from the Roadmap
+
+Detach what remains of the machine's surroundings from the bus process —
+the HAL-side models' host-facing halves and presentation — and harden
+Denise and Paula's output as worker candidates, one release per component,
+on one core. Acceptance, per release: the acceptance set passes the Oracle
+(ε = 0); the component observes nothing outside Manifest §17.3's rule
+(a)–(d) — a structural check, not a test.
+
+## Standing constraints that bind every release here
+
+- The Reference (`reference/`) is never edited (`check_reference_frozen.sh`).
+- Architecture before implementation: every component's detachment that
+  changes what it observes or when is an ADR, with a blind Gate 2 and
+  Francesco's ratification before code (§6.3).
+- Every release ships with the Oracle's verdict on the three titles at
+  ε = 0, the determinism check (two runs identical at every barrier under the
+  complete hash), and — where it changes a board image — the board build at
+  40/0; a release that changes what the board computes owes a board
+  comparison (`tools/board_compare.sh`, ADR-0070) at its sitting.
+- Real-time on the board is Historical Fidelity: each component release
+  measures its cost (R-DN6 is open: the board does not hold 100 % in play).
+
+## Gate 0 — the order by risk
+
+To do: the milestone's Gate 0 release decides the order of the component
+releases by risk to the Oracle, and sizes each against §17.3 (a)–(d),
+starting from the audits this register already holds (A-0068-AUDIT,
+A-0067-AUDIT, C-0068-RPO).
+
+## Release ledger
+
+| release | scope | state |
+|---|---|---|
+
+## Register — the rows this milestone owns
+
+Carried from the Scanline Skeleton at its closure (2026-10-04), text as it
+stood there.
+
+| item | state | owner / trigger |
+|---|---|---|
+| **C-0069-FLD** in case (a) — a `RESET` instruction ending at a field's last clock — the board skips that field's presentation, pacing, input-port field steps, disk change and write-through, which run at the next field (a Platform Output convention, ADR-0069 D6, Decision 1(a)) | OPEN | owner: *Independent Components* (presentation's release); trigger: a title that executes case (a) |
+| **A-0068-AUDIT** the board's reads of live machine state outside the boundary (the LED after every step, the status line, the drain) and the disk-image I/O inline at the field boundary (ADR-0068 D5, D7) | OPEN | owner: *Independent Components*; trigger: its Gate 0 |
+| **C-0068-RPO** the measurement images' one-time disk insert from the drain, a departure from ADR-0063 D1 (5) (ADR-0068 D7, Decision 1(c)) | OPEN | owner: *Independent Components*; trigger: its Gate 0, or the next release that changes those images |
+| **A-0067-AUDIT** an open question for *Independent Components*, whose audit is "a structural check, not a test" (Roadmap line 298): whether Paula's host reads of the open record (ADR-0067 D3 clause (b)) pass it, or Paula's host schedule must move to closed records with re-partition by stamp, which would also require amending ADR-0056 A3.1/A3.5  | OPEN | owner: **Independent Components**; trigger: its Paula release's Gate 0 |
+| **R-PA1** Paula's samples carry their stamps inside the process only; a driver that does not step (`am_bus_elapse`, `am_bus_cpu_cycle`, `am_bus_settle`) receives them at line closes (ADR-0067); the owner also needs the clock of the boundary after the wrap, or a per-sample step index | OPEN | owner: *Independent Components* (re-homed at R0521's freeze, ADR-0069 §Register), successor *Components on Cores*; trigger (ADR-0067 `0067:533-535`): a consumer of samples by stamp — A-0067-AUDIT's closed-records outcome or C-0067-CORES's second option — checked first at *Independent Components*' Gate 0 |
+| **R-0069-STAMP** ADR-0066 D3's exporter obligation for a title that executes a `RESET` instruction (the Reference's stamp for that row) is not implemented (`refexport.c`'s `on_line` uses the row's `vpos`) | OPEN | owner: **Independent Components** (re-homed at the Skeleton's closure, 2026-10-04); trigger: a title that executes a `RESET` instruction |
+| **R-0069-M2** the exporter's script insert loads into the inserted medium's buffer before ejecting: a second insert's eject decodes into the new bytes; a short read overwrites the inserted medium with no eject, insert or decode — both against ADR-0061 D6's exclusive-writer rule; pre-existing; left to its own release by ADR-0069 Decision 2 (§28.3) | OPEN | owner: **Independent Components** (re-homed at the Skeleton's closure, 2026-10-04); trigger: a script with two inserts |
+| **R-0070-SWAP** disk swaps in the board comparison (media provenance, the disk change against /KBRST, R-0069-M2) (ADR-0070 D1) | OPEN | owner: **Independent Components** (re-homed at the Skeleton's closure, 2026-10-04); trigger: a title that needs a second disk, or R-0069-M2's release |
+| **R-0070-MOUSE** the mouse not compared on the board (its event rate exceeds the UART as text) (ADR-0070 D7) | OPEN | owner: **Independent Components** (re-homed at the Skeleton's closure, 2026-10-04); trigger: the first board comparison of a mouse-driven title (Workbench 1.3), or a sitting that needs the mouse |
+| **R-0070-LOC** localising a divergence inside a field (ADR-0070 D8) | OPEN | owner: **Independent Components** (re-homed at the Skeleton's closure, 2026-10-04); trigger: a sitting whose comparison names a field |
+| **R-0070-KV** a key rewinding within a field (/KBRST on a multi-line step, case (a)) or a step crossing two field wraps stops the comparison at `[BK]` (ADR-0070 D4) | OPEN | owner: **Independent Components** (re-homed at the Skeleton's closure, 2026-10-04); trigger: a capture with `[BK]` before 3,000 fields |
+| **R-0070-TX** the hash image's UART stalls and buffer waits, and the input refusals they can cause (ADR-0070 D4, Decision (f)) | OPEN | owner: **Independent Components** (re-homed at the Skeleton's closure, 2026-10-04); trigger: in a compared window, `in_refused`, `bh_waits` or `bh_drops` above 0, or `bh_max` ≥ 19,967 µs |
+| **R-DN1** Denise's record capacity: 227 slot-bound register entries plus 29 of chosen headroom; an overflow is `AM_ERROR_CAPACITY`, never a dropped entry (ADR-0066) | OPEN | owner: **Independent Components** (re-homed at the Skeleton's closure, 2026-10-04); trigger: a title or harness that reaches it |
+| **R-PA3** the persistent reset-only digest list's 128 is a chosen bound (ADR-0067) | OPEN | owner: **Independent Components** (re-homed at the Skeleton's closure, 2026-10-04); trigger: any harness or driver that reaches it |
+| **R-0068-FIFO** the closed-record FIFO's 4,095 entries with a line attached, against a step's line ends, which no bound in the record caps (ADR-0068 D1) | OPEN | owner: **Independent Components** (re-homed at the Skeleton's closure, 2026-10-04); trigger: a title or harness that reaches it (`AM_ERROR_CAPACITY`) |
+| **R-0068-TA** after an input-queue refusal, the recovery's BREAKs can be dropped by the keyboard model's full 10-deep type-ahead, leaving keys down until pressed again (ADR-0068 D4) | OPEN | owner: **Independent Components** (re-homed at the Skeleton's closure, 2026-10-04); trigger: a sitting that reports a stuck key with a nonzero refusal count |
+| **C-0068-Q** the input queue's capacity (4,096 events) and its refusal-and-recovery rule (ADR-0068 D4, Decision 1(a)) | OPEN | owner: **Independent Components** (re-homed at the Skeleton's closure, 2026-10-04); trigger: a sitting that reports a nonzero refusal count |
+| **R-PA5** a machine reset called from a sink callback (`on_frame`) while a step is settling its bus-cycle debt makes that step run 255 clocks longer: the nested reset zeroes the debt counter and the outer loop decrements it past zero — the Reference's code, untouched by R0519, and identical in the Reference (found at R0519 Gate 3) | OPEN | owner: **Independent Components** (re-homed at the Skeleton's closure, 2026-10-04); trigger: any driver that resets the machine from a sink callback (today none: the board resets between steps) |
+| **O-AUDIO-DMA** (from the Oracle milestone) | open | owner: **Independent Components** (re-homed at the Skeleton's closure, 2026-10-04); trigger: the new machine's trace exposes channel streams |
+
+## Carried, owned elsewhere (kept in view)
+
+- *Components on Cores*: R-SK7-CORES, R-DN4, C-0067-CORES, **R-DN6** (the
+  board's real-time shortfall: `ratio` 88–92 in play on `r0522-hash`, 96 on
+  `r0522-bench` at the title; unattributed — the optional `r0472-ref`
+  comparison sitting attributes it). Full text in the Skeleton's register.
+- The Roadmap revision that admits NTSC: R-DN5.
+
+| item | state | owner / trigger |
+|---|---|---|
+| *carried from the Reference (closed 2026-10-02)*: **R0510** present at vblank / 50 Hz | **R0510-A DONE 2026-10-02** (50 Hz: the beat gone); **R0510-B NEGATIVE the same evening and WITHDRAWN as default** — the sitting showed the top band worse, tearing inside the picture and the picture 0.77 s behind the music; the counters name two structural causes (a machine step can last 14 ms, so an in-loop poll misses the vsync by up to a field; the firmware's vsync tag returns ≥ 1.5 ms after the sync) — `r0510c-bench` (`AMINDS_VSYNC_ALIGN` OFF, 874,188 B, boot check 40/0) restores R0510-A for every sitting; **PARKED at Gate 0**: an asynchronous flip needs a timer interrupt (GIC source ruling, or the legacy routing to verify in the datasheet) or the cores — Francesco's choice (`releases/R0510_Present_At_Vblank/R0510_Present_At_Vblank.md`) | **Francesco's decision 2026-10-02: wait for presentation on another core (*Components on Cores*)** — R0510-B PARKED until that milestone; `r0510c-bench` is the sitting image; R0510-A's stationary band stands disclosed |
+| *carried*: **R-PT8**, **R-WB1** | board findings | owner: Francesco — sittings |
+| *carried*: **R-BL-IDLE** and the Reference's residual register | held | read in `FROZEN_REFERENCE_MILESTONE_STATE.md` and `PLATFORM_INPUT_MILESTONE_STATE.md` |

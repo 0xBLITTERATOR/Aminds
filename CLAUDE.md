@@ -36,13 +36,18 @@ Roadmap revision opens them.
 Before any release work on this repository:
 
 1. Read the active persistent state file. **Currently:
-   `SCANLINE_SKELETON_MILESTONE_STATE.md`** — the Scanline Skeleton
-   milestone, the third of Roadmap v2.0 §9B, opened 2026-10-01 at Gate 0
+   `INDEPENDENT_COMPONENTS_MILESTONE_STATE.md`** — the Independent
+   Components milestone, the fourth of Roadmap v2.1 §9B, opened 2026-10-04
+   at Gate 0 when Francesco **CLOSED the Scanline Skeleton** (R0516–R0522;
+   R0522's board sitting compared the board with the host run equal over
+   17,702 fields). `SCANLINE_SKELETON_MILESTONE_STATE.md` is now closed
+   history; its closure audit re-homed its open rows into the new register.
+   *(The Skeleton, before its closure:* opened 2026-10-01 at Gate 0
    after the Perceptual Oracle milestone met its acceptance
    (`PERCEPTUAL_ORACLE_MILESTONE_STATE.md`, R0513–R0515). **Both the
    Frozen Reference and the Perceptual Oracle milestones were CLOSED by
    Francesco on 2026-10-02**; their files are closed history, their open
-   rows carried into the Skeleton's register. **Manifest v2.0 carries
+   rows carried into the Skeleton's register.)* **Manifest v2.0 carries
    Erratum E1 (2026-10-02, §17.3)**, ratified the same day.
    `FROZEN_REFERENCE_MILESTONE_STATE.md` (opened 2026-09-29) **stays open
    beside it on three items that are Francesco's** — R0510's presentation
