@@ -1,9 +1,14 @@
 # Cosa serve da Francesco — 2026-10-04 (R0522 pronta per la scheda)
 
-Una sola seduta serve: la 00000 qui sotto (R0522). Le sezioni più in basso
-sono storia delle sedute già fatte, e la seduta facoltativa R-DN6.
+Nessuna seduta obbligatoria aperta: la 00000 (R0522) è fatta. Resta solo la
+seduta facoltativa R-DN6 più in basso.
 
 ## 00000. R0522: la scheda contro l'host — la seduta che chiude il milestone — 2026-10-04
+
+**FATTA il 2026-10-04: `PASS over 17702 fields`** — scheda e PC identici su
+ogni quadro (circa 6 minuti, 1 613 eventi di joystick e tastiera, un
+Ctrl-Amiga-Amiga); costo dell'immagine hash circa 4 %. R0522 congelata,
+R-0068-BOARD chiusa (`releases/R0522_Board_Hash/docs/gate4_board_sitting.md`).
 
 R0522 è pronta sull'host (Gate 3 e 4). Il kernel `r0522-hash` stampa sulla
 console, per ogni quadro, l'impronta di tutta la macchina e ogni evento di

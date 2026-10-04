@@ -1,0 +1,25 @@
+# R0522 D7 comparison run (r0522-hash, id=96a8c61b), Francesco's sitting 2026-10-04; full capture logs/r0522_Kernel_H_confronto.log
+# (1,593,134 B, sha256 7f183b0bbc9b9fca...). ABRIDGED by the orchestrator: banner, provenance, [BH] 0-1, the /KBRST's
+# field (the [BI] key reset and the [BH] lines around it), the last [BH] lines and status lines. CR stripped, NUL shown as <NUL>.
+=== Aminds IMAGE: r0522-hash [layout=default kickstart=yes music=on stages=off disk=joy.adf board-hash=on id=96a8c61be3a5f1c6d9be34e9c01fd5e0fd97498b] ===
+=== Aminds R0449 - Kickstart 1.3 cold start === ROM 262144 bytes, sha256 ee05862d8102a084... (checked at configure time), reset PC=$00FC00D2
+[R0463] storage: loaded joy.adf bytes=901120 clusters=1760 sectors=1760 stop=720601us sha256=782971fe0598be3eae4e60b9c8c40620fe37481a1f8647a9c8255bd8e130cdd3
+[BM] medium_id=19ccdbd06cf7339f insert_us=3605
+[R0463] sd: inserted df0 generation=0
+[BH] 0 0 2 312 0 cbf29ce484222325 0 0 e8e8ae1ad00a8f80 94473aeea7f6e144
+[BH] 1 1 314 312 0 cbf29ce484222325 0 0 5594a1b2865dcab8 abbafcdfb23b5483
+[R0449 KS] t=10s frame=500 pc=$00FC0F94 dmacon=$03F0 bplcon0=$A302 color00=$005A ratio=93 max_step_cck=180 dsk_overflows=0 dsk_underruns=0 dsk=m1c41s0d0a1l$9CBE chng=0 gen=0 fifo_empty_drains=0 max_drain_gap_us=337 vs: off aw: fields=250 fill_min=215 rs_step=64225..65610 lead_min_us=-344012 late=87 kbd_present=false kbd_bad_sync=0 kbd_bad_frame=0 kbd_seq_gaps=0 uart_rx_overruns=0 in_refused=0 kbd_packets=0 wt_commits=0 wt_sectors=0 wt_failures=0 wt_max_stop_us=0 wt_first_stop_us=0 wt_last_stop_us=0 wt_long_stops=0 tx_stalls=0 tx_max_fill=2863 bh_waits=0 bh_max=0 bh_drops=0 throttled=0x00000000 temp_mC=42805
+[R0449 KS] t=60s frame=3004 pc=$00C12A3A dmacon=$03CF bplcon0=$4000 color00=$0000 ratio=91 max_step_cck=145 dsk_overflows=0 dsk_underruns=0 dsk=m1c27s0d0a0l$4000 chng=0 gen=0 fifo_empty_drains=0 max_drain_gap_us=341 vs: off aw: fields=250 fill_min=212 rs_step=64225..64276 lead_min_us=-3323115 late=250 kbd_present=false kbd_bad_sync=0 kbd_bad_frame=0 kbd_seq_gaps=0 uart_rx_overruns=0 in_refused=0 kbd_packets=5 wt_commits=0 wt_sectors=0 wt_failures=0 wt_max_stop_us=0 wt_first_stop_us=0 wt_last_stop_us=0 wt_long_stops=0 tx_stalls=0 tx_max_fill=2863 bh_waits=0 bh_max=0 bh_drops=0 throttled=0x00000000 temp_mC=47188
+[R0449 KS] t=10s frame=500 pc=$00FC0F94 dmacon=$03F0 bplcon0=$A302 color00=$005A ratio=91 max_step_cck=181 dsk_overflows=0 dsk_underruns=0 dsk=m1c27s0d0a1l$9CBE chng=0 gen=0 fifo_empty_drains=0 max_drain_gap_us=463 vs: off aw: fields=250 fill_min=206 rs_step=64225..65509 lead_min_us=-488792 late=153 kbd_present=true kbd_bad_sync=0 kbd_bad_frame=0 kbd_seq_gaps=0 uart_rx_overruns=0 in_refused=0 kbd_packets=876 wt_commits=0 wt_sectors=0 wt_failures=0 wt_max_stop_us=0 wt_first_stop_us=0 wt_last_stop_us=0 wt_long_stops=0 tx_stalls=0 tx_max_fill=2863 bh_waits=0 bh_max=0 bh_drops=0 throttled=0x00000000 temp_mC=51572
+[R0449 KS] t=60s frame=3004 pc=$00C09EFE dmacon=$03C0 bplcon0=$4000 color00=$0000 ratio=92 max_step_cck=223 dsk_overflows=0 dsk_underruns=0 dsk=m1c27s0d0a0l$4000 chng=0 gen=0 fifo_empty_drains=0 max_drain_gap_us=463 vs: off aw: fields=250 fill_min=222 rs_step=64225..64419 lead_min_us=-3406016 late=250 kbd_present=false kbd_bad_sync=0 kbd_bad_frame=0 kbd_seq_gaps=0 uart_rx_overruns=0 in_refused=0 kbd_packets=881 wt_commits=0 wt_sectors=0 wt_failures=0 wt_max_stop_us=0 wt_first_stop_us=0 wt_last_stop_us=0 wt_long_stops=0 tx_stalls=0 tx_max_fill=2863 bh_waits=0 bh_max=0 bh_drops=0 throttled=0x00000000 temp_mC=52059
+[BI] 9940:252 key make 63
+[BH] 9940 9940 3101282 312 1 6fb89b2a73294d01 0 0 1c156c2ddccb8a47 84e5860f78726a06
+[BI] 9941:123 key make 66
+[BH] 9941 9941 3101594 312 1 6155e91d7b9e8204 0 0 4f06fb7e1b10f82d f2611e5e95a7e492
+[BI] 9942:137 key reset
+[BI] 9942:142 key make 67
+[R0449 KS] MACHINE TIME REWOUND (reset): t= and the status window restart from here; the governor re-anchors on its next field
+[BH] 9942 9942 3101906 312 2 2561e2a6ecd230ef 0 0 3b1f216729a3d4d3 6326427216b8c9b1
+[BH] 9943 0 3102219 312 0 cbf29ce484222325 0 0 9a3b540130bfd143 8db4c239a408a8a4
+[BH] 17700 7757 5522403 312 0 cbf29ce484222325 0 0 04cce388d569b1b1 120fb19b75626cbf
+[BH] 17701 7758 5522715 312 0 cbf29ce484222325 0 0 df50d972d5edc0c1 1a5d010bac324d15
