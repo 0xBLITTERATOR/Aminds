@@ -210,6 +210,8 @@ the driver" stands; `on_barrier` only reports the finished hash).
   events, the SKIPPED-late loop, /KBRST (D9), `model_hash`, the barriers call**
   — `am_kbd_model_reset` clears the model, so `model_hash` must follow it. R0522's board path keeps `model_hash` after its reset too; the board's disk change, which follows the reset (ADR-0063 D1 (5), ADR-0068 D5), while the exporter's disk events are script events before it, is a difference whose place in the board's record R0522 decides.
 
+> **[Amendment by ADR-0070 (R0522), RATIFIED by Francesco 2026-10-04.]** The board path's publication record is produced by the input port's record sink through the shared unit `src/hal/am_input_record.c` (ADR-0070 D3); the place of the board's disk change against /KBRST, which this decision left to R0522, is deferred to R-0070-SWAP (ADR-0070 D1).
+
 ### D6 — The field boundary is the bus's beam wrap (ADR-0066 D3)
 
 The bus counts closed fields: `am_bus_t.fields_closed` is incremented in the
@@ -450,6 +452,8 @@ needs per-line attribution inside a k-line boundary.
   hook and that boundary's events. The place is the same except in case (a);
   the reset comes last in both.
 - `am_machine_t` grows by 16 bytes; the board's size assertion moves.
+
+> **[Amendment by ADR-0070 (R0522), RATIFIED by Francesco 2026-10-04.]** The insert-time identity on the Pi is measured as `[BM]`'s `insert_us` in R0522's sitting (ADR-0070 D4).
 
 ## Amends
 

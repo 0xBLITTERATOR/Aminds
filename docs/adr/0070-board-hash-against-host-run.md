@@ -1,6 +1,6 @@
 # ADR-0070 — The board's barrier hash against the host run
 
-- **Status:** **PROPOSED** (revision 6, 2026-10-04) — Scanline Skeleton milestone, R0522. Blind Gate 2 attempts 1–4 FAIL; **attempt 5 PASS WITH CONDITIONS**, its conditions applied here; awaits Francesco's ratification. **This ADR amends ratified ADR-0068 (D3, D4, D5, D8 check (6), C-0068-Q) and ADR-0069 (D5, Consequences), and supersedes by declaration (Manifest §36.2) R0520's frozen `specs/hal_boundary.md` §2 and §3, as §Amends lists.** Implements Manifest v2.1 §17.8's board clause and ADR-0063 D5's ("The board hashes the same state against the host run of the same build").
+- **Status:** **RATIFIED by Francesco 2026-10-04** ("ratifico ADR-0070"; revision 6) — Scanline Skeleton milestone, R0522. Five blind Gate 2 reviews preceded ratification; their history is in `releases/R0522_Board_Hash/docs/adr_history.md`, not here. The ratification covers the choices named in §Decisions (a)–(f). **This ADR amends ratified ADR-0068 (D3, D4, D5, D8 check (6), C-0068-Q) and ADR-0069 (D5, Consequences), annotated inline in the ratification commit, and supersedes by declaration, never by edit (Manifest §36.2), R0520's frozen `specs/hal_boundary.md` §2 (all images) and §3 (the hash image).** Implements Manifest v2.1 §17.8's board clause and ADR-0063 D5's ("The board hashes the same state against the host run of the same build").
 - **Scope:** a diagnostic board image (`src/hal/rpi4/`, CMake option `AMINDS_BOARD_HASH`, OFF by default); the input port's record sink (`src/hal/am_input_port.c`); a shared, host-compilable record unit (`src/hal/am_input_record.c`, `include/aminds/am_input_record.h`); the exporter's script intake (`tools/refexport/`); `oracle` helpers and a comparison tool (`tools/`). The machine (`src/machine`) is unchanged. The bench images' behaviour is unchanged. The Frozen Reference is untouched.
 
 ## Context
@@ -222,7 +222,7 @@ gesture — is a later sitting's (R-0070-LOC).
   **ADR-0069 Consequences**: the insert-time measurement is `[BM]`'s
   `insert_us` (D4).
 
-## Decisions for Francesco
+## Decisions (ratified 2026-10-04)
 
 1. **Ratify D1–D9.** The choices inside them, each with its reason:
    - **(a) The first comparison leaves disk swaps and the mouse out (D1, D7)**:

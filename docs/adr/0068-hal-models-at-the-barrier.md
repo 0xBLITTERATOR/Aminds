@@ -259,6 +259,8 @@ follow Manifest v2.1 §17.3's order (fact 3) and ADR-0034 D2's invariant
 (fact 2), and ADR-0063 D1 (5) announced them: "This changes today's board
 image".
 
+> **[Amendment by ADR-0070 (R0522), RATIFIED by Francesco 2026-10-04.]** The port gains an optional record sink, called for each call of `am_kbd_post_event`, `am_kbd_post_reset` and `am_pointing_post` at the pop loop and in the recovery, with the result (0 for true or `void`, 1 for false); the sink joins the callbacks that must not call `am_machine_step`, `am_machine_line*` or a model entry point, and the sink alone must not push to the port (ADR-0070 D3).
+
 ### D4 — The queue is the host-facing halves' publication, and a refusal recovers from what the models received
 
 The host-facing half of the keyboard and the pointing device is the RP2040
@@ -354,6 +356,8 @@ state. The bridge itself is unchanged.
 
 > **[Amendment by ADR-0069 (R0521), RATIFIED by Francesco 2026-10-03.]** The publication record's format is ADR-0069 D5's: each processed event by kind, named fields and the model's return value, an insert by `medium_id`, folded into `pub_digest`.
 
+> **[Amendment by ADR-0070 (R0522), RATIFIED by Francesco 2026-10-04.]** In the hash image, UART stalls and buffer waits lengthen the board's stops beyond the SD operations, so the queue's capacity premise (C-0068-Q) does not hold there; disclosed as R-0070-TX (ADR-0070 D4).
+
 ### D5 — The board: the boundary after every step that closes a line
 
 `am_machine.h` gains a small watch, `am_line_watch_t` with
@@ -401,6 +405,8 @@ unchanged. They touch no state the boundary owns, and their placement is for
 *Independent Components*' audit (Roadmap v2.1 §9B).
 
 > **[Amendment by ADR-0069 (R0521), RATIFIED by Francesco 2026-10-03.]** The watch's FIELD flag keys on `am_bus_t.fields_closed`, not on `timing.frame`; its `frame` member becomes `fields` (ADR-0069 D6). In case (a) the board's whole per-field hook skips that field (C-0069-FLD).
+
+> **[Amendment by ADR-0070 (R0522), RATIFIED by Francesco 2026-10-04.]** In the hash image (`AMINDS_BOARD_HASH`), the disk-swap gesture is refused, `guest.c` attaches a line before the reset and calls `am_machine_line_barriers` after every callback, before the rebase (ADR-0070 D1, D2).
 
 ### D6 — The exporter: the barriers of each line deferred to the next loop top, its code otherwise unchanged
 
@@ -567,6 +573,8 @@ events. The Reference build (`am_machine_step`) is unchanged.
   cost measured solo against R0519.
 - **Gate 3 runs escalated** (`gate-new-mechanism-implementation`): D1 changes
   `am_machine_step`'s contract.
+
+> **[Amendment by ADR-0070 (R0522), RATIFIED by Francesco 2026-10-04.]** Check (6) also covers the record sink (ADR-0070 D3).
 
 ## Alternatives considered
 
@@ -776,3 +784,5 @@ events. The Reference build (`am_machine_step`) is unchanged.
   rule.
   Owner: the Scanline Skeleton milestone. Trigger: a sitting that reports a
   nonzero refusal count.
+
+> **[Amendment by ADR-0070 (R0522), RATIFIED by Francesco 2026-10-04.]** In the hash image the premise of SD operations as the only long stops does not hold (ADR-0070 D4, R-0070-TX).
