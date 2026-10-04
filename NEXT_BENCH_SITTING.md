@@ -1,9 +1,67 @@
-# Cosa serve da Francesco — 2026-10-03 (dopo la prima seduta R0472)
+# Cosa serve da Francesco — 2026-10-04 (R0522 pronta per la scheda)
 
-Fatto oggi su tua parola: Erratum E1 "(i)", chiusura di Frozen Reference e
-Perceptual Oracle, `REFERENCE_SCOPE.md` ratificato, scelte A e A2 con la
-rilettura confermata. Non resta nulla di urgente: sotto l'immagine per le sedute future e le due
-sedute facoltative.
+Una sola seduta serve: la 00000 qui sotto (R0522). Le sezioni più in basso
+sono storia delle sedute già fatte, e la seduta facoltativa R-DN6.
+
+## 00000. R0522: la scheda contro l'host — la seduta che chiude il milestone — 2026-10-04
+
+R0522 è pronta sull'host (Gate 3 e 4). Il kernel `r0522-hash` stampa sulla
+console, per ogni quadro, l'impronta di tutta la macchina e ogni evento di
+tastiera e joystick; io rifaccio la stessa partita sul PC con gli stessi
+eventi e confronto le impronte quadro per quadro. Uguali per almeno un minuto
+(3 000 quadri), con tastiera, joystick e un Ctrl-Amiga-Amiga in mezzo, chiude
+R-0068-BOARD, l'ultima riga che il milestone deve prima della chiusura.
+
+**Collegamenti, alimentazione e masse: come nella seduta R0520** — Pico GP0
+(pin 1) → Pi GPIO15 (pin 10); masse comuni Pico pin 3, Pi pin 6 e massa
+dell'adattatore; filo RX dell'adattatore sul Pi GPIO14 (pin 8); Pico col
+firmware normale (`build-rp2040/aminds_kbd.uf2`, `b7de1f53…`, già sopra);
+Bubble Bobble come `/aminds/disks/joy.adf`, come sempre. Il Pi si alimenta
+dal suo alimentatore; il Pico dal Pi.
+
+Due kernel (tutti e due controllo dell'immagine 40/0, compilati dal commit
+pulito `96a8c61b`):
+
+| | kernel da copiare come `kernel8.img` nella partizione di boot | byte | sha256 | banner |
+|---|---|---|---|---|
+| **B** (bench) | `/home/francesco/projects/Aminds/build-r0522-bench-rpi4/kernel8.img` | 885 924 | `0f80d9a2c7698acd…` | `r0522-bench` |
+| **H** (hash) | `/home/francesco/projects/Aminds/build-r0522-rpi4/kernel8.img` | 909 256 | `d2db3f58d3fb8446…` | `r0522-hash … board-hash=on id=96a8c61b…` (senza `-dirty`) |
+
+La cattura, ogni volta (cambia solo il nome del file):
+
+```sh
+stty -F /dev/ttyUSB0 115200 raw -echo
+cat /dev/ttyUSB0 | tee ~/r0522_costo_B.txt
+```
+
+1. **Costo, giro B**: kernel B, tastiera sul Pico ma **non toccarla**.
+   Cattura `~/r0522_costo_B.txt`, accendi, lascia arrivare il gioco al
+   titolo e aspetta circa **un minuto**; poi spegni e chiudi la cattura
+   (Ctrl-C).
+2. **Costo, giro H**: uguale, con il kernel H e la cattura
+   `~/r0522_costo_H.txt`. Niente tasti.
+3. **Il disco sul PC**: spegni, togli la scheda SD, copia
+   `/aminds/disks/joy.adf` sul PC come `~/Amiga_Floppy/joy_r0522.adf`,
+   rimetti la scheda. Serve al PC per rifare la stessa partita: deve essere
+   il disco com'è adesso, dopo i due giri.
+4. **Il confronto**: kernel H ancora sulla scheda, **tastiera** sul Pico.
+   Cattura `~/r0522_confronto.txt`, accendi.
+   - Al titolo premi **1**. Poi stacca la tastiera, attacca il **joystick**,
+     e gioca circa **due minuti**.
+   - Stacca il joystick, attacca la tastiera e fai **Ctrl-Amiga-Amiga**: Ctrl
+     + Windows sinistro + Windows destro (o il tasto Menu, se la tastiera
+     non ha il Windows destro). Il gioco riparte da capo.
+   - Premi di nuovo **1**, rimetti il joystick e gioca **un altro minuto**.
+   - Poi chiudi la cattura (Ctrl-C) e spegni. **Non cambiare disco**: il
+     kernel H rifiuta il cambio e lo scrive.
+5. **Mandami** le tre catture e il disco: `~/r0522_costo_B.txt`,
+   `~/r0522_costo_H.txt`, `~/r0522_confronto.txt`, `~/Amiga_Floppy/joy_r0522.adf`
+   (basta che siano lì: il disco lo leggo dov'è e non lo copio nel progetto).
+
+Il controllo lo faccio io: `tools/board_compare.sh` dice `PASS over n
+fields`, oppure il primo quadro diverso. Nella cattura guardo anche
+`bh_waits=`, `bh_max=`, `bh_drops=` (deve restare 0), `tx_stalls=` e,
+dai due giri di costo, `ratio` tra 10 e 20 secondi (con `gen=0` in tutti e due).
 
 ## 0000. R0520 sulla scheda (quando vuoi) — 2026-10-03
 
