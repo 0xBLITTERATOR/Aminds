@@ -62,15 +62,24 @@ on one core. Acceptance, per release: the acceptance set passes the Oracle
 
 ## Gate 0 — the order by risk
 
-To do: the milestone's Gate 0 release decides the order of the component
-releases by risk to the Oracle, and sizes each against §17.3 (a)–(d),
-starting from the audits this register already holds (A-0068-AUDIT,
-A-0067-AUDIT, C-0068-RPO).
+**DONE 2026-10-04 — R0523** (`releases/R0523_Independent_Components_Gate0/`):
+order by risk to the Oracle, lowest first — **R0524** keyboard and pointing
+host-facing halves (+ `tests/check_component_observation.sh`, the audit's
+instrument) → **R0525** disk-image I/O → **R0526** Denise's record lifecycle and
+copy discipline → **R0527** Paula's output → **R0528** presentation. The serial
+far end does not exist in the tree (Q1). The Oracle is blind to input and disk
+swaps (no events in the acceptance set): R0524/R0525 rely on the exporter
+harness and the board comparison. Two questions for Francesco, neither
+blocking R0524: **Q1** the serial far end read as vacuous (no release); **Q2**
+whether Paula's open-record read (A-0067-AUDIT) passes the structural audit
+by ADR-0067 D3(b)'s argument — needed before R0527's Gate 0.
 
 ## Release ledger
 
 | release | scope | state |
 |---|---|---|
+| **R0523** | Independent Components Gate 0: inventory, the §17.3 (a)–(d) audit (F1–F17), the order by risk, register mapping | **DONE 2026-10-04** (research release, no code) — Q1, Q2 with Francesco |
+| **R0524** | the HAL models' keyboard and pointing host-facing halves; the observation audit script | Gate 0 opened 2026-10-04 |
 
 ## Register — the rows this milestone owns
 
@@ -98,6 +107,16 @@ stood there.
 | **C-0068-Q** the input queue's capacity (4,096 events) and its refusal-and-recovery rule (ADR-0068 D4, Decision 1(a)) | OPEN | owner: **Independent Components** (re-homed at the Skeleton's closure, 2026-10-04); trigger: a sitting that reports a nonzero refusal count |
 | **R-PA5** a machine reset called from a sink callback (`on_frame`) while a step is settling its bus-cycle debt makes that step run 255 clocks longer: the nested reset zeroes the debt counter and the outer loop decrements it past zero — the Reference's code, untouched by R0519, and identical in the Reference (found at R0519 Gate 3) | OPEN | owner: **Independent Components** (re-homed at the Skeleton's closure, 2026-10-04); trigger: any driver that resets the machine from a sink callback (today none: the board resets between steps) |
 | **O-AUDIO-DMA** (from the Oracle milestone) | open | owner: **Independent Components** (re-homed at the Skeleton's closure, 2026-10-04); trigger: the new machine's trace exposes channel streams |
+
+**Rows added by R0523's Gate 0** (2026-10-04):
+
+| item | state | owner / trigger |
+|---|---|---|
+| **A-0067-BACKEDGE** the bus reads Paula's `ring_overflow`, `cursor.serial`, `samples_produced` and Denise's `row->valid` (R0523 F5); ADR-0067's "publishes nothing back" does not describe them | OPEN | owner: R0526 (Denise's), R0527 (Paula's); trigger: each release's Gate 0 |
+| **R-IC-OBS** no structural check forbids a read of another process's fields (R0523 F16) | OPEN | owner: R0524; trigger: its Gate 3 |
+| **R-IC-ORACLE** the Oracle has no input or disk event and the barrier hash omits Denise's and Paula's outputs (R0523 F15) | OPEN | owner: the milestone; trigger: R0524's and R0525's Gate 4, R0526/R0527's Gate 0 |
+| **R-IC-QUIET** `ks_quiet` is bound but `am_storage_status` has no caller | OPEN | owner: R0525; trigger: its Gate 3 |
+| **E-IC-CITE** two ratified citations drifted: `refexport.c:215-216` → `257-258`; `main.c:2467-2530` → `2537-2621` (R0523 F17); the ADRs stay as ratified | OPEN | owner: the milestone; trigger: the next edit of the rows that cite them |
 
 ## Carried, owned elsewhere (kept in view)
 
