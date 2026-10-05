@@ -43,7 +43,7 @@ on the host on the new machine and on the Frozen Reference with `card_wbtest_han
    made `A` and `B`; block 1587 is a free, stale bitmap generation. Who wrote the two `.info` files cannot
    be attributed (session 1's starting copy is lost) and it does not matter to the cause. The write path
    is exonerated. The `Cbis` diskette (`5056324d…`) boots.
-5. **Would a real A500 hang? Most probably not [inferred] (S5).** The AHRM (node0168) is transition-worded
+5. **Would a real A500 hang? Most probably not [inferred] (S5; its source grade was raised at Gate 2 — `docs/gate0_research.md` Addendum A: AHRM nodes 029F/02B1 describe the lines as level-sensitive, wired-OR inputs).** The AHRM (node0168) is transition-worded
    and silent on a clear while INT2\* is still low. But the documented system design — a shared INT2\*
    line (node0163), a server chain that may end early when a server claims the interrupt (RKM node030B),
    the clear done by the system after the chain (node030C) — is safe only if PORTS/EXTER follow the line's
@@ -53,8 +53,8 @@ on the host on the new machine and on the Frozen Reference with `card_wbtest_han
    copy) **boots the written diskette to the Workbench quiescent frame** and reproduces **all three
    acceptance goldens' F lines byte-identically** (Workbench 1.3, *State of the Art*, *Capricorn One*).
 7. **Verdict: (a), a model defect** — the edge-only PORTS/EXTER latch, I-4 — with the honest qualifier
-   that I-4 was a disclosed interpretation and no primary source settles the latch; the evidence for level
-   is inference from the documented system design plus the two cross-checks plus S6. The defect is in the
+   that I-4 was a disclosed interpretation and no primary source states the latch's re-assert; the evidence for level
+   is the primary description of the lines (Addendum A) plus inference from the documented system design plus the two cross-checks plus S6. The defect is in the
    **Frozen Reference** as well as the new machine, and it can strike any board session (a CIA-A event in
    that window silences timer and keyboard). The September occurrence of R-WB1 is plausibly the same
    [inferred].
@@ -80,9 +80,16 @@ His words: *"1. Adotta la correzione su questa base. 2 correggi il riferimento"*
 
 1. **Adopt the level-sensitive PORTS/EXTER latch on the Gate 0 evidence** (no
    hardware test first) — an ADR-0023 amendment replacing I-4.
-2. **Correct the Frozen Reference too** (`reference/`, re-tagged), as the
-   Roadmap allows for a behaviour proved wrong; the three goldens do not change
-   (S6), so the Reference and the new machine stay comparable.
+2. **Correct the Frozen Reference too** (`reference/`, re-tagged), as Manifest
+   §2.3.1 allows "to correct a behaviour shown wrong against the Authorized Technical
+   Ground Truth" (and Roadmap v2.1: "a release correcting a behaviour proved wrong against
+   ground truth"). **The grade of that "wrong" (Gate 2 C1, A1 revision 2):** an admitted
+   primary source (AHRM nodes 029F, 02B1) describes INT2\*/INT6\* as level-sensitive,
+   wired-OR interrupt inputs, node0168 is consistent with it, and the model's reproduced
+   hang contradicts the documented system design; the hang is the **model's** failure, not
+   independent ground truth, and the INTREQ latch's re-assert after a clear written while
+   the line is low, and its timing, remain an interpretation (R-0023-I5, R-0023-TIMING).
+   The three goldens do not change (S6), so the Reference and the new machine stay comparable.
 3. (Gate 0's Q3, the re-assert timing, is a technical detail Gate 1 proposes
    and the amendment's ratification settles.)
 
@@ -91,8 +98,8 @@ His words: *"1. Adotta la correzione su questa base. 2 correggi il riferimento"*
 | Gate | Status |
 |---|---|
 | 0 | **DONE 2026-10-05** (Opus, rule-14 fallback from Fable, effort high) — the findings above; `docs/gate0_research.md` (S1–S8), `docs/gate0_scratch/` (probe, trace, OFS walk, task decoder, bisect, the level-latch experiment patch), logs `logs/r0530_*` |
-| 1 | **DONE 2026-10-05** (Sonnet 5.5) — `docs/adr_0023_a1.md` (Amendment A1 to ADR-0023, **Proposed**: PORTS/EXTER follow the CIA `/IRQ` level, I-4 withdrawn and I-5 adopted, re-assert at the next colour clock — proved equal to the same-clock form on four workloads, `irq_prev_*` kept, the Reference corrected as base `8aa205e5` + `reference/corrections/R0530_level_latch.patch` with `check_reference_frozen.sh` retargeted and a new tag `frozen-reference-r0530` (old tag kept), `golden/` untouched; six points for Francesco) and `specs/irq_level.md` (the two-condition change in both trees, T-LEVEL on both builds, T-CHAIN as guest code, T-HANG on a copy of the hang diskette, T-GOLD/T-BAR, structure checks, ten mutants, Gate 4 list, a short board item for the next batched sitting). Gate 1 scratch differential (`docs/gate1_scratch/`, nothing outside this folder touched): on the three titles the corrected machine's complete barrier stream equals the unchanged machine's byte for byte and the Reference reproduces the goldens; the hang diskette boots on both machines; `ctest` 204/205, the one failure being three order-A checks of `machine_interrupts` (the I-4 observable), to be rewritten where they live |
-| 2 | independent **blind** review of the amendment (Francesco's standing requirement for ADRs); the escalation decision is the orchestrator's — Gate 0 finds no new machine state (the two `irq_prev_*` scalars may become unused) but a reversed ratified decision inside the Frozen Reference |
+| 1 | **DONE 2026-10-05** (Sonnet 5.5) — `docs/adr_0023_a1.md` (Amendment A1 to ADR-0023, **Proposed**: PORTS/EXTER follow the CIA `/IRQ` level, I-4 withdrawn and I-5 adopted, re-assert at the next colour clock in revision 1 — proved equal to the same-clock form on four workloads; **revision 2 adopts the same-clock form, see row 2** — `irq_prev_*` kept, the Reference corrected as base `8aa205e5` + `reference/corrections/R0530_level_latch.patch` with `check_reference_frozen.sh` retargeted and a new tag `frozen-reference-r0530` (old tag kept), `golden/` untouched; six points for Francesco) and `specs/irq_level.md` (the two-condition change in both trees, T-LEVEL on both builds, T-CHAIN as guest code, T-HANG on a copy of the hang diskette, T-GOLD/T-BAR, structure checks, ten mutants in revision 1 (thirteen in revision 2), Gate 4 list, a short board item for the next batched sitting). Gate 1 scratch differential (`docs/gate1_scratch/`, nothing outside this folder touched): on the three titles the corrected machine's complete barrier stream equals the unchanged machine's byte for byte and the Reference reproduces the goldens; the hang diskette boots on both machines; `ctest` 204/205, the one failure being three order-A checks of `machine_interrupts` (the I-4 observable), to be rewritten where they live |
+| 2 | **attempt 1 PASS WITH CONDITIONS (C1–C5, Opus), applied as revision 2; ready for Francesco's ratification** (2026-10-06, Sonnet). `docs/gate2_blind_review_1.md` (verbatim, with the dispositions); revision 2: `docs/adr_0023_a1.md`, `specs/irq_level.md`, `docs/gate0_research.md` Addendum A (the corpus-wide sweep, C1: AHRM nodes 029F/02B1 describe INT2/INT6 as level-sensitive, wired-OR inputs; the re-assert and its timing stay an interpretation), the timing now the same colour clock with T-COP (C2), the Reference governance base-plus-patch with a README list the guard checks (C3), the edge-wording sweep completed (C4), the clear-then-read cost and tests L13, L14 (C5). Escalation to Opus was the orchestrator's choice (Gate 0 finds no new machine state; a reversed ratified decision inside the Frozen Reference) |
 | 3 | — |
 | 4 | — (host: the written diskette boots on both machines; Oracle ε = 0 on the three titles; `verify`. Board: the same diskette, Francesco's sitting) |
 | 5 | — |

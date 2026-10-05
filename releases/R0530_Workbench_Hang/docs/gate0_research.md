@@ -161,7 +161,7 @@ same mirror, `Libraries_Manual_guide/`), fetched 2026-10-05:**
 - node0142 / node0152 (8520 ICR and open-drain /IRQ) as already quoted in ADR-0023 D5 and R0407's record;
   not re-fetched here.
 
-**The primary sources do not state Paula's latch behaviour.** What they do establish is the *system
+**[Superseded in part, 2026-10-06 — see Addendum A at the end of this record: the corpus-wide sweep Gate 2 required found primary-source nodes this section had not dispositioned. Paula's latch re-assert is still not stated; the lines' level-sensitivity and sharing are.]** **The primary sources do not state Paula's latch behaviour.** What they do establish is the *system
 design* the latch must support: a wired, shared INT2\* line; a server chain that may be **ended early** by
 a server that claims the interrupt; and a clear performed **by the system after the chain**. Under an
 edge latch, any CIA-A event (or a second board's request) that arrives while PORTS is set and before that
@@ -237,3 +237,55 @@ saved frames from the dump; `mr.py` reads ROM strings from a scratch copy), `bis
 `x_level_latch.patch` (the S6 experiment, applied only to a scratch copy). Build lines: `gcc -O2 -I
 reference/include probe.c build-r0529/libaminds_reference.a`; the scratch libraries were compiled with the
 Reference's own flags (`-O3 -DNDEBUG -std=c17`).
+
+## Addendum A (2026-10-06) — the corpus-wide sweep Gate 2 attempt 1 required (condition C1)
+
+**Model in force: Sonnet** (Sonnet 5.5, `claude-sonnet-5-5`), applying `docs/gate2_blind_review_1.md`'s C1 as revision 2 of A1.
+**Why this addendum exists.** S5 above searched named nodes (0163, 0168, 0160–0167, 016B, 0142, 0152, RKM 030B/030C); it recorded no search of the signal names across the whole corpus (`docs/guides/GATE0_RESEARCH_PROTOCOL.md` A-i, A-ii), and the reviewer's sweep found on-topic nodes it had not dispositioned. This is the Family-A miss the protocol exists for; it is recorded as such, and the sweep below is the repair.
+
+**Method (A-i, A-iv-bis, A-iv-ter).** Corpus: `/home/francesco/ahrm_adcd21/` (the AHRM, ADCD 2.1 rendering; 745 `node*.html` plus `index.html`, 746 files in all, every one searched, none filtered by chapter). Every file flattened (`tr '\n' ' ' | tr -s ' '`, tags stripped with `sed 's/<[^>]*>//g'`) and searched with `LC_ALL=C /bin/grep -a`. Quotations below were each re-checked mechanically against the flattened node text (tags stripped, HTML entities decoded, whitespace collapsed, a space before `,` `.` `;` `:` removed where the AmigaGuide link markup had left one); an extra space before a comma in a raw node is such an artefact, not a difference in the words:
+
+| search (case-insensitive unless noted) | files returned |
+|---|---|
+| `INT2\|INT6\|level.sensitive` (the two lines and the phrase) | 00F5, 00FE, 0117, 012E, 014A, 0163, 0168, 016F, 023D, 029F, 02AC, 02B1, 02BE, 02C9 |
+| `INT[0-9]\|/INT` (case-sensitive; adds the other `INTn*` lines) | the above minus 0117, plus 023B, 023E |
+| `level.sensitive\|level.trigger` | 029F, 02B1 |
+| `edge.(trigger\|sensitive\|detect)` | 012E, 0132 |
+| `edge` or `latch` within 200 characters of `interrupt\|INT[0-9]\|IRQ\|INTREQ` | 0132, 0137, 0140, 0198, 02B4 |
+| `IRQ` (case-sensitive) | index, 0142, 014C, 0152 |
+| `open.drain\|wire[d ]*OR` | 0141, 0152, 029F, 02A1, 02A2, 02B1, 02BE |
+| `INTREQ` (the register) | 0011, 0037, 003D, 005B, 005E, 0060, 0164, 0195, 0196, 01A3, 01AC, 026B, 02CD, 02D3, index |
+| `PORTS`, `EXTER` (bare words; many hits are the word "ports" in other senses and chapters — the on-topic ones are in the table below) | 0036, 0160, 0164–0168, 016B, 016F, 014A and others |
+
+**Dispositions — every on-topic node, quoted exactly** (a quotation is of the flattened text; "used" = carried into A1 revision 2):
+
+| node | title | disposition |
+|---|---|---|
+| **029F** | K / / Signal Description / System Control Signals (Zorro II) | **USED — primary.** "Six of the decoded, level sensitive 680x0 interrupt inputs were originally available on the expansion bus, and these are labelled as /INT2, /INT6, /EINT1, /EINT4, /EINT5, /EINT7 on the Zorro II bus. Only the /INT2 and /INT6 interrupt inputs are actually supported by Amiga, Inc. as part of the Zorro II specification; the A2000 hardware did not provide the software with the required support mechanisms for the safe use of these lines. Each of these interrupt lines are shared by wired ORing, thus each line must be driven by an open-collector or equivalent output type, and all are pulled high by passive backplane resistors." |
+| **02B1** | K / Signal Description / System Control Signals (Zorro III) | **USED — primary.** "Two of the decoded, level-sensitive 680x0 interrupt inputs are available on the expansion bus, and these are labeled as /INT2 and /INT6. Each of these interrupt lines is shared by wired ORing, thus each line must be driven by an open-collector or equivalent output type." |
+| **012E** | F 8520 Complex Interface Adapters (CIA address maps) | **USED.** "Note: CIAA can generate interrupt INT2." and "Note: CIAB can generate INT6." — the wiring CIA-A → INT2, CIA-B → INT6 (the same wiring ADR-0023 D5 already carries). Its "an edge detection input" (the CIA's FLAG pin) is the CIA's input, not Paula's; see 0132. |
+| **016F** | 7 / / Setting and Clearing Bits / Figure 7-4: Interrupt Priorities | **USED.** The figure lists "external INT2 & CIAA" against **PORTS** (hardware priority 2) and "external INT6 & CIAB" against **EXTER** (hardware priority 6). Wiring confirmation; silent on latch behaviour. |
+| **00FE** | E / Amiga I/O Connector Pins / Expansion | **USED.** The 86-pin expansion connector table (columns "A500 A1000 A2000 A2000b"): "19 x x x x /INT2" and "22 x x x x /INT6" — both lines are on the A500's connector (an "x" in the A500 column). The same pins as node02C9's. |
+| **02C9** | K Zorro Expansion Bus / Physical and Logical Signal Names | **USED (corroboration).** "19 /INT2 /INT2 /INT2 /INT2" and "22 /INT6 /INT6 /INT6 /INT6": the Zorro buses carry the same two lines at the same pins as node00FE's A500 column. This, and the pin table, are what tie the Zorro nodes' description to the A500's lines (by name and pin, not by a statement about Paula). |
+| **02BE** | K / / Expansion Bus Loading / Open Collector Signals | **USED (corroboration).** "Many of the bus signals are shared via open collector or open drain outputs rather than via tri-stated signals; this is of course required for some asynchronous things like the shared interrupt lines" and lists "/INT2 /INT6" among them. |
+| **023D** | J Custom Chip Pin Allocation List / Paula Pin Assignment | **USED.** "16 INT2* Interrupt level 2 I", "17 INT3* Interrupt level 3 I", "18 INT6* Interrupt level 6 I": INT2* and INT6* are **inputs of Paula** (direction column "I"). Silent on latch behaviour. |
+| **0168** | 7 / / Setting and Clearing Bits / External Interrupts | **USED (as in S5).** "Bit 13, EXTER, becomes a 1 when the system line called INT6* becomes a logic 0. … Bit 3, PORTS, becomes a 1 when the system line called INT2* becomes a logic 0." Consistent with a level-following bit (a level-following bit also becomes 1 when the line becomes 0); silent on a clear while the line is low. |
+| **0163** | 7 / Interrupts / User Interface to the Interrupt System | **USED (as in S5).** "These interrupt lines are connected to the peripherals chip and create interrupt levels 2 and 6, respectively." (the AHRM's "peripherals chip" is Paula: node0160 "brought into the peripherals chip"). The lines are external, shared (see 029F/02B1/02BE). |
+| **0036**, **0037** | A Register Summary / INTENA, INTENAR; INTREQ, INTREQR | **USED / consulted.** 0036: the bit table ("03 PORTS 2 I/O ports and timers", "13 EXTER 6 External interrupt"). 0037: "These status bits are not automatically reset when the interrupt is serviced, and must be reset when desired by writing to this address." — INTREQ is a program-cleared latch (as A1 keeps it). Neither says how PORTS/EXTER are set. |
+| **0164** | 7 / Interrupts / Interrupt Control Registers | **USED (as in S5).** INTREQ "Also used to clear interrupt request flags once the interrupt process is completed." |
+| **0142**, **0152** | F / ICR; F / Interface Signals / IRQ | **USED (as in S5).** 0142: "When you read the DATA register, its contents are cleared (set to 0), and the IRQ line returns to a high state." 0152: "IRQ is an open drain output normally connected to the processor interrupt input. An external pull-up resistor holds the signal high, allowing multiple IRQ outputs to be connected together." |
+| **0117**, **014A** | E Connectors And Interfaces / Port Signal Assignments for 8520 CIAS; F / Port Signal Assignments | **Consulted and irrelevant to the latch.** They label CIA-A "(INT2)" and CIA-B "(INT6)" beside the address headings — wiring labels, the same as 012E. |
+| **00F5** | E / Amiga I/O Connector Pins / RS232 and MIDI Port | **Consulted and irrelevant.** Pin 18 is "INT2*" in the A1000 column ("INTERRUPT LINE A1000/AUDIO INPUT (A500, 2000, 3000)"): the A1000's serial connector carries the line; nothing on level or edge. |
+| **02AC** | K / Zorro III Bus Architecture / Quick Interrupts | **Consulted and irrelevant to the latch.** "While the Zorro II bus has always supported shared interrupts, …"; "The interrupt numbers 2 and 6 are currently defined, corresponding to /INT2 and /INT6"; "A PIC stops driving its interrupt when it gets the response cycle; it must also be possible for this interrupt to be cleared in software". Describes the Zorro III vector cycle; nothing on Paula. (Confirms the lines are shared.) |
+| **023B**, **023E** | J / Original Agnus; Fat Agnus Pin Assignment | **Consulted and irrelevant.** "INT3*" is Agnus's blitter-interrupt output into Paula's INT3*; not INT2*/INT6*. |
+| **0132** | F / Handshaking | **Consulted and irrelevant to Paula's latch (a different edge).** "FLAG is a negative edge-sensitive input … Any negative transition on FLAG will set the FLAG interrupt bit." — the CIA's own input, setting a CIA ICR bit; the CIA's `/IRQ` then stays low until an ICR read (0142). A1 does not touch it. |
+| **0137**, **0140**, **0198**, **02B4**, **0141**, **02A1**, **02A2** | CIA timers, shift register; keyboard; Zorro address/control and DMA signals | **Consulted and irrelevant** (other signals; "edge", "latch" or "open drain" in other senses: CNT, SP, `/FCS`, `/OWN`, `/BRn`). |
+| **0160**, **0161**, **0162**, **0165**, **0166**, **0167**, **016B** | Chapter 7 interrupts: overview, level 7, maskable, setting and clearing, SET/CLR, INTEN, audio | **Consulted and irrelevant to the latch** (as S5). 0160: "The various kinds of interrupts generated by the hardware are brought into the peripherals chip and are translated into six of the seven available interrupts of the 680x0." |
+| **005E**, **0196**, **01A3**, **0195**, **005B** and the register indices (0011, 0060, 026B, index) and example sources (01AC, 02CD, 02D3) | Copper/680x0; disk interrupts; serial; indices; examples | **Consulted and irrelevant to the latch** (INTREQ named for other bits or only listed). |
+
+**What the sweep changes in the evidence grade (C1).**
+- **New primary evidence.** An admitted primary source (nodes 029F and 02B1) describes the **INT2/INT6 lines as level-sensitive, wired-OR (shared) interrupt inputs**; nodes 00FE and 02C9 tie those names to the A500's connector pins; node0168's transition wording is **consistent with** a level-following bit; 0163/016F/012E/023D give the wiring (CIA → INT2*/INT6* → Paula's inputs → PORTS/EXTER).
+- **What the nodes do not say.** The sentence of 029F/02B1 speaks of the lines as "680x0 interrupt inputs" in an expansion-bus appendix (the Zorro buses of the A2000/A3000); it does not name Paula or INTREQ. **Nothing in the corpus states what INTREQ's PORTS/EXTER bit does after a program's clear written while the line is still low, or when.** That step — re-assert, and its timing — is the interpretation that remains (A1's I-5; Register R-0023-I5 and R-0023-TIMING).
+- **S5's "silent" is therefore corrected**: the sources are silent on the latch's re-assert and its timing, not on the lines' nature. RKM nodes 030B/030C are unchanged (primary, inference as in S5). The cross-checks (WinUAE, vAmiga) are hypothesis-grade as before; Gate 2 attempt 1 opened every one of their citations at the pinned commits and found them accurate.
+- **The "reproduced failure" is the model's failure**: the hang reproduces on the Reference's and the new machine's own model of the latch (S2, S6). It is evidence that the model contradicts the system design the RKM documents; it is not independent ground truth about the hardware.
+
