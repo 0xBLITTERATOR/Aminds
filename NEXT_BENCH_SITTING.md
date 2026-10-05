@@ -1,9 +1,11 @@
 # Cosa serve da Francesco — 2026-10-05 (R0529 pronta per la scheda)
 
-Una seduta da fare: la 0000000 qui sotto (R0529). Le altre sono storia, più
-la seduta facoltativa R-DN6.
+Nessuna seduta da fare adesso. Le sezioni sotto sono storia, più la seduta
+facoltativa R-DN6.
 
 ## 0000000. R0529: il cambio disco nel tempo dell'Amiga — 2026-10-05
+
+**FATTA il 2026-10-05:** cambio disco con 2 s di drive vuoto, nessuna scrittura passata sull'altro disco, A e B sopravvissute allo spegnimento. R0529 congelata. Il blocco di Workbench dopo il riavvio è R-WB1, riprodotto sul PC: lo indago io.
 
 Prova sulla scheda che il cambio disco adesso lascia il drive vuoto per 2
 secondi e che nessuna scrittura passa più da un disco all'altro; e, prima di
