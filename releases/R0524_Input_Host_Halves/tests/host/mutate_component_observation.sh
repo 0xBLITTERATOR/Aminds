@@ -4,7 +4,9 @@
 # OBSERVATION CHECK AND THE TWO AMENDED ASSERTIONS, PROVED BY MUTATION on a
 # scratch tree.
 #
-#   M01-M59  mutants of tests/check_component_observation.sh: each must make it
+#   M01-M59 less M22 (58 mutants; M22 retired by ADR-0066 A1, R0526: its premise,
+#            the exception F4, no longer exists)  mutants of
+#            tests/check_component_observation.sh: each must make it
 #            FAIL, with the targeted check's number among the failing lines;
 #   Q1-Q17   mutants of the two amended assertions, tests/check_input_boundary.sh
 #            (4) and tests/check_board_hash.sh (5): each must fail the named check;
@@ -133,7 +135,7 @@ inject "${PORT}" am_input_port_init '(void)port->kbd;'
 inject "${MAIN}" ks_drain '/* kbd_input_port()->count = 0u; */'
 passes "N4: a wiring function naming a machine-owned member, and kbd_input_port()->count in a comment of main.c (bit_get/bit_set/bit_clr read as host functions that name no machine member)" "${CO}"
 
-echo "--- M01-M59: mutants of check_component_observation.sh"
+echo "--- M01-M59 less M22 (retired by R0526): mutants of check_component_observation.sh"
 fresh; inject "${PORT}" port_closed 'am_machine_t *r0524_m = 0; (void)r0524_m;'; M "M01 (2) R1: port_closed names am_machine_t" 2
 fresh; append "${BR}" 'static void r0524_f(void) { am_machine_t *r0524_x = 0; (void)r0524_x; }'; M "M02 (4) R1: the bridge gains a function naming am_machine_t" 4
 fresh; inject "${DRV}" sink_event '(void)g_machine.timing;'; M "M03 (5) R1: sink_event reads g_machine.timing" 5
@@ -157,7 +159,7 @@ fresh; inject "${PORT}" port_take 'port_key(port, *out);'; M "M18 (2) R4d: port_
 fresh; inject "${PORT}" am_input_port_boundary 'am_input_port_t *r0524_alias = port;'; M "M19 (3) R4c: the boundary declares an alias" 3
 fresh; edit "${HDR}" 'refused;            /* [host] events refused, ever */' 'refused;            /* events refused, ever */'; M "M20 (1) R4a: the [host] tag removed from refused" 1
 fresh; edit "${HDR}" 'refused;            /* [host] events refused, ever */' 'refused;            /* [both] events refused, ever */'; M "M21 (1) R4a: refused carries [both]" 1
-fresh; perl_edit "${DEN}" 's/\bg_clx_hits_ready\b/g_clx_r0524_ready/g or die'; M "M22 (7) R5: g_clx_hits_ready renamed everywhere: F4 stale" 7
+# M22 retired by ADR-0066 A1 (R0526): the exception F4 no longer exists; the stale-exception rule R5 is exercised for E-PROF by M43
 fresh; after_first_include "${DEN}" 'static int r0524_second;'; M "M23 (7) R3/R5: a third file-scope object in am_denise.c" 7
 fresh; : > "${T}/${PORT}"; M "M24 (2) instrument: am_input_port.c emptied (the stripper must fail, not pass)" 2
 fresh; perl_edit "${HDR}" 's/\[(?:host|machine)\] ?//g or die'; M "M25 (1) instrument: every tag removed from the header" 1
@@ -248,9 +250,9 @@ fresh; edit "${PORT}" 'am_kbd_model_reset(port->kbd);' 'am_kbd_model_reset(port-
 
 echo
 echo "check_component_observation.sh: ${KILLED} of ${TOTAL} mutants killed; the two amended assertions: ${QKILLED} of ${QTOTAL} mutants killed"
-if [ "${BAD}" -eq 0 ] && [ "${TOTAL}" -eq 59 ] && [ "${QTOTAL}" -eq 17 ]; then
-    echo "ALL KILLED (59 + 17 = 76), every control as required"
+if [ "${BAD}" -eq 0 ] && [ "${TOTAL}" -eq 58 ] && [ "${QTOTAL}" -eq 17 ]; then
+    echo "ALL KILLED (58 + 17 = 75), every control as required"
     exit 0
 fi
-echo "FAILED: a control or a mutant did not behave as required (or the mutant count is not 59 + 17)"
+echo "FAILED: a control or a mutant did not behave as required (or the mutant count is not 58 + 17)"
 exit 1

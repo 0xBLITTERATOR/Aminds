@@ -205,11 +205,13 @@ void kernel_main(uint64_t entry_exception_level);
  *
  * R0521 (ADR-0069, Gate 3, 2026-10-03) moved it to 1,485,976 (+16): am_drive_t gains the medium's identity medium_id, a uint64_t appended after next_boundary_cck (12,840 -> 12,848, +8), and am_bus_t gains the field counter fields_closed, a uint64_t appended after step_close_first (184 -> 192, +8); the chipset does not change, so the disk-block offsets asserted below do not move: predicted from the field lists and confirmed by the compiler.
  *
+ * R0526 (ADR-0066 Amendment A1, Gate 3, 2026-10-05) moved it to 1,485,984 (+8): am_denise_t gains the continuation's cursor and the ring's overflow flag and the row ring loses `valid` (15,696 -> 15,704, +8); am_den_record_t loses the cursor (size unchanged, 6,680); predicted from the compiler's figures for the Gate 0 prototype, re-measured at Gate 3 (am_den_row_t 3,672 -> 3,664, am_denise_t 15,704, am_machine_t 1,485,984, offsetof(am_den_record_t, digest) 32 before and after).
+ *
  * The bound that actually matters is the second one: whatever the
  * struct's size, it must not fit the reserved stack, or ADR-0016 C10's
  * rule would be advice rather than arithmetic.
  */
-_Static_assert(sizeof(am_machine_t) == 1485976u,
+_Static_assert(sizeof(am_machine_t) == 1485984u,
                "am_machine_t changed size: update the figure in this comment "
                "and in mmu.h, both of which state it (R0398/F-3)");
 

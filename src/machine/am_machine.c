@@ -1389,7 +1389,7 @@ void am_line_watch_rebase(am_line_watch_t *w, const am_machine_t *m)
 /* R0518 (ADR-0066 R-DN2): test-only continuation and row reader (am_machine.h). */
 am_status_t am_machine_denise_continue(am_machine_t *machine)
 {
-    am_den_record_t *rec;
+    const am_den_record_t *rec;
     if (machine == NULL) return AM_ERROR_INVALID_ARGUMENT;
     if (!machine->initialized) return AM_ERROR_NOT_INITIALIZED;
     rec = &machine->bus.den_recs[machine->bus.den_open];

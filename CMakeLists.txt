@@ -2393,6 +2393,29 @@ target_compile_definitions(rom_crossing PRIVATE
     SWAP_DRIVER_INC="r0529_ks_swap_driver.inc"
     SWAP_BASE_INC="${R0529_SWAP_PIN}")
 
+# R0526 (ADR-0066 Amendment A1) - Denise's record, her row ring and the constant table. test_denise_unit is T-SPSC, T-CONT (a)-(d) and
+# T-LUT over ONE translation unit with am_denise.c (it links nothing); the original collision-table builder is the Frozen Reference's text,
+# extracted at BUILD time and pinned by sha256 (the Reference is tagged and checked by tests/check_reference_frozen.sh).
+# test_denise_record_machine is T-IMM, T-SLOT, T-LEND and T-FULL over the machine; r0526_reentry is T-REENTRY and T-CONT (e), run by
+# run_reentry.sh against HEAD's pinned output. Each release test lives in this release's own tests/host/.
+set(R0526_TESTS ${CMAKE_SOURCE_DIR}/releases/R0526_Denise_Record/tests/host)
+set(R0526_LUT_INC ${CMAKE_BINARY_DIR}/r0526_lut_builder.inc)
+add_custom_command(OUTPUT ${R0526_LUT_INC}
+    COMMAND bash ${R0526_TESTS}/extract_lut_builder.sh ${CMAKE_SOURCE_DIR}/reference/src/machine/am_chipset.c ${R0526_LUT_INC}
+    DEPENDS ${CMAKE_SOURCE_DIR}/reference/src/machine/am_chipset.c ${R0526_TESTS}/extract_lut_builder.sh
+    COMMENT "R0526: extracting the Frozen Reference's original collision-table builder for T-LUT")
+add_executable(test_denise_unit ${R0526_TESTS}/test_denise_unit.c ${R0526_LUT_INC})
+target_include_directories(test_denise_unit PRIVATE src/machine include ${CMAKE_BINARY_DIR})
+target_compile_definitions(test_denise_unit PRIVATE
+    R0526_LUT_BUILDER_INC="r0526_lut_builder.inc"
+    R0526_LUT_BUILDER_SHA256="445be60a847128e56d533e3a2bb7c1beb0dae89a66a92c89427d9a7bf9a6bc92")
+add_executable(test_denise_record_machine ${R0526_TESTS}/test_denise_record_machine.c)
+target_include_directories(test_denise_record_machine PRIVATE ${R0526_TESTS})
+target_link_libraries(test_denise_record_machine PRIVATE aminds_machine)
+add_executable(r0526_reentry ${R0526_TESTS}/reentry.c)
+target_include_directories(r0526_reentry PRIVATE ${R0526_TESTS})
+target_link_libraries(r0526_reentry PRIVATE aminds_machine)
+
 # T-M2 (R0525, ADR-0068 A2.D7): the exporter's script insert. ref/refexport_head.c is a VERBATIM copy of HEAD's
 # tools/refexport/refexport.c (sha256 and git blob in the release notes; the hash is computed here and handed to the
 # tests, which pin it), built in its two builds beside the fixed ones. test_refexport_m2 #includes the FIXED exporter (so
@@ -3482,6 +3505,9 @@ add_test(NAME swap_unit COMMAND test_swap_unit)
 add_test(NAME swap_crossing COMMAND test_swap_crossing)
 add_test(NAME swap_seq COMMAND test_swap_seq)
 add_test(NAME swap_diff COMMAND test_swap_diff)
+add_test(NAME denise_unit COMMAND test_denise_unit)
+add_test(NAME denise_record_machine COMMAND test_denise_record_machine)
+add_test(NAME denise_reentry COMMAND bash ${R0526_TESTS}/run_reentry.sh $<TARGET_FILE:r0526_reentry>)
 add_test(NAME refexport_m2 COMMAND test_refexport_m2)
 add_test(NAME refexport_m2_head COMMAND test_refexport_m2_head)
 add_test(NAME complete_hash COMMAND test_complete_hash)
@@ -3922,6 +3948,12 @@ add_custom_target(verify
     COMMAND $<TARGET_FILE:test_swap_diff> 1 100
     COMMAND $<TARGET_FILE:test_swap_diff> --slow 1 20
     COMMAND $<TARGET_FILE:test_swap_diff> --noswap 1 100
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0526 Denise unit - the protocol of the row ring and its latch, the cursor of the continuation at every split point, the collision table against the original builder, ADR-0066 Amendment A1 - test suite..."
+    COMMAND $<TARGET_FILE:test_denise_unit>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0526 Denise record at machine level - immutability on the deferred schedule, the slot-return predicate, the lend seen from inside the callbacks, the full ring, ADR-0066 Amendment A1 - test suite..."
+    COMMAND $<TARGET_FILE:test_denise_record_machine>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0526 T-REENTRY and T-CONT clause e - resets from the callbacks of the sink and the continuation, against the pinned output of HEAD, ADR-0066 Amendment A1..."
+    COMMAND bash ${R0526_TESTS}/run_reentry.sh $<TARGET_FILE:r0526_reentry>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0525 T-M2 - the exporter script insert: R-0069-M2 fixed in both builds, the HEAD copy shown to have the defect, ADR-0068 Amendment A2.D7..."
     COMMAND $<TARGET_FILE:test_refexport_m2>
     COMMAND $<TARGET_FILE:test_refexport_m2_head>
@@ -4162,4 +4194,5 @@ add_custom_target(verify
             test_board_hash test_board_method test_input_halves test_disk_io
             test_disk_io_diff test_refexport_m2 test_refexport_m2_head
             test_swap_unit test_swap_crossing test_swap_seq test_swap_diff
+            test_denise_unit test_denise_record_machine r0526_reentry
 )

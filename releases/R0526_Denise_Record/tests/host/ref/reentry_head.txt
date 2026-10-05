@@ -1,0 +1,5 @@
+A-reset-from-on_frame-at-field-2 rows=2997a72b5f4e259f n=900 bars=60e9a2a867f0018b nb=900 frames=2 timing_frame=0 reset_status=0 fired=1 final_status=0
+B-reset-from-on_line-at-row-400 rows=738d0c6d134e0163 n=900 bars=49635a6038a9a1c1 nb=900 frames=2 timing_frame=1 reset_status=0 fired=1 final_status=0
+C-continuation-every-7-clocks rows=92b31064f2c4e982 n=625 frames=2 timing_frame=2 calls=20268 final_status=0
+C-continuation-every-64-clocks rows=92b31064f2c4e982 n=625 frames=2 timing_frame=2 calls=2217 final_status=0
+Z-no-reset-control rows=8e673471004fccfb n=900 bars=fb7b5e408813c606 nb=900 frames=2 timing_frame=2 reset_status=0 fired=0 final_status=0

@@ -25,9 +25,15 @@
 #   (5) the board's driver: kbd_input.c - R4b, R4d (g_port), R1/R2 on the host
 #       functions, R3, R6, R7
 #   (6) the exporter's host half: rx_parse_event - R1, R2, R6, R7
-#   (7) Denise (prior art): am_denise.c - R1, R2, R3, R5, R6, R7, with the two
-#       named exceptions F4 and E-PROF
-#   (8) Paula's output (prior art): am_paula.c - R1, R2, R3, R6, R7
+#   (7) Denise (prior art; R0526 extends it): am_denise.c - R1, R2, R3, R5, R6,
+#       R7 with the one named exception E-PROF (F4 closed by ADR-0066 A1.D5),
+#       R12 (the record is const to its consumers), R13 (the ring's words
+#       have one writer each and the bus reads one flag at one site) and
+#       R14 (the bus's side of the hand-off), over am_denise.c, am_bus.c,
+#       am_machine.c and am_denise.h, and E-PROF's structural expiry over
+#       am_engine_profile.h and the CMake files
+#   (8) Paula's output (prior art; R0526 adds R12): am_paula.c - R1, R2, R3,
+#       R6, R7, R12
 #   (9) the board's access to the port: every use of kbd_input_port() in
 #       src/hal and tools/ - R8, R5, with the named exception E-REFUSED
 #   (10) the disk unit's header: every member of am_disk_io_t carries exactly
@@ -102,39 +108,94 @@
 #                  enclosing function and first-occurrence order in main.c
 #   R11 generation reads (R0525) the identifier `generation` outside the
 #                  listed places
+#   R12 the record (R0526, ADR-0066 A1.D1) every function of am_denise.c and
+#                  am_paula.c that takes a record - spelled am_den_record_t or
+#                  struct am_den_record - takes it const, except the six
+#                  writers named (am_den_record_open/_append/_close,
+#                  am_pa_record_append/_close, am_paula_test_append), which
+#                  must exist and must not take it const; no cast to a
+#                  non-const record pointer and no memset/memcpy/memmove into
+#                  the record outside them; the retired cursor names
+#                  replayed_n and replayed_hpos occur nowhere in the model's
+#                  sources. Closes R-IC-OBS-X (b) for the consumers' units
+#   R13 the ring   (R0526, A1.D2, A1.D4) ring_w is assigned by the replay and
+#                  init only, ring_r by am_denise_ring_release and init only,
+#                  `valid` is gone from the row, peek takes const, the replay's
+#                  one read of ring_r is its capacity guard, ring_overflow is
+#                  assigned by the replay (1u) and init (0u) only, the
+#                  continuation's cursor by init, the replay, the continuation
+#                  and the reset-only processing only; the bus reads Denise's
+#                  ring_overflow at exactly one site, bus_den_process, every
+#                  other receiver of the name being paula, and names none of
+#                  ring_w, ring_r, cont_*, valid. Restates R-IC-OBS-X (c) for
+#                  Denise
+#   R14 the hand-off (R0526, A1.D2 (c), A1.D3) am_bus_deliver_rows calls peek,
+#                  on_line, release, on_frame once each, in that source order;
+#                  no other function calls peek or release; bus_den_open
+#                  carries both slot-return guards, each the whole condition of
+#                  an if whose block raises den_record_overflow and returns
+#   E-PROF's structural expiry (R5, R0526) the instrument exists only in the
+#                  research build: the header's macros are empty without
+#                  AM_ENGINE_PROFILE, the counter's statement in am_denise.c is
+#                  inside #ifdef AM_ENGINE_PROFILE, and am_engine_profile.c and
+#                  the definition of AM_ENGINE_PROFILE occur only inside
+#                  if(AMINDS_ENGINE_PROFILE) of src/hal/rpi4/CMakeLists.txt;
+#                  if any fails the exception is reported expired
 #
-# NAMED EXCEPTIONS (R5): F4 - Denise's lazy lookup table g_clx_hits_lut and
-# g_clx_hits_ready (R0523 finding F4, owner R0526); E-PROF - Denise's profile
-# instrument, the global counter am_engine_prof_quiet_clocks and the macros
-# AM_ENGINE_PROF_BEGIN/END, at the listed functions (Manifest Sec 16.3 lists
-# "global mutable state" under No Hidden Coupling; register R-IC-OBS-X, owner
-# R0526); E-REFUSED - the board's status line reading the host-owned "refused"
-# (main.c, owner R0528, register A-0068-AUDIT); (R0525) E-RPO - the measurement
-# images' one insert from the drain, rpo_disk_drain_cb, in the non-Kickstart
-# images (owner R0525, register C-0068-RPO, self-expiring); E-STATUS-GEN - the
-# status line's read of the live medium's generation (guest.c, owner R0528,
-# register A-0068-AUDIT).
+# NAMED EXCEPTIONS (R5): E-PROF - Denise's profile instrument, the global
+# counter am_engine_prof_quiet_clocks and the macros AM_ENGINE_PROF_BEGIN/END,
+# at the listed functions (Manifest Sec 16.3 lists "global mutable state" under
+# No Hidden Coupling; register R-IC-OBS-X; owner R0526 until its freeze, then
+# Components on Cores; kept by Francesco's decision Q4 of ADR-0066 A1, with the
+# structural expiry above; F4, the lazy lookup table, was closed by A1.D5: the
+# table is a constant expression); E-REFUSED - the board's status line reading
+# the host-owned "refused" (main.c, owner R0528, register A-0068-AUDIT);
+# (R0525) E-RPO - the measurement images' one insert from the drain,
+# rpo_disk_drain_cb, in the non-Kickstart images (owner R0525, register
+# C-0068-RPO, self-expiring); E-STATUS-GEN - the status line's read of the live
+# medium's generation (guest.c, owner R0528, register A-0068-AUDIT).
 #
 # WHAT IT DOES NOT ENFORCE (register R-IC-OBS-X, owner Independent Components,
-# trigger each later release's Gate 0): (a) state reached through a call into
-# another unit - R1 sees identifiers of the listed prefixes only, R6 objects
-# named in headers only; (b) L2, what a driver's schedule hands a component;
-# (c) the consumer writing into the record (R0523 F3) and the bus reading its
-# consumers back (F5); (d) R3 accepts a file-scope "static const T *p"; (e) R4d
-# does not see a libc call on the whole port (memset(port, ...)) from a
-# machine-group function; (f) the exporter's script loader, inline in rx_run;
-# (g) the board's reads at the LED, the drain and the status line other than
-# "refused" (A-0068-AUDIT); (h) the test suites, which are outside every row;
-# (i) a second instance of am_input_port_t. The claim is L1 within this list.
+# trigger each later release's Gate 0; the lettering is the register's, which
+# R0526 adopts - the earlier header lettered the same list differently): (a)
+# state reached through a call into another unit - R1 sees identifiers of the
+# listed prefixes only, R6 objects named in headers only; (b) the consumer
+# writing into the record (R0523 F3) - closed for Denise's and Paula's units by
+# R12, which sees parameter types and the two cast spellings, not data flow;
+# (c) the bus reading its consumers' state back (F5) - restated for Denise by
+# R13 (the flag at one site, the complete list of reads), open for Paula
+# (R0527); (d) L2, what a driver's schedule hands a component; (e) R3 accepts a
+# file-scope "static const T *p"; (f) R4d does not see a libc call on the whole
+# port (memset(port, ...)) from a machine-group function; (g) the exporter's
+# script loader, inline in rx_run; (h) the board's reads at the LED, the drain
+# and the status line other than "refused" (A-0068-AUDIT); and, new with R0526,
+# (i) eight things of the Denise record and ring: (1) a store into a closed
+# record by the producer outside am_denise.c and am_paula.c (am_bus.c,
+# am_machine.c and am_chipset.c are outside R12's two units); (2) that release
+# is called only after a successful peek; (3) execution order as against source
+# order - a continue, goto or early return between the calls passes R14 and
+# breaks the order (T-LEND sees it on the paths it drives); (4) what a sink
+# does with a borrowed pointer after on_line returns; (5) memory ordering
+# across cores; (6) the cursor's exemption from am_denise_reset and its
+# clearing at reset-only processing, which are behaviour-neutral given the
+# serial key; (7) that the capacity flag is read at the right time, the clock
+# of the close (T-FULL); (8) a record reached through a byte-pointer or void *
+# alias. Outside the register's list, not enumerated there: the test suites,
+# which are outside every row, and a second instance of am_input_port_t. The
+# claim is L1 within this list.
 #
 # COMMENT-BLIND (R0387's rule), and a stripper that produces nothing FAILS the
 # check that reads that file, with its number. Source-level: preprocessor lines
 # are dropped and both branches of any #if are read. Mutation-tested at R0524's
 # Gate 3 (releases/R0524_Input_Host_Halves/tests/host/
-# mutate_component_observation.sh, M01-M59 and Q1-Q17, log in logs/) and, for
+# mutate_component_observation.sh, M01-M59 less M22 - retired by R0526, F4
+# being closed - and Q1-Q17, log in logs/) and, for
 # rows (10)-(15) and the three assertions R0525 amended, at R0525's Gate 3
 # (releases/R0525_Disk_Image_IO/tests/host/mutate_disk_observation.sh,
-# D01-D62 and QD1-QD8, log in logs/).
+# D01-D62 and QD1-QD8, log in logs/); rows (7) and (8)'s R12-R14 and the E-PROF
+# expiry, and the assertions R0526 amended, at R0526's Gate 3
+# (releases/R0526_Denise_Record/tests/host/mutate_denise_record.sh,
+# J01-J40, JE1-JE2 and JQ1-JQ8, log in logs/).
 set -u
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 FAIL=0
@@ -745,7 +806,351 @@ sub fn_calls_excluding_self {
     }
 }
 
-# ---------------------------------------------------------------- (7) Denise (prior art)
+# ---------------------------------------------------------------- R0526 (ADR-0066 Amendment A1): R12, R13, R14 and E-PROF's structural expiry
+# (specs/denise_record.md Sec 6). Names, groups, write positions and the TEXTUAL order of
+# statements - see WHAT IT DOES NOT ENFORCE (i)-(viii).
+sub load_pp {   # path -> comment-stripped text WITH its preprocessor lines, or undef when unreadable/empty
+    my ($rel) = @_;
+    my $raw = slurp("$ROOT/$rel");
+    return undef unless defined $raw;
+    my $t = strip_all($raw);
+    return blank($t) ? undef : $t;
+}
+sub strip_cmake {   # a CMake file's comments (# to end of line) become a space; quoted text is left as it is
+    my ($t) = @_;
+    $t =~ s/#[^\n]*/ /g;
+    return $t;
+}
+sub split_params {   # a function's sig -> its parameter texts (top-level commas), "" for (void)/()
+    my ($sig, $name) = @_;
+    return () unless $sig =~ /\b\Q$name\E\s*\(/g;
+    my $from = pos($sig);
+    my $to = rindex($sig, ')');
+    return () if $to < $from;
+    my $in = substr($sig, $from, $to - $from);
+    my @p;
+    my ($d, $cur) = (0, '');
+    for my $ch (split //, $in) {
+        if ($ch eq '(' || $ch eq '[') { $d++; } elsif ($ch eq ')' || $ch eq ']') { $d--; }
+        if ($ch eq ',' && $d == 0) { push @p, $cur; $cur = ''; next; }
+        $cur .= $ch;
+    }
+    push @p, $cur;
+    return @p;
+}
+sub record_param {   # parameter text -> (has a record, is const)
+    my ($p) = @_;
+    return (0, 0) unless $p =~ /\bam_den_record(?:_t)?\b/;
+    my $before = substr($p, 0, $-[0]);
+    return (1, $before =~ /\bconst\b/ ? 1 : 0);
+}
+sub balanced {   # text, offset of an opening bracket -> the text inside it (brackets balanced), or undef
+    my ($t, $o) = @_;
+    my $open = substr($t, $o, 1);
+    my $close = $open eq '(' ? ')' : $open eq '{' ? '}' : undef;
+    return undef unless defined $close;
+    my $d = 0;
+    for (my $i = $o; $i < length $t; $i++) {
+        my $c = substr($t, $i, 1);
+        if ($c eq $open) { $d++; } elsif ($c eq $close) { $d--; return substr($t, $o + 1, $i - $o - 1) if $d == 0; }
+    }
+    return undef;
+}
+# R12 - the record is const to its consumers; its writers are named. Returns a list of messages (empty: holds).
+my %R12_W = (
+    'src/machine/am_denise.c' => [qw(am_den_record_open am_den_record_append am_den_record_close)],
+    'src/machine/am_paula.c'  => [qw(am_pa_record_append am_pa_record_close am_paula_test_append)],
+);
+sub r12 {   # loaded file -> messages
+    my ($f) = @_;
+    my @x;
+    my %W = map { $_ => 1 } @{ $R12_W{$f->{rel}} };
+    my %have = map { $_->{name} => $_ } funcs($f);
+    # (a) every function with a record parameter that is not a writer takes it const
+    my @nonconst;
+    for my $s (funcs($f)) {
+        next if $W{$s->{name}};
+        for my $p (split_params($s->{sig}, $s->{name})) {
+            my ($has, $const) = record_param($p);
+            push @nonconst, $s->{name} if $has && !$const;
+        }
+    }
+    if (@nonconst) { my %u = map { $_ => 1 } @nonconst; push @x, "R12 (a): takes the record non-const but is not a listed writer: " . join(", ", sort keys %u); }
+    # (b) every writer exists, and takes its record non-const
+    my (@stale, @constw);
+    for my $w (sort keys %W) {
+        if (!$have{$w}) { push @stale, $w; next; }
+        my $any = 0;
+        for my $p (split_params($have{$w}{sig}, $w)) {
+            my ($has, $const) = record_param($p);
+            if ($has) { $any = 1; push @constw, $w if $const; }
+        }
+        push @constw, $w unless $any;
+    }
+    push @x, "R12 (b): the writer list is STALE - no function " . join(", ", @stale) . " in $f->{rel}; remove the entry" if @stale;
+    push @x, "R12 (b): a listed writer has no writable record parameter: " . join(", ", @constw) if @constw;
+    # (c) outside the writers' bodies: no cast to a non-const record pointer, no libc write whose first argument is the record
+    my $out = join("\n", map { $_->{text} } grep { $_->{kind} ne 'func' || !$W{$_->{name}} } @{$f->{st}});
+    my $ncast = () = $out =~ /\(\s*(?:struct\s+)?am_den_record(?:_t)?\s*\*\s*\)/g;
+    push @x, "R12 (c): $ncast cast(s) to a non-const record pointer outside the writers" if $ncast;
+    my $nmem = () = $out =~ /\b(?:memset|memcpy|memmove)\s*\(\s*(?:&\s*rec\b|\(\s*(?:void|uint8_t|char)\s*\*\s*\)\s*rec\b|rec\b)/g;
+    push @x, "R12 (c): $nmem memset/memcpy/memmove into the record outside the writers" if $nmem;
+    return @x;
+}
+sub r12_cursor_names {   # (d): the retired cursor names, anywhere in the model's sources and headers
+    my @hits;
+    my @files = (find_files("$ROOT/src/machine", qr/\.c$/), find_files("$ROOT/src/hal", qr/\.c$/), find_files("$ROOT/include/aminds", qr/\.h$/));
+    for my $p (@files) {
+        my $raw = slurp($p);
+        next unless defined $raw;
+        my $t = strip_all($raw);
+        for my $nm ($t =~ /\b(replayed_n|replayed_hpos)\b/g) { (my $r = $p) =~ s/^\Q$ROOT\E\///; push @hits, "$nm in $r"; }
+    }
+    return @hits;
+}
+# R13 helpers
+sub asg_re {   # member name -> a regex that matches one assignment of it
+    my ($m) = @_;
+    return qr/(?:->|\.)\s*\Q$m\E\b(?:\s*\[[^\]]*\])*\s*(?:\+\+|--|<<=|>>=|[-+*\/%&|^]=|=(?!=))|(?:\+\+|--)\s*(?:\w+\s*(?:->|\.)\s*)*\Q$m\E\b/;
+}
+sub by_unit {   # loaded file, regex -> { function-or-"(file scope)" => count }
+    my ($f, $re) = @_;
+    my %c;
+    for my $s (@{$f->{st}}) {
+        my $k = $s->{kind} eq 'func' ? $s->{name} : '(file scope)';
+        my $n = () = $s->{text} =~ /$re/g;
+        $c{$k} += $n if $n;
+    }
+    return %c;
+}
+sub cnt_str { my %h = @_; return %h ? join(", ", map { "$_ x$h{$_}" } sort keys %h) : "none"; }
+sub same_counts {   # got hash ref, expected hash ref
+    my ($g, $e) = @_;
+    return 0 unless join("|", map { "$_=$g->{$_}" } sort keys %$g) eq join("|", map { "$_=$e->{$_}" } sort keys %$e);
+    return 1;
+}
+sub r13_denise {   # loaded am_denise.c, its header text -> messages
+    my ($f, $hdr) = @_;
+    my @x;
+    my %asg_w = by_unit($f, asg_re('ring_w'));
+    push @x, "R13 (a): ring_w is assigned at [" . cnt_str(%asg_w) . "] (want exactly am_denise_replay x1 and am_denise_init x1)" unless same_counts(\%asg_w, { am_denise_replay => 1, am_denise_init => 1 });
+    my %occ_w = by_unit($f, qr/\bring_w\b/);
+    my %ok_w = map { $_ => 1 } qw(am_denise_init am_denise_replay am_denise_ring_peek am_denise_ring_release am_denise_last_row);
+    my @bad_w = sort grep { !$ok_w{$_} } keys %occ_w;
+    push @x, "R13 (a): ring_w occurs outside the replay, init, peek, release and the test-only last_row: " . join(", ", @bad_w) if @bad_w;
+    my %asg_r = by_unit($f, asg_re('ring_r'));
+    push @x, "R13 (b): ring_r is assigned at [" . cnt_str(%asg_r) . "] (want exactly am_denise_ring_release x1 and am_denise_init x1)" unless same_counts(\%asg_r, { am_denise_ring_release => 1, am_denise_init => 1 });
+    my %occ_r = by_unit($f, qr/\bring_r\b/);
+    my %ok_r = map { $_ => 1 } qw(am_denise_init am_denise_replay am_denise_ring_peek am_denise_ring_release);
+    my @bad_r = sort grep { !$ok_r{$_} } keys %occ_r;
+    push @x, "R13 (b): ring_r occurs outside init, the replay's guard, peek and release: " . join(", ", @bad_r) if @bad_r;
+    my $nvalid = () = $f->{code} =~ /\bvalid\b/g;
+    push @x, "R13 (c): the identifier valid occurs $nvalid time(s) in am_denise.c" if $nvalid;
+    if (defined $hdr) {
+        my ($row) = $hdr =~ /typedef\s+struct\s+am_den_row\s*\{(.*?)\}\s*am_den_row_t\s*;/s;
+        if (!defined $row) { push @x, "R13 (c): no struct am_den_row / am_den_row_t in am_denise.h"; }
+        elsif ($row =~ /\bvalid\b/) { push @x, "R13 (c): am_den_row_t has a valid member"; }
+    }
+    my ($peek) = grep { $_->{name} eq 'am_denise_ring_peek' } funcs($f);
+    if (!$peek) { push @x, "R13 (d): am_denise_ring_peek does not exist"; }
+    else {
+        my @p = split_params($peek->{sig}, 'am_denise_ring_peek');
+        push @x, "R13 (d): am_denise_ring_peek's first parameter is not const am_denise_t *" unless @p && $p[0] =~ /^\s*const\s+am_denise_t\s*\*\s*\w*\s*$/;
+    }
+    my ($rep) = grep { $_->{name} eq 'am_denise_replay' } funcs($f);
+    if ($rep) {
+        my $nr = () = $rep->{text} =~ /\bring_r\b/g;
+        my ($ok, $conds) = (0, 0);
+        while ($rep->{body} =~ /\bif\s*\(/g) {
+            my $c = balanced($rep->{body}, $+[0] - 1);
+            next unless defined $c && $c =~ /\bring_r\b/;
+            $conds++;
+            $ok++ if $c =~ /\bring_w\b/ && $c =~ /\bAM_DEN_RING\b/;
+        }
+        push @x, "R13 (e): in am_denise_replay ring_r occurs $nr time(s) in $conds if-condition(s), $ok of them the guard with ring_w and AM_DEN_RING (want exactly 1, 1, 1)" unless $nr == 1 && $conds == 1 && $ok == 1;
+    } else { push @x, "R13 (e): am_denise_replay does not exist"; }
+    my %asg_o = by_unit($f, asg_re('ring_overflow'));
+    push @x, "R13 (f): ring_overflow is assigned at [" . cnt_str(%asg_o) . "] (want exactly am_denise_replay x1 and am_denise_init x1)" unless same_counts(\%asg_o, { am_denise_replay => 1, am_denise_init => 1 });
+    my %occ_o = by_unit($f, qr/\bring_overflow\b/);
+    my @bad_o = sort grep { $_ ne 'am_denise_replay' && $_ ne 'am_denise_init' } keys %occ_o;
+    push @x, "R13 (f): ring_overflow occurs outside the replay and init: " . join(", ", @bad_o) if @bad_o;
+    if ($rep) {
+        my $n1 = () = $rep->{body} =~ /\bring_overflow\s*=\s*1u\b/g;
+        push @x, "R13 (f): the replay does not assign ring_overflow = 1u exactly once" unless $n1 == 1;
+    }
+    my ($ini) = grep { $_->{name} eq 'am_denise_init' } funcs($f);
+    if ($ini) {
+        my $n0 = () = $ini->{body} =~ /\bring_overflow\s*=\s*0u\b/g;
+        push @x, "R13 (f): init does not assign ring_overflow = 0u exactly once" unless $n0 == 1;
+    }
+    my %ok_c = map { $_ => 1 } qw(am_denise_init am_denise_replay am_denise_continue am_denise_process_reset_only);
+    for my $m (qw(cont_serial cont_hpos cont_n)) {
+        my %a = by_unit($f, asg_re($m));
+        my @ba = sort grep { !$ok_c{$_} } keys %a;
+        push @x, "R13 (g): $m is assigned outside init, replay, continue and reset-only processing: " . join(", ", @ba) if @ba;
+        my %o = by_unit($f, qr/\b\Q$m\E\b/);
+        my @bo = sort grep { !$ok_c{$_} } keys %o;
+        push @x, "R13 (g): $m occurs outside init, replay, continue and reset-only processing: " . join(", ", @bo) if @bo;
+    }
+    return @x;
+}
+sub r13_bus {   # loaded am_bus.c, am_machine.c -> messages
+    my @fs = @_;
+    my @x;
+    my (@recv_bad, @den);
+    for my $f (@fs) {
+        for my $s (@{$f->{st}}) {
+            my $k = ($s->{kind} eq 'func' ? $s->{name} : '(file scope)');
+            my $total = () = $s->{text} =~ /\bring_overflow\b/g;
+            next unless $total;
+            my @r = $s->{text} =~ /\b(\w+)\s*(?:->|\.)\s*ring_overflow\b/g;
+            push @recv_bad, "$f->{rel}:$k has $total occurrence(s) but " . scalar(@r) . " with an immediate receiver" if @r != $total;
+            for my $r (@r) {
+                if ($r eq 'denise') { push @den, "$f->{rel}:$k"; }
+                elsif ($r ne 'paula') { push @recv_bad, "$f->{rel}:$k reads ring_overflow through the receiver '$r'"; }
+            }
+        }
+    }
+    push @x, "R13 (h): " . join("; ", @recv_bad) if @recv_bad;
+    push @x, "R13 (h): the bus reads Denise's ring_overflow at [" . (@den ? join(", ", @den) : "nowhere") . "] (want exactly one site, src/machine/am_bus.c:bus_den_process)" unless @den == 1 && $den[0] eq 'src/machine/am_bus.c:bus_den_process';
+    for my $f (@fs) {
+        my @h;
+        for my $id (qw(ring_w ring_r cont_serial cont_hpos cont_n valid)) {
+            my $n = () = $f->{code} =~ /\b\Q$id\E\b/g;
+            push @h, "$id x$n" if $n;
+        }
+        push @x, "R13 (i): $f->{rel} names Denise's own words: " . join(", ", @h) if @h;
+    }
+    return @x;
+}
+sub r14 {   # loaded am_bus.c, am_machine.c, am_denise.c -> messages
+    my ($bus, $mach, $den) = @_;
+    my @x;
+    my ($dr) = grep { $_->{name} eq 'am_bus_deliver_rows' } funcs($bus);
+    if (!$dr) { push @x, "R14 (a): am_bus_deliver_rows does not exist in am_bus.c"; }
+    else {
+        my @tok = (['am_denise_ring_peek', qr/\bam_denise_ring_peek\s*\(/], ['on_line', qr/\bon_line\s*\(/], ['am_denise_ring_release', qr/\bam_denise_ring_release\s*\(/], ['on_frame', qr/\bon_frame\s*\(/]);
+        my ($last, @msg) = (-1);
+        for my $t (@tok) {
+            my @pos;
+            while ($dr->{body} =~ /$t->[1]/g) { push @pos, $-[0]; }
+            if (@pos != 1) { push @msg, "$t->[0]( occurs " . scalar(@pos) . " time(s)"; next; }
+            push @msg, "$t->[0]( is out of order (want peek, on_line, release, on_frame)" if $pos[0] < $last;
+            $last = $pos[0];
+        }
+        push @x, "R14 (a): am_bus_deliver_rows: " . join("; ", @msg) if @msg;
+    }
+    my @other;
+    for my $f ($bus, $mach, $den) {
+        for my $s (funcs($f)) {
+            next if $f->{rel} eq 'src/machine/am_bus.c' && $s->{name} eq 'am_bus_deliver_rows';
+            push @other, "$f->{rel}:$s->{name}" if $s->{body} =~ /\bam_denise_ring_(?:release|peek)\s*\(/;
+        }
+    }
+    push @x, "R14 (a): the ring's peek or release is called from a function other than am_bus_deliver_rows: " . join(", ", @other) if @other;
+    my ($bo) = grep { $_->{name} eq 'bus_den_open' } funcs($bus);
+    if (!$bo) { push @x, "R14 (b): bus_den_open does not exist in am_bus.c"; }
+    else {
+        my $b = $bo->{body};
+        $b =~ s/\s+/ /g;
+        my %guards = (
+            "Denise's slot guard" => 'bus->den_n_pending != 0u && next == bus->den_pending',
+            "Paula's slot guard"  => 'bus->paula != NULL && bus->paula->cursor.serial + bus->den_n <= bus->den_serial + 1u',
+        );
+        for my $g (sort keys %guards) {
+            my ($n, $good) = (0, 0);
+            while ($b =~ /\bif\s*\(/g) {
+                my $cstart = $+[0] - 1;
+                my $c = balanced($b, $cstart);
+                next unless defined $c;
+                (my $cn = $c) =~ s/^\s+|\s+$//g;
+                next unless $cn eq $guards{$g};
+                $n++;
+                my $after = $cstart + length($c) + 2;
+                $after++ while $after < length($b) && substr($b, $after, 1) eq ' ';
+                next unless substr($b, $after, 1) eq '{';
+                my $blk = balanced($b, $after);
+                $good++ if defined $blk && $blk =~ /bus->chipset->den_record_overflow = 1u/ && $blk =~ /\breturn;/;
+            }
+            push @x, "R14 (b): bus_den_open: $g occurs $n time(s) with $good conforming block(s) (want exactly 1: the whole condition of an if whose block raises den_record_overflow and returns)" unless $n == 1 && $good == 1;
+        }
+    }
+    return @x;
+}
+# E-PROF's structural expiry (R5, with the exception): the instrument exists only in the research build
+sub eprof_expiry {   # loaded am_denise.c's text with preprocessor lines (undef when unreadable) -> messages
+    my ($dentxt) = @_;
+    my @x;
+    my $h = load_pp("include/aminds/am_engine_profile.h");
+    if (!defined $h) { push @x, "E-PROF (a): include/aminds/am_engine_profile.h cannot be read"; }
+    else {
+        my @l = split /\n/, $h;
+        my ($depth, $open_d, $else_i, $end_i, $found) = (0, undef, undef, undef, 0);
+        for my $i (0 .. $#l) {
+            if ($l[$i] =~ /^\s*#\s*(ifdef|ifndef|if)\b(.*)$/) {
+                if (!$found && $1 eq 'ifdef' && $2 =~ /^\s*AM_ENGINE_PROFILE\s*$/) { $found = 1; $open_d = $depth; }
+                $depth++;
+            } elsif ($l[$i] =~ /^\s*#\s*else\b/) {
+                $else_i = $i if $found && !defined $else_i && $depth == $open_d + 1;
+            } elsif ($l[$i] =~ /^\s*#\s*endif\b/) {
+                $depth--;
+                if ($found && !defined $end_i && $depth == $open_d) { $end_i = $i; last; }
+            }
+        }
+        if (!defined $else_i || !defined $end_i) { push @x, "E-PROF (a): no #ifdef AM_ENGINE_PROFILE ... #else ... #endif in am_engine_profile.h"; }
+        else {
+            my $non = join("\n", @l[$else_i + 1 .. $end_i - 1]);
+            push @x, "E-PROF (a): AM_ENGINE_PROF_BEGIN is not an empty #define in the non-profile branch of am_engine_profile.h" unless $non =~ /^\s*#\s*define\s+AM_ENGINE_PROF_BEGIN\s*\(\s*id\s*,\s*cls_expr\s*\)\s*$/m;
+            push @x, "E-PROF (a): AM_ENGINE_PROF_END is not an empty #define in the non-profile branch of am_engine_profile.h" unless $non =~ /^\s*#\s*define\s+AM_ENGINE_PROF_END\s*\(\s*id\s*\)\s*$/m;
+        }
+    }
+    if (!defined $dentxt) { push @x, "E-PROF (b): src/machine/am_denise.c cannot be read"; }
+    else {
+        my @pos;
+        while ($dentxt =~ /\bam_engine_prof_quiet_clocks\s*\+=/g) { push @pos, $-[0]; }
+        if (@pos != 1) { push @x, "E-PROF (b): the statement am_engine_prof_quiet_clocks += occurs " . scalar(@pos) . " time(s) in am_denise.c (want 1)"; }
+        else {
+            my ($prev, $next);
+            while ($dentxt =~ /^[ \t]*#[ \t]*(\w+)([^\n]*)$/mg) {
+                my ($dir, $rest, $at) = ($1, $2, $-[0]);
+                if ($at < $pos[0]) { $prev = "$dir$rest"; }
+                elsif (!defined $next) { $next = $dir; }
+            }
+            push @x, "E-PROF (b): am_engine_prof_quiet_clocks += is not enclosed by #ifdef AM_ENGINE_PROFILE and the next #endif in am_denise.c" unless defined $prev && defined $next && $prev =~ /^ifdef\s+AM_ENGINE_PROFILE\s*$/ && $next eq 'endif';
+        }
+    }
+    # (c) and (d): the build files
+    my @cm;
+    for my $d ("src", "tools") { push @cm, find_files("$ROOT/$d", qr/(?:^|\/)CMakeLists\.txt$|\.cmake$/); }
+    push @cm, "$ROOT/CMakeLists.txt" if -f "$ROOT/CMakeLists.txt";
+    my $prof_file = "$ROOT/src/hal/rpi4/CMakeLists.txt";
+    my (@c_bad, @d_bad);
+    my $saw_prof_file = 0;
+    for my $p (@cm) {
+        my $raw = slurp($p);
+        if (!defined $raw) { (my $r = $p) =~ s/^\Q$ROOT\E\///; push @c_bad, "$r cannot be read"; next; }
+        $saw_prof_file = 1 if $p eq $prof_file;
+        my $t = strip_cmake($raw);
+        my @lines = split /\n/, $t;
+        my $guard = '';
+        (my $rel = $p) =~ s/^\Q$ROOT\E\///;
+        for my $i (0 .. $#lines) {
+            if ($lines[$i] =~ /^(?:if|else|endif)\(/) { $guard = $lines[$i]; $guard =~ s/\s+$//; }
+            if ($lines[$i] =~ /am_engine_profile\.c\b/) {
+                push @c_bad, "$rel:" . ($i + 1) . " (guard '$guard')" unless $p eq $prof_file && $guard eq 'if(AMINDS_ENGINE_PROFILE)';
+            }
+            if ($lines[$i] =~ /(?:add_compile_definitions|target_compile_definitions|(?:^|[\s"'])-D)[^\n]*\bAM_ENGINE_PROFILE\b/ || $lines[$i] =~ /(?:^|[\s"'])-DAM_ENGINE_PROFILE\b/) {
+                push @d_bad, "$rel:" . ($i + 1) . " (guard '$guard')" unless $p eq $prof_file && $guard eq 'if(AMINDS_ENGINE_PROFILE)';
+            }
+        }
+    }
+    push @x, "E-PROF (c): src/hal/rpi4/CMakeLists.txt is not among the build files read" unless $saw_prof_file;
+    push @x, "E-PROF (c): am_engine_profile.c is named outside src/hal/rpi4/CMakeLists.txt's if(AMINDS_ENGINE_PROFILE) block: " . join("; ", @c_bad) if @c_bad;
+    push @x, "E-PROF (d): AM_ENGINE_PROFILE is defined outside src/hal/rpi4/CMakeLists.txt's if(AMINDS_ENGINE_PROFILE) block: " . join("; ", @d_bad) if @d_bad;
+    return @x;
+}
+
+# ---------------------------------------------------------------- (7) Denise (prior art; R0526: R12, R13, R14, the E-PROF expiry; F4 closed)
 {
     my $n = 7;
     my $f = load($DEN);
@@ -756,13 +1161,9 @@ sub fn_calls_excluding_self {
         my @fns = funcs($f);
         my @r2 = r2_bad(join_texts(@fns), qw(den rec row e out));
         push @x, "R2: receivers outside [den rec row e out]: " . join(", ", @r2) if @r2;
-        # R3 + R5: the named exception F4
-        my %found = map { $_ => 1 } map { @{$_->{names}} } grep { $_->{kind} eq 'obj' && !$_->{const} && !$_->{extern} } @{$f->{st}};
-        my @f4 = qw(g_clx_hits_lut g_clx_hits_ready);
-        my @unlisted = sort grep { my $o = $_; !grep { $_ eq $o } @f4 } keys %found;
-        my @stale = sort grep { !$found{$_} } @f4;
-        push @x, "R3: non-const file-scope objects not on the list: " . join(", ", @unlisted) if @unlisted;
-        push @x, "R5: exception F4 (owner R0526, R0523 finding F4) is STALE - the listed object(s) " . join(", ", @stale) . " no longer exist; remove the exception" if @stale;
+        # R3: the non-const file-scope objects are the empty set (F4, the lazy table, closed by ADR-0066 A1.D5: the table is const)
+        my @unlisted = sort map { @{$_->{names}} } grep { $_->{kind} eq 'obj' && !$_->{const} && !$_->{extern} } @{$f->{st}};
+        push @x, "R3: non-const file-scope objects: " . join(", ", @unlisted) if @unlisted;
         # R6 + R5: the named exception E-PROF
         my %want = (
             'am_engine_prof_quiet_clocks@den_replay_range' => 1,
@@ -784,21 +1185,35 @@ sub fn_calls_excluding_self {
         my @un6 = sort grep { !exists $want{$_} } keys %got;
         my @st6 = sort grep { !exists $got{$_} || $got{$_} != $want{$_} } keys %want;
         push @x, "R6: names a bare global or its macro at a site E-PROF does not list: " . join(", ", map { "$_ x$got{$_}" } @un6) if @un6;
-        push @x, "R5: exception E-PROF (owner R0526, R-IC-OBS-X) is STALE or changed at " . join(", ", map { "$_ (listed $want{$_}, found " . ($got{$_} // 0) . ")" } @st6) . "; update or remove the exception" if @st6;
+        push @x, "R5: exception E-PROF (owner R0526 until its freeze, then Components on Cores; R-IC-OBS-X) is STALE or changed at " . join(", ", map { "$_ (listed $want{$_}, found " . ($got{$_} // 0) . ")" } @st6) . "; update or remove the exception" if @st6;
         my @ext = extern_obj_decls($f->{code});
         push @x, "R6: declares extern objects itself: " . join(", ", @ext) if @ext;
         my @r7;
         for my $s (@fns) { push @r7, map { "$s->{name}: $_" } r7_bad($s->{body}); }
         push @x, "R7: function-local state: " . join("; ", @r7) if @r7;
+        # R12 (the record is const to its consumers) over this unit, and (d) over the model's sources
+        push @x, r12($f);
+        push @x, map { "R12 (d): the retired cursor name $_" } r12_cursor_names();
+        # R13, R14 and the expiry read the bus, the machine and the headers; a file that cannot be read fails the row
+        my ($bus, $mach) = (load("src/machine/am_bus.c"), load("src/machine/am_machine.c"));
+        my $denh = load("include/aminds/am_denise.h");
+        my @unread = map { $_->{rel} } grep { $_->{empty} } ($bus, $mach, $denh);
+        if (@unread) { push @x, "cannot read " . join(", ", @unread) . " (R13 (c), (h), (i) and R14 read them): refusing to pass on missing text"; }
+        else {
+            push @x, r13_denise($f, $denh->{code});
+            push @x, r13_bus($bus, $mach);
+            push @x, r14($bus, $mach, $f);
+        }
+        push @x, eprof_expiry(load_pp($DEN));
         if (!@x) {
-            emit('PASS', $n, "am_denise.c (prior art): names no identifier of another process but its own am_denise_* (R1); receivers within [den rec row e out] (R2); the only file-scope state is the named exception F4, the lazy table g_clx_hits_lut/g_clx_hits_ready (R3, R5, owner R0526); the only bare globals are the named exception E-PROF, the profile instrument am_engine_prof_quiet_clocks (1) and AM_ENGINE_PROF_BEGIN/END (4 + 4) at the listed sites (R6, R5, owner R0526); no function-local mutable state (R7)");
+            emit('PASS', $n, "am_denise.c (prior art, R0526): names no identifier of another process but its own am_denise_* (R1); receivers within [den rec row e out] (R2); no mutable file-scope state - the collision table is const and the named exception F4 is closed (R3); the only bare globals are the named exception E-PROF, the profile instrument am_engine_prof_quiet_clocks (1) and AM_ENGINE_PROF_BEGIN/END (4 + 4) at the listed sites (R6, R5, owner R0526 until its freeze, then Components on Cores), which the structural expiry holds to the research build - the header's macros empty without AM_ENGINE_PROFILE, the counter inside #ifdef AM_ENGINE_PROFILE, am_engine_profile.c and the definition of AM_ENGINE_PROFILE only inside if(AMINDS_ENGINE_PROFILE) of src/hal/rpi4/CMakeLists.txt; no function-local mutable state (R7); the record is const to the replay, the continuation, the reset-only processing and every other function that takes it, except the three writers named (R12; the retired cursor names replayed_n and replayed_hpos are nowhere); the ring's words have one writer each - ring_w the replay, ring_r the bus's release, ring_overflow the replay and init, the cursor the replay, the continuation, the reset-only processing and init - and valid is gone, peek takes const, the replay's one read of ring_r is its capacity guard, the bus reads Denise's flag at one site, bus_den_process, and names none of her counters (R13, restating R-IC-OBS-X (c) for Denise); the bus's delivery runs peek, on_line, release, on_frame in that order, once each, and nothing else calls peek or release, and bus_den_open carries both slot-return guards, each the whole condition of an if that raises den_record_overflow and returns (R14); the merge am_denise_take_merge is the one function outside the replay that writes the collision accumulators, ordered by the barrier (ADR-0066 D4; its writers are pinned by check_denise_process_structure.sh (14))");
         } else {
             emit('FAIL', $n, join("; ", @x));
         }
     }
 }
 
-# ---------------------------------------------------------------- (8) Paula's output (prior art)
+# ---------------------------------------------------------------- (8) Paula's output (prior art; R0526: R12)
 {
     my $n = 8;
     my $f = load($PAU);
@@ -818,8 +1233,9 @@ sub fn_calls_excluding_self {
         my @r7;
         for my $s (@fns) { push @r7, map { "$s->{name}: $_" } r7_bad($s->{body}); }
         push @x, "R7: function-local state: " . join("; ", @r7) if @r7;
+        push @x, r12($f);
         if (!@x) {
-            emit('PASS', $n, "am_paula.c (prior art): names no identifier of another process but its own am_paula_* and the one allowance am_chipset_audio_output_t, the published output-stage record (R1); receivers within [p rec e a b s out] (R2); the file-scope objects are const tables only (R3); no bare global (R6), no function-local mutable state (R7)");
+            emit('PASS', $n, "am_paula.c (prior art, R0526): names no identifier of another process but its own am_paula_* and the one allowance am_chipset_audio_output_t, the published output-stage record (R1); receivers within [p rec e a b s out] (R2); the file-scope objects are const tables only (R3); no bare global (R6), no function-local mutable state (R7); the record is const to Paula's pass and to every other function that takes it, except the three writers named - am_pa_record_append, am_pa_record_close and the TEST-ONLY am_paula_test_append (R12)");
         } else {
             emit('FAIL', $n, join("; ", @x));
         }

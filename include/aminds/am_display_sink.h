@@ -49,8 +49,11 @@ extern "C" {
 
 /*
  * One completed scan line. `line` and every pointer inside it are
- * BORROWED under convention C-DN8: valid only until the machine's next
- * line boundary. A sink that keeps them must COPY inside this call.
+ * BORROWED: valid only for the duration of this call (ADR-0066 D3,
+ * ADR-0037 D5 and C3 as amended; the slot is released when the call
+ * returns). A sink that keeps them must COPY inside this call. (The
+ * Frozen Reference's accessor keeps ADR-0037 C-DN8's one-line-time
+ * contract.)
  */
 typedef void (*am_display_line_fn)(void *ctx, const am_display_line_t *line);
 

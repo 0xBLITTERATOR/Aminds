@@ -269,8 +269,12 @@ echo "=== Checking display-sink boundary discipline (ADR-0044 D6 / C2, as amende
 # R0518 (ADR-0066 D7, its Amends of ADR-0044 D2): the accessor
 # am_chipset_display_line is retired for the new machine. The sink's data
 # source is now the row ring, and the predicate is retargeted to it:
-#   - am_denise_ring_pop( - the ring's CONSUMING reader - is called in
-#     src/machine/ from am_bus.c alone (am_denise.c defines it);
+#   - am_denise_ring_peek( and am_denise_ring_release( - the ring's two bus-side
+#     functions (ADR-0066 Amendment A1, R0526: the pop, whose body released
+#     at the read, is removed) - are each called in src/machine/ from
+#     am_bus.c alone (am_denise.c defines them); am_denise_ring_pop( is
+#     called nowhere in src/machine/ (the order inside am_bus_deliver_rows
+#     is check_component_observation.sh's R14 (a), not this check's);
 #   - am_bus_deliver_rows( - the call site that hands rows to the sink - is
 #     called from am_bus.c and am_machine.c alone (the hpos-0 hook and the
 #     barrier);
@@ -283,7 +287,7 @@ c5_fn() {  # file pattern -> "fn1 fn2 " of the functions containing it
     "$STRIP_CC" -fpreprocessed -dD -E "$1" 2>/dev/null | grep -v '^# [0-9]' \
         | awk -v pat="$2" '/^[a-zA-Z_].*\(/ { fn=$0; sub(/\(.*/,"",fn); n=split(fn,a,/[ *]+/); fn=a[n] } $0 ~ pat { print fn }' | sort -u | tr '\n' ' '
 }
-pop_tus=""; deliver_tus=""; peek_tus=""; old_tus=""
+pop_tus=""; peek_ring_tus=""; release_tus=""; deliver_tus=""; peek_tus=""; old_tus=""
 for tu in src/machine/*.c; do
     code=$("$STRIP_CC" -fpreprocessed -dD -E "$tu" 2>/dev/null)
     if [ -z "$code" ]; then
@@ -291,22 +295,26 @@ for tu in src/machine/*.c; do
         FAIL=1; CHECK5_FAIL=1; continue
     fi
     b=$(basename "$tu")
-    [ "$b" != "am_denise.c" ] && printf '%s\n' "$code" | grep -qE '(^|[^a-zA-Z_])am_denise_ring_pop[[:space:]]*\(' && pop_tus="$pop_tus $b"
+    printf '%s\n' "$code" | grep -qE '(^|[^a-zA-Z_])am_denise_ring_pop[[:space:]]*\(' && pop_tus="$pop_tus $b"
+    [ "$b" != "am_denise.c" ] && printf '%s\n' "$code" | grep -qE '(^|[^a-zA-Z_])am_denise_ring_peek[[:space:]]*\(' && peek_ring_tus="$peek_ring_tus $b"
+    [ "$b" != "am_denise.c" ] && printf '%s\n' "$code" | grep -qE '(^|[^a-zA-Z_])am_denise_ring_release[[:space:]]*\(' && release_tus="$release_tus $b"
     printf '%s\n' "$code" | grep -vE '^void am_bus_deliver_rows' | grep -qE '(^|[^a-zA-Z_])am_bus_deliver_rows[[:space:]]*\(' && deliver_tus="$deliver_tus $b"
     [ "$b" != "am_denise.c" ] && printf '%s\n' "$code" | grep -qE '(^|[^a-zA-Z_])am_denise_last_row[[:space:]]*\(' && peek_tus="$peek_tus $b"
     printf '%s\n' "$code" | grep -qE 'am_chipset_display_line[[:space:]]*\(' && old_tus="$old_tus $b"
 done
 peek_fns=$(c5_fn src/machine/am_machine.c '(^|[^a-zA-Z_])am_denise_last_row[[:space:]]*\(')
-if [ "$CHECK5_FAIL" -eq 0 ] && [ "$pop_tus" = " am_bus.c" ] && [ "$deliver_tus" = " am_bus.c am_machine.c" ] \
+if [ "$CHECK5_FAIL" -eq 0 ] && [ -z "$pop_tus" ] && [ "$peek_ring_tus" = " am_bus.c" ] && [ "$release_tus" = " am_bus.c" ] && [ "$deliver_tus" = " am_bus.c am_machine.c" ] \
    && [ "$peek_tus" = " am_machine.c" ] && [ "$peek_fns" = "am_machine_last_row " ] && [ -z "$old_tus" ]; then
-    echo "  [PASS] the row ring's consuming reader am_denise_ring_pop is called in"
-    echo "         src/machine/ from am_bus.c alone, am_bus_deliver_rows from am_bus.c"
+    echo "  [PASS] the row ring's am_denise_ring_peek and am_denise_ring_release are each"
+    echo "         called in src/machine/ from am_bus.c alone (am_denise_ring_pop is called"
+    echo "         nowhere), am_bus_deliver_rows from am_bus.c"
     echo "         and am_machine.c alone, the test-only peek am_denise_last_row only"
     echo "         inside am_machine_last_row, and the retired am_chipset_display_line"
     echo "         nowhere - the display sink's single licensed data source (ADR-0044"
     echo "         C2, retargeted by ADR-0066 D7)"
 else
-    echo "  [FAIL] display-sink boundary: ring_pop callers [$pop_tus] (want am_bus.c),"
+    echo "  [FAIL] display-sink boundary: ring_pop callers [$pop_tus] (want none), ring_peek callers"
+    echo "         [$peek_ring_tus] and ring_release callers [$release_tus] (want am_bus.c each),"
     echo "         deliver_rows callers [$deliver_tus] (want am_bus.c am_machine.c),"
     echo "         last_row callers [$peek_tus] in [$peek_fns] (want am_machine.c,"
     echo "         am_machine_last_row), am_chipset_display_line callers [$old_tus] (want none)"

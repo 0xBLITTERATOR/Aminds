@@ -1203,10 +1203,13 @@ static int bus_rec_reset_at_last_clock(const am_den_record_t *rec)
     return 0;
 }
 
-static void bus_den_process(am_bus_t *bus, am_den_record_t *rec)
+static void bus_den_process(am_bus_t *bus, const am_den_record_t *rec)
 {
     if (rec->reset_only) am_denise_process_reset_only(bus->denise, rec);
     else (void)am_denise_replay(bus->denise, rec);
+    /* ADR-0066 A1.D4 (3): the one read of Denise's latched flag, at the hand-off; a full ring at the
+     * replay is raised through the existing capacity channel (the R-DN1 pattern) */
+    if (bus->denise->ring_overflow) bus->chipset->den_record_overflow = 1u;
 }
 
 static void bus_den_open(am_bus_t *bus, uint8_t first_hpos)
@@ -1366,18 +1369,21 @@ void am_bus_den_machine_reset_end(am_bus_t *bus)
     bus_den_open(bus, 1u);   /* (frame, vpos) after am_timing_reset; first executed clock 1 */
 }
 
+/* ADR-0066 D3 and Amendment A1.D2 (c): peek, on_line, release, on_frame. The ring slot is LENT to
+ * the sink for the duration of on_line and no longer, then released (ring_r moves) BEFORE on_frame,
+ * the one sink callback ratified to reset the machine (ADR-0067 D3 (iv)): a nested reset finds the
+ * ring exactly as the old pop left it at that point - the row consumed, the next not yet. */
 void am_bus_deliver_rows(am_bus_t *bus)
 {
     am_display_line_t line;
     if (bus == NULL || bus->denise == NULL) return;
-    while (am_denise_ring_pop(bus->denise, &line)) {
+    while (am_denise_ring_peek(bus->denise, &line)) {
+        int deliver = (line.units != 0u && bus->display != NULL);   /* the Reference hook's guard: no row, no on_frame */
         bus->den_rows_delivered++;
-        if (line.units == 0u) continue;          /* the Reference hook's guard: no row, no on_frame */
-        if (bus->display != NULL) {
-            if (bus->display->on_line != NULL) bus->display->on_line(bus->display->ctx, &line);
-            if (bus->timing->vpos == 0u && bus->timing->hpos == 0u && bus->display->on_frame != NULL) {
-                bus->display->on_frame(bus->display->ctx);
-            }
+        if (deliver && bus->display->on_line != NULL) bus->display->on_line(bus->display->ctx, &line);
+        am_denise_ring_release(bus->denise);   /* the slot is the sink's for the call only; released before on_frame */
+        if (deliver && bus->timing->vpos == 0u && bus->timing->hpos == 0u && bus->display->on_frame != NULL) {
+            bus->display->on_frame(bus->display->ctx);
         }
     }
 }

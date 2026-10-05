@@ -18,8 +18,9 @@
 #   (5)+(9) every am_denise_t field has a reset line in am_denise_reset,
 #       the row ring and the process's bookkeeping excepted by name
 #   (6) one spelling of the vertical window: am_den_vertical_open
-#   (7) the headers carry am_bus_deliver_rows and the ring's reader, the
-#       row's frame and serial stamps; the retired accessor is gone
+#   (7) the headers carry am_bus_deliver_rows and the ring's two functions
+#       (am_denise_ring_peek, am_denise_ring_release; the pop is gone, R0526),
+#       the row's frame and serial stamps; the retired accessor is gone
 #   (8) den_spr at two named sites, den_emit's inside the period bound
 #  (10) den_sprites called once, inside den_tick
 #  (11) den_hold assigned at two named sites, both from rgb
@@ -137,9 +138,12 @@ fields=$(printf '%s\n' "$denh" | sed -n '/^typedef struct am_denise {/,/^} am_de
          | sed -E 's/[[:space:]*]//g' | grep -E '^[a-zA-Z_][a-zA-Z0-9_]*$' | sort -u)
 # excepted by name: the row ring (outside the reset's reach, D3), the
 # process's bookkeeping (initialized, replayed_serial, the row counters),
+# the ring's overflow flag and the TEST-ONLY continuation's cursor (outside
+# the reset's reach by ADR-0066 Amendment A1, R0526: A1.D2 (d), A1.D1 (b) -
+# the progress of a replay is not a register the guest can reset),
 # and the two collision LUTs, which the reset REBUILDS through
 # den_collide_rebuild from the reset clxcon (checked below)
-except=' initialized ring ring_w ring_r rows_produced rows_dropped replayed_serial clx_cpf_lut clx_sp_lut '
+except=' initialized ring ring_w ring_r rows_produced rows_dropped ring_overflow cont_serial cont_hpos cont_n replayed_serial clx_cpf_lut clx_sp_lut '
 missing=""
 for f in $fields; do
     case "$except" in *" $f "*) continue;; esac
@@ -147,7 +151,7 @@ for f in $fields; do
 done
 rebuild=$(printf '%s\n' "$reset_den" | grep -c 'den_collide_rebuild(den)')
 if [ -z "$missing" ] && [ "$rebuild" -eq 1 ] && [ -n "$fields" ]; then
-    pass "(5)(9) every am_denise_t field is assigned in am_denise_reset by name ($(echo $fields | wc -w) fields), except by name the row ring and its indices, the row counters, initialized and replayed_serial; the collision LUTs are rebuilt there from the reset CLXCON (den_collide_rebuild)"
+    pass "(5)(9) every am_denise_t field is assigned in am_denise_reset by name ($(echo $fields | wc -w) fields), except by name the row ring, its indices and overflow flag, the row counters, the continuation's cursor, initialized and replayed_serial; the collision LUTs are rebuilt there from the reset CLXCON (den_collide_rebuild)"
 else
     fail "(5)(9) fields with no reset line in am_denise_reset:$missing (den_collide_rebuild calls: $rebuild)"
 fi
@@ -166,15 +170,17 @@ fi
 # --- (7) the headers carry the new surface ------------------------------
 ok7=1
 grep -qE 'void am_bus_deliver_rows\(am_bus_t \*bus\)' "$BUSH" || ok7=0
-grep -qE 'int am_denise_ring_pop\(' "$DENH" || ok7=0
+grep -qE 'int am_denise_ring_peek\(' "$DENH" || ok7=0
+grep -qE 'void am_denise_ring_release\(' "$DENH" || ok7=0
+grep -qE 'am_denise_ring_pop' "$DENH" && ok7=0   # the pop is gone (ADR-0066 A1.D2 (b)): its body released at the read
 grep -qE 'am_chipset_display_line\(|am_chipset_denise_sync\(' <(strip "$CSH") && ok7=0
 dl=$(strip "$CSH" | sed -n '/^typedef struct am_display_line {/,/^} am_display_line_t;/p')
 printf '%s\n' "$dl" | grep -qE 'uint32_t[[:space:]]+frame;' || ok7=0
 printf '%s\n' "$dl" | grep -qE 'uint64_t[[:space:]]+serial;' || ok7=0
 if [ "$ok7" -eq 1 ]; then
-    pass "(7) am_bus.h declares am_bus_deliver_rows, am_denise.h the ring's reader am_denise_ring_pop, am_display_line_t carries frame and serial, and am_chipset.h no longer declares am_chipset_display_line or am_chipset_denise_sync (ADR-0066 D3, Amends ADR-0037 D5)"
+    pass "(7) am_bus.h declares am_bus_deliver_rows, am_denise.h the ring's two functions am_denise_ring_peek and am_denise_ring_release (and no am_denise_ring_pop), am_display_line_t carries frame and serial, and am_chipset.h no longer declares am_chipset_display_line or am_chipset_denise_sync (ADR-0066 D3, Amends ADR-0037 D5)"
 else
-    fail "(7) the header surface is not ADR-0066 D3's (deliver_rows, ring_pop, frame/serial, retired accessor and sync)"
+    fail "(7) the header surface is not ADR-0066 D3's (deliver_rows, ring_peek and ring_release without ring_pop, frame/serial, retired accessor and sync)"
 fi
 
 # --- (8) den_spr: two named sites, den_emit's inside the bound -----------

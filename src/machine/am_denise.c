@@ -745,7 +745,7 @@ static uint16_t den_sprites(am_denise_t *den, unsigned q, uint16_t p,
  * CLXCON register write), so the two clxcon-dependent tables
  * (den->clx_cpf_lut, den->clx_sp_lut) are rebuilt eagerly on every
  * clxcon change by den_collide_rebuild, and the clxcon-INDEPENDENT combination
- * table g_clx_hits_lut is built once. den_collide then does one indexed OR.
+ * table g_clx_hits_lut is a constant expression. den_collide then does one indexed OR.
  * The arithmetic in build/rebuild is EXACTLY ADR-0039 steps 2-4 (the same the
  * pre-R0443 per-pixel den_collide ran), lifted to a per-clxcon build; CLXDAT
  * is bit-identical every period. The window rule (C-CX1), the OR-accumulation
@@ -753,51 +753,34 @@ static uint16_t den_sprites(am_denise_t *den, unsigned q, uint16_t p,
  * ADR-0039 and den_collide_reference (the preserved monolithic form, kept as
  * the exhaustive host oracle, compiled out of the shipped image).
  */
-static uint16_t g_clx_hits_lut[64];   /* (cpf<<4)|sp -> CLXDAT bits; clxcon-independent */
-static int g_clx_hits_ready = 0;
-
-/* Build g_clx_hits_lut once: ADR-0039 step 4, over the 2-bit cpf and 4-bit sp
- * domain. Pure combination logic, no clxcon term - built once, shared. */
-static void den_collide_build_hits_lut(void)
-{
-    unsigned idx;
-
-    if (g_clx_hits_ready) {
-        return;
-    }
-    for (idx = 0u; idx < 64u; idx++) {
-        int cpf1 = (int)((idx >> 5) & 1u);   /* index = (cpf1<<5)|(cpf2<<4)|sp */
-        int cpf2 = (int)((idx >> 4) & 1u);
-        int sp[4];
-        uint16_t hits = 0u;
-        unsigned k;
-
-        for (k = 0u; k < 4u; k++) {
-            sp[k] = (int)((idx >> k) & 1u);
-        }
-        if (cpf1 && cpf2) {
-            hits = (uint16_t)(hits | AM_CHIPSET_CLXDAT_PF1_PF2);
-        }
-        for (k = 0u; k < 4u; k++) {
-            if (sp[k]) {
-                if (cpf1) {
-                    hits = (uint16_t)(hits | (uint16_t)(AM_CHIPSET_CLXDAT_PF1_SP01 << k));
-                }
-                if (cpf2) {
-                    hits = (uint16_t)(hits | (uint16_t)(AM_CHIPSET_CLXDAT_PF2_SP01 << k));
-                }
-            }
-        }
-        if (sp[0] && sp[1]) { hits = (uint16_t)(hits | AM_CHIPSET_CLXDAT_SP01_SP23); }
-        if (sp[0] && sp[2]) { hits = (uint16_t)(hits | AM_CHIPSET_CLXDAT_SP01_SP45); }
-        if (sp[0] && sp[3]) { hits = (uint16_t)(hits | AM_CHIPSET_CLXDAT_SP01_SP67); }
-        if (sp[1] && sp[2]) { hits = (uint16_t)(hits | AM_CHIPSET_CLXDAT_SP23_SP45); }
-        if (sp[1] && sp[3]) { hits = (uint16_t)(hits | AM_CHIPSET_CLXDAT_SP23_SP67); }
-        if (sp[2] && sp[3]) { hits = (uint16_t)(hits | AM_CHIPSET_CLXDAT_SP45_SP67); }
-        g_clx_hits_lut[idx] = hits;
-    }
-    g_clx_hits_ready = 1;
-}
+/* The combination table is a CONSTANT EXPRESSION (ADR-0066 Amendment A1, A1.D5):
+ * (cpf<<4)|sp -> CLXDAT bits, clxcon-independent, from ADR-0039 step 4's bit
+ * rule and ADR-0051's index (cpf1<<5)|(cpf2<<4)|sp, written with the
+ * AM_CHIPSET_CLXDAT_* constants by name and no hand-typed value (Manifest 7.2).
+ * Bit 0 of the index is sp[0] ... bit 3 is sp[3]; bit 4 is cpf2, bit 5 cpf1.
+ * It is never written, so two machines initialised on two threads share it
+ * without a race (Manifest 16.3: no global mutable state). */
+#define DEN_CLX_BIT(i, k)    (((i) >> (k)) & 1u)
+#define DEN_CLX_PAIR(i, a, b, m) ((DEN_CLX_BIT(i, a) && DEN_CLX_BIT(i, b)) ? (m) : 0u)
+#define DEN_CLX_SPK(i, k)    ((DEN_CLX_BIT(i, k) && DEN_CLX_BIT(i, 5)) ? (AM_CHIPSET_CLXDAT_PF1_SP01 << (k)) : 0u) | \
+                             ((DEN_CLX_BIT(i, k) && DEN_CLX_BIT(i, 4)) ? (AM_CHIPSET_CLXDAT_PF2_SP01 << (k)) : 0u)
+#define DEN_CLX_HITS(i) ((uint16_t)( \
+      DEN_CLX_PAIR(i, 5, 4, AM_CHIPSET_CLXDAT_PF1_PF2) \
+    | (DEN_CLX_SPK(i, 0)) | (DEN_CLX_SPK(i, 1)) | (DEN_CLX_SPK(i, 2)) | (DEN_CLX_SPK(i, 3)) \
+    | DEN_CLX_PAIR(i, 0, 1, AM_CHIPSET_CLXDAT_SP01_SP23) | DEN_CLX_PAIR(i, 0, 2, AM_CHIPSET_CLXDAT_SP01_SP45) \
+    | DEN_CLX_PAIR(i, 0, 3, AM_CHIPSET_CLXDAT_SP01_SP67) | DEN_CLX_PAIR(i, 1, 2, AM_CHIPSET_CLXDAT_SP23_SP45) \
+    | DEN_CLX_PAIR(i, 1, 3, AM_CHIPSET_CLXDAT_SP23_SP67) | DEN_CLX_PAIR(i, 2, 3, AM_CHIPSET_CLXDAT_SP45_SP67)))
+#define DEN_CLX_ROW4(n)  DEN_CLX_HITS(n), DEN_CLX_HITS((n) + 1), DEN_CLX_HITS((n) + 2), DEN_CLX_HITS((n) + 3)
+#define DEN_CLX_ROW16(n) DEN_CLX_ROW4(n), DEN_CLX_ROW4((n) + 4), DEN_CLX_ROW4((n) + 8), DEN_CLX_ROW4((n) + 12)
+static const uint16_t g_clx_hits_lut[64] = {
+    DEN_CLX_ROW16(0), DEN_CLX_ROW16(16), DEN_CLX_ROW16(32), DEN_CLX_ROW16(48)
+};
+#undef DEN_CLX_ROW16
+#undef DEN_CLX_ROW4
+#undef DEN_CLX_HITS
+#undef DEN_CLX_SPK
+#undef DEN_CLX_PAIR
+#undef DEN_CLX_BIT
 
 /*
  * Rebuild the clxcon-dependent tables. Called after EVERY clxcon change - the
@@ -815,8 +798,6 @@ static void den_collide_rebuild(am_denise_t *den)
     unsigned present;
     unsigned i;
     unsigned k;
-
-    den_collide_build_hits_lut();
 
     for (code = 0u; code < 64u; code++) {   /* ADR-0039 step 2 (C-CX6/C-CX8) */
         int cpf1 = 1;
@@ -1971,7 +1952,7 @@ void am_den_record_open(am_den_record_t *rec, uint64_t serial, uint32_t frame, u
 {
     rec->serial = serial; rec->frame = frame; rec->vpos = vpos; rec->first_hpos = first_hpos;
     rec->closed = 0u; rec->reset_only = 0u; rec->n = 0u; rec->n_reg = 0u; rec->n_land = 0u; rec->n_words = 0u;
-    rec->replayed_hpos = -1; rec->replayed_n = 0u; rec->digest = 0u;
+    rec->digest = 0u;
     rec->pa_n = 0u; rec->pa_digest = 0u;   /* R0519 (ADR-0067 D2): Paula's list, cleared at open */
 }
 
@@ -2033,21 +2014,21 @@ void am_denise_reset(am_denise_t *den)
     den->den_sr_left = 0u; den->den_out = 0u; den->den_pf_quiet = 1u; den->den_spr_quiet = 1u;
     den->den_hold = 0u; den->den_line_vpos = 0u; den->den_cur = 0u; den->den_units = 0u; den->den_done_vpos = 0u; den->den_done_units = 0u;
     for (i = 0u; i < AM_DEN_PERIODS; i++) { den->den_line[0][i] = 0u; den->den_line[1][i] = 0u; den->den_code[0][i] = 0u; den->den_code[1][i] = 0u; den->den_spr[0][i] = 0u; den->den_spr[1][i] = 0u; }
-    den_collide_build_hits_lut();
     den_collide_rebuild(den);
     den->cur_key = 0u;
     den->clx_work = 0u; den->clx_due = 0u; den->clx_last = 0u; den->last_serial = 0u;
     for (i = 0u; i < 16u; i++) { den->work_key[i] = 0u; den->due_key[i] = 0u; den->last_key[i] = 0u; }
-    /* the row ring and its indices are NOT reset (D1 (c), D3) */
+    /* the row ring, its indices and overflow flag, and the continuation's cursor are NOT reset
+     * (ADR-0066 D1 (c), D3; Amendment A1 A1.D1 (b), A1.D2 (d)): the progress of a replay is not a
+     * register the guest can reset (a RESET entry calls this function in the middle of one) */
 }
 
 am_status_t am_denise_init(am_denise_t *den)
 {
-    unsigned i;
     if (den == NULL) return AM_ERROR_INVALID_ARGUMENT;
     memset(den, 0, sizeof *den);
     am_denise_reset(den);
-    for (i = 0u; i < AM_DEN_RING; i++) den->ring[i].valid = 0u;
+    den->cont_serial = 0u; den->cont_hpos = -1; den->cont_n = 0u; den->ring_overflow = 0u;   /* explicit although memset precedes: R13 reads the zero */
     den->ring_w = 0u; den->ring_r = 0u; den->rows_produced = 0u; den->rows_dropped = 0u;
     den->replayed_serial = 0u;
     den->initialized = 1;
@@ -2095,11 +2076,13 @@ static void den_apply_entry(am_denise_t *den, const am_den_record_t *rec, const 
     }
 }
 
-/* Replays clocks [from, upto] of a record, consuming its entries in key order. */
-static void den_replay_range(am_denise_t *den, am_den_record_t *rec, unsigned from, unsigned upto)
+/* Replays clocks [from, upto] of a record, consuming its entries in key order.
+ * The record is read-only here (ADR-0066 Amendment A1, A1.D1): the progress of a
+ * replay - the entries consumed so far - is the caller's cursor, *cursor_n. */
+static void den_replay_range(am_denise_t *den, const am_den_record_t *rec, unsigned from, unsigned upto, unsigned *cursor_n)
 {
     unsigned h = from;
-    unsigned i = rec->replayed_n;
+    unsigned i = *cursor_n;
     unsigned vpos = rec->vpos;
     /* Entries stamped before `from` and not yet applied, in record order:
      * (a) in a record whose first executed clock is 1, the CPU entries
@@ -2137,8 +2120,7 @@ static void den_replay_range(am_denise_t *den, am_den_record_t *rec, unsigned fr
         while (i < rec->n && rec->e[i].hpos == h && rec->e[i].phase == AM_DEN_PHASE_CPU) { den_apply_entry(den, rec, &rec->e[i]); i++; }
         h++;
     }
-    rec->replayed_n = (uint16_t)i;
-    rec->replayed_hpos = (int16_t)upto;
+    *cursor_n = i;
 }
 
 static void den_fold(am_denise_t *den, uint64_t serial)
@@ -2153,50 +2135,68 @@ static void den_fold(am_denise_t *den, uint64_t serial)
     den->clx_work = 0u;
 }
 
-am_status_t am_denise_replay(am_denise_t *den, am_den_record_t *rec)
+/* The replay, one record at a time (ADR-0066 D2, D3; Amendment A1). The record is read-only
+ * (A1.D1): the TEST-ONLY continuation's progress is Denise's own cursor, keyed by the
+ * record's serial (Paula's precedent, am_pa_cursor_t); a cursor of another record is
+ * ignored and left as it is. The machine's own schedule never leaves one. */
+am_status_t am_denise_replay(am_denise_t *den, const am_den_record_t *rec)
 {
     unsigned from;
-    am_den_row_t *row;
+    int ch = -1; unsigned cn = 0u;
     if (den == NULL || rec == NULL || !rec->closed) return AM_ERROR_INVALID_ARGUMENT;
     if (rec->reset_only) { am_denise_process_reset_only(den, rec); return AM_OK; }
-    from = (rec->replayed_hpos < 0) ? (unsigned)rec->first_hpos : (unsigned)rec->replayed_hpos + 1u;
-    if (from <= 226u) den_replay_range(den, rec, from, 226u);
+    if (den->cont_serial == rec->serial) { ch = den->cont_hpos; cn = den->cont_n; }
+    from = (ch < 0) ? (unsigned)rec->first_hpos : (unsigned)ch + 1u;
+    if (from <= 226u) den_replay_range(den, rec, from, 226u, &cn);
     else {   /* the test-only continuation replayed clock 226 already: apply what was appended after it */
-        unsigned i = rec->replayed_n;
+        unsigned i = cn;
         while (i < rec->n && rec->e[i].hpos <= 226u) { den_apply_entry(den, rec, &rec->e[i]); i++; }
-        rec->replayed_n = (uint16_t)i;
+        cn = i;
     }
-    /* the row, from the current buffer, into the ring (D3) */
-    row = &den->ring[den->ring_w % AM_DEN_RING];
-    if (row->valid) { den->rows_dropped++; }   /* cannot happen on the host: the hook drains each clock 0 */
-    row->valid = 1u; row->units = den->den_units; row->vpos = rec->vpos; row->frame = rec->frame; row->serial = rec->serial;
-    memcpy(row->colour, den->den_line[den->den_cur], sizeof row->colour);
-    memcpy(row->code, den->den_code[den->den_cur], sizeof row->code);
-    memcpy(row->spr, den->den_spr[den->den_cur], sizeof row->spr);
-    den->ring_w++; den->rows_produced++;
+    (void)cn;
+    if (den->cont_serial == rec->serial) { den->cont_serial = 0u; den->cont_hpos = -1; den->cont_n = 0u; }   /* consumed: this record's own cursor only (A1.D1 (b)) */
+    /* the row, from the current buffer, into the ring (D3). A full ring is a latched error, never a
+     * dropped row (A1.D2 (d)): no row is produced, no slot is written (the slot at ring_r may be the
+     * sink's), the flag is set and the bus reads it at one site. */
+    if (den->ring_w - den->ring_r >= AM_DEN_RING) {
+        den->rows_dropped++; den->ring_overflow = 1u;
+    } else {
+        am_den_row_t *row = &den->ring[den->ring_w % AM_DEN_RING];
+        row->units = den->den_units; row->vpos = rec->vpos; row->frame = rec->frame; row->serial = rec->serial;
+        memcpy(row->colour, den->den_line[den->den_cur], sizeof row->colour);
+        memcpy(row->code, den->den_code[den->den_cur], sizeof row->code);
+        memcpy(row->spr, den->den_spr[den->den_cur], sizeof row->spr);
+        den->ring_w++; den->rows_produced++;
+    }
     den_fold(den, rec->serial);
     den->replayed_serial = rec->serial;
     return AM_OK;
 }
 
-am_status_t am_denise_continue(am_denise_t *den, am_den_record_t *rec, unsigned upto_hpos)
+am_status_t am_denise_continue(am_denise_t *den, const am_den_record_t *rec, unsigned upto_hpos)
 {
     unsigned from;
+    int ch = -1; unsigned cn = 0u;
     if (den == NULL || rec == NULL || rec->closed) return AM_ERROR_INVALID_ARGUMENT;
-    from = (rec->replayed_hpos < 0) ? (unsigned)rec->first_hpos : (unsigned)rec->replayed_hpos + 1u;
+    if (den->cont_serial == rec->serial) { ch = den->cont_hpos; cn = den->cont_n; }
+    from = (ch < 0) ? (unsigned)rec->first_hpos : (unsigned)ch + 1u;
     if (upto_hpos > 226u) upto_hpos = 226u;
-    if (from <= upto_hpos) den_replay_range(den, rec, from, upto_hpos);
+    if (from <= upto_hpos) { den_replay_range(den, rec, from, upto_hpos, &cn); ch = (int)upto_hpos; }
     else {   /* nothing new to tick: apply the entries stamped before the next clock to tick */
-        unsigned i = rec->replayed_n;
+        unsigned i = cn;
         while (i < rec->n && (unsigned)rec->e[i].hpos < from) { den_apply_entry(den, rec, &rec->e[i]); i++; }
-        rec->replayed_n = (uint16_t)i;
+        cn = i;
     }
+    den->cont_serial = rec->serial; den->cont_hpos = (int16_t)ch; den->cont_n = (uint16_t)cn;
     return AM_OK;
 }
 
 void am_denise_process_reset_only(am_denise_t *den, const am_den_record_t *rec)
 {
     am_denise_reset(den);
+    /* behaviour-neutral given the serial key (a stale cursor could never match a later record);
+     * hygiene, with the same condition as the replay's (A1.D1 (b)) */
+    if (den->cont_serial == rec->serial) { den->cont_serial = 0u; den->cont_hpos = -1; den->cont_n = 0u; }
     den->replayed_serial = rec->serial;
 }
 
@@ -2215,17 +2215,21 @@ uint16_t am_denise_take_merge(am_denise_t *den, uint64_t upto_serial, am_den_key
     return mask;
 }
 
-int am_denise_ring_pop(am_denise_t *den, am_display_line_t *out)
+/* The row ring's two bus-side functions (A1.D2). A slot is the sink's, to read, from the bus's
+ * call to on_line until it returns; peek writes nothing, release is the only writer of ring_r. */
+int am_denise_ring_peek(const am_denise_t *den, am_display_line_t *out)
 {
-    am_den_row_t *row;
+    const am_den_row_t *row;
     if (den == NULL || out == NULL || den->ring_r == den->ring_w) return 0;
     row = &den->ring[den->ring_r % AM_DEN_RING];
-    if (!row->valid) return 0;
     out->colour = row->colour; out->code = row->code; out->sprites = row->spr;
     out->units = row->units; out->vpos = row->vpos; out->frame = row->frame; out->serial = row->serial;
-    row->valid = 0u;      /* released: the pointers are borrowed for the on_line call (C3 as amended) */
-    den->ring_r++;
     return 1;
+}
+
+void am_denise_ring_release(am_denise_t *den)
+{
+    if (den != NULL && den->ring_r != den->ring_w) den->ring_r++;   /* a no-op on an empty ring: never underflows ring_w - ring_r */
 }
 
 int am_denise_last_row(const am_denise_t *den, am_display_line_t *out)

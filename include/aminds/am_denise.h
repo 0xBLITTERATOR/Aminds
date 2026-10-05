@@ -18,6 +18,7 @@
 #define AM_DEN_ENTRY_CAP (AM_DEN_REG_CAP + AM_DEN_LAND_CAP)
 #define AM_DEN_WORDS_CAP (AM_DEN_REG_CAP + AM_DEN_LAND_CAP)
 #define AM_DEN_RING      2u      /* host: the replay and the hook share one clock  */
+_Static_assert((AM_DEN_RING & (AM_DEN_RING - 1u)) == 0u, "the free-running ring counters index ring[i % AM_DEN_RING]: a power of two keeps the slot continuous across the 2^32 wrap (ADR-0066 A1.D2)");
 
 enum { AM_DEN_PHASE_ENGINE = 0u, AM_DEN_PHASE_TICK = 1u, AM_DEN_PHASE_CPU = 2u };
 enum { AM_DEN_KIND_REG = 0u, AM_DEN_KIND_LANDING = 1u, AM_DEN_KIND_RESET_INSTR = 2u, AM_DEN_KIND_RESET_MACHINE = 3u };
@@ -46,8 +47,6 @@ typedef struct am_den_record {
     uint16_t n_reg;        /* REG + RESET entries, bounded by AM_DEN_REG_CAP */
     uint16_t n_land;       /* LANDING entries, bounded by AM_DEN_LAND_CAP    */
     uint16_t n_words;
-    int16_t  replayed_hpos;   /* -1: nothing replayed; else the last clock replayed (test continuation) */
-    uint16_t replayed_n;      /* entries consumed so far                          */
     uint64_t digest;          /* FNV-1a over the entries by named field, at close  */
     uint64_t pa_digest;       /* R0519 (ADR-0067 D4): Paula's list, finalised by the bus at every close */
     am_den_entry_t e[AM_DEN_ENTRY_CAP];
@@ -60,7 +59,6 @@ typedef struct am_den_record {
 } am_den_record_t;
 
 typedef struct am_den_row {
-    uint8_t  valid;
     uint16_t units;
     uint16_t vpos;
     uint32_t frame;
@@ -108,9 +106,14 @@ typedef struct am_denise {
     uint64_t replayed_serial;    /* the last serial whose replay (or reset-only processing) ended */
     /* --- the row ring (D3): Denise owns the slots and the write index --- */
     am_den_row_t ring[AM_DEN_RING];
-    unsigned ring_w;
-    unsigned ring_r;             /* the bus's read index */
+    unsigned ring_w;             /* rows produced, free-running: written only by the replay */
+    unsigned ring_r;             /* rows released, free-running: the bus's read index (its single owner,
+                                  * A1.D2 (a)); written only by the release function, which only am_bus.c calls */
     uint64_t rows_produced, rows_dropped;
+    uint8_t  ring_overflow;      /* sticky, Denise-owned, zeroed by init only: a full ring at a replay (A1.D2 (d)) */
+    /* --- the TEST-ONLY continuation's cursor (A1.D1 (b)): keyed by the record's serial, outside
+     * the record; cont_serial == 0 means none; not cleared by am_denise_reset --- */
+    uint64_t cont_serial; int16_t cont_hpos; uint16_t cont_n;
 } am_denise_t;
 
 /* The vertical window, one spelling for Agnus's fetch gate and Denise (ADR-0066 D2, check 6). */
@@ -130,16 +133,19 @@ int am_den_input_select(uint8_t reg);   /* the whitelist (ADR-0054 D1 + ADR-0066
 
 /* the process */
 am_status_t am_denise_init(am_denise_t *den);
-void am_denise_reset(am_denise_t *den);           /* every field but the ring and ring indices */
-am_status_t am_denise_replay(am_denise_t *den, am_den_record_t *rec);   /* a closed record: the rest of its clocks, the row into the ring, the fold */
-am_status_t am_denise_continue(am_denise_t *den, am_den_record_t *rec, unsigned upto_hpos); /* TEST ONLY: replay the open record up to a clock, never twice */
+void am_denise_reset(am_denise_t *den);           /* every field but the ring, its indices and flag, and the continuation's cursor */
+am_status_t am_denise_replay(am_denise_t *den, const am_den_record_t *rec);   /* a closed record: the rest of its clocks, the row into the ring, the fold */
+am_status_t am_denise_continue(am_denise_t *den, const am_den_record_t *rec, unsigned upto_hpos); /* TEST ONLY: replay the open record up to a clock, never twice */
 void am_denise_process_reset_only(am_denise_t *den, const am_den_record_t *rec);
 /* the merge takes due, plus last if last_serial <= upto_serial; returns the pre-filter mask and per-bit keys
  * (R0520, ADR-0068 D1: called at the boundary - the step's on the host schedule - not at the barrier) */
 uint16_t am_denise_take_merge(am_denise_t *den, uint64_t upto_serial, am_den_key_t keys_out[16]);
-/* the bus pops rows in serial order */
-int am_denise_ring_pop(am_denise_t *den, am_display_line_t *out);
-/* TEST ONLY: the newest produced row, not popped */
+/* the bus delivers rows in serial order (A1.D2): peek writes nothing and returns the oldest
+ * undelivered row's borrowed pointers (0 if none); the slot is the sink's until release; release is
+ * the only writer of ring_r and a no-op on an empty ring */
+int am_denise_ring_peek(const am_denise_t *den, am_display_line_t *out);
+void am_denise_ring_release(am_denise_t *den);
+/* TEST ONLY: the newest produced row, whether or not it was released */
 int am_denise_last_row(const am_denise_t *den, am_display_line_t *out);
 
 #endif
