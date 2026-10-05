@@ -23,6 +23,7 @@
 #include "am_storage_rpi4.h" /* R0463 (ADR-0059 D4/D5/D6) - the storage file  */
 #include "aminds/am_disk_medium.h" /* R0462 (ADR-0061 D1) - the diskette      */
 #include "aminds/am_disk_io.h"     /* R0525 (ADR-0068 A2) - disk-image I/O: the host and machine halves */
+#include "aminds/am_disk_swap.h"   /* R0529 (ADR-0071) - the swap's countdown: the drive stays empty for N fields */
 #ifdef AM_ENGINE_PROFILE
 #include "aminds/am_engine_profile.h"  /* research: per-engine accumulators   */
 #endif
@@ -1554,6 +1555,16 @@ static const am_storage_env_t g_ks_env = { ks_storage_print, ks_now_us, NULL };
  */
 static am_disk_io_t g_disk_io;
 
+#ifndef AMINDS_BOARD_HASH   /* R0522 (ADR-0070 D1): the hash image refuses the swap and never wires the countdown */
+/*
+ * R0529 (ADR-0071) - THE SWAP'S COUNTDOWN: the diskette is out for N field
+ * boundaries between the eject and the insert, so the guest can see it leave
+ * and nothing in flight crosses onto the next one. The unit counts and calls
+ * nothing; this file sequences (ks_disk_swap, ks_swap_boundary).
+ */
+static am_disk_swap_t g_swap;
+#endif /* !AMINDS_BOARD_HASH */
+
 /*
  * The card adapters: the only callers of the storage unit's write and load.
  * The views are built with positional initialisers in the struct's order
@@ -1739,6 +1750,15 @@ static void ks_storage_load(am_machine_t *m)
      * view assignments - no live `generation` pointer, no writes-quiet
      * callback. The buffer starts lent: nothing is inserted yet. */
     am_disk_io_init(&g_disk_io, &g_disk_medium, &g_ks_card, (uint64_t)AM_KS_FIELD_US);
+#ifndef AMINDS_BOARD_HASH
+    /* R0529 (ADR-0071 D2): the interval is C-SW1's 100 fields, above the floor, which is the larger of two
+     * bounds; both are asserted here, the second against the machine's own constants. 16,383 is DSKLEN's 14-bit
+     * length field (AHRM node0192, Table 8-6), the longest DMA write, in words of AM_DRIVE_WORD_CCK colour clocks. */
+    _Static_assert(AM_DISK_SWAP_INTERVAL_FIELDS >= AM_DISK_SWAP_FLOOR_FIELDS, "ADR-0071 D2: the interval is not below the floor");
+    _Static_assert(AM_DISK_SWAP_WRITE_FIELDS >= (16383u * AM_DRIVE_WORD_CCK + AM_TIMING_CCK_PER_FRAME_PAL - 1u) / AM_TIMING_CCK_PER_FRAME_PAL,
+                   "ADR-0071 D2 (b)(ii): the floor covers the longest DMA write at the machine's own word time and field");
+    (void)am_disk_swap_init(&g_swap, AM_DISK_SWAP_INTERVAL_FIELDS);   /* OK by the asserts; an unwired unit refuses to arm (U5) */
+#endif
 
     /* ADR-0059 D8 boot 1: the listing, then the load. */
     /*
@@ -2264,6 +2284,16 @@ static void ks_persist(void)
 }
 
 /*
+ * R0529 (ADR-0071) - THE SWAP IS TWO MACHINE-FACING STEPS AT TWO BOUNDARIES, N
+ * FIELDS APART. This function makes the first: the eject, the write-back and
+ * the load, at the gesture's boundary, exactly as R0479 and R0525 did, and
+ * then arms the countdown instead of inserting. ks_swap_boundary makes the
+ * insert N boundaries later; in between the drive is EMPTY, so the guest can
+ * see the diskette leave (CHNG*, RDY*) and a write in flight at the eject is
+ * lost from the outgoing diskette instead of landing on the incoming one - the
+ * defect R0525's sitting found by the card's files (ADR-0071 Context 2). A
+ * gesture while the drive is empty is refused, not queued (D6).
+ *
  * R0479 - THE DISK SWAP, at a field boundary and nowhere else.
  *
  * THE ORDER IS NORMATIVE, and it is the model that fixed it: am_drive_insert
@@ -2290,6 +2320,21 @@ static void ks_disk_swap(am_machine_t *m, const char *name)
     am_status_t st;
     int rc;
 
+    if (am_disk_swap_busy(&g_swap)) {
+        /* ADR-0071 D6: the incoming diskette is already on its way. Refused, not queued: no eject, no
+         * window count, no change to the countdown. am_disk_select_take already advanced the catalogue index
+         * and cleared the latch, so the index goes back to the incoming diskette, or the swap after the
+         * insert would skip an entry. */
+        uart0_puts("\n[R0529] disk change NOT taken at field ");
+        put_dec((uint64_t)am_disk_swap_fields(&g_swap));
+        uart0_puts(": the drive is empty until field ");
+        put_dec((uint64_t)am_disk_swap_due_field(&g_swap));
+        uart0_puts("; requested ");
+        uart0_puts(name);
+        uart0_puts("\n");
+        (void)am_disk_select_set_current(kbd_input_disk_select(), am_disk_swap_name(&g_swap));
+        return;
+    }
     if (g_d8_window_open != 0) {
         /* Counted, not refused: see the note on g_d8_window_open. A demo that
          * wants disk 2 in its first minute must be able to have it. */
@@ -2304,6 +2349,9 @@ static void ks_disk_swap(am_machine_t *m, const char *name)
         uart0_puts("[R0479] eject refused - the diskette stays in\n");
         return;
     }
+    uart0_puts("[R0529] eject at field ");
+    put_dec((uint64_t)am_disk_swap_fields(&g_swap));
+    uart0_puts("\n");
 
     /*
      * R0482: THE WRITE-THROUGH IS THE SWAP'S WRITE-BACK. R0479 called the
@@ -2341,22 +2389,72 @@ static void ks_disk_swap(am_machine_t *m, const char *name)
         return;
     }
 
+    /*
+     * ADR-0071 D3: NO INSERT HERE. The countdown is armed only after a
+     * successful load, so a failure never leaves an insert pending; the drive
+     * stays empty and ks_swap_boundary inserts at this boundary + N. The load's
+     * stop is far above one field, so the governor is re-anchored now, as
+     * ADR-0059 D3 requires, rather than racing to recover it.
+     */
+    if (am_disk_swap_begin(&g_swap, name) != AM_DISK_SWAP_OK) {
+        uart0_puts("[R0529] swap interval refused - the drive is left EMPTY\n");
+        return;
+    }
+    uart0_puts("[R0529] the drive stays empty for ");
+    put_dec((uint64_t)am_disk_swap_interval(&g_swap));
+    uart0_puts(" fields: ");
+    uart0_puts(name);
+    uart0_puts(" is inserted at field ");
+    put_dec((uint64_t)am_disk_swap_due_field(&g_swap));
+    uart0_puts("\n");
+
+    gov_prime();
+}
+
+/*
+ * R0529 (ADR-0071 D4) - THE COUNTDOWN AND THE INSERT, once per field boundary,
+ * after the port boundary and /KBRST and before the gesture is taken (ks_field).
+ * The unit counts; when the insert is due this function makes it: the incoming
+ * diskette, seeding the mirror and returning the lent buffer. The governor is
+ * re-anchored only if the insert took one field (19,967 us) or more, as
+ * ADR-0059 A3.2 (4) has it for every stop; the insert hashes 880 KB and seeds
+ * the mirror, about 5 ms on the hash image's own insert, which the governor
+ * absorbs. The N in the printed lines is the unit's own, never the macro's.
+ */
+static void ks_swap_boundary(am_machine_t *m)
+{
+    const char *name = NULL;
+    uint64_t t0, us;
+    am_status_t st;
+
+    if (am_disk_swap_boundary(&g_swap, &name) != AM_DISK_SWAP_DUE) {
+        return;
+    }
+    t0 = ks_now_us(NULL);
     st = am_disk_io_insert(&g_disk_io, m);   /* R0480: the new diskette is the new baseline (the mirror is seeded) */
+    us = ks_now_us(NULL) - t0;
     if (st != AM_OK) {
         uart0_puts("[R0479] insert refused\n");
+        uart0_puts("[R0529] the drive stays EMPTY\n");
         return;
     }
     (void)am_disk_select_set_current(kbd_input_disk_select(), name);
+    uart0_puts("[R0529] insert at field ");
+    put_dec((uint64_t)am_disk_swap_fields(&g_swap));
+    uart0_puts(": ");
+    uart0_puts(name);
+    uart0_puts(" (");
+    put_dec((uint64_t)am_disk_swap_interval(&g_swap));
+    uart0_puts(" fields empty) insert_us=");
+    put_dec(us);
+    uart0_puts("\n");
     uart0_puts("[R0479] inserted: ");
     uart0_puts(name);
     uart0_puts(" - DSKCHANGE stays low until the guest steps the heads "
                "(Table 8-5)\n");
-
-    /* ADR-0059 D3's resume, exactly as the periodic write-back stop does it:
-     * the governor re-anchors instead of racing to recover the stop's wall
-     * time. Without it the loop free-runs to catch up, which is the defect
-     * R0475's Gate 4 found on the reset path. */
-    gov_prime();
+    if (us >= (uint64_t)AM_KS_FIELD_US) {
+        gov_prime();
+    }
 }
 #endif /* !AMINDS_BOARD_HASH */
 
@@ -2431,6 +2529,10 @@ static void ks_field(void *ctx)
         uart0_puts("\n");
         guest_request_halt();
     }
+
+#ifndef AMINDS_BOARD_HASH
+    ks_swap_boundary(&g_machine);          /* R0529 (ADR-0071 D4): the insert is due, or the count advances */
+#endif
 
     /*
      * R0479: the disk change, taken AFTER the reset. A reset re-arms the

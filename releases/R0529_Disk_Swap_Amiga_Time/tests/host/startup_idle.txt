@@ -1,0 +1,16 @@
+cd c:
+; R0529 T-ROM scratch script, idle-phase sweep (C6): a long Wait first, so that the snapshot falls in the guest's idle state
+; (motor off, DF0 polled by trackdisk), and the first write is armed only after the last phase's insert; then the writes of X3
+Echo "AMINDS R0529 T-ROM idle start"
+Wait 150
+MakeDir DF0:x3a
+Echo >DF0:x3a/one "first write"
+Wait 6
+MakeDir DF0:x3b
+Echo >DF0:x3b/two "second write"
+Wait 6
+Echo >DF0:x3c "third write"
+Wait 6
+Echo >DF0:x3d "fourth write"
+Wait 6
+Echo "AMINDS R0529 T-ROM idle done"

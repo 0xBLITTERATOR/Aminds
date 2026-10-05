@@ -2318,6 +2318,9 @@ target_link_libraries(test_disk_io PRIVATE aminds_machine)
 # board's own ks_card_write, ks_card_load, ks_persist and ks_disk_swap, extracted from the tree's main.c at BUILD time:
 # the build fails if a name is missing), over the REAL storage unit and real FAT images (R0463's harness and images plus
 # two diskettes added by make_disk_io_images.sh). third_party/fatfs only on a line that names a test_* target.
+# R0529 (ADR-0071, C7): ks_disk_swap is no longer extracted from the live main.c - the live swap changed by design (the insert moved to
+# ks_swap_boundary). The new side's ks_disk_swap is R0525's frozen text, pinned by hash in ref/ks_disk_swap_r0525.inc and verified by
+# extract_new_driver.sh; live coverage of the board's swap moved to R0529's T-DIFF-Z and T-SEQ.
 set(R0525_HEAD_DISK ${CMAKE_SOURCE_DIR}/releases/R0525_Disk_Image_IO/tests/host/ref/ks_disk_head.inc)
 file(SHA256 ${R0525_HEAD_DISK} R0525_HEAD_DISK_SHA256)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${R0525_HEAD_DISK})
@@ -2327,7 +2330,8 @@ add_custom_command(OUTPUT ${R0525_NEW_INC}
             ${CMAKE_SOURCE_DIR}/src/hal/rpi4/main.c ${R0525_NEW_INC}
     DEPENDS ${CMAKE_SOURCE_DIR}/src/hal/rpi4/main.c
             ${CMAKE_SOURCE_DIR}/releases/R0525_Disk_Image_IO/tests/host/extract_new_driver.sh
-    COMMENT "R0525: extracting the board's disk driver text (ks_card_write, ks_card_load, ks_persist, ks_disk_swap) for T-DIFF")
+            ${CMAKE_SOURCE_DIR}/releases/R0525_Disk_Image_IO/tests/host/ref/ks_disk_swap_r0525.inc
+    COMMENT "R0525: extracting the board's disk driver text (ks_card_write, ks_card_load, ks_persist live; ks_disk_swap from R0525's pinned copy, R0529 C7) for T-DIFF")
 add_executable(test_disk_io_diff releases/R0525_Disk_Image_IO/tests/host/test_disk_io_diff.c ${R0525_NEW_INC} src/hal/rpi4/am_storage_rpi4.c src/hal/rpi4/am_sha256.c)
 target_sources(test_disk_io_diff PRIVATE third_party/fatfs/ff.c third_party/fatfs/ffunicode.c)
 target_include_directories(test_disk_io_diff PRIVATE src src/hal/rpi4 third_party/fatfs include ${CMAKE_BINARY_DIR})
@@ -2338,6 +2342,56 @@ target_compile_definitions(test_disk_io_diff PRIVATE
     AM_DIO_IMAGE_GENERATOR="${CMAKE_SOURCE_DIR}/releases/R0525_Disk_Image_IO/tests/host/make_disk_io_images.sh"
     DIO_NEW_INC="r0525_ks_disk_new.inc"
     R0525_HEAD_DISK_SHA256="${R0525_HEAD_DISK_SHA256}")
+
+# R0529 (ADR-0071) - the disk swap as an event in Amiga time. test_swap_unit is T-U (the countdown unit), test_swap_crossing
+# T-X (the model, by hashes: today's zero-time swap crosses, the empty interval does not), test_swap_seq T-SEQ (the board's own
+# driver text, extracted at BUILD time from the tree's main.c, over the real machine and a fake card) and test_swap_diff
+# T-DIFF-Z (R0525's frozen ks_disk_swap - pinned in R0525's own tests/host/ref/, hash recomputed here - against the new swap,
+# over the real storage unit and real FAT images). Each release test lives in this release's own tests/host/.
+set(R0529_TESTS ${CMAKE_SOURCE_DIR}/releases/R0529_Disk_Swap_Amiga_Time/tests/host)
+add_executable(test_swap_unit ${R0529_TESTS}/test_swap_unit.c src/hal/am_disk_swap.c)
+target_include_directories(test_swap_unit PRIVATE src)
+target_link_libraries(test_swap_unit PRIVATE aminds_machine)
+
+add_executable(test_swap_crossing ${R0529_TESTS}/test_swap_crossing.c)
+target_include_directories(test_swap_crossing PRIVATE src
+    ${CMAKE_SOURCE_DIR}/releases/R0462_Drive_And_Medium/docs/analysis)
+target_link_libraries(test_swap_crossing PRIVATE aminds_machine)
+
+set(R0529_DRIVER_INC ${CMAKE_BINARY_DIR}/r0529_ks_swap_driver.inc)
+add_custom_command(OUTPUT ${R0529_DRIVER_INC}
+    COMMAND bash ${R0529_TESTS}/extract_swap_driver.sh ${CMAKE_SOURCE_DIR}/src/hal/rpi4/main.c ${R0529_DRIVER_INC}
+    DEPENDS ${CMAKE_SOURCE_DIR}/src/hal/rpi4/main.c ${R0529_TESTS}/extract_swap_driver.sh
+    COMMENT "R0529: extracting the board's swap driver text (ks_card_write, ks_card_load, ks_persist, ks_disk_swap, ks_swap_boundary) for T-SEQ and T-DIFF-Z")
+add_executable(test_swap_seq ${R0529_TESTS}/test_swap_seq.c ${R0529_DRIVER_INC})
+target_include_directories(test_swap_seq PRIVATE src src/hal/rpi4 include
+    ${CMAKE_SOURCE_DIR}/releases/R0462_Drive_And_Medium/docs/analysis ${CMAKE_BINARY_DIR})
+target_link_libraries(test_swap_seq PRIVATE aminds_machine)
+target_compile_definitions(test_swap_seq PRIVATE SWAP_DRIVER_INC="r0529_ks_swap_driver.inc")
+
+set(R0529_SWAP_PIN ${CMAKE_SOURCE_DIR}/releases/R0525_Disk_Image_IO/tests/host/ref/ks_disk_swap_r0525.inc)
+file(SHA256 ${R0529_SWAP_PIN} R0529_SWAP_PIN_SHA256)
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${R0529_SWAP_PIN})
+add_executable(test_swap_diff ${R0529_TESTS}/test_swap_diff.c ${R0529_DRIVER_INC} src/hal/rpi4/am_storage_rpi4.c src/hal/rpi4/am_sha256.c)
+target_sources(test_swap_diff PRIVATE third_party/fatfs/ff.c third_party/fatfs/ffunicode.c)
+target_include_directories(test_swap_diff PRIVATE src src/hal/rpi4 third_party/fatfs include ${CMAKE_BINARY_DIR})
+target_link_libraries(test_swap_diff PRIVATE aminds_machine)
+target_compile_definitions(test_swap_diff PRIVATE
+    AM_STORAGE_TEST_DIR="${CMAKE_BINARY_DIR}/r0529_diff_images"
+    AM_STORAGE_TEST_GENERATOR="${CMAKE_SOURCE_DIR}/releases/R0463_SD_Storage_Path/tests/host/make_storage_images.sh"
+    AM_DIO_IMAGE_GENERATOR="${CMAKE_SOURCE_DIR}/releases/R0525_Disk_Image_IO/tests/host/make_disk_io_images.sh"
+    SWAP_DRIVER_INC="r0529_ks_swap_driver.inc"
+    SWAP_BASE_INC="${R0529_SWAP_PIN}"
+    R0525_SWAP_PIN_SHA256="${R0529_SWAP_PIN_SHA256}")
+
+# T-ROM (R0529): Kickstart 1.3 as the guest, before and after - a Gate 4 HOST INSTRUMENT, built here, run by run_rom_crossing.sh (not ctest,
+# not verify: minutes of host time). The ROM and the ADFs are read IN PLACE by the instrument, never written.
+add_executable(rom_crossing ${R0529_TESTS}/rom_crossing.c ${R0529_DRIVER_INC})
+target_include_directories(rom_crossing PRIVATE src src/hal/rpi4 include ${CMAKE_BINARY_DIR})
+target_link_libraries(rom_crossing PRIVATE aminds_machine)
+target_compile_definitions(rom_crossing PRIVATE
+    SWAP_DRIVER_INC="r0529_ks_swap_driver.inc"
+    SWAP_BASE_INC="${R0529_SWAP_PIN}")
 
 # T-M2 (R0525, ADR-0068 A2.D7): the exporter's script insert. ref/refexport_head.c is a VERBATIM copy of HEAD's
 # tools/refexport/refexport.c (sha256 and git blob in the release notes; the hash is computed here and handed to the
@@ -3424,6 +3478,10 @@ add_test(NAME input_port COMMAND test_input_port)
 add_test(NAME input_halves COMMAND test_input_halves)
 add_test(NAME disk_io COMMAND test_disk_io)
 add_test(NAME disk_io_diff COMMAND test_disk_io_diff)
+add_test(NAME swap_unit COMMAND test_swap_unit)
+add_test(NAME swap_crossing COMMAND test_swap_crossing)
+add_test(NAME swap_seq COMMAND test_swap_seq)
+add_test(NAME swap_diff COMMAND test_swap_diff)
 add_test(NAME refexport_m2 COMMAND test_refexport_m2)
 add_test(NAME refexport_m2_head COMMAND test_refexport_m2_head)
 add_test(NAME complete_hash COMMAND test_complete_hash)
@@ -3854,6 +3912,16 @@ add_custom_target(verify
     COMMAND $<TARGET_FILE:test_disk_io>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0525 T-DIFF - the HEAD disk code against am_disk_io, over the real storage unit and real FAT images, seeds 1..100, the whole 400-seed run is the disk_io_diff test, nothing excluded, nothing fed, ADR-0068 Amendment A2.D6..."
     COMMAND $<TARGET_FILE:test_disk_io_diff> 1 100
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0529 T-U - the swap countdown unit: the floor as the larger of its two bounds, tied to the machine constants, the countdown exact for every N from 26 to 120, ADR-0071 - test suite..."
+    COMMAND $<TARGET_FILE:test_swap_unit>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0529 T-X - the model, by hashes: the zero-time swap crosses, the drive left empty for N fields does not, the longest transfer, the write across the insert, ADR-0071 - test suite..."
+    COMMAND $<TARGET_FILE:test_swap_crossing>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0529 T-SEQ - the board own swap driver text over the real machine and a fake card: the eject at F, the insert at F+N, the outcomes, the refusal, /KBRST, nothing written while empty, ADR-0071 - test suite..."
+    COMMAND $<TARGET_FILE:test_swap_seq>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0529 T-DIFF-Z - the R0525 frozen swap against the new one, seeds 1..100, the whole 400-seed run is the swap_diff test, ADR-0071..."
+    COMMAND $<TARGET_FILE:test_swap_diff> 1 100
+    COMMAND $<TARGET_FILE:test_swap_diff> --slow 1 20
+    COMMAND $<TARGET_FILE:test_swap_diff> --noswap 1 100
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0525 T-M2 - the exporter script insert: R-0069-M2 fixed in both builds, the HEAD copy shown to have the defect, ADR-0068 Amendment A2.D7..."
     COMMAND $<TARGET_FILE:test_refexport_m2>
     COMMAND $<TARGET_FILE:test_refexport_m2_head>
@@ -4093,4 +4161,5 @@ add_custom_target(verify
             test_hal_boundary test_input_port test_complete_hash test_exporter_record
             test_board_hash test_board_method test_input_halves test_disk_io
             test_disk_io_diff test_refexport_m2 test_refexport_m2_head
+            test_swap_unit test_swap_crossing test_swap_seq test_swap_diff
 )

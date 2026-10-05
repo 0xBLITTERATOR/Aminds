@@ -513,6 +513,9 @@ add_executable(aminds_rpi4_boot
     # from the published mirror) and the machine half (the disk change and the
     # publication), one HAL unit
     ${AMINDS_ROOT}/src/hal/am_disk_io.c
+    # R0529 (ADR-0071): the disk swap's countdown - the drive stays empty for N
+    # field boundaries between the eject and the insert; counts, calls nothing
+    ${AMINDS_ROOT}/src/hal/am_disk_swap.c
     ${AMINDS_ROOT}/src/machine/am_bus.c
     ${AMINDS_ROOT}/src/machine/am_chipset.c
     ${AMINDS_ROOT}/src/machine/am_cia.c

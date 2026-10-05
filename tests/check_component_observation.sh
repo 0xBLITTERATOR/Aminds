@@ -56,6 +56,16 @@
 #       research drivers aside) - the disk unit's machine half, the storage
 #       unit's own view field, and the named exception E-STATUS-GEN - and R5
 #
+#   (16) (R0529, ADR-0071 D11) the disk swap's countdown unit: am_disk_swap.h/.c -
+#       every member of am_disk_swap_t carries exactly one tag, [driver], the
+#       pinned five (R4a''); the unit names no identifier of another process
+#       and no am_disk_io, am_disk_select, storage, UART or board identifier,
+#       includes only its own header, <stdint.h> and <stddef.h>, has no file-scope
+#       or function-local state, defines exactly the eight functions and calls
+#       nothing outside itself (R1, R2, R3, R4b, R6, R7); the header asserts the
+#       floor at compile time (U4). R0529 also amends row (13): R10 (f), (h), (i)
+#       and adds (k)-(o) - the swap's driver in main.c.
+#
 # RULES
 #   R1 reach       a group names no identifier of another process
 #                  (am_{machine,chipset,bus,cia,drive,memory,cpu,denise,paula,
@@ -1163,8 +1173,9 @@ sub r4c_dio {
             my $kf = $fn{ks_field} ? $fn{ks_field}{body} : undef;
             if (!defined $kf) { push @x, "R10 (f): ks_field not found in main.c"; }
             else {
-                my @pats = (qr/\bam_input_port_boundary\s*\(/, qr/\bam_disk_select_take\s*\(/, qr/\bam_disk_io_publish\s*\(\s*&g_disk_io\s*,\s*&g_machine\s*\)/, qr/\bks_persist\s*\(/);
-                my @names = ('am_input_port_boundary(', 'am_disk_select_take(', 'am_disk_io_publish(&g_disk_io, &g_machine)', 'ks_persist(');
+                # R0529 (ADR-0071 D4): ks_swap_boundary( comes second - after the port boundary and /KBRST, before the gesture is taken
+                my @pats = (qr/\bam_input_port_boundary\s*\(/, qr/\bks_swap_boundary\s*\(/, qr/\bam_disk_select_take\s*\(/, qr/\bam_disk_io_publish\s*\(\s*&g_disk_io\s*,\s*&g_machine\s*\)/, qr/\bks_persist\s*\(/);
+                my @names = ('am_input_port_boundary(', 'ks_swap_boundary(', 'am_disk_select_take(', 'am_disk_io_publish(&g_disk_io, &g_machine)', 'ks_persist(');
                 my @pos; my $okf = 1;
                 for my $i (0 .. $#pats) {
                     my $c = $cnt->($kf, $pats[$i]);
@@ -1173,7 +1184,7 @@ sub r4c_dio {
                 }
                 if ($okf) {
                     my $inc = 1; for my $i (1 .. $#pos) { $inc = 0 if $pos[$i] <= $pos[$i - 1]; }
-                    push @x, "R10 (f): ks_field's order is not am_input_port_boundary, am_disk_select_take, am_disk_io_publish(&g_disk_io, &g_machine), ks_persist" if !$inc;
+                    push @x, "R10 (f): ks_field's order is not am_input_port_boundary, ks_swap_boundary, am_disk_select_take, am_disk_io_publish(&g_disk_io, &g_machine), ks_persist" if !$inc;
                 }
                 push @x, "R10 (f): ks_field has a statement after ks_persist();" if $kf !~ /\bks_persist\s*\(\s*\)\s*;\s*\}\s*$/;
             }
@@ -1194,7 +1205,8 @@ sub r4c_dio {
             my $sw = $fn{ks_disk_swap} ? $fn{ks_disk_swap}{body} : undef;
             if (!defined $sw) { push @x, "R10 (h): ks_disk_swap not found in main.c"; }
             else {
-                my @names = qw(am_disk_io_eject ks_persist am_disk_io_retry_pending am_disk_io_reinsert am_disk_io_load am_disk_io_insert);
+                # R0529 (ADR-0071 D3): the refusal first, the countdown armed last, NO insert in ks_disk_swap
+                my @names = qw(am_disk_swap_busy am_disk_io_eject ks_persist am_disk_io_retry_pending am_disk_io_reinsert am_disk_io_load am_disk_swap_begin);
                 my @pos; my $okh = 1;
                 for my $nm (@names) {
                     my $c = $cnt->($sw, qr/\b\Q$nm\E\s*\(/);
@@ -1203,8 +1215,10 @@ sub r4c_dio {
                 }
                 if ($okh) {
                     my $inc = 1; for my $i (1 .. $#pos) { $inc = 0 if $pos[$i] <= $pos[$i - 1]; }
-                    push @x, "R10 (h): ks_disk_swap's call order is not eject, persist, retry_pending, reinsert, load, insert" if !$inc;
+                    push @x, "R10 (h): ks_disk_swap's call order is not busy, eject, persist, retry_pending, reinsert, load, begin" if !$inc;
                 }
+                my $ins_in_sw = $cnt->($sw, qr/\bam_disk_io_insert\s*\(/);
+                push @x, "R10 (h): am_disk_io_insert( occurs $ins_in_sw time(s) in ks_disk_swap (want 0: the insert is ks_swap_boundary's, N boundaries later, ADR-0071 D1)" if $ins_in_sw != 0;
             }
         }
         # (i) the unit's load twice, its insert three times
@@ -1215,8 +1229,8 @@ sub r4c_dio {
             push @x, "R10 (i): am_disk_io_load( occurs $l time(s) ($l_sl in ks_storage_load, $l_sw in ks_disk_swap; want 2: 1 and 1)" if $l != 2 || $l_sl != 1 || $l_sw != 1;
             my $i = $cnt->($t, qr/\bam_disk_io_insert\s*\(/);
             my $i_sl = $fn{ks_storage_load} ? $cnt->($fn{ks_storage_load}{text}, qr/\bam_disk_io_insert\s*\(/) : 0;
-            my $i_sw = $fn{ks_disk_swap}    ? $cnt->($fn{ks_disk_swap}{text},    qr/\bam_disk_io_insert\s*\(/) : 0;
-            push @x, "R10 (i): am_disk_io_insert( occurs $i time(s) ($i_sl in ks_storage_load, $i_sw in ks_disk_swap; want 3: 2 and 1)" if $i != 3 || $i_sl != 2 || $i_sw != 1;
+            my $i_sw = $fn{ks_swap_boundary} ? $cnt->($fn{ks_swap_boundary}{text}, qr/\bam_disk_io_insert\s*\(/) : 0;
+            push @x, "R10 (i): am_disk_io_insert( occurs $i time(s) ($i_sl in ks_storage_load, $i_sw in ks_swap_boundary; want 3: 2 and 1)" if $i != 3 || $i_sl != 2 || $i_sw != 1;
         }
         # (j) the cadence's input (N1)
         {
@@ -1232,10 +1246,75 @@ sub r4c_dio {
             my $pb_in = $fn{ks_field} ? $cnt->($fn{ks_field}{text}, qr/\bam_disk_io_publish\s*\(/) : 0;
             push @x, "R10 (j): am_disk_io_publish( occurs $pb time(s), $pb_in in ks_field (want 1 and 1)" if $pb != 1 || $pb_in != 1;
         }
+        # R0529 (ADR-0071): (k)-(o)
+        # (k) g_swap: the one definition, or the first argument of an am_disk_swap_*( call
+        {
+            my $all = $cnt->($t, qr/\bg_swap\b/);
+            my $def = $cnt->($t, qr/\bstatic\s+am_disk_swap_t\s+g_swap\s*;/);
+            my $arg = $cnt->($t, qr/\bam_disk_swap_\w+\s*\(\s*&g_swap\b/);
+            push @x, "R10 (k): g_swap occurs $all time(s): $def definition(s) and $arg first argument(s) of am_disk_swap_* calls (want every one, and one definition)" if $def != 1 || $all != $def + $arg;
+        }
+        # (l) the countdown: am_disk_swap_boundary( once, in ks_swap_boundary; ks_swap_boundary( twice (definition and the one call in ks_field); its call order
+        {
+            my $b = $cnt->($t, qr/\bam_disk_swap_boundary\s*\(/);
+            my $b_in = $fn{ks_swap_boundary} ? $cnt->($fn{ks_swap_boundary}{text}, qr/\bam_disk_swap_boundary\s*\(/) : 0;
+            push @x, "R10 (l): am_disk_swap_boundary( occurs $b time(s), $b_in in ks_swap_boundary (want 1 and 1)" if $b != 1 || $b_in != 1;
+            my $s = $cnt->($t, qr/\bks_swap_boundary\s*\(/);
+            my $s_in = $fn{ks_field} ? $cnt->($fn{ks_field}{text}, qr/\bks_swap_boundary\s*\(/) : 0;
+            push @x, "R10 (l): ks_swap_boundary( occurs $s time(s), $s_in in ks_field (want 2: the definition and one call)" if $s != 2 || $s_in != 1;
+            my $sb = $fn{ks_swap_boundary} ? $fn{ks_swap_boundary}{body} : undef;
+            if (!defined $sb) { push @x, "R10 (l): ks_swap_boundary not found in main.c"; }
+            else {
+                my @nm = qw(am_disk_swap_boundary am_disk_io_insert am_disk_select_set_current);
+                my @pos; my $okl = 1;
+                for my $nm (@nm) {
+                    my $c = $cnt->($sb, qr/\b\Q$nm\E\s*\(/);
+                    if ($c != 1) { push @x, "R10 (l): $nm( occurs $c time(s) in ks_swap_boundary (want 1)"; $okl = 0; next; }
+                    $sb =~ /\b\Q$nm\E\s*\(/; push @pos, $-[0];
+                }
+                if ($okl) {
+                    my $inc = 1; for my $i (1 .. $#pos) { $inc = 0 if $pos[$i] <= $pos[$i - 1]; }
+                    push @x, "R10 (l): ks_swap_boundary's call order is not am_disk_swap_boundary, am_disk_io_insert, am_disk_select_set_current" if !$inc;
+                }
+            }
+        }
+        # (m) in ks_disk_swap the refusal precedes every machine-facing and card call; the countdown is armed after the load
+        {
+            my $sw = $fn{ks_disk_swap} ? $fn{ks_disk_swap}{body} : undef;
+            if (!defined $sw) { push @x, "R10 (m): ks_disk_swap not found in main.c"; }
+            elsif ($sw =~ /\bam_disk_swap_busy\s*\(/) {
+                my $bp = $-[0];
+                my @others;
+                while ($sw =~ /\b((?:am_disk_io_\w+|ks_persist))\s*\(/g) { push @others, [$1, $-[0]]; }
+                my @early = map { $_->[0] } grep { $_->[1] < $bp } @others;
+                push @x, "R10 (m): in ks_disk_swap " . join(", ", @early) . " precede(s) am_disk_swap_busy( (the refusal comes before any machine-facing call)" if @early;
+                if ($sw =~ /\bam_disk_io_load\s*\(/) {
+                    my $lp = $-[0];
+                    if ($sw =~ /\bam_disk_swap_begin\s*\(/) { push @x, "R10 (m): am_disk_swap_begin( does not follow am_disk_io_load( in ks_disk_swap" if $-[0] < $lp; }
+                    else { push @x, "R10 (m): am_disk_swap_begin( not found in ks_disk_swap"; }
+                }
+            } else { push @x, "R10 (m): am_disk_swap_busy( not found in ks_disk_swap"; }
+        }
+        # (n) the macros: the interval only in the init call and the _Static_assert that also names the floor, never in a print
+        {
+            my $iv = $cnt->($t, qr/\bAM_DISK_SWAP_INTERVAL_FIELDS\b/);
+            my $iv_init = $cnt->($t, qr/\bam_disk_swap_init\s*\(\s*&g_swap\s*,\s*AM_DISK_SWAP_INTERVAL_FIELDS\s*\)/);
+            my $iv_sa = $cnt->($t, qr/\b_Static_assert\s*\(\s*AM_DISK_SWAP_INTERVAL_FIELDS\s*>=\s*AM_DISK_SWAP_FLOOR_FIELDS\b/);
+            push @x, "R10 (n): AM_DISK_SWAP_INTERVAL_FIELDS occurs $iv time(s) in main.c: $iv_init in the am_disk_swap_init call and $iv_sa in the _Static_assert that also names AM_DISK_SWAP_FLOOR_FIELDS (want 2: 1 and 1; in no put_dec( - the prints read am_disk_swap_interval)" if $iv != 2 || $iv_init != 1 || $iv_sa != 1;
+            my $wf = $cnt->($t, qr/\bAM_DISK_SWAP_WRITE_FIELDS\b/);
+            my $wf_sa = $cnt->($t, qr/\b_Static_assert\s*\(\s*AM_DISK_SWAP_WRITE_FIELDS\b/);
+            push @x, "R10 (n): AM_DISK_SWAP_WRITE_FIELDS occurs $wf time(s) in main.c, $wf_sa in a _Static_assert (want 1 and 1: the transfer bound tied to the machine's constants)" if $wf != 1 || $wf_sa != 1;
+        }
+        # (o) the cadence's input stays the published frame: ks_persist names no swap object
+        {
+            my $kp = $fn{ks_persist};
+            if (!$kp) { push @x, "R10 (o): ks_persist not found in main.c"; }
+            else { push @x, "R10 (o): ks_persist names the swap unit (am_disk_swap_* or g_swap): the retry cadence's input is the published frame, not the swap's count" if $kp->{text} =~ /\bam_disk_swap_\w+|\bg_swap\b/; }
+        }
         # R5: the named exception E-RPO - the one insert in rpo_disk_drain_cb
         push @x, "R5: exception E-RPO (main.c's insert in rpo_disk_drain_cb, owner R0525, C-0068-RPO) is STALE - it no longer matches; remove the exception" if $erpo_live == 0;
         if (!@x) {
-            emit('PASS', $n, "main.c reaches the disk unit only at the listed places: g_disk_io only as the first argument of the unit's functions and g_disk_medium only at its init (R10 a, b); none of the retired names or any read of `generation` (c); the card's read and write each once, in their adapters (d); the machine's insert and eject only in the named exception E-RPO, rpo_disk_drain_cb, in the non-Kickstart images (e, R5, owner R0525, C-0068-RPO); ks_field's order is the port boundary, the swap request, the publication, ks_persist - last (f); ks_persist is the one caller of am_disk_io_persist and is called once in ks_disk_swap and once in ks_field (g); the swap's call order is eject, persist, retry-pending, reinsert, load, insert (h, i); and the cadence's input is pinned: ks_persist passes the unit nothing and names no machine object (j)");
+            emit('PASS', $n, "main.c reaches the disk unit only at the listed places: g_disk_io only as the first argument of the unit's functions and g_disk_medium only at its init (R10 a, b); none of the retired names or any read of `generation` (c); the card's read and write each once, in their adapters (d); the machine's insert and eject only in the named exception E-RPO, rpo_disk_drain_cb, in the non-Kickstart images (e, R5, owner R0525, C-0068-RPO); ks_field's order is the port boundary, the swap request, the publication, ks_persist - last (f); ks_persist is the one caller of am_disk_io_persist and is called once in ks_disk_swap and once in ks_field (g); the swap's call order is eject, persist, retry-pending, reinsert, load, insert (h, i); and the cadence's input is pinned: ks_persist passes the unit nothing and names no machine object (j); R0529 (ADR-0071): ks_field's order is the port boundary, ks_swap_boundary, the gesture, the publication, ks_persist (f); ks_disk_swap refuses first, calls no insert and arms the countdown after the load (h, m); the one insert of a swap is in ks_swap_boundary, after the unit's count (i, l); g_swap is named only as the unit's first argument (k); the interval's macro is in the init call and the assertion only, and the transfer bound is asserted against the machine's constants (n); ks_persist names no swap object (o)");
         } else {
             emit('FAIL', $n, join("; ", @x));
         }
@@ -1389,6 +1468,118 @@ sub r4c_dio {
     }
 }
 
+# ================================================================ R0529 (ADR-0071 D11): row (16) - the swap unit
+# am_disk_swap's one tag and its reach: the countdown only, it calls nothing (A2.D3 stands untouched).
+my $DSW_H = "include/aminds/am_disk_swap.h";
+my $DSW_C = "src/hal/am_disk_swap.c";
+my @DSW_MEMBERS = qw(interval fields elapsed ejected_at name);
+my @DSW_FUNCS = qw(am_disk_swap_init am_disk_swap_interval am_disk_swap_busy am_disk_swap_fields am_disk_swap_due_field am_disk_swap_name am_disk_swap_begin am_disk_swap_boundary);
+
+sub dsw_members {   # the raw header text -> members of am_disk_swap_t with their tags (as dio_members does for am_disk_io_t)
+    my ($raw) = @_;
+    return (undef, "the header is missing") unless defined $raw;
+    my ($body) = $raw =~ /typedef\s+struct\s+am_disk_swap\s*\{(.*?)\}\s*am_disk_swap_t\s*;/s;
+    return (undef, "no struct am_disk_swap / am_disk_swap_t in the header") unless defined $body;
+    my @mem;
+    for my $line (split /\n/, $body) {
+        my ($code, $cm) = ($line, '');
+        if ($line =~ m{^(.*?)/\*(.*?)\*/\s*$}) { ($code, $cm) = ($1, $2); }
+        elsif ($line =~ m{^(.*?)/\*(.*)$}) { ($code, $cm) = ($1, $2); }
+        next unless $code =~ /\S/;
+        my @tags = $cm =~ /\[([a-z]+)\]/g;
+        for my $s (grep { /\S/ } split /;/, $code) {
+            for my $p (split /,/, $s) {
+                my $q = $p;
+                $q =~ s/\[[^\]]*\]//g;
+                my ($nm) = $q =~ /(\w+)\s*$/;
+                push @mem, { name => $nm, tags => [@tags] } if defined $nm;
+            }
+        }
+    }
+    return (\@mem, undef);
+}
+{
+    my $n = 16;
+    my $h = load($DSW_H);
+    my $c = load($DSW_C);
+    my @x;
+    my $ok_files = 1;
+    $ok_files = 0 if stripper_fail($n, $h);
+    $ok_files = 0 if $ok_files && stripper_fail($n, $c);
+    if ($ok_files) {
+        # (a) tags: R4a'' - every member exactly one tag, [driver]; the set is the pinned five
+        my ($mem, $err) = dsw_members($h->{raw});
+        if (!defined $mem) { push @x, "R4a'': $err"; }
+        else {
+            my (@untagged, @multi, @bad, @names);
+            for my $m (@$mem) {
+                push @names, $m->{name};
+                my @t = @{$m->{tags}};
+                if (@t == 0) { push @untagged, $m->{name}; next; }
+                if (@t > 1) { push @multi, $m->{name}; next; }
+                push @bad, "$m->{name}:[$t[0]]" if $t[0] ne 'driver';
+            }
+            push @x, "R4a'': no tag: " . plist(@untagged) if @untagged;
+            push @x, "R4a'': more than one tag: " . plist(@multi) if @multi;
+            push @x, "R4a'': a tag that is not [driver]: " . plist(@bad) if @bad;
+            push @x, "R4a'': the members are (" . join(" ", sort @names) . "), not the pinned five (" . join(" ", sort @DSW_MEMBERS) . ")" if join(",", sort @names) ne join(",", sort @DSW_MEMBERS);
+        }
+        # (b) reach: the whole translation unit and its header
+        my @all = funcs($c);
+        my @incs = $c->{raw} =~ /^[ \t]*#[ \t]*include[ \t]*([<"][^>"]*[>"])/mg;
+        my @hinc = $h->{raw} =~ /^[ \t]*#[ \t]*include[ \t]*([<"][^>"]*[>"])/mg;
+        my @badinc = grep { $_ ne '"aminds/am_disk_swap.h"' } @incs;
+        push @x, "R1: am_disk_swap.c includes " . join(" ", @badinc) . " (only its own header)" if @badinc;
+        my @badh = grep { $_ ne '<stdint.h>' && $_ ne '<stddef.h>' } @hinc;
+        push @x, "R1: am_disk_swap.h includes " . join(" ", @badh) . " (only <stdint.h> and <stddef.h>: no board, storage, UART, machine or am_disk_io header)" if @badh;
+        my $text = join_texts(@all);
+        my @r1 = r1_hits($c->{code}, undef);
+        push @x, "R1: the unit names " . join(", ", @r1) if @r1;
+        my %u;
+        $u{$1} = 1 while $c->{code} =~ /\b((?:am_disk_io_|am_disk_select|am_storage_|uart0_|put_dec|ks_|g_ks|g_swap)\w*)/g;
+        push @x, "R1 unit extras: the translation unit names " . join(", ", sort keys %u) . " (no am_disk_io, am_disk_select, storage, UART or board identifier)" if %u;
+        my @r2 = r2_bad($text, qw(sw));
+        push @x, "R2: receivers outside [sw]: " . join(", ", @r2) if @r2;
+        my @objs = map { @{$_->{names}} } grep { $_->{kind} eq 'obj' && !$_->{const} && !$_->{extern} } @{$c->{st}};
+        push @x, "R3: non-const file-scope objects: " . join(", ", sort @objs) if @objs;
+        my %h6 = r6_hits($c->{code});
+        push @x, "R6: names a bare global or its macro: " . join(", ", map { "$_ x$h6{$_}" } sort keys %h6) if %h6;
+        my @ext = extern_obj_decls($c->{code});
+        push @x, "R6: declares extern objects itself: " . join(", ", @ext) if @ext;
+        my @r7;
+        for my $s (@all) { push @r7, map { "$s->{name}: $_" } r7_bad($s->{body}); }
+        push @x, "R7: function-local state: " . join("; ", @r7) if @r7;
+        # (c) the function set: the eight, no other, none calling anything outside the unit
+        my %have = map { $_->{name} => 1 } @all;
+        my %want = map { $_ => 1 } @DSW_FUNCS;
+        my @extra = sort grep { !$want{$_} } keys %have;
+        my @gone = sort grep { !$have{$_} } @DSW_FUNCS;
+        push @x, "R4b: functions that are not among the eight: " . join(", ", @extra) if @extra;
+        push @x, "R4b: listed functions that do not exist: " . join(", ", @gone) if @gone;
+        my %kw = map { $_ => 1 } qw(if while for switch return sizeof);
+        my %callout;
+        for my $s (@all) {
+            my $b = $s->{body};
+            while ($b =~ /(?<![\w.>])(\w+)\s*\(/g) {
+                my $cn = $1;
+                next if $kw{$cn} || $want{$cn};
+                $callout{"$s->{name} calls $cn"} = 1;
+            }
+        }
+        push @x, "R4b: the unit calls outside itself: " . join("; ", sort keys %callout) if %callout;
+        # (d) U4: the three compile-time assertions of the floor are in the header
+        my $sa = () = $h->{code} =~ /\b_Static_assert\s*\(\s*AM_DISK_SWAP_(?:INTERVAL_FIELDS\s*>=\s*AM_DISK_SWAP_FLOOR_FIELDS|FLOOR_FIELDS\s*>=\s*AM_DISK_SWAP_POLL_FIELDS\s*\+\s*1u|FLOOR_FIELDS\s*>=\s*AM_DISK_SWAP_WRITE_FIELDS)\s*,/g;
+        push @x, "U4: the header holds $sa of the three _Static_asserts of the floor (INTERVAL >= FLOOR, FLOOR >= POLL + 1u, FLOOR >= WRITE; want 3)" if $sa != 3;
+    }
+    if ($ok_files) {
+        if (!@x) {
+            emit('PASS', $n, "am_disk_swap.h/.c, the swap's countdown: every one of the " . scalar(@DSW_MEMBERS) . " members of am_disk_swap_t has exactly one tag, [driver], the set the script pins (R4a''); the unit includes only its own header and <stdint.h> and <stddef.h>, names no identifier of another process and no am_disk_io, am_disk_select, storage, UART or board identifier (R1), receivers only sw (R2), no file-scope state (R3), no bare global (R6), no function-local state (R7); it defines exactly the eight functions and calls nothing outside itself (R4b); the header asserts at compile time that the interval is not below the floor and that the floor is the larger of its two bounds (U4)");
+        } else {
+            emit('FAIL', $n, join("; ", @x));
+        }
+    }
+}
+
 # an informational line (not a check): what G is
 print "INFO\t0\tG, the non-const extern objects declared in the headers of include/, src/, tools/: " . join(", ", sort keys %G) . "; macros that expand to them: " . join(", ", sort keys %GMAC) . "\n";
 PERL_EOF
@@ -1401,8 +1592,8 @@ while IFS=$'\t' read -r st n msg; do
         INFO) echo "  [INFO] $msg";;
     esac
 done <<<"${out}"
-# every one of the fifteen checks must have reported (a check that fell silent is a failure)
-for n in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15; do
+# every one of the sixteen checks must have reported (a check that fell silent is a failure)
+for n in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16; do
     if ! printf '%s\n' "${out}" | grep -qE "^(PASS|FAIL)	${n}	"; then
         fail "($n) the check produced no result"
     fi
