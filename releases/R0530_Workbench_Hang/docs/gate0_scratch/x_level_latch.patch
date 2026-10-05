@@ -1,0 +1,18 @@
+--- reference/src/machine/am_chipset.c	2026-10-01 22:51:21.532461895 +0200
++++ scratch-copy/src/machine/am_chipset.c	2026-10-05 23:02:27.126480583 +0200
+@@ -10441,13 +10441,13 @@
+      * combination of the three fired.
+      */
+     {
+-        if (chipset->cia_a.irq_line != 0u && chipset->irq_prev_a == 0u) {
++        if (chipset->cia_a.irq_line != 0u && (chipset->intreq & AM_CHIPSET_INT_PORTS) == 0u) { /* R0530 EXPERIMENT: level */
+             chipset->intreq = (uint16_t)(chipset->intreq | AM_CHIPSET_INT_PORTS);
+             changed = 1;
+         }
+         chipset->irq_prev_a = chipset->cia_a.irq_line;
+ 
+-        if (chipset->cia_b.irq_line != 0u && chipset->irq_prev_b == 0u) {
++        if (chipset->cia_b.irq_line != 0u && (chipset->intreq & AM_CHIPSET_INT_EXTER) == 0u) { /* R0530 EXPERIMENT: level */
+             chipset->intreq = (uint16_t)(chipset->intreq | AM_CHIPSET_INT_EXTER);
+             changed = 1;
+         }

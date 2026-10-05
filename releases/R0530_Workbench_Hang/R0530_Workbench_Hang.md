@@ -1,0 +1,86 @@
+# R0530 — Workbench 1.3 hangs on the reboot after a write (R-WB1)
+
+**Model in force for this step: Opus** (`claude-opus-5-5`), run as the `gate-deep-investigation`
+subagent with an explicit `model: opus`. **Recorded deviation (rule 14):** the agent's frontmatter model
+is **Fable**; its first invocation on 2026-10-05 failed with a Fable usage limit (HTTP 429), so this is
+the recorded fallback to Opus. **Effort: high**, read from the settings files (`~/.claude/settings.json`:
+`modelSettings.claude-opus-5-5.effortLevel = "high"`; the project's `.claude/settings.json` sets no model
+and no effort).
+
+**Gate 0 opened and done 2026-10-05.** Research only: no `src/`, `include/`, `tools/`, `tests/`, ADR,
+Manifest or Roadmap edit; `reference/` untouched; nothing committed; ADFs and ROM used only as scratch
+copies, no content byte quoted; logs `logs/r0530_*`. Tree: HEAD `71db5e0a`, host tools `build-r0529/`.
+Full evidence: `docs/gate0_research.md` (S1–S8); instruments `docs/gate0_scratch/`.
+
+**The finding** (R-WB1, `INDEPENDENT_COMPONENTS_MILESTONE_STATE.md:141`; R0529's sitting,
+`releases/R0529_Disk_Swap_Amiga_Time/docs/gate4_board_sitting.md`): after a session that wrote to its
+diskette, Workbench 1.3 stops at the AmigaDOS window, drive at cylinder 47 with the motor on; reproduced
+on the host on the new machine and on the Frozen Reference with `card_wbtest_hang.adf` (`cd013e91…`).
+
+## Result
+
+1. **Where it hangs (S2).** Not in a loop: the CPU sits in Exec's idle `STOP` (`$FC0F94`) with every task
+   waiting, in the middle of the startup-sequence (the constant frame is the AmigaDOS window the golden
+   also shows from field 1,773 to 3,177). **`trackdisk.device` is blocked in Exec `WaitIO` on a
+   `timer.device` `TR_ADDREQUEST` (2,869 µs) that is never answered**; the File System, the CLIs and `CON`
+   wait on trackdisk; the motor stays on because trackdisk never reaches its motor-off.
+2. **Why the timer never answers (S2).** At field 2,502 a **CIA-A timer B underflow lands inside Exec's
+   level-2 server chain** — after the CIA-A server has read the ICR, after `timer.device` started a
+   ≈ 131 µs one-shot from that same chain, before Exec clears INTREQ PORTS at the end of the chain as
+   RKM node030C says the system does. The model sets PORTS **only on the falling edge** of CIA-A's /IRQ
+   (ADR-0023 D5, interpretation **I-4**; `reference/src/machine/am_chipset.c:10443-10455`, the same text
+   in `src/machine/am_chipset.c:7953-7964`); the edge fell while PORTS was already set, Exec's clear
+   erased it, and /IRQ — released only by an ICR read — stays low for ever. No level-2 interrupt is ever
+   taken again: timer B, and with it `timer.device`'s microsecond queue (and the keyboard), are dead.
+3. **Which block causes it (S3): none, in the sense asked.** Restoring the root (880) alone, or the
+   `Expansion` directory (1357) alone, makes the stock Reference boot; every other single block keeps the
+   hang. The changed blocks only move *when* the boot reads what, and so when `timer.device` arms its short
+   one-shot: the diskette is a **timing trigger**.
+4. **The diskette is faithful and consistent (S4).** Full OFS walk: no checksum, key, parent, hash, chain,
+   size or bitmap error; the bitmap matches the tree exactly; every file closed (header size = data).
+   **Correction:** in the original, block 1573 is the **bitmap**, not `Expansion/.info`; the guest created
+   a **new** 16-byte `Expansion/.info` there (complete), rewrote `Utilities/.info` at the same size, and
+   made `A` and `B`; block 1587 is a free, stale bitmap generation. Who wrote the two `.info` files cannot
+   be attributed (session 1's starting copy is lost) and it does not matter to the cause. The write path
+   is exonerated. The `Cbis` diskette (`5056324d…`) boots.
+5. **Would a real A500 hang? Most probably not [inferred] (S5).** The AHRM (node0168) is transition-worded
+   and silent on a clear while INT2\* is still low. But the documented system design — a shared INT2\*
+   line (node0163), a server chain that may end early when a server claims the interrupt (RKM node030B),
+   the clear done by the system after the chain (node030C) — is safe only if PORTS/EXTER follow the line's
+   level. WinUAE 5.0.0 (`975a167c`) and vAmiga (`899da5dd`) both re-assert PORTS/EXTER after any INTREQ
+   write while the CIA's IRQ is active (hypothesis grade, independence not established).
+6. **The decisive experiment (S6).** The Frozen Reference with only that rule changed to level (scratch
+   copy) **boots the written diskette to the Workbench quiescent frame** and reproduces **all three
+   acceptance goldens' F lines byte-identically** (Workbench 1.3, *State of the Art*, *Capricorn One*).
+7. **Verdict: (a), a model defect** — the edge-only PORTS/EXTER latch, I-4 — with the honest qualifier
+   that I-4 was a disclosed interpretation and no primary source settles the latch; the evidence for level
+   is inference from the documented system design plus the two cross-checks plus S6. The defect is in the
+   **Frozen Reference** as well as the new machine, and it can strike any board session (a CIA-A event in
+   that window silences timer and keyboard). The September occurrence of R-WB1 is plausibly the same
+   [inferred].
+8. **Architecturally significant → Gate 2.** The fix reverses a ratified decision (ADR-0023 D5) and
+   touches the instrument everything is measured against. Also found: I-4's residual has **no live register
+   row** (owner, trigger); this release is its trigger.
+
+## Questions that are Francesco's
+
+1. **Adopt the level-sensitive PORTS/EXTER latch** (an ADR-0023 amendment replacing I-4), on the evidence
+   above — or require hardware evidence first (this ADF on an original A500, if one is available to him)?
+2. **The Frozen Reference.** It carries the same defect. Amend `reference/` (and re-tag; the three goldens
+   do not change, S6) — or leave it frozen and let the new machine diverge from it on this point (the
+   Oracle's acceptance set would still pass at ε = 0, but any run that meets the race would differ)? This
+   touches Manifest §2.3.1 and is his alone.
+3. Whether the amendment also states the re-assert timing (in the same colour clock as the clearing write,
+   as both emulators do, or at the next one, as the S6 experiment did) — a detail Gate 1 must propose; no
+   source gives it.
+
+## Gates
+
+| Gate | Status |
+|---|---|
+| 0 | **DONE 2026-10-05** (Opus, rule-14 fallback from Fable, effort high) — the findings above; `docs/gate0_research.md` (S1–S8), `docs/gate0_scratch/` (probe, trace, OFS walk, task decoder, bisect, the level-latch experiment patch), logs `logs/r0530_*` |
+| 1 | next — an **ADR-0023 amendment** draft (PORTS/EXTER follow the CIA lines' level; I-4 withdrawn; the re-assert timing; the Reference question as a decision for Francesco) and a specification: both machines' rule, the unit suites that pin I-4 rewritten where they live, a regression test with the written diskette's timing (host, Reference and new machine), the Oracle on the three titles |
+| 2 | independent **blind** review of the amendment (Francesco's standing requirement for ADRs); the escalation decision is the orchestrator's — Gate 0 finds no new machine state (the two `irq_prev_*` scalars may become unused) but a reversed ratified decision inside the Frozen Reference |
+| 3 | — |
+| 4 | — (host: the written diskette boots on both machines; Oracle ε = 0 on the three titles; `verify`. Board: the same diskette, Francesco's sitting) |
+| 5 | — |
