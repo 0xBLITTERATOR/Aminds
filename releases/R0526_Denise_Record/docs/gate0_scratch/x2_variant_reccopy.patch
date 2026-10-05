@@ -1,0 +1,11 @@
+--- a/src/machine/am_bus.c
++++ b/src/machine/am_bus.c
+@@ -1251,7 +1251,7 @@
+     }
+     bus->step_close_any = 1u;
+     if (bus->den_retain) bus_den_closed_push(bus, rec);
+-    if (!bus->den_defer) { bus_den_process(bus, rec); bus_pa_through(bus, rec->serial, 0); return; }
++    if (!bus->den_defer) { static am_den_record_t g_priv; memcpy(&g_priv, rec, sizeof g_priv); bus_den_process(bus, &g_priv); bus_pa_through(bus, rec->serial, 0); return; }
+     if (bus->den_n_pending == 0u) bus->den_pending = bus->den_open;
+     bus->den_n_pending++;
+ }

@@ -1,0 +1,15 @@
+--- a/src/machine/am_denise.c
++++ b/src/machine/am_denise.c
+@@ -2173,6 +2173,12 @@
+     memcpy(row->colour, den->den_line[den->den_cur], sizeof row->colour);
+     memcpy(row->code, den->den_code[den->den_cur], sizeof row->code);
+     memcpy(row->spr, den->den_spr[den->den_cur], sizeof row->spr);
++    { static volatile uint64_t g_row_digest; uint64_t h_ = 0xcbf29ce484222325ull; unsigned i_, n_;
++      const uint8_t *p_[3]; unsigned l_[3]; unsigned k_;
++      p_[0] = (const uint8_t *)row->colour; l_[0] = (unsigned)row->units * 2u; p_[1] = row->code; l_[1] = row->units; p_[2] = row->spr; l_[2] = row->units;
++      for (k_ = 0; k_ < 3u; k_++) { for (i_ = 0; i_ + 8u <= l_[k_]; i_ += 8u) { uint64_t w_; memcpy(&w_, p_[k_] + i_, 8); h_ = (h_ ^ w_) * 0x9E3779B97F4A7C15ull; h_ ^= h_ >> 29; }
++        n_ = 0; for (; i_ < l_[k_]; i_++) n_ = n_ * 257u + p_[k_][i_]; h_ = (h_ ^ n_) * 0x9E3779B97F4A7C15ull; }
++      g_row_digest ^= h_; }
+     den->ring_w++; den->rows_produced++;
+     den_fold(den, rec->serial);
+     den->replayed_serial = rec->serial;

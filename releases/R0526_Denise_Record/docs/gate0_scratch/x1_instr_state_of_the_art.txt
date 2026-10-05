@@ -1,0 +1,1 @@
+INSTR records=3993601 max_k_lines_closed_in_one_step=229 max_n=82 max_n_reg=62 max_n_land=40 max_n_words=40 max_pa=4 max_fifo=229

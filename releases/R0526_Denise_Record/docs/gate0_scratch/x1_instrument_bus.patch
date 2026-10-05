@@ -1,0 +1,28 @@
+--- a/src/machine/am_bus.c
++++ b/src/machine/am_bus.c
+@@ -1163,8 +1163,17 @@
+  * R0518 (ADR-0066): the bus's duties towards Denise's process.
+  * ------------------------------------------------------------------------ */
+ 
++
++#include <stdio.h>
++static unsigned long g_max_k, g_max_n, g_max_nreg, g_max_nland, g_max_nwords, g_max_pa, g_max_fifo, g_n_rec, g_n_records_over_nreg200;
++static unsigned long g_hist_k[8];
++__attribute__((destructor)) static void inst_report(void){
++  fprintf(stderr,"INSTR records=%lu max_k_lines_closed_in_one_step=%lu max_n=%lu max_n_reg=%lu max_n_land=%lu max_n_words=%lu max_pa=%lu max_fifo=%lu\n",
++    g_n_rec,g_max_k,g_max_n,g_max_nreg,g_max_nland,g_max_nwords,g_max_pa,g_max_fifo);
++}
+ static void bus_den_closed_push(am_bus_t *bus, const am_den_record_t *rec)
+ {
++    { unsigned long c_=(bus->den_closed_tail+bus->den_closed_cap-bus->den_closed_head)%bus->den_closed_cap + 1; if (c_>g_max_fifo) g_max_fifo=c_; }
+     unsigned next = (bus->den_closed_tail + 1u) % bus->den_closed_cap;
+     am_den_closed_t *c;
+     if (next == bus->den_closed_head) {
+@@ -1249,6 +1258,7 @@
+         if (bus->step_close_k == 0u) bus->step_close_first = rec->serial;
+         bus->step_close_k++;
+     }
++    g_n_rec++; if (bus->step_close_k>g_max_k) g_max_k=bus->step_close_k; if (rec->n>g_max_n) g_max_n=rec->n; if (rec->n_reg>g_max_nreg) g_max_nreg=rec->n_reg; if (rec->n_land>g_max_nland) g_max_nland=rec->n_land; if (rec->n_words>g_max_nwords) g_max_nwords=rec->n_words; if (rec->pa_n>g_max_pa) g_max_pa=rec->pa_n;
+     bus->step_close_any = 1u;
+     if (bus->den_retain) bus_den_closed_push(bus, rec);
+     if (!bus->den_defer) { bus_den_process(bus, rec); bus_pa_through(bus, rec->serial, 0); return; }

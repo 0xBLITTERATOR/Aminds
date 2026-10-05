@@ -1,0 +1,14 @@
+--- a/src/machine/am_denise.c
++++ b/src/machine/am_denise.c
+@@ -2173,6 +2173,11 @@
+     memcpy(row->colour, den->den_line[den->den_cur], sizeof row->colour);
+     memcpy(row->code, den->den_code[den->den_cur], sizeof row->code);
+     memcpy(row->spr, den->den_spr[den->den_cur], sizeof row->spr);
++    { static volatile uint64_t g_row_digest; uint64_t h_ = 0xcbf29ce484222325ull; const uint8_t *b_; unsigned n_, i_;
++      b_ = (const uint8_t *)row->colour; n_ = (unsigned)row->units * 2u; for (i_ = 0; i_ < n_; i_++) { h_ ^= b_[i_]; h_ *= 0x100000001b3ull; }
++      b_ = row->code; n_ = row->units; for (i_ = 0; i_ < n_; i_++) { h_ ^= b_[i_]; h_ *= 0x100000001b3ull; }
++      b_ = row->spr; for (i_ = 0; i_ < n_; i_++) { h_ ^= b_[i_]; h_ *= 0x100000001b3ull; }
++      g_row_digest ^= h_; }
+     den->ring_w++; den->rows_produced++;
+     den_fold(den, rec->serial);
+     den->replayed_serial = rec->serial;

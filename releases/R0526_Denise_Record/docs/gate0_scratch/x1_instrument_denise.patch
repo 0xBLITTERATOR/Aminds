@@ -1,0 +1,24 @@
+--- a/src/machine/am_denise.c
++++ b/src/machine/am_denise.c
+@@ -2153,6 +2153,10 @@
+     den->clx_work = 0u;
+ }
+ 
++
++#include <stdio.h>
++static unsigned long g_max_occ, g_dropped;
++__attribute__((destructor)) static void den_report(void){ fprintf(stderr,"DENINST max_ring_occupancy_before_write=%lu rows_dropped=%lu\n", g_max_occ, g_dropped); }
+ am_status_t am_denise_replay(am_denise_t *den, am_den_record_t *rec)
+ {
+     unsigned from;
+@@ -2167,8 +2171,9 @@
+         rec->replayed_n = (uint16_t)i;
+     }
+     /* the row, from the current buffer, into the ring (D3) */
++    { unsigned long o_ = (unsigned long)(den->ring_w - den->ring_r); if (o_ > g_max_occ) g_max_occ = o_; }
+     row = &den->ring[den->ring_w % AM_DEN_RING];
+-    if (row->valid) { den->rows_dropped++; }   /* cannot happen on the host: the hook drains each clock 0 */
++    if (row->valid) { den->rows_dropped++; g_dropped++; }   /* cannot happen on the host: the hook drains each clock 0 */
+     row->valid = 1u; row->units = den->den_units; row->vpos = rec->vpos; row->frame = rec->frame; row->serial = rec->serial;
+     memcpy(row->colour, den->den_line[den->den_cur], sizeof row->colour);
+     memcpy(row->code, den->den_code[den->den_cur], sizeof row->code);

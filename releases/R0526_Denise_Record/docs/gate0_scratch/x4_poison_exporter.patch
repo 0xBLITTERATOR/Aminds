@@ -1,0 +1,19 @@
+--- a/tools/refexport/refexport.c
++++ b/tools/refexport/refexport.c
+@@ -162,6 +162,8 @@
+     if (s->frame_lines < 320u) s->row_hash[s->frame_lines] = rh;
+     s->frame_lines++;
+     if (vpos < 314u) { unsigned n = units > 912u ? 912u : units; memcpy(s->rows[vpos], col, n * sizeof(uint16_t)); s->row_units[vpos] = (uint16_t)n; }
++    /* POISON: the borrowed row is dead once the call returns */
++    memset((void *)l->colour, 0xA5, 912u * sizeof(uint16_t)); memset((void *)l->code, 0xA5, 912u); memset((void *)l->sprites, 0xA5, 912u);
+ }
+ static void on_frame(void *ctx) { ((rx_state_t *)ctx)->field_done = 1; }
+ #ifdef RX_NEW_MACHINE
+@@ -500,6 +502,7 @@
+         }
+         if (am_machine_line_advance(&s->m, &s->line) != AM_OK) { fprintf(out, "ERROR machine line failed at field %u\n", (unsigned)s->field); rx_error = 1; break; }
+         rx_pending = 1;
++        { unsigned j_; for (j_ = 0u; j_ < s->m.bus.den_n; j_++) if (j_ != s->m.bus.den_open) memset(&s->m.bus.den_recs[j_], 0xA5, sizeof s->m.bus.den_recs[j_]); }   /* POISON: every closed record, after both consumers are done */
+         rx_watch = am_line_watch_step(&s->watch, &s->m);   /* R0521 (ADR-0069 D6): FIELD on the bus's wrap counter */
+ #else
+         if (am_machine_step(&s->m) != AM_OK) { fprintf(out, "ERROR machine step failed at field %u\n", (unsigned)s->field); break; }

@@ -1,0 +1,1 @@
+INSTR records=1872001 max_k_lines_closed_in_one_step=1 max_n=54 max_n_reg=27 max_n_land=40 max_n_words=40 max_pa=4 max_fifo=2

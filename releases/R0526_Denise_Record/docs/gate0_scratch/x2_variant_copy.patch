@@ -1,0 +1,15 @@
+--- a/src/machine/am_bus.c
++++ b/src/machine/am_bus.c
+@@ -1370,9 +1370,12 @@
+ {
+     am_display_line_t line;
+     if (bus == NULL || bus->denise == NULL) return;
++    static uint16_t cp_colour[AM_DEN_PERIODS]; static uint8_t cp_code[AM_DEN_PERIODS]; static uint8_t cp_spr[AM_DEN_PERIODS];
+     while (am_denise_ring_pop(bus->denise, &line)) {
+         bus->den_rows_delivered++;
+         if (line.units == 0u) continue;          /* the Reference hook's guard: no row, no on_frame */
++        memcpy(cp_colour, line.colour, sizeof cp_colour); memcpy(cp_code, line.code, sizeof cp_code); memcpy(cp_spr, line.sprites, sizeof cp_spr);
++        line.colour = cp_colour; line.code = cp_code; line.sprites = cp_spr;
+         if (bus->display != NULL) {
+             if (bus->display->on_line != NULL) bus->display->on_line(bus->display->ctx, &line);
+             if (bus->timing->vpos == 0u && bus->timing->hpos == 0u && bus->display->on_frame != NULL) {
