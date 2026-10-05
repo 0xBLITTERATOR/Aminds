@@ -74,6 +74,18 @@ on the host on the new machine and on the Frozen Reference with `card_wbtest_han
    as both emulators do, or at the next one, as the S6 experiment did) — a detail Gate 1 must propose; no
    source gives it.
 
+## Francesco's decisions (2026-10-05)
+
+His words: *"1. Adotta la correzione su questa base. 2 correggi il riferimento"*.
+
+1. **Adopt the level-sensitive PORTS/EXTER latch on the Gate 0 evidence** (no
+   hardware test first) — an ADR-0023 amendment replacing I-4.
+2. **Correct the Frozen Reference too** (`reference/`, re-tagged), as the
+   Roadmap allows for a behaviour proved wrong; the three goldens do not change
+   (S6), so the Reference and the new machine stay comparable.
+3. (Gate 0's Q3, the re-assert timing, is a technical detail Gate 1 proposes
+   and the amendment's ratification settles.)
+
 ## Gates
 
 | Gate | Status |
