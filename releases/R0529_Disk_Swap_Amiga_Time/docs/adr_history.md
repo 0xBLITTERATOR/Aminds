@@ -41,3 +41,7 @@ The draft was revised the same day (revision 1 is `f01d4370`; revision 2 is `988
 - Q4 yes: the sitting ends with the immediate-swap step on the sacrificial copies.
 
 Applied the same day: the draft moved to `docs/adr/0071-disk-swap-in-amiga-time.md` with the history removed; the fourteen sentences of its Amends annotated inline in ADR-0068, ADR-0059, ADR-0061 and ADR-0070; the release document's Gates row 2 set to RATIFIED and row 3 to running.
+
+## Erratum E1 (2026-10-05)
+
+R0529's Gate 3 found, in T-DIFF-Z, one difference outside the intended list: after a load that succeeded, the governor is re-anchored (D3 (6)) also when the later insert is refused, where R0525's frozen text returned before its re-anchor. Francesco approved the correction on 2026-10-05 ("Approvo", answering whether to add it as a fifth intended difference by an erratum). It is recorded as **Erratum E1 to ADR-0071** (a note after the status block; register E-0071-1); no decision changes. The specification's T-DIFF-Z section and the test follow it.
