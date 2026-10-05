@@ -64,6 +64,7 @@ form** is chosen (smallest rebuild, ~1 KB, cache-resident):
   Per-machine (`am_chipset_t`).
 - `hits_lut[64]`: `(cpf<<4 | sp)` → the 15 CLXDAT bits. **Constant** (pure
   combination logic, `clxcon`-independent) — file-static, built once at init.
+  > **[Amendment A1 to ADR-0066 (R0526), RATIFIED by Francesco 2026-10-05.]** For the scanline machine the table is a constant expression and is not built (A1.D5); the Frozen Reference keeps its builder.
 
 Per period, in-window (`code` masked to its 6-bit domain — it is already
 `b & 0x3F` at `am_chipset.c:6775`, the mask is defensive and documented, C-M3):

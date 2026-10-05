@@ -117,6 +117,8 @@ lag arises there.
 
 > **[Amendment by ADR-0069 (R0521), RATIFIED by Francesco 2026-10-03.]** The hashed state is ADR-0069's eight-group chain (group 0 = the R0517–R0520 subset) over D2's explicit name and exclusion lists, replacing the `den_*` prefix rule; the models' state and the publications are driver-set terms on `am_line_t` (D5); `am_drive_t` is hashed without `trk[]`, which is hashed by its writes (D3); the medium's identity is a 64-bit FNV-1a with a presence bit, not "its SHA on insert, a marker on eject" (D4) (ADR-0069 D1–D5).
 
+> **[Amendment A1 to ADR-0066 (R0526), RATIFIED by Francesco 2026-10-05.]** Read-only **from the close**, which is stricter and is what ADR-0066 D1 (3) already says; the writers are named in A1.D1.
+
 ### D3 — Ownership: one writer of the machine's state
 
 Chip RAM, slow RAM, the custom register file, the CIAs, the drive and its medium, and the interrupt state are **owned by the bus process**; disk-image I/O reads the medium for write-back at a barrier, from the published medium write stream; no other process writes

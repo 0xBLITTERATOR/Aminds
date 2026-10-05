@@ -93,6 +93,8 @@ Paula's output never writes the record: it is append-only during the line
 "immutable from then on"; ADR-0066 §Amends: "Record N cannot change after
 its close").
 
+> **[Amendment A1 to ADR-0066 (R0526), RATIFIED by Francesco 2026-10-05.]** Restated and made checkable: R12 reads `am_paula.c`; Paula's TEST-ONLY writer `am_paula_test_append` is in the list of writers.
+
 **The bound.** A 227-clock record holds at most four cadence clocks. The
 `RESET` instruction takes 132 CPU clocks, 66 colour clocks
 (`am_cpu.c`, `k_timing_reset`), so at most ⌈227/66⌉ = 4 fall in one line.
@@ -213,6 +215,8 @@ no sample is delivered twice or skipped. A reset from `on_frame`, during row
 delivery, is admitted ((iv) above). The bus holds the delivering flag in
 `am_bus_t`; it is zero at every barrier, outside the hash, and untouched by
 `am_bus_reset`.
+
+> **[Amendment A1 to ADR-0066 (R0526), RATIFIED by Francesco 2026-10-05.]** Kept: the row is released before `on_frame` is called (A1.D2 (c)).
 
 The **bus** delivers the ring — `am_bus_deliver_samples`, `on_sample(ctx,
 left, right)` for every produced, undelivered sample in order — at the

@@ -468,6 +468,8 @@ mode).
 
 > **[Amendment by ADR-0066 (R0518), RATIFIED by Francesco 2026-10-03.]** For the scanline machine the accessor `am_chipset_display_line` is replaced by the slot of Denise's row ring carrying the record's stamps `(frame, vpos, serial)`; C3's lifetime becomes the duration of the `on_line` call, after which the slot is released. The Frozen Reference keeps the accessor and the one-line-time contract (ADR-0066 D3, Amends).
 
+> **[Amendment A1 to ADR-0066 (R0526), RATIFIED by Francesco 2026-10-05.]** Stands; the code now conforms.
+
 **What it is.** The machine's Display Representation (Manifest §21.3) is
 the last completed scan line: `den_done_units` entries of 12-bit colour
 (`den_line[den_cur ^ 1]`) and of planar code (`den_code[den_cur ^ 1]`),

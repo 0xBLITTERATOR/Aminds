@@ -793,6 +793,7 @@ events. The Reference build (`am_machine_step`) is unchanged.
   against a step's line ends, which no bound in the record caps. Owner: the
   Scanline Skeleton milestone. Trigger: a title or harness that reaches it
   (`AM_ERROR_CAPACITY`).
+  > **[Amendment A1 to ADR-0066 (R0526), RATIFIED by Francesco 2026-10-05.]** Restated with the formula, the measured margin and the permanence of the failure (A1.D6); owner as re-homed by the Independent Components state file (`:108`); the row stays OPEN.
 - **R-SK7**: this ADR's share is the field-closing test's difference between
   the drivers (D7), stated and passed to ADR-0069.
 - **R-DN6**: R0520 adds work on the board (the merge per line, one port call
