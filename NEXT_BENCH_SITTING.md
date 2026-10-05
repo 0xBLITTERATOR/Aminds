@@ -1,9 +1,74 @@
-# Cosa serve da Francesco — 2026-10-04 (R0522 pronta per la scheda)
+# Cosa serve da Francesco — 2026-10-05 (R0529 pronta per la scheda)
 
-Una seduta da fare: la 000000 qui sotto (R0524 + R0525). Le altre sono
-storia, più la seduta facoltativa R-DN6.
+Una seduta da fare: la 0000000 qui sotto (R0529). Le altre sono storia, più
+la seduta facoltativa R-DN6.
+
+## 0000000. R0529: il cambio disco nel tempo dell'Amiga — 2026-10-05
+
+Prova sulla scheda che il cambio disco adesso lascia il drive vuoto per 2
+secondi e che nessuna scrittura passa più da un disco all'altro; e, prima di
+tutto, lo spegnimento e la riaccensione che a R0525 erano mancati. Un kernel,
+una cattura, circa 12 minuti. Kernel dal commit pulito `b0e17550`, controllo
+dell'immagine 40/0.
+
+**Collegamenti, alimentazione e masse: come sempre** — Pico GP0 (pin 1) → Pi
+GPIO15 (pin 10); masse comuni Pico pin 3, Pi pin 6 e massa dell'adattatore;
+filo RX dell'adattatore sul Pi GPIO14 (pin 8); Pico col firmware normale
+(`build-rp2040/aminds_kbd.uf2`, `b7de1f53…`); il Pi dal suo alimentatore, il
+Pico dal Pi. **Tastiera sul Pico prima di accendere.**
+
+**Prima, sulla scheda SD dal PC** (la cartella deve contenere **solo due
+dischi, tutti e due copie**):
+1. In `/aminds/disks/` crea una cartella `parcheggio` e spostaci dentro tutti
+   gli altri `.adf` (anche `ORIGINAL_Wb13_1.adf`, `MonkIsla.adf`, i giochi). Le
+   cartelle vengono ignorate: nessun disco tuo può essere toccato.
+2. Copia `~/Amiga_Floppy/Wb13_1.adf` in `/aminds/disks/wbtest.adf`
+   (**sovrascrivi** quello vecchio: deve essere una copia fresca).
+3. Copia `~/Amiga_Floppy/Bubble Bobble.adf` in `/aminds/disks/swapb.adf`.
+4. Kernel: `/home/francesco/projects/Aminds/build-r0529-bench-rpi4/kernel8.img`
+   (889 172 byte, sha256 `423e3167e501d417…`) come `kernel8.img`. All'avvio la
+   console deve scrivere `r0529-bench … disk=wbtest.adf`.
+
+**Cattura, aperta prima di accendere e per tutta la seduta** (anche durante lo
+spegnimento del passo 3):
+
+```sh
+stty -F /dev/ttyUSB0 115200 raw -echo
+cat /dev/ttyUSB0 | tee /home/francesco/projects/Aminds/logs/r0529_B.log
+```
+
+**Una regola per tutta la seduta:** il cambio disco è **Ctrl + Windows
+sinistro + Alt sinistro**, **una pressione alla volta**. Se dopo una pressione
+compare più di una riga `disk change requested`, smetti e dimmelo. Se non ne
+compare nessuna entro 3 secondi, riprova una volta sola, poi dimmelo.
+
+1. Accendi: parte Workbench. Apri una **Shell** (mouse, poi tastiera).
+2. `makedir df0:A`, aspetta che la **luce del drive si spenga** e altri 10
+   secondi; poi `makedir df0:B`, stessa attesa.
+3. **Spegni e riaccendi.** Riapri la Shell: `dir df0:` → devono esserci
+   **A e B**.
+4. `makedir df0:C`, aspetta la luce spenta. **Cambio disco, una volta.**
+   Sulla console: il disco esce, e **circa 2 secondi dopo** entra
+   `swapb.adf`. Guarda cosa fa lo schermo nei 2 secondi e dimmelo (una
+   richiesta di AmigaDOS è normale, come su un Amiga vero).
+5. **Cambio disco, una volta**: torna `wbtest.adf` (sempre 2 secondi di
+   drive vuoto). `dir df0:` → **A, B e C**.
+6. *Facoltativo, l'ultimo (solo sulle copie):* `makedir df0:D` e **subito**,
+   appena torna il prompt, il cambio disco. Se compare la richiesta *"You MUST
+   replace volume…"* **non premere Cancel**: dopo la riga `insert at field …`
+   fai il cambio disco ancora una volta per riportare `wbtest.adf`, poi
+   `dir df0:` (D può esserci o no: va bene in tutti e due i casi).
+7. Chiudi la cattura (Ctrl-C). Copia dalla scheda `wbtest.adf` e `swapb.adf`
+   in `~/Amiga_Floppy/` come `card_wbtest_r0529.adf` e
+   `card_swapb_r0529.adf`. Poi rimetti i tuoi dischi da `parcheggio` nella
+   cartella (e il tuo `MonkIsla.adf` originale, se non l'hai già fatto).
+
+**Dimmi** cosa hai visto ai passi 3, 4, 5 (e 6 se l'hai fatto). Il confronto
+dei dischi e la lettura della cattura li faccio io.
 
 ## 000000. R0524 + R0525: una seduta, due kernel — 2026-10-04
+
+**FATTA il 2026-10-04:** Parte A `PASS over 12339 fields` (R0524 confermata sulla scheda); Parte B interrotta — il cambio disco istantaneo ha fatto passare una scrittura su Monkey Island (R0529 lo corregge).
 
 Serve a due cose: il confronto scheda-PC della coda di input divisa in due
 (R0524, Parte A) e la prova sulla scheda del nuovo percorso di scrittura dei
