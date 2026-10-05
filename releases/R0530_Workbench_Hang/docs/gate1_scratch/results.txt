@@ -1,0 +1,25 @@
+R0530 Gate 1 scratch differential (Sonnet 5.5, 2026-10-05). Nothing here touches src/, reference/ or tools/:
+the base is `git archive b6941168` extracted in the session scratch area, two variants patched (x_level_next_cck.patch,
+x_level_same_cck.patch: both trees each), built Release, run on COPIES of the diskettes (the card file was copied, never opened for write).
+runtitles.sh is the driver. ROM/ADF content is never printed; only hashes, field numbers and counts.
+
+Variants
+  next_cck : PORTS/EXTER set in the tick's PORTS/EXTER block while /IRQ is asserted and the INTREQ bit is clear (Gate 0's S6 form).
+  same_cck : next_cck, plus the same two statements at the tail of am_chipset_custom_write for an INTREQ write, before derive_ipl.
+
+Results (both variants give the same on every row)
+  hang diskette (cd013e91f4472812..., 4,000 fields)
+    stock Reference/new machine  : frame 47db421e914cfa57 constant from field 1,808 (the hang)
+    Reference, both variants     : frame b26dafec28571b43 (the golden's quiescent frame) from field 3,299 to 3,999
+    new machine, both variants   : F lines byte-identical to the Reference's; Oracle frames 4000/4000 exact, VERDICT PASS;
+                                   barrier stream 1,248,000 barriers, next_cck == same_cck byte for byte (oracle barriers PASS)
+  three titles, Reference both variants : F lines byte-identical to golden/ (state_of_the_art 12,800; capricorn_one 12,000; workbench_13 6,000); rows next_cck == same_cck
+  three titles, new machine both variants : F lines byte-identical to golden/; Oracle frames exact (12,800 / 12,000 / 6,000, admitted 0, failed 0), VERDICT PASS;
+                                   workbench_13 progress (--epsilon 0 --quiescent 50): 3 stages, quiescence OK, VERDICT PASS
+  three titles, new machine: the corrected machine's complete barrier stream (3,993,600 / 3,744,735 / 1,872,000 barriers) is
+                                   BYTE-IDENTICAL to the unchanged machine's (build-r0529/refexport_new): the rule changes no published state on the acceptance set.
+  ctest (next_cck, Release, 205 tests, base b6941168): 204 pass; the one failure is machine_interrupts, 3 CHECKs, all in test_edge_detection_in_both_orders (order A):
+        "the program clears INTREQ.PORTS WITHOUT reading the CIA's ICR first" (INTREQR reads 0 afterwards),
+        "THE BIT STAYS CLEAR AND THE INTERRUPT IS LOST ...", "the CPU runs straight past ...".
+        same_cck: machine_interrupts fails the same three CHECKs (built and run for that one suite only).
+  tests/check_*.sh (23 scripts that take no argument, run on the next_cck tree): all rc 0.

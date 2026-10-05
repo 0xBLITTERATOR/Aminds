@@ -1,0 +1,58 @@
+--- src/machine/am_chipset.c	2026-10-05 23:21:49.000000000 +0200
++++ ../treeB/src/machine/am_chipset.c	2026-10-05 23:27:52.093232736 +0200
+@@ -2481,6 +2481,10 @@
+      * and stated in am_chipset.h so it is not a surprise found by
+      * reading the code.
+      */
++    if (reg == (uint8_t)AM_CHIPSET_CUSTOM_INTREQ) { /* R0530 EXPERIMENT B: level, same CCK */
++        if (chipset->cia_a.irq_line != 0u) { chipset->intreq = (uint16_t)(chipset->intreq | AM_CHIPSET_INT_PORTS); }
++        if (chipset->cia_b.irq_line != 0u) { chipset->intreq = (uint16_t)(chipset->intreq | AM_CHIPSET_INT_EXTER); }
++    }
+     derive_ipl(chipset);
+     return AM_OK;
+ }
+@@ -7951,13 +7955,13 @@
+      * combination of the three fired.
+      */
+     {
+-        if (chipset->cia_a.irq_line != 0u && chipset->irq_prev_a == 0u) {
++        if (chipset->cia_a.irq_line != 0u && (chipset->intreq & AM_CHIPSET_INT_PORTS) == 0u) {
+             chipset->intreq = (uint16_t)(chipset->intreq | AM_CHIPSET_INT_PORTS);
+             changed = 1;
+         }
+         chipset->irq_prev_a = chipset->cia_a.irq_line;
+ 
+-        if (chipset->cia_b.irq_line != 0u && chipset->irq_prev_b == 0u) {
++        if (chipset->cia_b.irq_line != 0u && (chipset->intreq & AM_CHIPSET_INT_EXTER) == 0u) {
+             chipset->intreq = (uint16_t)(chipset->intreq | AM_CHIPSET_INT_EXTER);
+             changed = 1;
+         }
+--- reference/src/machine/am_chipset.c	2026-10-05 23:21:49.000000000 +0200
++++ ../treeB/reference/src/machine/am_chipset.c	2026-10-05 23:27:52.101232770 +0200
+@@ -2560,6 +2560,10 @@
+      * and stated in am_chipset.h so it is not a surprise found by
+      * reading the code.
+      */
++    if (reg == (uint8_t)AM_CHIPSET_CUSTOM_INTREQ) { /* R0530 EXPERIMENT B: level, same CCK */
++        if (chipset->cia_a.irq_line != 0u) { chipset->intreq = (uint16_t)(chipset->intreq | AM_CHIPSET_INT_PORTS); }
++        if (chipset->cia_b.irq_line != 0u) { chipset->intreq = (uint16_t)(chipset->intreq | AM_CHIPSET_INT_EXTER); }
++    }
+     derive_ipl(chipset);
+     return AM_OK;
+ }
+@@ -10441,13 +10445,13 @@
+      * combination of the three fired.
+      */
+     {
+-        if (chipset->cia_a.irq_line != 0u && chipset->irq_prev_a == 0u) {
++        if (chipset->cia_a.irq_line != 0u && (chipset->intreq & AM_CHIPSET_INT_PORTS) == 0u) {
+             chipset->intreq = (uint16_t)(chipset->intreq | AM_CHIPSET_INT_PORTS);
+             changed = 1;
+         }
+         chipset->irq_prev_a = chipset->cia_a.irq_line;
+ 
+-        if (chipset->cia_b.irq_line != 0u && chipset->irq_prev_b == 0u) {
++        if (chipset->cia_b.irq_line != 0u && (chipset->intreq & AM_CHIPSET_INT_EXTER) == 0u) {
+             chipset->intreq = (uint16_t)(chipset->intreq | AM_CHIPSET_INT_EXTER);
+             changed = 1;
+         }

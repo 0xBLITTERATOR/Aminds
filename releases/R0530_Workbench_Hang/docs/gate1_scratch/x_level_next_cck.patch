@@ -1,0 +1,36 @@
+--- src/machine/am_chipset.c	2026-10-05 23:21:49.000000000 +0200
++++ ../treeA/src/machine/am_chipset.c	2026-10-05 23:27:27.385127101 +0200
+@@ -7951,13 +7951,13 @@
+      * combination of the three fired.
+      */
+     {
+-        if (chipset->cia_a.irq_line != 0u && chipset->irq_prev_a == 0u) {
++        if (chipset->cia_a.irq_line != 0u && (chipset->intreq & AM_CHIPSET_INT_PORTS) == 0u) {
+             chipset->intreq = (uint16_t)(chipset->intreq | AM_CHIPSET_INT_PORTS);
+             changed = 1;
+         }
+         chipset->irq_prev_a = chipset->cia_a.irq_line;
+ 
+-        if (chipset->cia_b.irq_line != 0u && chipset->irq_prev_b == 0u) {
++        if (chipset->cia_b.irq_line != 0u && (chipset->intreq & AM_CHIPSET_INT_EXTER) == 0u) {
+             chipset->intreq = (uint16_t)(chipset->intreq | AM_CHIPSET_INT_EXTER);
+             changed = 1;
+         }
+--- reference/src/machine/am_chipset.c	2026-10-05 23:21:49.000000000 +0200
++++ ../treeA/reference/src/machine/am_chipset.c	2026-10-05 23:27:27.393127136 +0200
+@@ -10441,13 +10441,13 @@
+      * combination of the three fired.
+      */
+     {
+-        if (chipset->cia_a.irq_line != 0u && chipset->irq_prev_a == 0u) {
++        if (chipset->cia_a.irq_line != 0u && (chipset->intreq & AM_CHIPSET_INT_PORTS) == 0u) {
+             chipset->intreq = (uint16_t)(chipset->intreq | AM_CHIPSET_INT_PORTS);
+             changed = 1;
+         }
+         chipset->irq_prev_a = chipset->cia_a.irq_line;
+ 
+-        if (chipset->cia_b.irq_line != 0u && chipset->irq_prev_b == 0u) {
++        if (chipset->cia_b.irq_line != 0u && (chipset->intreq & AM_CHIPSET_INT_EXTER) == 0u) {
+             chipset->intreq = (uint16_t)(chipset->intreq | AM_CHIPSET_INT_EXTER);
+             changed = 1;
+         }
