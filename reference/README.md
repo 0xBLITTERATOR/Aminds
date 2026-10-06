@@ -2,19 +2,59 @@
 
 **Named commit: `8aa205e5`** — the machine tree (`src/machine`) and its
 headers (`include/aminds`) as frozen by R0506 on 2026-10-01, the last
-commit that touched either. This directory is a byte-for-byte copy of both
-at that commit, taken by R0511 with `git show 8aa205e5:<path>`;
-`MANIFEST.sha256` lists every file's hash, and `tests/check_reference_frozen.sh`
-fails `verify` if a byte here ever differs from the manifest or from the
-named commit.
+commit that touched either. **This directory is that commit's copy of both,
+plus the corrections listed below, in file-name order, and nothing else**
+(Manifest §2.3.2's "copy at the named commit" is read as the named commit
+plus its corrections — Francesco, R0530, ADR-0023 Amendment A1, 2026-10-06).
+The base was taken by R0511 with `git show 8aa205e5:<path>`;
+`MANIFEST.sha256` lists every file's hash and every correction's, and
+`tests/check_reference_frozen.sh` fails `verify` if a byte here ever
+differs from the manifest, if the correction list below differs from
+`corrections/`, or if `reference/src` and `reference/include` differ from
+the named commit with every patch applied strictly.
 
 It builds as its own target, `aminds_reference` (root `CMakeLists.txt`),
 with the same sources and flags as the machine library had at that commit.
 The golden-output exporter (`tools/refexport`) links against it, so the
 golden output in `golden/` is the Reference's by construction.
 
-It is **never edited** except through a Reference-correcting release under
-v1.3's own cycle-level rules (Manifest §28.5, §31.4): such a release changes
-the tree here, re-names the commit in this file and in the manifest, and
-regenerates the golden output. Everything else in the repository is free to
-move; this tree is the instrument it is measured against (§17.8).
+## Corrections
+
+One entry per patch in `corrections/`, in the order they apply. The script
+requires this list to equal the directory exactly: the same file names, the
+same sha256 values, none missing, none extra.
+
+| patch | sha256 | release | tag |
+|---|---|---|---|
+| `corrections/R0530_level_latch.patch` | `f2baed22fe0abe1aaff01cb4c684766cf135f3b0908634099f10ecdbd9a3f655` | R0530 (ADR-0023 Amendment A1: PORTS/EXTER follow the level of the CIA /IRQ lines; two files, `src/machine/am_chipset.c` and `include/aminds/am_chipset.h`) | `frozen-reference-r0530` |
+
+The tag `frozen-reference` stays at `8aa205e5`, the Reference as measured
+by R0508–R0512 before the correction.
+
+## The procedure
+
+The Reference is **never edited** except through a Reference-correcting
+release under v1.3's own cycle-level rules (Manifest §28.5, §31.4), and such
+a release works **by base plus patch**, because a corrected tree equals no
+commit:
+
+1. Add **one new patch file** under `corrections/`, a unified diff against the
+   **named commit** (paths `a/src/machine/…`, `a/include/aminds/…`) — never
+   edit an existing patch, and never touch a path outside those two trees.
+2. Apply it **strictly** to a clean extract of the named commit and to the
+   previous result: `git apply --check`, then `git apply` (exact context, no
+   fuzz, the whole patch or nothing; `patch --fuzz=0 -p1` where `git apply` is
+   unavailable). A hunk that fails fails the step.
+3. Make the files under `src/machine` and `include/aminds` here equal the
+   result.
+4. Regenerate `MANIFEST.sha256` (every file's hash, plus one line per patch).
+5. Add the patch to the correction list above, with its sha256, release and
+   tag.
+6. **"Regenerates the golden output" means regenerate-and-compare**: re-export
+   the acceptance titles with the corrected Reference into a scratch
+   directory and compare the `F` lines with `golden/`; the committed files
+   change only where the comparison shows a difference, and the release
+   names each difference.
+
+Everything else in the repository is free to move; this tree is the
+instrument it is measured against (§17.8).

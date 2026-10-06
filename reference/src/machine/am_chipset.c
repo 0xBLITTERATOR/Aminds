@@ -369,9 +369,9 @@ am_status_t am_chipset_reset(am_chipset_t *chipset)
      * power on" (node0171) - the same sentence that governs the CIA
      * clause below governs this one, so external reset resets the WHOLE
      * chipset and a post-RESET machine cannot hold INTENA=$C000 with a
-     * latched request any more than a powered-on one can. The edge
-     * detector's memory zeroes with them, so the first CIA assertion
-     * after a reset is a genuine falling edge.
+     * latched request any more than a powered-on one can. The
+     * previous-level memory zeroes with them, so the machine is in
+     * its power-on state.
      *
      * am_bus_t.external_ipl deliberately does NOT reset here: it is the
      * expansion connector's, not the chipset's (Decision 4). It resets
@@ -2560,6 +2560,30 @@ am_status_t am_chipset_custom_write(am_chipset_t *chipset, uint8_t reg, uint16_t
      * and stated in am_chipset.h so it is not a surprise found by
      * reading the code.
      */
+    /*
+     * R0530 (ADR-0023 Amendment A1, interpretation I-5, A1.D2): PORTS and
+     * EXTER follow the LEVEL of the CIA /IRQ lines, so an INTREQ write
+     * that clears one while its line is still low is undone IN THIS
+     * COLOUR CLOCK, before the derivation below - not at the next run of
+     * am_chipset_tick's PORTS/EXTER block. Why here and not there
+     * (Manifest 7.3): the Copper runs AFTER that block, its INTREQ MOVE
+     * arrives through this function, and with the re-set left to the
+     * next colour clock the interrupt poll could read the lower level for
+     * one colour clock - a window that exists only through the order in
+     * which the model runs its parts (Gate 2 measured 2,264 of 40,000
+     * polls off level 2 that way, against none with this statement).
+     *
+     * THE COUPLING, NAMED (Manifest 16.3): this is a SECOND READ of
+     * cia_a.irq_line and cia_b.irq_line - the first is the tick block's.
+     * It stays inside the chipset, which owns the CIA-to-bit wiring
+     * (14.2), reads only the public line (14.3) and writes only INTREQ
+     * (15.6). The timing is a convention no source gives: R-0023-TIMING.
+     * Pinned by R0530's T-LEVEL and T-COP.
+     */
+    if (reg == (uint8_t)AM_CHIPSET_CUSTOM_INTREQ) {
+        if (chipset->cia_a.irq_line != 0u) { chipset->intreq = (uint16_t)(chipset->intreq | AM_CHIPSET_INT_PORTS); }
+        if (chipset->cia_b.irq_line != 0u) { chipset->intreq = (uint16_t)(chipset->intreq | AM_CHIPSET_INT_EXTER); }
+    }
     derive_ipl(chipset);
     return AM_OK;
 }
@@ -3527,8 +3551,9 @@ uint8_t am_chipset_disk_drive_pins(const am_chipset_t *chipset)
  * FLAG interrupt bit."
  *
  * IT RAISES NOTHING OF PAULA'S ITSELF. The ICR bit goes up inside CIA-B;
- * EXTER follows from the /IRQ edge am_chipset_tick already samples - one
- * colour clock later, because that block runs before the drive does.
+ * EXTER follows from the /IRQ level the PORTS/EXTER block of
+ * am_chipset_tick already samples - one colour clock later, because that
+ * block runs before the drive does.
  * Disclosed rather than hidden, and no derivation point is added here.
  */
 am_status_t am_chipset_disk_index(am_chipset_t *chipset)
@@ -10412,42 +10437,54 @@ am_status_t am_chipset_tick(am_chipset_t *chipset, const struct am_timing *timin
     AM_ENGINE_PROF_END(SER)
 
     /*
-     * R0407 (ADR-0023 Decision 5, interpretation I-4) - THE PORTS/EXTER
-     * WIRING, sampled after the CIA streams above because the streams
-     * are what can have changed a line during this colour clock.
+     * R0407 (ADR-0023 Decision 5) as amended by R0530 (Amendment A1,
+     * interpretation I-5) - THE PORTS/EXTER WIRING, sampled after the CIA
+     * streams above because the streams are what can have changed a line
+     * during this colour clock.
      *
-     * F-II4 is transition-worded: the INTREQ bit "becomes a 1 WHEN the
-     * system line ... BECOMES a logic 0", so what is detected is the
-     * FALLING edge - the transition from released to asserted - and not
-     * the level. The board wiring is CIA-A -> INT2* -> bit 3 (PORTS,
-     * level 2) and CIA-B -> INT6* -> bit 13 (EXTER, level 6).
+     * I-5: the INTREQ bit FOLLOWS THE LEVEL of the CIA's /IRQ line. The
+     * AHRM describes INT2* and INT6* as level-sensitive, wired-OR
+     * interrupt inputs (nodes 029F, 02B1), and F-II4's "becomes a 1 WHEN
+     * the system line ... BECOMES a logic 0" is what a latch following
+     * the level does too. So: if the line is asserted and the bit is
+     * clear, the bit is set. The board wiring is CIA-A -> INT2* -> bit 3
+     * (PORTS, level 2) and CIA-B -> INT6* -> bit 13 (EXTER, level 6).
      *
-     * WHAT THIS DELIBERATELY DOES NOT DO, in both directions: a line
-     * that stays asserted sets the bit once and not again (which is what
-     * makes RKM node030C's warned-of loss reachable - clear INTREQ
-     * before satisfying the CIA and the interrupt is gone, because the
-     * line never rose and so cannot fall again), and a line RELEASING
-     * clears nothing at all, because INTREQ is a latch (F-II1) whose
-     * only clears are a program's INTREQ write and am_chipset_reset.
+     * WHAT THIS DELIBERATELY DOES NOT DO: a line RELEASING clears nothing
+     * at all, because INTREQ is a latch (F-II1) whose only clears are a
+     * program's INTREQ write and am_chipset_reset. And a clear written
+     * while the line is still low does not stick: it is undone IN THE
+     * SAME COLOUR CLOCK by the two statements at the tail of
+     * am_chipset_custom_write (A1.D2, R-0023-TIMING) and, failing that,
+     * at the next run of this block. That is what makes the system's own
+     * clear after a server chain (RKM node030C) harmless: under the edge
+     * rule I-4, Kickstart 1.3's Exec clearing PORTS after the chain
+     * erased the only event there would ever be (R-WB1). The costs of the
+     * rule (a handler that never reads the ICR is re-entered after every
+     * return; clear-then-read costs one extra entry) are A1.D1's. I-5 is
+     * an interpretation, reversible in one comparison: R-0023-I5.
      *
      * `changed` tracks the DERIVATION INPUTS only. Updating irq_prev_*
      * changes no input, so a colour clock in which nothing but the
      * memory moved re-derives nothing - which keeps the common case,
-     * every quiet CCK, at two comparisons.
+     * every quiet CCK, at two comparisons. irq_prev_* are still written
+     * here, exactly as before, but NO DECISION reads them any more: they
+     * are observed state for the determinism memcmp and the barrier hash
+     * (A1.D4, R-0023-PREV).
      *
      * R0409: the flag is the FUNCTION's now, not this block's, so the
-     * frame wrap's VERTB set and these two edges reach ONE derive_ipl
+     * frame wrap's VERTB set and these two sets reach ONE derive_ipl
      * call between them - one derivation per colour clock, whichever
      * combination of the three fired.
      */
     {
-        if (chipset->cia_a.irq_line != 0u && chipset->irq_prev_a == 0u) {
+        if (chipset->cia_a.irq_line != 0u && (chipset->intreq & AM_CHIPSET_INT_PORTS) == 0u) {
             chipset->intreq = (uint16_t)(chipset->intreq | AM_CHIPSET_INT_PORTS);
             changed = 1;
         }
         chipset->irq_prev_a = chipset->cia_a.irq_line;
 
-        if (chipset->cia_b.irq_line != 0u && chipset->irq_prev_b == 0u) {
+        if (chipset->cia_b.irq_line != 0u && (chipset->intreq & AM_CHIPSET_INT_EXTER) == 0u) {
             chipset->intreq = (uint16_t)(chipset->intreq | AM_CHIPSET_INT_EXTER);
             changed = 1;
         }

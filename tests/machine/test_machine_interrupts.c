@@ -17,7 +17,7 @@
  * for the first time in this codebase:
  *
  *   CIA event -> ICR (DATA & MASK) -> /IRQ level        [R0406, exists]
- *     -> falling edge observed per CCK -> INTREQ bit 3/13   [D5, I-4]
+ *     -> /IRQ level observed per CCK -> INTREQ bit 3/13     [D5, I-5]
  *     -> INTREQ & INTENA & INTEN -> highest level           [D3]
  *     -> poll reads (chipset level | bus.external_ipl)      [D4, CC-9]
  *     -> boundary poll -> autovector $064-$07C entry    [R0353, exists]
@@ -681,20 +681,20 @@ static void test_the_full_cia_chain(void)
           "*** the timer underflowed, ICR TA latched, and the ENABLED source pulled "
           "CIA-A's /IRQ low (node0142) - R0406's chain, unchanged");
     CHECK((m.chipset.intreq & 0x0008u) != 0u,
-          "*** and the chipset's per-CCK observer turned that falling edge into INTREQ "
+          "*** and the chipset's per-CCK observer turned that asserted /IRQ line into INTREQ "
           "bit 3, PORTS (F-II4: the bit \"becomes a 1 WHEN the system line ... BECOMES a "
-          "logic 0\" - interpretation I-4, EDGE)");
+          "logic 0\" - interpretation I-5, the bit follows the line's LEVEL)");
     CHECK(bus_read16(&m, REG_INTREQR) == 0x0008u,
           "the program can see it: INTREQR reads PORTS");
     CHECK(paula_level(&m) == 2u, "and Paula presents level 2 - PORTS' documented level");
     CHECK(m.chipset.irq_prev_a == 1u && m.chipset.irq_prev_b == 0u,
-          "the edge detector's memory holds CIA-A asserted and CIA-B released - two "
+          "the previous-level memory holds CIA-A asserted and CIA-B released - two "
           "scalars, so the determinism memcmp covers them for free");
 
     CHECK(am_machine_step(&m) == AM_OK, "the next machine step returns AM_OK");
     CHECK(m.cpu.pc == HANDLER_FOR(2),
-          "*** THE FULL CHAIN: CIA-A timer underflow -> ICR (masked) -> /IRQ falling "
-          "edge -> INTREQ.PORTS -> INTENA gate -> level 2 -> boundary poll -> the "
+          "*** THE FULL CHAIN: CIA-A timer underflow -> ICR (masked) -> /IRQ "
+          "asserted -> INTREQ.PORTS -> INTENA gate -> level 2 -> boundary poll -> the "
           "autovector entry at $068. Test-reachable end to end for the first time");
     CHECK(mask_of(&m) == 2u, "the mask was raised to 2");
 
@@ -717,20 +717,20 @@ static void test_the_full_cia_chain(void)
           "the handler's INTREQ clear finally drops the level");
     CHECK(am_bus_elapse(&m.bus, GENEROUS_CCK, &m.memory) == AM_OK
               && (m.chipset.intreq & 0x0008u) == 0u && m.chipset.irq_prev_a == 0u,
-          "*** and it STICKS: the line was released before the bit was cleared, so no "
-          "edge re-raises it and the edge detector's memory has caught up. This is the "
+          "*** and it STICKS: the line was released before the bit was cleared, so nothing "
+          "re-raises it and the previous-level memory has caught up. This is the "
           "order node030C prescribes, working");
 }
 
 /* ------------------------------------------------------------------ */
-/* 5. I-4's observable, in BOTH orders (design Sec 7.5)               */
+/* 5. I-5's observable, in BOTH orders (design Sec 7.5; R0530 A1.D6) */
 /* ------------------------------------------------------------------ */
 
-static void test_edge_detection_in_both_orders(void)
+static void test_level_latch_in_both_orders(void)
 {
     static am_machine_t m;
 
-    printf("test_edge_detection_in_both_orders\n");
+    printf("test_level_latch_in_both_orders\n");
 
     /* --- Order A: clear INTREQ while the CIA still holds /IRQ. --- */
     memset(&m, 0, sizeof(m));
@@ -741,22 +741,31 @@ static void test_edge_detection_in_both_orders(void)
               && (m.chipset.intreq & 0x0008u) != 0u && m.chipset.cia_a.irq_line == 1u,
           "order A setup: PORTS is latched and CIA-A is still holding its line low");
 
+    /* R0530 (ADR-0023 Amendment A1, A1.D6): under I-4 this order LOST the interrupt
+     * (the edge had fallen while the bit was set, so the program's clear erased it
+     * for good). Under I-5 the bit follows the line's level, and a clear written while
+     * the line is still low is undone IN THE SAME COLOUR CLOCK (A1.D2). Order B below
+     * stands unchanged. */
     CHECK(bus_write16(&m, REG_INTREQ, 0x0008u) == AM_OK
-              && bus_read16(&m, REG_INTREQR) == 0x0000u,
-          "the program clears INTREQ.PORTS WITHOUT reading the CIA's ICR first");
+              && bus_read16(&m, REG_INTREQR) == 0x0008u,
+          "the program clears INTREQ.PORTS WITHOUT reading the CIA's ICR first, and the "
+          "clear is UNDONE IN THE SAME COLOUR CLOCK: INTREQR reads PORTS again (A1.D2)");
     CHECK(m.chipset.cia_a.irq_line == 1u,
           "the CIA's line is still low - nothing about clearing Paula's latch touches it");
+    CHECK(paula_level(&m) == 2u,
+          "*** and the level is still 2 straight after the write - node030C's documented "
+          "hazard cannot bite here, because under I-5 the bit follows the line's level "
+          "and the clear never holds while the line is low");
     CHECK(am_bus_elapse(&m.bus, GENEROUS_CCK, &m.memory) == AM_OK
-              && (m.chipset.intreq & 0x0008u) == 0u && paula_level(&m) == 0u,
-          "*** THE BIT STAYS CLEAR AND THE INTERRUPT IS LOST - node030C's documented "
-          "hazard, reachable here exactly because I-4 makes the bit EDGE-set: a line "
-          "that never rose cannot fall again, so no new edge is ever produced");
+              && (m.chipset.intreq & 0x0008u) != 0u && paula_level(&m) == 2u,
+          "*** THE BIT STAYS SET AND THE INTERRUPT IS KEPT over the following colour "
+          "clocks too: the line is still asking for service and nothing was lost");
     CHECK(m.chipset.irq_prev_a == 1u,
-          "and the edge detector's memory still records the line as asserted, which is "
-          "WHY no further edge is seen - the loss has a mechanism, not just an outcome");
-    CHECK(am_machine_step(&m) == AM_OK && m.cpu.pc != HANDLER_FOR(2),
-          "the CPU runs straight past: the machine has a CIA asking for service that "
-          "nothing will now deliver, until software reads the ICR");
+          "and the previous-level memory still records the line as asserted (observed "
+          "state: no decision reads it any more, A1.D4)");
+    CHECK(am_machine_step(&m) == AM_OK && m.cpu.pc == HANDLER_FOR(2),
+          "the CPU takes the interrupt: the machine has a CIA asking for service and "
+          "the handler is entered, whatever the program wrote to INTREQ meanwhile");
 
     /* --- Order B: read the ICR first, then a fresh CIA event. --- */
     memset(&m, 0, sizeof(m));
@@ -774,7 +783,7 @@ static void test_edge_detection_in_both_orders(void)
               && bus_read16(&m, REG_INTREQR) == 0x0000u && paula_level(&m) == 0u,
           "...and THEN clears INTREQ.PORTS: level 0, nothing pending anywhere");
     CHECK(am_bus_elapse(&m.bus, GENEROUS_CCK, &m.memory) == AM_OK && m.chipset.irq_prev_a == 0u,
-          "the edge detector's memory follows the released line down to 0 - the machine "
+          "the previous-level memory follows the released line down to 0 - the machine "
           "is armed for the next event");
 
     rearm_cia_a_timer(&m);
@@ -783,8 +792,8 @@ static void test_edge_detection_in_both_orders(void)
           "a SECOND CIA event: the one-shot reloaded by its TAHI write underflows again "
           "and pulls /IRQ low");
     CHECK((m.chipset.intreq & 0x0008u) != 0u && paula_level(&m) == 2u,
-          "*** and the FRESH FALLING EDGE re-raises INTREQ.PORTS - the ICR-first order "
-          "works correctly, which is the other half of I-4's observable and the reason "
+          "*** and the asserted line sets INTREQ.PORTS again - the ICR-first order "
+          "works correctly, which is the other half of I-5's observable and the reason "
           "the documented discipline is the documented discipline");
     CHECK(am_machine_step(&m) == AM_OK && m.cpu.pc == HANDLER_FOR(2),
           "the level-2 entry happens again, from the same handler address as before");
@@ -817,7 +826,7 @@ static void test_reset_instruction_clears_the_backbone(void)
     (void)am_bus_elapse(&m.bus, GENEROUS_CCK, &m.memory);
     CHECK(m.chipset.intena == 0x4008u && m.chipset.intreq == 0x0008u
               && m.chipset.ipl == 2u && m.chipset.irq_prev_a == 1u,
-          "before the RESET: INTENA, INTREQ, the derived level and the edge detector's "
+          "before the RESET: INTENA, INTREQ, the derived level and the previous-level "
           "memory are all non-zero");
     CHECK(m.chipset.cia_a.ta.latch != 0xFFFFu,
           "...and CIA-A's timer latch is dirtied away from node0153's all-ones");
@@ -836,8 +845,8 @@ static void test_reset_instruction_clears_the_backbone(void)
     CHECK(m.chipset.ipl == 0u && paula_level(&m) == 0u,
           "...so the derived level is 0 as well");
     CHECK(m.chipset.irq_prev_a == 0u && m.chipset.irq_prev_b == 0u,
-          "...and the edge detector's memory is cleared with them, so the first event "
-          "after a RESET is a genuine edge");
+          "...and the previous-level memory is cleared with them, so the machine is in "
+          "its power-on state");
     CHECK(m.chipset.cia_a.ta.latch == 0xFFFFu && m.chipset.cia_b.ta.latch == 0xFFFFu,
           "*** BOTH CIAs are back at node0153's state - one entry point, "
           "am_chipset_reset, resets the WHOLE chipset (ADR-0023 D6, Sec 14.2): the "
@@ -1105,7 +1114,7 @@ int main(void)
     test_level_derivation();
     test_soft_interrupt_end_to_end();
     test_the_full_cia_chain();
-    test_edge_detection_in_both_orders();
+    test_level_latch_in_both_orders();
     test_reset_instruction_clears_the_backbone();
     test_connector_composition();
     test_two_machines_stay_state_identical();

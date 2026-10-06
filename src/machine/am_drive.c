@@ -583,7 +583,7 @@ static am_status_t word_boundary(am_drive_t *drive, struct am_chipset *chipset,
          * revolution of its motor", which would pulse with no disk; the
          * index needs the disk, and that reading is the interpretation.
          *
-         * CIA-B's /IRQ edge block inside am_chipset_tick has ALREADY RUN
+         * CIA-B's PORTS/EXTER block inside am_chipset_tick has ALREADY RUN
          * this colour clock, so EXTER is seen ONE CCK LATER. Disclosed.
          */
         status = am_chipset_disk_index(chipset);

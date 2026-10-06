@@ -2347,15 +2347,17 @@ typedef struct am_chipset {
     am_cia_t cia_b;
 
     /*
-     * R0407 (ADR-0023 Decision 5, interpretation I-4): the previously
-     * observed level of each CIA's /IRQ line - the EDGE detector's
-     * memory, and the reason it can detect an edge at all.
-     *
-     * Each colour clock, am_chipset_tick compares the line above with
-     * the value here and sets INTREQ bit 3 (CIA-A -> INT2*, PORTS) or
-     * bit 13 (CIA-B -> INT6*, EXTER) on the FALLING edge - the
-     * transition from released to asserted. F-II4 is transition-worded:
-     * the bit "becomes a 1 WHEN the system line ... BECOMES a logic 0".
+     * R0407 (ADR-0023 Decision 5) as amended by R0530 (Amendment A1,
+     * interpretation I-5): the previously observed level of each CIA's
+     * /IRQ line - kept, and written every colour clock by am_chipset_tick,
+     * as OBSERVED STATE for the determinism memcmp and the barrier hash.
+     * NO DECISION READS IT any more (A1.D4, R-0023-PREV): under I-4 it was
+     * the edge detector's memory; under I-5 INTREQ bit 3 (CIA-A -> INT2*,
+     * PORTS) and bit 13 (CIA-B -> INT6*, EXTER) follow the LEVEL of the
+     * line above - set while it is asserted and the bit is clear, in
+     * am_chipset_tick's PORTS/EXTER block and, in the same colour clock,
+     * at the tail of an INTREQ write - and a releasing line clears
+     * nothing.
      *
      * The CIA -> bit wiring is chipset-level CODE and is stated as such
      * (ADR-0023 D5): ADR-0022 D1's data-not-code rule governs the chip
@@ -2363,14 +2365,12 @@ typedef struct am_chipset {
      * bits are visible - the chipset, which is this project's stand-in
      * for the A500 board.
      *
-     * THE DISCLOSED COST, both halves (Manifest Sec 24.3): software that
-     * clears INTREQ before satisfying the CIA loses the interrupt (RKM
-     * node030C's documented hazard - a line that never rose cannot fall
-     * again), and clearing a CIA's ICR mask while its /IRQ is still
-     * asserted loses the NEXT event for the same reason, since node0142
-     * returns the pin high only on an ICR READ. I-4 is an
-     * interpretation, reversible in one comparison; its discharge
-     * trigger is Paula documentation or hardware evidence.
+     * THE DISCLOSED COST (Manifest Sec 24.3, A1.D1): a handler that
+     * clears INTREQ and returns without satisfying the CIA is re-entered
+     * after every return while the line is low, and clearing first and
+     * reading the ICR afterwards costs one extra, harmless entry. I-5 is
+     * an interpretation, reversible in one comparison; its discharge
+     * trigger is hardware evidence or Paula documentation (R-0023-I5).
      */
     uint8_t irq_prev_a;
     uint8_t irq_prev_b;

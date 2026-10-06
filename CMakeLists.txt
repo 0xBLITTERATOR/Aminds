@@ -2098,9 +2098,10 @@ target_link_libraries(test_copper_skip_instant PRIVATE aminds_reference)
 # the pipeline, event application and the stage anchors. The exporter is
 # NOT in `verify`'s dependency list by name; its suite is.
 # R0511 (Frozen Reference milestone, step 3): THE FROZEN REFERENCE's own
-# target - the byte-for-byte copy under reference/ of src/machine and
-# include/aminds at the named commit (reference/README.md), built with the
-# machine library's own sources list and flags. The exporter links against
+# target - the named commit's copy under reference/ of src/machine and
+# include/aminds plus the patches under reference/corrections/
+# (reference/README.md, R0530), built with the machine library's own
+# sources list and flags. The exporter links against
 # it, so the golden output is the Reference's by construction.
 # tests/check_reference_frozen.sh (in `verify`) fails on any drift.
 add_library(aminds_reference STATIC
@@ -2415,6 +2416,22 @@ target_link_libraries(test_denise_record_machine PRIVATE aminds_machine)
 add_executable(r0526_reentry ${R0526_TESTS}/reentry.c)
 target_include_directories(r0526_reentry PRIVATE ${R0526_TESTS})
 target_link_libraries(r0526_reentry PRIVATE aminds_machine)
+
+# R0530 (ADR-0023 Amendment A1, specs/irq_level.md) - PORTS and EXTER follow the level of the CIA /IRQ lines. T-LEVEL (test_irq_level),
+# T-CHAIN (test_irq_chain, the race as a 68000 guest program) and T-COP (test_irq_copper, the same-colour-clock re-assert against a
+# Copper INTREQ clear) are each ONE SOURCE BUILT TWICE: against aminds_machine and, as *_ref, against aminds_reference (the corrected
+# Frozen Reference; its PUBLIC include is reference/include). The check scripts are run by `verify`; the instruments (T-HANG, T-GOLD,
+# T-BAR) and the mutants are Gate 3/4 runs outside it - they read the ROM and the diskettes IN PLACE, never into the tree.
+set(R0530_TESTS ${CMAKE_SOURCE_DIR}/releases/R0530_Workbench_Hang/tests/host)
+foreach(r0530_t irq_level irq_chain irq_copper)
+    add_executable(test_${r0530_t} ${R0530_TESTS}/test_${r0530_t}.c)
+    target_include_directories(test_${r0530_t} PRIVATE ${CMAKE_SOURCE_DIR}/releases/R0462_Drive_And_Medium/docs/analysis)
+    target_link_libraries(test_${r0530_t} PRIVATE aminds_machine)
+    add_executable(test_${r0530_t}_ref ${R0530_TESTS}/test_${r0530_t}.c)
+    target_include_directories(test_${r0530_t}_ref PRIVATE ${CMAKE_SOURCE_DIR}/releases/R0462_Drive_And_Medium/docs/analysis)
+    target_compile_definitions(test_${r0530_t}_ref PRIVATE R0530_TREE_REFERENCE)
+    target_link_libraries(test_${r0530_t}_ref PRIVATE aminds_reference)
+endforeach()
 
 # T-M2 (R0525, ADR-0068 A2.D7): the exporter's script insert. ref/refexport_head.c is a VERBATIM copy of HEAD's
 # tools/refexport/refexport.c (sha256 and git blob in the release notes; the hash is computed here and handed to the
@@ -3508,6 +3525,12 @@ add_test(NAME swap_diff COMMAND test_swap_diff)
 add_test(NAME denise_unit COMMAND test_denise_unit)
 add_test(NAME denise_record_machine COMMAND test_denise_record_machine)
 add_test(NAME denise_reentry COMMAND bash ${R0526_TESTS}/run_reentry.sh $<TARGET_FILE:r0526_reentry>)
+add_test(NAME irq_level COMMAND test_irq_level)
+add_test(NAME irq_level_ref COMMAND test_irq_level_ref)
+add_test(NAME irq_chain COMMAND test_irq_chain)
+add_test(NAME irq_chain_ref COMMAND test_irq_chain_ref)
+add_test(NAME irq_copper COMMAND test_irq_copper)
+add_test(NAME irq_copper_ref COMMAND test_irq_copper_ref)
 add_test(NAME refexport_m2 COMMAND test_refexport_m2)
 add_test(NAME refexport_m2_head COMMAND test_refexport_m2_head)
 add_test(NAME complete_hash COMMAND test_complete_hash)
@@ -3954,6 +3977,19 @@ add_custom_target(verify
     COMMAND $<TARGET_FILE:test_denise_record_machine>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0526 T-REENTRY and T-CONT clause e - resets from the callbacks of the sink and the continuation, against the pinned output of HEAD, ADR-0066 Amendment A1..."
     COMMAND bash ${R0526_TESTS}/run_reentry.sh $<TARGET_FILE:r0526_reentry>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0530 T-LEVEL - PORTS and EXTER follow the level of the CIA /IRQ lines: the same-colour-clock re-assert, the race, clear-then-read, a single $2008 clear, RESET, SET/CLR, in the new machine and in the corrected Frozen Reference, ADR-0023 Amendment A1..."
+    COMMAND $<TARGET_FILE:test_irq_level>
+    COMMAND $<TARGET_FILE:test_irq_level_ref>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0530 T-CHAIN - the race as a 68000 level-2 handler, in both trees, ADR-0023 Amendment A1..."
+    COMMAND $<TARGET_FILE:test_irq_chain>
+    COMMAND $<TARGET_FILE:test_irq_chain_ref>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0530 T-COP - 40,000 interrupt polls with a Copper INTREQ clear and /IRQ held low: the level never dips, in both trees, ADR-0023 Amendment A1.D2..."
+    COMMAND $<TARGET_FILE:test_irq_copper>
+    COMMAND $<TARGET_FILE:test_irq_copper_ref>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0530 level-latch text check - the two conditions and the INTREQ-write statements are the same text in both trees, no decision reads irq_prev_*, ADR-0023 Amendment A1..."
+    COMMAND bash ${R0530_TESTS}/check_level_latch_text.sh
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0530 reference-correction check - check_reference_frozen.sh passes on the tree and fails on each tampered copy, ADR-0023 Amendment A1.D5..."
+    COMMAND bash ${R0530_TESTS}/check_reference_correction.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0525 T-M2 - the exporter script insert: R-0069-M2 fixed in both builds, the HEAD copy shown to have the defect, ADR-0068 Amendment A2.D7..."
     COMMAND $<TARGET_FILE:test_refexport_m2>
     COMMAND $<TARGET_FILE:test_refexport_m2_head>
@@ -4195,4 +4231,6 @@ add_custom_target(verify
             test_disk_io_diff test_refexport_m2 test_refexport_m2_head
             test_swap_unit test_swap_crossing test_swap_seq test_swap_diff
             test_denise_unit test_denise_record_machine r0526_reentry
+            test_irq_level test_irq_level_ref test_irq_chain test_irq_chain_ref
+            test_irq_copper test_irq_copper_ref
 )

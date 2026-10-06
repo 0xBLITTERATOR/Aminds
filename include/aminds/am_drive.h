@@ -357,7 +357,7 @@ am_status_t am_drive_flush(am_drive_t *drive);
  *      the controller whether it is writing, then either STORE the
  *      presented word or DELIVER the word under the head - never both,
  *      because a writing head reads nothing - and pulse the INDEX at
- *      word 0 (I-DM4). CIA-B's FLAG edge block has already run this
+ *      word 0 (I-DM4). CIA-B's PORTS/EXTER block has already run this
  *      colour clock, so EXTER is seen ONE CCK LATER - disclosed;
  *   3. `word` advances, AFTER the work: the store, the read and the
  *      index all refer to the word THIS boundary delivers;

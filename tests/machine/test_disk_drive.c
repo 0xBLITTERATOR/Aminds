@@ -867,15 +867,15 @@ static void group_c_index(void)
      * THE PENDING FLAG IS TAKEN FIRST, and this ordering is the test's
      * whole validity: the seek spins the disk for hundreds of colour clocks
      * and may itself cross word 0. A FLAG bit still set when the mask is
-     * written asserts /IRQ at the write, the edge block latches EXTER one
-     * clock later, and the INDEX under test then produces NO NEW EDGE -
-     * INTREQ is a latch and a line that never released cannot rise again
-     * (the model's own F-II1). The first run of this suite measured exactly
-     * that and reported it as a missing EXTER; the model was right.
+     * written asserts /IRQ at the write, EXTER is already set (and, after
+     * the clear below, set AGAIN - R0530's level rule, ADR-0023 A1), and the
+     * INDEX under test then cannot show the ONE-COLOUR-CLOCK LATENCY it is
+     * here to show. The first run of this suite measured exactly that and
+     * reported it as a missing EXTER; the model was right.
      */
     (void)take_flag(m);
     wr8(m, CIAB_ICR, (uint8_t)(0x80u | AM_CIA_ICR_FLAG));   /* SETCLR + FLAG */
-    (void)elapse(m, 4u);                 /* the edge block sees /IRQ released */
+    (void)elapse(m, 4u);                 /* the PORTS/EXTER block sees /IRQ released */
     wr16(m, INTREQ, INT_EXTER);
     seed_rotation(m, (uint16_t)(AM_DRIVE_TRACK_WORDS_PAL - 1u));
     {
@@ -885,7 +885,7 @@ static void group_c_index(void)
         unsigned k;
 
         /* ONE COLOUR CLOCK AT A TIME, because the claim under test is about
-         * a single colour clock: a bulk elapse would run the CIA-B edge
+         * a single colour clock: a bulk elapse would run the CIA-B PORTS/EXTER
          * block again inside the same call and see EXTER already set. */
         for (k = 0u; k < 2u * AM_DRIVE_WORD_CCK; k++) {
             (void)elapse(m, 1u);
@@ -900,7 +900,7 @@ static void group_c_index(void)
               "the index raised CIA-B's FLAG bit and, with the mask set, /IRQ");
         CHECK(!exter_now,
               "*** EXTER is NOT set in the same colour clock: am_chipset_tick's "
-              "CIA-B edge block had already run when the drive ticked");
+              "CIA-B PORTS/EXTER block had already run when the drive ticked");
         (void)elapse(m, 1u);
         CHECK((m->chipset.intreq & INT_EXTER) != 0u,
               "*** and it IS set one colour clock later - the disclosed "

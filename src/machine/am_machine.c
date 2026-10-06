@@ -581,7 +581,7 @@ static am_status_t machine_step(am_machine_t *machine)
      *      R0407 (ADR-0023 Decision 6) EXTENDS THE CLAUSE AND NARROWS
      *      THE CODE. The same node0171 sentence governs Paula's
      *      registers: an external reset clears INTENA, INTREQ, the
-     *      derived level and the edge detector's memory exactly as
+     *      derived level and the previous-level memory exactly as
      *      power-on does, because a power-on machine cannot hold
      *      INTENA=$C000 with a latched request and neither can a
      *      post-RESET one. Rather than adding a third reach INTO the
