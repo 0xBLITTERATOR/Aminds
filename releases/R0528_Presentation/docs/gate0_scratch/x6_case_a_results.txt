@@ -1,0 +1,15 @@
+X5/X6 (R-0069-STAMP and case (a)), recomputed at Gate 1, 2026-10-06 from the scratch trees of Gate 0. ROM: mkrom.py <nops> (nops 1 and 12; cmp-identical to the ROMs of Gate 0's roms/rl1.rom and rl12.rom). 1,200 fields each.
+The Reference exporter (ref), HEAD's refexport_new (head) and the prototype's refexport_new (p1, RESET flag, log drained at the step boundary), manifests in scratch_r0528/out_reset:
+nops=1:
+  F lines: ref 1200, head 1200, p1 1200
+  ref against p1: all F lines identical
+  ref against head: frame hash differs on 1200 of 1200 fields; audio hash, sample count or line count differing: 0
+  ref END fields 1200 total b04800c6d3c5923e; head END fields 1200 total 30eeb92a733719fd; p1 END fields 1200 total b04800c6d3c5923e
+nops=12:
+  F lines: ref 1200, head 1200, p1 1200
+  ref against p1: all F lines identical
+  ref against head: frame hash differs on 1200 of 1200 fields; audio hash, sample count or line count differing: 0
+  ref END fields 1200 total 12fd7d7beb549135; head END fields 1200 total da7f5e2cbd12b065; p1 END fields 1200 total 12fd7d7beb549135
+Case (a) counts and fields closed, printed to stderr by the prototype (RX_PRES_STATS=1), re-run now:
+nops=1: INLINE_DRAINS=0 CASE_A=25 fields_closed=1200
+nops=12: INLINE_DRAINS=0 CASE_A=40 fields_closed=1200

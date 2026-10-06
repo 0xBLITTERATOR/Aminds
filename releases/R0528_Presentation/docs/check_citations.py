@@ -1,0 +1,622 @@
+#!/usr/bin/env python3
+"""R0528 Gate 1 - the citation, sweep and computation check for docs/adr_0072_draft.md and specs/presentation.md.
+
+Manifest 6.4 (No Fabricated Knowledge) makes a citation to a document that does not carry the claim a blocking
+defect (Francesco, 2026-09-06); R0526's and R0527's blind Gate 2 attempts failed on exactly that. This script makes
+the mechanical classes findable by anyone, repeatedly (R0527's pattern, extended):
+
+  1. QUOTES      every  "quoted text" (`ref:L` or `ref:L-M`)  - a double-quoted passage immediately followed by a
+                 parenthesised, back-ticked file:line citation - is searched character for character (only runs of
+                 whitespace are collapsed, as hard line breaks require; in C sources and shell scripts the comment
+                 leader at a line start is dropped) in the lines the citation names. A quote not found there FAILS and the
+                 script prints where the text does occur. An elision ("..." or the ellipsis character) inside a quote
+                 FAILS: it can change meaning (R0526's B3); the documents split a quotation instead.
+  2. LINES       every back-ticked `ref:L` or `ref:L-M` or `ref:L, M` must name a file that exists and lines that
+                 exist; a bare back-ticked `:L` or `:L-M` inherits the last file named before it in the same paragraph.
+  3. MUST_QUOTE  passages the documents must keep (deleting a load-bearing quotation fails).
+  4. SWEEPS      SW1-SW9: the completeness claims of the ADR are RECOMPUTED from the tree (sink invocations, what the
+                 sinks and the drain read, the lace/lof readers, the reset callers, the attach sites, the files that
+                 pin sizeof(am_machine_t) or the governor call), never enumerated from memory (R0523 S0's discipline).
+  5. COMPUTATION figures the documents state are recomputed: the header block of specs/presentation.md section 1.1 is
+                 compiled and its sizes compared; sizeof(am_machine_t) before and after the four members are added to
+                 a scratch copy of the four headers; the instruments' table of section 3.1; the evidence records
+                 (X1 log, X3 timings, X9, X2, X4, X6, the ctest logs) carry the numbers the ADR cites; the R14 header text.
+
+Usage:  python3 releases/R0528_Presentation/docs/check_citations.py        (from the repository root)
+Exit 0 iff every check passes. The working-tree files of other releases (R0527's Gate 3) are read as they stand; a
+line shift in them (for example ADR-0067's ratification annotations) fails here and is repaired in the documents.
+"""
+import collections
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+
+ROOT = subprocess.check_output(["git", "rev-parse", "--show-toplevel"], text=True).strip()
+REL = "releases/R0528_Presentation"
+DOCS = [f"{REL}/docs/adr_0072_draft.md", f"{REL}/specs/presentation.md"]
+SCR = f"{REL}/docs/gate0_scratch"
+
+ALIAS = {
+    "main.c": "src/hal/rpi4/main.c", "guest.c": "src/hal/rpi4/guest.c", "mmu.h": "src/hal/rpi4/mmu.h",
+    "am_fb_rpi4.c": "src/hal/rpi4/am_fb_rpi4.c", "am_audio_rpi4.c": "src/hal/rpi4/am_audio_rpi4.c",
+    "am_audio_rpi4.h": "src/hal/rpi4/am_audio_rpi4.h",
+    "am_bus.c": "src/machine/am_bus.c", "am_machine.c": "src/machine/am_machine.c", "am_denise.c": "src/machine/am_denise.c",
+    "am_cia.c": "src/machine/am_cia.c",
+    "am_bus.h": "include/aminds/am_bus.h", "am_machine.h": "include/aminds/am_machine.h", "am_denise.h": "include/aminds/am_denise.h",
+    "am_chipset.h": "include/aminds/am_chipset.h", "am_display_sink.h": "include/aminds/am_display_sink.h",
+    "am_audio_sink.h": "include/aminds/am_audio_sink.h",
+    "refexport.c": "tools/refexport/refexport.c",
+    "test_disk_drive.c": "tests/machine/test_disk_drive.c",
+    "test_board_method.c": "releases/R0522_Board_Hash/tests/host/test_board_method.c",
+    "test_interlace_presentation.c": "releases/R0488_Interlace_Presentation/tests/host/test_interlace_presentation.c",
+    "check_input_integration.sh": "tests/check_input_integration.sh",
+    "check_component_observation.sh": "tests/check_component_observation.sh",
+    "check_bus_discipline.sh": "tests/check_bus_discipline.sh",
+    "gate0_research.md": f"{REL}/docs/gate0_research.md",
+    "R0523_Independent_Components_Gate0.md": "releases/R0523_Independent_Components_Gate0/R0523_Independent_Components_Gate0.md",
+    "INDEPENDENT_COMPONENTS_MILESTONE_STATE.md": "INDEPENDENT_COMPONENTS_MILESTONE_STATE.md",
+    "Aminds_Development_Manifest_v2.1.md": "Aminds_Development_Manifest_v2.1.md",
+}
+_basenames = None
+
+
+def resolve(ref):
+    global _basenames
+    p = ALIAS.get(ref, ref)
+    cand = p if os.path.isabs(p) else os.path.join(ROOT, p)
+    if os.path.exists(cand):
+        return cand
+    if re.fullmatch(r"\d{4}", ref):
+        d = os.path.join(ROOT, "docs/adr")
+        for f in sorted(os.listdir(d)):
+            if f.startswith(ref + "-"):
+                return os.path.join(d, f)
+    if ref.startswith(("docs/", "specs/", "tests/host/")):
+        rp = os.path.join(ROOT, REL, ref)
+        if os.path.exists(rp):
+            return rp
+    ad = os.path.join(ROOT, "docs/adr", ref)
+    if os.path.exists(ad):
+        return ad
+    if _basenames is None:
+        _basenames = collections.defaultdict(list)
+        for f in sh("git ls-files").split("\n"):
+            _basenames[os.path.basename(f)].append(f)
+    c = _basenames.get(os.path.basename(ref), [])
+    if len(c) == 1:
+        return os.path.join(ROOT, c[0])
+    return None
+
+
+def sh(cmd):
+    return subprocess.run(cmd, shell=True, cwd=ROOT, capture_output=True, text=True, env=dict(os.environ, LC_ALL="C")).stdout
+
+
+_cache = {}
+
+
+def lines_of(path):
+    if path not in _cache:
+        with open(path, "r", encoding="utf-8", errors="replace") as f:
+            _cache[path] = f.read().split("\n")
+    return _cache[path]
+
+
+def norm(s):
+    return re.sub(r"\s+", " ", s).strip()
+
+
+def window_text(path, src, a, b):
+    ls = src[a - 1:b]
+    if path.endswith((".c", ".h")):
+        ls = [re.sub(r"^\s*(?:/\*+|\*+/?|//)\s?", "", x) if i else x for i, x in enumerate(ls)]
+    elif path.endswith(".sh"):
+        ls = [re.sub(r"^\s*#+\s?", "", x) if i else x for i, x in enumerate(ls)]
+    return norm(" ".join(ls))
+
+
+fails = []
+
+
+def fail(msg):
+    fails.append(msg)
+
+
+CITE = r"`([^`:\s]+):(\d+)(?:-(\d+))?`"
+CITE_LIST = re.compile(r"`([^`:\s]+):(\d+(?:-\d+)?(?:,\s*\d+(?:-\d+)?)+)`")
+QUOTE_RE = re.compile(r'"([^"\n]{8,}?)"\s*\(\s*' + CITE)
+TOKEN_RE = re.compile(r"`([^`:\s]+):(\d+(?:-\d+)?(?:,\s*\d+(?:-\d+)?)*)`|`:(\d+(?:-\d+)?(?:,\s*\d+(?:-\d+)?)*)`")
+
+
+def check_doc(doc):
+    path = os.path.join(ROOT, doc)
+    if not os.path.exists(path):
+        fail(f"{doc}: the document does not exist")
+        return 0, 0
+    text = "\n".join(lines_of(path))
+    nq = nc = 0
+    for m in QUOTE_RE.finditer(text):
+        q, ref, a, b = m.group(1), m.group(2), int(m.group(3)), m.group(4)
+        b = int(b) if b else a
+        nq += 1
+        if "..." in q or "…" in q:
+            fail(f"{doc}: a quotation contains an elision (split it): \"{q[:70]}\"")
+        p = resolve(ref)
+        if p is None:
+            fail(f"{doc}: quote cites a file that does not exist or is ambiguous: {ref}")
+            continue
+        src = lines_of(p)
+        if b > len(src) or a < 1:
+            fail(f"{doc}: quote cites {ref}:{a}-{b} but the file has {len(src)} lines")
+            continue
+        if norm(q) not in window_text(p, src, a, b):
+            whole = norm(" ".join(src))
+            where = " - the text does not occur in that file at all"
+            if norm(q) in whole:
+                where = ""
+                for i in range(len(src)):
+                    for j in range(i, min(i + 14, len(src))):
+                        if norm(q) in window_text(p, src, i + 1, j + 1):
+                            where = f" - the text occurs at {ref}:{i + 1}-{j + 1}"
+                            break
+                    if where:
+                        break
+            fail(f"{doc}: QUOTE NOT FOUND at {ref}:{a}-{b}: \"{q[:90]}\"{where}")
+    # citations, paragraph by paragraph so that a bare `:L` inherits the last named file
+    for para in re.split(r"\n\s*\n", text):
+        cur = None
+        for m in TOKEN_RE.finditer(para):
+            if m.group(1):
+                ref, spec = m.group(1), m.group(2)
+                if not re.search(r"[./]", ref) and ref not in ALIAS and not re.fullmatch(r"\d{4}", ref):
+                    continue
+                cur = ref
+            else:
+                ref, spec = cur, m.group(3)
+                if ref is None:
+                    fail(f"{doc}: a bare `:{spec}` with no file named before it in its paragraph")
+                    continue
+            p = resolve(ref)
+            if p is None:
+                fail(f"{doc}: cites a file that does not exist or is ambiguous: {ref}:{spec}")
+                continue
+            n = len(lines_of(p))
+            for part in re.split(r",\s*", spec):
+                nc += 1
+                a, _, b = part.partition("-")
+                a = int(a)
+                b = int(b) if b else a
+                if a < 1 or b > n or b < a:
+                    fail(f"{doc}: cites {ref}:{part} but the file has {n} lines")
+    return nq, nc
+
+
+MUST_QUOTE = [
+    (DOCS[0], '"run beside them from published state" (`Aminds_Development_Manifest_v2.1.md:1972`)'),
+    (DOCS[0], '"No cross-core wait inside a line." (`Aminds_Development_Manifest_v2.1.md:1977`)'),
+    (DOCS[0], '"A reset from `on_frame`, during row delivery, is admitted ((iv) above)." (`0067-paula-output.md:223-224`)'),
+    (DOCS[0], '"a ratified reading, not an audit result" (`0066-denise-process.md:420`)'),
+    (DOCS[0], '"a copy is needed when the sink leaves the core, and that is R0528\'s release" (`0066-denise-process.md:368`)'),
+    (DOCS[0], '"widest boundary 585 lines, two-wrap steps 1" (`logs/r0522_final_test_board_method.log:43`)'),
+    (DOCS[0], '"THE ORDER IS NORMATIVE: the governor runs FIRST AND COMPLETE." (`main.c:2198`)'),
+    (DOCS[0], '"just under one field" (`0070-board-hash-against-host-run.md:205`)'),
+    (DOCS[0], "Question 5 was **decided at Gate 0 by the orchestrator**"),
+    (DOCS[1], '"CHECK(sizeof(am_machine_t) == 1485984u," (`test_disk_drive.c:1405`)'),
+    (DOCS[1], '"_Static_assert(sizeof(am_machine_t) == 1485984u," (`main.c:214`)'),
+    (DOCS[1], "check_input_integration.sh"),
+]
+
+
+def check_must_quote():
+    for doc, s in MUST_QUOTE:
+        if s not in "\n".join(lines_of(os.path.join(ROOT, doc))):
+            fail(f"MUST_QUOTE: {doc} no longer contains: {s[:100]}")
+
+
+# ---------------------------------------------------------------------------------------------- code, comment- and string-blind
+def code_text(path):
+    s = open(os.path.join(ROOT, path), encoding="utf-8", errors="replace").read()
+
+    def blank(m):
+        return re.sub(r"[^\n]", " ", m.group(0))
+    s = re.sub(r"/\*.*?\*/", blank, s, flags=re.S)
+    s = re.sub(r"//[^\n]*", blank, s)
+    s = re.sub(r'"(?:\\.|[^"\\\n])*"', lambda m: '""', s)
+    return s
+
+
+def body_of(text, name):
+    """(signature, body, line) for every definition of `name`: the parameter list is matched with balanced parentheses."""
+    out = []
+    for m in re.finditer(r"^[A-Za-z_][^;{}()]*?\b" + re.escape(name) + r"\s*\(", text, flags=re.M):
+        i, d = m.end(), 1
+        while d and i < len(text):
+            d += (text[i] == "(") - (text[i] == ")")
+            i += 1
+        j = i
+        while j < len(text) and text[j].isspace():
+            j += 1
+        if j >= len(text) or text[j] != "{":
+            continue
+        k, d = j + 1, 1
+        while d and k < len(text):
+            d += (text[k] == "{") - (text[k] == "}")
+            k += 1
+        out.append((text[m.start():j], text[j + 1:k - 1], text[:m.start()].count("\n") + 1))
+    return out
+
+
+def enclosing(lines, i):
+    name = None
+    for k in range(i + 1):
+        l = lines[k]
+        if re.match(r"^[A-Za-z_][^;]*\(", l) and not l.startswith("#") and not l.rstrip().endswith(";"):
+            m = re.search(r"\b([A-Za-z_]\w*)\s*\(", l)
+            name = m.group(1) if m else name
+    return name
+
+
+FILES = None
+
+
+def src_files():
+    global FILES
+    if FILES is None:
+        FILES = [f for f in sh("git ls-files src include tools").split() if re.search(r"\.(c|h)$", f)]
+    return FILES
+
+
+def sweeps():
+    # SW1: the sink invocations
+    hits = []
+    for f in src_files():
+        L = code_text(f).split("\n")
+        for i, l in enumerate(L):
+            if re.search(r"->\s*(on_line|on_frame|on_sample)\s*\(", l):
+                hits.append((f, i + 1, enclosing(L, i)))
+    want = [("src/machine/am_bus.c", 1383, "am_bus_deliver_rows"), ("src/machine/am_bus.c", 1386, "am_bus_deliver_rows"),
+            ("src/machine/am_bus.c", 1485, "am_bus_deliver_samples")]
+    if hits != want:
+        fail(f"SW1: the sink invocations in src, include and tools are {hits}, the ADR says {want}")
+    # SW2: the two sink sources name no machine object (constants of the presented window are named, objects are not)
+    for f in ("src/hal/rpi4/am_fb_rpi4.c", "src/hal/rpi4/am_audio_rpi4.c"):
+        for i, l in enumerate(code_text(f).split("\n")):
+            if l.lstrip().startswith("#"):
+                continue
+            if re.search(r"\bam_(machine|timing|chipset|bus|denise|paula)\w*|\bg_machine\b", l):
+                fail(f"SW2: {f}:{i + 1} names a machine object: {l.strip()[:80]}")
+    # SW3: no sink reads a delivered line's code or sprites
+    for f in src_files():
+        for i, l in enumerate(code_text(f).split("\n")):
+            if re.search(r"\b(l|line)\s*->\s*(code|sprites)\b", l):
+                fail(f"SW3: {f}:{i + 1} reads a line's code or sprites: {l.strip()[:80]}")
+    # SW4: the readers of timing.lace / timing.lof outside src/machine
+    rd = []
+    for f in src_files():
+        if f.startswith("src/machine/"):
+            continue
+        for i, l in enumerate(code_text(f).split("\n")):
+            if re.search(r"timing\s*(\.|->)\s*(lace|lof)\b", l):
+                rd.append((f, i + 1))
+    if rd != [("src/hal/rpi4/main.c", 1252), ("src/hal/rpi4/main.c", 1253)]:
+        fail(f"SW4: readers of timing.lace/lof outside src/machine are {rd}, the ADR says main.c:1252-1253")
+    # SW5: the drain reads no machine object (ks_drain and its direct callees defined in src/hal)
+    hal = [f for f in sh("git ls-files src/hal").split() if f.endswith(".c")]
+    T = {f: code_text(f) for f in hal}
+    for fn in ("ks_drain", "audio_drain_cb", "vs_poll", "kbd_input_poll", "uart0_tx_drain", "bh_drain", "bh_wait"):
+        found = [(f, b) for f in hal for (_, b, _) in body_of(T[f], fn)]
+        if not found:
+            fail(f"SW5: {fn} is not defined in src/hal")
+        for f, b in found:
+            h = set(re.findall(r"\bg_machine\b|\bm\s*->|\bam_(?:machine|chipset|timing|bus|cia|cpu|drive|denise|paula|memory)_\w+", b))
+            if h:
+                fail(f"SW5: {fn} in {f} names machine objects {sorted(h)}")
+    # SW6: the callers of am_machine_reset outside am_machine.c, by enclosing function
+    cs = []
+    for f in src_files():
+        if f == "src/machine/am_machine.c" or not (f.startswith("src/hal") or f.startswith("tools")):
+            continue
+        L = code_text(f).split("\n")
+        for i, l in enumerate(L):
+            if re.search(r"\bam_machine_reset\s*\(", l):
+                cs.append((f, i + 1, enclosing(L, i)))
+    callbacks = {"on_line", "on_frame", "on_sample", "fb_on_line", "fb_on_frame", "audio_on_sample", "nullfill_on_frame", "ks_on_frame"}
+    if len(cs) != 14:
+        fail(f"SW6: {len(cs)} callers of am_machine_reset in src/hal and tools, the ADR says 14: {cs}")
+    for f, i, fn in cs:
+        if fn in callbacks:
+            fail(f"SW6: am_machine_reset is called from a sink callback: {f}:{i} {fn}")
+    # SW7: the files that name an attach call outside src
+    pat = re.compile(r"am_machine_attach_(display|audio)_sink|am_bus_(display|audio)_attach")
+    out = [f for f in sh("git ls-files tests releases tools").split("\n")
+           if re.search(r"\.(c|h|sh|py)$", f) and pat.search(open(os.path.join(ROOT, f), encoding="utf-8", errors="replace").read())]
+    if len(out) != 28:
+        fail(f"SW7: {len(out)} tracked files under tests, releases and tools name an attach call, the ADR says 28")
+    frozen = [x for x in out if x not in ("tools/refexport/refexport.c", f"{SCR}/pict.c")]
+    if len(frozen) != 26:
+        fail(f"SW7: {len(frozen)} files besides the exporter and this release's pict.c, the ADR says about 26")
+    # SW8: the attach sites outside src/machine, by function
+    sites = collections.Counter()
+    for f in src_files():
+        if f.startswith("src/machine/"):
+            continue
+        L = code_text(f).split("\n")
+        for i, l in enumerate(L):
+            if re.search(r"\b(am_machine_attach_(display|audio)_sink|am_bus_(display|audio)_attach)\s*\(", l) and not re.match(r"^\s*(am_status_t|static)", l):
+                sites[enclosing(L, i)] += 1
+    want = {"guest_run_kickstart": 2, "rx_run": 2, "guest_measure_busy": 2, "guest_measure_pacing": 2, "guest_play_image": 1, "kernel_main": 2}
+    if dict(sites) != want:
+        fail(f"SW8: the sink attach sites outside src/machine are {dict(sites)}, the specification says {want}")
+    # SW9: who pins sizeof(am_machine_t) and the governor call
+    p = sh(r"grep -rlE '1485984|1,485,984' src tests tools releases --include=*.c --include=*.h --include=*.sh --include=*.txt --include=CMakeLists.txt | grep -v '^releases/R05[0-3][0-9]_.*docs/'").split()
+    if sorted(p) != ["src/hal/rpi4/main.c", "src/hal/rpi4/mmu.h", "tests/machine/test_disk_drive.c"]:
+        fail(f"SW9: files stating the machine's size: {sorted(p)}, the specification says main.c, mmu.h, test_disk_drive.c")
+    g = sh("grep -rl 'gov_field_paced' tests releases/*/tests tools --include=*.sh --include=*.c --include=*.h --include=*.py").split()
+    if g != ["tests/check_input_integration.sh"]:
+        fail(f"SW9: files naming gov_field_paced under tests, releases/*/tests and tools: {g}, the specification says check_input_integration.sh only")
+    k = sorted(sh("grep -rl 'ks_field' tests --include=*.sh").split())
+    wantk = ["tests/check_board_hash.sh", "tests/check_component_observation.sh", "tests/check_input_boundary.sh", "tests/check_input_integration.sh",
+             "tests/check_kbd_reset.sh", "tests/check_pointing_integration.sh", "tests/check_uart_overrun.sh"]
+    if k != wantk:
+        fail(f"SW9: the scripts naming ks_field are {k}, expected {wantk} (each was read at Gate 1; only check_input_integration.sh pins the governor call)")
+
+
+# ---------------------------------------------------------------------------------------------- the instruments' table (R18 (a))
+EXPECT_INSTR = {"chipset.bplcon0": 1, "chipset.cia_a": 2, "chipset.dmacon": 1, "chipset.dsk_active": 1, "chipset.dsk_len": 1,
+                "chipset.dsk_overflows": 2, "chipset.dsk_underruns": 2, "cpu.pc": 3, "denise.colour[0]": 1, "drive.chng": 1,
+                "drive.cyl": 1, "drive.medium": 1, "drive.medium->generation": 1, "drive.motor": 1, "drive.side": 1,
+                "drive.trk_dirty": 1, "memory": 1, "timing.cck": 13, "timing.frame": 4, "timing.vpos": 1}
+
+
+def instruments():
+    t = code_text("src/hal/rpi4/guest.c")
+    found = body_of(t, "guest_run_kickstart")
+    if len(found) != 1:
+        fail("INSTR: guest_run_kickstart not found exactly once")
+        return
+    sig, body, line0 = found[0]
+    c = collections.Counter()
+    for m in re.finditer(r"\bm\s*->\s*((?:\w+)(?:\s*(?:\.|->)\s*\w+|\s*\[[^\]]*\])*)", body):
+        c[re.sub(r"\s+", "", m.group(1))] += 1
+    if dict(c) != EXPECT_INSTR:
+        fail(f"INSTR: the paths read through m-> in guest_run_kickstart are {dict(c)}, the specification (3.1) says {EXPECT_INSTR}")
+    if sum(c.values()) != 40 or len(c) != 20:
+        fail(f"INSTR: {sum(c.values())} sites over {len(c)} paths, the specification says 40 over 20")
+    # the callees that receive the machine bare, or the address of a member (R18 (b)); arguments split at top-level commas
+    bare, addr = set(), set()
+    for m in re.finditer(r"\b(\w+)\s*\(", body):
+        i, d, args, cur = m.end(), 1, [], ""
+        while d and i < len(body):
+            c = body[i]
+            if c in "([":
+                d += 1
+            elif c in ")]":
+                d -= 1
+            if d == 1 and c == ",":
+                args.append(cur.strip())
+                cur = ""
+            elif d:
+                cur += c
+            i += 1
+        args.append(cur.strip())
+        if "m" in args:
+            bare.add(m.group(1))
+        if any(re.match(r"&\s*m\s*->", x) for x in args):
+            addr.add(m.group(1))
+    want_bare = {"am_machine_init", "am_machine_shutdown", "am_line_attach", "am_machine_reset", "am_machine_attach_display_sink",
+                 "am_machine_attach_audio_sink", "am_machine_step", "am_line_watch_init", "am_line_watch_step", "am_line_watch_rebase",
+                 "am_machine_line_barriers"}
+    if bare != want_bare:
+        fail(f"INSTR: callees of guest_run_kickstart that receive m bare are {sorted(bare)}, the specification (2.4 (b)) says {sorted(want_bare)} (plus am_machine_present_start after Gate 3)")
+    if addr != {"am_cia_port_a_pin", "am_memory_load_rom"}:
+        fail(f"INSTR: callees that receive &m-> are {sorted(addr)}, the specification says am_cia_port_a_pin and am_memory_load_rom")
+    # no assignment, increment or decrement through m-> (the target is the whole path, so a comparison is not one)
+    for m in re.finditer(r"(\+\+|--)?\s*\bm\s*->\s*((?:\w+)(?:\s*(?:\.|->)\s*\w+|\s*\[[^\]]*\])*)\s*(\+\+|--|[-+*/|&^]?=(?!=)|<<=|>>=)?", body):
+        if m.group(1) or (m.group(3) and m.group(3) not in ("==",)):
+            fail(f"INSTR: an assignment, increment or decrement through m-> in guest_run_kickstart: {m.group(0).strip()[:60]}")
+    ks = body_of(code_text("src/hal/rpi4/main.c"), "ks_on_status")
+    if len(ks) != 1 or re.search(r"\bg_machine\b|\bm\s*->", ks[0][1]):
+        fail("INSTR: ks_on_status names a machine object")
+    if len(ks) == 1 and ks[0][1].count("->refused") != 1:
+        fail("INSTR: ks_on_status does not read ->refused exactly once")
+
+
+# ---------------------------------------------------------------------------------------------- computations
+def compile_run(prog, incs, tmp, name):
+    src = os.path.join(tmp, name + ".c")
+    exe = os.path.join(tmp, name)
+    open(src, "w").write(prog)
+    cmd = ["gcc", "-std=c11", "-Wall", "-Werror", "-o", exe, src] + sum([["-I", i] for i in incs], [])
+    r = subprocess.run(cmd, capture_output=True, text=True)
+    if r.returncode != 0:
+        fail(f"COMPUTE: gcc failed for {name}: {r.stderr[:300]}")
+        return None
+    return subprocess.run([exe], capture_output=True, text=True).stdout
+
+
+def computations():
+    if shutil.which("gcc") is None:
+        fail("COMPUTE: gcc is required")
+        return
+    spec = "\n".join(lines_of(os.path.join(ROOT, DOCS[1])))
+    adr = "\n".join(lines_of(os.path.join(ROOT, DOCS[0])))
+    m = re.search(r"<!-- PRESENT_H_BEGIN -->\s*```c\n(.*?)```\s*<!-- PRESENT_H_END -->", spec, flags=re.S)
+    if not m:
+        fail("COMPUTE: the header block of specs/presentation.md section 1.1 is missing")
+        return
+    tmp = tempfile.mkdtemp(prefix="r0528chk")
+    try:
+        prog = m.group(1) + '\n#include <stdio.h>\nint main(void){printf("%zu %zu\\n", sizeof(am_pres_row_t), sizeof(am_present_log_t));return 0;}\n'
+        o = compile_run(prog, [], tmp, "hdr")
+        if o:
+            row, log = [int(x) for x in o.split()]
+            if row != 1848:
+                fail(f"COMPUTE: sizeof(am_pres_row_t) is {row}, the ADR says 1,848")
+            if f"{log:,}" not in spec:
+                fail(f"COMPUTE: sizeof(am_present_log_t) is {log:,} and the specification does not state it")
+            if "1,848 bytes" not in adr:
+                fail("COMPUTE: the ADR no longer states the row size")
+        # the machine's size before and after the four members
+        os.makedirs(os.path.join(tmp, "aminds"))
+        for h, edits in (("am_chipset.h", [("    uint64_t        serial;  /* R0518 (ADR-0066 D3): the record's line serial */\n} am_display_line_t;",
+                                            "    uint64_t        serial;  /* R0518 (ADR-0066 D3): the record's line serial */\n    uint8_t         flags;\n} am_display_line_t;")]),
+                         ("am_denise.h", [("    uint64_t serial;\n    uint16_t colour[AM_DEN_PERIODS];", "    uint64_t serial;\n    uint8_t  flags;\n    uint16_t colour[AM_DEN_PERIODS];"),
+                                          ("    uint64_t cont_serial; int16_t cont_hpos; uint16_t cont_n;\n} am_denise_t;", "    uint64_t cont_serial; int16_t cont_hpos; uint16_t cont_n;\n    uint8_t  reset_instr_seen;\n} am_denise_t;")]),
+                         ("am_bus.h", [("    uint64_t fields_closed;\n} am_bus_t;", "    uint64_t fields_closed;\n    struct am_present_log *pres;\n} am_bus_t;")])):
+            t = open(os.path.join(ROOT, "include/aminds", h), encoding="utf-8").read()
+            for a, b in edits:
+                if t.count(a) != 1:
+                    fail(f"COMPUTE: the anchor for the scratch edit of {h} is not found exactly once: {a[:50]}")
+                    return
+                t = t.replace(a, b)
+            open(os.path.join(tmp, "aminds", h), "w", encoding="utf-8").write(t)
+        prog = ('#include <stdio.h>\n#include "aminds/am_machine.h"\nint main(void){printf("%zu %zu %zu %zu %zu\\n", sizeof(am_machine_t), sizeof(am_bus_t), sizeof(am_denise_t), sizeof(am_den_row_t), sizeof(am_display_line_t));return 0;}\n')
+        before = compile_run(prog, [os.path.join(ROOT, "include")], tmp, "szA")
+        after = compile_run(prog, [tmp, os.path.join(ROOT, "include")], tmp, "szB")
+        if before and after:
+            b, a = [int(x) for x in before.split()], [int(x) for x in after.split()]
+            if b != [1485984, 192, 15704, 3664, 40]:
+                fail(f"COMPUTE: the tree's sizes are {b}, the documents start from [1485984, 192, 15704, 3664, 40]")
+            if a != [1486008, 200, 15720, 3672, 48]:
+                fail(f"COMPUTE: the scratch sizes with the four members are {a}, the documents say [1486008, 200, 15720, 3672, 48]")
+            for s in ("1,485,984 → 1,486,008 (+24)",):
+                if s not in adr:
+                    fail(f"COMPUTE: the ADR no longer states {s}")
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+def records():
+    def rd(name):
+        return open(os.path.join(ROOT, SCR, name), encoding="utf-8", errors="replace").read()
+    # X1: the histogram log
+    x1 = rd("r0528_run_p1.log")
+    m = re.findall(r"PRES rows_pushed=(\d+) rows_pending_over1=(\d+) row_peak=(\d+) samples_pushed=(\d+) smp_peak=(\d+) overflow=(\d+)", x1)
+    if [tuple(map(int, r)) for r in m] != [(1872000, 0, 1, 6639750, 7, 0), (3744735, 0, 1, 13282107, 6, 0), (3993600, 1067885, 229, 14164800, 814, 0)]:
+        fail(f"X1: r0528_run_p1.log carries {m}")
+    if round(1067885 / 3993600 * 100, 1) != 26.7:
+        fail("X1: 1,067,885 / 3,993,600 is not 26.7 %")
+    spr = 14164800 / 3993600
+    if round(spr, 2) != 3.55 or not (1100 <= 4096 / spr <= 1200):
+        fail(f"X1: samples per row {spr:.3f}, 4096 / that = {4096 / spr:.0f}")
+    if 512 != 1 << (2 * 229 - 1).bit_length():
+        pass
+    p2 = 1
+    while p2 < 2 * 229:
+        p2 *= 2
+    if p2 != 512:
+        fail(f"D5: the next power of two at or above twice 229 is {p2}, not 512")
+    # X9
+    x9 = rd("x9_inline_full.txt")
+    if "workbench_13 0, capricorn_one 0, state_of_the_art 11856" not in x9 or "all SAME on the three titles" not in x9:
+        fail("X9: x9_inline_full.txt does not carry the inline-drain counts and the SAME verdict")
+    # X1 identity (x1_identity.txt): twelve SAME lines and the three sha256 lines with equal pairs
+    x1i = rd("x1_identity.txt").split("\n")
+    same = [l for l in x1i if "P1(drain after each advance)=SAME  P1+per-step drain=SAME" in l]
+    if len(same) != 12:
+        fail(f"X2: x1_identity.txt has {len(same)} SAME lines, the ADR says byte-identical on 4 files x 3 titles = 12")
+    for l in x1i:
+        m = re.match(r"(\w+) sha256: base (\w+) p1 (\w+) \| audio base (\w+) p1 (\w+) \| bar base (\w+) p1 (\w+)", l)
+        if m and (m.group(2) != m.group(3) or m.group(4) != m.group(5) or m.group(6) != m.group(7)):
+            fail(f"X2: a sha256 pair differs in x1_identity.txt: {l}")
+    if sum(1 for l in x1i if "sha256:" in l) != 3:
+        fail("X2: x1_identity.txt does not carry three sha256 lines")
+    # X2 against golden
+    x2 = rd("x2_f_lines_vs_golden.txt")
+    for t, n in (("state_of_the_art", 12800), ("capricorn_one", 12000), ("workbench_13", 6000)):
+        if f"{t}: {n} lines against {n} lines: SAME" not in x2:
+            fail(f"X2: x2_f_lines_vs_golden.txt lacks {t} {n} SAME")
+    # the golden manifests have the line counts the record states
+    for t, n in (("state_of_the_art", 12800), ("capricorn_one", 12000), ("workbench_13", 6000)):
+        pth = os.path.join(ROOT, "golden", t, "manifest.txt")
+        if os.path.exists(pth):
+            c = sum(1 for l in open(pth) if l.startswith("F "))
+            if c != n:
+                fail(f"X2: golden/{t}/manifest.txt has {c} F lines, the record says {n}")
+        else:
+            fail(f"X2: golden/{t}/manifest.txt not found")
+    # X3: the timings
+    d = collections.defaultdict(list)
+    for l in rd("x3_timing_host.log").split("\n"):
+        p = l.split()
+        if len(p) == 3:
+            d[(p[0], p[1])].append(float(p[2]))
+    pct = {}
+    for t in ("capricorn_one", "state_of_the_art"):
+        base = sum(d[(t, "base")]) / len(d[(t, "base")])
+        spread = (max(d[(t, "base")]) - min(d[(t, "base")])) / base * 100
+        for k in ("p1", "rew", "steprew"):
+            pct[(t, k)] = (sum(d[(t, k)]) / len(d[(t, k)]) / base - 1) * 100
+        pct[(t, "spread")] = spread
+    if round(pct[("capricorn_one", "steprew")], 2) != 0.53 or round(pct[("state_of_the_art", "steprew")], 2) != 0.89:
+        fail(f"X3: drain-at-every-step-end costs {pct[('capricorn_one', 'steprew')]:.2f} % / {pct[('state_of_the_art', 'steprew')]:.2f} %, the ADR says +0.53 / +0.89")
+    if round(pct[("capricorn_one", "spread")], 1) != 3.8 or round(pct[("state_of_the_art", "spread")], 1) != 0.8:
+        fail("X3: the baseline spreads are not 3.8 % and 0.8 %")
+    if not all(-0.7 <= v <= 0.9 for k, v in pct.items() if k[1] != "spread"):
+        fail("X3: a configuration is outside -0.7..+0.9 %")
+    # X4
+    x4 = rd("x4_pict_full.log")
+    for t, fl, ch in (("state_of_the_art", 12800, "4be2baf2c4716c47"), ("capricorn_one", 11265, "864df0cdceb7dd1d"), ("workbench_13", 6000, "94c8e9d2640d11e7")):
+        if not re.search(rf"{t} full: H \[fields=\d+ flips={fl} chain={ch}\] N \[fields=\d+ flips={fl} chain={ch}\]", x4):
+            fail(f"X4: x4_pict_full.log lacks {t} with {fl} flips and chain {ch} in both wirings")
+    # X6
+    x6 = rd("x6_case_a_results.txt")
+    for s in ("ref against p1: all F lines identical", "frame hash differs on 1200 of 1200 fields; audio hash, sample count or line count differing: 0",
+              "ref END fields 1200 total b04800c6d3c5923e", "p1 END fields 1200 total b04800c6d3c5923e",
+              "ref END fields 1200 total 12fd7d7beb549135", "p1 END fields 1200 total 12fd7d7beb549135",
+              "nops=1: INLINE_DRAINS=0 CASE_A=25 fields_closed=1200", "nops=12: INLINE_DRAINS=0 CASE_A=40 fields_closed=1200"):
+        if s not in x6:
+            fail(f"X6: x6_case_a_results.txt lacks: {s}")
+    if x6.count("ref against p1: all F lines identical") != 2:
+        fail("X6: both ROMs must show the Reference and the prototype identical")
+    # ctest logs
+    c1 = rd("r0528_ctest_proto.log")
+    if "97% tests passed, 6 tests failed out of 214" not in c1:
+        fail("S3.10: the first ctest log does not read 97% / 6 failed / 214")
+    for n in ("disk_drive", "disk_io_diff", "swap_diff", "refexport_m2", "complete_hash", "board_method"):
+        if n not in c1.split("The following tests FAILED:")[-1]:
+            fail(f"S3.10: {n} is not among the six failures of the first log")
+    if "100% tests passed, 0 tests failed out of 1" not in rd("r0528_ctest_m2.log"):
+        fail("S3.11: the refexport_m2 re-run did not pass")
+    ci = rd("r0528_ctest_proto_inl.log")
+    if not re.search(r"Test #141: board_method \.+\s+Passed", ci):
+        fail("S3.11: board_method did not pass with the inline policy")
+    # the 585-line step in R0522's own log
+    p = os.path.join(ROOT, "logs/r0522_final_test_board_method.log")
+    if not os.path.exists(p) or "widest boundary 585 lines, two-wrap steps 1" not in lines_of(p)[42]:
+        fail("S3.9: logs/r0522_final_test_board_method.log:43 does not carry the 585-line step")
+    # R14's header text (the committed check, comment leaders removed)
+    head = sh("git show HEAD:tests/check_component_observation.sh")
+    flat = norm(" ".join(re.sub(r"^#+\s?", "", l) for l in head.split("\n")))
+    if "am_bus_deliver_rows calls peek, on_line, release, on_frame once each, in that source order" not in flat:
+        fail("R14: the check's header no longer says what section 2.1 quotes")
+    # the exporter's step-error path and the board's
+    if "am_machine_line_advance(&s->m, &s->line) != AM_OK" not in lines_of(os.path.join(ROOT, "tools/refexport/refexport.c"))[500]:
+        fail("refexport.c:501 is not the new-machine step-error halt")
+
+
+def main():
+    tq = tc = 0
+    for d in DOCS:
+        q, c = check_doc(d)
+        tq += q
+        tc += c
+    check_must_quote()
+    sweeps()
+    instruments()
+    computations()
+    records()
+    print(f"check_citations: {tq} quotations and {tc} citations checked; sweeps SW1-SW9, the instruments' table, the computations and the evidence records recomputed")
+    if fails:
+        for f in fails:
+            print("FAIL:", f)
+        print(f"check_citations: {len(fails)} failure(s)")
+        sys.exit(1)
+    print("check_citations: OK")
+
+
+if __name__ == "__main__":
+    main()

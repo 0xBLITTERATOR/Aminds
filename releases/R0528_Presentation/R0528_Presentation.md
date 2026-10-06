@@ -43,7 +43,7 @@
 | **T-FULL / T-SINKRESET / T-NOLOG** | a 585-line step on a 512-row log: inline drains, output unchanged; a reset, attach, detach or step from each of the three callbacks is refused and changes nothing; a machine without a log delivers in the clock, the frozen suites unedited | Gate 3 |
 | **Structure** | row (17) R14, R16–R18 and its mutants; R0524's, R0525's, R0526's runners rerun; `verify` 0 `[FAIL]` | Gate 3–4 |
 | **Frozen suites** | `ctest` 214 tests of the opt-in prototype: S3.10 (208 pass, six explained) and S3.11 (re-run with the inline policy: 210 pass, two fail by the two named amendments, two 400-seed whole runs not completed) | Gate 3 |
-| **Guard assertions that move** | `test_disk_drive.c:1405, 1417` and `main.c:214` (`sizeof(am_machine_t)`: the bus gains the log pointer), the hash-coverage list (by name), R14 — each amended where it lives | Gate 3 |
+| **Guard assertions that move** | `test_disk_drive.c:1405, 1417` and `main.c:214` (`sizeof(am_machine_t)`: the bus gains the log pointer, Denise a byte and a latch), the hash-coverage list (by name), R14, **and `tests/check_input_integration.sh` clauses (2) and (3) (the governor's call leaves `ks_field` for the sink's `on_frame`; found at Gate 1)** — each amended where it lives; spec §4 | Gate 3 |
 | **Cost** | host: X3 (0–0.9 %); board: the sitting's `ratio` against `r0530-bench` at the same moment | Gate 4 |
 | **Board** | boot check 40/0 on `r0528-hash` and `r0528-bench`; the sitting below | Gate 4 |
 
@@ -108,13 +108,14 @@ Not asked: the model for each Gate (decided above), the log's size (derived: pea
 | **R-PRES-FULL** (new) | the inline drain on a full log; owner *Components on Cores*; trigger: its Gate 0, or any `inline_drains` above 0 on the acceptance set or in a sitting |
 | **R-PRES-CORES** (new) | the log's single-writer words, release/acquire ordering and the draining flag across cores; owner *Components on Cores*; trigger: its Gate 0 |
 | **R-PRES-COPY** (new) | the copy's cost on the board (the window-only remedy); owner this release's sitting; trigger: `ratio` ≥ 1 point below the control |
+| **R-PRES-DEFER, C-PRES-2WRAP, C-PRES-ERR** (new at Gate 1) | a logged machine runs the host schedule only (owner *Components on Cores*; trigger: its Gate 0); a step across two wraps runs the field work once per wrap (owner this milestone, then *Components on Cores*; trigger: `max_step_cck` at or above one field); the rows of a failed step wait for the next drain (owner this milestone; trigger: a driver that continues after a step error) |
 
 ## Gates
 
 | gate | state |
 |---|---|
 | 0 | **DONE 2026-10-06** — the findings above; `docs/gate0_research.md` (S0–S9), `docs/gate0_scratch/` (X1–X9); logs `logs/r0528_*` |
-| 1 | next — ADR-0072 (PROPOSED), `specs/presentation.md`, the citation check; Sonnet |
+| 1 | **DONE 2026-10-06** (Sonnet) — **ADR-0072 PROPOSED** (`docs/adr_0072_draft.md`, D1–D10, Amends 1–11, the register, Questions 1, 2, 3, 4, 6 with Question 5's Gate 0 decision), `specs/presentation.md` (data and functions, row (17) with R14, R16–R18 and 26 planned mutants, the guard assertions that move, the tests, Gate 4, the sitting), `docs/check_citations.py` (exit 0: quotations and citations, sweeps SW1–SW9, the instruments' table, the compiled sizes, the evidence records). **Gate 1 found, beyond Gate 0's list:** the governor's call in `ks_field` is pinned by `tests/check_input_integration.sh` clauses (2) and (3), amended where they live (D8, spec §4); the board harness of Gate 0 ran the field work after the drain, D8 runs it inside `on_frame` (T-PICT is rewritten on the real form); a step across two wraps runs the field work twice (C-PRES-2WRAP); a logged machine runs the host schedule only (R-PRES-DEFER); the rows of a failed step wait (C-PRES-ERR); there is no public `am_machine_present`; the status line gains `pres_inline` and the peaks (R-PRES-FULL's trigger needs them); the RESET flag adds one byte to Denise's row and a latch to Denise (`sizeof(am_machine_t)` +24, 1,485,984 → 1,486,008, Gate 1 compiler figure); R16 (a) also admits the opt-in in-clock branches (Question 1) |
 | 2 | independent **blind** Gate 2, **Opus** (the decision above), then Francesco's ratification — Questions 1–6 |
 | 3 | Sonnet; the escalation triggers above |
 | 4 | the Oracle at ε = 0 on the three titles, T-DIFF, T-PICT, `verify`, images 40/0; **the board sitting** (Francesco) |

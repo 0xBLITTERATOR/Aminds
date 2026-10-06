@@ -1,0 +1,4 @@
+X2 (F lines of the HEAD exporter against the golden manifests), recomputed at Gate 1, 2026-10-06, from the scratch run of Gate 0 (b.<title>.F = the F lines of base/refexport_new's manifest; g.<title>.F = the F lines of golden/<title>/manifest.txt):
+state_of_the_art: 12800 lines against 12800 lines: SAME
+capricorn_one: 12000 lines against 12000 lines: SAME
+workbench_13: 6000 lines against 6000 lines: SAME
