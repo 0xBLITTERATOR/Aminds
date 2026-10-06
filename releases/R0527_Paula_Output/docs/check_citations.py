@@ -120,10 +120,31 @@ def resolve(ref):
 _cache = {}
 
 
+# The citations were checked against the tree the blind Gate 2 reviewed and
+# Francesco ratified (revision 3, `9492748b`). The ratification inserted
+# annotations into the amended ADRs and Gate 3 edited the check script, so
+# their line numbers moved; the check therefore reads every file outside this
+# release's own directory AS OF THAT TREE (override with CITE_REV, e.g.
+# CITE_REV=WORKTREE to read the working tree). Added by the orchestrator at
+# R0527's Gate 4.
+CITE_REV = os.environ.get("CITE_REV", "9492748b")
+_OWN = os.path.join(ROOT, "releases", "R0527_Paula_Output") + os.sep
+
+
 def lines_of(path):
     if path not in _cache:
-        with open(path, "r", encoding="utf-8", errors="replace") as f:
-            _cache[path] = f.read().split("\n")
+        rel = os.path.relpath(path, ROOT)
+        if CITE_REV != "WORKTREE" and not path.startswith(_OWN) and not rel.startswith(".."):
+            try:
+                txt = subprocess.check_output(["git", "-C", ROOT, "show", CITE_REV + ":" + rel],
+                                              stderr=subprocess.DEVNULL).decode("utf-8", "replace")
+            except subprocess.CalledProcessError:
+                with open(path, "r", encoding="utf-8", errors="replace") as f:
+                    txt = f.read()
+        else:
+            with open(path, "r", encoding="utf-8", errors="replace") as f:
+                txt = f.read()
+        _cache[path] = txt.split("\n")
     return _cache[path]
 
 

@@ -2417,6 +2417,16 @@ add_executable(r0526_reentry ${R0526_TESTS}/reentry.c)
 target_include_directories(r0526_reentry PRIVATE ${R0526_TESTS})
 target_link_libraries(r0526_reentry PRIVATE aminds_machine)
 
+# R0527 (ADR-0067 Amendment A1) - Paula's back-edges. test_paula_flag is T-FLAG (the six reads of her ring-overflow flag, each seen by an
+# executed assertion) and test_paula_reset_storm is T-RPA3 (R-PA3's terminal failure and its recovery): both pins of existing behaviour over
+# the machine, no ROM. The four long differentials (T-OPEN-EQ, T-IDLE, T-BLIND, T-TAIL: t_*.sh) are Gate 4 instruments run by
+# run_differentials.sh, not ctest; R15 is proved by mutate_paula_backedge.sh. Each release test lives in this release's own tests/host/.
+set(R0527_TESTS ${CMAKE_SOURCE_DIR}/releases/R0527_Paula_Output/tests/host)
+add_executable(test_paula_flag ${R0527_TESTS}/test_paula_flag.c)
+target_link_libraries(test_paula_flag PRIVATE aminds_machine)
+add_executable(test_paula_reset_storm ${R0527_TESTS}/test_paula_reset_storm.c)
+target_link_libraries(test_paula_reset_storm PRIVATE aminds_machine)
+
 # R0530 (ADR-0023 Amendment A1, specs/irq_level.md) - PORTS and EXTER follow the level of the CIA /IRQ lines. T-LEVEL (test_irq_level),
 # T-CHAIN (test_irq_chain, the race as a 68000 guest program) and T-COP (test_irq_copper, the same-colour-clock re-assert against a
 # Copper INTREQ clear) are each ONE SOURCE BUILT TWICE: against aminds_machine and, as *_ref, against aminds_reference (the corrected
@@ -3525,6 +3535,8 @@ add_test(NAME swap_diff COMMAND test_swap_diff)
 add_test(NAME denise_unit COMMAND test_denise_unit)
 add_test(NAME denise_record_machine COMMAND test_denise_record_machine)
 add_test(NAME denise_reentry COMMAND bash ${R0526_TESTS}/run_reentry.sh $<TARGET_FILE:r0526_reentry>)
+add_test(NAME paula_flag COMMAND test_paula_flag)
+add_test(NAME paula_reset_storm COMMAND test_paula_reset_storm)
 add_test(NAME irq_level COMMAND test_irq_level)
 add_test(NAME irq_level_ref COMMAND test_irq_level_ref)
 add_test(NAME irq_chain COMMAND test_irq_chain)
@@ -3977,6 +3989,10 @@ add_custom_target(verify
     COMMAND $<TARGET_FILE:test_denise_record_machine>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0526 T-REENTRY and T-CONT clause e - resets from the callbacks of the sink and the continuation, against the pinned output of HEAD, ADR-0066 Amendment A1..."
     COMMAND bash ${R0526_TESTS}/run_reentry.sh $<TARGET_FILE:r0526_reentry>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0527 T-FLAG - the six reads of Paula's ring-overflow flag, each seen by an executed assertion: the closing clock, the sink's attach, the deferred wait, the machine reset, the end of a step, the line boundary, ADR-0067 Amendment A1..."
+    COMMAND $<TARGET_FILE:test_paula_flag>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0527 T-RPA3 - the reset storm: 63 and 64 resets between two lines run, the 65th is AM_ERROR_CAPACITY, permanent until re-attach, the step still AM_OK, ADR-0067 Amendment A1.D4..."
+    COMMAND $<TARGET_FILE:test_paula_reset_storm>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0530 T-LEVEL - PORTS and EXTER follow the level of the CIA /IRQ lines: the same-colour-clock re-assert, the race, clear-then-read, a single $2008 clear, RESET, SET/CLR, in the new machine and in the corrected Frozen Reference, ADR-0023 Amendment A1..."
     COMMAND $<TARGET_FILE:test_irq_level>
     COMMAND $<TARGET_FILE:test_irq_level_ref>

@@ -32,8 +32,9 @@
 #       R14 (the bus's side of the hand-off), over am_denise.c, am_bus.c,
 #       am_machine.c and am_denise.h, and E-PROF's structural expiry over
 #       am_engine_profile.h and the CMake files
-#   (8) Paula's output (prior art; R0526 adds R12): am_paula.c - R1, R2, R3,
-#       R6, R7, R12
+#   (8) Paula's output (prior art; R0526 adds R12; R0527 adds R15): am_paula.c
+#       - R1, R2, R3, R6, R7, R12, and R15 (Paula's back-edges) over am_bus.c,
+#       am_machine.c, am_denise.c and every .c of src/ and tools/
 #   (9) the board's access to the port: every use of kbd_input_port() in
 #       src/hal and tools/ - R8, R5, with the named exception E-REFUSED
 #   (10) the disk unit's header: every member of am_disk_io_t carries exactly
@@ -134,6 +135,27 @@
 #                  no other function calls peek or release; bus_den_open
 #                  carries both slot-return guards, each the whole condition of
 #                  an if whose block raises den_record_overflow and returns
+#   R15 Paula's back-edges (R0527, ADR-0067 A1.D1/D5; specs/paula_output.md
+#                  Sec 2) the bus process and the machine read Paula's words at
+#                  the fifteen listed sites and nowhere else: (a) callers,
+#                  closed-world over the unit's call surface (am_pa_*(,
+#                  am_paula_*() in every .c of src/ and tools/ but
+#                  am_paula.c; (b) the reads of her words by function and
+#                  count (ring_overflow x6, cursor x7, samples_produced x1,
+#                  initialized x1), in am_bus.c and am_machine.c and no other
+#                  .c, and none of ring_w, ring_cap, aud_flt_*, ring[ in any;
+#                  am_denise.c names `paula` nowhere; (c) every read of the flag
+#                  is the condition of an if that returns AM_ERROR_CAPACITY
+#                  (breaks, in am_bus_den_wait), the flag is assigned nowhere in
+#                  am_bus.c and am_machine.c (Paula's receivers) and once, = 1u
+#                  in am_paula_process, in am_paula.c; (d) in enter_one_cck the
+#                  flag is read after am_pa_record_append(; (e) the record
+#                  members the unit names through rec, by function and count;
+#                  (f) the record's pa, pa_n, pa_digest named outside the unit
+#                  at four functions; (g) am_paula_t named in am_bus.c only as
+#                  the pointer of bus_pa_through; (h) the status of
+#                  am_paula_process is read once, by bus_pa_through's bare
+#                  return;. Restates R-IC-OBS-X (c) for Paula; replaces nothing
 #   E-PROF's structural expiry (R5, R0526) the instrument exists only in the
 #                  research build: the header's macros are empty without
 #                  AM_ENGINE_PROFILE, the counter's statement in am_denise.c is
@@ -163,8 +185,8 @@
 # writing into the record (R0523 F3) - closed for Denise's and Paula's units by
 # R12, which sees parameter types and the two cast spellings, not data flow;
 # (c) the bus reading its consumers' state back (F5) - restated for Denise by
-# R13 (the flag at one site, the complete list of reads), open for Paula
-# (R0527); (d) L2, what a driver's schedule hands a component; (e) R3 accepts a
+# R13 (the flag at one site, the complete list of reads), restated for Paula
+# by R15 (R0527); (d) L2, what a driver's schedule hands a component; (e) R3 accepts a
 # file-scope "static const T *p"; (f) R4d does not see a libc call on the whole
 # port (memset(port, ...)) from a machine-group function; (g) the exporter's
 # script loader, inline in rx_run; (h) the board's reads at the LED, the drain
@@ -180,7 +202,10 @@
 # clearing at reset-only processing, which are behaviour-neutral given the
 # serial key; (7) that the capacity flag is read at the right time, the clock
 # of the close (T-FULL); (8) a record reached through a byte-pointer or void *
-# alias. Outside the register's list, not enumerated there: the test suites,
+# alias; P1-P8 re-read for Paula's pass at R0527 (ADR-0067 A1.D6: the
+# producer's stores into her list, execution order, the flag's timing, a
+# borrowed pointer, memory ordering, a whole-struct alias, the flag's
+# permanence, the value claim). Outside the register's list, not enumerated there: the test suites,
 # which are outside every row, and a second instance of am_input_port_t. The
 # claim is L1 within this list.
 #
@@ -195,7 +220,9 @@
 # D01-D62 and QD1-QD8, log in logs/); rows (7) and (8)'s R12-R14 and the E-PROF
 # expiry, and the assertions R0526 amended, at R0526's Gate 3
 # (releases/R0526_Denise_Record/tests/host/mutate_denise_record.sh,
-# J01-J40, JE1-JE2 and JQ1-JQ8, log in logs/).
+# J01-J40, JE1-JE2 and JQ1-JQ8, log in logs/); R15 at R0527's Gate 3
+# (releases/R0527_Paula_Output/tests/host/mutate_paula_backedge.sh,
+# P01-P35 and PN1-PN5, log in logs/).
 set -u
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 FAIL=0
@@ -1077,6 +1104,248 @@ sub r14 {   # loaded am_bus.c, am_machine.c, am_denise.c -> messages
     }
     return @x;
 }
+# R15 - Paula's back-edges (R0527, ADR-0067 Amendment A1.D1/D5; specs/paula_output.md section 2). Returns messages (empty: holds).
+# (a) the callers, closed-world over the unit's call surface; (b) the reads of Paula's words, by function and count, in every .c of
+# src/ and tools/; (c) every read of the flag is a failure or a stop, and the flag has one writer; (d) the flag is read after the
+# TAP; (e) the record's members the unit reads; (f) the record's Paula list named outside the unit; (g) the type is never copied;
+# (h) the status of am_paula_process is read once, by a bare stop.
+sub r15_norm { my ($t) = @_; $t =~ s/\s+/ /g; $t =~ s/^ | $//g; return $t; }
+sub r15_files {   # every .c under src/ and tools/, relative paths
+    my @r;
+    for my $d ("src", "tools") {
+        for my $p (find_files("$ROOT/$d", qr/\.c$/)) { (my $x = $p) =~ s/^\Q$ROOT\E\///; push @r, $x; }
+    }
+    return @r;
+}
+sub r15_cmp {   # label, got hash ref, want hash ref -> messages
+    my ($lab, $g, $w) = @_;
+    my @m;
+    for my $k (sort keys %{{ %$g, %$w }}) {
+        my ($gv, $wv) = ($g->{$k} // 0, $w->{$k} // 0);
+        next if $gv == $wv;
+        if ($gv == 0) { push @m, "$lab: the entry $k (want $wv) is STALE - found none; remove the entry"; }
+        elsif ($wv == 0) { push @m, "$lab: $k occurs $gv time(s) and is not listed"; }
+        else { push @m, "$lab: $k occurs $gv time(s) (want $wv)"; }
+    }
+    return @m;
+}
+sub r15_count_by_func {   # loaded file, regex (one capture or none: counted as key) , key prefix -> { "prefix:function" => n }
+    my ($f, $re, $pre) = @_;
+    my %c;
+    for my $s (@{$f->{st}}) {
+        my $k = $s->{kind} eq 'func' ? $s->{name} : '(file scope)';
+        my $n = () = $s->{text} =~ /$re/g;
+        $c{"$pre$k"} += $n if $n;
+    }
+    return %c;
+}
+sub r15 {   # loaded am_paula.c, am_bus.c, am_machine.c, am_denise.c -> messages
+    my ($pau, $bus, $mach, $den) = @_;
+    my @x;
+    my ($B, $M) = ('src/machine/am_bus.c', 'src/machine/am_machine.c');
+    my @files;
+    for my $rel (r15_files()) {
+        next if $rel eq 'src/machine/am_paula.c';
+        my $f = load($rel);
+        if ($f->{empty}) { push @x, "R15: cannot read or strip $rel - refusing to pass on missing text"; next; }
+        push @files, $f;
+    }
+    # the names a Paula pointer has: `paula`, and the local that bus_pa_through declares with the type (g)
+    my %PN = (paula => 1, p => 1);
+    my ($bpt) = grep { $_->{name} eq 'bus_pa_through' } funcs($bus);
+    if ($bpt) { $PN{$_} = 1 for $bpt->{body} =~ /\bam_paula_t\s*\*\s*(\w+)/g; }
+    my $pnre = join('|', map { quotemeta } sort keys %PN);
+
+    # ---- (a) callers
+    my %want_calls = (
+        'am_paula_process'       => ["$B:bus_pa_through"],
+        'am_paula_ring_free'     => ["$B:bus_pa_through"],
+        'am_paula_sample_at'     => ["$B:am_bus_deliver_samples"],
+        'am_pa_record_append'    => ["$B:enter_one_cck", "$B:bus_pa_append_reset"],
+        'am_pa_record_close'     => ["$B:bus_rec_close"],
+        'bus_pa_through'         => ["$B:bus_den_hand_over", "$B:am_bus_den_wait", "$B:am_bus_paula_sync"],
+        'am_bus_paula_sync'      => ["$B:bus_audio_change", "$M:am_machine_reset", "$M:am_machine_step", "$M:am_machine_line_advance"],
+        'am_bus_deliver_samples' => ["$B:enter_one_cck", "$B:bus_pa_through", "$B:am_bus_paula_sync"],
+        'am_paula_init'          => ["$M:am_machine_init_with_profile"],
+        'am_bus_paula_start'     => ["$M:am_machine_init_with_profile"],
+    );
+    my (%got_calls, %fam);
+    for my $f (@files) {
+        for my $s (funcs($f)) {
+            for my $tok (keys %want_calls) {
+                my $n = () = $s->{body} =~ /\b\Q$tok\E\s*\(/g;
+                $got_calls{"$tok\@$f->{rel}:$s->{name}"} += $n if $n;
+            }
+            for my $t ($s->{body} =~ /\b(am_pa(?:ula)?_\w+)\s*\(/g) { $fam{$t} = 1 unless $want_calls{$t} && $t =~ /^am_pa/; }
+        }
+    }
+    my %wc;
+    for my $tok (keys %want_calls) { $wc{"$tok\@$_"} = 1 for @{$want_calls{$tok}}; }
+    push @x, r15_cmp("R15 (a): a call of a token at a function", \%got_calls, \%wc);
+    push @x, "R15 (a): the unit's call surface is closed - called outside it: " . join(", ", sort keys %fam) if %fam;
+
+    # ---- (b) the reads of Paula's words, in every .c but am_paula.c and am_denise.c
+    my %want_reads = (
+        "ring_overflow\@$B:enter_one_cck" => 1, "ring_overflow\@$B:bus_audio_change" => 1, "ring_overflow\@$B:am_bus_den_wait" => 1,
+        "ring_overflow\@$M:am_machine_reset" => 1, "ring_overflow\@$M:am_machine_step" => 1, "ring_overflow\@$M:am_machine_line_advance" => 1,
+        "cursor\@$B:bus_den_open" => 1, "cursor\@$B:am_bus_den_defer" => 1, "cursor\@$B:bus_pa_through" => 3, "cursor\@$M:machine_paula_idle" => 2,
+        "samples_produced\@$M:machine_paula_idle" => 1,
+        "initialized\@$B:am_bus_paula_start" => 1,
+    );
+    my %got_reads;
+    my @forb;
+    my $den_paula = () = $den->{code} =~ /\bpaula\b/g;
+    push @x, "R15 (b): am_denise.c names `paula` $den_paula time(s) in code (Denise reads none of Paula's words)" if $den_paula;
+    for my $f (@files) {
+        next if $f->{rel} eq 'src/machine/am_denise.c';
+        for my $s (@{$f->{st}}) {
+            my $k = $s->{kind} eq 'func' ? $s->{name} : '(file scope)';
+            my $t = $s->{text};
+            my $tot = () = $t =~ /\bring_overflow\b/g;
+            my $den_r = () = $t =~ /\bdenise\s*(?:->|\.)\s*ring_overflow\b/g;
+            $got_reads{"ring_overflow\@$f->{rel}:$k"} += $tot - $den_r if $tot - $den_r;
+            my $cur = () = $t =~ /\b(?:$pnre)\s*(?:->|\.)\s*cursor\b/g;
+            $got_reads{"cursor\@$f->{rel}:$k"} += $cur if $cur;
+            my $sp = () = $t =~ /\bsamples_produced\b/g;
+            $got_reads{"samples_produced\@$f->{rel}:$k"} += $sp if $sp;
+            my $in = () = $t =~ /\bpaula\s*(?:->|\.)\s*initialized\b/g;
+            $got_reads{"initialized\@$f->{rel}:$k"} += $in if $in;
+        }
+        for my $id (qw(ring_w ring_cap aud_flt_bq aud_flt_op)) {
+            my $n = () = $f->{code} =~ /\b\Q$id\E\b/g;
+            push @forb, "$id x$n in $f->{rel}" if $n;
+        }
+        my $nr = () = $f->{code} =~ /(?:->|\.)\s*ring\s*\[/g;
+        push @forb, "ring[ x$nr in $f->{rel}" if $nr;
+    }
+    push @x, r15_cmp("R15 (b): a read of Paula's word at a function", \%got_reads, \%want_reads);
+    push @x, "R15 (b): names a word of Paula's that no listed read uses: " . join("; ", @forb) if @forb;
+
+    # ---- (c) a read of the flag is a failure or a stop; the flag has one writer
+    for my $f ($bus, $mach) {
+        for my $s (funcs($f)) {
+            my $b = $s->{body};
+            my $total = () = $b =~ /\b(?:$pnre)\s*(?:->|\.)\s*ring_overflow\b/g;
+            next unless $total;
+            my ($covered, @bad) = (0);
+            my $want = $s->{name} eq 'am_bus_den_wait' ? 'break;' : 'return AM_ERROR_CAPACITY;';
+            while ($b =~ /\bif\s*\(/g) {
+                my $cstart = $+[0] - 1;
+                my $c = balanced($b, $cstart);
+                next unless defined $c;
+                my $nf = () = $c =~ /\b(?:$pnre)\s*(?:->|\.)\s*ring_overflow\b/g;
+                next unless $nf;
+                $covered += $nf;
+                my $after = $cstart + length($c) + 2;
+                $after++ while $after < length($b) && substr($b, $after, 1) =~ /\s/;
+                my $stmt;
+                if (substr($b, $after, 1) eq '{') { my $blk = balanced($b, $after); $stmt = defined $blk ? r15_norm($blk) : '?'; }
+                else { my $e = index($b, ';', $after); $stmt = $e < 0 ? '?' : r15_norm(substr($b, $after, $e - $after + 1)); }
+                push @bad, "the controlled statement is `$stmt`, want `$want`" if $stmt ne $want;
+            }
+            push @x, "R15 (c): $f->{rel}:$s->{name} has " . ($total - $covered) . " read(s) of Paula's ring_overflow outside the condition of an if" if $covered != $total;
+            push @x, "R15 (c): $f->{rel}:$s->{name}: " . join("; ", @bad) if @bad;
+        }
+    }
+    my $asg1 = qr/\b(\w+)\s*(?:->|\.)\s*ring_overflow\b(?:\s*\[[^\]]*\])*\s*(?:\+\+|--|<<=|>>=|[-+*\/%&|^]=|=(?!=))/;
+    my $asg2 = qr/(?:\+\+|--)\s*(?:\w+\s*(?:->|\.)\s*)*(\w+)\s*(?:->|\.)\s*ring_overflow\b/;
+    for my $f ($bus, $mach) {
+        my @a;
+        for my $s (@{$f->{st}}) {
+            my $k = $s->{kind} eq 'func' ? $s->{name} : '(file scope)';
+            for my $re ($asg1, $asg2) { while ($s->{text} =~ /$re/g) { push @a, "$k" if $PN{$1}; } }
+        }
+        push @x, "R15 (c): Paula's ring_overflow is assigned in $f->{rel} at [" . join(", ", @a) . "] (want nowhere)" if @a;
+    }
+    {
+        my %a;
+        for my $s (@{$pau->{st}}) {
+            my $k = $s->{kind} eq 'func' ? $s->{name} : '(file scope)';
+            for my $re ($asg1, $asg2) { while ($s->{text} =~ /$re/g) { $a{$k}++; } }
+        }
+        push @x, "R15 (c): ring_overflow is assigned in am_paula.c at [" . cnt_str(%a) . "] (want exactly am_paula_process x1)" unless same_counts(\%a, { am_paula_process => 1 });
+        my ($pp) = grep { $_->{name} eq 'am_paula_process' } funcs($pau);
+        push @x, "R15 (c): the one assignment of ring_overflow in am_paula_process is not `= 1u`" if $pp && ($pp->{body} =~ /(?:->|\.)\s*ring_overflow\s*=(?!=)\s*([^;]*);/ ? r15_norm($1) ne '1u' : 1);
+    }
+
+    # ---- (d) the flag is read after the TAP in enter_one_cck
+    {
+        my ($ec) = grep { $_->{name} eq 'enter_one_cck' } funcs($bus);
+        if (!$ec) { push @x, "R15 (d): enter_one_cck does not exist in am_bus.c"; }
+        else {
+            my ($ap) = ($ec->{body} =~ /\bam_pa_record_append\s*\(/g ? $-[0] : undef);
+            my ($fl) = ($ec->{body} =~ /\bring_overflow\b/g ? $-[0] : undef);
+            push @x, "R15 (d): in enter_one_cck the flag is not read after am_pa_record_append(" unless defined $ap && defined $fl && $ap < $fl;
+        }
+    }
+
+    # ---- (e) the record's members Paula's unit reads, by function and count
+    {
+        my %want = (
+            'am_paula_process:serial' => 4, 'am_paula_process:pa_n' => 3, 'am_paula_process:pa' => 1, 'am_paula_process:closed' => 1,
+            'am_paula_process:frame' => 1, 'am_paula_process:vpos' => 1,
+            'am_pa_record_append:closed' => 1, 'am_pa_record_append:pa' => 1, 'am_pa_record_append:pa_n' => 3,
+            'am_pa_record_close:pa' => 1, 'am_pa_record_close:pa_digest' => 1, 'am_pa_record_close:pa_n' => 3,
+        );
+        my %got;
+        for my $s (funcs($pau)) {
+            for my $m ($s->{body} =~ /\brec\s*(?:->|\.)\s*(\w+)/g) { $got{"$s->{name}:$m"}++; }
+        }
+        push @x, r15_cmp("R15 (e): a member of the record named through rec in am_paula.c", \%got, \%want);
+    }
+
+    # ---- (f) the record's Paula list, named outside the unit
+    {
+        my %want = (
+            'pa_n@src/machine/am_denise.c:am_den_record_open' => 1, 'pa_digest@src/machine/am_denise.c:am_den_record_open' => 1,
+            "pa_digest\@$B:bus_den_closed_push" => 1, "pa_n\@$B:bus_pa_through" => 1, "pa_n\@$M:machine_paula_idle" => 1,
+        );
+        my %got;
+        for my $f (@files) {
+            for my $s (@{$f->{st}}) {
+                my $k = $s->{kind} eq 'func' ? $s->{name} : '(file scope)';
+                for my $m ($s->{text} =~ /(?:->|\.)\s*(pa|pa_n|pa_digest)\b/g) { $got{"$m\@$f->{rel}:$k"}++; }
+            }
+        }
+        push @x, r15_cmp("R15 (f): the record's Paula list (pa, pa_n, pa_digest) named outside the unit", \%got, \%want);
+    }
+
+    # ---- (g) the type
+    for my $f ($bus, $mach) {
+        my $all = () = $f->{code} =~ /\bam_paula_t\b/g;
+        my $ptr = () = $f->{code} =~ /\bam_paula_t\s*\*\s*\w+/g;
+        my $want = $f->{rel} eq $B ? 1 : 0;
+        push @x, "R15 (g): $f->{rel} names am_paula_t $all time(s), $ptr as a pointer declaration (want $want, the pointer of bus_pa_through)" unless $all == $want && $ptr == $want;
+    }
+    if ($bpt && ($bpt->{body} =~ /\bam_paula_t\b/g ? 0 : 1)) { push @x, "R15 (g): bus_pa_through does not name am_paula_t"; }
+
+    # ---- (h) the status of am_paula_process
+    if (!$bpt) { push @x, "R15 (h): bus_pa_through does not exist in am_bus.c"; }
+    else {
+        my $b = $bpt->{body};
+        my ($pname) = $b =~ /\bam_paula_t\s*\*\s*(\w+)/;   # the local Paula pointer, whatever it is called (a rename is legitimate)
+        $pname = 'p' unless defined $pname;
+        my $nst = () = $b =~ /\bst\b/g;
+        my $ndecl = () = $b =~ /\bam_status_t\s+st\s*;/g;
+        my $nasg = () = $b =~ /\bst\s*=\s*am_paula_process\s*\(/g;
+        my $ncall = () = $b =~ /\bam_paula_process\s*\(/g;
+        my ($nif, $ngood) = (0, 0);
+        while ($b =~ /\bif\s*\(/g) {
+            my $cstart = $+[0] - 1;
+            my $c = balanced($b, $cstart);
+            next unless defined $c;
+            next unless r15_norm($c) eq "st != AM_OK || $pname->cursor.serial == s";
+            $nif++;
+            my $after = $cstart + length($c) + 2;
+            $after++ while $after < length($b) && substr($b, $after, 1) =~ /\s/;
+            my $e = index($b, ';', $after);
+            $ngood++ if $e >= 0 && r15_norm(substr($b, $after, $e - $after + 1)) eq 'return;';
+        }
+        push @x, "R15 (h): in bus_pa_through st occurs $nst time(s) (want 3: the declaration, the assignment from am_paula_process, the one condition), declared $ndecl, assigned from the call $nasg, the call occurs $ncall time(s)" unless $nst == 3 && $ndecl == 1 && $nasg == 1 && $ncall == 1;
+        push @x, "R15 (h): bus_pa_through has $nif if(s) whose condition is `st != AM_OK || $pname->cursor.serial == s`, $ngood of them with the bare statement `return;` (want exactly 1 of each)" unless $nif == 1 && $ngood == 1;
+    }
+    return @x;
+}
 # E-PROF's structural expiry (R5, with the exception): the instrument exists only in the research build
 sub eprof_expiry {   # loaded am_denise.c's text with preprocessor lines (undef when unreadable) -> messages
     my ($dentxt) = @_;
@@ -1234,8 +1503,15 @@ sub eprof_expiry {   # loaded am_denise.c's text with preprocessor lines (undef 
         for my $s (@fns) { push @r7, map { "$s->{name}: $_" } r7_bad($s->{body}); }
         push @x, "R7: function-local state: " . join("; ", @r7) if @r7;
         push @x, r12($f);
+        # R15 (R0527, ADR-0067 A1.D5): Paula's back-edges - the bus's and the machine's reads of her words, pinned by function and count
+        {
+            my ($bus, $mach, $den) = (load("src/machine/am_bus.c"), load("src/machine/am_machine.c"), load($DEN));
+            my @unread = map { $_->{rel} } grep { $_->{empty} } ($bus, $mach, $den);
+            if (@unread) { push @x, "cannot read " . join(", ", @unread) . " (R15 reads them): refusing to pass on missing text"; }
+            else { push @x, r15($f, $bus, $mach, $den); }
+        }
         if (!@x) {
-            emit('PASS', $n, "am_paula.c (prior art, R0526): names no identifier of another process but its own am_paula_* and the one allowance am_chipset_audio_output_t, the published output-stage record (R1); receivers within [p rec e a b s out] (R2); the file-scope objects are const tables only (R3); no bare global (R6), no function-local mutable state (R7); the record is const to Paula's pass and to every other function that takes it, except the three writers named - am_pa_record_append, am_pa_record_close and the TEST-ONLY am_paula_test_append (R12)");
+            emit('PASS', $n, "am_paula.c (prior art, R0526): names no identifier of another process but its own am_paula_* and the one allowance am_chipset_audio_output_t, the published output-stage record (R1); receivers within [p rec e a b s out] (R2); the file-scope objects are const tables only (R3); no bare global (R6), no function-local mutable state (R7); the record is const to Paula's pass and to every other function that takes it, except the three writers named - am_pa_record_append, am_pa_record_close and the TEST-ONLY am_paula_test_append (R12); the bus process and the machine read Paula's words at the fifteen listed sites and nowhere else (R0527, R15 (a)-(b)); each read of the flag fails the step or stops a loop and does nothing else (R15 (c)), after the TAP (R15 (d)); her unit reads six members of a const record (R15 (e)); the record's Paula list is named outside it at four places (R15 (f)); the type is never copied (R15 (g)); the status of am_paula_process is read once, by a bare stop (R15 (h))");
         } else {
             emit('FAIL', $n, join("; ", @x));
         }

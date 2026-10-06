@@ -39,7 +39,11 @@ MUST[ML7]="level"
 make_tree() {   # <dest> <source: work|head>
     rm -rf "$1"; mkdir -p "$1"
     if [ "$2" = head ]; then
-        ( cd "$REPO" && git archive HEAD src include reference ) | tar -x -C "$1"
+        # RETARGETED at R0527's Gate 4 (2026-10-06): "head" means the sources BEFORE
+        # R0530, which `HEAD` stopped being once R0530 was committed (3ebcf283).
+        # 0e7d972f is R0530's ratification commit, whose src/include/reference are
+        # the pre-R0530 ones. Override with R0530_BASE. No assertion changes.
+        ( cd "$REPO" && git archive "${R0530_BASE:-0e7d972f}" src include reference ) | tar -x -C "$1"
     else
         cp -r "$REPO/src" "$REPO/include" "$REPO/reference" "$1/"
     fi
