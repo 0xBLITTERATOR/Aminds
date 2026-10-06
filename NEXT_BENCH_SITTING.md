@@ -1,31 +1,77 @@
-# Cosa serve da Francesco — 2026-10-06
+# Cosa serve da Francesco — 2026-10-07
 
-Una seduta breve quando vuoi: la 00000000 qui sotto (R0530). Le altre sono
-storia, più la seduta facoltativa R-DN6.
+Una seduta quando vuoi: la 00000000 qui sotto (R0530 + R0528, circa 25
+minuti). Le altre sono storia, più la seduta facoltativa R-DN6.
 
-## 00000000. Prossima seduta (quando vuoi): R0530 — Workbench, scrivi e riavvia — 2026-10-06
+## 00000000. Seduta R0530 + R0528 (quando vuoi, circa 25 minuti) — 2026-10-07
 
-Conferma sulla scheda che il blocco di Workbench dopo una scrittura e un
-riavvio è sparito (R-WB1, corretto da R0530). Circa 8 minuti, un kernel.
+Due cose in una seduta: **(1)** la conferma che il blocco di Workbench dopo
+"scrivi e riavvia" è sparito (R0530); **(2)** la nuova presentazione di R0528
+(video e audio escono dal registro a fine passo): non deve cambiare nulla di
+quello che vedi e senti.
 
-- **Collegamenti, alimentazione e masse: come sempre** (Pico GP0 pin 1 → Pi
-  GPIO15 pin 10; masse comuni Pico pin 3, Pi pin 6, adattatore; RX
-  dell'adattatore sul Pi GPIO14 pin 8; il Pi dal suo alimentatore, il Pico dal
-  Pi; tastiera sul Pico prima di accendere).
-- **Scheda SD:** in `/aminds/disks/` copia `~/Amiga_Floppy/Wb13_1.adf` come
-  `wbtest.adf` (sovrascrivi). Gli altri dischi possono restare dove sono.
-- **Kernel:** `/home/francesco/projects/Aminds/build-r0530-bench-rpi4/kernel8.img`
-  (889 124 byte, sha256 `9467c787014fd9ab…`) come `kernel8.img`; all'avvio
-  `r0530-bench … disk=wbtest.adf`.
-- **Cattura** in `logs/r0530_B.log`, aperta prima di accendere e per tutta la
-  prova (anche durante lo spegnimento).
+**Collegamenti, alimentazione e masse: come sempre** — Pico GP0 (pin 1) → Pi
+GPIO15 (pin 10); masse comuni Pico pin 3, Pi pin 6 e massa dell'adattatore
+(senza masse comuni la tastiera non ha riferimento e la console mostra
+spazzatura); filo RX dell'adattatore sul Pi GPIO14 (pin 8); il Pi dal suo
+alimentatore, il Pico dal Pi; **tastiera sul Pico prima di accendere**.
 
-1. Accendi, apri una Shell, `makedir df0:A` e `makedir df0:B` (aspetta ogni
-   volta la luce del drive spenta e altri 10 secondi). Se vuoi, apri e chiudi
-   anche qualche cassetto con il mouse, come a settembre.
-2. **Spegni e riaccendi.** Workbench deve avviarsi fino in fondo. Apri la
-   Shell: `dir df0:` → **A e B**.
-3. Chiudi la cattura e dimmi se si è avviato.
+**Prima, sulla scheda SD dal PC** — in `/aminds/disks/` devono restare **solo
+due dischi, tutti e due copie**:
+1. Sposta tutti gli altri `.adf` nella cartella `parcheggio` (le cartelle
+   vengono ignorate: nessun tuo disco può essere toccato).
+2. Copia `~/Amiga_Floppy/Wb13_1.adf` come `wbtest.adf` (sovrascrivi).
+3. Lascia (o copia da `~/Amiga_Floppy/`) `State of the Art (Spaceballs).adf`
+   con esattamente questo nome.
+
+| | kernel da copiare come `kernel8.img` | byte | sha256 | banner |
+|---|---|---|---|---|
+| **Parte 1** | `/home/francesco/projects/Aminds/build-r0530-bench-rpi4/kernel8.img` | 889 124 | `9467c787014fd9ab…` | `r0530-bench … disk=wbtest.adf` |
+| **Parte 2** | `/home/francesco/projects/Aminds/build-r0528-bench-rpi4/kernel8.img` | 891 420 | `e67a2ebcb9220751…` | `r0528-bench … disk=State of the Art (Spaceballs).adf` |
+
+Cattura (aperta **prima** di accendere e fino alla fine della parte, anche
+durante gli spegnimenti; cambia solo il nome):
+
+```sh
+stty -F /dev/ttyUSB0 115200 raw -echo
+cat /dev/ttyUSB0 | tee /home/francesco/projects/Aminds/logs/r0528_P1.log
+```
+
+Il **cambio disco** è Ctrl + Windows sinistro + Alt sinistro, **una pressione
+alla volta**: la console scrive `disk change requested` e circa 2 secondi dopo
+`insert at field …`. Se compare più di una riga per una pressione, o nessuna
+entro 3 secondi, fermati e dimmelo.
+
+**Parte 1 — kernel `r0530-bench`, cattura `r0528_P1.log`:**
+1. Accendi, apri una Shell, `makedir df0:A` e `makedir df0:B` (dopo ognuno
+   aspetta che la luce del drive si spenga e altri 10 secondi).
+2. **Spegni e riaccendi.** Workbench deve arrivare fino in fondo. Shell:
+   `dir df0:` → **A e B**.
+3. Il riferimento per la Parte 2: **un cambio disco** (entra State of the Art),
+   e **solo dopo** la riga `insert at field …` fai **Ctrl-Amiga-Amiga** (Ctrl +
+   Windows sinistro + Windows destro, o Menu): l'Amiga riparte da State of the
+   Art. Guarda e ascolta **90 secondi**, poi spegni e chiudi la cattura.
+
+**Tra le parti:** spegni il Pi, togli la scheda, sul PC copia il kernel della
+Parte 2 come `kernel8.img` e **sovrascrivi di nuovo `wbtest.adf`** con una
+copia fresca di `Wb13_1.adf` (la Parte 1 ci ha scritto); controlla che in
+`/aminds/disks/` ci siano ancora solo i due dischi; rimetti la scheda; apri la
+cattura `r0528_P2.log` prima di dare corrente.
+
+**Parte 2 — kernel `r0528-bench`, cattura `r0528_P2.log`:**
+1. Accendi: State of the Art parte da solo. Guarda e ascolta **90 secondi**.
+2. **Un cambio disco** (entra `wbtest.adf`) e, solo dopo `insert at field …`,
+   **Ctrl-Amiga-Amiga**: Workbench fino al desktop. Chiudi la cattura.
+
+**Cosa guardare:** tra la Parte 1 e la Parte 2, State of the Art deve essere
+**uguale**: stessi difetti di oggi e nessuno nuovo (strappi, una banda diversa
+da quella solita, buchi o crepitii nell'audio, qualcosa che salta nei passaggi
+pesanti). In alcuni punti, già oggi, la fascia alta dell'immagine può restare
+indietro di un quadro o due: è il comportamento attuale, non una novità.
+
+**Dopo:** rimetti i tuoi dischi da `parcheggio`. **Dimmi** se Workbench si è
+riavviato al passo 2 della Parte 1 e se hai notato differenze tra le due
+State of the Art. I numeri dalle catture li leggo io.
 
 ## 0000000. R0529: il cambio disco nel tempo dell'Amiga — 2026-10-05
 
