@@ -1,6 +1,6 @@
 # R0527 — Independent Components: Paula's output, the audit and its back-edges
 
-**Model in force for this step: Sonnet** (Sonnet 5.5, `claude-sonnet-5-5`; Gate Model Policy default). **Gate 0 opened and done 2026-10-06.** Research only: no `src/`, `include/`, `tools/`, `tests/`, ADR, Manifest or Roadmap edit; `reference/` and `golden/` untouched; nothing committed; logs in `logs/r0527_*`. Tree: HEAD `95ea40c8`; `src/`, `include/`, `tools/`, `tests/`, `golden/`, `reference/` are R0530's `3ebcf283`. Release number R0527 as the milestone plan gave it (R0523 rank 4). Full evidence, with every sweep and its disposition: `docs/gate0_research.md` (cited **S1–S12**); scratch experiments in `docs/gate0_scratch/` (**X1** instrumentation of the three titles, **X2** open prefix against closed records, **X3** the idle shortcut removed, **X4** Paula-blind, **X5** the reset storm, **X6** the list's tail poisoned).
+**Model in force for this step: Sonnet** (Sonnet 5.5, `claude-sonnet-5-5`; Gate Model Policy default). **Gate 0 opened and done 2026-10-06; Gate 1 done 2026-10-06** (documents only: `docs/adr_0067_a1.md`, `specs/paula_output.md`, `docs/check_citations.py`; the Gate 1 findings follow *Result*). Gate 0 was research only: no `src/`, `include/`, `tools/`, `tests/`, ADR, Manifest or Roadmap edit; `reference/` and `golden/` untouched; nothing committed; logs in `logs/r0527_*`. Tree: HEAD `95ea40c8`; `src/`, `include/`, `tools/`, `tests/`, `golden/`, `reference/` are R0530's `3ebcf283`. Release number R0527 as the milestone plan gave it (R0523 rank 4). Full evidence, with every sweep and its disposition: `docs/gate0_research.md` (cited **S1–S12**); scratch experiments in `docs/gate0_scratch/` (**X1** instrumentation of the three titles, **X2** open prefix against closed records, **X3** the idle shortcut removed, **X4** Paula-blind, **X5** the reset storm, **X6** the list's tail poisoned).
 
 ## Result
 
@@ -15,11 +15,15 @@
 9. **R-IC-ORACLE, Paula's part, decided here (his to reverse):** her samples are **not** folded into the barrier hash — they are already compared at ε = 0 per field; a digest moves every barrier hash (a baseline move, §36.2) (S8).
 10. **No board image is rebuilt, no sitting is owed (S10).** The board code is byte-identical to R0530's; the Oracle on the host is Gate 4.
 
+## Gate 1 findings (2026-10-06): corrections to the Result above, which stays as written
+
+Full text in A1 (`docs/adr_0067_a1.md`, *Corrections to Gate 0*). In short: (1) **Result 6, "no Amiga bound exists" for resets, is not established**: node0179's qualifier "Valid for all keyboards except the Amiga 500" is the sentence that follows "Hard Reset happens after Reset Warning" and reads two ways; A1 carries both and rests on neither (R-PA3's trigger and failure mode do not depend on it); (2) the list of drivers that call `am_machine_reset` omitted three research tools (single setup calls); the claim stands, the sweep is complete (14 sites); (3) Gate 0's X6 control log `logs/r0527_x6_control.log` is **empty**: T-TAIL re-obtains the control; (4) C-0067-CORES's text names the ring's depth, not the flag reads: A1 adds them; (5) the four classes of Result 4 are **five** with the wiring read, and R-IC-OBS-X (i) is re-read for Paula (A1.D6); (6) added: **T-FLAG** and **T-RPA3**, because of the six flag reads only the closing-clock one is known to have an executed assertion in the frozen suite (R0519's group (d), `test_paula_output.c:462-484`), and that a frozen test fails when a read at the other five is deleted is not established, which T-FLAG makes so; (7) the "sixth caller" phrase below is corrected.
+
 ## What this release will do
 
-1. **Amendment A1 to ADR-0067** (Gate 1), annotated in ADR-0067's Context (fact 2), D3 (b), D4 (R-PA3) and Residuals, with the read set, its four classes (S2.1), the form, A-0067-AUDIT's disposition and the cores' carry (C-0067-CORES, R-PA6). Every citation of it checked against the tree by script.
-2. **R15** in `tests/check_component_observation.sh` row (8), with a mutation runner in this release's `tests/host/` (a sixth caller of `am_paula_process`, a reader of `cursor.entry` outside the list, a `rec->` member beyond the six, a new `ring_overflow` site: each must fail).
-3. **This release's own `tests/host/`:** T-OPEN-EQ (X2), T-IDLE (X3), T-BLIND (X4) with its control, T-TAIL (X6) as scripts building scratch trees with `releases/R0526_Denise_Record/tests/host/build_tree.sh` (included, not copied), each against the baseline. Nothing is appended to another release's file.
+1. **Amendment A1 to ADR-0067** (Gate 1), annotated in ADR-0067's Context (fact 2), D3 (b), D4 (R-PA3) and Residuals, with the read set, its five classes (A–E: S2.1's four, and the wiring read of `initialized`, new at Gate 1), the form, A-0067-AUDIT's disposition and the cores' carry (C-0067-CORES, R-PA6). Every citation of it checked against the tree by `docs/check_citations.py`, which also recomputes the read set.
+2. **R15** in `tests/check_component_observation.sh` row (8), with a mutation runner in this release's `tests/host/` (30 mutants, spec §4: a second caller of `am_paula_process`, a fifth caller of `am_bus_paula_sync`, a reader of `cursor.entry` outside the list, a `rec->` member beyond the six, a new `ring_overflow` site, a flag read that no longer fails the step: each must fail on its letter of R15). *(Gate 1 correction: this line said "a sixth caller of `am_paula_process`"; the tree has one caller of it, and the mutants name the counts it has.)*
+3. **This release's own `tests/host/`:** T-OPEN-EQ (X2), T-IDLE (X3), T-BLIND (X4) with its control, T-TAIL (X6) as scripts building scratch trees with `releases/R0526_Denise_Record/tests/host/build_tree.sh` (included, not copied), each against the baseline — and, added at Gate 1, **T-FLAG** (an executed assertion for each of the six flag reads) and **T-RPA3** (R-PA3's permanent failure and its recovery), two short tests in `verify`. Nothing is appended to another release's file.
 4. **The register** (below) and the milestone state file, at the freeze.
 
 **Not in this release (Smallest Correct Change):** any change in `src/`; the reduction of the six flag reads; the cores' schedule, depth and barrier-defined reads (C-0067-CORES, R-PA6, *Components on Cores*); the channels' exposure to the Oracle (O-AUDIO-DMA); an output digest in the hash; a recovery path for a terminal capacity failure (R-DN-FLAG, the milestone's).
@@ -31,6 +35,7 @@
 | **Oracle** | R0517's `acceptance.sh`: frames and progress at ε = 0, audio hash and sample count per F line equal to golden, two runs identical at every barrier, on the three titles | Gate 4 |
 | **Build-to-build identity** | `git diff --stat 3ebcf283 HEAD -- src include tools` empty, and the committed tree's exporter `--rows`/`--barriers` `cmp`-equal to `build-r0530/refexport_new` | Gate 4 |
 | **T-OPEN-EQ / T-IDLE / T-BLIND / T-TAIL** | S5: stamped stream, host against deferred, common prefixes; the idle shortcut off; the stage removed (control: the audio hash differs on *State of the Art* and *Capricorn One*; *Workbench 1.3*'s golden audio is silent, so it carries no control); the list's unwritten tail poisoned (control: poisoning the list's head ends the run) | Gate 3 |
+| **T-FLAG / T-RPA3** (Gate 1) | the six flag reads, one executed assertion each (white-box flag; mid-line step; deferred schedule with a ring of two); R-PA3: 63 and 64 resets run, the 65th is `AM_ERROR_CAPACITY`, permanent until re-attach, the step still `AM_OK` — pins of HEAD's behaviour, short, in `verify` | Gate 3 |
 | **Structure** | row (8)'s R15 and its mutants; R0524's Q1–Q17 and R0526's J01–J40 runners rerun; `verify` 0 `[FAIL]` | Gate 3–4 |
 | **Cost** | host: none (no `src/` change); the check runs in 0.39 s today | Gate 4 |
 | **Board** | no image rebuilt (the board code is byte-identical to `build-r0530-rpi4`, `build-r0530-bench-rpi4`); no sitting | — |
@@ -56,7 +61,7 @@
 | gate | state |
 |---|---|
 | 0 | **DONE 2026-10-06** — the findings above; `docs/gate0_research.md` (S1–S12), `docs/gate0_scratch/` (X1–X6), logs `logs/r0527_*` |
-| 1 | Amendment A1 to ADR-0067 and R15's specification, PROPOSED, with the citation check |
+| 1 | **DONE 2026-10-06** — Amendment A1 to ADR-0067 (`docs/adr_0067_a1.md`, PROPOSED; ratification Francesco's: Decision A) and R15's specification with its 30 mutants, six tests and the Gate 4 acceptance (`specs/paula_output.md`); the citation check `docs/check_citations.py` exits 0 (61 quotations, 176 citations, the sweeps recomputed); no image change expected, no sitting (spec §8); Gate 2 next |
 | 2 | independent **blind** Gate 2 (Sonnet by override), then Francesco's ratification of the form (Question A) |
 | 3 | R15 and its runner, the four differentials as tests |
 | 4 | the Oracle at ε = 0 on the three titles, `verify`, the identity of `src/` |
@@ -69,12 +74,14 @@
 | **A-0067-AUDIT** | DECIDED (Francesco, 2026-10-06); recorded with its evidence (L1 row (8), L2 the ratified reading + X2–X4/X6, R15); **closes at the freeze**; residual: C-0067-CORES |
 | **A-0067-BACKEDGE** (Paula) | closes at the freeze **by ratification of the form** (Question A), not by an audit pass; the cores' proof is *Components on Cores*' (as Denise's) |
 | **R-IC-OBS-X** (c), Paula | restated, closed within R15's pins; (a), (d)–(i) untouched; (b) closed for Paula's unit (R12, S1.2) |
-| **R-PA3** | restated (S6): chosen bound, formula 2 × 64, no Amiga bound (node0179 excludes the A500), failure terminal for the line until re-attach (run); stays **OPEN**, trigger: a driver taking more than one machine reset between two completed lines |
+| **R-PA3** | restated (S6, A1.D4): chosen bound, formula 2 × 64, **no Amiga bound claimed either way** (node0179's qualifier is read two ways; Gate 1 corrects S6), failure terminal for the line until re-attach (run; T-RPA3 pins it); stays **OPEN**, trigger: a driver or harness taking more than one machine reset between two completed lines |
 | **R-PA1** | owner **→ *Components on Cores*** at the freeze (S8); trigger: C-0067-CORES's second option; consumer check done: none in `src/`/`tools/` |
 | **O-AUDIO-DMA** | restated (S7): two-part trigger (Reference half available, new machine's not); stays **OPEN** (Question B) |
 | **R-IC-ORACLE**, Paula | decided: not folded; trigger: a board/host audio divergence from a sitting |
 | **R-PA6** (new) | the bus's synchronous protocol reads (loop control, idle shortcut): owner *Components on Cores*, trigger C-0067-CORES's Gate 0 |
-| **E-IC-CITE** | adds: `0067:533-535` → `0067:537-539` (state file R-PA1, ADR-0069 `:564`); R0523 F5's lines and `am_paula.h`'s path (S9); the ADRs stay as ratified |
+| **E-IC-CITE** | adds: `0067:533-535` → `0067:537-539` (state file R-PA1, ADR-0069 `:564`); R0523 F5's lines and `am_paula.h`'s path (S9); ADR-0066 A1's "Paula's three edges" (four words, fifteen sites); the ADRs stay as ratified |
+| **R-X2-TAIL** (new, Gate 1) | T-OPEN-EQ compares a 94.7–96.2 % prefix; the deferred run's totals exceeding the host's was not examined; owner R0527 then *Components on Cores*; trigger: C-0067-CORES's second option, or a divergence in the prefix at Gate 3 |
+| **R-X6-CTRL** (new, Gate 1) | Gate 0's X6 control log is empty; owner R0527; trigger and closure: Gate 3's run of T-TAIL (a non-empty control log, or X6 is withdrawn and the release returns to Gate 1) |
 | the rest | untouched |
 
 ## Questions (genuinely Francesco's; neither blocks Gate 1's drafting)
