@@ -1,0 +1,14 @@
+X13 - R0528 revision 2 (spec section 4): tests/check_input_integration.sh run UNAMENDED against scratch copies of src/hal/rpi4/main.c carrying each form's edit (scratch tree outside the repository; the script finds main.c from its own path).
+Edit of Form H: main.c line 2486 'gov_field_paced(ctx);' in ks_field replaced by 'gov_field_at(g_pres_log.field_lace, g_pres_log.field_lof, g_machine.timing.cck);'
+Edit of Form C: that line deleted, and a one-line ks_on_frame calling gov_field_at(...) inserted before ks_field.
+(gov_field_at, g_pres_log are not defined in the copies: the script reads text, it does not compile.)
+
+== Form H ==
+  [FAIL] ks_field's order is wrong or incomplete (gov='' poll='6' port boundary='8') - the governor arms an instrument and measures a deadline (ADR-0056 A3.5); input work must not sit inside it
+  [PASS] exactly one run call passes ks_field (the Kickstart stage)
+  [PASS] the other three run calls still pass gov_field_paced untouched
+== Form C ==
+  [FAIL] ks_field's order is wrong or incomplete (gov='' poll='5' port boundary='7') - the governor arms an instrument and measures a deadline (ADR-0056 A3.5); input work must not sit inside it
+  [PASS] exactly one run call passes ks_field (the Kickstart stage)
+  [PASS] the other three run calls still pass gov_field_paced untouched
+Reading: clause (2) fails in both because its pattern 'gov_field_paced(ctx)' is gone from ks_field (the spec amends it per form); clause (3) PASSES in both, N_SELF being 0 (the three stage passes remain).

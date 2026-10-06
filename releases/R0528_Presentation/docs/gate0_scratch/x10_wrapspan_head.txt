@@ -1,0 +1,8 @@
+X10 - R0528 revision 2 (Gate 2 attempt 1, B1): the wrap-spanning census on HEAD's in-clock machine, three titles at full length.
+Method: x10_wrapspan.c is the Gate 2 reviewer's program (docs/gate2_attempt1_measurements/wrapspan.c), byte-identical, compiled and RUN again by this revision against the tree whose src/include/tools equal HEAD's
+(scratch copy /home/francesco/scratch_r0528/base, diff -r against HEAD's src, include, tools empty; libaminds_machine.a rebuilt, 'make aminds_machine' up to date). For each step that crosses a field wrap it counts the window rows (vpos 44..299, units != 0) the in-clock
+sink receives AFTER on_frame and before the step ends, the steps that cross two wraps, and whether lace/lof at on_frame equal lace/lof at the step's end. Kickstart 1.3 ROM; the three acceptance ADFs; 12,800 / 12,000 / 6,000 fields.
+Log: logs/r0528_rev2_x10_x11_run.log. The same counts are obtained independently inside x11_pict_forms.c's MODE_H (its own counter in an on_line wrapper): see x11_pict_forms.txt.
+state_of_the_art: frames=12800 steps=77488736 wrap_steps=12800 two_wrap_steps=0 steps_with_window_rows_after_wrap=1074 rows=37928 max_rows_in_one_step=128 parity_at_wrap_vs_step_end_mismatch=0
+capricorn_one: frames=12000 steps=94570418 wrap_steps=12000 two_wrap_steps=0 steps_with_window_rows_after_wrap=0 rows=0 max_rows_in_one_step=0 parity_at_wrap_vs_step_end_mismatch=0
+workbench_13: frames=6000 steps=358973771 wrap_steps=6000 two_wrap_steps=0 steps_with_window_rows_after_wrap=0 rows=0 max_rows_in_one_step=0 parity_at_wrap_vs_step_end_mismatch=0

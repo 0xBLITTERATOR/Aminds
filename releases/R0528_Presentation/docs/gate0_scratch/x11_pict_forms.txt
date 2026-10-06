@@ -1,0 +1,54 @@
+X11/X12 - R0528 revision 2 (Gate 2 attempt 1, B1, C2): the board's picture, hosted, flip by flip, for three wirings of the field work; and the clock carried in the log.
+Method: x11_pict_forms.c (one source, builds by -D mode) uses the REAL fb_on_line and am_fb_rpi4_set_field over a host framebuffer (src/hal/rpi4/am_fb_rpi4.c, as Gate 0's pict.c and R0488's test do) and spells main.c's gov_present_gated rule literally
+(present_gated is pict.c's, unchanged). One hash per presented half (chained, FNV-1a over the half's 64-bit words, as pict.c), and per flip the 512 row hashes (x11_compare.py compares two runs row by row).
+  H   HEAD: library of the HEAD tree (scratch base), sink in the clock; field work at the boundary after the step whose FIELD fired, lace/lof from timing (main.c:1252-1253). Also counts the flips whose step delivered window rows after the wrap.
+  D8  ADR-0072 D8 as drafted (Form C): library of the Gate 0 prototype (scratch proto, p1_prototype.patch); the log drained after every step; the field work runs INSIDE on_frame, in log order, with the marker's parity.
+  A   the reviewer's alternative (X4's form): the log drained after every step; the field work once per step, after the drain, when the drain consumed a marker, with the LAST marker's parity.
+  AF  the board's realisation of the alternative (Form H): the field work where it runs today (the HAL's FIELD hook), once per FIELD, with the parity of the last marker the log delivered.
+  D8C / HC  D8 and H with the clock check (-DCLOCKCHECK): HC chains m.timing.cck at each FIELD boundary (what gov_field_paced reads, main.c:1317); D8C chains the log's clock word (x12_clock_in_log.patch: one uint64_t, written by am_bus_present from bus->timing->cck before any callback)
+       and counts the on_frame calls where the log's clock differs from m.timing.cck (the drain follows the step, so that is the value HEAD reads).
+Logs: logs/r0528_rev2_x10_x11_run.log, logs/r0528_rev2_x11b_run.log. Build: gcc -O2 -std=gnu11 -Wall -DMODE_x ... (the commands are in the scratch tree, the sources here).
+
+== chains (per title: fields, flips, chain) ==
+state_of_the_art H: fields=12800 flips=12800 chain=4be2baf2c4716c47 mixed_flips=1074 mixed_rows=37928 mixed_rows_max=128
+state_of_the_art D8: fields=12800 flips=12800 chain=6eae654487e52c53
+state_of_the_art A: fields=12800 flips=12800 chain=4be2baf2c4716c47
+state_of_the_art AF: fields=12800 flips=12800 chain=4be2baf2c4716c47
+capricorn_one H: fields=12000 flips=11265 chain=864df0cdceb7dd1d mixed_flips=0 mixed_rows=0 mixed_rows_max=0
+capricorn_one D8: fields=12000 flips=11265 chain=864df0cdceb7dd1d
+capricorn_one A: fields=12000 flips=11265 chain=864df0cdceb7dd1d
+capricorn_one AF: fields=12000 flips=11265 chain=864df0cdceb7dd1d
+workbench_13 H: fields=6000 flips=6000 chain=94c8e9d2640d11e7 mixed_flips=0 mixed_rows=0 mixed_rows_max=0
+workbench_13 D8: fields=6000 flips=6000 chain=94c8e9d2640d11e7
+workbench_13 A: fields=6000 flips=6000 chain=94c8e9d2640d11e7
+workbench_13 AF: fields=6000 flips=6000 chain=94c8e9d2640d11e7
+
+== H's own census of steps that deliver window rows after the wrap (independent of x10) ==
+state_of_the_art H: mixed_flips=1074 mixed_rows=37928 mixed_rows_max=128
+capricorn_one H: mixed_flips=0 mixed_rows=0 mixed_rows_max=0
+workbench_13 H: mixed_flips=0 mixed_rows=0 mixed_rows_max=0
+
+== per-flip, per-row comparison against H (x11_compare.py) ==
+state_of_the_art H-vs-D8: flips A=12800 B=12800 compared=12800 differing_flips=1029 first_differing_flip=250 differing_rows_total=72104 differing_rows_max_in_one_flip=256 mean_rows_per_differing_flip=70.1 row_index_range=0..255 consecutive_differing_pairs=27
+state_of_the_art H-vs-A: flips A=12800 B=12800 compared=12800 differing_flips=0 first_differing_flip=None differing_rows_total=0 differing_rows_max_in_one_flip=0 mean_rows_per_differing_flip=0.0 row_index_range=-..- consecutive_differing_pairs=0
+capricorn_one H-vs-D8: flips A=11265 B=11265 compared=11265 differing_flips=0 first_differing_flip=None differing_rows_total=0 differing_rows_max_in_one_flip=0 mean_rows_per_differing_flip=0.0 row_index_range=-..- consecutive_differing_pairs=0
+capricorn_one H-vs-A: flips A=11265 B=11265 compared=11265 differing_flips=0 first_differing_flip=None differing_rows_total=0 differing_rows_max_in_one_flip=0 mean_rows_per_differing_flip=0.0 row_index_range=-..- consecutive_differing_pairs=0
+workbench_13 H-vs-D8: flips A=6000 B=6000 compared=6000 differing_flips=0 first_differing_flip=None differing_rows_total=0 differing_rows_max_in_one_flip=0 mean_rows_per_differing_flip=0.0 row_index_range=-..- consecutive_differing_pairs=0
+workbench_13 H-vs-A: flips A=6000 B=6000 compared=6000 differing_flips=0 first_differing_flip=None differing_rows_total=0 differing_rows_max_in_one_flip=0 mean_rows_per_differing_flip=0.0 row_index_range=-..- consecutive_differing_pairs=0
+state_of_the_art H-vs-D8C: flips A=12800 B=12800 compared=12800 differing_flips=1029 first_differing_flip=250 differing_rows_total=72104 differing_rows_max_in_one_flip=256 mean_rows_per_differing_flip=70.1 row_index_range=0..255 consecutive_differing_pairs=27
+state_of_the_art H-vs-AF: flips A=12800 B=12800 compared=12800 differing_flips=0 first_differing_flip=None differing_rows_total=0 differing_rows_max_in_one_flip=0 mean_rows_per_differing_flip=0.0 row_index_range=-..- consecutive_differing_pairs=0
+capricorn_one H-vs-AF: flips A=11265 B=11265 compared=11265 differing_flips=0 first_differing_flip=None differing_rows_total=0 differing_rows_max_in_one_flip=0 mean_rows_per_differing_flip=0.0 row_index_range=-..- consecutive_differing_pairs=0
+workbench_13 H-vs-AF: flips A=6000 B=6000 compared=6000 differing_flips=0 first_differing_flip=None differing_rows_total=0 differing_rows_max_in_one_flip=0 mean_rows_per_differing_flip=0.0 row_index_range=-..- consecutive_differing_pairs=0
+
+== X12: the clock carried in the log ==
+state_of_the_art HC: clocks=12800 clockchain=6ac446f388c7d3e6 clock_mismatch_in_on_frame=0
+state_of_the_art D8C: clocks=12800 clockchain=6ac446f388c7d3e6 clock_mismatch_in_on_frame=0  chain: fields=12800 flips=12800 chain=6eae654487e52c53
+capricorn_one HC: clocks=12000 clockchain=64e031eaf9228b0c clock_mismatch_in_on_frame=0
+capricorn_one D8C: clocks=12000 clockchain=64e031eaf9228b0c clock_mismatch_in_on_frame=0  chain: fields=12000 flips=11265 chain=864df0cdceb7dd1d
+workbench_13 HC: clocks=6000 clockchain=61f459bd632c0171 clock_mismatch_in_on_frame=0
+workbench_13 D8C: clocks=6000 clockchain=61f459bd632c0171 clock_mismatch_in_on_frame=0  chain: fields=6000 flips=6000 chain=94c8e9d2640d11e7
+
+== which kind of difference (x11_classify.py): of the flips where HEAD (H) differs from Form C (D8), 'stale' = every differing row equals the same row two flips earlier (the buffer presented next, which missed the top rows the previous flip received); the others carry the new field's rows over the old ==
+state_of_the_art H-vs-D8: differing_flips=1029 all_differing_rows_stale_two_flips_earlier=1011 new_field_rows_over_old=18
+capricorn_one H-vs-D8: differing_flips=0 all_differing_rows_stale_two_flips_earlier=0 new_field_rows_over_old=0
+workbench_13 H-vs-D8: differing_flips=0 all_differing_rows_stale_two_flips_earlier=0 new_field_rows_over_old=0

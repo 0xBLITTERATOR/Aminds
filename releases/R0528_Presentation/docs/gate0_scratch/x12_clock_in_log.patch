@@ -1,0 +1,19 @@
+--- proto/include/aminds/am_present.h	2026-10-06 19:00:09.474064887 +0200
++++ proto_clock/include/aminds/am_present.h	2026-10-06 20:19:18.011797697 +0200
+@@ -26,5 +26,6 @@
+     uint64_t rows_pushed, samples_pushed, rows_over1, inline_drains;
+     uint8_t  overflow, draining, rewind;
+     uint8_t  last_frame_lace, last_frame_lof;   /* the marker's parity: the flops after the wrap tick */
++    uint64_t clock;                             /* R0528 rev 2 (C2): the bus's colour clock as the drain starts, written by the drain only */
+ } am_present_log_t;
+ #endif
+--- proto/src/machine/am_bus.c	2026-10-06 19:00:37.566071229 +0200
++++ proto_clock/src/machine/am_bus.c	2026-10-06 20:19:18.011797697 +0200
+@@ -1440,6 +1440,7 @@
+     am_present_log_t *p = bus->pres;
+     if (p == NULL || p->draining) return;
+     p->draining = 1u;
++    p->clock = bus->timing->cck;   /* C2: the drain publishes the clock, once, before any callback */
+     while (p->smp_r != p->smp_w) {
+         am_pres_sample_t s = p->smp[p->smp_r & (AM_PRES_SAMPLES - 1u)];
+         p->smp_r++;

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""R0528 Gate 1 - the citation, sweep and computation check for docs/adr_0072_draft.md and specs/presentation.md.
+"""R0528 Gate 1 (revision 2, 2026-10-06, after blind Gate 2 attempt 1) - the citation, sweep and computation check for docs/adr_0072_draft.md and specs/presentation.md.
 
 Manifest 6.4 (No Fabricated Knowledge) makes a citation to a document that does not carry the claim a blocking
 defect (Francesco, 2026-09-06); R0526's and R0527's blind Gate 2 attempts failed on exactly that. This script makes
@@ -20,7 +20,9 @@ the mechanical classes findable by anyone, repeatedly (R0527's pattern, extended
   5. COMPUTATION figures the documents state are recomputed: the header block of specs/presentation.md section 1.1 is
                  compiled and its sizes compared; sizeof(am_machine_t) before and after the four members are added to
                  a scratch copy of the four headers; the instruments' table of section 3.1; the evidence records
-                 (X1 log, X3 timings, X9, X2, X4, X6, the ctest logs) carry the numbers the ADR cites; the R14 header text.
+                 (X1 log, X3 timings, X9, X2, X4, X6, the ctest logs; revision 2: X10 the wrap-spanning census, X11 the three wirings'
+                 picture chains and their row-by-row comparison, X12 the clock carried in the log) carry the numbers the ADR cites;
+                 the R14 header text.
 
 Usage:  python3 releases/R0528_Presentation/docs/check_citations.py        (from the repository root)
 Exit 0 iff every check passes. The working-tree files of other releases (R0527's Gate 3) are read as they stand; a
@@ -38,6 +40,8 @@ ROOT = subprocess.check_output(["git", "rev-parse", "--show-toplevel"], text=Tru
 REL = "releases/R0528_Presentation"
 DOCS = [f"{REL}/docs/adr_0072_draft.md", f"{REL}/specs/presentation.md"]
 SCR = f"{REL}/docs/gate0_scratch"
+RDOC = f"{REL}/R0528_Presentation.md"
+GOEXP = "tools/refexport/refexport.c"
 
 ALIAS = {
     "main.c": "src/hal/rpi4/main.c", "guest.c": "src/hal/rpi4/guest.c", "mmu.h": "src/hal/rpi4/mmu.h",
@@ -207,6 +211,21 @@ MUST_QUOTE = [
     (DOCS[1], '"CHECK(sizeof(am_machine_t) == 1485984u," (`test_disk_drive.c:1405`)'),
     (DOCS[1], '"_Static_assert(sizeof(am_machine_t) == 1485984u," (`main.c:214`)'),
     (DOCS[1], "check_input_integration.sh"),
+    # revision 2 (Gate 2 attempt 1)
+    (DOCS[0], "**PROPOSED — Revision 2, 2026-10-06**"),
+    (DOCS[0], "**Question 7 — the board's picture on a step that spans a wrap"),
+    (DOCS[0], "**Form H — HEAD's picture (the Gate 2 reviewer's alternative; recommended, Question 7)"),
+    (DOCS[0], "**Form C — one field per presented frame (D8 as drafted)"),
+    (DOCS[0], '"any capture with `max_step_cck` above 44 lines × 227 CCK ≈ 10,000 on a laced display" (`0058-display-fidelity-mapping.md:892-893`)'),
+    (DOCS[0], '"R0475\'s other two baselines, `mark_cck`/`mark_t` and `next_status`, and the governor\'s `gov_prime`, are unchanged." (`0068-hal-models-at-the-barrier.md:399-400`)'),
+    (DOCS[0], "**C-PRES-MIX** (new; revision 2)"),
+    (DOCS[0], "**C-PRES-PICT** (new; revision 2)"),
+    (DOCS[0], "**R-PRES-INSTR-CORES** (new)"),
+    (DOCS[1], "**Revision 2, 2026-10-06**"),
+    (DOCS[1], "- **(h) the governor's body names no machine object (C2).**"),
+    (DOCS[1], "- **(e) class (B)'s one file-scope destination.**"),
+    (RDOC, "attempt 1 FAIL (B1), revision 2; attempt 2 next"),
+    (RDOC, "**Revision 2, 2026-10-06**"),
 ]
 
 
@@ -329,15 +348,52 @@ def sweeps():
     for f, i, fn in cs:
         if fn in callbacks:
             fail(f"SW6: am_machine_reset is called from a sink callback: {f}:{i} {fn}")
-    # SW7: the files that name an attach call outside src
+    # SW7: the files that name an attach call outside src. Revision 2 (C1): the population is split by DIRECTORY, so that the count the ADR states
+    # does not move when this release adds its own checker or scratch programs: the frozen files (outside this release's directory), the exporter,
+    # and this release's own files (named, not counted).
     pat = re.compile(r"am_machine_attach_(display|audio)_sink|am_bus_(display|audio)_attach")
     out = [f for f in sh("git ls-files tests releases tools").split("\n")
            if re.search(r"\.(c|h|sh|py)$", f) and pat.search(open(os.path.join(ROOT, f), encoding="utf-8", errors="replace").read())]
-    if len(out) != 28:
-        fail(f"SW7: {len(out)} tracked files under tests, releases and tools name an attach call, the ADR says 28")
-    frozen = [x for x in out if x not in ("tools/refexport/refexport.c", f"{SCR}/pict.c")]
-    if len(frozen) != 26:
-        fail(f"SW7: {len(frozen)} files besides the exporter and this release's pict.c, the ADR says about 26")
+    own = [f for f in out if f.startswith(REL + "/")]
+    frozen = [f for f in out if not f.startswith(REL + "/") and f != GOEXP]
+    if GOEXP not in out:
+        fail("SW7: the exporter no longer names an attach call")
+    if len(frozen) != 25:
+        fail(f"SW7: {len(frozen)} tracked files under tests, releases and tools outside this release's directory name an attach call besides the exporter, the ADR says 25")
+    for must in ("releases/R0525_Disk_Image_IO/tests/host/ref/refexport_head.c", "releases/R0527_Paula_Output/tests/host/test_paula_flag.c"):
+        if must not in frozen:
+            fail(f"SW7: {must} is not among the frozen files the ADR names")
+    if f"{REL}/docs/gate0_scratch/pict.c" not in own:
+        fail("SW7: this release's own pict.c is not among its own files that name an attach call")
+    if "**25 lie outside this release's directory**" not in "\n".join(lines_of(os.path.join(ROOT, DOCS[0]))):
+        fail("SW7: the ADR does not state the 25")
+    # SW1b (revision 2, Gate 2 note on R16 (a)): no sink is called through a struct held by value or a bare pointer in src, include or tools
+    for f in src_files():
+        for i, l in enumerate(code_text(f).split("\n")):
+            if re.search(r"\.\s*(on_line|on_frame|on_sample)\s*\(", l):
+                fail(f"SW1b: {f}:{i + 1} calls a sink through a struct held by value: {l.strip()[:80]}")
+    # SW10 (revision 2, C3): class (B)'s one file-scope destination, g_ks_key_line
+    g = code_text("src/hal/rpi4/guest.c").split("\n")
+    asg = [i + 1 for i, l in enumerate(g) if re.search(r"\bg_ks_key_line\s*=[^=]", l)]
+    rds = [(i + 1, l.strip()) for i, l in enumerate(g) if re.search(r"\bg_ks_key_line\b", l) and not re.search(r"\bg_ks_key_line\s*=[^=]", l) and not re.match(r"\s*static\b", l)]
+    if asg != [950] or "m->timing.vpos" not in g[949]:
+        fail(f"SW10: g_ks_key_line is assigned at {asg}, the ADR says guest.c:950 from m->timing.vpos")
+    if [r[0] for r in rds] != [787, 951] or "bh_boundary_key(" not in g[950] or "*line =" not in g[786]:
+        fail(f"SW10: g_ks_key_line is read at {rds}, the ADR says guest.c:787 (guest_boundary_key) and :951 (bh_boundary_key)")
+    callers = [(f, i + 1) for f in src_files() for i, l in enumerate(code_text(f).split("\n")) if re.search(r"\bguest_boundary_key\s*\(", l) and f not in ("src/hal/rpi4/guest.c", "src/hal/rpi4/guest.h")]
+    if callers != [("src/hal/rpi4/kbd_input.c", 151)]:
+        fail(f"SW10: guest_boundary_key is called from {callers}, the ADR says kbd_input.c:151 only")
+    # the file-scope words assigned from an m-> expression inside guest_run_kickstart (R18 (e)): exactly g_ks_key_line
+    fb = body_of(code_text("src/hal/rpi4/guest.c"), "guest_run_kickstart")
+    if len(fb) == 1:
+        fs = [l.strip() for l in fb[0][1].split("\n") if re.search(r"\bg_\w+\s*=[^=].*\bm\s*->", l)]
+        if fs != ["g_ks_key_line = m->timing.vpos;"]:
+            fail(f"SW10: file-scope words assigned from m-> in guest_run_kickstart: {fs}, the specification (R18 (e)) says only g_ks_key_line = m->timing.vpos;")
+    # SW11 (revision 2, D5): no code outside src/machine calls am_bus_paula_sync
+    cs = [(f, i + 1) for f in src_files() if not f.startswith("src/machine/") for i, l in enumerate(code_text(f).split("\n")) if re.search(r"\bam_bus_paula_sync\s*\(", l)
+          and not (f == "include/aminds/am_bus.h")]
+    if cs:
+        fail(f"SW11: am_bus_paula_sync is called outside src/machine: {cs}")
     # SW8: the attach sites outside src/machine, by function
     sites = collections.Counter()
     for f in src_files():
@@ -385,6 +441,45 @@ def instruments():
         fail(f"INSTR: the paths read through m-> in guest_run_kickstart are {dict(c)}, the specification (3.1) says {EXPECT_INSTR}")
     if sum(c.values()) != 40 or len(c) != 20:
         fail(f"INSTR: {sum(c.values())} sites over {len(c)} paths, the specification says 40 over 20")
+    # revision 2 (C3): the classes. (B) = the driver's own step bookkeeping (timing.cck outside a print; timing.vpos); (I) = the UART-only instruments;
+    # the one non-read site is &m->memory. The lines are recomputed from the tree and compared with the ones the specification names.
+    abs0 = line0 + sig.count("\n")
+    blines = body.split("\n")
+    B_CCK = [897, 901, 923, 924, 1013, 1014, 1036, 1060, 1062, 1156]
+    I_CCK = [912, 973, 1055]
+    cls = collections.Counter()
+    cck_lines = []
+    for m in re.finditer(r"\bm\s*->\s*((?:\w+)(?:\s*(?:\.|->)\s*\w+|\s*\[[^\]]*\])*)", body):
+        path = re.sub(r"\s+", "", m.group(1))
+        n = body[:m.start()].count("\n")
+        ln, text = abs0 + n, blines[n]
+        if path == "timing.cck":
+            cck_lines.append(ln)
+            if ln in I_CCK and "put_dec_width(m->timing.cck" in text:
+                cls["I"] += 1
+            elif ln in B_CCK:
+                cls["B"] += 1
+            else:
+                cls["?"] += 1
+        elif path == "timing.vpos":
+            cls["B"] += 1 if "g_ks_key_line = m->timing.vpos;" in text else 0
+            cls["?"] += 0 if "g_ks_key_line = m->timing.vpos;" in text else 1
+        elif path == "memory":
+            cls["load"] += 1
+        else:
+            cls["I"] += 1
+    if sorted(cck_lines) != sorted(B_CCK + I_CCK):
+        fail(f"INSTR: the lines of the timing.cck sites are {sorted(cck_lines)}, the specification (3.1) names {sorted(B_CCK + I_CCK)}")
+    if {k: v for k, v in cls.items() if v} != {"I": 28, "B": 11, "load": 1}:
+        fail(f"INSTR: the classes are {dict(cls)}, the ADR (D9) and the specification (3.1) say I 28, B 11 and one ROM load")
+    specs = "\n".join(lines_of(os.path.join(ROOT, DOCS[1])))
+    adrs = "\n".join(lines_of(os.path.join(ROOT, DOCS[0])))
+    for t in ("`guest.c:912, 973, 1055`", "`guest.c:897, 901, 923, 924, 1013, 1014, 1036, 1060, 1062, 1156`", "**28 class (I)**", "**11 class (B)**"):
+        if t not in specs:
+            fail(f"INSTR: the specification no longer states {t}")
+    for t in ("**(I) Instruments, 28 sites:**", "**(B) The driver's own step bookkeeping, 11 sites", "28 + 11 + 1 = 40"):
+        if t not in adrs:
+            fail(f"INSTR: the ADR no longer states {t}")
     # the callees that receive the machine bare, or the address of a member (R18 (b)); arguments split at top-level commas
     bare, addr = set(), set()
     for m in re.finditer(r"\b(\w+)\s*\(", body):
@@ -457,6 +552,17 @@ def computations():
                 fail(f"COMPUTE: sizeof(am_pres_row_t) is {row}, the ADR says 1,848")
             if f"{log:,}" not in spec:
                 fail(f"COMPUTE: sizeof(am_present_log_t) is {log:,} and the specification does not state it")
+            if log != 962608:
+                fail(f"COMPUTE: sizeof(am_present_log_t) with Form C's clock word is {log:,}, the documents say 962,608")
+            blk = m.group(1)
+            stripped = "\n".join(l for l in blk.split("\n") if "uint64_t clock;" not in l)
+            if stripped == blk:
+                fail("COMPUTE: the header block no longer has the clock member")
+            o2 = compile_run(stripped + '\n#include <stdio.h>\nint main(void){printf("%zu\\n", sizeof(am_present_log_t));return 0;}\n', [], tmp, "hdr2")
+            if o2 and int(o2) != 962600:
+                fail(f"COMPUTE: sizeof(am_present_log_t) without the clock word is {int(o2):,}, the documents say 962,600")
+            if "962,600" not in spec or "962,600 → 962,608" not in adr:
+                fail("COMPUTE: the documents no longer state both log sizes (962,600 without the clock word, 962,608 with it)")
             if "1,848 bytes" not in adr:
                 fail("COMPUTE: the ADR no longer states the row size")
         # the machine's size before and after the four members
@@ -509,6 +615,14 @@ def records():
         p2 *= 2
     if p2 != 512:
         fail(f"D5: the next power of two at or above twice 229 is {p2}, not 512")
+    # D5 (revision 2): samples per delivered row on all three titles (X1's counts)
+    for rows_n, smp_n, t in ((1872000, 6639750, "Workbench"), (3744735, 13282107, "Capricorn One"), (3993600, 14164800, "State of the Art")):
+        if round(smp_n / rows_n, 3) != 3.547:
+            fail(f"D5: samples per row on {t} is {smp_n / rows_n:.4f}, the ADR says 3.547 on all three")
+    adrt = "\n".join(lines_of(os.path.join(ROOT, DOCS[0])))
+    for t in ("(13,282,107 over 3,744,735)", "(6,639,750 over 1,872,000)", "(14,164,800 over 3,993,600)"):
+        if t not in adrt:
+            fail(f"D5: the ADR does not state {t}")
     # X9
     x9 = rd("x9_inline_full.txt")
     if "workbench_13 0, capricorn_one 0, state_of_the_art 11856" not in x9 or "all SAME on the three titles" not in x9:
@@ -562,6 +676,65 @@ def records():
     for t, fl, ch in (("state_of_the_art", 12800, "4be2baf2c4716c47"), ("capricorn_one", 11265, "864df0cdceb7dd1d"), ("workbench_13", 6000, "94c8e9d2640d11e7")):
         if not re.search(rf"{t} full: H \[fields=\d+ flips={fl} chain={ch}\] N \[fields=\d+ flips={fl} chain={ch}\]", x4):
             fail(f"X4: x4_pict_full.log lacks {t} with {fl} flips and chain {ch} in both wirings")
+    # X10 (revision 2, B1): the wrap-spanning census on HEAD, three titles
+    x10 = rd("x10_wrapspan_head.txt")
+    want10 = {"state_of_the_art": (12800, 12800, 0, 1074, 37928, 128, 0), "capricorn_one": (12000, 12000, 0, 0, 0, 0, 0), "workbench_13": (6000, 6000, 0, 0, 0, 0, 0)}
+    for t, (fr, ws, tw, sw, rw, mx, mm) in want10.items():
+        mt = re.search(rf"^{t}: frames=(\d+) steps=\d+ wrap_steps=(\d+) two_wrap_steps=(\d+) steps_with_window_rows_after_wrap=(\d+) rows=(\d+) max_rows_in_one_step=(\d+) parity_at_wrap_vs_step_end_mismatch=(\d+)$", x10, flags=re.M)
+        if not mt or tuple(int(g) for g in mt.groups()) != (fr, ws, tw, sw, rw, mx, mm):
+            fail(f"X10: x10_wrapspan_head.txt does not carry {t}: {want10[t]} (found {mt.groups() if mt else None})")
+    if sum(v[1] for v in want10.values()) != 30800:
+        fail("X10: the three titles' wraps do not sum to 30,800")
+    if round(1074 / 12800 * 100, 1) != 8.4 or round(37928 / 1074, 1) != 35.3:
+        fail("X10: 1,074 of 12,800 is not 8.4 % or 37,928 / 1,074 is not 35.3")
+    # X11 / X12: the three wirings
+    x11 = rd("x11_pict_forms.txt")
+    chains = {"state_of_the_art": ("4be2baf2c4716c47", 12800), "capricorn_one": ("864df0cdceb7dd1d", 11265), "workbench_13": ("94c8e9d2640d11e7", 6000)}
+    for t, (ch, fl) in chains.items():
+        for mode in ("H", "A", "AF"):
+            if not re.search(rf"^{t} {mode}: fields=\d+ flips={fl} chain={ch}", x11, flags=re.M):
+                fail(f"X11: {t} {mode} does not carry {fl} flips and chain {ch}")
+        want_d8 = "6eae654487e52c53" if t == "state_of_the_art" else ch
+        if not re.search(rf"^{t} D8: fields=\d+ flips={fl} chain={want_d8}", x11, flags=re.M):
+            fail(f"X11: {t} D8 does not carry chain {want_d8}")
+    if not re.search(r"^state_of_the_art H: .* mixed_flips=1074 mixed_rows=37928 mixed_rows_max=128", x11, flags=re.M):
+        fail("X11: H's own census on State of the Art is not 1,074 / 37,928 / 128")
+    cmp_sota = re.search(r"^state_of_the_art H-vs-D8: flips A=12800 B=12800 compared=12800 differing_flips=1029 first_differing_flip=250 differing_rows_total=72104 differing_rows_max_in_one_flip=256 mean_rows_per_differing_flip=70\.1 row_index_range=0\.\.255 ", x11, flags=re.M)
+    if not cmp_sota:
+        fail("X11: the State of the Art H-vs-D8 comparison is not 1,029 flips / first 250 / 72,104 rows / max 256 / mean 70.1 / rows 0..255")
+    if round(72104 / 1029, 1) != 70.1 or round(1029 / 12800 * 50, 1) != 4.0:
+        fail("X11: 72,104 / 1,029 is not 70.1 or 1,029 / 12,800 at 50 Hz is not about 4 a second")
+    for t in chains:
+        for mode in ("A", "AF"):
+            if not re.search(rf"^{t} H-vs-{mode}: .* differing_flips=0 first_differing_flip=None differing_rows_total=0 ", x11, flags=re.M):
+                fail(f"X11: {t} H-vs-{mode} is not 0 differing flips")
+        if t != "state_of_the_art" and not re.search(rf"^{t} H-vs-D8: .* differing_flips=0 ", x11, flags=re.M):
+            fail(f"X11: {t} H-vs-D8 is not 0 differing flips")
+    if not re.search(r"^state_of_the_art H-vs-D8: differing_flips=1029 all_differing_rows_stale_two_flips_earlier=1011 new_field_rows_over_old=18$", x11, flags=re.M) or \
+       1011 + 18 != 1029:
+        fail("X11: the kinds of difference on State of the Art are not 1,011 stale + 18 new-over-old = 1,029")
+    for t in ("capricorn_one", "workbench_13"):
+        if not re.search(rf"^{t} H-vs-D8: differing_flips=0 all_differing_rows_stale_two_flips_earlier=0 new_field_rows_over_old=0$", x11, flags=re.M):
+            fail(f"X11: {t} classification is not empty")
+    if 12800 + 11265 + 6000 != 30065:
+        fail("X11: the flips do not sum to 30,065")
+    for t, ch in (("state_of_the_art", "6ac446f388c7d3e6"), ("capricorn_one", "64e031eaf9228b0c"), ("workbench_13", "61f459bd632c0171")):
+        n = {"state_of_the_art": 12800, "capricorn_one": 12000, "workbench_13": 6000}[t]
+        if not re.search(rf"^{t} HC: clocks={n} clockchain={ch} clock_mismatch_in_on_frame=0$", x11, flags=re.M) or \
+           not re.search(rf"^{t} D8C: clocks={n} clockchain={ch} clock_mismatch_in_on_frame=0 ", x11, flags=re.M):
+            fail(f"X12: {t} does not carry {n} clocks, chain {ch}, 0 mismatches in both HC and D8C")
+        for doc in (DOCS[1],):
+            if ch not in "\n".join(lines_of(os.path.join(ROOT, doc))):
+                fail(f"X12: the specification does not state the clock chain {ch}")
+    x13 = rd("x13_input_integration_sim.txt")
+    if x13.count("[PASS] the other three run calls still pass gov_field_paced untouched") != 2 or x13.count("[FAIL] ks_field's order is wrong or incomplete") != 2 or "== Form H ==" not in x13 or "== Form C ==" not in x13:
+        fail("X13: x13_input_integration_sim.txt does not show clause (3) passing and clause (2) failing for both forms")
+    patch = rd("x12_clock_in_log.patch")
+    if patch.count("\n+") < 2 or "uint64_t clock;" not in patch or "p->clock = bus->timing->cck;" not in patch:
+        fail("X12: x12_clock_in_log.patch does not carry the one-word prototype")
+    for t in ("1,074", "37,928", "1,029", "72,104", "6eae654487e52c53", "30,800", "30,065", "8.4 %", "1,011", "18 carry the new field's rows over the old"):
+        if t not in adrt:
+            fail(f"B1: the ADR no longer states {t}")
     # X6
     x6 = rd("x6_case_a_results.txt")
     for s in ("ref against p1: all F lines identical", "frame hash differs on 1200 of 1200 fields; audio hash, sample count or line count differing: 0",
