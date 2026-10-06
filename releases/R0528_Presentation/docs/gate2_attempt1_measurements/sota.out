@@ -1,0 +1,1 @@
+frames=12800 steps=77488736 wrap_steps=12800 two_wrap_steps=0 steps_with_window_rows_after_wrap=1074 rows=37928 max_rows_in_one_step=128 parity_at_wrap_vs_step_end_mismatch=0
