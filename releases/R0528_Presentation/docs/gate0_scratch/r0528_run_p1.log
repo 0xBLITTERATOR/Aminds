@@ -1,0 +1,6 @@
+PRES rows_pushed=1872000 rows_pending_over1=0 row_peak=1 samples_pushed=6639750 smp_peak=7 overflow=0
+done workbench_13 rc=0 18:31:35
+PRES rows_pushed=3744735 rows_pending_over1=0 row_peak=1 samples_pushed=13282107 smp_peak=6 overflow=0
+done capricorn_one rc=0 18:32:06
+PRES rows_pushed=3993600 rows_pending_over1=1067885 row_peak=229 samples_pushed=14164800 smp_peak=814 overflow=0
+done state_of_the_art rc=0 18:32:21

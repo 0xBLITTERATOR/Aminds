@@ -1,0 +1,354 @@
+diff -ruN base/src/machine/am_bus.c proto/src/machine/am_bus.c
+--- base/src/machine/am_bus.c	2026-10-06 18:19:38.000000000 +0200
++++ proto/src/machine/am_bus.c	2026-10-06 19:00:37.566071229 +0200
+@@ -1,4 +1,5 @@
+ #include "aminds/am_bus.h"
++#include "aminds/am_present.h"
+ #include "aminds/am_denise.h"
+ #include "aminds/am_paula.h"          /* R0519 (ADR-0067) - Paula's output process */
+ static void bus_den_close(am_bus_t *bus);
+@@ -111,6 +112,8 @@
+         if (bus->timing->vpos == 0u
+                 && !bus_rec_reset_at_last_clock(&bus->den_recs[bus->den_open])) {
+             bus->fields_closed++;
++        } else if (bus->timing->vpos == 0u) {
++            bus->case_a_count++;
+         }
+         bus_den_close(bus);
+         bus_den_open(bus, 0u);
+@@ -907,6 +910,7 @@
+         return AM_ERROR_INVALID_ARGUMENT;
+     }
+     am_bus_paula_sync(bus);
++    am_bus_present(bus);
+     if (bus->paula != NULL && bus->paula->ring_overflow) {
+         return AM_ERROR_CAPACITY;
+     }
+@@ -1270,6 +1274,7 @@
+ {
+     am_den_record_t *rec = &bus->den_recs[bus->den_open];
+     bus_rec_close(rec);
++    bus->closed_had_reset = bus->open_had_reset; bus->open_had_reset = 0u;
+     bus_den_hand_over(bus, rec);   /* the host's schedule: replayed at the line's close */
+ }
+ 
+@@ -1329,6 +1334,7 @@
+         bus->chipset->den_record_overflow = 1u;   /* never a dropped reset (R-DN1) */
+     }
+     bus->den_last_reset_key = AM_DEN_KEY(rec->serial, bus->timing->hpos, AM_DEN_PHASE_CPU);
++    if (kind == AM_DEN_KIND_RESET_INSTR) bus->open_had_reset = 1u;
+ }
+ 
+ /* R0519 (ADR-0067 D2 (b)): Paula's RESET entry, at the machine's two calls of
+@@ -1373,6 +1379,33 @@
+  * the sink for the duration of on_line and no longer, then released (ring_r moves) BEFORE on_frame,
+  * the one sink callback ratified to reset the machine (ADR-0067 D3 (iv)): a nested reset finds the
+  * ring exactly as the old pop left it at that point - the row consumed, the next not yet. */
++static void bus_pres_push_row(am_bus_t *bus, const am_display_line_t *l, int end_of_field)
++{
++    am_present_log_t *p = bus->pres;
++    am_pres_row_t *r;
++    unsigned n, fill;
++    if (p->rewind && p->row_w == p->row_r) { p->row_w = 0u; p->row_r = 0u; }
++    if (p->row_w - p->row_r >= AM_PRES_ROWS) {
++#ifdef AM_PRES_INLINE_FULL
++        p->inline_drains++; am_bus_present(bus);   /* full: the one-core fallback - the consumer runs now, output identical */
++        if (p->row_w - p->row_r >= AM_PRES_ROWS) { p->overflow = 1u; bus->chipset->den_record_overflow = 1u; return; }
++#else
++        p->overflow = 1u; bus->chipset->den_record_overflow = 1u; return;
++#endif
++    }
++    r = &p->rows[p->row_w & (AM_PRES_ROWS - 1u)];
++    n = l->units > 912u ? 912u : l->units;
++    r->serial = l->serial; r->frame = l->frame; r->vpos = l->vpos; r->units = (uint16_t)n;
++    r->lace = (uint8_t)bus->timing->lace; r->lof = (uint8_t)bus->timing->lof;
++    r->flags = (uint8_t)((end_of_field ? AM_PRES_F_END_OF_FIELD : 0u) | (bus->closed_had_reset ? 2u : 0u));
++    memcpy(r->colour, l->colour, (size_t)n * sizeof(uint16_t));
++    p->row_w++; p->rows_pushed++;
++    fill = p->row_w - p->row_r;
++    if (fill > 1u) p->rows_over1++;
++    { unsigned b = 0u; unsigned f = fill; while (f > 1u && b < 9u) { f >>= 1; b++; } p->hist[b]++; }
++    if (fill > p->row_peak) p->row_peak = fill;
++}
++
+ void am_bus_deliver_rows(am_bus_t *bus)
+ {
+     am_display_line_t line;
+@@ -1380,6 +1413,14 @@
+     while (am_denise_ring_peek(bus->denise, &line)) {
+         int deliver = (line.units != 0u && bus->display != NULL);   /* the Reference hook's guard: no row, no on_frame */
+         bus->den_rows_delivered++;
++        if (bus->pres != NULL) {
++            if (deliver) {
++                int eof = (bus->timing->vpos == 0u && bus->timing->hpos == 0u && bus->display->on_frame != NULL);
++                bus_pres_push_row(bus, &line, eof);
++            }
++            am_denise_ring_release(bus->denise);
++            continue;
++        }
+         if (deliver && bus->display->on_line != NULL) bus->display->on_line(bus->display->ctx, &line);
+         am_denise_ring_release(bus->denise);   /* the slot is the sink's for the call only; released before on_frame */
+         if (deliver && bus->timing->vpos == 0u && bus->timing->hpos == 0u && bus->display->on_frame != NULL) {
+@@ -1388,6 +1429,34 @@
+     }
+ }
+ 
++void am_bus_present_start(am_bus_t *bus, struct am_present_log *log)
++{
++    bus->pres = log;
++}
++
++/* THE CONSUMER: samples then rows (the hook's order), each in log order, at the driver's boundary */
++void am_bus_present(am_bus_t *bus)
++{
++    am_present_log_t *p = bus->pres;
++    if (p == NULL || p->draining) return;
++    p->draining = 1u;
++    while (p->smp_r != p->smp_w) {
++        am_pres_sample_t s = p->smp[p->smp_r & (AM_PRES_SAMPLES - 1u)];
++        p->smp_r++;
++        if (bus->audio != NULL && bus->audio->on_sample != NULL) bus->audio->on_sample(bus->audio->ctx, s.l, s.r);
++    }
++    while (p->row_r != p->row_w) {
++        const am_pres_row_t *r = &p->rows[p->row_r & (AM_PRES_ROWS - 1u)];
++        am_display_line_t line;
++        line.colour = r->colour; line.code = NULL; line.sprites = NULL;
++        line.units = r->units; line.vpos = r->vpos; line.frame = r->frame; line.serial = r->serial; line.flags = (uint8_t)((r->flags >> 1) & 1u);
++        if (bus->display != NULL && bus->display->on_line != NULL) bus->display->on_line(bus->display->ctx, &line);
++        if ((r->flags & AM_PRES_F_END_OF_FIELD) && bus->display != NULL && bus->display->on_frame != NULL) { p->last_frame_lace = r->lace; p->last_frame_lof = r->lof; bus->display->on_frame(bus->display->ctx); }
++        p->row_r++;
++    }
++    p->draining = 0u;
++}
++
+ int am_bus_den_closed_pop(am_bus_t *bus, am_den_closed_t *out)
+ {
+     if (bus == NULL || out == NULL || bus->den_closed_head == bus->den_closed_tail) return 0;
+@@ -1482,7 +1551,23 @@
+     while (am_paula_sample_at(bus->paula, bus->paula_ring_r, &s)) {
+         bus->paula_ring_r++;        /* taken before the call: no sample twice, whatever on_sample does */
+         if (bus->audio != NULL && bus->audio->on_sample != NULL) {
+-            bus->audio->on_sample(bus->audio->ctx, s.left, s.right);
++            if (bus->pres != NULL) {
++                am_present_log_t *p = bus->pres;
++                if (p->rewind && p->smp_w == p->smp_r) { p->smp_w = 0u; p->smp_r = 0u; }
++                int full = (p->smp_w - p->smp_r >= AM_PRES_SAMPLES);
++#ifdef AM_PRES_INLINE_FULL
++                if (full) { p->inline_drains++; am_bus_present(bus); full = (p->smp_w - p->smp_r >= AM_PRES_SAMPLES); }
++#endif
++                if (full) { p->overflow = 1u; bus->chipset->den_record_overflow = 1u; }
++                else {
++                    unsigned fill;
++                    p->smp[p->smp_w & (AM_PRES_SAMPLES - 1u)].l = s.left; p->smp[p->smp_w & (AM_PRES_SAMPLES - 1u)].r = s.right;
++                    p->smp_w++; p->samples_pushed++;
++                    fill = p->smp_w - p->smp_r; if (fill > p->smp_peak) p->smp_peak = fill;
++                }
++            } else {
++                bus->audio->on_sample(bus->audio->ctx, s.left, s.right);
++            }
+         }
+     }
+     bus->paula_delivering = was;
+diff -ruN base/src/machine/am_denise.c proto/src/machine/am_denise.c
+--- base/src/machine/am_denise.c	2026-10-06 18:19:38.000000000 +0200
++++ proto/src/machine/am_denise.c	2026-10-06 18:39:43.674930147 +0200
+@@ -2223,7 +2223,7 @@
+     if (den == NULL || out == NULL || den->ring_r == den->ring_w) return 0;
+     row = &den->ring[den->ring_r % AM_DEN_RING];
+     out->colour = row->colour; out->code = row->code; out->sprites = row->spr;
+-    out->units = row->units; out->vpos = row->vpos; out->frame = row->frame; out->serial = row->serial;
++    out->units = row->units; out->vpos = row->vpos; out->frame = row->frame; out->serial = row->serial; out->flags = 0u;
+     return 1;
+ }
+ 
+@@ -2238,6 +2238,6 @@
+     if (den == NULL || out == NULL || den->ring_w == 0u) return 0;
+     row = &den->ring[(den->ring_w - 1u) % AM_DEN_RING];
+     out->colour = row->colour; out->code = row->code; out->sprites = row->spr;
+-    out->units = row->units; out->vpos = row->vpos; out->frame = row->frame; out->serial = row->serial;
++    out->units = row->units; out->vpos = row->vpos; out->frame = row->frame; out->serial = row->serial; out->flags = 0u;
+     return 1;
+ }
+diff -ruN base/src/machine/am_machine.c proto/src/machine/am_machine.c
+--- base/src/machine/am_machine.c	2026-10-06 18:19:38.000000000 +0200
++++ proto/src/machine/am_machine.c	2026-10-06 18:32:36.746517233 +0200
+@@ -1,4 +1,5 @@
+ #include "aminds/am_machine.h"
++#include "aminds/am_present.h"
+ #include <stddef.h>
+ #include <string.h>
+ /* Research instrument, OFF by default: the AM_ENGINE_PROF_* pair around the
+@@ -179,7 +180,7 @@
+     }
+     /* R0519 (ADR-0067 D3): never from inside on_sample - a sample would be
+      * delivered twice or skipped. A reset from on_frame is admitted. */
+-    if (machine->bus.paula_delivering) {
++    if (machine->bus.paula_delivering || (machine->bus.pres != NULL && machine->bus.pres->draining)) {
+         return AM_ERROR_INVALID_ARGUMENT;
+     }
+ 
+@@ -340,6 +341,9 @@
+             am_bus_deliver_rows(&machine->bus);   /* the bus delivers at every boundary (ADR-0066 D3 as amended) */
+         }
+     }
++#ifdef AM_PRES_STEP
++    am_bus_present(&machine->bus);   /* R0528 PROTOTYPE V2: the boundary is every step end */
++#endif
+     return AM_OK;
+ }
+ 
+@@ -1414,3 +1418,18 @@
+     return memcmp(a, b, off) == 0
+         && memcmp((const unsigned char *)a + after, (const unsigned char *)b + after, sizeof(*a) - after) == 0;
+ }
++
++am_status_t am_machine_present_start(am_machine_t *machine, struct am_present_log *log)
++{
++    if (machine == NULL || log == NULL) return AM_ERROR_INVALID_ARGUMENT;
++    memset(log, 0, sizeof *log);
++#ifdef AM_PRES_REWIND
++    log->rewind = 1u;
++#endif
++    am_bus_present_start(&machine->bus, log);
++    return AM_OK;
++}
++void am_machine_present(am_machine_t *machine)
++{
++    if (machine != NULL) am_bus_present(&machine->bus);
++}
+diff -ruN base/include/aminds/am_bus.h proto/include/aminds/am_bus.h
+--- base/include/aminds/am_bus.h	2026-10-06 18:19:38.000000000 +0200
++++ proto/include/aminds/am_bus.h	2026-10-06 18:40:09.802861832 +0200
+@@ -669,6 +669,9 @@
+      * hashed, in group 1 (ADR-0069 D1, D2).
+      */
+     uint64_t fields_closed;
++    uint64_t case_a_count;   /* R0528 PROTOTYPE */
++    uint8_t open_had_reset, closed_had_reset;   /* R0528 PROTOTYPE: a RESET instruction in the open / just-closed record */
++    struct am_present_log *pres;   /* R0528 PROTOTYPE: the detached presentation schedule, NULL = in-clock sinks */
+ } am_bus_t;
+ 
+ /* R0518: a closed record as the barriers see it. R0519 (ADR-0067 D4) adds
+@@ -729,6 +732,9 @@
+  */
+ am_status_t am_bus_paula_start(am_bus_t *bus, struct am_paula *paula);
+ void am_bus_paula_sync(am_bus_t *bus);
++struct am_present_log;
++void am_bus_present_start(am_bus_t *bus, struct am_present_log *log);
++void am_bus_present(am_bus_t *bus);
+ void am_bus_deliver_samples(am_bus_t *bus);
+ 
+ /*
+diff -ruN base/include/aminds/am_chipset.h proto/include/aminds/am_chipset.h
+--- base/include/aminds/am_chipset.h	2026-10-06 18:19:38.000000000 +0200
++++ proto/include/aminds/am_chipset.h	2026-10-06 18:39:43.674930147 +0200
+@@ -2884,6 +2884,7 @@
+     uint16_t        vpos;    /* the finished line's OWN number              */
+     uint32_t        frame;   /* R0518 (ADR-0066 D3): the record's frame      */
+     uint64_t        serial;  /* R0518 (ADR-0066 D3): the record's line serial */
++    uint8_t         flags;   /* R0528 PROTOTYPE: bit 0 = a RESET instruction executed in this line */
+ } am_display_line_t;
+ 
+ /*
+diff -ruN base/include/aminds/am_machine.h proto/include/aminds/am_machine.h
+--- base/include/aminds/am_machine.h	2026-10-06 18:19:38.000000000 +0200
++++ proto/include/aminds/am_machine.h	2026-10-06 18:30:42.490400959 +0200
+@@ -685,4 +685,8 @@
+  */
+ uint64_t am_machine_medium_id(const am_machine_t *machine);
+ 
++struct am_present_log;
++am_status_t am_machine_present_start(am_machine_t *machine, struct am_present_log *log);
++void am_machine_present(am_machine_t *machine);
++
+ #endif /* AMINDS_AM_MACHINE_H */
+diff -ruN base/include/aminds/am_present.h proto/include/aminds/am_present.h
+--- base/include/aminds/am_present.h	1970-01-01 01:00:00.000000000 +0100
++++ proto/include/aminds/am_present.h	2026-10-06 19:00:09.474064887 +0200
+@@ -0,0 +1,30 @@
++/* R0528 Gate 0 PROTOTYPE (scratch, not the tree): the presentation hand-off.
++ * Rows (colour only, copied) and samples (by value) wait here between the bus's
++ * delivery point and the driver's boundary. */
++#ifndef AMINDS_AM_PRESENT_H
++#define AMINDS_AM_PRESENT_H
++#include <stdint.h>
++#ifndef AM_PRES_ROWS
++#define AM_PRES_ROWS    512u     /* power of two */
++#endif
++#define AM_PRES_SAMPLES 4096u    /* power of two */
++#define AM_PRES_F_END_OF_FIELD 1u
++typedef struct am_pres_row {
++    uint64_t serial;
++    uint32_t frame;
++    uint16_t vpos, units;
++    uint8_t  lace, lof, flags, pad;
++    uint16_t colour[912];
++} am_pres_row_t;
++typedef struct am_pres_sample { int16_t l, r; } am_pres_sample_t;
++typedef struct am_present_log {
++    am_pres_row_t    rows[AM_PRES_ROWS];
++    am_pres_sample_t smp[AM_PRES_SAMPLES];
++    uint32_t row_w, row_r, smp_w, smp_r;
++    uint32_t row_peak, smp_peak;
++    uint64_t hist[10];
++    uint64_t rows_pushed, samples_pushed, rows_over1, inline_drains;
++    uint8_t  overflow, draining, rewind;
++    uint8_t  last_frame_lace, last_frame_lof;   /* the marker's parity: the flops after the wrap tick */
++} am_present_log_t;
++#endif
+diff -ruN base/tools/refexport/refexport.c proto/tools/refexport/refexport.c
+--- base/tools/refexport/refexport.c	2026-10-06 18:19:38.000000000 +0200
++++ proto/tools/refexport/refexport.c	2026-10-06 19:07:58.666214412 +0200
+@@ -144,6 +144,9 @@
+     rx_state_t *s = (rx_state_t *)ctx;
+     uint16_t vpos = l->vpos; uint16_t units = l->units; uint16_t tmp[912]; const uint16_t *col = l->colour;
+     uint64_t rh;
++#ifdef RX_NEW_MACHINE
++    if (l->flags & 1u) vpos = 0u;   /* R0528 PROTOTYPE (R-0069-STAMP): the Reference stamps the row of a RESET line 0 */
++#endif
+ #if RX_FAULT == 2
+     if (vpos == 100u) { s->fault_line_skip++; return; }
+     if (vpos > 100u) vpos = (uint16_t)(vpos - 1u);
+@@ -331,6 +334,10 @@
+     fclose(f);
+ }
+ 
++#ifdef RX_NEW_MACHINE
++#include "aminds/am_present.h"
++static am_present_log_t g_plog;
++#endif
+ static rx_state_t g_state;   /* the machine is large; keep it off the stack */
+ 
+ int rx_run(const rx_options_t *opt, FILE *out, FILE *log)
+@@ -423,6 +430,9 @@
+     am_pointing_model_init(&s->ptr); am_pointing_bind(&s->ptr, &s->m.chipset, AM_PTR_PORT, AM_SW_PORT);
+     ds.on_line = on_line; ds.on_frame = on_frame; ds.ctx = s; (void)am_machine_attach_display_sink(&s->m, &ds);
+     as.on_sample = on_sample; as.ctx = s; (void)am_machine_attach_audio_sink(&s->m, &as);
++#ifdef RX_NEW_MACHINE
++    (void)am_machine_present_start(&s->m, &g_plog);
++#endif
+     if (opt->rows_path) { s->rows_f = fopen(opt->rows_path, "wb"); if (s->rows_f) fwrite("AMROWS1\0", 1, 8, s->rows_f); }
+ #ifndef RX_NEW_MACHINE
+     if (opt->barriers_path || opt->barrier_groups) { if (log) fprintf(log, "barriers: only the new-machine exporter (refexport_new) writes them\n"); return 2; }
+@@ -500,6 +510,7 @@
+         }
+         if (am_machine_line_advance(&s->m, &s->line) != AM_OK) { fprintf(out, "ERROR machine line failed at field %u\n", (unsigned)s->field); rx_error = 1; break; }
+         rx_pending = 1;
++        am_machine_present(&s->m);   /* R0528 PROTOTYPE: the sinks run at the boundary, from the hand-off */
+         rx_watch = am_line_watch_step(&s->watch, &s->m);   /* R0521 (ADR-0069 D6): FIELD on the bus's wrap counter */
+ #else
+         if (am_machine_step(&s->m) != AM_OK) { fprintf(out, "ERROR machine step failed at field %u\n", (unsigned)s->field); break; }
+@@ -576,6 +587,13 @@
+     /* R0519 (ADR-0067 R-PA2): detach BEFORE closing the audio file - the new
+      * machine's detach delivers any pending sample to the current sink first
+      * (ADR-0067 D3 (iii)), which writes to s->audio. */
++#ifdef RX_NEW_MACHINE
++    am_machine_present(&s->m);
++    if (getenv("RX_PRES_STATS")) {
++    { unsigned hb; fprintf(stderr, "HIST(fill at push, log2 buckets 1,2-3,4-7,..):"); for (hb = 0; hb < 10; hb++) fprintf(stderr, " %llu", (unsigned long long)g_plog.hist[hb]); fprintf(stderr, "\n"); }
++    fprintf(stderr, "INLINE_DRAINS=%llu ", (unsigned long long)g_plog.inline_drains); fprintf(stderr, "CASE_A=%llu fields_closed=%llu ", (unsigned long long)s->m.bus.case_a_count, (unsigned long long)s->m.bus.fields_closed); fprintf(stderr, "PRES rows_pushed=%llu rows_pending_over1=%llu row_peak=%u samples_pushed=%llu smp_peak=%u overflow=%u\n", (unsigned long long)g_plog.rows_pushed, (unsigned long long)g_plog.rows_over1, g_plog.row_peak, (unsigned long long)g_plog.samples_pushed, g_plog.smp_peak, g_plog.overflow);
++    }
++#endif
+     (void)am_machine_detach_audio_sink(&s->m); (void)am_machine_detach_display_sink(&s->m);
+     if (s->audio) { fclose(s->audio); s->audio = NULL; }
+     free(events); free(stage_hash);

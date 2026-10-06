@@ -1,0 +1,15 @@
+state_of_the_art.manifest P1(drain after each advance)=SAME  P1+per-step drain=SAME
+state_of_the_art.rows P1(drain after each advance)=SAME  P1+per-step drain=SAME
+state_of_the_art.audio P1(drain after each advance)=SAME  P1+per-step drain=SAME
+state_of_the_art.bar P1(drain after each advance)=SAME  P1+per-step drain=SAME
+capricorn_one.manifest P1(drain after each advance)=SAME  P1+per-step drain=SAME
+capricorn_one.rows P1(drain after each advance)=SAME  P1+per-step drain=SAME
+capricorn_one.audio P1(drain after each advance)=SAME  P1+per-step drain=SAME
+capricorn_one.bar P1(drain after each advance)=SAME  P1+per-step drain=SAME
+workbench_13.manifest P1(drain after each advance)=SAME  P1+per-step drain=SAME
+workbench_13.rows P1(drain after each advance)=SAME  P1+per-step drain=SAME
+workbench_13.audio P1(drain after each advance)=SAME  P1+per-step drain=SAME
+workbench_13.bar P1(drain after each advance)=SAME  P1+per-step drain=SAME
+state_of_the_art sha256: base 296818cdc779d8aa p1 296818cdc779d8aa | audio base e8165613f5c7dd46 p1 e8165613f5c7dd46 | bar base 89e3009b11345288 p1 89e3009b11345288
+capricorn_one sha256: base 470e729c7e54d19e p1 470e729c7e54d19e | audio base de7fde60030439dc p1 de7fde60030439dc | bar base f2b28ca1a2291d91 p1 f2b28ca1a2291d91
+workbench_13 sha256: base bc3c717ead7dc486 p1 bc3c717ead7dc486 | audio base a544a8516bdf168e p1 a544a8516bdf168e | bar base 38431355188aa6ae p1 38431355188aa6ae

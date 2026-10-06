@@ -1,0 +1,338 @@
+Test project /home/francesco/scratch_r0528/proto/build
+    Start 108: disk_drive
+    Start 122: disk_io_diff
+    Start 126: swap_diff
+1/6 Test #108: disk_drive .......................***Failed    0.10 sec
+=== Aminds R0462 - the drive and the medium: DF0 with a diskette (ADR-0061) ===
+
+(a) track synthesis against INDEPENDENT vectors (mfm_vectors.py, RKRM node015B/015C + G1/G3/G4)
+  [PASS] a PAL machine is composed
+  [PASS] a diskette is inserted between reset and the first step (ADR-0059 D3)
+  [PASS] the head is on the vector's track
+  [PASS] a word boundary synthesised it, and the buffer carries its own identity (D2.1) rather than trusting the head
+  [PASS] *** all 544 MFM words of cylinder 1, side 1, sector 3 equal the INDEPENDENT generator's, word for word: the $AAAA preamble, the two $4489 marks, the info longword (G4), the zero label, both checksums (G1) and 512 data bytes in odd-then-even halves (I-DM3)
+  [PASS] the two sync words are $4489 exactly - "MFM encoded A1 without a clock pulse" (node015B), left illegal on purpose
+  [PASS] *** the WHOLE PAL track - all 6,334 words, gap included - hashes to the generator's own FNV-1a: every sector, not just the sampled one
+  [PASS] *** C-DM12: the clock bit at the TRACK WRAP follows G3 across it - the first gap word is computed against the last word of sector 10, and both match the generator
+  [PASS] on PAL the buffer's words 6,334 to 6,391 stay ZERO and are never delivered - the buffer is deterministic on both profiles (D2.1)
+  [PASS] R0518: the NTSC profile is REFUSED by the new machine (ADR-0066: PAL only)
+(a) the round trip: every one of the 1,760 sectors encoded, erased and decoded back
+  [PASS] a PAL machine is composed
+  [PASS] the diskette is in
+  [PASS] all 160 tracks synthesised under their own identity
+  [PASS] *** all 1,760 sectors survive encode -> erase -> decode byte for byte: 901,120 bytes through the MFM layer and back, with the cyclic scan, both G1 checksums and the G4 offsets agreeing in both directions
+  [PASS] *** and C-DM8's counter is 0 - not one sector inside a written run failed its own checksums
+  [PASS] `generation` advanced exactly once per sector whose bytes actually changed (D5.3): 1,760 erased sectors, 1,760 advances
+(b) the mechanism: motor, step, CHNG*, side, the sense lines and the three reset entries
+  [PASS] a PAL machine is composed
+  [PASS] power-up: no diskette, the change latch SET (node01AA: "set when the drive is first powered on"), motor off, head at cylinder 0 (C-DM6)
+  [PASS] *** and the pins are seeded at their RESET LEVEL ($8F, DDRB = 0 so all five read their pull-ups) - seeding zero would invent five falling edges on the first tick
+  [PASS] the PAL track length reached the drive through the wiring site
+  [PASS] *** an empty DF0 at cylinder 0 answers $28: CHNG* low, TK0* low, WPRO* high (I-DM2), RDY* high (motor off, C-DK2 extended)
+  [PASS] and nothing selected, a guest read of PRA still reads 1111 - only "a selected drive" drives these lines (node01AA)
+  [PASS] selecting with MTRXD* high leaves the motor off
+  [PASS] *** and pulling MTRXD* low while ALREADY SELECTED does nothing: the latch is clocked by SEL0*'s falling edge alone (Table 8-5, node01AA's D flip-flop)
+  [PASS] *** C-DM11: SEL0* and PB7 changing in ONE PRB write latch the motor ON - the latch takes the value AFTER the write
+  [PASS] PB2 low selects side 1 ("low for side 1")
+  [PASS] PB2 high selects side 0
+  [PASS] TK0* is LOW at cylinder 0 (Table 8-5) - C-DK1 retired
+  [PASS] *** a step OUTWARD at cylinder 0 is REFUSED, not wrapped: "All new drives must refuse to step outward in this condition" (Table 8-5)
+  [PASS] a step inward moves to cylinder 1 (PB1 = 0)
+  [PASS] and TK0* releases off cylinder 0
+  [PASS] *** C-DM2: 100 further inward steps CLAMP at cylinder 79 - no source says what a drive does past its last cylinder, so the model states a convention instead of wrapping
+  [PASS] and 100 outward steps return it to 0
+  [PASS] precondition: deselected, at cylinder 0
+  [PASS] *** C-DM13: SEL0* and DSKSTEP* falling in ONE PRB write step the drive - the step is judged on the pins after the write, exactly as the motor latch is
+  [PASS] *** the change latch is still SET after those steps: "the latch will not reset if there is no diskette installed" (node01AA)
+  [PASS] a diskette is inserted
+  [PASS] *** and inserting one does NOT clear it: "It remains low until a disk is inserted AND a step pulse is received" (Table 8-5)
+  [PASS] so CHNG* is still low on the wire
+  [PASS] *** a step WITH a diskette clears it, and CHNG* releases - the faithful latch ADR-0055 could only approximate with a constant
+  [PASS] CHNG* high on the wire
+  [PASS] *** RDY* is LOW now: the motor is on and a diskette is present (node0110 pin 1), with no spin-up delay (C-DM5)
+  [PASS] the diskette is ejected
+  [PASS] eject sets the change latch: "goes low whenever a disk is removed"
+  [PASS] and RDY* goes high again - the motor still turns, but there is nothing installed
+  [PASS] a diskette goes back in
+  [PASS] *** inserting OVER a present diskette is refused (D6): a swap is always eject -> load -> insert, so the outgoing image gets its pending track decoded first
+  [PASS] the swap left the latch set
+  [PASS] a step above cylinder 0 clears it
+  [PASS] the head is back at cylinder 0
+  [PASS] eject and insert again: the latch is set
+  [PASS] *** I-DM1: a step REFUSED at cylinder 0 still clears the change latch. Table 8-5 says "a step pulse" and defines CHNG* itself; node0110's "the head stepped" leans the other way. INTERPRETATION, with a hardware trigger - this assertion is what a contrary reading would flip
+(b) the three reset entries, field by field (D3.2)
+  [PASS] a PAL machine is composed
+  [PASS] a diskette is in
+  [PASS] precondition: head at cylinder 6 side 1, motor on, latch clear, a track synthesised
+  [PASS] DRESB
+  [PASS] *** DRESB turns the MOTOR OFF: "External disk drives should respond to DRESB- by shutting off their motor flip-flops" (node01AA), "All drive motors turn off after system reset" (Table 8-5)
+  [PASS] *** and NOTHING ELSE: the diskette, the change latch, the head and the side are KEPT - a reset ejects nothing and moves no head. This is the whole reason the drive is not chipset state (ADR-0023 D6 would have reset all four)
+  [PASS] the pins, the word, the buffer's validity, the write stamp, the bad-sector count and the track length are kept too
+  [PASS] *** R0467: the PHASE IS CAPTURED BY VALUE, not merely survived. DRESB disarms the schedule (I-1: the motor is now off) and holds exactly the distance that was left to the next boundary, next_boundary_cck - (now + 1) - the arithmetic transcribed here, never read back from the model. D3.2's "the rotation is kept" becomes "the phase is kept", the same physical statement about a stopped disk, and this is the whole reason the entry had to be given the clock (A1.2 item 7)
+  [PASS] the written run is empty after the decode DRESB performs first
+  [PASS] am_machine_reset
+  [PASS] *** the diskette SURVIVES a machine reset - it is physically still in the drive (D1.6)
+  [PASS] and everything else is the power-up posture: change latch set, motor off, head at cylinder 0, pins at their reset level
+  [PASS] the rotation is rewound - the held phase 0, the word 0 and the schedule DISARMED with the motor (I-1) - the buffer invalid, the run empty, the counter zero
+  [PASS] *** the write stamp is rewound with the master clock - am_timing_reset returns machine time to the origin, so a kept stamp would lie in the future. R0467: the drive no longer HAS a colour-clock count of its own to compare against - it is not ticked once per colour clock, so such a field would be a second, wrong clock - and the "agrees with the master clock" property moves to where it is actually observable, the stamp a stored word leaves (group (d)'s write test)
+  [PASS] the track length is NOT reset - it is the machine's identity, not its state
+  [PASS] eject before the shutdown case
+  [PASS] a fresh machine with the diskette
+  [PASS] am_machine_shutdown
+  [PASS] *** shutdown DECODES a dirty track: a machine shut down with a guest's write still in the buffer loses nothing
+(b) R0467: the armed-iff-spinning invariant, the phase across a stop and a DRESB, and the two hook sites
+  [PASS] a PAL machine is composed
+  [PASS] a diskette is in
+  [PASS] *** I-1 at POWER-UP: the motor is off and the schedule is DISARMED. UINT64_MAX is the sentinel precisely because zero-initialisation cannot produce it - a zero-filled drive would otherwise arm at colour clock 0 with its motor off, silently and for ever
+  [PASS] *** I-1 after a MOTOR-ON: spinning, and armed
+  [PASS] *** I-1 after a MOTOR-OFF: stopped, and disarmed
+  [PASS] am_machine_reset
+  [PASS] *** I-1 after am_machine_reset: stopped, and disarmed - and it needs no pin event, because am_drive_reset restores the whole power-up posture in the same call that rewinds the master clock
+  [PASS] DRESB
+  [PASS] *** I-1 after a DRESB: stopped, and disarmed
+  [PASS] a fresh PAL machine
+  [PASS] a diskette is in
+  [PASS] deselecting does NOT stop the disk - Table 8-5's "The drive will 'remember' the state of its motor when it is not selected"
+  [PASS] the motor latched OFF and the schedule disarmed
+  [PASS] *** and a STOPPED disk does not rotate: 4,000 colour clocks pass and the word does not move
+  [PASS] *** the restart arms at (motor-on CCK + 1 + the held phase) - the arithmetic transcribed here, never read back from the model
+  [PASS] *** E2: the phase owed at the stop is exactly the phase the grid from BEFORE the stop implies - so the disk resumes where the surface left off, which is what "the phase is kept" means physically
+  [PASS] a fresh PAL machine
+  [PASS] a diskette is in
+  [PASS] DRESB stops the motor
+  [PASS] *** DRESB captured the phase BY VALUE: exactly the distance that was left to the next boundary
+  [PASS] *** and the grid resumes IN PHASE across a DRESB too - the phase captured by DRESB above is exactly the phase the restart arms with. This is the case that decided am_drive_dresb's signature: zeroing the phase instead would shift the word grid by up to 111 colour clocks on exactly the RESET-then-restart path Kickstart takes
+  [PASS] a fresh PAL machine
+  [PASS] a diskette is in
+  [PASS] with DDRB = 0 the latch drives nothing: all five pins still read their pull-ups, so nothing has happened yet
+  [PASS] *** P2: a DDRB WRITE ALONE, with PRB untouched, moved SEL0* low and the motor latched on its falling edge. This is the path ADR-0055 E1 objected was missing from the event set - it is in it, and this test is what says so
+  [PASS] a fresh PAL machine
+  [PASS] a diskette is in
+  [PASS] seed_rotation: the motor is on, so seeding the schedule cannot create the armed-with-the-motor-off state I-1 forbids
+  [PASS] a written run is open, with DF0 SELECTED
+  [PASS] the guest executes RESET
+  [PASS] *** SITE B BITES, and this is the assertion that fails without it: the CIA reset moved all five pins to their pull-ups WITH NO PRB OR DDRB WRITE (node0153), and the drive saw it AT THE INSTRUCTION. With only the memory-side hook, `prev_pins` would still say "selected" until the guest's next PRB write, and D5.2's run end on SEL0* rising would fire LATE - the exact defect this release was opened to avoid
+  [PASS] and the run ended and decoded at the instruction
+  [PASS] with I-1 still holding across the RESET clause: motor off, disarmed
+  [PASS] a bus composed WITHOUT a machine, so it has no drive
+  [PASS] *** the bench posture: raising the pin event on a bus with no drive returns AM_OK and changes nothing. It is deliberately not an error - every suite that predates R0462 writes CIA-B PRB through such a bus, and eighteen of them would otherwise change behaviour for a release that has nothing to do with them
+  [PASS] and a NULL bus answers the same way
+  [PASS] *** and a NULL drive's scheduled clock is UINT64_MAX, so the bus's hot compare can never match a real colour clock - which is why enter_one_cck needs no NULL test of its own
+(c) the index: one pulse per revolution on CIA-B's FLAG, and only from a selected, spinning, loaded drive (I-DM4)
+  [PASS] a PAL machine is composed
+  [PASS] a diskette is in
+  [PASS] seed_rotation: the motor is on, so seeding the schedule cannot create the armed-with-the-motor-off state I-1 forbids
+  [PASS] *** exactly TWO index pulses over one revolution plus a margin, seeded two words before the wrap
+  [PASS] *** and they are exactly 6,334 x 112 = 709,408 colour clocks apart: one revolution of the PAL track (G2a with G2b's 300 RPM)
+       [time] one PAL revolution of index counting: 0.01 s
+  [PASS] R0518: the NTSC profile is REFUSED by the new machine (ADR-0066: PAL only)
+  [PASS] a fresh PAL machine
+  [PASS] a diskette is in
+  [PASS] seed_rotation: the motor is on, so seeding the schedule cannot create the armed-with-the-motor-off state I-1 forbids
+  [PASS] *** a DESELECTED drive pulses no index: "A selected drive pulses this signal low once for each revolution" (node01AA)
+  [PASS] though the disk KEEPS TURNING while deselected - the motor latch "remembers" its state (Table 8-5), so only the pulse is gated
+  [PASS] seed_rotation: the motor is on, so seeding the schedule cannot create the armed-with-the-motor-off state I-1 forbids
+  [PASS] *** a STOPPED drive pulses no index, and its rotation stops with it
+  [PASS] seed_rotation: the motor is on, so seeding the schedule cannot create the armed-with-the-motor-off state I-1 forbids
+  [PASS] the diskette is ejected
+  [PASS] *** an EMPTY drive pulses no index - INTERPRETATION I-DM4: node01AA reads "once for each revolution of its motor", which would pulse with no disk; the index needs the disk. Hardware trigger
+  [PASS] a fresh machine with a diskette
+  [PASS] seed_rotation: the motor is on, so seeding the schedule cannot create the armed-with-the-motor-off state I-1 forbids
+  [PASS] the index raised CIA-B's FLAG bit and, with the mask set, /IRQ
+  [PASS] *** EXTER is NOT set in the same colour clock: am_chipset_tick's CIA-B PORTS/EXTER block had already run when the drive ticked
+  [PASS] *** and it IS set one colour clock later - the disclosed one-CCK latency, stated rather than hidden (D4.5)
+(d) a whole track read through R0464's controller, word for word
+  [PASS] a PAL machine is composed
+  [PASS] a diskette is in
+  [PASS] seed_rotation: the motor is on, so seeding the schedule cannot create the armed-with-the-motor-off state I-1 forbids
+  [PASS] *** DSKBLK fires: a 6,334-word read completes
+  [PASS] *** every one of the 6,334 words reached chip RAM, in order and with none lost or duplicated - the drive's 112-CCK word period and the controller's serializer period are the same figure, and the three DMA slots per line carry it through the FIFO
+       [time] the full-track read: 0.01 s
+  [PASS] and C-F1/C-F2 stayed at zero over the whole revolution
+(d) a write: the INDEPENDENT vector's 544 words, decoded into the image at the end of the run
+  [PASS] a PAL machine is composed
+  [PASS] a diskette is in
+  [PASS] seed_rotation: the motor is on, so seeding the schedule cannot create the armed-with-the-motor-off state I-1 forbids
+  [PASS] *** every stored word stamps `last_write_cck` with the MASTER CLOCK of the boundary that stored it - the property group (b) used to assert against the drive's own removed colour-clock count, now asserted where it is actually observable and where ADR-0059 D10's write-back reads it
+  [PASS] *** DSKBLK fires at the end of the write transfer
+  [PASS] *** the drive recorded a CONTIGUOUS run of exactly 544 positions - one word stored per serializer period, at consecutive positions (D4.2's equal-period invariant)
+  [PASS] the buffer is dirty, and the run is still open at DSKBLK: the controller's completion is one period AFTER the last take
+  [PASS] and writes-quiet says NO while the track is dirty
+  [PASS] *** the next boundary finds "not writing" and ENDS THE RUN, which decodes it (D5.2) - a write does not wait for another transfer to reach the image
+  [PASS] *** all 512 bytes the INDEPENDENT generator encoded are back in the ADF at the G4 offset: the guest wrote MFM words this codebase never produced, and the decoder read them
+  [PASS] `generation` advanced exactly once - one sector's bytes changed
+  [PASS] C-DM8's counter is 0
+  [PASS] *** writes-quiet now says YES, and reports the medium's generation and the colour clock of the last stored word - the three things ADR-0059 D10 asks this release for
+  [PASS] seed_rotation: the motor is on, so seeding the schedule cannot create the armed-with-the-motor-off state I-1 forbids
+  [PASS] *** rewriting IDENTICAL content leaves `generation` alone (D5.3), so R0463's mark does not move and no write-back is provoked
+(d) a write completes whatever the drive does (D4.2), and a read armed on a silent drive waits (I-DM5)
+  [PASS] a PAL machine
+  [PASS] a diskette is in
+  [PASS] *** DESELECTED mid-write: DSKBLK still fires
+  [PASS] and the drive stored nothing: a run cannot be open where D4.1 never records
+  [PASS] a PAL machine
+  [PASS] a diskette is in
+  [PASS] *** MOTOR OFF mid-write: DSKBLK still fires
+  [PASS] and the drive stored nothing: a run cannot be open where D4.1 never records
+  [PASS] a PAL machine
+  [PASS] *** NO DISKETTE at all: DSKBLK still fires
+  [PASS] a PAL machine
+  [PASS] a diskette is in
+  [PASS] ejected mid-write
+  [PASS] *** EJECTED mid-write: DSKBLK still fires
+  [PASS] a PAL machine
+  [PASS] a diskette is in
+  [PASS] *** a read armed on a DESELECTED drive receives no word and waits
+  [PASS] a PAL machine
+  [PASS] a diskette is in
+  [PASS] *** a read armed on a STOPPED drive receives no word and waits
+  [PASS] a PAL machine
+  [PASS] *** a read armed on an EMPTY drive receives no word and waits
+  [PASS]     (both emulators DISSENT: each delivers some word and completes a non-sync read, and they disagree with each other on the content in two of the three cases. I-DM5 keeps the model silent because no source says what Paula assembles from an undriven line)
+(d) what ends a written run, and what the decoder does with it (D5.1-D5.3)
+  [PASS] a PAL machine
+  [PASS] a diskette is in
+  [PASS] seed_rotation: the motor is on, so seeding the schedule cannot create the armed-with-the-motor-off state I-1 forbids
+  [PASS] *** a run that CROSSES WORD 0: positions are taken modulo the track length, so its first position is above its last (D5.1)
+  [PASS] and it decoded normally - the cyclic inside-test found the sector that spans the wrap
+  [PASS] a PAL machine
+  [PASS] a diskette is in
+  [PASS] seed_rotation: the motor is on, so seeding the schedule cannot create the armed-with-the-motor-off state I-1 forbids
+  [PASS] a write of one revolution plus 600 words completes
+  [PASS] *** `wspan_len` SATURATES at one track: a longer write covers the whole track and the later words overwrite the earlier ones (D5.1)
+  [PASS] and the seam sits exactly where the last of the 6,934 stored words landed, counted from the run's own first position - which is NOT word 0, because the serializer starts at a DMA fetch and the drive's rotation has its own phase
+  [PASS] the run decoded; every sector it overwrote with $AAAA is gone from the buffer, so nothing decodable remained inside it
+  [PASS] a PAL machine
+  [PASS] a diskette is in
+  [PASS] seed_rotation: the motor is on, so seeding the schedule cannot create the armed-with-the-motor-off state I-1 forbids
+  [PASS] a run is open
+  [PASS] *** SEL0* going high ends the run and decodes it
+  [PASS] a PAL machine
+  [PASS] a diskette is in
+  [PASS] seed_rotation: the motor is on, so seeding the schedule cannot create the armed-with-the-motor-off state I-1 forbids
+  [PASS] a run is open
+  [PASS] *** the motor going off ends the run and decodes it
+  [PASS] a PAL machine
+  [PASS] a diskette is in
+  [PASS] seed_rotation: the motor is on, so seeding the schedule cannot create the armed-with-the-motor-off state I-1 forbids
+  [PASS] a run is open
+  [PASS] *** a DISARM (DSKLEN bit 15 clear) ends the run at the next boundary
+  [PASS] a PAL machine
+  [PASS] a diskette is in
+  [PASS] seed_rotation: the motor is on, so seeding the schedule cannot create the armed-with-the-motor-off state I-1 forbids
+  [PASS] a run is open
+  [PASS] *** am_machine_reset mid-write ends the run and decodes it
+  [PASS] a PAL machine
+  [PASS] a diskette is in
+  [PASS] seed_rotation: the motor is on, so seeding the schedule cannot create the armed-with-the-motor-off state I-1 forbids
+  [PASS] a run is open
+  [PASS] *** the RESET instruction mid-write ends the run and decodes it
+(e) determinism: two machines, compared as MACHINE + MEDIUM
+  [PASS] two PAL machines are composed
+  [PASS] each gets its own copy of the same image
+  [PASS] and the two drives start equal
+  [PASS] seed_rotation: the motor is on, so seeding the schedule cannot create the armed-with-the-motor-off state I-1 forbids
+  [PASS] seed_rotation: the motor is on, so seeding the schedule cannot create the armed-with-the-motor-off state I-1 forbids
+  [PASS] *** the two drives stay byte-identical through a whole write transfer and its decode - 78,400 colour clocks compared every word period, with no host time and no randomness anywhere in the path
+  [PASS] and so do the two chipsets
+  [PASS] *** and the two MEDIA agree byte for byte, generation included - the snapshot this release makes machine + medium (D1.4)
+  [PASS] (the comparison is not vacuous: the transfer really did change the images)
+(f) structure: the sizes, and the one-way arrows read in the source text
+  [FAIL] *** sizeof(am_machine_t) is 1,485,984 - the compiler's figure, measured at each Gate 3 and asserted, never predicted: 1,320,200 before R0462, plus the 12,840-byte am_drive_t (D1.5's own argument for keeping the 880 KiB medium OUTSIDE the struct) = 1,333,048, plus R0498's 80 bytes of audio-output-filter state (ADR-0045 A1: 2 sides x 2 biquads x 4 int32, plus 2 sides x 2 int32 for the real pole). The Pi 4 image's own assertions in src/hal/rpi4/main.c and mmu.h are owed to the integration step. R0518 (ADR-0066, Gate 3, 2026-10-03) moved it to 1,484,184: the chipset loses Denise's block (9,320 -> 640, -8,680), am_bus_t gains the record state (64 -> 152, +88: the record pool pointer and count, the deferred schedule's pending index, count and switch), and am_machine_t gains am_denise_t (15,696), two line records (2 x 6,440) and the closed-line FIFO (4,096 x 32 = 131,072): +151,056, predicted from the field lists and confirmed by the compiler. R0519 (ADR-0067, Gate 3, 2026-10-03) moved it to 1,485,952 (+1,768): the chipset loses the audio output filter state (640 -> 560, -80), am_bus_t gains Paula's pointer, the ring's read count and the delivering flag (152 -> 176, +24), each line record gains Paula's list and digest (6,440 -> 6,680, 2 x +240), am_den_closed_t gains Paula's digest at an unchanged 32 bytes (its fields reordered), and am_machine_t gains am_paula_t (312) and the persistent reset-only digest list (128 x 8 + its count, 1,032 with padding): predicted from the field lists and confirmed by the compiler. R0520 (ADR-0068, Gate 3, 2026-10-03) moved it to 1,485,960 (+8): am_bus_t gains the line-attached mirror den_retain, the step's close counters step_close_any, step_close_k and step_close_first (176 -> 184, +8: two bytes in the padding after paula_delivering, then a uint32_t and a uint64_t); am_chipset_t gains the accumulated collision mask clx_merged at offset 556, inside its tail padding (560 -> 560, 0), so the disk-block offsets do not move; am_machine_t gains line_attached in the padding after n_reset_digests (0): predicted from the field lists and confirmed by the compiler. R0521 (ADR-0069, Gate 3, 2026-10-03) moved it to 1,485,976 (+16): am_drive_t gains the medium's identity medium_id, a uint64_t appended after next_boundary_cck (12,840 -> 12,848, +8, at offset 12,840), and am_bus_t gains the field counter fields_closed, a uint64_t appended after step_close_first (184 -> 192, +8); the chipset does not change, so the disk-block offsets do not move: predicted from the field lists and confirmed by the compiler. R0526 (ADR-0066 Amendment A1, Gate 3, 2026-10-05) moved it to 1,485,984 (+8): am_denise_t gains the continuation's cursor and the ring's overflow flag and the row ring loses `valid` (15,696 -> 15,704, +8); am_den_record_t loses the cursor (size unchanged): predicted from the compiler's figures for the Gate 0 prototype and re-measured at Gate 3.
+  [PASS] am_drive_t is 12,848 bytes (the NTSC track buffer is 12,784 of them; R0521's medium_id is 8 more) and am_disk_medium_t is 901,124
+  [FAIL] *** R0467 RE-MEASURED BOTH AT ITS OWN GATE 3 (ADR-0054 D5: the compiler's figure, never predicted) and they did NOT move - which is a result, not an omission. (R0498 re-measured them again in 2026-09-24: am_drive_t still 12,840, the machine 1,333,128 - the 80 bytes of ADR-0045 A1's output filter, and nothing else.) The release changes three am_drive_t fields and all three are size-neutral BY CONSTRUCTION: rot_cck -> rot_hold is uint8_t for uint8_t in the same position, and next_boundary_cck replaces the removed cck, uint64_t for uint64_t in the same position. A figure that had moved would have meant the layout changed where the specification said it would not
+  [PASS] *** src/machine/am_drive.c dereferences NO am_chipset_t field: it reaches the chip side through five named entries and nothing else (D4.4)
+  [PASS] and it calls no am_cia_* function
+  [PASS] *** src/machine/am_chipset.c reads NO am_drive_t field - the sense lines cross as a VALUE, which is what keeps the coupling one-way (D3.6)
+  [PASS] *** and neither does src/machine/am_memory.c: it asks the bus for the sense value and gains no dereference of the bus's drive wire
+  [PASS] nor does it touch a medium's bytes
+  [PASS] *** am_disk_medium_t is not even NAMED in the chipset: inside src/machine/ the diskette is reachable only through am_drive_t.medium (D7.1(f))
+  [PASS] and am_machine.c passes the medium's pointer through without ever reading its bytes
+
+229 checks in 6 groups (a-f), 0.09 s
+=== RESULT: 2 CHECK(S) FAILED ===
+
+    Start 136: refexport_m2
+2/6 Test #136: refexport_m2 .....................***Failed   55.08 sec
+=== R0525 T-M2: the exporter's script insert (R-0069-M2) ===
+  [FAIL] T-M2a: the HEAD copy's E lines and log are IDENTICAL to the fixed exporter's (the defect is silent)
+    (new build, HEAD copy vs fixed: the first differing barrier is record 59702, line index 59703, frame 191, vpos 109)
+  [FAIL] T-M2a the short-read script, the new-machine build: 1 check(s) failed
+  [PASS] T-M2b a second full image, the new-machine build
+  [PASS] T-M2a the short-read script, the Reference build
+  [PASS] T-M2b a second full image, the Reference build
+  [FAIL] T-M2e: the manifests and the log lines of the insert case are byte-identical to the head copy's
+  [FAIL] T-M2e T7(b)'s script, the new-machine build: 1 check(s) failed
+  [PASS] T-M2e T7(b)'s script, the Reference build
+  [PASS] seed_rotation: the motor is on, so seeding the schedule cannot create the armed-with-the-motor-off state I-1 forbids
+  [PASS] seed_rotation: the motor is on, so seeding the schedule cannot create the armed-with-the-motor-off state I-1 forbids
+  [PASS] T-M2c a pending track at a script insert (machine layer)
+  [PASS] T-M2d a refused read, the eject case (machine layer)
+=== 53 checks, 2 failures ===
+  [FAIL] R0525 T-M2: 2 of 53 checks failed
+
+    Start 138: complete_hash
+3/6 Test #138: complete_hash ....................***Failed    7.94 sec
+R0521 - the complete barrier hash (machine side)
+T1 group 0 is R0520's sequence, and the hash is the chain of the groups
+       772 barriers compared, the widest boundary closed 73 lines, 1 reset-only record(s) crossed
+  [PASS] the scenario ran: 700 line calls, a machine reset (its reset-only record), a RESET instruction (in its line's record), a blit-held k-line boundary
+  [PASS] *** group 0 equals R0520's sequence (computed here from the state between the phases) at every barrier, the k-line boundary's and the reset-only digests' included
+  [PASS] *** every barrier hash is FNV-1a 64 over the eight group hashes, each an 8-byte little-endian word
+T2 one field perturbed: its group differs, no other
+  [PASS] *** group 0: the twin differs in group 0 at all 1 barrier(s) of the call, in no other group, and not before
+  [PASS] *** group 1: the twin differs in group 1 at all 1 barrier(s) of the call, in no other group, and not before
+  [PASS] *** group 2: the twin differs in group 2 at all 1 barrier(s) of the call, in no other group, and not before
+  [PASS] *** group 3: the twin differs in group 3 at all 1 barrier(s) of the call, in no other group, and not before
+  [PASS] *** group 4: the twin differs in group 4 at all 1 barrier(s) of the call, in no other group, and not before
+  [PASS] *** group 5: the twin differs in group 5 at all 1 barrier(s) of the call, in no other group, and not before
+  [PASS] *** group 6: the twin differs in group 6 at all 1 barrier(s) of the call, in no other group, and not before
+  [PASS] *** group 7: the twin differs in group 7 at all 1 barrier(s) of the call, in no other group, and not before
+T3 the coverage check's negative case
+  [FAIL] the copy of the tree passes the check
+  [PASS] *** a member added to am_cia_t and neither hashed nor listed: the check fails and names it
+  [PASS] *** a table line for a member the hash names (am_cia_t.pra): the check fails, hashed AND excluded
+  [FAIL] *** restored: the check passes again
+T4 a guest disk write reaches group 5 through the track-write stream
+  [PASS] seed_rotation: the motor is on, so seeding the schedule cannot create the armed-with-the-motor-off state I-1 forbids
+  [PASS] seed_rotation: the motor is on, so seeding the schedule cannot create the armed-with-the-motor-off state I-1 forbids
+       8 words stored, 10 taps, over 5 barriers
+  [PASS] the controller stored words into the track buffer, each through the tap: trk_writes advanced
+  [PASS] *** and line->writes did not move: the track-write tap is not a memory write (the footer keeps its meaning)
+  [PASS] *** the twin whose track-write stream was emptied differs in group 5 at one barrier only - the first of the boundary that holds the stores - and in no other group
+T5 the medium's identity
+  [PASS] 0 at init (no medium)
+  [PASS] *** an insert computes FNV-1a 64 over the medium's 901,120 bytes (computed here independently)
+  [PASS] a refused insert over a present medium leaves it alone
+  [PASS] *** eject: 0, with the presence bit 0
+  [PASS] *** another buffer with the same bytes: the same identity
+  [PASS] *** one byte changed: a different identity
+  [PASS] *** am_machine_reset keeps it (the medium stays inserted)
+  [PASS] *** the RESET instruction (am_drive_dresb) keeps it
+  [PASS] a fresh am_machine_init: 0 (and 0 for a NULL machine)
+T7 fields_closed against on_frame; case (a)
+       State of the Art (Spaceballs).adf: 400 fields closed, 400 on_frame, 0 step(s) where they differed
+  [PASS] *** State of the Art (Spaceballs).adf (ROM and ADF read in place): fields_closed equals the on_frame count after every step, over 400 fields
+       case (a) on the host: 0 BRA and 42 NOP steps from hpos 140 of line 311 put the RESET's stamp at 226
+  [PASS] case (a) built on the host: the RESET instruction's step crossed the field wrap and the record closed there holds a RESET_INSTR stamped 226
+  [PASS] *** case (a), host: no count, although timing.frame advanced
+  [PASS] *** and no on_frame (Denise's row for that line has zero units - the Reference's behaviour the predicate follows)
+  [PASS] *** the same wrap without the RESET counts one field, with one on_frame
+  [PASS] *** case (a) on the deferred schedule: no count, although timing.frame advanced
+  [PASS] *** and the deferred schedule counts the same wrap without the RESET (where on_frame does not fire)
+T8 the watch in case (a); across a machine reset
+  [PASS] *** case (a): the watch reports LINE and no FIELD, although timing.frame changed
+  [PASS] the same wrap without the RESET: FIELD
+  [PASS] a machine reset rewinds timing.frame (2 -> 0) and leaves fields_closed alone
+  [PASS] *** the watch NOT rebased: the reset-only close shows as LINE, and no FIELD (timing.frame changed 2 -> 0)
+  [PASS] *** the rebased watch: no FIELD either
+  [PASS] *** and FIELD exactly once, at the next wrap
+T12 am_line_attach initialises the new am_line_t fields
+  [PASS] attach over a line full of garbage
+  [PASS] *** model_hash 0, pub_digest the offset basis, pub_count 0, group_hash zero, trk_stream the offset basis, trk_writes 0
+  [PASS] *** after a call: the publications reset to (basis, 0) by the first barrier, model_hash left to the driver, group_hash written
+  [PASS] and a re-attach initialises them again
+46 checks, 2 failures
+
+    Start 141: board_method
+4/6 Test #141: board_method .....................   Passed    7.51 sec

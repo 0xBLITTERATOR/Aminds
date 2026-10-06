@@ -1,0 +1,29 @@
+== S1 sweep A: sink callback invocations in src include tools (comment lines excluded)
+ugrep: warning: --include=*.c: No such file or directory
+ugrep: warning: --include=*.h: No such file or directory
+src/machine/am_bus.c:1383:        if (deliver && bus->display->on_line != NULL) bus->display->on_line(bus->display->ctx, &line);
+src/machine/am_bus.c:1386:            bus->display->on_frame(bus->display->ctx);
+src/machine/am_bus.c:1485:            bus->audio->on_sample(bus->audio->ctx, s.left, s.right);
+
+== S1 sweep B: reads of timing.lace / timing.lof / ->lace / ->lof outside src/machine
+src/hal/rpi4/main.c:1252:    unsigned lace = (unsigned)(m->timing.lace & 1u);
+src/hal/rpi4/main.c:1253:    unsigned lof = (unsigned)(m->timing.lof & 1u);
+
+== S1 sweep C: reads of machine state in presentation files (am_fb_rpi4.c, am_audio_rpi4.c) - any am_machine/am_timing/am_chipset/g_machine
+(none above = none)
+
+== S1 sweep D: callers of am_machine_reset in src/hal tools (R-PA5's population)
+src/hal/am_input_port.c:367:        am_status_t st = am_machine_reset(machine);
+src/hal/rpi4/guest.c:156:            || am_machine_reset(m) != AM_OK
+src/hal/rpi4/guest.c:381:            || am_machine_reset(m) != AM_OK
+src/hal/rpi4/guest.c:496:            || am_machine_reset(m) != AM_OK
+src/hal/rpi4/guest.c:616:            || am_machine_reset(m) != AM_OK
+src/hal/rpi4/guest.c:852:    if (am_machine_reset(m) != AM_OK) {
+src/hal/rpi4/main.c:2785:    status_reset = am_machine_reset(&g_machine);
+src/hal/rpi4/main.c:3017:            (void)am_machine_reset(&g_machine);
+src/hal/rpi4/main.c:3169:            (void)am_machine_reset(&g_machine);
+tools/research/run_guest_perf.c:60:    if (am_machine_reset(&m) != AM_OK) return 3;
+tools/research/run_guest_hash.c:55:    if (am_machine_reset(&m) != AM_OK) return 3;
+tools/research/run_guest_host.c:65:    if(am_machine_reset(&m)!=AM_OK){puts("reset failed");return 3;}
+tools/refexport/refexport.c:419:    if (am_machine_reset(&s->m) != AM_OK) { RX_DETACH(); return 3; }
+tools/refexport/refexport.c:468:                if (am_machine_reset(&s->m) != AM_OK) {

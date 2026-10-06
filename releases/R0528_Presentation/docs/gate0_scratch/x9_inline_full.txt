@@ -1,0 +1,4 @@
+X9 - a 64-row log with the inline drain on a full log (-DAM_PRES_ROWS=64u -DAM_PRES_INLINE_FULL), three titles at full length
+INLINE_DRAINS: workbench_13 0, capricorn_one 0, state_of_the_art 11856 (row_peak 64, samples_peak 231)
+cmp against HEAD's refexport_new outputs (manifest, rows, raw audio, barrier file with groups): all SAME on the three titles
+(scratch run: /home/francesco/scratch_r0528/out_p4 against out_base; script run_set.sh)

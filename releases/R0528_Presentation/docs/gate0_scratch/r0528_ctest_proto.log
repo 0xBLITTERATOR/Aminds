@@ -1,0 +1,444 @@
+Test project /home/francesco/scratch_r0528/proto/build
+        Start   1: machine_skeleton
+        Start   2: cpu_reset
+        Start   3: cpu_instruction_cycle
+  1/214 Test   #1: machine_skeleton ...................   Passed    0.00 sec
+        Start   4: cpu_moveq
+  2/214 Test   #2: cpu_reset ..........................   Passed    0.00 sec
+        Start   5: cpu_clr
+  3/214 Test   #3: cpu_instruction_cycle ..............   Passed    0.00 sec
+        Start   6: cpu_not
+  4/214 Test   #4: cpu_moveq ..........................   Passed    0.00 sec
+        Start   7: cpu_swap
+  5/214 Test   #7: cpu_swap ...........................   Passed    0.00 sec
+        Start   8: cpu_ext
+  6/214 Test   #5: cpu_clr ............................   Passed    0.00 sec
+        Start   9: cpu_move
+  7/214 Test   #6: cpu_not ............................   Passed    0.00 sec
+        Start  10: cpu_move_matrix
+  8/214 Test   #8: cpu_ext ............................   Passed    0.00 sec
+        Start  11: cpu_add
+  9/214 Test  #11: cpu_add ............................   Passed    0.03 sec
+        Start  12: cpu_sub
+ 10/214 Test   #9: cpu_move ...........................   Passed    0.04 sec
+        Start  13: cpu_cmp
+ 11/214 Test  #13: cpu_cmp ............................   Passed    0.02 sec
+        Start  14: cpu_and
+ 12/214 Test  #12: cpu_sub ............................   Passed    0.03 sec
+        Start  15: cpu_or
+ 13/214 Test  #10: cpu_move_matrix ....................   Passed    0.07 sec
+        Start  16: cpu_eor
+ 14/214 Test  #16: cpu_eor ............................   Passed    0.02 sec
+        Start  17: cpu_bra
+ 15/214 Test  #17: cpu_bra ............................   Passed    0.00 sec
+        Start  18: cpu_bcc
+ 16/214 Test  #14: cpu_and ............................   Passed    0.03 sec
+        Start  19: cpu_bsr_rts
+ 17/214 Test  #19: cpu_bsr_rts ........................   Passed    0.00 sec
+        Start  20: cpu_scc
+ 18/214 Test  #15: cpu_or .............................   Passed    0.03 sec
+        Start  21: cpu_dbcc
+ 19/214 Test  #18: cpu_bcc ............................   Passed    0.01 sec
+        Start  22: cpu_addq
+ 20/214 Test  #20: cpu_scc ............................   Passed    0.01 sec
+        Start  23: cpu_subq
+ 21/214 Test  #21: cpu_dbcc ...........................   Passed    0.01 sec
+        Start  24: cpu_lea
+ 22/214 Test  #22: cpu_addq ...........................   Passed    0.01 sec
+        Start  25: cpu_pea
+ 23/214 Test  #23: cpu_subq ...........................   Passed    0.01 sec
+ 24/214 Test  #24: cpu_lea ............................   Passed    0.00 sec
+        Start  26: cpu_btst
+        Start  27: cpu_bchg
+ 25/214 Test  #25: cpu_pea ............................   Passed    0.00 sec
+        Start  28: cpu_bclr
+ 26/214 Test  #26: cpu_btst ...........................   Passed    0.00 sec
+ 27/214 Test  #27: cpu_bchg ...........................   Passed    0.00 sec
+        Start  29: cpu_bset
+        Start  30: cpu_asl
+ 28/214 Test  #28: cpu_bclr ...........................   Passed    0.00 sec
+        Start  31: cpu_asr
+ 29/214 Test  #29: cpu_bset ...........................   Passed    0.00 sec
+        Start  32: cpu_lsl
+ 30/214 Test  #30: cpu_asl ............................   Passed    0.00 sec
+        Start  33: cpu_lsr
+ 31/214 Test  #31: cpu_asr ............................   Passed    0.00 sec
+        Start  34: cpu_rol
+ 32/214 Test  #32: cpu_lsl ............................   Passed    0.00 sec
+        Start  35: cpu_ror
+ 33/214 Test  #33: cpu_lsr ............................   Passed    0.00 sec
+        Start  36: cpu_roxl
+ 34/214 Test  #34: cpu_rol ............................   Passed    0.00 sec
+        Start  37: cpu_roxr
+ 35/214 Test  #35: cpu_ror ............................   Passed    0.00 sec
+        Start  38: cpu_tst
+ 36/214 Test  #36: cpu_roxl ...........................   Passed    0.00 sec
+        Start  39: cpu_movea
+ 37/214 Test  #37: cpu_roxr ...........................   Passed    0.00 sec
+        Start  40: cpu_adda
+ 38/214 Test  #38: cpu_tst ............................   Passed    0.00 sec
+        Start  41: cpu_suba
+ 39/214 Test  #39: cpu_movea ..........................   Passed    0.00 sec
+        Start  42: cpu_cmpa
+ 40/214 Test  #40: cpu_adda ...........................   Passed    0.00 sec
+        Start  43: cpu_addi
+ 41/214 Test  #41: cpu_suba ...........................   Passed    0.00 sec
+        Start  44: cpu_subi
+ 42/214 Test  #42: cpu_cmpa ...........................   Passed    0.00 sec
+        Start  45: cpu_andi
+ 43/214 Test  #43: cpu_addi ...........................   Passed    0.00 sec
+        Start  46: cpu_ori
+ 44/214 Test  #44: cpu_subi ...........................   Passed    0.00 sec
+        Start  47: cpu_eori
+ 45/214 Test  #45: cpu_andi ...........................   Passed    0.00 sec
+        Start  48: cpu_cmpi
+ 46/214 Test  #46: cpu_ori ............................   Passed    0.00 sec
+        Start  49: cpu_exception
+ 47/214 Test  #47: cpu_eori ...........................   Passed    0.00 sec
+        Start  50: cpu_trap
+ 48/214 Test  #48: cpu_cmpi ...........................   Passed    0.00 sec
+        Start  51: cpu_move_usp
+ 49/214 Test  #50: cpu_trap ...........................   Passed    0.00 sec
+        Start  52: cpu_move_ccr
+ 50/214 Test  #49: cpu_exception ......................   Passed    0.00 sec
+        Start  53: cpu_move_sr
+ 51/214 Test  #51: cpu_move_usp .......................   Passed    0.00 sec
+        Start  54: cpu_cmpm
+ 52/214 Test  #52: cpu_move_ccr .......................   Passed    0.00 sec
+        Start  55: cpu_jmp_jsr
+ 53/214 Test  #53: cpu_move_sr ........................   Passed    0.00 sec
+ 54/214 Test  #54: cpu_cmpm ...........................   Passed    0.00 sec
+        Start  56: cpu_link_unlk
+        Start  57: cpu_neg
+ 55/214 Test  #55: cpu_jmp_jsr ........................   Passed    0.00 sec
+        Start  58: cpu_negx
+ 56/214 Test  #56: cpu_link_unlk ......................   Passed    0.00 sec
+        Start  59: cpu_addx_subx
+ 57/214 Test  #57: cpu_neg ............................   Passed    0.00 sec
+        Start  60: cpu_abcd_sbcd
+ 58/214 Test  #58: cpu_negx ...........................   Passed    0.00 sec
+        Start  61: cpu_nbcd
+ 59/214 Test  #59: cpu_addx_subx ......................   Passed    0.00 sec
+        Start  62: cpu_tas
+ 60/214 Test  #61: cpu_nbcd ...........................   Passed    0.00 sec
+        Start  63: cpu_rtr
+ 61/214 Test  #62: cpu_tas ............................   Passed    0.00 sec
+        Start  64: cpu_trapv
+ 62/214 Test  #63: cpu_rtr ............................   Passed    0.00 sec
+        Start  65: cpu_chk
+ 63/214 Test  #64: cpu_trapv ..........................   Passed    0.00 sec
+        Start  66: cpu_exg
+ 64/214 Test  #65: cpu_chk ............................   Passed    0.00 sec
+        Start  67: cpu_reset_stop
+ 65/214 Test  #66: cpu_exg ............................   Passed    0.00 sec
+        Start  68: cpu_mulu_muls
+ 66/214 Test  #67: cpu_reset_stop .....................   Passed    0.00 sec
+        Start  69: cpu_divu_divs
+ 67/214 Test  #68: cpu_mulu_muls ......................   Passed    0.00 sec
+        Start  70: cpu_movem
+ 68/214 Test  #69: cpu_divu_divs ......................   Passed    0.00 sec
+        Start  71: cpu_movem_write
+ 69/214 Test  #70: cpu_movem ..........................   Passed    0.00 sec
+        Start  72: cpu_movem_long
+ 70/214 Test  #71: cpu_movem_write ....................   Passed    0.00 sec
+        Start  73: cpu_movep
+ 71/214 Test  #72: cpu_movem_long .....................   Passed    0.00 sec
+        Start  74: cpu_address_error
+ 72/214 Test  #73: cpu_movep ..........................   Passed    0.00 sec
+        Start  75: cpu_address_error_data
+ 73/214 Test  #74: cpu_address_error ..................   Passed    0.00 sec
+        Start  76: cpu_address_error_add_sub
+ 74/214 Test  #75: cpu_address_error_data .............   Passed    0.00 sec
+        Start  77: cpu_address_error_and_or
+ 75/214 Test  #76: cpu_address_error_add_sub ..........   Passed    0.00 sec
+        Start  78: cpu_address_error_immediate
+ 76/214 Test  #77: cpu_address_error_and_or ...........   Passed    0.00 sec
+        Start  79: cpu_address_error_single_operand
+ 77/214 Test  #78: cpu_address_error_immediate ........   Passed    0.00 sec
+        Start  80: cpu_address_error_shift_rotate
+ 78/214 Test  #79: cpu_address_error_single_operand ...   Passed    0.00 sec
+        Start  81: cpu_address_error_read_only
+ 79/214 Test  #80: cpu_address_error_shift_rotate .....   Passed    0.00 sec
+        Start  82: cpu_address_error_eor_addq_subq
+ 80/214 Test  #81: cpu_address_error_read_only ........   Passed    0.00 sec
+        Start  83: cpu_address_error_mul_div_chk
+ 81/214 Test  #82: cpu_address_error_eor_addq_subq ....   Passed    0.00 sec
+        Start  84: cpu_address_error_move_cmpi_tst
+ 82/214 Test  #83: cpu_address_error_mul_div_chk ......   Passed    0.00 sec
+        Start  85: cpu_address_error_ccr_sr_extend
+ 83/214 Test  #84: cpu_address_error_move_cmpi_tst ....   Passed    0.00 sec
+        Start  86: cpu_address_error_movem
+ 84/214 Test  #85: cpu_address_error_ccr_sr_extend ....   Passed    0.00 sec
+        Start  87: cpu_address_error_sp_relative
+ 85/214 Test  #86: cpu_address_error_movem ............   Passed    0.00 sec
+        Start  88: cpu_interrupt
+ 86/214 Test  #87: cpu_address_error_sp_relative ......   Passed    0.00 sec
+        Start  89: timing_master_clock
+ 87/214 Test  #88: cpu_interrupt ......................   Passed    0.00 sec
+        Start  90: machine_timed_bus
+ 88/214 Test  #90: machine_timed_bus ..................   Passed    0.00 sec
+        Start  91: machine_boundary_poll
+ 89/214 Test  #89: timing_master_clock ................   Passed    0.01 sec
+        Start  92: memory_map
+ 90/214 Test  #91: machine_boundary_poll ..............   Passed    0.00 sec
+        Start  93: cia_core
+ 91/214 Test  #92: memory_map .........................   Passed    0.00 sec
+        Start  94: machine_cia
+ 92/214 Test  #93: cia_core ...........................   Passed    0.00 sec
+        Start  95: machine_interrupts
+ 93/214 Test  #94: machine_cia ........................   Passed    0.00 sec
+        Start  96: esync_access
+ 94/214 Test  #95: machine_interrupts .................   Passed    0.00 sec
+        Start  97: iack_esync
+ 95/214 Test  #97: iack_esync .........................   Passed    0.00 sec
+        Start  98: agnus_skeleton
+ 96/214 Test  #96: esync_access .......................   Passed    0.00 sec
+        Start  99: bitplane_dma
+ 97/214 Test  #98: agnus_skeleton .....................   Passed    0.01 sec
+        Start 100: copper
+ 98/214 Test  #99: bitplane_dma .......................   Passed    0.02 sec
+        Start 101: sprite_dma
+ 99/214 Test #100: copper .............................   Passed    0.02 sec
+        Start 102: audio_dma
+100/214 Test #101: sprite_dma .........................   Passed    0.07 sec
+101/214 Test #102: audio_dma ..........................   Passed    0.06 sec
+        Start 103: audio_quiescence
+        Start 104: audio_output
+102/214 Test #104: audio_output .......................   Passed    0.03 sec
+        Start 105: disk_dma
+103/214 Test #105: disk_dma ...........................   Passed    0.01 sec
+        Start 106: disk_fifo
+104/214 Test  #60: cpu_abcd_sbcd ......................   Passed    0.32 sec
+        Start 107: disk_sense
+105/214 Test #107: disk_sense .........................   Passed    0.03 sec
+        Start 108: disk_drive
+106/214 Test #108: disk_drive .........................***Failed    0.10 sec
+        Start 109: wordsync_track_read
+107/214 Test #109: wordsync_track_read ................   Passed    0.01 sec
+        Start 110: blitter
+108/214 Test #110: blitter ............................   Passed    0.01 sec
+        Start 111: blitter_nasty_unit
+109/214 Test #111: blitter_nasty_unit .................   Passed    0.00 sec
+        Start 112: blitter_line_usec
+110/214 Test #112: blitter_line_usec ..................   Passed    0.00 sec
+        Start 113: copper_skip_instant
+111/214 Test #113: copper_skip_instant ................   Passed    0.00 sec
+        Start 114: refexport
+112/214 Test #103: audio_quiescence ...................   Passed    0.31 sec
+        Start 115: line_loop
+113/214 Test #115: line_loop ..........................   Passed    0.32 sec
+        Start 116: denise_process
+114/214 Test #114: refexport ..........................   Passed    0.35 sec
+        Start 117: paula_output
+115/214 Test #116: denise_process .....................   Passed    0.09 sec
+        Start 118: hal_boundary
+116/214 Test #118: hal_boundary .......................   Passed    0.19 sec
+        Start 119: input_port
+117/214 Test #119: input_port .........................   Passed    0.01 sec
+        Start 120: input_halves
+118/214 Test #117: paula_output .......................   Passed    0.40 sec
+        Start 121: disk_io
+119/214 Test #121: disk_io ............................   Passed    4.32 sec
+        Start 122: disk_io_diff
+120/214 Test #106: disk_fifo ..........................   Passed   15.03 sec
+        Start 123: swap_unit
+121/214 Test #123: swap_unit ..........................   Passed    0.00 sec
+        Start 124: swap_crossing
+122/214 Test #124: swap_crossing ......................   Passed   63.41 sec
+        Start 125: swap_seq
+123/214 Test #125: swap_seq ...........................   Passed    5.84 sec
+        Start 126: swap_diff
+124/214 Test #120: input_halves .......................   Passed  165.83 sec
+        Start 127: denise_unit
+125/214 Test #127: denise_unit ........................   Passed    0.03 sec
+        Start 128: denise_record_machine
+126/214 Test #128: denise_record_machine ..............   Passed    0.19 sec
+        Start 129: denise_reentry
+127/214 Test #129: denise_reentry .....................   Passed    0.28 sec
+        Start 130: irq_level
+128/214 Test #130: irq_level ..........................   Passed    0.05 sec
+        Start 131: irq_level_ref
+129/214 Test #131: irq_level_ref ......................   Passed    0.04 sec
+        Start 132: irq_chain
+130/214 Test #132: irq_chain ..........................   Passed    0.01 sec
+        Start 133: irq_chain_ref
+131/214 Test #133: irq_chain_ref ......................   Passed    0.01 sec
+        Start 134: irq_copper
+132/214 Test #134: irq_copper .........................   Passed    0.05 sec
+        Start 135: irq_copper_ref
+133/214 Test #135: irq_copper_ref .....................   Passed    0.04 sec
+        Start 136: refexport_m2
+134/214 Test #136: refexport_m2 .......................***Failed  110.55 sec
+        Start 137: refexport_m2_head
+135/214 Test #137: refexport_m2_head ..................   Passed    0.14 sec
+        Start 138: complete_hash
+136/214 Test #138: complete_hash ......................***Failed    8.78 sec
+        Start 139: exporter_record
+137/214 Test #139: exporter_record ....................   Passed    1.40 sec
+        Start 140: board_hash
+138/214 Test #140: board_hash .........................   Passed    1.61 sec
+        Start 141: board_method
+139/214 Test #141: board_method .......................***Failed   13.95 sec
+        Start 142: oracle_frames
+140/214 Test #142: oracle_frames ......................   Passed    0.01 sec
+        Start 143: oracle_audio
+141/214 Test #143: oracle_audio .......................   Passed    3.51 sec
+        Start 144: oracle_progress
+142/214 Test #144: oracle_progress ....................   Passed    0.01 sec
+        Start 145: audio_output_filter
+143/214 Test #145: audio_output_filter ................   Passed    0.01 sec
+        Start 146: blitter_line_kickstart
+144/214 Test #146: blitter_line_kickstart .............   Passed    0.16 sec
+        Start 147: display_sink
+145/214 Test #147: display_sink .......................   Passed    0.02 sec
+        Start 148: audio_sink
+146/214 Test #148: audio_sink .........................   Passed    0.02 sec
+        Start 149: collision_lut
+147/214 Test #149: collision_lut ......................   Passed    0.20 sec
+        Start 150: denise_hoists
+148/214 Test #150: denise_hoists ......................   Passed    0.31 sec
+        Start 151: denise_serializer_step
+149/214 Test #151: denise_serializer_step .............   Passed    0.01 sec
+        Start 152: colour_lut
+150/214 Test #152: colour_lut .........................   Passed    0.01 sec
+        Start 153: interlace_presentation
+151/214 Test #153: interlace_presentation .............   Passed    0.00 sec
+        Start 154: pwm_dma_chain
+152/214 Test #154: pwm_dma_chain ......................   Passed   15.83 sec
+        Start 155: audio_rs_window
+153/214 Test #155: audio_rs_window ....................   Passed    0.00 sec
+        Start 156: audio_status_window
+154/214 Test #156: audio_status_window ................   Passed    0.00 sec
+        Start 157: pmu_arithmetic
+155/214 Test #157: pmu_arithmetic .....................   Passed    0.00 sec
+        Start 158: display_window
+156/214 Test #158: display_window .....................   Passed    0.00 sec
+        Start 159: sd_rpi4
+157/214 Test #159: sd_rpi4 ............................   Passed    0.03 sec
+        Start 160: sha256
+158/214 Test #160: sha256 .............................   Passed    0.11 sec
+        Start 161: disk_select
+159/214 Test #161: disk_select ........................   Passed    0.00 sec
+        Start 162: uart0_tx_ring
+160/214 Test #162: uart0_tx_ring ......................   Passed    0.01 sec
+        Start 163: storage_rpi4
+161/214 Test #163: storage_rpi4 .......................   Passed    6.45 sec
+        Start 164: writeback_span
+162/214 Test #164: writeback_span .....................   Passed    3.12 sec
+        Start 165: write_sectors
+163/214 Test #165: write_sectors ......................   Passed    2.03 sec
+        Start 166: storage_runs
+164/214 Test #166: storage_runs .......................   Passed    3.87 sec
+        Start 167: denise_playfield
+165/214 Test #167: denise_playfield ...................   Passed    0.23 sec
+        Start 168: denise_sprites
+166/214 Test #168: denise_sprites .....................   Passed    0.22 sec
+        Start 169: denise_collisions
+167/214 Test #169: denise_collisions ..................   Passed    0.05 sec
+        Start 170: denise_quiescence
+168/214 Test #170: denise_quiescence ..................   Passed    0.79 sec
+        Start 171: denise_trace
+169/214 Test #171: denise_trace .......................   Passed    5.21 sec
+        Start 172: interlace_timing
+170/214 Test #172: interlace_timing ...................   Passed    0.16 sec
+        Start 173: serial_uart
+171/214 Test #173: serial_uart ........................   Passed    0.07 sec
+        Start 174: serial_quiescence
+172/214 Test #174: serial_quiescence ..................   Passed    0.74 sec
+        Start 175: ports
+173/214 Test #175: ports ..............................   Passed    0.04 sec
+        Start 176: pointing_model
+174/214 Test #176: pointing_model .....................   Passed    0.03 sec
+        Start 177: cia_serial
+175/214 Test #177: cia_serial .........................   Passed    0.00 sec
+        Start 178: am_kbd_real
+176/214 Test #178: am_kbd_real ........................   Passed    0.01 sec
+        Start 179: input_bridge
+177/214 Test #179: input_bridge .......................   Passed    0.00 sec
+        Start 180: rp2040_firmware
+178/214 Test #180: rp2040_firmware ....................   Passed    0.01 sec
+        Start 181: pad_quirk
+179/214 Test #181: pad_quirk ..........................   Passed    0.00 sec
+        Start 182: am_hid_report
+180/214 Test #182: am_hid_report ......................   Passed    0.00 sec
+        Start 183: am_hid_mount
+181/214 Test #183: am_hid_mount .......................   Passed    0.00 sec
+        Start 184: am_keymap
+182/214 Test #184: am_keymap ..........................   Passed    0.00 sec
+        Start 185: kbd_cia_integration
+183/214 Test #185: kbd_cia_integration ................   Passed    0.88 sec
+        Start 186: cpu_dispatch_index
+184/214 Test #186: cpu_dispatch_index .................   Passed    8.04 sec
+        Start 187: cpu_dispatch_restore
+185/214 Test #187: cpu_dispatch_restore ...............   Passed    0.01 sec
+        Start 188: cpu_timing_exposure
+186/214 Test #188: cpu_timing_exposure ................   Passed    0.03 sec
+        Start 189: cpu_timing_access_count
+187/214 Test #189: cpu_timing_access_count ............   Passed    0.08 sec
+        Start 190: cpu_timing_move
+188/214 Test #190: cpu_timing_move ....................   Passed    0.04 sec
+        Start 191: cpu_timing_add
+189/214 Test #191: cpu_timing_add .....................   Passed    0.04 sec
+        Start 192: cpu_timing_sub
+190/214 Test #192: cpu_timing_sub .....................   Passed    0.05 sec
+        Start 193: cpu_timing_and_or
+191/214 Test #193: cpu_timing_and_or ..................   Passed    0.03 sec
+        Start 194: cpu_timing_eor
+192/214 Test #194: cpu_timing_eor .....................   Passed    0.02 sec
+        Start 195: cpu_timing_cmp
+193/214 Test #195: cpu_timing_cmp .....................   Passed    0.03 sec
+        Start 196: cpu_timing_addi_subi
+194/214 Test #196: cpu_timing_addi_subi ...............   Passed    0.02 sec
+        Start 197: cpu_timing_andi_eori_ori
+195/214 Test #197: cpu_timing_andi_eori_ori ...........   Passed    0.03 sec
+        Start 198: cpu_timing_cmpi
+196/214 Test #198: cpu_timing_cmpi ....................   Passed    0.01 sec
+        Start 199: cpu_timing_moveq
+197/214 Test #199: cpu_timing_moveq ...................   Passed    0.01 sec
+        Start 200: cpu_timing_addq_subq
+198/214 Test #200: cpu_timing_addq_subq ...............   Passed    0.03 sec
+        Start 201: cpu_timing_clr_neg_negx_not
+199/214 Test #201: cpu_timing_clr_neg_negx_not ........   Passed    0.05 sec
+        Start 202: cpu_timing_nbcd
+200/214 Test #202: cpu_timing_nbcd ....................   Passed    0.02 sec
+        Start 203: cpu_timing_tas
+201/214 Test #203: cpu_timing_tas .....................   Passed    0.03 sec
+        Start 204: cpu_timing_scc
+202/214 Test #204: cpu_timing_scc .....................   Passed    0.02 sec
+        Start 205: cpu_timing_tst
+203/214 Test #205: cpu_timing_tst .....................   Passed    0.02 sec
+        Start 206: cpu_timing_shift_rotate
+204/214 Test #206: cpu_timing_shift_rotate ............   Passed    0.03 sec
+        Start 207: cpu_timing_bit_manipulation
+205/214 Test #207: cpu_timing_bit_manipulation ........   Passed    0.04 sec
+        Start 208: cpu_timing_conditional
+206/214 Test #208: cpu_timing_conditional .............   Passed    0.03 sec
+        Start 209: cpu_timing_jmp_jsr_lea_pea
+207/214 Test #209: cpu_timing_jmp_jsr_lea_pea .........   Passed    0.02 sec
+        Start 210: cpu_timing_movem
+208/214 Test #210: cpu_timing_movem ...................   Passed    0.06 sec
+        Start 211: cpu_timing_multiprecision
+209/214 Test #211: cpu_timing_multiprecision ..........   Passed    0.02 sec
+        Start 212: cpu_timing_miscellaneous
+210/214 Test #212: cpu_timing_miscellaneous ...........   Passed    0.04 sec
+        Start 213: cpu_timing_movep
+211/214 Test #213: cpu_timing_movep ...................   Passed    0.02 sec
+        Start 214: cpu_timing_mul_div
+212/214 Test #214: cpu_timing_mul_div .................   Passed    0.03 sec
+213/214 Test #122: disk_io_diff .......................***Timeout 900.15 sec
+214/214 Test #126: swap_diff ..........................***Timeout 900.11 sec
+
+97% tests passed, 6 tests failed out of 214
+
+Total Test time (real) = 984.76 sec
+
+The following tests FAILED:
+	108 - disk_drive (Failed)
+	122 - disk_io_diff (Timeout)
+	126 - swap_diff (Timeout)
+	136 - refexport_m2 (Failed)
+	138 - complete_hash (Failed)
+	141 - board_method (Failed)
+Errors while running CTest
+Output from these tests are in: /home/francesco/scratch_r0528/proto/build/Testing/Temporary/LastTest.log
+Use "--rerun-failed --output-on-failure" to re-run the failed cases verbosely.
