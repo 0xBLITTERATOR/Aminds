@@ -897,6 +897,10 @@ at this boundary (the governor's `timing.cck`), and a machine-side signature
 change for a value the HAL has is not the smallest change (§6.5).
 `am_display_line_t` is not changed either.
 
+> **[Amended by ADR-0072 (R0528), RATIFIED by Francesco 2026-10-06.]** **For the Kickstart image the parity is the marker's**, read at the wrap clock and carried in the log (`field_lace`, `field_lof`, D6); the governor's per-field body takes it as an argument and the board calls it after the drain, once per step (D8, Form H, decided by Q7); the paths without a log are unchanged.
+
+> **[Amended by ADR-0072 (R0528), RATIFIED by Francesco 2026-10-06.]** R-IP1's trigger stands as written ("on a laced display"); the non-laced effect of a wrap-spanning step is a separate row (C-PRES-MIX). **R-IP1's exposure is unchanged** (HEAD's picture, Form H); **C-IP2 is closed for a logged machine** (the HAL's parity is the wrap tick's, D6) and unchanged for a machine without a log. The row's live owner is *Components on Cores* (ADR-0072 Register).
+
 **A2.D3 — The double buffer under LACE: ONE decision for Francesco, two
 options, both exact in what they present.** ADR-0052 D2's zero-copy flip
 presents one half per field and draws into the other. Under LACE a per-field

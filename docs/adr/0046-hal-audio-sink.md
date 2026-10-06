@@ -81,6 +81,8 @@ free of buffering policy.
 
 > **[Amendment by ADR-0067 (R0519), RATIFIED by Francesco 2026-10-03.]** Declared under Manifest §6.3 and §14.4. For the new machine the bus appends the output stage's eight inputs to the line record at the cadence clock and Paula's output (ADR-0067 D2–D3) produces the sample; the bus calls `on_sample` from `am_bus_deliver_samples` at the hpos-0 hook, at the end of every step, at the sink's attach/detach and at the end of a machine reset; the sink's interface is unchanged. The cadence predicate stays stateless; the bus appends Paula's entries and holds the sample ring's read index. "A faulting cycle publishes no sample" → and a failure at an hpos-0 clock also leaves the closed record's samples undelivered until the next delivery point. The A1 annotation's "the low-pass filter's own state, in `am_chipset_t`" → in `am_paula_t`, advanced by Paula's output.
 
+> **[Amended by ADR-0072 (R0528), RATIFIED by Francesco 2026-10-06.]** **For a logged machine the bus appends the sample at those points and `on_sample` is called by the drain** — at the end of every step, a reset's end, a sink's attach or detach, or when the log is full (D3, D5). A machine without a log is unchanged.
+
 The sink is invoked by a **NULL-guarded, STATELESS tap on `am_bus_t`**,
 the true shape of the R0436 display hook (which fires on `timing->hpos == 0`
 and mutates nothing when no sink is attached): in `enter_one_cck`, after a

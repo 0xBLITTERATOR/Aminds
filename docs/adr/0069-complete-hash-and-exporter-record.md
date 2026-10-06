@@ -445,6 +445,8 @@ needs per-line attribution inside a k-line boundary.
   golden exporter there; the presentation, pacing and write-through effect is
   a Platform Output consequence, recorded as **C-0069-FLD**. No title
   exercises case (a).
+
+> **[Amended by ADR-0072 (R0528), RATIFIED by Francesco 2026-10-06.]** **Not restated** (Q7, Form H): the clause stands as ratified here; the board skips with the HAL's FIELD hook. (Form C, not adopted, would have restated it: Alternatives 13, Q6.)
 - **/KBRST is exercised in an exporter** for the first time, in both builds (R0520's `test_input_port` T3–T4 exercised it through the port).
   The Frozen Reference's board image took /KBRST in `ks_field`, between steps,
   at the step boundary after the step whose `timing.frame` changed
@@ -545,7 +547,11 @@ needs per-line attribution inside a k-line boundary.
 - **C-0069-FLD** in case (a) the board skips one field's presentation,
   pacing, port field steps, disk change and write-through, which run at the
   next field (D6, Consequences). Owner: *Independent Components* (presentation's release). Trigger: a title that executes case (a).
+
+> **[Amended by ADR-0072 (R0528), RATIFIED by Francesco 2026-10-06.]** **Not restated** by ADR-0072 (Form H, Q7); the row stands as recorded.
 - **R-0069-STAMP** ADR-0066 D3's exporter obligation for a title that executes a `RESET` instruction (the Reference's stamp for that row) is not implemented. Owner: the Scanline Skeleton milestone, successor *Independent Components*. Trigger: a title that executes a `RESET` instruction.
+
+> **[Amended by ADR-0072 (R0528), RATIFIED by Francesco 2026-10-06.]** **Implemented** by ADR-0072 D7; the row closes at R0528's freeze if T-STAMP holds on the real code.
 - **R-0069-M2** the exporter's `apply_event` loads a new image into `medium2`
   before ejecting (`refexport.c:215-216`): (a) on a second script insert the
   eject's run decode (`am_drive.c:1036`) writes into the freshly loaded bytes,

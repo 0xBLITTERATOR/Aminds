@@ -425,6 +425,8 @@ unchanged. They touch no state the boundary owns, and their placement is for
 
 > **[Amendment by ADR-0070 (R0522), RATIFIED by Francesco 2026-10-04.]** In the hash image (`AMINDS_BOARD_HASH`), the disk-swap gesture is refused, `guest.c` attaches a line before the reset and calls `am_machine_line_barriers` after every callback, before the rebase (ADR-0070 D1, D2).
 
+> **[Amended by ADR-0072 (R0528), RATIFIED by Francesco 2026-10-06.]** **Answered**: D9 lists the driver's instruments (class (I), admitted by Q2) and its own step bookkeeping (class (B)), and the drain passes (it reads no machine state); A-0068-AUDIT closes at R0528's freeze.
+
 ### D6 — The exporter: the barriers of each line deferred to the next loop top, its code otherwise unchanged
 
 Under `RX_NEW_MACHINE` the exporter attaches its line **before** its reset:
@@ -816,6 +818,8 @@ events. The Reference build (`am_machine_step`) is unchanged.
 
 > **[Amendment A2 to ADR-0068 (R0525), RATIFIED by Francesco 2026-10-04.]** Its **disk part** does not pass today (Context 1) and passes at R0525's freeze if the check holds; the row stays OPEN for R0528's part (the LED, the status line — E-STATUS-GEN — and the drain); owner and trigger as A1 restated them (R0528's Gate 0).
 
+> **[Amended by ADR-0072 (R0528), RATIFIED by Francesco 2026-10-06.]** The presentation part is answered (the drain passes; presentation detached, D2–D8) and the instruments are classified (D9, admitted by Q2). The row closes at R0528's freeze.
+
 - **C-0068-Q** the queue's capacity (4,096) and the refusal-and-recovery
   rule.
   Owner: the Scanline Skeleton milestone. Trigger: a sitting that reports a
@@ -1132,6 +1136,8 @@ Each sentence is quoted as it stands (line breaks of the source collapsed to spa
 - **R-IC-ADFSIZE** (new) — the exporters (and the research drivers) accept an image larger than 901,120 bytes, silently truncated (`load_file`'s `fread(…, cap)`, `refexport.c:194-198`; X5), where the board refuses any other size (`am_storage_rpi4.c:817-820`). It matters before a board swap is replayed (R-0070-SWAP). Not bundled (§28.3). Owner: R-0070-SWAP's release. Trigger: a script or `--adf` with a file of another size, or that release.
 - **R-0070-SWAP** (restated; trigger fired and dispositioned) — disk swaps in the board comparison. It needs: the swap run in the hash image (today refused, ADR-0070 D1); one `[BM]`-like line per insert and a host rule that resolves a swapped-in diskette the guest has written (the card's files change during a sitting); the swap's two events in the record (`AM_INREC_DISK_INSERT`/`_EJECT` exist, `am_input_record.h:51-52`, and have no board producer: Gate 0 S9); an order rule against /KBRST (the exporter applies disk events before it, `refexport.c:440-451`; the board's swap follows it, `main.c:2575-2610`) or a coincidence rule in the tool; and the oversize domain (R-IC-ADFSIZE) — a change of the comparison *method* (an ADR-0070 amendment, the shared record unit, `tools/board_compare.sh`, the exporter's name resolution, the hash image), a different creation criterion from R0525's (§28.3). R0525's own change is **not visible to the hash**, so the sitting does not wait for it. Owner: *Independent Components*, as a successor release (its own number when opened). Trigger: the first sitting that wants a swap compared, or Francesco's call.
 - **A-0068-AUDIT** — its disk part passes at R0525's freeze if the check holds; the row stays OPEN for R0528. Owner: *Independent Components*. Trigger: R0528's Gate 0 (the LED, the status line, the drain).
+
+> **[Amended by ADR-0072 (R0528), RATIFIED by Francesco 2026-10-06.]** The row's last part is answered (D9, Q2 admitted; the drain passes, D3); it closes at R0528's freeze. E-STATUS-GEN (next row) becomes a member of D9's class (I).
 - **E-STATUS-GEN** (new; a named exception in the check, row (15)) — the status line's read of the live medium's `generation` (`guest.c:1141-1143`). Owner: R0528. Trigger: R0528's classification of the status line, which removes the exception.
 - **C-0068-RPO** — classified (A2.D8); closes at R0525's freeze with E-RPO. Reopening trigger: the R-PO runners gain a line watch, or those images' disk use changes.
 - **R-IC-QUIET** — `ks_quiet` and the live `generation` pointer unbound (A2.D8); closes at R0525's freeze.

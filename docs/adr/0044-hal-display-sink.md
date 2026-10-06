@@ -127,6 +127,8 @@ The platform attaches through a machine-layer helper
 single wiring site), the same place the bus and chipset are wired; the
 helper keeps the HAL sink type out of the machine's own header (§14.3).
 
+> **[Amended by ADR-0072 (R0528), RATIFIED by Francesco 2026-10-06.]** **The bus still owns the call site**: for a logged machine it is `am_bus_present` in `am_bus.c`, called by the machine layer outside `enter_one_cck` (and once from the producer on a full log, E-PRES-FULL); the implementation stays the platform's. A machine without a log is unchanged (D3, D5).
+
 ### D3 — The Pi 4 implementation: a VideoCore mailbox framebuffer, free-running (F-PO3)
 
 > **Superseded in its "free-running" clause 2026-09-09 by ADR-0052 (R0444,
