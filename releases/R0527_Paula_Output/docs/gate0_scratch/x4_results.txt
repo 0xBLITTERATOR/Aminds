@@ -1,0 +1,4 @@
+R0527 Gate 0 - X4: Paula-blind build (the stage's arithmetic not run: every sample 0, same ring, cursor, counters and flags) against the instrumented baseline (x4a), chain of every barrier hash (frame, vpos, line index, hash) folded by FNV-1a at each on_barrier
+state_of_the_art : barrier_chain a89174040b58e68a n=3993600 (baseline) == a89174040b58e68a n=3993600 (blind); F lines but the audio hash column == golden (12800)
+capricorn_one    : barrier_chain be5155802e6a2b05 n=3744735 (baseline) == be5155802e6a2b05 n=3744735 (blind); F lines but the audio hash column == golden (12000)
+workbench_13     : barrier_chain 4a1b0497da8984ee n=1872000 (baseline) == 4a1b0497da8984ee n=1872000 (blind); F lines but the audio hash column == golden (6000)

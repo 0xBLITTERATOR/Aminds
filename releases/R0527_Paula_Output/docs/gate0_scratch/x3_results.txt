@@ -1,0 +1,18 @@
+== state_of_the_art
+baseline: R0527-X2 samples=14164800 stamped_stream_hash=8dddc395f153d836
+never-idle: R0527-X2 samples=14164800 stamped_stream_hash=8dddc395f153d836
+calls: baseline 13390896 never-idle 81472785
+F lines == golden
+S/END/barriers lines equal to baseline
+== capricorn_one
+baseline: R0527-X2 samples=13282107 stamped_stream_hash=013f8bdf1bcc85f1
+never-idle: R0527-X2 samples=13282107 stamped_stream_hash=013f8bdf1bcc85f1
+calls: baseline 16291147 never-idle 98305602
+F lines == golden
+S/END/barriers lines equal to baseline
+== workbench_13
+baseline: R0527-X2 samples=6639750 stamped_stream_hash=9652ae6cee1208f4
+never-idle: R0527-X2 samples=6639750 stamped_stream_hash=9652ae6cee1208f4
+calls: baseline 8487267 never-idle 360836220
+F lines == golden
+S/END/barriers lines equal to baseline

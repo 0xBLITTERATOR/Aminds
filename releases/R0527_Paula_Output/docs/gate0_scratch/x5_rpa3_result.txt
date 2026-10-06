@@ -1,0 +1,28 @@
+n=63 first line call st=0 digests=0 fifo=0 barriers=2
+   again st=0 digests=0 fifo=0 barriers=3
+   again st=0 digests=0 fifo=0 barriers=4
+   again st=0 digests=0 fifo=0 barriers=5
+   step st=0 fifo=0
+   reattach st=0 digests=0
+   line after reattach st=0 barriers=1
+n=64 first line call st=0 digests=0 fifo=0 barriers=2
+   again st=0 digests=0 fifo=0 barriers=3
+   again st=0 digests=0 fifo=0 barriers=4
+   again st=0 digests=0 fifo=0 barriers=5
+   step st=0 fifo=0
+   reattach st=0 digests=0
+   line after reattach st=0 barriers=1
+n=65 first line call st=5 digests=128 fifo=2 barriers=1
+   again st=5 digests=128 fifo=3 barriers=1
+   again st=5 digests=128 fifo=4 barriers=1
+   again st=5 digests=128 fifo=5 barriers=1
+   step st=0 fifo=5
+   reattach st=0 digests=0
+   line after reattach st=0 barriers=1
+n=66 first line call st=5 digests=128 fifo=3 barriers=1
+   again st=5 digests=128 fifo=4 barriers=1
+   again st=5 digests=128 fifo=5 barriers=1
+   again st=5 digests=128 fifo=6 barriers=1
+   step st=0 fifo=6
+   reattach st=0 digests=0
+   line after reattach st=0 barriers=1

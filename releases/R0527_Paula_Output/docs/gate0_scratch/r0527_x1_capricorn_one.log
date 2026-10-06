@@ -1,0 +1,1 @@
+R0527-X1 calls=16291147 calls_on_open_record=12546411 calls_on_closed_record=3744736 samples_from_open=12756054 samples_from_closed=526053 max_pending_after_process=3 max_pending_at_delivery=3 min_free_slots=8 max_pa_n_at_close=4 closes=3744736 reset_only_records=1 max_reset_only_between_barriers=1 max_unprocessed_entries_in_open_at_call=3
