@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""R0528 Gate 1 (revision 2, 2026-10-06, after blind Gate 2 attempt 1) - the citation, sweep and computation check for docs/adr_0072_draft.md and specs/presentation.md.
+"""R0528 Gate 1 (revision 3, 2026-10-06, after blind Gate 2 attempt 2) - the citation, sweep and computation check for docs/adr_0072_draft.md and specs/presentation.md.
 
 Manifest 6.4 (No Fabricated Knowledge) makes a citation to a document that does not carry the claim a blocking
 defect (Francesco, 2026-09-06); R0526's and R0527's blind Gate 2 attempts failed on exactly that. This script makes
@@ -14,9 +14,15 @@ the mechanical classes findable by anyone, repeatedly (R0527's pattern, extended
   2. LINES       every back-ticked `ref:L` or `ref:L-M` or `ref:L, M` must name a file that exists and lines that
                  exist; a bare back-ticked `:L` or `:L-M` inherits the last file named before it in the same paragraph.
   3. MUST_QUOTE  passages the documents must keep (deleting a load-bearing quotation fails).
-  4. SWEEPS      SW1-SW9: the completeness claims of the ADR are RECOMPUTED from the tree (sink invocations, what the
-                 sinks and the drain read, the lace/lof readers, the reset callers, the attach sites, the files that
-                 pin sizeof(am_machine_t) or the governor call), never enumerated from memory (R0523 S0's discipline).
+  4. SWEEPS      SW1-SW11 (SW1b, SW10 and SW11 beside SW1-SW9): the completeness claims of the ADR are RECOMPUTED from the tree (sink
+                 invocations, what the sinks and the drain read, the lace/lof readers, the reset callers, the attach sites, the files
+                 that pin sizeof(am_machine_t) or the governor call, class (B)'s one file-scope destination, the callers of
+                 am_bus_paula_sync), never enumerated from memory (R0523 S0's discipline).
+  4b. RATIFICATIONS (revision 3, Gate 2 attempt 2, B1) every occurrence of 'ratif...' or 'already decided/classifies' in the ADR, the
+                 specification and the Release Document is either (a) a LISTED CLAIM, whose cited lines must carry the claimed words and whose
+                 ADR must carry a RATIFIED status line, (b) one of the listed self-referential uses (the ratification this ADR asks for), or
+                 (c) inside a quotation that item 1 checks. Any other occurrence FAILS: a claim that something is ratified, or already decided,
+                 cannot be added without its cited text being opened. FORBIDDEN strings (the repaired overstatements) must not come back.
   5. COMPUTATION figures the documents state are recomputed: the header block of specs/presentation.md section 1.1 is
                  compiled and its sizes compared; sizeof(am_machine_t) before and after the four members are added to
                  a scratch copy of the four headers; the instruments' table of section 3.1; the evidence records
@@ -212,7 +218,7 @@ MUST_QUOTE = [
     (DOCS[1], '"_Static_assert(sizeof(am_machine_t) == 1485984u," (`main.c:214`)'),
     (DOCS[1], "check_input_integration.sh"),
     # revision 2 (Gate 2 attempt 1)
-    (DOCS[0], "**PROPOSED — Revision 2, 2026-10-06**"),
+    (DOCS[0], "**PROPOSED — Revision 3, 2026-10-06**"),
     (DOCS[0], "**Question 7 — the board's picture on a step that spans a wrap"),
     (DOCS[0], "**Form H — HEAD's picture (the Gate 2 reviewer's alternative; recommended, Question 7)"),
     (DOCS[0], "**Form C — one field per presented frame (D8 as drafted)"),
@@ -221,11 +227,25 @@ MUST_QUOTE = [
     (DOCS[0], "**C-PRES-MIX** (new; revision 2)"),
     (DOCS[0], "**C-PRES-PICT** (new; revision 2)"),
     (DOCS[0], "**R-PRES-INSTR-CORES** (new)"),
-    (DOCS[1], "**Revision 2, 2026-10-06**"),
+    (DOCS[1], "**Revision 3, 2026-10-06**"),
     (DOCS[1], "- **(h) the governor's body names no machine object (C2).**"),
     (DOCS[1], "- **(e) class (B)'s one file-scope destination.**"),
-    (RDOC, "attempt 1 FAIL (B1), revision 2; attempt 2 next"),
+    (RDOC, "attempt 1 FAIL (B1), revision 2; attempt 2 FAIL (B1), revision 3; attempt 3 next"),
     (RDOC, "**Revision 2, 2026-10-06**"),
+    # revision 3 (Gate 2 attempt 2)
+    (RDOC, "**Revision 3, 2026-10-06**"),
+    (DOCS[0], "**What revision 3 changes (Gate 2 attempt 2: FAIL on B1; conditions C1–C6; notes).**"),
+    (DOCS[0], "**What Form H depends on (C5; §16.3):**"),
+    (DOCS[0], "**R-IP1, C-IP2** (ADR-0058 A2.D2) | **By form (C1).**"),
+    (DOCS[0], "**Form C also removes the laced-parity exposure (R-IP1)**"),
+    (DOCS[0], "**ADR-0068 gave the step length no classification:**"),
+    (DOCS[0], "**The HAL reads the log's words under §14.2's rule**"),
+    (DOCS[0], "this rests on §6.5 alone"),
+    (DOCS[1], "**By object, not by member name (C3).**"),
+    (DOCS[1], "**Form H's dependency, asserted (C5, §16.3):**"),
+    (DOCS[1], "**the top band lags by two fields**"),
+    (DOCS[1], "**The one machine read in `ks_field`:**"),
+    (RDOC, "**Class (B)**"),
 ]
 
 
@@ -441,12 +461,23 @@ def instruments():
         fail(f"INSTR: the paths read through m-> in guest_run_kickstart are {dict(c)}, the specification (3.1) says {EXPECT_INSTR}")
     if sum(c.values()) != 40 or len(c) != 20:
         fail(f"INSTR: {sum(c.values())} sites over {len(c)} paths, the specification says 40 over 20")
-    # revision 2 (C3): the classes. (B) = the driver's own step bookkeeping (timing.cck outside a print; timing.vpos); (I) = the UART-only instruments;
-    # the one non-read site is &m->memory. The lines are recomputed from the tree and compared with the ones the specification names.
+    # revision 2 (C3), revision 3 (B1): the classes. (B) = the driver's own step bookkeeping: the clock reads that set, rewind or compare against the loop's two
+    # baselines (mark_cck, next_status) and timing.vpos; (I) = the UART-only instruments, including the STEP LENGTH (cck0, the max_step_cck compare and its
+    # assignment: ADR-0068 :417-422 left it to this audit and classifies it nowhere); the one non-read site is &m->memory. The lines are recomputed from the tree
+    # and compared with the ones the specification names.
     abs0 = line0 + sig.count("\n")
     blines = body.split("\n")
-    B_CCK = [897, 901, 923, 924, 1013, 1014, 1036, 1060, 1062, 1156]
+    B_CCK = [897, 1013, 1014, 1036, 1060, 1062, 1156]
     I_CCK = [912, 973, 1055]
+    I_STEP = [901, 923, 924]
+    # the step length's claim ("only ever printed") is recomputed: max_step_cck and cck0 occur nowhere else in the function's code
+    full = code_text("src/hal/rpi4/guest.c").split("\n")
+    msc = [i + 1 for i, l in enumerate(full) if re.search(r"\bmax_step_cck\b", l)]
+    c0 = [i + 1 for i, l in enumerate(full) if re.search(r"\bcck0\b", l)]
+    if msc != [820, 923, 924, 1086, 1151] or c0 != [901, 923, 924]:
+        fail(f"INSTR: max_step_cck occurs at {msc} and cck0 at {c0}; the ADR (D9) says max_step_cck: declaration 820, compare 923, assignment 924, print 1086, reset 1151, and cck0 only at 901, 923, 924")
+    elif "put_dec_width(max_step_cck" not in full[1085] or "max_step_cck = 0" not in full[1150] or "uint64_t max_step_cck = 0" not in full[819]:
+        fail("INSTR: guest.c:820, 1086, 1151 are no longer the declaration, the print and the reset of max_step_cck")
     cls = collections.Counter()
     cck_lines = []
     for m in re.finditer(r"\bm\s*->\s*((?:\w+)(?:\s*(?:\.|->)\s*\w+|\s*\[[^\]]*\])*)", body):
@@ -456,6 +487,8 @@ def instruments():
         if path == "timing.cck":
             cck_lines.append(ln)
             if ln in I_CCK and "put_dec_width(m->timing.cck" in text:
+                cls["I"] += 1
+            elif ln in I_STEP and re.search(r"\bcck0\b|\bmax_step_cck\b", text):
                 cls["I"] += 1
             elif ln in B_CCK:
                 cls["B"] += 1
@@ -468,18 +501,28 @@ def instruments():
             cls["load"] += 1
         else:
             cls["I"] += 1
-    if sorted(cck_lines) != sorted(B_CCK + I_CCK):
-        fail(f"INSTR: the lines of the timing.cck sites are {sorted(cck_lines)}, the specification (3.1) names {sorted(B_CCK + I_CCK)}")
-    if {k: v for k, v in cls.items() if v} != {"I": 28, "B": 11, "load": 1}:
-        fail(f"INSTR: the classes are {dict(cls)}, the ADR (D9) and the specification (3.1) say I 28, B 11 and one ROM load")
+    if sorted(cck_lines) != sorted(B_CCK + I_CCK + I_STEP):
+        fail(f"INSTR: the lines of the timing.cck sites are {sorted(cck_lines)}, the specification (3.1) names {sorted(B_CCK + I_CCK + I_STEP)}")
+    if {k: v for k, v in cls.items() if v} != {"I": 31, "B": 8, "load": 1}:
+        fail(f"INSTR: the classes are {dict(cls)}, the ADR (D9) and the specification (3.1) say I 31, B 8 and one ROM load")
     specs = "\n".join(lines_of(os.path.join(ROOT, DOCS[1])))
     adrs = "\n".join(lines_of(os.path.join(ROOT, DOCS[0])))
-    for t in ("`guest.c:912, 973, 1055`", "`guest.c:897, 901, 923, 924, 1013, 1014, 1036, 1060, 1062, 1156`", "**28 class (I)**", "**11 class (B)**"):
+    for t in ("`guest.c:912, 973, 1055`", "`guest.c:901, 923, 924`", "`guest.c:897, 1013, 1014, 1036, 1060, 1062, 1156`", "**31 class (I)**", "**8 class (B)**"):
         if t not in specs:
             fail(f"INSTR: the specification no longer states {t}")
-    for t in ("**(I) Instruments, 28 sites:**", "**(B) The driver's own step bookkeeping, 11 sites", "28 + 11 + 1 = 40"):
+    for t in ("**(I) Instruments, 31 sites:**", "**(B) The driver's own step bookkeeping, 8 sites", "31 + 8 + 1 = 40", "(`guest.c:901, 923, 924`)"):
         if t not in adrs:
             fail(f"INSTR: the ADR no longer states {t}")
+    # the ks_field and governor claims of R16 (g) and (h) (revision 3, notes): ks_field names no `timing` today; AM_TIMING_CCK_HZ_PAL is in gov_deadline
+    mc = code_text("src/hal/rpi4/main.c")
+    kf = body_of(mc, "ks_field")
+    if len(kf) != 1 or re.search(r"\btiming\b", kf[0][1]):
+        fail("R16 (g): ks_field does not exist exactly once or names `timing` today (the specification says it names none)")
+    gd = body_of(mc, "gov_deadline")
+    if len(gd) != 1 or not re.search(r"AM_TIMING_CCK_HZ_PAL", gd[0][1]) or re.search(r"(\.|->)\s*timing\b", gd[0][1]):
+        fail("R16 (h): gov_deadline's body does not use AM_TIMING_CCK_HZ_PAL, or has a .timing member read (the specification says `AM_TIMING_CCK_HZ_PAL`, main.c:1224, is not a hit)")
+    elif "AM_TIMING_CCK_HZ_PAL" not in lines_of(os.path.join(ROOT, "src/hal/rpi4/main.c"))[1223]:
+        fail("R16 (h): main.c:1224 no longer carries AM_TIMING_CCK_HZ_PAL")
     # the callees that receive the machine bare, or the address of a member (R18 (b)); arguments split at top-level commas
     bare, addr = set(), set()
     for m in re.finditer(r"\b(\w+)\s*\(", body):
@@ -517,6 +560,166 @@ def instruments():
         fail("INSTR: ks_on_status names a machine object")
     if len(ks) == 1 and ks[0][1].count("->refused") != 1:
         fail("INSTR: ks_on_status does not read ->refused exactly once")
+
+
+# ---------------------------------------------------------------------------------------------- ratification claims (revision 3, Gate 2 attempt 2, B1)
+# Attempt 2 found a claim of ratification that the cited text did not carry (D9's class (B): "already ratified", ADR-0068 :399-400, which says only that two
+# baselines "are unchanged"). Manifest 6.4 makes such a citation blocking, and attempt 1's C3 had introduced it through a disposition. So: every occurrence of
+# "ratif..." or "already decided / already classifies" in the ADR, the specification and the Release Document must be (a) a LISTED CLAIM below - its cited
+# lines carry the claimed words, and the ADR it names is a RATIFIED one - (b) a listed self-referential use (the ratification this ADR asks for, or the
+# history of this revision's own repair), or (c) inside a quotation that QUOTES checks. Anything else fails, so that a new claim cannot be added unopened.
+RATIFY_RE = re.compile(r"ratif\w*|already (?:decided|classif\w*)", re.I)
+ADR_UNDER = {"0044": "0044", "0046": "0046", "0058": "0058", "0066": "0066", "0067": "0067", "0068": "0068", "0069": "0069", "0070": "0070"}
+WD = "withdraws a ratified admission"
+CL_WD = ([("0067-paula-output.md", 223, 224, ["a reset from `on_frame`", "is admitted"])], ["0067"])
+CL_FLD = ([("0069-complete-hash-and-exporter-record.md", 440, 441, ["so the board skips one field's presentation and pacing"]),
+           ("0068-hal-models-at-the-barrier.md", 424, 425, ["c-0069-fld", "skips that field"])], ["0069", "0068"])
+CL_STAMPS = ([("0066-denise-process.md", 286, 288, ["two single-writer counters", "written only by the replay"])], ["0066"])
+CL_B = ([("0068-hal-models-at-the-barrier.md", 399, 400, ["mark_cck", "next_status", "are unchanged"]),
+         ("0070-board-hash-against-host-run.md", 66, 67, ["captures the boundary's key", "timing.vpos"])], ["0068", "0070"])
+CL_BASE = ([("0068-hal-models-at-the-barrier.md", 399, 400, ["mark_cck", "next_status", "are unchanged"])], ["0068"])
+CL_DEN = ([("0066-denise-process.md", 420, 420, ["a ratified reading, not an audit result", "denise"]),
+           ("0067-paula-output.md", 795, 795, ["as a ratified reading and not an audit result", "paula's back-edges"])], ["0066", "0067"])
+CL_CLAUDE = ([("CLAUDE.md", 193, 194, ["amending an older release's assertions because a ratified rule changed", "is the one thing that still belongs where the assertion lives"])], [])
+CL_R26 = ([("0066-denise-process.md", 371, 371, ["the text implements clauses already ratified"]),
+           ("0067-paula-output.md", 723, 723, ["the amendment restates, lists and pins"])], ["0066", "0067"])
+CL_STATE = ([("0067-paula-output.md", 637, 637, ["ratified by francesco 2026-10-06"])], ["0067"])
+CLAIMS = [
+    # the ADR
+    (0, WD, CL_WD), (0, "R0526's ratified single-writer ring words", CL_STAMPS),
+    (0, "R0526's amendment says of itself", CL_R26),
+    (0, "as ADR-0069 ratified", CL_FLD), (0, "The ratified text of the same convention says it for the whole hook", CL_FLD),
+    (0, "under Form H it stands as ratified", CL_FLD),
+    (0, "What is ratified there is narrower than a class", CL_B), (0, "those two ratified texts leave as they are", CL_B),
+    (0, "You ratified the same kind of reading for Denise", CL_DEN),
+    (0, "because a ratified rule changed it, as CLAUDE.md's one permitted case", CL_CLAUDE),
+    (0, "ADR-0067's ratification annotations are read as they stand", CL_STATE),
+    # the specification
+    (1, "each because a **ratified rule changed** (ADR-0072; CLAUDE.md's one permitted case)", CL_CLAUDE),
+    # the Release Document
+    (2, "withdraws a ratified admission", CL_WD), (2, "a withdrawn ratified admission", CL_WD),
+    (2, "under Form H it stands as ratified", CL_FLD),
+    (2, "You ratified the same *kind* of reading for Denise's and Paula's back-edges (\"a ratified reading, not an audit result\", `0066:420`; \"as a ratified reading and not an audit result\", `0067:795`)", CL_DEN),
+]
+SELF_REF = [
+    # the ratification this ADR asks for (Francesco's, still to come)
+    (0, "**Ratification is Francesco's.**"), (0, "annotated inline in the ratification commit"),
+    (0, "## Amends — clauses of ratified texts this ADR changes (ratified with it)"),
+    (1, "takes effect only if Francesco ratifies it"),
+    (2, "each is a proposal until Gate 2 and his ratification"), (2, "five carried to ADR-0072's ratification"), (2, "then Francesco's ratification"),
+    # the history of this revision's own repair
+    (0, "claimed a ratification that ADR-0068 did not give for the step length"),
+    (0, "every other \"ratified\" or \"already\" claim in this ADR"),
+    (0, "revision 2 called all of that bookkeeping \"already ratified\""),
+    (0, "revision 2's statement that the clock reads were \"already ratified\""),
+    (2, "had claimed a ratification that ADR-0068 did not give for the step length"),
+    (2, "every other \"ratified\" claim in the three documents"),
+    (2, "now checks every ratification claim's cited line"),
+    (2, "also checks each ratification claim"),
+]
+FORBIDDEN = [
+    (0, "already ratified as the driver's"), (0, "28 sites"), (0, "11 sites"), (0, "28 + 11 + 1"),
+    (0, "§28.3 makes a change of the picture"), (0, "release under §28.3"), (0, "release opened under §28.3"),
+    (1, "ratified as unchanged by `0068-hal-models-at-the-barrier.md:399-400`"), (1, "**28 class (I)**"), (1, "**11 class (B)**"),
+    (1, "R17 is by member name"), (1, "gives the per-flip proof"), (1, "under §28.3"),
+    (2, "§28.3 makes a change of picture"), (2, "already ratified by ADR-0068 and ADR-0070"), (2, "ratified with ADR-0068 and ADR-0070"),
+    (2, "under §28.3"), (2, "release opened under §28.3"), (2, "(28 sites"), (2, "11 sites"),
+]
+
+
+def ratifications():
+    docs = [DOCS[0], DOCS[1], RDOC]
+    texts = [open(os.path.join(ROOT, d), encoding="utf-8").read() for d in docs]
+    cover = [[] for _ in docs]            # character spans that justify an occurrence of RATIFY_RE
+    for i, t in enumerate(texts):
+        for m in QUOTE_RE.finditer(t):    # (c) a quotation QUOTES checks (RDOC's are not cited by file:line, so only the ADR and the specification)
+            if i < 2:
+                cover[i].append((m.start(1), m.end(1)))
+    for i, snip in SELF_REF:
+        k = texts[i].count(snip)
+        if k == 0:
+            fail(f"RATIFY: {docs[i]} no longer contains the self-referential use: {snip[:70]}")
+        for m in re.finditer(re.escape(snip), texts[i]):
+            cover[i].append((m.start(), m.end()))
+    for i, snip, (cites, adrs) in CLAIMS:
+        if snip not in texts[i]:
+            fail(f"RATIFY: {docs[i]} no longer contains the listed claim: {snip[:70]}")
+            continue
+        for m in re.finditer(re.escape(snip), texts[i]):
+            cover[i].append((m.start(), m.end()))                # exactly the snippet: a stray 'ratified' beside it is not covered
+        for ref, a, b, words in cites:
+            p = resolve(ref)
+            if p is None:
+                fail(f"RATIFY: the claim '{snip[:50]}' cites {ref}, which does not exist")
+                continue
+            w = window_text(p, lines_of(p), a, b).lower()
+            for word in words:
+                if norm(word).lower() not in w:
+                    fail(f"RATIFY: the claim '{snip[:60]}' ({docs[i]}) cites {ref}:{a}-{b}, which does not carry '{word}'")
+        for n in adrs:
+            head = "\n".join(lines_of(resolve(n))[:12])
+            if "RATIFIED by Francesco" not in head:
+                fail(f"RATIFY: ADR-{n} (cited for '{snip[:50]}') carries no RATIFIED status line")
+    for i, t in enumerate(texts):
+        for m in RATIFY_RE.finditer(t):
+            if not any(a <= m.start() < b for a, b in cover[i]):
+                ln = t.count("\n", 0, m.start()) + 1
+                fail(f"RATIFY: {docs[i]}:{ln}: an unlisted ratification claim - open the cited text, then list it in CLAIMS: ...{t[max(0, m.start() - 60):m.end() + 60]!r}")
+    for i, s in FORBIDDEN:
+        if s in texts[i]:
+            fail(f"RATIFY: {docs[i]} again contains a repaired overstatement: {s}")
+
+
+def gate0_corrections():
+    """Revision 3: the in-place corrections of docs/gate0_research.md are present, and the texts they quote are the ones they say."""
+    g0 = open(os.path.join(ROOT, REL, "docs", "gate0_research.md"), encoding="utf-8").read()
+    for s in ("**[CORRECTED in revision 3, 2026-10-06 (Gate 2 attempt 2; the sweep of every ratification claim)",
+              "**[CORRECTED in revision 3, 2026-10-06 (Gate 2 attempt 2): \"already classifies\" overstates it.",
+              "**[ADDED in revision 3, 2026-10-06: the citation for Paula's is `0067:795`",
+              "**[CORRECTED in revision 3, 2026-10-06 (Gate 2 attempt 2): §28.3",
+              "**[ADDED in revision 3, 2026-10-06 (Gate 2 attempt 2, C1)"):
+        if s not in g0:
+            fail(f"GATE0: gate0_research.md no longer carries the marked correction: {s[:80]}")
+    for ref, a, b, text in (("check_component_observation.sh", 122, 123, "ring_w is assigned by the replay and init only, ring_r by am_denise_ring_release and init only"),
+                            ("0066-denise-process.md", 286, 286, "The row ring: two single-writer counters, a lent slot, a named release point."),
+                            ("0068-hal-models-at-the-barrier.md", 1030, 1030, "owner R0528, who classifies the status line, the LED and the drain"),
+                            ("0068-hal-models-at-the-barrier.md", 958, 958, "diagnostics, never inputs"),
+                            ("0067-paula-output.md", 795, 795, "as a ratified reading and not an audit result"),
+                            ("Aminds_Development_Manifest_v2.1.md", 2720, 2741, "A new release must be created when at least one of the following conditions applies")):
+        p = resolve(ref)
+        if p is None or norm(text) not in window_text(p, lines_of(p), a, b):
+            fail(f"GATE0: {ref}:{a}-{b} does not carry the text gate0_research.md's correction quotes: {text[:60]}")
+
+
+def census():
+    """Revision 3, C2: the Gate 2 attempt 2 reviewer's census of the 1,029 differing flips is recorded; its inputs that are kept are re-read here."""
+    d = os.path.join(ROOT, REL, "docs", "gate2_attempt2_measurements")
+    hm = [l for l in open(os.path.join(d, "hm.err"), encoding="utf-8").read().split("\n") if l.startswith("M ")]
+    rows = [int(l.split()[2]) for l in hm]
+    if len(hm) != 1074 or sum(rows) != 37928 or max(rows) != 128:
+        fail(f"CENSUS: hm.err has {len(hm)} wrap-spanning steps, {sum(rows)} rows, max {max(rows) if rows else None}; the ADR says 1,074 / 37,928 / 128")
+    out = open(os.path.join(d, "hm.out"), encoding="utf-8").read()
+    if "chain=4be2baf2c4716c47 mixed_flips=1074 mixed_rows=37928 mixed_rows_max=128" not in out:
+        fail("CENSUS: hm.out does not carry HEAD's chain and the 1,074 / 37,928 / 128 census")
+    for f, want in (("sota_D8.out", "chain=6eae654487e52c53"), ("sota_H.out", "chain=4be2baf2c4716c47"), ("sota_AF.out", "chain=4be2baf2c4716c47"),
+                    ("cap_H.out", "chain=864df0cdceb7dd1d"), ("cap_AF.out", "chain=864df0cdceb7dd1d")):
+        if want not in open(os.path.join(d, f), encoding="utf-8").read():
+            fail(f"CENSUS: {f} does not carry {want}")
+    x = open(os.path.join(d, "census_crosstab.txt"), encoding="utf-8").read()
+    for s in ("wrap_spanning_steps=1074", "differing_flips=1029", "step_flip_differs=18", "next_flip_differs=1011", "differing_flips_elsewhere=0"):
+        if s not in x:
+            fail(f"CENSUS: census_crosstab.txt lacks {s}")
+    if 18 + 1011 != 1029:
+        fail("CENSUS: 18 + 1,011 is not 1,029")
+    rev = open(os.path.join(ROOT, REL, "docs", "gate2_blind_review_2.md"), encoding="utf-8").read()
+    if "differs in **18** cases" not in rev or "**1,011** cases" not in rev:
+        fail("CENSUS: the reviewer's own statement of the 18 / 1,011 split is not in docs/gate2_blind_review_2.md")
+    adr = open(os.path.join(ROOT, DOCS[0]), encoding="utf-8").read()
+    sp = open(os.path.join(ROOT, DOCS[1]), encoding="utf-8").read()
+    for s, t, n in (("differs between HEAD and Form C in **18** cases", adr, "ADR"), ("the 1,011 are the next frame", adr, "ADR"),
+                    ("the top band lags by two fields", sp, "specification")):
+        if s not in t:
+            fail(f"CENSUS: the {n} no longer states: {s}")
 
 
 # ---------------------------------------------------------------------------------------------- computations
@@ -782,7 +985,11 @@ def main():
     instruments()
     computations()
     records()
-    print(f"check_citations: {tq} quotations and {tc} citations checked; sweeps SW1-SW9, the instruments' table, the computations and the evidence records recomputed")
+    ratifications()
+    gate0_corrections()
+    census()
+    print(f"check_citations: {tq} quotations and {tc} citations checked; sweeps SW1-SW11 (SW1b, SW10 and SW11 included), the instruments' table, "
+          f"every ratification claim's cited line, the computations and the evidence records recomputed")
     if fails:
         for f in fails:
             print("FAIL:", f)

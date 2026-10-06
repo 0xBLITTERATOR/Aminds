@@ -1,0 +1,12 @@
+R0528 revision 3 (2026-10-06): cross-tabulation of the Gate 2 attempt 2 reviewer's census, recomputed by the orchestrating session.
+Inputs (the reviewer's re-run, not retained: 52,428,800 bytes each): sota_H.flips (HEAD's wiring / Form H) and sota_D8.flips (Form C), State of the Art, 12,800 flips of 512 rows x 8 bytes;
+hm.err (kept here): one line "M <flip index just after the wrap-spanning step> <window rows of the new field drawn by that step>" per wrap-spanning step.
+Method: a flip differs if its 4,096 bytes differ between the two files; for each M line, test flip m (just after the step) and flip m+1 (the next).
+wrap_spanning_steps=1074
+differing_flips=1029
+step_flip_differs=18
+next_flip_differs=1011
+differing_flips_elsewhere=0
+steps_where_both_differ=18
+M_and_M+1_positions_overlap=0
+Reading: 18 + 1011 = 1029 differing flips, all of them just after a wrap-spanning step (18) or the flip after it (1,011); the 18 are the new field's top rows over the old picture, the 1,011 the next frame, whose top band shows the picture of two fields earlier.
