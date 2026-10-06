@@ -2443,6 +2443,17 @@ foreach(r0530_t irq_level irq_chain irq_copper)
     target_link_libraries(test_${r0530_t}_ref PRIVATE aminds_reference)
 endforeach()
 
+# R0528 (ADR-0072) - presentation leaves the bus's clock: the sinks run from a caller-owned log at the step boundary. test_present_unit is
+# T-FULL (a 585-line step on the 512-row log, a driver that never drains, the branch D4 calls unreachable, the slot discipline), T-SINKRESET
+# (every machine entry refuses from inside each callback and changes nothing) and T-NOLOG (a machine without a log delivers in the clock as
+# before); it is built beside the others and run by ctest and `verify`. The differentials that need two trees - T-DIFF (diff_titles.sh,
+# inline64.sh), T-PICT (pict_run.sh), T-STAMP / T-CASEA (stamp_case_a.sh) - and the check's mutants (mutate_presentation_check.sh) are Gate 3/4
+# runs outside ctest, as R0527's run_differentials.sh is; they live in this release's own tests/host/ and nowhere else.
+set(R0528_TESTS ${CMAKE_SOURCE_DIR}/releases/R0528_Presentation/tests/host)
+add_executable(test_present_unit ${R0528_TESTS}/test_present_unit.c)
+target_include_directories(test_present_unit PRIVATE ${R0528_TESTS})
+target_link_libraries(test_present_unit PRIVATE aminds_machine)
+
 # T-M2 (R0525, ADR-0068 A2.D7): the exporter's script insert. ref/refexport_head.c is a VERBATIM copy of HEAD's
 # tools/refexport/refexport.c (sha256 and git blob in the release notes; the hash is computed here and handed to the
 # tests, which pin it), built in its two builds beside the fixed ones. test_refexport_m2 #includes the FIXED exporter (so
@@ -3537,6 +3548,7 @@ add_test(NAME denise_record_machine COMMAND test_denise_record_machine)
 add_test(NAME denise_reentry COMMAND bash ${R0526_TESTS}/run_reentry.sh $<TARGET_FILE:r0526_reentry>)
 add_test(NAME paula_flag COMMAND test_paula_flag)
 add_test(NAME paula_reset_storm COMMAND test_paula_reset_storm)
+add_test(NAME present_unit COMMAND test_present_unit)
 add_test(NAME irq_level COMMAND test_irq_level)
 add_test(NAME irq_level_ref COMMAND test_irq_level_ref)
 add_test(NAME irq_chain COMMAND test_irq_chain)
@@ -4006,6 +4018,8 @@ add_custom_target(verify
     COMMAND bash ${R0530_TESTS}/check_level_latch_text.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0530 reference-correction check - check_reference_frozen.sh passes on the tree and fails on each tampered copy, ADR-0023 Amendment A1.D5..."
     COMMAND bash ${R0530_TESTS}/check_reference_correction.sh
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0528 T-FULL, T-SINKRESET, T-NOLOG - the presentation log: a 585-line step on the 512-row log drains inline and loses nothing, the branch D4 calls unreachable raises the capacity flag, the slot discipline, every machine entry refuses from inside each callback and changes nothing, a machine without a log delivers in the clock, ADR-0072..."
+    COMMAND $<TARGET_FILE:test_present_unit>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0525 T-M2 - the exporter script insert: R-0069-M2 fixed in both builds, the HEAD copy shown to have the defect, ADR-0068 Amendment A2.D7..."
     COMMAND $<TARGET_FILE:test_refexport_m2>
     COMMAND $<TARGET_FILE:test_refexport_m2_head>

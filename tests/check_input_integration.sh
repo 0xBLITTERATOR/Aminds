@@ -94,7 +94,10 @@ fi
 
 # --- (2) ks_field's order ---------------------------------------------------
 KSFIELD=$(printf '%s\n' "${CODE}" | awk '/^static void ks_field/,/^}/')
-L_GOV=$(printf '%s\n' "${KSFIELD}" | grep -n 'gov_field_paced(ctx)' | head -1 | cut -d: -f1)
+# R0528 (ADR-0072 D8, Form H; amended where it lives because a ratified rule changed): the governor's call in ks_field is now
+# gov_field_at( (the shared body, taking the log's parity and the driver's clock); it keeps its place first in ks_field, so the clause's
+# order test and its message stand. It was gov_field_paced(ctx).
+L_GOV=$(printf '%s\n' "${KSFIELD}" | grep -n 'gov_field_at(' | head -1 | cut -d: -f1)
 L_POLL=$(printf '%s\n' "${KSFIELD}" | grep -n 'kbd_input_poll()' | head -1 | cut -d: -f1)
 # R0520: the tick lives in the port's field-closing boundary (ADR-0068 D5)
 L_TICK=$(printf '%s\n' "${KSFIELD}" | grep -n 'am_input_port_boundary(kbd_input_port(), &g_machine, 1, AM_KS_FIELD_US)' | head -1 | cut -d: -f1)
@@ -115,9 +118,12 @@ N_KSF=$(printf '%s\n' "${CODE}" | grep -c 'ks_on_start, ks_field, ks_boundary, k
 # code was right and the clause was wrong, which is the failure mode a guard
 # must not have: a guard that fails on a healthy tree gets relaxed (R0467
 # Gate 2, C4). So: every occurrence, minus the two that are not argument
-# passes - the definition, and ks_field's own call.
+# passes - the definition, and ks_field's own call (R0528: now none, N_SELF = 0).
 N_ALL=$(printf '%s\n' "${CODE}" | grep -c 'gov_field_paced' || true)
 N_DEF=$(printf '%s\n' "${CODE}" | grep -c '^static void gov_field_paced(void \*ctx)' || true)
+# R0528 (ADR-0072 D8): ks_field no longer contains gov_field_paced(ctx); (it calls gov_field_at( - clause (2)), so N_SELF is 0 and the subtraction
+# still gives the stages' three run calls: gov_field_paced's text remains only in its definition and the three passes. The line is kept
+# so that a ks_field that went back to calling it would be counted, not silently ignored.
 N_SELF=$(printf '%s\n' "${CODE}" | grep -c '^[[:space:]]*gov_field_paced(ctx);' || true)
 N_GOV=$((N_ALL - N_DEF - N_SELF))
 if [ "${N_KSF}" -eq 1 ]; then

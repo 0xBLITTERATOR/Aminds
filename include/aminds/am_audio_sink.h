@@ -83,6 +83,18 @@ extern "C" {
  * (am_bus_elapse, am_bus_cpu_cycle, am_bus_settle) receives samples at line
  * closes. on_sample must not call am_bus_audio_attach, am_bus_audio_detach
  * or am_machine_reset: such a call returns AM_ERROR_INVALID_ARGUMENT.
+ *
+ * R0528 (ADR-0072 D3, D4): FOR A MACHINE GIVEN A PRESENTATION LOG
+ * (am_machine_present_start, include/aminds/am_present.h) the bus appends the
+ * sample to the log at those delivery points and the DRAIN calls on_sample,
+ * in tap order, outside the clock: at the end of every successful
+ * am_machine_step, at the end of am_machine_reset, at the attach and detach of
+ * either sink, and once inside the clock when the log is full (E-PRES-FULL).
+ * A driver that does not step receives the samples at the next drain, or
+ * when it calls am_bus_present itself. From inside on_sample (and on_line,
+ * on_frame) of such a machine am_machine_step, am_machine_reset,
+ * am_machine_present_start and the sinks' attach and detach return
+ * AM_ERROR_INVALID_ARGUMENT and change nothing.
  */
 typedef void (*am_audio_sample_fn)(void *ctx, int16_t left, int16_t right);
 

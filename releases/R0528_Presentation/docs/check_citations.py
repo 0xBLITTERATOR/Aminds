@@ -1039,12 +1039,60 @@ def records():
         fail("refexport.c:501 is not the new-machine step-error halt")
 
 
+RATIFIED = os.environ.get("R0528_RATIFIED_ADR")   # set by run_check_citations.sh: the ratified ADR, checked beside the reviewed draft
+
+
+def check_ratified():
+    """The RATIFIED ADR (docs/adr/0072-presentation-detached.md): its quotations and citations are opened at the base tree like the draft's
+    (the reviewed text, revision 4, is DOCS[0] at the base commit; the ratified text differs from it by the removal of the Gate 2 history, the
+    decisions recorded as decided and Form C moved to Alternatives 13). Added at ratification (2026-10-06): the status line, the absence of the
+    history from the body, and the inline annotations in the ADRs it amends."""
+    if not RATIFIED:
+        return 0, 0
+    q, c = check_doc(RATIFIED)
+    text = "\n".join(lines_of(os.path.join(ROOT, RATIFIED)))
+    head = "\n".join(text.split("\n")[:8])
+    body = "\n".join(text.split("\n")[8:])
+    if '**RATIFIED by Francesco 2026-10-06** ("ratifico ADR-0072, 1–7 sì"' not in head:
+        fail("RATIFIED ADR: the status line does not carry the ratification and his words")
+    for pat in (r"\battempt \d", r"\brevision [1-4]\b", r"\bB1\b", r"\bC[1-7]\b", r"PROPOSED", r"\bQuestion \d", r"\bready for Francesco"):
+        m = re.search(pat, body)
+        if m:
+            fail(f"RATIFIED ADR: the body carries Gate 2 history or an open question (/{pat}/ at '{body[max(0, m.start() - 40):m.end() + 30]}')")
+    for need in ("**D8 — The board's field work: one shared body, called after the drain, once per step, with the last marker's parity (HEAD's picture; Q7).**",
+                 "13. **Form C — one field per presented frame", "## Decisions", "**Q7 chose Form H**"):
+        if need not in text:
+            fail(f"RATIFIED ADR: missing '{need[:70]}'")
+    if "ks_on_frame" in body.split("## Alternatives considered")[0].split("## Decision")[1]:
+        fail("RATIFIED ADR: Form C's ks_on_frame is named in the Decision (it belongs to Alternatives 13)")
+    ad = os.environ.get("R0528_ANNOT_DIR")
+    n_ann = 0
+    if ad and os.path.isdir(ad):
+        for f in sorted(os.listdir(ad)):
+            n_ann += len(re.findall(r"\[Amended by ADR-0072 \(R0528\), RATIFIED by Francesco 2026-10-06\.\]", open(os.path.join(ad, f), encoding="utf-8").read()))
+    if n_ann != 22:
+        fail(f"RATIFIED ADR: {n_ann} inline annotations in the seven annotated ADRs, want 22 (Amends 1-7, 9, 10 with their register rows, 12; Amends 8 and 11 are code and guard text)")
+    # the CURRENT specification and Release Document (the ones the ratification edited; the check above reads the REVIEWED ones at the base commit)
+    cd = os.environ.get("R0528_CURRENT_DIR")
+    if cd:
+        spec = open(os.path.join(cd, "presentation.md"), encoding="utf-8").read()
+        rd = open(os.path.join(cd, "R0528_Presentation.md"), encoding="utf-8").read()
+        if "RATIFIED 2026-10-06, Form H" not in spec.split("\n")[0]:
+            fail("CURRENT specification: the title does not say RATIFIED 2026-10-06, Form H")
+        if "| 2 | **RATIFIED by Francesco 2026-10-06**" not in rd or "| 3 | **running**" not in rd:
+            fail("CURRENT Release Document: Gates row 2 is not RATIFIED or row 3 is not running")
+    return q, c
+
+
 def main():
     tq = tc = 0
     for d in DOCS:
         q, c = check_doc(d)
         tq += q
         tc += c
+    q, c = check_ratified()
+    tq += q
+    tc += c
     check_must_quote()
     sweeps()
     instruments()

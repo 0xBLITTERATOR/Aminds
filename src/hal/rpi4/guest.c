@@ -54,6 +54,14 @@ void guest_set_run_end_hook(void (*hook)(void *), void *ctx)
     g_run_end_ctx = ctx;
 }
 
+/* R0528 (ADR-0072 D1): the Kickstart run's log (guest.h), or NULL */
+static struct am_present_log *g_ks_plog;
+
+void guest_set_present_log(struct am_present_log *log)
+{
+    g_ks_plog = log;
+}
+
 static void run_end(void)
 {
     if (g_run_end_hook != NULL) {
@@ -884,6 +892,13 @@ int guest_run_kickstart(am_machine_t *m,
     }
     if (aud != NULL) {
         (void)am_machine_attach_audio_sink(m, aud);
+    }
+    /* R0528 (ADR-0072 D1): the presentation log, AFTER both sinks are attached - from here every step's
+     * rows and samples reach the sinks at the step's end (the drain), outside the clock */
+    if (g_ks_plog != NULL && am_machine_present_start(m, g_ks_plog) != AM_OK) {
+        uart0_puts("[R0528 KS] [FAIL] am_machine_present_start\n");
+        (void)am_machine_shutdown(m);
+        return 4;
     }
 
     /* The governor prime and the audio counters' reset, AFTER the load, the

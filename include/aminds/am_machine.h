@@ -685,4 +685,20 @@ am_status_t am_machine_disk_writes_quiet(const am_machine_t *machine,
  */
 uint64_t am_machine_medium_id(const am_machine_t *machine);
 
+/*
+ * R0528 (ADR-0072 D1) - give the machine a caller-owned presentation log
+ * (include/aminds/am_present.h). From then on the bus does not call the display
+ * and audio sinks inside the clock: it appends rows and samples to the log, and
+ * the machine drains it at the end of every successful am_machine_step and
+ * of am_machine_reset. Call it after the sinks are attached (a later attach or
+ * detach drains first). Refused (AM_ERROR_INVALID_ARGUMENT) for a NULL machine
+ * or log, a log already attached - which includes a call from inside a logged
+ * machine's own sink callback - and a machine on the deferred schedule; a
+ * machine not composed returns AM_ERROR_NOT_INITIALIZED. There is deliberately
+ * no public drain: a harness that advances the bus without a step calls
+ * am_bus_present(&machine.bus), declared in am_bus.h.
+ */
+struct am_present_log;
+am_status_t am_machine_present_start(am_machine_t *machine, struct am_present_log *log);
+
 #endif /* AMINDS_AM_MACHINE_H */

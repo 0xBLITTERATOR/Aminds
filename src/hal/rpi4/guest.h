@@ -58,6 +58,19 @@ unsigned guest_measure_pacing(am_machine_t *m,
  */
 void guest_set_run_end_hook(void (*hook)(void *), void *ctx);
 
+/*
+ * R0528 (ADR-0072 D1): the Kickstart run's presentation log. Installed once by
+ * main.c before guest_run_kickstart, which gives the machine the log
+ * (am_machine_present_start) right after it attaches the sinks, so the sinks
+ * run at every step's end, outside the clock. NULL (the default) leaves the
+ * machine without one: the sinks run in the clock. A setter, not a parameter
+ * of guest_run_kickstart, for the reason R0470 gave for composing locally
+ * (main.c, ks_field): the function's signature stays as it was. The log is
+ * the caller's static storage (0.96 MB).
+ */
+struct am_present_log;
+void guest_set_present_log(struct am_present_log *log);
+
 /* R0447: the listening run - the scale guest, audio sink + governor callback,
  * for budget_cck colour clocks of Amiga time; returns the ratio x100. */
 unsigned guest_play_scale(am_machine_t *m,

@@ -2875,6 +2875,13 @@ typedef struct am_chipset {
  * the queue that carries a line to a presentation worker, its depth and
  * its copy discipline belong to the Platform Output ADR, which must copy
  * inside the window this contract gives it.
+ *
+ * R0528 (ADR-0072): that queue exists for a machine given a presentation log
+ * (include/aminds/am_present.h): the bus copies the row's colour words into
+ * the log and the sinks are called from it at the step boundary; the line a
+ * sink then receives has `code` and `sprites` NULL, `colour` borrowed from the
+ * log's slot for the one call, and `flags` as below. The in-clock window above
+ * is the contract of a machine without a log.
  */
 typedef struct am_display_line {
     const uint16_t *colour;  /* `units` entries, 12-bit RGB, one per period */
@@ -2884,6 +2891,8 @@ typedef struct am_display_line {
     uint16_t        vpos;    /* the finished line's OWN number              */
     uint32_t        frame;   /* R0518 (ADR-0066 D3): the record's frame      */
     uint64_t        serial;  /* R0518 (ADR-0066 D3): the record's line serial */
+    uint8_t         flags;   /* R0528 (ADR-0072 D7): bit 0 = a RESET instruction executed in this line (R-0069-STAMP);
+                              * set by Denise's replay; the Reference exporter's stamp, ignored by the board */
 } am_display_line_t;
 
 /*

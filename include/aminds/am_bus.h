@@ -669,6 +669,14 @@ typedef struct am_bus {
      * hashed, in group 1 (ADR-0069 D1, D2).
      */
     uint64_t fields_closed;
+    /*
+     * R0528 (ADR-0072 D1): the presentation log, or NULL. A bus given one
+     * (am_bus_present_start) appends rows and samples to it instead of calling
+     * the sinks inside the clock, and am_bus_present drains it. Host pointer:
+     * output, not state - excluded from the barrier hash by name (am_machine.c's
+     * HASH-EXCLUSIONS). Written only by am_bus_present_start.
+     */
+    struct am_present_log *pres;
 } am_bus_t;
 
 /* R0518: a closed record as the barriers see it. R0519 (ADR-0067 D4) adds
@@ -730,6 +738,32 @@ unsigned am_bus_den_closed_count(const am_bus_t *bus);
 am_status_t am_bus_paula_start(am_bus_t *bus, struct am_paula *paula);
 void am_bus_paula_sync(am_bus_t *bus);
 void am_bus_deliver_samples(am_bus_t *bus);
+
+/*
+ * R0528 (ADR-0072) - the presentation log's two bus functions (the log itself
+ * is include/aminds/am_present.h).
+ *
+ * am_bus_present_start: attach a caller-owned log. Refused
+ * (AM_ERROR_INVALID_ARGUMENT) for a NULL bus or log, a bus not initialised, a
+ * log already attached (which also refuses the call from inside a logged
+ * machine's callback) and a bus on the deferred schedule (R-PRES-DEFER);
+ * otherwise Paula's pending samples are first delivered to the sink in the
+ * clock (the synchronisation an audio-sink attach runs), then the log is
+ * zeroed and attached. The log is opt-in: a bus without one delivers in the
+ * clock exactly as before.
+ *
+ * am_bus_present: THE DRAIN. Calls the sinks from the log in log order: every
+ * sample, then every row (each row's on_frame immediately after its on_line
+ * when the row is the field's marker), the log's read index advancing AFTER
+ * the callback returns, so inside a callback the log's own index names the
+ * item being delivered. Returns at once with no log or while a drain runs. It
+ * is called by am_machine_step (last statement), am_machine_reset (last
+ * statement), the display and audio attach and detach, and - the one call
+ * inside the clock, E-PRES-FULL - by the producer when a ring is full. A
+ * harness that advances the bus without a step (am_bus_elapse) calls it itself.
+ */
+am_status_t am_bus_present_start(am_bus_t *bus, struct am_present_log *log);
+void am_bus_present(am_bus_t *bus);
 
 /*
  * Initializes the bus and wires it to the machine's own clock and

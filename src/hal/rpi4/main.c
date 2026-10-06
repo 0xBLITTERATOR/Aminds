@@ -32,6 +32,7 @@
 #include "aminds/am_memory.h"
 #include "aminds/am_cpu.h"
 #include "aminds/am_bus.h"
+#include "aminds/am_present.h"   /* R0528 (ADR-0072): the presentation log */
 #include "aminds/am_timing.h"   /* R0444: AM_TIMING_CCK_HZ_PAL (PAL colour clock) */
 #include "aminds/am_input_bridge.h"
 #include "aminds/am_kbd_model.h"
@@ -205,13 +206,15 @@ void kernel_main(uint64_t entry_exception_level);
  *
  * R0521 (ADR-0069, Gate 3, 2026-10-03) moved it to 1,485,976 (+16): am_drive_t gains the medium's identity medium_id, a uint64_t appended after next_boundary_cck (12,840 -> 12,848, +8), and am_bus_t gains the field counter fields_closed, a uint64_t appended after step_close_first (184 -> 192, +8); the chipset does not change, so the disk-block offsets asserted below do not move: predicted from the field lists and confirmed by the compiler.
  *
+ * R0528 (ADR-0072, Gate 3, 2026-10-06) moved it to 1,486,008 (+24): am_bus_t gains the presentation log pointer pres, appended after fields_closed (192 -> 200, +8); am_denise_t gains the replay's RESET latch reset_instr_seen (15,704 -> 15,720, +16 with the alignment padding), whose two row slots each gain the flags byte (am_den_row_t 3,664 -> 3,672); the compiler's figure, equal to Gate 1's scratch-copy figure. (am_display_line_t gains flags too, 40 -> 48: a borrowed line on the stack, not in the machine.)
+ *
  * R0526 (ADR-0066 Amendment A1, Gate 3, 2026-10-05) moved it to 1,485,984 (+8): am_denise_t gains the continuation's cursor and the ring's overflow flag and the row ring loses `valid` (15,696 -> 15,704, +8); am_den_record_t loses the cursor (size unchanged, 6,680); predicted from the compiler's figures for the Gate 0 prototype, re-measured at Gate 3 (am_den_row_t 3,672 -> 3,664, am_denise_t 15,704, am_machine_t 1,485,984, offsetof(am_den_record_t, digest) 32 before and after).
  *
  * The bound that actually matters is the second one: whatever the
  * struct's size, it must not fit the reserved stack, or ADR-0016 C10's
  * rule would be advice rather than arithmetic.
  */
-_Static_assert(sizeof(am_machine_t) == 1485984u,
+_Static_assert(sizeof(am_machine_t) == 1486008u,
                "am_machine_t changed size: update the figure in this comment "
                "and in mmu.h, both of which state it (R0398/F-3)");
 
@@ -1245,12 +1248,18 @@ static uint64_t gov_deadline(uint64_t cck_now)
  *     sample point is unchanged - ADR-0056 A3.1's "inside
  *     gov_present_and_track" still holds; the LEAD read in gov_field_paced
  *     follows it as before).
+ *
+ * R0528 (ADR-0072 D8): the parity is an ARGUMENT, not a read of the machine.
+ * The Kickstart image passes the presentation log's (the marker's, ks_field);
+ * the stage images, which have no log, pass the timing's flops through
+ * gov_field_paced / gov_field_measure exactly as this function read them.
+ * Nothing from here down to gov_field_at names a machine object (R16 (h)).
  */
-static void gov_present_gated(const am_machine_t *m)
+static void gov_present_gated(unsigned lace_in, unsigned lof_in)
 {
     unsigned p = g_fb.back_parity & 1u;
-    unsigned lace = (unsigned)(m->timing.lace & 1u);
-    unsigned lof = (unsigned)(m->timing.lof & 1u);
+    unsigned lace = lace_in & 1u;
+    unsigned lof = lof_in & 1u;
 
     am_fb_rpi4_set_field(&g_fb, lace, lof);   /* A2.D2: before this field's window lines */
     if (!lace || lof) {
@@ -1266,9 +1275,9 @@ static void gov_present_gated(const am_machine_t *m)
     }
 }
 
-static void gov_present_and_track(const am_machine_t *m)
+static void gov_present_and_track(unsigned lace, unsigned lof)
 {
-    gov_present_gated(m);
+    gov_present_gated(lace, lof);
     am_audio_rpi4_elastic_field(&g_audio);   /* slow tracking, once/field (D3) - never gated */
 }
 
@@ -1286,7 +1295,7 @@ static void gov_field_measure(void *ctx)
     volatile uint64_t deadline = gov_deadline(m->timing.cck);
 
     (void)deadline;   /* computed to charge its cost; intentionally NOT waited */
-    gov_present_and_track(m);
+    gov_present_and_track(m->timing.lace, m->timing.lof);
 }
 #endif /* !AMINDS_KICKSTART */
 
@@ -1300,9 +1309,9 @@ static void gov_field_measure(void *ctx)
 /* R0447 boot 9 retired gov_field_paced_noflip (A = no flip, clean; kept in
  * 06-R0447_target.log); the instrument stays. */
 static int g_gapo_armed;   /* R0447 boot 10: the instrument armed once, 1 s into the run (start-up gaps excluded) */
-static void gov_arm_instrument(const am_machine_t *m)
+static void gov_arm_instrument(uint64_t cck)
 {
-    if (!g_gapo_armed && m->timing.cck >= (uint64_t)AM_TIMING_CCK_HZ_PAL) {
+    if (!g_gapo_armed && cck >= (uint64_t)AM_TIMING_CCK_HZ_PAL) {
         /* R0454 (ADR-0056 D8): THE PRIME - the window [prime, run end]
          * opens here: PWM_STA read and cleared, fifo_empty_drains and
          * max_drain_gap zeroed as before, and every D8 counter with them. */
@@ -1311,13 +1320,20 @@ static void gov_arm_instrument(const am_machine_t *m)
     }
 }
 
-static void gov_field_paced(void *ctx)
+/*
+ * R0528 (ADR-0072 D8): THE SHARED BODY - the governor's per-field work, taking
+ * the field's parity and the machine's colour clock as ARGUMENTS and naming no
+ * machine object. The Kickstart image calls it from ks_field, after the step's
+ * drain, with the log's marker parity and the clock the driver reads at the
+ * boundary (Form H: HEAD's picture); the stage images call it through
+ * gov_field_paced below, with the timing's own flops.
+ */
+static void gov_field_at(unsigned lace, unsigned lof, uint64_t cck)
 {
-    am_machine_t *m = (am_machine_t *)ctx;
-    uint64_t deadline = gov_deadline(m->timing.cck);
+    uint64_t deadline = gov_deadline(cck);
 
-    gov_arm_instrument(m);
-    gov_present_and_track(m);
+    gov_arm_instrument(cck);
+    gov_present_and_track(lace, lof);
     {
         /* R0454 (ADR-0056 A3.5): this field's LEAD, read immediately after
          * the controller's sample inside gov_present_and_track - the
@@ -1349,6 +1365,18 @@ static void gov_field_paced(void *ctx)
         }
     }
 }
+
+/* the stage images' per-field callback (their three call sites pass it unchanged): the shared body, with the
+ * machine's own parity and clock as before R0528. The Kickstart image no longer calls it (ks_field calls
+ * gov_field_at with the log's parity), so it is compiled only where a stage still does - a static left unused
+ * would be a warning (Gate 3 read the compiler). */
+#if !defined(AMINDS_KICKSTART) || (defined(AMINDS_BRINGUP_STAGES) && !defined(AM_ENGINE_PROFILE))
+static void gov_field_paced(void *ctx)
+{
+    am_machine_t *m = (am_machine_t *)ctx;
+    gov_field_at(m->timing.lace, m->timing.lof, m->timing.cck);
+}
+#endif
 
 /*
  * R0470, and it is a Gate 3 finding rather than something the specification
@@ -1382,6 +1410,15 @@ static am_kbd_model_t    g_kbd_model;
  * the standard image.
  */
 static am_pointing_model_t g_pointing_model;
+/*
+ * R0528 (ADR-0072 D1) - the Kickstart run's presentation log, caller-owned and
+ * static (0.96 MB: nothing large lives on link.ld's 16 KiB stack, and the
+ * machine object cannot hold it, ADR-0072 Context 7). kernel_main hands it to
+ * guest_run_kickstart through guest_set_present_log; ks_field reads the
+ * marker's parity from it and ks_on_status prints its instrument words - the
+ * only members of the log the HAL reads (ADR-0072 D6, the §14.2 reading).
+ */
+static am_present_log_t g_pres_log;
 /*
  * R0449 - the Kickstart stage's two HAL-side callbacks (guest_run_kickstart
  * owns the loop; the governor and the audio device are this file's).
@@ -2090,6 +2127,15 @@ static void ks_on_status(void *ctx, uint64_t seconds)
     put_dec((uint64_t)uart0_tx_stalls());
     uart0_puts(" tx_max_fill=");
     put_dec((uint64_t)uart0_tx_max_fill());
+    /* R0528 (ADR-0072 D9): the presentation log's instrument words, in this same physical line (ADR-0059 D3):
+     * pres_inline above 0 is R-PRES-FULL's trigger; the peaks are the log's highest fill, rows/samples. They are
+     * read from the log - the HAL's own copy of the hand-off - and no machine object (R18 (c)). */
+    uart0_puts(" pres_inline=");
+    put_dec(g_pres_log.inline_drains);
+    uart0_puts(" pres_peak=");
+    put_dec((uint64_t)g_pres_log.row_peak);
+    uart0_puts("/");
+    put_dec((uint64_t)g_pres_log.smp_peak);
 #ifdef AMINDS_BOARD_HASH
     {
         /* R0522 (ADR-0070 D4, R-0070-TX): the buffer's waits, the longest in
@@ -2483,7 +2529,13 @@ static void ks_field(void *ctx)
 {
     am_status_t st;
 
-    gov_field_paced(ctx);
+    /* R0528 (ADR-0072 D8, Form H - HEAD's picture): the governor runs here, first and complete, at the HAL's FIELD
+     * hook, after the step's drain. The parity is the log's - the marker's, the new field's flops as they stood at the
+     * wrap tick, published by the drain before on_frame - and the clock is the driver's own boundary read, as
+     * gov_field_paced made it through `m`. This is the one machine read in ks_field (R16 (g)); ctx is the machine the
+     * loop passes (unused: the Kickstart image has the one machine, g_machine). */
+    (void)ctx;
+    gov_field_at(g_pres_log.field_lace, g_pres_log.field_lof, g_machine.timing.cck);
     kbd_input_poll();                      /* drain UART0 RX into the bridge (decode only) */
     /*
      * R0520 (ADR-0068 D3, D5): the field-closing boundary's HAL-side steps,
@@ -3508,6 +3560,7 @@ void kernel_main(uint64_t entry_exception_level)
 
         g_fb_sink = am_fb_rpi4_sink(&g_fb);
         g_audio_sink = am_audio_rpi4_sink(&g_audio);
+        guest_set_present_log(&g_pres_log);   /* R0528 (ADR-0072 D1): the machine gets it after the sinks attach */
         ks = guest_run_kickstart(&g_machine, &g_fb_sink, &g_audio_sink,
                                  ks_drain, &g_audio,
                                  ks_on_start, ks_field, ks_boundary, ks_on_status,

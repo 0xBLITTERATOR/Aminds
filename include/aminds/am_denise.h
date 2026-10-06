@@ -66,6 +66,7 @@ typedef struct am_den_row {
     uint16_t colour[AM_DEN_PERIODS];
     uint8_t  code[AM_DEN_PERIODS];
     uint8_t  spr[AM_DEN_PERIODS];
+    uint8_t  flags;              /* R0528 (ADR-0072 D7): bit 0 = a RESET instruction executed in this line; written only by the replay */
 } am_den_row_t;
 
 typedef struct am_denise {
@@ -111,6 +112,11 @@ typedef struct am_denise {
                                   * A1.D2 (a)); written only by the release function, which only am_bus.c calls */
     uint64_t rows_produced, rows_dropped;
     uint8_t  ring_overflow;      /* sticky, Denise-owned, zeroed by init only: a full ring at a replay (A1.D2 (d)) */
+    /* R0528 (ADR-0072 D7), R-0069-STAMP: the replay's LATCH - a RESET_INSTR entry was applied in the record under replay.
+     * Set by den_apply_entry (RESET_INSTR only, not RESET_MACHINE), copied into the row, cleared at the replay's end whether
+     * or not a row was produced; NOT reset by am_denise_reset (a RESET entry calls that in the middle of a replay, like the
+     * cursor below). Not hashed: output, not state. */
+    uint8_t  reset_instr_seen;
     /* --- the TEST-ONLY continuation's cursor (A1.D1 (b)): keyed by the record's serial, outside
      * the record; cont_serial == 0 means none; not cleared by am_denise_reset --- */
     uint64_t cont_serial; int16_t cont_hpos; uint16_t cont_n;

@@ -2042,6 +2042,9 @@ static void den_apply_entry(am_denise_t *den, const am_den_record_t *rec, const 
         den_load_words(den, rec->words[e->words]);
         return;
     case AM_DEN_KIND_RESET_INSTR:
+        am_denise_reset(den);
+        den->reset_instr_seen = 1u;   /* R0528 (ADR-0072 D7): this line's row carries the stamp bit; RESET_MACHINE does not set it */
+        return;
     case AM_DEN_KIND_RESET_MACHINE:
         am_denise_reset(den);
         return;
@@ -2166,8 +2169,10 @@ am_status_t am_denise_replay(am_denise_t *den, const am_den_record_t *rec)
         memcpy(row->colour, den->den_line[den->den_cur], sizeof row->colour);
         memcpy(row->code, den->den_code[den->den_cur], sizeof row->code);
         memcpy(row->spr, den->den_spr[den->den_cur], sizeof row->spr);
+        row->flags = den->reset_instr_seen ? 1u : 0u;   /* R0528 (ADR-0072 D7): a RESET instruction executed in this line */
         den->ring_w++; den->rows_produced++;
     }
+    den->reset_instr_seen = 0u;   /* R0528: cleared at the replay's end, row produced or not (not by am_denise_reset: a RESET entry calls it mid-replay) */
     den_fold(den, rec->serial);
     den->replayed_serial = rec->serial;
     return AM_OK;
@@ -2224,6 +2229,7 @@ int am_denise_ring_peek(const am_denise_t *den, am_display_line_t *out)
     row = &den->ring[den->ring_r % AM_DEN_RING];
     out->colour = row->colour; out->code = row->code; out->sprites = row->spr;
     out->units = row->units; out->vpos = row->vpos; out->frame = row->frame; out->serial = row->serial;
+    out->flags = row->flags;   /* R0528 (ADR-0072 D7) */
     return 1;
 }
 
@@ -2239,5 +2245,6 @@ int am_denise_last_row(const am_denise_t *den, am_display_line_t *out)
     row = &den->ring[(den->ring_w - 1u) % AM_DEN_RING];
     out->colour = row->colour; out->code = row->code; out->sprites = row->spr;
     out->units = row->units; out->vpos = row->vpos; out->frame = row->frame; out->serial = row->serial;
+    out->flags = row->flags;   /* R0528 (ADR-0072 D7) */
     return 1;
 }

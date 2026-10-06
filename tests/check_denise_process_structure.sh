@@ -142,8 +142,13 @@ fields=$(printf '%s\n' "$denh" | sed -n '/^typedef struct am_denise {/,/^} am_de
 # the reset's reach by ADR-0066 Amendment A1, R0526: A1.D2 (d), A1.D1 (b) -
 # the progress of a replay is not a register the guest can reset),
 # and the two collision LUTs, which the reset REBUILDS through
-# den_collide_rebuild from the reset clxcon (checked below)
-except=' initialized ring ring_w ring_r rows_produced rows_dropped ring_overflow cont_serial cont_hpos cont_n replayed_serial clx_cpf_lut clx_sp_lut '
+# den_collide_rebuild from the reset clxcon (checked below), and - R0528
+# (ADR-0072 D7, Gate 3; amended where it lives because a ratified rule added
+# the member; the specification's guard table did not list this assertion) -
+# the replay's RESET latch reset_instr_seen: set by a RESET_INSTR entry, which
+# calls am_denise_reset in the middle of a replay, and cleared at the replay's
+# end, so it is NOT reset there, by the cursor's precedent
+except=' initialized ring ring_w ring_r rows_produced rows_dropped ring_overflow cont_serial cont_hpos cont_n replayed_serial reset_instr_seen clx_cpf_lut clx_sp_lut '
 missing=""
 for f in $fields; do
     case "$except" in *" $f "*) continue;; esac
@@ -151,7 +156,7 @@ for f in $fields; do
 done
 rebuild=$(printf '%s\n' "$reset_den" | grep -c 'den_collide_rebuild(den)')
 if [ -z "$missing" ] && [ "$rebuild" -eq 1 ] && [ -n "$fields" ]; then
-    pass "(5)(9) every am_denise_t field is assigned in am_denise_reset by name ($(echo $fields | wc -w) fields), except by name the row ring, its indices and overflow flag, the row counters, the continuation's cursor, initialized and replayed_serial; the collision LUTs are rebuilt there from the reset CLXCON (den_collide_rebuild)"
+    pass "(5)(9) every am_denise_t field is assigned in am_denise_reset by name ($(echo $fields | wc -w) fields), except by name the row ring, its indices and overflow flag, the row counters, the continuation's cursor, the RESET latch (R0528), initialized and replayed_serial; the collision LUTs are rebuilt there from the reset CLXCON (den_collide_rebuild)"
 else
     fail "(5)(9) fields with no reset line in am_denise_reset:$missing (den_collide_rebuild calls: $rebuild)"
 fi

@@ -144,6 +144,9 @@ static void on_line(void *ctx, const am_display_line_t *l)
     rx_state_t *s = (rx_state_t *)ctx;
     uint16_t vpos = l->vpos; uint16_t units = l->units; uint16_t tmp[912]; const uint16_t *col = l->colour;
     uint64_t rh;
+#ifdef RX_NEW_MACHINE
+    if (l->flags & 1u) vpos = 0u;   /* R0528 (ADR-0072 D7, R-0069-STAMP): the Reference stamps the row of a line in which a RESET instruction executed 0 (ADR-0066 D3) */
+#endif
 #if RX_FAULT == 2
     if (vpos == 100u) { s->fault_line_skip++; return; }
     if (vpos > 100u) vpos = (uint16_t)(vpos - 1u);
@@ -331,6 +334,12 @@ static void write_ppm(const rx_state_t *s, const char *dir, uint32_t field)
     fclose(f);
 }
 
+#ifdef RX_NEW_MACHINE
+#include "aminds/am_present.h"
+/* R0528 (ADR-0072 D1): the new-machine build gives its machine a presentation log, so its sinks run at every step's end,
+ * outside the clock; the Reference build (refexport_core, which links aminds_reference) has none. 0.96 MB: static. */
+static am_present_log_t g_plog;
+#endif
 static rx_state_t g_state;   /* the machine is large; keep it off the stack */
 
 int rx_run(const rx_options_t *opt, FILE *out, FILE *log)
@@ -423,6 +432,9 @@ int rx_run(const rx_options_t *opt, FILE *out, FILE *log)
     am_pointing_model_init(&s->ptr); am_pointing_bind(&s->ptr, &s->m.chipset, AM_PTR_PORT, AM_SW_PORT);
     ds.on_line = on_line; ds.on_frame = on_frame; ds.ctx = s; (void)am_machine_attach_display_sink(&s->m, &ds);
     as.on_sample = on_sample; as.ctx = s; (void)am_machine_attach_audio_sink(&s->m, &as);
+#ifdef RX_NEW_MACHINE
+    (void)am_machine_present_start(&s->m, &g_plog);   /* R0528 (ADR-0072 D1): after both sinks are attached */
+#endif
     if (opt->rows_path) { s->rows_f = fopen(opt->rows_path, "wb"); if (s->rows_f) fwrite("AMROWS1\0", 1, 8, s->rows_f); }
 #ifndef RX_NEW_MACHINE
     if (opt->barriers_path || opt->barrier_groups) { if (log) fprintf(log, "barriers: only the new-machine exporter (refexport_new) writes them\n"); return 2; }

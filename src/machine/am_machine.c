@@ -1,4 +1,5 @@
 #include "aminds/am_machine.h"
+#include "aminds/am_present.h"   /* R0528 (ADR-0072): the log's `draining` word, read by the step and the reset */
 #include <stddef.h>
 #include <string.h>
 /* Research instrument, OFF by default: the AM_ENGINE_PROF_* pair around the
@@ -167,7 +168,13 @@ am_status_t am_machine_init_with_profile(am_machine_t *machine,
     return AM_OK;
 }
 
-am_status_t am_machine_reset(am_machine_t *machine)
+/*
+ * R0528 (ADR-0072 D3 (b)): am_machine_reset is a wrapper over this body, as am_machine_step is over machine_step - the public function
+ * runs the boundary's duty after the body: the presentation log's drain, so that the reset's rows and samples reach the sinks at the
+ * reset's end, outside the clock. The body is the reset as it was (R0519's sync, the capacity flags) with the one refusal added: from
+ * inside a sink callback of a logged machine (the log's drain is running) nothing is reset (D4).
+ */
+static am_status_t machine_reset(am_machine_t *machine)
 {
     am_status_t status;
 
@@ -179,7 +186,8 @@ am_status_t am_machine_reset(am_machine_t *machine)
     }
     /* R0519 (ADR-0067 D3): never from inside on_sample - a sample would be
      * delivered twice or skipped. A reset from on_frame is admitted. */
-    if (machine->bus.paula_delivering) {
+    /* R0528 (ADR-0072 D4): nor from inside any sink callback of a logged machine (the log's drain is running) */
+    if (machine->bus.paula_delivering || (machine->bus.pres != NULL && machine->bus.pres->draining)) {
         return AM_ERROR_INVALID_ARGUMENT;
     }
 
@@ -262,6 +270,16 @@ am_status_t am_machine_reset(am_machine_t *machine)
     return AM_OK;
 }
 
+am_status_t am_machine_reset(am_machine_t *machine)
+{
+    am_status_t status = machine_reset(machine);
+
+    if (status == AM_OK) {
+        am_bus_present(&machine->bus);   /* R0528 (ADR-0072 D3 (b)): after the capacity check, before the return: a failed reset drains nothing */
+    }
+    return status;
+}
+
 static am_status_t machine_step(am_machine_t *machine);
 
 /*
@@ -311,6 +329,10 @@ am_status_t am_machine_step(am_machine_t *machine)
 {
     am_status_t status;
 
+    /* R0528 (ADR-0072 D4): a step from inside a sink callback of a logged machine is refused and changes nothing */
+    if (machine != NULL && machine->bus.pres != NULL && machine->bus.pres->draining) {
+        return AM_ERROR_INVALID_ARGUMENT;
+    }
     /* R0520 (ADR-0068 D1): the step's close counters start from zero (a count
      * left by am_bus_elapse outside a step, or by a reset between steps, is
      * discarded here); am_bus_reset never touches them */
@@ -340,6 +362,10 @@ am_status_t am_machine_step(am_machine_t *machine)
             am_bus_deliver_rows(&machine->bus);   /* the bus delivers at every boundary (ADR-0066 D3 as amended) */
         }
     }
+    /* R0528 (ADR-0072 D3 (a)): THE DRAIN, last statement of a successful step - the sinks run here, outside
+     * enter_one_cck, so the exporter's field partition and the board's controller sample point are HEAD's.
+     * A step that returned an error returned above: its rows and samples wait for the next drain (C-PRES-ERR). */
+    am_bus_present(&machine->bus);
     return AM_OK;
 }
 
@@ -856,6 +882,19 @@ uint64_t am_machine_medium_id(const am_machine_t *machine)
     return machine->drive.medium_id;
 }
 
+/* R0528 (ADR-0072 D1): the presentation log (am_machine.h). There is no public drain: a harness that advances the
+ * bus without a step calls am_bus_present(&machine->bus). */
+am_status_t am_machine_present_start(am_machine_t *machine, struct am_present_log *log)
+{
+    if (machine == NULL || log == NULL) {
+        return AM_ERROR_INVALID_ARGUMENT;
+    }
+    if (!machine->initialized) {
+        return AM_ERROR_NOT_INITIALIZED;
+    }
+    return am_bus_present_start(&machine->bus, log);
+}
+
 am_status_t am_machine_disk_writes_quiet(const am_machine_t *machine,
                                          int *out_quiet,
                                          uint64_t *out_last_write_cck,
@@ -1068,6 +1107,7 @@ static int line_is_attached(const am_machine_t *machine, const am_line_t *line)
  *   am_bus_t.step_close_any - step-local (ADR-0068 D1), zeroed at every step
  *   am_bus_t.paula_ring_r - the sample ring's read count, delivery bookkeeping (ADR-0067 D4)
  *   am_bus_t.paula_delivering - zero at every barrier (ADR-0067 Amends)
+ *   am_bus_t.pres - host pointer (the presentation log, ADR-0072: output, not state)
  *   am_cpu_t.initialized - lifecycle flag, not machine state
  *   am_chipset_t.initialized - lifecycle flag, not machine state
  *   am_chipset_t.den_rec - host pointer (the open line record)

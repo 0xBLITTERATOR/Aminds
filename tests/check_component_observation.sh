@@ -36,7 +36,8 @@
 #       - R1, R2, R3, R6, R7, R12, and R15 (Paula's back-edges) over am_bus.c,
 #       am_machine.c, am_denise.c and every .c of src/ and tools/
 #   (9) the board's access to the port: every use of kbd_input_port() in
-#       src/hal and tools/ - R8, R5, with the named exception E-REFUSED
+#       src/hal and tools/ - R8, R5, with E-REFUSED, a member of the driver's
+#       instruments list (ADR-0072 D9, R0528; the pin stands)
 #   (10) the disk unit's header: every member of am_disk_io_t carries exactly
 #       one tag, [host], [machine] or [published], the pinned sets (13 host,
 #       3 machine, 5 published; 21 members) - R4a'
@@ -61,7 +62,8 @@
 #       expression, every assignment of ->inserted at a listed site)
 #   (15) live reads of the medium's generation: R11 over src/hal and tools (the
 #       research drivers aside) - the disk unit's machine half, the storage
-#       unit's own view field, and the named exception E-STATUS-GEN - and R5
+#       unit's own view field, and E-STATUS-GEN, a member of the driver's
+#       instruments list (ADR-0072 D9, R0528; the pin stands) - and R5
 #
 #   (16) (R0529, ADR-0071 D11) the disk swap's countdown unit: am_disk_swap.h/.c -
 #       every member of am_disk_swap_t carries exactly one tag, [driver], the
@@ -72,6 +74,35 @@
 #       nothing outside itself (R1, R2, R3, R4b, R6, R7); the header asserts the
 #       floor at compile time (U4). R0529 also amends row (13): R10 (f), (h), (i)
 #       and adds (k)-(o) - the swap's driver in main.c.
+#
+#   (17) (R0528, ADR-0072 D10) the presentation log: R16, R17, R18 over every .c
+#       and .h of src/, include/ and tools/ - R16 where a sink is called and from
+#       where the drain is called: (a) ->on_line(, ->on_frame(, ->on_sample( only
+#       in am_bus_deliver_rows, am_bus_deliver_samples and am_bus_present; (b)
+#       am_bus_present( only in the six listed functions; (c) the inline call
+#       bus_pres_make_room( from the two producers only (E-PRES-FULL, whose expiry
+#       at Components on Cores is the register row's); (d) the in-clock branches
+#       guarded, in source order; (e) the closed list of 11 sink attach sites
+#       outside src/machine and the log given only to guest_run_kickstart and
+#       rx_run; (f) the refusals of am_bus_den_defer and am_bus_present_start;
+#       (g) the board's field work (Form H): gov_field_at( called from ks_field with
+#       the log's parity and the driver's one clock read, am_fb_rpi4_sink assigning
+#       a non-NULL on_frame and main.c assigning none to the Kickstart sink; (h) the
+#       governor's body naming no machine object - R17 each word of the log, the
+#       three `flags` and Denise's latch have their writers BY OBJECT (the log
+#       pointers, the slot pointers, the expression bus->pres) and by function -
+#       R18 the driver's reads in guest_run_kickstart: the 20 paths, 40 sites, by
+#       class (I instruments / B the driver's own step bookkeeping), read-only,
+#       class (B)'s one file-scope destination g_ks_key_line, ks_on_status naming
+#       no machine object. R0528 also AMENDS R14 (row (7)): am_bus_deliver_rows is
+#       peek, bus_pres_push_row, release, ->on_line, release, ->on_frame and
+#       am_bus_present calls ->on_line then ->on_frame; and R15 (a): am_bus_present_start
+#       is a listed caller of am_bus_paula_sync. What none of them enforces is the
+#       specification's section 2.5 (execution order, a sink's retention of the
+#       borrowed pointer, a class (I) value's destination, memory ordering across
+#       cores, a write through a void * alias, a sink called through a struct
+#       held by value, the governor's identity with HEAD's, which T-DIFF and
+#       T-PICT measure).
 #
 # RULES
 #   R1 reach       a group names no identifier of another process
@@ -171,11 +202,13 @@
 # Components on Cores; kept by Francesco's decision Q4 of ADR-0066 A1, with the
 # structural expiry above; F4, the lazy lookup table, was closed by A1.D5: the
 # table is a constant expression); E-REFUSED - the board's status line reading
-# the host-owned "refused" (main.c, owner R0528, register A-0068-AUDIT);
+# the host-owned "refused" (main.c, owner R0528, register A-0068-AUDIT; since
+# R0528 a member of the instruments' list, ADR-0072 D9, with its pin unchanged);
 # (R0525) E-RPO - the measurement images' one insert from the drain,
 # rpo_disk_drain_cb, in the non-Kickstart images (owner R0525, register
 # C-0068-RPO, self-expiring); E-STATUS-GEN - the status line's read of the live
-# medium's generation (guest.c, owner R0528, register A-0068-AUDIT).
+# medium's generation (guest.c, owner R0528, register A-0068-AUDIT; since R0528 a
+# member of the instruments' list, ADR-0072 D9, with its pin unchanged).
 #
 # WHAT IT DOES NOT ENFORCE (register R-IC-OBS-X, owner Independent Components,
 # trigger each later release's Gate 0; the lettering is the register's, which
@@ -222,7 +255,11 @@
 # (releases/R0526_Denise_Record/tests/host/mutate_denise_record.sh,
 # J01-J40, JE1-JE2 and JQ1-JQ8, log in logs/); R15 at R0527's Gate 3
 # (releases/R0527_Paula_Output/tests/host/mutate_paula_backedge.sh,
-# P01-P35 and PN1-PN5, log in logs/).
+# P01-P35 and PN1-PN5, log in logs/); row (17) and the amended R14 at R0528's
+# Gate 3 (releases/R0528_Presentation/tests/host/mutate_presentation_check.sh,
+# P01-P35 in the form ratified (Form H; P28, P29 and P33 are Form C's and are
+# declared not applicable) with P32b and P34b, PN1, PN2 and PN2b, PQ1-PQ5
+# declared, log in logs/).
 set -u
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 FAIL=0
@@ -1053,19 +1090,28 @@ sub r13_bus {   # loaded am_bus.c, am_machine.c -> messages
 sub r14 {   # loaded am_bus.c, am_machine.c, am_denise.c -> messages
     my ($bus, $mach, $den) = @_;
     my @x;
+    # R0528 (ADR-0072 D10, specification 2.1): AMENDED where it lives, because a ratified rule changed. The old text: "am_bus_deliver_rows calls
+    # peek, on_line, release, on_frame once each, in that source order". New: in am_bus_deliver_rows the tokens are am_denise_ring_peek( x1,
+    # bus_pres_push_row( x1, am_denise_ring_release( x2, ->on_line( x1, ->on_frame( x1, in the source order peek, push, release (the log
+    # branch's), on_line, release, on_frame; and am_bus_present calls ->on_line( x1 then ->on_frame( x1 in that order. "No other function
+    # calls peek or release" stands.
     my ($dr) = grep { $_->{name} eq 'am_bus_deliver_rows' } funcs($bus);
     if (!$dr) { push @x, "R14 (a): am_bus_deliver_rows does not exist in am_bus.c"; }
     else {
-        my @tok = (['am_denise_ring_peek', qr/\bam_denise_ring_peek\s*\(/], ['on_line', qr/\bon_line\s*\(/], ['am_denise_ring_release', qr/\bam_denise_ring_release\s*\(/], ['on_frame', qr/\bon_frame\s*\(/]);
-        my ($last, @msg) = (-1);
-        for my $t (@tok) {
-            my @pos;
-            while ($dr->{body} =~ /$t->[1]/g) { push @pos, $-[0]; }
-            if (@pos != 1) { push @msg, "$t->[0]( occurs " . scalar(@pos) . " time(s)"; next; }
-            push @msg, "$t->[0]( is out of order (want peek, on_line, release, on_frame)" if $pos[0] < $last;
-            $last = $pos[0];
-        }
-        push @x, "R14 (a): am_bus_deliver_rows: " . join("; ", @msg) if @msg;
+        my @tok = (['peek', qr/\bam_denise_ring_peek\s*\(/], ['push', qr/\bbus_pres_push_row\s*\(/], ['release', qr/\bam_denise_ring_release\s*\(/],
+                   ['on_line', qr/->\s*on_line\s*\(/], ['on_frame', qr/->\s*on_frame\s*\(/]);
+        my @seq;
+        for my $t (@tok) { while ($dr->{body} =~ /$t->[1]/g) { push @seq, [$-[0], $t->[0]]; } }
+        my $got = join(" ", map { $_->[1] } sort { $a->[0] <=> $b->[0] } @seq);
+        push @x, "R14 (a): am_bus_deliver_rows has the tokens in the source order [$got], want [peek push release on_line release on_frame] (am_denise_ring_peek( x1, bus_pres_push_row( x1, am_denise_ring_release( x2, ->on_line( x1, ->on_frame( x1)" unless $got eq 'peek push release on_line release on_frame';
+    }
+    my ($pr) = grep { $_->{name} eq 'am_bus_present' } funcs($bus);
+    if (!$pr) { push @x, "R14 (a): am_bus_present does not exist in am_bus.c"; }
+    else {
+        my @seq;
+        for my $t (['on_line', qr/->\s*on_line\s*\(/], ['on_frame', qr/->\s*on_frame\s*\(/]) { while ($pr->{body} =~ /$t->[1]/g) { push @seq, [$-[0], $t->[0]]; } }
+        my $got = join(" ", map { $_->[1] } sort { $a->[0] <=> $b->[0] } @seq);
+        push @x, "R14 (a): am_bus_present calls the sinks in the order [$got], want [on_line on_frame] (->on_line( x1 then ->on_frame( x1)" unless $got eq 'on_line on_frame';
     }
     my @other;
     for my $f ($bus, $mach, $den) {
@@ -1164,7 +1210,10 @@ sub r15 {   # loaded am_paula.c, am_bus.c, am_machine.c, am_denise.c -> messages
         'am_pa_record_append'    => ["$B:enter_one_cck", "$B:bus_pa_append_reset"],
         'am_pa_record_close'     => ["$B:bus_rec_close"],
         'bus_pa_through'         => ["$B:bus_den_hand_over", "$B:am_bus_den_wait", "$B:am_bus_paula_sync"],
-        'am_bus_paula_sync'      => ["$B:bus_audio_change", "$M:am_machine_reset", "$M:am_machine_step", "$M:am_machine_line_advance"],
+        # R0528 (ADR-0072 D1; Gate 3 finding - the specification's guard table did not list it): am_bus_present_start runs the synchronisation an
+        # audio-sink attach runs, so that nothing Paula produced earlier is delivered after the log starts; its call is a listed caller of the sync.
+        # am_machine_reset became a wrapper over the static machine_reset (as am_machine_step is over machine_step), which holds the sync call
+        'am_bus_paula_sync'      => ["$B:bus_audio_change", "$B:am_bus_present_start", "$M:machine_reset", "$M:am_machine_step", "$M:am_machine_line_advance"],
         'am_bus_deliver_samples' => ["$B:enter_one_cck", "$B:bus_pa_through", "$B:am_bus_paula_sync"],
         'am_paula_init'          => ["$M:am_machine_init_with_profile"],
         'am_bus_paula_start'     => ["$M:am_machine_init_with_profile"],
@@ -1185,9 +1234,11 @@ sub r15 {   # loaded am_paula.c, am_bus.c, am_machine.c, am_denise.c -> messages
     push @x, "R15 (a): the unit's call surface is closed - called outside it: " . join(", ", sort keys %fam) if %fam;
 
     # ---- (b) the reads of Paula's words, in every .c but am_paula.c and am_denise.c
+    # R0528 (ADR-0072 D3 (b)): the machine reset's body is the static machine_reset; am_machine_reset is its wrapper (it drains after it), as
+    # am_machine_step wraps machine_step. The flag read pinned at "am_machine_reset" is therefore at machine_reset, at the same count.
     my %want_reads = (
         "ring_overflow\@$B:enter_one_cck" => 1, "ring_overflow\@$B:bus_audio_change" => 1, "ring_overflow\@$B:am_bus_den_wait" => 1,
-        "ring_overflow\@$M:am_machine_reset" => 1, "ring_overflow\@$M:am_machine_step" => 1, "ring_overflow\@$M:am_machine_line_advance" => 1,
+        "ring_overflow\@$M:machine_reset" => 1, "ring_overflow\@$M:am_machine_step" => 1, "ring_overflow\@$M:am_machine_line_advance" => 1,
         "cursor\@$B:bus_den_open" => 1, "cursor\@$B:am_bus_den_defer" => 1, "cursor\@$B:bus_pa_through" => 3, "cursor\@$M:machine_paula_idle" => 2,
         "samples_produced\@$M:machine_paula_idle" => 1,
         "initialized\@$B:am_bus_paula_start" => 1,
@@ -1558,7 +1609,7 @@ sub eprof_expiry {   # loaded am_denise.c's text with preprocessor lines (undef 
         push @bad, "R5: exception E-REFUSED (main.c's read of kbd_input_port()->refused, owner R0528, A-0068-AUDIT) is STALE - it no longer matches; remove the exception" if $ex == 0;
         push @bad, "R5: exception E-REFUSED matches $ex times, listed once" if $ex > 1;
         if (!@bad) {
-            emit('PASS', $n, "every use of kbd_input_port() in src/hal and tools/ is a listed one: the wiring of the two machine-owned callbacks in main.c (on_machine_reset, reset_ctx), the two boundary calls in main.c, and the one named exception E-REFUSED, the status line's read of the host-owned `refused` (owner R0528, A-0068-AUDIT); no alias, no other member, no other file (R8, R5)");
+            emit('PASS', $n, "every use of kbd_input_port() in src/hal and tools/ is a listed one: the wiring of the two machine-owned callbacks in main.c (on_machine_reset, reset_ctx), the two boundary calls in main.c, and E-REFUSED, a member of the instruments' list (ADR-0072 D9), the status line's read of the host-owned `refused` (owner R0528, A-0068-AUDIT); no alias, no other member, no other file (R8, R5)");
         } else {
             emit('FAIL', $n, join("; ", @bad));
         }
@@ -2153,7 +2204,7 @@ sub r4c_dio {
         push @bad, "R5: exception E-STATUS-GEN (guest.c's read of the live medium's generation in the status line, owner R0528, A-0068-AUDIT) is STALE - it no longer matches; remove the exception" if $ex == 0;
         push @bad, "R5: exception E-STATUS-GEN matches $ex times, listed once" if $ex > 1;
         if (!@bad) {
-            emit('PASS', $n, "the identifier `generation` is read in src/hal and tools/ (research drivers aside) only by the disk unit's machine half, the storage unit's own view field, and the one named exception E-STATUS-GEN, the status line's read in guest.c (owner R0528, A-0068-AUDIT) (R11, R5)");
+            emit('PASS', $n, "the identifier `generation` is read in src/hal and tools/ (research drivers aside) only by the disk unit's machine half, the storage unit's own view field, and E-STATUS-GEN, a member of the instruments' list (ADR-0072 D9), the status line's read in guest.c (owner R0528, A-0068-AUDIT) (R11, R5)");
         } else {
             emit('FAIL', $n, join("; ", @bad));
         }
@@ -2272,6 +2323,409 @@ sub dsw_members {   # the raw header text -> members of am_disk_swap_t with thei
     }
 }
 
+# ================================================================ R0528 (ADR-0072 D10): row (17) - the presentation log: R16, R17, R18
+# R14 (row (7)) is amended where it lives. Parsing basis: this script's own machinery (comments neutered, preprocessor lines dropped, both
+# branches of any #if read, statements at brace depth 0, a function's sig and body); a stripper that yields nothing fails the check that reads
+# that file. All counts are over function bodies.
+sub rel_of { my ($p) = @_; (my $r = $p) =~ s/^\Q$ROOT\E\///; return $r; }
+my @R_ALL = map { rel_of($_) } (find_files("$ROOT/src", qr/\.[ch]$/), find_files("$ROOT/include", qr/\.h$/), find_files("$ROOT/tools", qr/\.[ch]$/));
+my %R_SEEN; @R_ALL = grep { !$R_SEEN{$_}++ } @R_ALL;
+my @R_C = grep { /\.c$/ } @R_ALL;
+sub body_counts {   # regex, list of rel paths -> { "rel:function" => n } over function BODIES, and "rel:(file scope)" over objects
+    my ($re, @files) = @_;
+    my %c;
+    for my $rel (@files) {
+        my $f = load($rel);
+        next if $f->{empty};
+        for my $s (@{$f->{st}}) {
+            my ($k, $txt);
+            if ($s->{kind} eq 'func') { $k = "$rel:$s->{name}"; $txt = $s->{body}; }
+            elsif ($s->{kind} eq 'obj') { $k = "$rel:(file scope)"; $txt = $s->{text}; }
+            else { next; }
+            my $n = () = $txt =~ /$re/g;
+            $c{$k} += $n if $n;
+        }
+    }
+    return %c;
+}
+sub func_of { my ($rel, $name) = @_; my $f = load($rel); my ($s) = grep { $_->{name} eq $name } funcs($f); return $s; }
+sub flat { my %h = @_; return join(", ", map { "$_ x$h{$_}" } sort keys %h) || "none"; }
+sub eq_hash {   # got, want (hash refs)
+    my ($g, $w) = @_;
+    return join("|", map { "$_=$g->{$_}" } sort keys %$g) eq join("|", map { "$_=$w->{$_}" } sort keys %$w);
+}
+sub first_if_cond {   # a function body -> the normalised condition of its first if
+    my ($b) = @_;
+    return undef unless $b =~ /\bif\s*\(/;
+    my $c = balanced($b, $+[0] - 1);
+    return undef unless defined $c;
+    $c =~ s/\s+/ /g; $c =~ s/^ | $//g;
+    return $c;
+}
+my $PATHRE = qr/(?:\s*(?:->|\.)\s*\w+(?:\s*\[[^\]]*\])*)*/;
+my $ASGRE  = qr/(?:<<=|>>=|[-+*\/%&|^]=|=(?!=)|\+\+|--)/;
+sub norm_pres { my ($t) = @_; $t =~ s/\b\w+(?:\s*(?:->|\.)\s*\w+)*?\s*(?:->|\.)\s*pres\b/__PRES__/g; return $t; }
+sub type_map {   # text -> { name => [type, is_pointer] } for the types R17 resolves
+    my ($t) = @_;
+    my %m;
+    while ($t =~ /\b(?:const\s+)?(struct\s+am_present_log|am_present_log_t|am_pres_row_t|am_den_row_t|am_display_line_t|am_denise_t)\s*(\*?)\s*(?:const\s+)?(\w+)\s*(?=[,;)=\[])/g) {
+        my ($ty, $ptr, $nm) = ($1, $2, $3);
+        $ty =~ s/^struct\s+am_present_log$/am_present_log_t/;
+        $m{$nm} = [$ty, $ptr ? 1 : 0];
+    }
+    return %m;
+}
+sub writes_in {   # a body (pres-normalised) -> list of [root, path, kind]  (kind: asg | mem)
+    my ($t) = @_;
+    my @w;
+    while ($t =~ /(?<![\w.>])(\w+)(?:\s*\[[^\]]*\])*($PATHRE)\s*$ASGRE/g) { push @w, [$1, $2, 'asg']; }
+    while ($t =~ /(?:\+\+|--)\s*(\w+)($PATHRE)/g) { push @w, [$1, $2, 'asg']; }
+    while ($t =~ /\b(?:memset|memcpy|memmove)\s*\(\s*&?\s*(\w+)($PATHRE)/g) { push @w, [$1, $2, 'mem']; }
+    return @w;
+}
+my %R17_OWN_LOG = (
+    row_w => 'bus_pres_push_row', row_peak => 'bus_pres_push_row', smp_w => 'bus_pres_push_sample', smp_peak => 'bus_pres_push_sample',
+    inline_drains => 'bus_pres_make_room', row_r => 'am_bus_present', smp_r => 'am_bus_present', draining => 'am_bus_present',
+    field_lace => 'am_bus_present', field_lof => 'am_bus_present',
+);
+sub r17_writes {   # -> (messages, per-function resolved-write counts)
+    my @x; my %seen;
+    my %fscope;   # file-scope objects of the R17 types, over every file
+    for my $rel (@R_ALL) {
+        my $f = load($rel); next if $f->{empty};
+        for my $s (grep { $_->{kind} eq 'obj' } @{$f->{st}}) { my %m = type_map($s->{text}); $fscope{$_} = $m{$_} for keys %m; }
+    }
+    for my $rel (@R_ALL) {
+        my $f = load($rel); next if $f->{empty};
+        for my $s (funcs($f)) {
+            my %loc = (%fscope, type_map($s->{sig} . $s->{body}));
+            my $b = norm_pres($s->{body});
+            for my $w (writes_in($b)) {
+                my ($root, $path, $kind) = @$w;
+                my ($ty, $ptr);
+                if ($root eq '__PRES__') { ($ty, $ptr) = ('am_present_log_t', 1); }
+                elsif ($loc{$root}) { ($ty, $ptr) = @{$loc{$root}}; }
+                else { next; }
+                my ($m1) = $path =~ /^\s*(?:->|\.)\s*(\w+)/;
+                my $fn = $s->{name};
+                my $what;   # [owner list, description]
+                if ($ty eq 'am_present_log_t') {
+                    if (!defined $m1) {
+                        if ($kind eq 'mem' || $root eq '__PRES__') { $what = [['am_bus_present_start'], $root eq '__PRES__' && $kind eq 'asg' ? "bus->pres (the attachment)" : "the log as a whole"]; }
+                        elsif (!$ptr) { $what = [['am_bus_present_start'], "the log object $root as a whole"]; }
+                        else { next; }   # a pointer variable assigned, not a word of the log
+                    } elsif ($m1 eq 'rows') { $what = [['bus_pres_push_row'], "a slot of the row ring"]; }
+                    elsif ($m1 eq 'smp')    { $what = [['bus_pres_push_sample'], "a slot of the sample ring"]; }
+                    elsif ($R17_OWN_LOG{$m1}) { $what = [[$R17_OWN_LOG{$m1}], "the log's $m1"]; }
+                    else { $what = [[], "a member the table does not list ($m1)"]; }
+                } elsif ($ty eq 'am_pres_row_t') {
+                    next unless defined $m1;
+                    $what = [['bus_pres_push_row'], "the log row's $m1 (through a slot pointer)"];
+                } elsif ($ty eq 'am_den_row_t') {
+                    next unless defined $m1 && $m1 eq 'flags';
+                    $what = [['am_denise_replay'], "the Denise row's flags"];
+                } elsif ($ty eq 'am_display_line_t') {
+                    next unless defined $m1 && $m1 eq 'flags';
+                    $what = [['am_denise_ring_peek', 'am_denise_last_row', 'am_bus_present'], "the line's flags"];
+                } elsif ($ty eq 'am_denise_t') {
+                    next unless defined $m1 && $m1 eq 'reset_instr_seen';
+                    $what = [['den_apply_entry', 'am_denise_replay'], "Denise's reset_instr_seen"];
+                } else { next; }
+                $seen{"$fn"}++ ;
+                my %ok = map { $_ => 1 } @{$what->[0]};
+                push @x, "R17: $rel:$fn writes $what->[1] (writers: " . (@{$what->[0]} ? join(", ", @{$what->[0]}) : "none") . ")" unless $ok{$fn};
+            }
+        }
+    }
+    return (\@x, \%seen);
+}
+sub r16 {   # -> messages
+    my @x;
+    my $bus = "src/machine/am_bus.c"; my $mach = "src/machine/am_machine.c";
+    # (a) the sink invocations are closed-world
+    my %got;
+    for my $tok (qw(on_line on_frame on_sample)) {
+        my %h = body_counts(qr/->\s*\Q$tok\E\s*\(/, @R_ALL);
+        $got{"$_:$tok"} = $h{$_} for keys %h;
+    }
+    my %want_a = ("$bus:am_bus_deliver_rows:on_line" => 1, "$bus:am_bus_deliver_rows:on_frame" => 1, "$bus:am_bus_deliver_samples:on_sample" => 1,
+                  "$bus:am_bus_present:on_line" => 1, "$bus:am_bus_present:on_frame" => 1, "$bus:am_bus_present:on_sample" => 1);
+    push @x, "R16 (a): the sink invocations (->on_line(, ->on_frame(, ->on_sample() are at [" . flat(%got) . "], want exactly [" . flat(%want_a) . "]" unless eq_hash(\%got, \%want_a);
+    # (b) the drain's call sites
+    my %b = body_counts(qr/\bam_bus_present\s*\(/, @R_C);
+    my %want_b = map { $_ => 1 } ("$bus:am_bus_display_attach", "$bus:am_bus_display_detach", "$bus:bus_audio_change", "$bus:bus_pres_make_room", "$mach:am_machine_step", "$mach:am_machine_reset");
+    push @x, "R16 (b): am_bus_present( is called from [" . flat(%b) . "], want once each from [" . join(", ", sort keys %want_b) . "]" unless eq_hash(\%b, \%want_b);
+    # (c) the inline call has one source
+    my %c = body_counts(qr/\bbus_pres_make_room\s*\(/, @R_C);
+    my %want_c = map { $_ => 1 } ("$bus:bus_pres_push_row", "$bus:bus_pres_push_sample");
+    push @x, "R16 (c): bus_pres_make_room( is called from [" . flat(%c) . "], want once each from bus_pres_push_row and bus_pres_push_sample (E-PRES-FULL)" unless eq_hash(\%c, \%want_c);
+    # (d) the in-clock branches are guarded, in source order
+    my $dr = func_of($bus, 'am_bus_deliver_rows');
+    if (!$dr) { push @x, "R16 (d): am_bus_deliver_rows does not exist"; }
+    else {
+        my $b = $dr->{body}; my $ok = 0;
+        while ($b =~ /\bif\s*\(\s*bus->pres\s*!=\s*NULL\s*\)\s*\{/g) {
+            my $blk = balanced($b, $+[0] - 1);
+            next unless defined $blk;
+            my $end = $+[0] + length($blk) + 1;
+            my $first = ($b =~ /->\s*on_line\s*\(/) ? $-[0] : -1;
+            $ok = 1 if $blk =~ /\bcontinue\s*;/ && $first > $end && $end > 0;
+        }
+        push @x, "R16 (d): in am_bus_deliver_rows the first ->on_line( does not follow an if (bus->pres != NULL) block that contains continue;" unless $ok;
+    }
+    my $ds = func_of($bus, 'am_bus_deliver_samples');
+    if (!$ds) { push @x, "R16 (d): am_bus_deliver_samples does not exist"; }
+    else {
+        my $b = $ds->{body}; my $ok = 0;
+        if ($b =~ /\bif\s*\(\s*bus->pres\s*!=\s*NULL\s*\)/g) {
+            my $p = $+[0]; my $then_end;
+            $p++ while substr($b, $p, 1) =~ /\s/;
+            if (substr($b, $p, 1) eq '{') { my $blk = balanced($b, $p); $then_end = $p + (defined $blk ? length($blk) + 2 : 0); }
+            else { $then_end = index($b, ';', $p) + 1; }
+            my $rest = substr($b, $then_end);
+            if ($rest =~ /^\s*else\b(.*)/s) {
+                my $then = substr($b, $p, $then_end - $p); my $els = $1;
+                $ok = 1 if $els =~ /->\s*on_sample\s*\(/ && $then !~ /->\s*on_sample\s*\(/;
+            }
+        }
+        push @x, "R16 (d): in am_bus_deliver_samples the ->on_sample( call does not lie in the else of an if (bus->pres != NULL)" unless $ok;
+    }
+    # (e) the closed list of sink attach sites outside src/machine, and the log's attachment
+    my @outside = grep { !m{^src/machine/} } @R_C;
+    my %e = body_counts(qr/\bam_machine_attach_display_sink\s*\(|\bam_machine_attach_audio_sink\s*\(|\bam_bus_display_attach\s*\(|\bam_bus_audio_attach\s*\(/, @outside);
+    my %want_e = ("src/hal/rpi4/guest.c:guest_run_kickstart" => 2, "tools/refexport/refexport.c:rx_run" => 2, "src/hal/rpi4/guest.c:guest_measure_busy" => 2,
+                  "src/hal/rpi4/guest.c:guest_measure_pacing" => 2, "src/hal/rpi4/guest.c:guest_play_image" => 1, "src/hal/rpi4/main.c:kernel_main" => 2);
+    push @x, "R16 (e): the sink attach sites outside src/machine are [" . flat(%e) . "], want the closed list of 11 calls [" . flat(%want_e) . "]" unless eq_hash(\%e, \%want_e);
+    my %ps = body_counts(qr/\bam_machine_present_start\s*\(/, @outside);
+    my %want_ps = ("src/hal/rpi4/guest.c:guest_run_kickstart" => 1, "tools/refexport/refexport.c:rx_run" => 1);
+    push @x, "R16 (e): am_machine_present_start( is called from [" . flat(%ps) . "], want exactly one each in guest_run_kickstart and rx_run (the other four attaching functions are the named in-clock population)" unless eq_hash(\%ps, \%want_ps);
+    # (f) the refusals exist
+    my $dd = func_of($bus, 'am_bus_den_defer');
+    if (!$dd) { push @x, "R16 (f): am_bus_den_defer does not exist"; }
+    else {
+        my $b = $dd->{body}; my $c = first_if_cond($b);
+        my ($blk) = $b =~ /\bif\s*\([^{;]*\bbus->pres\s*!=\s*NULL[^{;]*\)\s*(.*?;)/s;
+        push @x, "R16 (f): am_bus_den_defer's body does not begin with a refusal of a logged bus (if (... bus->pres != NULL) return AM_ERROR_INVALID_ARGUMENT;)" unless defined $c && $c =~ /\bbus->pres\s*!=\s*NULL\b/ && defined $blk && $blk =~ /return\s+AM_ERROR_INVALID_ARGUMENT\s*;/;
+    }
+    my $ps = func_of($bus, 'am_bus_present_start');
+    if (!$ps) { push @x, "R16 (f): am_bus_present_start does not exist"; }
+    else {
+        my $c = first_if_cond($ps->{body});
+        my ($ret) = $ps->{body} =~ /\bif\s*\(.*?\)\s*\{\s*return\s+(\w+)\s*;/s;
+        push @x, "R16 (f): am_bus_present_start's body does not refuse a deferred schedule and an attached log (its first if must test bus->den_defer and bus->pres != NULL and return AM_ERROR_INVALID_ARGUMENT)" unless defined $c && $c =~ /\bbus->den_defer\b/ && $c =~ /\bbus->pres\s*!=\s*NULL\b/ && defined $ret && $ret eq 'AM_ERROR_INVALID_ARGUMENT';
+    }
+    # (g) the board's field work (Form H) and its on_frame pins
+    my $mn = load($MAIN);
+    my $kf = func_of($MAIN, 'ks_field');
+    if (!$kf) { push @x, "R16 (g): ks_field does not exist in main.c"; }
+    else {
+        my $b = $kf->{body};
+        my $nat = () = $b =~ /\bgov_field_at\s*\(/g; my $npc = () = $b =~ /\bgov_field_paced\s*\(/g;
+        push @x, "R16 (g): ks_field contains $nat gov_field_at( (want exactly 1) and $npc gov_field_paced( (want 0)" unless $nat == 1 && $npc == 0;
+        my ($third);
+        if ($b =~ /\bgov_field_at\s*\(\s*g_pres_log\s*\.\s*field_lace\s*,\s*g_pres_log\s*\.\s*field_lof\s*,/g) {
+            my $open = index($b, '(', $-[0]);
+            my $args = balanced($b, $open);
+            $third = $args; $third =~ s/^.*?,.*?,//s if defined $third; $third =~ s/\s+//g if defined $third;
+        }
+        push @x, "R16 (g): ks_field's gov_field_at( does not begin gov_field_at(g_pres_log.field_lace, g_pres_log.field_lof, and end with the third argument g_machine.timing.cck (the driver's one boundary clock read); found third argument '" . (defined $third ? $third : "-") . "'" unless defined $third && $third eq 'g_machine.timing.cck';
+        my $nt = () = $b =~ /\btiming\b/g;
+        push @x, "R16 (g): ks_field names the token timing $nt times (want exactly 1: the driver's clock read)" unless $nt == 1;
+    }
+    my $gp = func_of($MAIN, 'gov_field_paced');
+    if (!$gp) { push @x, "R16 (g): gov_field_paced does not exist in main.c"; }
+    else { my $n = () = $gp->{body} =~ /\bgov_field_at\s*\(/g; push @x, "R16 (g): gov_field_paced's body contains $n gov_field_at( (want exactly 1)" unless $n == 1; }
+    push @x, "R16 (g): a function named ks_on_frame exists in main.c (Form C is not adopted)" if grep { $_->{name} eq 'ks_on_frame' } funcs($mn);
+    # (i) am_fb_rpi4_sink assigns a non-NULL on_frame, and defines it
+    my $fbf = load("src/hal/rpi4/am_fb_rpi4.c");
+    if ($fbf->{empty}) { push @x, "R16 (g) (i): cannot read am_fb_rpi4.c"; }
+    else {
+        my ($sk) = grep { $_->{name} eq 'am_fb_rpi4_sink' } funcs($fbf);
+        my @asg = $sk ? ($sk->{body} =~ /\bon_frame\s*=(?!=)[^;]*;/g) : ();
+        (my $a0 = ($asg[0] // '')) =~ s/\s+/ /g;
+        push @x, "R16 (g) (i): am_fb_rpi4_sink's body must contain exactly one assignment to on_frame, 's.on_frame = fb_on_frame;' (found " . scalar(@asg) . ": '$a0')" unless @asg == 1 && $sk->{body} =~ /\bs\s*\.\s*on_frame\s*=\s*fb_on_frame\s*;/;
+        push @x, "R16 (g) (i): fb_on_frame is not defined in am_fb_rpi4.c" unless grep { $_->{name} eq 'fb_on_frame' } funcs($fbf);
+    }
+    # (ii) main.c assigns no .on_frame to the Kickstart sink
+    {
+        my $code = $mn->{code};
+        my $n1 = () = $code =~ /\bg_fb_sink\s*\.\s*on_frame\s*=(?!=)/g;
+        push @x, "R16 (g) (ii): main.c assigns g_fb_sink.on_frame ($n1 time(s)); the Kickstart sink's on_frame must stay am_fb_rpi4_sink's non-NULL one" if $n1;
+        my @gs = $code =~ /\bg_fb_sink\s*=(?!=)([^;]*;)/g; my @badg = grep { my $t = $_; $t =~ s/\s+//g; $t ne 'am_fb_rpi4_sink(&g_fb);' } @gs;
+        push @x, "R16 (g) (ii): main.c assigns g_fb_sink other than by 'g_fb_sink = am_fb_rpi4_sink(&g_fb);': " . join(" | ", @badg) if @badg;
+        my @of = sort($code =~ /\b(\w+)\s*\.\s*on_frame\s*=(?!=)/g);
+        push @x, "R16 (g) (ii): main.c's .on_frame assignments are [" . join(", ", @of) . "], want exactly the stage images' null-fill sinks [eff_sink, lut_sink, null_sink]" unless join(",", @of) eq 'eff_sink,lut_sink,null_sink';
+        my @calls; while ($code =~ /\bguest_run_kickstart\s*\(/g) { push @calls, $-[0]; }
+        my $okc = 0;
+        if (@calls == 1) {
+            my $args = balanced($code, index($code, '(', $calls[0]));
+            if (defined $args) { my @al = map { my $t = $_; $t =~ s/\s+//g; $t } split(/,/, $args); $okc = 1 if @al >= 2 && $al[1] eq '&g_fb_sink'; }
+            for my $o (qw(null_sink eff_sink lut_sink)) { $okc = 0 if defined $args && $args =~ /\b\Q$o\E\b/; }
+        }
+        push @x, "R16 (g) (ii): main.c must call guest_run_kickstart exactly once, passing &g_fb_sink (and none of null_sink, eff_sink, lut_sink)" unless $okc;
+    }
+    # (h) the governor's body names no machine object
+    for my $fnm (qw(gov_field_at gov_present_gated gov_present_and_track gov_arm_instrument gov_deadline)) {
+        my $s = func_of($MAIN, $fnm);
+        if (!$s) { push @x, "R16 (h): $fnm does not exist in main.c"; next; }
+        my @hit;
+        push @hit, 'g_machine' if $s->{body} =~ /\bg_machine\b/;
+        push @hit, 'm->' if $s->{body} =~ /\bm\s*->/;
+        push @hit, 'am_machine_t' if $s->{body} =~ /\bam_machine_t\b/ || $s->{sig} =~ /\bam_machine_t\b/;
+        push @hit, 'a timing member' if $s->{body} =~ /(?:\.|->)\s*timing\b/;
+        push @x, "R16 (h): $fnm names a machine object (" . join(", ", @hit) . "); the governor takes its parity and clock as arguments" if @hit;
+    }
+    return @x;
+}
+sub r17 {   # -> messages
+    my @x;
+    my ($w, $seen) = r17_writes();
+    push @x, @$w;
+    # a rule that resolves nothing passes vacuously: every owner function must have been seen writing
+    for my $own (qw(bus_pres_push_row bus_pres_push_sample bus_pres_make_room am_bus_present am_bus_present_start am_denise_replay den_apply_entry)) {
+        push @x, "R17: the resolver saw no write by $own - the rule is not resolving the log's objects (refusing to pass vacuously)" unless $seen->{$own};
+    }
+    # the type is named in two files only
+    my @rowtype;
+    for my $rel (@R_ALL) { my $f = load($rel); next if $f->{empty}; push @rowtype, $rel if $f->{code} =~ /\bam_pres_row_t\b/; }
+    push @x, "R17: am_pres_row_t is named in [" . join(", ", @rowtype) . "], want only src/machine/am_bus.c and include/aminds/am_present.h" unless join(",", sort @rowtype) eq 'include/aminds/am_present.h,src/machine/am_bus.c';
+    # reads: draining
+    my %d = body_counts(qr/\bdraining\b/, @R_ALL);
+    my %okd = map { $_ => 1 } qw(am_bus_present am_machine_step am_machine_reset machine_reset am_bus_present_start am_bus_display_attach am_bus_display_detach bus_audio_change);
+    my @badd = grep { my ($fn) = /:([^:]+)$/; $_ !~ /^include\/aminds\/am_present\.h:/ && !$okd{$fn} } sort keys %d;
+    push @x, "R17: draining is named outside the listed functions: " . join(", ", @badd) if @badd;
+    # reads: the HAL and tools name the log's members only in ks_on_status and ks_field
+    my %fs;
+    for my $rel (grep { m{^(?:src/hal|tools)/} } @R_C) {
+        my $f = load($rel); next if $f->{empty};
+        for my $s (grep { $_->{kind} eq 'obj' } @{$f->{st}}) { my %m = type_map($s->{text}); for my $nm (keys %m) { $fs{$rel}{$nm} = 1 if $m{$nm}[0] eq 'am_present_log_t'; } }
+    }
+    my %acc;
+    for my $rel (grep { m{^(?:src/hal|tools)/} } @R_C) {
+        my $f = load($rel); next if $f->{empty};
+        my @objs = $fs{$rel} ? sort keys %{$fs{$rel}} : ();
+        for my $s (funcs($f)) {
+            my $b = norm_pres($s->{body});
+            for my $o (@objs, '__PRES__') {
+                while ($b =~ /\b\Q$o\E\s*(?:\.|->)\s*(\w+)/g) { $acc{"$rel:$s->{name}"}{$1} = 1; }
+            }
+        }
+    }
+    my %want_acc = ("src/hal/rpi4/main.c:ks_on_status" => "inline_drains,row_peak,smp_peak", "src/hal/rpi4/main.c:ks_field" => "field_lace,field_lof");
+    my %got_acc = map { $_ => join(",", sort keys %{$acc{$_}}) } keys %acc;
+    push @x, "R17: src/hal and tools name the log's members at [" . join("; ", map { "$_: $got_acc{$_}" } sort keys %got_acc) . "], want only [" . join("; ", map { "$_: $want_acc{$_}" } sort keys %want_acc) . "]" unless eq_hash(\%got_acc, \%want_acc);
+    return @x;
+}
+# R18 - the driver's reads of the machine in guest_run_kickstart, by class (ADR-0072 D9; specification section 3.1)
+my %R18_TABLE = (   # path => [class I sites, class B sites, ROM-load sites]
+    'chipset.bplcon0' => [1,0,0], 'chipset.cia_a' => [2,0,0], 'chipset.dmacon' => [1,0,0], 'chipset.dsk_active' => [1,0,0], 'chipset.dsk_len' => [1,0,0],
+    'chipset.dsk_overflows' => [2,0,0], 'chipset.dsk_underruns' => [2,0,0], 'cpu.pc' => [3,0,0], 'denise.colour[0]' => [1,0,0],
+    'drive.chng' => [1,0,0], 'drive.cyl' => [1,0,0], 'drive.medium' => [1,0,0], 'drive.medium->generation' => [1,0,0], 'drive.motor' => [1,0,0],
+    'drive.side' => [1,0,0], 'drive.trk_dirty' => [1,0,0], 'memory' => [0,0,1], 'timing.cck' => [6,7,0], 'timing.frame' => [4,0,0], 'timing.vpos' => [0,1,0],
+);
+sub enclosing_call {   # text, position -> the name of the innermost call whose argument list contains the position, or undef
+    my ($t, $pos) = @_;
+    my $d = 0;
+    for (my $i = $pos - 1; $i >= 0; $i--) {
+        my $c = substr($t, $i, 1);
+        if ($c eq ')') { $d++; }
+        elsif ($c eq '(') {
+            if ($d == 0) { my $pre = substr($t, 0, $i); return $pre =~ /(\w+)\s*$/ ? $1 : undef; }
+            $d--;
+        } elsif ($c eq ';' || $c eq '{' || $c eq '}') { return undef; }
+    }
+    return undef;
+}
+sub stmt_around {   # text, position -> the enclosing statement (up to ; or { at paren depth 0), whitespace collapsed
+    my ($t, $pos) = @_;
+    my $s = $pos; $s-- while $s > 0 && substr($t, $s - 1, 1) !~ /[;{}]/;
+    my ($d, $e) = (0, $s);
+    for ($e = $s; $e < length $t; $e++) {
+        my $c = substr($t, $e, 1);
+        if ($c eq '(') { $d++; } elsif ($c eq ')') { $d--; }
+        elsif ($d <= 0 && ($c eq ';' || $c eq '{')) { last; }
+    }
+    my $st = substr($t, $s, $e - $s); $st =~ s/\s+/ /g; $st =~ s/^ | $//g;
+    return $st;
+}
+sub r18 {   # -> messages
+    my @x;
+    my $gk = func_of("src/hal/rpi4/guest.c", 'guest_run_kickstart');
+    if (!$gk) { return ("R18: guest_run_kickstart does not exist in guest.c"); }
+    my $b = $gk->{body};
+    # (a) the list, by class
+    my (%cnt, @unclass);
+    while ($b =~ /(?<![\w.>])m\s*->\s*(\w+(?:\s*(?:\.|->)\s*\w+|\s*\[[^\]]*\])*)/g) {
+        my ($path, $pos) = ($1, $-[0]); $path =~ s/\s+//g;
+        my $st = stmt_around($b, $pos);
+        my $cls;
+        if ($path eq 'memory' && $st =~ /^if\s*\(\s*am_memory_load_rom\s*\(/) { $cls = 2; }
+        elsif ($st =~ /\b(?:mark_cck|next_status|d_cck)\b/ || $st =~ /^g_ks_key_line\s*=/) { $cls = 1; }
+        elsif ($st =~ /^(?:put_dec_width|put_dec|ks_put_hex|uart0_puts)\s*\(/ || $st =~ /^(?:uint32_t pc|uint64_t cck0|int p|led|max_step_cck)\s*=/ || $st =~ /^if\s*\(\s*m->timing\.cck\s*-\s*cck0\s*>\s*max_step_cck\s*\)/
+                 || $st =~ /^if\s*\(\s*m->chipset\.(?:dsk_overflows|dsk_underruns)\s*==\s*0xFFFFu\s*\)/) { $cls = 0; }
+        else { push @unclass, "$path in '$st'"; next; }
+        $cnt{$path}[$cls]++;
+    }
+    push @x, "R18 (a): a read through m-> whose statement is in neither class (a print, a comparison selecting a print, a printed loop local; or a baseline statement): " . join("; ", @unclass) if @unclass;
+    my @diff;
+    for my $p (sort(keys %R18_TABLE, keys %cnt)) {
+        my @want = @{ $R18_TABLE{$p} // [0,0,0] }; my @got = map { $_ // 0 } @{ $cnt{$p} // [] }; push @got, 0 while @got < 3;
+        push @diff, "$p (I/B/ROM: found " . join("/", @got) . ", listed " . join("/", @want) . ")" if join("/", @want) ne join("/", @got);
+    }
+    my %seenp; @diff = grep { !$seenp{$_}++ } @diff;
+    push @x, "R18 (a): the instruments' list (every m-> path, its sites and class) differs at: " . join("; ", @diff) if @diff;
+    # (b) read-only
+    my @tw = grep { $_->[0] eq 'm' && $_->[1] =~ /\S/ } writes_in($b);
+    push @x, "R18 (b): " . scalar(@tw) . " m-> expression(s) are the target of a write in guest_run_kickstart" if @tw;
+    my ($amp, $amp_ok) = (0, 0);
+    while ($b =~ /&\s*m\s*->/g) { $amp++; my $fn = enclosing_call($b, $-[0]); $amp_ok++ if defined $fn && ($fn eq 'am_cia_port_a_pin' || $fn eq 'am_memory_load_rom'); }
+    push @x, "R18 (b): &m-> occurs $amp time(s), $amp_ok as the argument of am_cia_port_a_pin( or am_memory_load_rom( (the only two)" unless $amp == $amp_ok;
+    my %okm = map { $_ => 1 } qw(am_machine_init am_machine_reset am_machine_step am_machine_shutdown am_machine_attach_display_sink am_machine_attach_audio_sink am_machine_present_start am_line_attach am_line_watch_init am_line_watch_step am_line_watch_rebase am_machine_line_barriers);
+    my @badm;
+    while ($b =~ /(?<![\w.>&])m\b(?!\s*->)/g) { my $fn = enclosing_call($b, $-[0]); push @badm, defined $fn ? $fn : "(not a call argument)" unless defined $fn && $okm{$fn}; }
+    push @x, "R18 (b): m is passed bare to " . join(", ", @badm) . ", which is not a listed machine-facing call" if @badm;
+    # (c) ks_on_status
+    my $ks = func_of($MAIN, 'ks_on_status');
+    if (!$ks) { push @x, "R18 (c): ks_on_status does not exist in main.c"; }
+    else {
+        my @mo; push @mo, 'g_machine' if $ks->{body} =~ /\bg_machine\b/; push @mo, 'm->' if $ks->{body} =~ /\bm\s*->/;
+        push @x, "R18 (c): ks_on_status names a machine object (" . join(", ", @mo) . ")" if @mo;
+        my $nr = () = $ks->{body} =~ /\bkbd_input_port\s*\(\s*\)\s*->\s*refused\b/g; my $nk = () = $ks->{body} =~ /\bkbd_input_port\s*\(/g;
+        push @x, "R18 (c): ks_on_status reads kbd_input_port()->refused $nr time(s) and calls kbd_input_port( $nk time(s) (want once each: its one input from another process)" unless $nr == 1 && $nk == 1;
+    }
+    # (e) class (B)'s one file-scope destination
+    my @gt;   # assignments whose target is a g_-prefixed object and whose right-hand side has an m-> expression
+    while ($b =~ /(?<![\w.>])(g_\w+)((?:\s*(?:->|\.)\s*\w+|\s*\[[^\]]*\])*)\s*(?:<<=|>>=|[-+*\/%&|^]=|=(?!=))([^;]*);/g) { my ($tg, $rhs) = ($1, $3); push @gt, $tg if $rhs =~ /(?<![\w.>])m\s*->/; }
+    push @x, "R18 (e): the assignments in guest_run_kickstart to a file-scope object with an m-> expression on the right are [" . join(", ", @gt) . "], want exactly [g_ks_key_line]" unless @gt == 1 && $gt[0] eq 'g_ks_key_line';
+    my ($asg_key) = ($b =~ /\bg_ks_key_line\s*=\s*m\s*->\s*timing\s*\.\s*vpos\s*;/) ? 1 : 0;
+    push @x, "R18 (e): g_ks_key_line is not assigned 'm->timing.vpos' in guest_run_kickstart" unless $asg_key;
+    my %kl = body_counts(qr/\bg_ks_key_line\b/, "src/hal/rpi4/guest.c");
+    my %want_kl = ("src/hal/rpi4/guest.c:guest_run_kickstart" => 2, "src/hal/rpi4/guest.c:guest_boundary_key" => 1, "src/hal/rpi4/guest.c:(file scope)" => 1);
+    push @x, "R18 (e): g_ks_key_line occurs at [" . flat(%kl) . "], want [" . flat(%want_kl) . "] (the declaration; the one assignment and the argument of bh_boundary_key; guest_boundary_key's read)" unless eq_hash(\%kl, \%want_kl);
+    my $kb = func_of("src/hal/rpi4/guest.c", 'guest_run_kickstart');
+    push @x, "R18 (e): g_ks_key_line is not the argument of bh_boundary_key( in guest_run_kickstart" unless $kb->{body} =~ /\bbh_boundary_key\s*\(\s*g_ks_key_line\b|\bbh_boundary_key\s*\([^;]*,\s*g_ks_key_line\b/;
+    my %gbk = body_counts(qr/\bguest_boundary_key\s*\(/, grep { $_ ne 'src/hal/rpi4/guest.c' } @R_C);
+    push @x, "R18 (e): guest_boundary_key( is called outside guest.c from [" . flat(%gbk) . "], want only src/hal/rpi4/kbd_input.c" unless join(",", sort keys %gbk) =~ /^src\/hal\/rpi4\/kbd_input\.c:[\w]+$/;
+    return @x;
+}
+{
+    my $n = 17;
+    my @x;
+    my @need = ("src/machine/am_bus.c", "src/machine/am_machine.c", "src/machine/am_denise.c", $MAIN, "src/hal/rpi4/guest.c", $RX, "src/hal/rpi4/am_fb_rpi4.c", "include/aminds/am_present.h");
+    my @unread = map { $_->{rel} } grep { $_->{empty} } map { load($_) } @need;
+    if (@unread) { push @x, "cannot read " . join(", ", @unread) . " (R16-R18 read them): refusing to pass on missing text"; }
+    else {
+        push @x, r16();
+        push @x, r17();
+        push @x, r18();
+    }
+    if (!@x) {
+        emit('PASS', $n, "the presentation log (R0528, ADR-0072): the sinks are invoked only from am_bus_deliver_rows, am_bus_deliver_samples and the drain am_bus_present, which is called only from the step's and the reset's last statement, the sinks' attach and detach and the one inline call E-PRES-FULL (R16 (a)-(c)); the in-clock branches are guarded and the closed list of 11 attach sites holds with the log given only to guest_run_kickstart and rx_run (R16 (d), (e)); the refusals exist (R16 (f)); the board's field work is gov_field_at called from ks_field with the log's parity and the driver's one clock read, the Kickstart sink's on_frame is am_fb_rpi4_sink's non-NULL one, and the governor's body names no machine object (R16 (g), (h)); every word of the log, the three flags and Denise's latch have their writers by object and function (R17); guest_run_kickstart's 40 reads of the machine are the listed 20 paths at their counts and classes, read-only, with class (B)'s one file-scope destination (R18)");
+    } else {
+        emit('FAIL', $n, join("; ", @x));
+    }
+}
+
 # an informational line (not a check): what G is
 print "INFO\t0\tG, the non-const extern objects declared in the headers of include/, src/, tools/: " . join(", ", sort keys %G) . "; macros that expand to them: " . join(", ", sort keys %GMAC) . "\n";
 PERL_EOF
@@ -2284,8 +2738,8 @@ while IFS=$'\t' read -r st n msg; do
         INFO) echo "  [INFO] $msg";;
     esac
 done <<<"${out}"
-# every one of the sixteen checks must have reported (a check that fell silent is a failure)
-for n in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16; do
+# every one of the seventeen checks must have reported (a check that fell silent is a failure)
+for n in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17; do
     if ! printf '%s\n' "${out}" | grep -qE "^(PASS|FAIL)	${n}	"; then
         fail "($n) the check produced no result"
     fi

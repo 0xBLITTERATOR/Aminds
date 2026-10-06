@@ -1,4 +1,5 @@
 #include "aminds/am_bus.h"
+#include "aminds/am_present.h"   /* R0528 (ADR-0072): the presentation log */
 #include "aminds/am_denise.h"
 #include "aminds/am_paula.h"          /* R0519 (ADR-0067) - Paula's output process */
 static void bus_den_close(am_bus_t *bus);
@@ -871,6 +872,12 @@ am_status_t am_bus_display_attach(am_bus_t *bus,
     if (!bus->initialized) {
         return AM_ERROR_NOT_INITIALIZED;
     }
+    /* R0528 (ADR-0072 D4): never from inside a sink callback of a logged machine; the rows waiting in the
+     * log belong to the CURRENT sink and are delivered to it before the sink changes (D3 (c)) */
+    if (bus->pres != NULL && bus->pres->draining) {
+        return AM_ERROR_INVALID_ARGUMENT;
+    }
+    am_bus_present(bus);
     bus->display = sink;
     return AM_OK;
 }
@@ -883,6 +890,10 @@ am_status_t am_bus_display_detach(am_bus_t *bus)
     if (!bus->initialized) {
         return AM_ERROR_NOT_INITIALIZED;
     }
+    if (bus->pres != NULL && bus->pres->draining) {   /* R0528 (ADR-0072 D4), as the attach above */
+        return AM_ERROR_INVALID_ARGUMENT;
+    }
+    am_bus_present(bus);
     bus->display = NULL;
     return AM_OK;
 }
@@ -903,10 +914,11 @@ am_status_t am_bus_display_detach(am_bus_t *bus)
  */
 static am_status_t bus_audio_change(am_bus_t *bus, const struct am_audio_sink *sink)
 {
-    if (bus->paula_delivering) {
+    if (bus->paula_delivering || (bus->pres != NULL && bus->pres->draining)) {   /* R0528 (ADR-0072 D4): a logged machine's callbacks too */
         return AM_ERROR_INVALID_ARGUMENT;
     }
     am_bus_paula_sync(bus);
+    am_bus_present(bus);   /* R0528 (ADR-0072 D3 (c)): what waits in the log goes to the CURRENT sink first - before the flag test, which returns without changing the sink */
     if (bus->paula != NULL && bus->paula->ring_overflow) {
         return AM_ERROR_CAPACITY;
     }
@@ -1290,6 +1302,7 @@ am_status_t am_bus_den_start(am_bus_t *bus, struct am_denise *denise, struct am_
 am_status_t am_bus_den_defer(am_bus_t *bus, struct am_den_record *pool, unsigned n_recs)
 {
     am_den_record_t open_copy;
+    if (bus != NULL && bus->pres != NULL) return AM_ERROR_INVALID_ARGUMENT;   /* R0528 (ADR-0072 D3, R-PRES-DEFER): a logged machine runs the host schedule only */
     if (bus == NULL || bus->denise == NULL || pool == NULL || n_recs < 2u) return AM_ERROR_INVALID_ARGUMENT;
     if (bus->den_n_pending != 0u) return AM_ERROR_INVALID_ARGUMENT;
     /* R0519 (ADR-0067 D3): Paula must have finished every closed record - only
@@ -1369,10 +1382,73 @@ void am_bus_den_machine_reset_end(am_bus_t *bus)
     bus_den_open(bus, 1u);   /* (frame, vpos) after am_timing_reset; first executed clock 1 */
 }
 
+/* R0528 (ADR-0072 D5): the producer's room check, the ONE call of a sink inside enter_one_cck's reach
+ * (E-PRES-FULL, named and expiring at Components on Cores). The ring being appended to (rows or samples) is full:
+ * the consumer runs now - output-identical, a pure function of the ordered stream (X9) - and the drain is counted.
+ * Returns 1 when there is room. Still full after the drain is unreachable through the machine API (D4 refuses a
+ * callback's step, reset, attach and detach); it is reachable only from a callback that calls a bus function
+ * directly (am_bus_paula_sync): then the machine's capacity flag is raised, the caller appends nothing, and
+ * nothing is dropped silently. */
+static int bus_pres_make_room(am_bus_t *bus, int rows)
+{
+    am_present_log_t *log = bus->pres;
+    uint32_t used = rows ? log->row_w - log->row_r : log->smp_w - log->smp_r;
+    uint32_t cap = rows ? AM_PRES_ROWS : AM_PRES_SAMPLES;
+    if (used < cap) return 1;
+    log->inline_drains++;
+    am_bus_present(bus);
+    used = rows ? log->row_w - log->row_r : log->smp_w - log->smp_r;
+    if (used < cap) return 1;
+    bus->chipset->den_record_overflow = 1u;   /* the R-DN1 pattern: never a dropped entry */
+    return 0;
+}
+
+/* R0528 (ADR-0072 D2): the row, copied into the log's next slot. `colour` is copied (the ring slot is Denise's again
+ * at once); `code` and `sprites` are not carried (no sink reads them). The marker flag is HEAD's on_frame guard
+ * evaluated here, at the append (am_bus.c's in-clock branch evaluates the same words at the call); only the marker
+ * reads the timing's field flops - after the wrap tick, i.e. the NEW field's (D6). */
+static void bus_pres_push_row(am_bus_t *bus, const am_display_line_t *line)
+{
+    am_present_log_t *log = bus->pres;
+    am_pres_row_t *slot;
+    uint32_t used;
+    unsigned n;
+    if (!bus_pres_make_room(bus, 1)) return;
+    slot = &log->rows[log->row_w & (AM_PRES_ROWS - 1u)];
+    n = line->units > 912u ? 912u : line->units;
+    slot->serial = line->serial; slot->frame = line->frame; slot->vpos = line->vpos; slot->units = (uint16_t)n;
+    slot->flags = 0u;
+    slot->lace = 0u; slot->lof = 0u;
+    if (bus->timing->vpos == 0u && bus->timing->hpos == 0u && bus->display->on_frame != NULL) {
+        slot->flags = (uint8_t)(slot->flags | AM_PRES_F_END_OF_FIELD);
+        slot->lace = bus->timing->lace; slot->lof = bus->timing->lof;
+    }
+    if (line->flags & 1u) slot->flags = (uint8_t)(slot->flags | AM_PRES_F_RESET_LINE);
+    memcpy(slot->colour, line->colour, (size_t)n * sizeof(uint16_t));
+    log->row_w++;
+    used = log->row_w - log->row_r;
+    if (used > log->row_peak) log->row_peak = used;
+}
+
+static void bus_pres_push_sample(am_bus_t *bus, int16_t left, int16_t right)
+{
+    am_present_log_t *log = bus->pres;
+    uint32_t used;
+    if (!bus_pres_make_room(bus, 0)) return;
+    log->smp[log->smp_w & (AM_PRES_SAMPLES - 1u)].left = left;
+    log->smp[log->smp_w & (AM_PRES_SAMPLES - 1u)].right = right;
+    log->smp_w++;
+    used = log->smp_w - log->smp_r;
+    if (used > log->smp_peak) log->smp_peak = used;
+}
+
 /* ADR-0066 D3 and Amendment A1.D2 (c): peek, on_line, release, on_frame. The ring slot is LENT to
  * the sink for the duration of on_line and no longer, then released (ring_r moves) BEFORE on_frame,
  * the one sink callback ratified to reset the machine (ADR-0067 D3 (iv)): a nested reset finds the
- * ring exactly as the old pop left it at that point - the row consumed, the next not yet. */
+ * ring exactly as the old pop left it at that point - the row consumed, the next not yet.
+ * R0528 (ADR-0072 D2): with a presentation log attached the row is APPENDED to the log instead (bus_pres_push_row) and the slot is
+ * released at once; on_line and on_frame are then called by the drain (am_bus_present) in the same order. The in-clock text below is
+ * unchanged, and is the whole of a machine without a log. */
 void am_bus_deliver_rows(am_bus_t *bus)
 {
     am_display_line_t line;
@@ -1380,12 +1456,61 @@ void am_bus_deliver_rows(am_bus_t *bus)
     while (am_denise_ring_peek(bus->denise, &line)) {
         int deliver = (line.units != 0u && bus->display != NULL);   /* the Reference hook's guard: no row, no on_frame */
         bus->den_rows_delivered++;
+        /* R0528 (ADR-0072 D2): a logged machine appends; the sinks run in the drain. The block is on one line, deliberately: the
+         * in-clock release below is the first line of its form, the one R0526's mutants J31-J33 edit. */
+        if (bus->pres != NULL) { if (deliver) bus_pres_push_row(bus, &line); am_denise_ring_release(bus->denise); continue; }
         if (deliver && bus->display->on_line != NULL) bus->display->on_line(bus->display->ctx, &line);
         am_denise_ring_release(bus->denise);   /* the slot is the sink's for the call only; released before on_frame */
         if (deliver && bus->timing->vpos == 0u && bus->timing->hpos == 0u && bus->display->on_frame != NULL) {
             bus->display->on_frame(bus->display->ctx);
         }
     }
+}
+
+/* R0528 (ADR-0072 D1): attach a caller-owned log. The synchronisation first - the one an audio-sink attach runs
+ * (bus_audio_change) - so that nothing Paula produced earlier is delivered after the start; it runs with no log, so it
+ * delivers in the clock. */
+am_status_t am_bus_present_start(am_bus_t *bus, struct am_present_log *log)
+{
+    if (bus == NULL || log == NULL || !bus->initialized || bus->pres != NULL || bus->den_defer) {
+        return AM_ERROR_INVALID_ARGUMENT;
+    }
+    am_bus_paula_sync(bus);
+    memset(log, 0, sizeof *log);
+    bus->pres = log;
+    return AM_OK;
+}
+
+/* R0528 (ADR-0072 D3): THE DRAIN. All samples, then all rows, in log order; the read index moves AFTER the
+ * callback returns, so inside a callback it names the item being delivered; a row's on_frame follows its on_line
+ * when the row is the marker, with the marker's parity published in the log first. The slot is the log's, borrowed
+ * for the call only (D4). A drain called while one runs returns at once. */
+void am_bus_present(am_bus_t *bus)
+{
+    am_present_log_t *log;
+    if (bus == NULL) return;
+    log = bus->pres;
+    if (log == NULL || log->draining) return;
+    log->draining = 1u;
+    while (log->smp_r != log->smp_w) {
+        const am_pres_sample_t *s = &log->smp[log->smp_r & (AM_PRES_SAMPLES - 1u)];
+        if (bus->audio != NULL && bus->audio->on_sample != NULL) bus->audio->on_sample(bus->audio->ctx, s->left, s->right);
+        log->smp_r++;
+    }
+    while (log->row_r != log->row_w) {
+        const am_pres_row_t *slot = &log->rows[log->row_r & (AM_PRES_ROWS - 1u)];
+        am_display_line_t line;
+        line.colour = slot->colour; line.code = NULL; line.sprites = NULL;
+        line.units = slot->units; line.vpos = slot->vpos; line.frame = slot->frame; line.serial = slot->serial;
+        line.flags = (uint8_t)((slot->flags >> 1) & 1u);
+        if (bus->display != NULL && bus->display->on_line != NULL) bus->display->on_line(bus->display->ctx, &line);
+        if ((slot->flags & AM_PRES_F_END_OF_FIELD) != 0u && bus->display != NULL && bus->display->on_frame != NULL) {
+            log->field_lace = slot->lace; log->field_lof = slot->lof;
+            bus->display->on_frame(bus->display->ctx);
+        }
+        log->row_r++;
+    }
+    log->draining = 0u;
 }
 
 int am_bus_den_closed_pop(am_bus_t *bus, am_den_closed_t *out)
@@ -1482,7 +1607,8 @@ void am_bus_deliver_samples(am_bus_t *bus)
     while (am_paula_sample_at(bus->paula, bus->paula_ring_r, &s)) {
         bus->paula_ring_r++;        /* taken before the call: no sample twice, whatever on_sample does */
         if (bus->audio != NULL && bus->audio->on_sample != NULL) {
-            bus->audio->on_sample(bus->audio->ctx, s.left, s.right);
+            if (bus->pres != NULL) bus_pres_push_sample(bus, s.left, s.right);   /* R0528 (ADR-0072 D2): the drain calls the sink */
+            else bus->audio->on_sample(bus->audio->ctx, s.left, s.right);
         }
     }
     bus->paula_delivering = was;

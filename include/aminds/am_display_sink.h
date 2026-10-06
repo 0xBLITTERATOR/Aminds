@@ -54,6 +54,21 @@ extern "C" {
  * returns). A sink that keeps them must COPY inside this call. (The
  * Frozen Reference's accessor keeps ADR-0037 C-DN8's one-line-time
  * contract.)
+ *
+ * R0528 (ADR-0072 D3, D4): WHEN IT IS CALLED. A machine given a presentation
+ * log (am_machine_present_start, include/aminds/am_present.h) does not call
+ * this inside the bus's clock. The bus appends the row to the log - the
+ * colour words copied - and the DRAIN calls on_line from the log, in log
+ * order, at the end of every successful am_machine_step, at the end of
+ * am_machine_reset and at the attach and detach of either sink; once inside
+ * the clock when the log is full (E-PRES-FULL, ADR-0072 D5). The row is the
+ * log's slot, borrowed for the call only: `code` and `sprites` are NULL (no
+ * sink reads them), `colour` stays valid until this call returns and is
+ * reused after AM_PRES_ROWS further rows. From inside this callback
+ * am_machine_step, am_machine_reset, am_machine_present_start and both
+ * sinks' attach and detach return AM_ERROR_INVALID_ARGUMENT and change
+ * nothing. `flags` bit 0 = a RESET instruction executed in this line. A
+ * machine without a log calls it in the clock as before.
  */
 typedef void (*am_display_line_fn)(void *ctx, const am_display_line_t *line);
 
@@ -69,6 +84,15 @@ typedef void (*am_display_line_fn)(void *ctx, const am_display_line_t *line);
  * hand-off, am_fb_rpi4_set_field, read from the timing's flop after the
  * wrap; on_frame keeps its one argument.) NULL is allowed: a sink that does not care about
  * the field boundary leaves it NULL and the bus skips the call.
+ *
+ * R0528 (ADR-0072): for a machine with a presentation log on_frame is called
+ * by the drain, immediately after the on_line of the row that closes the field,
+ * outside every step (the refusals of on_line's note apply here too; ADR-0067
+ * D3 (iv)'s reset from on_frame is withdrawn for such a machine, ADR-0072 D4).
+ * The field's parity is published in the log (field_lace, field_lof) before
+ * the call, for the HAL's per-field work. NOTE: a logged machine marks the
+ * field only if this pointer is non-NULL when the row is appended - the HAL
+ * relies on it (ADR-0072 D8) and must not leave it NULL.
  */
 typedef void (*am_display_frame_fn)(void *ctx);
 
