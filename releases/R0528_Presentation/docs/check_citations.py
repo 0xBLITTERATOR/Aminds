@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""R0528 Gate 1 (revision 3, 2026-10-06, after blind Gate 2 attempt 2) - the citation, sweep and computation check for docs/adr_0072_draft.md and specs/presentation.md.
+"""R0528 Gate 1 (revision 4, 2026-10-06, after blind Gate 2 attempt 3) - the citation, sweep and computation check for docs/adr_0072_draft.md and specs/presentation.md.
 
 Manifest 6.4 (No Fabricated Knowledge) makes a citation to a document that does not carry the claim a blocking
 defect (Francesco, 2026-09-06); R0526's and R0527's blind Gate 2 attempts failed on exactly that. This script makes
@@ -14,7 +14,7 @@ the mechanical classes findable by anyone, repeatedly (R0527's pattern, extended
   2. LINES       every back-ticked `ref:L` or `ref:L-M` or `ref:L, M` must name a file that exists and lines that
                  exist; a bare back-ticked `:L` or `:L-M` inherits the last file named before it in the same paragraph.
   3. MUST_QUOTE  passages the documents must keep (deleting a load-bearing quotation fails).
-  4. SWEEPS      SW1-SW11 (SW1b, SW10 and SW11 beside SW1-SW9): the completeness claims of the ADR are RECOMPUTED from the tree (sink
+  4. SWEEPS      SW1-SW13 (SW1b, SW10-SW13 beside SW1-SW9; revision 4: SW12 the lines of docs/adr that name ADR-0072, SW13 Form H's on_frame pins on today's tree): the completeness claims of the ADR are RECOMPUTED from the tree (sink
                  invocations, what the sinks and the drain read, the lace/lof readers, the reset callers, the attach sites, the files
                  that pin sizeof(am_machine_t) or the governor call, class (B)'s one file-scope destination, the callers of
                  am_bus_paula_sync), never enumerated from memory (R0523 S0's discipline).
@@ -218,7 +218,7 @@ MUST_QUOTE = [
     (DOCS[1], '"_Static_assert(sizeof(am_machine_t) == 1485984u," (`main.c:214`)'),
     (DOCS[1], "check_input_integration.sh"),
     # revision 2 (Gate 2 attempt 1)
-    (DOCS[0], "**PROPOSED — Revision 3, 2026-10-06**"),
+    (DOCS[0], "**PROPOSED — Revision 4, 2026-10-06**"),
     (DOCS[0], "**Question 7 — the board's picture on a step that spans a wrap"),
     (DOCS[0], "**Form H — HEAD's picture (the Gate 2 reviewer's alternative; recommended, Question 7)"),
     (DOCS[0], "**Form C — one field per presented frame (D8 as drafted)"),
@@ -227,10 +227,10 @@ MUST_QUOTE = [
     (DOCS[0], "**C-PRES-MIX** (new; revision 2)"),
     (DOCS[0], "**C-PRES-PICT** (new; revision 2)"),
     (DOCS[0], "**R-PRES-INSTR-CORES** (new)"),
-    (DOCS[1], "**Revision 3, 2026-10-06**"),
+    (DOCS[1], "**Revision 4, 2026-10-06**"),
     (DOCS[1], "- **(h) the governor's body names no machine object (C2).**"),
     (DOCS[1], "- **(e) class (B)'s one file-scope destination.**"),
-    (RDOC, "attempt 1 FAIL (B1), revision 2; attempt 2 FAIL (B1), revision 3; attempt 3 next"),
+    (RDOC, "attempt 3 PASS WITH CONDITIONS (C1–C6), applied as revision 4; ready for Francesco's ratification with Questions 1, 2, 3, 4, 6, 7 and the §14.2 reading"),
     (RDOC, "**Revision 2, 2026-10-06**"),
     # revision 3 (Gate 2 attempt 2)
     (RDOC, "**Revision 3, 2026-10-06**"),
@@ -246,6 +246,20 @@ MUST_QUOTE = [
     (DOCS[1], "**the top band lags by two fields**"),
     (DOCS[1], "**The one machine read in `ks_field`:**"),
     (RDOC, "**Class (B)**"),
+    # revision 4 (Gate 2 attempt 3)
+    (RDOC, "**Revision 4, 2026-10-06**"),
+    (DOCS[0], "**What revision 4 changes (Gate 2 attempt 3: PASS WITH CONDITIONS C1–C6; notes).**"),
+    (DOCS[0], "12. **Four sentences of ADR-0066 A1 and ADR-0067 A1 that name this ADR's number"),
+    (DOCS[0], "**The §14.2 reading — may the HAL read the log's documented words"),
+    (DOCS[0], "**Owners of the three Platform Output rows (C3).**"),
+    (DOCS[0], "**The `on_frame` half is pinned on the shipped path (C1, attempt 3):**"),
+    (DOCS[1], "**Form H's `on_frame` pins (C1, attempt 3; §16.3).**"),
+    (DOCS[1], "**C2 (attempt 3): the same assertions"),
+    (DOCS[1], "| P34 |"), (DOCS[1], "| P35 |"),
+    (RDOC, "four named in-clock drivers stay as they are"),
+    (RDOC, "**Reference exporter build links `aminds_reference`**"),
+    (RDOC, "Question 5 (a presentation digest in the hash image): decided — no, not"),
+    (RDOC, "**The §14.2 reading (added by revision 4, C5)"),
 ]
 
 
@@ -414,6 +428,34 @@ def sweeps():
           and not (f == "include/aminds/am_bus.h")]
     if cs:
         fail(f"SW11: am_bus_paula_sync is called outside src/machine: {cs}")
+    # SW12 (revision 4, C4): every line of docs/adr that names ADR-0072 is one of the four sentences Amend 12 annotates
+    hits12 = sorted((l.split(":")[0], int(l.split(":")[1])) for l in sh("git grep -n 'ADR-0072' -- docs/adr").split("\n") if l.strip())
+    want12 = [("docs/adr/0066-denise-process.md", 371), ("docs/adr/0066-denise-process.md", 419), ("docs/adr/0067-paula-output.md", 755), ("docs/adr/0067-paula-output.md", 795)]
+    if hits12 != want12:
+        fail(f"SW12: the lines of docs/adr that name ADR-0072 are {hits12}, Amend 12 annotates {want12}")
+    adr_text = open(os.path.join(ROOT, DOCS[0]), encoding="utf-8").read()
+    for f, n in want12:
+        if f"`{os.path.basename(f)}:{n}`" not in adr_text:
+            fail(f"SW12: ADR-0072's Amend 12 does not cite {os.path.basename(f)}:{n}")
+    # SW13 (revision 4, C1): Form H's on_frame pins hold on today's tree (so that Gate 3 starts from a true premise)
+    fbc = code_text("src/hal/rpi4/am_fb_rpi4.c")
+    sk = body_of(fbc, "am_fb_rpi4_sink")
+    if len(sk) != 1 or [m.group(0) for m in re.finditer(r"\bon_frame\s*=[^;]*;", sk[0][1])] != ["on_frame = fb_on_frame;"]:
+        fail("SW13: am_fb_rpi4_sink's body does not contain exactly the one assignment 's.on_frame = fb_on_frame;'")
+    if len(body_of(fbc, "fb_on_frame")) != 1:
+        fail("SW13: fb_on_frame is not defined exactly once in am_fb_rpi4.c")
+    mc = code_text("src/hal/rpi4/main.c").split("\n")
+    asg = [(re.match(r"\s*(\w+)\s*\.\s*on_frame", l).group(1), i + 1) for i, l in enumerate(mc) if re.match(r"\s*\w+\s*\.\s*on_frame\s*=[^=]", l)]
+    if asg != [("null_sink", 3559), ("eff_sink", 3581), ("lut_sink", 3608)]:
+        fail(f"SW13: the .on_frame assignments in main.c are {asg}, the specification (R16 (g)) says null_sink 3559, eff_sink 3581, lut_sink 3608")
+    gfs = [l.strip() for l in mc if re.search(r"\bg_fb_sink\s*=[^=]", l)]
+    if gfs != ["g_fb_sink = am_fb_rpi4_sink(&g_fb);"] * 4:
+        fail(f"SW13: the assignments to g_fb_sink in main.c are {gfs}, the specification says four, each 'g_fb_sink = am_fb_rpi4_sink(&g_fb);'")
+    if any(re.search(r"\bg_fb_sink\s*\.", l) for l in mc):
+        fail("SW13: main.c names a member of g_fb_sink")
+    gk = [i + 1 for i, l in enumerate(mc) if re.search(r"\bguest_run_kickstart\s*\(", l)]
+    if gk != [3511] or "&g_fb_sink" not in mc[3510]:
+        fail(f"SW13: guest_run_kickstart is called at {gk} in main.c, the specification says once, at :3511 with &g_fb_sink")
     # SW8: the attach sites outside src/machine, by function
     sites = collections.Counter()
     for f in src_files():
@@ -568,7 +610,7 @@ def instruments():
 # "ratif..." or "already decided / already classifies" in the ADR, the specification and the Release Document must be (a) a LISTED CLAIM below - its cited
 # lines carry the claimed words, and the ADR it names is a RATIFIED one - (b) a listed self-referential use (the ratification this ADR asks for, or the
 # history of this revision's own repair), or (c) inside a quotation that QUOTES checks. Anything else fails, so that a new claim cannot be added unopened.
-RATIFY_RE = re.compile(r"ratif\w*|already (?:decided|classif\w*)", re.I)
+RATIFY_RE = re.compile(r"ratif\w*|already (?:decided|classif\w*)|left (?:its |their )?classification to|named (?:the first |them |it )?(?:an? )?exception(?! (?:E-PRES-FULL|this pin))|named \"exceptions\"|decided at gate 0", re.I)   # revision 4 (attempt 3, note 1): three more phrases of the kind the reviewer listed
 ADR_UNDER = {"0044": "0044", "0046": "0046", "0058": "0058", "0066": "0066", "0067": "0067", "0068": "0068", "0069": "0069", "0070": "0070"}
 WD = "withdraws a ratified admission"
 CL_WD = ([("0067-paula-output.md", 223, 224, ["a reset from `on_frame`", "is admitted"])], ["0067"])
@@ -584,6 +626,15 @@ CL_CLAUDE = ([("CLAUDE.md", 193, 194, ["amending an older release's assertions b
 CL_R26 = ([("0066-denise-process.md", 371, 371, ["the text implements clauses already ratified"]),
            ("0067-paula-output.md", 723, 723, ["the amendment restates, lists and pins"])], ["0066", "0067"])
 CL_STATE = ([("0067-paula-output.md", 637, 637, ["ratified by francesco 2026-10-06"])], ["0067"])
+CL_0070 = ([("0070-board-hash-against-host-run.md", 237, 237, ["this ADR's reading of §14.2"])], ["0070"])
+CL_A2EXC = ([("0068-hal-models-at-the-barrier.md", 1135, 1135, ["a named exception in the check, row (15)", "Trigger: R0528's classification of the status line"]),
+             ("0068-hal-models-at-the-barrier.md", 1030, 1030, ["owner R0528, who classifies the status line, the LED and the drain"])], ["0068"])
+CL_CHECKEXC = ([("0068-hal-models-at-the-barrier.md", 1135, 1135, ["a named exception in the check, row (15)", "Trigger: R0528's classification of the status line"]),
+                ("check_component_observation.sh", 1558, 1558, ["owner R0528, A-0068-AUDIT"]),
+                ("check_component_observation.sh", 39, 39, ["the named exception E-REFUSED"]),
+                ("check_component_observation.sh", 64, 64, ["the named exception E-STATUS-GEN"])], ["0068"])
+CL_CHECKHDR = ([("check_component_observation.sh", 39, 39, ["the named exception E-REFUSED"]),
+                ("check_component_observation.sh", 64, 64, ["the named exception E-STATUS-GEN"])], [])
 CLAIMS = [
     # the ADR
     (0, WD, CL_WD), (0, "R0526's ratified single-writer ring words", CL_STAMPS),
@@ -594,7 +645,13 @@ CLAIMS = [
     (0, "You ratified the same kind of reading for Denise", CL_DEN),
     (0, "because a ratified rule changed it, as CLAUDE.md's one permitted case", CL_CLAUDE),
     (0, "ADR-0067's ratification annotations are read as they stand", CL_STATE),
+    # revision 4 (Gate 2 attempt 3): the new phrases of RATIFY_RE, each opened
+    (0, "ADR-0068 A2 named the first an exception (`0068-hal-models-at-the-barrier.md:1135`) and left its classification to this milestone", CL_A2EXC),
+    (0, "you ratified the same kind of reading in ADR-0070", CL_0070),
+    (0, 'named exceptions of the check with R0528 as owner — E-STATUS-GEN, "a named exception in the check, row (15)"', CL_CHECKEXC),
+    (2, "named exceptions of the check with R0528 as owner", CL_CHECKEXC),
     # the specification
+    (1, 'E-STATUS-GEN, E-REFUSED named "exceptions"', CL_CHECKHDR),
     (1, "each because a **ratified rule changed** (ADR-0072; CLAUDE.md's one permitted case)", CL_CLAUDE),
     # the Release Document
     (2, "withdraws a ratified admission", CL_WD), (2, "a withdrawn ratified admission", CL_WD),
@@ -602,11 +659,16 @@ CLAIMS = [
     (2, "You ratified the same *kind* of reading for Denise's and Paula's back-edges (\"a ratified reading, not an audit result\", `0066:420`; \"as a ratified reading and not an audit result\", `0067:795`)", CL_DEN),
 ]
 SELF_REF = [
+    # revision 4: the ratification this ADR asks for, and this release's own Gate 0 decisions (recorded in the Release Document; MUST_QUOTE holds them there)
+    (0, "**ready for Francesco's ratification**"), (2, "ready for Francesco's ratification with Questions 1, 2, 3, 4, 6, 7 and the §14.2 reading"),
+    (0, "the ratification scan reads three more phrases of the kind attempt 3 listed (`RATIFY_RE` in the check)"),
+    (0, "**Decided at Gate 0: not now**"), (0, "Question 5 was **decided at Gate 0 by the orchestrator**"), (0, "the model for each Gate (decided at Gate 0)"),
+    (2, "(5 was decided at Gate 0;"), (2, "Question 5 decided at Gate 0"),
     # the ratification this ADR asks for (Francesco's, still to come)
     (0, "**Ratification is Francesco's.**"), (0, "annotated inline in the ratification commit"),
     (0, "## Amends — clauses of ratified texts this ADR changes (ratified with it)"),
     (1, "takes effect only if Francesco ratifies it"),
-    (2, "each is a proposal until Gate 2 and his ratification"), (2, "five carried to ADR-0072's ratification"), (2, "then Francesco's ratification"),
+    (2, "each is a proposal until Gate 2 and his ratification"), (2, "five carried to ADR-0072's ratification"),
     # the history of this revision's own repair
     (0, "claimed a ratification that ADR-0068 did not give for the step length"),
     (0, "every other \"ratified\" or \"already\" claim in this ADR"),
@@ -714,6 +776,9 @@ def census():
     rev = open(os.path.join(ROOT, REL, "docs", "gate2_blind_review_2.md"), encoding="utf-8").read()
     if "differs in **18** cases" not in rev or "**1,011** cases" not in rev:
         fail("CENSUS: the reviewer's own statement of the 18 / 1,011 split is not in docs/gate2_blind_review_2.md")
+    r3 = open(os.path.join(ROOT, REL, "docs", "gate2_blind_review_3.md"), encoding="utf-8").read()
+    if "*(applied in ADR-0072 revision 4; see below)*" in r3 or "## Dispositions" not in r3:
+        fail("CENSUS: docs/gate2_blind_review_3.md still carries its Dispositions placeholder, or has no Dispositions section")
     adr = open(os.path.join(ROOT, DOCS[0]), encoding="utf-8").read()
     sp = open(os.path.join(ROOT, DOCS[1]), encoding="utf-8").read()
     for s, t, n in (("differs between HEAD and Form C in **18** cases", adr, "ADR"), ("the 1,011 are the next frame", adr, "ADR"),
@@ -988,7 +1053,7 @@ def main():
     ratifications()
     gate0_corrections()
     census()
-    print(f"check_citations: {tq} quotations and {tc} citations checked; sweeps SW1-SW11 (SW1b, SW10 and SW11 included), the instruments' table, "
+    print(f"check_citations: {tq} quotations and {tc} citations checked; sweeps SW1-SW13 (SW1b, SW10, SW11, SW12 and SW13 included), the instruments' table, "
           f"every ratification claim's cited line, the computations and the evidence records recomputed")
     if fails:
         for f in fails:
