@@ -6,3 +6,6 @@ Gate 0 / revision 1 said "a 64-record pool fails at field 66" and attributed it 
 Result (the --out text; the status code is not printed: that it is AM_ERROR_CAPACITY from the pool is [inferred] from the 512-record pool's passing, x2_results.txt):
   F lines in the manifest: 66 (fields 0-65); the 67th is  ERROR machine line failed at field 66
 75:ERROR machine line failed at field 66
+
+[Rev 3, 2026-10-06, C5] "the forward declaration of r27_dump2" named in the header is now part of x2_stamped_stream_and_defer.pl itself. Re-run at revision 3 on x1 + x2 alone
+(pool 64, as the patch has it): rc 0, 66 F lines (fields 0-65), then  ERROR machine line failed at field 66  (the --out text's line 75).

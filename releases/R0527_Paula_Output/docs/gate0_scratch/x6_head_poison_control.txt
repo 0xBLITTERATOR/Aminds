@@ -24,3 +24,8 @@ barriers 0 writes 0
 stderr:
 R0527-X2 samples=0 stamped_stream_hash=cbf29ce484222325
 R0527-X1 calls=50 calls_on_open_record=0 calls_on_closed_record=50 samples_from_open=0 samples_from_closed=0 max_pending_after_process=0 max_pending_at_delivery=0 min_free_slots=8 max_pa_n_at_close=3 closes=2 reset_only_records=1 max_reset_only_between_barriers=1 max_unprocessed_entries_in_open_at_call=0
+
+[Rev 3, 2026-10-06, blind Gate 2 attempt 2, C5] The tree named above, "x1 + x2 + x4 + x6head", did not compile under -Werror as the recipe stood ('r27_dump2' undeclared at the atexit in r27_init, am_bus.c:10):
+the forward declaration came only from the first line of x2_exact_total_patch.sh. It is now part of x2_stamped_stream_and_defer.pl. Rebuilt from the git archive of HEAD with
+x1_instrument_bus.pl <tree>/src/machine/am_bus.c, x2_stamped_stream_and_defer.pl <tree>, x4_barrier_chain_and_blind.pl <tree> 0, x6_poison_head.pl <tree>/src/machine/am_bus.c, and run
+as above, the --out text and the stderr of this file reproduce byte for byte.

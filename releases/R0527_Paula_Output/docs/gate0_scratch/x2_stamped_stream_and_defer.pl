@@ -7,6 +7,7 @@ my $root = shift;
 patch("$root/src/machine/am_bus.c", [
  ['static void r27_init(void)', 'static unsigned long long g_r27_sh = 0xcbf29ce484222325ull; static unsigned long g_r27_sn;
 static void r27_mix(unsigned long long v) { int i; for (i = 0; i < 8; i++) { g_r27_sh ^= (v >> (8 * i)) & 0xffu; g_r27_sh *= 0x100000001b3ull; } }
+static void r27_dump2(void);   /* [Rev 3, C5] forward declaration: r27_init (below) registers r27_dump2 with atexit before the definition, and -Werror makes an undeclared use an error */
 static void r27_init(void)'],
  ['atexit(r27_dump); } }', 'atexit(r27_dump); } }
 static void r27_dump2(void) { fprintf(stderr, "R0527-X2 samples=%lu stamped_stream_hash=%016llx\n", g_r27_sn, g_r27_sh); }'],

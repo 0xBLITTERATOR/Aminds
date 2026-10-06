@@ -18,11 +18,22 @@ makes the three mechanical classes of defect findable by anyone, repeatedly:
               records 0 of 6000; X2's exact-total hashes equal the host's whole-stream hashes of x2_results.txt; the head-poison control
               and the 64-record-pool run carry the lines the documents quote them for; the mutant table has the rows the text counts.
               And the quotations revision 2 added are REQUIRED: deleting one fails (MUST_QUOTE).
+  5. REVISION 3 (after the blind Gate 2, attempt 2: C1-C5, note 2)  the facts the new text rests on are recomputed from the tree and the
+              records: R15 (c)'s assignment pin (Paula's flag is assigned once, in am_paula.c; none through `paula`/`p` in am_bus.c or am_machine.c;
+              Denise's own two assignments are the ones R13 (f) counts) [C1]; P31's anchor (`rx_run` is an int function, `rx_field_close` a local
+              int, never called, the memset anchor at refexport.c:351) [C2]; R15 (h)'s facts (`st` occurs three times in bus_pa_through, in
+              the declaration, the assignment from the call and one condition whose controlled statement is `return;`) [C3]; the three
+              exact-total logs equal the host's hashes and the line-boundary run's open share is the stated one and at most 3.6 %, the host's
+              the stated 99.6 / 96.0 / 69.3 % [C4, C5]; the forward declaration is in the x2 patch and not in the exact-total patch [C5];
+              cursor.entry returns to 0 at a serial advance [note 2]; `git diff --stat 3ebcf283 HEAD -- src include tools tests reference golden`
+              is empty. With --build the head-control tree (x1 + x2 + x4 + x6head) is built from `git archive HEAD` and am_bus.c compiled
+              under the project's flags, as the recipe says [C5].
   3. SWEEP    the read set of Paula's words (ADR-0067 A1, Decision A1.D1) is RECOMPUTED from the tree and compared with
               the list the amendment states; the callers of the unit's functions and the record's Paula members
               likewise (R15's pins). A change of the tree that makes a sentence of the amendment false fails here.
 
 Usage:  python3 releases/R0527_Paula_Output/docs/check_citations.py            (from the repository root)
+        python3 .../check_citations.py --build                                  (also builds the head-control tree: a few seconds)
         python3 .../check_citations.py --table                                  (also prints the generated read-set table)
 Exit 0 iff every check passes.
 """
@@ -44,6 +55,13 @@ MUST_QUOTE = [   # (document, a substring that must occur in it): the passages r
     (DOCS[0], '"workbench_13: audio hash differs from golden in  of 6000 fields (control)" (`releases/R0527_Paula_Output/docs/gate0_scratch/x4_control.txt:3`)'),
     (DOCS[0], '"the DMA sample stream compared **exactly**" (`Aminds_Development_Manifest_v2.1.md:2058`)'),
     (DOCS[0], '"§17.8\'s exact comparison is applied to the Reference\'s mixed output stream, not to the four channels\' DMA streams" (`PERCEPTUAL_ORACLE_MILESTONE_STATE.md:109`)'),
+    # revision 3 (blind Gate 2, attempt 2: C1, C4, notes 3 and 4)
+    (DOCS[0], '"a ratified reading, not an audit result" (`0066:420`)'),
+    (DOCS[0], '"is outside the literal of Manifest §17.3 (a)–(d)" (`0066:420`)'),
+    (DOCS[0], '"every closed record, then the open prefix" (`am_machine.c:1281-1285`)'),
+    (DOCS[0], '"under v2.1 the output stream too is compared exactly, sample by sample (R0514 Rule 1 applied to the output stream, per O-AUDIO-DMA)" (`Aminds_Development_Manifest_v2.1.md:2058`)'),
+    (DOCS[1], '"every closed record, then the open prefix" (`am_machine.c:1281-1285`)'),
+    (DOCS[1], '"want exactly am_denise_replay x1 and am_denise_init x1" (`check_component_observation.sh:973`)'),
 ]
 
 ALIAS = {
@@ -399,8 +417,8 @@ def computation():
     # the mutant table: rows P01..P32, as the text counts
     spec = "\n".join(lines_of(os.path.join(ROOT, DOCS[1])))
     rows = re.findall(r"^\| (P\d\d) \|", spec, flags=re.M)
-    if rows != ["P%02d" % i for i in range(1, 33)]:
-        fail("COMPUTATION: the mutant table of the specification is not P01..P32: %s" % rows)
+    if rows != ["P%02d" % i for i in range(1, 36)]:
+        fail("COMPUTATION: the mutant table of the specification is not P01..P35: %s" % rows)
     # R15 (a): the unit's call surface outside am_paula.c is closed-world: every am_pa_*( / am_paula_*( token is a listed row
     fam = []
     for f in sh("git ls-files src tools | grep -E '\\.c$' | grep -v '^src/machine/am_paula.c$'").split():
@@ -413,6 +431,117 @@ def computation():
                 ("am_paula_sample_at", "am_bus_deliver_samples", "am_bus.c")]
     if sorted(fam) != sorted(want_fam):
         fail("COMPUTATION: the call surface of the Paula unit outside am_paula.c is not the specification's closed-world table: %s" % sorted(fam))
+
+
+def computation_r3(build):
+    """Revision 3: the facts the changes of the blind Gate 2, attempt 2, rest on."""
+    def code(path):
+        return code_lines(path)
+
+    # C1: assignments of ring_overflow, by file and receiver (asg_re's shape: a member assigned, ++/--, compound or =)
+    asg = re.compile(r"(\w+)\s*(?:->|\.)\s*ring_overflow\b\s*(?:\+\+|--|[-+*/%&|^]=|<<=|>>=|=(?!=))")
+    got = {}
+    for f in ("src/machine/am_bus.c", "src/machine/am_machine.c", "src/machine/am_paula.c", "src/machine/am_denise.c"):
+        for i, ln in enumerate(code(f), 1):
+            for m in asg.finditer(ln):
+                got.setdefault(f, []).append((i, m.group(1)))
+    for f in ("src/machine/am_bus.c", "src/machine/am_machine.c"):
+        if got.get(f):
+            fail("REV3 C1: %s assigns a ring_overflow member (by receiver): %s" % (f, got[f]))
+    if got.get("src/machine/am_paula.c") != [(357, "p")]:
+        fail("REV3 C1: am_paula.c does not assign ring_overflow exactly once, `p->ring_overflow = 1u` at :357: %s" % got.get("src/machine/am_paula.c"))
+    if got.get("src/machine/am_denise.c") != [(2031, "den"), (2162, "den")]:
+        fail("REV3 C1: am_denise.c does not assign its own ring_overflow exactly at :2031 and :2162 (R13 (f)'s two): %s" % got.get("src/machine/am_denise.c"))
+    if enclosing_function("src/machine/am_denise.c", 2031) != "am_denise_init" or enclosing_function("src/machine/am_denise.c", 2162) != "am_denise_replay":
+        fail("REV3 C1: am_denise.c:2031 / :2162 are not in am_denise_init / am_denise_replay")
+    r13 = lines_of(os.path.join(ROOT, "tests/check_component_observation.sh"))
+    if "want exactly am_denise_replay x1 and am_denise_init x1" not in r13[972]:
+        fail("REV3 C1: check_component_observation.sh:973 is not R13 (f)'s count line")
+
+    # C2: P31's anchor in refexport.c
+    rx = lines_of(os.path.join(ROOT, "tools/refexport/refexport.c"))
+    if not rx[335].startswith("int rx_run(const rx_options_t *opt, FILE *out, FILE *log)"):
+        fail("REV3 C2: refexport.c:336 is not the signature of int rx_run")
+    if not re.match(r"\s*int rx_field_close = 0;", rx[348]):
+        fail("REV3 C2: refexport.c:349 is not the local `int rx_field_close = 0;`")
+    if "memset(s, 0, sizeof *s); s->opt = opt; s->out = out;" not in rx[350]:
+        fail("REV3 C2: refexport.c:351 is not the memset anchor of P31")
+    rxc = "\n".join(code("tools/refexport/refexport.c"))
+    if re.search(r"\brx_field_close\s*\(", rxc):
+        fail("REV3 C2: rx_field_close is called as a function in refexport.c")
+    sets = [i for i, ln in enumerate(code("tools/refexport/refexport.c"), 1) if re.search(r"\brx_field_close\s*=\s*1\b", ln)]
+    if sets != [530, 543] or not re.search(r"if \(rx_field_close\)", rx[464]) or "am_machine_reset(&s->m)" not in rx[467]:
+        fail("REV3 C2: rx_field_close is not set at :530 and :543, tested at :465, guarding am_machine_reset at :468: %s" % sets)
+
+    # C3: R15 (h)'s facts about bus_pa_through
+    src = "\n".join(code("src/machine/am_bus.c"))
+    i = [m.start() for m in re.finditer(r"static void bus_pa_through\(", src)][-1]
+    body = src[i:src.index("\n}\n", i)]
+    if len(re.findall(r"\bst\b", body)) != 3:
+        fail("REV3 C3: `st` does not occur exactly three times in bus_pa_through")
+    if not re.search(r"am_status_t\s+st\s*;", body) or len(re.findall(r"\bst\s*=\s*am_paula_process\s*\(", body)) != 1:
+        fail("REV3 C3: bus_pa_through lacks `am_status_t st;` or the single `st = am_paula_process(`")
+    m = re.search(r"if\s*\((st[^)]*?)\)\s*(\S[^;]*;)", body)
+    if not m or norm(m.group(1)) != "st != AM_OK || p->cursor.serial == s" or norm(m.group(2)) != "return;":
+        fail("REV3 C3: the one condition on `st` in bus_pa_through is not `st != AM_OK || p->cursor.serial == s` with a bare `return;`: %s" % (m and m.groups(),))
+    apc = lines_of(os.path.join(ROOT, "src/machine/am_paula.c"))
+    for ln, tok in ((329, "AM_ERROR_INVALID_ARGUMENT"), (332, "AM_ERROR_NOT_INITIALIZED"), (338, "AM_ERROR_INVALID_ARGUMENT"), (358, "AM_ERROR_CAPACITY"), (385, "AM_ERROR_INVALID_ARGUMENT")):
+        if tok not in apc[ln - 1]:
+            fail("REV3 C3: am_paula.c:%d does not return %s" % (ln, tok))
+    # note 2: cursor.entry returns to 0 at a serial advance
+    if "p->cursor.serial = rec->serial + 1u;" not in apc[389] or "p->cursor.entry = 0u;" not in apc[390]:
+        fail("REV3 note 2: am_paula.c:389-392 is not the serial advance with `cursor.entry = 0u`")
+
+    # C4, C5: the exact-total logs
+    s = os.path.join(ROOT, REL, "docs/gate0_scratch")
+    host = {}
+    for ln in lines_of(os.path.join(s, "x2_results.txt")):
+        mm = re.match(r"(\w+): host total samples=(\d+) stamped_stream_hash=([0-9a-f]{16})", ln)
+        if mm:
+            host[mm.group(1)] = (int(mm.group(2)), mm.group(3))
+    stated = {"workbench_13": 55398, "capricorn_one": 442927, "state_of_the_art": 508392}
+    host_stated = {"workbench_13": 6616151, "capricorn_one": 12756054, "state_of_the_art": 9818808}
+    for t in ("workbench_13", "capricorn_one", "state_of_the_art"):
+        txt = "\n".join(lines_of(os.path.join(ROOT, "logs/r0527_x2c_exact_total_%s.log" % t)))
+        me = re.search(r"^R0527-X2-EXACT samples=(\d+) stamped_stream_hash=([0-9a-f]{16})$", txt, re.M)
+        mx = re.search(r"^R0527-X1 .*\bsamples_from_open=(\d+) samples_from_closed=(\d+)", txt, re.M)
+        if not me or not mx:
+            fail("REV3 C5: logs/r0527_x2c_exact_total_%s.log lacks the EXACT or the X1 line" % t)
+            continue
+        if (int(me.group(1)), me.group(2)) != host.get(t):
+            fail("REV3 C5: %s: the exact-total line %s is not the host's %s" % (t, me.groups(), host.get(t)))
+        o, c = int(mx.group(1)), int(mx.group(2))
+        if o != stated[t] or o + c != host[t][0] or o * 1000 > (o + c) * 36:
+            fail("REV3 C4: %s: the deferred run's open share %d of %d is not the stated one or exceeds 3.6 %%" % (t, o, o + c))
+        hx = "\n".join(lines_of(os.path.join(ROOT, "logs/r0527_x1_%s.log" % t)))
+        mh = re.search(r"samples_from_open=(\d+) samples_from_closed=(\d+)", hx)
+        if not mh or int(mh.group(1)) != host_stated[t] or int(mh.group(1)) + int(mh.group(2)) != host[t][0]:
+            fail("REV3 C4: %s: the host's open samples are not the stated %d" % (t, host_stated[t]))
+    # the recipe: the forward declaration is in the x2 patch, once, and not added by the exact-total patch
+    x2 = "\n".join(lines_of(os.path.join(s, "x2_stamped_stream_and_defer.pl")))
+    et = "\n".join(lines_of(os.path.join(s, "x2_exact_total_patch.sh")))
+    if x2.count("static void r27_dump2(void);") != 1 or "static void r27_dump2(void);" in et:
+        fail("REV3 C5: the r27_dump2 forward declaration is not exactly in x2_stamped_stream_and_defer.pl (and not in x2_exact_total_patch.sh)")
+    # the tree is R0530's
+    d = subprocess.run("git diff --stat 3ebcf283 HEAD -- src include tools tests reference golden", shell=True, cwd=ROOT, capture_output=True, text=True).stdout.strip()
+    if d:
+        fail("REV3: src/include/tools/tests/reference/golden differ from R0530's 3ebcf283:\n" + d)
+    if build:
+        import tempfile, shutil
+        t = tempfile.mkdtemp(prefix="r0527_headctl_")
+        try:
+            subprocess.run("git archive HEAD src include tools | tar -x -C " + t, shell=True, cwd=ROOT, check=True)
+            g = os.path.join(ROOT, REL, "docs/gate0_scratch")
+            for cmd in ("perl %s/x1_instrument_bus.pl %s/src/machine/am_bus.c" % (g, t), "perl %s/x2_stamped_stream_and_defer.pl %s" % (g, t),
+                        "perl %s/x4_barrier_chain_and_blind.pl %s 0" % (g, t), "perl %s/x6_poison_head.pl %s/src/machine/am_bus.c" % (g, t)):
+                r = subprocess.run(cmd, shell=True, capture_output=True, text=True)
+                if r.returncode:
+                    fail("REV3 C5: patch failed: %s: %s" % (cmd, r.stderr.strip()[:200]))
+            r = subprocess.run("cc -O3 -DNDEBUG -std=c17 -Wall -Wextra -Werror -I%s/include -c %s/src/machine/am_bus.c -o /dev/null" % (t, t), shell=True, capture_output=True, text=True)
+            if r.returncode:
+                fail("REV3 C5: the head-control tree's am_bus.c does not compile under -Werror: %s" % r.stderr.strip()[:300])
+        finally:
+            shutil.rmtree(t, ignore_errors=True)
 
 
 def must_quote():
@@ -432,6 +561,7 @@ def main():
         print(f"{d}: {q} quotations, {c} file:line citations checked")
     sw = sweep(want_table)
     computation()
+    computation_r3("--build" in sys.argv)
     must_quote()
     print("sweep: %d read-set hits, %d accessor calls, %d record-member hits, %d protocol callers recomputed" % sw)
     if fails:
@@ -439,7 +569,7 @@ def main():
         for f in fails:
             print("  - " + f)
         sys.exit(1)
-    print("computation: golden/workbench_13's three audio hashes are FNV-1a-64 over zero samples; re-run control 0 of 6000; X2 exact-total hashes equal the host's; closed-world call surface; 32 mutant rows; %d required quotations present" % len(MUST_QUOTE))
+    print("computation: golden/workbench_13's three audio hashes are FNV-1a-64 over zero samples; re-run control 0 of 6000; X2 exact-total hashes equal the host's; closed-world call surface; 35 mutant rows; revision 3: C1-C5 and note 2 facts recomputed, exact-total logs and open shares, empty src diff; %d required quotations present" % len(MUST_QUOTE))
     print("OK: %d quotations and %d citations found where the documents say; the sweeps equal the amendment's lists" % (tot_q, tot_c))
 
 

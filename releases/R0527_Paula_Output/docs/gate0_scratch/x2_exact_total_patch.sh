@@ -6,7 +6,7 @@
 # usage: x2_exact_total_patch.sh <tree-root>      (a scratch copy of src/ include/ tools/, never the repository)
 set -eu
 T="$1"
-perl -0pi -e 's/static void r27_init\(void\) \{/static void r27_dump2(void);\nstatic void r27_init(void) {/' "$T/src/machine/am_bus.c"
+# [Rev 3, C5] the forward declaration of r27_dump2 that this patch used to add as its first line is now added by x2_stamped_stream_and_defer.pl itself (a recipe that needs a step it does not name is not reproducible).
 python3 - "$T" <<'PY'
 import sys
 t = sys.argv[1]

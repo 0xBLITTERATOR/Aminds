@@ -11,3 +11,11 @@ So the deferred run's first N samples (N = the host's whole stream) are identica
 stream is compared, not a 94.7-96.2 % prefix. (Also noted: the deferred Workbench run's totals exceed the host's by the same ratio as its closes:
 7,452,012 / 6,639,750 = 1.12233 and 2,101,009 / 1,872,001 = 1.12233, samples per close 3.54687 in both - logs/r0527_x2b_def_workbench_13.log and
 logs/r0527_x2b_host_workbench_13.log: the deferred run covers more lines per exporter field, not more samples per line.)
+
+[Rev 3, 2026-10-06, blind Gate 2 attempt 2, C5] The transcript above was typed; the three runs were RE-RUN at revision 3 and their stderr is on file, verbatim, in
+logs/r0527_x2c_exact_total_workbench_13.log, logs/r0527_x2c_exact_total_capricorn_one.log and logs/r0527_x2c_exact_total_state_of_the_art.log (each of three lines: the
+R0527-X2-EXACT line, the R0527-X2 line and the R0527-X1 line). Recipe, now complete: git archive of HEAD (src include tools) + x1_instrument_bus.pl <tree>/src/machine/am_bus.c
++ x2_stamped_stream_and_defer.pl <tree> (which now carries the forward declaration of r27_dump2 itself) + x2_exact_total_patch.sh <tree> (which no longer adds it); built by build_tree.sh
+<tree> <out> exporter; run as above with --fields 12800 / 12000 / 6000. The same three samples-and-hash pairs result. The deferred run's open share at the exact total, from the
+R0527-X1 lines of those logs (samples_from_open / samples): workbench_13 55398 / 6639750 = 0.83 %; capricorn_one 442927 / 13282107 = 3.34 %; state_of_the_art 508392 / 14164800 = 3.59 %.
+(The deferred schedule is therefore the line-boundary schedule, not closed-records-only: it processes "every closed record, then the open prefix" at each boundary, am_machine.c:1281-1285.)
