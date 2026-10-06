@@ -1,7 +1,31 @@
-# Cosa serve da Francesco — 2026-10-05 (R0529 pronta per la scheda)
+# Cosa serve da Francesco — 2026-10-06
 
-Nessuna seduta da fare adesso. Le sezioni sotto sono storia, più la seduta
-facoltativa R-DN6.
+Una seduta breve quando vuoi: la 00000000 qui sotto (R0530). Le altre sono
+storia, più la seduta facoltativa R-DN6.
+
+## 00000000. Prossima seduta (quando vuoi): R0530 — Workbench, scrivi e riavvia — 2026-10-06
+
+Conferma sulla scheda che il blocco di Workbench dopo una scrittura e un
+riavvio è sparito (R-WB1, corretto da R0530). Circa 8 minuti, un kernel.
+
+- **Collegamenti, alimentazione e masse: come sempre** (Pico GP0 pin 1 → Pi
+  GPIO15 pin 10; masse comuni Pico pin 3, Pi pin 6, adattatore; RX
+  dell'adattatore sul Pi GPIO14 pin 8; il Pi dal suo alimentatore, il Pico dal
+  Pi; tastiera sul Pico prima di accendere).
+- **Scheda SD:** in `/aminds/disks/` copia `~/Amiga_Floppy/Wb13_1.adf` come
+  `wbtest.adf` (sovrascrivi). Gli altri dischi possono restare dove sono.
+- **Kernel:** `/home/francesco/projects/Aminds/build-r0530-bench-rpi4/kernel8.img`
+  (889 124 byte, sha256 `9467c787014fd9ab…`) come `kernel8.img`; all'avvio
+  `r0530-bench … disk=wbtest.adf`.
+- **Cattura** in `logs/r0530_B.log`, aperta prima di accendere e per tutta la
+  prova (anche durante lo spegnimento).
+
+1. Accendi, apri una Shell, `makedir df0:A` e `makedir df0:B` (aspetta ogni
+   volta la luce del drive spenta e altri 10 secondi). Se vuoi, apri e chiudi
+   anche qualche cassetto con il mouse, come a settembre.
+2. **Spegni e riaccendi.** Workbench deve avviarsi fino in fondo. Apri la
+   Shell: `dir df0:` → **A e B**.
+3. Chiudi la cattura e dimmi se si è avviato.
 
 ## 0000000. R0529: il cambio disco nel tempo dell'Amiga — 2026-10-05
 

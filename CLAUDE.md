@@ -53,7 +53,8 @@ Before any release work on this repository:
    beside it on three items that are Francesco's** — R0510's presentation
    decision, R0472's joystick sitting, R-WB1 — and his acceptance that the
    set runs; its three steps are complete and the Reference is named
-   (`8aa205e5`, tag `frozen-reference`, tree `reference/`); its register is
+   (`8aa205e5`, tag `frozen-reference`, tree `reference/`; **corrected once, by R0530 on
+   2026-10-06** — ADR-0023 A1, base plus `reference/corrections/`, tag `frozen-reference-r0530`); its register is
    the Reference's residual register. `PLATFORM_INPUT_MILESTONE_STATE.md` (closed 2026-09-29 into
    this milestone; **its register is now the Reference's residual
    register**, re-homed in place by R0502 — owners and triggers stand),
