@@ -1,0 +1,17 @@
+R0527 Gate 2 revision 2 (B1), 2026-10-06 - the Workbench 1.3 all-zero control, re-run, with the count recorded.
+Tree: git archive of HEAD (src include tools; identical to R0530's 3ebcf283), x4_barrier_chain_and_blind.pl <tree> 1 (the blind build),
+built by releases/R0526_Denise_Record/tests/host/build_tree.sh <tree> <out> exporter; run:
+  refexport --rom <Kickstart 1.3> --adf Wb13_1.adf --fields 6000 --stages golden/workbench_13/stages.txt --title workbench_13 --out wb.blind.manifest
+  stderr: R0527-X4 barrier_chain=4a1b0497da8984ee n=1872000   (equal to the X4 baseline's chain, x4_results.txt)
+then: python3 releases/R0527_Paula_Output/docs/gate0_scratch/x4_workbench_control_rerun.py wb.blind.manifest
+NOTE: the earlier x4_control.txt line for workbench_13 ("audio hash differs from golden in  of 6000 fields (control)") has a BLANK count;
+it records neither "equal" nor "0". This file replaces it as the record. The ROM and the diskette were read in place, never printed or copied.
+----
+golden F lines: 6000; distinct (audio hash, samples) pairs: 3
+  audio c0ce52246295c0e3 samples 1106 in 2252 fields: FNV-1a-64 over 1106 zero 4-byte samples = c0ce52246295c0e3  EQUAL
+  audio 00ca81e70177f493 samples 1107 in 3746 fields: FNV-1a-64 over 1107 zero 4-byte samples = 00ca81e70177f493  EQUAL
+  audio 720b3b82f0fc7b43 samples 1108 in 2 fields: FNV-1a-64 over 1108 zero 4-byte samples = 720b3b82f0fc7b43  EQUAL
+golden audio silent in every field: YES
+blind F lines: 6000
+workbench_13: audio hash differs from golden in 0 of 6000 fields (control)
+workbench_13: frame hash, samples, lines, same_as_previous differ from golden in 0 of 6000 fields

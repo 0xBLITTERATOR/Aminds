@@ -1,0 +1,13 @@
+R0527 Gate 2 revision 2 (note 2), 2026-10-06 - X2's uncompared tail, closed: the deferred (closed-records-only) schedule's stamped-stream hash
+at EXACTLY the host schedule's total sample count, compared with the host's whole-stream hash (x2_results.txt).
+Tree: git archive of HEAD (src include tools; = R0530's 3ebcf283) + x1_instrument_bus.pl + x2_stamped_stream_and_defer.pl + x2_exact_total_patch.sh
+(deferred pool 512 records for all three titles); built by releases/R0526_Denise_Record/tests/host/build_tree.sh <tree> <out> exporter; run with
+AMINDS_R27_DEFER=1 AMINDS_R27_EXACT=<host total> refexport --rom <Kickstart 1.3> --adf <title> --fields <12800|12000|6000> --stages golden/<t>/stages.txt.
+Results (stderr of the deferred runs):
+  workbench_13     : R0527-X2-EXACT samples=6639750  stamped_stream_hash=9652ae6cee1208f4   host (x2_results.txt): 6639750   9652ae6cee1208f4   EQUAL
+  capricorn_one    : R0527-X2-EXACT samples=13282107 stamped_stream_hash=013f8bdf1bcc85f1   host (x2_results.txt): 13282107  013f8bdf1bcc85f1   EQUAL
+  state_of_the_art : R0527-X2-EXACT samples=14164800 stamped_stream_hash=8dddc395f153d836   host (x2_results.txt): 14164800  8dddc395f153d836   EQUAL
+So the deferred run's first N samples (N = the host's whole stream) are identical to the host's, stamps included, on all three titles: the whole host
+stream is compared, not a 94.7-96.2 % prefix. (Also noted: the deferred Workbench run's totals exceed the host's by the same ratio as its closes:
+7,452,012 / 6,639,750 = 1.12233 and 2,101,009 / 1,872,001 = 1.12233, samples per close 3.54687 in both - logs/r0527_x2b_def_workbench_13.log and
+logs/r0527_x2b_host_workbench_13.log: the deferred run covers more lines per exporter field, not more samples per line.)

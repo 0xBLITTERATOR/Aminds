@@ -1,0 +1,26 @@
+R0527 Gate 2 revision 2 (note 3, R-X6-CTRL), 2026-10-06 - X6's control re-obtained and recorded: the LIVE head of Paula's entry list poisoned.
+Gate 0's own control log (logs/r0527_x6_control.log) is 0 bytes; the patch Gate 0 used is not on file either. x6_poison_head.pl (the fifth patch, written now) overwrites
+pa[cursor.entry .. pa_n-1] of the record under her cursor with 0xA5 before every am_paula_process call (the entries she is about to read).
+Tree: git archive of HEAD (src include tools; = R0530's 3ebcf283) + x1_instrument_bus.pl + x2_stamped_stream_and_defer.pl + x4_barrier_chain_and_blind.pl <tree> 0 + x6_poison_head.pl
+(the same order as Gate 0's X6 baseline, with the head patch in place of the tail patch); built by releases/R0526_Denise_Record/tests/host/build_tree.sh <tree> <out> exporter.
+Run: refexport --rom <Kickstart 1.3> --adf Wb13_1.adf --fields 300 --stages golden/workbench_13/stages.txt --title workbench_13 --out <manifest>   (rc 0)
+The line is in the exporter's --out text (tools/refexport/refexport.c:499, :501, :553 print it with fprintf(out, ...)), NOT on stderr; below is that --out text, verbatim:
+----
+# aminds refexport v1
+title workbench_13
+machine -
+rom sha256 ee05862d8102a08436ac4056da7d549db31625c7d47b24dfb7b3c9a5c113ca53 bytes 262144
+adf sha256 921ccb7e662e0c281c3533a0a8e194eaa162abc8a4f35b79abb57249ad6dc4c5 bytes 901120
+fields 300
+hash fnv1a64 over (vpos,units,colour[units]) per line in field order; audio over (left,right) s16 per sample at the tap rate
+columns F field frame_hash audio_hash samples lines same_as_previous
+ERROR machine line failed at field 0
+S boot_blits_begin 500 0000000000000000
+S screen_opens 1250 0000000000000000
+S quiescent 5000 0000000000000000
+END fields 0 total 14650fb0739d0383
+barriers 0 writes 0
+----
+stderr:
+R0527-X2 samples=0 stamped_stream_hash=cbf29ce484222325
+R0527-X1 calls=50 calls_on_open_record=0 calls_on_closed_record=50 samples_from_open=0 samples_from_closed=0 max_pending_after_process=0 max_pending_at_delivery=0 min_free_slots=8 max_pa_n_at_close=3 closes=2 reset_only_records=1 max_reset_only_between_barriers=1 max_unprocessed_entries_in_open_at_call=0

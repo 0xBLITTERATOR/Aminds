@@ -13,6 +13,11 @@ makes the three mechanical classes of defect findable by anyone, repeatedly:
               (R0526's B3), so the documents split a quotation instead.
   2. LINES    every back-ticked `ref:L` or `ref:L-M` anywhere in the documents must name a file that exists and
               lines that exist.
+  4. COMPUTATION  (revision 2, after the blind Gate 2's B1) a claim that rests on a computation or on a recorded run is recomputed
+              or compared, not cited: the golden audio hashes of workbench_13 are FNV-1a-64 over all-zero samples; the re-run control file
+              records 0 of 6000; X2's exact-total hashes equal the host's whole-stream hashes of x2_results.txt; the head-poison control
+              and the 64-record-pool run carry the lines the documents quote them for; the mutant table has the rows the text counts.
+              And the quotations revision 2 added are REQUIRED: deleting one fails (MUST_QUOTE).
   3. SWEEP    the read set of Paula's words (ADR-0067 A1, Decision A1.D1) is RECOMPUTED from the tree and compared with
               the list the amendment states; the callers of the unit's functions and the record's Paula members
               likewise (R15's pins). A change of the tree that makes a sentence of the amendment false fails here.
@@ -29,6 +34,17 @@ import sys
 ROOT = subprocess.check_output(["git", "rev-parse", "--show-toplevel"], text=True).strip()
 REL = "releases/R0527_Paula_Output"
 DOCS = [f"{REL}/docs/adr_0067_a1.md", f"{REL}/specs/paula_output.md"]
+
+MUST_QUOTE = [   # (document, a substring that must occur in it): the passages revision 2 added for the blind Gate 2's C1, C3, B1, note 5
+    (DOCS[0], '"Paula\'s output publishes nothing back." (`Aminds_Development_Manifest_v2.1.md:1976`)'),
+    (DOCS[0], '"Denise publishes only her collision deltas" (`0066:302`)'),
+    (DOCS[0], '"a reading rather than a deviation needing an erratum" (`0067:150-152`)'),
+    (DOCS[0], '"excludes the A500 from Hard Reset outright (F-KB10)" (`am_kbd_model.c:420-421`)'),
+    (DOCS[0], '"the release\'s own record rebutted the carve-out ground and this comment now agrees with it" (`am_kbd_model.c:412-413`)'),
+    (DOCS[0], '"workbench_13: audio hash differs from golden in  of 6000 fields (control)" (`releases/R0527_Paula_Output/docs/gate0_scratch/x4_control.txt:3`)'),
+    (DOCS[0], '"the DMA sample stream compared **exactly**" (`Aminds_Development_Manifest_v2.1.md:2058`)'),
+    (DOCS[0], '"§17.8\'s exact comparison is applied to the Reference\'s mixed output stream, not to the four channels\' DMA streams" (`PERCEPTUAL_ORACLE_MILESTONE_STATE.md:109`)'),
+]
 
 ALIAS = {
     "am_bus.c": "src/machine/am_bus.c",
@@ -321,6 +337,91 @@ def sweep(want_table):
     return len(got), len(calls), len(rec), len(cb)
 
 
+# ---------------------------------------------------------------------------------------------- COMPUTATION (revision 2)
+FNV_INIT = 1469598103934665603           # tools/refexport/refexport.h:74, RX_FNV_INIT
+FNV_PRIME = 0x100000001b3
+M64 = (1 << 64) - 1
+
+
+def fnv_zero(nsamples):
+    h = FNV_INIT
+    for _ in range(nsamples * 4):         # an audio sample is (left, right), two s16: four bytes, all zero
+        h = ((h ^ 0) * FNV_PRIME) & M64
+    return h
+
+
+def computation():
+    g = os.path.join(ROOT, "golden/workbench_13/manifest.txt")
+    pairs = {}
+    for ln in lines_of(g):
+        p = ln.split()
+        if len(p) == 7 and p[0] == "F":
+            pairs[(p[3], int(p[4]))] = pairs.get((p[3], int(p[4])), 0) + 1
+    if len(pairs) != 3 or sorted(n for (_, n) in pairs) != [1106, 1107, 1108] or sum(pairs.values()) != 6000:
+        fail("COMPUTATION: golden/workbench_13/manifest.txt does not have the three audio-hash values of 1106/1107/1108 samples over 6000 fields: %s" % pairs)
+    for (h, n) in pairs:
+        if "%016x" % fnv_zero(n) != h:
+            fail("COMPUTATION: workbench_13's audio hash %s (%d samples) is not FNV-1a-64 over %d all-zero samples" % (h, n, n))
+    rr = "\n".join(lines_of(os.path.join(ROOT, REL, "docs/gate0_scratch/x4_workbench_control_rerun.txt")))
+    if "workbench_13: audio hash differs from golden in 0 of 6000 fields (control)" not in rr or "golden audio silent in every field: YES" not in rr:
+        fail("COMPUTATION: x4_workbench_control_rerun.txt does not record 0 of 6000 and a silent golden")
+    if "barrier_chain=4a1b0497da8984ee n=1872000" not in rr:
+        fail("COMPUTATION: x4_workbench_control_rerun.txt does not name the blind build's barrier chain")
+    s = os.path.join(ROOT, REL, "docs/gate0_scratch")
+    host = {}
+    for ln in lines_of(os.path.join(s, "x2_results.txt")):
+        m = re.match(r"(\w+): host total samples=(\d+) stamped_stream_hash=([0-9a-f]{16})", ln)
+        if m:
+            host[m.group(1)] = (int(m.group(2)), m.group(3))
+    ex = {}
+    for ln in lines_of(os.path.join(s, "x2_exact_total_results.txt")):
+        m = re.match(r"\s+(\w+)\s*: R0527-X2-EXACT samples=(\d+)\s+stamped_stream_hash=([0-9a-f]{16})", ln)
+        if m:
+            ex[m.group(1)] = (int(m.group(2)), m.group(3))
+    if sorted(host) != sorted(ex) or len(host) != 3 or any(host[k] != ex[k] for k in host):
+        fail("COMPUTATION: x2_exact_total_results.txt does not equal x2_results.txt's host totals and hashes: host %s exact %s" % (host, ex))
+    hp = "\n".join(lines_of(os.path.join(s, "x6_head_poison_control.txt")))
+    if "ERROR machine line failed at field 0" not in hp:
+        fail("COMPUTATION: x6_head_poison_control.txt lacks the control's line")
+    p64 = "\n".join(lines_of(os.path.join(s, "x2_pool64_state_of_the_art.txt")))
+    if "ERROR machine line failed at field 66" not in p64:
+        fail("COMPUTATION: x2_pool64_state_of_the_art.txt lacks 'failed at field 66'")
+    r26 = lines_of(os.path.join(ROOT, "logs/r0526_gate0_measurements.log"))
+    if "state_of_the_art : records=3993601 max_lines_closed_in_one_step=229" not in norm(r26[4]).replace("  ", " "):
+        fail("COMPUTATION: logs/r0526_gate0_measurements.log:5 does not carry max_lines_closed_in_one_step=229 for state_of_the_art")
+    # the deferred Workbench run's excess is more lines, not more samples per line
+    d = "\n".join(lines_of(os.path.join(ROOT, "logs/r0527_x2b_def_workbench_13.log")))
+    h = "\n".join(lines_of(os.path.join(ROOT, "logs/r0527_x2b_host_workbench_13.log")))
+    sd = int(re.search(r"R0527-X2 samples=(\d+)", d).group(1)); cd = int(re.search(r"closes=(\d+)", d).group(1))
+    sh_ = int(re.search(r"R0527-X2 samples=(\d+)", h).group(1)); ch = int(re.search(r"closes=(\d+)", h).group(1))
+    if (sd, cd, sh_, ch) != (7452012, 2101009, 6639750, 1872001) or abs(sd / cd - sh_ / ch) > 1e-5 or abs(sd / sh_ - cd / ch) > 1e-6:
+        fail("COMPUTATION: the deferred/host totals and closes of workbench_13 are not as the amendment states: %s" % ((sd, cd, sh_, ch),))
+    # the mutant table: rows P01..P32, as the text counts
+    spec = "\n".join(lines_of(os.path.join(ROOT, DOCS[1])))
+    rows = re.findall(r"^\| (P\d\d) \|", spec, flags=re.M)
+    if rows != ["P%02d" % i for i in range(1, 33)]:
+        fail("COMPUTATION: the mutant table of the specification is not P01..P32: %s" % rows)
+    # R15 (a): the unit's call surface outside am_paula.c is closed-world: every am_pa_*( / am_paula_*( token is a listed row
+    fam = []
+    for f in sh("git ls-files src tools | grep -E '\\.c$' | grep -v '^src/machine/am_paula.c$'").split():
+        for i, code in enumerate(code_lines(f), 1):
+            for m in re.finditer(r"\b(am_pa(?:ula)?_\w+)\s*\(", code):
+                fam.append((m.group(1), enclosing_function(f, i), f.split("/")[-1]))
+    want_fam = [("am_pa_record_append", "enter_one_cck", "am_bus.c"), ("am_pa_record_append", "bus_pa_append_reset", "am_bus.c"),
+                ("am_pa_record_close", "bus_rec_close", "am_bus.c"), ("am_paula_init", "am_machine_init_with_profile", "am_machine.c"),
+                ("am_paula_process", "bus_pa_through", "am_bus.c"), ("am_paula_ring_free", "bus_pa_through", "am_bus.c"),
+                ("am_paula_sample_at", "am_bus_deliver_samples", "am_bus.c")]
+    if sorted(fam) != sorted(want_fam):
+        fail("COMPUTATION: the call surface of the Paula unit outside am_paula.c is not the specification's closed-world table: %s" % sorted(fam))
+
+
+def must_quote():
+    for doc, s in MUST_QUOTE:
+        text = "\n".join(lines_of(os.path.join(ROOT, doc)))
+        if norm(s) not in norm(text):
+            fail("MUST_QUOTE: %s no longer contains the passage added at revision 2: %s" % (doc, s[:100]))
+
+
 def main():
     want_table = "--table" in sys.argv
     tot_q = tot_c = 0
@@ -330,12 +431,15 @@ def main():
         tot_c += c
         print(f"{d}: {q} quotations, {c} file:line citations checked")
     sw = sweep(want_table)
+    computation()
+    must_quote()
     print("sweep: %d read-set hits, %d accessor calls, %d record-member hits, %d protocol callers recomputed" % sw)
     if fails:
         print("\nFAILURES (%d):" % len(fails))
         for f in fails:
             print("  - " + f)
         sys.exit(1)
+    print("computation: golden/workbench_13's three audio hashes are FNV-1a-64 over zero samples; re-run control 0 of 6000; X2 exact-total hashes equal the host's; closed-world call surface; 32 mutant rows; %d required quotations present" % len(MUST_QUOTE))
     print("OK: %d quotations and %d citations found where the documents say; the sweeps equal the amendment's lists" % (tot_q, tot_c))
 
 
