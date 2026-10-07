@@ -1,5 +1,7 @@
 # R0531 — Lost Sector: the last sector of every Kickstart 1.3 track write is refused by the drive's decoder
 
+**Revision 2, 2026-10-08.** Updated after the blind Gate 2 attempt 1 (Opus; PASS WITH CONDITIONS C1–C7, `docs/gate2_blind_review_1.md`): the amendment `docs/adr_0061_a2.md` and the specification `specs/lost_sector.md` are revision 2; the Gate 0 record is corrected in place, marked; the Result below carries the corrected statements (C1, C2, C3).
+
 **Model in force for this step: Fable 5.1** (`claude-fable-5-1`), the `gate-deep-investigation`
 subagent on its frontmatter model — no fallback in this invocation. **Recorded (rule 14):** the first
 attempt of 2026-10-07 died on an authentication error before writing anything. **Effort:** the
@@ -30,8 +32,8 @@ track changed; R0529's sitting from the same two makedirs had 1584–1586 all ch
    loss only when that sector's content changed; which sector is last rotates with the phase, so the
    loss is intermittent at **≈ 1/11 per track write** (18 of 154 runs over a 22-phase sweep; 14 of 22
    two-makedir sessions lose at least one sector; 11 of 71 runs over thirty makedirs, the root block
-   four times). **Phases 2016, 2880 and 3456 lose exactly block 1584, `A`'s header, with 1585 and 1586
-   applied — the card's state** (`logs/r0531_sweep_new_w2016.log`). The new machine and the Frozen
+   four times). **Phases 2016 and 2880 lose exactly block 1584, `A`'s header, with 1585 and 1586
+   applied (phase 3456 loses 1584 and 1585): the card's walker signature, reproduced exactly; its block allocation is not** (`B` at 1573 and two bitmap blocks on the card, `B` at 1585 and the bitmap at 1586 on the host; `logs/r0531_sweep_new_w2016.log`). **The census is independent of any predicate** (revision 2, C3): unfixed 18 losses over 154 runs and 11 over 71, fixed 0, both trees (`logs/r0531_census_*`). The new machine and the Frozen
    Reference produce byte-identical media in every experiment: **the Reference has the defect**.
 2. **Localised** (S3): `span_inside_run`, `src/machine/am_drive.c:306-311` (same in `reference/`).
    Its first clause measures the sector's offset linearly from `wspan_first` and compares it with
@@ -45,13 +47,13 @@ track changed; R0529's sitting from the same two makedirs had 1584–1586 all ch
    apply the first clause only when `wspan_len < len` — one condition; thirty makedirs then end with 0
    losses, 30 directories, bitmap and tree in agreement, both machines identical; unsaturated runs are
    untouched; the goldens are unaffected by construction (the Workbench boot arms no write).
-3. **The alternatives** (S6): the host half is exonerated by the board's own counters (`gen` 10 =
-   nine distinct blocks plus the root decoded twice; `wt_sectors` 10) and by the host, where the loss
-   is in the medium with no card at all; the unflushed-buffer reading is excluded for the makedirs
-   (every write lands within seconds, before the motor-off Francesco waited for). The card also shows
-   a later flurry of Workbench writes (per-directory `.info` name-list files, the root's rewritten with
-   `Shell` dropped — the missing icon) whose end state is consistent with one or two further
-   last-sector losses [inferred, not reproduced]; not load-bearing.
+3. **The alternatives** (S6): the host half is exonerated by the host reproduction (the loss is in the medium
+   with no card at all, both machines, the same four walker findings) and by the board's counters `gen` = `wt_sectors`
+   (10 = 10), `wt_failures` = 0 — **not** by the card's file, which mixes sessions (an uncaptured reboot wrote it again), and
+   **not** by the earlier "nine blocks plus the root decoded twice" arithmetic, which is withdrawn (revision 2, C1); the
+   unflushed-buffer reading is excluded for the makedirs (every write lands within seconds, before the motor-off Francesco waited for).
+   The card also shows a later flurry of Workbench writes (per-directory `.info` name-list files, the root's rewritten with `Shell`
+   dropped — the missing icon) whose end state is consistent with one or two further last-sector losses [inferred, not reproduced]; not load-bearing.
 4. **Scope and governance.** A **defect release under Manifest §28.3**, governed by **ADR-0061**
    (D5.3's inside test for a saturated run; its Register row "a saturated run's seam … neither applied
    nor counted — trigger: a guest write longer than one revolution losing a sector" has fired, though
@@ -80,18 +82,22 @@ should start from a fresh copy.
 |---|---|
 | 0 | **DONE 2026-10-07** (Fable 5.1, harness-default effort) — the findings above; `docs/gate0_research.md` (S1–S8), `docs/gate0_scratch/` (harness, startup-sequence editor, OFS tools, the scratch fix as a patch), logs `logs/r0531_*` |
 | 1 | **DONE 2026-10-07** (Sonnet 5.5, harness-default effort) — `docs/adr_0061_a2.md` (Amendment A2 to ADR-0061, **PROPOSED**, revision 1: the corrected saturated-case test, the Reference correction put to Francesco as Q1 with the recommendation to correct, consequences for diskettes already written, Register, five questions); `specs/lost_sector.md` (the one-condition fix in both trees, truth table P1–P13, tests T-PRED / T-RUN / T-REPRO / T-SWEEP / T-MAKEDIR / T-NOWRITE / T-GOLD / T-BAR / T-REFGUARD, mutants, Gate 4, board sitting); `docs/check_citations.py` (exit 0); `docs/gate1_evidence/` (the candidate patches, applied strictly in a scratch tree; the goldens reproduced byte for byte by the corrected Reference; the fixed 22-phase sweep; the no-write runs; the card walks). Nothing in `src/`, `reference/`, `tests/`, `golden/` or the ADR itself was touched |
-| 2 | pending — blind review (default Sonnet; no escalation found necessary at Gate 0) |
+| 2 | attempt 1 PASS WITH CONDITIONS (C1–C7, Opus), applied as revision 2; ready for Francesco's ratification |
 | 3 | pending |
-| 4 | pending — host: Oracle ε = 0, `verify`, images; board: a two-makedir repeat on a fresh copy at the next batched sitting, with an OFS walk of the card's file |
+| 4 | pending — host: Oracle ε = 0, `verify`, images; board: the ten-makedir repeat on the specified scratch disk (`LoadWB` kept, guarded against the reboot; `specs/lost_sector.md` §7) at the next batched sitting, with an OFS walk of the card's file and a second boot |
 | 5 | pending |
 
 ## Register (proposed rows, for the state file)
 
 - **R-0061-LAST**: the last sector of a saturated write run was refused by `span_inside_run`'s linear
   clause (this release); closes when the fix and its tests are frozen in both trees.
-- **R-0061-SEAM** (the existing row, `docs/adr/0061-drive-and-medium.md:827`): trigger fired 2026-10-07;
-  to be re-worded at Gate 1 — the seam clause stands, the linear clause was the defect.
+- **R-0061-SEAM** (the existing row, `docs/adr/0061-drive-and-medium.md:827`; the ADR's Register names it so, revision 2): trigger fired 2026-10-07;
+  re-worded — the seam clause stands, the linear clause was the defect; owner R0531, then the Independent Components register.
+- **H-DM1** (`docs/adr/0061-drive-and-medium.md:808`): trigger fired; owner R0531, then the Independent Components register (revision 2: a successor owner).
+- **R-0061-DUAL**: widened to any recorded expectation over a writing guest; the candidates the review named are checked (`docs/adr_0061_a2.md`, "What does not change").
 
 **Model recommendation for Gate 2 (Gate 1, for the orchestrator).** Rule 13's trigger (new architecture or new CPU state) is **not** met: one condition, no new state. By the policy Gate 2 would stay on Sonnet. **Recommend Gate 2 (the blind review) on Opus** as an explicit, recorded rule-14 deviation, for the reason R0530's Gate 2 ran on Opus: the change corrects the Frozen Reference, and the amendment states consequences about users' data and a reading of Manifest §2.3.1 that a reviewer should challenge hard. Gate 3 on Sonnet (one condition, a patch and tests, all specified). The reviewer is told the defect classes of this milestone's earlier blind reviews: citations not carrying claims, overstated ratification, a harness not running the specified form, inexact quotes, unverified completeness, residuals without owner or trigger; `docs/check_citations.py` covers the mechanical ones and must be re-run, not trusted.
 
 **Corrections to the Gate 0 record found at Gate 1** (not edits of it): `docs/gate0_research.md` S4 says phases 2016, 2880 and 3456 lose exactly block 1584; the logs show 2016 and 2880 do, and 3456 loses 1584 and 1585 (`docs/adr_0061_a2.md`, Context 2); and S4's split of the 18 sweep losses (root 11, track 144 seven) is, by the logs, root block 9, block 885 once (track 80 sector 5), track 144 eight (`docs/check_citations.py` recomputes it).
+
+**Corrections to the Gate 0 record found at the blind Gate 2 attempt 1** (revision 2; made in place in `docs/gate0_research.md`, marked): S1 and S6 rested the exoneration of the host half on "nine blocks plus the root decoded twice = 10" and on the card's file as the end state of the captured session — neither holds (the card's file mixes sessions; the root changes in four of seven runs; C1); S4's "the board's exact symptom reproduced" is the walker signature only, the allocation differs (C2).

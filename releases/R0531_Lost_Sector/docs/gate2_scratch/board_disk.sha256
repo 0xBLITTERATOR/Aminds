@@ -1,0 +1,4 @@
+# R0531 revision 2 (C6): the board sitting's scratch diskette, built by mk_board_disk.py from Wb13_1.adf (sha256 921ccb7e...) read in place.
+# sha256sum format: <sha256>  <what>
+a450c5719831c5ecd2904c34dd664109a3ccfb054ac0eef7e5ec28ca19f7f556  board diskette (the 901,120-byte scratch ADF)
+0c85ab96df74ade8853319a1d5116cbe982296a506cf473cfc97917912b3723f  script (578 bytes, before padding)

@@ -45,10 +45,26 @@ after something Francesco did (closing windows, most likely; not reproduced, not
 `card_wbtest_hang.adf` shows the same per-directory list rewritten for `Expansion` (16 bytes = an empty
 list), 1584 = `A`, 1586 = `B` appended after 885 (`885.next_hash` = 1586), bitmaps at 1587/1588.
 
-**The board's own counters exonerate the host half** [inferred from arithmetic]: `gen` 10 over the
-session with `wt_commits` 9 and `wt_sectors` 10; nine distinct blocks changed on the card and the root
-was decoded twice (once per makedir, S2 shows the pattern), 9 + 1 = 10. Everything the medium ever held
-reached the card; whatever is missing was never decoded into the medium.
+**[CORRECTED 2026-10-08, A2 revision 2, condition C1 of the blind Gate 2 attempt 1 (`docs/gate2_blind_review_1.md`); the
+text it replaces is kept below so the record shows what was wrong.]** The paragraph argued that the board's counters clear
+the host half by arithmetic: `gen` 10, `wt_commits` 9, `wt_sectors` 10, "nine distinct blocks changed on the card and the
+root was decoded twice (once per makedir), 9 + 1 = 10". That argument does not hold, for two reasons found by the review.
+(1) **The card file is not the end state of the captured session.** `logs/r0528_P1.log:62` loads the fresh copy (`921ccb7e…`)
+at the start of the captured session; `logs/r0528_P1.log:138` shows a second boot loading `1d62d09e…`, and that session
+shows `gen=0` throughout; the file read at Gate 0 (`d433aa93…`) is neither of those, so **an uncaptured later reboot wrote
+the card file again** [inferred]. Its nine changed blocks therefore mix sessions, and nothing in the file can be attributed
+to the captured session alone. (2) **"The root decoded twice (once per makedir)" is wrong**: on the host the root block
+(880) changes in runs 1, 3, 5 and 7 of the two-makedir session (`logs/r0531_new_min2.log`) and the board-faithful variant
+ends at `generation` 8 for two makedirs (`logs/r0531_new_full2.log`); the board's 10 includes the Workbench's own writes
+and is not 9 + 1. **What the counters do carry** is narrower and is what the exoneration rests on, together with S2: at the
+end of the captured session `gen` = `wt_sectors` (10 = 10) and `wt_failures` = 0 (`logs/r0528_P1.log:100-102`): every
+generation step of the medium was persisted and none failed. The loss is shown to be in the medium by S2, with no card and
+no host half at all, identically on both machines.
+
+*Superseded text:* "**The board's own counters exonerate the host half** [inferred from arithmetic]: `gen` 10 over the
+session with `wt_commits` 9 and `wt_sectors` 10; nine distinct blocks changed on the card and the root was decoded twice
+(once per makedir, S2 shows the pattern), 9 + 1 = 10. Everything the medium ever held reached the card; whatever is missing
+was never decoded into the medium."
 
 ## S2 — Host reproduction (`gate0_scratch/lostsector.c`, `mkss.py`)
 
@@ -117,11 +133,15 @@ position but never that a saturated stream's trailing sector is applied.
   0, 288, 576, …, 6048 before the boot (scratch only — a phase shift and nothing else). 22 phases × 7
   runs = 154 runs, **18 losses (11.7 %, ≈ 1/11 as the mechanism predicts); 14 of 22 sessions lose at
   least one sector**, 4 of them two. Lost: the root block (track 80 sector 0) 11 times, `A` or `B` or
-  the bitmap on track 144 7 times.
-- **The board's exact symptom reproduced:** phases 2016, 2880 and 3456 lose **track 144 sector 0 =
+  the bitmap on track 144 7 times. **[Corrected, Gate 1 and revision 2:** by the logs the 18 are the root block 9, block 885
+  (track 80 sector 5) once, track 144 eight; `docs/check_citations.py` recomputes it.**]**
+- **The board's walker signature reproduced:** phases 2016, 2880 and 3456 lose **track 144 sector 0 =
   block 1584, `A`'s header**, with 1585 and 1586 applied; R0530's OFS walker then reports the same
   inconsistency as on the card (root slot 6 → 1584, 1584 a stale `SetMap.info` remnant with no data
-  blocks). `logs/r0531_sweep_new_w2016.log`.
+  blocks). `logs/r0531_sweep_new_w2016.log`. **[Corrected, Gate 1 and revision 2 (C2):** phases 2016 and 2880 lose exactly
+  block 1584; phase 3456 loses 1584 and 1585. And only the walker's signature (the same four findings, all on 1584)
+  reproduces exactly; **the allocation does not**: on the card the directory `B` is at block 1573 and 1585/1586 are two
+  bitmap blocks, on the host (phase 2016) `B` is at 1585 and the bitmap at 1586.**]**
 - **Thirty makedirs** (`ss_min30.txt`, copy `908bd33d…`), 6,500 fields, both machines: 71 runs,
   **11 losses** (the root 4 times, headers and bitmaps on tracks 116, 123, 144, 147, 159), `generation`
   60 against 71 decodable changes; the output media of the two machines are **byte-identical**; the walk
@@ -152,9 +172,10 @@ only when a stream's last sector differs from the medium.
   directly while `B.next_hash` = 0; the root's date earlier than `.info`'s) is **consistent with one or
   two further last-sector losses** in that flurry [inferred, not reproduced — Workbench was not driven
   on the host]; it is not load-bearing for the mechanism.
-- **Publish/persist (`am_disk_io.c`) missing a sector:** excluded by S1's arithmetic (the medium's
-  generation equals what reached the card) and by S2 (the loss is in the medium itself on the host,
-  with no card at all, identically on both machines).
+- **Publish/persist (`am_disk_io.c`) missing a sector:** excluded by S2 (the loss is in the medium itself on the host,
+  with no card at all, identically on both machines, with the same four walker findings) and by the board's counters
+  `gen` = `wt_sectors`, `wt_failures` = 0. **[Corrected, revision 2 (C1):** the first version rested this on "S1's
+  arithmetic", which does not hold (see S1's correction); the card file mixes sessions.**]**
 - **A sector straddling the index or the seam:** not this. Runs cross word 0 routinely (`crosses0 = 1`
   in every logged run) and decode correctly; the refused sector is contiguous and does not straddle the
   seam.

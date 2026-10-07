@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""R0531 Gate 1 - the citation, sweep and computation check for docs/adr_0061_a2.md and specs/lost_sector.md.
+"""R0531 Gate 1 (revision 2, 2026-10-08) - the citation, sweep and computation check for docs/adr_0061_a2.md and specs/lost_sector.md.
+Revision 2 adds, for the blind Gate 2 attempt 1 (C1-C7): the board-log session facts, the predicate-independent census logs, the
+two-run determinism logs, the board sitting's scratch diskette (rebuilt and compared by sha256), the Manifest/Roadmap/AHRM/RKRM quotations,
+and removes revision 1's check that could not fail (an always-true condition).
 
 Manifest 6.4 (No Fabricated Knowledge): a citation to a document that does not carry the claim is a blocking defect
 (R0526's, R0527's and R0528's blind Gate 2 attempts failed on exactly that). This script makes the mechanical classes
@@ -250,6 +253,19 @@ CLAIMS = [
     ("releases/R0462_Drive_And_Medium/docs/sources/rkrm_devices_disk_format_and_trackdisk.txt", 105, 107, r"sector0.*sector offset values.*11", "the first-ever write layout and offset values"),
     ("Aminds_Development_Manifest_v2.1.md", 2736, 2736, r"a validated machine behavior changes", "28.3's creation criterion"),
     ("docs/adr/0023-interrupt-backbone.md", 487, 487, r"A1\.D5", "the precedent's decision"),
+    # revision 2
+    ("docs/adr/0061-drive-and-medium.md", 20, 21, r"eight times at Gate 4 with no\s+bad sector", "Amends 5: the annotation that could not see a refusal"),
+    ("docs/adr/0061-drive-and-medium.md", 585, 585, r"quiet = 1 therefore means every decodable guest write is in", "Amends 6: the writes-quiet gloss"),
+    ("docs/adr/0061-drive-and-medium.md", 702, 703, r"C-DM8's\s+counter at 0", "Amends 7: the D7.3 claim"),
+    ("src/machine/am_drive.c", 477, 485, r"decode_run\(drive\)", "end_run decodes (the cycle-level place of the rule)"),
+    ("src/machine/am_machine.c", 961, 970, r"line_drive_tap.*0xD5u", "the per-line stream hash folds every applied sector"),
+    ("src/machine/am_machine.c", 1247, 1247, r"LH\(d->bad_sectors\)", "bad_sectors is hashed"),
+    ("Aminds_Development_Manifest_v2.1.md", 436, 436, r"never edited except through a Reference-correcting release under v1\.3's own cycle-level rules \(§28\.5, §31\.4\)", "2.3.2"),
+    ("Aminds_Development_Manifest_v2.1.md", 2771, 2771, r"for a release correcting the Frozen Reference, v1\.3's cycle-level requirements", "28.5"),
+    ("Aminds_Development_Manifest_v2.1.md", 3092, 3092, r"for a release correcting the Frozen Reference, v1\.3's cycle-level requirements", "31.4"),
+    ("Aminds_Strategic_Roadmap_v2.1.md", 278, 278, r"The Reference changes thereafter only through a release correcting a behaviour proved wrong against ground truth\.", "the Roadmap's sentence"),
+    ("releases/R0462_Drive_And_Medium/docs/sources/ahrm_disk_nodes.txt", 556, 557, r"causes a selected drive to start writing data \(provided\s+by DKWDB-\) onto the disk", "DKWEB-, the positive sentence"),
+    ("releases/R0462_Drive_And_Medium/docs/sources/rkrm_devices_disk_format_and_trackdisk.txt", 110, 116, r"sample read.*<junk>\|sector9\|sector10\|<gap>.*result of track re-aligning:.*<GAP>\|sector9\|sector10\|sector0", "RKRM node015B's sample read"),
 ]
 
 
@@ -268,6 +284,12 @@ def check_claims():
     g0 = read_doc(f"{REL}/docs/gate0_research.md")
     ok("phases 2016, 2880 and 3456 lose **track 144 sector 0" in norm(g0).lower().replace("**", "**") or
        "Phases 2016, 2880 and 3456 lose **track 144 sector 0" in norm(g0), "Gate 0 S4 no longer says what the ADR says it says")
+    # revision 2: the Gate 0 record carries its corrections in place, marked (C1, C2)
+    gn = norm(g0)
+    ok("[CORRECTED 2026-10-08, A2 revision 2, condition C1" in gn and "an uncaptured later reboot wrote the card file again" in gn
+       and "wt_failures` = 0" in gn, "Gate 0 S1 does not carry the marked C1 correction")
+    ok("**the allocation does not**" in gn and "phase 3456 loses 1584 and 1585" in gn, "Gate 0 S4 does not carry the marked C2 / phase-3456 correction")
+    ok("[Corrected, revision 2 (C1):" in gn, "Gate 0 S6 does not carry the marked C1 correction")
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -644,6 +666,7 @@ RATIF_OK = [
     "ratified (as the ADR's own practice)",
     "against ratified text",
     "RATIFIED",
+    "ready for Francesco's ratification",
 ]
 RATIF_CLAIMS = {
     # claims that something IS ratified, with the file:lines that must carry it
@@ -679,8 +702,9 @@ def check_ratification():
         ok(re.search(rx, seg) is not None, f"ratification claim '{k}': {f}:{a}-{b} does not carry '{rx}'")
     # the ADR says PROPOSED at its status line and is not marked ratified anywhere as a status
     adr = read_doc(ADR)
-    ok("**PROPOSED, revision 1.**" in adr, "the ADR's status line is not PROPOSED, revision 1")
-    ok("no blind review yet" in adr, "the ADR does not say it has had no blind review")
+    ok("**PROPOSED, revision 2.**" in adr, "the ADR's status line is not PROPOSED, revision 2")
+    ok("Gate 2 attempt 1 (blind, Opus): **PASS WITH CONDITIONS (C1–C7)**" in adr and "Revision 2, 2026-10-08" in adr.split("\n")[0],
+       "the ADR does not say Revision 2 and the Gate 2 attempt 1 verdict")
 
 
 def check_registers():
@@ -719,8 +743,6 @@ def check_misc():
     ok(re.search(r"Gate 2 \(the blind review\) on Opus", rd) is not None, "the release document does not carry the Gate 2 model recommendation")
     # Francesco's questions are put as questions: Q1 is not answered anywhere
     ok("(FRANCESCO'S DECISION" in adr and "not made; asked below" in adr, "A2.D3 does not say the decision is not made")
-    # every file the spec names under tests/host/ for Gate 3 is named in section 3 or 4 (none exists yet - Gate 3's)
-    ok(not os.path.isdir(os.path.join(ROOT, REL, "tests")) or not os.listdir(os.path.join(ROOT, REL, "tests")) or True, "")
     # the five questions exist
     for q in ("Q1", "Q2", "Q3", "Q4", "Q5"):
         ok(f"**{q} " in adr or f"**{q} —" in adr, f"the ADR lacks {q}")
@@ -746,6 +768,17 @@ ADR_MUST = [
     "`076e999a`, R0462's Gate 3 of 2026-09-16",
     "6,934 words of `$AAAA` (one revolution plus 600;",
     "(C1, the run covers the span)", "(C2, the seam, unchanged)",
+    "**The walker signature reproduces exactly; the allocation does not**",
+    "**Unfixed code, both trees: 154 runs, 18 losses, 14 of the 22 sessions losing at least one sector, four of them two; thirty makedirs: 71 runs, 11 losses, `generation` 60. Fixed code, both trees: 0 and 0**",
+    "an uncaptured later reboot wrote the card's file again",
+    "`gen` = `wt_sectors` and `wt_failures` = 0",
+    "**Withdrawn:**",
+    "sha256 of the medium `310d244e\u2026` both times, of the log `c04b8b53\u2026`",
+    "`Aminds_Strategic_Roadmap_v2.1.md:278`",
+    "(`Aminds_Development_Manifest_v2.1.md:2771`, `:3092`;",
+    "\"Here is a sample read of this track:\"",
+    "5. **ADR-0061 lines 17-21", "6. **ADR-0061 line 585", "7. **ADR-0061 lines 702-703",
+    "**R-0061-SEAM**",
 ]
 SPEC_MUST = [
     "`generation` 7, blocks changed against the original exactly 880, 885, 1585, 1586",
@@ -758,6 +791,11 @@ SPEC_MUST = [
     "*State of the Art* (12,800 fields), *Capricorn One* (12,000), *Workbench 1.3* (6,000)",
     "`921ccb7e\u2026`",
     "ten makedirs",
+    "**578 bytes**", "`a450c571\u2026`", "`0c85ab96\u2026`", "35 directories", "`generation` is **26**",
+    "**never calls or replicates `span_inside_run`**",
+    "**unfixed code: 154 runs, 18 losses, 14 of 22 sessions losing at least one sector, four of them two; thirty makedirs: 71 runs, 11 losses, `generation` 60; fixed code: 0 and 0",
+    "**T-DET",
+    "if not exists df0:T10",
 ]
 
 
@@ -772,6 +810,124 @@ def check_figures():
         ok(norm(s) in adr, f"the ADR no longer carries the verified figure/phrase: {s[:80]}")
     for s in SPEC_MUST:
         ok(norm(s) in spec, f"the specification no longer carries the verified figure/phrase: {s[:80]}")
+
+
+def census_stats(tree, mach):
+    """sum the predicate-independent census (docs/gate2_scratch/census.c) over the 22 phases for one build"""
+    runs = losses = sessions = pairs = 0
+    gens = set()
+    per = {}
+    for p in range(0, 6049, 288):
+        f = f"logs/r0531_census_{tree}_{mach}_w{p}.log"
+        if not ok(os.path.exists(os.path.join(ROOT, f)), f"missing {f}"):
+            continue
+        e = end_line(f)
+        r, l = num(e, "runs"), num(e, "LOSSES")
+        runs += r
+        losses += l
+        sessions += 1 if l > 0 else 0
+        pairs += 1 if l == 2 else 0
+        gens.add(num(e, "gen"))
+        per[p] = l
+        ok(num(e, "bad_sectors") == 0, f"{f}: bad_sectors != 0")
+    return runs, losses, sessions, pairs, gens, per
+
+
+def check_rev2():
+    """revision 2 (blind Gate 2 attempt 1, C1-C7)"""
+    # C1: the board log's sessions: the captured session loads the fresh copy, a second boot loads another file and writes nothing
+    bl = open(os.path.join(ROOT, "logs/r0528_P1.log"), "rb").read().decode("latin1").split("\n")
+    ok("loaded wbtest.adf" in bl[61] and "sha256=921ccb7e" in bl[61], "logs/r0528_P1.log:62 is not the fresh copy's load (921ccb7e)")
+    ok("loaded wbtest.adf" in bl[137] and "sha256=1d62d09e" in bl[137], "logs/r0528_P1.log:138 is not the second boot's load (1d62d09e)")
+    gens_after = set(re.findall(r"\bgen=(\d+)", "\n".join(bl[138:])))
+    ok(gens_after == {"0"}, f"the second session of the board log is not gen=0 throughout: {gens_after}")
+    # the root block (880) changes in runs 1, 3, 5, 7 of the two-makedir session; the board-faithful variant ends at generation 8
+    t = read_text("logs/r0531_new_min2.log")
+    chg = [re.findall(r"\b(\d+)\b", ln.split("changed:")[1].split("(")[0]) for ln in t.split("\n") if "medium changed:" in ln]
+    ok([k for k, c in enumerate(chg, 1) if "880" in c] == [1, 3, 5, 7], "block 880 does not change in exactly runs 1, 3, 5, 7 of the two-makedir session")
+    ok(num(end_line("logs/r0531_new_full2.log"), "gen") == 8, "the board-faithful two-makedir variant does not end at generation 8")
+    # C3: the predicate-independent census; unfixed reads Gate 0's numbers phase by phase, fixed reads 0, both trees
+    g0 = {}
+    for p in range(0, 6049, 288):
+        f = "logs/r0531_new_min2.log" if p == 0 else f"logs/r0531_sweep_new_w{p}.log"
+        g0[p] = num(end_line(f), "LOSSES")
+    for mach in ("new", "ref"):
+        runs, losses, sessions, pairs, gens, per = census_stats("unf", mach)
+        ok((runs, losses, sessions, pairs) == (154, 18, 14, 4), f"census, unfixed {mach}: {(runs, losses, sessions, pairs)} != (154, 18, 14, 4)")
+        ok(per == g0, f"census, unfixed {mach}: differs from Gate 0's logs phase by phase")
+        ok(gens <= {6, 7, 8}, f"census, unfixed {mach}: generations {gens}")
+        runs, losses, sessions, pairs, gens, per = census_stats("fix", mach)
+        ok((runs, losses, sessions, pairs, gens) == (154, 0, 0, 0, {8}), f"census, fixed {mach}: {(runs, losses, sessions, pairs, gens)}")
+        e = end_line(f"logs/r0531_census_unf_{mach}_min30.log")
+        ok((num(e, "runs"), num(e, "LOSSES"), num(e, "gen")) == (71, 11, 60), f"census, unfixed {mach}, thirty makedirs: {e[:80]}")
+        e = end_line(f"logs/r0531_census_fix_{mach}_min30.log")
+        ok((num(e, "runs"), num(e, "LOSSES"), num(e, "gen")) == (71, 0, 71), f"census, fixed {mach}, thirty makedirs: {e[:80]}")
+    # the census harness must not use the predicate (C3): no call and no replica
+    cs = read_text(f"{REL}/docs/gate2_scratch/census.c")
+    code = re.sub(r"/\*.*?\*/", "", cs, flags=re.S)
+    ok("span_inside" not in code and "wspan_len" not in code and "wspan_first" not in code.replace("m.drive.wspan_first", ""),
+       "census.c uses the inside-test fields or the predicate")
+    # C4: the corrected Reference twice on a writing workload
+    a = read_text("logs/r0531_census_det_ref_run1.log")
+    b = read_text("logs/r0531_census_det_ref_run2.log")
+    ok(a == b and num(end_line("logs/r0531_census_det_ref_run1.log"), "runs") == 7 and num(end_line("logs/r0531_census_det_ref_run1.log"), "LOSSES") == 0,
+       "the two determinism runs differ, or are not seven runs with 0 losses")
+    ok(hashlib.sha256(open(os.path.join(ROOT, "logs/r0531_census_det_ref_run1.log"), "rb").read()).hexdigest().startswith("c04b8b53"), "the determinism log's sha256 is not the one the ADR states")
+    # C6: the board sitting's host runs
+    e = end_line("logs/r0531_census_board_fix_new.log")
+    ok((num(e, "runs"), num(e, "LOSSES"), num(e, "gen")) == (26, 0, 26), f"board disk, fixed: {e[:80]}")
+    e = end_line("logs/r0531_census_board_unf_new.log")
+    ok((num(e, "runs"), num(e, "LOSSES"), num(e, "gen")) == (26, 1, 25), f"board disk, unfixed: {e[:80]}")
+    e = end_line("logs/r0531_census_board_fix_reboot.log")
+    ok((num(e, "runs"), num(e, "gen"), num(e, "LOSSES")) == (0, 0, 0), f"board disk, reboot of the written diskette: {e[:80]}")
+    for w in (1440, 2880, 4320):
+        e = end_line(f"logs/r0531_census_board_fix_new_w{w}.log")
+        ok((num(e, "runs"), num(e, "LOSSES"), num(e, "gen")) == (26, 0, 26), f"board disk, fixed, phase {w}: {e[:80]}")
+    t = read_text("logs/r0531_census_board_fix_new.log")
+    ok(re.search(r"RUN 24 f=3883 ", t) is not None and re.search(r"RUN 25 f=5061 ", t) is not None and re.search(r"RUN 26 f=5191 ", t) is not None,
+       "the board disk's host run does not have its 24th write at field 3883 and the Workbench's at 5061 and 5191")
+    # the scratch diskette: rebuilt from the original and compared with the recorded sha256 (needs the ADF)
+    orig = os.path.join(FLOPPY, "Wb13_1.adf")
+    rec = {}
+    for ln in read_text(f"{REL}/docs/gate2_scratch/board_disk.sha256").split("\n"):
+        m = re.match(r"([0-9a-f]{64})  (.*)$", ln)
+        if m:
+            rec[m.group(2).split(" ")[0]] = m.group(1)
+    ok(set(rec) == {"board", "script"}, "board_disk.sha256 does not carry the diskette and the script")
+    if os.path.exists(orig):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = os.path.join(tmp, "b.adf")
+            sc = os.path.join(tmp, "s.txt")
+            r = subprocess.run([sys.executable, "-B", os.path.join(ROOT, REL, "docs/gate2_scratch/mk_board_disk.py"), orig, out, sc], capture_output=True, text=True)
+            ok(r.returncode == 0 and "script 578 bytes (limit 806)" in r.stdout, f"mk_board_disk.py: {r.stdout[:80]} {r.stderr[-120:]}")
+            if r.returncode == 0:
+                ok(hashlib.sha256(open(out, "rb").read()).hexdigest() == rec.get("board"), "the rebuilt board diskette's sha256 is not the recorded one")
+                ok(hashlib.sha256(open(sc, "rb").read()).hexdigest() == rec.get("script"), "the rebuilt script's sha256 is not the recorded one")
+                s = open(sc, "rb").read().decode("latin1").lower().split("\n")
+                ok(any(x.startswith("loadwb") for x in s) and [x for x in s if x.strip()][-1].startswith("endcli") and len(s) and len(open(sc, "rb").read()) <= 806,
+                   "the scratch script lost LoadWB or endcli, or exceeds 806 bytes")
+        ok(rec.get("board", "")[:8] == "a450c571" and rec.get("script", "")[:8] == "0c85ab96", "the recorded sha256 are not the ones the documents state")
+        ok(hashlib.sha256(open(orig, "rb").read()).hexdigest().startswith("921ccb7e"), "Wb13_1.adf was changed")
+    else:
+        notes.append("SKIP: the board disk's rebuild (Wb13_1.adf is not under ~/Amiga_Floppy)")
+    # C7: the AHRM corpus copy of node01AA carries DKWEB-'s positive sentence (outside the repository: SKIP when absent)
+    corpus = "/home/francesco/ahrm_adcd21/txt/node01AA.txt"
+    if os.path.exists(corpus):
+        ok("This signal causes a selected drive to start writing data (provided by DKWDB-) onto the disk." in norm(open(corpus, encoding="utf-8", errors="replace").read()),
+           "the AHRM corpus node01AA does not carry the DKWEB- sentence")
+        ok(norm("DKWEB- (Pin #16) This signal causes") in norm(open(corpus, encoding="utf-8", errors="replace").read()), "node01AA: the sentence is not under DKWEB-")
+    else:
+        notes.append("SKIP: the AHRM corpus node01AA (/home/francesco/ahrm_adcd21 is not present)")
+    # the dispositions are filled and name every condition
+    rv = read_doc(f"{REL}/docs/gate2_blind_review_1.md")
+    ok("*(applied in A2 revision 2; see below)*" not in rv, "the review's Dispositions placeholder is still there")
+    disp = rv.split("## Dispositions")[1]
+    for c in ("C1", "C2", "C3", "C4", "C5", "C6", "C7"):
+        ok(c in disp, f"the Dispositions do not name {c}")
+    # the release document's Gates row 2
+    rd = read_doc(RDOC)
+    ok("| 2 | attempt 1 PASS WITH CONDITIONS (C1–C7, Opus), applied as revision 2; ready for Francesco's ratification |" in rd, "the release document's Gates row 2 is not as specified")
+    ok("Revision 2, 2026-10-08" in rd, "the release document is not marked Revision 2, 2026-10-08")
 
 
 def main():
@@ -789,6 +945,7 @@ def main():
     check_registers()
     check_misc()
     check_figures()
+    check_rev2()
     print(f"check_citations: {nchecks} checks, {nq} quotations, {nl} line citations")
     for n in notes:
         print("  " + n)
