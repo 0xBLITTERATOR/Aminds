@@ -46,3 +46,21 @@ HEAD: kernel8.img 891412 bytes, ELF 1030240; with the prototype (window words, s
 HEAD scratch image: no symbol memcpy (inlined everywhere by LTO), nm -u empty. Prototype image: symbol 'memcpy.isra.0' (T), five direct calls: am_storage_writeback 1, kernel_main 2, am_storage_load.part.0 2; the two in kernel_main are at 0x8e0b8 and 0x8e4f4, after 'msr sctlr_el1' (0x8de60) in the same function; nm -u empty
 shipped r0528-bench ELF (build-r0528-bench-rpi4): 'ldp x2, x3, [x1], #16' loops: am_bus_deliver_rows.part.0 1, am_denise_replay.isra.0 3 (the three row copies of am_denise.c:2169-2171 are already 16-byte loops), am_storage_load.part.0 2, others 1 each; the log's copy there is the ldrb/strb byte loop at 0x9aef4
 prototype image: am_bus_deliver_rows.part.0 2 such loops (the log's copy is now one), am_denise_replay.isra.0 3, am_storage_load.part.0 0 (its copies call memcpy.isra.0)
+
+# ---- Revision 2 (2026-10-07, Sonnet 5.5, claude-sonnet-5-5): measurements for the tiered memcpy (A1 revision 2). Same host (a generic aarch64 VM, not a Cortex-A72). M5 and M6 above are REVISION 1's (the unaligned form) and stay as the record of it. The full run is logs/r0532_memcpy_tiered.log; the scratch tree is deleted.
+
+## M8 exhaustive host test of the tiered memcpy of specification 1.6, compiled with the board's cross-compiler (aarch64-none-elf-gcc 15.2.rel1, -std=c17 -O3 -mcpu=cortex-a72 -ffreestanding -fno-builtin -mgeneral-regs-only -fno-tree-loop-distribute-patterns -flto -ffat-lto-objects; LTO sections stripped, symbol renamed, linked into a host test); src and dst offsets 0..15 each (256 pairs) x lengths 0..80 and {912,1280,1816,1824,3648,4095,4096,4097,65537,262144,524287}; 64 guard bytes each side
+tiered (board compiler): cases=23552 fail=0
+tiered with -mstrict-align added: cases=23552 fail=0
+byte loop (HEAD's), same harness: cases=23552 fail=0
+unaligned form (revision 1), same harness: cases=23552 fail=0
+tiered, host gcc with -fsanitize=alignment -fno-sanitize-recover=alignment (UBSan checks every access through the explicit word types): cases=23552 fail=0
+mutants under the same UBSan run: head loop removed -> runtime error, load of misaligned address for type 'const am_u64'; 8-byte tier chosen when (s^d)&3==0 -> the same runtime error; tail loop one short -> fail=22384; 4-byte bound n-i>=5 -> fail=0 (equivalent: the tail finishes the byte)
+
+## M9 host time of the log's copy, 1816 bytes, 2,000,000 copies, cache-resident, two runs of two source offsets each (ns per copy; the log's copy is src+16 / dst+20, which differ by 4 mod 8: am_den_row_t.colour at 16, am_pres_row_t.colour at 20)
+byte loop: src+16 dst+20: 576.7-580.3 ns/copy
+tiered: src+16 dst+20: 154.1-156.8 ns/copy (one run 162.2); src+20 dst+20 (the 8-byte tier): 88.4-91.7 ns/copy
+unaligned form (revision 1): src+16 dst+20: 85.1-90.0 ns/copy
+(an independent measurement by the blind reviewer, on a VM: tiered 157 ns, unaligned 88 ns, byte loop about 585 ns)
+
+## M10 the tiered form's loops as the board compiler emits them (objdump of the object): 4-byte tier 'ldr w4, [x1, x3] ; str w4, [x0, x3] ; add ; cmp ; b.ne' (5 instructions per 4 bytes = 1.25 per byte); 8-byte tier 'ldr x4 ; str x4 ; add ; cmp ; b.ne' (5 per 8 = 0.625 per byte), and 'ldp x6, x7 ; stp x6, x7 ; cmp ; b.ne' (4 per 16) behind a runtime test that both pointers are 16-byte aligned; the byte head and tail are 'ldrb ; strb' loops, which the compiler also vectorises into 'ldp/stp' behind the same runtime alignment test; no call inside the function

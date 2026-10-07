@@ -1,6 +1,6 @@
 # R0532 - Independent Components: the presentation log's copy (R-PRES-COPY)
 
-**Model in force: Sonnet** (Sonnet 5.5, `claude-sonnet-5-5`; Gate Model Policy default, decided once at Gate 0: no escalation, the change is a copy range and a copy loop; Gate 2 on the main session unless Francesco asks for a blind review). **Gate 0 opened 2026-10-07; research done 2026-10-07.** Research only; nothing committed. Record: `docs/gate0_research.md` (S1-S6).
+**Model in force: Sonnet** (Sonnet 5.5, `claude-sonnet-5-5`; Gate Model Policy default, decided once at Gate 0: no escalation, the change is a copy range and a copy loop; Gate 2 Sonnet, blind, by Francesco's decision). **Gate 0 opened 2026-10-07; research done 2026-10-07.** Research only; nothing committed. Record: `docs/gate0_research.md` (S1-S6).
 
 ## Trigger
 R0528 (ADR-0072) cost -2.2 to -2.6 `ratio` points on *State of the Art* on the board against `r0530-bench` (`R0528_Presentation/docs/gate4_board_sitting.md:17`; control started after a warm reset, Part 2 from power-on). R-PRES-COPY fired; named remedy: the window-only copy (ADR-0072 Alternatives 2). The board runs below real time (R-DN6) and real time is Historical Fidelity (Manifest 7.3).
@@ -53,11 +53,18 @@ readings, so they are decided here and shown to Francesco with the amendment.
 | Gate | Model | State |
 |---|---|---|
 | 0 Research | Sonnet | done 2026-10-07 |
-| 1 Specification, Amendment A1 | Sonnet | **DONE 2026-10-07** (`docs/adr_0072_a1.md` Proposed, `specs/window_copy.md`, `docs/check_citations.py`, `docs/gate1_measurements.txt`); A1 awaits Francesco's ratification |
-| 2 Review | Sonnet (main session) | owed |
+| 1 Specification, Amendment A1 | Sonnet | **DONE 2026-10-07** (`docs/adr_0072_a1.md` Proposed, `specs/window_copy.md`, `docs/check_citations.py`, `docs/gate1_measurements.txt`); A1 awaits Francesco's ratification; **revision 2 2026-10-07** after Gate 2 attempt 1 (tiered `memcpy`) |
+| 2 Review | Sonnet, blind | attempt 1 PASS WITH CONDITIONS (C1–C6), applied as revision 2 (tiered memcpy); ready for Francesco's ratification |
 | 3 Implementation + tests | Sonnet | owed |
 | 4 Host evidence + board sitting | Sonnet / Francesco | owed |
 | 5 Freeze | Sonnet | owed |
+
+## A1 revision 2 (2026-10-07)
+The blind Gate 2 (`docs/gate2_blind_review_1.md`) returned PASS WITH CONDITIONS C1-C6. Revision 2 (`docs/adr_0072_a1.md`, `specs/window_copy.md`, `docs/check_citations.py`, `docs/gate1_measurements.txt` M8-M10, `logs/r0532_memcpy_tiered.log`):
+- **The `memcpy` is an alignment-respecting tiered copy** (8-byte words when source and destination agree modulo 8, 4-byte when modulo 4, bytes otherwise; only naturally aligned accesses). It has no dependency on `SCTLR_EL1.A`, the memory type or the MMU (C1, C3 gone); the unaligned form is Alternative 6 with its figures and its return condition (C4). The orchestrator chose the form inside Francesco's decision of the location; **it is his to reverse** (A1, *Decisions for Francesco*). Estimated residual with the window about 0.35 points [inferred], under the one-point trigger; the sitting decides.
+- **C2:** the image check's patterns are extended to `memcpy(\.[A-Za-z0-9_.]+)?` (the LTO clone) with a no-`bl`-to-itself assertion and a clone mutant (spec 2.4, P43), built by Gate 3.
+- **C5:** A1 says plainly that the general `memcpy` does not speed Denise, that the other beneficiaries are unmeasured and partly contradicted (M7: some inline copies become calls), and that his decision of location stands unless he reverses it. **At the freeze, the state file's R-FREESTANDING-MEMCPY row, whose sentence "Denise's own row copy ... pay it" is false, is corrected.**
+- **C6:** R-WINDOW-COUPLING has an owner (R0532, then *Components on Cores*); R-MEMCPY-MMU is withdrawn as moot; R-MEMCPY-UNALIGNED is new. **The Gate 4 run sheet records `git diff --stat` of `src include` between the `r0528-bench` and `r0532-bench` build trees** (spec 9). The Gates row is fixed.
 
 ## Questions for Francesco
 1. **Scope of the remedy.** The named remedy (window-only) is estimated to leave the trigger still fired. Word-wise copy alone is estimated to clear it and is the smaller change; both together leave about 0.2-0.3 points. Do you want (a) window + word copy (recommended), (b) word copy alone first and the window only if the sitting says so, or (c) the window alone as named? (b) honours Smallest Correct Change (6.5) best; (a) removes a second sitting.

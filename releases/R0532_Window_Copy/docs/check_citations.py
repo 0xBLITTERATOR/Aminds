@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""R0532 Gate 1 (Sonnet 5.5, 2026-10-07) - the citation, sweep and computation check for docs/adr_0072_a1.md and specs/window_copy.md.
+"""R0532 Gate 1, revision 2 (Sonnet 5.5, 2026-10-07; revision 1 was the same day, before the blind Gate 2) - the citation, sweep and computation check for docs/adr_0072_a1.md and specs/window_copy.md.
 
 Manifest 6.4 (No Fabricated Knowledge) makes a citation to a document that does not carry the claim a blocking defect
 (Francesco, 2026-09-06); R0526's, R0527's and R0528's blind Gate 2 reviews found such defects by hand. This script is
@@ -15,10 +15,11 @@ R0527's/R0528's pattern, smaller because this release is smaller, and makes the 
   3. MUST_QUOTE  passages the documents must keep (deleting a load-bearing statement fails).
   4. SWEEPS      the completeness and arithmetic claims are RECOMPUTED from the tree and the records: the window's four
                  constants and what fb_on_line reads; the bytes saved; the board arithmetic; the host times; the memcpy call
-                 sites; the SCTLR constant and the MMU's bits; the struct layouts and sizes by the compiler; the figures of
+                 sites; the struct layouts and sizes by the compiler; the figures of
                  docs/gate1_measurements.txt that the documents quote; the Release Document's Gates row.
-  5. FORMS       the code the specification prints for the setter-free copy range (section 1.3) and for memcpy (1.6) is
-                 EXTRACTED from the specification, compiled and run against a reference over its whole input space - the
+  5. FORMS       the code the specification prints for the setter-free copy range (section 1.3) and for the tiered memcpy
+                 (1.6) is EXTRACTED from the specification, compiled and run against a reference over its whole input space
+                 (and the memcpy again under the alignment sanitizer, and with the board's cross-compiler when installed) - the
                  harness runs the specified form, not a paraphrase of it.
   6. RATIFIED    every occurrence of "ratif*" in the two documents is listed and must be in an allowed context: ADR-0072's own
                  ratification (checked against the ADR's line 5), a negation, a statement that ratification is Francesco's.
@@ -187,8 +188,17 @@ MUST_QUOTE = [
     (DOCS[1], "Proposed — not ratified; Francesco's"),
     (DOCS[1], '"accetto di invalidare r0530-bench"'),
     (DOCS[1], "**every slot's `colour` words set to `0xA5A5`**"),
-    (DOCS[1], "reports W5, W12, M-4, M-5, M-6, M-7 as declared"),
-    (DOCS[1], "A hit is a finding that returns to Gate 1."),
+    (DOCS[1], "reports W5, W12, M-4, M-5, M-7, M-8 as declared"),
+    (DOCS[1], "memcpy(\\.[A-Za-z0-9_.]+)?"),
+    (DOCS[1], "the clone's body contains no `bl` to itself"),
+    (DOCS[0], "**The orchestrator chose the alignment-respecting tiered form instead**"),
+    (DOCS[0], "**A general `memcpy` therefore does not speed Denise.**"),
+    (DOCS[0], "**unmeasured and partly contradicted**"),
+    (DOCS[0], "**Your decision of the location stands unless you reverse it**"),
+    (DOCS[0], "R-MEMCPY-UNALIGNED"),
+    (DOCS[0], "**Withdrawn in revision 2, moot**"),
+    (DOCS[0], "**R0532** until its freeze"),
+    (DOCS[1], "A pre-`mmu_enable` call is no longer a finding"),
     (DOCS[1], "Bare-Metal Target Validation is Francesco's alone."),
 ]
 
@@ -244,14 +254,23 @@ def sweeps():
     share = cyc / 1.5e9 * 100
     if not (abs(bps / 1e6 - 28.4) < 0.05 and abs(ips / 1e6 - 142.0) < 0.5 and abs(share - 3.2) < 0.05):
         fail(f"board arithmetic: {bps / 1e6:.2f} MB/s, {ips / 1e6:.1f} M instr/s, {share:.2f} % of a core; the documents say 28.4, 142, 3.2")
+    # the unaligned form (Alternative 6): 0.25-0.625 instruction per byte; the tiered form's 4-byte tier for the log: 1.25
     after = [bps * k / 3.0 / 1.5e9 * 100 for k in (0.25, 0.625)]
     afterw = [a * win / whole for a in after]
     pts = [a / 100 * 77 for a in afterw]
     if not (abs(after[0] - 0.16) < 0.01 and abs(after[1] - 0.40) < 0.01 and abs(afterw[0] - 0.09) < 0.01 and abs(afterw[1] - 0.23) < 0.01
             and abs(pts[0] - 0.07) < 0.01 and abs(pts[1] - 0.18) < 0.01):
-        fail(f"A1's after-figures recompute to {after} / {afterw} / {pts} points on 77; the document says 0.16-0.4 / 0.09-0.23 / 0.07-0.18")
+        fail(f"Alternative 6's after-figures recompute to {after} / {afterw} / {pts} points on 77; the document says 0.07-0.18 points")
+    t_whole = bps * 1.25 / 3.0 / 1.5e9 * 100
+    t_win = t_whole * win / whole
+    t_pts = t_win / 100 * 77
+    if not (abs(bps * 1.25 / 1e6 - 35.5) < 0.05 and abs(t_whole - 0.79) < 0.01 and abs(t_win - 0.46) < 0.01 and abs(t_pts - 0.35) < 0.01):
+        fail(f"the tiered form's figures recompute to {bps * 1.25 / 1e6:.1f} M instr/s, {t_whole:.2f} %, {t_win:.2f} %, {t_pts:.2f} points; the documents say 35.5, 0.79, 0.46, 0.35")
+    lo_gain, hi_gain = 2.2 - t_pts, 2.6 - t_pts
+    if not (abs(lo_gain - 1.9) < 0.06 and abs(hi_gain - 2.3) < 0.06):
+        fail(f"the expected gain recomputes to {lo_gain:.2f}-{hi_gain:.2f}; the documents say 1.9-2.3")
     if abs(bps * 0.25 / 1e6 - 7.1) > 0.1 or abs(bps * 0.625 / 1e6 - 17.8) > 0.1:
-        fail("A1's 7-18 million instructions a second do not recompute")
+        fail("the unaligned form's 7-18 million instructions a second do not recompute")
     sr = (2.9, 3.4)
     for pt, base in ((2.2, 77), (2.6, 77)):
         pass
@@ -306,17 +325,6 @@ def sweeps():
             fail("freestanding.c:74-87 is not the memcpy definition")
         if "for (i = 0u; i < n; i++)" not in " ".join(fs[78:85]) and "d[i] = s[i];" not in " ".join(fs[78:85]):
             fail("freestanding.c's memcpy is not the byte loop the documents describe")
-    # --- SCTLR, the MMU's bits
-    m = re.search(r"ldr\s+x0,\s*=0x([0-9A-Fa-f]+)", lines_of(os.path.join(ROOT, "src/hal/rpi4/boot.S"))[84])
-    if not m or int(m.group(1), 16) != 0x30D00800 or (int(m.group(1), 16) >> 1) & 1:
-        fail("boot.S:85 is not `ldr x0, =0x30D00800` with bit 1 (SCTLR_EL1.A) clear")
-    mm = rd("src/hal/rpi4/mmu.c")
-    if "sctlr |= SCTLR_M | SCTLR_C | SCTLR_I;" not in lines_of(os.path.join(ROOT, "src/hal/rpi4/mmu.c"))[216]:
-        fail("mmu.c:217 is not the OR of M, C and I")
-    if re.search(r"#define SCTLR_A\b", mm):
-        fail("mmu.c defines an alignment-check bit")
-    if "MMU_DEVICE_BASE 0xFE000000u" not in rd("src/hal/rpi4/mmu.h"):
-        fail("mmu.h:68 is not MMU_DEVICE_BASE 0xFE000000u")
     # --- the compiler's layouts and the log's size
     with tempfile.TemporaryDirectory() as td:
         cf = os.path.join(td, "off.c")
@@ -335,7 +343,9 @@ def sweeps():
     me = rd(MEAS)
     for s in ("cases=20736 fail=0", "chain=4be2baf2c4716c47", "chain=864df0cdceb7dd1d", "chain=94c8e9d2640d11e7", "HEAD 962600, with the four window words 962608",
               "kernel8.img 891412 bytes", "kernel8.img 892036", "five direct calls", "0x8e0b8 and 0x8e4f4", "am_denise_replay.isra.0 3",
-              "ldrb / strb / cmp / b.ls", "4 instructions per 16 bytes", "5 instructions per 8 bytes"):
+              "ldrb / strb / cmp / b.ls", "4 instructions per 16 bytes", "5 instructions per 8 bytes",
+              "cases=23552 fail=0", "1.25 per byte", "0.625 per byte", "tiered: src+16 dst+20: 154.1-156.8 ns/copy", "unaligned form (revision 1): src+16 dst+20: 85.1-90.0 ns/copy",
+              "byte loop: src+16 dst+20: 576.7-580.3 ns/copy", "fail=22384"):
         if s not in me:
             fail(f"{MEAS}: missing the record '{s}'")
     # the mutants: every window mutant differs on every title
@@ -361,6 +371,40 @@ def sweeps():
         bench[o] = [float(x) for x in re.findall(r"([\d.]+) ns/copy", mm_.group(1))] if mm_ else []
     if not bench["old"] or not bench["new"] or not (575 <= min(bench["old"]) and max(bench["old"]) <= 595 and 85 <= min(bench["new"]) and max(bench["new"]) <= 88):
         fail(f"M6 benchmark {bench}, A1 says 580-590 ns -> 86-87 ns")
+    if me.count("cases=23552 fail=0") != 5:
+        fail("M8 must carry five exhaustive runs (board compiler, -mstrict-align, byte, unaligned, UBSan) at cases=23552 fail=0")
+    # the revision-2 log: recompute the host times from the raw log and compare with M9's ranges and the documents' figures
+    tl = rd("logs/r0532_memcpy_tiered.log")
+    if tl.count("cases=23552 fail=0") < 6:
+        fail("logs/r0532_memcpy_tiered.log: fewer than the 4 + 2 expected 'cases=23552 fail=0' lines")
+    if "runtime error: load of misaligned address" not in tl:
+        fail("logs/r0532_memcpy_tiered.log: the UBSan mutants did not show a misaligned access")
+    sect = {}
+    cur = None
+    for l in tl.split("\n"):
+        mm_ = re.match(r"^== (\w+)", l)
+        if mm_:
+            cur = mm_.group(1)
+            sect[cur] = []
+        elif cur and "ns/copy" in l:
+            sect[cur] += [(int(a), float(b)) for a, b in re.findall(r"src\+(\d+) dst\+20 1816 B: ([\d.]+) ns/copy", l)]
+    def rng(k, so):
+        v = [b for a, b in sect.get(k, []) if a == so]
+        return (min(v), max(v)) if v else (None, None)
+    lo, hi = rng("byte", 16)
+    if lo is None or not (575 <= lo and hi <= 582):
+        fail(f"byte loop host time {lo}-{hi}; the documents say 577-580")
+    lo, hi = rng("tiered", 16)
+    if lo is None or not (153.5 <= lo and sorted(b for a, b in sect["tiered"] if a == 16)[-2] <= 157):
+        fail(f"tiered host time (log case) {lo}-{hi}; the documents say 154-157 (one run 162)")
+    lo, hi = rng("unal", 16)
+    if lo is None or not (85 <= lo and hi <= 90.1):
+        fail(f"unaligned host time {lo}-{hi}; the documents say 85-90")
+    if sect.get("tiered") and sect.get("unal"):
+        r_ = (sum(b for a, b in sect["tiered"] if a == 16) / 4) / (sum(b for a, b in sect["byte"] if a == 16) / 4)
+        notes.append(f"host time of the log's copy, tiered/byte = {r_:.3f} (A1: about 3.7x)")
+        if not (0.25 < r_ < 0.29):
+            fail(f"tiered/byte ratio {r_:.3f}; A1 says about 3.7x")
     # --- the ADR-0072's own ratification line
     a72 = lines_of(os.path.join(ROOT, ADR72))
     if "**RATIFIED by Francesco 2026-10-06**" not in a72[4]:
@@ -372,6 +416,16 @@ def sweeps():
     rd_ = rd(RDOC)
     if not re.search(r"\| 1 Specification, Amendment A1 \| Sonnet \| \*\*DONE", rd_):
         fail("the Release Document's Gates row 1 is not DONE")
+    if "| 2 Review | Sonnet, blind | attempt 1 PASS WITH CONDITIONS (C1–C6), applied as revision 2 (tiered memcpy); ready for Francesco's ratification |" not in rd_:
+        fail("the Release Document's Gates row 2 is not the revision-2 text")
+    if "git diff --stat" not in rd("%s/specs/window_copy.md" % REL) or "r0528-bench" not in rd("%s/specs/window_copy.md" % REL):
+        fail("the specification does not require the build-provenance diff (C6)")
+    dis = rd("%s/docs/gate2_blind_review_1.md" % REL)
+    if "*(applied in A1 revision 2; see below)*" in dis:
+        fail("the review's Dispositions placeholder is still there")
+    for c in ("C1", "C2", "C3", "C4", "C5", "C6"):
+        if "- **%s " % c not in dis.split("## Dispositions")[-1]:
+            fail(f"no disposition for {c}")
     # --- Gate 1 wrote nothing outside the release folder (only meaningful before Gate 3)
     if "win_pers" not in rd("include/aminds/am_present.h"):
         d = sh("git diff --stat HEAD -- src/hal/rpi4/freestanding.c src/machine/am_bus.c src/machine/am_machine.c include/aminds/am_present.h include/aminds/am_bus.h "
@@ -414,11 +468,15 @@ def forms():
     with tempfile.TemporaryDirectory() as td:
         # 1.6 memcpy: the specified text, compiled as fs_memcpy, against a byte reference over the whole input space
         blk = extract_block(spec, "### 1.6")
+        if "aligned(" in blk.replace("NOT aligned(1)", ""):
+            fail("the specified memcpy contains an aligned( attribute (revision 1's unaligned form)")
+        if blk.count("may_alias") < 3:
+            fail("the specified memcpy's word types are not may_alias")
         src = ("#include <stddef.h>\n#include <stdint.h>\n#define memcpy fs_memcpy\n" + blk + "\n#undef memcpy\n"
                "#include <string.h>\n#include <stdio.h>\nstatic unsigned char S[1<<20], D[1<<20], R[1<<20];\n"
                "int main(void){size_t nf=0,nc=0;size_t big[]={912,1280,1816,1824,3648,4095,4096,4097,65537,262144,524287};\n"
                " for(size_t i=0;i<sizeof S;i++)S[i]=(unsigned char)(i*131u+7u);\n"
-               " for(unsigned sa=0;sa<16;sa++)for(unsigned da=0;da<16;da++)for(size_t k=0;k<70+11;k++){size_t n=k<70?k:big[k-70];\n"
+               " for(unsigned sa=0;sa<16;sa++)for(unsigned da=0;da<16;da++)for(size_t k=0;k<81+11;k++){size_t n=k<81?k:big[k-81];\n"
                "  memset(D,0xEE,sizeof D);memset(R,0xEE,sizeof R);memcpy(R+64+da,S+64+sa,n);\n"
                "  void*r=fs_memcpy(D+64+da,S+64+sa,n);nc++;if(r!=D+64+da||memcmp(D,R,64+da+n+64)!=0)nf++;}\n"
                " printf(\"%zu %zu\\n\",nc,nf);return nf!=0;}\n")
@@ -428,10 +486,49 @@ def forms():
             fail("the specification's memcpy (1.6) does not compile:\n" + r.stderr[:600])
         else:
             o = subprocess.run([os.path.join(td, "m")], capture_output=True, text=True)
-            if o.returncode or o.stdout.split() != ["20736", "0"]:
+            if o.returncode or o.stdout.split() != ["23552", "0"]:
                 fail(f"the specification's memcpy (1.6) fails its reference test: {o.stdout.strip()}")
             else:
-                notes.append("the memcpy printed in 1.6: 20736 cases, 0 failures")
+                notes.append("the memcpy printed in 1.6: 23552 cases, 0 failures")
+        # the same under the alignment sanitizer: every access through am_u64 / am_u32 is naturally aligned
+        san = [cc] + [f for f in flags if f != "-mgeneral-regs-only"] + ["-fsanitize=alignment", "-fno-sanitize-recover=alignment"]
+        r = subprocess.run(san + [os.path.join(td, "m.c"), "-o", os.path.join(td, "ms")], capture_output=True, text=True)
+        if r.returncode:
+            notes.append("the alignment-sanitizer run of 1.6 was SKIPPED (the host compiler rejects -fsanitize=alignment)")
+        else:
+            o = subprocess.run([os.path.join(td, "ms")], capture_output=True, text=True)
+            if o.returncode or o.stdout.split() != ["23552", "0"] or "runtime error" in o.stderr:
+                fail(f"the specification's memcpy (1.6) is not alignment-clean: {o.stdout.strip()} {o.stderr[:200]}")
+            else:
+                notes.append("the memcpy printed in 1.6 under -fsanitize=alignment: 23552 cases, 0 failures, no misaligned access")
+        # and with the board's cross-compiler, when it is installed: the LTO sections stripped, linked into the host test
+        xcc = os.path.expanduser("~/.local/opt/arm-gnu-toolchain-15.2.rel1-aarch64-aarch64-none-elf/bin/aarch64-none-elf-gcc")
+        xoc = xcc.replace("-gcc", "-objcopy")
+        if os.path.exists(xcc) and arch.startswith("aarch64"):
+            fsrc = "#include <stddef.h>\n#include <stdint.h>\n" + blk
+            open(os.path.join(td, "x.c"), "w").write(fsrc)
+            xf = ["-std=c17", "-O3", "-mcpu=cortex-a72", "-ffreestanding", "-fno-builtin", "-mgeneral-regs-only", "-fno-tree-loop-distribute-patterns",
+                  "-flto", "-ffat-lto-objects", "-Wall", "-Wextra", "-Werror"]
+            r1 = subprocess.run([xcc] + xf + ["-c", os.path.join(td, "x.c"), "-o", os.path.join(td, "x.o")], capture_output=True, text=True)
+            r2 = subprocess.run([xoc, "--remove-section=.gnu.lto_*", "--remove-section=.gnu.debuglto_*", "--redefine-sym", "memcpy=fs_memcpy",
+                                 os.path.join(td, "x.o"), os.path.join(td, "x2.o")], capture_output=True, text=True) if r1.returncode == 0 else r1
+            if r1.returncode or r2.returncode:
+                fail("the specified memcpy does not build with the board's cross-compiler:\n" + (r1.stderr + r2.stderr)[:500])
+            else:
+                hs = src.replace("#define memcpy fs_memcpy\n" + blk + "\n#undef memcpy\n", "void *fs_memcpy(void *, const void *, size_t);\n")
+                open(os.path.join(td, "mx.c"), "w").write(hs)
+                r3 = subprocess.run([cc, "-std=gnu11", "-O2", os.path.join(td, "mx.c"), os.path.join(td, "x2.o"), "-fno-lto", "-fno-use-linker-plugin", "-o", os.path.join(td, "mx")],
+                                    capture_output=True, text=True)
+                if r3.returncode:
+                    fail("linking the cross-compiled memcpy into the host test failed:\n" + r3.stderr[:400])
+                else:
+                    o = subprocess.run([os.path.join(td, "mx")], capture_output=True, text=True)
+                    if o.returncode or o.stdout.split() != ["23552", "0"]:
+                        fail(f"the board-compiler memcpy (1.6) fails its reference test: {o.stdout.strip()}")
+                    else:
+                        notes.append("the memcpy printed in 1.6 built with aarch64-none-elf-gcc and the board's flags: 23552 cases, 0 failures")
+        else:
+            notes.append("the board cross-compiler is not installed here: the cross-compiled run of 1.6 was SKIPPED")
         # 1.3 the copy range: the specified block, in a stub, against a model over a grid
         blk = extract_block(spec, "### 1.3")
         src = ("#include <stdint.h>\n#include <stddef.h>\n#include <string.h>\n#include <stdio.h>\n"
