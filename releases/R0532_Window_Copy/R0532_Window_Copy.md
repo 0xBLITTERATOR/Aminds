@@ -21,7 +21,9 @@ R0528 (ADR-0072) cost -2.2 to -2.6 `ratio` points on *State of the Art* on the b
 ## Evidence plan
 Host: T-DIFF unchanged (exporter, whole row, byte-identical to HEAD); T-PICT with the board's window declared (chains `4be2baf2c4716c47`, `864df0cdceb7dd1d`, `94c8e9d2640d11e7`, 0 differing rows); T-PICT mutants (window one column narrower, one line shorter, first line off by one) must fail; a unit test that a header-only row still carries marker, parity, RESET flag; `verify`; R16-R18 mutation set re-run. Image: disassembly of the shipped ELF proves no byte loop in the log's copy. **Board sitting owed** (the remedy's purpose is the board's `ratio`): three images - `r0530-bench` (control), `r0528-bench`, `r0532-bench` - *State of the Art*, **all three started the same way** (power-on, so the caveat of the last sitting disappears), `ratio` at the same `t=`, 24 lines; plus a visual pass (nothing new expected). Pass: within < 1 point of `r0530-bench`. Batchable with R0531's sitting.
 
-## Gate 0's three questions, decided (2026-10-07, the orchestrator)
+## Gate 0's three questions — decided by Francesco (2026-10-07)
+
+His words: *"1. Window + word copy  2. In freestanding.c's memcpy (accetto di invalidare r0530-bench)  3. Sonnet"*. He overrode the orchestrator's choice on Question 2: the word copy goes into the board's general `memcpy`, R-FREESTANDING-MEMCPY is absorbed into R0532 by his explicit decision (§28.3), and `r0530-bench` stops being a like control for the sitting, which he accepts. The orchestrator's earlier reasoning, kept for the record:
 
 They are technical choices inside an amendment, not architecture or Manifest
 readings, so they are decided here and shown to Francesco with the amendment.
