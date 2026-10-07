@@ -1,0 +1,13 @@
+--- src/machine/am_drive.c	2026-10-06 07:00:04.929722738 +0200
++++ src/machine/am_drive.c (scratch fix)	2026-10-07 23:13:13.570686296 +0200
+@@ -306,8 +306,8 @@
+     uint32_t offset = (start + len - (uint32_t)drive->wspan_first) % len;
+     uint32_t seam;
+ 
+-    if ((offset + count) > (uint32_t)drive->wspan_len) {
+-        return 0;
++    if ((uint32_t)drive->wspan_len < len && (offset + count) > (uint32_t)drive->wspan_len) {
++        return 0;   /* SCRATCH FIX (R0531 Gate 0): the linear clause only for an unsaturated run */
+     }
+     seam = ((uint32_t)drive->wspan_last + len - start) % len;
+     if ((seam + 1u) < count) {

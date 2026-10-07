@@ -1,0 +1,3 @@
+makedir df0:A
+makedir df0:B
+wait 10
