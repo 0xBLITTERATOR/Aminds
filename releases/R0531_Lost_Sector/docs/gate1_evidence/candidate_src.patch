@@ -1,0 +1,14 @@
+--- a/src/machine/am_drive.c
++++ b/src/machine/am_drive.c
+@@ -306,7 +306,10 @@
+     uint32_t offset = (start + len - (uint32_t)drive->wspan_first) % len;
+     uint32_t seam;
+ 
+-    if ((offset + count) > (uint32_t)drive->wspan_len) {
++    /* An unsaturated run is a stretch of the ring starting at wspan_first, and the span must lie in it.
++     * A saturated run (wspan_len == len) covers every position, so the linear offset says nothing about
++     * a span: its words are all in the ring and the seam clause alone decides (R0531, ADR-0061 A2). */
++    if ((uint32_t)drive->wspan_len < len && (offset + count) > (uint32_t)drive->wspan_len) {
+         return 0;
+     }
+     seam = ((uint32_t)drive->wspan_last + len - start) % len;

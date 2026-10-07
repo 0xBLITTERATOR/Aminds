@@ -1,0 +1,25 @@
+pre-change refexport_new sha256: 0d6cda4923111641674eb022dde0a2b1fa593280430b590b3fc984efbe6f0161
+corrected  refexport_new sha256: 8f684ccad16b9c4441fbb49d7673181339060bd9cd9728c6d8afbe8a2abae6bc
+--- state_of_the_art (12800 fields)
+  [PASS] T-GOLD: the corrected Reference's 12800 F lines are byte-identical to golden/state_of_the_art/manifest.txt's
+  [PASS] the corrected Reference run twice gives identical rows
+  [PASS] T-BAR: the corrected new machine's barrier stream (barriers 3993600 writes 155776639 ) is byte-identical to the unchanged machine's
+  [PASS] the corrected new machine's F lines equal the golden's
+  [PASS] oracle frames: SUMMARY fields 12800 exact 12800 admitted 0 failed 0 rows differing 0 admitted 0 rejected 0 VERDICT PASS 
+--- capricorn_one (12000 fields)
+  [PASS] T-GOLD: the corrected Reference's 12000 F lines are byte-identical to golden/capricorn_one/manifest.txt's
+  [PASS] the corrected Reference run twice gives identical rows
+  [PASS] T-BAR: the corrected new machine's barrier stream (barriers 3744735 writes 173321722 ) is byte-identical to the unchanged machine's
+  [PASS] the corrected new machine's F lines equal the golden's
+  [PASS] oracle frames: SUMMARY fields 12000 exact 12000 admitted 0 failed 0 rows differing 0 admitted 0 rejected 0 VERDICT PASS 
+--- workbench_13 (6000 fields)
+  [PASS] T-GOLD: the corrected Reference's 6000 F lines are byte-identical to golden/workbench_13/manifest.txt's
+  [PASS] the corrected Reference run twice gives identical rows
+  [PASS] T-BAR: the corrected new machine's barrier stream (barriers 1872000 writes 13663310 ) is byte-identical to the unchanged machine's
+  [PASS] the corrected new machine's F lines equal the golden's
+  [PASS] oracle frames: SUMMARY fields 6000 exact 6000 admitted 0 failed 0 rows differing 0 admitted 0 rejected 0 VERDICT PASS 
+  [PASS] git diff --exit-code -- golden/ is clean (the goldens are not edited)
+T-GOLD/T-BAR: PASS
+real	3m3,397s
+user	10m41,820s
+sys	0m0,963s

@@ -1,0 +1,6 @@
+Gate 1 reproduction record, 2026-10-07: scratch copy of Wb13_1.adf (startup-sequence = ss_min2.txt, copy sha256 aca2469a...), 3000 fields,
+drive phase set before the boot (scratch only). unfixed = the libraries of build-r0528 (stamped d5420e39-dirty; the drive source is functionally identical to HEAD e8325fe2, Gate 0); fixed = the candidate patch in a scratch tree.
+walker findings counted as the number of lines the OFS walker prints under errors: (the lines of a corrupt block name may span several physical lines; counted by leading two spaces + slash or colon)
+phase 2016: unfixed gen=7 changed_blocks=[880, 885, 1585, 1586] walker_errors=4 new==ref:True | fixed gen=8 changed_blocks=[880, 885, 1584, 1585, 1586] walker_errors=0 new==ref:True
+phase 2880: unfixed gen=7 changed_blocks=[880, 885, 1585, 1586] walker_errors=4 new==ref:True | fixed gen=8 changed_blocks=[880, 885, 1584, 1585, 1586] walker_errors=0 new==ref:True
+phase 3456: unfixed gen=6 changed_blocks=[880, 885, 1586] walker_errors=9 new==ref:True | fixed gen=8 changed_blocks=[880, 885, 1584, 1585, 1586] walker_errors=0 new==ref:True

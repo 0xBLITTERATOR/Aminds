@@ -79,7 +79,7 @@ should start from a fresh copy.
 | Gate | Status |
 |---|---|
 | 0 | **DONE 2026-10-07** (Fable 5.1, harness-default effort) — the findings above; `docs/gate0_research.md` (S1–S8), `docs/gate0_scratch/` (harness, startup-sequence editor, OFS tools, the scratch fix as a patch), logs `logs/r0531_*` |
-| 1 | pending — ADR-0061 amendment/correction of D5.3's saturated-case test; specification of the one-condition fix in both trees, the Reference by base-plus-patch; tests as in Result 4 |
+| 1 | **DONE 2026-10-07** (Sonnet 5.5, harness-default effort) — `docs/adr_0061_a2.md` (Amendment A2 to ADR-0061, **PROPOSED**, revision 1: the corrected saturated-case test, the Reference correction put to Francesco as Q1 with the recommendation to correct, consequences for diskettes already written, Register, five questions); `specs/lost_sector.md` (the one-condition fix in both trees, truth table P1–P13, tests T-PRED / T-RUN / T-REPRO / T-SWEEP / T-MAKEDIR / T-NOWRITE / T-GOLD / T-BAR / T-REFGUARD, mutants, Gate 4, board sitting); `docs/check_citations.py` (exit 0); `docs/gate1_evidence/` (the candidate patches, applied strictly in a scratch tree; the goldens reproduced byte for byte by the corrected Reference; the fixed 22-phase sweep; the no-write runs; the card walks). Nothing in `src/`, `reference/`, `tests/`, `golden/` or the ADR itself was touched |
 | 2 | pending — blind review (default Sonnet; no escalation found necessary at Gate 0) |
 | 3 | pending |
 | 4 | pending — host: Oracle ε = 0, `verify`, images; board: a two-makedir repeat on a fresh copy at the next batched sitting, with an OFS walk of the card's file |
@@ -91,3 +91,7 @@ should start from a fresh copy.
   clause (this release); closes when the fix and its tests are frozen in both trees.
 - **R-0061-SEAM** (the existing row, `docs/adr/0061-drive-and-medium.md:827`): trigger fired 2026-10-07;
   to be re-worded at Gate 1 — the seam clause stands, the linear clause was the defect.
+
+**Model recommendation for Gate 2 (Gate 1, for the orchestrator).** Rule 13's trigger (new architecture or new CPU state) is **not** met: one condition, no new state. By the policy Gate 2 would stay on Sonnet. **Recommend Gate 2 (the blind review) on Opus** as an explicit, recorded rule-14 deviation, for the reason R0530's Gate 2 ran on Opus: the change corrects the Frozen Reference, and the amendment states consequences about users' data and a reading of Manifest §2.3.1 that a reviewer should challenge hard. Gate 3 on Sonnet (one condition, a patch and tests, all specified). The reviewer is told the defect classes of this milestone's earlier blind reviews: citations not carrying claims, overstated ratification, a harness not running the specified form, inexact quotes, unverified completeness, residuals without owner or trigger; `docs/check_citations.py` covers the mechanical ones and must be re-run, not trusted.
+
+**Corrections to the Gate 0 record found at Gate 1** (not edits of it): `docs/gate0_research.md` S4 says phases 2016, 2880 and 3456 lose exactly block 1584; the logs show 2016 and 2880 do, and 3456 loses 1584 and 1585 (`docs/adr_0061_a2.md`, Context 2); and S4's split of the 18 sweep losses (root 11, track 144 seven) is, by the logs, root block 9, block 885 once (track 80 sector 5), track 144 eight (`docs/check_citations.py` recomputes it).

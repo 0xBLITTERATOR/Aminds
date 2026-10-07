@@ -1,0 +1,8 @@
+Gate 1 observation, 2026-10-07: gate0_scratch/ofs.py (read only; the diskettes were read in place, no byte written, no content quoted)
+over the card diskette copies in ~/Amiga_Floppy. sha256 prefixes (8 hex) and the number of findings in the walker's "errors:" section.
+card_wbtest        f1f4f6ad  0
+card_wbtest_hang   cd013e91  0
+card_wbtest_p1     d433aa93  4
+card_wbtest_r0529  5056324d  0
+card_swapb_r0529   782971fe  0
+card_MonkIsla      4dce5bf2  5
