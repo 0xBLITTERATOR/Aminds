@@ -19,7 +19,7 @@ R0528 (ADR-0072) cost -2.2 to -2.6 `ratio` points on *State of the Art* on the b
 - **P4** Checks: R17 writers for the new words; R16/R14 bodies; size guards untouched (the log, not the machine, grows by a few words).
 
 ## Evidence plan
-Host: T-DIFF unchanged (exporter, whole row, byte-identical to HEAD); T-PICT with the board's window declared (chains `4be2baf2c4716c47`, `864df0cdceb7dd1d`, `94c8e9d2640d11e7`, 0 differing rows); T-PICT mutants (window one column narrower, one line shorter, first line off by one) must fail; a unit test that a header-only row still carries marker, parity, RESET flag; `verify`; R16-R18 mutation set re-run. Image: disassembly of the shipped ELF proves no byte loop in the log's copy. **Board sitting owed** (the remedy's purpose is the board's `ratio`): three images - `r0530-bench` (control), `r0528-bench`, `r0532-bench` - *State of the Art*, **all three started the same way** (power-on, so the caveat of the last sitting disappears), `ratio` at the same `t=`, 24 lines; plus a visual pass (nothing new expected). Pass: within < 1 point of `r0530-bench`. Batchable with R0531's sitting.
+Host: T-DIFF unchanged (exporter, whole row, byte-identical to HEAD); T-PICT with the board's window declared (chains `4be2baf2c4716c47`, `864df0cdceb7dd1d`, `94c8e9d2640d11e7`, 0 differing rows); T-PICT mutants (window one column narrower, one line shorter, first line off by one) must fail; a unit test that a header-only row still carries marker, parity, RESET flag; `verify`; R16-R18 mutation set re-run. Image: disassembly of the shipped ELF proves no byte loop in the log's copy. **(Superseded by Francesco's answers above: the sitting compares `r0528-bench` with `r0532-bench`, with `r0530-bench` an optional unlike reference; `specs/window_copy.md` section 9 is the plan.)** **Board sitting owed** (the remedy's purpose is the board's `ratio`): three images - `r0530-bench` (control), `r0528-bench`, `r0532-bench` - *State of the Art*, **all three started the same way** (power-on, so the caveat of the last sitting disappears), `ratio` at the same `t=`, 24 lines; plus a visual pass (nothing new expected). Pass: within < 1 point of `r0530-bench`. Batchable with R0531's sitting.
 
 ## Gate 0's three questions — decided by Francesco (2026-10-07)
 
@@ -40,6 +40,11 @@ readings, so they are decided here and shown to Francesco with the amendment.
    sitting. Registered as **R-FREESTANDING-MEMCPY** (owner: a release of this
    milestone or *Components on Cores*; trigger: R0532's freeze — evaluate it
    then against the board's `ratio`, R-DN6).
+   **Gate 1 correction (not Francesco's decision, a fact under it):** the
+   shipped r0528 image already compiles Denise's three row copies as 16-byte
+   `ldp`/`stp` loops, so a general `memcpy` does not speed *Denise's* copy;
+   Gate 0 S1.5 was wrong on that (A1 Context 5; `docs/gate1_measurements.txt`
+   M7). A1 puts this to him under *Decisions for Francesco*.
 3. **Gate 2: Sonnet, blind** — the precedent for an amendment with no new
    observation or timing (R0524, R0525, R0526, R0527); escalate if the review
    finds otherwise.
@@ -48,7 +53,7 @@ readings, so they are decided here and shown to Francesco with the amendment.
 | Gate | Model | State |
 |---|---|---|
 | 0 Research | Sonnet | done 2026-10-07 |
-| 1 Specification, Amendment A1 | Sonnet | owed, after Question 1 |
+| 1 Specification, Amendment A1 | Sonnet | **DONE 2026-10-07** (`docs/adr_0072_a1.md` Proposed, `specs/window_copy.md`, `docs/check_citations.py`, `docs/gate1_measurements.txt`); A1 awaits Francesco's ratification |
 | 2 Review | Sonnet (main session) | owed |
 | 3 Implementation + tests | Sonnet | owed |
 | 4 Host evidence + board sitting | Sonnet / Francesco | owed |

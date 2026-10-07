@@ -1,0 +1,48 @@
+# R0532 Gate 1 - measurements (Sonnet 5.5, claude-sonnet-5-5; 2026-10-07). Recorded as run; the scratch trees are deleted. Marks: every line here was MEASURED in Gate 1 on this host (a generic aarch64 VM, not a Cortex-A72).
+# Tree: HEAD 8fd450e22d01dfdd309067d5950f8384bf047a8b (src/include/tools equal to ce569b61's, the R0528/R0530 base) plus a scratch prototype of the specified form (window setter + window copy in bus_pres_push_row; freestanding.c memcpy of specification 1.6). Nothing was written under src/, include/ or tools/ of the repository.
+
+## M1 T-PICT on the specified form (R0528's pict.c by inclusion; present_start wrapped to declare the window AM_CHIPSET_PAL_STD_WINDOW_* and to poison every slot's colour words with 0xA5 before the first step)
+BASE state_of_the_art NEW : fields=12800 flips=12800 chain=4be2baf2c4716c47 rc=0
+BASE state_of_the_art: flips A=12800 B=12800 compared=12800 differing_flips=0 first_differing_flip=None differing_rows_total=0 differing_rows_max_in_one_flip=0 mean_rows_per_differing_flip=0.0 row_index_range=-..- consecutive_differing_pairs=0
+BASE capricorn_one NEW : fields=12000 flips=11265 chain=864df0cdceb7dd1d rc=0
+BASE capricorn_one: flips A=11265 B=11265 compared=11265 differing_flips=0 first_differing_flip=None differing_rows_total=0 differing_rows_max_in_one_flip=0 mean_rows_per_differing_flip=0.0 row_index_range=-..- consecutive_differing_pairs=0
+BASE workbench_13 NEW : fields=6000 flips=6000 chain=94c8e9d2640d11e7 rc=0
+BASE workbench_13: flips A=6000 B=6000 compared=6000 differing_flips=0 first_differing_flip=None differing_rows_total=0 differing_rows_max_in_one_flip=0 mean_rows_per_differing_flip=0.0 row_index_range=-..- consecutive_differing_pairs=0
+
+## M2 window mutants (same harness, -D on the declared window; poison as above)
+MUTANT m1 periods 639 (one column narrower)
+  state_of_the_art: flips A=12800 B=12800 compared=12800 differing_flips=12800 first_differing_flip=1 differing_rows_total=6553600
+  capricorn_one: flips A=11265 B=11265 compared=11265 differing_flips=11265 first_differing_flip=1 differing_rows_total=5767680
+  workbench_13: flips A=6000 B=6000 compared=6000 differing_flips=6000 first_differing_flip=1 differing_rows_total=3072000
+MUTANT m2 lines 255 (one line shorter)
+  state_of_the_art: flips A=12800 B=12800 compared=12800 differing_flips=11701 first_differing_flip=1 differing_rows_total=23402
+  capricorn_one: flips A=11265 B=11265 compared=11265 differing_flips=7805 first_differing_flip=1 differing_rows_total=15591
+  workbench_13: flips A=6000 B=6000 compared=6000 differing_flips=5474 first_differing_flip=1 differing_rows_total=10948
+MUTANT m3 first line 45, lines 255 (first line one later)
+  state_of_the_art: flips A=12800 B=12800 compared=12800 differing_flips=11918 first_differing_flip=1 differing_rows_total=23836
+  capricorn_one: flips A=11265 B=11265 compared=11265 differing_flips=9634 first_differing_flip=1 differing_rows_total=19264
+  workbench_13: flips A=6000 B=6000 compared=6000 differing_flips=5485 first_differing_flip=1 differing_rows_total=10970
+MUTANT m4 first period 259, periods 639 (first column one later)
+  state_of_the_art: flips A=12800 B=12800 compared=12800 differing_flips=12800 first_differing_flip=1 differing_rows_total=6553600
+  capricorn_one: flips A=11265 B=11265 compared=11265 differing_flips=11265 first_differing_flip=1 differing_rows_total=5767680
+  workbench_13: flips A=6000 B=6000 compared=6000 differing_flips=6000 first_differing_flip=1 differing_rows_total=3072000
+
+## M3 sizes (gcc, -I include of each tree)
+sizeof(am_present_log_t): HEAD 962600, with the four window words 962608; sizeof(am_pres_row_t) 1848 (colour at offset 20); sizeof(am_machine_t) 1486008 in both; am_den_row_t colour at offset 16, code 1840, spr 2752, size 3672; am_denise_t den_line at offset 542, den_code 4190, den_spr 6014
+
+## M4 the memcpy of specification 1.6 compiled with the board's flags (aarch64-none-elf-gcc 15.2.rel1, -std=c17 -O3 -mcpu=cortex-a72 -ffreestanding -fno-builtin -mgeneral-regs-only -fno-tree-loop-distribute-patterns)
+standalone object: no call to memcpy inside memcpy; the 8-byte-aligned-destination body became a 16-byte loop 'ldp x6, x7, [x4], #16 ; stp x6, x7, [x5], #16 ; cmp ; b.ne' (4 instructions per 16 bytes) taken when both pointers are 16-byte aligned, and otherwise a loop 'ldr x4, [x1, x3] ; str x4, [x0, x3] ; add ; cmp ; b.ne' (5 instructions per 8 bytes); head and tail are 'ldrb ; strb ; add ; add/cmp ; b.ne' loops
+the byte loop it replaces, in HEAD's shipped image (build-r0528-bench-rpi4, am_bus_deliver_rows.part.0 at 0x9aef4): ldrb / strb / cmp / b.ls ... (Gate 0 S1.2: five instructions per byte)
+
+## M5 exhaustive host test of the prototype memcpy (freestanding.c compiled natively on aarch64 with the board's flags minus -mcpu, symbols renamed fs_*; dst guarded; reference libc memcpy)
+src and dst offsets 0..15 each (256 pairs) x lengths 0..69 and {1816,3648,1280,912,1824,4095,4096,4097,65537,262144,524287}: cases=20736 fail=0
+
+## M6 host micro-benchmark, 1816 bytes, 2,000,000 copies, cache-resident, two runs each (ns per copy; src offset 16 or 20, dst offset 28 in 16-byte-aligned buffers)
+old: src+16 dst+28 1816 B: 584.3 ns/copy;src+20 dst+28 1816 B: 579.6 ns/copy; src+16 dst+28 1816 B: 584.2 ns/copy;src+20 dst+28 1816 B: 591.6 ns/copy;
+new: src+16 dst+28 1816 B: 86.6 ns/copy;src+20 dst+28 1816 B: 86.8 ns/copy; src+16 dst+28 1816 B: 86.7 ns/copy;src+20 dst+28 1816 B: 86.4 ns/copy;
+
+## M7 board images, scratch builds (src/hal/rpi4 CMake project, the repository's toolchain file, AMINDS_DISK_IMAGE='State of the Art (Spaceballs).adf')
+HEAD: kernel8.img 891412 bytes, ELF 1030240; with the prototype (window words, setter, new memcpy; main.c and guest.c unchanged): kernel8.img 892036, ELF 1030936
+HEAD scratch image: no symbol memcpy (inlined everywhere by LTO), nm -u empty. Prototype image: symbol 'memcpy.isra.0' (T), five direct calls: am_storage_writeback 1, kernel_main 2, am_storage_load.part.0 2; the two in kernel_main are at 0x8e0b8 and 0x8e4f4, after 'msr sctlr_el1' (0x8de60) in the same function; nm -u empty
+shipped r0528-bench ELF (build-r0528-bench-rpi4): 'ldp x2, x3, [x1], #16' loops: am_bus_deliver_rows.part.0 1, am_denise_replay.isra.0 3 (the three row copies of am_denise.c:2169-2171 are already 16-byte loops), am_storage_load.part.0 2, others 1 each; the log's copy there is the ldrb/strb byte loop at 0x9aef4
+prototype image: am_bus_deliver_rows.part.0 2 such loops (the log's copy is now one), am_denise_replay.isra.0 3, am_storage_load.part.0 0 (its copies call memcpy.isra.0)
