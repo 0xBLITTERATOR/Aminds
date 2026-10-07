@@ -1,9 +1,11 @@
 # Cosa serve da Francesco — 2026-10-07
 
-Una seduta quando vuoi: la 00000000 qui sotto (R0530 + R0528, circa 25
-minuti). Le altre sono storia, più la seduta facoltativa R-DN6.
+Nessuna seduta da fare adesso. Le sezioni sotto sono storia, più la seduta
+facoltativa R-DN6.
 
 ## 00000000. Seduta R0530 + R0528 (quando vuoi, circa 25 minuti) — 2026-10-07
+
+**FATTA il 2026-10-07:** Workbench si riavvia dopo le scritture (R0530 confermata); State of the Art identico con R0528 (nessun artefatto nuovo), costo circa 2–3 punti di `ratio` (R0532 lo affronta). Trovata una scrittura persa (la cartella A): R0531.
 
 Due cose in una seduta: **(1)** la conferma che il blocco di Workbench dopo
 "scrivi e riavvia" è sparito (R0530); **(2)** la nuova presentazione di R0528
