@@ -109,6 +109,13 @@ H1 DDI 0487 to download and place outside the repository; H2 the R0534 probe sit
 and before it a listing of the SD card's boot partition (any `armstub*.bin`, the date
 of `start4.elf`) (§6).
 
+## Hand-offs answered (2026-10-08)
+
+Francesco's words: *"ddi0487 è disponibile nella directory indicate, non c'è nessun file armstub..bin e start4.elf è del 18/06/2026."*
+
+- **H1, done.** The manual is at `/home/francesco/aminds-sources/ddi0487/DDI0487M_d_a-profile_architecture_reference_manual.pdf`: 129,014,701 bytes, sha256 `80d589a4645feba6bdb9d77edfaf04d4394d5d5444a4c41f97cf4fdd20eee3d5`. It is outside the repository and not committed. The file name says Issue **M.d**. The title page has not been read: no PDF tool is installed on the host. R0535's Gate 0 reads the title page and confirms the issue at the pin, as R0533 did for the other documents.
+- **H2, done (Francesco's reading of the card).** There is **no `armstub*.bin`** on the boot partition. Together with `config.txt`, which has no `armstub=` line, this means the firmware's built-in stub is in effect [read]. That the built-in stub is `armstub8.S` at the pinned commit is still [hypothesis], to be confirmed by the probe. `start4.elf` is dated **2026-06-18**. That date is the firmware build R0534's probe runs under, recorded so that a later firmware update can be noticed.
+
 ## Register — rows opened by this Gate 0
 
 | row | text | owner / trigger |
