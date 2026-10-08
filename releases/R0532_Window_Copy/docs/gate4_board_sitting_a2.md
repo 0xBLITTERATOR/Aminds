@@ -63,3 +63,10 @@
 - **R-PRES-COPY:** can close once Part 3 and P4 stand.
 - **Open, both Francesco's:** Part 3 (repeat, or a ruling) and P4 (the tearing reading).
 - **R0532 freezes** when both are settled.
+
+## Francesco's decisions on the two open items (2026-10-08)
+
+His words: *"Ripeto la parte 3 per garantire la validità assoluta del log; il tearing osservato è considerato un effetto atteso della maggiore velocità e non un nuovo artefatto."*
+
+- **P4: holds.** The slightly greater tearing on K is an expected effect of the higher speed, not a new artefact.
+- **Part 3: repeated, as the ratified rule requires.** The repeat is `NEXT_BENCH_SITTING.md` section 0000000000-b, capture `logs/r0532_S3b.log`. Its verdict decides the freeze.
