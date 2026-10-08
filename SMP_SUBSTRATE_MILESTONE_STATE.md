@@ -108,9 +108,11 @@ firmware stub by commit and file hash; the silicon's A72 revision from
 `MIDR_EL1`); obtain them and store the cited excerpts as R0460 did
 (`releases/R0460_Image_Layout_Policy/docs/sources/`); the include audit of
 `main.c`, `am_fb_rpi4.h`, `am_pmu_rpi4.c`, `link.ld`; the order of the
-milestone's steps; the benchmark protocol for the go/no-go. Questions for
-Francesco that Gate 0 should bring: ADR-0073's PROPOSED items (which GIC
-documents; the stub's grade and terms).
+milestone's steps; the benchmark protocol for the go/no-go. ADR-0073 was
+**RATIFIED by Francesco 2026-10-08** ("ratifico ADR-0073: 1 sì, 2 sì, 3 sì, 4 no"):
+the GIC-400 TRM and the GICv2 specification; the firmware stub hypothesis-grade,
+quoted never copied; no Manifest amendment. No source question is left for Gate 0
+beyond what ADR-0073's Register names (pins, the stub in effect, its licence).
 
 ## Release ledger
 

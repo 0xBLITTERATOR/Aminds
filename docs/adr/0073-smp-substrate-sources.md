@@ -1,7 +1,6 @@
 # ADR-0073 — SMP Substrate's sources: the Cortex-A72 manual, the GIC manual and the firmware's boot code
 
-- **Status:** **RULED by Francesco 2026-10-08; this record is drafted by the
-  session (Sonnet) and is not yet ratified as to its wording.**
+- **Status:** **RATIFIED by Francesco 2026-10-08** — *"ratifico ADR-0073: 1 sì, 2 sì, 3 sì, 4 no"*: (1) S2, the GIC documents are the GIC-400 TRM **and** the GICv2 architecture specification; (2) S3, the firmware's boot code is hypothesis-grade, a fact about the board confirmed only by observation on the board; (3) S3, its terms: read and cited at a pin, **never copied** into the tree; (4) S0, **no** Manifest amendment — the A72 TRM and the GIC documents are admitted by this record, as ADR-0060 and ADR-0027 A1.6(2) did, without entering §4.3.1's list. Every item marked **PROPOSED** below is adopted as written, read with these answers. *(History: drafted by the session (Sonnet) as "RULED by Francesco 2026-10-08; not yet ratified as to its wording".)*
   - **What he ruled**, verbatim, in the message that closed Independent
     Components (the first letter of the first word of that message was lost in
     transmission; it is "Chiudo"):
@@ -182,9 +181,9 @@ no Arm or Raspberry Pi source has any authority over Amiga behaviour.
 
 | item | class | owner | trigger |
 |---|---|---|---|
-| S2: which GIC documents ("GIC-400 TRM + GICv2 specification" proposed) | decision | Francesco | R0533 Gate 0 reaching the GIC |
-| S3: the grade (hypothesis-grade, board-confirmed) and the terms (quote, never copy) | decision | Francesco | R0533 Gate 0 reaching core parking |
-| S0: whether the A72 TRM and the GIC documents enter §4.3.1's primary list (a Manifest amendment) | decision | Francesco | his wish; not needed for R0533 |
+| S2: which GIC documents | **DECIDED 2026-10-08**: GIC-400 TRM + GICv2 specification (ratification item 1) | Francesco | — |
+| S3: the grade and the terms | **DECIDED 2026-10-08**: hypothesis-grade, board-confirmed; quote, never copy (items 2, 3) | Francesco | — |
+| S0: §4.3.1 amendment | **DECIDED 2026-10-08: no** (item 4) | Francesco | — |
 | Pins: Arm documents by number and revision; the stub by commit and file hash; the silicon's A72 revision from `MIDR_EL1` | pins | R0533 | Gate 0 |
 | The stub in effect on the board (built-in or `armstub=`) | fact to establish | R0533 | Gate 0 |
 | The stub's licence | fact to establish | R0533 | Gate 0, and any intent to copy code |
