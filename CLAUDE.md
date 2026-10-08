@@ -36,12 +36,21 @@ Roadmap revision opens them.
 Before any release work on this repository:
 
 1. Read the active persistent state file. **Currently:
-   `INDEPENDENT_COMPONENTS_MILESTONE_STATE.md`** — the Independent
-   Components milestone, the fourth of Roadmap v2.1 §9B, opened 2026-10-04
-   at Gate 0 when Francesco **CLOSED the Scanline Skeleton** (R0516–R0522;
-   R0522's board sitting compared the board with the host run equal over
-   17,702 fields). `SCANLINE_SKELETON_MILESTONE_STATE.md` is now closed
-   history; its closure audit re-homed its open rows into the new register.
+   `SMP_SUBSTRATE_MILESTONE_STATE.md`** — the SMP Substrate milestone, the
+   fifth of Roadmap v2.1 §9B, opened 2026-10-08 at Gate 0 when Francesco
+   **CLOSED Independent Components** (R0523–R0532; "hiudo Independent
+   Components", as received) and, in the same message, **ruled on its sources**
+   (the Cortex-A72 TRM for `SMPEN`, the Arm GIC manual, the Raspberry Pi
+   firmware's boot code as the reference for core parking:
+   `docs/adr/0073-smp-substrate-sources.md`). Its acceptance is a go/no-go,
+   and a no-go stops the track. The next release is R0533, its Gate 0.
+   `INDEPENDENT_COMPONENTS_MILESTONE_STATE.md` is now closed history; its
+   closure audit placed its open rows into the new register (and re-homed two
+   to the Reference's residual register, `PLATFORM_INPUT_MILESTONE_STATE.md`).
+   *(Independent Components, before its closure: the fourth milestone, opened
+   2026-10-04 at Gate 0 when Francesco **CLOSED the Scanline Skeleton**
+   (R0516–R0522; R0522's board sitting compared the board with the host run
+   equal over 17,702 fields); the Skeleton's file is closed history too.)*
    *(The Skeleton, before its closure:* opened 2026-10-01 at Gate 0
    after the Perceptual Oracle milestone met its acceptance
    (`PERCEPTUAL_ORACLE_MILESTONE_STATE.md`, R0513–R0515). **Both the

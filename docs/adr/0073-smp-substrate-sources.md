@@ -1,0 +1,192 @@
+# ADR-0073 — SMP Substrate's sources: the Cortex-A72 manual, the GIC manual and the firmware's boot code
+
+- **Status:** **RULED by Francesco 2026-10-08; this record is drafted by the
+  session (Sonnet) and is not yet ratified as to its wording.**
+  - **What he ruled**, verbatim, in the message that closed Independent
+    Components (the first letter of the first word of that message was lost in
+    transmission; it is "Chiudo"):
+    *"Per sbloccare il milestone SMP Substrate, autorizzo formalmente l'uso del
+    Cortex-A72 Technical Reference Manual e del manuale Arm GIC come fonti per
+    la configurazione di SMPEN e dell'interrupt controller, e del codice di
+    boot del firmware Raspberry Pi come riferimento per il core parking."*
+  - **What is his, and stands as written:** the three sources, and the three
+    subjects each is authorised for (S1–S3 "Admitted").
+  - **What is the session's proposal, for him to confirm or change** (marked
+    **PROPOSED** below): the grades (S3 especially), which Arm documents "the
+    GIC manual" means (S2), the pins (S4), and the route (S0).
+- **Date:** 2026-10-08
+- **Releases served:** SMP Substrate (Roadmap v2.1 §9B, `Aminds_Strategic_Roadmap_v2.1.md`
+  lines 300–306; the milestone's Gate 0 is **R0533**).
+- **Satisfies:** the sentence at Roadmap v2.1 line 304, "It cannot open without
+  a source ruling from Francesco".
+- **Amends:** nothing. **Annotates:** nothing (see S0 on the Manifest and the
+  Roadmap).
+- **Form:** follows ADR-0060 (Platform Input's sources), the project's
+  precedent for a source admission: a decision record in `docs/adr/`, grades
+  stated, pins required, no Manifest text changed. WinUAE and vAmiga were
+  admitted the same way (ADR-0027 A1.6(2), 2026-09-11; extended by ADR-0060 S6).
+
+## Context
+
+- Manifest v2.1 §4.3.1 names the primary references for the host platform:
+  Arm Architecture Reference Manual for A-profile (DDI 0487) and the BCM2711
+  ARM Peripherals datasheet (`Aminds_Development_Manifest_v2.1.md:695` onward;
+  the boundary: host-platform questions only, no authority over Amiga or
+  MC68000 behaviour). It adds that "Additional information sources may be
+  considered only when their reliability is evaluated."
+- Roadmap v2.1 line 304: the two admitted host sources "do not cover the
+  firmware's core parking (which `boot.S` itself calls undocumented),
+  `CPUECTLR_EL1.SMPEN` (the Cortex-A72 TRM) or the GIC (its own Arm manual)".
+  `src/hal/rpi4/boot.S:6-9` says the cores 1–3 are parked by `MPIDR_EL1` "rather
+  than relying on the firmware's own undocumented spin-table parking behavior".
+- The Cortex-A72 TRM is already an evidence source of the project at one
+  revision: R0460 extracted passages of the r0p3 manual (document
+  ARM 100095_0003_06_en) under `releases/R0460_Image_Layout_Policy/docs/sources/`
+  (its README; the PDF itself not committed, the excerpts are).
+- On Francesco's instruction the project's earlier multi-core design document
+  is **not** an input (Roadmap line 304). This ADR does not change that.
+
+## Decisions
+
+### S0 — The route
+
+**PROPOSED:** as ADR-0060 S0: the sources are admitted under §4.3.1's
+"additional information sources" sentence, each with its reliability
+evaluated below. **No Manifest text changes.**
+
+**For Francesco, if he wants more than that:** §4.3.1's *list* of primary
+host-platform references was extended once by an amendment (2026-08-25,
+DDI 0487 and BCM2711, when R0374 needed it). If he wants the A72 TRM and the
+GIC documents to stand in that list as primary references, that is a Manifest
+amendment, which is his to order and which this session does not draft or
+apply. Likewise the Roadmap's sentence at line 304 is satisfied by this
+ruling; whether to annotate it is his. Neither edit was made.
+
+### S1 — Admitted (a): the Arm Cortex-A72 MPCore Processor Technical Reference Manual
+
+- **Authorised for** (his words): `CPUECTLR_EL1.SMPEN` and, with it, the core's
+  coherency configuration — **PROPOSED reading of the scope:** the registers
+  and sequences the TRM defines for a core joining the coherency domain
+  (`CPUECTLR_EL1`, the cache and snoop behaviour the TRM states for the
+  cluster, the order in which a secondary core must enable them). Questions
+  about the A-profile architecture generally stay with DDI 0487.
+- **Grade — PROPOSED: primary, for the Cortex-A72 implementation's own
+  behaviour only.** It is the implementer's manual for the exact core on the
+  BCM2711, the document the architecture manual itself defers to for
+  implementation-defined registers.
+- **Limit:** a host-platform source; it settles nothing about the Amiga
+  (§4.3.1's boundary). The TRM's revision must match the silicon: R0460 used
+  r0p3; the silicon's revision is `MIDR_EL1`'s to say and is a Gate 0 check,
+  not an assumption.
+
+### S2 — Admitted (b): the Arm GIC manual
+
+- **Authorised for** (his words): the interrupt controller's configuration.
+- **PROPOSED identification — for Francesco to confirm, because "the Arm GIC
+  manual" names more than one document:** the BCM2711 carries an Arm **GIC-400**
+  (to be confirmed from the BCM2711 datasheet at Gate 0, not assumed here). A
+  GIC-400 is a GICv2 implementation, so two documents are needed together:
+  the **Arm GIC-400 Technical Reference Manual** (what this implementation
+  does and which options the BCM2711 integrator chose) and the **Arm GIC
+  Architecture Specification, version 2** (the programming model: the
+  distributor, the CPU interface, the registers). The session's recollection
+  of the document numbers (DDI 0471 for the GIC-400 TRM, IHI 0048 for the GICv2
+  specification) is from memory and is **not** a citation: Gate 0 verifies
+  numbers and revisions from the documents themselves (§6.4). The GICv3/v4
+  specification is not admitted by this proposal; it does not describe this
+  controller.
+- **Grade — PROPOSED: primary on the controller's programming model and on the
+  GIC-400's behaviour; the BCM2711 datasheet remains primary on how the SoC
+  wires it** (interrupt numbers, the base address, the legacy routing). Where
+  the two disagree, the question goes to Francesco, not to a vote (Gate 0
+  protocol, Family B).
+- **Related:** the parked R0510-B named "GIC source ruling, or the legacy
+  routing to verify in the datasheet" as a way to a timer interrupt
+  (`INDEPENDENT_COMPONENTS_MILESTONE_STATE.md`, carried table). This ruling
+  makes the GIC available as a source; **Francesco's decision of 2026-10-02
+  (R0510-B waits for presentation on another core, *Components on Cores*)
+  stands unchanged.**
+
+### S3 — Admitted (c): the Raspberry Pi firmware's boot code, as the reference for core parking
+
+- **Authorised for** (his words): core parking. **PROPOSED reading:** the
+  secondary-core park-and-release protocol the firmware's stub implements (the
+  spin table's location and word layout and how a parked core is released), as
+  the reference for how `boot.S` and the SMP Substrate release cores 1–3. The
+  session's recollection is that the stub is `armstubs/armstub8.S` in the
+  `raspberrypi/tools` repository and that its spin table lies in the low words
+  of RAM near `0xd8`; **both are unverified recollections, not facts** —
+  Gate 0 verifies them from the pinned source.
+- **Grade — PROPOSED: hypothesis-grade, as a source of facts about the
+  interface; reference for design; not a source of authority.** Why:
+  1. It is **code, not a specification**. The project grades code sources
+     hypothesis-grade (WinUAE and vAmiga, ADR-0027 A1.6(2); vendor-published
+     description artifacts, ADR-0060 S4), however good, because they show what
+     one implementation does, not what is guaranteed.
+  2. It is, unlike those, **the code that runs on the board**, which argues for
+     weight. But the stub the board actually runs is whatever the bootloader and
+     the `armstub=` line in `config.txt` select, and the bootloader itself is
+     closed; the open source may not be what is on Francesco's card. Which stub
+     is in effect is a Gate 0 question (observable on the board).
+  3. `boot.S:6-9` calls the behaviour undocumented. An undocumented interface is
+     a convention to be **confirmed by observation on the board** (a released
+     core observed running, by Francesco's sitting, as always), after which the
+     fact is a validated observation (§4.3.1), the class that may become an
+     architectural dependency. Until then it is a hypothesis and must be marked
+     so (§4.3.1: "Behavioral assumptions not supported by primary documentation
+     or physical hardware trace validation must be explicitly marked as
+     hypotheses").
+- **Terms — PROPOSED, as ADR-0060 S4:** pinned to one commit; quoted, never
+  copied, never a code donor; every file used searched with a disposition.
+  "As reference" is read as reading and citing. **If Francesco intends the
+  stub's code to be copied or adapted into `src/hal/rpi4/`, that is third-party
+  code and a separate ruling:** the third-party code policy admits FatFs alone
+  and states it is not a precedent (ADR-0060 S2–S3; Roadmap v2.1 line 318). The
+  stub's licence must be read and recorded at Gate 0 in any case.
+
+### S4 — Pins and extracts
+
+- **Each source is pinned at Gate 0 (R0533), before any citation:** the Arm
+  documents by document number and revision (as R0460 recorded "ARM
+  100095_0003_06_en"); the firmware stub by repository commit and file hash.
+- **Obtained and stored as R0460 did:** the sources themselves are not
+  committed (the Arm documents are Arm's; the stub is cited at a pin); the
+  **excerpts** a decision cites are committed under the release's
+  `docs/sources/`, each with its section, with a quote-checking script of
+  `verify_quotes.sh`'s kind (`releases/R0460_Image_Layout_Policy/docs/sources/README.md`).
+  Obtaining the documents (a download from Arm, a clone of the firmware
+  repository) is a step of R0533's Gate 0; the session records how, and if a
+  document is click-through or otherwise cannot be fetched by the session, it
+  is a hand-off to Francesco (ADR-0060's SDA precedent).
+- The GATE0 protocol's two families apply to every Gate 0 record that cites
+  them (`docs/guides/GATE0_RESEARCH_PROTOCOL.md`: completeness; source
+  weighting).
+
+### S5 — What is not admitted
+
+Nothing else. In particular: the earlier multi-core design document (excluded
+by his instruction); the Linux kernel's GIC driver and device trees, the
+firmware's closed binaries, QEMU, and any Arm document other than those named,
+**each needs asking** (ADR-0060 S4 admitted Linux sources for EMMC2 only); and
+no Arm or Raspberry Pi source has any authority over Amiga behaviour.
+
+## Consequences
+
+- R0533 (SMP Substrate's Gate 0) may open. Its first steps include these pins,
+  the include audit, and the reading of the three sources against the
+  questions of the milestone.
+- Where a Gate 0 question needs a document beyond S1–S3, it is asked, not
+  assumed.
+
+## Register
+
+| item | class | owner | trigger |
+|---|---|---|---|
+| S2: which GIC documents ("GIC-400 TRM + GICv2 specification" proposed) | decision | Francesco | R0533 Gate 0 reaching the GIC |
+| S3: the grade (hypothesis-grade, board-confirmed) and the terms (quote, never copy) | decision | Francesco | R0533 Gate 0 reaching core parking |
+| S0: whether the A72 TRM and the GIC documents enter §4.3.1's primary list (a Manifest amendment) | decision | Francesco | his wish; not needed for R0533 |
+| Pins: Arm documents by number and revision; the stub by commit and file hash; the silicon's A72 revision from `MIDR_EL1` | pins | R0533 | Gate 0 |
+| The stub in effect on the board (built-in or `armstub=`) | fact to establish | R0533 | Gate 0 |
+| The stub's licence | fact to establish | R0533 | Gate 0, and any intent to copy code |
+| Park-and-release protocol confirmed on silicon | hypothesis → validated observation | Francesco's sitting | the release that first releases a core |
+| The `SCTLR_EL1` / unaligned-access check against DDI 0487 left open by R-MEMCPY-UNALIGNED (b) | human fetch | Francesco / R0533 | may ride with the pins; its owner is *Components on Cores* |
