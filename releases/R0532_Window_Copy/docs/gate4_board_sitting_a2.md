@@ -70,3 +70,18 @@ His words: *"Ripeto la parte 3 per garantire la validità assoluta del log; il t
 
 - **P4: holds.** The slightly greater tearing on K is an expected effect of the higher speed, not a new artefact.
 - **Part 3: repeated, as the ratified rule requires.** The repeat is `NEXT_BENCH_SITTING.md` section 0000000000-b, capture `logs/r0532_S3b.log`. Its verdict decides the freeze.
+
+## Part 3 repeated (S3b, 2026-10-08): void again — two voids, to Francesco
+
+`tools/board_compare.sh logs/r0532_S3b.log <ROM> <ADF>` (exporter at `16ffce03`; `logs/r0532_S3b_compare.log`) printed `DAMAGED at field 11869: [BH] line 11869 fails its check - fields 0..11868 compared`, then `PASS over 11869 fields`, exit **3**.
+
+**The damage, in both captures [read].**
+- S3b holds 4 NUL bytes: two at the capture's start, as in every capture, and two inside the run at line 11,867. Line 11,869 is fused with the tail of a later line, so about 70 bytes were lost.
+- S3 holds 14 NUL bytes, at a regular 63-byte spacing, plus a lost line.
+- Both damages fall about 3.5 to 4 minutes after power-on: after the status line `t=215s` in S3, after `t=235s` in S3b.
+- The board's counters stay clean in both: `tx_stalls=0`, `bh_drops=0`, `uart_rx_overruns=0`, `throttled=0x0`.
+- **[inferred]** The bytes are lost or corrupted on the receive path: the USB-serial adapter, its driver or the host tty. The board does not drop them. The cause is not determined. Data lost in chunks of about 64 bytes is the shape of USB-packet loss, which is a [hypothesis].
+
+**A deviation in the orchestrator's run sheet, which caused both long captures.** Spec r3 §6 Part 3 says "until the capture shows 3,000 `[BH]` lines **or five minutes, whichever is first**". 3,000 fields is about 75 seconds at this ratio. The run sheet written at Gate 4 (`NEXT_BENCH_SITTING.md` 0000000000 and 0000000000-b) said "5 minutes" only. Captures stopped by the spec's own rule would have ended at about 75 seconds, long before either damage point. Each capture's first 10,830 and 11,869 fields are valid and equal to the host.
+
+**By the ratified rule** ("two void repeats stop the sitting and go to Francesco"), the decision is his.
