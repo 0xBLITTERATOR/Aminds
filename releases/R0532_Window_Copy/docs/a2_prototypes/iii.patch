@@ -86,7 +86,7 @@ index 7b0c6e6a..ddeea7e0 100644
      int led;
      int i;
  
-+    /* R0532 A2.D2: the counters run from here to power-off (the r0528 tree: no copy bench, its copies are inline loops). */
++    /* R0532 A2.D2: the counters run from here to power-off, begun before everything the stage does so that the probe's spin is in no window. */
 +    pmu_ok = am_pmu_rpi4_begin();
      if (am_machine_init(m) != AM_OK) {
          uart0_puts("[R0449 KS] [FAIL] am_machine_init\n");

@@ -109,7 +109,7 @@
      int led;
      int i;
  
--    /* R0532 A2.D2: the counters run from here to power-off (the r0528 tree: no copy bench, its copies are inline loops). */
+-    /* R0532 A2.D2: the counters run from here to power-off, begun before everything the stage does so that the probe's spin is in no window. */
 +    /* R0532 A2.D2: the counters run from here to power-off. Begun before everything the stage does, so that the probe's
 +     * spin is in nobody's window (the baseline snapshot below is taken at the first window's own start). */
      pmu_ok = am_pmu_rpi4_begin();

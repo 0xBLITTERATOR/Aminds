@@ -107,7 +107,8 @@ def split(ops):
 def memaddr(cpu, s):
     """'[x1, x3]' / '[x1]' / '[x4], #16' (post) / '[x1, #8]' -> address (and applies post-index)."""
     m = re.match(r'\[(\w+)(?:,\s*([^\]]+))?\](?:,\s*#(-?\d+))?(!)?$', s.strip())
-    assert m, s
+    if not m:
+        raise ValueError('a64.py: memory operand form not implemented: %r' % (s,))
     base, off, post, pre = m.group(1), m.group(2), m.group(3), m.group(4)
     a = cpu.get(base)
     if off:
