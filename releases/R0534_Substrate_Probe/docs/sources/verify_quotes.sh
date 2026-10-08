@@ -6,6 +6,11 @@
 # pinned PDFs) and R0533's (../../../R0533_SMP_Substrate_Gate0/docs/sources/).
 # Also checks quotations of this repository's own files.
 #
+# Revision 2 (2026-10-08): the DDI 0487 Issue M.d excerpts (S5) are SHORT
+# verbatim cuts (ddi0487_md_*.txt) of a pdfminer extraction of the PDF the
+# reader holds OUTSIDE the tree; the PDF is never committed. Page numbers in
+# the excerpt headers are PDF page indices ([PDF page N]) and printed pages.
+#
 # Matching is done on FLATTENED text (newlines and runs of blanks -> one
 # space; GATE0_RESEARCH_PROTOCOL A-iv-ter), with the excerpts' '#' header
 # lines stripped first, so a check can only pass on the source's own words.
@@ -75,6 +80,9 @@ check $F "Number of processors present."
 check $F "[2:0] L2 Data RAM latency"
 check $F "MRS <Xt>, S3_1_c11_c0_2; Read L2 Control Register"
 check a72_trm_r0p3_sctlr_el2_reset.txt "SCTLR_EL2 RW 0x30C50838"
+check a72_trm_r0p3_cpuactlr_accessibility.txt "EL0 EL1(NS) EL1(S) EL2 EL3(SCR.NS = 1) EL3(SCR.NS = 0) - RWat RWat RWau RW RW"
+check a72_trm_r0p3_cpuactlr_accessibility.txt "au Write access if ACTLR_EL3.CPUACTLR is 1."
+check a72_trm_r0p3_cpuactlr_accessibility.txt "at Write access if ACTLR_EL3.CPUACTLR is 1 and ACTLR_EL2.CPUACTLR is 1, or ACTLR_EL3.CPUACTLR is 1 and SCR.NS is 0."
 
 echo "=== S1 (R0533's excerpts) ==="
 F=a72_trm_r0p3_cpuectlr_smpen.txt
@@ -98,6 +106,34 @@ check33 a72_trm_r0p3_register_reset_values.txt "CPUACTLR_EL1 RW 0x0000 0000 0000
 check33 a72_trm_r0p3_midr_mpidr.txt "Indicates the core number in the Cortex-A72 processor."
 check33 a72_trm_r0p3_hcr_el2_imo_twe.txt "WFE instruction is not trapped."
 check33 a72_trm_r0p3_hcr_el2_imo_twe.txt "Physical IRQ while executing at Exception levels lower than EL2 are not taken at EL2."
+
+echo "=== S5 Arm Architecture Reference Manual DDI 0487 Issue M.d (short excerpts; the PDF is held outside the tree) ==="
+F=ddi0487_md_cntpct_el0_el2_read.txt
+check $F "elsif PSTATE.EL == EL2 then X{64}(t) = PhysicalCountInt(); elsif PSTATE.EL == EL3 then X{64}(t) = PhysicalCountInt();"
+F=ddi0487_md_cntfrq_el0_el2_read.txt
+check $F "elsif PSTATE.EL == EL2 then X{64}(t) = CNTFRQ_EL0(); elsif PSTATE.EL == EL3 then"
+F=ddi0487_md_hcr_sctlr_el2_mrs.txt
+check $F "elsif PSTATE.EL == EL2 then X{64}(t) = HCR_EL2(); elsif PSTATE.EL == EL3 then"
+check $F "elsif PSTATE.EL == EL2 then X{64}(t) = SCTLR_EL2(); elsif PSTATE.EL == EL3 then"
+F=ddi0487_md_cptr_el3_tcpac.txt
+check $F "TCPAC, bit [31] Traps all of the following to EL3, from both Execution states and any Security state."
+check $F "EL2 accesses to CPTR_EL2, reported using EC syndrome value 0x18, or HCPTR, reported using EC syndrome value 0x03."
+check $F "EL2 and EL1 accesses to CPACR_EL1 reported using EC syndrome value 0x18, or CPACR reported using EC syndrome value 0x03."
+check $F "EL2 accesses to the CPTR_EL2 or HCPTR, and EL2 and EL1 accesses to the CPACR_EL1 or CPACR, are trapped to EL3, unless they are trapped by CPTR_EL2.TCPAC."
+check $F "On a Warm reset, this field resets to an architecturally UNKNOWN value."
+F=ddi0487_md_cptr_el2_mrs.txt
+check $F "MRS <Xt>, CPTR_EL2 elsif PSTATE.EL == EL2 then if HaveEL(EL3) && CPTR_EL3().TCPAC == '1' then"
+check $F "AArch64_SystemAccessTrap(EL3, 0x18);"
+F=ddi0487_md_cpacr_el1_mrs.txt
+check $F "elsif PSTATE.EL == EL2 then if HaveEL(EL3) && CPTR_EL3().TCPAC == '1' then"
+check $F "AArch64_SystemAccessTrap(EL3, 0x18);"
+F=ddi0487_md_hcr_el2_tidcp.txt
+check $F "TIDCP, bit [20] Trap IMPLEMENTATION DEFINED functionality. Traps EL1 accesses to the encodings reserved for IMPLEMENTATION DEFINED functionality to EL2, when EL2 is enabled in the current Security state as follows:"
+check $F "IMPLEMENTATION DEFINED System registers, which are accessed using MRS and MSR with the S3_<op1>_<Cn>_<Cm>_<op2> register name, and are reported using EC syndrome 0x18."
+F=ddi0487_md_external_abort_target_el.txt
+check $F "The default target Exception level for synchronous External abort exceptions taken to AArch64 state is:"
+check $F "EL2, if taken from EL2."
+check $F "If EL3 is implemented and SCR_EL3.EA is 0b1, then the target Exception level for all SError exceptions and synchronous External abort exceptions is EL3."
 
 echo "=== S2a GIC-400 TRM and S2b GICv2 specification ==="
 check33 gic400_ddi0471b_register_map.txt "0x1000-0x1FFF Distributor"
@@ -153,8 +189,16 @@ checkr Aminds_Development_Manifest_v2.1.md "Minor corrections that do not change
 checkr PLATFORM_INPUT_MILESTONE_STATE.md "riduci al minimo le evidenze di boot"
 checkr docs/guides/CONCURRENT_RELEASE_PROTOCOL.md "Gates 0, 1, and 5"
 checkr docs/guides/CONCURRENT_RELEASE_PROTOCOL.md "stay on Sonnet even in an escalated release"
+checkr docs/adr/0073-smp-substrate-sources.md "(3) S3, its terms: read and cited at a pin, **never copied** into the tree"
 checkr docs/adr/0073-smp-substrate-sources.md "the firmware's closed binaries, QEMU, and any Arm document other than those named, **each needs asking**"
 checkr SMP_SUBSTRATE_MILESTONE_STATE.md "Every step passes the Reference build's host verification"
+checkr src/hal/rpi4/boot.S "orr x0, x0, #(1 << 31) /* HCR_EL2.RW */"
+checkr src/hal/rpi4/boot.S "amending ADR-0008"
+checkr SMP_SUBSTRATE_MILESTONE_STATE.md "a new boot path, per-core stacks, vector tables, the coherency and interrupt configuration are architecture; each is an ADR with a blind Gate 2 and Francesco's ratification before code (§6.3)."
+checkr releases/R0533_SMP_Substrate_Gate0/docs/gate0_research.md "the words at \`0xd8\`–\`0xff\`"
+checkr releases/R0533_SMP_Substrate_Gate0/docs/gate0_research.md "where both texts agree it is readable."
+checkr src/hal/rpi4/uart0.c "/* 2. GPIO14/GPIO15 -> ALT0. */"
+checkr src/hal/rpi4/main.c "uart0_init();"
 
 if [ "$FAIL" -eq 0 ]; then echo "ALL QUOTATIONS PRESENT"; else echo "SOME QUOTATIONS ABSENT"; fi
 exit $FAIL

@@ -1,35 +1,59 @@
-# R0534 - Substrate Probe: a read-only look at the firmware's state on core 0
+# R0534 - Substrate Probe: a read-only look at the firmware's state on core 0 (revision 2)
 
 **Model in force: Sonnet** (Gate Model Policy default; R0533 recommended it; confirmed in
-`docs/gate0_research.md` section 8, with one disclosed first: C executing at EL2, in an OFF-by-default
-diagnostic build). **Gates 0 and 1 DONE 2026-10-08** (documents only: no `src/`, `tests/`,
-`tools/`, ADR, Manifest or Roadmap edit; `reference/` untouched; nothing committed; nothing run
-on the board). Second release of *SMP Substrate* (`SMP_SUBSTRATE_MILESTONE_STATE.md`), after
-R0533. Evidence: `docs/gate0_research.md` (cited G0 section n), `specs/substrate_probe.md`,
-`docs/sources/` (`verify_quotes.sh`: ALL QUOTATIONS PRESENT; `verify_stub_fragments.sh`: STUB PIN
-AND FRAGMENTS VERIFIED).
+`docs/gate0_research.md` section 8, with two disclosed firsts: C executing at EL2, and a second,
+conditional path in `boot.S` that sets its own SP and clears `.bss`, both in an OFF-by-default
+diagnostic build). **Gates 0 and 1 DONE 2026-10-08, revision 2 written 2026-10-08 after the
+blind Gate 2 attempt 1** (`docs/gate2_blind_review_1.md`: PASS WITH CONDITIONS; BL-1 to BL-3, C1-C9).
+Documents only: no `src/`, `tests/`, `tools/`, ADR, Manifest or Roadmap edit; `reference/`
+untouched; nothing run on the board. Revision 1 of the three documents is committed (`a6776405`,
+Gates 0-1) with the review (`f561d086`); **revision 2 is not committed**. Second release of
+*SMP Substrate* (`SMP_SUBSTRATE_MILESTONE_STATE.md`), after R0533. Evidence:
+`docs/gate0_research.md` (cited G0 section n), `specs/substrate_probe.md`, `docs/sources/`
+(`verify_quotes.sh`: 133 checks, ALL QUOTATIONS PRESENT; `verify_stub_fragments.sh`: 35 checks,
+STUB PIN AND FRAGMENTS VERIFIED). **No `src/` code is written before Francesco answers Q2.**
+
+## Revision 2 - what changed, per finding
+
+| finding | what changed | where |
+|---|---|---|
+| **BL-1** stub bytes in a committed log; scope | The probe prints raw only the words `0xD8`-`0xFF` (R0533's approved range) and a digest (FNV-1a 64) per window of the rest; the comparison computes the same digests over locally built open-stub variants; the committed log holds no stub or firmware byte beyond the approved words. **Q4** added; **Q3** widened to acquire, store, decode. | objective, Excluded, Q3, Q4; spec section 1 I7, 2.3, 3, 5, 6; G0 section 6 |
+| **BL-2** R9 under LTO; R3b; the fragment; I2 | Probe unit built `-fno-lto`; R9 on the object, with a vacuity guard; shown by a scratch build with the project's flags (passes with `-fno-lto`, fails under LTO); R3b's false claim dropped, plain-pointer rule and mutant added; fragment content checked, five mutants; I2 restated truthfully. | Decision 8; spec section 1 I2, 2.4, 6.2, 6.6 |
+| **BL-3** Q2 | Reposed with the four points and a recommendation; the fragment's lifecycle is a register row. | Q2, Decision 5, Register |
+| **C1** | R0533's "both texts agree it is readable" added to the corrections. | Decision 6 |
+| **C2** | DDI 0487 Issue M.d read (pdfminer, outside the tree) for the points listed; short excerpts with pages in `docs/sources/`; "no PDF tool is installed" corrected. **Result: V6 `CPTR_EL2` and V8 `CPACR_EL1` are no longer Class A** (the architecture's `CPTR_EL3.TCPAC` is wider than the TRM's): new Class B3. Unreadable points are register rows. | Decision 3 and 7, Register |
+| **C3** | Rows: R-PROBE-FRAGMENT, R-PROBE-TCPAC, R-PROBE-ABORT; R-PROBE-FWREV's trigger made concrete. | Register |
+| **C4** | Order B2, B3, B1; `CBAR_EL1` in B1 with its own marker; Class A step markers; "flushed" reworded; "a lost sitting". | Decision 3; spec 2.3, 4 |
+| **C5** | Q1 and A1 qualified. | Q1; spec 6.1, 8 |
+| **C6**, **C7**, **C8** | Per-build windows and "expected"; V16/V10/V5 rows and the stub-hypothesis table; read-order mutant and the other test gaps. | spec 3.4, 5, 5.1, 6 |
+| **C9** | "No new ADR" to be recorded in the milestone state at the freeze. | Gates, Gate 5 |
+| minor notes | "nothing committed" corrected (above); CMake line references re-read (`:257-260`, `:261`); `sweep.py` stated as not in the tree; R9's parenthesis rewritten; the prefetch-field reading is a state reading. | above; G0 section 13; spec 2.4, 6.2, 5 |
 
 ## Release definition (Manifest 28.3)
 
 - **Objective:** convert R0533's hypotheses about the firmware's state into observations,
   before R0535 writes any: on core 0, at EL2, at boot, read and print `SCTLR_EL2`, `HCR_EL2`,
   `CPTR_EL2`, `ACTLR_EL2`, `CPACR_EL1`, `CLIDR_EL1`/`CCSIDR_EL1` (L1D, L1I, L2), `CBAR_EL1`,
-  `CPUECTLR_EL1`, `CPUACTLR_EL1`, `L2CTLR_EL1`, `MIDR`/`MPIDR`, the spin-table words, the stub's
-  low 512 bytes, and six GIC-400 ID and control words.
+  `CPUECTLR_EL1`, `CPUACTLR_EL1`, `L2CTLR_EL1`, `MIDR`/`MPIDR`, the spin-table words
+  (`0xD8`-`0xFF`, raw), a digest per window of the stub's low 512 bytes (never the bytes), and
+  six GIC-400 ID and control words.
 - **Expected outcome:** a capture from one sitting that settles R-SMP-GICREV, R-SMP-L2,
-  R-SMP-PREFETCH, evidence for R-SMP-LOADADDR, and core 0's half of R-SMP-STUB (which stub
-  runs: the bytes against the pinned source).
+  R-SMP-PREFETCH (the state), evidence for R-SMP-LOADADDR, and core 0's half of R-SMP-STUB (which
+  stub runs: the digests against the pinned source, and the stub-hypothesis outcome of
+  spec 5.1).
 - **Affected subsystems:** the board layer only: a new `src/hal/rpi4/substrate_probe.c/.h`, a
   conditional `boot.S` fragment, the board `CMakeLists.txt`, one structural check. Nothing the
   machine computes.
 - **Excluded:** releasing a core; any write to system state (one cache selector, restored);
   vectors, stacks for other cores, FP/SIMD enable (R0535); the interrupt controller beyond six
-  read-only words (R0539); the firmware revision; decoding a non-matching dump; a benchmark;
-  an ADR.
+  read-only words (R0539); the firmware revision; **printing, storing or decoding the raw low
+  memory beyond `0xD8`-`0xFF`** (Q3, Q4); a benchmark; an ADR.
 - **Machine configuration baseline:** unchanged (Amiga 500 OCS PAL; the machine is not touched).
-- **Validation expectations:** spec section 6 (identity of the OFF images by hash; structural
-  check with twelve mutants; a host unit test driving the same file through seams; the existing
-  boot-image, syntax and PMU-confinement checks; host `verify`) and the board sitting of section 7.
+- **Validation expectations:** spec section 6 (identity of the OFF images by hash, the Kickstart
+  bench configuration required; structural check R1-R10 with twenty-three mutants; a host unit
+  test T1-T12 driving the same file through seams; the existing boot-image, syntax and
+  PMU-confinement checks; host `verify`) and the board sitting of section 7, whose capture must pass
+  a grammar check before it is committed.
 
 ## Decisions taken at Gate 0
 
@@ -40,42 +64,80 @@ AND FRAGMENTS VERIFIED).
 2. **Where it runs:** `kernel_main` runs at EL1, after `boot.S` has dropped from EL2, so the
    EL2 registers (and `CPUECTLR_EL1` through them) are unreachable there. The probe is a C
    function called from `boot.S` on the EL2 path before the first EL2 write.
-3. **Safety:** everything Class A is architecturally readable; three implementation-defined
-   registers and two GIC blocks cannot be proved untrappable from the admitted text, so each
-   is preceded by a flushed marker line and has a build-time skip token; a hang names itself.
+3. **Safety (revision 2):** Class A is what the sources read show to be ungated (the ID
+   registers, EL2's own `SCTLR_EL2`/`HCR_EL2`/`ACTLR_EL2`, `CNTFRQ_EL0`/`CNTPCT_EL0` at EL2 [read in
+   DDI 0487], the cache registers); each group is preceded by a `step` marker. Three groups
+   cannot be proved untrappable and are contained, each with a marker line, a flush into the
+   UART FIFO and a build-time skip token, run in this order so that a hang costs the least:
+   **B2** the GIC window (six words), **B3** `CPTR_EL2` and `CPACR_EL1` (`CPTR_EL3.TCPAC`
+   traps EL2 accesses to both, DDI 0487 D24.2.38 [read]; the TRM says "from EL1" only), **B1**
+   `CBAR_EL1`, `CPUECTLR_EL1`, `CPUACTLR_EL1`, `L2CTLR_EL1` (implementation-defined; neither the TRM
+   nor the DDI settles whether a read is gated). A hang is **a lost sitting** (power-cycle), and
+   names itself.
 4. **Mapping:** the GIC window is already mapped Device by `mmu.c` (block `0xFF800000`); no mapping
    change, and the probe reads before `mmu_enable` anyway.
-5. **Model and ADR:** Sonnet confirmed; no ADR (ADR-0008 location, D6.0 not engaged, R0510-B
-   precedent).
-6. **Corrections to the brief:** `L2CTLR_EL1` holds no L2 size (it comes from `CCSIDR_EL1`);
-   `kernel_main` cannot read EL2 registers.
-7. **H2 and H1 are answered** (R0533, "Hand-offs answered"): no `armstub*.bin`, `start4.elf`
-   2026-06-18, so the built-in stub is in effect [read] and its identity is what the dump tests;
-   DDI 0487 Issue M.d is in hand but was not consulted here (section 9 of the record).
+5. **Model and ADR:** Sonnet confirmed; **no new ADR, on the condition that Francesco answers
+   Q2 with an explicit yes** (ADR-0008 location, D6.0 not engaged, R0510-B precedent, D2.5
+   shipped in every image and this ships in none). The milestone's own sentence
+   (`SMP_SUBSTRATE_MILESTONE_STATE.md:84-86`) calls "a new boot path" architecture needing an ADR;
+   the release's defence is a reading of it, and Q2 puts the reading to Francesco. The fragment is
+   deleted or stays OFF when R0535's ADR lands (R-PROBE-FRAGMENT).
+6. **Corrections to the brief, and to a frozen record:** (a) `L2CTLR_EL1` holds no L2 size (it
+   comes from `CCSIDR_EL1`); (b) `kernel_main` cannot read EL2 registers; (c) **R0533's record
+   (`docs/gate0_research.md:666-667`) says of `CPUECTLR_EL1` that "the probe reads it at EL2, where
+   both texts agree it is readable". They do not agree** (the access table speaks of write access,
+   the `ACTLR_EL3`/`ACTLR_EL2` bits of "not accessible"); R0534's record (section 4 B1) says so, and
+   R0533, frozen and read by Francesco, is annotated here and not edited; (d) revision 1's own
+   errors, found by the review: `CPTR_EL2`/`CPACR_EL1` were called Class A; "no PDF tool is
+   installed" (pdfminer is); the quotation count was 99, not 104; I2 and the "flushed to the wire"
+   wording overstated what the code does.
+7. **H2 and H1 are answered:** no `armstub*.bin`, `start4.elf` 2026-06-18, so the built-in stub is
+   in effect [read] and its identity is what the digests test; DDI 0487 Issue M.d was consulted in
+   revision 2 for the points of G0 section 9 (and for those only).
+8. **The probe unit is compiled `-fno-lto`** (spec 2.4): under the project's `-flto` the link
+   inlines the UART driver into it and the object of an LTO build holds no machine code, so
+   invariant I2 would be uncheckable; the unit's stores are then its stack frame's alone (R9c).
 
 ## Gates
 
 | Gate | state | model | evidence |
 |---|---|---|---|
-| **0** - research | **DONE 2026-10-08** | Sonnet | `docs/gate0_research.md`, `docs/sources/` |
-| **1** - specification | **DONE 2026-10-08** (draft for Gate 3) | Sonnet | `specs/substrate_probe.md` |
-| 2 - architecture review | not applicable (no ADR); a blind read of the spec may be ordered | - | - |
-| 3 - implementation | not started | Sonnet | - |
+| **0** - research | **DONE 2026-10-08; revision 2 2026-10-08** | Sonnet | `docs/gate0_research.md`, `docs/sources/` |
+| **1** - specification | **DONE 2026-10-08; revision 2 2026-10-08** (draft for Gate 3) | Sonnet | `specs/substrate_probe.md` |
+| 2 - architecture review | blind attempt 1 **PASS WITH CONDITIONS** (Sonnet 5.5; BL-1 to BL-3, C1-C9); revision 2 applies every finding; BL-3 closes with Francesco's answer to Q2; a blind attempt 2 on revision 2 may be ordered | Sonnet | `docs/gate2_blind_review_1.md` |
+| 3 - implementation | not started; **not before Q2 is answered** | Sonnet | - |
 | 4 - validation | not started; the Italian run sheet is written here | Sonnet | - |
-| 5 - freeze | not started | Sonnet | - |
+| 5 - freeze | not started; records "no new ADR" (and Q2's answer, and the ADR-0008 annotation if asked) in `SMP_SUBSTRATE_MILESTONE_STATE.md` (C9) | Sonnet | - |
 
 ## Questions for Francesco
 
 - **Q1** The milestone says every step needs "a board benchmark before it ships". R0534 ships an
-  OFF option, so the shipped bytes are identical by hash and the probe image is not a benchmark
-  image. Recommendation: accept the hash plus the probe sitting as the board evidence.
-- **Q2** (Manifest 6.3) Proceed without an ADR, with a `boot.S` fragment running C at EL2 under an
-  OFF option, leaving the real EL2 path to R0535's ADR? Recommendation: yes.
-- **Q3** Only if the dump matches no open-source build: may the session decode the firmware's
-  own bytes (ADR-0073 S5, closed binaries)? Recommendation: decide only if it happens.
+  OFF option, so the shipped bytes are identical by hash (plain and Kickstart bench configurations,
+  the ROM required; the other configurations by checks of `boot.S` and the generated build files)
+  and the probe image is not a benchmark image. The identity holds for the same image name
+  against HEAD; Gate 4 names the sitting that benchmarked a tree equal to HEAD's source.
+  Recommendation: accept the hash plus the probe sitting as the board evidence.
+- **Q2** (Manifest 6.3; the milestone's sentence at `SMP_SUBSTRATE_MILESTONE_STATE.md:84-86`) Four
+  points. (1) This is the project's first C at EL2, with its own SP and `.bss` clear, in a conditional
+  `boot.S` fragment under an OFF option, plus a new HAL file. (2) The milestone calls "a new boot
+  path" an ADR matter; the release's defence (OFF, diagnostic, ships in no image) is a reading of
+  that sentence, and the reading is yours. (3) If yes: the cheap honest record is a one-paragraph
+  annotation of ADR-0008 (diagnostic EL2 fragments under OFF options are permitted), as ADR-0057
+  D2.5 annotated it; the release does not ask for it unless you want it. (4) The fragment is deleted
+  or stays OFF when R0535's ADR lands. Recommendation: yes, proceed without a new ADR and annotate
+  ADR-0008 in one paragraph at the freeze, leaving the real EL2 path to R0535's ADR. If no, R0534
+  stops at Gate 1 and an ADR is drafted first.
+- **Q3** Only if the digests match no open-source build: may the session acquire, store (outside the
+  tree) and decode the firmware's own bytes (ADR-0073 S5, closed binaries)? Recommendation: decide
+  only if it happens.
+- **Q4** May the probe print, and the session keep outside the tree, the raw low-memory bytes
+  (`0x000`-`0x0D7`, `0x100`-`0x1FF`) - only if the digests match no open build? (The committed log
+  never holds them.) Recommendation: no for now; ask only if it arises.
 
 ## Register
 
-Settled at the sitting: R-SMP-GICREV, R-SMP-L2, R-SMP-PREFETCH; evidence for R-SMP-LOADADDR;
-core 0's half of R-SMP-STUB. New: R-PROBE-TRAP, R-PROBE-DISASM, R-PROBE-FWREV, R-PROBE-L2CTL
-(record section 11).
+Settled at the sitting: R-SMP-GICREV, R-SMP-L2, R-SMP-PREFETCH (the state); evidence for
+R-SMP-LOADADDR; core 0's half of R-SMP-STUB. New: R-PROBE-TRAP, R-PROBE-DISASM, R-PROBE-FWREV
+(trigger: any NO MATCH, any unexpected V4 or V13, or a changed `start4.elf` date),
+R-PROBE-L2CTL, and in revision 2 R-PROBE-TCPAC, R-PROBE-ABORT (both owned by R0535's Gate 0) and
+R-PROBE-FRAGMENT (owner R0535's Gate 2) (record section 11).

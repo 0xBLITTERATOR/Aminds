@@ -1,0 +1,30 @@
+# Arm Architecture Reference Manual for A-profile, DDI 0487 Issue M.d (S5), file DDI0487M_d_a-profile_architecture_reference_manual.pdf, sha256 80d589a4645feba6bdb9d77edfaf04d4394d5d5444a4c41f97cf4fdd20eee3d5 (title page: Issue M.d, document quality EAC), held OUTSIDE the repository (never committed). Extracted 2026-10-08 with pdfminer (python3 -I). SHORT verbatim excerpt only; the printed page number is the PDF page index + 1.
+# D20.4.4 Target Exception level for External abort and SError exceptions taken to AArch64 state (non-normative restatement of normative rules).
+
+[PDF page 8398] (printed page D20-8399)
+D20.4.4
+Target Exception level for External abort and SError exceptions taken to AArch64 state
+DFWSVH
+This section is included for completeness. It repeats the definitions from this Manual and so is non-normative.
+These definitions also apply to synchronous External abort exceptions and SError exceptions taken from AArch32 state to
+AArch64 state.
+INRZXZ
+The default target Exception level for synchronous External abort exceptions taken to AArch64 state is:
+•
+•
+•
+EL1, if taken from EL0 or EL1.
+EL2, if taken from EL2.
+EL3, if taken from EL3.
+The default target Exception level for SError exceptions taken to AArch64 state is EL1.
+However:
+•
+•
+If EL3 is implemented and SCR_EL3.EA is 0b1, then the target Exception level for all SError exceptions and
+synchronous External abort exceptions is EL3.
+Otherwise, if EL2 is implemented and enabled in the current Security state, then:
+— If HCR_EL2.AMO is 0b1 or HCR_EL2.TGE is 0b1, then the target Exception level for SError exceptions
+is EL2.
+— If HCR_EL2.TEA is 0b1 or HCR_EL2.TGE is 0b1, then the target Exception level for synchronous
+External abort exceptions taken from EL0 and EL1 is EL2.
+

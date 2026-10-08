@@ -1,0 +1,23 @@
+# Arm Architecture Reference Manual for A-profile, DDI 0487 Issue M.d (S5), file DDI0487M_d_a-profile_architecture_reference_manual.pdf, sha256 80d589a4645feba6bdb9d77edfaf04d4394d5d5444a4c41f97cf4fdd20eee3d5 (title page: Issue M.d, document quality EAC), held OUTSIDE the repository (never committed). Extracted 2026-10-08 with pdfminer (python3 -I). SHORT verbatim excerpt only; the printed page number is the PDF page index + 1.
+# D24.2.35 CPACR_EL1: the MRS access pseudocode, PSTATE.EL == EL2 branch (CPTR_EL3.TCPAC traps it to EL3). The page before it is cited for the accessor name only.
+
+[PDF page 8585] (printed page D24-8586)
+MRS <Xt>, CPACR_EL1
+
+[PDF page 8586] (printed page D24-8587)
+elsif PSTATE.EL == EL2 then
+if HaveEL(EL3) && CPTR_EL3().TCPAC == '1' then
+if EL3SDDUndef() then
+Undefined();
+else
+end;
+AArch64_SystemAccessTrap(EL3, 0x18);
+elsif ELIsInHost(EL2) then
+X{64}(t) = CPTR_EL2();
+else
+end;
+X{64}(t) = CPACR_EL1();
+elsif PSTATE.EL == EL3 then
+X{64}(t) = CPACR_EL1();
+end;
+

@@ -1,0 +1,19 @@
+# Arm Architecture Reference Manual for A-profile, DDI 0487 Issue M.d (S5), file DDI0487M_d_a-profile_architecture_reference_manual.pdf, sha256 80d589a4645feba6bdb9d77edfaf04d4394d5d5444a4c41f97cf4fdd20eee3d5 (title page: Issue M.d, document quality EAC), held OUTSIDE the repository (never committed). Extracted 2026-10-08 with pdfminer (python3 -I). SHORT verbatim excerpt only; the printed page number is the PDF page index + 1.
+# D24.2.61 HCR_EL2 and D24.2.175 SCTLR_EL2: the MRS access pseudocode, EL2 branch.
+
+[PDF page 8952] (printed page D24-8953)
+MRS <Xt>, HCR_EL2
+elsif PSTATE.EL == EL2 then
+X{64}(t) = HCR_EL2();
+elsif PSTATE.EL == EL3 then
+X{64}(t) = HCR_EL2();
+end;
+
+[PDF page 9750] (printed page D24-9751)
+MRS <Xt>, SCTLR_EL2
+elsif PSTATE.EL == EL2 then
+X{64}(t) = SCTLR_EL2();
+elsif PSTATE.EL == EL3 then
+X{64}(t) = SCTLR_EL2();
+end;
+

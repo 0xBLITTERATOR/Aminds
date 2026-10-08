@@ -1,0 +1,13 @@
+# Arm Architecture Reference Manual for A-profile, DDI 0487 Issue M.d (S5), file DDI0487M_d_a-profile_architecture_reference_manual.pdf, sha256 80d589a4645feba6bdb9d77edfaf04d4394d5d5444a4c41f97cf4fdd20eee3d5 (title page: Issue M.d, document quality EAC), held OUTSIDE the repository (never committed). Extracted 2026-10-08 with pdfminer (python3 -I). SHORT verbatim excerpt only; the printed page number is the PDF page index + 1.
+# D24.2.61 HCR_EL2.TIDCP, bit [20]: the architecture's trap for implementation-defined encodings names EL1 accesses.
+
+[PDF page 8941] (printed page D24-8942)
+TIDCP, bit [20]
+Trap IMPLEMENTATION DEFINED functionality. Traps EL1 accesses to the encodings reserved for IMPLEMENTATION
+DEFINED functionality to EL2, when EL2 is enabled in the current Security state as follows:
+
+[PDF page 8942] (printed page D24-8943)
+• In AArch64 state, EL1 access to the encodings in the following reserved encoding spaces are trapped:
+• IMPLEMENTATION DEFINED System registers, which are accessed using MRS and MSR with the
+S3_<op1>_<Cn>_<Cm>_<op2> register name, and are reported using EC syndrome 0x18.
+

@@ -1,0 +1,13 @@
+# Arm Cortex-A72 MPCore TRM r0p3, ARM 100095_0003_06_en (S1). Extracted 2026-10-08 (R0534 revision 2) with pdfminer (python3 -I) from the PDF of sha256 47f52c93...738f (re-fetched; hash equal to R0533's pin); verbatim, layout flattened by the extractor.
+# 4.3.66 CPUACTLR_EL1: accessibility by Exception level, and the write notes (printed page 4-195).
+
+[PDF page 194]
+The accessibility to the CPUACTLR_EL1 by Exception level is:
+EL0 EL1(NS) EL1(S) EL2 EL3(SCR.NS = 1) EL3(SCR.NS = 0)
+-
+RWat
+RWat
+RWau RW
+RW
+at Write access if ACTLR_EL3.CPUACTLR is 1 and ACTLR_EL2.CPUACTLR is 1, or ACTLR_EL3.CPUACTLR is 1 and SCR.NS is 0.
+au Write access if ACTLR_EL3.CPUACTLR is 1.

@@ -46,5 +46,13 @@ has "Enable group 0 and 1 IRQs from distributor"
 has "#define GIC_DISTB 0xff841000"
 has "#define GIC_CPUB 0xff842000"
 has ".org 0x100"
+has "#define SCR_NS BIT(0)"
+has "(SCR_RW | SCR_HCE | SCR_SMD | SCR_RES1_5 | SCR_RES1_4 | SCR_NS)"
+has "#define SPSR_EL3_MODE_EL2H 9"
+# the SCR_EL3.EA bit (bit 3) is not named, hence not set, in SCR_VAL (revision 2: external aborts stay at EL2, DDI 0487 D20.4.4)
+hasnot() {
+    if tr '\n\t' '  ' < "$S" | tr -s ' ' | LC_ALL=C /bin/grep -a -q -F -- "$1"; then echo "  [FAIL] present, expected absent: \"$1\""; FAIL=1; else echo "  [PASS] absent: \"$1\""; fi
+}
+hasnot "SCR_EA"
 if [ "$FAIL" -eq 0 ]; then echo "STUB PIN AND FRAGMENTS VERIFIED"; else echo "SOME FRAGMENTS ABSENT"; fi
 exit $FAIL

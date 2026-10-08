@@ -1,0 +1,12 @@
+# Arm Architecture Reference Manual for A-profile, DDI 0487 Issue M.d (S5), file DDI0487M_d_a-profile_architecture_reference_manual.pdf, sha256 80d589a4645feba6bdb9d77edfaf04d4394d5d5444a4c41f97cf4fdd20eee3d5 (title page: Issue M.d, document quality EAC), held OUTSIDE the repository (never committed). Extracted 2026-10-08 with pdfminer (python3 -I). SHORT verbatim excerpt only; the printed page number is the PDF page index + 1.
+# D24.10.1 CNTFRQ_EL0: the MRS pseudocode for PSTATE.EL == EL1, EL2, EL3.
+
+[PDF page 11209] (printed page D24-11210)
+elsif PSTATE.EL == EL1 then
+X{64}(t) = CNTFRQ_EL0();
+elsif PSTATE.EL == EL2 then
+X{64}(t) = CNTFRQ_EL0();
+elsif PSTATE.EL == EL3 then
+X{64}(t) = CNTFRQ_EL0();
+end;
+

@@ -1,0 +1,21 @@
+# Arm Architecture Reference Manual for A-profile, DDI 0487 Issue M.d (S5), file DDI0487M_d_a-profile_architecture_reference_manual.pdf, sha256 80d589a4645feba6bdb9d77edfaf04d4394d5d5444a4c41f97cf4fdd20eee3d5 (title page: Issue M.d, document quality EAC), held OUTSIDE the repository (never committed). Extracted 2026-10-08 with pdfminer (python3 -I). SHORT verbatim excerpt only; the printed page number is the PDF page index + 1.
+# D24.2.38 CPTR_EL3, TCPAC bit [31].
+
+[PDF page 8610] (printed page D24-8611)
+TCPAC, bit [31]
+Traps all of the following to EL3, from both Execution states and any Security state.
+• EL2 accesses to CPTR_EL2, reported using EC syndrome value 0x18, or HCPTR, reported using EC syndrome
+value 0x03.
+• EL2 and EL1 accesses to CPACR_EL1 reported using EC syndrome value 0x18, or CPACR reported using EC
+syndrome value 0x03.
+When CPTR_EL3.TCPAC is:
+TCPAC
+Meaning
+0b0
+0b1
+This control does not cause any instructions to be trapped.
+EL2 accesses to the CPTR_EL2 or HCPTR, and EL2 and EL1 accesses to the CPACR_EL1 or CPACR, are
+trapped to EL3, unless they are trapped by CPTR_EL2.TCPAC.
+The reset behavior of this field is:
+• On a Warm reset, this field resets to an architecturally UNKNOWN value.
+
