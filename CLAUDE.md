@@ -49,13 +49,20 @@ Before any release work on this repository:
    Francesco on 2026-10-02**; their files are closed history, their open
    rows carried into the Skeleton's register.)* **Manifest v2.0 carries
    Erratum E1 (2026-10-02, §17.3)**, ratified the same day.
-   `FROZEN_REFERENCE_MILESTONE_STATE.md` (opened 2026-09-29) **stays open
-   beside it on three items that are Francesco's** — R0510's presentation
-   decision, R0472's joystick sitting, R-WB1 — and his acceptance that the
-   set runs; its three steps are complete and the Reference is named
-   (`8aa205e5`, tag `frozen-reference`, tree `reference/`; **corrected once, by R0530 on
-   2026-10-06** — ADR-0023 A1, base plus `reference/corrections/`, tag `frozen-reference-r0530`); its register is
-   the Reference's residual register. `PLATFORM_INPUT_MILESTONE_STATE.md` (closed 2026-09-29 into
+   `FROZEN_REFERENCE_MILESTONE_STATE.md` (opened 2026-09-29) is **closed
+   history** (closed by Francesco 2026-10-02, its own line 3); its open rows
+   were carried into the Skeleton's register and from there into the active
+   one. *(R0532's closure audit, 2026-10-08: this bullet said the file "stays
+   open beside it on three items" — R0510, R0472, R-WB1 — contradicting the
+   sentence above and the file itself. R0472 froze 2026-10-03; R-WB1's hang
+   was closed by R0530 on the host and on the board; R0510 stays parked for
+   Components on Cores. Fixed, not worked around.)* The Reference is named
+   (`8aa205e5`, tag `frozen-reference`, tree `reference/`) and **corrected
+   twice** by the ratified base-plus-patch procedure (ADR-0023 A1,
+   `reference/corrections/`): **R0530** on 2026-10-06 (tag
+   `frozen-reference-r0530`) and **R0531** on 2026-10-08 (ADR-0061 A2, tag
+   `frozen-reference-r0531`). Its residual register is
+   `PLATFORM_INPUT_MILESTONE_STATE.md`'s. `PLATFORM_INPUT_MILESTONE_STATE.md` (closed 2026-09-29 into
    this milestone; **its register is now the Reference's residual
    register**, re-homed in place by R0502 — owners and triggers stand),
    `PLATFORM_OUTPUT_MILESTONE_STATE.md` (closed 2026-09-13),
