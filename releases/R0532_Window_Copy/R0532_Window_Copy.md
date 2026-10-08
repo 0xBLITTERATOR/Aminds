@@ -54,8 +54,8 @@ readings, so they are decided here and shown to Francesco with the amendment.
 |---|---|---|
 | 0 Research | Sonnet | done 2026-10-07 |
 | 1 Specification, Amendment A1 | Sonnet | **DONE 2026-10-07** (`docs/adr_0072_a1.md` Proposed, `specs/window_copy.md`, `docs/check_citations.py`, `docs/gate1_measurements.txt`); A1 awaits Francesco's ratification; **revision 2 2026-10-07** after Gate 2 attempt 1 (tiered `memcpy`) |
-| 2 Review | Sonnet, blind | attempt 1 PASS WITH CONDITIONS (C1–C6), applied as revision 2 (tiered memcpy); ready for Francesco's ratification |
-| 3 Implementation + tests | Sonnet | owed |
+| 2 Review | Sonnet, blind | attempt 1 PASS WITH CONDITIONS (C1–C6), applied as revision 2 (tiered memcpy); **A1 RATIFIED by Francesco 2026-10-08** ("ratifico A1 ad ADR-0072"); text in `docs/adr/0072-presentation-detached.md`, history in `docs/adr_history.md` |
+| 3 Implementation + tests | Sonnet | **running** (opened 2026-10-08; `src`/`include`/`tools`/`tests` edits wait for R0531's Gate 4) |
 | 4 Host evidence + board sitting | Sonnet / Francesco | owed |
 | 5 Freeze | Sonnet | owed |
 
