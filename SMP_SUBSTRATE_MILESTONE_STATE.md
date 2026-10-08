@@ -118,6 +118,7 @@ beyond what ADR-0073's Register names (pins, the stub in effect, its licence).
 
 | release | scope | state |
 |---|---|---|
+| **R0533** | SMP Substrate's Gate 0: sources pinned (A72 TRM 100095_0003_06 r0p3 — silicon r0p3 by `midr=0x410FD083`; GIC-400 DDI 0471B; GICv2 IHI 0048B.b; firmware stub `raspberrypi/tools` `439b6198`, `armstub8.S` sha256 `a8b323ec…`), the milestone's questions answered and graded, include audit, release sequence R0534–R0539 | **Gate 0 DONE 2026-10-08** (Opus, recorded rule-14 deviation; `releases/R0533_SMP_Substrate_Gate0/`); **Q1–Q7 and hand-offs H1 (DDI 0487, Arm returned 403) and H2 (the card's boot partition) to Francesco** |
 
 *(Empty: R0533, SMP Substrate's Gate 0, is next.)*
 

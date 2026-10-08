@@ -1,0 +1,30 @@
+# Arm Generic Interrupt Controller Architecture Specification, GIC architecture version 2.0, ARM IHI 0048B.b (ID072613) (S2b). PDF sha256 ab1874e3...0ce1, fetched 2026-10-08 from documentation-service.arm.com; extracted with pdfminer.
+# 4.4.2 Interrupt Priority Mask Register, GICC_PMR.
+
+[PDF page 131]
+4.4.2
+Interrupt Priority Mask Register, GICC_PMR
+The GICC_PMR characteristics are:
+4 Programmers’ Model 
+4.4 CPU interface register descriptions
+Purpose 
+Provides an interrupt priority filter. Only interrupts with higher priority than the value in this 
+register are signaled to the processor.
+Note
+Higher priority corresponds to a lower Priority field value.
+Usage constraints 
+If the GIC implements the Security Extensions then:
+•
+•
+a Non-secure access to this register can only read or write a value that corresponds to 
+the lower half of the priority range, see Interrupt grouping and interrupt 
+prioritization on page 3-53.
+if a Secure write has programmed the GICC_PMR with a value that corresponds to a 
+value in the upper half of the priority range then:
+— any Non-secure read of the GICC_PMR returns 0x00, regardless of the value 
+held in the register
+— any Non-secure write to the GICC_PMR is ignored.
+For more information see Non-secure access to register fields for Group 0 interrupt 
+priorities on page 4-81.
+When determining interrupt preemption, the priority value can be split into two parts, using 
+the Binary Point register, GICC_BPR.

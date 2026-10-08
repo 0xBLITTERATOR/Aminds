@@ -1,0 +1,33 @@
+# Arm CoreLink GIC-400 Generic Interrupt Controller TRM, revision r0p1, ARM DDI 0471B (ID081812) (S2a). PDF sha256 15463e9a...3c52, fetched 2026-10-08 from documentation-service.arm.com; extracted with pdfminer.
+# 1.1 About the GIC-400: security extensions and interrupt types.
+
+[PDF page 11]
+The GIC-400 implements:
+•
+The GIC Security Extensions, that support:
+— Using Group 0 interrupts as Secure interrupts, and Group 1 interrupts as Non-secure 
+interrupts.
+— Optionally, using the FIQ interrupt request to signal Secure interrupts to a connected 
+processor. The GIC-400 always signals Group 1 interrupts using the IRQ interrupt 
+request.
+•
+The GIC Virtualization Extensions, that provide hardware support for managing 
+virtualized interrupts.
+For more information about the GIC Security Extensions and GIC Virtualization Extensions, 
+see the ARM Generic Interrupt Controller Architecture Specification.
+You can use the GIC-400 in a multiprocessor system with up to eight processors. The GIC-400 
+supports systems in which not every processor implements the ARM Security Extensions or the 
+ARM Virtualization Extensions. In such cases, each processor uses only the features it is aware 
+of. For information, see the ARM Generic Interrupt Controller Architecture Specification.
+The GIC-400 implements the interrupt types:
+•
+•
+16 Software Generated Interrupts (SGIs).
+6 external Private Peripheral Interrupts (PPIs) for each processor.
+Note
+Some PPIs have specific purposes, see Interrupt inputs to the GIC-400 on page 2-8.
+•
+•
+1 internal PPI for each processor.
+A configurable number of Shared Peripheral Interrupt (SPIs), see Configurable options 
+on page 1-6.

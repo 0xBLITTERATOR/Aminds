@@ -1,0 +1,41 @@
+# Arm Generic Interrupt Controller Architecture Specification, GIC architecture version 2.0, ARM IHI 0048B.b (ID072613) (S2b). PDF sha256 ab1874e3...0ce1, fetched 2026-10-08 from documentation-service.arm.com; extracted with pdfminer.
+# 4.4.1 CPU Interface Control Register, GICC_CTLR (purpose; banking with the Security Extensions).
+
+[PDF page 125]
+4.4.1
+CPU Interface Control Register, GICC_CTLR
+The GICC_CTLR characteristics are:
+4 Programmers’ Model 
+4.4 CPU interface register descriptions
+Purpose 
+Enables the signaling of interrupts by the CPU interface to the connected processor, and 
+provides additional top-level control of the CPU interface. In a GICv2 implementation, this 
+includes control of the end of interrupt (EOI) behavior.
+Note
+In a GICv2 implementation that includes the GIC Security Extensions, independent EOI 
+controls are provided for:
+•
+•
+Accesses from Secure state. This control applies to the handling of both Group 0 and 
+Group 1 interrupts.
+Accesses from Non-secure state. This control only applies to the handling of Group 1 
+interrupts.
+The EOI controls affect the behavior of accesses to GICC_EOIR and GICC_DIR. See the 
+register descriptions for more information.
+Usage constraints 
+If the GIC implements the Security Extensions with support for configuration lockdown, the 
+system can prevent write access to certain register fields in the Secure GICC_CTLR, see 
+Configuration lockdown on page 4-82.
+Configurations 
+If the implementation supports interrupt grouping, this register provides independent 
+control of Group 0 and Group 1 interrupts.
+If the GIC implements the Security Extensions:
+•
+•
+this register is banked to provide Secure and Non-secure copies, see Register banking 
+on page 4-77
+ the register bit assignments are different in the Secure and Non-secure copies of the 
+register, and:
+— the Secure copy of the register can control both Group 0 and Group 1 
+interrupts
+— the Non-secure copy of the register can control only Group 1 interrupts.

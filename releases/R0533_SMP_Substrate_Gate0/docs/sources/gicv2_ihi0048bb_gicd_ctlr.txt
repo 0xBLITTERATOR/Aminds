@@ -1,0 +1,48 @@
+# Arm Generic Interrupt Controller Architecture Specification, GIC architecture version 2.0, ARM IHI 0048B.b (ID072613) (S2b). PDF sha256 ab1874e3...0ce1, fetched 2026-10-08 from documentation-service.arm.com; extracted with pdfminer.
+# 4.3.1 Distributor Control Register, GICD_CTLR (purpose; the Non-secure copy's bit 0).
+
+[PDF page 85]
+4.3.1
+Distributor Control Register, GICD_CTLR
+The GICD_CTLR characteristics are:
+4 Programmers’ Model 
+4.3 Distributor register descriptions
+Purpose 
+Enables the forwarding of pending interrupts from the Distributor to the CPU interfaces.
+Usage constraints 
+If the GIC implements the Security Extensions with configuration lockdown, the system can 
+lock down the Secure GICD_CTLR, see Configuration lockdown on page 4-82.
+Configurations 
+This register is available in all configurations of the GIC. If the GIC implements the 
+Security Extensions, this register is banked, see Register banking on page 4-77.
+Attributes 
+See the register summary in Table 4-1 on page 4-75.
+Figure 4-1 and Table 4-4 show the GICD_CTLR bit assignments for:
+•
+•
+a GICv1 implementation that does not include the GIC Security Extensions
+the Non-secure copy of the register in an implementation that includes the GIC Security Extensions.
+31
+Reserved
+1 0
+Enablea
+a  Bit name is IMPLEMENTATION DEFINED in an implementation that includes the Security Extensions
+Figure 4-1 GICD_CTLR bit assignments, GICv1 without Security Extensions or Non-secure
+Table 4-4 GICD_CTLR bit assignments, GICv1 without Security Extensions or Non-secure
+Bits
+Name
+Function
+[31:1]
+-
+Reserved.
+[0]
+Enablea
+Global enable for forwarding pending interrupts from the Distributor to the CPU interfaces. In the 
+Non-secure copy of this register in an implementation that includes the Security Extensions, this bit controls 
+only the forwarding of Group 1 interrupts:
+0 
+1 
+See Enabling and disabling the Distributor and CPU interfaces on page 4-77 for more information about 
+this bit.
+interrupts not forwarded.
+interrupts forwarded, subject to the priority rules.

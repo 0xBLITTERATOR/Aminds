@@ -1,0 +1,36 @@
+# Arm Cortex-A72 MPCore TRM r0p3, ARM 100095_0003_06_en (S1). Extracted 2026-10-08 with pdfminer from the PDF of sha256 47f52c93...738f; verbatim, layout flattened by the extractor.
+# 2.4.3 Individual core powerdown: the power-down and power-up sequences.
+
+[PDF page 53]
+To power down the core power domain, apply the following sequence:
+1. Clear the appropriate System Control Register C bit, data or unified cache enable, to prevent
+additional data cache allocation.
+2. Disable L2 prefetches by writing a one to bit [38] and zeros to bits [36:35] of the CPU Extended
+Control Register.
+3. Disable the Load-store hardware prefetcher by writing a one to bit [56] of the CPU Auxiliary Control
+Register.
+4. Execute an ISB instruction to ensure the CPU Extended Control Register and CPU Auxiliary Control
+Register writes are complete.
+5. Execute a DSB instruction to ensure completion of any prior prefetch requests.
+6. Clean and invalidate all data from the L1 data cache. The L2 duplicate Snoop Tag RAM for this core
+is now empty. This prevents any new data cache snoops or data cache maintenance operations from
+other processors in the processor being issued to this core.
+7. Clear the CPUECTLR.SMPEN bit. Clearing the SMPEN bit enables the core to be taken out of
+coherency by preventing the core from receiving instruction cache, TLB, or BTB maintenance
+operations broadcast by other processors in the multiprocessor.
+8. Ensure that the system does not send interrupts to the core that is being powered down.
+9. Set the DBGOSDLR.DLK, Double lock control bit, that forces the debug interfaces to be quiescent.
+10. Execute an ISB instruction to ensure that all of the System register changes from the previous steps
+have been committed.
+11. Execute a DSB instruction to ensure that all instruction cache, TLB, and branch predictor maintenance
+operations issued by any core in the processor before the SMPEN bit was cleared have completed.
+12. Execute a WFI instruction and wait until the STANDBYWFI output asserts to indicate that the core is
+idle and in the WFI low-power state.
+13. Activate the core output clamps.
+14. Remove power from the core power domain.
+To power up the core power domain, apply the following sequence:
+1. Assert nCPUPORESET.
+2. Apply power to the core power domain while keeping nCPUPORESET asserted. When power is
+restored, continue to hold nCPUPORESET for 16 CLK cycles to allow the reset to propagate.
+3. Release the core output clamps.
+4. Deassert nCPUPORESET.

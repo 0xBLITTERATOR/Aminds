@@ -1,0 +1,117 @@
+# Arm Cortex-A72 MPCore TRM r0p3, ARM 100095_0003_06_en (S1). Extracted 2026-10-08 with pdfminer from the PDF of sha256 47f52c93...738f; verbatim, layout flattened by the extractor.
+# 4.3.67 CPU Extended Control Register, EL1: accessibility (with notes ax, ay), the prefetch fields of Table 4-79 (the extractor separates values from their meanings) and bit [6] SMPEN.
+
+[PDF page 206]
+4.3.67 
+CPU Extended Control Register, EL1
+The CPUECTLR_EL1 characteristics are:
+Purpose
+Provides additional IMPLEMENTATION DEFINED configuration and control options for the processor.
+Usage constraints
+The accessibility to the CPUECTLR_EL1 by Exception level is:
+EL0 EL1(NS) EL1(S) EL2 EL3(SCR.NS = 1) EL3(SCR.NS = 0)
+-
+RWax
+RWax
+RWay RW
+RW
+The CPUECTLR_EL1 can be written dynamically.
+Configurations
+The CPUECTLR_EL1 is:
+• Common to the Secure and Non-secure states.
+• A 64-bit read/write register.
+• Architecturally mapped to the AArch32 CPUECTLR register.
+Attributes
+See the register summary in Table 4-15  AArch64 implementation defined registers
+on page 4-86.
+The following figure shows the CPUECTLR_EL1 bit assignments.
+ax Write access if ACTLR_EL3.CPUECTLR is 1 and ACTLR_EL2.CPUECTLR is 1, or ACTLR_EL3.CPUECTLR is 1 and SCR.NS is 0.
+ay Write access if ACTLR_EL3.CPUECTLR is 1.
+
+[PDF page 207]
+Table 4-79  CPUECTLR_EL1 bit assignments
+Bits
+Name
+Function
+[63:39]
+-
+Reserved, RES0.
+[38]
+Disable table
+walk descriptor
+access prefetch
+Disables table walk descriptor access prefetch. The possible values are:
+0
+1
+Enables table walk descriptor access prefetch. This is the reset value.
+Disables table walk descriptor access prefetch.
+[37]
+-
+Reserved, RES0.
+[36:35] L2 instruction
+fetch prefetch
+distance
+Indicates the L2 instruction fetch prefetch distance. It is the number of requests by which the prefetcher is
+ahead of the demand request stream. It also specifies the maximum number of prefetch requests generated
+on a demand miss. The possible values are:
+0b00
+0b01
+0b10
+0b11
+0 requests, disables instruction prefetch.
+1 request.
+2 requests.
+3 requests. This is the reset value.
+[34]
+-
+Reserved, RES0.
+[33:32] L2 load data
+prefetch distance
+Indicates the L2 load data prefetch distance. It is the number of requests by which the prefetch request to
+the L2, on a load stream, is ahead of the demand request stream. The possible values are:
+0b00
+0b01
+0b10
+0b11
+16 requests.
+18 requests.
+20 requests.
+[31:7]
+-
+Reserved, RES0.
+22 requests. This is the reset value.
+
+[PDF page 208]
+Table 4-79  CPUECTLR_EL1 bit assignments (continued)
+Bits
+Name
+Function
+[6]
+SMPEN
+Enables the processor to receive instruction cache and TLB maintenance operations broadcast from other
+processors in the cluster.
+You must set this bit before enabling the caches and MMU, or performing any cache and TLB
+maintenance operations.
+You must clear this bit during a processor power down sequence. See 2.4 Power management
+on page 2-42.
+The possible values are:
+0
+1
+Disables receiving of instruction cache and TLB maintenance operations. This is the reset value.
+Enables receiving of instruction cache and TLB maintenance operations.
+ Note 
+• Any processor instruction cache and TLB maintenance operations can execute the request, regardless
+•
+•
+of the value of the SMPEN bit.
+This bit has no impact on data cache maintenance operations.
+In the Cortex-A72 processor, the L1 data cache and L2 cache are always coherent, for shared or non-
+shared data, regardless of the value of the SMPEN bit.
+
+[PDF page 208]
+To access the CPUECTLR_EL1 in AArch64 state, read or write the register with:
+MRS <Xt>, S3_1_c15_c2_1; Read EL1 CPU Extended Control Register
+MSR S3_1_c15_c2_1, <Xt>; Write EL1 CPU Extended Control Register
+To access the CPUECTLR in AArch32 state, read or write the CP15 register with:
+MRRC p15, 1, <Rt>, <Rt2>, c15; Read CPU Extended Control Register
+MCRR p15, 1, <Rt>, <Rt2>, c15; Write CPU Extended Control Register

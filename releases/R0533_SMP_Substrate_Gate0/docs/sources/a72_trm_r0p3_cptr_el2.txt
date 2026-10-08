@@ -1,0 +1,85 @@
+# Arm Cortex-A72 MPCore TRM r0p3, ARM 100095_0003_06_en (S1). Extracted 2026-10-08 with pdfminer from the PDF of sha256 47f52c93...738f; verbatim, layout flattened by the extractor.
+# 4.3.35 Architectural Feature Trap Register, EL2 (CPTR_EL2).
+
+[PDF page 137]
+4.3.35 
+Architectural Feature Trap Register, EL2
+The CPTR_EL2 characteristics are:
+Purpose
+Controls trapping to EL2 for accesses to the CPACR, Trace functionality and registers
+associated with floating-point and Advanced SIMD execution. Controls EL2 access to this
+functionality.
+
+[PDF page 138]
+Usage constraints
+The accessibility of the CPTR_EL2 by Exception level is:
+EL0 EL1(NS) EL1(S) EL2 EL3(SCR.NS = 1) EL3(SCR.NS = 0)
+-
+-
+-
+RW RW
+RW
+Configurations
+The CPTR_EL2 is:
+• A 32-bit register in AArch64 state.
+• Architecturally mapped to the AArch32 HCPTR register.
+Attributes
+See the register summary in Table 4-13  AArch64 virtualization registers on page 4-83.
+The following figure shows the CPTR_EL2 bit assignments.
+31
+30
+21
+20 19
+14
+13 12
+11
+10 9
+0
+RES0
+RES0
+RES1
+RES1
+TCPAC
+TTA
+RES0
+TFP
+The following table shows the CPTR_EL2 bit assignments.
+Figure 4-32  CPTR_EL2 bit assignments
+Table 4-48  CPTR_EL2 bit assignments
+Bits
+Name Function
+[63:32]
+-
+Reserved, RES0.
+[31]
+TCPAC Traps direct access to CPACR from EL1 to EL2. The possible values are:
+0
+1
+Access to CPACR is not trapped. This is the reset value.
+Access to CPACR is trapped.
+[30:21]
+-
+Reserved, RES0.
+[20]
+TTA
+This bit is RES0. The processor does not support System register access to trace functionality.
+[19:14]
+[13:12]
+[11]
+[10]
+-
+-
+-
+Reserved, RES0.
+Reserved, RES1.
+Reserved, RES0.
+TFP
+Traps instructions that access registers associated with floating-point and SIMD execution from a lower Exception
+level to EL2, unless trapped to EL1. The possible values are:
+0
+1
+Instructions are not trapped. This is the reset value.
+Instructions are trapped.
+[9:0]
+-
+Reserved, RES1.

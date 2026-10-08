@@ -1,0 +1,39 @@
+# Arm Cortex-A72 MPCore TRM r0p3, ARM 100095_0003_06_en (S1). Extracted 2026-10-08 with pdfminer from the PDF of sha256 47f52c93...738f; verbatim, layout flattened by the extractor.
+# 2.4.1 Core Wait for Event; Event communication using WFE and SEV instructions.
+
+[PDF page 43]
+Core Wait for Event
+Wait for Event (WFE) is a feature of the ARMv8-A architecture that uses a locking mechanism based on
+events to put the core in a low-power state by disabling the clocks in the core while keeping the core
+powered up. This reduces the power drawn to the static leakage current, when the core is in WFE low-
+power state.
+A core enters into WFE low-power state by executing the WFE instruction. When executing the WFE
+instruction, the core waits for all instructions in the core to complete before entering the idle or low-
+power state. The WFE instruction ensures that all explicit memory accesses occurred before the WFE
+instruction in program order, have completed.
+While the core is in WFE low-power state, the clocks in the core are temporarily enabled without causing
+the core to exit WFE low-power state, when any of the following events are detected:
+• An L2 snoop request that must be serviced by the core L1 data cache.
+• A cache, TLB, or BTB maintenance operation that must be serviced by the core L1 instruction cache,
+data cache, instruction TLB, data TLB, or BTB.
+• An APB access to the debug or trace registers residing in the core power domain.
+It detects a reset.
+The cores exits from WFE low-power state when:
+•
+• The EVENTI input signal asserts.
+• The CLREXMONREQ input signal asserts.
+• A WFE wake-up event occurs. See the ARM® Architecture Reference Manual ARMv8, for ARMv8-A
+architecture profile for information about the various WFE wake-up events.
+On entry into WFE low-power state, STANDBYWFE for that core is asserted. STANDBYWFE
+continues to assert even if the clocks in the core are temporarily enabled because of an L2 snoop request,
+cache, TLB, and BTB maintenance operation or an APB access.
+Event communication using WFE and SEV instructions
+The EVENTI signal enables an external agent to participate in the WFE and SEV event communication.
+When this signal is asserted, it sends an event message to all the cores in the processor. This is similar to
+executing an SEV instruction on one core in the processor. This enables the external agent to signal to the
+core that it has released a semaphore and that the core can leave the WFE low-power state. The EVENTI
+input signal must remain HIGH for at least one CLK cycle to be visible by the cores.
+The external agent can determine that at least one of the cores in the processor has executed an SEV
+instruction by checking the EVENTO signal. When any of the cores in the processor executes an SEV
+instruction, an event is signaled to all the cores in the processor, and the EVENTO signal is asserted.
+This signal is asserted HIGH for three CLK cycles when any of the cores executes an SEV instruction.

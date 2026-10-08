@@ -1,0 +1,87 @@
+# Arm Cortex-A72 MPCore TRM r0p3, ARM 100095_0003_06_en (S1). Extracted 2026-10-08 with pdfminer from the PDF of sha256 47f52c93...738f; verbatim, layout flattened by the extractor.
+# 4.3.33 Auxiliary Control Register, EL2 (ACTLR_EL2).
+
+[PDF page 130]
+4.3.33 
+Auxiliary Control Register, EL2
+The ACTLR_EL2 characteristics are:
+Purpose
+Controls access to IMPLEMENTATION DEFINED registers in Non-secure EL1.
+Usage constraints
+The accessibility to ACTLR_EL2 in AArch64 state by Exception level is:
+EL0 EL1(NS) EL1(S) EL2 EL3(SCR.NS = 1) EL3(SCR.NS = 0)
+-
+-
+-
+RW RW
+RW
+The accessibility to the HACTLR in AArch32 state by Exception level is:
+EL0 EL1(NS) EL1(S) EL2 EL3(SCR.NS = 1) EL3(SCR.NS = 0)
+-
+-
+-
+RW RW
+-
+Configurations
+The ACTLR_EL2 is:
+• A Banked EL2 register.
+• Architecturally mapped to the AArch32 HACTLR register.
+Attributes
+See the register summary in Table 4-4  AArch64 other System registers on page 4-79.
+The following figure shows the ACTLR_EL2 bit assignments.
+31
+1234567
+0
+Reserved
+L2ACTLR access control
+L2ECTLR access control
+L2CTLR access control
+Reserved
+CPUECTLR access control
+CPUACTLR access control
+The following table shows the ACTLR_EL2 bit assignments.
+Figure 4-30  ACTLR_EL2 bit assignments
+
+[PDF page 131]
+Table 4-46  ACTLR_EL2 bit assignments
+Bits Name
+[31:7]
+-
+Function
+Reserved, RES0.
+[6]
+L2ACTLR access control
+L2ACTLR access control. The possible values are:
+0
+1
+The register is not accessible from Non-secure EL1.
+The register is accessible from Non-secure EL1.
+[5]
+L2ECTLR access control
+L2ECTLR access control. The possible values are:
+0
+1
+The register is not accessible from Non-secure EL1.
+The register is accessible from Non-secure EL1.
+[4]
+L2CTLR access control
+L2CTLR access control. The possible values are:
+0
+1
+The register is not accessible from Non-secure EL1.
+The register is accessible from Non-secure EL1.
+[3:2]
+-
+Reserved, RES0.
+[1]
+CPUECTLR access control CPUECTLR access control. The possible values are:
+0
+1
+The register is not accessible from Non-secure EL1.
+The register is accessible from Non-secure EL1.
+[0]
+CPUACTLR access control CPUACTLR access control. The possible values are:
+0
+1
+The register is not accessible from Non-secure EL1.
+The register is accessible from Non-secure EL1.

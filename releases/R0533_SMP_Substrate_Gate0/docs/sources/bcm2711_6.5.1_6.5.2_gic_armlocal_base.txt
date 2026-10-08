@@ -1,0 +1,14 @@
+# BCM2711 ARM Peripherals (Raspberry Pi Ltd, release 4, 18 Jan 2022, build-version githash cfcff44-clean), PDF sha256 d6e16ea0...dc78 (the same file R0440 pinned). Extracted 2026-10-08 with pdfminer; 'PDF page' is the file's page index, the printed folio is one less.
+# 6.5.1 GIC-400 and 6.5.2 ARM_LOCAL base addresses.
+
+[PDF page 93]
+6.5.1. GIC-400
+The base address of the GIC-400 is 0x4c0040000. Note that, unlike other peripheral addresses in this document, this is an
+ARM-only  address  and  not  a  legacy  master  address.  If  Low  Peripheral  mode  is  enabled  this  base  address  becomes
+0xff840000.
+The  GIC-400  is  configured  with  "NUM_CPUS=4"  and  "NUM_SPIS=192".  For  full  register  details,  please  refer  to  the  ARM
+GIC-400 documentation on the ARM Developer website.
+6.5.2. ARM_LOCAL
+The ARM_LOCAL register base address is 0x4c0000000. Note that, unlike other peripheral addresses in this document, this
+is an ARM-only address and not a legacy master address. If Low Peripheral mode is enabled this base address becomes
+0xff800000.

@@ -1,0 +1,10 @@
+# BCM2711 ARM Peripherals (Raspberry Pi Ltd, release 4, 18 Jan 2022, build-version githash cfcff44-clean), PDF sha256 d6e16ea0...dc78 (the same file R0440 pinned). Extracted 2026-10-08 with pdfminer; 'PDF page' is the file's page index, the printed folio is one less.
+# 6.4 Legacy interrupt controller: the ARM Mailbox IRQ allocation paragraph.
+
+[PDF page 91]
+The sixteen ARM Mailbox interrupts are allocated so that four go to each core - ARM Mailbox IRQs 0 to 3 are routed to the
+four Mailbox IRQs on ARM core 0, and ARM Mailbox IRQs 12 to 15 are routed to the four Mailbox IRQs on ARM core 3, i.e.
+ARM Mailbox IRQ 13 appears to ARM Core 3 as Mailbox IRQ 1. Like the ARM Core interrupts, the ARM Mailbox IRQs can
+only be routed to the FIQ or IRQ of the core for which they are intended, for example the Mailbox 4 and 5 IRQs could be
+routed to FIQ1 and the Mailbox 10 IRQ could be routed to IRQ2. The masking of the ARM Mailbox IRQs is controlled by the
+four MAILBOX_CNTRL registers (one for each core).

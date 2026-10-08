@@ -1,0 +1,62 @@
+# Arm Cortex-A72 MPCore TRM r0p3, ARM 100095_0003_06_en (S1). Extracted 2026-10-08 with pdfminer from the PDF of sha256 47f52c93...738f; verbatim, layout flattened by the extractor.
+# 4.3.1 MIDR_EL1 bit assignments (Table 4-16) and 4.3.2 MPIDR_EL1 [1:0] CPU ID (Table 4-17).
+
+[PDF page 90]
+Table 4-16  MIDR_EL1 bit assignments
+Bits
+Name
+Function
+[31:24]
+Implementer
+Indicates the implementer code. This value is:
+0x41
+ARM Limited.
+[23:20] Variant
+Indicates the variant number of the processor. This is the major revision number n in the rn part of the
+rnpn description of the product revision status. This value is:
+0
+Major revision number.
+[19:16] Architecture
+Indicates the architecture code. This value is:
+0xF
+Defined by CPUID scheme.
+[15:4]
+Primary part number
+Indicates the primary part number. This value is:
+0xD08
+Cortex-A72 processor.
+[3:0]
+Revision
+Indicates the minor revision number of the processor. This is the minor revision number n in the pn
+part of the rnpn description of the product revision status. This value is:
+3
+Minor revision number.
+To access the MIDR_EL1 in AArch64 state, read the register with:
+MRS <Xt>, MIDR_EL1; Read Main ID Register
+To access the MIDR in AArch32 state, read the CP15 register with:
+MRC p15, 0, <Rt>, c0, c0, 0; Read Main ID Register
+The MIDR can be accessed through the memory-mapped interface and the external debug interface,
+offset 0xD00.
+
+[PDF page 92]
+Bits
+[7:2]
+[1:0]
+Name
+-
+CPU ID
+4 System Control
+4.3 AArch64 register descriptions
+Table 4-17  MPIDR_EL1 bit assignments (continued)
+Function
+Reserved, RES0.
+Indicates the core number in the Cortex-A72 processor. The possible values
+are:
+0x0
+0x0, 0x1
+0x0, 0x1, 0x2
+0x0, 0x1, 0x2, 0x3
+A cluster with one processor only.
+A cluster with two processors.
+A cluster with three processors.
+A cluster with four processors.

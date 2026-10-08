@@ -1,0 +1,93 @@
+# Arm Cortex-A72 MPCore TRM r0p3, ARM 100095_0003_06_en (S1). Extracted 2026-10-08 with pdfminer from the PDF of sha256 47f52c93...738f; verbatim, layout flattened by the extractor.
+# Register summary rows giving reset values: Table 4-1 (MIDR_EL1), Table 4-12 (CPTR_EL3), Table 4-13 (CPTR_EL2), Table 4-15 (ACTLR_EL2/EL3, CPUECTLR_EL1).
+
+[PDF page 75]
+Table 4-1  AArch64 identification registers
+Reset
+Width
+Description
+Name
+MIDR_EL1
+Type
+RO
+MPIDR_EL1
+RO
+0x410FD083
+0x80000003h
+REVIDR_EL1
+RO
+0x00000000
+
+[PDF page 83]
+Table 4-12  AArch64 security registers
+Name
+Type Reset
+Width Description
+SCR_EL3
+RW 0x00000000 32
+Secure Configuration Register, EL3 
+SDER32_EL3 RW 0x00000000 32
+Secure Debug Register, EL3 y
+CPTR_EL3
+RW 0x00000400 32
+4.3.40 Architectural Feature Trap Register, EL3 on page 4-145
+MDCR_EL3 RW 0x00000000 32
+Monitor Debug Configuration Register, EL3 y
+AFSR0_EL3 RW RES0
+AFSR1_EL3 RW RES0
+VBAR_EL3
+RW UNKz
+32
+32
+64
+4.3.48 Auxiliary Fault Status Register 0, EL1 and EL3 on page 4-156
+4.3.49 Auxiliary Fault Status Register 1, EL1 and EL3 on page 4-157
+Vector Base Address Register, EL3 y
+
+[PDF page 83]
+Table 4-13  AArch64 virtualization registers
+Reset
+Width
+Description
+Name
+VPIDR_EL2
+Type
+RW
+VMPIDR_EL2
+RW
+SCTLR_EL2
+ACTLR_EL2
+HCR_EL2
+RW
+RW
+RW
+-aa
+-ab
+0x30C50838
+0x00000000
+0x00000000
+MDCR_EL2
+RW
+0x00000006ad
+CPTR_EL2
+RW
+0x000033FF
+y
+z
+aa
+
+[PDF page 86]
+ACTLR_EL1
+RW RES0
+ACTLR_EL2
+RW 0x00000000
+ACTLR_EL3
+RW 0x00000000
+
+[PDF page 87]
+CPUACTLR_EL1
+RW 0x0000 0000 0000 0000 64
+4.3.66 CPU Auxiliary Control Register, EL1 on page 4-194
+CPUECTLR_EL1ag
+RW 0x0000 001B 0000 0000 64
+4.3.67 CPU Extended Control Register, EL1 on page 4-206

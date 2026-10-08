@@ -1,0 +1,28 @@
+# BCM2711 ARM Peripherals (S4): colophon and release history, for the pin. PDF sha256 d6e16ea089a1716e80621f99a26e130a2379f0a81d945dc22e4f80dc49dcdc78; extracted 2026-10-08 with pdfminer.
+
+[PDF page 2]
+Colophon
+BCM2711 ARM Peripherals, based in large part on the earlier BCM2835 ARM Peripherals documentation.
+© 2012 Broadcom Europe Ltd., 2020-2022 Raspberry Pi Ltd (formerly Raspberry Pi (Trading) Ltd.)
+All rights reserved.
+build-date: 2022-01-18
+build-version: githash: cfcff44-clean
+Table 1. Release
+History
+Release
+Date
+Description
+1
+2
+3
+4
+05 Feb 2020
+First release.
+24 Sep 2020
+Corrected GPIO base address. Updated styling.
+16 Oct 2020
+First public release.
+18 Jan 2022
+Added information about switching DMA DREQ channels.
+Updated GPIO_PUP_PDN_CNTRL register reset values.
+Updated UART GPIO mapping table.

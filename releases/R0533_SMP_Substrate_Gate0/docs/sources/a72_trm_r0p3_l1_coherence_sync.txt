@@ -1,0 +1,51 @@
+# Arm Cortex-A72 MPCore TRM r0p3, ARM 100095_0003_06_en (S1). Extracted 2026-10-08 with pdfminer from the PDF of sha256 47f52c93...738f; verbatim, layout flattened by the extractor.
+# 6.4.2 Coherence, 6.4.3 Cache disabled behavior, 6.4.5 Synchronization primitives.
+
+[PDF page 291]
+6.4.2 
+Coherence
+All memory requests for pages that are marked as Inner Shareable in the page tables and are Write-Back
+Cacheable, regardless of allocation policy, are coherent in all the caches that comprise the inner domain.
+At a minimum, this includes the L1 data cache of the executing core, the L2 cache, and all other L1 data
+caches in the processor. The inner domain might contain additional caches outside the processor
+depending on how the system is configured.
+It is unpredictable whether memory requests for pages that are marked as Inner Non-shareable are
+coherent with the processor. No code must assume that Non-shareable pages are incoherent among the
+caches.
+The L1 data cache implements a MESI coherence protocol.
+
+[PDF page 292]
+6.4.3 
+Cache disabled behavior
+When you clear the C bit in the CP15 System Control Register for a given processor, data caching is
+disabled and no new cache lines are allocated to the L1 data cache and L2 cache because of data requests
+from that processor. This is important when cleaning and invalidating the caches for power down.
+Cache lines can be allocated from memory requests of other processors, unless their cache enable bits are
+also cleared. The effect on the L1 memory system is that all Write-Back Read-Write-Allocate pages are
+treated as Non-cacheable pages.
+When you disable the cache, all Write-Back Cacheable requests do not look up the L1 data cache. L1
+cache still services the snoops from the L2 cache.
+Related information
+4.5.5 System Control Register on page 4-242.
+
+[PDF page 292]
+6.4.5 
+Synchronization primitives
+The L1 memory system supports the Load-Exclusive, Store-Exclusive, and Clear-Exclusive
+synchronization primitive instructions. For all Non-shareable memory pages, the synchronization
+primitives are supported with a local monitor that is in each L1 memory system. For Shareable memory
+pages, the local monitor is used in conjunction with a global monitor. Where the global monitor resides
+depends on the memory type and cacheability.
+Internal coherent global monitor
+If synchronization primitives are used for memory pages that are Shareable Normal Write-Back and the
+cache is enabled, SCTLR.C is 1, the external monitor on AXI is not used. Instead, the global monitor
+function is handled in the L1 cache using the cache coherence information.
+External global monitor
+If synchronization primitives are used for memory pages that are Device, or Inner-Shareable Normal
+Non-cacheable, a global monitor must be provided in the interconnect. See the ARM® Architecture
+Reference Manual ARMv8, for ARMv8-A architecture profile for more information. The memory requests
+are sent on the AXI interface as Read-Exclusive or Write-Exclusive. See the ARM® AMBA® AXI and ACE
+Protocol Specification for more information.
+ Note 
+Use of synchronization primitives on addresses in regions marked as Device memory is UNPREDICTABLE in
+the ARMv8-A architecture. Code that makes such accesses is not portable.

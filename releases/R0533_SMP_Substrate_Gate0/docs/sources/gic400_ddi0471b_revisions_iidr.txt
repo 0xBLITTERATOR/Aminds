@@ -1,0 +1,18 @@
+# Arm CoreLink GIC-400 Generic Interrupt Controller TRM, revision r0p1, ARM DDI 0471B (ID081812) (S2a). PDF sha256 15463e9a...3c52, fetched 2026-10-08 from documentation-service.arm.com; extracted with pdfminer.
+# 1.6 Product revisions (the IIDR values).
+
+[PDF page 17]
+1.6
+Product revisions
+This section describes the differences in functionality between the product revisions:
+r0p0 
+First release.
+r0p0-r0p1  Functional changes are ID register value changed to reflect product revision 
+Introduction 
+status:
+Distributor Implementer Identification Register 
+0x0200143B
+CPU Interface Identification Register 
+0x0202143B
+VM CPU Interface Identification Register 
+0x0202143B

@@ -1,0 +1,104 @@
+# Arm Generic Interrupt Controller Architecture Specification, GIC architecture version 2.0, ARM IHI 0048B.b (ID072613) (S2b). PDF sha256 ab1874e3...0ce1, fetched 2026-10-08 from documentation-service.arm.com; extracted with pdfminer.
+# 4.3.15 Software Generated Interrupt Register, GICD_SGIR, and SGI generation with the Security Extensions.
+
+[PDF page 113]
+4.3.15
+Software Generated Interrupt Register, GICD_SGIR
+The GICD_SGIR characteristics are:
+Purpose 
+Controls the generation of SGIs. 
+Usage constraints 
+It is IMPLEMENTATION DEFINED whether the GICD_SGIR has any effect when the 
+forwarding of interrupts by Distributor is disabled by the GICD_CTLR settings.
+Configurations 
+This register is available in all configurations of the GIC. If the GIC implements the 
+Security Extensions this register is Common.
+The NSATT field, bit [15], is implemented only if the GIC implements the Security 
+Extensions.
+Attributes 
+See the register summary in Table 4-1 on page 4-75.
+Figure 4-17 shows the GICD_SGIR bit assignments.
+31
+26 25
+24
+23
+16
+15
+14
+34
+0
+Reserved
+CPUTargetList
+Reserved
+SGIINTID
+TargetListFilter
+NSATTa
+a Implemented only if the GIC implements the Security Extensions, reserved otherwise
+Table 4-21 shows the GICD_SGIR bit assignments.
+Figure 4-17  GICD_SGIR bit assignments
+Table 4-21 GICD_SGIR bit assignments
+Bits
+Name
+Function
+[31:26]
+-
+Reserved.
+[25:24]
+TargetListFilter Determines how the distributor must process the requested SGI:
+0b00 
+0b01 
+0b10 
+0b11 
+Forward the interrupt to the CPU interfaces specified in the CPUTargetList field a.
+Forward the interrupt to all CPU interfaces except that of the processor that requested the 
+interrupt.
+Forward the interrupt only to the CPU interface of the processor that requested the 
+interrupt.
+Reserved.
+[23:16]
+CPUTargetList When TargetList Filter = 0b00, defines the CPU interfaces to which the Distributor must forward the 
+interrupt.
+Each bit of CPUTargetList[7:0] refers to the corresponding CPU interface, for example 
+CPUTargetList[0] corresponds to CPU interface 0. Setting a bit to 1 indicates that the interrupt must be 
+forwarded to the corresponding interface. 
+If this field is 0x00 when TargetListFilter is 0b00, the Distributor does not forward the interrupt to any 
+CPU interface.
+
+[PDF page 114]
+[15]
+NSATT
+Implemented only if the GIC includes the Security Extensions.
+Specifies the required security value of the SGI:
+0 
+1 
+Forward the SGI specified in the SGIINTID field to a specified CPU interface only if the 
+SGI is configured as Group 0 on that interface.
+Forward the SGI specified in the SGIINTID field to a specified CPU interfaces only if 
+the SGI is configured as Group 1 on that interface.
+This field is writable only by a Secure access. Any Non-secure write to the GICD_SGIR generates an 
+SGI only if the specified SGI is programmed as Group 1, regardless of the value of bit[15] of the write.
+See SGI generation when the GIC implements the Security Extensions for more information.
+Note
+ If GIC does not implement the Security Extensions, this field is reserved.
+[14:4]
+-
+Reserved, SBZ.
+[3:0]
+SGIINTID
+The Interrupt ID of the SGI to forward to the specified CPU interfaces. The value of this field is the 
+Interrupt ID, in the range 0-15, for example a value of 0b0011 specifies Interrupt ID 3.
+a. When TargetListFilter is 0b00, if the CPUTargetList field is 0x00 the Distributor does not forward the interrupt to any CPU interface.
+SGI generation when the GIC implements the Security Extensions
+If the GIC implements the Security Extensions, whether an SGI is forwarded to a processor specified in the write 
+to the GICD_SGIR depends on:
+•
+•
+•
+whether the write to the GICD_SGIR is Group 0 (Secure) or Group 1 (Non-secure)
+for a Secure write to the GICD_SGIR, the value of the GICD_SGIR.NSATT bit
+whether the specified SGI is configured as Group 0 (Secure) or Group 1 (Non-secure) on the targeted 
+processor.
+GICD_IGROUPR0 holds the security states of the SGIs, see the GICD_IGROUPRn description. In a 
+multiprocessor system, GICD_IGROUPR0 is banked for each connected processor, so the system configures the 
+security of each SGI independently for each processor. A single write to the GICD_SGIR can target more than one 
+processor. For each targeted processor, the Distributor determines whether to forward the SGI to the processor.

@@ -1,0 +1,26 @@
+# Arm CoreLink GIC-400 TRM (S2a): title page and change history, for the pin. Extracted 2026-10-08 with pdfminer; PDF sha256 15463e9ac6c82114378b4dc7cee1fb4eaa545f4b5073af4bf8a57d22b9403c52.
+
+[PDF page 1]
+CoreLink™ GIC-400 Generic Interrupt
+Controller
+Revision: r0p1
+Technical Reference Manual
+Copyright © 2011-2012 ARM. All rights reserved.
+ARM DDI 0471B (ID081812)
+
+[PDF page 2]
+Release Information
+The Change history table lists the changes made to this book.
+Change history
+Date
+Issue
+Confidentiality
+Change
+23 June 2011
+07 August 2012
+A
+B
+Non-confidential
+First release for r0p0
+Non-confidential
+First release for r0p1

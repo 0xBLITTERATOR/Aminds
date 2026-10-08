@@ -1,0 +1,31 @@
+# Arm GIC Architecture Specification v2.0 (S2b): title page, change history and the status of issue B.b, for the pin. Extracted 2026-10-08 with pdfminer; PDF sha256 ab1874e354b3ca1c522ea0f53f8cb6174b6caeff1e4d055dcdf18bca5bc20ce1.
+
+[PDF page 1]
+ARM® Generic Interrupt Controller
+Architecture version 2.0
+Architecture Specification
+Copyright © 2008, 2011, 2013 ARM. All rights reserved.
+ARM IHI 0048B.b (ID072613)
+
+[PDF page 2]
+Release Information
+The following changes have been made to this document.
+Change History
+Date
+Issue
+Confidentiality
+Change
+23 September 2008
+13 June 2011
+A
+B
+Non-Confidential
+First release for version 1.0
+Non-Confidential
+First release for version 2.0
+26 July 2013
+B.b
+Non-Confidential
+Re-release of issue B with new Proprietary Notice
+Status of Issue B.b of this document 
+Issue B.b of this document is a re-issue of issue B incorporating the updated Propriatary Notice for the document.

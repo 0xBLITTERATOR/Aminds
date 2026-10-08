@@ -1,0 +1,55 @@
+# BCM2711 ARM Peripherals (Raspberry Pi Ltd, release 4, 18 Jan 2022, build-version githash cfcff44-clean), PDF sha256 d6e16ea0...dc78 (the same file R0440 pinned). Extracted 2026-10-08 with pdfminer; 'PDF page' is the file's page index, the printed folio is one less.
+# Chapter 13 ARM Mailboxes: 13.1 Overview, 13.2 the register offsets and descriptions.
+
+[PDF page 164]
+Chapter 13. ARM Mailboxes
+13.1. Overview
+There are 16 ARM Mailboxes which can be used to send messages or signals between the ARM cores. Each mailbox is a
+32-bit wide value with separate write-set and write-clear registers (see Section 6.5 for more information about write-set /
+write-clear registers), for a total of 32 registers.
+ NOTE
+The  ARM  Mailboxes  described  here  (in  the  ARM_LOCAL  block)  are  distinct  from  the  VPU  Mailboxes  (in  the  ARMC
+block).
+There are no differences between any of the ARM mailboxes, so it is left to the programmer to decide how to use them.
+Mailbox bits can be set by writing to the appropriate MBOX_SET register. Each mailbox generates an interrupt whenever
+any of its bits are non-zero - refer to Chapter 6 for details on how these interrupts are routed. The mailbox’s value can be
+read from the appropriate MBOX_CLR register, and mailbox bits can be cleared by writing to the appropriate MBOX_CLR
+register (these last two steps would typically be performed inside the relevant ARM core’s interrupt handler).
+13.2. Registers
+The ARM_LOCAL register base address is 0x4c0000000. Note that, unlike other peripheral addresses in this document, this
+is an ARM-only address and not a legacy master address. If Low Peripheral mode is enabled this base address becomes
+0xff800000.
+The write-set registers (MBOX_SET) are write-only, but the write-clear registers (MBOX_CLR) are read-write.
+
+[PDF page 165]
+MBOX_SET00, MBOX_SET01, …, MBOX_SET14, MBOX_SET15 Registers
+Description
+Writing a '1' to a bit position in this register causes the corresponding bit in the mailbox word to be set to 1.
+There are 16 mailboxes in total, four per ARM core. Mailboxes 4C to 4C+3 'belong' to core number C.
+Each mailbox may raise an interrupt to its core when any bits in the 32-bit word are set to '1'.
+Bits
+Name
+Description
+31:00
+MBOX_DATA
+32-bit mailbox word
+Type
+Reset
+WO
+0x00000000
+MBOX_CLR00, MBOX_CLR01, …, MBOX_CLR14, MBOX_CLR15 Registers
+Description
+Writing a '1' to a bit position in this register causes the corresponding bit in the mailbox word to be cleared to 0. A
+read returns the current state of the mailbox word.
+There are 16 mailboxes in total, four per ARM core. Mailboxes 4C to 4C+3 'belong' to core number C.
+Each mailbox may raise an interrupt to its core when any bits in the 32-bit word are set to '1'.
+Bits
+Name
+Description
+31:00
+MBOX_DATA
+32-bit mailbox word
+Type
+Reset
+W1C
+0x00000000

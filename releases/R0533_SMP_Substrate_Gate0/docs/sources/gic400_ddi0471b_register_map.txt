@@ -1,0 +1,45 @@
+# Arm CoreLink GIC-400 Generic Interrupt Controller TRM, revision r0p1, ARM DDI 0471B (ID081812) (S2a). PDF sha256 15463e9a...3c52, fetched 2026-10-08 from documentation-service.arm.com; extracted with pdfminer.
+# 3.2 GIC-400 register map; 3.2.1 register access and banking.
+
+[PDF page 33]
+The GIC-400 registers are memory-mapped. Table 3-1 lists the address ranges.
+Table 3-1 GIC-400 memory map
+Address range GIC-400 functional block
+0x0000-0x0FFF
+Reserved
+0x1000-0x1FFF
+Distributor
+0x2000-0x3FFF
+CPU interfaces
+0x4000-0x4FFF
+Virtual interface control block, for the processor that is performing the access
+0x5000-0x5FFF
+Virtual interface control block, for the processor selected by address bits [11:9]
+0x5000-0x51FF
+0x5200-0x53FF
+...
+0x5E00-0x5FFF
+Alias for Processor 0
+Alias for Processor 1
+...
+Alias for Processor 7
+0x6000-0x7FFF
+Virtual CPU interfaces
+3.2.1
+GIC-400 register access and banking
+For information on the register access and banking scheme, see the ARM Generic Interrupt 
+Controller Architecture Specification. The key characteristics of the scheme are:
+•
+•
+•
+Some registers, such as the Distributor Control Register, GICD_CTLR, and the CPU 
+Interface Control Register, GICC_CTLR, are security Banked. This provides separate 
+Secure and Non-secure copies of the registers. Secure AXI accesses access Secure 
+registers, and Non-secure AXI accesses access Non-secure registers. Furthermore, when 
+the GIC-400 is implemented as part of a multiprocessor system, registers associated with 
+PPIs or SGIs are Banked to provide a separate copy for each connected processor.
+Some registers, such as the Interrupt Group Registers, GICD_IGROUPRn, are only 
+accessible by Secure accesses.
+Non-secure accesses to registers or parts of a register that are only accessible to Secure 
+accesses are RAZ/WI for that part.
+For more information, see the ARM Generic Interrupt Controller Architecture Specification.

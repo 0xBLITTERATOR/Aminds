@@ -1,0 +1,81 @@
+# Arm CoreLink GIC-400 Generic Interrupt Controller TRM, revision r0p1, ARM DDI 0471B (ID081812) (S2a). PDF sha256 15463e9a...3c52, fetched 2026-10-08 from documentation-service.arm.com; extracted with pdfminer.
+# 3.3 Table 3-2 Distributor register summary (first rows, GICD_SGIR row) and its footnotes e and g.
+
+[PDF page 34]
+Table 3-2 Distributor register summary
+Offset
+Namea
+Type Reset
+Full nameb
+0x000
+0x004
+0x008
+GICD_CTLR
+RW
+0x00000000c
+Distributor Control Register
+GICD_TYPER
+GICD_IIDR
+RO
+RO
+Configuration-dependent d
+Interrupt Controller Type Register 
+0x0200143B
+Distributor Implementer Identification Register, 
+GICD_IIDR on page 3-6
+0x080-0x0BC
+GICD_IGROUPRn
+RW
+0x00000000
+Interrupt Group Registerse
+0x100
+GICD_ISENABLERn
+RWf
+SGIs and PPIs: 0x0000FFFFg
+Interrupt Set-Enable Registers
+0x104-0x13C
+SPIs: 0x00000000
+0x180
+GICD_ICENABLERn
+RWf
+0x0000FFFFg
+Interrupt Clear-Enable Registers
+0x184-0x1BC
+0x200-0x23C
+GICD_ISPENDRn
+0x280-0x2BC
+GICD_ICPENDRn
+0x300-0x33C
+GICD_ISACTIVERn
+0x380-0x3BC
+GICD_ICACTIVERn
+RW
+RW
+RW
+RW
+0x00000000
+0x00000000
+0x00000000
+0x00000000
+0x00000000
+Interrupt Set-Pending Registers
+Interrupt Clear-Pending Registers
+Interrupt Set-Active Registers
+Interrupt Clear-Active Registers
+0x400-0x5FC
+GICD_IPRIORITYRn
+RW
+0x00000000
+
+[PDF page 34]
+0xF00
+GICD_SGIR
+WO
+-
+Software Generated Interrupt Register
+
+[PDF page 35]
+e. This register is only accessible from a Secure access.
+f. Writes to bits corresponding to the SGIs are ignored.
+g. The reset value for the register that contains the SGI and PPI interrupts is 0x0000FFFF because SGIs are always enabled. However, SGIs are 
+Group 0 on reset, so the reset value for Non-secure reads is 0x00000000.

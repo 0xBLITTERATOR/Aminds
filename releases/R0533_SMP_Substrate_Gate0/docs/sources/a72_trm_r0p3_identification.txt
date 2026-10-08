@@ -1,0 +1,40 @@
+# Arm Cortex-A72 MPCore TRM (S1): title page and the release-information table, for the pin. Extracted 2026-10-08 with pdfminer; PDF sha256 47f52c93806507962c2cd0b77991d7aebacfaae5734ac617fc45a5babdff738f.
+
+[PDF page 1]
+ARM® Cortex®-A72 MPCore Processor
+Revision: r0p3
+Technical Reference Manual
+Copyright © 2014-2016 ARM Limited or its affiliates. All rights reserved.
+ARM 100095_0003_06_en
+
+[PDF page 2]
+Release Information
+Document History
+Issue
+Date
+Confidentiality
+Change
+0000-01
+23 October 2014
+Confidential
+First release for r0p0.
+0001-02
+20 February 2015
+Non-Confidential
+First release for r0p1.
+0002-03
+05 June 2015
+Non-Confidential
+First release for r0p2.
+0002-04
+02 February 2016
+Non-Confidential
+Second release for r0p2.
+0003-05
+22 April 2016
+Non-Confidential
+First release for r0p3.
+0003-06
+01 December 2016
+Non-Confidential
+Second release for r0p3.

@@ -1,0 +1,25 @@
+# Arm Cortex-A72 MPCore TRM r0p3, ARM 100095_0003_06_en (S1). Extracted 2026-10-08 with pdfminer from the PDF of sha256 47f52c93...738f; verbatim, layout flattened by the extractor.
+# Chapter 8 GIC CPU interface: 8.1 (GICv3 CPU interface), 8.2.1 (memory regions), 8.2.4 GICCDISABLE bypass mode.
+
+[PDF page 319]
+The Cortex-A72 processor implements the GIC CPU interface as described in the Generic Interrupt
+Controller (GICv3) architecture. It can interface with a GICv3 Distributor component in the system.
+This chapter only describes features that are specific to the Cortex-A72 processor implementation.
+
+[PDF page 320]
+Memory regions used for these registers must be marked as Device, nGnRnE, nGnRE, nGRE, or GRE in
+the translation tables. Memory regions marked as Normal memory cannot access any of the GIC
+registers, but can access caches or external memory as required.
+Access to these registers must be with the single word load and store instructions. Load/store-multiple,
+load/store-double, and load/store exclusive instructions result in a Data Abort exception to the requesting
+processor.
+
+[PDF page 323]
+GICCDISABLE bypass mode
+When using an external standalone interrupt controller such as the ARM GIC-400 or a proprietary
+interrupt controller, you must set the GICCDISABLE signal HIGH. This forces the GIC CPU interface
+to operate in bypass mode as described in the ARM® Generic Interrupt Controller Architecture
+Specification, GICv3.
+When the GICCDISABLE signal is tied HIGH, the PERIPHBASE[43:18] value can be read in the
+Configuration Base Address Register, to permit software to read the location of the GIC if it exists in the
+system external to the Cortex-A72 processor.

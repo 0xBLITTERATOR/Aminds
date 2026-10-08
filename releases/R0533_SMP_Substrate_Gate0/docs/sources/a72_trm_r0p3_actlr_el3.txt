@@ -1,0 +1,87 @@
+# Arm Cortex-A72 MPCore TRM r0p3, ARM 100095_0003_06_en (S1). Extracted 2026-10-08 with pdfminer from the PDF of sha256 47f52c93...738f; verbatim, layout flattened by the extractor.
+# 4.3.39 Auxiliary Control Register, EL3 (ACTLR_EL3).
+
+[PDF page 143]
+4.3.39 
+Auxiliary Control Register, EL3
+The ACTLR_EL3 characteristics are:
+Purpose
+Enables access to the control registers for the L2 cache and the processor control registers.
+ACTLR_EL3 is used in conjunction with the ACTLR_EL2 register.
+
+[PDF page 144]
+Usage constraints
+The accessibility to the ACTLR_EL3 in AArch64 state by Exception level is:
+EL0 EL1(NS) EL1(S) EL2 EL3(SCR.NS = 1) EL3(SCR.NS = 0)
+-
+-
+-
+-
+RW
+RW
+The accessibility to the ACTLR in AArch32 state by Exception level is:
+EL0 EL1(NS) EL1(S) EL2 EL3(SCR.NS = 1) EL3(SCR.NS = 0)
+-
+RW
+RW
+RW RW
+RW
+Configurations
+The ACTLR_EL3 is:
+• A Banked register.
+• Mapped to the Secure AArch32 ACTLR register.
+Attributes
+See the register summary in Table 4-4  AArch64 other System registers on page 4-79.
+The following figure shows the ACTLR_EL3 bit assignments.
+31
+7
+6 5
+4 3
+2 1
+0
+RES0
+RES0
+The following table shows the ACTLR_EL3 bit assignments.
+L2ACTLR
+L2ECTLR
+L2CTLR
+CPUECTLR
+CPUACTLR
+Figure 4-35  ACTLR_EL3 bit assignments
+Table 4-51  ACTLR_EL3 bit assignments
+Bits Name
+Function
+[31:7]
+-
+Reserved, RES0.
+[6]
+L2ACTLR
+L2 Auxiliary Control Register. The possible values are:
+0 The register is not accessible from a lower Exception level. This is the reset value.
+1 The register is accessible from a lower Exception level.
+[5]
+L2ECTLR
+L2 Extended Control Register. The possible values are:
+0 The register is not accessible from a lower Exception level. This is the reset value.
+1 The register is accessible from a lower Exception level.
+[4]
+L2CTLR
+L2 Control Register. The possible values are:
+0 The register is not accessible from a lower Exception level. This is the reset value.
+1 The register is accessible from a lower Exception level.
+[3:2]
+-
+Reserved, RES0.
+
+[PDF page 145]
+Table 4-51  ACTLR_EL3 bit assignments (continued)
+Bits Name
+Function
+[1]
+CPUECTLR CPU Extended Control Register. The possible values are:
+0 The register is not accessible from a lower Exception level. This is the reset value.
+1 The register is accessible from a lower Exception level.
+[0]
+CPUACTLR CPU Auxiliary Control Register. The possible values are:
+0 The register is not accessible from a lower Exception level. This is the reset value.
+1 The register is accessible from a lower Exception level.

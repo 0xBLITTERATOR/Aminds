@@ -1,0 +1,18 @@
+# Arm Cortex-A72 MPCore TRM r0p3, ARM 100095_0003_06_en (S1). Extracted 2026-10-08 with pdfminer from the PDF of sha256 47f52c93...738f; verbatim, layout flattened by the extractor.
+# 10.10 External debug interface, Table 10-29 (continued): one PMU block per core.
+
+[PDF page 382]
+0x110000 - 0x11FFFF Core 1 Debug
+0x120000 - 0x12FFFF Core 1 CTI
+0x130000 - 0x13FFFF Core 1 PMU
+0x140000 - 0x14FFFF Core 1 Trace
+0x150000 - 0x20FFFF Reserved
+0x210000 - 0x21FFFF Core 2 Debug
+0x220000 - 0x22FFFF Core 2 CTI
+0x230000 - 0x23FFFF Core 2 PMU
+0x240000 - 0x24FFFF Core 2 Trace
+0x250000 - 0x30FFFF Reserved
+0x310000 - 0x31FFFF Core 3 Debug
+0x320000 - 0x32FFFF Core 3 CTI
+0x330000 - 0x33FFFF Core 3 PMU
+0x340000 - 0x34FFFF Core 3 Trace

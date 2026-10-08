@@ -1,0 +1,50 @@
+# Arm CoreLink GIC-400 Generic Interrupt Controller TRM, revision r0p1, ARM DDI 0471B (ID081812) (S2a). PDF sha256 15463e9a...3c52, fetched 2026-10-08 from documentation-service.arm.com; extracted with pdfminer.
+# 3.5 Table 3-6 CPU interface register summary (rows 0x0000-0x0010, the GICC_IIDR row) and footnote d.
+
+[PDF page 40]
+Table 3-6 CPU interface register summary
+Programmers Model 
+Offset Name
+Type Reset
+Descriptiona
+0x0000
+GICC_CTLR
+0x0004
+GICC_PMR
+0x0008
+GICC_BPR
+RW
+RW
+RW
+0x00000000
+CPU Interface Control Register
+0x00000000
+Interrupt Priority Mask Register
+0x00000002 b
+Binary Point Register
+The minimum value of the Binary Point Register depends on which 
+security-banked copy is considered:
+0x2 
+0x3 
+Secure copy
+Non-secure copy
+0x000C
+GICC_IAR
+RO
+0x000003FF
+Interrupt Acknowledge Register
+0x0010
+GICC_EOIR
+WO
+-
+End of Interrupt Register
+
+[PDF page 40]
+0x00FC
+GICC_IIDR
+RO
+0x0202143B
+CPU Interface Identification Register, GICC_IIDR on page 3-11
+
+[PDF page 40]
+d. This register is only accessible to Secure accesses.

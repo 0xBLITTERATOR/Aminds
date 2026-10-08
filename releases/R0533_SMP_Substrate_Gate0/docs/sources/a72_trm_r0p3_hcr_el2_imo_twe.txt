@@ -1,0 +1,22 @@
+# Arm Cortex-A72 MPCore TRM r0p3, ARM 100095_0003_06_en (S1). Extracted 2026-10-08 with pdfminer from the PDF of sha256 47f52c93...738f; verbatim, layout flattened by the extractor.
+# 4.3.34 HCR_EL2: bits [14] TWE and [4] IMO.
+
+[PDF page 135]
+[14]
+TWE
+Traps WFE instruction if it would cause suspension of execution. For example, if there is no pending WFE event:
+0
+1
+WFE instruction is not trapped.
+WFE instruction executed in EL1 or EL0 is trapped to EL2 for AArch32 and AArch64 states.
+
+[PDF page 137]
+[4]
+IMO
+Physical IRQ routing. The values are:
+0
+1
+Physical IRQ while executing at Exception levels lower than EL2 are not taken at EL2. Virtual
+IRQ interrupt is disabled.
+Physical IRQ while executing at EL2 or lower are taken in EL2 unless routed by
+SCTLR_EL3.IRQ bit to EL3. Virtual IRQ interrupt is enabled.

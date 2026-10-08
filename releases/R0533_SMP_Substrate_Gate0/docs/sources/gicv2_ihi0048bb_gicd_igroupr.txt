@@ -1,0 +1,34 @@
+# Arm Generic Interrupt Controller Architecture Specification, GIC architecture version 2.0, ARM IHI 0048B.b (ID072613) (S2b). PDF sha256 ab1874e3...0ce1, fetched 2026-10-08 from documentation-service.arm.com; extracted with pdfminer.
+# 4.3.4 Interrupt Group Registers, GICD_IGROUPRn.
+
+[PDF page 91]
+4.3.4
+Interrupt Group Registers, GICD_IGROUPRn
+The GICD_IGROUPR characteristics are:
+4 Programmers’ Model 
+4.3 Distributor register descriptions
+Purpose 
+The GICD_IGROUPR registers provide a status bit for each interrupt supported by the GIC. 
+Each bit controls whether the corresponding interrupt is in Group 0 or Group 1.
+Usage constraints 
+In implementations that include the GIC Security Extensions, accessible by Secure accesses 
+only. The register addresses are RAZ/WI to Non-secure accesses.
+A register bit corresponding to an unimplemented interrupt is RAZ/WI.
+If the GIC implements configuration lockdown, the system can lockdown the group status 
+bits for lockable SPIs that are configured as Group 0, see Configuration lockdown on 
+page 4-82.
+Configurations 
+In GICv1, only implemented if the GIC implements the Security Extensions. If a GICv1 
+implementation does not include the Security Extensions the GICD_IGROUPR addresses 
+are RAZ/WI.
+Note
+Typically, when used with a processor that implements the ARM Security Extensions, 
+Group 0 interrupts are Secure interrupts, and Group 1 interrupts are Non-secure interrupts, 
+see Security Extensions support on page 1-16 for more information.
+In GICv2, these registers are always implemented.
+The number of implemented GICD_IGROUPR registers is 
+(GICD_TYPER.ITLinesNumber + 1). The implemented GICD_IGROUPR registers 
+number upwards from GICD_IGROUPR0. If the GIC implements the Security Extensions, 
+these are Secure registers.
+In a multiprocessor implementation, GICD_IGROUPR0 is banked for each connected 
+processor. This register holds the group status bits for interrupts 0-31.

@@ -1,0 +1,59 @@
+# BCM2711 ARM Peripherals (Raspberry Pi Ltd, release 4, 18 Jan 2022, build-version githash cfcff44-clean), PDF sha256 d6e16ea0...dc78 (the same file R0440 pinned). Extracted 2026-10-08 with pdfminer; 'PDF page' is the file's page index, the printed folio is one less.
+# 6.1 Overview (first paragraph); 6.3 GIC-400 interrupt controller (text and Figure 7's labels, as the extractor returns them from the vector figure).
+
+[PDF page 86]
+6.1. Overview
+The BCM2711 has a large number of interrupts from various sources, and a choice of two interrupt controllers. The GIC-
+400  interrupt  controller  is  selected  by  default,  but  the  legacy  interrupt  controller  can  be  selected  with  a  setting  in
+config.txt - refer to raspberrypi.com documentation for further details.
+
+[PDF page 90]
+6.3. GIC-400 interrupt controller
+The  BCM2711  contains  an  ARM  GIC-400  interrupt  controller,  which  is  enabled  by  default.  For  more  information,  please
+refer to the ARM GIC-400 documentation on the ARM Developer website.
+Figure 7 shows how the interrupt sources described earlier are connected to the GIC. When the GIC-400 is selected as the
+interrupt controller, the eight "GIC FIQn/IRQn" outputs are routed to the FIQn/IRQn inputs of the ARM cores.
+Note  that  even  when  the  GIC-400  is  selected  as  the  interrupt  controller,  the  outputs  of  the  legacy  interrupt  controller
+(described later) are available as PPIs within the GIC.
+Figure 7. GIC IRQ
+routing
+GIC-400
+(repeated 4 times)
+Core n HP timer IRQ
+Core n V timer IRQ
+Legacy FIQn
+Core n PS timer IRQ
+PPI ID 26
+PPI ID 27
+PPI ID 28
+PPI ID 29
+Core n PNS timer IRQ
+PPI ID 30
+Legacy IRQn
+PPI ID 31
+ARM Mailbox IRQs
+SPI IDs 32-47
+Core 0 PMU IRQ
+SPI ID 48
+8
+16
+GIC FIQn/IRQn
+Core 1 PMU IRQ
+Core 2 PMU IRQ
+Core 3 PMU IRQ
+AXIERR IRQ
+Local timer IRQ
+SPI ID 49
+SPI ID 50
+SPI ID 51
+SPI ID 52
+SPI ID 53
+ARMC peripheral IRQs
+SPI IDs 64-79
+16
+VC peripheral IRQs
+SPI IDs 96-159
+ETH_PCIe L2 IRQs
+64
+57
+SPI IDs 160-216
