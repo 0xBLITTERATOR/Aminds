@@ -1,9 +1,10 @@
 # Cosa serve da Francesco — 2026-10-08
 
-Una seduta quando vuoi: la 000000000 qui sotto (R0532 + R0531, circa 25
-minuti). Le altre sono storia, più la seduta facoltativa R-DN6.
+Nessuna seduta in attesa: la 000000000 è fatta. Le altre sono storia, più la seduta facoltativa R-DN6.
 
 ## 000000000. Seduta R0532 + R0531 (quando vuoi, circa 25 minuti) — 2026-10-08
+
+**FATTA il 2026-10-08:** Parte A — R0532 più lento di R0528 di 1,5–1,8 punti di `ratio` (torna a Gate 3); Parte B — scritture integre (33 cartelle, 0 errori, `gen` 26 come sull'host), Workbench riparte, nessuna scrittura al secondo avvio: R0531 congelata.
 
 Due prove: **(A)** quanto della velocità persa con R0528 recupera R0532 (copia
 ridotta + `memcpy` più veloce); **(B)** che le scritture su disco non perdano più

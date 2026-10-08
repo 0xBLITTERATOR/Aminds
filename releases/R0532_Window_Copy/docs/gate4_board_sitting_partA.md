@@ -44,3 +44,7 @@ The next remedy goes to Francesco as ADR-0072 Amendment A2, since A1.D4 (the tie
 - (i) the pre-declared unaligned 8-byte form (R-MEMCPY-UNALIGNED), which needs its Arm ARM citations;
 - (ii) 16-byte alignment of Denise's and the log's row buffers, which keeps A1.D4 and depends on no `SCTLR_EL1` bit;
 - (iii) the PMU (`INST_RETIRED`, `BR_MIS_PRED`, R0460's instrument) on the bench status line, so that the next sitting can separate a copy's cost from the image's layout state.
+
+## Addendum: Part B (R0531's repeat) exercised this release's `memcpy`
+
+`r0531-bench` was built at `e5b3c7bd` and so carries the tiered `memcpy` and the window. Its write session (26 track writes through FatFs and `am_storage_writeback`, `wt_failures=0`) left the card's diskette consistent: walker `dirs=33 errors=0`, `gen` 26 equal to the host's, a second boot with no write and an unchanged hash (`releases/R0531_Lost_Sector/docs/gate4_board_sitting.md`). That covers the purpose of this release's spec section 9 Part 4 (the storage path through the new `memcpy` on the board). It does not change the Part A verdict.
