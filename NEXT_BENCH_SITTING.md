@@ -1,6 +1,63 @@
 # Cosa serve da Francesco — 2026-10-08
 
-Nessuna seduta in attesa: la 000000000 è fatta. Le altre sono storia, più la seduta facoltativa R-DN6.
+Una seduta quando vuoi: la 0000000000 qui sotto (R0532, il rimedio A2, circa 25 minuti). Le altre sono storia, più la seduta facoltativa R-DN6.
+
+## 0000000000. Seduta R0532 – rimedio A2 (quando vuoi, circa 25 minuti) — 2026-10-08
+
+Quattro avvii di *State of the Art*, sempre senza toccare niente:
+- **C**, il controllo: la versione di oggi più i contatori della CPU.
+- **K**, il candidato: C più l'allineamento delle righe.
+- **K-hash**: K in versione "hash", per confrontare la scheda con il PC.
+- **R**: R0528 con i contatori. È facoltativo, ma serve per chiudere la questione della velocità persa con R0528.
+
+Su ogni riga di stato ora compare un campo nuovo, `pmu:`; i numeri li leggo io.
+
+**Collegamenti, alimentazione e masse: come sempre**
+- Pico GP0 (pin 1) → Pi GPIO15 (pin 10).
+- Masse comuni: Pico pin 3, Pi pin 6 e massa dell'adattatore. Senza masse comuni la tastiera non ha riferimento e la console mostra spazzatura.
+- Filo RX dell'adattatore sul Pi GPIO14 (pin 8).
+- Il Pi dal suo alimentatore, il Pico dal Pi.
+- Tastiera sul Pico prima di accendere.
+
+**Prima, sulla scheda SD dal PC:** in `/aminds/disks/` deve esserci **solo** `State of the Art (Spaceballs).adf`, con esattamente questo nome. Tutti gli altri `.adf` vanno nella cartella `parcheggio`: le cartelle vengono ignorate, quindi nessun tuo disco viene toccato.
+
+| | kernel da copiare come `kernel8.img` | byte | sha256 | banner |
+|---|---|---|---|---|
+| **1 – C** | `/home/francesco/projects/Aminds/build-r0532g3a2-ctl/kernel8.img` | 894 060 | `9066c17906841f44…` | `r0532-ctl … disk=State of the Art (Spaceballs).adf` |
+| **2 – K** | `/home/francesco/projects/Aminds/build-r0532g3a2-bench/kernel8.img` | 891 996 | `4ab0bb435b1649e3…` | `r0532-bench … disk=State of the Art (Spaceballs).adf` |
+| **3 – K-hash** | `/home/francesco/projects/Aminds/build-r0532g3a2-hash/kernel8.img` | 912 040 | `12fddc4179ea09fb…` | `r0532-hash … board-hash=on id=16ffce03…` (senza `-dirty`) |
+| **4 – R** (facoltativa) | `/home/francesco/projects/Aminds/build-r0532g3a2-ins/kernel8.img` | 894 612 | `2a79bcd2a910b4c5…` | `r0528-ins … disk=State of the Art (Spaceballs).adf` |
+
+**Cattura: ogni volta un nome diverso.** L'8 ottobre una cattura è stata sovrascritta da una sessione vuota. La cattura va aperta **prima** di accendere e lasciata aperta fino a dopo lo spegnimento:
+
+```sh
+stty -F /dev/ttyUSB0 115200 raw -echo
+cat /dev/ttyUSB0 | tee /home/francesco/projects/Aminds/logs/r0532_S1.log
+```
+
+(`r0532_S2.log`, `r0532_S3.log` e `r0532_S4.log` per le parti successive.)
+
+**Tra una parte e l'altra:**
+1. Spegni il Pi dal suo alimentatore.
+2. Togli la scheda.
+3. Sul PC copia il kernel della parte successiva come `kernel8.img` (sovrascrivi).
+4. Rimetti la scheda.
+5. Chiudi la cattura precedente (Ctrl-C) e apri quella nuova.
+6. Accendi.
+
+Leggi prima il banner: se è sbagliato, fermati e dimmelo.
+
+**Parte 1 — C, cattura `r0532_S1.log`:** accendi, *State of the Art* parte da solo. Non toccare niente finché la riga di stato non mostra **`t=125s`** (circa 3 minuti), poi spegni. Guarda e ascolta: le linee orizzontali che avevi notato, strappi dell'immagine, buchi nell'audio.
+
+**Parte 2 — K, cattura `r0532_S2.log`:** come la parte 1, fino a `t=125s`. Dimmi se ti è sembrato diverso da C, in meglio o in peggio.
+
+**Parte 3 — K-hash, cattura `r0532_S3.log` (obbligatoria):** accendi e non toccare niente per **5 minuti**, poi spegni. Il confronto con il PC lo faccio io dal file.
+
+**Parte 4 — R, cattura `r0532_S4.log` (facoltativa, circa 4 minuti in più):** come la parte 1, fino a `t=125s`.
+
+**Dopo:** rimetti i tuoi dischi dalla cartella `parcheggio`. Dimmi cosa hai visto e sentito nelle parti 1 e 2 (e 4, se l'hai fatta). I numeri li leggo io; la regola di giudizio è quella ratificata (A2, spec r3 §6).
+
+Provenienza (per me): C = `443065d0`; K e K-hash = `16ffce03` (`git diff --stat 443065d0 16ffce03 -- src include`: 5 file, solo l'allineamento, i pin e le asserzioni); R = `d5420e39` + `iii.patch` (sha256 `ce0d88d6…`).
 
 ## 000000000. Seduta R0532 + R0531 (quando vuoi, circa 25 minuti) — 2026-10-08
 
