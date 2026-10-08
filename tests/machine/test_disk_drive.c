@@ -1414,7 +1414,7 @@ static void group_f_structure(void)
     CHECK(sizeof(am_drive_t) == 12848u && sizeof(am_disk_medium_t) == 901124u,   /* R0521: was 12,840 */
           "am_drive_t is 12,848 bytes (the NTSC track buffer is 12,784 of "
           "them; R0521's medium_id is 8 more) and am_disk_medium_t is 901,124");
-    CHECK(sizeof(am_drive_t) == 12848u && sizeof(am_machine_t) == 1486032u,   /* R0532 (ADR-0072 A2.D1): was 1,486,008; R0526: was 1,485,976 (R0521: was 12,840 and 1,485,960 (R0520: was 1,485,952; R0519: was 1,484,184; R0518: was 1,333,128)); R0528 (ADR-0072): was 1,485,984 */
+    CHECK(sizeof(am_drive_t) == 12848u && sizeof(am_machine_t) == 1486032u,   /* R0526: was 1,485,976 (R0521: was 12,840 and 1,485,960 (R0520: was 1,485,952; R0519: was 1,484,184; R0518: was 1,333,128)); R0528 (ADR-0072): was 1,485,984; R0532 (ADR-0072 A2.D1): was 1,486,008 */
           "*** R0467 RE-MEASURED BOTH AT ITS OWN GATE 3 (ADR-0054 D5: the "
           "compiler's figure, never predicted) and they did NOT move - which is "
           "a result, not an omission. (R0498 re-measured them again in 2026-09-24: "
