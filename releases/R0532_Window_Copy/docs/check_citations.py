@@ -337,8 +337,14 @@ def sweeps():
         else:
             v = [int(x) for x in subprocess.check_output([os.path.join(td, "off")], text=True).split()]
             want_log = 962608 if "win_pers" in rd("include/aminds/am_present.h") else 962600
-            if v != [20, 1848, 16, 3672, want_log, 1486008, 542, 1840]:
-                fail(f"layouts {v}, the documents say [20, 1848, 16, 3672, {want_log}, 1486008, 542, 1840]")
+            want = [20, 1848, 16, 3672, want_log, 1486008, 542, 1840]
+            if "_Alignas(16)" in rd("include/aminds/am_present.h"):
+                # R0532 A2.D1 (docs/adr_0072_a2.md, ratified): the layouts after the 16-byte declarations. The documents this
+                # checker reads (A1, spec revision 2) describe the tree BEFORE A2.D1, so they are checked against the
+                # pre-A2 figures only on a pre-A2 tree; on a post-A2 tree the figures below are asserted against the compiler.
+                want = [32, 1856, 16, 3680, 966704, 1486032, 544, 1840]
+            if v != want:
+                fail(f"layouts {v}, the documents say {want}")
     # --- the measurements file carries what the documents quote
     me = rd(MEAS)
     for s in ("cases=20736 fail=0", "chain=4be2baf2c4716c47", "chain=864df0cdceb7dd1d", "chain=94c8e9d2640d11e7", "HEAD 962600, with the four window words 962608",

@@ -63,9 +63,10 @@ typedef struct am_den_row {
     uint16_t vpos;
     uint32_t frame;
     uint64_t serial;
-    uint16_t colour[AM_DEN_PERIODS];
-    uint8_t  code[AM_DEN_PERIODS];
-    uint8_t  spr[AM_DEN_PERIODS];
+    /* R0532 A2.D1: 16-byte aligned so that the board's memcpy takes its 16-byte ldp/stp path; a performance contract, not a semantic one (R-ROW-ALIGN) */
+    _Alignas(16) uint16_t colour[AM_DEN_PERIODS];
+    _Alignas(16) uint8_t  code[AM_DEN_PERIODS];
+    _Alignas(16) uint8_t  spr[AM_DEN_PERIODS];
     uint8_t  flags;              /* R0528 (ADR-0072 D7): bit 0 = a RESET instruction executed in this line; written only by the replay */
 } am_den_row_t;
 
@@ -88,9 +89,10 @@ typedef struct am_denise {
     uint16_t den_units;
     uint16_t den_done_vpos;      /* den_tick(0)'s rotation bookkeeping, as in the Reference */
     uint16_t den_done_units;
-    uint16_t den_line[2][AM_DEN_PERIODS];
-    uint8_t  den_code[2][AM_DEN_PERIODS];
-    uint8_t  den_spr[2][AM_DEN_PERIODS];
+    /* R0532 A2.D1: 16-byte aligned so that the board's memcpy takes its 16-byte ldp/stp path; a performance contract, not a semantic one (R-ROW-ALIGN) */
+    _Alignas(16) uint16_t den_line[2][AM_DEN_PERIODS];
+    _Alignas(16) uint8_t  den_code[2][AM_DEN_PERIODS];
+    _Alignas(16) uint8_t  den_spr[2][AM_DEN_PERIODS];
     uint8_t  den_sr_left;
     uint8_t  den_out;
     uint8_t  den_cur;
@@ -121,6 +123,20 @@ typedef struct am_denise {
      * the record; cont_serial == 0 means none; not cleared by am_denise_reset --- */
     uint64_t cont_serial; int16_t cont_hpos; uint16_t cont_n;
 } am_denise_t;
+
+/* R0532 A2.D1 (R-ROW-ALIGN): the declarations above are a performance contract, and a member added or reordered so that one of
+ * them stops being 16-aligned is SILENT (the compiler then takes a slower tier of memcpy). These asserts make it loud. The
+ * _Alignof pair is what kills a weaker declaration (_Alignas(8)): every offset below is a multiple of 16 for the 8-byte
+ * declarations too, by coincidence of the member sizes, so only the type's own alignment tells them apart. */
+_Static_assert(offsetof(am_den_row_t, colour) % 16u == 0u && offsetof(am_den_row_t, code) % 16u == 0u &&
+               offsetof(am_den_row_t, spr) % 16u == 0u, "R0532 A2.D1: am_den_row_t's three arrays must stay 16-byte aligned (R-ROW-ALIGN)");
+_Static_assert(offsetof(am_denise_t, den_line) % 16u == 0u && offsetof(am_denise_t, den_code) % 16u == 0u &&
+               offsetof(am_denise_t, den_spr) % 16u == 0u, "R0532 A2.D1: Denise's three line buffers must stay 16-byte aligned (R-ROW-ALIGN)");
+_Static_assert(sizeof(am_den_row_t) % 16u == 0u && sizeof(((am_denise_t *)0)->den_line[0]) % 16u == 0u &&
+               sizeof(((am_denise_t *)0)->den_code[0]) % 16u == 0u && sizeof(((am_denise_t *)0)->den_spr[0]) % 16u == 0u,
+               "R0532 A2.D1: the ring's stride and the line buffers' half-stride must be multiples of 16, or the second half is not aligned (R-ROW-ALIGN)");
+_Static_assert(_Alignof(am_den_row_t) % 16u == 0u && _Alignof(am_denise_t) % 16u == 0u,
+               "R0532 A2.D1: the types' own alignment must be 16 (R-ROW-ALIGN; kills an _Alignas(8) declaration)");
 
 /* The vertical window, one spelling for Agnus's fetch gate and Denise (ADR-0066 D2, check 6). */
 static inline int am_den_vertical_open(uint16_t diwstrt, uint16_t diwstop, uint16_t vpos)

@@ -211,11 +211,13 @@ void kernel_main(uint64_t entry_exception_level);
  *
  * R0526 (ADR-0066 Amendment A1, Gate 3, 2026-10-05) moved it to 1,485,984 (+8): am_denise_t gains the continuation's cursor and the ring's overflow flag and the row ring loses `valid` (15,696 -> 15,704, +8); am_den_record_t loses the cursor (size unchanged, 6,680); predicted from the compiler's figures for the Gate 0 prototype, re-measured at Gate 3 (am_den_row_t 3,672 -> 3,664, am_denise_t 15,704, am_machine_t 1,485,984, offsetof(am_den_record_t, digest) 32 before and after).
  *
+ * R0532 (ADR-0072 Amendment A2.D1, Gate 3) moved it to 1,486,032 (+24): am_denise_t's three line buffers (den_line, den_code, den_spr) and the row ring's three arrays (am_den_row_t colour, code, spr) are declared _Alignas(16) so that the board's memcpy takes its 16-byte ldp/stp path (den_line 542 -> 544, den_code 4,190 -> 4,192, den_spr 6,014 -> 6,016, the ring 8,328 -> 8,336, am_den_row_t 3,672 -> 3,680, am_denise_t 15,720 -> 15,744, +24); am_present_log_t grows 962,608 -> 966,704 (+4,096) but is not in the machine, and am_machine_t itself becomes 16-aligned: the compiler's figure (aarch64-none-elf-gcc, equal to the host compiler's).
+ *
  * The bound that actually matters is the second one: whatever the
  * struct's size, it must not fit the reserved stack, or ADR-0016 C10's
  * rule would be advice rather than arithmetic.
  */
-_Static_assert(sizeof(am_machine_t) == 1486008u,
+_Static_assert(sizeof(am_machine_t) == 1486032u,   /* R0532 A2.D1: was 1,486,008 */
                "am_machine_t changed size: update the figure in this comment "
                "and in mmu.h, both of which state it (R0398/F-3)");
 

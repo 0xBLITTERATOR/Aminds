@@ -132,10 +132,23 @@ else
 fi
 
 # --- (5)+(9) every am_denise_t field has its own reset line ---------------
-fields=$(printf '%s\n' "$denh" | sed -n '/^typedef struct am_denise {/,/^} am_denise_t;/p' \
-         | sed '1d;$d' | sed -E 's/\[[^]]*\]//g' | tr ';' '\n' \
-         | sed -E 's/^[[:space:]]*(const[[:space:]]+)?[a-zA-Z_0-9]+[[:space:]]+//' | tr ',' '\n' \
-         | sed -E 's/[[:space:]*]//g' | grep -E '^[a-zA-Z_][a-zA-Z0-9_]*$' | sort -u)
+# R0532 (ADR-0072 Amendment A2.D1, Gate 3; amended where it lives because a ratified rule changed the header - the precedent
+# R0528 set for this very list): a member may carry an _Alignas(N) prefix, which the parser below used to leave glued to the
+# type and so DROPPED the member from the list WITHOUT a failure (the check then still reported PASS over fewer fields: den_line,
+# den_code and den_spr were the three). The prefix is stripped first; and a declaration that yields no member name at all is now
+# a FAILURE, not a silent omission (the guard after the loop), so that the next form this parser cannot read is loud.
+decls=$(printf '%s\n' "$denh" | sed -n '/^typedef struct am_denise {/,/^} am_denise_t;/p' \
+         | sed '1d;$d' | sed -E 's/_Alignas\([^)]*\)[[:space:]]*//g' | sed -E 's/\[[^]]*\]//g' | tr ';' '\n')
+names_of() { printf '%s\n' "$1" | sed -E 's/^[[:space:]]*(const[[:space:]]+)?[a-zA-Z_0-9]+[[:space:]]+//' | tr ',' '\n' \
+         | sed -E 's/[[:space:]*]//g' | grep -E '^[a-zA-Z_][a-zA-Z0-9_]*$'; }
+fields=$(names_of "$decls" | sort -u)
+unparsed=""
+while IFS= read -r d; do
+    [ -z "$(printf '%s' "$d" | tr -d '[:space:]')" ] && continue
+    [ -n "$(names_of "$d")" ] || unparsed="$unparsed [$(printf '%s' "$d" | tr -s '[:space:]' ' ')]"
+done <<EOF_DECLS
+$decls
+EOF_DECLS
 # excepted by name: the row ring (outside the reset's reach, D3), the
 # process's bookkeeping (initialized, replayed_serial, the row counters),
 # the ring's overflow flag and the TEST-ONLY continuation's cursor (outside
@@ -155,10 +168,10 @@ for f in $fields; do
     printf '%s\n' "$reset_den" | grep -qE "den->$f(\[[^]]*\])*[[:space:]]*=[^=]" || missing="$missing $f"
 done
 rebuild=$(printf '%s\n' "$reset_den" | grep -c 'den_collide_rebuild(den)')
-if [ -z "$missing" ] && [ "$rebuild" -eq 1 ] && [ -n "$fields" ]; then
+if [ -z "$missing" ] && [ -z "$unparsed" ] && [ "$rebuild" -eq 1 ] && [ -n "$fields" ]; then
     pass "(5)(9) every am_denise_t field is assigned in am_denise_reset by name ($(echo $fields | wc -w) fields), except by name the row ring, its indices and overflow flag, the row counters, the continuation's cursor, the RESET latch (R0528), initialized and replayed_serial; the collision LUTs are rebuilt there from the reset CLXCON (den_collide_rebuild)"
 else
-    fail "(5)(9) fields with no reset line in am_denise_reset:$missing (den_collide_rebuild calls: $rebuild)"
+    fail "(5)(9) fields with no reset line in am_denise_reset:$missing; declarations this check's parser could not read (R0532: a member silently dropped from the list is a failure):$unparsed (den_collide_rebuild calls: $rebuild)"
 fi
 
 # --- (6) the vertical window has one spelling ---------------------------

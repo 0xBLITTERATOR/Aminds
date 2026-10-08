@@ -159,6 +159,10 @@ typedef struct am_machine {
     int initialized;
 } am_machine_t;
 
+/* R0532 A2.D1 (R-ROW-ALIGN): Denise's line buffers sit at 16-aligned offsets of the machine (am_denise.h), so they are 16-aligned
+ * in memory only if the machine is: the board's g_machine takes its alignment from this type. */
+_Static_assert(_Alignof(am_machine_t) % 16u == 0u, "R0532 A2.D1: am_machine_t must be 16-byte aligned (R-ROW-ALIGN)");
+
 /*
  * Initializes machine and all of its subsystems to a deterministic
  * default state. Must be called exactly once before any other

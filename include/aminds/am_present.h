@@ -42,6 +42,7 @@
 #define AMINDS_AM_PRESENT_H
 
 #include <stdint.h>
+#include <stddef.h>
 #ifndef AM_PRES_ROWS                      /* test-only override (T-FULL builds 64); the shipped value is 512 */
 #define AM_PRES_ROWS            512u      /* a power of two: twice the acceptance set's peak of 229, rounded up (ADR-0072 D5) */
 #endif
@@ -56,7 +57,8 @@ typedef struct am_pres_row {
     uint16_t vpos, units;
     uint8_t  lace, lof;                   /* the marker's only: the new field's flops, as they stand after the wrap tick; zero in every other row */
     uint8_t  flags, pad;
-    uint16_t colour[912];
+    /* R0532 A2.D1: 16-byte aligned so that the board's memcpy takes its 16-byte ldp/stp path; a performance contract, not a semantic one (R-ROW-ALIGN) */
+    _Alignas(16) uint16_t colour[912];
 } am_pres_row_t;
 typedef struct am_pres_sample { int16_t left, right; } am_pres_sample_t;
 typedef struct am_present_log {
@@ -71,5 +73,12 @@ typedef struct am_present_log {
     uint16_t win_line0, win_lines, win_per0, win_pers;   /* the declared copy range (ADR-0072 A1.D1): written only by am_bus_present_window;
                                                             win_pers == 0: none declared, the whole row of every line */
 } am_present_log_t;
+
+/* R0532 A2.D1 (R-ROW-ALIGN): see am_denise.h. The log's slots are 16-aligned only if the log is, and the log's alignment comes
+ * from this type (the board's g_pres_log is an object of it), so the type's own alignment is asserted. */
+_Static_assert(offsetof(am_pres_row_t, colour) % 16u == 0u && sizeof(am_pres_row_t) % 16u == 0u,
+               "R0532 A2.D1: the log row's colour array and the row stride must stay 16-byte aligned (R-ROW-ALIGN)");
+_Static_assert(_Alignof(am_pres_row_t) % 16u == 0u && _Alignof(am_present_log_t) % 16u == 0u,
+               "R0532 A2.D1: the log's own alignment must be 16 (R-ROW-ALIGN; kills an _Alignas(8) declaration)");
 
 #endif /* AMINDS_AM_PRESENT_H */

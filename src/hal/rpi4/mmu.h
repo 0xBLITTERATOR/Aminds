@@ -19,7 +19,8 @@
  * treated as Device-nGnRnE memory type", and "The data cache has no
  * effect when the MMU is disabled."
  *
- * am_machine_t is 1,486,008 bytes since R0528 (ADR-0072: the presentation log
+ * am_machine_t is 1,486,032 bytes since R0532 (ADR-0072 A2.D1: Denise's line buffers and the row ring's arrays 16-byte aligned,
+ * +24) - it was 1,486,008 bytes since R0528 (ADR-0072: the presentation log
  * pointer in am_bus_t and Denise's RESET latch and row flag, +24) - it was
  * 1,485,984 bytes since R0526 (ADR-0066 A1: Denise's cursor
  * and ring flag, +8) - it was 1,485,976 bytes since R0521 (ADR-0069: the medium's
