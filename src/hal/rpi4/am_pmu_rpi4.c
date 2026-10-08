@@ -184,6 +184,30 @@ void am_pmu_rpi4_poll(void)
     __asm__ volatile("msr pmovsclr_el0, %0" : : "r"(ovs) : "memory");
 }
 
+int am_pmu_rpi4_snapshot(uint64_t *cycles, uint64_t event[AM_PMU_RPI4_COUNTERS])
+{
+    uint64_t ovs;
+    unsigned i;
+
+    if (!g_begun || cycles == NULL || event == NULL) {
+        return 0;
+    }
+    do {
+        am_pmu_rpi4_poll();
+        *cycles = pmu_cycles();
+        for (i = 0u; i < AM_PMU_RPI4_COUNTERS; i++) {
+            event[i] = am_pmu_total((uint32_t)pmu_read_ctr(i), g_wraps[i]);
+        }
+        __asm__ volatile("mrs %0, pmovsclr_el0" : "=r"(ovs) : : "memory");
+    } while ((ovs & 0x8000003Full) != 0ull);
+    return (g_cycle_flag == 0u) ? 1 : 0;
+}
+
+uint32_t am_pmu_rpi4_wraps(unsigned i)
+{
+    return (i < AM_PMU_RPI4_COUNTERS) ? g_wraps[i] : 0u;
+}
+
 void am_pmu_rpi4_end(am_pmu_rpi4_reading_t *out)
 {
     uint64_t v;

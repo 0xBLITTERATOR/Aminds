@@ -108,9 +108,31 @@ int am_pmu_rpi4_begin(void);
  * Poll PMOVSCLR_EL0, accumulate one wrap per counter that overflowed, and
  * clear the flags. Called at the timed guest's line boundaries - about
  * 0.63 s apart at the slowest image, against a 1.33 s wrap period, a 2.1x
- * margin - and never inside the model's step loop.
+ * margin - and never inside am_machine_step or src/machine.
+ *
+ * R0532 (ADR-0072 A2.D2, amending ADR-0057 D2.2): the Kickstart stage ALSO
+ * polls at every line boundary of its own step loop (guest.c, inside
+ * `if (b & AM_LINE_WATCH_LINE)`), so that the gap between two polls is one
+ * line plus the longest step - 12.8 ms of machine time at the 45,210-CCK
+ * step seen on the board - against the 1.33 s wrap period. The R0375 stage's
+ * twenty boundaries are unchanged.
  */
 void am_pmu_rpi4_poll(void);
+
+/*
+ * R0532 A2.D2 (a): a NON-STOPPING reading for the Kickstart status line.
+ * Polls the wraps, reads the cycle counter and the six event counters, and
+ * re-reads PMOVSCLR_EL0: if a counter wrapped between the poll and the read
+ * it counts the wrap and reads again, so the pair (counter, wraps) is
+ * consistent. Returns 0 (the reading is VOID) when am_pmu_rpi4_begin() did
+ * not succeed or the cycle counter's bit-31 flag count is non-zero (R0460's
+ * rule). The totals are 64-bit: counter + (wraps << 32).
+ */
+int am_pmu_rpi4_snapshot(uint64_t *cycles, uint64_t event[AM_PMU_RPI4_COUNTERS]);
+
+/* R0532 A2.D2: the wraps counted so far for event counter `i` (0..5), so that the status line prints
+ * each counter beside its wrap count as ADR-0057 D2.2 requires; 0 for an out-of-range index. */
+uint32_t am_pmu_rpi4_wraps(unsigned i);
 
 /* Stop counting and latch the totals into `out`. */
 void am_pmu_rpi4_end(am_pmu_rpi4_reading_t *out);
