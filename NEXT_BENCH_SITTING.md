@@ -1,7 +1,59 @@
-# Cosa serve da Francesco — 2026-10-07
+# Cosa serve da Francesco — 2026-10-08
 
-Nessuna seduta da fare adesso. Le sezioni sotto sono storia, più la seduta
-facoltativa R-DN6.
+Una seduta quando vuoi: la 000000000 qui sotto (R0532 + R0531, circa 25
+minuti). Le altre sono storia, più la seduta facoltativa R-DN6.
+
+## 000000000. Seduta R0532 + R0531 (quando vuoi, circa 25 minuti) — 2026-10-08
+
+Due prove: **(A)** quanto della velocità persa con R0528 recupera R0532 (copia
+ridotta + `memcpy` più veloce); **(B)** che le scritture su disco non perdano più
+settori (R0531).
+
+**Collegamenti, alimentazione e masse: come sempre** — Pico GP0 (pin 1) → Pi
+GPIO15 (pin 10); masse comuni Pico pin 3, Pi pin 6 e massa dell'adattatore;
+filo RX dell'adattatore sul Pi GPIO14 (pin 8); il Pi dal suo alimentatore, il
+Pico dal Pi; tastiera sul Pico prima di accendere.
+
+**Prima, sulla scheda SD dal PC** — in `/aminds/disks/` solo due dischi:
+1. I tuoi dischi in `parcheggio`, come l'altra volta.
+2. `State of the Art (Spaceballs).adf` con esattamente questo nome.
+3. **`wbtest.adf` = una copia di `~/Amiga_Floppy/r0531_test.adf`** (il disco di
+   prova che ho preparato: Workbench 1.3 che all'avvio crea da solo dieci
+   cartelle T1…T10, sha256 `a450c571…`).
+
+| | kernel da copiare come `kernel8.img` | byte | sha256 | banner |
+|---|---|---|---|---|
+| **A1** | `/home/francesco/projects/Aminds/build-r0528-bench-rpi4/kernel8.img` | 891 420 | `e67a2ebcb9220751…` | `r0528-bench … disk=State of the Art (Spaceballs).adf` |
+| **A2** | `/home/francesco/projects/Aminds/build-r0532-bench-rpi4/kernel8.img` | 892 212 | `46a81f0987d16a65…` | `r0532-bench … disk=State of the Art (Spaceballs).adf` |
+| **B** | `/home/francesco/projects/Aminds/build-r0531-bench-rpi4/kernel8.img` | 892 172 | `43f04101d7f5678a…` | `r0531-bench … disk=wbtest.adf` |
+
+Cattura, ogni volta prima di accendere (cambia solo il nome):
+
+```sh
+stty -F /dev/ttyUSB0 115200 raw -echo
+cat /dev/ttyUSB0 | tee /home/francesco/projects/Aminds/logs/r0532_A1.log
+```
+
+**Parte A — la velocità (circa 6 minuti):**
+1. Kernel **A1**, cattura `r0532_A1.log`, accendi: State of the Art parte da
+   solo. **2 minuti** senza toccare niente, poi spegni e chiudi la cattura.
+2. Kernel **A2**, cattura `r0532_A2.log`, stessa cosa: **2 minuti**, spegni.
+   Dimmi se A2 ti è sembrato uguale ad A1 (artefatti, audio).
+
+**Parte B — le scritture (circa 12 minuti), kernel B, cattura `r0531_B.log`
+aperta per tutta la parte, anche durante gli spegnimenti:**
+1. Accendi e **non toccare niente**: niente mouse, niente tastiera. Workbench
+   parte e crea da solo le cartelle. Aspetta **3 minuti**, poi spegni.
+2. Togli la scheda, copia `/aminds/disks/wbtest.adf` sul PC come
+   `~/Amiga_Floppy/card_r0531_1.adf`, rimetti la scheda così com'è.
+3. **Riaccendi**: Workbench deve arrivare al desktop. Ancora senza toccare
+   niente, aspetta **1 minuto**, spegni e chiudi la cattura.
+4. Copia di nuovo `/aminds/disks/wbtest.adf` come
+   `~/Amiga_Floppy/card_r0531_2.adf`.
+
+**Dopo:** rimetti i tuoi dischi da `parcheggio`. **Dimmi** se Workbench è
+arrivato al desktop al punto 3. Il resto (cartelle presenti, settori, numeri)
+lo controllo io dai file.
 
 ## 00000000. Seduta R0530 + R0528 (quando vuoi, circa 25 minuti) — 2026-10-07
 
