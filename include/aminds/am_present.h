@@ -17,10 +17,13 @@
  * The producer (bus_pres_push_row, bus_pres_push_sample, bus_pres_make_room)
  * owns row_w, smp_w, the slots it fills, row_peak, smp_peak and inline_drains;
  * the drain (am_bus_present) owns row_r, smp_r, draining, field_lace and
- * field_lof; the attach (am_bus_present_start) zeroes the whole log. No word has
+ * field_lof; the attach (am_bus_present_start) zeroes the whole log;
+ * am_bus_present_window owns win_line0, win_lines, win_per0 and win_pers. No word has
  * two writers and no counter ever rewinds. The counters are free-running 32-bit
  * words, so the capacities are powers of two (the slot stays continuous across
  * the 2^32 wrap).
+ *
+ * THE COPY RANGE (ADR-0072 A1). With a copy range declared (am_machine_present_window), colour[] is valid only for the declared periods of a row whose vpos lies in the declared lines; every other word of colour[], and all of it for a row outside the declared lines, is unspecified (the slot's earlier content). A machine with no range declared delivers the whole row.
  *
  * WHAT THE HAL MAY READ (ADR-0072 D6, the §14.2 reading Francesco ratified):
  * field_lace and field_lof (the parity of the field whose marker the drain is
@@ -65,6 +68,8 @@ typedef struct am_present_log {
     uint64_t inline_drains;               /* the producer's: bus_pres_make_room only */
     uint8_t  draining;                    /* the drain's */
     uint8_t  field_lace, field_lof;       /* the drain's: the marker's parity, set immediately before on_frame */
+    uint16_t win_line0, win_lines, win_per0, win_pers;   /* the declared copy range (ADR-0072 A1.D1): written only by am_bus_present_window;
+                                                            win_pers == 0: none declared, the whole row of every line */
 } am_present_log_t;
 
 #endif /* AMINDS_AM_PRESENT_H */

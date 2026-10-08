@@ -71,17 +71,47 @@ void *memset(void *dest, int c, size_t n)
     return dest;
 }
 
+/* R0532 (ADR-0072 A1.D4, revision 2): the log's row copy (1,816 bytes a row, 15,650 rows a second on State of the Art) was this
+ * function's byte loop - five instructions a byte in the shipped image. A tiered copy that only ever makes ALIGNED accesses:
+ * n < 16: bytes. Otherwise, with x = dest ^ src: x & 7 == 0 - bytes until dest is 8-byte aligned (src then is too), 8-byte
+ * words, bytes; else x & 3 == 0 - the same with 4-byte words; else bytes. The word types are may_alias (strict aliasing) and
+ * NOT aligned(1): every explicit access is at its natural alignment, so this function needs no unaligned-access support, no
+ * SCTLR_EL1 bit, no memory type and no MMU state - and a sanitizer can check that claim (R0532 T-MEMCPY). The regions do
+ * not overlap (all memcpy promises). Nothing here can generate a call: the accesses are plain loads and stores. */
+typedef uint64_t am_u64 __attribute__((may_alias));
+typedef uint32_t am_u32 __attribute__((may_alias));
+
 void *memcpy(void *dest, const void *src, size_t n)
 {
     unsigned char *d = (unsigned char *)dest;
     const unsigned char *s = (const unsigned char *)src;
-    size_t i;
+    size_t i = 0u;
 
-    /* The model's only memcpy is am_memory_load_rom, copying at most
-     * 256 KiB into an aligned array. Plain forward byte copy is correct
-     * for every non-overlapping case, which is all memcpy promises. */
-    for (i = 0u; i < n; i++) {
+    if (n >= 16u) {
+        uintptr_t x = (uintptr_t)d ^ (uintptr_t)s;
+        if ((x & 7u) == 0u) {
+            while ((((uintptr_t)(d + i)) & 7u) != 0u) {
+                d[i] = s[i];
+                i++;
+            }
+            while (n - i >= 8u) {
+                *(am_u64 *)(void *)(d + i) = *(const am_u64 *)(const void *)(s + i);
+                i += 8u;
+            }
+        } else if ((x & 3u) == 0u) {
+            while ((((uintptr_t)(d + i)) & 3u) != 0u) {
+                d[i] = s[i];
+                i++;
+            }
+            while (n - i >= 4u) {
+                *(am_u32 *)(void *)(d + i) = *(const am_u32 *)(const void *)(s + i);
+                i += 4u;
+            }
+        }
+    }
+    while (i < n) {
         d[i] = s[i];
+        i++;
     }
     return dest;
 }

@@ -69,6 +69,12 @@ extern "C" {
  * sinks' attach and detach return AM_ERROR_INVALID_ARGUMENT and change
  * nothing. `flags` bit 0 = a RESET instruction executed in this line. A
  * machine without a log calls it in the clock as before.
+ *
+ * R0532 (ADR-0072 A1.D2): with a copy range declared (am_machine_present_window),
+ * `colour[]` is valid only for the declared periods of a row whose `vpos` lies in
+ * the declared lines; every other word of `colour[]`, and all of it for a row
+ * outside the declared lines, is unspecified (the slot's earlier content). A
+ * machine with no range declared delivers the whole row.
  */
 typedef void (*am_display_line_fn)(void *ctx, const am_display_line_t *line);
 

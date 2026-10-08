@@ -1424,7 +1424,20 @@ static void bus_pres_push_row(am_bus_t *bus, const am_display_line_t *line)
         slot->lace = bus->timing->lace; slot->lof = bus->timing->lof;
     }
     if (line->flags & 1u) slot->flags = (uint8_t)(slot->flags | AM_PRES_F_RESET_LINE);
-    memcpy(slot->colour, line->colour, (size_t)n * sizeof(uint16_t));
+    {   /* R0532 (ADR-0072 A1.D2): the periods to copy are [first, end); the row is appended in every case */
+        unsigned first = 0u, end = n;
+        if (log->win_pers != 0u) {                        /* a range is declared (A1.D1) */
+            if (line->vpos < log->win_line0 ||
+                (uint32_t)line->vpos >= (uint32_t)log->win_line0 + log->win_lines) {
+                end = 0u;                                 /* outside the declared lines: header-only, no colour */
+            } else {
+                first = log->win_per0;
+                if (end > first + log->win_pers) end = first + log->win_pers;
+                if (first > end) first = end;             /* a short row: nothing to copy */
+            }
+        }
+        memcpy(slot->colour + first, line->colour + first, (size_t)(end - first) * sizeof(uint16_t));
+    }
     log->row_w++;
     used = log->row_w - log->row_r;
     if (used > log->row_peak) log->row_peak = used;
@@ -1478,6 +1491,21 @@ am_status_t am_bus_present_start(am_bus_t *bus, struct am_present_log *log)
     am_bus_paula_sync(bus);
     memset(log, 0, sizeof *log);
     bus->pres = log;
+    return AM_OK;
+}
+
+/* R0532 (ADR-0072 A1.D1): the driver-declared copy range; the only writer of the log's win_* words. */
+am_status_t am_bus_present_window(am_bus_t *bus, unsigned first_line, unsigned lines,
+                                  unsigned first_period, unsigned periods)
+{
+    am_present_log_t *log;
+    if (bus == NULL || !bus->initialized || bus->pres == NULL) return AM_ERROR_INVALID_ARGUMENT;
+    log = bus->pres;
+    if (log->draining || log->row_w != log->row_r) return AM_ERROR_INVALID_ARGUMENT;
+    if (lines == 0u || periods == 0u || (uint64_t)first_line + lines > 65535u ||
+        (uint64_t)first_period + periods > 912u) return AM_ERROR_INVALID_ARGUMENT;
+    log->win_line0 = (uint16_t)first_line; log->win_lines = (uint16_t)lines;
+    log->win_per0 = (uint16_t)first_period; log->win_pers = (uint16_t)periods;
     return AM_OK;
 }
 

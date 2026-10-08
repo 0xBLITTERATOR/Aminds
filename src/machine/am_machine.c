@@ -895,6 +895,19 @@ am_status_t am_machine_present_start(am_machine_t *machine, struct am_present_lo
     return am_bus_present_start(&machine->bus, log);
 }
 
+/* R0532 (ADR-0072 A1.D1): the log's copy range (am_machine.h). */
+am_status_t am_machine_present_window(am_machine_t *machine, unsigned first_line, unsigned lines,
+                                      unsigned first_period, unsigned periods)
+{
+    if (machine == NULL) {
+        return AM_ERROR_INVALID_ARGUMENT;
+    }
+    if (!machine->initialized) {
+        return AM_ERROR_NOT_INITIALIZED;
+    }
+    return am_bus_present_window(&machine->bus, first_line, lines, first_period, periods);
+}
+
 am_status_t am_machine_disk_writes_quiet(const am_machine_t *machine,
                                          int *out_quiet,
                                          uint64_t *out_last_write_cck,

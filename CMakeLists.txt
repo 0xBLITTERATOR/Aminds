@@ -2475,6 +2475,16 @@ add_executable(test_present_unit ${R0528_TESTS}/test_present_unit.c)
 target_include_directories(test_present_unit PRIVATE ${R0528_TESTS})
 target_link_libraries(test_present_unit PRIVATE aminds_machine)
 
+# R0532 (ADR-0072 Amendment A1) - the presentation log's copy range and the board's tiered memcpy. test_window_copy is T-WIN (the setter, the
+# producer's windowed copy on a hand-built bus, a real machine's rows, the defaults); it #includes src/machine/am_bus.c textually (the producer
+# is static). T-MEMCPY (run_memcpy.sh over src/hal/rpi4/freestanding.c: host, alignment sanitizer, the board's cross-compiler with and without
+# -mstrict-align) and the differentials that need two trees - T-DIFF (diff_titles.sh of R0528, called), T-PICT-W (pict_window_run.sh) - and the
+# two mutant runners are Gate 3/4 runs outside ctest; they live in this release's own tests/host/.
+set(R0532_TESTS ${CMAKE_SOURCE_DIR}/releases/R0532_Window_Copy/tests/host)
+add_executable(test_window_copy ${R0532_TESTS}/test_window_copy.c)
+target_include_directories(test_window_copy PRIVATE ${R0532_TESTS})
+target_link_libraries(test_window_copy PRIVATE aminds_machine)
+
 # T-M2 (R0525, ADR-0068 A2.D7): the exporter's script insert. ref/refexport_head.c is a VERBATIM copy of HEAD's
 # tools/refexport/refexport.c (sha256 and git blob in the release notes; the hash is computed here and handed to the
 # tests, which pin it), built in its two builds beside the fixed ones. test_refexport_m2 #includes the FIXED exporter (so
@@ -3570,6 +3580,8 @@ add_test(NAME denise_reentry COMMAND bash ${R0526_TESTS}/run_reentry.sh $<TARGET
 add_test(NAME paula_flag COMMAND test_paula_flag)
 add_test(NAME paula_reset_storm COMMAND test_paula_reset_storm)
 add_test(NAME present_unit COMMAND test_present_unit)
+add_test(NAME window_copy COMMAND test_window_copy)
+add_test(NAME freestanding_memcpy COMMAND bash ${R0532_TESTS}/run_memcpy.sh ${CMAKE_SOURCE_DIR}/src/hal/rpi4/freestanding.c ${CMAKE_BINARY_DIR}/r0532_memcpy host ubsan)
 add_test(NAME irq_level COMMAND test_irq_level)
 add_test(NAME irq_level_ref COMMAND test_irq_level_ref)
 add_test(NAME irq_chain COMMAND test_irq_chain)
@@ -4053,6 +4065,10 @@ add_custom_target(verify
     COMMAND bash ${R0531_TESTS}/check_reference_correction_r0531.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0528 T-FULL, T-SINKRESET, T-NOLOG - the presentation log: a 585-line step on the 512-row log drains inline and loses nothing, the branch D4 calls unreachable raises the capacity flag, the slot discipline, every machine entry refuses from inside each callback and changes nothing, a machine without a log delivers in the clock, ADR-0072..."
     COMMAND $<TARGET_FILE:test_present_unit>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0532 T-WIN - the presentation log copy range: the setter and its refusals, the windowed copy of the producer on a hand-built bus, the rows of a real machine against the unwindowed machine, the defaults, ADR-0072 Amendment A1..."
+    COMMAND $<TARGET_FILE:test_window_copy>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0532 T-MEMCPY - the tiered memcpy of the board, freestanding.c itself renamed, against a byte reference over 23,552 cases, on the host and under the alignment sanitizer, ADR-0072 Amendment A1.D4..."
+    COMMAND bash ${R0532_TESTS}/run_memcpy.sh ${CMAKE_SOURCE_DIR}/src/hal/rpi4/freestanding.c ${CMAKE_BINARY_DIR}/r0532_memcpy host ubsan
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0525 T-M2 - the exporter script insert: R-0069-M2 fixed in both builds, the HEAD copy shown to have the defect, ADR-0068 Amendment A2.D7..."
     COMMAND $<TARGET_FILE:test_refexport_m2>
     COMMAND $<TARGET_FILE:test_refexport_m2_head>

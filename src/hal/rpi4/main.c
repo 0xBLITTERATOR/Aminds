@@ -33,6 +33,7 @@
 #include "aminds/am_cpu.h"
 #include "aminds/am_bus.h"
 #include "aminds/am_present.h"   /* R0528 (ADR-0072): the presentation log */
+#include "aminds/am_chipset.h"   /* R0532 (ADR-0072 A1.D3): the window constants fb_on_line reads */
 #include "aminds/am_timing.h"   /* R0444: AM_TIMING_CCK_HZ_PAL (PAL colour clock) */
 #include "aminds/am_input_bridge.h"
 #include "aminds/am_kbd_model.h"
@@ -3561,6 +3562,13 @@ void kernel_main(uint64_t entry_exception_level)
         g_fb_sink = am_fb_rpi4_sink(&g_fb);
         g_audio_sink = am_audio_rpi4_sink(&g_audio);
         guest_set_present_log(&g_pres_log);   /* R0528 (ADR-0072 D1): the machine gets it after the sinks attach */
+        /* R0532 (ADR-0072 A1.D3): the copy range fb_on_line reads, from the constants it reads */
+        _Static_assert(AM_CHIPSET_PAL_STD_WINDOW_FIRST_PERIOD + AM_CHIPSET_PAL_STD_WINDOW_PERIODS <= 912u,
+                       "the window must fit the log slot's colour[912]");
+        _Static_assert(AM_CHIPSET_PAL_STD_WINDOW_FIRST_LINE + AM_CHIPSET_PAL_STD_WINDOW_LINES <= 313u,
+                       "the window must fit the field");
+        guest_set_present_window(AM_CHIPSET_PAL_STD_WINDOW_FIRST_LINE, AM_CHIPSET_PAL_STD_WINDOW_LINES,
+                                 AM_CHIPSET_PAL_STD_WINDOW_FIRST_PERIOD, AM_CHIPSET_PAL_STD_WINDOW_PERIODS);
         ks = guest_run_kickstart(&g_machine, &g_fb_sink, &g_audio_sink,
                                  ks_drain, &g_audio,
                                  ks_on_start, ks_field, ks_boundary, ks_on_status,

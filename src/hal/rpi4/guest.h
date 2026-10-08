@@ -71,6 +71,14 @@ void guest_set_run_end_hook(void (*hook)(void *), void *ctx);
 struct am_present_log;
 void guest_set_present_log(struct am_present_log *log);
 
+/*
+ * R0532 (ADR-0072 A1.D3): the log's copy range, the lines and periods the board's
+ * display sink reads. Installed once by main.c beside guest_set_present_log;
+ * guest_run_kickstart declares it right after am_machine_present_start. All zero
+ * (the default) declares none: the whole row.
+ */
+void guest_set_present_window(unsigned first_line, unsigned lines, unsigned first_period, unsigned periods);
+
 /* R0447: the listening run - the scale guest, audio sink + governor callback,
  * for budget_cck colour clocks of Amiga time; returns the ratio x100. */
 unsigned guest_play_scale(am_machine_t *m,

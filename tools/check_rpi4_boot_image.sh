@@ -205,11 +205,15 @@ fi
 # Until a caller is linked they are unreferenced and LTO drops them, so the
 # "inlined away" branch passes for them; tests/check_fatfs_vendoring.sh
 # disassembles a non-LTO object of freestanding.c in the host `verify` as well.
+# R0532 (ADR-0072 A1.D4, specification 2.4 (1a); the blind Gate 2's C2): under -flto the out-of-line copy of a function can be a
+# CLONE - `memcpy.isra.0`, `memset.constprop.0`, `x.part.0` - and the patterns below matched only the bare name, so for a clone every
+# pass was vacuous. FAM is the family: the bare name or the name with one or more `.suffix` parts, i.e. ${f}(\.[A-Za-z0-9_.]+)?
+# (the dot is spelled [.] where awk reads the pattern). "Inlined away" is reported only when no symbol of the family exists.
 if [ "${HAVE_NM}" = 1 ]; then
 for f in memset memcpy snprintf memcmp strchr; do
-    if "${NM}" "${ELF}" 2>/dev/null | grep -qE "^[0-9a-f]+ [Tt] ${f}\$"; then
+    if "${NM}" "${ELF}" 2>/dev/null | grep -qE "^[0-9a-f]+ [Tt] ${f}(\.[A-Za-z0-9_.]+)?\$"; then
         echo "  [PASS] ${f} resolves to a local definition in src/hal/rpi4"
-    elif "${NM}" -u "${ELF}" 2>/dev/null | grep -qE "[[:space:]]${f}\$"; then
+    elif "${NM}" -u "${ELF}" 2>/dev/null | grep -qE "[[:space:]]${f}(\.[A-Za-z0-9_.]+)?\$"; then
         echo "  [FAIL] ${f} is UNDEFINED - a -nostdlib link cannot supply it"
         FAIL=1
     else
@@ -221,8 +225,9 @@ fi
 # themselves.
 if [ "${HAVE_OBJDUMP}" = 1 ]; then
 for f in memset memcpy memcmp strchr; do
+    # the body of the function AND of every clone of its family (R0532 C2): no `bl` to any symbol of the family
     if "${OBJDUMP}" -d "${ELF}" 2>/dev/null \
-       | awk "/^[0-9a-f]+ <${f}>:/,/^\$/" | grep -qE "bl[[:space:]]+.*<${f}>"; then
+       | awk "/^[0-9a-f]+ <${f}([.][A-Za-z0-9_.]+)?>:/,/^\$/" | grep -qE "bl[[:space:]]+.*<${f}([.][A-Za-z0-9_.]+)?>"; then
         echo "  [FAIL] ${f} contains a call to ${f} - the loop was pattern-matched back into a libc call"
         FAIL=1
     else

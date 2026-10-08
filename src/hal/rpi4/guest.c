@@ -62,6 +62,14 @@ void guest_set_present_log(struct am_present_log *log)
     g_ks_plog = log;
 }
 
+/* R0532 (ADR-0072 A1.D3): the Kickstart run's copy range (guest.h); win_pers 0 = none declared */
+static unsigned g_ks_win_line0, g_ks_win_lines, g_ks_win_per0, g_ks_win_pers;
+
+void guest_set_present_window(unsigned first_line, unsigned lines, unsigned first_period, unsigned periods)
+{
+    g_ks_win_line0 = first_line; g_ks_win_lines = lines; g_ks_win_per0 = first_period; g_ks_win_pers = periods;
+}
+
 static void run_end(void)
 {
     if (g_run_end_hook != NULL) {
@@ -897,6 +905,13 @@ int guest_run_kickstart(am_machine_t *m,
      * rows and samples reach the sinks at the step's end (the drain), outside the clock */
     if (g_ks_plog != NULL && am_machine_present_start(m, g_ks_plog) != AM_OK) {
         uart0_puts("[R0528 KS] [FAIL] am_machine_present_start\n");
+        (void)am_machine_shutdown(m);
+        return 4;
+    }
+    /* R0532 (ADR-0072 A1.D3): the copy range the sink reads, declared before the first step */
+    if (g_ks_plog != NULL && g_ks_win_pers != 0u &&
+        am_machine_present_window(m, g_ks_win_line0, g_ks_win_lines, g_ks_win_per0, g_ks_win_pers) != AM_OK) {
+        uart0_puts("[R0532 KS] [FAIL] am_machine_present_window\n");
         (void)am_machine_shutdown(m);
         return 4;
     }

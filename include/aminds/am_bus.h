@@ -763,6 +763,17 @@ void am_bus_deliver_samples(am_bus_t *bus);
  * harness that advances the bus without a step (am_bus_elapse) calls it itself.
  */
 am_status_t am_bus_present_start(am_bus_t *bus, struct am_present_log *log);
+
+/*
+ * R0532 (ADR-0072 A1.D1): declare the log's copy range (lines first_line ..
+ * first_line + lines - 1, periods first_period .. first_period + periods - 1).
+ * The only writer of the log's win_* words. Refused (AM_ERROR_INVALID_ARGUMENT,
+ * nothing changed) for a NULL or uninitialised bus, no log attached, a call from
+ * inside a sink callback (draining), rows pending in the log, lines or periods
+ * zero, first_line + lines above 65535, first_period + periods above 912.
+ */
+am_status_t am_bus_present_window(am_bus_t *bus, unsigned first_line, unsigned lines,
+                                  unsigned first_period, unsigned periods);
 void am_bus_present(am_bus_t *bus);
 
 /*

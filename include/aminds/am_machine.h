@@ -701,4 +701,13 @@ uint64_t am_machine_medium_id(const am_machine_t *machine);
 struct am_present_log;
 am_status_t am_machine_present_start(am_machine_t *machine, struct am_present_log *log);
 
+/*
+ * R0532 (ADR-0072 A1.D1): declare the presentation log's copy range after
+ * am_machine_present_start and before the first step; see am_bus_present_window
+ * for the refusals. A machine not composed returns AM_ERROR_NOT_INITIALIZED. The
+ * default (never called) is the whole row of every line.
+ */
+am_status_t am_machine_present_window(am_machine_t *machine, unsigned first_line, unsigned lines,
+                                      unsigned first_period, unsigned periods);
+
 #endif /* AMINDS_AM_MACHINE_H */

@@ -2387,6 +2387,7 @@ my %R17_OWN_LOG = (
     row_w => 'bus_pres_push_row', row_peak => 'bus_pres_push_row', smp_w => 'bus_pres_push_sample', smp_peak => 'bus_pres_push_sample',
     inline_drains => 'bus_pres_make_room', row_r => 'am_bus_present', smp_r => 'am_bus_present', draining => 'am_bus_present',
     field_lace => 'am_bus_present', field_lof => 'am_bus_present',
+    win_line0 => 'am_bus_present_window', win_lines => 'am_bus_present_window', win_per0 => 'am_bus_present_window', win_pers => 'am_bus_present_window',   # R0532 (ADR-0072 A1.D1)
 );
 sub r17_writes {   # -> (messages, per-function resolved-write counts)
     my @x; my %seen;
@@ -2582,7 +2583,7 @@ sub r17 {   # -> messages
     my ($w, $seen) = r17_writes();
     push @x, @$w;
     # a rule that resolves nothing passes vacuously: every owner function must have been seen writing
-    for my $own (qw(bus_pres_push_row bus_pres_push_sample bus_pres_make_room am_bus_present am_bus_present_start am_denise_replay den_apply_entry)) {
+    for my $own (qw(bus_pres_push_row bus_pres_push_sample bus_pres_make_room am_bus_present am_bus_present_start am_bus_present_window am_denise_replay den_apply_entry)) {
         push @x, "R17: the resolver saw no write by $own - the rule is not resolving the log's objects (refusing to pass vacuously)" unless $seen->{$own};
     }
     # the type is named in two files only
@@ -2591,7 +2592,7 @@ sub r17 {   # -> messages
     push @x, "R17: am_pres_row_t is named in [" . join(", ", @rowtype) . "], want only src/machine/am_bus.c and include/aminds/am_present.h" unless join(",", sort @rowtype) eq 'include/aminds/am_present.h,src/machine/am_bus.c';
     # reads: draining
     my %d = body_counts(qr/\bdraining\b/, @R_ALL);
-    my %okd = map { $_ => 1 } qw(am_bus_present am_machine_step am_machine_reset machine_reset am_bus_present_start am_bus_display_attach am_bus_display_detach bus_audio_change);
+    my %okd = map { $_ => 1 } qw(am_bus_present am_machine_step am_machine_reset machine_reset am_bus_present_start am_bus_present_window am_bus_display_attach am_bus_display_detach bus_audio_change);
     my @badd = grep { my ($fn) = /:([^:]+)$/; $_ !~ /^include\/aminds\/am_present\.h:/ && !$okd{$fn} } sort keys %d;
     push @x, "R17: draining is named outside the listed functions: " . join(", ", @badd) if @badd;
     # reads: the HAL and tools name the log's members only in ks_on_status and ks_field
@@ -2680,7 +2681,7 @@ sub r18 {   # -> messages
     my ($amp, $amp_ok) = (0, 0);
     while ($b =~ /&\s*m\s*->/g) { $amp++; my $fn = enclosing_call($b, $-[0]); $amp_ok++ if defined $fn && ($fn eq 'am_cia_port_a_pin' || $fn eq 'am_memory_load_rom'); }
     push @x, "R18 (b): &m-> occurs $amp time(s), $amp_ok as the argument of am_cia_port_a_pin( or am_memory_load_rom( (the only two)" unless $amp == $amp_ok;
-    my %okm = map { $_ => 1 } qw(am_machine_init am_machine_reset am_machine_step am_machine_shutdown am_machine_attach_display_sink am_machine_attach_audio_sink am_machine_present_start am_line_attach am_line_watch_init am_line_watch_step am_line_watch_rebase am_machine_line_barriers);
+    my %okm = map { $_ => 1 } qw(am_machine_init am_machine_reset am_machine_step am_machine_shutdown am_machine_attach_display_sink am_machine_attach_audio_sink am_machine_present_start am_machine_present_window am_line_attach am_line_watch_init am_line_watch_step am_line_watch_rebase am_machine_line_barriers);
     my @badm;
     while ($b =~ /(?<![\w.>&])m\b(?!\s*->)/g) { my $fn = enclosing_call($b, $-[0]); push @badm, defined $fn ? $fn : "(not a call argument)" unless defined $fn && $okm{$fn}; }
     push @x, "R18 (b): m is passed bare to " . join(", ", @badm) . ", which is not a listed machine-facing call" if @badm;
@@ -2708,19 +2709,78 @@ sub r18 {   # -> messages
     push @x, "R18 (e): guest_boundary_key( is called outside guest.c from [" . flat(%gbk) . "], want only src/hal/rpi4/kbd_input.c" unless join(",", sort keys %gbk) =~ /^src\/hal\/rpi4\/kbd_input\.c:[\w]+$/;
     return @x;
 }
+# R17 (e) (R0532, ADR-0072 A1.D3; specification 2.2) - the window's pins: R-WINDOW-COUPLING's mechanical half (T-PICT-W's poison is the other)
+sub r17e {
+    my @x;
+    # (1) am_machine_present_window( is called from guest_run_kickstart only (the exporter and every other driver keep the whole row); am_bus_present_window( from its machine wrapper only
+    my %c1 = body_counts(qr/\bam_machine_present_window\s*\(/, @R_C);
+    push @x, "R17 (e) (1): am_machine_present_window( is called at [" . flat(%c1) . "], want only src/hal/rpi4/guest.c:guest_run_kickstart" unless join(",", sort keys %c1) eq 'src/hal/rpi4/guest.c:guest_run_kickstart';
+    my %c1b = body_counts(qr/\bam_bus_present_window\s*\(/, @R_C);
+    push @x, "R17 (e) (1): am_bus_present_window( is called at [" . flat(%c1b) . "], want only src/machine/am_machine.c:am_machine_present_window" unless join(",", sort keys %c1b) eq 'src/machine/am_machine.c:am_machine_present_window';
+    # (2) main.c calls guest_set_present_window( exactly once, with the four identifiers in order (a literal fails)
+    my %c2 = body_counts(qr/\bguest_set_present_window\s*\(/, $MAIN);
+    push @x, "R17 (e) (2): $MAIN calls guest_set_present_window( at [" . flat(%c2) . "], want exactly one call" unless scalar(keys %c2) == 1 && (values %c2)[0] == 1;
+    my $mf = load($MAIN);
+    push @x, "R17 (e) (2): $MAIN's guest_set_present_window call does not take AM_CHIPSET_PAL_STD_WINDOW_FIRST_LINE, _LINES, _FIRST_PERIOD, _PERIODS in that order (identifiers, not literals)"
+        unless !$mf->{empty} && $mf->{code} =~ /\bguest_set_present_window\s*\(\s*AM_CHIPSET_PAL_STD_WINDOW_FIRST_LINE\s*,\s*AM_CHIPSET_PAL_STD_WINDOW_LINES\s*,\s*AM_CHIPSET_PAL_STD_WINDOW_FIRST_PERIOD\s*,\s*AM_CHIPSET_PAL_STD_WINDOW_PERIODS\s*\)/;
+    # (3) am_fb_rpi4.c indexes colour[ only as line->colour[x + AM_CHIPSET_PAL_STD_WINDOW_FIRST_PERIOD], twice, in fb_on_line; its line guards use the window's constants
+    my $ff = load("src/hal/rpi4/am_fb_rpi4.c");
+    if ($ff->{empty}) { push @x, "R17 (e) (3): cannot read src/hal/rpi4/am_fb_rpi4.c"; }
+    else {
+        my @idx = $ff->{code} =~ /\bcolour\s*\[\s*([^\]]*?)\s*\]/g;
+        my @bad = grep { !/^x\s*\+\s*AM_CHIPSET_PAL_STD_WINDOW_FIRST_PERIOD$/ } @idx;
+        push @x, "R17 (e) (3): am_fb_rpi4.c indexes colour[ " . scalar(@idx) . " time(s), " . scalar(@bad) . " not as [x + AM_CHIPSET_PAL_STD_WINDOW_FIRST_PERIOD] (" . join(" | ", @bad) . "); want exactly two, both so" if @idx != 2 || @bad;
+        my $fo = func_of("src/hal/rpi4/am_fb_rpi4.c", 'fb_on_line');
+        my @inb = $fo ? ($fo->{body} =~ /\bcolour\s*\[/g) : ();
+        push @x, "R17 (e) (3): the colour[ sites are not both in fb_on_line" unless @inb == 2;
+        push @x, "R17 (e) (3): fb_on_line's first-line guard does not read AM_CHIPSET_PAL_STD_WINDOW_FIRST_LINE, or its line-count guard AM_CHIPSET_PAL_STD_WINDOW_LINES"
+            unless $fo && $fo->{body} =~ /\bvpos\s*<\s*AM_CHIPSET_PAL_STD_WINDOW_FIRST_LINE\b/ && $fo->{body} =~ /\bwin_row\s*>=\s*AM_CHIPSET_PAL_STD_WINDOW_LINES\b/;
+    }
+    # (4) the window words are named by no function of src/hal or tools
+    my %c4 = body_counts(qr/\bwin_(?:line0|lines|per0|pers)\b/, grep { m{^(?:src/hal|tools)/} } @R_C);
+    push @x, "R17 (e) (4): the log's window words are named in src/hal or tools at [" . flat(%c4) . "], want none" if %c4;
+    return @x;
+}
+# R19 (R0532, ADR-0072 A1.D4; specification 2.4) - the memcpy pins. The image check (tools/check_rpi4_boot_image.sh) and
+# tests/check_fatfs_vendoring.sh carry the no-self-call proofs; this row pins the text.
+sub r19 {
+    my @x;
+    my $fs = "src/hal/rpi4/freestanding.c";
+    my $f = load($fs);
+    if ($f->{empty}) { return ("R19: cannot read $fs"); }
+    my $mc = func_of($fs, 'memcpy');
+    if (!$mc) { push @x, "R19 (1): $fs defines no memcpy"; return @x; }
+    # (2) the body calls nothing (no identifier followed by an opening parenthesis other than the statement keywords)
+    my %kw = map { $_ => 1 } qw(if while for switch return sizeof);
+    my @calls = grep { !$kw{$_} } ($mc->{body} =~ /\b([A-Za-z_]\w*)\s*\(/g);
+    push @x, "R19 (2): memcpy's body calls " . join(", ", @calls) . "; a freestanding copy loop must contain no call" if @calls;
+    # the word types are may_alias and not aligned(1)
+    for my $t (qw(am_u64 am_u32)) {
+        push @x, "R19 (2): the word type $t is not declared with __attribute__((may_alias))" unless $f->{code} =~ /\btypedef\s+\w+\s+\Q$t\E\s+__attribute__\s*\(\(\s*may_alias\s*\)\)\s*;/;
+    }
+    push @x, "R19 (2): freestanding.c names aligned( - the unaligned form of revision 1 (ADR-0072 A1, Alternative 6)" if $f->{code} =~ /\baligned\s*\(/ || $f->{code} =~ /__attribute__\s*\(\(\s*[^)]*\baligned\b/;
+    # (3) memcpy( is called, in src/, only in the files of the sweep (specification 1.7)
+    my %c3 = body_counts(qr/\bmemcpy\s*\(/, grep { m{^src/} } @R_C);
+    my %files = map { my ($fl) = /^(.*):/; $fl => 1 } keys %c3;
+    push @x, "R19 (3): memcpy( is called in [" . join(", ", sort keys %files) . "], want only src/machine/am_bus.c, src/machine/am_denise.c, src/machine/am_memory.c (a new caller is a question for the sweep)"
+        unless join(",", sort keys %files) eq 'src/machine/am_bus.c,src/machine/am_denise.c,src/machine/am_memory.c';
+    return @x;
+}
 {
     my $n = 17;
     my @x;
-    my @need = ("src/machine/am_bus.c", "src/machine/am_machine.c", "src/machine/am_denise.c", $MAIN, "src/hal/rpi4/guest.c", $RX, "src/hal/rpi4/am_fb_rpi4.c", "include/aminds/am_present.h");
+    my @need = ("src/machine/am_bus.c", "src/machine/am_machine.c", "src/machine/am_denise.c", $MAIN, "src/hal/rpi4/guest.c", $RX, "src/hal/rpi4/am_fb_rpi4.c", "include/aminds/am_present.h", "src/hal/rpi4/freestanding.c");
     my @unread = map { $_->{rel} } grep { $_->{empty} } map { load($_) } @need;
     if (@unread) { push @x, "cannot read " . join(", ", @unread) . " (R16-R18 read them): refusing to pass on missing text"; }
     else {
         push @x, r16();
         push @x, r17();
         push @x, r18();
+        push @x, r17e();
+        push @x, r19();
     }
     if (!@x) {
-        emit('PASS', $n, "the presentation log (R0528, ADR-0072): the sinks are invoked only from am_bus_deliver_rows, am_bus_deliver_samples and the drain am_bus_present, which is called only from the step's and the reset's last statement, the sinks' attach and detach and the one inline call E-PRES-FULL (R16 (a)-(c)); the in-clock branches are guarded and the closed list of 11 attach sites holds with the log given only to guest_run_kickstart and rx_run (R16 (d), (e)); the refusals exist (R16 (f)); the board's field work is gov_field_at called from ks_field with the log's parity and the driver's one clock read, the Kickstart sink's on_frame is am_fb_rpi4_sink's non-NULL one, and the governor's body names no machine object (R16 (g), (h)); every word of the log, the three flags and Denise's latch have their writers by object and function (R17); guest_run_kickstart's 40 reads of the machine are the listed 20 paths at their counts and classes, read-only, with class (B)'s one file-scope destination (R18)");
+        emit('PASS', $n, "the presentation log (R0528, ADR-0072): the sinks are invoked only from am_bus_deliver_rows, am_bus_deliver_samples and the drain am_bus_present, which is called only from the step's and the reset's last statement, the sinks' attach and detach and the one inline call E-PRES-FULL (R16 (a)-(c)); the in-clock branches are guarded and the closed list of 11 attach sites holds with the log given only to guest_run_kickstart and rx_run (R16 (d), (e)); the refusals exist (R16 (f)); the board's field work is gov_field_at called from ks_field with the log's parity and the driver's one clock read, the Kickstart sink's on_frame is am_fb_rpi4_sink's non-NULL one, and the governor's body names no machine object (R16 (g), (h)); every word of the log, the three flags and Denise's latch have their writers by object and function (R17); guest_run_kickstart's 40 reads of the machine are the listed 20 paths at their counts and classes, read-only, with class (B)'s one file-scope destination (R18); R0532 (ADR-0072 A1): the copy range's four words have their one writer am_bus_present_window, declared only by guest_run_kickstart from the constants fb_on_line reads (R17 (e)), and the board's memcpy is the tiered, call-free, may_alias form called only from the swept files (R19)");
     } else {
         emit('FAIL', $n, join("; ", @x));
     }
