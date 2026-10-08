@@ -1,0 +1,72 @@
+# Arm Cortex-A72 MPCore TRM r0p3, ARM 100095_0003_06_en (S1). Extracted 2026-10-08 with pdfminer from the PDF of sha256 47f52c93...738f; verbatim, layout flattened by the extractor. (R0534: cut from R0533's extraction of the same file.)
+# 4.3.25 CSSELR_EL1: accessibility, Level and InD fields, encoding.
+
+[PDF page 120]
+4.3.25 
+Cache Size Selection Register, EL1
+The CSSELR_EL1 characteristics are:
+Purpose
+Selects the current CCSIDR_EL1, by specifying:
+• The required cache level.
+• The cache type, either instruction or data cache.
+Usage constraints
+The accessibility to the CSSELR_EL1 by Exception level is:
+EL0 EL1(NS) EL1(S) EL2 EL3(SCR.NS = 1) EL3(SCR.NS = 0)
+-
+RW
+RW
+RW RW
+RW
+If the CSSELR_EL1 level field is programmed to a cache level that is not implemented, then a
+read of CSSELR_EL1 returns an UNKNOWN value in CSSELR_EL1.Level.
+Configurations
+The CSSELR_EL1 is:
+• Banked for the Secure and Non-secure states.
+• Architecturally mapped to the Non-secure AArch32 CSSELR register.
+Attributes
+See the register summary in Table 4-1  AArch64 identification registers on page 4-75.
+The following figure shows the CSSELR_EL1 bit assignments.
+31
+RES0
+4 3
+1 0
+Level
+InD
+The following table shows the CSSELR_EL1 bit assignments.
+Figure 4-23  CSSELR_EL1 bit assignments
+ARM 100095_0003_06_en
+Copyright © 2014-2016 ARM Limited or its affiliates. All rights
+reserved.
+Non-Confidential
+4-120
+ 
+ 
+
+[PDF page 121]
+4 System Control
+4.3 AArch64 register descriptions
+Table 4-39  CSSELR_EL1 bit assignments
+Bits Name Function
+[31:4]
+-
+Reserved, RES0.
+[3:1]
+Level Cache level of required cache:
+0b000
+0b001
+Level 1.
+Level 2.
+All other values are reserved.
+[0]
+InD
+Instruction not Data bit:
+0
+1
+Data or unified cache.
+Instruction cache.
+To access the CSSELR_EL1 in AArch64 state, read or write the register with:
+MRS <Xt>, CSSELR_EL1; Read Cache Size Selection Register
+MSR CSSELR_EL1, <Xt>; Write Cache Size Selection Register
+To access the CSSELR in AArch32 state, read or write the CP15 register with:
+MRC p15, 2, <Rt>, c0, c0, 0; Read Cache Size Selection Register
+MCR p15, 2, <Rt>, c0, c0, 0; Write Cache Size Selection Register

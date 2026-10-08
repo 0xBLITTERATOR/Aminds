@@ -1,0 +1,22 @@
+# Arm Cortex-A72 MPCore TRM r0p3, ARM 100095_0003_06_en (S1). Extracted 2026-10-08 with pdfminer from the PDF of sha256 47f52c93...738f; verbatim, layout flattened by the extractor. (R0534: cut from R0533's extraction of the same file.)
+# 4.3.66 CPUACTLR_EL1 bit [7] (Execute WFE instruction as a NOP).
+
+[PDF page 205]
+[8]aw
+Execute WFI instruction
+as a NOP instruction
+[7]aw
+Execute WFE instruction
+as a NOP instruction
+Executes WFI instruction as a NOP instruction. The possible values are:
+0 Executes WFI instruction as defined in the ARM® Architecture Reference Manual ARMv8.
+This is the reset value.
+1 Executes WFI instruction as a NOP instruction, and does not put the processor in WFI low-
+power state.
+Executes WFE instruction as a NOP instruction. The possible values are:
+0 Executes WFE instruction as defined in the ARM® Architecture Reference Manual ARMv8.
+This is the reset value.
+1 Executes WFE instruction as a NOP instruction, and does not put the processor in WFE low-
+power state.
+[6]
+-

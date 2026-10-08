@@ -1,0 +1,62 @@
+# Arm Generic Interrupt Controller Architecture Specification v2, ARM IHI 0048B.b (ID072613) (S2b). PDF sha256 ab1874e3...0ce1; extracted 2026-10-08 with pdfminer (R0533's extraction).
+# 4.4.13 GICC_IIDR: usage constraints and bit assignments.
+
+[PDF page 152]
+CPU Interface Identification Register, GICC_IIDR
+The GICC_IIDR characteristics are:
+Purpose 
+Provides information about the implementer and revision of the CPU interface.
+Usage constraints 
+No usage constraints.
+Configurations 
+This register is available in all configurations of the GIC. If the GIC implements the 
+Security Extensions this register is Common. 
+Attributes 
+See the register summary in Table 4-2 on page 4-76.
+Figure 4-35 shows the GICC_IIDR bit assignments.
+31
+20
+19
+16
+15
+12
+11
+0
+ProductID
+Architecture
+version
+Revision
+Implementer
+Table 4-48 shows the GICC_IIDR bit assignments.
+Figure 4-35 GICC_IIDR bit assignments
+Table 4-48 GICC_IIDR bit assignments
+Bit
+Name
+Description
+[31:20]
+ProductID
+An IMPLEMENTATION DEFINED product identifier.
+[19:16] Architecture version
+The value of this field depends on the GIC architecture version, as follows:
+•
+•
+0x1 for GICv1
+0x2 for GICv2.
+[15:12]
+Revision
+An IMPLEMENTATION DEFINED revision number for the CPU interface.
+[11:0]
+Implementer
+Contains the JEP106 code of the company that implemented the GIC CPU 
+interface: a
+Bits [11:8] 
+Bit [7] 
+Bits [6:0] 
+The JEP106 continuation code of the implementer.
+Always 0.
+The JEP106 identity code of the implementer.
+a. For an ARM implementation, the value of this field is 0x43B.
+4-152
+Copyright © 2008, 2011, 2013 ARM. All rights reserved.
+Non-Confidential
+ARM IHI 0048B.b

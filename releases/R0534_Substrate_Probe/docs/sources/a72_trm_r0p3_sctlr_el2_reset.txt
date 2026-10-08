@@ -1,0 +1,19 @@
+# Arm Cortex-A72 MPCore TRM r0p3, ARM 100095_0003_06_en (S1). Extracted 2026-10-08 with pdfminer from the PDF of sha256 47f52c93...738f; verbatim, layout flattened by the extractor. (R0534: cut from R0533's extraction of the same file.)
+# Table 4-3: SCTLR_EL2 reset value.
+
+[PDF page 78]
+4.2.3 
+AArch64 virtual memory control registers
+The following table shows the virtual memory control registers in AArch64 state. Bits[63:32] are reset to
+0x00000000 for all 64-bit registers in the following table.
+Table 4-3  AArch64 virtual memory control registers
+Name
+Type Reset
+Width Description
+SCTLR_EL1
+RW 0x00C50838
+SCTLR_EL2
+RW 0x30C50838
+32
+32
+4.3.30 System Control Register, EL1 on page 4-125

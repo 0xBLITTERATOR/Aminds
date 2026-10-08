@@ -1,0 +1,53 @@
+# Arm Generic Interrupt Controller Architecture Specification v2, ARM IHI 0048B.b (ID072613) (S2b). PDF sha256 ab1874e3...0ce1; extracted 2026-10-08 with pdfminer (R0533's extraction).
+# 4.3.3 GICD_IIDR: usage constraints and bit assignments.
+
+[PDF page 90]
+Distributor Implementer Identification Register, GICD_IIDR
+The GICD_IIDR characteristics are:
+Purpose 
+Provides information about the implementer and revision of the Distributor.
+Usage constraints 
+No usage constraints.
+Configurations 
+This register is available in all configurations of the GIC. If the GIC implements the 
+Security Extensions this register is Common.
+Attributes 
+See the register summary in Table 4-1 on page 4-75.
+Figure 4-4 shows the GICD_IIDR bit assignments.
+31
+24
+23
+20 19
+16 15
+12
+11
+0
+ProductID
+Reserved
+Variant
+Revision
+Implementer
+Table 4-7 shows the GICD_IIDR bit assignments.
+Figure 4-4 GICD_IIDR bit assignments
+Table 4-7 GICD_IIDR bit assignments
+Bits
+Name
+Function
+[31:24]
+ProductID
+An IMPLEMENTATION DEFINED product identifier.
+[23:20]
+-
+Reserved.
+[19:16]
+Variant
+An IMPLEMENTATION DEFINED variant number. Typically, this field is used to distinguish product variants, 
+or major revisions of a product.a
+[15:12]
+Revision
+An IMPLEMENTATION DEFINED revision number. Typically, this field is used to distinguish minor revisions 
+of a product.a
+[11:0]
+Implementer Contains the JEP106 code of the company that implemented the GIC Distributor:
+Bits [11:8] 
+Bits [7] 

@@ -1,0 +1,95 @@
+# Arm Generic Interrupt Controller Architecture Specification v2, ARM IHI 0048B.b (ID072613) (S2b). PDF sha256 ab1874e3...0ce1; extracted 2026-10-08 with pdfminer (R0533's extraction).
+# 4.3.2 GICD_TYPER: usage constraints and bit assignments.
+
+[PDF page 88]
+Interrupt Controller Type Register, GICD_TYPER
+The GICD_TYPER characteristics are:
+Purpose 
+Provides information about the configuration of the GIC. It indicates:
+•
+•
+•
+•
+whether the GIC implements the Security Extensions
+the maximum number of interrupt IDs that the GIC supports
+the number of CPU interfaces implemented
+if the GIC implements the Security Extensions, the maximum number of 
+implemented Lockable Shared Peripheral Interrupts (LSPIs).
+Usage constraints 
+No usage constraints.
+Configurations 
+This register is available in all configurations of the GIC. If the GIC implements the 
+Security Extensions this register is Common.
+Attributes 
+See the register summary in Table 4-1 on page 4-75.
+Figure 4-3 shows the GICD_TYPER bit assignments.
+31
+16
+15
+11
+10 9 8 7
+5 4
+0
+Reserved
+LSPIa
+ITLinesNumber
+SecurityExtn
+Reserved
+CPUNumber
+a Implemented only if the GIC implements the Security Extensions, Reserved otherwise
+Table 4-6 shows the GICD_TYPER bit assignments.
+Figure 4-3 GICD_TYPER bit assignments
+Table 4-6 GICD_TYPER bit assignments
+Bits
+Name
+Function
+[31:16]
+-
+Reserved.
+[15:11]
+LSPI
+If the GIC implements the Security Extensions, the value of this field is the maximum number of 
+implemented lockable SPIs, from 0 (0b00000) to 31 (0b11111), see Configuration lockdown on 
+page 4-82. If this field is 0b00000 then the GIC does not implement configuration lockdown.
+If the GIC does not implement the Security Extensions, this field is reserved.
+[10]
+SecurityExtn
+Indicates whether the GIC implements the Security Extensions.
+0 
+1 
+Security Extensions not implemented.
+Security Extensions implemented.
+4-88
+Copyright © 2008, 2011, 2013 ARM. All rights reserved.
+Non-Confidential
+ARM IHI 0048B.b
+ID072613
+
+[PDF page 89]
+4 Programmers’ Model 
+4.3 Distributor register descriptions
+Table 4-6 GICD_TYPER bit assignments (continued)
+Bits
+Name
+Function
+[9:8]
+[7:5]
+-
+Reserved. 
+CPUNumber
+Indicates the number of implemented CPU interfaces. The number of implemented CPU interfaces is 
+one more than the value of this field, for example if this field is 0b011, there are four CPU interfaces. If 
+the GIC implements the Virtualization Extensions, this is also the number of virtual CPU interfaces.
+[4:0]
+ITLinesNumber
+Indicates the maximum number of interrupts that the GIC supports. If ITLinesNumber=N, the 
+maximum number of interrupts is 32(N+1). The interrupt ID range is from 0 to (number of IDs – 1). For 
+example:
+0b00011 
+The maximum number of interrupts is 1020 (0b11111). See the text in this section for more information.
+Regardless of the range of interrupt IDs defined by this field, interrupt IDs 1020-1023 are reserved for 
+special purposes, see Special interrupt numbers on page 3-43 and Interrupt IDs on page 2-24.
+Up to 128 interrupt lines, interrupt IDs 0-127.
+The ITLinesNumber field only indicates the maximum number of SPIs that the GIC might support. This value 
+determines the number of implemented interrupt registers, that is, the number of instances of the following registers:
+•

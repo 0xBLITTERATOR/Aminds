@@ -1,0 +1,66 @@
+# Arm Cortex-A72 MPCore TRM r0p3, ARM 100095_0003_06_en (S1). Extracted 2026-10-08 with pdfminer from the PDF of sha256 47f52c93...738f; verbatim, layout flattened by the extractor. (R0534: cut from R0533's extraction of the same file.)
+# 4.3.70 CBAR_EL1: accessibility, bit assignments, encoding.
+
+[PDF page 212]
+Configuration Base Address Register, EL1
+The CBAR_EL1 characteristics are:
+Purpose
+Holds the physical base address of the memory-mapped GIC CPU interface registers.
+Usage constraints
+The accessibility to the CBAR_EL1 by Exception level is:
+EL0 EL1(NS) EL1(S) EL2 EL3(SCR.NS = 1) EL3(SCR.NS = 0)
+-
+RO
+RO
+RO RO
+RO
+ARM 100095_0003_06_en
+Copyright © 2014-2016 ARM Limited or its affiliates. All rights
+reserved.
+Non-Confidential
+4-212
+ 
+
+[PDF page 213]
+4 System Control
+4.3 AArch64 register descriptions
+Configurations
+The CBAR_EL1 is:
+• Common to the Secure and Non-secure states.
+• A 64-bit register in AArch64 state.
+Attributes
+See the register summary in Table 4-15  AArch64 implementation defined registers
+on page 4-86.
+The following figure shows the CBAR_EL1 bit assignments.
+63
+44
+43
+18
+17
+0
+RES0
+PERIPHBASE
+RES0
+The following table shows the CBAR_EL1 bit assignments.
+Figure 4-78  CBAR_EL1 bit assignments
+Table 4-82  CBAR_EL1 bit assignments
+Bits
+Name
+Function
+[63:44]
+-
+Reserved, RES0
+[43:18] PERIPHBASE The primary input PERIPHBASE[43:18] determines the reset value
+[17:0]
+-
+Reserved, RES0
+To access the CBAR_EL1 in AArch64 state, read the register with:
+MRS <Xt>, s3_1_c15_c3_0; Read EL1 Configuration Base Address Register
+ARM 100095_0003_06_en
+Copyright © 2014-2016 ARM Limited or its affiliates. All rights
+reserved.
+Non-Confidential
+4-213
+
+[PDF page 214]
+4 System Control

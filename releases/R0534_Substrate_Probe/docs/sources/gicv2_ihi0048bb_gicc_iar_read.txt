@@ -1,0 +1,13 @@
+# Arm Generic Interrupt Controller Architecture Specification v2, ARM IHI 0048B.b (ID072613) (S2b). PDF sha256 ab1874e3...0ce1; extracted 2026-10-08 with pdfminer (R0533's extraction).
+# 3.4.3: a read of GICC_IAR acknowledges.
+
+[PDF page 50]
+On a processor that supports interrupt grouping, values of 1022 and 1023 are spurious interrupt IDs.
+3.4.3
+The effect of interrupt grouping on interrupt acknowledgement
+In a GIC implementation that does not support interrupt grouping, when a processor takes an interrupt, it 
+acknowledges the interrupt by reading the GICC_IAR, see General handling of interrupts on page 3-37. This read 
+of the GICC_IAR always acknowledges the highest priority pending interrupt for the processor performing the read.
+In a GIC implementation that supports interrupt grouping, ARM strongly recommends setting GICC_CTLR.AckCtl 
+to 0, meaning:
+•

@@ -1,0 +1,146 @@
+# Arm Cortex-A72 MPCore TRM r0p3, ARM 100095_0003_06_en (S1). Extracted 2026-10-08 with pdfminer from the PDF of sha256 47f52c93...738f; verbatim, layout flattened by the extractor. (R0534: cut from R0533's extraction of the same file.)
+# 4.3.22 CCSIDR_EL1: accessibility, bit fields, Table 4-37 (the complete encodings by CSSELR_EL1 value).
+
+[PDF page 117]
+Cache Size ID Register, EL1
+The CCSIDR_EL1 characteristics are:
+Purpose
+Provides information about the architecture of the caches. There is one Cache Size ID Register
+for each cache that the processor can access. CSSELR_EL1 selects which Cache Size ID
+Register is accessible.
+Usage constraints
+The accessibility to the CCSIDR_EL1 by Exception level is:
+EL0 EL1(NS) EL1(S) EL2 EL3(SCR.NS = 1) EL3(SCR.NS = 0)
+-
+RO
+RO
+RO RO
+RO
+If CSSELR_EL1 indicates a cache that is not implemented, reading the Cache Size ID Register
+returns an UNKNOWN value.
+Configurations
+The CCSIDR_EL1 is:
+• Common to Secure and Non-secure states.
+• Architecturally mapped to the AArch32 CCSIDR register.
+Attributes
+See the register summary in Table 4-1  AArch64 identification registers on page 4-75.
+The following figure shows the CCSIDR_EL1 bit assignments.
+31
+30 29
+28 27
+13
+12
+3
+2
+0
+NumSets
+Associativity
+LineSize
+WT
+WB
+WA
+RA
+The following table shows the CCSIDR_EL1 bit assignments.
+Figure 4-21  CCSIDR_EL1 bit assignments
+Table 4-36  CCSIDR_EL1 bit assignments
+Bits
+Name
+Function
+[31]
+[30]
+WT
+WB
+[29]
+[28]
+RA
+WA
+Returns 0b0 to indicate that the cache level does not support Write-Through.
+Indicates support for Write-Back. The possible values are:
+0
+1
+Cache level does not support Write-Back.
+Cache level supports Write-Back.
+Returns 0b1 to indicate that the cache level supports Read-Allocation.
+Indicates support for Write-Allocation. The possible values are:
+0
+1
+Cache level does not support Write-Allocation.
+Cache level supports Write-Allocation.
+[27:13] NumSets
+Indicates the (number of sets in cache) – 1. Therefore, a value of 0 indicates 1 set in the cache. The number of
+sets does not have to be a power of 2.
+ARM 100095_0003_06_en
+Copyright © 2014-2016 ARM Limited or its affiliates. All rights
+reserved.
+Non-Confidential
+4-117
+ 
+
+[PDF page 118]
+4 System Control
+4.3 AArch64 register descriptions
+Table 4-36  CCSIDR_EL1 bit assignments (continued)
+Bits
+Name
+Function
+[12:3] Associativity Indicates the associativity of the selected cache level. The possible values are:
+0b0000000001
+0b0000000010
+0b0000001111
+2-way.
+3-way.
+16-way.
+[2:0]
+LineSize
+Returns 0b010 to indicate that the cache line size is 64 bytes.
+The following table shows the individual bit field and complete register encoding for the CCSIDR_EL1.
+The CSSELR_EL1 determines which Cache Size ID Register to select.
+Table 4-37  Encoding of the Cache Size ID Register
+CSSELR_EL1 Size
+Complete register encoding Register bit field encoding
+0x0
+0x1
+0x2
+32KB
+0x701FE00A
+48KB
+0x201FE012
+512KB 0x703FE07A
+1024KB 0x707FE07A
+2048KB 0x70FFE07A
+4096KB 0x71FFE07A
+WT WB RA WA NumSets Associativity LineSize
+0
+0
+0
+0
+0
+0
+1
+0
+1
+1
+1
+1
+1
+1
+1
+1
+1
+1
+1
+0
+1
+1
+1
+1
+0x0FF
+0x0FF
+0x1FF
+0x3FF
+0x7FF
+0xFFF
+0x1
+0x2
+0xF
+0xF

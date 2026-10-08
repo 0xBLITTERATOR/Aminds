@@ -1,0 +1,112 @@
+# Arm Cortex-A72 MPCore TRM r0p3, ARM 100095_0003_06_en (S1). Extracted 2026-10-08 with pdfminer from the PDF of sha256 47f52c93...738f; verbatim, layout flattened by the extractor. (R0534: cut from R0533's extraction of the same file.)
+# 4.3.23 CLIDR_EL1: accessibility and Table 4-38 (Ctype1, Ctype2, LoC, LoUIS, LoUU).
+
+[PDF page 118]
+To access the CCSIDR in AArch32 state, read the CP15 register with:
+MRC p15, 1, <Rt>, c0, c0, 0; Read Cache Size ID Register
+4.3.23 
+Cache Level ID Register, EL1
+The CLIDR_EL1 characteristics are:
+Purpose
+Identifies:
+• The type of cache, or caches, implemented at each level, up to a maximum of seven levels
+• The Level of Coherency and Level of Unification for the cache hierarchy.
+Usage constraints
+The accessibility to the CLIDR_EL1 by Exception level is:
+EL0 EL1(NS) EL1(S) EL2 EL3(SCR.NS = 1) EL3(SCR.NS = 0)
+-
+RO
+RO
+RO RO
+RO
+ARM 100095_0003_06_en
+Copyright © 2014-2016 ARM Limited or its affiliates. All rights
+reserved.
+Non-Confidential
+4-118
+ 
+
+[PDF page 119]
+4 System Control
+4.3 AArch64 register descriptions
+Configurations
+The CLIDR_EL1 is:
+• Common to Secure and Non-secure states.
+• A 64-bit register in the AArch64 state.
+• Architecturally mapped to the AArch32 CLIDR register.
+Attributes
+See the register summary in Table 4-1  AArch64 identification registers on page 4-75.
+The following figure shows the CLIDR_EL1 bit assignments.
+63 30 29
+27 26
+24 23
+21 20
+18 17
+15 14
+12 11
+9 8
+6 5
+3 2
+0
+RES0
+LoUU
+LoC
+LoUIS Ctype7 Ctype6 Ctype5 Ctype4 Ctype3 Ctype2 Ctype1
+The following table shows the CLIDR_EL1 bit assignments.
+Figure 4-22  CLIDR_EL1 bit assignments
+Table 4-38  CLIDR_EL1 bit assignments
+Bits
+Name Function
+[63:30]
+-
+Reserved, RES0.
+[29:27] LoUU Indicates the Level of Unification Uniprocessor for the cache hierarchy. This value is:
+0b001
+L1 cache is the last level of cache that must be cleaned or invalidated when cleaning or
+invalidating to the point of unification for the processor.
+[26:24] LoC
+Indicates the Level of Coherency for the cache hierarchy. This value is:
+0b010
+L3 cache.
+[23:21] LoUIS Indicates the Level of Unification Inner Shareable for the cache hierarchy. This value is:
+0b001
+L2 cache.
+[20:18] Ctype7 Indicates the type of cache implemented at level 7. This value is:
+0b000
+No cache.
+[17:15] Ctype6 Indicates the type of cache implemented at level 6. This value is:
+0b000
+No cache.
+[14:12] Ctype5 Indicates the type of cache implemented at level 5. This value is:
+0b000
+No cache.
+[11:9] Ctype4 Indicates the type of cache implemented at level 4. This value is:
+0b000
+No cache.
+[8:6]
+Ctype3 Indicates the type of cache implemented at level 3. This value is:
+0b000
+No cache.
+[5:3]
+Ctype2 Indicates the type of cache implemented at level 2. This value is:
+0b100
+Unified cache.
+[2:0]
+Ctype1 Indicates the type of cache implemented at level 1. This value is:
+0b011
+Separate instruction and data caches.
+ARM 100095_0003_06_en
+Copyright © 2014-2016 ARM Limited or its affiliates. All rights
+reserved.
+Non-Confidential
+4-119
+
+[PDF page 120]
+4 System Control
+4.3 AArch64 register descriptions
+To access the CLIDR_EL1 in AArch64 state, read the register with:
+MRS <Xt>, CLIDR_EL1; Read Cache Level ID Register
+To access the CLIDR in AArch32 state, read the CP15 register with:
+MRC p15, 1, <Rt>, c0, c0, 1; Read Cache Level ID Register
+4.3.24 
+Auxiliary ID Register, EL1

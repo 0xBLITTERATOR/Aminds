@@ -1,0 +1,9 @@
+# BCM2711 ARM Peripherals (Raspberry Pi Ltd, release 4, 18 Jan 2022, githash cfcff44-clean), PDF sha256 d6e16ea0...dc78 (S4). Extracted 2026-10-08 with pdfminer (R0533's extraction); PDF page = file page index.
+# 1.2.1 "Low Peripherals" mode.
+
+[PDF page 5]
+1.2.1. Diagrammatic overview
+The BCM2711 has two main addressing schemes: a "Full" 35-bit address bus and a 32-bit "Legacy Master" view as seen
+by the peripherals (except for "large address" masters). There’s also a "Low Peripherals" mode which modifies the ARM’s
+view of the peripheral addresses. Figure 1 shows how these address maps inter-relate. Note that the relative sizes of the
+address blocks in the diagram are definitely not to scale! (The PCIe address range covers 8GB, but the Main peripherals

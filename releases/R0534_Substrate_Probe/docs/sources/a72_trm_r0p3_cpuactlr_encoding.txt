@@ -1,0 +1,12 @@
+# Arm Cortex-A72 MPCore TRM r0p3, ARM 100095_0003_06_en (S1). Extracted 2026-10-08 with pdfminer from the PDF of sha256 47f52c93...738f; verbatim, layout flattened by the extractor. (R0534: cut from R0533's extraction of the same file.)
+# 4.3.66 CPUACTLR_EL1 access encoding.
+
+[PDF page 206]
+0 The Invalidate Instruction Cache All and Invalidate Instruction Cache by VA instructions
+only invalidates the instruction cache array. This is the reset value.
+1 The Invalidate Instruction Cache All and Invalidate Instruction Cache by VA instructions
+invalidates the instruction cache array and branch target buffer.
+To access the CPUACTLR_EL1 in AArch64 state, read or write the register with:
+MRS <Xt>, S3_1_c15_c2_0; Read EL1 CPU Auxiliary Control Register
+MSR S3_1_c15_c2_0, <Xt>; Write EL1 CPU Auxiliary Control Register
+To access the CPUACTLR in AArch32 state, read or write the CP15 register with:

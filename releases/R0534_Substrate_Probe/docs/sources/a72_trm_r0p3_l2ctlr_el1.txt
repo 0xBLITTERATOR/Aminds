@@ -1,0 +1,274 @@
+# Arm Cortex-A72 MPCore TRM r0p3, ARM 100095_0003_06_en (S1). Extracted 2026-10-08 with pdfminer from the PDF of sha256 47f52c93...738f; verbatim, layout flattened by the extractor. (R0534: cut from R0533's extraction of the same file.)
+# 4.3.58 L2CTLR_EL1: accessibility (notes aj, ak), the full bit table (no capacity field).
+
+[PDF page 168]
+L2 Control Register, EL1
+The L2CTLR_EL1 characteristics are:
+Purpose
+Provides IMPLEMENTATION DEFINED control options for the L2 memory system and ECC/parity
+support. There is one L2 Control Register for the Cortex-A72 processor.
+ARM 100095_0003_06_en
+Copyright © 2014-2016 ARM Limited or its affiliates. All rights
+reserved.
+Non-Confidential
+4-168
+ 
+ 
+
+[PDF page 169]
+Usage constraints
+The accessibility to the L2CTLR_EL1 by Exception level is:
+EL0 EL1(NS) EL1(S) EL2 EL3(SCR.NS = 1) EL3(SCR.NS = 0)
+-
+RWaj
+RWaj
+RWak RW
+RW
+4 System Control
+4.3 AArch64 register descriptions
+ Note 
+The L2CTLR_EL1 must be set statically and not dynamically changed.
+The L2 Control Register can only be written when the L2 memory system is idle. ARM
+recommends that you write to this register after a powerup reset before the MMU is enabled and
+before any ACE, CHI, or ACP traffic begins.
+If the register must be modified after a powerup reset sequence, you must idle the L2 memory
+system with the following sequence:
+1. Disable the MMU from each processor followed by an ISB to ensure the MMU disable
+operation is complete, then execute a DSB to drain previous memory transactions.
+2. Ensure that the system has no outstanding AC channel or CHI RXRSP coherence requests to
+the processor.
+3. Ensure that the system has no outstanding ACP requests to the processor.
+When the L2 is idle, the processor can update the L2 Control Register followed by an ISB. After
+the L2 Control Register is updated, you can enable the MMUs and normal ACE or CHI and
+ACP traffic can resume.
+Configurations
+The L2CTLR_EL1 is:
+• Common to the Secure and Non-secure states.
+• A 32-bit register in AArch64 state.
+• Architecturally mapped to the AArch32 L2CTLR register.
+Attributes
+See the register summary in Table 4-15  AArch64 implementation defined registers
+on page 4-86.
+The following figure shows the L2CTLR_EL1 bit assignments.
+aj Write access if ACTLR_EL3.L2CTLR is 1 and ACTLR_EL2.L2CTLR is 1, or, ACTLR_EL3.L2CTLR is 1 and the Secure SCR.NS is 0.
+ak Write access if ACTLR_EL3.L2CTLR is 1.
+ARM 100095_0003_06_en
+Copyright © 2014-2016 ARM Limited or its affiliates. All rights
+reserved.
+Non-Confidential
+4-169
+
+[PDF page 170]
+31
+30
+26 25 24
+23
+22 21 20
+19
+14
+13
+12
+11
+10 9
+8
+6 5
+4 3 2
+0
+RES0
+RES0
+RES0
+4 System Control
+4.3 AArch64 register descriptions
+L2 Data RAM latency
+L2 Data RAM setup
+L2 Tag RAM latency
+L2 Tag RAM setup
+L2 Data RAM slice
+L2 Tag RAM slice
+L2 arbitration slice
+Data inline ECC enable, only applies if ECC is enabled
+ECC and parity enable
+L1 Cache ECC and Parity protection
+RES0
+Number of processors
+L2RSTDISABLE monitor
+The following table shows the L2CTLR_EL1 bit assignments.
+Figure 4-50  L2CTRL_EL1 bit assignments
+Table 4-69  L2CTLR_EL1 bit assignments
+Bits
+Name
+Function
+[31]
+L2RSTDISABLE
+monitor
+Monitors the L2 hardware reset disable signal, L2RSTDISABLE. The values are:
+0
+1
+L2 valid RAM contents are reset by hardware.
+L2 valid RAM contents are not reset by hardware.
+This bit is read-only. The primary input L2RSTDISABLE controls the reset value.
+[30:26]
+-
+Reserved, RES0.
+[25:24] Number of processors
+Number of processors present. These bits are read-only and set to the number of processors
+present in the implementation. The values are:
+0b00
+0b01
+0b10
+0b11
+One processor, CPU0.
+Two processors, CPU0 and CPU1.
+Three processors, CPU0, CPU1, and CPU2.
+Four processors, CPU0, CPU1, CPU2, and CPU3.
+[23]
+L2 Cache protection
+This bit is read-only and is set if the cluster implementation supports L2 cache ECC protection.
+The L2 cache ECC protection is a configurable implementation option in Cortex-A72 cluster. The
+values are:
+0
+1
+L2 cache ECC is not supported.
+L2 cache ECC is supported.
+[22]
+L1 Cache ECC and Parity
+protection
+This bit is read-only and is set if the processor implementation supports L1 cache ECC and parity
+protection. The L1 cache ECC and parity protection is a configurable implementation option in
+Cortex-A72 processor. The values are:
+0 L1 data cache ECC and L1 instruction cache parity is not supported.
+1 L1 data cache ECC and L1 instruction cache parity is supported.
+ARM 100095_0003_06_en
+Copyright © 2014-2016 ARM Limited or its affiliates. All rights
+reserved.
+Non-Confidential
+4-170
+
+[PDF page 171]
+4 System Control
+4.3 AArch64 register descriptions
+Table 4-69  L2CTLR_EL1 bit assignments (continued)
+Bits
+Name
+Function
+[21]
+ECC and parity enable
+ECC and parity enable. The values are:
+0
+1
+Disables ECC and parity. This is the reset value.
+Enables ECC and parity.
+If Cortex-A72 is implemented with L1 Cache ECC and parity protection, L2CTLR[21] can be
+programmed to enable or disable both L1 ECC and parity and L2 ECC protection.
+If Cortex-A72 is implemented with no L1 Cache ECC and parity protection but with L2 ECC
+protection, L2CTLR[21] can be programmed to enable or disable only L2 ECC protection.
+If Cortex-A72 is implemented with neither L1 ECC and parity nor L2 ECC protection,
+L2CTLR[21] is RAZ/WI.
+[20]
+Data inline ECC enable,
+only applies if ECC is
+enabled
+Force inline ECC for Instruction Fetch (IF) and Load/Store (LS) read requests that hit the L2
+cache increasing the L2 hit latency by 2 cycles. Avoids requirement of flushing requests
+associated with L2 cache single-bit ECC errors. The possible values are:
+0 Performance optimization reducing L2 hit latency by 2 cycles allowing uncorrected data for
+IF and LS read requests that hit the L2 cache. This is the reset value.
+1 Forward only corrected data for L2 cache hits avoiding flushing request for single-bit ECC
+errors.
+[19:14]
+-
+Reserved, RES0.
+[13]
+L2 arbitration slice
+L2 arbitration slice. This is a read-only bit that is set if the L2 arbitration slice is present in the
+implementation. The values are:
+0
+1
+L2 arbitration slice is not present.
+One L2 arbitration slice is present.
+[12]
+L2 Tag RAM slice
+L2 Tag RAM slice. This is a read-only bit that is set if the Tag RAM slice is present in the
+implementation. The values are:
+0
+1
+L2 Tag RAM slice is not present.
+One L2 Tag RAM slice is present.
+[11:10] L2 Data RAM slice
+L2 Data RAM slice. These are read-only bits that are set to the number of Data RAM slices
+present in the implementation. The values are:
+0b00
+0b01
+0b10
+0b11
+L2 Data RAM slices are not present.
+One L2 Data RAM slice is present.
+Two L2 Data RAM slices are present.
+Invalid value.
+[9]
+L2 Tag RAM setup
+L2 Tag RAM setup. The values are:
+0
+1
+0 cycle. This the reset value.
+1 cycle.
+ARM 100095_0003_06_en
+Copyright © 2014-2016 ARM Limited or its affiliates. All rights
+reserved.
+Non-Confidential
+4-171
+
+[PDF page 172]
+4 System Control
+4.3 AArch64 register descriptions
+Table 4-69  L2CTLR_EL1 bit assignments (continued)
+Bits
+Name
+Function
+[8:6]
+L2 Tag RAM latency
+L2 Tag RAM latency. The L2 Tag RAM programmable setup and latency bits only affect the L2
+Tag RAM. See 7.2.5 Register slice support for large cache sizes on page 7-301 for more
+information. The possible values are:
+0b000
+0b001
+0b010
+0b011
+0b1xx
+2 cycles. This is the reset value.
+2 cycles.
+3 cycles.
+4 cycles.
+5 cycles.
+[5]
+L2 Data RAM setup
+L2 Data RAM setup. The values are:
+0
+1
+0 cycle. This the reset value.
+1 cycle.
+[4:3]
+-
+Reserved, RES0.
+[2:0]
+L2 Data RAM latency
+L2 Data RAM latency.al The L2 Data RAM programmable setup & latency bits affect only the L2
+Data RAM. See 7.2.5 Register slice support for large cache sizes on page 7-301 for more
+information. The values are:
+0b000
+0b001
+0b010
+0b011
+0b100
+0b101
+0b11x
+2 cycles. This is the reset value.
+2 cycles.
+3 cycles.
+4 cycles.
+5 cycles.
+6 cycles.
+6 cycles.
+To access the L2CTLR_EL1 in AArch64 state, read or write the register with:
+MRS <Xt>, S3_1_c11_c0_2; Read L2 Control Register
+MSR S3_1_c11_c0_2, <Xt>; Write L2 Control Register
