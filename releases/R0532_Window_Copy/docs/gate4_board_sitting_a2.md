@@ -85,3 +85,30 @@ His words: *"Ripeto la parte 3 per garantire la validità assoluta del log; il t
 **A deviation in the orchestrator's run sheet, which caused both long captures.** Spec r3 §6 Part 3 says "until the capture shows 3,000 `[BH]` lines **or five minutes, whichever is first**". 3,000 fields is about 75 seconds at this ratio. The run sheet written at Gate 4 (`NEXT_BENCH_SITTING.md` 0000000000 and 0000000000-b) said "5 minutes" only. Captures stopped by the spec's own rule would have ended at about 75 seconds, long before either damage point. Each capture's first 10,830 and 11,869 fields are valid and equal to the host.
 
 **By the ratified rule** ("two void repeats stop the sitting and go to Francesco"), the decision is his.
+
+## Part 3, second repeat (S3c, 2026-10-08): PASS
+
+- **Francesco's choice, after two voids:** option (a), the repeat run as the spec states it. He powered off after 90 seconds ("90 second run was done").
+- **Capture:** `logs/r0532_S3c.log`, 4,092 `[BH]` lines.
+- **Comparison:** `tools/board_compare.sh logs/r0532_S3c.log <ROM> <ADF>`, with the exporter built at `16ffce03` (`logs/r0532_S3c_compare.log`), printed **`PASS over 4092 fields (script 0 events, host 4094 fields)`**, exit **0**.
+- **No `DAMAGED` line.** The capture's three NUL bytes sit at offsets 539, 541 and 542, before the banner, as in every capture.
+- **Result:** n = 4,092 ≥ 3,000, so **Part 3 holds**. With D1's layout, the board produces the host's state field for field.
+
+## Verdict
+
+| criterion | result |
+|---|---|
+| V | holds |
+| P1 | holds (r = +2.7e7) |
+| P2 / P3 | **inside**: g = +7.17 points, band [4.08, 8.52]; not a shortfall, not a surplus |
+| P4 | holds (Francesco: the slightly greater tearing on K is an expected effect of the speed) |
+| Part 3 | `PASS over 4092 fields` |
+| Part R | +6.67 over R |
+| closing test (Q5b) | Gc(20) = −2.20e8 ≤ τ_cyc |
+| second clause | 83.17 against 78.83 |
+
+**R0532 passes Gate 4 and freezes. R-PRES-COPY closes.**
+
+Register consequences recorded at the freeze:
+- **R-LAYOUT-LOTTERY** is re-homed into ADR-0057's register row 1, as A2 says.
+- **R-UART-RX-DAMAGE** is new: bytes are lost on the capture's receive path about 3.5 to 4 minutes into long hash captures. Owner: the next sitting that needs a capture longer than 3 minutes. Trigger: such a sitting is planned. The spec's own stop at 3,000 fields avoids it.

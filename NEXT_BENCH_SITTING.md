@@ -1,8 +1,10 @@
 # Cosa serve da Francesco — 2026-10-08
 
-Una seduta breve quando vuoi: la 0000000000-b qui sotto (circa 8 minuti, solo la parte 3). Le altre sono storia, più la seduta facoltativa R-DN6.
+Nessuna seduta in attesa: la 0000000000 è fatta. Le altre sono storia, più la seduta facoltativa R-DN6.
 
 ## 0000000000-b. Ripetizione della parte 3 (K-hash) — 2026-10-08
+
+**FATTA il 2026-10-08:** la ripetizione da 5 minuti è nulla di nuovo per un guasto di trasmissione. La terza, da 90 secondi come chiede la specifica, dà `PASS over 4092 fields`. R0532 è congelata e R-PRES-COPY è chiusa.
 
 La parte 3 di stasera è nulla per un guasto di trasmissione: due byte NUL e una riga persa sul cavo USB-seriale, mentre la scheda non segnala perdite. Si ripete solo questa parte; il resto della seduta vale.
 
