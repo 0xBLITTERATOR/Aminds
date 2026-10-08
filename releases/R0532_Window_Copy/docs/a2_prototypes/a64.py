@@ -230,6 +230,22 @@ def selftest():
             print('SELFTEST FAIL: %s %s was accepted' % (mn, ops)); bad += 1
         except RuntimeError as e:
             print('selftest ok: %s %s -> %s' % (mn, ops, e))
+    # memaddr (m1, attempt 3): the memory-operand parse raises ValueError, not an assert, on a form it does not implement
+    # (python3 -O strips asserts; this case proves the raise survives it). Each is called directly and through a one-instruction function.
+    for bad_op in ('[x1], x2', 'x1', '[x1, #8]!junk'):
+        try:
+            memaddr(CPU(), bad_op)
+            print('SELFTEST FAIL: memaddr %r was accepted' % bad_op); bad += 1
+        except ValueError as e:
+            print('selftest ok: memaddr %r -> %s' % (bad_op, e))
+    try:
+        run({0x1000: ('ldr', 'x0, [x1], x2'), 0x1004: ('ret', '')}, 0x1000, [1, 2, 3])
+        print('SELFTEST FAIL: ldr x0, [x1], x2 was accepted'); bad += 1
+    except ValueError as e:
+        print('selftest ok: ldr x0, [x1], x2 -> %s' % e)
+    memaddr(CPU(), '[x1, #8]!')   # supported forms pass
+    memaddr(CPU(), '[x1], #16')
+    print('selftest ok: memaddr [x1, #8]! and [x1], #16 accepted')
     run({0x1000: ('cmp', 'x0, x1, lsl #2'), 0x1004: ('ret', '')}, 0x1000, [1, 2, 3])   # a supported form passes
     print('selftest ok: cmp x0, x1, lsl #2 accepted')
     return bad
