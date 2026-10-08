@@ -1,0 +1,46 @@
+diff --git a/src/hal/rpi4/freestanding.c b/src/hal/rpi4/freestanding.c
+index e9f62679..8dddf9a8 100644
+--- a/src/hal/rpi4/freestanding.c
++++ b/src/hal/rpi4/freestanding.c
+@@ -79,7 +79,7 @@ void *memset(void *dest, int c, size_t n)
+  * SCTLR_EL1 bit, no memory type and no MMU state - and a sanitizer can check that claim (R0532 T-MEMCPY). The regions do
+  * not overlap (all memcpy promises). Nothing here can generate a call: the accesses are plain loads and stores. */
+ typedef uint64_t am_u64 __attribute__((may_alias));
+-typedef uint32_t am_u32 __attribute__((may_alias));
++typedef uint64_t am_u64u __attribute__((may_alias, aligned(1)));
+ 
+ void *memcpy(void *dest, const void *src, size_t n)
+ {
+@@ -88,25 +88,13 @@ void *memcpy(void *dest, const void *src, size_t n)
+     size_t i = 0u;
+ 
+     if (n >= 16u) {
+-        uintptr_t x = (uintptr_t)d ^ (uintptr_t)s;
+-        if ((x & 7u) == 0u) {
+-            while ((((uintptr_t)(d + i)) & 7u) != 0u) {
+-                d[i] = s[i];
+-                i++;
+-            }
+-            while (n - i >= 8u) {
+-                *(am_u64 *)(void *)(d + i) = *(const am_u64 *)(const void *)(s + i);
+-                i += 8u;
+-            }
+-        } else if ((x & 3u) == 0u) {
+-            while ((((uintptr_t)(d + i)) & 3u) != 0u) {
+-                d[i] = s[i];
+-                i++;
+-            }
+-            while (n - i >= 4u) {
+-                *(am_u32 *)(void *)(d + i) = *(const am_u32 *)(const void *)(s + i);
+-                i += 4u;
+-            }
++        while ((((uintptr_t)(d + i)) & 7u) != 0u) {
++            d[i] = s[i];
++            i++;
++        }
++        while (n - i >= 8u) {
++            *(am_u64 *)(void *)(d + i) = *(const am_u64u *)(const void *)(s + i);
++            i += 8u;
+         }
+     }
+     while (i < n) {

@@ -1,0 +1,26 @@
+diff --git a/include/aminds/am_denise.h b/include/aminds/am_denise.h
+index 011d78d2..fd22fd0e 100644
+--- a/include/aminds/am_denise.h
++++ b/include/aminds/am_denise.h
+@@ -88,7 +88,7 @@ typedef struct am_denise {
+     uint16_t den_units;
+     uint16_t den_done_vpos;      /* den_tick(0)'s rotation bookkeeping, as in the Reference */
+     uint16_t den_done_units;
+-    uint16_t den_line[2][AM_DEN_PERIODS];
++    _Alignas(8) uint16_t den_line[2][AM_DEN_PERIODS];
+     uint8_t  den_code[2][AM_DEN_PERIODS];
+     uint8_t  den_spr[2][AM_DEN_PERIODS];
+     uint8_t  den_sr_left;
+diff --git a/include/aminds/am_present.h b/include/aminds/am_present.h
+index 37b2c29a..0f030618 100644
+--- a/include/aminds/am_present.h
++++ b/include/aminds/am_present.h
+@@ -56,7 +56,7 @@ typedef struct am_pres_row {
+     uint16_t vpos, units;
+     uint8_t  lace, lof;                   /* the marker's only: the new field's flops, as they stand after the wrap tick; zero in every other row */
+     uint8_t  flags, pad;
+-    uint16_t colour[912];
++    _Alignas(8) uint16_t colour[912];
+ } am_pres_row_t;
+ typedef struct am_pres_sample { int16_t left, right; } am_pres_sample_t;
+ typedef struct am_present_log {
