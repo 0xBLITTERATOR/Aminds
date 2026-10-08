@@ -1,8 +1,10 @@
 # Cosa serve da Francesco — 2026-10-08
 
-Una seduta quando vuoi: la 0000000000 qui sotto (R0532, il rimedio A2, circa 25 minuti). Le altre sono storia, più la seduta facoltativa R-DN6.
+Della 0000000000 resta forse da ripetere la sola parte 3 (vedi sotto). Le altre sono storia, più la seduta facoltativa R-DN6.
 
 ## 0000000000. Seduta R0532 – rimedio A2 (quando vuoi, circa 25 minuti) — 2026-10-08
+
+**FATTA il 2026-10-08 (sera):** K è più veloce di C di **7,2 punti** di `ratio` e di 6,7 rispetto a R0528; la regola ratificata dice "il rimedio funziona". La parte 3 è nulla per un guasto di trasmissione alla riga 10.830 (10.830 quadri confrontati, tutti uguali): va ripetuta, salvo tua decisione.
 
 Quattro avvii di *State of the Art*, sempre senza toccare niente:
 - **C**, il controllo: la versione di oggi più i contatori della CPU.

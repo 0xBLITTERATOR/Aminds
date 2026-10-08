@@ -1,0 +1,65 @@
+# R0532 - Gate 4: the A2 sitting (2026-10-08, evening)
+
+**Model in force: Opus** (Opus 5.5, the session's model). Performed by Francesco on the physical Raspberry Pi 4, `NEXT_BENCH_SITTING.md` section 0000000000: four parts on *State of the Art* from power-on, hands off. The rule applied is the ratified one: ADR-0072 A2, `specs/window_copy_r3.md` §6 revision 7, with Q5 (a) and Q5b. The computation is `tests/host/a2_sitting_rule.py`, run with `python3 -I -B` from the repository root on the four captures. Steady state is t = 65 … 120 s: 12 windows, the same `t=` in every part.
+
+## Validity (V)
+
+- **Banners:** `r0532-ctl` (S1), `r0532-bench` (S2), `r0532-hash … board-hash=on id=16ffce03f0f80c75…` without `-dirty` (S3), and `r0528-ins` (S4).
+- **Model counters:**
+  - `max_step_cck` is equal in K, R and C at every steady-state `t`.
+  - `late` = `fields` on every steady-state line of all three parts.
+  - `throttled=0x00000000` everywhere.
+- **IPC:** C 1.786, K 1.764, R 1.828. All are inside 1.5 to 2.5.
+- **Cumulative deficit at t = 60 / 120:** C 9.6 / 24.0 s, K 4.8 / 14.9 s, R 9.4 / 23.5 s. That is at least 1 s at every steady-state line. K's single t = 95 window reads 99, which is the light window revision 6's C1 foresaw. It is not a validity clause any more.
+- **Presentation:** `pres_inline=0` and `fifo_empty_drains=0` in every part. `fill_min` (min / mean) is C 132/169, K 111/187 and R 147/177. K's mean is higher and its minimum lower.
+- **Verdict: VALID** (Parts 1, 2, 4).
+
+## The reading (K against C)
+
+| | C `r0532-ctl` | K `r0532-bench` | R `r0528-ins` |
+|---|---|---|---|
+| `ratio`, t = 65…120 | 77 76 76 75 74 74 89 73 74 74 75 75 | 85 84 83 82 81 80 99 79 80 81 82 82 | 78 77 76 75 75 74 89 74 74 75 75 76 |
+| mean `ratio` | 76.00 | **83.17** | 76.50 |
+| mean `inst` a window | 1.7656e10 | 1.5944e10 | 1.7985e10 |
+| mean `cyc` a window | 9.8834e9 | 9.0384e9 | 9.8409e9 |
+| mean `brmis` a window | 5.1041e7 | 4.8637e7 | 4.9212e7 |
+
+- **F and `dI_s`:** F = 250.42 fields a window, so `dI_s` = 6,729,448 × F = 1.6852e9.
+- **Gain:** **g = +7.17 points** read from `ratio`, and +7.11 read from `cyc`. They agree within τ.
+- **Predicted interval:** IPC_C = 1.786 gives floor g_f = 4.58 and centre g_c = 8.02. With τ that is the band [4.08, 8.52].
+- **P1:** dI = 1.7122e9, so **r = +2.7e7**. |r| ≤ 0.7e9 passes. r/3 = 9.0e6 cycles, below τ_cyc = 6.50e7, so r is not named.
+- **Mispredicts:** M = brmis(K) − brmis(C) = −2.40e6.
+- **P2 / P3:**
+  - G(10) = −2.50e8 and G(20) = −2.26e8, both ≤ τ_cyc: **not a shortfall**.
+  - g ≤ g_c + τ: **not a surplus**. Z = −9.8e7 against E_u(10) = 3.3e7.
+  - Outcome: **INSIDE**, "the remedy works as to time".
+- **Closing test (Q5b):** Gc(20) = Y_K + 20·M⁻ + r⁺/IPC_C − (Y_C − dI_s/3) = **−2.20e8 ≤ τ_cyc. Holds.** The copy alone reaches its floor, with the favourable terms given back.
+- **Part R (S4), run:** K against R reads **+6.67 points** (inside R's own band [4.13, 8.41]; G(20) = −1.11e8). The image that fired R-PRES-COPY is **6.7 points slower than K**. C sits 0.5 below R. That is R0532 revision 2's window plus tiered `memcpy` without the alignment: within the layout noise, as Part A's −1.5 already suggested.
+- **Second clause, kept (`specs/window_copy.md:245`):** K's 83.17 is not more than one point below `logs/r0528_P1.log`'s series from line 180 (mean 78.83, `r0530-bench`, unlike). It is 4.3 above it. **Holds.**
+
+## Part 3, the hash part (S3): VOID by the ratified rule
+
+- **Command:** `tools/board_compare.sh logs/r0532_S3.log <ROM> <ADF>` with the exporter built at `16ffce03`, which `refexport --version` reports. Output in `logs/r0532_S3_compare.log`.
+- **Output:** `DAMAGED at field 10830: [BH] line 10830 fails its check - fields 0..10829 compared`, then **`PASS over 10830 fields`**. Exit **3**.
+- **What the damage is [read]:**
+  - Lines 10829 and 10830 of the capture each carry a NUL byte inside a field, and line 10831 is missing entirely.
+  - The board's own counters on every status line read `tx_stalls=0`, `bh_drops=0` and `uart_rx_overruns=0`.
+  - So the damage happened in transport, between the board's UART and the file [inferred: the board reports no loss].
+- **The rule** (spec r3 §6 Part 3, m4, ratified) says "a `DAMAGED` line followed by a `PASS` (exit 3) voids the part **even when that `PASS` is over k ≥ 3,000 fields — deliberate**".
+- **Part 3 is therefore void and is to be repeated**, unless Francesco rules otherwise. Every compared field, 0 to 10,829 (3.6 times the 3,000 required), was equal to the host.
+
+## P4: what Francesco saw
+
+"C ed R sono simili in termini di artefatti. K sembra invece presentare leggermente più tearing. Nessuna immagine ha mostrato miglioramenti apprezzabili."
+
+- **Tearing is a known, declared artefact.** It comes from R0510-A's immediate flip, which is not aligned to vsync (`NEXT_BENCH_SITTING.md` §2).
+- **K presents about 9 % more fields per wall second than C** (83.17 against 76.00), and every presented field can tear. "Slightly more tearing" is therefore what a faster run of the same mechanism would show [hypothesis: no instrument counts tears].
+- Nothing new was reported (no new band, no audio gap).
+- Whether this counts as "no artefact he does not already report" (P4) is **Francesco's reading to give**.
+
+## State after this sitting
+
+- **Speed (P1–P3), Part R and the closing test:** all pass.
+- **R-PRES-COPY:** can close once Part 3 and P4 stand.
+- **Open, both Francesco's:** Part 3 (repeat, or a ruling) and P4 (the tearing reading).
+- **R0532 freezes** when both are settled.
