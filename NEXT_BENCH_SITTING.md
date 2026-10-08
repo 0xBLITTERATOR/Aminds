@@ -1,6 +1,38 @@
 # Cosa serve da Francesco — 2026-10-08
 
-Della 0000000000 resta forse da ripetere la sola parte 3 (vedi sotto). Le altre sono storia, più la seduta facoltativa R-DN6.
+Una seduta breve quando vuoi: la 0000000000-b qui sotto (circa 8 minuti, solo la parte 3). Le altre sono storia, più la seduta facoltativa R-DN6.
+
+## 0000000000-b. Ripetizione della parte 3 (K-hash) — 2026-10-08
+
+La parte 3 di stasera è nulla per un guasto di trasmissione: due byte NUL e una riga persa sul cavo USB-seriale, mentre la scheda non segnala perdite. Si ripete solo questa parte; il resto della seduta vale.
+
+**Collegamenti, alimentazione e masse: come sempre**
+- Pico GP0 (pin 1) → Pi GPIO15 (pin 10).
+- Masse comuni: Pico pin 3, Pi pin 6 e massa dell'adattatore.
+- Filo RX dell'adattatore sul Pi GPIO14 (pin 8).
+- Il Pi dal suo alimentatore, il Pico dal Pi.
+- Tastiera sul Pico prima di accendere.
+
+**Prima di cominciare:**
+1. Sulla scheda SD: in `/aminds/disks/` deve esserci solo `State of the Art (Spaceballs).adf`, come stasera.
+2. Kernel da copiare come `kernel8.img`: `/home/francesco/projects/Aminds/build-r0532g3a2-hash/kernel8.img` (912 040 byte, sha256 `12fddc4179ea09fb…`). Il banner deve dire `r0532-hash … board-hash=on id=16ffce03…`, senza `-dirty`.
+3. Se puoi, controlla che il connettore dell'adattatore USB-seriale sia ben inserito e che il cavo non passi accanto all'alimentatore. È solo una precauzione contro un altro guasto di trasmissione.
+
+**Cattura, con un nome nuovo:** aprila prima di accendere e chiudila (Ctrl-C) dopo lo spegnimento.
+
+```sh
+stty -F /dev/ttyUSB0 115200 raw -echo
+cat /dev/ttyUSB0 | tee /home/francesco/projects/Aminds/logs/r0532_S3b.log
+```
+
+**Prova:**
+1. Accendi.
+2. Non toccare niente per **5 minuti**.
+3. Spegni.
+
+Il confronto con il PC lo faccio io dal file.
+
+**Dopo:** rimetti i tuoi dischi dalla cartella `parcheggio`.
 
 ## 0000000000. Seduta R0532 – rimedio A2 (quando vuoi, circa 25 minuti) — 2026-10-08
 
