@@ -37,7 +37,7 @@ untouched; nothing committed; nothing run on the board. Full evidence:
 | 2 — architecture review | not applicable (no ADR); a blind review of this record may be ordered | — | — |
 | 3 — implementation | not applicable | — | — |
 | 4 — validation | not applicable | — | — |
-| 5 — freeze | pending Francesco's answers to Q1–Q7 | Sonnet | — |
+| 5 — freeze | **FROZEN 2026-10-08** after Francesco's answers to Q1–Q7 (below) | Opus (session) | this document |
 
 ## Result
 
@@ -90,6 +90,18 @@ Q2 download DDI 0487 (rec.: yes, before R0535's Gate 1) · Q3 enable FP/SIMD now
 `G ≥ 100 / r` on the heaviest phase, with `G > 1 + δ` as floor) · Q5 the GIC after the
 go/no-go (rec.: after) · Q6 a secondary's fault: halt, report, void the benchmark,
 machine continues (rec.) · Q7 the stub's cleared prefetch fields: measure first (rec.).
+
+## Francesco's answers (2026-10-08)
+
+His words: *"Q1 sì, Q2 sì, Q3 sì, Q4 b con a come minimo, Q5 dopo, Q6 a, Q7 misurare prima"*.
+
+- **Q1, yes.** The Raspberry Pi `config.txt` documentation is admitted as a **hypothesis-grade** source for firmware settings. It is pinned by commit, on the stub's terms (quoted, never copied). It covers which stub the firmware selects, `enable_gic`'s default, and what `armstub=` means. It is recorded in ADR-0073 as Addendum A1.
+- **Q2, yes.** Francesco downloads DDI 0487 (H1) before R0535's Gate 1.
+- **Q3, yes.** FP/SIMD is enabled on every core in R0535 (`CPACR_EL1.FPEN`, `CPTR_EL2.TFP`). `-mgeneral-regs-only` stays until *SIMD Paths*.
+- **Q4, (b) with (a) as the floor.** The go/no-go is a "go" when the measured gain G is at least 100 / r, where r is the heaviest phase's `ratio` at its reading (about 1.05 at the last reading, 95), **and** G exceeds 1 + δ, its measurement uncertainty.
+- **Q5, after.** R0539 (the GIC) opens only on a "go".
+- **Q6, (a).** On a fault, a secondary core records `ESR`/`ELR`/`FAR` and halts. Core 0 prints a `WARNING` on every status line, the run's benchmark is void, and the machine continues.
+- **Q7, measure first.** The probe reads `CPUECTLR_EL1`. Nothing is changed now.
 
 ## Hand-offs
 

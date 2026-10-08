@@ -189,3 +189,16 @@ no Arm or Raspberry Pi source has any authority over Amiga behaviour.
 | The stub's licence | fact to establish | R0533 | Gate 0, and any intent to copy code |
 | Park-and-release protocol confirmed on silicon | hypothesis → validated observation | Francesco's sitting | the release that first releases a core |
 | The `SCTLR_EL1` / unaligned-access check against DDI 0487 left open by R-MEMCPY-UNALIGNED (b) | human fetch | Francesco / R0533 | may ride with the pins; its owner is *Components on Cores* |
+
+## Addendum A1 — the Raspberry Pi `config.txt` documentation (2026-10-08)
+
+**Decided by Francesco 2026-10-08**, R0533's Q1 (`releases/R0533_SMP_Substrate_Gate0/docs/gate0_research.md` §5), with the words *"Q1 sì, Q2 sì, Q3 sì, Q4 b con a come minimo, Q5 dopo, Q6 a, Q7 misurare prima"*.
+
+**What is admitted.** The Raspberry Pi documentation of `config.txt`, for the firmware's settings: which stub the firmware selects, `enable_gic`'s default, and what `armstub=` means. Nothing beyond that is admitted.
+
+**Terms.** It is a **hypothesis-grade** source, on S3's terms:
+- pinned by repository commit at its first citation;
+- quoted, never copied;
+- a fact it states about the board counts only once the board confirms it.
+
+S3's own text points there ("refer to raspberrypi.com documentation for further details"). S5's "each needs asking" is answered for this one source.
