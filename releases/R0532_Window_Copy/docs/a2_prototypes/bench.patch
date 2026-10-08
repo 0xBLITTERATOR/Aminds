@@ -1,0 +1,123 @@
+--- a/src/hal/rpi4/guest.c
++++ b/src/hal/rpi4/guest.c
+@@ -743,6 +743,8 @@
+  */
+ #include "kickstart_image.h"
+ #include "aminds/am_cia.h"
++#include "aminds/am_present.h"   /* R0532 A2.D2 (c): the log's row type, for the copy bench */
++#include <string.h>
+ 
+ /* Finding 5: the stage's UNIQUE banner. Under -flto the runner may be
+  * inlined away, so Gate 4 proves this block present or absent by grepping
+@@ -819,6 +821,95 @@
+     }
+ }
+ 
++
++/*
++ * R0532 (ADR-0072 A2.D2 (c)): THE COPY BENCH. Once, at boot, before the machine is reset or run: the four copies of
++ * one line - Denise's three (am_denise.c, am_denise_replay) and the log's window copy (am_bus.c, bus_pres_push_row) -
++ * on the machine's and the log's REAL buffers, with the real pointer alignments, timed with the cycle counter, so that
++ * the sitting's pass rule has a CYCLE prediction measured on the board by the image under test (spec r3 section 6, P2).
++ * It is called straight after am_machine_init, when Denise's line buffers, both ring rows and the log (static, zero) are
++ * all zero: a copy of zeros onto zeros changes no byte, so the run that follows is the same run (the host test of this
++ * function compares the whole machine before and after). Read it as a WARM-CACHE figure for Denise's buffers (3.6 KB
++ * a side, L1D-resident) and a sequential-slot figure for the log (the 512 slots in turn, as the producer walks them).
++ * It is a measurement of this image's memcpy on this image's layout and nothing else.
++ *   den: cycles for the three copies, mean over the four (den_cur, ring slot) combinations
++ *   log: cycles for one window copy, mean over the 512 log slots, source row alternating
++ * HAL only: no model file is touched, no register but PMCCNTR (through am_pmu_rpi4_snapshot).
++ */
++#define KS_BENCH_DEN_PASSES 128u
++#define KS_BENCH_LOG_PASSES 4u
++
++static void ks_copy_bench(am_machine_t *m, struct am_present_log *log)
++{
++    am_denise_t *den;
++    unsigned first = (g_ks_win_pers != 0u) ? g_ks_win_per0 : 0u;
++    unsigned count = (g_ks_win_pers != 0u) ? g_ks_win_pers : AM_DEN_PERIODS;
++    uint64_t c0, c1, ev[AM_PMU_RPI4_COUNTERS];
++    uint64_t den_n = 0u, log_n = 0u, den_cyc = 0u, log_cyc = 0u;
++    unsigned pass, r, cur, k;
++
++    /* The pointers are laundered: after the inlined am_machine_init the compiler knows the machine is zero and would turn
++     * a copy FROM it into a memset, which is not the copy being timed. */
++    __asm__ volatile("" : "+r"(m), "+r"(log) : : "memory");
++    den = &m->denise;
++    if (!am_pmu_rpi4_snapshot(&c0, ev)) {
++        uart0_puts("[R0532 KS] copy bench: void (no PMU)\n");
++        return;
++    }
++    for (pass = 0u; pass < KS_BENCH_DEN_PASSES; pass++) {
++        for (cur = 0u; cur < 2u; cur++) {
++            for (r = 0u; r < AM_DEN_RING; r++) {
++                am_den_row_t *row = &den->ring[r];
++
++                memcpy(row->colour, den->den_line[cur], sizeof row->colour);
++                __asm__ volatile("" : : : "memory");
++                memcpy(row->code, den->den_code[cur], sizeof row->code);
++                __asm__ volatile("" : : : "memory");
++                memcpy(row->spr, den->den_spr[cur], sizeof row->spr);
++                __asm__ volatile("" : : : "memory");
++                den_n++;
++            }
++        }
++    }
++    (void)am_pmu_rpi4_snapshot(&c1, ev);
++    den_cyc = c1 - c0;
++    if (log != NULL) {
++        (void)am_pmu_rpi4_snapshot(&c0, ev);
++        for (pass = 0u; pass < KS_BENCH_LOG_PASSES; pass++) {
++            for (k = 0u; k < AM_PRES_ROWS; k++) {
++                am_pres_row_t *slot = &log->rows[k];
++
++                memcpy(slot->colour + first, den->ring[k & 1u].colour + first, (size_t)count * sizeof(uint16_t));
++                __asm__ volatile("" : : : "memory");
++                log_n++;
++            }
++        }
++        (void)am_pmu_rpi4_snapshot(&c1, ev);
++        log_cyc = c1 - c0;
++    }
++    uart0_puts("[R0532 KS] copy bench: den=");
++    put_dec_width(den_n != 0u ? den_cyc / den_n : 0u, 0);
++    uart0_puts(" cyc/line (3 copies, ");
++    put_dec_width(den_n, 0);
++    uart0_puts(" sets) log=");
++    put_dec_width(log_n != 0u ? log_cyc / log_n : 0u, 0);
++    uart0_puts(" cyc/copy (");
++    put_dec_width(log_n, 0);
++    uart0_puts(" copies) mod16 dl=");
++    put_dec_width((uint64_t)((uintptr_t)den->den_line[0] & 15u), 0);
++    uart0_puts(" rc0=");
++    put_dec_width((uint64_t)((uintptr_t)den->ring[0].colour & 15u), 0);
++    uart0_puts(" rc1=");
++    put_dec_width((uint64_t)((uintptr_t)den->ring[1].colour & 15u), 0);
++    if (log != NULL) {
++        uart0_puts(" lg0=");
++        put_dec_width((uint64_t)((uintptr_t)(log->rows[0].colour + first) & 15u), 0);
++        uart0_puts(" lg1=");
++        put_dec_width((uint64_t)((uintptr_t)(log->rows[1].colour + first) & 15u), 0);
++    }
++    uart0_puts("\n");
++}
++
+ int guest_run_kickstart(am_machine_t *m,
+                         const am_display_sink_t *disp,
+                         const am_audio_sink_t *aud,
+@@ -841,12 +932,14 @@
+     int led;
+     int i;
+ 
+-    /* R0532 A2.D2: the counters run from here to power-off (the r0528 tree: no copy bench, its copies are inline loops). */
++    /* R0532 A2.D2: the counters run from here to power-off. Begun before everything the stage does, so that the probe's
++     * spin is in nobody's window (the baseline snapshot below is taken at the first window's own start). */
+     pmu_ok = am_pmu_rpi4_begin();
+     if (am_machine_init(m) != AM_OK) {
+         uart0_puts("[R0449 KS] [FAIL] am_machine_init\n");
+         return 4;
+     }
++    ks_copy_bench(m, g_ks_plog);   /* R0532 A2.D2 (c): once, on the zeroed machine, before the ROM load and the reset */
+     /* The ROM into the 256 KB window at $FC0000, then the reset: the
+      * overlay (ADR-0016 D4) maps it at $000000, so the reset vectors are
+      * the ROM's own. The overlay is the ROM's to release through CIA-A

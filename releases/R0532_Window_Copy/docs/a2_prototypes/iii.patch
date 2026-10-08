@@ -1,8 +1,8 @@
 diff --git a/src/hal/rpi4/am_pmu_rpi4.c b/src/hal/rpi4/am_pmu_rpi4.c
-index 711cbc40..64050e6c 100644
+index 711cbc40..a3606c62 100644
 --- a/src/hal/rpi4/am_pmu_rpi4.c
 +++ b/src/hal/rpi4/am_pmu_rpi4.c
-@@ -184,6 +184,25 @@ void am_pmu_rpi4_poll(void)
+@@ -184,6 +184,30 @@ void am_pmu_rpi4_poll(void)
      __asm__ volatile("msr pmovsclr_el0, %0" : : "r"(ovs) : "memory");
  }
  
@@ -25,89 +25,148 @@ index 711cbc40..64050e6c 100644
 +    return (g_cycle_flag == 0u) ? 1 : 0;
 +}
 +
++uint32_t am_pmu_rpi4_wraps(unsigned i)
++{
++    return (i < AM_PMU_RPI4_COUNTERS) ? g_wraps[i] : 0u;
++}
++
  void am_pmu_rpi4_end(am_pmu_rpi4_reading_t *out)
  {
      uint64_t v;
 diff --git a/src/hal/rpi4/am_pmu_rpi4.h b/src/hal/rpi4/am_pmu_rpi4.h
-index 2c2e1a8f..5069635e 100644
+index 2c2e1a8f..ad24c10d 100644
 --- a/src/hal/rpi4/am_pmu_rpi4.h
 +++ b/src/hal/rpi4/am_pmu_rpi4.h
-@@ -112,6 +112,14 @@ int am_pmu_rpi4_begin(void);
+@@ -108,10 +108,32 @@ int am_pmu_rpi4_begin(void);
+  * Poll PMOVSCLR_EL0, accumulate one wrap per counter that overflowed, and
+  * clear the flags. Called at the timed guest's line boundaries - about
+  * 0.63 s apart at the slowest image, against a 1.33 s wrap period, a 2.1x
+- * margin - and never inside the model's step loop.
++ * margin - and never inside am_machine_step or src/machine.
++ *
++ * R0532 (ADR-0072 A2.D2, amending ADR-0057 D2.2): the Kickstart stage ALSO
++ * polls at every line boundary of its own step loop (guest.c, inside
++ * `if (b & AM_LINE_WATCH_LINE)`), so that the gap between two polls is one
++ * line plus the longest step - 12.8 ms of machine time at the 45,210-CCK
++ * step seen on the board - against the 1.33 s wrap period. The R0375 stage's
++ * twenty boundaries are unchanged.
   */
  void am_pmu_rpi4_poll(void);
  
 +/*
-+ * R0532 A2 (iii) PROTOTYPE: a NON-STOPPING reading for the Kickstart status line. Polls the wraps, reads the cycle counter
-+ * and the six event counters, and re-reads PMOVSCLR_EL0: if a counter wrapped between the poll and the read it counts the
-+ * wrap and reads again, so the pair (counter, wraps) is consistent. Returns 0 (and writes nothing) when
-+ * am_pmu_rpi4_begin() did not succeed. The totals are 64-bit: counter + (wraps << 32).
++ * R0532 A2.D2 (a): a NON-STOPPING reading for the Kickstart status line.
++ * Polls the wraps, reads the cycle counter and the six event counters, and
++ * re-reads PMOVSCLR_EL0: if a counter wrapped between the poll and the read
++ * it counts the wrap and reads again, so the pair (counter, wraps) is
++ * consistent. Returns 0 (the reading is VOID) when am_pmu_rpi4_begin() did
++ * not succeed or the cycle counter's bit-31 flag count is non-zero (R0460's
++ * rule). The totals are 64-bit: counter + (wraps << 32).
 + */
 +int am_pmu_rpi4_snapshot(uint64_t *cycles, uint64_t event[AM_PMU_RPI4_COUNTERS]);
++
++/* R0532 A2.D2: the wraps counted so far for event counter `i` (0..5), so that the status line prints
++ * each counter beside its wrap count as ADR-0057 D2.2 requires; 0 for an out-of-range index. */
++uint32_t am_pmu_rpi4_wraps(unsigned i);
 +
  /* Stop counting and latch the totals into `out`. */
  void am_pmu_rpi4_end(am_pmu_rpi4_reading_t *out);
  
 diff --git a/src/hal/rpi4/guest.c b/src/hal/rpi4/guest.c
-index 7b0c6e6a..9ab554ac 100644
+index 7b0c6e6a..ddeea7e0 100644
 --- a/src/hal/rpi4/guest.c
 +++ b/src/hal/rpi4/guest.c
-@@ -834,6 +834,8 @@ int guest_run_kickstart(am_machine_t *m,
+@@ -834,11 +834,15 @@ int guest_run_kickstart(am_machine_t *m,
      uint64_t mark_cck;
      uint64_t mark_t;
      uint64_t max_step_cck = 0;
-+    uint64_t pmu_prev[AM_PMU_RPI4_COUNTERS + 1u] = {0u};   /* R0532 A2 (iii): the last status line's totals: cycles, then the six events */
++    uint64_t pmu_prev[AM_PMU_RPI4_COUNTERS + 1u];   /* R0532 A2.D2: the last status line's totals: cycles, then the six events; written whole by the baseline snapshot before any use (pmu_ok), and NOT zero-initialised: under -flto an initialiser of this size becomes a call to memset, which the image does not link */
 +    int pmu_ok;
      uint64_t hz = timer_hz();
      am_line_watch_t watch;   /* R0520 (ADR-0068 D5): replaces last_frame; R0521 (ADR-0069 D6): its FIELD is the bus's wrap counter */
      int led;
-@@ -926,6 +928,7 @@ int guest_run_kickstart(am_machine_t *m,
+     int i;
+ 
++    /* R0532 A2.D2: the counters run from here to power-off (the r0528 tree: no copy bench, its copies are inline loops). */
++    pmu_ok = am_pmu_rpi4_begin();
+     if (am_machine_init(m) != AM_OK) {
+         uart0_puts("[R0449 KS] [FAIL] am_machine_init\n");
+         return 4;
+@@ -926,6 +930,7 @@ int guest_run_kickstart(am_machine_t *m,
      am_line_watch_init(&watch, m);
      mark_cck = m->timing.cck;
      mark_t = timer_now();
-+    pmu_ok = am_pmu_rpi4_begin();   /* R0532 A2 (iii) prototype: the counters run from here to power-off */
++    pmu_ok = pmu_ok && am_pmu_rpi4_snapshot(&pmu_prev[0], &pmu_prev[1]);   /* R0532 A2.D2: the first window's baseline */
      for (;;) {
          uint32_t pc = m->cpu.pc;
          uint64_t cck0 = m->timing.cck;
-@@ -1071,6 +1074,9 @@ int guest_run_kickstart(am_machine_t *m,
-         if (drain != NULL && (steps % DRAIN_EVERY) == 0u) {
-             drain(drain_ctx);
-         }
-+        if ((steps & 0xFFFu) == 0u) {
-+            am_pmu_rpi4_poll();   /* R0532 A2 (iii): a wrap poll about every 5 ms of wall time, far inside INST_RETIRED's 1.3 s */
-+        }
-         {
-             int p = am_cia_port_a_pin(&m->chipset.cia_a, 1u);
+@@ -974,6 +979,12 @@ int guest_run_kickstart(am_machine_t *m,
+             unsigned b = am_line_watch_step(&watch, m);
  
-@@ -1171,6 +1177,33 @@ int guest_run_kickstart(am_machine_t *m,
+             if (b & AM_LINE_WATCH_LINE) {
++                /* R0532 (ADR-0072 A2.D2, amending ADR-0057 D2.2): the PMU's wrap poll, at EVERY line boundary of this
++                 * stage's loop (outside am_machine_step and src/machine, inside the stage's own step loop - the
++                 * amendment). The gap between two polls is one line plus the longest step: 12.8 ms of machine time at
++                 * the 45,210-CCK step seen on the board, against INST_RETIRED's 1.33 s wrap (0.95 s at the core's
++                 * 3-issue ceiling). A no-op unless am_pmu_rpi4_begin() succeeded: one mrs, an msr only on a wrap. */
++                am_pmu_rpi4_poll();
+ #ifdef AMINDS_BOARD_HASH
+                 /* R0522 (ADR-0070 D2, D4): the key at boundary entry, [BK] by both rules */
+                 g_ks_key_field = watch.fields;
+@@ -1044,6 +1055,10 @@ int guest_run_kickstart(am_machine_t *m,
+             mark_cck   = m->timing.cck;
+             mark_t     = timer_now();
+             am_line_watch_rebase(&watch, m);   /* R0520: was last_frame */
++            if (pmu_ok) {   /* R0532 A2.D2: the PMU window restarts with the status window. AFTER the three baselines above, whose
++                             * sequence tests/check_kbd_reset.sh reads as text: that check failed on the first draft that put this between them */
++                pmu_ok = am_pmu_rpi4_snapshot(&pmu_prev[0], &pmu_prev[1]);
++            }
+             /*
+              * R0475 GATE 4, FROM THE BOARD - THE SECOND BASELINE.
+              *
+@@ -1089,6 +1104,8 @@ int guest_run_kickstart(am_machine_t *m,
+         }
+         if (m->timing.cck >= next_status) {
+             uint64_t now = timer_now();
++            uint64_t pcy, pev[AM_PMU_RPI4_COUNTERS];   /* R0532 A2.D2: read at the same instant as `now`; written whole by a successful snapshot, used only then */
++            int pmu_valid = pmu_ok && am_pmu_rpi4_snapshot(&pcy, pev);
+             uint64_t d_cck = m->timing.cck - mark_cck;
+             uint64_t d_t = now - mark_t;
+             /* Amiga time over wall time for THIS 5 s window, x100, rounded
+@@ -1171,6 +1188,38 @@ int guest_run_kickstart(am_machine_t *m,
              uart0_puts(" gen=");
              put_dec_width((uint64_t)((m->drive.medium != NULL)
                                       ? m->drive.medium->generation : 0u), 0);
-+            {
-+                /* R0532 A2 (iii): this window's PMU deltas, from the non-stopping reading; wraps counted, 64-bit */
-+                uint64_t cy = 0u, ev[AM_PMU_RPI4_COUNTERS] = {0u};
++            if (pmu_valid) {
++                /* R0532 A2.D2: this window's PMU deltas (wrap-corrected 64-bit totals differenced against the previous
++                 * status line's snapshot, which tiles with `mark_t`), then each counter's cumulative wrap count */
++                uint64_t d_inst = pev[0] - pmu_prev[1];
++                uint64_t d_cyc = pcy - pmu_prev[0];
 +
-+                if (pmu_ok && am_pmu_rpi4_snapshot(&cy, ev)) {
-+                    uint64_t d_inst = ev[0] - pmu_prev[1];
-+                    uint64_t d_cyc = cy - pmu_prev[0];
-+                    uart0_puts(" pmu: inst=");
-+                    put_dec_width(d_inst, 0);
-+                    uart0_puts(" cyc=");
-+                    put_dec_width(d_cyc, 0);
-+                    uart0_puts(" brmis=");
-+                    put_dec_width(ev[3] - pmu_prev[4], 0);
-+                    uart0_puts(" brpred=");
-+                    put_dec_width(ev[4] - pmu_prev[5], 0);
-+                    uart0_puts(" l1d=");
-+                    put_dec_width(ev[5] - pmu_prev[6], 0);
-+                    uart0_puts(" ipc_x100=");
-+                    put_dec_width(am_pmu_ipc_x100(d_inst, d_cyc), 0);
-+                    pmu_prev[0] = cy;
-+                    for (i = 0; i < (int)AM_PMU_RPI4_COUNTERS; i++) {
-+                        pmu_prev[i + 1] = ev[i];
++                uart0_puts(" pmu: inst=");
++                put_dec_width(d_inst, 0);
++                uart0_puts(" cyc=");
++                put_dec_width(d_cyc, 0);
++                uart0_puts(" brmis=");
++                put_dec_width(pev[3] - pmu_prev[4], 0);
++                uart0_puts(" brpred=");
++                put_dec_width(pev[4] - pmu_prev[5], 0);
++                uart0_puts(" l1d=");
++                put_dec_width(pev[5] - pmu_prev[6], 0);
++                uart0_puts(" ipc_x100=");
++                put_dec_width(am_pmu_ipc_x100(d_inst, d_cyc), 0);
++                uart0_puts(" w=");
++                for (i = 0; i < (int)AM_PMU_RPI4_COUNTERS; i++) {
++                    if (i != 0) {
++                        uart0_puts("/");
 +                    }
-+                } else {
-+                    uart0_puts(" pmu=void");
++                    put_dec_width((uint64_t)am_pmu_rpi4_wraps((unsigned)i), 0);
 +                }
++                pmu_prev[0] = pcy;
++                for (i = 0; i < (int)AM_PMU_RPI4_COUNTERS; i++) {
++                    pmu_prev[i + 1] = pev[i];
++                }
++            } else {
++                uart0_puts(" pmu=void");
 +            }
              if (on_status != NULL) {
                  /* The same seconds value the line itself printed above -

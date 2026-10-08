@@ -77,12 +77,17 @@ def val(cpu, s):
     return cpu.get(s)
 
 def operand_shift(cpu, parts):
-    """parts: [x, 'lsl #n'] etc. -> value"""
+    """parts: [x, 'lsl #n'] etc. -> value.  R0532 A2 rev 2 (Gate 2 blind review, C5): a modifier this interpreter does not
+    implement (asr, ror, uxtw, sxtw, uxtb, ..., or any extra operand) RAISES. It used to be ignored, and a permanent gate must
+    not read a wrong count from an instruction it does not understand."""
     v = val(cpu, parts[0])
+    if len(parts) > 2:
+        raise RuntimeError('unsupported operand form: %r' % (parts,))
     if len(parts) > 1:
-        m = re.match(r'(lsl|lsr)\s*#(\d+)', parts[1].strip())
-        if m:
-            v = (v << int(m.group(2))) & M64 if m.group(1) == 'lsl' else v >> int(m.group(2))
+        m = re.fullmatch(r'(lsl|lsr)\s*#(\d+)', parts[1].strip())
+        if not m:
+            raise RuntimeError('unsupported operand modifier: %r' % (parts[1],))
+        v = (v << int(m.group(2))) & M64 if m.group(1) == 'lsl' else v >> int(m.group(2))
     return v
 
 def split(ops):
@@ -111,7 +116,7 @@ def memaddr(cpu, s):
             a += int(off[1:], 0)
         else:
             p = [x.strip() for x in off.split(',')]
-            a += operand_shift(cpu, p)
+            a += operand_shift(cpu, p)   # raises on anything but a plain register or lsl/lsr
     ea = a & M64
     if post is not None:
         cpu.put(base, cpu.get(base) + int(post))
@@ -157,18 +162,22 @@ def run(ins, start, args, maxn=2000000, stop=None, regs=None, loadval=None):
             else: r = cpu.addflags(a, b, 0, False, w)
             cpu.put(p[0], r)
         elif mn == 'tst':
-            a = val(cpu, p[0]); b = val(cpu, p[1]); w = reg(p[0])[1]
+            a = val(cpu, p[0]); b = operand_shift(cpu, p[1:]); w = reg(p[0])[1]
             r = (a & b) & ((1 << w) - 1)
             cpu.n = (r >> (w - 1)) & 1; cpu.z = 1 if r == 0 else 0; cpu.c = 0; cpu.v = 0
         elif mn == 'cmp':
-            cpu.addflags(val(cpu, p[0]), val(cpu, p[1]), 1, True, reg(p[0])[1])
+            cpu.addflags(val(cpu, p[0]), operand_shift(cpu, p[1:]), 1, True, reg(p[0])[1])
         elif mn == 'ccmp':
+            if len(p) != 4:
+                raise RuntimeError('unsupported ccmp form: %r' % (ops,))
             nzcv = int(p[2][1:], 0); c = p[3]
             if cpu.cond(c):
                 cpu.addflags(val(cpu, p[0]), val(cpu, p[1]), 1, True, reg(p[0])[1])
             else:
                 cpu.n, cpu.z, cpu.c, cpu.v = (nzcv >> 3) & 1, (nzcv >> 2) & 1, (nzcv >> 1) & 1, nzcv & 1
         elif mn in ('lsr', 'lsl'):
+            if len(p) != 3 or not p[2].startswith('#'):
+                raise RuntimeError('unsupported shift form: %r' % (ops,))
             a = val(cpu, p[1]); s = int(p[2][1:], 0)
             cpu.put(p[0], (a >> s) if mn == 'lsr' else (a << s))
         elif mn in ('umull', 'umaddl', 'madd'):
@@ -207,7 +216,26 @@ def run(ins, start, args, maxn=2000000, stop=None, regs=None, loadval=None):
             raise RuntimeError('unknown mnemonic %s %s at %x' % (mn, ops, pc))
         pc = nxt
 
+def selftest():
+    """The interpreter must FAIL on the operand forms it does not implement (C5). Each of these, put into a one-instruction function,
+    must raise; a plain form must not."""
+    cases = [('add', 'x0, x1, x2, asr #3'), ('add', 'x0, x1, w2, uxtw'), ('add', 'x0, x1, w2, sxtw #2'), ('sub', 'x0, x1, x2, ror #1'),
+             ('cmp', 'x0, x1, lsl #2, asr #1'), ('cmp', 'x0, w1, uxtw'), ('tst', 'x0, x1, asr #2'), ('ldrb', 'w0, [x1, w2, uxtw]'),
+             ('ccmp', 'x0, x1, #4, eq, x3')]
+    bad = 0
+    for mn, ops in cases:
+        try:
+            run({0x1000: (mn, ops), 0x1004: ('ret', '')}, 0x1000, [1, 2, 3])
+            print('SELFTEST FAIL: %s %s was accepted' % (mn, ops)); bad += 1
+        except RuntimeError as e:
+            print('selftest ok: %s %s -> %s' % (mn, ops, e))
+    run({0x1000: ('cmp', 'x0, x1, lsl #2'), 0x1004: ('ret', '')}, 0x1000, [1, 2, 3])   # a supported form passes
+    print('selftest ok: cmp x0, x1, lsl #2 accepted')
+    return bad
+
 if __name__ == '__main__':
+    if len(sys.argv) == 2 and sys.argv[1] == '--selftest':
+        sys.exit(1 if selftest() else 0)
     dis, sym, d, s, n = sys.argv[1], sys.argv[2], int(sys.argv[3], 0), int(sys.argv[4], 0), int(sys.argv[5], 0)
     ins = load(dis, sym)
     start = min(ins)

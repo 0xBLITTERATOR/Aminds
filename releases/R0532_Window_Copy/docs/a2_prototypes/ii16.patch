@@ -1,78 +1,229 @@
 diff --git a/include/aminds/am_denise.h b/include/aminds/am_denise.h
-index 011d78d2..6419b3f3 100644
+index 011d78d2..4acb61ce 100644
 --- a/include/aminds/am_denise.h
 +++ b/include/aminds/am_denise.h
-@@ -63,9 +63,9 @@ typedef struct am_den_row {
+@@ -63,9 +63,10 @@ typedef struct am_den_row {
      uint16_t vpos;
      uint32_t frame;
      uint64_t serial;
 -    uint16_t colour[AM_DEN_PERIODS];
 -    uint8_t  code[AM_DEN_PERIODS];
 -    uint8_t  spr[AM_DEN_PERIODS];
++    /* R0532 A2.D1: 16-byte aligned so that the board's memcpy takes its 16-byte ldp/stp path; a performance contract, not a semantic one (R-ROW-ALIGN) */
 +    _Alignas(16) uint16_t colour[AM_DEN_PERIODS];
 +    _Alignas(16) uint8_t  code[AM_DEN_PERIODS];
 +    _Alignas(16) uint8_t  spr[AM_DEN_PERIODS];
      uint8_t  flags;              /* R0528 (ADR-0072 D7): bit 0 = a RESET instruction executed in this line; written only by the replay */
  } am_den_row_t;
  
-@@ -88,9 +88,9 @@ typedef struct am_denise {
+@@ -88,9 +89,10 @@ typedef struct am_denise {
      uint16_t den_units;
      uint16_t den_done_vpos;      /* den_tick(0)'s rotation bookkeeping, as in the Reference */
      uint16_t den_done_units;
 -    uint16_t den_line[2][AM_DEN_PERIODS];
 -    uint8_t  den_code[2][AM_DEN_PERIODS];
 -    uint8_t  den_spr[2][AM_DEN_PERIODS];
++    /* R0532 A2.D1: 16-byte aligned so that the board's memcpy takes its 16-byte ldp/stp path; a performance contract, not a semantic one (R-ROW-ALIGN) */
 +    _Alignas(16) uint16_t den_line[2][AM_DEN_PERIODS];
 +    _Alignas(16) uint8_t  den_code[2][AM_DEN_PERIODS];
 +    _Alignas(16) uint8_t  den_spr[2][AM_DEN_PERIODS];
      uint8_t  den_sr_left;
      uint8_t  den_out;
      uint8_t  den_cur;
+@@ -122,6 +124,20 @@ typedef struct am_denise {
+     uint64_t cont_serial; int16_t cont_hpos; uint16_t cont_n;
+ } am_denise_t;
+ 
++/* R0532 A2.D1 (R-ROW-ALIGN): the declarations above are a performance contract, and a member added or reordered so that one of
++ * them stops being 16-aligned is SILENT (the compiler then takes a slower tier of memcpy). These asserts make it loud. The
++ * _Alignof pair is what kills a weaker declaration (_Alignas(8)): every offset below is a multiple of 16 for the 8-byte
++ * declarations too, by coincidence of the member sizes, so only the type's own alignment tells them apart. */
++_Static_assert(offsetof(am_den_row_t, colour) % 16u == 0u && offsetof(am_den_row_t, code) % 16u == 0u &&
++               offsetof(am_den_row_t, spr) % 16u == 0u, "R0532 A2.D1: am_den_row_t's three arrays must stay 16-byte aligned (R-ROW-ALIGN)");
++_Static_assert(offsetof(am_denise_t, den_line) % 16u == 0u && offsetof(am_denise_t, den_code) % 16u == 0u &&
++               offsetof(am_denise_t, den_spr) % 16u == 0u, "R0532 A2.D1: Denise's three line buffers must stay 16-byte aligned (R-ROW-ALIGN)");
++_Static_assert(sizeof(am_den_row_t) % 16u == 0u && sizeof(((am_denise_t *)0)->den_line[0]) % 16u == 0u &&
++               sizeof(((am_denise_t *)0)->den_code[0]) % 16u == 0u && sizeof(((am_denise_t *)0)->den_spr[0]) % 16u == 0u,
++               "R0532 A2.D1: the ring's stride and the line buffers' half-stride must be multiples of 16, or the second half is not aligned (R-ROW-ALIGN)");
++_Static_assert(_Alignof(am_den_row_t) % 16u == 0u && _Alignof(am_denise_t) % 16u == 0u,
++               "R0532 A2.D1: the types' own alignment must be 16 (R-ROW-ALIGN; kills an _Alignas(8) declaration)");
++
+ /* The vertical window, one spelling for Agnus's fetch gate and Denise (ADR-0066 D2, check 6). */
+ static inline int am_den_vertical_open(uint16_t diwstrt, uint16_t diwstop, uint16_t vpos)
+ {
+diff --git a/include/aminds/am_machine.h b/include/aminds/am_machine.h
+index 74ea0c89..e81eeb5e 100644
+--- a/include/aminds/am_machine.h
++++ b/include/aminds/am_machine.h
+@@ -159,6 +159,10 @@ typedef struct am_machine {
+     int initialized;
+ } am_machine_t;
+ 
++/* R0532 A2.D1 (R-ROW-ALIGN): Denise's line buffers sit at 16-aligned offsets of the machine (am_denise.h), so they are 16-aligned
++ * in memory only if the machine is: the board's g_machine takes its alignment from this type. */
++_Static_assert(_Alignof(am_machine_t) % 16u == 0u, "R0532 A2.D1: am_machine_t must be 16-byte aligned (R-ROW-ALIGN)");
++
+ /*
+  * Initializes machine and all of its subsystems to a deterministic
+  * default state. Must be called exactly once before any other
 diff --git a/include/aminds/am_present.h b/include/aminds/am_present.h
-index 37b2c29a..6e5ac571 100644
+index 37b2c29a..b34d7247 100644
 --- a/include/aminds/am_present.h
 +++ b/include/aminds/am_present.h
-@@ -56,7 +56,7 @@ typedef struct am_pres_row {
+@@ -42,6 +42,7 @@
+ #define AMINDS_AM_PRESENT_H
+ 
+ #include <stdint.h>
++#include <stddef.h>
+ #ifndef AM_PRES_ROWS                      /* test-only override (T-FULL builds 64); the shipped value is 512 */
+ #define AM_PRES_ROWS            512u      /* a power of two: twice the acceptance set's peak of 229, rounded up (ADR-0072 D5) */
+ #endif
+@@ -56,7 +57,8 @@ typedef struct am_pres_row {
      uint16_t vpos, units;
      uint8_t  lace, lof;                   /* the marker's only: the new field's flops, as they stand after the wrap tick; zero in every other row */
      uint8_t  flags, pad;
 -    uint16_t colour[912];
++    /* R0532 A2.D1: 16-byte aligned so that the board's memcpy takes its 16-byte ldp/stp path; a performance contract, not a semantic one (R-ROW-ALIGN) */
 +    _Alignas(16) uint16_t colour[912];
  } am_pres_row_t;
  typedef struct am_pres_sample { int16_t left, right; } am_pres_sample_t;
  typedef struct am_present_log {
+@@ -72,4 +74,11 @@ typedef struct am_present_log {
+                                                             win_pers == 0: none declared, the whole row of every line */
+ } am_present_log_t;
+ 
++/* R0532 A2.D1 (R-ROW-ALIGN): see am_denise.h. The log's slots are 16-aligned only if the log is, and the log's alignment comes
++ * from this type (the board's g_pres_log is an object of it), so the type's own alignment is asserted. */
++_Static_assert(offsetof(am_pres_row_t, colour) % 16u == 0u && sizeof(am_pres_row_t) % 16u == 0u,
++               "R0532 A2.D1: the log row's colour array and the row stride must stay 16-byte aligned (R-ROW-ALIGN)");
++_Static_assert(_Alignof(am_pres_row_t) % 16u == 0u && _Alignof(am_present_log_t) % 16u == 0u,
++               "R0532 A2.D1: the log's own alignment must be 16 (R-ROW-ALIGN; kills an _Alignas(8) declaration)");
++
+ #endif /* AMINDS_AM_PRESENT_H */
+diff --git a/releases/R0532_Window_Copy/docs/check_citations.py b/releases/R0532_Window_Copy/docs/check_citations.py
+index def4ce5f..9c06a166 100644
+--- a/releases/R0532_Window_Copy/docs/check_citations.py
++++ b/releases/R0532_Window_Copy/docs/check_citations.py
+@@ -337,8 +337,14 @@ def sweeps():
+         else:
+             v = [int(x) for x in subprocess.check_output([os.path.join(td, "off")], text=True).split()]
+             want_log = 962608 if "win_pers" in rd("include/aminds/am_present.h") else 962600
+-            if v != [20, 1848, 16, 3672, want_log, 1486008, 542, 1840]:
+-                fail(f"layouts {v}, the documents say [20, 1848, 16, 3672, {want_log}, 1486008, 542, 1840]")
++            want = [20, 1848, 16, 3672, want_log, 1486008, 542, 1840]
++            if "_Alignas(16)" in rd("include/aminds/am_present.h"):
++                # R0532 A2.D1 (docs/adr_0072_a2.md, ratified): the layouts after the 16-byte declarations. The documents this
++                # checker reads (A1, spec revision 2) describe the tree BEFORE A2.D1, so they are checked against the
++                # pre-A2 figures only on a pre-A2 tree; on a post-A2 tree the figures below are asserted against the compiler.
++                want = [32, 1856, 16, 3680, 966704, 1486032, 544, 1840]
++            if v != want:
++                fail(f"layouts {v}, the documents say {want}")
+     # --- the measurements file carries what the documents quote
+     me = rd(MEAS)
+     for s in ("cases=20736 fail=0", "chain=4be2baf2c4716c47", "chain=864df0cdceb7dd1d", "chain=94c8e9d2640d11e7", "HEAD 962600, with the four window words 962608",
 diff --git a/src/hal/rpi4/main.c b/src/hal/rpi4/main.c
-index 81c2975d..abe9fc8b 100644
+index 81c2975d..cfc8005d 100644
 --- a/src/hal/rpi4/main.c
 +++ b/src/hal/rpi4/main.c
-@@ -215,7 +215,7 @@ void kernel_main(uint64_t entry_exception_level);
+@@ -211,11 +211,13 @@ void kernel_main(uint64_t entry_exception_level);
+  *
+  * R0526 (ADR-0066 Amendment A1, Gate 3, 2026-10-05) moved it to 1,485,984 (+8): am_denise_t gains the continuation's cursor and the ring's overflow flag and the row ring loses `valid` (15,696 -> 15,704, +8); am_den_record_t loses the cursor (size unchanged, 6,680); predicted from the compiler's figures for the Gate 0 prototype, re-measured at Gate 3 (am_den_row_t 3,672 -> 3,664, am_denise_t 15,704, am_machine_t 1,485,984, offsetof(am_den_record_t, digest) 32 before and after).
+  *
++ * R0532 (ADR-0072 Amendment A2.D1, Gate 3) moved it to 1,486,032 (+24): am_denise_t's three line buffers (den_line, den_code, den_spr) and the row ring's three arrays (am_den_row_t colour, code, spr) are declared _Alignas(16) so that the board's memcpy takes its 16-byte ldp/stp path (den_line 542 -> 544, den_code 4,190 -> 4,192, den_spr 6,014 -> 6,016, the ring 8,328 -> 8,336, am_den_row_t 3,672 -> 3,680, am_denise_t 15,720 -> 15,744, +24); am_present_log_t grows 962,608 -> 966,704 (+4,096) but is not in the machine, and am_machine_t itself becomes 16-aligned: the compiler's figure (aarch64-none-elf-gcc, equal to the host compiler's).
++ *
+  * The bound that actually matters is the second one: whatever the
   * struct's size, it must not fit the reserved stack, or ADR-0016 C10's
   * rule would be advice rather than arithmetic.
   */
 -_Static_assert(sizeof(am_machine_t) == 1486008u,
-+_Static_assert(sizeof(am_machine_t) == 1486032u,
++_Static_assert(sizeof(am_machine_t) == 1486032u,   /* R0532 A2.D1: was 1,486,008 */
                 "am_machine_t changed size: update the figure in this comment "
                 "and in mmu.h, both of which state it (R0398/F-3)");
  
+diff --git a/src/hal/rpi4/mmu.h b/src/hal/rpi4/mmu.h
+index c853cc9c..a2ea773c 100644
+--- a/src/hal/rpi4/mmu.h
++++ b/src/hal/rpi4/mmu.h
+@@ -19,7 +19,8 @@
+  * treated as Device-nGnRnE memory type", and "The data cache has no
+  * effect when the MMU is disabled."
+  *
+- * am_machine_t is 1,486,008 bytes since R0528 (ADR-0072: the presentation log
++ * am_machine_t is 1,486,032 bytes since R0532 (ADR-0072 A2.D1: Denise's line buffers and the row ring's arrays 16-byte aligned,
++ * +24) - it was 1,486,008 bytes since R0528 (ADR-0072: the presentation log
+  * pointer in am_bus_t and Denise's RESET latch and row flag, +24) - it was
+  * 1,485,984 bytes since R0526 (ADR-0066 A1: Denise's cursor
+  * and ring flag, +8) - it was 1,485,976 bytes since R0521 (ADR-0069: the medium's
+diff --git a/tests/check_denise_process_structure.sh b/tests/check_denise_process_structure.sh
+index 2bde94b5..aabec74c 100644
+--- a/tests/check_denise_process_structure.sh
++++ b/tests/check_denise_process_structure.sh
+@@ -132,10 +132,23 @@ else
+ fi
+ 
+ # --- (5)+(9) every am_denise_t field has its own reset line ---------------
+-fields=$(printf '%s\n' "$denh" | sed -n '/^typedef struct am_denise {/,/^} am_denise_t;/p' \
+-         | sed '1d;$d' | sed -E 's/\[[^]]*\]//g' | tr ';' '\n' \
+-         | sed -E 's/^[[:space:]]*(const[[:space:]]+)?[a-zA-Z_0-9]+[[:space:]]+//' | tr ',' '\n' \
+-         | sed -E 's/[[:space:]*]//g' | grep -E '^[a-zA-Z_][a-zA-Z0-9_]*$' | sort -u)
++# R0532 (ADR-0072 Amendment A2.D1, Gate 3; amended where it lives because a ratified rule changed the header - the precedent
++# R0528 set for this very list): a member may carry an _Alignas(N) prefix, which the parser below used to leave glued to the
++# type and so DROPPED the member from the list WITHOUT a failure (the check then still reported PASS over fewer fields: den_line,
++# den_code and den_spr were the three). The prefix is stripped first; and a declaration that yields no member name at all is now
++# a FAILURE, not a silent omission (the guard after the loop), so that the next form this parser cannot read is loud.
++decls=$(printf '%s\n' "$denh" | sed -n '/^typedef struct am_denise {/,/^} am_denise_t;/p' \
++         | sed '1d;$d' | sed -E 's/_Alignas\([^)]*\)[[:space:]]*//g' | sed -E 's/\[[^]]*\]//g' | tr ';' '\n')
++names_of() { printf '%s\n' "$1" | sed -E 's/^[[:space:]]*(const[[:space:]]+)?[a-zA-Z_0-9]+[[:space:]]+//' | tr ',' '\n' \
++         | sed -E 's/[[:space:]*]//g' | grep -E '^[a-zA-Z_][a-zA-Z0-9_]*$'; }
++fields=$(names_of "$decls" | sort -u)
++unparsed=""
++while IFS= read -r d; do
++    [ -z "$(printf '%s' "$d" | tr -d '[:space:]')" ] && continue
++    [ -n "$(names_of "$d")" ] || unparsed="$unparsed [$(printf '%s' "$d" | tr -s '[:space:]' ' ')]"
++done <<EOF_DECLS
++$decls
++EOF_DECLS
+ # excepted by name: the row ring (outside the reset's reach, D3), the
+ # process's bookkeeping (initialized, replayed_serial, the row counters),
+ # the ring's overflow flag and the TEST-ONLY continuation's cursor (outside
+@@ -155,10 +168,10 @@ for f in $fields; do
+     printf '%s\n' "$reset_den" | grep -qE "den->$f(\[[^]]*\])*[[:space:]]*=[^=]" || missing="$missing $f"
+ done
+ rebuild=$(printf '%s\n' "$reset_den" | grep -c 'den_collide_rebuild(den)')
+-if [ -z "$missing" ] && [ "$rebuild" -eq 1 ] && [ -n "$fields" ]; then
++if [ -z "$missing" ] && [ -z "$unparsed" ] && [ "$rebuild" -eq 1 ] && [ -n "$fields" ]; then
+     pass "(5)(9) every am_denise_t field is assigned in am_denise_reset by name ($(echo $fields | wc -w) fields), except by name the row ring, its indices and overflow flag, the row counters, the continuation's cursor, the RESET latch (R0528), initialized and replayed_serial; the collision LUTs are rebuilt there from the reset CLXCON (den_collide_rebuild)"
+ else
+-    fail "(5)(9) fields with no reset line in am_denise_reset:$missing (den_collide_rebuild calls: $rebuild)"
++    fail "(5)(9) fields with no reset line in am_denise_reset:$missing; declarations this check's parser could not read (R0532: a member silently dropped from the list is a failure):$unparsed (den_collide_rebuild calls: $rebuild)"
+ fi
+ 
+ # --- (6) the vertical window has one spelling ---------------------------
 diff --git a/tests/machine/test_disk_drive.c b/tests/machine/test_disk_drive.c
-index d2ee0eb0..8a0f5c21 100644
+index d2ee0eb0..e7776234 100644
 --- a/tests/machine/test_disk_drive.c
 +++ b/tests/machine/test_disk_drive.c
-@@ -1402,7 +1402,7 @@ static void group_f_structure(void)
+@@ -1402,19 +1402,19 @@ static void group_f_structure(void)
      printf("(f) structure: the sizes, and the one-way arrows read in the "
             "source text\n");
  
 -    CHECK(sizeof(am_machine_t) == 1486008u,   /* R0528 (ADR-0072, Gate 3): a ratified rule changed it; was 1,485,984 */
-+    CHECK(sizeof(am_machine_t) == 1486032u,   /* R0528 (ADR-0072, Gate 3): a ratified rule changed it; was 1,485,984 */
-           "*** sizeof(am_machine_t) is 1,486,008 - the compiler's figure, "
+-          "*** sizeof(am_machine_t) is 1,486,008 - the compiler's figure, "
++    CHECK(sizeof(am_machine_t) == 1486032u,   /* R0532 (ADR-0072 A2.D1, Gate 3): a ratified rule changed it; was 1,486,008 (R0528 (ADR-0072, Gate 3): was 1,485,984) */
++          "*** sizeof(am_machine_t) is 1,486,032 - the compiler's figure, "
            "measured at each Gate 3 and asserted, never predicted: 1,320,200 "
            "before R0462, plus the 12,840-byte am_drive_t (D1.5's own argument "
-@@ -1414,7 +1414,7 @@ static void group_f_structure(void)
+           "for keeping the 880 KiB medium OUTSIDE the struct) = 1,333,048, "
+           "plus R0498's 80 bytes of audio-output-filter state (ADR-0045 A1: "
+           "2 sides x 2 biquads x 4 int32, plus 2 sides x 2 int32 for the real "
+           "pole). The Pi 4 image's own assertions in src/hal/rpi4/main.c and "
+-          "mmu.h are owed to the integration step. R0518 (ADR-0066, Gate 3, 2026-10-03) moved it to 1,484,184: the chipset loses Denise's block (9,320 -> 640, -8,680), am_bus_t gains the record state (64 -> 152, +88: the record pool pointer and count, the deferred schedule's pending index, count and switch), and am_machine_t gains am_denise_t (15,696), two line records (2 x 6,440) and the closed-line FIFO (4,096 x 32 = 131,072): +151,056, predicted from the field lists and confirmed by the compiler. R0519 (ADR-0067, Gate 3, 2026-10-03) moved it to 1,485,952 (+1,768): the chipset loses the audio output filter state (640 -> 560, -80), am_bus_t gains Paula's pointer, the ring's read count and the delivering flag (152 -> 176, +24), each line record gains Paula's list and digest (6,440 -> 6,680, 2 x +240), am_den_closed_t gains Paula's digest at an unchanged 32 bytes (its fields reordered), and am_machine_t gains am_paula_t (312) and the persistent reset-only digest list (128 x 8 + its count, 1,032 with padding): predicted from the field lists and confirmed by the compiler. R0520 (ADR-0068, Gate 3, 2026-10-03) moved it to 1,485,960 (+8): am_bus_t gains the line-attached mirror den_retain, the step's close counters step_close_any, step_close_k and step_close_first (176 -> 184, +8: two bytes in the padding after paula_delivering, then a uint32_t and a uint64_t); am_chipset_t gains the accumulated collision mask clx_merged at offset 556, inside its tail padding (560 -> 560, 0), so the disk-block offsets do not move; am_machine_t gains line_attached in the padding after n_reset_digests (0): predicted from the field lists and confirmed by the compiler. R0521 (ADR-0069, Gate 3, 2026-10-03) moved it to 1,485,976 (+16): am_drive_t gains the medium's identity medium_id, a uint64_t appended after next_boundary_cck (12,840 -> 12,848, +8, at offset 12,840), and am_bus_t gains the field counter fields_closed, a uint64_t appended after step_close_first (184 -> 192, +8); the chipset does not change, so the disk-block offsets do not move: predicted from the field lists and confirmed by the compiler. R0526 (ADR-0066 Amendment A1, Gate 3, 2026-10-05) moved it to 1,485,984 (+8): am_denise_t gains the continuation's cursor and the ring's overflow flag and the row ring loses `valid` (15,696 -> 15,704, +8); am_den_record_t loses the cursor (size unchanged): predicted from the compiler's figures for the Gate 0 prototype and re-measured at Gate 3. R0528 (ADR-0072, Gate 3, 2026-10-06; was 1,485,984) moved it to 1,486,008 (+24): am_bus_t gains the presentation log pointer pres, appended after fields_closed (192 -> 200, +8); am_denise_t gains the replay's RESET latch reset_instr_seen (15,704 -> 15,720, +16 with the padding up to the 8-byte alignment); am_den_row_t gains the flags byte (3,664 -> 3,672, +8 with the padding; two slots, already inside am_denise_t's figure) and am_display_line_t gains flags (40 -> 48, a borrowed line on the stack, not in the machine): the compiler's figure, equal to Gate 1's scratch-copy figure.");
++          "mmu.h are owed to the integration step. R0518 (ADR-0066, Gate 3, 2026-10-03) moved it to 1,484,184: the chipset loses Denise's block (9,320 -> 640, -8,680), am_bus_t gains the record state (64 -> 152, +88: the record pool pointer and count, the deferred schedule's pending index, count and switch), and am_machine_t gains am_denise_t (15,696), two line records (2 x 6,440) and the closed-line FIFO (4,096 x 32 = 131,072): +151,056, predicted from the field lists and confirmed by the compiler. R0519 (ADR-0067, Gate 3, 2026-10-03) moved it to 1,485,952 (+1,768): the chipset loses the audio output filter state (640 -> 560, -80), am_bus_t gains Paula's pointer, the ring's read count and the delivering flag (152 -> 176, +24), each line record gains Paula's list and digest (6,440 -> 6,680, 2 x +240), am_den_closed_t gains Paula's digest at an unchanged 32 bytes (its fields reordered), and am_machine_t gains am_paula_t (312) and the persistent reset-only digest list (128 x 8 + its count, 1,032 with padding): predicted from the field lists and confirmed by the compiler. R0520 (ADR-0068, Gate 3, 2026-10-03) moved it to 1,485,960 (+8): am_bus_t gains the line-attached mirror den_retain, the step's close counters step_close_any, step_close_k and step_close_first (176 -> 184, +8: two bytes in the padding after paula_delivering, then a uint32_t and a uint64_t); am_chipset_t gains the accumulated collision mask clx_merged at offset 556, inside its tail padding (560 -> 560, 0), so the disk-block offsets do not move; am_machine_t gains line_attached in the padding after n_reset_digests (0): predicted from the field lists and confirmed by the compiler. R0521 (ADR-0069, Gate 3, 2026-10-03) moved it to 1,485,976 (+16): am_drive_t gains the medium's identity medium_id, a uint64_t appended after next_boundary_cck (12,840 -> 12,848, +8, at offset 12,840), and am_bus_t gains the field counter fields_closed, a uint64_t appended after step_close_first (184 -> 192, +8); the chipset does not change, so the disk-block offsets do not move: predicted from the field lists and confirmed by the compiler. R0526 (ADR-0066 Amendment A1, Gate 3, 2026-10-05) moved it to 1,485,984 (+8): am_denise_t gains the continuation's cursor and the ring's overflow flag and the row ring loses `valid` (15,696 -> 15,704, +8); am_den_record_t loses the cursor (size unchanged): predicted from the compiler's figures for the Gate 0 prototype and re-measured at Gate 3. R0528 (ADR-0072, Gate 3, 2026-10-06; was 1,485,984) moved it to 1,486,008 (+24): am_bus_t gains the presentation log pointer pres, appended after fields_closed (192 -> 200, +8); am_denise_t gains the replay's RESET latch reset_instr_seen (15,704 -> 15,720, +16 with the padding up to the 8-byte alignment); am_den_row_t gains the flags byte (3,664 -> 3,672, +8 with the padding; two slots, already inside am_denise_t's figure) and am_display_line_t gains flags (40 -> 48, a borrowed line on the stack, not in the machine): the compiler's figure, equal to Gate 1's scratch-copy figure. R0532 (ADR-0072 Amendment A2.D1, Gate 3; was 1,486,008) moved it to 1,486,032 (+24): am_denise_t's line buffers den_line, den_code and den_spr and the row ring's arrays colour, code and spr are _Alignas(16) (am_denise_t 15,720 -> 15,744, am_den_row_t 3,672 -> 3,680); the compiler's figure.");
      CHECK(sizeof(am_drive_t) == 12848u && sizeof(am_disk_medium_t) == 901124u,   /* R0521: was 12,840 */
            "am_drive_t is 12,848 bytes (the NTSC track buffer is 12,784 of "
            "them; R0521's medium_id is 8 more) and am_disk_medium_t is 901,124");
 -    CHECK(sizeof(am_drive_t) == 12848u && sizeof(am_machine_t) == 1486008u,   /* R0526: was 1,485,976 (R0521: was 12,840 and 1,485,960 (R0520: was 1,485,952; R0519: was 1,484,184; R0518: was 1,333,128)); R0528 (ADR-0072): was 1,485,984 */
-+    CHECK(sizeof(am_drive_t) == 12848u && sizeof(am_machine_t) == 1486032u,   /* R0526: was 1,485,976 (R0521: was 12,840 and 1,485,960 (R0520: was 1,485,952; R0519: was 1,484,184; R0518: was 1,333,128)); R0528 (ADR-0072): was 1,485,984 */
++    CHECK(sizeof(am_drive_t) == 12848u && sizeof(am_machine_t) == 1486032u,   /* R0532 (ADR-0072 A2.D1): was 1,486,008; R0526: was 1,485,976 (R0521: was 12,840 and 1,485,960 (R0520: was 1,485,952; R0519: was 1,484,184; R0518: was 1,333,128)); R0528 (ADR-0072): was 1,485,984 */
            "*** R0467 RE-MEASURED BOTH AT ITS OWN GATE 3 (ADR-0054 D5: the "
            "compiler's figure, never predicted) and they did NOT move - which is "
            "a result, not an omission. (R0498 re-measured them again in 2026-09-24: "
