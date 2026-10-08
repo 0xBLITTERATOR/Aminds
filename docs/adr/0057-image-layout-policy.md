@@ -132,6 +132,8 @@ here are the ones a reviewer must be able to check:
    wrote and then made unsatisfiable.
    **Every counter prints with its wrap count; one printed without it is
    unreadable.**
+
+   > **[Amendment A2 to ADR-0072 (R0532), RATIFIED by Francesco 2026-10-08 ("ratifico A2 ad ADR-0072 (revisione 7)", Q2 sì; `docs/adr/0072-presentation-detached.md`, A2.D2 (b)).]** The poll "at the frozen guest's twenty line boundaries … outside the model's step loop" is **amended for the Kickstart stage**: `guest_run_kickstart` adds a **second call site, at every line boundary of its own step loop** (the first statement of the stage's `AM_LINE_WATCH_LINE` block), about 15,600 times a machine-second; the gap between two polls is one line plus the longest single step (at most about 17 ms of wall time at `ratio` 75, 56 times inside the 0.95 s ceiling). It is still outside `am_machine_step` and `src/machine` (`check_pmu_confinement.sh` holds). The R-PO and R0375 stages keep the twenty-boundary poll, unchanged. The three sentences of R0460's `specs/pmu_instrument.md` that say the same are annotated in place.
 3. **The six events are two measured pairs and two singletons, not six
    unrelated counters** (attempt 2's m-E):
    `INST_RETIRED` (the denominator of everything), `L1I_CACHE_REFILL` with
@@ -236,6 +238,7 @@ the platform build and the model's symbols.
   1. the image-level uncertainty that survives the chosen policy — owner
      Platform Output, trigger: any cross-image performance comparison, or a
      binding capacity reading within 2 % of its bar;
+     > **[Amendment A2 to ADR-0072 (R0532), RATIFIED by Francesco 2026-10-08.]** At R0532's freeze the closure audit re-homes A2's new row **R-LAYOUT-LOTTERY** into this row: the sitting's PMU counters (`brmis`, `inst`, `cyc` on the Kickstart status line) make the mechanism readable on every sitting, and a sitting whose gap is attributed to layout state by A2's rule (spec `specs/window_copy_r3.md` §6 P3) records both numbers here. The row's owner and triggers are unchanged (live form: `PLATFORM_INPUT_MILESTONE_STATE.md:128`).
   2. **the disposition of the existing instrument row**, which still says
      "the repaired images unrun" although `attribution.md` §9.3 reports the
      repaired reading. R0460 inherits that instrument and closes the row.
@@ -252,6 +255,8 @@ is — and they are classified as such here so they are ratified as such
    reconstructed machine emits, decided for measurement reasons, and it is
    put to Francesco as a convention rather than arriving as a consequence
    of D5.
+
+   > **[Amendment A2 to ADR-0072 (R0532), RATIFIED by Francesco 2026-10-08 ("ratifico A2 ad ADR-0072 (revisione 7)", Q2 sì; A2.D2 and Amends 6).]** D6.0 is **amended**: every image that carries the Kickstart stage (`-DAMINDS_KICKSTART`: the bench images, the hash image, the write-and-reboot image, the shipped Kickstart image) prints, on every five-second status line, a ` pmu: inst=<d> cyc=<d> brmis=<d> brpred=<d> l1d=<d> ipc_x100=<n> w=<six wrap counts>` field (or ` pmu=void`) — new console output, decided for measurement reasons, exactly D6.0's class. **A gap stated by A2 (N6):** since R0497 the one `[PMU]` block the shipped images print is `print_pmu_reading` (`src/hal/rpi4/main.c:620`, called at `:2936` inside the bring-up stages), so D6.0's "every shipped image prints a `[PMU]` block, Kickstart included" was unmet on every `stages=off` image; the ` pmu:` field is what satisfies it for the Kickstart images (a window-by-window field, not the block's one end-of-run reading). The R-PO and R0375 stages are unchanged.
 1. **The instrument perturbs what it measures**, and D5 answers it: because
    it ships in the image rather than behind a build switch, the measured
    images and the shipped image share a layout. Boot 1 against the

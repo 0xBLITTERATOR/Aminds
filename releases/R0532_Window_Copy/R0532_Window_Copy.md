@@ -54,8 +54,8 @@ readings, so they are decided here and shown to Francesco with the amendment.
 |---|---|---|
 | 0 Research | Sonnet | done 2026-10-07 |
 | 1 Specification, Amendment A1 | Sonnet | **DONE 2026-10-07** (`docs/adr_0072_a1.md` Proposed, `specs/window_copy.md`, `docs/check_citations.py`, `docs/gate1_measurements.txt`); A1 awaits Francesco's ratification; **revision 2 2026-10-07** after Gate 2 attempt 1 (tiered `memcpy`) |
-| 2 Review | Sonnet, blind | attempt 1 PASS WITH CONDITIONS (C1–C6), applied as revision 2 (tiered memcpy); **A1 RATIFIED by Francesco 2026-10-08** ("ratifico A1 ad ADR-0072"); text in `docs/adr/0072-presentation-detached.md`, history in `docs/adr_history.md` |
-| 3 Implementation + tests | Sonnet | **running** (opened 2026-10-08; `src`/`include`/`tools`/`tests` edits wait for R0531's Gate 4) |
+| 2 Review | Sonnet, blind | attempt 1 PASS WITH CONDITIONS (C1–C6), applied as revision 2 (tiered memcpy); **A1 RATIFIED by Francesco 2026-10-08** ("ratifico A1 ad ADR-0072"); text in `docs/adr/0072-presentation-detached.md`, history in `docs/adr_history.md`; **Amendment A2 (the row buffers' 16-byte alignment, the PMU on the Kickstart status line; second remedy after the sitting of 2026-10-08) RATIFIED by Francesco 2026-10-08** ("ratifico A2 ad ADR-0072 (revisione 7)", Q2b no, Q4 no, Q5b yes applied as the rule; six blind Gate 2 attempts, tree `ddc24b88`); text in `docs/adr/0072-presentation-detached.md` (Amendment A2), ADR-0057 D2.2, D6.0 and Register row 1 and R0460's `pmu_instrument.md` annotated, history in `docs/adr_history.md`; spec of the remedy and of the next sitting `specs/window_copy_r3.md` |
+| 3 Implementation + tests | Sonnet | **running** (opened 2026-10-08; `src`/`include`/`tools`/`tests` edits wait for R0531's Gate 4); **Gate 3 of the remedy (A2) is next**: apply D1 and D2 and their pins and checks on the committed tree (prototypes `docs/a2_prototypes/`), build the sitting kernels (`specs/window_copy_r3.md` §5), the Italian run sheet at Gate 4 |
 | 4 Host evidence + board sitting | Sonnet / Francesco | owed |
 | 5 Freeze | Sonnet | owed |
 

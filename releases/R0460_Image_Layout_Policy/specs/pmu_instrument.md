@@ -170,6 +170,7 @@ cycle counter's own overflow flag, as a diagnostic** *(attempt 3's C-8)*.
   therefore **2.1×**, and **1.5×** even at the A72's 3-issue ceiling.
 - **No poll is inside the model's step loop**, and none is inside
   `src/machine`. The cost is twenty reads in a whole run.
+  *[R0532 A2 annotation, RATIFIED by Francesco 2026-10-08 ("ratifico A2 ad ADR-0072 (revisione 7)"; ADR-0057 D2.2 is annotated likewise): this holds for the R-PO and R0375 stages, which R0460 froze. The Kickstart stage now has a second call site, a poll at every line boundary of its own step loop (inside the stage's loop, still outside `am_machine_step` and `src/machine`); R0460's frozen text is not rewritten]*
 
 After the run: stop (`PMCR_EL0.E = 0`), one last poll, latch the totals.
 
@@ -194,6 +195,7 @@ reads rates, not raw counts.
 
 - Per step: **nothing**. Per line boundary: one `mrs`, and an `msr` only on
   an actual overflow. Twenty times per run.
+  *[R0532 A2 annotation, RATIFIED by Francesco 2026-10-08 ("ratifico A2 ad ADR-0072 (revisione 7)"; ADR-0057 D2.2 is annotated likewise): for the R-PO and R0375 stages. In the Kickstart stage the poll is made at every line boundary, about 15,600 times a machine-second, about 20 cycles each, 0.015 % of the cycles [inferred in A2.D2 (b)]]*
 - The instrument's own code changes the image's layout, which is the
   subject of the release. Every image in the matrix carries it, so the
   comparisons inside the matrix are like-for-like; and because D5 ships it
@@ -211,6 +213,7 @@ reads rates, not raw counts.
   annotated in place at Gate 3.
 - **`src/hal/rpi4/guest.c`:** the twenty line boundaries call the poll. No
   other call site.
+  *[R0532 A2 annotation, RATIFIED by Francesco 2026-10-08 ("ratifico A2 ad ADR-0072 (revisione 7)"; ADR-0057 D2.2 is annotated likewise): a second call site is added by A2.D2 (b), in `guest_run_kickstart`'s line-boundary block; the twenty-boundary call site is unchanged]*
 - **`main.c`:** prints the block.
 - **The confinement check is source-level, not image-level** (Gate 2
   attempt 2, N-13). Under `-flto` an inlined `am_pmu_rpi4_poll()` leaves no
