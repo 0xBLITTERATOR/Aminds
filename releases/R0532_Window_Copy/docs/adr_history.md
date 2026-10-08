@@ -18,6 +18,6 @@ Ratified by Francesco on **2026-10-08** with the words **"ratifico A1 ad ADR-007
 | 2 (blind, Opus) | 2 (`526eeaae`) | FAIL (B1-r; N1–N6) | `gate2_blind_review_a2_2.md` |
 | 3 (blind, Opus) | 3 (`65ff272c`) | FAIL (B1, B2; C1–C3) | `gate2_blind_review_a2_3.md` |
 | 4 (blind, Opus) | 4 (`bf86fac2`) | FAIL (R4-B1, text-level; C1–C3) | `gate2_blind_review_a2_4.md` |
-| 5 (blind, Opus) | 5 (`fb486be2`) | running | — |
+| 5 (blind, Opus) | 5 (`fb486be2`) | **PASS WITH CONDITIONS** (C0 write (a); C1 V's clause; C2 an inside-band M⁻ gain; C3 an adverse r⁺ netted) | `gate2_blind_review_a2_5.md` |
 
 **Francesco's decision on Q5's option, 2026-10-08**, given while attempt 5 was running: *"My choise is (a) keep 1/3 knowingly"*. The price of the residual `r` is 1/3 cycle an instruction in both tiers (option (a)), not revision 5's tiered rule (b). He accepts the exposure Q5 states: an excuse carried by `r` on the shortfall side is attributed (up to about 2.33 × 10⁸ cycles, about 1.8 points at P1's edge) and K is not returned to Gate 3 for it; on the surplus side, a surplus carried by `r` and costing more than 1/3 can go unflagged. What still holds under (a): `r` is reported in every window; an `r`-carried attribution is recorded in R-LAYOUT-LOTTERY with its numbers; R-PRES-COPY stays open under any attribution and whenever `r` > 0 is named (C1 of attempt 4). This answers Q5's (a)/(b) choice only. **A2 as a whole is not ratified**, and Q1–Q4, Q6, Q7 and the rest of Q5 are still open. Revision 6 writes (a) into the rule after attempt 5 reports.
