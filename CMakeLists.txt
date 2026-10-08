@@ -2443,6 +2443,27 @@ foreach(r0530_t irq_level irq_chain irq_copper)
     target_link_libraries(test_${r0530_t}_ref PRIVATE aminds_reference)
 endforeach()
 
+# R0531 (ADR-0061 Amendment A2, specs/lost_sector.md) - the inside test of a saturated write run. T-PRED (test_lost_pred) #includes the tree's
+# am_drive.c to reach the static span_inside_run and calls it on hand-built runs for every row of the truth table (R0531_DRIVE_C names the file:
+# the machine's src/ copy, or, as *_ref, the Frozen Reference's); it links nothing (the chipset entries it never calls are stubbed in the test).
+# T-RUN (test_lost_run) is the real layout of a guest track write through the machine, ONE SOURCE BUILT TWICE like R0530's: against
+# aminds_machine and, as *_ref, against aminds_reference. The instruments that read the ROM and the diskettes (T-REPRO, T-SWEEP, T-MAKEDIR,
+# T-NOWRITE, T-DET, the mutants, T-GOLD/T-BAR) are Gate 3/4 runs outside ctest, in this release's own tests/host/; T-REFGUARD runs in `verify`.
+set(R0531_TESTS ${CMAKE_SOURCE_DIR}/releases/R0531_Lost_Sector/tests/host)
+add_executable(test_lost_pred ${R0531_TESTS}/test_pred.c)
+target_include_directories(test_lost_pred PRIVATE include)
+target_compile_definitions(test_lost_pred PRIVATE R0531_DRIVE_C="${CMAKE_SOURCE_DIR}/src/machine/am_drive.c")
+add_executable(test_lost_pred_ref ${R0531_TESTS}/test_pred.c)
+target_include_directories(test_lost_pred_ref PRIVATE reference/include)
+target_compile_definitions(test_lost_pred_ref PRIVATE R0531_DRIVE_C="${CMAKE_SOURCE_DIR}/reference/src/machine/am_drive.c")
+add_executable(test_lost_run ${R0531_TESTS}/test_run.c)
+target_include_directories(test_lost_run PRIVATE ${CMAKE_SOURCE_DIR}/releases/R0462_Drive_And_Medium/docs/analysis)
+target_link_libraries(test_lost_run PRIVATE aminds_machine)
+add_executable(test_lost_run_ref ${R0531_TESTS}/test_run.c)
+target_include_directories(test_lost_run_ref PRIVATE ${CMAKE_SOURCE_DIR}/releases/R0462_Drive_And_Medium/docs/analysis)
+target_compile_definitions(test_lost_run_ref PRIVATE R0531_TREE_REFERENCE)
+target_link_libraries(test_lost_run_ref PRIVATE aminds_reference)
+
 # R0528 (ADR-0072) - presentation leaves the bus's clock: the sinks run from a caller-owned log at the step boundary. test_present_unit is
 # T-FULL (a 585-line step on the 512-row log, a driver that never drains, the branch D4 calls unreachable, the slot discipline), T-SINKRESET
 # (every machine entry refuses from inside each callback and changes nothing) and T-NOLOG (a machine without a log delivers in the clock as
@@ -3555,6 +3576,10 @@ add_test(NAME irq_chain COMMAND test_irq_chain)
 add_test(NAME irq_chain_ref COMMAND test_irq_chain_ref)
 add_test(NAME irq_copper COMMAND test_irq_copper)
 add_test(NAME irq_copper_ref COMMAND test_irq_copper_ref)
+add_test(NAME lost_pred COMMAND test_lost_pred)
+add_test(NAME lost_pred_ref COMMAND test_lost_pred_ref)
+add_test(NAME lost_run COMMAND test_lost_run)
+add_test(NAME lost_run_ref COMMAND test_lost_run_ref)
 add_test(NAME refexport_m2 COMMAND test_refexport_m2)
 add_test(NAME refexport_m2_head COMMAND test_refexport_m2_head)
 add_test(NAME complete_hash COMMAND test_complete_hash)
@@ -4018,6 +4043,14 @@ add_custom_target(verify
     COMMAND bash ${R0530_TESTS}/check_level_latch_text.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0530 reference-correction check - check_reference_frozen.sh passes on the tree and fails on each tampered copy, ADR-0023 Amendment A1.D5..."
     COMMAND bash ${R0530_TESTS}/check_reference_correction.sh
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0531 T-PRED - span_inside_run on every row of the truth table and on an exhaustive grid, in the new machine's source and the corrected Frozen Reference's, ADR-0061 Amendment A2..."
+    COMMAND $<TARGET_FILE:test_lost_pred>
+    COMMAND $<TARGET_FILE:test_lost_pred_ref>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0531 T-RUN - the real layout of a 6,815-word guest track write through the machine: all eleven sectors applied, the seam straddle neither applied nor counted, in both trees, ADR-0061 Amendment A2..."
+    COMMAND $<TARGET_FILE:test_lost_run>
+    COMMAND $<TARGET_FILE:test_lost_run_ref>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0531 T-REFGUARD - check_reference_frozen.sh passes on the tree with two patches and fails on each tampered copy, ADR-0061 Amendment A2.D3..."
+    COMMAND bash ${R0531_TESTS}/check_reference_correction_r0531.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0528 T-FULL, T-SINKRESET, T-NOLOG - the presentation log: a 585-line step on the 512-row log drains inline and loses nothing, the branch D4 calls unreachable raises the capacity flag, the slot discipline, every machine entry refuses from inside each callback and changes nothing, a machine without a log delivers in the clock, ADR-0072..."
     COMMAND $<TARGET_FILE:test_present_unit>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0525 T-M2 - the exporter script insert: R-0069-M2 fixed in both builds, the HEAD copy shown to have the defect, ADR-0068 Amendment A2.D7..."
@@ -4263,4 +4296,5 @@ add_custom_target(verify
             test_denise_unit test_denise_record_machine r0526_reentry
             test_irq_level test_irq_level_ref test_irq_chain test_irq_chain_ref
             test_irq_copper test_irq_copper_ref
+            test_lost_pred test_lost_pred_ref test_lost_run test_lost_run_ref
 )

@@ -27,6 +27,7 @@ same sha256 values, none missing, none extra.
 | patch | sha256 | release | tag |
 |---|---|---|---|
 | `corrections/R0530_level_latch.patch` | `f2baed22fe0abe1aaff01cb4c684766cf135f3b0908634099f10ecdbd9a3f655` | R0530 (ADR-0023 Amendment A1: PORTS/EXTER follow the level of the CIA /IRQ lines; two files, `src/machine/am_chipset.c` and `include/aminds/am_chipset.h`) | `frozen-reference-r0530` |
+| `corrections/R0531_last_sector.patch` | `aa855b409326292868143fb2a74fe7fd5fb89d7991c93bc269fa921cde9ab06c` | R0531 (ADR-0061 Amendment A2: a saturated write run covers every position, so the last sector of a 6,815-word write is applied; one file, `src/machine/am_drive.c`, `span_inside_run`'s first clause) | `frozen-reference-r0531` |
 
 The tag `frozen-reference` stays at `8aa205e5`, the Reference as measured
 by R0508–R0512 before the correction.

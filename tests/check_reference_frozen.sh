@@ -28,7 +28,7 @@ fi
 
 # (b) the README's correction list equals reference/corrections/ exactly (names and sha256)
 readme_list=$(sed -n 's/^| `\(corrections\/[^`]*\)` | `\([0-9a-f]\{64\}\)`.*/\2  \1/p' reference/README.md | LC_ALL=C sort)
-dir_list=$(cd reference && find corrections -type f 2>/dev/null | LC_ALL=C sort | while read -r f; do sha256sum "$f"; done)
+dir_list=$(cd reference && find corrections -type f 2>/dev/null | LC_ALL=C sort | while read -r f; do sha256sum "$f"; done | LC_ALL=C sort)   # R0531: both lists sorted the same way (by hash line); with two patches the name order and the hash order differ
 if [ "$readme_list" != "$dir_list" ]; then
     echo "check_reference_frozen: the correction list in reference/README.md differs from reference/corrections/"
     diff <(echo "$readme_list") <(echo "$dir_list") | sed 's/^/    /'
