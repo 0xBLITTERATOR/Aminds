@@ -161,6 +161,52 @@ if(AMINDS_VSYNC_PROBE)
     add_compile_definitions(AMINDS_VSYNC_PROBE=1)
 endif()
 
+# ------------------------------------------------------------------
+# R0534 (SMP Substrate; specs/substrate_probe.md 2.4) - THE SUBSTRATE PROBE: a
+# read-only look at the firmware's state on core 0, at EL2, before boot.S
+# writes anything (Francesco's answers, 2026-10-08: Q2 yes, no new ADR; the
+# one-paragraph note goes to ADR-0008 at the freeze). OFF by default, and with
+# it OFF the shipped images are BYTE-IDENTICAL: no definition, no source, no
+# banner text (tests/check_substrate_probe.sh R6, R7 and
+# releases/R0534_Substrate_Probe/tests/host/offbuild_identity.sh).
+#
+# AMINDS_SUBSTRATE_PROBE_SKIP names, joined by `;`, the reads the image leaves
+# out (cpuectlr;cpuactlr;l2ctlr;cbar;gicd;gicc;cptr;cpacr): the rebuild after a
+# sitting that hung at a marker (spec 4). The probe image is the plain image
+# built with the option ON, e.g.
+#   cmake -B build-r0534-probe-rpi4 -S src/hal/rpi4 -DAMINDS_SUBSTRATE_PROBE=ON \
+#         -DAMINDS_IMAGE_NAME=r0534-probe \
+#         -DCMAKE_TOOLCHAIN_FILE="$(pwd)/tools/rpi4-baremetal.toolchain.cmake"
+# ------------------------------------------------------------------
+option(AMINDS_SUBSTRATE_PROBE
+    "R0534: print the firmware's state on core 0 at EL2 before the boot proper (read-only; OFF = byte-identical)" OFF)
+set(AMINDS_SUBSTRATE_PROBE_SKIP "" CACHE STRING
+    "R0534: reads the probe leaves out, joined by ';': cpuectlr;cpuactlr;l2ctlr;cbar;gicd;gicc;cptr;cpacr (only with the probe ON)")
+if(AMINDS_SUBSTRATE_PROBE)
+    add_compile_definitions(AMINDS_SUBSTRATE_PROBE=1)
+    set(_sp_skip_names cpuectlr cpuactlr l2ctlr cbar gicd gicc cptr cpacr)
+    set(_sp_skip_joined "")
+    foreach(_sp_tok IN LISTS AMINDS_SUBSTRATE_PROBE_SKIP)
+        if(NOT _sp_tok IN_LIST _sp_skip_names)
+            message(FATAL_ERROR
+                "R0534: AMINDS_SUBSTRATE_PROBE_SKIP token '${_sp_tok}' is not one of: ${_sp_skip_names}")
+        endif()
+        string(TOUPPER "${_sp_tok}" _sp_tok_up)
+        add_compile_definitions(AM_SP_SKIP_${_sp_tok_up}=1)
+        if(_sp_skip_joined STREQUAL "")
+            set(_sp_skip_joined "${_sp_tok}")
+        else()
+            string(APPEND _sp_skip_joined ",${_sp_tok}")
+        endif()
+    endforeach()
+elseif(AMINDS_SUBSTRATE_PROBE_SKIP)
+    # a stale skip list must not silently do nothing
+    message(FATAL_ERROR
+        "R0534: AMINDS_SUBSTRATE_PROBE_SKIP='${AMINDS_SUBSTRATE_PROBE_SKIP}' is set while AMINDS_SUBSTRATE_PROBE is OFF - "
+        "turn the probe ON or clear the skip list (a stale skip must not silently do nothing).")
+endif()
+message(STATUS "R0534 substrate probe: ${AMINDS_SUBSTRATE_PROBE}")
+
 # R0510-B: the vblank-aligned deferred flip. WITHDRAWN AS DEFAULT after the
 # 2026-10-02 sitting (release document: every resync waited a whole period,
 # flips late by up to a field across long machine steps, ratio 98, audio lead
@@ -218,6 +264,12 @@ else()
 endif()
 if(AMINDS_ENGINE_PROFILE)
     string(APPEND _img_cfg " engine-profile=yes")
+endif()
+if(AMINDS_SUBSTRATE_PROBE)
+    string(APPEND _img_cfg " substrate-probe=on")
+    if(NOT _sp_skip_joined STREQUAL "")
+        string(APPEND _img_cfg " skip=${_sp_skip_joined}")
+    endif()
 endif()
 if(NOT AMINDS_IMAGE_NAME)
     set(AMINDS_IMAGE_NAME "unnamed-build")
@@ -431,6 +483,9 @@ if(AMINDS_BOARD_HASH)
     if(NOT AMINDS_KICKSTART_ROM)
         message(FATAL_ERROR "R0522: AMINDS_BOARD_HASH=ON needs AMINDS_KICKSTART_ROM - the hash image hashes the Kickstart loop")
     endif()
+    if(AMINDS_SUBSTRATE_PROBE)
+        message(FATAL_ERROR "R0534: AMINDS_SUBSTRATE_PROBE=ON with AMINDS_BOARD_HASH=ON is refused - the hash image's capture is parsed by a tool (ADR-0070) and the probe's lines would corrupt it")
+    endif()
     add_compile_definitions(AMINDS_BOARD_HASH=1)
 endif()
 message(STATUS "R0522 board hash image: ${AMINDS_BOARD_HASH}")
@@ -536,6 +591,17 @@ add_executable(aminds_rpi4_boot
     ${AMINDS_ROOT}/src/machine/am_memory.c
     ${AMINDS_ROOT}/src/machine/am_timing.c
 )
+
+if(AMINDS_SUBSTRATE_PROBE)
+    # R0534 (spec 2.4): the probe unit, compiled WITHOUT LTO. Under the project's
+    # -flto the link inlines uart0.c into the probe and an LTO object holds no
+    # machine code, so tests/check_substrate_probe.sh R9 (the unit's stores are
+    # its stack frame's) could neither read nor trust it; with -fno-lto the unit
+    # is real code that calls the LTO-built uart0_* across the unit boundary.
+    # The shipped image does not contain the unit.
+    target_sources(aminds_rpi4_boot PRIVATE substrate_probe.c)
+    set_source_files_properties(substrate_probe.c PROPERTIES COMPILE_OPTIONS "-fno-lto")
+endif()
 
 if(AMINDS_BOARD_HASH)
     # R0522 (ADR-0070 D2-D4): the buffer, and the shared record unit the host

@@ -43,6 +43,27 @@ primary_core:
     mrs     x19, CurrentEL
     lsr     x19, x19, #2            /* x19 = entry EL, preserved to C */
 
+#ifdef AMINDS_SUBSTRATE_PROBE
+    /* R0534: the read-only substrate probe runs here, at the exception
+     * level the firmware left, BEFORE the first write at EL2 (HCR_EL2
+     * below) and before the drop that makes EL2 unreachable. C needs a
+     * stack and a cleared .bss (no C function may run before it); at_el1
+     * clears again, so kernel_main sees the state it sees today. x19
+     * survives the call. */
+    ldr     x0, =_stack_top
+    mov     sp, x0
+    ldr     x0, =__bss_start
+    ldr     x1, =__bss_end
+sp_bss_clear_loop:
+    cmp     x0, x1
+    b.ge    sp_bss_clear_done
+    str     xzr, [x0], #8
+    b       sp_bss_clear_loop
+sp_bss_clear_done:
+    mov     x0, x19
+    bl      substrate_probe
+#endif
+
     cmp     x19, #2
     b.ne    at_el1                  /* already EL1: nothing to drop */
 

@@ -3614,6 +3614,8 @@ add_test(NAME pwm_dma_chain COMMAND test_pwm_dma_chain)
 add_test(NAME audio_rs_window COMMAND test_audio_rs_window)
 add_test(NAME audio_status_window COMMAND test_audio_status_window)
 add_test(NAME pmu_arithmetic COMMAND test_pmu_arithmetic)
+add_test(NAME substrate_probe_check COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_substrate_probe.sh)
+add_test(NAME substrate_probe_unit COMMAND bash ${CMAKE_SOURCE_DIR}/releases/R0534_Substrate_Probe/tests/host/run_unit_tests.sh)
 add_test(NAME display_window COMMAND test_display_window)
 add_test(NAME sd_rpi4 COMMAND test_sd_rpi4)
 add_test(NAME sha256 COMMAND test_sha256)
@@ -4192,6 +4194,10 @@ add_custom_target(verify
     COMMAND $<TARGET_FILE:test_pmu_arithmetic>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0460 PMU confinement - every PMU register stays in the HAL..."
     COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_pmu_confinement.sh
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0534 substrate probe - the structural check R1-R10 of the read-only probe - OFF is a byte-identical boot.S, one write, stack-only stores..."
+    COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_substrate_probe.sh
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0534 substrate probe - host unit test T1-T12 - the probe source itself against faked seams, nine builds..."
+    COMMAND bash ${CMAKE_SOURCE_DIR}/releases/R0534_Substrate_Probe/tests/host/run_unit_tests.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0461 display window - the presented rectangle vs the model own gate, ADR-0058 D7..."
     COMMAND $<TARGET_FILE:test_display_window>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0461 window single-spelling check - the four numbers live once, in am_chipset.h..."

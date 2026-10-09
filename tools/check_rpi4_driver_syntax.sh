@@ -55,6 +55,23 @@ $CC $FLAGS -DAMINDS_IMAGE_NAME='"syntax-check-only"' \
            -DAMINDS_IMAGE_CONFIG='"syntax-check-only"' \
            -DAMINDS_KICKSTART=1 \
            "$ROOT/src/hal/rpi4/main.c"
+# R0534 (specs/substrate_probe.md 6.4): the substrate probe lives behind a
+# build option that is OFF in every shipped image, so nothing else in `verify`
+# compiles it; two passes keep it honest - once with no skip token and once with
+# all eight, because -Wunused-function must stay clean under every combination
+# (the unit's markers are unused when every read they serve is skipped).
+# AMINDS_IMAGE_NAME/_CONFIG are supplied as main.c's pass supplies them.
+echo "  freestanding syntax check: src/hal/rpi4/substrate_probe.c (no skip token)"
+$CC $FLAGS -DAMINDS_IMAGE_NAME='"syntax-check-only"' \
+           -DAMINDS_IMAGE_CONFIG='"syntax-check-only"' \
+           "$ROOT/src/hal/rpi4/substrate_probe.c"
+echo "  freestanding syntax check: src/hal/rpi4/substrate_probe.c (all eight skip tokens)"
+$CC $FLAGS -DAMINDS_IMAGE_NAME='"syntax-check-only"' \
+           -DAMINDS_IMAGE_CONFIG='"syntax-check-only"' \
+           -DAM_SP_SKIP_CPUECTLR=1 -DAM_SP_SKIP_CPUACTLR=1 -DAM_SP_SKIP_L2CTLR=1 \
+           -DAM_SP_SKIP_CBAR=1 -DAM_SP_SKIP_GICD=1 -DAM_SP_SKIP_GICC=1 \
+           -DAM_SP_SKIP_CPTR=1 -DAM_SP_SKIP_CPACR=1 \
+           "$ROOT/src/hal/rpi4/substrate_probe.c"
 # R0463: the EMMC2 block device and the SHA-256. Both are in the Pi 4 image
 # since Gate 3 parts 3 and 4, so a freestanding defect would now fail the
 # cross build as well - but this check runs in the HOST `verify`, where no
