@@ -1,0 +1,20 @@
+# Arm Architecture Reference Manual for A-profile, DDI 0487 Issue M.d (S5), file DDI0487M_d_a-profile_architecture_reference_manual.pdf, sha256 80d589a4645feba6bdb9d77edfaf04d4394d5d5444a4c41f97cf4fdd20eee3d5, held OUTSIDE the repository (never committed). Extracted 2026-10-10 (R0535 Gate 4) with pdfminer (python3 -I). SHORT verbatim excerpt only; the printed page number is the PDF page index + 1.
+# D24.10 CNTHCTL_EL2, E2H0 variant: EL1PCEN bit [1] and EL1PCTEN bit [0], their reset behaviour (Gate 4 grades the secondaries' cnthctl=0x00000003 against it).
+
+[PDF page 11223] (printed page D24-11224)
+EL1PCEN, bit [1]
+
+Traps EL0 and EL1 accesses to the EL1 physical timer registers to EL2 when EL2 is enabled in the current Security
+state, as follows:
+[...]
+The reset behavior of this field is:
+
+• On a Warm reset, this field resets to an architecturally UNKNOWN value.
+
+EL1PCTEN, bit [0] (E2H0 variant)
+
+Traps EL0 and EL1 accesses to the EL1 physical counter registers to EL2 when EL2 is enabled in the current Security
+[...]
+The reset behavior of this field is:
+
+• On a Warm reset, this field resets to an architecturally UNKNOWN value.

@@ -215,6 +215,11 @@ checkr src/hal/rpi4/link.ld ". = . + 0x4000; /* 16 KiB stack, core 0 only"
 checkr releases/R0533_SMP_Substrate_Gate0/docs/gate0_research.md "FP/SIMD: enable the unit on every core now, but keep"
 checkr releases/R0535_Secondary_Release/docs/gate0_research.md "FP/SIMD is enabled on every core in ON images"
 checkr SMP_SUBSTRATE_MILESTONE_STATE.md "SMPEN set, prefetch fields zero, not the reset's"
+# Gate 4 (2026-10-10): CNTHCTL_EL2's EL1PCEN/EL1PCTEN reset, against which the sitting's cnthctl=0x00000003 is graded
+F=ddi0487_md_cnthctl_el2_el1pcen_reset.txt
+check $F "EL1PCEN, bit [1] Traps EL0 and EL1 accesses to the EL1 physical timer registers to EL2"
+check $F "EL1PCTEN, bit [0] (E2H0 variant) Traps EL0 and EL1 accesses to the EL1 physical counter registers to EL2"
+check $F "The reset behavior of this field is: • On a Warm reset, this field resets to an architecturally UNKNOWN value. EL1PCTEN, bit [0]"
 echo "checks: $N"
 if [ "$FAIL" -eq 0 ]; then echo "ALL QUOTATIONS PRESENT"; else echo "QUOTATION CHECK FAILED"; fi
 exit $FAIL
