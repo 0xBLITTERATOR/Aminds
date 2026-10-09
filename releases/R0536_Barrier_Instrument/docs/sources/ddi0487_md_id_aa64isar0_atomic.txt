@@ -1,0 +1,22 @@
+# Arm Architecture Reference Manual for A-profile, DDI 0487 Issue M.d (S5), file DDI0487M_d_a-profile_architecture_reference_manual.pdf, sha256 80d589a4645feba6bdb9d77edfaf04d4394d5d5444a4c41f97cf4fdd20eee3d5 (title page read 2026-10-10: "Document version M.d", "Document quality EAC"), held OUTSIDE the repository (never committed). Extracted 2026-10-10 (R0536 Gate 0) with pdfminer under python3 -I. SHORT verbatim excerpt; blank lines dropped by the slicing script, nothing else changed. Printed page = pdfminer page index + 1 (e.g. index 251 is printed B2-252).
+# D24.2.83 ID_AA64ISAR0_EL1, Atomic, bits [23:20] (printed D24-9215, D24-9216). The field-value table is flattened by the extractor: values and meanings are listed in order (0b0000, 0b0010, 0b0011), paired by adjacency [inferred pairing].
+
+[pdfminer page index 9214]
+Atomic, bits [23:20]
+Indicates support for Atomic instructions in AArch64 state.
+The value of this field is an IMPLEMENTATION DEFINED choice of:
+
+[pdfminer page index 9215]
+Atomic
+0b0000
+0b0010
+0b0011
+Meaning
+No Atomic instructions implemented.
+LDADD, LDCLR, LDEOR, LDSET, LDSMAX, LDSMIN, LDUMAX, LDUMIN, CAS, CASP, and
+SWP instructions implemented.
+As for 0b0010, plus 128-bit instructions LDCLRP, LDSETP, and SWPP.
+All other values are reserved.
+FEAT_LSE implements the functionality identified by the value 0b0010.
+FEAT_LSE128 implements the functionality identified by the value 0b0011.
+From Armv8.1, the value 0b0000 is not permitted.

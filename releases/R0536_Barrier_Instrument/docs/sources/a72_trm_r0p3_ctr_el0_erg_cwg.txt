@@ -1,0 +1,28 @@
+# Arm Cortex-A72 MPCore Processor TRM r0p3, ARM 100095_0003_06_en (S1; R0533 pin), PDF sha256 47f52c93806507962c2cd0b77991d7aebacfaae5734ac617fc45a5babdff738f, re-fetched 2026-10-10 into a scratch directory outside the repository (hash equal to the pin; never committed). Extracted with pdfminer under python3 -I. SHORT verbatim excerpt; blank lines dropped by the slicing script. PDF page = pdfminer page index + 1 (R0533 cites "PDF page"); the printed page is in each page footer (e.g. 4-115).
+# 4.3.26 Cache Type Register, EL0 (CTR_EL0), Table 4-40 CTR_EL0 bit assignments: CWG [27:24], ERG [23:20], DminLine [19:16] (printed 4-122). The flattened table lists the reserved rows first; each named field's own text follows its name.
+
+[pdfminer page index 121]
+Table 4-40  CTR_EL0 bit assignments
+Bits
+Name
+Function
+[31]
+[30:28]
+-
+-
+[27:24] CWG
+Reserved, RES1.
+Reserved, RES0.
+Cache Writeback Granule. Log2 of the number of words of the maximum size of memory that can be overwritten
+as a result of the eviction of a cache entry that has had a memory location in it modified. This value is:
+0x4
+Cache writeback granule size is 16 words.
+[23:20] ERG
+Exclusives Reservation Granule. Log2 of the number of words of the maximum size of the reservation granule
+that has been implemented for the Load-Exclusive and Store-Exclusive instructions. This value is:
+0x4
+Exclusive reservation granule size is 16 words.
+[19:16] DminLine Log2 of the number of words in the smallest cache line of all the data and unified caches that the processor
+controls. This value is:
+0x4
+Smallest data cache line size is 16 words.

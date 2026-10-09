@@ -1,0 +1,17 @@
+# Arm Architecture Reference Manual for A-profile, DDI 0487 Issue M.d (S5), file DDI0487M_d_a-profile_architecture_reference_manual.pdf, sha256 80d589a4645feba6bdb9d77edfaf04d4394d5d5444a4c41f97cf4fdd20eee3d5 (title page read 2026-10-10: "Document version M.d", "Document quality EAC"), held OUTSIDE the repository (never committed). Extracted 2026-10-10 (R0536 Gate 0) with pdfminer under python3 -I. SHORT verbatim excerpt; blank lines dropped by the slicing script, nothing else changed. Printed page = pdfminer page index + 1 (e.g. index 251 is printed B2-252).
+# B2.8.2.1.2 Load-Exclusive/Store-Exclusive and Atomic instructions; B2.8.2.1.3 Non-atomic Load-Acquire/Store-Release instructions: the first sentences, for an implementation without FEAT_LSE2 (printed B2-313). R0535's ddi0487_md_b2_8_alignment_device.txt holds the Device-memory rule.
+
+[pdfminer page index 312]
+B2.8.2.1.2
+Load-Exclusive/ Store-Exclusive and Atomic instructions
+If FEAT_LSE2 is not implemented and the value of SCTLR_ELx.A applicable to the current Exception level is 0,
+Load-Exclusive/Store-Exclusive and Atomic instructions, including those with acquire or release semantics, generate an
+alignment fault when the address being accessed is not aligned to the overall size of the access.
+
+[pdfminer page index 312]
+B2.8.2.1.3
+Non-atomic Load-Acquire/Store-Release instructions
+For Load-Acquire/Store-Release instructions that do not have exclusive or atomic behaviors, when the address being
+accessed is not aligned to the size of the data element being accessed and the value of SCTLR_ELx.A applicable to the
+current Exception level is 0:
+If FEAT_LSE2 is not implemented, then these instructions generate an Alignment fault.

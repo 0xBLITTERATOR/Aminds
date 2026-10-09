@@ -1,0 +1,57 @@
+# Arm Architecture Reference Manual for A-profile, DDI 0487 Issue M.d (S5), file DDI0487M_d_a-profile_architecture_reference_manual.pdf, sha256 80d589a4645feba6bdb9d77edfaf04d4394d5d5444a4c41f97cf4fdd20eee3d5 (title page read 2026-10-10: "Document version M.d", "Document quality EAC"), held OUTSIDE the repository (never committed). Extracted 2026-10-10 (R0536 Gate 0) with pdfminer under python3 -I. SHORT verbatim excerpt; blank lines dropped by the slicing script, nothing else changed. Printed page = pdfminer page index + 1 (e.g. index 251 is printed B2-252).
+# D12.1.1 The full set of Generic Timer components (the system counter); D12.2.1 The physical counter (speculative, out-of-order reads); Example D12-1 (ISB before reading the counter after a memory signal; DSB ISB after earlier accesses) (printed D12-7933, D12-7937, D12-7938).
+
+[pdfminer page index 7932]
+The system counter
+This provides a uniform view of system time, see The system counter.
+
+[pdfminer page index 7936]
+D12.2.1
+The physical counter
+The PE includes a physical counter that contains the count value of the system counter. The CNTPCT_EL0 register holds
+the current physical counter value. This is defined as the pseudocode function PhysicalCountInt(). Reads of
+CNTPCT_EL0 register at EL2 or EL3 return the current value of PhysicalCountInt().
+When FEAT_ECV is implemented, the CNTPOFF_EL2 register holds the optional physical offset that can be applied at
+EL0 and EL1 whether EL0 and EL1 are using AArch64 state or AArch32 state.
+For more information, see The physical offset register.
+Reads of CNTPCT_EL0 can occur speculatively and out of order relative to other instructions executed on the same PE.
+
+[pdfminer page index 7937]
+Example D12-1 Ensuring reads of the physical counter occur after signal read from memory
+If a read from memory is used to obtain a signal from another agent that indicates that CNTPCT_EL0 must be read,
+an ISB is used to ensure that the read of CNTPCT_EL0 occurs after the signal has been read from memory, as shown
+in the following code sequence:
+loop
+; polling for some communication to indicate a requirement to
+LDR X1, [X2]
+CMP X1, #1
+B.NE loop
+ISB
+; read the timer
+; has had the value 1 written to it
+; without this the CNTPCT_EL0 could be read before the memory
+MRS X1, CNTPCT_EL0
+
+[pdfminer page index 7937]
+Similarly where a read of the physical counter is required to take place after the completion of all loads and stores
+appearing in program order before the read of the counter, then the following code sequences can be used:
+...
+DSB
+ISB
+; earlier loads and stores
+; completes the earlier loads and stores
+; without this the CNTPCT_EL0 could be read before the completion
+; of the earlier loads and stores
+MRS X1, CNTPCT_EL0
+Or, if FEAT_ECV is implemented:
+...
+DSB
+; earlier loads and stores
+; completes earlier loads and stores
+MRS X1, CNTPCTSS_EL0
+Neither view of the physical counter ensures that:
+•
+•
+Context changes occurring in program order before the read of the counter have been synchronized.
+Accesses to memory appearing in program order after the read of the counter are executed before the counter has
+been read.

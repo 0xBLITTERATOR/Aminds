@@ -1,0 +1,12 @@
+# Arm Architecture Reference Manual for A-profile, DDI 0487 Issue M.d (S5), file DDI0487M_d_a-profile_architecture_reference_manual.pdf, sha256 80d589a4645feba6bdb9d77edfaf04d4394d5d5444a4c41f97cf4fdd20eee3d5 (title page read 2026-10-10: "Document version M.d", "Document quality EAC"), held OUTSIDE the repository (never committed). Extracted 2026-10-10 (R0536 Gate 0) with pdfminer under python3 -I. SHORT verbatim excerpt; blank lines dropped by the slicing script, nothing else changed. Printed page = pdfminer page index + 1 (e.g. index 251 is printed B2-252).
+# A2.2.5 The Armv8.4 architecture extension: FEAT_LSE2 (printed A2-124).
+
+[pdfminer page index 123]
+FEAT_LSE2, Large System Extensions version 2
+FEAT_LSE2 introduces changes to single-copy atomicity requirements for loads and stores, and changes to alignment
+requirements for loads and stores.
+This feature is supported in AArch64 state only.
+FEAT_LSE2 is OPTIONAL from Armv8.2.
+FEAT_LSE2 is mandatory from Armv8.4.
+The following field identifies the presence of FEAT_LSE2:
+• ID_AA64MMFR2_EL1.AT.

@@ -1,0 +1,9 @@
+# Arm Architecture Reference Manual for A-profile, DDI 0487 Issue M.d (S5), file DDI0487M_d_a-profile_architecture_reference_manual.pdf, sha256 80d589a4645feba6bdb9d77edfaf04d4394d5d5444a4c41f97cf4fdd20eee3d5 (title page read 2026-10-10: "Document version M.d", "Document quality EAC"), held OUTSIDE the repository (never committed). Extracted 2026-10-10 (R0536 Gate 0) with pdfminer under python3 -I. SHORT verbatim excerpt; blank lines dropped by the slicing script, nothing else changed. Printed page = pdfminer page index + 1 (e.g. index 251 is printed B2-252).
+# D13.2 Accuracy of the Performance Monitors (opening) (printed D13-7950).
+
+[pdfminer page index 7949]
+The Performance Monitors:
+•
+•
+Are a non-invasive debug component. See Non-invasive behavior.
+Must provide broadly accurate and statistically useful count information.

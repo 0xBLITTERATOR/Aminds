@@ -1,0 +1,21 @@
+# Arm Cortex-A72 MPCore Processor TRM r0p3, ARM 100095_0003_06_en (S1; R0533 pin), PDF sha256 47f52c93806507962c2cd0b77991d7aebacfaae5734ac617fc45a5babdff738f, re-fetched 2026-10-10 into a scratch directory outside the repository (hash equal to the pin; never committed). Extracted with pdfminer under python3 -I. SHORT verbatim excerpt; blank lines dropped by the slicing script. PDF page = pdfminer page index + 1 (R0533 cites "PDF page"); the printed page is in each page footer (e.g. 4-115).
+# 4.3.59 L2 Extended Control Register, EL1 (L2ECTLR_EL1): purpose, the accessibility table and its notes am/an (printed 4-172, 4-173). The table is flattened: the row of Exception levels is followed by one access entry each, in order [inferred pairing].
+
+[pdfminer page index 171]
+4.3.59 
+L2 Extended Control Register, EL1
+The L2ECTLR_EL1 characteristics are:
+Purpose
+Provides additional IMPLEMENTATION DEFINED control options for the L2 memory system. There is
+one L2 Extended Control Register for the Cortex-A72 processor.
+
+[pdfminer page index 172]
+The accessibility to the L2ECTLR_EL1 by Exception level is:
+EL0 EL1(NS) EL1(S) EL2 EL3(SCR.NS = 1) EL3(SCR.NS = 0)
+-
+RWam
+RWam
+RWan RW
+
+[pdfminer page index 172]
+am Write access if ACTLR_EL3.L2ECTLR is 1 and ACTLR_EL2.L2ECTLR is 1, or ACTLR_EL3.L2ECTLR is 1 and the Secure SCR.NS is 0.

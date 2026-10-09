@@ -1,0 +1,68 @@
+# Arm Architecture Reference Manual for A-profile, DDI 0487 Issue M.d (S5), file DDI0487M_d_a-profile_architecture_reference_manual.pdf, sha256 80d589a4645feba6bdb9d77edfaf04d4394d5d5444a4c41f97cf4fdd20eee3d5 (title page read 2026-10-10: "Document version M.d", "Document quality EAC"), held OUTSIDE the repository (never committed). Extracted 2026-10-10 (R0536 Gate 0) with pdfminer under python3 -I. SHORT verbatim excerpt; blank lines dropped by the slicing script, nothing else changed. Printed page = pdfminer page index + 1 (e.g. index 251 is printed B2-252).
+# B2.12 Synchronization and semaphores (the pair model); B2.12.2 the global monitor and the memory types for which it is guaranteed; B2.12.3 the Exclusives reservation granule; B2.12.5 (opening); B2.12.6 the event on the global monitor's clearing (printed B2-334, B2-337, B2-340, B2-344).
+
+[pdfminer page index 333]
+The model for the use of a Load-Exclusive/Store-Exclusive instruction
+pair accessing a non-aborting memory address x is:
+•
+•
+The Load-Exclusive instruction reads a value from memory address x.
+The corresponding Store-Exclusive instruction succeeds in writing back to memory address x only if no other
+observer, process, or thread has performed a more recent store to address x. The Store-Exclusive instruction returns
+a status bit that indicates whether the Write Memory succeeded.
+A Load-Exclusive instruction marks a small block of memory for exclusive access. The size of the marked block is
+IMPLEMENTATION DEFINED, see Marking and the size of the marked memory block. A Store-Exclusive instruction to any
+address in the marked block clears the marking.
+
+[pdfminer page index 336]
+A global monitor that marks a PA as exclusive access for a particular PE. This marking is used later to determine
+whether a Store-Exclusive to that address that has not been failed by the local monitor can occur. Any successful
+write to the marked block by any other observer in the shareability domain of the memory location is guaranteed to
+clear the marking.
+
+[pdfminer page index 336]
+Because implementations can choose which memory types are treated as Non-cacheable, the only memory types for which
+it is architecturally guaranteed that a global Exclusives monitor is implemented are:
+•
+•
+Inner Shareable, Inner Write-Back, Outer Write-Back Normal memory.
+Outer Shareable, Inner Write-Back, Outer Write-Back Normal memory.
+
+[pdfminer page index 339]
+B2.12.3
+Marking and the size of the marked memory block
+When a Load-Exclusive instruction is executed, the resulting marked block ignores the least significant bits of the 64-bit
+memory address.
+When a Load-Exclusive instruction is executed, a marked block of size 2a bytes is created by ignoring the least significant
+bits of the memory address. A marked address is any address within this marked block. The size of the marked memory
+block is called the Exclusives reservation granule. The Exclusives reservation granule is IMPLEMENTATION DEFINED in the
+range 4-512 words.
+Note
+This definition means that the Exclusives reservation granule is:
+•
+•
+4 words in an implementation where a is 4.
+512 words in an implementation where a is 11.
+For example, in an implementation where a is 4, a successful LDXRB of address 0x341B4 defines a marked block using
+bits[47:4] of the address. This means that the four words of memory from 0x341B0 to 0x341BF are marked for exclusive
+access.
+In some implementations the CTR identifies the Exclusives reservation granule, see CTR_EL0. Otherwise, software must
+assume that the maximum Exclusives reservation granule, 512 words, is implemented.
+
+[pdfminer page index 339]
+B2.12.5
+Load-Exclusive and Store-Exclusive instruction usage restrictions
+The Load-Exclusive and Store-Exclusive instructions are intended to work together as a pair, for example a LDXP/STXP pair
+or a LDXR/STXR pair, executed as part of a loop that contains only a single Load-Exclusive and Store-Exclusive pair.
+
+[pdfminer page index 343]
+B2.12.6
+Use of WFE and SEV instructions by spin-locks
+Armv8 provides Wait For Event, Send Event, and Send Event Local instructions, WFE, SEV, and SEVL, that can assist with
+reducing power consumption and bus contention caused by PEs repeatedly attempting to obtain a spin-lock. These
+instructions can be used at the application level, but a complete understanding of what they do depends on a system level
+understanding of exceptions. They are described in Wait for Event. However, in Armv8, when the global monitor for a PE
+changes from Exclusive Access state to Open Access state, an event is generated.
+Note
+This is equivalent to issuing an SEVL instruction on the PE for which the monitor state has changed. It removes the need for
+spinlock code to include an SEV instruction after clearing a spinlock.

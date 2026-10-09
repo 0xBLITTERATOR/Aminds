@@ -1,0 +1,67 @@
+# Arm Architecture Reference Manual for A-profile, DDI 0487 Issue M.d (S5), file DDI0487M_d_a-profile_architecture_reference_manual.pdf, sha256 80d589a4645feba6bdb9d77edfaf04d4394d5d5444a4c41f97cf4fdd20eee3d5 (title page read 2026-10-10: "Document version M.d", "Document quality EAC"), held OUTSIDE the repository (never committed). Extracted 2026-10-10 (R0536 Gate 0) with pdfminer under python3 -I. SHORT verbatim excerpt; blank lines dropped by the slicing script, nothing else changed. Printed page = pdfminer page index + 1 (e.g. index 251 is printed B2-252).
+# B2.3 opening (the formal model, transliterated relations); B2.3.7 Barrier-ordered-before: the DMB FULL clause and the Release/Acquire clauses; B2.3.9 Ordered-before and the External visibility requirement (printed B2-255, B2-278, B2-279, B2-280, B2-283).
+
+[pdfminer page index 254]
+The material presented in the current section corresponds to what is described in the formal concurrency model. The
+definitions of relations, including but not limited to Dependency-ordered-before, Barrier-ordered-before, or
+Atomic-ordered-before, are automatically transliterated from the formal concurrency model.
+
+[pdfminer page index 277]
+Barrier-ordered-before
+An Effect E1 is Barrier-ordered-before an Effect E2 if one of the following applies:
+•
+•
+•
+All of the following apply:
+— One of the following applies:
+— E1 is an Explicit Memory Effect.
+— E1 is an Implicit Tag Memory Read Effect.
+— E1 appears in program order before E3.
+— E3 is a DMB FULL Effect.
+— E3 appears in program order before E2.
+— One of the following applies:
+— E2 is an Explicit Memory Effect.
+— E2 is an Implicit Tag Memory Read Effect.
+— E2 is an MMU Fault Effect.
+
+[pdfminer page index 278]
+— E1 is an Explicit Memory Write Effect with Release semantics.
+— E1 appears in program order before E2.
+— E2 is an Explicit Memory Read Effect with Acquire semantics.
+All of the following apply:
+— One of the following applies:
+— E1 is an Explicit Memory Read Effect with Acquire semantics.
+— E1 is an Explicit Memory Read Effect with AcquirePC semantics.
+— E1 appears in program order before E2.
+— One of the following applies:
+— E2 is an Explicit Memory Effect.
+
+[pdfminer page index 279]
+All of the following apply:
+— One of the following applies:
+— E1 is an Explicit Memory Effect.
+— E1 is an Implicit Tag Memory Read Effect.
+— E1 appears in program order before E2.
+— E2 is an Explicit Memory Write Effect with Release semantics.
+
+[pdfminer page index 282]
+B2.3.9
+Definition of an Architecturally Allowed Execution
+An Architecturally Allowed Execution must satisfy the External visibility requirement, which is formulated in terms of an
+ordering relation called Ordered-before. An execution that does not satisfy the external visibility requirement is an
+Architecturally Forbidden Execution.
+Ordered-before
+An Effect E1 is Ordered-before an Effect E2 if one of the following applies:
+•
+•
+•
+E1 is Hardware-required-ordered-before E2.
+E1 is Observed-by E2.
+All of the following apply:
+— E1 is Ordered-before E3.
+— E3 is Ordered-before E2.
+External visibility requirement
+The external visibility requirement is defined as follows: an Architecturally Allowed Execution must not
+exhibit a cycle in the Ordered-before relation.
+In particular, for an Effect E1 that is Ordered-before an Effect E2, the External visibility requirement
+requires that E2 is not Observed-by E1.

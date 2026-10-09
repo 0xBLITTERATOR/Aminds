@@ -1,0 +1,11 @@
+# Arm Architecture Reference Manual for A-profile, DDI 0487 Issue M.d (S5), file DDI0487M_d_a-profile_architecture_reference_manual.pdf, sha256 80d589a4645feba6bdb9d77edfaf04d4394d5d5444a4c41f97cf4fdd20eee3d5 (title page read 2026-10-10: "Document version M.d", "Document quality EAC"), held OUTSIDE the repository (never committed). Extracted 2026-10-10 (R0536 Gate 0) with pdfminer under python3 -I. SHORT verbatim excerpt; blank lines dropped by the slicing script, nothing else changed. Printed page = pdfminer page index + 1 (e.g. index 251 is printed B2-252).
+# D24.2.41 CTR_EL0, Cache Type Register: ERG, bits [23:20] (printed D24-8628). The A72's value is S1 Table 4-40's (a72_trm_r0p3_ctr_el0_erg_cwg.txt).
+
+[pdfminer page index 8627]
+ERG, bits [23:20]
+Exclusives reservation granule. Log2 of the number of words of the maximum size of the reservation granule that has
+been implemented for the Load-Exclusive and Store-Exclusive instructions.
+The use of the value 0b0000 is deprecated.
+The value 0b0001 and values greater than 0b1001 are reserved.
+This field has an IMPLEMENTATION DEFINED value.
+Access to this field is RO.

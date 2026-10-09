@@ -1,0 +1,26 @@
+# Arm Cortex-A72 MPCore Processor TRM r0p3, ARM 100095_0003_06_en (S1; R0533 pin), PDF sha256 47f52c93806507962c2cd0b77991d7aebacfaae5734ac617fc45a5babdff738f, re-fetched 2026-10-10 into a scratch directory outside the repository (hash equal to the pin; never committed). Extracted with pdfminer under python3 -I. SHORT verbatim excerpt; blank lines dropped by the slicing script. PDF page = pdfminer page index + 1 (R0533 cites "PDF page"); the printed page is in each page footer (e.g. 4-115).
+# 4.3.20 AArch64 Instruction Set Attribute Register 0, EL1: purpose, the accessibility table (flattened: the row of Exception levels, then one entry each, in order [inferred pairing]); Table 4-34 bit assignments, bits [63:20] (printed 4-114, 4-115).
+
+[pdfminer page index 113]
+4.3.20 
+AArch64 Instruction Set Attribute Register 0, EL1
+The ID_AA64ISAR0_EL1 characteristics are:
+Purpose
+Provides information about the Cryptography Extension instruction set that the processor can
+
+[pdfminer page index 113]
+The accessibility to the ID_AA64ISAR0_EL1 by Exception level is:
+EL0 EL1(NS) EL1(S) EL2 EL3(SCR.NS = 1) EL3(SCR.NS = 0)
+-
+RO
+RO
+RO RO
+RO
+
+[pdfminer page index 114]
+Table 4-34  ID_AA64ISAR0_EL1 bit assignments
+Bits
+Name Function
+[63:20]
+-
+Reserved, RES0.

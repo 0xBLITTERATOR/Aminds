@@ -1,0 +1,61 @@
+# Arm Architecture Reference Manual for A-profile, DDI 0487 Issue M.d (S5), as above (sha256 80d589a4...eee3d5, held outside the repository). Extracted 2026-10-10 (R0536 Gate 0) with pdfminer under python3 -I. SHORT verbatim excerpt. APPENDIX K11 IS SUPPLEMENTARY: its own note reads "This information is not part of the Arm architecture specification." Used only as corroboration of the normative B2/D1 text, never as the authority for a rule (GATE0 protocol, Family B).
+# K11 Barrier Litmus Tests: the appendix note; K11.2.1.1 message passing with Acquire and Release; K11.3.4 Use of WFE and SEVL with locks (printed K11-17002, K11-17006, K11-17011, K11-17012).
+
+[pdfminer page index 17001]
+Note
+This information is not part of the Arm architecture specification. It is included here as supplementary information, for the
+convenience of developers and users who might require this information.
+
+[pdfminer page index 17005]
+K11.2.1.1
+Resolving weakly-ordered message passing by using Acquire and Release
+Weakly-ordered message passing can be solved by the use of Load-Acquire and Store-Release instructions when accessing
+the communications flag:
+AArch32
+STR R5, [R1]
+STL R0, [R2]
+; sets new data
+; sends flag indicating data ready, which is ordered after the STR
+P1
+P2
+WAIT_ACQ([R2]==1)
+; waits on flag
+LDR R5, [R1]
+AArch64
+STR W5, [X1]
+STLR W0, [X2]
+; sets new data
+; sends flag indicating data ready, which is ordered after the STR
+P1
+P2
+WAIT_ACQ([X2]==1)
+; waits on flag
+LDR W5, [X1]
+This ensures the observed order of both the reads and the writes allows transfer of data such that the result P2:R5==0x55 is
+guaranteed.
+
+[pdfminer page index 17010]
+K11.3.4
+Use of WFE and SEVL with locks
+The Armv8 and later architectures can use the Wait For Event mechanism to minimize the energy cost of polling variables
+by putting the PE into a low-power state, suspending execution, until an asynchronous exception or an explicit event is seen
+by that PE. In Armv8 and later architectures, the event can be generated as a result of clearing the global monitor, so
+removing the need for a DSB barrier or an explicit send event message. This can be used with simple locks or with ticket
+
+[pdfminer page index 17011]
+AArch64
+Px
+SEVL
+; invalidates the WFE on the first loop iteration
+PRFM PSTL1KEEP, [X1] ; allocate into cache in unique state
+Loop
+WFE
+LDAXR W5, [X1]
+; read lock with acquire
+CBNZ W5, Loop
+; check if 0
+STXR W5, W0, [X1]
+; attempt to store new value
+CBNZ W5, Loop
+; test if store succeeded and retry if not
+; loads and stores in the critical region can now be performed

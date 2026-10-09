@@ -1,0 +1,59 @@
+# Arm Architecture Reference Manual for A-profile, DDI 0487 Issue M.d (S5), file DDI0487M_d_a-profile_architecture_reference_manual.pdf, sha256 80d589a4645feba6bdb9d77edfaf04d4394d5d5444a4c41f97cf4fdd20eee3d5 (title page read 2026-10-10: "Document version M.d", "Document quality EAC"), held OUTSIDE the repository (never committed). Extracted 2026-10-10 (R0536 Gate 0) with pdfminer under python3 -I. SHORT verbatim excerpt; blank lines dropped by the slicing script, nothing else changed. Printed page = pdfminer page index + 1 (e.g. index 251 is printed B2-252).
+# C6.2.150 DMB: the <option> table (printed C6-2184, C6-2185). In this issue the shareability-qualified options (OSH*, NSH*, ISH*) are listed as having the same behavior as LD, ST or SY and as deprecated.
+
+[pdfminer page index 2183]
+C6.2.150
+DMB
+Data memory barrier
+This instruction is a memory barrier that ensures the ordering of observations of memory accesses, see Data Memory
+Barrier.
+Encoding
+DMB
+(<option>|#<imm>)
+Decode for this encoding
+var types : MBReqTypes;
+case CRm[1:0] of
+when '00' => types = MBReqTypes_All;
+when '01' => types = MBReqTypes_Reads;
+when '10' => types = MBReqTypes_Writes;
+when '11' => types = MBReqTypes_All;
+end;
+Assembler Symbols
+<option>
+Specifies the limitation on the Memory Effects ordered by the barrier operation, and is encoded in “CRm”.
+
+[pdfminer page index 2183]
+OSHLD
+OSHST
+OSH
+NSHLD
+NSHST
+NSH
+This option has the same behavior as LD and is deprecated.
+This option has the same behavior as ST and is deprecated.
+This option has the same behavior as SY and is deprecated.
+This option has the same behavior as LD and is deprecated.
+This option has the same behavior as ST and is deprecated.
+This option has the same behavior as SY and is deprecated.
+RESERVED
+•
+ISHLD
+ISHST
+ISH
+LD
+ST
+This option has the same behavior as LD and is deprecated.
+This option has the same behavior as ST and is deprecated.
+This option has the same behavior as SY and is deprecated.
+Reads are the required access type before the barrier
+instruction. Reads and writes are the required access types
+after the barrier instruction.
+
+[pdfminer page index 2184]
+CRm
+1111
+<option>
+SY
+Description
+Reads and writes are the required access types, both before and
+after the barrier instruction.

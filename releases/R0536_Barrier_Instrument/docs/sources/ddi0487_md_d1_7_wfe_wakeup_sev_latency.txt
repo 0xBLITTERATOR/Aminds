@@ -1,0 +1,41 @@
+# Arm Architecture Reference Manual for A-profile, DDI 0487 Issue M.d (S5), file DDI0487M_d_a-profile_architecture_reference_manual.pdf, sha256 80d589a4645feba6bdb9d77edfaf04d4394d5d5444a4c41f97cf4fdd20eee3d5 (title page read 2026-10-10: "Document version M.d", "Document quality EAC"), held OUTSIDE the repository (never committed). Extracted 2026-10-10 (R0536 Gate 0) with pdfminer under python3 -I. SHORT verbatim excerpt; blank lines dropped by the slicing script, nothing else changed. Printed page = pdfminer page index + 1 (e.g. index 251 is printed B2-252).
+# D1.7.1.2 (Event Register state after a wakeup); D1.7.1.4 WFE wakeup events (the timer-stream, global-monitor and IMPLEMENTATION DEFINED bullets); D1.7.1.5 The Send Event instructions: SEV/SEVL, the wakeup-latency guidance, DSB before SEV (printed D1-7267, D1-7268). R0535's ddi0487_md_d1_7_event_register_sev.txt holds D1.7.1.1 and the first D1.7.1.4 bullets.
+
+[pdfminer page index 7266]
+If the PE is in a low-power state, when the PE detects a WFE wakeup event, or earlier if the implementation chooses, the WFE
+or WFET instruction completes. If the wakeup event sets the Event Register, when execution is restarted, the state of the
+Event Register is IMPLEMENTATION DEFINED.
+
+[pdfminer page index 7267]
+An event sent by the timer event stream for the PE. See Event streams.
+An event caused by the clearing of the global monitor for the PE.
+An event sent by some IMPLEMENTATION DEFINED mechanism.
+
+[pdfminer page index 7267]
+D1.7.1.5
+The Send Event instructions
+RDQRMZ
+The Send Event instructions are:
+•
+•
+SEV, Send Event: Causes an event to be signaled to all PEs in a multiprocessor system.
+SEVL, Send Event Local: Causes an event to be signaled locally without requiring the event to be signaled to other
+PEs in a multiprocessor system.
+An SEVL instruction might signal an event to other PEs by an IMPLEMENTATION DEFINED mechanism, but it is not required
+to do so.
+The mechanism that signals an event to other PEs is IMPLEMENTATION DEFINED.
+Standard software should not rely on low latency wakeup of another PE following execution of an SEV instruction. The
+latency before another PE wakes might be significantly greater and more variable than the latency resulting from a write that
+clears the global monitor of that PE. The preferred approach for performance is use of the SEVL and LDXR instructions, as
+described in the following:
+•
+•
+The Event Register.
+Use of WFE and SEVL with locks
+When an event is signaled by an SEV instruction, the ordering of the event with respect to the completion of memory
+accesses by instructions before the SEV instruction is not guaranteed.
+Arm recommends that software includes a DSB instruction before any SEV instruction. The DSB instruction ensures that no
+instructions, including any SEV instructions, that appear in program order after the DSB instruction, can execute until the
+DSB instruction has completed. See Data Synchronization Barrier.
+The SEVL instruction appears to execute in program order relative to any subsequent WFE or WFET instruction executed on
+the same PE.

@@ -1,0 +1,88 @@
+# Arm Cortex-A72 MPCore Processor TRM r0p3, ARM 100095_0003_06_en (S1; R0533 pin), PDF sha256 47f52c93806507962c2cd0b77991d7aebacfaae5734ac617fc45a5babdff738f, re-fetched 2026-10-10 into a scratch directory outside the repository (hash equal to the pin; never committed). Extracted with pdfminer under python3 -I. SHORT verbatim excerpt; blank lines dropped by the slicing script. PDF page = pdfminer page index + 1 (R0533 cites "PDF page"); the printed page is in each page footer (e.g. 4-115).
+# 7.1 About the L2 memory system (SCU, four cores, 64-byte lines, programmable RAM latency); 7.2.5 Overall RAM latency calculation and the Data-latency note; 4.3.58 L2CTLR_EL1 fields [11:10], [8:6], [5], [2:0] (printed 7-299, 7-302, 7-304, 4-171, 4-172). Each field's value list and meaning list are flattened by the extractor and paired by order [inferred pairing]. The TRM gives RAM access latencies only; no core-to-core transfer latency is stated anywhere in the document (R0536 sweep, gate0_research.md section 10).
+
+[pdfminer page index 298]
+The L2 memory system consists of a tightly-coupled L2 cache and an integrated Snoop Control Unit
+(SCU), connecting up to four cores within a cluster and a configurable coherent external interface
+supporting AMBA4 (ACE) or CHI architectures.
+The L2 memory system also interfaces with an optional Accelerator Coherency Port (ACP) that is
+implemented as an AXI slave interface.
+The features of the L2 memory system include:
+• Configurable L2 cache size of 512KB, 1MB, 2MB and 4MB.
+• Fixed line length of 64 bytes.
+
+[pdfminer page index 298]
+• Software-programmable variable latency RAMs.
+
+[pdfminer page index 301]
+Overall RAM latency calculation
+The RAM latency is a function of the following:
+• Programmed latency in the L2 Control Register.
+• Additional strobe clock setup required value in the L2CTLR.
+RAM latency = programmed value + strobe setup.
+The RAM latency determines the rate at which back to back operations to the RAM can be scheduled.
+The total effective latency = RAM latency + 2×N, where N is the number of register slices to insert.
+The slices are considered pipeline registers and do not affect the throughput rate of RAM accesses.
+
+[pdfminer page index 303]
+• The total effective L2 Data latency is set to a maximum of 8 cycles for configurations supporting
+Data slice=2, otherwise the maximum is set to 6 cycles.
+
+[pdfminer page index 170]
+[11:10] L2 Data RAM slice
+L2 Data RAM slice. These are read-only bits that are set to the number of Data RAM slices
+present in the implementation. The values are:
+0b00
+0b01
+0b10
+0b11
+L2 Data RAM slices are not present.
+One L2 Data RAM slice is present.
+Two L2 Data RAM slices are present.
+Invalid value.
+
+[pdfminer page index 171]
+[8:6]
+L2 Tag RAM latency
+L2 Tag RAM latency. The L2 Tag RAM programmable setup and latency bits only affect the L2
+Tag RAM. See 7.2.5 Register slice support for large cache sizes on page 7-301 for more
+information. The possible values are:
+0b000
+0b001
+0b010
+0b011
+0b1xx
+2 cycles. This is the reset value.
+2 cycles.
+3 cycles.
+4 cycles.
+5 cycles.
+[5]
+L2 Data RAM setup
+L2 Data RAM setup. The values are:
+0
+1
+0 cycle. This the reset value.
+1 cycle.
+[4:3]
+-
+Reserved, RES0.
+[2:0]
+L2 Data RAM latency
+L2 Data RAM latency.al The L2 Data RAM programmable setup & latency bits affect only the L2
+Data RAM. See 7.2.5 Register slice support for large cache sizes on page 7-301 for more
+information. The values are:
+0b000
+0b001
+0b010
+0b011
+0b100
+0b101
+0b11x
+2 cycles. This is the reset value.
+2 cycles.
+3 cycles.
+4 cycles.
+5 cycles.
+6 cycles.
+6 cycles.
