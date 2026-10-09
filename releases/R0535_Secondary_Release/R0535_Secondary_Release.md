@@ -46,11 +46,15 @@ Gate 2 attempt 1 (blind, Opus 5.5, PASS WITH CONDITIONS, `docs/gate2_blind_revie
 | Gate | state | model | evidence |
 |---|---|---|---|
 | **0** — research | **DONE 2026-10-09** (awaiting Francesco's answers Q1–Q6) | Opus (deviation, recorded above) | `docs/gate0_research.md`; `docs/sources/` (`verify_quotes.sh`: 98 checks, ALL QUOTATIONS PRESENT; `verify_stub_fc0e73c_r0535.sh`: R0535 STUB FRAGMENTS VERIFIED on a copy fetched at `fc0e73c1`) |
-| 1 — specification + ADR-0074 draft | **DONE 2026-10-09, revision 2** (revision 1 was Gate 2 attempt 1's input; revision 2 applies its findings; ADR-0074 is a **PROPOSED** release-local draft, not ratified) | Sonnet (rule 13) | `specs/secondary_release.md` (revision 2); `docs/adr_0074.md` (revision 2); `docs/sources/` (`verify_quotes.sh`: 157 checks, ALL QUOTATIONS PRESENT; `verify_stub_fc0e73c_r0535.sh`: R0535 STUB FRAGMENTS VERIFIED on a copy at the pin) |
-| 2 — architecture review (blind) | **attempt 1 recorded: PASS WITH CONDITIONS** (BL-1, BL-2, BL-3; C1-C12; m1-m10; `docs/gate2_blind_review_1.md`), applied by Gate 1 revision 2; a reading of revision 2 (attempt 2?) is the Gate 2 owner's call | **Opus** (rule 13) | `docs/gate2_blind_review_1.md` |
-| 3 — implementation | — | **Opus** (rule 13) | — |
+| 1 — specification + ADR-0074 draft | **DONE 2026-10-09, revision 2** (revision 1 was Gate 2 attempt 1's input; revision 2 applies its findings; ADR-0074 was a release-local draft, now **RATIFIED**, see Gate 2) | Sonnet (rule 13) | `specs/secondary_release.md` (revision 2); `docs/adr_0074.md` (revision 2); `docs/sources/` (`verify_quotes.sh`: 157 checks, ALL QUOTATIONS PRESENT; `verify_stub_fc0e73c_r0535.sh`: R0535 STUB FRAGMENTS VERIFIED on a copy at the pin) |
+| 2 — architecture review (blind) | **ACCEPTED 2026-10-09; ADR-0074 RATIFIED by Francesco** ("atifico ADR-0074, A-Q3 a", first letter lost in transmission; revision 2; A-Q3 (a)). Attempt 1: PASS WITH CONDITIONS (BL-1, BL-2, BL-3; C1-C12; m1-m10), applied as revision 2; no attempt 2 was asked for | **Opus** (rule 13) | `docs/gate2_blind_review_1.md`; `docs/adr_history.md`; `docs/adr/0074-secondary-core-release.md` |
+| 3 — implementation | **NEXT** (the ratification commit applied no code; `tests/check_pmu_confinement.sh`'s allow-list, header and PASS message, `src/`, `tools/` and CMake are Gate 3's) | **Opus** (rule 13) | — |
 | 4 — validation (Francesco's sitting) | — | **Opus** (rule 13); Fable for one finding only | — |
 | 5 — freeze | — | Sonnet | — |
+
+## Gate 2 and the ratification (2026-10-09)
+
+ADR-0074 revision 2 (`c9b18b51`) was **RATIFIED by Francesco 2026-10-09**: "atifico ADR-0074, A-Q3 a" (the first letter "r" of "ratifico" lost in transmission; recorded as received). He answered **A-Q3 (a)**: core 0's FP/SIMD enable stays inside *SMP Substrate*, owned by the release that flips `AMINDS_SMP` on by default (R-SMP-FLIP); no Roadmap item moves. A-Q1 was answered earlier ("sì, aggiungi smp_entry.S alla whitelist"). The ratified ADR is `docs/adr/0074-secondary-core-release.md`; the history is `docs/adr_history.md`; the annotations to ADR-0008 (two, closing R-0008-D25), ADR-0057 D2.5 and D6.0, ADR-0073's register row, R0460's `pmu_instrument.md` §7 and the milestone file's standing constraint were applied in the ratification commit; Roadmap `:302` is named, not edited. **Gate 3 is next, on Opus; no code is written yet.**
 
 ## Result of Gate 0 (one line each; grades in the record)
 

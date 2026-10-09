@@ -157,6 +157,8 @@ here are the ones a reviewer must be able to check:
    read as though the annotation already existed). **It is one of the three
    items in this ADR that are Francesco's under §6.3.**
 
+   > **[Annotated by ADR-0074 (R0535), RATIFIED by Francesco 2026-10-09 ("atifico ADR-0074, A-Q3 a"; first letter lost in transmission).]** D2.5's clear is not the only one: in AMINDS_SMP images the same clear runs on each released core's EL2 path (`smp_entry.S`, step 10; ADR-0074 D3). `boot.S`'s common path does not change. The guard `tests/check_pmu_confinement.sh` ("every PMU system-register access lives in `src/hal/rpi4/am_pmu_rpi4.c` or in `boot.S`", header `:2-4`) gains `src/hal/rpi4/smp_entry.S` in its `ALLOWED` list (`:15`) — Francesco's A-Q1, 2026-10-09, "sì, aggiungi smp_entry.S alla whitelist" — and its header and PASS message (`:30`) change with it; applied at R0535's Gate 3, when the file exists. ADR-0008 now carries the annotation this paragraph promised (R-0008-D25, closed by ADR-0074).
+
 ### D3 — The candidates, and which of them the rule can choose
 
 `specs/image_layout_policy.md` §1 is normative.
@@ -257,6 +259,9 @@ is — and they are classified as such here so they are ratified as such
    of D5.
 
    > **[Amendment A2 to ADR-0072 (R0532), RATIFIED by Francesco 2026-10-08 ("ratifico A2 ad ADR-0072 (revisione 7)", Q2 sì; A2.D2 and Amends 6).]** D6.0 is **amended**: every image that carries the Kickstart stage (`-DAMINDS_KICKSTART`: the bench images, the hash image, the write-and-reboot image, the shipped Kickstart image) prints, on every five-second status line, a ` pmu: inst=<d> cyc=<d> brmis=<d> brpred=<d> l1d=<d> ipc_x100=<n> w=<six wrap counts>` field (or ` pmu=void`) — new console output, decided for measurement reasons, exactly D6.0's class. **A gap stated by A2 (N6):** since R0497 the one `[PMU]` block the shipped images print is `print_pmu_reading` (`src/hal/rpi4/main.c:620`, called at `:2936` inside the bring-up stages), so D6.0's "every shipped image prints a `[PMU]` block, Kickstart included" was unmet on every `stages=off` image; the ` pmu:` field is what satisfies it for the Kickstart images (a window-by-window field, not the block's one end-of-run reading). The R-PO and R0375 stages are unchanged.
+
+   > **[Annotated by ADR-0074 (R0535), RATIFIED by Francesco 2026-10-09 ("atifico ADR-0074, A-Q3 a"; first letter lost in transmission).]** Images built with `AMINDS_SMP=ON` print `[SMP]` boot lines and a ` smp=a/3 wk=…` status field (and, after a secondary's fault, a WARNING): D6.0-class output decided for measurement reasons (ADR-0074 D10). Under ADR-0074 D1 no shipped image prints it. D6.0's `[PMU]` block / ` pmu:` field in every shipped image is unaffected.
+
 1. **The instrument perturbs what it measures**, and D5 answers it: because
    it ships in the image rather than behind a build switch, the measured
    images and the shipped image share a layout. Boot 1 against the

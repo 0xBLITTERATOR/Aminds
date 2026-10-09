@@ -190,6 +190,8 @@ no Arm or Raspberry Pi source has any authority over Amiga behaviour.
 | Park-and-release protocol confirmed on silicon | hypothesis → validated observation | Francesco's sitting | the release that first releases a core |
 | The `SCTLR_EL1` / unaligned-access check against DDI 0487 left open by R-MEMCPY-UNALIGNED (b) | human fetch | Francesco / R0533 | may ride with the pins; its owner is *Components on Cores* |
 
+> **[Annotated by ADR-0074 (R0535), RATIFIED by Francesco 2026-10-09 ("atifico ADR-0074, A-Q3 a"; first letter lost in transmission).]** On the row "Park-and-release protocol confirmed on silicon" (hypothesis → validated observation; owner Francesco's sitting; trigger the release that first releases a core): **R0535's sitting is that sitting** (ADR-0074 Amends 5; SPEC §6). The row is **not closed here**; it closes at R0535's Gate 4 **if P1 holds** (every secondary arrives at EL2 and joins), together with R-SMP-STUB in the milestone register. A non-arrival leaves it a hypothesis and stops the release at Gate 4 with the step markers as its diagnosis.
+
 ## Addendum A1 — the Raspberry Pi `config.txt` documentation (2026-10-08)
 
 **Decided by Francesco 2026-10-08**, R0533's Q1 (`releases/R0533_SMP_Substrate_Gate0/docs/gate0_research.md` §5), with the words *"Q1 sì, Q2 sì, Q3 sì, Q4 b con a come minimo, Q5 dopo, Q6 a, Q7 misurare prima"*.
