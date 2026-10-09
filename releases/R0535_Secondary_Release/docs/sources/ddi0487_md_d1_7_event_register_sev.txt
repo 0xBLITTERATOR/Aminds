@@ -1,5 +1,6 @@
 # Arm Architecture Reference Manual for A-profile, DDI 0487 Issue M.d (S5), file DDI0487M_d_a-profile_architecture_reference_manual.pdf, sha256 80d589a4645feba6bdb9d77edfaf04d4394d5d5444a4c41f97cf4fdd20eee3d5 (title page: Issue M.d, document quality EAC), held OUTSIDE the repository (never committed). Extracted 2026-10-09 (R0535 Gate 0) with pdfminer (python3 -I). SHORT verbatim excerpt only; the printed page number is the PDF page index + 1.
 # D1.7.1.1 The Event Register; D1.7.1.2 WFE (permitted behaviours, spurious wakeups); D1.7.1.4 WFE wakeup events (first bullet); D1.7.1.5 The Send Event instructions (ordering, DSB before SEV).
+# REVISION 2 (Gate 1, blind Gate 2 attempt 1, C7): D1.7.1.4's second bullet (physical SError / IRQ / FIQ as WFE wakeup events: the A and B marking and the PSTATE mask condition) added below, from PDF page 7266. The tables 'Asynchronous exception masking' that say which interrupts are marked A or B were NOT extracted; the A/B classification of a given interrupt is therefore [inferred].
 
 [PDF page 7265] (printed page D1-7266)
 D1.7.1.1
@@ -56,6 +57,18 @@ All of the following are WFE wakeup events:
 •
 •
 The execution of an SEV instruction on any PE in a multiprocessor system.
+
+[PDF page 7266] (printed page D1-7267)
+D1.7.1.4 WFE wakeup events in AArch64 state (the second bullet of the list; the bullet markers are the extractor's)
+•
+Any physical SError exception, physical IRQ interrupt, or physical FIQ interrupt received by the PE that is not
+disabled by EDSCR.INTdis and either of the following is true:
+— The interrupt is marked as A in the tables in Asynchronous exception masking, regardless of the value of the
+corresponding PSTATE.{A, I, F} mask bit.
+— The interrupt is marked as B in the tables in Asynchronous exception masking and any of the following are
+true:
+— The value of the corresponding PSTATE.{A, I, F} mask bit is 0.
+— AllIntMask is 0 and the IRQ or FIQ interrupt has Superpriority.
 
 [PDF page 7267] (printed page D1-7268)
 D1.7.1.5

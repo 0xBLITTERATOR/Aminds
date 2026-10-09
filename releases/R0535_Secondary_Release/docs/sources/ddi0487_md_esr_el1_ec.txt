@@ -1,5 +1,6 @@
 # Arm Architecture Reference Manual for A-profile, DDI 0487 Issue M.d (S5), file DDI0487M_d_a-profile_architecture_reference_manual.pdf, sha256 80d589a4645feba6bdb9d77edfaf04d4394d5d5444a4c41f97cf4fdd20eee3d5 (title page: Issue M.d, document quality EAC), held OUTSIDE the repository (never committed). Extracted 2026-10-09 (R0535 Gate 0) with pdfminer (python3 -I). SHORT verbatim excerpt only; the printed page number is the PDF page index + 1.
 # D24.2 ESR_EL1.EC, bits [31:26] (the field's opening sentence); the EC table rows for 0b100100/0b100101 as the extractor lays them out (value-to-meaning pairing is by adjacency, graded [inferred] where used).
+# REVISION 2 note: this file stops at 'Data Abort exception taken'; the four abort rows (0b100000/0b100001/0b100100/0b100101) are quoted COMPLETE, with 'without a change in Exception level', in ddi0487_md_esr_ec_rows.txt (BL-1).
 
 [PDF page 8639] (printed page D24-8640)
 EC, bits [31:26]

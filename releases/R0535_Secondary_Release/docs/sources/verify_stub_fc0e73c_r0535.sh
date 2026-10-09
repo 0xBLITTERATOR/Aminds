@@ -33,6 +33,11 @@ has "secondary_spin: wfe ldr x4, [x5, x6, lsl #3] cbz x4, secondary_spin mov x0,
 has "boot_kernel: mov x1, #0 mov x2, #0 mov x3, #0 br x4"
 has "mov x0, #0x33ff msr CPTR_EL3, x0"
 has ".org 0xd8 .globl spin_cpu0 spin_cpu0: .quad 0 .org 0xe0 .globl spin_cpu1 spin_cpu1: .quad 0 .org 0xe8 .globl spin_cpu2 spin_cpu2: .quad 0"
+# Revision 2 (C6, C7, C12): the SCR_EL3 write, the spin_cpu3 overlay, the per-core GIC CPU interface
+has "mov x0, #SCR_VAL msr SCR_EL3, x0"
+has "spin_cpu3: # Shared with next two symbols/.word # FW clears the next 8 bytes after reading the initial value, leaving # the location suitable for use as spin_cpu3 .org 0xf0 .globl stub_magic stub_magic: .word 0x5afe570b .org 0xf4 .globl stub_version stub_version: .word 0"
+has "mov w0, #0x1e7 str w0, [x1, #GICC_CTRLR] // Enable group 1 IRQs from CPU interface"
+lacks "SCR_IRQ"
 lacks "SCR_EA"
 lacks "HCR_EL2"
 lacks "SP_EL2"

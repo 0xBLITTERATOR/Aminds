@@ -121,6 +121,20 @@ check $F "0b100010 PC alignment fault exception."
 check $F "0b100110 SP alignment fault exception."
 check $F "0b010101 SVC instruction execution in AArch64 state."
 check $F "HVC instruction execution in AArch64 state, when HVC is not disabled."
+# Revision 2 (BL-1): the abort rows complete, and the 0x07 and 0x18 TABLE rows (not only field text and pseudocode)
+check $F "0b011101 0b100000 0b100001"
+check $F "Instruction Abort from a lower Exception level."
+check $F "Instruction Abort taken without a change in Exception level."
+check $F "0b100100 0b100101 Data Abort exception from a lower Exception level."
+check $F "Data Abort exception taken without a change in Exception level."
+check $F "0b000111 [...] Access to SME, SVE, Advanced SIMD or floating-point functionality trapped by CPACR_EL1.FPEN, CPTR_EL2.FPEN, CPTR_EL2.TFP, or CPTR_EL3.TFP control."
+check $F "0b011000 0b011001 Trapped MSR, MRS or System instruction execution in AArch64 state, that is not reported using EC values 0b000000, 0b000001, or 0b000111."
+F=ddi0487_md_d1_7_event_register_sev.txt
+# Revision 2 (C7): D1.7.1.4's interrupt bullet
+check $F "Any physical SError exception, physical IRQ interrupt, or physical FIQ interrupt received by the PE that is not disabled by EDSCR.INTdis and either of the following is true:"
+check $F "The interrupt is marked as A in the tables in Asynchronous exception masking, regardless of the value of the corresponding PSTATE.{A, I, F} mask bit."
+check $F "The interrupt is marked as B in the tables in Asynchronous exception masking and any of the following are true:"
+check $F "The value of the corresponding PSTATE.{A, I, F} mask bit is 0."
 
 echo "=== S1 Cortex-A72 TRM r0p3 (R0533's and R0534's committed excerpts) ==="
 check33 a72_trm_r0p3_memory_arrays_reset.txt "During a core reset, the following memory arrays in the core are invalidated"
@@ -181,6 +195,26 @@ checkr docs/adr/0073-smp-substrate-sources.md "Park-and-release protocol confirm
 checkr releases/R0534_Substrate_Probe/tests/target/01-probe.log "cntfrq=54000000"
 checkr releases/R0534_Substrate_Probe/tests/target/01-probe.log "midr=0x00000000410FD083"
 
+# Revision 2 (ADR-0074, specs/secondary_release.md): the repository lines the revised documents rely on
+checkr releases/R0460_Image_Layout_Policy/specs/pmu_instrument.md "asserting that the PMU's \`mrs\`/\`msr\` appear only in \`am_pmu_rpi4.c\` and \`boot.S\`."
+checkr tests/check_pmu_confinement.sh "every PMU register access is in am_pmu_rpi4.c or boot.S"
+checkr Aminds_Strategic_Roadmap_v2.1.md "the FPU and SIMD unit enabled on every core"
+checkr SMP_SUBSTRATE_MILESTONE_STATE.md "the FPU/SIMD enable on every core is part of the milestone."
+checkr src/hal/rpi4/boot.S "rather than relying on the firmware's own undocumented spin-table"
+checkr releases/R0123_CPU_Bare_Metal_Bring_Up/specs/boot_sequence.md "a future Release that wants to use cores 1-3 would replace this parking loop with real spin-table wakeup logic, not remove it"
+checkr src/hal/rpi4/mmu.c "#define TCR_IRGN0_WBWA ((uint64_t)1 << 8)"
+checkr src/hal/rpi4/mmu.c "#define TCR_ORGN0_WBWA ((uint64_t)1 << 10)"
+checkr src/hal/rpi4/mmu.c "#define TCR_SH0_INNER ((uint64_t)3 << 12)"
+checkr src/hal/rpi4/mmu.c "#define VA_BITS 39u"
+checkr src/hal/rpi4/mmu.c "The tables were written with the MMU off, so those stores went"
+checkr src/hal/rpi4/mmu.c "g_level1[0] = normal_block(0ull * GB);"
+checkr src/hal/rpi4/mmu.c "#define SCTLR_M ((uint64_t)1 << 0)"
+checkr src/hal/rpi4/mmu.c "#define SCTLR_C ((uint64_t)1 << 2)"
+checkr src/hal/rpi4/mmu.c "#define SCTLR_I ((uint64_t)1 << 12)"
+checkr src/hal/rpi4/link.ld ". = . + 0x4000; /* 16 KiB stack, core 0 only"
+checkr releases/R0533_SMP_Substrate_Gate0/docs/gate0_research.md "FP/SIMD: enable the unit on every core now, but keep"
+checkr releases/R0535_Secondary_Release/docs/gate0_research.md "FP/SIMD is enabled on every core in ON images"
+checkr SMP_SUBSTRATE_MILESTONE_STATE.md "SMPEN set, prefetch fields zero, not the reset's"
 echo "checks: $N"
 if [ "$FAIL" -eq 0 ]; then echo "ALL QUOTATIONS PRESENT"; else echo "QUOTATION CHECK FAILED"; fi
 exit $FAIL

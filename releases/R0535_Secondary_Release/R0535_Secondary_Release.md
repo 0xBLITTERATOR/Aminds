@@ -1,10 +1,10 @@
-# R0535 — Secondary Release: cores 1–3 released, per-core stacks and vectors, FP/SIMD on every core
+# R0535 — Secondary Release: cores 1–3 released, per-core stacks and vectors, FP/SIMD on the released cores
 
-**Model in force for this step: Opus (Opus 5.5)** — a recorded rule-14 deviation from the Gate Model
+**Model in force for Gate 0: Opus (Opus 5.5)**; **for the Gate 1 revision 2 that rewrote this document: Sonnet (Sonnet 5.5)** — Gate 0 was a recorded rule-14 deviation from the Gate Model
 Policy's Sonnet default (`docs/guides/CONCURRENT_RELEASE_PROTOCOL.md`, rules 11, 13, 14; rule 13 keeps
 Gate 0 on Sonnet): R0533's Gate 0 classified R0535 as genuinely new architecture and new CPU state, and
 this Gate 0 is the research that confirms it (`docs/gate0_research.md` §8.2). **OPENED 2026-10-09 at
-Gate 0**, third release of *SMP Substrate* (`SMP_SUBSTRATE_MILESTONE_STATE.md`; R0533's sequence,
+Gate 0** (this header is Gate 0's; the state is the Gates table below), third release of *SMP Substrate* (`SMP_SUBSTRATE_MILESTONE_STATE.md`; R0533's sequence,
 `releases/R0533_SMP_Substrate_Gate0/docs/gate0_research.md` §4.1). Research only: no `src/`,
 `include/`, `tests/`, `tools/` change; no ADR text; `reference/` untouched; nothing committed; nothing
 run on the board. Evidence: `docs/gate0_research.md` (cited §n), `docs/sources/`.
@@ -12,40 +12,49 @@ run on the board. Evidence: `docs/gate0_research.md` (cited §n), `docs/sources/
 The firmware stub is cited at **`raspberrypi/tools` `fc0e73c1`** (ADR-0073 Addendum A2, `05d0aaff`,
 landed during this Gate 0), hypothesis-grade until a released core is observed.
 
+## Revision 2 — what changed in this document, per finding (C8)
+
+Gate 2 attempt 1 (blind, Opus 5.5, PASS WITH CONDITIONS, `docs/gate2_blind_review_1.md`) found this document stale: it outranks the specification (Manifest §11.1) and still carried Gate 0's design. Each finding below is applied to **this** document; the ADR (`docs/adr_0074.md`) and the specification (`specs/secondary_release.md`) have their own tables.
+
+| finding | what changed here |
+|---|---|
+| **C8** | the title ("FP/SIMD on every core" → "on the released cores"); the Release definition (objective, expected outcome, affected subsystems, validation expectations: "12 rules", "16 mutants" and "§7.3/§7.4" are replaced by the specification's 29 rules, 53 mutants and §6); the Gates table; a Gate 0 section note; the Gate 1 section |
+| **BL-3** | Francesco's Q1 answer is recorded as a **narrowing** (his decision) of R0533 Q3 and of Gate 0's Q1 (A) offer, not as "a precise restatement"; core 0's FP is deferred; A-Q3 is open |
+| **BL-2** | the Amends list (ADR) now covers R0460's `pmu_instrument.md` §7; the guard's header and PASS message change with its allow-list |
+| **BL-1, C1–C7, C9–C12, m1–m10** | in the ADR and the specification; summarised in "Gate 1, revision 2" below |
+
 ## Release definition (Manifest §28.3)
 
 - **Objective:** release cores 1–3 from the firmware's spin table into project code; give each its own
   stack, EL2 and EL1 exception vectors with fault policy (a) (R0533 Q6), its own EL2 configuration,
-  the coherency join on core 0's translation tables, and FP/SIMD enabled (R0533 Q3, the flag kept);
+  the coherency join on core 0's translation tables, and FP/SIMD enabled **on the released cores only**
+  (Francesco's Q1 answer, a narrowing of R0533 Q3; core 0's share is deferred, ADR-0074 A-Q3; the flag kept);
   leave each in an idle `wfe` loop doing no machine work; report every core's state through per-core
   records that core 0 prints.
 - **Expected outcome:** ADR-0074 ratified; an implementation behind an OFF-default option (if Q1 is
   answered (A)); a board sitting that confirms the park-and-release protocol on silicon (ADR-0073's
   register row) and observes cores 1–3's state for the first time, plus a recorded fault test.
-- **Affected subsystems:** the board layer only: new `src/hal/rpi4/smp_rpi4.c/.h` and `smp_entry.S`
-  (no `aminds/` header), `boot.S` and `mmu.h` (**Gate 1: no diff in either, see "Gate 1" below**), `main.c` (one call, the status-line field, R-PLAIN-WERROR's guard), the board
-  `CMakeLists.txt`, `tools/check_rpi4_boot_image.sh`'s FP-scan comment. Nothing the machine computes.
+- **Affected subsystems (as revised at Gate 1, revision 2):** the board layer only: new `src/hal/rpi4/smp_layout.h`, `smp_rpi4.h`, `smp_rpi4.c`, `smp_entry.S` (no `aminds/` header); `main.c` (**five small edits**: the include, one call before `mmu_enable`, one call after marker 4, the status-line field, R-PLAIN-WERROR's attribute); the board `CMakeLists.txt` (two options, three refusals); the root `CMakeLists.txt` (registrations); `tests/check_pmu_confinement.sh` (allow-list, header and PASS message, A-Q1); `tools/check_rpi4_driver_syntax.sh` (three passes); `tools/check_rpi4_boot_image.sh` (comment only). **No diff in `boot.S`, `mmu.c`, `mmu.h`, `link.ld`, `uart0.*`** (Gate 0 had listed `boot.S` and `mmu.h`). Nothing the machine computes.
 - **Excluded:** any machine work on a secondary; the GIC and any interrupt unmasking (R0539, after a
   go); the barrier and its measurement (R0536); the line profile (R0537); the prefetch fields (Q7,
   "misurare prima"); lifting `-mgeneral-regs-only` (*SIMD Paths*); any change to `reference/`.
 - **Machine configuration baseline:** unchanged (Amiga 500 OCS PAL).
-- **Validation expectations:** §7 of the record — a structural check (12 rules) with mutants, host unit
-  tests of the release/poll/report logic through seams, the OFF identity of the shipped images, the
-  existing boot-image check, `verify`, `check_reference_frozen.sh`, the Oracle unchanged; the board
-  sitting of §7.3 with the pass rule of §7.4.
+- **Validation expectations (as revised; the normative text is the specification, §5-§7):** a structural check, `tests/check_smp_release.sh`, of **29 rules** (R1-R25, R6b, R26-R28) with **53 mutants**, each rule having at least one, the object-level rules run on the real K-SMP objects at Gate 3 and never SKIPped at Gate 4; host unit tests T1-T18 of the release/poll/report logic through seams; the OFF identity of the shipped images by hash (plain and Kickstart bench); the existing boot-image check on OFF, K-SMP and K-SMP-FAULT images; `verify`; `check_reference_frozen.sh`; the Oracle not rerun (nothing the machine computes changes); the board sitting of SPEC §6 (three cold boots) with the pass rule P1-P7 of SPEC §6.5. (Gate 0's record, §7.3 and §7.4, had this as 12 rules, 16 mutants and a sitting of its own; the specification supersedes it.)
 
 ## Gates
 
 | Gate | state | model | evidence |
 |---|---|---|---|
 | **0** — research | **DONE 2026-10-09** (awaiting Francesco's answers Q1–Q6) | Opus (deviation, recorded above) | `docs/gate0_research.md`; `docs/sources/` (`verify_quotes.sh`: 98 checks, ALL QUOTATIONS PRESENT; `verify_stub_fc0e73c_r0535.sh`: R0535 STUB FRAGMENTS VERIFIED on a copy fetched at `fc0e73c1`) |
-| 1 — specification + ADR-0074 draft | **DONE 2026-10-09** (revision 1; ADR-0074 is a **PROPOSED** release-local draft, not ratified; awaiting the blind Gate 2) | Sonnet (rule 13) | `specs/secondary_release.md`; `docs/adr_0074.md`; `docs/sources/` (`verify_quotes.sh`: 127 checks, ALL QUOTATIONS PRESENT) |
-| 2 — architecture review (blind) | — | **Opus** (rule 13) | — |
+| 1 — specification + ADR-0074 draft | **DONE 2026-10-09, revision 2** (revision 1 was Gate 2 attempt 1's input; revision 2 applies its findings; ADR-0074 is a **PROPOSED** release-local draft, not ratified) | Sonnet (rule 13) | `specs/secondary_release.md` (revision 2); `docs/adr_0074.md` (revision 2); `docs/sources/` (`verify_quotes.sh`: 157 checks, ALL QUOTATIONS PRESENT; `verify_stub_fc0e73c_r0535.sh`: R0535 STUB FRAGMENTS VERIFIED on a copy at the pin) |
+| 2 — architecture review (blind) | **attempt 1 recorded: PASS WITH CONDITIONS** (BL-1, BL-2, BL-3; C1-C12; m1-m10; `docs/gate2_blind_review_1.md`), applied by Gate 1 revision 2; a reading of revision 2 (attempt 2?) is the Gate 2 owner's call | **Opus** (rule 13) | `docs/gate2_blind_review_1.md` |
 | 3 — implementation | — | **Opus** (rule 13) | — |
 | 4 — validation (Francesco's sitting) | — | **Opus** (rule 13); Fable for one finding only | — |
 | 5 — freeze | — | Sonnet | — |
 
 ## Result of Gate 0 (one line each; grades in the record)
+
+*Gate 0's results, kept as recorded. Items 2 (FP/SIMD on every core; `CPACR_EL1` written at EL1; C after the join), 5 (12 rules, 16 mutants) are superseded, and item 6's Amends list is extended (ADR Amends 7-9), where the specification's section 0 and revision 2 say so; this document's Gate 1 sections below are current.*
 
 1. **Release** (§3): per core, sequentially: pre-check the word is 0, store the entry address at
    `0xD8 + 8·n`, `dc cvac`, `dsb sy`, `sev`, wait ≤ 10 ms for a store-release arrival flag. The clean is
@@ -79,7 +88,7 @@ OR only if clear (rec. yes).
 
 ## Hands (Francesco alone)
 
-The §7.3 sitting after Gates 1–3 (three boots, about 15 minutes); before it, confirm the card's firmware
+The sitting of SPEC §6 after Gates 1–3 (three boots, about 15 minutes); before it, confirm the card's firmware
 is unchanged.
 
 ## Register (record §10)
@@ -94,7 +103,7 @@ R-SMP-ASYNC and R-SMP-STACKSIZE.
 
 His words: *"R0535: Q1 A (solo kernel speciali, FPU solo sui core rilasciati), Q2 sì, Q3 sì,4 sì, Q5 tieni, Q6 sì"*.
 
-- **Q1 (A).** An OFF-default option, `AMINDS_SMP`, in special kernels only; shipped images stay byte-identical. **FP/SIMD is enabled only on the released cores.** This states precisely his R0533 Q3 "sì" ("FP on every core") as "on every core R0535 releases, in ON images".
+- **Q1 (A).** An OFF-default option, `AMINDS_SMP`, in special kernels only; shipped images stay byte-identical. **FP/SIMD is enabled only on the released cores.** This is a **narrowing, his decision**, of his R0533 Q3 "sì" ("enable in R0535 on every core", `releases/R0533_SMP_Substrate_Gate0/docs/gate0_research.md:513-519`) and of Gate 0's own Q1 (A) offer ("FP/SIMD is enabled on every core in ON images", `docs/gate0_research.md:651-654`): both included core 0. (Revision 1 of this document and of the ADR called it "a precise restatement"; the Gate 2 review corrected that, BL-3.) It defers core 0's FP and with it the Roadmap's "FPU and SIMD unit enabled on every core" (`Aminds_Strategic_Roadmap_v2.1.md:302`) and the milestone's standing constraint (`SMP_SUBSTRATE_MILESTONE_STATE.md:91-92`): ADR-0074 **A-Q3** asks where it goes.
 - **Q2, yes.** Core 0 gets exception vectors too, in ON images: one `FATAL` line (ESR, ELR, FAR), then the board halts.
 - **Q3, yes.** ON images print:
   - one `[SMP]` line per core at boot;
@@ -108,7 +117,7 @@ His words: *"R0535: Q1 A (solo kernel speciali, FPU solo sui core rilasciati), Q
 
 ## Gate 1 (2026-10-09, Sonnet): the specification and ADR-0074 (proposed)
 
-Written: `docs/adr_0074.md` (**ADR-0074 "Secondary-core release and the per-core substrate on the Pi 4", PROPOSED**, D1-D12, with an Amends/Annotates list, a Register and two questions; Francesco's answers of 2026-10-09 are its recorded basis, **not** a ratification) and `specs/secondary_release.md` (revision 1: the code change with the normative `smp_entry.S` and `smp_layout.h` listings, the output grammar, the failure table, the host validation - 25 structural rules, 18 unit tests, 37 mutants - and the board sitting with the pass rule P1-P7). New excerpts in `docs/sources/` (`ddi0487_md_cpacr_el1_msr.txt`, `ddi0487_md_esr_ec_rows.txt`); `verify_quotes.sh` now has 127 checks. The assembly listing was assembled and disassembled with the cross toolchain for this Gate (scratch only, nothing in the tree).
+Written: `docs/adr_0074.md` (**ADR-0074 "Secondary-core release and the per-core substrate on the Pi 4", PROPOSED**, D1-D12, with an Amends/Annotates list, a Register and two questions; Francesco's answers of 2026-10-09 are its recorded basis, **not** a ratification) and `specs/secondary_release.md` (revision 1: the code change with the normative `smp_entry.S` and `smp_layout.h` listings, the output grammar, the failure table, the host validation - 25 structural rules [26 in fact: R6b], 18 unit tests, 37 mutants [revision 1's figures; revision 2: 29 rules, 53 mutants] - and the board sitting with the pass rule P1-P7). New excerpts in `docs/sources/` (`ddi0487_md_cpacr_el1_msr.txt`, `ddi0487_md_esr_ec_rows.txt`); `verify_quotes.sh` now has 127 checks. The assembly listing was assembled and disassembled with the cross toolchain for this Gate (scratch only, nothing in the tree).
 
 **Revisions to this document's Gate 0 definition** (SPEC section 0 has the table and the reasons):
 
@@ -118,12 +127,20 @@ Written: `docs/adr_0074.md` (**ADR-0074 "Secondary-core release and the per-core
 - New: a stack proof and a per-core wake counter (the `stk=` and `wk=` fields), and one **finding**: `tests/check_pmu_confinement.sh` fails on `smp_entry.S` (it names `MDCR_EL2`); its allow-list gains the file (ADR-0074 A-Q1).
 - Affected subsystems, as revised: new `src/hal/rpi4/smp_layout.h`, `smp_rpi4.h/.c`, `smp_entry.S`; `main.c` (five small edits, one of them R-PLAIN-WERROR's attribute); the board `CMakeLists.txt`; the root `CMakeLists.txt` (registrations); `tests/check_pmu_confinement.sh` (one word); `tools/check_rpi4_driver_syntax.sh` (three passes); `tools/check_rpi4_boot_image.sh` (comment only).
 
-**Open for Francesco** (ADR-0074, "Questions"): A-Q1 the guard script's allow-list (recommended yes); A-Q2 the ratification itself, after Gate 2. Nothing else is asked: Q1-Q6 of Gate 0 are answered above and not re-asked. **Gate 3 does not start before the ratification.**
+**Open for Francesco** (revision 1's list, superseded by "Gate 1, revision 2" below): A-Q1 (answered), A-Q2, and A-Q3. **Gate 3 does not start before the ratification.**
 
 **Hands (Francesco alone), unchanged in kind:** the three-boot sitting of SPEC section 6 after Gates 1-3, about 15 minutes; before it, confirm the card's firmware is unchanged (`start4.elf` 2026-06-18, no `armstub*.bin`).
+
+## Gate 1, revision 2 (2026-10-09, Sonnet): Gate 2 attempt 1's findings applied
+
+Input: `docs/gate2_blind_review_1.md`. Written: `docs/adr_0074.md` and `specs/secondary_release.md` (**revision 2**, each with a "Revision 2 - what changed, per finding" table at the top), this document, and the excerpts: `docs/sources/ddi0487_md_esr_ec_rows.txt` (the four abort rows complete, p8642; the `0x07` and `0x18` table rows, p8640 and p8641; the header corrected), `ddi0487_md_d1_7_event_register_sev.txt` (D1.7.1.4's interrupt bullet, p7266), `verify_quotes.sh` (**157 checks**) and `verify_stub_fc0e73c_r0535.sh` (four more stub fragments). The listing of SPEC section 2.4 was assembled again in a scratch directory outside the tree: 1,068 bytes of `.text.smp` (1,136 with the fault test) and two 2 KiB vector tables, no FP/SIMD hit. No `src/`, `include/`, `tests/`, `tools/`, ADR-file, Manifest or Roadmap edit; `reference/` untouched; nothing committed; nothing run on the board.
+
+Substantive changes beyond text: three new structural rules (R26 the four copied constants tied to their sources; R27 the EL1 handler's early/late selection; R28 a one-shot guard in `smp_core0_fault`) and 16 new mutants; `smp_fetch` one `asm volatile` block on target and `smp_release_core` `noinline`; the listing uses the macros; CMake refuses SMP with the probe; the guard script's header and PASS message change with its allow-list; Amends items 7-9.
+
+**Open for Francesco (ADR-0074, "Questions"):** **A-Q2** the ratification, after the Gate 2 owner has read revision 2; **A-Q3** where core 0's FP/SIMD enable goes - (a) inside SMP Substrate, with the release that flips `AMINDS_SMP` on by default (recommended), or (b) *SIMD Paths*, on his word. A-Q1 is answered (below). **Gate 3 does not start before the ratification.**
 
 ## Francesco's answer to ADR-0074's A-Q1 (2026-10-09)
 
 His words: *"A-Q1: sì, aggiungi smp_entry.S alla whitelist"*.
 
-`src/hal/rpi4/smp_entry.S` is added to `tests/check_pmu_confinement.sh`'s `ALLOWED` list. That file names `MDCR_EL2` because each released core mirrors core 0's `MDCR_EL2` clear (ADR-0057 D2.5). The change is applied at Gate 3, when the file exists. This answer covers A-Q1 only. It was given while blind Gate 2 attempt 1 was running, and ADR-0074 as a whole is still PROPOSED (A-Q2).
+`src/hal/rpi4/smp_entry.S` is added to `tests/check_pmu_confinement.sh`'s `ALLOWED` list. That file names `MDCR_EL2` because each released core mirrors core 0's `MDCR_EL2` clear (ADR-0057 D2.5). The change is applied at Gate 3, when the file exists, **together with the guard's header (`:2-4`) and PASS message (`:30`)**, which the allow-list alone would leave false (BL-2; SPEC §2.8, R24), and with the annotation of R0460's `pmu_instrument.md` §7 in the ratification commit (ADR Amends 7). This answer covers A-Q1 only. It was given while blind Gate 2 attempt 1 was running, and ADR-0074 as a whole is still PROPOSED (A-Q2).
