@@ -202,3 +202,19 @@ no Arm or Raspberry Pi source has any authority over Amiga behaviour.
 - a fact it states about the board counts only once the board confirms it.
 
 S3's own text points there ("refer to raspberrypi.com documentation for further details"). S5's "each needs asking" is answered for this one source.
+
+## Addendum A2: the stub's pin moves to the revision the board runs (2026-10-09)
+
+**Decided by Francesco on 2026-10-09**, R0534's NO-MATCH option (b): *"b), with (a) if it finds no match."* Option (b) as put to him reads: if a public revision matches, "I'd pin that revision in place of the current one".
+
+**What the search found.** A search of all 11 revisions of `raspberrypi/tools` `armstubs/armstub8.S` (`releases/R0534_Substrate_Probe/docs/stub_revision_search.md`) found one revision that matches the board's capture in all 15 digest windows: **`fc0e73c13865450e95edd046200e42a6e52d8256`** (2020-09-24, "armstub8: Initialize ACTLR here too"), built as the `-DGIC=1 -DBCM2711=1` variant. Its `armstub8.S` has sha256 `af6ed222708c9227591165a5c8cdcf0e4be252122b3bd065fcd42c15f7ee9bf8`.
+
+**The new pin.** S3's source is pinned at that revision from now on. Its terms are unchanged: hypothesis-grade, quoted, never copied.
+
+**The old pin.** `439b6198` remains R0533's historical pin. It differs only in the `CPTR_EL3` write (`msr CPTR_EL3, xzr` against `mov x0, #0x33ff; msr CPTR_EL3, x0`), which shifts every later address by 4 bytes. Both revisions agree on the spin table (`0xD8`/`0xE0`/`0xE8`/`0xF0`), the secondary loop, `CPUECTLR_EL1 = 0x40` and the GIC setup.
+
+**What still follows the old pin.** R0534's comparison tool keeps its own constant. Moving it is a later release's change.
+
+**Caveats.**
+- The match covers 15 windows, not every byte.
+- Release on silicon is still R0535's sitting to confirm.
