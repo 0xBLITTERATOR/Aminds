@@ -162,3 +162,13 @@ The probe sitting completed: all 22 values read, no hang, the boot after the pro
 - **Predictions that missed (graded B):** `GICD_TYPER` = `0x0000FC67` (256 IDs, not 224), `CBAR_EL1` = `0xFF840000` (low peripheral mode), `L2CTLR_EL1` = `0x03002422` (read-only slice bits).
 - **A1:** the last benchmark sitting on a tree whose `src`/`include` equal HEAD's (apart from this release's OFF-gated files) is R0532's A2 sitting, commit `16ffce03`, 2026-10-08.
 - **No new ADR** (C9, A8). ADR-0008 carries a one-paragraph annotation (Q2). Open at this freeze, owned elsewhere: ADR-0073's "Park-and-release protocol confirmed on silicon" (R0535), R-PROBE-FRAGMENT (R0535's Gate 2), R-PROBE-FWREV (R0535's Gate 0), R-PROBE-DISASM (Francesco).
+
+## Francesco's decision on the NO MATCH (2026-10-09)
+
+His words: *"b), with (a) if it finds no match."*
+
+**Option (b) chosen:** the capture's 15 digests are compared against builds of **other revisions of the same open source** (`raspberrypi/tools` `armstubs/`), those nearest the board's `start4.elf` date (2026-06-18). No closed-firmware bytes are used.
+- **If a revision matches every window:** that revision is pinned in place of `439b6198`, under ADR-0073 S3/S4's terms (quote, never copy; hypothesis-grade).
+- **If none matches:** option (a). Nothing more is done, and R0535 treats every stub fact it has not observed on the board as unknown.
+
+The comparison is not part of R0534, which stays frozen; it is recorded in the SMP register (R-PROBE-FWREV).
