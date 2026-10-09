@@ -90,3 +90,19 @@ R-SMP-DDI0487 answered for R0535's rules (open for R0536's ordering); R-SMP-STUB
 R-PROBE-TCPAC (cores 1–3) close at Gate 4; R-PROBE-ABORT closed as a design input; R-PROBE-FRAGMENT
 decided at Gate 2; R-0008-D25 and R-PLAIN-WERROR handled by this release; proposed new rows
 R-SMP-ASYNC and R-SMP-STACKSIZE.
+
+## Francesco's answers (2026-10-09)
+
+His words: *"R0535: Q1 A (solo kernel speciali, FPU solo sui core rilasciati), Q2 sì, Q3 sì,4 sì, Q5 tieni, Q6 sì"*.
+
+- **Q1 (A).** An OFF-default option, `AMINDS_SMP`, in special kernels only; shipped images stay byte-identical. **FP/SIMD is enabled only on the released cores.** This states precisely his R0533 Q3 "sì" ("FP on every core") as "on every core R0535 releases, in ON images".
+- **Q2, yes.** Core 0 gets exception vectors too, in ON images: one `FATAL` line (ESR, ELR, FAR), then the board halts.
+- **Q3, yes.** ON images print:
+  - one `[SMP]` line per core at boot;
+  - ` smp=3/3 wk=a/b/c` on every Kickstart status line;
+  - after a secondary's fault, ` WARNING smp: core n fault … benchmark=void` on every line.
+- **Q4, yes.** The sitting includes the deliberate-fault image (core 2: a bad memory access; core 3: `hvc`; core 1 idle).
+- **Q5, keep.** The R0534 probe fragment stays OFF and unchanged (R-PROBE-FRAGMENT).
+- **Q6, yes.** On cores 1–3, SMPEN is set only if it is clear, by that one bit; the prefetch fields are left as found.
+
+**Next: Gate 1**, ADR-0074 and the specification.
