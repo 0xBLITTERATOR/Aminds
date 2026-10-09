@@ -1,8 +1,10 @@
 # Cosa serve da Francesco — 2026-10-08
 
-Una seduta quando vuoi: la 000000000000 qui sotto (R0535, il rilascio dei core 1–3, circa 15 minuti). Le altre sono storia, più la seduta facoltativa R-DN6.
+Nessuna seduta in attesa. Le sedute qui sotto sono storia, più la seduta facoltativa R-DN6.
 
 ## 000000000000. R0535: il rilascio dei core 1–3 (quando vuoi, circa 15 minuti) — 2026-10-09
+
+**FATTA il 2026-10-09:** tutte e tre le catture sono integre e passano il controllo di grammatica. Nell'avvio 2 i core 1, 2 e 3 sono partiti tutti dalla tabella del firmware: arrivano a EL2 in 5–6 µs, si agganciano alle tabelle del core 0, l'FPU funziona, la pila è a posto, e poi restano fermi (`wk=3/2/1` per tutti i 185 secondi, come previsto). Nell'avvio 3 il core 2 (accesso sbagliato) e il core 3 (`hvc`, preso da EL2) hanno dato esattamente gli errori attesi, con il `WARNING` su tutte le 37 righe di stato, e l'Amiga è andata avanti fino in fondo. Il core 0 non ne risente: `ratio` 100 in ogni finestra, nessuno sfarfallio. Il protocollo di rilascio è confermato sul silicio. Il resoconto è in `releases/R0535_Secondary_Release/docs/gate4_board_sitting.md`; R0535 è congelata.
 
 È la prima volta che il progetto fa partire i core 1–3. Tre avvii di Kickstart **senza dischetto**: lo schermo resta fermo su "inserisci il disco", che è il carico di lavoro, sempre uguale, che misuriamo. I core rilasciati non fanno niente per l'Amiga: si preparano, lo dicono e aspettano.
 - **Avvio 1, K-OFF:** il kernel normale, come controllo.

@@ -9,6 +9,8 @@ Gate 0** (this header is Gate 0's; the state is the Gates table below), third re
 `include/`, `tests/`, `tools/` change; no ADR text; `reference/` untouched; nothing committed; nothing
 run on the board. Evidence: `docs/gate0_research.md` (cited §n), `docs/sources/`.
 
+**FROZEN 2026-10-10 (Gates 0-5 complete; see the Gates table and "Result" below).** Francesco's sitting was on 2026-10-09; Gate 4 read it on Opus (Opus 5.5), as ADR-0074 assigns. **Gate 5 also ran on Opus**, the model of the session that read Gate 4, not on the table's Sonnet. This is a recorded rule-14 deviation: no model change is arranged mid-session, and the freeze is bookkeeping.
+
 The firmware stub is cited at **`raspberrypi/tools` `fc0e73c1`** (ADR-0073 Addendum A2, `05d0aaff`,
 landed during this Gate 0), hypothesis-grade until a released core is observed.
 
@@ -48,13 +50,13 @@ Gate 2 attempt 1 (blind, Opus 5.5, PASS WITH CONDITIONS, `docs/gate2_blind_revie
 | **0** — research | **DONE 2026-10-09** (awaiting Francesco's answers Q1–Q6) | Opus (deviation, recorded above) | `docs/gate0_research.md`; `docs/sources/` (`verify_quotes.sh`: 98 checks, ALL QUOTATIONS PRESENT; `verify_stub_fc0e73c_r0535.sh`: R0535 STUB FRAGMENTS VERIFIED on a copy fetched at `fc0e73c1`) |
 | 1 — specification + ADR-0074 draft | **DONE 2026-10-09, revision 2** (revision 1 was Gate 2 attempt 1's input; revision 2 applies its findings; ADR-0074 was a release-local draft, now **RATIFIED**, see Gate 2) | Sonnet (rule 13) | `specs/secondary_release.md` (revision 2); `docs/adr_0074.md` (revision 2); `docs/sources/` (`verify_quotes.sh`: 157 checks, ALL QUOTATIONS PRESENT; `verify_stub_fc0e73c_r0535.sh`: R0535 STUB FRAGMENTS VERIFIED on a copy at the pin) |
 | 2 — architecture review (blind) | **ACCEPTED 2026-10-09; ADR-0074 RATIFIED by Francesco** ("atifico ADR-0074, A-Q3 a", first letter lost in transmission; revision 2; A-Q3 (a)). Attempt 1: PASS WITH CONDITIONS (BL-1, BL-2, BL-3; C1-C12; m1-m10), applied as revision 2; no attempt 2 was asked for | **Opus** (rule 13) | `docs/gate2_blind_review_1.md`; `docs/adr_history.md`; `docs/adr/0074-secondary-core-release.md` |
-| 3 — implementation | **NEXT** (the ratification commit applied no code; `tests/check_pmu_confinement.sh`'s allow-list, header and PASS message, `src/`, `tools/` and CMake are Gate 3's) | **Opus** (rule 13) | — |
-| 4 — validation (Francesco's sitting) | — | **Opus** (rule 13); Fable for one finding only | — |
-| 5 — freeze | — | Sonnet | — |
+| 3 — implementation | **DONE 2026-10-09** (`8c86cdce`, notes `39e9bf96`; guard finding resolved by Francesco, "guardia: a", `40fd7e49`): OFF builds byte-identical to the base; R-PLAIN-WERROR resolved; structural check 30 rules / 0 failed; 54/54 mutants killed; unit tests T1-T18 pass; `verify` 31,272/0; boot check 40/0 on K-OFF, K-SMP, K-SMP-FAULT | **Opus** (rule 13) | `docs/gate3_implementation_notes.md` |
+| 4 — validation (Francesco's sitting) | **DONE 2026-10-10** (sitting 2026-10-09; `040ce09f`). Grammar PASS on the three originals; **P1-P7 hold**; `HCE` = 1 observed (core 3: `el=2 vec=8`); arrival 5-6 µs; no P6 effect; object rules re-run on both ON builds (30/0, no SKIP); A1-A8 met | **Opus** (rule 13); no Fable call needed | `docs/gate4_board_sitting.md`; `tests/target/01-k-off.log`, `02-k-smp.log`, `03-k-smp-fault.log` |
+| 5 — freeze | **FROZEN 2026-10-10**: ADR-0073's row annotated closed; register rows and ledger updated in `SMP_SUBSTRATE_MILESTONE_STATE.md` (A7); `NEXT_BENCH_SITTING.md` marks the sitting done | Opus (recorded deviation from Sonnet, above) | this document; `docs/adr/0073-smp-substrate-sources.md`; the milestone file |
 
 ## Gate 2 and the ratification (2026-10-09)
 
-ADR-0074 revision 2 (`c9b18b51`) was **RATIFIED by Francesco 2026-10-09**: "atifico ADR-0074, A-Q3 a" (the first letter "r" of "ratifico" lost in transmission; recorded as received). He answered **A-Q3 (a)**: core 0's FP/SIMD enable stays inside *SMP Substrate*, owned by the release that flips `AMINDS_SMP` on by default (R-SMP-FLIP); no Roadmap item moves. A-Q1 was answered earlier ("sì, aggiungi smp_entry.S alla whitelist"). The ratified ADR is `docs/adr/0074-secondary-core-release.md`; the history is `docs/adr_history.md`; the annotations to ADR-0008 (two, closing R-0008-D25), ADR-0057 D2.5 and D6.0, ADR-0073's register row, R0460's `pmu_instrument.md` §7 and the milestone file's standing constraint were applied in the ratification commit; Roadmap `:302` is named, not edited. **Gate 3 is next, on Opus; no code is written yet.**
+ADR-0074 revision 2 (`c9b18b51`) was **RATIFIED by Francesco 2026-10-09**: "atifico ADR-0074, A-Q3 a" (the first letter "r" of "ratifico" lost in transmission; recorded as received). He answered **A-Q3 (a)**: core 0's FP/SIMD enable stays inside *SMP Substrate*, owned by the release that flips `AMINDS_SMP` on by default (R-SMP-FLIP); no Roadmap item moves. A-Q1 was answered earlier ("sì, aggiungi smp_entry.S alla whitelist"). The ratified ADR is `docs/adr/0074-secondary-core-release.md`; the history is `docs/adr_history.md`; the annotations to ADR-0008 (two, closing R-0008-D25), ADR-0057 D2.5 and D6.0, ADR-0073's register row, R0460's `pmu_instrument.md` §7 and the milestone file's standing constraint were applied in the ratification commit; Roadmap `:302` is named, not edited. **Gate 3 is next, on Opus; no code is written yet.** *(Superseded: Gates 3-5 are done; see the Gates table and "Result" below.)*
 
 ## Result of Gate 0 (one line each; grades in the record)
 
@@ -148,3 +150,29 @@ Substantive changes beyond text: three new structural rules (R26 the four copied
 His words: *"A-Q1: sì, aggiungi smp_entry.S alla whitelist"*.
 
 `src/hal/rpi4/smp_entry.S` is added to `tests/check_pmu_confinement.sh`'s `ALLOWED` list. That file names `MDCR_EL2` because each released core mirrors core 0's `MDCR_EL2` clear (ADR-0057 D2.5). The change is applied at Gate 3, when the file exists, **together with the guard's header (`:2-4`) and PASS message (`:30`)**, which the allow-list alone would leave false (BL-2; SPEC §2.8, R24), and with the annotation of R0460's `pmu_instrument.md` §7 in the ratification commit (ADR Amends 7). This answer covers A-Q1 only. It was given while blind Gate 2 attempt 1 was running, and ADR-0074 as a whole is still PROPOSED (A-Q2).
+
+## Result (Gate 4, 2026-10-10; `docs/gate4_board_sitting.md`)
+
+Francesco ran the three cold boots on 2026-10-09 and reported *"Test completed, no flickers on screen, logs in the directory"*. Each capture passed `check_log_grammar.sh` on the original and is committed under `tests/target/`.
+
+- **P1 holds. The park-and-release protocol is confirmed on silicon.** Cores 1, 2 and 3 each arrived at EL2 from the firmware's spin table (`0xD8 + 8n`). Each line reads `midr` r0p3, `hyp=ABC`, `fp=ok`, `join=ok` (core 0's `TTBR0`, `SCTLR_EL1` = `0x30D01805`), `stk=ok` (each core's own 16 KiB top) and `fault=none`.
+- **P2 is recorded.** Every value is the same on the three cores, and every value core 0 showed at R0534 recurs (grade A). `smpen=found`: `CPUECTLR_EL1` = `0x40` on all four cores. `mdcr_el2` = `0x6` is the TRM reset value (B). `cnthctl` = `0x3` is architecturally UNKNOWN on reset and harmless (C).
+- **P3 holds.** No stray fault or WARNING in boots 1 and 2.
+- **P4 holds, and the EL2 table works on silicon.**
+  - Core 2: `esr=0x96000005` (EC `0x25`, translation fault level 1), `far=0x0000001000000000`, `el=1 vec=4`.
+  - Core 3: `esr=0x5A000000` (EC `0x16`, `hvc`), `el=2 vec=8`. This is the stub's `SCR_EL3.HCE` = 1, as predicted.
+  - Both WARNINGs are on all 37 status lines, and core 0 ran to the end.
+- **P5:** `wk=3/2/1` constant, exactly as predicted, with no spurious wake in 185 s. The fault image's `1/0/0` follows from the listing.
+- **P6 holds.** The benchmark is recorded. `ratio` is 100 in every window of every boot. `cyc/inst` is −0.12 % against K-OFF, with `brmis` −4.4 %: the layout lottery's signature, and no candidate effect. Two halted cores and three idle ones look the same to core 0. R0536 measures inside one image.
+- **P7 holds.**
+- **§6.7: arrival 5-6 µs on every core**, against R-SMP-TIMEOUT's 2,000 µs. The 10 ms timeout has a margin of about 1,600×.
+- **Register (A7):**
+  - **CLOSED:** ADR-0073's "Park-and-release protocol confirmed on silicon", R-SMP-STUB, R-PROBE-TRAP (writes) and R-PROBE-TCPAC (cores 1-3; `TCPAC` = 0 on all four cores).
+  - **Closed unopened:** R-SMP-EL2TABLE.
+  - **Closed as measured:** R-SMP-TIMEOUT, trigger retained.
+  - **Updated:** R-SMP-PREFETCH, which takes R-PROBE-TRAP's residue: no EL2 write to an IMPLEMENTATION DEFINED register has been observed, because step 7 was skipped with SMPEN found set. R-SMP-COMMENTS gains a third comment (`smp_entry.S:214-215`, F3).
+  - The other ADR-0074 rows stand as ratified.
+- **A1:** boot 1's image *is* the base's (`3977983b`, `71b3df4e…`). It is the benchmark of a tree equal to the base's source.
+- **Findings** (`docs/gate4_board_sitting.md` §11): F1 `cnthctl`; F2 `mdcr_el2`; F3 the `smp_entry.S` comment; F4 five of `verify_quotes.sh`'s base-text checks fail at HEAD by Gate 3's specified edits (present at `3977983b`); F5 the captures were taken with picocom, not `cat | tee`.
+
+**Next in the milestone: R0536 Barrier Instrument** (R0533's sequence), starting from idle secondaries that are now an observation.
