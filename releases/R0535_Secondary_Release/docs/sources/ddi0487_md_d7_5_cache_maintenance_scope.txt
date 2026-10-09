@@ -1,0 +1,36 @@
+# Arm Architecture Reference Manual for A-profile, DDI 0487 Issue M.d (S5), file DDI0487M_d_a-profile_architecture_reference_manual.pdf, sha256 80d589a4645feba6bdb9d77edfaf04d4394d5d5444a4c41f97cf4fdd20eee3d5 (title page: Issue M.d, document quality EAC), held OUTSIDE the repository (never committed). Extracted 2026-10-09 (R0535 Gate 0) with pdfminer (python3 -I). SHORT verbatim excerpt only; the printed page number is the PDF page index + 1.
+# D7.5.8 set/way terminology note; D7.5.8.2.2 set/way clean and invalidate levels; D7.5.9.5 Effects of instructions that operate by VA to the PoC; D7.5.9.12 Effects of All and set/way maintenance instructions.
+
+[PDF page 7652] (printed page D7-7653)
+Because the allocation of a memory address to a cache location is entirely IMPLEMENTATION DEFINED, Arm expects that
+most portable software will use only the cache maintenance instructions by set/way as single steps in a routine to perform
+maintenance on the entire cache.
+
+[PDF page 7655] (printed page D7-7656)
+D7.5.8.2.2
+Cache maintenance instructions that operate by set/way
+A64 Cache maintenance instructions lists the set/way-based maintenance instructions. Some encodings of these instructions
+include a required field that specifies the cache level for the instruction:
+•
+•
+A clean instruction cleans from the level of cache specified through to at least the next level of cache, moving
+further from the PE.
+An invalidate instruction invalidates only at the level specified.
+
+[PDF page 7659] (printed page D7-7660)
+D7.5.9.5
+Effects of instructions that operate by VA to the PoC
+For Normal memory that is not Inner Write-Through or Inner Non-cacheable, Outer Write-Through or Outer
+Non-cacheable, cache maintenance instructions that operate by VA to the PoC affect the caches of other PEs in the
+shareability domain described by the shareability attributes of the VA supplied with the instruction.
+For Device memory or Normal memory that is Inner Write-Through or Inner Non-cacheable, Outer Write-Through or Outer
+Non-cacheable, these instructions affect the caches of all PEs in the Outer Shareable shareability domain of the PE on which
+the instructions are operating.
+In all cases, for any affected PE, these instructions affect all data and unified caches to the PoC. Table D7-3 shows the scope
+
+[PDF page 7663] (printed page D7-7664)
+D7.5.9.12
+Effects of All and set/way maintenance instructions
+The DC set/way instructions apply only to the caches of the PE that performs the instruction. IC IALLU instructions apply
+only to the caches of the PE that performs the instruction, unless HCR_EL2.FB=1, which causes the instructions to be
+broadcast within the Inner Shareable domain when executed from EL1.

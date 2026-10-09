@@ -1,0 +1,19 @@
+# Arm Architecture Reference Manual for A-profile, DDI 0487 Issue M.d (S5), file DDI0487M_d_a-profile_architecture_reference_manual.pdf, sha256 80d589a4645feba6bdb9d77edfaf04d4394d5d5444a4c41f97cf4fdd20eee3d5 (title page: Issue M.d, document quality EAC), held OUTSIDE the repository (never committed). Extracted 2026-10-09 (R0535 Gate 0) with pdfminer (python3 -I). SHORT verbatim excerpt only; the printed page number is the PDF page index + 1.
+# D7.5.6 Behavior of caches at reset; D8.16.1 TLB behavior at reset.
+
+[PDF page 7649] (printed page D7-7650)
+The behavior of caches at reset is as follows:
+•
+•
+All caches reset to IMPLEMENTATION DEFINED states that might be UNKNOWN.
+The Cacheability control fields described in Enabling and disabling the caching of memory accesses reset to values
+that force all memory locations to be treated as Non-cacheable.
+
+[PDF page 7851] (printed page D8-7852)
+When a reset occurs, an implementation is not required to automatically invalidate a TLB.
+When a reset occurs, a TLB is affected in all of the following ways:
+•
+•
+All TLBs reset to an IMPLEMENTATION DEFINED state that might be UNKNOWN.
+It is IMPLEMENTATION DEFINED whether a specific TLB invalidation routine is required to invalidate a TLB before
+translation is enabled after a reset.

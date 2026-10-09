@@ -1,0 +1,47 @@
+# Arm Architecture Reference Manual for A-profile, DDI 0487 Issue M.d (S5), file DDI0487M_d_a-profile_architecture_reference_manual.pdf, sha256 80d589a4645feba6bdb9d77edfaf04d4394d5d5444a4c41f97cf4fdd20eee3d5 (title page: Issue M.d, document quality EAC), held OUTSIDE the repository (never committed). Extracted 2026-10-09 (R0535 Gate 0) with pdfminer (python3 -I). SHORT verbatim excerpt only; the printed page number is the PDF page index + 1.
+# D1.4 Exception vectors (vector base and offsets table, flattened by the extractor); D24.2 VBAR_EL1 (purpose, VBA field, reset, bits [10:0]).
+
+[PDF page 7215] (printed page D1-7216)
+The vector base address for an Exception level, ELx, is defined by the Vector Base Address Register, VBAR_ELx.
+Each exception category has an exception vector at a fixed offset from the vector base address.
+
+[PDF page 7215] (printed page D1-7216)
+Exception taken from
+Offset for exception type
+Synchronous exceptions,
+excluding External aborts
+IRQ and
+vIRQ
+FIQ and
+vFIQ
+Current Exception level with SP_EL0.
+Current Exception level with SP_ELx, x > 0.
+Lower Exception level, where the implemented level immediately lower
+than the target level is using AArch64.
+Lower Exception level, where the implemented level immediately lower
+than the target level is using AArch32.
+0x000
+0x200
+0x400
+0x600
+0x080
+0x280
+0x480
+0x100
+0x300
+0x500
+0x680
+0x700
+
+[PDF page 10085] (printed page D24-10086)
+Holds the vector base address for any exception that is taken to EL1.
+
+[PDF page 10085] (printed page D24-10086)
+VBA, bits [63:11]
+Vector Base Address. Base address of the exception vectors for exceptions taken to EL1.
+
+[PDF page 10085] (printed page D24-10086)
+The reset behavior of this field is:
+• On a Warm reset, this field resets to an architecturally UNKNOWN value.
+Bits [10:0]
+Reserved, RES0.

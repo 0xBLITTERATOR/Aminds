@@ -1,0 +1,25 @@
+# Arm Architecture Reference Manual for A-profile, DDI 0487 Issue M.d (S5), file DDI0487M_d_a-profile_architecture_reference_manual.pdf, sha256 80d589a4645feba6bdb9d77edfaf04d4394d5d5444a4c41f97cf4fdd20eee3d5 (title page: Issue M.d, document quality EAC), held OUTSIDE the repository (never committed). Extracted 2026-10-09 (R0535 Gate 0) with pdfminer (python3 -I). SHORT verbatim excerpt only; the printed page number is the PDF page index + 1.
+# D7.5.9.16.1 Example code for cache maintenance instructions: the limits of set/way maintenance in multiprocessor systems (the Note and the paragraph after it).
+
+[PDF page 7669] (printed page D7-7670)
+The cache maintenance instructions by set/way can clean or invalidate, or both, the entirety of one or more levels of cache
+attached to a PE. However, unless all PEs attached to the caches regard all memory locations as Non-cacheable, it is not
+possible to prevent locations being allocated into the cache during such a sequence of the cache maintenance instructions.
+Note
+Since the set/way instructions are performed only locally, there is no guarantee of the atomicity of cache maintenance between
+different PEs, even if those different PEs are each executing the same cache maintenance instructions at the same time. Since
+any cacheable line can be allocated into the cache at any time, it is possible for a cache line to migrate from an entry in the
+cache of one PE to the cache of a different PE in a way that means the line is not affected by set/way based cache maintenance.
+Therefore, Arm strongly discourages the use of set/way instructions to manage coherency in coherent systems. The expected
+use of the cache maintenance instructions that operate by set/way is limited to the cache maintenance associated with the
+powerdown and powerup of caches, if this is required by the implementation.
+The limitations of cache maintenance by set/way mean maintenance by set/way does not happen on multiple PEs, and cannot
+be made to happen atomically for each address on each PE. Therefore in multiprocessor or multithreaded systems, the use of
+cache maintenance by set/way to clean, or clean and invalidate, the entire cache for coherency management with very large
+buffers or with buffers with unknown address can fail to provide the expected coherency results because of speculation by
+other PEs, or possibly by other threads. The only way that these instructions can be used in this way is to first ensure that
+all PEs that might cause speculative accesses to caches that need to be maintained are not capable of generating speculative
+accesses. This can be achieved by ensuring that those PEs have no memory locations with a Normal Cacheable attribute.
+Such an approach can have very large system performance effects, and Arm advises implementers to use hardware coherency
+mechanisms in systems where this will be an issue.
+System level caches refers to other limitations of cache maintenance by set/way.

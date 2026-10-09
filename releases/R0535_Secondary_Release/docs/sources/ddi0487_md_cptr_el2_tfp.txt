@@ -1,0 +1,21 @@
+# Arm Architecture Reference Manual for A-profile, DDI 0487 Issue M.d (S5), file DDI0487M_d_a-profile_architecture_reference_manual.pdf, sha256 80d589a4645feba6bdb9d77edfaf04d4394d5d5444a4c41f97cf4fdd20eee3d5 (title page: Issue M.d, document quality EAC), held OUTSIDE the repository (never committed). Extracted 2026-10-09 (R0535 Gate 0) with pdfminer (python3 -I). SHORT verbatim excerpt only; the printed page number is the PDF page index + 1.
+# D24.2 CPTR_EL2.TFP, bit [10] (the HCR_EL2.E2H = 0 layout): what it traps, the values, the reset.
+
+[PDF page 8605] (printed page D24-8606)
+TFP, bit [10]
+Traps execution of instructions which access the Advanced SIMD and floating-point functionality, from both
+Execution states to EL2, when EL2 is enabled in the current Security state, as follows:
+
+[PDF page 8606] (printed page D24-8607)
+• In AArch64 state, accesses to the following registers are trapped to EL2, reported using EC syndrome value
+0x07:
+• FPCR, FPSR, FPEXC32_EL2, and any of the SIMD and floating-point registers V0-V31, including their
+views as D0-D31 registers or S0-31 registers.
+
+[PDF page 8606] (printed page D24-8607)
+This control does not cause execution of any instructions to be trapped.
+This control causes execution of these instructions at EL2, EL1, and EL0 to be trapped.
+
+[PDF page 8606] (printed page D24-8607)
+The reset behavior of this field is:
+• On a Warm reset, this field resets to an architecturally UNKNOWN value.

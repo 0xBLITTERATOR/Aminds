@@ -1,0 +1,32 @@
+# Arm Architecture Reference Manual for A-profile, DDI 0487 Issue M.d (S5), file DDI0487M_d_a-profile_architecture_reference_manual.pdf, sha256 80d589a4645feba6bdb9d77edfaf04d4394d5d5444a4c41f97cf4fdd20eee3d5 (title page: Issue M.d, document quality EAC), held OUTSIDE the repository (never committed). Extracted 2026-10-09 (R0535 Gate 0) with pdfminer (python3 -I). SHORT verbatim excerpt only; the printed page number is the PDF page index + 1.
+# D8.2.12.1 Behavior when stage 1 address translation is disabled (faults possible; the attributes assigned).
+
+[PDF page 7729] (printed page D8-7730)
+D8.2.12.1
+Behavior when stage 1 address translation is disabled
+RPPDBS
+If stage 1 address translation is disabled, then all of the following apply to memory accesses that would otherwise be
+translated at stage 1:
+•
+•
+•
+•
+•
+The stage 1 IA is flat mapped to the OA.
+No Translation faults, Access flag faults, or Permission faults can be generated.
+Address size faults and Alignment faults can be generated.
+
+[PDF page 7729] (printed page D8-7730)
+If stage 1 address translation is disabled, then the stage 1 translation assigns one of the following attributes to memory
+accesses:
+•
+For memory accesses using the EL1&0 regime, if the effective value of HCR_EL2.DC is 1, then all of the following
+
+[PDF page 7730] (printed page D8-7731)
+For all other memory accesses, one of the following memory attributes are assigned:
+— For a data access, the Device-nGnRnE memory attribute.
+— For an instruction access, the Normal memory attribute and one of the following:
+•
+— If SCTLR_ELx.I is 0, then the Non-cacheable and Outer Shareable attributes.
+— If SCTLR_ELx.I is 1, then the Cacheable, Inner Write-Through Read-Allocate No Write-Allocate,
+Outer Write-Through Read-Allocate No Write-Allocate Outer Shareable attribute.

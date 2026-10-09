@@ -1,0 +1,24 @@
+# Arm Architecture Reference Manual for A-profile, DDI 0487 Issue M.d (S5), file DDI0487M_d_a-profile_architecture_reference_manual.pdf, sha256 80d589a4645feba6bdb9d77edfaf04d4394d5d5444a4c41f97cf4fdd20eee3d5 (title page: Issue M.d, document quality EAC), held OUTSIDE the repository (never committed). Extracted 2026-10-09 (R0535 Gate 0) with pdfminer (python3 -I). SHORT verbatim excerpt only; the printed page number is the PDF page index + 1.
+# B2.8.2 Alignment of data accesses: unaligned access to Device memory; B2.8.2.1.1 unaligned single/multiple register access to Normal memory with SCTLR_ELx.A = 0.
+
+[PDF page 311] (printed page B2-312)
+For an unaligned access to any type of Device memory:
+•
+•
+If the memory location cannot support unaligned accesses then an Alignment fault is generated.
+If the memory location supports unaligned accesses, then it is IMPLEMENTATION DEFINED whether the access
+generates an Alignment fault if the location would not generate an Alignment fault if the same access were made to
+Normal memory.
+
+[PDF page 311] (printed page B2-312)
+B2.8.2.1.1
+Load or Store of Single or Multiple registers
+For all instructions that load or store single or multiple registers, but not Load-Exclusive, Store-Exclusive,
+Load-Acquire/Store-Release, Atomic, and SETG* Memory Copy and Memory Set instructions, if the address that is
+accessed is not aligned to the size of the data element being accessed, then:
+When the value of SCTLR_ELx.A applicable to the current Exception level is 1, an Alignment fault is generated.
+When the value of SCTLR_ELx.A applicable to the current Exception level is 0:
+•
+•
+•
+An unaligned access is performed.

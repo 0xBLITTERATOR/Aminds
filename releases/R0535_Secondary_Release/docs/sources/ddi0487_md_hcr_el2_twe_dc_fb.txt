@@ -1,0 +1,39 @@
+# Arm Architecture Reference Manual for A-profile, DDI 0487 Issue M.d (S5), file DDI0487M_d_a-profile_architecture_reference_manual.pdf, sha256 80d589a4645feba6bdb9d77edfaf04d4394d5d5444a4c41f97cf4fdd20eee3d5 (title page: Issue M.d, document quality EAC), held OUTSIDE the repository (never committed). Extracted 2026-10-09 (R0535 Gate 0) with pdfminer (python3 -I). SHORT verbatim excerpt only; the printed page number is the PDF page index + 1.
+# D24.2 HCR_EL2: TWE bit [14] (opening), DC bit [12] (opening), FB bit [9] and its reset.
+
+[PDF page 8946] (printed page D24-8947)
+Traps EL0 and EL1 execution of WFE instructions to EL2, when EL2 is enabled in the current Security state, from
+both Execution states, reported using EC syndrome value 0x01.
+
+[PDF page 8947] (printed page D24-8948)
+DC, bit [12]
+Default Cacheability.
+DC
+0b0
+0b1
+Meaning
+This control has no effect on the EL1&0 translation regime.
+In any Security state:
+• When EL1 is using AArch64, the PE behaves as if the value of the SCTLR_EL1.M field is 0 for all
+purposes other than returning the value of a direct read of SCTLR_EL1.
+
+[PDF page 8948] (printed page D24-8949)
+Force broadcast. Causes the following Non-shareable invalidate instructions to be broadcast within the Inner
+Shareable domain when executed from EL1:
+• In AArch32 state: BPIALL, TLBIALL, TLBIMVA, TLBIASID, DTLBIALL, DTLBIMVA, DTLBIASID,
+ITLBIALL, ITLBIMVA, ITLBIASID, TLBIMVAA, ICIALLU, TLBIMVAL, and TLBIMVAAL.
+• In AArch64 state:
+• All TLBI instructions that are executable at EL1 and do not specify IS or OS.
+• All TLBIP instructions that are executable at EL1 and do not specify IS or OS.
+• IC IALLU.
+For more information, see ‘A64 System instructions for TLB maintenance’.
+FB
+0b0
+0b1
+Meaning
+The specified instructions are not affected by this control.
+When one of the specified Non-shareable instructions is executed at EL1, the operation is broadcast within
+the Inner Shareable shareability domain.
+When HCR_EL2.TGE is 1, the PE ignores the value of this field for all purposes other than a direct read of this field.
+The reset behavior of this field is:
+• On a Warm reset, this field resets to an architecturally UNKNOWN value.

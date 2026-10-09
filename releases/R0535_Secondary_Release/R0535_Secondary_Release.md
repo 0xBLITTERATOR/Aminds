@@ -1,0 +1,92 @@
+# R0535 — Secondary Release: cores 1–3 released, per-core stacks and vectors, FP/SIMD on every core
+
+**Model in force for this step: Opus (Opus 5.5)** — a recorded rule-14 deviation from the Gate Model
+Policy's Sonnet default (`docs/guides/CONCURRENT_RELEASE_PROTOCOL.md`, rules 11, 13, 14; rule 13 keeps
+Gate 0 on Sonnet): R0533's Gate 0 classified R0535 as genuinely new architecture and new CPU state, and
+this Gate 0 is the research that confirms it (`docs/gate0_research.md` §8.2). **OPENED 2026-10-09 at
+Gate 0**, third release of *SMP Substrate* (`SMP_SUBSTRATE_MILESTONE_STATE.md`; R0533's sequence,
+`releases/R0533_SMP_Substrate_Gate0/docs/gate0_research.md` §4.1). Research only: no `src/`,
+`include/`, `tests/`, `tools/` change; no ADR text; `reference/` untouched; nothing committed; nothing
+run on the board. Evidence: `docs/gate0_research.md` (cited §n), `docs/sources/`.
+
+The firmware stub is cited at **`raspberrypi/tools` `fc0e73c1`** (ADR-0073 Addendum A2, `05d0aaff`,
+landed during this Gate 0), hypothesis-grade until a released core is observed.
+
+## Release definition (Manifest §28.3)
+
+- **Objective:** release cores 1–3 from the firmware's spin table into project code; give each its own
+  stack, EL2 and EL1 exception vectors with fault policy (a) (R0533 Q6), its own EL2 configuration,
+  the coherency join on core 0's translation tables, and FP/SIMD enabled (R0533 Q3, the flag kept);
+  leave each in an idle `wfe` loop doing no machine work; report every core's state through per-core
+  records that core 0 prints.
+- **Expected outcome:** ADR-0074 ratified; an implementation behind an OFF-default option (if Q1 is
+  answered (A)); a board sitting that confirms the park-and-release protocol on silicon (ADR-0073's
+  register row) and observes cores 1–3's state for the first time, plus a recorded fault test.
+- **Affected subsystems:** the board layer only: new `src/hal/rpi4/smp_rpi4.c/.h` and `smp_entry.S`
+  (no `aminds/` header), `boot.S` (core 0's FP enable inside the option), `mmu.h` (the shared MAIR/TCR
+  constants), `main.c` (one call, the status-line field, R-PLAIN-WERROR's guard), the board
+  `CMakeLists.txt`, `tools/check_rpi4_boot_image.sh`'s FP-scan comment. Nothing the machine computes.
+- **Excluded:** any machine work on a secondary; the GIC and any interrupt unmasking (R0539, after a
+  go); the barrier and its measurement (R0536); the line profile (R0537); the prefetch fields (Q7,
+  "misurare prima"); lifting `-mgeneral-regs-only` (*SIMD Paths*); any change to `reference/`.
+- **Machine configuration baseline:** unchanged (Amiga 500 OCS PAL).
+- **Validation expectations:** §7 of the record — a structural check (12 rules) with mutants, host unit
+  tests of the release/poll/report logic through seams, the OFF identity of the shipped images, the
+  existing boot-image check, `verify`, `check_reference_frozen.sh`, the Oracle unchanged; the board
+  sitting of §7.3 with the pass rule of §7.4.
+
+## Gates
+
+| Gate | state | model | evidence |
+|---|---|---|---|
+| **0** — research | **DONE 2026-10-09** (awaiting Francesco's answers Q1–Q6) | Opus (deviation, recorded above) | `docs/gate0_research.md`; `docs/sources/` (`verify_quotes.sh`: 98 checks, ALL QUOTATIONS PRESENT; `verify_stub_fc0e73c_r0535.sh`: R0535 STUB FRAGMENTS VERIFIED on a copy fetched at `fc0e73c1`) |
+| 1 — specification + ADR-0074 draft | next, after the answers | Sonnet (rule 13) | — |
+| 2 — architecture review (blind) | — | **Opus** (rule 13) | — |
+| 3 — implementation | — | **Opus** (rule 13) | — |
+| 4 — validation (Francesco's sitting) | — | **Opus** (rule 13); Fable for one finding only | — |
+| 5 — freeze | — | Sonnet | — |
+
+## Result of Gate 0 (one line each; grades in the record)
+
+1. **Release** (§3): per core, sequentially: pre-check the word is 0, store the entry address at
+   `0xD8 + 8·n`, `dc cvac`, `dsb sy`, `sev`, wait ≤ 10 ms for a store-release arrival flag. The clean is
+   required because the waiter reads with its MMU off (Device-nGnRnE) and core 0 writes Write-Back
+   (DDI 0487 B2.11, D8.2.12.1, D7.5.9.5, B2.6.9, D1.7.1.5 [read]); the waiter's side is [hypothesis: S3,
+   `fc0e73c1`], checked by the sitting; a wrong hypothesis is a reported non-arrival with a step marker,
+   never a hang of core 0.
+2. **Secondary entry** (§4): assembly until the MMU join (Device accesses, B2.8.2 [read]); `VBAR_EL2`
+   first; record the EL2 state; SMPEN written only if clear (OR, never `0x40`); `HCR_EL2` written whole
+   (`RW`); EVNTEN cleared; `MDCR_EL2` per core; `CPTR_EL2.TFP` cleared; drop to EL1 like core 0;
+   `VBAR_EL1`; FPEN `0b11` with an `mrs fpcr` proof; join core 0's tables (no rebuild, no set/way, local
+   TLBI/IC); 16 KiB `.bss` stacks; early/late record lines with one writer each; idle `wfe` loop with a
+   wake counter.
+3. **Core 0's side** (§5): secondaries never print, never touch PMU globals, never clear `.bss`; release
+   only after `mmu_enable`, which must never run again (DDI 0487 D7.5.9.16.1 [read]); idle secondaries'
+   L2 footprint a few KiB [inferred]; the status-line WARNING fires R-PLAIN-WERROR.
+4. **Probe fragment** (§6): keep OFF, unchanged (the instrument for a firmware change) — Q5.
+5. **Verification** (§7): host structural check, unit tests, 16 mutants; a three-boot sitting (K-OFF,
+   K-SMP, K-SMP-FAULT); P1 = every secondary arrives at EL2 and joins (confirms the stub on silicon);
+   the cost of idle cores is recorded with the `pmu:` field and a wake counter, bounded across images,
+   measured in-image by R0536.
+6. **ADR-0074** (§8.1), amending/annotating ADR-0008 (+ R-0008-D25's missing D2.5 note), ADR-0057 D2.5
+   and D6.0; **model**: Gate 1 Sonnet, Gates 2–4 Opus, Gate 5 Sonnet (§8.2).
+
+## Questions for Francesco (verbatim in `docs/gate0_research.md` §9)
+
+Q1 ship behind an OFF option until the go/no-go (rec. (A)) · Q2 vectors on core 0 too (rec. yes, in ON
+images) · Q3 what ON images print (rec. `[SMP]` boot lines + a short status field + Q6's WARNING) · Q4 a
+deliberate fault test in the sitting (rec. yes) · Q5 the probe fragment (rec. keep OFF) · Q6 SMPEN set by
+OR only if clear (rec. yes).
+
+## Hands (Francesco alone)
+
+The §7.3 sitting after Gates 1–3 (three boots, about 15 minutes); before it, confirm the card's firmware
+is unchanged.
+
+## Register (record §10)
+
+R-SMP-DDI0487 answered for R0535's rules (open for R0536's ordering); R-SMP-STUB and ADR-0073's
+"Park-and-release protocol confirmed on silicon" close at Gate 4 if P1 holds; R-PROBE-TRAP (writes) and
+R-PROBE-TCPAC (cores 1–3) close at Gate 4; R-PROBE-ABORT closed as a design input; R-PROBE-FRAGMENT
+decided at Gate 2; R-0008-D25 and R-PLAIN-WERROR handled by this release; proposed new rows
+R-SMP-ASYNC and R-SMP-STACKSIZE.

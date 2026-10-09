@@ -1,0 +1,85 @@
+# Arm Architecture Reference Manual for A-profile, DDI 0487 Issue M.d (S5), file DDI0487M_d_a-profile_architecture_reference_manual.pdf, sha256 80d589a4645feba6bdb9d77edfaf04d4394d5d5444a4c41f97cf4fdd20eee3d5 (title page: Issue M.d, document quality EAC), held OUTSIDE the repository (never committed). Extracted 2026-10-09 (R0535 Gate 0) with pdfminer (python3 -I). SHORT verbatim excerpt only; the printed page number is the PDF page index + 1.
+# D1.7.1.1 The Event Register; D1.7.1.2 WFE (permitted behaviours, spurious wakeups); D1.7.1.4 WFE wakeup events (first bullet); D1.7.1.5 The Send Event instructions (ordering, DSB before SEV).
+
+[PDF page 7265] (printed page D1-7266)
+D1.7.1.1
+The Event Register
+The Event Register is a single bit register for each PE.
+The event register is a conceptual register and cannot be explicitly accessed.
+If the Event Register is 1, then an event has occurred since the register was last cleared and the event might require some
+action by the PE.
+RTJTFC
+IWBMQQ
+RPVKKP
+ITZVVM
+IPDJMB
+RRJYVC
+When the PE executes a WFE or WFET instruction, all of the following apply:
+•
+•
+If the Event Register is 0, then the PE can enter the low-power state.
+If the Event Register is 1, then all of the following apply:
+— The PE does not suspend operation.
+— The Event Register is cleared to 0.
+— The WFE or WFET instruction completes immediately.
+The reset value of the Event Register is UNKNOWN.
+The Event Register for a PE is set by any of the following:
+•
+•
+•
+•
+•
+•
+A Send Event instruction, SEV, executed by any PE in the system.
+A Send Event Local instruction, SEVL, executed by the PE.
+An exception return.
+The clearing of the global monitor for the PE.
+An event from a Generic Timer event stream, see Event streams.
+An event sent by some IMPLEMENTATION DEFINED mechanism.
+The Event Register is cleared only by a Wait for Event (WFE) instruction or a Wait for Event with Timeout (WFET)
+instruction.
+Software cannot read or write the value of the Event Register directly.
+
+[PDF page 7266] (printed page D1-7267)
+The architecture permits all of the following:
+•
+•
+The PE is permitted to leave the low-power state for any reason.
+The PE is permitted to treat WFE as a NOP, but this is not recommended for lowest power operation.
+
+[PDF page 7266] (printed page D1-7267)
+Software using the Wait for Event mechanism must tolerate spurious wakeup events, including multiple wakeup events.
+
+[PDF page 7266] (printed page D1-7267)
+All of the following are WFE wakeup events:
+•
+•
+•
+The execution of an SEV instruction on any PE in a multiprocessor system.
+
+[PDF page 7267] (printed page D1-7268)
+D1.7.1.5
+The Send Event instructions
+RDQRMZ
+The Send Event instructions are:
+•
+•
+SEV, Send Event: Causes an event to be signaled to all PEs in a multiprocessor system.
+SEVL, Send Event Local: Causes an event to be signaled locally without requiring the event to be signaled to other
+PEs in a multiprocessor system.
+An SEVL instruction might signal an event to other PEs by an IMPLEMENTATION DEFINED mechanism, but it is not required
+to do so.
+The mechanism that signals an event to other PEs is IMPLEMENTATION DEFINED.
+Standard software should not rely on low latency wakeup of another PE following execution of an SEV instruction. The
+latency before another PE wakes might be significantly greater and more variable than the latency resulting from a write that
+clears the global monitor of that PE. The preferred approach for performance is use of the SEVL and LDXR instructions, as
+described in the following:
+•
+•
+The Event Register.
+Use of WFE and SEVL with locks
+When an event is signaled by an SEV instruction, the ordering of the event with respect to the completion of memory
+accesses by instructions before the SEV instruction is not guaranteed.
+Arm recommends that software includes a DSB instruction before any SEV instruction. The DSB instruction ensures that no
+instructions, including any SEV instructions, that appear in program order after the DSB instruction, can execute until the
+DSB instruction has completed. See Data Synchronization Barrier.

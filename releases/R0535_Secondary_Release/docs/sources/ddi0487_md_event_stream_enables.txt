@@ -1,0 +1,28 @@
+# Arm Architecture Reference Manual for A-profile, DDI 0487 Issue M.d (S5), file DDI0487M_d_a-profile_architecture_reference_manual.pdf, sha256 80d589a4645feba6bdb9d77edfaf04d4394d5d5444a4c41f97cf4fdd20eee3d5 (title page: Issue M.d, document quality EAC), held OUTSIDE the repository (never committed). Extracted 2026-10-09 (R0535 Gate 0) with pdfminer (python3 -I). SHORT verbatim excerpt only; the printed page number is the PDF page index + 1.
+# D24.10 CNTKCTL_EL1.EVNTEN bit [2] and CNTHCTL_EL2.EVNTEN bit [2]: meaning and reset.
+
+[PDF page 11286] (printed page D24-11287)
+EVNTEN, bit [2]
+When FEAT_VHE is not implemented, or the Effective value of HCR_EL2.{E2H, TGE} is not {1, 1}, enables the
+generation of an event stream from CNTVCT_EL0 as seen from EL1.
+EVNTEN
+Meaning
+0b0
+0b1
+Disables the event stream.
+Enables the event stream.
+When the Effective value of HCR_EL2.{E2H, TGE} is {1, 1}, this control does not enable the event stream.
+The reset behavior of this field is:
+• On a Warm reset, this field resets to an architecturally UNKNOWN value.
+
+[PDF page 11217] (printed page D24-11218)
+EVNTEN, bit [2]
+Enables the generation of an event stream from CNTPCT_EL0 as seen from EL2.
+EVNTEN
+Meaning
+0b0
+0b1
+Disables the event stream.
+Enables the event stream.
+The reset behavior of this field is:
+• On a Warm reset, this field resets to an architecturally UNKNOWN value.
