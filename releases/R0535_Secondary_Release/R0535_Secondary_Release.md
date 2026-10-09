@@ -121,3 +121,9 @@ Written: `docs/adr_0074.md` (**ADR-0074 "Secondary-core release and the per-core
 **Open for Francesco** (ADR-0074, "Questions"): A-Q1 the guard script's allow-list (recommended yes); A-Q2 the ratification itself, after Gate 2. Nothing else is asked: Q1-Q6 of Gate 0 are answered above and not re-asked. **Gate 3 does not start before the ratification.**
 
 **Hands (Francesco alone), unchanged in kind:** the three-boot sitting of SPEC section 6 after Gates 1-3, about 15 minutes; before it, confirm the card's firmware is unchanged (`start4.elf` 2026-06-18, no `armstub*.bin`).
+
+## Francesco's answer to ADR-0074's A-Q1 (2026-10-09)
+
+His words: *"A-Q1: sì, aggiungi smp_entry.S alla whitelist"*.
+
+`src/hal/rpi4/smp_entry.S` is added to `tests/check_pmu_confinement.sh`'s `ALLOWED` list. That file names `MDCR_EL2` because each released core mirrors core 0's `MDCR_EL2` clear (ADR-0057 D2.5). The change is applied at Gate 3, when the file exists. This answer covers A-Q1 only. It was given while blind Gate 2 attempt 1 was running, and ADR-0074 as a whole is still PROPOSED (A-Q2).
