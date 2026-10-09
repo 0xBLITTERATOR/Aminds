@@ -1,0 +1,178 @@
+# R0534 Substrate Probe - the board sitting, capture 01 (probe image, core 0 at EL2, read-only)
+# Image: r0534-probe  (build-r0534-probe-rpi4/kernel8.img, 615,372 bytes, sha256 e08a98500468d5b3ff29bbcf2bce59b610f566c4fa605508511f3dfd77f09314)
+# Source commit: 5fc74ce9 (implementation; specification revision 2, 51b94769).  Image config: layout=default kickstart=no music=on stages=off substrate-probe=on disk=Wb13_1.adf
+# Performed by Francesco on the physical Raspberry Pi 4 Model B Rev 1.5, 2026-10-09 (sitting 00000000000 of NEXT_BENCH_SITTING.md), cold start, picocom at 115200 8N1.
+# Card state (as reported to R0533): no armstub*.bin; start4.elf dated 2026-06-18; the repository's config.txt.
+# Provenance of this file: Francesco's saved capture logs/r0534_P1.log (sha256 19711e27beca3e23d23e435119c023e7d97e061e460c27acf19ae8cdced8bde7, 168 lines) with
+# carriage returns and NUL bytes removed (two NULs at the start of the stream, before the first banner); nothing else changed.
+# check_log_grammar.sh passed on the original before this file was committed: 42 probe lines in the grammar, 15 dig lines, no mem line, no dump-shaped line, complete.
+# It holds no stub or firmware byte beyond the approved words 0xD8-0xFF and fifteen FNV-1a 64 digests (spec I7).
+# ---- capture follows ----
+picocom v3.1
+
+port is        : /dev/ttyUSB0
+flowcontrol    : none
+baudrate is    : 115200
+parity is      : none
+databits are   : 8
+stopbits are   : 1
+escape is      : C-a
+local echo is  : no
+noinit is      : no
+noreset is     : no
+hangup is      : no
+nolock is      : no
+send_cmd is    : sz -vv
+receive_cmd is : rz -vv -E
+imap is        : 
+omap is        : 
+emap is        : crcrlf,delbs,
+logfile is     : none
+initstring     : none
+exit_after is  : not set
+exit is        : no
+
+Type [C-a] [C-h] to see available commands
+Terminal ready
+
+
+=== Aminds IMAGE: r0534-probe [layout=default kickstart=no music=on stages=off substrate-probe=on disk=Wb13_1.adf] ===
+[SUBSTRATE] R0534 probe: core 0, entry EL=2, read-only
+[SUBSTRATE] step id
+[SUBSTRATE] id: midr=0x00000000410FD083 mpidr=0x0000000080000000 cntfrq=54000000
+[SUBSTRATE] step el2
+[SUBSTRATE] el2: sctlr=0x0000000030C50830 hcr=0x0000000000000000 actlr=0x0000000000000000
+[SUBSTRATE] step cache
+[SUBSTRATE] cache: clidr=0x000000000A200023 l1d=0x701FE00A l1i=0x201FE012 l2=0x707FE07A kib=32/48/1024
+[SUBSTRATE] step mem
+[SUBSTRATE] spin: d8=0x0000000000000000 e0=0x0000000000000000 e8=0x0000000000000000 f0=0x0000000000000000
+[SUBSTRATE] fw: f8=0x2EFF1E00 fc=0x00080000
+[SUBSTRATE] dig 000 +32: 0x6D86230ADB3CA8AB
+[SUBSTRATE] dig 020 +32: 0x5BD9DC30B79EC3A4
+[SUBSTRATE] dig 040 +32: 0x0334CA64DB785401
+[SUBSTRATE] dig 060 +32: 0x1E43ACBF97FB59FC
+[SUBSTRATE] dig 080 +32: 0x1DA4979A84AFFDAB
+[SUBSTRATE] dig 0A0 +32: 0x43DABD5A0A6011AC
+[SUBSTRATE] dig 0C0 +24: 0x81D23FD7003C2305
+[SUBSTRATE] dig 100 +32: 0xDA91901EC6B465D6
+[SUBSTRATE] dig 120 +32: 0xFCD66B199CE2522E
+[SUBSTRATE] dig 140 +32: 0x710BDEE1485BE987
+[SUBSTRATE] dig 160 +32: 0x0C8210784D8AF5A5
+[SUBSTRATE] dig 180 +32: 0x0C8210784D8AF5A5
+[SUBSTRATE] dig 1A0 +32: 0x0C8210784D8AF5A5
+[SUBSTRATE] dig 1C0 +32: 0x0C8210784D8AF5A5
+[SUBSTRATE] dig 1E0 +32: 0x0C8210784D8AF5A5
+[SUBSTRATE] reading GICD at 0xFF841000 - the output stops here if the window did not answer
+[SUBSTRATE] gicd: ctlr=0x00000001 typer=0x0000FC67 iidr=0x0200143B
+[SUBSTRATE] reading GICC at 0xFF842000 - the output stops here if the window did not answer
+[SUBSTRATE] gicc: ctlr=0x00000061 pmr=0x000000F0 iidr=0x0202143B
+[SUBSTRATE] reading CPTR_EL2 - the output stops here if the read trapped to EL3 (R-PROBE-TCPAC)
+[SUBSTRATE] cptr_el2=0x000033FF
+[SUBSTRATE] reading CPACR_EL1 - the output stops here if the read trapped to EL3 (R-PROBE-TCPAC)
+[SUBSTRATE] cpacr_el1=0x00000000
+[SUBSTRATE] reading CBAR_EL1 - the output stops here if the read trapped (R-PROBE-TRAP)
+[SUBSTRATE] cbar_el1=0x00000000FF840000
+[SUBSTRATE] reading CPUECTLR_EL1 - the output stops here if the read trapped (R-PROBE-TRAP)
+[SUBSTRATE] cpuectlr=0x0000000000000040
+[SUBSTRATE] reading CPUACTLR_EL1 - the output stops here if the read trapped (R-PROBE-TRAP)
+[SUBSTRATE] cpuactlr=0x0000000000000000
+[SUBSTRATE] reading L2CTLR_EL1 - the output stops here if the read trapped (R-PROBE-TRAP)
+[SUBSTRATE] l2ctlr=0x03002422
+[SUBSTRATE] done
+
+=== Aminds IMAGE: r0534-probe [layout=default kickstart=no music=on stages=off substrate-probe=on disk=Wb13_1.adf] ===
+=== Aminds R0374 - Target Configuration ===
+[BOOT] 1-2 entry reached, .bss cleared; firmware entry EL=2, running at EL1
+[BOOT] 3 building translation tables, enabling MMU + D-cache + I-cache
+[BOOT] 4 MMU and caches ENABLED - this line came through the new mapping
+[BOOT] 5 C environment live, machine model linked
+[BOOT] 6 am_machine_init -> AM_OK
+[BOOT] 7 am_memory_load_rom -> AM_OK
+[BOOT] 8 am_machine_reset -> AM_OK
+
+*** R0374 PASS: the reset ran through the bus, the overlay
+    and the ROM window, on the target, with MMU and caches on.
+[R0454] firmware DMA channel mask (tag 0x00060001) = 0x000037F5
+[R0497] short path: framebuffer and audio up, wait hooks installed (ring cap=4096); bring-up stages built out - the stage follows
+
+=== Aminds R-PO - Platform Output cost (RTF-3) ===
+[R0454 R-PO] audio delivery: DMA (mask=0x000037F5 ch=7 DMA-Lite DEBUG.LITE=1) self-test pacing=PASS refetch=not-run fallback=none quiesce_timeouts=0
+[R-PO] fb base=0x000000003E97A000 pitch=2560 640x512
+        [health before n0 (cold)] temp_mC=25758 throttled=0x00000000
+        [run] steps=26885971 cck=126309155 wall_ms=33300
+        [health after n0] temp_mC=33551 throttled=0x00000000
+        [run] steps=26885971 cck=126309155 wall_ms=33291
+        [health after +hook] temp_mC=36960 throttled=0x00000000
+        [run] steps=26885971 cck=126309155 wall_ms=33293
+        [run] steps=26885971 cck=126309155 wall_ms=34603
+        [run] steps=26885971 cck=126309155 wall_ms=33294
+        [run] steps=26885971 cck=126309155 wall_ms=35092
+        [run] steps=26885971 cck=126309155 wall_ms=33288
+        [run] steps=26885971 cck=126309155 wall_ms=34857
+        [run] steps=26885971 cck=126309155 wall_ms=35339
+        [run] steps=26885971 cck=126309155 wall_ms=33285
+[R-PO] EFFICIENT (inline) fill: +fbeff=109  +fbeff+audio=107 (vs none 114)
+        [run] steps=26885971 cck=126309155 wall_ms=34555
+        [run] steps=26885971 cck=126309155 wall_ms=35053
+        [run] steps=26885971 cck=126309155 wall_ms=33287
+[R-PO] R0442 colour LUT: +lut=109  +lut+audio=108 (vs none 114, vs +fbeff 109)
+        VALIDITY (D4): none flat within +/-1 AND throttled=0x0 throughout (else void).
+        SHIP (D3): +lut >= +fbeff (not a regression) AND bands coherent.
+        RTF-3 (D5): +lut+audio >=125 CLOSES; 124-125 Francesco's margin; <124 opens dirty-line skipping.
+        [health after n3 (end)] temp_mC=48650 throttled=0x00000000
+[R-PO] thermal control - none x4 (run order): 114 114 114 114
+        if these DECAY, the drops are heat, not the sink;
+        if FLAT (~125), the sink costs below are real.
+[R-PO] config vs its PRECEDING none (thermal-matched):
+        +hook(no copy)=114 (vs none 114)   +fb=109 (vs none 114)   +fb+audio=108 (vs none 114)
+        RTF-3 reads +fb+audio vs its none: the DELTA is the
+        Platform Output cost; the ABSOLUTE closes(>=125)/suspends.
+
+=== Aminds R-PO +pacing - Real-Time Governor capacity (ADR-0052 D5) ===
+[R0454 R-PO+pacing] audio delivery: DMA (mask=0x000037F5 ch=7 DMA-Lite DEBUG.LITE=1) self-test pacing=PASS refetch=not-run fallback=none quiesce_timeouts=0
+[R-PO+pacing] fb 640x512 virt_h=1024 double_buffered=1
+        [run] steps=26885971 cck=126309155 wall_ms=35016
+        [pacing run] steps=26885971 cck=126309155 wall_ms=36207
+        [pacing run] steps=26885971 cck=126309155 wall_ms=36319
+[R-PO+pacing] busy+output=108  +pacing(capacity)=104  paced(throttle ON)=104  fifo_empty_drains=0 max_drain_gap_us=112
+        governor overhead = (busy+output) - capacity = 0.04x
+        elastic (PACED run only, R0447): drops=0 dups=0 ring_dropped=0 produced=1973580 drained=1973495 ring_fill_after_prints=123 underruns=0 rs_step=64405/65536
+        R0447 READ: ring_dropped ~0 and final_fill near 2048 = the PWM rate matches the tap;
+        drops/dups small and steady = the elastic residual (+0.038 % -> ~21 dups/s expected).
+        flip readback: resp=0x80000000 yoff=0
+        PRE-DECLARED (A1.3, Francesco 2026-09-11): capacity >=115
+        (1.15x) BINDING; overhead reported, not binding.
+        -> SHIP + RTF-3 CLOSES if capacity >=115; below -> ships the
+        clear only (A1.7-2), optimize the governor next release.
+        paced(throttle ON) ~100 (1.00x) proves pacing holds real time (D4c).
+[R0454 R-PO+pacing] D8 [prime, run end]: path=dma dma_hold_episodes=0 dma_late_links=392 min_fresh_segments=0 max_producer_gap_us=112
+        fifo_empty_seen=0 fifo_full_seen=0 ring_short=2416625 rs_step_min=64286 rs_step_max=64815 rs_step_min5=64286 rs_step_max5=64815
+        rs_step_end=64405 rs_step_mean5=64445 lead_min5_us=-705769 lead_at_step_min5_us=-125576 lead_end_us=-705769 q_dl_min5=7180 q_dl_max5=39665 q_dl_dmax5=89 q_dl_fields=1483 window_drops=0 dma_errors=0 dma_stalls=0 dma_fallbacks=0
+        final_fill=601 (whole queue at run end; target 2304) PWM_STA(end)=0x00000600 [bit2 WERR1 bit3 RERR1 bit4 GAPO1 bit5 GAPO2 bit8 BERR]
+[R0454 R-PO+pacing] audio delivery: DMA (mask=0x000037F5 ch=7 DMA-Lite DEBUG.LITE=1) self-test pacing=PASS refetch=PASS fallback=none quiesce_timeouts=0
+
+=== Aminds R0422 - keyboard UART ingest, on this board ===
+Wire the RP2040's UART TX to GPIO15 (RXD0), 115200 8N1,
+grounds common. Every decoded packet prints below.
+Counters print every 5,000,000 polls whatever happens, so
+silence is distinguishable from a hung loop. They are RUNNING
+TOTALS since boot, not per-interval: what matters is whether a
+figure MOVES while you type, never the figure itself.
+
+  [totals since boot] events=0  bad_sync=0  bad_frame=0  bad_version=0  seq_gaps=0  present=false
+  [totals since boot] events=0  bad_sync=0  bad_frame=0  bad_version=0  seq_gaps=0  present=false
+  [totals since boot] events=0  bad_sync=0  bad_frame=0  bad_version=0  seq_gaps=0  present=false
+  [totals since boot] events=0  bad_sync=0  bad_frame=0  bad_version=0  seq_gaps=0  present=false
+  [totals since boot] events=0  bad_sync=0  bad_frame=0  bad_version=0  seq_gaps=0  present=false
+  [totals since boot] events=0  bad_sync=0  bad_frame=0  bad_version=0  seq_gaps=0  present=false
+  [totals since boot] events=0  bad_sync=0  bad_frame=0  bad_version=0  seq_gaps=0  present=false
+  [totals since boot] events=0  bad_sync=0  bad_frame=0  bad_version=0  seq_gaps=0  present=false
+  [totals since boot] events=0  bad_sync=0  bad_frame=0  bad_version=0  seq_gaps=0  present=false
+  [totals since boot] events=0  bad_sync=0  bad_frame=0  bad_version=0  seq_gaps=0  present=false
+  [totals since boot] events=0  bad_sync=0  bad_frame=0  bad_version=0  seq_gaps=0  present=false
+  [totals since boot] events=0  bad_sync=0  bad_frame=0  bad_version=0  seq_gaps=0  present=false
+  [totals since boot] events=0  bad_sync=0  bad_frame=0  bad_version=0  seq_gaps=0  present=false
+  [totals since boot] events=0  bad_sync=0  bad_frame=0  bad_v
+Terminating...
+Skipping tty reset...
+Thanks for using picocom
