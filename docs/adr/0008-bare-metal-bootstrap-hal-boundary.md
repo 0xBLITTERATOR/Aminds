@@ -131,3 +131,22 @@ Release's own Architecture Review (Gate 2) should explicitly reference
 this ADR and design the deferred abstract HAL interface + host-side mock
 at that point, per Manifest Sec 14.4 — rather than silently accumulating
 more directly-called concrete HAL functions the way R0123 itself does.
+
+> **Diagnostic EL2 fragments under OFF-default build options are permitted
+> (R0534, SMP Substrate; Francesco, 2026-10-08; frozen 2026-10-09).** R0534
+> added the first C that runs at EL2 on the Pi 4: a read-only probe
+> (`src/hal/rpi4/substrate_probe.c`) called from a conditional fragment of
+> `boot.S` that sets its own stack pointer and clears `.bss` before the first
+> EL2 write. This ADR's boundary admits it on three conditions, each checked by
+> the release: it lives in `src/hal/rpi4/` and includes no machine header; it
+> exists only when `AMINDS_SUBSTRATE_PROBE` is ON, the option is OFF by default
+> and OFF the shipped images are byte-identical to the previous release's (by
+> hash for the plain and the Kickstart bench configuration, by the preprocessed
+> `boot.S` and the generated build files for the others); and it writes no
+> system state beyond one cache selector (`CSSELR_EL1`, restored) and no memory
+> beyond its own stack, the driver's ring variables and the `.bss` that
+> `boot.S` clears again. The fragment is a diagnostic path, **not the project's
+> EL2 path and not a precedent for shipped EL2 code**: the real EL2 path for
+> every core is R0535's ADR, whose Gate 2 decides whether the fragment is
+> deleted or stays OFF (register row R-PROBE-FRAGMENT). It ran on the board on
+> 2026-10-09 and completed (`releases/R0534_Substrate_Probe/docs/gate4_board_sitting.md`).

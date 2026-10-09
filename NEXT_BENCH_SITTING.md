@@ -1,8 +1,10 @@
 # Cosa serve da Francesco — 2026-10-08
 
-Una seduta breve quando vuoi: la 00000000000 qui sotto (R0534, la sonda dei core, circa 5 minuti). Le altre sono storia, più la seduta facoltativa R-DN6.
+Nessuna seduta in attesa. Le sedute qui sotto sono storia, più la seduta facoltativa R-DN6.
 
 ## 00000000000. R0534: la sonda della scheda (quando vuoi, circa 5 minuti) — 2026-10-09
+
+**FATTA il 2026-10-09:** la sonda è andata a buon fine, cattura completa e nessun blocco, e dopo la sonda l'avvio è arrivato a `R0374 PASS`. Il confronto con lo stub pubblicato dà NO MATCH (10 finestre su 15 uguali), ma i registri sono tutti quelli dello stub: l'ipotesi è «mista». GIC-400 r0p1, cache L2 da 1 MiB. Il resoconto è in `releases/R0534_Substrate_Probe/docs/gate4_board_sitting.md`; R0534 è congelata.
 
 Un kernel speciale che **legge e stampa e non cambia niente**. All'accensione, prima di tutto il resto, stampa i valori che la ricerca non poteva confermare:
 - come il firmware ha preparato i core;

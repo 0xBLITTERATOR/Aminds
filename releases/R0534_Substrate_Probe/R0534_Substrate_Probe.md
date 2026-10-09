@@ -3,7 +3,7 @@
 **Model in force: Sonnet** (Gate Model Policy default; R0533 recommended it; confirmed in
 `docs/gate0_research.md` section 8, with two disclosed firsts: C executing at EL2, and a second,
 conditional path in `boot.S` that sets its own SP and clears `.bss`, both in an OFF-by-default
-diagnostic build). **Gates 0 and 1 DONE 2026-10-08, revision 2 written 2026-10-08 after the
+diagnostic build). **FROZEN 2026-10-09 (Gates 0-5 complete; see the Gates table and "Result" below).** Gates 0 and 1 DONE 2026-10-08, revision 2 written 2026-10-08 after the
 blind Gate 2 attempt 1** (`docs/gate2_blind_review_1.md`: PASS WITH CONDITIONS; BL-1 to BL-3, C1-C9).
 Documents only: no `src/`, `tests/`, `tools/`, ADR, Manifest or Roadmap edit; `reference/`
 untouched; nothing run on the board. Revision 1 of the three documents is committed (`a6776405`,
@@ -105,9 +105,9 @@ STUB PIN AND FRAGMENTS VERIFIED). **No `src/` code is written before Francesco a
 | **0** - research | **DONE 2026-10-08; revision 2 2026-10-08** | Sonnet | `docs/gate0_research.md`, `docs/sources/` |
 | **1** - specification | **DONE 2026-10-08; revision 2 2026-10-08** (draft for Gate 3) | Sonnet | `specs/substrate_probe.md` |
 | 2 - architecture review | blind attempt 1 **PASS WITH CONDITIONS** (Sonnet 5.5; BL-1 to BL-3, C1-C9); revision 2 applies every finding; BL-3 closes with Francesco's answer to Q2; a blind attempt 2 on revision 2 may be ordered | Sonnet | `docs/gate2_blind_review_1.md` |
-| 3 - implementation | not started; **not before Q2 is answered** | Sonnet | - |
-| 4 - validation | not started; the Italian run sheet is written here | Sonnet | - |
-| 5 - freeze | not started; records "no new ADR" (and Q2's answer, and the ADR-0008 annotation if asked) in `SMP_SUBSTRATE_MILESTONE_STATE.md` (C9) | Sonnet | - |
+| 3 - implementation | **DONE 2026-10-09** (`5fc74ce9`, notes `1b6a2b01`): OFF builds byte-identical, structural check 19/0, unit tests 273/0, 24/24 mutants killed, `verify` 31,232/0, boot check 40/0 on the probe image | Sonnet | `docs/gate3_implementation_notes.md` |
+| 4 - validation | **DONE 2026-10-09** (`b90b4872`): Francesco's sitting; grammar check PASS; comparison **NO MATCH**; stub hypothesis **MIXED**; S1, S2, S3 met; A1-A9 met | Sonnet | `docs/gate4_board_sitting.md`, `tests/target/01-probe.log` |
+| 5 - freeze | **FROZEN 2026-10-09**; **no new ADR** (Francesco's Q2: yes, with a note to ADR-0008, applied at this freeze); register rows updated in `SMP_SUBSTRATE_MILESTONE_STATE.md` (C9) | Sonnet | this document; `docs/adr/0008-bare-metal-bootstrap-hal-boundary.md` (annotation) |
 
 ## Questions for Francesco
 
@@ -152,3 +152,13 @@ His words: *"R0534: Q1 sì, Q2 sì con nota ad ADR-0008, Q3 se succede, Q4 no pe
 - **Q4, no for now.** No raw low-memory bytes, outside the spin words, are printed or kept.
 
 Gate 2 is accepted on these answers and attempt 1's findings, applied as revision 2 (`51b94769`). **Gate 3 next.**
+
+## Result (Gate 4, 2026-10-09; `docs/gate4_board_sitting.md`)
+
+The probe sitting completed: all 22 values read, no hang, the boot after the probe reached `*** R0374 PASS`. The capture passed `check_log_grammar.sh` and is committed as `tests/target/01-probe.log`.
+
+- **Settled:** R-SMP-GICREV (GIC-400 r0p1), R-SMP-L2 (1 MiB, 16-way; L1D 32 KiB, L1I 48 KiB), the state of R-SMP-PREFETCH (`CPUECTLR_EL1` = `0x40`: SMPEN set, prefetch fields zero), R-SMP-LOADADDR evidence (the firmware's entry word is `0x80000`), R-PROBE-TRAP and R-PROBE-TCPAC for reads on core 0, R-PROBE-ABORT not triggered.
+- **The stub hypothesis is MIXED:** the comparison with the pinned `armstub8.S` is **NO MATCH** (10 of 15 windows equal the `-DGIC -DBCM2711` build, six of them padding; the five that differ are `0x20`-`0xBF`), while `SCTLR_EL2` = `0x30C50830`, `CPUECTLR_EL1` bit 6 with a zero prefetch field and `L2CTLR_EL1` [5], [2:0] = `1`, `010` are all present. R-PROBE-DISASM and R-PROBE-FWREV fire; R0535's Gate 0 treats every stub fact it has not itself observed as unknown. Q3/Q4 were not exercised; the options are put to Francesco in `docs/gate4_board_sitting.md` section 8.
+- **Predictions that missed (graded B):** `GICD_TYPER` = `0x0000FC67` (256 IDs, not 224), `CBAR_EL1` = `0xFF840000` (low peripheral mode), `L2CTLR_EL1` = `0x03002422` (read-only slice bits).
+- **A1:** the last benchmark sitting on a tree whose `src`/`include` equal HEAD's (apart from this release's OFF-gated files) is R0532's A2 sitting, commit `16ffce03`, 2026-10-08.
+- **No new ADR** (C9, A8). ADR-0008 carries a one-paragraph annotation (Q2). Open at this freeze, owned elsewhere: ADR-0073's "Park-and-release protocol confirmed on silicon" (R0535), R-PROBE-FRAGMENT (R0535's Gate 2), R-PROBE-FWREV (R0535's Gate 0), R-PROBE-DISASM (Francesco).

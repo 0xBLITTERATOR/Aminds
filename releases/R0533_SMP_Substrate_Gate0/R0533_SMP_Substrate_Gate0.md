@@ -126,3 +126,5 @@ Francesco's words: *"ddi0487 è disponibile nella directory indicate, non c'è n
 | **R-SMP-L2** | the A72 cluster L2's size on the BCM2711 (not in the admitted text read) | R0534; trigger: `CCSIDR_EL1` read |
 | **R-SMP-LOADADDR** | S7 states a 64-bit default load address of `0x200000`; the board boots an image linked at `0x80000` | Q1; trigger: S7's admission or a firmware change on the card |
 | **R-SMP-PREFETCH** | the stub's `CPUECTLR_EL1` write clears the L2 prefetch distances the reset value sets | Q7; trigger: R0534's reading |
+
+> **Annotation, 2026-10-09 (R0534's freeze; this record is not otherwise edited):** R-SMP-GICREV and R-SMP-L2 are CLOSED, R-SMP-PREFETCH's state and R-SMP-LOADADDR have observations, and R-SMP-STUB's core 0 half is MIXED, by `releases/R0534_Substrate_Probe/docs/gate4_board_sitting.md` section 6; the rows are carried in `SMP_SUBSTRATE_MILESTONE_STATE.md`, "SMP Substrate's own register".
