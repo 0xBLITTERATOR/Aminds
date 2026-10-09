@@ -96,8 +96,11 @@ echo "=== Checking for floating-point/SIMD instructions ==="
 # FAILED on four ordinary `ldr w0, [x7, #72]` instructions. Any release that
 # pushed .text past that address would have hit it; R0463 was first.
 #
-# The guarantee is unchanged - no FP/SIMD instruction may be in an image whose
-# CPACR_EL1 is never configured. Only the column read changes: objdump -d
+# The guarantee is unchanged - no FP/SIMD instruction may be in the image while
+# -mgeneral-regs-only stays; in AMINDS_SMP images cores 1-3 enable FP/SIMD
+# (ADR-0074 D5, R0535: the premise "CPACR_EL1 is never configured" is false
+# there and is restated so) and the image still contains none; core 0's
+# CPACR_EL1 is still never configured. Only the column read changes: objdump -d
 # separates "addr:", the encoding, the mnemonic and the operands with TABs, so
 # fields 3 and 4 are the instruction and nothing else. The offending lines are
 # printed now too, so the next failure is diagnosable instead of a bare verdict.
@@ -105,7 +108,7 @@ FPSIMD=$("${OBJDUMP}" -d "${ELF}" 2>/dev/null \
          | awk -F'\t' 'NF >= 3 { print $3 (NF >= 4 ? "\t" $4 : "") }' \
          | grep -E '^(fmov|fadd|fsub|fmul|fdiv|fcvt)\b|\b(ldr|str)[[:space:]]+[qds][0-9]|\bdup[[:space:]]+v[0-9]')
 if [ -n "${FPSIMD}" ]; then
-    echo "  [FAIL] floating-point/SIMD instruction found in disassembly - CPACR_EL1 is never configured in this Release, so any such instruction would trap on real hardware:"
+    echo "  [FAIL] floating-point/SIMD instruction found in disassembly - no FP/SIMD instruction may be in the image while -mgeneral-regs-only stays (core 0 never configures CPACR_EL1; R0535 cores 1-3 enable FP/SIMD only in AMINDS_SMP images), so any such instruction is a defect:"
     printf '%s\n' "${FPSIMD}" | head -10 | sed 's/^/      /'
     FAIL=1
 else

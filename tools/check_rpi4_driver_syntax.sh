@@ -72,6 +72,25 @@ $CC $FLAGS -DAMINDS_IMAGE_NAME='"syntax-check-only"' \
            -DAM_SP_SKIP_CBAR=1 -DAM_SP_SKIP_GICD=1 -DAM_SP_SKIP_GICC=1 \
            -DAM_SP_SKIP_CPTR=1 -DAM_SP_SKIP_CPACR=1 \
            "$ROOT/src/hal/rpi4/substrate_probe.c"
+# R0535 (ADR-0074; specs/secondary_release.md 2.8): the secondary release lives
+# behind AMINDS_SMP, which is OFF in every shipped image, so nothing else in
+# `verify` compiles main.c's four AMINDS_SMP sites or core 0's side of the
+# release. Three passes: main.c with the option (the plain sites), main.c with
+# the option and AMINDS_KICKSTART (the status-line field lives in the Kickstart
+# stage), and smp_rpi4.c itself. smp_entry.S is assembly and is checked by
+# tests/check_smp_release.sh.
+echo "  freestanding syntax check: src/hal/rpi4/main.c (AMINDS_SMP: the secondary release's call sites)"
+$CC $FLAGS -DAMINDS_IMAGE_NAME='"syntax-check-only"' \
+           -DAMINDS_IMAGE_CONFIG='"syntax-check-only"' \
+           -DAMINDS_SMP=1 \
+           "$ROOT/src/hal/rpi4/main.c"
+echo "  freestanding syntax check: src/hal/rpi4/main.c (AMINDS_KICKSTART + AMINDS_SMP: the status-line field)"
+$CC $FLAGS -DAMINDS_IMAGE_NAME='"syntax-check-only"' \
+           -DAMINDS_IMAGE_CONFIG='"syntax-check-only"' \
+           -DAMINDS_KICKSTART=1 -DAMINDS_SMP=1 \
+           "$ROOT/src/hal/rpi4/main.c"
+echo "  freestanding syntax check: src/hal/rpi4/smp_rpi4.c (AMINDS_SMP)"
+$CC $FLAGS -DAMINDS_SMP=1 "$ROOT/src/hal/rpi4/smp_rpi4.c"
 # R0463: the EMMC2 block device and the SHA-256. Both are in the Pi 4 image
 # since Gate 3 parts 3 and 4, so a freestanding defect would now fail the
 # cross build as well - but this check runs in the HOST `verify`, where no

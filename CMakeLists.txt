@@ -3616,6 +3616,8 @@ add_test(NAME audio_status_window COMMAND test_audio_status_window)
 add_test(NAME pmu_arithmetic COMMAND test_pmu_arithmetic)
 add_test(NAME substrate_probe_check COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_substrate_probe.sh)
 add_test(NAME substrate_probe_unit COMMAND bash ${CMAKE_SOURCE_DIR}/releases/R0534_Substrate_Probe/tests/host/run_unit_tests.sh)
+add_test(NAME smp_release_check COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_smp_release.sh)
+add_test(NAME smp_release_unit COMMAND bash ${CMAKE_SOURCE_DIR}/releases/R0535_Secondary_Release/tests/host/run_unit_tests.sh)
 add_test(NAME display_window COMMAND test_display_window)
 add_test(NAME sd_rpi4 COMMAND test_sd_rpi4)
 add_test(NAME sha256 COMMAND test_sha256)
@@ -4198,6 +4200,10 @@ add_custom_target(verify
     COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_substrate_probe.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0534 substrate probe - host unit test T1-T12 - the probe source itself against faked seams, nine builds..."
     COMMAND bash ${CMAKE_SOURCE_DIR}/releases/R0534_Substrate_Probe/tests/host/run_unit_tests.sh
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0535 secondary release - the structural check R1-R28 and R6b of the release path, the vectors and the guard texts..."
+    COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_smp_release.sh
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0535 secondary release - host unit test T1-T18 - core 0 side against faked seams and fake secondaries..."
+    COMMAND bash ${CMAKE_SOURCE_DIR}/releases/R0535_Secondary_Release/tests/host/run_unit_tests.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0461 display window - the presented rectangle vs the model own gate, ADR-0058 D7..."
     COMMAND $<TARGET_FILE:test_display_window>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0461 window single-spelling check - the four numbers live once, in am_chipset.h..."

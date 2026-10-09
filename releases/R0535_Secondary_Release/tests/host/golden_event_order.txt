@@ -1,0 +1,466 @@
+SYS SCTLR_EL1
+WR stack1.canary 0x53544B43414E4152
+WR stack2.canary 0x53544B43414E4152
+WR stack3.canary 0x53544B43414E4152
+SYS TTBR0_EL1
+WR param.ttbr0 0x0000000000123000
+SYS MAIR_EL1
+WR param.mair 0x00000000000004FF
+SYS TCR_EL1
+WR param.tcr 0x0000000200803519
+CVAC param.ttbr0
+DSB
+FREQ
+CIVAC spin1
+DSB
+RD spin1
+CNT
+ENTRY
+WR spin1 0x0000000000111490
+CVAC spin1
+DSB
+SEV
+CIVAC rec1.l_state
+DSB
+RD rec1.l_state
+CNT
+CIVAC rec1.e_step
+DSB
+RD rec1.e_step
+CIVAC rec1.e_entry_x0
+DSB
+RD rec1.e_entry_x0
+CIVAC rec1.e_curel
+DSB
+RD rec1.e_curel
+CIVAC rec1.e_midr
+DSB
+RD rec1.e_midr
+CIVAC rec1.e_mpidr
+DSB
+RD rec1.e_mpidr
+CIVAC rec1.e_sctlr_el2
+DSB
+RD rec1.e_sctlr_el2
+CIVAC rec1.e_hcr_el2
+DSB
+RD rec1.e_hcr_el2
+CIVAC rec1.e_actlr_el2
+DSB
+RD rec1.e_actlr_el2
+CIVAC rec1.e_cpuactlr
+DSB
+RD rec1.e_cpuactlr
+CIVAC rec1.e_cpuectlr0
+DSB
+RD rec1.e_cpuectlr0
+CIVAC rec1.e_cpuectlr1
+DSB
+RD rec1.e_cpuectlr1
+CIVAC rec1.e_cntfrq
+DSB
+RD rec1.e_cntfrq
+CIVAC rec1.e_daif
+DSB
+RD rec1.e_daif
+CIVAC rec1.e_cptr_el2
+DSB
+RD rec1.e_cptr_el2
+CIVAC rec1.e_cpacr_el1
+DSB
+RD rec1.e_cpacr_el1
+CIVAC rec1.e_cnthctl_el2
+DSB
+RD rec1.e_cnthctl_el2
+CIVAC rec1.e_mdcr_el2
+DSB
+RD rec1.e_mdcr_el2
+CIVAC rec1.e_cntkctl_el1
+DSB
+RD rec1.e_cntkctl_el1
+CIVAC rec1.e_cptr_after
+DSB
+RD rec1.e_cptr_after
+CIVAC rec1.e_cpacr_after
+DSB
+RD rec1.e_cpacr_after
+CIVAC rec1.e_f_valid
+DSB
+RD rec1.e_f_valid
+CIVAC rec1.e_f_vec
+DSB
+RD rec1.e_f_vec
+CIVAC rec1.e_f_esr
+DSB
+RD rec1.e_f_esr
+CIVAC rec1.e_f_elr
+DSB
+RD rec1.e_f_elr
+CIVAC rec1.e_f_far
+DSB
+RD rec1.e_f_far
+CIVAC rec1.e_f_spsr
+DSB
+RD rec1.e_f_spsr
+CIVAC rec1.e_f_curel
+DSB
+RD rec1.e_f_curel
+CIVAC rec1.l_state
+DSB
+RD rec1.l_state
+CIVAC rec1.l_arrival
+DSB
+RD rec1.l_arrival
+CIVAC rec1.l_fpcr
+DSB
+RD rec1.l_fpcr
+CIVAC rec1.l_fp_ok
+DSB
+RD rec1.l_fp_ok
+CIVAC rec1.l_sctlr_el1
+DSB
+RD rec1.l_sctlr_el1
+CIVAC rec1.l_ttbr0
+DSB
+RD rec1.l_ttbr0
+CIVAC rec1.l_step
+DSB
+RD rec1.l_step
+CIVAC rec1.l_stk_ok
+DSB
+RD rec1.l_stk_ok
+CIVAC rec1.l_wakes
+DSB
+RD rec1.l_wakes
+CIVAC rec1.l_f_valid
+DSB
+RD rec1.l_f_valid
+CIVAC rec1.l_f_vec
+DSB
+RD rec1.l_f_vec
+CIVAC rec1.l_f_esr
+DSB
+RD rec1.l_f_esr
+CIVAC rec1.l_f_elr
+DSB
+RD rec1.l_f_elr
+CIVAC rec1.l_f_far
+DSB
+RD rec1.l_f_far
+CIVAC rec1.l_f_spsr
+DSB
+RD rec1.l_f_spsr
+CIVAC rec1.l_f_curel
+DSB
+RD rec1.l_f_curel
+CIVAC rec1.l_sp
+DSB
+RD rec1.l_sp
+CIVAC spin1
+DSB
+RD spin1
+CIVAC stack1.canary
+DSB
+RD stack1.canary
+CIVAC spin2
+DSB
+RD spin2
+CNT
+ENTRY
+WR spin2 0x0000000000111490
+CVAC spin2
+DSB
+SEV
+CIVAC rec2.l_state
+DSB
+RD rec2.l_state
+CNT
+CIVAC rec2.e_step
+DSB
+RD rec2.e_step
+CIVAC rec2.e_entry_x0
+DSB
+RD rec2.e_entry_x0
+CIVAC rec2.e_curel
+DSB
+RD rec2.e_curel
+CIVAC rec2.e_midr
+DSB
+RD rec2.e_midr
+CIVAC rec2.e_mpidr
+DSB
+RD rec2.e_mpidr
+CIVAC rec2.e_sctlr_el2
+DSB
+RD rec2.e_sctlr_el2
+CIVAC rec2.e_hcr_el2
+DSB
+RD rec2.e_hcr_el2
+CIVAC rec2.e_actlr_el2
+DSB
+RD rec2.e_actlr_el2
+CIVAC rec2.e_cpuactlr
+DSB
+RD rec2.e_cpuactlr
+CIVAC rec2.e_cpuectlr0
+DSB
+RD rec2.e_cpuectlr0
+CIVAC rec2.e_cpuectlr1
+DSB
+RD rec2.e_cpuectlr1
+CIVAC rec2.e_cntfrq
+DSB
+RD rec2.e_cntfrq
+CIVAC rec2.e_daif
+DSB
+RD rec2.e_daif
+CIVAC rec2.e_cptr_el2
+DSB
+RD rec2.e_cptr_el2
+CIVAC rec2.e_cpacr_el1
+DSB
+RD rec2.e_cpacr_el1
+CIVAC rec2.e_cnthctl_el2
+DSB
+RD rec2.e_cnthctl_el2
+CIVAC rec2.e_mdcr_el2
+DSB
+RD rec2.e_mdcr_el2
+CIVAC rec2.e_cntkctl_el1
+DSB
+RD rec2.e_cntkctl_el1
+CIVAC rec2.e_cptr_after
+DSB
+RD rec2.e_cptr_after
+CIVAC rec2.e_cpacr_after
+DSB
+RD rec2.e_cpacr_after
+CIVAC rec2.e_f_valid
+DSB
+RD rec2.e_f_valid
+CIVAC rec2.e_f_vec
+DSB
+RD rec2.e_f_vec
+CIVAC rec2.e_f_esr
+DSB
+RD rec2.e_f_esr
+CIVAC rec2.e_f_elr
+DSB
+RD rec2.e_f_elr
+CIVAC rec2.e_f_far
+DSB
+RD rec2.e_f_far
+CIVAC rec2.e_f_spsr
+DSB
+RD rec2.e_f_spsr
+CIVAC rec2.e_f_curel
+DSB
+RD rec2.e_f_curel
+CIVAC rec2.l_state
+DSB
+RD rec2.l_state
+CIVAC rec2.l_arrival
+DSB
+RD rec2.l_arrival
+CIVAC rec2.l_fpcr
+DSB
+RD rec2.l_fpcr
+CIVAC rec2.l_fp_ok
+DSB
+RD rec2.l_fp_ok
+CIVAC rec2.l_sctlr_el1
+DSB
+RD rec2.l_sctlr_el1
+CIVAC rec2.l_ttbr0
+DSB
+RD rec2.l_ttbr0
+CIVAC rec2.l_step
+DSB
+RD rec2.l_step
+CIVAC rec2.l_stk_ok
+DSB
+RD rec2.l_stk_ok
+CIVAC rec2.l_wakes
+DSB
+RD rec2.l_wakes
+CIVAC rec2.l_f_valid
+DSB
+RD rec2.l_f_valid
+CIVAC rec2.l_f_vec
+DSB
+RD rec2.l_f_vec
+CIVAC rec2.l_f_esr
+DSB
+RD rec2.l_f_esr
+CIVAC rec2.l_f_elr
+DSB
+RD rec2.l_f_elr
+CIVAC rec2.l_f_far
+DSB
+RD rec2.l_f_far
+CIVAC rec2.l_f_spsr
+DSB
+RD rec2.l_f_spsr
+CIVAC rec2.l_f_curel
+DSB
+RD rec2.l_f_curel
+CIVAC rec2.l_sp
+DSB
+RD rec2.l_sp
+CIVAC spin2
+DSB
+RD spin2
+CIVAC stack2.canary
+DSB
+RD stack2.canary
+CIVAC spin3
+DSB
+RD spin3
+CNT
+ENTRY
+WR spin3 0x0000000000111490
+CVAC spin3
+DSB
+SEV
+CIVAC rec3.l_state
+DSB
+RD rec3.l_state
+CNT
+CIVAC rec3.e_step
+DSB
+RD rec3.e_step
+CIVAC rec3.e_entry_x0
+DSB
+RD rec3.e_entry_x0
+CIVAC rec3.e_curel
+DSB
+RD rec3.e_curel
+CIVAC rec3.e_midr
+DSB
+RD rec3.e_midr
+CIVAC rec3.e_mpidr
+DSB
+RD rec3.e_mpidr
+CIVAC rec3.e_sctlr_el2
+DSB
+RD rec3.e_sctlr_el2
+CIVAC rec3.e_hcr_el2
+DSB
+RD rec3.e_hcr_el2
+CIVAC rec3.e_actlr_el2
+DSB
+RD rec3.e_actlr_el2
+CIVAC rec3.e_cpuactlr
+DSB
+RD rec3.e_cpuactlr
+CIVAC rec3.e_cpuectlr0
+DSB
+RD rec3.e_cpuectlr0
+CIVAC rec3.e_cpuectlr1
+DSB
+RD rec3.e_cpuectlr1
+CIVAC rec3.e_cntfrq
+DSB
+RD rec3.e_cntfrq
+CIVAC rec3.e_daif
+DSB
+RD rec3.e_daif
+CIVAC rec3.e_cptr_el2
+DSB
+RD rec3.e_cptr_el2
+CIVAC rec3.e_cpacr_el1
+DSB
+RD rec3.e_cpacr_el1
+CIVAC rec3.e_cnthctl_el2
+DSB
+RD rec3.e_cnthctl_el2
+CIVAC rec3.e_mdcr_el2
+DSB
+RD rec3.e_mdcr_el2
+CIVAC rec3.e_cntkctl_el1
+DSB
+RD rec3.e_cntkctl_el1
+CIVAC rec3.e_cptr_after
+DSB
+RD rec3.e_cptr_after
+CIVAC rec3.e_cpacr_after
+DSB
+RD rec3.e_cpacr_after
+CIVAC rec3.e_f_valid
+DSB
+RD rec3.e_f_valid
+CIVAC rec3.e_f_vec
+DSB
+RD rec3.e_f_vec
+CIVAC rec3.e_f_esr
+DSB
+RD rec3.e_f_esr
+CIVAC rec3.e_f_elr
+DSB
+RD rec3.e_f_elr
+CIVAC rec3.e_f_far
+DSB
+RD rec3.e_f_far
+CIVAC rec3.e_f_spsr
+DSB
+RD rec3.e_f_spsr
+CIVAC rec3.e_f_curel
+DSB
+RD rec3.e_f_curel
+CIVAC rec3.l_state
+DSB
+RD rec3.l_state
+CIVAC rec3.l_arrival
+DSB
+RD rec3.l_arrival
+CIVAC rec3.l_fpcr
+DSB
+RD rec3.l_fpcr
+CIVAC rec3.l_fp_ok
+DSB
+RD rec3.l_fp_ok
+CIVAC rec3.l_sctlr_el1
+DSB
+RD rec3.l_sctlr_el1
+CIVAC rec3.l_ttbr0
+DSB
+RD rec3.l_ttbr0
+CIVAC rec3.l_step
+DSB
+RD rec3.l_step
+CIVAC rec3.l_stk_ok
+DSB
+RD rec3.l_stk_ok
+CIVAC rec3.l_wakes
+DSB
+RD rec3.l_wakes
+CIVAC rec3.l_f_valid
+DSB
+RD rec3.l_f_valid
+CIVAC rec3.l_f_vec
+DSB
+RD rec3.l_f_vec
+CIVAC rec3.l_f_esr
+DSB
+RD rec3.l_f_esr
+CIVAC rec3.l_f_elr
+DSB
+RD rec3.l_f_elr
+CIVAC rec3.l_f_far
+DSB
+RD rec3.l_f_far
+CIVAC rec3.l_f_spsr
+DSB
+RD rec3.l_f_spsr
+CIVAC rec3.l_f_curel
+DSB
+RD rec3.l_f_curel
+CIVAC rec3.l_sp
+DSB
+RD rec3.l_sp
+CIVAC spin3
+DSB
+RD spin3
+CIVAC stack3.canary
+DSB
+RD stack3.canary

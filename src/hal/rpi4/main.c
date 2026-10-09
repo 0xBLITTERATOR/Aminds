@@ -19,6 +19,9 @@
 #include "am_fb_rpi4.h"    /* R0436 (ADR-0044) - the VideoCore framebuffer sink */
 #include "am_audio_rpi4.h" /* R0438 (ADR-0046) - the PWM audio device + ring    */
 #include "am_pmu_rpi4.h"   /* R0460 (ADR-0057) - the shipped PMU instrument    */
+#ifdef AMINDS_SMP
+#include "smp_rpi4.h"      /* R0535 (ADR-0074) - the secondary release: ON images only */
+#endif
 #include "am_sd_rpi4.h"    /* R0463 (ADR-0059 D2/D3) - the EMMC2 block device */
 #include "am_storage_rpi4.h" /* R0463 (ADR-0059 D4/D5/D6) - the storage file  */
 #include "aminds/am_disk_medium.h" /* R0462 (ADR-0061 D1) - the diskette      */
@@ -1192,7 +1195,8 @@ static void vs_poll(void)
     }
 }
 
-static void vs_status(void)
+/* R-PLAIN-WERROR (R0535): unused without AMINDS_KICKSTART; no code change */
+static __attribute__((unused)) void vs_status(void)
 {
     uart0_puts(" vs: ");
     if (!g_vs.calibrated) { uart0_puts("off"); return; }
@@ -2002,6 +2006,9 @@ static void ks_on_status(void *ctx, uint64_t seconds)
     am_disk_io_stats_t wt;
 
     (void)ctx;
+#ifdef AMINDS_SMP
+    smp_rpi4_status_field();    /* R0535 (ADR-0074 D10): " smp=a/3 wk=..." and the latched WARNINGs, after pmu: */
+#endif
     __asm__ volatile("mrs %0, cntfrq_el0" : "=r"(freq));
     uart0_puts(" fifo_empty_drains=");
     put_dec((uint64_t)g_audio.fifo_empty_drains);
@@ -2797,6 +2804,9 @@ void kernel_main(uint64_t entry_exception_level)
 
     marker("3 building translation tables, enabling MMU + D-cache + I-cache");
 
+#ifdef AMINDS_SMP
+    smp_rpi4_core0_vectors();   /* R0535 (ADR-0074 D6.5, Q2): from here a fault on core 0 is named, mmu_enable's own included */
+#endif
     mmu_enable();
 
     /*
@@ -2807,6 +2817,10 @@ void kernel_main(uint64_t entry_exception_level)
      * marker 4 not is a page-table or attribute fault, and nothing else.
      */
     marker("4 MMU and caches ENABLED - this line came through the new mapping");
+
+#ifdef AMINDS_SMP
+    smp_rpi4_release_all();     /* R0535 (ADR-0074 D2): cores 1-3, after mmu_enable and never before (I2) */
+#endif
 
     marker("5 C environment live, machine model linked");
 

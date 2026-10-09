@@ -1,0 +1,2 @@
+
+[SMP] FATAL core 0 el=1 vec=4 esr=0x96000005 elr=0x0000000000111234 far=0x0000001000000000 spsr=0x00000000000003C5 ec=dabt-same halted

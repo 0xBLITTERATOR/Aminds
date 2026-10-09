@@ -207,6 +207,39 @@ elseif(AMINDS_SUBSTRATE_PROBE_SKIP)
 endif()
 message(STATUS "R0534 substrate probe: ${AMINDS_SUBSTRATE_PROBE}")
 
+# ------------------------------------------------------------------
+# R0535 (SMP Substrate; ADR-0074, RATIFIED by Francesco 2026-10-09;
+# releases/R0535_Secondary_Release/specs/secondary_release.md 2.7) - THE
+# SECONDARY RELEASE: core 0 releases cores 1-3 from the firmware's spin table
+# into an idle loop with their own EL2 configuration, vectors, stacks and
+# FP/SIMD (Francesco's Q1 (A): special kernels only). OFF by default, and with
+# it OFF the shipped images are BYTE-IDENTICAL: no definition, no source, no
+# banner text (releases/R0535_Secondary_Release/tests/host/offbuild_identity.sh;
+# tests/check_smp_release.sh R7, R8, R18). Flipping the default is R-SMP-FLIP's
+# (ADR-0074 D1.5), not this release's.
+#
+# AMINDS_SMP_FAULT_TEST is the sitting-only image (Q4) in which core 2 makes a
+# bad load and core 3 executes hvc. Refused without AMINDS_SMP (a stale option
+# must not silently do nothing), and AMINDS_SMP is refused with the substrate
+# probe (m9: the probe clears .bss again at EL2; a combination nobody sits is
+# not offered) and, in the board-hash block below, with AMINDS_BOARD_HASH.
+# ------------------------------------------------------------------
+option(AMINDS_SMP "R0535 (ADR-0074): release cores 1-3 into an idle loop with their own stacks, vectors and FP/SIMD (OFF = byte-identical shipped images)" OFF)
+option(AMINDS_SMP_FAULT_TEST "R0535 (ADR-0074 D8.4): the sitting-only image in which core 2 makes a bad load and core 3 executes hvc (needs AMINDS_SMP)" OFF)
+if(AMINDS_SMP_FAULT_TEST AND NOT AMINDS_SMP)
+    message(FATAL_ERROR "R0535: AMINDS_SMP_FAULT_TEST=ON needs AMINDS_SMP=ON - the fault test lives in the secondary path (a stale option must not silently do nothing).")
+endif()
+if(AMINDS_SMP AND AMINDS_SUBSTRATE_PROBE)
+    message(FATAL_ERROR "R0535: AMINDS_SMP=ON with AMINDS_SUBSTRATE_PROBE=ON is refused - the probe clears .bss again at EL2 and is not a sitting configuration; the two instruments are not combined (No Magic: a combination nobody sits is not offered)")
+endif()
+if(AMINDS_SMP)
+    add_compile_definitions(AMINDS_SMP=1)
+    if(AMINDS_SMP_FAULT_TEST)
+        add_compile_definitions(AMINDS_SMP_FAULT_TEST=1)
+    endif()
+endif()
+message(STATUS "R0535 secondary release: ${AMINDS_SMP}, fault test: ${AMINDS_SMP_FAULT_TEST}")
+
 # R0510-B: the vblank-aligned deferred flip. WITHDRAWN AS DEFAULT after the
 # 2026-10-02 sitting (release document: every resync waited a whole period,
 # flips late by up to a field across long machine steps, ratio 98, audio lead
@@ -269,6 +302,13 @@ if(AMINDS_SUBSTRATE_PROBE)
     string(APPEND _img_cfg " substrate-probe=on")
     if(NOT _sp_skip_joined STREQUAL "")
         string(APPEND _img_cfg " skip=${_sp_skip_joined}")
+    endif()
+endif()
+if(AMINDS_SMP)
+    # R0535: above the freeze below, so the banner says which image it is
+    string(APPEND _img_cfg " smp=on")
+    if(AMINDS_SMP_FAULT_TEST)
+        string(APPEND _img_cfg " smp-fault-test=on")
     endif()
 endif()
 if(NOT AMINDS_IMAGE_NAME)
@@ -486,6 +526,9 @@ if(AMINDS_BOARD_HASH)
     if(AMINDS_SUBSTRATE_PROBE)
         message(FATAL_ERROR "R0534: AMINDS_SUBSTRATE_PROBE=ON with AMINDS_BOARD_HASH=ON is refused - the hash image's capture is parsed by a tool (ADR-0070) and the probe's lines would corrupt it")
     endif()
+    if(AMINDS_SMP)
+        message(FATAL_ERROR "R0535: AMINDS_SMP=ON with AMINDS_BOARD_HASH=ON is refused - the hash image's capture is parsed by a tool (ADR-0070) and the [SMP] lines would corrupt it")
+    endif()
     add_compile_definitions(AMINDS_BOARD_HASH=1)
 endif()
 message(STATUS "R0522 board hash image: ${AMINDS_BOARD_HASH}")
@@ -601,6 +644,17 @@ if(AMINDS_SUBSTRATE_PROBE)
     # The shipped image does not contain the unit.
     target_sources(aminds_rpi4_boot PRIVATE substrate_probe.c)
     set_source_files_properties(substrate_probe.c PROPERTIES COMPILE_OPTIONS "-fno-lto")
+endif()
+
+if(AMINDS_SMP)
+    # R0535 (ADR-0074 D1.1, spec 2.7): core 0's side compiled WITHOUT LTO, as the
+    # probe's is, and for the same reason: tests/check_smp_release.sh R2/R3 read
+    # the unit's object (exactly one sev after dc cvac and dsb sy; every dc civac
+    # followed at once by dsb sy and the load), and an LTO object holds no
+    # machine code. smp_entry.S is assembly; -flto does not apply to it. The
+    # shipped image contains neither file.
+    target_sources(aminds_rpi4_boot PRIVATE smp_rpi4.c smp_entry.S)
+    set_source_files_properties(smp_rpi4.c PROPERTIES COMPILE_OPTIONS "-fno-lto")
 endif()
 
 if(AMINDS_BOARD_HASH)
