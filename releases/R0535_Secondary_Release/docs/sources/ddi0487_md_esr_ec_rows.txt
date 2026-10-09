@@ -1,0 +1,34 @@
+# Arm Architecture Reference Manual for A-profile, DDI 0487 Issue M.d (S5), file DDI0487M_d_a-profile_architecture_reference_manual.pdf, sha256 80d589a4645feba6bdb9d77edfaf04d4394d5d5444a4c41f97cf4fdd20eee3d5 (title page: Issue M.d, document quality EAC), held OUTSIDE the repository (never committed). Extracted 2026-10-09 (R0535 Gate 1) with pdfminer (python3 -I). SHORT verbatim excerpt only; the printed page number is the PDF page index + 1.
+# D24.2 ESR_EL1 and ESR_EL2, the EC (Exception Class) table rows the SMP report decodes: 0b000000 (unknown reason), 0b100010 and 0b100110 (PC and SP alignment) from ESR_EL1's table; 0b010110 (HVC, AArch64) from ESR_EL2's table (ESR_EL1's table has no such row). The table is flattened by the extractor: the value-to-meaning pairing is by adjacency and is graded [inferred] where used (the rows for 0b100000/0b100001 and 0b100100/0b100101 are in ddi0487_md_esr_el1_ec.txt).
+
+[PDF page 8640] (printed page D24-8641)
+EC
+Meaning
+ISS
+ISS2
+Applies when
+0b000000
+Unknown reason.
+
+[PDF page 8642] (printed page D24-8643)
+0b100010
+PC alignment fault exception.
+
+[PDF page 8642] (printed page D24-8643)
+0b100110
+SP alignment fault exception.
+
+[PDF page 8714] (printed page D24-8715)
+0b010101
+SVC instruction execution in
+AArch64 state.
+0b010110
+0b010111
+0b011000
+0b011001
+HVC instruction execution in
+AArch64 state, when HVC is not
+disabled.
+SMC instruction execution in
+AArch64 state, when SMC is not
+disabled.

@@ -110,6 +110,17 @@ check $F "Enables the event stream."
 check $F "enables the generation of an event stream from CNTVCT_EL0 as seen from EL1."
 check $F "Enables the generation of an event stream from CNTPCT_EL0 as seen from EL2."
 check $F "On a Warm reset, this field resets to an architecturally UNKNOWN value."
+F=ddi0487_md_cpacr_el1_msr.txt
+check $F "MSR CPACR_EL1, <Xt>"
+check $F "elsif PSTATE.EL == EL1 then if EL2Enabled() && CPTR_EL2().TCPAC == '1' then AArch64_SystemAccessTrap(EL2, 0x18);"
+check $F "elsif PSTATE.EL == EL2 then if HaveEL(EL3) && CPTR_EL3().TCPAC == '1' then"
+check $F "else CPACR_EL1() = X{64}(t); end;"
+F=ddi0487_md_esr_ec_rows.txt
+check $F "0b000000 Unknown reason."
+check $F "0b100010 PC alignment fault exception."
+check $F "0b100110 SP alignment fault exception."
+check $F "0b010101 SVC instruction execution in AArch64 state."
+check $F "HVC instruction execution in AArch64 state, when HVC is not disabled."
 
 echo "=== S1 Cortex-A72 TRM r0p3 (R0533's and R0534's committed excerpts) ==="
 check33 a72_trm_r0p3_memory_arrays_reset.txt "During a core reset, the following memory arrays in the core are invalidated"
@@ -148,6 +159,27 @@ checkr releases/R0534_Substrate_Probe/tests/target/01-probe.log "cpacr_el1=0x000
 checkr releases/R0534_Substrate_Probe/tests/target/01-probe.log "cpuactlr=0x0000000000000000"
 checkr releases/R0534_Substrate_Probe/tests/target/01-probe.log "hcr=0x0000000000000000"
 checkr releases/R0534_Substrate_Probe/tests/target/01-probe.log "sctlr=0x0000000030C50830"
+# Gate 1 (ADR-0074, specs/secondary_release.md): the repository lines the specification relies on
+checkr tests/check_pmu_confinement.sh 'ALLOWED="src/hal/rpi4/am_pmu_rpi4.c src/hal/rpi4/boot.S"'
+checkr tests/check_pmu_confinement.sh "access lives in src/hal/rpi4/am_pmu_rpi4.c or in boot.S, and nowhere"
+checkr docs/adr/0057-image-layout-policy.md '`boot.S` clears the EL2 PMU traps in every build'
+checkr releases/R0123_CPU_Bare_Metal_Bring_Up/specs/boot_sequence.md "would replace this parking loop with real spin-table wakeup logic, not remove it"
+checkr docs/adr/0008-bare-metal-bootstrap-hal-boundary.md "R0535's ADR, whose Gate 2 decides whether the fragment is"
+checkr src/hal/rpi4/uart0.c "static uint32_t g_uart0_tx_head;"
+checkr src/hal/rpi4/main.c "static void vs_status(void)"
+checkr src/hal/rpi4/main.c "no diskette; the stage goes on (I-SD16)"
+checkr src/hal/rpi4/main.c 'marker("4 MMU and caches ENABLED - this line came through the new mapping");'
+checkr src/hal/rpi4/boot.S "park_loop: wfe b park_loop"
+checkr src/hal/rpi4/boot.S "ldr x0, =_stack_top mov sp, x0"
+checkr src/hal/rpi4/mmu.c "static uint64_t g_level1[ENTRIES] __attribute__((aligned(4096)));"
+checkr src/hal/rpi4/CMakeLists.txt "-mgeneral-regs-only"
+checkr SMP_SUBSTRATE_MILESTONE_STATE.md "an ADR with a blind Gate 2 and Francesco's ratification before code (§6.3)."
+checkr SMP_SUBSTRATE_MILESTONE_STATE.md "owner: the next release that edits"
+checkr SMP_SUBSTRATE_MILESTONE_STATE.md "carries no such annotation"
+checkr .gitignore "build-*/"
+checkr docs/adr/0073-smp-substrate-sources.md "Park-and-release protocol confirmed on silicon | hypothesis → validated observation | Francesco's sitting"
+checkr releases/R0534_Substrate_Probe/tests/target/01-probe.log "cntfrq=54000000"
+checkr releases/R0534_Substrate_Probe/tests/target/01-probe.log "midr=0x00000000410FD083"
 
 echo "checks: $N"
 if [ "$FAIL" -eq 0 ]; then echo "ALL QUOTATIONS PRESENT"; else echo "QUOTATION CHECK FAILED"; fi

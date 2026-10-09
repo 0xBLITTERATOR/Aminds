@@ -1,0 +1,22 @@
+# Arm Architecture Reference Manual for A-profile, DDI 0487 Issue M.d (S5), file DDI0487M_d_a-profile_architecture_reference_manual.pdf, sha256 80d589a4645feba6bdb9d77edfaf04d4394d5d5444a4c41f97cf4fdd20eee3d5 (title page: Issue M.d, document quality EAC), held OUTSIDE the repository (never committed). Extracted 2026-10-09 (R0535 Gate 1) with pdfminer (python3 -I). SHORT verbatim excerpt only; the printed page number is the PDF page index + 1.
+# D24.2.35 CPACR_EL1: the MSR access pseudocode - the EL1 branch (CPTR_EL2.TCPAC traps an EL1 write to EL2) and the EL2 branch (CPTR_EL3.TCPAC traps it to EL3; otherwise the write reaches CPACR_EL1 when EL2 is not a host). Cut from two consecutive pages; the extractor drops the pseudocode's indentation.
+
+[PDF page 8586] (printed page D24-8587)
+MSR CPACR_EL1, <Xt>
+elsif PSTATE.EL == EL1 then
+if EL2Enabled() && CPTR_EL2().TCPAC == '1' then
+AArch64_SystemAccessTrap(EL2, 0x18);
+
+[PDF page 8587] (printed page D24-8588)
+elsif PSTATE.EL == EL2 then
+if HaveEL(EL3) && CPTR_EL3().TCPAC == '1' then
+if EL3SDDUndef() then
+Undefined();
+else
+end;
+AArch64_SystemAccessTrap(EL3, 0x18);
+elsif ELIsInHost(EL2) then
+CPTR_EL2() = X{64}(t);
+else
+CPACR_EL1() = X{64}(t);
+end;

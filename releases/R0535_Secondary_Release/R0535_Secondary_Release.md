@@ -23,8 +23,7 @@ landed during this Gate 0), hypothesis-grade until a released core is observed.
   answered (A)); a board sitting that confirms the park-and-release protocol on silicon (ADR-0073's
   register row) and observes cores 1–3's state for the first time, plus a recorded fault test.
 - **Affected subsystems:** the board layer only: new `src/hal/rpi4/smp_rpi4.c/.h` and `smp_entry.S`
-  (no `aminds/` header), `boot.S` (core 0's FP enable inside the option), `mmu.h` (the shared MAIR/TCR
-  constants), `main.c` (one call, the status-line field, R-PLAIN-WERROR's guard), the board
+  (no `aminds/` header), `boot.S` and `mmu.h` (**Gate 1: no diff in either, see "Gate 1" below**), `main.c` (one call, the status-line field, R-PLAIN-WERROR's guard), the board
   `CMakeLists.txt`, `tools/check_rpi4_boot_image.sh`'s FP-scan comment. Nothing the machine computes.
 - **Excluded:** any machine work on a secondary; the GIC and any interrupt unmasking (R0539, after a
   go); the barrier and its measurement (R0536); the line profile (R0537); the prefetch fields (Q7,
@@ -40,7 +39,7 @@ landed during this Gate 0), hypothesis-grade until a released core is observed.
 | Gate | state | model | evidence |
 |---|---|---|---|
 | **0** — research | **DONE 2026-10-09** (awaiting Francesco's answers Q1–Q6) | Opus (deviation, recorded above) | `docs/gate0_research.md`; `docs/sources/` (`verify_quotes.sh`: 98 checks, ALL QUOTATIONS PRESENT; `verify_stub_fc0e73c_r0535.sh`: R0535 STUB FRAGMENTS VERIFIED on a copy fetched at `fc0e73c1`) |
-| 1 — specification + ADR-0074 draft | next, after the answers | Sonnet (rule 13) | — |
+| 1 — specification + ADR-0074 draft | **DONE 2026-10-09** (revision 1; ADR-0074 is a **PROPOSED** release-local draft, not ratified; awaiting the blind Gate 2) | Sonnet (rule 13) | `specs/secondary_release.md`; `docs/adr_0074.md`; `docs/sources/` (`verify_quotes.sh`: 127 checks, ALL QUOTATIONS PRESENT) |
 | 2 — architecture review (blind) | — | **Opus** (rule 13) | — |
 | 3 — implementation | — | **Opus** (rule 13) | — |
 | 4 — validation (Francesco's sitting) | — | **Opus** (rule 13); Fable for one finding only | — |
@@ -105,4 +104,20 @@ His words: *"R0535: Q1 A (solo kernel speciali, FPU solo sui core rilasciati), Q
 - **Q5, keep.** The R0534 probe fragment stays OFF and unchanged (R-PROBE-FRAGMENT).
 - **Q6, yes.** On cores 1–3, SMPEN is set only if it is clear, by that one bit; the prefetch fields are left as found.
 
-**Next: Gate 1**, ADR-0074 and the specification.
+**Next: Gate 1** (done: see "Gate 1" below).
+
+## Gate 1 (2026-10-09, Sonnet): the specification and ADR-0074 (proposed)
+
+Written: `docs/adr_0074.md` (**ADR-0074 "Secondary-core release and the per-core substrate on the Pi 4", PROPOSED**, D1-D12, with an Amends/Annotates list, a Register and two questions; Francesco's answers of 2026-10-09 are its recorded basis, **not** a ratification) and `specs/secondary_release.md` (revision 1: the code change with the normative `smp_entry.S` and `smp_layout.h` listings, the output grammar, the failure table, the host validation - 25 structural rules, 18 unit tests, 37 mutants - and the board sitting with the pass rule P1-P7). New excerpts in `docs/sources/` (`ddi0487_md_cpacr_el1_msr.txt`, `ddi0487_md_esr_ec_rows.txt`); `verify_quotes.sh` now has 127 checks. The assembly listing was assembled and disassembled with the cross toolchain for this Gate (scratch only, nothing in the tree).
+
+**Revisions to this document's Gate 0 definition** (SPEC section 0 has the table and the reasons):
+
+- **`boot.S` and `mmu.h` have no diff, and neither do `mmu.c`, `link.ld`, `uart0.*`.** Core 0's FP is not enabled (Q1: "FPU solo sui core rilasciati"); the secondaries take `TTBR0/MAIR/TCR` from core 0's live registers through a parameter line instead of a shared header.
+- `CPACR_EL1.FPEN` is written on the secondary **at EL2**, not at EL1 (an EL1 write is gated by the unobserved `CPTR_EL2.TCPAC`).
+- The secondary path is **assembly from entry to idle**; no C runs on a secondary in this release.
+- New: a stack proof and a per-core wake counter (the `stk=` and `wk=` fields), and one **finding**: `tests/check_pmu_confinement.sh` fails on `smp_entry.S` (it names `MDCR_EL2`); its allow-list gains the file (ADR-0074 A-Q1).
+- Affected subsystems, as revised: new `src/hal/rpi4/smp_layout.h`, `smp_rpi4.h/.c`, `smp_entry.S`; `main.c` (five small edits, one of them R-PLAIN-WERROR's attribute); the board `CMakeLists.txt`; the root `CMakeLists.txt` (registrations); `tests/check_pmu_confinement.sh` (one word); `tools/check_rpi4_driver_syntax.sh` (three passes); `tools/check_rpi4_boot_image.sh` (comment only).
+
+**Open for Francesco** (ADR-0074, "Questions"): A-Q1 the guard script's allow-list (recommended yes); A-Q2 the ratification itself, after Gate 2. Nothing else is asked: Q1-Q6 of Gate 0 are answered above and not re-asked. **Gate 3 does not start before the ratification.**
+
+**Hands (Francesco alone), unchanged in kind:** the three-boot sitting of SPEC section 6 after Gates 1-3, about 15 minutes; before it, confirm the card's firmware is unchanged (`start4.elf` 2026-06-18, no `armstub*.bin`).
