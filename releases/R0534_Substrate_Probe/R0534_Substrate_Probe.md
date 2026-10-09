@@ -141,3 +141,14 @@ R-SMP-LOADADDR; core 0's half of R-SMP-STUB. New: R-PROBE-TRAP, R-PROBE-DISASM, 
 (trigger: any NO MATCH, any unexpected V4 or V13, or a changed `start4.elf` date),
 R-PROBE-L2CTL, and in revision 2 R-PROBE-TCPAC, R-PROBE-ABORT (both owned by R0535's Gate 0) and
 R-PROBE-FRAGMENT (owner R0535's Gate 2) (record section 11).
+
+## Francesco's answers (2026-10-08, evening)
+
+His words: *"R0534: Q1 sì, Q2 sì con nota ad ADR-0008, Q3 se succede, Q4 no per ora"*.
+
+- **Q1, yes.** The board evidence for R0534 is two things together: the OFF builds are identical to HEAD by hash, and the probe has its own sitting.
+- **Q2, yes, with a note to ADR-0008.** No new ADR. At the freeze, ADR-0008 gets a one-paragraph annotation, as ADR-0057 D2.5 did, recording that diagnostic EL2 fragments under OFF-default build options are permitted. The real EL2 path is R0535's ADR.
+- **Q3, only if it happens.** If the digests match no open build, the session asks again before acquiring, storing or decoding the firmware's own bytes.
+- **Q4, no for now.** No raw low-memory bytes, outside the spin words, are printed or kept.
+
+Gate 2 is accepted on these answers and attempt 1's findings, applied as revision 2 (`51b94769`). **Gate 3 next.**
