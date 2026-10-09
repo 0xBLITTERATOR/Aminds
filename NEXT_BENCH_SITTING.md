@@ -1,6 +1,45 @@
 # Cosa serve da Francesco — 2026-10-08
 
-Nessuna seduta in attesa: la 0000000000 è fatta. Le altre sono storia, più la seduta facoltativa R-DN6.
+Una seduta breve quando vuoi: la 00000000000 qui sotto (R0534, la sonda dei core, circa 5 minuti). Le altre sono storia, più la seduta facoltativa R-DN6.
+
+## 00000000000. R0534: la sonda della scheda (quando vuoi, circa 5 minuti) — 2026-10-09
+
+Un kernel speciale che **legge e stampa e non cambia niente**. All'accensione, prima di tutto il resto, stampa i valori che la ricerca non poteva confermare:
+- come il firmware ha preparato i core;
+- la versione del controller delle interruzioni (GIC);
+- la dimensione della cache;
+- le parole di memoria su cui aspettano i core 1–3, che restano fermi.
+
+Non c'è Kickstart e non c'è gioco: dopo la sonda parte la solita prova di avvio.
+
+**Collegamenti e alimentazione:** gli stessi di sempre.
+- Filo RX dell'adattatore sul Pi GPIO14 (pin 8).
+- Masse comuni: Pi pin 6 e massa dell'adattatore.
+- Il Pi dal suo alimentatore.
+- Il Pico e la tastiera non servono.
+
+**La scheda SD:** come l'ultima volta. Nessun `armstub*.bin`, `start4.elf` del 18/06/2026, e il `config.txt` di sempre. Se nel frattempo hai aggiornato il firmware, dimmelo prima. Copia come `kernel8.img`:
+
+| kernel | byte | sha256 | banner |
+|---|---|---|---|
+| `/home/francesco/projects/Aminds/build-r0534-probe-rpi4/kernel8.img` | 615 372 | `e08a98500468d5b3…` | `r0534-probe … kickstart=no … substrate-probe=on …` |
+
+**Cattura:** aprila prima di accendere.
+
+```sh
+stty -F /dev/ttyUSB0 115200 raw -echo
+cat /dev/ttyUSB0 | tee /home/francesco/projects/Aminds/logs/r0534_P1.log
+```
+
+**Prova:**
+1. **Avvio a freddo.** Il Pi è spento: stacca l'alimentatore, aspetta 5 secondi, riattaccalo.
+2. Aspetta la riga `*** R0374 PASS`. Se invece la console smette di scrivere, aspetta 30 secondi di silenzio.
+3. Spegni e chiudi la cattura (Ctrl-C).
+
+**Se si blocca:** non è un guasto. Vuol dire che una delle letture rischiose ha bloccato il processore. L'ultima riga che contiene `reading … - the output stops here …` dice quale, e da quella preparo un secondo kernel che la salta. Dimmelo e basta: la scheda non può subire danni.
+
+**Dopo:** dimmi che la cattura è in `logs/`. I valori li leggo io.
+
 
 ## 0000000000-b. Ripetizione della parte 3 (K-hash) — 2026-10-08
 
