@@ -101,6 +101,8 @@ opens, and every row carried below for it needs a new owner at that point.
 
 ## Gate 0 — to do
 
+*(2026-10-10: this section was the milestone's opening to-do; R0533's Gate 0 is done and frozen, and so are R0534 and R0535. The release ledger below is the current position; the next release is R0536 Barrier Instrument.)*
+
 **R0533 is the next identifier, and its Gate 0 is the next step.** It is research
 (no code), per `docs/guides/GATE0_RESEARCH_PROTOCOL.md`. Its work, from the
 Roadmap and ADR-0073: pin the sources (Arm documents by number and revision, the

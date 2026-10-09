@@ -43,7 +43,9 @@ Before any release work on this repository:
    (the Cortex-A72 TRM for `SMPEN`, the Arm GIC manual, the Raspberry Pi
    firmware's boot code as the reference for core parking:
    `docs/adr/0073-smp-substrate-sources.md`). Its acceptance is a go/no-go,
-   and a no-go stops the track. The next release is R0533, its Gate 0.
+   and a no-go stops the track. *(2026-10-10: R0533 (Gate 0), R0534 (the probe)
+   and R0535 (the secondaries released, park-and-release confirmed on silicon)
+   are frozen; the state file's ledger names the next release.)*
    `INDEPENDENT_COMPONENTS_MILESTONE_STATE.md` is now closed history; its
    closure audit placed its open rows into the new register (and re-homed two
    to the Reference's residual register, `PLATFORM_INPUT_MILESTONE_STATE.md`).
