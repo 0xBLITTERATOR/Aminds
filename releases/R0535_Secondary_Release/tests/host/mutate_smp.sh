@@ -146,7 +146,9 @@ def mutants():
     m("M31", lambda: edit("src/hal/rpi4/mmu.c", "    __asm__ volatile(\"msr sctlr_el1, %0\" :: \"r\"(sctlr) : \"memory\");\n    __asm__ volatile(\"isb\" ::: \"memory\");\n}\n",
                           "    __asm__ volatile(\"msr sctlr_el1, %0\" :: \"r\"(sctlr) : \"memory\");\n    __asm__ volatile(\"isb\" ::: \"memory\");\n}\n/* R0535 M31 */\n"), "R8")
     m("M32", lambda: edit(C, '#include "uart0.h"\n', '#include "uart0.h"\n#include "aminds/am_machine.h"\n'), "R1")
-    m("M33", lambda: edit(GUARD, 'ALLOWED="src/hal/rpi4/am_pmu_rpi4.c src/hal/rpi4/boot.S src/hal/rpi4/smp_entry.S"', 'ALLOWED="src/hal/rpi4/am_pmu_rpi4.c src/hal/rpi4/boot.S"'), "R24")
+    m("M33", lambda: edit(GUARD, 'src/hal/rpi4/boot.S src/hal/rpi4/smp_entry.S src/hal/rpi4/smp_layout.h', 'src/hal/rpi4/boot.S src/hal/rpi4/smp_layout.h'), "R24")
+    m("M50", lambda: edit(C, "static inline __attribute__((noreturn)) void smp_halt_forever(void)",
+                          'static inline void smp_m50(void) { __asm__ volatile("msr mdcr_el2, xzr"); }\nstatic inline __attribute__((noreturn)) void smp_halt_forever(void)'), "R29")
     m("M33b", lambda: edit(GUARD, "every PMU register access is in am_pmu_rpi4.c, boot.S or smp_entry.S", "every PMU register access is in am_pmu_rpi4.c or boot.S"), "R24")
     m("M34", lambda: edit(CM, 'set_source_files_properties(smp_rpi4.c PROPERTIES COMPILE_OPTIONS "-fno-lto")', 'set_source_files_properties(smp_rpi4.c PROPERTIES COMPILE_OPTIONS "")'), "R18")
     m("M35", lambda: edit(C, "    o->spin = smp_fetch(w);                                  /* a. the pre-check */\n    if (o->spin != 0u) {\n"

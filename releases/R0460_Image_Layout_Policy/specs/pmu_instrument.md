@@ -223,7 +223,7 @@ reads rates, not raw counts.
   per-translation-unit sweep in the style of `tests/check_bus_discipline.sh`
   asserting that the PMU's `mrs`/`msr` appear only in `am_pmu_rpi4.c` and
   `boot.S`.
-  *[ADR-0074 (R0535) annotation, RATIFIED by Francesco 2026-10-09 (A-Q1, 2026-10-09: "sì, aggiungi smp_entry.S alla whitelist"): the sweep's allow-list gains a third file, `src/hal/rpi4/smp_entry.S`, whose released-core EL2 path repeats boot.S's ADR-0057 D2.5 `MDCR_EL2` clear on each core (ADR-0074 D3 step 10); the sentence now reads "only in `am_pmu_rpi4.c`, `boot.S` and `smp_entry.S`"; the script's header and PASS message say so; the source-level, per-translation-unit design is unchanged. Applied to the script at R0535's Gate 3.]*
+  *[ADR-0074 (R0535) annotation, RATIFIED by Francesco 2026-10-09 (A-Q1, 2026-10-09: "sì, aggiungi smp_entry.S alla whitelist"): the sweep's allow-list gains a third file, `src/hal/rpi4/smp_entry.S`, whose released-core EL2 path repeats boot.S's ADR-0057 D2.5 `MDCR_EL2` clear on each core (ADR-0074 D3 step 10); the sentence now reads "only in `am_pmu_rpi4.c`, `boot.S` and `smp_entry.S`"; the script's header and PASS message say so; the source-level, per-translation-unit design is unchanged. Applied to the script at R0535's Gate 3.]* *[2026-10-09, Francesco's decision "guardia: a": also `smp_layout.h`, `smp_rpi4.h`, `smp_rpi4.c`, which name `mdcr_el2` only as a field and an output token; `tests/check_smp_release.sh` R29 forbids any PMU `mrs`/`msr` in them.]*
 
 ## 8. Acceptance
 

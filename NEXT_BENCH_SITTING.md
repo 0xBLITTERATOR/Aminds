@@ -1,6 +1,49 @@
 # Cosa serve da Francesco — 2026-10-08
 
-Nessuna seduta in attesa. Le sedute qui sotto sono storia, più la seduta facoltativa R-DN6.
+Una seduta quando vuoi: la 000000000000 qui sotto (R0535, il rilascio dei core 1–3, circa 15 minuti). Le altre sono storia, più la seduta facoltativa R-DN6.
+
+## 000000000000. R0535: il rilascio dei core 1–3 (quando vuoi, circa 15 minuti) — 2026-10-09
+
+È la prima volta che il progetto fa partire i core 1–3. Tre avvii di Kickstart **senza dischetto**: lo schermo resta fermo su "inserisci il disco", che è il carico di lavoro, sempre uguale, che misuriamo. I core rilasciati non fanno niente per l'Amiga: si preparano, lo dicono e aspettano.
+- **Avvio 1, K-OFF:** il kernel normale, come controllo.
+- **Avvio 2, K-SMP:** i core 1–3 vengono rilasciati. Ognuno stampa una riga `[SMP]`, e sulla riga di stato compare `smp=3/3`.
+- **Avvio 3, K-SMP-FAULT:** come l'avvio 2, ma dopo circa 2 secondi i core 2 e 3 fanno apposta un errore. Si fermano, e su ogni riga di stato compare un `WARNING`. **L'Amiga deve continuare come prima.**
+
+**Collegamenti e alimentazione:**
+- Filo RX dell'adattatore sul Pi GPIO14 (pin 8).
+- Masse comuni: Pi pin 6 e massa dell'adattatore.
+- Il Pi dal suo alimentatore; HDMI collegato come sempre.
+- **Il Pico e la tastiera non servono.**
+
+**La scheda SD:**
+- Il firmware deve essere come l'ultima volta: nessun `armstub*.bin`, `start4.elf` del 18/06/2026. Se l'hai aggiornato, dimmelo prima.
+- In `/aminds/disks/` non deve esserci un file chiamato `r0535-none.adf`. Gli altri dischi possono restare dove sono: questi kernel cercano proprio quel nome, non lo trovano, e quindi partono senza dischetto.
+
+| avvio | kernel da copiare come `kernel8.img` | byte | sha256 | banner |
+|---|---|---|---|---|
+| **1 – K-OFF** | `/home/francesco/projects/Aminds/build-r0535-k-off-rpi4/kernel8.img` | 891 948 | `71b3df4e1ae4051e…` | `r0535-k-off … disk=r0535-none.adf` |
+| **2 – K-SMP** | `/home/francesco/projects/Aminds/build-r0535-k-smp-rpi4/kernel8.img` | 915 116 | `0f61d3ddf675fd34…` | `r0535-k-smp … smp=on` |
+| **3 – K-SMP-FAULT** | `/home/francesco/projects/Aminds/build-r0535-k-smp-fault-rpi4/kernel8.img` | 915 140 | `f721b868f09030f3…` | `r0535-k-smp-fault … smp=on smp-fault-test=on` |
+
+**Cattura: un nome diverso per ogni avvio** (`r0535_P1.log`, `r0535_P2.log`, `r0535_P3.log`). Aprila prima di accendere e chiudila dopo lo spegnimento:
+
+```sh
+stty -F /dev/ttyUSB0 115200 raw -echo
+cat /dev/ttyUSB0 | tee /home/francesco/projects/Aminds/logs/r0535_P1.log
+```
+
+**Per ogni avvio:**
+1. **Avvio a freddo:** stacca l'alimentatore, aspetta 5 secondi, riattaccalo, con la cattura già aperta.
+2. Aspetta **circa 3 minuti**, finché la riga di stato mostra `t=180s` o più.
+3. Guarda lo schermo HDMI: deve restare fermo sulla schermata di Kickstart. **Dimmi se negli avvii 2 o 3 sfarfalla, si blocca o cambia, mentre nell'avvio 1 no.**
+4. Stacca l'alimentatore e chiudi la cattura (Ctrl-C).
+
+**Tra un avvio e l'altro:** con la scheda sul PC, copia il kernel dell'avvio successivo come `kernel8.img`.
+
+**Se nell'avvio 2 un core non arriva:** non è un guasto. Nella cattura c'è scritto a quale passo si è fermato, e il core 0 continua comunque. Fai lo stesso anche l'avvio 3 e dimmelo.
+
+**Dopo:** dimmi che le tre catture sono in `logs/` e cosa hai visto sullo schermo. I valori li leggo io.
+
 
 ## 00000000000. R0534: la sonda della scheda (quando vuoi, circa 5 minuti) — 2026-10-09
 

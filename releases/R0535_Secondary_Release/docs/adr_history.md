@@ -28,3 +28,15 @@ Ratified by Francesco on **2026-10-09** with the words **"atifico ADR-0074, A-Q3
 - `SMP_SUBSTRATE_MILESTONE_STATE.md`: the standing constraint annotated in place (core 0's FP owned by R-SMP-FLIP); the R0535 ledger row; R-PROBE-FRAGMENT, R-PROBE-ABORT and R-0008-D25 updated; a new section carries R-SMP-FP0, R-SMP-FLIP, R-SMP-EL2TABLE, R-SMP-COMMENTS, R-SMP-MAPCOUPLE, R-SMP-ASYNC, R-SMP-STACKSIZE, R-SMP-TIMEOUT.
 - **Named, not edited:** `Aminds_Strategic_Roadmap_v2.1.md:302` (the Roadmap is non-normative and is edited only by Francesco's revision; under A-Q3 (a) nothing in it moves).
 - **Not touched** (Gate 3's): `tests/check_pmu_confinement.sh` (allow-list, header `:2-4`, PASS message `:30`), `tools/`, `src/`, the CMake files, `boot.S`, `mmu.*`, `link.ld`, `reference/`. The code is not written; Gate 3 is next, on Opus.
+
+**Guard finding resolved, 2026-10-09: Francesco's decision "guardia: a".** At Gate 3 `tests/check_pmu_confinement.sh` failed on `smp_layout.h`, `smp_rpi4.h` and `smp_rpi4.c`. Its case-insensitive pattern matches `mdcr_el2` where these files use it only as a record field (`SMP_E_MDCR_EL2`, `e_mdcr_el2`) and as the `[SMP]` line's output token `" mdcr_el2="`. None of them accesses the register. Option (a) was applied:
+- the three files are added to the guard's `ALLOWED`;
+- new rule **R29** in `tests/check_smp_release.sh` forbids any `mrs`/`msr` naming a PMU register in those three files, using the guard's own `PAT`. The confinement therefore still holds, checked another way;
+- new mutant **M50** (an `msr mdcr_el2` in `smp_rpi4.c`) is killed by R29.
+
+Results:
+- structural check: 30 rules, 0 failed, on the K-SMP objects;
+- mutants: **54 of 54 killed**;
+- host `verify` on `build-r0535-host-rel`: rc 0, **31,272 `[PASS]`, 0 `[FAIL]`** (`logs/r0535_guard_a_verify.log`).
+
+No source under `src/` changed, so the three kernels stand as built.

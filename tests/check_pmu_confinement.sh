@@ -16,7 +16,12 @@ PAT='pmccntr_el0|pmevcntr[0-9]_el0|pmevtyper[0-9]_el0|pmcntenset_el0|pmovsclr_el
 # R0535 (ADR-0074 A-Q1, Francesco 2026-10-09: "sì, aggiungi smp_entry.S alla
 # whitelist"): smp_entry.S's step 10 repeats ADR-0057 D2.5's MDCR_EL2 clear on
 # each released core (ADR-0074 D3), so it names mdcr_el2; the list grows openly.
-ALLOWED="src/hal/rpi4/am_pmu_rpi4.c src/hal/rpi4/boot.S src/hal/rpi4/smp_entry.S"
+# R0535 Gate 3 finding, decided by Francesco 2026-10-09 ("guardia: a"): smp_layout.h,
+# smp_rpi4.h and smp_rpi4.c name mdcr_el2 only as a record field (SMP_E_MDCR_EL2,
+# e_mdcr_el2) and as the [SMP] line's output token " mdcr_el2=" - never as a register
+# access. They are allowed here, and tests/check_smp_release.sh R29 forbids any mrs/msr
+# of a PMU register in those three files, so the confinement still holds.
+ALLOWED="src/hal/rpi4/am_pmu_rpi4.c src/hal/rpi4/boot.S src/hal/rpi4/smp_entry.S src/hal/rpi4/smp_layout.h src/hal/rpi4/smp_rpi4.h src/hal/rpi4/smp_rpi4.c"
 FAIL=0
 echo "=== Checking the PMU's registers are confined to the HAL (R0460, ADR-0057/ADR-0008) ==="
 while IFS= read -r f; do

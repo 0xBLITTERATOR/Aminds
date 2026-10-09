@@ -19,6 +19,7 @@
 #   R20 the record layout compiles       R21 fault slots: valid last   R22 JOINED last, after dsb    R23 ctest/verify registration
 #   R24 the PMU guard's three texts and its run                       R25 the three syntax passes   R26 the four copied constants
 #   R27 the EL1 handler's early/late selection                        R28 the one-shot guard on core 0's fault path
+#   R29 no mrs/msr of a PMU register in smp_layout.h, smp_rpi4.h, smp_rpi4.c (the guard's allow-list, Francesco 2026-10-09)
 #
 # Usage:  bash tests/check_smp_release.sh
 # Environment:
@@ -1031,7 +1032,7 @@ bad = []
 G = read(os.path.join(ROOT, "tests/check_pmu_confinement.sh"))
 gl = G.splitlines()
 al = re.findall(r'(?m)^ALLOWED="([^"]*)"', G)
-if al != ["src/hal/rpi4/am_pmu_rpi4.c src/hal/rpi4/boot.S src/hal/rpi4/smp_entry.S"]:
+if al != ["src/hal/rpi4/am_pmu_rpi4.c src/hal/rpi4/boot.S src/hal/rpi4/smp_entry.S src/hal/rpi4/smp_layout.h src/hal/rpi4/smp_rpi4.h src/hal/rpi4/smp_rpi4.c"]:
     bad.append("ALLOWED is %s" % al)
 hdr = " ".join(gl[1:6])
 if "smp_entry.S" not in hdr or not re.search(r"am_pmu_rpi4\.c, in boot\.S or in smp_entry\.S", hdr):
@@ -1048,7 +1049,7 @@ else:
         bad.append("tests/check_pmu_confinement.sh fails on the tree: " + " | ".join(l.strip() for l in r.stdout.splitlines() if "[FAIL]" in l))
     else:
         runmsg = "; the guard passes on the tree"
-rule("R24", not bad, "ALLOWED is the three files; the header and the PASS message name smp_entry.S" + runmsg if not bad else "; ".join(bad))
+rule("R24", not bad, "ALLOWED is the six files (A-Q1 and \"guardia: a\"); the header and the PASS message name smp_entry.S" + runmsg if not bad else "; ".join(bad))
 
 # ---------------------------------------------------------------- R25
 bad = []
@@ -1152,6 +1153,23 @@ for tag in VAR:
 if len(re.findall(r"(?m)^\s*uint64_t\s+g_smp_c0_faulted\s*;", C)) != 1:
     bad.append("g_smp_c0_faulted is not defined once in smp_rpi4.c")
 rule("R28", not bad, "smp_core0_fault begins with the one-shot guard (adrp/add, ldr, cbnz smp_halt, mov #1, str) before reading esr_el1; the flag is defined once" if not bad else "; ".join(bad))
+
+# ---------------------------------------------------------------- R29
+# Francesco 2026-10-09 ("guardia: a"): tests/check_pmu_confinement.sh allows smp_layout.h, smp_rpi4.h and smp_rpi4.c
+# because they name mdcr_el2 only as a field and an output token. This rule keeps the confinement: in those three
+# files no mrs or msr instruction (inline asm text included) may name a PMU register - the guard's own pattern.
+bad = []
+G29 = read(os.path.join(ROOT, "tests/check_pmu_confinement.sh"))
+pm29 = re.findall(r"(?m)^PAT='([^']*)'", G29)
+if len(pm29) != 1:
+    bad.append("the guard's PAT line not found once")
+else:
+    rx = re.compile(r"\b(?:mrs|msr)\b[^;\n]*?\b(?:%s)\b" % pm29[0], re.I)
+    for f in ("smp_layout.h", "smp_rpi4.h", "smp_rpi4.c"):
+        hits = rx.findall(strip_comments(read(os.path.join(SRC, f))))
+        if hits:
+            bad.append("%s: %d mrs/msr of a PMU register" % (f, len(hits)))
+rule("R29", not bad, "no mrs/msr of a PMU register in smp_layout.h, smp_rpi4.h or smp_rpi4.c (the guard's PAT)" if not bad else "; ".join(bad))
 
 shutil.rmtree(tmpd, ignore_errors=True)
 fails = sum(1 for r in results if not r)

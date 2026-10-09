@@ -154,3 +154,15 @@ Built from the committed, clean tree **`8c86cdce`** (`git status --short` empty)
 - **Francesco's decision on Finding 1** (a, b or c above, or another); then R24 and `verify` re-run to rc 0 (A2, A5). It does not block the sitting: the images do not change with any of the three options' source edits except (c), which would change `smp_rpi4.c`'s strings or names and so K-SMP's bytes.
 - The Italian run sheet and the three-boot sitting of spec 6 (Francesco's alone): before it, he confirms the card's firmware is unchanged (`start4.elf` 2026-06-18, no `armstub*.bin`) and that `/aminds/disks/` holds no `r0535-none.adf`.
 - Each capture through `tests/host/check_log_grammar.sh` on the original before it is committed (`tests/target/01-k-off.log`, `02-k-smp.log`, `03-k-smp-fault.log`, with a provenance header); the P1-P7 verdicts, the P2 table, the P6 comparison, the 6.7 arrival-time figures; the register rows of A7 at the freeze. At Gate 4, R2/R3/R6/R19 run again on the images' own build directories (`SMP_BUILD_DIR=...`), never SKIPped.
+
+**Guard finding resolved, 2026-10-09: Francesco's decision "guardia: a".** At Gate 3 `tests/check_pmu_confinement.sh` failed on `smp_layout.h`, `smp_rpi4.h` and `smp_rpi4.c`. Its case-insensitive pattern matches `mdcr_el2` where these files use it only as a record field (`SMP_E_MDCR_EL2`, `e_mdcr_el2`) and as the `[SMP]` line's output token `" mdcr_el2="`. None of them accesses the register. Option (a) was applied:
+- the three files are added to the guard's `ALLOWED`;
+- new rule **R29** in `tests/check_smp_release.sh` forbids any `mrs`/`msr` naming a PMU register in those three files, using the guard's own `PAT`. The confinement therefore still holds, checked another way;
+- new mutant **M50** (an `msr mdcr_el2` in `smp_rpi4.c`) is killed by R29.
+
+Results:
+- structural check: 30 rules, 0 failed, on the K-SMP objects;
+- mutants: **54 of 54 killed**;
+- host `verify` on `build-r0535-host-rel`: rc 0, **31,272 `[PASS]`, 0 `[FAIL]`** (`logs/r0535_guard_a_verify.log`).
+
+No source under `src/` changed, so the three kernels stand as built.
