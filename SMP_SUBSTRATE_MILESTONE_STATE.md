@@ -133,13 +133,13 @@ Rows opened by R0533 (`releases/R0533_SMP_Substrate_Gate0/R0533_SMP_Substrate_Ga
 | **R-SMP-L2** | **CLOSED 2026-10-09**: 1 MiB, 16-way (`CCSIDR_EL1` `0x707FE07A`); L1D 32 KiB, L1I 48 KiB | - |
 | **R-SMP-PREFETCH** | **state SETTLED 2026-10-09**: `CPUECTLR_EL1` = `0x40` on core 0 (SMPEN set, prefetch fields zero, not the reset's). Remaining: Q7's measurement ("misurare prima"), not made by R0534 | Francesco / R0535-R0536 Gate 0 |
 | **R-SMP-LOADADDR** | **observation recorded 2026-10-09**: the firmware's entry word `fc` = `0x00080000` on this card; S7's `0x200000` is not what this boot does | trigger retained: a firmware change on the card |
-| **R-SMP-STUB** | **OPEN, core 0 half answered: MIXED** (NO MATCH against the pin, all register fingerprints present). Park-and-release protocol (ADR-0073 "confirmed on silicon") remains R0535's | R0535 (a released core) |
+| **R-SMP-STUB** | **OPEN, core 0 half answered; source MATCHED at `raspberrypi/tools` `fc0e73c1` (2020-09-24) 2026-10-09** (`armstub8-gic` build, 15 of 15 windows; the pin `439b6198` is the next revision of the file and differs only in the `CPTR_EL3` write, `mov x0,#0x33ff; msr CPTR_EL3,x0` against `msr CPTR_EL3,xzr`, which shifts `0x20`-`0xBF` by 4 bytes). R0533's excerpts were quoted from `439b6198`: only the `CPTR_EL3` one differs; the rest hold at `fc0e73c` (checked by `verify_stub_fragments_fc0e73c.sh`). Re-pin PROPOSED (not yet decided): `releases/R0534_Substrate_Probe/docs/stub_revision_search.md`. Park-and-release protocol (ADR-0073 "confirmed on silicon") remains R0535's, hypothesis-grade until a core is released | R0535 (a released core); Francesco (the re-pin) |
 | **R-SMP-DDI0487** | OPEN | R0535's Gate 0 (with R-MEMCPY-UNALIGNED (b)) |
 | **R-PROBE-TRAP** | reads of `CBAR_EL1`, `CPUECTLR_EL1`, `CPUACTLR_EL1`, `L2CTLR_EL1` at EL2 not trapped on core 0; **writes not tried** | R0535's Gate 0 |
 | **R-PROBE-TCPAC** | `CPTR_EL3.TCPAC` = 0 on core 0 (EL2 reads of `CPTR_EL2`, `CPACR_EL1` untrapped); cores 1-3 unobserved | R0535's Gate 0 and sitting |
 | **R-PROBE-ABORT** | not triggered (both GIC windows answered); the abort-or-stall question not exercised | R0535's Gate 0 (vectors, fault report) |
-| **R-PROBE-DISASM** | **FIRED 2026-10-09**: NO MATCH; options (nothing now / a second open pin / Q4 raw bytes) put to Francesco in `gate4_board_sitting.md` section 8 | Francesco (Q3, Q4) |
-| **R-PROBE-FWREV** | **FIRED 2026-10-09** (trigger: any NO MATCH): the firmware revision behind the differing `0x20`-`0xBF` span is unread | R0535's Gate 0 |
+| **R-PROBE-DISASM** | FIRED 2026-10-09 (NO MATCH); **answered by option (b) 2026-10-09**: no closed byte needed, the open source at `fc0e73c1` matches (see R-SMP-STUB). Q3/Q4 not exercised | - (closed unless the firmware changes) |
+| **R-PROBE-FWREV** | FIRED 2026-10-09; **matched at `raspberrypi/tools` `fc0e73c1`** (the stub the card's firmware, `start4.elf` 2026-06-18, carries is that source revision, not the pin's). Trigger retained: a changed `start4.elf` date, `config.txt` or a new NO MATCH on re-probe | R0535's Gate 0 (reads the re-pin) |
 | **R-PROBE-FRAGMENT** | OPEN: delete the `boot.S` probe fragment or keep it OFF | R0535's Gate 2 |
 | **R-PROBE-L2CTL** | OPEN: `L2ECTLR_EL1`, `L2ACTLR_EL1` not read | R0536/R0538 Gate 0 |
 
