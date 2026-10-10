@@ -190,6 +190,21 @@ def strip_block(raw, macro):
 BASE = read(os.path.join(HOSTD, "base_commit.txt")).strip()
 
 
+def unflip(rel):
+    """R0539 (ADR-0078 D7, RATIFIED by Francesco 2026-10-10, "A-Q1: sì; C1 a; C8 ramo"; specs/smp_flip.md 5.4): <rel> as it was before the flip - the file with R0539's PINNED declared hunks
+    reverse-applied (releases/R0539_SMP_Flip/tests/host/declared/; the pin is R0539's own T-DECL). A path; the file itself when it has no
+    declared hunk; None when the hunks do not reverse-apply (the file was edited outside them). The rules that call it were written
+    against the pre-flip files and are unchanged except where marked R0539."""
+    p = os.path.join(ROOT, rel)
+    pf = os.path.join(ROOT, "releases/R0539_SMP_Flip/tests/host/declared", rel.replace("/", "__") + ".patch")
+    if not os.path.exists(pf):
+        return p
+    fd, out = tempfile.mkstemp(prefix="r0539_unflip.")
+    os.close(fd)
+    r = subprocess.run(["patch", "-R", "-F", "0", "-s", "-f", "-o", out, p, pf], capture_output=True, text=True)
+    return out if r.returncode == 0 else None
+
+
 def git_show(path):
     r = subprocess.run(["git", "-C", GITR, "show", "%s:%s" % (BASE, path)], capture_output=True)
     return r.stdout if r.returncode == 0 else None
@@ -402,7 +417,7 @@ else:
     tc = os.path.join(ROOT, "tools/rpi4-baremetal.toolchain.cmake")
     LPON = ["-DAMINDS_LINE_PROFILE=ON"]
     combos = [("without AMINDS_SMP_BARRIER (R0537's own)", ["-DAMINDS_SMP=ON", "-DAMINDS_KICKSTART_ROM=" + ROM] + LPON, REF0),
-              ("without AMINDS_SMP", ["-DAMINDS_SMP_BARRIER=ON", "-DAMINDS_KICKSTART_ROM=" + ROM] + LPON, "R0536: AMINDS_SMP_BARRIER=ON needs AMINDS_SMP=ON"),
+              ("without AMINDS_SMP", ["-DAMINDS_SMP=OFF", "-DAMINDS_SMP_BARRIER=ON", "-DAMINDS_KICKSTART_ROM=" + ROM] + LPON, "R0536: AMINDS_SMP_BARRIER=ON needs AMINDS_SMP=ON"),     # R0539 (ADR-0078, RATIFIED by Francesco 2026-10-10, "A-Q1: sì; C1 a; C8 ramo"): SMP defaults ON, so OFF is explicit
               ("without the ROM", ["-DAMINDS_SMP=ON", "-DAMINDS_SMP_BARRIER=ON"] + LPON, "R0536: AMINDS_SMP_BARRIER=ON needs AMINDS_KICKSTART_ROM"),
               ("with the fault test", ["-DAMINDS_SMP=ON", "-DAMINDS_SMP_FAULT_TEST=ON", "-DAMINDS_SMP_BARRIER=ON", "-DAMINDS_KICKSTART_ROM=" + ROM] + LPON,
                "R0536: AMINDS_SMP_BARRIER=ON with AMINDS_SMP_FAULT_TEST=ON is refused"),
@@ -454,10 +469,13 @@ bb = git_show("src/hal/rpi4/CMakeLists.txt")
 if bb is None:
     bad.append("no base content for the board CMakeLists.txt")
 else:
-    rem, add = diff_lines(bb, CM_P)
+    cmu = unflip("src/hal/rpi4/CMakeLists.txt")      # R0539 (ADR-0078 D7, RATIFIED by Francesco 2026-10-10, "A-Q1: sì; C1 a; C8 ramo"): the file as it was before the flip's declared hunks
+    if cmu is None:
+        bad.append("src/hal/rpi4/CMakeLists.txt: R0539's declared hunks do not reverse-apply"); cmu = CM_P
+    rem, add = diff_lines(bb, cmu)
     if rem:
         bad.append("src/hal/rpi4/CMakeLists.txt has %d removed line(s), e.g. %r" % (len(rem), rem[0][:60]))
-    L_ = CM.split("\n")
+    L_ = read(cmu).split("\n")
     rng5, st5 = [], []
     for n, l in enumerate(L_, 1):
         s_ = re.sub(r"#.*$", "", l).strip()

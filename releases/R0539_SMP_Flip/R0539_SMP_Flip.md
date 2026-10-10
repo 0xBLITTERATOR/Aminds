@@ -118,3 +118,30 @@ Given by Francesco on **2026-10-10** with the words **"A-Q1: sì; C1 a; C8 ramo"
 **Quotation checks at the ratification:** `docs/sources/verify_quotes.sh` and `verify_quotes_gate1.sh` re-run: see `docs/adr_history.md`.
 
 **Next: Gate 3**, on the branch `r0539-gate3`, Sonnet (Francesco's choice for Gates 1-5).
+
+## Gate 3 (2026-10-10, Sonnet 5.5, `claude-sonnet-5-5`; Francesco's choice for Gates 1-5): implementation and acceptance tests, on the branch `r0539-gate3`, uncommitted at the time of writing
+
+**Model in force: Sonnet** (recorded as the instruction asked; no escalation, no fallback observed).
+
+**Done.** `src/hal/rpi4/{CMakeLists.txt,boot.S,smp_rpi4.c,smp_entry.S}` (the default ON, the two ratified refusal texts, the seven gated instructions, the compact line G6, the `fpcr` proof, the reworded comments; Francesco's date and words "A-Q1: sì; C1 a; C8 ramo" in the CMake comment, the `boot.S` hunk comment and every amended assertion; F7 pins them); `tools/rpi4_fpsimd_filter.sh` (new) and `tools/check_rpi4_boot_image.sh` (filter file test and three embedded controls, C3); `tests/check_smp_flip.sh` (F1-F10); `releases/R0539_SMP_Flip/tests/host/` (`declared/` five patches pinned by sha256, `unflip` in the three amended scripts, `check_flip_grammar.sh`, `run_unit_tests.sh` + `test_flip.c`, `fpsimd_filter_test.sh` + sample, `flip_sitting_rule.py`, `offbuild_identity.sh`, `untouched_set.sh`, `mutate_flip.sh`, `baseline_hashes.txt`, `base_commit.txt`); `tests/target/build_bench_images.sh`; the nine amended assertions (R8, R10, R18 with the printed N5 `[SKIP]`; B11-B13; LP4, LP5; T15, the fake `smp_rd_fpcr` seam and `-DSMP_LONG_LINES`); the three mutation runners (`fresh()` copies `declared/`, a mutant is killed only by the rule it names, one new mutant per amended rule); root `CMakeLists.txt` registration; the run sheet (`NEXT_BENCH_SITTING.md`, section 000000000000000, its byte/sha256 columns to be filled from the recipe's output).
+
+**Verification (exact counts).**
+- host `verify` (Release, `build_release`): exit 0; 31,430 `[PASS]` lines, 0 `[FAIL]`; `check_reference_frozen.sh` passes (reference = 8aa205e5 + 2 corrections).
+- `check_smp_flip.sh` 10 rules, 0 failed (also with `FLIP_BUILD_DIR` on the real default build); `check_smp_release.sh` 30/0 (also on the real default and fault builds); `check_smp_barrier.sh` 19/0 (B14 run on the real default build, no SKIP); `check_line_profile.sh` 12/0 (LP13 run on a real K-LP build, 13 rules, no SKIP); `check_substrate_probe.sh` 19/0; `check_pmu_confinement.sh` 1/0; `check_rpi4_driver_syntax.sh` passes.
+- mutation runners: R0535 64/64 killed (54 + 10 new, M51-M60); R0536 85/85 (79 + 6 new, M61-M66; M37 rerun after retargeting); R0537 63/63 (61 + 2 new); R0539's own 94/94 (93 + the filter group of 13 killed, 1 stated equivalent). All baselines pass first.
+- unit tests: R0539 `run_unit_tests.sh` 52 checks (compact) + 26 (long) + grammar mutants, pass; R0535, R0536, R0537 pass; `fpsimd_filter_test.sh` pass, `--mutants` 13 killed, 0 survived, 1 equivalent; `flip_sitting_rule.py --selftest` 53 cases, 0 failed (reproduces the tier-recompute results of the Gate 2 record on R0537's captures).
+- boot-image check: 41 PASS, 0 FAIL on ON plain, Kickstart, fault, barrier, K-LP and on OFF plain, Kickstart, hash, probe (41 = the old 40 + the controls' clause).
+- identity (`offbuild_identity.sh check`): OFF plain `a7783780...` 609,028; Kickstart `5e1db7f3...` 891,956; hash `4724c9ff...` 911,968; probe `490ad1aa...` 615,372; S-sota `d42c8c23...` 891,996; S-capricorn `abea63ae...` 891,988; image and ELF equal the base's; default == explicit ON (`72c82232...` 913,140); per-symbol difference exactly {hang, primary_core} (1,307 symbols on the plain image); `untouched_set.sh` passes. `verify_quotes_gate1.sh` 16 present; `verify_quotes.sh` 54 of 54: its repository quotations are Gate 0 evidence of the pre-flip base, so the session amended its `checkr` to read them from `2f9bf3c6` (R0538 FROZEN) instead of the working tree; before that amendment 8 of them failed, because Gate 3 replaces those lines by design.
+
+**Findings and deviations (reported, none decided silently).**
+1. The R0535 and R0536 mutation runners had been stale since R0536/R0537 (anchors M13, M20, M21 of R0535; M29, U17 and M37 of R0536): anchors followed the intervening edits, the mutants are the same.
+2. The equivalent mutant of 4.1, "numeric immediates not removed", cannot be killed (an immediate always follows `0x`/`#`, so it never forms a register token); stated, not counted.
+3. `smp_nominal`'s result term is implied by `stk_ok` in a whole release (the canary of a core that did not arrive is never fetched); it is held by direct calls of `smp_nominal` in `test_flip.c`.
+4. Two extra deviations in F-U3 (hyp C, late fault record) and a twelfth (timeout with ok fields) beyond the nine listed.
+5. `tests/check_smp_flip.sh` F1 also configures the fault and barrier-alone cases of the matrix; the arithmetic of the sitting rule is exact (fractions), so values on a threshold are inside it.
+6. `flip_identity` is registered with `add_test` but DISABLED (toolchain, ROM and minutes; not in `verify`, as the identity scripts of R0535-R0537).
+7. `baseline_hashes.txt` was recorded from `git archive 2f9bf3c6`, after the first source edit (it does not depend on the working tree).
+8. The ratification commit's annotation in R0123 `boot_sequence.md` carries its marker twice (a defect of that commit, left, frozen text).
+9. A `pkill -f` was run once by mistake against the first mutation runner (it matched only that scratch runner and the session's own shell; nothing else was running).
+
+**Owed.** The commit of this work; the images (`tests/target/build_bench_images.sh <commit>`) and their hashes in the run sheet; the sitting (Francesco alone).

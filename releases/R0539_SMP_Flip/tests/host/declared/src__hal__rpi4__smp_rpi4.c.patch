@@ -1,0 +1,186 @@
+--- a/src/hal/rpi4/smp_rpi4.c
++++ b/src/hal/rpi4/smp_rpi4.c
+@@ -4,10 +4,12 @@
+  * Only in AMINDS_SMP images (src/hal/rpi4/CMakeLists.txt adds it, compiled -fno-lto so that
+  * tests/check_smp_release.sh R2/R3 can read real machine code in its object). Core 0 alone runs this file:
+  *
+- *   smp_rpi4_core0_vectors()  VBAR_EL1 <- the EL1 table, before mmu_enable (Q2: a fault on core 0 is named);
++ *   smp_rpi4_core0_vectors()  VBAR_EL1 <- the EL1 table, before mmu_enable (Q2: a fault on core 0 is named), then
++ *                             the proof of boot.S's FP/SIMD enable: one fpcr read (R0539, ADR-0078 D3);
+  *   smp_rpi4_release_all()    after mmu_enable, once: refuse, or publish core 0's MAIR/TCR/TTBR0, release
+  *                             cores 1, 2, 3 one at a time through the firmware's spin table, wait for each at
+- *                             most 10 ms, print one [SMP] line per core (ADR-0074 D2, D10);
++ *                             most 10 ms, print the [SMP] line(s): one compact line when every core is nominal, else
++ *                             one detailed line per core (ADR-0074 D2, D10; ADR-0078 D4);
+  *   smp_rpi4_status_field()   on every Kickstart status line: " smp=a/3 wk=x/y/z" and the latched WARNINGs;
+  *   smp_core0_fatal()         core 0's FATAL line, from smp_entry.S's smp_core0_fault, then the board halts.
+  *
+@@ -27,6 +29,12 @@
+ #include "smp_layout.h"
+ #include "smp_rpi4.h"
+ 
++/* ADR-0078 D4: the research images (the fault test, the barrier, the line profile) always print the three detailed lines,
++ * which their captures and checkers parse; a default image prints one compact line when every core is nominal. */
++#if defined(AMINDS_SMP_FAULT_TEST) || defined(AMINDS_SMP_BARRIER) || defined(AMINDS_LINE_PROFILE)
++#define SMP_LONG_LINES 1
++#endif
++
+ /* ---- storage (the assembly names these; .bss, cleared by boot.S with the MMU off before kernel_main) ------- */
+ 
+ smp_rec_t   g_smp_rec[SMP_NSEC] __attribute__((aligned(256)));
+@@ -59,6 +67,7 @@
+ static inline void     smp_dsb_sy(void)                   { __asm__ volatile("dsb sy" ::: "memory"); }
+ static inline void     smp_sev(void)                      { __asm__ volatile("sev" ::: "memory"); }
+ static inline void     smp_wr_vbar_el1(uint64_t v)        { __asm__ volatile("msr vbar_el1, %0\n\tisb" :: "r"(v) : "memory"); }
++static inline uint64_t smp_rd_fpcr(void)                  { uint64_t v; __asm__ volatile("mrs %0, fpcr" : "=r"(v) :: "memory"); return v; }
+ static inline uintptr_t smp_entry_addr(void)              { return (uintptr_t)smp_secondary_entry; }
+ /* noreturn: without it GCC cannot see that smp_core0_fatal (noreturn) does not return, and -Werror stops the build */
+ static inline __attribute__((noreturn)) void smp_halt_forever(void) { for (;;) { __asm__ volatile("wfe"); } }
+@@ -286,14 +295,43 @@
+     uart0_puts(": ");
+ }
+ 
++/* the three verdicts of a core that arrived (G1's fp=, join=, stk=), and the hyp letters; one definition for both forms */
++typedef struct { int fp_ok, join_ok, stk_ok, hyp_b, hyp_c; } smp_judge_t;
++
++static smp_judge_t smp_judge(unsigned n, const smp_rel_t *o, uint64_t canary)
++{
++    const smp_rec_t *r = &o->rec;
++    smp_judge_t j;
++
++    j.fp_ok = (r->l_fp_ok == 1u) && (((r->e_cpacr_after >> 20) & 3u) == 3u) && ((r->e_cptr_after & (1u << 10)) == 0u);
++    j.join_ok = ((r->l_sctlr_el1 & SMP_SCTLR_MCI) == SMP_SCTLR_MCI) && (r->l_ttbr0 == g_smp.ttbr0);
++    j.stk_ok = (r->l_stk_ok == 1u) && (r->l_sp == SMP_STACK_BASE(n) + SMP_STACK_SIZE) && (canary == SMP_CANARY);
++    j.hyp_b = ((r->e_curel >> 2) == 2u);                                                              /* H-B: at EL2 */
++    j.hyp_c = (((r->e_sctlr_el2 & SMP_SCTLR_MCI) == 0u) && (r->e_daif == 0x3C0u));                    /* H-C */
++    return j;
++}
++
++/* a core is nominal when it arrived, every verdict holds and no fault is recorded (ADR-0078 D4) */
++static int smp_nominal(unsigned n, const smp_rel_t *o, uint64_t canary)
++{
++    const smp_rec_t *r = &o->rec;
++    smp_judge_t j;
++
++    if (o->result != SMP_R_ARRIVED) {
++        return 0;
++    }
++    j = smp_judge(n, o, canary);
++    return j.fp_ok && j.join_ok && j.stk_ok && j.hyp_b && j.hyp_c
++           && r->e_f_valid == 0u && r->l_f_valid == 0u && r->l_state != SMP_ST_FAULT;
++}
++
+ /* G1: a core that arrived */
+ static void smp_print_arrived(unsigned n, const smp_rel_t *o, uint64_t canary)
+ {
+     const smp_rec_t *r = &o->rec;
+     const uint64_t el = r->e_curel >> 2;
+-    const int fp_ok = (r->l_fp_ok == 1u) && (((r->e_cpacr_after >> 20) & 3u) == 3u) && ((r->e_cptr_after & (1u << 10)) == 0u);
+-    const int join_ok = ((r->l_sctlr_el1 & SMP_SCTLR_MCI) == SMP_SCTLR_MCI) && (r->l_ttbr0 == g_smp.ttbr0);
+-    const int stk_ok = (r->l_stk_ok == 1u) && (r->l_sp == SMP_STACK_BASE(n) + SMP_STACK_SIZE) && (canary == SMP_CANARY);
++    const smp_judge_t j = smp_judge(n, o, canary);
++    const int fp_ok = j.fp_ok, join_ok = j.join_ok, stk_ok = j.stk_ok;
+ 
+     smp_put_core(n);
+     uart0_puts("arrived arr_us=");  smp_put_dec(smp_ticks_us(r->l_arrival - o->t0, o->freq));
+@@ -334,7 +372,7 @@
+     uart0_puts(" hyp=");
+     uart0_puts("A");                                         /* H-A: it arrived (G1 is printed only then) */
+     uart0_puts(el == 2u ? "B" : "-");                        /* H-B: at EL2 */
+-    uart0_puts((((r->e_sctlr_el2 & SMP_SCTLR_MCI) == 0u) && (r->e_daif == 0x3C0u)) ? "C" : "-");  /* H-C */
++    uart0_puts(j.hyp_c ? "C" : "-");                         /* H-C */
+     smp_put_fault_token(r);
+     uart0_puts("\n");
+ }
+@@ -356,16 +394,39 @@
+     uart0_puts("\n");
+ }
+ 
++#ifndef SMP_LONG_LINES
++/* G6 (R0539, ADR-0078 D4): the one line of a nominal release - every core arrived at EL2 with fp, join and stack ok, no fault */
++static void smp_print_compact(const smp_rel_t *o)
++{
++    unsigned n;
++
++    uart0_puts("[SMP] cores 1-3 arrived 3/3 hyp=ABC fp=ok join=ok stk=ok core0-fp=ok arr_us=");
++    for (n = 1u; n <= SMP_NSEC; n++) {
++        if (n != 1u) {
++            uart0_puts("/");
++        }
++        smp_put_dec(smp_ticks_us(o[n].rec.l_arrival - o[n].t0, o[n].freq));
++    }
++    uart0_puts("\n");
++}
++#endif
++
+ /* ---- the public functions -------------------------------------------------------------------------------- */
+ 
+ void smp_rpi4_core0_vectors(void)
+ {
+     smp_wr_vbar_el1((uint64_t)(uintptr_t)smp_vectors_el1);
++    /* R0539 (ADR-0078 D3): the on-silicon proof of boot.S's FP/SIMD enable, with the vectors now installed: an FP-register
++     * access traps (EC 0x07) unless CPTR_EL2.TFP and CPACR_EL1.FPEN are both open, and a trap here is a named FATAL line. */
++    (void)smp_rd_fpcr();         /* a trap here is the FATAL line and a halt: every line after it, G6's core0-fp=ok included, is the proof */
+ }
+ 
+ void smp_rpi4_release_all(void)
+ {
+     uint64_t sctlr, freq;
++    smp_rel_t o[SMP_NSEC + 1] = { { 0 } };                   /* index = core number: the report waits for all three (ADR-0078 D4) */
++    uint64_t canary[SMP_NSEC + 1] = { 0 };
++    int nominal = 1;
+     unsigned n;
+ 
+     if (g_smp.released) {
+@@ -391,23 +452,38 @@
+     smp_dsb_sy();
+     freq = smp_freq();                                       /* CNTFRQ_EL0, once: the timeout and the us figures */
+     for (n = 1u; n <= SMP_NSEC; n++) {
+-        smp_rel_t o = { 0 };
+-
+-        smp_release_core(n, freq, &o);
+-        g_smp.result[n] = o.result;
+-        if (o.result == SMP_R_SPIN_NONZERO) {                /* G3 */
+-            smp_put_core(n);
+-            uart0_puts("not released spin=");
+-            smp_put_hex(o.spin, 16);
+-            uart0_puts("\n");
++        smp_release_core(n, freq, &o[n]);
++        g_smp.result[n] = o[n].result;
++        if (o[n].result == SMP_R_SPIN_NONZERO) {
+             continue;
+         }
+-        smp_latch_from_rec(n, &o.rec);
+-        if (o.result == SMP_R_ARRIVED) {
++        smp_latch_from_rec(n, &o[n].rec);
++        if (o[n].result == SMP_R_ARRIVED) {
+             g_smp.arrived[n] = 1;
+-            smp_print_arrived(n, &o, smp_fetch(SMP_STACK_BASE(n)));
++            canary[n] = smp_fetch(SMP_STACK_BASE(n));
++        }
++    }
++    for (n = 1u; n <= SMP_NSEC; n++) {
++        nominal = nominal && smp_nominal(n, &o[n], canary[n]);
++    }
++#ifndef SMP_LONG_LINES
++    if (nominal) {
++        smp_print_compact(o);
++        return;
++    }
++#else
++    (void)nominal;                                           /* the research images always print the detail */
++#endif
++    for (n = 1u; n <= SMP_NSEC; n++) {
++        if (o[n].result == SMP_R_SPIN_NONZERO) {             /* G3 */
++            smp_put_core(n);
++            uart0_puts("not released spin=");
++            smp_put_hex(o[n].spin, 16);
++            uart0_puts("\n");
++        } else if (o[n].result == SMP_R_ARRIVED) {
++            smp_print_arrived(n, &o[n], canary[n]);
+         } else {
+-            smp_print_timeout(n, &o);
++            smp_print_timeout(n, &o[n]);
+         }
+     }
+ }

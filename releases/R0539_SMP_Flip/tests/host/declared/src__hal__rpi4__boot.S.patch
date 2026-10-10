@@ -1,0 +1,55 @@
+--- a/src/hal/rpi4/boot.S
++++ b/src/hal/rpi4/boot.S
+@@ -3,12 +3,18 @@
+  * (BCM2711) reference platform.
+  *
+  * The Pi 4 firmware, with arm_64bit=1 in config.txt, loads kernel8.img
+- * at physical address 0x80000 and starts core 0 there directly. Cores
+- * 1-3 are independently re-checked and parked here via MPIDR_EL1
+- * rather than relying on the firmware's own undocumented spin-table
+- * parking behavior (Manifest Sec 4.6, "No Magic") - this code is
+- * correct standalone regardless of what the firmware does before it
+- * gets control.
++ * at physical address 0x80000 and starts core 0 there directly. Any
++ * core that reaches _start with a non-zero core number (MPIDR_EL1 & 3)
++ * is independently re-checked and parked here (Manifest Sec 4.6, "No
++ * Magic"), so this code is correct standalone regardless of what the
++ * firmware does before it gets control. That is all the loop below
++ * does. On this firmware cores 1-3 are parked in its own spin table
++ * (ADR-0073 S3, hypothesis-grade) and are not expected to reach _start
++ * at all. In AMINDS_SMP images (the default since R0539, ADR-0078 D1)
++ * core 0 releases them from that spin table once the MMU is on
++ * (smp_rpi4.c; ADR-0074 D2; observed on the board by R0535) and they
++ * run smp_entry.S, not this file; with AMINDS_SMP=OFF they stay in the
++ * stub.
+  *
+  * R0374 adds exactly one thing to R0123's version: settling the
+  * exception level. Everything else about the target execution
+@@ -100,6 +106,27 @@
+     bic     x0, x0, #(3 << 5)
+     msr     mdcr_el2, x0
+ 
++#ifdef AMINDS_SMP
++    /* R0539 (ADR-0078 D3, RATIFIED by Francesco 2026-10-10, "A-Q1: sì; C1 a;
++     * C8 ramo"; R-SMP-FP0, ADR-0074 A-Q3 (a)): core 0's FP/SIMD enable, the
++     * same two controls smp_entry.S steps 11-12 write on cores 1-3.
++     * CPTR_EL2.TFP is EL2's and EL2 is unreachable after the drop;
++     * CPACR_EL1.FPEN is written here too, at EL2, because an EL1 write
++     * would trap to EL2 if CPTR_EL2.TCPAC were set (ADR-0074 D5.2). Both
++     * reset UNKNOWN. Read-modify-write, so the bits the firmware left stay
++     * as they are. The isb makes both effective before the eret;
++     * smp_rpi4_core0_vectors() proves it at EL1 with an fpcr read. Only in
++     * AMINDS_SMP images: with the option OFF this block does not exist and
++     * the image is the pre-flip one. */
++    mrs     x0, cptr_el2
++    bic     x0, x0, #(1 << 10)      /* TFP */
++    msr     cptr_el2, x0
++    mrs     x0, cpacr_el1
++    orr     x0, x0, #(3 << 20)      /* FPEN = 0b11 */
++    msr     cpacr_el1, x0
++    isb
++#endif
++
+     /* Enter EL1 with a KNOWN SCTLR_EL1: MMU, caches and alignment
+      * checking all off, RES1 bits set. mmu.c turns them on
+      * deliberately and in order; nothing is inherited from firmware. */

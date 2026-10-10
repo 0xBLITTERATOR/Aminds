@@ -251,6 +251,21 @@ def strip_gated(raw):
     return "\n".join(out)
 
 
+def unflip(rel):
+    """R0539 (ADR-0078 D7, RATIFIED by Francesco 2026-10-10, "A-Q1: sì; C1 a; C8 ramo"; specs/smp_flip.md 5.4): <rel> as it was before the flip - the file with R0539's PINNED declared hunks
+    reverse-applied (releases/R0539_SMP_Flip/tests/host/declared/; the pin is R0539's own T-DECL). A path; the file itself when it has no
+    declared hunk; None when the hunks do not reverse-apply (the file was edited outside them). The rules that call it were written
+    against the pre-flip files and are unchanged except where marked R0539."""
+    p = os.path.join(ROOT, rel)
+    pf = os.path.join(ROOT, "releases/R0539_SMP_Flip/tests/host/declared", rel.replace("/", "__") + ".patch")
+    if not os.path.exists(pf):
+        return p
+    fd, out = tempfile.mkstemp(prefix="r0539_unflip.")
+    os.close(fd)
+    r = subprocess.run(["patch", "-R", "-F", "0", "-s", "-f", "-o", out, p, pf], capture_output=True, text=True)
+    return out if r.returncode == 0 else None
+
+
 def git_show(path):
     r = subprocess.run(["git", "-C", GITR, "show", "%s:%s" % (BASE, path)], capture_output=True)
     return r.stdout if r.returncode == 0 else None
@@ -905,11 +920,14 @@ for p in EDITED:
     bb = git_show(p)
     if bb is None:
         bad.append("%s: no base content at %s" % (p, BASE[:8])); continue
-    rem, add = diff_lines(bb, os.path.join(ROOT, p))
+    pu = unflip(p)          # R0539 (ADR-0078 D7, RATIFIED by Francesco 2026-10-10, "A-Q1: sì; C1 a; C8 ramo"): the file as it was before the flip's declared hunks
+    if pu is None:
+        bad.append("%s: R0539's declared hunks do not reverse-apply" % p); continue
+    rem, add = diff_lines(bb, pu)
     if rem:
         bad.append("(a) %s: %d removed line(s), e.g. %r" % (p, len(rem), rem[0][:60]))
     if p.endswith("CMakeLists.txt"):
-        L_ = read(os.path.join(ROOT, p)).split("\n")
+        L_ = read(pu).split("\n")
         rng, st = [], []
         for n, l in enumerate(L_, 1):
             s = re.sub(r"#.*$", "", l).strip()
@@ -927,7 +945,7 @@ for p in EDITED:
                 continue
             bad.append("(c) CMakeLists.txt line %d added outside the option's blocks: %r" % (n, s[:70]))
     else:
-        now = read(os.path.join(ROOT, p))
+        now = read(pu)
         if strip_gated(now) != bb.decode("utf-8", errors="replace"):
             bad.append("(b) %s with its #ifdef AMINDS_SMP_BARRIER blocks deleted is not the base file" % p)
 allowed = set("src/hal/rpi4/" + f for f in NEWF) | set(EDITED) | {"tools/check_rpi4_driver_syntax.sh"}
@@ -958,12 +976,14 @@ bad = []
 for f in ("boot.S", "mmu.c", "mmu.h", "link.ld", "uart0.c", "uart0.h", "config.txt", "smp_layout.h", "substrate_probe.c", "substrate_probe.h"):
     p = "src/hal/rpi4/" + f
     bb = git_show(p)
-    now = open(os.path.join(ROOT, p), "rb").read() if os.path.exists(os.path.join(ROOT, p)) else None
+    pu = unflip(p)          # R0539 (ADR-0078 D7, RATIFIED by Francesco 2026-10-10, "A-Q1: sì; C1 a; C8 ramo"): boot.S without the flip's declared hunks
+    now = open(pu, "rb").read() if pu and os.path.exists(pu) else None
     if bb != now:
         bad.append("%s differs from the base" % p)
 for p in ("tests/check_smp_release.sh", "tests/check_pmu_confinement.sh"):
     bb = git_show(p)
-    now = open(os.path.join(ROOT, p), "rb").read() if os.path.exists(os.path.join(ROOT, p)) else None
+    pu = unflip(p)          # R0539 (ADR-0078, RATIFIED by Francesco 2026-10-10, "A-Q1: sì; C1 a; C8 ramo"): check_smp_release.sh without R8's, R10's and R18's amendments
+    now = open(pu, "rb").read() if pu and os.path.exists(pu) else None
     if bb != now:
         bad.append("%s differs from the base" % p)
 # R0537 (ADR-0076 Amends 7; ADR-0072 D10): tests/check_component_observation.sh equals the base except its R16 (a) closed list, which gains the
@@ -1051,7 +1071,7 @@ elif not os.path.exists(ROM):
     skip("B13 (fire)", "the Kickstart ROM %s is not present (three of the four configures need it)" % ROM)
 else:
     tc = os.path.join(ROOT, "tools/rpi4-baremetal.toolchain.cmake")
-    combos = [("without AMINDS_SMP", ["-DAMINDS_SMP_BARRIER=ON", "-DAMINDS_KICKSTART_ROM=" + ROM], REF[0][2]),
+    combos = [("without AMINDS_SMP", ["-DAMINDS_SMP=OFF", "-DAMINDS_SMP_BARRIER=ON", "-DAMINDS_KICKSTART_ROM=" + ROM], REF[0][2]),     # R0539 (ADR-0078, RATIFIED by Francesco 2026-10-10, "A-Q1: sì; C1 a; C8 ramo"): SMP defaults ON, so OFF is explicit
               ("without the ROM", ["-DAMINDS_SMP=ON", "-DAMINDS_SMP_BARRIER=ON"], REF[2][2]),
               ("with the fault test", ["-DAMINDS_SMP=ON", "-DAMINDS_SMP_FAULT_TEST=ON", "-DAMINDS_SMP_BARRIER=ON", "-DAMINDS_KICKSTART_ROM=" + ROM], REF[1][2]),
               ("with the board hash (R0535's refusal)", ["-DAMINDS_SMP=ON", "-DAMINDS_SMP_BARRIER=ON", "-DAMINDS_BOARD_HASH=ON", "-DAMINDS_KICKSTART_ROM=" + ROM],

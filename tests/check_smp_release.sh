@@ -77,6 +77,21 @@ def run(cmd, **kw):
     return subprocess.run(cmd, capture_output=True, text=True, **kw)
 
 
+def unflip(rel):
+    """R0539 (ADR-0078 D7, RATIFIED by Francesco 2026-10-10, "A-Q1: sì; C1 a; C8 ramo"; specs/smp_flip.md 5.4): <rel> as it was before the flip - the file with R0539's PINNED declared hunks
+    reverse-applied (releases/R0539_SMP_Flip/tests/host/declared/; the pin is R0539's own T-DECL). A path; the file itself when it has no
+    declared hunk; None when the hunks do not reverse-apply (the file was edited outside them). The rules that call it were written
+    against the pre-flip files and are unchanged except where marked R0539."""
+    p = os.path.join(ROOT, rel)
+    pf = os.path.join(ROOT, "releases/R0539_SMP_Flip/tests/host/declared", rel.replace("/", "__") + ".patch")
+    if not os.path.exists(pf):
+        return p
+    fd, out = tempfile.mkstemp(prefix="r0539_unflip.")
+    os.close(fd)
+    r = subprocess.run(["patch", "-R", "-F", "0", "-s", "-f", "-o", out, p, pf], capture_output=True, text=True)
+    return out if r.returncode == 0 else None
+
+
 def strip_comments(s):
     """Remove /* */ and // comments, leaving string literals intact (C and the .S, which uses /* */ only)."""
     out, i, n = [], 0, len(s)
@@ -633,9 +648,13 @@ else:
         r = subprocess.run(["git", "-C", GITR, "show", "%s:src/hal/rpi4/%s" % (basec, f)], capture_output=True)
         if r.returncode != 0:
             bad.append("git show %s:%s failed (SMP_GIT=%s)" % (basec[:8], f, GITR)); continue
-        with open(os.path.join(SRC, f), "rb") as fh:
-            if fh.read() != r.stdout:
-                bad.append("%s differs from the base %s" % (f, basec[:8]))
+        up = unflip("src/hal/rpi4/" + f)         # R0539 (ADR-0078, RATIFIED by Francesco 2026-10-10, "A-Q1: sì; C1 a; C8 ramo"): the file as it was before the flip's declared hunks
+        if up is None:
+            bad.append("%s: R0539's declared hunks do not reverse-apply" % f)
+        else:
+            with open(up, "rb") as fh:
+                if fh.read() != r.stdout:
+                    bad.append("%s differs from the base %s" % (f, basec[:8]))
 for f in NEWF:
     t = strip_comments(read(os.path.join(SRC, f)))
     for nm_ in ("MAIR_VALUE", "TCR_VALUE", "g_level1", "build_tables", "mmu_enable"):
@@ -713,8 +732,8 @@ for f in os.listdir(SRC):
             if c:
                 tot.setdefault(reg, []).append((f, c))
 for reg in ("cpacr_el1", "cptr_el2"):
-    if tot.get(reg) != [("smp_entry.S", 1)]:
-        bad.append("msr %s in src/hal/rpi4: %s (want once, in smp_entry.S)" % (reg, tot.get(reg)))
+    if sorted(tot.get(reg, [])) != [("boot.S", 1), ("smp_entry.S", 1)]:     # R0539 (ADR-0078 D3, RATIFIED by Francesco 2026-10-10, "A-Q1: sì; C1 a; C8 ramo"): core 0's enable, once, in boot.S (F2 of tests/check_smp_flip.sh pins where)
+        bad.append("msr %s in src/hal/rpi4: %s (want once in boot.S, R0539's, and once in smp_entry.S)" % (reg, tot.get(reg)))
 rule("R10", not bad, "one msr cpacr_el1 after orr #(3<<20), one msr cptr_el2 after bic #(1<<10), both at EL2 and nowhere else in src/hal/rpi4; one mrs fpcr between smp_at_el1 and STEP_E 16" if not bad else "; ".join(bad[:4]))
 
 # ---------------------------------------------------------------- R11 / R12
@@ -858,8 +877,9 @@ bad = []
 CM = read(os.path.join(SRC, "CMakeLists.txt"))
 CMC = re.sub(r"(?m)#.*$", "", CM)
 for o in ("AMINDS_SMP", "AMINDS_SMP_FAULT_TEST"):
-    if not re.search(r'option\(\s*%s\s+"[^"]*"\s+OFF\s*\)' % o, CMC):
-        bad.append("%s is not an option defaulting OFF" % o)
+    dflt = "ON" if o == "AMINDS_SMP" else "OFF"      # R0539 (ADR-0078 D1, RATIFIED by Francesco 2026-10-10, "A-Q1: sì; C1 a; C8 ramo"): AMINDS_SMP defaults ON
+    if not re.search(r'option\(\s*%s\s+"[^"]*"\s+%s\s*\)' % (o, dflt), CMC):
+        bad.append("%s is not an option defaulting %s" % (o, dflt))
 fat = lambda cond, text: re.search(r"if\s*\(\s*%s\s*\)\s*message\s*\(\s*FATAL_ERROR\s+\"%s" % (cond, re.escape(text)), CMC, re.S)
 if not fat(r"AMINDS_SMP_FAULT_TEST\s+AND\s+NOT\s+AMINDS_SMP", "R0535: AMINDS_SMP_FAULT_TEST=ON needs AMINDS_SMP=ON"):
     bad.append("no fault-test-without-SMP refusal")
@@ -882,10 +902,13 @@ elif not HAVE_CROSS:
     skip("R18 (fire)", "no cross toolchain: the refusals are not configured")
 else:
     tc = os.path.join(ROOT, "tools/rpi4-baremetal.toolchain.cmake")
-    combos = [("fault test without SMP", ["-DAMINDS_SMP_FAULT_TEST=ON"], "R0535: AMINDS_SMP_FAULT_TEST=ON needs AMINDS_SMP=ON"),
+    combos = [("fault test without SMP", ["-DAMINDS_SMP=OFF", "-DAMINDS_SMP_FAULT_TEST=ON"], "R0535: AMINDS_SMP_FAULT_TEST=ON needs AMINDS_SMP=ON"),
               ("SMP with the probe", ["-DAMINDS_SMP=ON", "-DAMINDS_SUBSTRATE_PROBE=ON"], "R0535: AMINDS_SMP=ON with AMINDS_SUBSTRATE_PROBE=ON"),
               ("SMP with the board hash", ["-DAMINDS_SMP=ON", "-DAMINDS_BOARD_HASH=ON", "-DAMINDS_KICKSTART_ROM=" + ROM],
-               "R0535: AMINDS_SMP=ON with AMINDS_BOARD_HASH=ON")]
+               "R0535: AMINDS_SMP=ON with AMINDS_BOARD_HASH=ON"),
+              # R0539 (ADR-0078 D2, RATIFIED by Francesco 2026-10-10, "A-Q1: sì; C1 a; C8 ramo"): the DEFAULT is ON, so the probe and the hash image without -DAMINDS_SMP=OFF stop, and say what to type
+              ("the probe with the default", ["-DAMINDS_SUBSTRATE_PROBE=ON"], "build the probe image with -DAMINDS_SMP=OFF"),
+              ("the board hash with the default", ["-DAMINDS_BOARD_HASH=ON", "-DAMINDS_KICKSTART_ROM=" + ROM], "build the hash image with -DAMINDS_SMP=OFF")]
     fired = []
     for nm_, args, msg in combos:
         if any("BOARD_HASH" in a for a in args) and not os.path.exists(ROM):
@@ -896,12 +919,27 @@ else:
             r = run(["cmake", "-B", d, "-S", SRC, "-DCMAKE_TOOLCHAIN_FILE=" + tc, "-DAMINDS_IMAGE_NAME=r18"] + args)
         finally:
             shutil.rmtree(d, ignore_errors=True)
-        if r.returncode == 0 or msg not in (r.stdout + r.stderr).replace("\n", " "):
-            bad.append("configure with %s: rc %d, refusal message %s" % (nm_, r.returncode, "absent" if msg not in r.stdout + r.stderr else "present"))
+        out = re.sub(r"\s+", " ", r.stdout + r.stderr)      # R0539 (ADR-0078, RATIFIED by Francesco 2026-10-10, "A-Q1: sì; C1 a; C8 ramo"): cmake wraps a long message; the new texts are longer than the old prefixes
+        if r.returncode == 0 or msg not in out:
+            bad.append("configure with %s: rc %d, refusal message %s" % (nm_, r.returncode, "absent" if msg not in out else "present"))
         else:
             fired.append(nm_)
-    fire = "; scratch configures refused: %s" % ", ".join(fired)
-rule("R18", not bad, "options default OFF; the three refusals exist; -fno-lto on smp_rpi4.c; ' smp=on' above the freeze" + fire if not bad else "; ".join(bad))
+    for nm_, args in (("the probe with -DAMINDS_SMP=OFF", ["-DAMINDS_SMP=OFF", "-DAMINDS_SUBSTRATE_PROBE=ON"]),        # R0539 (ADR-0078 D2, RATIFIED by Francesco 2026-10-10, "A-Q1: sì; C1 a; C8 ramo"): the explicit OFF is accepted
+                      ("the board hash with -DAMINDS_SMP=OFF", ["-DAMINDS_SMP=OFF", "-DAMINDS_BOARD_HASH=ON", "-DAMINDS_KICKSTART_ROM=" + ROM])):
+        if "BOARD_HASH" in args[1] and not os.path.exists(ROM):
+            skip("R18 (accepted, %s)" % nm_, "the Kickstart ROM %s is not present (the hash image needs it)" % ROM)      # N5: printed, never silent; Gate 4 accepts no SKIP
+            continue
+        d = tempfile.mkdtemp(prefix="r0539_r18.")
+        try:
+            r = run(["cmake", "-B", d, "-S", SRC, "-DCMAKE_TOOLCHAIN_FILE=" + tc, "-DAMINDS_IMAGE_NAME=r18"] + args)
+        finally:
+            shutil.rmtree(d, ignore_errors=True)
+        if r.returncode != 0:
+            bad.append("configure with %s: rc %d, not accepted" % (nm_, r.returncode))
+        else:
+            fired.append(nm_ + " accepted")
+    fire = "; scratch configures: %s" % ", ".join(fired)
+rule("R18", not bad, "options default (AMINDS_SMP ON, the fault test OFF); the three refusals exist; -fno-lto on smp_rpi4.c; ' smp=on' above the freeze" + fire if not bad else "; ".join(bad))
 
 # ---------------------------------------------------------------- R19
 bad = []

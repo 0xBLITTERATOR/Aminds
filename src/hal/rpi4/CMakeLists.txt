@@ -212,25 +212,27 @@ message(STATUS "R0534 substrate probe: ${AMINDS_SUBSTRATE_PROBE}")
 # releases/R0535_Secondary_Release/specs/secondary_release.md 2.7) - THE
 # SECONDARY RELEASE: core 0 releases cores 1-3 from the firmware's spin table
 # into an idle loop with their own EL2 configuration, vectors, stacks and
-# FP/SIMD (Francesco's Q1 (A): special kernels only). OFF by default, and with
-# it OFF the shipped images are BYTE-IDENTICAL: no definition, no source, no
-# banner text (releases/R0535_Secondary_Release/tests/host/offbuild_identity.sh;
-# tests/check_smp_release.sh R7, R8, R18). Flipping the default is R-SMP-FLIP's
-# (ADR-0074 D1.5), not this release's.
+# FP/SIMD (Francesco's Q1 (A): special kernels only). R0539 (ADR-0078 D1,
+# RATIFIED by Francesco 2026-10-10, "A-Q1: sì; C1 a; C8 ramo") flipped the
+# default to ON: every board image carries the substrate unless it is built with -DAMINDS_SMP=OFF, and with it
+# OFF the images are BYTE-IDENTICAL to the pre-flip ones (no definition, no
+# source, no banner text, no boot.S hunk: releases/R0539_SMP_Flip/tests/host/
+# offbuild_identity.sh; tests/check_smp_release.sh R7, R8, R18).
 #
 # AMINDS_SMP_FAULT_TEST is the sitting-only image (Q4) in which core 2 makes a
 # bad load and core 3 executes hvc. Refused without AMINDS_SMP (a stale option
-# must not silently do nothing), and AMINDS_SMP is refused with the substrate
-# probe (m9: the probe clears .bss again at EL2; a combination nobody sits is
-# not offered) and, in the board-hash block below, with AMINDS_BOARD_HASH.
+# must not silently do nothing). AMINDS_SMP is refused with the substrate probe
+# (m9: the probe clears .bss again at EL2; a combination nobody sits is not
+# offered) and, in the board-hash block below, with AMINDS_BOARD_HASH: the hash
+# and probe images are built with an explicit -DAMINDS_SMP=OFF (ADR-0078 D2).
 # ------------------------------------------------------------------
-option(AMINDS_SMP "R0535 (ADR-0074): release cores 1-3 into an idle loop with their own stacks, vectors and FP/SIMD (OFF = byte-identical shipped images)" OFF)
+option(AMINDS_SMP "R0535 (ADR-0074), default ON since R0539 (ADR-0078 D1): release cores 1-3 into an idle loop with their own stacks, vectors and FP/SIMD, and enable core 0's FP/SIMD (OFF = the pre-R0539 images, byte for byte; the hash and probe images need OFF)" ON)
 option(AMINDS_SMP_FAULT_TEST "R0535 (ADR-0074 D8.4): the sitting-only image in which core 2 makes a bad load and core 3 executes hvc (needs AMINDS_SMP)" OFF)
 if(AMINDS_SMP_FAULT_TEST AND NOT AMINDS_SMP)
     message(FATAL_ERROR "R0535: AMINDS_SMP_FAULT_TEST=ON needs AMINDS_SMP=ON - the fault test lives in the secondary path (a stale option must not silently do nothing).")
 endif()
 if(AMINDS_SMP AND AMINDS_SUBSTRATE_PROBE)
-    message(FATAL_ERROR "R0535: AMINDS_SMP=ON with AMINDS_SUBSTRATE_PROBE=ON is refused - the probe clears .bss again at EL2 and is not a sitting configuration; the two instruments are not combined (No Magic: a combination nobody sits is not offered)")
+    message(FATAL_ERROR "R0535: AMINDS_SMP=ON with AMINDS_SUBSTRATE_PROBE=ON is refused - the probe clears .bss again at EL2 and is not a sitting configuration; the two instruments are not combined (No Magic: a combination nobody sits is not offered). R0539: AMINDS_SMP defaults to ON - build the probe image with -DAMINDS_SMP=OFF")
 endif()
 if(AMINDS_SMP)
     add_compile_definitions(AMINDS_SMP=1)
@@ -571,7 +573,7 @@ if(AMINDS_BOARD_HASH)
         message(FATAL_ERROR "R0534: AMINDS_SUBSTRATE_PROBE=ON with AMINDS_BOARD_HASH=ON is refused - the hash image's capture is parsed by a tool (ADR-0070) and the probe's lines would corrupt it")
     endif()
     if(AMINDS_SMP)
-        message(FATAL_ERROR "R0535: AMINDS_SMP=ON with AMINDS_BOARD_HASH=ON is refused - the hash image's capture is parsed by a tool (ADR-0070) and the [SMP] lines would corrupt it")
+        message(FATAL_ERROR "R0535: AMINDS_SMP=ON with AMINDS_BOARD_HASH=ON is refused - the hash image is the proof that the board computes what the host computes and no board hash capture with the substrate exists (ADR-0078 D2). R0539: AMINDS_SMP defaults to ON - build the hash image with -DAMINDS_SMP=OFF")
     endif()
     add_compile_definitions(AMINDS_BOARD_HASH=1)
 endif()

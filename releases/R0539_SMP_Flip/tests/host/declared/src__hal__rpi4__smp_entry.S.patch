@@ -1,0 +1,15 @@
+--- a/src/hal/rpi4/smp_entry.S
++++ b/src/hal/rpi4/smp_entry.S
+@@ -211,8 +211,10 @@
+     str     x0, [x26, #SMP_L_STATE]
+ 
+ #ifdef AMINDS_SMP_FAULT_TEST
+-    /* ADR-0074 D8.4 (Q4): the sitting-only fault image. Each core waits 2 s on the counter so the
+-     * boot lines and the first status lines are out first; then core 2 loads from an address whose
++    /* ADR-0074 D8.4 (Q4): the sitting-only fault image. Each core waits 2 s on the counter so that
++     * core 0's [SMP] boot lines (printed synchronously right after the releases) are out before any
++     * fault; the first status line comes about 5 s after the release and already carries the latched
++     * WARNINGs (R0535 Gate 4 F3, reworded by R0539). Then core 2 loads from an address whose
+      * level-1 descriptor is invalid, core 3 executes hvc, core 1 stays healthy. */
+     mrs     x1, cntfrq_el0
+     lsl     x1, x1, #(SMP_FAULT_DELAY_S - 1) /* 2 s = CNTFRQ << 1 */

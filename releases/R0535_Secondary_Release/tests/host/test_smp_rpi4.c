@@ -172,6 +172,7 @@ static void smp_sev(void)
     }
 }
 static void smp_wr_vbar_el1(uint64_t v) { ev("VBAR 0x%016llX", (unsigned long long)v); }
+static uint64_t smp_rd_fpcr(void) { ev("FPCR"); return 0; }   /* R0539 (ADR-0078 D3, RATIFIED by Francesco 2026-10-10, "A-Q1: sì; C1 a; C8 ramo"): the seam of core 0's fpcr proof */
 static uintptr_t smp_entry_addr(void) { ev("ENTRY"); return (uintptr_t)F_ENTRY; }
 static __attribute__((noreturn)) void smp_halt_forever(void) { ev("HALT"); g_halts++; longjmp(g_jmp, 1); }
 
@@ -634,7 +635,9 @@ static void t14_t15_t16(const char *gdir)
     reset();
     smp_rpi4_core0_vectors();
     snprintf(want, sizeof want, "VBAR 0x%016llX", (unsigned long long)(uintptr_t)smp_vectors_el1);
-    CHECK(g_nev == 1 && strcmp(g_ev[0], want) == 0 && ((uintptr_t)smp_vectors_el1 & 0x7FFu) == 0, "T15: VBAR_EL1 <- smp_vectors_el1 (2 KiB aligned)");
+    /* R0539 (ADR-0078 D3, RATIFIED by Francesco 2026-10-10, "A-Q1: sì; C1 a; C8 ramo"): the vectors, then the proof of boot.S's FP/SIMD enable - one fpcr read, nothing else */
+    CHECK(g_nev == 2 && strcmp(g_ev[0], want) == 0 && strcmp(g_ev[1], "FPCR") == 0 && ((uintptr_t)smp_vectors_el1 & 0x7FFu) == 0,
+          "T15: VBAR_EL1 <- smp_vectors_el1 (2 KiB aligned), then one fpcr read");
     /* T16: freq 0 -> the 54 MHz default (the timeout is 540,000 ticks) */
     reset();
     g_freq_val = 0;

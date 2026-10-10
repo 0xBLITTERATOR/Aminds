@@ -3622,6 +3622,14 @@ add_test(NAME smp_barrier_check COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_smp
 add_test(NAME smp_barrier_unit COMMAND bash ${CMAKE_SOURCE_DIR}/releases/R0536_Barrier_Instrument/tests/host/run_unit_tests.sh)
 add_test(NAME line_profile_check COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_line_profile.sh)
 add_test(NAME line_profile_unit COMMAND bash ${CMAKE_SOURCE_DIR}/releases/R0537_Line_Profile/tests/host/run_unit_tests.sh)
+# R0539 (R-SMP-FLIP; ADR-0078 D8, RATIFIED by Francesco 2026-10-10, "A-Q1: sì; C1 a; C8 ramo"): the flip's structural check F1-F10, its host unit test
+# F-U1..F-U6, and the OFF-identity-by-hash script. The identity script builds the four OFF images from two trees with the Arm toolchain and
+# reads the Kickstart ROM in place (a missing ROM fails it, it does not skip), so it is registered but DISABLED here: it is run by name
+# (releases/R0539_SMP_Flip/tests/host/offbuild_identity.sh check) and is not part of `verify`, as R0535-R0537's identity scripts are not.
+add_test(NAME flip_check COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_smp_flip.sh)
+add_test(NAME flip_unit COMMAND bash ${CMAKE_SOURCE_DIR}/releases/R0539_SMP_Flip/tests/host/run_unit_tests.sh)
+add_test(NAME flip_identity COMMAND bash ${CMAKE_SOURCE_DIR}/releases/R0539_SMP_Flip/tests/host/offbuild_identity.sh check)
+set_tests_properties(flip_identity PROPERTIES DISABLED TRUE)
 add_test(NAME display_window COMMAND test_display_window)
 add_test(NAME sd_rpi4 COMMAND test_sd_rpi4)
 add_test(NAME sha256 COMMAND test_sha256)
@@ -4216,6 +4224,14 @@ add_custom_target(verify
     COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_line_profile.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0537 line profile - host unit and live tests LT1-LT11 - the accounting against a scripted clock, the machine hash stream with the stamps on..."
     COMMAND bash ${CMAKE_SOURCE_DIR}/releases/R0537_Line_Profile/tests/host/run_unit_tests.sh
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0539 SMP flip - the structural check F1-F10: the default, the refusals, the boot.S hunk, the fpcr proof, the print structure, the scan, the comments, FP-neutrality..."
+    COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_smp_flip.sh
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0539 SMP flip - host unit test F-U1..F-U6 - the compact boot line against the R0535 harness, and the capture grammar..."
+    COMMAND bash ${CMAKE_SOURCE_DIR}/releases/R0539_SMP_Flip/tests/host/run_unit_tests.sh
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0539 SMP flip - the FP/SIMD scan: the 48-instruction sample, the synthetic lines and the embedded controls of the check script..."
+    COMMAND bash ${CMAKE_SOURCE_DIR}/releases/R0539_SMP_Flip/tests/host/fpsimd_filter_test.sh
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0539 SMP flip - the self-test of the sitting rule, spec 6.5: the tiers, the blocks, the validity rules..."
+    COMMAND python3 -I -B ${CMAKE_SOURCE_DIR}/releases/R0539_SMP_Flip/tests/host/flip_sitting_rule.py --selftest
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0461 display window - the presented rectangle vs the model own gate, ADR-0058 D7..."
     COMMAND $<TARGET_FILE:test_display_window>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0461 window single-spelling check - the four numbers live once, in am_chipset.h..."

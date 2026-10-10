@@ -16,7 +16,11 @@ chk() { N=$((N+1)); if flat "$1/$2" | LC_ALL=C /bin/grep -a -q -F -- "$3"; then 
 check()  { chk "$HERE" "$1" "$2"; }
 check34(){ chk "$R34" "$1" "$2"; }
 check35(){ chk "$R35" "$1" "$2"; }
-checkr() { N=$((N+1)); if flat_all "$ROOT/$1" | LC_ALL=C /bin/grep -a -q -F -- "$2"; then echo "  [PASS] $1: \"$2\""; else echo "  [FAIL] $1 does NOT contain: \"$2\""; FAIL=1; fi; }
+# Gate 3 (2026-10-10): Gate 0's repository quotations describe the pre-flip base,
+# so they are read from that commit (R0538 FROZEN, 2f9bf3c6), not the working
+# tree, which Gate 3 changes by design (ADR-0078). A missing commit fails closed.
+BASE_COMMIT=2f9bf3c6
+checkr() { N=$((N+1)); if git -C "$ROOT" show "$BASE_COMMIT:$1" 2>/dev/null | tr '\n\t' '  ' | tr -s ' ' | LC_ALL=C /bin/grep -a -q -F -- "$2"; then echo "  [PASS] $1: \"$2\""; else echo "  [FAIL] $1 does NOT contain: \"$2\""; FAIL=1; fi; }
 
 echo "=== S5 DDI 0487 M.d (this release's excerpts) ==="
 F=ddi0487_md_d1_4_6_4_async_masking_text.txt

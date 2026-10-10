@@ -21,7 +21,7 @@ for f in "${W}"/golden/*; do
     cmp -s "$f" "${HERE}/$(basename "$f")" || { echo "  [FAIL] ${HERE}/$(basename "$f") differs from gen_golden.py's output"; FAIL=1; }
 done
 mkdir -p "${W}/cap"
-if ! $CC -std=gnu17 -Wall -Wextra -Werror -O1 -DSMP_HOST_SEAM "-I${SRC}" "-I${HERE}" -o "${W}/t" "${HERE}/test_smp_rpi4.c" 2> "${W}/cc.log"; then
+if ! $CC -std=gnu17 -Wall -Wextra -Werror -O1 -DSMP_HOST_SEAM -DSMP_LONG_LINES "-I${SRC}" "-I${HERE}" -o "${W}/t" "${HERE}/test_smp_rpi4.c" 2> "${W}/cc.log"; then
     echo "  [FAIL] test_smp_rpi4.c does not compile"; head -8 "${W}/cc.log"; exit 1
 fi
 timeout 20 "${W}/t" "${HERE}" "${W}/cap" > "${W}/out.log" 2>&1

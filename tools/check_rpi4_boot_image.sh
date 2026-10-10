@@ -37,8 +37,10 @@ READELF="${RPI4_READELF:-aarch64-none-elf-readelf}"
 # It refuses rather than skips, which is what four other scripts here do
 # (check_r0463_line_spelling.sh, check_storage_confinement.sh,
 # check_fatfs_call_sites.sh, check_fatfs_vendoring.sh): the clause a skip
-# would hide is the floating-point one, and it guards against a trap on
-# real hardware in an image whose CPACR_EL1 is never configured.
+# would hide is the floating-point one. In an AMINDS_SMP=OFF image it guards
+# against a trap on real hardware (core 0's CPACR_EL1 is never configured
+# there); in an AMINDS_SMP image boot.S opens FP/SIMD on core 0 (R0539,
+# ADR-0078 D3), nothing traps, and this clause is the only guard.
 #
 # It cannot break a build: the cross `verify` passes all three tools
 # explicitly from RPI4_TOOLCHAIN_BIN (src/hal/rpi4/CMakeLists.txt) and
@@ -97,22 +99,46 @@ echo "=== Checking for floating-point/SIMD instructions ==="
 # pushed .text past that address would have hit it; R0463 was first.
 #
 # The guarantee is unchanged - no FP/SIMD instruction may be in the image while
-# -mgeneral-regs-only stays; in AMINDS_SMP images cores 1-3 enable FP/SIMD
-# (ADR-0074 D5, R0535: the premise "CPACR_EL1 is never configured" is false
-# there and is restated so) and the image still contains none; core 0's
-# CPACR_EL1 is still never configured. Only the column read changes: objdump -d
+# -mgeneral-regs-only stays; in AMINDS_SMP images core 0 (boot.S, R0539,
+# ADR-0078 D3) and cores 1-3 (smp_entry.S, ADR-0074 D5) enable FP/SIMD, the
+# premise "CPACR_EL1 is never configured" is false there, and the image still
+# contains none. Only the column read changes: objdump -d
 # separates "addr:", the encoding, the mnemonic and the operands with TABs, so
 # fields 3 and 4 are the instruction and nothing else. The offending lines are
 # printed now too, so the next failure is diagnosable instead of a bare verdict.
-FPSIMD=$("${OBJDUMP}" -d "${ELF}" 2>/dev/null \
-         | awk -F'\t' 'NF >= 3 { print $3 (NF >= 4 ? "\t" $4 : "") }' \
-         | grep -E '^(fmov|fadd|fsub|fmul|fdiv|fcvt)\b|\b(ldr|str)[[:space:]]+[qds][0-9]|\bdup[[:space:]]+v[0-9]')
+# R0539 (ADR-0078 D3.5): the rule is over OPERANDS (any v/q/d/s/h/b register token), no longer a list of mnemonics, and lives in
+# tools/rpi4_fpsimd_filter.sh so that its tests can feed it mutants (releases/R0539_SMP_Flip/tests/host/).
+# R0539 Gate 2 C3 (specs/smp_flip.md 2.7): the scan may not pass vacuously. A missing, unreadable or renamed filter used to leave
+# FPSIMD empty and print the PASS below, which is R0468's defect class again (a guard that passes because its tool is absent).
+# So: the filter file must be readable, and three embedded controls in objdump's TAB-separated form are run through it BEFORE the
+# image is read - a mnemonic control (fadd), an operand-only control (eor v16.16b: R0468's list does not name it, only the
+# register rule catches it) and a clean control (mrs x0, fpcr: must print nothing). A miss is "the scan is broken", not a statement
+# about the image. The filter's exit status is not trusted (it is 0 by design); its output is.
+FILTER="$(dirname "${BASH_SOURCE[0]}")/rpi4_fpsimd_filter.sh"
+SCAN_OK=1
+if ! { [ -f "${FILTER}" ] && [ -r "${FILTER}" ]; }; then
+    echo "  [FAIL] the FP/SIMD scan is broken (filter '${FILTER}' missing or unreadable)"
+    SCAN_OK=0; FAIL=1
+else
+    CTL_MN=$(printf '   80000:\t1e222820 \tfadd\ts0, s1, s2\n' | bash "${FILTER}" 2>/dev/null)
+    CTL_OP=$(printf '   80004:\t6e311e10 \teor\tv16.16b, v16.16b, v17.16b\n' | bash "${FILTER}" 2>/dev/null)
+    CTL_CL=$(printf '   80008:\td53b4400 \tmrs\tx0, fpcr\n' | bash "${FILTER}" 2>/dev/null)
+    case "${CTL_MN}" in *fadd*) ;; *) echo "  [FAIL] the FP/SIMD scan is broken (control mnemonic)"; SCAN_OK=0; FAIL=1 ;; esac
+    case "${CTL_OP}" in *v16*) ;; *) echo "  [FAIL] the FP/SIMD scan is broken (control operand)"; SCAN_OK=0; FAIL=1 ;; esac
+    if [ -n "${CTL_CL}" ]; then echo "  [FAIL] the FP/SIMD scan is broken (control clean)"; SCAN_OK=0; FAIL=1; fi
+    if [ "${SCAN_OK}" = 1 ]; then
+        echo "  [PASS] FP/SIMD scan controls hold (mnemonic, operand-only, clean)"
+    fi
+fi
+if [ "${SCAN_OK}" = 1 ]; then
+FPSIMD=$("${OBJDUMP}" -d "${ELF}" 2>/dev/null | bash "${FILTER}")
 if [ -n "${FPSIMD}" ]; then
-    echo "  [FAIL] floating-point/SIMD instruction found in disassembly - no FP/SIMD instruction may be in the image while -mgeneral-regs-only stays (core 0 never configures CPACR_EL1; R0535 cores 1-3 enable FP/SIMD only in AMINDS_SMP images), so any such instruction is a defect:"
+    echo "  [FAIL] floating-point/SIMD instruction found in disassembly - no FP/SIMD instruction may be in the image while -mgeneral-regs-only stays (AMINDS_SMP images open FP/SIMD on every core and nothing traps; AMINDS_SMP=OFF images never configure CPACR_EL1), so any such instruction is a defect:"
     printf '%s\n' "${FPSIMD}" | head -10 | sed 's/^/      /'
     FAIL=1
 else
-    echo "  [PASS] no floating-point/SIMD instructions in disassembly (mnemonic column)"
+    echo "  [PASS] no floating-point/SIMD instruction or register operand in disassembly (instruction columns)"
+fi
 fi
 fi
 

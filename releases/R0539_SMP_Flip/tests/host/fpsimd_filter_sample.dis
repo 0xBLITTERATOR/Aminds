@@ -1,0 +1,51 @@
+Disassembly of section .text:
+
+0000000000000000 <.text>:
+   0:	4f00e400 	movi	v0.16b, #0x0
+   4:	6e211c00 	eor	v0.16b, v0.16b, v1.16b
+   8:	4c407800 	ld1	{v0.4s}, [x0]
+   c:	1e212000 	fcmp	s0, s1
+  10:	9e620000 	scvtf	d0, x0
+  14:	1e614020 	fneg	d0, d1
+  18:	0e0c3c00 	mov	w0, v0.s[1]
+  1c:	ad400400 	ldp	q0, q1, [x0]
+  20:	6d0027e8 	stp	d8, d9, [sp]
+  24:	4e0c1c00 	mov	v0.s[1], w0
+  28:	9e660000 	fmov	x0, d0
+  2c:	4ea11c20 	mov	v0.16b, v1.16b
+  30:	0e205800 	cnt	v0.8b, v0.8b
+  34:	4e31b800 	addv	b0, v0.16b
+  38:	7d400000 	ldr	h0, [x0]
+  3c:	3d000001 	str	b1, [x0]
+  40:	1e620c20 	fcsel	d0, d1, d2, eq	// eq = none
+  44:	1e222820 	fadd	s0, s1, s2
+  48:	4e040c00 	dup	v0.4s, w0
+  4c:	3dc0041f 	ldr	q31, [x0, #16]
+  50:	1f420c20 	fmadd	d0, d1, d2, d3
+  54:	6e311e10 	eor	v16.16b, v16.16b, v17.16b
+  58:	6d003fee 	stp	d14, d15, [sp]
+  5c:	ad405414 	ldp	q20, q21, [x0]
+  60:	1f1beb9d 	fmsub	s29, s28, s27, s26
+  64:	4f00e41e 	movi	v30.16b, #0x0
+  68:	4c40781f 	ld1	{v31.4s}, [x0]
+  6c:	4eab1d6a 	mov	v10.16b, v11.16b
+  70:	1e60c109 	fabs	d9, d8
+  74:	4c00780c 	st1	{v12.4s}, [x0]
+  78:	1e614253 	fneg	d19, d18
+  7c:	d53b4400 	mrs	x0, fpcr
+  80:	d51b4420 	msr	fpsr, x0
+  84:	d5381041 	mrs	x1, cpacr_el1
+  88:	d51c1142 	msr	cptr_el2, x2
+  8c:	d538f203 	mrs	x3, s3_0_c15_c2_0
+  90:	d10343ff 	sub	sp, sp, #0xd0
+  94:	14000001 	b	98 <.text+0x98>
+  98:	94000001 	bl	9c <.text+0x9c>
+  9c:	58000000 	ldr	x0, 9c <.text+0x9c>
+  a0:	b4ffffe1 	cbz	x1, 9c <.text+0x9c>
+  a4:	371fffc0 	tbnz	w0, #3, 9c <.text+0x9c>
+  a8:	8b224820 	add	x0, x1, w2, uxtw #2
+  ac:	d5033f9f 	dsb	sy
+  b0:	8b0c016a 	add	x10, x11, x12
+  b4:	910003fd 	mov	x29, sp
+  b8:	a9407bfd 	ldp	x29, x30, [sp]
+  bc:	6b1602bf 	cmp	w21, w22

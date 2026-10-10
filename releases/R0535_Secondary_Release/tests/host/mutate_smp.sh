@@ -21,6 +21,7 @@ ROOT = os.environ["MS_ROOT"]
 W = tempfile.mkdtemp(prefix="r0535_mut.")
 T = os.path.join(W, "t")
 HOSTDIR = "releases/R0535_Secondary_Release/tests/host"
+DECLDIR = "releases/R0539_SMP_Flip/tests/host/declared"
 C = "src/hal/rpi4/smp_rpi4.c"
 S = "src/hal/rpi4/smp_entry.S"
 LAY = "src/hal/rpi4/smp_layout.h"
@@ -41,6 +42,9 @@ def fresh():
     for f in ("tests/check_smp_release.sh", GUARD, "CMakeLists.txt"):
         shutil.copy(os.path.join(ROOT, f), os.path.join(T, f))
     shutil.copytree(os.path.join(ROOT, HOSTDIR), os.path.join(T, HOSTDIR))
+    # R0539 (ADR-0078 D7.5 / Gate 2 C5, RATIFIED by Francesco 2026-10-10, "A-Q1: sì; C1 a; C8 ramo"): the scratch tree carries R0539's declared
+    # hunks, or unflip() returns the file itself and R8 compares the hunk-bearing boot.S with the base (the unmutated copy would fail)
+    shutil.copytree(os.path.join(ROOT, DECLDIR), os.path.join(T, DECLDIR))
 
 
 def edit(path, old, new, count=1):
@@ -110,7 +114,9 @@ def mutants():
     m("M12", lambda: edit(C, "        if (now - o->t0 >= tmo) {\n            o->result = SMP_R_TIMEOUT;\n            break;\n        }\n", ""), "R17, T3 (timeout)")
 
     def m13():
-        blk = "#ifdef AMINDS_SMP\n    smp_rpi4_release_all();     /* R0535 (ADR-0074 D2): cores 1-3, after mmu_enable and never before (I2) */\n#endif\n\n"
+        # R0539 Gate 3: the anchor lost its trailing blank line - R0536 put '#ifdef AMINDS_SMP_BARRIER' right after this block (main.c), so the
+        # runner had been stale since R0536; the mutant is the same (the release call moved before mmu_enable)
+        blk = "#ifdef AMINDS_SMP\n    smp_rpi4_release_all();     /* R0535 (ADR-0074 D2): cores 1-3, after mmu_enable and never before (I2) */\n#endif\n"
         edit(MAIN, blk, "")
         edit(MAIN, "#endif\n    mmu_enable();\n", "#endif\n" + blk + "    mmu_enable();\n")
     m("M13", m13, "R7")
@@ -125,8 +131,10 @@ def mutants():
     m("M17", lambda: edit(S, "    add     x26, x20, #SMP_LATE_OFF\n", "    add     x26, x20, #SMP_LATE_OFF\n    str     x0, [x20, #SMP_E_STEP]\n"), "R9")
     m("M18", lambda: edit(S, "    str     x23, [x20, #SMP_E_ENTRY_X0]\n", "    str     x23, [x26, #SMP_E_ENTRY_X0]\n"), "R9")
     m("M19", lambda: edit(S, "    tlbi    vmalle1\n", "    dc      cisw, x0\n    tlbi    vmalle1\n"), "R5")
-    m("M20", lambda: edit(S, "smp_idle:\n    wfe\n", "smp_idle:\n    sev\n    wfe\n"), "R14, R15")
-    m("M21", lambda: edit(S, "smp_idle:\n    wfe\n", "smp_idle:\n    wfi\n"), "R14")
+    # R0539 Gate 3: the anchors of M20/M21 follow R0536's '#ifdef AMINDS_SMP_BARRIER / #else' in smp_idle (the runner had been stale since R0536);
+    # the mutants are the same (a sev / a wfi in the plain idle loop)
+    m("M20", lambda: edit(S, "#else\n    wfe\n    ldr     x0, [x26, #SMP_L_WAKES]\n", "#else\n    sev\n    wfe\n    ldr     x0, [x26, #SMP_L_WAKES]\n"), "R14, R15")
+    m("M21", lambda: edit(S, "#else\n    wfe\n    ldr     x0, [x26, #SMP_L_WAKES]\n", "#else\n    wfi\n    ldr     x0, [x26, #SMP_L_WAKES]\n"), "R14")
     m("M22", lambda: edit(S, "    bic     x0, x0, #4                       /* EVNTEN */\n    msr     cnthctl_el2, x0\n", "    msr     cnthctl_el2, x0\n"), "R12")
     m("M23", lambda: edit(S, "    add     x0, x0, #SMP_STACK_SIZE          /* this core's stack top, 16-byte aligned */\n", ""), "R19")
     m("M24", lambda: edit(C, "    for (n = 1u; n <= SMP_NSEC; n++) {\n        smp_wr64(SMP_STACK_BASE(n), SMP_CANARY);             /* canaries first */\n    }\n", ""), "T9")
@@ -169,12 +177,39 @@ def mutants():
     m("M45", lambda: edit(S, "    cbnz    x6, smp_halt\n", ""), "R28")
     m("M46", lambda: edit(S, "    STEP_E  15\n    mrs     x25, fpcr                        /* the on-silicon proof of D5 */\n\n    STEP_E  16\n",
                           "    STEP_E  15\n\n    STEP_E  16\n    mrs     x25, fpcr\n"), "R10")
-    m("M47", lambda: edit(CM, 'if(AMINDS_SMP AND AMINDS_SUBSTRATE_PROBE)\n    message(FATAL_ERROR "R0535: AMINDS_SMP=ON with AMINDS_SUBSTRATE_PROBE=ON is refused - the probe clears .bss again at EL2 and is not a sitting configuration; the two instruments are not combined (No Magic: a combination nobody sits is not offered)")\nendif()\n', ""),
+    # R0539 (ADR-0078 D2, RATIFIED by Francesco 2026-10-10, "A-Q1: sì; C1 a; C8 ramo"): the probe refusal's message now ends with the instruction to type; the anchor follows it
+    m("M47", lambda: edit(CM, 'if(AMINDS_SMP AND AMINDS_SUBSTRATE_PROBE)\n    message(FATAL_ERROR "R0535: AMINDS_SMP=ON with AMINDS_SUBSTRATE_PROBE=ON is refused - the probe clears .bss again at EL2 and is not a sitting configuration; the two instruments are not combined (No Magic: a combination nobody sits is not offered). R0539: AMINDS_SMP defaults to ON - build the probe image with -DAMINDS_SMP=OFF")\nendif()\n', ""),
       "R18", "R24run,R25run")
     m("M48", lambda: edit(C, '    __asm__ volatile("dc civac, %1\\n\\tdsb sy\\n\\tldr %0, [%1]" : "=r"(v) : "r"(a) : "memory");\n',
                           '    __asm__ volatile("dc civac, %0" :: "r"(a) : "memory");\n    __asm__ volatile("dsb sy" ::: "memory");\n'
                           '    __asm__ volatile("ldr %0, [%1]" : "=r"(v) : "r"(a) : "memory");\n'), "R3")
     m("M49", lambda: edit(C, "static __attribute__((noinline)) void smp_release_core(", "static void smp_release_core("), "R2")
+    # ---- R0539 (ADR-0078 D7.2 / specs/smp_flip.md 5.4, RATIFIED by Francesco 2026-10-10, "A-Q1: sì; C1 a; C8 ramo"): one mutant per amended rule.
+    # Each must be killed BY the rule it names (the runner checks that the named rule is among the failures; a kill by R8 alone does not count).
+    BOOT = "src/hal/rpi4/boot.S"
+    m("M51", lambda: edit(BOOT, "    mov     x0, #0x3C5\n", "    mov     x0, #0x3C4\n"), "R8")                   # boot.S edited outside the declared hunk
+    m("M52", lambda: edit(BOOT, "    ldr     x0, =0x30D00800\n", "    msr     cpacr_el1, x0\n    ldr     x0, =0x30D00800\n"), "R10")       # a second msr cpacr_el1 in boot.S
+
+    def m53():
+        p = os.path.join(T, BOOT)
+        t = open(p).read()
+        a = t.index("#ifdef AMINDS_SMP\n")
+        b = t.index("#endif\n", a) + len("#endif\n")
+        open(p, "w").write(t[:a] + t[b:])
+    m("M53", m53, "R10")                                                                                    # the boot.S hunk deleted
+    m("M54", lambda: edit(MAIN, "    mmu_enable();\n", '    __asm__ volatile("msr cptr_el2, xzr");\n    mmu_enable();\n'), "R10")  # an msr cptr_el2 in main.c
+    OPT = 'default ON since R0539 (ADR-0078 D1): release cores 1-3 into an idle loop with their own stacks, vectors and FP/SIMD, and enable core 0\'s FP/SIMD (OFF = the pre-R0539 images, byte for byte; the hash and probe images need OFF)" ON)'
+    m("M55", lambda: edit(CM, OPT, OPT[:-3] + 'OFF)'), "R18", "R24run,R25run")                              # the option's default flipped back to OFF
+    m("M56", lambda: edit(CM, ". R0539: AMINDS_SMP defaults to ON - build the probe image with -DAMINDS_SMP=OFF", ""), "R18", "R24run,R25run")   # the probe message loses its instruction
+    m("M57", lambda: edit(CM, '    if(AMINDS_SMP)\n        message(FATAL_ERROR "R0535: AMINDS_SMP=ON with AMINDS_BOARD_HASH=ON is refused - the hash image is the proof that the board computes what the host computes and no board hash capture with the substrate exists (ADR-0078 D2). R0539: AMINDS_SMP defaults to ON - build the hash image with -DAMINDS_SMP=OFF")\n    endif()\n', ""),
+      "R18", "R24run,R25run")                                                                               # the hash refusal deleted
+    m("M58", lambda: edit(CM, "if(AMINDS_SMP AND AMINDS_SUBSTRATE_PROBE)", "if(AMINDS_SUBSTRATE_PROBE)"), "R18", "R24run,R25run")   # the probe refusal unconditional: the explicit-OFF configure fails
+    m("M59", lambda: edit(C, "    (void)smp_rd_fpcr();", "    (void)&smp_rd_fpcr;"), "T15")                              # core0_vectors without the fpcr read (T15 fails)
+
+    def m60():
+        edit(C, "    smp_wr_vbar_el1((uint64_t)(uintptr_t)smp_vectors_el1);\n    /* R0539 (ADR-0078 D3): the on-silicon proof", "    (void)smp_rd_fpcr();\n    smp_wr_vbar_el1((uint64_t)(uintptr_t)smp_vectors_el1);\n    /* R0539 (ADR-0078 D3): the on-silicon proof")
+        edit(C, "    (void)smp_rd_fpcr();         /* a trap here", "    /* a trap here")
+    m("M60", m60, "T15")                                                                                    # the fpcr read before the VBAR write
     return M
 
 
@@ -194,9 +229,14 @@ def main():
         rc, fails, out = structural(skiprun)
         urc, tf, uout = unit()
         killers = list(fails) + ["unit:" + x for x in tf]
-        killed = bool(killers)
+        # R0539 (ADR-0078 D7.5 / Gate 2 C5, RATIFIED by Francesco 2026-10-10, "A-Q1: sì; C1 a; C8 ramo"): a mutant counts as killed only if a rule or test
+        # it TARGETS (the tokens of `expect`) is among the failures; a kill by another rule alone (R8 on a boot.S constant, for instance) does not count.
+        targets = set(re.findall(r"\b(R\d+[a-z]?|T\d+)\b", expect))
+        hit = bool(targets & set(k.replace("unit:", "") for k in killers)) if targets else bool(killers)
+        killed = bool(killers) and hit
         rows.append((name, killed, killers, expect))
-        print("  %-5s %-8s killed by: %-46s (spec: %s)" % (name, "KILLED" if killed else "SURVIVED", ", ".join(killers) or "-", expect))
+        print("  %-5s %-8s killed by: %-46s (spec: %s)%s" % (name, "KILLED" if killed else ("NOT-TARGETED" if killers else "SURVIVED"), ", ".join(killers) or "-", expect,
+                                                           "" if hit or not killers else "   <- NOT by the targeted rule"))
         if not killed:
             unkilled.append(name)
     print("%d mutants, %d killed, %d survived%s" % (len(rows), len(rows) - len(unkilled), len(unkilled), (": " + ", ".join(unkilled)) if unkilled else ""))

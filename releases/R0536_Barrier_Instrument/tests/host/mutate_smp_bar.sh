@@ -29,6 +29,7 @@ ONLY = set(os.environ.get("MB_ONLY", "").split())
 W = tempfile.mkdtemp(prefix="r0536_mut.")
 T = os.path.join(W, "t")
 HOSTDIR = "releases/R0536_Barrier_Instrument/tests/host"
+DECLDIR = "releases/R0539_SMP_Flip/tests/host/declared"
 S = "src/hal/rpi4/smp_bar.c"
 H = "src/hal/rpi4/smp_bar.h"
 WK = "src/hal/rpi4/smp_bar_worker.S"
@@ -52,6 +53,9 @@ def fresh():
               "CMakeLists.txt"):
         shutil.copy(os.path.join(ROOT, f), os.path.join(T, f))
     shutil.copytree(os.path.join(ROOT, HOSTDIR), os.path.join(T, HOSTDIR))
+    # R0539 (ADR-0078 D7.5 / Gate 2 C5, RATIFIED by Francesco 2026-10-10, "A-Q1: sì; C1 a; C8 ramo"): the scratch tree carries R0539's declared hunks,
+    # or unflip() returns the file itself and B11/B12 compare the hunk-bearing files with the base (the unmutated copy would fail)
+    shutil.copytree(os.path.join(ROOT, DECLDIR), os.path.join(T, DECLDIR))
 
 
 def edit(path, old, new, count=1):
@@ -182,7 +186,9 @@ mk("M27", "S", "B9", lambda: edit(G, "smp_bar_boundary(watch.serial,", "smp_bar_
 mk("M28", "S", "B9", lambda: resub(G, r"(                am_pmu_rpi4_poll\(\);\n)(#ifdef AMINDS_SMP_BARRIER\n.*?smp_bar_boundary\([^\n]*\n#endif\n)", r"\2\1"))
 PARTA = "#ifdef AMINDS_SMP_BARRIER\n    smp_bar_part_a(pmu_ok);"
 INIT = "    if (am_machine_init(m) != AM_OK) {\n        uart0_puts(\"[R0449 KS] [FAIL] am_machine_init\\n\");\n        return 4;\n    }\n"
-mk("M29", "S", "B9", lambda: resub(G, r"(#ifdef AMINDS_SMP_BARRIER\n    smp_bar_part_a\(pmu_ok\);[^\n]*\n#endif\n)(" + re.escape(INIT) + ")", r"\2\1"))
+# R0539 Gate 3: R0537 put its '#ifdef AMINDS_LINE_PROFILE' wrapper between part A and am_machine_init (guest.c), so the pattern follows it; the mutant is
+# the same (part A moved after am_machine_init). The runner had been stale since R0537.
+mk("M29", "S", "B9", lambda: resub(G, r"(#ifdef AMINDS_SMP_BARRIER\n    smp_bar_part_a\(pmu_ok\);[^\n]*\n#endif\n)(#ifdef AMINDS_LINE_PROFILE\n[^\n]*\n#endif\n)(" + re.escape(INIT) + ")", r"\2\3\1"))
 
 
 def m30():
@@ -197,7 +203,8 @@ mk("M33", "S", "B11", lambda: edit(MN, "        smp_bar_register_ring(&ring);\n 
 mk("M34", "S", "B11", lambda: append("src/hal/rpi4/boot.S", "#ifdef AMINDS_SMP_BARRIER\n#endif\n"))
 mk("M35", "S", "B11", lambda: edit(E, "#else\n    wfe\n    ldr     x0, [x26, #SMP_L_WAKES]\n    add     x0, x0, #1\n    str     x0, [x26, #SMP_L_WAKES]\n    b       smp_idle\n#endif", "#else\n#endif"))
 mk("M36", "S", "B12", lambda: append("src/hal/rpi4/smp_layout.h", "/* edited */\n"))
-mk("M37", "S", "B12", lambda: append("src/machine/am_bus.c", "/* edited */\n"))
+# R0539 Gate 3: am_bus.c became R0537's declared exception of B12 (the runner had been stale since R0537); the mutant now edits another machine file
+mk("M37", "S", "B12", lambda: append("src/machine/am_denise.c", "/* edited */\n"))
 mk("M38", "S", "B13", lambda: resub(CM, r'(option\(AMINDS_SMP_BARRIER "[^"]*"\s+)OFF\)', r"\1ON)"))
 mk("M39", "S", "B13", lambda: resub(CM, r"if\(AMINDS_SMP_BARRIER AND AMINDS_SMP_FAULT_TEST\)\n[^\n]*\nendif\(\)\n", ""), fire=True)
 mk("M40", "S", "B13", lambda: edit(CM, '    set_source_files_properties(smp_bar.c PROPERTIES COMPILE_OPTIONS "-fno-lto")\n', ""))
@@ -276,8 +283,11 @@ mk("U16", "U", "T5", u16)
 
 
 def u17():
-    edit(S, "            g_bar.ms[cls] += g_bar.f_ms;\n            g_bar.rd[cls] += g_bar.f_rd;\n        }\n        g_bar.have_field = 1;",
-         "        }\n        g_bar.ms[cls] += g_bar.f_ms;\n        g_bar.rd[cls] += g_bar.f_rd;\n        g_bar.have_field = 1;")
+    # R0539 Gate 3: R0537's '#ifdef AMINDS_LINE_PROFILE' call sits between the closing brace and have_field (smp_bar.c); the anchor follows it, the mutant is the same
+    # (ms and rd accumulated outside the if). The runner had been stale since R0537.
+    lp = "#ifdef AMINDS_LINE_PROFILE\n        smp_lprof_field(cls, lp_counted);       /* R0537 (ADR-0076 D5): the field's lines join the class's window, or are dropped, by this rule */\n#endif\n"
+    edit(S, "            g_bar.ms[cls] += g_bar.f_ms;\n            g_bar.rd[cls] += g_bar.f_rd;\n        }\n" + lp + "        g_bar.have_field = 1;",
+         "        }\n        g_bar.ms[cls] += g_bar.f_ms;\n        g_bar.rd[cls] += g_bar.f_rd;\n" + lp + "        g_bar.have_field = 1;")
 
 
 mk("U17", "U", "T7", u17)
@@ -318,6 +328,15 @@ def u14():
 mk("U14", "L", "T11", u14)
 mk("U19", "L", "T11", lambda: None, env={"T11_LAG": "2"})
 
+# ---- R0539 (ADR-0078 D7.2 / specs/smp_flip.md 5.4 rows 4-6, RATIFIED by Francesco 2026-10-10, "A-Q1: sì; C1 a; C8 ramo"): one mutant per amended rule, each killed
+# by the rule it names (the runner checks the named rule is among the failures)
+mk("M61", "S", "B11", lambda: append("src/hal/rpi4/smp_rpi4.c", "/* edited */\n"))           # smp_rpi4.c edited outside R0539's declared hunk
+mk("M62", "S", "B11", lambda: append("src/hal/rpi4/smp_entry.S", "/* edited */\n"))           # smp_entry.S edited outside it
+mk("M63", "S", "B11", lambda: append(CM, "\nset(R0539_MUT 1)\n"))                             # a CMake line outside the barrier blocks and outside the hunk
+mk("M64", "S", "B12", lambda: append("tests/check_smp_release.sh", "\n# edited\n"))           # check_smp_release.sh edited outside R8/R10/R18's declared amendments
+mk("M65", "S", "B12", lambda: append("tests/check_pmu_confinement.sh", "\n# edited\n"))       # check_pmu_confinement.sh edited
+mk("M66", "S", "B13", lambda: resub(CM, r"if\(AMINDS_SMP_BARRIER AND NOT AMINDS_SMP\)\n[^\n]*\nendif\(\)\n", ""), fire=True)    # the 'needs AMINDS_SMP' refusal deleted
+
 print("=== R0536 mutation runner: %d mutants (%d structural, %d unit/live); scratch %s; live tests %s ===" % (
     len(M), sum(1 for m in M if m[1] == "S"), sum(1 for m in M if m[1] != "S"), W, "on (aarch64)" if LIVE else "OFF (not aarch64)"))
 fresh()
@@ -339,7 +358,7 @@ for mid, kind, named, fn, kw in M:
         rc, fails, out = structural("B8run" if kw.get("fire") else FAST)
         ok = rc != 0
         detail = ",".join(fails)
-        hit = named in fails
+        hit = any(n in fails for n in named.split(","))
     elif kind == "U":
         rc, fails, out = unit(kw.get("live", False) and LIVE)
         ok = rc != 0
@@ -356,18 +375,24 @@ for mid, kind, named, fn, kw in M:
             if ok or mid != "U19" or tries >= 5:
                 break
         detail = ",".join(fails) + ("" if mid != "U19" else " (try %d of at most 5)" % tries)
-        hit = named in fails
+        hit = any(n in fails for n in named.split(","))
         if mid in ("U13", "U14", "U19"):
             m_ = re.findall(r"T11 \((ii|iii)\)\s+(\d+) inconsistent", out)
             x_ = re.search(r"T11 \(i\)\s+pipelined x_d == 0 in (\d+) of (\d+)", out)
             detail += " [T11: (ii) %s, (iii) %s inconsistent%s]" % (dict(m_).get("ii", "?"), dict(m_).get("iii", "?"),
                                                                  ("; x_d==0 %s of %s" % x_.groups()) if x_ else "")
+    nt = False
+    if ok and not hit:
+        # R0539 (ADR-0078 D7.5 / Gate 2 C5): a kill by another rule alone does not count
+        ok, nt = False, True
+        print("  [NOT-TARGETED] %-4s named %-6s failed: %s   <- NOT by the named check: not a kill" % (mid, named, detail))
     if ok:
         killed += 1
-        print("  [KILLED]   %-4s named %-6s failed: %s%s" % (mid, named, detail, "" if hit else "   <- NOT by the named check"))
+        print("  [KILLED]   %-4s named %-6s failed: %s" % (mid, named, detail))
     else:
         survived += 1
-        print("  [SURVIVED] %-4s named %-6s  <- the check must be fixed (or the spec declares it equivalent)" % (mid, named))
+        if not nt:
+            print("  [SURVIVED] %-4s named %-6s  <- the check must be fixed (or the spec declares it equivalent)" % (mid, named))
     rows.append((mid, named, detail, ok, hit))
 shutil.rmtree(W, ignore_errors=True)
 print("%d mutant(s): %d killed, %d survived, %d skipped" % (killed + survived + skipped, killed, survived, skipped))

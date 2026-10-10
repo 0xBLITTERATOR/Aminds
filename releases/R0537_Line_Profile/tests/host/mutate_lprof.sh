@@ -31,6 +31,7 @@ import atexit
 atexit.register(lambda: shutil.rmtree(W, ignore_errors=True))
 T = os.path.join(W, "t")
 HOSTDIR = "releases/R0537_Line_Profile/tests/host"
+DECLDIR = "releases/R0539_SMP_Flip/tests/host/declared"
 R36DIR = "releases/R0536_Barrier_Instrument/tests/host"
 H = "include/aminds/am_line_profile.h"
 B = "src/machine/am_bus.c"
@@ -55,6 +56,9 @@ def fresh():
     for f in ("tests/check_line_profile.sh", "tests/check_pmu_confinement.sh", "CMakeLists.txt"):
         shutil.copy(os.path.join(ROOT, f), os.path.join(T, f))
     shutil.copytree(os.path.join(ROOT, HOSTDIR), os.path.join(T, HOSTDIR))
+    # R0539 (ADR-0078 D7.5 / Gate 2 C5, RATIFIED by Francesco 2026-10-10, "A-Q1: sì; C1 a; C8 ramo"): the scratch tree carries R0539's declared hunks,
+    # or unflip() returns the file itself and LP5 compares the hunk-bearing CMakeLists.txt with the base (the unmutated copy would fail)
+    shutil.copytree(os.path.join(ROOT, DECLDIR), os.path.join(T, DECLDIR))
     os.makedirs(os.path.join(T, R36DIR))
     for f in ("golden_t6.txt", "golden_t8.txt", "check_log_grammar.sh"):
         shutil.copy(os.path.join(ROOT, R36DIR, f), os.path.join(T, R36DIR, f))
@@ -186,6 +190,10 @@ mk("MS18", "S", "LP5", lambda: edit(G, "    pmu_ok = am_pmu_rpi4_begin();\n", " 
 mk("MS19", "S", "LP5", lambda: edit(B, "    if (bus->denise->ring_overflow) bus->chipset->den_record_overflow = 1u;\n", "    if (bus->denise->ring_overflow != 0u) bus->chipset->den_record_overflow = 1u;\n"))
 mk("MS20", "S", "LP5", lambda: edit(SB, "    g_bar.prev_serial = serial;\n", ""))
 mk("MS21", "S", "LP5", lambda: append(CM, "\nadd_compile_options(-DX)\n"))
+# ---- R0539 (ADR-0078 D7.2 / specs/smp_flip.md 5.4 rows 7-8, RATIFIED by Francesco 2026-10-10, "A-Q1: sì; C1 a; C8 ramo"): one mutant per amended rule, each killed by
+# the rule it names (the runner checks the named rule is among the failures)
+mk("MS49", "S", "LP4", lambda: resub(CM, r"if\(AMINDS_SMP_BARRIER AND NOT AMINDS_SMP\)\n[^\n]*\nendif\(\)\n", ""), fire=True)   # the barrier's 'needs AMINDS_SMP' refusal deleted
+mk("MS50", "S", "LP5", lambda: append(CM, "\nset(R0539_MUT 1)\n"))                                                              # a CMake line outside the profile blocks and the hunk
 mk("MS22", "S", "LP6", lambda: append("src/machine/am_chipset.c", "\n/* ms22 */\n"))
 mk("MS23", "S", "LP6", lambda: edit(B, '#include "aminds/am_line_profile.h"\n', '#include "aminds/am_line_profile.h"\n/* an eighth added line */\n'))
 mk("MS24", "S", "LP6", lambda: append("reference/ms24_extra.txt", "x\n"))
@@ -318,7 +326,7 @@ for mid, kind, named, fn, kw in M:
         rc, fails, out = structural("" if kw.get("fire") else FAST)
         ok = rc != 0
         detail = ",".join(fails)
-        hit = named in fails
+        hit = any(n in fails for n in named.split(","))
     elif kind == "B":
         bd, err = build_klp(mid)
         if bd is None:
@@ -327,7 +335,7 @@ for mid, kind, named, fn, kw in M:
         shutil.rmtree(bd, ignore_errors=True)
         ok = rc != 0
         detail = ",".join(fails)
-        hit = named in fails
+        hit = any(n in fails for n in named.split(","))
     elif kind == "U":
         rc, fails, out = unit(False)
         ok = rc != 0
@@ -337,13 +345,19 @@ for mid, kind, named, fn, kw in M:
         rc, fails, out = unit(True)
         ok = rc != 0
         detail = ",".join(fails)
-        hit = named in fails
+        hit = any(n in fails for n in named.split(","))
+    nt = False
+    if ok and not hit:
+        # R0539 (ADR-0078 D7.5 / Gate 2 C5): a kill by another rule alone does not count
+        ok, nt = False, True
+        print("  [NOT-TARGETED] %-5s named %-9s failed: %s   <- NOT by the named check: not a kill" % (mid, named, detail))
     if ok:
         killed += 1
-        print("  [KILLED]   %-5s named %-9s failed: %s%s" % (mid, named, detail, "" if hit else "   <- NOT by the named check"))
+        print("  [KILLED]   %-5s named %-9s failed: %s" % (mid, named, detail))
     else:
         survived += 1
-        print("  [SURVIVED] %-5s named %-9s  <- the check must be fixed (or the spec declares it equivalent)" % (mid, named))
+        if not nt:
+            print("  [SURVIVED] %-5s named %-9s  <- the check must be fixed (or the spec declares it equivalent)" % (mid, named))
     sys.stdout.flush()
 shutil.rmtree(W, ignore_errors=True)
 print("%d mutant(s): %d killed, %d survived" % (killed + survived, killed, survived))
