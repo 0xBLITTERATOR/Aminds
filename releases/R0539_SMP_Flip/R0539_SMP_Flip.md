@@ -57,3 +57,24 @@
 ## Register (proposed dispositions; G0 section 8)
 
 R-SMP-FLIP, R-SMP-FP0, R-SMP-COMMENTS, R-SMP-DDI0487: close at the freeze (R-SMP-FLIP on tier 1, or tier 2 accepted by Francesco). R-SMP-MAPCOUPLE: stays, its weight now covers the shipped images. R-SMP-ASYNC: new owner (Q7). R-PROBE-FRAGMENT: trigger not fired; the closure audit decides. R-PROBE-L2CTL: carried (Q8). R-LAYOUT-LOTTERY: gains the tier-2 reading. All others unchanged.
+
+## Francesco's answers (2026-10-10)
+
+His words: *"R0539: Q1 sì, Q2 sì, Q3 B, Q4 sì, Q5 sì, Q6 ADR-0078, Q7 sì, Q8 sì, Q9 no"*.
+
+- **Q1, yes.** `AMINDS_SMP` becomes default ON for every board image. `AMINDS_SMP_FAULT_TEST`, `AMINDS_SMP_BARRIER` and `AMINDS_LINE_PROFILE` stay OFF-default.
+- **Q2, yes.** The hash and probe images keep their refusal and are built with an explicit `-DAMINDS_SMP=OFF`. The refusal is lifted later, in *Components on Cores*, with a hash-image sitting.
+- **Q3 (B).** A default image prints one short line on a nominal release. The three long `[SMP]` lines appear only on a deviation and in research images. The ` smp=` status field is kept.
+- **Q4, yes.** Core 0's FP/SIMD enable consists of seven `boot.S` instructions, only in `AMINDS_SMP` images. It is proved by an `fpcr` read at EL1, and the boot-image FP/SIMD scan is widened to every FP/SIMD register operand.
+- **Q5, yes.** The shipped-image benchmark compares the image before the flip (S) with the image after it (F):
+  - *State of the Art* to `t=180s` and *Capricorn One* to `t=205s`;
+  - four boots, in the order S F F S;
+  - the three-tier rule: tier 1 passes; tier 2 goes to Francesco and is never accepted by the session; tier 3 stops.
+- **Q6: ADR-0078.**
+- **Q7, yes.** R-SMP-ASYNC is re-owned by the first release that unmasks an interrupt, which is *Components on Cores*, since the GIC is deferred.
+- **Q8, yes.** R-PROBE-L2CTL is carried to *Components on Cores*' Gate 0.
+- **Q9, no.** The GIC (R0540) is deferred to *Components on Cores*. After R0539 comes the milestone's closure audit.
+
+**Model.** Gates 1–5 run on Sonnet, as Gate 0 recommended; Francesco did not ask for Opus. Gate 0's escalation note stays on record.
+
+**Next: Gate 1**, ADR-0078 and the specification.
