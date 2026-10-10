@@ -45,8 +45,8 @@ Gate 2 state: attempt 1 recorded; revision 2 written; **not re-reviewed** (the R
 | **0** - research | **DONE 2026-10-10** (this document; Q1-Q7 to Francesco) | Sonnet | `docs/gate0_research.md` |
 | 1 - specification + ADR-0077 draft | **DONE 2026-10-10** (see "Gate 1" below; nothing committed) | Sonnet | `specs/go_no_go_computation.md`, `docs/adr_0077.md` |
 | 2 - review (blind) and ratification of the method | **ACCEPTED 2026-10-10**: blind review PASS WITH CONDITIONS, revision 2 applies C1-C5, M1-M7; **method RATIFIED by Francesco 2026-10-10, "A-Q1: sì"** (D1-D5 and D7 of ADR-0077 revision 2, with the eleven additions; D6 empty) | Sonnet | `docs/gate2_blind_review_1.md`, `docs/adr_0077.md`, `docs/adr_history.md` |
-| 3 - the tool | **RUNNING 2026-10-10**: `tests/host/go_no_go.py`, its self-test and a mutation run; no `src/` change | Sonnet | `tests/host/` |
-| 4 - the computation | not started: the four committed captures; the record; **no sitting** | Sonnet | `docs/gate4_computation.md` (to come) |
+| 3 - the tool | **DONE 2026-10-10**: `tests/host/go_no_go.py` (self-tests ST1-ST15 pass, 26 of 26 mutants killed, parity with SPEC 2.6/4/5/9 within 5e-5, decisive window equal to the harness `--preview`); the real-capture run was a rehearsal, no verdict recorded; deviations stated in `docs/gate3_implementation_notes.md` | Sonnet | `tests/host/go_no_go.py`, `parity_go_no_go.py`, `mutate_go_no_go.sh`, `docs/gate3_implementation_notes.md` |
+| 4 - the computation | **NEXT**: the official run of the committed tool on the four committed captures, its output hashed, `docs/gate4_computation.md`, and a second reader (a fresh session, blind to the verdict) who re-runs the tool and `diff`s the output; **no sitting** | Sonnet | `docs/gate4_computation_output.txt`, `docs/gate4_computation.md` (to come) |
 | 5 - decision and freeze | not started: **Francesco's decision, verbatim**; ledger; register states; the next release named by the outcome | Sonnet | this document; `SMP_SUBSTRATE_MILESTONE_STATE.md` |
 
 ## Questions for Francesco
@@ -116,3 +116,7 @@ His words: *"R0538: Q1 sì, Q2 no, Q3 sì, Q4 sì, Q5 sì, Q6 sì, Q7 sì"*.
 ## Gate 2 (2026-10-10, Sonnet 5.5; one blind attempt)
 
 `docs/gate2_blind_review_1.md`, recorded verbatim: **PASS WITH CONDITIONS**, no BLOCKING defect. The reviewer found D1 to be the method Francesco approved at Q1, the model sound and conservative for a strict barrier, the tripwire faithful to Q6, D6 empty, and recomputed every number (G 1.6477, delta 0.14907, G - delta 1.4986 against the bar 1.3057) from the four captures with its own script. Conditions C1-C5 and notes M1-M7: applied in revision 2 (table at the top). **Unverified by the reviewer** and carried: it did not re-open every `file:line` (about 35 spot-checked), did not re-derive the harness's L3 logic, and used R0537's `parse` (shielded by L1-L7 and by agreement with `window_rows`). **Next:** A-Q1 to Francesco (Italian summary at `docs/adr_0077_questions_it.md`); then Gate 3 (the tool), Gate 4 (the record, with a second reader), Gate 5 (his decision in his own words).
+
+## Gate 3 (2026-10-10, Sonnet 5.5, `claude-sonnet-5-5`; local commit; nothing outside this folder, nothing on the board)
+
+The tool, its self-tests, the parity check and the mutation runner are in `tests/host/`; results, the dress rehearsal and the eight stated deviations (ST4's "not flagged" cannot hold at its numbers; M06 needs ST10's combined case; and others) are in `docs/gate3_implementation_notes.md`. **No verdict is recorded at Gate 3.** Next: Gate 4, the official run and the second reader.
