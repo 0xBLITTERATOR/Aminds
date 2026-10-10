@@ -99,7 +99,9 @@ His words: *"Q1 sì, Q2 sì, Q3 sì, Q4 b con a come minimo, Q5 dopo, Q6 a, Q7 m
 - **Q2, yes.** Francesco downloads DDI 0487 (H1) before R0535's Gate 1.
 - **Q3, yes.** FP/SIMD is enabled on every core in R0535 (`CPACR_EL1.FPEN`, `CPTR_EL2.TFP`). `-mgeneral-regs-only` stays until *SIMD Paths*.
 - **Q4, (b) with (a) as the floor.** The go/no-go is a "go" when the measured gain G is at least 100 / r, where r is the heaviest phase's `ratio` at its reading (about 1.05 at the last reading, 95), **and** G exceeds 1 + δ, its measurement uncertainty.
+  > **[Annotated by ADR-0077 (R0538), DECIDED by Francesco 2026-10-10 ("Go per SMP Substrate"; method ratified with "A-Q1: sì").]** Run by R0538 as `G - delta >= 100/r` **and** `G - delta > 1` (`delta` on both conditions, ADR-0077 D1.6), with `r` re-read in the go/no-go image from the OFF classes net of `kappa` (R0536 Q4): the bar `100/r` is 1.3057, not the literal 1.3333 of the status line's `ratio` 75 (ADR-0077 D1.4). The narrowing of the ratified sentence is named, not a withdrawal; on the heaviest phase `G` 1.6477, `delta` 0.14907, `G - delta` 1.4986: GO. Q4 as received (`delta` on the second condition only) also says GO.
 - **Q5, after.** R0539 (the GIC) opens only on a "go".
+  > **[Annotated by ADR-0077 (R0538), DECIDED by Francesco 2026-10-10 ("Go per SMP Substrate"; method ratified with "A-Q1: sì").]** On the go, **R0539 is R-SMP-FLIP**, not the GIC; the GIC, if Francesco wants R0510-B's timer before *Components on Cores*, is **R0540** (identifiers are sequential and permanent, Manifest 10.1; ADR-0077 D5). Otherwise the GIC is deferred to *Components on Cores*, R0510-B being its only consumer. The go does not say which; that stays his.
 - **Q6, (a).** On a fault, a secondary core records `ESR`/`ELR`/`FAR` and halts. Core 0 prints a `WARNING` on every status line, the run's benchmark is void, and the machine continues.
 - **Q7, measure first.** The probe reads `CPUECTLR_EL1`. Nothing is changed now.
 

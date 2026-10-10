@@ -80,6 +80,7 @@ His words: *"R0537: Q1 a, Q2 sì, Q3 sì (t=205s per Capricorn), Q4 no, Q5 a"*.
 - **Q2, yes.** R0537 gets its own ADR, proposed **ADR-0076**, which Francesco ratifies before any code. Gates 1–5 run on Sonnet, with a blind Gate 2 on Sonnet (R0534's precedent).
 - **Q3, yes.** The sitting covers *State of the Art* (two cold boots, decisive), *Capricorn One* (one boot) and *Workbench 1.3* (one boot): three kernels from one source. **The *Capricorn One* capture runs to `t=205s`** on the `t=` clock, to reach its `$2000` phase. The run sheet is keyed to the `t=` clock.
 - **Q4, no.** The write side (R-BAR-WRITESIDE) is not in R0537. R0538 measures it only if the profile's G lies within δ of the bar.
+  > **[Annotated by ADR-0077 (R0538), DECIDED by Francesco 2026-10-10 ("Go per SMP Substrate"; method ratified with "A-Q1: sì").]** The write side was **not** measured: `G` is not within `delta` of the bar (margin 0.342 against `delta` 0.149; the tool's INCONCLUSIVE flag did not fire, ADR-0077 D3). R-BAR-WRITESIDE passes to *Components on Cores*' first Denise-on-core release (the tripwire records it).
 - **Q5 (a).** The profile's own cost is calibrated at boot on the board, in R0536's `cal` pattern, and R0538 subtracts it.
 
 **Next (updated 2026-10-10):** Gate 2 is accepted and ADR-0076 is RATIFIED (see "Gate 2 and the ratification"); Gate 3 is next. *(Superseded: R0537 is FROZEN 2026-10-10; next release R0538 Go/No-Go.)*

@@ -149,6 +149,7 @@ His words: *"R0536: Q1 sì, Q2 sì, Q3 a, Q4 sì, Q5 sì, Q6 sì"*.
 - **Q2, yes.** The shadow barrier streams the real closed record, read-only, from the worker core.
 - **Q3 (a).** "Only timing changes" is shown structurally, as at R0535: no model file changes; the workers' stores are confined by an object rule; the hook calls no machine entry. No hash part.
 - **Q4, yes.** `r` is re-read in the go/no-go image, on the heaviest phase of the acceptance set as measured then. Today that is *State of the Art*'s steady state, so the bar reads about G ≥ 1.20.
+  > **[Annotated by ADR-0077 (R0538), DECIDED by Francesco 2026-10-10 ("Go per SMP Substrate"; method ratified with "A-Q1: sì").]** The premise is corrected by the data: the heaviest phase in the go/no-go image is *Capricorn One*'s `$2000` phase (`t` = 195 s), `S` 125,938.1, bar 1.3057, not *State of the Art*'s steady state (bar about 1.20). R0536 Q4's **rule** (`r` re-read in the go/no-go image) stands and is what ADR-0077 D1.4 applied.
 - **Q5, yes.** R0537, the line profile, keeps its own release but is built on R0536's option in the same image. R0538 decides from one sitting of that image.
 - **Q6, yes.** The `SEV` wake-up is a comparison variant in Part A only. Part B uses the monitor wake-up.
 
