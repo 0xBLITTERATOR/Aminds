@@ -1,6 +1,47 @@
 # Cosa serve da Francesco — 2026-10-08
 
-Nessuna seduta in attesa. Le sedute qui sotto sono storia, più la seduta facoltativa R-DN6.
+Una seduta quando vuoi: la 0000000000000 qui sotto (R0536, il costo della sincronizzazione fra i core, circa 10 minuti). Le altre sono storia, più la seduta facoltativa R-DN6.
+
+## 0000000000000. R0536: quanto costa sincronizzare i core (quando vuoi, circa 10 minuti) — 2026-10-10
+
+Un solo kernel, K-BAR, avviato **due volte**. Ogni avvio fa due cose:
+- **All'avvio**, prima di Kickstart, misura i quattro modi in cui i core possono aspettarsi a vicenda e controlla che ogni dato passato fra i core arrivi giusto. Sono righe `[BAR]`.
+- **Mentre gira *State of the Art***, gli altri core fanno, a turni, la sincronizzazione "ombra" a ogni riga di schermo, leggendo i dati veri senza usarli. Sulla riga di stato compare un campo nuovo, ` bar:`.
+
+L'Amiga calcola esattamente le stesse cose; cambia solo il tempo. I numeri li leggo io.
+
+**Collegamenti e alimentazione:**
+- Filo RX dell'adattatore sul Pi GPIO14 (pin 8).
+- Masse comuni: Pi pin 6 e massa dell'adattatore.
+- Il Pi dal suo alimentatore; HDMI collegato come sempre.
+- **Non toccare niente durante la prova.** Il Pico non serve: se è collegato, nessun tasto, niente mouse, niente joystick.
+
+**La scheda SD:**
+- In `/aminds/disks/` deve esserci **solo** `State of the Art (Spaceballs).adf`, con esattamente questo nome. Gli altri dischi vanno nella cartella `parcheggio`, come per R0532.
+- Il firmware è come nelle ultime sedute: nessun `armstub*.bin`, `start4.elf` del 18/06/2026. Se l'hai aggiornato, dimmelo prima.
+
+| kernel da copiare come `kernel8.img` | byte | sha256 | banner |
+|---|---|---|---|
+| `/home/francesco/projects/Aminds/build-r0536-k-bar-rpi4/kernel8.img` | 941 220 | `509263cdb185540a…` | `… kickstart=yes … smp=on smp-bar=on disk=State of the Art (Spaceballs).adf` |
+
+**Cattura: un nome per ogni avvio**, `r0536_B1.log` e `r0536_B2.log`. Aprila prima di accendere e chiudila dopo lo spegnimento:
+
+```sh
+stty -F /dev/ttyUSB0 115200 raw -echo
+cat /dev/ttyUSB0 | tee /home/francesco/projects/Aminds/logs/r0536_B1.log
+```
+
+**Per ogni avvio:**
+1. **Avvio a freddo:** stacca l'alimentatore, aspetta 5 secondi, riattaccalo, con la cattura già aperta.
+2. *State of the Art* parte da solo. **Non toccare niente per circa 3 minuti**, finché la riga di stato mostra `t=175s`.
+3. Stacca l'alimentatore e chiudi la cattura (Ctrl-C).
+
+Tra il primo e il secondo avvio non cambia niente: stesso kernel, stessa scheda. Cambia solo il nome della cattura.
+
+**Se nella cattura compare `WARNING` o `FATAL`, o se l'immagine si blocca:** fermati e dimmelo.
+
+**Dopo:** rimetti i tuoi dischi dalla cartella `parcheggio`. Dimmi che le due catture sono in `logs/` e se hai notato qualcosa di diverso dal solito sullo schermo o nell'audio.
+
 
 ## 000000000000. R0535: il rilascio dei core 1–3 (quando vuoi, circa 15 minuti) — 2026-10-09
 
