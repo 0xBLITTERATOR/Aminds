@@ -1,6 +1,6 @@
 # Cosa serve da Francesco — 2026-10-08
 
-**Nessuna seduta in attesa.** La 00000000000000 qui sotto (R0537) è fatta e letta; non serve ripeterla. La tua decisione su L3 è registrata ("L3: a"); R0537 è congelata. Le altre sono storia, più la seduta facoltativa R-DN6.
+**Nessuna seduta in attesa.** La 00000000000000 qui sotto (R0537) è fatta e letta; non serve ripeterla. La tua decisione su L3 è registrata ("L3: a"); R0537 è congelata. Le altre sono storia, più la seduta facoltativa R-DN6. **Aggiornamento 2026-10-10:** la decisione di R0538 ("Go per SMP Substrate") non richiede alcuna seduta; la prossima seduta sarà quella di R0539 (R-SMP-FLIP, il benchmark dell'immagine finale), da annunciare quando R0539 arriverà al Gate 4.
 
 ## 00000000000000. R0537: quanto lavora Denise, riga per riga (quando vuoi, circa 20 minuti) — 2026-10-10
 
