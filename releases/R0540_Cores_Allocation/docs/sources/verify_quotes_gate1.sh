@@ -22,6 +22,7 @@ checkw() { N=$((N+1)); local n; n="$(printf '%s' "$2" | tr -d '*`')"
 # a quotation present in <path> of a NAMED commit (the Reference-era HAL)
 checkc() { N=$((N+1)); if git -C "$ROOT" show "$1:$2" 2>/dev/null | tr '\n\t' '  ' | tr -s ' ' | LC_ALL=C /bin/grep -a -q -F -- "$3"; then echo "  [PASS] $1:$2: \"$3\""; else echo "  [FAIL] $1:$2 does NOT contain: \"$3\""; FAIL=1; fi; }
 checkcn() { N=$((N+1)); if git -C "$ROOT" show "$1:$2" 2>/dev/null | LC_ALL=C /bin/grep -a -q -F -- "$3"; then echo "  [FAIL] $1:$2 CONTAINS (claimed absent): \"$3\""; FAIL=1; else echo "  [PASS] $1:$2 does not contain \"$3\" (absent, as claimed)"; fi; }
+checkgn() { N=$((N+1)); local d="$1"; shift; if git -C "$ROOT" "$@" >/dev/null 2>&1; then echo "  [FAIL] git $*: $d (it succeeded)"; FAIL=1; else echo "  [PASS] git $*: $d (differs, as claimed)"; fi; }
 checkg() { N=$((N+1)); local d="$1"; shift; if git -C "$ROOT" "$@" >/dev/null 2>&1; then echo "  [PASS] git $*: $d"; else echo "  [FAIL] git $*: $d"; FAIL=1; fi; }
 
 M=Aminds_Development_Manifest_v2.1.md
@@ -120,12 +121,72 @@ checkw docs/sources/class_table_select.out "rotation classes: 28"
 checkw docs/sources/class_table_select.out "SELECTED (rule above): SSPSSPSSPSSPPPPP"
 checkw docs/sources/class_table_select.out "check: balanced True, residues True, S count 8, longest S run 2, longest P run 5"
 
+echo "=== revision 2 (Gate 2 attempt 1: B1, B2, C1-C13, N1-N10): the code, ADR and capture facts the new text rests on ==="
+# a quotation present on a given LINE of a file at the base commit (the line number is part of the citation)
+checkl() { N=$((N+1)); if git -C "$ROOT" show "$BASE_COMMIT:$1" 2>/dev/null | sed -n "${2}p" | tr -s ' ' | LC_ALL=C /bin/grep -a -q -F -- "$3"; then echo "  [PASS] $1:$2: \"$3\""; else echo "  [FAIL] $1:$2 does NOT hold: \"$3\""; FAIL=1; fi; }
+# B1: ring_w, ring_r, the counters and the flag are contiguous in am_denise_t, ring_r is the bus's word
+checkr include/aminds/am_denise.h "unsigned ring_w; /* rows produced, free-running: written only by the replay */ unsigned ring_r; /* rows released, free-running: the bus's read index (its single owner, A1.D2 (a)); written only by the release function, which only am_bus.c calls */ uint64_t rows_produced, rows_dropped; uint8_t ring_overflow;"
+checkl include/aminds/am_denise.h 112 "unsigned ring_w;"
+checkl include/aminds/am_denise.h 113 "unsigned ring_r;"
+checkl include/aminds/am_denise.h 116 "uint8_t ring_overflow;"
+checkr docs/adr/0066-denise-process.md 'ring_r placed in am_bus_t, as Paula'"'"'s paula_ring_r is'
+checkr docs/adr/0066-denise-process.md "where a counter lives across cores is Components on Cores' decision with the ring's ordering (R-DN4, Register)"
+# B2 / C1: the order inside enter_one_cck (close, open, chipset tick, hpos-0 delivery), the Paula guard, the deferred shape, the refusal
+checkl src/machine/am_bus.c 119 "bus_den_close(bus);"
+checkl src/machine/am_bus.c 120 "bus_den_open(bus, 0u);"
+checkl src/machine/am_bus.c 123 "status = am_chipset_tick(bus->chipset, bus->timing, storage);"
+checkl src/machine/am_bus.c 211 "am_bus_deliver_rows(bus);"
+checkl src/machine/am_bus.c 1232 "static void bus_den_open(am_bus_t *bus, uint8_t first_hpos)"
+checkl src/machine/am_bus.c 1274 "if (!bus->den_defer) { bus_den_process(bus, rec); bus_pa_through(bus, rec->serial, 0); return; }"
+checkl src/machine/am_bus.c 1310 "if (bus != NULL && bus->pres != NULL) return AM_ERROR_INVALID_ARGUMENT;"
+checkl src/machine/am_bus.c 1334 "bus_pa_through(bus, rec->serial, 1);"
+checkl src/machine/am_bus.c 1479 "bus_pres_push_row(bus, &line)"
+checkr src/machine/am_bus.c "bus->paula->cursor.serial + bus->den_n <= bus->den_serial + 1u"
+checkr src/machine/am_bus.c "if (bus->denise->ring_overflow) bus->chipset->den_record_overflow = 1u;"
+checkr docs/adr/0063-scanline-barrier-and-merge.md "the barrier is the first step boundary at or after that point"
+checkr docs/adr/0063-scanline-barrier-and-merge.md "a wait at the barrier, not inside a line"
+checkr docs/adr/0066-denise-process.md "at its hpos 0 hook and at every barrier the bus delivers, in serial order, every row Denise has produced and not yet delivered"
+checkr docs/adr/0066-denise-process.md "on cores it goes out at the first hook or barrier after Denise produced it"
+checkr docs/adr/0066-denise-process.md "every capacity failure is permanent"
+checkr docs/adr/0066-denise-process.md "a ratified reading, not an audit result"
+checkr docs/adr/0066-denise-process.md "No hardware bound exists: with BLTPRI set a blit denies the 68000 every slot for its span"
+checkr docs/adr/0066-denise-process.md "measured 229 of 4,095"
+checkr docs/adr/0066-denise-process.md "at least 577–1,155 line ends in one step"
+checkr docs/adr/0072-presentation-detached.md "One step closes up to 229 lines on State of the Art"
+checkr docs/adr/0072-presentation-detached.md "512 is the next power of two above twice the peak measured on the acceptance set (229 rows"
+# C6: LTO on the board, and the project's own record of it
+checkr src/hal/rpi4/CMakeLists.txt "add_compile_options(-O3 -mcpu=cortex-a72 -flto)"
+checkl src/hal/rpi4/CMakeLists.txt 690 "the link inlines uart0.c into the probe"
+# C7 / N7: the governor's deadline is cumulative from gov_prime
+checkr src/hal/rpi4/main.c "return g_gov.t0 + ((cck_now - g_gov.cck0)"
+# N2: a member of R-REF-APPLY's trigger already exists
+checkr tests/check_reference_frozen.sh "git apply --check"
+# C8: the 50 Hz setting is the card's config.txt, identical at 40be259d and the base; 40be259d is the last commit whose machine tree is the named one
+checkgn "config.txt differs between the named commit and 40be259d (the 50 Hz lines were added there)" diff --quiet 8aa205e5 40be259d -- src/hal/rpi4/config.txt
+checkg "config.txt is identical at 40be259d and at the base commit" diff --quiet 40be259d $BASE_COMMIT -- src/hal/rpi4/config.txt
+checkgn "the first commit after 40be259d on the first-parent line (R0517's freeze, 9e39f9f7) changes the machine tree" diff --quiet 8aa205e5 9e39f9f7 -- src/machine include/aminds
+checkg "9e39f9f7 is the first-parent successor of 40be259d" merge-base --is-ancestor 40be259d 9e39f9f7
+# C3: the DDI excerpt of this revision
+checkw docs/sources/ddi0487_md_d14_3_cpu_cycles_wfe.txt "The counter increments on every cycle when the PE is not in WFI or WFE state."
+checkw docs/sources/ddi0487_md_d14_3_cpu_cycles_wfe.txt "If FEAT_PMUv3p9 is implemented, then the counter does not count."
+checkw docs/sources/ddi0487_md_d14_3_cpu_cycles_wfe.txt "Otherwise, it is IMPLEMENTATION SPECIFIC whether the counter counts."
+checkw docs/sources/ddi0487_md_d14_3_cpu_cycles_wfe.txt "any boundary condition effects that apply to an event counter counting the CPU_CYCLES event should apply in the same way to the cycle counter PMCCNTR_EL0"
+checkr releases/R0536_Barrier_Instrument/docs/gate0_research.md "an ISB-bracketed PMCCNTR_EL0 read"
+# the review that this revision answers
+checkw docs/gate2_review_attempt1.md "**FAIL**, attempt 1."
+checkw docs/gate2_review_attempt1.md "CPU_CYCLES"
+
 echo "=== arithmetic the ADR states ==="
-N=$((N+1)); python3 -I - <<'PY' && echo "  [PASS] S-share break-evens 0.339 / 0.409; speedup example 0.889, T 107,167" || { echo "  [FAIL] arithmetic"; FAIL=1; }
+N=$((N+1)); python3 -I - <<'PY' && echo "  [PASS] S-share break-evens 0.339 / 0.409; speedup example 0.889, T 107,167; queue and tolerance arithmetic of revision 2" || { echo "  [FAIL] arithmetic"; FAIL=1; }
 a=(96450-81308)/(125938-81308); b=(96450-76059)/(125938-76059)
 assert round(a,3)==0.339 and round(b,3)==0.409, (a,b)
 assert round(80/90,3)==0.889 and int(100*96450/90+0.5)==107167
 assert 8*16 == 128 and 6680*256 > 1.7e6   # record queue bytes: 1.71 MB
+assert 256-229 == 27 and round(27/229*100) == 12                 # C11: records of room over the measured peak
+assert 6680*512 == 3420160 and 3680*513 == 1887840               # the 512-deep alternative
+assert 6680*4096 == 27361280 and 3680*4097 == 15076960           # the 4,095-deep alternative
+assert round(125938*0.063,1) == 7934.1 and round(76431*0.063) == 4815   # C10: 6.3 % of S and of T
+assert 2*96450-125938 == 66962                                   # N7: the too-fast-P threshold
 PY
 
 echo

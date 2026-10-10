@@ -1,0 +1,16 @@
+# Arm Architecture Reference Manual for A-profile, DDI 0487 Issue M.d (S5), file DDI0487M_d_a-profile_architecture_reference_manual.pdf, sha256 80d589a4645feba6bdb9d77edfaf04d4394d5d5444a4c41f97cf4fdd20eee3d5, held OUTSIDE the repository (Francesco: /home/francesco/aminds-sources/ddi0487/); extracted 2026-10-11 with pdfminer under python3 -I (R0540 Gate 1 revision 2, Gate 2 attempt 1 condition C3), two short verbatim cuts, the document itself is never committed. The pages were found at the pdfminer indexes the Gate 2 reviewer reported (8065 and 7950) and read from those two pages only.
+# Cut 1: D14.3 Common event numbers (printed D14-8066; pdfminer page index 8065), the 0x0011 CPU_CYCLES entry.
+# Cut 2: the Performance Monitors' permitted-inaccuracy text (printed D13-7951; pdfminer page index 7950): Arm's recommendation that the cycle counter PMCCNTR_EL0 follow the same boundary conditions as CPU_CYCLES.
+
+[pdfminer page index 8065]
+0x0011, CPU_CYCLES, Cycle
+The counter increments on every cycle when the PE is not in WFI or WFE state.
+When the PE is in WFI or WFE state:
+If FEAT_PMUv3p9 is implemented, then the counter does not count.
+Otherwise, it is IMPLEMENTATION SPECIFIC whether the counter counts.
+
+[pdfminer page index 7950]
+This applies to both architectural and microarchitectural events, and can apply differently to different events. Arm
+recommends that is applied consistently between counters. For example, any boundary condition effects that apply to an
+event counter counting the CPU_CYCLES event should apply in the same way to the cycle counter PMCCNTR_EL0.
+However, this is not required.

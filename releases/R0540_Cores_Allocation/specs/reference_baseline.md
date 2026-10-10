@@ -1,8 +1,10 @@
-# R0540 - the Reference baseline: specification (Gate 1)
+# R0540 - the Reference baseline: specification (Gate 1, revision 2)
 
-**Model in force: Sonnet** (Sonnet 5.5, `claude-sonnet-5-5`; Gate Model Policy rules 10, 11, 13). Gate 0's recorded escalation decision is Gates 2-3 on Opus and Gates 0, 1, 4, 5 on Sonnet (Francesco's Q11, "Opus"): **this Gate 1 stays on Sonnet by that decision.** No fallback was observed.
+**Model in force: Sonnet** (Sonnet 5.5, `claude-sonnet-5-5`; Gate Model Policy rules 10, 11, 13). Gate 0's recorded escalation decision is Gates 2-3 on Opus and Gates 0, 1, 4, 5 on Sonnet (Francesco's Q11, "Opus"): **this Gate 1 stays on Sonnet by that decision, revision 2 included; Gate 2 attempt 2 is on Opus.** No fallback was observed.
 
-The decisions are ADR-0079's (`docs/adr_0079.md`, PROPOSED, cited **D n**), chiefly **D7** and **D11 (a)**; this document is the implementable form of what **R0540's Gate 3 builds**: a recipe, a rule script, their checks and a run sheet. **No `src/`, `include/`, `tools/` or `reference/` file changes.** Where this document and the ADR disagree, the ADR wins. Evidence: `docs/gate0_research.md` (**G0**), `docs/prototype/` (**PROTO**: a scratch run of the recipe's first half, non-normative, deleted after the run; it is how the claims below were checked, not what Gate 3 commits). Base: `main` at `3ad8061d`. Grades: **[read]**, **[observed]** (PROTO), **[inferred]**, **[proposal]**.
+**Revision 2 (2026-10-11), after Gate 2 attempt 1 (FAIL; `docs/gate2_review_attempt1.md`, cited G2-1).** Revision 1 is the text this started from (`3daa9c63`). What changed here, each marked `[rev 2: ...]` in place: **C7** the reading rule is by `late == fields` (sections 4.4, 4.5); **C8** the reason for `40be259d` and the run sheet's `config.txt` statement (sections 2, 5.1 RB1, 6); **C9** the layout lottery is disclosed in the rule script's last line (4.4, 8); **N3** the `TMPDIR` dependence (3); **N4** the 185-200 mean is not a denominator of D5 (4.4); **N5** V2 split (4.3). **No other section changed.** The ADR's revision log (`docs/adr_0079.md`) maps every finding.
+
+The decisions are ADR-0079's (`docs/adr_0079.md`, PROPOSED revision 2, cited **D n**), chiefly **D7** and **D11 (a)**; this document is the implementable form of what **R0540's Gate 3 builds**: a recipe, a rule script, their checks and a run sheet. **No `src/`, `include/`, `tools/` or `reference/` file changes.** Where this document and the ADR disagree, the ADR wins. Evidence: `docs/gate0_research.md` (**G0**), `docs/prototype/` (**PROTO**: a scratch run of the recipe's first half, non-normative, deleted after the run; it is how the claims below were checked, not what Gate 3 commits). Base: `main` at `3ad8061d`. Grades: **[read]**, **[observed]** (PROTO), **[inferred]**, **[proposal]**.
 
 ## 0. What the prototype changed in Gate 0's plan
 
@@ -23,7 +25,7 @@ The banner: `=== Aminds IMAGE: <name> [<config>] ===` (`main.c:2619-2623`), `<co
 | file | what |
 |---|---|
 | `tests/target/build_reference_images.sh` | the recipe (section 3): `bash build_reference_images.sh <F-commit> [out-dir] [--identity-only]` |
-| `tests/target/reference_hal_commit.txt` | one line: `40be259d` (the recipe's constant, with its reason in a comment line) |
+| `tests/target/reference_hal_commit.txt` | one line: `40be259d` (the recipe's constant, with its reason in a comment line: **"the last commit whose machine tree equals the named Reference's, and whose status line carries the ` vs:` token"** [rev 2: C8]; rev 1's reason, "R0510-A's 50 Hz configuration", was `config.txt`, a file of the card that is identical at `40be259d` and at HEAD, and is withdrawn) |
 | `tests/target/reference_identity.out` | the committed output of the identity stage (stages 1-4), `IDENTITY: PASS` |
 | `tests/target/bench_images.txt` | size and sha256 of the six images and the F commit (written by the recipe, committed at Gate 4 with the captures) |
 | `tests/host/reference_sitting_rule.py` | the rule script (section 4), with `--selftest` |
@@ -45,7 +47,7 @@ Header comment: the release, ADR-0079 D7, the named commit and its reason, the f
 
 **Stage 2 - the patches.** The list is `reference/corrections/*.patch` in name order (`R0530_level_latch.patch`, `R0531_last_sector.patch`); each file's sha256 equals its line in `reference/MANIFEST.sha256` (`f2baed22...`, `aa855b40...`); the count equals the README's correction list.
 
-**Stage 3 - extract and apply.** `X=$(mktemp -d "${TMPDIR:-/tmp}/r0540_ref.XXXXXX")` (outside every repository, removed on exit); `git archive "$REF_HAL" -- src include third_party tools firmware tests/execution/frozen | tar -x -C "$X/ref"`; then for each patch in order, **`( cd "$X/ref" && patch -p1 --fuzz=0 --dry-run < "$P" ) && ( cd "$X/ref" && patch -p1 --fuzz=0 < "$P" )`**. There is no `git apply` anywhere in the recipe (R-REF-APPLY; rule RB2).
+**Stage 3 - extract and apply.** `X=$(mktemp -d "${TMPDIR:-/tmp}/r0540_ref.XXXXXX")` (outside every repository, removed on exit; **this depends on `TMPDIR` lying outside every repository** [rev 2: N3]: with `patch` the dependence is harmless, and RB9 can check the form only, not `TMPDIR`'s value on the day); `git archive "$REF_HAL" -- src include third_party tools firmware tests/execution/frozen | tar -x -C "$X/ref"`; then for each patch in order, **`( cd "$X/ref" && patch -p1 --fuzz=0 --dry-run < "$P" ) && ( cd "$X/ref" && patch -p1 --fuzz=0 < "$P" )`**. There is no `git apply` anywhere in the recipe (R-REF-APPLY; rule RB2).
 
 **Stage 4 - the identity proof.** `diff -r "$X/ref/src/machine" reference/src/machine` and `diff -r "$X/ref/include/aminds" reference/include/aminds` are both empty; the file counts agree (**11 and 17** [observed]); and every file of the extract's two trees hashes to its line in `reference/MANIFEST.sha256`. It prints one line: `IDENTITY: PASS named=<NAMED> hal=<REF_HAL> patches=<sha256 prefix>,<sha256 prefix> machine_files=11 include_files=17 manifest=ok`. The stage's output is committed as `tests/target/reference_identity.out`. **`--identity-only` stops here** (exit 0 or 1), without a ROM or a toolchain.
 
@@ -91,7 +93,8 @@ Order **R F F R R F** (D7.4): each title sees both arms; a drift linear in time 
 | # | rule | outcome on failure |
 |---|---|---|
 | **V1** | each capture is complete to its stop time (the last status line's `t` >= the stop); the status `t` values run in steps of 5 with no gap from the first to the last; every status line **in `30 <= t <= stop`** passes `check_reference_grammar.sh`: the fields of section 1 present, each once, **in order**, each with its value pattern, and `throttled=0x` followed by 8 hex digits; a status line the grammar rejects is a lost byte | **capture damage -> invalid boot, repeated, never repaired.** If the grammar rejects **every** status line of a capture (or every line of one arm) it is **not** damage: a stop with a finding (R-REF-LINE: the HAL prints something the source reading did not say) |
-| **V2** | each capture has **exactly one banner**; its role and title are read from it; the two arms of a title carry the **same `disk=`**; the R config has no `smp` token; the F config has ` smp=on` and no `smp-fault-test`, `smp-bar` or `line-profile` token | a wrong image, wrong diskette or a second banner (a reboot) is an invalid boot, except a second banner, which is a stop with a finding |
+| **V2** | each capture has **exactly one banner**; its role and title are read from it; the two arms of a title carry the **same `disk=`**; the R config has no `smp` token; the F config has ` smp=on` and no `smp-fault-test`, `smp-bar` or `line-profile` token | a wrong image or wrong diskette is an **invalid boot, repeated** |
+| **V2b** [rev 2: N5; rev 1's V2 read as self-contradictory] | a **second banner** in a capture (a reboot) | a **stop with a finding**, never repeated |
 | **V3** | each **F** capture has exactly one G6 line (`^\[SMP\] cores 1-3 arrived 3/3 hyp=ABC fp=ok join=ok stk=ok core0-fp=ok arr_us=[0-9]+/[0-9]+/[0-9]+$`) and ` smp=3/3` on every status line; each **R** capture has no `[SMP]` line and no ` smp=` token | a missing `core0-fp=ok` or a missing or doubled G6 on F is a **stop with a finding** (R-C0-EL3FP's two silent signatures: an empty capture, a capture that ends at marker 3, as ADR-0078 D3.4) |
 | **V4** | `throttled=0x00000000` in **every** status line of all six | **invalid boot, repeated** (a non-deterministic cause) |
 | **V5** | `start4.elf` and no `armstub*.bin`, **stated by Francesco** (the script takes `--firmware-note "<his words>"` and prints it; it cannot check it) | a missing note is printed as `V5 NOT STATED`, and the verdict line says so |
@@ -102,19 +105,22 @@ Order **R F F R R F** (D7.4): each title sees both arms; a drift linear in time 
 
 A **valid window** of a capture: `30 <= t <= stop`, `aw: fields` > 0, `throttled` = 0, every field of the grammar present. Windows of the two arms of a title are **aligned by `t`** (the same Amiga time is the same machine state), common windows only. Per capture the fields read are `t`, `ratio`, `max_step_cck`, `aw: fields=N ... late=N` (the `late=` that follows `aw: fields=`, **not** a ` late=` of the `vs:` block), `throttled`, `temp_mC`; for F also `pmu: inst=<I> cyc=<C> brmis=<B> brpred=<P> l1d=<L>` (or ` pmu=void`).
 
-Per title, per common window `t`, the script prints a table: `ratio_R`, `ratio_F`, `late/fields` of each, `temp_mC` of each, `max_step_cck` of each, and:
-- **`R capped: floor`** where `ratio_R >= 100`: **no speedup**, no `T_R`;
-- where `ratio_R < 100`: `T_R = 100 x 96,450 / ratio_R` (cycles a line, nearest integer) and the speedup **`ratio_F / ratio_R`** (three decimals, equal to `T_R / T_F`), marked **`F capped: floor`** where `ratio_F >= 100` (the speedup is then a lower bound), and `T_F` only where `ratio_F < 100`;
+Per title, per common window `t`, the script prints a table: `ratio_R`, `ratio_F`, `late/fields` of each, `temp_mC` of each, `max_step_cck` of each, the **class of each arm's window**, and [rev 2: C7; ADR-0079 D7.5]:
+- **the class of a window**: **exact** if `late == fields` (every field of the window missed its deadline, so the machine was behind real time throughout and `ratio` is its capacity, whatever its value: the governor's deadline is cumulative from `gov_prime`, `main.c:1229-1238`, so `late == fields` with `ratio` >= 100 is a catch-up window and an exact reading); **paced** otherwise (`ratio` is a **lower bound** on capacity);
+- **both exact:** `T = 100 x 96,450 / ratio` per arm (cycles a line, nearest integer) and the speedup **`ratio_F / ratio_R`** (three decimals, equal to `T_R / T_F`);
+- **R exact, F paced:** the speedup is printed marked **`F paced: floor`** (a lower bound);
+- **R paced:** **`R paced: no speedup`**, no `T_R`: `ratio_R` understates the Reference, so `ratio_F / ratio_R` would be an **upper** bound, the unsafe direction for a milestone denominator;
+- **both paced:** nothing;
 - for F, recorded and not judged: `cpf = C/fields`, `ipf`, `bpf`, `lpf = L/fields` (**`l1d` is event 0x03, `L1D_CACHE_REFILL`**, `am_pmu_rpi4.h:42`: R-FLIP-L1D's missing fact).
 
-Per title a summary: the number of common windows, of windows with `ratio_R < 100`, of floor windows; the median, minimum and maximum of `ratio_R` and `ratio_F`; the median speedup over the windows where neither arm is capped; the five lowest `ratio_R` windows; for *Capricorn One* the mean `ratio_R` and `ratio_F` over the windows `t` = 185-200 (the tripwire's phase, the denominator D5 and D7 will use). The last line: `NOT JUDGED: no pass bar (ADR-0079 D7.4, Q6, Q7 (a)); these are the milestone's denominators; R0538 R7's context line is replaced, not judged.` **The Reference arm reads `ratio` only** (section 0 row 2): there is no `pmu:` to read, so no cycles a field exist for R, and `T_R` is the integer-percent `ratio` converted.
+Per title a summary: the number of common windows, of windows exact for R, exact for F, and of floor windows; the median, minimum and maximum of `ratio_R` and `ratio_F`; the median speedup over the windows where both arms are exact; the five lowest `ratio_R` windows; for *Capricorn One* the mean `ratio_R` and `ratio_F` over the windows `t` = 185-200 (the tripwire's phase; **the speedup denominator of D7**; [rev 2: N4] **D5's stop is absolute, class P's T <= 96,450, and uses no Reference denominator**). The last line [rev 2: C9]: `NOT JUDGED: no pass bar (ADR-0079 D7.4, Q6, Q7 (a)); these are the milestone's denominators; R and F are two images, one build per arm per title, so each ratio and speedup carries the 6.3 % layout lottery of R0460 and it is not cancelled here (ADR-0079 D7.5); R0538 R7's context line is replaced, not judged.` **The Reference arm reads `ratio` only** (section 0 row 2): there is no `pmu:` to read, so no cycles a field exist for R, and `T_R` is the integer-percent `ratio` converted.
 
 ### 4.5 `--selftest` and its mutants
 
 Cases (synthetic captures built in the script, in the Reference grammar of section 1 and R0539's F grammar):
 
 1. a clean set of six gives exit 0 and the table's numbers (R 90, F 80 -> speedup 0.889, `T_R` 107,167; the speedup sign and the `T` constant are pinned by it);
-2. `ratio_R` 99 is not capped and 100 is; `ratio_R` 100 prints no speedup; R 95 with F 100 prints `F capped: floor`;
+2. **[rev 2: C7]** classification by `late == fields`, never by `ratio`: R with `late == fields` and `ratio` 105 is **exact** and prints its `T_R` and the speedup; R with `late < fields` and `ratio` 90 is **paced** and prints `R paced: no speedup` (and no `T_R`); R exact with F paced prints `F paced: floor`; both paced prints nothing; a `late` of `fields - 1` is paced, of `fields` exact;
 3. **alignment by `t`, not index**: arms with a missing window in the middle align by `t`; windows `t` < 30 and `t` > stop are excluded;
 4. the `late=` of a `vs:` block earlier in an F line is not read (the `aw:` one is);
 5. one window with `throttled` non-zero: V4, exit 1; a capture that ends before its stop: V1; a gap in `t`: V1; **one status line with a lost byte**: V1 capture damage, exit 1; **every** status line rejected: a stop with a finding, exit 3;
@@ -124,7 +130,7 @@ Cases (synthetic captures built in the script, in the Reference grammar of secti
 9. `--identity-proof` missing, with `IDENTITY: FAIL`, or with other hashes: V6, stop;
 10. medians over an odd and an even number of windows; a `pmu=void` F window is handled and its `cpf` is absent, not zero.
 
-Mutants, each killed by a case: capped at `> 100`; the speedup inverted; the `T` constant changed; alignment by index; warm-up 0 instead of 30; the throttled check removed; the G6 count check removed; the role taken from the file name; the `F capped` flag removed; the gap check removed; the `late=` regex unanchored to `aw:`; the stop-versus-repeat exit codes swapped; the `NOT JUDGED` line removed (a case pins the last line). **The committed output of the real captures is re-run by a second reader** (as ADR-0077's and ADR-0078's were).
+Mutants, each killed by a case: classification by `ratio` >= 100 instead of `late == fields`; a paced R given a speedup (the unsafe direction); a paced F not marked floor; the speedup inverted; the `T` constant changed; alignment by index; warm-up 0 instead of 30; the throttled check removed; the G6 count check removed; the role taken from the file name; the `F paced` flag removed; the gap check removed; the `late=` regex unanchored to `aw:`; the stop-versus-repeat exit codes swapped; the `NOT JUDGED` line removed, or its layout-lottery sentence removed (a case pins the last line). **The committed output of the real captures is re-run by a second reader** (as ADR-0077's and ADR-0078's were).
 
 ## 5. The checks
 
@@ -132,7 +138,7 @@ Mutants, each killed by a case: capped at `> 100`; the speedup inverted; the `T`
 
 | rule | asserts |
 |---|---|
-| **RB1** | `reference_hal_commit.txt` names `40be259d`, a commit that is an ancestor of `HEAD`; `git diff --quiet <named> 40be259d -- src/machine include/aminds` |
+| **RB1** | `reference_hal_commit.txt` names `40be259d`, a commit that is an ancestor of `HEAD`; `git diff --quiet <named> 40be259d -- src/machine include/aminds`; **its reason line says "last commit whose machine tree equals" and does not say "50 Hz"** [rev 2: C8] |
 | **RB2** | the recipe contains **no `git apply`** and applies each patch with `patch -p1 --fuzz=0` after a `--dry-run` (R-REF-APPLY) |
 | **RB3** | the patch list is read from `reference/corrections/` in name order; each sha256 is checked against `reference/MANIFEST.sha256` |
 | **RB4** | stage 4 contains both `diff -r` calls, the file-count comparison and the manifest hash comparison, **and `--identity-only` on the real repository exits 0** printing `IDENTITY: PASS` with 11 and 17 files |
@@ -156,7 +162,7 @@ Mutants, each killed by a case: capped at `> 100`; the speedup inverted; the `T`
 ## 6. What the run sheet must say (`NEXT_BENCH_SITTING.md`, Italian, in the file's form)
 
 1. **What and why in two lines**: the Reference's baseline on the board (D7), six boots, nothing is judged, the numbers become the denominators of the milestone's speedup; **about 40 minutes**.
-2. **The images are ready**: built by the session with the recipe (`build_reference_images.sh <F-commit>`), the F commit hash, six build directories, and the table: boot, arm (**R** = the Reference: `40be259d` plus the two corrections, proved equal to `reference/`; **F** = the shipped image), kernel path, bytes, sha256 prefix, diskette, capture name, stop (`t=180s`, `t=205s`, `t=200s`).
+2. **The images are ready** [rev 2: C8: **`config.txt` on the card stays unchanged across the six boots**; it is the card's file, the same for both arms, and the run sheet says so]: built by the session with the recipe (`build_reference_images.sh <F-commit>`), the F commit hash, six build directories, and the table: boot, arm (**R** = the Reference: `40be259d` (the last commit whose machine tree equals the named Reference's) plus the two corrections, proved equal to `reference/`; **F** = the shipped image), kernel path, bytes, sha256 prefix, diskette, capture name, stop (`t=180s`, `t=205s`, `t=200s`).
 3. **Wiring and power** as R0539's sheet (RX of the adapter on GPIO14, pin 8; common grounds; Pi power supply; HDMI; the Pico, keyboard, mouse and joystick **not used**; **nothing touched during a boot**).
 4. **The card**: for each boot only that title's diskette in `/aminds/disks/`, exactly named (`State of the Art (Spaceballs).adf`, `Capricorn One (Cydonia).adf`, `Wb13_1.adf`), the others in `parcheggio`; the firmware as in the last sittings: **no `armstub*.bin`, `start4.elf` of 2026-06-18; if updated, say so first** (V5; he is asked to confirm it again in his reply).
 5. **The clock to watch**: the `t=...s` of the console, not the house clock; it runs slower than real time.
@@ -185,5 +191,6 @@ Mutants, each killed by a case: capped at `> 100`; the speedup inverted; the `T`
 - **Only one of the six images was built** (the Reference, *State of the Art*); the other five are the recipe's loop. The F arm was not built here (it is `main`'s ordinary Kickstart image, R0539's recipe).
 - **The Reference's status line was read from source and the image's strings, not from a capture** (R-REF-LINE); the grammar of section 1 is the first thing Gate 4 observes.
 - **`diff -r` equality is the identity claim and nothing else is**: it says the extracted machine tree equals `reference/`; it does not say the Reference-era HAL is unchanged by any later commit's rebuild options.
+- **The layout lottery is not cancelled** [rev 2: C9]: one build per arm per title is one layout sample each, so every `ratio` and speedup carries R0460's 6.3 %.
 - **The wall time** of the sitting is an estimate.
 - **The F image's commit is not fixed here**: it is `main` at Gate 3 and is recorded with the hashes; if `main` changes before the sitting the run sheet says which commit.
