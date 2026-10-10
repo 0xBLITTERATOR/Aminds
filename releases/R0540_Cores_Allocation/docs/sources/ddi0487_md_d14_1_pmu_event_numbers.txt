@@ -1,0 +1,112 @@
+# Arm Architecture Reference Manual for A-profile, DDI 0487 Issue M.d (S5), file DDI0487M_d_a-profile_architecture_reference_manual.pdf, sha256 80d589a4645feba6bdb9d77edfaf04d4394d5d5444a4c41f97cf4fdd20eee3d5, held OUTSIDE the repository (Francesco: /home/francesco/aminds-sources/ddi0487/); extracted 2026-10-10 with pdfminer under python3 -I (R0540 Gate 0), short verbatim cut, the document itself is never committed.
+# D14.1 Definitions (PMU Event Descriptions), the common-event numbers 0x0009-0x0023 (printed D14-7994; pdfminer page index 7993). The extractor flattens the table into three columns, one after the other: the numbers, the mnemonics, the descriptions. The PAIRING below is by order (19 numbers 0x0011-0x0023 after BR_MIS_PRED at 0x0010, 19 mnemonics, 19 descriptions) and is graded [inferred]; it agrees with the numbering the project already uses (0x08 inst, 0x10 brmis, 0x12 brpred, 0x04 l1d). Whether an event is IMPLEMENTED on the Cortex-A72 is not established by this excerpt (the A72 TRM PMU event table is not extracted).
+
+[pdfminer page index 7993]
+PMU Event Descriptions
+D14.1 Definitions
+Number
+0x0009
+0x000A
+Mnemonic
+EXC_TAKEN
+EXC_RETURN
+0x000B
+CID_WRITE_RETIRED
+0x000C
+PC_WRITE_RETIRED
+0x000D
+0x000E
+0x000F
+BR_IMMED_RETIRED
+BR_RETURN_RETIRED
+UNALIGNED_LDST_RETIRED
+0x0010
+BR_MIS_PRED
+0x0011
+0x0012
+0x0013
+0x0014
+0x0015
+0x0016
+0x0017
+0x0018
+0x0019
+0x001A
+0x001B
+0x001C
+0x001D
+0x001E
+0x001F
+0x0020
+0x0021
+0x0022
+0x0023
+CPU_CYCLES
+BR_PRED
+MEM_ACCESS
+L1I_CACHE
+L1D_CACHE_WB
+L2D_CACHE
+L2D_CACHE_REFILL
+L2D_CACHE_WB
+BUS_ACCESS
+MEMORY_ERROR
+INST_SPEC
+TTBR_WRITE_RETIRED
+BUS_CYCLES
+CHAIN
+L1D_CACHE_ALLOCATE
+L2D_CACHE_ALLOCATE
+BR_RETIRED
+BR_MIS_PRED_RETIRED
+STALL_FRONTEND
+Description
+Exception taken.
+Instruction architecturally executed,
+Condition code check pass, exception
+return.
+Instruction architecturally executed,
+Condition code check pass, write to
+CONTEXTIDR.
+Instruction architecturally executed,
+Condition code check pass, Software
+change of the PC.
+Branch instruction architecturally
+executed, immediate.
+Branch instruction architecturally
+executed, procedure return, taken.
+Instruction architecturally executed,
+Condition code check pass, unaligned
+load or store.
+Branch instruction speculatively
+executed, mispredicted or not
+predicted.
+Cycle.
+Predictable branch instruction
+speculatively executed.
+Data memory access.
+Level 1 instruction cache access.
+Level 1 data cache write-back.
+Level 2 data cache access.
+Level 2 data cache refill.
+Level 2 data cache write-back.
+Bus access.
+Local memory error.
+Operation speculatively executed.
+Instruction architecturally executed,
+Condition code check pass, write to
+TTBR.
+Bus cycle.
+Chain a pair of event counters.
+Level 1 data cache allocation without
+refill.
+Level 2 data cache allocation without
+refill.
+Instruction architecturally executed,
+branch.
+Branch instruction architecturally
+executed, mispredicted.
+No operation sent for execution due to
+the frontend.
+ARM DDI 0487
+M.d

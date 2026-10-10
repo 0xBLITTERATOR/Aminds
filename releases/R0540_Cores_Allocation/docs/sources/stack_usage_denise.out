@@ -1,0 +1,19 @@
+== frame sizes (bytes), largest first ==
+den_replay_range 176 static
+am_denise_continue 112 static
+am_denise_replay 96 static
+am_denise_process_reset_only 32 static
+am_denise_init 32 static
+den_apply_entry 16 static
+am_denise_reset 16 static
+den_collide_rebuild 0 static
+== call targets left in the object (bl/b to a symbol) ==
+      3 am_denise_reset
+      3 memcpy
+      1 memset
+== the two libc leaves the replay calls (src/hal/rpi4/freestanding.c) ==
+memset 0 static
+memcpy 0 static
+sizeof am_den_record_t 6680
+sizeof am_den_row_t 3680
+sizeof am_denise_t 15744

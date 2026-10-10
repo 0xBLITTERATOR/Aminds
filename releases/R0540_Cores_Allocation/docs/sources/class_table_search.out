@@ -1,0 +1,10 @@
+(a) anti-periodic, balanced pairs
+period 8: 0 solutions
+period 16: 0 solutions
+period 24: 0 solutions
+period 32: 0 solutions
+period 40: 0 solutions
+(b) balanced pairs, each class equally often on each residue modulo m
+period 16, modulo 4: 224 solutions, e.g. SSSSSPSPPSPSPPPP
+period 16, modulo 8: 0 solutions
+period 20, modulo 4: 0 solutions

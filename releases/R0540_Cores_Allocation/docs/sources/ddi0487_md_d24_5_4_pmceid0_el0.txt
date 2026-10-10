@@ -1,0 +1,32 @@
+# Arm Architecture Reference Manual for A-profile, DDI 0487 Issue M.d (S5), sha256 80d589a4645feba6bdb9d77edfaf04d4394d5d5444a4c41f97cf4fdd20eee3d5, held OUTSIDE the repository; extracted 2026-10-10 with pdfminer under python3 -I (R0540 Gate 0), short verbatim cut.
+# D24.5.4 PMCEID0_EL0 (printed D24-10681 and D24-10682; pdfminer page indexes 10680-10681): what the register says about the common events 0x0000-0x001F.
+
+[pdfminer page index 10680]
+AArch64 System Register Descriptions
+D24.5 Performance Monitors registers
+D24.5.4
+PMCEID0_EL0, Performance Monitors Common Event Identification Register 0
+The PMCEID0_EL0 characteristics are:
+Purpose
+Defines which Common architectural events and Common microarchitectural events are implemented, or counted,
+using PMU events in the ranges 0x0000 to 0x001F and 0x4000 to 0x401F.
+For more information about the Common events and the use of the PMCEID<n>_EL0 registers see ‘The PMU event
+[...]
+ID<n> , bits [n], for n = 31 to 0
+ID[n] corresponds to Common event n.
+For each bit:
+ID<n>
+0b0
+0b1
+Meaning
+The Common event is not implemented, or not counted.
+The Common event is implemented.
+When the value of a bit in the field is 1, the corresponding Common event is implemented and counted.
+Note
+Arm recommends that if a Common event is never counted, the value of the corresponding bit is 0.
+A bit that corresponds to a reserved event number is reserved. The value might be used in a future revision of the
+architecture to identify an additional Common event.
+Note
+Such an event might be added retrospectively to an earlier version of the PMU architecture, provided the event does
+not require any additional PMU features and has an event number that can be represented in the PMCEID<n>_EL0
+registers of that earlier version of the PMU architecture.

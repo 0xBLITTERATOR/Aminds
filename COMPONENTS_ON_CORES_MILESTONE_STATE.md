@@ -91,7 +91,7 @@ share converted."* (`Aminds_Strategic_Roadmap_v2.1.md:310`.) The tripwire
 
 ## Gate 0 — to do
 
-**R0540 is the next identifier, and its Gate 0 is the next step** (not opened).
+**R0540 is the first release here, and its Gate 0 is written** (2026-10-10, `releases/R0540_Cores_Allocation/`; the questions are Francesco's; the list below is what it covered).
 It is research (no code), per `docs/guides/GATE0_RESEARCH_PROTOCOL.md`. Its work,
 from the carried rows below and the audit that placed them:
 
@@ -123,7 +123,7 @@ from the carried rows below and the audit that placed them:
 
 | release | scope | state |
 |---|---|---|
-| **R0540** | *Components on Cores*' Gate 0: the allocation, the tripwire's in-image control and reading, the items above | **Gate 0, not opened** — next |
+| **R0540** | *Components on Cores*' Gate 0: the allocation, the tripwire's in-image control and reading, the items above | **Gate 0 written (2026-10-10), questions to Francesco** (Q1-Q11) — `releases/R0540_Cores_Allocation/` (`R0540_Cores_Allocation.md`, `docs/gate0_research.md`, `docs/q_domande.md`, `docs/sources/`, `verify_quotes.sh` 95 checks). Proposed: ADR-0079 + the Reference baseline sitting, no `src/` change; Denise on core 1 is R0541 (the tripwire guards its Gate 4). Gates 2-3 on Opus (rule 13), recorded once |
 
 ## Register — the rows this milestone owns or carries
 
