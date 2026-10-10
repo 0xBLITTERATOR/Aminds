@@ -39,4 +39,11 @@ python3 -I -B tests/host/go_no_go.py \
 
 ## Second reader
 
-Pending: a fresh session, blind to this document and to the output, re-runs the committed tool from the committed tree and diffs its output byte for byte.
+- **Model:** Sonnet (claude-sonnet-5-5), a fresh session.
+- **Clone:** fresh `git clone` of the main repository, `checkout main`; HEAD `feb53a23ded7fe22da69f0a9ac7c1822c9e0da0b`.
+- **Commands** (in `releases/R0538_Go_No_Go` of the clone): `python3 -I -B tests/host/go_no_go.py --selftest` (exit 0; "self-test: 0 of 15 failed"); `python3 -I -B tests/host/go_no_go.py ../R0537_Line_Profile/tests/target/01-k-lp-sota-1.log ../R0537_Line_Profile/tests/target/02-k-lp-sota-2.log ../R0537_Line_Profile/tests/target/03-k-lp-capricorn.log ../R0537_Line_Profile/tests/target/04-k-lp-wb13.log > second_reader_output.txt` (exit 0).
+- **Second reader's output sha256:** `60ccf5f3cd3b89cb1154393bfd97502e872f856a6014e70137da701364a19d8e`.
+- **cmp / diff** against the committed `docs/gate4_computation_output.txt`: `cmp` exit 0, `diff` exit 0 and empty; the output is byte-for-byte identical (the committed file has the same sha256).
+- **Capture hashes:** the four capture files' sha256 match the table in `specs/go_no_go_computation.md` section 1 (rows 1-4, all four equal).
+- **Last section:** `=== R10 RECOMMENDATION (not a decision) ===`, `RECOMMENDATION: GO`, ending "The decision is Francesco's, in his words (ADR-0077)."
+- The second reader was blind to `gate4_computation.md`, `gate4_computation_output.txt` and the rehearsal log until step 3, after its own output and hash were produced.
