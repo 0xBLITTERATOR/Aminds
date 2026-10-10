@@ -43,12 +43,15 @@ Before any release work on this repository:
    (the Cortex-A72 TRM for `SMPEN`, the Arm GIC manual, the Raspberry Pi
    firmware's boot code as the reference for core parking:
    `docs/adr/0073-smp-substrate-sources.md`). Its acceptance is a go/no-go,
-   and a no-go stops the track. *(2026-10-10: R0533–R0538 are frozen: Gate 0, the
-   probe, the secondaries released, the barrier instrument, the line profile
-   and the go/no-go, which Francesco **decided GO** the same day — "Go per SMP
+   and a no-go stops the track. *(2026-10-10: R0533–R0539 are frozen: Gate 0, the
+   probe, the secondaries released, the barrier instrument, the line profile,
+   the go/no-go, which Francesco **decided GO** the same day — "Go per SMP
    Substrate", ADR-0077, carrying the tripwire on *Components on Cores*' first
-   Denise-on-core release; the milestone stays open for R-SMP-FLIP and its
-   closure audit; the state file's ledger names the next release.)*
+   Denise-on-core release — and R-SMP-FLIP (R0539, ADR-0078: the substrate in
+   the shipped images, `AMINDS_SMP` on by default; Francesco's sitting read
+   tier 1 on both titles). The milestone stays open for its closure audit,
+   which is next, and Francesco's "Chiudo SMP Substrate"; the state file's
+   ledger names it.)*
    `INDEPENDENT_COMPONENTS_MILESTONE_STATE.md` is now closed history; its
    closure audit placed its open rows into the new register (and re-homed two
    to the Reference's residual register, `PLATFORM_INPUT_MILESTONE_STATE.md`).
