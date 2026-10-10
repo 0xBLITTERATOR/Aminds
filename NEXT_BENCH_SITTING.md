@@ -1,6 +1,52 @@
 # Cosa serve da Francesco — 2026-10-08
 
-**Nessuna seduta in attesa.** La 00000000000000 qui sotto (R0537) è fatta e letta; non serve ripeterla. La tua decisione su L3 è registrata ("L3: a"); R0537 è congelata. Le altre sono storia, più la seduta facoltativa R-DN6. **Aggiornamento 2026-10-10:** la decisione di R0538 ("Go per SMP Substrate") non richiede alcuna seduta; la prossima seduta sarà quella di R0539 (R-SMP-FLIP, il benchmark dell'immagine finale), da annunciare quando R0539 arriverà al Gate 4.
+**Seduta in attesa: la 000000000000000 qui sotto (R0539, il benchmark dell'immagine finale), quando vuoi, circa 25 minuti.** I quattro kernel sono già costruiti e controllati. Le sezioni più in basso sono storia: la 00000000000000 (R0537) è fatta e letta, e la decisione di R0538 ("Go per SMP Substrate") non richiedeva sedute. Resta facoltativa la seduta R-DN6.
+
+## 000000000000000. R0539: il benchmark dell'immagine finale, prima e dopo il "flip" (quando vuoi, circa 25 minuti) — 2026-10-10
+
+**Da fare.** Quattro avvii a freddo, due titoli, due immagini per titolo. Una è l'immagine **prima** del flip (**S**: costruita dal commit `2f9bf3c6`, R0538, i core 1–3 restano parcheggiati); l'altra è l'immagine **dopo** il flip (**F**: costruita dal commit del ramo `r0539-gate3`, i core 1–3 rilasciati in attesa, FP/SIMD abilitato anche sul core 0, una sola riga `[SMP]` all'avvio). Si misura se il flip costa velocità nelle due fasi dove la scheda è sotto il tempo reale (*State of the Art*, *Capricorn One*). L'ordine è **S F F S**. Il verdetto non lo do io a mano: lo calcola `flip_sitting_rule.py` con la regola dichiarata prima (ADR-0078 D6, ratificato da te il 2026-10-10: "A-Q1: sì; C1 a; C8 ramo"): tier 1 passa; tier 2 va a te e la sessione non lo accetta mai; tier 3 si ferma.
+
+**Le immagini sono pronte.** Le ho costruite io il 2026-10-10 con lo script del Gate 3 (`releases/R0539_SMP_Flip/tests/target/build_bench_images.sh 2c576e89`), in quattro directory nuove. S viene dal commit `2f9bf3c6` (R0538) ed F dal commit `2c576e89` del ramo `r0539-gate3`. Lo script ha superato tutti i suoi 12 controlli, tra cui: le F hanno i core 1–3 accesi, le S no, e le due S sono identiche byte per byte a quelle costruite dalla base. Il registro della costruzione è in `logs/r0539_build_bench_images.log`. Prima di copiare un kernel, se vuoi, controlla le prime cifre dello sha256 con `sha256sum <file>`.
+
+**Collegamenti e alimentazione:**
+- Filo RX dell'adattatore sul Pi GPIO14 (pin 8). Masse comuni: Pi pin 6 e massa dell'adattatore.
+- Il Pi dal suo alimentatore; HDMI collegato come sempre.
+- **Non toccare niente durante le prove.** Il Pico non serve: se è collegato, nessun tasto, niente mouse, niente joystick.
+
+**La scheda SD:**
+- Per ogni avvio, in `/aminds/disks/` deve esserci **solo il disco di quel titolo**, con esattamente quel nome. Gli altri dischi vanno nella cartella `parcheggio`, come per R0532, R0536 e R0537.
+- Il firmware è come nelle ultime sedute: nessun `armstub*.bin`, `start4.elf` del 18/06/2026. Se l'hai aggiornato, dimmelo prima. La scheda è la stessa per tutti e quattro gli avvii.
+
+| avvio | arm | kernel da copiare come `kernel8.img` | byte | sha256 | disco in `/aminds/disks/` | cattura | fermati a |
+|---|---|---|---|---|---|---|---|
+| **1** | **S** (prima) | `/home/francesco/projects/Aminds/build-r0539-s-sota/kernel8.img` | 891 996 | `d42c8c23afe97d66…` | `State of the Art (Spaceballs).adf` | `r0539_1_s_sota.log` | `t=180s` |
+| **2** | **F** (dopo) | `/home/francesco/projects/Aminds/build-r0539-f-sota/kernel8.img` | 913 188 | `15f66ad5b203e243…` | `State of the Art (Spaceballs).adf` | `r0539_2_f_sota.log` | `t=180s` |
+| **3** | **F** (dopo) | `/home/francesco/projects/Aminds/build-r0539-f-capricorn/kernel8.img` | 913 180 | `8d6175bd0ca638b7…` | `Capricorn One (Cydonia).adf` | `r0539_3_f_capricorn.log` | **`t=205s`** |
+| **4** | **S** (prima) | `/home/francesco/projects/Aminds/build-r0539-s-capricorn/kernel8.img` | 891 988 | `abea63aeb0ec0e41…` | `Capricorn One (Cydonia).adf` | `r0539_4_s_capricorn.log` | **`t=205s`** |
+
+**Quale orologio guardare:** il numero `t=…s` nella riga di stato della console, non l'orologio di casa. Va più lento del tempo reale: in tutto circa 25 minuti (è una stima dai tempi di R0537).
+
+**La cattura, ogni volta con il nome della tabella.** Aprila prima di accendere e chiudila dopo lo spegnimento:
+
+```sh
+stty -F /dev/ttyUSB0 115200 raw -echo
+cat /dev/ttyUSB0 | tee /home/francesco/projects/Aminds/logs/r0539_1_s_sota.log
+```
+
+**Per ogni avvio:**
+1. Con la scheda sul PC, metti in `/aminds/disks/` il disco giusto e copia il kernel giusto come `kernel8.img`.
+2. **Avvio a freddo:** stacca l'alimentatore, aspetta 5 secondi, riattaccalo, con la cattura già aperta.
+3. Il titolo parte da solo. **Non toccare niente** finché la riga di stato mostra il `t=` della tabella.
+4. Stacca l'alimentatore e chiudi la cattura (Ctrl-C).
+
+**Se qualcosa non va, fermati e dimmelo — non ripetere l'avvio.** La macchina è deterministica: una ripetizione nasconderebbe la prova. Due firme silenziose sono possibili sulle immagini F (R-C0-EL3FP, ADR-0078 D3.4) e non sono la stessa cosa:
+- **cattura vuota** (nemmeno il banner) sull'avvio 2 o 3, mentre gli avvii 1 e 4 funzionano: l'accesso a `CPTR_EL2` del core 0 è finito in EL3;
+- **cattura che finisce dopo `[BOOT] 3`, senza `[BOOT] 4`:** la lettura di `fpcr` del core 0 è stata intercettata (`CPTR_EL3.TFP` o `CPTR_EL2.TFP`).
+Anche un `WARNING`, un `FATAL`, un blocco, o l'assenza della riga `[SMP] cores 1-3 arrived 3/3 … core0-fp=ok …` su un avvio F sono un **fermati-e-dimmelo**. L'immagine di prima resta sulla scheda, e `-DAMINDS_SMP=OFF` è il ripiego.
+Si ripete **solo** un avvio con la cattura danneggiata (un byte perso, un'interruzione), il disco o il nome dell'immagine sbagliati, o `throttled` diverso da zero.
+
+**Dopo:** rimetti i tuoi dischi dalla cartella `parcheggio`. Dimmi che le quattro catture sono in `logs/` e se hai notato qualcosa di diverso dal solito. Poi la sessione esegue `python3 -I -B releases/R0539_SMP_Flip/tests/host/flip_sitting_rule.py logs/r0539_1_s_sota.log logs/r0539_2_f_sota.log logs/r0539_3_f_capricorn.log logs/r0539_4_s_capricorn.log` e ti porta il verdetto: tier 1 chiude R-SMP-FLIP e il flip va in produzione; tier 2 lo decidi tu; tier 3 mi fermo e costruisco F′.
+
 
 ## 00000000000000. R0537: quanto lavora Denise, riga per riga (quando vuoi, circa 20 minuti) — 2026-10-10
 
