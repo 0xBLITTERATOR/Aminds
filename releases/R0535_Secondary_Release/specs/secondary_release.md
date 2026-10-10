@@ -69,6 +69,7 @@ When `AMINDS_SMP` is ON (default OFF), core 0 — **after `mmu_enable`, never be
 - **I4 — every core-0 load of a record or spin word is `dc civac`, `dsb sy`, load** — through the single function `smp_fetch`.
 - **I5 — core 0 never hangs on a secondary.** The wait is bounded (`CNTFRQ/100` ticks, 10 ms); a failure is a printed line with the secondary's last step.
 - **I6 — secondaries never print, never `sev`, never touch the UART, the PMU globals or `.bss`, never call anything.**
+  *[ADR-0075 (R0536) annotation, RATIFIED by Francesco 2026-10-10 ("R0536: A-Q1 sì, A-Q2 a, A-Q3 sì"): in `AMINDS_SMP_BARRIER` images a worker touches `.bss` in exactly two ways — it **writes** its own acknowledgement cell `g_bar_ack[n−1]` (and its own late record line, as in R0535), and it **reads** `g_bar_ctl`, `g_bar_dat`, `g_bar_ring` and the machine's record ring inside `g_machine`; ADR-0075's rule B3 confines its stores and B19 its control-cell loads. "Never print, never `sev`, never touch the UART or the PMU globals, never call anything" stand unchanged (rule B2).]*
 - **I7 — FP/SIMD is enabled on cores 1–3 only** (Francesco's narrowing; core 0's enable is deferred, A-Q3). `-mgeneral-regs-only` stays; the image contains no FP/SIMD instruction.
 - **I8 — no machine header.** The new files include no `aminds/` header.
 - **I9 — a failure names itself.** Every EL2/EL1 step of a secondary writes its number first; every vector records ESR/ELR/FAR/SPSR/slot/EL.

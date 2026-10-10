@@ -117,6 +117,8 @@ here are the ones a reviewer must be able to check:
 1. **Cycles come from `PMCCNTR_EL0`**, which is 64 bits in AArch64 and
    cannot wrap over an eleven-second run — and which does not consume an
    event counter.
+
+   > **[Annotated by ADR-0075 (R0536), RATIFIED by Francesco 2026-10-10 ("R0536: A-Q1 sì, A-Q2 a, A-Q3 sì").]** Under `AMINDS_SMP_BARRIER` only, `am_pmu_rpi4.c` gains `uint64_t am_pmu_rpi4_cycles_sync(void)` — `isb; mrs pmccntr_el0; isb` — the per-sample read of the Kickstart-stage instrument (ADR-0075 D9). It is compiled in no other image; the six-counter API, the wrap poll and every shipped layout are unchanged; the confinement guard is unchanged.
 2. **The six event counters are overflow-counted.** ARMv8.0 event counters
    are 32 bits. At this board's measured IPC, `INST_RETIRED` reaches 2³² in
    about 1.3 s, so a run of 11 s wraps it eight times. The project has
@@ -261,6 +263,8 @@ is — and they are classified as such here so they are ratified as such
    > **[Amendment A2 to ADR-0072 (R0532), RATIFIED by Francesco 2026-10-08 ("ratifico A2 ad ADR-0072 (revisione 7)", Q2 sì; A2.D2 and Amends 6).]** D6.0 is **amended**: every image that carries the Kickstart stage (`-DAMINDS_KICKSTART`: the bench images, the hash image, the write-and-reboot image, the shipped Kickstart image) prints, on every five-second status line, a ` pmu: inst=<d> cyc=<d> brmis=<d> brpred=<d> l1d=<d> ipc_x100=<n> w=<six wrap counts>` field (or ` pmu=void`) — new console output, decided for measurement reasons, exactly D6.0's class. **A gap stated by A2 (N6):** since R0497 the one `[PMU]` block the shipped images print is `print_pmu_reading` (`src/hal/rpi4/main.c:620`, called at `:2936` inside the bring-up stages), so D6.0's "every shipped image prints a `[PMU]` block, Kickstart included" was unmet on every `stages=off` image; the ` pmu:` field is what satisfies it for the Kickstart images (a window-by-window field, not the block's one end-of-run reading). The R-PO and R0375 stages are unchanged.
 
    > **[Annotated by ADR-0074 (R0535), RATIFIED by Francesco 2026-10-09 ("atifico ADR-0074, A-Q3 a"; first letter lost in transmission).]** Images built with `AMINDS_SMP=ON` print `[SMP]` boot lines and a ` smp=a/3 wk=…` status field (and, after a secondary's fault, a WARNING): D6.0-class output decided for measurement reasons (ADR-0074 D10). Under ADR-0074 D1 no shipped image prints it. D6.0's `[PMU]` block / ` pmu:` field in every shipped image is unaffected.
+
+   > **[Annotated by ADR-0075 (R0536), RATIFIED by Francesco 2026-10-10 ("R0536: A-Q1 sì, A-Q2 a, A-Q3 sì").]** Images built with `AMINDS_SMP_BARRIER=ON` print `[BAR]` boot lines and a ` bar:` status field: D6.0-class output decided for measurement reasons (ADR-0075 D10); no shipped image prints it (D1). The ` pmu:` and ` smp=` fields are unaffected.
 
 1. **The instrument perturbs what it measures**, and D5 answers it: because
    it ships in the image rather than behind a build switch, the measured

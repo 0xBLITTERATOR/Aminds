@@ -46,6 +46,8 @@ void     am_pmu_rpi4_poll(void);
 void     am_pmu_rpi4_end(am_pmu_rpi4_reading_t *out);
 ```
 
+*[ADR-0075 (R0536) annotation, RATIFIED by Francesco 2026-10-10 ("R0536: A-Q1 sì, A-Q2 a, A-Q3 sì"): under `AMINDS_SMP_BARRIER` only, one more function, `uint64_t am_pmu_rpi4_cycles_sync(void)` (`isb; mrs pmccntr_el0; isb`), is compiled; it is not a wrap poll, belongs to no shipped image, and its one caller is `smp_bar.c`.]*
+
 `am_pmu_rpi4_reading_t` carries, per counter, the 64-bit total and its wrap
 count; plus `PMCCNTR_EL0`, `PMCR_EL0.N`, `PMCEID0_EL0`, `PMCEID1_EL0`,
 `MIDR_EL1`, `CNTFRQ_EL0`, the probe's verdict — **and the board's
