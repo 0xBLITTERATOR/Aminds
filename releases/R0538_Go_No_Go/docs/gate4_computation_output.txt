@@ -1,0 +1,224 @@
+=== R1 HEADER ===
+go_no_go.py (R0538 Go/No-Go, specification revision 2); ADR-0077 D1-D5 and D7 ratified 2026-10-10 (A-Q1); the decision (D6) is not made here.
+  lprof_sitting_rule.py sha256 f2bf0d85ae57829660aa3644f311f55ee397d5ccc74a29754d20b563d302f065 OK
+  check_log_grammar.sh sha256 d6eb2f38439c1ed010964b48dae9229de5821743f1b2c5cc10423f2344dd42b7 OK
+  01-k-lp-sota-1.log sha256 d0f3574b85b8353b19fe719ec530229771b3e2c00f7181ef1639ae0569975021 OK
+  02-k-lp-sota-2.log sha256 e182216da3480878976c5e4d05006b790612014e0961166ea7532051e83ca64f OK
+  03-k-lp-capricorn.log sha256 5f97eec2c801f22cc3df1711493c2da8fd24f51e240befbc9e0c1131727f1045 OK
+  04-k-lp-wb13.log sha256 681c4ba0e4fe93a77bb703e55313fd50cd08490ac135db17ef1b7c974bad7394 OK
+  harness self-test: selftest: 7 amended-L3 cases pass
+  sota boot 1: L1 HOLDS L2 HOLDS L3 HOLDS L4 HOLDS L5 HOLDS L6 HOLDS L7 HOLDS
+  sota boot 2: L1 HOLDS L2 HOLDS L3 HOLDS L4 HOLDS L5 HOLDS L6 HOLDS L7 HOLDS
+  capricorn boot 3: L1 HOLDS L2 HOLDS L3 HOLDS L4 HOLDS L5 HOLDS L6 HOLDS L7 HOLDS
+  wb13 boot 4: L1 HOLDS L2 HOLDS L3 HOLDS L4 HOLDS L5 HOLDS L6 HOLDS L7 HOLDS
+  valid windows (t >= 30, late == fields, throttled 0x0): State of the Art 65, Capricorn One 22, Workbench 1.3 35; total 122
+
+=== R2 PER-WINDOW TABLE (title, boot, t, ratio, S, T4(max), G4(max), m_c, m_G) ===
+  title             boot    t ratio          S      T4max   G4max        m_c      m_G
+  State of the Art     1   30    86   106294.0    61691.7  1.7230    34758.3   0.6209
+  State of the Art     1   35    89   101291.9    60643.0  1.6703    35807.0   0.6201
+  State of the Art     1   40    95    96111.5    59071.5  1.6270    37378.5   0.6305
+  State of the Art     1   45    99    94191.9    58198.3  1.6185    38251.7   0.6419
+  State of the Art     1   50    87   110475.7    65018.9  1.6991    31431.1   0.5537
+  State of the Art     1   55    76   120303.2    67713.1  1.7767    28736.9   0.5293
+  State of the Art     1   60    95    92886.6    59642.6  1.5574    36807.4   0.5943
+  State of the Art     1   65    80   115457.1    65272.3  1.7689    31177.7   0.5718
+  State of the Art     1   70    80   115821.3    65529.9  1.7675    30920.1   0.5666
+  State of the Art     1   75    79   117276.5    67506.3  1.7373    28943.7   0.5213
+  State of the Art     1   80    78   118027.7    68189.4  1.7309    28260.6   0.5072
+  State of the Art     1   85    79   118925.3    70439.0  1.6883    26011.0   0.4553
+  State of the Art     1   90    75   121102.3    71858.2  1.6853    24591.8   0.4297
+  State of the Art     1   95    93    98086.3    61249.8  1.6014    35200.2   0.5844
+  State of the Art     1  100    76   120852.7    68098.3  1.7747    28351.7   0.5217
+  State of the Art     1  105    76   120177.8    68281.0  1.7600    28169.0   0.5140
+  State of the Art     1  110    77   118521.3    67868.1  1.7463    28581.9   0.5175
+  State of the Art     1  115    77   118179.6    67952.8  1.7391    28497.2   0.5138
+  State of the Art     1  120    78   117303.5    67610.2  1.7350    28839.8   0.5188
+  State of the Art     1  125    77   119290.3    69268.8  1.7221    27181.2   0.4853
+  State of the Art     1  130    77   119111.7    69585.0  1.7117    26865.0   0.4768
+  State of the Art     1  135    77   118961.0    69679.7  1.7073    26770.3   0.4739
+  State of the Art     1  140    77   118920.6    69329.5  1.7153    27120.5   0.4823
+  State of the Art     1  145    77   119016.6    69590.4  1.7102    26859.6   0.4763
+  State of the Art     1  150    77   118800.1    69462.3  1.7103    26987.7   0.4786
+  State of the Art     1  155    77   118252.6    69066.8  1.7121    27383.2   0.4861
+  State of the Art     1  160    78   117605.8    66027.5  1.7812    30422.5   0.5618
+  State of the Art     1  165    79   117185.6    65931.3  1.7774    30518.7   0.5624
+  State of the Art     1  170    78   117434.1    65757.0  1.7859    30693.0   0.5683
+  State of the Art     1  175    78   118305.9    67654.6  1.7487    28795.4   0.5221
+  State of the Art     1  180    76   119071.5    68594.1  1.7359    27855.9   0.5013
+  State of the Art     1  185    77   118465.5    69059.3  1.7154    27390.7   0.4872
+  State of the Art     2   30    86   106301.2    61659.0  1.7240    34791.0   0.6219
+  State of the Art     2   35    88   101883.8    60720.8  1.6779    35729.2   0.6216
+  State of the Art     2   40    95    96199.8    58673.0  1.6396    37777.0   0.6422
+  State of the Art     2   45    99    94068.5    57791.0  1.6277    38659.0   0.6524
+  State of the Art     2   50    87   109693.3    64155.6  1.7098    32294.4   0.5725
+  State of the Art     2   55    76   120611.3    67921.9  1.7757    28528.1   0.5252
+  State of the Art     2   60    95    92899.3    59785.0  1.5539    36665.0   0.5907
+  State of the Art     2   65    80   115216.0    64987.4  1.7729    31462.6   0.5783
+  State of the Art     2   70    80   115690.4    65130.3  1.7763    31319.7   0.5768
+  State of the Art     2   75    79   117174.2    67396.8  1.7386    29053.2   0.5237
+  State of the Art     2   80    78   118044.9    68228.1  1.7302    28221.9   0.5063
+  State of the Art     2   85    79   118824.3    70378.6  1.6884    26071.4   0.4564
+  State of the Art     2   90    75   120791.9    71631.2  1.6863    24818.8   0.4339
+  State of the Art     2   95    93    98093.3    61074.1  1.6061    35375.9   0.5891
+  State of the Art     2  100    76   120837.2    68891.8  1.7540    27558.2   0.5012
+  State of the Art     2  105    76   120193.7    67975.6  1.7682    28474.4   0.5220
+  State of the Art     2  110    77   118565.8    67471.5  1.7573    28978.5   0.5280
+  State of the Art     2  115    77   118081.2    67718.0  1.7437    28732.0   0.5194
+  State of the Art     2  120    78   117243.9    67663.8  1.7327    28786.2   0.5171
+  State of the Art     2  125    77   118873.4    69594.0  1.7081    26856.0   0.4756
+  State of the Art     2  130    77   118974.7    69362.9  1.7152    27087.1   0.4817
+  State of the Art     2  135    77   119084.6    69551.6  1.7122    26898.4   0.4775
+  State of the Art     2  140    77   118699.8    69574.9  1.7061    26875.1   0.4754
+  State of the Art     2  145    77   119167.2    69948.2  1.7037    26501.8   0.4681
+  State of the Art     2  150    77   118617.0    69158.3  1.7152    27291.7   0.4853
+  State of the Art     2  155    77   118381.8    69177.0  1.7113    27273.0   0.4839
+  State of the Art     2  160    78   117564.5    66022.0  1.7807    30428.0   0.5618
+  State of the Art     2  165    79   117177.1    66153.1  1.7713    30296.9   0.5564
+  State of the Art     2  170    78   117457.8    66004.7  1.7795    30445.3   0.5617
+  State of the Art     2  175    78   118620.1    68099.1  1.7419    28350.9   0.5120
+  State of the Art     2  180    76   119058.7    68637.8  1.7346    27812.2   0.5002
+  State of the Art     2  185    77   118583.7    69065.3  1.7170    27384.7   0.4875
+  State of the Art     2  190    77   118350.0    68893.3  1.7179    27556.7   0.4908
+  Capricorn One        1   30    89   104887.7    61671.1  1.7008    34778.9   0.6133
+  Capricorn One        1   35    90   105300.9    60392.0  1.7436    36058.0   0.6519
+  Capricorn One        1   40    90   104447.7    59930.0  1.7428    36520.0   0.6599
+  Capricorn One        1   45   102    89500.8    56782.3  1.5762    39667.7   0.6483
+  Capricorn One        1   50   121    76152.2    51513.9  1.4783    44936.1   0.6887
+  Capricorn One        1   55   122    77118.7    52351.2  1.4731    44098.8   0.6735
+  Capricorn One        1  110    92   102518.7    58702.0  1.7464    37748.0   0.6835
+  Capricorn One        1  115    93   101187.0    58013.3  1.7442    38436.7   0.6951
+  Capricorn One        1  120    98    95451.3    56800.2  1.6805    39649.8   0.6908
+  Capricorn One        1  125   105    88382.8    63915.0  1.3828    32535.0   0.4665
+  Capricorn One        1  130   109    86569.3    63964.2  1.3534    32485.8   0.4558
+  Capricorn One        1  135   109    86042.1    64237.7  1.3394    32212.3   0.4473
+  Capricorn One        1  185    75   125686.6    76199.2  1.6494    20250.8   0.3463
+  Capricorn One        1  190    75   125614.9    76155.4  1.6495    20294.6   0.3471
+  Capricorn One        1  195    75   125938.1    76431.5  1.6477    20018.5   0.3420
+  Capricorn One        1  200    77   122271.8    73638.8  1.6604    22811.2   0.3927
+  Capricorn One        1  205    87   107504.2    62017.2  1.7335    34432.8   0.6188
+  Capricorn One        1  210    87   107095.2    61852.0  1.7315    34598.0   0.6211
+  Capricorn One        1  215    87   107152.9    61782.0  1.7344    34668.0   0.6234
+  Capricorn One        1  220    87   106893.7    61675.6  1.7332    34774.4   0.6249
+  Capricorn One        1  225    87   106381.8    61416.7  1.7321    35033.3   0.6292
+  Capricorn One        1  230    81   116006.1    64760.2  1.7913    31689.8   0.5886
+  Workbench 1.3        1   30    84   108905.1    66147.0  1.6464    30303.0   0.5173
+  Workbench 1.3        1   35    85   107691.6    65369.0  1.6474    31081.0   0.5309
+  Workbench 1.3        1   40    85   108041.9    65619.0  1.6465    30831.0   0.5263
+  Workbench 1.3        1   45    84   108781.0    65808.2  1.6530    30641.8   0.5252
+  Workbench 1.3        1   50    84   109233.1    65918.1  1.6571    30531.9   0.5246
+  Workbench 1.3        1   55    84   107935.9    65287.5  1.6532    31162.5   0.5342
+  Workbench 1.3        1   60    84   108498.9    65446.8  1.6578    31003.2   0.5329
+  Workbench 1.3        1   65    84   106473.9    64893.5  1.6407    31556.5   0.5368
+  Workbench 1.3        1   70    87   103796.0    62900.6  1.6502    33549.4   0.5740
+  Workbench 1.3        1   75    89   103818.0    62985.4  1.6483    33464.6   0.5719
+  Workbench 1.3        1   80    89   103873.7    63456.5  1.6369    32993.5   0.5600
+  Workbench 1.3        1   85    89   104031.5    63305.5  1.6433    33144.5   0.5647
+  Workbench 1.3        1   90    89   104116.1    63426.1  1.6415    33023.9   0.5621
+  Workbench 1.3        1   95    89   103927.8    63225.0  1.6438    33225.0   0.5662
+  Workbench 1.3        1  100    89   103930.3    63269.4  1.6427    33180.6   0.5651
+  Workbench 1.3        1  105    89   104032.4    63523.0  1.6377    32927.0   0.5591
+  Workbench 1.3        1  110    89   103990.0    63891.7  1.6276    32558.3   0.5494
+  Workbench 1.3        1  115    89   103907.4    63216.6  1.6437    33233.4   0.5664
+  Workbench 1.3        1  120    89   104152.7    63364.7  1.6437    33085.3   0.5638
+  Workbench 1.3        1  125    89   103908.8    63333.5  1.6407    33116.5   0.5633
+  Workbench 1.3        1  130    89   104019.1    63554.5  1.6367    32895.5   0.5582
+  Workbench 1.3        1  135    89   103995.0    63104.5  1.6480    33345.5   0.5698
+  Workbench 1.3        1  140    89   104114.0    63330.9  1.6440    33119.1   0.5645
+  Workbench 1.3        1  145    89   103943.1    63669.8  1.6325    32780.2   0.5548
+  Workbench 1.3        1  150    89   104016.6    63378.5  1.6412    33071.5   0.5627
+  Workbench 1.3        1  155    89   104201.3    63404.9  1.6434    33045.1   0.5631
+  Workbench 1.3        1  160    89   104083.1    63544.4  1.6380    32905.6   0.5588
+  Workbench 1.3        1  165    89   104123.4    63238.8  1.6465    33211.2   0.5670
+  Workbench 1.3        1  170    89   104125.8    63315.4  1.6446    33134.6   0.5650
+  Workbench 1.3        1  175    89   104153.9    63412.0  1.6425    33038.0   0.5626
+  Workbench 1.3        1  180    89   104213.2    63166.9  1.6498    33283.1   0.5693
+  Workbench 1.3        1  185    89   104023.0    63479.2  1.6387    32970.8   0.5602
+  Workbench 1.3        1  190    89   104234.4    63635.7  1.6380    32814.3   0.5573
+  Workbench 1.3        1  195    89   104079.5    63297.5  1.6443    33152.5   0.5652
+  Workbench 1.3        1  200    89   104146.2    63422.1  1.6421    33027.9   0.5623
+
+=== R3 THE HEAVIEST PHASE ===
+  the 5 smallest cycle margins m_c = 96450 - T4(max):
+    Capricorn One     boot 1 t=195 s  m_c 20018.5  m_G 0.3420  G 1.6477
+    Capricorn One     boot 1 t=185 s  m_c 20250.8  m_G 0.3463  G 1.6494
+    Capricorn One     boot 1 t=190 s  m_c 20294.6  m_G 0.3471  G 1.6495
+    Capricorn One     boot 1 t=200 s  m_c 22811.2  m_G 0.3927  G 1.6604
+    State of the Art  boot 1 t=90 s  m_c 24591.8  m_G 0.4297  G 1.6853
+  H (smallest cycle margin) = Capricorn One boot 1 t=195 s
+  selector agreement: the G-margin selector picks the same window
+
+=== R4 THE STATISTIC (H, g4, x = the window's x_d max) ===
+  cpl_OFF 127334.5  kappa 1396.4  S = cpl_OFF - kappa = 125938.1
+  Bbar 75521.4  Xbar 303.8  C 234.1  x_d max 2874.5 cycles  Stall 372.2
+  T = Bbar + Xbar + C + Stall = 76431.5
+  G = S / T = 1.6477
+  r = 100 x 96450 / S = 76.59 ; the bar 100/r = S / 96450 = 1.3057
+
+=== R5 DELTA (the eight components) ===
+  c1 = 0.01930   rho 1.171 % over 32 matched windows
+  c2 = 0.00301   worst of 22 windows: boot 1 t=200
+  c3 = 0.01939   sigma_C 455.1 cycles (population sd over 22 windows) -> 910.2 cycles
+  c4 = 0.00369   G(p50) 1.6514 against G(max) 1.6477
+  c5 = 0.00118   s_in 76/84/85, range 9 x 6.061 spans = 54.5 cycles
+  c6 = 0.00288   eps 133.7 cycles (sota boot 1 t=180)
+  c7 = 0.00198   91.9 cycles (half a bin + one tick)
+  c8 = 0.09765   4815.2 cycles (6.3 % of T)
+  delta_stat (c1..c7 linear) = 0.05142 ; delta_quad (printed, not used) = 0.02801 ; delta = delta_stat + c8 = 0.14907
+
+=== R6 THE RULE (GO iff G - delta >= bar and G - delta > 1) ===
+  rule on H: Capricorn One boot 1 t=195 s
+    G 1.6477  delta 0.14907  G - delta 1.4986  bar 1.3057
+    condition 1: G - delta >= bar : HOLDS (margin 0.192915)
+    condition 2: G - delta > 1    : HOLDS (margin 0.498650)
+    the rule says: GO
+    AS RECEIVED (R0533 Q4, delta on the second condition only): GO
+
+=== R7 BESIDE THE VERDICT (context) ===
+  g1: G1(max) = 1.6558 ; uT (the spans that stay on core 0): S / Tu1(max) = 1.5489
+  window-ratio bar: 100 / ratio = 100 / 75 = 1.3333 (the status line's ratio of H's window)
+  context only, STALE (another image and day): the Frozen Reference's last ratio reading 95 (R0499-OQ1): T_ref = 100 x 96450 / 95 = 101526.3 cycles ; T_ref / T_H = 1.3283
+
+=== R8 ROBUSTNESS (printed, not judged; none of these is the verdict) ===
+  V   variant                                                            G     bar  G - bar  G-delta-bar
+  V0  headline (g4, x max)                                          1.6477  1.3057   0.3420       0.1929
+  V1  g1, x max                                                     1.6558  1.3057   0.3501       0.2010
+  V2  uT of g1                                                      1.5489  1.3057   0.2432       0.0941
+  V3  bar from the window ratio (75; 1.3333)                        1.6477  1.3333   0.3144       0.1653
+  V4  uT of g1 and the window-ratio bar                             1.5489  1.3333   0.2156       0.0665
+  V5  x = p50                                                       1.6514  1.3057   0.3457       0.1966
+  V6  C from class 3 (C_3 342.8 against C_1 234.1; X as class 1)    1.6455  1.3057   0.3398       0.1907
+  V7  C and X both from class 3 (X_3 535.7)                         1.6406  1.3057   0.3348       0.1858
+  V8  delta = 0                                                     1.6477  1.3057   0.3420       0.3420
+  V9  delta = the margin (the write-side trigger point)             1.6477  1.3057   0.3420       0.0000
+
+=== R9 CONTEXT ===
+  per-title heaviest window (the cycle-margin selector of 2.4 inside the title), with its own delta (c1 = rho x G, c6 as for H, c2-c5 from the title):
+    State of the Art  boot 1 t=90: G 1.6853 bar 1.2556 delta 0.23670 G-delta 1.4486 margin 24591.8 cycles; the rule says GO
+    Capricorn One     boot 1 t=195: G 1.6477 bar 1.3057 delta 0.14907 G-delta 1.4986 margin 20018.5 cycles; the rule says GO
+    Workbench 1.3     boot 1 t=30: G 1.6464 bar 1.1291 delta 0.18370 G-delta 1.4627 margin 30303.0 cycles; the rule says GO
+  title means (line-weighted over the valid windows): S, T4(max), S/T
+    State of the Art  65 windows: S 114450.0  T 66595.7  S/T 1.7186
+    Capricorn One     22 windows: S 103104.5  T 62922.9  S/T 1.6386
+    Workbench 1.3     35 windows: S 104985.1  T 63866.1  S/T 1.6438
+  windows with T above 96450 cycles:
+    g1 x p50: 0 of 65, 0 of 22, 0 of 35 (State of the Art, Capricorn One, Workbench 1.3); 0 of 122 in all
+    g1 x p99: 0 of 65, 0 of 22, 0 of 35 (State of the Art, Capricorn One, Workbench 1.3); 0 of 122 in all
+    g1 x max: 0 of 65, 0 of 22, 0 of 35 (State of the Art, Capricorn One, Workbench 1.3); 0 of 122 in all
+    g4 x p50: 0 of 65, 0 of 22, 0 of 35 (State of the Art, Capricorn One, Workbench 1.3); 0 of 122 in all
+    g4 x p99: 0 of 65, 0 of 22, 0 of 35 (State of the Art, Capricorn One, Workbench 1.3); 0 of 122 in all
+    g4 x max: 0 of 65, 0 of 22, 0 of 35 (State of the Art, Capricorn One, Workbench 1.3); 0 of 122 in all
+  break-evens on H, g4, x max:
+    slack 96450 - T = 20018.5 cycles = 26.19 % of T and 20.76 % of the 96450-cycle line (H is the window of the smallest margin: every window of the set clears by at least this)
+    C break-even (bisection, Stall recomputed at each C): C* = 20625 cycles (x88.1 of C = 234.1)
+    beside-core break-even (approximate): s* = 42844 cycles a line, (Y4 + s*) / Y4 = x1.85 (Y4 = 50427.5)
+    x_d break-even: T(8192) = 76804 < 96450: no root within the formula's validity
+
+=== R10 RECOMMENDATION (not a decision) ===
+RECOMMENDATION: GO
+  by the rule of 2.8 on the heaviest phase, delta on both conditions; G - delta = 1.4986 against the bar 1.3057 and against 1.
+S1 G is composed from a serial profile, a sleeping shadow and a lockstep model, not measured on a running parallel machine.
+S2 The baseline is the scanline machine's own serial line.
+S3 An intermediate release that moves only presentation (or any part short of the g4 endpoint) will not clear the bar by itself, and that is not a failure (Q5).
+S4 Cold caches, a busy beside core, the clock under two busy cores and the write side (R-BAR-WRITESIDE) are unmeasured.
+The decision is Francesco's, in his words (ADR-0077).
