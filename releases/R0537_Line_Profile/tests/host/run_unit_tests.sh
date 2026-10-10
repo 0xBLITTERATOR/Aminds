@@ -121,7 +121,19 @@ if [ -f "${W}/cap/lp_run.txt" ] && [ -f "${W}/cap/lp_status.txt" ] && [ -f "${W}
     # 6: an lp: field in a K-BAR boot
     sed 's/ line-profile=on//' "${W}/lp.log" > "${W}/bad6.log"
     bad "an lp: field and [LP] lines in a K-BAR boot" "${W}/bad6.log"
-    for f in bad1 bad2 bad3 bad4 bad5 bad6; do cmp -s "${W}/${f}.log" "${W}/lp.log" && { echo "  [FAIL] LT9: the malformation ${f} changed nothing (a test-authoring error)"; FAIL=1; }; done
+    # Gate 4 amendment: the guest's t=60s R0454 D8 block sits between the status line and the [LP] lines on the board (R0536's captures carry it too)
+    D8='[R0454 KS] D8 [prime, run end]: path=dma dma_hold_episodes=2211 dma_late_links=7713
+        fifo_empty_seen=0 fifo_full_seen=0 ring_short=5301114
+        final_fill=5876 (whole queue at run end; target 2304) PWM_STA(end)=0x00000600
+[R0454 KS] audio delivery: DMA (mask=0x000037F5 ch=7 DMA-Lite DEBUG.LITE=1) self-test pacing=PASS refetch=PASS fallback=none quiesce_timeouts=0
+'
+    awk -v blk="${D8}" '{ print } /^\[R0449 KS\] t=70s/ { print blk }' "${W}/lp.log" > "${W}/d8ok.log"
+    if bash "${HERE}/check_log_grammar.sh" "${W}/d8ok.log" > /dev/null 2>&1; then echo "  [PASS] LT9: the R0454 D8 block between a status line and its [LP] lines passes the grammar"
+    else echo "  [FAIL] LT9: the R0454 D8 block between a status line and its [LP] lines fails the grammar"; FAIL=1; fi
+    awk -v blk="${D8}" '{ print } /^\[R0449 KS\] t=70s/ { print blk; print "[R0454 KS] something else" }' "${W}/lp.log" > "${W}/bad7.log"
+    bad "a foreign line after the D8 block, before the [LP] lines" "${W}/bad7.log"
+    cmp -s "${W}/d8ok.log" "${W}/lp.log" && { echo "  [FAIL] LT9: the D8 insertion changed nothing (a test-authoring error)"; FAIL=1; }
+    for f in bad1 bad2 bad3 bad4 bad5 bad6 bad7; do cmp -s "${W}/${f}.log" "${W}/lp.log" && { echo "  [FAIL] LT9: the malformation ${f} changed nothing (a test-authoring error)"; FAIL=1; }; done
 else
     echo "  [FAIL] LT9: the unit test wrote no capture, or R0536's goldens are absent"; FAIL=1
 fi

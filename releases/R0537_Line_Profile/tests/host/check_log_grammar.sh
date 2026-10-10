@@ -180,7 +180,23 @@ def check_window(name, body, i, status, fail):
     mA = re.search(r" lp: A=([0-9]+)/", status)
     mB = re.search(r" B=([0-9]+)/[0-9/]* 1=", status.split(" lp: ", 1)[1] if " lp: " in status else "")
     want = ["e1", "e2", "e3", "e4", "mb", "md"]
-    got = body[i + 1:i + 7]
+    # Gate 4 amendment (docs/gate4_board_sitting.md, 3): at t=60s the guest's on_status callback prints the R0454 D8 [prime, run end] block
+    # (a D8 line, indented continuation lines, the "audio delivery" line, a blank line) BETWEEN the status line and the [LP] lines
+    # (guest.c: on_status, then "\n", then smp_lprof_after_status). R0536's captures carry the same block after their t=60s line. It is the
+    # existing audio summary, not damage: exactly that block shape is skipped, once, directly after the status line; any other line there
+    # still leaves the window short.
+    j = i + 1
+    if j < len(body) and re.match(r"^\[R0454 KS\] D8 \[prime, run end\]: ", body[j][1]):
+        j += 1
+        while j < len(body) and (re.match(r"^ {8}\S", body[j][1]) or body[j][1] == ""):
+            j += 1
+        if j < len(body) and re.match(r"^\[R0454 KS\] audio delivery: ", body[j][1]):
+            j += 1
+            while j < len(body) and body[j][1] == "":
+                j += 1
+        else:
+            j = i + 1
+    got = body[j:j + 6]
     ns = {}
     for k, (n, l) in enumerate(got):
         rx = LX["LE"] if k < 4 else LX["LM"]
