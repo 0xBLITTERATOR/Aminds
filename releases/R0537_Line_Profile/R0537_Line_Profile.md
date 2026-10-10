@@ -45,10 +45,14 @@ The blind Gate 2, attempt 1 (the `gate-architecture-review` subagent on Sonnet 5
 |---|---|---|---|
 | **0** — research | **DONE 2026-10-10** (this document; Q1–Q5 to Francesco) | Sonnet | `docs/gate0_research.md` |
 | 1 — specification + ADR-0076 draft | **DONE 2026-10-10** (Sonnet; ADR-0076 PROPOSED, release-local; the specification; a scratch prototype); **revision 2 applied 2026-10-10** after the blind Gate 2, attempt 1 | Sonnet | `specs/line_profile.md`, `docs/adr_0076.md`, `docs/prototype/` |
-| 2 — architecture review (blind) | **attempt 1 DONE 2026-10-10: PASS WITH CONDITIONS (C1–C8, no BLOCKING); revision 2 applied; a second attempt (R0536's precedent) or Francesco's ratification of ADR-0076 (A-Q1, A-Q2) is next — his to choose** | Sonnet (R0534's precedent) | `docs/gate2_blind_review_1.md` |
-| 3 — implementation | not started; after Francesco ratifies the ADR (§6.3) | Sonnet | `tests/`, `src/`, `docs/gate3_implementation_notes.md` |
+| 2 — architecture review (blind) | **ACCEPTED 2026-10-10; ADR-0076 RATIFIED by Francesco** ("R0537: A-Q1 sì, A-Q2 no"; revision 2, `ea468342`; A-Q2 "no" read as option (a), Paula's used length not recorded). Attempt 1: PASS WITH CONDITIONS (C1–C8, no BLOCKING), applied as revision 2; no attempt 2 was asked for | Sonnet (R0534's precedent) | `docs/gate2_blind_review_1.md`; `docs/adr_history.md`; `docs/adr/0076-line-profile-and-e-lprof.md` |
+| 3 — implementation | **NEXT** (the ratification commit applied no code: `src/`, `include/`, `tests/`, `tools/` and the CMake files are Gate 3's, as are the amended assertions of `tests/check_smp_barrier.sh` B1, B7, B11, B12 and `tests/check_component_observation.sh` R16 (a)) | Sonnet (Francesco's Q2) | `tests/`, `src/`, `docs/gate3_implementation_notes.md` |
 | 4 — validation (Francesco's sitting, then the reading) | not started; a sitting is owed, run sheet in Italian before it | Sonnet | `docs/gate4_board_sitting.md`, `tests/target/` |
 | 5 — freeze | not started; register rows per G0 §8 | Sonnet | this document; `SMP_SUBSTRATE_MILESTONE_STATE.md` |
+
+## Gate 2 and the ratification (2026-10-10)
+
+ADR-0076 revision 2 (`ea468342`) was **RATIFIED by Francesco 2026-10-10**: **"R0537: A-Q1 sì, A-Q2 no"**. **A-Q1 (yes):** the ADR as a whole, E-LPROF (D2) and the other five items put to him under Manifest §6.3 included. **A-Q2 ("no"):** the question was "do we record Paula's used length?" (option (a) = do not record it, the recommendation); his "no" is therefore **option (a)**: not recorded, R-BAR-PAULA stays decided, R15 (f) unamended, R-BAR-RECSIZE closes with Denise's exact `n` and `n_words`. The ratified ADR is `docs/adr/0076-line-profile-and-e-lprof.md`; the history is `docs/adr_history.md`. Applied in the ratification commit: annotations to ADR-0066 A1.D8, ADR-0057 D6.0, ADR-0074 D10, ADR-0075 D1.3, D9, D10 and D11.2 and ADR-0072 D10; the milestone file's R0537 ledger row and register rows. Named, not edited: `tests/check_smp_release.sh`, `tests/check_pmu_confinement.sh`, R15 (f) and R18 of `tests/check_component_observation.sh`, ADR-0072 D9, Roadmap `:306`. **Gate 3 is next, on Sonnet; no code is written yet.**
 
 ## Questions for Francesco
 
@@ -76,7 +80,7 @@ His words: *"R0537: Q1 a, Q2 sì, Q3 sì (t=205s per Capricorn), Q4 no, Q5 a"*.
 - **Q4, no.** The write side (R-BAR-WRITESIDE) is not in R0537. R0538 measures it only if the profile's G lies within δ of the bar.
 - **Q5 (a).** The profile's own cost is calibrated at boot on the board, in R0536's `cal` pattern, and R0538 subtracts it.
 
-**Next:** Gate 2 attempt 1 is done (above); the revision-2 texts go either to a second blind attempt or to Francesco's ratification of ADR-0076 (A-Q1, A-Q2) before any code.
+**Next (updated 2026-10-10):** Gate 2 is accepted and ADR-0076 is RATIFIED (see "Gate 2 and the ratification"); Gate 3 is next.
 
 ## Gate 1 (2026-10-10, Sonnet)
 

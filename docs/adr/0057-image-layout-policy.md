@@ -266,6 +266,8 @@ is — and they are classified as such here so they are ratified as such
 
    > **[Annotated by ADR-0075 (R0536), RATIFIED by Francesco 2026-10-10 ("R0536: A-Q1 sì, A-Q2 a, A-Q3 sì").]** Images built with `AMINDS_SMP_BARRIER=ON` print `[BAR]` boot lines and a ` bar:` status field: D6.0-class output decided for measurement reasons (ADR-0075 D10); no shipped image prints it (D1). The ` pmu:` and ` smp=` fields are unaffected.
 
+   > **[Annotated by ADR-0076 (R0537), RATIFIED by Francesco 2026-10-10 ("R0537: A-Q1 sì, A-Q2 no").]** Images built with `AMINDS_LINE_PROFILE=ON` (which carry `AMINDS_SMP_BARRIER`) also print two `[LP]` boot lines, an ` lp:` status field and six `[LP]` lines after each status line: D6.0-class output decided for measurement reasons (ADR-0076 D7); no shipped image prints it. The ` pmu:`, ` smp=` and ` bar:` fields are unaffected.
+
 1. **The instrument perturbs what it measures**, and D5 answers it: because
    it ships in the image rather than behind a build switch, the measured
    images and the shipped image share a layout. Boot 1 against the
