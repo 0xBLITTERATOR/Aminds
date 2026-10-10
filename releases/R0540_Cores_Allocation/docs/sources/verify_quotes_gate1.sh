@@ -2,7 +2,7 @@
 # R0540 Gate 1 - every passage docs/adr_0079.md and specs/reference_baseline.md quote from a ratified text, and every fact they state
 # about the prototype's output, lives in the cited source and is present. (R0460's rule: "A quotation that does not grep is not a citation.")
 # Matching is on FLATTENED text (newlines and runs of blanks -> one space). Repository texts are read from the base commit
-# (3ad8061d: R0540 Gate 0's answers recorded), not the working tree, so a later Gate's edits cannot change what was read; emphasis markers
+# (3ad8061d: R0540 Gate 0's answers recorded), not the working tree, so a later Gate's edits cannot change what was read; emphasis markers Revision 3 (Gate 2 attempt 2, BL-1): the paraphrase the ADR now cites is checked in the ADR itself and in the Gate 0 annotation, and the old paraphrase is checked ABSENT from the ADR (checkwn); the original check matched only the source sentence and so passed while the ADR misread it.
 # (asterisks, backticks) are removed from BOTH sides ("plain" checks), because the ADR quotes ratified text without them. Gate 0's own
 # checks are verify_quotes.sh (95). A missing commit fails closed.
 set -u
@@ -24,6 +24,12 @@ checkc() { N=$((N+1)); if git -C "$ROOT" show "$1:$2" 2>/dev/null | tr '\n\t' ' 
 checkcn() { N=$((N+1)); if git -C "$ROOT" show "$1:$2" 2>/dev/null | LC_ALL=C /bin/grep -a -q -F -- "$3"; then echo "  [FAIL] $1:$2 CONTAINS (claimed absent): \"$3\""; FAIL=1; else echo "  [PASS] $1:$2 does not contain \"$3\" (absent, as claimed)"; fi; }
 checkgn() { N=$((N+1)); local d="$1"; shift; if git -C "$ROOT" "$@" >/dev/null 2>&1; then echo "  [FAIL] git $*: $d (it succeeded)"; FAIL=1; else echo "  [PASS] git $*: $d (differs, as claimed)"; fi; }
 checkg() { N=$((N+1)); local d="$1"; shift; if git -C "$ROOT" "$@" >/dev/null 2>&1; then echo "  [PASS] git $*: $d"; else echo "  [FAIL] git $*: $d"; FAIL=1; fi; }
+# a phrase ABSENT from a file of this release's working tree (revision 3, BL-1: the old check matched only the source's own sentence and so passed while the ADR's paraphrase was not in the source)
+checkwn() { N=$((N+1)); local n; n="$(printf '%s' "$2" | tr -d '*`')"
+  if plain < "$REL/$1" | LC_ALL=C /bin/grep -a -q -F -- "$n"; then echo "  [FAIL] $1 CONTAINS (claimed absent): \"$2\""; FAIL=1; else echo "  [PASS] $1 does not contain \"$2\" (absent, as claimed)"; fi; }
+# a quotation present in a source file at the base commit with the comment-star prefixes of a C block comment removed
+checkrc() { N=$((N+1)); local n; n="$(printf '%s' "$2" | tr -d '*`')"
+  if git -C "$ROOT" show "$BASE_COMMIT:$1" 2>/dev/null | sed -E 's/^[[:space:]]*\*[[:space:]]?//' | plain | LC_ALL=C /bin/grep -a -q -F -- "$n"; then echo "  [PASS] $1: \"$2\""; else echo "  [FAIL] $1 does NOT contain: \"$2\""; FAIL=1; fi; }
 
 M=Aminds_Development_Manifest_v2.1.md
 echo "=== Manifest v2.1 ==="
@@ -175,6 +181,41 @@ checkr releases/R0536_Barrier_Instrument/docs/gate0_research.md "an ISB-brackete
 # the review that this revision answers
 checkw docs/gate2_review_attempt1.md "**FAIL**, attempt 1."
 checkw docs/gate2_review_attempt1.md "CPU_CYCLES"
+
+# ---- revision 3 (Gate 2 attempt 2) ----
+echo "=== revision 3: BL-1 (the corrected paraphrase is the source's own words, in the source AND in the ADR AND in the annotation; the old paraphrase is absent from the ADR) ==="
+checkr docs/adr/0066-denise-process.md "at least 577–1,155 line ends in one step, more under display and other DMA"
+checkr docs/adr/0066-denise-process.md "No hardware bound exists"
+checkw docs/adr_0079.md "at least 577–1,155 line ends in one step, more under display and other DMA"
+checkw docs/adr_0079.md "no hardware bound exists"
+checkwn docs/adr_0079.md "at most 1,155"
+checkwn docs/adr_0079.md "up to 1,155 lines"
+checkwn docs/adr_0079.md "an upper bound of 1,155 is"
+checkw docs/gate0_research.md "at least 577–1,155 line ends in one step, more under display and other DMA"
+checkw docs/gate0_research.md "1,155 is a floor (four slots a word), not a ceiling"
+echo "=== revision 3: C-A (the accumulators' lock), N-1 ==="
+checkr docs/adr/0066-denise-process.md "The accumulators have three writers"
+checkr docs/adr/0066-denise-process.md "three short critical sections under one lock, with no waiting inside or outside them"
+checkr docs/adr/0066-denise-process.md "A reset-only record is processed synchronously at am_machine_reset on the host"
+checkl src/machine/am_denise.c 2208 "uint16_t am_denise_take_merge(am_denise_t *den, uint64_t upto_serial, am_den_key_t keys_out[16])"
+checkl src/machine/am_machine.c 320 "pre = am_denise_take_merge(&machine->denise, upto, keys);"
+checkl src/machine/am_bus.c 1236 "if (bus->den_n_pending != 0u && next == bus->den_pending) {"
+checkl src/machine/am_bus.c 1241 "return;"
+checkr docs/adr/0067-paula-output.md "the machine reset between barriers"
+checkr docs/adr/0067-paula-output.md "(iii) the audio sink's attach and detach"
+checkr docs/adr/0067-paula-output.md "(iv) the end of am_machine_reset"
+checkr docs/adr/0067-paula-output.md "the exporter must re-partition samples by stamp (R-PA1) and the board's queue misses up to four pairs at its field sample"
+echo "=== revision 3: C-B (Paula keeps the serial schedule whole; the gate) ==="
+checkl src/machine/am_machine.c 348 "if (!machine->bus.den_defer && !machine_paula_idle(machine)) {"
+checkrc src/machine/am_machine.c "so every tap's sample reaches the sink by the end of the step that executed the tap - the Reference's timing, which the exporter's field partition (refexport.c) and the board's per-field audio controller (ADR-0056 A3.5) both rest on"
+checkr docs/adr/0067-paula-output.md "(ii) the end of every am_machine_step"
+checkw docs/adr_0079.md "the gate at am_machine.c:348"
+echo "=== revision 3: N-12 (the DDI cut sits in the permitted-inaccuracy text) ==="
+checkw docs/sources/ddi0487_md_d14_3_cpu_cycles_wfe.txt "However, this is not required."
+echo "=== revision 3: the review this revision answers ==="
+checkw docs/gate2_review_attempt2.md "**FAIL, attempt 2**"
+checkw docs/gate2_review_attempt2.md "BL-1"
+checkr releases/R0536_Barrier_Instrument/R0536_Barrier_Instrument.md "R-BAR-ISAR and R-BAR-LOSTWAKE CLOSED"
 
 echo "=== arithmetic the ADR states ==="
 N=$((N+1)); python3 -I - <<'PY' && echo "  [PASS] S-share break-evens 0.339 / 0.409; speedup example 0.889, T 107,167; queue and tolerance arithmetic of revision 2" || { echo "  [FAIL] arithmetic"; FAIL=1; }
