@@ -53,3 +53,31 @@
 ## Register (proposed at Gate 0; applied at the freeze)
 
 G0 §10. In short: R-BAR-HEAVIEST, -SERIAL, -SCHED, -TICK, R-LPROF-RESIDUAL and -POOL are consumed by the computation and close; R-BAR-WRITESIDE, R-LPROF-COLD and -BESIDE stay open, unmeasured, with *Components on Cores* as owner on a go; R-LPROF-WARM and -OPAQUE stay as the instrument's limits; E-LPROF is handed on (go) or deleted (no-go); R-SMP-FP0, R-SMP-FLIP and R-SMP-COMMENTS are the next release's on a go.
+
+## Francesco's answers (2026-10-10)
+
+His words: *"R0538: Q1 sì, Q2 no, Q3 sì, Q4 sì, Q5 sì, Q6 sì, Q7 sì"*.
+
+- **Q1, yes.** The method is approved as Gate 0 states it, before the computation is run as the record:
+  - **statistic:** G for grouping g4 at `x` = the window's `x_d` max;
+  - **heaviest phase:** the 5-second window of the acceptance set with the smallest margin to the bar (*Capricorn One* t=195 s);
+  - **`r`:** from the OFF classes, net of κ;
+  - **δ:** components 1–7 summed linearly, plus the 6.3 % layout allowance;
+  - **go iff:** `G − δ ≥ 100/r` **and** `G − δ > 1`. δ now sits on both conditions, stricter than his R0533 Q4, which put it on the second only;
+  - **printed beside the verdict:** g1, `uT`, the window-ratio bar, and the Frozen Reference line as context only.
+
+  ADR-0077 formalises the method; the blind Gate 2 checks that it is written as approved.
+- **Q2, no.** No new sitting. R0538 decides from R0537's K-LP captures.
+- **Q3, yes.** A short **ADR-0077**: the method at Gate 1/2, the decision slot filled with Francesco's words at Gate 5, the annotations applied at the decision.
+- **Q4, yes.** Gates 1–5 run on Sonnet, with one blind Gate 2 on Sonnet.
+- **Q5, yes.** The decision is stated on g4, the endpoint of *Components on Cores*, with g1 and `uT` printed beside it. The record says that an intermediate release which moves only presentation will not clear the bar by itself, and that this is not a failure.
+- **Q6, yes.** A go carries a **tripwire** on *Components on Cores'* first Denise-on-core release:
+  - measured in board units, in an image with an in-image control;
+  - the heaviest phase (*Capricorn One* t=185–200 s) must show a line `T ≤ 96,450` cycles, with `throttled` = 0;
+  - the write side and a busy core's `x_d` are recorded;
+  - if the bar is not met, the milestone returns to Francesco.
+- **Q7, yes.**
+  - **On a go:** R0539 = R-SMP-FLIP (`AMINDS_SMP` on by default, core 0's FP/SIMD, the shipped-image benchmark). The GIC follows as R0540 only if Francesco wants R0510-B's timer before *Components on Cores*. Then the closure audit. The milestone closes after these, not at the decision.
+  - **On a no-go:** R0539 = the track-stop release.
+
+**Next: Gate 1**, ADR-0077 and the computation's specification.
