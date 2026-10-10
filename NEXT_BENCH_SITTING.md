@@ -1,8 +1,10 @@
 # Cosa serve da Francesco — 2026-10-08
 
-Una seduta quando vuoi: la 0000000000000 qui sotto (R0536, il costo della sincronizzazione fra i core, circa 10 minuti). Le altre sono storia, più la seduta facoltativa R-DN6.
+Nessuna seduta in attesa. Le sedute qui sotto sono storia, più la seduta facoltativa R-DN6.
 
 ## 0000000000000. R0536: quanto costa sincronizzare i core (quando vuoi, circa 10 minuti) — 2026-10-10
+
+**FATTA il 2026-10-10:** le due catture sono integre e passano il controllo di grammatica, e tutte e sei le regole della prova sono rispettate in entrambi gli avvii. All'avvio i core si sono passati più di due milioni di blocchi di dati senza un solo errore. Un'andata e ritorno fra due core costa circa 470 cicli, cioè circa 0,3 µs: più della vecchia stima (40–200 ns), ma ben sotto il microsecondo. Il Cortex-A72 non ha le istruzioni atomiche LSE, come diceva il manuale. Durante *State of the Art* la sincronizzazione "ombra" a ogni riga costa al core 0 meno dell'1 % di una riga, e nessun core è mai arrivato in ritardo. I due avvii danno numeri quasi identici. Una nota: la cattura è durata circa 3 minuti e mezzo, non 3, perché il foglio diceva `t=175s`, che è il tempo dell'Amiga, più lento di quello reale quando la demo è pesante. Non ha fatto danni: nessun byte perso. La prossima volta il foglio dirà quale orologio guardare. Il resoconto è in `releases/R0536_Barrier_Instrument/docs/gate4_board_sitting.md`; R0536 è congelata. La prossima è R0537, il profilo per riga, sullo stesso kernel.
 
 Un solo kernel, K-BAR, avviato **due volte**. Ogni avvio fa due cose:
 - **All'avvio**, prima di Kickstart, misura i quattro modi in cui i core possono aspettarsi a vicenda e controlla che ogni dato passato fra i core arrivi giusto. Sono righe `[BAR]`.
