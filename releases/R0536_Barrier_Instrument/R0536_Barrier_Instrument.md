@@ -14,6 +14,18 @@ R0533's sequence, `releases/R0533_SMP_Substrate_Gate0/docs/gate0_research.md` §
 untouched; nothing committed; nothing run on the board. Evidence: `docs/gate0_research.md` (cited §n),
 `docs/sources/` (excerpts and `verify_quotes.sh`).
 
+## Revision 3 — what changed, per condition
+
+Gate 1 was revised again on 2026-10-10 after the blind Gate 2, attempt 2 recommended **PASS WITH CONDITIONS** (`docs/gate2_blind_review_2.md`; no blocking finding; C-A graded a binding pre-ratification condition, not a block); the narrative, the evidence and the questions are in "Gate 1 revision 3" at the end of this document; the detail is in the tables at the top of `docs/adr_0075.md` and `specs/barrier_instrument.md`. **No design changed; the code of the specification did not change.**
+
+| condition | revision 3 |
+|---|---|
+| **C-A** | T11 (ii) is the **period-4 oracle** (ring slot 0 serial 1000 `n = n_words = 320`, slot 1 serial 1001 `n = n_words = 10`; `A0` by `p mod 4`: 0 → 1000, 1 → miss, 2 → 1001, 3 → miss; miss bit = `s & 1`; for even `s`, lines read = the value learned in a non-pipelined warm-up); the positive control **U19** (the harness's wait lagged to `p − 2`), which T11 must flag; the same oracle through the real `bar_shadow` (m7); the overstated claims reworded and `live_pipelined.c` re-run: on revision 2's code **0 inconsistent of 3,411,604** pipelined rounds and **0 of 3,743,273** through `bar_shadow` over 20 runs, **U19 flagged in 20 of 20 runs** (337 of 2,601,403) |
+| **C-B** | B19 pins `x9`: exactly eight instructions of the worker object name `x9`/`w9` (the prologue's three, the four sequence loads, `add x8, x9, #0x40`); mutant **M59** (`mov x3, x9` then a control-cell load), which the revision-2 rule passes and the new rule fails [prototype, assembled objects] |
+| **C-C** | T12 names the scripted worker `ack-after-3-polls` and T7's 128-field run under it; U18 is killed by that run only |
+| counts | **19 rules; 59 structural mutants; T1-T12; 19 unit and live mutants (U1-U19); 78 in all** |
+| m1-m7 | Contents ("B1-B19", "seven existing files"); the ON-only cost of `C` stated as a lower bound; A-Q3 (acknowledge the rule-14 deviation); revision-1 section marked superseded; `g_bar_ctl` → `g_bar_ack` in R-BAR-SPACING; M55's kill stated as B18 (a), (c), (e); T11 (iii) through `smp_bar_boundary` |
+
 ## Revision 2 — what changed, per finding
 
 Gate 1 was revised on 2026-10-10 after the blind Gate 2, attempt 1 recommended FAIL (`docs/gate2_blind_review_1.md`); the narrative, the evidence and the questions are in "Gate 1 revision 2" at the end of this document; the detail is in the tables at the top of `docs/adr_0075.md` and `specs/barrier_instrument.md`.
@@ -65,8 +77,8 @@ Gate 1 was revised on 2026-10-10 after the blind Gate 2, attempt 1 recommended F
 | Gate | state | model | evidence |
 |---|---|---|---|
 | **0** — research | **DONE 2026-10-10** (awaiting Francesco's answers to Q1–Q6) | Opus (deviation, recorded above) | `docs/gate0_research.md`; `docs/sources/` (`verify_quotes.sh`: 130 checks, ALL QUOTATIONS PRESENT) |
-| **1** — specification + ADR-0075 draft | **revision 1 DONE 2026-10-10; revision 2 DONE 2026-10-10** after Gate 2 attempt 1 (awaiting the blind Gate 2, attempt 2, then Francesco's ratification: A-Q1, A-Q2) | revision 1 Sonnet (rule 13; Sonnet 5.5); **revision 2 Opus (Opus 5.5) — a recorded rule-14 deviation**, below | `docs/adr_0075.md` (PROPOSED, revision 2); `specs/barrier_instrument.md` (revision 2); `docs/prototype/` (non-normative; patch regenerated, `live_pipelined.c` new); `docs/sources/` (`verify_quotes.sh`: 228 checks, ALL QUOTATIONS PRESENT) |
-| 2 — architecture review (blind) | **attempt 1: FAIL** (recommended) 2026-10-10 — BL-1, BL-2, BL-3, C1-C9, m1-m8 (`docs/gate2_blind_review_1.md`); **attempt 2: next**, on revision 2 | **Opus** (rule 13; `gate-architecture-review`) | `docs/gate2_blind_review_1.md` |
+| **1** — specification + ADR-0075 draft | **revision 1 DONE 2026-10-10; revision 2 DONE 2026-10-10** after Gate 2 attempt 1; **revision 3 DONE 2026-10-10** after Gate 2 attempt 2 (awaiting Francesco's ratification: A-Q1, A-Q2, A-Q3) | revision 1 Sonnet (rule 13; Sonnet 5.5); **revision 2 Opus (Opus 5.5) — a recorded rule-14 deviation**, below; revision 3 Sonnet (Sonnet 5.5; no deviation) | `docs/adr_0075.md` (PROPOSED, revision 3); `specs/barrier_instrument.md` (revision 3); `docs/prototype/` (non-normative; patch regenerated at revision 2 and unchanged; `live_pipelined.c` rewritten at revision 3); `docs/sources/` (`verify_quotes.sh`: 228 checks, ALL QUOTATIONS PRESENT) |
+| 2 — architecture review (blind) | **attempt 1: FAIL** (recommended) 2026-10-10 — BL-1, BL-2, BL-3, C1-C9, m1-m8 (`docs/gate2_blind_review_1.md`); **attempt 2: PASS WITH CONDITIONS** (recommended) 2026-10-10 on revision 2 — C-A, C-B, C-C, m1-m7 (`docs/gate2_blind_review_2.md`), applied in revision 3; a further blind look is the reviewer's offer and Francesco's to take | **Opus** (rule 13; `gate-architecture-review`) | `docs/gate2_blind_review_1.md`, `docs/gate2_blind_review_2.md` |
 | 3 — implementation | not started | **Opus** (rule 13; `gate-new-mechanism-implementation`) | — |
 | 4 — validation (Francesco's sitting) | not started | **Opus** (rule 13); Fable for one memory-model finding only | — |
 | 5 — freeze | not started | Sonnet (rule 13) | — |
@@ -138,6 +150,8 @@ His words: *"R0536: Q1 sì, Q2 sì, Q3 a, Q4 sì, Q5 sì, Q6 sì"*.
 
 ## Gate 1 (2026-10-10) — specification and ADR-0075 draft
 
+> **SUPERSEDED (revision 3, blind review m4).** This is revision 1's record, kept as history: its counts (17 rules, 49 mutants, T1-T10, 12 unit/live mutants), its seven ordering rules (O1-O7), its period-8 schedule `AB13BA31` and its "8-field void" are revision 1's. The current text is revision 3: **19 rules, 59 structural mutants, T1-T12, 19 unit/live mutants, 78 in all; O1-O8; the period-32 schedule; a 32-field void** (see "Gate 1 revision 3" below and the tables at the top of this document).
+
 **Model in force: Sonnet** (Sonnet 5.5, `claude-sonnet-5-5`; rule 13: "Gates 0, 1, and 5 stay on Sonnet even in an escalated release"). Settings read: `.claude/settings.json` holds a `permissions` block only; `~/.claude/settings.json` holds no `model`/`fallbackModel`/`effortLevel` key. No fallback was observed. Tree: `main` at `51f6b665`, clean; **no `src/`, `tests/`, `tools/`, CMake or ADR file edited, nothing committed, nothing run on the board.**
 
 **Written:**
@@ -169,7 +183,7 @@ His words: *"R0536: Q1 sì, Q2 sì, Q3 a, Q4 sì, Q5 sì, Q6 sì"*.
 
 **Per finding**: the table "Revision 2 — what changed, per finding" at the top of this document (detail: the ADR's and the specification's own tables).
 
-Counts: **19 structural rules (B1-B19), 58 structural mutants; T1-T12; 18 unit and live mutants; 76 mutants in all** (revision 1: 17, 49, T1-T10, 12, 61).
+Counts: **19 structural rules (B1-B19), 58 structural mutants; T1-T12; 18 unit and live mutants; 76 mutants in all** (revision 1: 17, 49, T1-T10, 12, 61) — *revision 2's counts; revision 3's are 59, 19 and 78*.
 
 **What revision 2 built and measured** (all [prototype], in scratch trees from `git archive b2b238b1`; SPEC §4.2):
 
@@ -177,7 +191,7 @@ Counts: **19 structural rules (B1-B19), 58 structural mutants; T1-T12; 18 unit a
 - **K-BAR** 941,220 bytes; worker 760 bytes; `smp_bar.c.obj` `.text` 24,856.
 - **R0535's 30 rules**: 0 failed on K-SMP and K-BAR (and, as now stated, blind to K-BAR's `smp_idle`); the boot-image check on K-BAR 40/0; the 24 other structural checks exit 0, `check_substrate_probe.sh` 19/0; `check_reference_frozen.sh` holds.
 - **B18, B3, B7, B15 (widths) and B19 prototyped** on the real K-BAR objects: all pass; **all ten mutants tried killed** (M21, M22, M50, M52-M58).
-- **BL-1 harness** (the reviewer's `race.c`, extended): revision 1 pipelined — 199,940 of 199,970 sampled rounds with `x_d` = 0, 80,476 of 199,963 payload-inconsistent; **revision 2 — 0 and 0**. Live mutants: U13 (one buffer) 81,965 inconsistent; U14 (revision 1 in effect) 199,882 with `x_d` = 0 and 68,892 inconsistent; U15 (core 0's parity inverted) 187,752 of 187,752; the "parity kept, `TPUB` late" mutant is equivalent for the live tests and is killed structurally (M56, B19).
+- **BL-1 harness** (the reviewer's `race.c`, extended): revision 1 pipelined — 199,940 of 199,970 sampled rounds with `x_d` = 0, 80,476 of 199,963 payload-inconsistent; **revision 2 — 0 and 0** *(revision 2's oracle, which attempt 2 showed blind to a same-parity reuse: superseded by revision 3's period-4 oracle, below; the live-mutant numbers that followed here are replaced there too)*; the "parity kept, `TPUB` late" mutant is equivalent for the live tests and is killed structurally (M56, B19).
 - **T10's prototype** on revision 2's code: 18 variant lines, `chk=0` on all 16 ECHO variants, `to=0`; Part B `dead=0x0`; T8's goldens regenerated with `rd`.
 
 **Questions for Francesco, as they stand** (ADR-0075, "Decisions for Francesco"):
@@ -190,3 +204,33 @@ No new question: the parity buffers fix a correctness defect, the period-32 tabl
 **Not verified** (stated, not hidden): every A72 latency and wake-up behaviour, and O8 on the A72 (the harness ran on a 4-vCPU aarch64 VM, not this core); the cost of the parity buffers on the board (three worker instructions; the two buffers share line 1, so the line's traffic per round is as in revision 1 — [inferred]); that *State of the Art* does or does not set LACE (ADR Context 11 no longer depends on it); B6's `noclone` part and its mutant M51, and B1/B11/B12/B15's text parts as revised (specified, not prototyped — Gate 3 writes them); the host `verify` and the Debug configuration (not run: no repository code changed); R0535's own check on a mutated K-BAR tree (the reviewer showed its blindness; revision 2 shows B18 kills the same mutants).
 
 **Next:** the blind Gate 2, attempt 2 (Opus, `gate-architecture-review`) on `docs/adr_0075.md` and `specs/barrier_instrument.md` revision 2, with C9's scope; then Francesco's ratification; then Gate 3 (Opus, `gate-new-mechanism-implementation`).
+
+## Gate 1 revision 3 (2026-10-10) — after the blind Gate 2, attempt 2
+
+**Model in force: Sonnet** (Sonnet 5.5, `claude-sonnet-5-5`) — rule 13's default for Gate 1; **no deviation** (revision 3 changes no design: a test oracle, a rule pin, a test script and text). Tree: `main` at `ab0d2b75`, clean at the start; **no `src/`, `tests/`, `tools/`, CMake or `docs/adr/` file edited, nothing committed, tagged or pushed, nothing run on the board.**
+
+**The blind Gate 2, attempt 2** (Opus 5.5, `gate-architecture-review`, against `a9a2a9c7`; recorded verbatim in `docs/gate2_blind_review_2.md`) recommended **PASS WITH CONDITIONS**: BL-1 (O8) closed — proven clause by clause on the PDF and every interleaving traced, the before/after reproduced; BL-3 closed — B18 real, M54 and M55 killed; BL-2 closed as text; C1-C9 and m1-m8 applied and true. One new defect on the blocking line, graded a binding pre-ratification condition and not a block: **C-A**, T11's payload-consistency oracle could not see a same-parity reuse (round `s` reading the payload of `s + 2`), and the claims built on it overstated. Two more conditions, **C-B** (B19 evaded by a copy of `x9`) and **C-C** (T12's kill of U18 depends on an unnamed worker script); minor notes m1-m7. The reviewer's offer: if Francesco prefers the stricter reading (a claim its evidence does not carry is BLOCKING), the three become a narrow attempt 3.
+
+**Written** (each document opens with a "Revision 3 — what changed, per condition" table; earlier tables kept): `docs/adr_0075.md` **revision 3**; `specs/barrier_instrument.md` **revision 3**; this document; `docs/prototype/live_pipelined.c` **rewritten** (the period-4 oracle, U19, the real-`bar_shadow` regime); `docs/adr_0075_questions_it.md` (the questions for Francesco, in Italian). `docs/prototype/gate1_scratch.patch` is **not** regenerated: the code did not change (the reviewer's `tree` is the patch applied to `a9a2a9c7`).
+
+**Per condition**: the table "Revision 3 — what changed, per condition" at the top of this document.
+
+Counts: **19 structural rules (B1-B19), 59 structural mutants (M1-M59); T1-T12; 19 unit and live mutants (U1-U19); 78 mutants in all** (revision 2: 19, 58, T1-T12, 18, 76; revision 1: 17, 49, T1-T10, 12, 61).
+
+**What revision 3 built and measured** (all [prototype], in scratch from the reviewer's `tree` — revision 2's code; SPEC §4.2 items 7 and 9):
+
+- **The harness, rewritten** (`docs/prototype/live_pipelined.c`): a non-pipelined warm-up learns the lines read per residue (107 and 9); then lag 0, lag 1 (as `bar_shadow`), lag 2 (the control U19) and the real `bar_shadow`. A first version of the real-`bar_shadow` regime learned its expected values from the pipelined shadow itself and reported a harness artefact as inconsistency (found because an innocuous extra load in the worker changed the sampling pattern); it learns from the warm-up now.
+- **Revision 2's code, 20 runs of 200,000 rounds:** lag 0 0 of 4,000,000; lag 1 **0 of 3,411,604**; real `bar_shadow` **0 of 3,743,273**; `x_d` = 0 in 1 of 3,998,055; **U19 flagged in 20 of 20 runs (337 of 2,601,403; 10 to 27 a run)**.
+- **Mutants** (3 runs each): revision 1's code, U13 and U14 flagged at lag 1 (tens of thousands) and through `bar_shadow` (tens); U15 fails the warm-up check in 3 of 3; the equivalent mutant (parity kept, `TPUB` late) 0 everywhere, as before (killed structurally, M56).
+- **B19 with the `x9` pin, on assembled objects:** the real K-BAR worker object passes; M56, M57, M58 and **M59** each fail it; the revision-2 rule **passes M59** (the reviewer's probe), so the pin is what kills it.
+- Not re-run, because the code is unchanged: OFF identity by hash, B18, B3, B7, B15, R0535's 30 rules, `verify_quotes.sh` (no excerpt changed).
+
+**Questions for Francesco, as they stand** (ADR-0075, "Decisions for Francesco"; the Italian summary is `docs/adr_0075_questions_it.md`):
+
+1. **A-Q1 — ratification** of D1-D12 and the Amends/Annotates list (items 1-8 and 11; items 9-10 are named, not edited). Yours under Manifest §6.3: **D12.3 — the concurrent record observer, an amendment of ADR-0072 D9's class (I), touching Manifest §14.2**; **D8.1's annotation**; **D10**; and **O8**, on which R-SMP-DDI0487's ordering part depends. **Recommendation: ratify.**
+2. **A-Q2 — Paula's list:** (a) keep reading it at capacity (recommended) or (b) name `pa_n` and amend R15 (f).
+3. **A-Q3 — the rule-14 deviation:** acknowledge that Gate 1 revision 2 (and Gate 0) ran on Opus although rule 13 keeps them on Sonnet. **Recommendation: acknowledge.**
+
+**Not verified** (stated, not hidden): every A72 latency and wake-up behaviour, and O8 on the A72 (the harness runs on a 4-vCPU aarch64 VM, not this core); U19 is a statistical kill (10 to 27 a run, never 0 in 20 runs), not a deterministic one; that the real `bar_shadow` regime would catch a same-parity reuse in the shadow's own code (its kill of revision 1, U13 and U14 is shown; U18's live kill by that regime is unreliable, the reviewer's 1, 0 and 5, so U18 stays T12's); B19's `x9` pin was run as a scratch script on assembled objects, not as the Gate 3 rule; **a copy of `x8` is not pinned** (`x8` is also a scratch register of the stream routine, so the pin used for `x9` does not carry over; a copy of it made after `bw_got`'s loads and used for a later load would load the payload again — B19's "exactly three loads … before its first branch" and the absence of any other `[x8]` load do not see it; probed: `mov x20, x8` after the loads and `ldr x7, [x20, #…TPUB]` in `bw_ack` passes the new B19; the reviewer did not raise it and the mutant counts are the reviewer's; disclosed in the ADR (D8.2) and SPEC (B19), not claimed closed); everything revision 2 listed as unverified and not listed here as run.
+
+**Next:** Francesco's ratification of ADR-0075 (A-Q1, A-Q2, A-Q3), with or without a narrow blind attempt 3; then Gate 3 (Opus, `gate-new-mechanism-implementation`).
