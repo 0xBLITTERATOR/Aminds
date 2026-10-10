@@ -1,0 +1,12 @@
+# Arm Architecture Reference Manual for A-profile, DDI 0487 Issue M.d (S5), file DDI0487M_d_a-profile_architecture_reference_manual.pdf, sha256 80d589a4645feba6bdb9d77edfaf04d4394d5d5444a4c41f97cf4fdd20eee3d5 (title page: Issue M.d, document quality EAC), held OUTSIDE the repository (never committed). Extracted 2026-10-10 (R0539 Gate 0) with pdfminer (python3 -I). SHORT verbatim excerpt only; the printed page number is the PDF page index (0-based) + 1.
+# D1.4.6.4 Asynchronous exception masking: the rules the tables below are read with.
+
+[PDF page 7246] (printed page D1-7247)
+An interrupt can be masked. A masked interrupt is not taken and remains pending.
+
+[PDF page 7246] (printed page D1-7247)
+If in AArch64 state and the target Exception level of an interrupt is lower than the current Exception level, the interrupt is masked.
+
+[PDF page 7247] (printed page D1-7248)
+If the target Exception level is EL1 and the interrupt does not have Superpriority or SCTLR_EL1.NMI is 0, the
+interrupt can be masked by the PSTATE.{A, I, F} bits.

@@ -1,0 +1,19 @@
+# Arm Architecture Reference Manual for A-profile, DDI 0487 Issue M.d (S5), file DDI0487M_d_a-profile_architecture_reference_manual.pdf, sha256 80d589a4645feba6bdb9d77edfaf04d4394d5d5444a4c41f97cf4fdd20eee3d5 (title page: Issue M.d, document quality EAC), held OUTSIDE the repository (never committed). Extracted 2026-10-10 (R0539 Gate 0) with pdfminer (python3 -I). SHORT verbatim excerpt only; the printed page number is the PDF page index (0-based) + 1.
+# Table D1-22 FIQ and IRQ interrupt exception targets and masking: the legend (A, B, C) and the one row that describes the shipped configuration
+# (SCR_EL3.NS = 1, SCR_EL3.{IRQ,FIQ} = 0, SCR_EL3.RW = 1, HCR_EL2.TGE = 0, HCR_EL2.{IMO,FMO} = 0). The table is flattened by the extractor; the row below was
+# reconstructed from the text boxes' x/y positions (one line per row, columns as the header) and is the table's fourth NS=1 row.
+
+[PDF page 7248] (printed page D1-7249)
+A
+When the interrupt is pending, it is taken regardless of the value of the PSTATE.{A, I, F, ALLINT} interrupt masks.
+B
+When the interrupt is pending, it might be subject to masking, as defined in RMHWBP or RGFXKY. If the interrupt is
+masked, it is not taken. If the interrupt is not masked, it is taken.
+C
+When the interrupt is pending, it is not taken, regardless of the value of the PSTATE.{A, I, F, ALLINT} interrupt
+masks.
+
+[PDF page 7248] (printed page D1-7249)
+Table D1-22 FIQ and IRQ interrupt exception targets and masking
+SCR_EL3.NS | EEL2 | IRQ FIQ | RW | HCR.TGE | E2H | IMO FMO | EL0 | EL1 | EL2 | EL3
+1 | x | 0 | 1 | 0 | x | 0 | B | B | C | C

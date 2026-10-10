@@ -1,0 +1,17 @@
+# Arm Architecture Reference Manual for A-profile, DDI 0487 Issue M.d (S5), file DDI0487M_d_a-profile_architecture_reference_manual.pdf, sha256 80d589a4645feba6bdb9d77edfaf04d4394d5d5444a4c41f97cf4fdd20eee3d5 (title page: Issue M.d, document quality EAC), held OUTSIDE the repository (never committed). Extracted 2026-10-10 (R0539 Gate 0) with pdfminer (python3 -I). SHORT verbatim excerpt only; the printed page number is the PDF page index (0-based) + 1.
+# Table D1-24 SError exception masking when EL2 is using AArch64: the legend (A, B, C) and its first row (SCR_EL3.EA = 0, TMEA = 0, NMEA = 0, HCR_EL2.TGE = 0,
+# AMO = 0, the TMEA and NMEA columns 0b0). The row was reconstructed from the text boxes' x/y positions, as in the D1-22 excerpt.
+
+[PDF page 7249] (printed page D1-7250)
+A
+When the exception is pending, it is taken regardless of the value of the PSTATE.A mask.
+B
+When the exception is pending, it might be subject to masking, as defined in RGCTZC. If the interrupt is masked, it is not
+taken. If the interrupt is not masked, it is taken.
+C
+The exception is not taken and remains pending, regardless of the PSTATE.A mask.
+
+[PDF page 7249] (printed page D1-7250)
+Table D1-24 SError exception masking when EL2 is using AArch64
+SCR_EL3.EA | TMEA | NMEA | HCR_EL2.TGE | E2H | AMO | NMEA | TMEA | NMEA | EL0 | EL1 | EL2 | EL3
+0b0 | 0b0 | 0b0 | 0b0 | X | 0b0 | 0b0 | 0b0 | 0b0 | B | B | C | C
