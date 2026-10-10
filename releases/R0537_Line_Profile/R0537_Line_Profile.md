@@ -27,8 +27,8 @@
 | Gate | state | model | evidence |
 |---|---|---|---|
 | **0** — research | **DONE 2026-10-10** (this document; Q1–Q5 to Francesco) | Sonnet | `docs/gate0_research.md` |
-| 1 — specification + ADR-0076 draft | not started; waits for Q1–Q3 | Sonnet (Opus for Gates 2–3 only if Q1 (b)) | `specs/line_profile.md`, `docs/adr_0076.md` |
-| 2 — architecture review (blind) | not started | Sonnet (R0534's precedent) | `docs/gate2_blind_review_*.md` |
+| 1 — specification + ADR-0076 draft | **DONE 2026-10-10** (Sonnet; ADR-0076 PROPOSED, release-local; the specification; a scratch prototype) | Sonnet | `specs/line_profile.md`, `docs/adr_0076.md`, `docs/prototype/` |
+| 2 — architecture review (blind) | **next** | Sonnet (R0534's precedent) | `docs/gate2_blind_review_*.md` |
 | 3 — implementation | not started; after Francesco ratifies the ADR (§6.3) | Sonnet | `tests/`, `src/`, `docs/gate3_implementation_notes.md` |
 | 4 — validation (Francesco's sitting, then the reading) | not started; a sitting is owed, run sheet in Italian before it | Sonnet | `docs/gate4_board_sitting.md`, `tests/target/` |
 | 5 — freeze | not started; register rows per G0 §8 | Sonnet | this document; `SMP_SUBSTRATE_MILESTONE_STATE.md` |
@@ -59,4 +59,21 @@ His words: *"R0537: Q1 a, Q2 sì, Q3 sì (t=205s per Capricorn), Q4 no, Q5 a"*.
 - **Q4, no.** The write side (R-BAR-WRITESIDE) is not in R0537. R0538 measures it only if the profile's G lies within δ of the bar.
 - **Q5 (a).** The profile's own cost is calibrated at boot on the board, in R0536's `cal` pattern, and R0538 subtracts it.
 
-**Next: Gate 1**, ADR-0076 and the specification.
+**Next: Gate 2**, the blind architecture review of `docs/adr_0076.md` and `specs/line_profile.md` (the `gate-architecture-review` subagent on Sonnet, given the code and not this section's conclusions), then Francesco's ratification of ADR-0076 (A-Q1, A-Q2) before any code.
+
+## Gate 1 (2026-10-10, Sonnet)
+
+**Written:** `docs/adr_0076.md` — ADR-0076 *The per-line profile and its model-file exception E-LPROF*, **PROPOSED, release-local, revision 1** (not ratified: Francesco's words above are decisions on Gate 0's questions, not a ratification); `specs/line_profile.md` — the implementable specification (revision 1); `docs/prototype/` — non-normative evidence: `gate1_scratch.patch` (7 files, 554 added lines, none removed, `git apply --check` clean on `main`), `host_lprof.c` (the accounting through its seam), `det_proto.c` (the machine's barrier-hash stream ON against OFF), `check_docs.py` (the citation and count checker, rc 0). **Nothing in `src/`, `include/`, `tests/`, `tools/`, `docs/adr/` or CMake was edited; nothing was committed; nothing was run on the board.**
+
+**What was found by building it** (all [prototype], SPEC §4.2):
+- **OFF identity holds and is provable**: plain, Kickstart bench, K-SMP, K-SMP-FAULT and K-BAR `kernel8.img` and `.elf` are byte-identical to the base's; **K-BAR rebuilt from `main` equals R0536's frozen sitting image `509263cd…20a00`**; `am_bus.c` compiled without LTO is byte-identical and its preprocessed token stream is equal. The LTO object of `am_bus.c` is *not* byte-identical across two trees (it embeds the source path), so the proof is the image and the non-LTO object, not the object hash G0 had suggested.
+- **The model's footprint is seven lines** in `src/machine/am_bus.c` and one new header; under `-O3 -flto` the stamp calls bracket the inlined replay and Paula's process.
+- **The accounting is exact** on a scripted machine (0 mismatching bins over 4 × 3,129 pairs); **the machine does not notice**: the barrier-hash stream of 150 fields of Kickstart 1.3 is identical ON and OFF (46,800 barriers), and a provider that writes the machine changes it (the oracle can see the failure it claims).
+- **Five assertions of two ratified checks are false by design** and must be amended (named in ADR-0076 Amends 6–7): `tests/check_smp_barrier.sh` B1, B7, B11, B12 and `tests/check_component_observation.sh` R16 (a). Everything else passes, R0535's 30 rules included; the boot-image check on K-LP: 40/0.
+- **Corrections to Gate 0** (SPEC §0): `H^model` is not stamped; the `e`-histograms are for the OFF classes pooled, 192 bins over `[−8,192, +16,384)` with exact under/overflow sums; the profile's cost is estimated 0.4–0.6 % (not ≤ 0.35 %), ≤ 0.007 on the bar; the three kernels' `.text` is **not** byte-identical (only its disassembly with address operands masked is); Paula's used length is not recorded and **R-BAR-PAULA does not close** (A-Q2); four of Gate 0's citations were off or wrong (the refusal at `am_bus.c:1305`, `src/hal/rpi4/CMakeLists.txt:437` and `:362-371`, "ADR-0008 sanctioned E-PROF").
+
+**Counts:** 13 structural rules (LP1–LP13), 48 structural mutants; 11 unit and live tests (LT1–LT11), 13 unit and live mutants; 61 mutants in all.
+
+**Questions for Francesco** (ADR-0076, "Decisions for Francesco"): **A-Q1** ratification of ADR-0076 and its Amends list (the items that are specifically his under §6.3 are listed there); **A-Q2** whether Paula's used record length is recorded (recommendation: no).
+
+**The sitting outline** (SPEC §6): four boots of three kernels from one source — *State of the Art* twice (to `t=180s`), *Capricorn One* once (to `t=205s`), *Workbench 1.3* once (to `t=180s`); the stop keyed to the `t=` clock; the validity-only pass rule L1–L7; three predictions (Denise's share 20–40 %; fewer than 5 % of lines with Denise critical; the shadow's cost landing in `B`); the Italian run sheet is Gate 4's.
