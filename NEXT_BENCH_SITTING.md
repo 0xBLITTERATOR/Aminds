@@ -1,6 +1,49 @@
 # Cosa serve da Francesco — 2026-10-08
 
-Nessuna seduta in attesa. Le sedute qui sotto sono storia, più la seduta facoltativa R-DN6.
+Una seduta quando vuoi: la 00000000000000 qui sotto (R0537, il profilo riga per riga, circa 20 minuti). Le altre sono storia, più la seduta facoltativa R-DN6.
+
+## 00000000000000. R0537: quanto lavora Denise, riga per riga (quando vuoi, circa 20 minuti) — 2026-10-10
+
+Quattro avvii di tre kernel quasi uguali, uno per ogni titolo del set di prova. Ogni kernel misura, riga per riga, quanto tempo spendono Denise, Paula, l'uscita video e il resto della macchina. Sono i numeri su cui R0538 deciderà se andare avanti con più core. Sullo schermo e nell'audio non deve cambiare niente rispetto al solito; sulla console compaiono righe `[LP]` e un campo ` lp:`. I numeri li leggo io.
+
+**Collegamenti e alimentazione:**
+- Filo RX dell'adattatore sul Pi GPIO14 (pin 8).
+- Masse comuni: Pi pin 6 e massa dell'adattatore.
+- Il Pi dal suo alimentatore; HDMI collegato come sempre.
+- **Non toccare niente durante le prove.** Il Pico non serve: se è collegato, nessun tasto, niente mouse, niente joystick.
+
+**La scheda SD:**
+- Per ogni avvio, in `/aminds/disks/` deve esserci **solo il disco di quel titolo**, con esattamente quel nome. Gli altri dischi vanno nella cartella `parcheggio`, come per R0532 e R0536.
+- Il firmware è come nelle ultime sedute: nessun `armstub*.bin`, `start4.elf` del 18/06/2026. Se l'hai aggiornato, dimmelo prima.
+
+| avvio | kernel da copiare come `kernel8.img` | byte | sha256 | disco in `/aminds/disks/` | cattura | fermati a |
+|---|---|---|---|---|---|---|
+| **1** | `/home/francesco/projects/Aminds/build-r0537-k-lp-sota-rpi4/kernel8.img` | 949 724 | `645c7fdda8c7b5c1…` | `State of the Art (Spaceballs).adf` | `r0537_sota_1.log` | `t=180s` |
+| **2** | lo stesso dell'avvio 1 (secondo avvio a freddo) | | | lo stesso | `r0537_sota_2.log` | `t=180s` |
+| **3** | `/home/francesco/projects/Aminds/build-r0537-k-lp-capricorn-rpi4/kernel8.img` | 949 724 | `3ec14d2d4b8f62af…` | `Capricorn One (Cydonia).adf` | `r0537_capricorn_1.log` | **`t=205s`** |
+| **4** | `/home/francesco/projects/Aminds/build-r0537-k-lp-wb13-rpi4/kernel8.img` | 949 700 | `1224a43e519d4ff2…` | `Wb13_1.adf` (una copia) | `r0537_wb13_1.log` | `t=180s` |
+
+**Quale orologio guardare:** il numero `t=…s` nella riga di stato della console, non l'orologio di casa. Va più lento del tempo reale, quindi tre minuti di `t` sono un po' più di tre minuti veri.
+
+**La cattura, ogni volta con il nome della tabella.** Aprila prima di accendere e chiudila dopo lo spegnimento:
+
+```sh
+stty -F /dev/ttyUSB0 115200 raw -echo
+cat /dev/ttyUSB0 | tee /home/francesco/projects/Aminds/logs/r0537_sota_1.log
+```
+
+**Per ogni avvio:**
+1. Con la scheda sul PC, metti in `/aminds/disks/` il disco giusto e copia il kernel giusto come `kernel8.img`.
+2. **Avvio a freddo:** stacca l'alimentatore, aspetta 5 secondi, riattaccalo, con la cattura già aperta.
+3. Il titolo parte da solo. **Non toccare niente** finché la riga di stato mostra il `t=` della tabella e, dopo di essa, sono uscite altre sei righe `[LP]`.
+4. Stacca l'alimentatore e chiudi la cattura (Ctrl-C).
+
+**Workbench (avvio 4):** usa una **copia** di `Wb13_1.adf`, non l'originale. Non toccare niente: Workbench arriva al desktop e resta lì.
+
+**Se nella cattura compare `WARNING` o `FATAL`, o se l'immagine si blocca:** fermati e dimmelo.
+
+**Dopo:** rimetti i tuoi dischi dalla cartella `parcheggio`. Dimmi che le quattro catture sono in `logs/` e se hai notato qualcosa di diverso dal solito.
+
 
 ## 0000000000000. R0536: quanto costa sincronizzare i core (quando vuoi, circa 10 minuti) — 2026-10-10
 
