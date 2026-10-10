@@ -1,0 +1,23 @@
+T6 pmu: [BAR] A void reason=pmu
+T6 no-worker: [BAR] A void reason=no-worker
+T6 ring: [BAR] A void reason=ring
+T6 full: [BAR] A id isar0=0x0000000000A11120 ctr=0x000000008444C004 cntfrq=50000 cal_min=20 cal_p50=20 cal_max=20 n=4096
+T6 full: [BAR] A rt-mon k=1 w=1 n=65536 min=30 p50=30 p99=30 max=30 xd50=3 xd99=6 xdmax=6 chk=0 to=0
+T6 full: [BAR] A rt-spin k=1 w=1 n=65536 min=30 p50=30 p99=30 max=30 xd50=3 xd99=6 xdmax=6 chk=0 to=0
+T6 full: [BAR] A rt-dmb k=1 w=1 n=65536 min=30 p50=30 p99=30 max=30 xd50=3 xd99=6 xdmax=6 chk=0 to=0
+T6 full: [BAR] A rt-sev k=1 w=1 n=65536 min=30 p50=30 p99=30 max=30 xd50=3 xd99=6 xdmax=6 chk=0 to=0
+T6 full: [BAR] A rt-mon k=1 w=2 n=65536 min=30 p50=30 p99=30 max=30 xd50=3 xd99=6 xdmax=6 chk=0 to=0
+T6 full: [BAR] A rt-spin k=1 w=2 n=65536 min=30 p50=30 p99=30 max=30 xd50=3 xd99=6 xdmax=6 chk=0 to=0
+T6 full: [BAR] A rt-dmb k=1 w=2 n=65536 min=30 p50=30 p99=30 max=30 xd50=3 xd99=6 xdmax=6 chk=0 to=0
+T6 full: [BAR] A rt-sev k=1 w=2 n=65536 min=30 p50=30 p99=30 max=30 xd50=3 xd99=6 xdmax=6 chk=0 to=0
+T6 full: [BAR] A rt-mon k=1 w=3 n=65536 min=30 p50=30 p99=30 max=30 xd50=3 xd99=6 xdmax=6 chk=0 to=0
+T6 full: [BAR] A rt-spin k=1 w=3 n=65536 min=30 p50=30 p99=30 max=30 xd50=3 xd99=6 xdmax=6 chk=0 to=0
+T6 full: [BAR] A rt-dmb k=1 w=3 n=65536 min=30 p50=30 p99=30 max=30 xd50=3 xd99=6 xdmax=6 chk=0 to=0
+T6 full: [BAR] A rt-sev k=1 w=3 n=65536 min=30 p50=30 p99=30 max=30 xd50=3 xd99=6 xdmax=6 chk=0 to=0
+T6 full: [BAR] A ping-mon k=1 w=1 n=65536 min=30 p50=30 p99=30 max=30 xd50=3 xd99=6 xdmax=6 chk=- to=0
+T6 full: [BAR] A ping-spin k=1 w=1 n=65536 min=30 p50=30 p99=30 max=30 xd50=3 xd99=6 xdmax=6 chk=- to=0
+T6 full: [BAR] A star-mon k=2 w=12 n=65536 min=60 p50=60 p99=60 max=60 xd50=3 xd99=6 xdmax=6 chk=0 to=0
+T6 full: [BAR] A star-spin k=2 w=12 n=65536 min=60 p50=60 p99=60 max=60 xd50=3 xd99=6 xdmax=6 chk=0 to=0
+T6 full: [BAR] A star-mon k=3 w=123 n=65536 min=90 p50=90 p99=90 max=90 xd50=3 xd99=6 xdmax=6 chk=0 to=0
+T6 full: [BAR] A star-spin k=3 w=123 n=65536 min=90 p50=90 p99=90 max=90 xd50=3 xd99=6 xdmax=6 chk=0 to=0
+T6 full: [BAR] B begin workers=0x7 sched=AAABABA1BBB11A1A3113B33B133A31B3 tmo_us=100 cal=20

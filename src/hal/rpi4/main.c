@@ -22,6 +22,9 @@
 #ifdef AMINDS_SMP
 #include "smp_rpi4.h"      /* R0535 (ADR-0074) - the secondary release: ON images only */
 #endif
+#ifdef AMINDS_SMP_BARRIER
+#include "smp_bar.h"       /* R0536 (ADR-0075) - the barrier instrument: AMINDS_SMP_BARRIER images only */
+#endif
 #include "am_sd_rpi4.h"    /* R0463 (ADR-0059 D2/D3) - the EMMC2 block device */
 #include "am_storage_rpi4.h" /* R0463 (ADR-0059 D4/D5/D6) - the storage file  */
 #include "aminds/am_disk_medium.h" /* R0462 (ADR-0061 D1) - the diskette      */
@@ -2009,6 +2012,9 @@ static void ks_on_status(void *ctx, uint64_t seconds)
 #ifdef AMINDS_SMP
     smp_rpi4_status_field();    /* R0535 (ADR-0074 D10): " smp=a/3 wk=..." and the latched WARNINGs, after pmu: */
 #endif
+#ifdef AMINDS_SMP_BARRIER
+    smp_bar_status_field();     /* R0536 (ADR-0075 D10): " bar: ..." after " smp=..." and its latched WARNINGs, before " fifo_empty_drains=" */
+#endif
     __asm__ volatile("mrs %0, cntfrq_el0" : "=r"(freq));
     uart0_puts(" fifo_empty_drains=");
     put_dec((uint64_t)g_audio.fifo_empty_drains);
@@ -2820,6 +2826,23 @@ void kernel_main(uint64_t entry_exception_level)
 
 #ifdef AMINDS_SMP
     smp_rpi4_release_all();     /* R0535 (ADR-0074 D2): cores 1-3, after mmu_enable and never before (I2) */
+#endif
+#ifdef AMINDS_SMP_BARRIER
+    {   /* R0536 (ADR-0075 D12): the closed-record ring's geometry, from the compiler and the machine's own headers - addresses and sizes, no read of machine state */
+        const smp_bar_ring_t ring = {
+            (uint64_t)(uintptr_t)&g_machine.den_rec[0], (uint64_t)(uintptr_t)&g_machine.den_rec[1],
+            offsetof(am_den_record_t, serial), offsetof(am_den_record_t, n), offsetof(am_den_record_t, n_words),
+            offsetof(am_den_record_t, e), sizeof g_machine.den_rec[0].e[0],
+            offsetof(am_den_record_t, words), sizeof g_machine.den_rec[0].words[0],
+            AM_DEN_ENTRY_CAP, AM_DEN_WORDS_CAP,
+            offsetof(am_den_record_t, words) + sizeof g_machine.den_rec[0].words, sizeof(am_den_record_t), 0u, 0u, 0u };
+        /* the worker's fixed assumptions, tied here (ADR-0075 D12.2, C6): two slots, and the widths of its loads - ldr x for serial,
+         * ldrh for n and n_words (smp_bar_worker.S; rule B15). A change to any of them stops the K-BAR build. */
+        _Static_assert(sizeof g_machine.den_rec / sizeof g_machine.den_rec[0] == 2u, "R0536: the worker searches exactly two record slots");
+        _Static_assert(sizeof g_machine.den_rec[0].serial == 8u, "R0536: the worker loads serial with a 64-bit ldr");
+        _Static_assert(sizeof g_machine.den_rec[0].n == 2u && sizeof g_machine.den_rec[0].n_words == 2u, "R0536: the worker loads n and n_words with ldrh");
+        smp_bar_register_ring(&ring);
+    }
 #endif
 
     marker("5 C environment live, machine model linked");

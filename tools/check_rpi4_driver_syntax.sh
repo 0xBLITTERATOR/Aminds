@@ -91,6 +91,22 @@ $CC $FLAGS -DAMINDS_IMAGE_NAME='"syntax-check-only"' \
            "$ROOT/src/hal/rpi4/main.c"
 echo "  freestanding syntax check: src/hal/rpi4/smp_rpi4.c (AMINDS_SMP)"
 $CC $FLAGS -DAMINDS_SMP=1 "$ROOT/src/hal/rpi4/smp_rpi4.c"
+# R0536 (ADR-0075; specs/barrier_instrument.md 2.7): the barrier instrument lives
+# behind AMINDS_SMP_BARRIER, OFF in every shipped image. main.c's three gated
+# blocks (the include, the ring registration with its _Static_asserts, the
+# status field) need AMINDS_KICKSTART as well as the two options; smp_bar.c is
+# core 0's side. The specification's third pass, guest.c with the same three
+# macros, is NOT here: under AMINDS_KICKSTART guest.c includes kickstart_image.h,
+# which configure generates from the ROM into a build directory, so it cannot
+# run where verify runs (R0536 Gate 3 notes, finding 1). guest.c's two gated
+# calls are compiled by every K-BAR image build.
+echo "  freestanding syntax check: src/hal/rpi4/main.c (AMINDS_KICKSTART + AMINDS_SMP + AMINDS_SMP_BARRIER: the barrier's three blocks)"
+$CC $FLAGS -DAMINDS_IMAGE_NAME='"syntax-check-only"' \
+           -DAMINDS_IMAGE_CONFIG='"syntax-check-only"' \
+           -DAMINDS_KICKSTART=1 -DAMINDS_SMP=1 -DAMINDS_SMP_BARRIER=1 \
+           "$ROOT/src/hal/rpi4/main.c"
+echo "  freestanding syntax check: src/hal/rpi4/smp_bar.c (AMINDS_SMP + AMINDS_SMP_BARRIER)"
+$CC $FLAGS -DAMINDS_SMP=1 -DAMINDS_SMP_BARRIER=1 "$ROOT/src/hal/rpi4/smp_bar.c"
 # R0463: the EMMC2 block device and the SHA-256. Both are in the Pi 4 image
 # since Gate 3 parts 3 and 4, so a freestanding defect would now fail the
 # cross build as well - but this check runs in the HOST `verify`, where no

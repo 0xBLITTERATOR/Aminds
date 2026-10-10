@@ -484,6 +484,21 @@ void smp_rpi4_status_field(void)
     }
 }
 
+#ifdef AMINDS_SMP_BARRIER
+/* R0536 (ADR-0075 D6): the workers the barrier may use - arrived, no latched fault, stack canary intact. Core 0 only. */
+unsigned smp_rpi4_usable_mask(void)
+{
+    unsigned n, m = 0u;
+
+    for (n = 1u; n <= SMP_NSEC; n++) {
+        if (g_smp.arrived[n] && !g_smp.fault[n].valid && !g_smp.canary_bad[n] && smp_fetch(SMP_STACK_BASE(n)) == SMP_CANARY) {
+            m |= 1u << (n - 1u);
+        }
+    }
+    return m;
+}
+
+#endif
 void smp_core0_fatal(uint64_t esr, uint64_t elr, uint64_t far_, uint64_t spsr, uint64_t vec)
 {
     const uint64_t ec = (esr >> 26) & 0x3Fu;

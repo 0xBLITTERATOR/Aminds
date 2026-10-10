@@ -136,6 +136,12 @@ uint32_t am_pmu_rpi4_wraps(unsigned i);
 
 /* Stop counting and latch the totals into `out`. */
 void am_pmu_rpi4_end(am_pmu_rpi4_reading_t *out);
+#ifdef AMINDS_SMP_BARRIER
+
+/* R0536 (ADR-0075 D9): isb; mrs pmccntr_el0; isb - the barrier instrument's per-sample read. Compiled only under
+ * AMINDS_SMP_BARRIER; its one caller is smp_bar.c. Declared here, beside its definition's unit, so the two are tied (m2). */
+uint64_t am_pmu_rpi4_cycles_sync(void);
+#endif
 
 #ifdef AM_ENGINE_PROFILE
 /* The per-engine profile's own cycle source. Research build only; it does

@@ -1,0 +1,1326 @@
+#!/usr/bin/env bash
+# R0536 (SMP Substrate; ADR-0075, RATIFIED 2026-10-10; specs/barrier_instrument.md 5.2) - THE STRUCTURAL CHECK of the barrier instrument.
+#
+# WHY SOURCE-LEVEL PLUS OBJECT-LEVEL RULES. The invariants J1-J10 (spec 1) are about what the code MAY do: a worker calls nothing, stores only
+# into its own acknowledgement cell and its own late record line, waits by an acquiring load, reads its payload only right after the acquire
+# from the buffer of the sequence's parity (O8), and acknowledges last by Store-Release; core 0 publishes payload first and sequence last, has
+# one SEV in one function nobody may inline or clone, and does no read-modify-write; the hook names no machine object; every difference from
+# the base is inside an `#ifdef AMINDS_SMP_BARRIER` block. A host test cannot run the worker on the A72, so these rules read the source
+# (comments stripped; the assembly preprocessed, its gas macros expanded) and the OBJECTS: smp_bar.c is compiled -fno-lto exactly so that its
+# object holds machine code; the worker is assembly and is read as assembled. Object rules look for mnemonics, base registers and the symbol
+# they sit in - never for "this load follows that one" in compiled C the optimiser may reorder (spec 5.2 preamble).
+#
+# Rules (one [PASS]/[FAIL] line each; an object part that cannot run prints a separate [SKIP] line, never a silent pass; Gate 4 accepts no SKIP):
+#   B1 includes                 B2 the worker's instruction set      B3 the worker's stores and their two base registers
+#   B4 the waiting disciplines  B5 the acknowledgement is last       B6 core 0's publish order and the one SEV
+#   B7 no read-modify-write     B8 PMU confinement                   B9 the hook's two sites in guest.c
+#   B10 main.c's three blocks   B11 OFF equivalence by text          B12 the untouched set and the model
+#   B13 the option and refusals B14 storage geometry                 B15 ties of constants and text
+#   B16 console texts = grammar B17 no protected names               B18 the K-BAR smp_idle (R4/R9/R14 over that variant)
+#   B19 where the worker reads its payload: x9 pinned (revision 3) and x8 pinned (R-BAR-X8COPY, Gate 3)
+#
+# Usage:  bash tests/check_smp_barrier.sh
+# Environment:
+#   BAR_ROOT            the tree to check (default: the repository this script lives in); the mutation runner points it at a scratch copy
+#   BAR_GIT             a git repository holding the base commit, for B11/B12 (default: BAR_ROOT)
+#   SMP_BUILD_DIR       a real K-BAR build directory (AMINDS_SMP + AMINDS_SMP_BARRIER): the object rules then read ITS smp_bar.c.obj,
+#                       smp_bar_worker.S.obj, smp_entry.S.obj and aminds_rpi4_boot.elf. Without it the cross toolchain compiles the units
+#                       itself with the project's flags (B14 then reads an object compiled with -fdata-sections, and its ELF half is SKIPPED).
+#   BAR_KSMP_BUILD_DIR  a real K-SMP build directory, for B14's "none of the four in a K-SMP ELF" (SKIPPED, stated, without it)
+#   BAR_SKIP_RUN        comma-separated execution parts not to run (the mutation runner, for speed): B8run (the PMU guard), B13fire (the
+#                       scratch configures). Each skip is printed.
+#   RPI4_TOOLCHAIN_BIN  the Arm toolchain's bin directory
+set -u
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+export BAR_ROOT="${BAR_ROOT:-$(cd "${HERE}/.." && pwd)}"
+export BAR_GIT="${BAR_GIT:-${BAR_ROOT}}"
+export SMP_BUILD_DIR="${SMP_BUILD_DIR:-}"
+export BAR_KSMP_BUILD_DIR="${BAR_KSMP_BUILD_DIR:-}"
+export BAR_SKIP_RUN="${BAR_SKIP_RUN:-}"
+export RPI4_TOOLCHAIN_BIN="${RPI4_TOOLCHAIN_BIN:-${HOME}/.local/opt/arm-gnu-toolchain-15.2.rel1-aarch64-aarch64-none-elf/bin}"
+exec python3 -I - <<'PYEOF'
+import ast, os, re, shutil, subprocess, sys, tempfile
+from collections import Counter
+
+ROOT = os.environ["BAR_ROOT"]
+GITR = os.environ["BAR_GIT"]
+BDIR = os.environ.get("SMP_BUILD_DIR", "")
+KSMP = os.environ.get("BAR_KSMP_BUILD_DIR", "")
+SKIPRUN = set(t for t in os.environ.get("BAR_SKIP_RUN", "").split(",") if t)
+TCB = os.environ["RPI4_TOOLCHAIN_BIN"]
+SRC = os.path.join(ROOT, "src/hal/rpi4")
+REL = os.path.join(ROOT, "releases/R0536_Barrier_Instrument")
+HOSTD = os.path.join(REL, "tests/host")
+ROM = os.environ.get("AMINDS_KICKSTART_ROM", "/home/francesco/Amiga_ROM/Kickstart_v1.3_Rev_34.005_A500.rom")
+GCC = os.path.join(TCB, "aarch64-none-elf-gcc")
+OBJDUMP = os.path.join(TCB, "aarch64-none-elf-objdump")
+READELF = os.path.join(TCB, "aarch64-none-elf-readelf")
+NM = os.path.join(TCB, "aarch64-none-elf-nm")
+HAVE_CROSS = all(os.path.exists(p) for p in (GCC, OBJDUMP, READELF, NM))
+CC = os.environ.get("CC", "cc")
+NEWF = ["smp_bar.h", "smp_bar_worker.S", "smp_bar.c"]
+EDITED = ["src/hal/rpi4/smp_entry.S", "src/hal/rpi4/smp_rpi4.c", "src/hal/rpi4/smp_rpi4.h", "src/hal/rpi4/am_pmu_rpi4.c",
+          "src/hal/rpi4/am_pmu_rpi4.h", "src/hal/rpi4/guest.c", "src/hal/rpi4/main.c", "src/hal/rpi4/CMakeLists.txt"]
+results = []
+
+
+def rule(name, ok, msg):
+    results.append(ok)
+    print("  [%s] %s: %s" % ("PASS" if ok else "FAIL", name, msg))
+
+
+def skip(name, msg):
+    print("  [SKIP] %s: %s" % (name, msg))
+
+
+def read(p):
+    with open(p, encoding="utf-8", errors="replace") as f:
+        return f.read()
+
+
+def run(cmd, **kw):
+    return subprocess.run(cmd, capture_output=True, text=True, **kw)
+
+
+def strip_comments(s):
+    """Remove /* */ and // comments, leaving string literals intact (C and the .S files, which use /* */ only). R0535's helper."""
+    out, i, n = [], 0, len(s)
+    while i < n:
+        c = s[i]
+        if c == '"':
+            j = i + 1
+            while j < n and s[j] != '"':
+                j += 2 if s[j] == "\\" else 1
+            out.append(s[i:j + 1]); i = j + 1
+        elif c == "'":
+            j = i + 1
+            while j < n and s[j] != "'" and s[j] != "\n":
+                j += 2 if s[j] == "\\" else 1
+            out.append(s[i:j + 1]); i = j + 1
+        elif s.startswith("/*", i):
+            j = s.find("*/", i + 2)
+            j = n if j < 0 else j + 2
+            out.append("\n" * s.count("\n", i, j)); i = j
+        elif s.startswith("//", i):
+            j = s.find("\n", i)
+            i = n if j < 0 else j
+        else:
+            out.append(c); i += 1
+    return "".join(out)
+
+
+def functions(code):
+    """Top-level C function bodies: {name: body} by brace matching at depth 0 (R0534's helper, R0535's attribute fix)."""
+    res, depth, i, n = {}, 0, 0, len(code)
+    start_sig, name, body_start = 0, None, 0
+    while i < n:
+        c = code[i]
+        if c == '"':
+            j = i + 1
+            while j < n and code[j] != '"':
+                j += 2 if code[j] == "\\" else 1
+            i = j + 1; continue
+        if c == "{":
+            if depth == 0:
+                sig = code[start_sig:i].strip()
+                name = None
+                if sig.endswith(")") and "=" not in sig:
+                    d_, k_ = 0, len(sig) - 1
+                    while k_ >= 0:
+                        d_ += 1 if sig[k_] == ")" else (-1 if sig[k_] == "(" else 0)
+                        if d_ == 0:
+                            break
+                        k_ -= 1
+                    m = re.search(r"(\w+)\s*$", sig[:k_]) if k_ > 0 else None
+                    name = m.group(1) if m else None
+                body_start = i + 1
+            depth += 1
+        elif c == "}":
+            depth -= 1
+            if depth == 0:
+                if name:
+                    res.setdefault(name, code[body_start:i])
+                start_sig = i + 1
+                name = None
+        elif c == ";" and depth == 0:
+            start_sig = i + 1
+        elif c == "#" and depth == 0:
+            j = code.find("\n", i)
+            j = n if j < 0 else j
+            start_sig = j
+            i = j; continue
+        i += 1
+    return res
+
+
+def block_after(text, pos):
+    """The text inside the brace block that opens at the first '{' at or after pos (brace counted, strings skipped)."""
+    i = text.find("{", pos)
+    if i < 0:
+        return None, -1, -1
+    d, j = 0, i
+    while j < len(text):
+        c = text[j]
+        if c == '"':
+            k = j + 1
+            while k < len(text) and text[k] != '"':
+                k += 2 if text[k] == "\\" else 1
+            j = k + 1; continue
+        if c == "{":
+            d += 1
+        elif c == "}":
+            d -= 1
+            if d == 0:
+                return text[i + 1:j], i + 1, j
+        j += 1
+    return None, -1, -1
+
+
+def norm(s):
+    return re.sub(r"\s+", " ", s).strip()
+
+
+def cond_stack(text, pos):
+    """The preprocessor conditionals open at offset pos, outermost first (each the directive line, '#else of' prefixed in an else branch)."""
+    st = []
+    for l in text[:pos].split("\n"):
+        m = re.match(r"\s*#\s*(ifdef|ifndef|if|elif|else|endif)\b(.*)$", l)
+        if not m:
+            continue
+        kw = m.group(1)
+        if kw in ("if", "ifdef", "ifndef"):
+            st.append(norm("#" + kw + m.group(2)))
+        elif kw in ("else", "elif") and st:
+            st[-1] = "#else of " + st[-1].replace("#else of ", "")
+        elif kw == "endif" and st:
+            st.pop()
+    return st
+
+
+BARIF = "#ifdef AMINDS_SMP_BARRIER"
+
+
+def gated_blocks(text):
+    """[(start_offset, end_offset, depth)] of every '#ifdef AMINDS_SMP_BARRIER' ... matching '#endif' (offsets of the two directive lines)."""
+    res, st, off = [], [], 0
+    for l in text.split("\n"):
+        m = re.match(r"\s*#\s*(ifdef|ifndef|if|endif)\b(.*)$", l)
+        if m:
+            kw = m.group(1)
+            if kw in ("if", "ifdef", "ifndef"):
+                st.append((off, norm("#" + kw + m.group(2)) == BARIF, len(st)))
+            elif st:
+                s0, isbar, dep = st.pop()
+                if isbar:
+                    res.append((s0, off + len(l), dep))
+        off += len(l) + 1
+    return res
+
+
+def strip_gated(raw):
+    """Delete every '#ifdef AMINDS_SMP_BARRIER' block, keeping its '#else' branch (without the directives) - B11 (b)."""
+    out, st = [], []
+    for line in raw.split("\n"):
+        m = re.match(r"\s*#\s*(ifdef|ifndef|if|elif|else|endif)\b(.*)$", line)
+        skip_now = any(b and not e for b, e in st)
+        if m:
+            kw = m.group(1)
+            if kw in ("if", "ifdef", "ifndef"):
+                isbar = kw == "ifdef" and m.group(2).split()[:1] == ["AMINDS_SMP_BARRIER"]
+                st.append([isbar, False])
+                if not (isbar or skip_now):
+                    out.append(line)
+                continue
+            if kw in ("else", "elif"):
+                if st and st[-1][0]:
+                    st[-1][1] = True
+                    continue
+                if not skip_now:
+                    out.append(line)
+                continue
+            if kw == "endif":
+                top = st.pop() if st else [False, False]
+                if top[0]:
+                    continue
+                if not any(b and not e for b, e in st):
+                    out.append(line)
+                continue
+        if not skip_now:
+            out.append(line)
+    return "\n".join(out)
+
+
+def git_show(path):
+    r = subprocess.run(["git", "-C", GITR, "show", "%s:%s" % (BASE, path)], capture_output=True)
+    return r.stdout if r.returncode == 0 else None
+
+
+def layout_values(path, prefix):
+    vals = {}
+    for m in re.finditer(r"(?m)^\s*#\s*define\s+(%s\w+)\s+(0[xX][0-9a-fA-F]+|\d+)u?\b" % prefix, strip_comments(read(path))):
+        vals[m.group(1)] = int(m.group(2), 0)
+    return vals
+
+
+LAY = layout_values(os.path.join(SRC, "smp_layout.h"), "SMP_")
+BV = layout_values(os.path.join(SRC, "smp_bar.h"), "BAR_")
+BASE = read(os.path.join(HOSTD, "base_commit.txt")).strip()
+
+# ---------------------------------------------------------------- assembly: preprocessed (symbolic and numeric), gas macros expanded
+
+
+def cpp_asm(fname, defs, symbolic, blank=("smp_layout.h",)):
+    if symbolic:
+        d = tempfile.mkdtemp(prefix="r0536_cpp.")
+        try:
+            shutil.copy(os.path.join(SRC, fname), d)
+            for b in blank:
+                open(os.path.join(d, b), "w").close()
+            r = run([CC, "-E", "-P", "-x", "assembler-with-cpp"] + defs + [os.path.join(d, fname)])
+        finally:
+            shutil.rmtree(d, ignore_errors=True)
+    else:
+        r = run([CC, "-E", "-P", "-x", "assembler-with-cpp", "-I", SRC] + defs + [os.path.join(SRC, fname)])
+    return r.stdout if r.returncode == 0 else None
+
+
+def gas_expand(text):
+    """Expand the file's own .macro/.endm into ('label', name) | ('ins', 'mnemonic operands') | ('dir', ...) entries (R0535's helper)."""
+    lines = [l.strip() for l in text.splitlines()]
+    macros, body, cur = {}, [], None
+    for l in lines:
+        if not l:
+            continue
+        m = re.match(r"\.macro\s+(\w+)\s*(.*)$", l)
+        if m:
+            cur = (m.group(1), [a.strip() for a in m.group(2).split(",") if a.strip()], [])
+            continue
+        if l == ".endm" and cur:
+            macros[cur[0]] = (cur[1], cur[2]); cur = None
+            continue
+        if cur:
+            cur[2].append(l)
+        else:
+            body.append(l)
+    out = []
+
+    def emit(l, depth=0):
+        if depth > 8:
+            return
+        m = re.match(r"^(\w+):\s*(.*)$", l)
+        if m:
+            out.append(("label", m.group(1)))
+            l = m.group(2).strip()
+            if not l:
+                return
+        tok = l.split(None, 1)
+        name = tok[0]
+        if name in macros:
+            params, mbody = macros[name]
+            args = [a.strip() for a in (tok[1] if len(tok) > 1 else "").split(",")] if len(tok) > 1 else []
+            for bl in mbody:
+                for p, a in zip(params, args):
+                    bl = bl.replace("\\" + p, a)
+                emit(bl, depth + 1)
+            return
+        if name.startswith("."):
+            out.append(("dir", re.sub(r"\s+", " ", l)))
+            return
+        ops_ = re.sub(r"\s+", " ", tok[1]).strip() if len(tok) > 1 else ""
+        ops_ = re.sub(r"\s*,\s*", ", ", ops_)
+        out.append(("ins", (name.lower() + " " + ops_).strip()))
+
+    for l in body:
+        if l.startswith("#"):
+            continue
+        emit(l)
+    return out
+
+
+def mnem(e):
+    return e[1].split(" ", 1)[0]
+
+
+def ops(e):
+    return e[1].split(" ", 1)[1] if " " in e[1] else ""
+
+
+def lab_idx(st, name):
+    for i, e in enumerate(st):
+        if e == ("label", name):
+            return i
+    return -1
+
+
+def insns(seq):
+    return [e for e in seq if e[0] == "ins"]
+
+
+def memop_txt(mn, opstr):
+    """(kind, base, offset_text) of a load/store; kind 'st'|'ld'|None (any mnemonic beginning ld/st is a memory access)."""
+    if not (mn.startswith("ld") or mn.startswith("st")):
+        return None
+    mm = re.search(r"\[(\w+)(?:,\s*([^\]]*))?\]", opstr)
+    if not mm:
+        return None
+    return ("st" if mn.startswith("st") else "ld", mm.group(1), (mm.group(2) or "").strip())
+
+
+# ---------------------------------------------------------------- objects (real build, or compiled here)
+tmpd = tempfile.mkdtemp(prefix="r0536_obj.")
+OBJ = {"c": None, "w": None, "e": None, "geo": None}
+ELF = None
+OBJ_WHY = ""
+OBJ_FAIL = {}          # unit -> compile error text (a FAIL of the rules that need it, never a SKIP)
+CFLAGS = [GCC, "-c", "-O3", "-mcpu=cortex-a72", "-fno-lto", "-ffreestanding", "-fno-builtin", "-mgeneral-regs-only", "-std=gnu17",
+          "-I", SRC, "-DAMINDS_SMP=1", "-DAMINDS_SMP_BARRIER=1"]
+AFLAGS = [GCC, "-c", "-mcpu=cortex-a72", "-mgeneral-regs-only", "-x", "assembler-with-cpp", "-I", SRC, "-DAMINDS_SMP=1", "-DAMINDS_SMP_BARRIER=1"]
+
+
+def compile_here():
+    for key, cmd in (("c", CFLAGS + ["-o", os.path.join(tmpd, "smp_bar.c.obj"), os.path.join(SRC, "smp_bar.c")]),
+                     ("w", AFLAGS + ["-o", os.path.join(tmpd, "smp_bar_worker.S.obj"), os.path.join(SRC, "smp_bar_worker.S")]),
+                     ("e", AFLAGS + ["-o", os.path.join(tmpd, "smp_entry.S.obj"), os.path.join(SRC, "smp_entry.S")])):
+        r = run(cmd)
+        if r.returncode == 0:
+            OBJ[key] = cmd[cmd.index("-o") + 1]
+        else:
+            OBJ_FAIL[key] = r.stderr.strip()[:300]
+
+
+if BDIR:
+    d = os.path.join(BDIR, "CMakeFiles/aminds_rpi4_boot.dir")
+    paths = {"c": os.path.join(d, "smp_bar.c.obj"), "w": os.path.join(d, "smp_bar_worker.S.obj"), "e": os.path.join(d, "smp_entry.S.obj")}
+    ELF = os.path.join(BDIR, "aminds_rpi4_boot.elf")
+    missing = [p for p in list(paths.values()) + [ELF] if not os.path.exists(p)]
+    if missing or not HAVE_CROSS:
+        OBJ_WHY = "SMP_BUILD_DIR=%s lacks %s or there is no cross toolchain" % (BDIR, missing)
+        ELF = None
+    else:
+        OBJ.update(paths)
+    OBJ_SRC = "the real K-BAR build %s" % BDIR
+elif HAVE_CROSS:
+    compile_here()
+    OBJ_SRC = "objects compiled here with the project's flags (no SMP_BUILD_DIR: no linked ELF)"
+else:
+    OBJ_WHY = "no cross toolchain at %s" % TCB
+    OBJ_SRC = "none"
+if HAVE_CROSS and not OBJ_WHY:   # B14's object half: each storage symbol in its own section, so the section alignment is the symbol's
+    g = os.path.join(tmpd, "smp_bar.geo.obj")
+    r = run(CFLAGS + ["-fdata-sections", "-o", g, os.path.join(SRC, "smp_bar.c")])
+    if r.returncode == 0:
+        OBJ["geo"] = g
+    else:
+        OBJ_FAIL["geo"] = r.stderr.strip()[:300]
+print("=== R0536 barrier instrument: structural check (%s) ===" % ROOT)
+print("  object source: %s" % (OBJ_SRC if not OBJ_WHY else OBJ_WHY))
+
+
+def disasm(path):
+    """[(addr, mnemonic, operands, symbol, [(reloc_type, reloc_sym)])] from objdump -dr; operands normalised to 'a, b, [c, #d]'."""
+    out = run([OBJDUMP, "-dr", path]).stdout
+    res, sym = [], None
+    for l in out.splitlines():
+        m = re.match(r"^[0-9a-f]+ <([^>]+)>:$", l)
+        if m:
+            sym = m.group(1); continue
+        m = re.match(r"^\s+([0-9a-f]+):\s+(R_AARCH64_\w+)\s+(\S+)", l)
+        if m and res:
+            res[-1][4].append((m.group(2), m.group(3))); continue
+        m = re.match(r"^\s*([0-9a-f]+):\s+[0-9a-f]{8}\s+(\S+)\s*(.*)$", l)
+        if m:
+            o = m.group(3).split("//")[0].strip()
+            o = re.sub(r"\s*,\s*", ", ", o)
+            res.append([int(m.group(1), 16), m.group(2), o, sym, []])
+    return res
+
+
+def labels_of(path):
+    """{symbol: address} for every symbol objdump prints a header for (functions and local labels of the assembly)."""
+    out = run([OBJDUMP, "-dr", path]).stdout
+    return {m.group(2): int(m.group(1), 16) for m in re.finditer(r"(?m)^([0-9a-f]+) <([^>]+)>:$", out)}
+
+
+def txt(i):
+    return (i[1] + " " + i[2]).strip()
+
+
+def regs(opstr):
+    """Registers named in an operand string, w normalised to x."""
+    return ["x" + r for r in re.findall(r"(?<![\w.])[xw](\d+)\b", re.sub(r"<[^>]*>", "", opstr))]
+
+
+NODEST = {"cmp", "cmn", "tst", "ccmp", "ccmn", "b", "bl", "blr", "br", "ret", "cbz", "cbnz", "tbz", "tbnz", "nop", "isb", "dmb", "dsb",
+          "wfe", "wfi", "sev", "sevl", "msr", "prfm", "hint", "yield", "eret", "svc", "hvc", "smc"}
+
+
+def written(mn, opstr):
+    """Registers an instruction writes: first operand of data processing and loads (both of a pair), status of a store-exclusive, a writeback base."""
+    rr = regs(opstr.split("[")[0]) if "[" in opstr else regs(opstr)
+    w = []
+    if mn in NODEST or mn.startswith("b."):
+        return w
+    if mn.startswith("st"):
+        if mn in ("stxr", "stlxr", "stxp", "stlxp", "stxrb", "stxrh", "stlxrb", "stlxrh") and rr:
+            w.append(rr[0])
+    elif mn.startswith("ld"):
+        if rr:
+            w.append(rr[0])
+        if mn in ("ldp", "ldnp", "ldpsw", "ldxp", "ldaxp") and len(rr) > 1:
+            w.append(rr[1])
+    elif rr:
+        w.append(rr[0])
+    m = re.search(r"\[(\w+)[^\]]*\]\s*(!|,\s*#)", opstr)
+    if m and (mn.startswith("ld") or mn.startswith("st")):
+        w.append("x" + m.group(1)[1:] if m.group(1)[0] in "xw" else m.group(1))
+    return w
+
+
+W = disasm(OBJ["w"]) if OBJ["w"] else []
+WL = labels_of(OBJ["w"]) if OBJ["w"] else {}
+CO = disasm(OBJ["c"]) if OBJ["c"] else []
+
+
+def need(rname, key):
+    """True if the object `key` exists; otherwise prints a FAIL (it does not compile) or a SKIP (no toolchain) and returns False."""
+    if OBJ.get(key):
+        return True
+    if key in OBJ_FAIL:
+        return False
+    skip(rname + " (object)", OBJ_WHY or "no object")
+    return False
+
+
+def objfail(key):
+    return ["%s does not compile/assemble with the project's flags: %s" % ({"c": "smp_bar.c", "w": "smp_bar_worker.S", "e": "smp_entry.S",
+            "geo": "smp_bar.c (-fdata-sections)"}[key], OBJ_FAIL[key])] if key in OBJ_FAIL else []
+
+
+SB_C_RAW = read(os.path.join(SRC, "smp_bar.c"))
+SB_C = strip_comments(SB_C_RAW)
+SB_CF = functions(SB_C)
+SB_H = strip_comments(read(os.path.join(SRC, "smp_bar.h")))
+SB_S = strip_comments(read(os.path.join(SRC, "smp_bar_worker.S")))
+GUEST = strip_comments(read(os.path.join(SRC, "guest.c")))
+MAIN = strip_comments(read(os.path.join(SRC, "main.c")))
+PMU_C = strip_comments(read(os.path.join(SRC, "am_pmu_rpi4.c")))
+PMU_H = strip_comments(read(os.path.join(SRC, "am_pmu_rpi4.h")))
+CM = read(os.path.join(SRC, "CMakeLists.txt"))
+CMC = re.sub(r"(?m)#.*$", "", CM)
+inc = lambda t: [m.group(1) for m in re.finditer(r'#\s*include\s*[<"]([^>"]+)[>"]', t)]
+
+# ---------------------------------------------------------------- B1
+bad = []
+want_c = ["am_pmu_rpi4.h", "smp_bar.h", "smp_layout.h", "smp_rpi4.h", "stddef.h", "stdint.h", "uart0.h"]
+if sorted(inc(SB_C)) != want_c:
+    bad.append("smp_bar.c includes %s" % inc(SB_C))
+k = SB_H.find("#ifndef __ASSEMBLER__")
+if k < 0:
+    bad.append("smp_bar.h has no '#ifndef __ASSEMBLER__' part")
+else:
+    if inc(SB_H[:k]) != ["smp_layout.h"]:
+        bad.append("smp_bar.h includes %s before its C part" % inc(SB_H[:k]))
+    if sorted(inc(SB_H[k:])) != ["stddef.h", "stdint.h"]:
+        bad.append("smp_bar.h's C part includes %s" % inc(SB_H[k:]))
+if sorted(inc(SB_S)) != ["smp_bar.h", "smp_layout.h"]:
+    bad.append("smp_bar_worker.S includes %s" % inc(SB_S))
+for f, t in (("smp_bar.c", SB_C), ("smp_bar.h", SB_H), ("smp_bar_worker.S", SB_S)):
+    if "aminds/" in t:
+        bad.append("'aminds/' occurs in %s" % f)
+rule("B1", not bad, "smp_bar.c includes exactly <stdint.h> <stddef.h> \"uart0.h\" \"smp_layout.h\" \"smp_rpi4.h\" \"am_pmu_rpi4.h\" \"smp_bar.h\"; "
+     "smp_bar.h smp_layout.h, then <stdint.h> <stddef.h> under #ifndef __ASSEMBLER__; the worker smp_layout.h and smp_bar.h; no aminds/ header" if not bad else "; ".join(bad))
+
+# ---------------------------------------------------------------- B2
+bad = objfail("w")
+FORB_W = re.compile(r"^(bl|blr|ret|br|svc|hvc|smc|eret|sev|sevl|dc|ic|tlbi|msr|stxr\w*|stlxr\w*|stxp|stlxp|ldxr\w*|ldxp|ldaxp|ldadd\w*|ldclr\w*|"
+                    r"ldeor\w*|ldset\w*|ldsmax\w*|ldsmin\w*|ldumax\w*|ldumin\w*|stadd\w*|stclr\w*|steor\w*|stset\w*|cas\w*|swp\w*)$")
+if need("B2", "w"):
+    for i in W:
+        if FORB_W.match(i[1]):
+            bad.append("'%s' at 0x%x" % (txt(i), i[0]))
+        if i[1] == "mrs" and not i[2].endswith(", cntpct_el0"):
+            bad.append("'%s' (mrs only of cntpct_el0)" % txt(i))
+rule("B2", not bad, "smp_bar_worker.S.obj: %d instructions; no call, return, svc/hvc/smc, sev/sevl, cache or TLB maintenance, exclusive store or "
+     "atomic; mrs only of cntpct_el0; no msr" % len(W) if not bad else "; ".join(bad[:5]))
+
+# ---------------------------------------------------------------- B3
+bad = objfail("w")
+if need("B3", "w") and W:
+    for i in W:
+        mo = memop_txt(i[1], i[2])
+        if mo and mo[0] == "st" and mo[1] not in ("x10", "x26"):
+            bad.append("'%s' stores through %s" % (txt(i), mo[1]))
+        if i[1].startswith("stlr") and (not mo or mo[1] != "x10"):
+            bad.append("'%s' is a Store-Release not through x10" % txt(i))
+    w10 = [i for i in W if "x10" in written(i[1], i[2])]
+    w26 = [i for i in W if "x26" in written(i[1], i[2])]
+    pro = W[3:6]
+    want = [("adrp", "x10", "g_bar_ack"), ("add", "x10, x10, #0x0", "g_bar_ack"), ("add", "x10, x10, x22, lsl #%d" % BV["BAR_CELL_SHIFT"], None)]
+    okpro = len(pro) == 3 and all(p[3] == "smp_bar_worker" for p in pro) and pro[0][1] == "adrp" and pro[0][2].startswith("x10,") and \
+        ("R_AARCH64_ADR_PREL_PG_HI21", "g_bar_ack") in pro[0][4] and pro[1][1] == "add" and pro[1][2] == "x10, x10, #0x0" and \
+        ("R_AARCH64_ADD_ABS_LO12_NC", "g_bar_ack") in pro[1][4] and pro[2][1] == "add" and pro[2][2] == want[2][1]
+    if [i[0] for i in w10] != [p[0] for p in pro] or not okpro:
+        bad.append("x10 is written by %s (want exactly the prologue's adrp/add :lo12:g_bar_ack/add x22, lsl #%d)" %
+                   ([txt(i) for i in w10], BV["BAR_CELL_SHIFT"]))
+    if w26:
+        bad.append("x26 is written by %s (want none)" % [txt(i) for i in w26])
+    nst = sum(1 for i in W if (memop_txt(i[1], i[2]) or ("",))[0] == "st")
+rule("B3", not bad, "every store has base x10 (its acknowledgement cell) or x26 (its late record line), every stlr x10; x10 written only by the "
+     "prologue's three instructions, x26 never%s" % ("" if not W else " (%d stores)" % nst) if not bad else "; ".join(bad[:5]))
+
+# ---------------------------------------------------------------- B4
+bad = objfail("w")
+if need("B4", "w") and W:
+    T = [txt(i) for i in W]
+    addr = [i[0] for i in W]
+    wakes = LAY.get("SMP_L_WAKES", -1)
+    lx = [n for n, t in enumerate(T) if W[n][1] == "ldaxr"]
+    if len(lx) != 1:
+        bad.append("%d ldaxr (want 1)" % len(lx))
+    else:
+        n = lx[0]
+        if not (n + 3 < len(T) and W[n + 1][1] == "cmp" and W[n + 2][1] == "b.ne" and T[n + 3] == "wfe"):
+            bad.append("the ldaxr is not followed by cmp, b.ne, wfe")
+    wf = [n for n, t in enumerate(T) if t == "wfe"]
+    if len(wf) != 2:
+        bad.append("%d wfe (want 2)" % len(wf))
+    for n in wf:
+        seq = T[n + 1:n + 4]
+        if seq != ["ldr x0, [x26, #%d]" % wakes, "add x0, x0, #0x1", "str x0, [x26, #%d]" % wakes] or n + 4 >= len(W) or W[n + 4][1] != "b" \
+                or n < 3 or not W[n + 4][2].startswith("%x " % W[n - 3][0]):
+            bad.append("the wfe at 0x%x is not followed by the wake count and a branch back to its load" % W[n][0])
+    if sum(1 for i in W if i[1] == "ldar") != 2:
+        bad.append("%d ldar (want 2)" % sum(1 for i in W if i[1] == "ldar"))
+    if sum(1 for t in T if t == "dmb ish") != 2:
+        bad.append("%d 'dmb ish' (want 2)" % sum(1 for t in T if t == "dmb ish"))
+    got = WL.get("bw_got")
+    if got is None:
+        bad.append("no bw_got label")
+    else:
+        gi = addr.index(got) if got in addr else -1
+        if gi <= 0 or W[gi - 1][1] != "b":
+            bad.append("bw_got can be entered by falling through")
+        tob = [n for n, i in enumerate(W) if (i[1] == "b" or i[1].startswith("b.")) and i[2].startswith("%x <bw_got>" % got)]
+        if len(tob) != 4:
+            bad.append("%d branches to bw_got (want 4, one per discipline)" % len(tob))
+        ACQ = ("ldaxr x1, [x9]", "ldar x1, [x9]")
+        for n in tob:
+            if W[n][1] == "b.ne":
+                if not (n >= 2 and T[n - 1] == "cmp x1, x27" and T[n - 2] in ACQ):
+                    bad.append("the branch to bw_got at 0x%x does not follow 'cmp x1, x27' after an acquiring load" % W[n][0])
+            elif W[n][1] == "b":
+                j, dm = n - 1, False
+                if T[j] == "dmb ish":
+                    dm, j = True, j - 1
+                ok = j >= 2 and W[j][1] == "b.eq" and T[j - 1] == "cmp x1, x27" and W[j][2].startswith("%x " % W[j - 2][0]) and \
+                    (T[j - 2] in ACQ or (T[j - 2] == "ldr x1, [x9]" and dm))
+                if not ok:
+                    bad.append("the branch to bw_got at 0x%x is not reached from an acquiring load (or ldr then dmb ish)" % W[n][0])
+            else:
+                bad.append("'%s' branches to bw_got" % T[n])
+rule("B4", not bad, "one ldaxr (cmp, b.ne, wfe); two wfe each followed by the wake count and a branch back; two ldar; two dmb ish; the four "
+     "branches to bw_got follow 'cmp x1, x27' after ldaxr/ldar, or ldr with dmb ish on the taken path" if not bad else "; ".join(bad[:5]))
+
+# ---------------------------------------------------------------- B5
+bad = objfail("w")
+if need("B5", "w") and W:
+    T = [txt(i) for i in W]
+    a_ack, a_dmb, a_loop = WL.get("bw_ack"), WL.get("bw_ack_dmb"), WL.get("bw_loop")
+    if None in (a_ack, a_dmb, a_loop):
+        bad.append("labels bw_ack/bw_ack_dmb/bw_loop missing")
+    else:
+        R = [(n, i) for n, i in enumerate(W) if i[0] >= a_ack]
+        sts = [(n, i) for n, i in R if (memop_txt(i[1], i[2]) or ("",))[0] == "st"]
+        fin = [(n, i) for n, i in sts if i[2] == "x0, [x10]"]
+        rel = [(n, i) for n, i in fin if i[1] == "stlr"]
+        pln = [(n, i) for n, i in fin if i[1] == "str"]
+        isloop = lambda n: n + 1 < len(W) and W[n + 1][1] == "b" and W[n + 1][2].startswith("%x <bw_loop>" % a_loop)
+        if len(fin) != 2 or len(rel) != 1 or len(pln) != 1:
+            bad.append("the packed word's stores are %s (want one 'stlr x0, [x10]' and one 'str x0, [x10]')" % [T[n] for n, _ in fin])
+        else:
+            ns, nd = rel[0][0], pln[0][0]
+            if not isloop(ns):
+                bad.append("'stlr x0, [x10]' is not followed by 'b bw_loop'")
+            if not (isloop(nd) and T[nd - 1] == "dmb ish" and W[nd - 1][0] == a_dmb):
+                bad.append("'str x0, [x10]' is not 'bw_ack_dmb: dmb ish; str; b bw_loop'")
+            br = [n for n, i in R if i[1] == "b.eq" and i[2].startswith("%x <bw_ack_dmb>" % a_dmb)]
+            if len(br) != 1 or br[0] > ns:
+                bad.append("no single 'b.eq bw_ack_dmb' before the stlr")
+            for n, i in sts:
+                if (n, i) in fin:
+                    continue
+                if not br or n > br[0]:
+                    bad.append("'%s' at 0x%x is not before the discipline branch (it does not precede the packed word on both paths)" % (T[n], i[0]))
+rule("B5", not bad, "in bw_ack the packed word is 'stlr x0, [x10]' or 'dmb ish; str x0, [x10]', each followed by 'b bw_loop'; every other store "
+     "precedes the branch between them" if not bad else "; ".join(bad[:5]))
+
+# ---------------------------------------------------------------- B6
+bad = []
+pb = SB_CF.get("bar_publish")
+if pb is None:
+    bad.append("no bar_publish")
+else:
+    P = norm(pb)
+    if "const uintptr_t pb = c + BAR_C_PAY + ((uintptr_t)(seq & 1u) << BAR_C_PAY_SH);" not in P:
+        bad.append("pb is not c + BAR_C_PAY + ((uintptr_t)(seq & 1u) << BAR_C_PAY_SH)")
+    k_if = P.find("if (mode == BAR_MODE_DMB)")
+    pos = [P.find(s) for s in ("bar_str(pb + BAR_P_CMD, cmd);", "bar_str(pb + BAR_P_A0, a0);", "bar_str(pb + BAR_P_TPUB, bar_cnt());")]
+    if min(pos) < 0 or k_if < 0 or max(pos) > k_if:
+        bad.append("the three payload stores (pb + BAR_P_CMD/A0/TPUB) do not all precede the discipline's sequence store")
+    if k_if >= 0:
+        b1, s1, e1 = block_after(P, k_if)
+        rest = P[e1 + 1:].strip() if b1 is not None else ""
+        m2 = re.match(r"else if \(mode == BAR_MODE_SEV\)", rest)
+        b2, s2, e2 = block_after(rest, 0) if m2 else (None, 0, 0)
+        rest2 = rest[e2 + 1:].strip() if b2 is not None else ""
+        b3, s3, e3 = block_after(rest2, 0) if rest2.startswith("else") else (None, 0, 0)
+        if b1 is None or norm(b1) != "bar_dmb_ish(); bar_str(c + BAR_C_SEQ, seq);":
+            bad.append("the DMB branch is %r, not 'bar_dmb_ish(); bar_str(c + BAR_C_SEQ, seq);'" % (b1 and norm(b1)))
+        if b2 is None or norm(b2) != "bar_sev_publish(c, seq);":
+            bad.append("the SEV branch is %r, not 'bar_sev_publish(c, seq);'" % (b2 and norm(b2)))
+        if b3 is None or norm(b3) != "bar_stlr(c + BAR_C_SEQ, seq);" or rest2[e3 + 1:].strip():
+            bad.append("the default branch is %r, not 'bar_stlr(c + BAR_C_SEQ, seq);'" % (b3 and norm(b3)))
+    stores = re.findall(r"\b(bar_str|bar_stlr|bar_sev_publish)\s*\(", P)
+    if Counter(stores) != Counter({"bar_str": 4, "bar_stlr": 1, "bar_sev_publish": 1}):
+        bad.append("bar_publish's store calls are %s" % dict(Counter(stores)))
+if not re.search(r"static\s+__attribute__\s*\(\(\s*noinline\s*,\s*noclone\s*\)\)\s+void\s+bar_sev_publish\s*\(", SB_C):
+    bad.append("bar_sev_publish is not declared static __attribute__((noinline, noclone)) void")
+sp = SB_CF.get("bar_sev_publish")
+if sp is None or norm(sp) != "bar_stlr(ctl + BAR_C_SEQ, seq); bar_dsb_ish(); bar_sev_insn();":
+    bad.append("bar_sev_publish's body is %r" % (sp and norm(sp)))
+if len(re.findall(r"\bbar_sev_insn\s*\(\s*\)\s*;", SB_C)) != 1:
+    bad.append("bar_sev_insn() is called %d times (want once, in bar_sev_publish)" % len(re.findall(r"\bbar_sev_insn\s*\(\s*\)\s*;", SB_C)))
+objmsg = ""
+bad += objfail("c")
+if need("B6", "c"):
+    sev = [i for i in CO if i[1] == "sev"]
+    syms = sorted(set(i[3] for i in CO if i[3] and i[3].startswith("bar_sev_publish")))
+    if len(sev) != 1 or sev[0][3] != "bar_sev_publish":
+        bad.append("object: sev in %s (want exactly one, in bar_sev_publish)" % [i[3] for i in sev])
+    else:
+        fn = [i for i in CO if i[3] == "bar_sev_publish"]
+        k_ = fn.index(sev[0])
+        kd = [n for n in range(k_) if txt(fn[n]) == "dsb ish"]
+        ks = [n for n in range(kd[-1]) if fn[n][1] == "stlr"] if kd else []
+        if not kd or not ks:
+            bad.append("object: in bar_sev_publish the sev is not preceded by stlr then dsb ish")
+    if syms != ["bar_sev_publish"]:
+        bad.append("object: bar_sev_publish symbols %s (want exactly one, no clone)" % syms)
+    objmsg = "; object: one sev, in bar_sev_publish, after stlr and dsb ish; one bar_sev_publish symbol"
+rule("B6", not bad, "bar_publish stores CMD, A0, TPUB into buffer seq mod 2 before the sequence (STLR; DMB ISH + STR; bar_sev_publish); "
+     "bar_sev_publish is noinline, noclone: STLR, DSB ISH, SEV" + objmsg if not bad else "; ".join(bad[:5]))
+
+# ---------------------------------------------------------------- B7
+bad = objfail("c")
+FORB_C = re.compile(r"^(ldxr\w*|ldaxr\w*|ldxp|ldaxp|stxr\w*|stlxr\w*|stxp|stlxp|ldadd\w*|ldclr\w*|ldeor\w*|ldset\w*|cas\w*|swp\w*)$")
+if need("B7", "c"):
+    for i in CO:
+        if FORB_C.match(i[1]):
+            bad.append("object: '%s' in %s" % (txt(i), i[3]))
+    und = sorted(l.split()[-1] for l in run([NM, "-u", OBJ["c"]]).stdout.splitlines() if l.strip())
+    if und != ["am_pmu_rpi4_cycles_sync", "smp_rpi4_usable_mask", "uart0_puts", "uart0_tx_flush"]:
+        bad.append("object: undefined symbols %s" % und)
+rule("B7", not bad, "smp_bar.c.obj: no exclusive or atomic instruction; undefined symbols exactly am_pmu_rpi4_cycles_sync, smp_rpi4_usable_mask, "
+     "uart0_puts, uart0_tx_flush (no __aarch64_* outline atomic)" if not bad else "; ".join(bad[:5]))
+
+# ---------------------------------------------------------------- B8
+bad = []
+G8 = read(os.path.join(ROOT, "tests/check_pmu_confinement.sh"))
+pat = re.findall(r"(?m)^PAT='([^']*)'", G8)
+if len(pat) != 1:
+    bad.append("the guard's PAT line not found once")
+else:
+    rx = re.compile(pat[0], re.I)
+    for f in NEWF:
+        t = re.sub(r"/\*.*?\*/", "", re.sub(r"//.*", "", read(os.path.join(SRC, f))), flags=re.S)   # the guard's own stripping
+        if rx.search(t):
+            bad.append("%s names a PMU register (%s)" % (f, rx.search(t).group(0)))
+m = re.search(r"uint64_t\s+am_pmu_rpi4_cycles_sync\s*\(\s*void\s*\)\s*\{", PMU_C)
+if not m or len(re.findall(r"\bam_pmu_rpi4_cycles_sync\s*\(", PMU_C)) != 1:
+    bad.append("am_pmu_rpi4_cycles_sync is not defined once in am_pmu_rpi4.c")
+else:
+    cs = cond_stack(PMU_C, m.start())
+    if cs != [BARIF]:
+        bad.append("am_pmu_rpi4_cycles_sync is defined under %s, not alone under #ifdef AMINDS_SMP_BARRIER" % cs)
+    body, _, _ = block_after(PMU_C, m.end() - 1)
+    am = re.findall(r'__asm__\s+volatile\s*\(\s*"([^"]*)"', body or "")
+    seq = [x.strip() for x in am[0].replace("\\t", "").split("\\n")] if len(am) == 1 else []
+    if seq != ["isb", "mrs %0, pmccntr_el0", "isb"]:
+        bad.append("its asm is %s, not isb; mrs %%0, pmccntr_el0; isb in one statement" % seq)
+mh = re.search(r"uint64_t\s+am_pmu_rpi4_cycles_sync\s*\(\s*void\s*\)\s*;", PMU_H)
+if not mh or cond_stack(PMU_H, mh.start())[-1:] != [BARIF]:
+    bad.append("am_pmu_rpi4_cycles_sync is not declared in am_pmu_rpi4.h under #ifdef AMINDS_SMP_BARRIER")
+runmsg = ""
+if "B8run" in SKIPRUN:
+    skip("B8 (run)", "BAR_SKIP_RUN=B8run (the mutation runner)")
+else:
+    r = run(["bash", os.path.join(ROOT, "tests/check_pmu_confinement.sh")])
+    if r.returncode != 0:
+        bad.append("tests/check_pmu_confinement.sh fails: " + " | ".join(l.strip() for l in r.stdout.splitlines() if "[FAIL]" in l))
+    else:
+        runmsg = "; the guard passes, its allow-list unchanged"
+rule("B8", not bad, "the three new files name no register of the guard's PAT; am_pmu_rpi4_cycles_sync is defined and declared only under "
+     "#ifdef AMINDS_SMP_BARRIER, its asm isb; mrs pmccntr_el0; isb" + runmsg if not bad else "; ".join(bad[:5]))
+
+# ---------------------------------------------------------------- B9
+bad = []
+GF = functions(GUEST)
+ks = GF.get("guest_run_kickstart")
+calls = [m.start() for m in re.finditer(r"\bsmp_bar_boundary\s*\(", GUEST)]
+if len(calls) != 1:
+    bad.append("smp_bar_boundary( occurs %d times in guest.c (want 1)" % len(calls))
+elif ks is None:
+    bad.append("no guest_run_kickstart")
+else:
+    kb = GUEST.find(ks)
+    c0 = calls[0]
+    if not (kb <= c0 < kb + len(ks)):
+        bad.append("the hook is not inside guest_run_kickstart")
+    if not re.match(r"smp_bar_boundary\(\s*watch\.serial\s*,\s*\(b & AM_LINE_WATCH_FIELD\)\s*!=\s*0u\s*\)\s*;", GUEST[c0:]):
+        bad.append("the hook's arguments are not exactly 'watch.serial, (b & AM_LINE_WATCH_FIELD) != 0u': %r" % GUEST[c0:c0 + 80])
+    if cond_stack(GUEST, c0)[-1:] != [BARIF]:
+        bad.append("the hook is not directly under #ifdef AMINDS_SMP_BARRIER (%s)" % cond_stack(GUEST, c0))
+    lw = [m.start() for m in re.finditer(r"if\s*\(\s*b\s*&\s*AM_LINE_WATCH_LINE\s*\)", ks)]
+    blk = block_after(ks, lw[0]) if len(lw) == 1 else (None, -1, -1)
+    if blk[0] is None:
+        bad.append("no single 'if (b & AM_LINE_WATCH_LINE)' block in guest_run_kickstart")
+    else:
+        bt, bs, be = blk
+        cc = c0 - kb
+        if not (bs <= cc < be):
+            bad.append("the hook is not inside the AM_LINE_WATCH_LINE block")
+        else:
+            pp = bt.find("am_pmu_rpi4_poll();")
+            bh = bt.find("#ifdef AMINDS_BOARD_HASH")
+            if pp < 0 or bh < 0 or not (pp < cc - bs < bh):
+                bad.append("the hook is not after am_pmu_rpi4_poll(); and before the AMINDS_BOARD_HASH block")
+pa = [m.start() for m in re.finditer(r"\bsmp_bar_part_a\s*\(\s*pmu_ok\s*\)\s*;", GUEST)]
+if len(re.findall(r"\bsmp_bar_part_a\s*\(", GUEST)) != 1 or len(pa) != 1:
+    bad.append("smp_bar_part_a(pmu_ok); is not called exactly once")
+elif ks is not None:
+    kb = GUEST.find(ks)
+    pb_ = GUEST.find("pmu_ok = am_pmu_rpi4_begin();", kb)
+    mi = GUEST.find("am_machine_init(m)", kb)
+    if not (kb <= pb_ < pa[0] < mi < kb + len(ks)):
+        bad.append("smp_bar_part_a(pmu_ok) is not after 'pmu_ok = am_pmu_rpi4_begin();' and before am_machine_init(m) in guest_run_kickstart")
+    if cond_stack(GUEST, pa[0])[-1:] != [BARIF]:
+        bad.append("smp_bar_part_a is not directly under #ifdef AMINDS_SMP_BARRIER")
+ii = [m.start() for m in re.finditer(r'#\s*include\s*"smp_bar\.h"', GUEST)]
+if len(ii) != 1 or cond_stack(GUEST, ii[0]) != [BARIF]:
+    bad.append("the include of smp_bar.h is not once, alone under #ifdef AMINDS_SMP_BARRIER")
+names = Counter(re.findall(r"\bsmp_bar_\w+", GUEST))
+if set(names) != {"smp_bar_part_a", "smp_bar_boundary"}:
+    bad.append("smp_bar_ names in guest.c: %s" % dict(names))
+rule("B9", not bad, "guest.c: smp_bar_boundary(watch.serial, (b & AM_LINE_WATCH_FIELD) != 0u) once, in guest_run_kickstart's AM_LINE_WATCH_LINE "
+     "block after am_pmu_rpi4_poll() and before the board-hash block; smp_bar_part_a(pmu_ok) once, after am_pmu_rpi4_begin() and before "
+     "am_machine_init(m); the include once; all under #ifdef AMINDS_SMP_BARRIER" if not bad else "; ".join(bad[:5]))
+
+# ---------------------------------------------------------------- B10
+bad = []
+GB = gated_blocks(MAIN)
+items = {"include": r'#\s*include\s*"smp_bar\.h"', "ring": r"\bsmp_bar_register_ring\s*\(", "status": r"\bsmp_bar_status_field\s*\("}
+where = {}
+for key, rx in items.items():
+    hits = [m.start() for m in re.finditer(rx, MAIN)]
+    if len(hits) != 1:
+        bad.append("%s occurs %d times in main.c (want 1)" % (key, len(hits))); continue
+    blk = [b for b in GB if b[0] < hits[0] < b[1]]
+    if len(blk) != 1:
+        bad.append("%s is not inside an #ifdef AMINDS_SMP_BARRIER block" % key); continue
+    # "not nested in any other #ifdef": its enclosing conditionals are exactly those of the R0535 block it sits beside (none for the
+    # include and the ring; main.c's own #ifdef AMINDS_KICKSTART, where ks_on_status lives, for the status field) - so never inside an
+    # #ifdef AMINDS_SMP block or another barrier block. (A literal "no enclosing #ifdef at all" fails spec 2.5's own main.c hunk.)
+    sib = {"include": r'#\s*include\s*"smp_rpi4\.h"', "ring": r"\bsmp_rpi4_release_all\s*\(\s*\)\s*;", "status": r"\bsmp_rpi4_status_field\s*\(\s*\)\s*;"}[key]
+    sm = re.search(sib, MAIN)
+    mine = cond_stack(MAIN, blk[0][0])
+    theirs = cond_stack(MAIN, sm.start())[:-1] if sm else None
+    if sm is None or mine != theirs or any("AMINDS_SMP" in c for c in mine):
+        bad.append("the %s block is nested in %s (want those of its R0535 sibling: %s)" % (key, mine, theirs))
+    where[key] = (hits[0], blk[0])
+if len(set(v[1] for v in where.values())) != len(where):
+    bad.append("two of the three items share a block")
+MF = functions(MAIN)
+km, ko = MF.get("kernel_main", ""), MF.get("ks_on_status", "")
+if not (0 <= km.find("smp_rpi4_release_all();") < km.find("smp_bar_register_ring(")):
+    bad.append("smp_bar_register_ring does not follow smp_rpi4_release_all(); in kernel_main")
+if not (0 <= ko.find("smp_rpi4_status_field();") < ko.find("smp_bar_status_field();")):
+    bad.append("smp_bar_status_field(); does not follow smp_rpi4_status_field(); in ks_on_status")
+RING = MAIN[where["ring"][1][0]:where["ring"][1][1]] if "ring" in where else ""
+for f in ("serial", "n", "n_words", "e", "words"):
+    if not re.search(r"offsetof\(am_den_record_t,\s*%s\)" % f, RING):
+        bad.append("the ring initializer does not name offsetof(am_den_record_t, %s)" % f)
+for f in ("pa", "pa_n", "pa_digest"):
+    if re.search(r"\b%s\b" % f, RING):
+        bad.append("the ring block names %s" % f)
+rule("B10", not bad, "main.c: the include, the ring registration (after smp_rpi4_release_all() in kernel_main) and smp_bar_status_field() (after "
+     "smp_rpi4_status_field() in ks_on_status) once each, each alone in its own #ifdef AMINDS_SMP_BARRIER block, nested only as its R0535 sibling is; the ring names serial, n, "
+     "n_words, e, words and no Paula word" if not bad else "; ".join(bad[:5]))
+
+# ---------------------------------------------------------------- B11
+
+
+def diff_lines(base_bytes, path):
+    """(removed, added) line lists of `git diff --no-index -U0` between the base content and the file now, with the added lines' numbers."""
+    bf = os.path.join(tmpd, "b11.base")
+    open(bf, "wb").write(base_bytes)
+    r = run(["git", "diff", "--no-index", "-U0", "--no-color", bf, path])
+    rem, add, ln = [], [], 0
+    for l in r.stdout.splitlines():
+        m = re.match(r"^@@ -\d+(?:,\d+)? \+(\d+)(?:,\d+)? @@", l)
+        if m:
+            ln = int(m.group(1)); continue
+        if l.startswith("+++") or l.startswith("---"):
+            continue
+        if l.startswith("-"):
+            rem.append(l[1:])
+        elif l.startswith("+"):
+            add.append((ln, l[1:])); ln += 1
+    return rem, add
+
+
+bad = []
+for p in EDITED:
+    bb = git_show(p)
+    if bb is None:
+        bad.append("%s: no base content at %s" % (p, BASE[:8])); continue
+    rem, add = diff_lines(bb, os.path.join(ROOT, p))
+    if rem:
+        bad.append("(a) %s: %d removed line(s), e.g. %r" % (p, len(rem), rem[0][:60]))
+    if p.endswith("CMakeLists.txt"):
+        L_ = read(os.path.join(ROOT, p)).split("\n")
+        rng, st = [], []
+        for n, l in enumerate(L_, 1):
+            s = re.sub(r"#.*$", "", l).strip()
+            if re.match(r"if\s*\(", s):
+                st.append((n, "AMINDS_SMP_BARRIER" in s))
+            elif re.match(r"endif\s*\(", s) and st:
+                a_, isb = st.pop()
+                if isb:
+                    rng.append((a_, n))
+        for n, l in add:
+            s = l.strip()
+            if not s or s.startswith("#") or s.startswith("option(AMINDS_SMP_BARRIER ") or s.startswith('message(STATUS "R0536 ') or \
+                    any(a_ <= n <= b_ for a_, b_ in rng):
+                continue
+            bad.append("(c) CMakeLists.txt line %d added outside the option's blocks: %r" % (n, s[:70]))
+    else:
+        now = read(os.path.join(ROOT, p))
+        if strip_gated(now) != bb.decode("utf-8", errors="replace"):
+            bad.append("(b) %s with its #ifdef AMINDS_SMP_BARRIER blocks deleted is not the base file" % p)
+allowed = set("src/hal/rpi4/" + f for f in NEWF) | set(EDITED) | {"tools/check_rpi4_driver_syntax.sh"}
+hits = []
+for top in ("src", "include", "reference", "tools", "CMakeLists.txt"):
+    pth = os.path.join(ROOT, top)
+    files = [pth] if os.path.isfile(pth) else [os.path.join(dp, f) for dp, dn, fn in os.walk(pth) for f in fn] if os.path.isdir(pth) else []
+    for f in files:
+        rel = os.path.relpath(f, ROOT)
+        if rel in allowed:
+            continue
+        try:
+            if b"AMINDS_SMP_BARRIER" in open(f, "rb").read():
+                hits.append(rel)
+        except OSError:
+            pass
+if hits:
+    bad.append("(d) AMINDS_SMP_BARRIER outside the closed list: %s" % sorted(hits)[:5])
+rule("B11", not bad, "the eight edited files have no removed line; the seven C/header/assembly files minus their #ifdef AMINDS_SMP_BARRIER blocks "
+     "are the base files byte for byte (base %s); every added CMake line is a comment, a blank, the option, its status message or inside an "
+     "if(... AMINDS_SMP_BARRIER ...) block; AMINDS_SMP_BARRIER occurs under src, include, reference, tools only in those files, the three new "
+     "ones and the syntax script" % BASE[:8] if not bad else "; ".join(bad[:5]))
+
+# ---------------------------------------------------------------- B12
+bad = []
+for f in ("boot.S", "mmu.c", "mmu.h", "link.ld", "uart0.c", "uart0.h", "config.txt", "smp_layout.h", "substrate_probe.c", "substrate_probe.h"):
+    p = "src/hal/rpi4/" + f
+    bb = git_show(p)
+    now = open(os.path.join(ROOT, p), "rb").read() if os.path.exists(os.path.join(ROOT, p)) else None
+    if bb != now:
+        bad.append("%s differs from the base" % p)
+for p in ("tests/check_smp_release.sh", "tests/check_pmu_confinement.sh", "tests/check_component_observation.sh"):
+    bb = git_show(p)
+    now = open(os.path.join(ROOT, p), "rb").read() if os.path.exists(os.path.join(ROOT, p)) else None
+    if bb != now:
+        bad.append("%s differs from the base" % p)
+lt = run(["git", "-C", GITR, "ls-tree", "-r", BASE, "--", "src/machine", "include/aminds", "reference"]).stdout.splitlines()
+baseblobs = {l.split("\t", 1)[1]: l.split()[2] for l in lt if "\t" in l}
+nowfiles = []
+for top in ("src/machine", "include/aminds", "reference"):
+    for dp, dn, fn in os.walk(os.path.join(ROOT, top)):
+        nowfiles += [os.path.relpath(os.path.join(dp, f), ROOT) for f in fn]
+if not nowfiles:
+    bad.append("src/machine, include/aminds and reference are absent from the tree checked")
+else:
+    hob = run(["git", "hash-object", "--no-filters"] + [os.path.join(ROOT, f) for f in nowfiles]).stdout.split()
+    nowblobs = dict(zip(nowfiles, hob))
+    if nowblobs != baseblobs:
+        dif = sorted(set(k for k in set(nowblobs) | set(baseblobs) if nowblobs.get(k) != baseblobs.get(k)))
+        bad.append("src/machine, include/aminds, reference differ from the base: %s" % dif[:4])
+rule("B12", not bad, "boot.S, mmu.c, mmu.h, link.ld, uart0.*, config.txt, smp_layout.h, substrate_probe.* and R0535's/R0460's/the observation "
+     "checks equal the base; src/machine, include/aminds, reference equal the base (%d files)" % len(baseblobs) if not bad else "; ".join(bad[:5]))
+
+# ---------------------------------------------------------------- B13
+bad = []
+if not re.search(r'option\(\s*AMINDS_SMP_BARRIER\s+"[^"]*"\s+OFF\s*\)', CMC):
+    bad.append("AMINDS_SMP_BARRIER is not an option defaulting OFF")
+fat = lambda cond, text: re.search(r"if\s*\(\s*%s\s*\)\s*message\s*\(\s*FATAL_ERROR\s+\"%s" % (cond, re.escape(text)), CMC, re.S)
+REF = [("without AMINDS_SMP", r"AMINDS_SMP_BARRIER\s+AND\s+NOT\s+AMINDS_SMP", "R0536: AMINDS_SMP_BARRIER=ON needs AMINDS_SMP=ON"),
+       ("with the fault test", r"AMINDS_SMP_BARRIER\s+AND\s+AMINDS_SMP_FAULT_TEST", "R0536: AMINDS_SMP_BARRIER=ON with AMINDS_SMP_FAULT_TEST=ON is refused"),
+       ("without the ROM", r"AMINDS_SMP_BARRIER\s+AND\s+NOT\s+AMINDS_KICKSTART_ROM", "R0536: AMINDS_SMP_BARRIER=ON needs AMINDS_KICKSTART_ROM")]
+for nm_, cond, text in REF:
+    if not fat(cond, text):
+        bad.append("no refusal %s" % nm_)
+kr = fat(REF[2][1], REF[2][2])
+hb = CMC.find('message(STATUS "R0522 board hash image:')
+if kr and (hb < 0 or kr.start() < hb):
+    bad.append("the Kickstart refusal is not after the ROM handling (the R0522 board-hash block)")
+sfp = re.findall(r"set_source_files_properties\s*\(([^)]*)\)", CMC)
+if not any(re.search(r"\bsmp_bar\.c\b", s) and "-fno-lto" in s for s in sfp):
+    bad.append("smp_bar.c does not carry -fno-lto")
+CL = CMC.split("\n")
+rng, st = [], []
+for n, l in enumerate(CL):
+    s = l.strip()
+    if re.match(r"if\s*\(", s):
+        st.append((n, "AMINDS_SMP_BARRIER" in s))
+    elif re.match(r"endif\s*\(", s) and st:
+        a_, isb = st.pop()
+        if isb:
+            rng.append((a_, n))
+for n, l in enumerate(CL):
+    if re.search(r"\bsmp_bar(?:_worker)?\.(?:c|S)\b", l) and not any(a_ < n < b_ for a_, b_ in rng):
+        bad.append("CMake line %d names a barrier source outside if(AMINDS_SMP_BARRIER): %r" % (n + 1, l.strip()[:60]))
+    if re.search(r"\badd_compile_definitions\s*\(\s*AMINDS_SMP_BARRIER", l) and not any(a_ < n < b_ for a_, b_ in rng):
+        bad.append("AMINDS_SMP_BARRIER=1 is defined outside if(AMINDS_SMP_BARRIER)")
+a_ = CMC.find('string(APPEND _img_cfg " smp-bar=on")')
+fz = CMC.find("add_compile_definitions(\n    AMINDS_IMAGE_NAME=")
+if a_ < 0 or fz < 0 or a_ > fz or not any(x < CMC[:a_].count("\n") < y for x, y in rng):
+    bad.append("' smp-bar=on' is not appended to _img_cfg inside if(AMINDS_SMP_BARRIER), above the freeze")
+fire = ""
+if "B13fire" in SKIPRUN:
+    skip("B13 (fire)", "BAR_SKIP_RUN=B13fire (the mutation runner; the unmutated run and M39/M42 run it)")
+elif not HAVE_CROSS:
+    skip("B13 (fire)", "no cross toolchain: the refusals are not configured")
+elif not os.path.exists(ROM):
+    skip("B13 (fire)", "the Kickstart ROM %s is not present (three of the four configures need it)" % ROM)
+else:
+    tc = os.path.join(ROOT, "tools/rpi4-baremetal.toolchain.cmake")
+    combos = [("without AMINDS_SMP", ["-DAMINDS_SMP_BARRIER=ON", "-DAMINDS_KICKSTART_ROM=" + ROM], REF[0][2]),
+              ("without the ROM", ["-DAMINDS_SMP=ON", "-DAMINDS_SMP_BARRIER=ON"], REF[2][2]),
+              ("with the fault test", ["-DAMINDS_SMP=ON", "-DAMINDS_SMP_FAULT_TEST=ON", "-DAMINDS_SMP_BARRIER=ON", "-DAMINDS_KICKSTART_ROM=" + ROM], REF[1][2]),
+              ("with the board hash (R0535's refusal)", ["-DAMINDS_SMP=ON", "-DAMINDS_SMP_BARRIER=ON", "-DAMINDS_BOARD_HASH=ON", "-DAMINDS_KICKSTART_ROM=" + ROM],
+               "R0535: AMINDS_SMP=ON with AMINDS_BOARD_HASH=ON")]
+    fired = []
+    for nm_, args, msg in combos:
+        d = tempfile.mkdtemp(prefix="r0536_b13.")   # outside every work tree: the ROM placement rule allows it; removed at once
+        try:
+            r = run(["cmake", "-B", d, "-S", SRC, "-DCMAKE_TOOLCHAIN_FILE=" + tc, "-DAMINDS_IMAGE_NAME=b13"] + args)
+        finally:
+            shutil.rmtree(d, ignore_errors=True)
+        out = re.sub(r"\s+", " ", r.stdout + r.stderr)
+        if r.returncode == 0 or msg not in out:
+            bad.append("configure %s: rc %d, refusal message %s" % (nm_, r.returncode, "present" if msg in out else "absent"))
+        else:
+            fired.append(nm_)
+    fire = "; scratch configures refused: %s" % ", ".join(fired)
+rule("B13", not bad, "AMINDS_SMP_BARRIER defaults OFF; the three refusals exist (the Kickstart one after the ROM handling); -fno-lto on smp_bar.c; "
+     "the sources and the definition only inside if(AMINDS_SMP_BARRIER); ' smp-bar=on' above the freeze" + fire if not bad else "; ".join(bad[:5]))
+
+# ---------------------------------------------------------------- B14
+bad = []
+WANT14 = {"g_bar_ctl": 384, "g_bar_dat": 384, "g_bar_ack": 384, "g_bar_ring": 128}
+msg14 = []
+if ELF:
+    got = {}
+    for l in run([NM, "-S", ELF]).stdout.splitlines():
+        p = l.split()
+        if len(p) == 4 and p[3] in WANT14:
+            got[p[3]] = (int(p[0], 16), int(p[1], 16), p[2])
+    for s, size in WANT14.items():
+        if s not in got or got[s][1] != size or got[s][0] % 128 or got[s][2] not in ("B", "b"):
+            bad.append("ELF: %s is %s, want %d bytes, 128-aligned, in .bss" % (s, got.get(s), size))
+    msg14.append("ELF: " + ", ".join("%s %d B at 0x%x" % (s, got[s][1], got[s][0]) for s in WANT14 if s in got))
+elif not OBJ.get("geo") and "geo" not in OBJ_FAIL:
+    skip("B14 (object)", OBJ_WHY or "no object")
+if OBJ.get("geo"):
+    sec = run([READELF, "-S", "-W", OBJ["geo"]]).stdout
+    secs = {}
+    for m in re.finditer(r"\[\s*(\d+)\]\s+(\S+)\s+(\S+)\s+\S+\s+\S+\s+(\S+)\s+\S+\s+\S*\s*\S+\s+\S+\s+(\d+)\s*$", sec, re.M):
+        secs[int(m.group(1))] = (m.group(2), m.group(3), int(m.group(5)))
+    got = {}
+    for l in run([READELF, "-s", "-W", OBJ["geo"]]).stdout.splitlines():
+        p = l.split()
+        if len(p) >= 8 and p[7] in WANT14 and p[6].isdigit():
+            got[p[7]] = (int(p[1], 16), int(p[2]), secs.get(int(p[6]), ("?", "?", 0)))
+    for s, size in WANT14.items():
+        g = got.get(s)
+        if not g or g[1] != size or g[0] % 128 or g[2][2] < 128 or g[2][1] != "NOBITS":
+            bad.append("object: %s is %s (want %d bytes in a NOBITS section aligned >= 128 at a multiple of 128)" % (s, g, size))
+    msg14.append("object (-fdata-sections): sizes 384/384/384/128, each section NOBITS and 128-aligned")
+bad += objfail("geo")
+if KSMP:
+    ke = os.path.join(KSMP, "aminds_rpi4_boot.elf")
+    if not os.path.exists(ke) or not HAVE_CROSS:
+        bad.append("BAR_KSMP_BUILD_DIR=%s has no ELF" % KSMP)
+    else:
+        present = [l.split()[-1] for l in run([NM, ke]).stdout.splitlines() if l.split() and l.split()[-1] in WANT14]
+        if present:
+            bad.append("the K-SMP ELF holds %s" % present)
+        msg14.append("none of the four in the K-SMP ELF %s" % KSMP)
+else:
+    skip("B14 (K-SMP ELF)", "BAR_KSMP_BUILD_DIR not set: 'none of the four in a K-SMP ELF' not checked")
+rule("B14", not bad, "g_bar_ctl, g_bar_dat, g_bar_ack 384 bytes, g_bar_ring 128, all 128-aligned in .bss; " + "; ".join(msg14) if not bad else "; ".join(bad[:5]))
+
+# ---------------------------------------------------------------- B15
+bad = []
+dv = layout_values(os.path.join(SRC, "smp_bar.c"), "BAR_")
+en = re.search(r"enum\s*\{\s*BAR_CLS_A\s*=\s*0\s*,\s*BAR_CLS_B\s*=\s*1\s*,\s*BAR_CLS_K1\s*=\s*2\s*,\s*BAR_CLS_K3\s*=\s*3\s*,", SB_C)
+mac = {m.group(1): m.group(2) for m in re.finditer(r"(?m)^\s*#\s*define\s+(A_|B_|K1|K3)\s+(BAR_CLS_\w+)\s*$", SB_C)}
+CLSV = {"BAR_CLS_A": 0, "BAR_CLS_B": 1, "BAR_CLS_K1": 2, "BAR_CLS_K3": 3}
+ms = re.search(r"static\s+const\s+uint8_t\s+k_sched\[BAR_PERIOD\]\s*=\s*\{([^}]*)\}", SB_C)
+mt = re.search(r'static\s+const\s+char\s+k_sched_txt\[BAR_PERIOD \+ 1\]\s*=\s*"([^"]*)"', SB_C)
+if not en or set(mac) != {"A_", "B_", "K1", "K3"}:
+    bad.append("the class enum or the A_/B_/K1/K3 macros are not as listed")
+if not ms or not mt:
+    bad.append("k_sched or k_sched_txt not found")
+else:
+    toks = [t.strip() for t in ms.group(1).split(",") if t.strip()]
+    sched = [CLSV.get(mac.get(t, ""), -1) for t in toks]
+    txt_ = [{"A": 0, "B": 1, "1": 2, "3": 3}.get(c, -1) for c in mt.group(1)]
+    P_ = dv.get("BAR_PERIOD")
+    if sched != txt_:
+        bad.append("k_sched and k_sched_txt disagree")
+    if P_ != 32 or len(sched) != 32:
+        bad.append("BAR_PERIOD %s, table length %d (want 32)" % (P_, len(sched)))
+    else:
+        for c in range(4):
+            pos = [i for i, x in enumerate(sched) if x == c]
+            if len(pos) != 8 or sorted(i % 8 for i in pos) != list(range(8)):
+                bad.append("class %d at %s (want 8 times, once at each index modulo 8)" % (c, pos))
+        pairs = Counter((sched[i - 1], sched[i]) for i in range(32))
+        if any(pairs.get((a, b), 0) != 2 for a in range(4) for b in range(4)):
+            bad.append("the ordered pairs are not each twice: %s" % dict(pairs))
+if dv.get("BAR_TAINT") is None or dv.get("BAR_TAINT") != dv.get("BAR_PERIOD"):
+    bad.append("BAR_TAINT %s != BAR_PERIOD %s" % (dv.get("BAR_TAINT"), dv.get("BAR_PERIOD")))
+sa = lambda t: set(norm(m.group(1)) for m in re.finditer(r"_Static_assert\s*\((.*?),\s*\"", t, re.S))
+WANT_H = {"(1 << BAR_CELL_SHIFT) == BAR_CELL_SIZE",
+          "BAR_A_WT_SH - BAR_A_XD_SH == 12 && BAR_A_NL_SH - BAR_A_WT_SH == 12 && BAR_A_MISS_SH - BAR_A_NL_SH == 7",
+          "BAR_A_FIELD12 == (1 << 12) - 1 && BAR_A_NL_MAX == (1 << 7) - 1",
+          "BAR_C_PAY >= 64 && BAR_C_PAY + (2 << BAR_C_PAY_SH) <= 128 && BAR_A_CHK >= 64 && BAR_A_CHK + 8 <= 128",
+          "BAR_P_CMD < BAR_P_TPUB && BAR_P_TPUB < BAR_P_A0 && BAR_P_A0 + 8 <= (1 << BAR_C_PAY_SH)",
+          "sizeof(smp_bar_cell_t) == BAR_CELL_SIZE", "sizeof(smp_bar_ring_t) == BAR_CELL_SIZE"}
+if not WANT_H <= sa(SB_H):
+    bad.append("smp_bar.h lacks _Static_assert(s): %s" % sorted(WANT_H - sa(SB_H))[:2])
+if not re.search(r"#\s*define\s+BAR_CHK_R\(f,\s*o\)\s+_Static_assert\(offsetof\(smp_bar_ring_t,\s*f\)\s*==\s*\(o\),\s*#f\)", SB_H):
+    bad.append("BAR_CHK_R is not the offsetof _Static_assert")
+RING_M = [("base0", "BAR_R_BASE0"), ("base1", "BAR_R_BASE1"), ("off_serial", "BAR_R_OFF_SER"), ("off_n", "BAR_R_OFF_N"), ("off_nwords", "BAR_R_OFF_NW"),
+          ("off_e", "BAR_R_OFF_E"), ("esize", "BAR_R_ESIZE"), ("off_words", "BAR_R_OFF_W"), ("wsize", "BAR_R_WSIZE"), ("cap_e", "BAR_R_CAP_E"),
+          ("cap_w", "BAR_R_CAP_W"), ("off_tail", "BAR_R_OFF_TAIL"), ("rec_size", "BAR_R_REC_SIZE")]
+for f, mm in RING_M:
+    if not re.search(r"BAR_CHK_R\(%s,\s*%s\)\s*;" % (f, mm), SB_H):
+        bad.append("no BAR_CHK_R(%s, %s)" % (f, mm))
+if "sizeof k_sched_txt == BAR_PERIOD + 1u && BAR_TB <= BAR_HB" not in sa(SB_C):
+    bad.append("smp_bar.c lacks its _Static_assert on the schedule text and the histogram sizes")
+for d_ in ("BAR_TMO_A_DIV", "BAR_TMO_B_DIV"):
+    nd = len(re.findall(r"(?m)^\s*#\s*define\s+%s\b" % d_, SB_C)) + len(re.findall(r"#\s*define\s+%s\b" % d_, SB_H + SB_S))
+    if nd != 1:
+        bad.append("%s is defined %d times (want once)" % (d_, nd))
+# no numeric offset into a cell in the worker: symbolic preprocessing (smp_layout.h and smp_bar.h blanked), gas macros expanded
+wsym = cpp_asm("smp_bar_worker.S", ["-DAMINDS_SMP=1", "-DAMINDS_SMP_BARRIER=1"], True, ("smp_layout.h", "smp_bar.h"))
+if wsym is None:
+    bad.append("smp_bar_worker.S does not preprocess with %s" % CC)
+else:
+    numeric = lambda s: re.search(r"(?<![A-Za-z_])\d", s.replace(":lo12:", "")) is not None
+    for e in insns(gas_expand(wsym)):
+        mo = memop_txt(mnem(e), ops(e))
+        if mo and mo[1] in ("x8", "x9", "x10", "x13", "x26") and mo[2] and numeric(mo[2]):
+            bad.append("'%s': a numeric offset into a cell" % e[1])
+        if mo and mo[1] == "x11" and not (mnem(e) == "ldp" and mo[2] in ("", "#16", "#32", "#48")):
+            bad.append("'%s': the data cell is read only as the listing's four ldp of eight words" % e[1])
+        if not mo and set(regs(ops(e))[1:]) & {"x9", "x10", "x11", "x13"} and "#" in ops(e) and numeric(ops(e).split("#", 1)[1]):
+            bad.append("'%s': a numeric offset from a cell base" % e[1])
+rb = MAIN[where["ring"][1][0]:where["ring"][1][1]] if "ring" in where else ""
+WANT_M = {"sizeof g_machine.den_rec / sizeof g_machine.den_rec[0] == 2u", "sizeof g_machine.den_rec[0].serial == 8u",
+          "sizeof g_machine.den_rec[0].n == 2u && sizeof g_machine.den_rec[0].n_words == 2u"}
+if not WANT_M <= sa(rb):
+    bad.append("main.c's ring block lacks %s" % sorted(WANT_M - sa(rb)))
+bad += objfail("w")
+if need("B15 (widths)", "w") and W:
+    T = Counter(txt(i) for i in W)
+    if T.get("ldrh w0, [x14, x0]", 0) != 2 or T.get("ldr x3, [x14, x16]", 0) != 2:
+        bad.append("the worker object has %d 'ldrh w0, [x14, x0]' and %d 'ldr x3, [x14, x16]' (want 2 and 2)" %
+                   (T.get("ldrh w0, [x14, x0]", 0), T.get("ldr x3, [x14, x16]", 0)))
+rule("B15", not bad, "k_sched = k_sched_txt = AAABABA1BBB11A1A3113B33B133A31B3, period 32, each class once per residue mod 8, each ordered pair "
+     "twice; BAR_TAINT == BAR_PERIOD; the _Static_asserts present (smp_bar.h, smp_bar.c, main.c's four facts); no numeric cell offset in the "
+     "worker; each timeout divisor once; two ldrh w0, [x14, x0] and two ldr x3, [x14, x16]" if not bad else "; ".join(bad[:5]))
+
+# ---------------------------------------------------------------- B16
+bad = []
+GR = read(os.path.join(HOSTD, "check_log_grammar.sh"))
+mtok = re.search(r"(?ms)^TOKENS = (\[.*?\n\])", GR)
+TOK = None
+if not mtok:
+    bad.append("check_log_grammar.sh has no TOKENS table")
+else:
+    try:
+        TOK = set(ast.literal_eval(mtok.group(1)))
+    except Exception as ex:
+        bad.append("the TOKENS table does not parse: %s" % ex)
+lits = []
+if TOK is not None:
+    for m in re.finditer(r"\b(uart0_puts|bar_put_kv|bar_put_cls|bar_put_tri|bar_a_variant)\s*\(", SB_C):
+        if re.match(r"\s*(?:const|unsigned|int|char|void)\b", SB_C[m.end():]):
+            continue                                      # a definition's parameter list
+        d_, j = 1, m.end()
+        while j < len(SB_C) and d_:
+            d_ += {"(": 1, ")": -1}.get(SB_C[j], 0)
+            if SB_C[j] == '"':
+                k_ = j + 1
+                while SB_C[k_] != '"':
+                    k_ += 2 if SB_C[k_] == "\\" else 1
+                lits.append(SB_C[j + 1:k_].encode().decode("unicode_escape"))
+                j = k_
+            j += 1
+    for L in lits:
+        if L not in TOK:
+            bad.append("the literal %r is not in the grammar's token table" % L)
+rule("B16", not bad, "every one of the %d string literals smp_bar.c passes to uart0_puts, bar_put_kv, bar_put_cls, bar_put_tri or bar_a_variant is "
+     "in check_log_grammar.sh's token table" % len(lits) if not bad else "; ".join(bad[:5]))
+
+# ---------------------------------------------------------------- B17
+bad = []
+PROT = ["pa", "pa_n", "pa_digest", "den_serial", "den_recs", "den_open", "bus", "fields_closed"]
+for f, t in (("smp_bar.c", SB_C), ("smp_bar.h", SB_H), ("smp_bar_worker.S", SB_S), ("main.c's ring block", rb)):
+    for w_ in PROT:
+        if re.search(r"\b%s\b" % w_, t):
+            bad.append("%s names %s" % (f, w_))
+rule("B17", not bad, "the three new files and main.c's ring block name none of %s" % " ".join(PROT) if not bad else "; ".join(bad[:5]))
+
+# ---------------------------------------------------------------- B18
+bad = []
+esym = cpp_asm("smp_entry.S", ["-DAMINDS_SMP=1", "-DAMINDS_SMP_BARRIER=1"], True)
+enum_ = cpp_asm("smp_entry.S", ["-DAMINDS_SMP=1", "-DAMINDS_SMP_BARRIER=1"], False)
+if esym is None or enum_ is None:
+    bad.append("smp_entry.S does not preprocess with -DAMINDS_SMP_BARRIER=1")
+else:
+    st = gas_expand(esym)
+    k = lab_idx(st, "smp_idle")
+    if k < 0:
+        bad.append("(a) no smp_idle")
+    else:
+        body = []
+        for e in st[k + 1:]:
+            if e[0] == "label":
+                break
+            if e[0] == "ins":
+                body.append(e[1])
+        if body != ["b smp_bar_worker"]:
+            bad.append("(a) smp_idle's body is %s, not exactly 'b smp_bar_worker'" % body)
+    labels = {e[1] for e in st if e[0] == "label"}
+    nums = {l for l in labels if l.isdigit()}
+    a, b = lab_idx(st, "smp_core0_fault"), lab_idx(st, "smp_core0_fault_end")
+    cl = [(i, e) for i, e in enumerate(st) if e[0] == "ins" and mnem(e) in ("bl", "blr", "br")]
+    if len(cl) != 1 or cl[0][1][1] != "bl smp_core0_fatal" or not (a < cl[0][0] < b):
+        bad.append("(b) calls %s (want one 'bl smp_core0_fatal' inside smp_core0_fault..._end)" % [e[1] for _, e in cl])
+    ext = []
+    for i, e in enumerate(st):
+        if e[0] != "ins":
+            continue
+        mn = mnem(e)
+        if mn == "b" or mn.startswith("b.") or mn in ("cbz", "cbnz", "tbz", "tbnz"):
+            t = ops(e).split(",")[-1].strip()
+            mm = re.fullmatch(r"(\d+)[fb]", t)
+            if not ((mm and mm.group(1) in nums) or t in labels):
+                ext.append((i, e[1]))
+    first = next((i for i in range(k + 1, len(st)) if st[i][0] == "ins"), -1) if k >= 0 else -1
+    if [x[1] for x in ext] != ["b smp_bar_worker"] or ext[0][0] != first:
+        bad.append("(b) branches outside the file: %s (want exactly 'b smp_bar_worker', the instruction of smp_idle)" % [x[1] for x in ext])
+    j = lab_idx(st, "smp_joined")
+    end = next((i for i, e in enumerate(st) if e[0] == "ins" and e[1] == "b smp_bar_worker"), -1)
+    if j < 0 or end < j:
+        bad.append("(c) smp_joined or the branch missing")
+    else:
+        for e in insns(st[j + 1:end + 1]):
+            mo = memop_txt(mnem(e), ops(e))
+            if mo and mo[1] not in ("x26", "sp"):
+                bad.append("(c) after the join '%s' (want base x26 or sp)" % e[1])
+    if any(mnem(e) in ("wfi", "sev", "sevl") for e in insns(st)):
+        bad.append("(d) a wfi, sev or sevl in the K-BAR variant")
+objmsg = ""
+bad += objfail("e")
+if need("B18", "e"):
+    E = disasm(OBJ["e"])
+    defined = set(l.split()[-1] for l in run([NM, OBJ["e"]]).stdout.splitlines() if len(l.split()) == 3 and l.split()[1] != "U")
+    rel = [(r_[0], r_[1]) for i in E for r_ in i[4] if r_[0] in ("R_AARCH64_CALL26", "R_AARCH64_JUMP26", "R_AARCH64_CONDBR19", "R_AARCH64_TSTBR14")
+           and not r_[1].startswith(".") and r_[1].split("+")[0] not in defined]
+    if sorted(rel) != [("R_AARCH64_CALL26", "smp_core0_fatal"), ("R_AARCH64_JUMP26", "smp_bar_worker")]:
+        bad.append("(e) object: external branch relocations %s" % rel)
+    if any(i[1] in ("blr", "br") for i in E):
+        bad.append("(e) object: blr/br present")
+    EL = labels_of(OBJ["e"])
+    si = EL.get("smp_idle")
+    after = sorted(v for k_, v in EL.items() if si is not None and v > si)
+    ins_si = [i for i in E if i[0] == si] if si is not None else []
+    if si is None or not after or after[0] - si != 4 or len(ins_si) < 1 or ins_si[0][1] != "b" or ("R_AARCH64_JUMP26", "smp_bar_worker") not in ins_si[0][4]:
+        bad.append("(e) object: smp_idle is not one 'b' relocated to smp_bar_worker")
+    objmsg = "; (e) object: external relocations exactly CALL26 smp_core0_fatal and JUMP26 smp_bar_worker, no blr/br, smp_idle one relocated b"
+rule("B18", not bad, "smp_entry.S with -DAMINDS_SMP_BARRIER=1: (a) smp_idle is exactly 'b smp_bar_worker'; (b) one call, bl smp_core0_fatal, and every "
+     "branch target a label of the file but that one; (c) after smp_joined every access x26 or sp; (d) no wfi/sev/sevl" + objmsg if not bad else "; ".join(bad[:5]))
+
+# ---------------------------------------------------------------- B19
+bad = objfail("w")
+x8n = 0
+if need("B19", "w") and W:
+    T = [txt(i) for i in W]
+    got = WL.get("bw_got")
+    gi = [n for n, i in enumerate(W) if i[0] == got]
+    pay, psh = BV["BAR_C_PAY"], BV["BAR_C_PAY_SH"]
+    want6 = ["mov x27, x1", "isb", "mrs x12, cntpct_el0", "and x2, x1, #0x1", "add x8, x9, #0x%x" % pay, "add x8, x8, x2, lsl #%d" % psh]
+    if not gi or T[gi[0]:gi[0] + 6] != want6:
+        bad.append("bw_got opens with %s, not %s" % (T[gi[0]:gi[0] + 6] if gi else None, want6))
+    else:
+        g0 = gi[0] + 6
+        fb = next(n for n in range(g0, len(W)) if W[n][1] == "b" or W[n][1].startswith("b.") or W[n][1] in ("cbz", "cbnz", "tbz", "tbnz"))
+        l8 = [T[n] for n in range(g0, fb) if (memop_txt(W[n][1], W[n][2]) or ("", ""))[:2] == ("ld", "x8")]
+        exp = ["[x8]" if BV["BAR_P_CMD"] == 0 else "[x8, #%d]" % BV["BAR_P_CMD"], "[x8, #%d]" % BV["BAR_P_TPUB"], "[x8, #%d]" % BV["BAR_P_A0"]]
+        if sorted(t.split(", ", 1)[1] for t in l8) != sorted(exp) or any(not t.startswith("ldr x") for t in l8):
+            bad.append("bw_got's loads through x8 before its first branch are %s (want ldr from %s)" % (l8, exp))
+    all8 = [T[n] for n, i in enumerate(W) if (memop_txt(i[1], i[2]) or ("", ""))[:2] == ("ld", "x8")]
+    if len(all8) != 3:
+        bad.append("%d loads through x8 in the object (want the three of bw_got)" % len(all8))
+    l9 = [(W[n][1], W[n][2]) for n, i in enumerate(W) if (memop_txt(i[1], i[2]) or ("", ""))[:2] == ("ld", "x9")]
+    if sorted(m_ for m_, _ in l9) != ["ldar", "ldar", "ldaxr", "ldr"] or any(not o.endswith(", [x9]") for _, o in l9):
+        bad.append("the loads through x9 are %s (want ldaxr, ldar, ldar, ldr, each [x9])" % ["%s %s" % x for x in l9])
+    n9 = [n for n, i in enumerate(W) if "x9" in regs(i[2])]
+    pro = W[0:3]
+    okpro = len(pro) == 3 and all(p[3] == "smp_bar_worker" for p in pro) and pro[0][1] == "adrp" and pro[0][2].startswith("x9,") and \
+        ("R_AARCH64_ADR_PREL_PG_HI21", "g_bar_ctl") in pro[0][4] and pro[1][1] == "add" and pro[1][2] == "x9, x9, #0x0" and \
+        ("R_AARCH64_ADD_ABS_LO12_NC", "g_bar_ctl") in pro[1][4] and pro[2][1] == "add" and pro[2][2] == "x9, x9, x22, lsl #%d" % BV["BAR_CELL_SHIFT"]
+    w9 = [n for n, i in enumerate(W) if "x9" in written(i[1], i[2])]
+    n9_want = [0, 1, 2] + [n for n, i in enumerate(W) if (memop_txt(i[1], i[2]) or ("", ""))[:2] == ("ld", "x9")] + \
+        [n for n, t in enumerate(T) if t == "add x8, x9, #0x%x" % pay]
+    if not okpro or w9 != [0, 1, 2] or len(n9) != 8 or sorted(n9) != sorted(n9_want):
+        bad.append("x9 is named by %d instructions %s (want 8: the prologue's three, its only writers, the four sequence loads and "
+                   "'add x8, x9, #0x%x')" % (len(n9), [T[n] for n in n9 if n not in n9_want][:3], pay))
+    # R-BAR-X8COPY (Gate 3): x8, the payload buffer's address, pinned like x9 - no copy of it can load the buffer after bw_got
+    n8 = [n for n, i in enumerate(W) if "x8" in regs(i[2])]
+    x8n = len(n8)
+    ALLOW8 = Counter({"add x8, x9, #0x%x" % pay: 1, "add x8, x8, x2, lsl #%d" % psh: 1,
+                      "ldr x24, [x8]" if BV["BAR_P_CMD"] == 0 else "ldr x24, [x8, #%d]" % BV["BAR_P_CMD"]: 1,
+                      "ldr x21, [x8, #%d]" % BV["BAR_P_TPUB"]: 1, "ldr x25, [x8, #%d]" % BV["BAR_P_A0"]: 1,
+                      "ldp x8, x15, [x4, #48]": 3, "eor x17, x17, x8": 3})
+    if Counter(T[n] for n in n8) != ALLOW8:
+        bad.append("x8 is named by %s (want exactly %s)" % (dict(Counter(T[n] for n in n8) - ALLOW8) or dict(ALLOW8 - Counter(T[n] for n in n8)),
+                                                            "the two adds, the three payload loads, three 'ldp x8, x15, [x4, #48]' and three 'eor x17, x17, x8'"))
+    for k_, n in enumerate(n8):
+        if T[n] == "eor x17, x17, x8" and (k_ == 0 or T[n8[k_ - 1]] != "ldp x8, x15, [x4, #48]"):
+            bad.append("'eor x17, x17, x8' at 0x%x reads x8 not reloaded by the stream's ldp" % W[n][0])
+rule("B19", not bad, "bw_got: mov x27, x1; isb; mrs cntpct; and #1; add x8, x9, #0x%x; add lsl #%d; then the three payload loads [x8], [x8, #8], "
+     "[x8, #16] before its first branch and no other load through x8; the only loads through x9 the four [x9] sequence loads; x9 named by exactly "
+     "8 instructions (prologue the only writers); x8 named by exactly %d (R-BAR-X8COPY: the adds, the payload loads, the stream's ldp/eor pairs)"
+     % (BV.get("BAR_C_PAY", 0), BV.get("BAR_C_PAY_SH", 0), x8n) if not bad else "; ".join(bad[:5]))
+
+shutil.rmtree(tmpd, ignore_errors=True)
+fails = sum(1 for r_ in results if not r_)
+print("%d rule(s) checked, %d failed" % (len(results), fails))
+sys.exit(1 if fails else 0)
+PYEOF

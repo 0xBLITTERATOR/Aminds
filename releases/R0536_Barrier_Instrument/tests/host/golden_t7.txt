@@ -1,0 +1,31 @@
+T7 plain cls=0 nf=31 sumf=9672620 suml=9672 nbv=0 xsv=0 lag=0 to=0 ms=0 rd=0
+T7 plain cls=1 nf=32 sumf=10084480 suml=9984 nbv=0 xsv=0 lag=0 to=0 ms=0 rd=0
+T7 plain cls=2 nf=32 sumf=10883200 suml=9984 nbv=9984 xsv=249600 lag=0 to=0 ms=588 rd=9984
+T7 plain cls=3 nf=32 sumf=11582080 suml=9984 nbv=9984 xsv=848640 lag=0 to=0 ms=1763 rd=29952
+T7 plain nls=479236 nlr=39936 dead=0x0 fields=128 pub=19968/9984/9984
+T7 print40 cls=0 nf=11 sumf=3432220 suml=3432 nbv=0 xsv=0 lag=0 to=0 ms=0 rd=0
+T7 print40 cls=1 nf=14 sumf=4411960 suml=4368 nbv=0 xsv=0 lag=0 to=0 ms=0 rd=0
+T7 print40 cls=2 nf=15 sumf=5101500 suml=4680 nbv=4680 xsv=117000 lag=0 to=0 ms=277 rd=4680
+T7 print40 cls=3 nf=16 sumf=5791040 suml=4992 nbv=4992 xsv=424320 lag=0 to=0 ms=880 rd=14976
+T7 print40 nls=355684 nlr=29640 dead=0x0 fields=128 pub=19968/9984/9984
+T7 print40 status= bar: A=12/1000/3744 B=10/1010/3120 1=9/1090/2808/2808/70200/25/25/25/0/0/166/2808 3=8/1160/2496/2496/212160/85/85/85/0/0/440/7488 xd=3/6/6 wt=44/48/48 rl=123552/10296 dead=0x0
+T7 backwards cls=0 nf=31 sumf=9672620 suml=9672 nbv=0 xsv=0 lag=0 to=0 ms=0 rd=0
+T7 backwards cls=1 nf=32 sumf=10084480 suml=9984 nbv=0 xsv=0 lag=0 to=0 ms=0 rd=0
+T7 backwards cls=2 nf=32 sumf=10883200 suml=9984 nbv=9984 xsv=249600 lag=0 to=0 ms=588 rd=9984
+T7 backwards cls=3 nf=31 sumf=11220140 suml=9672 nbv=9672 xsv=822120 lag=0 to=0 ms=1707 rd=29016
+T7 backwards nls=479236 nlr=39936 dead=0x0 fields=128 pub=19968/9984/9984
+T7 timeout5 cls=0 nf=31 sumf=9672620 suml=9672 nbv=0 xsv=0 lag=0 to=0 ms=0 rd=0
+T7 timeout5 cls=1 nf=32 sumf=10084480 suml=9984 nbv=0 xsv=0 lag=0 to=0 ms=0 rd=0
+T7 timeout5 cls=2 nf=32 sumf=10894720 suml=9984 nbv=9984 xsv=261120 lag=1 to=1 ms=587 rd=9982
+T7 timeout5 cls=3 nf=32 sumf=11282560 suml=9984 nbv=9984 xsv=549120 lag=0 to=0 ms=1177 rd=19968
+T7 timeout5 nls=359402 nlr=29950 dead=0x1 fields=128 pub=5/19963/9984
+T7 after3 cls=0 nf=31 sumf=9672620 suml=9672 nbv=0 xsv=0 lag=0 to=0 ms=0 rd=0
+T7 after3 cls=1 nf=32 sumf=10084480 suml=9984 nbv=0 xsv=0 lag=0 to=0 ms=0 rd=0
+T7 after3 cls=2 nf=32 sumf=11032960 suml=9984 nbv=9984 xsv=399360 lag=1 to=0 ms=588 rd=9983
+T7 after3 cls=3 nf=32 sumf=12031360 suml=9984 nbv=9984 xsv=1297920 lag=1 to=0 ms=1763 rd=29950
+T7 after3 nls=479195 nlr=39933 dead=0x0 fields=128 pub=19968/9984/9984
+T7 calsat cls=0 nf=31 sumf=9672620 suml=9672 nbv=0 xsv=0 lag=0 to=0 ms=0 rd=0
+T7 calsat cls=1 nf=32 sumf=10084480 suml=9984 nbv=0 xsv=0 lag=0 to=0 ms=0 rd=0
+T7 calsat cls=2 nf=32 sumf=10883200 suml=9984 nbv=9984 xsv=0 lag=0 to=0 ms=588 rd=9984
+T7 calsat cls=3 nf=32 sumf=11582080 suml=9984 nbv=9984 xsv=0 lag=0 to=0 ms=1763 rd=29952
+T7 calsat nls=479236 nlr=39936 dead=0x0 fields=128 pub=19968/9984/9984

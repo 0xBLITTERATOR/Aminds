@@ -237,11 +237,15 @@ smp_test_hvc:
 #endif
 
 smp_idle:
+#ifdef AMINDS_SMP_BARRIER
+    b       smp_bar_worker                   /* ADR-0075 D8: the idle loop continues in smp_bar_worker.S (assembly, no call) */
+#else
     wfe
     ldr     x0, [x26, #SMP_L_WAKES]
     add     x0, x0, #1
     str     x0, [x26, #SMP_L_WAKES]
     b       smp_idle
+#endif
 
 smp_park:
 smp_halt:

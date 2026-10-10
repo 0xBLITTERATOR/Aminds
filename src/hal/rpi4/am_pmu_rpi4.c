@@ -98,6 +98,18 @@ static void pmu_reset_counters(void)
     __asm__ volatile("isb" : : : "memory");
 }
 
+#ifdef AMINDS_SMP_BARRIER
+/* R0536 (ADR-0075 D9): one reading of the cycle counter for a per-sample bracket - ISB on each side, so that no earlier instruction is
+ * still in flight when it is read and no later one is issued before. Compiled only under AMINDS_SMP_BARRIER; every PMU access stays here. */
+uint64_t am_pmu_rpi4_cycles_sync(void)
+{
+    uint64_t v;
+
+    __asm__ volatile("isb\n\tmrs %0, pmccntr_el0\n\tisb" : "=r"(v) : : "memory");
+    return v;
+}
+
+#endif
 int am_pmu_rpi4_begin(void)
 {
     uint64_t v;

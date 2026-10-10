@@ -1,0 +1,6 @@
+T5 healthy: [BAR] A rt-mon k=1 w=1 n=65536 min=30 p50=30 p99=30 max=30 xd50=3 xd99=6 xdmax=6 chk=0 to=0 dead=0x0
+T5 wrong-chk-100: [BAR] A rt-mon k=1 w=1 n=65536 min=30 p50=30 p99=30 max=30 xd50=3 xd99=6 xdmax=6 chk=1 to=0 dead=0x0
+T5 never: [BAR] A rt-mon k=1 w=1 void reason=timeout dead=0x1
+T5 dead: [BAR] A rt-mon k=1 w=1 void reason=dead dead=0x1
+T5 spin-no-mode-in: [BAR] A rt-spin k=1 w=1 void reason=timeout dead=0x1
+T5 spin-no-mode-back: [BAR] A rt-spin k=1 w=1 n=65536 min=30 p50=30 p99=30 max=30 xd50=3 xd99=6 xdmax=6 chk=0 to=1 dead=0x1

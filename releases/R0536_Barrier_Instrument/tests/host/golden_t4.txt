@@ -1,0 +1,6 @@
+T4 MON seq=2: str ctl1+0x40 | str ctl1+0x50 | cnt | str ctl1+0x48 | stlr ctl1+0x00
+T4 MON seq=3: str ctl1+0x60 | str ctl1+0x70 | cnt | str ctl1+0x68 | stlr ctl1+0x00
+T4 DMB seq=2: str ctl1+0x40 | str ctl1+0x50 | cnt | str ctl1+0x48 | dmb | str ctl1+0x00
+T4 DMB seq=3: str ctl1+0x60 | str ctl1+0x70 | cnt | str ctl1+0x68 | dmb | str ctl1+0x00
+T4 SEV seq=2: str ctl1+0x40 | str ctl1+0x50 | cnt | str ctl1+0x48 | stlr ctl1+0x00 | dsb | sev
+T4 SEV seq=3: str ctl1+0x60 | str ctl1+0x70 | cnt | str ctl1+0x68 | stlr ctl1+0x00 | dsb | sev

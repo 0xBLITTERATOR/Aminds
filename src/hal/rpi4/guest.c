@@ -23,6 +23,9 @@
 #include "aminds/am_display_sink.h"
 #include "aminds/am_audio_sink.h"
 #include "uart0.h"
+#ifdef AMINDS_SMP_BARRIER
+#include "smp_bar.h"        /* R0536 (ADR-0075): the barrier instrument - Kickstart bench images with AMINDS_SMP_BARRIER only */
+#endif
 
 #include "aminds/am_machine.h"
 #include "aminds/am_memory.h"
@@ -843,6 +846,9 @@ int guest_run_kickstart(am_machine_t *m,
 
     /* R0532 A2.D2: the counters run from here to power-off, begun before everything the stage does so that the probe's spin is in no window. */
     pmu_ok = am_pmu_rpi4_begin();
+#ifdef AMINDS_SMP_BARRIER
+    smp_bar_part_a(pmu_ok);   /* R0536 (ADR-0075 D6): the boot micro-benchmark, before the machine exists; the governor is primed after it (on_start) */
+#endif
     if (am_machine_init(m) != AM_OK) {
         uart0_puts("[R0449 KS] [FAIL] am_machine_init\n");
         return 4;
@@ -985,6 +991,11 @@ int guest_run_kickstart(am_machine_t *m,
                  * the 45,210-CCK step seen on the board, against INST_RETIRED's 1.33 s wrap (0.95 s at the core's
                  * 3-issue ceiling). A no-op unless am_pmu_rpi4_begin() succeeded: one mrs, an msr only on a wrap. */
                 am_pmu_rpi4_poll();
+#ifdef AMINDS_SMP_BARRIER
+                /* R0536 (ADR-0075 D7): the shadow barrier, beside the poll - outside am_machine_step and src/machine, naming no machine
+                 * object: the watch's serial (this stage's own local) and whether this boundary closed a field. Core 0 only. */
+                smp_bar_boundary(watch.serial, (b & AM_LINE_WATCH_FIELD) != 0u);
+#endif
 #ifdef AMINDS_BOARD_HASH
                 /* R0522 (ADR-0070 D2, D4): the key at boundary entry, [BK] by both rules */
                 g_ks_key_field = watch.fields;

@@ -109,6 +109,9 @@ void smp_rpi4_release_all(void);     /* ADR-0074 D2: refuse, or publish, release
 void smp_rpi4_status_field(void);    /* D10: " smp=a/3 wk=x/y/z" and the latched WARNINGs; core 0 only.         */
 void smp_core0_fatal(uint64_t esr, uint64_t elr, uint64_t far_, uint64_t spsr, uint64_t vec)
         __attribute__((noreturn));   /* called from smp_core0_fault (assembly) only.                            */
+#ifdef AMINDS_SMP_BARRIER
+unsigned smp_rpi4_usable_mask(void); /* R0536 (ADR-0075 D6): bit n-1 = core n arrived, no fault, canary intact; core 0 only. */
+#endif
 
 extern void smp_secondary_entry(void);                   /* smp_entry.S; its address goes into the spin word */
 extern char smp_vectors_el1[], smp_vectors_el2[];        /* smp_entry.S, 2 KiB aligned                       */

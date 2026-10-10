@@ -240,6 +240,27 @@ if(AMINDS_SMP)
 endif()
 message(STATUS "R0535 secondary release: ${AMINDS_SMP}, fault test: ${AMINDS_SMP_FAULT_TEST}")
 
+# ------------------------------------------------------------------
+# R0536 (SMP Substrate; ADR-0075 D1) - THE BARRIER INSTRUMENT: the cross-core barrier
+# primitive and its in-image measurement (a boot micro-benchmark and a shadow barrier
+# at every line boundary of the Kickstart stage). OFF by default; with it OFF every
+# image is byte-identical to the base, K-SMP and K-SMP-FAULT included. Refused without
+# AMINDS_SMP (the workers are R0535's), without the Kickstart stage (the hook is in
+# it), with the fault test (a core that faults on purpose is not a barrier worker) and
+# - through AMINDS_SMP's own refusal - with the board hash.
+# ------------------------------------------------------------------
+option(AMINDS_SMP_BARRIER "R0536 (ADR-0075): the cross-core barrier and its in-image instrument (needs AMINDS_SMP and AMINDS_KICKSTART_ROM; OFF = byte-identical images)" OFF)
+if(AMINDS_SMP_BARRIER AND NOT AMINDS_SMP)
+    message(FATAL_ERROR "R0536: AMINDS_SMP_BARRIER=ON needs AMINDS_SMP=ON - the workers are R0535's (a stale option must not silently do nothing).")
+endif()
+if(AMINDS_SMP_BARRIER AND AMINDS_SMP_FAULT_TEST)
+    message(FATAL_ERROR "R0536: AMINDS_SMP_BARRIER=ON with AMINDS_SMP_FAULT_TEST=ON is refused - cores 2 and 3 fault on purpose there; a combination nobody sits is not offered.")
+endif()
+if(AMINDS_SMP_BARRIER)
+    add_compile_definitions(AMINDS_SMP_BARRIER=1)
+endif()
+message(STATUS "R0536 barrier instrument: ${AMINDS_SMP_BARRIER}")
+
 # R0510-B: the vblank-aligned deferred flip. WITHDRAWN AS DEFAULT after the
 # 2026-10-02 sitting (release document: every resync waited a whole period,
 # flips late by up to a field across long machine steps, ratio 98, audio lead
@@ -309,6 +330,9 @@ if(AMINDS_SMP)
     string(APPEND _img_cfg " smp=on")
     if(AMINDS_SMP_FAULT_TEST)
         string(APPEND _img_cfg " smp-fault-test=on")
+    endif()
+    if(AMINDS_SMP_BARRIER)
+        string(APPEND _img_cfg " smp-bar=on")      # R0536: the image says which one it is
     endif()
 endif()
 if(NOT AMINDS_IMAGE_NAME)
@@ -532,6 +556,10 @@ if(AMINDS_BOARD_HASH)
     add_compile_definitions(AMINDS_BOARD_HASH=1)
 endif()
 message(STATUS "R0522 board hash image: ${AMINDS_BOARD_HASH}")
+# R0536 (ADR-0075 D1): after the ROM handling above, where AMINDS_KICKSTART_ROM is settled
+if(AMINDS_SMP_BARRIER AND NOT AMINDS_KICKSTART_ROM)
+    message(FATAL_ERROR "R0536: AMINDS_SMP_BARRIER=ON needs AMINDS_KICKSTART_ROM - the shadow barrier's hook is in the Kickstart stage's loop (a stale option must not silently do nothing).")
+endif()
 
 # R0374: the machine model, linked into kernel8.img for the first time.
 # src/machine is platform-independent by construction (ADR-0008), so it
@@ -655,6 +683,13 @@ if(AMINDS_SMP)
     # shipped image contains neither file.
     target_sources(aminds_rpi4_boot PRIVATE smp_rpi4.c smp_entry.S)
     set_source_files_properties(smp_rpi4.c PROPERTIES COMPILE_OPTIONS "-fno-lto")
+endif()
+
+if(AMINDS_SMP_BARRIER)
+    # R0536 (ADR-0075 D1): core 0's side compiled WITHOUT LTO, as smp_rpi4.c is and for the same reason
+    # (tests/check_smp_barrier.sh reads the unit's object); smp_bar_worker.S is the workers' loop. Neither is in any OFF image.
+    target_sources(aminds_rpi4_boot PRIVATE smp_bar.c smp_bar_worker.S)
+    set_source_files_properties(smp_bar.c PROPERTIES COMPILE_OPTIONS "-fno-lto")
 endif()
 
 if(AMINDS_BOARD_HASH)
