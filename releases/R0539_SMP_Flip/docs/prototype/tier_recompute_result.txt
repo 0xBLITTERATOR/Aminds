@@ -1,0 +1,46 @@
+# R0539 rev 2 (C1): the tier arithmetic recomputed on R0537's real captures (releases/R0537_Line_Profile/tests/target/01,02,03). 2026-10-10, Sonnet.
+# Script (scratch, non-normative; Gate 3's flip_sitting_rule.py is the normative form): scratchpad r0539-rev2/tier_recompute.py + parse.py (not committed); this file is its output.
+# Parsing = SPEC 6.4's validity rule (30<=t<=stop, pmu: present, fields>0, throttled=0). Arms: where one capture serves as both arms, 'identical'.
+# A synthetic F multiplies cyc by (1+p) in the chosen windows and sets ratio_F = round(ratio_S/(1+p)); inst, brmis, l1d unchanged, so dm = 0 and the change is not 'covered' (tier 3 when adverse).
+# rev1 = the median over all of H only (adr_0078 rev 1 D6.5). rev2 = rev 1 AND every judged block: block = 5 consecutive-in-t H windows (a run of 3-4 is one block, runs of 1-2 are not judged alone).
+# Caveat the script makes visible: SotA's H is ONE run of 31 windows (every window has ratio<100), so 'maximal run of consecutive H windows' alone does not split it; the 5-window blocks do.
+
+windows: SotA valid=31  Capricorn valid=36
+Capricorn H = [30, 35, 40, 105, 110, 115, 120, 180, 185, 190, 195, 200, 205]
+  runs: [(30, 40, 3), (105, 120, 4), (180, 205, 6)]
+SotA H (n=31); runs: [(30, 180, 31)]
+
+[1] identical arms (the capture against itself)
+  Capricorn One, S = F                                           n(H)=13 rev1(median over H)=tier 1  rev2(+blocks)=tier 1  worst block: tier 1 t=30..40 
+  State of the Art, S = F                                        n(H)=31 rev1(median over H)=tier 1  rev2(+blocks)=tier 1  worst block: tier 1 t=30..50 
+
+[1b] two real boots of one image (R0537 SotA 1 as S, SotA 2 as F: the machine's own repeatability)
+  State of the Art, boot 1 vs boot 2                             n(H)=31 rev1(median over H)=tier 1  rev2(+blocks)=tier 1  worst block: tier 1 t=30..50 
+
+[2] +8 % cycles per field (ratio scaled), confined
+  Capricorn One, +8% at t>=180 (heaviest phase, 6 of 13 H)       n(H)=13 rev1(median over H)=tier 1  rev2(+blocks)=tier 3  worst block: tier 3 t=180..200 
+  Capricorn One, +8% at t>=105 (the majority of H, control)      n(H)=13 rev1(median over H)=tier 3  rev2(+blocks)=tier 3  worst block: tier 3 t=105..120 
+  SotA heaviest 10-window span (lowest mean S ratio): t=100..145, ratios [76, 76, 77, 77, 78, 77, 77, 77, 77, 77]
+  State of the Art, +8% in that span (10 of 31 H)                n(H)=31 rev1(median over H)=tier 1  rev2(+blocks)=tier 3  worst block: tier 3 t=90..110 
+  State of the Art, +8% at t=55..90 (8 of 31 H)                  n(H)=31 rev1(median over H)=tier 1  rev2(+blocks)=tier 3  worst block: tier 3 t=45..65 
+  State of the Art, +8% in 5 windows t=65..85                    n(H)=31 rev1(median over H)=tier 1  rev2(+blocks)=tier 3  worst block: tier 3 t=55..75 
+  State of the Art, +8% in 3 windows t=70..80                    n(H)=31 rev1(median over H)=tier 1  rev2(+blocks)=tier 3  worst block: tier 3 t=60..80 
+  State of the Art, +8% in 2 windows t=70..75 (below MINRUN)     n(H)=31 rev1(median over H)=tier 1  rev2(+blocks)=tier 1  worst block: tier 1 t=30..50 
+  State of the Art, +8% in 1 window t=75                         n(H)=31 rev1(median over H)=tier 1  rev2(+blocks)=tier 1  worst block: tier 1 t=30..50 
+  Capricorn One, +8% in the 3-window run t=30..40                n(H)=13 rev1(median over H)=tier 1  rev2(+blocks)=tier 3  worst block: tier 3 t=30..40 
+
+[3] smallest uniform-in-block cost that leaves tier 1 (rev 2), by sweep of 0.25 %
+  Capricorn t>=180: first non-tier-1 at +2.25 % (rev 1 would still read tier 1)
+  SotA 10-window span: first non-tier-1 at +2.00 % (rev 1 would still read tier 1)
+  Capricorn t>=180: rev 1 never leaves tier 1 up to +30 %
+  SotA 10-window span: rev 1 never leaves tier 1 up to +30 %
+
+[4] the alternatives (b) and (c) of A-Q1, same scenarios (for Francesco's comparison; not part of the rule)
+  repeatability (SotA boot 1 vs boot 2): worst single-window dC over H = 0.476 %
+  identical Capricorn                  (b) lower third -> tier 1 (windows 185..205, n=5);  (c) worst single window =   0.00 %
+  Capricorn +8% t>=180                 (b) lower third -> tier 3 (windows 185..205, n=5);  (c) worst single window =   8.00 %
+  identical SotA                       (b) lower third -> tier 1 (windows 55..180, n=11);  (c) worst single window =   0.00 %
+  SotA +8% t=100..145 (10 windows)     (b) lower third -> tier 3 (windows 55..180, n=11);  (c) worst single window =   8.00 %
+  SotA +8% t=65..85 (5 windows)        (b) lower third -> tier 1 (windows 55..180, n=11);  (c) worst single window =   8.00 %
+  SotA +8% in 1 window t=75            (b) lower third -> tier 1 (windows 55..180, n=11);  (c) worst single window =   8.00 %
+  SotA +8% in 3 windows t=70..80       (b) lower third -> tier 1 (windows 55..180, n=11);  (c) worst single window =   8.00 %

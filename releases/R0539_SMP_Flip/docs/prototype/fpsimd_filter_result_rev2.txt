@@ -1,0 +1,43 @@
+# R0539 rev 2 (C4): the 48-instruction sample (rev 1's 34 + 10 FP/SIMD lines with registers 9-31 + 4 clean lines with x10-x29/w21/w22), the filter unchanged from rev 1.
+# Assembled with aarch64-none-elf-gcc 15.2.rel1, disassembled with objdump -d, piped through docs/prototype/rpi4_fpsimd_filter.sh. 2026-10-10, Sonnet.
+# The filter itself is NOT changed by rev 2; only the sample and the mutant list are.
+
+## hits (31 expected: 21 of rev 1 + 10 new):
+movi	v0.16b, #0x0
+eor	v0.16b, v0.16b, v1.16b
+ld1	{v0.4s}, [x0]
+fcmp	s0, s1
+scvtf	d0, x0
+fneg	d0, d1
+mov	w0, v0.s[1]
+ldp	q0, q1, [x0]
+stp	d8, d9, [sp]
+mov	v0.s[1], w0
+fmov	x0, d0
+mov	v0.16b, v1.16b
+cnt	v0.8b, v0.8b
+addv	b0, v0.16b
+ldr	h0, [x0]
+str	b1, [x0]
+fcsel	d0, d1, d2, eq
+fadd	s0, s1, s2
+dup	v0.4s, w0
+ldr	q31, [x0, #16]
+fmadd	d0, d1, d2, d3
+eor	v16.16b, v16.16b, v17.16b
+stp	d14, d15, [sp]
+ldp	q20, q21, [x0]
+fmsub	s29, s28, s27, s26
+movi	v30.16b, #0x0
+ld1	{v31.4s}, [x0]
+mov	v10.16b, v11.16b
+fabs	d9, d8
+st1	{v12.4s}, [x0]
+fneg	d19, d18
+
+## mutants of the numeric-range alternation (each must make the test fail):
+unmutated: rev 1 sample 21/21; rev 2 sample 31/31
+mutant 'drop [12][0-9]': rev 1 sample 21 lines (expected 21) -> SURVIVES; rev 2 sample 24 lines (expected 31) -> killed
+mutant 'drop 3[01]': rev 1 sample 21 lines (expected 21) -> SURVIVES; rev 2 sample 29 lines (expected 31) -> killed
+mutant 'single digit only': rev 1 sample 21 lines (expected 21) -> SURVIVES; rev 2 sample 22 lines (expected 31) -> killed
+mutant 'register class any letter': rev 1 sample 30 lines (expected 21) -> killed; rev 2 sample 44 lines (expected 31) -> killed

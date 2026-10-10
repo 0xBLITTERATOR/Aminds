@@ -18,3 +18,8 @@ stub], HCR_EL2 bits [read], PSTATE.{A,I,F} masked [read]). Everything else cited
 there by path; **nothing from those directories is copied here**.
 
 Check: `bash verify_quotes.sh` ("ALL QUOTATIONS PRESENT").
+
+**Gate 1 and Gate 2 revision 2 additions.** `ddi0487_md_d1_4_4_1_eret_context_sync.txt` (Gate 1: PDF p.7222, the `SCTLR_ELx.EOS` sentences) and, in revision 2 (Gate 2 condition C6),
+`ddi0487_md_cptr_el3_tfp.txt` (PDF p.8614, `CPTR_EL3.TFP`: a trap to EL3 of every instruction that accesses the Advanced SIMD and floating-point registers or FPCR/FPSR,
+extracted 2026-10-10 with `pdfminer` under `python3 -I` from the same PDF, short verbatim cut). Their checks are in `verify_quotes_gate1.sh` (16 checks since revision 2; 10 before),
+which also checks the Cortex-A72 TRM r0p3 reset value of `CPTR_EL3` (`0x00000400`, `TFP` = 1 "This is the reset value") in R0533's committed excerpts, read from their own directory and not copied.

@@ -1,0 +1,12 @@
+# Arm Architecture Reference Manual for A-profile, DDI 0487 Issue M.d (S5), file DDI0487M_d_a-profile_architecture_reference_manual.pdf, sha256 80d589a4645feba6bdb9d77edfaf04d4394d5d5444a4c41f97cf4fdd20eee3d5 (title page: Issue M.d, document quality EAC), held OUTSIDE the repository (never committed). Extracted 2026-10-10 (R0539 Gate 2 revision 2, condition C6) with pdfminer (python3 -I), PDF page index 8613 (= PDF page 8614, "the printed page number is the PDF page index + 1"), section D24.2 "General system control registers", CPTR_EL3. SHORT verbatim excerpt only; the bit-field table is flattened by the extractor.
+# CPTR_EL3.TFP, bit [10]: a trap to EL3 of every instruction that accesses the Advanced SIMD and floating-point registers or FPCR/FPSR, from all Exception levels. This is the source of ADR-0078 D3.4's statement that a CPTR_EL3.TFP trap goes to EL3 (a lower level's `mrs x0, fpcr` is such an access). The reset value of CPTR_EL3 on the Cortex-A72 is not in DDI 0487; it is in the committed A72 TRM excerpts (R0533: a72_trm_r0p3_cptr_el3.txt, a72_trm_r0p3_register_reset_values.txt).
+
+[PDF page 8614]
+TFP, bit [10]
+Traps execution of instructions which access the Advanced SIMD and floating-point functionality, from all Exception
+levels, any Security state, and both Execution states, to EL3.
+This includes the following registers, all reported using EC syndrome value 0x07:
+FPCR, FPSR, FPEXC32_EL2, and any of the SIMD and floating-point registers V0-V31, including their views as D0-D31 registers or S0-S31 registers.
+TFP
+0b0 This control does not cause execution of any instructions to be trapped.
+0b1 This control causes execution of these instructions at all Exception levels to be trapped.
