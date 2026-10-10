@@ -1,0 +1,662 @@
+diff -ruN a/src/hal/rpi4/boot.S b/src/hal/rpi4/boot.S
+--- src/hal/rpi4/boot.S	2026-10-10 17:17:48.000000000 +0200
++++ src/hal/rpi4/boot.S	2026-10-10 17:58:57.131709179 +0200
+@@ -3,12 +3,18 @@
+  * (BCM2711) reference platform.
+  *
+  * The Pi 4 firmware, with arm_64bit=1 in config.txt, loads kernel8.img
+- * at physical address 0x80000 and starts core 0 there directly. Cores
+- * 1-3 are independently re-checked and parked here via MPIDR_EL1
+- * rather than relying on the firmware's own undocumented spin-table
+- * parking behavior (Manifest Sec 4.6, "No Magic") - this code is
+- * correct standalone regardless of what the firmware does before it
+- * gets control.
++ * at physical address 0x80000 and starts core 0 there directly. Any
++ * core that reaches _start with a non-zero core number (MPIDR_EL1 & 3)
++ * is independently re-checked and parked here (Manifest Sec 4.6, "No
++ * Magic"), so this code is correct standalone regardless of what the
++ * firmware does before it gets control. That is all the loop below
++ * does. On this firmware cores 1-3 are parked in its own spin table
++ * (ADR-0073 S3, hypothesis-grade) and are not expected to reach _start
++ * at all. In AMINDS_SMP images (the default since R0539, ADR-0078 D1)
++ * core 0 releases them from that spin table once the MMU is on
++ * (smp_rpi4.c; ADR-0074 D2; observed on the board by R0535) and they
++ * run smp_entry.S, not this file; with AMINDS_SMP=OFF they stay in the
++ * stub.
+  *
+  * R0374 adds exactly one thing to R0123's version: settling the
+  * exception level. Everything else about the target execution
+@@ -100,6 +106,26 @@
+     bic     x0, x0, #(3 << 5)
+     msr     mdcr_el2, x0
+ 
++#ifdef AMINDS_SMP
++    /* R0539 (ADR-0078 D3; R-SMP-FP0, ADR-0074 A-Q3 (a)): core 0's FP/SIMD
++     * enable, the same two controls smp_entry.S steps 11-12 write on
++     * cores 1-3. CPTR_EL2.TFP is EL2's and EL2 is unreachable after the
++     * drop; CPACR_EL1.FPEN is written here too, at EL2, because an EL1
++     * write would trap to EL2 if CPTR_EL2.TCPAC were set (ADR-0074 D5.2).
++     * Both reset UNKNOWN. Read-modify-write, so the bits the firmware
++     * left stay as they are. The isb makes both effective before the
++     * eret; smp_rpi4_core0_vectors() proves it at EL1 with an fpcr read.
++     * Only in AMINDS_SMP images: with the option OFF this block does not
++     * exist and the image is the pre-flip one. */
++    mrs     x0, cptr_el2
++    bic     x0, x0, #(1 << 10)      /* TFP */
++    msr     cptr_el2, x0
++    mrs     x0, cpacr_el1
++    orr     x0, x0, #(3 << 20)      /* FPEN = 0b11 */
++    msr     cpacr_el1, x0
++    isb
++#endif
++
+     /* Enter EL1 with a KNOWN SCTLR_EL1: MMU, caches and alignment
+      * checking all off, RES1 bits set. mmu.c turns them on
+      * deliberately and in order; nothing is inherited from firmware. */
+diff -ruN a/src/hal/rpi4/CMakeLists.txt b/src/hal/rpi4/CMakeLists.txt
+--- src/hal/rpi4/CMakeLists.txt	2026-10-10 17:17:48.000000000 +0200
++++ src/hal/rpi4/CMakeLists.txt	2026-10-10 17:58:13.179554060 +0200
+@@ -212,25 +212,27 @@
+ # releases/R0535_Secondary_Release/specs/secondary_release.md 2.7) - THE
+ # SECONDARY RELEASE: core 0 releases cores 1-3 from the firmware's spin table
+ # into an idle loop with their own EL2 configuration, vectors, stacks and
+-# FP/SIMD (Francesco's Q1 (A): special kernels only). OFF by default, and with
+-# it OFF the shipped images are BYTE-IDENTICAL: no definition, no source, no
+-# banner text (releases/R0535_Secondary_Release/tests/host/offbuild_identity.sh;
+-# tests/check_smp_release.sh R7, R8, R18). Flipping the default is R-SMP-FLIP's
+-# (ADR-0074 D1.5), not this release's.
++# FP/SIMD (Francesco's Q1 (A): special kernels only). R0539 (ADR-0078 D1,
++# RATIFIED by Francesco <date>) flipped the default to ON: every board image
++# carries the substrate unless it is built with -DAMINDS_SMP=OFF, and with it
++# OFF the images are BYTE-IDENTICAL to the pre-flip ones (no definition, no
++# source, no banner text, no boot.S hunk: releases/R0539_SMP_Flip/tests/host/
++# offbuild_identity.sh; tests/check_smp_release.sh R7, R8, R18).
+ #
+ # AMINDS_SMP_FAULT_TEST is the sitting-only image (Q4) in which core 2 makes a
+ # bad load and core 3 executes hvc. Refused without AMINDS_SMP (a stale option
+-# must not silently do nothing), and AMINDS_SMP is refused with the substrate
+-# probe (m9: the probe clears .bss again at EL2; a combination nobody sits is
+-# not offered) and, in the board-hash block below, with AMINDS_BOARD_HASH.
++# must not silently do nothing). AMINDS_SMP is refused with the substrate probe
++# (m9: the probe clears .bss again at EL2; a combination nobody sits is not
++# offered) and, in the board-hash block below, with AMINDS_BOARD_HASH: the hash
++# and probe images are built with an explicit -DAMINDS_SMP=OFF (ADR-0078 D2).
+ # ------------------------------------------------------------------
+-option(AMINDS_SMP "R0535 (ADR-0074): release cores 1-3 into an idle loop with their own stacks, vectors and FP/SIMD (OFF = byte-identical shipped images)" OFF)
++option(AMINDS_SMP "R0535 (ADR-0074), default ON since R0539 (ADR-0078 D1): release cores 1-3 into an idle loop with their own stacks, vectors and FP/SIMD, and enable core 0's FP/SIMD (OFF = the pre-R0539 images, byte for byte; the hash and probe images need OFF)" ON)
+ option(AMINDS_SMP_FAULT_TEST "R0535 (ADR-0074 D8.4): the sitting-only image in which core 2 makes a bad load and core 3 executes hvc (needs AMINDS_SMP)" OFF)
+ if(AMINDS_SMP_FAULT_TEST AND NOT AMINDS_SMP)
+     message(FATAL_ERROR "R0535: AMINDS_SMP_FAULT_TEST=ON needs AMINDS_SMP=ON - the fault test lives in the secondary path (a stale option must not silently do nothing).")
+ endif()
+ if(AMINDS_SMP AND AMINDS_SUBSTRATE_PROBE)
+-    message(FATAL_ERROR "R0535: AMINDS_SMP=ON with AMINDS_SUBSTRATE_PROBE=ON is refused - the probe clears .bss again at EL2 and is not a sitting configuration; the two instruments are not combined (No Magic: a combination nobody sits is not offered)")
++    message(FATAL_ERROR "R0535: AMINDS_SMP=ON with AMINDS_SUBSTRATE_PROBE=ON is refused - the probe clears .bss again at EL2 and is not a sitting configuration; the two instruments are not combined (No Magic: a combination nobody sits is not offered). R0539: AMINDS_SMP defaults to ON - build the probe image with -DAMINDS_SMP=OFF")
+ endif()
+ if(AMINDS_SMP)
+     add_compile_definitions(AMINDS_SMP=1)
+@@ -571,7 +573,7 @@
+         message(FATAL_ERROR "R0534: AMINDS_SUBSTRATE_PROBE=ON with AMINDS_BOARD_HASH=ON is refused - the hash image's capture is parsed by a tool (ADR-0070) and the probe's lines would corrupt it")
+     endif()
+     if(AMINDS_SMP)
+-        message(FATAL_ERROR "R0535: AMINDS_SMP=ON with AMINDS_BOARD_HASH=ON is refused - the hash image's capture is parsed by a tool (ADR-0070) and the [SMP] lines would corrupt it")
++        message(FATAL_ERROR "R0535: AMINDS_SMP=ON with AMINDS_BOARD_HASH=ON is refused - the hash image is the proof that the board computes what the host computes and no board hash capture with the substrate exists (ADR-0078 D2). R0539: AMINDS_SMP defaults to ON - build the hash image with -DAMINDS_SMP=OFF")
+     endif()
+     add_compile_definitions(AMINDS_BOARD_HASH=1)
+ endif()
+diff -ruN a/src/hal/rpi4/smp_entry.S b/src/hal/rpi4/smp_entry.S
+--- src/hal/rpi4/smp_entry.S	2026-10-10 17:17:48.000000000 +0200
++++ src/hal/rpi4/smp_entry.S	2026-10-10 17:58:50.419685471 +0200
+@@ -211,8 +211,10 @@
+     str     x0, [x26, #SMP_L_STATE]
+ 
+ #ifdef AMINDS_SMP_FAULT_TEST
+-    /* ADR-0074 D8.4 (Q4): the sitting-only fault image. Each core waits 2 s on the counter so the
+-     * boot lines and the first status lines are out first; then core 2 loads from an address whose
++    /* ADR-0074 D8.4 (Q4): the sitting-only fault image. Each core waits 2 s on the counter so that
++     * core 0's [SMP] boot lines (printed synchronously right after the releases) are out before any
++     * fault; the first status line comes about 5 s after the release and already carries the latched
++     * WARNINGs (R0535 Gate 4 F3, reworded by R0539). Then core 2 loads from an address whose
+      * level-1 descriptor is invalid, core 3 executes hvc, core 1 stays healthy. */
+     mrs     x1, cntfrq_el0
+     lsl     x1, x1, #(SMP_FAULT_DELAY_S - 1) /* 2 s = CNTFRQ << 1 */
+diff -ruN a/src/hal/rpi4/smp_rpi4.c b/src/hal/rpi4/smp_rpi4.c
+--- src/hal/rpi4/smp_rpi4.c	2026-10-10 17:17:48.000000000 +0200
++++ src/hal/rpi4/smp_rpi4.c	2026-10-10 18:05:23.245082127 +0200
+@@ -4,10 +4,12 @@
+  * Only in AMINDS_SMP images (src/hal/rpi4/CMakeLists.txt adds it, compiled -fno-lto so that
+  * tests/check_smp_release.sh R2/R3 can read real machine code in its object). Core 0 alone runs this file:
+  *
+- *   smp_rpi4_core0_vectors()  VBAR_EL1 <- the EL1 table, before mmu_enable (Q2: a fault on core 0 is named);
++ *   smp_rpi4_core0_vectors()  VBAR_EL1 <- the EL1 table, before mmu_enable (Q2: a fault on core 0 is named), then
++ *                             the proof of boot.S's FP/SIMD enable: one fpcr read (R0539, ADR-0078 D3);
+  *   smp_rpi4_release_all()    after mmu_enable, once: refuse, or publish core 0's MAIR/TCR/TTBR0, release
+  *                             cores 1, 2, 3 one at a time through the firmware's spin table, wait for each at
+- *                             most 10 ms, print one [SMP] line per core (ADR-0074 D2, D10);
++ *                             most 10 ms, print the [SMP] line(s): one compact line when every core is nominal, else
++ *                             one detailed line per core (ADR-0074 D2, D10; ADR-0078 D4);
+  *   smp_rpi4_status_field()   on every Kickstart status line: " smp=a/3 wk=x/y/z" and the latched WARNINGs;
+  *   smp_core0_fatal()         core 0's FATAL line, from smp_entry.S's smp_core0_fault, then the board halts.
+  *
+@@ -27,6 +29,12 @@
+ #include "smp_layout.h"
+ #include "smp_rpi4.h"
+ 
++/* ADR-0078 D4: the research images (the fault test, the barrier, the line profile) always print the three detailed lines,
++ * which their captures and checkers parse; a default image prints one compact line when every core is nominal. */
++#if defined(AMINDS_SMP_FAULT_TEST) || defined(AMINDS_SMP_BARRIER) || defined(AMINDS_LINE_PROFILE)
++#define SMP_LONG_LINES 1
++#endif
++
+ /* ---- storage (the assembly names these; .bss, cleared by boot.S with the MMU off before kernel_main) ------- */
+ 
+ smp_rec_t   g_smp_rec[SMP_NSEC] __attribute__((aligned(256)));
+@@ -59,6 +67,7 @@
+ static inline void     smp_dsb_sy(void)                   { __asm__ volatile("dsb sy" ::: "memory"); }
+ static inline void     smp_sev(void)                      { __asm__ volatile("sev" ::: "memory"); }
+ static inline void     smp_wr_vbar_el1(uint64_t v)        { __asm__ volatile("msr vbar_el1, %0\n\tisb" :: "r"(v) : "memory"); }
++static inline uint64_t smp_rd_fpcr(void)                  { uint64_t v; __asm__ volatile("mrs %0, fpcr" : "=r"(v) :: "memory"); return v; }
+ static inline uintptr_t smp_entry_addr(void)              { return (uintptr_t)smp_secondary_entry; }
+ /* noreturn: without it GCC cannot see that smp_core0_fatal (noreturn) does not return, and -Werror stops the build */
+ static inline __attribute__((noreturn)) void smp_halt_forever(void) { for (;;) { __asm__ volatile("wfe"); } }
+@@ -286,14 +295,43 @@
+     uart0_puts(": ");
+ }
+ 
++/* the three verdicts of a core that arrived (G1's fp=, join=, stk=), and the hyp letters; one definition for both forms */
++typedef struct { int fp_ok, join_ok, stk_ok, hyp_b, hyp_c; } smp_judge_t;
++
++static smp_judge_t smp_judge(unsigned n, const smp_rel_t *o, uint64_t canary)
++{
++    const smp_rec_t *r = &o->rec;
++    smp_judge_t j;
++
++    j.fp_ok = (r->l_fp_ok == 1u) && (((r->e_cpacr_after >> 20) & 3u) == 3u) && ((r->e_cptr_after & (1u << 10)) == 0u);
++    j.join_ok = ((r->l_sctlr_el1 & SMP_SCTLR_MCI) == SMP_SCTLR_MCI) && (r->l_ttbr0 == g_smp.ttbr0);
++    j.stk_ok = (r->l_stk_ok == 1u) && (r->l_sp == SMP_STACK_BASE(n) + SMP_STACK_SIZE) && (canary == SMP_CANARY);
++    j.hyp_b = ((r->e_curel >> 2) == 2u);                                                              /* H-B: at EL2 */
++    j.hyp_c = (((r->e_sctlr_el2 & SMP_SCTLR_MCI) == 0u) && (r->e_daif == 0x3C0u));                    /* H-C */
++    return j;
++}
++
++/* a core is nominal when it arrived, every verdict holds and no fault is recorded (ADR-0078 D4) */
++static int smp_nominal(unsigned n, const smp_rel_t *o, uint64_t canary)
++{
++    const smp_rec_t *r = &o->rec;
++    smp_judge_t j;
++
++    if (o->result != SMP_R_ARRIVED) {
++        return 0;
++    }
++    j = smp_judge(n, o, canary);
++    return j.fp_ok && j.join_ok && j.stk_ok && j.hyp_b && j.hyp_c
++           && r->e_f_valid == 0u && r->l_f_valid == 0u && r->l_state != SMP_ST_FAULT;
++}
++
+ /* G1: a core that arrived */
+ static void smp_print_arrived(unsigned n, const smp_rel_t *o, uint64_t canary)
+ {
+     const smp_rec_t *r = &o->rec;
+     const uint64_t el = r->e_curel >> 2;
+-    const int fp_ok = (r->l_fp_ok == 1u) && (((r->e_cpacr_after >> 20) & 3u) == 3u) && ((r->e_cptr_after & (1u << 10)) == 0u);
+-    const int join_ok = ((r->l_sctlr_el1 & SMP_SCTLR_MCI) == SMP_SCTLR_MCI) && (r->l_ttbr0 == g_smp.ttbr0);
+-    const int stk_ok = (r->l_stk_ok == 1u) && (r->l_sp == SMP_STACK_BASE(n) + SMP_STACK_SIZE) && (canary == SMP_CANARY);
++    const smp_judge_t j = smp_judge(n, o, canary);
++    const int fp_ok = j.fp_ok, join_ok = j.join_ok, stk_ok = j.stk_ok;
+ 
+     smp_put_core(n);
+     uart0_puts("arrived arr_us=");  smp_put_dec(smp_ticks_us(r->l_arrival - o->t0, o->freq));
+@@ -334,7 +372,7 @@
+     uart0_puts(" hyp=");
+     uart0_puts("A");                                         /* H-A: it arrived (G1 is printed only then) */
+     uart0_puts(el == 2u ? "B" : "-");                        /* H-B: at EL2 */
+-    uart0_puts((((r->e_sctlr_el2 & SMP_SCTLR_MCI) == 0u) && (r->e_daif == 0x3C0u)) ? "C" : "-");  /* H-C */
++    uart0_puts(j.hyp_c ? "C" : "-");                         /* H-C */
+     smp_put_fault_token(r);
+     uart0_puts("\n");
+ }
+@@ -356,16 +394,39 @@
+     uart0_puts("\n");
+ }
+ 
++#ifndef SMP_LONG_LINES
++/* G6 (R0539, ADR-0078 D4): the one line of a nominal release - every core arrived at EL2 with fp, join and stack ok, no fault */
++static void smp_print_compact(const smp_rel_t *o)
++{
++    unsigned n;
++
++    uart0_puts("[SMP] cores 1-3 arrived 3/3 hyp=ABC fp=ok join=ok stk=ok core0-fp=ok arr_us=");
++    for (n = 1u; n <= SMP_NSEC; n++) {
++        if (n != 1u) {
++            uart0_puts("/");
++        }
++        smp_put_dec(smp_ticks_us(o[n].rec.l_arrival - o[n].t0, o[n].freq));
++    }
++    uart0_puts("\n");
++}
++#endif
++
+ /* ---- the public functions -------------------------------------------------------------------------------- */
+ 
+ void smp_rpi4_core0_vectors(void)
+ {
+     smp_wr_vbar_el1((uint64_t)(uintptr_t)smp_vectors_el1);
++    /* R0539 (ADR-0078 D3): the on-silicon proof of boot.S's FP/SIMD enable, with the vectors now installed: an FP-register
++     * access traps (EC 0x07) unless CPTR_EL2.TFP and CPACR_EL1.FPEN are both open, and a trap here is a named FATAL line. */
++    (void)smp_rd_fpcr();         /* a trap here is the FATAL line and a halt: every line after it, G6's core0-fp=ok included, is the proof */
+ }
+ 
+ void smp_rpi4_release_all(void)
+ {
+     uint64_t sctlr, freq;
++    smp_rel_t o[SMP_NSEC + 1] = { { 0 } };                   /* index = core number: the report waits for all three (ADR-0078 D4) */
++    uint64_t canary[SMP_NSEC + 1] = { 0 };
++    int nominal = 1;
+     unsigned n;
+ 
+     if (g_smp.released) {
+@@ -391,23 +452,38 @@
+     smp_dsb_sy();
+     freq = smp_freq();                                       /* CNTFRQ_EL0, once: the timeout and the us figures */
+     for (n = 1u; n <= SMP_NSEC; n++) {
+-        smp_rel_t o = { 0 };
+-
+-        smp_release_core(n, freq, &o);
+-        g_smp.result[n] = o.result;
+-        if (o.result == SMP_R_SPIN_NONZERO) {                /* G3 */
+-            smp_put_core(n);
+-            uart0_puts("not released spin=");
+-            smp_put_hex(o.spin, 16);
+-            uart0_puts("\n");
++        smp_release_core(n, freq, &o[n]);
++        g_smp.result[n] = o[n].result;
++        if (o[n].result == SMP_R_SPIN_NONZERO) {
+             continue;
+         }
+-        smp_latch_from_rec(n, &o.rec);
+-        if (o.result == SMP_R_ARRIVED) {
++        smp_latch_from_rec(n, &o[n].rec);
++        if (o[n].result == SMP_R_ARRIVED) {
+             g_smp.arrived[n] = 1;
+-            smp_print_arrived(n, &o, smp_fetch(SMP_STACK_BASE(n)));
++            canary[n] = smp_fetch(SMP_STACK_BASE(n));
++        }
++    }
++    for (n = 1u; n <= SMP_NSEC; n++) {
++        nominal = nominal && smp_nominal(n, &o[n], canary[n]);
++    }
++#ifndef SMP_LONG_LINES
++    if (nominal) {
++        smp_print_compact(o);
++        return;
++    }
++#else
++    (void)nominal;                                           /* the research images always print the detail */
++#endif
++    for (n = 1u; n <= SMP_NSEC; n++) {
++        if (o[n].result == SMP_R_SPIN_NONZERO) {             /* G3 */
++            smp_put_core(n);
++            uart0_puts("not released spin=");
++            smp_put_hex(o[n].spin, 16);
++            uart0_puts("\n");
++        } else if (o[n].result == SMP_R_ARRIVED) {
++            smp_print_arrived(n, &o[n], canary[n]);
+         } else {
+-            smp_print_timeout(n, &o);
++            smp_print_timeout(n, &o[n]);
+         }
+     }
+ }
+diff -ruN a/tools/check_rpi4_boot_image.sh b/tools/check_rpi4_boot_image.sh
+--- tools/check_rpi4_boot_image.sh	2026-10-10 17:17:48.000000000 +0200
++++ tools/check_rpi4_boot_image.sh	2026-10-10 18:04:01.424789970 +0200
+@@ -37,8 +37,10 @@
+ # It refuses rather than skips, which is what four other scripts here do
+ # (check_r0463_line_spelling.sh, check_storage_confinement.sh,
+ # check_fatfs_call_sites.sh, check_fatfs_vendoring.sh): the clause a skip
+-# would hide is the floating-point one, and it guards against a trap on
+-# real hardware in an image whose CPACR_EL1 is never configured.
++# would hide is the floating-point one. In an AMINDS_SMP=OFF image it guards
++# against a trap on real hardware (core 0's CPACR_EL1 is never configured
++# there); in an AMINDS_SMP image boot.S opens FP/SIMD on core 0 (R0539,
++# ADR-0078 D3), nothing traps, and this clause is the only guard.
+ #
+ # It cannot break a build: the cross `verify` passes all three tools
+ # explicitly from RPI4_TOOLCHAIN_BIN (src/hal/rpi4/CMakeLists.txt) and
+@@ -97,22 +99,22 @@
+ # pushed .text past that address would have hit it; R0463 was first.
+ #
+ # The guarantee is unchanged - no FP/SIMD instruction may be in the image while
+-# -mgeneral-regs-only stays; in AMINDS_SMP images cores 1-3 enable FP/SIMD
+-# (ADR-0074 D5, R0535: the premise "CPACR_EL1 is never configured" is false
+-# there and is restated so) and the image still contains none; core 0's
+-# CPACR_EL1 is still never configured. Only the column read changes: objdump -d
++# -mgeneral-regs-only stays; in AMINDS_SMP images core 0 (boot.S, R0539,
++# ADR-0078 D3) and cores 1-3 (smp_entry.S, ADR-0074 D5) enable FP/SIMD, the
++# premise "CPACR_EL1 is never configured" is false there, and the image still
++# contains none. Only the column read changes: objdump -d
+ # separates "addr:", the encoding, the mnemonic and the operands with TABs, so
+ # fields 3 and 4 are the instruction and nothing else. The offending lines are
+ # printed now too, so the next failure is diagnosable instead of a bare verdict.
+-FPSIMD=$("${OBJDUMP}" -d "${ELF}" 2>/dev/null \
+-         | awk -F'\t' 'NF >= 3 { print $3 (NF >= 4 ? "\t" $4 : "") }' \
+-         | grep -E '^(fmov|fadd|fsub|fmul|fdiv|fcvt)\b|\b(ldr|str)[[:space:]]+[qds][0-9]|\bdup[[:space:]]+v[0-9]')
++# R0539 (ADR-0078 D3.5): the rule is over OPERANDS (any v/q/d/s/h/b register token), no longer a list of mnemonics, and lives in
++# tools/rpi4_fpsimd_filter.sh so that its tests can feed it mutants (releases/R0539_SMP_Flip/tests/host/).
++FPSIMD=$("${OBJDUMP}" -d "${ELF}" 2>/dev/null | bash "$(dirname "${BASH_SOURCE[0]}")/rpi4_fpsimd_filter.sh")
+ if [ -n "${FPSIMD}" ]; then
+-    echo "  [FAIL] floating-point/SIMD instruction found in disassembly - no FP/SIMD instruction may be in the image while -mgeneral-regs-only stays (core 0 never configures CPACR_EL1; R0535 cores 1-3 enable FP/SIMD only in AMINDS_SMP images), so any such instruction is a defect:"
++    echo "  [FAIL] floating-point/SIMD instruction found in disassembly - no FP/SIMD instruction may be in the image while -mgeneral-regs-only stays (AMINDS_SMP images open FP/SIMD on every core and nothing traps; AMINDS_SMP=OFF images never configure CPACR_EL1), so any such instruction is a defect:"
+     printf '%s\n' "${FPSIMD}" | head -10 | sed 's/^/      /'
+     FAIL=1
+ else
+-    echo "  [PASS] no floating-point/SIMD instructions in disassembly (mnemonic column)"
++    echo "  [PASS] no floating-point/SIMD instruction or register operand in disassembly (instruction columns)"
+ fi
+ fi
+ 
+diff -ruN a/tools/rpi4_fpsimd_filter.sh b/tools/rpi4_fpsimd_filter.sh
+--- tools/rpi4_fpsimd_filter.sh	1970-01-01 01:00:00.000000000 +0100
++++ tools/rpi4_fpsimd_filter.sh	2026-10-10 18:01:42.136293952 +0200
+@@ -0,0 +1,29 @@
++#!/usr/bin/env bash
++# rpi4_fpsimd_filter.sh - R0539 (ADR-0078 D3.5). Reads `objdump -d` text on stdin and prints, one per line, every instruction that
++# names an FP/SIMD register or whose mnemonic is on R0468's list. Prints nothing for a clean image. Exit status 0 either way: the
++# caller tests for output (tools/check_rpi4_boot_image.sh does).
++#
++# WHY A RULE OVER OPERANDS. -mgeneral-regs-only keeps the compiler from emitting FP/SIMD, and until R0539 a stray FP/SIMD
++# instruction trapped at run time because core 0's CPACR_EL1 was never configured. In an AMINDS_SMP image boot.S opens FPEN on
++# core 0, so that trap is gone and this scan is the only guard for hand-written assembly. R0468's list (fmov fadd fsub fmul fdiv
++# fcvt, and ldr/str of q/d/s, and dup of v) named a dozen shapes and passed movi, eor v, ld1, fcmp, scvtf, umov, ldp q and the
++# rest. An FP/SIMD instruction cannot be written without an FP/SIMD register operand, so the rule is on the operand: a register
++# token v/q/d/s/h/b 0-31, as a whole word, in the instruction columns only (3 and 4 of objdump's TAB-separated line: the address
++# column is hexadecimal and is never read, R0463). Symbol annotations <...> and numeric immediates are removed first. mrs/msr of
++# any system register (fpcr, fpsr, cpacr_el1, cptr_el2) has no such token and is not touched. The A72 has no SVE: z/p registers
++# are outside the rule. R0468's list is kept as a second condition (a union), so nothing it caught is lost.
++awk -F'\t' '
++NF >= 3 {
++    mn = $3
++    ops = (NF >= 4) ? $4 : ""
++    shown = mn (NF >= 4 ? "\t" $4 : "")
++    gsub(/<[^>]*>/, "", ops)
++    gsub(/#?-?0x[0-9a-fA-F]+/, "", ops)
++    gsub(/#-?[0-9]+/, "", ops)
++    if (mn ~ /^(fmov|fadd|fsub|fmul|fdiv|fcvt)([^A-Za-z0-9_]|$)/ ||
++        shown ~ /(^|[^A-Za-z0-9_])(ldr|str)[[:space:]]+[qds][0-9]/ ||
++        shown ~ /(^|[^A-Za-z0-9_])dup[[:space:]]+v[0-9]/ ||
++        ops ~ /(^|[^A-Za-z0-9_.])[vqdshb]([0-9]|[12][0-9]|3[01])([^A-Za-z0-9_]|$)/) {
++        print shown
++    }
++}'
+diff -ruN a/tests/check_line_profile.sh b/tests/check_line_profile.sh
+--- tests/check_line_profile.sh	2026-10-10 17:17:48.000000000 +0200
++++ tests/check_line_profile.sh	2026-10-10 18:14:33.211055357 +0200
+@@ -190,6 +190,21 @@
+ BASE = read(os.path.join(HOSTD, "base_commit.txt")).strip()
+ 
+ 
++def unflip(rel):
++    """R0539 (ADR-0078 D7; specs/smp_flip.md 5.4): <rel> as it was before the flip - the file with R0539's PINNED declared hunks
++    reverse-applied (releases/R0539_SMP_Flip/tests/host/declared/; the pin is R0539's own T-DECL). A path; the file itself when it has no
++    declared hunk; None when the hunks do not reverse-apply (the file was edited outside them). The rules that call it were written
++    against the pre-flip files and are unchanged except where marked R0539."""
++    p = os.path.join(ROOT, rel)
++    pf = os.path.join(ROOT, "releases/R0539_SMP_Flip/tests/host/declared", rel.replace("/", "__") + ".patch")
++    if not os.path.exists(pf):
++        return p
++    fd, out = tempfile.mkstemp(prefix="r0539_unflip.")
++    os.close(fd)
++    r = subprocess.run(["patch", "-R", "-F", "0", "-s", "-f", "-o", out, p, pf], capture_output=True, text=True)
++    return out if r.returncode == 0 else None
++
++
+ def git_show(path):
+     r = subprocess.run(["git", "-C", GITR, "show", "%s:%s" % (BASE, path)], capture_output=True)
+     return r.stdout if r.returncode == 0 else None
+@@ -402,7 +417,7 @@
+     tc = os.path.join(ROOT, "tools/rpi4-baremetal.toolchain.cmake")
+     LPON = ["-DAMINDS_LINE_PROFILE=ON"]
+     combos = [("without AMINDS_SMP_BARRIER (R0537's own)", ["-DAMINDS_SMP=ON", "-DAMINDS_KICKSTART_ROM=" + ROM] + LPON, REF0),
+-              ("without AMINDS_SMP", ["-DAMINDS_SMP_BARRIER=ON", "-DAMINDS_KICKSTART_ROM=" + ROM] + LPON, "R0536: AMINDS_SMP_BARRIER=ON needs AMINDS_SMP=ON"),
++              ("without AMINDS_SMP", ["-DAMINDS_SMP=OFF", "-DAMINDS_SMP_BARRIER=ON", "-DAMINDS_KICKSTART_ROM=" + ROM] + LPON, "R0536: AMINDS_SMP_BARRIER=ON needs AMINDS_SMP=ON"),     # R0539: SMP defaults ON, so OFF is explicit
+               ("without the ROM", ["-DAMINDS_SMP=ON", "-DAMINDS_SMP_BARRIER=ON"] + LPON, "R0536: AMINDS_SMP_BARRIER=ON needs AMINDS_KICKSTART_ROM"),
+               ("with the fault test", ["-DAMINDS_SMP=ON", "-DAMINDS_SMP_FAULT_TEST=ON", "-DAMINDS_SMP_BARRIER=ON", "-DAMINDS_KICKSTART_ROM=" + ROM] + LPON,
+                "R0536: AMINDS_SMP_BARRIER=ON with AMINDS_SMP_FAULT_TEST=ON is refused"),
+@@ -454,10 +469,13 @@
+ if bb is None:
+     bad.append("no base content for the board CMakeLists.txt")
+ else:
+-    rem, add = diff_lines(bb, CM_P)
++    cmu = unflip("src/hal/rpi4/CMakeLists.txt")      # R0539 (ADR-0078 D7): the file as it was before the flip's declared hunks
++    if cmu is None:
++        bad.append("src/hal/rpi4/CMakeLists.txt: R0539's declared hunks do not reverse-apply"); cmu = CM_P
++    rem, add = diff_lines(bb, cmu)
+     if rem:
+         bad.append("src/hal/rpi4/CMakeLists.txt has %d removed line(s), e.g. %r" % (len(rem), rem[0][:60]))
+-    L_ = CM.split("\n")
++    L_ = read(cmu).split("\n")
+     rng5, st5 = [], []
+     for n, l in enumerate(L_, 1):
+         s_ = re.sub(r"#.*$", "", l).strip()
+diff -ruN a/tests/check_smp_barrier.sh b/tests/check_smp_barrier.sh
+--- tests/check_smp_barrier.sh	2026-10-10 17:17:48.000000000 +0200
++++ tests/check_smp_barrier.sh	2026-10-10 18:14:33.211055357 +0200
+@@ -251,6 +251,21 @@
+     return "\n".join(out)
+ 
+ 
++def unflip(rel):
++    """R0539 (ADR-0078 D7; specs/smp_flip.md 5.4): <rel> as it was before the flip - the file with R0539's PINNED declared hunks
++    reverse-applied (releases/R0539_SMP_Flip/tests/host/declared/; the pin is R0539's own T-DECL). A path; the file itself when it has no
++    declared hunk; None when the hunks do not reverse-apply (the file was edited outside them). The rules that call it were written
++    against the pre-flip files and are unchanged except where marked R0539."""
++    p = os.path.join(ROOT, rel)
++    pf = os.path.join(ROOT, "releases/R0539_SMP_Flip/tests/host/declared", rel.replace("/", "__") + ".patch")
++    if not os.path.exists(pf):
++        return p
++    fd, out = tempfile.mkstemp(prefix="r0539_unflip.")
++    os.close(fd)
++    r = subprocess.run(["patch", "-R", "-F", "0", "-s", "-f", "-o", out, p, pf], capture_output=True, text=True)
++    return out if r.returncode == 0 else None
++
++
+ def git_show(path):
+     r = subprocess.run(["git", "-C", GITR, "show", "%s:%s" % (BASE, path)], capture_output=True)
+     return r.stdout if r.returncode == 0 else None
+@@ -905,11 +920,14 @@
+     bb = git_show(p)
+     if bb is None:
+         bad.append("%s: no base content at %s" % (p, BASE[:8])); continue
+-    rem, add = diff_lines(bb, os.path.join(ROOT, p))
++    pu = unflip(p)          # R0539 (ADR-0078 D7): the file as it was before the flip's declared hunks
++    if pu is None:
++        bad.append("%s: R0539's declared hunks do not reverse-apply" % p); continue
++    rem, add = diff_lines(bb, pu)
+     if rem:
+         bad.append("(a) %s: %d removed line(s), e.g. %r" % (p, len(rem), rem[0][:60]))
+     if p.endswith("CMakeLists.txt"):
+-        L_ = read(os.path.join(ROOT, p)).split("\n")
++        L_ = read(pu).split("\n")
+         rng, st = [], []
+         for n, l in enumerate(L_, 1):
+             s = re.sub(r"#.*$", "", l).strip()
+@@ -927,7 +945,7 @@
+                 continue
+             bad.append("(c) CMakeLists.txt line %d added outside the option's blocks: %r" % (n, s[:70]))
+     else:
+-        now = read(os.path.join(ROOT, p))
++        now = read(pu)
+         if strip_gated(now) != bb.decode("utf-8", errors="replace"):
+             bad.append("(b) %s with its #ifdef AMINDS_SMP_BARRIER blocks deleted is not the base file" % p)
+ allowed = set("src/hal/rpi4/" + f for f in NEWF) | set(EDITED) | {"tools/check_rpi4_driver_syntax.sh"}
+@@ -958,12 +976,14 @@
+ for f in ("boot.S", "mmu.c", "mmu.h", "link.ld", "uart0.c", "uart0.h", "config.txt", "smp_layout.h", "substrate_probe.c", "substrate_probe.h"):
+     p = "src/hal/rpi4/" + f
+     bb = git_show(p)
+-    now = open(os.path.join(ROOT, p), "rb").read() if os.path.exists(os.path.join(ROOT, p)) else None
++    pu = unflip(p)          # R0539 (ADR-0078 D7): boot.S without the flip's declared hunks
++    now = open(pu, "rb").read() if pu and os.path.exists(pu) else None
+     if bb != now:
+         bad.append("%s differs from the base" % p)
+ for p in ("tests/check_smp_release.sh", "tests/check_pmu_confinement.sh"):
+     bb = git_show(p)
+-    now = open(os.path.join(ROOT, p), "rb").read() if os.path.exists(os.path.join(ROOT, p)) else None
++    pu = unflip(p)          # R0539: check_smp_release.sh without R8's, R10's and R18's amendments
++    now = open(pu, "rb").read() if pu and os.path.exists(pu) else None
+     if bb != now:
+         bad.append("%s differs from the base" % p)
+ # R0537 (ADR-0076 Amends 7; ADR-0072 D10): tests/check_component_observation.sh equals the base except its R16 (a) closed list, which gains the
+@@ -1051,7 +1071,7 @@
+     skip("B13 (fire)", "the Kickstart ROM %s is not present (three of the four configures need it)" % ROM)
+ else:
+     tc = os.path.join(ROOT, "tools/rpi4-baremetal.toolchain.cmake")
+-    combos = [("without AMINDS_SMP", ["-DAMINDS_SMP_BARRIER=ON", "-DAMINDS_KICKSTART_ROM=" + ROM], REF[0][2]),
++    combos = [("without AMINDS_SMP", ["-DAMINDS_SMP=OFF", "-DAMINDS_SMP_BARRIER=ON", "-DAMINDS_KICKSTART_ROM=" + ROM], REF[0][2]),     # R0539: SMP defaults ON, so OFF is explicit
+               ("without the ROM", ["-DAMINDS_SMP=ON", "-DAMINDS_SMP_BARRIER=ON"], REF[2][2]),
+               ("with the fault test", ["-DAMINDS_SMP=ON", "-DAMINDS_SMP_FAULT_TEST=ON", "-DAMINDS_SMP_BARRIER=ON", "-DAMINDS_KICKSTART_ROM=" + ROM], REF[1][2]),
+               ("with the board hash (R0535's refusal)", ["-DAMINDS_SMP=ON", "-DAMINDS_SMP_BARRIER=ON", "-DAMINDS_BOARD_HASH=ON", "-DAMINDS_KICKSTART_ROM=" + ROM],
+diff -ruN a/tests/check_smp_release.sh b/tests/check_smp_release.sh
+--- tests/check_smp_release.sh	2026-10-10 17:17:48.000000000 +0200
++++ tests/check_smp_release.sh	2026-10-10 18:14:33.207055342 +0200
+@@ -77,6 +77,21 @@
+     return subprocess.run(cmd, capture_output=True, text=True, **kw)
+ 
+ 
++def unflip(rel):
++    """R0539 (ADR-0078 D7; specs/smp_flip.md 5.4): <rel> as it was before the flip - the file with R0539's PINNED declared hunks
++    reverse-applied (releases/R0539_SMP_Flip/tests/host/declared/; the pin is R0539's own T-DECL). A path; the file itself when it has no
++    declared hunk; None when the hunks do not reverse-apply (the file was edited outside them). The rules that call it were written
++    against the pre-flip files and are unchanged except where marked R0539."""
++    p = os.path.join(ROOT, rel)
++    pf = os.path.join(ROOT, "releases/R0539_SMP_Flip/tests/host/declared", rel.replace("/", "__") + ".patch")
++    if not os.path.exists(pf):
++        return p
++    fd, out = tempfile.mkstemp(prefix="r0539_unflip.")
++    os.close(fd)
++    r = subprocess.run(["patch", "-R", "-F", "0", "-s", "-f", "-o", out, p, pf], capture_output=True, text=True)
++    return out if r.returncode == 0 else None
++
++
+ def strip_comments(s):
+     """Remove /* */ and // comments, leaving string literals intact (C and the .S, which uses /* */ only)."""
+     out, i, n = [], 0, len(s)
+@@ -633,9 +648,13 @@
+         r = subprocess.run(["git", "-C", GITR, "show", "%s:src/hal/rpi4/%s" % (basec, f)], capture_output=True)
+         if r.returncode != 0:
+             bad.append("git show %s:%s failed (SMP_GIT=%s)" % (basec[:8], f, GITR)); continue
+-        with open(os.path.join(SRC, f), "rb") as fh:
+-            if fh.read() != r.stdout:
+-                bad.append("%s differs from the base %s" % (f, basec[:8]))
++        up = unflip("src/hal/rpi4/" + f)         # R0539: the file as it was before the flip's declared hunks
++        if up is None:
++            bad.append("%s: R0539's declared hunks do not reverse-apply" % f)
++        else:
++            with open(up, "rb") as fh:
++                if fh.read() != r.stdout:
++                    bad.append("%s differs from the base %s" % (f, basec[:8]))
+ for f in NEWF:
+     t = strip_comments(read(os.path.join(SRC, f)))
+     for nm_ in ("MAIR_VALUE", "TCR_VALUE", "g_level1", "build_tables", "mmu_enable"):
+@@ -713,8 +732,8 @@
+             if c:
+                 tot.setdefault(reg, []).append((f, c))
+ for reg in ("cpacr_el1", "cptr_el2"):
+-    if tot.get(reg) != [("smp_entry.S", 1)]:
+-        bad.append("msr %s in src/hal/rpi4: %s (want once, in smp_entry.S)" % (reg, tot.get(reg)))
++    if sorted(tot.get(reg, [])) != [("boot.S", 1), ("smp_entry.S", 1)]:     # R0539 (ADR-0078 D3): core 0's enable, once, in boot.S (R30 pins where)
++        bad.append("msr %s in src/hal/rpi4: %s (want once in boot.S, R0539's, and once in smp_entry.S)" % (reg, tot.get(reg)))
+ rule("R10", not bad, "one msr cpacr_el1 after orr #(3<<20), one msr cptr_el2 after bic #(1<<10), both at EL2 and nowhere else in src/hal/rpi4; one mrs fpcr between smp_at_el1 and STEP_E 16" if not bad else "; ".join(bad[:4]))
+ 
+ # ---------------------------------------------------------------- R11 / R12
+@@ -858,8 +877,9 @@
+ CM = read(os.path.join(SRC, "CMakeLists.txt"))
+ CMC = re.sub(r"(?m)#.*$", "", CM)
+ for o in ("AMINDS_SMP", "AMINDS_SMP_FAULT_TEST"):
+-    if not re.search(r'option\(\s*%s\s+"[^"]*"\s+OFF\s*\)' % o, CMC):
+-        bad.append("%s is not an option defaulting OFF" % o)
++    dflt = "ON" if o == "AMINDS_SMP" else "OFF"      # R0539 (ADR-0078 D1): AMINDS_SMP defaults ON
++    if not re.search(r'option\(\s*%s\s+"[^"]*"\s+%s\s*\)' % (o, dflt), CMC):
++        bad.append("%s is not an option defaulting %s" % (o, dflt))
+ fat = lambda cond, text: re.search(r"if\s*\(\s*%s\s*\)\s*message\s*\(\s*FATAL_ERROR\s+\"%s" % (cond, re.escape(text)), CMC, re.S)
+ if not fat(r"AMINDS_SMP_FAULT_TEST\s+AND\s+NOT\s+AMINDS_SMP", "R0535: AMINDS_SMP_FAULT_TEST=ON needs AMINDS_SMP=ON"):
+     bad.append("no fault-test-without-SMP refusal")
+@@ -882,10 +902,13 @@
+     skip("R18 (fire)", "no cross toolchain: the refusals are not configured")
+ else:
+     tc = os.path.join(ROOT, "tools/rpi4-baremetal.toolchain.cmake")
+-    combos = [("fault test without SMP", ["-DAMINDS_SMP_FAULT_TEST=ON"], "R0535: AMINDS_SMP_FAULT_TEST=ON needs AMINDS_SMP=ON"),
++    combos = [("fault test without SMP", ["-DAMINDS_SMP=OFF", "-DAMINDS_SMP_FAULT_TEST=ON"], "R0535: AMINDS_SMP_FAULT_TEST=ON needs AMINDS_SMP=ON"),
+               ("SMP with the probe", ["-DAMINDS_SMP=ON", "-DAMINDS_SUBSTRATE_PROBE=ON"], "R0535: AMINDS_SMP=ON with AMINDS_SUBSTRATE_PROBE=ON"),
+               ("SMP with the board hash", ["-DAMINDS_SMP=ON", "-DAMINDS_BOARD_HASH=ON", "-DAMINDS_KICKSTART_ROM=" + ROM],
+-               "R0535: AMINDS_SMP=ON with AMINDS_BOARD_HASH=ON")]
++               "R0535: AMINDS_SMP=ON with AMINDS_BOARD_HASH=ON"),
++              # R0539 (ADR-0078 D2): the DEFAULT is ON, so the probe and the hash image without -DAMINDS_SMP=OFF stop, and say what to type
++              ("the probe with the default", ["-DAMINDS_SUBSTRATE_PROBE=ON"], "build the probe image with -DAMINDS_SMP=OFF"),
++              ("the board hash with the default", ["-DAMINDS_BOARD_HASH=ON", "-DAMINDS_KICKSTART_ROM=" + ROM], "build the hash image with -DAMINDS_SMP=OFF")]
+     fired = []
+     for nm_, args, msg in combos:
+         if any("BOARD_HASH" in a for a in args) and not os.path.exists(ROM):
+@@ -896,12 +919,26 @@
+             r = run(["cmake", "-B", d, "-S", SRC, "-DCMAKE_TOOLCHAIN_FILE=" + tc, "-DAMINDS_IMAGE_NAME=r18"] + args)
+         finally:
+             shutil.rmtree(d, ignore_errors=True)
+-        if r.returncode == 0 or msg not in (r.stdout + r.stderr).replace("\n", " "):
+-            bad.append("configure with %s: rc %d, refusal message %s" % (nm_, r.returncode, "absent" if msg not in r.stdout + r.stderr else "present"))
++        out = re.sub(r"\s+", " ", r.stdout + r.stderr)      # R0539: cmake wraps a long message; the new texts are longer than the old prefixes
++        if r.returncode == 0 or msg not in out:
++            bad.append("configure with %s: rc %d, refusal message %s" % (nm_, r.returncode, "absent" if msg not in out else "present"))
+         else:
+             fired.append(nm_)
+-    fire = "; scratch configures refused: %s" % ", ".join(fired)
+-rule("R18", not bad, "options default OFF; the three refusals exist; -fno-lto on smp_rpi4.c; ' smp=on' above the freeze" + fire if not bad else "; ".join(bad))
++    for nm_, args in (("the probe with -DAMINDS_SMP=OFF", ["-DAMINDS_SMP=OFF", "-DAMINDS_SUBSTRATE_PROBE=ON"]),        # R0539 (ADR-0078 D2): the explicit OFF is accepted
++                      ("the board hash with -DAMINDS_SMP=OFF", ["-DAMINDS_SMP=OFF", "-DAMINDS_BOARD_HASH=ON", "-DAMINDS_KICKSTART_ROM=" + ROM])):
++        if "BOARD_HASH" in args[1] and not os.path.exists(ROM):
++            continue
++        d = tempfile.mkdtemp(prefix="r0539_r18.")
++        try:
++            r = run(["cmake", "-B", d, "-S", SRC, "-DCMAKE_TOOLCHAIN_FILE=" + tc, "-DAMINDS_IMAGE_NAME=r18"] + args)
++        finally:
++            shutil.rmtree(d, ignore_errors=True)
++        if r.returncode != 0:
++            bad.append("configure with %s: rc %d, not accepted" % (nm_, r.returncode))
++        else:
++            fired.append(nm_ + " accepted")
++    fire = "; scratch configures: %s" % ", ".join(fired)
++rule("R18", not bad, "options default (AMINDS_SMP ON, the fault test OFF); the three refusals exist; -fno-lto on smp_rpi4.c; ' smp=on' above the freeze" + fire if not bad else "; ".join(bad))
+ 
+ # ---------------------------------------------------------------- R19
+ bad = []
+diff -ruN a/releases/R0535_Secondary_Release/tests/host/run_unit_tests.sh b/releases/R0535_Secondary_Release/tests/host/run_unit_tests.sh
+--- releases/R0535_Secondary_Release/tests/host/run_unit_tests.sh	2026-10-10 17:17:48.000000000 +0200
++++ releases/R0535_Secondary_Release/tests/host/run_unit_tests.sh	2026-10-10 18:05:05.789019754 +0200
+@@ -21,7 +21,7 @@
+     cmp -s "$f" "${HERE}/$(basename "$f")" || { echo "  [FAIL] ${HERE}/$(basename "$f") differs from gen_golden.py's output"; FAIL=1; }
+ done
+ mkdir -p "${W}/cap"
+-if ! $CC -std=gnu17 -Wall -Wextra -Werror -O1 -DSMP_HOST_SEAM "-I${SRC}" "-I${HERE}" -o "${W}/t" "${HERE}/test_smp_rpi4.c" 2> "${W}/cc.log"; then
++if ! $CC -std=gnu17 -Wall -Wextra -Werror -O1 -DSMP_HOST_SEAM -DSMP_LONG_LINES "-I${SRC}" "-I${HERE}" -o "${W}/t" "${HERE}/test_smp_rpi4.c" 2> "${W}/cc.log"; then
+     echo "  [FAIL] test_smp_rpi4.c does not compile"; head -8 "${W}/cc.log"; exit 1
+ fi
+ timeout 20 "${W}/t" "${HERE}" "${W}/cap" > "${W}/out.log" 2>&1
+diff -ruN a/releases/R0535_Secondary_Release/tests/host/test_smp_rpi4.c b/releases/R0535_Secondary_Release/tests/host/test_smp_rpi4.c
+--- releases/R0535_Secondary_Release/tests/host/test_smp_rpi4.c	2026-10-10 17:17:48.000000000 +0200
++++ releases/R0535_Secondary_Release/tests/host/test_smp_rpi4.c	2026-10-10 18:05:29.821105630 +0200
+@@ -172,6 +172,7 @@
+     }
+ }
+ static void smp_wr_vbar_el1(uint64_t v) { ev("VBAR 0x%016llX", (unsigned long long)v); }
++static uint64_t smp_rd_fpcr(void) { ev("FPCR"); return 0; }   /* R0539 (ADR-0078 D3): the seam of core 0's fpcr proof */
+ static uintptr_t smp_entry_addr(void) { ev("ENTRY"); return (uintptr_t)F_ENTRY; }
+ static __attribute__((noreturn)) void smp_halt_forever(void) { ev("HALT"); g_halts++; longjmp(g_jmp, 1); }
+ 
+@@ -634,7 +635,9 @@
+     reset();
+     smp_rpi4_core0_vectors();
+     snprintf(want, sizeof want, "VBAR 0x%016llX", (unsigned long long)(uintptr_t)smp_vectors_el1);
+-    CHECK(g_nev == 1 && strcmp(g_ev[0], want) == 0 && ((uintptr_t)smp_vectors_el1 & 0x7FFu) == 0, "T15: VBAR_EL1 <- smp_vectors_el1 (2 KiB aligned)");
++    /* R0539 (ADR-0078 D3): the vectors, then the proof of boot.S's FP/SIMD enable - one fpcr read, nothing else */
++    CHECK(g_nev == 2 && strcmp(g_ev[0], want) == 0 && strcmp(g_ev[1], "FPCR") == 0 && ((uintptr_t)smp_vectors_el1 & 0x7FFu) == 0,
++          "T15: VBAR_EL1 <- smp_vectors_el1 (2 KiB aligned), then one fpcr read");
+     /* T16: freq 0 -> the 54 MHz default (the timeout is 540,000 ticks) */
+     reset();
+     g_freq_val = 0;

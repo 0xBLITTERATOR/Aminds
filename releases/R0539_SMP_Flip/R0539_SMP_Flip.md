@@ -1,6 +1,6 @@
 # R0539 - R-SMP-FLIP: the SMP substrate ships (`AMINDS_SMP` on by default, core 0's FP/SIMD, the shipped-image benchmark)
 
-**STATUS: OPENED 2026-10-10, Gate 0 DONE (this document and `docs/gate0_research.md`); Q1-Q9 to Francesco.** The seventh release of *SMP Substrate* (`SMP_SUBSTRATE_MILESTONE_STATE.md`; ledger row R0539), on `main` at `2f9bf3c6` (R0538 frozen: Francesco's "Go per SMP Substrate", ADR-0077 D6). Research only: no `src/`, `include/`, `tests/`, `tools/`, `CMakeLists.txt` change; no ADR text; `reference/` untouched; nothing committed; nothing run on the board; no build run. Evidence: `docs/gate0_research.md` (cited "G0 section n"), `docs/sources/` (three new DDI 0487 M.d excerpts and `verify_quotes.sh`, 54 checks, "ALL QUOTATIONS PRESENT").
+**STATUS: OPENED 2026-10-10, Gate 0 DONE (`docs/gate0_research.md`), Q1-Q9 ANSWERED, Gate 1 DONE (`specs/smp_flip.md`, `docs/adr_0078.md` PROPOSED, `docs/prototype/`); Gate 2 (blind review) next.** The seventh release of *SMP Substrate* (`SMP_SUBSTRATE_MILESTONE_STATE.md`; ledger row R0539), on `main` at `2f9bf3c6` (R0538 frozen: Francesco's "Go per SMP Substrate", ADR-0077 D6). Research only: no `src/`, `include/`, `tests/`, `tools/`, `CMakeLists.txt` change; no ADR text; `reference/` untouched; nothing committed; nothing run on the board; no build run. Evidence: `docs/gate0_research.md` (cited "G0 section n"), `docs/sources/` (three new DDI 0487 M.d excerpts and `verify_quotes.sh`, 54 checks, "ALL QUOTATIONS PRESENT").
 
 **Model in force: Sonnet** (Sonnet 5.5, `claude-sonnet-5-5`; Gate Model Policy rules 10, 11, 13). **Gate 0's dependency analysis (rule 10), recorded once: no escalation; Gates 1-5 on Sonnet.** Core 0's `CPTR_EL2.TFP` / `CPACR_EL1.FPEN` write is CPU state on the shipped boot path, considered explicitly: it is a reuse of the mechanism of `smp_entry.S` steps 11-12 and 15, implemented, blind-reviewed (Opus) and observed on three cores at R0535, with core 0's `CPTR_EL3.TCPAC` observed 0; rule 11 gives Sonnet "a direct reference handler to derive the specification from". The case for the alternative (Opus for Gates 2-3 together) is in G0 section 7. A Gate 3/4 finding of the kinds listed there goes to `gate-deep-investigation` (Fable) for that finding only, with the reason recorded. No fallback was observed.
 
@@ -28,9 +28,9 @@
 | Gate | state | model | evidence |
 |---|---|---|---|
 | **0** - research | **DONE 2026-10-10** (this document; Q1-Q9 to Francesco) | Sonnet | `docs/gate0_research.md`, `docs/sources/` |
-| 1 - specification + ADR-0078 draft | next, after Francesco's answers | Sonnet | `specs/`, `docs/adr_0078.md` (the pass rule of G0 4.2 declared in it and ratified before the sitting) |
-| 2 - review (blind) and ratification | - | Sonnet (no escalation, G0 7); the reader is blind and is told to attack the EL3-trap exposure, the partial scan, the exception lists of the amended rules, and the hash/probe decision | blind review file |
-| 3 - acceptance tests and implementation | - | Sonnet | `tests/host/` (T1-T7 of G0 5.3), `src/`, the amended checks, the run sheet in `NEXT_BENCH_SITTING.md`; **sitting owed** |
+| **1** - specification + ADR-0078 draft | **DONE 2026-10-10** (Sonnet; ADR-0078 PROPOSED, release-local draft revision 1; the pass rule declared in D6 and SPEC 6.4, to be ratified before the sitting) | Sonnet | `specs/smp_flip.md`, `docs/adr_0078.md`, `docs/prototype/`, `docs/sources/ddi0487_md_d1_4_4_1_eret_context_sync.txt` + `verify_quotes_gate1.sh` |
+| 2 - review (blind) and ratification | **next** | Sonnet (no escalation, G0 7); the reader is blind and is told to attack the EL3-trap exposure, the partial scan, the exception lists of the amended rules, and the hash/probe decision | blind review file |
+| 3 - acceptance tests and implementation | - | Sonnet | `tests/check_smp_flip.sh` and `tests/host/` (SPEC 5-6: F1-F10, the unit test, the identity script, the sitting rule), `src/`, the amended checks, the run sheet in `NEXT_BENCH_SITTING.md`; **sitting owed** |
 | 4 - validation | **Francesco's sitting** (S F F S, two titles); the session stops and hands off | - (Fable only for a finding of G0 7) | `tests/target/`, `docs/gate4_board_sitting.md` |
 | 5 - freeze | - | Sonnet | the ledger, the register, `CLAUDE.md` item 1, the closure audit if no R0540 follows |
 
@@ -78,3 +78,20 @@ His words: *"R0539: Q1 sì, Q2 sì, Q3 B, Q4 sì, Q5 sì, Q6 ADR-0078, Q7 sì, Q
 **Model.** Gates 1–5 run on Sonnet, as Gate 0 recommended; Francesco did not ask for Opus. Gate 0's escalation note stays on record.
 
 **Next: Gate 1**, ADR-0078 and the specification.
+
+## Gate 1 (2026-10-10, Sonnet): specification and ADR-0078 draft
+
+**Written:** `specs/smp_flip.md` (the implementable form: the exact edits and listings, the output grammar G6, the widened scan with its mutants, identity by hash, the nine amended assertions, R0539's own rules F1-F10, the benchmark sitting with its three-tier rule computed from the `pmu:` field) and `docs/adr_0078.md` (**ADR-0078 "The substrate in the shipped images"**, PROPOSED: D1 the default and the image classes; D2 the hash and probe images; D3 core 0's FP/SIMD enable; D4 what a default image prints; D5 the three comments; D6 the benchmark rule; D7 verification obligations; D8 what does not change; Alternatives, Consequences, Amends / Annotates, Register, A-Q1). `docs/prototype/` holds the non-normative scratch prototype that backs the identity claims.
+
+**What the prototype showed** (SPEC 0; all [observed] in a scratch copy of the base built with the Arm toolchain, nothing in the repository touched):
+
+- `-DAMINDS_SMP=OFF` plain, Kickstart, board-hash and probe images are **byte-identical to the R0538 base's, image and ELF**; the default image equals the explicit `-DAMINDS_SMP=ON` one. The `boot.S` hunk assembles (28 bytes at `0x8004c`); the OFF preprocessed `boot.S` equals the base's and R0534's baseline. Per symbol the ON image differs from the same tree without the hunk in exactly `primary_core` and `hang` (the literal pool's pad).
+- The compact line is 88 bytes against 1,662; R0535's host unit test passes unchanged (123 checks, golden event order intact) with one fake seam, one assertion (T15) and `-DSMP_LONG_LINES`.
+- The operand scan reports 21 of 21 FP/SIMD lines of a 34-line sample where R0468's list reports 4, and trips on none of eight real images.
+- **Findings against Gate 0's plan:** R10 (`msr cpacr_el1`/`msr cptr_el2` "once, in smp_entry.S") also fails; B11 also fails for `smp_entry.S` and `smp_rpi4.c`; so the amended assertions are nine, handled by one mechanism (pinned declared hunks reverse-applied by `unflip`) instead of per-rule exception lists. The hash image embeds a build identity, so its identity is shown from `git archive` extracts. A stored `core0-fp` flag was unnecessary (the line is the proof by order). **Pre-existing, not the flip's, not fixed:** `-DAMINDS_ENGINE_PROFILE=ON` (plain) does not compile at the base, `-DAMINDS_LAYOUT=pin` fails its link-time contract (both: register rows).
+- After the amendments the prototype passes `check_smp_release.sh` 30/30, `check_smp_barrier.sh` 19 + 1 stated SKIP, `check_line_profile.sh` 12 + 1 stated SKIP, `check_substrate_probe.sh` 19/19, `check_pmu_confinement.sh`, R0536's unit test and the boot-image check on all eight images.
+
+**Open for Gate 2 (the brief for the blind reader):** attack the EL3-trap exposure (D3.4, R-C0-EL3FP); the operand scan (what it still cannot see: R-FLIP-SCAN); the `unflip` mechanism (can an amended rule become vacuous? what does fuzz-0 reverse application let through?); the tier arithmetic of D6.5 (the coverage band, the favourable case, `n(H)`, the median); the reading of "a deviation" (D4.3); the hash/probe decision (D2); every citation.
+
+**Question for Francesco:** A-Q1 (ADR-0078): ratification of D1-D8 and of the eight additions (i)-(viii) the draft makes to his answers. The sitting is not asked: it is his, after Gate 3 writes the run sheet.
+

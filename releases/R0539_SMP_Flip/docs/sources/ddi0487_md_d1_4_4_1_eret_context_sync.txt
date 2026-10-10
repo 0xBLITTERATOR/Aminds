@@ -1,0 +1,5 @@
+# Arm Architecture Reference Manual for A-profile, DDI 0487 Issue M.d (S5), file DDI0487M_d_a-profile_architecture_reference_manual.pdf, sha256 80d589a4645feba6bdb9d77edfaf04d4394d5d5444a4c41f97cf4fdd20eee3d5 (title page: Issue M.d, document quality EAC), held OUTSIDE the repository (never committed). Extracted 2026-10-10 (R0539 Gate 1) with pdfminer under python3 -I, PDF page 7222, section D1.4.4.1 "Exception return from AArch64 state": the last two sentences of the section's list. This closes the one [hypothesis] of R0539's Gate 0 (3.2 item 3: that SCTLR_ELx.EOS gates whether ERET is a Context synchronization event). The design still does not rely on it: boot.S has an explicit isb.
+
+[PDF page 7222]
+If the Effective value of SCTLR_ELx.EOS is 1, the exception return is a Context synchronization event.
+If the Effective value of SCTLR_ELx.EOS is 0, the exception return is not a Context synchronization event.

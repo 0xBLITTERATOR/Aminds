@@ -1,0 +1,8 @@
+# structural checks run on the prototype tree (SMP_ROOT/BAR_ROOT/LP_ROOT = the prototype, *_GIT = the main repository for the base commits)
+check_line_profile rc=0 pass=12 fail=0
+check_smp_barrier rc=0 pass=19 fail=0
+check_smp_release rc=0 pass=30 fail=0
+check_substrate_probe rc=0 pass=19 fail=0; check_pmu_confinement rc=0 pass=1 fail=0
+# R0535 unit test (-DSMP_LONG_LINES, one fake seam, T15 amended):
+UNIT TESTS PASS
+# tools/check_rpi4_boot_image.sh (widened scan) on: ON plain, ON Kickstart, ON fault, ON barrier, OFF plain, OFF Kickstart, OFF hash, OFF probe images: 40 PASS, 0 FAIL each

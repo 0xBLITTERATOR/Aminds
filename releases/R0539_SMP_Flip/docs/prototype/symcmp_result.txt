@@ -1,0 +1,4 @@
+1325 1325 symbols; only in A: [] only in B: []
+functions whose masked instruction streams differ: 2
+  primary_core 21 28 DIFFERENT
+  hang 10 11 DIFFERENT
