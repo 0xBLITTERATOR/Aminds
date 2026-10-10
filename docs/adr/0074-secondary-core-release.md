@@ -181,6 +181,8 @@ A Platform Output convention of ADR-0057 D6.0's class (what the platform prints,
 
 > **[Annotated by ADR-0078 (R0539), RATIFIED by Francesco 2026-10-10 ("A-Q1: sì; C1 a; C8 ramo").]** R-PROBE-FRAGMENT's trigger does not fire in R0539 (the new `boot.S` hunk is below the fragment); the probe image now needs an explicit `-DAMINDS_SMP=OFF` (ADR-0078 D2.5). The closure audit decides keep or delete.
 
+> **[Annotated at the closure of SMP Substrate, 2026-10-10, by Francesco's words "Chiudo SMP Substrate. Accetto le proposte: … Q4 tieni …".]** The fragment is **kept, OFF**; the closure audit's deletion trigger is consumed; the trigger is now "the first release that would have to modify the fragment".
+
 ### D12 — Verification obligations and the sitting
 
 Binding on Gates 3 and 4 (the text is SPEC §5–§7):
@@ -242,7 +244,7 @@ No clause of a ratified text is withdrawn. Each item below is an **annotation**,
 | **R-PROBE-TRAP** (writes) | each write step-marked (steps 7, 8, 9, 10, 11, 12); closes at Gate 4 with the per-core readings | R0535's Gate 4 | the sitting |
 | **R-PROBE-TCPAC** (cores 1–3) | the EL2 reads (steps 5, 6) and the EL2 write (step 12) are the observation; closes at Gate 4 | R0535's Gate 4 | the sitting |
 | **R-PROBE-ABORT** | **closed as a design input** (D6.8) | — | — |
-| **R-PROBE-FRAGMENT** | **kept OFF, unchanged** (D11, Q5); Gate 2 records it; deletion trigger: the milestone's closure audit or the first release that must edit the fragment **[Annotated by ADR-0078 (R0539), RATIFIED by Francesco 2026-10-10 ("A-Q1: sì; C1 a; C8 ramo").]** Trigger not fired (ADR-0078 D2.5, D11 annotation above); the closure audit decides. | R0535's Gate 2 | as stated |
+| **R-PROBE-FRAGMENT** | **kept OFF, unchanged** (D11, Q5); Gate 2 records it; deletion trigger: the milestone's closure audit or the first release that must edit the fragment **[Annotated by ADR-0078 (R0539), RATIFIED by Francesco 2026-10-10 ("A-Q1: sì; C1 a; C8 ramo").]** Trigger not fired (ADR-0078 D2.5, D11 annotation above); the closure audit decides. | R0535's Gate 2 | as stated **[Annotated at the closure of SMP Substrate, 2026-10-10, by Francesco's words "Chiudo SMP Substrate. Accetto le proposte: …": R-PROBE-FRAGMENT is **kept, OFF** (his Q4, "tieni"); the closure audit's deletion trigger is consumed; the trigger is now "the first release that would have to modify the fragment".]** |
 | **R-PROBE-FWREV** | unchanged; the probe is its instrument | — | a changed `start4.elf` or `config.txt` |
 | **R-0008-D25** | **CLOSED 2026-10-09**: the annotation (Amends 2) is in `docs/adr/0008-…`, applied with the ratification commit | - | - |
 | **R-PLAIN-WERROR** | one-attribute guard in `main.c` (D9) | R0535 | Gate 3 |

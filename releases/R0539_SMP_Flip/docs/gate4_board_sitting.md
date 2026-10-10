@@ -96,7 +96,7 @@ ADR-0078 D6 (rev 2, N4) pre-declared that **tier 2 or 3 was the likely outcome**
 
 ## 7. What this sitting does not show
 
-- **V5.** The firmware inputs (`start4.elf` of 2026-06-18, no `armstub*.bin`) are not in any capture; Francesco's report does not state them. The reading assumes the card is as at the last sittings, as spec 6.2 required; the claim rests on his saying nothing to the contrary, not on a statement. If he changed the firmware, V5 asks him to say so.
+- **V5.** The firmware inputs (`start4.elf` of 2026-06-18, no `armstub*.bin`) are not in any capture; Francesco's report does not state them. The reading assumes the card is as at the last sittings, as spec 6.2 required; the claim rests on his saying nothing to the contrary, not on a statement. If he changed the firmware, V5 asks him to say so. **[Annotated at the closure of SMP Substrate, 2026-10-10: Francesco stated "Confermo che il firmware era lo stesso (start4.elf del 18/06/2026, nessun armstub*.bin)". V5 holds; the reading of tier 1 now rests on his statement, and R-PROBE-FWREV does not trigger.]**
 - **The idle cores' cost.** There is no in-image control for "cores released" against "not released" (D6, G0 4.1): the benchmark bounds the total effect on two titles; it does not prove that the idle cores cost nothing. Two titles, not three: *Workbench 1.3* (`ratio` about 84-88) was not benchmarked (spec 6.7 point 3).
 - **A cost confined to 1 or 2 windows** is not seen by the blocks (D6.4, disclosed).
 - **Cycle-exact identity** between S and F was never claimed: the two images are different programs; the figures above bound the difference in their speed on the board, once each, per title.

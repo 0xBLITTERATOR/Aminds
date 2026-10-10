@@ -36,24 +36,26 @@ Roadmap revision opens them.
 Before any release work on this repository:
 
 1. Read the active persistent state file. **Currently:
-   `SMP_SUBSTRATE_MILESTONE_STATE.md`** — the SMP Substrate milestone, the
-   fifth of Roadmap v2.1 §9B, opened 2026-10-08 at Gate 0 when Francesco
-   **CLOSED Independent Components** (R0523–R0532; "hiudo Independent
-   Components", as received) and, in the same message, **ruled on its sources**
-   (the Cortex-A72 TRM for `SMPEN`, the Arm GIC manual, the Raspberry Pi
-   firmware's boot code as the reference for core parking:
-   `docs/adr/0073-smp-substrate-sources.md`). Its acceptance is a go/no-go,
-   and a no-go stops the track. *(2026-10-10: R0533–R0539 are frozen: Gate 0, the
-   probe, the secondaries released, the barrier instrument, the line profile,
-   the go/no-go, which Francesco **decided GO** the same day — "Go per SMP
-   Substrate", ADR-0077, carrying the tripwire on *Components on Cores*' first
-   Denise-on-core release — and R-SMP-FLIP (R0539, ADR-0078: the substrate in
-   the shipped images, `AMINDS_SMP` on by default; Francesco's sitting read
-   tier 1 on both titles). The milestone stays open for its closure audit,
-   which is next, and Francesco's "Chiudo SMP Substrate"; the state file's
-   ledger names it.)*
+   `COMPONENTS_ON_CORES_MILESTONE_STATE.md`** — the Components on Cores
+   milestone, the sixth of Roadmap v2.1 §9B, opened 2026-10-10 at Gate 0 when
+   Francesco **CLOSED SMP Substrate** (R0533–R0539; "Chiudo SMP Substrate", as
+   received). Its file opens with the **tripwire** (R-GNG-TRIPWIRE, ADR-0077 D4):
+   on the first release that puts Denise's replay on a core, the heaviest phase
+   must read `T <= 96,450` cycles with `throttled` = 0, or the milestone returns
+   to Francesco. The next release is **R0540**, at Gate 0, not opened.
+   `SMP_SUBSTRATE_MILESTONE_STATE.md` is now closed history: the substrate
+   shipped in the default image (cores 1–3 released, FP/SIMD on every core,
+   tier 1 on the board), the barrier measured (~0.3 µs round trip), the profile
+   taken (Denise 36–44 % of the board's line) and **the go decided 2026-10-10**
+   ("Go per SMP Substrate", ADR-0077); the GIC, the one Roadmap promise not
+   delivered, was deferred to Components on Cores; its closure audit placed 79
+   rows (plus G-GIC) in the new register, re-homed R-PIN-STALE to the Reference's
+   residual register and closed R-FLIP-STALEDIR and R-BAR-PAULA.
+   *(Before it: SMP Substrate, the fifth milestone, opened 2026-10-08 at Gate 0
+   when Francesco **CLOSED Independent Components** (R0523–R0532) and ruled on
+   its sources: `docs/adr/0073-smp-substrate-sources.md`.)*
    `INDEPENDENT_COMPONENTS_MILESTONE_STATE.md` is now closed history; its
-   closure audit placed its open rows into the new register (and re-homed two
+   closure audit placed its open rows into SMP Substrate's register (and re-homed two
    to the Reference's residual register, `PLATFORM_INPUT_MILESTONE_STATE.md`).
    *(Independent Components, before its closure: the fourth milestone, opened
    2026-10-04 at Gate 0 when Francesco **CLOSED the Scanline Skeleton**

@@ -188,7 +188,7 @@ no Arm or Raspberry Pi source has any authority over Amiga behaviour.
 | The stub in effect on the board (built-in or `armstub=`) | fact to establish | R0533 | Gate 0 |
 | The stub's licence | fact to establish | R0533 | Gate 0, and any intent to copy code |
 | Park-and-release protocol confirmed on silicon | hypothesis → validated observation | Francesco's sitting | the release that first releases a core |
-| The `SCTLR_EL1` / unaligned-access check against DDI 0487 left open by R-MEMCPY-UNALIGNED (b) | human fetch | Francesco / R0533 | may ride with the pins; its owner is *Components on Cores* |
+| The `SCTLR_EL1` / unaligned-access check against DDI 0487 left open by R-MEMCPY-UNALIGNED (b) | human fetch | Francesco / R0533 | may ride with the pins; its owner is *Components on Cores* **[Annotated at the closure of SMP Substrate, 2026-10-10, by Francesco's words "Chiudo SMP Substrate. Accetto le proposte: …": carried to *Components on Cores* as R-MEMCPY-UNALIGNED (b); its owner is that milestone.]** |
 
 > **[Annotated by ADR-0074 (R0535), RATIFIED by Francesco 2026-10-09 ("atifico ADR-0074, A-Q3 a"; first letter lost in transmission).]** On the row "Park-and-release protocol confirmed on silicon" (hypothesis → validated observation; owner Francesco's sitting; trigger the release that first releases a core): **R0535's sitting is that sitting** (ADR-0074 Amends 5; SPEC §6). The row is **not closed here**; it closes at R0535's Gate 4 **if P1 holds** (every secondary arrives at EL2 and joins), together with R-SMP-STUB in the milestone register. A non-arrival leaves it a hypothesis and stops the release at Gate 4 with the step markers as its diagnosis.
 

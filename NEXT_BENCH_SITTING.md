@@ -1,6 +1,6 @@
 # Cosa serve da Francesco — 2026-10-10
 
-**Nessuna seduta in attesa.** La 000000000000000 qui sotto (R0539, il benchmark dell'immagine finale) è fatta e letta: fascia 1, R0539 congelata. La decisione di R0538 ("Go per SMP Substrate") non richiedeva sedute. Le altre sono storia, più la seduta facoltativa R-DN6.
+**Nessuna seduta in attesa.** La 000000000000000 qui sotto (R0539, il benchmark dell'immagine finale) è fatta e letta: fascia 1, R0539 congelata. La decisione di R0538 ("Go per SMP Substrate") non richiedeva sedute. **Firmware (V5 di R0539), 2026-10-10: Francesco ha confermato che il firmware era lo stesso (`start4.elf` del 18/06/2026, nessun `armstub*.bin`); V5 regge, R-PROBE-FWREV non scatta.** SMP Substrate è chiuso (2026-10-10); il prossimo milestone è *Components on Cores* (R0540, Gate 0, non aperto). Le altre sono storia, più la seduta facoltativa R-DN6.
 
 ## 000000000000000. R0539: il benchmark dell'immagine finale, prima e dopo il "flip" (quando vuoi, circa 25 minuti) — 2026-10-10
 

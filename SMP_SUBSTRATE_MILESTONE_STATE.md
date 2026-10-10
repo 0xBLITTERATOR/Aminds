@@ -1,8 +1,10 @@
 # SMP SUBSTRATE MILESTONE — Persistent State
 
-**Read this file first.** It is the resumption point for the active
-milestone. Non-normative: where this file and the Manifest, the Roadmap
+**This file is closed history; the resumption point is `COMPONENTS_ON_CORES_MILESTONE_STATE.md`.**
+Non-normative: where this file and the Manifest, the Roadmap
 or an ADR disagree, **they win** (§11.1) — fix this file.
+
+**CLOSED 2026-10-10 by Francesco** ("Chiudo SMP Substrate. Accetto le proposte: le righe passano a Components on Cores come da audit, R-PIN-STALE al registro residuo del Reference, R-FLIP-STALEDIR e R-BAR-PAULA chiuse. Il GIC resta fuori e va a Components on Cores. Confermo che il firmware era lo stesso (start4.elf del 18/06/2026, nessun armstub*.bin). Q4 tieni, Q5 facoltativa, Q6 aperta, Q7 cancella." — the message as received), after R0533–R0539 were frozen with their gates complete. The closure audit at the end of this file was applied as decided: the 79 carried rows, **G-GIC** and R-PROBE-FRAGMENT go to *Components on Cores*; **R-PIN-STALE** is re-homed to the Reference's residual register (`PLATFORM_INPUT_MILESTONE_STATE.md`); **R-FLIP-STALEDIR** and **R-BAR-PAULA** are closed; the GIC, the one acceptance promise not delivered, is deferred to *Components on Cores* (the Roadmap is not edited). **This file is now closed history; the active state file is `COMPONENTS_ON_CORES_MILESTONE_STATE.md`.**
 
 **OPENED 2026-10-08 at Gate 0**, the fifth milestone of Roadmap v2.1 §9B,
 when Francesco closed Independent Components ("hiudo Independent
@@ -350,9 +352,9 @@ Source: `docs/adr/0078-substrate-in-shipped-images.md`, Register (the rows R-SMP
 | **R-PIN-STALE** (new, pre-existing) | `-DAMINDS_LAYOUT=pin` fails its link-time contract at the base ("am_machine_step: matched 0 symbols"); recorded, not fixed | owner: whoever needs layout C4; trigger: the first request |
 
 
-## Closure audit (prepared 2026-10-10, for Francesco's decision; NOT APPLIED)
+## Closure audit (prepared 2026-10-10; **APPLIED 2026-10-10**, see "Applied at the closure" at the end)
 
-**Everything in this section is a proposal.** Nothing here closes the milestone, opens *Components on Cores*, or edits the Roadmap; those happen after his words ("Chiudo SMP Substrate"), by the list in *Edits to make at the closure* below. Prepared on Sonnet, 2026-10-10, at `main` = `aa804d1c`, following the precedent of `INDEPENDENT_COMPONENTS_MILESTONE_STATE.md` ("Closure audit, revision 2"). Form: the audit lives in the state file (as the Skeleton's and Independent Components' did); the Italian page for Francesco is `docs/milestone_closures/smp_substrate_closure_summary_it.md` (as `independent_components_closure_summary_it.md`). The repairs this audit made in place are under *Inconsistencies found*.
+*(Applied 2026-10-10 as Francesco decided; the text below is the audit as prepared.)* **Everything in this section was a proposal.** Nothing here closes the milestone, opens *Components on Cores*, or edits the Roadmap; those happen after his words ("Chiudo SMP Substrate"), by the list in *Edits to make at the closure* below. Prepared on Sonnet, 2026-10-10, at `main` = `aa804d1c`, following the precedent of `INDEPENDENT_COMPONENTS_MILESTONE_STATE.md` ("Closure audit, revision 2"). Form: the audit lives in the state file (as the Skeleton's and Independent Components' did); the Italian page for Francesco is `docs/milestone_closures/smp_substrate_closure_summary_it.md` (as `independent_components_closure_summary_it.md`). The repairs this audit made in place are under *Inconsistencies found*.
 
 ### 1. Acceptance, promise by promise
 
@@ -463,7 +465,7 @@ Sources: this file's register (IC's closure placed 61 rows here: B 24, C 2, D 25
 
 R0539's validity rule V5 asks that the card's firmware be as at the last sittings (`start4.elf` of 2026-06-18, no `armstub*.bin`), "stated by Francesco". No capture can show it; his report ("test eseguito, i log sono in logs/") did not say. The tier-1 reading stands on his silence, not on a statement (`releases/R0539_SMP_Flip/docs/gate4_board_sitting.md` §7, V5). Nothing needs to be repeated; he is asked to say it (Q1 of the Italian page). A change would not undo tier 1 (both arms ran on the same card) but would fire R-PROBE-FWREV's trigger and bear on R-SMP-LOADADDR.
 
-### 5. Edits to make at the closure (mechanical; after his words)
+### 5. Edits to make at the closure (mechanical; after his words) — APPLIED, see below
 
 1. `SMP_SUBSTRATE_MILESTONE_STATE.md`: insert under the title a **CLOSED <date> by Francesco** paragraph (his message verbatim, "as received"), the same shape as `INDEPENDENT_COMPONENTS_MILESTONE_STATE.md` lines 7–10; state "This file is now closed history; the active state file is `COMPONENTS_ON_CORES_MILESTONE_STATE.md`"; retitle this section "APPLIED"; append a section *Applied at the closure* (his words, the answers to Q1–Q7, final counts, the list of rows closed or re-homed).
 2. **Create** `COMPONENTS_ON_CORES_MILESTONE_STATE.md` (the sixth milestone; the shape of this file's header): opened at Gate 0 on his closure; predecessor and what to read (Manifest v2.1 §17.2–17.3, §13.5; Roadmap v2.1 §9B *Components on Cores*, the acceptance **in board units against the Frozen Reference**; ADR-0063–0078; `docs/guides/CONCURRENT_RELEASE_PROTOCOL.md`; `GATE0_RESEARCH_PROTOCOL.md`); the objective and acceptance from the Roadmap; the **tripwire first**, exactly (R-GNG-TRIPWIRE, its stop and its two open points); standing constraints (Reference never edited; every step passes host verification and a board benchmark; the Oracle at ε = 0; Bare-Metal Target Validation by Francesco alone); Gate 0 to-do: E-LPROF, R-SMP-ASYNC, R-PROBE-L2CTL, R-SMP-STACKSIZE, R-GNG-REFSTALE (re-measure the Reference in board units), G-GIC, R-IC-PORTCORE's new ADR, R-SMP-PREFETCH if scheduled, the tripwire's in-image control; the ledger beginning **R0540**; the register: the 79 carried rows (text as they stand, placement appended), G-GIC, and the F rows (10) under "Francesco's"; the closed rows listed for the record.
@@ -474,3 +476,20 @@ R0539's validity rule V5 asks that the card's firmware be as at the last sitting
 7. The **Roadmap is not edited** (it is Francesco's to revise). The audit's proposal: no edit now; at its next revision, SMP Substrate's list is read with the GIC deferred (Q9) and core 0's FP/SIMD in R0539. Q2 asks him.
 8. `git branch -d r0539-gate3` locally and `git push origin --delete r0539-gate3` only if he says so (Q7): it equals `main`.
 9. One closing commit; message in the form of IC's: "SMP Substrate CLOSED by Francesco (<date>): closure audit applied …" with the attribution line. **Nothing under `reference/` and no `src/` change.**
+
+## Applied at the closure (2026-10-10)
+
+**His words**, as received: *"Chiudo SMP Substrate. Accetto le proposte: le righe passano a Components on Cores come da audit, R-PIN-STALE al registro residuo del Reference, R-FLIP-STALEDIR e R-BAR-PAULA chiuse. Il GIC resta fuori e va a Components on Cores. Confermo che il firmware era lo stesso (start4.elf del 18/06/2026, nessun armstub*.bin). Q4 tieni, Q5 facoltativa, Q6 aperta, Q7 cancella."*
+
+**Answers to the Italian page's questions:**
+- **Q1** (V5 of R0539): the firmware was the same (`start4.elf` of 2026-06-18, no `armstub*.bin`). V5 holds; **R-PROBE-FWREV does not trigger**; recorded in R0539's `gate4_board_sitting.md` §7 (annotation) and `NEXT_BENCH_SITTING.md`.
+- **Q2**: close without the GIC; the new row **G-GIC** goes to *Components on Cores*; **the Roadmap is not edited** (item 7).
+- **Q3**: all proposals accepted as a block.
+- **Q4**: **R-PROBE-FRAGMENT** and **R-FLIP-DECL** kept, OFF; trigger "the first release that would have to modify them" (the audit's "closure audit" owner is consumed).
+- **Q5**: **R-SMP-PREFETCH** becomes an **optional release of *Components on Cores***; scheduling it is his.
+- **Q6**: **R-UART-RX-DAMAGE** stays open as Francesco's, with the rule "long captures only when needed".
+- **Q7**: the branch `r0539-gate3` was **deleted by Francesco himself**, locally and on origin (item 8 is done by him, not by this session).
+
+**Final counts.** Carried to *Components on Cores*: **79** rows (49 from Independent Components: B 23, C 2, D 24; 30 of this milestone's) + **G-GIC** (new) = **80**, plus **R-PROBE-FRAGMENT** (kept, OFF) = 81; **Francesco's (F): 10**; **re-homed to the Reference's residual register: 1** (R-PIN-STALE); **closed: 30** in this milestone's register (28 already closed by the releases + R-FLIP-STALEDIR + R-BAR-PAULA) and ADR-0073's seven; **dropped as already re-homed: 1** (R-LAYOUT-LOTTERY). The register text is in `COMPONENTS_ON_CORES_MILESTONE_STATE.md`; the closed and re-homed rows are listed there, "Rows closed or re-homed at SMP Substrate's closure".
+
+**Edits made** (items 1-7; item 8 is his, item 9 the commit, his): this file; the creation of `COMPONENTS_ON_CORES_MILESTONE_STATE.md`; `CLAUDE.md` item 1; `PLATFORM_INPUT_MILESTONE_STATE.md` (block "Re-homed from SMP Substrate at its closure"); ADR annotations (ADR-0073, ADR-0074 D11 and Register, ADR-0075, ADR-0076, ADR-0078 Register); `releases/R0539_SMP_Flip/docs/gate4_board_sitting.md` §7 (V5 annotated) and `NEXT_BENCH_SITTING.md`. Nothing under `reference/`, no `src/` change, no Roadmap edit.

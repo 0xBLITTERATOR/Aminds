@@ -9,7 +9,7 @@ or an ADR disagree, **they win** (§11.1) — fix this file.
 at the end of this file (revision 2) was applied as decided: groups A–F as proposed; **H-DM1** and **R-0061-SEAM** re-homed to the Reference's
 residual register (`PLATFORM_INPUT_MILESTONE_STATE.md`); **R-SW-INSERT-STOP**, **R-SW-WORKBENCH** and **R-0061-DUAL** closed; **R-0061-CARDS**
 closed by his disk decision ("Per i dischi scritti prima di R0531 li lascio così come sono"); the other open rows are carried into
-`SMP_SUBSTRATE_MILESTONE_STATE.md`. **This file is now closed history; the active state file is `SMP_SUBSTRATE_MILESTONE_STATE.md`.**
+`SMP_SUBSTRATE_MILESTONE_STATE.md`. **This file is now closed history; the active state file is `SMP_SUBSTRATE_MILESTONE_STATE.md`.** *[Annotated 2026-10-10: SMP Substrate is itself closed; the active state file is now `COMPONENTS_ON_CORES_MILESTONE_STATE.md`.]*
 
 **OPENED 2026-10-04 at Gate 0**, the fourth milestone of Roadmap v2.1 §9B,
 when Francesco closed the Scanline Skeleton ("Chiudo Scanline Skeleton") after
