@@ -217,6 +217,44 @@ checkw docs/gate2_review_attempt2.md "**FAIL, attempt 2**"
 checkw docs/gate2_review_attempt2.md "BL-1"
 checkr releases/R0536_Barrier_Instrument/R0536_Barrier_Instrument.md "R-BAR-ISAR and R-BAR-LOSTWAKE CLOSED"
 
+echo "=== revision 3.1: the conditions of Gate 2 attempt 3 (C3-1 to C3-5, N3-1, N3-2, N3-8, N3-9) ==="
+checkw docs/gate2_review_attempt3.md "PASS WITH CONDITIONS"
+# C3-1: what the page Francesco answered from said, and did not say
+checkw docs/q_domande.md "nessuna attesa tra core dentro una riga"
+checkw docs/q_domande.md "io la leggo così, per l'ADR-0072 invece sarebbe (ii)"
+checkwn docs/q_domande.md "barrier"
+checkr docs/adr/0072-presentation-detached.md "on cores it would be a wait, which §17.3 forbids"
+checkw docs/adr_0079.md 'It did not use the word "barrier"'
+checkw docs/adr_0079.md "Nothing here presumes that your earlier answer stands or falls"
+checkwn docs/adr_0079.md "I described the wait at the next line's start as"
+checkwn docs/a_q_domande.md "ti avevo descritto l'attesa"
+checkw docs/a_q_domande.md 'Non usava la parola "barrier"'
+# C3-2: (ii) keeps the deadline machinery on the other waits
+checkw docs/adr_0079.md "but the deadline machinery stays"
+checkwn docs/adr_0079.md "no second synchronisation point and no deadline machinery"
+checkw docs/adr_0079.md "the only option designed here under which a legal program is not refused for want of queue capacity"
+checkw docs/a_q_domande.md "ma i limiti di tempo restano"
+# C3-3: the Reference is the machine tree and headers, not the HAL
+checkr reference/README.md "the machine tree (src/machine) and its headers (include/aminds)"
+checkr reference/README.md "and nothing else"
+checkwn docs/adr_0079.md "so the baseline stops being the Reference"
+checkw docs/adr_0079.md "the only option that gives a speedup on every title"
+checkw docs/adr_0079.md "a labelled upper bound where the Reference is paced"
+checkw docs/a_q_domande.md "un limite superiore etichettato dove il Reference è frenato"
+checkw docs/a_q_domande.md "Se quel rapporto lo vuoi, la (c) è la risposta giusta e la (a) no"
+# C3-4: what depends on A-Q2 (i)
+checkw docs/adr_0079.md "Answer A-Q2 first"
+checkw docs/adr_0079.md "What depends on A-Q2 (i), and what happens otherwise"
+checkw docs/a_q_domande.md "Rispondi prima ad A-Q2"
+# C3-5: the labels of the Amends rows
+checkw docs/adr_0079.md "[Annotated by ADR-0079 (R0540), RATIFIED by Francesco <date>"
+# N3-1, N3-2: both den_defer gates, and the reset's second bus_den_open
+checkw docs/adr_0079.md "Point (i) is gated at am_bus.c:1274"
+checkw docs/adr_0079.md "(am_bus.c:1387, bus_den_open(bus, 1u);)"
+checkl src/machine/am_bus.c 1387 "bus_den_open(bus, 1u);"
+checkl src/machine/am_bus.c 1384 "void am_bus_den_machine_reset_end(am_bus_t *bus)"
+checkw R0540_Cores_Allocation.md "PASS WITH CONDITIONS"
+
 echo "=== arithmetic the ADR states ==="
 N=$((N+1)); python3 -I - <<'PY' && echo "  [PASS] S-share break-evens 0.339 / 0.409; speedup example 0.889, T 107,167; queue and tolerance arithmetic of revision 2" || { echo "  [FAIL] arithmetic"; FAIL=1; }
 a=(96450-81308)/(125938-81308); b=(96450-76059)/(125938-76059)
