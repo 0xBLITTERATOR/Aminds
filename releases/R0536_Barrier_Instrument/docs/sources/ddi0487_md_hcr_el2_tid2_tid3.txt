@@ -1,0 +1,36 @@
+# Arm Architecture Reference Manual for A-profile, DDI 0487 Issue M.d (S5), file DDI0487M_d_a-profile_architecture_reference_manual.pdf, sha256 80d589a4645feba6bdb9d77edfaf04d4394d5d5444a4c41f97cf4fdd20eee3d5 (title page read 2026-10-10: "Document version M.d", "Document quality EAC"), held OUTSIDE the repository (never committed). Extracted 2026-10-10 (R0536 Gate 1) with pdfminer under python3 -I (extract_pages, text containers in reading order). SHORT verbatim excerpt; blank lines dropped by the slicing script, nothing else changed. Printed page = pdfminer page index + 1.
+# D24.2 HCR_EL2: TID3 bit [18] (the ID_AA64ISAR0_EL1 read trap) and TID2 bit [17] (the CTR_EL0 read trap) (printed D24-8944, D24-8945). Why it is here: R0536's Part A reads ID_AA64ISAR0_EL1 and CTR_EL0 at EL1 on core 0; both reads are trapped to EL2 only if these bits are set, and core 0 has no EL2 vectors (ADR-0075 D6).
+
+[pdfminer page index 8943]
+TID3, bit [18]
+Trap ID group 3. Traps EL1 reads of group 3 ID registers to EL2, when EL2 is enabled in the current Security state,
+as follows:
+In AArch64 state:
+• Reads of the following registers are trapped to EL2, reported using EC syndrome value 0x18:
+• ID_PFR0_EL1, ID_PFR1_EL1, ID_DFR0_EL1, ID_AFR0_EL1, ID_MMFR0_EL1, ID_MMFR1_EL1,
+ID_MMFR2_EL1, ID_MMFR3_EL1, ID_ISAR0_EL1, ID_ISAR1_EL1, ID_ISAR2_EL1,
+ID_ISAR3_EL1, ID_ISAR4_EL1, ID_ISAR5_EL1, MVFR0_EL1, MVFR1_EL1, and MVFR2_EL1.
+• ID_AA64PFR0_EL1, ID_AA64PFR1_EL1, ID_AA64DFR0_EL1, ID_AA64DFR1_EL1,
+ID_AA64ISAR0_EL1, ID_AA64ISAR1_EL1, ID_AA64MMFR0_EL1, ID_AA64MMFR1_EL1,
+ID_AA64AFR0_EL1, and ID_AA64AFR1_EL1.
+
+[pdfminer page index 8944]
+TID3
+0b0
+0b1
+TID2
+0b0
+0b1
+Meaning
+This control does not cause any instructions to be trapped.
+The specified EL1 read accesses to ID group 3 registers are trapped to EL2, when EL2 is enabled in
+the current Security state.
+TID2, bit [17]
+Trap ID group 2. Traps the following register accesses to EL2, when EL2 is enabled in the current Security state, as
+follows:
+• If EL1 is using AArch64, reads of CTR_EL0, CCSIDR_EL1, CCSIDR2_EL1, CLIDR_EL1, and
+CSSELR_EL1 are trapped to EL2, reported using EC syndrome value 0x18.
+Meaning
+This control does not cause any instructions to be trapped.
+The specified EL1 and EL0 accesses to ID group 2 registers are trapped to EL2, when EL2 is
+enabled in the current Security state.

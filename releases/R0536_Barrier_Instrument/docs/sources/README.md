@@ -1,4 +1,4 @@
-# R0536 — sources (Gate 0)
+# R0536 — sources (Gate 0; extended at Gate 1)
 
 Excerpts the Gate 0 record (`../gate0_research.md`) cites, on R0460's terms: the documents themselves are
 **not** committed; each excerpt is a short verbatim cut with its section and printed page in its header.
@@ -26,6 +26,7 @@ between two literal markers and drops blank lines; nothing else is changed. Each
   - `ddi0487_md_d12_counter_ordering.txt` — the uniform system counter; speculative counter reads; Example D12-1
   - `ddi0487_md_d13_2_pmu_accuracy.txt` — D13.2 opening
   - `ddi0487_md_k11_message_passing_wfe.txt` — Appendix K11 (**supplementary**: "not part of the Arm architecture specification"), used only as corroboration
+  - `ddi0487_md_hcr_el2_tid2_tid3.txt` — **added at Gate 1**: D24.2 `HCR_EL2.TID3` (bit [18], the `ID_AA64ISAR0_EL1` read trap) and `TID2` (bit [17], the `CTR_EL0` read trap); the one new Arm claim of ADR-0075 (Part A reads both at EL1). Cut from pdfminer `extract_pages` text of PDF page indices 8943-8944 (printed D24-8944, D24-8945).
 - **S1 — Cortex-A72 TRM r0p3** (`a72_trm_r0p3_*.txt`, 4 files), ARM 100095_0003_06_en, PDF sha256
   `47f52c93806507962c2cd0b77991d7aebacfaae5734ac617fc45a5babdff738f` (R0533's pin), re-fetched 2026-10-10 into a
   scratch directory from R0533's URL (hash equal), all 575 pages extracted for the sweeps:
@@ -39,5 +40,5 @@ between two literal markers and drops blank lines; nothing else is changed. Each
   `ddi0487_md_b2_6_9_dsb.txt`, and the others ADR-0074 cites).
 
 Check: `bash verify_quotes.sh` — every quotation of the record from an Arm document or from this repository is
-looked up in the excerpt or file it names, on flattened text (**130 checks**, "ALL QUOTATIONS PRESENT" at Gate 0,
-tree `515c0365` plus this release's new files).
+looked up in the excerpt or file it names, on flattened text (**187 checks**, "ALL QUOTATIONS PRESENT": 130 at Gate 0, tree
+`515c0365`, and 57 added at Gate 1 for ADR-0075 and the specification, tree `51f6b665`).

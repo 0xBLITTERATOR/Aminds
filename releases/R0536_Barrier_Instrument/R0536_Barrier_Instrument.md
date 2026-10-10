@@ -53,7 +53,7 @@ untouched; nothing committed; nothing run on the board. Evidence: `docs/gate0_re
 | Gate | state | model | evidence |
 |---|---|---|---|
 | **0** — research | **DONE 2026-10-10** (awaiting Francesco's answers to Q1–Q6) | Opus (deviation, recorded above) | `docs/gate0_research.md`; `docs/sources/` (`verify_quotes.sh`: 130 checks, ALL QUOTATIONS PRESENT) |
-| 1 — specification + ADR-0075 draft | not started | Sonnet (rule 13) | — |
+| **1** — specification + ADR-0075 draft | **DONE 2026-10-10** (awaiting the blind Gate 2, then Francesco's ratification: A-Q1, A-Q2) | Sonnet (rule 13; Sonnet 5.5) | `docs/adr_0075.md` (PROPOSED, revision 1); `specs/barrier_instrument.md` (revision 1); `docs/prototype/` (non-normative); `docs/sources/` (`verify_quotes.sh`: 187 checks, ALL QUOTATIONS PRESENT) |
 | 2 — architecture review (blind) | not started | **Opus** (rule 13; `gate-architecture-review`) | — |
 | 3 — implementation | not started | **Opus** (rule 13; `gate-new-mechanism-implementation`) | — |
 | 4 — validation (Francesco's sitting) | not started | **Opus** (rule 13); Fable for one memory-model finding only | — |
@@ -123,3 +123,26 @@ His words: *"R0536: Q1 sì, Q2 sì, Q3 a, Q4 sì, Q5 sì, Q6 sì"*.
 - **Q6, yes.** The `SEV` wake-up is a comparison variant in Part A only. Part B uses the monitor wake-up.
 
 **Next: Gate 1**, ADR-0075 and the specification.
+
+## Gate 1 (2026-10-10) — specification and ADR-0075 draft
+
+**Model in force: Sonnet** (Sonnet 5.5, `claude-sonnet-5-5`; rule 13: "Gates 0, 1, and 5 stay on Sonnet even in an escalated release"). Settings read: `.claude/settings.json` holds a `permissions` block only; `~/.claude/settings.json` holds no `model`/`fallbackModel`/`effortLevel` key. No fallback was observed. Tree: `main` at `51f6b665`, clean; **no `src/`, `tests/`, `tools/`, CMake or ADR file edited, nothing committed, nothing run on the board.**
+
+**Written:**
+
+- `docs/adr_0075.md` — **ADR-0075 "The cross-core barrier primitive and its in-image instrument", PROPOSED (release-local draft, revision 1), not ratified.** Francesco's six answers are recorded as decisions on Gate 0's questions, not as a ratification. D1-D12 (below), Amends/Annotates, 15 alternatives, Consequences, a Register, and two questions that remain his.
+- `specs/barrier_instrument.md` — the implementable specification: the three new files as normative listings (`smp_bar.h`, `smp_bar_worker.S`, `smp_bar.c`), the edits to six existing files as unified diffs (all under `#ifdef AMINDS_SMP_BARRIER`), the CMake option and four refusals, the output grammar, the failure table, the validation plan (17 structural rules and 49 mutants, tests T1-T10, 12 unit/live mutants), the board sitting (one image K-BAR, two cold boots, the pre-declared validity-only pass rule P1-P6, predictions, what each outcome means), R0537's reuse of the option, acceptance A1-A8, and R0535's blind-review findings mapped to where they are closed.
+- `docs/prototype/gate1_scratch.patch`, `host_bar.c` — **non-normative** evidence: what Gate 1 built in a scratch tree (two `git archive` copies outside the repository) to measure sizes and find interactions.
+- `docs/sources/ddi0487_md_hcr_el2_tid2_tid3.txt` and 57 new checks in `verify_quotes.sh` (187 in all, all present).
+
+**ADR-0075's decisions.** D1 option `AMINDS_SMP_BARRIER`, OFF, three new refusals (the board hash's is inherited), four OFF images byte-identical (plain, Kickstart bench, K-SMP, K-SMP-FAULT); D2 a star with epochs, per-worker cells of two lines (line 0 the sequence alone, line 1 the payload), one packed acknowledgement word; D3 seven ordering rules from DDI 0487 (O1-O7); D4 monitor wake-up (`LDAXR`+`WFE`) in the shadow, `LDAR` spin on core 0, `DMB` and `SEV` variants in Part A only; D5 the cells are a coherent class (no maintenance; ADR-0074 D7.4 annotated), spacing decided: 128 bytes; D6 Part A (18 variants, 65,536 rounds each, data check, `ID_AA64ISAR0_EL1`/`CTR_EL0`); D7 Part B (hook beside the PMU poll, the shadow of the merge's `S+k-2`, balanced period-8 schedule `AB13BA31` with an A/A control, per-field accounting, 8-field void behind a status print); D8 secondaries assembly-only (a second file for the worker; D8.1, D8.3 annotated); D9 `am_pmu_rpi4_cycles_sync()`; D10 console (`[BAR]` lines, ` bar:` field; D10 of ADR-0074 annotated); D11 verification and the sitting; D12 the hook names no machine word, the ring geometry is registered by `main.c` from compiler-derived values, the worker reads the record read-only (an instrument in ADR-0072 D9's sense), Paula's list read at capacity.
+
+**Amends/Annotates** (each changed sentence quoted in the ADR): ADR-0074 D7.4, D8.1, D8.3, D10; ADR-0057 D2 and D6.0; R0460's `pmu_instrument.md` interface block (§7 read and left); ADR-0072 D9. Named, not edited: `tests/check_smp_release.sh`, `check_component_observation.sh`, `check_pmu_confinement.sh`, the Roadmap `:306`.
+
+**Questions for Francesco (ADR "Decisions for Francesco"):** **A-Q1** ratification of D1-D12 and the Amends list after the blind Gate 2 (with D12.3, D8.1 and D10 named as his under §6.3); **A-Q2** Paula's list: (a) read at capacity, no check amended (recommended), or (b) name `pa_n` and amend R15 (f).
+
+**What the prototype found** (SPEC §4.2): the four OFF images are byte-identical to the base; R0535's 30 rules pass unedited on K-SMP and K-BAR objects; 23 existing structural checks exit 0; the boot-image check is 40/0; the hook can be built without an `m->` read (R18 holds); **one real finding**: naming Paula's `pa_n` in `main.c` fails `check_component_observation.sh` R15 (f) (the origin of D12.4 and A-Q2); the real worker and core-0 code run correctly (`chk=0` on all 18 variants) over pthreads on an aarch64 host. None of it is an A72 figure.
+
+**Not verified** (stated, not hidden): every A72 latency and wake-up behaviour (the sitting's); the inference that the last closed record's serial is `watch.serial - 1` (read from `bus_den_open`, exercised on the host by the live test, to be confirmed on the board by `ms`); the host `verify` and the Debug configuration (not run: no repository code changed); the cost of `am_pmu_rpi4_cycles_sync` and of Part A on the board (the sitting's); that the K11-style monitor wait never loses a wake-up on this core (reasoned from B2.12.6 and D1.7.1.1; R-BAR-LOSTWAKE).
+
+**Next:** the blind Gate 2 (Opus, `gate-architecture-review`) on `docs/adr_0075.md` and `specs/barrier_instrument.md`; then Francesco's ratification; then Gate 3 (Opus, `gate-new-mechanism-implementation`).

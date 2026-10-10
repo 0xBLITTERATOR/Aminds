@@ -1,0 +1,1101 @@
+diff -ruN base/src/hal/rpi4/am_pmu_rpi4.c tree/src/hal/rpi4/am_pmu_rpi4.c
+--- base/src/hal/rpi4/am_pmu_rpi4.c	2026-10-10 07:17:04.000000000 +0200
++++ tree/src/hal/rpi4/am_pmu_rpi4.c	2026-10-10 08:05:58.740352627 +0200
+@@ -98,6 +98,18 @@
+     __asm__ volatile("isb" : : : "memory");
+ }
+ 
++#ifdef AMINDS_SMP_BARRIER
++/* R0536 (ADR-0075 D9): one reading of the cycle counter for a per-sample bracket - ISB on each side, so that no earlier instruction is
++ * still in flight when it is read and no later one is issued before. Compiled only under AMINDS_SMP_BARRIER; every PMU access stays here. */
++uint64_t am_pmu_rpi4_cycles_sync(void)
++{
++    uint64_t v;
++
++    __asm__ volatile("isb\n\tmrs %0, pmccntr_el0\n\tisb" : "=r"(v) : : "memory");
++    return v;
++}
++
++#endif
+ int am_pmu_rpi4_begin(void)
+ {
+     uint64_t v;
+diff -ruN base/src/hal/rpi4/CMakeLists.txt tree/src/hal/rpi4/CMakeLists.txt
+--- base/src/hal/rpi4/CMakeLists.txt	2026-10-10 07:17:04.000000000 +0200
++++ tree/src/hal/rpi4/CMakeLists.txt	2026-10-10 07:32:36.335206714 +0200
+@@ -240,6 +240,27 @@
+ endif()
+ message(STATUS "R0535 secondary release: ${AMINDS_SMP}, fault test: ${AMINDS_SMP_FAULT_TEST}")
+ 
++# ------------------------------------------------------------------
++# R0536 (SMP Substrate; ADR-0075 D1) - THE BARRIER INSTRUMENT: the cross-core barrier
++# primitive and its in-image measurement (a boot micro-benchmark and a shadow barrier
++# at every line boundary of the Kickstart stage). OFF by default; with it OFF every
++# image is byte-identical to the base, K-SMP and K-SMP-FAULT included. Refused without
++# AMINDS_SMP (the workers are R0535's), without the Kickstart stage (the hook is in
++# it), with the fault test (a core that faults on purpose is not a barrier worker) and
++# - through AMINDS_SMP's own refusal - with the board hash.
++# ------------------------------------------------------------------
++option(AMINDS_SMP_BARRIER "R0536 (ADR-0075): the cross-core barrier and its in-image instrument (needs AMINDS_SMP and AMINDS_KICKSTART_ROM; OFF = byte-identical images)" OFF)
++if(AMINDS_SMP_BARRIER AND NOT AMINDS_SMP)
++    message(FATAL_ERROR "R0536: AMINDS_SMP_BARRIER=ON needs AMINDS_SMP=ON - the workers are R0535's (a stale option must not silently do nothing).")
++endif()
++if(AMINDS_SMP_BARRIER AND AMINDS_SMP_FAULT_TEST)
++    message(FATAL_ERROR "R0536: AMINDS_SMP_BARRIER=ON with AMINDS_SMP_FAULT_TEST=ON is refused - cores 2 and 3 fault on purpose there; a combination nobody sits is not offered.")
++endif()
++if(AMINDS_SMP_BARRIER)
++    add_compile_definitions(AMINDS_SMP_BARRIER=1)
++endif()
++message(STATUS "R0536 barrier instrument: ${AMINDS_SMP_BARRIER}")
++
+ # R0510-B: the vblank-aligned deferred flip. WITHDRAWN AS DEFAULT after the
+ # 2026-10-02 sitting (release document: every resync waited a whole period,
+ # flips late by up to a field across long machine steps, ratio 98, audio lead
+@@ -310,6 +331,9 @@
+     if(AMINDS_SMP_FAULT_TEST)
+         string(APPEND _img_cfg " smp-fault-test=on")
+     endif()
++    if(AMINDS_SMP_BARRIER)
++        string(APPEND _img_cfg " smp-bar=on")      # R0536: the image says which one it is
++    endif()
+ endif()
+ if(NOT AMINDS_IMAGE_NAME)
+     set(AMINDS_IMAGE_NAME "unnamed-build")
+@@ -532,6 +556,10 @@
+     add_compile_definitions(AMINDS_BOARD_HASH=1)
+ endif()
+ message(STATUS "R0522 board hash image: ${AMINDS_BOARD_HASH}")
++# R0536 (ADR-0075 D1): after the ROM handling above, where AMINDS_KICKSTART_ROM is settled
++if(AMINDS_SMP_BARRIER AND NOT AMINDS_KICKSTART_ROM)
++    message(FATAL_ERROR "R0536: AMINDS_SMP_BARRIER=ON needs AMINDS_KICKSTART_ROM - the shadow barrier's hook is in the Kickstart stage's loop (a stale option must not silently do nothing).")
++endif()
+ 
+ # R0374: the machine model, linked into kernel8.img for the first time.
+ # src/machine is platform-independent by construction (ADR-0008), so it
+@@ -657,6 +685,13 @@
+     set_source_files_properties(smp_rpi4.c PROPERTIES COMPILE_OPTIONS "-fno-lto")
+ endif()
+ 
++if(AMINDS_SMP_BARRIER)
++    # R0536 (ADR-0075 D1): core 0's side compiled WITHOUT LTO, as smp_rpi4.c is and for the same reason
++    # (tests/check_smp_barrier.sh reads the unit's object); smp_bar_worker.S is the workers' loop. Neither is in any OFF image.
++    target_sources(aminds_rpi4_boot PRIVATE smp_bar.c smp_bar_worker.S)
++    set_source_files_properties(smp_bar.c PROPERTIES COMPILE_OPTIONS "-fno-lto")
++endif()
++
+ if(AMINDS_BOARD_HASH)
+     # R0522 (ADR-0070 D2-D4): the buffer, and the shared record unit the host
+     # tools link too; the build identity, regenerated on every build
+diff -ruN base/src/hal/rpi4/guest.c tree/src/hal/rpi4/guest.c
+--- base/src/hal/rpi4/guest.c	2026-10-10 07:17:04.000000000 +0200
++++ tree/src/hal/rpi4/guest.c	2026-10-10 07:32:11.147008010 +0200
+@@ -23,6 +23,9 @@
+ #include "aminds/am_display_sink.h"
+ #include "aminds/am_audio_sink.h"
+ #include "uart0.h"
++#ifdef AMINDS_SMP_BARRIER
++#include "smp_bar.h"        /* R0536 (ADR-0075): the barrier instrument - Kickstart bench images with AMINDS_SMP_BARRIER only */
++#endif
+ 
+ #include "aminds/am_machine.h"
+ #include "aminds/am_memory.h"
+@@ -843,6 +846,9 @@
+ 
+     /* R0532 A2.D2: the counters run from here to power-off, begun before everything the stage does so that the probe's spin is in no window. */
+     pmu_ok = am_pmu_rpi4_begin();
++#ifdef AMINDS_SMP_BARRIER
++    smp_bar_part_a(pmu_ok);   /* R0536 (ADR-0075 D6): the boot micro-benchmark, before the machine exists; the governor is primed after it (on_start) */
++#endif
+     if (am_machine_init(m) != AM_OK) {
+         uart0_puts("[R0449 KS] [FAIL] am_machine_init\n");
+         return 4;
+@@ -985,6 +991,11 @@
+                  * the 45,210-CCK step seen on the board, against INST_RETIRED's 1.33 s wrap (0.95 s at the core's
+                  * 3-issue ceiling). A no-op unless am_pmu_rpi4_begin() succeeded: one mrs, an msr only on a wrap. */
+                 am_pmu_rpi4_poll();
++#ifdef AMINDS_SMP_BARRIER
++                /* R0536 (ADR-0075 D7): the shadow barrier, beside the poll - outside am_machine_step and src/machine, naming no machine
++                 * object: the watch's serial (this stage's own local) and whether this boundary closed a field. Core 0 only. */
++                smp_bar_boundary(watch.serial, (b & AM_LINE_WATCH_FIELD) != 0u);
++#endif
+ #ifdef AMINDS_BOARD_HASH
+                 /* R0522 (ADR-0070 D2, D4): the key at boundary entry, [BK] by both rules */
+                 g_ks_key_field = watch.fields;
+diff -ruN base/src/hal/rpi4/main.c tree/src/hal/rpi4/main.c
+--- base/src/hal/rpi4/main.c	2026-10-10 07:17:04.000000000 +0200
++++ tree/src/hal/rpi4/main.c	2026-10-10 07:35:03.996212535 +0200
+@@ -22,6 +22,9 @@
+ #ifdef AMINDS_SMP
+ #include "smp_rpi4.h"      /* R0535 (ADR-0074) - the secondary release: ON images only */
+ #endif
++#ifdef AMINDS_SMP_BARRIER
++#include "smp_bar.h"       /* R0536 (ADR-0075) - the barrier instrument: AMINDS_SMP_BARRIER images only */
++#endif
+ #include "am_sd_rpi4.h"    /* R0463 (ADR-0059 D2/D3) - the EMMC2 block device */
+ #include "am_storage_rpi4.h" /* R0463 (ADR-0059 D4/D5/D6) - the storage file  */
+ #include "aminds/am_disk_medium.h" /* R0462 (ADR-0061 D1) - the diskette      */
+@@ -2009,6 +2012,9 @@
+ #ifdef AMINDS_SMP
+     smp_rpi4_status_field();    /* R0535 (ADR-0074 D10): " smp=a/3 wk=..." and the latched WARNINGs, after pmu: */
+ #endif
++#ifdef AMINDS_SMP_BARRIER
++    smp_bar_status_field();     /* R0536 (ADR-0075 D10): " bar: ..." after " smp=..." and its latched WARNINGs, before " fifo_empty_drains=" */
++#endif
+     __asm__ volatile("mrs %0, cntfrq_el0" : "=r"(freq));
+     uart0_puts(" fifo_empty_drains=");
+     put_dec((uint64_t)g_audio.fifo_empty_drains);
+@@ -2821,6 +2827,18 @@
+ #ifdef AMINDS_SMP
+     smp_rpi4_release_all();     /* R0535 (ADR-0074 D2): cores 1-3, after mmu_enable and never before (I2) */
+ #endif
++#ifdef AMINDS_SMP_BARRIER
++    {   /* R0536 (ADR-0075 D12): the closed-record ring's geometry, from the compiler and the machine's own headers - addresses and sizes, no read of machine state */
++        const smp_bar_ring_t ring = {
++            (uint64_t)(uintptr_t)&g_machine.den_rec[0], (uint64_t)(uintptr_t)&g_machine.den_rec[1],
++            offsetof(am_den_record_t, serial), offsetof(am_den_record_t, n), offsetof(am_den_record_t, n_words),
++            offsetof(am_den_record_t, e), sizeof g_machine.den_rec[0].e[0],
++            offsetof(am_den_record_t, words), sizeof g_machine.den_rec[0].words[0],
++            AM_DEN_ENTRY_CAP, AM_DEN_WORDS_CAP,
++            offsetof(am_den_record_t, words) + sizeof g_machine.den_rec[0].words, sizeof(am_den_record_t), 0u, 0u, 0u };
++        smp_bar_register_ring(&ring);
++    }
++#endif
+ 
+     marker("5 C environment live, machine model linked");
+ 
+diff -ruN base/src/hal/rpi4/smp_bar.c tree/src/hal/rpi4/smp_bar.c
+--- base/src/hal/rpi4/smp_bar.c	1970-01-01 01:00:00.000000000 +0100
++++ tree/src/hal/rpi4/smp_bar.c	2026-10-10 07:48:32.610980302 +0200
+@@ -0,0 +1,571 @@
++/*
++ * smp_bar.c -- R0536 (ADR-0075; specs/barrier_instrument.md 2.4). Core 0's side of the cross-core barrier and its in-image
++ * instrument. Only with AMINDS_SMP_BARRIER (src/hal/rpi4/CMakeLists.txt adds it, compiled -fno-lto, as smp_rpi4.c is, so that
++ * tests/check_smp_barrier.sh reads real machine code in its object). Core 0 alone runs this file; the workers run smp_bar_worker.S.
++ *
++ *   smp_bar_register_ring()   main.c, once: the closed-record ring's geometry, derived by the compiler from the machine's headers;
++ *   smp_bar_part_a()          guest.c, after am_pmu_rpi4_begin(): the boot micro-benchmark (ADR-0075 D6), then Part B's begin line;
++ *   smp_bar_boundary()        guest.c, beside am_pmu_rpi4_poll(), at every line boundary: the shadow barrier (D7);
++ *   smp_bar_status_field()    main.c, ks_on_status, after smp_rpi4_status_field(): " bar: ..." (D10) and the window's reset.
++ *
++ * THE PRIMITIVE (D2): a star with one control cell and one acknowledgement cell per worker, each cell the sole property of one
++ * writer. Core 0 stores the payload, then publishes the sequence by Store-Release (STLR); a worker acquires it (LDAXR + WFE, or
++ * LDAR) and acknowledges by Store-Release of one word that holds its sequence. No read-modify-write, no STXR, no cache maintenance
++ * (D5), no sev outside bar_sev_publish (Part A's comparison variant, D4).
++ *
++ * Grades and reasons are ADR-0075's; this file restates none of them beyond what a reader of the code needs.
++ */
++#include <stdint.h>
++#include <stddef.h>
++#include "uart0.h"
++#include "smp_layout.h"
++#include "smp_rpi4.h"
++#include "smp_bar.h"
++
++/* ---- storage: .bss, 128-aligned, written and read only after the join (D5) -------------------------------------------- */
++smp_bar_cell_t g_bar_ctl[SMP_NSEC]  __attribute__((aligned(BAR_CELL_SIZE)));
++smp_bar_cell_t g_bar_dat[SMP_NSEC]  __attribute__((aligned(BAR_CELL_SIZE)));
++smp_bar_cell_t g_bar_ack[SMP_NSEC]  __attribute__((aligned(BAR_CELL_SIZE)));
++smp_bar_cell_t g_bar_ring           __attribute__((aligned(BAR_CELL_SIZE)));
++
++/* ---- the seams (R0535's pattern: every hardware access is here) ---------------------------------------------------- */
++#ifndef BAR_HOST_SEAM
++static inline uint64_t bar_cyc(void)  { return am_pmu_rpi4_cycles_sync(); }
++static inline uint64_t bar_cnt(void)  { uint64_t v; __asm__ volatile("mrs %0, cntpct_el0" : "=r"(v) :: "memory"); return v; }
++static inline uint64_t bar_freq(void) { uint64_t v; __asm__ volatile("mrs %0, cntfrq_el0"  : "=r"(v)); return v; }
++static inline uint64_t bar_isar0(void){ uint64_t v; __asm__ volatile("mrs %0, id_aa64isar0_el1" : "=r"(v)); return v; }
++static inline uint64_t bar_ctr(void)  { uint64_t v; __asm__ volatile("mrs %0, ctr_el0" : "=r"(v)); return v; }
++static inline uint64_t bar_ldar(uintptr_t a) { uint64_t v; __asm__ volatile("ldar %0, [%1]" : "=r"(v) : "r"(a) : "memory"); return v; }
++static inline void     bar_stlr(uintptr_t a, uint64_t v) { __asm__ volatile("stlr %0, [%1]" :: "r"(v), "r"(a) : "memory"); }
++static inline uint64_t bar_ldr(uintptr_t a)  { uint64_t v; __asm__ volatile("ldr %0, [%1]" : "=r"(v) : "r"(a) : "memory"); return v; }
++static inline void     bar_str(uintptr_t a, uint64_t v)  { __asm__ volatile("str %0, [%1]" :: "r"(v), "r"(a) : "memory"); }
++static inline void     bar_dmb_ish(void) { __asm__ volatile("dmb ish" ::: "memory"); }
++static inline void     bar_dsb_ish(void) { __asm__ volatile("dsb ish" ::: "memory"); }
++static inline void     bar_sev_insn(void){ __asm__ volatile("sev" ::: "memory"); }
++#endif
++
++/* ---- constants ----------------------------------------------------------------------------------------------------- */
++#define BAR_N           65536u          /* samples per Part A variant (after BAR_WARM discarded rounds) */
++#define BAR_WARM        256u
++#define BAR_CAL_N       4096u
++#define BAR_TMO_A_DIV   500u            /* Part A wait bound: CNTFRQ / 500 = 2 ms */
++#define BAR_TMO_B_DIV   10000u          /* Part B wait bound: CNTFRQ / 10000 = 100 us */
++#define BAR_HB          512u            /* cycle histogram: 512 buckets of 8 cycles; the 513th collects the rest */
++#define BAR_TB          256u            /* tick histogram: 256 buckets of 1 tick */
++#define BAR_PERIOD      8u              /* the field schedule's period */
++#define BAR_TAINT       8u              /* fields voided by a status print: the print's own and the seven after it - one whole period, so the classes stay balanced */
++
++enum { BAR_CLS_A = 0, BAR_CLS_B = 1, BAR_CLS_K1 = 2, BAR_CLS_K3 = 3, BAR_NCLS = 4 };
++static const uint8_t k_sched[BAR_PERIOD] = { BAR_CLS_A, BAR_CLS_B, BAR_CLS_K1, BAR_CLS_K3, BAR_CLS_B, BAR_CLS_A, BAR_CLS_K3, BAR_CLS_K1 };
++static const char    k_sched_txt[BAR_PERIOD + 1] = "AB13BA31";   /* k_sched, as the [BAR] B begin line prints it */
++_Static_assert(sizeof k_sched_txt == BAR_PERIOD + 1u && BAR_TB <= BAR_HB, "schedule text and histogram sizes");
++
++/* ---- histograms ---------------------------------------------------------------------------------------------------- */
++typedef struct { uint32_t h[BAR_HB + 1u]; uint32_t nb, sh; uint64_t n, min, max, sum; } bar_hist_t;
++
++static void hist_init(bar_hist_t *s, uint32_t nb, uint32_t sh)
++{
++    uint32_t i;
++
++    for (i = 0u; i <= BAR_HB; i++) {
++        s->h[i] = 0u;
++    }
++    s->nb = nb; s->sh = sh; s->n = 0u; s->min = ~0ull; s->max = 0u; s->sum = 0u;
++}
++
++static void hist_add(bar_hist_t *s, uint64_t v)
++{
++    const uint64_t b = v >> s->sh;
++
++    s->h[(b < s->nb) ? (uint32_t)b : s->nb]++;
++    s->n++;
++    s->sum += v;
++    if (v < s->min) { s->min = v; }
++    if (v > s->max) { s->max = v; }
++}
++
++/* the lower edge of the bucket holding the ceil(n * num / den)-th smallest sample; the overflow bucket answers with max */
++static uint64_t hist_pct(const bar_hist_t *s, uint32_t num, uint32_t den)
++{
++    uint64_t want, acc = 0u;
++    uint32_t i;
++
++    if (s->n == 0u) {
++        return 0u;
++    }
++    want = (s->n * num + den - 1u) / den;
++    for (i = 0u; i < s->nb; i++) {
++        acc += s->h[i];
++        if (acc >= want) {
++            const uint64_t edge = (uint64_t)i << s->sh;      /* the bucket's lower edge, held inside [min, max] so the order is real */
++
++            return (edge < s->min) ? s->min : ((edge > s->max) ? s->max : edge);
++        }
++    }
++    return s->max;
++}
++
++/* ---- formatting (own helpers, no printf) --------------------------------------------------------------------------- */
++static void bar_put_hex(uint64_t v, unsigned digits)
++{
++    static const char k_hex[] = "0123456789ABCDEF";
++    char b[2 + 16 + 1];
++    unsigned i;
++
++    b[0] = '0'; b[1] = 'x';
++    for (i = 0u; i < digits; i++) {
++        b[2 + i] = k_hex[(v >> (4u * (digits - 1u - i))) & 0xFu];
++    }
++    b[2 + digits] = '\0';
++    uart0_puts(b);
++}
++
++static void bar_put_dec(uint64_t v)
++{
++    char b[21];
++    unsigned i = sizeof b - 1u;
++
++    b[i] = '\0';
++    do { b[--i] = (char)('0' + (v % 10u)); v /= 10u; } while (v != 0u);
++    uart0_puts(&b[i]);
++}
++
++static void bar_put_kv(const char *k, uint64_t v) { uart0_puts(k); bar_put_dec(v); }
++
++/* ---- private state (core 0 only, plain statics) --------------------------------------------------------------------- */
++typedef struct {
++    int      ring_ok, b_on;
++    unsigned mask, dead;                  /* usable workers; workers that timed out (bit n-1) */
++    uint64_t cal, freq, tmo_a, tmo_b;
++    uint64_t seqn[SMP_NSEC + 1u];         /* publishes so far to core n (index = core) */
++    unsigned mode[SMP_NSEC + 1u];         /* the discipline core n is waiting in */
++    uint64_t seen[SMP_NSEC + 1u];         /* the last round whose statistics were taken */
++    uint64_t fields, prev_serial, s_prev, serial_prev_field;
++    int      have_field;
++    unsigned taint;                       /* fields still to be voided after a status print */
++    uint64_t f_x, f_b;                    /* this field's pending X sum and boundary count (ON classes) */
++    /* the window (reset by smp_bar_status_field) */
++    uint64_t nf[BAR_NCLS], sumf[BAR_NCLS], suml[BAR_NCLS], nbv[BAR_NCLS], xsv[BAR_NCLS];
++    uint64_t lag[BAR_NCLS], to[BAR_NCLS], ms[BAR_NCLS];
++    uint64_t nls, nlr;                    /* 64-byte lines the workers read, and the rounds that read them */
++} bar_state_t;
++
++static bar_state_t g_bar;
++static bar_hist_t  g_bar_x[2];            /* X_pipe, cycles: ON-1, ON-3 */
++static bar_hist_t  g_bar_xd, g_bar_wt;    /* ticks, both ON classes */
++static bar_hist_t  g_bar_a, g_bar_axd;    /* Part A: the variant's round trip (cycles) and one-way latency (ticks) */
++
++/* ---- the primitive, core 0's half --------------------------------------------------------------------------------- */
++static uintptr_t bar_ctl(unsigned n) { return (uintptr_t)&g_bar_ctl[n - 1u]; }
++static uintptr_t bar_dat(unsigned n) { return (uintptr_t)&g_bar_dat[n - 1u]; }
++static uintptr_t bar_ack(unsigned n) { return (uintptr_t)&g_bar_ack[n - 1u]; }
++
++/* the one SEV in the image: Part A's comparison variant. noinline so that no loop duplicates it (rule B9). */
++static __attribute__((noinline)) void bar_sev_publish(uintptr_t ctl, uint64_t seq)
++{
++    bar_stlr(ctl + BAR_C_SEQ, seq);
++    bar_dsb_ish();                        /* DDI 0487 D1.7.1.5: a DSB before any SEV */
++    bar_sev_insn();
++}
++
++/* payload first, then the sequence, by the discipline the worker waits in */
++static void bar_publish(unsigned n, uint64_t seq, uint64_t cmd, uint64_t a0, unsigned mode)
++{
++    const uintptr_t c = bar_ctl(n);
++
++    bar_str(c + BAR_C_CMD, cmd);
++    bar_str(c + BAR_C_A0, a0);
++    bar_str(c + BAR_C_TPUB, bar_cnt());
++    if (mode == BAR_MODE_DMB) {
++        bar_dmb_ish();
++        bar_str(c + BAR_C_SEQ, seq);
++    } else if (mode == BAR_MODE_SEV) {
++        bar_sev_publish(c, seq);
++    } else {
++        bar_stlr(c + BAR_C_SEQ, seq);
++    }
++}
++
++/* wait until core n's acknowledged sequence has reached `want` (modulo 2^32); the packed word is returned in *w.
++ * 0 = reached, 1 = the bound passed first. The time is read only every 64th spin: the bound is coarse by design. */
++static int bar_wait(unsigned n, uint64_t want, uint64_t tmo, unsigned mode, uint64_t *w)
++{
++    const uintptr_t a = bar_ack(n);
++    uint64_t t0 = 0u, v;
++    unsigned i = 0u;
++
++    for (;;) {
++        v = (mode == BAR_MODE_DMB) ? bar_ldr(a + BAR_A_WORD) : bar_ldar(a + BAR_A_WORD);
++        if ((int32_t)((uint32_t)v - (uint32_t)want) >= 0) {
++            break;
++        }
++        if (i == 0u) {
++            t0 = bar_cnt();
++        }
++        if ((++i & 63u) == 0u && bar_cnt() - t0 > tmo) {
++            *w = v;
++            return 1;
++        }
++    }
++    if (mode == BAR_MODE_DMB) {
++        bar_dmb_ish();
++    }
++    *w = v;
++    return 0;
++}
++
++static uint64_t bar_xd_of(uint64_t w) { return (w >> BAR_A_XD_SH) & BAR_A_FIELD12; }
++static uint64_t bar_wt_of(uint64_t w) { return (w >> BAR_A_WT_SH) & BAR_A_FIELD12; }
++static uint64_t bar_nl_of(uint64_t w) { return (w >> BAR_A_NL_SH) & BAR_A_NL_MAX; }
++static uint64_t bar_ms_of(uint64_t w) { return (w >> BAR_A_MISS_SH) & 1u; }
++
++/* switch core n's waiting discipline: one MODE publish in the discipline it is in now, its acknowledgement in the new one */
++static int bar_set_mode(unsigned n, unsigned mode)
++{
++    uint64_t w;
++    const uint64_t p = ++g_bar.seqn[n];
++
++    bar_publish(n, p, BAR_CMD_MODE, mode, g_bar.mode[n]);
++    if (bar_wait(n, p, g_bar.tmo_a, mode, &w) != 0) {
++        g_bar.dead |= 1u << (n - 1u);
++        return 1;
++    }
++    g_bar.mode[n] = mode;
++    return 0;
++}
++
++/* ---- Part A: the boot micro-benchmark (D6) ------------------------------------------------------------------------- */
++static void bar_a_cal(void)
++{
++    uint32_t i;
++    uint64_t t0, t1;
++
++    hist_init(&g_bar_a, BAR_HB, 3);
++    for (i = 0u; i < BAR_CAL_N; i++) {
++        t0 = bar_cyc();
++        t1 = bar_cyc();
++        hist_add(&g_bar_a, t1 - t0);
++    }
++    g_bar.cal = hist_pct(&g_bar_a, 1, 2);
++    uart0_puts("[BAR] A id isar0="); bar_put_hex(bar_isar0(), 16);
++    uart0_puts(" ctr=");             bar_put_hex(bar_ctr(), 16);
++    bar_put_kv(" cntfrq=", g_bar.freq);
++    bar_put_kv(" cal_min=", g_bar_a.min);
++    bar_put_kv(" cal_p50=", g_bar.cal);
++    bar_put_kv(" cal_max=", g_bar_a.max);
++    bar_put_kv(" n=", BAR_CAL_N);
++    uart0_puts("\n");
++}
++
++/* one variant: `k` workers in wmask, discipline `mode`, command `cmd`; the line is printed whatever happened */
++static void bar_a_variant(const char *name, unsigned wmask, unsigned mode, unsigned cmd)
++{
++    unsigned n, k = 0u, w_ok = 1u;
++    uint64_t chk_bad = 0u, to = 0u, r, rounds = 0u;
++    uint64_t t0, t1, w;
++
++    hist_init(&g_bar_a, BAR_HB, 3);
++    hist_init(&g_bar_axd, BAR_TB, 0);
++    for (n = 1u; n <= SMP_NSEC; n++) {
++        if ((wmask >> (n - 1u)) & 1u) {
++            k++;
++        }
++    }
++    if ((wmask & g_bar.dead) != 0u) {                            /* a worker that timed out earlier is not asked again */
++        w_ok = 0u;
++    }
++    for (n = 1u; w_ok && n <= SMP_NSEC; n++) {
++        if (((wmask >> (n - 1u)) & 1u) && mode != BAR_MODE_MON && bar_set_mode(n, mode) != 0) {
++            w_ok = 0u;
++        }
++    }
++    for (r = 0u; w_ok && r < (uint64_t)BAR_N + BAR_WARM; r++) {
++        uint64_t seq[SMP_NSEC + 1u];
++
++        for (n = 1u; n <= SMP_NSEC; n++) {                       /* the payload: eight words, before the publish */
++            if (((wmask >> (n - 1u)) & 1u) && cmd == BAR_CMD_ECHO) {
++                unsigned i;
++                const uint64_t s = g_bar.seqn[n] + 1u;
++
++                for (i = 0u; i < BAR_D_WORDS; i++) {
++                    bar_str(bar_dat(n) + 8u * i, s + (uint64_t)i * BAR_DATA_K);
++                }
++            }
++        }
++        t0 = bar_cyc();
++        for (n = 1u; n <= SMP_NSEC; n++) {
++            if ((wmask >> (n - 1u)) & 1u) {
++                seq[n] = ++g_bar.seqn[n];
++                bar_publish(n, seq[n], cmd, 0u, mode);
++            }
++        }
++        for (n = 1u; n <= SMP_NSEC; n++) {
++            if (((wmask >> (n - 1u)) & 1u) && bar_wait(n, seq[n], g_bar.tmo_a, mode, &w) != 0) {
++                to++;
++                g_bar.dead |= 1u << (n - 1u);
++                w_ok = 0u;
++            }
++        }
++        t1 = bar_cyc();
++        if (!w_ok) {
++            break;
++        }
++        for (n = 1u; n <= SMP_NSEC; n++) {                       /* checks, outside the timed region */
++            if ((wmask >> (n - 1u)) & 1u) {
++                const uint64_t wv = bar_ldar(bar_ack(n) + BAR_A_WORD);
++
++                if (cmd == BAR_CMD_ECHO) {
++                    const uint64_t want = 8u * seq[n] + 28u * BAR_DATA_K;
++
++                    if (bar_ldr(bar_ack(n) + BAR_A_CHK) != want || (uint32_t)wv != (uint32_t)seq[n]) {
++                        chk_bad++;
++                    }
++                }
++                if (r >= BAR_WARM) {
++                    hist_add(&g_bar_axd, bar_xd_of(wv));
++                }
++            }
++        }
++        if (r >= BAR_WARM) {
++            const uint64_t d = t1 - t0;
++
++            hist_add(&g_bar_a, d > g_bar.cal ? d - g_bar.cal : 0u);
++            rounds++;
++        }
++    }
++    for (n = 1u; n <= SMP_NSEC; n++) {                           /* back to the monitor loop */
++        if (((wmask >> (n - 1u)) & 1u) && mode != BAR_MODE_MON && !((g_bar.dead >> (n - 1u)) & 1u)) {
++            (void)bar_set_mode(n, BAR_MODE_MON);
++        }
++    }
++    uart0_puts("[BAR] A "); uart0_puts(name);
++    bar_put_kv(" k=", k);
++    uart0_puts(" w=");
++    for (n = 1u; n <= SMP_NSEC; n++) {
++        if ((wmask >> (n - 1u)) & 1u) { bar_put_dec(n); }
++    }
++    if (rounds == 0u) {                                          /* nothing was measured: a void line, with the reason */
++        uart0_puts(" void reason=");
++        uart0_puts(to != 0u ? "timeout" : "dead");
++        uart0_puts("\n");
++        uart0_tx_flush();
++        return;
++    }
++    bar_put_kv(" n=", rounds);
++    bar_put_kv(" min=", rounds != 0u ? g_bar_a.min : 0u);
++    bar_put_kv(" p50=", hist_pct(&g_bar_a, 1, 2));
++    bar_put_kv(" p99=", hist_pct(&g_bar_a, 99, 100));
++    bar_put_kv(" max=", rounds != 0u ? g_bar_a.max : 0u);
++    bar_put_kv(" xd50=", hist_pct(&g_bar_axd, 1, 2));
++    bar_put_kv(" xd99=", hist_pct(&g_bar_axd, 99, 100));
++    bar_put_kv(" xdmax=", g_bar_axd.n != 0u ? g_bar_axd.max : 0u);
++    uart0_puts(cmd == BAR_CMD_ECHO ? " chk=" : " chk=-");
++    if (cmd == BAR_CMD_ECHO) { bar_put_dec(chk_bad); }
++    bar_put_kv(" to=", to);
++    uart0_puts("\n");
++    uart0_tx_flush();
++}
++
++static unsigned bar_lowest(unsigned m) { return m & (~m + 1u); }
++
++void smp_bar_part_a(int pmu_ok)
++{
++    const unsigned usable = smp_rpi4_usable_mask();
++    unsigned n, first;
++
++    g_bar.freq = (bar_freq() != 0u) ? bar_freq() : (uint64_t)SMP_FREQ_DEFAULT;   /* the board's CNTFRQ, as R0535 reads it */
++    g_bar.tmo_a = g_bar.freq / BAR_TMO_A_DIV;
++    g_bar.tmo_b = g_bar.freq / BAR_TMO_B_DIV;
++    if (!pmu_ok || usable == 0u || !g_bar.ring_ok) {
++        uart0_puts("[BAR] A void reason=");
++        uart0_puts(!pmu_ok ? "pmu" : (usable == 0u ? "no-worker" : "ring"));
++        uart0_puts("\n");
++        return;
++    }
++    g_bar.mask = usable;
++    bar_a_cal();
++    first = bar_lowest(usable);
++    for (n = 1u; n <= SMP_NSEC; n++) {                           /* the round trip to each core, four disciplines */
++        const unsigned m = 1u << (n - 1u);
++
++        if (!(usable & m)) { continue; }
++        bar_a_variant("rt-mon", m, BAR_MODE_MON, BAR_CMD_ECHO);
++        bar_a_variant("rt-spin", m, BAR_MODE_SPIN, BAR_CMD_ECHO);
++        bar_a_variant("rt-dmb", m, BAR_MODE_DMB, BAR_CMD_ECHO);
++        bar_a_variant("rt-sev", m, BAR_MODE_SEV, BAR_CMD_ECHO);
++    }
++    bar_a_variant("ping-mon", first, BAR_MODE_MON, BAR_CMD_PING);
++    bar_a_variant("ping-spin", first, BAR_MODE_SPIN, BAR_CMD_PING);
++    if ((usable & 3u) == 3u) {                                   /* the star: k = 2, k = 3 */
++        bar_a_variant("star-mon", 3u, BAR_MODE_MON, BAR_CMD_ECHO);
++        bar_a_variant("star-spin", 3u, BAR_MODE_SPIN, BAR_CMD_ECHO);
++    }
++    if (usable == 7u) {
++        bar_a_variant("star-mon", 7u, BAR_MODE_MON, BAR_CMD_ECHO);
++        bar_a_variant("star-spin", 7u, BAR_MODE_SPIN, BAR_CMD_ECHO);
++    }
++    g_bar.mask = usable & ~g_bar.dead;
++    g_bar.b_on = (g_bar.mask != 0u);
++    hist_init(&g_bar_x[0], BAR_HB, 3); hist_init(&g_bar_x[1], BAR_HB, 3);
++    hist_init(&g_bar_xd, BAR_TB, 0);   hist_init(&g_bar_wt, BAR_TB, 0);
++    uart0_puts("[BAR] B begin workers="); bar_put_hex(g_bar.mask, 1);
++    uart0_puts(" sched="); uart0_puts(k_sched_txt);
++    bar_put_kv(" tmo_us=", 1000000u / BAR_TMO_B_DIV);
++    bar_put_kv(" cal=", g_bar.cal);
++    uart0_puts("\n");
++    uart0_tx_flush();
++}
++
++/* ---- the ring and Part B (D7) -------------------------------------------------------------------------------------- */
++void smp_bar_register_ring(const smp_bar_ring_t *r)
++{
++    unsigned i;
++
++    for (i = 0u; i < 16u; i++) {
++        g_bar_ring.w[i] = ((const uint64_t *)r)[i];
++    }
++    g_bar.ring_ok = (r->base0 != 0u && r->base1 != 0u && r->cap_e != 0u && r->cap_w != 0u && r->rec_size > r->off_tail);
++}
++
++static void bar_window_reset(void)
++{
++    unsigned c;
++
++    for (c = 0u; c < BAR_NCLS; c++) {
++        g_bar.nf[c] = g_bar.sumf[c] = g_bar.suml[c] = g_bar.nbv[c] = g_bar.xsv[c] = 0u;
++        g_bar.lag[c] = g_bar.to[c] = g_bar.ms[c] = 0u;
++    }
++    g_bar.nls = g_bar.nlr = 0u;
++    hist_init(&g_bar_x[0], BAR_HB, 3); hist_init(&g_bar_x[1], BAR_HB, 3);
++    hist_init(&g_bar_xd, BAR_TB, 0);   hist_init(&g_bar_wt, BAR_TB, 0);
++}
++
++/* one ON boundary: publish to every active worker, then wait for each to have acknowledged the PREVIOUS publish (the merge's
++ * S+k-2: everything but the line just closed); X_pipe is the cycles of all of it, minus the bracket's own cost */
++static void bar_shadow(unsigned cls, uint64_t serial)
++{
++    const unsigned wm = (cls == BAR_CLS_K1) ? bar_lowest(g_bar.mask & ~g_bar.dead) : (g_bar.mask & ~g_bar.dead);
++    uint64_t p[SMP_NSEC + 1u], w[SMP_NSEC + 1u], t0, t1, x;
++    unsigned n;
++
++    t0 = bar_cyc();
++    for (n = 1u; n <= SMP_NSEC; n++) {
++        if ((wm >> (n - 1u)) & 1u) {
++            p[n] = ++g_bar.seqn[n];
++            bar_publish(n, p[n], BAR_CMD_STREAM, serial - 1u, BAR_MODE_MON);
++        }
++    }
++    for (n = 1u; n <= SMP_NSEC; n++) {
++        if ((wm >> (n - 1u)) & 1u) {
++            const uint64_t want = p[n] - 1u;
++
++            w[n] = bar_ldar(bar_ack(n) + BAR_A_WORD);
++            if ((int32_t)((uint32_t)w[n] - (uint32_t)want) < 0) {
++                const uint64_t lag = (uint32_t)want - (uint32_t)w[n];
++
++                if (lag > g_bar.lag[cls]) { g_bar.lag[cls] = lag; }
++                if (bar_wait(n, want, g_bar.tmo_b, BAR_MODE_MON, &w[n]) != 0) {
++                    g_bar.to[cls]++;
++                    g_bar.dead |= 1u << (n - 1u);
++                }
++            }
++        }
++    }
++    t1 = bar_cyc();
++    x = (t1 - t0 > g_bar.cal) ? (t1 - t0 - g_bar.cal) : 0u;
++    hist_add(&g_bar_x[cls - BAR_CLS_K1], x);
++    g_bar.f_x += x;
++    g_bar.f_b++;
++    for (n = 1u; n <= SMP_NSEC; n++) {                            /* each worker's newest completed round, once */
++        if (((wm >> (n - 1u)) & 1u) && !((g_bar.dead >> (n - 1u)) & 1u) && (uint32_t)w[n] != (uint32_t)g_bar.seen[n]) {
++            g_bar.seen[n] = w[n];
++            hist_add(&g_bar_xd, bar_xd_of(w[n]));
++            hist_add(&g_bar_wt, bar_wt_of(w[n]));
++            g_bar.ms[cls] += bar_ms_of(w[n]);
++            g_bar.nls += bar_nl_of(w[n]);
++            g_bar.nlr++;
++        }
++    }
++}
++
++void smp_bar_boundary(uint64_t serial, unsigned is_field)
++{
++    unsigned cls;
++
++    if (!g_bar.b_on) {
++        return;
++    }
++    cls = k_sched[g_bar.fields % BAR_PERIOD];
++    if (cls >= BAR_CLS_K1) {
++        bar_shadow(cls, serial);
++    }
++    g_bar.prev_serial = serial;
++    if (is_field) {
++        const uint64_t s = bar_cyc();
++
++        if (g_bar.have_field && g_bar.taint == 0u && serial > g_bar.serial_prev_field && s > g_bar.s_prev) {
++            g_bar.nf[cls]++;
++            g_bar.sumf[cls] += s - g_bar.s_prev;
++            g_bar.suml[cls] += serial - g_bar.serial_prev_field;
++            g_bar.nbv[cls] += g_bar.f_b;
++            g_bar.xsv[cls] += g_bar.f_x;
++        }
++        g_bar.have_field = 1;
++        if (g_bar.taint != 0u) {
++            g_bar.taint--;
++        }
++        g_bar.s_prev = s;
++        g_bar.serial_prev_field = serial;
++        g_bar.f_x = g_bar.f_b = 0u;
++        g_bar.fields++;
++    }
++}
++
++/* ---- the status field and the window's reset (D10) ----------------------------------------------------------------- */
++static void bar_put_cls(unsigned c, const char *tag)
++{
++    uart0_puts(tag);
++    bar_put_dec(g_bar.nf[c]);
++    uart0_puts("/");
++    if (g_bar.suml[c] != 0u) { bar_put_dec(g_bar.sumf[c] / g_bar.suml[c]); } else { uart0_puts("-"); }
++    uart0_puts("/");
++    bar_put_dec(g_bar.suml[c]);
++    if (c >= BAR_CLS_K1) {
++        const bar_hist_t *x = &g_bar_x[c - BAR_CLS_K1];
++
++        uart0_puts("/"); bar_put_dec(g_bar.nbv[c]);
++        uart0_puts("/"); bar_put_dec(g_bar.xsv[c]);
++        uart0_puts("/"); bar_put_dec(hist_pct(x, 1, 2));
++        uart0_puts("/"); bar_put_dec(hist_pct(x, 99, 100));
++        uart0_puts("/"); bar_put_dec(x->n != 0u ? x->max : 0u);
++        uart0_puts("/"); bar_put_dec(g_bar.lag[c]);
++        uart0_puts("/"); bar_put_dec(g_bar.to[c]);
++        uart0_puts("/"); bar_put_dec(g_bar.ms[c]);
++    }
++}
++
++static void bar_put_tri(const char *tag, const bar_hist_t *s)
++{
++    uart0_puts(tag);
++    bar_put_dec(hist_pct(s, 1, 2));
++    uart0_puts("/"); bar_put_dec(hist_pct(s, 99, 100));
++    uart0_puts("/"); bar_put_dec(s->n != 0u ? s->max : 0u);
++}
++
++void smp_bar_status_field(void)
++{
++    if (!g_bar.b_on) {
++        uart0_puts(" bar=void");
++        return;
++    }
++    g_bar.taint = BAR_TAINT;                                     /* the print and the UART drain behind it are not machine work */
++    bar_put_cls(BAR_CLS_A, " bar: A=");
++    bar_put_cls(BAR_CLS_B, " B=");
++    bar_put_cls(BAR_CLS_K1, " 1=");
++    bar_put_cls(BAR_CLS_K3, " 3=");
++    bar_put_tri(" xd=", &g_bar_xd);
++    bar_put_tri(" wt=", &g_bar_wt);
++    uart0_puts(" rl="); bar_put_dec(g_bar.nls); uart0_puts("/"); bar_put_dec(g_bar.nlr);
++    uart0_puts(" dead="); bar_put_hex(g_bar.dead, 1);
++    bar_window_reset();
++}
+diff -ruN base/src/hal/rpi4/smp_bar.h tree/src/hal/rpi4/smp_bar.h
+--- base/src/hal/rpi4/smp_bar.h	1970-01-01 01:00:00.000000000 +0100
++++ tree/src/hal/rpi4/smp_bar.h	2026-10-10 07:48:32.610980302 +0200
+@@ -0,0 +1,106 @@
++/*
++ * smp_bar.h -- R0536 (ADR-0075). The barrier primitive's numbers and core 0's API. Only with AMINDS_SMP_BARRIER.
++ * Plain macros first (assembly includes this file); the C part is guarded by the assembler macro.
++ * Includes <stdint.h>, <stddef.h> and smp_layout.h only: no machine header (R0533 section 3, ADR-0008).
++ */
++#ifndef AMINDS_HAL_RPI4_SMP_BAR_H
++#define AMINDS_HAL_RPI4_SMP_BAR_H
++
++#include "smp_layout.h"
++
++/* every barrier cell is 128 bytes, 128-aligned, one cell per worker (index = core - 1): two 64-byte lines, both owned by the same
++ * writer and read by the same reader, so that an adjacent-line prefetch can only bring in a line of the same pair (ADR-0075 D5) */
++#define BAR_CELL_SHIFT  7
++#define BAR_CELL_SIZE   128
++
++/* control cell (core 0 the only writer; worker n the only reader). LINE 0 HOLDS THE SEQUENCE ONLY (word 0: STLR and LDAXR take
++ * `[Xn]` with no offset): it is the line the worker arms its monitor on, and any store to it by core 0 wakes the worker, so core 0
++ * stores to it exactly once per publish, by STLR. The payload is in LINE 1, written before the STLR (ADR-0075 D2, D5). */
++#define BAR_C_SEQ       0x00
++#define BAR_C_CMD       0x40
++#define BAR_C_TPUB      0x48     /* CNTPCT_EL0 stamp taken by core 0 just before the publish */
++#define BAR_C_A0        0x50     /* ECHO/PING: unused; STREAM: the expected serial; MODE: the mode */
++
++/* data cell (core 0 the only writer, before the publish; worker n reads): 8 words w_i = seq + i * BAR_DATA_K */
++#define BAR_D_WORDS     8
++#define BAR_DATA_K      0x0101010101010101ull
++
++/* acknowledgement cell (worker n the only writer; core 0 the only reader). LINE 0 HOLDS ONE WORD, stored LAST by STLR (core 0 polls
++ * it): the sequence and the round's statistics together, so that core 0 reads a consistent round in one single-copy-atomic load:
++ *   [31:0] sequence (modulo 2^32)  [43:32] x_d: t_seen - t_pub, ticks, saturating at 4095, 0 if negative
++ *   [55:44] w_t: t_done - t_seen, ticks, saturating  [62:56] 64-byte lines read, saturating at 127  [63] STREAM miss
++ * LINE 1 holds the ECHO round's check word (core 0 reads it after the acquire; Part A only). */
++#define BAR_A_WORD      0x00
++#define BAR_A_CHK       0x40
++#define BAR_A_XD_SH     32
++#define BAR_A_WT_SH     44
++#define BAR_A_NL_SH     56
++#define BAR_A_MISS_SH   63
++#define BAR_A_FIELD12   4095
++#define BAR_A_NL_MAX    127
++
++/* commands */
++#define BAR_CMD_NOP     0
++#define BAR_CMD_ECHO    1        /* read the data cell, acknowledge its sum */
++#define BAR_CMD_STREAM  2        /* Part B: read the closed record read-only, acknowledge */
++#define BAR_CMD_MODE    3        /* A0 = the waiting discipline for the following publishes */
++#define BAR_CMD_PING    4        /* acknowledge only */
++
++/* waiting disciplines (the worker's x28) */
++#define BAR_MODE_MON    0        /* LDAXR + WFE: the monitor wake-up (Part B's, the base loop) */
++#define BAR_MODE_SPIN   1        /* LDAR spin */
++#define BAR_MODE_DMB    2        /* plain LDR spin + DMB ISH; acknowledges with DMB ISH + STR */
++#define BAR_MODE_SEV    3        /* LDAR + WFE, woken by core 0's SEV only (Part A) */
++
++/* the ring descriptor g_bar_ring: one 128-byte cell, 16 words, core 0 the only writer, before the first STREAM. Paula's list is NOT
++ * named here: its used length is Paula's word (ADR-0067 R-IC-OBS-X, tests/check_component_observation.sh R15 (f)), so the worker reads
++ * the record's tail - everything after the words array - at its capacity. */
++#define BAR_R_BASE0     0x00     /* the two slots of the record ring */
++#define BAR_R_BASE1     0x08
++#define BAR_R_OFF_SER   0x10     /* offsetof(serial) */
++#define BAR_R_OFF_N     0x18     /* offsetof(n): entries used */
++#define BAR_R_OFF_NW    0x20     /* offsetof(n_words) */
++#define BAR_R_OFF_E     0x28     /* offsetof(e), sizeof e[0], capacity */
++#define BAR_R_ESIZE     0x30
++#define BAR_R_OFF_W     0x38     /* offsetof(words), sizeof words[0], capacity */
++#define BAR_R_WSIZE     0x40
++#define BAR_R_CAP_E     0x48
++#define BAR_R_CAP_W     0x50
++#define BAR_R_OFF_TAIL  0x58     /* offsetof(words) + sizeof words: where the tail begins */
++#define BAR_R_REC_SIZE  0x60     /* sizeof the record */
++
++#ifndef __ASSEMBLER__
++#include <stdint.h>
++#include <stddef.h>
++
++typedef struct { uint64_t w[16]; } smp_bar_cell_t;     /* 128 bytes */
++typedef struct {                                       /* filled by main.c from the machine's own headers */
++    uint64_t base0, base1, off_serial, off_n, off_nwords, off_e, esize, off_words, wsize, cap_e, cap_w, off_tail, rec_size,
++             spare0, spare1, spare2;
++} smp_bar_ring_t;
++
++_Static_assert((1 << BAR_CELL_SHIFT) == BAR_CELL_SIZE, "cell shift");
++_Static_assert(BAR_A_WT_SH - BAR_A_XD_SH == 12 && BAR_A_NL_SH - BAR_A_WT_SH == 12 && BAR_A_MISS_SH - BAR_A_NL_SH == 7, "ack word fields");
++_Static_assert(BAR_A_FIELD12 == (1 << 12) - 1 && BAR_A_NL_MAX == (1 << 7) - 1, "ack word field widths");
++_Static_assert(BAR_C_A0 + 8 <= 128 && BAR_A_CHK + 8 <= 128 && BAR_C_CMD >= 64 && BAR_A_CHK >= 64, "payload in line 1");
++_Static_assert(sizeof(smp_bar_cell_t) == BAR_CELL_SIZE, "cell");
++_Static_assert(sizeof(smp_bar_ring_t) == BAR_CELL_SIZE, "ring cell");
++#define BAR_CHK_R(f, o) _Static_assert(offsetof(smp_bar_ring_t, f) == (o), #f)
++BAR_CHK_R(base0, BAR_R_BASE0); BAR_CHK_R(base1, BAR_R_BASE1); BAR_CHK_R(off_serial, BAR_R_OFF_SER); BAR_CHK_R(off_n, BAR_R_OFF_N);
++BAR_CHK_R(off_nwords, BAR_R_OFF_NW); BAR_CHK_R(off_e, BAR_R_OFF_E); BAR_CHK_R(esize, BAR_R_ESIZE); BAR_CHK_R(off_words, BAR_R_OFF_W);
++BAR_CHK_R(wsize, BAR_R_WSIZE); BAR_CHK_R(cap_e, BAR_R_CAP_E); BAR_CHK_R(cap_w, BAR_R_CAP_W); BAR_CHK_R(off_tail, BAR_R_OFF_TAIL);
++BAR_CHK_R(rec_size, BAR_R_REC_SIZE);
++
++extern smp_bar_cell_t g_bar_ctl[SMP_NSEC], g_bar_dat[SMP_NSEC], g_bar_ack[SMP_NSEC];   /* smp_bar.c, aligned(128) */
++extern smp_bar_cell_t g_bar_ring;                                                    /* smp_bar.c, aligned(128) */
++
++uint64_t am_pmu_rpi4_cycles_sync(void);               /* am_pmu_rpi4.c, only under AMINDS_SMP_BARRIER: isb; mrs pmccntr_el0; isb */
++unsigned smp_rpi4_usable_mask(void);                   /* smp_rpi4.c, only under AMINDS_SMP_BARRIER: bit n-1 = core n arrived, no fault, canary intact */
++
++void smp_bar_register_ring(const smp_bar_ring_t *r);   /* main.c, once, before the Kickstart stage: compiler-derived geometry */
++void smp_bar_part_a(int pmu_ok);                       /* guest.c, right after am_pmu_rpi4_begin(): Part A, then Part B's begin line */
++void smp_bar_boundary(uint64_t serial, unsigned is_field);   /* guest.c, beside am_pmu_rpi4_poll(): Part B's hook */
++void smp_bar_status_field(void);                       /* main.c, ks_on_status, after smp_rpi4_status_field(): " bar: ..." */
++#endif
++
++#endif
+diff -ruN base/src/hal/rpi4/smp_bar_worker.S tree/src/hal/rpi4/smp_bar_worker.S
+--- base/src/hal/rpi4/smp_bar_worker.S	1970-01-01 01:00:00.000000000 +0100
++++ tree/src/hal/rpi4/smp_bar_worker.S	2026-10-10 07:33:59.787806244 +0200
+@@ -0,0 +1,203 @@
++/*
++ * smp_bar_worker.S -- R0536 (ADR-0075 D2, D4, D8). Only with AMINDS_SMP_BARRIER=ON. The barrier worker: what a released
++ * secondary does instead of R0535's idle loop. Assembly only, no call, no stack, no print, no sev, no store outside its own
++ * cells (invariants I6, J2-J4 of specs/barrier_instrument.md).
++ *
++ * Entered by `b smp_bar_worker` from smp_idle (smp_entry.S) with x20 = this core's record, x22 = core - 1, x26 = the late area.
++ *   x9  control cell (core 0 writes, this core reads)      x10 acknowledgement cell (this core writes)
++ *   x11 data cell (core 0 writes, this core reads)         x12 t_seen        x13 ring descriptor      x14 the closed record
++ *   x17 check word  x19 lines read  x23 miss flag  x24 command  x27 last sequence handled  x28 waiting discipline
++ * Comments are C block comments only (tests/check_pmu_confinement.sh strips nothing else).
++ */
++#include "smp_layout.h"
++#include "smp_bar.h"
++
++    .section ".text.smp_bar", "ax"
++    .balign 4
++
++    .macro BW_WAKE                           /* the wake counter: this core's own late record line */
++    ldr     x0, [x26, #SMP_L_WAKES]
++    add     x0, x0, #1
++    str     x0, [x26, #SMP_L_WAKES]
++    .endm
++
++/* read [s, e) 64 bytes at a time, read-only; fold into x17, count lines in x19 (x4 = s, x5 = e; clobbers x0-x3, x6-x8, x15) */
++    .macro BW_STREAM
++    bic     x4, x4, #63
++1:  cmp     x4, x5
++    b.hs    2f
++    ldp     x0, x1, [x4]
++    ldp     x2, x3, [x4, #16]
++    ldp     x6, x7, [x4, #32]
++    ldp     x8, x15, [x4, #48]
++    eor     x17, x17, x0
++    eor     x17, x17, x1
++    eor     x17, x17, x2
++    eor     x17, x17, x3
++    eor     x17, x17, x6
++    eor     x17, x17, x7
++    eor     x17, x17, x8
++    eor     x17, x17, x15
++    add     x19, x19, #1
++    add     x4, x4, #64
++    b       1b
++2:
++    .endm
++
++    .global smp_bar_worker
++smp_bar_worker:
++    adrp    x9, g_bar_ctl
++    add     x9, x9, :lo12:g_bar_ctl
++    add     x9, x9, x22, lsl #BAR_CELL_SHIFT
++    adrp    x10, g_bar_ack
++    add     x10, x10, :lo12:g_bar_ack
++    add     x10, x10, x22, lsl #BAR_CELL_SHIFT
++    adrp    x11, g_bar_dat
++    add     x11, x11, :lo12:g_bar_dat
++    add     x11, x11, x22, lsl #BAR_CELL_SHIFT
++    mov     x27, #0
++    mov     x28, #BAR_MODE_MON
++
++bw_loop:
++    cbz     x28, bw_wait_mon
++    cmp     x28, #BAR_MODE_SPIN
++    b.eq    bw_wait_spin
++    cmp     x28, #BAR_MODE_DMB
++    b.eq    bw_wait_dmb
++
++bw_wait_sev:                                 /* LDAR + WFE: only core 0's SEV (or a spurious event) wakes it */
++    ldar    x1, [x9]
++    cmp     x1, x27
++    b.ne    bw_got
++    wfe
++    BW_WAKE
++    b       bw_wait_sev
++
++bw_wait_mon:                                 /* LDAXR arms the monitor, WFE sleeps until core 0's store clears it */
++    ldaxr   x1, [x9]
++    cmp     x1, x27
++    b.ne    bw_got
++    wfe
++    BW_WAKE
++    b       bw_wait_mon
++
++bw_wait_spin:
++    ldar    x1, [x9]
++    cmp     x1, x27
++    b.eq    bw_wait_spin
++    b       bw_got
++
++bw_wait_dmb:
++    ldr     x1, [x9]
++    cmp     x1, x27
++    b.eq    bw_wait_dmb
++    dmb     ish
++    b       bw_got
++
++bw_got:                                      /* x1 = the new sequence, acquired (or DMB-ordered) before anything below */
++    mov     x27, x1
++    isb
++    mrs     x12, cntpct_el0                  /* t_seen: after the acquire and an ISB (DDI 0487 D12.2.1) */
++    ldr     x24, [x9, #BAR_C_CMD]
++    mov     x17, #0
++    mov     x19, #0
++    mov     x23, #0
++    cmp     x24, #BAR_CMD_ECHO
++    b.eq    bw_echo
++    cmp     x24, #BAR_CMD_STREAM
++    b.eq    bw_stream
++    cmp     x24, #BAR_CMD_MODE
++    b.ne    bw_ack                           /* PING, NOP, anything else: acknowledge only */
++    ldr     x28, [x9, #BAR_C_A0]             /* MODE: the discipline for the NEXT wait */
++    b       bw_ack
++
++bw_echo:                                     /* the data cell's eight words: their sum is the check word */
++    ldp     x4, x5, [x11]
++    ldp     x6, x7, [x11, #16]
++    ldp     x13, x14, [x11, #32]
++    ldp     x15, x16, [x11, #48]
++    add     x4, x4, x5
++    add     x4, x4, x6
++    add     x4, x4, x7
++    add     x4, x4, x13
++    add     x4, x4, x14
++    add     x4, x4, x15
++    add     x17, x4, x16
++    b       bw_ack
++
++bw_stream:                                   /* Part B: the closed record, read-only; the values are discarded */
++    adrp    x13, g_bar_ring
++    add     x13, x13, :lo12:g_bar_ring
++    ldr     x2, [x9, #BAR_C_A0]              /* the expected serial */
++    ldr     x14, [x13, #BAR_R_BASE0]
++    ldr     x15, [x13, #BAR_R_BASE1]
++    ldr     x16, [x13, #BAR_R_OFF_SER]
++    ldr     x3, [x14, x16]
++    cmp     x3, x2
++    csel    x14, x14, x15, eq                /* slot 0 if it holds the serial, else slot 1 */
++    ldr     x3, [x14, x16]
++    cmp     x3, x2
++    b.ne    bw_miss
++    /* segment 1: the header and the used entries, [rec, rec + off_e + esize * n) */
++    ldr     x0, [x13, #BAR_R_OFF_N]
++    ldrh    w0, [x14, x0]
++    ldr     x1, [x13, #BAR_R_CAP_E]
++    cmp     x0, x1
++    csel    x0, x1, x0, hi
++    ldr     x1, [x13, #BAR_R_ESIZE]
++    ldr     x2, [x13, #BAR_R_OFF_E]
++    madd    x5, x0, x1, x2
++    add     x5, x14, x5
++    mov     x4, x14
++    BW_STREAM
++    /* segment 2: the used words, [rec + off_words, + wsize * n_words) */
++    ldr     x0, [x13, #BAR_R_OFF_NW]
++    ldrh    w0, [x14, x0]
++    ldr     x1, [x13, #BAR_R_CAP_W]
++    cmp     x0, x1
++    csel    x0, x1, x0, hi
++    ldr     x1, [x13, #BAR_R_WSIZE]
++    ldr     x2, [x13, #BAR_R_OFF_W]
++    add     x4, x14, x2
++    madd    x5, x0, x1, x4
++    BW_STREAM
++    /* segment 3: the tail - Paula's list at its capacity - [rec + off_tail, rec + rec_size) */
++    ldr     x2, [x13, #BAR_R_OFF_TAIL]
++    ldr     x3, [x13, #BAR_R_REC_SIZE]
++    add     x4, x14, x2
++    add     x5, x14, x3
++    BW_STREAM
++    b       bw_ack
++bw_miss:
++    mov     x23, #1
++    b       bw_ack
++
++bw_ack:                                      /* the acknowledgement: payload first, the one packed word LAST, by Store-Release */
++    isb
++    mrs     x18, cntpct_el0                  /* t_done */
++    ldr     x3, [x9, #BAR_C_TPUB]
++    subs    x4, x12, x3                      /* x_d = t_seen - t_pub, ticks; negative -> 0; saturate at 4095 */
++    csel    x4, xzr, x4, lo
++    mov     x5, #BAR_A_FIELD12
++    cmp     x4, x5
++    csel    x4, x5, x4, hi
++    sub     x6, x18, x12                     /* w_t = t_done - t_seen, ticks, saturate at 4095 */
++    cmp     x6, x5
++    csel    x6, x5, x6, hi
++    mov     x7, #BAR_A_NL_MAX                /* lines read, saturate at 127 */
++    cmp     x19, x7
++    csel    x7, x7, x19, hi
++    str     x17, [x10, #BAR_A_CHK]           /* line 1 */
++    mov     w0, w27                          /* the sequence, low 32 bits */
++    orr     x0, x0, x4, lsl #BAR_A_XD_SH
++    orr     x0, x0, x6, lsl #BAR_A_WT_SH
++    orr     x0, x0, x7, lsl #BAR_A_NL_SH
++    orr     x0, x0, x23, lsl #BAR_A_MISS_SH
++    cmp     x28, #BAR_MODE_DMB
++    b.eq    bw_ack_dmb
++    stlr    x0, [x10]                        /* line 0, once */
++    b       bw_loop
++bw_ack_dmb:
++    dmb     ish
++    str     x0, [x10]
++    b       bw_loop
+diff -ruN base/src/hal/rpi4/smp_entry.S tree/src/hal/rpi4/smp_entry.S
+--- base/src/hal/rpi4/smp_entry.S	2026-10-10 07:17:04.000000000 +0200
++++ tree/src/hal/rpi4/smp_entry.S	2026-10-10 07:32:00.082917918 +0200
+@@ -237,11 +237,15 @@
+ #endif
+ 
+ smp_idle:
++#ifdef AMINDS_SMP_BARRIER
++    b       smp_bar_worker                   /* ADR-0075 D8: the idle loop continues in smp_bar_worker.S (assembly, no call) */
++#else
+     wfe
+     ldr     x0, [x26, #SMP_L_WAKES]
+     add     x0, x0, #1
+     str     x0, [x26, #SMP_L_WAKES]
+     b       smp_idle
++#endif
+ 
+ smp_park:
+ smp_halt:
+diff -ruN base/src/hal/rpi4/smp_rpi4.c tree/src/hal/rpi4/smp_rpi4.c
+--- base/src/hal/rpi4/smp_rpi4.c	2026-10-10 07:17:04.000000000 +0200
++++ tree/src/hal/rpi4/smp_rpi4.c	2026-10-10 08:05:58.740352627 +0200
+@@ -484,6 +484,21 @@
+     }
+ }
+ 
++#ifdef AMINDS_SMP_BARRIER
++/* R0536 (ADR-0075 D6): the workers the barrier may use - arrived, no latched fault, stack canary intact. Core 0 only. */
++unsigned smp_rpi4_usable_mask(void)
++{
++    unsigned n, m = 0u;
++
++    for (n = 1u; n <= SMP_NSEC; n++) {
++        if (g_smp.arrived[n] && !g_smp.fault[n].valid && !g_smp.canary_bad[n] && smp_fetch(SMP_STACK_BASE(n)) == SMP_CANARY) {
++            m |= 1u << (n - 1u);
++        }
++    }
++    return m;
++}
++
++#endif
+ void smp_core0_fatal(uint64_t esr, uint64_t elr, uint64_t far_, uint64_t spsr, uint64_t vec)
+ {
+     const uint64_t ec = (esr >> 26) & 0x3Fu;
