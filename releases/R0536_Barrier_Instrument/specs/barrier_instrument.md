@@ -1,10 +1,35 @@
-# R0536 — Barrier Instrument: specification (Gate 1), revision 1
+# R0536 — Barrier Instrument: specification (Gate 1), revision 2
 
-**Model in force: Sonnet** (Sonnet 5.5, `claude-sonnet-5-5`; Gate Model Policy rule 13: "Gates 0, 1, and 5 stay on Sonnet even in an escalated release"). Gate 0 ran on Opus (recorded deviation); Gates 2-4 are Opus. Settings read, not assumed (see `docs/adr_0075.md`, top). No fallback was observed.
+**Model in force for this revision: Opus** (Opus 5.5, `claude-opus-5-5`) — a recorded rule-14 deviation from rule 13 ("Gates 0, 1, and 5 stay on Sonnet even in an escalated release", `docs/guides/CONCURRENT_RELEASE_PROTOCOL.md:153`), for the reason stated at the top of `docs/adr_0075.md`: the revision redesigns the cross-core primitive (BL-1). Revision 1 was written on Sonnet (Sonnet 5.5). Gate 0 ran on Opus (recorded deviation); Gates 2-4 are Opus. Settings read, not assumed (see `docs/adr_0075.md`, top). No fallback was observed.
 
-**Status.** The implementable specification of release R0536, written at Gate 1 of *SMP Substrate*'s fourth release on `main` at `51f6b665`, **to be read with `docs/adr_0075.md`** (PROPOSED, not ratified: Gate 3 starts only after the blind Gate 2 and Francesco's ratification; where this text and the ratified ADR disagree, the ADR wins, Manifest §11.1). The Release Document outranks this text (§11.1) and carries Francesco's answers of 2026-10-10 to Gate 0's Q1-Q6. **No `src/`, `tests/`, `tools/`, CMake or ADR file was edited by Gate 1.** The listings below are normative; what Gate 1 built in a scratch tree to check them is `docs/prototype/gate1_scratch.patch` (non-normative evidence, SPEC §4.4).
+**Status.** The implementable specification of release R0536, written at Gate 1 of *SMP Substrate*'s fourth release on `main` at `51f6b665` and **revised on `main` at `b2b238b1` after the blind Gate 2, attempt 1 (FAIL; `docs/gate2_blind_review_1.md`)**, **to be read with `docs/adr_0075.md`** (PROPOSED, not ratified: Gate 3 starts only after the blind Gate 2 and Francesco's ratification; where this text and the ratified ADR disagree, the ADR wins, Manifest §11.1). The Release Document outranks this text (§11.1) and carries Francesco's answers of 2026-10-10 to Gate 0's Q1-Q6. **No `src/`, `tests/`, `tools/`, CMake or ADR file was edited by Gate 1 or by this revision.** The listings below are normative; what Gate 1 built in a scratch tree to check them is `docs/prototype/gate1_scratch.patch`, **regenerated for revision 2** (non-normative evidence, §4.2), with the live-test prototype `docs/prototype/live_pipelined.c` (T11's shape, new).
 
 Citations: **ADR §n / Dn** = `docs/adr_0075.md`; **G0 §n** = `docs/gate0_research.md`; **R0535 SPEC** = `releases/R0535_Secondary_Release/specs/secondary_release.md`. Grades as in the ADR: **[read]**, **[inferred]**, **[hypothesis]**, **[prototype]**.
+
+## Revision 2 — what changed, per finding
+
+Every finding of the blind Gate 2, attempt 1 is applied here or in `docs/adr_0075.md` (whose own table gives the design side). [prototype] below means Gate 1 revision 2's scratch trees (`git archive b2b238b1`, base and edited, outside the repository), §4.2.
+
+| finding | what changed in this specification | where |
+|---|---|---|
+| **BL-1** | `smp_bar.h`: `BAR_C_PAY`, `BAR_C_PAY_SH`, `BAR_P_CMD`/`TPUB`/`A0` (two 32-byte payload buffers in line 1, chosen by the sequence's parity) replace `BAR_C_CMD`/`TPUB`/`A0`; `smp_bar_worker.S`: `bw_got` computes the buffer and loads `CMD`, `TPUB`, `A0` (into `x24`, `x21`, `x25`) before any branch; `STREAM`, `MODE` and `bw_ack` use the registers, so the control cell is never read again in the round; `smp_bar.c`: `bar_publish` writes buffer `seq mod 2` and states O8's precondition; **rule B19** (M56-M58); **T11** (live: back-to-back pipelined rounds, payload consistency and `x_d`; U13-U15), **T12** (seams: O8's precondition at every publish; U18); harness before/after in §4.2 item 7 | §0.12, §2.2-§2.4, §4.2, §5.2, §5.3 |
+| **BL-2** | the classification is the ADR's (D12.3, Amends 8); here: J6 and §5.5 cite it as the *concurrent record observer*; §6.6's Y6 uses ≈ 115,700 cycles a line (Context 11 of the ADR corrects G0's 312.5-line figure) | §1, §5.5, §6.6 |
+| **BL-3** | **rule B18** (K-BAR `smp_entry.S`: `smp_idle` exactly `b smp_bar_worker`; R4's, R9's, R14's assertions over that variant with the allowance; the object's external branch set), mutants **M54** (`bl`), **M55** (`str`); 0.11, §4.2 item 3, §5.4 corrected: R0535's 30 rules pass on K-BAR **without reading its `smp_idle`** | §0.11, §4.2, §5.2, §5.4 |
+| C1 | B7: the false sentence replaced; `smp_bar.c.obj`'s undefined symbols pinned to `am_pmu_rpi4_cycles_sync`, `smp_rpi4_usable_mask`, `uart0_puts`, `uart0_tx_flush` — no `__aarch64_*` outline atomic; M21/M22 now killed [prototype] | §5.2 |
+| C2 | B3: `x10` written only by the prologue's three instructions, `x26` never; **M50** | §5.2 |
+| C3 | the period-32 table `AAABABA1BBB11A1A3113B33B133A31B3` and `BAR_TAINT` 32; the search and its result (no period-16 table balances modulo 4 with every ordered pair once); B15, T2, T7 | §2.4, §5.2, §5.3 |
+| C4 | `rd` (rounds taken) and `ms` per ON class over counted fields; the ` bar:` ON field gains `/<rd>`; P4 `ms ≤ rd/100`; §4.1's `ms` row gains the missing cause and states the mid-stream rewrite undetected; **U17** | §2.4, §3.1, §4.1, §6.5 |
+| C5 | names and dispositions are the ADR's (Amends 11, Register); J6 notes I6's annotation | §1 |
+| C6 | `main.c`'s ring block gains four `_Static_assert`s (two slots; `serial` 8 bytes; `n`, `n_words` 2 bytes); B15 ties them to the worker's `ldr`/`ldrh`; **M52, M53**; §8's C1 row corrected | §2.5, §5.2, §8 |
+| C7 | `bar_a_variant` counts a `MODE`-switch timeout (into or back) in `to`; §4.1 restated; **U16** | §2.4, §4.1 |
+| C8 | O6's preconditions are the ADR's (D3); here the "one difference from K11.3.4" paragraph cites them | §2.3 |
+| C9 | the re-review's scope is noted in the ADR's Status | — |
+| m1 | `bar_sev_publish` `noinline, noclone`; B6 checks both; **M51** | §2.4, §5.2 |
+| m2 | `am_pmu_rpi4_cycles_sync` declared in `am_pmu_rpi4.h`, `smp_rpi4_usable_mask` in `smp_rpi4.h`, each gated; `smp_bar.c` includes `am_pmu_rpi4.h`; two more edited files (B11, B12, §2.1) | §2.1, §2.2, §2.5, §5.2 |
+| m3, m4, m5, m6, m8 | text in the ADR (D4.5, D5.3, Evidence, R-BAR-HEAVIEST, D7.1) | — |
+| m7 | `check_substrate_probe.sh` added to §4.2 and §5.4 | §4.2, §5.4 |
+
+Counts after revision 2, from the tables and not from memory: **19 structural rules (B1-B19), 58 structural mutants (M1-M58); tests T1-T12; 18 unit and live mutants (U1-U18); 76 mutants in all.**
 
 ## Contents
 
@@ -23,21 +48,24 @@ Citations: **ADR §n / Dn** = `docs/adr_0075.md`; **G0 §n** = `docs/gate0_resea
 
 ## 0. Where this specification differs from Gate 0's design, and why
 
-Gate 0 (`docs/gate0_research.md` §3-§4) is a research record and its §4 a proposal; Gate 1 built the proposal in a scratch tree, and the prototype changed eleven things. **Every one is a departure Gate 2 should read.**
+Gate 0 (`docs/gate0_research.md` §3-§4) is a research record and its §4 a proposal; Gate 1 built the proposal in a scratch tree, and the prototype changed eleven things; revision 2 adds three (0.12-0.14) and corrects 0.3 and 0.11. **Every one is a departure Gate 2 should read.**
 
 | # | Gate 0 said | This specification | Why |
 |---|---|---|---|
 | 0.1 | one control line per worker holding the sequence and the payload (§3.4, §4.3) | **per-worker control cell of two lines: line 0 the sequence alone, line 1 the payload** (ADR D2.3) | a payload store to the monitored line wakes the worker before the publish and costs core 0 a second ownership transfer; found by analysis, the layout is what the prototype's host run uses [prototype] |
 | 0.2 | the acknowledgement is "its last completed sequence, a counter stamp" (§3.4) | **one packed 64-bit word** (sequence, `x_d`, `w_t`, lines, miss), stored last by `STLR`; payload only for Part A's check word (ADR D2.2) | the pipelined wait lets a worker start round p+1 while core 0 reads round p's payload; a multi-word acknowledgement would be read torn |
-| 0.3 | field schedule `OFF/ON-1/OFF/ON-3` keyed to the field count (§4.3) | **period-8 table `AB13BA31`**, every class at both parities (ADR D7.3, Context 11) | mod 4 ties ON/OFF to the interlace parity; the A/A control could not see it |
+| 0.3 | field schedule `OFF/ON-1/OFF/ON-3` keyed to the field count (§4.3) | **period-32 table `AAABABA1BBB11A1A3113B33B133A31B3`** (revision 2; revision 1's period-8 `AB13BA31`): every class once at each residue modulo 8, every ordered pair of classes twice (ADR D7.3) | mod 4 ties ON/OFF to the parity of the field count, which a period-2 workload follows (revision 1 said "the interlace parity"; fields alternate only under LACE: ADR Context 11); revision 2 also balances periods 4 and 8 and the previous field's class (blind review C3) |
 | 0.4 | Part A "on core 0 after the `[SMP]` lines and before the Kickstart stage" (§4.1) | **inside `guest_run_kickstart`, right after `am_pmu_rpi4_begin()` and before `am_machine_init`** (ADR D6.1) | the cycle counter is begun there (`guest.c:845`); before the stage it is not running |
 | 0.5 | the hook hands the worker "an address and a length" of the closed record (§4.3) | **the ring's geometry is registered once by `main.c`**; the worker finds the slot by serial and derives the used lengths from the record itself (ADR D12.2) | the hook may not read `m->` or pass `m` (R18, ADR-0072 D9); compiler-derived offsets cannot be second copies |
 | 0.6 | the record streamed whole or by used length (§2.3, §4.3) | **header and entries, words, and a tail read at capacity** (ADR D12.4, A-Q2) | `pa_n` is Paula's word, forbidden outside her unit by R15 (f); the first prototype failed that check |
 | 0.7 | a timeout "e.g. 100,000 cycles" (§4.3) | **ticks**: `CNTFRQ/10000` (100 µs) in the shadow, `CNTFRQ/500` (2 ms) in Part A; a timeout marks the worker dead | ticks are cheap to read in the poll; a lost wake-up is then reported once, not repeated |
-| 0.8 | the field's machine cycles are its `PMCCNTR` delta minus the time spent inside `on_field` (§4.3) | **consecutive bracketed cycle reads at FIELD boundaries; a status print voids 8 fields** (ADR D7.4) | no bracket inside the callbacks is needed when every class carries them alike; the print and its UART drain are the one asymmetry |
+| 0.8 | the field's machine cycles are its `PMCCNTR` delta minus the time spent inside `on_field` (§4.3) | **consecutive bracketed cycle reads at FIELD boundaries; a status print voids 32 fields** (8 in revision 1; one schedule period either way) (ADR D7.4) | no bracket inside the callbacks is needed when every class carries them alike; the print and its UART drain are the one asymmetry |
 | 0.9 | OFF builds "byte-identical to the base by hash (plain and Kickstart bench)" (§5) | **four configurations: plain, Kickstart bench, K-SMP, K-SMP-FAULT** | R0536's edits sit in R0535's files; R0535's own images must not move [prototype: they do not] |
 | 0.10 | a rule on "the hook's single site in `guest.c` and its callee set" (§6.1) | **the hook's argument text is the rule** (rule B9): `watch.serial, (b & AM_LINE_WATCH_FIELD) != 0u` | the callee is one function of the new unit; what could leak a machine object is its arguments |
-| 0.11 | R0535's rules R7, R14, R16 "amended where the assertion lives" (§6.1) | **none is amended**: the new code is in new files, behind `#ifdef AMINDS_SMP_BARRIER` in the old ones, and in separate (not nested) `main.c` blocks; **R0535's 30 rules pass on K-SMP and on K-BAR objects unedited** [prototype] | a nested block failed R7 in the first prototype; separating it removed the need |
+| 0.11 | R0535's rules R7, R14, R16 "amended where the assertion lives" (§6.1) | **none is amended**; R0535's 30 rules pass on K-SMP and K-BAR objects unedited [prototype], **but they preprocess `smp_entry.S` only without a define and with `-DAMINDS_SMP_FAULT_TEST=1` (`tests/check_smp_release.sh:286`), so on K-BAR they never read `smp_idle`**; R14's assertion is instead **restated for the K-BAR variant in this release's own rule B18**, which runs R4's, R9's and R14's assertions over it (§5.2) | a nested `main.c` block failed R7 in the first prototype and separating it removed that need; revision 1's claim that no amendment was needed rested on a vacuous pass (blind review BL-3) — new rules go in the release's own check (CLAUDE.md), so R0535's file stays unedited |
+| 0.12 | the control line holds "the sequence and the payload" (§3.4) and the worker reads the payload when it needs it | **two payload buffers in line 1, chosen by the sequence's parity; the worker loads all three payload words in `bw_got`, immediately after the acquire** (ADR O8) | the pipelined wait let core 0 rewrite the single payload under the worker (blind review BL-1, reproduced; §4.2 item 7) |
+| 0.13 | the misses counted per window (§4.3) | **`ms` and `rd` (rounds taken) per ON class, over counted fields only** | P4 must compare like with like (blind review C4) |
+| 0.14 | "the hook's single site" and "no call on a secondary" (§6.1) | **rule B18** checks the K-BAR `smp_idle` and its object's branch set; **B19** checks where the worker reads its payload | the one new instruction in `smp_entry.S` was checked by no rule (blind review BL-3); O8 needs a structural pin |
 
 ## 1. What is being built, and the invariants it must keep
 
@@ -49,8 +77,9 @@ When `AMINDS_SMP_BARRIER` is ON (default OFF; needs `AMINDS_SMP` and the Kicksta
 - **J2 — release first.** Core 0 publishes only to workers `smp_rpi4_usable_mask()` names (arrived, no latched fault, canary intact), and only after `smp_rpi4_release_all` returned.
 - **J3 — one writer, one reader per line.** Control and data cells: core 0 → worker. Acknowledgement cells: worker → core 0. The ring descriptor: core 0, before the first `STREAM`. Nothing else is shared.
 - **J4 — the sequence is the last store.** Core 0's payload stores precede its `STLR`; the worker's acknowledgement payload precedes its one `STLR` (or `DMB ISH` + `STR`) of the packed word.
+- **J4b — a payload is never rewritten under its reader (O8).** Publish `s` writes buffer `s mod 2` only while core 0 holds an acknowledgement `≥ s − 2`; the worker loads every payload word between its acquire of `s` and its acknowledgement of `s`, in `bw_got`.
 - **J5 — core 0 never waits unboundedly**: 100 µs per worker in the shadow, 2 ms in Part A; a worker that timed out is dead for the rest of the run and is never waited for again.
-- **J6 — the worker** calls nothing, prints nothing, executes no `sev`, touches no PMU register, uses no exclusive pair but its one `LDAXR`, stores only to its own acknowledgement cell and its own late record line, and **reads the machine's records read-only**.
+- **J6 — the worker** calls nothing, prints nothing, executes no `sev`, touches no PMU register, uses no exclusive pair but its one `LDAXR`, stores only to its own acknowledgement cell and its own late record line (its two base registers defined once), and **reads the machine's records read-only, as the *concurrent record observer* of ADR D12.3** (values possibly torn, timing statistics only). R0535 SPEC's I6 ("never touch … `.bss`") is annotated for it (ADR Amends 11). Its way in is one branch from `smp_idle` (B18).
 - **J7 — the hook** has one site, names no machine object, calls no model entry, runs on core 0 only.
 - **J8 — no machine header** in the new files, **no Paula word** named anywhere new, and no copy of a machine layout constant (ADR D12.2).
 - **J9 — nothing the machine computes changes** (structural, Q3 (a), §5.5).
@@ -67,26 +96,28 @@ When `AMINDS_SMP_BARRIER` is ON (default OFF; needs `AMINDS_SMP` and the Kicksta
 
 | file | role | size [prototype] |
 |---|---|---|
-| `smp_bar.h` | the barrier's numbers (cell geometry, offsets, commands, disciplines, the ring descriptor) as plain macros an assembler may include; core 0's API under `#ifndef __ASSEMBLER__`; `_Static_assert`s | 106 lines |
-| `smp_bar_worker.S` | the worker: `smp_bar_worker`, in section `.text.smp_bar` | 203 lines; **748 bytes** assembled |
-| `smp_bar.c` | core 0's side: storage, seams, histograms, Part A, Part B, the status field; compiled `-fno-lto` | 571 lines; `.text` 24,512, `.bss` 14,432 bytes |
-| `tests/check_smp_barrier.sh` | the structural check, B1-B17 (§5.2) | Gate 3 |
-| `releases/R0536_Barrier_Instrument/tests/host/` | `test_smp_bar.c` (T1-T9), `live_bar.c` (T10), `run_unit_tests.sh`, `gen_golden.py` + goldens, `check_log_grammar.sh`, `offbuild_identity.sh` + `baseline_hashes.txt` + `base_commit.txt`, `mutate_smp_bar.sh`, `untouched_set.sh`, `bar_sitting_rule.py` | Gate 3 |
+| `smp_bar.h` | the barrier's numbers (cell geometry, offsets, commands, disciplines, the ring descriptor) as plain macros an assembler may include; core 0's API under `#ifndef __ASSEMBLER__`; `_Static_assert`s | 112 lines |
+| `smp_bar_worker.S` | the worker: `smp_bar_worker`, in section `.text.smp_bar` | 208 lines; **760 bytes** assembled (748 in revision 1) |
+| `smp_bar.c` | core 0's side: storage, seams, histograms, Part A, Part B, the status field; compiled `-fno-lto` | 595 lines; `.text` 24,856, `.bss` 14,432 bytes |
+| `tests/check_smp_barrier.sh` | the structural check, B1-B19 (§5.2) | Gate 3 |
+| `releases/R0536_Barrier_Instrument/tests/host/` | `test_smp_bar.c` (T1-T9, T12), `live_bar.c` (T10), `live_pipelined.c` (T11), `run_unit_tests.sh`, `gen_golden.py` + goldens, `check_log_grammar.sh`, `offbuild_identity.sh` + `baseline_hashes.txt` + `base_commit.txt`, `mutate_smp_bar.sh`, `untouched_set.sh`, `bar_sitting_rule.py` | Gate 3 |
 
-**Edited**, **every hunk under `#ifdef AMINDS_SMP_BARRIER`** (the CMake hunks under the option) — the unified diffs are §2.5:
+**Edited**, **every hunk under `#ifdef AMINDS_SMP_BARRIER`** (the CMake hunks under the option) — the unified diffs are §2.5; revision 2 adds the two headers (blind review m2):
 
 | file | edit |
 |---|---|
 | `src/hal/rpi4/smp_entry.S` | `smp_idle:` branches to `smp_bar_worker` in K-BAR images (4 added lines: `#ifdef … #else … #endif` round R0535's five-instruction body) |
 | `src/hal/rpi4/smp_rpi4.c` | `smp_rpi4_usable_mask()` (15 added lines) |
+| `src/hal/rpi4/smp_rpi4.h` | its declaration (3 added lines) |
 | `src/hal/rpi4/am_pmu_rpi4.c` | `am_pmu_rpi4_cycles_sync()` (12 added lines) |
+| `src/hal/rpi4/am_pmu_rpi4.h` | its declaration (6 added lines) |
 | `src/hal/rpi4/guest.c` | the include; `smp_bar_part_a(pmu_ok)` after `am_pmu_rpi4_begin()`; `smp_bar_boundary(...)` after `am_pmu_rpi4_poll();` (11 added lines) |
-| `src/hal/rpi4/main.c` | (18 added lines) the include; the ring registration after `smp_rpi4_release_all()`; `smp_bar_status_field()` in `ks_on_status` — **three separate blocks, none nested in an `#ifdef AMINDS_SMP` block** (R0535's R7) |
+| `src/hal/rpi4/main.c` | (23 added lines) the include; the ring registration after `smp_rpi4_release_all()`, with four `_Static_assert`s on what the worker assumes (revision 2, C6); `smp_bar_status_field()` in `ks_on_status` — **three separate blocks, none nested in an `#ifdef AMINDS_SMP` block** (R0535's R7) |
 | `src/hal/rpi4/CMakeLists.txt` | the option, three new refusals, ` smp-bar=on`, the sources (§2.6; 35 added lines) |
 | `CMakeLists.txt` (root) | `add_test(smp_barrier_check …)`, `add_test(smp_barrier_unit …)` and a pair of echo + run lines in `verify`, in R0535's form (its `:3619-3620`, `:4203-4206`) |
 | `tools/check_rpi4_driver_syntax.sh` | three `-fsyntax-only` passes (`main.c`, `guest.c` with `-DAMINDS_KICKSTART=1 -DAMINDS_SMP=1 -DAMINDS_SMP_BARRIER=1`; `smp_bar.c` with `-DAMINDS_SMP=1 -DAMINDS_SMP_BARRIER=1`) |
 
-**Not edited**: `boot.S`, `mmu.c`, `mmu.h`, `link.ld`, `uart0.*`, `config.txt`, `smp_layout.h`, `smp_rpi4.h`, `smp_entry.S` outside the `smp_idle` hunk, `substrate_probe.*`, everything under `src/machine/`, `include/aminds/`, `reference/`, `tests/check_smp_release.sh`, `tests/check_pmu_confinement.sh`, `tests/check_component_observation.sh` (rules B11, B12).
+**Not edited**: `boot.S`, `mmu.c`, `mmu.h`, `link.ld`, `uart0.*`, `config.txt`, `smp_layout.h`, `smp_rpi4.h` and `am_pmu_rpi4.h` outside their gated declaration, `smp_entry.S` outside the `smp_idle` hunk, `substrate_probe.*`, everything under `src/machine/`, `include/aminds/`, `reference/`, `tests/check_smp_release.sh`, `tests/check_pmu_confinement.sh`, `tests/check_component_observation.sh` (rules B11, B12).
 
 Gate 3 may add comments, labels and blank lines to the listings; it renames nothing a check names and changes no order, base register, offset or value (rules B2-B6, B9, B15). Comments in assembly are C block comments only (`tests/check_pmu_confinement.sh` strips the two C forms and nothing else).
 
@@ -110,11 +141,16 @@ Gate 3 may add comments, labels and blank lines to the listings; it renames noth
 
 /* control cell (core 0 the only writer; worker n the only reader). LINE 0 HOLDS THE SEQUENCE ONLY (word 0: STLR and LDAXR take
  * `[Xn]` with no offset): it is the line the worker arms its monitor on, and any store to it by core 0 wakes the worker, so core 0
- * stores to it exactly once per publish, by STLR. The payload is in LINE 1, written before the STLR (ADR-0075 D2, D5). */
+ * stores to it exactly once per publish, by STLR. The payload is in LINE 1, written before the STLR (ADR-0075 D2, D5), in one of
+ * TWO BUFFERS chosen by the sequence's parity (ADR-0075 O8): publish s writes buffer s mod 2, which the worker read for round s - 2
+ * and has acknowledged (core 0 holds an acknowledgement >= s - 2 before it writes it), so no payload word is ever rewritten while the
+ * worker may still read it. The worker loads every word of its buffer immediately after the acquire. */
 #define BAR_C_SEQ       0x00
-#define BAR_C_CMD       0x40
-#define BAR_C_TPUB      0x48     /* CNTPCT_EL0 stamp taken by core 0 just before the publish */
-#define BAR_C_A0        0x50     /* ECHO/PING: unused; STREAM: the expected serial; MODE: the mode */
+#define BAR_C_PAY       0x40     /* line 1: buffer 0 at 0x40, buffer 1 at 0x60 */
+#define BAR_C_PAY_SH    5        /* a buffer is 32 bytes: buffer b at BAR_C_PAY + (b << BAR_C_PAY_SH) */
+#define BAR_P_CMD       0x00     /* offsets inside a buffer */
+#define BAR_P_TPUB      0x08     /* CNTPCT_EL0 stamp taken by core 0 just before the publish */
+#define BAR_P_A0        0x10     /* ECHO/PING: unused; STREAM: the expected serial; MODE: the mode */
 
 /* data cell (core 0 the only writer, before the publish; worker n reads): 8 words w_i = seq + i * BAR_DATA_K */
 #define BAR_D_WORDS     8
@@ -177,7 +213,8 @@ typedef struct {                                       /* filled by main.c from 
 _Static_assert((1 << BAR_CELL_SHIFT) == BAR_CELL_SIZE, "cell shift");
 _Static_assert(BAR_A_WT_SH - BAR_A_XD_SH == 12 && BAR_A_NL_SH - BAR_A_WT_SH == 12 && BAR_A_MISS_SH - BAR_A_NL_SH == 7, "ack word fields");
 _Static_assert(BAR_A_FIELD12 == (1 << 12) - 1 && BAR_A_NL_MAX == (1 << 7) - 1, "ack word field widths");
-_Static_assert(BAR_C_A0 + 8 <= 128 && BAR_A_CHK + 8 <= 128 && BAR_C_CMD >= 64 && BAR_A_CHK >= 64, "payload in line 1");
+_Static_assert(BAR_C_PAY >= 64 && BAR_C_PAY + (2 << BAR_C_PAY_SH) <= 128 && BAR_A_CHK >= 64 && BAR_A_CHK + 8 <= 128, "payload in line 1");
+_Static_assert(BAR_P_CMD < BAR_P_TPUB && BAR_P_TPUB < BAR_P_A0 && BAR_P_A0 + 8 <= (1 << BAR_C_PAY_SH), "a payload buffer's words");
 _Static_assert(sizeof(smp_bar_cell_t) == BAR_CELL_SIZE, "cell");
 _Static_assert(sizeof(smp_bar_ring_t) == BAR_CELL_SIZE, "ring cell");
 #define BAR_CHK_R(f, o) _Static_assert(offsetof(smp_bar_ring_t, f) == (o), #f)
@@ -189,8 +226,8 @@ BAR_CHK_R(rec_size, BAR_R_REC_SIZE);
 extern smp_bar_cell_t g_bar_ctl[SMP_NSEC], g_bar_dat[SMP_NSEC], g_bar_ack[SMP_NSEC];   /* smp_bar.c, aligned(128) */
 extern smp_bar_cell_t g_bar_ring;                                                    /* smp_bar.c, aligned(128) */
 
-uint64_t am_pmu_rpi4_cycles_sync(void);               /* am_pmu_rpi4.c, only under AMINDS_SMP_BARRIER: isb; mrs pmccntr_el0; isb */
-unsigned smp_rpi4_usable_mask(void);                   /* smp_rpi4.c, only under AMINDS_SMP_BARRIER: bit n-1 = core n arrived, no fault, canary intact */
+/* am_pmu_rpi4_cycles_sync() and smp_rpi4_usable_mask() are declared, gated, in am_pmu_rpi4.h and smp_rpi4.h - the headers their
+ * defining units include - so that each declaration and its definition are seen by one compiler run (ADR-0075 D9, m2). */
 
 void smp_bar_register_ring(const smp_bar_ring_t *r);   /* main.c, once, before the Kickstart stage: compiler-derived geometry */
 void smp_bar_part_a(int pmu_ok);                       /* guest.c, right after am_pmu_rpi4_begin(): Part A, then Part B's begin line */
@@ -201,7 +238,7 @@ void smp_bar_status_field(void);                       /* main.c, ks_on_status, 
 #endif
 ```
 
-The relations a reader should check by eye, and the compiler checks: the cell is 128 bytes (`BAR_CELL_SHIFT` 7); a control cell's payload offsets (`0x40`…) lie in line 1; an acknowledgement word's fields are 12, 12 and 7 bits wide, the miss flag is bit 63; the ring descriptor is 16 words; the descriptor's last member is `rec_size`.
+The relations a reader should check by eye, and the compiler checks: the cell is 128 bytes (`BAR_CELL_SHIFT` 7); a control cell's two payload buffers (`BAR_C_PAY` `0x40` and `0x60`, 32 bytes each, `BAR_C_PAY_SH` 5) lie in line 1 and a buffer's three words (`BAR_P_CMD`, `BAR_P_TPUB`, `BAR_P_A0`) fit in it; an acknowledgement word's fields are 12, 12 and 7 bits wide, the miss flag is bit 63; the ring descriptor is 16 words; the descriptor's last member is `rec_size`.
 
 ### 2.3 `smp_bar_worker.S` (normative listing)
 
@@ -214,7 +251,9 @@ The relations a reader should check by eye, and the compiler checks: the cell is
  * Entered by `b smp_bar_worker` from smp_idle (smp_entry.S) with x20 = this core's record, x22 = core - 1, x26 = the late area.
  *   x9  control cell (core 0 writes, this core reads)      x10 acknowledgement cell (this core writes)
  *   x11 data cell (core 0 writes, this core reads)         x12 t_seen        x13 ring descriptor      x14 the closed record
- *   x17 check word  x19 lines read  x23 miss flag  x24 command  x27 last sequence handled  x28 waiting discipline
+ *   x17 check word  x19 lines read  x21 t_pub  x23 miss flag  x24 command  x25 argument (A0)  x27 last sequence handled
+ *   x28 waiting discipline. x10 is written only by the prologue's three instructions and x26 never (B3); the payload is read
+ *   only in bw_got, right after the acquire, from the buffer the sequence's parity names (ADR-0075 O8; rule B19).
  * Comments are C block comments only (tests/check_pmu_confinement.sh strips nothing else).
  */
 #include "smp_layout.h"
@@ -306,7 +345,12 @@ bw_got:                                      /* x1 = the new sequence, acquired 
     mov     x27, x1
     isb
     mrs     x12, cntpct_el0                  /* t_seen: after the acquire and an ISB (DDI 0487 D12.2.1) */
-    ldr     x24, [x9, #BAR_C_CMD]
+    and     x2, x1, #1                       /* O8: this round's payload buffer is the sequence's parity */
+    add     x8, x9, #BAR_C_PAY
+    add     x8, x8, x2, lsl #BAR_C_PAY_SH
+    ldr     x24, [x8, #BAR_P_CMD]            /* every payload word is loaded HERE, and nowhere else (B19) */
+    ldr     x21, [x8, #BAR_P_TPUB]
+    ldr     x25, [x8, #BAR_P_A0]
     mov     x17, #0
     mov     x19, #0
     mov     x23, #0
@@ -316,7 +360,7 @@ bw_got:                                      /* x1 = the new sequence, acquired 
     b.eq    bw_stream
     cmp     x24, #BAR_CMD_MODE
     b.ne    bw_ack                           /* PING, NOP, anything else: acknowledge only */
-    ldr     x28, [x9, #BAR_C_A0]             /* MODE: the discipline for the NEXT wait */
+    mov     x28, x25                         /* MODE: the discipline for the NEXT wait */
     b       bw_ack
 
 bw_echo:                                     /* the data cell's eight words: their sum is the check word */
@@ -336,15 +380,14 @@ bw_echo:                                     /* the data cell's eight words: the
 bw_stream:                                   /* Part B: the closed record, read-only; the values are discarded */
     adrp    x13, g_bar_ring
     add     x13, x13, :lo12:g_bar_ring
-    ldr     x2, [x9, #BAR_C_A0]              /* the expected serial */
     ldr     x14, [x13, #BAR_R_BASE0]
     ldr     x15, [x13, #BAR_R_BASE1]
     ldr     x16, [x13, #BAR_R_OFF_SER]
     ldr     x3, [x14, x16]
-    cmp     x3, x2
+    cmp     x3, x25                          /* x25: the expected serial */
     csel    x14, x14, x15, eq                /* slot 0 if it holds the serial, else slot 1 */
     ldr     x3, [x14, x16]
-    cmp     x3, x2
+    cmp     x3, x25
     b.ne    bw_miss
     /* segment 1: the header and the used entries, [rec, rec + off_e + esize * n) */
     ldr     x0, [x13, #BAR_R_OFF_N]
@@ -383,8 +426,7 @@ bw_miss:
 bw_ack:                                      /* the acknowledgement: payload first, the one packed word LAST, by Store-Release */
     isb
     mrs     x18, cntpct_el0                  /* t_done */
-    ldr     x3, [x9, #BAR_C_TPUB]
-    subs    x4, x12, x3                      /* x_d = t_seen - t_pub, ticks; negative -> 0; saturate at 4095 */
+    subs    x4, x12, x21                     /* x_d = t_seen - t_pub (t_pub loaded in bw_got), ticks; negative -> 0; saturate at 4095 */
     csel    x4, xzr, x4, lo
     mov     x5, #BAR_A_FIELD12
     cmp     x4, x5
@@ -411,11 +453,11 @@ bw_ack_dmb:
     b       bw_loop
 ```
 
-**Reading it.** `bw_loop` dispatches on the discipline in `x28`. The three waiting forms are the disciplines of ADR D4: `bw_wait_mon` (`LDAXR`, compare, `WFE`: the base loop, ADR O6), `bw_wait_spin` (`LDAR`), `bw_wait_dmb` (plain `LDR`, then `DMB ISH`), `bw_wait_sev` (`LDAR`, `WFE`). Each branches to `bw_got` with the new sequence in `x1`; only the two forms that sleep count a wake (`BW_WAKE`: R0535's own late-line counter, `SMP_L_WAKES`). `bw_got` takes the stamp after an `ISB` (D12-1), reads the command, and dispatches: `ECHO` sums the data cell's eight words; `STREAM` finds the slot whose `serial` equals the expected one (slot 0, else slot 1, else a miss) and reads three segments — header and used entries `[rec, rec + off_e + esize·n)`, used words `[rec + off_words, + wsize·n_words)` and the tail `[rec + off_tail, rec + rec_size)` — 64 bytes per iteration, clamping each count to its capacity (the record may be rewritten under it); `MODE` loads the new discipline for the next wait; `PING` and anything else fall to the acknowledgement. `bw_ack` computes `x_d` and `w_t` (saturating, negative → 0), stores the check word in line 1 and then the packed word in line 0 — **by `STLR`**, or by `DMB ISH` + `STR` in the `dmb` discipline.
+**Reading it.** `bw_loop` dispatches on the discipline in `x28`. The three waiting forms are the disciplines of ADR D4: `bw_wait_mon` (`LDAXR`, compare, `WFE`: the base loop, ADR O6), `bw_wait_spin` (`LDAR`), `bw_wait_dmb` (plain `LDR`, then `DMB ISH`), `bw_wait_sev` (`LDAR`, `WFE`). Each branches to `bw_got` with the new sequence in `x1`; only the two forms that sleep count a wake (`BW_WAKE`: R0535's own late-line counter, `SMP_L_WAKES`). `bw_got` takes the stamp after an `ISB` (D12-1), **computes this round's payload buffer from the sequence's parity and loads all three payload words — `CMD` into `x24`, `TPUB` into `x21`, `A0` into `x25` — before any branch** (ADR O8; rule B19; the control cell is not read again in the round), and dispatches: `ECHO` sums the data cell's eight words; `STREAM` finds the slot whose `serial` equals the expected one (slot 0, else slot 1, else a miss) and reads three segments — header and used entries `[rec, rec + off_e + esize·n)`, used words `[rec + off_words, + wsize·n_words)` and the tail `[rec + off_tail, rec + rec_size)` — 64 bytes per iteration, clamping each count to its capacity (the record may be rewritten under it); `MODE` takes the new discipline for the next wait from `x25`; `PING` and anything else fall to the acknowledgement. `bw_ack` computes `x_d` (from `x21`, loaded in `bw_got`) and `w_t` (saturating, negative → 0), stores the check word in line 1 and then the packed word in line 0 — **by `STLR`**, or by `DMB ISH` + `STR` in the `dmb` discipline.
 
-**Assembled facts** [prototype: `aarch64-none-elf-gcc 15.2.1`, `-mcpu=cortex-a72 -mgeneral-regs-only -x assembler-with-cpp -I src/hal/rpi4`, object `.text.smp_bar` 748 bytes, `.balign 4`]: five stores in all, bases `x26` (two wake counters) and `x10` (the check word, the `STLR`, the `DMB`-path `STR`); one `ldaxr`; two `ldar`; two `wfe`; two `dmb ish`; one `stlr`; two `mrs` (both `cntpct_el0`); no `bl`, `blr`, `ret`, `sev`, `stxr`, `msr`.
+**Assembled facts** [prototype, revision 2: `aarch64-none-elf-gcc 15.2.1`, `-mcpu=cortex-a72 -mgeneral-regs-only -x assembler-with-cpp -I src/hal/rpi4`, object `.text.smp_bar` 760 bytes, `.balign 4`]: five stores in all, bases `x26` (two wake counters) and `x10` (the check word, the `STLR`, the `DMB`-path `STR`); one `ldaxr`; two `ldar`; two `wfe`; two `dmb ish`; one `stlr`; two `mrs` (both `cntpct_el0`); no `bl`, `blr`, `ret`, `sev`, `stxr`, `msr`; `x10` is a destination only in the prologue's `adrp`/`add`/`add`, `x26` never; three loads with base `x8` (the payload), all in `bw_got`; four loads with base `x9` (the sequence), all `[x9]` with no offset.
 
-**The one difference from K11.3.4** (supplementary, ADR O6): the idiom there is `SEVL; WFE; LDAXR; CBNZ`, which sleeps first and tests after; `bw_wait_mon` tests first (`LDAXR; CMP; B.NE`) and sleeps after, because the first test usually succeeds when a publish is already there. The two are equivalent for wake-ups: after the `LDAXR` has marked the line, a clearing store sets the Event Register ("an event is generated", B2.12.6) and the next `WFE` "completes immediately" (D1.7.1.1), so no wake-up can be lost between the test and the sleep.
+**The one difference from K11.3.4** (supplementary, ADR O6): the idiom there is `SEVL; WFE; LDAXR; CBNZ`, which sleeps first and tests after; `bw_wait_mon` tests first (`LDAXR; CMP; B.NE`) and sleeps after, because the first test usually succeeds when a publish is already there. The two are equivalent for wake-ups: after the `LDAXR` has marked the line, a clearing store sets the Event Register ("an event is generated", B2.12.6) and the next `WFE` "completes immediately" (D1.7.1.1), so no wake-up can be lost between the test and the sleep. Its preconditions — the cells' memory type (B2.12.2), the `LDAXR` left unpaired (B2.12.5, with K11.3.4's own failed-test path and D1.7.1.5), and a monitor cleared for no reason (a spurious wake-up) — are stated in ADR O6 (revision 2, blind review C8).
 
 ### 2.4 `smp_bar.c` (normative listing)
 
@@ -442,6 +484,7 @@ bw_ack_dmb:
 #include "uart0.h"
 #include "smp_layout.h"
 #include "smp_rpi4.h"
+#include "am_pmu_rpi4.h"
 #include "smp_bar.h"
 
 /* ---- storage: .bss, 128-aligned, written and read only after the join (D5) -------------------------------------------- */
@@ -474,12 +517,24 @@ static inline void     bar_sev_insn(void){ __asm__ volatile("sev" ::: "memory");
 #define BAR_TMO_B_DIV   10000u          /* Part B wait bound: CNTFRQ / 10000 = 100 us */
 #define BAR_HB          512u            /* cycle histogram: 512 buckets of 8 cycles; the 513th collects the rest */
 #define BAR_TB          256u            /* tick histogram: 256 buckets of 1 tick */
-#define BAR_PERIOD      8u              /* the field schedule's period */
-#define BAR_TAINT       8u              /* fields voided by a status print: the print's own and the seven after it - one whole period, so the classes stay balanced */
+#define BAR_PERIOD      32u             /* the field schedule's period */
+#define BAR_TAINT       32u             /* fields voided by a status print: the print's own and the 31 after it - one whole period, so the classes stay balanced */
 
 enum { BAR_CLS_A = 0, BAR_CLS_B = 1, BAR_CLS_K1 = 2, BAR_CLS_K3 = 3, BAR_NCLS = 4 };
-static const uint8_t k_sched[BAR_PERIOD] = { BAR_CLS_A, BAR_CLS_B, BAR_CLS_K1, BAR_CLS_K3, BAR_CLS_B, BAR_CLS_A, BAR_CLS_K3, BAR_CLS_K1 };
-static const char    k_sched_txt[BAR_PERIOD + 1] = "AB13BA31";   /* k_sched, as the [BAR] B begin line prints it */
+/* the period-32 table (ADR-0075 D7.3): every class 8 times, once at each residue modulo 8 (so a workload of period 2, 4 or 8 fields
+ * falls on every class alike), and every ordered pair (previous field's class, this field's class) exactly twice (so a carry-over
+ * that depends on the previous field's class falls on every class alike and cancels in C). Found by exhaustive search; rule B15. */
+#define A_ BAR_CLS_A
+#define B_ BAR_CLS_B
+#define K1 BAR_CLS_K1
+#define K3 BAR_CLS_K3
+static const uint8_t k_sched[BAR_PERIOD] = { A_, A_, A_, B_, A_, B_, A_, K1, B_, B_, B_, K1, K1, A_, K1, A_,
+                                             K3, K1, K1, K3, B_, K3, K3, B_, K1, K3, K3, A_, K3, K1, B_, K3 };
+#undef A_
+#undef B_
+#undef K1
+#undef K3
+static const char    k_sched_txt[BAR_PERIOD + 1] = "AAABABA1BBB11A1A3113B33B133A31B3";   /* k_sched, as the [BAR] B begin line prints it */
 _Static_assert(sizeof k_sched_txt == BAR_PERIOD + 1u && BAR_TB <= BAR_HB, "schedule text and histogram sizes");
 
 /* ---- histograms ---------------------------------------------------------------------------------------------------- */
@@ -566,9 +621,10 @@ typedef struct {
     int      have_field;
     unsigned taint;                       /* fields still to be voided after a status print */
     uint64_t f_x, f_b;                    /* this field's pending X sum and boundary count (ON classes) */
+    uint64_t f_ms, f_rd;                  /* this field's pending misses and worker rounds whose statistics were taken (ON classes) */
     /* the window (reset by smp_bar_status_field) */
     uint64_t nf[BAR_NCLS], sumf[BAR_NCLS], suml[BAR_NCLS], nbv[BAR_NCLS], xsv[BAR_NCLS];
-    uint64_t lag[BAR_NCLS], to[BAR_NCLS], ms[BAR_NCLS];
+    uint64_t lag[BAR_NCLS], to[BAR_NCLS], ms[BAR_NCLS], rd[BAR_NCLS];   /* ms and rd: counted fields only, the same set as nbv (P4) */
     uint64_t nls, nlr;                    /* 64-byte lines the workers read, and the rounds that read them */
 } bar_state_t;
 
@@ -582,22 +638,27 @@ static uintptr_t bar_ctl(unsigned n) { return (uintptr_t)&g_bar_ctl[n - 1u]; }
 static uintptr_t bar_dat(unsigned n) { return (uintptr_t)&g_bar_dat[n - 1u]; }
 static uintptr_t bar_ack(unsigned n) { return (uintptr_t)&g_bar_ack[n - 1u]; }
 
-/* the one SEV in the image: Part A's comparison variant. noinline so that no loop duplicates it (rule B9). */
-static __attribute__((noinline)) void bar_sev_publish(uintptr_t ctl, uint64_t seq)
+/* the one SEV in the image: Part A's comparison variant. noinline and noclone so that no loop duplicates it and -O3 makes no
+ * specialised copy under another name (rule B6 names the symbol). */
+static __attribute__((noinline, noclone)) void bar_sev_publish(uintptr_t ctl, uint64_t seq)
 {
     bar_stlr(ctl + BAR_C_SEQ, seq);
     bar_dsb_ish();                        /* DDI 0487 D1.7.1.5: a DSB before any SEV */
     bar_sev_insn();
 }
 
-/* payload first, then the sequence, by the discipline the worker waits in */
+/* payload first, into the buffer of the sequence's parity, then the sequence, by the discipline the worker waits in.
+ * O8 (ADR-0075 D3): the caller holds, by an acquiring load (or a load and DMB ISH), an acknowledgement >= seq - 2 from core n, so
+ * buffer seq mod 2 was last read for round seq - 2 and that round is complete: bar_shadow waits for seq - 1 at each boundary,
+ * Part A and bar_set_mode for seq itself. */
 static void bar_publish(unsigned n, uint64_t seq, uint64_t cmd, uint64_t a0, unsigned mode)
 {
     const uintptr_t c = bar_ctl(n);
+    const uintptr_t pb = c + BAR_C_PAY + ((uintptr_t)(seq & 1u) << BAR_C_PAY_SH);
 
-    bar_str(c + BAR_C_CMD, cmd);
-    bar_str(c + BAR_C_A0, a0);
-    bar_str(c + BAR_C_TPUB, bar_cnt());
+    bar_str(pb + BAR_P_CMD, cmd);
+    bar_str(pb + BAR_P_A0, a0);
+    bar_str(pb + BAR_P_TPUB, bar_cnt());
     if (mode == BAR_MODE_DMB) {
         bar_dmb_ish();
         bar_str(c + BAR_C_SEQ, seq);
@@ -699,6 +760,7 @@ static void bar_a_variant(const char *name, unsigned wmask, unsigned mode, unsig
     for (n = 1u; w_ok && n <= SMP_NSEC; n++) {
         if (((wmask >> (n - 1u)) & 1u) && mode != BAR_MODE_MON && bar_set_mode(n, mode) != 0) {
             w_ok = 0u;
+            to++;                                                /* the switch into this discipline timed out: this variant's timeout */
         }
     }
     for (r = 0u; w_ok && r < (uint64_t)BAR_N + BAR_WARM; r++) {
@@ -756,8 +818,8 @@ static void bar_a_variant(const char *name, unsigned wmask, unsigned mode, unsig
         }
     }
     for (n = 1u; n <= SMP_NSEC; n++) {                           /* back to the monitor loop */
-        if (((wmask >> (n - 1u)) & 1u) && mode != BAR_MODE_MON && !((g_bar.dead >> (n - 1u)) & 1u)) {
-            (void)bar_set_mode(n, BAR_MODE_MON);
+        if (((wmask >> (n - 1u)) & 1u) && mode != BAR_MODE_MON && !((g_bar.dead >> (n - 1u)) & 1u) && bar_set_mode(n, BAR_MODE_MON) != 0) {
+            to++;                                                /* the switch back timed out: counted here, so P2's to=0 sees it */
         }
     }
     uart0_puts("[BAR] A "); uart0_puts(name);
@@ -855,7 +917,7 @@ static void bar_window_reset(void)
 
     for (c = 0u; c < BAR_NCLS; c++) {
         g_bar.nf[c] = g_bar.sumf[c] = g_bar.suml[c] = g_bar.nbv[c] = g_bar.xsv[c] = 0u;
-        g_bar.lag[c] = g_bar.to[c] = g_bar.ms[c] = 0u;
+        g_bar.lag[c] = g_bar.to[c] = g_bar.ms[c] = g_bar.rd[c] = 0u;
     }
     g_bar.nls = g_bar.nlr = 0u;
     hist_init(&g_bar_x[0], BAR_HB, 3); hist_init(&g_bar_x[1], BAR_HB, 3);
@@ -903,7 +965,8 @@ static void bar_shadow(unsigned cls, uint64_t serial)
             g_bar.seen[n] = w[n];
             hist_add(&g_bar_xd, bar_xd_of(w[n]));
             hist_add(&g_bar_wt, bar_wt_of(w[n]));
-            g_bar.ms[cls] += bar_ms_of(w[n]);
+            g_bar.f_ms += bar_ms_of(w[n]);
+            g_bar.f_rd++;
             g_bar.nls += bar_nl_of(w[n]);
             g_bar.nlr++;
         }
@@ -931,6 +994,8 @@ void smp_bar_boundary(uint64_t serial, unsigned is_field)
             g_bar.suml[cls] += serial - g_bar.serial_prev_field;
             g_bar.nbv[cls] += g_bar.f_b;
             g_bar.xsv[cls] += g_bar.f_x;
+            g_bar.ms[cls] += g_bar.f_ms;
+            g_bar.rd[cls] += g_bar.f_rd;
         }
         g_bar.have_field = 1;
         if (g_bar.taint != 0u) {
@@ -938,7 +1003,7 @@ void smp_bar_boundary(uint64_t serial, unsigned is_field)
         }
         g_bar.s_prev = s;
         g_bar.serial_prev_field = serial;
-        g_bar.f_x = g_bar.f_b = 0u;
+        g_bar.f_x = g_bar.f_b = g_bar.f_ms = g_bar.f_rd = 0u;
         g_bar.fields++;
     }
 }
@@ -963,6 +1028,7 @@ static void bar_put_cls(unsigned c, const char *tag)
         uart0_puts("/"); bar_put_dec(g_bar.lag[c]);
         uart0_puts("/"); bar_put_dec(g_bar.to[c]);
         uart0_puts("/"); bar_put_dec(g_bar.ms[c]);
+        uart0_puts("/"); bar_put_dec(g_bar.rd[c]);
     }
 }
 
@@ -993,11 +1059,13 @@ void smp_bar_status_field(void)
 }
 ```
 
-**Reading it.** `bar_publish` is the only place core 0 sends: payload (`CMD`, `A0`, `TPUB`), then the sequence by the discipline — `STLR`, `DMB ISH` + `STR`, or `bar_sev_publish` (`STLR`; `DSB ISH`; `SEV`, `noinline`). `bar_wait` is the only wait: `LDAR` (or a plain `LDR` + `DMB ISH` in the `dmb` discipline) until `(int32_t)((uint32_t)v − (uint32_t)want) ≥ 0`, the clock read every 64th spin. `bar_a_variant` is one Part A variant; `smp_bar_part_a` is the sequence of variants (twelve `rt-*`, two `ping-*`, up to four `star-*`) and the `B begin` line. `bar_shadow` is one ON boundary; `smp_bar_boundary` is the hook (class from the period-8 table, the shadow in ON classes, the field accounting); `smp_bar_status_field` prints ` bar:` and resets the window. The seams (`bar_cyc`, `bar_cnt`, `bar_ldar`, `bar_stlr`, …) are the only hardware accesses; the host test defines `BAR_HOST_SEAM` and supplies them before it includes this file, as R0535's does.
+**Reading it.** `bar_publish` is the only place core 0 sends: payload (`CMD`, `A0`, `TPUB`) **into buffer `seq mod 2`** (O8: the caller holds an acknowledgement `≥ seq − 2`), then the sequence by the discipline — `STLR`, `DMB ISH` + `STR`, or `bar_sev_publish` (`STLR`; `DSB ISH`; `SEV`, `noinline, noclone`). `bar_wait` is the only wait: `LDAR` (or a plain `LDR` + `DMB ISH` in the `dmb` discipline) until `(int32_t)((uint32_t)v − (uint32_t)want) ≥ 0`, the clock read every 64th spin. `bar_a_variant` is one Part A variant (a `MODE`-switch timeout, into its discipline or back to the monitor wait, counts in its `to`: revision 2, C7); `smp_bar_part_a` is the sequence of variants (twelve `rt-*`, two `ping-*`, up to four `star-*`) and the `B begin` line. `bar_shadow` is one ON boundary; `smp_bar_boundary` is the hook (class from the period-32 table, the shadow in ON classes, the field accounting: `nf`, `cpl`, `nbv`, `xsv`, `ms`, `rd` over counted fields); `smp_bar_status_field` prints ` bar:` and resets the window. The seams (`bar_cyc`, `bar_cnt`, `bar_ldar`, `bar_stlr`, …) are the only hardware accesses; the host test defines `BAR_HOST_SEAM` and supplies them before it includes this file, as R0535's does.
 
-Two choices worth a sentence. **The percentile is the bucket's lower edge held inside `[min, max]`**, so that `min ≤ p50 ≤ p99 ≤ max` is a real check of the histogram (a lower edge alone can sit below the exact minimum: the prototype's first host run printed `min=3 p50=0`). **`bar_sev_publish` is the only function in the image that contains a `SEV` instruction**, and it is not inlined (`noinline`), so rule B6 can name it.
+Two choices worth a sentence. **The percentile is the bucket's lower edge held inside `[min, max]`**, so that `min ≤ p50 ≤ p99 ≤ max` is a real check of the histogram (a lower edge alone can sit below the exact minimum: the prototype's first host run printed `min=3 p50=0`). **`bar_sev_publish` is the only function in the image that contains a `SEV` instruction**, and it is neither inlined nor cloned (`noinline, noclone`: `-O3` cloned `bar_a_variant` into `.constprop.0`/`.1`, so `noinline` alone would not keep the name; blind review m1), so rule B6 can name it.
 
-### 2.5 The hunks in existing files (normative; unified diffs against `51f6b665`)
+**The schedule's table was found by search** (revision 2; blind review C3). The requirement: a cyclic table over the four classes in which every class falls once on each residue modulo R and every ordered pair (previous class, class) occurs equally often. An exhaustive depth-first search (Gate 1 revision 2's scratch `sched2.py`, `sched3.py`, `schedchk.py`) finds **no period-16 table with every class once on each residue modulo 4 and every ordered pair once** (it finds such tables for modulo 1 and modulo 2), and finds period-32 tables with every class once on each residue modulo 8 and every ordered pair twice; `AAABABA1BBB11A1A3113B33B133A31B3` is the first in the search's order. Its positions: `A` 0 1 2 4 6 13 15 27, `B` 3 5 8 9 10 20 23 30, `1` 7 11 12 14 17 18 24 29, `3` 16 19 21 22 25 26 28 31 (each set covers 0-7 modulo 8). A further constraint — one OFF and one ON field at each residue modulo 16 — has no solution and was dropped (R-BAR-SCHED).
+
+### 2.5 The hunks in existing files (normative; unified diffs against `b2b238b1`, whose `src/` equals `51f6b665`'s)
 
 **`src/hal/rpi4/smp_entry.S`**
 
@@ -1047,6 +1115,21 @@ Two choices worth a sentence. **The percentile is the bucket's lower edge held i
      const uint64_t ec = (esr >> 26) & 0x3Fu;
 ```
 
+**`src/hal/rpi4/smp_rpi4.h`**
+
+```diff
+@@ -109,6 +109,9 @@
+ void smp_rpi4_status_field(void);    /* D10: " smp=a/3 wk=x/y/z" and the latched WARNINGs; core 0 only.         */
+ void smp_core0_fatal(uint64_t esr, uint64_t elr, uint64_t far_, uint64_t spsr, uint64_t vec)
+         __attribute__((noreturn));   /* called from smp_core0_fault (assembly) only.                            */
++#ifdef AMINDS_SMP_BARRIER
++unsigned smp_rpi4_usable_mask(void); /* R0536 (ADR-0075 D6): bit n-1 = core n arrived, no fault, canary intact; core 0 only. */
++#endif
+ 
+ extern void smp_secondary_entry(void);                   /* smp_entry.S; its address goes into the spin word */
+ extern char smp_vectors_el1[], smp_vectors_el2[];        /* smp_entry.S, 2 KiB aligned                       */
+```
+
 **`src/hal/rpi4/am_pmu_rpi4.c`**
 
 ```diff
@@ -1069,6 +1152,24 @@ Two choices worth a sentence. **The percentile is the bucket's lower edge held i
  int am_pmu_rpi4_begin(void)
  {
      uint64_t v;
+```
+
+**`src/hal/rpi4/am_pmu_rpi4.h`**
+
+```diff
+@@ -136,6 +136,12 @@
+ 
+ /* Stop counting and latch the totals into `out`. */
+ void am_pmu_rpi4_end(am_pmu_rpi4_reading_t *out);
++#ifdef AMINDS_SMP_BARRIER
++
++/* R0536 (ADR-0075 D9): isb; mrs pmccntr_el0; isb - the barrier instrument's per-sample read. Compiled only under
++ * AMINDS_SMP_BARRIER; its one caller is smp_bar.c. Declared here, beside its definition's unit, so the two are tied (m2). */
++uint64_t am_pmu_rpi4_cycles_sync(void);
++#endif
+ 
+ #ifdef AM_ENGINE_PROFILE
+ /* The per-engine profile's own cycle source. Research build only; it does
 ```
 
 **`src/hal/rpi4/guest.c`**
@@ -1131,7 +1232,7 @@ Two choices worth a sentence. **The percentile is the bucket's lower edge held i
      __asm__ volatile("mrs %0, cntfrq_el0" : "=r"(freq));
      uart0_puts(" fifo_empty_drains=");
      put_dec((uint64_t)g_audio.fifo_empty_drains);
-@@ -2821,6 +2827,18 @@
+@@ -2821,6 +2827,23 @@
  #ifdef AMINDS_SMP
      smp_rpi4_release_all();     /* R0535 (ADR-0074 D2): cores 1-3, after mmu_enable and never before (I2) */
  #endif
@@ -1144,6 +1245,11 @@ Two choices worth a sentence. **The percentile is the bucket's lower edge held i
 +            offsetof(am_den_record_t, words), sizeof g_machine.den_rec[0].words[0],
 +            AM_DEN_ENTRY_CAP, AM_DEN_WORDS_CAP,
 +            offsetof(am_den_record_t, words) + sizeof g_machine.den_rec[0].words, sizeof(am_den_record_t), 0u, 0u, 0u };
++        /* the worker's fixed assumptions, tied here (ADR-0075 D12.2, C6): two slots, and the widths of its loads - ldr x for serial,
++         * ldrh for n and n_words (smp_bar_worker.S; rule B15). A change to any of them stops the K-BAR build. */
++        _Static_assert(sizeof g_machine.den_rec / sizeof g_machine.den_rec[0] == 2u, "R0536: the worker searches exactly two record slots");
++        _Static_assert(sizeof g_machine.den_rec[0].serial == 8u, "R0536: the worker loads serial with a 64-bit ldr");
++        _Static_assert(sizeof g_machine.den_rec[0].n == 2u && sizeof g_machine.den_rec[0].n_words == 2u, "R0536: the worker loads n and n_words with ldrh");
 +        smp_bar_register_ring(&ring);
 +    }
 +#endif
@@ -1152,7 +1258,7 @@ Two choices worth a sentence. **The percentile is the bucket's lower edge held i
  
 ```
 
-The ring initializer is positional against `smp_bar_ring_t`'s members (`smp_bar.h`); `AM_DEN_ENTRY_CAP`, `AM_DEN_WORDS_CAP` and `offsetof`/`sizeof` of `am_den_record_t` come from `include/aminds/am_denise.h`, which `main.c` already reaches through `am_machine.h`. It names `serial`, `n`, `n_words`, `e`, `words` and no Paula word (rule B10, B17). `g_machine` is the file-scope `static am_machine_t g_machine;` of `main.c:277` and is what `guest_run_kickstart` is given as `m` (so `&g_machine.den_rec[0]` is the ring `am_bus_den_start` was handed, `src/machine/am_machine.c:149`).
+The ring initializer is positional against `smp_bar_ring_t`'s members (`smp_bar.h`); `AM_DEN_ENTRY_CAP`, `AM_DEN_WORDS_CAP` and `offsetof`/`sizeof` of `am_den_record_t` come from `include/aminds/am_denise.h`, which `main.c` already reaches through `am_machine.h`. It names `serial`, `n`, `n_words`, `e`, `words` and no Paula word (rule B10, B17). `g_machine` is the file-scope `static am_machine_t g_machine;` of `main.c:277` and is what `guest_run_kickstart` is given as `m` (so `&g_machine.den_rec[0]` is the ring `am_bus_den_start` was handed, `src/machine/am_machine.c:149`). **The four `_Static_assert`s** (revision 2, blind review C6) state what the worker assumes and cannot read from the descriptor: two slots (`sizeof g_machine.den_rec / sizeof g_machine.den_rec[0] == 2u`), a 64-bit `serial` (its `ldr x3, [x14, x16]`) and 16-bit `n` and `n_words` (its two `ldrh w0, [x14, x0]`); B15 ties the asserts to those instructions, and R-BAR-RING2 records what no compile-time check can see (`am_bus_den_defer`). **The two gated declarations** (blind review m2) put `am_pmu_rpi4_cycles_sync`'s prototype where `am_pmu_rpi4.c` sees it and `smp_rpi4_usable_mask`'s where `smp_rpi4.c` sees it; R0535's R1 accepts the second (it checks `smp_rpi4.h`'s includes, which do not change), and its 30 rules pass on the revised tree [prototype].
 
 ### 2.6 `src/hal/rpi4/CMakeLists.txt` (normative hunks)
 
@@ -1238,7 +1344,7 @@ The three new refusals' texts are the strings above; the fourth, the board hash,
 
 ### 3.1 Grammar (K-BAR images only)
 
-A boot is a **K-BAR boot** when its banner line (`=== Aminds IMAGE: <name> [<config>] ===`) has the token `smp-bar=on` in its configuration (` smp=on` is also there). The regular expressions below are the specification's; `releases/R0536_Barrier_Instrument/tests/host/check_log_grammar.sh` carries them **verbatim and includes R0535's G1-G5, ST, W1 and W2** (R0535's script is not edited; a K-BAR boot is also a K-SMP boot and must satisfy both). Prototype: the regexes below were run against the prototype's host output (one `B1`, eighteen `B2`, one `B5`, three status fields), all matched.
+A boot is a **K-BAR boot** when its banner line (`=== Aminds IMAGE: <name> [<config>] ===`) has the token `smp-bar=on` in its configuration (` smp=on` is also there). The regular expressions below are the specification's; `releases/R0536_Barrier_Instrument/tests/host/check_log_grammar.sh` carries them **verbatim and includes R0535's G1-G5, ST, W1 and W2** (R0535's script is not edited; a K-BAR boot is also a K-SMP boot and must satisfy both). Prototype: the regexes below were run against the prototype's host output (one `B1`, eighteen `B2`, one `B5`, three status fields; revision 2's run: the `B5` line and the window fields of §4.2 item 7, and T8's three goldens), all matched.
 
 ```python
 N    = r"[0-9]+"
@@ -1246,12 +1352,12 @@ H16  = r"0x[0-9A-F]{16}"
 VAR  = r"(?:rt|ping|star)-(?:mon|spin|dmb|sev)"
 B1 = r"^\[BAR\] A id isar0=H16 ctr=H16 cntfrq=N cal_min=N cal_p50=N cal_max=N n=N$"
 B2 = r"^\[BAR\] A VAR k=[123] w=[123]{1,3} n=N min=N p50=N p99=N max=N xd50=N xd99=N xdmax=N chk=(?:N|-) to=N$"
-B3 = r"^\[BAR\] A VAR k=[123] w=[123]{1,3} void reason=(?:dead|timeout)$"
+B3 = r"^\[BAR\] A VAR k=[123] w=[123]{1,3} void reason=(?:dead|timeout)$"   # dead: the worker was dead before the variant; timeout: its own wait or MODE switch
 B4 = r"^\[BAR\] A void reason=(?:pmu|no-worker|ring)$"
-B5 = r"^\[BAR\] B begin workers=0x[1-7] sched=AB13BA31 tmo_us=N cal=N$"
+B5 = r"^\[BAR\] B begin workers=0x[1-7] sched=AAABABA1BBB11A1A3113B33B133A31B3 tmo_us=N cal=N$"
 CPL  = r"(?:N|-)"
 OFFF = r"N/CPL/N"                          # nf / cycles per line / lines
-ONF  = r"N/CPL/N(?:/N){8}"                 # + nbv / xsv / x50 / x99 / xmax / lag / to / ms
+ONF  = r"N/CPL/N(?:/N){9}"                 # + nbv / xsv / x50 / x99 / xmax / lag / to / ms / rd   (rd: revision 2)
 TRI  = r"N/N/N"
 BARF = r" bar: A=OFFF B=OFFF 1=ONF 3=ONF xd=TRI wt=TRI rl=N/N dead=0x[0-7]"
 BARV = r" bar=void"
@@ -1270,14 +1376,13 @@ The shape, produced by the prototype's host run (an Apple-core VM, 24 MHz counte
 
 ```
 [BAR] A id isar0=0x0021100110212120 ctr=0x000000009444C004 cntfrq=24000000 cal_min=0 cal_p50=0 cal_max=2 n=4096
-[BAR] A rt-mon k=1 w=1 n=65536 min=3 p50=3 p99=8 max=2425 xd50=2 xd99=4 xdmax=887 chk=0 to=0
-[BAR] A ping-spin k=1 w=1 n=65536 min=2 p50=2 p99=2 max=2126 xd50=2 xd99=2 xdmax=3 chk=- to=0
-[BAR] A star-mon k=3 w=123 n=65536 min=4 p50=4 p99=16 max=6148 xd50=2 xd99=3 xdmax=2023 chk=0 to=0
-[BAR] B begin workers=0x7 sched=AB13BA31 tmo_us=100 cal=0
-... status line ... smp=3/3 wk=… bar: A=62/115000/19344 B=62/115010/19344 1=62/115020/19344/19344/7737600/408/416/416/1/0/3 3=62/115030/19344/19344/23212800/1216/1232/9000/2/0/4 xd=4/6/6 wt=44/48/48 rl=100000/9000 dead=0x0 fifo_empty_drains=…
+[BAR] A rt-mon k=1 w=1 n=65536 min=2 p50=2 p99=8 max=4226 xd50=2 xd99=5 xdmax=2741 chk=0 to=0
+[BAR] A rt-spin k=1 w=1 n=65536 min=3 p50=3 p99=8 max=4719 xd50=2 xd99=4 xdmax=2036 chk=0 to=0
+[BAR] B begin workers=0x7 sched=AAABABA1BBB11A1A3113B33B133A31B3 tmo_us=10000 cal=0
+... status line ... smp=3/3 wk=… bar: A=62/115000/19344 B=62/115010/19344 1=62/115020/19344/19344/7737600/408/416/416/1/0/3/19300 3=62/115030/19344/19344/23212800/1216/1232/9000/2/0/4/58000 xd=4/6/6 wt=44/48/48 rl=100000/9000 dead=0x0 fifo_empty_drains=…
 ```
 
-(The last line's field is the formatter's output for hand-set counters, T8's golden.) On the board: 18 variant lines, `cal` in cycles, `tmo_us=100`, `workers=0x7`.
+(Revision 2's host run, with the timeouts relaxed as in §4.2 item 7 — hence `tmo_us=10000`; the last line's field is the formatter's output for hand-set counters, T8's golden.) On the board: 18 variant lines, `cal` in cycles, `tmo_us=100`, `workers=0x7`.
 
 ### 3.3 The boot after the lines
 
@@ -1295,30 +1400,44 @@ The order of lines in the `[BAR]` run is fixed: `id`; for each usable core `n` i
 | `[BAR] A void reason=pmu` | `am_pmu_rpi4_begin()` returned 0 (the counters did not advance) | stop: the cycle counter is the instrument; a PMU defect is R0460's, not this release's |
 | `… void reason=no-worker` | no usable worker: R0535's P1 has regressed | stop; R0535's record |
 | `… void reason=ring` | `smp_bar_register_ring` was not called or its descriptor is invalid | a Gate 3 defect (B10) |
-| a variant line `void reason=timeout` | a worker did not acknowledge within 2 ms before its first measured round, or a `MODE` switch failed; the worker is dead | **finding**: a lost or very late wake-up, or a worker defect; R-BAR-LOSTWAKE; `gate-deep-investigation` |
-| `… void reason=dead` | an earlier variant killed the worker | follows from the line above it |
+| a variant line `void reason=timeout` | **this variant's own wait** passed the 2 ms bound before any measured round — a round, or the `MODE` switch into its discipline (revision 2, C7: the switch's timeout is counted in `to`); the worker is dead from then on | **finding**: a lost or very late wake-up, or a worker defect; R-BAR-LOSTWAKE; `gate-deep-investigation` |
+| `… void reason=dead` | the worker was already dead when the variant began (an earlier variant's timeout) | follows from the line above it |
 | `chk` ≠ 0 in any variant | **a stale or torn data cell was read after the sequence was acquired: the ordering failed, or the code is wrong** | **finding for the memory-model investigation**; stop; never "probably noise" |
-| `to` ≠ 0 with n > 0 | some rounds timed out mid-variant | as for `void reason=timeout` |
+| `to` ≠ 0 with n > 0 | some rounds timed out mid-variant, or the switch back to the monitor wait timed out after it | as for `void reason=timeout` |
 | ` bar:` `to` ≠ 0, `dead` ≠ 0 | a worker missed the 100 µs bound in the shadow | P4 fails |
-| `ms` above 1 % of `nbv` in a window | the worker found neither slot with the expected serial: the worker lags two lines, or `watch.serial − 1` is not the closed record's serial (ADR Context 6 is an inference from `bus_den_open`) | P4 fails; Gate 3's T7 and the live test check the inference on the host first |
+| `ms` above 1 % of `rd` for an ON class in a valid window (both over counted fields) | the worker found neither slot with the expected serial: it lags behind the boundaries; **or core 0 finished line `S` — reopening the slot of `S − 1` — before the worker reached it** (a line the bus process runs quickly; ADR D12.5); or `watch.serial − 1` is not the closed record's serial (ADR Context 6 is an inference from `bus_den_open`) | P4 fails; Gate 3's T7 and the live tests check the inference on the host first |
+| (no symptom) a slot reopened **while** the worker streams it | the worker checks the serial only before streaming: it reads a mixture of two records; **not detected, by design** (the values are discarded; only that round's time and line count change; ADR D12.5) | disclosed, not judged |
 | `rl=0/…` with rounds > 0 | the worker reads nothing | as above |
 | `late` < `fields` in a window | the governor waited: the machine ran ahead of real time; the window is excluded | recorded (P5) |
 | an R0535 `WARNING smp:` or a `[SMP] FATAL` | a fault on a worker or on core 0 | R0535's §4 table |
 | a hang after `[BAR] B begin` (no further status line) | a defect in the hook, or a wait without its bound (J5) | stop; the last status line names the time |
 
-### 4.2 What Gate 1 built and measured (all [prototype])
+### 4.2 What Gate 1 built and measured (all [prototype]; re-done for revision 2)
 
-A scratch tree (`git archive 51f6b665`, two copies, base and edited) outside the repository; the edits are `docs/prototype/gate1_scratch.patch` plus the unified diffs of §2.5; the sources are the listings of §2.2-§2.4 byte for byte. **Nothing in the repository's `src/`, `tests/`, `tools/` or CMake files was edited.**
+Revision 1: a scratch tree (`git archive 51f6b665`, base and edited). **Revision 2**: two new scratch trees (`git archive b2b238b1`, whose `src/` equals `51f6b665`'s; base, and edited with revision 2's code), outside the repository; the edits are `docs/prototype/gate1_scratch.patch` (regenerated: 11 files, no removed line) and the sources are the listings of §2.2-§2.4 byte for byte (checked with the blind reviewer's own extractor). **Nothing in the repository's `src/`, `tests/`, `tools/`, CMake or `docs/adr/` files was edited.** The numbers below are revision 2's unless marked.
 
-1. **OFF identity.** Built on both sides (`cmake -DCMAKE_TOOLCHAIN_FILE=… -DAMINDS_IMAGE_NAME=r0536-id`, `-j2`/`-j4`), `kernel8.img` **and** `aminds_rpi4_boot.elf` equal in every pair: **plain** 609,028 B (`9983fa9c419a71ac…`); **Kickstart bench** 891,956 B (`01ad4fa8a8586604…`); **K-SMP** 915,108 B (`697d1c3b7ea71133…`; with the *State of the Art* disk name 915,156 B, `65740a5dcd521b9c…`); **K-SMP-FAULT** 915,132 B (`358953eb44b926b2…`). The plain and Kickstart sizes equal R0535's Gate 3 figures (609,028 and 891,956). **The text-level proof, rule B11 (b), was also run on the five C and assembly files: each equals its base byte for byte once the gated blocks are deleted** (the script is in the scratch directory; Gate 3 writes it into `tests/check_smp_barrier.sh`). All six diffs have no removed line.
-2. **K-BAR** (the §6.1 recipe): `kernel8.img` **941,156 bytes** (`dfbb7c3eb4db0d54…`), 26,000 more than K-SMP; `.text` +25.1 KB, `.bss` +14.5 KB (`aarch64-none-elf-size`); `smp_bar.c.obj`: `.text` 24,512 and `.bss` 14,432 bytes; `smp_bar_worker.S.obj`: `.text.smp_bar` 748 bytes. `nm -S`: `g_bar_ctl`, `g_bar_dat`, `g_bar_ack` 384 bytes each (`0x180`), `g_bar_ring` 128 (`0x80`), every one at a 128-aligned address (`g_bar_ctl` `0x6a4900`, `g_bar_ack` `0x6a4a80`, `g_bar_dat` `0x6a5c80`, `g_bar_ring` `0x6a6e80`).
-3. **R0535's 30 rules, unedited** (`SMP_BUILD_DIR` = the K-SMP build, then the K-BAR build): **30 rules checked, 0 failed, no SKIP**, on both. The first prototype nested the barrier's `main.c` blocks inside R0535's `#ifdef AMINDS_SMP` ones and R7 failed; the three blocks were made separate.
-4. **The boot-image check** (`tools/check_rpi4_boot_image.sh` on the K-BAR ELF and image): **40 PASS, 0 FAIL** (R0535's figure for its images).
-5. **The other structural checks, unedited**: `check_pmu_confinement`, `check_component_observation` (all rows, including R15 (f) and R18), `check_kbd_reset`, `check_input_boundary`, `check_bus_discipline`, `check_board_hash`, `check_denise_process_structure`, `check_denise_structure`, `check_storage_confinement`, `check_uart_overrun`, `check_no_dynamic_allocation`, `check_input_integration`, `check_pointing_integration`, `check_fatfs_call_sites`, `check_hash_coverage`, `check_disk_sense_structure`, `check_blitter_structure`, `check_interlace_gating`, `check_display_window_spelling`, `check_disk_disclosure_spelling`, `check_drive_event_closure`, `check_fatfs_vendoring`, `check_vecmem_wraps`: **all exit 0** on the edited tree; `check_reference_frozen.sh` on the repository: "reference/ equals commit 8aa205e5 plus 2 correction(s)". The first prototype's `main.c` named Paula's `pa` and `pa_n` and **R15 (f) failed** (`pa@src/hal/rpi4/main.c:kernel_main occurs 1 time(s) and is not listed`): the finding behind ADR D12.4.
-6. **The refusals fire** (scratch configures, `cmake -B … -S src/hal/rpi4`; line numbers are the scratch tree's): option without `AMINDS_SMP` (`CMakeLists.txt:254`); with `AMINDS_SMP` but without the ROM (`:561`); with the fault test (`:257`); with `AMINDS_BOARD_HASH` (R0535's own refusal, `:554`).
-7. **The code runs.** The real `smp_bar.c` and the real `smp_bar_worker.S` (assembled with `-Dcntpct_el0=cntvct_el0`, the only change, because `CNTPCT_EL0` is not readable from user space there) over pthreads on this aarch64 host (4 vCPUs of a VM): Part A prints **18 variant lines, `chk=0` and `to=0` on all of them** with the timeouts relaxed to 10 ms and 50 ms (the VM preempts threads: in the one run made with the production 100 µs and 2 ms bounds a worker timed out in Part A and all three in Part B, which exercised the `dead` path and the `void reason=dead` lines), Part B runs 30,000 fake boundaries with `dead=0x0`, `ms=0`, `rl=206574/19908` (≈ 10.4 lines per round on the harness's fake record), `lag` ≤ 1 in the last run. This **is evidence for the protocol's logic and for the weak-memory ordering of O1-O3 on one real ARMv8 implementation (not this one)**, and none for any A72 figure. Its source is `docs/prototype/host_bar.c`.
-8. **The formatter** (`smp_bar_status_field`) was run on hand-set counters (T8's three goldens, §5.3), and its output matches the §3.1 regexes.
+1. **OFF identity** (revision 2's code). Built on both sides (`cmake -DCMAKE_TOOLCHAIN_FILE=… -DAMINDS_IMAGE_NAME=r0536-id`, `-j4`), `kernel8.img` **and** `aminds_rpi4_boot.elf` equal in every pair: **plain** 609,028 B (`9983fa9c419a71ac…`, ELF `5da2aeed6adbce63…`); **Kickstart bench** 891,956 B (`01ad4fa8a8586604…`, ELF `9a4fa9bbc80e25a2…`); **K-SMP** 915,108 B (`697d1c3b7ea71133…`, ELF `7726316cc29766a2…`; with the *State of the Art* disk name 915,156 B, `cf6abf53636674b0…`, ELF `460c6888117bbb2b…`); **K-SMP-FAULT** 915,132 B (`358953eb44b926b2…`, ELF `3660fa252b915b8f…`). These equal the blind reviewer's own rebuild of revision 1 (`gate2_blind_review_1.md`, "What I ran"). **The text-level proof, rule B11 (b), on the seven C, header and assembly files: each equals its base byte for byte once the gated blocks are deleted.** No diff has a removed line.
+2. **K-BAR** (the §6.1 recipe): `kernel8.img` **941,220 bytes** (`092ccf4b107fb463…`, ELF `254d6b45df53b420…`), 26,064 more than K-SMP with the same disk; `smp_bar.c.obj`: `.text` 24,856 and `.bss` 14,432 bytes, undefined symbols exactly `am_pmu_rpi4_cycles_sync`, `smp_rpi4_usable_mask`, `uart0_puts`, `uart0_tx_flush`; `smp_bar_worker.S.obj`: `.text.smp_bar` 760 bytes. `nm -S -n`: `g_bar_ctl` (`0x6a4900`), `g_bar_ack` (`0x6a4a80`), `g_bar_dat` (`0x6a5c80`) 384 bytes each, `g_bar_ring` (`0x6a6e80`) 128, all 128-aligned; their next symbols are `g_bar_a`, `g_bar_xd`, `g_bar_x` (ADR D5.3, m4). `bar_sev_publish` is one symbol; `-O3` still clones `bar_a_variant` (`.constprop.0`, `.1`), which is why m1's `noclone` matters.
+3. **R0535's 30 rules, unedited** (`SMP_BUILD_DIR` = the K-SMP build, then the K-BAR build of revision 2's tree): **30 rules checked, 0 failed, no SKIP**, on both. **What that does not show** (corrected in revision 2; blind review BL-3): the script preprocesses `smp_entry.S` only plain and with `-DAMINDS_SMP_FAULT_TEST=1`, so on K-BAR its R4, R9 and R14 never read `smp_idle`. That variant is B18's (item 9).
+4. **The boot-image check** (`tools/check_rpi4_boot_image.sh` on the K-BAR ELF and image): **40 PASS, 0 FAIL**.
+5. **The other structural checks, unedited**, on revision 2's tree: `check_pmu_confinement`, `check_component_observation` (all rows), **`check_substrate_probe` (19 rules, 0 failed; it reads the HAL tree and was missing from revision 1's list, m7)**, `check_kbd_reset`, `check_input_boundary`, `check_bus_discipline`, `check_board_hash`, `check_denise_process_structure`, `check_denise_structure`, `check_storage_confinement`, `check_uart_overrun`, `check_no_dynamic_allocation`, `check_input_integration`, `check_pointing_integration`, `check_fatfs_call_sites`, `check_hash_coverage`, `check_disk_sense_structure`, `check_blitter_structure`, `check_interlace_gating`, `check_display_window_spelling`, `check_disk_disclosure_spelling`, `check_drive_event_closure`, `check_fatfs_vendoring`, `check_vecmem_wraps`: **all exit 0**; `check_reference_frozen.sh` on the repository: "reference/ equals commit 8aa205e5 plus 2 correction(s)". (Revision 1's finding stands: a draft `main.c` that named Paula's `pa` and `pa_n` failed R15 (f) — the origin of ADR D12.4.)
+6. **The refusals fire** (revision 1's scratch configures; the CMake file is unchanged in revision 2, its hunks equal §2.6 byte for byte): option without `AMINDS_SMP`; with `AMINDS_SMP` but without the ROM; with the fault test; with `AMINDS_BOARD_HASH` (R0535's own refusal).
+7. **BL-1 reproduced and fixed** (the blind reviewer's harness `g2race/race.c`, copied and extended in Gate 1's scratch as `docs/prototype/live_pipelined.c`: the real `smp_bar.c` and the real `smp_bar_worker.S`, assembled with `-Dcntpct_el0=cntvct_el0`, over pthreads on this 4-vCPU aarch64 host, 200,000 STREAM rounds per regime on full records; its first two regimes are the reviewer's, verbatim; the two "consistency" regimes are new: a static ring and an argument that hits on even sequences and misses on odd ones, so an acknowledgement's miss bit must equal its sequence's parity). Rounds are those whose acknowledgement core 0 sampled:
 
+   | code | regime | `x_d` = 0 | `x_d` > 0 | payload-inconsistent |
+   |---|---|---|---|---|
+   | revision 1 | wait for ack p (not pipelined) | 20 | 199,963 | — |
+   | revision 1 | **wait for ack p − 1, as `bar_shadow`** | **199,940** | **30** | — |
+   | revision 1 | consistency, not pipelined | 23 of 199,983 | | 0 |
+   | revision 1 | **consistency, pipelined** | 98,450 of 199,963 | | **80,476** |
+   | **revision 2** | wait for ack p | 17 | 199,966 | — |
+   | **revision 2** | **wait for ack p − 1** | **0** | **199,955** | — |
+   | **revision 2** | consistency, not pipelined | 30 of 199,983 | | 0 |
+   | **revision 2** | **consistency, pipelined** | 3 of 199,967 | | **0** |
+
+   (The reviewer's own run of revision 1: 199,871 and 76 in the pipelined row.) A second run of revision 2 gave 0 / 199,863 and 0 inconsistent of 177,516. **The live-test mutants** (§5.3), pipelined consistency regime: **U13** one payload buffer, payload still loaded in `bw_got` — 81,965 inconsistent of 193,342 (and 0 rounds with `x_d` = 0 in the reviewer's regime: the `x_d` assertion alone would not kill it); **U14** revision 1 in effect (one buffer, `TPUB` loaded after the stream) — 68,892 inconsistent, 199,882 with `x_d` = 0; **U15** core 0 writes buffer `(seq + 1) mod 2` — 187,752 of 187,752 inconsistent; and the **equivalent mutant** "parity kept, `TPUB` load moved back after the stream" — 0 inconsistent, 0 with `x_d` = 0: with parity buffers that load is no longer wrong, so no live test can kill it, and it is rule B19's (M56). This is evidence for O8 on one ARMv8 implementation (not the A72), and none for any A72 figure.
+8. **The code runs** (T10's prototype, `docs/prototype/host_bar.c`, unchanged, on revision 2's code with the timeouts relaxed to 50 ms and 10 ms as in revision 1): Part A prints **18 variant lines, `chk=0` on all 16 ECHO variants, `to=0` on all 18**; the `B begin` line names the period-32 table; Part B runs 40,000 fake boundaries with `dead=0x0`, `ms` 0 to 2 per window against `rd` up to 14,859, `rl` ≈ 10.4 lines per round on the harness's fake record. The formatter (`smp_bar_status_field`) on hand-set counters gives T8's three goldens (§5.3), which match §3.1's regexes.
+9. **The new and changed object rules, prototyped** (Gate 1 revision 2's scratch `rules_rev2.py`, which runs R0535's own helper definitions, read from `tests/check_smp_release.sh` and not edited): **B18, B3 (extended), B19, B15 (the width part) and B7 (extended) pass on the real K-BAR objects** and on objects compiled from the tree, and **each of their ten mutants is killed** — M50 (B3), M52 and M53 (B15), M54 and M55 (B18: `bl` fails sub-assertions (a), (b) and (e); `str` fails (a), (b), (c) and (e)), M56-M58 (B19), and M21, M22 (B7: `__aarch64_ldadd4_acq_rel`, `__aarch64_swp4_acq_rel` in the undefined symbols). Gate 3 writes the rules into `tests/check_smp_barrier.sh`; the prototype is not that file.
 ---
 
 
@@ -1328,31 +1447,33 @@ A scratch tree (`git archive 51f6b665`, two copies, base and edited) outside the
 
 `releases/R0536_Barrier_Instrument/tests/host/offbuild_identity.sh record|check` (the form of R0535's, `releases/R0535_Secondary_Release/tests/host/offbuild_identity.sh`): **records, before the first source edit of Gate 3 and on the base commit, the SHA-256 and size of `kernel8.img` and `aminds_rpi4_boot.elf` of four configurations built with `-DAMINDS_IMAGE_NAME=r0536-identity`** — plain (no waiver: R0535 resolved R-PLAIN-WERROR), Kickstart bench, **K-SMP** (`-DAMINDS_SMP=ON`) and **K-SMP-FAULT** (`-DAMINDS_SMP=ON -DAMINDS_SMP_FAULT_TEST=ON`), the Kickstart ones with the ROM — and, in `check`, rebuilds the four and compares. The base commit is the tree Gate 3 starts from (`base_commit.txt`), not `51f6b665` if anything lands before. **Gate 1's prototype did exactly this at `51f6b665` and all four pairs were equal** (§4.2 item 1); Gate 3 must show it again, because Gate 3's code is the Gate 3 author's, not the prototype's. Rule B11 is the second proof (by text).
 
-### 5.2 The structural check, `tests/check_smp_barrier.sh` (new file): 17 rules, 49 mutants
+### 5.2 The structural check, `tests/check_smp_barrier.sh` (new file): 19 rules, 58 mutants
 
-Source-level rules read the files with comments stripped (the helper of `tests/check_smp_release.sh`, which Gate 3 may copy: new tests go in the release's own files, not appended to R0535's); **object-level rules read the real build's objects** — `SMP_BUILD_DIR` = a K-BAR build directory: `CMakeFiles/aminds_rpi4_boot.dir/smp_bar.c.obj`, `smp_bar_worker.S.obj`, `smp_entry.S.obj`, `aminds_rpi4_boot.elf` — and, without it, the cross toolchain compiles the units itself with the project's flags (`-c -O3 -mcpu=cortex-a72 -fno-lto -ffreestanding -fno-builtin -mgeneral-regs-only -std=gnu17`). **An object part that cannot run prints a separate `[SKIP]` line, never a silent pass, and Gate 4 accepts no SKIP** (ADR-0074 D12.1's discipline, R0535 C3). Rules that depend on `-O3` are written to survive it: the object rules look for **mnemonics and the symbol they sit in** (B2, B3, B5, B6, B7: an instruction set, a base register, a function that is `noinline`), never for "this load follows that one in a function the optimiser may inline or unroll"; the one ordering rule on compiled C (B6's source half) reads the *source* of `bar_publish`, and the object half checks only the one function the compiler is forbidden to inline (`bar_sev_publish`). A reordering the optimiser makes inside `bar_publish` is not a defect because every store in it is an `asm volatile` with a `"memory"` clobber, which the optimiser may not reorder (T4 shows the event order on the host seams).
+Source-level rules read the files with comments stripped (the helper of `tests/check_smp_release.sh`, which Gate 3 may copy: new tests go in the release's own files, not appended to R0535's); **object-level rules read the real build's objects** — `SMP_BUILD_DIR` = a K-BAR build directory: `CMakeFiles/aminds_rpi4_boot.dir/smp_bar.c.obj`, `smp_bar_worker.S.obj`, `smp_entry.S.obj`, `aminds_rpi4_boot.elf` — and, without it, the cross toolchain compiles the units itself with the project's flags (`-c -O3 -mcpu=cortex-a72 -fno-lto -ffreestanding -fno-builtin -mgeneral-regs-only -std=gnu17`). **An object part that cannot run prints a separate `[SKIP]` line, never a silent pass, and Gate 4 accepts no SKIP** (ADR-0074 D12.1's discipline, R0535 C3). Rules that depend on `-O3` are written to survive it: the object rules look for **mnemonics and the symbol they sit in** (B2, B3, B5, B6, B7: an instruction set, a base register, a function that is `noinline, noclone`), never for "this load follows that one in a function the optimiser may inline or unroll"; the one ordering rule on compiled C (B6's source half) reads the *source* of `bar_publish`, and the object half checks only the one function the compiler is forbidden to inline or clone (`bar_sev_publish`). The two rules revision 2 adds read assembly, where `-O3` does not apply: B18 the preprocessed K-BAR variant of `smp_entry.S` and its object, B19 the worker object. A reordering the optimiser makes inside `bar_publish` is not a defect because every store in it is an `asm volatile` with a `"memory"` clobber, which the optimiser may not reorder (T4 shows the event order on the host seams).
 
 | rule | kind | what it asserts | mutants (each must fail the rule) |
 |---|---|---|---|
-| **B1** includes | S | `smp_bar.c` includes exactly `<stdint.h>` `<stddef.h>` `"uart0.h"` `"smp_layout.h"` `"smp_rpi4.h"` `"smp_bar.h"`; `smp_bar.h` includes `"smp_layout.h"` and, under `#ifndef __ASSEMBLER__`, `<stdint.h>` `<stddef.h>`; `smp_bar_worker.S` includes `smp_layout.h` and `smp_bar.h`. No `aminds/` header anywhere in the three. | **M1** `#include "aminds/am_machine.h"` in `smp_bar.c`; **M2** `#include "aminds/am_denise.h"` in `smp_bar.h` |
+| **B1** includes | S | `smp_bar.c` includes exactly `<stdint.h>` `<stddef.h>` `"uart0.h"` `"smp_layout.h"` `"smp_rpi4.h"` `"am_pmu_rpi4.h"` `"smp_bar.h"` (revision 2: `am_pmu_rpi4.h` for the gated prototype, m2); `smp_bar.h` includes `"smp_layout.h"` and, under `#ifndef __ASSEMBLER__`, `<stdint.h>` `<stddef.h>`; `smp_bar_worker.S` includes `smp_layout.h` and `smp_bar.h`. No `aminds/` header anywhere in the three. | **M1** `#include "aminds/am_machine.h"` in `smp_bar.c`; **M2** `#include "aminds/am_denise.h"` in `smp_bar.h` |
 | **B2** the worker's instruction set is closed | O | On the **real object** `smp_bar_worker.S.obj`: no `bl` `blr` `ret` `br` `svc` `hvc` `smc` `eret`; no `sev` `sevl`; no `dc` `ic` `tlbi`; no `stxr` `stlxr` `stxp` `ldxr` `ldxp` `ldadd` `cas` `swp`; **`mrs` only of `cntpct_el0`**, no `msr`. | **M3** a `bl` in the worker; **M4** a `sev` in the worker; **M5** `msr daifclr, #2` in the worker; **M6** `mrs x0, pmccntr_el0` in the worker; **M7** a `stxr` in the worker |
-| **B3** the worker's stores are confined | O | On the same object: **every store** (`str` `stp` `stlr` `strh` `strb` and the others) **has base register `x10` (its acknowledgement cell) or `x26` (its own late record line)**; every `stlr` has base `x10`. The worker therefore cannot write the control cell, the data cell, the ring descriptor or any record (J6). | **M8** a store with base `x9` (the control cell); **M9** a store with base `x14` (the closed record); **M10** a store with base `x11` (the data cell) |
+| **B3** the worker's stores are confined | O | On the same object: **every store** (`str` `stp` `stlr` `strh` `strb` and the others) **has base register `x10` (its acknowledgement cell) or `x26` (its own late record line)**; every `stlr` has base `x10`; **and the two bases are defined once: `x10` (or `w10`) is the destination of exactly three instructions, the prologue's `adrp x10, g_bar_ack` / `add x10, x10, :lo12:g_bar_ack` / `add x10, x10, x22, lsl #7`, and `x26` (or `w26`) of none — counting first operands of data-processing instructions and loads, both registers of a load pair, and a writeback base** (revision 2; blind review C2). The worker therefore cannot write the control cell, the data cell, the ring descriptor or any record (J6). | **M8** a store with base `x9` (the control cell); **M9** a store with base `x14` (the closed record); **M10** a store with base `x11` (the data cell); **M50** `mov x10, x14` before the check word's store (every store still has base `x10`) |
 | **B4** the waiting disciplines have their shape | O | On the same object: exactly **one `ldaxr`**, followed by `cmp`, `b.ne`, `wfe`; exactly **two `wfe`**, each followed by the three-instruction wake count and a branch back; exactly **two `ldar`** (the spin and the `sev` loops); exactly **two `dmb ish`** (the `dmb` wait, after the sequence load; the `dmb` acknowledgement, before the store); **every branch to `bw_got` follows a `cmp x1, x27` whose load was an `ldar`, `ldaxr`, or a plain `ldr` followed on the taken path by `dmb ish`** (the acquire precedes every payload load). | **M11** `ldaxr` → `ldxr` (the monitor wait loses its Acquire); **M12** `ldar` → `ldr` in `bw_wait_spin`; **M13** the `dmb ish` of `bw_wait_dmb` deleted; **M14** the `wfe` of the monitor loop deleted |
 | **B5** the acknowledgement is the last store | O | On the same object: in `bw_ack` the packed word's store is `stlr x0, [x10]` or (`dmb ish`, then) `str x0, [x10]`, and **every other store to `x10` precedes it**; no store follows it before `b bw_loop`. | **M15** the check word's `str x17, [x10, #BAR_A_CHK]` moved after the `stlr`; **M16** `stlr x0, [x10]` → `str x0, [x10]` in the monitor path |
-| **B6** core 0's publish order, and the one SEV | S+O | Source (`smp_bar.c`, comments stripped): in `bar_publish` the stores of `CMD`, `A0` and `TPUB` **precede** the sequence store in every branch, which is `bar_stlr`, `bar_dmb_ish` then `bar_str`, or `bar_sev_publish`. Object (`smp_bar.c.obj`): **exactly one `sev` instruction in the file, inside the symbol `bar_sev_publish`, preceded in it by `stlr` then `dsb ish`**. | **M17** the sequence store before the payload stores; **M18** the `bar_dmb_ish()` deleted from the `dmb` branch; **M19** the `bar_dsb_ish()` deleted from `bar_sev_publish`; **M20** a second `sev` (an `asm` statement) in `smp_bar_boundary` |
-| **B7** no read-modify-write | O | On `smp_bar.c.obj`: none of `ldxr` `ldaxr` `ldxp` `stxr` `stlxr` `stxp` `ldadd` `cas` `swp` (on this core the compiler lowers `__atomic` read-modify-writes to an exclusive loop). The worker's one `ldaxr` is B4's. | **M21** `__atomic_fetch_add(&g_bar.dead, 1, __ATOMIC_SEQ_CST)` in `smp_bar.c`; **M22** `__atomic_exchange_n(&g_bar.dead, 0u, __ATOMIC_SEQ_CST)` in `smp_bar.c` |
+| **B6** core 0's publish order, and the one SEV | S+O | Source (`smp_bar.c`, comments stripped): in `bar_publish` the stores of `CMD`, `A0` and `TPUB` **precede** the sequence store in every branch, which is `bar_stlr`, `bar_dmb_ish` then `bar_str`, or `bar_sev_publish`. In `bar_publish` the three payload stores go to `pb + BAR_P_*` with `pb = c + BAR_C_PAY + ((uintptr_t)(seq & 1u) << BAR_C_PAY_SH)` (O8). `bar_sev_publish` is declared `static __attribute__((noinline, noclone)) void` (revision 2, m1). Object (`smp_bar.c.obj`): **exactly one `sev` instruction in the file, inside the symbol `bar_sev_publish`, preceded in it by `stlr` then `dsb ish`**. | **M17** the sequence store before the payload stores; **M18** the `bar_dmb_ish()` deleted from the `dmb` branch; **M19** the `bar_dsb_ish()` deleted from `bar_sev_publish`; **M20** a second `sev` (an `asm` statement) in `smp_bar_boundary`; **M51** `noclone` deleted from `bar_sev_publish`'s attributes |
+| **B7** no read-modify-write | O | On `smp_bar.c.obj`: none of `ldxr` `ldaxr` `ldxp` `ldaxp` `stxr` `stlxr` `stxp` `stlxp` `ldadd*` `ldclr*` `ldeor*` `ldset*` `cas*` `swp*`; **and its undefined symbols (`nm -u`) are exactly `am_pmu_rpi4_cycles_sync`, `smp_rpi4_usable_mask`, `uart0_puts`, `uart0_tx_flush`** — in particular no `__aarch64_(cas\|swp\|ldadd\|ldclr\|ldeor\|ldset)*`. *Corrected in revision 2 (blind review C1):* revision 1 said the compiler lowers `__atomic` read-modify-writes to an exclusive loop here; with the project's flags `aarch64-none-elf-gcc 15.2` calls the outline-atomic helpers instead (`bl __aarch64_ldadd4_acq_rel`, `bl __aarch64_swp4_acq_rel`), so the mnemonic list alone could not kill M21/M22; the allow-list does [prototype]. The worker's one `ldaxr` is B4's. | **M21** `__atomic_fetch_add(&g_bar.dead, 1, __ATOMIC_SEQ_CST)` in `smp_bar.c`; **M22** `__atomic_exchange_n(&g_bar.dead, 0u, __ATOMIC_SEQ_CST)` in `smp_bar.c` |
 | **B8** PMU confinement | S | `smp_bar.c`, `smp_bar.h` and `smp_bar_worker.S` name no register of `check_pmu_confinement.sh`'s `PAT`; `am_pmu_rpi4_cycles_sync` is defined only inside an `#ifdef AMINDS_SMP_BARRIER` block of `am_pmu_rpi4.c`, and its `asm` string is `isb`, `mrs %0, pmccntr_el0`, `isb` in that order. The guard script and its allow-list are **not** edited and still pass. | **M23** `mrs pmccntr_el0` in `smp_bar.c`; **M24** one `isb` deleted from `am_pmu_rpi4_cycles_sync`; **M25** `am_pmu_rpi4_cycles_sync` moved outside its `#ifdef` |
 | **B9** the hook's two sites | S | In `guest.c`: `smp_bar_boundary(` occurs **once**, inside `guest_run_kickstart`, inside the `AM_LINE_WATCH_LINE` block, **after `am_pmu_rpi4_poll();` and before the `AMINDS_BOARD_HASH` block**, under `#ifdef AMINDS_SMP_BARRIER`, with exactly the arguments `watch.serial, (b & AM_LINE_WATCH_FIELD) != 0u`; `smp_bar_part_a(pmu_ok)` occurs **once**, after `pmu_ok = am_pmu_rpi4_begin();` and before `am_machine_init(m)`; the include is once, under the same macro; no other `smp_bar_` name occurs in the file. | **M26** a second `smp_bar_boundary(` call; **M27** the first argument `watch.serial` → `m->timing.cck`; **M28** the hook before `am_pmu_rpi4_poll();`; **M29** `smp_bar_part_a(pmu_ok)` after `am_machine_init(m)` |
 | **B10** `main.c`'s three blocks | S | In `main.c`: the include, the ring registration and `smp_bar_status_field()` are each **once**, each in its own `#ifdef AMINDS_SMP_BARRIER` block **not nested in any other `#ifdef`** (R0535's R7 reads the `AMINDS_SMP` ones); the registration follows `smp_rpi4_release_all();` in `kernel_main`; `smp_bar_status_field();` follows `smp_rpi4_status_field();` in `ks_on_status`; the ring initializer names `serial` `n` `n_words` `e` `words` and **none of `pa` `pa_n` `pa_digest`**. | **M30** the ring block nested inside `#ifdef AMINDS_SMP`; **M31** `offsetof(am_den_record_t, pa_n)` in the initializer; **M32** `smp_bar_status_field();` twice |
-| **B11** OFF equivalence by text | S | For the six edited existing files (`smp_entry.S`, `smp_rpi4.c`, `am_pmu_rpi4.c`, `guest.c`, `main.c`, `src/hal/rpi4/CMakeLists.txt`): (a) **`git diff <base>` has no removed line**; (b) for the five C and assembly files, **deleting every `#ifdef AMINDS_SMP_BARRIER` block (keeping the `#else` branch where there is one, as in `smp_idle`) gives the base file byte for byte**; (c) for CMake, every added line is a comment, a blank, `option(AMINDS_SMP_BARRIER …)`, `message(STATUS "R0536 …")`, or lies inside an `if(… AMINDS_SMP_BARRIER …)` … `endif()` block (one nested in R0535's `if(AMINDS_SMP)` is allowed); (d) `AMINDS_SMP_BARRIER` occurs in no file outside these six and the three new ones (closed list). | **M33** an ungated statement added to `main.c`; **M34** an `#ifdef AMINDS_SMP_BARRIER` block in `boot.S`; **M35** the original body of `smp_idle` deleted from its `#else` branch |
-| **B12** the untouched set and the model | S | Byte-identical to the base: `boot.S` `mmu.c` `mmu.h` `link.ld` `uart0.c` `uart0.h` `config.txt` `smp_layout.h` `smp_rpi4.h` `substrate_probe.*`, and `git diff --stat <base> -- src/machine include/aminds reference tests/check_smp_release.sh tests/check_pmu_confinement.sh tests/check_component_observation.sh` **empty**. | **M36** an edit to `smp_layout.h`; **M37** an edit to a file under `src/machine/` |
+| **B11** OFF equivalence by text | S | For the eight edited existing files (`smp_entry.S`, `smp_rpi4.c`, `smp_rpi4.h`, `am_pmu_rpi4.c`, `am_pmu_rpi4.h`, `guest.c`, `main.c`, `src/hal/rpi4/CMakeLists.txt`; revision 2 adds the two headers, m2): (a) **`git diff <base>` has no removed line**; (b) for the seven C, header and assembly files, **deleting every `#ifdef AMINDS_SMP_BARRIER` block (keeping the `#else` branch where there is one, as in `smp_idle`) gives the base file byte for byte**; (c) for CMake, every added line is a comment, a blank, `option(AMINDS_SMP_BARRIER …)`, `message(STATUS "R0536 …")`, or lies inside an `if(… AMINDS_SMP_BARRIER …)` … `endif()` block (one nested in R0535's `if(AMINDS_SMP)` is allowed); (d) `AMINDS_SMP_BARRIER` occurs in no file outside these eight and the three new ones (closed list). | **M33** an ungated statement added to `main.c`; **M34** an `#ifdef AMINDS_SMP_BARRIER` block in `boot.S`; **M35** the original body of `smp_idle` deleted from its `#else` branch |
+| **B12** the untouched set and the model | S | Byte-identical to the base: `boot.S` `mmu.c` `mmu.h` `link.ld` `uart0.c` `uart0.h` `config.txt` `smp_layout.h` `substrate_probe.*` (revision 2: `smp_rpi4.h` left the list, B11 covers it), and `git diff --stat <base> -- src/machine include/aminds reference tests/check_smp_release.sh tests/check_pmu_confinement.sh tests/check_component_observation.sh` **empty**. | **M36** an edit to `smp_layout.h`; **M37** an edit to a file under `src/machine/` |
 | **B13** the option and its refusals | S+fire | `option(AMINDS_SMP_BARRIER … OFF)`; the three new `FATAL_ERROR`s exist and **each fires in a scratch configure** (without `AMINDS_SMP`; without the ROM; with the fault test), and R0535's board-hash refusal fires with the option on; `smp_bar.c` is `-fno-lto`; the sources appear only inside `if(AMINDS_SMP_BARRIER)`; ` smp-bar=on` is appended to `_img_cfg` above the freeze. | **M38** default `ON`; **M39** the fault-test refusal deleted; **M40** `-fno-lto` deleted from `smp_bar.c`; **M41** `smp_bar.c` added unconditionally; **M42** the Kickstart refusal deleted |
 | **B14** storage geometry | O | In the real K-BAR ELF (`nm -S`): `g_bar_ctl` `g_bar_dat` `g_bar_ack` are **384 bytes** each and `g_bar_ring` **128**, every address a multiple of 128, all in `.bss`; none of the four in a K-SMP ELF. | **M43** `aligned(64)` on `g_bar_ctl`; **M44** `g_bar_ack[SMP_NSEC + 1]` |
-| **B15** ties of constants and text | S | `k_sched` and `k_sched_txt` agree (`A`=0 `B`=1 `1`=2 `3`=3); each of the four classes occurs twice, at one even and one odd index; `BAR_TAINT == BAR_PERIOD == 8`; the `_Static_assert`s of `smp_bar.h` and `smp_bar.c` are present; **`smp_bar_worker.S` contains no numeric offset into a cell** — every cell and ring offset is a `BAR_*` macro; each timeout divisor is defined once. | **M45** `k_sched` changed without `k_sched_txt`; **M46** `BAR_TAINT` 6; **M47** a literal `#0x40` in the worker in place of `BAR_C_CMD` |
+| **B15** ties of constants and text | S+O | `k_sched` and `k_sched_txt` agree (`A`=0 `B`=1 `1`=2 `3`=3); **`BAR_PERIOD` is 32; each class occurs 8 times, once at each index modulo 8; every ordered pair (`k_sched[i−1]`, `k_sched[i]`), cyclically, occurs exactly twice** (revision 2, C3); `BAR_TAINT == BAR_PERIOD`; the `_Static_assert`s of `smp_bar.h` and `smp_bar.c` are present; **`smp_bar_worker.S` contains no numeric offset into a cell** — every cell and ring offset is a `BAR_*` macro; each timeout divisor is defined once. **Widths (revision 2, C6):** `main.c`'s ring block holds the four `_Static_assert`s of §2.5 (two slots; `serial` 8 bytes; `n` and `n_words` 2 bytes), and the worker object holds exactly two `ldrh w0, [x14, x0]` and exactly two `ldr x3, [x14, x16]` — the loads those assertions describe. | **M45** `k_sched` changed without `k_sched_txt`; **M46** `BAR_TAINT` 16; **M47** a literal `#0x40` in the worker in place of `BAR_C_PAY`; **M52** the `serial` `_Static_assert` deleted from `main.c`; **M53** the worker's first `ldrh w0, [x14, x0]` → `ldr w0, [x14, x0]` |
 | **B16** the console texts agree with the grammar | S | Every string literal `smp_bar.c` passes to `uart0_puts` or `bar_put_kv` is a literal piece of the grammar checker's token table (`check_log_grammar.sh`), so the C and the checker cannot drift. | **M48** ` bar: A=` → ` bar:A=` |
 | **B17** no protected names | S | The three new files and `main.c`'s ring block name none of `pa` `pa_n` `pa_digest` `den_serial` `den_recs` `den_open` `bus` `fields_closed` (whole-word, comments stripped). | **M49** `den_serial` named in `smp_bar.c` |
+| **B18** the K-BAR `smp_idle` (revision 2; blind review BL-3) | S+O | `smp_entry.S` **preprocessed with `-DAMINDS_SMP_BARRIER=1`** (symbolically and numerically, as R0535's `cpp_asm`) and its gas macros expanded: **(a)** `smp_idle`'s body, up to the next label, is **exactly** `b smp_bar_worker`; **(b)** R4's assertions over that variant: the only call is `bl smp_core0_fatal` inside `smp_core0_fault` … `smp_core0_fault_end`, and every branch target is a label of the file **except exactly one, `b smp_bar_worker`, which is the instruction of `smp_idle`** (the allowance of ADR-0074 D8.1 as annotated); **(c)** R9's: after `smp_joined` every memory access up to that branch has base `x26` or `sp`; **(d)** R14's whole-file part: no `wfi`, `sev`, `sevl`; **(e)** the K-BAR object `smp_entry.S.obj` (`objdump -dr`): its branch relocations to symbols outside the file are exactly one `R_AARCH64_CALL26 smp_core0_fatal` and one `R_AARCH64_JUMP26 smp_bar_worker` (section-relative relocations of the vector slots excluded), no `blr`/`br`, and the symbol `smp_idle` holds one instruction, a `b` relocated to `smp_bar_worker`. R0535's own check is not edited (§0.11). | **M54** `bl smp_core0_fatal` inserted before `b smp_bar_worker` in the gated block; **M55** `str x0, [x9]` inserted there |
+| **B19** where the worker reads its payload (revision 2; blind review BL-1, ADR O8) | O | On `smp_bar_worker.S.obj`: `bw_got` opens with `mov x27, x1`; `isb`; `mrs x12, cntpct_el0`; `and x2, x1, #0x1`; `add x8, x9, #0x40`; `add x8, x8, x2, lsl #5`, then **exactly three loads from `[x8]`, `[x8, #8]`, `[x8, #16]` before its first branch**; **no other instruction of the object loads through `x8`**; and **the only loads through `x9` are the four sequence loads** (`ldaxr`, `ldar`, `ldar`, `ldr`), each `[x9]` with no offset. | **M56** the `TPUB` load moved back after the stream (into `bw_ack`, from the round's buffer); **M57** the parity removed (`mov x2, #0`); **M58** a control-cell load with an offset (`ldr x21, [x9, #(BAR_C_PAY + BAR_P_TPUB)]`) in `bw_ack` |
 
-Counts, from the table above and not from memory: **17 rules, 49 structural mutants.** R0535's own rules R1-R29 are **not** restated here (they pass unedited on K-BAR objects, §4.2 item 3), and the pre-existing checks of §5.4 are run, not copied.
+Counts, from the table above and not from memory: **19 rules, 58 structural mutants** (revision 1: 17 and 49; revision 2 adds B18, B19 and M50-M58). [prototype: B3, B7, B15's width part, B18 and B19 were written in scratch against the real K-BAR objects and pass; M21, M22, M50, M52-M58 were applied and each is killed — §4.2 item 9; M51 is Gate 3's.] R0535's own rules R1-R29 are **not** restated here (they pass unedited on K-BAR objects, §4.2 item 3), and the pre-existing checks of §5.4 are run, not copied.
 
 ### 5.3 The unit and live tests — `releases/R0536_Barrier_Instrument/tests/host/`
 
@@ -1361,31 +1482,33 @@ Counts, from the table above and not from memory: **17 rules, 49 structural muta
 | test | what it runs | expected |
 |---|---|---|
 | **T1** histograms | `hist_add` of 0, 7, 8, 4095, 4096, 100000 into a cycle histogram (512 buckets of 8) and of 0, 255, 256, 4095 into a tick histogram; `hist_pct` at 1/2 and 99/100; an empty histogram | counts per bucket; the overflow bucket holds 4096 and 100000 (cycles) and 256 and 4095 (ticks); `min`/`max` exact; the lower edge is held inside `[min, max]`; an empty histogram answers 0 |
-| **T2** the schedule | `k_sched` over 8 fields | classes `A B 1 3 B A 3 1`; each twice; at one even and one odd index; equals `k_sched_txt` |
+| **T2** the schedule | `k_sched` over 32 fields | the classes of `AAABABA1BBB11A1A3113B33B133A31B3`; each class 8 times, once at each index modulo 8; each of the 16 ordered pairs (previous, current; cyclic) twice; equals `k_sched_txt` |
 | **T3** `bar_wait` | acknowledged at once; after 5 polls; never, with a fake clock that returns 0, 1, 2, … on successive reads and a bound of 100: the return is 1 after exactly 64 × 101 = 6,464 polls (`t0` is the first read, each later check reads once, the 101st check sees an elapsed 101); the **32-bit wrap**: `want` = 2³², acknowledged word with sequence `0xFFFFFFFF` → not reached, with `0` → reached | return values and poll counts as stated; the `dmb` discipline adds one `dmb ish` after the load that succeeds |
-| **T4** `bar_publish` | one call per discipline | event logs: `MON` — `str CMD`, `str A0`, `str TPUB`, `stlr SEQ`; `DMB` — the three `str`, `dmb ish`, `str SEQ`; `SEV` — the three `str`, `stlr SEQ`, `dsb ish`, `sev`; the sequence is always last and goes only to offset 0 of the control cell |
-| **T5** a Part A variant | healthy scripted worker; a worker that returns a wrong check word in round 100; a worker that never acknowledges; a worker already in `dead` | a printed `B2` line with `n=65536` (256 warm-up rounds discarded), `chk=0`; `chk=1`; `void reason=timeout` and the `dead` bit set; `void reason=dead` and no seam call to that worker |
+| **T4** `bar_publish` | one call per discipline, **each with an even and an odd sequence** | event logs: `MON` — `str CMD`, `str A0`, `str TPUB`, `stlr SEQ`; `DMB` — the three `str`, `dmb ish`, `str SEQ`; `SEV` — the three `str`, `stlr SEQ`, `dsb ish`, `sev`; the three payload stores go to offsets `0x40`/`0x50`/`0x48` for an even sequence and `0x60`/`0x70`/`0x68` for an odd one (O8); the sequence is always last and goes only to offset 0 of the control cell |
+| **T5** a Part A variant | healthy scripted worker; a worker that returns a wrong check word in round 100; a worker that never acknowledges; a worker already in `dead`; **a worker that never acknowledges the `MODE` publish of an `rt-spin` variant; one that acknowledges every round of `rt-spin` but not the `MODE` publish back to the monitor wait** | a printed `B2` line with `n=65536` (256 warm-up rounds discarded), `chk=0`; `chk=1`; `void reason=timeout` and the `dead` bit set; `void reason=dead` and no seam call to that worker; **`void reason=timeout`** (revision 2, C7: revision 1 printed `dead`); **a `B2` line with `to=1`** |
 | **T6** `smp_bar_part_a` | `pmu_ok = 0`; `smp_rpi4_usable_mask` returning 0; the ring unregistered; all three usable | `B4` with `reason=pmu`, `no-worker`, `ring`; the full golden run of 1 + 18 + 1 lines in §3.3's order |
-| **T7** `smp_bar_boundary` | 64 fields of 312 lines (a boundary per line, the last of each field flagged), the fake clock giving each class a distinct cost; the same with a status print after field 20; a serial that goes backwards; a worker that times out at boundary 5 | the shadow is published in classes `1` and `3` only, `1` to the lowest usable worker only, `3` to all; per-class `nf`, `cpl`, lines, `nbv`, `xsv` equal the goldens; **exactly 8 fields are voided behind a print**; a reset voids one field; the dead worker receives no later publish; `X` is the bracket minus `cal`, saturating at 0 |
+| **T7** `smp_bar_boundary` | 128 fields of 312 lines (a boundary per line, the last of each field flagged), the fake clock giving each class a distinct cost and the scripted worker a miss in chosen rounds; the same with a status print after field 40; a serial that goes backwards; a worker that times out at boundary 5 | the shadow is published in classes `1` and `3` only, `1` to the lowest usable worker only, `3` to all; per-class `nf`, `cpl`, lines, `nbv`, `xsv`, **`ms`, `rd`** equal the goldens; **exactly 32 fields are voided behind a print**, and a miss in a voided field is in neither `ms` nor `rd` (revision 2, C4); a reset voids one field; the dead worker receives no later publish; `X` is the bracket minus `cal`, saturating at 0 |
 | **T8** `smp_bar_status_field` | hand-set counters (the prototype's, §3.2); an empty window; `b_on` = 0 | the three golden strings of §5.3 below, byte for byte; the window is reset after the first; `bar=void` for the third |
 | **T9** the grammar checker | the T5/T6/T8 goldens assembled into K-BAR, K-SMP and OFF boots; five malformed captures | accepted; rejected: lowercase hex in `isar0`; a `[BAR]` line after the first status line; ` bar:` before the `W1`s; ` bar:` in an OFF boot; a missing `dead=` |
-| **T10** live (aarch64 hosts only) | `live_bar.c` (the prototype's `host_bar.c`, §4.2 item 7): the real worker over pthreads, the real `smp_bar.c`, timeouts relaxed, 20,000 fake boundaries on a real `am_den_record_t` ring | 18 variant lines, `chk=0`, `to=0`; `dead=0x0`, `ms=0`, `rl` rounds > 0; **prints `[SKIP]` on any other architecture, and Gate 4 does not accept a SKIP on the host that ran Gate 3** |
+| **T10** live (aarch64 hosts only) | `live_bar.c` (the prototype's `host_bar.c`, §4.2 item 8): the real worker over pthreads, the real `smp_bar.c`, timeouts relaxed, 20,000 fake boundaries on a real `am_den_record_t` ring | 18 variant lines, `chk=0`, `to=0`; `dead=0x0`, `ms` ≤ `rd`/100, `rl` rounds > 0; **prints `[SKIP]` on any other architecture, and Gate 4 does not accept a SKIP on the host that ran Gate 3** |
+| **T11** live, pipelined (aarch64 hosts only; revision 2, BL-1) | `live_pipelined.c` (the prototype `docs/prototype/live_pipelined.c`, §4.2 item 7: the blind reviewer's harness extended): the real worker and the real `bar_publish`/`bar_wait` over pthreads, **200,000 back-to-back STREAM rounds to one worker, each publish followed by a wait for the previous sequence only, as `bar_shadow` does**, (i) on full records whose slot serial is the round's, (ii) on a static ring with an argument that hits on even sequences and misses on odd ones | (i) `x_d` = 0 in **under 1 %** of the sampled rounds (revision 2: 0 of 199,955; revision 1: 199,940 of 199,970; non-pipelined baseline ≈ 0.01 %); (ii) **every sampled acknowledgement's miss bit equals its sequence's parity** (payload-inconsistent = 0); **`[SKIP]` elsewhere, not accepted at Gate 4** |
+| **T12** O8's precondition (seams; revision 2) | the event logs of T5's healthy run, of T7's runs and of a Part A → Part B sequence | **every publish of sequence `s` to worker `n` is preceded in the log by an acquiring load of `n`'s acknowledgement word (or a load and `dmb ish`) that returned a sequence `≥ s − 2`** (modulo 2³²) |
 
-**T8's goldens** (verified on the prototype; `dead=0x0` is `bar_put_hex(g_bar.dead, 1)`):
+**T8's goldens** (verified on revision 2's prototype; `dead=0x0` is `bar_put_hex(g_bar.dead, 1)`):
 
 ```
- bar: A=62/115000/19344 B=62/115010/19344 1=62/115020/19344/19344/7737600/408/416/416/1/0/3 3=62/115030/19344/19344/23212800/1216/1232/9000/2/0/4 xd=4/6/6 wt=44/48/48 rl=100000/9000 dead=0x0
- bar: A=0/-/0 B=0/-/0 1=0/-/0/0/0/0/0/0/0/0/0 3=0/-/0/0/0/0/0/0/0/0/0 xd=0/0/0 wt=0/0/0 rl=0/0 dead=0x0
+ bar: A=62/115000/19344 B=62/115010/19344 1=62/115020/19344/19344/7737600/408/416/416/1/0/3/19300 3=62/115030/19344/19344/23212800/1216/1232/9000/2/0/4/58000 xd=4/6/6 wt=44/48/48 rl=100000/9000 dead=0x0
+ bar: A=0/-/0 B=0/-/0 1=0/-/0/0/0/0/0/0/0/0/0/0 3=0/-/0/0/0/0/0/0/0/0/0/0 xd=0/0/0 wt=0/0/0 rl=0/0 dead=0x0
  bar=void
 ```
 
-(inputs: `nf` 62 and 19,344 lines per class, `sumf` = lines × (115,000 + 10·class), `nbv` 19,344, `xsv` = 19,344 × 400 and × 1,200, 1,000 `X` samples in 400..416 and 1,200..1,232 plus one 9,000, ticks 3..6 and 40..48, `nls` 100,000 over 9,000 rounds; the second string is the same call after the reset.)
+(inputs: `nf` 62 and 19,344 lines per class, `sumf` = lines × (115,000 + 10·class), `nbv` 19,344, `xsv` = 19,344 × 400 and × 1,200, `ms` 3 and 4, `rd` 19,300 and 58,000, 1,000 `X` samples in 400..416 and 1,200..1,232 plus one 9,000, ticks 3..6 and 40..48, `nls` 100,000 over 9,000 rounds; the second string is the same call after the reset.)
 
 | mutant | the change | killed by |
 |---|---|---|
 | **U1** | the percentile's bucket index off by one | T1 |
 | **U2** | the sequence compare done as a signed 64-bit difference instead of `(int32_t)` of the 32-bit one | T3 (the wrap case) |
-| **U3** | `BAR_TAINT` 7 (one counted field too many after a print) | T7 |
+| **U3** | `BAR_TAINT` 31 (one counted field too many after a print) | T7 |
 | **U4** | class `1` publishes to every usable worker | T7 |
 | **U5** | a dead worker is not excluded from later publishes | T5, T7 |
 | **U6** | Part A compares the sequence but not the check word | T5 |
@@ -1395,18 +1518,27 @@ Counts, from the table above and not from memory: **17 rules, 49 structural muta
 | **U10** | `X` not calibrated (the bracket's `cal` not subtracted) | T7 |
 | **U11** | the worker returns the XOR instead of the sum as its check word (needs an aarch64 host) | T10 |
 | **U12** | the worker never stores its acknowledgement (needs an aarch64 host) | T10 |
+| **U13** | one payload buffer on both sides (core 0 writes, the worker reads, buffer 0 for every sequence), the payload still loaded in `bw_got` (needs an aarch64 host) | T11 (ii) [prototype: 81,965 inconsistent of 193,342] |
+| **U14** | revision 1 restored in effect: one payload buffer and the `TPUB` load after the stream (needs an aarch64 host) | T11 (i) and (ii) [prototype: 199,882 with `x_d` = 0; 68,892 inconsistent] |
+| **U15** | core 0 writes buffer `(seq + 1) mod 2` | T4; T11 (ii) [prototype: 187,752 of 187,752 inconsistent] |
+| **U16** | a `MODE`-switch timeout not counted in `to` (revision 1's behaviour) | T5 |
+| **U17** | `ms` and `rd` accumulated in voided fields too | T7 |
+| **U18** | `bar_shadow` waits for `p − 2` instead of `p − 1` (O8's precondition broken) | T12 |
 
-Counts: **T1-T10, twelve unit/live mutants** (U1-U10 by seams; U11 and U12 only on an aarch64 host, and reported as SKIPPED, not killed, elsewhere). The mutation runner `mutate_smp_bar.sh` applies each structural mutant (M1-M49) and each unit mutant to a scratch copy, runs the rule or test it names, and requires it to fail; an unmutated copy passes first. **Total: 61 mutants (49 structural, 12 unit/live).**
+*Not a mutant of the live tests:* "parity buffers kept, `TPUB` loaded after the stream" is **equivalent** for T10 and T11 (with parity buffers the load is no longer wrong: 0 inconsistent, 0 with `x_d` = 0 [prototype]); it is structural mutant **M56**, killed by B19.
+
+Counts: **T1-T12, eighteen unit/live mutants** (U1-U10 and U15-U18 by seams; U11-U14 only on an aarch64 host, reported as SKIPPED, not killed, elsewhere). The mutation runner `mutate_smp_bar.sh` applies each structural mutant (M1-M58) and each unit mutant to a scratch copy, runs the rule or test it names, and requires it to fail; an unmutated copy passes first. **Total: 76 mutants (58 structural, 18 unit/live).**
 
 ### 5.4 The existing checks (run, not edited)
 
 | check | expected on the K-BAR tree |
 |---|---|
-| `tests/check_smp_release.sh`, `SMP_BUILD_DIR` = the K-SMP build, then the K-BAR build | **30 rules, 0 failed, no SKIP**, both [prototype] |
+| `tests/check_smp_release.sh`, `SMP_BUILD_DIR` = the K-SMP build, then the K-BAR build | **30 rules, 0 failed, no SKIP**, both [prototype, revision 2]; on K-BAR it does **not** read `smp_idle` (it never preprocesses with `-DAMINDS_SMP_BARRIER=1`): B18 does |
+| `tests/check_substrate_probe.sh` (reads the HAL tree; revision 2, m7) | 19 rules, 0 failed [prototype] |
 | `tests/host/run_unit_tests.sh` of R0535 (T1-T18) | passes (it never defines `AMINDS_SMP_BARRIER`) |
 | `tests/check_pmu_confinement.sh` | PASS, allow-list unchanged [prototype] |
 | `tests/check_component_observation.sh` (all rows) | 0 FAIL [prototype] |
-| the other `tests/check_*.sh` listed in §4.2 item 5 | all exit 0 [prototype] |
+| the other `tests/check_*.sh` listed in §4.2 item 5 | all exit 0 [prototype, revision 2] |
 | `tests/check_reference_frozen.sh` | "reference/ equals commit 8aa205e5 plus 2 correction(s)" [read] |
 | `tools/check_rpi4_boot_image.sh <elf> <img>` on the K-BAR build, on K-OFF and on K-SMP | 40 PASS, 0 FAIL on each [prototype for K-BAR] |
 | `tools/check_rpi4_driver_syntax.sh` with the three new passes | passes |
@@ -1417,8 +1549,9 @@ Counts: **T1-T10, twelve unit/live mutants** (U1-U10 by seams; U11 and U12 only 
 
 | route by which a value could change | why it cannot | how it is shown |
 |---|---|---|
-| a worker writes machine memory | its stores are to its acknowledgement cell and its own late record line | B3, on the real object |
-| a worker's read disturbs the machine | a read of Normal Write-Back memory changes cache state only; the values are discarded; a torn read changes only time | B3 (no store), B2 (no `dc`/`ic`/`tlbi`), ADR D12.3 |
+| a worker writes machine memory | its stores are to its acknowledgement cell and its own late record line, through two base registers defined once | B3, on the real object |
+| a secondary does something on its way to the worker | `smp_idle` is one branch to `smp_bar_worker`; the K-BAR variant of `smp_entry.S` keeps R4's, R9's and R14's properties | B18 (revision 2) |
+| a worker's read disturbs the machine | a read of Normal Write-Back memory changes cache state only; the values are discarded; a torn read changes only time (the *concurrent record observer*, ADR D12.3) | B3 (no store), B2 (no `dc`/`ic`/`tlbi`), ADR D12.3 |
 | core 0's hook changes a model value | it has two arguments (the watch's serial, a flag), names no machine object, calls no model entry; its only branches are on its own counters | B9, B17, B10; R18 and R15 (f) run unedited |
 | timing changes an input | live input is applied at the first step boundary at or after the line's start (§17.3); a hands-off sitting has none; the governor and presentation consume time, never feed the machine | the sitting is hands-off (§6) |
 | the schedule depends on time | it is keyed to the field count | B15, T2, T7 |
@@ -1473,13 +1606,13 @@ Steady state is **t = 65 … 120 s: 12 status windows per boot** (the status lin
 | rule | holds when |
 |---|---|
 | **P1 release** | in both boots: `smp=3/3` on every status line; no `WARNING smp:`; no `[SMP] FATAL`; no `[SMP] core n: no arrival`; the three `[SMP]` core lines `arrived` |
-| **P2 Part A complete** | in both boots: one `B1` line; **eighteen** `B2` lines in §3.3's order, each `n=65536`, `min ≤ p50 ≤ p99 ≤ max`, `xd50 ≤ xd99 ≤ xdmax`, `to=0`; then `B5` with `workers=0x7`; no `B3`, no `B4` |
+| **P2 Part A complete** | in both boots: one `B1` line; **eighteen** `B2` lines in §3.3's order, each `n=65536`, `min ≤ p50 ≤ p99 ≤ max`, `xd50 ≤ xd99 ≤ xdmax`, `to=0` (which includes the `MODE` switches, revision 2); then `B5` with `workers=0x7`; no `B3`, no `B4` |
 | **P3 coherence** | in both boots: `chk=0` in every `B2` line that has a `chk` number (sixteen of the eighteen) |
-| **P4 the shadow is sound** | in every valid window of both boots: `to=0` for both ON classes; `dead=0x0`; `ms` at most 1 % of `nbv` for each ON class; `nf` at least 40 for each of the four classes; `rl` rounds > 0 |
+| **P4 the shadow is sound** | in every valid window of both boots: `to=0` for both ON classes; `dead=0x0`; **`ms` at most 1 % of `rd` for each ON class** (both over the window's counted fields; revision 2, C4 — revision 1 compared worker rounds over all fields with boundaries in counted fields); `nf` at least 40 for each of the four classes; `rl` rounds > 0 |
 | **P5 windows** | in each boot at least **8 of the 12** windows are valid; P4 is evaluated over the valid ones |
 | **P6 grammar** | `check_log_grammar.sh` passes on each original before anything is committed |
 
-**Recorded, not judged** (the tables `bar_sitting_rule.py` prints): every Part A line (the round trips by discipline and core, the star's k-dependence, `ping`, `cal`, `x_d`), `isar0` and `ctr` decoded; per valid window and pooled: `cpl` per class, the **A/A difference** `cpl_A − cpl_B` (the declared `δ_C`), `C_1` and `C_3` by ADR D7.4's formula, `X`'s p50/p99/max per ON class, the mean `X` per boundary (`xsv/nbv`) and per line, `x_d`, `w_t`, `rl/rounds`, `lag`; the spread across windows and between the two boots. **No threshold on `C` or `X`, no attribution, no cross-image term**: R0532's pass rule grew to residuals and an attribution bill and needed six Gate 2 attempts; this one asks only whether the instrument measured soundly.
+**Recorded, not judged** (the tables `bar_sitting_rule.py` prints): every Part A line (the round trips by discipline and core, the star's k-dependence, `ping`, `cal`, `x_d`), `isar0` and `ctr` decoded; per valid window and pooled: `cpl` per class, the **A/A difference** `cpl_A − cpl_B` (the declared `δ_C`), `C_1` and `C_3` by ADR D7.4's formula with ADR D7.5's three disclosed biases beside them (the ON-only cost estimate `cal × nbv/lines`), `X`'s p50/p99/max per ON class, the mean `X` per boundary (`xsv/nbv`) and per line, `x_d`, `w_t`, `rl/rounds`, `lag`; the spread across windows and between the two boots. **No threshold on `C` or `X`, no attribution, no cross-image term**: R0532's pass rule grew to residuals and an attribution bill and needed six Gate 2 attempts; this one asks only whether the instrument measured soundly.
 
 ### 6.6 Predictions written down beforehand, and what each outcome means
 
@@ -1492,7 +1625,7 @@ Predictions (to be confirmed or falsified by the sitting; a falsified one is a *
 | Y3 | `rt-sev`'s `p99 − p50` exceeds `rt-mon`'s, and `rt-sev` p50 is not below `rt-mon`'s | S5 D1.7.1.5 (a recommendation, not a measurement) |
 | Y4 | `star-mon k=3` p50 above `rt-mon k=1` p50 | Gate 1's expectation (more transfers); unsourced |
 | Y5 | `isar0` bits [23:20] = 0 (no Atomic); `ctr` ERG = CWG = 4 | S1 §4.3.20 (RES0), Table 4-40 |
-| Y6 | `X` per boundary with k = 1: p50 under 1,155 cycles (1 % of today's 115,500-cycle line) | Gate 1's expectation; unsourced |
+| Y6 | `X` per boundary with k = 1: p50 under 1,157 cycles (1 % of today's ≈ 115,700-cycle line; revision 1 said 115,500, from G0's 312.5 lines a field: ADR Context 11) | Gate 1's expectation; unsourced |
 
 | outcome | meaning |
 |---|---|
@@ -1514,10 +1647,10 @@ R0537, the line profile, keeps its own release, its own Gate 0 and its own ADR e
 ### 7.2 Acceptance (Gate 4)
 
 - **A1** the blind Gate 2 passes and Francesco ratifies ADR-0075 (A-Q1, A-Q2 answered).
-- **A2** `tests/check_smp_barrier.sh`: **17 rules, 0 failed, no SKIP**, on the real K-BAR build directory; `mutate_smp_bar.sh`: **61 of 61 killed** (U11 and U12 on an aarch64 host).
-- **A3** the unit test T1-T9 passes; T10 passes on an aarch64 host.
+- **A2** `tests/check_smp_barrier.sh`: **19 rules, 0 failed, no SKIP**, on the real K-BAR build directory; `mutate_smp_bar.sh`: **76 of 76 killed** (U11-U14 on an aarch64 host).
+- **A3** the unit tests T1-T9 and T12 pass; T10 and T11 pass on an aarch64 host.
 - **A4** OFF identity: the four configurations equal the base (§5.1).
-- **A5** R0535's 30 rules on the K-SMP and the K-BAR build; the existing checks of §5.4; the boot-image check on K-BAR.
+- **A5** R0535's 30 rules on the K-SMP and the K-BAR build (with B18 covering what they do not read); the existing checks of §5.4, `check_substrate_probe.sh` included; the boot-image check on K-BAR.
 - **A6** host `verify` rc 0 (Release); `check_reference_frozen.sh`; the untouched-set intersection empty.
 - **A7** the Italian run sheet and the grammar tooling exist before the sitting; the image's size and SHA-256 are recorded.
 - **A8** the sitting: P1-P6 hold on both boots; the two original captures are committed with provenance; the recorded tables are written; the predictions are marked confirmed or falsified.
@@ -1531,9 +1664,9 @@ R0537, the line profile, keeps its own release, its own Gate 0 and its own ADR e
 | **BL-1** a citation that does not carry its claim | every Arm quotation is in a committed excerpt and checked by `verify_quotes.sh`, including the **new** `ddi0487_md_hcr_el2_tid2_tid3.txt` for the one new claim (TID2/TID3 and the ID reads); where a rule is an *inference* from several excerpts (O2, O6, O7) it is graded [inferred] and K11 is marked supplementary |
 | **BL-2** a ratified sentence changed without being named | the Amends list names ADR-0074 D7.4, D8.1, D8.3 and D10, ADR-0057 D2 and D6.0, R0460's interface block (and reads §7), ADR-0072 D9; each changed sentence is quoted and its annotation drafted |
 | **BL-3** a ratification stated more broadly than given | Status line and the answers table: Francesco's six answers are decisions on G0's questions, **not** a ratification of this text; A-Q1 asks for that |
-| **C1** copied constants without a checked tie | no layout constant is copied: the ring geometry is compiler-derived at run time (D12.2); the worker's offsets are macros shared with the C (B15); the field widths and the cell relations are `_Static_assert`ed; the schedule's text is tied to its table (B15); the console literals are tied to the grammar (B16) |
-| **C2** counts that were not true; a rule with no mutant | the counts come from one table (§5.2: 17 rules, 49 mutants, each rule ≥ 1; §5.3: 12 more); the mutation runner requires each to fail |
-| **C3** object rules fragile under `-O3` | §5.2's preamble: mnemonic-and-symbol rules only; the one function with a rule about order (`bar_sev_publish`) is `noinline`; the order inside `bar_publish` is made by `asm volatile` with `"memory"` clobbers; no SKIP at Gate 4 |
+| **C1** copied constants without a checked tie | no offset is copied: the ring geometry is compiler-derived at run time (D12.2); the worker's offsets are macros shared with the C (B15); the acknowledgement's field widths and the cell relations are `_Static_assert`ed; **the worker's load widths and the two-slot ring, which revision 1 had copied untied (blind review C6), are asserted in `main.c` and tied by B15**; the schedule's text is tied to its table (B15); the console literals are tied to the grammar (B16) |
+| **C2** counts that were not true; a rule with no mutant | the counts come from one table (§5.2: 19 rules, 58 mutants, each rule ≥ 1; §5.3: 18 more — revision 2's counts, recounted from the tables); the mutation runner requires each to fail |
+| **C3** object rules fragile under `-O3` | §5.2's preamble: mnemonic-and-symbol rules only; the one function with a rule about order (`bar_sev_publish`) is `noinline, noclone` (revision 2, m1); the order inside `bar_publish` is made by `asm volatile` with `"memory"` clobbers; no SKIP at Gate 4 |
 | **C4** a wrong statement in the text (the trap to EL1 vs EL2) | the one place a trap could occur (the ID reads) is argued from the excerpt, and the failure mode (no EL2 vector: a silent hang before the first line) is stated, not hidden |
 | **C5** a rule's precondition not stated | B2.12.3's granule (4-512 words, "IMPLEMENTATION DEFINED") is quoted and correctness does not depend on it (ADR D5.3) |
 | **C6** a prediction without its source | §6.6 gives each prediction its source or says "Gate 1's expectation; unsourced" |
@@ -1541,7 +1674,7 @@ R0537, the line profile, keeps its own release, its own Gate 0 and its own ADR e
 | **C8** the Release Document stale | updated in this Gate: the Gates table and the "Gate 1" section |
 | **C9** comments the design contradicts | `am_pmu_rpi4.h`'s header ("every mrs/msr of the PMU is in this file and in boot.S") was already out of date after R0535; the new function is in this file; the header's comment is Gate 3's one-line fix inside the gated region of the file, or R-SMP-COMMENTS' owner's |
 | **C10** an inferred claim stated as read | the lost-wake-up argument is [read] only as far as B2.12.6 and D1.7.1.1 go; the A72's behaviour is R-BAR-LOSTWAKE |
-| **C11** a coupling to `mmu.c` not recorded | the barrier cells are `.bss`, Normal Write-Back Inner Shareable by `mmu.c`'s map exactly as R0535's stacks and late records are: **R-SMP-MAPCOUPLE (R0535) is extended in the ADR's Register** |
+| **C11** a coupling to `mmu.c` not recorded | the barrier cells are `.bss`, Normal Write-Back Inner Shareable by `mmu.c`'s map exactly as R0535's stacks and late records are: **R-SMP-MAPCOUPLE (R0535) is extended in the ADR's Register**, in revision 2 to the monitor wake-up too (O6 (i)) |
 | **m5** a rule that cannot fail | every P-rule here can (§6.5); the predictions are named predictions |
 
 ## 9. Out of scope

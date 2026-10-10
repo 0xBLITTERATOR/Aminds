@@ -1,0 +1,85 @@
+# Arm Architecture Reference Manual for A-profile, DDI 0487 Issue M.d (S5), file DDI0487M_d_a-profile_architecture_reference_manual.pdf, sha256 80d589a4645feba6bdb9d77edfaf04d4394d5d5444a4c41f97cf4fdd20eee3d5 (title page read 2026-10-10: "Document version M.d", "Document quality EAC"), held OUTSIDE the repository (never committed). Extracted 2026-10-10 (R0536 Gate 1 revision 2) with pdfminer under python3 -I. SHORT verbatim excerpt; blank lines dropped by the slicing script, nothing else changed. Printed page = pdfminer page index + 1 (e.g. index 279 is printed B2-280).
+# B2.3.7 Locally-ordered-before (its Barrier-ordered-before member), Locally-hardware-required-ordered-before, Hardware-required-ordered-before; B2.3.8 Explicit-Observed-by (the Reads-from-memory clause) and Observed-by (printed B2-280, B2-281, B2-283). With ddi0487_md_b2_3_ordered_before.txt (the Release and Acquire clauses, B2.3.9) these carry ADR-0075 O8.
+
+[pdfminer page index 279]
+Locally-ordered-before
+An Effect E1 is Locally-ordered-before an Effect E2 if one of the following applies:
+•
+•
+•
+•
+•
+•
+•
+•
+•
+•
+•
+•
+•
+E1 is Intrinsically-ordered-before E2.
+E1 is ETS-ordered-before E2.
+E1 is Fetch-ordered-before E2.
+E1 is Same-Cache-Line-ordered-before E2.
+E1 is DSB-ordered-before E2.
+E1 is Instruction-fetch-barrier-ordered-before E2.
+E2 is a Local memory write successor of E1.
+All of the following apply:
+— E3 is a Local memory write successor of E1.
+— E3 belongs to the same single-copy-atomic grouping as E2.
+E1 is Dependency-ordered-before E2.
+E1 is Pick-ordered-before E2.
+E1 is Atomic-ordered-before E2.
+E1 is Barrier-ordered-before E2.
+All of the following apply:
+— E1 is Locally-ordered-before E3.
+— E3 is Locally-ordered-before E2.
+Pick-locally-ordered-before
+An Effect E1 is Pick-locally-ordered-before an Effect E2 if all of the following apply:
+•
+•
+•
+There is a Pick dependency from E1 to E3.
+E3 is Locally-ordered-before E2.
+E2 is an Explicit Memory Write Effect.
+Locally-hardware-required-ordered-before
+An Effect E1 is Locally-hardware-required-ordered-before an Effect E2 if one of the following applies:
+•
+•
+•
+E1 is Locally-ordered-before E2.
+E1 is Pick-locally-ordered-before E2.
+All of the following apply:
+— E1 is Locally-hardware-required-ordered-before E3.
+— E3 is Locally-hardware-required-ordered-before E2.
+Hardware-required-ordered-before
+An Effect E1 is Hardware-required-ordered-before an Effect E2 if one of the following applies:
+•
+•
+E1 is Locally-hardware-required-ordered-before E2.
+E1 is Hazard-ordered-before E2.
+
+[pdfminer page index 279]
+Explicit-Observed-by
+An Effect E1 is Explicit-Observed-by an Effect E2 if one of the following applies:
+
+[pdfminer page index 280]
+All of the following apply:
+— E1 is an Explicit Memory Effect.
+— E2 Reads-from-memory E1.
+— E1 and E2 are from different Processing Elements.
+— E2 is an Explicit Memory Effect.
+
+[pdfminer page index 282]
+Observed-by
+An Effect E1 is Observed-by an Effect E2 if one of the following applies:
+•
+•
+•
+•
+E1 is Explicit-Observed-by either E2 or an Effect which belongs to the same single-copy-atomic
+grouping as E2.
+E1 is Tag-Observed-by either E2 or an Effect which belongs to the same single-copy-atomic
+grouping as E2.
+E1 is TTD-Observed-by E2.
+E1 is Instruction-Observed-by E2.

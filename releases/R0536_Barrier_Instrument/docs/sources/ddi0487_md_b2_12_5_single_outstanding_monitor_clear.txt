@@ -1,0 +1,14 @@
+# Arm Architecture Reference Manual for A-profile, DDI 0487 Issue M.d (S5), file DDI0487M_d_a-profile_architecture_reference_manual.pdf, sha256 80d589a4645feba6bdb9d77edfaf04d4394d5d5444a4c41f97cf4fdd20eee3d5 (title page read 2026-10-10: "Document version M.d", "Document quality EAC"), held OUTSIDE the repository (never committed). Extracted 2026-10-10 (R0536 Gate 1 revision 2) with pdfminer under python3 -I. SHORT verbatim excerpt; blank lines dropped by the slicing script, nothing else changed. Printed page = pdfminer page index + 1 (e.g. index 279 is printed B2-280).
+# B2.12.5 Load-Exclusive and Store-Exclusive instruction usage restrictions: the single outstanding exclusive access; the monitor cleared at any time without an application-related cause (printed B2-341, B2-342). With ddi0487_md_b2_12_exclusives_monitor.txt (B2.12.5 opening: "intended to work together as a pair").
+
+[pdfminer page index 340]
+In this context, a LoadExcl/StoreExcl pair
+comprises two instructions in the same thread of execution:
+
+[pdfminer page index 340]
+The exclusives support a single outstanding exclusive access for each PE thread that is executed.
+
+[pdfminer page index 341]
+The Exclusives monitor can be cleared at any time without an application-related cause, provided that such clearing
+is not systematically repeated so as to prevent the forward progress in finite time of at least one of the threads that is
+accessing the Exclusives monitor.

@@ -14,6 +14,18 @@ R0533's sequence, `releases/R0533_SMP_Substrate_Gate0/docs/gate0_research.md` §
 untouched; nothing committed; nothing run on the board. Evidence: `docs/gate0_research.md` (cited §n),
 `docs/sources/` (excerpts and `verify_quotes.sh`).
 
+## Revision 2 — what changed, per finding
+
+Gate 1 was revised on 2026-10-10 after the blind Gate 2, attempt 1 recommended FAIL (`docs/gate2_blind_review_1.md`); the narrative, the evidence and the questions are in "Gate 1 revision 2" at the end of this document; the detail is in the tables at the top of `docs/adr_0075.md` and `specs/barrier_instrument.md`.
+
+| finding | revision 2 |
+|---|---|
+| **BL-1** | **O8, payload reuse**: two payload buffers in line 1, chosen by the sequence's parity (publish s writes buffer s mod 2 only while core 0 holds an acknowledgement ≥ s − 2, which the pipelined wait guarantees), and the worker loads `CMD`, `TPUB`, `A0` immediately after the acquire; parity chosen over a seqlock (a seqlock's odd marker would be a second store to the monitored line, the cost D2.3 removes; a torn round would need a flag bit the acknowledgement word lacks); rule B19, live test T11, seam test T12; R-SMP-DDI0487's ordering part stays open until O8 is ratified |
+| **BL-2** | D12.3 restated as a new, defined member of ADR-0072 D9's class (I), the *concurrent record observer*; Manifest §14.2 named; Amends item 8 an amendment of D9's definition, named as one; R-PRES-INSTR-CORES named; header corrected; Context 11 conditioned on LACE (ADR-0040 `:71-72`), G0's 312.5-line figure corrected where used |
+| **BL-3** | rule B18 (the K-BAR variant of `smp_entry.S`: `smp_idle` exactly `b smp_bar_worker`; R4/R9/R14's assertions over it with the allowance; the object's branch set), mutants M54 (`bl`) and M55 (`str`); SPEC 0.11, §4.2 item 3, Amends item 9 corrected |
+| C1-C9 | B7 outline atomics and an undefined-symbol allow-list; B3 pins `x10`/`x26` definitions (M50); a period-32 schedule balanced modulo 8 and in ordered pairs (no period-16 table can be both, by exhaustive search), the ON-only bias and the residual periods disclosed, the noise-floor sentence corrected; `ms`/`rd` over counted fields and P4 `ms ≤ rd/100`, the missing cause added, the mid-stream rewrite stated undetected; R-IC-OBS-X (i)(v)/(viii), R-PRES-INSTR-CORES, R0535 spec I6 named with dispositions; width and slot `_Static_assert`s (M52, M53) and R-BAR-RING2; `MODE`-switch timeouts counted in `to`; O6's preconditions (B2.12.2, B2.12.5, K11.3.4, D1.7.1.5); C9's scope adopted |
+| m1-m8 | `noinline, noclone` (M51); gated declarations in `am_pmu_rpi4.h` and `smp_rpi4.h`; `CLREX`/`SEV` notes; next-line prefetch; S1 scope; `r` from the OFF classes; `check_substrate_probe.sh` listed; ADR-0068 D5's order |
+
 ## Release definition (Manifest §28.3)
 
 - **Objective:** design and build the cross-core barrier primitive the scanline machine's per-line
@@ -53,8 +65,8 @@ untouched; nothing committed; nothing run on the board. Evidence: `docs/gate0_re
 | Gate | state | model | evidence |
 |---|---|---|---|
 | **0** — research | **DONE 2026-10-10** (awaiting Francesco's answers to Q1–Q6) | Opus (deviation, recorded above) | `docs/gate0_research.md`; `docs/sources/` (`verify_quotes.sh`: 130 checks, ALL QUOTATIONS PRESENT) |
-| **1** — specification + ADR-0075 draft | **DONE 2026-10-10** (awaiting the blind Gate 2, then Francesco's ratification: A-Q1, A-Q2) | Sonnet (rule 13; Sonnet 5.5) | `docs/adr_0075.md` (PROPOSED, revision 1); `specs/barrier_instrument.md` (revision 1); `docs/prototype/` (non-normative); `docs/sources/` (`verify_quotes.sh`: 187 checks, ALL QUOTATIONS PRESENT) |
-| 2 — architecture review (blind) | not started | **Opus** (rule 13; `gate-architecture-review`) | — |
+| **1** — specification + ADR-0075 draft | **revision 1 DONE 2026-10-10; revision 2 DONE 2026-10-10** after Gate 2 attempt 1 (awaiting the blind Gate 2, attempt 2, then Francesco's ratification: A-Q1, A-Q2) | revision 1 Sonnet (rule 13; Sonnet 5.5); **revision 2 Opus (Opus 5.5) — a recorded rule-14 deviation**, below | `docs/adr_0075.md` (PROPOSED, revision 2); `specs/barrier_instrument.md` (revision 2); `docs/prototype/` (non-normative; patch regenerated, `live_pipelined.c` new); `docs/sources/` (`verify_quotes.sh`: 228 checks, ALL QUOTATIONS PRESENT) |
+| 2 — architecture review (blind) | **attempt 1: FAIL** (recommended) 2026-10-10 — BL-1, BL-2, BL-3, C1-C9, m1-m8 (`docs/gate2_blind_review_1.md`); **attempt 2: next**, on revision 2 | **Opus** (rule 13; `gate-architecture-review`) | `docs/gate2_blind_review_1.md` |
 | 3 — implementation | not started | **Opus** (rule 13; `gate-new-mechanism-implementation`) | — |
 | 4 — validation (Francesco's sitting) | not started | **Opus** (rule 13); Fable for one memory-model finding only | — |
 | 5 — freeze | not started | Sonnet (rule 13) | — |
@@ -66,7 +78,7 @@ untouched; nothing committed; nothing run on the board. Evidence: `docs/gate0_re
    process waits at barrier N for Denise's collision delta of line N−1 (`machine_merge`, "wait to S+k-2");
    everything else is forward-only (records to Denise and Paula's output, rows to presentation, events from
    the HAL halves). Per line: a record of up to 6,680 B, a 130-B collision delta back, a 3,680-B row onward
-   (§2.3). A real-time line is 64.0 µs ≈ 96,450 cycles; *State of the Art*'s heavy phase costs ≈ 115,500
+   (§2.3). A real-time line is 64.0 µs ≈ 96,450 cycles; *State of the Art*'s heavy phase costs ≈ 115,500 *[≈ 115,700 at 312 lines a field — Gate 1 revision 2, ADR-0075 Context 11: fields alternate only under LACE]*
    cycles a line today (§2.4).
 2. **The critical path** is per line, not per mean: `T_N = B_N + X_N + max(0, D_{N−1} + x_d − B_N)`;
    R0537 must record per-line pairs (§2.5, R-BAR-JOINT) [inferred].
@@ -146,3 +158,35 @@ His words: *"R0536: Q1 sì, Q2 sì, Q3 a, Q4 sì, Q5 sì, Q6 sì"*.
 **Not verified** (stated, not hidden): every A72 latency and wake-up behaviour (the sitting's); the inference that the last closed record's serial is `watch.serial - 1` (read from `bus_den_open`, exercised on the host by the live test, to be confirmed on the board by `ms`); the host `verify` and the Debug configuration (not run: no repository code changed); the cost of `am_pmu_rpi4_cycles_sync` and of Part A on the board (the sitting's); that the K11-style monitor wait never loses a wake-up on this core (reasoned from B2.12.6 and D1.7.1.1; R-BAR-LOSTWAKE).
 
 **Next:** the blind Gate 2 (Opus, `gate-architecture-review`) on `docs/adr_0075.md` and `specs/barrier_instrument.md`; then Francesco's ratification; then Gate 3 (Opus, `gate-new-mechanism-implementation`).
+
+## Gate 1 revision 2 (2026-10-10) — after the blind Gate 2, attempt 1
+
+**Model in force: Opus** (Opus 5.5, `claude-opus-5-5`) — **a recorded deviation** (Gate Model Policy rule 14) from rule 13's "Gates 0, 1, and 5 stay on Sonnet even in an escalated release" (`docs/guides/CONCURRENT_RELEASE_PROTOCOL.md:153`). The orchestrator ran this revision on Opus because it changes the design of the cross-core primitive (BL-1: a memory-ordering fix); rule 13 does not itself assign a Gate 1 revision to Opus, so this is stated as a deviation, not as the rule. Settings read, not assumed: `.claude/settings.json` holds a `permissions` block only; `~/.claude/settings.json` holds no `model`/`fallbackModel`/`effortLevel` key and `modelSettings: {claude-opus-5-5: {effortLevel: high}}`. No fallback was observed. Tree: `main` at `b2b238b1`, clean; **no `src/`, `tests/`, `tools/`, CMake or `docs/adr/` file edited, nothing committed, nothing run on the board.**
+
+**The blind Gate 2, attempt 1** (Opus, `gate-architecture-review`, against `85094a87`; recorded verbatim in `docs/gate2_blind_review_1.md` at `b2b238b1`) recommended **FAIL**: BL-1 core 0 rewrote the control payload under the worker in the pipelined shadow (reproduced); BL-2 D12.3's class (I) citation did not carry a concurrent read, and ADR-0072 D9 was amended unnamed; BL-3 the K-BAR `smp_idle` was checked by no rule; conditions C1-C9; minor notes m1-m8.
+
+**Written** (each document opens with a "Revision 2 — what changed, per finding" table): `docs/adr_0075.md` **revision 2**; `specs/barrier_instrument.md` **revision 2**; `docs/prototype/gate1_scratch.patch` regenerated (11 files, no removed line) and `docs/prototype/live_pipelined.c` (T11's prototype: the reviewer's harness, extended); two new excerpts in `docs/sources/` and 41 new checks in `verify_quotes.sh` (**228 in all, ALL QUOTATIONS PRESENT**).
+
+**Per finding**: the table "Revision 2 — what changed, per finding" at the top of this document (detail: the ADR's and the specification's own tables).
+
+Counts: **19 structural rules (B1-B19), 58 structural mutants; T1-T12; 18 unit and live mutants; 76 mutants in all** (revision 1: 17, 49, T1-T10, 12, 61).
+
+**What revision 2 built and measured** (all [prototype], in scratch trees from `git archive b2b238b1`; SPEC §4.2):
+
+- **OFF identity re-shown on revision 2's code**: plain, Kickstart bench, K-SMP and K-SMP-FAULT `kernel8.img` and `.elf` byte-identical base ↔ edited (`9983fa9c…`, `01ad4fa8…`, `697d1c3b…`, `358953eb…`; K-SMP with the *State of the Art* disk `cf6abf53…`); B11 (b) on the seven edited C/header/assembly files: all equal once the gated blocks are deleted.
+- **K-BAR** 941,220 bytes; worker 760 bytes; `smp_bar.c.obj` `.text` 24,856.
+- **R0535's 30 rules**: 0 failed on K-SMP and K-BAR (and, as now stated, blind to K-BAR's `smp_idle`); the boot-image check on K-BAR 40/0; the 24 other structural checks exit 0, `check_substrate_probe.sh` 19/0; `check_reference_frozen.sh` holds.
+- **B18, B3, B7, B15 (widths) and B19 prototyped** on the real K-BAR objects: all pass; **all ten mutants tried killed** (M21, M22, M50, M52-M58).
+- **BL-1 harness** (the reviewer's `race.c`, extended): revision 1 pipelined — 199,940 of 199,970 sampled rounds with `x_d` = 0, 80,476 of 199,963 payload-inconsistent; **revision 2 — 0 and 0**. Live mutants: U13 (one buffer) 81,965 inconsistent; U14 (revision 1 in effect) 199,882 with `x_d` = 0 and 68,892 inconsistent; U15 (core 0's parity inverted) 187,752 of 187,752; the "parity kept, `TPUB` late" mutant is equivalent for the live tests and is killed structurally (M56, B19).
+- **T10's prototype** on revision 2's code: 18 variant lines, `chk=0` on all 16 ECHO variants, `to=0`; Part B `dead=0x0`; T8's goldens regenerated with `rd`.
+
+**Questions for Francesco, as they stand** (ADR-0075, "Decisions for Francesco"):
+
+1. **A-Q1 — ratification.** D1-D12 and the Amends/Annotates list (items 1-8 and 11; items 9-10 are named, not edited) are put to you as a whole, as ADR-0074 was. The items that are yours under Manifest §6.3: **D12.3 — the concurrent record observer, a new member of ADR-0072 D9's class (I), which amends D9's definition (Amends item 8)**: a second core reads the machine's closed records read-only, concurrently with the bus process, its values possibly torn and used for timing statistics only, beside the components' interfaces (§14.2); **D8.1's annotation** (a second assembly file continues the idle loop, checked by B18); and **D10** (the console output of K-BAR images). New since revision 1 and part of the same ratification: **O8** (payload reuse by parity buffers), on which R-SMP-DDI0487's ordering part now depends. **Recommendation: ratify after the blind Gate 2, attempt 2.**
+2. **A-Q2 — Paula's list.** (a) *Keep:* the worker reads the record's tail, Paula's list at its capacity (232 bytes, five lines at most), and no check is amended; (b) *name `pa_n`:* `main.c` passes the offset of `pa_n`, `pa` and the element size, the worker reads Paula's list at its used length, and **ADR-0067's R-IC-OBS-X / `check_component_observation.sh` R15 (f)** is amended to allow one more naming site. **Recommendation: (a).** Five lines in 105 is under 5 % of the transfer; a ratified check is not worth amending to save it. The draft is written for (a) (D12.4).
+
+No new question: the parity buffers fix a correctness defect, the period-32 table and the new rules are design within the release; all of it is inside A-Q1's ratification.
+
+**Not verified** (stated, not hidden): every A72 latency and wake-up behaviour, and O8 on the A72 (the harness ran on a 4-vCPU aarch64 VM, not this core); the cost of the parity buffers on the board (three worker instructions; the two buffers share line 1, so the line's traffic per round is as in revision 1 — [inferred]); that *State of the Art* does or does not set LACE (ADR Context 11 no longer depends on it); B6's `noclone` part and its mutant M51, and B1/B11/B12/B15's text parts as revised (specified, not prototyped — Gate 3 writes them); the host `verify` and the Debug configuration (not run: no repository code changed); R0535's own check on a mutated K-BAR tree (the reviewer showed its blindness; revision 2 shows B18 kills the same mutants).
+
+**Next:** the blind Gate 2, attempt 2 (Opus, `gate-architecture-review`) on `docs/adr_0075.md` and `specs/barrier_instrument.md` revision 2, with C9's scope; then Francesco's ratification; then Gate 3 (Opus, `gate-new-mechanism-implementation`).

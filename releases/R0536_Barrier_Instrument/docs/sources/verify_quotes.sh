@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# R0536 Gate 0 - every passage docs/gate0_research.md (and the Release Document) quotes from an Arm document or from
+# R0536 Gate 0 (extended at Gate 1 and at Gate 1 revision 2) - every passage docs/gate0_research.md (and the Release Document, ADR-0075 and the specification) quotes from an Arm document or from
 # this repository must be CONTAINED in a committed excerpt or in the file it names (R0460's rule, restated in
 # R0535's verify_quotes.sh header: "A quotation that does not grep is not a citation.").
 # This directory's excerpts: DDI 0487 Issue M.d (S5) and the Cortex-A72 TRM r0p3 (S1), SHORT verbatim cuts of pdfminer
@@ -252,6 +252,55 @@ checkr releases/R0534_Substrate_Probe/tests/target/01-probe.log "[SUBSTRATE] el2
 checkr releases/R0535_Secondary_Release/tests/target/02-k-smp.log "tx_max_fill=3771"
 checkr releases/R0535_Secondary_Release/docs/gate2_blind_review_1.md "BL-1 — the ESR EC citations do not carry the decoder's or P4's claims"
 checkr releases/R0532_Window_Copy/docs/adr_history.md "## Amendment A2 (RATIFIED 2026-10-08) — Gate 2 attempts and Francesco's decisions"
+
+echo "=== Gate 1 revision 2 (blind Gate 2 attempt 1's findings): new excerpts and new repository quotations ==="
+F=ddi0487_md_b2_3_7_b2_3_8_hwreq_observed_by.txt
+check $F "E1 is Barrier-ordered-before E2."
+check $F "E1 is Locally-ordered-before E2."
+check $F "E1 is Locally-hardware-required-ordered-before E2."
+check $F "An Effect E1 is Explicit-Observed-by an Effect E2 if one of the following applies:"
+check $F "— E2 Reads-from-memory E1. — E1 and E2 are from different Processing Elements."
+check $F "E1 is Explicit-Observed-by either E2 or an Effect which belongs to the same single-copy-atomic grouping as E2."
+F=ddi0487_md_b2_3_ordered_before.txt
+check $F "E1 is an Explicit Memory Effect."
+check $F "E1 is Hardware-required-ordered-before E2."
+check $F "E1 is Observed-by E2."
+check $F "for an Effect E1 that is Ordered-before an Effect E2, the External visibility requirement requires that E2 is not Observed-by E1"
+F=ddi0487_md_b2_12_exclusives_monitor.txt
+check $F "the only memory types for which it is architecturally guaranteed that a global Exclusives monitor is implemented are:"
+check $F "Inner Shareable, Inner Write-Back, Outer Write-Back Normal memory."
+check $F "are intended to work together as a pair"
+F=ddi0487_md_b2_12_5_single_outstanding_monitor_clear.txt
+check $F "The exclusives support a single outstanding exclusive access for each PE thread that is executed."
+check $F "The Exclusives monitor can be cleared at any time without an application-related cause"
+F=ddi0487_md_d1_7_wfe_wakeup_sev_latency.txt
+check $F "Causes an event to be signaled to all PEs in a multiprocessor system."
+check $F "The preferred approach for performance is use of the SEVL and LDXR instructions"
+F=ddi0487_md_k11_message_passing_wfe.txt
+check $F "LDAXR W5, [X1]"
+check $F "CBNZ W5, Loop"
+checkr docs/guides/CONCURRENT_RELEASE_PROTOCOL.md "Gates 0, 1, and 5 stay on Sonnet even in an escalated release"
+checkr docs/adr/0040-interlace-timing.md "its timing effect (312/313 frame alternation and the LOF toggle)"
+checkr docs/adr/0040-interlace-timing.md "the non-interlaced frame IS the short field"
+checkr releases/R0536_Barrier_Instrument/docs/gate0_research.md "At 312.5 lines a field (PAL long and short fields alternate, ADR-0040)"
+checkr docs/adr/0072-presentation-detached.md "all read-only, at a step boundary, with output to the UART only (the printed value, a comparison that selects what is printed, or a loop local that is printed), never an input to the machine, a hash or another process"
+checkr docs/adr/0072-presentation-detached.md "are **races on cores**"
+checkr docs/adr/0072-presentation-detached.md "**R-PRES-INSTR-CORES** (new)"
+checkr Aminds_Development_Manifest_v2.1.md "A layer must not bypass another layer to access hidden implementation details."
+checkr Aminds_Development_Manifest_v2.1.md "or one colour clock while \`STOP\`ped"
+checkr releases/R0535_Secondary_Release/specs/secondary_release.md "I6 — secondaries never print, never \`sev\`, never touch the UART, the PMU globals or \`.bss\`, never call anything."
+checkr SMP_SUBSTRATE_MILESTONE_STATE.md "memory ordering across cores"
+checkr SMP_SUBSTRATE_MILESTONE_STATE.md "a record reached through a byte-pointer or \`void *\` alias"
+checkr src/hal/rpi4/mmu.c "#define MAIR_ATTR_NORMAL_WB 0xFFu"
+checkr src/hal/rpi4/mmu.c "#define DESC_SH_INNER ((uint64_t)3 << 8)"
+checkr src/machine/am_bus.c "am_status_t am_bus_den_defer(am_bus_t *bus, struct am_den_record *pool, unsigned n_recs)"
+checkr src/machine/am_machine.c "status = am_bus_den_start(&machine->bus, &machine->denise, machine->den_rec, 2u,"
+checkr tests/check_smp_release.sh "for tag, defs in ((\"plain\", []), (\"fault\", [\"-DAMINDS_SMP_FAULT_TEST=1\"])):"
+checkr include/aminds/am_denise.h "uint64_t serial;"
+checkr include/aminds/am_denise.h "uint16_t n; /* entries, in append (= key) order"
+checkr include/aminds/am_denise.h "uint16_t n_words;"
+checkr releases/R0536_Barrier_Instrument/docs/gate0_research.md "the specification must say so and the structural check must forbid any \`STXR\` in the barrier code"
+checkr releases/R0536_Barrier_Instrument/docs/gate2_blind_review_1.md "| **wait for ack p−1, as \`bar_shadow\` does** | **199,871** | **76** |"
 
 echo
 if [ "$FAIL" -eq 0 ]; then echo "ALL QUOTATIONS PRESENT ($N checks)"; else echo "SOME QUOTATIONS MISSING ($N checks)"; fi
