@@ -1,4 +1,4 @@
-# Cosa serve da Francesco — 2026-10-08
+# Cosa serve da Francesco — 2026-10-10
 
 **Nessuna seduta in attesa.** La 000000000000000 qui sotto (R0539, il benchmark dell'immagine finale) è fatta e letta: fascia 1, R0539 congelata. La decisione di R0538 ("Go per SMP Substrate") non richiedeva sedute. Le altre sono storia, più la seduta facoltativa R-DN6.
 
