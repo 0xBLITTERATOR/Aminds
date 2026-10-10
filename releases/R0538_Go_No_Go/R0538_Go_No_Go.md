@@ -44,8 +44,8 @@ Gate 2 state: attempt 1 recorded; revision 2 written; **not re-reviewed** (the R
 |---|---|---|---|
 | **0** - research | **DONE 2026-10-10** (this document; Q1-Q7 to Francesco) | Sonnet | `docs/gate0_research.md` |
 | 1 - specification + ADR-0077 draft | **DONE 2026-10-10** (see "Gate 1" below; nothing committed) | Sonnet | `specs/go_no_go_computation.md`, `docs/adr_0077.md` |
-| 2 - review (blind) and ratification of the method | **blind review DONE 2026-10-10: PASS WITH CONDITIONS; revision 2 applies C1-C5, M1-M7**; **A-Q1 (Francesco ratifies the method before it is run) awaits** | Sonnet | `docs/gate2_blind_review_1.md`, `docs/adr_0077_questions_it.md` |
-| 3 - the tool | not started: `tests/host/go_no_go.py`, its self-test and a mutation run; no `src/` change | Sonnet | `tests/host/` (to come) |
+| 2 - review (blind) and ratification of the method | **ACCEPTED 2026-10-10**: blind review PASS WITH CONDITIONS, revision 2 applies C1-C5, M1-M7; **method RATIFIED by Francesco 2026-10-10, "A-Q1: sì"** (D1-D5 and D7 of ADR-0077 revision 2, with the eleven additions; D6 empty) | Sonnet | `docs/gate2_blind_review_1.md`, `docs/adr_0077.md`, `docs/adr_history.md` |
+| 3 - the tool | **RUNNING 2026-10-10**: `tests/host/go_no_go.py`, its self-test and a mutation run; no `src/` change | Sonnet | `tests/host/` |
 | 4 - the computation | not started: the four committed captures; the record; **no sitting** | Sonnet | `docs/gate4_computation.md` (to come) |
 | 5 - decision and freeze | not started: **Francesco's decision, verbatim**; ledger; register states; the next release named by the outcome | Sonnet | this document; `SMP_SUBSTRATE_MILESTONE_STATE.md` |
 
