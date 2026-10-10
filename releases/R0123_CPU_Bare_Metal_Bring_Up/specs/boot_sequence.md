@@ -23,6 +23,8 @@ firmware's own undocumented parking behavior (Manifest Sec 4.6, "No
 Magic") — a future Release that wants to use cores 1-3 would replace
 this parking loop with real spin-table wakeup logic, not remove it.
 
+> **[Annotated by ADR-0078 (R0539), RATIFIED by Francesco 2026-10-10 ("A-Q1: sì; C1 a; C8 ramo").]** **[Annotated by ADR-0078 (R0539), RATIFIED by Francesco 2026-10-10 ("A-Q1: sì; C1 a; C8 ramo"); this release is frozen and the text above is not rewritten.]** The loop was kept, as the paragraph says, and the wake-up was added beside it: in `AMINDS_SMP` images core 0 releases cores 1-3 from the firmware's spin table (`smp_entry.S`, ADR-0074); on this firmware cores 1-3 are parked in that spin table (hypothesis-grade, ADR-0073 S3) and are not expected to reach `_start`. The "independently re-checked" parking remains what any core that reaches `_start` with a non-zero core number does. The `boot.S` comment itself is reworded at R0539 Gate 3 (ADR-0078 D5.1).
+
 ## Stack and BSS
 
 `link.ld` reserves a 16 KiB stack for core 0 immediately after `.bss`,

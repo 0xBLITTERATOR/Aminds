@@ -54,6 +54,8 @@ Fourteen facts fix this ADR's shape. Each `file:line` was opened against the tre
    > **[Annotated by ADR-0076 (R0537), RATIFIED by Francesco 2026-10-10 ("R0537: A-Q1 sì, A-Q2 no").]** In a tree that carries R0537, `guest.c` and `smp_bar.c` also hold `#ifdef AMINDS_LINE_PROFILE` blocks — in `guest.c` outside every `#ifdef AMINDS_SMP_BARRIER` block — so B11's rule also deletes them, and accepts the CMake additions of the profile's option, before it finds each base file; the claim stands for K-BAR images. B11 is amended by ADR-0076 Amends item 6; this annotation says explicitly that D1.3's text is covered by it.
 4. **Flipping `AMINDS_SMP` or this option on by default is not R0536's** (R-SMP-FLIP, ADR-0074 D1.5). K-BAR is a sitting image.
 
+   > **[Annotated by ADR-0078 (R0539), RATIFIED by Francesco 2026-10-10 ("A-Q1: sì; C1 a; C8 ramo").]** R0539 flips `AMINDS_SMP` only (ADR-0078 D1.1). `AMINDS_SMP_BARRIER` stays OFF-default (ADR-0078 D1.2): an instrument without a shipped consumer.
+
 *Reason.* On a no-go "the track stops here with an honest number" (Roadmap v2.1 `:306`) and the shipped images must never carry an instrument without a consumer; across images the layout lottery is larger than the effect measured (G0 §6.4, Context 14), so the measurement has to live **inside one image**, and it has to be removable.
 
 ### D2 — The primitive: a star with epochs, one writer per line

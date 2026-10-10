@@ -69,6 +69,8 @@ A short evaluation of the Manifest principles this ADR touches (blind Gate 2, C5
 3. **With the option OFF every image is byte-identical to the base**: by hash for **five** configurations — plain, Kickstart bench, K-SMP, K-SMP-FAULT and **K-BAR** (R0536's four and its own image) — and K-BAR also equal to R0536's frozen sitting image; as a second, text-level proof, by the structural rule that deletes every profile block from the three C files this release edits and finds each base file byte for byte (SPEC LP5) [prototype: SPEC §4.2 item 1].
 4. **Flipping `AMINDS_LINE_PROFILE`, `AMINDS_SMP_BARRIER` or `AMINDS_SMP` on by default is not R0537's** (R-SMP-FLIP). K-LP is a sitting image.
 
+   > **[Annotated by ADR-0078 (R0539), RATIFIED by Francesco 2026-10-10 ("A-Q1: sì; C1 a; C8 ramo").]** R0539 flips `AMINDS_SMP` only (ADR-0078 D1.1). `AMINDS_LINE_PROFILE` and `AMINDS_SMP_BARRIER` stay OFF-default (ADR-0078 D1.2); E-LPROF must not ship (D1.4; ADR-0077 D5).
+
 *Reason.* On a no-go "the track stops here with an honest number" (Roadmap v2.1 `:306`) and a shipped image must never carry an instrument without a consumer; the measurement has to live inside one image (R-LAYOUT-LOTTERY, ADR-0075 Context 14), and it has to be removable.
 
 ### D2 — E-LPROF: the named, expiring exception in `src/machine/am_bus.c`
