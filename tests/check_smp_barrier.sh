@@ -226,7 +226,8 @@ def strip_gated(raw):
         if m:
             kw = m.group(1)
             if kw in ("if", "ifdef", "ifndef"):
-                isbar = kw == "ifdef" and m.group(2).split()[:1] == ["AMINDS_SMP_BARRIER"]
+                # R0537 (ADR-0076 Amends 5a; specs/line_profile.md 2.8): the line profile's own gate is deleted as R0536's is
+                isbar = kw == "ifdef" and m.group(2).split()[:1] in (["AMINDS_SMP_BARRIER"], ["AMINDS_LINE_PROFILE"])
                 st.append([isbar, False])
                 if not (isbar or skip_now):
                     out.append(line)
@@ -512,7 +513,15 @@ inc = lambda t: [m.group(1) for m in re.finditer(r'#\s*include\s*[<"]([^>"]+)[>"
 # ---------------------------------------------------------------- B1
 bad = []
 want_c = ["am_pmu_rpi4.h", "smp_bar.h", "smp_layout.h", "smp_rpi4.h", "stddef.h", "stdint.h", "uart0.h"]
-if sorted(inc(SB_C)) != want_c:
+# R0537 (ADR-0076 Amends 6; specs/line_profile.md 2.8): smp_bar.c gains exactly one more include, "smp_lprof.h", and only inside
+# #ifdef AMINDS_LINE_PROFILE (the line profile rides this unit's hooks). Anywhere else, or twice, it is still a failure.
+got_c = inc(SB_C)
+if got_c.count("smp_lprof.h") == 1:
+    k_ = SB_C.find('#include "smp_lprof.h"')
+    if cond_stack(SB_C, k_) != ["#ifdef AMINDS_LINE_PROFILE"]:
+        bad.append("smp_bar.c includes smp_lprof.h outside a lone '#ifdef AMINDS_LINE_PROFILE' (%s)" % cond_stack(SB_C, k_))
+    got_c = [x for x in got_c if x != "smp_lprof.h"]
+if sorted(got_c) != want_c:
     bad.append("smp_bar.c includes %s" % inc(SB_C))
 k = SB_H.find("#ifndef __ASSEMBLER__")
 if k < 0:
@@ -527,7 +536,7 @@ if sorted(inc(SB_S)) != ["smp_bar.h", "smp_layout.h"]:
 for f, t in (("smp_bar.c", SB_C), ("smp_bar.h", SB_H), ("smp_bar_worker.S", SB_S)):
     if "aminds/" in t:
         bad.append("'aminds/' occurs in %s" % f)
-rule("B1", not bad, "smp_bar.c includes exactly <stdint.h> <stddef.h> \"uart0.h\" \"smp_layout.h\" \"smp_rpi4.h\" \"am_pmu_rpi4.h\" \"smp_bar.h\"; "
+rule("B1", not bad, "smp_bar.c includes exactly <stdint.h> <stddef.h> \"uart0.h\" \"smp_layout.h\" \"smp_rpi4.h\" \"am_pmu_rpi4.h\" \"smp_bar.h\" (and, only inside #ifdef AMINDS_LINE_PROFILE, \"smp_lprof.h\": R0537, ADR-0076); "
      "smp_bar.h smp_layout.h, then <stdint.h> <stddef.h> under #ifndef __ASSEMBLER__; the worker smp_layout.h and smp_bar.h; no aminds/ header" if not bad else "; ".join(bad))
 
 # ---------------------------------------------------------------- B2
@@ -712,16 +721,29 @@ rule("B6", not bad, "bar_publish stores CMD, A0, TPUB into buffer seq mod 2 befo
 
 # ---------------------------------------------------------------- B7
 bad = objfail("c")
+lp_on_ = False
 FORB_C = re.compile(r"^(ldxr\w*|ldaxr\w*|ldxp|ldaxp|stxr\w*|stlxr\w*|stxp|stlxp|ldadd\w*|ldclr\w*|ldeor\w*|ldset\w*|cas\w*|swp\w*)$")
 if need("B7", "c"):
     for i in CO:
         if FORB_C.match(i[1]):
             bad.append("object: '%s' in %s" % (txt(i), i[3]))
     und = sorted(l.split()[-1] for l in run([NM, "-u", OBJ["c"]]).stdout.splitlines() if l.strip())
-    if und != ["am_pmu_rpi4_cycles_sync", "smp_rpi4_usable_mask", "uart0_puts", "uart0_tx_flush"]:
-        bad.append("object: undefined symbols %s" % und)
+    # R0537 (ADR-0076 Amends 6): an object compiled with -DAMINDS_LINE_PROFILE=1 also leaves exactly the three hook functions of the line profile
+    # undefined (smp_lprof_calibrate, smp_lprof_field, smp_lprof_status_field). Whether it was is read from the real build's own compile flags,
+    # never from the object being judged; an object compiled here (no SMP_BUILD_DIR) is a K-BAR object.
+    if BDIR:
+        try:
+            lp_on_ = "AMINDS_LINE_PROFILE" in read(os.path.join(BDIR, "CMakeFiles/aminds_rpi4_boot.dir/flags.make"))
+        except OSError:
+            bad.append("object: the build directory has no flags.make to say whether the line profile is on")
+    want7 = ["am_pmu_rpi4_cycles_sync", "smp_rpi4_usable_mask", "uart0_puts", "uart0_tx_flush"]
+    if lp_on_:
+        want7 = sorted(want7 + ["smp_lprof_calibrate", "smp_lprof_field", "smp_lprof_status_field"])
+    if und != want7:
+        bad.append("object: undefined symbols %s (want %s)" % (und, want7))
 rule("B7", not bad, "smp_bar.c.obj: no exclusive or atomic instruction; undefined symbols exactly am_pmu_rpi4_cycles_sync, smp_rpi4_usable_mask, "
-     "uart0_puts, uart0_tx_flush (no __aarch64_* outline atomic)" if not bad else "; ".join(bad[:5]))
+     "uart0_puts, uart0_tx_flush (no __aarch64_* outline atomic)%s" % (", plus smp_lprof_calibrate, smp_lprof_field, smp_lprof_status_field "
+     "(compiled with -DAMINDS_LINE_PROFILE=1: R0537, ADR-0076)" if need("B7", "c") and lp_on_ else "") if not bad else "; ".join(bad[:5]))
 
 # ---------------------------------------------------------------- B8
 bad = []
@@ -892,7 +914,7 @@ for p in EDITED:
         for n, l in enumerate(L_, 1):
             s = re.sub(r"#.*$", "", l).strip()
             if re.match(r"if\s*\(", s):
-                st.append((n, "AMINDS_SMP_BARRIER" in s))
+                st.append((n, "AMINDS_SMP_BARRIER" in s or "AMINDS_LINE_PROFILE" in s))   # R0537: the profile's blocks are accepted as R0536's
             elif re.match(r"endif\s*\(", s) and st:
                 a_, isb = st.pop()
                 if isb:
@@ -900,6 +922,7 @@ for p in EDITED:
         for n, l in add:
             s = l.strip()
             if not s or s.startswith("#") or s.startswith("option(AMINDS_SMP_BARRIER ") or s.startswith('message(STATUS "R0536 ') or \
+                    s.startswith("option(AMINDS_LINE_PROFILE ") or s.startswith('message(STATUS "R0537 ') or \
                     any(a_ <= n <= b_ for a_, b_ in rng):
                 continue
             bad.append("(c) CMakeLists.txt line %d added outside the option's blocks: %r" % (n, s[:70]))
@@ -908,6 +931,8 @@ for p in EDITED:
         if strip_gated(now) != bb.decode("utf-8", errors="replace"):
             bad.append("(b) %s with its #ifdef AMINDS_SMP_BARRIER blocks deleted is not the base file" % p)
 allowed = set("src/hal/rpi4/" + f for f in NEWF) | set(EDITED) | {"tools/check_rpi4_driver_syntax.sh"}
+# R0537 (ADR-0076): the two files that say in a comment that the profile "needs AMINDS_SMP_BARRIER" (their listings are the specification's)
+allowed |= {"src/hal/rpi4/smp_lprof.h", "include/aminds/am_line_profile.h"}
 hits = []
 for top in ("src", "include", "reference", "tools", "CMakeLists.txt"):
     pth = os.path.join(ROOT, top)
@@ -936,17 +961,38 @@ for f in ("boot.S", "mmu.c", "mmu.h", "link.ld", "uart0.c", "uart0.h", "config.t
     now = open(os.path.join(ROOT, p), "rb").read() if os.path.exists(os.path.join(ROOT, p)) else None
     if bb != now:
         bad.append("%s differs from the base" % p)
-for p in ("tests/check_smp_release.sh", "tests/check_pmu_confinement.sh", "tests/check_component_observation.sh"):
+for p in ("tests/check_smp_release.sh", "tests/check_pmu_confinement.sh"):
     bb = git_show(p)
     now = open(os.path.join(ROOT, p), "rb").read() if os.path.exists(os.path.join(ROOT, p)) else None
     if bb != now:
         bad.append("%s differs from the base" % p)
+# R0537 (ADR-0076 Amends 7; ADR-0072 D10): tests/check_component_observation.sh equals the base except its R16 (a) closed list, which gains the
+# line profile's two wrapper invocations. Pinned: the lines removed are the base's %want_a lines (its second, the closing one, when the first stays as it was), and every line added is a
+# comment, the new %want_a header, or an entry of the closed list ("<file>:<function>:<token>" => 1).
+bb = git_show("tests/check_component_observation.sh")
+if bb is None or not os.path.exists(os.path.join(ROOT, "tests/check_component_observation.sh")):
+    bad.append("tests/check_component_observation.sh: no base or no current file")
+else:
+    rem_, add_ = diff_lines(bb, os.path.join(ROOT, "tests/check_component_observation.sh"))
+    OLD_WA = ['    my %want_a = ("$bus:am_bus_deliver_rows:on_line" => 1, "$bus:am_bus_deliver_rows:on_frame" => 1, "$bus:am_bus_deliver_samples:on_sample" => 1,',
+              '                  "$bus:am_bus_present:on_line" => 1, "$bus:am_bus_present:on_frame" => 1, "$bus:am_bus_present:on_sample" => 1);']
+    if rem_ not in (OLD_WA, OLD_WA[1:]):      # the amendment keeps the first line as it was: git's diff then removes only the second
+        bad.append("tests/check_component_observation.sh: the removed lines are not the base's %%want_a lines (%d removed)" % len(rem_))
+    ENT = r'"[^"]+:[a-z_]+:on_[a-z]+" => 1'
+    for n_, l_ in add_:
+        t_ = l_.strip()
+        if not (t_.startswith("#") or re.match(r"^my %want_a = \(" + ENT + r"(, " + ENT + r")*,?$", t_) or re.match(r"^" + ENT + r"(, " + ENT + r")*(,|\);)$", t_)):
+            bad.append("tests/check_component_observation.sh line %d added outside R16 (a)'s closed list: %r" % (n_, t_[:60]))
 lt = run(["git", "-C", GITR, "ls-tree", "-r", BASE, "--", "src/machine", "include/aminds", "reference"]).stdout.splitlines()
 baseblobs = {l.split("\t", 1)[1]: l.split()[2] for l in lt if "\t" in l}
+# R0537 (ADR-0076 Amends 5; specs/line_profile.md 2.8): the two exceptions to "src/machine, include/aminds, reference equal the base" are the stamp
+# header (new) and am_bus.c (seven added lines). They are left out of the comparison here; tests/check_line_profile.sh (LP5, LP6) pins both.
+R0537_EXC = ("include/aminds/am_line_profile.h", "src/machine/am_bus.c")
+baseblobs = {k: v for k, v in baseblobs.items() if k not in R0537_EXC}
 nowfiles = []
 for top in ("src/machine", "include/aminds", "reference"):
     for dp, dn, fn in os.walk(os.path.join(ROOT, top)):
-        nowfiles += [os.path.relpath(os.path.join(dp, f), ROOT) for f in fn]
+        nowfiles += [os.path.relpath(os.path.join(dp, f), ROOT) for f in fn if os.path.relpath(os.path.join(dp, f), ROOT) not in R0537_EXC]
 if not nowfiles:
     bad.append("src/machine, include/aminds and reference are absent from the tree checked")
 else:
@@ -956,7 +1002,8 @@ else:
         dif = sorted(set(k for k in set(nowblobs) | set(baseblobs) if nowblobs.get(k) != baseblobs.get(k)))
         bad.append("src/machine, include/aminds, reference differ from the base: %s" % dif[:4])
 rule("B12", not bad, "boot.S, mmu.c, mmu.h, link.ld, uart0.*, config.txt, smp_layout.h, substrate_probe.* and R0535's/R0460's/the observation "
-     "checks equal the base; src/machine, include/aminds, reference equal the base (%d files)" % len(baseblobs) if not bad else "; ".join(bad[:5]))
+     "checks equal the base (tests/check_component_observation.sh apart from R16 (a)'s closed list: R0537, ADR-0076); src/machine, include/aminds, reference "
+     "equal the base (%d files) except include/aminds/am_line_profile.h and src/machine/am_bus.c (R0537's two exceptions, pinned by tests/check_line_profile.sh)" % len(baseblobs) if not bad else "; ".join(bad[:5]))
 
 # ---------------------------------------------------------------- B13
 bad = []

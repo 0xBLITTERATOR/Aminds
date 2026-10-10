@@ -1,0 +1,4 @@
+LT6 cal: [LP] cal n=4096 d_in=10/10/10 d_tot=20 s_in=10/10/10 s_tot=20 merge=0
+LT6 cal: [LP] begin elo=-8192 esh=7 enb=192 msh=11 mnb=64 groups=4
+LT6 void: [LP] void reason=bar
+LT6 void status: " lp=void"

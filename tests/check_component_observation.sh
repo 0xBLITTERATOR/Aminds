@@ -2449,8 +2449,14 @@ sub r16 {   # -> messages
         my %h = body_counts(qr/->\s*\Q$tok\E\s*\(/, @R_ALL);
         $got{"$_:$tok"} = $h{$_} for keys %h;
     }
+    # R0537 (ADR-0076 Amends 7; ADR-0072 D10): the closed list gains the two invocations of the line profile's display wrapper
+    # (src/hal/rpi4/smp_lprof.c, a research unit of the AMINDS_LINE_PROFILE image only), one each. They are the first invocations outside
+    # src/machine: a HAL function that calls the HAL's own display sink from the drain's call tree, never from inside the clock, to time the
+    # presentation span. A new invoker is meant to be a visible change; the textual evasion (storing the pair in a struct and calling through
+    # `.on_line(`) was considered and rejected - this check exists to make it visible.
     my %want_a = ("$bus:am_bus_deliver_rows:on_line" => 1, "$bus:am_bus_deliver_rows:on_frame" => 1, "$bus:am_bus_deliver_samples:on_sample" => 1,
-                  "$bus:am_bus_present:on_line" => 1, "$bus:am_bus_present:on_frame" => 1, "$bus:am_bus_present:on_sample" => 1);
+                  "$bus:am_bus_present:on_line" => 1, "$bus:am_bus_present:on_frame" => 1, "$bus:am_bus_present:on_sample" => 1,
+                  "src/hal/rpi4/smp_lprof.c:lp_on_line:on_line" => 1, "src/hal/rpi4/smp_lprof.c:lp_on_frame:on_frame" => 1);
     push @x, "R16 (a): the sink invocations (->on_line(, ->on_frame(, ->on_sample() are at [" . flat(%got) . "], want exactly [" . flat(%want_a) . "]" unless eq_hash(\%got, \%want_a);
     # (b) the drain's call sites
     my %b = body_counts(qr/\bam_bus_present\s*\(/, @R_C);

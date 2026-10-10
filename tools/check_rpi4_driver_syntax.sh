@@ -107,6 +107,13 @@ $CC $FLAGS -DAMINDS_IMAGE_NAME='"syntax-check-only"' \
            "$ROOT/src/hal/rpi4/main.c"
 echo "  freestanding syntax check: src/hal/rpi4/smp_bar.c (AMINDS_SMP + AMINDS_SMP_BARRIER)"
 $CC $FLAGS -DAMINDS_SMP=1 -DAMINDS_SMP_BARRIER=1 "$ROOT/src/hal/rpi4/smp_bar.c"
+# R0537 (ADR-0076; specs/line_profile.md 2.8): the line profile lives behind AMINDS_LINE_PROFILE (which needs AMINDS_SMP_BARRIER), OFF in every
+# shipped image. smp_lprof.c is the HAL unit (it takes the stamps the model's four E-LPROF macros call); smp_bar.c's hooks into it are compiled
+# here with the two profile defines. guest.c's gated calls are compiled by every K-LP image build (it includes the generated ROM header, as above).
+echo "  freestanding syntax check: src/hal/rpi4/smp_bar.c (AMINDS_SMP + AMINDS_SMP_BARRIER + AMINDS_LINE_PROFILE: the profile's hooks)"
+$CC $FLAGS -DAMINDS_SMP=1 -DAMINDS_SMP_BARRIER=1 -DAMINDS_LINE_PROFILE=1 -DAM_LINE_PROFILE=1 "$ROOT/src/hal/rpi4/smp_bar.c"
+echo "  freestanding syntax check: src/hal/rpi4/smp_lprof.c (AMINDS_SMP + AMINDS_SMP_BARRIER + AMINDS_LINE_PROFILE)"
+$CC $FLAGS -DAMINDS_SMP=1 -DAMINDS_SMP_BARRIER=1 -DAMINDS_LINE_PROFILE=1 -DAM_LINE_PROFILE=1 "$ROOT/src/hal/rpi4/smp_lprof.c"
 # R0463: the EMMC2 block device and the SHA-256. Both are in the Pi 4 image
 # since Gate 3 parts 3 and 4, so a freestanding defect would now fail the
 # cross build as well - but this check runs in the HOST `verify`, where no

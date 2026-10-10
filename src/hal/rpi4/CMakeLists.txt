@@ -261,6 +261,23 @@ if(AMINDS_SMP_BARRIER)
 endif()
 message(STATUS "R0536 barrier instrument: ${AMINDS_SMP_BARRIER}")
 
+# ------------------------------------------------------------------
+# R0537 (SMP Substrate; ADR-0076 D1) - THE LINE PROFILE: per-line stamps around Denise's replay and Paula's process (the two sites of
+# the named, expiring exception E-LPROF in src/machine/am_bus.c), the presentation callbacks and the drain, with the e-histograms R0538
+# decides from. A research image on R0536's option, in the same image. OFF by default; with it OFF every image - K-BAR included - is
+# byte-identical to the base, and the macros in am_bus.c expand to nothing. Refused without AMINDS_SMP_BARRIER (one image: the shadow's
+# X, x_d and C and the profile in the same lines) and, through that option's own refusals, without the Kickstart stage, with the fault
+# test, with the board hash, and with AMINDS_ENGINE_PROFILE (the Kickstart refusal (a) above).
+# ------------------------------------------------------------------
+option(AMINDS_LINE_PROFILE "R0537 (ADR-0076): the per-line profile (needs AMINDS_SMP_BARRIER; OFF = byte-identical images)" OFF)
+if(AMINDS_LINE_PROFILE AND NOT AMINDS_SMP_BARRIER)
+    message(FATAL_ERROR "R0537: AMINDS_LINE_PROFILE=ON needs AMINDS_SMP_BARRIER=ON - the profile is read beside the barrier instrument's X, x_d and C in one image (a stale option must not silently do nothing).")
+endif()
+if(AMINDS_LINE_PROFILE)
+    add_compile_definitions(AMINDS_LINE_PROFILE=1 AM_LINE_PROFILE=1)
+endif()
+message(STATUS "R0537 line profile: ${AMINDS_LINE_PROFILE}")
+
 # R0510-B: the vblank-aligned deferred flip. WITHDRAWN AS DEFAULT after the
 # 2026-10-02 sitting (release document: every resync waited a whole period,
 # flips late by up to a field across long machine steps, ratio 98, audio lead
@@ -333,6 +350,9 @@ if(AMINDS_SMP)
     endif()
     if(AMINDS_SMP_BARRIER)
         string(APPEND _img_cfg " smp-bar=on")      # R0536: the image says which one it is
+    endif()
+    if(AMINDS_LINE_PROFILE)
+        string(APPEND _img_cfg " line-profile=on") # R0537: the image says which one it is
     endif()
 endif()
 if(NOT AMINDS_IMAGE_NAME)
@@ -690,6 +710,13 @@ if(AMINDS_SMP_BARRIER)
     # (tests/check_smp_barrier.sh reads the unit's object); smp_bar_worker.S is the workers' loop. Neither is in any OFF image.
     target_sources(aminds_rpi4_boot PRIVATE smp_bar.c smp_bar_worker.S)
     set_source_files_properties(smp_bar.c PROPERTIES COMPILE_OPTIONS "-fno-lto")
+endif()
+
+if(AMINDS_LINE_PROFILE)
+    # R0537 (ADR-0076 D1): the profile's HAL unit, compiled WITHOUT LTO as smp_bar.c is and for the same reason (tests/check_line_profile.sh
+    # reads its object). In no OFF image.
+    target_sources(aminds_rpi4_boot PRIVATE smp_lprof.c)
+    set_source_files_properties(smp_lprof.c PROPERTIES COMPILE_OPTIONS "-fno-lto")
 endif()
 
 if(AMINDS_BOARD_HASH)

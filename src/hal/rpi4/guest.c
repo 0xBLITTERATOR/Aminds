@@ -26,6 +26,9 @@
 #ifdef AMINDS_SMP_BARRIER
 #include "smp_bar.h"        /* R0536 (ADR-0075): the barrier instrument - Kickstart bench images with AMINDS_SMP_BARRIER only */
 #endif
+#ifdef AMINDS_LINE_PROFILE
+#include "smp_lprof.h"      /* R0537 (ADR-0076): the line profile - AMINDS_LINE_PROFILE images only (which carry AMINDS_SMP_BARRIER) */
+#endif
 
 #include "aminds/am_machine.h"
 #include "aminds/am_memory.h"
@@ -849,6 +852,9 @@ int guest_run_kickstart(am_machine_t *m,
 #ifdef AMINDS_SMP_BARRIER
     smp_bar_part_a(pmu_ok);   /* R0536 (ADR-0075 D6): the boot micro-benchmark, before the machine exists; the governor is primed after it (on_start) */
 #endif
+#ifdef AMINDS_LINE_PROFILE
+    disp = smp_lprof_wrap_display(disp);   /* R0537 (ADR-0076 D3): the presentation span; the sink below is the wrapper, a plain copy of the HAL's pair of pointers */
+#endif
     if (am_machine_init(m) != AM_OK) {
         uart0_puts("[R0449 KS] [FAIL] am_machine_init\n");
         return 4;
@@ -1095,7 +1101,13 @@ int guest_run_kickstart(am_machine_t *m,
                        " re-anchors on its next field\n");
         }
         if (drain != NULL && (steps % DRAIN_EVERY) == 0u) {
+#ifdef AMINDS_LINE_PROFILE
+            am_lprof_span_begin(LP_SPAN_DRAIN);      /* R0537 (ADR-0076 D3): the host-facing drain, a span of the interval it falls in */
+#endif
             drain(drain_ctx);
+#ifdef AMINDS_LINE_PROFILE
+            am_lprof_span_end(LP_SPAN_DRAIN);
+#endif
         }
         {
             int p = am_cia_port_a_pin(&m->chipset.cia_a, 1u);
@@ -1237,6 +1249,9 @@ int guest_run_kickstart(am_machine_t *m,
                 on_status(ctx, next_status / (uint64_t)AM_TIMING_CCK_HZ_PAL);
             }
             uart0_puts("\n");
+#ifdef AMINDS_LINE_PROFILE
+            smp_lprof_after_status(next_status / (uint64_t)AM_TIMING_CCK_HZ_PAL);   /* R0537 (ADR-0076 D6): the [LP] lines of this window, then its reset */
+#endif
             next_status += KS_STATUS_CCK;
             max_step_cck = 0;
             /* The next window starts where this one was measured, so the

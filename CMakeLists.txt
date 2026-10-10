@@ -3620,6 +3620,8 @@ add_test(NAME smp_release_check COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_smp
 add_test(NAME smp_release_unit COMMAND bash ${CMAKE_SOURCE_DIR}/releases/R0535_Secondary_Release/tests/host/run_unit_tests.sh)
 add_test(NAME smp_barrier_check COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_smp_barrier.sh)
 add_test(NAME smp_barrier_unit COMMAND bash ${CMAKE_SOURCE_DIR}/releases/R0536_Barrier_Instrument/tests/host/run_unit_tests.sh)
+add_test(NAME line_profile_check COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_line_profile.sh)
+add_test(NAME line_profile_unit COMMAND bash ${CMAKE_SOURCE_DIR}/releases/R0537_Line_Profile/tests/host/run_unit_tests.sh)
 add_test(NAME display_window COMMAND test_display_window)
 add_test(NAME sd_rpi4 COMMAND test_sd_rpi4)
 add_test(NAME sha256 COMMAND test_sha256)
@@ -4210,6 +4212,10 @@ add_custom_target(verify
     COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_smp_barrier.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0536 barrier instrument - host unit and live tests T1-T12 - core 0 side against faked seams, the real worker over threads..."
     COMMAND bash ${CMAKE_SOURCE_DIR}/releases/R0536_Barrier_Instrument/tests/host/run_unit_tests.sh
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0537 line profile - the structural check LP1-LP13 of the model header, the four sites, the HAL unit and the refusals..."
+    COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_line_profile.sh
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0537 line profile - host unit and live tests LT1-LT11 - the accounting against a scripted clock, the machine hash stream with the stamps on..."
+    COMMAND bash ${CMAKE_SOURCE_DIR}/releases/R0537_Line_Profile/tests/host/run_unit_tests.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0461 display window - the presented rectangle vs the model own gate, ADR-0058 D7..."
     COMMAND $<TARGET_FILE:test_display_window>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0461 window single-spelling check - the four numbers live once, in am_chipset.h..."
