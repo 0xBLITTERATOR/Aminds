@@ -110,3 +110,16 @@ the go bar ≈ 1.20 (rec.: confirm) · Q5 R0537's profile in R0536's image, R053
 | R-SMP-PREFETCH | not R0536's (needs EL2 writes on core 0) | R0538's Gate 0 |
 | R-LAYOUT-LOTTERY | no cross-image comparison in R0536 | unchanged |
 | R-UART-RX-DAMAGE | captures ≤ 180 s | unchanged |
+
+## Francesco's answers (2026-10-10)
+
+His words: *"R0536: Q1 sì, Q2 sì, Q3 a, Q4 sì, Q5 sì, Q6 sì"*.
+
+- **Q1, yes.** Secondaries stay assembly-only in R0536. ADR-0074 D8.1 is unchanged; *Components on Cores* relaxes it.
+- **Q2, yes.** The shadow barrier streams the real closed record, read-only, from the worker core.
+- **Q3 (a).** "Only timing changes" is shown structurally, as at R0535: no model file changes; the workers' stores are confined by an object rule; the hook calls no machine entry. No hash part.
+- **Q4, yes.** `r` is re-read in the go/no-go image, on the heaviest phase of the acceptance set as measured then. Today that is *State of the Art*'s steady state, so the bar reads about G ≥ 1.20.
+- **Q5, yes.** R0537, the line profile, keeps its own release but is built on R0536's option in the same image. R0538 decides from one sitting of that image.
+- **Q6, yes.** The `SEV` wake-up is a comparison variant in Part A only. Part B uses the monitor wake-up.
+
+**Next: Gate 1**, ADR-0075 and the specification.
