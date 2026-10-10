@@ -1,5 +1,7 @@
 # R0537 — Line Profile: the per-line cost of the bus process and of Denise on the board, in the barrier instrument's image
 
+**Status 2026-10-10 (Gate 4 read, Sonnet): NOT FROZEN.** Francesco's sitting is done and read (`docs/gate4_board_sitting.md`): L1, L2, L4, L5, L6, L7 hold in all four boots; **L3 (closure, per class, 0.2 %) FAILS in two *State of the Art* class-windows by 0.0025, identically in both boots**; the sum over the four classes closes to 1.05e-4. The rule is Francesco's (ADR-0076 D9); the amendment options are in §4.4 of the Gate 4 document. Gate 5 waits for his ruling. *(The Gates table below was not updated at Gate 3; its Gate 3 row is corrected here.)*
+
 ## Revision 2 — what changed, per condition (Gate 2 attempt 1, 2026-10-10)
 
 The blind Gate 2, attempt 1 (the `gate-architecture-review` subagent on Sonnet 5.5, Francesco's Q2) returned **PASS WITH CONDITIONS**, no BLOCKING defect (`docs/gate2_blind_review_1.md`, recorded verbatim at `17868778`). **Revision 2** of `docs/adr_0076.md` and `specs/line_profile.md` applies C1–C8 and the minor notes; each has its own table. This document records the result at release level. Nothing is ratified and nothing in `src/`, `include/`, `tests/`, `tools/`, CMake or `docs/adr/` was edited.
@@ -46,9 +48,9 @@ The blind Gate 2, attempt 1 (the `gate-architecture-review` subagent on Sonnet 5
 | **0** — research | **DONE 2026-10-10** (this document; Q1–Q5 to Francesco) | Sonnet | `docs/gate0_research.md` |
 | 1 — specification + ADR-0076 draft | **DONE 2026-10-10** (Sonnet; ADR-0076 PROPOSED, release-local; the specification; a scratch prototype); **revision 2 applied 2026-10-10** after the blind Gate 2, attempt 1 | Sonnet | `specs/line_profile.md`, `docs/adr_0076.md`, `docs/prototype/` |
 | 2 — architecture review (blind) | **ACCEPTED 2026-10-10; ADR-0076 RATIFIED by Francesco** ("R0537: A-Q1 sì, A-Q2 no"; revision 2, `ea468342`; A-Q2 "no" read as option (a), Paula's used length not recorded). Attempt 1: PASS WITH CONDITIONS (C1–C8, no BLOCKING), applied as revision 2; no attempt 2 was asked for | Sonnet (R0534's precedent) | `docs/gate2_blind_review_1.md`; `docs/adr_history.md`; `docs/adr/0076-line-profile-and-e-lprof.md` |
-| 3 — implementation | **NEXT** (the ratification commit applied no code: `src/`, `include/`, `tests/`, `tools/` and the CMake files are Gate 3's, as are the amended assertions of `tests/check_smp_barrier.sh` B1, B7, B11, B12 and `tests/check_component_observation.sh` R16 (a)) | Sonnet (Francesco's Q2) | `tests/`, `src/`, `docs/gate3_implementation_notes.md` |
-| 4 — validation (Francesco's sitting, then the reading) | not started; a sitting is owed, run sheet in Italian before it | Sonnet | `docs/gate4_board_sitting.md`, `tests/target/` |
-| 5 — freeze | not started; register rows per G0 §8 | Sonnet | this document; `SMP_SUBSTRATE_MILESTONE_STATE.md` |
+| 3 — implementation | **DONE 2026-10-10** (`88848b33`, `7c1f887b`, `3086ee3f`; the amended assertions of `tests/check_smp_barrier.sh` B1, B7, B11, B12 and `tests/check_component_observation.sh` R16 (a) are in it) | Sonnet (Francesco's Q2) | `tests/`, `src/`, `docs/gate3_implementation_notes.md` |
+| 4 — validation (Francesco's sitting, then the reading) | **sitting DONE and read 2026-10-10**: L1, L2, L4-L7 hold, **L3 FAILS** (two *State of the Art* class-windows, deterministic; §4 of the Gate 4 document), the grammar checker amended for the guest's `D8` block, `lprof_sitting_rule.py` written, four captures committed; **awaiting Francesco's ruling on L3** | Sonnet | `docs/gate4_board_sitting.md`, `tests/target/` |
+| 5 — freeze | **not started** (blocked on the L3 ruling); register rows per G0 §8 | Sonnet | this document; `SMP_SUBSTRATE_MILESTONE_STATE.md` |
 
 ## Gate 2 and the ratification (2026-10-10)
 

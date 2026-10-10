@@ -1,8 +1,10 @@
 # Cosa serve da Francesco — 2026-10-08
 
-Una seduta quando vuoi: la 00000000000000 qui sotto (R0537, il profilo riga per riga, circa 20 minuti). Le altre sono storia, più la seduta facoltativa R-DN6.
+**Nessuna seduta in attesa.** La 00000000000000 qui sotto (R0537) è fatta e letta; non serve ripeterla. Serve una tua decisione su una regola della prova (L3), non una nuova seduta. Le altre sono storia, più la seduta facoltativa R-DN6.
 
 ## 00000000000000. R0537: quanto lavora Denise, riga per riga (quando vuoi, circa 20 minuti) — 2026-10-10
+
+**FATTA il 2026-10-10, LETTA lo stesso giorno (R0537 non ancora congelata):** le quattro catture sono integre e complete, anche *Capricorn One* oltre i 205 s fino a t=230 s (nessun byte perso, nessun danno nella finestra 215–235 s). Il controllo di grammatica del Gate 3 sbagliava su un blocco di righe di audio che compare a t=60 s (non era un danno della cattura): l'ho corretto. **Denise occupa il 43,6 % della riga in *State of the Art*** (35,7 % in *Capricorn One*, 40,4 % in *Workbench 1.3*), più dell'ipotesi 26–33 % dell'host; in *State of the Art* una riga su due circa è una riga in cui Denise sarebbe l'unità critica. Con la formula di R0538 ogni titolo starebbe sotto la riga in tempo reale (la fase più pesante, il `$2000` di *Capricorn One*, a ≈ 76.000 cicli contro 96.450), ma questa è solo la lettura di R0537, non la decisione. **Una regola fallisce: L3 (chiusura del tempo, per classe, tolleranza 0,2 %)** in due finestre di *State of the Art*, per 0,25 % invece di 0,2 %, uguale in tutti e due gli avvii (quindi ripetere la seduta non servirebbe); sommando le quattro classi la chiusura è a 0,01 %. La regola è tua (l'hai ratificata con ADR-0076); la proposta è di valutarla sulla somma delle quattro classi. Il resoconto è in `releases/R0537_Line_Profile/docs/gate4_board_sitting.md` (§4.4).
 
 Quattro avvii di tre kernel quasi uguali, uno per ogni titolo del set di prova. Ogni kernel misura, riga per riga, quanto tempo spendono Denise, Paula, l'uscita video e il resto della macchina. Sono i numeri su cui R0538 deciderà se andare avanti con più core. Sullo schermo e nell'audio non deve cambiare niente rispetto al solito; sulla console compaiono righe `[LP]` e un campo ` lp:`. I numeri li leggo io.
 
