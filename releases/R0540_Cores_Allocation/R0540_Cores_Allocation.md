@@ -1,6 +1,6 @@
 # R0540 - Components on Cores, first release: the allocation, the Reference baseline and the cores schedule's contract (ADR-0079)
 
-**STATUS: OPENED 2026-10-10, Gate 0 DONE (written), Q1-Q11 TO FRANCESCO.** The first release of *Components on Cores* (`COMPONENTS_ON_CORES_MILESTONE_STATE.md`; ledger row R0540), on `main` at `a24bc5d1` (SMP Substrate closed by Francesco, "Chiudo SMP Substrate"). Research only: no `src/`, `include/`, `tests/`, `tools/`, `CMakeLists.txt` change; no ADR text; `reference/` untouched; nothing committed; nothing run on the board; no build of any image; no ROM, ADF or firmware byte anywhere. Evidence: `docs/gate0_research.md` (cited "G0 section n"), `docs/sources/` (two new DDI 0487 M.d excerpts, two derivations and `verify_quotes.sh`, 95 checks, "ALL QUOTATIONS PRESENT"), `docs/q_domande.md` (the questions in Italian).
+**STATUS: OPENED 2026-10-10, Gate 0 DONE, Q1-Q11 ANSWERED by Francesco 2026-10-10 (all as recommended); Gate 1 next.** The first release of *Components on Cores* (`COMPONENTS_ON_CORES_MILESTONE_STATE.md`; ledger row R0540), on `main` at `a24bc5d1` (SMP Substrate closed by Francesco, "Chiudo SMP Substrate"). Research only: no `src/`, `include/`, `tests/`, `tools/`, `CMakeLists.txt` change; no ADR text; `reference/` untouched; nothing committed; nothing run on the board; no build of any image; no ROM, ADF or firmware byte anywhere. Evidence: `docs/gate0_research.md` (cited "G0 section n"), `docs/sources/` (two new DDI 0487 M.d excerpts, two derivations and `verify_quotes.sh`, 95 checks, "ALL QUOTATIONS PRESENT"), `docs/q_domande.md` (the questions in Italian).
 
 **Model in force: Sonnet** (Sonnet 5.5, `claude-sonnet-5-5`; Gate Model Policy rules 10, 11, 13). **Gate 0's dependency analysis (rule 10), recorded once: Gates 2 and 3 escalate to Opus; Gates 0, 1, 4, 5 stay on Sonnet; Fable only for a named Gate 3/4 finding.** Reason (rule 13): ADR-0079 decides the first process on another core with a cross-core consumer of the machine's records, the first C code on a secondary and the first shared writable machine memory: genuinely new architecture, not a reuse of R0535's or R0536's mechanisms. The case against (R0538 and R0539 ran on Sonnet; R0540 has no code of its own) is in G0 section 13, with the alternative Francesco may choose (Q11). No fallback was observed.
 
@@ -33,7 +33,7 @@
 | Gate | state | model | evidence |
 |---|---|---|---|
 | **0** - research | **DONE 2026-10-10** (this document; Q1-Q11 to Francesco) | Sonnet | `docs/gate0_research.md`, `docs/sources/`, `docs/q_domande.md` |
-| 1 - specification + ADR-0079 draft | not started; waits for Francesco's answers | Sonnet | - |
+| 1 - specification + ADR-0079 draft | next (Francesco answered Q1-Q11 2026-10-10) | Sonnet | - |
 | 2 - review (blind) and ratification | not started | **Opus** (`gate-architecture-review`; G0 section 13) | - |
 | 3 - recipe, rule script, tests | not started | **Opus** (rule 13's pairing; `gate-new-mechanism-implementation`) | - |
 | 4 - validation | Francesco's six-boot sitting (G0 11 (a)); the session stops and hands off | Sonnet reads | - |
@@ -62,6 +62,23 @@
 **Q10 - The register dispositions of G0 section 14**, including that E-PRES-FULL's "expires at *Components on Cores*" means by the milestone's closure, not at its Gate 0, and that R-PRES-DEFER's trigger has fired (resolved by ADR-0080). **Recommendation: yes.** Reason: presentation stays on core 0, so the inline drain on a full log is still the only way the host's behaviour is kept; the rows without a placement keep their owners and triggers.
 
 **Q11 - The model.** Gates 2-3 on Opus (Gate 2 a blind architecture review of ADR-0079), Gates 0, 1, 4, 5 on Sonnet; or Sonnet for Gates 1-5 with one blind Gate 2 on Sonnet, as at R0538 and R0539. **Recommendation: Opus for Gates 2-3.** Reason: rule 13: ADR-0079 is genuinely new architecture; a flaw in ownership or ordering survives to the board; the blind reader is told to attack the five findings, the queue rule and the tripwire's reading (G0 section 13).
+
+## Francesco's answers (2026-10-10)
+
+Verbatim: **"R0540: Q1 a, Q2 sì, Q3 i, Q4 sì, Q5 a, Q6 sì, Q7 a, Q8 sì, Q9 sì, Q10 sì, Q11 Opus"**. Every answer is the recommendation:
+- **Q1 (a):** ADR-0079 plus the Reference baseline sitting, no `src/` change; Denise on core 1 is R0541.
+- **Q2 yes:** Denise's replay on core 1 first; the rest on core 0; cores 2 and 3 idle.
+- **Q3 (i):** a full record queue waits at the next line's start (Francesco's reading of Manifest 17.3: a wait at a line's start is a barrier, not a cross-core wait inside a line).
+- **Q4 yes:** the tripwire's stop test is the 5-second window mean of class P's T on *Capricorn One* `t` = 185, 190, 195, 200 on two boots, each <= 96,450 with `throttled` = 0; p95 above the bar is a flag, not a stop.
+- **Q5 (a):** E-LPROF deleted whole in R0541.
+- **Q6 yes:** the six-boot Reference baseline sitting.
+- **Q7 (a):** a floor where the Reference is capped, reported, no numeric bar for now.
+- **Q8 yes:** no GIC, no HAL-half placement in this milestone unless a trigger fires.
+- **Q9 yes to both:** R-SMP-PREFETCH offered (if T > about 90 k or on request, write-back probe first); R-PROBE-L2CTL trigger-only.
+- **Q10 yes:** the register dispositions of G0 section 14.
+- **Q11 Opus:** Gates 2-3 on Opus; Gates 1, 4, 5 on Sonnet.
+
+**Next: Gate 1** (Sonnet): the ADR-0079 draft and the specification.
 
 ## Register (proposed dispositions; G0 section 14)
 
