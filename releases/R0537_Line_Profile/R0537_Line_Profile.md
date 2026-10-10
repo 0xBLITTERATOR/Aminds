@@ -48,3 +48,15 @@
 ## Register (proposed at Gate 0; applied at the freeze)
 
 R-BAR-JOINT closes by design; R-BAR-RECSIZE and R-BAR-PAULA close with the bus-side sizes; R-BAR-WRITESIDE stays open (owner R0538, trigger per Q4); R-BAR-SCHED, R-BAR-HEAVIEST, R-BAR-SERIAL updated (the profile's own cost is a second ON-everywhere bias); R-DN6 gains its first board attribution; E-LPROF created (if Q1 (a)). Detail: `docs/gate0_research.md` §8.
+
+## Francesco's answers (2026-10-10)
+
+His words: *"R0537: Q1 a, Q2 sì, Q3 sì (t=205s per Capricorn), Q4 no, Q5 a"*.
+
+- **Q1 (a).** The two per-line stamp sites go in `src/machine/am_bus.c`, as E-PROF-style macros under a named, expiring exception **E-LPROF**. They are OFF by default, and with them OFF the model's objects are unchanged.
+- **Q2, yes.** R0537 gets its own ADR, proposed **ADR-0076**, which Francesco ratifies before any code. Gates 1–5 run on Sonnet, with a blind Gate 2 on Sonnet (R0534's precedent).
+- **Q3, yes.** The sitting covers *State of the Art* (two cold boots, decisive), *Capricorn One* (one boot) and *Workbench 1.3* (one boot): three kernels from one source. **The *Capricorn One* capture runs to `t=205s`** on the `t=` clock, to reach its `$2000` phase. The run sheet is keyed to the `t=` clock.
+- **Q4, no.** The write side (R-BAR-WRITESIDE) is not in R0537. R0538 measures it only if the profile's G lies within δ of the bar.
+- **Q5 (a).** The profile's own cost is calibrated at boot on the board, in R0536's `cal` pattern, and R0538 subtracts it.
+
+**Next: Gate 1**, ADR-0076 and the specification.
