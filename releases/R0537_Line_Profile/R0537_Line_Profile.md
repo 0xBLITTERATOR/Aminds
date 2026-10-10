@@ -1,6 +1,6 @@
 # R0537 — Line Profile: the per-line cost of the bus process and of Denise on the board, in the barrier instrument's image
 
-**Status 2026-10-10 (Gate 4 read, Sonnet): NOT FROZEN.** Francesco's sitting is done and read (`docs/gate4_board_sitting.md`): L1, L2, L4, L5, L6, L7 hold in all four boots; **L3 (closure, per class, 0.2 %) FAILS in two *State of the Art* class-windows by 0.0025, identically in both boots**; the sum over the four classes closes to 1.05e-4. The rule is Francesco's (ADR-0076 D9); the amendment options are in §4.4 of the Gate 4 document. Gate 5 waits for his ruling. *(The Gates table below was not updated at Gate 3; its Gate 3 row is corrected here.)*
+**Status 2026-10-10 (Gate 5, Sonnet): FROZEN.** Francesco's sitting was done and read (`docs/gate4_board_sitting.md`): L1, L2, L4, L5, L6, L7 held in all four boots and L3 (closure, per class, 0.2 %) FAILED in two *State of the Art* class-windows by 0.0025, identically in both boots. He ruled **"L3: a"** (2026-10-10): L3 is evaluated over the four classes summed per window, tolerance 0.2 % kept, the per-class errors recorded without a tolerance (ADR-0076 D9 annotation). **It is a rule change made after the data that fails the original form was seen**, and it is recorded as such. Under the amended rule, re-run on the four unchanged captures, **L1-L7 hold in every boot** (worst summed closure error 1.05e-4 / 1.05e-4 / 9.3e-6 / 8.2e-6 against 2.0e-3; worst per-class errors 2.53e-3 / 2.50e-3 / 4.83e-5 / 2.45e-5, recorded). Register: R-BAR-JOINT and R-BAR-RECSIZE closed, R-LPROF-RESIDUAL kept with the class-split finding (owner R0538), **E-LPROF's owner passes to R0538**. Denise's replay is 43.6 / 35.7 / 40.4 % of the line (*State of the Art* / *Capricorn One* / *Workbench 1.3*). **Next release: R0538 Go/No-Go.** *(Earlier status, Gate 4: "NOT FROZEN, Francesco's ruling awaited".)*
 
 ## Revision 2 — what changed, per condition (Gate 2 attempt 1, 2026-10-10)
 
@@ -49,8 +49,8 @@ The blind Gate 2, attempt 1 (the `gate-architecture-review` subagent on Sonnet 5
 | 1 — specification + ADR-0076 draft | **DONE 2026-10-10** (Sonnet; ADR-0076 PROPOSED, release-local; the specification; a scratch prototype); **revision 2 applied 2026-10-10** after the blind Gate 2, attempt 1 | Sonnet | `specs/line_profile.md`, `docs/adr_0076.md`, `docs/prototype/` |
 | 2 — architecture review (blind) | **ACCEPTED 2026-10-10; ADR-0076 RATIFIED by Francesco** ("R0537: A-Q1 sì, A-Q2 no"; revision 2, `ea468342`; A-Q2 "no" read as option (a), Paula's used length not recorded). Attempt 1: PASS WITH CONDITIONS (C1–C8, no BLOCKING), applied as revision 2; no attempt 2 was asked for | Sonnet (R0534's precedent) | `docs/gate2_blind_review_1.md`; `docs/adr_history.md`; `docs/adr/0076-line-profile-and-e-lprof.md` |
 | 3 — implementation | **DONE 2026-10-10** (`88848b33`, `7c1f887b`, `3086ee3f`; the amended assertions of `tests/check_smp_barrier.sh` B1, B7, B11, B12 and `tests/check_component_observation.sh` R16 (a) are in it) | Sonnet (Francesco's Q2) | `tests/`, `src/`, `docs/gate3_implementation_notes.md` |
-| 4 — validation (Francesco's sitting, then the reading) | **sitting DONE and read 2026-10-10**: L1, L2, L4-L7 hold, **L3 FAILS** (two *State of the Art* class-windows, deterministic; §4 of the Gate 4 document), the grammar checker amended for the guest's `D8` block, `lprof_sitting_rule.py` written, four captures committed; **awaiting Francesco's ruling on L3** | Sonnet | `docs/gate4_board_sitting.md`, `tests/target/` |
-| 5 — freeze | **not started** (blocked on the L3 ruling); register rows per G0 §8 | Sonnet | this document; `SMP_SUBSTRATE_MILESTONE_STATE.md` |
+| 4 — validation (Francesco's sitting, then the reading) | **DONE 2026-10-10**: the sitting read; L1, L2, L4-L7 held, L3 as pre-declared FAILED (two *State of the Art* class-windows, deterministic; §4 of the Gate 4 document) and Francesco ruled **"L3: a"** (summed over the four classes, 0.2 %; a rule change after the failing data was seen); under it **L1-L7 hold in all four boots** (`docs/gate4_board_sitting.md` §4.5, `logs/r0537_gate5_sitting_rule.log`); grammar checker amended for the guest's `D8` block; `lprof_sitting_rule.py` written, then amended with `--selftest`; four captures committed | Sonnet | `docs/gate4_board_sitting.md`, `tests/target/`, `tests/host/lprof_sitting_rule.py` |
+| 5 — freeze | **FROZEN 2026-10-10**: Gates table complete; ADR-0076 D9 and the spec's L3 row annotated with the ruling; E-LPROF's owner passes to R0538; R-BAR-JOINT and R-BAR-RECSIZE closed, R-LPROF-RESIDUAL kept (owner R0538); `SMP_SUBSTRATE_MILESTONE_STATE.md` ledger updated, **next: R0538 Go/No-Go**; local commit, not pushed, not tagged | Sonnet | this document; `SMP_SUBSTRATE_MILESTONE_STATE.md`; `docs/adr_history.md` |
 
 ## Gate 2 and the ratification (2026-10-10)
 
@@ -82,7 +82,7 @@ His words: *"R0537: Q1 a, Q2 sì, Q3 sì (t=205s per Capricorn), Q4 no, Q5 a"*.
 - **Q4, no.** The write side (R-BAR-WRITESIDE) is not in R0537. R0538 measures it only if the profile's G lies within δ of the bar.
 - **Q5 (a).** The profile's own cost is calibrated at boot on the board, in R0536's `cal` pattern, and R0538 subtracts it.
 
-**Next (updated 2026-10-10):** Gate 2 is accepted and ADR-0076 is RATIFIED (see "Gate 2 and the ratification"); Gate 3 is next.
+**Next (updated 2026-10-10):** Gate 2 is accepted and ADR-0076 is RATIFIED (see "Gate 2 and the ratification"); Gate 3 is next. *(Superseded: R0537 is FROZEN 2026-10-10; next release R0538 Go/No-Go.)*
 
 ## Gate 1 (2026-10-10, Sonnet)
 

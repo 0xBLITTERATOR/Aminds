@@ -1,8 +1,10 @@
 # R0537 - Gate 4: the board sitting and its reading (sitting and reading 2026-10-10)
 
+> **RULING, 2026-10-10 (Gate 5): Francesco ruled on L3 with the words "L3: a" - option (a) of §4.4.** L3 is evaluated over the four classes summed per window, tolerance 0.2 % kept; the per-class errors are recorded without a tolerance (ADR-0076 D9 annotation; `specs/line_profile.md` §6.5; `docs/adr_history.md`). **This is a rule change made after the data that fails the original form was seen.** Under the amended rule, re-run by `tests/host/lprof_sitting_rule.py` on the four unchanged captures (`logs/r0537_gate5_sitting_rule.log`), **L1-L7 hold in all four boots**: the worst summed closure error is 1.05e-4 (*State of the Art*, both boots), 9.3e-6 (*Capricorn One*), 8.2e-6 (*Workbench 1.3*) against 2.0e-3; the per-class errors (worst 2.53e-3 and 2.50e-3 in *State of the Art*, 4.83e-5, 2.45e-5) are recorded and not judged. **The release is FROZEN at Gate 5.** The text below is the Gate 4 reading as written on the day, with the L3 failure and its verdict **superseded by this ruling** wherever it appears (marked "[superseded]"); nothing else in it changed except §9's conditional label, §11 and §13.
+
 **Model in force: Sonnet** (Sonnet 5.5, `claude-sonnet-5-5`; Francesco's Q2: Gates 1-5 of R0537 on Sonnet). No fallback was observed. Gate 4 is the board reading. Its authority is `specs/line_profile.md` revision 2: §3.1 (grammar), §4.1 (failure table), §6.4 (before anything is committed), §6.5 (pass rule L1-L7 and what is recorded), §6.6 (predictions Y1-Y3 and outcomes), §7.1-§7.2 (what R0538 takes and its formula). The sitting was Francesco's alone (`NEXT_BENCH_SITTING.md` §00000000000000). His report: *"Ok i log sono nella directory indicata"*. The session ran nothing on the board. Commits are local only: nothing pushed, nothing tagged.
 
-**Verdict: L1, L2, L4, L5, L6 and L7 hold in all four boots. L3 FAILS as pre-declared, in both *State of the Art* boots, by a margin of 0.0025 against 0.0020, in two class-windows each (the same two in both boots).** The release is therefore **NOT FROZEN**. Nothing is wrong with the profile's bookkeeping that the data can show (lines are conserved exactly, time is conserved over the four classes to 1.05e-4, §4), but the rule is Francesco's (ADR-0076 D9, item (vi) of the six he ratified under Manifest §6.3) and a session does not amend a pre-declared rule after seeing the data it fails on. A **repeat of one boot would not help**: the two failing class-windows reappear to the digit in the second boot (§4). The decision is Francesco's; a recommendation is in §4.4. Everything below is recorded, and the R0538 preview of §9 is **conditional on that ruling** and labelled "R0537's reading, not the decision".
+**[Superseded by the ruling above: under the amended L3, L1-L7 hold in all four boots.] Verdict as written at Gate 4: L1, L2, L4, L5, L6 and L7 hold in all four boots. L3 FAILS as pre-declared, in both *State of the Art* boots, by a margin of 0.0025 against 0.0020, in two class-windows each (the same two in both boots).** The release is therefore **NOT FROZEN**. Nothing is wrong with the profile's bookkeeping that the data can show (lines are conserved exactly, time is conserved over the four classes to 1.05e-4, §4), but the rule is Francesco's (ADR-0076 D9, item (vi) of the six he ratified under Manifest §6.3) and a session does not amend a pre-declared rule after seeing the data it fails on. A **repeat of one boot would not help**: the two failing class-windows reappear to the digit in the second boot (§4). The decision is Francesco's; a recommendation is in §4.4. Everything below is recorded, and the R0538 preview of §9 was **conditional on that ruling** *[superseded: the ruling is (a), the preview is no longer conditional]* and is labelled "R0537's reading, not the decision".
 
 ## 1. The captures
 
@@ -61,7 +63,8 @@ Host `verify` was not re-run: no file it compiles changed since `88848b33` (Gate
 |---|---|---|---|---|
 | L1 release | holds | holds | holds | holds |
 | L2 instrument sound | holds | holds | holds | holds |
-| **L3 closure** | **FAILS** (2 class-windows) | **FAILS** (the same 2) | holds | holds |
+| **L3 closure** (per class, as pre-declared) *[superseded]* | **FAILS** (2 class-windows) | **FAILS** (the same 2) | holds | holds |
+| **L3 closure, amended: four classes summed (Francesco, "L3: a")** | **holds**, worst 1.05e-4, 32 windows | **holds**, worst 1.05e-4, 33 windows | **holds**, worst 9.3e-6 | **holds**, worst 8.2e-6 |
 | L4 coverage, bookkeeping | holds | holds | holds | holds |
 | L5 windows (≥ 20 valid, t ≥ 30) | holds, 32 of 32 | holds, 33 of 33 | holds, 22 of 41 | holds, 35 of 35 |
 | L6 calibration | holds | holds | holds | holds |
@@ -73,7 +76,7 @@ Every status line of every boot reads `smp=3/3` (37 + 38 + 46 + 40); no `WARNING
 ### 4.2 L4, L5, L6 - hold
 **L4**: in every valid window `n_A + n_B + n_1 + n_3 + ro` equals the sum of the four `bar:` `lines` **exactly**; `ro` = 0 in all windows of all boots, `pr` = Σn (so `u` = 0 = `ro`), `neg` = 0, `bad` = 0 on all 161 status lines. **L5**: the windows with `t ≥ 30 s` are valid when `late == fields`; *Capricorn One* has 22 of 41, because in 19 windows (t = 60-105 s, 140-180 s) the governor waited (`ratio` 100): the machine was faster than real time there, and the wait is inside the interval. Those are the light phases; the windows where the machine cannot keep up (`ratio` 75-77, t = 185-200 s, the `$2000` phase) are all valid, and so are the five windows after the sheet's stop. **L6**: `d_in` 76/76/76 (wb13: 76/76/152, `max ≤ 2 × min` exactly), `d_tot` 242, `s_in` 76/84/85, `s_tot` 189, `merge` 2,758 / 2,762 / 2,766 / 2,765, the `begin` line equal to the specification's. The calibration is the same to the cycle in the four boots, so `d_out` = 166 and `s_out` = 105.
 
-### 4.3 L3 - FAILS as pre-declared; what the data shows
+### 4.3 L3 - FAILED as pre-declared *[superseded by the ruling: see §4.5]*; what the data shows
 L3 is `|ΣI_c + ΣD'_c − cpl_c × lines_c| ≤ 0.002 × cpl_c × lines_c` per class, per valid window. Over the 128 class-windows of *State of the Art* boot 1 (132 in boot 2) **two exceed it**, in both boots the same two: **t = 135 s, class 3: −0.00253 (−5.47 M cycles = −45.7 lines' worth) and t = 160 s, class A: −0.00250**; (boot 2: −0.0025 and −0.0025). *Capricorn One* (88 class-windows) and *Workbench 1.3* (140) pass with a worst error of **4.83e-5** and **2.45e-5**, a factor 40-80 inside the tolerance.
 
 | | window-by-window relative error of ΣI + ΣD' against cpl × lines |
@@ -91,12 +94,23 @@ L3 is `|ΣI_c + ΣD'_c − cpl_c × lines_c| ≤ 0.002 × cpl_c × lines_c` per 
 3. **Likely cause** [inferred, not shown]: the profile cuts a field at the end of its last replay, R0536 at the boundary read; the two cut points differ by a lag that is the same for the lines of the field but not from field to field. A class's sum then picks up `λ_f − λ_{f−1}` for each of its fields, where the previous field belongs to another class; the sum over the four classes telescopes, a class alone does not. The spec's derivation (§6.5, L3) assumed that lag is "a few hundred cycles"; in *State of the Art* it varies by up to hundreds of thousands (a field's last line can be a heavy one). *Capricorn One* and *Workbench 1.3* have much flatter line costs and the derivation holds there. The data in the captures cannot prove this: per-field values are not printed.
 4. **Effect on the numbers R0538 takes.** R0538 reads the OFF classes (A and B). Their pooled closure error is at worst −134 cycles a line in *State of the Art* (0.1 % of the line, 0.2 % of `B̄`; t = 180 s, both boots) and +2 in the other two titles. Against margins of 20,000+ cycles to the bar (§9) it changes no conclusion; it matters for a decision within `δ` of the bar, which none of the four titles is.
 
-### 4.4 What Francesco decides about L3 (a recommendation, not an amendment)
+### 4.4 What Francesco decides about L3 (a recommendation, not an amendment) *[decided: (a), §4.5]*
 The pre-declared rule is ADR-0076 D9 / spec §6.5, ratified with the six items of Manifest §6.3. The session does not change it. Options, with the recommendation first:
 - **(a) Amend L3 to be evaluated over the four classes summed per window** (tolerance 0.2 % kept; measured worst 1.05e-4 and 9e-6, margins 19× and 200×), and record the per-class errors without a tolerance (their sd is in the table above). The property L3 exists to test (§4.1: "the profile loses or double-counts time or lines") is the sum's; the class split of a field is R0536's instrument's business. This is the telescoping argument above, [inferred], and it changes a rule after the data that fails it was seen: the record says so.
 - **(b) Widen the per-class tolerance** (e.g. to 0.5 %). Fits the failing windows, tests less; not recommended.
 - **(c) Keep L3 as written**: the release stays not frozen; the histograms are "not used" (spec §6.6, L3 row); the profile would need a Gate 3 revision that no data here motivates. Not recommended.
 - **A repeat sitting** is not asked for under any option.
+
+### 4.5 The ruling and L3 under the amended rule (Gate 5, 2026-10-10)
+Francesco ruled on 2026-10-10: **"L3: a"**. L3 is now: in every valid window, `|Σ_c(ΣI_c + ΣD'_c) − Σ_c cpl_c × lines_c| ≤ 0.002 × Σ_c cpl_c × lines_c`, the sum over the classes with `nf` > 0; the per-class errors are printed with no tolerance. **The rule was changed after the data that fails the original form was seen**; the numbers in §4.3 are the ones he saw, and the argument for (a) is §4.3's item 3, which is [inferred] and not proved by the captures. `lprof_sitting_rule.py` was amended (`l3_window`, `--selftest`: seven cases, among them per-class deviations of 0.25 % that cancel in the sum pass, and a summed shortfall of 0.5 % fails) and re-run, unchanged captures, `logs/r0537_gate5_sitting_rule.log`:
+
+| | sota 1 | sota 2 | capricorn | wb13 |
+|---|---|---|---|---|
+| L3 amended: worst summed error (tolerance 2.0e-3) | 1.05e-4 (t=75 s), 32 windows | 1.05e-4 (t=175 s), 33 windows | 9.31e-6 (t=50 s), 22 windows | 8.15e-6 (t=145 s), 35 windows |
+| recorded, no tolerance: worst per-class error | 2.53e-3 (t=135 s, class 3), 128 class-windows | 2.50e-3 (t=135 s, class 3), 132 | 4.83e-5 (t=125 s, class B), 88 | 2.45e-5 (t=45 s, class B), 140 |
+| L1 L2 L4 L5 L6 L7 | hold | hold | hold | hold |
+
+**OVERALL: L1-L7 hold in every boot** (exit 0). Everything else in the script's output (recorded tables, predictions, preview) is byte-identical to the Gate 4 run (`logs/r0537_gate4_sitting_rule.log`): only the L3 lines and the OVERALL line differ. The margin of the summed error to the tolerance is 19x (*State of the Art*), 200x and 240x. A reader should not take the amended L3 as a rule that was met in advance: it was chosen with the failing numbers in view.
 
 ## 5. Recorded tables (§6.5 "Recorded, not judged")
 
@@ -170,9 +184,9 @@ Y1 and Y2 are findings for Francesco, not failures. They do not touch an L-rule.
 
 Every item of §7.1 is in the captures and in the log of the rule script: `cal` (80), the `rt-*`/`ping-*`/`star-*` and `xd50/xd99/xdmax` of the 18 `B2` lines; per class `nf/cpl/lines`, `nbv/xsv/x50/x99/xmax`, `xd=`, `wt=`, `rl=`; `[LP] cal`; the `lp:` fields with `rec`, `ro`, `pr`, `neg`, `bad`; and the six `[LP]` lines per window. The windows with `t ≥ 30 s` and `late == fields` are 32, 33, 22 and 35. `κ` per window is computed in the preview from each window's own `np`, `nr`, `nh`, `n` and R0536's `lines/nf`: **1,169 cycles** (1.0 % of the line) in *State of the Art*, **1,412** (1.4 %) in *Capricorn One*, **2,521** (2.3 %) in *Workbench 1.3*. [The Gate 1 estimate was 0.85-1.0 %; the sitting's counts replace it. *Workbench 1.3* is higher because of its 6.5 drain spans a line. κ is the warm-loop cost, a lower bound (R-LPROF-WARM).]
 
-## 9. R0537's reading of R0538's formula - NOT THE DECISION, and conditional on the L3 ruling
+## 9. R0537's reading of R0538's formula - NOT THE DECISION (no longer conditional: L3 was ruled (a), §4.5)
 
-R0538 decides, with `δ` and `r` re-read. This is arithmetic on the printed data under spec §7.2, produced by `lprof_sitting_rule.py --preview`; it is here so that Francesco can see what the number he is deciding the rule for looks like. **Per the spec's outcome table, with L3 failing "the histograms are not used"; they are shown for that ruling.**
+R0538 decides, with `δ` and `r` re-read. This is arithmetic on the printed data under spec §7.2, produced by `lprof_sitting_rule.py --preview`; it is here so that Francesco can see what the number he is deciding the rule for looks like. *[Gate 4 text, superseded: "Per the spec's outcome table, with L3 failing the histograms are not used; they are shown for that ruling." L3 holds under the ruling, so the histograms are used; this is the preview R0538 takes as its input, still not a go/no-go.]*
 
 **How it is computed.** Per valid window (t ≥ 30 s): `B̄` = the OFF classes' corrected value; `X̄` = `xsv_1 / lines_1` and `C` = `cpl_1 − cpl_OFF − X̄`, class 1 (k = 1, one beside core), `C` pooled over the title's valid windows (a window's own `C` is too noisy: per-window sd ≈ 600 in *State of the Art*, 470 in *Capricorn One*, 180 in *Workbench 1.3*); `x` = the window's own `x_d` p50 / p99 / max (`bar:`'s `xd=` in 54 MHz ticks × 27.91 cycles); `Stall^g(x)` = `(1/n_e) Σ count_b · max(0, e_b + x − C)` from that window's own `e^g` histogram, the overflow through its sum, the underflow 0 (exact for `x ≤ 8,192`; the largest `x` is 4,047); `T̄^g(x) = B̄ + X̄ + C + Stall^g(x)`; `S` = `cpl_OFF − κ`; `G^g = S / T̄^g`; the bar `T̄ ≤ 96,450` (the real-time line, G0 §2.4), equivalently `G ≥ 100/r` = `S / 96,450`. The tables pool the windows by their OFF line counts.
 
@@ -216,26 +230,26 @@ The five heaviest windows of each title pooled (a 25 s phase) give the same pict
 
 Changed by this Gate 4 (all under `releases/R0537_Line_Profile/` except the state file and `NEXT_BENCH_SITTING.md`): `tests/host/check_log_grammar.sh` (the `D8` block, §2), `tests/host/run_unit_tests.sh` (two LT9 cases), `tests/host/lprof_sitting_rule.py` (new), `tests/target/01..04-k-lp-*.log` (new), this file, the Release Document's Gates table, `SMP_SUBSTRATE_MILESTONE_STATE.md` and `NEXT_BENCH_SITTING.md`. Nothing under `src/`, `include/`, `tools/`, `third_party/`, `reference/`, the CMake files or `tests/` (the repository-level checks) was edited at Gate 4.
 
-## 11. Register consequences (applied in `SMP_SUBSTRATE_MILESTONE_STATE.md`; the freeze's bookkeeping is Gate 5's, not done)
+## 11. Register consequences (as written at Gate 4; the states marked CLOSED / KEPT / passes are those of the Gate 5 freeze, applied in `SMP_SUBSTRATE_MILESTONE_STATE.md`)
 
 | row | state after this Gate 4 |
 |---|---|
-| **R-BAR-JOINT** | **data in hand, closure waits on the L3 ruling**: the `e` histograms exist for four groupings, three titles, L4 holds exactly; L3 failed on two *State of the Art* class-windows (§4). It closes at the freeze if Francesco rules (a). |
-| **R-BAR-RECSIZE** | **data in hand** (Denise's exact used sizes, §5): mean 15-33 entries and 15-33 words a line, **max 82 entries and 40 words** over all four captures (record capacities 320 and 320); Paula's list stays read at capacity (A-Q2 (a)). Closes at the freeze. |
+| **R-BAR-JOINT** | **CLOSED at the Gate 5 freeze (ruling "L3: a")**; Gate 4 text: data in hand, closure waits on the L3 ruling: the `e` histograms exist for four groupings, three titles, L4 holds exactly; L3 failed on two *State of the Art* class-windows (§4). It closes at the freeze if Francesco rules (a): he did. |
+| **R-BAR-RECSIZE** | **data in hand** (Denise's exact used sizes, §5): mean 15-33 entries and 15-33 words a line, **max 82 entries and 40 words** over all four captures (record capacities 320 and 320); Paula's list stays read at capacity (A-Q2 (a)). **CLOSED at the Gate 5 freeze.** |
 | **R-BAR-HEAVIEST** | **updated**: by the board, the heaviest phase is *Capricorn One*'s `$2000` phase at t ≈ 185-200 s (`S` ≈ 126,000, `100/r` 1.306), not *State of the Art* (121,100; 1.256). R0538 re-reads `r` per title from the OFF classes: *State of the Art* `S` 114,450 (pooled), 1.187; Capricorn 103,105, 1.069; Workbench 1.3 104,985, 1.088 (window means; the peaks above). |
 | **R-DN6** (attribution) | **gains its first board attribution**: Denise's replay is **43.6 %** of *State of the Art*'s line (per window 32-47 %), 35.7 % of *Capricorn One*'s (19-42 %), 40.4 % of *Workbench 1.3*'s; `D̄` ≈ 50,400 / 37,200 / 43,300 cycles a line. The row's text and owner stand (Components on Cores). |
 | **R-UART-RX-DAMAGE** | **not reproduced, not refuted**: *Capricorn One* ran to t = 230 s through the onset band (215-235 s) with 0 NULs after the banner, 0 lost bytes, `uart_rx_overruns=0`, all windows complete. One session, one adapter. The row stays OPEN. |
 | **R-LPROF-PRINT** | **no damaged capture**; measured volume 2-5 kB a window, 5.9 kB at most (§2). Stays OPEN as a watch item until a longer capture. |
 | **R-LPROF-WARM** | `κ` is **1,169 / 1,412 / 2,521 cycles** a line (1.0 % / 1.4 % / 2.3 %), the Gate 1 estimate (0.85-1.0 %) is exceeded for the last two; stays OPEN (warm-loop lower bound). |
 | **R-LPROF-POOL** | **confirmed**: the two *State of the Art* boots agree window by window (`D̄` to 5 cycles); a second boot does not average the spread down. |
-| **R-LPROF-RESIDUAL** | **extended by the L3 finding**: the class split of a field's time differs between the profile and R0536's boundary reads by up to ± 0.25 % in *State of the Art*; the sum over classes closes to 1.05e-4. |
+| **R-LPROF-RESIDUAL** | **KEPT, extended by the L3 finding (owner R0538)**: the class split of a field's time differs between the profile and R0536's boundary reads by up to ± 0.25 % in *State of the Art*; the sum over classes closes to 1.05e-4. |
 | **R-LPROF-INLINE, -HMODEL, -AUDIO, -COLD, -ATTRIB, -BESIDE, -OPAQUE** | unchanged. (`ρ⁴` of up to 0.89 sharpens R-LPROF-BESIDE and R-LPROF-COLD: the beside core is the weak point of the preview.) |
-| **E-LPROF** | owner stays R0537 until its freeze, then R0538 (ADR-0076). Not passed: the release is not frozen. |
+| **E-LPROF** | owner **passes to R0538 at the Gate 5 freeze** (ADR-0076). |
 
 ## 12. Deviations and findings, stated plainly
 
 1. **The Gate 3 checker was wrong about the `D8` block and was amended at Gate 4** (§2). The amendment skips one named block shape; LT9 gained two cases. This edits a Gate 3 test file; stated in the commit, in the copies' headers and here.
-2. **L3 fails as pre-declared** (§4.3). The release is not frozen. The tolerance derivation of spec §6.5 (a lag of "a few hundred cycles") does not hold for *State of the Art*'s class-by-class sums; it holds for the other two titles and for the sum over classes.
+2. **L3 failed as pre-declared** (§4.3) *[Gate 4 text; superseded: Francesco ruled "L3: a", §4.5, and the release froze at Gate 5; the rule was changed after the failing data was seen]*. The release was not frozen at Gate 4. The tolerance derivation of spec §6.5 (a lag of "a few hundred cycles") does not hold for *State of the Art*'s class-by-class sums; it holds for the other two titles and for the sum over classes.
 3. **Captures ran past the sheet's stops** (§1); all complete; no finding.
 4. **`lprof_sitting_rule.py` was written at Gate 4** (Gate 3 notes, deviation 4) and tested on a synthetic boot before the real captures. Its `--preview` section is not in the specification's file table; it is labelled everywhere "not the decision".
 5. **The preview's `X̄` and `C` choices** (class 1, `X̄` = `xsv/lines`, `C` pooled per title) are R0537's reading of the spec's "from the same image's `bar:` fields"; alternatives (per-boundary `X`: 303-343, `+80-120` cycles on `T̄`) change no conclusion.
@@ -243,4 +257,6 @@ Changed by this Gate 4 (all under `releases/R0537_Line_Profile/` except the stat
 
 ## 13. Acceptance (spec §7.3), as far as it goes
 
-A1 (ADR ratified) met. A2-A6 (the structural check, the unit tests, OFF identity, R0535's rules, `verify`): Gate 3's, with §3 re-run (A2, A3 and the mutants; A4-A6 are unchanged since `88848b33`). A7 (run sheet and grammar tooling exist; each image's size and sha256 recorded; the masked disassembly equal) met. **A8 (L1-L7 hold on the decisive title's two boots and on the other two; the originals committed with provenance; the tables written; Y1-Y3 marked): not met in full - L3 fails; the originals are committed with provenance, the tables are written, Y1-Y3 are marked.** The release stays at Gate 4, pending Francesco's ruling on L3 (§4.4).
+A1 (ADR ratified) met. A2-A6 (the structural check, the unit tests, OFF identity, R0535's rules, `verify`): Gate 3's, with §3 re-run (A2, A3 and the mutants; A4-A6 are unchanged since `88848b33`). A7 (run sheet and grammar tooling exist; each image's size and sha256 recorded; the masked disassembly equal) met.
+
+**Gate 5 (2026-10-10), after the ruling "L3: a":** A8 is met under the amended L3: L1-L7 hold in all four boots (§4.5), the originals are committed with provenance, the tables are written, Y1-Y3 are marked. The Gate 4 text of this item, kept: *"A8 ... not met in full - L3 fails; the originals are committed with provenance, the tables are written, Y1-Y3 are marked. The release stays at Gate 4, pending Francesco's ruling on L3 (§4.4)."* [superseded].

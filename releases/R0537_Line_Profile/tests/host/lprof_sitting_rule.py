@@ -3,6 +3,11 @@
 K-LP captures (one or more boots of one or more titles; a boot is attributed to its title by the banner's disk=).
 
     python3 -I -B lprof_sitting_rule.py [--preview] logs/r0537_*.log
+    python3 -I -B lprof_sitting_rule.py --selftest
+
+L3 is the AMENDED rule (Francesco, 2026-10-10, "L3: a"; ADR-0076 D9 annotation; docs/gate4_board_sitting.md 4.3-4.4): evaluated over the four
+classes summed per window, tolerance 0.2 %; the per-class errors are printed with no tolerance. The rule was changed after the data that failed
+the original per-class form was seen.
 
 Validity only, pre-declared (spec 6.5): L1 release, L2 R0536's instrument is sound, L3 closure, L4 coverage and bookkeeping, L5 at least 20
 valid windows (t >= 30 s), L6 the calibration, L7 the grammar. Everything else is RECORDED, NOT JUDGED: per boot and window the classes'
@@ -203,6 +208,25 @@ def grammar(b):
     return r.returncode, (r.stdout.strip().splitlines() or ["rc %d" % r.returncode])[-1 if r.returncode == 0 else 0], first
 
 
+def l3_window(f, p):
+    """L3 as AMENDED by Francesco 2026-10-10 ("L3: a", ADR-0076 D9 annotation): the closure |sum I + sum D' - cpl x lines| is evaluated over the
+    FOUR CLASSES SUMMED per valid window, tolerance 0.2 % kept. The per-class relative errors are returned and recorded, with NO tolerance.
+    Returns (summed relative error, {class: relative error}). A class with nf == 0 or no cpl is left out of both sides."""
+    per = {}
+    tot = ref_tot = 0.0
+    for k in CL:
+        if f[k]["nf"] and f[k]["nf"] > 0 and f[k]["cpl"] is not None:
+            ref = f[k]["cpl"] * f[k]["lines"]
+            got = p[k]["i"] + p[k]["d"]
+            per[k] = abs(got - ref) / ref if ref else float("inf")
+            tot += got - ref
+            ref_tot += ref
+    return (abs(tot) / ref_tot if ref_tot else float("inf")), per
+
+
+L3_TOL = 0.002
+
+
 def judge(boots):
     res = []
     for bi, b in enumerate(boots, 1):
@@ -271,7 +295,9 @@ def judge(boots):
         ev["L2"].append("%d B2 lines, chk=0 on %d, to=0; %d valid windows: to=0, dead=0x0, ms=%d against rd=%d" % (
             len(b2), sum(1 for m in b2 if m.group(12) != "-"), len(V), ms_tot, rd_tot))
         # L3, L4
-        worst = (0.0, None, None)
+        worst = (0.0, None)
+        worst_pc = (0.0, None, None)
+        npc = 0
         bad_max = 0
         for w in U:
             if w["lp"] is not None:
@@ -283,14 +309,15 @@ def judge(boots):
             f, p = w["bar"], w["lp"]
             if f is None or p is None:
                 continue
-            for k in CL:
-                if f[k]["nf"] and f[k]["nf"] > 0 and f[k]["cpl"] is not None:
-                    ref = f[k]["cpl"] * f[k]["lines"]
-                    rel = abs(p[k]["i"] + p[k]["d"] - ref) / ref if ref else float("inf")
-                    if rel > worst[0]:
-                        worst = (rel, w["t"], k)
-                    if rel > 0.002:
-                        why["L3"].append("t=%ds class %s: |sum I + sum D' - cpl x lines| = %.4f of it" % (w["t"], k, rel))
+            rel, per = l3_window(f, p)
+            if rel > worst[0]:
+                worst = (rel, w["t"])
+            if rel > L3_TOL:
+                why["L3"].append("t=%ds: four classes summed, |sum I + sum D' - cpl x lines| = %.4f of it" % (w["t"], rel))
+            for k, e in per.items():
+                npc += 1
+                if e > worst_pc[0]:
+                    worst_pc = (e, w["t"], k)
             sn = sum(p[k]["n"] for k in CL)
             sl = sum(f[k]["lines"] for k in CL)
             if sn + p["ro"] != sl:
@@ -303,8 +330,9 @@ def judge(boots):
                 why["L4"].append("t=%ds: neg=%d" % (w["t"], p["neg"]))
             if p["ro"] >= 2:
                 why["L4"].append("t=%ds: ro=%d (read by hand)" % (w["t"], p["ro"]))
-        ev["L3"].append("worst relative closure error over %d valid windows x 4 classes: %.2e (window t=%s, class %s); tolerance 2e-3" % (
-            len(V), worst[0], worst[1], worst[2]))
+        ev["L3"].append("summed over the four classes (amended rule, tolerance %.1e): worst relative closure error over %d valid windows: %.2e (window t=%s)" % (
+            L3_TOL, len(V), worst[0], worst[1]))
+        ev["L3"].append("recorded, NO tolerance: worst per-class error over %d class-windows: %.2e (window t=%s, class %s)" % (npc, worst_pc[0], worst_pc[1], worst_pc[2]))
         ev["L4"].append("sum n + ro = sum lines in all %d valid windows; u - ro in {%s}; neg=0, bad max %d over %d status lines; ro total %d" % (
             len(V), ",".join(str(x) for x in sorted(set(ud))), bad_max, len(U), sum(w["lp"]["ro"] for w in V if w["lp"])))
         # L5
@@ -569,8 +597,41 @@ def stall_shift(h, x, C, shift):
     return stall(h, x, C + shift)
 
 
+def selftest():
+    """The amended L3 can fail and can pass for the right reasons (R0537 Gate 5). Synthetic windows, no capture."""
+    def win(ref, got):
+        f = {k: {"nf": 50, "cpl": float(ref[k]), "lines": 1} for k in CL}
+        p = {k: {"i": float(got[k]), "d": 0.0} for k in CL}
+        return f, p
+    base = {"A": 1e8, "B": 1e8, "1": 1e8, "3": 1e8}
+    n = 0
+    # (1) exact: passes, per-class zero
+    r, pc = l3_window(*win(base, base)); assert r == 0 and all(v == 0 for v in pc.values()); n += 1
+    # (2) per-class deviations of 0.25 % that cancel in the sum (the real State of the Art shape): the sum closes, the per-class errors exceed 0.2 % and are only recorded
+    got = {"A": 1e8 * 0.9975, "B": 1e8 * 1.0025, "1": 1e8 * 1.0025, "3": 1e8 * 0.9975}
+    r, pc = l3_window(*win(base, got)); assert r <= L3_TOL and max(pc.values()) > L3_TOL; n += 1
+    # (3) time lost from two classes that does not cancel (1 % of each = 0.5 % of the window): the sum fails
+    got = dict(base); got["A"] = 1e8 * 0.99; got["B"] = 1e8 * 0.99
+    r, pc = l3_window(*win(base, got)); assert r > L3_TOL; n += 1
+    # (4) a double-counted class (+1 % of one class = 0.25 % of the window): fails
+    got = dict(base); got["3"] = 1e8 * 1.01
+    r, pc = l3_window(*win(base, got)); assert r > L3_TOL; n += 1
+    # (5) just inside and just outside the tolerance on the sum (one class off by 4 x the window fraction)
+    got = dict(base); got["A"] = 1e8 * (1 - 4 * 0.0019)
+    r, pc = l3_window(*win(base, got)); assert r < L3_TOL; n += 1
+    got["A"] = 1e8 * (1 - 4 * 0.0021)
+    r, pc = l3_window(*win(base, got)); assert r > L3_TOL; n += 1
+    # (6) a class with nf == 0 is left out of both sides
+    f, p = win(base, base); f["1"]["nf"] = 0; p["1"]["i"] = 5e7
+    r, pc = l3_window(f, p); assert r == 0 and "1" not in pc; n += 1
+    print("selftest: %d amended-L3 cases pass" % n)
+
+
 def main():
     args = sys.argv[1:]
+    if "--selftest" in args:
+        selftest()
+        sys.exit(0)
     do_preview = "--preview" in args
     files = [a for a in args if a != "--preview"]
     if not files or not all(os.path.isfile(p) for p in files):
