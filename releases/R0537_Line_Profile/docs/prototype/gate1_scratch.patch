@@ -1,6 +1,6 @@
 diff --git a/include/aminds/am_line_profile.h b/include/aminds/am_line_profile.h
 new file mode 100644
-index 00000000..9d95ad74
+index 00000000..4a2475e3
 --- /dev/null
 +++ b/include/aminds/am_line_profile.h
 @@ -0,0 +1,51 @@
@@ -21,7 +21,7 @@ index 00000000..9d95ad74
 + * WHAT A STAMP MAY DO. The functions below are provided by the platform (src/hal/rpi4/smp_lprof.c), which reads the core's cycle
 + * counter and writes memory the HAL owns. They READ four members of the CLOSED record by value (reset_only, n, n_words, serial) and
 + * write nothing the model reads; their results never reach the machine, a hash or a control decision. The model never reads a
-+ * hardware counter itself (ADR-0008): "model declares, platform provides", as am_engine_profile.h does.
++ * hardware counter itself (am_engine_profile.h; ADR-0066 A1.D8; Manifest Sec 14.4, 15.7): "model declares, platform provides".
 + *
 + * No trailing semicolon at the use site (E-PROF's convention): the macros expand to whitespace when the instrument is off.
 + */
