@@ -1,0 +1,33 @@
+solutions over all 65,536 words, no rotation pin: 448 (with every rotation; rotation shifts the residues, so the residue property is rotation-invariant)
+rotation classes: 28
+  SSPSSPSSPSSPPPPP  longest S run 2, longest P run 5
+  SSSPPPSSPSPSSPPP  longest S run 3, longest P run 3
+  SSSPPSPSPPSSSPPP  longest S run 3, longest P run 3
+  SSSPPPPSSPPSPSSP  longest S run 3, longest P run 4
+  SSSPPPPSSPSSPSPP  longest S run 3, longest P run 4
+  SSSPPSPSSPSSPPPP  longest S run 3, longest P run 4
+  SSSPSPPSPSSSPPPP  longest S run 3, longest P run 4
+  SSSPSSPSPPSSPPPP  longest S run 3, longest P run 4
+  SSSSPPPSPPSPSSPP  longest S run 4, longest P run 3
+  SSSSPPPSPSSPSPPP  longest S run 4, longest P run 3
+  SSSSPPPSSPSPPSPP  longest S run 4, longest P run 3
+  SSSSPPSPPSPSSPPP  longest S run 4, longest P run 3
+  SSSSPPSSPSPPSPPP  longest S run 4, longest P run 3
+  SSSSPPPPSPPSPSSP  longest S run 4, longest P run 4
+  SSSSPPPPSPSSPSPP  longest S run 4, longest P run 4
+  SSSSPPPPSSPSPPSP  longest S run 4, longest P run 4
+  SSSSPPSPSSPSPPPP  longest S run 4, longest P run 4
+  SSSSPSPPSPSSPPPP  longest S run 4, longest P run 4
+  SSSSPSSPSPPSPPPP  longest S run 4, longest P run 4
+  SSSSPPPPPSPSSPSP  longest S run 4, longest P run 5
+  SSSSPSPPPPPSSPSP  longest S run 4, longest P run 5
+  SSSSPSPSSPPPPPSP  longest S run 4, longest P run 5
+  SSSSPSPSSPSPPPPP  longest S run 4, longest P run 5
+  SSSSSPPSPPSPPSPP  longest S run 5, longest P run 2
+  SSSSSPPPPSPSPPSP  longest S run 5, longest P run 4
+  SSSSSPPSPSPPPPSP  longest S run 5, longest P run 4
+  SSSSSPSPPPPSPSPP  longest S run 5, longest P run 4
+  SSSSSPSPPSPSPPPP  longest S run 5, longest P run 4
+SELECTED (rule above): SSPSSPSSPSSPPPPP
+check: balanced True, residues True, S count 8, longest S run 2, longest P run 5
+transitions per period: S->P 4, P->S 4 (the worker meets a cold start after each P->S ... S->P run boundary)

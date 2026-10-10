@@ -1,0 +1,65 @@
+== 1. extract 40be259d
+40be259d088889b2d9bc16eddab7a202ad33b4fe
+== 2. patches (check, then apply; -p1 at the tree root)
+f2baed22fe0abe1aaff01cb4c684766cf135f3b0908634099f10ecdbd9a3f655  /home/francesco/projects/Aminds/reference/corrections/R0530_level_latch.patch
+checking file include/aminds/am_chipset.h
+checking file src/machine/am_chipset.c
+check R0530_level_latch ok
+patching file include/aminds/am_chipset.h
+patching file src/machine/am_chipset.c
+apply R0530_level_latch ok
+aa855b409326292868143fb2a74fe7fd5fb89d7991c93bc269fa921cde9ab06c  /home/francesco/projects/Aminds/reference/corrections/R0531_last_sector.patch
+checking file src/machine/am_drive.c
+check R0531_last_sector ok
+patching file src/machine/am_drive.c
+apply R0531_last_sector ok
+== 3. identity: diff -r against reference/
+diff -r src/machine rc=0
+diff -r include/aminds rc=0
+file counts: 11 / 11; 17 / 17
+== 4. configure + build (sota)
+configure rc=0
+11:-- R0478 diskette: State of the Art (Spaceballs).adf
+13:-- R0449: build directory is ignored by git in /home/francesco/projects/Aminds - allowed
+14:-- R0449: Kickstart ROM accepted (262144 bytes, sha256 ee05862d8102a08436ac4056da7d549db31625c7d47b24dfb7b3c9a5c113ca53); header generated - this is the Kickstart image
+build rc=0
+      |              ^
+Producing kernel8.img
+[100%] Built target aminds_rpi4_boot
+-rwxrwxr-x 1 francesco francesco 874380 10 ott 23.22 /home/francesco/projects/Aminds/.claude/worktrees/r0540-g1/build-r0540-r-sota/kernel8.img
+a77e9aac219fdc2c26f7cb58830fb326850e5a38909f2880d630e5064cee15e5  /home/francesco/projects/Aminds/.claude/worktrees/r0540-g1/build-r0540-r-sota/kernel8.img
+== 4b. a second build in a second fresh directory: same bytes?
+a77e9aac219fdc2c26f7cb58830fb326850e5a38909f2880d630e5064cee15e5  /home/francesco/projects/Aminds/.claude/worktrees/r0540-g1/build-r0540-r-sota/kernel8.img
+a77e9aac219fdc2c26f7cb58830fb326850e5a38909f2880d630e5064cee15e5  /home/francesco/projects/Aminds/.claude/worktrees/r0540-g1/build-r0540-r-sota2/kernel8.img
+== 4c. the boot-image check of the Reference-era tree on this image
+boot image check: 40 PASS, 0 FAIL
+== 5. what the Reference-era HAL prints (from ITS OWN SOURCE, tree at the named commit + patches)
+banner:
+2619:    uart0_puts("=== Aminds IMAGE: ");
+2620:    uart0_puts(AMINDS_IMAGE_NAME);
+2622:    uart0_puts(AMINDS_IMAGE_CONFIG);
+status-line field prints (guest.c, main.c):
+/home/francesco/projects/Aminds/.claude/worktrees/r0540-g1/tree/src/hal/rpi4/guest.c:941:            uart0_puts("[R0449 KS] t=");
+/home/francesco/projects/Aminds/.claude/worktrees/r0540-g1/tree/src/hal/rpi4/guest.c:953:            uart0_puts(" ratio=");
+/home/francesco/projects/Aminds/.claude/worktrees/r0540-g1/tree/src/hal/rpi4/guest.c:955:            uart0_puts(" max_step_cck=");
+/home/francesco/projects/Aminds/.claude/worktrees/r0540-g1/tree/src/hal/rpi4/main.c:657:        uart0_puts(" throttled=0x");
+/home/francesco/projects/Aminds/.claude/worktrees/r0540-g1/tree/src/hal/rpi4/main.c:675:        uart0_puts(" throttled=0x");
+/home/francesco/projects/Aminds/.claude/worktrees/r0540-g1/tree/src/hal/rpi4/main.c:1168:    uart0_puts(" late="); put_dec((uint64_t)g_vs.late);
+/home/francesco/projects/Aminds/.claude/worktrees/r0540-g1/tree/src/hal/rpi4/main.c:1920:        uart0_puts(" aw: fields=");
+/home/francesco/projects/Aminds/.claude/worktrees/r0540-g1/tree/src/hal/rpi4/main.c:1947:        uart0_puts(" late=");
+/home/francesco/projects/Aminds/.claude/worktrees/r0540-g1/tree/src/hal/rpi4/main.c:2022:        uart0_puts(" throttled=0x");
+/home/francesco/projects/Aminds/.claude/worktrees/r0540-g1/tree/src/hal/rpi4/main.c:2024:        uart0_puts(" temp_mC=");
+/home/francesco/projects/Aminds/.claude/worktrees/r0540-g1/tree/src/hal/rpi4/main.c:3824:            uart0_puts(" ratio=");
+no pmu: field in the Reference-era HAL (count of 'pmu:' in src/hal/rpi4 of the tree): 0
+no smp token: 0
+== 6. the image's own banner/status text (strings of the image, filtered; no ROM bytes)
+7239: late=
+7243: aw: fields=
+7295: throttled=0x
+7296: temp_mC=
+7327:=== Aminds IMAGE: 
+7328:r0540-bench-r
+7329:layout=default kickstart=yes music=on stages=off disk=State of the Art (Spaceballs).adf
+7389:[R0449 KS] t=
+7395: ratio=
+7396: max_step_cck=

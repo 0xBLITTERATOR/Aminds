@@ -29,3 +29,8 @@ from those passes was kept.
 
 Check: `bash verify_quotes.sh` ("ALL QUOTATIONS PRESENT"; 95 checks: 25 quotations of excerpts or of this release's derived output, 62 lines of the repository and its committed captures read at
 `a24bc5d1`, 8 git facts about the Reference-era tree).
+
+## Gate 1 additions
+
+- `verify_quotes_gate1.sh` - every passage `docs/adr_0079.md` and `specs/reference_baseline.md` quote from a ratified text (read from the base commit `3ad8061d`, emphasis markers removed on both sides), the Reference-era HAL's printed fields (read at `40be259d`), the E-LPROF sweep (every file of `src include tests tools CMakeLists.txt` that names the line profile, and that no other does), the prototype's outputs, the class-table output and the arithmetic. 89 checks, "ALL QUOTATIONS PRESENT".
+- `class_table_select.py` (output `class_table_select.out`) - the exhaustive class-table search of Gate 0 section 4.4 rerun without its `s[0] = S` pin (448 words, 28 rotation classes) and the selection rule of ADR-0079 D5.3.
