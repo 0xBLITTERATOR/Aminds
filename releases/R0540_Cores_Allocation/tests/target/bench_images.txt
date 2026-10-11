@@ -1,0 +1,9 @@
+R0540 baseline images - F commit 90ec97ed82a558c415b5475ac0f03d8dc5ae9f33; R = 40be259d + R0530_level_latch.patch R0531_last_sector.patch (named 8aa205e5; IDENTITY: PASS patches=f2baed22,aa855b40); built 2026-10-11T01:41:10Z; build directories in /home/francesco/projects/Aminds
+| boot | arm | kernel8.img | bytes | sha256 | diskette | capture | stop |
+|---|---|---|---|---|---|---|---|
+| **1** | **R** | `build-r0540-r-sota/kernel8.img` | 874380 | `a77e9aac219fdc2c26f7cb58830fb326850e5a38909f2880d630e5064cee15e5` | `State of the Art (Spaceballs).adf` | `logs/r0540_1_r_sota.log` | `t=180s` |
+| **2** | **F** | `build-r0540-f-sota/kernel8.img` | 913188 | `72519426127d9f6c19366bb0cc490c6ac29be3bbd0a6ff3e873f8fcf3da96c36` | `State of the Art (Spaceballs).adf` | `logs/r0540_2_f_sota.log` | `t=180s` |
+| **3** | **F** | `build-r0540-f-capricorn/kernel8.img` | 913180 | `8642d3808d77d8259fbdcd0dc31b9e658f543fc279c4f67da5c06b4890958232` | `Capricorn One (Cydonia).adf` | `logs/r0540_3_f_capricorn.log` | `t=205s` |
+| **4** | **R** | `build-r0540-r-capricorn/kernel8.img` | 874372 | `5ea17ddf8719d4afd3ec3440827b83a686e0a10b03e1ae9853cdcf0cb72cd9e8` | `Capricorn One (Cydonia).adf` | `logs/r0540_4_r_capricorn.log` | `t=205s` |
+| **5** | **R** | `build-r0540-r-wb13/kernel8.img` | 874340 | `6c8f836ac79f53287dd560d58a274328d6509bb4698adc905f6c435553171a65` | `Wb13_1.adf` | `logs/r0540_5_r_wb13.log` | `t=200s` |
+| **6** | **F** | `build-r0540-f-wb13/kernel8.img` | 913140 | `f98c3837c6b72dde59eeba483d3de93e76bffe064a926085379bdd72ad681a10` | `Wb13_1.adf` | `logs/r0540_6_f_wb13.log` | `t=200s` |
