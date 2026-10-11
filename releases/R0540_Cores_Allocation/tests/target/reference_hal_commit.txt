@@ -1,0 +1,2 @@
+# the last commit whose machine tree equals the named Reference's, and whose status line carries the ` vs:` token (ADR-0079 D7.1; specs/reference_baseline.md section 2, rev 2: C8)
+40be259d

@@ -1,6 +1,68 @@
-# Cosa serve da Francesco — 2026-10-10
+# Cosa serve da Francesco — 2026-10-11
 
-**Nessuna seduta in attesa.** La 000000000000000 qui sotto (R0539, il benchmark dell'immagine finale) è fatta e letta: fascia 1, R0539 congelata. La decisione di R0538 ("Go per SMP Substrate") non richiedeva sedute. **Firmware (V5 di R0539), 2026-10-10: Francesco ha confermato che il firmware era lo stesso (`start4.elf` del 18/06/2026, nessun `armstub*.bin`); V5 regge, R-PROBE-FWREV non scatta.** SMP Substrate è chiuso (2026-10-10); il prossimo milestone è *Components on Cores* (R0540, Gate 0, non aperto). Le altre sono storia, più la seduta facoltativa R-DN6.
+**Una seduta in attesa: la 0000000000000000 qui sotto (R0540, il Frozen Reference misurato sulla scheda).** Sei avvii a freddo, circa 40 minuti, quando vuoi. Le altre sono storia, più la seduta facoltativa R-DN6.
+
+*Prima di questa (2026-10-10):* la 000000000000000 (R0539, il benchmark dell'immagine finale) è fatta e letta: fascia 1, R0539 congelata. La decisione di R0538 ("Go per SMP Substrate") non richiedeva sedute. **Firmware (V5 di R0539), 2026-10-10: Francesco ha confermato che il firmware era lo stesso (`start4.elf` del 18/06/2026, nessun `armstub*.bin`); V5 regge, R-PROBE-FWREV non scatta.** SMP Substrate è chiuso (2026-10-10); *Components on Cores* è aperto (R0540).
+
+## 0000000000000000. R0540: il Frozen Reference sulla scheda, accanto all'immagine di oggi (quando vuoi, circa 40 minuti) — 2026-10-11
+
+**Che cosa e perché.** Sei avvii a freddo, tre titoli, due immagini per titolo: **R** è il Frozen Reference (la macchina "congelata" che fa da metro di paragone) e **F** è l'immagine che usiamo oggi. Serve a misurare per la prima volta, sulla scheda, quanto va veloce il Reference: questi numeri diventano il termine di paragone di tutto il milestone. **Non si giudica niente:** non c'è una soglia da superare, si registrano solo i numeri (ADR-0079 D7, ratificato da te il 2026-10-11).
+
+**Le immagini sono pronte.** Le ho costruite io il 2026-10-11 con lo script del Gate 3 (`releases/R0540_Cores_Allocation/tests/target/build_reference_images.sh 90ec97ed`), in sei directory nuove:
+- **R** (il Reference) viene dal commit `40be259d` (l'ultimo commit in cui la macchina è identica a quella del Reference) più le due correzioni di `reference/corrections/`. Lo script ha verificato, prima di costruire, che il risultato è identico file per file a `reference/` (`IDENTITY: PASS`).
+- **F** (l'immagine di oggi) viene dal commit `90ec97ed` di `main`.
+
+Lo script ha superato tutti i suoi controlli: la prova di identità e i 54 controlli sulle sei immagini. Ho costruito le sei immagini tre volte da zero, e tutte e tre le volte sono uscite identiche byte per byte. Prima di copiare un kernel, se vuoi, controlla le prime cifre dello sha256 con `sha256sum <file>`. **Il file `config.txt` sulla scheda resta com'è per tutti e sei gli avvii:** non va toccato, è lo stesso per R e per F.
+
+| avvio | immagine | kernel da copiare come `kernel8.img` | byte | sha256 | disco in `/aminds/disks/` | cattura | fermati a |
+|---|---|---|---|---|---|---|---|
+| **1** | **R** (Reference) | `/home/francesco/projects/Aminds/build-r0540-r-sota/kernel8.img` | 874 380 | `a77e9aac219fdc2c…` | `State of the Art (Spaceballs).adf` | `r0540_1_r_sota.log` | `t=180s` |
+| **2** | **F** (oggi) | `/home/francesco/projects/Aminds/build-r0540-f-sota/kernel8.img` | 913 188 | `72519426127d9f6c…` | `State of the Art (Spaceballs).adf` | `r0540_2_f_sota.log` | `t=180s` |
+| **3** | **F** (oggi) | `/home/francesco/projects/Aminds/build-r0540-f-capricorn/kernel8.img` | 913 180 | `8642d3808d77d825…` | `Capricorn One (Cydonia).adf` | `r0540_3_f_capricorn.log` | **`t=205s`** |
+| **4** | **R** (Reference) | `/home/francesco/projects/Aminds/build-r0540-r-capricorn/kernel8.img` | 874 372 | `5ea17ddf8719d4af…` | `Capricorn One (Cydonia).adf` | `r0540_4_r_capricorn.log` | **`t=205s`** |
+| **5** | **R** (Reference) | `/home/francesco/projects/Aminds/build-r0540-r-wb13/kernel8.img` | 874 340 | `6c8f836ac79f5328…` | `Wb13_1.adf` (una copia fresca) | `r0540_5_r_wb13.log` | `t=200s` |
+| **6** | **F** (oggi) | `/home/francesco/projects/Aminds/build-r0540-f-wb13/kernel8.img` | 913 140 | `f98c3837c6b72dde…` | `Wb13_1.adf` (una copia fresca) | `r0540_6_f_wb13.log` | `t=200s` |
+
+L'ordine è **R F F R R F**: va rispettato. Gli sha256 completi sono in `logs/r0540_bench_images_run3.txt`.
+
+**Collegamenti e alimentazione:**
+- Filo RX dell'adattatore sul Pi GPIO14 (pin 8). Masse comuni: Pi pin 6 e massa dell'adattatore.
+- Il Pi dal suo alimentatore; HDMI collegato come sempre.
+- **Non toccare niente durante le prove.** Il Pico, la tastiera, il mouse e il joystick non servono: se sono collegati, nessun tasto, niente mouse, niente joystick.
+
+**La scheda SD:**
+- Per ogni avvio, in `/aminds/disks/` deve esserci **solo il disco di quel titolo**, con esattamente il nome della tabella. Gli altri dischi vanno nella cartella `parcheggio`, come nelle ultime sedute.
+- **Workbench (avvii 5 e 6):** usa una **copia** di `Wb13_1.adf`, non l'originale, e fanne **una copia fresca dall'originale prima dell'avvio 5 e di nuovo prima dell'avvio 6**, così le due immagini partono dallo stesso identico disco. Workbench arriva al desktop e resta lì.
+- Il firmware è come nelle ultime sedute: nessun `armstub*.bin`, `start4.elf` del 18/06/2026. **Se l'hai aggiornato, dimmelo prima.** Nella risposta ti chiederò di confermarlo di nuovo.
+
+**Quale orologio guardare:** il numero `t=…s` nella riga di stato della console, non l'orologio di casa. Va più lento del tempo reale (sul Reference forse un po' di più), quindi tre minuti di `t` sono un po' più di tre minuti veri. In tutto circa 20 minuti di catture e 40 con i cambi (stima dai tempi di R0537).
+
+**La cattura, ogni volta con il nome della tabella.** Aprila prima di accendere e chiudila dopo lo spegnimento:
+
+```sh
+stty -F /dev/ttyUSB0 115200 raw -echo
+cat /dev/ttyUSB0 | tee /home/francesco/projects/Aminds/logs/r0540_1_r_sota.log
+```
+
+(per l'avvio 2 il nome diventa `r0540_2_f_sota.log`, e così via come in tabella).
+
+**Per ogni avvio:**
+1. Con la scheda sul PC, metti in `/aminds/disks/` il disco giusto e copia il kernel giusto come `kernel8.img`.
+2. **Avvio a freddo:** stacca l'alimentatore, aspetta 5 secondi, riattaccalo, con la cattura già aperta.
+3. Il titolo parte da solo. **Non toccare niente** finché la riga di stato mostra il `t=` della tabella.
+4. Stacca l'alimentatore e chiudi la cattura (Ctrl-C).
+
+**Cosa è normale e cosa no.** Sulle immagini **R** la console è un po' diversa: **non** c'è la riga `[SMP] cores 1-3 arrived …` e nella riga di stato **non** ci sono `pmu:` e `smp=`. È giusto così: il Reference non ha quelle parti. Sulle immagini **F** invece la riga `[SMP] cores 1-3 arrived 3/3 … core0-fp=ok …` deve esserci, una volta, come a R0539.
+
+**Se qualcosa non va, fermati e dimmelo — non ripetere l'avvio.** La macchina è deterministica: una ripetizione nasconderebbe la prova. Sono un **fermati-e-dimmelo**: un `WARNING`, un `FATAL`, un blocco silenzioso, un avvio **R** che non arriva al titolo (la demo, il gioco o il desktop di Workbench), e su un avvio **F** una cattura vuota, una cattura che finisce dopo `[BOOT] 3`, o la mancanza della riga `[SMP] cores 1-3 arrived 3/3 … core0-fp=ok …`.
+Si ripete **solo** su mia indicazione, dopo aver letto le catture: una cattura danneggiata (un byte perso, un'interruzione), il disco o il kernel sbagliati, o `throttled` diverso da zero. Una cattura danneggiata non si aggiusta a mano: si ripete l'avvio.
+
+**Dopo:** rimetti i tuoi dischi dalla cartella `parcheggio`. Dimmi:
+- che le sei catture sono in `logs/`;
+- se hai cambiato qualcosa sulla scheda o nel firmware, e **conferma il firmware** (`start4.elf` del 18/06/2026, nessun `armstub*.bin`), con parole tue: le riporto così come sono;
+- se vuoi (non è richiesto e non si giudica): se l'immagine o l'audio di un avvio R ti sono sembrati diversi da quelli dell'avvio F vicino.
+
+Poi la sessione esegue `python3 -I -B releases/R0540_Cores_Allocation/tests/host/reference_sitting_rule.py --identity-proof releases/R0540_Cores_Allocation/tests/target/reference_identity.out --firmware-note "<le tue parole>" logs/r0540_1_r_sota.log logs/r0540_2_f_sota.log logs/r0540_3_f_capricorn.log logs/r0540_4_r_capricorn.log logs/r0540_5_r_wb13.log logs/r0540_6_f_wb13.log`, un secondo lettore lo ripete, e ti porto le tabelle con la scritta "non si giudica niente": per ogni titolo la velocità del Reference e dell'immagine di oggi finestra per finestra e, dove il Reference non è frenato dal tempo reale (cioè è in ritardo in tutti i campi della finestra), il rapporto tra le due. La riga R-GNG-REFSTALE si chiude al Gate 4.
 
 ## 000000000000000. R0539: il benchmark dell'immagine finale, prima e dopo il "flip" (quando vuoi, circa 25 minuti) — 2026-10-10
 

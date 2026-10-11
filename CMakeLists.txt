@@ -3630,6 +3630,12 @@ add_test(NAME flip_check COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_smp_flip.s
 add_test(NAME flip_unit COMMAND bash ${CMAKE_SOURCE_DIR}/releases/R0539_SMP_Flip/tests/host/run_unit_tests.sh)
 add_test(NAME flip_identity COMMAND bash ${CMAKE_SOURCE_DIR}/releases/R0539_SMP_Flip/tests/host/offbuild_identity.sh check)
 set_tests_properties(flip_identity PROPERTIES DISABLED TRUE)
+# R0540 (ADR-0079 D7, RATIFIED by Francesco 2026-10-11, "A-Q2: (i); A-Q3: (a); A-Q1: sì a tutti i gruppi, 256; Manifest: (a)."; A-Q1 (xvi)):
+# the Reference recipe's structural check RB1-RB12 (its RB4 and RB9 run the recipe's --identity-only stage: git archive and patch, no ROM, no
+# toolchain) and the self-test of the baseline sitting's rule script. The six images are built by name
+# (releases/R0540_Cores_Allocation/tests/target/build_reference_images.sh <F-commit>) and are not part of `verify`.
+add_test(NAME reference_recipe_check COMMAND bash ${CMAKE_SOURCE_DIR}/releases/R0540_Cores_Allocation/tests/host/check_reference_recipe.sh)
+add_test(NAME reference_sitting_rule COMMAND python3 -I -B ${CMAKE_SOURCE_DIR}/releases/R0540_Cores_Allocation/tests/host/reference_sitting_rule.py --selftest)
 add_test(NAME display_window COMMAND test_display_window)
 add_test(NAME sd_rpi4 COMMAND test_sd_rpi4)
 add_test(NAME sha256 COMMAND test_sha256)
@@ -4232,6 +4238,10 @@ add_custom_target(verify
     COMMAND bash ${CMAKE_SOURCE_DIR}/releases/R0539_SMP_Flip/tests/host/fpsimd_filter_test.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0539 SMP flip - the self-test of the sitting rule, spec 6.5: the tiers, the blocks, the validity rules..."
     COMMAND python3 -I -B ${CMAKE_SOURCE_DIR}/releases/R0539_SMP_Flip/tests/host/flip_sitting_rule.py --selftest
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0540 Reference baseline - the recipe structural check RB1-RB12: the patch route, the identity proof, the options, the order..."
+    COMMAND bash ${CMAKE_SOURCE_DIR}/releases/R0540_Cores_Allocation/tests/host/check_reference_recipe.sh
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0540 Reference baseline - the self-test of the sitting rule script, spec 4.5: exact or paced, the floor, the validity rules..."
+    COMMAND python3 -I -B ${CMAKE_SOURCE_DIR}/releases/R0540_Cores_Allocation/tests/host/reference_sitting_rule.py --selftest
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0461 display window - the presented rectangle vs the model own gate, ADR-0058 D7..."
     COMMAND $<TARGET_FILE:test_display_window>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0461 window single-spelling check - the four numbers live once, in am_chipset.h..."
