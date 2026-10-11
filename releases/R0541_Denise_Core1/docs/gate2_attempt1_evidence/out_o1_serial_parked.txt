@@ -1,0 +1,13 @@
+F 0 step=14154 hash=ce9569c2b2c959ff lines=312
+F 1 step=28319 hash=8da697b7b2969deb lines=312
+F 2 step=42483 hash=8da697b7b2969deb lines=312
+F 3 step=56648 hash=8da697b7b2969deb lines=312
+F 4 step=70813 hash=8da697b7b2969deb lines=312
+F 5 step=84978 hash=8da697b7b2969deb lines=312
+F 6 step=99143 hash=8da697b7b2969deb lines=312
+F 7 step=113307 hash=8da697b7b2969deb lines=312
+F 8 step=127472 hash=8da697b7b2969deb lines=312
+F 9 step=141637 hash=8da697b7b2969deb lines=312
+F 10 step=155802 hash=8da697b7b2969deb lines=312
+F 11 step=169967 hash=8da697b7b2969deb lines=312
+mode=serial-logged rom=parked F_lines=12 total=6453e91863bc4aed

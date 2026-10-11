@@ -1,0 +1,4 @@
+F 0 step=15725 hash=ce9569c2b2c959ff lines=312
+F 1 step=62009 hash=3ffae2ab0dd14e9b lines=936
+F 2 step=123026 hash=c2e65468346f3713 lines=1872
+mode=cores-like rom=run_b F_lines=3 total=96471317986f5229

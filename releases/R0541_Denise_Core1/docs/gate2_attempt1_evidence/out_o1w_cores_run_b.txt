@@ -1,0 +1,12 @@
+F 0 step=15725 hash=ce9569c2b2c959ff lines=312
+F 1 step=30532 hash=8da697b7b2969deb lines=312
+F 2 step=46271 hash=8da697b7b2969deb lines=312
+F 3 step=62009 hash=8da697b7b2969deb lines=312
+F 4 step=77748 hash=8da697b7b2969deb lines=312
+F 5 step=88030 hash=7029051091333c33 lines=624
+F 6 step=94697 hash=8da697b7b2969deb lines=312
+F 7 step=108862 hash=8da697b7b2969deb lines=312
+F 8 step=123026 hash=8da697b7b2969deb lines=312
+F 9 step=137191 hash=8da697b7b2969deb lines=312
+F 10 step=151356 hash=8da697b7b2969deb lines=312
+mode=cores-like(wrap-only) rom=run_b F_lines=11 total=1d8b2731da98074a

@@ -1,0 +1,3 @@
+F 0 step=42483 hash=bd2ac484b68631cf lines=936
+F 1 step=113307 hash=391351f7f177cc4b lines=1560
+mode=cores-like rom=parked F_lines=2 total=8566f2acb1cd8ad6
